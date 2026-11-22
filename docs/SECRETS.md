@@ -21,7 +21,7 @@ versiyonlanmayan bir `.env` dosyasinda tutulur.
 
 | Degisken | Aciklama |
 | --- | --- |
-| `IG_PUBLISH_ENABLED` | `true` olmadikca `ig-publish`'in zamanlanmis (06:00 UTC) kosusu atlanir. Yayina gecis karari bu degiskenle verilir; elle tetikleme `dry_run` varsayilani ile her zaman calisir. |
+| `IG_PUBLISH_ENABLED` | KULLANILMAZ (Serdar 22 Kas 2026): `ig-publish`'in zamanlanmis kosusu kaldirildi; yalniz elle tetikleme (`dry_run` varsayilani). Yeni yayin sistemi ayri anahtar kullanir. |
 
 ## Otomasyon kurali (KARAR, 2 Eylul 2026)
 
