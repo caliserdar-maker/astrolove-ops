@@ -13,8 +13,9 @@ name: dijital-arastirma
 # emsal pod-order-router). Bekleyen is yoksa (asama bitti) Etsy'ye istek yok; kota %20 altindaysa ilk istekte DUR (kod 3).
 # Boylece kota DUR'undan sonra kayan pencerede kendiliginden kaldigi yerden surer.
 on:
-  schedule:
-    - cron: "23 * * * *"
+  # schedule KAPALI (arastirma bitti): yeniden acmak icin asagidaki iki satirin yorumu kaldirilir.
+  # schedule:
+  #   - cron: "23 * * * *"
   push:
     branches: [main]
     paths:
