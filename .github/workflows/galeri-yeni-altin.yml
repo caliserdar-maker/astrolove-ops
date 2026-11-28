@@ -155,7 +155,7 @@ jobs:
           else:
               r['durum'] = 'PASS' if os.path.exists(f'{o}/URETIM_TAMAM') else 'FAIL'
               r['neden'] = open(f'{o}/DUR').read().strip() if os.path.exists(f'{o}/DUR') else ('' if r['durum'] == 'PASS' else 'is hatasi (adim FAIL)')
-              H = oku('HAZIRLA.json'); M = oku('METIN.json'); O = oku('OLCUM_TUM.json')
+              H = oku('HAZIRLA.json'); M = oku('METIN.json'); O = oku('yeni/OLCUM_TUM.json')
               r['hazirla'] = H and H.get('hata'); r['metin_oran_min'] = M and min((k['oran'] for k in M['kutular']), default=None)
               r['metin_hata'] = M and M.get('hata')
               if O:
