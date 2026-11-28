@@ -1,0 +1,428 @@
+{
+ "kartlar": {
+  "C2": {
+   "olcek": 1.0,
+   "gorsel": [
+    [
+     1135,
+     1428
+    ]
+   ],
+   "yazi_sutunu": 1295.0,
+   "metin_sutunu": 1145.0,
+   "numara_sutunu": 150,
+   "grup_x0": 228,
+   "grup_w": 2544,
+   "satirlar": {
+    "0": [
+     "For personalized orders, we send",
+     "a preview via Etsy Messages",
+     "within 12 hours of your order"
+    ],
+    "1": [
+     "We make your print or file",
+     "once you approve the preview"
+    ],
+    "2": [
+     "Printed on matte art paper, gold tones",
+     "are printed color, not metallic foil"
+    ],
+    "3": [
+     "Free shipping worldwide, see the",
+     "listing for your delivery estimate"
+    ]
+   },
+   "yerlesim": {
+    "en_kucuk_ayrim": {
+     "px": 112,
+     "bloklar": [
+      "blok3",
+      "not"
+     ]
+    },
+    "ortalama": [
+     {
+      "grup": [
+       "gorsel",
+       "blok0",
+       "blok1",
+       "blok2",
+       "blok3"
+      ],
+      "kutu": [
+       228,
+       496,
+       2772,
+       1924
+      ],
+      "sol": 228,
+      "sag": 228
+     }
+    ],
+    "blok_sayisi": 7
+   },
+   "renk_kapisi": "PASS (cizim + JPEG)",
+   "foto_kutu": [
+    [
+     228,
+     496,
+     1363,
+     1924
+    ]
+   ],
+   "zemin_kenar_p90_max": null,
+   "zemin_kenar_fark3_oran": null,
+   "kopuk_ton_px": null,
+   "yazi": [
+    "Made for You, Step by Step",
+    "01",
+    "Your Preview",
+    "For personalized orders, we send",
+    "a preview via Etsy Messages",
+    "within 12 hours of your order",
+    "02",
+    "Your Approval",
+    "We make your print or file",
+    "once you approve the preview",
+    "03",
+    "Made to Order",
+    "Printed on matte art paper, gold tones",
+    "are printed color, not metallic foil",
+    "04",
+    "Free Shipping",
+    "Free shipping worldwide, see the",
+    "listing for your delivery estimate",
+    "Digital files are checked by hand before sending"
+   ],
+   "kb": 734,
+   "fark_kutu": [
+    1649,
+    567,
+    2636,
+    831
+   ],
+   "blok1_y": 950,
+   "bant_disi": {
+    "p999": 0.0,
+    "max": 0,
+    "kutu": [
+     1649,
+     567,
+     2636,
+     831
+    ],
+    "PASS": true
+   },
+   "bilinen_pass": {
+    "canli_sha256": "8212cb8f2155c65f0999ba90e51d58a693f2e214f792ef1c69dce81a32da276e",
+    "manifest_w05": "8212cb8f2155c65f0999ba90e51d58a693f2e214f792ef1c69dce81a32da276e",
+    "PASS": true
+   }
+  },
+  "C1": {
+   "etiket_w": 641,
+   "metin_w": 1322,
+   "satirlar": {
+    "Digital, No Names": [
+     [
+      "US$4.99"
+     ],
+     [
+      "Your two signs with Two Signs, One Story"
+     ],
+     [
+      "One print ready digital file, nothing is shipped"
+     ]
+    ],
+    "Personalized Digital": [
+     [
+      "US$9.90"
+     ],
+     [
+      "Your names and your message"
+     ],
+     [
+      "One print ready digital file, nothing is shipped"
+     ]
+    ],
+    "Personalized Print": [
+     [
+      "US$24.90 - US$69.90"
+     ],
+     [
+      "Unframed print on matte art paper"
+     ],
+     [
+      "Free shipping worldwide"
+     ]
+    ],
+    "14 Sizes": [
+     [
+      "5x7, 8x10, 11x14, 12x16, 12x18, 16x20, 16x24,",
+      "18x24, 20x30, 24x30, 24x36 in, A4, A3, A2"
+     ]
+    ]
+   },
+   "yerlesim": {
+    "en_kucuk_ayrim": {
+     "px": 120,
+     "bloklar": [
+      "satir0",
+      "satir1"
+     ]
+    },
+    "ortalama": [
+     {
+      "grup": [
+       "satir0",
+       "satir1",
+       "satir2",
+       "satir3"
+      ],
+      "kutu": [
+       449,
+       551,
+       2552,
+       1867
+      ],
+      "sol": 449,
+      "sag": 448
+     }
+    ],
+    "blok_sayisi": 6
+   },
+   "renk_kapisi": "PASS (cizim + JPEG)",
+   "foto_kutu": [],
+   "zemin_kenar_p90_max": null,
+   "zemin_kenar_fark3_oran": null,
+   "kopuk_ton_px": null,
+   "yazi": [
+    "Digital File or Print",
+    "Digital, No Names",
+    "US$4.99",
+    "Your two signs with Two Signs, One Story",
+    "One print ready digital file, nothing is shipped",
+    "Personalized Digital",
+    "US$9.90",
+    "Your names and your message",
+    "One print ready digital file, nothing is shipped",
+    "Personalized Print",
+    "US$24.90 - US$69.90",
+    "Unframed print on matte art paper",
+    "Free shipping worldwide",
+    "14 Sizes",
+    "5x7, 8x10, 11x14, 12x16, 12x18, 16x20, 16x24,",
+    "18x24, 20x30, 24x30, 24x36 in, A4, A3, A2",
+    "Every size as a print or a digital file"
+   ],
+   "kb": 550
+  },
+  "C3": {
+   "olcek": 1.0,
+   "gorsel": [
+    [
+     952,
+     1428
+    ]
+   ],
+   "yazi_sutunu": 1290,
+   "metin_sutunu": 1290,
+   "numara_sutunu": 0,
+   "grup_x0": 535,
+   "grup_w": 1930,
+   "satirlar": {
+    "0": [
+     "Up to 11 letters each, English",
+     "letters, printed in capitals"
+    ],
+    "1": [
+     "Up to 35 characters, printed",
+     "as you type it, no emoji"
+    ]
+   },
+   "yerlesim": {
+    "en_kucuk_ayrim": {
+     "px": 112,
+     "bloklar": [
+      "gorsel",
+      "not"
+     ]
+    },
+    "ortalama": [
+     {
+      "grup": [
+       "gorsel",
+       "blok0",
+       "blok1"
+      ],
+      "kutu": [
+       535,
+       496,
+       2465,
+       1924
+      ],
+      "sol": 535,
+      "sag": 535
+     }
+    ],
+    "blok_sayisi": 5
+   },
+   "renk_kapisi": "PASS (cizim + JPEG)",
+   "foto_kutu": [
+    [
+     535,
+     496,
+     1487,
+     1924
+    ]
+   ],
+   "zemin_kenar_p90_max": null,
+   "zemin_kenar_fark3_oran": null,
+   "kopuk_ton_px": null,
+   "yazi": [
+    "Your Names, Your Message",
+    "Name Under Cancer",
+    "Name Under Libra",
+    "Up to 11 letters each, English",
+    "letters, printed in capitals",
+    "Your Message",
+    "Up to 35 characters, printed",
+    "as you type it, no emoji",
+    "Please check your spelling before you order",
+    "Or choose Digital, No Names: your two signs with Two Signs, One Story"
+   ],
+   "kb": 663,
+   "bant": [
+    0,
+    2097,
+    3000,
+    2171
+   ],
+   "bant_taban_zemin_fark": 0,
+   "bant_disi": {
+    "p999": 2.0,
+    "max": 5,
+    "kutu": [
+     0,
+     2097,
+     3000,
+     2171
+    ],
+    "PASS": true
+   },
+   "taban": "W03_YENI.jpg"
+  },
+  "W02": {
+   "glif_h": 300,
+   "sembol": [
+    614,
+    578
+   ],
+   "baglac": {
+    "P0_y": 1145,
+    "uc_y": 1328,
+    "x0": [
+     940.0,
+     2060.0
+    ],
+    "genislik": 9
+   },
+   "baglac_kapisi": {
+    "birlesme": [
+     1500,
+     1328
+    ],
+    "yaricap": 40,
+    "egri_disi_px": 0,
+    "tolerans": 0.05
+   },
+   "yerlesim": {
+    "en_kucuk_ayrim": {
+     "px": 46,
+     "bloklar": [
+      "baglac",
+      "burc_a"
+     ]
+    },
+    "ortalama": [
+     {
+      "grup": [
+       "baglac"
+      ],
+      "kutu": [
+       937,
+       1144,
+       2063,
+       1331
+      ],
+      "sol": 937,
+      "sag": 937
+     },
+     {
+      "grup": [
+       "ortak_sembol"
+      ],
+      "kutu": [
+       1193,
+       1378,
+       1807,
+       1956
+      ],
+      "sol": 1193,
+      "sag": 1193
+     },
+     {
+      "simetrik": [
+       "burc_a",
+       "burc_b"
+      ],
+      "merkez_ort": 1499.75
+     }
+    ],
+    "blok_sayisi": 7
+   },
+   "renk_kapisi": "PASS (cizim + JPEG)",
+   "foto_kutu": [],
+   "zemin_kenar_p90_max": null,
+   "zemin_kenar_fark3_oran": null,
+   "kopuk_ton_px": null,
+   "yazi": [
+    "Two Signs, One Shared Symbol",
+    "Cancer and Libra joined in an original AstroLoveArt design",
+    "Cancer",
+    "Libra",
+    "Personalized with your names, or simply your two signs"
+   ],
+   "kb": 431,
+   "bilinen_pass": {
+    "drive_sha256": "1a09979e4f7719d72b8b16172d0df86a8a3cfc2d0534d63c6609f03af74231c7",
+    "PASS": true
+   },
+   "fark_kutu": [
+    684,
+    2020,
+    2317,
+    2116
+   ],
+   "bant_disi": {
+    "p999": 0.0,
+    "max": 0,
+    "kutu": [
+     684,
+     2020,
+     2317,
+     2116
+    ],
+    "PASS": true
+   }
+  },
+  "C4": "DUR: standart poster (B) uretilmedi; C4 B'den sonra"
+ },
+ "girdi_sha256": {
+  "CI_CANCER_LIBRA.png": "a610f3e2ed0a7bba66272488f4df450640ee1a686b88bb601499788cc1c27a9a",
+  "POSTER2000_CANCER_LIBRA.jpg": "9dfe5abb9cab1b96e84571ce09888f4802a63f931648746b38cb05fb4330b8a7",
+  "W03_YENI.jpg": "e30a83a8ebbbe16683d306ccfb99aa9df1d933beb1949950f8506ba6a4070a41",
+  "W02_ASIL.jpg": "1a09979e4f7719d72b8b16172d0df86a8a3cfc2d0534d63c6609f03af74231c7"
+ },
+ "pillow": "11.0.0"
+}
