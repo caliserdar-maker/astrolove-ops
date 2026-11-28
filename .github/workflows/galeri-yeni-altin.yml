@@ -132,14 +132,16 @@ jobs:
         env: {C: "${{ matrix.cift }}"}
         run: |
           [ ! -f _o/DUR ] || exit 0
-          dur(){ echo "DUR $1: $(grep -v '^\s*$' _o/HATA.txt 2>/dev/null | tail -1 | cut -c1-200)" > _o/DUR; echo "::error::$1 DUR"; exit 0; }
+          dur(){ N=$(python3 -c "import json,sys; print((json.load(open(sys.argv[1])).get('hata') or [''])[0])" "$2" 2>/dev/null || true)
+                 [ -n "$N" ] || N=$(grep -v '^\s*$' _o/HATA.txt 2>/dev/null | tail -1 || true)
+                 echo "DUR $1: $(printf '%s' "$N" | cut -c1-200)" > _o/DUR; echo "::error::$1 DUR"; exit 0; }
           S=scripts/galeri_yeni_altin
-          python3 $S/hazirla.py --girdi _g --cift "$C" --manifest _m --canli _c --is-cikti _o/IS.json --rapor _o/HAZIRLA.json 2>>_o/HATA.txt || dur hazirla
+          python3 $S/hazirla.py --girdi _g --cift "$C" --manifest _m --canli _c --is-cikti _o/IS.json --rapor _o/HAZIRLA.json 2>>_o/HATA.txt || dur hazirla _o/HAZIRLA.json
           python3 $S/metin_kapi.py --girdi _g --is _o/IS.json --poster "_k/POSTER2000_$C.jpg" --cift "$C" \
-            --csv data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv --rapor _o/METIN.json 2>>_o/HATA.txt || dur metin
+            --csv data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv --rapor _o/METIN.json 2>>_o/HATA.txt || dur metin _o/METIN.json
           python3 $S/katman.py --poster "_k/POSTER2000_$C.jpg" --cikti _k/katman 2>>_o/HATA.txt || dur katman
           python3 $S/degistir.py --katman _k/katman --girdi _g --cikti _o/yeni --is _o/IS.json --mod tum 2>>_o/HATA.txt || dur degistir
-          python3 $S/cikti_kapi.py --olcum _o/yeni/OLCUM_TUM.json --is _o/IS.json --rapor _o/CIKTI.json 2>>_o/HATA.txt || dur cikti
+          python3 $S/cikti_kapi.py --olcum _o/yeni/OLCUM_TUM.json --is _o/IS.json --rapor _o/CIKTI.json 2>>_o/HATA.txt || dur cikti _o/CIKTI.json
           python3 $S/pafta.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/pafta 2>>_o/HATA.txt || dur pafta
           echo "URETIM_TAMAM" > _o/URETIM_TAMAM
       - name: Drive OFIS (yalniz OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>_<deneme>/; DUR ise yeni/ yazilmaz)
