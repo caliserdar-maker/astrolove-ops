@@ -7,9 +7,12 @@ KAPILAR (inceleme 1. tur bulgu 2 ve 5 sonrasi; DUR = cikis 1):
   b) koyu poster kutularinin olculen sinirlari pilot kutusundan en cok KUTU_PAY px (PLAN.md 6.2 tanimi); olculemezse DUR.
      Acik (PW) kutular burada olculemiyor (paspartu / poster ayni tonda); PW konumu cikti_kapi.py halka geometrisiyle denetlenir;
   c) W03 / W06 dosya sha256'si MANIFEST_W02_W06*.csv'deki ayni cift / ad satirinin sha256'si (durum PASS) ile ayni;
-  d) CANLI ESLESME: her dosya, galeri yedegindeki canli Etsy kopyasiyla (r<sira>_<id>.jpg, galeri-v11-yedek-indir) 300x225 RGB
-     ortalama mutlak farki <= CANLI_ESIK. Olcum (CL, 28 Kas): ayni kart q75 yeniden kodlama 0.80-1.11, farkli kartlar en az 2.80
-     (W07 / W08). Eslesmeyen dosya ISLENMEZ (IS.json'a girmez), raporda listelenir; canli kopya hic yoksa DUR.
+  d) CANLI ESLESME (Merkez karari 28 Kas, 2. tur inceleme bulgu 1): her dosya, galeri yedegindeki canli Etsy kopyasiyla
+     (r<sira>_<id>.jpg, galeri-v11-yedek-indir) TAM COZUNURLUKTE (boyut farkliysa Drive dosyasi CDN boyutuna) piksel farki (kanal max)
+     p99.9 <= 12 ve max <= 45 (CLAUDE.md GALERI onayli esik, eski78_gorsel_uret / p1g_kart). Eslesmeyen dosya ISLENMEZ (KISMI);
+     canli kopya hic yoksa DUR.
+  e) KAYNAK DOGRULAMA (r10 / r11; bu turda ISLENMEZ, Merkez karari): W10_WP ve W01_KAPAK ile --ci11 adayi (WA_CI_KART W11_CI) canli r10 /
+     r11 ile ayni olcutle karsilastirilir, sonuc rapora yazilir.
 Kullanim: python hazirla.py --girdi DIR --cift C --manifest DIR --canli DIR --is-cikti is.json --rapor HAZIRLA.json
 """
 import argparse, csv, glob, hashlib, json, os, re, sys
@@ -26,10 +29,11 @@ KUTU = {
     'W01_KAPAK': [],
 }
 SIRA = {'W03_KISISEL': 3, 'W06_GENEL': 6, 'W07_MB': 7, 'W08_DB': 8, 'W09_PW': 9, 'W10_WP': 10, 'W01_KAPAK': 11}
+ISLENEN = ('W03_KISISEL', 'W06_GENEL', 'W07_MB', 'W08_DB', 'W09_PW')      # Merkez 28 Kas: r10 / r11 kaynagi dogrulanana kadar D disinda
 MANIFEST_AD = {'W03_KISISEL', 'W06_GENEL'}
 BOYUT = (3000, 2250)
 KUTU_PAY = 3
-CANLI_ESIK = 1.9
+P999_ESIK, MAX_ESIK = 12, 45
 
 
 def koyu_sinir(im, kutu, pay=40):
@@ -44,8 +48,14 @@ def koyu_sinir(im, kutu, pay=40):
     return [int(c.min() + X0), int(r.min() + Y0), int(c.max() + 1 + X0), int(r.max() + 1 + Y0)]
 
 
-def kucuk(im):
-    return np.asarray(im.convert('RGB').resize((300, 225), Image.LANCZOS)).astype(np.float32)
+def canli_fark(im, cdn_yol):
+    """tam cozunurluk piksel farki (kanal max): p99.9, max; Drive dosyasi CDN boyutunda degilse CDN boyutuna (LANCZOS)"""
+    c = Image.open(cdn_yol).convert('RGB'); a = im.convert('RGB')
+    if a.size != c.size:
+        a = a.resize(c.size, Image.LANCZOS)
+    f = np.abs(np.asarray(a, np.int16) - np.asarray(c, np.int16)).max(2)
+    p, mx = float(np.percentile(f, 99.9)), int(f.max())
+    return dict(dosya=os.path.basename(cdn_yol), cdn_boyut=list(c.size), p999=round(p, 2), max=mx, gecti=p <= P999_ESIK and mx <= MAX_ESIK)
 
 
 def manifest_sha(d, cift):
@@ -72,8 +82,10 @@ def main():
     ap.add_argument('--girdi', required=True); ap.add_argument('--cift', required=True)
     ap.add_argument('--manifest', required=True); ap.add_argument('--canli', required=True)
     ap.add_argument('--is-cikti', required=True); ap.add_argument('--rapor', required=True)
+    ap.add_argument('--ci11', default='', help='r11 kaynak adayi (WA_CI_KART <CIFT>_W11_CI.jpg); bos = yok')
     a = ap.parse_args()
-    IS, rap, hata, atla = {}, {'cift': a.cift, 'kutu_pay': KUTU_PAY, 'canli_esik': CANLI_ESIK, 'dosyalar': {}}, [], []
+    IS, rap, hata, atla = {}, {'cift': a.cift, 'kutu_pay': KUTU_PAY, 'canli_esik': dict(p999=P999_ESIK, max=MAX_ESIK), 'dosyalar': {},
+                               'kaynak_dogrulama': {}}, [], []
     msha = manifest_sha(a.manifest, a.cift)
     canli = canli_kopya(a.canli)
     rap['canli_sira'] = sorted(canli)
@@ -102,18 +114,20 @@ def main():
             if msha.get(ek) != r['sha256']:
                 hata.append(f'MANIFEST {f}: sha256 {r["sha256"][:12]} != manifest {str(msha.get(ek))[:12]}')
         c = canli.get(SIRA[ek])
-        if c:
-            mad = float(np.abs(kucuk(im) - kucuk(Image.open(c))).mean())
-            r['canli'] = dict(dosya=os.path.basename(c), mad=round(mad, 3), gecti=mad <= CANLI_ESIK)
-            if mad > CANLI_ESIK:
-                atla.append(f'{f}: canli r{SIRA[ek]} MAD {mad:.2f} > {CANLI_ESIK}')
-        else:
-            r['canli'] = dict(dosya=None, gecti=False)
-            if canli:
-                atla.append(f'{f}: canli r{SIRA[ek]} yok')
+        r['canli'] = canli_fark(im, c) if c else dict(dosya=None, gecti=False)
         rap['dosyalar'][f] = r
-        if r['canli']['gecti']:
-            IS[f] = kutular
+        if ek not in ISLENEN:                                      # r10 / r11: yalniz kaynak dogrulama
+            rap['kaynak_dogrulama'][f'r{SIRA[ek]} {f}'] = r['canli']
+            continue
+        if not r['canli']['gecti']:
+            if canli:
+                atla.append(f"{f}: canli r{SIRA[ek]} " + (f"p99.9 {r['canli']['p999']} max {r['canli']['max']}" if c else 'yok'))
+            continue
+        IS[f] = kutular
+    if a.ci11 and os.path.isfile(a.ci11) and canli.get(11):
+        rap['kaynak_dogrulama'][f'r11 {os.path.basename(a.ci11)}'] = canli_fark(Image.open(a.ci11), canli[11])
+    if not IS and not hata:
+        hata.append('islenecek dosya kalmadi (canli eslesme): ' + '; '.join(atla)[:300])
     rap['hata'], rap['islenmeyen'] = hata, atla
     rap['durum'] = 'DUR' if hata else ('PASS' if not atla else 'KISMI')
     json.dump(rap, open(a.rapor, 'w'), indent=1)

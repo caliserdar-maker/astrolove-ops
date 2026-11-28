@@ -3,7 +3,8 @@
 Tasarim dili ve kapilar DEGISMEZ: scripts/kapak78/wa_kupa_kart_ornek.py (wa_s2 / wa_s3 / wa_s4 ile ayni kart_sablon cagrilari) ve
 kart_isle (metin birebir, Title Case, yasak karakter / sozcuk, renk kapisi cizim + JPEG, yerlesim). Pillow 11.0.0 + raqm (wa-kart-v11 ile ayni).
   C2  W05 "Made for You, Step by Step" (CANLI kart): 01 metni "within 24 hours" -> "within 12 hours" (KARARLAR_85 dijital 12 saat);
-      02 metni canli (p1g_kart YENI, 5 Kas). Bilinen PASS: ayni cizim 24 hours ile p1g_kart.ciz(ci, YENI) baytlariyla AYNI olmali.
+      02 metni canli (p1g_kart YENI, 5 Kas). Bilinen PASS (2. tur inceleme bulgu 4 sonrasi): 24 hours cizimi (p1g_kart.ciz(ci, YENI))
+      sha256'si canli W05'in MANIFEST'i (Drive TEMP/P1G_W05_20261106_090016/MANIFEST_W05.csv, --w05-manifest) ile AYNI olmali.
   C1  W04 "Digital File or Print": uc format satiri (KARARLAR_98 adlari ve sirasi) + 14 Sizes satiri ve alt not aynen.
   C3  W03 "Your Names, Your Message": alt notun altina tek satir (KARARLAR_98). BANT DUZENLEME (CLAUDE.md GALERI): taban = D'nin yeni
       altinli W03'u (--w03, Drive OFIS/GALERI_YENI_ALTIN/CANCER_LIBRA/<kosu>/yeni/); yeni satir ayni sablonla (iki satirli not) cizilir,
@@ -79,8 +80,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--ci", required=True); ap.add_argument("--poster", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--w03", required=True, help="D ciktisi yeni altinli W03 (3000x2250)")
+    ap.add_argument("--w05-manifest", required=True, help="canli W05 MANIFEST_W05.csv (p1g-w05-uret)")
     a = ap.parse_args(argv)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    if Image.__version__ != "11.0.0":
+        raise SystemExit(f"DUR: Pillow {Image.__version__} != 11.0.0 (kart betikleri; CLAUDE.md PILLOW)")
+    import csv
+    m5 = [r for r in csv.DictReader(open(a.w05_manifest, encoding="utf-8")) if r.get("cift") == "CANCER_LIBRA"]
+    if len(m5) != 1 or not m5[0].get("sha256"):
+        raise SystemExit(f"DUR: MANIFEST_W05 CANCER_LIBRA satiri {len(m5)}")
     ci = Image.open(a.ci).convert("RGB"); poster = Image.open(a.poster).convert("RGB")
     bek0 = WA.beklenen("Cancer", "Libra")
     R, yaz = {}, {}
@@ -88,9 +96,12 @@ def main(argv=None):
     K.YAZILAR.clear(); K.SATIRLAR.clear(); K.KUTULAR.clear()
     canli_b, *_ = P.ciz(ci, P.YENI)
     bek = dict(bek0); bek["S4_SUREC"] = [P.YENI if x == WA.ONAY_METNI else x for x in bek0["S4_SUREC"]]
+    if hashlib.sha256(canli_b).hexdigest() != m5[0]["sha256"]:
+        raise SystemExit(f"DUR: C2 bilinen PASS: p1g_kart YENI cizimi canli MANIFEST_W05 sha256'sini vermedi "
+                         f"({hashlib.sha256(canli_b).hexdigest()[:12]} != {m5[0]['sha256'][:12]})")
     eski_b, _ = isle("C2.jpg", "S4_SUREC", lambda: s4(ci, C2_ESKI_01), bek)
     if eski_b != canli_b:
-        raise SystemExit("DUR: C2 bilinen PASS: 24 hours cizimi canli p1g_kart YENI baytlarini vermedi")
+        raise SystemExit("DUR: C2: s4 (24 hours) cizimi p1g_kart YENI baytlarini vermedi")
     bek["S4_SUREC"] = [C2_YENI_01 if x == C2_ESKI_01 else x for x in bek["S4_SUREC"]]
     c2_b, R["C2"] = isle("C2.jpg", "S4_SUREC", lambda: s4(ci, C2_YENI_01), bek)
     import numpy as np
@@ -103,7 +114,7 @@ def main(argv=None):
         raise SystemExit(f"DUR: C2 fark 01 metniyle sinirli degil: kutu {fk}, poster x1 {poster_x1}, bant disi {bd2}")
     R["C2"].update(fark_kutu=fk, bant_disi=bd2)
     yaz["KART_C2_W05_SUREC_12_SAAT.jpg"] = c2_b; yaz["ONCE_SONRA_C2.jpg"] = yan_yana(eski_b, c2_b)
-    R["C2"]["bilinen_pass"] = dict(canli_sha256=hashlib.sha256(canli_b).hexdigest(), PASS=True)
+    R["C2"]["bilinen_pass"] = dict(canli_sha256=hashlib.sha256(canli_b).hexdigest(), manifest_w05=m5[0]["sha256"], PASS=True)
     # C1
     e1, _ = isle("C1.jpg", "S3_FORMAT", WA.wa_s3, bek0)
     bek = dict(bek0); bek["S3_FORMAT"] = ["Digital File or Print"] + [x for e, ps in C1_SATIR for x in [e, *ps]] + [C1_ALT]
@@ -128,6 +139,10 @@ def main(argv=None):
     bos = int(np.abs(Ta[y0:y1] - zem).max())
     if bos > P.MUREKKEP_ESIK:
         raise SystemExit(f"DUR: C3 bant tabanda bos degil (zeminden fark {bos} > {P.MUREKKEP_ESIK})")
+    zem_yeni = np.median(A1[y0:y1].reshape(-1, 3), 0); zem_ust = np.median(Ta[y0 - 30:y0 - 4].reshape(-1, 3), 0)
+    zf = float(np.abs(zem_yeni - zem_ust).max())
+    if zf > 3:                                           # 2. tur bulgu 13: bandin zemini tabanin zeminiyle ayni olmali (gorunur serit)
+        raise SystemExit(f"DUR: C3 bant zemini tabandan farkli ({zem_yeni.tolist()} / {zem_ust.tolist()}, fark {zf:.1f} > 3)")
     Y = Ta.copy(); Y[y0:y1] = A1[y0:y1]
     c3_b = K.jpeg_bayt(Image.fromarray(Y.astype(np.uint8)))
     bd = P.bant_disi(Ta, np.asarray(Image.open(io.BytesIO(c3_b)).convert("RGB")).astype(np.int16), (0, y0, K.W, y1))

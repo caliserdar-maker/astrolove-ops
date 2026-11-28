@@ -2,8 +2,9 @@ name: galeri-yeni-altin
 # 78 POSTER GALERISI YENI ALTIN (Merkez ek gorev D, KARARLAR_20261128_97; CL paftasi Serdar "UYGUN" 28 Kas 20:3x) + KART ORNEKLERI (C1-C3).
 # ETSY YOK, token YOK, kilit YOK. Drive: OKUMA (galeri asillari, MANIFEST, canli galeri yedegi, _POSTER2000) ve YAZMA yalniz OFIS/GALERI_YENI_ALTIN/.
 # Yontem: Merkez CL pilotu (dal altin-pilot-kaynak c964f94a) depo uyarlamasi scripts/galeri_yeni_altin/. Kapilar (cift basina, DUR = o cift):
-#   hazirla.py  dosya var + 3000x2250, koyu kutu pilot +-3 px, W03 / W06 sha256 = MANIFEST, CANLI ESLESME (galeri yedegi r<sira>; eslesmeyen
-#               dosya islenmez, KISMI);
+#   hazirla.py  dosya var + 3000x2250, koyu kutu pilot +-3 px, W03 / W06 sha256 = MANIFEST, CANLI ESLESME tam cozunurluk p99.9 <= 12 ve
+#               max <= 45 (galeri yedegi r<sira>; eslesmeyen dosya islenmez, KISMI). Merkez 28 Kas: islenen yalniz r03, r06-r09; r10 / r11
+#               (W10_WP, W01_KAPAK, WA_CI_KART W11_CI adayi) yalniz KAYNAK DOGRULAMA (rapor) + POSTER_GALERI_CI11/KOSU dosya listesi;
 #   metin_kapi.py  galeri posteri ve _POSTER2000 isim / mesaj = data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv (isim birebir + sira, mesaj >= 0.90);
 #   cikti_kapi.py  6 oge bulundu, halka geometrisi CL referansi +-3 px, baslik bulundu ve bolge icinde (>= 10 px pay).
 # DUR olan ciftin yeni/ gorselleri Drive'a YAZILMAZ (yalniz json / pafta / HATA). Cikti: OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>_<deneme>/ +
@@ -111,8 +112,8 @@ jobs:
             echo "}"; } > _o/LISTE.json
           [ "$RC" = 0 ] || { echo "DUR Drive listeleme hatasi" > _o/DUR; echo "::error::Drive listeleme hatasi"; exit 0; }
           N=$(python3 -c "import json; d=json.load(open('_o/LISTE.json')); print(sum(len(v) for v in d.values()))")
-          echo "LISTE $N dosya (beklenen en az 8: W01, W07-W10, W03, W06, _POSTER2000)"
-          if [ "$N" -lt 8 ]; then echo "DUR liste: $N dosya < 8" > _o/DUR; exit 0; fi
+          echo "LISTE $N dosya (beklenen 10: W01, W07-W10, W02, W03, W05, W06, _POSTER2000)"
+          if [ "$N" -lt 10 ]; then echo "DUR liste: $N dosya < 10" > _o/DUR; exit 0; fi
           [ "$MOD" = uret ] || exit 0
           for e in W01_KAPAK W07_MB W08_DB W09_PW W10_WP; do rclone copyto "$T/POSTER_GALERI_V11/$G/${C}_$e.jpg" "_g/${C}_$e.jpg" || RC=1; done
           for e in W03_KISISEL W06_GENEL; do rclone copyto "$T/POSTER_GALERI_V11/$G/W02_W06/$W/${C}_$e.jpg" "_g/${C}_$e.jpg" || RC=1; done
@@ -126,6 +127,13 @@ jobs:
           done
           if [ -n "$YD" ]; then rclone copy "$Y/$YD/${LID}_${C}" _c --max-depth 1 --include "r*_*.jpg" --include "GALERI.json" || RC=1; fi
           echo "${YD:-YOK}" > _o/YEDEK_DAMGA.txt; echo "canli yedek: ${YD:-YOK}"
+          # r11 kaynak adayi: en yeni WA_CI_KART/<damga>/<CIFT>_W11_CI.jpg; CI11 yukleme kayitlarinin dosya listesi (rapor)
+          CD=""
+          for d in $( (rclone lsf "$T/WA_CI_KART" --dirs-only || true) | sed 's#/$##' | grep -E '^[0-9]{8}_[0-9]{6}$' | sort -r | head -10); do
+            if rclone copyto "$T/WA_CI_KART/$d/${C}_W11_CI.jpg" "_k/W11_CI.jpg" 2>/dev/null; then CD="$d"; break; fi
+          done
+          echo "${CD:-YOK}" > _o/CI_DAMGA.txt; echo "W11_CI adayi: ${CD:-YOK}"
+          (rclone lsf "$T/POSTER_GALERI_CI11/KOSU" -R 2>/dev/null || true) | head -300 > _o/CI11_KOSU_LISTE.txt
           [ "$RC" = 0 ] || echo "::warning::girdi eksik (hazirla kapisi DUR verecek)"
       - name: Uret (hazirla + metin + katman + degistir + cikti + pafta)
         if: ${{ inputs.mod == 'uret' }}
@@ -136,7 +144,7 @@ jobs:
                  [ -n "$N" ] || N=$(grep -v '^\s*$' _o/HATA.txt 2>/dev/null | tail -1 || true)
                  echo "DUR $1: $(printf '%s' "$N" | cut -c1-200)" > _o/DUR; echo "::error::$1 DUR"; exit 0; }
           S=scripts/galeri_yeni_altin
-          python3 $S/hazirla.py --girdi _g --cift "$C" --manifest _m --canli _c --is-cikti _o/IS.json --rapor _o/HAZIRLA.json 2>>_o/HATA.txt || dur hazirla _o/HAZIRLA.json
+          python3 $S/hazirla.py --girdi _g --cift "$C" --manifest _m --canli _c --ci11 _k/W11_CI.jpg --is-cikti _o/IS.json --rapor _o/HAZIRLA.json 2>>_o/HATA.txt || dur hazirla _o/HAZIRLA.json
           python3 $S/metin_kapi.py --girdi _g --is _o/IS.json --poster "_k/POSTER2000_$C.jpg" --cift "$C" \
             --csv data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv --rapor _o/METIN.json 2>>_o/HATA.txt || dur metin _o/METIN.json
           python3 $S/katman.py --poster "_k/POSTER2000_$C.jpg" --cikti _k/katman 2>>_o/HATA.txt || dur katman
@@ -175,7 +183,11 @@ jobs:
               r['durum'] = ('KISMI' if (H or {}).get('islenmeyen') else 'PASS') if tamam else 'FAIL'
               r['neden'] = dur or ('' if tamam else 'is hatasi (adim FAIL)')
               r['islenmeyen'] = (H or {}).get('islenmeyen'); r['hazirla_hata'] = (H or {}).get('hata')
-              r['canli_mad_max'] = max([v['canli']['mad'] for v in (H or {}).get('dosyalar', {}).values() if v.get('canli', {}).get('mad') is not None], default=None)
+              r['canli_p999_max'] = max([v['canli']['p999'] for f, v in (H or {}).get('dosyalar', {}).items() if v.get('canli', {}).get('p999') is not None
+                                         and not f.endswith(('_W10_WP.jpg', '_W01_KAPAK.jpg'))], default=None)
+              r['kaynak_dogrulama'] = {k: (f"p99.9 {v.get('p999')} max {v.get('max')} {'ESIT' if v.get('gecti') else 'FARKLI'}" if v.get('dosya') else 'canli yok')
+                                       for k, v in ((H or {}).get('kaynak_dogrulama') or {}).items()}
+              r['ci_damga'] = open(f'{o}/CI_DAMGA.txt').read().strip() if os.path.exists(f'{o}/CI_DAMGA.txt') else None
               r['yedek_damga'] = open(f'{o}/YEDEK_DAMGA.txt').read().strip() if os.path.exists(f'{o}/YEDEK_DAMGA.txt') else None
               r['metin_hata'] = (M or {}).get('hata'); r['cikti_hata'] = (K or {}).get('hata')
               if O:
@@ -219,7 +231,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq libfribidi0 >/dev/null
           pip install -q pillow==11.0.0 numpy==2.1.3
-          python3 -c "from PIL import features, __version__; assert features.check('raqm'); print('pillow', __version__, 'raqm')"
+          python3 -c "from PIL import features, __version__; assert features.check('raqm') and __version__ == '11.0.0'; print('pillow', __version__, 'raqm')"
           curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
           unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
           sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
@@ -239,8 +251,9 @@ jobs:
           mkdir -p _k _o/dal
           rclone copyto "gdrive:ASTROLOVE/TEMP/PIN_V6_20261012/_POSTER2000/CANCER_LIBRA.jpg" _k/POSTER2000_CANCER_LIBRA.jpg
           rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/CANCER_LIBRA/$DK/yeni/CANCER_LIBRA_W03_KISISEL_YENI_TUM_ALTIN.jpg" _k/W03_YENI.jpg
+          rclone copyto "gdrive:ASTROLOVE/TEMP/P1G_W05_20261106_090016/MANIFEST_W05.csv" _k/MANIFEST_W05.csv
           python3 scripts/kart_standart/kartlar.py --ci _kes/ref/kapak_ci/CI_CANCER_LIBRA.png --poster _k/POSTER2000_CANCER_LIBRA.jpg \
-            --w03 _k/W03_YENI.jpg --out _o/kart
+            --w03 _k/W03_YENI.jpg --w05-manifest _k/MANIFEST_W05.csv --out _o/kart
           cp _o/kart/ONCE_SONRA_*.jpg _o/kart/KART_OZET.json _o/dal/
       - name: Drive OFIS (OFIS/GALERI_YENI_ALTIN/KART_ORNEK/<kosu>/)
         run: |
@@ -285,12 +298,14 @@ jobs:
           sat = [f"# GALERI YENI ALTIN DURUM ({os.environ['MOD']}, kosu {os.environ['GITHUB_RUN_ID']})", '',
                  f"cift: {len(sec)}, PASS: {say('PASS')}, KISMI: {say('KISMI')}, LISTE: {say('LISTE')}, "
                  f"sonuc dosyasi olmayan: {sum(1 for c in sec if c not in S)}", '',
-                 'cift | durum | neden | islenmeyen | canli MAD max | sembol IoU min | isimler IoU min | mesaj IoU min | yedek', '---|---|---|---|---|---|---|---|---']
+                 'cift | durum | neden | islenmeyen | canli p99.9 max | sembol IoU min | isimler IoU min | mesaj IoU min | yedek | r10 / r11 kaynak dogrulama (CI adayi damga)',
+                 '---|---|---|---|---|---|---|---|---|---']
           for c in sec:
               d = S.get(c) or {'durum': 'FAIL', 'neden': 'sonuc dosyasi yok'}
               sat.append(' | '.join(str(x) for x in (c, d.get('durum'), d.get('neden') or '', '; '.join(d.get('islenmeyen') or []),
-                                                       d.get('canli_mad_max'), d.get('sembol_iou_min'), d.get('isimler_iou_min'),
-                                                       d.get('mesaj_iou_min'), d.get('yedek_damga'))))
+                                                       d.get('canli_p999_max'), d.get('sembol_iou_min'), d.get('isimler_iou_min'),
+                                                       d.get('mesaj_iou_min'), d.get('yedek_damga'),
+                                                       '; '.join(f'{k}: {v}' for k, v in (d.get('kaynak_dogrulama') or {}).items()) + f" ({d.get('ci_damga')})")))
           if os.environ['MOD'] == 'kart':
               sat.append(f"kart: {'KART_OZET.json var' if os.path.exists('_a/KART_OZET.json') else 'KART_OZET.json YOK (kart isi FAIL)'}")
           open('_a/DURUM.md', 'w').write('\n'.join(sat) + '\n')
