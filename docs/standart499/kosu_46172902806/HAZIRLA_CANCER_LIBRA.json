@@ -1,0 +1,318 @@
+{
+ "cift": "CANCER_LIBRA",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "p999": 12,
+  "max": 45
+ },
+ "dosyalar": {
+  "CANCER_LIBRA_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "a1bb4420283a45dfb895c0c800bbfeca17ef0cade1481ef9bc3c26464b44e418",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "a1bb4420283a45dfb895c0c800bbfeca17ef0cade1481ef9bc3c26464b44e418",
+   "canli": {
+    "dosya": "r3_8812062435.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 54.0,
+    "max": 162,
+    "gecti": false,
+    "bilgi_yumusak_p999": 15.0,
+    "bilgi_yumusak_max": 37
+   }
+  },
+  "CANCER_LIBRA_W06_GENEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "02b36865f4bdb1a2ce0c08f0433f65000a4b839d51e81061925d9ee3ea8a5172",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "olculen": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "pilot": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "olculen": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "02b36865f4bdb1a2ce0c08f0433f65000a4b839d51e81061925d9ee3ea8a5172",
+   "canli": {
+    "dosya": "r6_8812065289.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 33.0,
+    "max": 129,
+    "gecti": false,
+    "bilgi_yumusak_p999": 13.0,
+    "bilgi_yumusak_max": 28
+   }
+  },
+  "CANCER_LIBRA_W07_MB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "6649217880efbdccafdc68a09f9b8d982aae335a00f19f700f31ffd2baa73111",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r7_8812066177.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 25.0,
+    "max": 76,
+    "gecti": false,
+    "bilgi_yumusak_p999": 10.0,
+    "bilgi_yumusak_max": 21
+   }
+  },
+  "CANCER_LIBRA_W08_DB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "165f0decf68bdf349c5b6f2deeb0741a59d71770c60d10cdd20046b3f2590908",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r8_8812066995.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 25.0,
+    "max": 79,
+    "gecti": false,
+    "bilgi_yumusak_p999": 11.0,
+    "bilgi_yumusak_max": 21
+   }
+  },
+  "CANCER_LIBRA_W09_PW.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "9a84cc84e73a5292d831eb535cfb07605fe5c8f0234476c147285aba804247d4",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r9_8812067931.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 15.0,
+    "max": 53,
+    "gecti": false,
+    "bilgi_yumusak_p999": 5.0,
+    "bilgi_yumusak_max": 13
+   }
+  },
+  "CANCER_LIBRA_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "5e250e00bbe0d236258336f9ea18d1a0578d10b953c299c6758dff5d8d32a9c8",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8764250162.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 22.0,
+    "max": 53,
+    "gecti": false,
+    "bilgi_yumusak_p999": 6.0,
+    "bilgi_yumusak_max": 13
+   }
+  },
+  "CANCER_LIBRA_W01_KAPAK.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "9e083e8462658cf57a4d5a00015ddbcbd40afdbadf10a627b225a64ab032a68a",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8822288409.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 216.0,
+    "max": 243,
+    "gecti": false,
+    "bilgi_yumusak_p999": 211.0,
+    "bilgi_yumusak_max": 219
+   }
+  }
+ },
+ "kaynak_dogrulama": {
+  "r10 CANCER_LIBRA_W10_WP.jpg": {
+   "dosya": "r10_8764250162.jpg",
+   "cdn_boyut": [
+    3000,
+    2250
+   ],
+   "p999": 22.0,
+   "max": 53,
+   "gecti": false,
+   "bilgi_yumusak_p999": 6.0,
+   "bilgi_yumusak_max": 13
+  },
+  "r11 CANCER_LIBRA_W01_KAPAK.jpg": {
+   "dosya": "r11_8822288409.jpg",
+   "cdn_boyut": [
+    3000,
+    2250
+   ],
+   "p999": 216.0,
+   "max": 243,
+   "gecti": false,
+   "bilgi_yumusak_p999": 211.0,
+   "bilgi_yumusak_max": 219
+  },
+  "r11 W11_CI.jpg": {
+   "dosya": "r11_8822288409.jpg",
+   "cdn_boyut": [
+    3000,
+    2250
+   ],
+   "p999": 15.0,
+   "max": 47,
+   "gecti": false,
+   "bilgi_yumusak_p999": 5.0,
+   "bilgi_yumusak_max": 13
+  }
+ },
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "hata": [
+  "islenecek dosya kalmadi (canli eslesme): CANCER_LIBRA_W03_KISISEL.jpg: canli r3 p99.9 54.0 max 162; CANCER_LIBRA_W06_GENEL.jpg: canli r6 p99.9 33.0 max 129; CANCER_LIBRA_W07_MB.jpg: canli r7 p99.9 25.0 max 76; CANCER_LIBRA_W08_DB.jpg: canli r8 p99.9 25.0 max 79; CANCER_LIBRA_W09_PW.jpg: canli r9 p99.9 15.0 max 53"
+ ],
+ "islenmeyen": [
+  "CANCER_LIBRA_W03_KISISEL.jpg: canli r3 p99.9 54.0 max 162",
+  "CANCER_LIBRA_W06_GENEL.jpg: canli r6 p99.9 33.0 max 129",
+  "CANCER_LIBRA_W07_MB.jpg: canli r7 p99.9 25.0 max 76",
+  "CANCER_LIBRA_W08_DB.jpg: canli r8 p99.9 25.0 max 79",
+  "CANCER_LIBRA_W09_PW.jpg: canli r9 p99.9 15.0 max 53"
+ ],
+ "durum": "DUR"
+}

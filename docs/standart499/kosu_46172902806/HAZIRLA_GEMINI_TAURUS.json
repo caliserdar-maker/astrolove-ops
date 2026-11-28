@@ -1,0 +1,318 @@
+{
+ "cift": "GEMINI_TAURUS",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "p999": 12,
+  "max": 45
+ },
+ "dosyalar": {
+  "GEMINI_TAURUS_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "baea76808325234df57084d2ce9d7a7be5317387b31ab667378202ca08c71c0d",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "baea76808325234df57084d2ce9d7a7be5317387b31ab667378202ca08c71c0d",
+   "canli": {
+    "dosya": "r3_8812189933.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 45.0,
+    "max": 159,
+    "gecti": false,
+    "bilgi_yumusak_p999": 13.0,
+    "bilgi_yumusak_max": 35
+   }
+  },
+  "GEMINI_TAURUS_W06_GENEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "eb7991905fdcf14961fa12320fdbddf0b7b7e727fa4138b4c561c55859b788bd",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "olculen": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "pilot": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "olculen": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "eb7991905fdcf14961fa12320fdbddf0b7b7e727fa4138b4c561c55859b788bd",
+   "canli": {
+    "dosya": "r6_8812192335.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 32.0,
+    "max": 127,
+    "gecti": false,
+    "bilgi_yumusak_p999": 11.0,
+    "bilgi_yumusak_max": 26
+   }
+  },
+  "GEMINI_TAURUS_W07_MB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "b5cbcffe6d7758597ec7d064ca2f033b606d4bac99952d76bbd4bfafadbbc6cf",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r7_8764375678.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 26.0,
+    "max": 92,
+    "gecti": false,
+    "bilgi_yumusak_p999": 11.0,
+    "bilgi_yumusak_max": 24
+   }
+  },
+  "GEMINI_TAURUS_W08_DB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "53beb2100e2c05e8506ee8dcfa22294f2a33855c2e4bfd3d4e0f2895ef5f766e",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r8_8764376786.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 24.0,
+    "max": 78,
+    "gecti": false,
+    "bilgi_yumusak_p999": 11.0,
+    "bilgi_yumusak_max": 23
+   }
+  },
+  "GEMINI_TAURUS_W09_PW.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "3945598f852ad93810bfe2ff6160316d0a73f5169ced2736d1b4fdaa1690bdee",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r9_8812195405.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 15.0,
+    "max": 46,
+    "gecti": false,
+    "bilgi_yumusak_p999": 5.0,
+    "bilgi_yumusak_max": 11
+   }
+  },
+  "GEMINI_TAURUS_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "c53c01073a48dc7f6aae6a95f1b226bb80d50f85ce96e3b996d2ea73d6619aae",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8812196303.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 21.0,
+    "max": 48,
+    "gecti": false,
+    "bilgi_yumusak_p999": 6.0,
+    "bilgi_yumusak_max": 13
+   }
+  },
+  "GEMINI_TAURUS_W01_KAPAK.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "e203db07943253b634af8fff3415bb5d88b061aa3b293f8b858e414e9a4f0619",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8822308105.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "p999": 216.0,
+    "max": 243,
+    "gecti": false,
+    "bilgi_yumusak_p999": 211.0,
+    "bilgi_yumusak_max": 219
+   }
+  }
+ },
+ "kaynak_dogrulama": {
+  "r10 GEMINI_TAURUS_W10_WP.jpg": {
+   "dosya": "r10_8812196303.jpg",
+   "cdn_boyut": [
+    3000,
+    2250
+   ],
+   "p999": 21.0,
+   "max": 48,
+   "gecti": false,
+   "bilgi_yumusak_p999": 6.0,
+   "bilgi_yumusak_max": 13
+  },
+  "r11 GEMINI_TAURUS_W01_KAPAK.jpg": {
+   "dosya": "r11_8822308105.jpg",
+   "cdn_boyut": [
+    3000,
+    2250
+   ],
+   "p999": 216.0,
+   "max": 243,
+   "gecti": false,
+   "bilgi_yumusak_p999": 211.0,
+   "bilgi_yumusak_max": 219
+  },
+  "r11 W11_CI.jpg": {
+   "dosya": "r11_8822308105.jpg",
+   "cdn_boyut": [
+    3000,
+    2250
+   ],
+   "p999": 15.0,
+   "max": 47,
+   "gecti": false,
+   "bilgi_yumusak_p999": 5.0,
+   "bilgi_yumusak_max": 9
+  }
+ },
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "hata": [
+  "islenecek dosya kalmadi (canli eslesme): GEMINI_TAURUS_W03_KISISEL.jpg: canli r3 p99.9 45.0 max 159; GEMINI_TAURUS_W06_GENEL.jpg: canli r6 p99.9 32.0 max 127; GEMINI_TAURUS_W07_MB.jpg: canli r7 p99.9 26.0 max 92; GEMINI_TAURUS_W08_DB.jpg: canli r8 p99.9 24.0 max 78; GEMINI_TAURUS_W09_PW.jpg: canli r9 p99.9 15.0 max 46"
+ ],
+ "islenmeyen": [
+  "GEMINI_TAURUS_W03_KISISEL.jpg: canli r3 p99.9 45.0 max 159",
+  "GEMINI_TAURUS_W06_GENEL.jpg: canli r6 p99.9 32.0 max 127",
+  "GEMINI_TAURUS_W07_MB.jpg: canli r7 p99.9 26.0 max 92",
+  "GEMINI_TAURUS_W08_DB.jpg: canli r8 p99.9 24.0 max 78",
+  "GEMINI_TAURUS_W09_PW.jpg: canli r9 p99.9 15.0 max 46"
+ ],
+ "durum": "DUR"
+}

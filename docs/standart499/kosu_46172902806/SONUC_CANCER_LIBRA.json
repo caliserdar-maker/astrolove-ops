@@ -1,0 +1,70 @@
+{
+ "cift": "CANCER_LIBRA",
+ "mod": "uret",
+ "durum": "FAIL",
+ "neden": "DUR hazirla: islenecek dosya kalmadi (canli eslesme): CANCER_LIBRA_W03_KISISEL.jpg: canli r3 p99.9 54.0 max 162; CANCER_LIBRA_W06_GENEL.jpg: canli r6 p99.9 33.0 max 129; CANCER_LIBRA_W07_MB.jpg: canli r7 p99.9 25.",
+ "islenmeyen": [
+  "CANCER_LIBRA_W03_KISISEL.jpg: canli r3 p99.9 54.0 max 162",
+  "CANCER_LIBRA_W06_GENEL.jpg: canli r6 p99.9 33.0 max 129",
+  "CANCER_LIBRA_W07_MB.jpg: canli r7 p99.9 25.0 max 76",
+  "CANCER_LIBRA_W08_DB.jpg: canli r8 p99.9 25.0 max 79",
+  "CANCER_LIBRA_W09_PW.jpg: canli r9 p99.9 15.0 max 53"
+ ],
+ "hazirla_hata": [
+  "islenecek dosya kalmadi (canli eslesme): CANCER_LIBRA_W03_KISISEL.jpg: canli r3 p99.9 54.0 max 162; CANCER_LIBRA_W06_GENEL.jpg: canli r6 p99.9 33.0 max 129; CANCER_LIBRA_W07_MB.jpg: canli r7 p99.9 25.0 max 76; CANCER_LIBRA_W08_DB.jpg: canli r8 p99.9 25.0 max 79; CANCER_LIBRA_W09_PW.jpg: canli r9 p99.9 15.0 max 53"
+ ],
+ "canli_p999_max": 54.0,
+ "canli_olcum": {
+  "CANCER_LIBRA_W03_KISISEL.jpg": [
+   54.0,
+   162,
+   15.0,
+   37
+  ],
+  "CANCER_LIBRA_W06_GENEL.jpg": [
+   33.0,
+   129,
+   13.0,
+   28
+  ],
+  "CANCER_LIBRA_W07_MB.jpg": [
+   25.0,
+   76,
+   10.0,
+   21
+  ],
+  "CANCER_LIBRA_W08_DB.jpg": [
+   25.0,
+   79,
+   11.0,
+   21
+  ],
+  "CANCER_LIBRA_W09_PW.jpg": [
+   15.0,
+   53,
+   5.0,
+   13
+  ],
+  "CANCER_LIBRA_W10_WP.jpg": [
+   22.0,
+   53,
+   6.0,
+   13
+  ],
+  "CANCER_LIBRA_W01_KAPAK.jpg": [
+   216.0,
+   243,
+   211.0,
+   219
+  ]
+ },
+ "kaynak_dogrulama": {
+  "r10 CANCER_LIBRA_W10_WP.jpg": "p99.9 22.0 max 53 FARKLI (yumusak 6.0 / 13)",
+  "r11 CANCER_LIBRA_W01_KAPAK.jpg": "p99.9 216.0 max 243 FARKLI (yumusak 211.0 / 219)",
+  "r11 W11_CI.jpg": "p99.9 15.0 max 47 FARKLI (yumusak 5.0 / 13)"
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261106_090016",
+ "metin_hata": null,
+ "cikti_hata": null
+}

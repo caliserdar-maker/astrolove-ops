@@ -1,0 +1,70 @@
+{
+ "cift": "GEMINI_TAURUS",
+ "mod": "uret",
+ "durum": "FAIL",
+ "neden": "DUR hazirla: islenecek dosya kalmadi (canli eslesme): GEMINI_TAURUS_W03_KISISEL.jpg: canli r3 p99.9 45.0 max 159; GEMINI_TAURUS_W06_GENEL.jpg: canli r6 p99.9 32.0 max 127; GEMINI_TAURUS_W07_MB.jpg: canli r7 p99.9",
+ "islenmeyen": [
+  "GEMINI_TAURUS_W03_KISISEL.jpg: canli r3 p99.9 45.0 max 159",
+  "GEMINI_TAURUS_W06_GENEL.jpg: canli r6 p99.9 32.0 max 127",
+  "GEMINI_TAURUS_W07_MB.jpg: canli r7 p99.9 26.0 max 92",
+  "GEMINI_TAURUS_W08_DB.jpg: canli r8 p99.9 24.0 max 78",
+  "GEMINI_TAURUS_W09_PW.jpg: canli r9 p99.9 15.0 max 46"
+ ],
+ "hazirla_hata": [
+  "islenecek dosya kalmadi (canli eslesme): GEMINI_TAURUS_W03_KISISEL.jpg: canli r3 p99.9 45.0 max 159; GEMINI_TAURUS_W06_GENEL.jpg: canli r6 p99.9 32.0 max 127; GEMINI_TAURUS_W07_MB.jpg: canli r7 p99.9 26.0 max 92; GEMINI_TAURUS_W08_DB.jpg: canli r8 p99.9 24.0 max 78; GEMINI_TAURUS_W09_PW.jpg: canli r9 p99.9 15.0 max 46"
+ ],
+ "canli_p999_max": 45.0,
+ "canli_olcum": {
+  "GEMINI_TAURUS_W03_KISISEL.jpg": [
+   45.0,
+   159,
+   13.0,
+   35
+  ],
+  "GEMINI_TAURUS_W06_GENEL.jpg": [
+   32.0,
+   127,
+   11.0,
+   26
+  ],
+  "GEMINI_TAURUS_W07_MB.jpg": [
+   26.0,
+   92,
+   11.0,
+   24
+  ],
+  "GEMINI_TAURUS_W08_DB.jpg": [
+   24.0,
+   78,
+   11.0,
+   23
+  ],
+  "GEMINI_TAURUS_W09_PW.jpg": [
+   15.0,
+   46,
+   5.0,
+   11
+  ],
+  "GEMINI_TAURUS_W10_WP.jpg": [
+   21.0,
+   48,
+   6.0,
+   13
+  ],
+  "GEMINI_TAURUS_W01_KAPAK.jpg": [
+   216.0,
+   243,
+   211.0,
+   219
+  ]
+ },
+ "kaynak_dogrulama": {
+  "r10 GEMINI_TAURUS_W10_WP.jpg": "p99.9 21.0 max 48 FARKLI (yumusak 6.0 / 13)",
+  "r11 GEMINI_TAURUS_W01_KAPAK.jpg": "p99.9 216.0 max 243 FARKLI (yumusak 211.0 / 219)",
+  "r11 W11_CI.jpg": "p99.9 15.0 max 47 FARKLI (yumusak 5.0 / 9)"
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261106_090016",
+ "metin_hata": null,
+ "cikti_hata": null
+}

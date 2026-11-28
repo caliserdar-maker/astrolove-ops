@@ -1,0 +1,70 @@
+{
+ "cift": "ARIES_CANCER",
+ "mod": "uret",
+ "durum": "FAIL",
+ "neden": "DUR hazirla: islenecek dosya kalmadi (canli eslesme): ARIES_CANCER_W03_KISISEL.jpg: canli r3 p99.9 46.0 max 159; ARIES_CANCER_W06_GENEL.jpg: canli r6 p99.9 32.0 max 115; ARIES_CANCER_W07_MB.jpg: canli r7 p99.9 24.",
+ "islenmeyen": [
+  "ARIES_CANCER_W03_KISISEL.jpg: canli r3 p99.9 46.0 max 159",
+  "ARIES_CANCER_W06_GENEL.jpg: canli r6 p99.9 32.0 max 115",
+  "ARIES_CANCER_W07_MB.jpg: canli r7 p99.9 24.0 max 72",
+  "ARIES_CANCER_W08_DB.jpg: canli r8 p99.9 24.0 max 78",
+  "ARIES_CANCER_W09_PW.jpg: canli r9 p99.9 15.0 max 46"
+ ],
+ "hazirla_hata": [
+  "islenecek dosya kalmadi (canli eslesme): ARIES_CANCER_W03_KISISEL.jpg: canli r3 p99.9 46.0 max 159; ARIES_CANCER_W06_GENEL.jpg: canli r6 p99.9 32.0 max 115; ARIES_CANCER_W07_MB.jpg: canli r7 p99.9 24.0 max 72; ARIES_CANCER_W08_DB.jpg: canli r8 p99.9 24.0 max 78; ARIES_CANCER_W09_PW.jpg: canli r9 p99.9 15.0 max 46"
+ ],
+ "canli_p999_max": 46.0,
+ "canli_olcum": {
+  "ARIES_CANCER_W03_KISISEL.jpg": [
+   46.0,
+   159,
+   13.0,
+   31
+  ],
+  "ARIES_CANCER_W06_GENEL.jpg": [
+   32.0,
+   115,
+   12.0,
+   27
+  ],
+  "ARIES_CANCER_W07_MB.jpg": [
+   24.0,
+   72,
+   9.0,
+   23
+  ],
+  "ARIES_CANCER_W08_DB.jpg": [
+   24.0,
+   78,
+   10.0,
+   22
+  ],
+  "ARIES_CANCER_W09_PW.jpg": [
+   15.0,
+   46,
+   5.0,
+   14
+  ],
+  "ARIES_CANCER_W10_WP.jpg": [
+   21.0,
+   48,
+   6.0,
+   14
+  ],
+  "ARIES_CANCER_W01_KAPAK.jpg": [
+   216.0,
+   243,
+   211.0,
+   219
+  ]
+ },
+ "kaynak_dogrulama": {
+  "r10 ARIES_CANCER_W10_WP.jpg": "p99.9 21.0 max 48 FARKLI (yumusak 6.0 / 14)",
+  "r11 ARIES_CANCER_W01_KAPAK.jpg": "p99.9 216.0 max 243 FARKLI (yumusak 211.0 / 219)",
+  "r11 W11_CI.jpg": "p99.9 15.0 max 47 FARKLI (yumusak 5.0 / 12)"
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261106_090016",
+ "metin_hata": null,
+ "cikti_hata": null
+}
