@@ -185,7 +185,10 @@ jobs:
               r['islenmeyen'] = (H or {}).get('islenmeyen'); r['hazirla_hata'] = (H or {}).get('hata')
               r['canli_p999_max'] = max([v['canli']['p999'] for f, v in (H or {}).get('dosyalar', {}).items() if v.get('canli', {}).get('p999') is not None
                                          and not f.endswith(('_W10_WP.jpg', '_W01_KAPAK.jpg'))], default=None)
-              r['kaynak_dogrulama'] = {k: (f"p99.9 {v.get('p999')} max {v.get('max')} {'ESIT' if v.get('gecti') else 'FARKLI'}" if v.get('dosya') else 'canli yok')
+              r['canli_olcum'] = {f: [v['canli'].get(x) for x in ('p999', 'max', 'bilgi_yumusak_p999', 'bilgi_yumusak_max')]
+                                  for f, v in (H or {}).get('dosyalar', {}).items() if v.get('canli', {}).get('dosya')}
+              r['kaynak_dogrulama'] = {k: (f"p99.9 {v.get('p999')} max {v.get('max')} {'ESIT' if v.get('gecti') else 'FARKLI'}"
+                                           f" (yumusak {v.get('bilgi_yumusak_p999')} / {v.get('bilgi_yumusak_max')})" if v.get('dosya') else 'canli yok')
                                        for k, v in ((H or {}).get('kaynak_dogrulama') or {}).items()}
               r['ci_damga'] = open(f'{o}/CI_DAMGA.txt').read().strip() if os.path.exists(f'{o}/CI_DAMGA.txt') else None
               r['yedek_damga'] = open(f'{o}/YEDEK_DAMGA.txt').read().strip() if os.path.exists(f'{o}/YEDEK_DAMGA.txt') else None

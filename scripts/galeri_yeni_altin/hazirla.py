@@ -55,7 +55,13 @@ def canli_fark(im, cdn_yol):
         a = a.resize(c.size, Image.LANCZOS)
     f = np.abs(np.asarray(a, np.int16) - np.asarray(c, np.int16)).max(2)
     p, mx = float(np.percentile(f, 99.9)), int(f.max())
-    return dict(dosya=os.path.basename(cdn_yol), cdn_boyut=list(c.size), p999=round(p, 2), max=mx, gecti=p <= P999_ESIK and mx <= MAX_ESIK)
+    # BILGI (kapi degil): yarim cozunurluk + Gauss 1 px sonrasi fark (4:2:0 renk alt ornekleme gurultusu bastirilir); gercek CDN
+    # verisinde olculup Merkez'e raporlanir (28 Kas: Etsy yeniden kodlamasinin p99.9 / max'a etkisi olculmedi)
+    from PIL import ImageFilter
+    y = lambda im_: np.asarray(im_.resize((im_.width // 2, im_.height // 2), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1)), np.int16)
+    g = np.abs(y(a) - y(c)).max(2)
+    return dict(dosya=os.path.basename(cdn_yol), cdn_boyut=list(c.size), p999=round(p, 2), max=mx, gecti=p <= P999_ESIK and mx <= MAX_ESIK,
+                bilgi_yumusak_p999=round(float(np.percentile(g, 99.9)), 2), bilgi_yumusak_max=int(g.max()))
 
 
 def manifest_sha(d, cift):
