@@ -332,6 +332,7 @@ jobs:
           REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/o/KAPI.json > /dev/null 2>&1 || KRC=1
           python3 -c "import json,sys;k=json.load(open('/tmp/o/KAPI.json'));print('KAPI', {a:(v.get('PASS') if isinstance(v,dict) else v) for a,v in k.items()});sys.exit(0 if all(k[x]['PASS'] for x in 'bdh') else 1)" || KRC=1
           echo "uretim kapilari b/d/h cikis $KRC"
+          python3 -c "import json;k=json.load(open('/tmp/o/KAPI.json'));print('KAPI_A', json.dumps(k.get('a'), default=str)[:600])" || true   # tani: kapi a sayilari (yalniz olcu)
           D="gdrive:OFIS/GALERI_YENI_ALTIN/KART_ORNEK/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/NONAME"
           if [ "$KRC" != 0 ]; then echo "::error::No Names ornek kapidan gecmedi: DUR (gorsel yazilmaz)"; rclone copy /tmp/o "$D" --include "*.json" -q; exit 1; fi
           for f in /tmp/is/AstroLoveArt_Cancer_Libra_11x14.jpg /tmp/is/AstroLoveArt_Cancer_Libra_2000.jpg /tmp/is/siparis.json; do
