@@ -102,7 +102,7 @@ jobs:
             echo ", \"kart\": "; rclone lsjson "$T/POSTER_GALERI_V11/$G/W02_W06/$W" --files-only --max-depth 1 --include "${C}_*" --hash || RC=1
             echo ", \"poster2000\": "; rclone lsjson "$T/PIN_V6_20261012/_POSTER2000" --files-only --max-depth 1 --include "${C}.jpg" --hash || RC=1
             echo "}"; } > _o/LISTE.json
-          cp _o/LISTE.json _o/dal/
+          cp _o/LISTE.json "_o/dal/LISTE_$C.json"
           python3 -c "import json,sys; d=json.load(open('_o/LISTE.json')); print('LISTE', {k: [x['Name'] for x in v] for k, v in d.items()})"
           [ "$RC" = 0 ] || { echo "::error::Drive listeleme hatasi"; exit 1; }
           if [ "$MOD" = uret ]; then
@@ -117,16 +117,16 @@ jobs:
         run: |
           RC=0
           python3 scripts/galeri_yeni_altin/hazirla.py --girdi _g --cift "$C" --is-cikti _o/IS.json --rapor _o/HAZIRLA.json || RC=1
-          cp _o/HAZIRLA.json _o/dal/
+          cp _o/HAZIRLA.json "_o/dal/HAZIRLA_$C.json"
           [ "$RC" = 0 ] || { echo "DUR hazirla" > _o/DUR; echo "::error::hazirla DUR"; exit 0; }
           [ -s "_k/POSTER2000_$C.jpg" ] || { echo "DUR poster2000 yok" > _o/DUR; echo "::error::_POSTER2000 yok"; exit 0; }
           python3 scripts/galeri_yeni_altin/metin_kapi.py --girdi _g --is _o/IS.json --poster "_k/POSTER2000_$C.jpg" --rapor _o/METIN.json || RC=1
-          cp _o/METIN.json _o/dal/
+          cp _o/METIN.json "_o/dal/METIN_$C.json"
           [ "$RC" = 0 ] || { echo "DUR metin kapisi" > _o/DUR; echo "::error::metin kapisi DUR"; exit 0; }
           python3 scripts/galeri_yeni_altin/katman.py --poster "_k/POSTER2000_$C.jpg" --cikti _k/katman
           python3 scripts/galeri_yeni_altin/degistir.py --katman _k/katman --girdi _g --cikti _o/yeni --is _o/IS.json --mod tum
           python3 scripts/galeri_yeni_altin/pafta.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/pafta
-          cp _o/yeni/OLCUM_TUM.json _o/dal/
+          cp _o/yeni/OLCUM_TUM.json "_o/dal/OLCUM_TUM_$C.json"
           cp "_o/pafta/PAFTA_${C}_W07_MB_eski_sol_yeni_sag.jpg" "_o/pafta/YAKIN_${C}_W07_MB_k1_yazi_eski_ust_yeni_alt.jpg" _o/dal/
           echo "URETIM_TAMAM" > _o/URETIM_TAMAM
       - name: Drive OFIS (yalniz OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>/)
