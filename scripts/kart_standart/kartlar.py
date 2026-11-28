@@ -11,6 +11,9 @@ kart_isle (metin birebir, Title Case, yasak karakter / sozcuk, renk kapisi cizim
       yalniz o satirin bandi tabana konur. Kapilar: bant tabanda bos (zeminden kanal farki <= 40, p1g MUREKKEP_ESIK), bant disi fark
       p99.9 <= 12 ve max <= 45 (p1g_kart / eski78_gorsel_uret esigi, DEGISMEZ).
   C4  "Personalized or Digital, No Names": standart poster (B) gerekir; B uretilmeden yapilmaz (DUR, rapor).
+  W02 "Two Signs, One Shared Symbol" (KARARLAR_116 a): alt not -> "Personalized with your names, or simply your two signs". Bilinen PASS:
+      eski alt notlu cizim Drive asli W02 (--w02-asil) ile BAYT BAYT ayni; fark yalniz alt not bandinda (bant disi 12 / 45).
+  C2 01 metni (KARARLAR_116 d): onizleme yalniz kisisellestirilmis sipariste.
 Kullanim: python kartlar.py --ci CI_CANCER_LIBRA.png --poster POSTER2000_CANCER_LIBRA.jpg --w03 <yeni altin W03> --out DIR
 Cikti: C1 / C2 / C3 3000x2250 JPEG (kart_isle baytlari), ONCE_SONRA_<kart>.jpg (eski sol / yeni sag, 1600 px), KART_OZET.json.
 """
@@ -25,7 +28,9 @@ import p1g_kart as P  # noqa: E402
 K, S = WA.K, WA.S
 
 C2_ESKI_01 = "For every order, we send a preview via Etsy Messages within 24 hours of your order"
-C2_YENI_01 = "For every order, we send a preview via Etsy Messages within 12 hours of your order"
+C2_YENI_01 = "For personalized orders, we send a preview via Etsy Messages within 12 hours of your order"
+W02_ESKI_ALT = "Personalized with your two names and your message"
+W02_YENI_ALT = "Personalized with your names, or simply your two signs"
 C3_EK = "Or choose Digital, No Names: your two signs with Two Signs, One Story"
 C1_SATIR = [("Digital, No Names", ["US$4.99", "Your two signs with Two Signs, One Story", "One print ready digital file, nothing is shipped"]),
             ("Personalized Digital", ["US$9.90", "Your names and your message", "One print ready digital file, nothing is shipped"]),
@@ -64,7 +69,10 @@ def s2_ek(a, b, poster, ek):
 
 def isle(ad, anah, fn, bek):
     K.YAZILAR.clear(); K.SATIRLAR.clear(); K.KUTULAR.clear()
-    sonuc, rapor, jb = WA.kart_isle([(ad, anah, lambda: (*fn(), ()))], bek)
+    def cag():
+        r = fn()
+        return r if len(r) == 4 else (*r, ())      # sembol_kart renk muafiyetini kendisi dondurur (wa_kupa_kart_ornek main ile ayni)
+    sonuc, rapor, jb = WA.kart_isle([(ad, anah, cag)], bek)
     return jb[ad], rapor[ad]
 
 
@@ -81,6 +89,8 @@ def main(argv=None):
     ap.add_argument("--ci", required=True); ap.add_argument("--poster", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--w03", required=True, help="D ciktisi yeni altinli W03 (3000x2250)")
     ap.add_argument("--w05-manifest", required=True, help="canli W05 MANIFEST_W05.csv (p1g-w05-uret)")
+    ap.add_argument("--sembol", required=True, help="kupa_uretim/sembol/CANCER_LIBRA (sol / sag / ana.png)")
+    ap.add_argument("--w02-asil", required=True, help="Drive asli CANCER_LIBRA_W02_SEMBOL.jpg (bilinen PASS)")
     a = ap.parse_args(argv)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     if Image.__version__ != "11.0.0":
@@ -100,6 +110,7 @@ def main(argv=None):
         raise SystemExit(f"DUR: C2 bilinen PASS: p1g_kart YENI cizimi canli MANIFEST_W05 sha256'sini vermedi "
                          f"({hashlib.sha256(canli_b).hexdigest()[:12]} != {m5[0]['sha256'][:12]})")
     eski_b, _ = isle("C2.jpg", "S4_SUREC", lambda: s4(ci, C2_ESKI_01), bek)
+    blok1_y = min(k[1] for bl, _t, k in K.KUTULAR if bl == "blok1")          # eski cizimde 02 blogunun ust kenari
     if eski_b != canli_b:
         raise SystemExit("DUR: C2: s4 (24 hours) cizimi p1g_kart YENI baytlarini vermedi")
     bek["S4_SUREC"] = [C2_YENI_01 if x == C2_ESKI_01 else x for x in bek["S4_SUREC"]]
@@ -110,9 +121,9 @@ def main(argv=None):
     fk = [int(xs.min()) - 16, int(ys.min()) - 16, int(xs.max()) + 17, int(ys.max()) + 17]
     poster_x1 = R["C2"]["foto_kutu"][0][2] if R["C2"].get("foto_kutu") else 0
     bd2 = P.bant_disi(E2, Y2, tuple(fk))
-    if fk[0] <= poster_x1 or fk[3] - fk[1] > 260 or not bd2["PASS"]:
-        raise SystemExit(f"DUR: C2 fark 01 metniyle sinirli degil: kutu {fk}, poster x1 {poster_x1}, bant disi {bd2}")
-    R["C2"].update(fark_kutu=fk, bant_disi=bd2)
+    if fk[0] <= poster_x1 or fk[3] > blok1_y or not bd2["PASS"]:
+        raise SystemExit(f"DUR: C2 fark 01 blogu ile sinirli degil: kutu {fk}, poster x1 {poster_x1}, 02 blogu y {blok1_y}, bant disi {bd2}")
+    R["C2"].update(fark_kutu=fk, blok1_y=round(blok1_y), bant_disi=bd2)
     yaz["KART_C2_W05_SUREC_12_SAAT.jpg"] = c2_b; yaz["ONCE_SONRA_C2.jpg"] = yan_yana(eski_b, c2_b)
     R["C2"]["bilinen_pass"] = dict(canli_sha256=hashlib.sha256(canli_b).hexdigest(), manifest_w05=m5[0]["sha256"], PASS=True)
     # C1
@@ -151,10 +162,27 @@ def main(argv=None):
     R["C3"].update(bant=[0, y0, K.W, y1], bant_taban_zemin_fark=bos, bant_disi=bd, taban=Path(a.w03).name)
     t_b = io.BytesIO(); T.save(t_b, "JPEG", quality=95, subsampling=0)
     yaz["KART_C3_W03_KISISEL_DIGITAL_NO_NAMES.jpg"] = c3_b; yaz["ONCE_SONRA_C3.jpg"] = yan_yana(t_b.getvalue(), c3_b)
+    # W02 (a): bilinen PASS = Drive asli baytlari; yeni alt not; fark yalniz alt not bandinda
+    sem = Path(a.sembol)
+    w02_e, _ = isle("W02.jpg", "S1_SEMBOL", lambda: S.sembol_kart("Cancer", "Libra", sem, W02_ESKI_ALT), bek0)
+    asil = Path(a.w02_asil).read_bytes()
+    if w02_e != asil:
+        raise SystemExit(f"DUR: W02 bilinen PASS: eski cizim Drive aslini vermedi ({hashlib.sha256(w02_e).hexdigest()[:12]} != "
+                         f"{hashlib.sha256(asil).hexdigest()[:12]})")
+    bek = dict(bek0); bek["S1_SEMBOL"] = [W02_YENI_ALT if x == W02_ESKI_ALT else x for x in bek0["S1_SEMBOL"]]
+    w02_y, R["W02"] = isle("W02.jpg", "S1_SEMBOL", lambda: S.sembol_kart("Cancer", "Libra", sem, W02_YENI_ALT), bek)
+    E, Y = (np.asarray(Image.open(io.BytesIO(x)).convert("RGB")).astype(np.int16) for x in (w02_e, w02_y))
+    ys, xs = np.where(np.abs(Y - E).max(2) > 40)
+    fk = [int(xs.min()) - 16, int(ys.min()) - 16, int(xs.max()) + 17, int(ys.max()) + 17]
+    bdw = P.bant_disi(E, Y, tuple(fk))
+    if fk[1] < K.NOT_Y - 120 or not bdw["PASS"]:
+        raise SystemExit(f"DUR: W02 fark alt notla sinirli degil: kutu {fk} (NOT_Y {K.NOT_Y}), bant disi {bdw}")
+    R["W02"].update(bilinen_pass=dict(drive_sha256=hashlib.sha256(asil).hexdigest(), PASS=True), fark_kutu=fk, bant_disi=bdw)
+    yaz["KART_W02_SEMBOL_ALT_NOT.jpg"] = w02_y; yaz["ONCE_SONRA_W02.jpg"] = yan_yana(w02_e, w02_y)
     R["C4"] = "DUR: standart poster (B) uretilmedi; C4 B'den sonra"
     for ad, b in yaz.items():
         (out / ad).write_bytes(b)
-    girdi = {Path(p).name: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in (a.ci, a.poster, a.w03)}
+    girdi = {Path(p).name: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in (a.ci, a.poster, a.w03, a.w02_asil)}
     (out / "KART_OZET.json").write_text(json.dumps(dict(kartlar=R, girdi_sha256=girdi, pillow=Image.__version__), indent=1,
                                                    ensure_ascii=False, default=str), encoding="utf-8")
     print("KARTLAR PASS", sorted(yaz), "| C4:", R["C4"])

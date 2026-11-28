@@ -9,7 +9,8 @@ name: galeri-yeni-altin
 #   cikti_kapi.py  6 oge bulundu, halka geometrisi CL referansi +-3 px, baslik bulundu ve bolge icinde (>= 10 px pay).
 # DUR olan ciftin yeni/ gorselleri Drive'a YAZILMAZ (yalniz json / pafta / HATA). Cikti: OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>_<deneme>/ +
 #   OFIS/GALERI_YENI_ALTIN/DURUM_<77|78|kosu>.md (+ DURUM_<kosu>.md kopyasi); standart-499-ornek dalina docs/standart499/kosu_<kosu>/ (ozet isi).
-# mod: liste (Drive listesi + dosya sayisi kapisi, uretim yok) | uret | kart (C1-C3 kart ornekleri, CL; scripts/kart_standart/kartlar.py).
+# mod: liste (Drive listesi + dosya sayisi kapisi, uretim yok) | uret | kart (CL kart ornekleri W02, C1-C3 (scripts/kart_standart/kartlar.py) +
+#   No Names ornek posteri (noname isi, mevcut siparis motoru; KARARLAR_116)).
 permissions:
   contents: read
 on:
@@ -227,6 +228,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: {ref: kapak-ci-ref-20261029, path: _kes, sparse-checkout: ref/kapak_ci}
+      - uses: actions/checkout@v4
+        with: {ref: kupa-printful-sonuc, path: _sem, sparse-checkout: kupa_uretim/sembol}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -255,8 +258,10 @@ jobs:
           rclone copyto "gdrive:ASTROLOVE/TEMP/PIN_V6_20261012/_POSTER2000/CANCER_LIBRA.jpg" _k/POSTER2000_CANCER_LIBRA.jpg
           rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/CANCER_LIBRA/$DK/yeni/CANCER_LIBRA_W03_KISISEL_YENI_TUM_ALTIN.jpg" _k/W03_YENI.jpg
           rclone copyto "gdrive:ASTROLOVE/TEMP/P1G_W05_20261106_090016/MANIFEST_W05.csv" _k/MANIFEST_W05.csv
+          rclone copyto "gdrive:ASTROLOVE/TEMP/POSTER_GALERI_V11/20261029_103607/W02_W06/40879133310/CANCER_LIBRA_W02_SEMBOL.jpg" _k/W02_ASIL.jpg
           python3 scripts/kart_standart/kartlar.py --ci _kes/ref/kapak_ci/CI_CANCER_LIBRA.png --poster _k/POSTER2000_CANCER_LIBRA.jpg \
-            --w03 _k/W03_YENI.jpg --w05-manifest _k/MANIFEST_W05.csv --out _o/kart
+            --w03 _k/W03_YENI.jpg --w05-manifest _k/MANIFEST_W05.csv --sembol _sem/kupa_uretim/sembol/CANCER_LIBRA \
+            --w02-asil _k/W02_ASIL.jpg --out _o/kart
           cp _o/kart/ONCE_SONRA_*.jpg _o/kart/KART_OZET.json _o/dal/
       - name: Drive OFIS (OFIS/GALERI_YENI_ALTIN/KART_ORNEK/<kosu>/)
         run: |
@@ -271,8 +276,84 @@ jobs:
       - if: ${{ always() }}
         run: rm -rf ~/.config/rclone
 
+  noname:
+    # KARARLAR_116 e: No Names ornek posteri (CANCER_LIBRA, isimler CANCER / LIBRA, mesaj "Two Signs, One Story"), MEVCUT siparis motoru
+    # (siparis-yardimci halka_ornek ile ayni adimlar: motor_gpt d2b414ee + halka_yama, HALKA_DUZELT=1, MB 11x14); ucretli uretim YOK.
+    # Uretim kapilari siparis_kapi b, d, h PASS degilse dosya yazilmaz (DUR). Cikti Drive OFIS/GALERI_YENI_ALTIN/KART_ORNEK/<kosu>/NONAME/.
+    needs: plan
+    if: ${{ inputs.mod == 'kart' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: {CIFT: "CANCER_LIBRA", OLCU: "11x14", RENK: "MIDNIGHT_BLUE", TESLIM_TUR: "baski"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: "d2b414ee270ec029bd5abcef4a6535414ae7d1e1", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+      - name: rclone (motor SISTEM python3 ile)
+        run: |
+          echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Kaynak + motor ortami + halka_yama (siparis-yardimci halka_ornek ile ayni)
+        run: |
+          K="gdrive,root_folder_id=1ZQGR0fI0HQNq1D2Lbmr2qlkNVbD8jRyD:"; P="gdrive,root_folder_id=1E-vvy7BVE2C2VEuRDoVUf6g9PZpvh5-H:"
+          mkdir -p /tmp/k /tmp/ref
+          rclone copy "$K" /tmp/k --include "${CIFT}_ana.png" --include "${CIFT}_ana.png.json" --include "${CIFT}_std_alfa.npz" --include "ek/**"
+          rclone copy "$P" /tmp/ref --include "${CIFT}_7200x10800.jpg"
+          [ -s "/tmp/k/${CIFT}_ana.png" ] && [ -s "/tmp/ref/${CIFT}_7200x10800.jpg" ] || { echo "::error::kaynak eksik"; exit 1; }
+          sudo mkdir -p /home/claude/ao/KANIT /home/claude/motor_klon/motor && sudo chown -R "$USER" /home/claude
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt" /home/claude/blender
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/font" /home/claude/motor_klon/motor/font
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/ref" /home/claude/ref
+          "$SYS_PY" -m venv /home/claude/blender/venv
+          /home/claude/blender/venv/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
+          ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
+          bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
+      - name: Uret (CANCER / LIBRA / Two Signs, One Story; HALKA_DUZELT=1)
+        env: {HALKA_DUZELT: "1"}
+        run: |
+          M=$(printf %s 'Two Signs, One Story' | base64)
+          /home/claude/blender/venv/bin/python /home/claude/blender/siparis_uret.py "$CIFT" CANCER LIBRA "$M" "/tmp/k/${CIFT}_ana.png" /tmp/is > /tmp/uret.log 2>&1 || { tail -30 /tmp/uret.log; exit 1; }
+          tail -3 /tmp/uret.log
+      - name: Kapilar (b, d, h) + Drive (FAIL ise dosya yazilmaz)
+        run: |
+          mkdir -p /tmp/o _o/dal; KRC=0
+          REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/o/KAPI.json > /dev/null 2>&1 || KRC=1
+          python3 -c "import json,sys;k=json.load(open('/tmp/o/KAPI.json'));print('KAPI', {a:(v.get('PASS') if isinstance(v,dict) else v) for a,v in k.items()});sys.exit(0 if all(k[x]['PASS'] for x in 'bdh') else 1)" || KRC=1
+          echo "uretim kapilari b/d/h cikis $KRC"
+          D="gdrive:OFIS/GALERI_YENI_ALTIN/KART_ORNEK/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/NONAME"
+          if [ "$KRC" != 0 ]; then echo "::error::No Names ornek kapidan gecmedi: DUR (gorsel yazilmaz)"; rclone copy /tmp/o "$D" --include "*.json" -q; exit 1; fi
+          for f in /tmp/is/AstroLoveArt_Cancer_Libra_11x14.jpg /tmp/is/AstroLoveArt_Cancer_Libra_2000.jpg /tmp/is/siparis.json; do
+            [ -s "$f" ] || { echo "::error::cikti yok $f"; exit 1; }
+            cp "$f" "/tmp/o/NONAME_$(basename "$f" | sed 's/^AstroLoveArt_//')"
+          done
+          /home/claude/blender/venv/bin/python -c "from PIL import Image; im=Image.open('/tmp/o/NONAME_Cancer_Libra_2000.jpg'); im.thumbnail((1067,1600)); im.save('_o/dal/NONAME_Cancer_Libra_ONIZLEME.jpg', quality=90)"
+          cp /tmp/o/KAPI.json _o/dal/NONAME_KAPI.json
+          rclone copy /tmp/o "$D" -q
+          rclone lsf "$D"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: gya_noname
+          path: _o/dal/
+          retention-days: 7
+          if-no-files-found: ignore
+      - if: ${{ always() }}
+        run: rm -rf /tmp/is /tmp/k /tmp/ref /tmp/o ~/.config/rclone
+
   ozet:
-    needs: [plan, is, kart]
+    needs: [plan, is, kart, noname]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
