@@ -475,7 +475,7 @@ jobs:
             if [ "$C" = CANCER_LIBRA ] && [ -z "$NEDEN" ]; then cp "$D"/ONCE_SONRA_*.jpg _o/dal/ 2>/dev/null || true; fi
             rm -rf _k/c "_k/${C}_"*.jpg _k/onay_*.jpg
           done
-          echo "grup $GNO: $(cut -d'|' -f2 _o/dal/*.durum | grep -c PASS || true) PASS / $(ls _o/dal/*.durum | wc -l) durum"
+          echo "grup $GNO: $(for C in ${L//,/ }; do cut -d'|' -f2 "_o/dal/${C}.durum"; done | grep -c PASS || true) PASS / $(echo ${L//,/ } | wc -w) cift"
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
