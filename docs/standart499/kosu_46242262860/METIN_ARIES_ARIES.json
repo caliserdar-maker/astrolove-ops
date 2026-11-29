@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "RUBY",
+  "THEO",
+  "The Start of Everything"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "ruby go theo the start of everything",
+   "puan": 3.0,
+   "dosya": "ARIES_ARIES_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "ruby ex theo the start of everything",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

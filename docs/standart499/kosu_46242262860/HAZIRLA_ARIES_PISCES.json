@@ -1,0 +1,114 @@
+{
+ "cift": "ARIES_PISCES",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "ARIES_PISCES_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "60f4f080f7e96bd37ca40ab67ed567a503d6b755a03131b6a3d6804397f8b7c3",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "60f4f080f7e96bd37ca40ab67ed567a503d6b755a03131b6a3d6804397f8b7c3",
+   "canli": {
+    "dosya": "r3_8764091358.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 13.0,
+    "yumusak_max": 31,
+    "gecti": true,
+    "bilgi_tam_p999": 45.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "ARIES_PISCES_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "ac83d6046aa72ad29b2ea6296a90bc6f2b8af4771c01298774c96c7e26a22091",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8764101456.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 14,
+    "gecti": true,
+    "bilgi_tam_p999": 21.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "ARIES_PISCES_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "bfe09fca73aacad6d40e2414755e2313e65a8249a74f00477c39753f005231f5",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8822279889.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 9,
+    "gecti": true,
+    "bilgi_tam_p999": 15.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

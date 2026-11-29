@@ -1,0 +1,114 @@
+{
+ "cift": "ARIES_TAURUS",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "ARIES_TAURUS_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "aa02a4b3003d59800106d5d93c7b07766289c0726dc76ddcc7b96d19732e1127",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "aa02a4b3003d59800106d5d93c7b07766289c0726dc76ddcc7b96d19732e1127",
+   "canli": {
+    "dosya": "r3_8764161326.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 13.0,
+    "yumusak_max": 34,
+    "gecti": true,
+    "bilgi_tam_p999": 48.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "ARIES_TAURUS_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "1a38055d88ffaa87673265f3e86806b3b5ea6838a5065c1b814e316c7645c1ef",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8811986001.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 14,
+    "gecti": true,
+    "bilgi_tam_p999": 21.0,
+    "bilgi_tam_max": 55
+   }
+  },
+  "ARIES_TAURUS_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "3e35b3855a68819268c287ceafef4648bd4bbda073c4646821ca1c040c6e3830",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774459670.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 10,
+    "gecti": true,
+    "bilgi_tam_p999": 15.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

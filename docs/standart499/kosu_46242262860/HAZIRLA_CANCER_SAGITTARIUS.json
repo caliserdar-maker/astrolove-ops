@@ -1,0 +1,114 @@
+{
+ "cift": "CANCER_SAGITTARIUS",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "CANCER_SAGITTARIUS_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "d8736fb2b3be50b281ce6da37258804374b0aa0d8161153b17dba37cbf912761",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "d8736fb2b3be50b281ce6da37258804374b0aa0d8161153b17dba37cbf912761",
+   "canli": {
+    "dosya": "r3_8812062875.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 14.0,
+    "yumusak_max": 34,
+    "gecti": true,
+    "bilgi_tam_p999": 51.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "CANCER_SAGITTARIUS_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "6f1bdedba60abf562b395ffa9d91021178c35b7017b743c313d68a2a54649dd3",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8764250326.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "CANCER_SAGITTARIUS_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "fd06cfdb2cf255694df0947c374f9567ad126b7886b3b575ebc419a1cf1c1f0e",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8822290375.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 9,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

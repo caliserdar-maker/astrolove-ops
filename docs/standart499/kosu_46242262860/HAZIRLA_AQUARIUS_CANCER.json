@@ -1,0 +1,114 @@
+{
+ "cift": "AQUARIUS_CANCER",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "AQUARIUS_CANCER_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "34b43f4f321dbd6082fb6c8e957ac56a6d9f573dfaf1f78e6a71e7c009f4264e",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "34b43f4f321dbd6082fb6c8e957ac56a6d9f573dfaf1f78e6a71e7c009f4264e",
+   "canli": {
+    "dosya": "r3_8763123958.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 14.0,
+    "yumusak_max": 30,
+    "gecti": true,
+    "bilgi_tam_p999": 46.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "AQUARIUS_CANCER_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "e0367461a4fb71faee877dd6dd380851dc1ec0383a3d7e9c4719f2a6f4ca4591",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8763135182.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 14,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 49
+   }
+  },
+  "AQUARIUS_CANCER_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "6592fc58afc212c45155b28a077e1a1486de614873e876be735e990070223546",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8822264845.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 11,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "OSCAR",
+  "LUNA",
+  "Forever Starts Today"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "oscar s luna forever starts today",
+   "puan": 3.0,
+   "dosya": "ARIES_LIBRA_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "oscar ex luna forever starts today",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

@@ -1,0 +1,114 @@
+{
+ "cift": "GEMINI_LEO",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "GEMINI_LEO_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "758119ed3e313c43bb78da212be72b25fa3066d8a399016ef72591ebd86a8e09",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "758119ed3e313c43bb78da212be72b25fa3066d8a399016ef72591ebd86a8e09",
+   "canli": {
+    "dosya": "r3_8764342082.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 13.0,
+    "yumusak_max": 32,
+    "gecti": true,
+    "bilgi_tam_p999": 47.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "GEMINI_LEO_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "9ba6ca08d5b7c89dc155ffd71da0910851b1c5af76c3f43046827ce24618f3c8",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8812165945.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 57
+   }
+  },
+  "GEMINI_LEO_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "2dd83ecb5c0f9d64d33a12ce7789c2f823b4e8f5517d16e2a64443c3d316b9ad",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774480640.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 10,
+    "gecti": true,
+    "bilgi_tam_p999": 15.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

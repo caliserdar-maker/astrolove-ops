@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "SKYE",
+  "MARTIN",
+  "Our Quiet Forever"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "skye eco martin our quiet forever",
+   "puan": 3.0,
+   "dosya": "PISCES_TAURUS_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "skye ce martin our quiet forever",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

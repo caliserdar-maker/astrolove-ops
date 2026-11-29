@@ -1,0 +1,42 @@
+{
+ "cift": "CAPRICORN_SCORPIO",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "CAPRICORN_SCORPIO_W03_KISISEL.jpg": [
+   13.0,
+   30,
+   48.0,
+   159
+  ],
+  "CAPRICORN_SCORPIO_W10_WP.jpg": [
+   7.0,
+   12,
+   22.0,
+   57
+  ],
+  "CAPRICORN_SCORPIO_W11_CI.jpg": [
+   5.0,
+   9,
+   16.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.935,
+ "isimler_iou_min": 0.834,
+ "mesaj_iou_min": 0.67,
+ "halka_iou_min": 0.498
+}

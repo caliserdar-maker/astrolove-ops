@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "MIA",
+  "JONAH",
+  "You Make It Home"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "mia co jonah you make it home",
+   "puan": 3.0,
+   "dosya": "ARIES_PISCES_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "mia eco jonah you make it home",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

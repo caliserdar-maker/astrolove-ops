@@ -1,0 +1,114 @@
+{
+ "cift": "GEMINI_SAGITTARIUS",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "GEMINI_SAGITTARIUS_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "508b85e58c7fe290283625cec7e48bcb53cd82c709fdb956b187444449fc8a9e",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "508b85e58c7fe290283625cec7e48bcb53cd82c709fdb956b187444449fc8a9e",
+   "canli": {
+    "dosya": "r3_8764356536.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 14.0,
+    "yumusak_max": 31,
+    "gecti": true,
+    "bilgi_tam_p999": 48.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "GEMINI_SAGITTARIUS_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "996fd48c5c6652fa580ff68d3ed02096b43f2893689ea6019ccdb44229399075",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8764362626.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 13,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "GEMINI_SAGITTARIUS_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "41ac96c638d897878c29721c0d3c7670d342b7661fc64d4469ef1bff4cb625f0",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774483570.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 10,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

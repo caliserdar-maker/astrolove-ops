@@ -1,0 +1,268 @@
+{
+ "ARIES_GEMINI_W03_KISISEL.jpg": {
+  "posterler": [
+   {
+    "kutu": [
+     441,
+     498,
+     1581,
+     1923
+    ],
+    "zemin": "koyu",
+    "halka": [
+     570,
+     569,
+     395
+    ],
+    "zemin_gurultu_std": 4.7,
+    "silinen_px": 79640,
+    "ogeler": {
+     "sembol": {
+      "eski_kutu": [
+       360,
+       349,
+       781,
+       761
+      ],
+      "olcek": 0.5,
+      "eksen_duzeltme": 0.0,
+      "merkez_x": 569.5,
+      "merkez_sapma": -1.0,
+      "en_boy_orani": [
+       0.5,
+       0.5
+      ],
+      "konum": [
+       355,
+       345
+      ],
+      "IoU": 0.901,
+      "kaynak_px": [
+       842,
+       824
+      ],
+      "cikti_px": [
+       421,
+       412
+      ]
+     },
+     "burc_a": {
+      "eski_kutu": [
+       343,
+       906,
+       437,
+       993
+      ],
+      "olcek": 0.5,
+      "eksen_duzeltme": 0.0,
+      "merkez_x": 390.0,
+      "merkez_sapma": -180.5,
+      "en_boy_orani": [
+       0.5109,
+       0.5058
+      ],
+      "konum": [
+       339,
+       901
+      ],
+      "IoU": 0.701,
+      "kaynak_px": [
+       184,
+       172
+      ],
+      "cikti_px": [
+       94,
+       87
+      ]
+     },
+     "burc_b": {
+      "eski_kutu": [
+       737,
+       907,
+       822,
+       993
+      ],
+      "olcek": 0.5,
+      "eksen_duzeltme": 0.0,
+      "merkez_x": 779.0,
+      "merkez_sapma": 208.5,
+      "en_boy_orani": [
+       0.506,
+       0.5029
+      ],
+      "konum": [
+       732,
+       902
+      ],
+      "IoU": 0.803,
+      "kaynak_px": [
+       168,
+       171
+      ],
+      "cikti_px": [
+       85,
+       86
+      ]
+     },
+     "isimler": {
+      "eski_kutu": [
+       290,
+       1047,
+       852,
+       1095
+      ],
+      "olcek": 0.5,
+      "eksen_duzeltme": 0.0,
+      "merkez_x": 570.5,
+      "merkez_sapma": 0.0,
+      "en_boy_orani": [
+       0.5027,
+       0.4571
+      ],
+      "konum": [
+       286,
+       1042
+      ],
+      "IoU": 0.538,
+      "kaynak_px": [
+       1118,
+       105
+      ],
+      "cikti_px": [
+       562,
+       48
+      ]
+     },
+     "mesaj": {
+      "eski_kutu": [
+       338,
+       1216,
+       801,
+       1270
+      ],
+      "olcek": 0.5,
+      "eksen_duzeltme": 0.0,
+      "merkez_x": 570.5,
+      "merkez_sapma": 0.0,
+      "en_boy_orani": [
+       0.5088,
+       0.5192
+      ],
+      "konum": [
+       338,
+       1212
+      ],
+      "IoU": 0.448,
+      "kaynak_px": [
+       910,
+       104
+      ],
+      "cikti_px": [
+       463,
+       54
+      ]
+     },
+     "halka": {
+      "eski_r": 395,
+      "yeni_r_kaynak": 787.8,
+      "olcek": 0.5014,
+      "konum": [
+       168,
+       168
+      ],
+      "IoU": 0.486,
+      "eski_banda_dusen_oran": 0.955
+     }
+    },
+    "eksen_x": 570.5
+   }
+  ],
+  "baslik": null
+ },
+ "ARIES_GEMINI_W10_WP.jpg": {
+  "posterler": [],
+  "baslik": {
+   "bolge": [
+    900,
+    300,
+    2100,
+    470
+   ],
+   "yazi_kutu": [
+    1124,
+    353,
+    1871,
+    420
+   ],
+   "eski_renk": [
+    138.0,
+    98.0,
+    29.0
+   ],
+   "yeni_degrade_ust_orta_alt": [
+    [
+     166.0,
+     125.0,
+     44.0
+    ],
+    [
+     190.0,
+     136.0,
+     39.0
+    ],
+    [
+     158.0,
+     113.0,
+     33.0
+    ]
+   ],
+   "duvar_L": 221.1,
+   "eski_L": 102.1,
+   "yeni_L_ort": 139.5,
+   "yazi_px": 23089
+  }
+ },
+ "ARIES_GEMINI_W11_CI.jpg": {
+  "posterler": [],
+  "baslik": {
+   "bolge": [
+    900,
+    300,
+    2100,
+    470
+   ],
+   "yazi_kutu": [
+    1124,
+    353,
+    1871,
+    420
+   ],
+   "eski_renk": [
+    137.0,
+    98.0,
+    31.0
+   ],
+   "yeni_degrade_ust_orta_alt": [
+    [
+     166.0,
+     125.0,
+     44.0
+    ],
+    [
+     190.0,
+     136.0,
+     39.0
+    ],
+    [
+     158.0,
+     113.0,
+     33.0
+    ]
+   ],
+   "duvar_L": 221.6,
+   "eski_L": 102.0,
+   "yeni_L_ort": 139.5,
+   "yazi_px": 23100
+  }
+ }
+}

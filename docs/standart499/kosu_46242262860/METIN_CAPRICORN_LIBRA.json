@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "DEAN",
+  "FIONA",
+  "Our Story, Our Way"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "dean es fiona our story our way",
+   "puan": 3.0,
+   "dosya": "CAPRICORN_LIBRA_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "dean eo fiona our story our way",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

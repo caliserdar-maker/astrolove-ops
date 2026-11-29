@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "TESSA",
+  "HUGO",
+  "Hearts in Harmony"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "tessa exc hugo hearts in harmony",
+   "puan": 3.0,
+   "dosya": "GEMINI_VIRGO_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "tessa exo hugo hearts in harmony",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

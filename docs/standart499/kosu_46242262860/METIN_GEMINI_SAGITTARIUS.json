@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "KAI",
+  "LEAH",
+  "From Hello to Forever"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "kai ex leah from hello to forever",
+   "puan": 3.0,
+   "dosya": "GEMINI_SAGITTARIUS_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "kai ex leah from hello to forever",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

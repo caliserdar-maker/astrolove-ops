@@ -1,0 +1,42 @@
+{
+ "cift": "PISCES_TAURUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 14.0,
+ "canli_olcum": {
+  "PISCES_TAURUS_W03_KISISEL.jpg": [
+   14.0,
+   32,
+   49.0,
+   159
+  ],
+  "PISCES_TAURUS_W10_WP.jpg": [
+   6.0,
+   12,
+   22.0,
+   49
+  ],
+  "PISCES_TAURUS_W11_CI.jpg": [
+   5.0,
+   11,
+   16.0,
+   48
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.935,
+ "isimler_iou_min": 0.667,
+ "mesaj_iou_min": 0.893,
+ "halka_iou_min": 0.525
+}

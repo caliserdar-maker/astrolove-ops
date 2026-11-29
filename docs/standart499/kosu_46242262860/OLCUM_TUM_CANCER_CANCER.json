@@ -1,0 +1,268 @@
+{
+ "CANCER_CANCER_W03_KISISEL.jpg": {
+  "posterler": [
+   {
+    "kutu": [
+     441,
+     498,
+     1581,
+     1923
+    ],
+    "zemin": "koyu",
+    "halka": [
+     570,
+     569,
+     395
+    ],
+    "zemin_gurultu_std": 4.78,
+    "silinen_px": 91797,
+    "ogeler": {
+     "sembol": {
+      "eski_kutu": [
+       286,
+       405,
+       854,
+       685
+      ],
+      "olcek": 0.4998,
+      "eksen_duzeltme": 0.0,
+      "merkez_x": 570.0,
+      "merkez_sapma": 0.0,
+      "en_boy_orani": [
+       0.5013,
+       0.4982
+      ],
+      "konum": [
+       283,
+       401
+      ],
+      "IoU": 0.88,
+      "kaynak_px": [
+       1133,
+       562
+      ],
+      "cikti_px": [
+       568,
+       280
+      ]
+     },
+     "burc_a": {
+      "eski_kutu": [
+       311,
+       908,
+       407,
+       992
+      ],
+      "olcek": 0.4998,
+      "eksen_duzeltme": 0.0,
+      "merkez_x": 359.5,
+      "merkez_sapma": -210.5,
+      "en_boy_orani": [
+       0.5026,
+       0.5
+      ],
+      "konum": [
+       307,
+       904
+      ],
+      "IoU": 0.775,
+      "kaynak_px": [
+       191,
+       168
+      ],
+      "cikti_px": [
+       96,
+       84
+      ]
+     },
+     "burc_b": {
+      "eski_kutu": [
+       703,
+       907,
+       799,
+       992
+      ],
+      "olcek": 0.4998,
+      "eksen_duzeltme": 0.0,
+      "merkez_x": 751.5,
+      "merkez_sapma": 181.5,
+      "en_boy_orani": [
+       0.5,
+       0.506
+      ],
+      "konum": [
+       699,
+       904
+      ],
+      "IoU": 0.716,
+      "kaynak_px": [
+       192,
+       168
+      ],
+      "cikti_px": [
+       96,
+       85
+      ]
+     },
+     "isimler": {
+      "eski_kutu": [
+       287,
+       1046,
+       853,
+       1090
+      ],
+      "olcek": 0.4998,
+      "eksen_duzeltme": 0.0,
+      "merkez_x": 569.0,
+      "merkez_sapma": -1.0,
+      "en_boy_orani": [
+       0.5108,
+       0.5238
+      ],
+      "konum": [
+       287,
+       1039
+      ],
+      "IoU": 0.364,
+      "kaynak_px": [
+       1108,
+       84
+      ],
+      "cikti_px": [
+       566,
+       44
+      ]
+     },
+     "mesaj": {
+      "eski_kutu": [
+       436,
+       1216,
+       927,
+       1270
+      ],
+      "olcek": 0.4998,
+      "eksen_duzeltme": -111.5,
+      "merkez_x": 570.5,
+      "merkez_sapma": 0.5,
+      "en_boy_orani": [
+       0.9335,
+       0.5192
+      ],
+      "konum": [
+       434,
+       1212
+      ],
+      "IoU": 0.594,
+      "kaynak_px": [
+       526,
+       104
+      ],
+      "cikti_px": [
+       491,
+       54
+      ]
+     },
+     "halka": {
+      "eski_r": 395,
+      "yeni_r_kaynak": 787.8,
+      "olcek": 0.5014,
+      "konum": [
+       168,
+       168
+      ],
+      "IoU": 0.472,
+      "eski_banda_dusen_oran": 0.955
+     }
+    },
+    "eksen_x": 570.0
+   }
+  ],
+  "baslik": null
+ },
+ "CANCER_CANCER_W10_WP.jpg": {
+  "posterler": [],
+  "baslik": {
+   "bolge": [
+    900,
+    300,
+    2100,
+    470
+   ],
+   "yazi_kutu": [
+    1032,
+    353,
+    1969,
+    420
+   ],
+   "eski_renk": [
+    138.0,
+    98.0,
+    29.0
+   ],
+   "yeni_degrade_ust_orta_alt": [
+    [
+     157.0,
+     118.0,
+     44.0
+    ],
+    [
+     192.0,
+     139.0,
+     43.0
+    ],
+    [
+     150.0,
+     107.0,
+     34.0
+    ]
+   ],
+   "duvar_L": 221.6,
+   "eski_L": 102.1,
+   "yeni_L_ort": 140.4,
+   "yazi_px": 27041
+  }
+ },
+ "CANCER_CANCER_W11_CI.jpg": {
+  "posterler": [],
+  "baslik": {
+   "bolge": [
+    900,
+    300,
+    2100,
+    470
+   ],
+   "yazi_kutu": [
+    1032,
+    353,
+    1969,
+    420
+   ],
+   "eski_renk": [
+    137.0,
+    98.0,
+    31.0
+   ],
+   "yeni_degrade_ust_orta_alt": [
+    [
+     157.0,
+     118.0,
+     44.0
+    ],
+    [
+     192.0,
+     139.0,
+     43.0
+    ],
+    [
+     150.0,
+     107.0,
+     34.0
+    ]
+   ],
+   "duvar_L": 221.7,
+   "eski_L": 102.0,
+   "yeni_L_ort": 140.4,
+   "yazi_px": 27046
+  }
+ }
+}

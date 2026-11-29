@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "MAEVE",
+  "JASPER",
+  "Partners in Everything"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "maeve ea jasper partners in everything",
+   "puan": 3.0,
+   "dosya": "LEO_SAGITTARIUS_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "maeve co jasper partners in everything",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

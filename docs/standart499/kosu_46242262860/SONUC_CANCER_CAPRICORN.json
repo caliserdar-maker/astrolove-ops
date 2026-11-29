@@ -1,0 +1,42 @@
+{
+ "cift": "CANCER_CAPRICORN",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 14.0,
+ "canli_olcum": {
+  "CANCER_CAPRICORN_W03_KISISEL.jpg": [
+   14.0,
+   33,
+   50.0,
+   159
+  ],
+  "CANCER_CAPRICORN_W10_WP.jpg": [
+   6.0,
+   13,
+   22.0,
+   49
+  ],
+  "CANCER_CAPRICORN_W11_CI.jpg": [
+   5.0,
+   10,
+   16.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.934,
+ "isimler_iou_min": 0.45,
+ "mesaj_iou_min": 0.507,
+ "halka_iou_min": 0.49
+}

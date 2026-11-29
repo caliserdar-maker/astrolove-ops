@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "ALEX",
+  "JUNE",
+  "Love, Laughter, Us"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "alex eq june love laughter us",
+   "puan": 3.0,
+   "dosya": "GEMINI_GEMINI_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "alex cx june love laughter us",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

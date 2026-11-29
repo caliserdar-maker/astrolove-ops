@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "SHANE",
+  "OLIVE",
+  "Two Hearts in Tune"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "shane olive two hearts in tune",
+   "puan": 3.0,
+   "dosya": "SAGITTARIUS_VIRGO_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "shane e olive two hearts in tune",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}
