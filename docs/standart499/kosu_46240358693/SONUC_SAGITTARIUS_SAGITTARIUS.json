@@ -1,0 +1,45 @@
+{
+ "cift": "SAGITTARIUS_SAGITTARIUS",
+ "mod": "uret",
+ "durum": "FAIL",
+ "neden": "DUR cikti: SAGITTARIUS_SAGITTARIUS_W10_WP.jpg: baslik yazisi bolge kenarina 0 px (< 10)",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "SAGITTARIUS_SAGITTARIUS_W03_KISISEL.jpg": [
+   13.0,
+   30,
+   47.0,
+   159
+  ],
+  "SAGITTARIUS_SAGITTARIUS_W10_WP.jpg": [
+   6.0,
+   11,
+   22.0,
+   48
+  ],
+  "SAGITTARIUS_SAGITTARIUS_W11_CI.jpg": [
+   5.0,
+   11,
+   17.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [
+  "SAGITTARIUS_SAGITTARIUS_W10_WP.jpg: baslik yazisi bolge kenarina 0 px (< 10)",
+  "SAGITTARIUS_SAGITTARIUS_W11_CI.jpg: baslik yazisi bolge kenarina 0 px (< 10)"
+ ],
+ "sembol_iou_min": 0.916,
+ "isimler_iou_min": 0.459,
+ "mesaj_iou_min": 0.144,
+ "halka_iou_min": 0.533
+}
