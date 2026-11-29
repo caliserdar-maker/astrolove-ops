@@ -1,0 +1,80 @@
+{
+ "cift": "CANCER_LEO",
+ "isimler": [
+  "CANCER",
+  "LEO"
+ ],
+ "halka_duzelt": "1",
+ "ana_kutu": [
+  1857,
+  2324,
+  5351,
+  6079
+ ],
+ "ana_ort": 0.4758,
+ "ham_ana_ort": 2.6118,
+ "isaretli_ort_rgb": [
+  0.03,
+  0.046,
+  -0.164
+ ],
+ "bolge": {
+  "sembol": {
+   "piksel_orani": 0.1204,
+   "db_ort": 0.5086,
+   "toplam_pay": 0.1287,
+   "isaretli_ort_rgb": [
+    -0.294,
+    -0.011,
+    -0.012
+   ]
+  },
+  "kenar": {
+   "piksel_orani": 0.001,
+   "db_ort": 0.3695,
+   "toplam_pay": 0.0008,
+   "isaretli_ort_rgb": [
+    -0.127,
+    0.071,
+    0.059
+   ]
+  },
+  "zemin": {
+   "piksel_orani": 0.8786,
+   "db_ort": 0.4714,
+   "toplam_pay": 0.8705,
+   "isaretli_ort_rgb": [
+    0.075,
+    0.054,
+    -0.185
+   ]
+  }
+ },
+ "en_yuksek_hucre": [
+  {
+   "db_ort": 0.558,
+   "satir": 6,
+   "sutun": 4
+  },
+  {
+   "db_ort": 0.558,
+   "satir": 5,
+   "sutun": 2
+  },
+  {
+   "db_ort": 0.545,
+   "satir": 4,
+   "sutun": 6
+  },
+  {
+   "db_ort": 0.535,
+   "satir": 0,
+   "sutun": 3
+  },
+  {
+   "db_ort": 0.534,
+   "satir": 4,
+   "sutun": 2
+  }
+ ]
+}

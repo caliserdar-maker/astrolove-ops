@@ -1,0 +1,80 @@
+{
+ "cift": "CANCER_LIBRA",
+ "isimler": [
+  "CANCER",
+  "LIBRA"
+ ],
+ "halka_duzelt": "1",
+ "ana_kutu": [
+  1531,
+  2070,
+  5672,
+  6002
+ ],
+ "ana_ort": 0.5099,
+ "ham_ana_ort": 2.6864,
+ "isaretli_ort_rgb": [
+  -0.011,
+  0.037,
+  -0.212
+ ],
+ "bolge": {
+  "sembol": {
+   "piksel_orani": 0.116,
+   "db_ort": 0.802,
+   "toplam_pay": 0.1825,
+   "isaretli_ort_rgb": [
+    -0.501,
+    -0.17,
+    -0.377
+   ]
+  },
+  "kenar": {
+   "piksel_orani": 0.001,
+   "db_ort": 0.3948,
+   "toplam_pay": 0.0008,
+   "isaretli_ort_rgb": [
+    0.041,
+    0.212,
+    -0.057
+   ]
+  },
+  "zemin": {
+   "piksel_orani": 0.883,
+   "db_ort": 0.4717,
+   "toplam_pay": 0.8168,
+   "isaretli_ort_rgb": [
+    0.053,
+    0.064,
+    -0.19
+   ]
+  }
+ },
+ "en_yuksek_hucre": [
+  {
+   "db_ort": 0.598,
+   "satir": 5,
+   "sutun": 2
+  },
+  {
+   "db_ort": 0.589,
+   "satir": 2,
+   "sutun": 5
+  },
+  {
+   "db_ort": 0.588,
+   "satir": 5,
+   "sutun": 5
+  },
+  {
+   "db_ort": 0.587,
+   "satir": 3,
+   "sutun": 2
+  },
+  {
+   "db_ort": 0.58,
+   "satir": 6,
+   "sutun": 6
+  }
+ ]
+}
