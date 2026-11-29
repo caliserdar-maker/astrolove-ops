@@ -56,3 +56,26 @@ A) W06-W09'da isim / mesaj da cifte ozel olana degissin (galeri W03 ile tutarli 
 B) W06-W09 EMILY / JAMES kalsin: her cift icin EMILY / JAMES metinli yeni altin kaynagi gerekir (mevcut degil; uretim isi).
 C) 77 ciftte yalniz W03 (+ basligi degisen W10 / W11) islensin, W06-W09 eski altinda kalsin (kod: metin FAIL dosyasi DUR yerine islenmez / KISMI).
 W03 kartlari (77) D'nin W03 ciktisini bekliyor: A ya da C ile acilir.
+
+# Merkez 29 Kas cevabi sonrasi
+- Karar 1 uygulandi (kod main f724d198): AQUARIUS W02 kaynak = canli r2, yalniz alt not bandi degisir; bilinen PASS canli kart sembol bolgesi
+  (y 600-1020) disinda ve alt not bandinda sablonla ayni (yumusak olcu); bant disi fark p99.9 <= 12 / max <= 45. Yerel test: sahte canli kart
+  PASS (bant disi 3 / 6), alt notu bozuk canli kart DUR. Gercek kosu YAPILMADI (asagidaki D DUR nedeniyle kart78 yeniden kosusu bekliyor).
+- D isle girdisi (W06-W09'a dokunulmaz): kosu 46240358693, 6 cift yalniz W03 / W10 / W11.
+
+## D 6 cift (W03 / W10 / W11) -> DUR: W03 mesaj konumu hatasi (gercek kusur; kapilar yakalamadi)
+| cift | durum | W03 mesaj (OLCUM_TUM; eski kutu x0-x1, IoU bilgi) |
+|---|---|---|
+| CANCER_LIBRA | PASS | 205-927, 0.429 (onayli CL kosusuyla ayni dosya: YAKIN W03 yazi 136799 bayt, 28 Kas ve bugun) |
+| ARIES_CANCER | PASS | 463-677, 0.731 |
+| GEMINI_TAURUS | PASS | 455-685, 0.789 |
+| PISCES_PISCES | PASS | 364-776, 0.781 |
+| AQUARIUS_AQUARIUS | PASS (kapi) ama KUSURLU | 342-927, 0.152: yeni "Two Hearts, One Home" ~70 px saga kaymis (YAKIN W03 yazi gozle; Drive AQUARIUS_AQUARIUS/46240358693_1/pafta) |
+| SAGITTARIUS_SAGITTARIUS | DUR (W10 baslik bolge kenari 0 px, uzun ad; beklenen DUR) | 377-927, 0.144 (ayni desen; gozle bakilmadi) |
+Kok neden (kod okumasi, degistir.py:251-253): yazi ogelerinde eski kutu M[ad] maskesinden (soluk harfler dahil) alinir; mesaj satirindaki
+yildiz / parilti maskeye girince kutu saga uzar (3 ciftte x1 = 927), yeni mesaj bu kutunun merkezine konur. CL'de mesaj zaten uzun oldugu icin gorunmedi.
+Kapilar: cikti_kapi yalniz oge bulundu + halka geometrisi + baslik bolgesi olcer; mesaj konumu / IoU esigi yok (IoU yalniz bilgi).
+Sonuc: D W03 ciktilari (CL disi) guvenilir degil; 71 cift kosulmadi; W03 kartlari (77) bekliyor.
+Oneri (karar Merkez / Serdar; yontem degisikligi):
+ 1) degistir.py: yazi ogesinde eski kutu cekirdek bilesenlerinden (sembol gibi, kucuk yildiz bilesenleri disarida) ya da yatay merkez = poster ekseni.
+ 2) Yeni kapi (sikilastirma, once 77 ciftte kuru olcum): yeni oge merkezi ile eski cekirdek merkezi farki <= N px (N olcumle).
