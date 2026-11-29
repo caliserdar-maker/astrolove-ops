@@ -79,3 +79,21 @@ Sonuc: D W03 ciktilari (CL disi) guvenilir degil; 71 cift kosulmadi; W03 kartlar
 Oneri (karar Merkez / Serdar; yontem degisikligi):
  1) degistir.py: yazi ogesinde eski kutu cekirdek bilesenlerinden (sembol gibi, kucuk yildiz bilesenleri disarida) ya da yatay merkez = poster ekseni.
  2) Yeni kapi (sikilastirma, once 77 ciftte kuru olcum): yeni oge merkezi ile eski cekirdek merkezi farki <= N px (N olcumle).
+
+# Karar 2 = B (Serdar 29 Kas): W06-W09 EMILY / JAMES ornegi -> DUR (toplu uretim ayri onay)
+Kod main d2ccae59 (w06_w09_isim=emily_james; scripts/galeri_yeni_altin/ej.py). Kosu 46241025001: CL (capa) + ARIES_CANCER (ornek), isle W06-W09.
+Yontem: W06-W09 katmanlari = cift _POSTER2000 (sembol, burc isaretleri, halka) + CL _POSTER2000 isim + mesaj katmani (EMILY / JAMES, "It Began With a Kiss in the Rain").
+CL ornek tek basina yeni bir sey gostermez (CL kaynagi zaten EMILY / JAMES); ornek ARIES_CANCER (kaynagi ADAM / CLARA), CL bilinen PASS capasi.
+| kapi | CL | ARIES_CANCER |
+|---|---|---|
+| canli eslesme (yumusak, en buyuk p99.9) | 13 PASS | 12 PASS |
+| metin: galeri W06-W09 = EMILY / JAMES (OCR) | PASS | PASS |
+| YENI cikti metin kapisi: uretilen W06-W09 OCR = EMILY / JAMES | PASS | PASS |
+| bilinen FAIL: W06-W09 cift katmaniyla uretilince cikti metin kapisi | (CL'de ayni katman, atlanir) | DUR (OCR "adam clara my person") |
+| cikti kapisi (6 oge, halka +-3, baslik) | PASS | PASS |
+| CL capa: W06-W09 yeni dosyalari onayli CL kosusuyla (28 Kas 15:46) ayni bayt boyutu | 689921 / 1176381 / 1093481 / 1097344 (md5 bakilmadi) | - |
+Yerlesim (OLCUM_TUM; yeni / eski genislik): isimler 1.04-1.05, mesaj 1.02-1.03 (W09 PW 0.98-1.02), sembol 1.00; CL'de ayni oranlar.
+Isim / mesaj kutulari CL ile ayni yerde (or. W07 isimler x 264-777, CL 264-776).
+Yan yana (dal docs/standart499/kosu_46241025001/): PAFTA_ARIES_CANCER_W07_MB, PAFTA_ARIES_CANCER_W06_GENEL, YAKIN_ARIES_CANCER_W07_MB_k1_yazi.
+Gozle: isim yazimi EMILY / JAMES, mesaj ayni, yerlesim eski ile ayni; yeni isimler ~%4 buyuk (CL onayli paftasindaki gibi).
+DUR: 77 cift toplu uretim ayri onay. Acik: W03 mesaj konumu hatasi (yukarida; W06-W09 mesaji uzun oldugu icin bu ornekte gorulmedi).
