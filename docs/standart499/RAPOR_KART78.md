@@ -114,7 +114,8 @@ HATA VE DUZELTME (bu oturumun kendi hatasi): ilk duzeltmede eksen = sembol cekir
 asimetrik 5 ciftte (AQUARIUS_VIRGO, GEMINI_VIRGO, ARIES_SAGITTARIUS, AQUARIUS_SAGITTARIUS, ARIES_LEO) sembol merkezi 549.5-558, poster ekseni 570:
 dogru yerdeki isim / mesaj sola cekildi (halka eksenine gore isimler -10.5 / -26 px, mesaj -5.5 / -15.5 px) ve kapi ayni yanlis eksenle olctugu
 icin PASS verdi. Duzeltme (main 6a3d90a8): eksen = eski halka merkezi (78/78 ciftte 569.8; halka konumu cikti_kapi b ile +-3 px denetli).
-O 5 ciftin hatali ciktilari (Drive OFIS/GALERI_YENI_ALTIN/<CIFT>/46242262860_1) KULLANILMAZ; yeni kapi bunlara DUR verir (bilinen FAIL, gercek veri).
+O 5 ciftin hatali ciktilari (Drive OFIS/GALERI_YENI_ALTIN/<CIFT>/46242262860_1) KULLANILMAZ. DUZELTME (bagimsiz inceleme): kapi d bunlara DUR VERMEZ
+(AQUARIUS_VIRGO, ARIES_LEO yerelde PASS rc 0); kapi degistir'in kendi ekseniyle yazdigi alani okur, ZAYIF TEST.
 Onceki yontemde mesaj kutusu eksenden > 8 px: 14 / 78. En uc 5 (px): CANCER_CANCER 111.7, AQUARIUS_LIBRA 94.2, CAPRICORN_PISCES 93.7,
 ARIES_SCORPIO 88.2, SAGITTARIUS_SAGITTARIUS 82.2 (AQUARIUS_AQUARIUS ~64). Hepsi eksene alindi.
 Duzeltme sonrasi yerlestirilen merkez sapmasi (kapi <= 8): mesaj |x| <= 1 px 73/78, en uc 5: ARIES_LEO 6.7, LIBRA_TAURUS -5.8, ARIES_LIBRA -5.8,
@@ -139,3 +140,24 @@ gurultu. Isimden bagimsiz. CL MB baski siparisinde de (HALKA_DUZELT=1) ayni nede
 sayilari Merkez'de).
 Oneri (karar Serdar; kapi tanimi degisikligi = gevsetme sayilir): HALKA_DUZELT=1 yolunda kapi a ana_ort'u titresimden ayiran bir olcu
 (or. zemin pikselleri haric ya da titresimsiz ara kopya ile karsilastirma); once birkac ciftte olcum. Esik degistirilmedi.
+
+# Bagimsiz inceleme (1. tur, W03 duzeltmesi + kapi d + tani) -> YUKSEK bulgu: DUR
+1. YUKSEK (dogruladim): kapi d (cikti_kapi.py) degistir.py'nin kendi ekseniyle hesapladigi merkez_sapma alanini okur, cikti goruntusunu olcmez.
+   Hatali eksenli 5 ciftin ciktisina PASS verir (yerel: AQUARIUS_VIRGO, ARIES_LEO rc 0). Zayif test; "bilinen FAIL" iddiam yanlisti.
+2. ORTA: MERKEZ_PAY 8, IoU +-6 arama oncesi kutu sapmasindan turetildi; kapi arama sonrasi yerlesimi olcer. Arama sinira dayaniyor (dx +-6):
+   ARIES_LEO mesaj kutu +0.2 -> yerlesim +6.7, GEMINI_VIRGO +0.2 -> +5.7; onayli CL de ~ -5 (onceki koddan).
+3. ORTA: ARIES_LIBRA / LIBRA_TAURUS'ta oge satirlari yanlis atanmis (isimler = burc satiri, mesaj = isim + mesaj); yalniz burc_a YOK kontrolu
+   yakaliyor. Bu iki cift ilk kosuda da DUR'du ("YENI" degil); 14/78'in biri (ARIES_LIBRA) yildiz kaymasi degil, gercek sayi 13.
+4. ORTA: No Names: CL FAIL / CANCER_LEO PASS farkinin ~%90'i sembol bolgesinden (zemin db iki ciftte 0.47); CL sembol farki HD0'da da 0.80 ve
+   isaretli (R -0.50, B -0.38: sistematik koyulasma). "Yalniz titresim gurultusu" sonucu eksik; "zemin haric" onerisi olculmemis. Oneri geri cekildi.
+5. ORTA: halka ekseni W06-W09 kutularinda sinanmadi (W09 PW halka cx 516, kutu 519.5; W06 427 px posterde 8 px %1.9). Yanlis DUR olasi.
+6-10. DUSUK: halka_bul None'da TypeError; 6 uzun adli ciftte W11_CI de DUR; W03 icin 5 kosu yeter (SAG tabanda); kod yorumlarindaki rakamlar eski;
+   onayli CL baytlari duzeltme sonrasi karsilastirilmadi (kodla: CL'de duzeltme tetiklenmez).
+Rakamlar (14/78 yerine 13, en uc 5, 73/78, 70 / 8, eksen 569.8) dosyalarla tutuyor.
+
+DUR (HIZ VE KALITE 4: W03 duzeltmesi 2 iterasyon; inceleme YUKSEK). 77 cift W06-W09 toplu uretimi (Serdar "evet") BASLATILMADI: ayni degistir /
+cikti_kapi kodunu kullanir. Karar (Merkez / Serdar):
+ a) Kapi d bagimsiz olcuye cevrilir: cikti goruntusunde yazi satirinin merkezi (kucuk bilesenler haric) ile onayli referans halka merkezi
+    (HALKA_REF, kapi b) farki; esik 78 W03 + W06-W09 verisinde olculur. Yazi ogelerinde IoU aramasi yatayda sinirlanir mi (CL ~5 px degisir) ayri karar.
+ b) W06-W09 toplu uretim, onaylanan ornekle AYNI kodla (d2ccae59: W03 duzeltmesi ve kapi d yok) simdi kosulur; W06-W09 mesaji uzun oldugu icin
+    yildiz kaymasi bu ornekte gorulmedi, 77 ciftte olculmedi. W03 duzeltmesi (a) bitince ayrica.
