@@ -1,0 +1,110 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "CANCER_LIBRA_W06_GENEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 2.5,
+    "galeri": 1.3,
+    "fark": 1.2
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 2.0,
+    "galeri": 1.3,
+    "fark": 0.7
+   },
+   "k2_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k2_isimler_yazi": {
+    "cikti": 2.0,
+    "galeri": 1.3,
+    "fark": 0.7
+   },
+   "k2_mesaj_yazi": {
+    "cikti": 2.0,
+    "galeri": 0.8,
+    "fark": 1.2
+   },
+   "k3_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k3_isimler_yazi": {
+    "cikti": 3.0,
+    "galeri": 1.6,
+    "fark": 1.4
+   },
+   "k3_mesaj_yazi": {
+    "cikti": 0.5,
+    "galeri": 1.6,
+    "fark": -1.1
+   }
+  },
+  "CANCER_LIBRA_W07_MB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 4.1,
+    "galeri": 1.5,
+    "fark": 2.6
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 3.6,
+    "galeri": 1.0,
+    "fark": 2.6
+   },
+   "baslik_pay": 50
+  },
+  "CANCER_LIBRA_W08_DB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 4.1,
+    "galeri": 2.0,
+    "fark": 2.1
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 3.6,
+    "galeri": 1.5,
+    "fark": 2.1
+   },
+   "baslik_pay": 50
+  },
+  "CANCER_LIBRA_W09_PW.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 5.1,
+    "galeri": 3.7,
+    "fark": 1.4
+   },
+   "k1_mesaj_yazi": {
+    "cikti": -0.4,
+    "galeri": 3.2,
+    "fark": -3.6
+   },
+   "baslik_pay": 50
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

@@ -1,0 +1,49 @@
+{
+ "cift": "ARIES_LIBRA",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "ARIES_LIBRA_W06_GENEL.jpg": [
+   12.0,
+   24,
+   31.0,
+   111
+  ],
+  "ARIES_LIBRA_W07_MB.jpg": [
+   8.0,
+   19,
+   23.0,
+   62
+  ],
+  "ARIES_LIBRA_W08_DB.jpg": [
+   9.0,
+   19,
+   22.0,
+   68
+  ],
+  "ARIES_LIBRA_W09_PW.jpg": [
+   5.0,
+   11,
+   15.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.756,
+ "isimler_iou_min": 0.28,
+ "mesaj_iou_min": 0.299,
+ "halka_iou_min": 0.157
+}

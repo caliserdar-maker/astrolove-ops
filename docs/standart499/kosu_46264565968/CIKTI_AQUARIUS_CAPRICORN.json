@@ -1,0 +1,130 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "AQUARIUS_CAPRICORN_W06_GENEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 3.5,
+    "galeri": 1.3,
+    "fark": 2.2
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 2.0,
+    "galeri": 1.3,
+    "fark": 0.7
+   },
+   "k2_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k2_isimler_yazi": {
+    "cikti": 2.0,
+    "galeri": 1.3,
+    "fark": 0.7
+   },
+   "k2_mesaj_yazi": {
+    "cikti": 2.0,
+    "galeri": 1.3,
+    "fark": 0.7
+   },
+   "k3_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k3_isimler_yazi": {
+    "cikti": 3.0,
+    "galeri": null,
+    "fark": null
+   },
+   "k3_mesaj_yazi": {
+    "cikti": 0.5,
+    "galeri": null,
+    "fark": null
+   }
+  },
+  "AQUARIUS_CAPRICORN_W07_MB.jpg": {
+   "k1_halka_fark": [
+    0,
+    -2,
+    -1
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 4.1,
+    "galeri": 2.0,
+    "fark": 2.1
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 4.1,
+    "galeri": 1.5,
+    "fark": 2.6
+   },
+   "baslik_pay": 35,
+   "baslik_sigdir": {
+    "olcek": 0.9279,
+    "olcu_pay": 35,
+    "iz_p999": 8.2
+   }
+  },
+  "AQUARIUS_CAPRICORN_W08_DB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 4.1,
+    "galeri": 2.0,
+    "fark": 2.1
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 3.1,
+    "galeri": 1.5,
+    "fark": 1.6
+   },
+   "baslik_pay": 35,
+   "baslik_sigdir": {
+    "olcek": 0.9279,
+    "olcu_pay": 35,
+    "iz_p999": 8.2
+   }
+  },
+  "AQUARIUS_CAPRICORN_W09_PW.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 7.6,
+    "galeri": null,
+    "fark": null
+   },
+   "k1_mesaj_yazi": {
+    "cikti": -0.4,
+    "galeri": null,
+    "fark": null
+   },
+   "baslik_pay": 35,
+   "baslik_sigdir": {
+    "olcek": 0.9279,
+    "olcu_pay": 35,
+    "iz_p999": 8.2
+   }
+  }
+ },
+ "hata": [
+  "AQUARIUS_CAPRICORN_W06_GENEL.jpg k3: isimler yazi merkezi farki None px (cikti 3.0, galeri None; pay 5.5; halka bulunamadi)",
+  "AQUARIUS_CAPRICORN_W06_GENEL.jpg k3: mesaj yazi merkezi farki None px (cikti 0.5, galeri None; pay 5.5; halka bulunamadi)",
+  "AQUARIUS_CAPRICORN_W09_PW.jpg k1: isimler yazi merkezi farki None px (cikti 7.6, galeri None; pay 5.5; halka bulunamadi)",
+  "AQUARIUS_CAPRICORN_W09_PW.jpg k1: mesaj yazi merkezi farki None px (cikti -0.4, galeri None; pay 5.5; halka bulunamadi)"
+ ],
+ "durum": "DUR"
+}
