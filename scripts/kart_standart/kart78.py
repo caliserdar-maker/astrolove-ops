@@ -78,6 +78,26 @@ def canli(im_veya_b, cdn):
     return HZ.canli_fark(im, cdn)
 
 
+def var(yol, ad):
+    if not yol or not Path(yol).is_file():
+        raise SystemExit(f"DUR: girdi yok: {ad}")
+    return Path(yol)
+
+
+def d_taban(d, c, v11_sha):
+    """D kosusu dizini (OFIS/GALERI_YENI_ALTIN/<C>/<kosu>_<deneme>/ kopyasi): URETIM_TAMAM, CIKTI PASS, W03 islendi ve HAZIRLA'daki W03
+    sha256 = V11 W03 (ayni eski kart uzerinden uretildi). Donus: yeni altinli W03 yolu (Merkez 29 Kas madde 2)."""
+    d = Path(d); f = f"{c}_W03_KISISEL.jpg"
+    if not (d / "URETIM_TAMAM").is_file():
+        raise SystemExit(f"DUR: D tabani {d.name}: URETIM_TAMAM yok")
+    H = json.load(open(d / "HAZIRLA.json")); O = json.load(open(d / "CIKTI.json"))
+    if O.get("durum") != "PASS":
+        raise SystemExit(f"DUR: D tabani {d.name}: CIKTI {O.get('durum')}")
+    if any(x.startswith(f + ":") for x in H.get("islenmeyen") or []) or (H.get("dosyalar", {}).get(f) or {}).get("sha256") != v11_sha:
+        raise SystemExit(f"DUR: D tabani {d.name}: W03 islenmedi ya da V11 sha256 farkli")
+    return var(d / "yeni" / f"{c}_W03_KISISEL_YENI_TUM_ALTIN.jpg", f"D {d.name} yeni W03")
+
+
 def kart_dene(R, ad, fn):
     try:
         fn()
@@ -92,10 +112,10 @@ def cift(a):
     bek0 = WA.beklenen(A, B)
     R, yaz = {}, {}
     cr = HZ.canli_kopya(a.canli) if a.canli else {}
-    ci = Image.open(a.ci).convert("RGB")
 
     def w05():
-        m5 = [r for r in csv.DictReader(open(a.w05_manifest, encoding="utf-8")) if r.get("cift") == c]
+        ci = Image.open(var(a.ci, "CI png")).convert("RGB")
+        m5 = [r for r in csv.DictReader(open(var(a.w05_manifest, "MANIFEST_W05"), encoding="utf-8")) if r.get("cift") == c]
         if len(m5) != 1 or not m5[0].get("sha256"):
             raise SystemExit(f"DUR: MANIFEST_W05 {c} satiri {len(m5)}")
         K.YAZILAR.clear(); K.SATIRLAR.clear(); K.KUTULAR.clear()
@@ -103,10 +123,13 @@ def cift(a):
         if hashlib.sha256(canli_b).hexdigest() != m5[0]["sha256"]:
             raise SystemExit(f"DUR: {c} W05 bilinen PASS: p1g YENI cizimi MANIFEST_W05'i vermedi")
         # canli r5 hangi surum: P1G (6 Kas uretim, yalniz bir kismi yuklendi) mi V11 (29 Eki) mi (inceleme kart78 bulgu 1)
-        kp, kv = canli(canli_b, cr.get(5)), canli(Image.open(a.w05_v11), cr.get(5))
-        kaynak = "P1G" if kp and kp["gecti"] else ("V11" if kv and kv["gecti"] else "BILINMIYOR")
-        if kaynak == "BILINMIYOR":
-            raise SystemExit(f"DUR: {c} W05 canli r5 ne P1G ne V11 ile eslesiyor (P1G {kp}, V11 {kv})")
+        kp, kv = canli(canli_b, cr.get(5)), canli(Image.open(var(a.w05_v11, "V11 W05")), cr.get(5))
+        R["W05"] = dict(canli_p1g=kp, canli_v11=kv)
+        gp, gv = bool(kp and kp["gecti"]), bool(kv and kv["gecti"])
+        if gp == gv:
+            raise SystemExit(f"DUR: {c} W05 canli r5 surumu {'belirsiz (P1G ve V11 ikisi de geciyor)' if gp else 'ne P1G ne V11'}: "
+                             f"P1G {kp and (kp['yumusak_p999'], kp['yumusak_max'])}, V11 {kv and (kv['yumusak_p999'], kv['yumusak_max'])}")
+        kaynak = "P1G" if gp else "V11"
         bek = dict(bek0); bek["S4_SUREC"] = [P.YENI if x == WA.ONAY_METNI else x for x in bek0["S4_SUREC"]]
         e5, _ = KL.isle("W05.jpg", "S4_SUREC", lambda: KL.s4(ci, KL.C2_ESKI_01), bek)
         blok1_y = min(k[1] for bl, _t, k in K.KUTULAR if bl == "blok1")
@@ -119,15 +142,18 @@ def cift(a):
         if fk[0] <= px1 or fk[3] > blok1_y or not bd["PASS"]:
             raise SystemExit(f"DUR: {c} W05 fark 01 blogu ile sinirli degil: {fk}, poster x1 {px1}, 02 y {blok1_y}, {bd}")
         R["W05"].update(bilinen_pass=dict(manifest_w05=m5[0]["sha256"], PASS=True), fark_kutu=fk, blok1_y=round(blok1_y), bant_disi=bd,
-                        canli_r5_kaynak=kaynak, canli_p1g=kp, canli_v11=kv,
+                        canli_r5_kaynak=kaynak, canli_p1g=kp, canli_v11=kv, bilinen_fail_yeni_kart_canli=canli(y5, cr.get(5)),
                         not_=("canli r5 = P1G: degisen yalniz 01 blogu" if kaynak == "P1G" else
-                              "canli r5 = V11: yeni kart 01 (12 saat) ve 02 (P1-G onay metni) DEGISIKLIGINI birlikte tasir"))
+                              "canli r5 = V11: yeni kart 01 (12 saat) ve 02 (onay metni) degisikligini birlikte tasir; Serdar 29 Kas "
+                              "KART_C2_W05_SUREC_12_SAAT tam metnini (01 + 02) onayladi"))
         yaz[f"{c}_W05_SUREC.jpg"] = y5; yaz[f"ONCE_SONRA_{c}_W05.jpg"] = KL.yan_yana(e5, y5)
 
     def w02():
         sem = Path(a.sembol)
+        if not (sem / "ana.png").is_file():
+            raise SystemExit(f"DUR: girdi yok: sembol {sem}")
         e2, _ = KL.isle("W02.jpg", "S1_SEMBOL", lambda: S.sembol_kart(A, B, sem, KL.W02_ESKI_ALT), bek0)
-        asil = Path(a.w02_asil).read_bytes()
+        asil = var(a.w02_asil, "V11 W02").read_bytes()
         if e2 != asil:
             raise SystemExit(f"DUR: {c} W02 bilinen PASS: eski cizim Drive aslini vermedi")
         k2 = canli(asil, cr.get(2))
@@ -138,21 +164,29 @@ def cift(a):
         E, Y = dizi(e2), dizi(y2); fk = fark_kutu(E, Y); bd = P.bant_disi(E, Y, tuple(fk))
         if fk[1] < K.NOT_Y - 120 or not bd["PASS"]:
             raise SystemExit(f"DUR: {c} W02 fark alt notla sinirli degil: {fk}, {bd}")
-        R["W02"].update(bilinen_pass=dict(drive_sha256=hashlib.sha256(asil).hexdigest(), PASS=True), canli_r2=k2, fark_kutu=fk, bant_disi=bd)
+        R["W02"].update(bilinen_pass=dict(drive_sha256=hashlib.sha256(asil).hexdigest(), PASS=True), canli_r2=k2, fark_kutu=fk, bant_disi=bd,
+                        bilinen_fail_yeni_kart_canli=canli(y2, cr.get(2)))
         yaz[f"{c}_W02_SEMBOL.jpg"] = y2; yaz[f"ONCE_SONRA_{c}_W02.jpg"] = KL.yan_yana(e2, y2)
 
     def w03():
-        v11 = Path(a.w03_v11).read_bytes()
-        ms = HZ.manifest_sha(a.manifest, c).get("W03_KISISEL")
-        if ms != hashlib.sha256(v11).hexdigest():
+        v11 = var(a.w03_v11, "V11 W03").read_bytes(); vs = hashlib.sha256(v11).hexdigest()
+        if HZ.manifest_sha(a.manifest, c).get("W03_KISISEL") != vs:
             raise SystemExit(f"DUR: {c} W03 V11 sha256 MANIFEST_W02_W06 ile ayni degil")
-        k3 = canli(v11, cr.get(3))
-        if not k3 or not k3["gecti"]:
-            raise SystemExit(f"DUR: {c} W03 V11 canli r3 ile eslesmiyor: {k3}")
-        if not a.w03_taban:
-            R["W03"] = dict(BEKLIYOR="yeni altinli taban yok (D77 ciktisi); W03 uretilmedi", canli_r3=k3)
+        tb = None
+        if a.w03_taban:
+            tb = var(a.w03_taban, "W03 taban")
+        elif a.w03_d:
+            tb = d_taban(a.w03_d, c, vs)
+        k3v = canli(v11, cr.get(3)); k3t = canli(Image.open(tb), cr.get(3)) if tb else None
+        # canli r3 = V11 (D yuklenmedi) ya da = D tabani (Merkez D galerisini once yukledi) (Merkez 29 Kas madde 2)
+        r3_surum = "V11" if k3v and k3v["gecti"] else ("D_TABAN" if k3t and k3t["gecti"] else None)
+        if not r3_surum:
+            raise SystemExit(f"DUR: {c} W03 canli r3 ne V11 ne D tabani: V11 {k3v and (k3v['yumusak_p999'], k3v['yumusak_max'])}, "
+                             f"taban {k3t and (k3t['yumusak_p999'], k3t['yumusak_max'])}")
+        if not tb:
+            R["W03"] = dict(BEKLIYOR="yeni altinli taban yok (D77 ciktisi); W03 uretilmedi", canli_r3=k3v, canli_r3_surum=r3_surum)
             return
-        T = Image.open(a.w03_taban).convert("RGB")
+        T = Image.open(tb).convert("RGB")
         if T.size != (K.W, K.H):
             raise SystemExit(f"DUR: {c} W03 taban boyutu {T.size}")
         e3, _ = KL.isle("W03.jpg", "S2_KISISEL", lambda: KL.s2_ek(A, B, T, ""), bek0)
@@ -180,7 +214,9 @@ def cift(a):
         if not bd["PASS"]:
             raise SystemExit(f"DUR: {c} W03 bant disi fark {bd}")
         R["W03"] = dict(bant=[0, y0, K.W, y1], alt_not_1_satir=nb, bant_taban_zemin_fark=bos, bant_zemin_fark=zf, bant_disi=bd,
-                        taban=Path(a.w03_taban).name, taban_sha256=hashlib.sha256(Path(a.w03_taban).read_bytes()).hexdigest(), canli_r3=k3,
+                        taban=f"{Path(tb).parent.parent.name}/{Path(tb).name}" if a.w03_d else Path(tb).name,
+                        taban_sha256=hashlib.sha256(Path(tb).read_bytes()).hexdigest(), canli_r3_v11=k3v, canli_r3_taban=k3t, canli_r3_surum=r3_surum,
+                        bilinen_fail_yeni_kart_canli=canli(c3, cr.get(3)),
                         not_="kart_isle kapilari yardimci cizimi (taban poster yerinde) olcer; cikti = taban + yalniz yeni satir bandi")
         t_b = io.BytesIO(); T.save(t_b, "JPEG", quality=95, subsampling=0)
         yaz[f"{c}_W03_KISISEL.jpg"] = c3; yaz[f"ONCE_SONRA_{c}_W03.jpg"] = KL.yan_yana(t_b.getvalue(), c3)
@@ -190,7 +226,7 @@ def cift(a):
     for ad, b in yaz.items():
         (out / ad).write_bytes(b)
     durum = {k: ("DUR" if "DUR" in (R.get(k) or {}) else "BEKLIYOR" if "BEKLIYOR" in (R.get(k) or {}) else "PASS") for k in ("W02", "W03", "W05")}
-    (out / f"KART_OZET_{c}.json").write_text(json.dumps(dict(cift=c, durum=durum, kartlar=R, pillow=Image.__version__), indent=1,
+    (out / f"KART_OZET_{c}.json").write_text(json.dumps(dict(cift=c, durum=durum, kartlar=R, yedek_damga=a.yedek_damga, pillow=Image.__version__), indent=1,
                                                         ensure_ascii=False, default=str), encoding="utf-8")
     print("KART CIFT", c, durum, {k: (R.get(k) or {}).get("DUR", "")[:150] for k in durum if durum[k] == "DUR"})
     return 0 if "DUR" not in durum.values() else 1
@@ -203,7 +239,9 @@ def main(argv=None):
     c = sp.add_parser("cift")
     for x in ("--cift", "--a", "--b", "--ci", "--sembol", "--w02-asil", "--w03-v11", "--w05-v11", "--w05-manifest", "--manifest", "--canli", "--out"):
         c.add_argument(x, required=True)
-    c.add_argument("--w03-taban", default="", help="yeni altinli W03 (CL onayli D; diger ciftler D77 ciktisi); bos = W03 BEKLIYOR")
+    c.add_argument("--w03-taban", default="", help="yeni altinli W03 dosyasi (CL: onayli D 46161491148)")
+    c.add_argument("--w03-d", default="", help="D kosusu dizini (URETIM_TAMAM, HAZIRLA.json, CIKTI.json, yeni/); ikisi de bos = W03 BEKLIYOR")
+    c.add_argument("--yedek-damga", required=True, help="kullanilan canli galeri yedegi damgasi (rapor)")
     a = ap.parse_args(argv)
     pillow_kapi()
     return (ortak if a.kip == "ortak" else cift)(a) or 0
