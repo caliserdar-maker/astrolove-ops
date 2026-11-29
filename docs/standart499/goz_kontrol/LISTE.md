@@ -1,7 +1,7 @@
 # GOZ KONTROL PAFTALARI (29 Kas; Merkez istegi 1-4)
 
 Kaynak kosular: olc 46260720026 + 46260741251 (olculen W06-W09 toplu 46254432101_1; olcum degerleri 78 cift kosusu 46259861691 ile ayni),
-No Names tani 46260722693. Tum JPG en buyuk kenar <= 1200 px (olcum: 1200).
+No Names tani 46260722693, 1b icin uretim kosusu 46254432101. Tum JPG en buyuk kenar <= 1200 px (olcum: 1200).
 ESKI = canli galeri V11 (20261029_103607) / onayli standart poster; YENI = yeni altin cikti. Kirmizi cizgi = o goruntude olculen halka merkezi.
 
 ## 1_esik_ustu/ (kapi d 5.5 px ustu: 17 deger, 13 cift, 16 kutu; her kutu 2 dosya)
@@ -29,6 +29,13 @@ ESKI = canli galeri V11 (20261029_103607) / onayli standart poster; YENI = yeni 
 | SCORPIO_TAURUS_W09_PW | isimler | 9.6 | 3.4 | 6.2 |
 
 (cikti / galeri = yazi merkezi - halka merkezi, px; fark = cikti - galeri; kaynak YAZI_MERKEZ_<CIFT>.json, kosu 46259861691)
+
+## 1b_olculemeyen_DUR/ (galeri tarafi "halka bulunamadi": kapi d olculemeyen kutuya DUR verir; 3 kutu, 6 deger)
+Kaynak: uretim kosusu 46254432101'in Drive paftalari (OFIS/GALERI_YENI_ALTIN/<CIFT>/46254432101_1/pafta), ESKI / YENI etiketi eklendi; halka cizgisi yok (olculemedi).
+- `AQUARIUS_ARIES_W06_GENEL_k3_BANT.jpg`, `AQUARIUS_ARIES_W09_PW_k1_BANT.jpg`, `AQUARIUS_VIRGO_W06_GENEL_k3_BANT.jpg`: yazi bandi, ESKI ust / YENI alt, 1:1
+- `AQUARIUS_ARIES_W06_GENEL_TAM_yan_yana.jpg`, `AQUARIUS_ARIES_W09_PW_TAM_yan_yana.jpg`, `AQUARIUS_VIRGO_W06_GENEL_TAM_yan_yana.jpg`: tum kart, ESKI sol / YENI sag
+
+Esikte (tam 5.5 px, kapi gecer; pafta yok): ARIES_LEO W08 DB mesaj, CAPRICORN_GEMINI W09 PW isimler.
 
 ## 2_isim_buyuyen/ (isim / mesaj %9-12 buyuyen ARIES_LEO ve GEMINI_VIRGO; tum kutular)
 - `ARIES_LEO_W06_GENEL_k1..k3`, `ARIES_LEO_W07_MB_k1`, `ARIES_LEO_W08_DB_k1`, `ARIES_LEO_W09_PW_k1` (`_TAM_yan_yana.jpg`)
