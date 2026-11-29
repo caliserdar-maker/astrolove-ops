@@ -195,7 +195,11 @@ jobs:
               rm -rf _k/bf
             fi
           fi
-          python3 $S/cikti_kapi.py --olcum _o/yeni/OLCUM_TUM.json --is _o/IS.json --rapor _o/CIKTI.json 2>>_o/HATA.txt || dur cikti _o/CIKTI.json
+          # kapi d bagimsiz goruntu olcusu (yazi_merkez.py; cikti ve galeri girdisi)
+          python3 $S/yazi_merkez.py --girdi _o/yeni --is _o/IS.json --ek _YENI_TUM_ALTIN.jpg --rapor _o/YAZI_CIKTI.json > /dev/null 2>>_o/HATA.txt || dur yazi_merkez
+          python3 $S/yazi_merkez.py --girdi _g --is _o/IS.json --rapor _o/YAZI_GALERI.json > /dev/null 2>>_o/HATA.txt || dur yazi_merkez
+          python3 $S/cikti_kapi.py --olcum _o/yeni/OLCUM_TUM.json --is _o/IS.json --yazi-cikti _o/YAZI_CIKTI.json --yazi-galeri _o/YAZI_GALERI.json \
+            --rapor _o/CIKTI.json 2>>_o/HATA.txt || dur cikti _o/CIKTI.json
           python3 $S/pafta.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/pafta 2>>_o/HATA.txt || dur pafta
           echo "URETIM_TAMAM" > _o/URETIM_TAMAM
       - name: Drive OFIS (yalniz OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>_<deneme>/; DUR ise yeni/ yazilmaz)
