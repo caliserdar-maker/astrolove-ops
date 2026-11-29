@@ -1,0 +1,22 @@
+{
+ "cift": "AQUARIUS_AQUARIUS",
+ "satir": [
+  {
+   "dosya": "AQUARIUS_AQUARIUS_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1140,
+   "hata": null,
+   "isimler": {
+    "cikti": 0.6,
+    "galeri": 0.1,
+    "fark": 0.5
+   },
+   "mesaj": {
+    "cikti": 0.1,
+    "galeri": 0.1,
+    "fark": 0.0
+   }
+  }
+ ]
+}
