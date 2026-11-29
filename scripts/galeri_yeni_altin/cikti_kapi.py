@@ -4,6 +4,9 @@
      kosusu 46161491148 OLCUM_TUM.json (Serdar 28 Kas "UYGUN"). Kutu / sablon kaymasini ve PW kutusunun yerini de denetler;
   c) BASLIK: W07-W10 ve W11_CI kartlarinda Canva basligi BULUNMALI ve yazi kutusu BASLIK_BOLGE icinde her kenara >= BASLIK_PAY px
      (uzun cift adi bolgeyi asarsa harfler eski renkte kalirdi); W03 / W06'da baslik bulunmamali (yanlis boyama).
+  d) YAZI MERKEZI (Merkez 29 Kas, W03 mesaj kaymasi): isimler ve mesaj yerlestirilen alfa merkezi poster ekseninden (sembol cekirdek
+     merkezi) en cok MERKEZ_PAY px (degistir.py merkez_sapma; alan yoksa DUR). Olcum: dogru ciftlerde <= 4.5 px (kosu 46240358693, CL
+     dahil), yildizli sahte W03'te eski kod +62 / yeni kod 1.0; hatali AQUARIUS_AQUARIUS / SAGITTARIUS_SAGITTARIUS ~ +63 / +74 (yaklasik).
 Not: degistir.py'deki kutu disi assert yapisal bir guvencedir (kutu ve baslik disina yazilmadigini dogrular), FAIL ureten bir kalite
 kapisi degildir. IoU degerleri bilgi olarak raporlanir (olculmus esik yok).
 Kullanim: python cikti_kapi.py --olcum OLCUM_TUM.json --is IS.json --rapor CIKTI.json
@@ -12,6 +15,8 @@ import argparse, json, sys
 
 OGELER = ('sembol', 'burc_a', 'burc_b', 'isimler', 'mesaj', 'halka')
 HALKA_PAY = 3
+MERKEZ_PAY = 8
+YAZI = ('isimler', 'mesaj')
 BASLIK_PAY = 10
 BASLIK_BOLGE = (900, 300, 2100, 470)     # degistir.py ile ayni
 BASLIKLI = ('W07_MB', 'W08_DB', 'W09_PW', 'W10_WP', 'W11_CI')     # Serdar 29 Kas: r11 = W11_CI (W01_KAPAK degil)
@@ -33,7 +38,7 @@ def main():
     ap.add_argument('--olcum', required=True); ap.add_argument('--is', dest='is_json', required=True); ap.add_argument('--rapor', required=True)
     a = ap.parse_args()
     O, IS = json.load(open(a.olcum)), json.load(open(a.is_json))
-    hata, rap = [], {'halka_pay': HALKA_PAY, 'baslik_pay': BASLIK_PAY, 'dosyalar': {}}
+    hata, rap = [], {'halka_pay': HALKA_PAY, 'baslik_pay': BASLIK_PAY, 'merkez_pay': MERKEZ_PAY, 'dosyalar': {}}
     for f in IS:
         e = ek_bul(f); v = O.get(f)
         if e is None or v is None:
@@ -46,6 +51,11 @@ def main():
             ref = HALKA_REF[e][i]; h = p['halka']
             fark = [h[j] - ref[j] for j in range(3)]
             r[f'k{i + 1}_halka_fark'] = fark
+            for o in YAZI:
+                sp = (p['ogeler'].get(o) or {}).get('merkez_sapma') if isinstance(p['ogeler'].get(o), dict) else None
+                r[f'k{i + 1}_{o}_merkez_sapma'] = sp
+                if sp is None or abs(sp) > MERKEZ_PAY:
+                    hata.append(f'{f} k{i + 1}: {o} merkez sapmasi {sp} px (pay {MERKEZ_PAY})')
             if max(abs(x) for x in fark) > HALKA_PAY:
                 hata.append(f'{f} k{i + 1}: halka {h} referans {ref} (pay {HALKA_PAY})')
         b = v.get('baslik')
