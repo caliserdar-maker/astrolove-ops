@@ -1,0 +1,148 @@
+{
+ "cift": "CANCER_LIBRA",
+ "isimler": [
+  "CANCER",
+  "LIBRA"
+ ],
+ "halka_duzelt": "0",
+ "ana_kutu": [
+  1531,
+  2070,
+  5672,
+  6002
+ ],
+ "ana_ort": 0.2618,
+ "ham_ana_ort": 1.0934,
+ "isaretli_ort_rgb": [
+  -0.074,
+  -0.013,
+  -0.05
+ ],
+ "bolge": {
+  "sembol": {
+   "piksel_orani": 0.116,
+   "db_ort": 0.7993,
+   "toplam_pay": 0.3541,
+   "isaretli_ort_rgb": [
+    -0.544,
+    -0.173,
+    -0.344
+   ]
+  },
+  "kenar": {
+   "piksel_orani": 0.001,
+   "db_ort": 0.3291,
+   "toplam_pay": 0.0013,
+   "isaretli_ort_rgb": [
+    0.078,
+    0.219,
+    -0.082
+   ]
+  },
+  "zemin": {
+   "piksel_orani": 0.883,
+   "db_ort": 0.1911,
+   "toplam_pay": 0.6446,
+   "isaretli_ort_rgb": [
+    -0.013,
+    0.007,
+    -0.011
+   ]
+  }
+ },
+ "sembol_ton": {
+  "uyum": {
+   "R": {
+    "kazanc": 0.9938,
+    "kayma": 0.709,
+    "kalan_ort": 1.502,
+    "ham_isaretli": -0.544
+   },
+   "G": {
+    "kazanc": 0.9968,
+    "kayma": 0.302,
+    "kalan_ort": 1.226,
+    "ham_isaretli": -0.173
+   },
+   "B": {
+    "kazanc": 1.0003,
+    "kayma": -0.358,
+    "kalan_ort": 1.599,
+    "ham_isaretli": -0.344
+   }
+  },
+  "parlaklik_dilimi": [
+   {
+    "L": [
+     64.3,
+     99.3
+    ],
+    "isaretli_rgb": [
+     -0.417,
+     -0.143,
+     -0.325
+    ]
+   },
+   {
+    "L": [
+     99.3,
+     124.0
+    ],
+    "isaretli_rgb": [
+     -0.256,
+     -0.101,
+     -0.433
+    ]
+   },
+   {
+    "L": [
+     124.0,
+     159.0
+    ],
+    "isaretli_rgb": [
+     -0.552,
+     0.119,
+     -0.373
+    ]
+   },
+   {
+    "L": [
+     159.0,
+     237.7
+    ],
+    "isaretli_rgb": [
+     -0.935,
+     -0.567,
+     -0.245
+    ]
+   }
+  ]
+ },
+ "en_yuksek_hucre": [
+  {
+   "db_ort": 0.426,
+   "satir": 6,
+   "sutun": 6
+  },
+  {
+   "db_ort": 0.42,
+   "satir": 6,
+   "sutun": 1
+  },
+  {
+   "db_ort": 0.403,
+   "satir": 2,
+   "sutun": 5
+  },
+  {
+   "db_ort": 0.394,
+   "satir": 4,
+   "sutun": 6
+  },
+  {
+   "db_ort": 0.392,
+   "satir": 3,
+   "sutun": 1
+  }
+ ]
+}
