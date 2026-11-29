@@ -17,7 +17,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "liste | uret | kart | kart78 | tani (No Names kapi a tanisi; yalniz olcu)", required: true, default: "liste"}
+      mod: {description: "liste | uret | kart | kart78 | tani (No Names kapi a tanisi) | olc (yazi merkezi bagimsiz goruntu olcusu; w03_kosu = olculecek kosu)", required: true, default: "liste"}
       ciftler: {description: "virgullu cift listesi | TUM78 | TUM77 (kart modunda kullanilmaz; kart78 da uyar)", required: true, default: "CANCER_LIBRA"}
       galeri_damga: {description: "TEMP/POSTER_GALERI_V11/<damga> (W01, W07-W10)", required: true, default: "20261029_103607"}
       kart_kosu: {description: "TEMP/POSTER_GALERI_V11/<damga>/W02_W06/<kosu> (W03, W06)", required: true, default: "40879133310"}
@@ -43,7 +43,8 @@ jobs:
         env: {MOD: "${{ inputs.mod }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", PR: "${{ inputs.paralel }}", DK: "${{ inputs.d_kosu }}", WK: "${{ inputs.w03_kosu }}", YD: "${{ inputs.yedek_damga }}", IS: "${{ inputs.isle }}"}
         run: |
           [[ "$IS" =~ ^((W03_KISISEL|W06_GENEL|W07_MB|W08_DB|W09_PW|W10_WP|W11_CI)(,(W03_KISISEL|W06_GENEL|W07_MB|W08_DB|W09_PW|W10_WP|W11_CI))*)?$ ]] || { echo "::error::isle"; exit 1; }
-          [[ "$MOD" =~ ^(liste|uret|kart|kart78|tani)$ ]] || { echo "::error::mod"; exit 1; }
+          [[ "$MOD" =~ ^(liste|uret|kart|kart78|tani|olc)$ ]] || { echo "::error::mod"; exit 1; }
+          if [ "$MOD" = olc ] && ! [[ "$WK" =~ ^[0-9]+(_[0-9]+)?$ ]]; then echo "::error::olc: w03_kosu = olculecek kosu <kosu>[_<deneme>]"; exit 1; fi
           [[ "$G" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::galeri_damga"; exit 1; }
           [[ "$W" =~ ^[0-9]+$ ]] || { echo "::error::kart_kosu"; exit 1; }
           [[ "$DK" =~ ^[0-9]+(_[0-9]+)?$ ]] || { echo "::error::d_kosu"; exit 1; }
@@ -70,6 +71,7 @@ jobs:
           if os.environ['MOD'] == 'kart78':
               et = 'kart78'
               if 'CANCER_LIBRA' not in sec: sec = ['CANCER_LIBRA'] + sec      # bilinen PASS capasi her kosuda (inceleme 2. tur bulgu 9)
+          if os.environ['MOD'] == 'olc': et = 'olc'
           print('grup=' + json.dumps({'g': [{'no': i, 'ciftler': ','.join(sec[i::8])} for i in range(8) if sec[i::8]] or [{'no': 0, 'ciftler': ''}]}))
           print('etiket=' + et)
           print(f'{len(sec)} cift', file=sys.stderr)
@@ -474,6 +476,104 @@ jobs:
       - if: ${{ always() }}
         run: rm -rf /tmp/is /tmp/k /tmp/ref ~/.config/rclone
 
+  olc:
+    # YAZI MERKEZI BAGIMSIZ OLCU (Merkez 29 Kas karar (a); inceleme W03 1. tur bulgu 1). Verilen kosunun Drive ciktisi (yeni/*_YENI_TUM_ALTIN.jpg)
+    # ve V11 galeri girdisi uzerinde scripts/galeri_yeni_altin/yazi_merkez.py: isim / mesaj yazi merkezi - goruntuden bulunan halka merkezi.
+    # Uretim yok, Drive yazimi yalniz OFIS/GALERI_YENI_ALTIN/OLC/<kosu>/.
+    needs: plan
+    if: ${{ inputs.mod == 'olc' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.plan.outputs.grup) }}
+    name: olc g${{ matrix.g.no }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pillow==12.3.0 numpy==2.5.3 opencv-python-headless==5.0.0.93
+      - name: rclone
+        run: |
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Olc (cift basina; cikti + galeri girdisi)
+        env: {L: "${{ matrix.g.ciftler }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", K: "${{ inputs.w03_kosu }}"}
+        run: |
+          [ -n "$L" ] && [ -n "$K" ] || { echo "::error::girdi bos"; exit 1; }
+          T="gdrive:ASTROLOVE/TEMP"; mkdir -p _o/dal _o/pafta
+          for C in ${L//,/ }; do
+            D="_k/$C"; rm -rf "$D"; mkdir -p "$D/yeni" "$D/g"
+            if ! rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/$C/$K/IS.json" "$D/IS.json" 2>/dev/null; then echo "{\"cift\": \"$C\", \"hata\": \"IS.json yok ($K)\"}" > "_o/dal/YAZI_MERKEZ_${C}.json"; continue; fi
+            rclone copy "gdrive:OFIS/GALERI_YENI_ALTIN/$C/$K/yeni" "$D/yeni" --max-depth 1 --include "*_YENI_TUM_ALTIN.jpg" || true
+            for f in $(python3 -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))))" "$D/IS.json"); do
+              case "$f" in *_W03_KISISEL.jpg|*_W06_GENEL.jpg) rclone copyto "$T/POSTER_GALERI_V11/$G/W02_W06/$W/$f" "$D/g/$f" || true;;
+                *) rclone copyto "$T/POSTER_GALERI_V11/$G/$f" "$D/g/$f" || true;; esac
+            done
+            python3 scripts/galeri_yeni_altin/yazi_merkez.py --girdi "$D/yeni" --is "$D/IS.json" --ek _YENI_TUM_ALTIN.jpg --rapor "$D/Y.json" > /dev/null || true
+            python3 scripts/galeri_yeni_altin/yazi_merkez.py --girdi "$D/g" --is "$D/IS.json" --rapor "$D/G.json" > /dev/null || true
+            C="$C" D="$D" python3 - <<'EOF'
+          import json, os
+          from PIL import Image
+          C, D = os.environ['C'], os.environ['D']
+          def yk(p):
+              try: return json.load(open(p))
+              except Exception: return {}
+          Y, G, IS = yk(f'{D}/Y.json'), yk(f'{D}/G.json'), yk(f'{D}/IS.json')
+          sat = []
+          for f, ks in IS.items():
+              for j, (k, z) in enumerate(ks):
+                  y = (Y.get(f) or [{}] * len(ks))[j] if isinstance(Y.get(f), list) else {}
+                  g = (G.get(f) or [{}] * len(ks))[j] if isinstance(G.get(f), list) else {}
+                  r = dict(dosya=f, kutu=j + 1, zemin=z, kutu_eni=k[2] - k[0], hata=y.get('hata') or g.get('hata'))
+                  for o in ('isimler', 'mesaj'):
+                      ys_, gs_ = (y.get(o) or {}).get('sapma'), (g.get(o) or {}).get('sapma')
+                      r[o] = dict(cikti=ys_, galeri=gs_, fark=None if ys_ is None or gs_ is None else round(ys_ - gs_, 1))
+                  sat.append(r)
+                  # yazi bandi kucuk pafta (galeri ust / cikti alt), en uc listesi icin
+                  try:
+                      x0, y0, x1, y1 = k; h = y1 - y0; b = (x0, y0 + int(0.62 * h), x1, y0 + int(0.97 * h))
+                      a = Image.open(f'{D}/g/{f}').convert('RGB').crop(b); c = Image.open(f'{D}/yeni/' + f.replace('.jpg', '_YENI_TUM_ALTIN.jpg')).convert('RGB').crop(b)
+                      im = Image.new('RGB', (a.width, a.height * 2 + 8), (255, 255, 255)); im.paste(a, (0, 0)); im.paste(c, (0, a.height + 8))
+                      im.thumbnail((1200, 1200)); im.save(f'_o/pafta/OLC_{f[:-4]}_k{j + 1}.jpg', quality=85)
+                  except Exception:
+                      pass
+          json.dump(dict(cift=C, satir=sat), open(f'_o/dal/YAZI_MERKEZ_{C}.json', 'w'), indent=1)
+          print('OLC', C, [(s_['dosya'][-14:], s_['kutu'], s_['isimler']['cikti'], s_['mesaj']['cikti'], s_['hata']) for s_ in sat])
+          EOF
+            rm -rf "$D"
+          done
+          rclone copy _o/dal "gdrive:OFIS/GALERI_YENI_ALTIN/OLC/$K" -q || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: gya_olc_g${{ matrix.g.no }}
+          path: _o/dal/
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: olcpafta_g${{ matrix.g.no }}
+          path: _o/pafta/
+          retention-days: 7
+          if-no-files-found: ignore
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone _k
+
   kart78:
     # Serdar 29 Kas: 78 cift W02 / W03 / W05 (kart78.py cift; her cift ayri, biri DUR olsa digerleri surer) + ORTAK W04 (grup 0'da)
     needs: plan
@@ -618,7 +718,7 @@ jobs:
         run: rm -rf ~/.config/rclone
 
   ozet:
-    needs: [plan, is, kart, noname, kart78, tani]
+    needs: [plan, is, kart, noname, kart78, tani, olc]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -634,7 +734,7 @@ jobs:
           path: _a
           merge-multiple: true
       - name: DURUM.md
-        env: {ET: "${{ needs.plan.outputs.etiket }}", MAT: "${{ needs.plan.outputs.matris }}", MOD: "${{ inputs.mod }}", GRUP: "${{ needs.plan.outputs.grup }}", IS: "${{ inputs.isle }}"}
+        env: {ET: "${{ needs.plan.outputs.etiket }}", MAT: "${{ needs.plan.outputs.matris }}", MOD: "${{ inputs.mod }}", GRUP: "${{ needs.plan.outputs.grup }}", IS: "${{ inputs.isle }}", WK: "${{ inputs.w03_kosu }}"}
         run: |
           mkdir -p _a
           python3 - <<'EOF'
@@ -656,6 +756,22 @@ jobs:
                                                        d.get('mesaj_iou_min'), d.get('yedek_damga'), d.get('ci_damga'))))
           if os.environ['MOD'] == 'kart':
               sat.append(f"kart: {'KART_OZET.json var' if os.path.exists('_a/KART_OZET.json') else 'KART_OZET.json YOK (kart isi FAIL)'}")
+          if os.environ['MOD'] == 'olc':
+              S = []
+              for f in sorted(glob.glob('_a/YAZI_MERKEZ_*.json')):
+                  d = json.load(open(f))
+                  for r in d.get('satir') or []:
+                      for o in ('isimler', 'mesaj'):
+                          S.append((d['cift'], r['dosya'], r['kutu'], o, r[o]['cikti'], r[o]['galeri'], r[o]['fark'], r.get('hata')))
+                  if d.get('hata'): S.append((d['cift'], '-', 0, '-', None, None, None, d['hata']))
+              olc = [x for x in S if x[4] is not None]
+              uc = sorted(olc, key=lambda x: -abs(x[4]))
+              sat = [f"# YAZI MERKEZI BAGIMSIZ OLCU (kosu {os.environ['GITHUB_RUN_ID']}; olculen {os.environ.get('WK')})", '',
+                     f"olcum: {len(olc)} (cift x dosya x kutu x oge); olculemeyen: {len(S) - len(olc)}", '',
+                     'en uc 15 (cikti sapmasi = yazi merkezi - halka merkezi, px; galeri = ayni olcu girdi galeride; fark = cikti - galeri)', '',
+                     'cift | dosya | kutu | oge | cikti | galeri | fark | hata', '---|---|---|---|---|---|---|---'] + \
+                    [' | '.join(str(v) for v in x) for x in uc[:15]] + ['', 'olculemeyen:'] + [' | '.join(str(v) for v in x) for x in S if x[4] is None][:40]
+              json.dump(dict(uc=uc[:5]), open('_a/OLC_UC5.json', 'w'), indent=1, default=str)
           if os.environ['MOD'] == 'tani':
               T = {}
               for f in sorted(glob.glob('_a/TANI_*.json')):
@@ -690,6 +806,23 @@ jobs:
                                                  ('DUR' if say['DUR'] or o != 'PASS' else 'W03_BEKLIYOR'))
           open('_a/DURUM.md', 'w').write('\n'.join(sat) + '\n')
           print('\n'.join(sat[:3]))
+          EOF
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.mod == 'olc' }}
+        with:
+          pattern: olcpafta_*
+          path: _p
+          merge-multiple: true
+      - name: olc en uc 5 pafta
+        if: ${{ inputs.mod == 'olc' }}
+        run: |
+          python3 - <<'EOF'
+          import json, shutil, os
+          u = json.load(open('_a/OLC_UC5.json'))['uc']
+          for c, f, k, o, *_ in u:
+              p = f'_p/OLC_{f[:-4]}_k{k}.jpg'
+              if os.path.exists(p): shutil.copy(p, '_a/')
+          print('UC5', [(x[0], x[1][-12:], x[3], x[4]) for x in u])
           EOF
       - name: rclone + Drive (OFIS/GALERI_YENI_ALTIN/DURUM_<etiket>.md)
         if: ${{ inputs.mod == 'uret' || inputs.mod == 'kart78' }}
