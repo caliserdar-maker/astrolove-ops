@@ -1,0 +1,50 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "EMILY",
+  "JAMES",
+  "It Began With a Kiss in the Rain"
+ ],
+ "kutular": [
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "lance eae natalie you feel like home",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SCORPIO_W07_MB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "lance ec natalie you feel like home",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SCORPIO_W08_DB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "ra a se lance exo natalie you feel like home",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SCORPIO_W09_PW_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "acik"
+  }
+ ],
+ "hata": [
+  "SAGITTARIUS_SCORPIO_W07_MB_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)",
+  "SAGITTARIUS_SCORPIO_W08_DB_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)",
+  "SAGITTARIUS_SCORPIO_W09_PW_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)"
+ ],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "emily eco james it began with a kiss in the rain",
+  "puan": 3.0
+ },
+ "durum": "DUR"
+}

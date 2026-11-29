@@ -1,0 +1,99 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "SAGITTARIUS_SAGITTARIUS_W07_MB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 3.8,
+    "galeri": 2.0,
+    "fark": 1.8
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 3.3,
+    "galeri": 1.0,
+    "fark": 2.3
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     791,
+     2207
+    ],
+    "bolge": [
+     751,
+     300,
+     2247,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  },
+  "SAGITTARIUS_SAGITTARIUS_W08_DB.jpg": {
+   "k1_halka_fark": [
+    0,
+    2,
+    1
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 4.3,
+    "galeri": 2.0,
+    "fark": 2.3
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 3.3,
+    "galeri": 0.5,
+    "fark": 2.8
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     791,
+     2207
+    ],
+    "bolge": [
+     751,
+     300,
+     2247,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  },
+  "SAGITTARIUS_SAGITTARIUS_W09_PW.jpg": {
+   "k1_halka_fark": [
+    0,
+    2,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 7.9,
+    "galeri": 3.9,
+    "fark": 4.0
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 3.4,
+    "galeri": 3.4,
+    "fark": 0.0
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     791,
+     2207
+    ],
+    "bolge": [
+     751,
+     300,
+     2247,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

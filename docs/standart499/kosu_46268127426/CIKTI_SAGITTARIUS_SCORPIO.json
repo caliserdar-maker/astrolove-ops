@@ -1,0 +1,99 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "SAGITTARIUS_SCORPIO_W07_MB.jpg": {
+   "k1_halka_fark": [
+    0,
+    -2,
+    -1
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 4.8,
+    "galeri": 2.0,
+    "fark": 2.8
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 4.3,
+    "galeri": 1.0,
+    "fark": 3.3
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     895,
+     2103
+    ],
+    "bolge": [
+     855,
+     300,
+     2143,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  },
+  "SAGITTARIUS_SCORPIO_W08_DB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 3.8,
+    "galeri": 2.0,
+    "fark": 1.8
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 3.3,
+    "galeri": 0.5,
+    "fark": 2.8
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     895,
+     2103
+    ],
+    "bolge": [
+     855,
+     300,
+     2143,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  },
+  "SAGITTARIUS_SCORPIO_W09_PW.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 6.9,
+    "galeri": 3.7,
+    "fark": 3.2
+   },
+   "k1_mesaj_yazi": {
+    "cikti": -0.1,
+    "galeri": 3.2,
+    "fark": -3.3
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     895,
+     2103
+    ],
+    "bolge": [
+     855,
+     300,
+     2143,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

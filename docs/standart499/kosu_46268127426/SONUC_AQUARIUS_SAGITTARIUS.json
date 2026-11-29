@@ -1,0 +1,42 @@
+{
+ "cift": "AQUARIUS_SAGITTARIUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 11.0,
+ "canli_olcum": {
+  "AQUARIUS_SAGITTARIUS_W07_MB.jpg": [
+   9.0,
+   21,
+   25.0,
+   73
+  ],
+  "AQUARIUS_SAGITTARIUS_W08_DB.jpg": [
+   11.0,
+   23,
+   26.0,
+   80
+  ],
+  "AQUARIUS_SAGITTARIUS_W09_PW.jpg": [
+   6.0,
+   12,
+   17.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.772,
+ "isimler_iou_min": 0.279,
+ "mesaj_iou_min": 0.306,
+ "halka_iou_min": 0.205
+}

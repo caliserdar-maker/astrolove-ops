@@ -1,0 +1,49 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "EMILY",
+  "JAMES",
+  "It Began With a Kiss in the Rain"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily o james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "CAPRICORN_SAGITTARIUS_W07_MB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily co james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "CAPRICORN_SAGITTARIUS_W08_DB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "op fol tie emily cx james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "CAPRICORN_SAGITTARIUS_W09_PW_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "acik"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "emily eco james it began with a kiss in the rain",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

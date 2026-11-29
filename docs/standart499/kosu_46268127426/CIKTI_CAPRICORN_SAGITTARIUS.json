@@ -1,0 +1,101 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "CAPRICORN_SAGITTARIUS_W07_MB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 4.3,
+    "galeri": 2.0,
+    "fark": 2.3
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 2.8,
+    "galeri": 1.5,
+    "fark": 1.3
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     827,
+     2173
+    ],
+    "bolge": [
+     787,
+     300,
+     2213,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  },
+  "CAPRICORN_SAGITTARIUS_W08_DB.jpg": {
+   "k1_halka_fark": [
+    0,
+    2,
+    1
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 4.3,
+    "galeri": 2.0,
+    "fark": 2.3
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 1.8,
+    "galeri": 1.0,
+    "fark": 0.8
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     827,
+     2173
+    ],
+    "bolge": [
+     787,
+     300,
+     2213,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  },
+  "CAPRICORN_SAGITTARIUS_W09_PW.jpg": {
+   "k1_halka_fark": [
+    0,
+    2,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 9.4,
+    "galeri": 2.8,
+    "fark": 6.6
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 0.4,
+    "galeri": 2.8,
+    "fark": -2.4
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     827,
+     2173
+    ],
+    "bolge": [
+     787,
+     300,
+     2213,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  }
+ },
+ "hata": [
+  "CAPRICORN_SAGITTARIUS_W09_PW.jpg k1: isimler yazi merkezi farki 6.6 px (cikti 9.4, galeri 2.8; pay 5.5; )"
+ ],
+ "durum": "DUR"
+}

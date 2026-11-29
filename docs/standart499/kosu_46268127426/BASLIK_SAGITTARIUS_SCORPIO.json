@@ -1,0 +1,42 @@
+{
+ "esik": {
+  "iou": 0.8,
+  "eski_renk_px": 20,
+  "iz": 20.0,
+  "degismedi_fark": 8.0
+ },
+ "dosyalar": {
+  "SAGITTARIUS_SCORPIO_W07_MB.jpg": {
+   "iou": 0.9963,
+   "eski_renk_cekirdek_px": 0,
+   "eski_renk_orani": 0.0022,
+   "iz_p99": 0.0,
+   "iz_px": 0,
+   "yazi_px_galeri": 36612,
+   "yazi_px_cikti": 36651,
+   "hata": []
+  },
+  "SAGITTARIUS_SCORPIO_W08_DB.jpg": {
+   "iou": 0.9963,
+   "eski_renk_cekirdek_px": 0,
+   "eski_renk_orani": 0.0022,
+   "iz_p99": 0.0,
+   "iz_px": 0,
+   "yazi_px_galeri": 36612,
+   "yazi_px_cikti": 36651,
+   "hata": []
+  },
+  "SAGITTARIUS_SCORPIO_W09_PW.jpg": {
+   "iou": 0.9963,
+   "eski_renk_cekirdek_px": 0,
+   "eski_renk_orani": 0.0022,
+   "iz_p99": 0.0,
+   "iz_px": 0,
+   "yazi_px_galeri": 36612,
+   "yazi_px_cikti": 36651,
+   "hata": []
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

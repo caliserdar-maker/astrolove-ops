@@ -1,0 +1,50 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "EMILY",
+  "JAMES",
+  "It Began With a Kiss in the Rain"
+ ],
+ "kutular": [
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "willow gea evan sweet little forever",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SAGITTARIUS_W07_MB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "willow e o evan sweet little forever",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SAGITTARIUS_W08_DB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "vis a sweet little forever",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SAGITTARIUS_W09_PW_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "acik"
+  }
+ ],
+ "hata": [
+  "SAGITTARIUS_SAGITTARIUS_W07_MB_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)",
+  "SAGITTARIUS_SAGITTARIUS_W08_DB_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)",
+  "SAGITTARIUS_SAGITTARIUS_W09_PW_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)"
+ ],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "emily eco james it began with a kiss in the rain",
+  "puan": 3.0
+ },
+ "durum": "DUR"
+}

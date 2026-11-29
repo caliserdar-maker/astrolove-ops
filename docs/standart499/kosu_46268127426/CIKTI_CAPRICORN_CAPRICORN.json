@@ -1,0 +1,99 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "CAPRICORN_CAPRICORN_W07_MB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 4.1,
+    "galeri": 1.5,
+    "fark": 2.6
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 3.6,
+    "galeri": 1.5,
+    "fark": 2.1
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     861,
+     2135
+    ],
+    "bolge": [
+     821,
+     300,
+     2175,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  },
+  "CAPRICORN_CAPRICORN_W08_DB.jpg": {
+   "k1_halka_fark": [
+    0,
+    2,
+    1
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 3.6,
+    "galeri": 2.0,
+    "fark": 1.6
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 2.6,
+    "galeri": 1.0,
+    "fark": 1.6
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     861,
+     2135
+    ],
+    "bolge": [
+     821,
+     300,
+     2175,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  },
+  "CAPRICORN_CAPRICORN_W09_PW.jpg": {
+   "k1_halka_fark": [
+    0,
+    2,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 7.6,
+    "galeri": 2.8,
+    "fark": 4.8
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 1.6,
+    "galeri": 2.8,
+    "fark": -1.2
+   },
+   "baslik_genis": {
+    "eski_yazi_x": [
+     861,
+     2135
+    ],
+    "bolge": [
+     821,
+     300,
+     2175,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}
