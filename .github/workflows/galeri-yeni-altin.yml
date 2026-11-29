@@ -547,15 +547,30 @@ jobs:
                       ys_, gs_ = (y.get(o) or {}).get('sapma'), (g.get(o) or {}).get('sapma')
                       r[o] = dict(cikti=ys_, galeri=gs_, fark=None if ys_ is None or gs_ is None else round(ys_ - gs_, 1))
                   sat.append(r)
-                  # yazi bandi kucuk pafta (galeri ust / cikti alt), en uc listesi icin
+                  # yazi bandi kucuk pafta (galeri ust / cikti alt, 1:1) + abs(fark) > 5.5 (kapi d esigi) olan ve ARIES_LEO / GEMINI_VIRGO kutularinda tam kutu
+                  # yan yana (ayni olcek). Etiket ESKI / YENI; kirmizi cizgi = o goruntude olculen halka merkezi (yazi_merkez), kutu ust ve alt kenarinda.
                   try:
+                      from PIL import ImageDraw, ImageFont
+                      FN = ImageFont.load_default(size=22)
+                      def et(im, x, t, y=0):
+                          d = ImageDraw.Draw(im); d.rectangle((x, y, x + 13 * len(t) + 12, y + 28), fill=(255, 255, 255)); d.text((x + 6, y + 2), t, fill=(0, 0, 0), font=FN)
+                      def cz(im, x, y0_, y1_):
+                          if x is None: return
+                          d = ImageDraw.Draw(im); d.line((int(round(x)), y0_, int(round(x)), y0_ + 30), fill=(255, 0, 0), width=2); d.line((int(round(x)), y1_ - 30, int(round(x)), y1_), fill=(255, 0, 0), width=2)
+                      hg, hy = (g.get('halka') or [None])[0], (y.get('halka') or [None])[0]
                       x0, y0, x1, y1 = k; h = y1 - y0; b = (x0, y0 + int(0.62 * h), x1, y0 + int(0.97 * h))
-                      a = Image.open(f'{D}/g/{f}').convert('RGB').crop(b); c = Image.open(f'{D}/yeni/' + f.replace('.jpg', '_YENI_TUM_ALTIN.jpg')).convert('RGB').crop(b)
+                      A = Image.open(f'{D}/g/{f}').convert('RGB'); Cy = Image.open(f'{D}/yeni/' + f.replace('.jpg', '_YENI_TUM_ALTIN.jpg')).convert('RGB')
+                      a, c = A.crop(b), Cy.crop(b)
                       im = Image.new('RGB', (a.width, a.height * 2 + 8), (255, 255, 255)); im.paste(a, (0, 0)); im.paste(c, (0, a.height + 8))
+                      cz(im, hg, 0, a.height); cz(im, hy, a.height + 8, 2 * a.height + 8); et(im, 0, 'ESKI (galeri V11)')
+                      et(im, 0, 'YENI', a.height + 8)
                       im.thumbnail((1200, 1200)); im.save(f'_o/pafta/OLC_{f[:-4]}_k{j + 1}.jpg', quality=85)
-                      if C in ('ARIES_LEO', 'GEMINI_VIRGO'):      # Merkez 29 Kas: isimleri %9-12 buyuyen ciftler, tam kutu yan yana (ayni olcek)
-                          a2 = Image.open(f'{D}/g/{f}').convert('RGB').crop(tuple(k)); c2 = Image.open(f'{D}/yeni/' + f.replace('.jpg', '_YENI_TUM_ALTIN.jpg')).convert('RGB').crop(tuple(k))
+                      esk = any(r[o]['fark'] is not None and abs(r[o]['fark']) > 5.5 for o in ('isimler', 'mesaj'))
+                      if C in ('ARIES_LEO', 'GEMINI_VIRGO') or esk:      # Merkez 29 Kas: tam kutu yan yana (ayni olcek)
+                          a2, c2 = A.crop(tuple(k)), Cy.crop(tuple(k))
                           im2 = Image.new('RGB', (a2.width * 2 + 8, a2.height), (255, 255, 255)); im2.paste(a2, (0, 0)); im2.paste(c2, (a2.width + 8, 0))
+                          cz(im2, hg, 0, a2.height); cz(im2, None if hy is None else hy + a2.width + 8, 0, a2.height)
+                          et(im2, 0, 'ESKI (galeri V11)'); et(im2, a2.width + 8, 'YENI')
                           im2.thumbnail((1200, 1200)); im2.save(f'_o/pafta/OLCTAM_{f[:-4]}_k{j + 1}.jpg', quality=85)
                   except Exception:
                       pass

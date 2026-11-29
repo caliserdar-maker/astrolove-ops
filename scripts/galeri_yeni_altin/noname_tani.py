@@ -67,14 +67,36 @@ def main(argv=None):
         im = cv2.resize(np.clip(db * 60, 0, 255).astype(np.uint8), (int(db.shape[1] * k), int(db.shape[0] * k)), interpolation=cv2.INTER_AREA)
         Image.fromarray(im).save(a.isi)
     if a.onizle:
-        # Merkez 29 Kas: CL onayli eski hali (REF standart poster) ile yeni (No Names) yan yana; sembol 1:1 yakin + tam kart (<= 1200 px)
-        cy_, cx_ = (y0 + y1) // 2, (x0 + x1) // 2; hw = 290
+        # Merkez 29 Kas: CL onayli eski hali (REF standart poster) ile yeni (No Names) yan yana; sembol 1:1 yakin + tam kart (<= 1200 px).
+        # 1:1 pencere: ana kutu icinde sembol alfasi (> 127) en yogun 580 x 580 bolge (kutu merkezi sembolun bos ici olabiliyor: 46259870802 CL).
+        hw = 290; S = (al > 127).astype(np.int64)
+        ii = np.pad(S.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        en = (-1, 0, 0)
+        for yy in range(0, max(1, S.shape[0] - 2 * hw + 1), 20):
+            for xx in range(0, max(1, S.shape[1] - 2 * hw + 1), 20):
+                y2, x2 = min(S.shape[0], yy + 2 * hw), min(S.shape[1], xx + 2 * hw)
+                v = ii[y2, x2] - ii[yy, x2] - ii[y2, xx] + ii[yy, xx]
+                if v > en[0]:
+                    en = (int(v), yy, xx)
+        sy, sx = y0 + en[1], x0 + en[2]
+        r['onizle_pencere'] = dict(x=int(sx), y=int(sy), en=2 * hw, sembol_orani=round(en[0] / float((2 * hw) ** 2), 3))
         Rt = Image.open(a.ref).convert('RGB'); Pt = Image.open(son).convert('RGB')
-        kb = (cx_ - hw, cy_ - hw, cx_ + hw, cy_ + hw)
+        kb = (sx, sy, sx + 2 * hw, sy + 2 * hw)
+        from PIL import ImageDraw, ImageFont
+        FN = ImageFont.load_default(size=18)
+        def etiket(im, x, t):
+            d = ImageDraw.Draw(im); d.rectangle((x, 0, x + 10 * len(t) + 12, 24), fill=(255, 255, 255)); d.text((x + 6, 2), t, fill=(0, 0, 0), font=FN)
         im = Image.new('RGB', (4 * hw + 10, 2 * hw), (255, 255, 255)); im.paste(Rt.crop(kb), (0, 0)); im.paste(Pt.crop(kb), (2 * hw + 10, 0))
+        etiket(im, 0, 'ESKI (onayli standart, 1:1)'); etiket(im, 2 * hw + 10, 'YENI (No Names, 1:1)')
         im.save(a.onizle + '_SEMBOL_1E1.jpg', quality=90)
         t1, t2 = Rt.resize((390, 585), Image.LANCZOS), Pt.resize((390, 585), Image.LANCZOS)
-        im = Image.new('RGB', (790, 585), (255, 255, 255)); im.paste(t1, (0, 0)); im.paste(t2, (400, 0)); im.save(a.onizle + '_TAM.jpg', quality=90)
+        im = Image.new('RGB', (790, 585), (255, 255, 255)); im.paste(t1, (0, 0)); im.paste(t2, (400, 0))
+        d = ImageDraw.Draw(im)
+        for ox in (0, 400):          # kirmizi kare = 1:1 pencerenin yeri
+            d.rectangle((ox + sx * 390 // 7200, sy * 585 // 10800, ox + (sx + 2 * hw) * 390 // 7200, (sy + 2 * hw) * 585 // 10800), outline=(255, 0, 0))
+        etiket(im, 0, 'ESKI (onayli standart)'); etiket(im, 400, 'YENI (No Names)')
+        im.save(a.onizle + '_TAM.jpg', quality=90)
+        json.dump(r, open(a.json, 'w'), indent=1, ensure_ascii=False)
     print('TANI', json.dumps(r, ensure_ascii=False)[:600], flush=True)
     return 0
 
