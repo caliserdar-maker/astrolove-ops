@@ -1,0 +1,11 @@
+{
+ "aciklama": "Goz onayli kapi istisnasi (gevsetme DEGIL; kapi tanimi ve esik degismez, raporda FAIL kalir). Yalniz asagidaki (dosya, kutu, oge, olculen cikti, olculen galeri) BIREBIR eslesirse kapi d DUR'u istisna sayilir; baska deger / kutu / oge / dosya DUR. Otomatik genislemez. Ekleme yalniz Serdar onayiyla.",
+ "istisna": [
+  {"cift": "AQUARIUS_CAPRICORN", "dosya": "AQUARIUS_CAPRICORN_W09_PW.jpg", "kutu": 1, "oge": "isimler", "kapi": "d", "cikti": 7.6, "galeri": null,
+   "neden": "galeri halkasi bulunamadi (olculemedi)", "onay": "Serdar 29 Kas 2026 'evet' (Merkez; 1:1 isim paftasi ve tam kart, Drive GALERI_UZUN6_20261129)", "kosu": "46268127426"},
+  {"cift": "AQUARIUS_CAPRICORN", "dosya": "AQUARIUS_CAPRICORN_W09_PW.jpg", "kutu": 1, "oge": "mesaj", "kapi": "d", "cikti": -0.4, "galeri": null,
+   "neden": "galeri halkasi bulunamadi (olculemedi)", "onay": "Serdar 29 Kas 2026 'evet' (Merkez; 1:1 isim paftasi ve tam kart, Drive GALERI_UZUN6_20261129)", "kosu": "46268127426"},
+  {"cift": "CAPRICORN_SAGITTARIUS", "dosya": "CAPRICORN_SAGITTARIUS_W09_PW.jpg", "kutu": 1, "oge": "isimler", "kapi": "d", "cikti": 9.4, "galeri": 2.8,
+   "neden": "isimler yazi merkezi farki 6.6 px > 5.5", "onay": "Serdar 29 Kas 2026 'evet' (Merkez; 1:1 isim paftasi ve tam kart, Drive GALERI_UZUN6_20261129)", "kosu": "46268127426"}
+ ]
+}

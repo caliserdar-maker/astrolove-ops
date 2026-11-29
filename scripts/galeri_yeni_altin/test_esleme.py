@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as d:
     def kos(satirlar, ad):
         k = os.path.join(d, ad + '.csv')
         with open(k, 'w', newline='') as f:
-            w = csv.writer(f); w.writerow(['cift', 'kart', 'kosu', 'durum']); w.writerows(satirlar)
+            w = csv.writer(f); w.writerow(['cift', 'kart', 'kosu', 'durum', 'not']); w.writerows([tuple(x) + ('',) * (5 - len(x)) for x in satirlar])
         o = os.path.join(d, 'o_' + ad)
         p = subprocess.run([sys.executable, '-I', os.path.join(KOK, 'esleme.py'), '--kaynak', k, '--ids', ids, '--cikti', o],
                            env=env, capture_output=True, text=True)
@@ -60,6 +60,9 @@ with tempfile.TemporaryDirectory() as d:
     bekle('bilinen PASS cikis 0', rc == 0)
     bekle('bilinen PASS sha256 dosyanin kendisi', R and R[0]['sha256'] == sha and R[0]['rank'] == '6' and R[0]['ilan_no'] == '4570000001')
     bekle('bilinen PASS Drive ID dolu', R and all(r['drive_id'] for r in R) and all(r['durum'] == 'YUKLE' for r in R))
+    rc, R = kos([('A_B', 'W06_GENEL', '1_1', 'YUKLE', 'onay notu'), ('A_B', 'W09_PW', '9_9', 'YUKLEME_YOK', 'istisna kapsami disi')], 'yok')
+    bekle('YUKLEME_YOK satiri dosya aramaz, not tasinir', rc == 0 and len(R) == 2 and R[0]['not'] == 'onay notu' and R[1]['durum'] == 'YUKLEME_YOK'
+          and R[1]['sha256'] == '' and R[1]['not'] == 'istisna kapsami disi')
     rc, R = kos([('A_B', 'W09_PW', '1_1', 'YUKLE')], 'eksik')
     bekle('bilinen FAIL eksik dosya', rc == 1 and R and 'dosya yok' in R[0]['durum'])
     rc, R = kos([('A_B', 'W08_DB', '1_1', 'YUKLE')], 'boyut')

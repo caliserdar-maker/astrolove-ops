@@ -13,7 +13,9 @@
      Olculemeyen kutu (halka / satir bulunamadi) DUR. Esik: docs/standart499/RAPOR_KART78.md (olc kosulari).
 Not: degistir.py'deki kutu disi assert yapisal bir guvencedir (kutu ve baslik disina yazilmadigini dogrular), FAIL ureten bir kalite
 kapisi degildir. IoU degerleri bilgi olarak raporlanir (olculmus esik yok).
-Kullanim: python cikti_kapi.py --olcum OLCUM_TUM.json --is IS.json --yazi-cikti Y.json --yazi-galeri G.json --rapor CIKTI.json
+Kullanim: python cikti_kapi.py --olcum OLCUM_TUM.json --is IS.json --yazi-cikti Y.json --yazi-galeri G.json --rapor CIKTI.json [--istisna kapi_istisna.json]
+GOZ ONAYLI ISTISNA (Serdar 29 Kas): kapi d FAIL'i istisna listesinde (dosya, kutu, oge, olculen cikti / galeri) BIREBIR varsa DUR sayilmaz,
+rap['istisna_fail']'e FAIL olarak yazilir, durum PASS_ISTISNA. Kapi tanimi ve esik degismez; liste disi her FAIL DUR.
 """
 import argparse, json, sys
 
@@ -38,11 +40,22 @@ def ek_bul(f):
     return None
 
 
-def main():
+def istisna_bul(L, f, kutu, oge, c_, g_):
+    """goz onayli kapi d istisnasi: (dosya, kutu, oge, olculen cikti, olculen galeri) BIREBIR (0.1 px yuvarlama). Otomatik genislemez."""
+    es = lambda x, y: (x is None and y is None) or (x is not None and y is not None and round(float(x), 1) == round(float(y), 1))
+    for e in L:
+        if e.get('kapi') == 'd' and e.get('dosya') == f and e.get('kutu') == kutu and e.get('oge') == oge and es(e.get('cikti'), c_) and es(e.get('galeri'), g_):
+            return e
+    return None
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--olcum', required=True); ap.add_argument('--is', dest='is_json', required=True); ap.add_argument('--rapor', required=True)
     ap.add_argument('--yazi-cikti', required=True); ap.add_argument('--yazi-galeri', required=True)
-    a = ap.parse_args()
+    ap.add_argument('--istisna', default='', help='goz onayli kapi istisna listesi (data/galeri_yeni_altin/kapi_istisna.json); bos = yok')
+    a = ap.parse_args(argv)
+    IST = json.load(open(a.istisna))['istisna'] if a.istisna else []
     O, IS = json.load(open(a.olcum)), json.load(open(a.is_json))
     if YAZI_FARK_PAY is None:
         raise SystemExit('DUR: YAZI_FARK_PAY olculmeden kapi kosulmaz')
@@ -67,6 +80,11 @@ def main():
                 fk = None if c_ is None or g_ is None else round(c_ - g_, 1)
                 r[f'k{i + 1}_{o}_yazi'] = dict(cikti=c_, galeri=g_, fark=fk)
                 if fk is None or abs(fk) > YAZI_FARK_PAY:
+                    ist = istisna_bul(IST, f, i + 1, o, c_, g_)
+                    if ist:                  # FAIL kalir (rapor), DUR sayilmaz; kapi tanimi / esik degismez
+                        r[f'k{i + 1}_{o}_yazi']['istisna'] = dict(onay=ist.get('onay'), kosu=ist.get('kosu'))
+                        rap.setdefault('istisna_fail', []).append(f'{f} k{i + 1}: {o} yazi merkezi farki {fk} px (cikti {c_}, galeri {g_}) GOZ ONAYLI ISTISNA ({ist.get("onay")})')
+                        continue
                     hata.append(f'{f} k{i + 1}: {o} yazi merkezi farki {fk} px (cikti {c_}, galeri {g_}; pay {YAZI_FARK_PAY}; {yc.get("hata") or yg.get("hata") or ""})')
             if max(abs(x) for x in fark) > HALKA_PAY:
                 hata.append(f'{f} k{i + 1}: halka {h} referans {ref} (pay {HALKA_PAY})')
@@ -89,9 +107,9 @@ def main():
             hata.append(f'{f}: basliksiz kartta baslik boyandi {b.get("yazi_kutu")}')
         rap['dosyalar'][f] = r
     rap['hata'] = hata
-    rap['durum'] = 'PASS' if not hata else 'DUR'
+    rap['durum'] = ('PASS_ISTISNA' if rap.get('istisna_fail') else 'PASS') if not hata else 'DUR'
     json.dump(rap, open(a.rapor, 'w'), indent=1)
-    print('CIKTI_KAPI', rap['durum'], hata, flush=True)
+    print('CIKTI_KAPI', rap['durum'], hata, rap.get('istisna_fail', []), flush=True)
     return 0 if not hata else 1
 
 

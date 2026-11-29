@@ -203,7 +203,7 @@ jobs:
           rclone copy "gdrive:OFIS/GALERI_YENI_ALTIN/$C/46254432101_1/yeni" _k/ref --max-depth 1 --include "*_YENI_TUM_ALTIN.jpg" 2>/dev/null || true
           python3 $S/goz8.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/goz --ref _k/ref 2>>_o/HATA.txt || dur goz8
           python3 $S/cikti_kapi.py --olcum _o/yeni/OLCUM_TUM.json --is _o/IS.json --yazi-cikti _o/YAZI_CIKTI.json --yazi-galeri _o/YAZI_GALERI.json \
-            --rapor _o/CIKTI.json 2>>_o/HATA.txt || dur cikti _o/CIKTI.json
+            --istisna data/galeri_yeni_altin/kapi_istisna.json --rapor _o/CIKTI.json 2>>_o/HATA.txt || dur cikti _o/CIKTI.json
           # BASLIK KAPISI (Serdar 29 Kas "ok"): W07-W09 Canva basligi cikti JPEG'inden, galeri girdisiyle karsilastirmali (sekil / eski renk / iz)
           python3 $S/baslik_kapi.py --girdi _g --yeni _o/yeni --is _o/IS.json --rapor _o/BASLIK.json 2>>_o/HATA.txt || dur baslik _o/BASLIK.json
           python3 $S/pafta.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/pafta 2>>_o/HATA.txt || dur pafta
@@ -247,6 +247,9 @@ jobs:
               r['ci_damga'] = open(f'{o}/CI_DAMGA.txt').read().strip() if os.path.exists(f'{o}/CI_DAMGA.txt') else None
               r['yedek_damga'] = open(f'{o}/YEDEK_DAMGA.txt').read().strip() if os.path.exists(f'{o}/YEDEK_DAMGA.txt') else None
               r['metin_hata'] = (M or {}).get('hata'); r['cikti_hata'] = (K or {}).get('hata')
+              if (K or {}).get('istisna_fail'):          # goz onayli kapi istisnasi: FAIL raporda kalir (Serdar 29 Kas)
+                  r['istisna_fail'] = K['istisna_fail']
+                  r['neden'] = ('GOZ ONAYLI ISTISNA: ' + ' | '.join(K['istisna_fail']))[:400] + ((' ; ' + r['neden']) if r['neden'] else '')
               if O:
                   iou = [p['ogeler'] for v in O.values() for p in v['posterler']]
                   for a in ('sembol', 'isimler', 'mesaj', 'halka'):
