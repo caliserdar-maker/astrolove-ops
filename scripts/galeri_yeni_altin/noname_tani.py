@@ -1,0 +1,55 @@
+"""No Names ornegi kapi a tanisi (Serdar 29 Kas "Ok"; docs/standart499/PLAN_NONAME_TANI.md). YALNIZ OLCU, gorsel yazmaz (isi haritasi
+kucuk onizleme haric). Kapi a ana_ort'u siparis_kapi.py (motor_gpt d2b414ee, halka_yama ile ayni dosya) ile AYNI formulle hesaplar:
+db = kanal basina sigma 2 Gauss bulanik (P - R) farkinin en buyugu; ana_ort = db'nin ana kutusu ortalamasi. Ek olarak ayrisim:
+  sembol (ana alfa > 127), kenar (0 < alfa <= 127), zemin (alfa 0) piksellerinde db ortalamasi ve toplam paydaki yuzdesi;
+  isaretli ortalama fark (P - R) kanal basina (genel renk kaymasi mi?); 8x8 izgarada en yuksek 5 hucre (kutu ici konum).
+Kullanim: python noname_tani.py --is IS_DIR --ref REF_7200x10800.jpg --json TANI.json [--isi ISI.png]
+"""
+import argparse, json, os, sys
+import numpy as np, cv2
+from PIL import Image
+Image.MAX_IMAGE_PIXELS = None
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--is', dest='is_dir', required=True); ap.add_argument('--ref', required=True)
+    ap.add_argument('--json', required=True); ap.add_argument('--isi', default='')
+    a = ap.parse_args(argv)
+    s = json.load(open(os.path.join(a.is_dir, 'siparis.json'))); c = s['cift']; b1, b2 = c.split('_')
+    son = os.path.join(a.is_dir, f"AstroLoveArt_{b1.capitalize()}_{b2.capitalize()}.jpg")
+    z = np.load(os.path.join(a.is_dir, f'{c}_alfa.npz'))
+    K = {str(n): (int(x), int(y)) for (x, y), n in zip(z['_konum'], z['_ad'])}
+    x, y = K['ana']; h, w = z['ana'].shape
+    y0, y1, x0, x1 = max(0, y), min(10800, y + h), max(0, x), min(7200, x + w)
+    P = np.asarray(Image.open(son).convert('RGB'))[y0:y1, x0:x1].astype(np.int16)
+    R = np.asarray(Image.open(a.ref).convert('RGB'))[y0:y1, x0:x1].astype(np.int16)
+    f = (P - R).astype(np.float32)
+    db = np.zeros(f.shape[:2], np.float32)
+    for ch in range(3):
+        db = np.maximum(db, np.abs(cv2.GaussianBlur(f[..., ch], (0, 0), 2)))
+    al = z['ana'][: y1 - y0, : x1 - x0]
+    bolge = {'sembol': al > 127, 'kenar': (al > 0) & (al <= 127), 'zemin': al == 0}
+    top = float(db.sum())
+    r = dict(cift=c, isimler=[s.get('isim1'), s.get('isim2')], halka_duzelt=os.environ.get('HALKA_DUZELT', ''),
+             ana_kutu=[x0, y0, x1, y1], ana_ort=round(float(db.mean()), 4),
+             ham_ana_ort=round(float(np.abs(P - R).max(2).mean()), 4),
+             isaretli_ort_rgb=[round(float(f[..., ch].mean()), 3) for ch in range(3)], bolge={})
+    for ad, m in bolge.items():
+        r['bolge'][ad] = dict(piksel_orani=round(float(m.mean()), 4), db_ort=round(float(db[m].mean()), 4) if m.any() else None,
+                              toplam_pay=round(float(db[m].sum()) / top, 4) if top else None,
+                              isaretli_ort_rgb=[round(float(f[..., ch][m].mean()), 3) for ch in range(3)] if m.any() else None)
+    gh, gw = db.shape[0] // 8, db.shape[1] // 8
+    hucre = sorted(((float(db[i * gh:(i + 1) * gh, j * gw:(j + 1) * gw].mean()), i, j) for i in range(8) for j in range(8)), reverse=True)
+    r['en_yuksek_hucre'] = [dict(db_ort=round(v, 3), satir=i, sutun=j) for v, i, j in hucre[:5]]
+    json.dump(r, open(a.json, 'w'), indent=1, ensure_ascii=False)
+    if a.isi:
+        k = 1600 / max(db.shape)
+        im = cv2.resize(np.clip(db * 60, 0, 255).astype(np.uint8), (int(db.shape[1] * k), int(db.shape[0] * k)), interpolation=cv2.INTER_AREA)
+        Image.fromarray(im).save(a.isi)
+    print('TANI', json.dumps(r, ensure_ascii=False)[:600], flush=True)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
