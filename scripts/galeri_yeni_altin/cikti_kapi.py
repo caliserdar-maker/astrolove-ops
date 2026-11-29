@@ -2,7 +2,7 @@
   a) her poster kutusunda 6 oge (sembol, burc_a, burc_b, isimler, mesaj, halka) BULUNDU (sozluk; 'YOK' = DUR);
   b) halka (eski ince daire) geometrisi kutuya gore CL referansindan en cok HALKA_PAY px (merkez x, y ve yaricap). Referans: onayli CL
      kosusu 46161491148 OLCUM_TUM.json (Serdar 28 Kas "UYGUN"). Kutu / sablon kaymasini ve PW kutusunun yerini de denetler;
-  c) BASLIK: W07-W10 ve W01 kartlarinda Canva basligi BULUNMALI ve yazi kutusu BASLIK_BOLGE icinde her kenara >= BASLIK_PAY px
+  c) BASLIK: W07-W10 ve W11_CI kartlarinda Canva basligi BULUNMALI ve yazi kutusu BASLIK_BOLGE icinde her kenara >= BASLIK_PAY px
      (uzun cift adi bolgeyi asarsa harfler eski renkte kalirdi); W03 / W06'da baslik bulunmamali (yanlis boyama).
 Not: degistir.py'deki kutu disi assert yapisal bir guvencedir (kutu ve baslik disina yazilmadigini dogrular), FAIL ureten bir kalite
 kapisi degildir. IoU degerleri bilgi olarak raporlanir (olculmus esik yok).
@@ -14,7 +14,7 @@ OGELER = ('sembol', 'burc_a', 'burc_b', 'isimler', 'mesaj', 'halka')
 HALKA_PAY = 3
 BASLIK_PAY = 10
 BASLIK_BOLGE = (900, 300, 2100, 470)     # degistir.py ile ayni
-BASLIKLI = ('W07_MB', 'W08_DB', 'W09_PW', 'W10_WP', 'W01_KAPAK')
+BASLIKLI = ('W07_MB', 'W08_DB', 'W09_PW', 'W10_WP', 'W11_CI')     # Serdar 29 Kas: r11 = W11_CI (W01_KAPAK degil)
 # CL kosusu 46161491148: dosya eki -> kutu sirasina gore halka [cx, cy, r] (kutuya gore)
 HALKA_REF = {'W03_KISISEL': [[570, 569, 395]],
              'W06_GENEL': [[213, 222, 156], [213, 222, 156], [213, 220, 157]],
@@ -22,7 +22,7 @@ HALKA_REF = {'W03_KISISEL': [[570, 569, 395]],
 
 
 def ek_bul(f):
-    for e in list(HALKA_REF) + ['W10_WP', 'W01_KAPAK']:
+    for e in list(HALKA_REF) + ['W10_WP', 'W11_CI']:
         if f.endswith(f'_{e}.jpg'):
             return e
     return None

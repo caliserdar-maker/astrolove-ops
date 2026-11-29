@@ -2,26 +2,29 @@ name: galeri-yeni-altin
 # 78 POSTER GALERISI YENI ALTIN (Merkez ek gorev D, KARARLAR_20261128_97; CL paftasi Serdar "UYGUN" 28 Kas 20:3x) + KART ORNEKLERI (C1-C3).
 # ETSY YOK, token YOK, kilit YOK. Drive: OKUMA (galeri asillari, MANIFEST, canli galeri yedegi, _POSTER2000) ve YAZMA yalniz OFIS/GALERI_YENI_ALTIN/.
 # Yontem: Merkez CL pilotu (dal altin-pilot-kaynak c964f94a) depo uyarlamasi scripts/galeri_yeni_altin/. Kapilar (cift basina, DUR = o cift):
-#   hazirla.py  dosya var + 3000x2250, koyu kutu pilot +-3 px, W03 / W06 sha256 = MANIFEST, CANLI ESLESME tam cozunurluk p99.9 <= 12 ve
-#               max <= 45 (galeri yedegi r<sira>; eslesmeyen dosya islenmez, KISMI). Merkez 28 Kas: islenen yalniz r03, r06-r09; r10 / r11
-#               (W10_WP, W01_KAPAK, WA_CI_KART W11_CI adayi) yalniz KAYNAK DOGRULAMA (rapor) + POSTER_GALERI_CI11/KOSU dosya listesi;
+#   hazirla.py  dosya var + 3000x2250, koyu kutu pilot +-3 px, W03 / W06 sha256 = MANIFEST, CANLI ESLESME yumusak olcu (yarim cozunurluk +
+#               Gauss 1 px) p99.9 <= 25 ve max <= 60 (Serdar 29 Kas "Ok", RAPOR_D6 A; galeri yedegi r<sira>; eslesmeyen dosya islenmez, KISMI).
+#               Islenen r03, r06-r11: r10 = W10_WP (POSTER_GALERI_V11/<galeri_damga>), r11 = W11_CI (WA_CI_KART/20261030_190059) (RAPOR_D6 B);
 #   metin_kapi.py  galeri posteri ve _POSTER2000 isim / mesaj = data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv (isim birebir + sira, mesaj >= 0.90);
 #   cikti_kapi.py  6 oge bulundu, halka geometrisi CL referansi +-3 px, baslik bulundu ve bolge icinde (>= 10 px pay).
 # DUR olan ciftin yeni/ gorselleri Drive'a YAZILMAZ (yalniz json / pafta / HATA). Cikti: OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>_<deneme>/ +
 #   OFIS/GALERI_YENI_ALTIN/DURUM_<77|78|kosu>.md (+ DURUM_<kosu>.md kopyasi); standart-499-ornek dalina docs/standart499/kosu_<kosu>/ (ozet isi).
 # mod: liste (Drive listesi + dosya sayisi kapisi, uretim yok) | uret | kart (CL kart ornekleri W02, C1-C3 (scripts/kart_standart/kartlar.py) +
-#   No Names ornek posteri (noname isi, mevcut siparis motoru; KARARLAR_116)).
+#   No Names ornek posteri (noname isi, mevcut siparis motoru; KARARLAR_116)) | kart78 (Serdar 29 Kas onayi: 78 cift W02 / W03 / W05 +
+#   ORTAK W04 "Choose Your Format"; scripts/kart_standart/kart78.py; Drive OFIS/GALERI_YENI_ALTIN/KART78/<kosu>/).
 permissions:
   contents: read
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "liste | uret | kart", required: true, default: "liste"}
-      ciftler: {description: "virgullu cift listesi | TUM78 | TUM77 (kart modunda kullanilmaz)", required: true, default: "CANCER_LIBRA"}
+      mod: {description: "liste | uret | kart | kart78", required: true, default: "liste"}
+      ciftler: {description: "virgullu cift listesi | TUM78 | TUM77 (kart modunda kullanilmaz; kart78 da uyar)", required: true, default: "CANCER_LIBRA"}
       galeri_damga: {description: "TEMP/POSTER_GALERI_V11/<damga> (W01, W07-W10)", required: true, default: "20261029_103607"}
       kart_kosu: {description: "TEMP/POSTER_GALERI_V11/<damga>/W02_W06/<kosu> (W03, W06)", required: true, default: "40879133310"}
       paralel: {description: "es zamanli cift isi", required: true, default: "12"}
       d_kosu: {description: "kart: C3 tabani OFIS/GALERI_YENI_ALTIN/CANCER_LIBRA/<d_kosu>/yeni/ (onayli D kosusu)", required: true, default: "46161491148"}
+      w03_kosu: {description: "kart78: CL disi W03 tabani D kosulari <kosu>_<deneme>[,...] (OFIS/GALERI_YENI_ALTIN/<CIFT>/<k>/; sondan basa ilk URETIM_TAMAM); bos = W03 BEKLIYOR", required: false, default: ""}
+      yedek_damga: {description: "uret / kart78: canli galeri yedegi TEMP/POSTER_GALERI_V11_YEDEK/<damga> (yedek-oku + yedek-indir); daha yeni okuma varsa DUR", required: false, default: ""}
 defaults:
   run:
     shell: bash
@@ -32,14 +35,17 @@ jobs:
     outputs:
       matris: ${{ steps.p.outputs.matris }}
       etiket: ${{ steps.p.outputs.etiket }}
+      grup: ${{ steps.p.outputs.grup }}
     steps:
       - name: Girdi kapisi
-        env: {MOD: "${{ inputs.mod }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", PR: "${{ inputs.paralel }}", DK: "${{ inputs.d_kosu }}"}
+        env: {MOD: "${{ inputs.mod }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", PR: "${{ inputs.paralel }}", DK: "${{ inputs.d_kosu }}", WK: "${{ inputs.w03_kosu }}", YD: "${{ inputs.yedek_damga }}"}
         run: |
-          [[ "$MOD" =~ ^(liste|uret|kart)$ ]] || { echo "::error::mod"; exit 1; }
+          [[ "$MOD" =~ ^(liste|uret|kart|kart78)$ ]] || { echo "::error::mod"; exit 1; }
           [[ "$G" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::galeri_damga"; exit 1; }
           [[ "$W" =~ ^[0-9]+$ ]] || { echo "::error::kart_kosu"; exit 1; }
           [[ "$DK" =~ ^[0-9]+(_[0-9]+)?$ ]] || { echo "::error::d_kosu"; exit 1; }
+          if [ -n "$WK" ] && ! [[ "$WK" =~ ^[0-9]+_[0-9]+(,[0-9]+_[0-9]+)*$ ]]; then echo "::error::w03_kosu <kosu>_<deneme>[,...]"; exit 1; fi
+          if [ "$MOD" = uret ] || [ "$MOD" = kart78 ]; then [[ "$YD" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::yedek_damga (uret / kart78 zorunlu)"; exit 1; }; fi
           if ! [[ "$PR" =~ ^[0-9]+$ ]] || [ "$PR" -lt 1 ] || [ "$PR" -gt 20 ]; then echo "::error::paralel 1-20"; exit 1; fi
       - uses: actions/checkout@v4
       - id: p
@@ -57,14 +63,18 @@ jobs:
               sec = [x.strip() for x in c.split(',') if x.strip()]; et = os.environ['GITHUB_RUN_ID']
               bil = [x for x in sec if x not in tum]
               assert sec and not bil and len(set(sec)) == len(sec), f'bilinmeyen / tekrar cift: {bil}'
-          print('matris=' + json.dumps({'cift': sec or ['YOK']}))
+          print('matris=' + json.dumps({'cift': (sec if os.environ['MOD'] != 'kart78' else []) or ['YOK']}))
+          if os.environ['MOD'] == 'kart78':
+              et = 'kart78'
+              if 'CANCER_LIBRA' not in sec: sec = ['CANCER_LIBRA'] + sec      # bilinen PASS capasi her kosuda (inceleme 2. tur bulgu 9)
+          print('grup=' + json.dumps({'g': [{'no': i, 'ciftler': ','.join(sec[i::8])} for i in range(8) if sec[i::8]] or [{'no': 0, 'ciftler': ''}]}))
           print('etiket=' + et)
           print(f'{len(sec)} cift', file=sys.stderr)
           EOF
 
   is:
     needs: plan
-    if: ${{ inputs.mod != 'kart' }}
+    if: ${{ inputs.mod == 'liste' || inputs.mod == 'uret' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -99,7 +109,7 @@ jobs:
             if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
               echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
       - name: Drive liste + girdi (salt okuma)
-        env: {MOD: "${{ inputs.mod }}", C: "${{ matrix.cift }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}"}
+        env: {MOD: "${{ inputs.mod }}", C: "${{ matrix.cift }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", YD: "${{ inputs.yedek_damga }}"}
         run: |
           [ -n "$C" ] || { echo "::error::cift bos"; exit 1; }
           T="gdrive:ASTROLOVE/TEMP"
@@ -116,25 +126,23 @@ jobs:
           echo "LISTE $N dosya (beklenen 10: W01, W07-W10, W02, W03, W05, W06, _POSTER2000)"
           if [ "$N" -lt 10 ]; then echo "DUR liste: $N dosya < 10" > _o/DUR; exit 0; fi
           [ "$MOD" = uret ] || exit 0
-          for e in W01_KAPAK W07_MB W08_DB W09_PW W10_WP; do rclone copyto "$T/POSTER_GALERI_V11/$G/${C}_$e.jpg" "_g/${C}_$e.jpg" || RC=1; done
+          for e in W07_MB W08_DB W09_PW W10_WP; do rclone copyto "$T/POSTER_GALERI_V11/$G/${C}_$e.jpg" "_g/${C}_$e.jpg" || RC=1; done
+          # r11 = W11_CI (Serdar 29 Kas "Ok", RAPOR_D6 B): sabit damga WA_CI_KART/20261030_190059 (en yeni arama degil)
+          rclone copyto "$T/WA_CI_KART/20261030_190059/${C}_W11_CI.jpg" "_g/${C}_W11_CI.jpg" || RC=1
           for e in W03_KISISEL W06_GENEL; do rclone copyto "$T/POSTER_GALERI_V11/$G/W02_W06/$W/${C}_$e.jpg" "_g/${C}_$e.jpg" || RC=1; done
           rclone copy "$T/POSTER_GALERI_V11/$G/W02_W06/$W" _m --max-depth 1 --include "MANIFEST_W02_W06*.csv" || RC=1
           rclone copyto "$T/PIN_V6_20261012/_POSTER2000/$C.jpg" "_k/POSTER2000_$C.jpg" || RC=1
-          # canli galeri yedegi: en yeni damga (<= 15) icinde <ilan>_<CIFT>/r<sira>_<id>.jpg en az 10 dosya
-          Y="$T/POSTER_GALERI_V11_YEDEK"; YD=""
-          for d in $( (rclone lsf "$Y" --dirs-only || true) | sed 's#/$##' | grep -E '^[0-9]{8}_[0-9]{6}$' | sort -r | head -15); do
-            n=$( (rclone lsf "$Y/$d/${LID}_${C}" --files-only --include "r*_*.jpg" 2>/dev/null || true) | wc -l)
-            if [ "$n" -ge 10 ]; then YD="$d"; break; fi
+          # canli galeri yedegi: verilen damga (yedek_damga); daha yeni okuma varsa DUR (scripts/galeri_yeni_altin/yedek_kapi.py)
+          Y="$T/POSTER_GALERI_V11_YEDEK"
+          YENI=$( (rclone lsf "$Y" --dirs-only || true) | sed 's#/$##' | { grep -E '^[0-9]{8}_[0-9]{6}$' || true; } | awk -v d="$YD" '$1 > d')
+          DY=""
+          for d in $YENI; do
+            if [ -n "$( (rclone lsf "$Y/$d/${LID}_${C}" --files-only --include GALERI.json 2>/dev/null || true) | { grep -x GALERI.json || true; })" ]; then DY="$DY,$d"; fi
           done
-          if [ -n "$YD" ]; then rclone copy "$Y/$YD/${LID}_${C}" _c --max-depth 1 --include "r*_*.jpg" --include "GALERI.json" || RC=1; fi
-          echo "${YD:-YOK}" > _o/YEDEK_DAMGA.txt; echo "canli yedek: ${YD:-YOK}"
-          # r11 kaynak adayi: en yeni WA_CI_KART/<damga>/<CIFT>_W11_CI.jpg; CI11 yukleme kayitlarinin dosya listesi (rapor)
-          CD=""
-          for d in $( (rclone lsf "$T/WA_CI_KART" --dirs-only || true) | sed 's#/$##' | grep -E '^[0-9]{8}_[0-9]{6}$' | sort -r | head -10); do
-            if rclone copyto "$T/WA_CI_KART/$d/${C}_W11_CI.jpg" "_k/W11_CI.jpg" 2>/dev/null; then CD="$d"; break; fi
-          done
-          echo "${CD:-YOK}" > _o/CI_DAMGA.txt; echo "W11_CI adayi: ${CD:-YOK}"
-          (rclone lsf "$T/POSTER_GALERI_CI11/KOSU" -R 2>/dev/null || true) | head -300 > _o/CI11_KOSU_LISTE.txt
+          rclone copy "$Y/$YD/${LID}_${C}" _c --max-depth 1 --include "r*_*.jpg" --include "GALERI.json" || RC=1
+          python3 scripts/galeri_yeni_altin/yedek_kapi.py --dizin _c --damga "$YD" --daha-yeni "${DY#,}" --rapor _o/YEDEK.json || { echo "DUR yedek: $(python3 -c "import json; print(json.load(open('_o/YEDEK.json'))['hata'])" | cut -c1-200)" > _o/DUR; echo "$YD" > _o/YEDEK_DAMGA.txt; exit 0; }
+          echo "$YD" > _o/YEDEK_DAMGA.txt; echo "canli yedek: $YD"
+          echo "20261030_190059" > _o/CI_DAMGA.txt
           [ "$RC" = 0 ] || echo "::warning::girdi eksik (hazirla kapisi DUR verecek)"
       - name: Uret (hazirla + metin + katman + degistir + cikti + pafta)
         if: ${{ inputs.mod == 'uret' }}
@@ -145,7 +153,7 @@ jobs:
                  [ -n "$N" ] || N=$(grep -v '^\s*$' _o/HATA.txt 2>/dev/null | tail -1 || true)
                  echo "DUR $1: $(printf '%s' "$N" | cut -c1-200)" > _o/DUR; echo "::error::$1 DUR"; exit 0; }
           S=scripts/galeri_yeni_altin
-          python3 $S/hazirla.py --girdi _g --cift "$C" --manifest _m --canli _c --ci11 _k/W11_CI.jpg --is-cikti _o/IS.json --rapor _o/HAZIRLA.json 2>>_o/HATA.txt || dur hazirla _o/HAZIRLA.json
+          python3 $S/hazirla.py --girdi _g --cift "$C" --manifest _m --canli _c --is-cikti _o/IS.json --rapor _o/HAZIRLA.json 2>>_o/HATA.txt || dur hazirla _o/HAZIRLA.json
           python3 $S/metin_kapi.py --girdi _g --is _o/IS.json --poster "_k/POSTER2000_$C.jpg" --cift "$C" \
             --csv data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv --rapor _o/METIN.json 2>>_o/HATA.txt || dur metin _o/METIN.json
           python3 $S/katman.py --poster "_k/POSTER2000_$C.jpg" --cikti _k/katman 2>>_o/HATA.txt || dur katman
@@ -184,13 +192,10 @@ jobs:
               r['durum'] = ('KISMI' if (H or {}).get('islenmeyen') else 'PASS') if tamam else 'FAIL'
               r['neden'] = dur or ('' if tamam else 'is hatasi (adim FAIL)')
               r['islenmeyen'] = (H or {}).get('islenmeyen'); r['hazirla_hata'] = (H or {}).get('hata')
-              r['canli_p999_max'] = max([v['canli']['p999'] for f, v in (H or {}).get('dosyalar', {}).items() if v.get('canli', {}).get('p999') is not None
-                                         and not f.endswith(('_W10_WP.jpg', '_W01_KAPAK.jpg'))], default=None)
-              r['canli_olcum'] = {f: [v['canli'].get(x) for x in ('p999', 'max', 'bilgi_yumusak_p999', 'bilgi_yumusak_max')]
+              r['canli_p999_max'] = max([v['canli']['yumusak_p999'] for v in (H or {}).get('dosyalar', {}).values()
+                                         if v.get('canli', {}).get('gecti')], default=None)     # yalniz islenen (eslesen) dosyalar
+              r['canli_olcum'] = {f: [v['canli'].get(x) for x in ('yumusak_p999', 'yumusak_max', 'bilgi_tam_p999', 'bilgi_tam_max')]
                                   for f, v in (H or {}).get('dosyalar', {}).items() if v.get('canli', {}).get('dosya')}
-              r['kaynak_dogrulama'] = {k: (f"p99.9 {v.get('p999')} max {v.get('max')} {'ESIT' if v.get('gecti') else 'FARKLI'}"
-                                           f" (yumusak {v.get('bilgi_yumusak_p999')} / {v.get('bilgi_yumusak_max')})" if v.get('dosya') else 'canli yok')
-                                       for k, v in ((H or {}).get('kaynak_dogrulama') or {}).items()}
               r['ci_damga'] = open(f'{o}/CI_DAMGA.txt').read().strip() if os.path.exists(f'{o}/CI_DAMGA.txt') else None
               r['yedek_damga'] = open(f'{o}/YEDEK_DAMGA.txt').read().strip() if os.path.exists(f'{o}/YEDEK_DAMGA.txt') else None
               r['metin_hata'] = (M or {}).get('hata'); r['cikti_hata'] = (K or {}).get('hata')
@@ -200,7 +205,8 @@ jobs:
                       r[f'{a}_iou_min'] = min((x[a]['IoU'] for x in iou if isinstance(x.get(a), dict)), default=None)
               for f, ad in (('HAZIRLA.json', 'HAZIRLA'), ('METIN.json', 'METIN'), ('CIKTI.json', 'CIKTI'), ('yeni/OLCUM_TUM.json', 'OLCUM_TUM')):
                   if os.path.exists(f'{o}/{f}'): shutil.copy(f'{o}/{f}', f'{o}/dal/{ad}_{C}.json')
-              for f in (f'pafta/PAFTA_{C}_W07_MB_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W09_PW_k1_sembol_eski_ust_yeni_alt.jpg'):
+              for f in (f'pafta/PAFTA_{C}_W07_MB_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W09_PW_k1_sembol_eski_ust_yeni_alt.jpg',
+                        f'pafta/PAFTA_{C}_W11_CI_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W11_CI_baslik_eski_ust_yeni_alt.jpg'):
                   if tamam and os.path.exists(f'{o}/{f}'): shutil.copy(f'{o}/{f}', f'{o}/dal/')
           json.dump(r, open(f'{o}/dal/SONUC_{C}.json', 'w'), indent=1, ensure_ascii=False)
           print('SONUC', json.dumps(r, ensure_ascii=False))
@@ -353,8 +359,151 @@ jobs:
       - if: ${{ always() }}
         run: rm -rf /tmp/is /tmp/k /tmp/ref /tmp/o ~/.config/rclone
 
+  kart78:
+    # Serdar 29 Kas: 78 cift W02 / W03 / W05 (kart78.py cift; her cift ayri, biri DUR olsa digerleri surer) + ORTAK W04 (grup 0'da)
+    needs: plan
+    if: ${{ inputs.mod == 'kart78' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.plan.outputs.grup) }}
+    name: kart78 g${{ matrix.g.no }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: kapak-ci-ref-20261029, path: _kes, sparse-checkout: ref/kapak_ci}
+      - uses: actions/checkout@v4
+        with: {ref: kupa-printful-sonuc, path: _sem, sparse-checkout: kupa_uretim/sembol}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ortam (Pillow 11.0.0 + raqm)
+        run: |
+          sudo apt-get install -y -qq libfribidi0 >/dev/null
+          pip install -q pillow==11.0.0 numpy==2.1.3
+          python3 -c "from PIL import features, __version__; assert features.check('raqm') and __version__ == '11.0.0'; print('pillow', __version__, 'raqm')"
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Kartlar (cift basina; kart basina PASS / DUR / BEKLIYOR; Drive yaziminden SONRA durum)
+        env: {L: "${{ matrix.g.ciftler }}", GNO: "${{ matrix.g.no }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", DK: "${{ inputs.d_kosu }}", WK: "${{ inputs.w03_kosu }}", YD: "${{ inputs.yedek_damga }}"}
+        run: |
+          [ -n "$L" ] || { echo "::error::grup bos"; exit 1; }
+          [ -n "$GNO" ] && [ -n "$G" ] && [ -n "$W" ] && [ -n "$DK" ] && [ -n "$YD" ] || { echo "::error::girdi bos"; exit 1; }
+          T="gdrive:ASTROLOVE/TEMP"; O="gdrive:OFIS/GALERI_YENI_ALTIN/KART78/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          V="$T/POSTER_GALERI_V11/$G/W02_W06/$W"; Y="$T/POSTER_GALERI_V11_YEDEK"; ONAY="gdrive:OFIS/GALERI_YENI_ALTIN/KART_ORNEK/46180625507_1"
+          mkdir -p _k/man _o/dal
+          # ORTAK W04: kendi girdisi (onayli C1) disinda bagimlilik yok (inceleme 2. tur bulgu 11)
+          if [ "$GNO" = 0 ]; then
+            ORC=0
+            rclone copyto "$ONAY/KART_C1_W04_FORMAT_3_FORMAT.jpg" _k/ONAYLI_C1.jpg || ORC=1
+            if [ "$ORC" = 0 ]; then python3 scripts/kart_standart/kart78.py ortak --onayli-c1 _k/ONAYLI_C1.jpg --out _o/ORTAK > _o/ORTAK.log 2>&1 || ORC=1; fi
+            tail -2 _o/ORTAK.log 2>/dev/null || true
+            if [ "$ORC" = 0 ]; then rclone copy _o/ORTAK "$O/ORTAK" -q || ORC=2; fi
+            if [ "$ORC" = 0 ]; then cp _o/ORTAK/ONCE_SONRA_ORTAK_W04.jpg _o/ORTAK/KART_OZET_ORTAK.json _o/dal/; echo PASS > _o/dal/ORTAK.durum
+            elif [ "$ORC" = 2 ]; then echo "DUR Drive yazimi" > _o/dal/ORTAK.durum
+            else echo "DUR $(tail -1 _o/ORTAK.log 2>/dev/null | cut -c1-200)" > _o/dal/ORTAK.durum; fi
+          fi
+          # ortak girdiler eksikse ilgili kart kart78.py'de DUR olur (dosya yok); burada durulmaz
+          rclone copyto "$T/P1G_W05_20261106_090016/MANIFEST_W05.csv" _k/MANIFEST_W05.csv || echo "::warning::MANIFEST_W05 indirilemedi"
+          rclone copy "$V" _k/man --max-depth 1 --include "MANIFEST_W02_W06*.csv" || echo "::warning::MANIFEST_W02_W06 indirilemedi"
+          YENI=$( (rclone lsf "$Y" --dirs-only || true) | sed 's#/$##' | { grep -E '^[0-9]{8}_[0-9]{6}$' || true; } | awk -v d="$YD" '$1 > d')
+          for C in ${L//,/ }; do
+            R=$(C="$C" python3 -c "import csv,os; r=next(r for r in csv.DictReader(open('data/pod/pod78_ids.csv')) if r['cift']==os.environ['C']); print(r['listing_id'], r['a'], r['b'])" || true)
+            LID=$(echo "$R" | cut -d' ' -f1); A=$(echo "$R" | cut -s -d' ' -f2); B=$(echo "$R" | cut -s -d' ' -f3)
+            D="_o/$C"; rm -rf "$D" _k/c _k/d; mkdir -p "$D" _k/c _k/d; NEDEN=""
+            if [ -z "$LID" ] || [ -z "$A" ] || [ -z "$B" ]; then NEDEN="pod78_ids satiri yok"; fi
+            # V11 dosyalari: eksikse yalniz ilgili kart DUR (kart78.py var())
+            rclone copyto "$V/${C}_W02_SEMBOL.jpg" "_k/${C}_W02.jpg" || true
+            rclone copyto "$V/${C}_W03_KISISEL.jpg" "_k/${C}_W03V.jpg" || true
+            rclone copyto "$V/${C}_W05_SUREC.jpg" "_k/${C}_W05V.jpg" || true
+            # canli yedek (tum kartlarin ortak girdisi): verilen damga + yedek kapisi
+            YRC=1
+            if [ -z "$NEDEN" ]; then
+              DY=""
+              for d in $YENI; do
+                if [ -n "$( (rclone lsf "$Y/$d/${LID}_${C}" --files-only --include GALERI.json 2>/dev/null || true) | { grep -x GALERI.json || true; })" ]; then DY="$DY,$d"; fi
+              done
+              rclone copy "$Y/$YD/${LID}_${C}" _k/c --max-depth 1 --include "r*_*.jpg" --include "GALERI.json" || true
+              python3 scripts/galeri_yeni_altin/yedek_kapi.py --dizin _k/c --damga "$YD" --daha-yeni "${DY#,}" --rapor "$D/YEDEK_KAPI.json" && YRC=0 || true
+              [ "$YRC" = 0 ] || NEDEN="yedek $YD: $(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['hata'])" "$D/YEDEK_KAPI.json" 2>/dev/null | cut -c1-160)"
+            fi
+            # W03 tabani: CL onayli D; digerleri w03_kosu listesinde sondan basa ilk URETIM_TAMAM olan D kosusu (kart78.py d_taban dogrular)
+            TA=""; TD=""; TT="yok (W03 BEKLIYOR)"
+            if [ "$C" = CANCER_LIBRA ]; then
+              TT="onayli D $DK"
+              rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/CANCER_LIBRA/$DK/yeni/CANCER_LIBRA_W03_KISISEL_YENI_TUM_ALTIN.jpg" "_k/${C}_W03T.jpg" || true
+              TA="_k/${C}_W03T.jpg"
+            elif [ -n "$WK" ]; then
+              TT="D yok ($WK; URETIM_TAMAM yok)"
+              for k in $(echo "${WK//,/ }" | tr ' ' '\n' | tac); do
+                DD="gdrive:OFIS/GALERI_YENI_ALTIN/$C/$k"; TD="_k/d/$k"; mkdir -p "$TD/yeni"
+                if rclone copyto "$DD/URETIM_TAMAM" "$TD/URETIM_TAMAM" 2>/dev/null; then
+                  rclone copyto "$DD/HAZIRLA.json" "$TD/HAZIRLA.json" || true
+                  rclone copyto "$DD/CIKTI.json" "$TD/CIKTI.json" || true
+                  rclone copyto "$DD/yeni/${C}_W03_KISISEL_YENI_TUM_ALTIN.jpg" "$TD/yeni/${C}_W03_KISISEL_YENI_TUM_ALTIN.jpg" || true
+                  TT="D $k"; break
+                fi
+              done
+            fi
+            if [ -z "$NEDEN" ]; then
+              python3 scripts/kart_standart/kart78.py cift --cift "$C" --a "$A" --b "$B" --ci "_kes/ref/kapak_ci/CI_${C}.png" \
+                --sembol "_sem/kupa_uretim/sembol/$C" --w02-asil "_k/${C}_W02.jpg" --w03-v11 "_k/${C}_W03V.jpg" --w05-v11 "_k/${C}_W05V.jpg" \
+                --w05-manifest _k/MANIFEST_W05.csv --manifest _k/man --canli _k/c --w03-taban "$TA" --w03-d "$TD" --yedek-damga "$YD" \
+                --out "$D" > "$D/LOG.txt" 2>&1 || true
+              [ -f "$D/KART_OZET_${C}.json" ] || NEDEN="kart78.py hatasi: $(tail -1 "$D/LOG.txt" 2>/dev/null | cut -c1-200)"
+            fi
+            # CL: uretilen kartlar onayli KART_ORNEK/46180625507_1 dosyalariyla BAYT BAYT ayni olmali (bilinen PASS capasi)
+            if [ -z "$NEDEN" ] && [ "$C" = CANCER_LIBRA ]; then
+              for p in W02_SEMBOL:KART_W02_SEMBOL_ALT_NOT W05_SUREC:KART_C2_W05_SUREC_12_SAAT W03_KISISEL:KART_C3_W03_KISISEL_DIGITAL_NO_NAMES; do
+                k=${p%%:*}
+                if ! rclone copyto "$ONAY/${p#*:}.jpg" "_k/onay_$k.jpg"; then NEDEN="$NEDEN; onayli $k indirilemedi"
+                elif ! cmp -s "_k/onay_$k.jpg" "$D/${C}_$k.jpg"; then NEDEN="$NEDEN; $k onayli CL kartindan farkli"; fi
+              done
+            fi
+            if [ -f "$D/KART_OZET_${C}.json" ] && [ "$YRC" = 0 ]; then rclone copy "$D" "$O/$C" -q || NEDEN="$NEDEN; Drive yazimi"; fi
+            NEDEN="${NEDEN#; }"
+            OZ="$D/KART_OZET_${C}.json" N="$NEDEN" TT="$TT" C="$C" YD="$YD" python3 - <<'EOF' | tee "_o/dal/${C}.durum"
+          import json, os
+          C, N, oz = os.environ['C'], os.environ['N'], os.environ['OZ']
+          d = json.load(open(oz)) if os.path.exists(oz) else {}
+          du, k = d.get('durum') or {}, d.get('kartlar') or {}
+          ned = [N] if N else []
+          ned += [f"{x}: {(k.get(x) or {}).get('DUR', '')[:200]}" for x in ('W02', 'W03', 'W05') if du.get(x) == 'DUR']
+          v = list(du.values())
+          genel = 'DUR' if ned or not du else ('W03_BEKLIYOR' if 'BEKLIYOR' in v else 'PASS')
+          w05 = f"{du.get('W05', '-')} (canli r5 {(k.get('W05') or {}).get('canli_r5_kaynak', '?')})"
+          w03 = f"{du.get('W03', '-')} (canli r3 {(k.get('W03') or {}).get('canli_r3_surum', '?')})"
+          print(' | '.join([C, genel, du.get('W02', '-'), w03, w05, os.environ['TT'], os.environ['YD'], '; '.join(ned)]))
+          EOF
+            [ ! -f "$D/KART_OZET_${C}.json" ] || cp "$D/KART_OZET_${C}.json" _o/dal/
+            if [ "$C" = CANCER_LIBRA ] && [ -z "$NEDEN" ]; then cp "$D"/ONCE_SONRA_*.jpg _o/dal/ 2>/dev/null || true; fi
+            rm -rf _k/c _k/d "_k/${C}_"*.jpg _k/onay_*.jpg
+          done
+          echo "grup $GNO: $(for C in ${L//,/ }; do cut -d'|' -f2 "_o/dal/${C}.durum"; done | grep -cx ' PASS ' || true) PASS / $(echo ${L//,/ } | wc -w) cift"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: gya_kart78_g${{ matrix.g.no }}
+          path: _o/dal/
+          retention-days: 7
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone
+
   ozet:
-    needs: [plan, is, kart, noname]
+    needs: [plan, is, kart, noname, kart78]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -370,7 +519,7 @@ jobs:
           path: _a
           merge-multiple: true
       - name: DURUM.md
-        env: {ET: "${{ needs.plan.outputs.etiket }}", MAT: "${{ needs.plan.outputs.matris }}", MOD: "${{ inputs.mod }}"}
+        env: {ET: "${{ needs.plan.outputs.etiket }}", MAT: "${{ needs.plan.outputs.matris }}", MOD: "${{ inputs.mod }}", GRUP: "${{ needs.plan.outputs.grup }}"}
         run: |
           mkdir -p _a
           python3 - <<'EOF'
@@ -383,21 +532,36 @@ jobs:
           sat = [f"# GALERI YENI ALTIN DURUM ({os.environ['MOD']}, kosu {os.environ['GITHUB_RUN_ID']})", '',
                  f"cift: {len(sec)}, PASS: {say('PASS')}, KISMI: {say('KISMI')}, LISTE: {say('LISTE')}, "
                  f"sonuc dosyasi olmayan: {sum(1 for c in sec if c not in S)}", '',
-                 'cift | durum | neden | islenmeyen | canli p99.9 max | sembol IoU min | isimler IoU min | mesaj IoU min | yedek | r10 / r11 kaynak dogrulama (CI adayi damga)',
+                 'cift | durum | neden | islenmeyen | canli yumusak p99.9 en buyuk (islenen) | sembol IoU min | isimler IoU min | mesaj IoU min | yedek | W11_CI damga',
                  '---|---|---|---|---|---|---|---|---|---']
           for c in sec:
               d = S.get(c) or {'durum': 'FAIL', 'neden': 'sonuc dosyasi yok'}
               sat.append(' | '.join(str(x) for x in (c, d.get('durum'), d.get('neden') or '', '; '.join(d.get('islenmeyen') or []),
                                                        d.get('canli_p999_max'), d.get('sembol_iou_min'), d.get('isimler_iou_min'),
-                                                       d.get('mesaj_iou_min'), d.get('yedek_damga'),
-                                                       '; '.join(f'{k}: {v}' for k, v in (d.get('kaynak_dogrulama') or {}).items()) + f" ({d.get('ci_damga')})")))
+                                                       d.get('mesaj_iou_min'), d.get('yedek_damga'), d.get('ci_damga'))))
           if os.environ['MOD'] == 'kart':
               sat.append(f"kart: {'KART_OZET.json var' if os.path.exists('_a/KART_OZET.json') else 'KART_OZET.json YOK (kart isi FAIL)'}")
+          if os.environ['MOD'] == 'kart78':
+              sec = [c for g in json.loads(os.environ['GRUP'])['g'] for c in g['ciftler'].split(',') if c]
+              d = {c: (open(f'_a/{c}.durum').read().strip() if os.path.exists(f'_a/{c}.durum') else f'{c} | DUR | | | | | | durum dosyasi yok') for c in sec}
+              gen = {c: v.split(' | ')[1] if v.count(' | ') >= 1 else 'DUR' for c, v in d.items()}
+              say = {k: sum(1 for x in gen.values() if x == k) for k in ('PASS', 'W03_BEKLIYOR', 'DUR')}
+              say['DUR'] = len(sec) - say['PASS'] - say['W03_BEKLIYOR']
+              o = open('_a/ORTAK.durum').read().strip() if os.path.exists('_a/ORTAK.durum') else 'DUR durum dosyasi yok'
+              w5 = {k: sum(1 for v in d.values() if f'canli r5 {k})' in v) for k in ('P1G', 'V11')}
+              sat = [f"# KART78 DURUM (kosu {os.environ['GITHUB_RUN_ID']}; Drive OFIS/GALERI_YENI_ALTIN/KART78/<kosu>_<deneme>/)", '',
+                     f'ORTAK W04 (Choose Your Format): {o}',
+                     f"cift: {len(sec)}, PASS: {say['PASS']}, W03_BEKLIYOR: {say['W03_BEKLIYOR']}, DUR: {say['DUR']}; canli r5 P1G: {w5['P1G']}, V11: {w5['V11']}",
+                     '', 'cift | genel | W02 | W03 (canli r3 surumu) | W05 (canli r5 surumu) | W03 taban | canli yedek | DUR nedeni',
+                     '---|---|---|---|---|---|---|---'] + list(d.values())
+              # W03_BEKLIYOR PASS sayilmaz (Merkez 29 Kas madde 2): kosu ancak tum ciftler PASS ve ORTAK PASS ise PASS
+              open('_a/KART78_SONUC', 'w').write('PASS' if say['PASS'] == len(sec) and o == 'PASS' else
+                                                 ('DUR' if say['DUR'] or o != 'PASS' else 'W03_BEKLIYOR'))
           open('_a/DURUM.md', 'w').write('\n'.join(sat) + '\n')
           print('\n'.join(sat[:3]))
           EOF
       - name: rclone + Drive (OFIS/GALERI_YENI_ALTIN/DURUM_<etiket>.md)
-        if: ${{ inputs.mod == 'uret' }}
+        if: ${{ inputs.mod == 'uret' || inputs.mod == 'kart78' }}
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -412,7 +576,8 @@ jobs:
             if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
               export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"; fi; fi
           [ -n "$ET" ] || { echo "::error::etiket bos"; exit 1; }
-          rclone copyto _a/DURUM.md "gdrive:OFIS/GALERI_YENI_ALTIN/DURUM_${ET}.md"
+          if [ "$ET" = kart78 ]; then rclone copyto _a/DURUM.md "gdrive:OFIS/GALERI_YENI_ALTIN/KART78/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/DURUM.md"
+          else rclone copyto _a/DURUM.md "gdrive:OFIS/GALERI_YENI_ALTIN/DURUM_${ET}.md"; fi
           rclone copyto _a/DURUM.md "gdrive:OFIS/GALERI_YENI_ALTIN/DURUM_${GITHUB_RUN_ID}.md"
           rm -rf ~/.config/rclone
       - name: Dala (standart-499-ornek; gizlilik taramasi)
@@ -452,3 +617,8 @@ jobs:
           done
           [ "$OK" = 1 ] || { echo "::error::dala push 4 denemede olmadi"; exit 1; }
           echo "dal: $DAL docs/standart499/kosu_${GITHUB_RUN_ID}"
+      - name: kart78 sonuc (DUR cift ya da ORTAK DUR = kosu FAIL)
+        if: ${{ inputs.mod == 'kart78' }}
+        run: |
+          S=$(cat _a/KART78_SONUC 2>/dev/null || echo YOK); echo "kart78: $S"
+          [ "$S" = PASS ] || { echo "::error::kart78 $S (DURUM.md; W03_BEKLIYOR = W03 kartlari uretilmedi, kosu tamam degil)"; exit 1; }
