@@ -229,23 +229,25 @@ Dosyalar: docs/standart499/goz_kontrol/ (56 JPG, en buyuk kenar 1200 px; liste v
    SAGITTARIUS_SCORPIO); yanlis satir atamasi ARIES_LIBRA, LIBRA_TAURUS.
 Etsy yazimi yok; musteri verisi acilmadi (girdi burc adlari + ornek isim + standart mesaj).
 
-## 8 CIFT DUZELTMESI (29 Kas; Merkez EK GOREV, Serdar "evet!"). Etsy yok. Bitti, DUR. 2 deneme kullanildi.
-Paftalar: docs/standart499/goz_kontrol/4_sekiz_cift/ (104 JPG, <= 1200 px; tablo LISTE.md). Kod main 8333aea7 (1. deneme) + 2f2334c5 (2. deneme).
-1) 6 uzun adli cift: neden yazinin karta sigmamasi degil, yeni altin boyama bolgesinin sabit x 900-2100 olmasi (SAGITTARIUS_SCORPIO yazisi x 895-2103).
-   Kural (degistir.py baslik_sigdir): yazi bolge kenarina 10 px'ten yakinsa ayni Canva yazi pikselleri (alfa) orantili kucultulur, ayni merkeze konur,
-   yeni altin degradeyle boyanir; eski yazi duvar tahminiyle silinir. Hedef en 1120 px (bolge 1200 - 2 x 40). Satir bolunmez, yazi tipi / kalinlik ayni.
-   Olcek: 0.790 (SAGITTARIUS_SAGITTARIUS 1417 px) - 0.928 (AQUARIUS_CAPRICORN 1207 px). Diger 70 ciftte bu yol calismaz (pay >= 10).
-   Kapi (cikti_kapi c, sigdirilan baslikta ek): cikti bandindan olculen yazi kutusu BASLIK_BOLGE icinde >= 10 px VE eski yazi izi p99.9 <= 18.
-   Olcum (yerel, SAGITTARIUS_SCORPIO W07): iz birakan 1. deneme 25.6 (bilinen FAIL), duzeltilmis 7.4, galeri asli 12.0-12.1, normal yol 12.4.
-   Kapi denemesi: bilinen PASS 1, bilinen FAIL 4 (iz, tasan kutu, olcu yok, eski yol) dogru. Actions: 18 kartta iz 7.6-9.2, olcu payi en az 35 px.
-2) ARIES_LIBRA / LIBRA_TAURUS: Terazi'nin kopuk alt cizgisi ogeler() tarafindan 1. satir sayiliyordu (burc -> isim, isim + mesaj -> mesaj).
-   Kural (degistir.py kaynak_satir): sembol altinda 3'ten fazla satir varsa satirlar katman.py KATMAN_BILGI.json kaynak kutularindan tahmin
-   edilen yerlere atanir (olcek = galeri halka capi / kaynak halka eni, sifir = sembol ustu); tahmine 0.04 h'den uzak satir ya da bilgi yoksa DUR.
-   1. deneme olcegi sembol eninden aliyordu: LIBRA_TAURUS W09 PW'de DUR (kopuk cizgi sembolun en genis parcasi, 484 / 505 px); 2. denemede halka.
-   Bilinen FAIL: eski kod (46254432101 metin_cikti_ej "isim yok"); bilgi yoksa DUR denemesi yerel. 2. deneme: 24 kutunun hepsi kaynak kuralla, OCR PASS.
-3) Bilinen PASS: CL ve ARIES_CANCER W06-W09 ciktilari her iki kosuda onayli 46254432101_1 ile sha256 AYNI (ESIT_*.json). 3 satirli ve sigan
-   basliklarda kod yolu degismedi; 70 PASS ciftin toplu yeniden kosusu YAPILMADI (yalniz bu 2 ciftle kanit).
-4) Kalan DUR (kapi d, gevsetilmedi; Serdar'in 70 cift onayi bu ikisini kapsamiyor, goz onayi gerekir):
-   AQUARIUS_CAPRICORN: W06 k3 ve W09 k1 galeri halkasi bulunamadi (acik zemin Kova, AQUARIUS_ARIES / VIRGO ile ayni olcum acigi); olculen en buyuk 2.6.
-   CAPRICORN_SAGITTARIUS: W09 PW isimler 6.6 px (W09 duzenli kaymasi; cikti 9.4, galeri 2.8).
-Goz notu: uzun adli ciftlerde eski yazinin yerinde duvar dokusu duzlesmis (4 kat kontrastta seciliyor; 1:1'de cok hafif).
+## 8 CIFT DUZELTMESI (29 Kas; Merkez EK GOREV, Serdar "evet!"). Etsy yok. 2 deneme kullanildi. DUR: uzun adli 6 cift KABUL EDILEBILIR DEGIL (yontem karari gerekir).
+Paftalar: docs/standart499/goz_kontrol/4_sekiz_cift/ (104 JPG, <= 1200 px; LISTE.md). Kod main 8333aea7 (1. deneme) + 2f2334c5 (2. deneme). Bagimsiz inceleme 1 tur.
+A) ARIES_LIBRA / LIBRA_TAURUS: PASS (kosu 46264565968). Neden: Terazi'nin kopuk alt cizgisi ogeler() tarafindan 1. satir sayiliyordu (burc -> isim).
+   Kural degistir.py kaynak_satir: sembol altinda 3'ten fazla satir varsa satirlar KATMAN_BILGI.json kaynak kutularindan tahmin edilen yerlere atanir
+   (olcek = galeri halka capi / kaynak halka eni); tahmine uzak satir ya da bilgi yoksa DUR. Kural cift basina 6 kutuda calisti (toplam 12), OCR 6 / 6 PASS,
+   kapi d en buyuk 3.7 / 5.3. 1. deneme olcegi sembol eninden aliyordu, LIBRA_TAURUS W09 PW'de DUR verdi (2. denemede halka). Bilinen FAIL: eski kod
+   (46254432101 "isim yok"). ELESTIRI: 1. Actions kosusu W08 / W09 / W06 yerelde denenmeden baslatildi (HIZ VE KALITE 2 cignendi).
+B) 6 uzun adli cift: neden yazinin karta sigmamasi degil, yeni altin boyama bolgesinin sabit x 900-2100 olmasi (SAGITTARIUS_SCORPIO yazisi x 895-2103).
+   Uygulanan (Merkez orneginden): ayni yazi pikselleri orantili kucultulur (hedef en 1120 px; pay 40 OLCULMEDI), eski yazi duvar tahminiyle silinir.
+   Olcek 0.790 (1417 px) - 0.928 (1207 px); cizgi kalinligi da ayni oranda incelir. Kapi c tum 18 kartta PASS. AMA (inceleme, YUKSEK):
+   - eski yazinin yerinde iz kaliyor: eski harflerin genisletilmis silueti pembe / acik leke (R - B +4 / +7, duvar +1; 4x kontrastta "SA", "CA" okunuyor;
+     AQUARIUS_CAPRICORN W09 PW'de normal kontrastta da seciliyor). Iz kapisi (p99.9 <= 18) bunu GORMUYOR (18 kartta 7.6-9.2, galeri aslinin 12.0'indan dusuk).
+   - kapi bagimsiz degil: olcu degistir.py icinde JPEG ONCESI bellek bandindan (bellek: temiz 7.4, bilinen FAIL 25.6; JPEG: temiz 12.4, FAIL 26.5,
+     normal yol 13.8-14.2). Kapi denemesinde iz / eski yol FAIL'leri gercek, "tasan kutu" ve "olcu yok" elle kurulmus JSON: zayif test; commit'li test yok.
+   - tutarsizlik: 70 PASS ciftte 1176 px (CANCER_SAGITTARIUS) tam boyda kaliyor, 1207-1209 px'lik ciftler 1120'ye iniyor (uzun ad kisa addan kucuk gorunur).
+   Oneri (karar Merkez / Serdar): kucultme YERINE boyama bolgesini o kartta olculen yazi genisligine gore genisletmek (yazi ayni boy, silme / iz yok;
+   70 ciftte en uzun baslik zaten tam boy). Kapi c'nin bolge tanimi degisir (onay gerekir); bagimsiz kapi cikti JPEG'inden, galeri girdisiyle karsilastirmali olmali.
+C) Bilinen PASS: CL ve ARIES_CANCER W06-W09 ciktilari iki kosuda da onayli 46254432101_1 ile sha256 AYNI. 70 PASS ciftte yeni yollar tetiklenmez
+   (inceleme olcumu 46254432101: baslik payi en az 12 px; 456 posterde satir sayisi 3). 70 ciftin toplu yeniden kosusu yapilmadi.
+D) Kalan kapi d DUR (gevsetilmedi): AQUARIUS_CAPRICORN W06 k3 ve W09 k1 galeri halkasi bulunamadi (W09 k1 cikti isimler 7.6 px; galeri tarafi
+   olculemedigi icin fark bilinmiyor); CAPRICORN_SAGITTARIUS W09 PW isimler 6.6 px. Ikisi de B'deki baslik sorunuyla birlikte.
+Pafta notu: BASLIK paftalari 1:1 degil (1600 -> 1200, x 0.75); poster yazi bandi (YAZI_1e1) 1:1.
