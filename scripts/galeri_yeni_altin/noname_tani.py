@@ -39,6 +39,24 @@ def main(argv=None):
         r['bolge'][ad] = dict(piksel_orani=round(float(m.mean()), 4), db_ort=round(float(db[m].mean()), 4) if m.any() else None,
                               toplam_pay=round(float(db[m].sum()) / top, 4) if top else None,
                               isaretli_ort_rgb=[round(float(f[..., ch][m].mean()), 3) for ch in range(3)] if m.any() else None)
+    # SEMBOL KOYULASMASI (inceleme W03 1. tur bulgu 4): sembol piksellerinde kanal basina P ~ a * R + b (en kucuk kareler); a, b ton farkini,
+    # uyum sonrasi kalan |fark| ortalamasi bicim / konum farkini gosterir. Parlaklik dilimleri: R'nin L degerine gore 4 dilimde isaretli fark.
+    sm = bolge['sembol']
+    if sm.any():
+        Pm, Rm = P[sm].astype(np.float64), R[sm].astype(np.float64)
+        uy = {}
+        for ch, ad in enumerate('RGB'):
+            A = np.c_[Rm[:, ch], np.ones(len(Rm))]
+            (ka, kb), *_ = np.linalg.lstsq(A, Pm[:, ch], rcond=None)
+            kal = np.abs(Pm[:, ch] - (ka * Rm[:, ch] + kb))
+            uy[ad] = dict(kazanc=round(float(ka), 4), kayma=round(float(kb), 3), kalan_ort=round(float(kal.mean()), 3),
+                          ham_isaretli=round(float((Pm[:, ch] - Rm[:, ch]).mean()), 3))
+        L = Rm.mean(1); q = np.quantile(L, [0, .25, .5, .75, 1])
+        dil = []
+        for k in range(4):
+            mk = (L >= q[k]) & (L <= q[k + 1])
+            dil.append(dict(L=[round(float(q[k]), 1), round(float(q[k + 1]), 1)], isaretli_rgb=[round(float((Pm[mk, c] - Rm[mk, c]).mean()), 3) for c in range(3)]))
+        r['sembol_ton'] = dict(uyum=uy, parlaklik_dilimi=dil)
     gh, gw = db.shape[0] // 8, db.shape[1] // 8
     hucre = sorted(((float(db[i * gh:(i + 1) * gh, j * gw:(j + 1) * gw].mean()), i, j) for i in range(8) for j in range(8)), reverse=True)
     r['en_yuksek_hucre'] = [dict(db_ort=round(v, 3), satir=i, sutun=j) for v, i, j in hucre[:5]]
