@@ -98,6 +98,20 @@ def d_taban(d, c, v11_sha):
     return var(d / "yeni" / f"{c}_W03_KISISEL_YENI_TUM_ALTIN.jpg", f"D {d.name} yeni W03")
 
 
+def yumusak(a, b):
+    """hazirla.canli_fark ile ayni yumusak olcu (yarim cozunurluk LANCZOS + Gauss 1 px, kanal max fark) iki PIL goruntu arasinda"""
+    from PIL import ImageFilter
+    y = lambda im: np.asarray(im.resize((im.width // 2, im.height // 2), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1)), np.int16)
+    g = np.abs(y(a.convert("RGB")) - y(b.convert("RGB"))).max(2)
+    p, m = round(float(np.percentile(g, 99.9)), 2), int(g.max())
+    return dict(yumusak_p999=p, yumusak_max=m, gecti=p <= HZ.YUMUSAK_P999 and m <= HZ.YUMUSAK_MAX)
+
+
+# AQUARIUS W02 (Merkez 29 Kas, Karar 1 cevabi): canli kartlari Merkez 28 Kas'ta yapti (Serdar 28 Kas: Aquarius isareti buyuk; isaret eni
+# 480 px, y 600-1020). Kaynak = canli r2; yalniz alt not bandi degisir; kutu disi fark p99.9 <= 12, max <= 45 (P.bant_disi).
+AQ_SEMBOL_Y = (600, 1020)
+
+
 def kart_dene(R, ad, fn):
     try:
         fn()
@@ -156,14 +170,43 @@ def cift(a):
         asil = var(a.w02_asil, "V11 W02").read_bytes()
         if e2 != asil:
             raise SystemExit(f"DUR: {c} W02 bilinen PASS: eski cizim Drive aslini vermedi")
-        k2 = canli(asil, cr.get(2))
-        if not k2 or not k2["gecti"]:
-            raise SystemExit(f"DUR: {c} W02 Drive asli canli r2 ile eslesmiyor: {k2}")
         bek = dict(bek0); bek["S1_SEMBOL"] = [KL.W02_YENI_ALT if x == KL.W02_ESKI_ALT else x for x in bek0["S1_SEMBOL"]]
         y2, R["W02"] = KL.isle("W02.jpg", "S1_SEMBOL", lambda: S.sembol_kart(A, B, sem, KL.W02_YENI_ALT), bek)
         E, Y = dizi(e2), dizi(y2); fk = fark_kutu(E, Y); bd = P.bant_disi(E, Y, tuple(fk))
         if fk[1] < K.NOT_Y - 120 or not bd["PASS"]:
             raise SystemExit(f"DUR: {c} W02 fark alt notla sinirli degil: {fk}, {bd}")
+        if "AQUARIUS" in c:
+            # kaynak canli r2 (Merkez 28 Kas kucuk isaret); bilinen PASS: canli kart sembol bolgesi disinda ve alt not bandinda sablonla ayni
+            if not cr.get(2):
+                raise SystemExit(f"DUR: {c} W02 canli r2 yok")
+            L = Image.open(cr[2]).convert("RGB")
+            if L.size != (K.W, K.H):
+                raise SystemExit(f"DUR: {c} W02 canli r2 boyutu {L.size}")
+            Ei = Image.open(io.BytesIO(e2)).convert("RGB"); s0, s1 = AQ_SEMBOL_Y
+            y0, y1 = fk[1] - 8, fk[3] + 8
+            olc = dict(ust=yumusak(Ei.crop((0, 0, K.W, s0)), L.crop((0, 0, K.W, s0))),
+                       alt=yumusak(Ei.crop((0, s1, K.W, K.H)), L.crop((0, s1, K.W, K.H))),
+                       bant=yumusak(Ei.crop((0, y0, K.W, y1)), L.crop((0, y0, K.W, y1))))
+            if not all(v["gecti"] for v in olc.values()):
+                raise SystemExit(f"DUR: {c} W02 canli r2 sembol bolgesi disinda sablondan farkli: {olc}")
+            La = np.asarray(L).astype(np.int16)
+            zf = float(np.abs(np.median(Y[y0:y1].reshape(-1, 3), 0) - np.median(La[y0 - 30:y0 - 4].reshape(-1, 3), 0)).max())
+            if zf > 3:
+                raise SystemExit(f"DUR: {c} W02 bant zemini canli karttan farkli ({zf:.1f} > 3)")
+            Yd = La.copy(); Yd[y0:y1] = Y[y0:y1]
+            c2 = K.jpeg_bayt(Image.fromarray(Yd.astype(np.uint8)))
+            bd2 = P.bant_disi(La, dizi(c2), (0, y0, K.W, y1))
+            if not bd2["PASS"]:
+                raise SystemExit(f"DUR: {c} W02 bant disi fark {bd2}")
+            l_b = io.BytesIO(); L.save(l_b, "JPEG", quality=95, subsampling=0)
+            R["W02"].update(kaynak="canli r2 (Merkez 28 Kas kucuk Aquarius isareti)", canli_dosya=Path(cr[2]).name, bant=[0, y0, K.W, y1],
+                            bilinen_pass_canli_sablon=olc, bant_zemin_fark=zf, bant_disi=bd2, asil_canli_bilgi=canli(asil, cr.get(2)),
+                            bilinen_fail_yeni_kart_canli=canli(c2, cr.get(2)))
+            yaz[f"{c}_W02_SEMBOL.jpg"] = c2; yaz[f"ONCE_SONRA_{c}_W02.jpg"] = KL.yan_yana(l_b.getvalue(), c2)
+            return
+        k2 = canli(asil, cr.get(2))
+        if not k2 or not k2["gecti"]:
+            raise SystemExit(f"DUR: {c} W02 Drive asli canli r2 ile eslesmiyor: {k2}")
         R["W02"].update(bilinen_pass=dict(drive_sha256=hashlib.sha256(asil).hexdigest(), PASS=True), canli_r2=k2, fark_kutu=fk, bant_disi=bd,
                         bilinen_fail_yeni_kart_canli=canli(y2, cr.get(2)))
         yaz[f"{c}_W02_SEMBOL.jpg"] = y2; yaz[f"ONCE_SONRA_{c}_W02.jpg"] = KL.yan_yana(e2, y2)
