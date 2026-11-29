@@ -16,7 +16,7 @@ import argparse, json, sys
 
 OGELER = ('sembol', 'burc_a', 'burc_b', 'isimler', 'mesaj', 'halka')
 HALKA_PAY = 3
-YAZI_FARK_PAY = None     # olc kosulari ile belirlenir (asagida main'de None ise DUR)
+YAZI_FARK_PAY = 5.5      # Merkez 29 Kas karari (olcum: onayli ornek <= 3.3, bilinen FAIL >= 6.0; olc kosulari 46255483560 / 46255487866)
 YAZI = ('isimler', 'mesaj')
 BASLIK_PAY = 10
 BASLIK_BOLGE = (900, 300, 2100, 470)     # degistir.py ile ayni

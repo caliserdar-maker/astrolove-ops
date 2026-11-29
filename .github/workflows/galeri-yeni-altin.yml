@@ -467,7 +467,7 @@ jobs:
           REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json "_o/dal/KAPI_${VAD}.json" > /dev/null 2>&1 || KRC=1
           echo "siparis_kapi cikis $KRC (tani: FAIL beklenebilir)"
           /home/claude/blender/venv/bin/python scripts/galeri_yeni_altin/noname_tani.py --is /tmp/is --ref /tmp/ref/${CIFT}_7200x10800.jpg \
-            --json "_o/dal/TANI_${VAD}.json" --isi "_o/dal/ISI_${VAD}.png"
+            --json "_o/dal/TANI_${VAD}.json" --isi "_o/dal/ISI_${VAD}.png" --onizle "_o/dal/GOZ_${VAD}"
           python3 -c "import json,sys; k=json.load(open(sys.argv[1])); print('KAPI_A', json.dumps(k.get('a'), default=str)[:400])" "_o/dal/KAPI_${VAD}.json"
           rclone copy _o/dal "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q
       - uses: actions/upload-artifact@v4
@@ -553,6 +553,10 @@ jobs:
                       a = Image.open(f'{D}/g/{f}').convert('RGB').crop(b); c = Image.open(f'{D}/yeni/' + f.replace('.jpg', '_YENI_TUM_ALTIN.jpg')).convert('RGB').crop(b)
                       im = Image.new('RGB', (a.width, a.height * 2 + 8), (255, 255, 255)); im.paste(a, (0, 0)); im.paste(c, (0, a.height + 8))
                       im.thumbnail((1200, 1200)); im.save(f'_o/pafta/OLC_{f[:-4]}_k{j + 1}.jpg', quality=85)
+                      if C in ('ARIES_LEO', 'GEMINI_VIRGO'):      # Merkez 29 Kas: isimleri %9-12 buyuyen ciftler, tam kutu yan yana (ayni olcek)
+                          a2 = Image.open(f'{D}/g/{f}').convert('RGB').crop(tuple(k)); c2 = Image.open(f'{D}/yeni/' + f.replace('.jpg', '_YENI_TUM_ALTIN.jpg')).convert('RGB').crop(tuple(k))
+                          im2 = Image.new('RGB', (a2.width * 2 + 8, a2.height), (255, 255, 255)); im2.paste(a2, (0, 0)); im2.paste(c2, (a2.width + 8, 0))
+                          im2.thumbnail((1200, 1200)); im2.save(f'_o/pafta/OLCTAM_{f[:-4]}_k{j + 1}.jpg', quality=85)
                   except Exception:
                       pass
           json.dump(dict(cift=C, satir=sat), open(f'_o/dal/YAZI_MERKEZ_{C}.json', 'w'), indent=1)
@@ -775,7 +779,9 @@ jobs:
                      'en uc 15 (cikti sapmasi = yazi merkezi - halka merkezi, px; galeri = ayni olcu girdi galeride; fark = cikti - galeri)', '',
                      'cift | dosya | kutu | oge | cikti | galeri | fark | hata', '---|---|---|---|---|---|---|---'] + \
                     [' | '.join(str(v) for v in x) for x in uc[:15]] + ['', 'olculemeyen:'] + [' | '.join(str(v) for v in x) for x in S if x[4] is None][:40]
-              json.dump(dict(uc=uc[:5]), open('_a/OLC_UC5.json', 'w'), indent=1, default=str)
+              esik = [x for x in olc if x[6] is not None and abs(x[6]) > 5.5]       # kapi d esigi (Merkez 29 Kas)
+              sat += ['', f'abs(fark) > 5.5 px (kapi d esigi): {len(esik)} deger, {len(set(x[0] for x in esik))} cift'] + [' | '.join(str(v) for v in x) for x in esik]
+              json.dump(dict(uc=uc[:5], esik_ustu=esik[:60]), open('_a/OLC_UC5.json', 'w'), indent=1, default=str)
           if os.environ['MOD'] == 'tani':
               T = {}
               for f in sorted(glob.glob('_a/TANI_*.json')):
@@ -822,11 +828,14 @@ jobs:
         run: |
           python3 - <<'EOF'
           import json, shutil, os
-          u = json.load(open('_a/OLC_UC5.json'))['uc']
-          for c, f, k, o, *_ in u:
+          import glob
+          u = json.load(open('_a/OLC_UC5.json'))
+          sec = {(c, f, k) for c, f, k, *_ in u['uc']} | {(c, f, k) for c, f, k, *_ in u.get('esik_ustu', [])}
+          for c, f, k in sec:
               p = f'_p/OLC_{f[:-4]}_k{k}.jpg'
               if os.path.exists(p): shutil.copy(p, '_a/')
-          print('UC5', [(x[0], x[1][-12:], x[3], x[4]) for x in u])
+          for p in glob.glob('_p/OLCTAM_*.jpg'): shutil.copy(p, '_a/')
+          print('PAFTA', len(sec), 'OLCTAM', len(glob.glob('_p/OLCTAM_*.jpg')))
           EOF
       - name: rclone + Drive (OFIS/GALERI_YENI_ALTIN/DURUM_<etiket>.md)
         if: ${{ inputs.mod == 'uret' || inputs.mod == 'kart78' }}
