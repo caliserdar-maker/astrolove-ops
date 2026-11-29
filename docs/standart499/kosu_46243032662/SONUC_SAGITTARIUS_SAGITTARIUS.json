@@ -1,0 +1,28 @@
+{
+ "cift": "SAGITTARIUS_SAGITTARIUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "SAGITTARIUS_SAGITTARIUS_W03_KISISEL.jpg": [
+   13.0,
+   30,
+   47.0,
+   159
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.916,
+ "isimler_iou_min": 0.459,
+ "mesaj_iou_min": 0.584,
+ "halka_iou_min": 0.533
+}

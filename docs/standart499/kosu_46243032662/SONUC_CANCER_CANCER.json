@@ -1,0 +1,28 @@
+{
+ "cift": "CANCER_CANCER",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "CANCER_CANCER_W03_KISISEL.jpg": [
+   13.0,
+   32,
+   48.0,
+   159
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.88,
+ "isimler_iou_min": 0.364,
+ "mesaj_iou_min": 0.594,
+ "halka_iou_min": 0.472
+}
