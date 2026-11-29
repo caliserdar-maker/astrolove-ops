@@ -3,8 +3,8 @@ degistir.py raporundan deger okumaz). W07-W09 kartinda galeri girdisi ve cikti d
   d = |duvar - B| (31 px elips kapama + 6 px Gauss; koyu Canva yazisi duvardan ayrilir), yazi maskesi m = d > 40.
   1) SEKIL: IoU(m_galeri, m_cikti) >= IOU_ESIK. Yazi yerinde boyanmali; kucultme / tasima / silme (eski yazi izi) IoU'yu dusurur.
   2) ESKI RENK: harf CEKIRDEGI (m_galeri 3x3 asindirilmis) piksellerinden |cikti - galeri| < DEGISMEDI_FARK kalan sayi <= ESKI_RENK_PX.
-     Sabit bolge disinda boyanmadan kalan harf (uzun cift adinin uclari) bunu buyutur. Kenar pikselleri sayilmaz: onayli CL'de
-     yumusak kenarin %0.38'i boyanmaz (alfa suzgeci), dar tasma FAIL'i %0.54; oran ayirmiyordu (yerel olcum 29 Kas).
+     Sabit bolge disinda boyanmadan kalan harf (uzun cift adinin uclari) bunu buyutur. Kenar pikselleri sayilmaz: yumusak kenarin bir kismi
+     onayli yolda da boyanmaz (alfa suzgeci; Actions 46268127426 bilinen PASS ARIES_CANCER %0.21, CL %0.16), dar tasma FAIL'i %0.54.
   3) IZ: m_cikti'nin 7 px cevresi disinda galeri harfi olan piksellerde |cikti - galeri| p99 <= IZ_ESIK (eski harfin yerinde leke).
 Esikler bilinen PASS / FAIL olcumunden (docs/standart499/RAPOR_KART78.md, test_baslik_kapi.py): yerel olcum degerleri orada.
 Kullanim: python baslik_kapi.py --girdi GALERI_DIR --yeni CIKTI_DIR --is IS.json --rapor BASLIK.json   (cikis 1 = DUR)
@@ -17,12 +17,13 @@ BANT = (300, 300, 2700, 470)          # degistir.BASLIK_GENIS ile ayni
 EKLER = ('_W07_MB.jpg', '_W08_DB.jpg', '_W09_PW.jpg')
 DEGISMEDI_FARK = 8.0
 # Esikler (yerel olcum 29 Kas, JPEG dosyalarindan; test_baslik_kapi.py ayni ornekler):
-#   bilinen PASS onayli CL W07 / W09 ve 70 cift AQUARIUS_ARIES W07 (46254432101 cikti): IoU >= 0.996, eski renk cekirdek 0 px, iz 0
+#   bilinen PASS onayli CL W07 (Drive cikti, onayli ile sha256 ayni) IoU 0.9972 ve 70 cift AQUARIUS_ARIES W07 (46254432101) IoU 0.9968: cekirdek 0 px, iz 0
+#   Actions 46268127426 (12 kart + CL / ARIES_CANCER): IoU 0.9963-0.9972, cekirdek 0 px, iz 0
 #   yeni genis bolge SAGITTARIUS_SAGITTARIUS W07 / W08 / W09, SAGITTARIUS_SCORPIO W07: IoU >= 0.996, cekirdek 0 px, iz 0
 #   bilinen FAIL izli kucultme (2f2334c5 yolu) SAGITTARIUS_SCORPIO W07: IoU 0.3109, iz 246.7
 #   bilinen FAIL sabit bolge (6c25f56d) SAGITTARIUS_SAGITTARIUS W07: cekirdek 5696 px; SAGITTARIUS_SCORPIO W07 (dar tasma): 99 px
 #   bilinen FAIL hic boyanmamis: cekirdek = tum harf
-IOU_ESIK = 0.80                       # bilinen PASS en dusuk 0.9634 (onayli CL), bilinen FAIL 0.3109
+IOU_ESIK = 0.95                       # bilinen PASS en dusuk 0.9963; bilinen FAIL 1 px kayma 0.9049, 2 px 0.8198, kucultme 0.3109
 ESKI_RENK_PX = 20
 IZ_ESIK = 20.0
 

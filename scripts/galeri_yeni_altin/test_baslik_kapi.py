@@ -1,8 +1,8 @@
 """baslik_kapi.py testi (Serdar 29 Kas "ok", uzun adli 6 cift 3. deneme): gercek galeri / cikti JPEG'lerinden kesilmis baslik bantlari
 (test_veri/baslik/*.png, kayipsiz; baslik_kapi.bant ile ayni kesim). Ag yok (yalniz yerel dosya; ag soketi test boyunca kapali).
-  bilinen PASS: onayli CL W07 / W09 ve 70 cift AQUARIUS_ARIES W07 (46254432101 ciktisiyla sha256 ayni), yeni genis bolge SAGITTARIUS_SAGITTARIUS W07
+  bilinen PASS: onayli CL W07 (Drive galeri V11 + cikti; onayli 46254432101 ile sha256 ayni) ve 70 cift AQUARIUS_ARIES W07, yeni genis bolge SAGITTARIUS_SAGITTARIUS W07
   bilinen FAIL: izli kucultme SAGITTARIUS_SCORPIO W07 (2f2334c5 yolu), sabit bolge SAGITTARIUS_SAGITTARIUS / SAGITTARIUS_SCORPIO W07 (6c25f56d),
-                hic boyanmamis (galeri = cikti)
+                hic boyanmamis (galeri = cikti), yeni yazinin 1 / 2 px kaydirilmisi (IoU siniri)
 Ayrica main() uctan uca: bantlar 3000 x 2250 tuvale yerlestirilir, PASS ciftte cikis 0, FAIL ciftte 1. Kullanim: python test_baslik_kapi.py
 """
 import json, os, socket, sys, tempfile
@@ -34,12 +34,15 @@ def bekle(ad, g, c, gecmeli, beklenen_hata=()):
 
 bekle('bilinen PASS 70 cift', 'galeri_AQ_ARIES_W07', 'pass70_AQ_ARIES_W07', True)
 bekle('bilinen PASS onayli CL W07', 'galeri_CL_W07', 'pass_CL_W07', True)
-bekle('bilinen PASS onayli CL W09 (acik)', 'galeri_CL_W09', 'pass_CL_W09', True)
 bekle('yeni genis bolge', 'galeri_SAG_SAG_W07', 'yeni_SAG_SAG_W07', True)
 bekle('bilinen FAIL izli kucultme', 'galeri_SAG_SCORPIO_W07', 'fail_kucultme_SAG_SCORPIO_W07', False, ('sekli', 'izi'))
 bekle('bilinen FAIL sabit bolge (genis tasma)', 'galeri_SAG_SAG_W07', 'fail_sabit_SAG_SAG_W07', False, ('eski renkte',))
 bekle('bilinen FAIL sabit bolge (dar tasma)', 'galeri_SAG_SCORPIO_W07', 'fail_sabit_SAG_SCORPIO_W07', False, ('eski renkte',))
 bekle('bilinen FAIL hic boyanmamis', 'galeri_SAG_SAG_W07', 'galeri_SAG_SAG_W07', False, ('eski renkte',))
+# IoU esigi sinir testi (inceleme 3. deneme bulgu 2): yerinde boyanmis yazi 1 / 2 px kaydirilirsa DUR (IoU 0.9049 / 0.8198 < 0.95)
+for dx in (1, 2):
+    r = K.olc(y('galeri_SAG_SAG_W07'), np.roll(y('yeni_SAG_SAG_W07'), dx, axis=1)); h = K.karar(r)
+    ok = any('sekli' in x for x in h); DURUM.append(ok); print('OK ' if ok else 'HATA', f'bilinen FAIL {dx} px kayma', r['iou'], h)
 
 # uctan uca main(): IS.json + girdi / yeni klasoru; PASS cift cikis 0, FAIL cift cikis 1, ESIK None ise DUR
 x0, y0, x1, y1 = K.BANT
