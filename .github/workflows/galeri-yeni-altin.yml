@@ -17,7 +17,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "liste | uret | kart | kart78", required: true, default: "liste"}
+      mod: {description: "liste | uret | kart | kart78 | tani (No Names kapi a tanisi; yalniz olcu)", required: true, default: "liste"}
       ciftler: {description: "virgullu cift listesi | TUM78 | TUM77 (kart modunda kullanilmaz; kart78 da uyar)", required: true, default: "CANCER_LIBRA"}
       galeri_damga: {description: "TEMP/POSTER_GALERI_V11/<damga> (W01, W07-W10)", required: true, default: "20261029_103607"}
       kart_kosu: {description: "TEMP/POSTER_GALERI_V11/<damga>/W02_W06/<kosu> (W03, W06)", required: true, default: "40879133310"}
@@ -43,7 +43,7 @@ jobs:
         env: {MOD: "${{ inputs.mod }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", PR: "${{ inputs.paralel }}", DK: "${{ inputs.d_kosu }}", WK: "${{ inputs.w03_kosu }}", YD: "${{ inputs.yedek_damga }}", IS: "${{ inputs.isle }}"}
         run: |
           [[ "$IS" =~ ^((W03_KISISEL|W06_GENEL|W07_MB|W08_DB|W09_PW|W10_WP|W11_CI)(,(W03_KISISEL|W06_GENEL|W07_MB|W08_DB|W09_PW|W10_WP|W11_CI))*)?$ ]] || { echo "::error::isle"; exit 1; }
-          [[ "$MOD" =~ ^(liste|uret|kart|kart78)$ ]] || { echo "::error::mod"; exit 1; }
+          [[ "$MOD" =~ ^(liste|uret|kart|kart78|tani)$ ]] || { echo "::error::mod"; exit 1; }
           [[ "$G" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::galeri_damga"; exit 1; }
           [[ "$W" =~ ^[0-9]+$ ]] || { echo "::error::kart_kosu"; exit 1; }
           [[ "$DK" =~ ^[0-9]+(_[0-9]+)?$ ]] || { echo "::error::d_kosu"; exit 1; }
@@ -59,7 +59,7 @@ jobs:
           tum = [r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))]
           assert len(tum) == 78 and len(set(tum)) == 78, f'pod78_ids: {len(tum)} cift'
           c = os.environ['C'].strip()
-          if os.environ['MOD'] == 'kart': sec, et = [], 'kart'
+          if os.environ['MOD'] in ('kart', 'tani'): sec, et = [], os.environ['MOD']
           elif c == 'TUM78': sec, et = tum, '78'
           elif c == 'TUM77': sec, et = [x for x in tum if x != 'CANCER_LIBRA'], '77'
           else:
@@ -398,6 +398,82 @@ jobs:
       - if: ${{ always() }}
         run: rm -rf /tmp/is /tmp/k /tmp/ref /tmp/o ~/.config/rclone
 
+  tani:
+    # No Names kapi a tanisi (Serdar 29 Kas "Ok"; docs/standart499/PLAN_NONAME_TANI.md). Sentetik girdi (burc adlari / ornek isim), musteri
+    # verisi YOK. noname isiyle ayni motor (d2b414ee + halka_yama, MB 11x14). Poster Drive'a YAZILMAZ: yalniz KAPI.json + TANI.json + isi haritasi.
+    needs: plan
+    if: ${{ inputs.mod == 'tani' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - {ad: "CL_HD1", cift: "CANCER_LIBRA", i1: "CANCER", i2: "LIBRA", hd: "1"}
+          - {ad: "CL_HD0", cift: "CANCER_LIBRA", i1: "CANCER", i2: "LIBRA", hd: "0"}
+          - {ad: "CL_EMILY_SERDAR_HD1", cift: "CANCER_LIBRA", i1: "EMILY", i2: "SERDAR", hd: "1"}
+          - {ad: "CANCER_LEO_HD1", cift: "CANCER_LEO", i1: "CANCER", i2: "LEO", hd: "1"}
+    name: tani ${{ matrix.v.ad }}
+    env: {CIFT: "${{ matrix.v.cift }}", OLCU: "11x14", RENK: "MIDNIGHT_BLUE", TESLIM_TUR: "baski", VAD: "${{ matrix.v.ad }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: "d2b414ee270ec029bd5abcef4a6535414ae7d1e1", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+      - name: rclone (motor SISTEM python3 ile)
+        run: |
+          echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Kaynak + motor ortami + halka_yama (noname isiyle ayni)
+        run: |
+          [ -n "$CIFT" ] || { echo "::error::cift bos"; exit 1; }
+          K="gdrive,root_folder_id=1ZQGR0fI0HQNq1D2Lbmr2qlkNVbD8jRyD:"; P="gdrive,root_folder_id=1E-vvy7BVE2C2VEuRDoVUf6g9PZpvh5-H:"
+          mkdir -p /tmp/k /tmp/ref
+          rclone copy "$K" /tmp/k --include "${CIFT}_ana.png" --include "${CIFT}_ana.png.json" --include "${CIFT}_std_alfa.npz" --include "ek/**"
+          rclone copy "$P" /tmp/ref --include "${CIFT}_7200x10800.jpg"
+          [ -s "/tmp/k/${CIFT}_ana.png" ] && [ -s "/tmp/ref/${CIFT}_7200x10800.jpg" ] || { echo "::error::kaynak eksik"; exit 1; }
+          sudo mkdir -p /home/claude/ao/KANIT /home/claude/motor_klon/motor && sudo chown -R "$USER" /home/claude
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt" /home/claude/blender
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/font" /home/claude/motor_klon/motor/font
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/ref" /home/claude/ref
+          "$SYS_PY" -m venv /home/claude/blender/venv
+          /home/claude/blender/venv/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
+          ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
+          bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
+      - name: Uret + kapi + tani (yalniz olcu)
+        env: {HALKA_DUZELT: "${{ matrix.v.hd }}", I1: "${{ matrix.v.i1 }}", I2: "${{ matrix.v.i2 }}"}
+        run: |
+          mkdir -p _o/dal
+          M=$(printf %s 'Two Signs, One Story' | base64)
+          /home/claude/blender/venv/bin/python /home/claude/blender/siparis_uret.py "$CIFT" "$I1" "$I2" "$M" "/tmp/k/${CIFT}_ana.png" /tmp/is > /tmp/uret.log 2>&1 || { tail -30 /tmp/uret.log; exit 1; }
+          KRC=0
+          REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json "_o/dal/KAPI_${VAD}.json" > /dev/null 2>&1 || KRC=1
+          echo "siparis_kapi cikis $KRC (tani: FAIL beklenebilir)"
+          /home/claude/blender/venv/bin/python scripts/galeri_yeni_altin/noname_tani.py --is /tmp/is --ref /tmp/ref/${CIFT}_7200x10800.jpg \
+            --json "_o/dal/TANI_${VAD}.json" --isi "_o/dal/ISI_${VAD}.png"
+          python3 -c "import json,sys; k=json.load(open(sys.argv[1])); print('KAPI_A', json.dumps(k.get('a'), default=str)[:400])" "_o/dal/KAPI_${VAD}.json"
+          rclone copy _o/dal "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: gya_tani_${{ matrix.v.ad }}
+          path: _o/dal/
+          retention-days: 7
+          if-no-files-found: ignore
+      - if: ${{ always() }}
+        run: rm -rf /tmp/is /tmp/k /tmp/ref ~/.config/rclone
+
   kart78:
     # Serdar 29 Kas: 78 cift W02 / W03 / W05 (kart78.py cift; her cift ayri, biri DUR olsa digerleri surer) + ORTAK W04 (grup 0'da)
     needs: plan
@@ -542,7 +618,7 @@ jobs:
         run: rm -rf ~/.config/rclone
 
   ozet:
-    needs: [plan, is, kart, noname, kart78]
+    needs: [plan, is, kart, noname, kart78, tani]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -580,6 +656,22 @@ jobs:
                                                        d.get('mesaj_iou_min'), d.get('yedek_damga'), d.get('ci_damga'))))
           if os.environ['MOD'] == 'kart':
               sat.append(f"kart: {'KART_OZET.json var' if os.path.exists('_a/KART_OZET.json') else 'KART_OZET.json YOK (kart isi FAIL)'}")
+          if os.environ['MOD'] == 'tani':
+              T = {}
+              for f in sorted(glob.glob('_a/TANI_*.json')):
+                  T[os.path.basename(f)[5:-5]] = json.load(open(f))
+              sat = [f"# NONAME KAPI A TANISI (kosu {os.environ['GITHUB_RUN_ID']}; yalniz olcu, poster yazilmadi)", '',
+                     'varyant | ana_ort | ham_ana_ort | sembol db / pay | kenar db / pay | zemin db / pay | isaretli ort RGB | KAPI a (siparis_kapi)',
+                     '---|---|---|---|---|---|---|---']
+              for v in ('CL_HD1', 'CL_HD0', 'CL_EMILY_SERDAR_HD1', 'CANCER_LEO_HD1'):
+                  t = T.get(v)
+                  if not t:
+                      sat.append(f'{v} | TANI yok | | | | | |'); continue
+                  try: ka = json.load(open(f'_a/KAPI_{v}.json')).get('a') or {}
+                  except Exception: ka = {}
+                  b = t['bolge']
+                  sat.append(' | '.join(str(x) for x in (v, t['ana_ort'], t['ham_ana_ort'], *[f"{b[k]['db_ort']} / {b[k]['toplam_pay']}" for k in ('sembol', 'kenar', 'zemin')],
+                                                         t['isaretli_ort_rgb'], f"ana_ort {ka.get('ana_ort')} p999 {ka.get('ana_p999')} PASS {ka.get('PASS')}")))
           if os.environ['MOD'] == 'kart78':
               sec = [c for g in json.loads(os.environ['GRUP'])['g'] for c in g['ciftler'].split(',') if c]
               d = {c: (open(f'_a/{c}.durum').read().strip() if os.path.exists(f'_a/{c}.durum') else f'{c} | DUR | | | | | | durum dosyasi yok') for c in sec}
