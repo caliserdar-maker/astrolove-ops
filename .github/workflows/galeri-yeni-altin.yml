@@ -10,13 +10,14 @@ name: galeri-yeni-altin
 # DUR olan ciftin yeni/ gorselleri Drive'a YAZILMAZ (yalniz json / pafta / HATA). Cikti: OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>_<deneme>/ +
 #   OFIS/GALERI_YENI_ALTIN/DURUM_<77|78|kosu>.md (+ DURUM_<kosu>.md kopyasi); standart-499-ornek dalina docs/standart499/kosu_<kosu>/ (ozet isi).
 # mod: liste (Drive listesi + dosya sayisi kapisi, uretim yok) | uret | kart (CL kart ornekleri W02, C1-C3 (scripts/kart_standart/kartlar.py) +
-#   No Names ornek posteri (noname isi, mevcut siparis motoru; KARARLAR_116)).
+#   No Names ornek posteri (noname isi, mevcut siparis motoru; KARARLAR_116)) | kart78 (Serdar 29 Kas onayi: 78 cift W02 / W03 / W05 +
+#   ORTAK W04 "Choose Your Format"; scripts/kart_standart/kart78.py; Drive OFIS/GALERI_YENI_ALTIN/KART78/<kosu>/).
 permissions:
   contents: read
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "liste | uret | kart", required: true, default: "liste"}
+      mod: {description: "liste | uret | kart | kart78", required: true, default: "liste"}
       ciftler: {description: "virgullu cift listesi | TUM78 | TUM77 (kart modunda kullanilmaz)", required: true, default: "CANCER_LIBRA"}
       galeri_damga: {description: "TEMP/POSTER_GALERI_V11/<damga> (W01, W07-W10)", required: true, default: "20261029_103607"}
       kart_kosu: {description: "TEMP/POSTER_GALERI_V11/<damga>/W02_W06/<kosu> (W03, W06)", required: true, default: "40879133310"}
@@ -32,11 +33,12 @@ jobs:
     outputs:
       matris: ${{ steps.p.outputs.matris }}
       etiket: ${{ steps.p.outputs.etiket }}
+      grup: ${{ steps.p.outputs.grup }}
     steps:
       - name: Girdi kapisi
         env: {MOD: "${{ inputs.mod }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", PR: "${{ inputs.paralel }}", DK: "${{ inputs.d_kosu }}"}
         run: |
-          [[ "$MOD" =~ ^(liste|uret|kart)$ ]] || { echo "::error::mod"; exit 1; }
+          [[ "$MOD" =~ ^(liste|uret|kart|kart78)$ ]] || { echo "::error::mod"; exit 1; }
           [[ "$G" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::galeri_damga"; exit 1; }
           [[ "$W" =~ ^[0-9]+$ ]] || { echo "::error::kart_kosu"; exit 1; }
           [[ "$DK" =~ ^[0-9]+(_[0-9]+)?$ ]] || { echo "::error::d_kosu"; exit 1; }
@@ -51,20 +53,22 @@ jobs:
           assert len(tum) == 78 and len(set(tum)) == 78, f'pod78_ids: {len(tum)} cift'
           c = os.environ['C'].strip()
           if os.environ['MOD'] == 'kart': sec, et = [], 'kart'
+          elif os.environ['MOD'] == 'kart78': sec, et = tum, 'kart78'
           elif c == 'TUM78': sec, et = tum, '78'
           elif c == 'TUM77': sec, et = [x for x in tum if x != 'CANCER_LIBRA'], '77'
           else:
               sec = [x.strip() for x in c.split(',') if x.strip()]; et = os.environ['GITHUB_RUN_ID']
               bil = [x for x in sec if x not in tum]
               assert sec and not bil and len(set(sec)) == len(sec), f'bilinmeyen / tekrar cift: {bil}'
-          print('matris=' + json.dumps({'cift': sec or ['YOK']}))
+          print('matris=' + json.dumps({'cift': (sec if os.environ['MOD'] != 'kart78' else []) or ['YOK']}))
+          print('grup=' + json.dumps({'g': [{'no': i, 'ciftler': ','.join(sec[i::8])} for i in range(8)]}))
           print('etiket=' + et)
           print(f'{len(sec)} cift', file=sys.stderr)
           EOF
 
   is:
     needs: plan
-    if: ${{ inputs.mod != 'kart' }}
+    if: ${{ inputs.mod == 'liste' || inputs.mod == 'uret' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -353,8 +357,91 @@ jobs:
       - if: ${{ always() }}
         run: rm -rf /tmp/is /tmp/k /tmp/ref /tmp/o ~/.config/rclone
 
+  kart78:
+    # Serdar 29 Kas: 78 cift W02 / W03 / W05 (kart78.py cift; her cift ayri, biri DUR olsa digerleri surer) + ORTAK W04 (grup 0'da)
+    needs: plan
+    if: ${{ inputs.mod == 'kart78' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.plan.outputs.grup) }}
+    name: kart78 g${{ matrix.g.no }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: kapak-ci-ref-20261029, path: _kes, sparse-checkout: ref/kapak_ci}
+      - uses: actions/checkout@v4
+        with: {ref: kupa-printful-sonuc, path: _sem, sparse-checkout: kupa_uretim/sembol}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ortam (Pillow 11.0.0 + raqm)
+        run: |
+          sudo apt-get install -y -qq libfribidi0 >/dev/null
+          pip install -q pillow==11.0.0 numpy==2.1.3
+          python3 -c "from PIL import features, __version__; assert features.check('raqm') and __version__ == '11.0.0'; print('pillow', __version__, 'raqm')"
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Kartlar (cift basina; DUR cift atlanir, raporlanir)
+        env: {L: "${{ matrix.g.ciftler }}", NO: "${{ matrix.g.no }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", DK: "${{ inputs.d_kosu }}"}
+        run: |
+          [ -n "$L" ] || { echo "::error::grup bos"; exit 1; }
+          T="gdrive:ASTROLOVE/TEMP"; O="gdrive:OFIS/GALERI_YENI_ALTIN/KART78/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          mkdir -p _k _o/dal
+          rclone copyto "$T/P1G_W05_20261106_090016/MANIFEST_W05.csv" _k/MANIFEST_W05.csv
+          if [ "$NO" = 0 ]; then
+            ORC=0
+            rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/KART_ORNEK/46180625507_1/KART_C1_W04_FORMAT_3_FORMAT.jpg" _k/ONAYLI_C1.jpg || ORC=1
+            if [ "$ORC" = 0 ]; then python3 scripts/kart_standart/kart78.py ortak --onayli-c1 _k/ONAYLI_C1.jpg --out _o/ORTAK > _o/ORTAK.log 2>&1 || ORC=1; fi
+            tail -2 _o/ORTAK.log || true
+            if [ "$ORC" = 0 ]; then rclone copy _o/ORTAK "$O/ORTAK" -q; cp _o/ORTAK/ONCE_SONRA_ORTAK_W04.jpg _o/ORTAK/KART_OZET_ORTAK.json _o/dal/; echo PASS > _o/dal/ORTAK.durum
+            else echo "DUR $(tail -1 _o/ORTAK.log | cut -c1-200)" > _o/dal/ORTAK.durum; fi
+          fi
+          for C in ${L//,/ }; do
+            AB=$(C="$C" python3 -c "import csv,os; r=next(r for r in csv.DictReader(open('data/pod/pod78_ids.csv')) if r['cift']==os.environ['C']); print(r['a'], r['b'])")
+            A=${AB% *}; B=${AB#* }
+            D="_o/$C"; mkdir -p "$D"; RC=0
+            rclone copyto "$T/POSTER_GALERI_V11/$G/W02_W06/$W/${C}_W02_SEMBOL.jpg" "_k/${C}_W02.jpg" || RC=1
+            if [ "$C" = CANCER_LIBRA ]; then TB="gdrive:OFIS/GALERI_YENI_ALTIN/CANCER_LIBRA/$DK/yeni/CANCER_LIBRA_W03_KISISEL_YENI_TUM_ALTIN.jpg"; TT=yeni_altin
+            else TB="$T/POSTER_GALERI_V11/$G/W02_W06/$W/${C}_W03_KISISEL.jpg"; TT=eski_altin_v11; fi
+            rclone copyto "$TB" "_k/${C}_W03.jpg" || RC=1
+            if [ "$RC" = 0 ]; then
+              python3 scripts/kart_standart/kart78.py cift --cift "$C" --a "$A" --b "$B" --ci "_kes/ref/kapak_ci/CI_${C}.png" \
+                --sembol "_sem/kupa_uretim/sembol/$C" --w02-asil "_k/${C}_W02.jpg" --w03-taban "_k/${C}_W03.jpg" \
+                --w05-manifest _k/MANIFEST_W05.csv --out "$D" > "$D/LOG.txt" 2>&1 || RC=1
+            fi
+            if [ "$RC" = 0 ]; then DUR=PASS; else DUR="DUR $(tail -1 "$D/LOG.txt" 2>/dev/null | cut -c1-200)"; fi
+            echo "$C | $DUR | W03 taban: $TT" | tee "_o/dal/${C}.durum"
+            rclone copy "$D" "$O/$C" -q
+            [ ! -f "$D/KART_OZET_${C}.json" ] || cp "$D/KART_OZET_${C}.json" _o/dal/
+            if [ "$C" = CANCER_LIBRA ] && [ "$RC" = 0 ]; then cp "$D"/ONCE_SONRA_*.jpg _o/dal/; fi
+            rm -f "_k/${C}_W02.jpg" "_k/${C}_W03.jpg"
+          done
+          echo "grup $NO: $(grep -c PASS _o/dal/*.durum) PASS / $(ls _o/dal/*.durum | wc -l)"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: gya_kart78_g${{ matrix.g.no }}
+          path: _o/dal/
+          retention-days: 7
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone
+
   ozet:
-    needs: [plan, is, kart, noname]
+    needs: [plan, is, kart, noname, kart78]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -393,11 +480,19 @@ jobs:
                                                        '; '.join(f'{k}: {v}' for k, v in (d.get('kaynak_dogrulama') or {}).items()) + f" ({d.get('ci_damga')})")))
           if os.environ['MOD'] == 'kart':
               sat.append(f"kart: {'KART_OZET.json var' if os.path.exists('_a/KART_OZET.json') else 'KART_OZET.json YOK (kart isi FAIL)'}")
+          if os.environ['MOD'] == 'kart78':
+              import csv
+              tum = [r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))]
+              d = {c: (open(f'_a/{c}.durum').read().strip() if os.path.exists(f'_a/{c}.durum') else f'{c} | DUR durum dosyasi yok | ') for c in tum}
+              npass = sum(1 for v in d.values() if '| PASS |' in v)
+              o = open('_a/ORTAK.durum').read().strip() if os.path.exists('_a/ORTAK.durum') else 'DUR durum dosyasi yok'
+              sat = [f"# KART78 DURUM (kosu {os.environ['GITHUB_RUN_ID']})", '', f'ORTAK W04 (Choose Your Format): {o}',
+                     f'cift: {len(tum)}, PASS: {npass}', '', 'cift | durum | W03 taban', '---|---|---'] + list(d.values())
           open('_a/DURUM.md', 'w').write('\n'.join(sat) + '\n')
           print('\n'.join(sat[:3]))
           EOF
       - name: rclone + Drive (OFIS/GALERI_YENI_ALTIN/DURUM_<etiket>.md)
-        if: ${{ inputs.mod == 'uret' }}
+        if: ${{ inputs.mod == 'uret' || inputs.mod == 'kart78' }}
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
