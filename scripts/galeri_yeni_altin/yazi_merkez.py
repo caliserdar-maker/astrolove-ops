@@ -5,7 +5,7 @@ Poster kutusu basina:
   HALKA: kutuya gore genis (>= 0.45 kutu eni) ve ince (doluluk < 0.05) en genis bilesen + ayni cembere oturan ince parcalar -> cember uydurma (Kasa) -> 2 tur ayiklama -> cx;
   SEMBOL: halka disi en buyuk alanli bilesen; YAZI SATIRLARI: sembol altindaki bilesenler y cakismasiyla satirlara; satir alani < %0.4 sembol
   alani olan satirlar (yildiz) atilir; satir icinde yukseklik < 0.4 satir en buyugu bilesenler (yildiz, nokta) merkez hesabina girmez.
-  Satir 0 = burc isaretleri, satir 1 = isimler (+ sonsuz), son satirlar = mesaj.
+  Harf satiri = en az 4 bilesen (yildiz satirlari 1-2). Son harf satiri = mesaj, sondan ikinci = isimler (+ sonsuz); ustundekiler burc isaretleri (bir isaret birden cok satira bolunebilir).
 Cikti: her kutu icin halka_cx, isimler / mesaj merkez_x ve sapma (merkez - halka_cx) px; kutu eni ile oran.
 Kullanim: python yazi_merkez.py --girdi DIR --is IS.json [--ek _YENI_TUM_ALTIN.jpg] --rapor YAZI_MERKEZ.json
 """
@@ -74,14 +74,20 @@ def olc(crop):
         return dict(hata=f'yazi satiri {len(sat)} < 3', halka=[round(cx, 1), round(cy, 1), round(r, 1)])
 
     def merkez(ids):
-        hm = max(st[i, 3] for i in ids)
-        k = [i for i in ids if st[i, 3] >= 0.4 * hm]
+        # yildiz / nokta ayiklama: alan < %25 satir ortanca alani VE yukseklik < %60 en buyuk (kucuk harf "n" gibi x-yuksekligi harfler
+        # alan olcutuyle kalir; LIBRA_VIRGO W09 olcumunde yalniz yukseklik olcutu son "n"yi dusurmustu: -19.9 px hatali)
+        hm = max(st[i, 3] for i in ids); am = float(np.median([st[i, 4] for i in ids]))
+        k = [i for i in ids if st[i, 4] >= 0.25 * am or st[i, 3] >= 0.6 * hm]
         x0 = min(st[i, 0] for i in k); x1 = max(st[i, 0] + st[i, 2] for i in k)
         y0 = min(st[i, 1] for i in k); y1 = max(st[i, 1] + st[i, 3] for i in k)
         return (x0 + x1) / 2, [int(x0), int(y0), int(x1), int(y1)], len(ids) - len(k)
 
     r_ = dict(halka=[round(cx, 1), round(cy, 1), round(r, 1)], kutu_eni=w, satir=len(sat))
-    for ad, ids in (('isimler', sat[1]['i']), ('mesaj', [i for q in sat[2:] for i in q['i']])):
+    # isimler = sondan ikinci HARF satiri (>= 4 bilesen), mesaj = son harf satiri (burc isareti iki satira bolunebiliyor: Kova dalgalari, AQUARIUS_LIBRA W06 k3)
+    yazi = [q for q in sat if len(q['i']) >= 4]          # harf satirlari; yildiz satirlari 1-2 bilesen
+    if len(yazi) < 2:
+        return dict(hata=f'yazi satiri {len(yazi)} < 2', halka=[round(cx, 1), round(cy, 1), round(r, 1)])
+    for ad, ids in (('isimler', yazi[-2]['i']), ('mesaj', yazi[-1]['i'])):
         mx, kt, atl = merkez(ids)
         r_[ad] = dict(merkez_x=round(mx, 1), sapma=round(mx - cx, 1), sapma_oran=round((mx - cx) / w, 4), kutu=kt, atlanan_kucuk=atl)
     return r_

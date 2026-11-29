@@ -15,6 +15,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--is', dest='is_dir', required=True); ap.add_argument('--ref', required=True)
     ap.add_argument('--json', required=True); ap.add_argument('--isi', default='')
+    ap.add_argument('--onizle', default='', help='onek: <onek>_SEMBOL_1E1.jpg (sembol bolgesi 1:1, eski sol yeni sag) + <onek>_TAM.jpg (tam kart)')
     a = ap.parse_args(argv)
     s = json.load(open(os.path.join(a.is_dir, 'siparis.json'))); c = s['cift']; b1, b2 = c.split('_')
     son = os.path.join(a.is_dir, f"AstroLoveArt_{b1.capitalize()}_{b2.capitalize()}.jpg")
@@ -65,6 +66,15 @@ def main(argv=None):
         k = 1600 / max(db.shape)
         im = cv2.resize(np.clip(db * 60, 0, 255).astype(np.uint8), (int(db.shape[1] * k), int(db.shape[0] * k)), interpolation=cv2.INTER_AREA)
         Image.fromarray(im).save(a.isi)
+    if a.onizle:
+        # Merkez 29 Kas: CL onayli eski hali (REF standart poster) ile yeni (No Names) yan yana; sembol 1:1 yakin + tam kart (<= 1200 px)
+        cy_, cx_ = (y0 + y1) // 2, (x0 + x1) // 2; hw = 290
+        Rt = Image.open(a.ref).convert('RGB'); Pt = Image.open(son).convert('RGB')
+        kb = (cx_ - hw, cy_ - hw, cx_ + hw, cy_ + hw)
+        im = Image.new('RGB', (4 * hw + 10, 2 * hw), (255, 255, 255)); im.paste(Rt.crop(kb), (0, 0)); im.paste(Pt.crop(kb), (2 * hw + 10, 0))
+        im.save(a.onizle + '_SEMBOL_1E1.jpg', quality=90)
+        t1, t2 = Rt.resize((390, 585), Image.LANCZOS), Pt.resize((390, 585), Image.LANCZOS)
+        im = Image.new('RGB', (790, 585), (255, 255, 255)); im.paste(t1, (0, 0)); im.paste(t2, (400, 0)); im.save(a.onizle + '_TAM.jpg', quality=90)
     print('TANI', json.dumps(r, ensure_ascii=False)[:600], flush=True)
     return 0
 
