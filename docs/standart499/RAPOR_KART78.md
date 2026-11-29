@@ -161,3 +161,37 @@ cikti_kapi kodunu kullanir. Karar (Merkez / Serdar):
     (HALKA_REF, kapi b) farki; esik 78 W03 + W06-W09 verisinde olculur. Yazi ogelerinde IoU aramasi yatayda sinirlanir mi (CL ~5 px degisir) ayri karar.
  b) W06-W09 toplu uretim, onaylanan ornekle AYNI kodla (d2ccae59: W03 duzeltmesi ve kapi d yok) simdi kosulur; W06-W09 mesaji uzun oldugu icin
     yildiz kaymasi bu ornekte gorulmedi, 77 ciftte olculmedi. W03 duzeltmesi (a) bitince ayrica.
+
+# Merkez 29 Kas kararlari (b) + (a) + No Names: sonuc -> DUR
+## (b) W06-W09 77 cift toplu uretim (Serdar onayli ARIES_CANCER ornegiyle AYNI kod d2ccae59; dal gya-uret-d2ccae59 = main'deki d2ccae59)
+Kosu 46254432101 (TUM78, isle W06-W09, emily_james; yedek 20261129_070727). Etsy yazimi YOK.
+70 PASS (tam boy: Drive OFIS/GALERI_YENI_ALTIN/<CIFT>/46254432101_1/yeni/*_YENI_TUM_ALTIN.jpg), 8 DUR:
+ - 6 baslik bolge kenari 0 px (uzun ad, W07): AQUARIUS_CAPRICORN, AQUARIUS_SAGITTARIUS, CAPRICORN_CAPRICORN, CAPRICORN_SAGITTARIUS,
+   SAGITTARIUS_SAGITTARIUS, SAGITTARIUS_SCORPIO.
+ - 2 yanlis satir atamasi (ayri liste, elle bakilacak): ARIES_LIBRA, LIBRA_TAURUS (cikti OCR kapisi EMILY / JAMES bulamadi).
+Uc degerler (OLCUM_TUM, yeni / eski genislik; 468 kutu): isimler 0.991-1.119 (en yuksek ARIES_LEO W06 / W07 1.12, LIBRA_TAURUS 1.12),
+mesaj 0.932-1.090 (en yuksek ARIES_LEO, GEMINI_VIRGO 1.09), sembol 0.933-1.046. Onayli CL / ARIES_CANCER: isimler 1.04-1.05, mesaj 1.02-1.03.
+Asimetrik sembollu ciftlerde (olcek sembolden) isim / mesaj %9-12 buyuk: gozle bakilmali.
+
+## (a) Bagimsiz goruntu olcusu (scripts/galeri_yeni_altin/yazi_merkez.py, main 0a14d739; olc modu)
+Olcu: cikti ve galeri goruntusunde isim / mesaj yazi merkezi - goruntuden bulunan halka merkezi (degistir ic degeri kullanilmaz); fark = cikti - galeri.
+| olcum | kosu | sonuc |
+|---|---|---|
+| bilinen PASS: onayli ornek CL + ARIES_CANCER W06-W09 (46241025001) | 46255483560 | 24 deger, abs(fark) <= 3.3 px (cikti <= 6.9) |
+| bilinen FAIL: hatali eksenli W03 (46242262860) 4 cift | 46255487866 | fark -6.0 / -27.0 px (ARIES_LEO mesaj -6.0, isimler -10.5 / -27) |
+| toplu W06-W09 (46254432101) 70 cift | 46255589557 | 834 deger: abs(fark) <= 3 px 676, <= 5 px 798, <= 6 px 821 |
+Toplu en uc (abs(fark) > 5 px, galeri olcusu normal): ARIES_LEO W09 mesaj -11.4, AQUARIUS_CANCER W09 isimler -7.0, GEMINI_VIRGO W08 isimler -6.9,
+AQUARIUS_LEO W09 isimler 6.3, SCORPIO_TAURUS W09 isimler 6.2; W09 PW isimlerinde sistematik +5 / +6 (cikti 8-10, galeri 3-4).
+En uc 5 (cikti sapmasi) pafta: dal docs/standart499/kosu_46255589557/OLC_*_W09_PW_k1.jpg (ust galeri, alt cikti); gozle: isimler hafif buyuk.
+Olcum hatasi (galeri tarafi, acik zemin): 5 deger (AQUARIUS_LIBRA / AQUARIUS_PISCES W06 k3 galeri 76 px; CANCER_GEMINI, LIBRA_VIRGO,
+SAGITTARIUS_VIRGO W09 galeri -11 / -20): araca 2. iterasyon gerekir (acik zeminde galeri halka / satir tespiti).
+Kapi d (cikti_kapi.py, dalda bddaa309; main'de DEGIL): abs(cikti - galeri) <= YAZI_FARK_PAY; olculemeyen kutu DUR. Esik adaylari (toplu 834 deger):
+  5.5 px: bilinen PASS (<= 3.3) gecer, bilinen FAIL (>= 6.0) DUR; toplu 23 deger / 19 cift DUR (5'i galeri olcum hatasi).
+  6 px: 13 deger / 11 cift DUR, ama bilinen FAIL ARIES_LEO mesaj (-6.0) sinirda.
+Onerim 5.5 px (bilinen FAIL'in hepsini yakalayan en genis esik); once acik zemin olcum hatasi duzeltilmeli. Karar Serdar / Merkez.
+
+## No Names (kosu 46254753135, sembol ton ayrisimi)
+Sembol bolgesi CL: kazanc R 0.993 / G 0.997 / B 1.001, parlak dilimde R -0.9 seviye (koyulasma <= 1 seviye); HD0 ve HD1'de AYNI (halka duzeltmesinden
+degil, motorun sembol uretiminden). Sembol farkinin buyugu ton degil: uyum sonrasi kalan ortalama 1.4-1.6 seviye (doku / kenar). CANCER_LEO 0.9-1.2.
+Sonuc: CL FAIL = CL'nin yuksek sembol tabani (0.80; LEO 0.51; HD0'da da) + HD1 zemin titresimi (0.19 -> 0.47). Ikisi de gorunur kusur degil
+(1-2 seviye). Kapi onerisi yok (gevsetme Serdar'in); bilgi: gercek CL MB siparisleri ayni nedenle FAIL olabilir (dogrulanmadi).
