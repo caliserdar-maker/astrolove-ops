@@ -1,0 +1,149 @@
+{
+ "a": {
+  "ana_ort": 0.476,
+  "ana_p999": 9,
+  "dis_ort": 0.449,
+  "dis_p999": 9,
+  "kume_px": 1,
+  "kume_esik": 1477,
+  "kalinlik": 54.4,
+  "ham_ana_ort": 2.612,
+  "ham_dis_ort": 2.597,
+  "ortalama": "sigma 2 bulanik fark",
+  "PASS": true
+ },
+ "b": {
+  "dE00": {
+   "kucuk1": 0.08,
+   "kucuk2": 0.09,
+   "sonsuz": 0.04,
+   "isim1": 0.21,
+   "isim2": 0.2,
+   "tagline": 0.14,
+   "cember": 0.11
+  },
+  "en_kotu": 0.21,
+  "PASS": true
+ },
+ "c": {
+  "kucuk1": "CANCER",
+  "kucuk2": "LEO",
+  "beklenen": [
+   "CANCER",
+   "LEO"
+  ],
+  "isim1_solda": true,
+  "kucuk1_isim1_ustunde": true,
+  "PASS": true
+ },
+ "d": {
+  "isim1": {
+   "iou": 1.0,
+   "punto": 405
+  },
+  "isim2": {
+   "iou": 1.0,
+   "punto": 405
+  },
+  "tagline": {
+   "iou": 1.0,
+   "punto": 372
+  },
+  "PASS": true
+ },
+ "e": {
+  "ust": {
+   "adim": 1.211,
+   "komsu": 1.193,
+   "n": 3494,
+   "PASS": true
+  },
+  "alt": {
+   "adim": 1.173,
+   "komsu": 1.217,
+   "n": 3494,
+   "PASS": true
+  },
+  "sol": {
+   "adim": 1.189,
+   "komsu": 1.195,
+   "n": 3755,
+   "PASS": true
+  },
+  "sag": {
+   "adim": 1.245,
+   "komsu": 1.182,
+   "n": 3755,
+   "PASS": true
+  },
+  "PASS": true
+ },
+ "g": {
+  "dosya": "AstroLoveArt_Cancer_Leo_11x14.jpg",
+  "olcu": "11x14",
+  "bayt": 17706873,
+  "mb": 17.71,
+  "boyut": [
+   3300,
+   4200
+  ],
+  "hedef": [
+   3300,
+   4200
+  ],
+  "ornekleme_444": true,
+  "dpi_teslim": [
+   300,
+   300
+  ],
+  "dpi_ana": [
+   300,
+   300
+  ],
+  "halka": 0.0526,
+  "halka_kutular": {
+   "366,117": 0.0526,
+   "1183,3889": 0.0383
+  },
+  "halka_esik": 0.1,
+  "gren": {
+   "kaynak": 0.472,
+   "sigma": 1.622,
+   "kodlama_oncesi": 1.365,
+   "hedef": 1.49
+  },
+  "PASS": true,
+  "sinir_bayt": 100000000
+ },
+ "h": {
+  "bosluk_min": 1186,
+  "icerik_tam": true,
+  "piksel_tam": true,
+  "PASS": true,
+  "bosluk_7200": {
+   "sol": 1186,
+   "ust": 1310,
+   "sag": 1186,
+   "alt": 1206
+  },
+  "yontem": "B"
+ },
+ "i": {
+  "sol": {
+   "sapma": 0.176,
+   "referans": 0.698,
+   "PASS": true
+  },
+  "sag": {
+   "sapma": 0.12,
+   "referans": 0.202,
+   "PASS": true
+  },
+  "PASS": true,
+  "serit": {
+   "uygulanmaz": true,
+   "PASS": true
+  }
+ },
+ "PASS": true
+}
