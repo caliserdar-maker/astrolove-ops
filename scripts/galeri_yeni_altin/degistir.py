@@ -102,7 +102,7 @@ def eski_maske(P, zemin):
     return core, bant, (cx, cy, rr), fz
 
 
-def ogeler(core, h, w):
+def ogeler(core, h, w, halka=None):
     n, lab, st, cen = cv2.connectedComponentsWithStats(core.astype(np.uint8), 8)
     buyuk = st[1:, 4].max()
     A = [i for i in range(1, n) if st[i, 4] >= 0.3 * buyuk]
@@ -122,7 +122,7 @@ def ogeler(core, h, w):
     if len(satir) < 3:
         raise SystemExit(f'DUR: sembol altinda 3 satir yok ({len(satir)})')
     if len(satir) > 3:
-        A, satir = kaynak_satir(A, satir, st, h, sx0, sx1)
+        A, satir = kaynak_satir(A, satir, st, h, halka)
     mx = (sx0 + sx1) / 2
     O = {'sembol': A,
          'burc_a': [i for i in satir[0]['i'] if cen[i, 0] < mx], 'burc_b': [i for i in satir[0]['i'] if cen[i, 0] >= mx],
@@ -130,14 +130,17 @@ def ogeler(core, h, w):
     return O, lab, st
 
 
-def kaynak_satir(A, satir, st, h, sx0, sx1):
-    """Kaynak posterin satir sirasi (KATMAN_BILGI): olcek = galeri sembol eni / kaynak sembol eni, sifir = galeri sembol ustu.
+def kaynak_satir(A, satir, st, h, halka):
+    """Kaynak posterin satir sirasi (KATMAN_BILGI): olcek = galeri halka capi (eski_maske halka_bul) / kaynak halka eni, sifir = galeri
+    sembol ustu. Sembol eni olcek olamaz: kopuk alt cizgi sembolun en genis parcasi olabiliyor (LIBRA_TAURUS W09 PW: 484 / 505 px, 2. deneme).
     Tahmini sembol altina (+ 0.02 h) kadar biten satirlar sembole eklenir; digerleri en yakin tahmini merkeze (burc / isimler / mesaj)
     atanir. Tahminden 0.04 h'den uzak satir, bos oge ya da BILGI yoksa DUR (sessiz yanlis atama yok)."""
     if not BILGI:
         raise SystemExit(f'DUR: sembol altinda {len(satir)} satir ve KATMAN_BILGI yok (kaynak satir sirasi kurulamaz)')
     kb = BILGI['sembol']['kutu_poster']
-    s = (sx1 - sx0) / kb[2]
+    if not halka or not BILGI.get('halka'):
+        raise SystemExit('DUR: kaynak satir sirasi icin halka olcusu yok')
+    s = 2 * halka[2] / BILGI['halka']['kutu_poster'][2]
     sy0 = min(st[i, 1] for i in A)
     yt = lambda ad: sy0 + (BILGI[ad]['kutu_poster'][1] + BILGI[ad]['kutu_poster'][3] / 2 - kb[1]) * s
     tah = {'burc': (yt('burc_a') + yt('burc_b')) / 2, 'isimler': yt('isimler'), 'mesaj': yt('mesaj')}
@@ -245,7 +248,7 @@ EKSEN_PAY = 8
 def isle(P, zemin):
     h, w = P.shape[:2]
     core, bant, halka, fz = eski_maske(P, zemin)
-    O, lab, st = ogeler(core, h, w)
+    O, lab, st = ogeler(core, h, w, halka)
     # oge maskesi: cekirdek bilesenleri + oge kutusu (6 px pay) icinde zeminden ayrilan HER piksel (fz > 12). Soluk / gumus
     # parlak tepeler (sonsuz, S harfi ustu) cekirdege girmiyordu ve ilk denemede eski parca olarak kaldi (28 Kas gozle kontrol).
     pay = max(3, int(0.006 * w))
