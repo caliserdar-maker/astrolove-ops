@@ -1,0 +1,80 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "EMILY",
+  "JAMES",
+  "It Began With a Kiss in the Rain"
+ ],
+ "kutular": [
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "greta archie made for each other",
+   "puan": 1,
+   "dosya": "SCORPIO_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "greta x archie made for each other",
+   "puan": 1,
+   "dosya": "SCORPIO_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "kutu": 2,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "greta eso archie made for each other",
+   "puan": 1,
+   "dosya": "SCORPIO_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "kutu": 3,
+   "zemin": "acik"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "greta eo archie made for each other",
+   "puan": 1,
+   "dosya": "SCORPIO_TAURUS_W07_MB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "greta e archie made for each other",
+   "puan": 1,
+   "dosya": "SCORPIO_TAURUS_W08_DB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "ae vj greta exo archie made for each other",
+   "puan": 1,
+   "dosya": "SCORPIO_TAURUS_W09_PW_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "acik"
+  }
+ ],
+ "hata": [
+  "SCORPIO_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)",
+  "SCORPIO_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg k2: isim yok (beklenen emily / james)",
+  "SCORPIO_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg k3: isim yok (beklenen emily / james)",
+  "SCORPIO_TAURUS_W07_MB_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)",
+  "SCORPIO_TAURUS_W08_DB_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)",
+  "SCORPIO_TAURUS_W09_PW_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)"
+ ],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "emily eco james it began with a kiss in the rain",
+  "puan": 3.0
+ },
+ "durum": "DUR"
+}

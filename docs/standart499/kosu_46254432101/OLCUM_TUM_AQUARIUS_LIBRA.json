@@ -1,0 +1,1093 @@
+{
+ "AQUARIUS_LIBRA_W06_GENEL.jpg": {
+  "posterler": [
+   {
+    "kutu": [
+     523,
+     497,
+     950,
+     1052
+    ],
+    "zemin": "koyu",
+    "halka": [
+     213,
+     222,
+     156
+    ],
+    "zemin_gurultu_std": 6.95,
+    "silinen_px": 23135,
+    "ogeler": {
+     "sembol": {
+      "eski_kutu": [
+       108,
+       149,
+       320,
+       260
+      ],
+      "olcek": 0.1974,
+      "en_boy_orani": [
+       0.1968,
+       0.1979
+      ],
+      "konum": [
+       105,
+       148
+      ],
+      "IoU": 0.905,
+      "kaynak_px": [
+       1077,
+       561
+      ],
+      "cikti_px": [
+       212,
+       111
+      ]
+     },
+     "burc_a": {
+      "eski_kutu": [
+       115,
+       360,
+       166,
+       383
+      ],
+      "olcek": 0.1974,
+      "en_boy_orani": [
+       0.2,
+       0.2091
+      ],
+      "konum": [
+       113,
+       359
+      ],
+      "IoU": 0.726,
+      "kaynak_px": [
+       255,
+       110
+      ],
+      "cikti_px": [
+       51,
+       23
+      ]
+     },
+     "burc_b": {
+      "eski_kutu": [
+       265,
+       354,
+       311,
+       389
+      ],
+      "olcek": 0.1974,
+      "en_boy_orani": [
+       0.2009,
+       0.2011
+      ],
+      "konum": [
+       264,
+       352
+      ],
+      "IoU": 0.615,
+      "kaynak_px": [
+       229,
+       174
+      ],
+      "cikti_px": [
+       46,
+       35
+      ]
+     },
+     "isimler": {
+      "eski_kutu": [
+       109,
+       408,
+       319,
+       428
+      ],
+      "olcek": 0.1974,
+      "en_boy_orani": [
+       0.1887,
+       0.1905
+      ],
+      "konum": [
+       104,
+       408
+      ],
+      "IoU": 0.333,
+      "kaynak_px": [
+       1113,
+       105
+      ],
+      "cikti_px": [
+       210,
+       20
+      ]
+     },
+     "mesaj": {
+      "eski_kutu": [
+       91,
+       474,
+       337,
+       495
+      ],
+      "olcek": 0.1974,
+      "en_boy_orani": [
+       0.1928,
+       0.2019
+      ],
+      "konum": [
+       87,
+       472
+      ],
+      "IoU": 0.367,
+      "kaynak_px": [
+       1276,
+       104
+      ],
+      "cikti_px": [
+       246,
+       21
+      ]
+     },
+     "halka": {
+      "eski_r": 156,
+      "yeni_r_kaynak": 787.8,
+      "olcek": 0.198,
+      "konum": [
+       55,
+       64
+      ],
+      "IoU": 0.38,
+      "eski_banda_dusen_oran": 1.0
+     }
+    }
+   },
+   {
+    "kutu": [
+     1283,
+     497,
+     1710,
+     1052
+    ],
+    "zemin": "koyu",
+    "halka": [
+     213,
+     222,
+     156
+    ],
+    "zemin_gurultu_std": 7.03,
+    "silinen_px": 22920,
+    "ogeler": {
+     "sembol": {
+      "eski_kutu": [
+       108,
+       149,
+       320,
+       260
+      ],
+      "olcek": 0.1974,
+      "en_boy_orani": [
+       0.1968,
+       0.1979
+      ],
+      "konum": [
+       105,
+       148
+      ],
+      "IoU": 0.904,
+      "kaynak_px": [
+       1077,
+       561
+      ],
+      "cikti_px": [
+       212,
+       111
+      ]
+     },
+     "burc_a": {
+      "eski_kutu": [
+       114,
+       360,
+       166,
+       383
+      ],
+      "olcek": 0.1974,
+      "en_boy_orani": [
+       0.2039,
+       0.2091
+      ],
+      "konum": [
+       113,
+       359
+      ],
+      "IoU": 0.734,
+      "kaynak_px": [
+       255,
+       110
+      ],
+      "cikti_px": [
+       52,
+       23
+      ]
+     },
+     "burc_b": {
+      "eski_kutu": [
+       265,
+       354,
+       311,
+       389
+      ],
+      "olcek": 0.1974,
+      "en_boy_orani": [
+       0.2009,
+       0.2011
+      ],
+      "konum": [
+       264,
+       352
+      ],
+      "IoU": 0.603,
+      "kaynak_px": [
+       229,
+       174
+      ],
+      "cikti_px": [
+       46,
+       35
+      ]
+     },
+     "isimler": {
+      "eski_kutu": [
+       108,
+       408,
+       320,
+       429
+      ],
+      "olcek": 0.1974,
+      "en_boy_orani": [
+       0.1905,
+       0.2
+      ],
+      "konum": [
+       103,
+       408
+      ],
+      "IoU": 0.342,
+      "kaynak_px": [
+       1113,
+       105
+      ],
+      "cikti_px": [
+       212,
+       21
+      ]
+     },
+     "mesaj": {
+      "eski_kutu": [
+       90,
+       473,
+       337,
+       494
+      ],
+      "olcek": 0.1974,
+      "en_boy_orani": [
+       0.1936,
+       0.2019
+      ],
+      "konum": [
+       87,
+       472
+      ],
+      "IoU": 0.388,
+      "kaynak_px": [
+       1276,
+       104
+      ],
+      "cikti_px": [
+       247,
+       21
+      ]
+     },
+     "halka": {
+      "eski_r": 156,
+      "yeni_r_kaynak": 787.8,
+      "olcek": 0.198,
+      "konum": [
+       55,
+       64
+      ],
+      "IoU": 0.401,
+      "eski_banda_dusen_oran": 1.0
+     }
+    }
+   },
+   {
+    "kutu": [
+     2043,
+     497,
+     2470,
+     1052
+    ],
+    "zemin": "acik",
+    "halka": [
+     213,
+     220,
+     157
+    ],
+    "zemin_gurultu_std": 2.87,
+    "silinen_px": 27940,
+    "ogeler": {
+     "sembol": {
+      "eski_kutu": [
+       107,
+       146,
+       321,
+       260
+      ],
+      "olcek": 0.201,
+      "en_boy_orani": [
+       0.1987,
+       0.2032
+      ],
+      "konum": [
+       103,
+       145
+      ],
+      "IoU": 0.795,
+      "kaynak_px": [
+       1077,
+       561
+      ],
+      "cikti_px": [
+       214,
+       114
+      ]
+     },
+     "burc_a": {
+      "eski_kutu": [
+       113,
+       359,
+       166,
+       385
+      ],
+      "olcek": 0.201,
+      "en_boy_orani": [
+       0.2078,
+       0.2364
+      ],
+      "konum": [
+       113,
+       359
+      ],
+      "IoU": 0.515,
+      "kaynak_px": [
+       255,
+       110
+      ],
+      "cikti_px": [
+       53,
+       26
+      ]
+     },
+     "burc_b": {
+      "eski_kutu": [
+       265,
+       353,
+       312,
+       392
+      ],
+      "olcek": 0.201,
+      "en_boy_orani": [
+       0.2052,
+       0.2241
+      ],
+      "konum": [
+       265,
+       353
+      ],
+      "IoU": 0.435,
+      "kaynak_px": [
+       229,
+       174
+      ],
+      "cikti_px": [
+       47,
+       39
+      ]
+     },
+     "isimler": {
+      "eski_kutu": [
+       107,
+       408,
+       321,
+       430
+      ],
+      "olcek": 0.201,
+      "en_boy_orani": [
+       0.1923,
+       0.2095
+      ],
+      "konum": [
+       102,
+       409
+      ],
+      "IoU": 0.325,
+      "kaynak_px": [
+       1113,
+       105
+      ],
+      "cikti_px": [
+       214,
+       22
+      ]
+     },
+     "mesaj": {
+      "eski_kutu": [
+       87,
+       473,
+       341,
+       498
+      ],
+      "olcek": 0.201,
+      "en_boy_orani": [
+       0.1991,
+       0.2404
+      ],
+      "konum": [
+       84,
+       474
+      ],
+      "IoU": 0.427,
+      "kaynak_px": [
+       1276,
+       104
+      ],
+      "cikti_px": [
+       254,
+       25
+      ]
+     },
+     "halka": {
+      "eski_r": 157,
+      "yeni_r_kaynak": 787.8,
+      "olcek": 0.1993,
+      "konum": [
+       54,
+       61
+      ],
+      "IoU": 0.164,
+      "eski_banda_dusen_oran": 1.0
+     }
+    }
+   }
+  ],
+  "baslik": null
+ },
+ "AQUARIUS_LIBRA_W07_MB.jpg": {
+  "posterler": [
+   {
+    "kutu": [
+     984,
+     680,
+     2023,
+     2031
+    ],
+    "zemin": "koyu",
+    "halka": [
+     520,
+     540,
+     379
+    ],
+    "zemin_gurultu_std": 4.64,
+    "silinen_px": 98275,
+    "ogeler": {
+     "sembol": {
+      "eski_kutu": [
+       263,
+       364,
+       778,
+       632
+      ],
+      "olcek": 0.4779,
+      "en_boy_orani": [
+       0.4782,
+       0.4777
+      ],
+      "konum": [
+       257,
+       361
+      ],
+      "IoU": 0.893,
+      "kaynak_px": [
+       1077,
+       561
+      ],
+      "cikti_px": [
+       515,
+       268
+      ]
+     },
+     "burc_a": {
+      "eski_kutu": [
+       279,
+       877,
+       406,
+       932
+      ],
+      "olcek": 0.4779,
+      "en_boy_orani": [
+       0.498,
+       0.5
+      ],
+      "konum": [
+       276,
+       874
+      ],
+      "IoU": 0.825,
+      "kaynak_px": [
+       255,
+       110
+      ],
+      "cikti_px": [
+       127,
+       55
+      ]
+     },
+     "burc_b": {
+      "eski_kutu": [
+       645,
+       860,
+       756,
+       947
+      ],
+      "olcek": 0.4779,
+      "en_boy_orani": [
+       0.4847,
+       0.5
+      ],
+      "konum": [
+       642,
+       858
+      ],
+      "IoU": 0.742,
+      "kaynak_px": [
+       229,
+       174
+      ],
+      "cikti_px": [
+       111,
+       87
+      ]
+     },
+     "isimler": {
+      "eski_kutu": [
+       264,
+       993,
+       777,
+       1044
+      ],
+      "olcek": 0.4779,
+      "en_boy_orani": [
+       0.4609,
+       0.4857
+      ],
+      "konum": [
+       253,
+       994
+      ],
+      "IoU": 0.322,
+      "kaynak_px": [
+       1113,
+       105
+      ],
+      "cikti_px": [
+       513,
+       51
+      ]
+     },
+     "mesaj": {
+      "eski_kutu": [
+       220,
+       1152,
+       821,
+       1204
+      ],
+      "olcek": 0.4779,
+      "en_boy_orani": [
+       0.471,
+       0.5
+      ],
+      "konum": [
+       213,
+       1149
+      ],
+      "IoU": 0.36,
+      "kaynak_px": [
+       1276,
+       104
+      ],
+      "cikti_px": [
+       601,
+       52
+      ]
+     },
+     "halka": {
+      "eski_r": 379,
+      "yeni_r_kaynak": 787.8,
+      "olcek": 0.4811,
+      "konum": [
+       135,
+       156
+      ],
+      "IoU": 0.34,
+      "eski_banda_dusen_oran": 1.0
+     }
+    }
+   }
+  ],
+  "baslik": {
+   "bolge": [
+    900,
+    300,
+    2100,
+    470
+   ],
+   "yazi_kutu": [
+    1039,
+    353,
+    1960,
+    438
+   ],
+   "eski_renk": [
+    138.0,
+    98.0,
+    29.0
+   ],
+   "yeni_degrade_ust_orta_alt": [
+    [
+     164.0,
+     124.0,
+     43.0
+    ],
+    [
+     187.0,
+     133.0,
+     37.0
+    ],
+    [
+     151.0,
+     108.0,
+     31.0
+    ]
+   ],
+   "duvar_L": 221.2,
+   "eski_L": 102.1,
+   "yeni_L_ort": 136.6,
+   "yazi_px": 27021
+  }
+ },
+ "AQUARIUS_LIBRA_W08_DB.jpg": {
+  "posterler": [
+   {
+    "kutu": [
+     984,
+     680,
+     2023,
+     2031
+    ],
+    "zemin": "koyu",
+    "halka": [
+     520,
+     540,
+     379
+    ],
+    "zemin_gurultu_std": 4.64,
+    "silinen_px": 95890,
+    "ogeler": {
+     "sembol": {
+      "eski_kutu": [
+       263,
+       364,
+       778,
+       632
+      ],
+      "olcek": 0.4779,
+      "en_boy_orani": [
+       0.4782,
+       0.4777
+      ],
+      "konum": [
+       257,
+       361
+      ],
+      "IoU": 0.893,
+      "kaynak_px": [
+       1077,
+       561
+      ],
+      "cikti_px": [
+       515,
+       268
+      ]
+     },
+     "burc_a": {
+      "eski_kutu": [
+       279,
+       877,
+       403,
+       932
+      ],
+      "olcek": 0.4779,
+      "en_boy_orani": [
+       0.4863,
+       0.5
+      ],
+      "konum": [
+       276,
+       874
+      ],
+      "IoU": 0.818,
+      "kaynak_px": [
+       255,
+       110
+      ],
+      "cikti_px": [
+       124,
+       55
+      ]
+     },
+     "burc_b": {
+      "eski_kutu": [
+       645,
+       861,
+       756,
+       947
+      ],
+      "olcek": 0.4779,
+      "en_boy_orani": [
+       0.4847,
+       0.4943
+      ],
+      "konum": [
+       642,
+       858
+      ],
+      "IoU": 0.744,
+      "kaynak_px": [
+       229,
+       174
+      ],
+      "cikti_px": [
+       111,
+       86
+      ]
+     },
+     "isimler": {
+      "eski_kutu": [
+       263,
+       992,
+       778,
+       1045
+      ],
+      "olcek": 0.4779,
+      "en_boy_orani": [
+       0.4627,
+       0.5048
+      ],
+      "konum": [
+       252,
+       994
+      ],
+      "IoU": 0.337,
+      "kaynak_px": [
+       1113,
+       105
+      ],
+      "cikti_px": [
+       515,
+       53
+      ]
+     },
+     "mesaj": {
+      "eski_kutu": [
+       220,
+       1152,
+       821,
+       1204
+      ],
+      "olcek": 0.4779,
+      "en_boy_orani": [
+       0.471,
+       0.5
+      ],
+      "konum": [
+       212,
+       1148
+      ],
+      "IoU": 0.384,
+      "kaynak_px": [
+       1276,
+       104
+      ],
+      "cikti_px": [
+       601,
+       52
+      ]
+     },
+     "halka": {
+      "eski_r": 379,
+      "yeni_r_kaynak": 787.8,
+      "olcek": 0.4811,
+      "konum": [
+       135,
+       156
+      ],
+      "IoU": 0.357,
+      "eski_banda_dusen_oran": 1.0
+     }
+    }
+   }
+  ],
+  "baslik": {
+   "bolge": [
+    900,
+    300,
+    2100,
+    470
+   ],
+   "yazi_kutu": [
+    1039,
+    353,
+    1960,
+    438
+   ],
+   "eski_renk": [
+    138.0,
+    98.0,
+    29.0
+   ],
+   "yeni_degrade_ust_orta_alt": [
+    [
+     164.0,
+     124.0,
+     43.0
+    ],
+    [
+     187.0,
+     133.0,
+     37.0
+    ],
+    [
+     151.0,
+     108.0,
+     31.0
+    ]
+   ],
+   "duvar_L": 221.2,
+   "eski_L": 102.1,
+   "yeni_L_ort": 136.6,
+   "yazi_px": 27021
+  }
+ },
+ "AQUARIUS_LIBRA_W09_PW.jpg": {
+  "posterler": [
+   {
+    "kutu": [
+     984,
+     680,
+     2023,
+     2031
+    ],
+    "zemin": "acik",
+    "halka": [
+     516,
+     518,
+     449
+    ],
+    "zemin_gurultu_std": 0.98,
+    "silinen_px": 157339,
+    "ogeler": {
+     "sembol": {
+      "eski_kutu": [
+       216,
+       305,
+       820,
+       627
+      ],
+      "olcek": 0.5674,
+      "en_boy_orani": [
+       0.5608,
+       0.574
+      ],
+      "konum": [
+       204,
+       302
+      ],
+      "IoU": 0.779,
+      "kaynak_px": [
+       1077,
+       561
+      ],
+      "cikti_px": [
+       604,
+       322
+      ]
+     },
+     "burc_a": {
+      "eski_kutu": [
+       234,
+       909,
+       384,
+       982
+      ],
+      "olcek": 0.5674,
+      "en_boy_orani": [
+       0.5882,
+       0.6636
+      ],
+      "konum": [
+       230,
+       909
+      ],
+      "IoU": 0.518,
+      "kaynak_px": [
+       255,
+       110
+      ],
+      "cikti_px": [
+       150,
+       73
+      ]
+     },
+     "burc_b": {
+      "eski_kutu": [
+       664,
+       891,
+       796,
+       1000
+      ],
+      "olcek": 0.5674,
+      "en_boy_orani": [
+       0.5764,
+       0.6264
+      ],
+      "konum": [
+       659,
+       890
+      ],
+      "IoU": 0.496,
+      "kaynak_px": [
+       229,
+       174
+      ],
+      "cikti_px": [
+       132,
+       109
+      ]
+     },
+     "isimler": {
+      "eski_kutu": [
+       215,
+       1048,
+       822,
+       1110
+      ],
+      "olcek": 0.5674,
+      "en_boy_orani": [
+       0.5454,
+       0.5905
+      ],
+      "konum": [
+       203,
+       1050
+      ],
+      "IoU": 0.299,
+      "kaynak_px": [
+       1113,
+       105
+      ],
+      "cikti_px": [
+       607,
+       62
+      ]
+     },
+     "mesaj": {
+      "eski_kutu": [
+       159,
+       1232,
+       877,
+       1304
+      ],
+      "olcek": 0.5674,
+      "en_boy_orani": [
+       0.5627,
+       0.6923
+      ],
+      "konum": [
+       149,
+       1234
+      ],
+      "IoU": 0.425,
+      "kaynak_px": [
+       1276,
+       104
+      ],
+      "cikti_px": [
+       718,
+       72
+      ]
+     },
+     "halka": {
+      "eski_r": 449,
+      "yeni_r_kaynak": 787.8,
+      "olcek": 0.57,
+      "konum": [
+       61,
+       61
+      ],
+      "IoU": 0.2,
+      "eski_banda_dusen_oran": 1.0
+     }
+    }
+   }
+  ],
+  "baslik": {
+   "bolge": [
+    900,
+    300,
+    2100,
+    470
+   ],
+   "yazi_kutu": [
+    1039,
+    353,
+    1960,
+    438
+   ],
+   "eski_renk": [
+    138.0,
+    98.0,
+    29.0
+   ],
+   "yeni_degrade_ust_orta_alt": [
+    [
+     164.0,
+     124.0,
+     43.0
+    ],
+    [
+     187.0,
+     133.0,
+     37.0
+    ],
+    [
+     151.0,
+     108.0,
+     31.0
+    ]
+   ],
+   "duvar_L": 221.2,
+   "eski_L": 102.1,
+   "yeni_L_ort": 136.6,
+   "yazi_px": 27021
+  }
+ }
+}

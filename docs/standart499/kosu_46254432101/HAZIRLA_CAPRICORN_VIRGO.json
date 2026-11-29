@@ -1,0 +1,197 @@
+{
+ "cift": "CAPRICORN_VIRGO",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "CAPRICORN_VIRGO_W06_GENEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "8228eb699dd07d60afba6a819aa4675d7078b8f31327392a17a67a9cf45421ad",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "olculen": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "pilot": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "olculen": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "8228eb699dd07d60afba6a819aa4675d7078b8f31327392a17a67a9cf45421ad",
+   "canli": {
+    "dosya": "r6_8764295804.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 12.0,
+    "yumusak_max": 26,
+    "gecti": true,
+    "bilgi_tam_p999": 34.0,
+    "bilgi_tam_max": 117
+   }
+  },
+  "CAPRICORN_VIRGO_W07_MB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "e9f4e53b65a857d1c2f514848f7cd9b1db3c9edbe3c45f3b63bd3df7ef96f391",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r7_8812114789.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 11.0,
+    "yumusak_max": 24,
+    "gecti": true,
+    "bilgi_tam_p999": 27.0,
+    "bilgi_tam_max": 94
+   }
+  },
+  "CAPRICORN_VIRGO_W08_DB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "676267ee410fcf6536ab117d2b43ec9ab4975261acf70e4a975bcaab7379fc16",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r8_8812115739.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 11.0,
+    "yumusak_max": 24,
+    "gecti": true,
+    "bilgi_tam_p999": 25.0,
+    "bilgi_tam_max": 75
+   }
+  },
+  "CAPRICORN_VIRGO_W09_PW.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "52d00f89ba28f5a9796341a18652b9f0e1d3487c24a9b11f1602f4cd10f27221",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r9_8764298452.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 14,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 50
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

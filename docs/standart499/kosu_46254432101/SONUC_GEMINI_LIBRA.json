@@ -1,0 +1,49 @@
+{
+ "cift": "GEMINI_LIBRA",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "GEMINI_LIBRA_W06_GENEL.jpg": [
+   12.0,
+   28,
+   33.0,
+   118
+  ],
+  "GEMINI_LIBRA_W07_MB.jpg": [
+   10.0,
+   24,
+   26.0,
+   92
+  ],
+  "GEMINI_LIBRA_W08_DB.jpg": [
+   12.0,
+   26,
+   26.0,
+   94
+  ],
+  "GEMINI_LIBRA_W09_PW.jpg": [
+   5.0,
+   13,
+   15.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.769,
+ "isimler_iou_min": 0.251,
+ "mesaj_iou_min": 0.249,
+ "halka_iou_min": 0.164
+}

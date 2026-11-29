@@ -1,0 +1,197 @@
+{
+ "cift": "GEMINI_SCORPIO",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "GEMINI_SCORPIO_W06_GENEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "6cf0d47ed759296b6feb101fb281638ed25144ffc3462bc2dad40e2c82b4e7bb",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "olculen": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "pilot": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "olculen": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "6cf0d47ed759296b6feb101fb281638ed25144ffc3462bc2dad40e2c82b4e7bb",
+   "canli": {
+    "dosya": "r6_8812192363.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 12.0,
+    "yumusak_max": 28,
+    "gecti": true,
+    "bilgi_tam_p999": 33.0,
+    "bilgi_tam_max": 117
+   }
+  },
+  "GEMINI_SCORPIO_W07_MB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "9d800ecd2f4ea3152532db3853d0c7a346e087cea49b9677aa265b5ba82d73f8",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r7_8764375596.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 11.0,
+    "yumusak_max": 24,
+    "gecti": true,
+    "bilgi_tam_p999": 27.0,
+    "bilgi_tam_max": 94
+   }
+  },
+  "GEMINI_SCORPIO_W08_DB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "685c75eb7160c24f168adfcaffb084bba3247d85584f611e3b0d8e88504fcaaa",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r8_8812194177.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 11.0,
+    "yumusak_max": 25,
+    "gecti": true,
+    "bilgi_tam_p999": 25.0,
+    "bilgi_tam_max": 82
+   }
+  },
+  "GEMINI_SCORPIO_W09_PW.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "8210d5916477cf9ca703213270359da9fe10ee8a1d71f5c2e0d2b936fe3624ec",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r9_8764377590.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 11,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 46
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

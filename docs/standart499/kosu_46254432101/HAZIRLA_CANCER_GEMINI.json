@@ -1,0 +1,197 @@
+{
+ "cift": "CANCER_GEMINI",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "CANCER_GEMINI_W06_GENEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "532464db371217a7ee9151c0b37e098b744049354f2c5f71102d2ed97b3da2c6",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "olculen": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "pilot": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "olculen": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "532464db371217a7ee9151c0b37e098b744049354f2c5f71102d2ed97b3da2c6",
+   "canli": {
+    "dosya": "r6_8764231580.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 12.0,
+    "yumusak_max": 25,
+    "gecti": true,
+    "bilgi_tam_p999": 32.0,
+    "bilgi_tam_max": 111
+   }
+  },
+  "CANCER_GEMINI_W07_MB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "052f2537740bbcff9d9240df709be304cd6c4ed01d19754bbc1df34cbf60dafb",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r7_8812050379.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 10.0,
+    "yumusak_max": 22,
+    "gecti": true,
+    "bilgi_tam_p999": 25.0,
+    "bilgi_tam_max": 87
+   }
+  },
+  "CANCER_GEMINI_W08_DB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "867cf889ec5c5226f19973d908f9d6ce03b64572bb085319c81ad1770cceee08",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r8_8812051181.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 11.0,
+    "yumusak_max": 23,
+    "gecti": true,
+    "bilgi_tam_p999": 24.0,
+    "bilgi_tam_max": 84
+   }
+  },
+  "CANCER_GEMINI_W09_PW.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "377af4d3687e98f051ce8b5d7c0df6a556562b98cac5a1aef4e350280aefd214",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r9_8764234264.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 10,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 46
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

@@ -1,0 +1,197 @@
+{
+ "cift": "PISCES_VIRGO",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "PISCES_VIRGO_W06_GENEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "22a46ed08a60e2780d55d5d9175d5f81714ad62ce51519bfba605abb4e0b2799",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "olculen": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "pilot": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "olculen": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "22a46ed08a60e2780d55d5d9175d5f81714ad62ce51519bfba605abb4e0b2799",
+   "canli": {
+    "dosya": "r6_8817142031.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 12.0,
+    "yumusak_max": 27,
+    "gecti": true,
+    "bilgi_tam_p999": 33.0,
+    "bilgi_tam_max": 117
+   }
+  },
+  "PISCES_VIRGO_W07_MB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "459e11f7a9c4ae3d5b59b5ed667fb0b8ebe1cc90d3187672e40654709889b124",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r7_8769326020.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 10.0,
+    "yumusak_max": 22,
+    "gecti": true,
+    "bilgi_tam_p999": 25.0,
+    "bilgi_tam_max": 87
+   }
+  },
+  "PISCES_VIRGO_W08_DB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "9b72b6973e3ec22d907edb7c1bfc6f32cf67d36120efc2de307a6069b1734c5d",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r8_8817144097.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 11.0,
+    "yumusak_max": 24,
+    "gecti": true,
+    "bilgi_tam_p999": 25.0,
+    "bilgi_tam_max": 78
+   }
+  },
+  "PISCES_VIRGO_W09_PW.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "d856cfa4d9336c8e4996ce7da6db3dc0fb48bc47ea76ec835446f3d803088297",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r9_8817145253.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 15.0,
+    "bilgi_tam_max": 50
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

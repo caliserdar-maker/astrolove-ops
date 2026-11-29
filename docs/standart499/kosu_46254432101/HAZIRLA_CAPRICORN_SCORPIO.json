@@ -1,0 +1,197 @@
+{
+ "cift": "CAPRICORN_SCORPIO",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "CAPRICORN_SCORPIO_W06_GENEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "bd48a9fe043095a421212dcaff96f52b06ce3b3ccb7d6cfa4e3252a1c2c4ce4a",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "olculen": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "pilot": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "olculen": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "bd48a9fe043095a421212dcaff96f52b06ce3b3ccb7d6cfa4e3252a1c2c4ce4a",
+   "canli": {
+    "dosya": "r6_8764293048.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 12.0,
+    "yumusak_max": 26,
+    "gecti": true,
+    "bilgi_tam_p999": 33.0,
+    "bilgi_tam_max": 114
+   }
+  },
+  "CAPRICORN_SCORPIO_W07_MB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "c502eca057b5dd021e969f8ee0f1b48b9ad56979b4b61fed5986b5ca8695df20",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r7_8764293738.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 11.0,
+    "yumusak_max": 25,
+    "gecti": true,
+    "bilgi_tam_p999": 27.0,
+    "bilgi_tam_max": 96
+   }
+  },
+  "CAPRICORN_SCORPIO_W08_DB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "ae5fcbda12b048a2ff68a43bf361af0ef1c11d8b5aafba4cf96aaefb3aa2462e",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r8_8764294806.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 11.0,
+    "yumusak_max": 23,
+    "gecti": true,
+    "bilgi_tam_p999": 25.0,
+    "bilgi_tam_max": 76
+   }
+  },
+  "CAPRICORN_SCORPIO_W09_PW.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "cfac428f3f3fbe7090a6699c47727b5f72636379f746349a85c140bb532709dd",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r9_8764295656.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 17.0,
+    "bilgi_tam_max": 54
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

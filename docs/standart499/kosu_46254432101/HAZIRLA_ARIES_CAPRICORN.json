@@ -1,0 +1,197 @@
+{
+ "cift": "ARIES_CAPRICORN",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "ARIES_CAPRICORN_W06_GENEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "add041f839b28d11cadaa5bce3947cb2b9ac3b74484be74758a4cec6828c9a27",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "olculen": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "pilot": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "olculen": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "add041f839b28d11cadaa5bce3947cb2b9ac3b74484be74758a4cec6828c9a27",
+   "canli": {
+    "dosya": "r6_8811305241.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 11.0,
+    "yumusak_max": 25,
+    "gecti": true,
+    "bilgi_tam_p999": 30.0,
+    "bilgi_tam_max": 112
+   }
+  },
+  "ARIES_CAPRICORN_W07_MB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "fc9cf36912f368dd3ad7ed2db5b2f9060d94b64eb189b92ece3b7fea96bb4495",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r7_8811306761.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 8.0,
+    "yumusak_max": 19,
+    "gecti": true,
+    "bilgi_tam_p999": 23.0,
+    "bilgi_tam_max": 65
+   }
+  },
+  "ARIES_CAPRICORN_W08_DB.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "a2e0eb46e3ffc8ba600dd0f9eb58c863396c438f50552ab3ce18aac1518c2404",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "olculen": [
+      984,
+      680,
+      2023,
+      2031
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "canli": {
+    "dosya": "r8_8811308233.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 9.0,
+    "yumusak_max": 21,
+    "gecti": true,
+    "bilgi_tam_p999": 23.0,
+    "bilgi_tam_max": 64
+   }
+  },
+  "ARIES_CAPRICORN_W09_PW.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "33d0cdfa94468b2deab54eaee648fe4916a36ba4f8024acbcc2be9469df244d1",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r9_8811309801.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 48
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

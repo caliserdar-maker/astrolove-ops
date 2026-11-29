@@ -1,0 +1,49 @@
+{
+ "cift": "CANCER_SAGITTARIUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "CANCER_SAGITTARIUS_W06_GENEL.jpg": [
+   12.0,
+   26,
+   34.0,
+   122
+  ],
+  "CANCER_SAGITTARIUS_W07_MB.jpg": [
+   11.0,
+   25,
+   27.0,
+   96
+  ],
+  "CANCER_SAGITTARIUS_W08_DB.jpg": [
+   11.0,
+   21,
+   25.0,
+   76
+  ],
+  "CANCER_SAGITTARIUS_W09_PW.jpg": [
+   6.0,
+   11,
+   17.0,
+   48
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.787,
+ "isimler_iou_min": 0.287,
+ "mesaj_iou_min": 0.327,
+ "halka_iou_min": 0.168
+}

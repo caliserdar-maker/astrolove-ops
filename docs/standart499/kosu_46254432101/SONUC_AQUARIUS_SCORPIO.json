@@ -1,0 +1,49 @@
+{
+ "cift": "AQUARIUS_SCORPIO",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "AQUARIUS_SCORPIO_W06_GENEL.jpg": [
+   12.0,
+   31,
+   32.0,
+   116
+  ],
+  "AQUARIUS_SCORPIO_W07_MB.jpg": [
+   9.0,
+   23,
+   24.0,
+   72
+  ],
+  "AQUARIUS_SCORPIO_W08_DB.jpg": [
+   11.0,
+   23,
+   25.0,
+   78
+  ],
+  "AQUARIUS_SCORPIO_W09_PW.jpg": [
+   6.0,
+   12,
+   16.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.772,
+ "isimler_iou_min": 0.252,
+ "mesaj_iou_min": 0.318,
+ "halka_iou_min": 0.16
+}

@@ -1,0 +1,49 @@
+{
+ "cift": "ARIES_SCORPIO",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 11.0,
+ "canli_olcum": {
+  "ARIES_SCORPIO_W06_GENEL.jpg": [
+   11.0,
+   26,
+   30.0,
+   112
+  ],
+  "ARIES_SCORPIO_W07_MB.jpg": [
+   8.0,
+   19,
+   23.0,
+   59
+  ],
+  "ARIES_SCORPIO_W08_DB.jpg": [
+   9.0,
+   22,
+   22.0,
+   64
+  ],
+  "ARIES_SCORPIO_W09_PW.jpg": [
+   5.0,
+   11,
+   16.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.792,
+ "isimler_iou_min": 0.283,
+ "mesaj_iou_min": 0.342,
+ "halka_iou_min": 0.161
+}

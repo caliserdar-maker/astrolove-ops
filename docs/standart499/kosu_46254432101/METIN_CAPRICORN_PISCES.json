@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "PIPER",
+  "COLE",
+  "Still My Favorite"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "piper g cole still my favorite",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

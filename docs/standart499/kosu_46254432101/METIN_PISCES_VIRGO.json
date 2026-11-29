@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "NOEL",
+  "HARPER",
+  "Love in Every Season"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "noel q harper love in every season",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

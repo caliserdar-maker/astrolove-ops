@@ -1,0 +1,49 @@
+{
+ "cift": "LEO_LEO",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "LEO_LEO_W06_GENEL.jpg": [
+   13.0,
+   25,
+   34.0,
+   115
+  ],
+  "LEO_LEO_W07_MB.jpg": [
+   11.0,
+   24,
+   27.0,
+   92
+  ],
+  "LEO_LEO_W08_DB.jpg": [
+   11.0,
+   21,
+   24.0,
+   76
+  ],
+  "LEO_LEO_W09_PW.jpg": [
+   5.0,
+   12,
+   13.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.719,
+ "isimler_iou_min": 0.27,
+ "mesaj_iou_min": 0.293,
+ "halka_iou_min": 0.165
+}

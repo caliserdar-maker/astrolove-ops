@@ -1,0 +1,53 @@
+{
+ "cift": "SAGITTARIUS_SCORPIO",
+ "mod": "uret",
+ "durum": "FAIL",
+ "neden": "DUR cikti: SAGITTARIUS_SCORPIO_W07_MB.jpg: baslik yazisi bolge kenarina 0 px (< 10)",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "SAGITTARIUS_SCORPIO_W06_GENEL.jpg": [
+   12.0,
+   27,
+   32.0,
+   119
+  ],
+  "SAGITTARIUS_SCORPIO_W07_MB.jpg": [
+   10.0,
+   22,
+   25.0,
+   87
+  ],
+  "SAGITTARIUS_SCORPIO_W08_DB.jpg": [
+   11.0,
+   25,
+   25.0,
+   75
+  ],
+  "SAGITTARIUS_SCORPIO_W09_PW.jpg": [
+   6.0,
+   11,
+   17.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [
+  "SAGITTARIUS_SCORPIO_W07_MB.jpg: baslik yazisi bolge kenarina 0 px (< 10)",
+  "SAGITTARIUS_SCORPIO_W08_DB.jpg: baslik yazisi bolge kenarina 0 px (< 10)",
+  "SAGITTARIUS_SCORPIO_W09_PW.jpg: baslik yazisi bolge kenarina 0 px (< 10)"
+ ],
+ "sembol_iou_min": 0.772,
+ "isimler_iou_min": 0.284,
+ "mesaj_iou_min": 0.328,
+ "halka_iou_min": 0.166
+}

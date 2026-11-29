@@ -1,0 +1,80 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "EMILY",
+  "JAMES",
+  "It Began With a Kiss in the Rain"
+ ],
+ "kutular": [
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "katie ex frank one life together",
+   "puan": 1,
+   "dosya": "TAURUS_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "katie ee frank one life together",
+   "puan": 1,
+   "dosya": "TAURUS_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "kutu": 2,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "katie eso frank one life together",
+   "puan": 1,
+   "dosya": "TAURUS_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "kutu": 3,
+   "zemin": "acik"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "katie ex frank one life together",
+   "puan": 1,
+   "dosya": "TAURUS_VIRGO_W07_MB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "katie exo frank one life together",
+   "puan": 1,
+   "dosya": "TAURUS_VIRGO_W08_DB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen emily / james)",
+   "ocr": "y ae katie eo frank one life together",
+   "puan": 1,
+   "dosya": "TAURUS_VIRGO_W09_PW_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "acik"
+  }
+ ],
+ "hata": [
+  "TAURUS_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)",
+  "TAURUS_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg k2: isim yok (beklenen emily / james)",
+  "TAURUS_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg k3: isim yok (beklenen emily / james)",
+  "TAURUS_VIRGO_W07_MB_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)",
+  "TAURUS_VIRGO_W08_DB_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)",
+  "TAURUS_VIRGO_W09_PW_YENI_TUM_ALTIN.jpg k1: isim yok (beklenen emily / james)"
+ ],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "emily eco james it began with a kiss in the rain",
+  "puan": 3.0
+ },
+ "durum": "DUR"
+}

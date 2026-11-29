@@ -1,0 +1,49 @@
+{
+ "cift": "ARIES_PISCES",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 11.0,
+ "canli_olcum": {
+  "ARIES_PISCES_W06_GENEL.jpg": [
+   11.0,
+   23,
+   31.0,
+   125
+  ],
+  "ARIES_PISCES_W07_MB.jpg": [
+   8.0,
+   20,
+   23.0,
+   60
+  ],
+  "ARIES_PISCES_W08_DB.jpg": [
+   9.0,
+   22,
+   23.0,
+   71
+  ],
+  "ARIES_PISCES_W09_PW.jpg": [
+   5.0,
+   10,
+   15.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.74,
+ "isimler_iou_min": 0.286,
+ "mesaj_iou_min": 0.334,
+ "halka_iou_min": 0.165
+}

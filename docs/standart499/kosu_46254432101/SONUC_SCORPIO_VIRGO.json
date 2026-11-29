@@ -1,0 +1,49 @@
+{
+ "cift": "SCORPIO_VIRGO",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "SCORPIO_VIRGO_W06_GENEL.jpg": [
+   12.0,
+   27,
+   34.0,
+   120
+  ],
+  "SCORPIO_VIRGO_W07_MB.jpg": [
+   11.0,
+   24,
+   27.0,
+   92
+  ],
+  "SCORPIO_VIRGO_W08_DB.jpg": [
+   11.0,
+   23,
+   25.0,
+   81
+  ],
+  "SCORPIO_VIRGO_W09_PW.jpg": [
+   6.0,
+   12,
+   16.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.757,
+ "isimler_iou_min": 0.268,
+ "mesaj_iou_min": 0.317,
+ "halka_iou_min": 0.161
+}

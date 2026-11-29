@@ -1,0 +1,49 @@
+{
+ "cift": "GEMINI_SAGITTARIUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "GEMINI_SAGITTARIUS_W06_GENEL.jpg": [
+   12.0,
+   30,
+   33.0,
+   121
+  ],
+  "GEMINI_SAGITTARIUS_W07_MB.jpg": [
+   11.0,
+   24,
+   27.0,
+   92
+  ],
+  "GEMINI_SAGITTARIUS_W08_DB.jpg": [
+   12.0,
+   25,
+   26.0,
+   89
+  ],
+  "GEMINI_SAGITTARIUS_W09_PW.jpg": [
+   6.0,
+   12,
+   16.0,
+   48
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.75,
+ "isimler_iou_min": 0.286,
+ "mesaj_iou_min": 0.299,
+ "halka_iou_min": 0.168
+}

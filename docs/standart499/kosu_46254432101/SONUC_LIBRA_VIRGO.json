@@ -1,0 +1,49 @@
+{
+ "cift": "LIBRA_VIRGO",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "LIBRA_VIRGO_W06_GENEL.jpg": [
+   12.0,
+   28,
+   34.0,
+   116
+  ],
+  "LIBRA_VIRGO_W07_MB.jpg": [
+   11.0,
+   25,
+   27.0,
+   96
+  ],
+  "LIBRA_VIRGO_W08_DB.jpg": [
+   11.0,
+   24,
+   25.0,
+   82
+  ],
+  "LIBRA_VIRGO_W09_PW.jpg": [
+   5.0,
+   12,
+   15.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.661,
+ "isimler_iou_min": 0.283,
+ "mesaj_iou_min": 0.316,
+ "halka_iou_min": 0.17
+}

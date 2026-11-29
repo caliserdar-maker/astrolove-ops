@@ -1,0 +1,49 @@
+{
+ "cift": "PISCES_SAGITTARIUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "PISCES_SAGITTARIUS_W06_GENEL.jpg": [
+   12.0,
+   31,
+   32.0,
+   118
+  ],
+  "PISCES_SAGITTARIUS_W07_MB.jpg": [
+   10.0,
+   22,
+   25.0,
+   89
+  ],
+  "PISCES_SAGITTARIUS_W08_DB.jpg": [
+   11.0,
+   24,
+   25.0,
+   79
+  ],
+  "PISCES_SAGITTARIUS_W09_PW.jpg": [
+   6.0,
+   12,
+   16.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.7,
+ "isimler_iou_min": 0.285,
+ "mesaj_iou_min": 0.259,
+ "halka_iou_min": 0.167
+}

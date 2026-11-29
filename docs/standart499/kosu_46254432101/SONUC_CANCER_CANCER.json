@@ -1,0 +1,49 @@
+{
+ "cift": "CANCER_CANCER",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "CANCER_CANCER_W06_GENEL.jpg": [
+   13.0,
+   30,
+   34.0,
+   124
+  ],
+  "CANCER_CANCER_W07_MB.jpg": [
+   10.0,
+   22,
+   25.0,
+   87
+  ],
+  "CANCER_CANCER_W08_DB.jpg": [
+   12.0,
+   25,
+   26.0,
+   93
+  ],
+  "CANCER_CANCER_W09_PW.jpg": [
+   6.0,
+   12,
+   16.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.775,
+ "isimler_iou_min": 0.281,
+ "mesaj_iou_min": 0.352,
+ "halka_iou_min": 0.158
+}

@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "NINA",
+  "MAX",
+  "A Little Love Story"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "nina max a little love story",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

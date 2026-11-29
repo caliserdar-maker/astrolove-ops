@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "ISLA",
+  "LEON",
+  "Our Little Forever"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "isla x leon our little forever",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

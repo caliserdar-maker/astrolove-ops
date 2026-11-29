@@ -1,0 +1,49 @@
+{
+ "cift": "CANCER_SCORPIO",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "CANCER_SCORPIO_W06_GENEL.jpg": [
+   13.0,
+   31,
+   33.0,
+   131
+  ],
+  "CANCER_SCORPIO_W07_MB.jpg": [
+   10.0,
+   21,
+   25.0,
+   85
+  ],
+  "CANCER_SCORPIO_W08_DB.jpg": [
+   12.0,
+   24,
+   27.0,
+   85
+  ],
+  "CANCER_SCORPIO_W09_PW.jpg": [
+   6.0,
+   12,
+   16.0,
+   48
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.781,
+ "isimler_iou_min": 0.275,
+ "mesaj_iou_min": 0.317,
+ "halka_iou_min": 0.163
+}

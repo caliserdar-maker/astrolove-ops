@@ -1,0 +1,49 @@
+{
+ "cift": "LEO_SCORPIO",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "LEO_SCORPIO_W06_GENEL.jpg": [
+   12.0,
+   26,
+   33.0,
+   120
+  ],
+  "LEO_SCORPIO_W07_MB.jpg": [
+   11.0,
+   24,
+   27.0,
+   92
+  ],
+  "LEO_SCORPIO_W08_DB.jpg": [
+   11.0,
+   23,
+   24.0,
+   69
+  ],
+  "LEO_SCORPIO_W09_PW.jpg": [
+   5.0,
+   10,
+   15.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.775,
+ "isimler_iou_min": 0.277,
+ "mesaj_iou_min": 0.333,
+ "halka_iou_min": 0.164
+}

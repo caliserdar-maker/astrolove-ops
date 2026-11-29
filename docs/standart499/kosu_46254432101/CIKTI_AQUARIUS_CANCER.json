@@ -1,0 +1,49 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "dosyalar": {
+  "AQUARIUS_CANCER_W06_GENEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k2_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k3_halka_fark": [
+    0,
+    0,
+    0
+   ]
+  },
+  "AQUARIUS_CANCER_W07_MB.jpg": {
+   "k1_halka_fark": [
+    0,
+    -2,
+    -1
+   ],
+   "baslik_pay": 32
+  },
+  "AQUARIUS_CANCER_W08_DB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "baslik_pay": 32
+  },
+  "AQUARIUS_CANCER_W09_PW.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "baslik_pay": 32
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

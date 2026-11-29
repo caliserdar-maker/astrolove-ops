@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "SKYE",
+  "MARTIN",
+  "Our Quiet Forever"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "skye ce martin our quiet forever",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

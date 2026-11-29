@@ -1,0 +1,49 @@
+{
+ "cift": "CANCER_VIRGO",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "CANCER_VIRGO_W06_GENEL.jpg": [
+   13.0,
+   28,
+   35.0,
+   125
+  ],
+  "CANCER_VIRGO_W07_MB.jpg": [
+   11.0,
+   25,
+   28.0,
+   96
+  ],
+  "CANCER_VIRGO_W08_DB.jpg": [
+   11.0,
+   23,
+   25.0,
+   78
+  ],
+  "CANCER_VIRGO_W09_PW.jpg": [
+   6.0,
+   11,
+   16.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.759,
+ "isimler_iou_min": 0.277,
+ "mesaj_iou_min": 0.333,
+ "halka_iou_min": 0.156
+}

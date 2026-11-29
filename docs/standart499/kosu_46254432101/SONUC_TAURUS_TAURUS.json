@@ -1,0 +1,49 @@
+{
+ "cift": "TAURUS_TAURUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "TAURUS_TAURUS_W06_GENEL.jpg": [
+   12.0,
+   27,
+   33.0,
+   116
+  ],
+  "TAURUS_TAURUS_W07_MB.jpg": [
+   11.0,
+   24,
+   27.0,
+   94
+  ],
+  "TAURUS_TAURUS_W08_DB.jpg": [
+   10.0,
+   24,
+   24.0,
+   68
+  ],
+  "TAURUS_TAURUS_W09_PW.jpg": [
+   5.0,
+   12,
+   16.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.713,
+ "isimler_iou_min": 0.285,
+ "mesaj_iou_min": 0.292,
+ "halka_iou_min": 0.167
+}

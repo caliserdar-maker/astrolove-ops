@@ -1,0 +1,79 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "EMILY",
+  "JAMES",
+  "It Began With a Kiss in the Rain"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily eo james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_AQUARIUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily eo james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_AQUARIUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "kutu": 2,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily eso james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_AQUARIUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "kutu": 3,
+   "zemin": "acik"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily geo james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_AQUARIUS_W07_MB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily co james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_AQUARIUS_W08_DB_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily es james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_AQUARIUS_W09_PW_YENI_TUM_ALTIN.jpg",
+   "kutu": 1,
+   "zemin": "acik"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "emily eco james it began with a kiss in the rain",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

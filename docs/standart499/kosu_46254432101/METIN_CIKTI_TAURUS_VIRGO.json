@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "KATIE",
+  "FRANK",
+  "One Life, Together"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "katie ew frank one life together",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

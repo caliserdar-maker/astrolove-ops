@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "OLIVIA",
+  "NOAH",
+  "Two Hearts, One Home"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "olivia cq noah two hearts one home",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

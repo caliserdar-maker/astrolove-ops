@@ -1,0 +1,49 @@
+{
+ "cift": "ARIES_SAGITTARIUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 10.0,
+ "canli_olcum": {
+  "ARIES_SAGITTARIUS_W06_GENEL.jpg": [
+   10.0,
+   25,
+   30.0,
+   112
+  ],
+  "ARIES_SAGITTARIUS_W07_MB.jpg": [
+   8.0,
+   19,
+   23.0,
+   60
+  ],
+  "ARIES_SAGITTARIUS_W08_DB.jpg": [
+   9.0,
+   21,
+   22.0,
+   65
+  ],
+  "ARIES_SAGITTARIUS_W09_PW.jpg": [
+   5.0,
+   12,
+   16.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.806,
+ "isimler_iou_min": 0.29,
+ "mesaj_iou_min": 0.298,
+ "halka_iou_min": 0.162
+}

@@ -1,0 +1,49 @@
+{
+ "cift": "AQUARIUS_CANCER",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 11.0,
+ "canli_olcum": {
+  "AQUARIUS_CANCER_W06_GENEL.jpg": [
+   11.0,
+   26,
+   31.0,
+   115
+  ],
+  "AQUARIUS_CANCER_W07_MB.jpg": [
+   8.0,
+   20,
+   23.0,
+   60
+  ],
+  "AQUARIUS_CANCER_W08_DB.jpg": [
+   9.0,
+   20,
+   23.0,
+   59
+  ],
+  "AQUARIUS_CANCER_W09_PW.jpg": [
+   6.0,
+   11,
+   16.0,
+   49
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.647,
+ "isimler_iou_min": 0.262,
+ "mesaj_iou_min": 0.296,
+ "halka_iou_min": 0.161
+}

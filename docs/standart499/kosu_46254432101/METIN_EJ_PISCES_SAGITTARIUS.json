@@ -1,0 +1,79 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "EMILY",
+  "JAMES",
+  "It Began With a Kiss in the Rain"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily oc james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "PISCES_SAGITTARIUS_W06_GENEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily oa james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "PISCES_SAGITTARIUS_W06_GENEL.jpg",
+   "kutu": 2,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily c o james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "PISCES_SAGITTARIUS_W06_GENEL.jpg",
+   "kutu": 3,
+   "zemin": "acik"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily xo james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "PISCES_SAGITTARIUS_W07_MB.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "emily q james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "PISCES_SAGITTARIUS_W08_DB.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "lie emily c o james it began with a kiss in the rain",
+   "puan": 3.0,
+   "dosya": "PISCES_SAGITTARIUS_W09_PW.jpg",
+   "kutu": 1,
+   "zemin": "acik"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "emily eco james it began with a kiss in the rain",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

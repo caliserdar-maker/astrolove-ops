@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "TESSA",
+  "HUGO",
+  "Hearts in Harmony"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "tessa exo hugo hearts in harmony",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

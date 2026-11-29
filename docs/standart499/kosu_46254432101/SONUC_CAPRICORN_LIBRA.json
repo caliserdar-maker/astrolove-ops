@@ -1,0 +1,49 @@
+{
+ "cift": "CAPRICORN_LIBRA",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "CAPRICORN_LIBRA_W06_GENEL.jpg": [
+   12.0,
+   26,
+   34.0,
+   113
+  ],
+  "CAPRICORN_LIBRA_W07_MB.jpg": [
+   11.0,
+   27,
+   27.0,
+   92
+  ],
+  "CAPRICORN_LIBRA_W08_DB.jpg": [
+   11.0,
+   25,
+   25.0,
+   80
+  ],
+  "CAPRICORN_LIBRA_W09_PW.jpg": [
+   6.0,
+   12,
+   16.0,
+   54
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.759,
+ "isimler_iou_min": 0.286,
+ "mesaj_iou_min": 0.327,
+ "halka_iou_min": 0.165
+}

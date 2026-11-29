@@ -1,0 +1,49 @@
+{
+ "cift": "GEMINI_TAURUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 11.0,
+ "canli_olcum": {
+  "GEMINI_TAURUS_W06_GENEL.jpg": [
+   11.0,
+   26,
+   32.0,
+   127
+  ],
+  "GEMINI_TAURUS_W07_MB.jpg": [
+   11.0,
+   24,
+   26.0,
+   92
+  ],
+  "GEMINI_TAURUS_W08_DB.jpg": [
+   11.0,
+   23,
+   24.0,
+   78
+  ],
+  "GEMINI_TAURUS_W09_PW.jpg": [
+   5.0,
+   11,
+   15.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.73,
+ "isimler_iou_min": 0.308,
+ "mesaj_iou_min": 0.286,
+ "halka_iou_min": 0.167
+}

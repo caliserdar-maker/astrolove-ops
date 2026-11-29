@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "JACK",
+  "HANNAH",
+  "Still Choosing You"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "jack co hannah still choosing you",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

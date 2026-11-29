@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "JESSE",
+  "PAIGE",
+  "Here's to Us"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "jesse co paige here s to us",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

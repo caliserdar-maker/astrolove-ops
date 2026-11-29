@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "LIAM",
+  "SOPHIA",
+  "Our Favorite Adventure"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "liam e sophia our favorite adventure",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

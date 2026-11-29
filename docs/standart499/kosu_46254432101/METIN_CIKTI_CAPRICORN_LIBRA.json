@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "DEAN",
+  "FIONA",
+  "Our Story, Our Way"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "dean eo fiona our story our way",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

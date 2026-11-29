@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "VERA",
+  "IAN",
+  "Every Step Together"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "vera eo ian every step together",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}
