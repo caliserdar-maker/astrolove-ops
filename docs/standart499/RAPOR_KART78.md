@@ -195,3 +195,29 @@ Sembol bolgesi CL: kazanc R 0.993 / G 0.997 / B 1.001, parlak dilimde R -0.9 sev
 degil, motorun sembol uretiminden). Sembol farkinin buyugu ton degil: uyum sonrasi kalan ortalama 1.4-1.6 seviye (doku / kenar). CANCER_LEO 0.9-1.2.
 Sonuc: CL FAIL = CL'nin yuksek sembol tabani (0.80; LEO 0.51; HD0'da da) + HD1 zemin titresimi (0.19 -> 0.47). Ikisi de gorunur kusur degil
 (1-2 seviye). Kapi onerisi yok (gevsetme Serdar'in); bilgi: gercek CL MB siparisleri ayni nedenle FAIL olabilir (dogrulanmadi).
+
+## GOZ KONTROL + kapi d 5.5 px (29 Kas; Merkez istegi 1-4). Bitti, DUR.
+Dosyalar: docs/standart499/goz_kontrol/ (50 JPG, en buyuk kenar 1200 px; liste ve deger tablosu goz_kontrol/LISTE.md).
+1) Olcum duzeltmesi (yazi_merkez.py, main f903c677: acik zemin halka maskesi ayri esik 15, harf satiri >= 4 bilesen, kucuk harf alan olcutu).
+   Bilinen FAIL (eski 5 hatali galeri degeri) duzeldi (kaynak: kosu_46255589557 -> kosu_46259861691 YAZI_MERKEZ_*.json):
+   AQUARIUS_LIBRA / AQUARIUS_PISCES W06 k3 isimler galeri 76.5 / 76.0 -> 1.5; CANCER_GEMINI W09 mesaj -19.1 -> 3.4; LIBRA_VIRGO -19.9 -> 3.6;
+   SAGITTARIUS_VIRGO -11.0 -> 4.5. Ayrica 12 deger degisti: AQUARIUS_CANCER ve LIBRA_LIBRA isimler (6 + 6; or. AQUARIUS_CANCER W09 fark -7.0 -> 3.5,
+   LIBRA_LIBRA W09 cikti 0.6 -> 8.1; ikisi de simdi diger ciftlerin W09 deseninde). Kalan 10 degisiklik ayri listedeki ARIES_LIBRA / LIBRA_TAURUS galeri tarafi.
+   Kapi d bilinen FAIL (hatali eksenli W03, 46242262860_1; kosu 46259865179): 8 deger / 4 cift > 5.5 (en kucugu ARIES_LEO mesaj -6.0); kontrol ciftleri
+   CANCER_CANCER, AQUARIUS_AQUARIUS <= 1.0. Bilinen PASS (onayli CL + ARIES_CANCER, 46241025001_1; kosu 46259868326): 24 deger, en buyuk 3.3, 0 DUR.
+2) 78 cift (kosu 46259861691, olculen W06-W09 toplu 46254432101_1): 936 deger, 834 olculdu. abs(fark) ort 2.05, ortanca 1.80, p95 4.70, en buyuk 11.4 px.
+   5.5 px ustu: 17 deger, 13 cift (tablo goz_kontrol/LISTE.md). 12'si W09 PW isimler +5.6 / +6.3 (sistematik), 1'i AQUARIUS_LEO W08 DB isimler +6.1,
+   4'u isimleri %9-12 buyuyen ciftler (ARIES_LEO W08 isimler -6.0, W09 mesaj -11.4; GEMINI_VIRGO W08 isimler -6.9, mesaj +6.1). Paftalar: tekrar kosu 46260720026 + 46260741251 (ayni degerler, etiket + halka merkez cizgisi eklendi).
+   Olculemeyen 102: 96 = ayri listedeki 8 cift; 6 = galeri tarafi "halka bulunamadi": AQUARIUS_ARIES W06 k3 ve W09, AQUARIUS_VIRGO W06 k3 (acik zemin,
+   Kova; onceki kosuda da ayni). Kapi d olculemeyen kutuya DUR verir; duzeltilmedi (2 deneme siniri).
+   W09 ~+5 px kok neden: scripts/galeri_yeni_altin/degistir.py (W06-W09 toplusunu ureten d2ccae59) satir 253-278: isim / mesaj katmani eski yazi kutusu
+   merkezine konur (266-267), sonra +-6 px IoU aramasi (268-277) yeni alfa ile eski CEKIRDEK maskesinin ortusmesini en buyuten kaydirmayi secer. Acik zeminli
+   PW galerisinde eski cekirdek soluk ve asimetrik, yeni isimler %4-5 genis: en yuksek IoU pencere kenarinda (ARIES_CANCER W09 isimler dx = +6, IoU 0.279;
+   yerel yeniden uretim, cikti sapmasi Actions ile ayni 6.9 px). Eski kutu dogru bulunuyor (degistir eski kutu - halka 3.0, bagimsiz galeri olcusu 3.4).
+   main'de ayni dongu degistir.py 284-296; W03 eksen duzeltmesi (EKSEN_PAY 8) yalniz kutu merkezini eksene alir, IoU kaydirmasini sinirlamaz.
+3) No Names (tani tekrar 46260722693; olcum degerleri onceki tani ile ayni: CL_HD1 ana_ort 0.510, CL_HD0 0.262, CANCER_LEO_HD1 0.476).
+   Ilk tanida (46259870802) 1:1 kesit ana kutu merkezinden alinmisti; CL sembolunun bos icine dustu (yalniz lacivert). Duzeltme (main 6c25f56d):
+   pencere = ana kutuda sembol alfasi en yogun 580 x 580 bolge (sembol orani CL 0.40, CANCER_LEO 0.33). Paftalar goz_kontrol/3_noname/.
+4) Ayri listeler (degismedi): 6 uzun adli cift (AQUARIUS_CAPRICORN, AQUARIUS_SAGITTARIUS, CAPRICORN_CAPRICORN, CAPRICORN_SAGITTARIUS,
+   SAGITTARIUS_SAGITTARIUS, SAGITTARIUS_SCORPIO); yanlis satir atamasi ARIES_LIBRA, LIBRA_TAURUS. Yeni: galeri olculemeyen AQUARIUS_ARIES, AQUARIUS_VIRGO (madde 2).
+Etsy yazimi yok; musteri verisi acilmadi (girdi burc adlari + ornek isim + standart mesaj).
