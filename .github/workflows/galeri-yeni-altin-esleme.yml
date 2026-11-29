@@ -1,0 +1,86 @@
+name: galeri-yeni-altin-esleme
+# W06-W09 yeni altin galeri: ilan -> Drive dosyasi esleme CSV'si (Merkez 29 Kas, Serdar "evet"; Merkez Chrome yuklemesi icin).
+# ETSY YOK, token YOK, kilit YOK. Drive: OKUMA OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>/yeni/ (dosya indirilir, sha256 yerelde), YAZMA yalniz
+# OFIS/GALERI_YENI_ALTIN/ESLEME/<kosu>/. Dal: standart-499-ornek docs/standart499/ESLEME_<kosu>/ (gizlilik taramasi). Kod scripts/galeri_yeni_altin/esleme.py,
+# kaynak data/galeri_yeni_altin/esleme_kaynak.csv (70 + 4 cift YUKLE, ARIES_LIBRA / LIBRA_TAURUS SERDAR_GOZ_ONAYI_BEKLIYOR), ilan no data/pod/pod78_ids.csv.
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      kaynak: {description: "kaynak CSV (depo yolu)", required: true, default: "data/galeri_yeni_altin/esleme_kaynak.csv"}
+jobs:
+  esleme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write   # yalniz standart-499-ornek dalina (asagida sabit)
+    env:
+      DAL: standart-499-ornek
+    steps:
+      - name: Girdi kapisi
+        env: {K: "${{ inputs.kaynak }}"}
+        run: |
+          [[ "$K" =~ ^data/galeri_yeni_altin/[A-Za-z0-9_]+\.csv$ ]] || { echo "::error::kaynak yolu"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pillow==12.3.0
+      - name: rclone
+        run: |
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Esleme (indir + sha256 + Drive ID; kapi DUR ise kosu FAIL, CSV yine yazilir)
+        env: {K: "${{ inputs.kaynak }}"}
+        run: |
+          RC=0
+          python3 scripts/galeri_yeni_altin/esleme.py --kaynak "$K" --ids data/pod/pod78_ids.csv --cikti _o || RC=1
+          echo "$RC" > _o/RC
+          rclone copy _o "gdrive:OFIS/GALERI_YENI_ALTIN/ESLEME/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" --exclude RC -q
+      - name: Dala (standart-499-ornek; gizlilik taramasi)
+        run: |
+          [ -s _o/ESLEME.csv ] || { echo "::error::ESLEME.csv yok"; exit 1; }
+          python3 - <<'EOF'
+          import re, sys, glob
+          SIP = re.compile(r'(?<!\d)42\d{8}(?!\d)'); EP = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+          assert SIP.search('x ' + '42' + '12345678 y') and EP.search('a' + '@b.co'), 'tarama bilinen FAIL yakalamadi'
+          HEX = re.compile(r'\b[0-9a-f]{32,64}\b')            # sha256 ozetleri
+          IDR = re.compile(r'\b[A-Za-z0-9_-]{25,44}\b')       # Drive ID (rastlantisal 42xxxxxxxx icerebilir)
+          kotu = [f for f in glob.glob('_o/*.csv') + glob.glob('_o/*.json')
+                  if (lambda t: SIP.search(t) or EP.search(t))(IDR.sub('', HEX.sub('', open(f).read())))]
+          print('TARAMA sizinti', kotu); sys.exit(1 if kotu else 0)
+          EOF
+          git config user.name "astrolove-ops"
+          git config user.email "actions@users.noreply.github.com"
+          git fetch -q origin "$DAL"
+          git worktree add -q _dal "origin/$DAL"
+          H="_dal/docs/standart499/ESLEME_${GITHUB_RUN_ID}"
+          mkdir -p "$H"; cp _o/ESLEME.csv _o/ESLEME_OZET.json "$H/"
+          cd _dal
+          git add -A docs/standart499
+          git commit -qm "galeri-yeni-altin-esleme kosu ${GITHUB_RUN_ID}"
+          OK=0
+          for i in 1 2 3 4; do
+            if git push -q origin "HEAD:refs/heads/$DAL"; then OK=1; break; fi
+            sleep $((i * 5)); git fetch -q origin "$DAL"; git rebase -q "origin/$DAL"
+          done
+          [ "$OK" = 1 ] || { echo "::error::dala push 4 denemede olmadi"; exit 1; }
+      - name: Sonuc
+        run: |
+          [ "$(cat _o/RC)" = 0 ] || { echo "::error::esleme kapisi DUR (ESLEME_OZET.json hata)"; exit 1; }
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone _o
