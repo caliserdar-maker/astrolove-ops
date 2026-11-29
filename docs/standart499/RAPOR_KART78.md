@@ -185,7 +185,7 @@ AQUARIUS_LEO W09 isimler 6.3, SCORPIO_TAURUS W09 isimler 6.2; W09 PW isimlerinde
 En uc 5 (cikti sapmasi) pafta: dal docs/standart499/kosu_46255589557/OLC_*_W09_PW_k1.jpg (ust galeri, alt cikti); gozle: isimler hafif buyuk.
 Olcum hatasi (galeri tarafi, acik zemin): 5 deger (AQUARIUS_LIBRA / AQUARIUS_PISCES W06 k3 galeri 76 px; CANCER_GEMINI, LIBRA_VIRGO,
 SAGITTARIUS_VIRGO W09 galeri -11 / -20): araca 2. iterasyon gerekir (acik zeminde galeri halka / satir tespiti).
-Kapi d (cikti_kapi.py, dalda bddaa309; main'de DEGIL): abs(cikti - galeri) <= YAZI_FARK_PAY; olculemeyen kutu DUR. Esik adaylari (toplu 834 deger):
+Kapi d (cikti_kapi.py, dalda de7bc3cd; main'de DEGIL): abs(cikti - galeri) <= YAZI_FARK_PAY; olculemeyen kutu DUR. Esik adaylari (toplu 834 deger):
   5.5 px: bilinen PASS (<= 3.3) gecer, bilinen FAIL (>= 6.0) DUR; toplu 23 deger / 19 cift DUR (5'i galeri olcum hatasi).
   6 px: 13 deger / 11 cift DUR, ama bilinen FAIL ARIES_LEO mesaj (-6.0) sinirda.
 Onerim 5.5 px (bilinen FAIL'in hepsini yakalayan en genis esik); once acik zemin olcum hatasi duzeltilmeli. Karar Serdar / Merkez.
