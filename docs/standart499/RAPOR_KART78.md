@@ -252,28 +252,32 @@ D) Kalan kapi d DUR (gevsetilmedi): AQUARIUS_CAPRICORN W06 k3 ve W09 k1 galeri h
    olculemedigi icin fark bilinmiyor); CAPRICORN_SAGITTARIUS W09 PW isimler 6.6 px. Ikisi de B'deki baslik sorunuyla birlikte.
 Pafta notu: BASLIK paftalari 1:1 degil (1600 -> 1200, x 0.75); poster yazi bandi (YAZI_1e1) 1:1.
 
-## UZUN ADLI 6 CIFT, 3. DENEME ORNEK (Serdar 29 Kas "ok"; kosu 46268127426, main 997ceda5 + b66c2aa8). Etsy yok. Bitti, DUR.
-Paftalar: docs/standart499/goz_kontrol/5_uzun6_ornek/ (90 JPG, <= 1200 px; 1:1 baslik iki yarim + 4x kontrast + tam kart + yazi bandi; LISTE.md) ve Drive
-OFIS/GALERI_YENI_ALTIN/<CIFT>/46268127426_1/goz/.
-1) Yontem (degistir.py baslik_isle): yazi sabit bolge kenarina 10 px'ten yakinsa boyama bolgesi eski yazinin olculen x kutusu + 40 px'e acilir (BASLIK_GENIS
-   300-2700 icinde), renk degisimi onayli _baslik_bolge ile ayni. Kucultme / silme yok. 2. denemenin kucultme yolu (baslik_sigdir, baslik_olc) KALDIRILDI.
-   Yazi enleri 1207-1417 px, bolge 751-2247'ye kadar. 40 px pay olculmedi (onayli yolda en dar pay 12 px, duvar kapama cekirdegi 31 px).
-2) KAPI BOLGE TANIMI DEGISIKLIGI (cikti_kapi.py c): uzun cift adinda (rap 'genis') yazi kutusu sabit BASLIK_BOLGE yerine o karttaki genisletilmis bolgeye gore
-   >= 10 px; bolge BASLIK_GENIS icinde ve BASLIK_BOLGE'yi kapsamali. Esik (10 px) ayni.
-3) Yeni BAGIMSIZ baslik kapisi (baslik_kapi.py, uretimde W07-W09): galeri ve cikti JPEG DOSYALARI ayni bantta karsilastirilir (uretici degeri okunmaz):
-   sekil IoU >= 0.80, eski renkte kalan harf cekirdegi <= 20 px, eski yazi izi p99 <= 20. Olcum (yerel, JPEG):
-   | ornek | IoU | eski renk cekirdek px | iz p99 |
-   | bilinen PASS onayli CL W07 / W09 | 0.9634 | 0 | 0 |
-   | bilinen PASS 70 cift AQUARIUS_ARIES W07 (46254432101 cikti) | 0.9968 | 0 | 0 |
-   | yeni SAGITTARIUS_SAGITTARIUS W07 | 0.996 | 0 | 0 |
-   | bilinen FAIL izli kucultme (2. deneme yolu) SAGITTARIUS_SCORPIO W07 | 0.3109 | 0 | 246.7 |
-   | bilinen FAIL sabit bolge (6c25f56d) SAGITTARIUS_SAGITTARIUS W07 / SAGITTARIUS_SCORPIO W07 | 0.997 / 0.9966 | 5696 / 99 | 0 |
-   | bilinen FAIL hic boyanmamis | 1.0 | 34538 | 0 |
-   Ilk tasarim (eski renk = kenar dahil oran <= 0.002) onayli CL'yi DUR'a dusurdu (0.0038; dar tasma FAIL 0.0054 ayirmiyordu): cekirdek pikseline gecildi
-   (yerel, Actions oncesi). IoU esigi 0.95'ten 0.80'e (CL 0.9634 sinira yakindi). Ikisi de yeni kapinin ilk Actions kosusundan ONCE.
-   Test commit'li: scripts/galeri_yeni_altin/test_baslik_kapi.py (11/11; gercek bant PNG'leri; ag kapali); mutasyon: 3 kontrolun her biri ve cekirdek
-   asindirmasi bozulunca test FAIL. Tam test paketi (CI ai-beyan-test is akisinin 22 testi + siparis_onizle 8 + test_baslik_kapi) yerelde 0 FAIL, sonra main'e push.
-4) Actions 46268127426 (6 cift + CL + ARIES_CANCER, W07-W09): 4 cift PASS (baslik kapisi 12 kart IoU 0.9963-0.9969, 0 px, iz 0); CL ve ARIES_CANCER
-   sha256 onayli ile AYNI ve baslik kapisi PASS. AQUARIUS_CAPRICORN ve CAPRICORN_SAGITTARIUS kapi d'de DUR (galeri halkasi bulunamadi / W09 isimler
-   6.6 px; gevsetilmedi); kapi d'den sonra gelen baslik kapisi bu ikisinde KOSMADI, basliklari yalniz paftayla gozle (4x kontrastta iz yok).
-5) Yerel deneme (Actions oncesi): SAGITTARIUS_SAGITTARIUS W07 / W08 / W09 ve SAGITTARIUS_SCORPIO W07 (degistir + baslik_kapi + cikti_kapi c).
+## UZUN ADLI 6 CIFT, 3. DENEME ORNEK (Serdar 29 Kas "ok"; kosu 46268127426; kod main 997ceda5 + b66c2aa8, kapi duzeltmesi d775fabf). Etsy yok. DUR.
+Paftalar: docs/standart499/goz_kontrol/5_uzun6_ornek/ (90 JPG, <= 1200 px; LISTE.md) ve Drive OFIS/GALERI_YENI_ALTIN/<CIFT>/46268127426_1/goz/. Bagimsiz inceleme 1 tur.
+1) Uretim SONUCU: 6 ciftin W07-W09 basligi yerinde yeni altina boyandi; yazi kucultulmedi, silinmedi. Boyama bolgesi = eski yazinin olculen x kutusu + 40 px
+   (BASLIK_GENIS 300-2700 icinde; yazi enleri 1207-1417 px, bolge en genis 751-2247). 40 px pay olculmedi (onayli yolda en dar pay 12 px).
+   Bagimsiz inceleme 18 kartin 1:1 paftasini olctu: eski renkte kalan cekirdek 0 px, iz 0; gozle de iz yok. 70 ciftte yol degismiyor (CL / ARIES_CANCER
+   ciktisi onayli ile sha256 AYNI; yerel AQUARIUS_ARIES eski / yeni kod ayni).
+2) Kosu 46268127426: AQUARIUS_SAGITTARIUS, CAPRICORN_CAPRICORN, SAGITTARIUS_SAGITTARIUS, SAGITTARIUS_SCORPIO PASS. AQUARIUS_CAPRICORN (W09 k1 galeri halkasi
+   bulunamadi) ve CAPRICORN_SAGITTARIUS (W09 PW isimler 6.6 px) kapi d'de DUR (gevsetilmedi). BOSLUK: baslik kapisi kapi d'den sonra kostugu icin bu ikisinde
+   KOSMADI; basliklari yalniz pafta olcusuyle (inceleme) ve gozle temiz. Oneri (yapilmadi): kapilar bagimsiz kosup sonra toplansin.
+3) KAPI BOLGE TANIMI DEGISIKLIGI (cikti_kapi.py c): uzun cift adinda yazi kutusu sabit BASLIK_BOLGE yerine o karttaki genisletilmis bolgeye gore >= 10 px;
+   bolge BASLIK_GENIS icinde ve BASLIK_BOLGE'yi kapsamali. Esik ayni. ZAYIF TEST: bolge uretici olcusunden kuruldugu icin x payi yapi geregi 40 (FAIL veremez);
+   bu dalin ve degistir.baslik_isle genisletmesinin ayri testi / bilinen FAIL'i yok. Bagimsiz guvence 4. maddedeki baslik kapisi.
+4) Yeni BAGIMSIZ baslik kapisi baslik_kapi.py (galeri ve cikti JPEG dosyalari, ayni bant; uretici degeri okunmaz): IoU >= 0.95, eski renkte kalan harf cekirdegi
+   <= 20 px, iz p99 <= 20. Olcum (JPEG): bilinen PASS onayli CL W07 (Drive galeri + cikti) IoU 0.9972, 70 cift AQUARIUS_ARIES W07 0.9968, Actions 12 kart +
+   CL / ARIES_CANCER 0.9963-0.9972, hepsinde cekirdek 0, iz 0. Bilinen FAIL: izli kucultme IoU 0.3109 / iz 246.7; sabit bolge cekirdek 5696 ve 99 px;
+   boyanmamis 34538 px; yeni yazi 1 px kayma IoU 0.9049, 2 px 0.8198. Test scripts/galeri_yeni_altin/test_baslik_kapi.py 12/12 (ag kapali); mutasyon:
+   3 kontrolun her biri, cekirdek asindirmasi ve IoU 0.80 geri alinmasi testi FAIL'e dusuruyor.
+   HATALARIM (inceleme, YUKSEK): (a) test ve rapordaki "onayli CL" ornegi gercek CL W07 degildi (yerel sahte surucu dosyasi, ince serif yazi; IoU 0.9634,
+   kenar orani 0.0038). Iki kapi degisikliginin gerekcesi bu yanlis ornekti. (b) IoU esigini 0.95'ten 0.80'e indirdim: GEVSETME, gerekmiyordu, 2 px kaymayi
+   geciriyordu; Serdar onayi yoktu ve b66c2aa8 ile main'e gitti. Duzeltme d775fabf: esik 0.95, CL ornegi gercek dosya, 1 / 2 px kayma bilinen FAIL.
+   Kosu 46268127426'nin olculen degerleri (>= 0.9963) 0.95'i de geciyor, sonuc degismez. Eski renk olcusunun kenar oranindan cekirdek pikseline gecmesi
+   gercek veriyle de gerekli: Actions'ta bilinen PASS ARIES_CANCER kenar orani 0.0021, SAGITTARIUS_SAGITTARIUS 0.0023 (eski esik 0.002 DUR verirdi).
+5) KURAL IHLALI: "W07-W09 hepsi yerelde" tam yapilmadi. Yerelde yalniz SAGITTARIUS_SAGITTARIUS W07 / W08 / W09, SAGITTARIUS_SCORPIO W07, AQUARIUS_ARIES W07
+   (ej.py birlestir yolu ve kapi d yerelde kosmadi); 4 cift ilk kez Actions'ta. Yerel kenar oranlari Actions'tan farkli cikti (SAG_SAG 0.0007 / 0.0023).
+6) Kapsam disi kalanlar: W10_WP / W11_CI basliklari baslik_kapi kapsaminda degil (EKLER W07-W09; onceki raporda uzun adda W10 baslik payi 0 px vardi);
+   test_baslik_kapi CI is akisina eklenmedi. W07 / W08 / W09 baslik bantlari bayt bayt ayni: "12 kart" 4 bagimsiz olcumdur.
+   KONTRAST4 paftasi her kirpimi kendi ortalamasina gore germis (YENI zemin turuncu gorunur; gercek zemin farki p99 6.8) ve x 0.75 kucultulmus.
+Tam test paketi (ai-beyan-test is akisinin 22 testi + siparis_onizle 8 + test_baslik_kapi) b66c2aa8 oncesi yerelde 0 FAIL; d775fabf'de degisen yalniz
+baslik_kapi + testi (12/12) ve test_workflows PASS.
