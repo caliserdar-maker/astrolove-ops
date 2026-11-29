@@ -99,25 +99,31 @@ Gozle: isim yazimi EMILY / JAMES, mesaj ayni, yerlesim eski ile ayni; yeni isiml
 DUR: 77 cift toplu uretim ayri onay. Acik: W03 mesaj konumu hatasi (yukarida; W06-W09 mesaji uzun oldugu icin bu ornekte gorulmedi).
 
 # W03 mesaj kaymasi (Merkez 29 Kas: hata) -> duzeltildi + kapi; 78 cift olcumu. No Names tanisi.
-Kod main 0ebfafed (degistir.py, cikti_kapi.py), 8d49065c (tani modu).
+Kod main 0ebfafed + 6a3d90a8 (degistir.py, cikti_kapi.py; eksen duzeltmesi asagida), 8d49065c (tani modu).
 Kok neden: scripts/galeri_yeni_altin/degistir.py:258-259 (onceki surum) yazi ogesinin eski kutusunu M[ad] maskesinden alir; maske buyut()
 (degistir.py:167-198) zinciriyle mesajdan <= 0.04 w uzaktaki yildiz / parilti bilesenlerini de toplar; kutu saga (ya da sola) uzar, yeni
 mesaj kutu merkezine konur. Yerel yeniden uretim: sahte CL W03'e mesaj sagina 2 yildiz -> eski kod kutu 249-1015, +58 px kayma.
-Duzeltme: isimler / mesaj kutu merkezi poster ekseninden (sembol cekirdek merkezi; 78 ciftte 570) EKSEN_PAY = 8 px'ten fazla saparsa merkez
+Duzeltme: isimler / mesaj kutu merkezi poster ekseninden (eski halka merkezi; 78 ciftte 569.8) EKSEN_PAY = 8 px'ten fazla saparsa merkez
 eksene alinir (dogru ciftlerde onceki sonuc degismez; onayli CL W03 kuralindaki merkez cizgisi).
 Kapi (cikti_kapi d): yerlestirilen isim ve mesaj alfa merkezi eksenden <= 8 px (MERKEZ_PAY). Bilinen FAIL: sapma 62 -> DUR (rc 1);
 merkez olcusu olmayan eski cikti -> DUR; bilinen PASS: duzeltilmis cikti 1.0 px PASS.
 Once / sonra (gercek dosyalar; SAGITTARIUS eski kod cikisi yerelde onceki kodla, gercek kosuyla ayni konum 454): docs/standart499/ONCE_SONRA_W03_MESAJ.jpg
 
-## 78 cift olcumu (kosu 46242262860, W03 / W10 / W11; kaynak dal kosu_46242262860/OLCUM_TUM_*.json)
-Onceki yontemde mesaj kutusu merkezi eksenden > 8 px: 19 / 78 cift. En uc 5 (px): CANCER_CANCER 111.5, CAPRICORN_PISCES 93.5,
-AQUARIUS_LIBRA 93.0, ARIES_SCORPIO 88.0, SAGITTARIUS_SAGITTARIUS 81.5 (AQUARIUS_AQUARIUS 64). Hepsi duzeltildi.
-Duzeltme sonrasi yerlestirilen merkez sapmasi: mesaj |x| <= 1 px 69/78, > 5 px 7 (en buyuk AQUARIUS_TAURUS 7.5, ARIES_LEO 6.5, LIBRA_TAURUS 6.0,
-AQUARIUS_VIRGO 6.0, ARIES_LIBRA 6.0); isimler > 8 px 1 (LIBRA_TAURUS 10; ayrica burc_a DUR). Not: AQUARIUS_TAURUS onceki kutu -7.5 px (< 8)
-duzeltilmedi, isimleri -8.0 (sinirda PASS); EKSEN_PAY / MERKEZ_PAY 8 ilk 6 ciftten secildi, 78 olcumu sinirda 2 deger gosteriyor.
+## 78 cift olcumu (DUZELTILMIS kosu 46243503818, W03 / W10 / W11; kaynak dal kosu_46243503818/OLCUM_TUM_*.json)
+HATA VE DUZELTME (bu oturumun kendi hatasi): ilk duzeltmede eksen = sembol cekirdek merkezi alinmisti (kosu 46242262860). Birlesik sembolu
+asimetrik 5 ciftte (AQUARIUS_VIRGO, GEMINI_VIRGO, ARIES_SAGITTARIUS, AQUARIUS_SAGITTARIUS, ARIES_LEO) sembol merkezi 549.5-558, poster ekseni 570:
+dogru yerdeki isim / mesaj sola cekildi (halka eksenine gore isimler -10.5 / -26 px, mesaj -5.5 / -15.5 px) ve kapi ayni yanlis eksenle olctugu
+icin PASS verdi. Duzeltme (main 6a3d90a8): eksen = eski halka merkezi (78/78 ciftte 569.8; halka konumu cikti_kapi b ile +-3 px denetli).
+O 5 ciftin hatali ciktilari (Drive OFIS/GALERI_YENI_ALTIN/<CIFT>/46242262860_1) KULLANILMAZ; yeni kapi bunlara DUR verir (bilinen FAIL, gercek veri).
+Onceki yontemde mesaj kutusu eksenden > 8 px: 14 / 78. En uc 5 (px): CANCER_CANCER 111.7, AQUARIUS_LIBRA 94.2, CAPRICORN_PISCES 93.7,
+ARIES_SCORPIO 88.2, SAGITTARIUS_SAGITTARIUS 82.2 (AQUARIUS_AQUARIUS ~64). Hepsi eksene alindi.
+Duzeltme sonrasi yerlestirilen merkez sapmasi (kapi <= 8): mesaj |x| <= 1 px 73/78, en uc 5: ARIES_LEO 6.7, LIBRA_TAURUS -5.8, ARIES_LIBRA -5.8,
+GEMINI_VIRGO 5.7, LEO_SAGITTARIUS 1.2; isimler en uc 5: LIBRA_TAURUS 10.2 (> 8, DUR), GEMINI_GEMINI 6.7, AQUARIUS_LEO 6.2, ARIES_LIBRA -5.8, ARIES_LEO -5.8.
 Kosu sonucu: 70 PASS, 8 DUR: 6 W10 baslik bolge kenari 0 px (uzun ad: AQUARIUS_CAPRICORN, AQUARIUS_SAGITTARIUS, CAPRICORN_CAPRICORN,
 CAPRICORN_SAGITTARIUS, SAGITTARIUS_SAGITTARIUS, SAGITTARIUS_SCORPIO; bilinen tur), 2 YENI: ARIES_LIBRA ve LIBRA_TAURUS W03 "oge bulunamadi burc_a"
-(mesaj IoU 0.0; neden incelenmedi). SAGITTARIUS_SAGITTARIUS ve CANCER_CANCER W03 ayri kosuda (46243032662, yalniz W03) PASS.
+(mesaj IoU 0.0; neden incelenmedi). SAGITTARIUS_SAGITTARIUS ve CANCER_CANCER W03 ayri kosuda (46243032662, yalniz W03) PASS
+(SAG bu kosuda halka eksenli kodla yerelde ayni bayt).
+Gecerli D W03 tabani: kosu 46243503818 (70 cift) + 46243032662 (SAGITTARIUS_SAGITTARIUS); 6 uzun adli ciftin W03'u icin isle=W03_KISISEL kosusu gerekir.
 
 ## No Names kapi a tanisi (kosu 46242431808; sentetik girdi, musteri verisi yok; poster yazilmadi)
 | varyant | ana_ort (esik 0.5) | sembol db | zemin db (toplam payi) | ham ana_ort |
