@@ -198,8 +198,9 @@ def buyut(ids, lab, st, fz, bant, h, w, pay, ad):
 
 # YAZI EKSENI (Merkez 29 Kas: W03 mesaj kaymasi hata; mesaj onayli CL W03 kuralindaki merkez cizgisinde). Yazi ogelerinde eski kutu M[ad]
 # maskesinden alinir; mesaj satirindaki yildizlar zincirle maskeye girince kutu saga uzuyordu (AQUARIUS_AQUARIUS W03 merkez 634.5,
-# SAGITTARIUS_SAGITTARIUS 652; eksen = sembol cekirdek merkezi 570; kosu 46240358693). Kutu merkezi eksenden EKSEN_PAY'dan fazla saparsa
+# SAGITTARIUS_SAGITTARIUS 652; poster ekseni 570; kosu 46240358693). Kutu merkezi eksenden EKSEN_PAY'dan fazla saparsa
 # merkez eksene alinir. EKSEN_PAY olcumu (ayni kosu, W03): dogru ciftlerde sapma <= 4.5 px (CL 4.5, digerleri <= 0.5), hatali 64 / 81.
+# Eksen = eski halka merkezi (29 Kas 2. duzeltme: sembol merkezi asimetrik sembolde yanlis eksen verdi).
 YAZI = ('isimler', 'mesaj')
 EKSEN_PAY = 8
 
@@ -251,10 +252,12 @@ def isle(P, zemin):
     temiz[sil > 0] += rng.normal(0, gur, (int((sil > 0).sum()), 3))
     out = temiz
     rap = {'halka': [round(halka[0]), round(halka[1]), int(halka[2])], 'zemin_gurultu_std': round(gur, 2), 'silinen_px': int((sil > 0).sum()), 'ogeler': {}}
-    eksen = None
-    if O.get('sembol'):
-        _sx0, _sy0, _sx1, _sy1 = kutu(st, O['sembol']); eksen = (_sx0 + _sx1) / 2
+    # eksen = eski halka merkezi (poster ekseni). Sembol cekirdek merkezi DEGIL: birlesik sembol asimetrik ciftlerde 549.5-558 (78 olcumu,
+    # kosu 46242262860: AQUARIUS_VIRGO, GEMINI_VIRGO, ARIES_SAGITTARIUS, AQUARIUS_SAGITTARIUS, ARIES_LEO; AQUARIUS_TAURUS 577.5), halka cx 78/78 570.
+    eksen = float(halka[0]) if halka is not None else None
     rap['eksen_x'] = eksen
+    if O.get('sembol'):
+        _sx0, _sy0, _sx1, _sy1 = kutu(st, O['sembol']); rap['sembol_merkez_x'] = (_sx0 + _sx1) / 2
     for ad, ids in O.items():
         if not ids:
             rap['ogeler'][ad] = 'YOK'; continue

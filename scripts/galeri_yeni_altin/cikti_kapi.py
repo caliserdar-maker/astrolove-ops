@@ -4,8 +4,8 @@
      kosusu 46161491148 OLCUM_TUM.json (Serdar 28 Kas "UYGUN"). Kutu / sablon kaymasini ve PW kutusunun yerini de denetler;
   c) BASLIK: W07-W10 ve W11_CI kartlarinda Canva basligi BULUNMALI ve yazi kutusu BASLIK_BOLGE icinde her kenara >= BASLIK_PAY px
      (uzun cift adi bolgeyi asarsa harfler eski renkte kalirdi); W03 / W06'da baslik bulunmamali (yanlis boyama).
-  d) YAZI MERKEZI (Merkez 29 Kas, W03 mesaj kaymasi): isimler ve mesaj yerlestirilen alfa merkezi poster ekseninden (sembol cekirdek
-     merkezi) en cok MERKEZ_PAY px (degistir.py merkez_sapma; alan yoksa DUR). Olcum: dogru ciftlerde <= 4.5 px (kosu 46240358693, CL
+  d) YAZI MERKEZI (Merkez 29 Kas, W03 mesaj kaymasi): isimler ve mesaj yerlestirilen alfa merkezi poster ekseninden (eski halka
+     merkezi; sembol merkezi asimetrik sembolde yanlis eksen, 29 Kas) en cok MERKEZ_PAY px (degistir.py merkez_sapma; alan yoksa DUR). Olcum: dogru ciftlerde <= 4.5 px (kosu 46240358693, CL
      dahil), yildizli sahte W03'te eski kod +62 / yeni kod 1.0; hatali AQUARIUS_AQUARIUS / SAGITTARIUS_SAGITTARIUS ~ +63 / +74 (yaklasik).
 Not: degistir.py'deki kutu disi assert yapisal bir guvencedir (kutu ve baslik disina yazilmadigini dogrular), FAIL ureten bir kalite
 kapisi degildir. IoU degerleri bilgi olarak raporlanir (olculmus esik yok).
