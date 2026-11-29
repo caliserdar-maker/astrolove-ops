@@ -25,3 +25,7 @@ B) ONERI: w05_degistir.py'yi rank listesine (6-9) ve bagli gorsele genisleten ye
    kod + test (bilinen PASS / FAIL) + tek bagimsiz inceleme + kuru (salt okuma) -> Serdar PLAN onayi -> 1 pilot ilan, Serdar canli bakis
    -> PILOT onayi -> kalan partiler. Kota: ilan basina istek sayisi kod yazilinca olculur (tahmin yok).
 Bu dokuman ve CSV bagimsiz incelemeden gecmedi (yazim plani degil, dosya listesi); B secilirse plan asamasinda incelenir.
+
+Merkez 29 Kas 13:10 (KARARLAR_20261129_177 madde 2): onayli yazma yolu olmadigi icin yukleme Merkez Chrome ile. Istenen tek CSV = docs/standart499/W06_W09_YUKLEME_LISTESI.csv
+(280 satir = 70 ilan x rank 6-9; listing_id -> Drive dosya yolu; musteri verisi yok). Drive kok: OFIS/GALERI_YENI_ALTIN/<CIFT>/46254432101_1/yeni/.
+Ek kolonlar: eski_listing_image_id (29 Kas 07:07 canli okumasi; yuklemeden once canli galeriyle karsilastirilmali), renk_bagi_v11b (canlida dogrulanmadi).
