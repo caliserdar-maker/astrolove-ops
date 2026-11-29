@@ -196,6 +196,14 @@ def buyut(ids, lab, st, fz, bant, h, w, pay, ad):
     return (np.isin(lb, list(secili)) | cek) & ~bant
 
 
+# YAZI EKSENI (Merkez 29 Kas: W03 mesaj kaymasi hata; mesaj onayli CL W03 kuralindaki merkez cizgisinde). Yazi ogelerinde eski kutu M[ad]
+# maskesinden alinir; mesaj satirindaki yildizlar zincirle maskeye girince kutu saga uzuyordu (AQUARIUS_AQUARIUS W03 merkez 634.5,
+# SAGITTARIUS_SAGITTARIUS 652; eksen = sembol cekirdek merkezi 570; kosu 46240358693). Kutu merkezi eksenden EKSEN_PAY'dan fazla saparsa
+# merkez eksene alinir. EKSEN_PAY olcumu (ayni kosu, W03): dogru ciftlerde sapma <= 4.5 px (CL 4.5, digerleri <= 0.5), hatali 64 / 81.
+YAZI = ('isimler', 'mesaj')
+EKSEN_PAY = 8
+
+
 def isle(P, zemin):
     h, w = P.shape[:2]
     core, bant, halka, fz = eski_maske(P, zemin)
@@ -243,6 +251,10 @@ def isle(P, zemin):
     temiz[sil > 0] += rng.normal(0, gur, (int((sil > 0).sum()), 3))
     out = temiz
     rap = {'halka': [round(halka[0]), round(halka[1]), int(halka[2])], 'zemin_gurultu_std': round(gur, 2), 'silinen_px': int((sil > 0).sum()), 'ogeler': {}}
+    eksen = None
+    if O.get('sembol'):
+        _sx0, _sy0, _sx1, _sy1 = kutu(st, O['sembol']); eksen = (_sx0 + _sx1) / 2
+    rap['eksen_x'] = eksen
     for ad, ids in O.items():
         if not ids:
             rap['ogeler'][ad] = 'YOK'; continue
@@ -257,13 +269,16 @@ def isle(P, zemin):
         else:
             ys_, xs_ = np.where(M[ad])                              # yazi / kucuk isaret: soluk harfler dahil kutu
             ex0, ey0, ex1, ey1 = xs_.min(), ys_.min(), xs_.max() + 1, ys_.max() + 1
+        duz = 0.0
+        if ad in YAZI and eksen is not None and abs((ex0 + ex1) / 2 - eksen) > EKSEN_PAY:
+            duz = eksen - (ex0 + ex1) / 2                          # yildiz / parilti kutuyu kaydirmis: merkez eksene
         oran = ((ex1 - ex0) / (kx1 - kx0), (ey1 - ey0) / (ky1 - ky0))
         if ad == 'sembol':
             s0 = float(np.mean(oran))
         s = s0
         Ls = kucult(hazirla(L, zemin), s, s)
         La = np.asarray(Ls).astype(np.float32)
-        bx = (ex0 + ex1) / 2 - (kx0 + kx1) / 2 * s
+        bx = (ex0 + ex1) / 2 + duz - (kx0 + kx1) / 2 * s
         by = (ey0 + ey1) / 2 - (ky0 + ky1) / 2 * s
         best = (-1, 0, 0)
         for dy in range(-6, 7):
@@ -281,7 +296,11 @@ def isle(P, zemin):
         ya, xa = max(0, y0), max(0, x0); yb, xb = min(h, y0 + Ls.height), min(w, x0 + Ls.width)
         aa = a[ya - y0:yb - y0, xa - x0:xb - x0, None]
         out[ya:yb, xa:xb] = out[ya:yb, xa:xb] * (1 - aa) + rgb[ya - y0:yb - y0, xa - x0:xb - x0] * aa
-        rap['ogeler'][ad] = dict(eski_kutu=[int(ex0), int(ey0), int(ex1), int(ey1)], olcek=round(s, 4),
+        ac = np.where((La[..., 3] > 127).any(0))[0]
+        mx_ = x0 + (ac.min() + ac.max() + 1) / 2 if len(ac) else None     # yerlestirilen yeni ogenin yatay merkezi (alfa > 127)
+        rap['ogeler'][ad] = dict(eski_kutu=[int(ex0), int(ey0), int(ex1), int(ey1)], olcek=round(s, 4), eksen_duzeltme=round(duz, 1),
+                                 merkez_x=None if mx_ is None else round(float(mx_), 1),
+                                 merkez_sapma=None if (mx_ is None or eksen is None) else round(float(mx_ - eksen), 1),
                                  en_boy_orani=[round(oran[0], 4), round(oran[1], 4)], konum=[x0, y0], IoU=round(float(iou), 3),
                                  kaynak_px=[int(kx1 - kx0), int(ky1 - ky0)], cikti_px=[int(ex1 - ex0), int(ey1 - ey0)])
     if TUM:
