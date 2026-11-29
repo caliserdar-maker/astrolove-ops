@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "GAVIN",
+  "AUDREY",
+  "Love You More"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "gavin e audrey love you more",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

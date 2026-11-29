@@ -1,0 +1,52 @@
+{
+ "cift": "CAPRICORN_SAGITTARIUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "GOZ ONAYLI ISTISNA: CAPRICORN_SAGITTARIUS_W09_PW.jpg k1: isimler yazi merkezi farki 6.6 px (cikti 9.4, galeri 2.8) GOZ ONAYLI ISTISNA (Serdar 29 Kas 2026 'evet' (Merkez; 1:1 isim paftasi ve tam kart, Drive GALERI_UZUN6_20261129))",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W06_GENEL",
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 12.0,
+ "canli_olcum": {
+  "CAPRICORN_SAGITTARIUS_W06_GENEL.jpg": [
+   12.0,
+   29,
+   34.0,
+   115
+  ],
+  "CAPRICORN_SAGITTARIUS_W07_MB.jpg": [
+   11.0,
+   25,
+   27.0,
+   96
+  ],
+  "CAPRICORN_SAGITTARIUS_W08_DB.jpg": [
+   12.0,
+   26,
+   26.0,
+   83
+  ],
+  "CAPRICORN_SAGITTARIUS_W09_PW.jpg": [
+   6.0,
+   12,
+   17.0,
+   48
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "istisna_fail": [
+  "CAPRICORN_SAGITTARIUS_W09_PW.jpg k1: isimler yazi merkezi farki 6.6 px (cikti 9.4, galeri 2.8) GOZ ONAYLI ISTISNA (Serdar 29 Kas 2026 'evet' (Merkez; 1:1 isim paftasi ve tam kart, Drive GALERI_UZUN6_20261129))"
+ ],
+ "sembol_iou_min": 0.764,
+ "isimler_iou_min": 0.284,
+ "mesaj_iou_min": 0.331,
+ "halka_iou_min": 0.166
+}

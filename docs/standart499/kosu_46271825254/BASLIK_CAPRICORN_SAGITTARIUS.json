@@ -1,0 +1,42 @@
+{
+ "esik": {
+  "iou": 0.95,
+  "eski_renk_px": 20,
+  "iz": 20.0,
+  "degismedi_fark": 8.0
+ },
+ "dosyalar": {
+  "CAPRICORN_SAGITTARIUS_W07_MB.jpg": {
+   "iou": 0.9966,
+   "eski_renk_cekirdek_px": 0,
+   "eski_renk_orani": 0.002,
+   "iz_p99": 0.0,
+   "iz_px": 0,
+   "yazi_px_galeri": 41131,
+   "yazi_px_cikti": 41175,
+   "hata": []
+  },
+  "CAPRICORN_SAGITTARIUS_W08_DB.jpg": {
+   "iou": 0.9966,
+   "eski_renk_cekirdek_px": 0,
+   "eski_renk_orani": 0.002,
+   "iz_p99": 0.0,
+   "iz_px": 0,
+   "yazi_px_galeri": 41131,
+   "yazi_px_cikti": 41175,
+   "hata": []
+  },
+  "CAPRICORN_SAGITTARIUS_W09_PW.jpg": {
+   "iou": 0.9966,
+   "eski_renk_cekirdek_px": 0,
+   "eski_renk_orani": 0.002,
+   "iz_p99": 0.0,
+   "iz_px": 0,
+   "yazi_px_galeri": 41131,
+   "yazi_px_cikti": 41175,
+   "hata": []
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}
