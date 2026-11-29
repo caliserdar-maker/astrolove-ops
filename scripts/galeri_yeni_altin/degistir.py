@@ -34,6 +34,12 @@ ARG = A.parse_args()
 KATMAN = {ad: Image.open(os.path.join(ARG.katman, f'KATMAN_{ad}.png')).convert('RGBA')
           for ad in ('sembol', 'burc_a', 'burc_b', 'isimler', 'mesaj', 'halka')}
 TUM = ARG.mod == 'tum'
+# KAYNAK SATIR SIRASI (Merkez 29 Kas EK GOREV (2)): katman.py KATMAN_BILGI.json kaynak posterdeki oge kutulari (x, y, w, h). ogeler()
+# sembol altinda 3'ten fazla satir bulursa satirlari bu kutulardan tahmin edilen yerlere atar (ARIES_LIBRA / LIBRA_TAURUS: Terazi'nin
+# kopuk alt cizgisi 1. satir sayiliyordu, burc isaretleri isim oldu). 3 satirda eski kural aynen (cikti degismez).
+_BP = os.path.join(ARG.katman, 'KATMAN_BILGI.json')
+BILGI = json.load(open(_BP)) if os.path.isfile(_BP) else None
+SATIR_LOG = []
 
 
 def halka_bul(m, W, H):
@@ -115,11 +121,42 @@ def ogeler(core, h, w):
     satir = [s_ for s_ in satir if alan(s_) >= 0.004 * sum(st[i, 4] for i in A)]   # yildiz satirlari elenir
     if len(satir) < 3:
         raise SystemExit(f'DUR: sembol altinda 3 satir yok ({len(satir)})')
+    if len(satir) > 3:
+        A, satir = kaynak_satir(A, satir, st, h, sx0, sx1)
     mx = (sx0 + sx1) / 2
     O = {'sembol': A,
          'burc_a': [i for i in satir[0]['i'] if cen[i, 0] < mx], 'burc_b': [i for i in satir[0]['i'] if cen[i, 0] >= mx],
          'isimler': satir[1]['i'], 'mesaj': [i for s_ in satir[2:] for i in s_['i']]}
     return O, lab, st
+
+
+def kaynak_satir(A, satir, st, h, sx0, sx1):
+    """Kaynak posterin satir sirasi (KATMAN_BILGI): olcek = galeri sembol eni / kaynak sembol eni, sifir = galeri sembol ustu.
+    Tahmini sembol altina (+ 0.02 h) kadar biten satirlar sembole eklenir; digerleri en yakin tahmini merkeze (burc / isimler / mesaj)
+    atanir. Tahminden 0.04 h'den uzak satir, bos oge ya da BILGI yoksa DUR (sessiz yanlis atama yok)."""
+    if not BILGI:
+        raise SystemExit(f'DUR: sembol altinda {len(satir)} satir ve KATMAN_BILGI yok (kaynak satir sirasi kurulamaz)')
+    kb = BILGI['sembol']['kutu_poster']
+    s = (sx1 - sx0) / kb[2]
+    sy0 = min(st[i, 1] for i in A)
+    yt = lambda ad: sy0 + (BILGI[ad]['kutu_poster'][1] + BILGI[ad]['kutu_poster'][3] / 2 - kb[1]) * s
+    tah = {'burc': (yt('burc_a') + yt('burc_b')) / 2, 'isimler': yt('isimler'), 'mesaj': yt('mesaj')}
+    alt_s = sy0 + kb[3] * s
+    sem, grup, iz = [], {'burc': [], 'isimler': [], 'mesaj': []}, []
+    for r_ in satir:
+        ry0, ry1 = min(st[i, 1] for i in r_['i']), r_['y1']
+        if ry1 <= alt_s + 0.02 * h:
+            sem.append(r_); iz.append(('sembol', int(ry0), int(ry1))); continue
+        d = {k: abs((ry0 + ry1) / 2 - v) for k, v in tah.items()}
+        k = min(d, key=d.get)
+        if d[k] > 0.04 * h:
+            raise SystemExit(f'DUR: satir {ry0}-{ry1} kaynak tahminine uzak ({k} {tah[k]:.0f}, {d[k]:.0f} px > {0.04 * h:.0f})')
+        grup[k].append(r_); iz.append((k, int(ry0), int(ry1)))
+    if any(not v for v in grup.values()):
+        raise SystemExit(f'DUR: kaynak satir sirasinda bos oge {iz}')
+    birles = lambda rs: {'i': [i for r_ in rs for i in r_['i']], 'y1': max(r_['y1'] for r_ in rs)}
+    SATIR_LOG.append(dict(kural='kaynak', olcek=round(s, 4), tahmin={k: round(v, 1) for k, v in tah.items()}, sembol_alt=round(alt_s, 1), satirlar=iz))
+    return A + [i for r_ in sem for i in r_['i']], [birles(grup['burc']), birles(grup['isimler'])] + grup['mesaj']
 
 
 def kutu(st, ids):
@@ -358,7 +395,101 @@ def isim_degrade():
 DEG = isim_degrade()
 
 
+BASLIK_PAY_D = 10                              # cikti_kapi BASLIK_PAY ile ayni: bu payin altinda yazi bolgeyi asiyor demektir
+BASLIK_GENIS = (300, 300, 2700, 470)          # sigdirma: eski yazinin TAMAMI bu bantta aranir (uzun cift adi 893-2108, SAGITTARIUS_SCORPIO W07)
+BASLIK_SIGDIR_PAY = 40                        # sigdirilan yazinin BASLIK_BOLGE kenarlarina hedef payi (kapi payi 10 + 30)
+
+
 def baslik_isle(im):
+    """Varsayilan: BASLIK_BOLGE icinde renk degisimi (_baslik_bolge, onayli yol, aynen). Yazi bolge kenarina BASLIK_PAY_D'den yakinsa
+    (uzun cift adi bolgeyi asiyor; Merkez 29 Kas EK GOREV (1)) baslik_sigdir: ayni yazi pikselleri orantili kucultulur."""
+    out, rap = _baslik_bolge(im)
+    if rap is None:
+        return out, rap
+    x0, _, x1, _ = BASLIK_BOLGE
+    tx0, _, tx1, _ = rap['yazi_kutu']
+    if tx0 - x0 >= BASLIK_PAY_D and x1 - tx1 >= BASLIK_PAY_D:
+        return out, rap
+    return baslik_sigdir(im)
+
+
+def _baslik_alfa(P):
+    """_baslik_bolge ile ayni hesap: duvar W, yazi rengi C, alfa a (bant P uzerinde)"""
+    W = cv2.morphologyEx(P, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))
+    W = cv2.GaussianBlur(W, (0, 0), 6)
+    D = W - P
+    n = np.linalg.norm(D, axis=2)
+    hardal = (P[..., 0] - P[..., 2] > 60) & (n > 0.8 * np.percentile(n, 99.5))
+    if hardal.sum() < 500:
+        return None
+    C = np.median(P[hardal], 0)
+    v = W - C
+    a = (D * v).sum(2) / np.maximum((v * v).sum(2), 1e-3)
+    cos = (D * v).sum(2) / np.maximum(n * np.linalg.norm(v, axis=2), 1e-3)
+    a = np.where((cos > 0.9) & (n > 4), np.clip(a, 0, 1), 0)
+    return W, C, a
+
+
+def baslik_sigdir(im):
+    """Uzun cift adi: eski yazi BASLIK_GENIS bandinda bulunur, duvarla silinir (P + a (W - C) = W), AYNI yazi pikselleri (alfa) f oraninda
+    orantili kucultulup ayni merkeze konur (yazi tipi / kalinlik / yer korunur; satir bolunmez) ve yeni altin degradeyle boyanir.
+    f = (BASLIK_BOLGE eni - 2 BASLIK_SIGDIR_PAY) / eski yazi eni. Eski yazi bant kenarina 10 px'ten yakinsa DUR."""
+    X0, Y0, X1, Y1 = BASLIK_GENIS
+    P = im[Y0:Y1, X0:X1].astype(np.float32)
+    r_ = _baslik_alfa(P)
+    if r_ is None:
+        raise SystemExit('DUR: baslik_sigdir: genis bantta baslik bulunamadi')
+    W, C, a = r_
+    ys, xs = np.where(a > 0.5)
+    tx0, tx1, ty0, ty1 = xs.min(), xs.max(), ys.min(), ys.max()
+    if tx0 < 10 or tx1 > (X1 - X0) - 10 or ty0 < 3 or ty1 > (Y1 - Y0) - 3:
+        raise SystemExit(f'DUR: baslik_sigdir: eski yazi genis bant kenarinda {[tx0 + X0, ty0 + Y0, tx1 + X0, ty1 + Y0]}')
+    # eski yazi silme: alfa > 0.02 maskesi 7 px genisletilir, duvar W ile doldurulur (yumusak kenar). Yalniz P + a (W - C) kenar yumusatma
+    # piksellerinde (cos / n suzgecine girmeyen) eski harfin soluk izini birakiyordu (SAGITTARIUS_SCORPIO W07 yerel deneme 1).
+    sm = cv2.dilate((a > 0.02).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(np.float32)
+    sm = np.maximum(cv2.GaussianBlur(sm, (0, 0), 1.5), sm)[..., None]
+    temiz = P * (1 - sm) + W * sm
+    bx0, bx1 = ty0, ty1                                       # yazinin dikey bandi (alfa kesimi)
+    hedef = (BASLIK_BOLGE[2] - BASLIK_BOLGE[0]) - 2 * BASLIK_SIGDIR_PAY
+    f = min(1.0, hedef / float(tx1 - tx0 + 1))
+    ab = a[bx0:bx1 + 1, tx0:tx1 + 1]
+    nw, nh = max(1, int(round(ab.shape[1] * f))), max(1, int(round(ab.shape[0] * f)))
+    ak = cv2.resize(ab, (nw, nh), interpolation=cv2.INTER_AREA)
+    cx, cy = (tx0 + tx1) / 2, (ty0 + ty1) / 2
+    nx0, ny0 = int(round(cx - nw / 2)), int(round(cy - nh / 2))
+    a2 = np.zeros_like(a); a2[ny0:ny0 + nh, nx0:nx0 + nw] = ak
+    t = np.clip((np.arange(P.shape[0]) - ny0) / max(1, nh - 1), 0, 1)
+    idx = np.linspace(0, 1, len(DEG))
+    G = np.stack([np.interp(t, idx, DEG[:, c]) for c in range(3)], -1)[:, None, :]
+    yeni = temiz * (1 - a2[..., None]) + G * a2[..., None]
+    out = im.copy()
+    out[Y0:Y1, X0:X1] = np.clip(yeni, 0, 255)
+    ys2, xs2 = np.where(a2 > 0.5)
+    LW = [0.299, 0.587, 0.114]
+    rap = dict(bolge=[X0, Y0, X1, Y1], yazi_kutu=[int(xs2.min() + X0), int(ys2.min() + Y0), int(xs2.max() + X0), int(ys2.max() + Y0)],
+               sigdir=dict(olcek=round(f, 4), eski_yazi_kutu=[int(tx0 + X0), int(ty0 + Y0), int(tx1 + X0), int(ty1 + Y0)],
+                           eski_en=int(tx1 - tx0 + 1), yeni_en=int(xs2.max() - xs2.min() + 1), hedef_en=int(hedef)),
+               eski_renk=C.round().tolist(),
+               yeni_degrade_ust_orta_alt=[DEG[0].round().tolist(), DEG[len(DEG) // 2].round().tolist(), DEG[-1].round().tolist()],
+               duvar_L=round(float(np.median(W[a > 0.5] @ LW)), 1), eski_L=round(float(C @ LW), 1),
+               yeni_L_ort=round(float(DEG.mean(0) @ LW), 1), yazi_px=int((a2 > 0.5).sum()),
+               olcu=baslik_olc(np.clip(yeni, 0, 255).round(), X0, Y0))
+    return out, rap
+
+
+def baslik_olc(B, X0, Y0):
+    """CIKTI bandinin kendisinden olcu (sigdirma alfasi kullanilmaz): d = |duvar - B| (31 px kapama + 6 px bulaniklik).
+    yazi_kutu = d > 40 piksellerinin kutusu; iz_p999 = yazinin 7 px cevresi DISINDA d'nin 99.9 yuzdeligi (eski harf izi).
+    Yerel olcum (SAGITTARIUS_SCORPIO W07): iz birakan 1. deneme 26.5, duzeltilmis 12.4; normal yol ARIES_LIBRA 14.2; galeri asli 12.0-12.1."""
+    Wb = cv2.GaussianBlur(cv2.morphologyEx(B.astype(np.float32), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))), (0, 0), 6)
+    d = np.linalg.norm(Wb - B, axis=2)
+    ys, xs = np.where(d > 40)
+    yak = cv2.dilate((d > 40).astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)
+    return dict(yazi_kutu=[int(xs.min() + X0), int(ys.min() + Y0), int(xs.max() + X0), int(ys.max() + Y0)],
+                iz_p999=round(float(np.percentile(d[~yak], 99.9)), 1))
+
+
+def _baslik_bolge(im):
     """duz hardal Canva yazisi -> yeni altin. Duvar W = morfolojik kapama (koyu yazi silinir) + bulaniklik; yazi rengi C = en
     belirgin hardal piksellerin medyani; alfa a = (W - P).(W - C) / |W - C|^2 (yalniz hardal yonundeki pikseller, kosinus > 0.9).
     Yeni renk G(y) = isim degradesi yazinin kendi ust-alt kutusuna gerilir. Cikti = P + a * (G - C): kenar yumusatmasi ve
@@ -406,6 +537,8 @@ def main():
             o, rp = isle(im[y0:y1, x0:x1], z)
             out[y0:y1, x0:x1] = o
             r.append(dict(kutu=[x0, y0, x1, y1], zemin=z, **rp))
+            if SATIR_LOG:                                           # yalniz kaynak satir kurali kullanildiysa (3 satirda alan yok)
+                r[-1]['satir_kurali'] = SATIR_LOG.pop()
         dis = np.ones(im.shape[:2], bool)
         for (x0, y0, x1, y1), _ in kutular:
             dis[y0:y1, x0:x1] = False
@@ -417,7 +550,10 @@ def main():
                     raise SystemExit(f'DUR {f}: BASLIK_BOLGE {BASLIK_BOLGE} poster kutusu {(x0, y0, x1, y1)} ile kesisiyor')
             out, bas = baslik_isle(out)
             if bas:
-                bx0, by0, bx1, by1 = BASLIK_BOLGE
+                bx0, by0, bx1, by1 = bas['bolge']
+                for (x0, y0, x1, y1), _ in kutular:                 # sigdirma genis bandi da poster kutusuna degmemeli
+                    if bx0 < x1 and x0 < bx1 and by0 < y1 and y0 < by1:
+                        raise SystemExit(f'DUR {f}: baslik bandi {bas["bolge"]} poster kutusu {(x0, y0, x1, y1)} ile kesisiyor')
                 dis[by0:by1, bx0:bx1] = False
         assert np.array_equal(out[dis], im[dis])
         Image.fromarray(out.round().astype(np.uint8)).save(os.path.join(cdir, f.replace('.jpg', ek)), quality=95, subsampling=0)

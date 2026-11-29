@@ -20,6 +20,7 @@ YAZI_FARK_PAY = 5.5      # Merkez 29 Kas karari (olcum: onayli ornek <= 3.3, bil
 YAZI = ('isimler', 'mesaj')
 BASLIK_PAY = 10
 BASLIK_BOLGE = (900, 300, 2100, 470)     # degistir.py ile ayni
+BASLIK_IZ_ESIK = 18      # sigdirilan baslik (degistir.baslik_sigdir): eski harf izi p99.9 (yerel olcum: iz 26.5, temiz 12.4, normal 14.2, galeri 12.0)
 BASLIKLI = ('W07_MB', 'W08_DB', 'W09_PW', 'W10_WP', 'W11_CI')     # Serdar 29 Kas: r11 = W11_CI (W01_KAPAK degil)
 # CL kosusu 46161491148: dosya eki -> kutu sirasina gore halka [cx, cy, r] (kutuya gore)
 HALKA_REF = {'W03_KISISEL': [[570, 569, 395]],
@@ -76,6 +77,18 @@ def main():
                 r['baslik_pay'] = pay
                 if pay < BASLIK_PAY:
                     hata.append(f'{f}: baslik yazisi bolge kenarina {pay} px (< {BASLIK_PAY})')
+                if b.get('sigdir'):          # Merkez 29 Kas EK GOREV (1): sigdirilan baslik cikti goruntusunden de olculur
+                    o_ = b.get('olcu') or {}
+                    if not o_.get('yazi_kutu') or o_.get('iz_p999') is None:
+                        hata.append(f'{f}: sigdirilan baslik olcusu yok')
+                    else:
+                        x0, y0, x1, y1 = o_['yazi_kutu']
+                        pay2 = min(x0 - X0, y0 - Y0, X1 - x1, Y1 - y1)
+                        r['baslik_sigdir'] = dict(olcek=b['sigdir'].get('olcek'), olcu_pay=pay2, iz_p999=o_['iz_p999'])
+                        if pay2 < BASLIK_PAY:
+                            hata.append(f'{f}: sigdirilan baslik (cikti olcusu) bolge kenarina {pay2} px (< {BASLIK_PAY})')
+                        if o_['iz_p999'] > BASLIK_IZ_ESIK:
+                            hata.append(f'{f}: sigdirilan baslikta eski yazi izi p99.9 {o_["iz_p999"]} (> {BASLIK_IZ_ESIK})')
         elif b:
             hata.append(f'{f}: basliksiz kartta baslik boyandi {b.get("yazi_kutu")}')
         rap['dosyalar'][f] = r

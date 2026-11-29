@@ -201,6 +201,10 @@ jobs:
           python3 $S/cikti_kapi.py --olcum _o/yeni/OLCUM_TUM.json --is _o/IS.json --yazi-cikti _o/YAZI_CIKTI.json --yazi-galeri _o/YAZI_GALERI.json \
             --rapor _o/CIKTI.json 2>>_o/HATA.txt || dur cikti _o/CIKTI.json
           python3 $S/pafta.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/pafta 2>>_o/HATA.txt || dur pafta
+          # GOZ KONTROL (Merkez 29 Kas EK GOREV, 8 cift): W06-W09 ESKI / YENI paftalari (<= 1200 px) + onayli toplu kosu 46254432101_1 ciktisiyla
+          # sha256 esitligi (bilgi: bilinen PASS ciftinin degismedigini gosterir; ref'i olmayan cift None)
+          rclone copy "gdrive:OFIS/GALERI_YENI_ALTIN/$C/46254432101_1/yeni" _k/ref --max-depth 1 --include "*_YENI_TUM_ALTIN.jpg" 2>/dev/null || true
+          python3 $S/goz8.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/goz --ref _k/ref 2>>_o/HATA.txt || dur goz8
           echo "URETIM_TAMAM" > _o/URETIM_TAMAM
       - name: Drive OFIS (yalniz OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>_<deneme>/; DUR ise yeni/ yazilmaz)
         if: ${{ always() && inputs.mod == 'uret' }}
@@ -213,11 +217,11 @@ jobs:
           rclone lsf "$D" -R | wc -l
       - name: Sonuc json
         if: ${{ always() }}
-        env: {C: "${{ matrix.cift }}", MOD: "${{ inputs.mod }}"}
+        env: {C: "${{ matrix.cift }}", MOD: "${{ inputs.mod }}", CL: "${{ inputs.ciftler }}"}
         run: |
           mkdir -p _o/dal
           python3 - <<'EOF'
-          import json, os, shutil
+          import json, os, re, shutil
           C = os.environ['C']; o = '_o'
           def oku(f):
               try: return json.load(open(f'{o}/{f}'))
@@ -253,6 +257,12 @@ jobs:
                         f'pafta/PAFTA_{C}_W06_GENEL_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W07_MB_k1_yazi_eski_ust_yeni_alt.jpg',
                         f'pafta/PAFTA_{C}_W11_CI_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W11_CI_baslik_eski_ust_yeni_alt.jpg'):
                   if tamam and os.path.exists(f'{o}/{f}'): shutil.copy(f'{o}/{f}', f'{o}/dal/')
+              # goz kontrol paftalari dala yalniz kucuk kosuda (en cok 12 cift; 78 ciftte dal sismesin, Drive'da _o/goz/ var)
+              cl_ = [x.strip() for x in os.environ.get('CL', '').split(',') if x.strip()]
+              n_cift = len(cl_) if all(re.fullmatch(r'[A-Z]+_[A-Z]+', x) for x in cl_) else 99     # TUM78 / bos = 78 cift
+              if tamam and 0 < n_cift <= 12 and os.path.isdir(f'{o}/goz'):
+                  for g_ in sorted(os.listdir(f'{o}/goz')):
+                      shutil.copy(f'{o}/goz/{g_}', f'{o}/dal/' + (f'ESIT_{C}.json' if g_ == 'ESIT.json' else f'GOZ_{g_}'))
           json.dump(r, open(f'{o}/dal/SONUC_{C}.json', 'w'), indent=1, ensure_ascii=False)
           print('SONUC', json.dumps(r, ensure_ascii=False))
           EOF

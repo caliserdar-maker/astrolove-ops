@@ -30,6 +30,9 @@ def katman(a):
         if not os.path.isfile(s):
             raise SystemExit(f'DUR: katman yok {s}')
         shutil.copy(s, os.path.join(a.cikti, f'KATMAN_{ad}.png'))
+    b = os.path.join(a.cift, 'KATMAN_BILGI.json')          # kaynak satir sirasi (degistir.kaynak_satir): ciftin kendi poster yerlesimi
+    if os.path.isfile(b):
+        shutil.copy(b, os.path.join(a.cikti, 'KATMAN_BILGI.json'))
     json.dump({'cift': a.cift, 'cl_isimler_mesaj': a.cl}, open(os.path.join(a.cikti, 'KATMAN_EJ.json'), 'w'), indent=1)
     print('EJ katman', a.cikti)
 
