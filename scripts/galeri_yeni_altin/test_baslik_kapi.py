@@ -1,6 +1,6 @@
 """baslik_kapi.py testi (Serdar 29 Kas "ok", uzun adli 6 cift 3. deneme): gercek galeri / cikti JPEG'lerinden kesilmis baslik bantlari
 (test_veri/baslik/*.png, kayipsiz; baslik_kapi.bant ile ayni kesim). Ag yok (yalniz yerel dosya; ag soketi test boyunca kapali).
-  bilinen PASS: 70 cift AQUARIUS_ARIES W07 (46254432101 cikti), yeni genis bolge SAGITTARIUS_SAGITTARIUS W07
+  bilinen PASS: onayli CL W07 / W09 ve 70 cift AQUARIUS_ARIES W07 (46254432101 ciktisiyla sha256 ayni), yeni genis bolge SAGITTARIUS_SAGITTARIUS W07
   bilinen FAIL: izli kucultme SAGITTARIUS_SCORPIO W07 (2f2334c5 yolu), sabit bolge SAGITTARIUS_SAGITTARIUS / SAGITTARIUS_SCORPIO W07 (6c25f56d),
                 hic boyanmamis (galeri = cikti)
 Ayrica main() uctan uca: bantlar 3000 x 2250 tuvale yerlestirilir, PASS ciftte cikis 0, FAIL ciftte 1. Kullanim: python test_baslik_kapi.py
@@ -33,6 +33,8 @@ def bekle(ad, g, c, gecmeli, beklenen_hata=()):
 
 
 bekle('bilinen PASS 70 cift', 'galeri_AQ_ARIES_W07', 'pass70_AQ_ARIES_W07', True)
+bekle('bilinen PASS onayli CL W07', 'galeri_CL_W07', 'pass_CL_W07', True)
+bekle('bilinen PASS onayli CL W09 (acik)', 'galeri_CL_W09', 'pass_CL_W09', True)
 bekle('yeni genis bolge', 'galeri_SAG_SAG_W07', 'yeni_SAG_SAG_W07', True)
 bekle('bilinen FAIL izli kucultme', 'galeri_SAG_SCORPIO_W07', 'fail_kucultme_SAG_SCORPIO_W07', False, ('sekli', 'izi'))
 bekle('bilinen FAIL sabit bolge (genis tasma)', 'galeri_SAG_SAG_W07', 'fail_sabit_SAG_SAG_W07', False, ('eski renkte',))
