@@ -430,7 +430,7 @@ jobs:
             if [ "$C" = CANCER_LIBRA ] && [ "$RC" = 0 ]; then cp "$D"/ONCE_SONRA_*.jpg _o/dal/; fi
             rm -f "_k/${C}_W02.jpg" "_k/${C}_W03.jpg"
           done
-          echo "grup $GNO: $(grep -c PASS _o/dal/*.durum) PASS / $(ls _o/dal/*.durum | wc -l)"
+          echo "grup $GNO: $(cat _o/dal/*.durum | grep -c '| PASS' || true) PASS / $(ls _o/dal/*.durum | wc -l) durum"
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
