@@ -48,11 +48,11 @@ Secenek (karar Merkez / Serdar):
 | CANCER_LIBRA | PASS | 7 dosya (r03, r06-r11) islendi; IoU onayli CL kosusu araliginda (RAPOR_D.md:15) |
 | SAGITTARIUS_SAGITTARIUS, ARIES_CANCER, GEMINI_TAURUS, AQUARIUS_AQUARIUS, PISCES_PISCES | DUR | metin kapisi: W06 / W07 / W08 / W09 posterlerinde isimler EMILY / JAMES, mesaj "It Began With a Kiss in the Rain" (OCR); yeni altin kaynagi _POSTER2000 ve W03 ise cifte ozel isim / mesaj (or. WILLOW / EVAN, "Sweet Little Forever") |
 Canli eslesme kapisi: 6 ciftte islenecek dosyalarin hepsi PASS (yumusak p99.9 en cok 15). Yedek kapisi PASS.
-Anlami: galerinin W06-W09 posterleri tum ciftlerde ornek EMILY / JAMES; _POSTER2000 katmanlari bunlara bindirilirse isim ve mesaj da cifte ozel olana DEGISIR
+Anlami: olculen 6 ciftin 6'sinda (CL dahil) galerinin W06-W09 posterleri ornek EMILY / JAMES (diger 72 cift olculmedi); _POSTER2000 katmanlari bunlara bindirilirse isim ve mesaj da cifte ozel olana DEGISIR
 (yalniz altin degil). PLAN.md:122 bu durumda DUR der. CL'de iki kaynak da EMILY / JAMES oldugu icin gorulmedi.
 
 ## Karar gerekli (Merkez / Serdar)
-A) W06-W09'da isim / mesaj da cifte ozel olana degissin (galeri W03 ile tutarli olur; metin kapisi beklenen = CSV kalir, galeri tarafi kontrolu kaldirilir).
+A) W06-W09'da isim / mesaj da cifte ozel olana degissin (galeri W03 ile tutarli olur; metin kapisinin galeri tarafi kontrolu W06-W09 icin degisir: kapi tanimi degisikligi, Serdar onayi gerekir).
 B) W06-W09 EMILY / JAMES kalsin: her cift icin EMILY / JAMES metinli yeni altin kaynagi gerekir (mevcut degil; uretim isi).
 C) 77 ciftte yalniz W03 (+ basligi degisen W10 / W11) islensin, W06-W09 eski altinda kalsin (kod: metin FAIL dosyasi DUR yerine islenmez / KISMI).
 W03 kartlari (77) D'nin W03 ciktisini bekliyor: A ya da C ile acilir.
