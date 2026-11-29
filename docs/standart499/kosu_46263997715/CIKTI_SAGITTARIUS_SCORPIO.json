@@ -1,0 +1,125 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "SAGITTARIUS_SCORPIO_W06_GENEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 2.6,
+    "galeri": 1.3,
+    "fark": 1.3
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 2.6,
+    "galeri": 1.3,
+    "fark": 1.3
+   },
+   "k2_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k2_isimler_yazi": {
+    "cikti": 2.1,
+    "galeri": 0.8,
+    "fark": 1.3
+   },
+   "k2_mesaj_yazi": {
+    "cikti": 2.6,
+    "galeri": 0.3,
+    "fark": 2.3
+   },
+   "k3_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k3_isimler_yazi": {
+    "cikti": 3.1,
+    "galeri": 1.5,
+    "fark": 1.6
+   },
+   "k3_mesaj_yazi": {
+    "cikti": 0.6,
+    "galeri": 1.5,
+    "fark": -0.9
+   }
+  },
+  "SAGITTARIUS_SCORPIO_W07_MB.jpg": {
+   "k1_halka_fark": [
+    0,
+    -2,
+    -1
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 4.8,
+    "galeri": 2.0,
+    "fark": 2.8
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 4.3,
+    "galeri": 1.0,
+    "fark": 3.3
+   },
+   "baslik_pay": 39,
+   "baslik_sigdir": {
+    "olcek": 0.9264,
+    "olcu_pay": 39,
+    "iz_p999": 7.6
+   }
+  },
+  "SAGITTARIUS_SCORPIO_W08_DB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 3.8,
+    "galeri": 2.0,
+    "fark": 1.8
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 3.3,
+    "galeri": 0.5,
+    "fark": 2.8
+   },
+   "baslik_pay": 39,
+   "baslik_sigdir": {
+    "olcek": 0.9264,
+    "olcu_pay": 39,
+    "iz_p999": 7.6
+   }
+  },
+  "SAGITTARIUS_SCORPIO_W09_PW.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 6.9,
+    "galeri": 3.7,
+    "fark": 3.2
+   },
+   "k1_mesaj_yazi": {
+    "cikti": -0.1,
+    "galeri": 3.2,
+    "fark": -3.3
+   },
+   "baslik_pay": 39,
+   "baslik_sigdir": {
+    "olcek": 0.9264,
+    "olcu_pay": 39,
+    "iz_p999": 7.6
+   }
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

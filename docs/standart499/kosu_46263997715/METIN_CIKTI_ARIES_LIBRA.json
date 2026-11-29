@@ -1,0 +1,18 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "OSCAR",
+  "LUNA",
+  "Forever Starts Today"
+ ],
+ "kutular": [],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "oscar ex luna forever starts today",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}
