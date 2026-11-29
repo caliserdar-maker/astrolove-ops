@@ -1,0 +1,90 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "OLIVIA",
+  "NOAH",
+  "Two Hearts, One Home"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "olivia exo noah two hearts one home",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_AQUARIUS_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen olivia / noah)",
+   "ocr": "emily ceo james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "AQUARIUS_AQUARIUS_W06_GENEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen olivia / noah)",
+   "ocr": "emily co james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "AQUARIUS_AQUARIUS_W06_GENEL.jpg",
+   "kutu": 2,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen olivia / noah)",
+   "ocr": "emily ea james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "AQUARIUS_AQUARIUS_W06_GENEL.jpg",
+   "kutu": 3,
+   "zemin": "acik"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen olivia / noah)",
+   "ocr": "emily james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "AQUARIUS_AQUARIUS_W07_MB.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen olivia / noah)",
+   "ocr": "emily eo james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "AQUARIUS_AQUARIUS_W08_DB.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen olivia / noah)",
+   "ocr": "emily c a james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "AQUARIUS_AQUARIUS_W09_PW.jpg",
+   "kutu": 1,
+   "zemin": "acik"
+  }
+ ],
+ "hata": [
+  "AQUARIUS_AQUARIUS_W06_GENEL.jpg k1: isim yok (beklenen olivia / noah)",
+  "AQUARIUS_AQUARIUS_W06_GENEL.jpg k2: isim yok (beklenen olivia / noah)",
+  "AQUARIUS_AQUARIUS_W06_GENEL.jpg k3: isim yok (beklenen olivia / noah)",
+  "AQUARIUS_AQUARIUS_W07_MB.jpg k1: isim yok (beklenen olivia / noah)",
+  "AQUARIUS_AQUARIUS_W08_DB.jpg k1: isim yok (beklenen olivia / noah)",
+  "AQUARIUS_AQUARIUS_W09_PW.jpg k1: isim yok (beklenen olivia / noah)"
+ ],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "olivia cq noah two hearts one home",
+  "puan": 3.0
+ },
+ "durum": "DUR"
+}

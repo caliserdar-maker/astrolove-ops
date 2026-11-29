@@ -1,0 +1,90 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "WILLOW",
+  "EVAN",
+  "Sweet Little Forever"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "willow e evan sweet little forever",
+   "puan": 3.0,
+   "dosya": "SAGITTARIUS_SAGITTARIUS_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen willow / evan)",
+   "ocr": "emily james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SAGITTARIUS_W06_GENEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen willow / evan)",
+   "ocr": "emily james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SAGITTARIUS_W06_GENEL.jpg",
+   "kutu": 2,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen willow / evan)",
+   "ocr": "emily a james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SAGITTARIUS_W06_GENEL.jpg",
+   "kutu": 3,
+   "zemin": "acik"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen willow / evan)",
+   "ocr": "emily james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SAGITTARIUS_W07_MB.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen willow / evan)",
+   "ocr": "emily james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SAGITTARIUS_W08_DB.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  },
+  {
+   "gecti": false,
+   "neden": "isim yok (beklenen willow / evan)",
+   "ocr": "c iy emily o james it began with a kiss in the rain",
+   "puan": 1,
+   "dosya": "SAGITTARIUS_SAGITTARIUS_W09_PW.jpg",
+   "kutu": 1,
+   "zemin": "acik"
+  }
+ ],
+ "hata": [
+  "SAGITTARIUS_SAGITTARIUS_W06_GENEL.jpg k1: isim yok (beklenen willow / evan)",
+  "SAGITTARIUS_SAGITTARIUS_W06_GENEL.jpg k2: isim yok (beklenen willow / evan)",
+  "SAGITTARIUS_SAGITTARIUS_W06_GENEL.jpg k3: isim yok (beklenen willow / evan)",
+  "SAGITTARIUS_SAGITTARIUS_W07_MB.jpg k1: isim yok (beklenen willow / evan)",
+  "SAGITTARIUS_SAGITTARIUS_W08_DB.jpg k1: isim yok (beklenen willow / evan)",
+  "SAGITTARIUS_SAGITTARIUS_W09_PW.jpg k1: isim yok (beklenen willow / evan)"
+ ],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "willow ce evan sweet little forever",
+  "puan": 3.0
+ },
+ "durum": "DUR"
+}

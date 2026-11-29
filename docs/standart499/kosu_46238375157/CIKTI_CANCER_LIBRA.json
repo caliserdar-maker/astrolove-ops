@@ -1,0 +1,62 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "dosyalar": {
+  "CANCER_LIBRA_W03_KISISEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ]
+  },
+  "CANCER_LIBRA_W06_GENEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k2_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k3_halka_fark": [
+    0,
+    0,
+    0
+   ]
+  },
+  "CANCER_LIBRA_W07_MB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "baslik_pay": 50
+  },
+  "CANCER_LIBRA_W08_DB.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "baslik_pay": 50
+  },
+  "CANCER_LIBRA_W09_PW.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "baslik_pay": 50
+  },
+  "CANCER_LIBRA_W10_WP.jpg": {
+   "baslik_pay": 50
+  },
+  "CANCER_LIBRA_W11_CI.jpg": {
+   "baslik_pay": 50
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}
