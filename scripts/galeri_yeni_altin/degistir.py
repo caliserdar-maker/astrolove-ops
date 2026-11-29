@@ -398,14 +398,15 @@ def isim_degrade():
 DEG = isim_degrade()
 
 
-BASLIK_PAY_D = 10                              # cikti_kapi BASLIK_PAY ile ayni: bu payin altinda yazi bolgeyi asiyor demektir
-BASLIK_GENIS = (300, 300, 2700, 470)          # sigdirma: eski yazinin TAMAMI bu bantta aranir (uzun cift adi 893-2108, SAGITTARIUS_SCORPIO W07)
-BASLIK_SIGDIR_PAY = 40                        # sigdirilan yazinin BASLIK_BOLGE kenarlarina hedef payi (kapi payi 10 + 30)
+BASLIK_PAY_D = 10                              # cikti_kapi BASLIK_PAY ile ayni: bu payin altinda yazi sabit bolgeyi asiyor demektir
+BASLIK_GENIS = (300, 300, 2700, 470)          # uzun cift adinda eski yazinin TAMAMI bu bantta aranir (SAGITTARIUS_SAGITTARIUS W07 ~790-2208)
+BASLIK_GENIS_PAY = 40                         # genisletilmis bolgenin olculen yazi kutusuna payi (duvar tahmini icin kapama cekirdegi 31 px)
 
 
 def baslik_isle(im):
-    """Varsayilan: BASLIK_BOLGE icinde renk degisimi (_baslik_bolge, onayli yol, aynen). Yazi bolge kenarina BASLIK_PAY_D'den yakinsa
-    (uzun cift adi bolgeyi asiyor; Merkez 29 Kas EK GOREV (1)) baslik_sigdir: ayni yazi pikselleri orantili kucultulur."""
+    """Varsayilan: BASLIK_BOLGE icinde renk degisimi (_baslik_bolge, onayli yol, aynen). Yazi sabit bolge kenarina BASLIK_PAY_D'den
+    yakinsa (uzun cift adi; Serdar 29 Kas "ok", 3. deneme ORNEK): boyama bolgesi o karttaki eski yazinin olculen x kutusu
+    + BASLIK_GENIS_PAY kadar acilir ve AYNI renk degisimi orada yapilir. Yazi kucultulmez, silinmez, tasinmaz (iz olusmaz)."""
     out, rap = _baslik_bolge(im)
     if rap is None:
         return out, rap
@@ -413,7 +414,20 @@ def baslik_isle(im):
     tx0, _, tx1, _ = rap['yazi_kutu']
     if tx0 - x0 >= BASLIK_PAY_D and x1 - tx1 >= BASLIK_PAY_D:
         return out, rap
-    return baslik_sigdir(im)
+    X0, Y0, X1, Y1 = BASLIK_GENIS
+    r_ = _baslik_alfa(im[Y0:Y1, X0:X1].astype(np.float32))
+    if r_ is None:
+        raise SystemExit('DUR: genis bantta baslik bulunamadi')
+    xs = np.where(r_[2] > 0.5)[1]
+    ex0, ex1 = int(xs.min()) + X0, int(xs.max()) + X0
+    bolge = (min(BASLIK_BOLGE[0], ex0 - BASLIK_GENIS_PAY), BASLIK_BOLGE[1], max(BASLIK_BOLGE[2], ex1 + BASLIK_GENIS_PAY), BASLIK_BOLGE[3])
+    if bolge[0] < X0 or bolge[2] > X1:
+        raise SystemExit(f'DUR: baslik genis bandi asiyor (yazi x {ex0}-{ex1}, bant {X0}-{X1})')
+    out, rap = _baslik_bolge(im, bolge)
+    if rap is None:
+        raise SystemExit('DUR: genis bolgede baslik bulunamadi')
+    rap['genis'] = dict(eski_yazi_x=[ex0, ex1], bolge=list(bolge))
+    return out, rap
 
 
 def _baslik_alfa(P):
@@ -433,71 +447,12 @@ def _baslik_alfa(P):
     return W, C, a
 
 
-def baslik_sigdir(im):
-    """Uzun cift adi: eski yazi BASLIK_GENIS bandinda bulunur, duvarla silinir (P + a (W - C) = W), AYNI yazi pikselleri (alfa) f oraninda
-    orantili kucultulup ayni merkeze konur (yazi tipi / kalinlik / yer korunur; satir bolunmez) ve yeni altin degradeyle boyanir.
-    f = (BASLIK_BOLGE eni - 2 BASLIK_SIGDIR_PAY) / eski yazi eni. Eski yazi bant kenarina 10 px'ten yakinsa DUR."""
-    X0, Y0, X1, Y1 = BASLIK_GENIS
-    P = im[Y0:Y1, X0:X1].astype(np.float32)
-    r_ = _baslik_alfa(P)
-    if r_ is None:
-        raise SystemExit('DUR: baslik_sigdir: genis bantta baslik bulunamadi')
-    W, C, a = r_
-    ys, xs = np.where(a > 0.5)
-    tx0, tx1, ty0, ty1 = xs.min(), xs.max(), ys.min(), ys.max()
-    if tx0 < 10 or tx1 > (X1 - X0) - 10 or ty0 < 3 or ty1 > (Y1 - Y0) - 3:
-        raise SystemExit(f'DUR: baslik_sigdir: eski yazi genis bant kenarinda {[tx0 + X0, ty0 + Y0, tx1 + X0, ty1 + Y0]}')
-    # eski yazi silme: alfa > 0.02 maskesi 7 px genisletilir, duvar W ile doldurulur (yumusak kenar). Yalniz P + a (W - C) kenar yumusatma
-    # piksellerinde (cos / n suzgecine girmeyen) eski harfin soluk izini birakiyordu (SAGITTARIUS_SCORPIO W07 yerel deneme 1).
-    sm = cv2.dilate((a > 0.02).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(np.float32)
-    sm = np.maximum(cv2.GaussianBlur(sm, (0, 0), 1.5), sm)[..., None]
-    temiz = P * (1 - sm) + W * sm
-    bx0, bx1 = ty0, ty1                                       # yazinin dikey bandi (alfa kesimi)
-    hedef = (BASLIK_BOLGE[2] - BASLIK_BOLGE[0]) - 2 * BASLIK_SIGDIR_PAY
-    f = min(1.0, hedef / float(tx1 - tx0 + 1))
-    ab = a[bx0:bx1 + 1, tx0:tx1 + 1]
-    nw, nh = max(1, int(round(ab.shape[1] * f))), max(1, int(round(ab.shape[0] * f)))
-    ak = cv2.resize(ab, (nw, nh), interpolation=cv2.INTER_AREA)
-    cx, cy = (tx0 + tx1) / 2, (ty0 + ty1) / 2
-    nx0, ny0 = int(round(cx - nw / 2)), int(round(cy - nh / 2))
-    a2 = np.zeros_like(a); a2[ny0:ny0 + nh, nx0:nx0 + nw] = ak
-    t = np.clip((np.arange(P.shape[0]) - ny0) / max(1, nh - 1), 0, 1)
-    idx = np.linspace(0, 1, len(DEG))
-    G = np.stack([np.interp(t, idx, DEG[:, c]) for c in range(3)], -1)[:, None, :]
-    yeni = temiz * (1 - a2[..., None]) + G * a2[..., None]
-    out = im.copy()
-    out[Y0:Y1, X0:X1] = np.clip(yeni, 0, 255)
-    ys2, xs2 = np.where(a2 > 0.5)
-    LW = [0.299, 0.587, 0.114]
-    rap = dict(bolge=[X0, Y0, X1, Y1], yazi_kutu=[int(xs2.min() + X0), int(ys2.min() + Y0), int(xs2.max() + X0), int(ys2.max() + Y0)],
-               sigdir=dict(olcek=round(f, 4), eski_yazi_kutu=[int(tx0 + X0), int(ty0 + Y0), int(tx1 + X0), int(ty1 + Y0)],
-                           eski_en=int(tx1 - tx0 + 1), yeni_en=int(xs2.max() - xs2.min() + 1), hedef_en=int(hedef)),
-               eski_renk=C.round().tolist(),
-               yeni_degrade_ust_orta_alt=[DEG[0].round().tolist(), DEG[len(DEG) // 2].round().tolist(), DEG[-1].round().tolist()],
-               duvar_L=round(float(np.median(W[a > 0.5] @ LW)), 1), eski_L=round(float(C @ LW), 1),
-               yeni_L_ort=round(float(DEG.mean(0) @ LW), 1), yazi_px=int((a2 > 0.5).sum()),
-               olcu=baslik_olc(np.clip(yeni, 0, 255).round(), X0, Y0))
-    return out, rap
-
-
-def baslik_olc(B, X0, Y0):
-    """CIKTI bandinin kendisinden olcu (sigdirma alfasi kullanilmaz): d = |duvar - B| (31 px kapama + 6 px bulaniklik).
-    yazi_kutu = d > 40 piksellerinin kutusu; iz_p999 = yazinin 7 px cevresi DISINDA d'nin 99.9 yuzdeligi (eski harf izi).
-    Yerel olcum (SAGITTARIUS_SCORPIO W07): iz birakan 1. deneme 26.5, duzeltilmis 12.4; normal yol ARIES_LIBRA 14.2; galeri asli 12.0-12.1."""
-    Wb = cv2.GaussianBlur(cv2.morphologyEx(B.astype(np.float32), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))), (0, 0), 6)
-    d = np.linalg.norm(Wb - B, axis=2)
-    ys, xs = np.where(d > 40)
-    yak = cv2.dilate((d > 40).astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)
-    return dict(yazi_kutu=[int(xs.min() + X0), int(ys.min() + Y0), int(xs.max() + X0), int(ys.max() + Y0)],
-                iz_p999=round(float(np.percentile(d[~yak], 99.9)), 1))
-
-
-def _baslik_bolge(im):
+def _baslik_bolge(im, bolge=BASLIK_BOLGE):
     """duz hardal Canva yazisi -> yeni altin. Duvar W = morfolojik kapama (koyu yazi silinir) + bulaniklik; yazi rengi C = en
     belirgin hardal piksellerin medyani; alfa a = (W - P).(W - C) / |W - C|^2 (yalniz hardal yonundeki pikseller, kosinus > 0.9).
     Yeni renk G(y) = isim degradesi yazinin kendi ust-alt kutusuna gerilir. Cikti = P + a * (G - C): kenar yumusatmasi ve
     kalinlik (a) aynen kalir, yalniz renk degisir."""
-    x0, y0, x1, y1 = BASLIK_BOLGE
+    x0, y0, x1, y1 = bolge
     P = im[y0:y1, x0:x1].astype(np.float32)
     W = cv2.morphologyEx(P, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))
     W = cv2.GaussianBlur(W, (0, 0), 6)

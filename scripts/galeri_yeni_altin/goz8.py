@@ -2,16 +2,19 @@
 W06-W09 dosyasi basina (en buyuk kenar <= 1200 px, ESKI / YENI etiketli):
   <dosya>_TAM.jpg            : tam kart, ESKI (galeri girdisi) sol / YENI sag, ayni olcek
   <dosya>_k<j>_YAZI_1e1.jpg  : poster kutusunun yazi bandi (kutu yuksekliginin %62-%97'si), ESKI ust / YENI alt, 1:1
-  <dosya>_BASLIK.jpg         : (W07-W09) Canva baslik bandi x 700-2300, y 300-470, ESKI ust / YENI alt (1600 -> 1200 kucultulmus)
+  <dosya>_BASLIK_SOL_1e1.jpg / _BASLIK_SAG_1e1.jpg : (W07-W09) Canva baslik bandi 1:1 KUCULTMESIZ, iki yarim (x 700-1500 / 1500-2300,
+                               y 300-470; 1:1 baslik 1200 px'e sigmiyor), ESKI ust / YENI alt
+  <dosya>_BASLIK_KONTRAST4.jpg : ayni bant x 700-2300, 4 kat kontrast (iz kontrolu; ESKI ust / YENI alt, x 0.75 kucultulmus)
 Ayrica --ref verilirse (onceki onayli kosunun yeni/ klasoru) her cikti dosyasinin sha256'si ref ile karsilastirilir -> ESIT.json
 (bilinen PASS ciftinin degismedigini gosterir; ref'te olmayan dosya None).
 Kullanim: python goz8.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti DIR [--ref DIR]
 """
 import argparse, hashlib, json, os, sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 
 EKLER = ('_W06_GENEL.jpg', '_W07_MB.jpg', '_W08_DB.jpg', '_W09_PW.jpg')
 BASLIK_BANT = (700, 300, 2300, 470)
+BASLIK_YARIM = (('SOL', (700, 300, 1500, 470)), ('SAG', (1500, 300, 2300, 470)))
 
 
 def et(im, x, y, t, fn):
@@ -57,8 +60,12 @@ def main(argv=None):
             im = ust_alt(A.crop(b), C.crop(b), fn); im.thumbnail((1200, 1200))
             p = os.path.join(a.cikti, f'{k}_k{j + 1}_YAZI_1e1.jpg'); im.save(p, quality=88); yaz.append(p)
         if not f.endswith('_W06_GENEL.jpg'):
-            im = ust_alt(A.crop(BASLIK_BANT), C.crop(BASLIK_BANT), fn); im.thumbnail((1200, 1200))
-            p = os.path.join(a.cikti, f'{k}_BASLIK.jpg'); im.save(p, quality=88); yaz.append(p)
+            for ad, bb in BASLIK_YARIM:                 # 1:1, kucultme yok
+                im = ust_alt(A.crop(bb), C.crop(bb), fn)
+                p = os.path.join(a.cikti, f'{k}_BASLIK_{ad}_1e1.jpg'); im.save(p, quality=92); yaz.append(p)
+            kon = lambda x: ImageEnhance.Contrast(x).enhance(4.0)
+            im = ust_alt(kon(A.crop(BASLIK_BANT)), kon(C.crop(BASLIK_BANT)), fn); im.thumbnail((1200, 1200))
+            p = os.path.join(a.cikti, f'{k}_BASLIK_KONTRAST4.jpg'); im.save(p, quality=92); yaz.append(p)
     if a.ref:
         E = {}
         for f in sorted(os.listdir(a.yeni)):

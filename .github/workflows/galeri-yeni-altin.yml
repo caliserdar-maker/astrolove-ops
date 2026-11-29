@@ -204,6 +204,8 @@ jobs:
           python3 $S/goz8.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/goz --ref _k/ref 2>>_o/HATA.txt || dur goz8
           python3 $S/cikti_kapi.py --olcum _o/yeni/OLCUM_TUM.json --is _o/IS.json --yazi-cikti _o/YAZI_CIKTI.json --yazi-galeri _o/YAZI_GALERI.json \
             --rapor _o/CIKTI.json 2>>_o/HATA.txt || dur cikti _o/CIKTI.json
+          # BASLIK KAPISI (Serdar 29 Kas "ok"): W07-W09 Canva basligi cikti JPEG'inden, galeri girdisiyle karsilastirmali (sekil / eski renk / iz)
+          python3 $S/baslik_kapi.py --girdi _g --yeni _o/yeni --is _o/IS.json --rapor _o/BASLIK.json 2>>_o/HATA.txt || dur baslik _o/BASLIK.json
           python3 $S/pafta.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/pafta 2>>_o/HATA.txt || dur pafta
           echo "URETIM_TAMAM" > _o/URETIM_TAMAM
       - name: Drive OFIS (yalniz OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>_<deneme>/; DUR ise yeni/ yazilmaz)
@@ -251,7 +253,7 @@ jobs:
                       r[f'{a}_iou_min'] = min((x[a]['IoU'] for x in iou if isinstance(x.get(a), dict)), default=None)
               for f, ad in (('HAZIRLA.json', 'HAZIRLA'), ('METIN.json', 'METIN'), ('CIKTI.json', 'CIKTI'), ('yeni/OLCUM_TUM.json', 'OLCUM_TUM'),
                             ('METIN_EJ.json', 'METIN_EJ'), ('METIN_CIKTI.json', 'METIN_CIKTI'), ('METIN_CIKTI_EJ.json', 'METIN_CIKTI_EJ'),
-                            ('METIN_BILINEN_FAIL.json', 'METIN_BILINEN_FAIL')):
+                            ('METIN_BILINEN_FAIL.json', 'METIN_BILINEN_FAIL'), ('BASLIK.json', 'BASLIK')):
                   if os.path.exists(f'{o}/{f}'): shutil.copy(f'{o}/{f}', f'{o}/dal/{ad}_{C}.json')
               for f in (f'pafta/PAFTA_{C}_W07_MB_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W09_PW_k1_sembol_eski_ust_yeni_alt.jpg',
                         f'pafta/PAFTA_{C}_W06_GENEL_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W07_MB_k1_yazi_eski_ust_yeni_alt.jpg',
