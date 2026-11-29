@@ -396,13 +396,13 @@ jobs:
             if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
               echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
       - name: Kartlar (cift basina; DUR cift atlanir, raporlanir)
-        env: {L: "${{ matrix.g.ciftler }}", NO: "${{ matrix.g.no }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", DK: "${{ inputs.d_kosu }}"}
+        env: {L: "${{ matrix.g.ciftler }}", GNO: "${{ matrix.g.no }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", DK: "${{ inputs.d_kosu }}"}
         run: |
           [ -n "$L" ] || { echo "::error::grup bos"; exit 1; }
           T="gdrive:ASTROLOVE/TEMP"; O="gdrive:OFIS/GALERI_YENI_ALTIN/KART78/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
           mkdir -p _k _o/dal
           rclone copyto "$T/P1G_W05_20261106_090016/MANIFEST_W05.csv" _k/MANIFEST_W05.csv
-          if [ "$NO" = 0 ]; then
+          if [ "$GNO" = 0 ]; then
             ORC=0
             rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/KART_ORNEK/46180625507_1/KART_C1_W04_FORMAT_3_FORMAT.jpg" _k/ONAYLI_C1.jpg || ORC=1
             if [ "$ORC" = 0 ]; then python3 scripts/kart_standart/kart78.py ortak --onayli-c1 _k/ONAYLI_C1.jpg --out _o/ORTAK > _o/ORTAK.log 2>&1 || ORC=1; fi
@@ -430,7 +430,7 @@ jobs:
             if [ "$C" = CANCER_LIBRA ] && [ "$RC" = 0 ]; then cp "$D"/ONCE_SONRA_*.jpg _o/dal/; fi
             rm -f "_k/${C}_W02.jpg" "_k/${C}_W03.jpg"
           done
-          echo "grup $NO: $(grep -c PASS _o/dal/*.durum) PASS / $(ls _o/dal/*.durum | wc -l)"
+          echo "grup $GNO: $(grep -c PASS _o/dal/*.durum) PASS / $(ls _o/dal/*.durum | wc -l)"
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
