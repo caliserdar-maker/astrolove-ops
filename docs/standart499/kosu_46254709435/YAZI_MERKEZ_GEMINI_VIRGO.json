@@ -1,0 +1,22 @@
+{
+ "cift": "GEMINI_VIRGO",
+ "satir": [
+  {
+   "dosya": "GEMINI_VIRGO_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1140,
+   "hata": null,
+   "isimler": {
+    "cikti": -10.4,
+    "galeri": 0.1,
+    "fark": -10.5
+   },
+   "mesaj": {
+    "cikti": -7.4,
+    "galeri": 0.1,
+    "fark": -7.5
+   }
+  }
+ ]
+}
