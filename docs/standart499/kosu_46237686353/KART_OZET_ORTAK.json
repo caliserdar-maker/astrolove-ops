@@ -1,0 +1,122 @@
+{
+ "W04": {
+  "etiket_w": 641,
+  "metin_w": 1322,
+  "satirlar": {
+   "Digital, No Names": [
+    [
+     "US$4.99"
+    ],
+    [
+     "Your two signs with Two Signs, One Story"
+    ],
+    [
+     "One print ready digital file, nothing is shipped"
+    ]
+   ],
+   "Personalized Digital": [
+    [
+     "US$9.90"
+    ],
+    [
+     "Your names and your message"
+    ],
+    [
+     "One print ready digital file, nothing is shipped"
+    ]
+   ],
+   "Personalized Print": [
+    [
+     "US$24.90 - US$69.90"
+    ],
+    [
+     "Unframed print on matte art paper"
+    ],
+    [
+     "Free shipping worldwide"
+    ]
+   ],
+   "14 Sizes": [
+    [
+     "5x7, 8x10, 11x14, 12x16, 12x18, 16x20, 16x24,",
+     "18x24, 20x30, 24x30, 24x36 in, A4, A3, A2"
+    ]
+   ]
+  },
+  "yerlesim": {
+   "en_kucuk_ayrim": {
+    "px": 120,
+    "bloklar": [
+     "satir0",
+     "satir1"
+    ]
+   },
+   "ortalama": [
+    {
+     "grup": [
+      "satir0",
+      "satir1",
+      "satir2",
+      "satir3"
+     ],
+     "kutu": [
+      449,
+      551,
+      2552,
+      1867
+     ],
+     "sol": 449,
+     "sag": 448
+    }
+   ],
+   "blok_sayisi": 6
+  },
+  "renk_kapisi": "PASS (cizim + JPEG)",
+  "foto_kutu": [],
+  "zemin_kenar_p90_max": null,
+  "zemin_kenar_fark3_oran": null,
+  "kopuk_ton_px": null,
+  "yazi": [
+   "Choose Your Format",
+   "Digital, No Names",
+   "US$4.99",
+   "Your two signs with Two Signs, One Story",
+   "One print ready digital file, nothing is shipped",
+   "Personalized Digital",
+   "US$9.90",
+   "Your names and your message",
+   "One print ready digital file, nothing is shipped",
+   "Personalized Print",
+   "US$24.90 - US$69.90",
+   "Unframed print on matte art paper",
+   "Free shipping worldwide",
+   "14 Sizes",
+   "5x7, 8x10, 11x14, 12x16, 12x18, 16x20, 16x24,",
+   "18x24, 20x30, 24x30, 24x36 in, A4, A3, A2",
+   "Every size as a print or a digital file"
+  ],
+  "kb": 552,
+  "bilinen_pass": {
+   "onayli_c1_sha256": "6bd197e28d09c8715aef236ef0a480b61461a2a91ffaee6250bdd6b9030b7667",
+   "PASS": true
+  },
+  "fark_kutu": [
+   804,
+   167,
+   2201,
+   370
+  ],
+  "bant_disi": {
+   "p999": 0.0,
+   "max": 0,
+   "kutu": [
+    804,
+    167,
+    2201,
+    370
+   ],
+   "PASS": true
+  }
+ },
+ "pillow": "11.0.0"
+}

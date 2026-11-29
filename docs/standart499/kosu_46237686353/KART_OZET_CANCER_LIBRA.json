@@ -1,0 +1,363 @@
+{
+ "cift": "CANCER_LIBRA",
+ "durum": {
+  "W02": "PASS",
+  "W03": "PASS",
+  "W05": "PASS"
+ },
+ "kartlar": {
+  "W05": {
+   "olcek": 1.0,
+   "gorsel": [
+    [
+     1135,
+     1428
+    ]
+   ],
+   "yazi_sutunu": 1295.0,
+   "metin_sutunu": 1145.0,
+   "numara_sutunu": 150,
+   "grup_x0": 228,
+   "grup_w": 2544,
+   "satirlar": {
+    "0": [
+     "For personalized orders, we send",
+     "a preview via Etsy Messages",
+     "within 12 hours of your order"
+    ],
+    "1": [
+     "We make your print or file",
+     "once you approve the preview"
+    ],
+    "2": [
+     "Printed on matte art paper, gold tones",
+     "are printed color, not metallic foil"
+    ],
+    "3": [
+     "Free shipping worldwide, see the",
+     "listing for your delivery estimate"
+    ]
+   },
+   "yerlesim": {
+    "en_kucuk_ayrim": {
+     "px": 112,
+     "bloklar": [
+      "blok3",
+      "not"
+     ]
+    },
+    "ortalama": [
+     {
+      "grup": [
+       "gorsel",
+       "blok0",
+       "blok1",
+       "blok2",
+       "blok3"
+      ],
+      "kutu": [
+       228,
+       496,
+       2772,
+       1924
+      ],
+      "sol": 228,
+      "sag": 228
+     }
+    ],
+    "blok_sayisi": 7
+   },
+   "renk_kapisi": "PASS (cizim + JPEG)",
+   "foto_kutu": [
+    [
+     228,
+     496,
+     1363,
+     1924
+    ]
+   ],
+   "zemin_kenar_p90_max": null,
+   "zemin_kenar_fark3_oran": null,
+   "kopuk_ton_px": null,
+   "yazi": [
+    "Made for You, Step by Step",
+    "01",
+    "Your Preview",
+    "For personalized orders, we send",
+    "a preview via Etsy Messages",
+    "within 12 hours of your order",
+    "02",
+    "Your Approval",
+    "We make your print or file",
+    "once you approve the preview",
+    "03",
+    "Made to Order",
+    "Printed on matte art paper, gold tones",
+    "are printed color, not metallic foil",
+    "04",
+    "Free Shipping",
+    "Free shipping worldwide, see the",
+    "listing for your delivery estimate",
+    "Digital files are checked by hand before sending"
+   ],
+   "kb": 734,
+   "bilinen_pass": {
+    "manifest_w05": "8212cb8f2155c65f0999ba90e51d58a693f2e214f792ef1c69dce81a32da276e",
+    "PASS": true
+   },
+   "fark_kutu": [
+    1649,
+    567,
+    2636,
+    831
+   ],
+   "blok1_y": 950,
+   "bant_disi": {
+    "p999": 0.0,
+    "max": 0,
+    "kutu": [
+     1649,
+     567,
+     2636,
+     831
+    ],
+    "PASS": true
+   },
+   "canli_r5_kaynak": "P1G",
+   "canli_p1g": {
+    "dosya": "r5_8855745013.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 4.0,
+    "yumusak_max": 7,
+    "gecti": true,
+    "bilgi_tam_p999": 24.0,
+    "bilgi_tam_max": 56
+   },
+   "canli_v11": {
+    "dosya": "r5_8855745013.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 183.0,
+    "yumusak_max": 206,
+    "gecti": false,
+    "bilgi_tam_p999": 213.0,
+    "bilgi_tam_max": 244
+   },
+   "bilinen_fail_yeni_kart_canli": {
+    "dosya": "r5_8855745013.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 147.0,
+    "yumusak_max": 192,
+    "gecti": false,
+    "bilgi_tam_p999": 209.0,
+    "bilgi_tam_max": 245
+   },
+   "not_": "canli r5 = P1G: degisen yalniz 01 blogu"
+  },
+  "W02": {
+   "glif_h": 300,
+   "sembol": [
+    614,
+    578
+   ],
+   "baglac": {
+    "P0_y": 1145,
+    "uc_y": 1328,
+    "x0": [
+     940.0,
+     2060.0
+    ],
+    "genislik": 9
+   },
+   "baglac_kapisi": {
+    "birlesme": [
+     1500,
+     1328
+    ],
+    "yaricap": 40,
+    "egri_disi_px": 0,
+    "tolerans": 0.05
+   },
+   "yerlesim": {
+    "en_kucuk_ayrim": {
+     "px": 46,
+     "bloklar": [
+      "baglac",
+      "burc_a"
+     ]
+    },
+    "ortalama": [
+     {
+      "grup": [
+       "baglac"
+      ],
+      "kutu": [
+       937,
+       1144,
+       2063,
+       1331
+      ],
+      "sol": 937,
+      "sag": 937
+     },
+     {
+      "grup": [
+       "ortak_sembol"
+      ],
+      "kutu": [
+       1193,
+       1378,
+       1807,
+       1956
+      ],
+      "sol": 1193,
+      "sag": 1193
+     },
+     {
+      "simetrik": [
+       "burc_a",
+       "burc_b"
+      ],
+      "merkez_ort": 1499.75
+     }
+    ],
+    "blok_sayisi": 7
+   },
+   "renk_kapisi": "PASS (cizim + JPEG)",
+   "foto_kutu": [],
+   "zemin_kenar_p90_max": null,
+   "zemin_kenar_fark3_oran": null,
+   "kopuk_ton_px": null,
+   "yazi": [
+    "Two Signs, One Shared Symbol",
+    "Cancer and Libra joined in an original AstroLoveArt design",
+    "Cancer",
+    "Libra",
+    "Personalized with your names, or simply your two signs"
+   ],
+   "kb": 431,
+   "bilinen_pass": {
+    "drive_sha256": "1a09979e4f7719d72b8b16172d0df86a8a3cfc2d0534d63c6609f03af74231c7",
+    "PASS": true
+   },
+   "canli_r2": {
+    "dosya": "r2_8764243270.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 3.0,
+    "yumusak_max": 6,
+    "gecti": true,
+    "bilgi_tam_p999": 23.0,
+    "bilgi_tam_max": 58
+   },
+   "fark_kutu": [
+    684,
+    2020,
+    2317,
+    2116
+   ],
+   "bant_disi": {
+    "p999": 0.0,
+    "max": 0,
+    "kutu": [
+     684,
+     2020,
+     2317,
+     2116
+    ],
+    "PASS": true
+   },
+   "bilinen_fail_yeni_kart_canli": {
+    "dosya": "r2_8764243270.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 139.0,
+    "yumusak_max": 186,
+    "gecti": false,
+    "bilgi_tam_p999": 207.0,
+    "bilgi_tam_max": 244
+   }
+  },
+  "W03": {
+   "bant": [
+    0,
+    2097,
+    3000,
+    2171
+   ],
+   "alt_not_1_satir": {
+    "p999": 1.0,
+    "max": 2,
+    "kutu": null,
+    "PASS": true
+   },
+   "bant_taban_zemin_fark": 0,
+   "bant_zemin_fark": 0.0,
+   "bant_disi": {
+    "p999": 2.0,
+    "max": 5,
+    "kutu": [
+     0,
+     2097,
+     3000,
+     2171
+    ],
+    "PASS": true
+   },
+   "taban": "CANCER_LIBRA_W03T.jpg",
+   "taban_sha256": "e30a83a8ebbbe16683d306ccfb99aa9df1d933beb1949950f8506ba6a4070a41",
+   "canli_r3_v11": {
+    "dosya": "r3_8812062435.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 15.0,
+    "yumusak_max": 37,
+    "gecti": true,
+    "bilgi_tam_p999": 54.0,
+    "bilgi_tam_max": 162
+   },
+   "canli_r3_taban": {
+    "dosya": "r3_8812062435.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 84.0,
+    "yumusak_max": 198,
+    "gecti": false,
+    "bilgi_tam_p999": 165.0,
+    "bilgi_tam_max": 255
+   },
+   "canli_r3_surum": "V11",
+   "bilinen_fail_yeni_kart_canli": {
+    "dosya": "r3_8812062435.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 139.0,
+    "yumusak_max": 198,
+    "gecti": false,
+    "bilgi_tam_p999": 207.0,
+    "bilgi_tam_max": 255
+   },
+   "not_": "kart_isle kapilari yardimci cizimi (taban poster yerinde) olcer; cikti = taban + yalniz yeni satir bandi"
+  }
+ },
+ "yedek_damga": "20261129_070727",
+ "pillow": "11.0.0"
+}

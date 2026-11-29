@@ -1,0 +1,187 @@
+{
+ "cift": "AQUARIUS_GEMINI",
+ "durum": {
+  "W02": "DUR",
+  "W03": "BEKLIYOR",
+  "W05": "PASS"
+ },
+ "kartlar": {
+  "W05": {
+   "olcek": 1.0,
+   "gorsel": [
+    [
+     1135,
+     1428
+    ]
+   ],
+   "yazi_sutunu": 1295.0,
+   "metin_sutunu": 1145.0,
+   "numara_sutunu": 150,
+   "grup_x0": 228,
+   "grup_w": 2544,
+   "satirlar": {
+    "0": [
+     "For personalized orders, we send",
+     "a preview via Etsy Messages",
+     "within 12 hours of your order"
+    ],
+    "1": [
+     "We make your print or file",
+     "once you approve the preview"
+    ],
+    "2": [
+     "Printed on matte art paper, gold tones",
+     "are printed color, not metallic foil"
+    ],
+    "3": [
+     "Free shipping worldwide, see the",
+     "listing for your delivery estimate"
+    ]
+   },
+   "yerlesim": {
+    "en_kucuk_ayrim": {
+     "px": 112,
+     "bloklar": [
+      "blok3",
+      "not"
+     ]
+    },
+    "ortalama": [
+     {
+      "grup": [
+       "gorsel",
+       "blok0",
+       "blok1",
+       "blok2",
+       "blok3"
+      ],
+      "kutu": [
+       228,
+       496,
+       2772,
+       1924
+      ],
+      "sol": 228,
+      "sag": 228
+     }
+    ],
+    "blok_sayisi": 7
+   },
+   "renk_kapisi": "PASS (cizim + JPEG)",
+   "foto_kutu": [
+    [
+     228,
+     496,
+     1363,
+     1924
+    ]
+   ],
+   "zemin_kenar_p90_max": null,
+   "zemin_kenar_fark3_oran": null,
+   "kopuk_ton_px": null,
+   "yazi": [
+    "Made for You, Step by Step",
+    "01",
+    "Your Preview",
+    "For personalized orders, we send",
+    "a preview via Etsy Messages",
+    "within 12 hours of your order",
+    "02",
+    "Your Approval",
+    "We make your print or file",
+    "once you approve the preview",
+    "03",
+    "Made to Order",
+    "Printed on matte art paper, gold tones",
+    "are printed color, not metallic foil",
+    "04",
+    "Free Shipping",
+    "Free shipping worldwide, see the",
+    "listing for your delivery estimate",
+    "Digital files are checked by hand before sending"
+   ],
+   "kb": 712,
+   "bilinen_pass": {
+    "manifest_w05": "0893df83a9581c6d386665de788f4418c7424257820748d3316eeee2eb883841",
+    "PASS": true
+   },
+   "fark_kutu": [
+    1649,
+    567,
+    2636,
+    831
+   ],
+   "blok1_y": 950,
+   "bant_disi": {
+    "p999": 0.0,
+    "max": 0,
+    "kutu": [
+     1649,
+     567,
+     2636,
+     831
+    ],
+    "PASS": true
+   },
+   "canli_r5_kaynak": "P1G",
+   "canli_p1g": {
+    "dosya": "r5_8809765336.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 4.0,
+    "yumusak_max": 8,
+    "gecti": true,
+    "bilgi_tam_p999": 24.0,
+    "bilgi_tam_max": 56
+   },
+   "canli_v11": {
+    "dosya": "r5_8809765336.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 183.0,
+    "yumusak_max": 206,
+    "gecti": false,
+    "bilgi_tam_p999": 213.0,
+    "bilgi_tam_max": 244
+   },
+   "bilinen_fail_yeni_kart_canli": {
+    "dosya": "r5_8809765336.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 147.0,
+    "yumusak_max": 192,
+    "gecti": false,
+    "bilgi_tam_p999": 209.0,
+    "bilgi_tam_max": 245
+   },
+   "not_": "canli r5 = P1G: degisen yalniz 01 blogu"
+  },
+  "W02": {
+   "DUR": "DUR: AQUARIUS_GEMINI W02 Drive asli canli r2 ile eslesmiyor: {'dosya': 'r2_8943877044.jpg', 'cdn_boyut': [3000, 2250], 'yumusak_p999': 206.0, 'yumusak_max': 208, 'gecti': False, 'bilgi_tam_p999': 207.0, 'bilgi_tam_max': 239}"
+  },
+  "W03": {
+   "BEKLIYOR": "yeni altinli taban yok (D77 ciktisi); W03 uretilmedi",
+   "canli_r3": {
+    "dosya": "r3_8811006233.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 14.0,
+    "yumusak_max": 34,
+    "gecti": true,
+    "bilgi_tam_p999": 46.0,
+    "bilgi_tam_max": 159
+   },
+   "canli_r3_surum": "V11"
+  }
+ },
+ "yedek_damga": "20261129_070727",
+ "pillow": "11.0.0"
+}
