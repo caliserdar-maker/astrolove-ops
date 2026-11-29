@@ -1,0 +1,107 @@
+{
+ "cift": "ARIES_CANCER",
+ "satir": [
+  {
+   "dosya": "ARIES_CANCER_W06_GENEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 2.6,
+    "galeri": 1.2,
+    "fark": 1.4
+   },
+   "mesaj": {
+    "cikti": 2.1,
+    "galeri": 1.2,
+    "fark": 0.9
+   }
+  },
+  {
+   "dosya": "ARIES_CANCER_W06_GENEL.jpg",
+   "kutu": 2,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 2.1,
+    "galeri": 1.3,
+    "fark": 0.8
+   },
+   "mesaj": {
+    "cikti": 2.1,
+    "galeri": 0.3,
+    "fark": 1.8
+   }
+  },
+  {
+   "dosya": "ARIES_CANCER_W06_GENEL.jpg",
+   "kutu": 3,
+   "zemin": "acik",
+   "kutu_eni": 427,
+   "hata": "halka bulunamadi",
+   "isimler": {
+    "cikti": 4.6,
+    "galeri": null,
+    "fark": null
+   },
+   "mesaj": {
+    "cikti": 1.1,
+    "galeri": null,
+    "fark": null
+   }
+  },
+  {
+   "dosya": "ARIES_CANCER_W07_MB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 4.8,
+    "galeri": 1.6,
+    "fark": 3.2
+   },
+   "mesaj": {
+    "cikti": 4.3,
+    "galeri": 1.6,
+    "fark": 2.7
+   }
+  },
+  {
+   "dosya": "ARIES_CANCER_W08_DB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.8,
+    "galeri": 1.9,
+    "fark": 1.9
+   },
+   "mesaj": {
+    "cikti": 2.8,
+    "galeri": 0.9,
+    "fark": 1.9
+   }
+  },
+  {
+   "dosya": "ARIES_CANCER_W09_PW.jpg",
+   "kutu": 1,
+   "zemin": "acik",
+   "kutu_eni": 1039,
+   "hata": "halka bulunamadi",
+   "isimler": {
+    "cikti": 6.9,
+    "galeri": null,
+    "fark": null
+   },
+   "mesaj": {
+    "cikti": 0.9,
+    "galeri": null,
+    "fark": null
+   }
+  }
+ ]
+}
