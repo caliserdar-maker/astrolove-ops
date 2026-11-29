@@ -1,0 +1,107 @@
+{
+ "cift": "ARIES_LIBRA",
+ "satir": [
+  {
+   "dosya": "ARIES_LIBRA_W06_GENEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": null,
+    "galeri": 1.3,
+    "fark": null
+   },
+   "mesaj": {
+    "cikti": null,
+    "galeri": 1.3,
+    "fark": null
+   }
+  },
+  {
+   "dosya": "ARIES_LIBRA_W06_GENEL.jpg",
+   "kutu": 2,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": null,
+    "galeri": 0.8,
+    "fark": null
+   },
+   "mesaj": {
+    "cikti": null,
+    "galeri": 1.3,
+    "fark": null
+   }
+  },
+  {
+   "dosya": "ARIES_LIBRA_W06_GENEL.jpg",
+   "kutu": 3,
+   "zemin": "acik",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": null,
+    "galeri": 1.4,
+    "fark": null
+   },
+   "mesaj": {
+    "cikti": null,
+    "galeri": 1.4,
+    "fark": null
+   }
+  },
+  {
+   "dosya": "ARIES_LIBRA_W07_MB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": null,
+    "galeri": 2.0,
+    "fark": null
+   },
+   "mesaj": {
+    "cikti": null,
+    "galeri": 1.5,
+    "fark": null
+   }
+  },
+  {
+   "dosya": "ARIES_LIBRA_W08_DB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": null,
+    "galeri": 2.0,
+    "fark": null
+   },
+   "mesaj": {
+    "cikti": null,
+    "galeri": 1.5,
+    "fark": null
+   }
+  },
+  {
+   "dosya": "ARIES_LIBRA_W09_PW.jpg",
+   "kutu": 1,
+   "zemin": "acik",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": null,
+    "galeri": 2.2,
+    "fark": null
+   },
+   "mesaj": {
+    "cikti": null,
+    "galeri": 2.2,
+    "fark": null
+   }
+  }
+ ]
+}

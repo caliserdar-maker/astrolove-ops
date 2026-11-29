@@ -1,0 +1,107 @@
+{
+ "cift": "PISCES_VIRGO",
+ "satir": [
+  {
+   "dosya": "PISCES_VIRGO_W06_GENEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 2.5,
+    "galeri": 1.3,
+    "fark": 1.2
+   },
+   "mesaj": {
+    "cikti": 2.0,
+    "galeri": 1.3,
+    "fark": 0.7
+   }
+  },
+  {
+   "dosya": "PISCES_VIRGO_W06_GENEL.jpg",
+   "kutu": 2,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 2.5,
+    "galeri": 0.8,
+    "fark": 1.7
+   },
+   "mesaj": {
+    "cikti": 2.0,
+    "galeri": 0.3,
+    "fark": 1.7
+   }
+  },
+  {
+   "dosya": "PISCES_VIRGO_W06_GENEL.jpg",
+   "kutu": 3,
+   "zemin": "acik",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.0,
+    "galeri": 1.6,
+    "fark": 1.4
+   },
+   "mesaj": {
+    "cikti": 0.5,
+    "galeri": 1.6,
+    "fark": -1.1
+   }
+  },
+  {
+   "dosya": "PISCES_VIRGO_W07_MB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 4.1,
+    "galeri": 2.0,
+    "fark": 2.1
+   },
+   "mesaj": {
+    "cikti": 3.6,
+    "galeri": 1.0,
+    "fark": 2.6
+   }
+  },
+  {
+   "dosya": "PISCES_VIRGO_W08_DB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.6,
+    "galeri": 2.0,
+    "fark": 1.6
+   },
+   "mesaj": {
+    "cikti": 2.6,
+    "galeri": 0.5,
+    "fark": 2.1
+   }
+  },
+  {
+   "dosya": "PISCES_VIRGO_W09_PW.jpg",
+   "kutu": 1,
+   "zemin": "acik",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 4.6,
+    "galeri": 3.3,
+    "fark": 1.3
+   },
+   "mesaj": {
+    "cikti": 0.1,
+    "galeri": 3.3,
+    "fark": -3.2
+   }
+  }
+ ]
+}

@@ -1,0 +1,107 @@
+{
+ "cift": "ARIES_LEO",
+ "satir": [
+  {
+   "dosya": "ARIES_LEO_W06_GENEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 0.5,
+    "galeri": 0.8,
+    "fark": -0.3
+   },
+   "mesaj": {
+    "cikti": 4.0,
+    "galeri": 1.3,
+    "fark": 2.7
+   }
+  },
+  {
+   "dosya": "ARIES_LEO_W06_GENEL.jpg",
+   "kutu": 2,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": -0.5,
+    "galeri": 0.8,
+    "fark": -1.3
+   },
+   "mesaj": {
+    "cikti": 3.0,
+    "galeri": 0.3,
+    "fark": 2.7
+   }
+  },
+  {
+   "dosya": "ARIES_LEO_W06_GENEL.jpg",
+   "kutu": 3,
+   "zemin": "acik",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": -0.5,
+    "galeri": 1.1,
+    "fark": -1.6
+   },
+   "mesaj": {
+    "cikti": 3.0,
+    "galeri": 1.1,
+    "fark": 1.9
+   }
+  },
+  {
+   "dosya": "ARIES_LEO_W07_MB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": -0.9,
+    "galeri": 1.5,
+    "fark": -2.4
+   },
+   "mesaj": {
+    "cikti": 6.1,
+    "galeri": 1.5,
+    "fark": 4.6
+   }
+  },
+  {
+   "dosya": "ARIES_LEO_W08_DB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": -4.0,
+    "galeri": 2.0,
+    "fark": -6.0
+   },
+   "mesaj": {
+    "cikti": 6.0,
+    "galeri": 0.5,
+    "fark": 5.5
+   }
+  },
+  {
+   "dosya": "ARIES_LEO_W09_PW.jpg",
+   "kutu": 1,
+   "zemin": "acik",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 0.1,
+    "galeri": 3.5,
+    "fark": -3.4
+   },
+   "mesaj": {
+    "cikti": -7.9,
+    "galeri": 3.5,
+    "fark": -11.4
+   }
+  }
+ ]
+}
