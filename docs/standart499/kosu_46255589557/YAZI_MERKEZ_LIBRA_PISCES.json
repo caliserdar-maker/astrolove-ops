@@ -1,0 +1,107 @@
+{
+ "cift": "LIBRA_PISCES",
+ "satir": [
+  {
+   "dosya": "LIBRA_PISCES_W06_GENEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.1,
+    "galeri": 1.3,
+    "fark": 1.8
+   },
+   "mesaj": {
+    "cikti": 2.1,
+    "galeri": 1.3,
+    "fark": 0.8
+   }
+  },
+  {
+   "dosya": "LIBRA_PISCES_W06_GENEL.jpg",
+   "kutu": 2,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 2.6,
+    "galeri": 1.3,
+    "fark": 1.3
+   },
+   "mesaj": {
+    "cikti": 2.1,
+    "galeri": 0.3,
+    "fark": 1.8
+   }
+  },
+  {
+   "dosya": "LIBRA_PISCES_W06_GENEL.jpg",
+   "kutu": 3,
+   "zemin": "acik",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.1,
+    "galeri": 1.9,
+    "fark": 1.2
+   },
+   "mesaj": {
+    "cikti": 0.6,
+    "galeri": 0.9,
+    "fark": -0.3
+   }
+  },
+  {
+   "dosya": "LIBRA_PISCES_W07_MB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.3,
+    "galeri": 2.5,
+    "fark": 0.8
+   },
+   "mesaj": {
+    "cikti": 4.8,
+    "galeri": 1.0,
+    "fark": 3.8
+   }
+  },
+  {
+   "dosya": "LIBRA_PISCES_W08_DB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.8,
+    "galeri": 2.0,
+    "fark": 1.8
+   },
+   "mesaj": {
+    "cikti": 2.8,
+    "galeri": 0.5,
+    "fark": 2.3
+   }
+  },
+  {
+   "dosya": "LIBRA_PISCES_W09_PW.jpg",
+   "kutu": 1,
+   "zemin": "acik",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 8.4,
+    "galeri": 3.8,
+    "fark": 4.6
+   },
+   "mesaj": {
+    "cikti": -0.6,
+    "galeri": 3.3,
+    "fark": -3.9
+   }
+  }
+ ]
+}

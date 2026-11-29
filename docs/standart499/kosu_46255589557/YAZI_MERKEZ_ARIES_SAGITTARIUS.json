@@ -1,0 +1,107 @@
+{
+ "cift": "ARIES_SAGITTARIUS",
+ "satir": [
+  {
+   "dosya": "ARIES_SAGITTARIUS_W06_GENEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 2.5,
+    "galeri": 1.3,
+    "fark": 1.2
+   },
+   "mesaj": {
+    "cikti": 2.5,
+    "galeri": 1.3,
+    "fark": 1.2
+   }
+  },
+  {
+   "dosya": "ARIES_SAGITTARIUS_W06_GENEL.jpg",
+   "kutu": 2,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 2.0,
+    "galeri": 1.3,
+    "fark": 0.7
+   },
+   "mesaj": {
+    "cikti": 2.5,
+    "galeri": 1.3,
+    "fark": 1.2
+   }
+  },
+  {
+   "dosya": "ARIES_SAGITTARIUS_W06_GENEL.jpg",
+   "kutu": 3,
+   "zemin": "acik",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.0,
+    "galeri": 2.1,
+    "fark": 0.9
+   },
+   "mesaj": {
+    "cikti": 0.5,
+    "galeri": 1.1,
+    "fark": -0.6
+   }
+  },
+  {
+   "dosya": "ARIES_SAGITTARIUS_W07_MB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.6,
+    "galeri": 1.9,
+    "fark": 1.7
+   },
+   "mesaj": {
+    "cikti": 4.1,
+    "galeri": 1.4,
+    "fark": 2.7
+   }
+  },
+  {
+   "dosya": "ARIES_SAGITTARIUS_W08_DB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 4.1,
+    "galeri": 2.0,
+    "fark": 2.1
+   },
+   "mesaj": {
+    "cikti": 4.1,
+    "galeri": 1.5,
+    "fark": 2.6
+   }
+  },
+  {
+   "dosya": "ARIES_SAGITTARIUS_W09_PW.jpg",
+   "kutu": 1,
+   "zemin": "acik",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 7.1,
+    "galeri": 4.0,
+    "fark": 3.1
+   },
+   "mesaj": {
+    "cikti": 0.1,
+    "galeri": 3.5,
+    "fark": -3.4
+   }
+  }
+ ]
+}

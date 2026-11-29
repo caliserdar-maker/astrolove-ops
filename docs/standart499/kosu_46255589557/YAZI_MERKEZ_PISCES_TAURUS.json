@@ -1,0 +1,107 @@
+{
+ "cift": "PISCES_TAURUS",
+ "satir": [
+  {
+   "dosya": "PISCES_TAURUS_W06_GENEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.1,
+    "galeri": 1.3,
+    "fark": 1.8
+   },
+   "mesaj": {
+    "cikti": 2.1,
+    "galeri": 1.3,
+    "fark": 0.8
+   }
+  },
+  {
+   "dosya": "PISCES_TAURUS_W06_GENEL.jpg",
+   "kutu": 2,
+   "zemin": "koyu",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 2.6,
+    "galeri": 0.8,
+    "fark": 1.8
+   },
+   "mesaj": {
+    "cikti": 2.1,
+    "galeri": 0.3,
+    "fark": 1.8
+   }
+  },
+  {
+   "dosya": "PISCES_TAURUS_W06_GENEL.jpg",
+   "kutu": 3,
+   "zemin": "acik",
+   "kutu_eni": 427,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.1,
+    "galeri": 2.1,
+    "fark": 1.0
+   },
+   "mesaj": {
+    "cikti": 0.6,
+    "galeri": 1.6,
+    "fark": -1.0
+   }
+  },
+  {
+   "dosya": "PISCES_TAURUS_W07_MB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 4.3,
+    "galeri": 2.5,
+    "fark": 1.8
+   },
+   "mesaj": {
+    "cikti": 5.3,
+    "galeri": 1.0,
+    "fark": 4.3
+   }
+  },
+  {
+   "dosya": "PISCES_TAURUS_W08_DB.jpg",
+   "kutu": 1,
+   "zemin": "koyu",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 3.3,
+    "galeri": 2.0,
+    "fark": 1.3
+   },
+   "mesaj": {
+    "cikti": 3.3,
+    "galeri": 0.5,
+    "fark": 2.8
+   }
+  },
+  {
+   "dosya": "PISCES_TAURUS_W09_PW.jpg",
+   "kutu": 1,
+   "zemin": "acik",
+   "kutu_eni": 1039,
+   "hata": null,
+   "isimler": {
+    "cikti": 8.4,
+    "galeri": 3.9,
+    "fark": 4.5
+   },
+   "mesaj": {
+    "cikti": 0.4,
+    "galeri": 2.9,
+    "fark": -2.5
+   }
+  }
+ ]
+}
