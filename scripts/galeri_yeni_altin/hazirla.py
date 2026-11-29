@@ -11,7 +11,8 @@ KAPILAR (inceleme 1. tur bulgu 2 ve 5 sonrasi; DUR = cikis 1):
      galeri-v11-yedek-indir; boyut farkliysa Drive dosyasi CDN boyutuna) YUMUSAK olcu (yarim cozunurluk + Gauss 1 px, kanal max fark)
      p99.9 <= 25 ve max <= 60; tam cozunurluk farki yalniz bilgi (onceki 12 / 45 esigi gercek veride 30/30 yanlis DUR verdi, kosu
      46172902806). Eslesmeyen dosya ISLENMEZ (KISMI); canli kopya hic yoksa DUR.
-Kullanim: python hazirla.py --girdi DIR --cift C --manifest DIR --canli DIR --is-cikti is.json --rapor HAZIRLA.json
+  --sadece (Merkez 29 Kas: Karar 2 Serdar'da; W06-W09'a dokunma): yalniz verilen ekler (or. W03_KISISEL,W10_WP,W11_CI) denetlenir ve islenir.
+Kullanim: python hazirla.py --girdi DIR --cift C --manifest DIR --canli DIR [--sadece EK,EK] --is-cikti is.json --rapor HAZIRLA.json
 """
 import argparse, csv, glob, hashlib, json, os, re, sys
 import numpy as np
@@ -90,7 +91,12 @@ def main():
     ap.add_argument('--girdi', required=True); ap.add_argument('--cift', required=True)
     ap.add_argument('--manifest', required=True); ap.add_argument('--canli', required=True)
     ap.add_argument('--is-cikti', required=True); ap.add_argument('--rapor', required=True)
+    ap.add_argument('--sadece', default='', help='virgullu ek listesi (bos = hepsi)')
     a = ap.parse_args()
+    sadece = [x for x in a.sadece.split(',') if x]
+    bil = [x for x in sadece if x not in KUTU]
+    if bil:
+        print('HAZIRLA DUR bilinmeyen ek', bil); return 1
     IS, rap, hata, atla = {}, {'cift': a.cift, 'kutu_pay': KUTU_PAY, 'canli_esik': dict(yumusak_p999=YUMUSAK_P999, yumusak_max=YUMUSAK_MAX), 'dosyalar': {},
                                'kaynak_dogrulama': {}}, [], []
     msha = manifest_sha(a.manifest, a.cift)
@@ -98,7 +104,10 @@ def main():
     rap['canli_sira'] = sorted(canli)
     if not canli:
         hata.append('canli kopya yok (galeri yedegi)')
+    rap['sadece'] = sadece
     for ek, kutular in KUTU.items():
+        if sadece and ek not in sadece:
+            continue
         f = f'{a.cift}_{ek}.jpg'
         yol = os.path.join(a.girdi, f)
         if not os.path.isfile(yol):
