@@ -13,7 +13,8 @@ import argparse, json, os, sys
 import numpy as np, cv2
 from PIL import Image
 
-ESIK_RB = 35
+ESIK_RB = 35          # yazi / sembol maskesi
+ESIK_HALKA = 15       # halka maskesi: acik zeminli eski galeride (PW) halka ince ve soluk, R - B 15-40 (ARIES_CANCER W09_PW olcumu)
 
 
 def kasa(x, y):
@@ -27,8 +28,8 @@ def kasa(x, y):
 def olc(crop):
     a = np.asarray(crop.convert('RGB')).astype(np.int16)
     h, w = a.shape[:2]
-    m = ((a[..., 0] - a[..., 2]) > ESIK_RB).astype(np.uint8)
-    n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    mh = ((a[..., 0] - a[..., 2]) > ESIK_HALKA).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(mh, 8)
     # halka: en genis INCE bilesen (doluluk < 0.05; sembol parcalari 0.10+) ile basla; ayni cembere oturan diger ince parcalar eklenir
     ince = [i for i in range(1, n) if st[i, 2] >= 0.45 * w and st[i, 4] / max(1, st[i, 2] * st[i, 3]) < 0.05]
     if not ince:
@@ -51,7 +52,11 @@ def olc(crop):
         if k.sum() < 50:
             return dict(hata='halka uydurma')
         xs, ys = xs[k], ys[k]; cx, cy, r = kasa(xs.astype(float), ys.astype(float))
-    diger = [i for i in range(1, n) if i not in hp]
+    halka_m = cv2.dilate(np.isin(lab, hp).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    m = (((a[..., 0] - a[..., 2]) > ESIK_RB) & ~halka_m).astype(np.uint8)       # yazi / sembol: halka pikselleri disinda
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    hp = []
+    diger = list(range(1, n))
     if not diger:
         return dict(hata='sembol yok', halka=[cx, cy, r])
     s = max(diger, key=lambda i: st[i, 4])
