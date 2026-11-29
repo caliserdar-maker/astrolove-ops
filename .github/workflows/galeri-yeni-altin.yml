@@ -25,6 +25,7 @@ on:
       d_kosu: {description: "kart: C3 tabani OFIS/GALERI_YENI_ALTIN/CANCER_LIBRA/<d_kosu>/yeni/ (onayli D kosusu)", required: true, default: "46161491148"}
       w03_kosu: {description: "kart78: CL disi W03 tabani D kosulari <kosu>_<deneme>[,...] (OFIS/GALERI_YENI_ALTIN/<CIFT>/<k>/; sondan basa ilk URETIM_TAMAM); bos = W03 BEKLIYOR", required: false, default: ""}
       isle: {description: "uret: yalniz bu ekler (virgullu, or. W03_KISISEL,W10_WP,W11_CI); bos = hepsi (W03, W06-W11)", required: false, default: ""}
+      w06_w09_isim: {description: "uret: W06-W09 isim / mesaj kaynagi: cift (_POSTER2000) | emily_james (Serdar 29 Kas B: CL isim + mesaj katmani)", type: choice, options: [cift, emily_james], default: cift}
       yedek_damga: {description: "uret / kart78: canli galeri yedegi TEMP/POSTER_GALERI_V11_YEDEK/<damga> (yedek-oku + yedek-indir); daha yeni okuma varsa DUR", required: false, default: ""}
 defaults:
   run:
@@ -111,7 +112,7 @@ jobs:
             if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
               echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
       - name: Drive liste + girdi (salt okuma)
-        env: {MOD: "${{ inputs.mod }}", C: "${{ matrix.cift }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", YD: "${{ inputs.yedek_damga }}"}
+        env: {MOD: "${{ inputs.mod }}", C: "${{ matrix.cift }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", YD: "${{ inputs.yedek_damga }}", EJ: "${{ inputs.w06_w09_isim }}"}
         run: |
           [ -n "$C" ] || { echo "::error::cift bos"; exit 1; }
           T="gdrive:ASTROLOVE/TEMP"
@@ -134,6 +135,7 @@ jobs:
           for e in W03_KISISEL W06_GENEL; do rclone copyto "$T/POSTER_GALERI_V11/$G/W02_W06/$W/${C}_$e.jpg" "_g/${C}_$e.jpg" || RC=1; done
           rclone copy "$T/POSTER_GALERI_V11/$G/W02_W06/$W" _m --max-depth 1 --include "MANIFEST_W02_W06*.csv" || RC=1
           rclone copyto "$T/PIN_V6_20261012/_POSTER2000/$C.jpg" "_k/POSTER2000_$C.jpg" || RC=1
+          if [ "$EJ" = emily_james ]; then rclone copyto "$T/PIN_V6_20261012/_POSTER2000/CANCER_LIBRA.jpg" _k/POSTER2000_CANCER_LIBRA.jpg || RC=1; fi
           # canli galeri yedegi: verilen damga (yedek_damga); daha yeni okuma varsa DUR (scripts/galeri_yeni_altin/yedek_kapi.py)
           Y="$T/POSTER_GALERI_V11_YEDEK"
           YENI=$( (rclone lsf "$Y" --dirs-only || true) | sed 's#/$##' | { grep -E '^[0-9]{8}_[0-9]{6}$' || true; } | awk -v d="$YD" '$1 > d')
@@ -148,7 +150,7 @@ jobs:
           [ "$RC" = 0 ] || echo "::warning::girdi eksik (hazirla kapisi DUR verecek)"
       - name: Uret (hazirla + metin + katman + degistir + cikti + pafta)
         if: ${{ inputs.mod == 'uret' }}
-        env: {C: "${{ matrix.cift }}", IS: "${{ inputs.isle }}"}
+        env: {C: "${{ matrix.cift }}", IS: "${{ inputs.isle }}", EJ: "${{ inputs.w06_w09_isim }}"}
         run: |
           [ ! -f _o/DUR ] || exit 0
           dur(){ N=$(python3 -c "import json,sys; print((json.load(open(sys.argv[1])).get('hata') or [''])[0])" "$2" 2>/dev/null || true)
@@ -156,10 +158,41 @@ jobs:
                  echo "DUR $1: $(printf '%s' "$N" | cut -c1-200)" > _o/DUR; echo "::error::$1 DUR"; exit 0; }
           S=scripts/galeri_yeni_altin
           python3 $S/hazirla.py --girdi _g --cift "$C" --manifest _m --canli _c --sadece "$IS" --is-cikti _o/IS.json --rapor _o/HAZIRLA.json 2>>_o/HATA.txt || dur hazirla _o/HAZIRLA.json
-          python3 $S/metin_kapi.py --girdi _g --is _o/IS.json --poster "_k/POSTER2000_$C.jpg" --cift "$C" \
-            --csv data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv --rapor _o/METIN.json 2>>_o/HATA.txt || dur metin _o/METIN.json
-          python3 $S/katman.py --poster "_k/POSTER2000_$C.jpg" --cikti _k/katman 2>>_o/HATA.txt || dur katman
-          python3 $S/degistir.py --katman _k/katman --girdi _g --cikti _o/yeni --is _o/IS.json --mod tum 2>>_o/HATA.txt || dur degistir
+          CSV=data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv
+          if [ "$EJ" != emily_james ]; then
+            python3 $S/metin_kapi.py --girdi _g --is _o/IS.json --poster "_k/POSTER2000_$C.jpg" --cift "$C" \
+              --csv $CSV --rapor _o/METIN.json 2>>_o/HATA.txt || dur metin _o/METIN.json
+            python3 $S/katman.py --poster "_k/POSTER2000_$C.jpg" --cikti _k/katman 2>>_o/HATA.txt || dur katman
+            python3 $S/degistir.py --katman _k/katman --girdi _g --cikti _o/yeni --is _o/IS.json --mod tum 2>>_o/HATA.txt || dur degistir
+          else
+            # Serdar 29 Kas B: W06-W09 EMILY / JAMES (CL isim + mesaj katmani), W03 / W10 / W11 cift katmani (scripts/galeri_yeni_altin/ej.py)
+            python3 $S/ej.py bol --is _o/IS.json --a _o/IS_A.json --b _o/IS_B.json 2>>_o/HATA.txt || dur ej_bol
+            python3 $S/metin_kapi.py --girdi _g --is _o/IS_A.json --poster "_k/POSTER2000_$C.jpg" --cift "$C" \
+              --csv $CSV --rapor _o/METIN.json 2>>_o/HATA.txt || dur metin _o/METIN.json
+            python3 $S/metin_kapi.py --girdi _g --is _o/IS_B.json --poster _k/POSTER2000_CANCER_LIBRA.jpg --cift CANCER_LIBRA \
+              --csv $CSV --rapor _o/METIN_EJ.json 2>>_o/HATA.txt || dur metin_ej _o/METIN_EJ.json
+            python3 $S/katman.py --poster "_k/POSTER2000_$C.jpg" --cikti _k/katman 2>>_o/HATA.txt || dur katman
+            python3 $S/katman.py --poster _k/POSTER2000_CANCER_LIBRA.jpg --cikti _k/katman_cl 2>>_o/HATA.txt || dur katman_cl
+            python3 $S/ej.py katman --cift _k/katman --cl _k/katman_cl --cikti _k/katman_ej 2>>_o/HATA.txt || dur ej_katman
+            python3 $S/degistir.py --katman _k/katman --girdi _g --cikti _o/yeni_a --is _o/IS_A.json --mod tum 2>>_o/HATA.txt || dur degistir
+            python3 $S/degistir.py --katman _k/katman_ej --girdi _g --cikti _o/yeni_b --is _o/IS_B.json --mod tum 2>>_o/HATA.txt || dur degistir_ej
+            python3 $S/ej.py birlestir --a _o/yeni_a --b _o/yeni_b --cikti _o/yeni 2>>_o/HATA.txt || dur ej_birlestir
+            rm -rf _o/yeni_a _o/yeni_b
+            # CIKTI METIN KAPISI (yeni): uretilen posterlerde OCR isim / mesaj = beklenen (W06-W09 EMILY / JAMES, W03 cift CSV)
+            python3 $S/ej.py cikti_is --is _o/IS_A.json --cikti _o/IS_A_YENI.json 2>>_o/HATA.txt || dur ej_cikti_is
+            python3 $S/ej.py cikti_is --is _o/IS_B.json --cikti _o/IS_B_YENI.json 2>>_o/HATA.txt || dur ej_cikti_is
+            python3 $S/metin_kapi.py --girdi _o/yeni --is _o/IS_A_YENI.json --poster "_k/POSTER2000_$C.jpg" --cift "$C" \
+              --csv $CSV --rapor _o/METIN_CIKTI.json 2>>_o/HATA.txt || dur metin_cikti _o/METIN_CIKTI.json
+            python3 $S/metin_kapi.py --girdi _o/yeni --is _o/IS_B_YENI.json --poster _k/POSTER2000_CANCER_LIBRA.jpg --cift CANCER_LIBRA \
+              --csv $CSV --rapor _o/METIN_CIKTI_EJ.json 2>>_o/HATA.txt || dur metin_cikti_ej _o/METIN_CIKTI_EJ.json
+            # BILINEN FAIL (cift CL degilse): W06-W09 cift katmaniyla uretilirse cikti metin kapisi DUR vermeli
+            if [ "$C" != CANCER_LIBRA ] && [ "$(python3 -c "import json; print(len(json.load(open('_o/IS_B.json'))))")" != 0 ]; then
+              python3 $S/degistir.py --katman _k/katman --girdi _g --cikti _k/bf --is _o/IS_B.json --mod tum 2>>_o/HATA.txt || dur bilinen_fail_uretim
+              if python3 $S/metin_kapi.py --girdi _k/bf --is _o/IS_B_YENI.json --poster _k/POSTER2000_CANCER_LIBRA.jpg --cift CANCER_LIBRA \
+                   --csv $CSV --rapor _o/METIN_BILINEN_FAIL.json > /dev/null 2>>_o/HATA.txt; then dur bilinen_fail_yakalanmadi; fi
+              rm -rf _k/bf
+            fi
+          fi
           python3 $S/cikti_kapi.py --olcum _o/yeni/OLCUM_TUM.json --is _o/IS.json --rapor _o/CIKTI.json 2>>_o/HATA.txt || dur cikti _o/CIKTI.json
           python3 $S/pafta.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/pafta 2>>_o/HATA.txt || dur pafta
           echo "URETIM_TAMAM" > _o/URETIM_TAMAM
@@ -206,9 +239,12 @@ jobs:
                   iou = [p['ogeler'] for v in O.values() for p in v['posterler']]
                   for a in ('sembol', 'isimler', 'mesaj', 'halka'):
                       r[f'{a}_iou_min'] = min((x[a]['IoU'] for x in iou if isinstance(x.get(a), dict)), default=None)
-              for f, ad in (('HAZIRLA.json', 'HAZIRLA'), ('METIN.json', 'METIN'), ('CIKTI.json', 'CIKTI'), ('yeni/OLCUM_TUM.json', 'OLCUM_TUM')):
+              for f, ad in (('HAZIRLA.json', 'HAZIRLA'), ('METIN.json', 'METIN'), ('CIKTI.json', 'CIKTI'), ('yeni/OLCUM_TUM.json', 'OLCUM_TUM'),
+                            ('METIN_EJ.json', 'METIN_EJ'), ('METIN_CIKTI.json', 'METIN_CIKTI'), ('METIN_CIKTI_EJ.json', 'METIN_CIKTI_EJ'),
+                            ('METIN_BILINEN_FAIL.json', 'METIN_BILINEN_FAIL')):
                   if os.path.exists(f'{o}/{f}'): shutil.copy(f'{o}/{f}', f'{o}/dal/{ad}_{C}.json')
               for f in (f'pafta/PAFTA_{C}_W07_MB_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W09_PW_k1_sembol_eski_ust_yeni_alt.jpg',
+                        f'pafta/PAFTA_{C}_W06_GENEL_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W07_MB_k1_yazi_eski_ust_yeni_alt.jpg',
                         f'pafta/PAFTA_{C}_W11_CI_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W11_CI_baslik_eski_ust_yeni_alt.jpg'):
                   if tamam and os.path.exists(f'{o}/{f}'): shutil.copy(f'{o}/{f}', f'{o}/dal/')
           json.dump(r, open(f'{o}/dal/SONUC_{C}.json', 'w'), indent=1, ensure_ascii=False)
