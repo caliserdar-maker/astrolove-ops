@@ -1,0 +1,154 @@
+{
+ "cift": "CANCER_LIBRA",
+ "isimler": [
+  "CANCER",
+  "LIBRA"
+ ],
+ "halka_duzelt": "1",
+ "ana_kutu": [
+  1531,
+  2070,
+  5672,
+  6002
+ ],
+ "ana_ort": 0.5099,
+ "ham_ana_ort": 2.6864,
+ "isaretli_ort_rgb": [
+  -0.011,
+  0.037,
+  -0.212
+ ],
+ "bolge": {
+  "sembol": {
+   "piksel_orani": 0.116,
+   "db_ort": 0.802,
+   "toplam_pay": 0.1825,
+   "isaretli_ort_rgb": [
+    -0.501,
+    -0.17,
+    -0.377
+   ]
+  },
+  "kenar": {
+   "piksel_orani": 0.001,
+   "db_ort": 0.3948,
+   "toplam_pay": 0.0008,
+   "isaretli_ort_rgb": [
+    0.041,
+    0.212,
+    -0.057
+   ]
+  },
+  "zemin": {
+   "piksel_orani": 0.883,
+   "db_ort": 0.4717,
+   "toplam_pay": 0.8168,
+   "isaretli_ort_rgb": [
+    0.053,
+    0.064,
+    -0.19
+   ]
+  }
+ },
+ "sembol_ton": {
+  "uyum": {
+   "R": {
+    "kazanc": 0.9929,
+    "kayma": 0.935,
+    "kalan_ort": 1.431,
+    "ham_isaretli": -0.501
+   },
+   "G": {
+    "kazanc": 0.9965,
+    "kayma": 0.352,
+    "kalan_ort": 1.189,
+    "ham_isaretli": -0.17
+   },
+   "B": {
+    "kazanc": 1.0008,
+    "kayma": -0.409,
+    "kalan_ort": 1.545,
+    "ham_isaretli": -0.377
+   }
+  },
+  "parlaklik_dilimi": [
+   {
+    "L": [
+     64.3,
+     99.3
+    ],
+    "isaretli_rgb": [
+     -0.336,
+     -0.144,
+     -0.339
+    ]
+   },
+   {
+    "L": [
+     99.3,
+     124.0
+    ],
+    "isaretli_rgb": [
+     -0.214,
+     -0.095,
+     -0.486
+    ]
+   },
+   {
+    "L": [
+     124.0,
+     159.0
+    ],
+    "isaretli_rgb": [
+     -0.519,
+     0.145,
+     -0.456
+    ]
+   },
+   {
+    "L": [
+     159.0,
+     237.7
+    ],
+    "isaretli_rgb": [
+     -0.921,
+     -0.586,
+     -0.227
+    ]
+   }
+  ]
+ },
+ "en_yuksek_hucre": [
+  {
+   "db_ort": 0.598,
+   "satir": 5,
+   "sutun": 2
+  },
+  {
+   "db_ort": 0.589,
+   "satir": 2,
+   "sutun": 5
+  },
+  {
+   "db_ort": 0.588,
+   "satir": 5,
+   "sutun": 5
+  },
+  {
+   "db_ort": 0.587,
+   "satir": 3,
+   "sutun": 2
+  },
+  {
+   "db_ort": 0.58,
+   "satir": 6,
+   "sutun": 6
+  }
+ ],
+ "onizle_pencere": {
+  "x": 2811,
+  "y": 3270,
+  "en": 580,
+  "sembol_orani": 0.402
+ }
+}
