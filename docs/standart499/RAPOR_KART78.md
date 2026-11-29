@@ -272,7 +272,7 @@ OFIS/GALERI_YENI_ALTIN/<CIFT>/46268127426_1/goz/.
    Ilk tasarim (eski renk = kenar dahil oran <= 0.002) onayli CL'yi DUR'a dusurdu (0.0038; dar tasma FAIL 0.0054 ayirmiyordu): cekirdek pikseline gecildi
    (yerel, Actions oncesi). IoU esigi 0.95'ten 0.80'e (CL 0.9634 sinira yakindi). Ikisi de yeni kapinin ilk Actions kosusundan ONCE.
    Test commit'li: scripts/galeri_yeni_altin/test_baslik_kapi.py (11/11; gercek bant PNG'leri; ag kapali); mutasyon: 3 kontrolun her biri ve cekirdek
-   asindirmasi bozulunca test FAIL. Tam test paketi (CI ai-beyan-test kumesi 25 test + siparis_onizle 8) yerelde 0 FAIL, sonra main'e push.
+   asindirmasi bozulunca test FAIL. Tam test paketi (CI ai-beyan-test is akisinin 22 testi + siparis_onizle 8 + test_baslik_kapi) yerelde 0 FAIL, sonra main'e push.
 4) Actions 46268127426 (6 cift + CL + ARIES_CANCER, W07-W09): 4 cift PASS (baslik kapisi 12 kart IoU 0.9963-0.9969, 0 px, iz 0); CL ve ARIES_CANCER
    sha256 onayli ile AYNI ve baslik kapisi PASS. AQUARIUS_CAPRICORN ve CAPRICORN_SAGITTARIUS kapi d'de DUR (galeri halkasi bulunamadi / W09 isimler
    6.6 px; gevsetilmedi); kapi d'den sonra gelen baslik kapisi bu ikisinde KOSMADI, basliklari yalniz paftayla gozle (4x kontrastta iz yok).
