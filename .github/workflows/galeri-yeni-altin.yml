@@ -447,16 +447,16 @@ jobs:
               rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/CANCER_LIBRA/$DK/yeni/CANCER_LIBRA_W03_KISISEL_YENI_TUM_ALTIN.jpg" "_k/${C}_W03T.jpg" || true
               TA="_k/${C}_W03T.jpg"
             elif [ -n "$WK" ]; then
+              TT="D yok ($WK; URETIM_TAMAM yok)"
               for k in $(echo "${WK//,/ }" | tr ' ' '\n' | tac); do
                 DD="gdrive:OFIS/GALERI_YENI_ALTIN/$C/$k"; TD="_k/d/$k"; mkdir -p "$TD/yeni"
                 if rclone copyto "$DD/URETIM_TAMAM" "$TD/URETIM_TAMAM" 2>/dev/null; then
                   rclone copyto "$DD/HAZIRLA.json" "$TD/HAZIRLA.json" || true
                   rclone copyto "$DD/CIKTI.json" "$TD/CIKTI.json" || true
                   rclone copyto "$DD/yeni/${C}_W03_KISISEL_YENI_TUM_ALTIN.jpg" "$TD/yeni/${C}_W03_KISISEL_YENI_TUM_ALTIN.jpg" || true
-                  break
+                  TT="D $k"; break
                 fi
               done
-              TT="D ${TD##*/}"
             fi
             if [ -z "$NEDEN" ]; then
               python3 scripts/kart_standart/kart78.py cift --cift "$C" --a "$A" --b "$B" --ci "_kes/ref/kapak_ci/CI_${C}.png" \
