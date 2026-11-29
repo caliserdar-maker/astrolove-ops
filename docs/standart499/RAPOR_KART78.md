@@ -228,3 +228,24 @@ Dosyalar: docs/standart499/goz_kontrol/ (56 JPG, en buyuk kenar 1200 px; liste v
 4) Ayri listeler (degismedi): 6 uzun adli cift (AQUARIUS_CAPRICORN, AQUARIUS_SAGITTARIUS, CAPRICORN_CAPRICORN, CAPRICORN_SAGITTARIUS, SAGITTARIUS_SAGITTARIUS,
    SAGITTARIUS_SCORPIO); yanlis satir atamasi ARIES_LIBRA, LIBRA_TAURUS.
 Etsy yazimi yok; musteri verisi acilmadi (girdi burc adlari + ornek isim + standart mesaj).
+
+## 8 CIFT DUZELTMESI (29 Kas; Merkez EK GOREV, Serdar "evet!"). Etsy yok. Bitti, DUR. 2 deneme kullanildi.
+Paftalar: docs/standart499/goz_kontrol/4_sekiz_cift/ (104 JPG, <= 1200 px; tablo LISTE.md). Kod main 8333aea7 (1. deneme) + 2f2334c5 (2. deneme).
+1) 6 uzun adli cift: neden yazinin karta sigmamasi degil, yeni altin boyama bolgesinin sabit x 900-2100 olmasi (SAGITTARIUS_SCORPIO yazisi x 895-2103).
+   Kural (degistir.py baslik_sigdir): yazi bolge kenarina 10 px'ten yakinsa ayni Canva yazi pikselleri (alfa) orantili kucultulur, ayni merkeze konur,
+   yeni altin degradeyle boyanir; eski yazi duvar tahminiyle silinir. Hedef en 1120 px (bolge 1200 - 2 x 40). Satir bolunmez, yazi tipi / kalinlik ayni.
+   Olcek: 0.790 (SAGITTARIUS_SAGITTARIUS 1417 px) - 0.928 (AQUARIUS_CAPRICORN 1207 px). Diger 70 ciftte bu yol calismaz (pay >= 10).
+   Kapi (cikti_kapi c, sigdirilan baslikta ek): cikti bandindan olculen yazi kutusu BASLIK_BOLGE icinde >= 10 px VE eski yazi izi p99.9 <= 18.
+   Olcum (yerel, SAGITTARIUS_SCORPIO W07): iz birakan 1. deneme 25.6 (bilinen FAIL), duzeltilmis 7.4, galeri asli 12.0-12.1, normal yol 12.4.
+   Kapi denemesi: bilinen PASS 1, bilinen FAIL 4 (iz, tasan kutu, olcu yok, eski yol) dogru. Actions: 18 kartta iz 7.6-9.2, olcu payi en az 35 px.
+2) ARIES_LIBRA / LIBRA_TAURUS: Terazi'nin kopuk alt cizgisi ogeler() tarafindan 1. satir sayiliyordu (burc -> isim, isim + mesaj -> mesaj).
+   Kural (degistir.py kaynak_satir): sembol altinda 3'ten fazla satir varsa satirlar katman.py KATMAN_BILGI.json kaynak kutularindan tahmin
+   edilen yerlere atanir (olcek = galeri halka capi / kaynak halka eni, sifir = sembol ustu); tahmine 0.04 h'den uzak satir ya da bilgi yoksa DUR.
+   1. deneme olcegi sembol eninden aliyordu: LIBRA_TAURUS W09 PW'de DUR (kopuk cizgi sembolun en genis parcasi, 484 / 505 px); 2. denemede halka.
+   Bilinen FAIL: eski kod (46254432101 metin_cikti_ej "isim yok"); bilgi yoksa DUR denemesi yerel. 2. deneme: 24 kutunun hepsi kaynak kuralla, OCR PASS.
+3) Bilinen PASS: CL ve ARIES_CANCER W06-W09 ciktilari her iki kosuda onayli 46254432101_1 ile sha256 AYNI (ESIT_*.json). 3 satirli ve sigan
+   basliklarda kod yolu degismedi; 70 PASS ciftin toplu yeniden kosusu YAPILMADI (yalniz bu 2 ciftle kanit).
+4) Kalan DUR (kapi d, gevsetilmedi; Serdar'in 70 cift onayi bu ikisini kapsamiyor, goz onayi gerekir):
+   AQUARIUS_CAPRICORN: W06 k3 ve W09 k1 galeri halkasi bulunamadi (acik zemin Kova, AQUARIUS_ARIES / VIRGO ile ayni olcum acigi); olculen en buyuk 2.6.
+   CAPRICORN_SAGITTARIUS: W09 PW isimler 6.6 px (W09 duzenli kaymasi; cikti 9.4, galeri 2.8).
+Goz notu: uzun adli ciftlerde eski yazinin yerinde duvar dokusu duzlesmis (4 kat kontrastta seciliyor; 1:1'de cok hafif).
