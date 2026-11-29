@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "JACK",
+  "HANNAH",
+  "Still Choosing You"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "jack cso hannah still choosing you",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_PISCES_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "jack co hannah still choosing you",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

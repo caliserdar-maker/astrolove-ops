@@ -1,0 +1,114 @@
+{
+ "cift": "LEO_PISCES",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "LEO_PISCES_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "de0168ae4e90a2da41b453a636aada61401618dfa8115e1a286eae0f270b44a6",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "de0168ae4e90a2da41b453a636aada61401618dfa8115e1a286eae0f270b44a6",
+   "canli": {
+    "dosya": "r3_8812220409.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 13.0,
+    "yumusak_max": 32,
+    "gecti": true,
+    "bilgi_tam_p999": 47.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "LEO_PISCES_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "5ae0798e598962d82812ccbe5a6023d087980c90dbc5a23db1ecc27d575c975c",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8812226603.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 11,
+    "gecti": true,
+    "bilgi_tam_p999": 21.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "LEO_PISCES_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "1ccb354c2a3d4e23a75c7fc8a90077fa44b8c592b291af3563c9ee5f86a11b55",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774489256.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 9,
+    "gecti": true,
+    "bilgi_tam_p999": 15.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

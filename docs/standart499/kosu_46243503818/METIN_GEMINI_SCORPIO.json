@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "SADIE",
+  "ROMAN",
+  "Our Beautiful Mess"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "sadie cc roman our beautiful mess",
+   "puan": 3.0,
+   "dosya": "GEMINI_SCORPIO_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "sadie aqo roman our beautiful mess",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

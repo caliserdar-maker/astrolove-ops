@@ -1,0 +1,42 @@
+{
+ "cift": "GEMINI_PISCES",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 14.0,
+ "canli_olcum": {
+  "GEMINI_PISCES_W03_KISISEL.jpg": [
+   14.0,
+   31,
+   48.0,
+   159
+  ],
+  "GEMINI_PISCES_W10_WP.jpg": [
+   6.0,
+   13,
+   22.0,
+   49
+  ],
+  "GEMINI_PISCES_W11_CI.jpg": [
+   5.0,
+   12,
+   15.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.871,
+ "isimler_iou_min": 0.905,
+ "mesaj_iou_min": 0.681,
+ "halka_iou_min": 0.52
+}

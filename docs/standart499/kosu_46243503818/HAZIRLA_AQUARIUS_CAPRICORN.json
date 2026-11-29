@@ -1,0 +1,114 @@
+{
+ "cift": "AQUARIUS_CAPRICORN",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "AQUARIUS_CAPRICORN_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "4bcaba0c6635582d0821fd16b01d5ddb15940631328150445cef83599378e35b",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "4bcaba0c6635582d0821fd16b01d5ddb15940631328150445cef83599378e35b",
+   "canli": {
+    "dosya": "r3_8763156542.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 14.0,
+    "yumusak_max": 36,
+    "gecti": true,
+    "bilgi_tam_p999": 45.0,
+    "bilgi_tam_max": 161
+   }
+  },
+  "AQUARIUS_CAPRICORN_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "c1044d56205b32bca62a048ddb0651aaec13a4d6f6956584af098e3555c39346",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8763169508.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 14,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "AQUARIUS_CAPRICORN_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "463ab72be022139f56cbad68aad6e2d64aa5e2218e2646ef6ce116ba52342c7a",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774443214.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 9,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

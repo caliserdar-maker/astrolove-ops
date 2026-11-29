@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "MASON",
+  "CHLOE",
+  "You Are My Calm"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "mason edo chloe you are my calm",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_CAPRICORN_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "mason cgc chloe you are my calm",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

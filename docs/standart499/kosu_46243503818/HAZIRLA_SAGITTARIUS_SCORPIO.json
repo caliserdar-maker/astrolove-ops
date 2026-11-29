@@ -1,0 +1,114 @@
+{
+ "cift": "SAGITTARIUS_SCORPIO",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "SAGITTARIUS_SCORPIO_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "82d344daead21bae223c2a0ab9024f5a60b24e6948c4763f8b4dd6e5047205af",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "82d344daead21bae223c2a0ab9024f5a60b24e6948c4763f8b4dd6e5047205af",
+   "canli": {
+    "dosya": "r3_8817158579.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 14.0,
+    "yumusak_max": 34,
+    "gecti": true,
+    "bilgi_tam_p999": 48.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "SAGITTARIUS_SCORPIO_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "197ceab90e7bf43d3acfa138f193cef3b94072cfc47ade9f582d68a9c15b3e22",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8817167595.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 11,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "SAGITTARIUS_SCORPIO_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "c9c48d7b37d5a236b00f7ed59469d46dec291dbc8e24d47797539e47a773a8da",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774505566.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 10,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

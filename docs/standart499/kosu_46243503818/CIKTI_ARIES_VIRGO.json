@@ -1,0 +1,24 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "merkez_pay": 8,
+ "dosyalar": {
+  "ARIES_VIRGO_W03_KISISEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_merkez_sapma": 0.2,
+   "k1_mesaj_merkez_sapma": 0.7
+  },
+  "ARIES_VIRGO_W10_WP.jpg": {
+   "baslik_pay": 50
+  },
+  "ARIES_VIRGO_W11_CI.jpg": {
+   "baslik_pay": 50
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

@@ -1,0 +1,45 @@
+{
+ "cift": "LIBRA_TAURUS",
+ "mod": "uret",
+ "durum": "FAIL",
+ "neden": "DUR cikti: LIBRA_TAURUS_W03_KISISEL.jpg k1: oge bulunamadi ['burc_a']",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "LIBRA_TAURUS_W03_KISISEL.jpg": [
+   13.0,
+   30,
+   49.0,
+   159
+  ],
+  "LIBRA_TAURUS_W10_WP.jpg": [
+   6.0,
+   11,
+   21.0,
+   48
+  ],
+  "LIBRA_TAURUS_W11_CI.jpg": [
+   5.0,
+   9,
+   15.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [
+  "LIBRA_TAURUS_W03_KISISEL.jpg k1: oge bulunamadi ['burc_a']",
+  "LIBRA_TAURUS_W03_KISISEL.jpg k1: isimler merkez sapmasi 10.2 px (pay 8)"
+ ],
+ "sembol_iou_min": 0.267,
+ "isimler_iou_min": 0.068,
+ "mesaj_iou_min": 0.0,
+ "halka_iou_min": 0.491
+}

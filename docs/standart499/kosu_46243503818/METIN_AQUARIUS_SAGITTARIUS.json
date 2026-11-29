@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "NORA",
+  "BEN",
+  "Still You, Every Day"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "nora ec ben still you every day",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_SAGITTARIUS_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "nora ce ben still you every day",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

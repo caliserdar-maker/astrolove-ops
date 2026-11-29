@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "NOEL",
+  "HARPER",
+  "Love in Every Season"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "noel harper love in every season",
+   "puan": 3.0,
+   "dosya": "PISCES_VIRGO_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "noel q harper love in every season",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

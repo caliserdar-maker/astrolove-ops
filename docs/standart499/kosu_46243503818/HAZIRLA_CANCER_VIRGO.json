@@ -1,0 +1,114 @@
+{
+ "cift": "CANCER_VIRGO",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "CANCER_VIRGO_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "50216ca0b9d87d85e6ac21c9fd6c8575d2a2ebcfed66113e057737f7274e1dd8",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "50216ca0b9d87d85e6ac21c9fd6c8575d2a2ebcfed66113e057737f7274e1dd8",
+   "canli": {
+    "dosya": "r3_8812078499.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 15.0,
+    "yumusak_max": 36,
+    "gecti": true,
+    "bilgi_tam_p999": 52.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "CANCER_VIRGO_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "0d3d6166962018c2406e3fe3de7b053f283634350113ca04465f9cf978222337",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8812084925.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "CANCER_VIRGO_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "f341ed43c7b9c3a6f190adba161f70925db792570ffac67120e65471e29d882d",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8822292933.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 9,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

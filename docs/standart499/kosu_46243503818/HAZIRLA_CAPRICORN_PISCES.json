@@ -1,0 +1,114 @@
+{
+ "cift": "CAPRICORN_PISCES",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "CAPRICORN_PISCES_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "566308f2f6259fcfce79246653e968c0002d40c85df9e5e7b2ef92f6c5eab892",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "566308f2f6259fcfce79246653e968c0002d40c85df9e5e7b2ef92f6c5eab892",
+   "canli": {
+    "dosya": "r3_8812094299.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 14.0,
+    "yumusak_max": 35,
+    "gecti": true,
+    "bilgi_tam_p999": 49.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "CAPRICORN_PISCES_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "a11ef7c909745790829b78ac50511bd204dba949aab77d39748957b5ea09cb6e",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8764282118.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "CAPRICORN_PISCES_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "d89c6a3c0907f8d17ae52d822a1dfbe4d9a1845914618d59682efc9ecf376d5b",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774474698.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 9,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

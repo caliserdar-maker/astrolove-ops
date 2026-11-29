@@ -1,0 +1,42 @@
+{
+ "cift": "AQUARIUS_TAURUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "AQUARIUS_TAURUS_W03_KISISEL.jpg": [
+   13.0,
+   29,
+   44.0,
+   159
+  ],
+  "AQUARIUS_TAURUS_W10_WP.jpg": [
+   6.0,
+   12,
+   22.0,
+   48
+  ],
+  "AQUARIUS_TAURUS_W11_CI.jpg": [
+   5.0,
+   9,
+   16.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.905,
+ "isimler_iou_min": 0.798,
+ "mesaj_iou_min": 0.65,
+ "halka_iou_min": 0.485
+}

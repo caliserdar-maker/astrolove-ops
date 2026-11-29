@@ -1,0 +1,114 @@
+{
+ "cift": "TAURUS_VIRGO",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "TAURUS_VIRGO_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "1abbd46404a055bdf1d9d42f82d6c5c1e3b62b62cac46db5d456d31d15272e00",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "1abbd46404a055bdf1d9d42f82d6c5c1e3b62b62cac46db5d456d31d15272e00",
+   "canli": {
+    "dosya": "r3_8769382886.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 14.0,
+    "yumusak_max": 33,
+    "gecti": true,
+    "bilgi_tam_p999": 49.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "TAURUS_VIRGO_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "d3c3d2e3f2dca3d793215a8a8f2cc2b313804e510d8df4a2fd0bd686099ea5c0",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8817207879.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 13,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "TAURUS_VIRGO_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "9a930f9a382f8b031180ba8ec9c8571c6a118e08dda3ae9efe1e5cccad961890",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8822685179.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 9,
+    "gecti": true,
+    "bilgi_tam_p999": 15.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

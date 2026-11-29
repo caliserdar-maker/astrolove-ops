@@ -1,0 +1,42 @@
+{
+ "cift": "SCORPIO_TAURUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 14.0,
+ "canli_olcum": {
+  "SCORPIO_TAURUS_W03_KISISEL.jpg": [
+   14.0,
+   31,
+   51.0,
+   159
+  ],
+  "SCORPIO_TAURUS_W10_WP.jpg": [
+   6.0,
+   12,
+   22.0,
+   51
+  ],
+  "SCORPIO_TAURUS_W11_CI.jpg": [
+   5.0,
+   11,
+   16.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.923,
+ "isimler_iou_min": 0.646,
+ "mesaj_iou_min": 0.751,
+ "halka_iou_min": 0.493
+}

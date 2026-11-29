@@ -1,0 +1,45 @@
+{
+ "cift": "AQUARIUS_CAPRICORN",
+ "mod": "uret",
+ "durum": "FAIL",
+ "neden": "DUR cikti: AQUARIUS_CAPRICORN_W10_WP.jpg: baslik yazisi bolge kenarina 0 px (< 10)",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 14.0,
+ "canli_olcum": {
+  "AQUARIUS_CAPRICORN_W03_KISISEL.jpg": [
+   14.0,
+   36,
+   45.0,
+   161
+  ],
+  "AQUARIUS_CAPRICORN_W10_WP.jpg": [
+   6.0,
+   14,
+   22.0,
+   48
+  ],
+  "AQUARIUS_CAPRICORN_W11_CI.jpg": [
+   5.0,
+   9,
+   16.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [
+  "AQUARIUS_CAPRICORN_W10_WP.jpg: baslik yazisi bolge kenarina 0 px (< 10)",
+  "AQUARIUS_CAPRICORN_W11_CI.jpg: baslik yazisi bolge kenarina 0 px (< 10)"
+ ],
+ "sembol_iou_min": 0.948,
+ "isimler_iou_min": 0.72,
+ "mesaj_iou_min": 0.771,
+ "halka_iou_min": 0.48
+}

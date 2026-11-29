@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "ALICE",
+  "FINN",
+  "Love at First Laugh"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "alice o finn love at first laugh",
+   "puan": 3.0,
+   "dosya": "ARIES_LEO_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "alice exo finn love at first laugh",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

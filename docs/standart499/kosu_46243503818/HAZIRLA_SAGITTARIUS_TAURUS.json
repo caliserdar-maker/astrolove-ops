@@ -1,0 +1,114 @@
+{
+ "cift": "SAGITTARIUS_TAURUS",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "SAGITTARIUS_TAURUS_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "689a80d6ae099fe21f8aa6a3f7ef381c5b3f8e395f5075cf98ac8791277674d3",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "689a80d6ae099fe21f8aa6a3f7ef381c5b3f8e395f5075cf98ac8791277674d3",
+   "canli": {
+    "dosya": "r3_8817159071.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 14.0,
+    "yumusak_max": 32,
+    "gecti": true,
+    "bilgi_tam_p999": 48.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "SAGITTARIUS_TAURUS_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "672e9a86c60a8470ac3e06adcc0d52746fc3bbe6a84fcd60f1a049c4d9ed6771",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8817167929.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "SAGITTARIUS_TAURUS_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "7dcc419fb949cb3ab422846f145784a0c13eac73fd74e7942065e7257d8f7d27",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774506440.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 10,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

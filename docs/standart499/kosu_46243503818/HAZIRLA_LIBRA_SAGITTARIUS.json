@@ -1,0 +1,114 @@
+{
+ "cift": "LIBRA_SAGITTARIUS",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "LIBRA_SAGITTARIUS_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "bfb03b77948f8fe2a01e2c48ba75d7b9aad2251fa115c36dfadca859cd286b67",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "bfb03b77948f8fe2a01e2c48ba75d7b9aad2251fa115c36dfadca859cd286b67",
+   "canli": {
+    "dosya": "r3_8812329889.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 13.0,
+    "yumusak_max": 42,
+    "gecti": true,
+    "bilgi_tam_p999": 47.0,
+    "bilgi_tam_max": 166
+   }
+  },
+  "LIBRA_SAGITTARIUS_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "dc51a0d8b6280a030bfc4b0a92bdb254a5c15141cd480eef333eb028036925fe",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8764521794.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 11,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "LIBRA_SAGITTARIUS_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "d75c6fe6c13e535619d1687da1e60eae4f548e97848eb46680e7a15061d020a6",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774495752.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 10,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

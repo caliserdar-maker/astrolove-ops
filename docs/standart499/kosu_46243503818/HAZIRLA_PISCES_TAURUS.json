@@ -1,0 +1,114 @@
+{
+ "cift": "PISCES_TAURUS",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "PISCES_TAURUS_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "6c36a9b8469a18f9c519ce5880ad41d3c24c19701d391b61eb5f016bfc8414ef",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "6c36a9b8469a18f9c519ce5880ad41d3c24c19701d391b61eb5f016bfc8414ef",
+   "canli": {
+    "dosya": "r3_8817138667.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 14.0,
+    "yumusak_max": 32,
+    "gecti": true,
+    "bilgi_tam_p999": 49.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "PISCES_TAURUS_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "cb02c1ee91f4af72c47fffe2cb30264100ddfb9af0d1aa5298990debfe7f0015",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8769329330.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 22.0,
+    "bilgi_tam_max": 49
+   }
+  },
+  "PISCES_TAURUS_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "84389f029c1ec8f34a3d35088a7c47e8b46e580824a513108bf549189d21777e",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774502652.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 11,
+    "gecti": true,
+    "bilgi_tam_p999": 16.0,
+    "bilgi_tam_max": 48
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

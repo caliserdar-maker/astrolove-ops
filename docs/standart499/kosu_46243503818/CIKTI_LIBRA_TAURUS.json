@@ -1,0 +1,27 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "merkez_pay": 8,
+ "dosyalar": {
+  "LIBRA_TAURUS_W03_KISISEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_merkez_sapma": 10.2,
+   "k1_mesaj_merkez_sapma": -5.8
+  },
+  "LIBRA_TAURUS_W10_WP.jpg": {
+   "baslik_pay": 50
+  },
+  "LIBRA_TAURUS_W11_CI.jpg": {
+   "baslik_pay": 50
+  }
+ },
+ "hata": [
+  "LIBRA_TAURUS_W03_KISISEL.jpg k1: oge bulunamadi ['burc_a']",
+  "LIBRA_TAURUS_W03_KISISEL.jpg k1: isimler merkez sapmasi 10.2 px (pay 8)"
+ ],
+ "durum": "DUR"
+}

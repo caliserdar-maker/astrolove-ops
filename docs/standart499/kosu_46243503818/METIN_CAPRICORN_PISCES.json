@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "PIPER",
+  "COLE",
+  "Still My Favorite"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "piper cole still my favorite",
+   "puan": 3.0,
+   "dosya": "CAPRICORN_PISCES_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "piper g cole still my favorite",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

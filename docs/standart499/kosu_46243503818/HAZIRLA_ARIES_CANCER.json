@@ -1,0 +1,114 @@
+{
+ "cift": "ARIES_CANCER",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "ARIES_CANCER_W03_KISISEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "0147abf132a39b8d43591ef886a06969e25a8b7332a44fac9e7455e86a5a71d7",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "olculen": [
+      441,
+      498,
+      1581,
+      1923
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "0147abf132a39b8d43591ef886a06969e25a8b7332a44fac9e7455e86a5a71d7",
+   "canli": {
+    "dosya": "r3_8811274141.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 13.0,
+    "yumusak_max": 31,
+    "gecti": true,
+    "bilgi_tam_p999": 46.0,
+    "bilgi_tam_max": 159
+   }
+  },
+  "ARIES_CANCER_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "e5649fc0d5c184d9afd782ac7ab64dffa2824bf05fa6978d11602dbae9851724",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8811283975.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 6.0,
+    "yumusak_max": 14,
+    "gecti": true,
+    "bilgi_tam_p999": 21.0,
+    "bilgi_tam_max": 48
+   }
+  },
+  "ARIES_CANCER_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "32abd99409fd63e8623056061505b32e1c15617f7b78dd4abeece1ed4e40d05f",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8822275045.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 15.0,
+    "bilgi_tam_max": 47
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

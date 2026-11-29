@@ -1,0 +1,42 @@
+{
+ "cift": "ARIES_CAPRICORN",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 13.0,
+ "canli_olcum": {
+  "ARIES_CAPRICORN_W03_KISISEL.jpg": [
+   13.0,
+   33,
+   47.0,
+   159
+  ],
+  "ARIES_CAPRICORN_W10_WP.jpg": [
+   6.0,
+   14,
+   21.0,
+   48
+  ],
+  "ARIES_CAPRICORN_W11_CI.jpg": [
+   5.0,
+   10,
+   16.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.947,
+ "isimler_iou_min": 0.641,
+ "mesaj_iou_min": 0.667,
+ "halka_iou_min": 0.49
+}

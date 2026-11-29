@@ -1,0 +1,29 @@
+{
+ "mesaj_esik": 0.9,
+ "beklenen": [
+  "DANIEL",
+  "MAYA",
+  "You and Me, Always"
+ ],
+ "kutular": [
+  {
+   "gecti": true,
+   "neden": "",
+   "mesaj_oran": 1.0,
+   "ocr": "daniel maya you and me always",
+   "puan": 3.0,
+   "dosya": "AQUARIUS_VIRGO_W03_KISISEL.jpg",
+   "kutu": 1,
+   "zemin": "koyu"
+  }
+ ],
+ "hata": [],
+ "poster": {
+  "gecti": true,
+  "neden": "",
+  "mesaj_oran": 1.0,
+  "ocr": "daniel maya you and me always",
+  "puan": 3.0
+ },
+ "durum": "PASS"
+}

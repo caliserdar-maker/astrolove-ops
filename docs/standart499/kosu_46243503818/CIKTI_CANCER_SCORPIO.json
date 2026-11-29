@@ -1,0 +1,24 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "merkez_pay": 8,
+ "dosyalar": {
+  "CANCER_SCORPIO_W03_KISISEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_merkez_sapma": 0.7,
+   "k1_mesaj_merkez_sapma": 0.7
+  },
+  "CANCER_SCORPIO_W10_WP.jpg": {
+   "baslik_pay": 50
+  },
+  "CANCER_SCORPIO_W11_CI.jpg": {
+   "baslik_pay": 50
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

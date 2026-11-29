@@ -1,0 +1,27 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "merkez_pay": 8,
+ "dosyalar": {
+  "SAGITTARIUS_SAGITTARIUS_W03_KISISEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_merkez_sapma": 1.7,
+   "k1_mesaj_merkez_sapma": 0.2
+  },
+  "SAGITTARIUS_SAGITTARIUS_W10_WP.jpg": {
+   "baslik_pay": 0
+  },
+  "SAGITTARIUS_SAGITTARIUS_W11_CI.jpg": {
+   "baslik_pay": 0
+  }
+ },
+ "hata": [
+  "SAGITTARIUS_SAGITTARIUS_W10_WP.jpg: baslik yazisi bolge kenarina 0 px (< 10)",
+  "SAGITTARIUS_SAGITTARIUS_W11_CI.jpg: baslik yazisi bolge kenarina 0 px (< 10)"
+ ],
+ "durum": "DUR"
+}

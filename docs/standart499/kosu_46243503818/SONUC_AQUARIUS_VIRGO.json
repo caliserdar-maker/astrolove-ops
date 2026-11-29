@@ -1,0 +1,42 @@
+{
+ "cift": "AQUARIUS_VIRGO",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL",
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 14.0,
+ "canli_olcum": {
+  "AQUARIUS_VIRGO_W03_KISISEL.jpg": [
+   14.0,
+   33,
+   45.0,
+   159
+  ],
+  "AQUARIUS_VIRGO_W10_WP.jpg": [
+   6.0,
+   12,
+   22.0,
+   48
+  ],
+  "AQUARIUS_VIRGO_W11_CI.jpg": [
+   5.0,
+   10,
+   16.0,
+   47
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.888,
+ "isimler_iou_min": 0.523,
+ "mesaj_iou_min": 0.825,
+ "halka_iou_min": 0.48
+}
