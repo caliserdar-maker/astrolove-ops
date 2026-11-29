@@ -72,7 +72,7 @@ W03 kartlari (77) D'nin W03 ciktisini bekliyor: A ya da C ile acilir.
 | PISCES_PISCES | PASS | 364-776, 0.781 |
 | AQUARIUS_AQUARIUS | PASS (kapi) ama KUSURLU | 342-927, 0.152: yeni "Two Hearts, One Home" ~70 px saga kaymis (YAKIN W03 yazi gozle; Drive AQUARIUS_AQUARIUS/46240358693_1/pafta) |
 | SAGITTARIUS_SAGITTARIUS | DUR (W10 baslik bolge kenari 0 px, uzun ad; beklenen DUR) | 377-927, 0.144 (ayni desen; gozle bakilmadi) |
-Kok neden (kod okumasi, degistir.py:251-253): yazi ogelerinde eski kutu M[ad] maskesinden (soluk harfler dahil) alinir; mesaj satirindaki
+Kok neden (kod okumasi, degistir.py:258-259; yildiz varsayimi gozle, OLCULMEDI): yazi ogelerinde eski kutu M[ad] maskesinden (soluk harfler dahil) alinir; mesaj satirindaki
 yildiz / parilti maskeye girince kutu saga uzar (3 ciftte x1 = 927), yeni mesaj bu kutunun merkezine konur. CL'de mesaj zaten uzun oldugu icin gorunmedi.
 Kapilar: cikti_kapi yalniz oge bulundu + halka geometrisi + baslik bolgesi olcer; mesaj konumu / IoU esigi yok (IoU yalniz bilgi).
 Sonuc: D W03 ciktilari (CL disi) guvenilir degil; 71 cift kosulmadi; W03 kartlari (77) bekliyor.
