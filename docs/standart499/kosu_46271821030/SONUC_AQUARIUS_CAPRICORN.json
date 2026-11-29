@@ -1,0 +1,46 @@
+{
+ "cift": "AQUARIUS_CAPRICORN",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "GOZ ONAYLI ISTISNA: AQUARIUS_CAPRICORN_W09_PW.jpg k1: isimler yazi merkezi farki None px (cikti 7.6, galeri None) GOZ ONAYLI ISTISNA (Serdar 29 Kas 2026 'evet' (Merkez; 1:1 isim paftasi ve tam kart, Drive GALERI_UZUN6_20261129)) | AQUARIUS_CAPRICORN_W09_PW.jpg k1: mesaj yazi merkezi farki None px (cikti -0.4, galeri None) GOZ ONAYLI ISTISNA (Serdar 29 Kas 2026 'evet' (Merkez; 1:1 isim paftasi ve t",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W07_MB",
+  "W08_DB",
+  "W09_PW"
+ ],
+ "canli_p999_max": 9.0,
+ "canli_olcum": {
+  "AQUARIUS_CAPRICORN_W07_MB.jpg": [
+   8.0,
+   20,
+   23.0,
+   63
+  ],
+  "AQUARIUS_CAPRICORN_W08_DB.jpg": [
+   9.0,
+   20,
+   23.0,
+   62
+  ],
+  "AQUARIUS_CAPRICORN_W09_PW.jpg": [
+   6.0,
+   11,
+   17.0,
+   46
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261129_070727",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "istisna_fail": [
+  "AQUARIUS_CAPRICORN_W09_PW.jpg k1: isimler yazi merkezi farki None px (cikti 7.6, galeri None) GOZ ONAYLI ISTISNA (Serdar 29 Kas 2026 'evet' (Merkez; 1:1 isim paftasi ve tam kart, Drive GALERI_UZUN6_20261129))",
+  "AQUARIUS_CAPRICORN_W09_PW.jpg k1: mesaj yazi merkezi farki None px (cikti -0.4, galeri None) GOZ ONAYLI ISTISNA (Serdar 29 Kas 2026 'evet' (Merkez; 1:1 isim paftasi ve tam kart, Drive GALERI_UZUN6_20261129))"
+ ],
+ "sembol_iou_min": 0.74,
+ "isimler_iou_min": 0.259,
+ "mesaj_iou_min": 0.294,
+ "halka_iou_min": 0.199
+}
