@@ -28,7 +28,7 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
     else:
         zt_ = None
     ISIM_YOK_PAY = 20                                                  # px (2:3 ana kopya), sablon isim kutusu cevresi
-    ISIM_YOK_ORAN = 0.01                                               # OLCUM BEKLIYOR (2 Ara): isimli poster ~1 (bilinen FAIL), isimsiz ~0
+    ISIM_YOK_ORAN = 0.01                                               # olcum 2 Ara kosu 46967592861 AQUARIUS_PISCES: B isimsiz 0.0 / 0.0, isimli 1.045 / 1.050
 def kutu(ad, pay=0):
     x, y = K[ad]; h, w = z[ad].shape; return max(0, y - pay), min(10800, y + h + pay), max(0, x - pay), min(7200, x + w + pay)
 # a)
