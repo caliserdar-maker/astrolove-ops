@@ -63,13 +63,21 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
     if DUZEN:
         np.savez_compressed(f'{IS}/{c}_alfa_tam.npz', **z)
         ad_ = [str(a) for a in z['_ad']]
-        if DUZEN == 'B':
-            bos_ = int(os.environ.get('ISIM_DUZEN_B_BOSLUK', '300'))
-            i_s = ad_.index('sonsuz'); sx_, sy_ = kon[i_s]; sh_, sw_ = z['sonsuz'].shape
-            for k_, yon in (('kucuk1', -1), ('kucuk2', 1)):
-                i_k = ad_.index(k_); kh_, kw_ = z[k_].shape
-                cx_ = sx_ + sw_ / 2 + yon * (sw_ / 2 + bos_ + kw_ / 2)
-                kon[i_k] = (int(round(cx_ - kw_ / 2)), int(round(sy_ + sh_ / 2 - kh_ / 2)))
+        if DUZEN == 'B':                                               # Serdar 2 Ara (KARARLAR_20261202_137): sonsuz iki sembolun arasinda, tek satir;
+            bos_ = int(os.environ.get('ISIM_DUZEN_B_BOSLUK', '300'))  # satir, ana / cember blogunun altiyla mesaj ustu arasinda DIKEY ORTADA
+            def _bb(k_):                                               # (x0, y0, x1, y1) murekkep kutusu (alfa > 0), poster koordinati
+                i_ = ad_.index(k_); a_ = z[k_]; ys_, xs_ = np.nonzero(a_ > 0); x_, y_ = kon[i_]
+                return int(x_ + xs_.min()), int(y_ + ys_.min()), int(x_ + xs_.max() + 1), int(y_ + ys_.max() + 1)
+            blok_alt = max(_bb('ana')[3], _bb('cember')[3]); tag_ust = _bb('tagline')[1]
+            bk = {k_: _bb(k_) for k_ in ('kucuk1', 'sonsuz', 'kucuk2')}
+            yuk = max(b_[3] - b_[1] for b_ in bk.values()); cy_ = (blok_alt + tag_ust) / 2
+            gen = {k_: b_[2] - b_[0] for k_, b_ in bk.items()}
+            x_bas = 3600 - (gen['kucuk1'] + gen['sonsuz'] + gen['kucuk2'] + 2 * bos_) / 2
+            xs_hedef = {'kucuk1': x_bas, 'sonsuz': x_bas + gen['kucuk1'] + bos_, 'kucuk2': x_bas + gen['kucuk1'] + gen['sonsuz'] + 2 * bos_}
+            for k_, b_ in bk.items():                                  # murekkep kutusu hedefe: x sol kenar, y dikey merkez cy_
+                i_k = ad_.index(k_); dx_ = int(round(xs_hedef[k_])) - b_[0]; dy_ = int(round(cy_ - (b_[1] + b_[3]) / 2))
+                kon[i_k] = (int(kon[i_k][0]) + dx_, int(kon[i_k][1]) + dy_)
+            log('ISIM_DUZEN B satir merkez y', round(cy_, 1), 'blok alt', blok_alt, 'mesaj ust', tag_ust, 'satir yukseklik', yuk)
         kal = [i for i, a in enumerate(ad_) if a not in ('isim1', 'isim2')]
         z = {k: v for k, v in z.items() if k not in ('isim1', 'isim2', '_ad', '_konum')}
         z['_konum'] = kon[kal]; z['_ad'] = np.array([ad_[i] for i in kal])

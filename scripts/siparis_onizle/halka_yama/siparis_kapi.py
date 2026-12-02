@@ -101,8 +101,15 @@ x_i1 = K['isim1'][0] + z['isim1'].shape[1] / 2; x_i2 = K['isim2'][0] + z['isim2'
 x_k1 = K['kucuk1'][0] + z['kucuk1'].shape[1] / 2
 sonuc['c'] = dict(kucuk1=k1, kucuk2=k2, beklenen=[b1, b2], isim1_solda=bool(x_i1 < x_i2), kucuk1_isim1_ustunde=bool(abs(x_k1 - x_i1) < 60))
 sonuc['c']['PASS'] = bool(k1 == b1 and k2 == b2 and sonuc['c']['isim1_solda'] and sonuc['c']['kucuk1_isim1_ustunde'])
-if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara: uretimde yalniz A (B gorsel ornek; kapisi yok -> FAIL)
-    if DUZEN_ and DUZEN_ != 'A':
+if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara ISIM_DUZEN B (Serdar KARARLAR_20261202_137): tek satir kucuk1 sonsuz kucuk2
+    if DUZEN_ == 'B':                                                  # c: semboller dogru burc, kucuk1 solda, sonsuz ortada (x 3600 +- 30), ayni satir
+        def _mk(ad):
+            x, y = K[ad]; ys, xs = np.nonzero(z[ad] > 127); return x + (xs.min() + xs.max() + 1) / 2, y + (ys.min() + ys.max() + 1) / 2
+        (xk1, yk1), (xs_, ys_), (xk2, yk2) = _mk('kucuk1'), _mk('sonsuz'), _mk('kucuk2')
+        sonuc['c'] = dict(kucuk1=k1, kucuk2=k2, beklenen=[b1, b2], isim_duzen='B', sira=bool(xk1 < xs_ < xk2), sonsuz_ortada=bool(abs(xs_ - 3600) <= 30),
+                          ayni_satir=bool(max(abs(yk1 - ys_), abs(yk2 - ys_)) <= 30), PASS=False)
+        sonuc['c']['PASS'] = bool(k1 == b1 and k2 == b2 and sonuc['c']['sira'] and sonuc['c']['sonsuz_ortada'] and sonuc['c']['ayni_satir'])
+    elif DUZEN_ and DUZEN_ != 'A':
         sonuc['c']['PASS'] = False; sonuc['c']['hata'] = f'ISIM_DUZEN {DUZEN_} icin kapi yok'
 # d)
 def ciz(metin, font, wght, punto):
@@ -181,10 +188,14 @@ else:
 sonuc['d'] = dict(**d, PASS=bool(all(x['iou'] >= 0.985 for x in d.values())))
 if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara ISIM_DUZEN: isim1 / isim2 IoU'su sablona gore anlamsiz (cizilmedi);
     if DUZEN_:                                                         # yerine: tam sablon isim kutusu (+ ISIM_YOK_PAY) icinde altin piksel
+        izin_ = np.zeros(P.shape[:2], np.uint8)                         # cizilen ogeler (B'de isim kutusuyla kesisebilir) + 40 px parilti payi sayilmaz
+        for ad in ('kucuk1', 'kucuk2', 'sonsuz', 'tagline'):
+            x, y = K[ad]; h, w = z[ad].shape; izin_[y:y + h, x:x + w] |= (z[ad] > 0).astype(np.uint8)
+        izin_ = cv2.dilate(izin_, np.ones((81, 81), np.uint8)) > 0
         def _altin(ad):                                                # (R - B > 60, kesit_olcum ESIK_RB) <= ISIM_YOK_ORAN x sablon murekkebi
-            x, y = K[ad]; h, w = z[ad].shape; q = ISIM_YOK_PAY
-            r = P[max(0, y - q):y + h + q, max(0, x - q):x + w + q]
-            return int(((r[..., 0] - r[..., 2]) > 60).sum()), int((z[ad] > 127).sum())
+            x, y = K[ad]; h, w = z[ad].shape; q = ISIM_YOK_PAY; y0, x0 = max(0, y - q), max(0, x - q)
+            r = P[y0:y + h + q, x0:x + w + q]; m_ = ((r[..., 0] - r[..., 2]) > 60) & ~izin_[y0:y0 + r.shape[0], x0:x0 + r.shape[1]]
+            return int(m_.sum()), int((z[ad] > 127).sum())
         for ad in ('isim1', 'isim2'):
             n_, t_ = _altin(ad); d[ad] = dict(altin_px=n_, sablon_px=t_, oran=round(n_ / max(t_, 1), 5), iou=None)
         sonuc['d'] = dict(**d, isim_duzen=DUZEN_, PASS=bool(all(d[a]['oran'] <= ISIM_YOK_ORAN for a in ('isim1', 'isim2'))
