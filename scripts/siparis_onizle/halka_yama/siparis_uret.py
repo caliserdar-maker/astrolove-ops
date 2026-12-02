@@ -56,7 +56,7 @@ if '&' in tag:
 z['_konum'] = kon
 if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2026 ISIM_DUZEN (ilk No Names siparisi, musteri: burc adi yazisi yok)
     # ISIM_DUZEN bos = bugunku yol. A: isim1 / isim2 motordan ONCE alfadan cikar, diger ogeler yerinde. B: A + kucuk1 / kucuk2 sonsuzla ayni
-    # satira (merkez y = sonsuz merkezi; sonsuz kutusundan ISIM_DUZEN_B_BOSLUK px; yalniz gorsel ornek). Tam (isimli) sablon {c}_alfa_tam.npz.
+    # satira (merkez y = sonsuz merkezi; sonsuz kutusundan ISIM_DUZEN_B_BOSLUK px; Serdar KARARLAR_20261202_137). Tam (isimli) sablon {c}_alfa_tam.npz.
     DUZEN = os.environ.get('ISIM_DUZEN', '')
     if DUZEN not in ('', 'A', 'B'):
         log('HATA ISIM_DUZEN', DUZEN); sys.exit(7)
@@ -64,7 +64,8 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
         np.savez_compressed(f'{IS}/{c}_alfa_tam.npz', **z)
         ad_ = [str(a) for a in z['_ad']]
         if DUZEN == 'B':                                               # Serdar 2 Ara (KARARLAR_20261202_137): sonsuz iki sembolun arasinda, tek satir;
-            bos_ = int(os.environ.get('ISIM_DUZEN_B_BOSLUK', '300'))  # satir, ana / cember blogunun altiyla mesaj ustu arasinda DIKEY ORTADA
+            bos_ = int(os.environ.get('ISIM_DUZEN_B_BOSLUK', '510'))  # satir, ana / cember blogunun altiyla mesaj ustu arasinda DIKEY ORTADA
+            # bosluk 510 px = 300 x 1.7 (Serdar 3 Ara 00:2x: "3 oge sikisik, arayi ac"; Merkez onerisi 1.6-1.8 kat)
             def _bb(k_):                                               # (x0, y0, x1, y1) murekkep kutusu (alfa > 0), poster koordinati
                 i_ = ad_.index(k_); a_ = z[k_]; ys_, xs_ = np.nonzero(a_ > 0); x_, y_ = kon[i_]
                 return int(x_ + xs_.min()), int(y_ + ys_.min()), int(x_ + xs_.max() + 1), int(y_ + ys_.max() + 1)

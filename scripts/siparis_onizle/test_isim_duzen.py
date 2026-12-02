@@ -2,7 +2,7 @@
 """ISIM_DUZEN B yerlesimi testi (2 Ara 2026, Serdar KARARLAR_20261202_137). Ag kapali. GERCEK kod: halka_yama/siparis_uret.py'nin ISIM_DUZEN
 blogu (kaynaktan ayiklanip calistirilir) + GERCEK motor sablonu (d2b414ee olustur_alfa_sablon.py, git'ten; ALFA_TEMIZ=0 yalniz temizlik adimini
 atlar, konumlar ayni). Bilinen PASS: AQUARIUS_PISCES ve asimetrik CAPRICORN_SAGITTARIUS / ARIES_LEO: sonsuz merkezi x 3600 (+-1), semboller sonsuzdan
-esit 300 px, uc oge ayni dikey merkezde, satir merkezi = (blok alti + mesaj ustu) / 2 (+-1), isim1 / isim2 yok, tam sablon yazildi.
+esit 510 px (Serdar 3 Ara; once 300), satir cember capi icinde, uc oge ayni dikey merkezde, satir merkezi = (blok alti + mesaj ustu) / 2 (+-1), isim1 / isim2 yok, tam sablon yazildi.
 Bilinen FAIL: eski satir ortalamasi (14b3fa9d..1b12b5cc) AQUARIUS_PISCES'te sonsuzu 3600'den > 30 px kaydirir (inceleme YUKSEK 1).
 Kullanim: python test_isim_duzen.py   (git: d2b414ee nesnesi gerekir; CI fetch eder)"""
 import os, socket, subprocess, sys, tempfile
@@ -51,13 +51,15 @@ with tempfile.TemporaryDirectory() as t:
     sab = (m / "olustur_alfa_sablon.py").read_text().replace("'/home/claude/blender/'", repr(str(m) + "/")).replace(
         "sys.path.insert(0, '/home/claude/blender')", f"sys.path.insert(0, {str(m)!r})").replace("'/home/claude/motor_klon/motor/font/'", repr(str(m / "font") + "/"))
     (m / "sablon_t.py").write_text(sab)
+    import json
+    _c = json.loads((m / "cember.json").read_text())["cember"]; CX, R = _c["cx"], _c["R"]
     yeni = blok(URET.read_text())
     ESKI = """            x_bas = 3600 - (gen['kucuk1'] + gen['sonsuz'] + gen['kucuk2'] + 2 * bos_) / 2
             xs_hedef = {'kucuk1': x_bas, 'sonsuz': x_bas + gen['kucuk1'] + bos_, 'kucuk2': x_bas + gen['kucuk1'] + gen['sonsuz'] + 2 * bos_}"""   # 1b12b5cc satir ortalamasi
     _y = blok(URET.read_text()).splitlines()
     _i = next(i for i, l in enumerate(_y) if "s_sol = 3600" in l)
     eski = "\n".join(_y[:_i] + ["\n".join(x[4:] for x in ESKI.splitlines())] + _y[_i + 2:])
-    for cift, i1, i2 in (("AQUARIUS_PISCES", "AQUARIUS", "PISCES"), ("CAPRICORN_SAGITTARIUS", "CAPRICORN", "SAGITTARIUS"), ("ARIES_LEO", "ARIES", "LEO")):
+    for cift, i1, i2 in (("AQUARIUS_PISCES", "AQUARIUS", "PISCES"), ("CAPRICORN_SAGITTARIUS", "CAPRICORN", "SAGITTARIUS"), ("ARIES_LEO", "ARIES", "LEO"), ("CAPRICORN_CAPRICORN", "CAPRICORN", "CAPRICORN"), ("AQUARIUS_AQUARIUS", "AQUARIUS", "AQUARIUS")):
         f = td / f"{cift}.npz"
         r = subprocess.run([sys.executable, str(m / "sablon_t.py"), cift, i1, i2, "Two Signs, One Story", str(f)], env=dict(os.environ, ALFA_TEMIZ="0"),
                            capture_output=True, text=True)
@@ -67,7 +69,8 @@ with tempfile.TemporaryDirectory() as t:
         blok_alt = max(bb(z0, "ana")[3], bb(z0, "cember")[3]); tag_ust = bb(z0, "tagline")[1]
         cy = [(q[1] + q[3]) / 2 for q in (k1, s_, k2)]
         kontrol(f"{cift} B: sonsuz merkezi x 3600 (+-1)", abs((s_[0] + s_[2]) / 2 - 3600) <= 1, str(s_))
-        kontrol(f"{cift} B: semboller sonsuzdan esit 300 px", abs((s_[0] - k1[2]) - 300) <= 1 and abs((k2[0] - s_[2]) - 300) <= 1, f"{s_[0] - k1[2]} {k2[0] - s_[2]}")
+        kontrol(f"{cift} B: semboller sonsuzdan esit 510 px (Serdar 3 Ara)", abs((s_[0] - k1[2]) - 510) <= 1 and abs((k2[0] - s_[2]) - 510) <= 1, f"{s_[0] - k1[2]} {k2[0] - s_[2]}")
+        kontrol(f"{cift} B: satir cember capini asmaz", k1[0] >= CX - R and k2[2] <= CX + R, f"{k1[0]} {k2[2]} cember {CX - R:.0f}-{CX + R:.0f}")
         kontrol(f"{cift} B: uc oge ayni dikey merkez, satir = (blok alti + mesaj ustu) / 2", max(cy) - min(cy) <= 1 and abs(cy[1] - (blok_alt + tag_ust) / 2) <= 1,
                 f"{cy} {(blok_alt + tag_ust) / 2}")
         kontrol(f"{cift} B: isim1 / isim2 yok, tam sablon var, diger ogeler ayni", "isim1" not in z and "isim2" not in z and (td / "X_alfa_tam.npz").exists()
