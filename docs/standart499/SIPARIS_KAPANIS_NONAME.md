@@ -32,7 +32,7 @@ Isim, siparis no ve adres bu dosyada yok. Drive siparis dosyalarina dokunulmadi.
     - Dal kullanilmaya devam edecekse yeni PR acilir.
 
 ## B) KARARLAR_138 (B kalici secenek) icin kalan isler (BASLATILMADI, yalniz liste)
-1. **4 renk ornegi.** B duzeni (isim yok, sembol sonsuz sembol, 600 px) siparis_v2'de yalniz Midnight Blue'da var.
+1. **4 renk ornegi.** B duzeni (isim yok, sembol sonsuz sembol, 600 px; KARARLAR_20261203_11) siparis_v2'de yalniz Midnight Blue'da var.
    - Deep Black / Parchment White / Champagne Ivory icin sentetik ornek.
    - Ayni cift, 8x10 dijital; kapilar a-i, kesit, halka.
    - Not: siparis_v2 bugun yalniz MIDNIGHT_BLUE (diger renkler siparis-giris, eski kapilar). Once renk yolu karari gerekir.
@@ -40,10 +40,14 @@ Isim, siparis no ve adres bu dosyada yok. Drive siparis dosyalarina dokunulmadi.
    - "No Names / isimsiz (B)" siparis adimi: format, isim_duzen, iki secenek, onay sirasi;
    - ders 48-51.
 3. **Musteri sablonu taslagi.** No Names siparisinde "burc adi yazisi olsun mu?" sorusu ve onizleme mesaji. Yalniz Drive taslagi; gonderim Serdar.
-4. **PR #71 (600 px).** Acik; birlestirme karari Serdar'in. Birlesmezse main'de B 300 px kalir. KARARLAR_138 B'nin kalici boslugunu soylerse buna gore.
+4. **PR #71 (600 px).** Serdar karari "iki kat uygun" (KARARLAR_20261203_11): B bosluk varsayilani 600 px. PR #71'i Serdar birlestirir.
+   - Birlesince `siparis-noname` dalinin silinmesi (onay bekliyor).
+   - Merge sonrasi kontrol: `git merge-base --is-ancestor origin/siparis-noname origin/main`, main CI yesil.
+   - 1-3. maddelerdeki ornekler ve sablon 600 px duzeniyle yapilir.
 5. **Ilan / galeri metni.** "Digital, No Names" kartlarinda (W03) isimsiz B seceneginin anlatilmasi (Etsy yazimi, ayri onay).
 
 ## C) Temizlik (onay bekliyor)
+- `siparis-noname` dali: PR #71 birlestikten sonra silinir.
 - Gecici dal `noname-ornek`; yalniz sentetik ornek is akisi.
 - Ornek ve deneme kosu kayitlari (sentetik, musteri verisi yok):
   - noname-ornek-gecici: 46959431423, 46960646687, 46964853126, 46967592861, 46969732858, 46973929109, 46974328814
