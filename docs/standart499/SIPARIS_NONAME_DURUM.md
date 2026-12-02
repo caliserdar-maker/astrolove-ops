@@ -1,4 +1,9 @@
-# Ilk No Names siparisi: DURUM (3 Ara 2026 00:07 TR; dispatch YOK)
+# Ilk No Names siparisi: DURUM (3 Ara 2026 00:15 TR; dispatch YOK)
+
+**00:15 TR: PR 70 CI YESIL.** ai-beyan-test 46970978194, head 68ffa53c, 4/4 is success.
+- Onceki kirmizinin (46969732870, siparis-onizle-test) kok nedeni: yeni `isim_duzen` satiri `set -u` altinda `$ID_` okuyordu. test_halka_23_akis Girdi adimini ID_ vermeden kosuyor, bu yuzden "ID_: unbound variable" ile 3 test FAIL verdi.
+- Duzeltme: `${ID_:-}` (68ffa53c). Gercek dispatch'te ID_ her zaman verilir; davranis degismedi.
+- B ornegi gizli Drive (tam boy): `OFIS/GALERI_YENI_ALTIN/NONAME_ISIMSIZ_ORNEK/46969732858/B/ORNEK_B_AstroLoveArt_Aquarius_Pisces_8x10.jpg`
 
 ## B ornegi (Serdar KARARLAR_20261202_137), son hal
 - Kosu 46969732858. Gercek motor; sentetik ama icerik siparisle ayni: AQUARIUS_PISCES, MB, 8x10, "Two Signs, One Story", isim yazisi yok.
@@ -19,8 +24,7 @@
 
 ## Kod onayi: PR
 https://github.com/caliserdar-maker/astrolove-ops/pull/70 (dal siparis-noname -> main)
-- Testler yerelde rc 0.
-- Dal CI'i kosuyor; yesil olmadan Merge yapilmaz.
+- Testler yerelde rc 0. CI yesil (46970978194).
 - Bagimsiz inceleme 3 tur; YUKSEK bulgular duzeltildi.
   - B'de kapi tanimi degisiyor: b'de isimler dE disinda, d'de IoU yerine isim kutusu altin orani. Bu degisiklik Serdar'in B kararinin kapsami olarak yazildi; ayrica onay gerekiyorsa sorulmali.
   - Dikey ortalama goruntuden olculmuyor: uretim konumu test_isim_duzen ile denetleniyor; goruntude yalniz kesit 3 bant ve sonsuz ortada olculuyor.
