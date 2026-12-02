@@ -1,0 +1,47 @@
+# Ilk No Names siparisi: DURUM (3 Ara 2026 00:07 TR; dispatch YOK)
+
+## B ornegi (Serdar KARARLAR_20261202_137), son hal
+- Kosu 46969732858. Gercek motor; sentetik ama icerik siparisle ayni: AQUARIUS_PISCES, MB, 8x10, "Two Signs, One Story", isim yazisi yok.
+- Drive: `OFIS/GALERI_YENI_ALTIN/NONAME_ISIMSIZ_ORNEK/46969732858/B/ORNEK_B_AstroLoveArt_Aquarius_Pisces_8x10.jpg` (2400x3000) + `ORNEK_B_Preview.jpg`
+- Dal (<= 1200 px): `docs/standart499/NONAME_ISIMSIZ_ORNEK_46969732858/ORNEK_B_8x10_dal.jpg`, `ORNEK_B_alt_1x1_dal.jpg`
+- Yerlesim:
+  - Sonsuz tam ortada (x 3600).
+  - Semboller sonsuzdan esit 300 px uzakta.
+  - Satir, cember / ana blogun alti ile mesaj ustu arasinda dikey ortada.
+  - Mesaj yeri degismedi.
+  - Onceki B ornegine (46960646687) gore sonsuz ~128 px (2:3) ortaya alindi; inceleme bulgusu.
+- Siparis kapilarinin hepsi PASS (siparis_v2 zinciri, sentetik KISISEL; dosya: KAPI_B.json, KESIT_OZET_B.json, RC_B.txt ayni klasorde):
+  - Uretim kapilari a b c d e g h i PASS. Kapi a: ana_ort 0.472, ana_p999 9, dis_ort 0.446, dis_p999 9, kume 1 px. Kapi a istisnasi GEREKMIYOR.
+  - c (B): kucuk1 AQUARIUS, kucuk2 PISCES, sira, sonsuz ortada, ayni satir: PASS.
+  - d: isim kutularinda altin 0 px (isimli kontrol posterde oran 1.05; kosu 46967592861).
+  - Kesit: 3 bant, satirda 3 kume, sonsuz ortada; girdi (No Names + ilan no) PASS; kirmizi nokta (dijital) PASS; onizleme PASS.
+  - Halka baski ve onizleme PASS (ham cikis 00).
+
+## Kod onayi: PR
+https://github.com/caliserdar-maker/astrolove-ops/pull/70 (dal siparis-noname -> main)
+- Testler yerelde rc 0.
+- Dal CI'i kosuyor; yesil olmadan Merge yapilmaz.
+- Bagimsiz inceleme 3 tur; YUKSEK bulgular duzeltildi.
+  - B'de kapi tanimi degisiyor: b'de isimler dE disinda, d'de IoU yerine isim kutusu altin orani. Bu degisiklik Serdar'in B kararinin kapsami olarak yazildi; ayrica onay gerekiyorsa sorulmali.
+  - Dikey ortalama goruntuden olculmuyor: uretim konumu test_isim_duzen ile denetleniyor; goruntude yalniz kesit 3 bant ve sonsuz ortada olculuyor.
+
+## BASLANGIC KAPISI
+| Madde | Durum |
+|---|---|
+| Etsy okumasi (KISISEL.json, listing_id ile cift) | HAYIR, kosulmadi. siparis-kisisel-oku `receipt` girdisi ister (maskeli, sonra kosu_sil). Merkez onayi bekleniyor. |
+| Yol / format | EVET (PR 70 main'e alininca): format "Digital, No Names", isim_duzen B |
+| Olcu 8x10 | EVET. DIJITAL_KODLAMA 8x10 L100_C1; teslim 2400x3000 (ornekte kapi g PASS) |
+| Kod sabit (ref SHA + CI) | HAYIR. Merge sonrasi main SHA + CI yesil gerekir. Motor d2b414ee. |
+| Testler cikis 0 | EVET (yerel, dal) |
+| Calisan kosu 0 / Etsy kilidi | 00:07 TR: yalniz ai-beyan-test (dal CI) calisiyor; Etsy kosusu yok |
+| Cift alfabetik | EVET (AQUARIUS < PISCES; ilan no esitligi okumada denetlenir) |
+| Kalanlar | dispatch sonrasi: bitti tanimi, kosu_sil, Merkez 1:1 |
+
+## Dispatch sirasi (Merkez "dispatch" yazinca; siparis no yalniz girdi, maskeli)
+1. `siparis-kisisel-oku` receipt. Logda yalniz alan adlari ve listing_id gorunur.
+2. Alanlar beklenenle tutuyorsa `siparis-yardimci` mod=siparis_v2, tani=AQUARIUS_PISCES:8x10, format="Digital, No Names", isim_duzen=B.
+3. Cikti: gizli `ASTROLOVE/SIPARIS/<receipt>/V2_<kosu>/`.
+   - Dosya adi `AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg` (mevcut kural).
+4. kosu_sil.
+
+Tahmini sure: Merge + CI ~10 dk, okuma ~3 dk, uretim ~15 dk (ornek kosular 4-15 dk; tahmin).
