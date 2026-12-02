@@ -1,0 +1,155 @@
+{
+ "a": {
+  "ana_ort": 0.472,
+  "ana_p999": 9,
+  "dis_ort": 0.447,
+  "dis_p999": 9,
+  "kume_px": 1,
+  "kume_esik": 1056,
+  "kalinlik": 46.0,
+  "ham_ana_ort": 2.659,
+  "ham_dis_ort": 2.605,
+  "ortalama": "sigma 2 bulanik fark",
+  "PASS": true
+ },
+ "b": {
+  "dE00": {
+   "kucuk1": 0.01,
+   "kucuk2": 0.08,
+   "sonsuz": 0.03,
+   "tagline": 0.03,
+   "cember": 0.03
+  },
+  "en_kotu": 0.08,
+  "PASS": true,
+  "isim_duzen": "B"
+ },
+ "c": {
+  "kucuk1": "AQUARIUS",
+  "kucuk2": "PISCES",
+  "beklenen": [
+   "AQUARIUS",
+   "PISCES"
+  ],
+  "isim_duzen": "B",
+  "sira": true,
+  "sonsuz_ortada": true,
+  "ayni_satir": true,
+  "PASS": true
+ },
+ "d": {
+  "isim1": {
+   "altin_px": 0,
+   "sablon_px": 163161,
+   "oran": 0.0,
+   "iou": null
+  },
+  "isim2": {
+   "altin_px": 0,
+   "sablon_px": 96838,
+   "oran": 0.0,
+   "iou": null
+  },
+  "tagline": {
+   "iou": 1.0,
+   "punto": 372
+  },
+  "isim_duzen": "B",
+  "PASS": true
+ },
+ "e": {
+  "ust": {
+   "adim": 1.211,
+   "komsu": 1.191,
+   "n": 2943,
+   "PASS": true
+  },
+  "alt": {
+   "adim": 1.198,
+   "komsu": 1.208,
+   "n": 2943,
+   "PASS": true
+  },
+  "sol": {
+   "adim": 1.219,
+   "komsu": 1.209,
+   "n": 3723,
+   "PASS": true
+  },
+  "sag": {
+   "adim": 1.218,
+   "komsu": 1.221,
+   "n": 3723,
+   "PASS": true
+  },
+  "PASS": true
+ },
+ "g": {
+  "dosya": "AstroLoveArt_Aquarius_Pisces_8x10.jpg",
+  "olcu": "8x10",
+  "bayt": 9220395,
+  "mb": 9.22,
+  "boyut": [
+   2400,
+   3000
+  ],
+  "hedef": [
+   2400,
+   3000
+  ],
+  "ornekleme_444": true,
+  "dpi_teslim": [
+   300,
+   300
+  ],
+  "dpi_ana": [
+   300,
+   300
+  ],
+  "halka": 0.0526,
+  "halka_kutular": {
+   "283,83": 0.0526,
+   "867,2778": 0.041
+  },
+  "halka_esik": 0.1,
+  "gren": {
+   "kaynak": 0.456,
+   "sigma": 1.627,
+   "kodlama_oncesi": 1.378,
+   "hedef": 1.49
+  },
+  "PASS": true,
+  "sinir_bayt": 20000000
+ },
+ "h": {
+  "bosluk_min": 1184,
+  "icerik_tam": true,
+  "piksel_tam": true,
+  "PASS": true,
+  "bosluk_7200": {
+   "sol": 1229,
+   "ust": 1287,
+   "sag": 1229,
+   "alt": 1184
+  },
+  "yontem": "B"
+ },
+ "i": {
+  "sol": {
+   "sapma": 0.124,
+   "referans": 0.224,
+   "PASS": true
+  },
+  "sag": {
+   "sapma": 0.092,
+   "referans": 0.228,
+   "PASS": true
+  },
+  "PASS": true,
+  "serit": {
+   "uygulanmaz": true,
+   "PASS": true
+  }
+ },
+ "PASS": true
+}
