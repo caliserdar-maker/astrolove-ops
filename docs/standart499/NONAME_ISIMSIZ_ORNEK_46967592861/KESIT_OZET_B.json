@@ -1,0 +1,196 @@
+{
+ "kok": "AstroLoveArt_Aquarius_Pisces_Midnight_Blue",
+ "olcu": "8x10",
+ "dosyalar": [
+  "AQUARIUS_PISCES",
+  "AQUARIUS_PISCES_alfa.npz",
+  "AQUARIUS_PISCES_alfa_tam.npz",
+  "AstroLoveArt_Aquarius_Pisces_Midnight_Blue.jpg",
+  "AstroLoveArt_Aquarius_Pisces_Midnight_Blue_2000.jpg",
+  "AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg",
+  "AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10_Preview.jpg",
+  "KAPI.json",
+  "SURE.json",
+  "siparis.json",
+  "son"
+ ],
+ "girdi": {
+  "kalem_sayisi": 1,
+  "cift_alfabetik": true,
+  "isim1_ayni": true,
+  "isim2_ayni": true,
+  "mesaj_ayni": true,
+  "bilinmeyen_alan_yok": true,
+  "dolu_isim_alani_yok": true,
+  "ilan_cift": true,
+  "renk_ayni": true,
+  "olcu_ayni": true,
+  "format_gecerli": true,
+  "format": "dijital",
+  "PASS": true
+ },
+ "kirmizi_nokta": {
+  "serit_px": 10,
+  "esik": 60,
+  "ton_esik": 8.0,
+  "sol": {
+   "piksel": 0,
+   "kutu": null
+  },
+  "sag": {
+   "piksel": 0,
+   "kutu": null
+  },
+  "ust": {
+   "piksel": 0,
+   "kutu": null
+  },
+  "alt": {
+   "piksel": 0,
+   "kutu": null
+  },
+  "tum_goruntu_piksel": 54356,
+  "tum_goruntu_ton_piksel": 3,
+  "ton_kume_esik_px": 3,
+  "ton_kume_buyuk": 0,
+  "tum_goruntu_ton_kutu": [
+   63,
+   2856,
+   2071,
+   2951
+  ],
+  "ton_ornek": [
+   [
+    63,
+    2856,
+    82,
+    15,
+    7
+   ],
+   [
+    2070,
+    2856,
+    81,
+    18,
+    9
+   ],
+   [
+    1619,
+    2950,
+    74,
+    10,
+    1
+   ]
+  ],
+  "ton_kume_alanlari": [
+   1,
+   1,
+   1
+  ],
+  "dijital_sacak_istisnasi": true,
+  "ton_sacak_bilgi": 0,
+  "tum_goruntu_karar": true,
+  "PASS": true
+ },
+ "kesit": {
+  "bant_sayisi": 3,
+  "bantlar": [
+   {
+    "y0": 429,
+    "y1": 1740,
+    "yukseklik": 1311,
+    "murekkep_e4W2": 167.27
+   },
+   {
+    "y0": 2044,
+    "y1": 2214,
+    "yukseklik": 170,
+    "murekkep_e4W2": 23.1
+   },
+   {
+    "y0": 2506,
+    "y1": 2606,
+    "yukseklik": 100,
+    "murekkep_e4W2": 22.47
+   }
+  ],
+  "isim_duzen": "B",
+  "satir_kume": 3,
+  "sonsuz_ortada": true,
+  "semboller_iki_yanda": true,
+  "mesaj_merkez_sapma_W": 0.054,
+  "ana_en_buyuk": true,
+  "kutu": [
+   0,
+   1972,
+   2400,
+   2678
+  ],
+  "pay_px": 72,
+  "kesit_isim_ve_mesaji_kapsiyor": true,
+  "PASS": true,
+  "dosya": "KESIT_1x1_AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg",
+  "boyut": [
+   2400,
+   706
+  ],
+  "olcek": "1:1 (olcekleme yok)"
+ },
+ "teslim": {
+  "var": true,
+  "ad": "AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg",
+  "boyut": [
+   2400,
+   3000
+  ],
+  "hedef": [
+   2400,
+   3000
+  ],
+  "dpi": [
+   300,
+   300
+  ],
+  "ornekleme_444": true,
+  "bayt": 9220523,
+  "bicim": "JPEG",
+  "sinir_bayt": 20000000,
+  "PASS": true,
+  "sha256_degismedi": true
+ },
+ "uretim_kapilari": {
+  "a": true,
+  "b": true,
+  "c": false,
+  "d": true,
+  "e": true,
+  "g": true,
+  "h": true,
+  "i": true,
+  "kapi_bu_dosyanin": true,
+  "kosu_ayni": true,
+  "PASS": false
+ },
+ "onizleme": {
+  "ad": "AstroLoveArt_Aquarius_Pisces_Midnight_Blue_2000.jpg",
+  "var": true,
+  "boyut": [
+   2000,
+   3000
+  ],
+  "musteri_kaynagi": "uretim",
+  "musteri": "AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10_Preview.jpg",
+  "musteri_boyut": [
+   1600,
+   2000
+  ],
+  "musteri_kaynak": "teslim",
+  "musteri_oran_ayni": true,
+  "musteri_uzun_kenar": 2000,
+  "musteri_icerik_fark": 1.794,
+  "musteri_icerik_esik": 4.0,
+  "musteri_PASS": true,
+  "PASS": true
+ },
+ "PASS": false
+}
