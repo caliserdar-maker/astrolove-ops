@@ -31,7 +31,20 @@ ESIK_TON = 8.0          # 21 Kas (GOREV SIPARIS_HATTI_DIJITAL 2): tum goruntu ka
                         # altininda R - G > 60 olan piksel cok (olculdu: altinin yaklasik yarisi); olcum (sahte MB 11x14 onizleme): altin
                         # tonu p0.01 13.98, R - G > 60 olan altinda en dusuk 10.5; ton < 8 temiz goruntude 0 piksel, gomulu kirmizi noktalarin hepsi
                         # (1x1 dahil, altina degen dahil) yakalanir. Turuncu-kirmizi (ton >= 8) altindan ayrilamaz: kor alan (raporda).
-FORMATLAR = ("Digital File", "Print")
+FORMATLAR = ("Digital File", "Print", "Digital, No Names")
+DIJITAL_FORMATLAR = ("Digital File", "Digital, No Names")      # 2 Ara: No Names dijital teslim (20 MB, kirmizi nokta dijital kurali)
+NONAME_FMT = "Digital, No Names"
+NONAME_MESAJ = "Two Signs, One Story"                           # siparis_v2_girdi.NONAME_MESAJ ile ayni (test esitligi denetler)
+ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"   # No Names: cift Etsy ilanindan (listing_id) dogrulanir
+
+
+def ilan_cifti(lid):
+    """listing_id -> pod78_ids.csv cifti; yoksa '' (siparis_v2_girdi.ilan_cifti ile ayni; test esitligi denetler)."""
+    import csv
+    for r in csv.DictReader(open(ILANLAR, encoding="utf-8")):
+        if str(r["listing_id"]).strip() == str(lid or "").strip():
+            return r["cift"].strip().upper()
+    return ""
 BEKLENEN_FORMAT = os.environ.get("BEKLENEN_FORMAT", "Print")   # siparis turu: baski siparisinde yalniz "Print" gecer (inceleme LOW 6)
 URETIM_KOSU = os.environ.get("URETIM_KOSU", "")                # verilirse SURE.json kosu no ayni olmali (eski klasor dosyasi karismasin)
 
@@ -177,13 +190,51 @@ def kirmizi_tara(im, dijital=False):
     return o
 
 
-def olc(im):
-    """-> (kesit kutusu ya da None, olcum sozlugu)."""
+def kumeler_(m, bt, W):
+    """bandin yatay kumeleri (bosluk >= W/50 ayirir), yildiz lekesi sayilmaz (olc() ile ayni kural)."""
+    dolu = m[bt[0]:bt[1]].any(0)
+    out, bas, son = [], None, None
+    for x in np.where(dolu)[0]:
+        if bas is None:
+            bas = son = x
+        elif x - son >= W // 50:
+            out.append((int(bas), int(son) + 1)); bas = son = x
+        else:
+            son = x
+    if bas is not None:
+        out.append((int(bas), int(son) + 1))
+    return [k for k in out if m[bt[0]:bt[1], k[0]:k[1]].sum() >= ESIK_MUREKKEP * W * W / 10]
+
+
+def olc_b(m, b, o, H, W):
+    """ISIM_DUZEN B: 3 bant (ana, satir, mesaj); satirda 3 kume, ortadaki (sonsuz) merkezde (<= 0.02 W), ilk solda, son sagda; mesaj ortali."""
+    o["isim_duzen"] = "B"
+    if len(b) != 3:
+        o["hata"] = "B: beklenen 3 bant (ana, sembol satiri, mesaj) bulunamadi"; o["PASS"] = False
+        return None, o
+    ana, satir, mesaj = b
+    sk = kumeler_(m, satir, W)
+    pay = max(20, round(W * 0.03))
+    y0 = max(satir[0] - pay, (ana[1] + satir[0]) // 2); y1 = min(H, mesaj[1] + pay)
+    o.update(satir_kume=len(sk), sonsuz_ortada=bool(len(sk) == 3 and abs((sk[1][0] + sk[1][1]) / 2 - W / 2) <= 0.02 * W),
+             semboller_iki_yanda=bool(len(sk) == 3 and (sk[0][0] + sk[0][1]) / 2 < W / 2 < (sk[2][0] + sk[2][1]) / 2),
+             mesaj_merkez_sapma_W=round(abs((mesaj[3] + mesaj[4]) / 2 - W / 2) / W, 3),
+             ana_en_buyuk=bool(ana[1] - ana[0] > 3 * max(satir[1] - satir[0], mesaj[1] - mesaj[0])), kutu=[0, int(y0), W, int(y1)], pay_px=pay)
+    o["kesit_isim_ve_mesaji_kapsiyor"] = bool(y0 <= satir[0] and y1 >= mesaj[1] and y0 >= ana[1])
+    o["PASS"] = bool(o["sonsuz_ortada"] and o["semboller_iki_yanda"] and o["mesaj_merkez_sapma_W"] <= 0.15 and o["ana_en_buyuk"]
+                     and o["kesit_isim_ve_mesaji_kapsiyor"])
+    return (0, int(y0), W, int(y1)), o
+
+
+def olc(im, isim_duzen=""):
+    """-> (kesit kutusu ya da None, olcum sozlugu). isim_duzen "A" (2 Ara, isim yazisi yok): isim satirinda TEK kume (sonsuz), ortada."""
     a = np.asarray(im.convert("RGB")).astype(np.int16)
     H, W = a.shape[:2]
     m = (a[..., 0] - a[..., 2]) > ESIK_RB
     b = bantlar(m)
     o = {"bant_sayisi": len(b), "bantlar": [dict(y0=x[0], y1=x[1], yukseklik=x[1] - x[0], murekkep_e4W2=round(x[2] / W / W * 1e4, 2)) for x in b]}
+    if isim_duzen == "B":                                 # 2 Ara (Serdar KARARLAR_20261202_137): ana, tek satir (kucuk1 sonsuz kucuk2), mesaj
+        return olc_b(m, b, o, H, W)
     if len(b) != 4:
         o["hata"] = "beklenen 4 bant (ana, kucuk semboller, isim satiri, mesaj) bulunamadi"
         return None, o
@@ -212,6 +263,10 @@ def olc(im):
              ana_en_buyuk=bool(ana[1] - ana[0] > 3 * max(kucuk[1] - kucuk[0], isim[1] - isim[0], mesaj[1] - mesaj[0])),
              kutu=[0, int(y0), W, int(y1)], pay_px=pay)
     o["kesit_isim_ve_mesaji_kapsiyor"] = bool(y0 <= kucuk[0] and y0 <= isim[0] and y1 >= mesaj[1] and y0 >= ana[1])
+    if isim_duzen:                                        # 2 Ara: yalniz A; isim satiri = yalniz sonsuz, merkez sapmasi <= 0.02 W
+        o.update(isim_duzen=isim_duzen, isim_tek_sonsuz_ortada=bool(isim_duzen == "A" and len(ik) == 1
+                                                                     and abs((ik[0][0] + ik[0][1]) / 2 - W / 2) <= 0.02 * W))
+        o["isim_iki_yanda"] = o["isim_tek_sonsuz_ortada"]
     o["PASS"] = bool(o["kucuk_iki_yanda"] and o["isim_iki_yanda"] and o["mesaj_merkez_sapma_W"] <= 0.15 and o["ana_en_buyuk"]
                      and o["kesit_isim_ve_mesaji_kapsiyor"])
     return (0, int(y0), W, int(y1)), o
@@ -260,15 +315,22 @@ def main():
     oz = {"kok": kok, "olcu": s["olcu"], "dosyalar": sorted(p.name for p in ur.iterdir())}
     # 1) uretim girdisi == Etsy okumasi (harf harf; degerler yazilmaz)
     k = json.load(open(kis, encoding="utf-8"))["kalemler"]
-    v = {x["ad"]: x["deger"] for x in k[0]["varyasyon"]}
+    v = {x["ad"]: (x["deger"] or "") for x in k[0]["varyasyon"]}
     oz["girdi"] = dict(kalem_sayisi=len(k), cift_alfabetik=[b1, b2] == sorted([b1, b2]),
-                       isim1_ayni=s["isim1"].strip() == v.get(f"Name under {b1.capitalize()}", "").strip() != "",
-                       isim2_ayni=s["isim2"].strip() == v.get(f"Name under {b2.capitalize()}", "").strip() != "",
-                       mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "",
+                       **(dict(isim1_ayni=s["isim1"].strip() == v.get(f"Name under {b1.capitalize()}", "").strip() != "",
+                               isim2_ayni=s["isim2"].strip() == v.get(f"Name under {b2.capitalize()}", "").strip() != "",
+                               mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "")
+                          if BEKLENEN_FORMAT != NONAME_FMT else          # 2 Ara No Names: Etsy alanlari bos, uretim = burc adlari + standart mesaj
+                          dict(isim1_ayni=s["isim1"] == b1 and not v.get(f"Name under {b1.capitalize()}", "").strip(),
+                               isim2_ayni=s["isim2"] == b2 and not v.get(f"Name under {b2.capitalize()}", "").strip(),
+                               mesaj_ayni=s["tagline"] == NONAME_MESAJ and not v.get("Your message", "").strip(),
+                               bilinmeyen_alan_yok=all(a in ("Color", "Size", "Format", "Your message") or a.startswith("Name under ") for a in v),
+                               dolu_isim_alani_yok=not any(str(d_ or "").strip() for a, d_ in v.items() if a.startswith("Name under ")),
+                               ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}")),
                        renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == s.get("renk_secim"),
                        olcu_ayni=olcu_oku(v.get("Size", "")) == s["olcu"],
                        format_gecerli=v.get("Format") in FORMATLAR and v.get("Format") == BEKLENEN_FORMAT)
-    oz["girdi"]["format"] = {"Digital File": "dijital", "Print": "baski"}.get(v.get("Format"), "bilinmiyor")
+    oz["girdi"]["format"] = {"Digital File": "dijital", "Digital, No Names": "dijital", "Print": "baski"}.get(v.get("Format"), "bilinmiyor")
     oz["girdi"]["PASS"] = bool(oz["girdi"]["kalem_sayisi"] == 1 and all(x for q, x in oz["girdi"].items() if q not in ("kalem_sayisi", "format")))
     # 2) teslim dosyasi: ad, piksel, dpi, 4:4:4, bayt
     d = {"var": teslim.exists(), "ad": teslim.name}
@@ -281,8 +343,8 @@ def main():
                  ornekleme_444=JpegImagePlugin.get_sampling(im) == 0, bayt=teslim.stat().st_size, bicim=im.format)
         d["sinir_bayt"] = boyut_siniri(BEKLENEN_FORMAT)
         d["PASS"] = bool(d["boyut"] == d["hedef"] and d["dpi"] == [300, 300] and d["ornekleme_444"] and d["bayt"] < d["sinir_bayt"] and d["bicim"] == "JPEG")
-        oz["kirmizi_nokta"] = kirmizi_tara(im, dijital=BEKLENEN_FORMAT == "Digital File")
-        kutu, oz["kesit"] = olc(im)
+        oz["kirmizi_nokta"] = kirmizi_tara(im, dijital=BEKLENEN_FORMAT in DIJITAL_FORMATLAR)
+        kutu, oz["kesit"] = olc(im, s.get("isim_duzen", ""))
         if kutu:
             kes = im.convert("RGB").crop(kutu)
             kes.save(out / f"KESIT_1x1_{kok}_{s['olcu']}.jpg", quality=95, subsampling=0, dpi=(300, 300))

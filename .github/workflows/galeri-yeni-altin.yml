@@ -429,13 +429,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v:
-          - {ad: "CL_HD1", cift: "CANCER_LIBRA", i1: "CANCER", i2: "LIBRA", hd: "1"}
-          - {ad: "CL_HD0", cift: "CANCER_LIBRA", i1: "CANCER", i2: "LIBRA", hd: "0"}
-          - {ad: "CL_EMILY_SERDAR_HD1", cift: "CANCER_LIBRA", i1: "EMILY", i2: "SERDAR", hd: "1"}
-          - {ad: "CANCER_LEO_HD1", cift: "CANCER_LEO", i1: "CANCER", i2: "LEO", hd: "1"}
+        # 2 Ara (ilk "Digital, No Names" siparisi oncesi, Merkez): ciftler=AQUARIUS_PISCES ise yalniz AP No Names (8x10 dijital, siparisle ayni
+        # icerik: burc adlari + standart mesaj; musteri verisi YOK). Diger her ciftler degeri: 29 Kas tani matrisi aynen.
+        v: ${{ fromJSON(inputs.ciftler == 'AQUARIUS_PISCES' && '[{"ad":"AP_NONAME_8x10_HD1","cift":"AQUARIUS_PISCES","i1":"AQUARIUS","i2":"PISCES","hd":"1","olcu":"8x10","tt":"dijital"}]' || '[{"ad":"CL_HD1","cift":"CANCER_LIBRA","i1":"CANCER","i2":"LIBRA","hd":"1"},{"ad":"CL_HD0","cift":"CANCER_LIBRA","i1":"CANCER","i2":"LIBRA","hd":"0"},{"ad":"CL_EMILY_SERDAR_HD1","cift":"CANCER_LIBRA","i1":"EMILY","i2":"SERDAR","hd":"1"},{"ad":"CANCER_LEO_HD1","cift":"CANCER_LEO","i1":"CANCER","i2":"LEO","hd":"1"}]') }}
     name: tani ${{ matrix.v.ad }}
-    env: {CIFT: "${{ matrix.v.cift }}", OLCU: "11x14", RENK: "MIDNIGHT_BLUE", TESLIM_TUR: "baski", VAD: "${{ matrix.v.ad }}"}
+    env: {CIFT: "${{ matrix.v.cift }}", OLCU: "${{ matrix.v.olcu || '11x14' }}", RENK: "MIDNIGHT_BLUE", TESLIM_TUR: "${{ matrix.v.tt || 'baski' }}", VAD: "${{ matrix.v.ad }}"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4

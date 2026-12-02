@@ -187,8 +187,9 @@ Asagidaki TEST 4 kapisi (1 Eki, "5 PDF" bitti tanimi) ESKIDIR; yalniz tarih kayd
 
 - [ ] Etsy okumasi: `siparis-kisisel-oku` kosusu gizli `ASTROLOVE/SIPARIS/<receipt>/OKUMA_<kosu>/KISISEL.json` yazdi. Isim ve mesaj
       dispatch girdisine YAZILMAZ (siparis_v2 Etsy okumasindan okur, ilk is maskeler).
-- [ ] Yol ve renk: Format "Print" -> `format=Print`; "Digital File" -> `format=Digital File` (Etsy okumasiyla ayni olmali, siparis_v2_girdi
-      denetler). Renk MIDNIGHT_BLUE. Baska renk siparis_v2'de YOK: `siparis-giris` (eski kapilar; 1:1 kesit / kirmizi nokta yok) -> Acik is.
+- [ ] Yol ve renk: Format "Print" -> `format=Print`; "Digital File" -> `format=Digital File`; "Digital, No Names" -> `format=Digital, No Names`
+      (2 Ara: Etsy isim / mesaj alanlari yok ya da bos, cift ilan no'dan (pod78_ids.csv); uretim = burc adlari + "Two Signs, One Story"; yalniz
+      kapi a ana_ort asiminda YALNIZ_KONTROL_ onekli dosya, teslim YOK) (Etsy okumasiyla ayni olmali, siparis_v2_girdi denetler). Renk MIDNIGHT_BLUE. Baska renk siparis_v2'de YOK: `siparis-giris` (eski kapilar; 1:1 kesit / kirmizi nokta yok) -> Acik is.
 - [ ] Olcu: `docs/OLCU_TABLOSU.md`'de var. Dijitalde olcunun kodlamasi `halka_kodla.DIJITAL_KODLAMA`'da var (yoksa q100; 20 MB'i asarsa
       kapi g FAIL ve dosya yuklenmez). 24x30 ve 24x36 dijital durumu raporda.
 - [ ] Kod sabit: kosulacak ref (main SHA) ve motor `d2b414ee` not edildi; o SHA'nin CI kosulari yesil; siparis hatti testleri cikis 0.
