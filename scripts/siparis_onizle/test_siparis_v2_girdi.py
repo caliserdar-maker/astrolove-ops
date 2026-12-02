@@ -61,5 +61,48 @@ with tempfile.TemporaryDirectory() as t:
         kontrol(f"bilinen FAIL: {ad} -> cikis 1, istek yok, sizinti yok", rc == 1 and ist is None and sizinti(so, ["Milo", "Harper", "Forever"]), f"{rc} {so[-200:]}")
     rc, so, se, ist = kos(td, mesaj="Milo & Harper 50% yours")
     kontrol("yuzde isareti kacisli maske (%25)", rc == 0 and "::add-mask::Milo & Harper 50%25 yours" in so)
+    # 2 Ara: "Digital, No Names" (isim alanlari bos / yok, mesaj bos; uretim = burc adlari + standart mesaj)
+    def kos_nn(td, var, cift="AQUARIUS_PISCES", olcu="8x10", fmt="Digital, No Names", lid=4570113675):   # pod78_ids.csv: AQUARIUS_PISCES
+        kal = {"varyasyon": var, **({"listing_id": lid} if lid is not None else {})}
+        (td / "K.json").write_text(json.dumps({"receipt_id": 900000001, "kalemler": [kal]}), encoding="utf-8"); ist = td / "istek.json"
+        if ist.exists():
+            ist.unlink()
+        kod = ("import socket, runpy, sys\ndef _ag(*a, **k):\n    raise AssertionError('gercek ag acilmaya calisildi')\n"
+               "socket.socket.connect = _ag; socket.create_connection = _ag\n"
+               f"sys.argv = {[str(BETIK), str(td / 'K.json'), cift, olcu, 'MIDNIGHT_BLUE', fmt, str(ist)]!r}; sys.path.insert(0, {str(BETIK.parent)!r})\n"
+               f"runpy.run_path({str(BETIK)!r}, run_name='__main__')\n")
+        r = subprocess.run([sys.executable, "-I", "-c", kod], capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout, (json.loads(ist.read_text()) if ist.exists() else None)
+    TEMEL = [dict(ad="Color", deger="Midnight Blue"), dict(ad="Size", deger="8×10″ (20×25cm)"), dict(ad="Format", deger="Digital, No Names")]
+    BOS = [dict(ad="Name under Aquarius", deger=""), dict(ad="Name under Pisces", deger=" "), dict(ad="Your message", deger="")]
+    for ad, var in (("alan yok", TEMEL), ("alanlar bos", BOS + TEMEL)):
+        rc, so, ist = kos_nn(td, var)
+        kontrol(f"bilinen PASS No Names ({ad}): isim = AQUARIUS / PISCES, mesaj Two Signs, One Story, 8x10", rc == 0 and ist
+                and ist["isim1"] == "AQUARIUS" and ist["isim2"] == "PISCES" and ist["cift"] == "AQUARIUS_PISCES" and ist["olcu"] == "8x10"
+                and base64.b64decode(ist["mesaj_b64"]).decode() == "Two Signs, One Story" and ist.get("no_names") is True, f"{rc} {so[-300:]}")
+    for ad, var, kw in (("dolu isim", [dict(ad="Name under Aquarius", deger="Milo")] + TEMEL, {}),
+                        ("dolu mesaj", [dict(ad="Your message", deger="Forever Yours")] + TEMEL, {}),
+                        ("bilinmeyen alan", [dict(ad="Personalization", deger="Milo & Harper")] + TEMEL, {}),
+                        ("baska cift alani", [dict(ad="Name under Leo", deger="")] + TEMEL, {}),
+                        ("Etsy Format Digital File", [dict(ad="Format", deger="Digital File") if x["ad"] == "Format" else x for x in TEMEL], {}),
+                        ("olcu farki", [dict(ad="Size", deger="11x14 in") if x["ad"] == "Size" else x for x in TEMEL], {}),
+                        ("renk farki", [dict(ad="Color", deger="Deep Black") if x["ad"] == "Color" else x for x in TEMEL], {}),
+                        ("cift ters", TEMEL, dict(cift="PISCES_AQUARIUS")),
+                        ("dispatch Digital File iken No Names okumasi", TEMEL, dict(fmt="Digital File")),
+                        ("ilan baska cift (AQUARIUS_AQUARIUS ilani)", TEMEL, dict(lid=4570110121)),
+                        ("ilan no yok", TEMEL, dict(lid=None)),
+                        ("dispatch cifti ilanla tutmuyor (ARIES_PISCES)", TEMEL, dict(cift="ARIES_PISCES")),
+                        ("null isim degeri dolu sayilmaz ama mesaj dolu", [dict(ad="Name under Aquarius", deger=None), dict(ad="Your message", deger="Forever")] + TEMEL, {})):
+        rc, so, ist = kos_nn(td, var, **kw)
+        kontrol(f"bilinen FAIL No Names: {ad} -> cikis 1, istek yok, sizinti yok", rc == 1 and ist is None and sizinti(so, ["Milo", "Harper", "Forever"]),
+                f"{rc} {so[-200:]}")
+    import importlib.util
+    sp = importlib.util.spec_from_file_location("ko", BETIK.parent / "kesit_olcum.py"); ko = importlib.util.module_from_spec(sp); sp.loader.exec_module(ko)
+    sp = importlib.util.spec_from_file_location("g2", BETIK); g2 = importlib.util.module_from_spec(sp); sp.loader.exec_module(g2)
+    rc, so, ist = kos_nn(td, [dict(ad="Name under Aquarius", deger=None)] + TEMEL)
+    kontrol("bilinen PASS: null isim degeri cokmez, bos sayilir", rc == 0 and ist and ist["isim1"] == "AQUARIUS", f"{rc} {so[-200:]}")
+    kontrol("ilan_cifti iki betikte ayni (AP, AA, yok)", all(ko.ilan_cifti(x) == g2.ilan_cifti(x) for x in (4570113675, "4570110121", None, "1"))
+            and g2.ilan_cifti(4570113675) == "AQUARIUS_PISCES" and g2.ilan_cifti(None) == "")
+    kontrol("standart mesaj ve format adi iki betikte ayni", ko.NONAME_MESAJ == g2.NONAME_MESAJ and ko.NONAME_FMT == g2.NONAME_FMT == "Digital, No Names")
 print("siparis_v2_girdi testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

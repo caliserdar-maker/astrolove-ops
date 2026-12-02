@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""yalniz_kontrol.py + siparis-yardimci.yml "Gizli V2 klasorune yaz + dogrula" adimi testi (2 Ara 2026, ilk No Names siparisi). Ag kapali;
+rclone PATH'e konan sahte aracla (copy = dizin kopyasi, check = karsilastirma; gercek rclone copy/check cikis 0 davranisi), musteri verisi yok
+(receipt 900000001 sahte). Adim metni yml'den okunur, /tmp/ yollari gecici dizine cevrilir, is akisi kabugu: bash -e.
+Bilinen PASS: yalniz kapi a FAIL + No Names -> YALNIZ_KONTROL_ dosyalari yazilir, adim yine FAIL (cikis 1); TUM_RC 0 -> normal dosyalar, cikis 0.
+Bilinen FAIL (YALNIZ_KONTROL yazilmaz): kapi a PASS ama d FAIL; a ve b FAIL; a'nin ana_ort disi olcutu FAIL (leke / kume / dis); kapi eksik;
+kesit kirmizi_nokta FAIL; halka FAIL / eksik tur; halka JSON yok; format Digital File (No Names degil); kosu_ayni None; YALNIZ dosyasi eksik."""
+import copy, json, os, socket, subprocess, sys, tempfile
+from pathlib import Path
+
+import yaml
+
+
+def _ag_yok(*a, **k):
+    raise AssertionError("gercek ag acilmaya calisildi")
+
+
+socket.socket.connect = _ag_yok
+socket.create_connection = _ag_yok
+KOK = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(KOK / "scripts/siparis_onizle"))
+import yalniz_kontrol as Y  # noqa: E402
+HATA = []
+
+
+def kontrol(ad, kosul, ek=""):
+    print(("PASS " if kosul else "FAIL ") + ad + (f" [{ek}]" if ek and not kosul else ""))
+    if not kosul:
+        HATA.append(ad)
+
+
+# a: ana_ort 0.51 / ana_p999 9 / dis_ort 0.459 / kume 2 px = 29 Kas CL olcusu (PLAN_NONAME_TANI.md); dis_p999 6 ve kume_esik 1000 sentetik
+KAPI = {"a": {"ana_ort": 0.51, "ana_p999": 9, "dis_ort": 0.459, "dis_p999": 6, "kume_px": 2, "kume_esik": 1000, "PASS": False}, "b": {"PASS": True}, "c": {"PASS": True}, "d": {"PASS": True}, "e": {"PASS": True},
+        "g": {"PASS": True}, "h": {"PASS": True}, "i": {"PASS": True}, "PASS": False}
+KESIT = {"girdi": {"PASS": True}, "teslim": {"PASS": True}, "kesit": {"PASS": True}, "kirmizi_nokta": {"PASS": True}, "onizleme": {"PASS": True},
+         "uretim_kapilari": {"a": False, "b": True, "c": True, "d": True, "e": True, "g": True, "h": True, "i": True, "kapi_bu_dosyanin": True,
+                             "kosu_ayni": True, "PASS": False}, "PASS": False}
+HALKA = [{"tur": "baski", "PASS": True}, {"tur": "onizleme", "PASS": True}]
+
+
+def degis(kapi=None, kesit=None, halka=None):
+    k, s, h = copy.deepcopy(KAPI), copy.deepcopy(KESIT), copy.deepcopy(HALKA)
+    for f in (kapi or []): f(k)
+    for f in (kesit or []): f(s)
+    for f in (halka or []): f(h)
+    return k, s, h
+
+
+kontrol("karar bilinen PASS: yalniz kapi a FAIL", Y.karar(KAPI, KESIT, HALKA) == [])
+for ad, kw in (("kapi a PASS, d FAIL", dict(kapi=[lambda k: k["a"].update(PASS=True), lambda k: k["d"].update(PASS=False)])),
+               ("a ve b FAIL", dict(kapi=[lambda k: k["b"].update(PASS=False)])),
+               ("kesit kirmizi_nokta FAIL", dict(kesit=[lambda s: s["kirmizi_nokta"].update(PASS=False)])),
+               ("kesit uretim_kapilari kosu_ayni None", dict(kesit=[lambda s: s["uretim_kapilari"].update(kosu_ayni=None)])),
+               ("kesit uretim_kapilari d False", dict(kesit=[lambda s: s["uretim_kapilari"].update(d=False)])),
+               ("halka onizleme FAIL", dict(halka=[lambda h: h[1].update(PASS=False)])),
+               ("halka JSON yok", dict(halka=[lambda h: h.clear()])),
+               ("kapi a yok", dict(kapi=[lambda k: k.pop("a")])),
+               ("kapi a ana_ort PASS, ana_p999 11 (leke)", dict(kapi=[lambda k: k["a"].update(ana_ort=0.4, ana_p999=11)])),
+               ("kapi a ana_ort 0.51 + ana_p999 11", dict(kapi=[lambda k: k["a"].update(ana_p999=11)])),
+               ("kapi a ana_ort 0.51 + yerel kume asimi", dict(kapi=[lambda k: k["a"].update(kume_px=1001)])),
+               ("kapi a ana_ort 0.51 + dis_ort 0.6", dict(kapi=[lambda k: k["a"].update(dis_ort=0.6)])),
+               ("kapi a olcusu eksik", dict(kapi=[lambda k: k["a"].pop("kume_esik")])),
+               ("KAPI.json'da h yok", dict(kapi=[lambda k: k.pop("h")])),
+               ("KAPI.json'da yalniz a", dict(kapi=[lambda k: [k.pop(x) for x in "bcdeghi"]])),
+               ("halka yalniz baski", dict(halka=[lambda h: h.pop(1)])),
+               ("halka iki kez baski", dict(halka=[lambda h: h[1].update(tur="baski")]))):
+    k, s, h = degis(**kw)
+    kontrol(f"karar bilinen FAIL: {ad}", Y.karar(k, s, h) != [], str(Y.karar(k, s, h)))
+
+# --- yml adimi (kabuk) ---
+yml = yaml.safe_load(open(KOK / ".github/workflows/siparis-yardimci.yml"))
+ADIM = next(x["run"] for x in yml["jobs"]["siparis_v2"]["steps"] if x.get("name") == "Gizli V2 klasorune yaz + dogrula")
+SAHTE_RCLONE = """#!/usr/bin/env python3
+import sys, os, shutil, filecmp
+a = sys.argv[1:]; K = os.environ['SAHTE_DRIVE']
+yol = lambda x: os.path.join(K, x.split(':', 1)[1]) if x.startswith('gdrive:') else x
+if a[0] == 'copy':
+    s, t = yol(a[1]), yol(a[2]); os.makedirs(t, exist_ok=True)
+    for n in os.listdir(s): shutil.copy(os.path.join(s, n), os.path.join(t, n))
+elif a[0] == 'check':
+    s, t = yol(a[1]), yol(a[2])
+    sys.exit(0 if all(filecmp.cmp(os.path.join(s, n), os.path.join(t, n), shallow=False) for n in os.listdir(s)) else 1)
+else:
+    sys.exit(9)
+"""
+
+
+def adim(td, kapi, kesit, halka, fmt="Digital, No Names", tum_rc="1", bos=()):
+    t = Path(td)
+    for d in ("is", "out", "bin", "drive"):
+        (t / d).mkdir(exist_ok=True)
+    (t / "bin/rclone").write_text(SAHTE_RCLONE); os.chmod(t / "bin/rclone", 0o755)
+    kok = "AstroLoveArt_Aquarius_Pisces_Midnight_Blue"
+    for f in (f"is/{kok}_8x10.jpg", f"is/{kok}_8x10_Preview.jpg", "is/siparis.json", f"out/KESIT_1x1_{kok}_8x10.jpg", "out/KONTROL_x.jpg", "is/SURE.json"):
+        (t / f).write_bytes(b"" if f.startswith(bos) else b"x" * 10)
+    json.dump(kapi, open(t / "is/KAPI.json", "w")); json.dump(kesit, open(t / "out/KESIT_OZET.json", "w"))
+    for i, h in enumerate(halka):
+        json.dump(h, open(t / f"out/HALKA_KAPI_{i}.json", "w"))
+    ev = t / "event.json"; ev.write_text(json.dumps({"inputs": {"receipt": "900000001"}}))
+    metin = ADIM.replace("/tmp/vo/bin/python", "@PY@").replace("/tmp/", str(t) + "/").replace("@PY@", sys.executable)
+    env = {"PATH": f"{t}/bin:" + os.environ["PATH"], "SAHTE_DRIVE": str(t / "drive"), "GITHUB_EVENT_PATH": str(ev), "GITHUB_RUN_ID": "777",
+           "TUM_RC": tum_rc, "FMT": fmt, "OLCU": "8x10", "PYTHONPATH": ""}
+    r = subprocess.run(["bash", "-e", "-c", metin], capture_output=True, text=True, env=env, timeout=60)
+    hedef = t / "drive/ASTROLOVE/SIPARIS/900000001/V2_777"
+    return r.returncode, sorted(os.listdir(hedef)) if hedef.exists() else [], r.stdout + r.stderr
+
+
+with tempfile.TemporaryDirectory() as td:
+    rc, ls, log = adim(td, KAPI, KESIT, HALKA)
+    yk = [x for x in ls if x.startswith("YALNIZ_KONTROL_")]
+    kontrol("kabuk bilinen PASS: yalniz kapi a FAIL + No Names -> 3 YALNIZ_KONTROL_ dosyasi, musteri adli dosya yok, adim cikis 1",
+            rc == 1 and len(yk) == 3 and not any(x.startswith("AstroLoveArt_") for x in ls) and "siparis.json" not in ls, f"{rc} {ls} {log[-400:]}")
+    kontrol("kabuk: receipt logda acik yok (maske satiri disinda)", not any("900000001" in s for s in log.splitlines() if "add-mask" not in s), log[-300:])
+for ad, kw in (("Digital File (No Names degil)", dict(fmt="Digital File")), ("kapi d de FAIL", dict(kapi=degis(kapi=[lambda k: k["d"].update(PASS=False)])[0])),
+               ("halka FAIL", dict(halka=degis(halka=[lambda h: h[0].update(PASS=False)])[2])), ("halka JSON yok", dict(halka=[]))):
+    with tempfile.TemporaryDirectory() as td:
+        a = dict(kapi=KAPI, kesit=KESIT, halka=HALKA); a.update(kw)
+        rc, ls, log = adim(td, **a)
+        kontrol(f"kabuk bilinen FAIL: {ad} -> YALNIZ_KONTROL yok, musteri dosyasi yok, cikis 1",   # halka JSON yoksa cp daha once durur (mevcut davranis)
+                rc == 1 and not any(x.startswith(("YALNIZ_KONTROL_", "AstroLoveArt_")) for x in ls) and ("KAPI.json" in ls or ad == "halka JSON yok"),
+                f"{rc} {ls} {log[-300:]}")
+with tempfile.TemporaryDirectory() as td:                       # YALNIZ dosyasi eksik: hic YALNIZ yazilmaz ama JSON'lar Drive'a gider
+    rc, ls, log = adim(td, KAPI, KESIT, HALKA, bos=("out/KESIT_1x1_",))
+    kontrol("kabuk bilinen FAIL: YALNIZ dosyasi bos -> YALNIZ yok, KAPI.json Drive'da, cikis 1", rc == 1 and "KAPI.json" in ls
+            and not any(x.startswith(("YALNIZ_KONTROL_", "AstroLoveArt_")) for x in ls), f"{rc} {ls} {log[-300:]}")
+with tempfile.TemporaryDirectory() as td:
+    k, s, h = degis(kapi=[lambda k: k["a"].update(PASS=True), lambda k: k.update(PASS=True)])
+    rc, ls, log = adim(td, k, s, h, tum_rc="0")
+    kontrol("kabuk bilinen PASS: TUM_RC 0 -> normal dosyalar (onek yok), cikis 0", rc == 0 and "AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg" in ls
+            and not any(x.startswith("YALNIZ_KONTROL_") for x in ls), f"{rc} {ls} {log[-300:]}")
+print("yalniz_kontrol testi: %d FAIL" % len(HATA))
+sys.exit(1 if HATA else 0)

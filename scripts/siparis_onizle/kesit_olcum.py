@@ -31,7 +31,20 @@ ESIK_TON = 8.0          # 21 Kas (GOREV SIPARIS_HATTI_DIJITAL 2): tum goruntu ka
                         # altininda R - G > 60 olan piksel cok (olculdu: altinin yaklasik yarisi); olcum (sahte MB 11x14 onizleme): altin
                         # tonu p0.01 13.98, R - G > 60 olan altinda en dusuk 10.5; ton < 8 temiz goruntude 0 piksel, gomulu kirmizi noktalarin hepsi
                         # (1x1 dahil, altina degen dahil) yakalanir. Turuncu-kirmizi (ton >= 8) altindan ayrilamaz: kor alan (raporda).
-FORMATLAR = ("Digital File", "Print")
+FORMATLAR = ("Digital File", "Print", "Digital, No Names")
+DIJITAL_FORMATLAR = ("Digital File", "Digital, No Names")      # 2 Ara: No Names dijital teslim (20 MB, kirmizi nokta dijital kurali)
+NONAME_FMT = "Digital, No Names"
+NONAME_MESAJ = "Two Signs, One Story"                           # siparis_v2_girdi.NONAME_MESAJ ile ayni (test esitligi denetler)
+ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"   # No Names: cift Etsy ilanindan (listing_id) dogrulanir
+
+
+def ilan_cifti(lid):
+    """listing_id -> pod78_ids.csv cifti; yoksa '' (siparis_v2_girdi.ilan_cifti ile ayni; test esitligi denetler)."""
+    import csv
+    for r in csv.DictReader(open(ILANLAR, encoding="utf-8")):
+        if str(r["listing_id"]).strip() == str(lid or "").strip():
+            return r["cift"].strip().upper()
+    return ""
 BEKLENEN_FORMAT = os.environ.get("BEKLENEN_FORMAT", "Print")   # siparis turu: baski siparisinde yalniz "Print" gecer (inceleme LOW 6)
 URETIM_KOSU = os.environ.get("URETIM_KOSU", "")                # verilirse SURE.json kosu no ayni olmali (eski klasor dosyasi karismasin)
 
@@ -260,15 +273,22 @@ def main():
     oz = {"kok": kok, "olcu": s["olcu"], "dosyalar": sorted(p.name for p in ur.iterdir())}
     # 1) uretim girdisi == Etsy okumasi (harf harf; degerler yazilmaz)
     k = json.load(open(kis, encoding="utf-8"))["kalemler"]
-    v = {x["ad"]: x["deger"] for x in k[0]["varyasyon"]}
+    v = {x["ad"]: (x["deger"] or "") for x in k[0]["varyasyon"]}
     oz["girdi"] = dict(kalem_sayisi=len(k), cift_alfabetik=[b1, b2] == sorted([b1, b2]),
-                       isim1_ayni=s["isim1"].strip() == v.get(f"Name under {b1.capitalize()}", "").strip() != "",
-                       isim2_ayni=s["isim2"].strip() == v.get(f"Name under {b2.capitalize()}", "").strip() != "",
-                       mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "",
+                       **(dict(isim1_ayni=s["isim1"].strip() == v.get(f"Name under {b1.capitalize()}", "").strip() != "",
+                               isim2_ayni=s["isim2"].strip() == v.get(f"Name under {b2.capitalize()}", "").strip() != "",
+                               mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "")
+                          if BEKLENEN_FORMAT != NONAME_FMT else          # 2 Ara No Names: Etsy alanlari bos, uretim = burc adlari + standart mesaj
+                          dict(isim1_ayni=s["isim1"] == b1 and not v.get(f"Name under {b1.capitalize()}", "").strip(),
+                               isim2_ayni=s["isim2"] == b2 and not v.get(f"Name under {b2.capitalize()}", "").strip(),
+                               mesaj_ayni=s["tagline"] == NONAME_MESAJ and not v.get("Your message", "").strip(),
+                               bilinmeyen_alan_yok=all(a in ("Color", "Size", "Format", "Your message") or a.startswith("Name under ") for a in v),
+                               dolu_isim_alani_yok=not any(str(d_ or "").strip() for a, d_ in v.items() if a.startswith("Name under ")),
+                               ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}")),
                        renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == s.get("renk_secim"),
                        olcu_ayni=olcu_oku(v.get("Size", "")) == s["olcu"],
                        format_gecerli=v.get("Format") in FORMATLAR and v.get("Format") == BEKLENEN_FORMAT)
-    oz["girdi"]["format"] = {"Digital File": "dijital", "Print": "baski"}.get(v.get("Format"), "bilinmiyor")
+    oz["girdi"]["format"] = {"Digital File": "dijital", "Digital, No Names": "dijital", "Print": "baski"}.get(v.get("Format"), "bilinmiyor")
     oz["girdi"]["PASS"] = bool(oz["girdi"]["kalem_sayisi"] == 1 and all(x for q, x in oz["girdi"].items() if q not in ("kalem_sayisi", "format")))
     # 2) teslim dosyasi: ad, piksel, dpi, 4:4:4, bayt
     d = {"var": teslim.exists(), "ad": teslim.name}
@@ -281,7 +301,7 @@ def main():
                  ornekleme_444=JpegImagePlugin.get_sampling(im) == 0, bayt=teslim.stat().st_size, bicim=im.format)
         d["sinir_bayt"] = boyut_siniri(BEKLENEN_FORMAT)
         d["PASS"] = bool(d["boyut"] == d["hedef"] and d["dpi"] == [300, 300] and d["ornekleme_444"] and d["bayt"] < d["sinir_bayt"] and d["bicim"] == "JPEG")
-        oz["kirmizi_nokta"] = kirmizi_tara(im, dijital=BEKLENEN_FORMAT == "Digital File")
+        oz["kirmizi_nokta"] = kirmizi_tara(im, dijital=BEKLENEN_FORMAT in DIJITAL_FORMATLAR)
         kutu, oz["kesit"] = olc(im)
         if kutu:
             kes = im.convert("RGB").crop(kutu)
