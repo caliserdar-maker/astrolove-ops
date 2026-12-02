@@ -2,7 +2,7 @@
 """ISIM_DUZEN B yerlesimi testi (2 Ara 2026, Serdar KARARLAR_20261202_137). Ag kapali. GERCEK kod: halka_yama/siparis_uret.py'nin ISIM_DUZEN
 blogu (kaynaktan ayiklanip calistirilir) + GERCEK motor sablonu (d2b414ee olustur_alfa_sablon.py, git'ten; ALFA_TEMIZ=0 yalniz temizlik adimini
 atlar, konumlar ayni). Bilinen PASS: AQUARIUS_PISCES ve asimetrik CAPRICORN_SAGITTARIUS / ARIES_LEO: sonsuz merkezi x 3600 (+-1), semboller sonsuzdan
-esit 510 px (Serdar 3 Ara; once 300), satir cember capi icinde, uc oge ayni dikey merkezde, satir merkezi = (blok alti + mesaj ustu) / 2 (+-1), isim1 / isim2 yok, tam sablon yazildi.
+esit 600 px (Serdar 3 Ara: 2 kat; once 300), satir cember capi icinde, uc oge ayni dikey merkezde, satir merkezi = (blok alti + mesaj ustu) / 2 (+-1), isim1 / isim2 yok, tam sablon yazildi.
 Bilinen FAIL: eski satir ortalamasi (14b3fa9d..1b12b5cc) AQUARIUS_PISCES'te sonsuzu 3600'den > 30 px kaydirir (inceleme YUKSEK 1).
 Kullanim: python test_isim_duzen.py   (git: d2b414ee nesnesi gerekir; CI fetch eder)"""
 import os, socket, subprocess, sys, tempfile
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as t:
         blok_alt = max(bb(z0, "ana")[3], bb(z0, "cember")[3]); tag_ust = bb(z0, "tagline")[1]
         cy = [(q[1] + q[3]) / 2 for q in (k1, s_, k2)]
         kontrol(f"{cift} B: sonsuz merkezi x 3600 (+-1)", abs((s_[0] + s_[2]) / 2 - 3600) <= 1, str(s_))
-        kontrol(f"{cift} B: semboller sonsuzdan esit 510 px (Serdar 3 Ara)", abs((s_[0] - k1[2]) - 510) <= 1 and abs((k2[0] - s_[2]) - 510) <= 1, f"{s_[0] - k1[2]} {k2[0] - s_[2]}")
+        kontrol(f"{cift} B: semboller sonsuzdan esit 600 px (Serdar 3 Ara, 2 kat)", abs((s_[0] - k1[2]) - 600) <= 1 and abs((k2[0] - s_[2]) - 600) <= 1, f"{s_[0] - k1[2]} {k2[0] - s_[2]}")
         kontrol(f"{cift} B: satir cember capini asmaz", k1[0] >= CX - R and k2[2] <= CX + R, f"{k1[0]} {k2[2]} cember {CX - R:.0f}-{CX + R:.0f}")
         kontrol(f"{cift} B: uc oge ayni dikey merkez, satir = (blok alti + mesaj ustu) / 2", max(cy) - min(cy) <= 1 and abs(cy[1] - (blok_alt + tag_ust) / 2) <= 1,
                 f"{cy} {(blok_alt + tag_ust) / 2}")
