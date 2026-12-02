@@ -1,5 +1,27 @@
 # Ilk No Names siparisi: DURUM (3 Ara 2026 00:15 TR; dispatch YOK)
 
+**00:53 TR: IKI SECENEK URETILDI (Serdar 00:41 "her ikisini de uret"; dispatch Serdar onayiyla bu oturumdan). Etsy yazimi ve musteriye gonderim YOK.**
+- Etsy okumasi 46978437731 PASS.
+  - Alanlar yalniz Format / Color / Size; ilan 4570113675 = AQUARIUS_PISCES.
+  - Logda siparis no acik satir 0.
+- Klasor esleme (gizli `ASTROLOVE/SIPARIS/<siparis no>/`):
+  - Secenek 1, 300 px: `V2_46978643997/`. main dcf7b55c.
+  - Secenek 2, 600 px: `V2_46978660685/`. siparis-noname b9258afa.
+- Her klasorde ayni adlarla:
+  - `AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg` (teslim)
+  - `..._8x10_Preview.jpg` (onizleme)
+  - `KESIT_1x1_AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg` (kesit)
+  - KAPI / KESIT_OZET / HALKA_KAPI / SURE / siparis.json ve mavi kontrol goruntuleri
+  - Drive md5 = yerel.
+- Kapilar, iki kosuda da:
+  - GIRDI PASS: No Names, ilan_cift, renk, olcu, format.
+  - Uretim a b c d e g h i PASS.
+  - Kesit / kirmizi nokta / teslim / onizleme PASS.
+  - Halka baski 0.0273 / 0.0269 (esik 0.02 kodlama 0.0142 / 0.0143) PASS.
+  - Halka onizleme kodlama 0.0243 / 0.0244 (esik 0.04) PASS.
+  - TUM_RC 0.
+- Kosu kayitlari silindi: 46978437731, 46978643997, 46978660685; ucu de HTTP 404.
+
 **00:35 TR: PR #70 main'e birlesti (dcf7b55c, B bosluk 300 px). 600 px icin yeni PR #71:**
 https://github.com/caliserdar-maker/astrolove-ops/pull/71
 - Head b9258afa. Yalniz siparis_uret.py (bosluk 600) ve test_isim_duzen.py degisiyor.
