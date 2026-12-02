@@ -54,6 +54,26 @@ if '&' in tag:
     json.dump(liste, open(f'{IS}/amp.json', 'w'), indent=1)
     log('& dizgisi', json.dumps(amp['olcu']))
 z['_konum'] = kon
+if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2026 ISIM_DUZEN (ilk No Names siparisi, musteri: burc adi yazisi yok)
+    # ISIM_DUZEN bos = bugunku yol. A: isim1 / isim2 motordan ONCE alfadan cikar, diger ogeler yerinde. B: A + kucuk1 / kucuk2 sonsuzla ayni
+    # satira (merkez y = sonsuz merkezi; sonsuz kutusundan ISIM_DUZEN_B_BOSLUK px; yalniz gorsel ornek). Tam (isimli) sablon {c}_alfa_tam.npz.
+    DUZEN = os.environ.get('ISIM_DUZEN', '')
+    if DUZEN not in ('', 'A', 'B'):
+        log('HATA ISIM_DUZEN', DUZEN); sys.exit(7)
+    if DUZEN:
+        np.savez_compressed(f'{IS}/{c}_alfa_tam.npz', **z)
+        ad_ = [str(a) for a in z['_ad']]
+        if DUZEN == 'B':
+            bos_ = int(os.environ.get('ISIM_DUZEN_B_BOSLUK', '300'))
+            i_s = ad_.index('sonsuz'); sx_, sy_ = kon[i_s]; sh_, sw_ = z['sonsuz'].shape
+            for k_, yon in (('kucuk1', -1), ('kucuk2', 1)):
+                i_k = ad_.index(k_); kh_, kw_ = z[k_].shape
+                cx_ = sx_ + sw_ / 2 + yon * (sw_ / 2 + bos_ + kw_ / 2)
+                kon[i_k] = (int(round(cx_ - kw_ / 2)), int(round(sy_ + sh_ / 2 - kh_ / 2)))
+        kal = [i for i, a in enumerate(ad_) if a not in ('isim1', 'isim2')]
+        z = {k: v for k, v in z.items() if k not in ('isim1', 'isim2', '_ad', '_konum')}
+        z['_konum'] = kon[kal]; z['_ad'] = np.array([ad_[i] for i in kal])
+        log('ISIM_DUZEN', DUZEN, 'ogeler', [ad_[i] for i in kal])
 np.savez_compressed(f'{IS}/{c}_alfa.npz', **z)
 # 3) motor
 p = subprocess.run([PY, B + 'uret_tam.py', f'{IS}/{c}'], env=dict(ortam, ALFA=f'{IS}/{c}_alfa.npz'), capture_output=True, text=True)
@@ -90,4 +110,8 @@ json.dump(dict(cift=c, isim1=isim1, isim2=isim2, tagline=tag, katman=os.path.bas
                amp=None if amp is None else dict(olcu=amp['olcu'], konum=[[q['x'], q['y'], *q['alfa'].shape] for q in amp['ampler']]),
                renk=json.load(open(f'{IS}/son/{c}/renk_olcum.json')), sure_sn=round(time.time() - T0, 1)),
           open(f'{IS}/siparis.json', 'w'), indent=1, ensure_ascii=False)
+if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara: isim duzeni siparis.json'a (kapilar okur)
+    if DUZEN:
+        s_ = json.load(open(f'{IS}/siparis.json')); s_['isim_duzen'] = DUZEN
+        json.dump(s_, open(f'{IS}/siparis.json', 'w'), indent=1, ensure_ascii=False)
 log('bitti', son)

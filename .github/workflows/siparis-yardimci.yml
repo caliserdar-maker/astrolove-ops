@@ -280,6 +280,7 @@ jobs:
           HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" > /tmp/g/h1.log 2>&1 || HRC=$?
           PRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" "$OLCU" /tmp/out --tur onizleme --kaynak "/tmp/is/son/${CIFT}_teslim_Preview_REF.png" > /tmp/g/h2.log 2>&1 || PRC=$?
           echo "halka baski cikis $HRC, onizleme cikis $PRC"
+          echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister
           if [ "$HRC$PRC" != "00" ] && [ "${HALKA_KAPI_ATLA:-}" = "1" ]; then echo "::warning::halka kapisi FAIL, Serdar istisnasi (repo degiskeni HALKA_KAPI_ATLA=1) ile gecildi"; HRC=0; PRC=0; fi
           python3 - <<'PY'
           import json, glob
@@ -305,7 +306,7 @@ jobs:
             # 2 Ara (Merkez / Serdar "basla", ilk No Names): YALNIZ kapi a'nin ana_ort asimi FAIL ve geri kalan her kapi / olcut PASS ise
             # (yalniz_kontrol.py) dosyalar YALNIZ_KONTROL_ onekiyle (musteri adiyla DEGIL; kapi / esik degismez, kosu yine FAIL). Karar Serdar'in.
             YK=0
-            if [ "$FMT" = "Digital, No Names" ] && /tmp/vo/bin/python scripts/siparis_onizle/yalniz_kontrol.py /tmp/is/KAPI.json /tmp/out/KESIT_OZET.json /tmp/out/HALKA_KAPI_*.json; then
+            if [ "$FMT" = "Digital, No Names" ] && [ "${HALKA_RC:-}" = "00" ] && /tmp/vo/bin/python scripts/siparis_onizle/yalniz_kontrol.py /tmp/is/KAPI.json /tmp/out/KESIT_OZET.json /tmp/out/HALKA_KAPI_*.json; then
               YK=1
               for f in /tmp/is/AstroLoveArt_*_"${OLCU}".jpg /tmp/is/AstroLoveArt_*_"${OLCU}"_Preview.jpg /tmp/out/KESIT_1x1_*.jpg; do [ -s "$f" ] || YK=0; done
               if [ "$YK" = 1 ]; then

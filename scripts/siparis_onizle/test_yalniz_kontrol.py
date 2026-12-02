@@ -4,7 +4,7 @@ rclone PATH'e konan sahte aracla (copy = dizin kopyasi, check = karsilastirma; g
 (receipt 900000001 sahte). Adim metni yml'den okunur, /tmp/ yollari gecici dizine cevrilir, is akisi kabugu: bash -e.
 Bilinen PASS: yalniz kapi a FAIL + No Names -> YALNIZ_KONTROL_ dosyalari yazilir, adim yine FAIL (cikis 1); TUM_RC 0 -> normal dosyalar, cikis 0.
 Bilinen FAIL (YALNIZ_KONTROL yazilmaz): kapi a PASS ama d FAIL; a ve b FAIL; a'nin ana_ort disi olcutu FAIL (leke / kume / dis); kapi eksik;
-kesit kirmizi_nokta FAIL; halka FAIL / eksik tur; halka JSON yok; format Digital File (No Names degil); kosu_ayni None; YALNIZ dosyasi eksik."""
+kesit kirmizi_nokta FAIL; halka FAIL / eksik tur; halka JSON yok; format Digital File (No Names degil); halka ham cikis kodu != 00 ya da tanimsiz; kosu_ayni None; YALNIZ dosyasi eksik."""
 import copy, json, os, socket, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -59,6 +59,7 @@ for ad, kw in (("kapi a PASS, d FAIL", dict(kapi=[lambda k: k["a"].update(PASS=T
                ("kapi a ana_ort 0.51 + ana_p999 11", dict(kapi=[lambda k: k["a"].update(ana_p999=11)])),
                ("kapi a ana_ort 0.51 + yerel kume asimi", dict(kapi=[lambda k: k["a"].update(kume_px=1001)])),
                ("kapi a ana_ort 0.51 + dis_ort 0.6", dict(kapi=[lambda k: k["a"].update(dis_ort=0.6)])),
+               ("kapi a ana_ort 0.51 + dis_p999 11", dict(kapi=[lambda k: k["a"].update(dis_p999=11)])),
                ("kapi a olcusu eksik", dict(kapi=[lambda k: k["a"].pop("kume_esik")])),
                ("KAPI.json'da h yok", dict(kapi=[lambda k: k.pop("h")])),
                ("KAPI.json'da yalniz a", dict(kapi=[lambda k: [k.pop(x) for x in "bcdeghi"]])),
@@ -85,7 +86,7 @@ else:
 """
 
 
-def adim(td, kapi, kesit, halka, fmt="Digital, No Names", tum_rc="1", bos=()):
+def adim(td, kapi, kesit, halka, fmt="Digital, No Names", tum_rc="1", bos=(), halka_rc="00"):
     t = Path(td)
     for d in ("is", "out", "bin", "drive"):
         (t / d).mkdir(exist_ok=True)
@@ -99,8 +100,8 @@ def adim(td, kapi, kesit, halka, fmt="Digital, No Names", tum_rc="1", bos=()):
     ev = t / "event.json"; ev.write_text(json.dumps({"inputs": {"receipt": "900000001"}}))
     metin = ADIM.replace("/tmp/vo/bin/python", "@PY@").replace("/tmp/", str(t) + "/").replace("@PY@", sys.executable)
     env = {"PATH": f"{t}/bin:" + os.environ["PATH"], "SAHTE_DRIVE": str(t / "drive"), "GITHUB_EVENT_PATH": str(ev), "GITHUB_RUN_ID": "777",
-           "TUM_RC": tum_rc, "FMT": fmt, "OLCU": "8x10", "PYTHONPATH": ""}
-    r = subprocess.run(["bash", "-e", "-c", metin], capture_output=True, text=True, env=env, timeout=60)
+           "TUM_RC": tum_rc, "FMT": fmt, **({"HALKA_RC": halka_rc} if halka_rc is not None else {}), "OLCU": "8x10", "PYTHONPATH": ""}
+    r = subprocess.run(["bash", "-e", "-c", metin], capture_output=True, text=True, env=env, timeout=60, cwd=KOK)   # is akisi gibi depo kokunden
     hedef = t / "drive/ASTROLOVE/SIPARIS/900000001/V2_777"
     return r.returncode, sorted(os.listdir(hedef)) if hedef.exists() else [], r.stdout + r.stderr
 
@@ -111,7 +112,8 @@ with tempfile.TemporaryDirectory() as td:
     kontrol("kabuk bilinen PASS: yalniz kapi a FAIL + No Names -> 3 YALNIZ_KONTROL_ dosyasi, musteri adli dosya yok, adim cikis 1",
             rc == 1 and len(yk) == 3 and not any(x.startswith("AstroLoveArt_") for x in ls) and "siparis.json" not in ls, f"{rc} {ls} {log[-400:]}")
     kontrol("kabuk: receipt logda acik yok (maske satiri disinda)", not any("900000001" in s for s in log.splitlines() if "add-mask" not in s), log[-300:])
-for ad, kw in (("Digital File (No Names degil)", dict(fmt="Digital File")), ("kapi d de FAIL", dict(kapi=degis(kapi=[lambda k: k["d"].update(PASS=False)])[0])),
+for ad, kw in (("Digital File (No Names degil)", dict(fmt="Digital File")), ("halka ham cikis 10 (JSON PASS olsa da)", dict(halka_rc="10")),
+               ("HALKA_RC tanimsiz", dict(halka_rc=None)), ("kapi d de FAIL", dict(kapi=degis(kapi=[lambda k: k["d"].update(PASS=False)])[0])),
                ("halka FAIL", dict(halka=degis(halka=[lambda h: h[0].update(PASS=False)])[2])), ("halka JSON yok", dict(halka=[]))):
     with tempfile.TemporaryDirectory() as td:
         a = dict(kapi=KAPI, kesit=KESIT, halka=HALKA); a.update(kw)
