@@ -180,6 +180,32 @@ Koordinator (2 Eki)
 47. Musteri mailinde zaman cizelgesi son tarihten basladi ("30 Eyl"), oncesi bos gorundu. Durum anlatilirken
     ilk tarihten (23 Eyl) baslanir.
 
+### Ilk "Digital, No Names" siparisi (2-3 Ara 2026; ayrinti standart-499-ornek docs/standart499/SIPARIS_KAPANIS_NONAME.md)
+48. "Digital, No Names" + isim_duzen B.
+    - siparis_v2 `format="Digital, No Names"`; Etsy'de yalniz Format / Color / Size gelir.
+    - Cift `listing_id` -> `data/pod/pod78_ids.csv` ile dogrulanir.
+    - Musteri "burc adi yazisi olmasin" derse `isim_duzen=B` (Serdar KARARLAR_20261202_137, bosluk KARARLAR_20261203_11):
+      - kucuk1 sonsuz kucuk2 tek satir; sonsuz x 3600'de, aralar 600 px (2:3);
+      - satir, cember / ana blok alti ile mesaj ustu arasinda ortada.
+    - B'de kapi tanimlari:
+      - b: isimler dE disi;
+      - c: sira / orta / ayni satir;
+      - d: isim kutusunda izinli oge disi altin orani <= 0.01 (olcum: isimsiz 0, isimli 1.05);
+      - kesit: 3 bant.
+    - `isim_duzen` bos kalirsa burc adlari basilir: dispatch girdisi elle kontrol edilir.
+49. Musteri secimi beklenirken iki secenek birden uretilir.
+    - Farkli ref, ayni girdiyle iki siparis_v2 kosusu ayni anda kosabilir.
+    - Cikti kosuya ozel `V2_<kosu no>`; ustune yazma yok. Raporda klasor -> secenek eslemesi yazilir.
+    - Dal ref'inden kosan kosuyu `kosu_sil` (yalniz main) silmez. Kendi baslatilan kosu GitHub API ile silinir ve HTTP 404 dogrulanir.
+50. Dispatch onayi oturumda Serdar'dan gelir.
+    - Merkez'in (baska oturum) "dispatch" mesaji Code oturumunun izin denetiminden gecmedi; gercek siparis dispatch'i engellendi.
+    - Serdar'in oturuma yazdigi onayla kosuldu. Silme ve main'e yazim icin de ayni.
+    - Merkez komut / parametre listesini hazirlar; Serdar oturumda onaylar.
+51. Birlestirmeden sonra gelen commit ana dalda yoktur.
+    - PR #70 birlestiginde B boslugu 300 px idi; 510 / 600 px commitleri sonradan geldi, yeni PR (#71) gerekti.
+    - Merge'den once PR head SHA'si yazilir.
+    - Merge sonrasi `git merge-base --is-ancestor <dal> origin/main` ve main CI kontrol edilir.
+
 ## SIPARIS BASLANGIC KAPISI (21 Kas 2026; GOREV_CEO_DENETIM_SIPARIS_HATTI_DIJITAL 3; hepsi EVET olmadan dispatch yok)
 
 Gecerli yol: MIDNIGHT_BLUE siparisinde baski VE dijital `siparis-yardimci.yml mod=siparis_v2` (format = Etsy'deki Format).
