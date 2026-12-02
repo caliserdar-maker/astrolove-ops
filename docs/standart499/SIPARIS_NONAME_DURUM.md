@@ -1,5 +1,12 @@
 # Ilk No Names siparisi: DURUM (3 Ara 2026 00:15 TR; dispatch YOK)
 
+**00:35 TR: PR #70 main'e birlesti (dcf7b55c, B bosluk 300 px). 600 px icin yeni PR #71:**
+https://github.com/caliserdar-maker/astrolove-ops/pull/71
+- Head b9258afa. Yalniz siparis_uret.py (bosluk 600) ve test_isim_duzen.py degisiyor.
+- CI: 4 kontrol success (ai-beyan-test 46974324363).
+- 300 px ile teslim dosyasi URETILMEZ. Dispatch, PR #71 birlestikten sonra Merkez'den.
+- 600 px ornek: `OFIS/GALERI_YENI_ALTIN/NONAME_ISIMSIZ_ORNEK/46974328814/B/ORNEK_B_AstroLoveArt_Aquarius_Pisces_8x10.jpg`
+
 **00:33 TR: B, bosluk 2 kat (Serdar kesin olcu): YENI ORNEK + PR 70 CI YESIL.**
 - Kosu 46974328814. Tam boy gizli Drive: `OFIS/GALERI_YENI_ALTIN/NONAME_ISIMSIZ_ORNEK/46974328814/B/ORNEK_B_AstroLoveArt_Aquarius_Pisces_8x10.jpg` (+ `ORNEK_B_Preview.jpg`).
   Dal: `docs/standart499/NONAME_ISIMSIZ_ORNEK_46974328814/` (<= 1200 px).
