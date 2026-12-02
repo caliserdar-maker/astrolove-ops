@@ -190,8 +190,8 @@ def kirmizi_tara(im, dijital=False):
     return o
 
 
-def olc(im):
-    """-> (kesit kutusu ya da None, olcum sozlugu)."""
+def olc(im, isim_duzen=""):
+    """-> (kesit kutusu ya da None, olcum sozlugu). isim_duzen "A" (2 Ara, isim yazisi yok): isim satirinda TEK kume (sonsuz), ortada."""
     a = np.asarray(im.convert("RGB")).astype(np.int16)
     H, W = a.shape[:2]
     m = (a[..., 0] - a[..., 2]) > ESIK_RB
@@ -225,6 +225,10 @@ def olc(im):
              ana_en_buyuk=bool(ana[1] - ana[0] > 3 * max(kucuk[1] - kucuk[0], isim[1] - isim[0], mesaj[1] - mesaj[0])),
              kutu=[0, int(y0), W, int(y1)], pay_px=pay)
     o["kesit_isim_ve_mesaji_kapsiyor"] = bool(y0 <= kucuk[0] and y0 <= isim[0] and y1 >= mesaj[1] and y0 >= ana[1])
+    if isim_duzen:                                        # 2 Ara: yalniz A; isim satiri = yalniz sonsuz, merkez sapmasi <= 0.02 W
+        o.update(isim_duzen=isim_duzen, isim_tek_sonsuz_ortada=bool(isim_duzen == "A" and len(ik) == 1
+                                                                     and abs((ik[0][0] + ik[0][1]) / 2 - W / 2) <= 0.02 * W))
+        o["isim_iki_yanda"] = o["isim_tek_sonsuz_ortada"]
     o["PASS"] = bool(o["kucuk_iki_yanda"] and o["isim_iki_yanda"] and o["mesaj_merkez_sapma_W"] <= 0.15 and o["ana_en_buyuk"]
                      and o["kesit_isim_ve_mesaji_kapsiyor"])
     return (0, int(y0), W, int(y1)), o
@@ -302,7 +306,7 @@ def main():
         d["sinir_bayt"] = boyut_siniri(BEKLENEN_FORMAT)
         d["PASS"] = bool(d["boyut"] == d["hedef"] and d["dpi"] == [300, 300] and d["ornekleme_444"] and d["bayt"] < d["sinir_bayt"] and d["bicim"] == "JPEG")
         oz["kirmizi_nokta"] = kirmizi_tara(im, dijital=BEKLENEN_FORMAT in DIJITAL_FORMATLAR)
-        kutu, oz["kesit"] = olc(im)
+        kutu, oz["kesit"] = olc(im, s.get("isim_duzen", ""))
         if kutu:
             kes = im.convert("RGB").crop(kutu)
             kes.save(out / f"KESIT_1x1_{kok}_{s['olcu']}.jpg", quality=95, subsampling=0, dpi=(300, 300))
