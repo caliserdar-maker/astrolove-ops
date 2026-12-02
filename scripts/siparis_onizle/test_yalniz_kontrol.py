@@ -132,7 +132,7 @@ with tempfile.TemporaryDirectory() as td:
             and not any(x.startswith("YALNIZ_KONTROL_") for x in ls), f"{rc} {ls} {log[-300:]}")
 # 2 Ara isim_duzen girdi kapisi (Girdi adimindaki case satiri, yml'den aynen)
 GIRDI = next(x["run"] for x in yml["jobs"]["siparis_v2"]["steps"] if x.get("name") == "Girdi (KISISEL.json) + maske")
-SATIR = next(l for l in GIRDI.splitlines() if l.strip().startswith('case "$ID_"'))
+SATIR = next(l for l in GIRDI.splitlines() if l.strip().startswith('case "${ID_:-}"'))
 for id_, fmt, bek in (("", "Print", 0), ("", "Digital, No Names", 0), ("A", "Digital, No Names", 0), ("A", "Digital File", 1), ("A", "Print", 1),
                       ("B", "Digital, No Names", 0), ("B", "Digital File", 1), ("C", "Digital, No Names", 1), ("a", "Digital, No Names", 1), ("A;", "Digital, No Names", 1)):
     r = subprocess.run(["bash", "-e", "-c", SATIR], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "ID_": id_, "FMT": fmt}, timeout=10)
