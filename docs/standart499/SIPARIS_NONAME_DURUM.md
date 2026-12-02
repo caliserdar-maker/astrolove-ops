@@ -1,5 +1,17 @@
 # Ilk No Names siparisi: DURUM (3 Ara 2026 00:15 TR; dispatch YOK)
 
+**00:33 TR: B, bosluk 2 kat (Serdar kesin olcu): YENI ORNEK + PR 70 CI YESIL.**
+- Kosu 46974328814. Tam boy gizli Drive: `OFIS/GALERI_YENI_ALTIN/NONAME_ISIMSIZ_ORNEK/46974328814/B/ORNEK_B_AstroLoveArt_Aquarius_Pisces_8x10.jpg` (+ `ORNEK_B_Preview.jpg`).
+  Dal: `docs/standart499/NONAME_ISIMSIZ_ORNEK_46974328814/` (<= 1200 px).
+- Bosluk 300 -> 600 px (2:3 ana kopya). Sonsuz x 3600'de, iki yan esit; dikey konum ayni; satir cember capi icinde.
+- Kapilar: a b c d e g h i PASS; kesit, girdi, kirmizi nokta, onizleme PASS; halka 00.
+  - a: ana_ort 0.472, ana_p999 9, dis_ort 0.447, dis_p999 9, kume 1 px.
+  - d: isim izi 0.0 / 0.0.
+- test_isim_duzen: 600 px esit ve cember ici, 5 cift; bilinen FAIL: bosluk 1800 cemberi asar.
+- PR 70 head b9258afa, CI ai-beyan-test 46974324363 success.
+- 510 px'lik ara kosu (46973929109) Serdar'in 2 kat duzeltmesiyle iptal edildi.
+- Merkez onaylari kayda gecti: (a) siparis no maskeli girdi (gecis kurali, kosu sonra silinir); (b) B kapi tanimi degisikligi Serdar B karari kapsaminda.
+
 **00:15 TR: PR 70 CI YESIL.** ai-beyan-test 46970978194, head 68ffa53c, 4/4 is success.
 - Onceki kirmizinin (46969732870, siparis-onizle-test) kok nedeni: yeni `isim_duzen` satiri `set -u` altinda `$ID_` okuyordu. test_halka_23_akis Girdi adimini ID_ vermeden kosuyor, bu yuzden "ID_: unbound variable" ile 3 test FAIL verdi.
 - Duzeltme: `${ID_:-}` (68ffa53c). Gercek dispatch'te ID_ her zaman verilir; davranis degismedi.
