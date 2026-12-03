@@ -85,7 +85,7 @@ def lab(a):
     return cv2.cvtColor((a / 255).astype(np.float32), cv2.COLOR_RGB2Lab)
 
 
-def kapi(yol, olcu, cikti, tur, ref=None, esik=None, kaynak=None, tam_kontrol=False):
+def kapi(yol, olcu, cikti, tur, ref=None, esik=None, kaynak=None, tam_kontrol=False, kaydir=0):
     """tur: 'baski' (olcunun tam pikseli) ya da 'onizleme' (ayni oran, uzun kenar 2000). Tur boyutla tutmazsa FAIL (19 Kas: eski sessiz
     0.07 -> 0.10 gecisi KALDIRILDI). PASS = kaynak (kodlama oncesi _REF.png) VERILMIS ve kodlama_bant <= KODLAMA_ESIK[tur] ve
     halka_bant <= TAVAN[tur]. esik yalniz olcum icin TAVAN'i degistirir (is akislari vermez)."""
@@ -101,6 +101,8 @@ def kapi(yol, olcu, cikti, tur, ref=None, esik=None, kaynak=None, tam_kontrol=Fa
     hc = int(round(Z.W0 * h / w)); s = hc / Z.H0; wp = int(round(Z.W0 * s)); ox = (Z.W0 - wp) // 2; f = w / Z.W0
     yan = (int((ox + 24) * f) + 8, int((Z.W0 - ox - wp + 24) * f) + 8) if hc < Z.H0 else None
     k = W / w; cx, cy = cx * k, cy * k
+    if kaydir:                                                       # 3 Ara: mesajsiz B'de uretim 2:3 goruntuyu kaydir px dikey kaydirdi; zemin merkezi de kayar
+        cy += kaydir * (s if hc < Z.H0 else 1.0) * f * k              # (yontem B: 2:3 -> olcu s * f; kirpma: f)
     if yan:
         yan = (int(yan[0] * k) + 1, int(yan[1] * k) + 1)
     o, hp = MT.olc(A, cx, cy, yan)
@@ -115,7 +117,7 @@ def kapi(yol, olcu, cikti, tur, ref=None, esik=None, kaynak=None, tam_kontrol=Fa
     q = np.clip(hp * 25 + 128, 0, 255).astype(np.uint8)
     Image.fromarray(q if (onizleme or tam_kontrol) else cv2.resize(q, (W // 2, H // 2), interpolation=cv2.INTER_AREA)).save(cikti / f"KONTROL_maviHP25_{Path(yol).stem}.jpg", quality=90)
     ke = kodlama_esigi(tur, W, H)
-    out = dict(dosya=Path(yol).name, olcu=olcu, tur=tur, onizleme=onizleme, halka_bant=bant, kodlama_bant=kb, kodlama_esik=ke,
+    out = dict(dosya=Path(yol).name, olcu=olcu, tur=tur, onizleme=onizleme, kaydir=kaydir, halka_bant=bant, kodlama_bant=kb, kodlama_esik=ke,
                tavan=esik, kaynak=Path(kaynak).name if kaynak else None, mavi_profil_std=(o.get("B") or {}).get("profil_std"), olcu_ayrinti=o)
     if ref:
         R = np.asarray(Image.open(ref).convert("RGB")).astype(np.float32)
@@ -137,7 +139,8 @@ if __name__ == "__main__":
     es = float(a[a.index("--esik") + 1]) if "--esik" in a else None   # yalniz olcum / kalibrasyon; is akislari VERMEZ
     tur = a[a.index("--tur") + 1] if "--tur" in a else ""
     kyn = a[a.index("--kaynak") + 1] if "--kaynak" in a else None
-    r = kapi(a[0], a[1], a[2], tur, ref, es, kyn, "--tam-kontrol" in a); print("HALKA_KAPI", json.dumps({k: v for k, v in r.items() if k != "olcu_ayrinti"}))
+    kd = int(a[a.index("--kaydir") + 1]) if "--kaydir" in a else 0   # 3 Ara: siparis.json kaydir_dy (2:3 px)
+    r = kapi(a[0], a[1], a[2], tur, ref, es, kyn, "--tam-kontrol" in a, kd); print("HALKA_KAPI", json.dumps({k: v for k, v in r.items() if k != "olcu_ayrinti"}))
     import resource                                                  # 19 Kas aksam (GOREV HALKA_KALICI_3 C3): tepe bellek is logunda
     print("HALKA_KAPI_BELLEK tepe_rss_mb=%d" % (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024))
     sys.exit(0 if r["PASS"] else 1)

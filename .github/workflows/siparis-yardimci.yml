@@ -289,8 +289,9 @@ jobs:
           ERC=0; BEKLENEN_FORMAT="$FMT" URETIM_KOSU="$GITHUB_RUN_ID" /tmp/vo/bin/python scripts/siparis_onizle/kesit_olcum.py /tmp/is /tmp/g/KISISEL.json /tmp/out > /tmp/g/kesit.log 2>&1 || ERC=$?
           echo "kesit/girdi/onizleme cikis $ERC"
           T11=/tmp/is/AstroLoveArt_${B12}_Midnight_Blue_${OLCU}.jpg; PV=/tmp/is/AstroLoveArt_${B12}_Midnight_Blue_${OLCU}_Preview.jpg
-          HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" > /tmp/g/h1.log 2>&1 || HRC=$?
-          PRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" "$OLCU" /tmp/out --tur onizleme --kaynak "/tmp/is/son/${CIFT}_teslim_Preview_REF.png" > /tmp/g/h2.log 2>&1 || PRC=$?
+          KD=$(jq -r '.kaydir_dy // 0' /tmp/is/siparis.json)                # 3 Ara: mesajsiz B dikey kaydirma (zemin merkezi)
+          HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" --kaydir "$KD" > /tmp/g/h1.log 2>&1 || HRC=$?
+          PRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" "$OLCU" /tmp/out --tur onizleme --kaynak "/tmp/is/son/${CIFT}_teslim_Preview_REF.png" --kaydir "$KD" > /tmp/g/h2.log 2>&1 || PRC=$?
           echo "halka baski cikis $HRC, onizleme cikis $PRC"
           echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister
           if [ "$HRC$PRC" != "00" ] && [ "${HALKA_KAPI_ATLA:-}" = "1" ]; then echo "::warning::halka kapisi FAIL, Serdar istisnasi (repo degiskeni HALKA_KAPI_ATLA=1) ile gecildi"; HRC=0; PRC=0; fi

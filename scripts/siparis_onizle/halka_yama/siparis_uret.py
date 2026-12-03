@@ -75,8 +75,7 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
             blok_alt = max(_bb('ana')[3], _bb('cember')[3]); tag_ust = _bb('tagline')[1]
             bk = {k_: _bb(k_) for k_ in ('kucuk1', 'sonsuz', 'kucuk2')}
             yuk = max(b_[3] - b_[1] for b_ in bk.values()); cy_ = (blok_alt + tag_ust) / 2
-            if MESAJ_SATIRI == 'yok':                                  # mesaj yok: satir, blok alti ile sayfanin simetrik alt siniri (10800 - cember ustu)
-                cy_ = (blok_alt + (10800 - _bb('cember')[1])) / 2      # arasinda ortada (ust bosluk = cember ustu; Serdar "yerlesim dengelensin")
+            # mesajsiz (Serdar 3 Ara 15:06 "dengelensin"): satir mesajli B ile AYNI yerde kalir; tum icerik motordan sonra dikeyde ortalanir (asagida KAYDIR)
             gen = {k_: b_[2] - b_[0] for k_, b_ in bk.items()}            # sonsuz TAM ortada (x 3600, Serdar "logo sembollerin arasina"); semboller
             s_sol = 3600 - gen['sonsuz'] / 2                            # sonsuzdan esit bos_ uzakta (inceleme 2 Ara YUKSEK 1: satir ortalamasi sonsuzu kaydiriyordu)
             xs_hedef = {'kucuk1': s_sol - bos_ - gen['kucuk1'], 'sonsuz': s_sol, 'kucuk2': s_sol + gen['sonsuz'] + bos_}
@@ -103,6 +102,25 @@ Pp[y0:y0 + H, x0:x0 + W] = Gw * a3 + reg * (1 - a3)
 rs = np.random.default_rng(11)
 out = np.clip(np.round(Pp + rs.random(Pp.shape, dtype=np.float32) - rs.random(Pp.shape, dtype=np.float32)), 0, 255).astype(np.uint8)
 Image.fromarray(out).save(f'{IS}/{c}/{c}_GPT_7200x10800.jpg', quality=100, subsampling=0)
+if os.environ.get('HALKA_DUZELT') == '1':                              # 3 Ara (Serdar 15:06 "dengelensin"): mesajsiz B'de icerik (cember ustu .. en alt oge)
+    KAYDIR_DY = 0
+    if DUZEN == 'B' and MESAJ_SATIRI == 'yok':                         # ust ve alt bosluk esit olacak bicimde TUM goruntu dikey kaydirilir (zemin isimasi
+        # KAYDIR-BAS                                                   # cemberle birlikte kayar); bosalan kenar ayna ile doldurulur; oge konumlari da kayar
+        zk_ = dict(np.load(f'{IS}/{c}_alfa.npz')); ad_k = [str(a) for a in zk_['_ad']]
+        def _sinir(k_):
+            i_ = ad_k.index(k_); ys_ = np.nonzero((zk_[k_] > 0).any(1))[0]; y_ = int(zk_['_konum'][i_][1])
+            return y_ + int(ys_.min()), y_ + int(ys_.max()) + 1
+        ust_ = _sinir('cember')[0]; alt_ = max(_sinir(k_)[1] for k_ in ad_k)
+        KAYDIR_DY = int(round(((out.shape[0] - alt_) - ust_) / 2))
+        if KAYDIR_DY > 0:
+            out = np.concatenate([out[:KAYDIR_DY][::-1], out[:-KAYDIR_DY]], 0)
+        elif KAYDIR_DY < 0:
+            out = np.concatenate([out[-KAYDIR_DY:], out[KAYDIR_DY:][::-1]], 0)
+        for f_ in (f'{IS}/{c}_alfa.npz', f'{IS}/{c}_alfa_tam.npz'):
+            zz_ = dict(np.load(f_)); kk_ = zz_['_konum'].copy(); kk_[:, 1] += KAYDIR_DY; zz_['_konum'] = kk_; np.savez_compressed(f_, **zz_)
+        Image.fromarray(out).save(f'{IS}/{c}/{c}_GPT_7200x10800.jpg', quality=100, subsampling=0)
+        log('KAYDIR dy', KAYDIR_DY, 'icerik', ust_, alt_, '-> ust bosluk', ust_ + KAYDIR_DY, 'alt bosluk', out.shape[0] - alt_ - KAYDIR_DY)
+        # KAYDIR-SON
 if os.environ.get('HALKA_DUZELT') == '1':                              # 18 Kas siparis V2B (bayrak; varsayilan KAPALI): kayipsiz ara kopya,
     Image.fromarray(out).save(f'{IS}/{c}/{c}_GPT_7200x10800.png', compress_level=1)   # renk_uyum JPEG gidis-donusu yapmaz (halka kaynagi)
 for f_ in ('SV_BLENDER_tam.png', 'SV_BLENDER_tam_q100.jpg', 'SV_BLENDER_2000.jpg'):
@@ -130,6 +148,8 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara: 
         s_ = json.load(open(f'{IS}/siparis.json')); s_['isim_duzen'] = DUZEN
         if MESAJ_SATIRI:
             s_['mesaj_satiri'] = MESAJ_SATIRI
+        if KAYDIR_DY:
+            s_['kaydir_dy'] = KAYDIR_DY                                # kapi a (referans ayni kaydirma) ve halka kapisi (merkez) okur
         if DUZEN == 'B':                                               # 3 Ara inceleme ORTA 3: kullanilan bosluk kayitli (kapi c + yml dispatch girdisi)
             s_['b_bosluk'] = int(os.environ.get('ISIM_DUZEN_B_BOSLUK', '600'))
         json.dump(s_, open(f'{IS}/siparis.json', 'w'), indent=1, ensure_ascii=False)
