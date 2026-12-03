@@ -179,6 +179,12 @@ with tempfile.TemporaryDirectory() as t:
     print("  olcum pw_ornek_fail (sahte beyaz 5x7):", json.dumps(o.get("halka_mavi_bilgi")))
     kontrol("pw_ornek_fail: kirmizi beklentisi tuttu (temiz PASS, nokta FAIL) -> cikis 0", r.returncode == 0 and o.get("kirmizi", {}).get("beklenti_tuttu") is True,
             f"{r.returncode} {r.stderr[-300:]}")
+    cagri = []; asil = PF.jpeg; PF.jpeg = lambda a, q=97: (cagri.append(q), asil(a, q))[1]     # 2. tur DUSUK 5: kodlama gercekten uygulaniyor mu
+    try:
+        rc_ic = PF.main([str(y), "5x7", str(d / "o2")])
+    finally:
+        PF.jpeg = asil
+    kontrol("pw_ornek_fail: nokta ornegi JPEG q97 ile yeniden kodlanip taraniyor (jpeg() 1 kez, q 97)", cagri == [97] and rc_ic == 0, f"{cagri} {rc_ic}")
     Image.fromarray(np.full((2100, 1500, 3), 250, np.uint8)).save(y, quality=97)   # kirmizi kapi bozuk olsaydi: nokta da PASS -> cikis 1 olmali
     o2 = PF.KO.kirmizi_tara(Image.fromarray(PF.nokta_ekle(np.asarray(Image.open(y).convert("RGB")))))
     kontrol("pw_ornek_fail sozlesmesi: nokta eklenmis duz beyaz da FAIL (beklenti_tuttu yalniz kapi calisirsa True)", o2["PASS"] is False)
@@ -320,6 +326,8 @@ for ad, kw, bek in (("PURE_WHITE Digital File", dict(rk="PURE_WHITE", fmt="Digit
     iz_ok = (i_ == iz_pw) if kw.get("receipt", "900000001") else (i_ == "yok")
     kontrol(f"Girdi bilinen FAIL: {ad} -> cikis != 0, istek yok, SIPARIS_IZI yine basildi ({'ayni iz' if kw.get('receipt', '900000001') else 'yok'})",
             rc != 0 and ist is None and iz_ok and (bek is None or bek in out) and "RENK" not in genv, f"{rc} iz {i_} {out[-300:]}")
+rc, out, genv, ist, _ = girdi(rk="PURE_WHITE", kis_rid="900000001")
+kontrol("Girdi bilinen PASS: KISISEL receipt_id metin \"900000001\" de ayni sayilir", rc == 0 and ist is not None, f"{rc} {out[-300:]}")
 rc, out, genv, ist, kis = girdi(rk="PURE_WHITE", mod="pw_ornek", receipt="", lsf="")
 kontrol("Girdi pw_ornek: receipt yok -> sahte KISISEL (TESTA / TESTB), Drive okunmaz, istek PURE_WHITE, iz 'yok'", rc == 0 and ist and ist["renk"] == "PURE_WHITE"
         and kis and kis["receipt_id"] is None and iz(out) == "yok", f"{rc} {out[-400:]}")
@@ -376,7 +384,7 @@ kontrol("Kapilar MB bilinen PASS: TUM_RC 0, HALKA_RC 00", genv.get("TUM_RC") == 
 YAZ = adim("Gizli V2 klasorune yaz")
 
 
-def yaz(mod, receipt, tum_rc="0", pwf_rc=0, renk="PURE_WHITE"):
+def yaz(mod, receipt, tum_rc="0", pwf_rc=0, renk="PURE_WHITE", eksik=()):
     with tempfile.TemporaryDirectory() as t:
         d = Path(t); tmp = d / "tmp"
         for k_ in ("is", "out", "g"):
@@ -385,7 +393,8 @@ def yaz(mod, receipt, tum_rc="0", pwf_rc=0, renk="PURE_WHITE"):
         for f in (f"is/{KOKAD}_16x24.jpg", f"is/{KOKAD}_16x24_Preview.jpg", "is/siparis.json", "is/KAPI.json", "is/SURE.json", "out/KESIT_OZET.json",
                   f"out/KESIT_1x1_{KOKAD}_16x24.jpg", *(("is/KAPI_DBPW_N.json", "out/HALKA_BILGI/HALKA_KAPI_x.json", "out/HALKA_BILGI/KONTROL_x.jpg") if pw
                                                        else ("out/HALKA_KAPI_x.json", "out/KONTROL_x.jpg"))):
-            (tmp / f).parent.mkdir(parents=True, exist_ok=True); (tmp / f).write_text("x")
+            if f not in eksik:
+                (tmp / f).parent.mkdir(parents=True, exist_ok=True); (tmp / f).write_text("x")
         (d / "olay.json").write_text(json.dumps({"inputs": {"receipt": receipt} if receipt else {}}))
         rc, out, genv, log = calis(YAZ, {"GITHUB_EVENT_PATH": str(d / "olay.json"), "MOD": mod, "TUM_RC": tum_rc, "OLCU": "16x24", "RENK": renk,
                                          "FMT": "Print", "HALKA_RC": "00", "SAHTE_PWF_RC": str(pwf_rc)}, d)
@@ -411,6 +420,12 @@ rc, out, log, yuk = yaz("siparis_v2", "900000001")
 kontrol("Yazim siparis_v2: hedef SIPARIS/<receipt>/V2_1, pw_ornek_fail KOSMAZ, cikis 0", rc == 0 and "gdrive:ASTROLOVE/SIPARIS/900000001/V2_1" in log
         and "pw_ornek_fail" not in log, f"{rc} {log}")
 rc, out, log, yuk = yaz("siparis_v2", "900000001", tum_rc="1")
-kontrol("Yazim siparis_v2 TUM_RC 1: musteri dosyasi yuklenmez (yalniz JSON + KONTROL), cikis 1", rc == 1 and "::error::kapi FAIL" in out, f"{rc} {out[-300:]}")
+kontrol("Yazim siparis_v2 TUM_RC 1: musteri dosyasi yuklenmez (AstroLoveArt_ / KESIT_1x1 / siparis.json YOK; yalniz JSON), cikis 1",
+        rc == 1 and "::error::kapi FAIL" in out and yuk and not any(("AstroLoveArt_" in x or "KESIT_1x1" in x or x.endswith("siparis.json")) for x in yuk), f"{rc} {yuk} {out[-300:]}")
+rc, out, log, yuk = yaz("pw_ornek", "", pwf_rc=1)
+kontrol("Yazim pw_ornek pw_ornek_fail FAIL: AstroLoveArt_ / KESIT_1x1 yuklenmez", rc != 0 and not any(("AstroLoveArt_" in x or "KESIT_1x1" in x) for x in yuk), f"{yuk}")
+for ad, ek in (("HALKA_KAPI json yok", ("out/HALKA_KAPI_x.json",)), ("KONTROL yok", ("out/KONTROL_x.jpg",))):
+    rc, out, log, yuk = yaz("siparis_v2", "900000001", renk="MIDNIGHT_BLUE", eksik=ek)
+    kontrol(f"Yazim MB bilinen FAIL (set -e korunur): {ad} -> cikis != 0, yukleme yok", rc != 0 and not yuk, f"{rc} {yuk}")
 print("siparis_v2 PW testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

@@ -346,6 +346,8 @@ jobs:
           o = json.load(open('/tmp/out/KESIT_OZET.json')); print('KESIT', {a: (v.get('PASS') if isinstance(v, dict) else None) for a, v in o.items()}, 'PASS', o.get('PASS'))
           for f in sorted(glob.glob('/tmp/out/HALKA_KAPI_*.json')):
               h = json.load(open(f)); print('HALKA', h.get('tur'), 'bant', h.get('halka_bant'), 'tavan', h.get('tavan'), 'kodlama', h.get('kodlama_bant'), 'esik', h.get('kodlama_esik'), h.get('PASS'))
+          for f in sorted(glob.glob('/tmp/out/HALKA_BILGI/HALKA_KAPI_*.json')):        # 4 Ara: PW mavi kanal, yalniz BILGI (karar vermez)
+              h = json.load(open(f)); print('HALKA_BILGI (PW, karar degil)', h.get('tur'), 'bant', h.get('halka_bant'), 'tavan', h.get('tavan'), 'hata', h.get('hata'))
           PY
           echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"
       - name: Gizli V2 klasorune yaz + dogrula

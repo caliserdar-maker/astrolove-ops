@@ -2,7 +2,7 @@
 """SAHTE PW ornegi icin beyaz zemin kapi olcumu (4 Ara 2026, Secenek A madde 3; yalniz siparis-yardimci mod=pw_ornek). Gercek siparis YOK.
 Uretilen (sahte isimli) teslim dosyasi uzerinde, kapi kodu DEGISMEDEN:
   1) kirmizi nokta (kesit_olcum.kirmizi_tara, baski): temiz teslim -> PASS beklenir; kenar seridine 6x6 parlak kirmizi (220, 40, 40)
-     eklenip teslimle ayni bicimde (JPEG q97 4:4:4) yeniden kodlanmis kopya -> FAIL beklenir (bilinen FAIL; inceleme 4 Ara ORTA 6:
+     eklenip JPEG q97 4:4:4 ile yeniden kodlanmis kopya (Pillow libjpeg; teslim mozjpeg q97, nicemleme tablolari farkli) -> FAIL beklenir (bilinen FAIL; inceleme 4 Ara ORTA 6:
      kodlanmamis diziye basilan nokta her zeminde FAIL verirdi).
   2) mavi kanal halka olcusu (halka_kapi.kapi, kaynaksiz = yalniz mutlak halka_bant; PW'de karar vermez, BILGI): temiz teslim ve zemin
      merkezli es merkezli halka (mavi kanal, genlik GENLIK seviye, yaricap < 1500 px @3300) eklenmis kopya. Ciktida iki bant ve TAVAN.
@@ -30,7 +30,8 @@ def nokta_ekle(a):
 
 
 def jpeg(a, q=97):
-    """teslim ile ayni bicim: JPEG q97, 4:4:4 (mozjpeg degil; Pillow libjpeg) -> cozulmus dizi."""
+    """JPEG q97, 4:4:4 (Pillow libjpeg; teslim mozjpeg q97 ile yazilir, tablolar farkli) -> cozulmus dizi. Siddetli sinyal (6x6
+    doymus kirmizi): beyaz zeminde kodlama sonrasi da yakalandigini gosterir, kucuk / soluk nokta hassasiyetini OLCMEZ."""
     import io
     b = io.BytesIO(); Image.fromarray(a).save(b, "JPEG", quality=q, subsampling=0); return np.asarray(Image.open(b).convert("RGB"))
 

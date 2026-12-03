@@ -223,6 +223,8 @@ Asagidaki TEST 4 kapisi (1 Eki, "5 PDF" bitti tanimi) ESKIDIR; yalniz tarih kayd
 - [ ] Yol ve renk: Format "Print" -> `format=Print`; "Digital File" -> `format=Digital File`; "Digital, No Names" -> `format=Digital, No Names`
       (2 Ara: Etsy isim / mesaj alanlari yok ya da bos, cift ilan no'dan (pod78_ids.csv); uretim = burc adlari + "Two Signs, One Story"; yalniz
       kapi a ana_ort asiminda YALNIZ_KONTROL_ onekli dosya, teslim YOK) (Etsy okumasiyla ayni olmali, siparis_v2_girdi denetler). Renk girdisi `renk` = Etsy Color: MIDNIGHT_BLUE, ya da PURE_WHITE (yalniz Print; yukaridaki PW halka karari acik). Diger renkler siparis_v2'de YOK: `siparis-giris` (eski kapilar; 1:1 kesit / kirmizi nokta yok) -> Acik is.
+- [ ] YALNIZ PURE_WHITE: `mod=pw_ornek` (sahte) kosusu PASS ve olcumu Merkez'de; Serdar'in PW halka karari (KAPI g ile yetinilir mi)
+      oturumda ACIK yazili. Ikisi yoksa HAYIR (dispatch yok). MIDNIGHT_BLUE siparisinde bu madde "uygulanmaz".
 - [ ] Olcu: `docs/OLCU_TABLOSU.md`'de var. Dijitalde olcunun kodlamasi `halka_kodla.DIJITAL_KODLAMA`'da var (yoksa q100; 20 MB'i asarsa
       kapi g FAIL ve dosya yuklenmez). 24x30 ve 24x36 dijital durumu raporda.
 - [ ] Kod sabit: kosulacak ref (main SHA) ve motor `d2b414ee` not edildi; o SHA'nin CI kosulari yesil; siparis hatti testleri cikis 0.
@@ -231,6 +233,8 @@ Asagidaki TEST 4 kapisi (1 Eki, "5 PDF" bitti tanimi) ESKIDIR; yalniz tarih kayd
 - [ ] Bitti tanimi: gizli `ASTROLOVE/SIPARIS/<receipt>/V2_<kosu>/` icinde teslim JPG (olcunun tam pikseli, 300 dpi, 4:4:4, baski < 100 MB /
       dijital < 20 MB) + `_Preview.jpg` (teslim dosyasindan) + `KESIT_1x1_*.jpg` + KAPI / KESIT_OZET / HALKA_KAPI JSON; `TUM_RC` 0; kirmizi
       nokta PASS (asagidaki kural); halka kapisi (kodlama bandi + 0.10 tavan) PASS. Bir kapi FAIL ise musteri dosyasi YUKLENMEZ.
+      PURE_WHITE istisnasi: HALKA_KAPI JSON yerine `HALKA_BILGI/` (bilgi) + KAPI.json g (motor halka) PASS; gecerliligi yukaridaki PW
+      maddesindeki Serdar kararina bagli.
 - Kirmizi nokta kurali (Serdar 22 Kas, KARARLAR_20261122_36, P1; `kesit_olcum.kirmizi_tara`):
   - BASKI = main (eb6dcec2) davranisi: karar yalniz 4 kenar seridinden (10 px, R - G > 60 ve R - B > 60). Tum goruntu ton < 8 sayimi
     baskida yalniz BILGI (`ton_kume_bilgi`, `tum_goruntu_karar` false). Neden: sahte 24x36 / 20x30 baskida altin kenari koyu sacak
