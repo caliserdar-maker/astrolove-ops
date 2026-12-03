@@ -320,7 +320,7 @@ kontrol("siparis_v2: girdi Digital File ama Etsy Print (bilinen FAIL)", rc != 0 
 rc, out, genv, ist = v2("CANCER_LEO:16x20", "Print", "16x20 in", "Digital File")
 kontrol("siparis_v2: girdi Print ama Etsy Digital File (bilinen FAIL)", rc != 0 and ist is None, f"rc {rc}")
 rc, out, genv, ist = v2("CANCER_LEO:24x36", "Digital", "24x36 in")
-kontrol("siparis_v2: bilinmeyen Format 'Digital' reddedilir (bilinen FAIL)", rc != 0 and ist is None and "format Print | Digital File" in out, f"rc {rc}")
+kontrol("siparis_v2: bilinmeyen Format 'Digital' reddedilir (bilinen FAIL)", rc != 0 and ist is None and "format Print | Personalized Print | Digital File" in out, f"rc {rc}")
 rc, out, genv, ist = v2("CANCER_LEO:24x36", "Print", "11x14 in")
 kontrol("siparis_v2: Etsy olcusu farkli (bilinen FAIL)", rc != 0 and ist is None, f"rc {rc}")
 print("halka 2:3 + akis testi: %d FAIL" % len(HATA))

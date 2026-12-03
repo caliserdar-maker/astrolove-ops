@@ -31,7 +31,8 @@ ESIK_TON = 8.0          # 21 Kas (GOREV SIPARIS_HATTI_DIJITAL 2): tum goruntu ka
                         # altininda R - G > 60 olan piksel cok (olculdu: altinin yaklasik yarisi); olcum (sahte MB 11x14 onizleme): altin
                         # tonu p0.01 13.98, R - G > 60 olan altinda en dusuk 10.5; ton < 8 temiz goruntude 0 piksel, gomulu kirmizi noktalarin hepsi
                         # (1x1 dahil, altina degen dahil) yakalanir. Turuncu-kirmizi (ton >= 8) altindan ayrilamaz: kor alan (raporda).
-FORMATLAR = ("Digital File", "Print", "Digital, No Names")
+FORMATLAR = ("Digital File", "Print", "Digital, No Names", "Personalized Print")   # 4 Ara: Personalized Print = baski (Serdar)
+BASKI_FORMATLAR = ("Print", "Personalized Print")              # 100 MB siniri + kirmizi nokta baski kurali
 DIJITAL_FORMATLAR = ("Digital File", "Digital, No Names")      # 2 Ara: No Names dijital teslim (20 MB, kirmizi nokta dijital kurali)
 NONAME_FMT = "Digital, No Names"
 NONAME_MESAJ = "Two Signs, One Story"                           # siparis_v2_girdi.NONAME_MESAJ ile ayni (test esitligi denetler)
@@ -51,7 +52,7 @@ URETIM_KOSU = os.environ.get("URETIM_KOSU", "")                # verilirse SURE.
 
 def boyut_siniri(fmt):
     """19 Kas Serdar karar 1: baski (Print) dosyasi < 100 MB (Printful JPEG/PNG siniri), dijital teslim < 20 MB (Etsy). Bilinmeyen = 20 MB."""
-    return 100_000_000 if fmt == "Print" else 20_000_000
+    return 100_000_000 if fmt in BASKI_FORMATLAR else 20_000_000
 
 
 def olcu_oku(deger):
@@ -331,7 +332,7 @@ def main():
                        renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == s.get("renk_secim"),
                        olcu_ayni=olcu_oku(v.get("Size", "")) == s["olcu"],
                        format_gecerli=v.get("Format") in FORMATLAR and v.get("Format") == BEKLENEN_FORMAT)
-    oz["girdi"]["format"] = {"Digital File": "dijital", "Digital, No Names": "dijital", "Print": "baski"}.get(v.get("Format"), "bilinmiyor")
+    oz["girdi"]["format"] = {"Digital File": "dijital", "Digital, No Names": "dijital", "Print": "baski", "Personalized Print": "baski"}.get(v.get("Format"), "bilinmiyor")
     oz["girdi"]["PASS"] = bool(oz["girdi"]["kalem_sayisi"] == 1 and all(x for q, x in oz["girdi"].items() if q not in ("kalem_sayisi", "format")))
     # 2) teslim dosyasi: ad, piksel, dpi, 4:4:4, bayt
     d = {"var": teslim.exists(), "ad": teslim.name}

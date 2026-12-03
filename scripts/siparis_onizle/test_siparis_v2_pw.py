@@ -292,11 +292,11 @@ kontrol("Girdi: SIPARIS_IZI notu denetimlerden ONCE (set -e oncesi, ilk kontrol 
 
 
 def girdi(rk="MIDNIGHT_BLUE", mod="siparis_v2", receipt="900000001", fmt="Print", co="ARIES_TAURUS:16x24", color="Pure White", anahtar="k", lsf="OKUMA_1/",
-          kis_rid=900000001):
+          kis_rid=900000001, etsy_fmt="Print"):
     with tempfile.TemporaryDirectory() as t:
         d = Path(t)
         var = [dict(ad="Name under Aries", deger="TESTA"), dict(ad="Name under Taurus", deger="TESTB"), dict(ad="Your message", deger="Test message one"),
-               dict(ad="Color", deger=color), dict(ad="Size", deger="16x24 in"), dict(ad="Format", deger="Print")]
+               dict(ad="Color", deger=color), dict(ad="Size", deger="16x24 in"), dict(ad="Format", deger=etsy_fmt)]
         src = d / "drive" / "gdrive:ASTROLOVE" / "SIPARIS" / "900000001" / "OKUMA_1"; src.mkdir(parents=True)
         (src / "KISISEL.json").write_text(json.dumps({"receipt_id": kis_rid, "kalemler": [{"listing_id": 4570140539, "varyasyon": var}]}))
         (d / "olay.json").write_text(json.dumps({"inputs": {"receipt": receipt} if receipt else {}}))
@@ -314,7 +314,7 @@ rc, out, genv, ist, _ = girdi(rk="PURE_WHITE")
 kontrol("Girdi bilinen PASS: PURE_WHITE Print -> istek PURE_WHITE, RENK=PURE_WHITE, OLCU 16x24, iz 16 hex", rc == 0 and ist and ist["renk"] == "PURE_WHITE"
         and genv.get("RENK") == "PURE_WHITE" and genv.get("OLCU") == "16x24" and genv.get("TESLIM_TUR") == "baski" and len(iz(out) or "") == 16, f"{rc} {out[-400:]}")
 iz_pw = iz(out)
-for ad, kw, bek in (("PURE_WHITE Digital File", dict(rk="PURE_WHITE", fmt="Digital File"), "PURE_WHITE yalniz Print"),
+for ad, kw, bek in (("PURE_WHITE Digital File", dict(rk="PURE_WHITE", fmt="Digital File"), "PURE_WHITE yalniz baski"),
                     ("renk bos", dict(rk=""), "renk MIDNIGHT_BLUE | PURE_WHITE"), ("renk DEEP_BLACK", dict(rk="DEEP_BLACK"), "renk MIDNIGHT_BLUE | PURE_WHITE"),
                     ("MIDNIGHT_BLUE iken Etsy Pure White", dict(rk="MIDNIGHT_BLUE"), None), ("KISISEL receipt_id girdiyle ayni degil", dict(rk="PURE_WHITE", kis_rid=900000002), "KISISEL receipt_id girdiyle ayni degil"),
                     ("KISISEL receipt_id yok", dict(rk="PURE_WHITE", kis_rid=None), "KISISEL receipt_id girdiyle ayni degil"),
@@ -331,6 +331,23 @@ kontrol("Girdi bilinen PASS: KISISEL receipt_id metin \"900000001\" de ayni sayi
 rc, out, genv, ist, kis = girdi(rk="PURE_WHITE", mod="pw_ornek", receipt="", lsf="")
 kontrol("Girdi pw_ornek: receipt yok -> sahte KISISEL (TESTA / TESTB), Drive okunmaz, istek PURE_WHITE, iz 'yok'", rc == 0 and ist and ist["renk"] == "PURE_WHITE"
         and kis and kis["receipt_id"] is None and iz(out) == "yok", f"{rc} {out[-400:]}")
+
+# 4 Ara (Serdar): Etsy Format "Personalized Print" = baski (Print aynen kalir); dispatch format Etsy'deki ad AYNEN
+rc, out, genv, ist, _ = girdi(rk="PURE_WHITE", fmt="Personalized Print", etsy_fmt="Personalized Print")
+kontrol("Girdi bilinen PASS: Personalized Print (Etsy de Personalized Print) + PURE_WHITE -> TESLIM_TUR=baski, FMT aynen", rc == 0 and ist is not None
+        and genv.get("TESLIM_TUR") == "baski" and genv.get("FMT") == "Personalized Print" and genv.get("RENK") == "PURE_WHITE", f"{rc} {out[-300:]}")
+rc, out, genv, ist, _ = girdi(rk="MIDNIGHT_BLUE", color="Midnight Blue", fmt="Personalized Print", etsy_fmt="Personalized Print")
+kontrol("Girdi bilinen PASS: Personalized Print + MIDNIGHT_BLUE -> TESLIM_TUR=baski", rc == 0 and ist is not None and genv.get("TESLIM_TUR") == "baski", f"{rc} {out[-300:]}")
+for ad, kw, bek in (("dispatch Personalized Print, Etsy Print", dict(fmt="Personalized Print", etsy_fmt="Print"), None),
+                    ("dispatch Print, Etsy Personalized Print (bugunku FAIL)", dict(fmt="Print", etsy_fmt="Personalized Print"), None),
+                    ("Personalized Digital (hatta tanimsiz)", dict(fmt="Personalized Digital", etsy_fmt="Personalized Digital"), "::error::format Print | Personalized Print"),
+                    ("personalized print (kucuk harf)", dict(fmt="personalized print", etsy_fmt="personalized print"), "::error::format Print | Personalized Print")):
+    rc, out, genv, ist, _ = girdi(rk="PURE_WHITE", **kw)
+    kontrol(f"Girdi bilinen FAIL: {ad} -> cikis != 0, istek yok", rc != 0 and ist is None and (bek is None or bek in out), f"{rc} {out[-300:]}")
+import kesit_olcum as KO2  # noqa: E402
+kontrol("kesit_olcum: Personalized Print -> 100 MB (baski), Digital File / bilinmeyen -> 20 MB; FORMATLAR'da; DIJITAL_FORMATLAR'da DEGIL",
+        KO2.boyut_siniri("Personalized Print") == 100_000_000 == KO2.boyut_siniri("Print") and KO2.boyut_siniri("Digital File") == 20_000_000
+        and KO2.boyut_siniri("Personalized Digital") == 20_000_000 and "Personalized Print" in KO2.FORMATLAR and "Personalized Print" not in KO2.DIJITAL_FORMATLAR)
 
 # Kapilar
 KAPILAR = adim("Kapilar")
@@ -384,7 +401,7 @@ kontrol("Kapilar MB bilinen PASS: TUM_RC 0, HALKA_RC 00", genv.get("TUM_RC") == 
 YAZ = adim("Gizli V2 klasorune yaz")
 
 
-def yaz(mod, receipt, tum_rc="0", pwf_rc=0, renk="PURE_WHITE", eksik=()):
+def yaz(mod, receipt, tum_rc="0", pwf_rc=0, renk="PURE_WHITE", eksik=(), fmt="Print"):
     with tempfile.TemporaryDirectory() as t:
         d = Path(t); tmp = d / "tmp"
         for k_ in ("is", "out", "g"):
@@ -397,7 +414,7 @@ def yaz(mod, receipt, tum_rc="0", pwf_rc=0, renk="PURE_WHITE", eksik=()):
                 (tmp / f).parent.mkdir(parents=True, exist_ok=True); (tmp / f).write_text("x")
         (d / "olay.json").write_text(json.dumps({"inputs": {"receipt": receipt} if receipt else {}}))
         rc, out, genv, log = calis(YAZ, {"GITHUB_EVENT_PATH": str(d / "olay.json"), "MOD": mod, "TUM_RC": tum_rc, "OLCU": "16x24", "RENK": renk,
-                                         "FMT": "Print", "HALKA_RC": "00", "SAHTE_PWF_RC": str(pwf_rc)}, d)
+                                         "FMT": fmt, "HALKA_RC": "00", "SAHTE_PWF_RC": str(pwf_rc)}, d)
         yuk = sorted(str(p.relative_to(d / "drive")) for p in (d / "drive").rglob("*") if p.is_file()) if (d / "drive").exists() else []
         return rc, out, log, yuk
 
@@ -406,6 +423,8 @@ rc, out, log, yuk = yaz("siparis_v2", "900000001")
 kontrol("Yazim siparis_v2 PW PASS: teslim + onizleme + KESIT + siparis.json + HALKA_BILGI yuklenir (KONTROL /tmp/out'ta yok, cp dusmez)",
         rc == 0 and any(x.endswith(f"{KOKAD}_16x24.jpg") for x in yuk) and any("HALKA_BILGI/HALKA_KAPI_x.json" in x for x in yuk)
         and not any(x.endswith("/HALKA_KAPI_x.json") and "HALKA_BILGI" not in x for x in yuk), f"{rc} {yuk} {out[-300:]}")
+rc, out, log, yuk = yaz("siparis_v2", "900000001", fmt="Personalized Print")
+kontrol("Yazim siparis_v2 PW Personalized Print PASS: teslim yuklenir, cikis 0", rc == 0 and any(x.endswith(f"{KOKAD}_16x24.jpg") for x in yuk), f"{rc} {yuk}")
 rc, out, log, yuk = yaz("siparis_v2", "900000001", renk="MIDNIGHT_BLUE")
 kontrol("Yazim siparis_v2 MB PASS (regresyon): HALKA_KAPI json + KONTROL /tmp/out'tan yuklenir", rc == 0 and any(x.endswith("/HALKA_KAPI_x.json") for x in yuk)
         and any(x.endswith("/KONTROL_x.jpg") for x in yuk), f"{rc} {yuk} {out[-300:]}")
