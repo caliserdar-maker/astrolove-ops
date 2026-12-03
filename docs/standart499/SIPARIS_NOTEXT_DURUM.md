@@ -1,5 +1,26 @@
 # No Names siparisi: mesajsiz (_NoText), DURUM (3 Ara 2026 15:00 TR; dispatch YOK)
 
+**15:30 TR: DENGELI MESAJSIZ ORNEK (Serdar 15:06 "dengelensin"): kosu 47104750238; DUR, inceleme YUKSEK (karar Serdar).**
+- Gizli Drive: `OFIS/GALERI_YENI_ALTIN/NOTEXT_ORNEK/47104750238/{Y600,Y300,M600}/ORNEK_<..>_AstroLoveArt_Aquarius_Pisces_8x10.jpg` + `_Preview.jpg`.
+  Dal: `docs/standart499/NOTEXT_ORNEK_47104750238/ORNEK_Y600_Y300_M600_yanyana.jpg`.
+- Bosluk (2:3 ana kopya, uretim logu): icerik 1544..7971; kaydir_dy 642 -> ust 2186 px, alt 2187 px (fark 1 px = %0.01).
+  8x10 olcum betigi gecersiz: altin yildizlari icerik saydi (ust 0 px). Duzeltilmeli.
+- Kapilar (Y600, Y300):
+  - a b c d e g h i PASS. a: ana_ort 0.471, dis_ort 0.442. c: ara 600 / 300.
+  - Kesit PASS, halka 00.
+- M600 (mesajli varsayilan) degismedi: kaydir_dy yok, kapilar PASS.
+- Testler: siparis_onizle 12/12 rc 0, test_kapi_mesajsiz yeni (ORTA 2), mutasyonlar FAIL; dal CI 47104741970 success. PR #72 head f5b6e0b8.
+- **Inceleme 2. tur YUKSEK: ayna dolgusu.** Ust bosalan 642 satir (8x10'da ~178 px) aynayla doldu.
+  - Zemin egimi y=642'de kirilir: en koyu ust kenar ters doner.
+  - Yildizlar y=642'ye gore simetrik ciftler olur.
+  - Kapi a referansi da ayni aynayla kaydirildigi icin kusuru gormez; baska kapi da gormez.
+  - Kontrast x4 ust bant: `Y600_ust_bant_kontrast_x4.jpg`.
+- Secenekler (yontem degisikligi, Serdar karari):
+  - (1) Ust bandi yildizsiz duz zeminle doldur.
+  - (2) Motor zemin merkezini dy kaydirip ogeleri motordan once kaydir (dogal zemin + yildiz; kapi a dis bolgesi yeniden olculur).
+  - (3) Bu hali goz kontroluyle kabul.
+  - Oneri (2).
+
 ## Ornek (sentetik, icerik siparisle ayni)
 Kosu 47100128646. Gizli Drive:
 - 600 px: `OFIS/GALERI_YENI_ALTIN/NOTEXT_ORNEK/47100128646/Y600/ORNEK_Y600_AstroLoveArt_Aquarius_Pisces_8x10.jpg`
