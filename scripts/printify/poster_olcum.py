@@ -33,7 +33,7 @@ import kolye_katalog as K  # noqa: E402  (istek / maskeleme / yaz / log ortak; i
 AZAMI_ADAY = 60
 AZAMI_TAHMIN = 600
 SAGLAYICI_BASI = 3          # variants + shipping v1 + print_providers/{id} (tekil)
-V2_BASI = 4                 # v2 shipping listesi + yontem basina detay (tahmin; yontem sayisi API'den)
+V2_BASI = 7                 # v2 shipping listesi + en cok 6 yontem detayi (ust sinir)
 ZORUNLU = {282: "Matte Vertical Posters"}
 HEDEF_IN = (16.0, 24.0)
 TOL_IN = 0.25
@@ -48,7 +48,7 @@ DISLA_RX = re.compile(r"\bframed?\b|\bframes\b|\bcanvas\b|\bhangers?\b|\bmagnet|
                       r"\bpuzzles?\b|\bnotebooks?\b|\bjournals?\b|\bmugs?\b|\bshirts?\b|\bbags?\b|\bphone\s+cases?\b|\bornaments?\b|"
                       r"\btiles?\b|\bglass\b|\bslate\b|\bplaques?\b|\bpanels?\b|\bblankets?\b|\bpillows?\b|\btowels?\b", re.I)
 SAYI = r"(\d+(?:[.,]\d+)?)"
-BIRIM = r"(cm|mm|ft\b|feet\b|in\.|in\b|inch(?:es)?\b|''|[\"″”]|')?"
+BIRIM = r"(cm|mm|ft\b|feet\b|in\.|in\b|-?inch(?:es)?\b|''|’’|‘‘|[\"″”]|'|’)?"
 BOY_RX = re.compile(SAYI + r"\s*" + BIRIM + r"\s*[x×X]\s*" + SAYI + r"\s*" + BIRIM)
 KAGIT_RX = re.compile(r"matte?|glossy|gloss|satin|semi[- ]?gloss|lustre|luster|silk|fine art|archival|museum|cotton|acid[- ]free|"
                       r"\b\d{2,3}\s*(?:gsm|g/m2|g/m²|g)\b|\b\d{2,3}\s*lb\b|\bwhite\b|bright|natural|cream|enhanced|premium|giclee|giclée|"
@@ -173,7 +173,7 @@ def _carpan(b):
         return 1 / 2.54
     if b == "mm":
         return 1 / 25.4
-    if b in ("ft", "feet", "'"):
+    if b in ("ft", "feet", "'", "’"):
         return 12.0
     return 1.0
 
@@ -187,7 +187,7 @@ def boy_in(metin):
     birim = (m.group(4) or m.group(2) or "").lower()
     c = _carpan(birim)
     a, b = a * c, b * c
-    ad = {"cm": "cm", "mm": "mm", "ft": "ft", "feet": "ft", "'": "ft"}.get(birim, "in" if birim else "yok")
+    ad = {"cm": "cm", "mm": "mm", "ft": "ft", "feet": "ft", "'": "ft", "’": "ft"}.get(birim, "in" if birim else "yok")
     return ((a, b), ad) if a > 0 and b > 0 else (None, None)
 
 
@@ -234,32 +234,46 @@ def de_kargo(s1, vid):
 
 
 def de_v2(ham, bid, pid, vid):
-    """v2 yontem dosyalarindan DE + variantId: 'yontem: ilk/ek para, handlingTime from-to'. Okunmadiysa neden."""
+    """v2 yontem dosyalarindan DE (yoksa REST_OF_THE_WORLD) + variantId -> (metin, hata_var). Gercek kayit (9 Kas, bp_778_pp_48 standard):
+    ust anahtar yalniz 'data', variantId int, ulke kodlari arasinda REST_OF_THE_WORLD. links / meta (sayfalama) gorulurse 'sayfali' + hata."""
     if not (ham / f"bp_{bid}_pp_{pid}_shipping_v2.json").exists():
-        return "v2 okunmadi"
+        return "v2 okunmadi", False
     s2 = K.jy(ham, f"bp_{bid}_pp_{pid}_shipping_v2.json")
     if hata_mi(s2):
-        return f"v2 API hata {s2.get('_hata')}"
-    out = []
+        return f"v2 API hata {s2.get('_hata')}", True
+    if not isinstance(s2, dict) or not isinstance(s2.get("data"), list):
+        return "v2 bicim farkli (data yok)", True
+    out, hata = [], False
     for f in sorted(ham.glob(f"bp_{bid}_pp_{pid}_shipping_v2_*.json")):
         yk = f.stem.split("shipping_v2_", 1)[1]
         j = K.jy(ham, f.name)
-        if hata_mi(j):
-            out.append(f"{yk}: API hata {j.get('_hata')}")
+        if hata_mi(j) or not isinstance(K.sozluk(j).get("data"), list):
+            out.append(f"{yk}: " + (f"API hata {j.get('_hata')}" if hata_mi(j) else "bicim farkli (data yok)"))
+            hata = True
             continue
-        sat = set()
-        for dd in K.liste(K.sozluk(j).get("data")):
+        sayfa = K.sozluk(j.get("links")).get("next") or K.sozluk(j.get("meta")).get("next") or K.sozluk(j.get("meta")).get("last_page") not in (None, 1)
+        bul = {"DE": set(), "REST_OF_THE_WORLD": set()}
+        for dd in K.liste(j.get("data")):
             at = K.sozluk(dd.get("attributes"))
             cc = at.get("country")
             cc = K.sozluk(cc).get("code") if isinstance(cc, dict) else cc
-            if cc != ULKE or (at.get("variantId") is not None and at.get("variantId") != vid):
+            if cc not in bul or (at.get("variantId") is not None and str(at.get("variantId")) != str(vid)):
                 continue
             sc = K.sozluk(at.get("shippingCost"))
             fi, ai, ht = K.sozluk(sc.get("firstItem")), K.sozluk(sc.get("additionalItems")), K.sozluk(at.get("handlingTime"))
             yuz = lambda x: f"{x / 100:g}" if isinstance(x, (int, float)) else YOK
-            sat.add(f"{yuz(fi.get('amount'))}/{yuz(ai.get('amount'))} {fi.get('currency') or ''} handlingTime {ht.get('from')}-{ht.get('to')} gun")
-        out.append(f"{yk}: " + (" | ".join(sorted(sat)) if sat else "DE yok"))
-    return "; ".join(out) or "v2 yontem yok"
+            bul[cc].add(f"{yuz(fi.get('amount'))}/{yuz(ai.get('amount'))} {fi.get('currency') or ''} handlingTime {ht.get('from')}-{ht.get('to')} gun")
+        if bul["DE"]:
+            m = " / ".join(sorted(bul["DE"]))
+        elif bul["REST_OF_THE_WORLD"]:
+            m = "REST_OF_THE_WORLD " + " / ".join(sorted(bul["REST_OF_THE_WORLD"]))
+        else:
+            m = "DE yok"
+        if sayfa:
+            m += " (SAYFALI: yalniz ilk sayfa okundu)"
+            hata = True
+        out.append(f"{yk}: {m}")
+    return ("; ".join(out) or "v2 yontem yok"), hata
 
 
 def kagit_ipucu(bp):
@@ -298,7 +312,7 @@ def satir_kur(ham, bid, bp, pid, ptitle, yer, v, wh, birim, sec, s1):
         r.update({"ph_oran": YOK, "ref_oran": f"{REF_PX[0] / REF_PX[1]:.4f}", "oran_fark_yuzde": YOK, "olcek_kisa": YOK, "olcek_uzun": YOK,
                   "dpi_hesap": YOK, "tasma_px_300_hesap": YOK, "ph_dikey_ref_ile": YOK})
     r.update(de_kargo(s1, v.get("id")))
-    r["de_v2"] = de_v2(ham, bid, pid, v.get("id"))
+    r["de_v2"], r["_v2_hata"] = de_v2(ham, bid, pid, v.get("id"))
     return r
 
 
@@ -337,7 +351,7 @@ def rapor(cikti):  # noqa: C901
                 yok_satir.append({**taban, "varyant_sayisi": "-", "neden": "variants okunmadi (kosu yarida)" if vj is None else
                                   (f"variants API hata {vj.get('_hata')}" if hata_mi(vj) else "variants bicim farkli (variants listesi yok)")})
                 continue
-            if s1 is None or hata_mi(s1):
+            if s1 is None or hata_mi(s1) or not isinstance(s1, dict) or "profiles" not in s1:
                 hata += 1
             vs = K.liste(vj.get("variants"))
             bv = []
@@ -357,8 +371,12 @@ def rapor(cikti):  # noqa: C901
             if not hedef:
                 yok_satir.append({**taban, "varyant_sayisi": len(vs), "neden": "16x24 ve 2:3 boy yok" if vs else "varyant yok (bos liste)"})
                 continue
+            if info is None or hata_mi(info):
+                hata += 1
             for v, wh, b in sorted(hedef, key=lambda x: (x[1][0] > x[1][1], x[0].get("id") or 0)):
-                satir.append(satir_kur(ham, bid, bp, pid, p.get("title"), yer, v, wh, b, sec, s1))
+                r = satir_kur(ham, bid, bp, pid, p.get("title"), yer, v, wh, b, sec, s1)
+                hata += r.pop("_v2_hata")
+                satir.append(r)
     SA = ["blueprint_id", "blueprint", "marka", "model", "kagit_ipucu", "saglayici_id", "saglayici", "konum", "secim", "varyant_id", "varyant",
           "secenekler", "boy_in", "birim", "yon", "stok", "konum_ph", "ph_w", "ph_h", "placeholder_tum", "baski_yontemi", "ph_ek_alan",
           "varyant_ek_alan", "ph_oran", "ref_oran", "oran_fark_yuzde", "olcek_kisa", "olcek_uzun", "dpi_hesap", "tasma_px_300_hesap",
@@ -375,6 +393,7 @@ def rapor(cikti):  # noqa: C901
          f"Aday blueprint {len(a)}. Referans dosya {REF_PX[0]}x{REF_PX[1]} px (olcu.py:18).",
          f"API HATASI / YARIM OKUMA: {hata} (0 degilse tablo eksik; POSTER_YOK.csv neden sutunu). v2 butce yuzunden atlanan cift: "
          f"{len(v2_atl) if isinstance(v2_atl, list) else 'okunmadi'}.",
+         "konum = saglayicinin API location adresi (ulke, bolge, sehir); uretim ulkesi API'de ayri alan olarak YOK. "
          "ph = placeholder (API). dpi_hesap / tasma_px_300_hesap API alani DEGIL (px / inc; px - 300 x inc). DE kargo v1 profil (sent/100). "
          "de_v2: v2 yontem dosyasi DE + variantId, handlingTime API adi (gun).",
          "", "| bp | blueprint | pp | saglayici | konum | secim | varyant | boy (in) | yon | ph px | oran fark % | olcek k/u | dpi (hesap) | "

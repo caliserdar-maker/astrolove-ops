@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """kolye-arastirma.yml (dal printify-poster-olcum) printify isi kabuk testi. AG YOK: rclone sahte (PATH); oku adimi sahte poster_olcum.py
 ile (kopya agac), rapor adimi GERCEK poster_olcum.py ile (rapor ag kullanmaz; ham veri test_poster_olcum sahte Printify'indan uretilir).
-Adimlar GitHub varsayilan kabuguyla (bash -e) kosar; Python alt sureclerinde ag kapali (sitecustomize; -I'li cagrida yuklenmez: oku sahte).
+Adimlar GitHub varsayilan kabuguyla (bash -e) kosar; adimlardaki python3 alt sureclerinde ag kapali (PYTHONPATH sitecustomize; yuklendigi
+test edilir). -I'li cagrilarda sitecustomize yuklenmez: oku sahte betik (ag kodu yok), rapor gercek betik (ag kodu yok, yalniz dosya okur).
 Bilinen PASS: anahtar okunur (maskeli, GITHUB_ENV), temiz cikti Drive'a (sahte) yazilir, ham katalogdaki "Ring Bearer" Drive'i durdurmaz,
 gercek rapor tablosu uretilir, pazar (Etsy) isi if: false, Rapor ve Drive if: always(), anahtar diske (sir json) yazilmaz.
 Bilinen FAIL: anahtar yok (rclone 3) -> is FAIL; logda anahtar -> satir engellenir, cikis 97; ciktida anahtar -> Drive'a yazilmaz;
@@ -106,10 +107,15 @@ def ortam(oku_cikti="normal satir\n", oku_kod=0, rclone_cat=None, ham_ekle=True)
                               "if [ \"$1\" = cat ]; then " + cat + "; fi\n"
                               "if [ \"$1\" = copy ]; then mkdir -p \"$DRIVE\" && cp -r \"$2\" \"$DRIVE/kopya\" && echo \"$3\" > \"$DRIVE/hedef\"; fi\n")
     (b / "rclone").chmod((b / "rclone").stat().st_mode | stat.S_IEXEC)
+    ag = d / "_ag"                       # bash adimlarindaki python alt surecleri (sir_koru, satir ici): ag kapali
+    ag.mkdir()
+    (ag / "sitecustomize.py").write_text("import socket, sys\ndef _y(*a, **k):\n    raise AssertionError('ag')\n"
+                                         "socket.socket.connect = _y\nsocket.create_connection = _y\nsocket.getaddrinfo = _y\n"
+                                         "open(" + repr(str(d / "_ag_yuklendi")) + ", 'a').write('1')\n")
     (d / "_rt").mkdir()
     (d / "_home").mkdir()
     env = dict(os.environ, PATH=f"{b}:{os.environ['PATH']}", DRIVE=str(d / "_drive"), GITHUB_ENV=str(d / "_env"), HOME=str(d / "_home"),
-               RUNNER_TEMP=str(d / "_rt"), GITHUB_STEP_SUMMARY=str(d / "_ozet"),
+               RUNNER_TEMP=str(d / "_rt"), GITHUB_STEP_SUMMARY=str(d / "_ozet"), PYTHONPATH=str(ag),
                RCLONE_CONF_B64="W2dkcml2ZV0KdHlwZSA9IGRyaXZlCg==", GOOGLE_CLIENT_SECRET="")
     env.pop("PRINTIFY_API_KEY", None)
     return d, env
@@ -168,6 +174,7 @@ def main():  # noqa: C901
     kontrol("temiz: log dosyasinda add-mask / anahtar yok, OZET var", "normal satir" in log and "OZET poster" in log and "::add-mask::" not in log
             and ANAHTAR not in log)
     kontrol("ham katalogda 'Ring Bearer' / 'password:' Drive'i durdurmaz", r3.returncode == 0)
+    kontrol("bash adimlarindaki python alt surecleri ag kapali (sitecustomize yuklendi)", (d / "_ag_yuklendi").exists())
     kontrol("temiz: Drive hedefi kosu_123_1", (d / "_drive" / "hedef").read_text().strip().endswith("PRINTIFY_OLCUM_20261204/kosu_123_1")
             if (d / "_drive" / "hedef").exists() else False)
     shutil.rmtree(d / "_drive", ignore_errors=True)

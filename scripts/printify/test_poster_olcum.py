@@ -198,7 +198,7 @@ def birim_testleri():
     beklenen = {'16″ x 24″': ((16, 24), "in"), '16" x 24" / Matte': ((16, 24), "in"), "16x24": ((16, 24), "yok"),
                 '16 in. x 24 in.': ((16, 24), "in"), "16 x 24 inch": ((16, 24), "in"), "40cm x 60cm": ((15.75, 23.62), "cm"),
                 "40 cm x 60 cm": ((15.75, 23.62), "cm"), "61cm x 41cm": ((24.02, 16.14), "cm"), "40x60 cm": ((15.75, 23.62), "cm"),
-                "2 x 3 ft": ((24, 36), "ft"), "40 cm x 60": ((15.75, 23.62), "cm"), '16" x 24': ((16, 24), "in"), "A2": (None, None), "One Size": (None, None), "406 mm x 610 mm": ((15.98, 24.02), "mm")}
+                "2 x 3 ft": ((24, 36), "ft"), "16’’ x 24’’": ((16, 24), "in"), "16-inch x 24-inch": ((16, 24), "in"), "40 cm x 60": ((15.75, 23.62), "cm"), '16" x 24': ((16, 24), "in"), "A2": (None, None), "One Size": (None, None), "406 mm x 610 mm": ((15.98, 24.02), "mm")}
     ok = True
     for metin, (wh, b) in beklenen.items():
         g, gb = P.boy_in(metin)
@@ -283,7 +283,7 @@ def main():  # noqa: C901
         kontrol("MD tablo + API HATASI 0", "| 282 |" in md and "API HATASI / YARIM OKUMA: 0" in md)
 
         # FAIL: API hatalari gorunur (variants 500, shipping 404, 1220 print_providers 404)
-        sifirla(Sahte(kod_yol={r"/282/print_providers/2/variants\.json$": 404, r"/282/print_providers/1/shipping\.json$": 404,
+        sifirla(Sahte(kod_yol={r"/282/print_providers/2/variants\.json$": 404, r"/v1/catalog/blueprints/282/print_providers/1/shipping\.json$": 404,
                                r"/1220/print_providers\.json$": 404}))
         kod, _ = kos(P.oku, td / "e2" / "ham")
         kod, _ = kos(P.rapor, td / "e2")
@@ -302,7 +302,8 @@ def main():  # noqa: C901
         (hm / "bp_903_pp_1_variants.json").write_text(json.dumps({"items": []}))
         (hm / "bp_282_pp_2_shipping_v1.json").write_text(json.dumps({"shipping": []}))
         kod, _ = kos(P.rapor, td / "c")
-        kontrol("bicim farkli: variants -> POSTER_YOK nedeni, shipping -> de_not, cikis 3", kod == 3 and
+        kontrol("bicim farkli: variants -> POSTER_YOK nedeni, shipping -> de_not, cikis 3, MD hata 2 (ikisi de sayilir)", kod == 3 and
+                "API HATASI / YARIM OKUMA: 2 " in (td / "c" / "POSTER_OLCUM.md").read_text() and
                 any(r["neden"] == "variants bicim farkli (variants listesi yok)" for r in satirlar(td / "c" / "POSTER_YOK.csv")) and
                 any(r["de_not"] == "bicim farkli (profiles yok)" for r in satirlar(td / "c" / "POSTER_OLCUM.csv")))
         # FAIL: yarim kosu (variants dosyasi yok)
@@ -310,6 +311,34 @@ def main():  # noqa: C901
         kos(P.rapor, td / "c")
         kontrol("yarim kosu: 'variants okunmadi (kosu yarida)'", any(r["neden"] == "variants okunmadi (kosu yarida)"
                                                                      for r in satirlar(td / "c" / "POSTER_YOK.csv")))
+        # v2: string variantId, ROW yedegi, sayfalama isareti, v2 500 sayilir
+        hm = td / "c" / "ham"
+        (hm / "bp_903_pp_1_variants.json").write_text(json.dumps({"variants": varyantlar(903, 1)}))
+        (hm / "bp_282_pp_2_shipping_v1.json").write_text(json.dumps(kargo(282, 2)))
+        kod, _ = kos(P.rapor, td / "c")
+        kontrol("onarilan ham -> rapor cikis 0 (bicim farkli shipping v1 sayiliyordu)", kod == 0)
+        st = json.loads((hm / "bp_282_pp_1_shipping_v2_standard.json").read_text())
+        for x in st["data"]:
+            x["attributes"]["variantId"] = str(x["attributes"]["variantId"])
+        (hm / "bp_282_pp_1_shipping_v2_standard.json").write_text(json.dumps(st))
+        ex = {"data": [{"attributes": {"country": {"code": "REST_OF_THE_WORLD"}, "variantId": 2, "handlingTime": {"from": 9, "to": 15},
+                                       "shippingCost": {"firstItem": {"amount": 3000, "currency": "USD"}, "additionalItems": {"amount": 500, "currency": "USD"}}}}]}
+        (hm / "bp_282_pp_1_shipping_v2_express.json").write_text(json.dumps(ex))
+        kod, _ = kos(P.rapor, td / "c")
+        d2 = next(r for r in satirlar(td / "c" / "POSTER_OLCUM.csv") if r["varyant_id"] == "2")
+        kontrol("v2: string variantId eslesir; DE yoksa REST_OF_THE_WORLD yedegi", "standard: 11.9/2.49 USD handlingTime 4-8 gun" in d2["de_v2"]
+                and "express: REST_OF_THE_WORLD 30/5 USD handlingTime 9-15 gun" in d2["de_v2"] and kod == 0)
+        ex["links"] = {"next": "https://api.printify.com/x?page=2"}
+        (hm / "bp_282_pp_1_shipping_v2_express.json").write_text(json.dumps(ex))
+        kod, _ = kos(P.rapor, td / "c")
+        d2 = next(r for r in satirlar(td / "c" / "POSTER_OLCUM.csv") if r["varyant_id"] == "2")
+        kontrol("v2 sayfali yanit isaretlenir ve hata sayilir", "SAYFALI" in d2["de_v2"] and kod == 3)
+        sifirla(Sahte(kod_yol={r"/v2/catalog/blueprints/282/print_providers/1/shipping\.json$": 500}))
+        kos(P.oku, td / "v5" / "ham")
+        kod, _ = kos(P.rapor, td / "v5")
+        kontrol("v2 500 -> de_v2 'v2 API hata 500', cikis 3, MD hata 2 (v2 x iki 16x24 varyanti)",
+                kod == 3 and any(r["de_v2"] == "v2 API hata 500" for r in satirlar(td / "v5" / "POSTER_OLCUM.csv"))
+                and "API HATASI / YARIM OKUMA: 2" in (td / "v5" / "POSTER_OLCUM.md").read_text())
         # FAIL: zorunlu 282 yok
         sifirla(Sahte(bps=[b for b in BPS if b["id"] != 282]))
         kod, _ = kos(P.oku, td / "z2" / "ham")
