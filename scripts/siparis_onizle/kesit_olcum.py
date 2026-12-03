@@ -46,12 +46,12 @@ def ilan_cifti(lid):
         if str(r["listing_id"]).strip() == str(lid or "").strip():
             return r["cift"].strip().upper()
     return ""
-BEKLENEN_FORMAT = os.environ.get("BEKLENEN_FORMAT", "Print")   # siparis turu: baski siparisinde yalniz "Print" gecer (inceleme LOW 6)
+BEKLENEN_FORMAT = os.environ.get("BEKLENEN_FORMAT", "Print")   # siparis turu: Etsy Format bu degere AYNEN esit olmali (inceleme LOW 6; 4 Ara Personalized Print)
 URETIM_KOSU = os.environ.get("URETIM_KOSU", "")                # verilirse SURE.json kosu no ayni olmali (eski klasor dosyasi karismasin)
 
 
 def boyut_siniri(fmt):
-    """19 Kas Serdar karar 1: baski (Print) dosyasi < 100 MB (Printful JPEG/PNG siniri), dijital teslim < 20 MB (Etsy). Bilinmeyen = 20 MB."""
+    """19 Kas Serdar karar 1: baski (BASKI_FORMATLAR: Print, Personalized Print) dosyasi < 100 MB (Printful JPEG/PNG siniri), dijital teslim < 20 MB (Etsy). Bilinmeyen = 20 MB."""
     return 100_000_000 if fmt in BASKI_FORMATLAR else 20_000_000
 
 
@@ -332,7 +332,7 @@ def main():
                        renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == s.get("renk_secim"),
                        olcu_ayni=olcu_oku(v.get("Size", "")) == s["olcu"],
                        format_gecerli=v.get("Format") in FORMATLAR and v.get("Format") == BEKLENEN_FORMAT)
-    oz["girdi"]["format"] = {"Digital File": "dijital", "Digital, No Names": "dijital", "Print": "baski", "Personalized Print": "baski"}.get(v.get("Format"), "bilinmiyor")
+    f_ = v.get("Format"); oz["girdi"]["format"] = "baski" if f_ in BASKI_FORMATLAR else ("dijital" if f_ in DIJITAL_FORMATLAR else "bilinmiyor")
     oz["girdi"]["PASS"] = bool(oz["girdi"]["kalem_sayisi"] == 1 and all(x for q, x in oz["girdi"].items() if q not in ("kalem_sayisi", "format")))
     # 2) teslim dosyasi: ad, piksel, dpi, 4:4:4, bayt
     d = {"var": teslim.exists(), "ad": teslim.name}

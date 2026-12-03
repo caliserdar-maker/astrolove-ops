@@ -209,7 +209,7 @@ Koordinator (2 Eki)
 ## SIPARIS BASLANGIC KAPISI (21 Kas 2026; GOREV_CEO_DENETIM_SIPARIS_HATTI_DIJITAL 3; hepsi EVET olmadan dispatch yok)
 
 Gecerli yol: MIDNIGHT_BLUE siparisinde baski VE dijital `siparis-yardimci.yml mod=siparis_v2` (format = Etsy'deki Format).
-PURE_WHITE (4 Ara 2026, Secenek A; Merge Serdar'in): yalniz Print, `siparis_v2` + `renk=PURE_WHITE`. Uretim ve kapi onayli 9 Eki PW yolu
+PURE_WHITE (4 Ara 2026, Secenek A; Merge Serdar'in): yalniz baski (Print | Personalized Print), `siparis_v2` + `renk=PURE_WHITE`. Uretim ve kapi onayli 9 Eki PW yolu
 (motor d2b414ee `db_pw_uret.py` + `kapi_db_pw.py`, HALKA_DUZELT kapali) -> `pw_duzenle.py` -> ayni kesit / kirmizi nokta / onizleme / yazim.
 PW HALKA KARARI ACIK (Serdar karari bekliyor; inceleme 4 Ara YUKSEK 1): PW'de karar KAPI g (motor halka sigma 8 <= 0.10, kose kutulari);
 mavi kanal `halka_kapi` (kodlama bandi + 0.10 tavan) PW'de kodlama oncesi kaynak olmadigi icin uygulanamaz, yalniz BILGI (`HALKA_BILGI/`).
@@ -222,7 +222,7 @@ Asagidaki TEST 4 kapisi (1 Eki, "5 PDF" bitti tanimi) ESKIDIR; yalniz tarih kayd
       dispatch girdisine YAZILMAZ (siparis_v2 Etsy okumasindan okur, ilk is maskeler).
 - [ ] Yol ve renk: Format "Print" -> `format=Print`; "Personalized Print" (4 Ara, Serdar; Etsy'deki yeni ad) -> `format=Personalized Print` (baski); "Digital File" -> `format=Digital File`; "Digital, No Names" -> `format=Digital, No Names`
       (2 Ara: Etsy isim / mesaj alanlari yok ya da bos, cift ilan no'dan (pod78_ids.csv); uretim = burc adlari + "Two Signs, One Story"; yalniz
-      kapi a ana_ort asiminda YALNIZ_KONTROL_ onekli dosya, teslim YOK) (Etsy okumasiyla ayni olmali, siparis_v2_girdi denetler). Renk girdisi `renk` = Etsy Color: MIDNIGHT_BLUE, ya da PURE_WHITE (yalniz Print; yukaridaki PW halka karari acik). Diger renkler siparis_v2'de YOK: `siparis-giris` (eski kapilar; 1:1 kesit / kirmizi nokta yok) -> Acik is.
+      kapi a ana_ort asiminda YALNIZ_KONTROL_ onekli dosya, teslim YOK) (Etsy okumasiyla ayni olmali, siparis_v2_girdi denetler). Renk girdisi `renk` = Etsy Color: MIDNIGHT_BLUE, ya da PURE_WHITE (yalniz baski: Print | Personalized Print; PW halka karari 4 Ara Serdar: KAPI g yeterli). Diger renkler siparis_v2'de YOK: `siparis-giris` (eski kapilar; 1:1 kesit / kirmizi nokta yok) -> Acik is.
 - [ ] YALNIZ PURE_WHITE: `mod=pw_ornek` (sahte) kosusu PASS ve olcumu Merkez'de; Serdar'in PW halka karari (KAPI g ile yetinilir mi)
       oturumda ACIK yazili. Ikisi yoksa HAYIR (dispatch yok). MIDNIGHT_BLUE siparisinde bu madde "uygulanmaz".
 - [ ] Olcu: `docs/OLCU_TABLOSU.md`'de var. Dijitalde olcunun kodlamasi `halka_kodla.DIJITAL_KODLAMA`'da var (yoksa q100; 20 MB'i asarsa

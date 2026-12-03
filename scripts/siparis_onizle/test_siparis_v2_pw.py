@@ -338,8 +338,8 @@ kontrol("Girdi bilinen PASS: Personalized Print (Etsy de Personalized Print) + P
         and genv.get("TESLIM_TUR") == "baski" and genv.get("FMT") == "Personalized Print" and genv.get("RENK") == "PURE_WHITE", f"{rc} {out[-300:]}")
 rc, out, genv, ist, _ = girdi(rk="MIDNIGHT_BLUE", color="Midnight Blue", fmt="Personalized Print", etsy_fmt="Personalized Print")
 kontrol("Girdi bilinen PASS: Personalized Print + MIDNIGHT_BLUE -> TESLIM_TUR=baski", rc == 0 and ist is not None and genv.get("TESLIM_TUR") == "baski", f"{rc} {out[-300:]}")
-for ad, kw, bek in (("dispatch Personalized Print, Etsy Print", dict(fmt="Personalized Print", etsy_fmt="Print"), None),
-                    ("dispatch Print, Etsy Personalized Print (bugunku FAIL)", dict(fmt="Print", etsy_fmt="Personalized Print"), None),
+for ad, kw, bek in (("dispatch Personalized Print, Etsy Print", dict(fmt="Personalized Print", etsy_fmt="Print"), '"format_ayni": false'),
+                    ("dispatch Print, Etsy Personalized Print (bugunku FAIL)", dict(fmt="Print", etsy_fmt="Personalized Print"), '"format_ayni": false'),
                     ("Personalized Digital (hatta tanimsiz)", dict(fmt="Personalized Digital", etsy_fmt="Personalized Digital"), "::error::format Print | Personalized Print"),
                     ("personalized print (kucuk harf)", dict(fmt="personalized print", etsy_fmt="personalized print"), "::error::format Print | Personalized Print")):
     rc, out, genv, ist, _ = girdi(rk="PURE_WHITE", **kw)
