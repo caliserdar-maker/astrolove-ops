@@ -9,7 +9,7 @@ name: kolye-arastirma
 # Cikti yalniz Drive: TEMP/KOLYE_<run_id>_pazar/ ve TEMP/KOLYE_<run_id>_printify/ (--immutable). Dala commit YOK. Zamanlama YOK.
 # DAL printify-poster-olcum (Serdar 4 Ara 2026 "basla"; KARARLAR_20261204_160): bu dalda pazar (Etsy) isi KAPALI (if: false);
 # printify isi kolye yerine scripts/printify/poster_olcum.py kosar (yalniz GET /catalog). main'deki dosya dal ref'iyle dispatch edilir
-# (SIPARIS_DERSLER ders 49). Cikti Drive TEMP/PRINTIFY_OLCUM_20261204/kosu_<run_id>/ (--immutable). Siparis verisi YOK.
+# (SIPARIS_DERSLER ders 49). Cikti Drive TEMP/PRINTIFY_OLCUM_20261204/kosu_<run_id>_<deneme>/ (--immutable). Siparis verisi YOK.
 on:
   workflow_dispatch: {}
 permissions:
@@ -90,8 +90,9 @@ jobs:
 
   printify:
     runs-on: ubuntu-latest
-    # Etsy disi is, kilit yok (pazar isi kapali). En cok 600 HTTP gonderimi x 0,65 sn ~ 6,5 dk (+ 429 bekleme) -> 20 dk sinir.
-    timeout-minutes: 20
+    # Etsy disi is, kilit yok (pazar isi kapali). En cok 600 HTTP gonderimi x (0,65 sn bekleme + yanit suresi; olculmedi) + 429 bekleme
+    # -> 30 dk sinir (tahmin; 1 sn yanitta ~16,5 dk).
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -141,8 +142,6 @@ jobs:
           fi
           echo "::add-mask::$K"
           echo "PRINTIFY_API_KEY=$K" >> "$GITHUB_ENV"
-          # sir_koru tara icin anahtar dosyasi (runner gecici dizini, 600; son adimda silinir; _out disinda)
-          K="$K" python3 -c "import json, os, sys; json.dump({'printify_api_key': os.environ['K']}, open(sys.argv[1], 'w'))" "$RUNNER_TEMP/pfy_sir.json"
           echo "Printify anahtari okundu (maskeli)"
       - name: Katalog oku (yalniz GET)
         run: |
@@ -156,8 +155,10 @@ jobs:
           if [ "${ps[1]}" != 0 ]; then echo "::error::sir_koru tee cikis ${ps[1]}"; k=97; fi
           echo "::notice::oku cikis $k"; exit $k
       - name: Rapor (ag yok)
+        if: always()             # oku yarida DUR verse de (429 / istek siniri) eldeki ham veriden tablo; ham yoksa atlanir
         run: |
           set -uo pipefail
+          [ -f _out/ham/_adaylar.json ] || { echo "ham veri yok, rapor atlandi"; exit 0; }
           set +e
           { echo "::add-mask::$PRINTIFY_API_KEY"; python3 -I scripts/printify/poster_olcum.py rapor _out 2>&1; } | python3 scripts/guvenlik/sir_koru.py tee _out/KOSU_LOG.txt
           ps=("${PIPESTATUS[@]}"); r=${ps[0]}
@@ -169,15 +170,19 @@ jobs:
         run: |
           set -euo pipefail
           [ -d _out ] || { echo "cikti yok"; exit 0; }
-          S="$RUNNER_TEMP/pfy_sir.json"
-          if [ -n "${PRINTIFY_API_KEY:-}" ]; then
-            [ -s "$S" ] || { echo "::error::DUR: sir dosyasi yok, tarama yapilamaz"; exit 1; }
-            grep -rlF -- "$PRINTIFY_API_KEY" _out && { echo "::error::DUR: ciktida Printify anahtari, Drive'a yazilmadi"; exit 1; }
+          # Anahtarin tam degeri TUM ciktida aranir (yanlis eslesme yok). Desen taramasi (sir_koru tara, Bearer) yalniz sirrin girebilecegi
+          # dosyalarda: log, istek listesi, rapor dosyalari. Ham katalog JSON'u (blueprints.json vb.) desen taramasina girmez: urun
+          # aciklamalarinda "Ring Bearer" gibi metin yanlis FAIL verir (9 Kas Serdar tur 3 karar A emsali, bu dosya pazar adimi). Ham JSON'a
+          # anahtar yalniz yansima ile girebilir; poster_olcum yaz() maskeler ve tam deger grep'i yakalar.
+          if [ -n "${PRINTIFY_API_KEY:-}" ] && grep -rlF -- "$PRINTIFY_API_KEY" _out; then echo "::error::DUR: ciktida Printify anahtari, Drive'a yazilmadi"; exit 1; fi
+          T=()
+          for f in _out/KOSU_LOG.txt _out/ham/_istekler.json _out/POSTER_OLCUM.csv _out/POSTER_YOK.csv _out/POSTER_OLCUM.md; do [ -f "$f" ] && T+=("$f"); done
+          if [ "${#T[@]}" -gt 0 ]; then
+            if grep -lE "Bearer [A-Za-z0-9]" "${T[@]}"; then echo "::error::DUR: ciktida Bearer, Drive'a yazilmadi"; exit 1; fi
+            python3 scripts/guvenlik/sir_koru.py tara "${T[@]}" || { echo "::error::DUR: ciktida sir izi, Drive'a yazilmadi"; exit 1; }
           fi
-          if grep -rlE "Bearer [A-Za-z0-9]" _out; then echo "::error::DUR: ciktida Bearer, Drive'a yazilmadi"; exit 1; fi
-          A=(); [ -s "$S" ] && A=(--sir-json "$S")
-          python3 scripts/guvenlik/sir_koru.py tara "${A[@]}" _out || { echo "::error::DUR: ciktida sir izi, Drive'a yazilmadi"; exit 1; }
-          rclone copy _out "gdrive:ASTROLOVE/TEMP/PRINTIFY_OLCUM_20261204/kosu_${{ github.run_id }}" --immutable -q
-          echo "::notice::Drive: ASTROLOVE/TEMP/PRINTIFY_OLCUM_20261204/kosu_${{ github.run_id }}/ ($(find _out -type f | wc -l) dosya)"
+          H="gdrive:ASTROLOVE/TEMP/PRINTIFY_OLCUM_20261204/kosu_${{ github.run_id }}_${{ github.run_attempt }}"
+          rclone copy _out "$H" --immutable -q
+          echo "::notice::Drive: ASTROLOVE/TEMP/PRINTIFY_OLCUM_20261204/kosu_${{ github.run_id }}_${{ github.run_attempt }}/ ($(find _out -type f | wc -l) dosya)"
       - if: always()
-        run: rm -rf ~/.config/rclone _out "$RUNNER_TEMP/pfy_sir.json"
+        run: rm -rf ~/.config/rclone _out

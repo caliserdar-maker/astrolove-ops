@@ -1,9 +1,19 @@
 #!/usr/bin/env python3
-"""poster_olcum sahte Printify testi. AG KAPALI (socket + audit kancasi); gercek istek YOK: kolye_katalog.ac taklit.
-Bilinen PASS: aday secimi + dislama, 16x24 secimi (dikey / yatay metin), 16x24 yoksa en yakin 2:3, cm boy, DE profil (varyanta gore),
-REST_OF_THE_WORLD, oran / olcek / dpi hesabi, rapor ag acmaz, gercek main() alt sureci (oku + rapor).
-Bilinen FAIL: anahtar yok, 401, izin disi yol, GET disi yontem, aday > sinir, tahmin > sinir, boy bulunamayan cift POSTER_YOK'a,
-anahtar ham dosyada / logda yok, rapor satirsiz -> cikis 1."""
+"""poster_olcum sahte Printify testi. AG KAPALI (socket + audit kancasi; alt surecte sitecustomize); gercek istek YOK: kolye_katalog.ac taklit.
+Sahte yanit bicimi GERCEK kayittan: Drive ASTROLOVE/TEMP/KOLYE_42645966373_printify (9 Kas 2026 salt okuma kosusu):
+  bp_778_pp_99_variants.json  {"id","title","variants":[{"id","title","options":{"size","color"},"placeholders":[{"position",
+                               "decoration_method","width","height"}],"decoration_methods":[..]}]}  (is_available alani YOK)
+  bp_778_pp_48_shipping_v1.json {"handling_time":{"value","unit"},"profiles":[{"variant_ids","first_item":{"cost","currency"},
+                               "additional_items":{..},"countries":[..]}]}
+  bp_778_pp_99_shipping_v2.json {"data":[{"type":"shipping_method","id","attributes":{"name":"standard"}}],"links":{..}}
+  bp_778_pp_99_shipping_v2_standard.json {"data":[{"type","id","attributes":{"shippingType","country":{"code"},"variantId",
+                               "shippingPlanId","handlingTime":{"from","to"},"shippingCost":{"firstItem":{"amount","currency"},
+                               "additionalItems":{..}}}}]}
+  pp_99.json                  {"id","title","location":{"address1","city","country","region","zip"},"blueprints":[..]}
+Bilinen PASS: aday secimi + dislama (kelime sinirli), zorunlu 282, 16x24 (cm / in / birim iki sayida), en yakin 2:3, DE v1 profil (varyanta
+gore), REST_OF_THE_WORLD, v2 DE + variantId, oran / olcek / dpi hesabi, dikey once, rapor ag acmaz, gercek main() alt sureci.
+Bilinen FAIL: anahtar yok, 401, izin disi yol, GET disi yontem, aday > sinir, tahmin > sinir, zorunlu 282 yok, variants / shipping /
+print_providers API hatasi gorunur (cikis 3, POSTER_YOK nedeni), bicim farkli gorunur, rapor satirsiz -> 1, anahtar ham / logda yok."""
 import contextlib
 import csv
 import io
@@ -65,40 +75,60 @@ class Yanit:
         return False
 
 
-BPS = [{"id": 282, "title": "Matte Vertical Posters"}, {"id": 1220, "title": "Fine Art Posters"},
+BPS = [{"id": 100, "title": "Satin Posters (210gsm)"}, {"id": 282, "title": "Matte Vertical Posters"}, {"id": 1220, "title": "Fine Art Posters"},
        {"id": 900, "title": "Framed Vertical Poster"}, {"id": 901, "title": "Poster with Wooden Hanger"},
-       {"id": 902, "title": "Ceramic Mug"}, {"id": 903, "title": "Giclée Art Print"}]
+       {"id": 902, "title": "Ceramic Mug"}, {"id": 903, "title": "Giclée Art Print"}, {"id": 904, "title": "Canvas Print"}]
+
+
+def ph(w, h, pos="front"):
+    return [{"position": pos, "decoration_method": "digital-printing", "width": w, "height": h}]
+
+
+def vr(i, size, w, h, pos="front"):
+    return {"id": i, "title": f"{size} / Matte", "options": {"size": size, "paper": "Matte"}, "placeholders": ph(w, h, pos),
+            "decoration_methods": ["digital-printing"]}
 
 
 def varyantlar(bid, pid):
     if bid == 282 and pid == 1:
-        return [{"id": 1, "title": '12" x 18"', "options": {"size": '12" x 18"'}, "placeholders": [{"position": "front", "width": 3600, "height": 5400}]},
-                {"id": 2, "title": '16″ x 24″ / Matte', "options": {"size": '16″ x 24″'}, "is_available": True,
-                 "placeholders": [{"position": "front", "width": 4800, "height": 7200}]},
-                {"id": 3, "title": '24" x 16"', "options": {"size": '24" x 16"'}, "placeholders": [{"position": "front", "width": 7200, "height": 4800}]}]
-    if bid == 282 and pid == 2:     # 16x24 yok, 2:3: 12x18 ve 20x30 -> 20x30 (600) ile 12x18 (216): |600-384|=216 = |216-384|=168 -> 12x18
-        return [{"id": 11, "title": "12x18 in", "options": {"size": "12x18"}, "placeholders": [{"position": "front", "width": 3675, "height": 5475}]},
-                {"id": 12, "title": "20x30 in", "options": {"size": "20x30"}, "placeholders": [{"position": "front", "width": 6000, "height": 9000}]},
-                {"id": 13, "title": "11x14 in", "options": {"size": "11x14"}, "placeholders": [{"position": "front", "width": 3300, "height": 4200}]},
-                {"id": 14, "title": "18x24 in", "options": {"size": "18x24"}, "placeholders": [{"position": "front", "width": 5400, "height": 7200}]}]
-    if bid == 1220:                 # cm boy: 40.64 x 60.96 cm = 16 x 24 in
-        return [{"id": 21, "title": "40.64x60.96 cm", "options": {"size": "40.64 x 60.96 cm"},
-                 "placeholders": [{"position": "front", "width": 4875, "height": 7275, "decoration_method": "print"}]}]
-    return [{"id": 31, "title": "A4", "options": {"size": "A4"}, "placeholders": [{"position": "front", "width": 2480, "height": 3508}]}]
+        return [vr(1, '12″ x 18″', 3600, 5400), vr(2, '16″ x 24″', 4800, 7200), vr(3, '24″ x 16″', 7200, 4800)]
+    if bid == 282 and pid == 2:     # 16x24 yok; 2:3: 12x18 (alan 216, |216-384|=168) ve 20x30 (600, |600-384|=216) -> 12x18.
+        # 18x24 (432, |432-384|=48) alana daha yakin ama 3:4; 11x14 2:3 degil
+        return [vr(11, "12x18", 3675, 5475), vr(12, "20x30", 6000, 9000), vr(13, "11x14", 3300, 4200), vr(14, "18x24", 5400, 7200)]
+    if bid == 1220:                 # birim her iki sayida: 40.6 cm x 61 cm = 15.98 x 24.02 in; front yok (ilk konum)
+        return [vr(21, "40.6 cm x 61 cm", 4875, 7275, pos="back")]
+    return [vr(31, "A4", 2480, 3508)]
 
 
 def kargo(bid, pid):
     if bid == 282 and pid == 1:
         return {"handling_time": {"value": 3, "unit": "day"}, "profiles": [
             {"variant_ids": [1, 2, 3], "first_item": {"cost": 899, "currency": "USD"}, "additional_items": {"cost": 199, "currency": "USD"},
-             "countries": ["DE", "FR"]},
+             "countries": ["AT", "DE", "FR"]},
             {"variant_ids": [1, 2, 3], "first_item": {"cost": 1999, "currency": "USD"}, "additional_items": {"cost": 499, "currency": "USD"},
-             "countries": ["REST_OF_THE_WORLD"]},
+             "countries": ["CA", "REST_OF_THE_WORLD"]},
             {"variant_ids": [99], "first_item": {"cost": 5, "currency": "USD"}, "additional_items": {"cost": 1, "currency": "USD"},
              "countries": ["DE"]}]}
     return {"handling_time": {"value": 2, "unit": "day"}, "profiles": [
-        {"variant_ids": [11, 12, 13, 21, 31], "first_item": {"cost": 1500, "currency": "EUR"}, "additional_items": {"cost": 300, "currency": "EUR"},
-         "countries": ["REST_OF_THE_WORLD"]}]}
+        {"variant_ids": [11, 12, 13, 14, 21, 31], "first_item": {"cost": 1500, "currency": "EUR"},
+         "additional_items": {"cost": 300, "currency": "EUR"}, "countries": ["REST_OF_THE_WORLD"]}]}
+
+
+def v2_liste():
+    return {"data": [{"type": "shipping_method", "id": "1", "attributes": {"name": "standard"}},
+                     {"type": "shipping_method", "id": "2", "attributes": {"name": "express"}}], "links": {}}
+
+
+def v2_yontem(yk, vid_ler):
+    out = []
+    for vid in vid_ler:
+        for cc, amt in (("US", 589), ("DE", 1190 if yk == "standard" else 2590), ("DE", 1190 if yk == "standard" else 2590)):
+            out.append({"type": f"variant_shipping_{yk}_{cc.lower()}", "id": str(vid), "attributes": {
+                "shippingType": yk, "country": {"code": cc}, "variantId": vid, "shippingPlanId": "x",
+                "handlingTime": {"from": 4, "to": 8} if cc == "DE" else {"from": 2, "to": 5},
+                "shippingCost": {"firstItem": {"amount": amt + (vid == 99) * 7, "currency": "USD"},
+                                 "additionalItems": {"amount": 249, "currency": "USD"}}}})
+    return {"data": out}
 
 
 class Sahte:
@@ -126,13 +156,20 @@ class Sahte:
             return Yanit(200, [{"id": i, "title": f"PP{i}"} for i in range(1, self.saglayici + 1)])
         m = re.fullmatch(r"/v1/catalog/blueprints/(\d+)/print_providers/(\d+)/variants\.json", yol)
         if m:
-            return Yanit(200, {"variants": varyantlar(int(m.group(1)), int(m.group(2)))})
+            return Yanit(200, {"id": int(m.group(2)), "title": "PP", "variants": varyantlar(int(m.group(1)), int(m.group(2)))})
         m = re.fullmatch(r"/v1/catalog/blueprints/(\d+)/print_providers/(\d+)/shipping\.json", yol)
         if m:
             return Yanit(200, kargo(int(m.group(1)), int(m.group(2))))
+        m = re.fullmatch(r"/v2/catalog/blueprints/(\d+)/print_providers/(\d+)/shipping\.json", yol)
+        if m:
+            return Yanit(200, v2_liste())
+        m = re.fullmatch(r"/v2/catalog/blueprints/(\d+)/print_providers/(\d+)/shipping/([a-z_]+)\.json", yol)
+        if m:
+            return Yanit(200, v2_yontem(m.group(3), [v["id"] for v in varyantlar(int(m.group(1)), int(m.group(2)))] + [99]))
         m = re.fullmatch(r"/v1/catalog/print_providers/(\d+)\.json", yol)
         if m:
-            return Yanit(200, {"id": int(m.group(1)), "title": "X", "location": {"country": "DE" if m.group(1) == "1" else "US", "city": "C"}})
+            return Yanit(200, {"id": int(m.group(1)), "title": "X", "location": {"address1": "a", "country": "DE" if m.group(1) == "1" else "US",
+                                                                                  "region": "", "city": "C", "zip": "1"}, "blueprints": []})
         raise AssertionError("beklenmeyen yol " + yol)
 
 
@@ -153,7 +190,38 @@ def kos(f, *a):
     return kod, out.getvalue()
 
 
-def main():
+def satirlar(p):
+    return list(csv.DictReader(open(p, encoding="utf-8")))
+
+
+def birim_testleri():
+    beklenen = {'16″ x 24″': ((16, 24), "in"), '16" x 24" / Matte': ((16, 24), "in"), "16x24": ((16, 24), "yok"),
+                '16 in. x 24 in.': ((16, 24), "in"), "16 x 24 inch": ((16, 24), "in"), "40cm x 60cm": ((15.75, 23.62), "cm"),
+                "40 cm x 60 cm": ((15.75, 23.62), "cm"), "61cm x 41cm": ((24.02, 16.14), "cm"), "40x60 cm": ((15.75, 23.62), "cm"),
+                "2 x 3 ft": ((24, 36), "ft"), "40 cm x 60": ((15.75, 23.62), "cm"), '16" x 24': ((16, 24), "in"), "A2": (None, None), "One Size": (None, None), "406 mm x 610 mm": ((15.98, 24.02), "mm")}
+    ok = True
+    for metin, (wh, b) in beklenen.items():
+        g, gb = P.boy_in(metin)
+        if wh is None:
+            ok &= g is None
+        else:
+            ok &= g is not None and all(abs(x - y) < 0.01 for x, y in zip(g, wh)) and gb == b
+            if not (g is not None and all(abs(x - y) < 0.01 for x, y in zip(g, wh)) and gb == b):
+                print("  boy:", metin, g, gb)
+    kontrol("boy_in: birim her iki sayida / tek sayida / birimsiz / ft / mm / A2 yok", ok)
+    kontrol("hedef16x24: 40.6x61 cm ve 41x61 cm evet; 40x60 cm hayir; 16x20 hayir",
+            P.hedef16x24(P.boy_in("40.6 x 61 cm")[0]) and P.hedef16x24(P.boy_in("41 x 61 cm")[0]) and
+            not P.hedef16x24(P.boy_in("40 x 60 cm")[0]) and not P.hedef16x24((16, 20)))
+    a, d, pd = P.adaylar([{"id": i, "title": t} for i, t in enumerate(
+        ["Matte Print", "Archival Matte Photo Print", "Unframed Art Paper", "Cardstock Poster", "Metallic Paper Posters",
+         "Poster Showcase Set", "Textile Poster", "Fine Art Notebook", "Framed Poster", "Canvas Print", "Poster Frame Kit", "Ceramic Mug",
+         "Print Pillow"], 1)])
+    kontrol("adaylar: mat baslik alinir, card/metal/case/tile yanlis dislanmaz, notebook alinmaz, cerceve / tuval dislanir",
+            sorted(a) == [1, 2, 3, 4, 5, 6, 7] and sorted(d) == [9, 11] and 8 not in a and 12 not in a and 10 not in a and 13 in pd)
+
+
+def main():  # noqa: C901
+    birim_testleri()
     os.environ["PRINTIFY_API_KEY"] = ANAHTAR
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
@@ -163,36 +231,89 @@ def main():
         kod, log = kos(P.oku, td / "c" / "ham")
         kontrol("oku cikis 0", kod == 0)
         ad = json.loads((td / "c" / "ham" / "_adaylar.json").read_text())
-        kontrol("aday 282, 1220, 903; dislanan 900, 901; mug yok", sorted(ad["aday"]) == ["1220", "282", "903"] and sorted(ad["dislanan"]) == ["900", "901"])
+        kontrol("aday 100, 282 (zorunlu), 1220, 903; dislanan 900, 901; Canvas Print print_disi; mug yok",
+                sorted(ad["aday"]) == ["100", "1220", "282", "903"] and sorted(ad["dislanan"]) == ["900", "901"] and ad["aday"]["282"].get("zorunlu")
+                and sorted(ad["print_disi"]) == ["904"])
         kontrol("yalniz GET", all(y == "GET" for y, _ in s.cagri))
         kontrol("pp bilgisi tekil okunur", sum(1 for _, u in s.cagri if re.search(r"/catalog/print_providers/\d+\.json", u)) == 2)
+        ilk_variants = next(u for _, u in s.cagri if "variants" in u)
+        kontrol("282 ciftleri once okunur (id 100 daha kucuk olsa da)", "/blueprints/282/" in ilk_variants)
+        v2 = [u for _, u in s.cagri if "/v2/" in u]
+        kontrol("v2: 282 ciftleri + AB saglayici (pp1 DE) okunur; US pp2 1220/903 icin okunmaz",
+                any("/282/print_providers/2/shipping.json" in u for u in v2) and any("/1220/print_providers/1/shipping.json" in u for u in v2)
+                and not any("/1220/print_providers/2/" in u for u in v2) and not any("/903/print_providers/2/" in u for u in v2)
+                and not any("/100/print_providers/2/" in u for u in v2))
         ham_metin = "".join(p.read_text() for p in (td / "c" / "ham").glob("*.json"))
         kontrol("anahtar ham dosyada yok (yansima maskeli)", ANAHTAR not in ham_metin and "***" in ham_metin)
         kontrol("anahtar logda yok", ANAHTAR not in log)
         kod, log2 = kos(P.rapor, td / "c")
-        kontrol("rapor cikis 0", kod == 0)
-        rows = list(csv.DictReader(open(td / "c" / "POSTER_OLCUM.csv", encoding="utf-8")))
+        kontrol("rapor cikis 0 (hata yok)", kod == 0)
+        rows = satirlar(td / "c" / "POSTER_OLCUM.csv")
         r1 = [r for r in rows if r["blueprint_id"] == "282" and r["saglayici_id"] == "1"]
-        kontrol("282/1: yalniz 16x24 varyanti (dikey 2 ve yatay 3)", sorted(r["varyant_id"] for r in r1) == ["2", "3"])
-        d = next(r for r in r1 if r["varyant_id"] == "2")
-        kontrol("282/1 v2: ph 4800x7200, oran fark +0.00, olcek 1, dpi 300", d["ph_w"] == "4800" and d["ph_h"] == "7200" and
-                d["oran_fark_yuzde"] == "+0.00" and d["olcek_w"] == "1.0000" and d["dpi_hesap"] == "300.0x300.0" and d["tasma_px_300_hesap"] == "0x0")
-        kontrol("282/1 v2: DE profil varyanta gore (8.99/1.99 USD, 0.05 profili degil)", d["de_ilk"] == "8.99" and d["de_ek"] == "1.99" and
+        kontrol("282/1: yalniz 16x24 varyantlari, dikey once (2, sonra yatay 3)", [r["varyant_id"] for r in r1] == ["2", "3"])
+        d = r1[0]
+        kontrol("282/1 v2: ph 4800x7200, oran fark +0.00, olcek 1/1, dpi 300, tasma 0", d["ph_w"] == "4800" and d["ph_h"] == "7200" and
+                d["oran_fark_yuzde"] == "+0.00" and d["olcek_kisa"] == "1.0000" and d["olcek_uzun"] == "1.0000" and
+                d["dpi_hesap"] == "300.0x300.0" and d["tasma_px_300_hesap"] == "0x0" and d["ph_dikey_ref_ile"] == "evet")
+        kontrol("282/1 v2: DE v1 profil varyanta gore (8.99/1.99 USD; 0.05 profili degil)", d["de_ilk"] == "8.99" and d["de_ek"] == "1.99" and
                 d["de_para"] == "USD" and d["de_not"] == "")
-        kontrol("282/1 v2: konum DE", d["konum"].startswith("DE"))
-        y = next(r for r in r1 if r["varyant_id"] == "3")
-        kontrol("yatay ph isaretlenir", y["oran_fark_yuzde"] == "yatay ph" and y["yon_uyumu"] == "evet")
+        kontrol("282/1 v2: v2 DE + variantId (standard 11.9, express 25.9; 99 varyanti karismaz; handlingTime 4-8)",
+                "standard: 11.9/2.49 USD handlingTime 4-8 gun" in d["de_v2"] and "express: 25.9/2.49 USD handlingTime 4-8 gun" in d["de_v2"]
+                and "11.97" not in d["de_v2"])
+        kontrol("282/1 v2: konum DE, baski yontemi, secenekler (paper)", d["konum"].startswith("DE") and d["baski_yontemi"] == "digital-printing"
+                and '"paper": "Matte"' in d["secenekler"])
+        y = r1[1]
+        kontrol("yatay varyant: yon yatay, ph dikey degil isareti", y["yon"] == "yatay" and y["ph_dikey_ref_ile"].startswith("hayir"))
         r2 = [r for r in rows if r["blueprint_id"] == "282" and r["saglayici_id"] == "2"]
-        kontrol("282/2: 16x24 yok -> en yakin 2:3 = 12x18 (18x24 alani daha yakin ama 3:4)", [r["varyant_id"] for r in r2] == ["11"] and r2[0]["secim"] == "en yakin 2:3")
-        kontrol("282/2: ROW kargo notu", r2[0]["de_not"] == "REST_OF_THE_WORLD" and r2[0]["de_ilk"] == "15")
-        kontrol("282/2: tasma hesabi 3675-3600=75", r2[0]["tasma_px_300_hesap"] == "75x75")
+        kontrol("282/2: 16x24 yok -> en yakin 2:3 = 12x18 (18x24 alani daha yakin ama 3:4)", [r["varyant_id"] for r in r2] == ["11"] and
+                r2[0]["secim"] == "en yakin 2:3")
+        kontrol("282/2: ROW kargo notu, 15 EUR", r2[0]["de_not"] == "REST_OF_THE_WORLD" and r2[0]["de_ilk"] == "15" and r2[0]["de_para"] == "EUR")
+        kontrol("282/2: tasma hesabi 3675-3600=75, 5475-5400=75", r2[0]["tasma_px_300_hesap"] == "75x75")
         r3 = [r for r in rows if r["blueprint_id"] == "1220"]
-        kontrol("1220: cm boy 16x24 olarak secilir, ek ph alani yazilir", len(r3) == 2 and all(r["secim"] == "16x24" and r["ph_ek_alan"] == "decoration_method" for r in r3))
-        kontrol("1220: oran fark +0.48 (4875/7275)", r3[0]["oran_fark_yuzde"] == f"{100 * ((4875 / 7275) / (2 / 3) - 1):+.2f}")
-        yok = list(csv.DictReader(open(td / "c" / "POSTER_YOK.csv", encoding="utf-8")))
-        kontrol("903: A4 -> POSTER_YOK (iki saglayici)", sorted((r["blueprint_id"], r["saglayici_id"]) for r in yok) == [("903", "1"), ("903", "2")])
+        kontrol("1220: '40.6 cm x 61 cm' 16x24 secilir (birim cm), front yok isaretlenir", len(r3) == 2 and
+                all(r["secim"] == "16x24" and r["birim"] == "cm" and r["konum_ph"].startswith("front yok") for r in r3))
+        kontrol("1220: oran fark (4875/7275)/(2/3)-1 = +0.52", r3[0]["oran_fark_yuzde"] == "+0.52")
+        kontrol("1220/2 (US): v2 okunmadi", next(r for r in r3 if r["saglayici_id"] == "2")["de_v2"] == "v2 okunmadi")
+        yok = satirlar(td / "c" / "POSTER_YOK.csv")
+        kontrol("903: A4 -> POSTER_YOK (iki saglayici, neden boy yok)",
+                sorted((r["blueprint_id"], r["saglayici_id"], r["neden"]) for r in yok if r["blueprint_id"] == "903") ==
+                [("903", "1", "16x24 ve 2:3 boy yok"), ("903", "2", "16x24 ve 2:3 boy yok")])
         kontrol("kagit ipucu matte + 200 gsm", "matte" in d["kagit_ipucu"] and "200 gsm" in d["kagit_ipucu"])
-        kontrol("MD tablo var", "| 282 |" in (td / "c" / "POSTER_OLCUM.md").read_text())
+        md = (td / "c" / "POSTER_OLCUM.md").read_text()
+        kontrol("MD tablo + API HATASI 0", "| 282 |" in md and "API HATASI / YARIM OKUMA: 0" in md)
+
+        # FAIL: API hatalari gorunur (variants 500, shipping 404, 1220 print_providers 404)
+        sifirla(Sahte(kod_yol={r"/282/print_providers/2/variants\.json$": 404, r"/282/print_providers/1/shipping\.json$": 404,
+                               r"/1220/print_providers\.json$": 404}))
+        kod, _ = kos(P.oku, td / "e2" / "ham")
+        kod, _ = kos(P.rapor, td / "e2")
+        rows = satirlar(td / "e2" / "POSTER_OLCUM.csv")
+        yok = satirlar(td / "e2" / "POSTER_YOK.csv")
+        kontrol("API hatasi: rapor cikis 3", kod == 3)
+        kontrol("variants 404 -> POSTER_YOK 'variants API hata 404'",
+                any(r["blueprint_id"] == "282" and r["saglayici_id"] == "2" and r["neden"] == "variants API hata 404" for r in yok))
+        kontrol("shipping 404 -> de_not 'API hata 404' (profil yok degil)",
+                all(r["de_not"] == "API hata 404" for r in rows if r["blueprint_id"] == "282" and r["saglayici_id"] == "1"))
+        kontrol("print_providers 404 -> 1220 POSTER_YOK'ta gorunur", any(r["blueprint_id"] == "1220" and "print_providers API hata 404" in r["neden"]
+                                                                       for r in yok))
+        kontrol("MD API HATASI 3", "API HATASI / YARIM OKUMA: 3" in (td / "e2" / "POSTER_OLCUM.md").read_text())
+        # FAIL: bicim farkli gorunur
+        hm = td / "c" / "ham"
+        (hm / "bp_903_pp_1_variants.json").write_text(json.dumps({"items": []}))
+        (hm / "bp_282_pp_2_shipping_v1.json").write_text(json.dumps({"shipping": []}))
+        kod, _ = kos(P.rapor, td / "c")
+        kontrol("bicim farkli: variants -> POSTER_YOK nedeni, shipping -> de_not, cikis 3", kod == 3 and
+                any(r["neden"] == "variants bicim farkli (variants listesi yok)" for r in satirlar(td / "c" / "POSTER_YOK.csv")) and
+                any(r["de_not"] == "bicim farkli (profiles yok)" for r in satirlar(td / "c" / "POSTER_OLCUM.csv")))
+        # FAIL: yarim kosu (variants dosyasi yok)
+        (hm / "bp_903_pp_1_variants.json").unlink()
+        kos(P.rapor, td / "c")
+        kontrol("yarim kosu: 'variants okunmadi (kosu yarida)'", any(r["neden"] == "variants okunmadi (kosu yarida)"
+                                                                     for r in satirlar(td / "c" / "POSTER_YOK.csv")))
+        # FAIL: zorunlu 282 yok
+        sifirla(Sahte(bps=[b for b in BPS if b["id"] != 282]))
+        kod, _ = kos(P.oku, td / "z2" / "ham")
+        kontrol("282 katalogda yok -> DUR, yalniz liste istegi", isinstance(kod, str) and "282" in kod and len(K.ac.cagri) == 1)
         # FAIL: anahtar yok
         os.environ["PRINTIFY_API_KEY"] = ""
         sifirla(Sahte())
@@ -211,12 +332,12 @@ def main():
         kontrol("GET disi -> DUR", isinstance(kod, str) and "GET disi" in kod)
         kontrol("izin disi / GET disi istek atilmadi", K.ac.cagri == [])
         # FAIL: aday > sinir
-        cok = [{"id": 5000 + i, "title": f"Poster {i}"} for i in range(P.AZAMI_ADAY + 1)]
+        cok = [{"id": 282, "title": "Matte Vertical Posters"}] + [{"id": 5000 + i, "title": f"Poster {i}"} for i in range(P.AZAMI_ADAY)]
         sifirla(Sahte(bps=cok))
         kod, _ = kos(P.oku, td / "f" / "ham")
         kontrol("aday > sinir -> DUR, yalniz liste istegi", isinstance(kod, str) and "aday" in kod and len(K.ac.cagri) == 1)
         # FAIL: tahmin > sinir
-        sifirla(Sahte(saglayici=250))
+        sifirla(Sahte(saglayici=150))
         kod, _ = kos(P.oku, td / "g" / "ham")
         kontrol("tahmin > sinir -> DUR, varyant istegi yok", isinstance(kod, str) and "tahmin" in kod and
                 not any("variants" in u for _, u in K.ac.cagri))
@@ -241,9 +362,9 @@ def main():
         r = subprocess.run([sys.executable, str(BURADA / "poster_olcum.py"), "oku", str(td / "z" / "ham")], capture_output=True, text=True,
                            timeout=60, env=env)
         kontrol("main oku anahtarsiz alt surec -> DUR, istek yok", r.returncode != 0 and "anahtari yok" in r.stderr)
-        r = subprocess.run([sys.executable, str(BURADA / "poster_olcum.py"), "rapor", str(td / "c")], capture_output=True, text=True, timeout=60,
+        r = subprocess.run([sys.executable, str(BURADA / "poster_olcum.py"), "rapor", str(td / "e2")], capture_output=True, text=True, timeout=60,
                            env=env)
-        kontrol("main rapor alt sureci cikis 0 (ag kullanmaz)", r.returncode == 0 and "OZET poster" in r.stdout)
+        kontrol("main rapor alt sureci cikis 3 (API hata) ve OZET (ag kullanmaz)", r.returncode == 3 and "OZET poster" in r.stdout)
     hata = [a for a, ok in SONUC if not ok]
     print(f"SONUC {len(SONUC) - len(hata)}/{len(SONUC)} PASS" + (f" | FAIL: {hata}" if hata else ""))
     return 1 if hata else 0
