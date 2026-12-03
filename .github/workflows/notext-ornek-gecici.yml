@@ -20,6 +20,7 @@ jobs:
         v:
           - {ad: "Y600", ms: "yok", bb: "600"}
           - {ad: "Y300", ms: "yok", bb: "300"}
+          - {ad: "M600", ms: "", bb: "600"}                               # mesajli B (varsayilan) degismedi kaniti
 
     env: {CIFT: "AQUARIUS_PISCES", OLCU: "8x10", RENK: "MIDNIGHT_BLUE", TESLIM_TUR: "dijital", HALKA_DUZELT: "1", ISIM_DUZEN: "B", MESAJ_SATIRI: "${{ matrix.v.ms }}", ISIM_DUZEN_B_BOSLUK: "${{ matrix.v.bb }}", VAD: "${{ matrix.v.ad }}", DAL: "standart-499-ornek"}
     steps:
@@ -98,8 +99,20 @@ jobs:
           python3 -c "import json; json.dump({'receipt_id': None, 'kalemler': [{'listing_id': 4570113675, 'varyasyon': [{'ad': 'Color', 'deger': 'Midnight Blue'}, {'ad': 'Size', 'deger': '8x10 in'}, {'ad': 'Format', 'deger': 'Digital, No Names'}]}]}, open('/tmp/K.json','w'))"
           ERC=0; BEKLENEN_FORMAT="Digital, No Names" URETIM_KOSU="$GITHUB_RUN_ID" /tmp/vo/bin/python scripts/siparis_onizle/kesit_olcum.py /tmp/is /tmp/K.json /tmp/out > /tmp/kesit.log 2>&1 || ERC=$?
           T=/tmp/is/AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg; PV=/tmp/is/AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10_Preview.jpg
-          HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T" 8x10 /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" > /tmp/h1.log 2>&1 || HRC=$?
-          PRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" 8x10 /tmp/out --tur onizleme --kaynak "/tmp/is/son/${CIFT}_teslim_Preview_REF.png" > /tmp/h2.log 2>&1 || PRC=$?
+          KD=$(jq -r '.kaydir_dy // 0' /tmp/is/siparis.json); echo "kaydir_dy $KD"
+          HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T" 8x10 /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" --kaydir "$KD" > /tmp/h1.log 2>&1 || HRC=$?
+          PRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" 8x10 /tmp/out --tur onizleme --kaynak "/tmp/is/son/${CIFT}_teslim_Preview_REF.png" --kaydir "$KD" > /tmp/h2.log 2>&1 || PRC=$?
+          mkdir -p /tmp/out0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T" 8x10 /tmp/out0 --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" > /tmp/h0.log 2>&1 || true
+          echo "TANI halka --kaydir olmadan: $(grep -o '"halka_bant": [0-9.]*' /tmp/h0.log | head -1) (kaydir ile: $(grep -o '"halka_bant": [0-9.]*' /tmp/h1.log | head -1))"
+          /tmp/vo/bin/python - "$T" <<'PY3' | tee "/tmp/o/BOSLUK_${VAD}.txt"
+          import sys, numpy as np
+          from PIL import Image
+          a = np.asarray(Image.open(sys.argv[1]).convert('RGB')).astype(int); H = a.shape[0]
+          m = ((a[..., 0] - a[..., 2]) > 60)[:, 300:-300].sum(1) >= 3          # altin satirlari (yildiz beyaz: R ~ B, sayilmaz; yan seritler disi)
+          ys = np.nonzero(m)[0]; ust, alt = int(ys.min()), int(H - 1 - ys.max())
+          print(f"8x10 teslim {a.shape[1]}x{H}: icerik ust {ust} px, alt {alt} px, fark {abs(ust - alt)} px = %{100 * abs(ust - alt) / H:.2f} (yukseklik)")
+          PY3
+          grep -E "KAYDIR" /tmp/uret.log | tee -a "/tmp/o/BOSLUK_${VAD}.txt" || true
           echo "CIKIS siparis_kapi $KRC kesit $ERC halka $HRC $PRC"
           python3 - <<'PY2'
           import json, glob
@@ -135,7 +148,7 @@ jobs:
           git config user.name "astrolove-ops"; git config user.email "actions@users.noreply.github.com"
           git fetch -q origin "$DAL"; git worktree add -q _dal "origin/$DAL"
           H="_dal/docs/standart499/NOTEXT_ORNEK_${GITHUB_RUN_ID}"; mkdir -p "$H"
-          cp "/tmp/o/ORNEK_${VAD}_8x10_dal.jpg" "/tmp/o/ORNEK_${VAD}_alt_1x1_dal.jpg" /tmp/o/*.json /tmp/o/RC_*.txt "$H/"
+          cp "/tmp/o/ORNEK_${VAD}_8x10_dal.jpg" "/tmp/o/ORNEK_${VAD}_alt_1x1_dal.jpg" /tmp/o/*.json /tmp/o/RC_*.txt /tmp/o/BOSLUK_*.txt "$H/"
           cd _dal; git add -A docs/standart499; git commit -qm "notext ornek ${VAD} (kosu ${GITHUB_RUN_ID})"
           OK=0; for i in 1 2 3 4 5 6; do if git push -q origin "HEAD:refs/heads/$DAL"; then OK=1; break; fi; sleep $((i * 5)); git fetch -q origin "$DAL"; git rebase -q "origin/$DAL"; done
           [ "$OK" = 1 ] || { echo "::error::dala push olmadi"; exit 1; }
