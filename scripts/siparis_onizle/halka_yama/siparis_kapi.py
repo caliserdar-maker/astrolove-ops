@@ -108,9 +108,13 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara I
         def _mk(ad):
             x, y = K[ad]; ys, xs = np.nonzero(z[ad] > 127); return x + (xs.min() + xs.max() + 1) / 2, y + (ys.min() + ys.max() + 1) / 2
         (xk1, yk1), (xs_, ys_), (xk2, yk2) = _mk('kucuk1'), _mk('sonsuz'), _mk('kucuk2')
+        def _kx(ad):                                                   # murekkep x kutusu (alfa > 0, uretimdeki _bb ile ayni)
+            x, y = K[ad]; ys, xs = np.nonzero(z[ad] > 0); return x + xs.min(), x + xs.max() + 1
+        ara_ = (int(_kx('sonsuz')[0] - _kx('kucuk1')[1]), int(_kx('kucuk2')[0] - _kx('sonsuz')[1]))
         sonuc['c'] = dict(kucuk1=k1, kucuk2=k2, beklenen=[b1, b2], isim_duzen='B', sira=bool(xk1 < xs_ < xk2), sonsuz_ortada=bool(abs(xs_ - 3600) <= 30),
                           ayni_satir=bool(max(abs(yk1 - ys_), abs(yk2 - ys_)) <= 30), PASS=False)
-        sonuc['c']['PASS'] = bool(k1 == b1 and k2 == b2 and sonuc['c']['sira'] and sonuc['c']['sonsuz_ortada'] and sonuc['c']['ayni_satir'])
+        sonuc['c'].update(ara=list(ara_), b_bosluk=s.get('b_bosluk'), ara_ayni=bool(s.get('b_bosluk') is not None and all(abs(a_ - s['b_bosluk']) <= 2 for a_ in ara_)))
+        sonuc['c']['PASS'] = bool(k1 == b1 and k2 == b2 and sonuc['c']['sira'] and sonuc['c']['sonsuz_ortada'] and sonuc['c']['ayni_satir'] and sonuc['c']['ara_ayni'])
     elif DUZEN_ and DUZEN_ != 'A':
         sonuc['c']['PASS'] = False; sonuc['c']['hata'] = f'ISIM_DUZEN {DUZEN_} icin kapi yok'
 # d)
