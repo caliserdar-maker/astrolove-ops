@@ -296,13 +296,13 @@ def v2(co, fmt, boy, etsy_fmt="Print"):
         (d / "scripts").symlink_to(KOK / "scripts")
         var = [dict(ad="Name under Cancer", deger="Milo"), dict(ad="Name under Leo", deger="Harper"), dict(ad="Your message", deger="Always Yours"),
                dict(ad="Color", deger="Midnight Blue"), dict(ad="Size", deger=boy), dict(ad="Format", deger=etsy_fmt)]
-        kis = {"receipt_id": 900000001, "kalemler": [{"varyasyon": var}]}
+        kis = {"receipt_id": 900000001, "kalemler": [{"adet": 1, "varyasyon": var}]}   # 4 Ara: adet (Etsy quantity) zorunlu
         src = d / "drive_src" / "OKUMA_1"; src.mkdir(parents=True); (src / "KISISEL.json").write_text(json.dumps(kis))
         (d / "olay.json").write_text(json.dumps({"inputs": {"receipt": "900000001"}}))
         # sahte rclone copy kaynagi: "gdrive:ASTROLOVE/SIPARIS/<r>/OKUMA_1" -> yerel kopya icin sembolik bag
         bag = d / "gdrive:ASTROLOVE" / "SIPARIS" / "900000001"; bag.mkdir(parents=True); (bag / "OKUMA_1").symlink_to(src)
         rc, out, genv, _, _ = calis(metin, {"GITHUB_EVENT_PATH": str(d / "olay.json"), "GH": "", "CO": co, "FMT": fmt, "SIPARIS_IZ_ANAHTARI": "",
-                                            "SAHTE_LSF": "OKUMA_1/"}, d)
+                                            "SAHTE_LSF": "OKUMA_1/", "RK": "MIDNIGHT_BLUE", "MOD": "siparis_v2"}, d)   # 4 Ara: renk / mod girdileri
         ist = json.loads((g / "istek.json").read_text()) if (g / "istek.json").exists() else None
         return rc, out, genv, ist
 

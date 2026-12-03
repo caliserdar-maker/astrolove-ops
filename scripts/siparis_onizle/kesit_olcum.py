@@ -309,7 +309,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     s = json.load(open(ur / "siparis.json", encoding="utf-8"))
     b1, b2 = s["cift"].split("_")
-    renk = "_".join(x.capitalize() for x in s.get("renk_secim", "MIDNIGHT_BLUE").split("_"))
+    rs_ = str(s.get("renk_secim") or "")                                # 4 Ara (Seçenek A, PW): varsayilan MIDNIGHT_BLUE YOK; renk_secim
+    renk = "_".join(x.capitalize() for x in rs_.split("_")) if rs_ else "RENK_YOK"   # yoksa teslim adi bulunmaz -> teslim / girdi FAIL
     kok = f"AstroLoveArt_{b1.capitalize()}_{b2.capitalize()}_{renk}"
     teslim = ur / f"{kok}_{s['olcu']}.jpg"
     oz = {"kok": kok, "olcu": s["olcu"], "dosyalar": sorted(p.name for p in ur.iterdir())}

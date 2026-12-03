@@ -3,6 +3,10 @@ name: siparis-yardimci
 #   mod=siparis_v2: GERCEK siparis, MB baski VE dijital (21 Kas); d2b414ee + halka_yama (HALKA_DUZELT=1), uretim + kesit + halka kapilari;
 #     siparisin gizli alt klasorune (V2_<kosu>) yalniz hepsi PASS ise. Girdi: receipt (maskeli; siparis-giris gecis kurali), tani=CIFT:OLCU,
 #     format=Print | Digital File | Digital, No Names (Etsy okumasiyla ayni olmali; No Names 2 Ara: isim = burc adlari, cift ilandan; dijitalde TESLIM_TUR=dijital: 20 MB siniri + olcu basina kodlama, halka_kodla).
+#   4 Ara (Secenek A, Serdar "basla" Merkez uzerinden): siparis_v2 renk girdisi MIDNIGHT_BLUE | PURE_WHITE. PURE_WHITE yalniz Print: onayli 9 Eki PW
+#     uretimi (motor d2b414ee db_pw_uret.py + kapi_db_pw.py, HALKA_DUZELT KAPALI) + pw_duzenle.py (siparis_v2 duzeni) + ayni kesit / kirmizi / onizleme.
+#   mod=pw_ornek: siparis_v2 isinin AYNI adimlari, SAHTE girdi (pw_ornek_girdi.py; TESTA / TESTB; Etsy / receipt YOK) + beyaz zemin kapi olcumu
+#     (pw_ornek_fail.py); cikti gizli Drive ASTROLOVE/TEMP/TEST_PW_ORNEK_<kosu>/.
 #   mod=kosu_sil: verilen TAMAMLANMIS kosu kayitlarini siler (DELETE actions/runs), 404 dogrular; tur / dal / baslatan / sinir / SIPARIS_IZI.
 #   mod=halka_ornek, halka_olcum: SAHTE isimli ornek / esik olcumu (OFIS DENEME). mod=gizli_kontrol: sir varligi (deger basilmaz).
 permissions:
@@ -10,7 +14,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "siparis_v2 | kosu_sil | halka_ornek | halka_olcum | dijital_olcum | kirmizi_teshis | kirmizi_kaynak | gizli_kontrol", required: true}
+      mod: {description: "siparis_v2 | pw_ornek | kosu_sil | halka_ornek | halka_olcum | dijital_olcum | kirmizi_teshis | kirmizi_kaynak | gizli_kontrol", required: true}
       hedef: {description: "halka_ornek / halka_olcum: OFIS DENEME klasor id (sahte veri). siparis_v2'de VERILMEZ", required: false, default: ""}
       kosular: {description: "kosu_sil: id:tur virgullu (tur: oku | giris | giris_pr | tara | ci)", required: false, default: ""}
       sinir_utc: {description: "kosu_sil: bu siparis isinin baslangici (UTC, 2026-11-18T19:00:00Z); daha eski kosu silinmez", required: false, default: ""}
@@ -18,6 +22,7 @@ on:
       format: {description: "beklenen Etsy Format (Print | Digital File | Digital, No Names)", required: false, default: "Print"}
       uretim_kosu: {description: "kosu_sil: CAPA kosu no (bu siparisin bir kosusu; SIPARIS_IZI ondan okunur)", required: false, default: ""}
       tani: {description: "siparis_v2: CIFT:OLCU (or. CANCER_LEO:11x14)", required: false, default: ""}
+      renk: {description: "siparis_v2 / pw_ornek: MIDNIGHT_BLUE | PURE_WHITE (4 Ara; PURE_WHITE yalniz Print; Etsy Color ile ayni olmali)", required: false, default: "MIDNIGHT_BLUE"}
       isim_duzen: {description: "siparis_v2: bos = bugunku | A = isim yazisi yok, ogeler yerinde | B = isim yazisi yok, sembol sonsuz sembol tek satir (Serdar 2 Ara, KARARLAR_20261202_137); yalniz Digital, No Names", required: false, default: ""}
 jobs:
   halka_ornek:
@@ -188,7 +193,7 @@ jobs:
     # Isim / mesaj dispatch girdisinde YOK: KISISEL.json gizli OKUMA klasorunden okunur, ilk is maskelenir (siparis_v2_girdi.py).
     # Kapilar: siparis_kapi (uretim) + kesit_olcum (Etsy okumasi == uretim girdisi, 1:1 kesit, kirmizi nokta, onizleme) + halka_kapi
     # (baski ve onizleme). Hepsi PASS ise dosyalar gizli V2 klasorune; FAIL ise yalniz olcum JSON'lari. Etsy istegi YOK.
-    if: ${{ inputs.mod == 'siparis_v2' }}
+    if: ${{ inputs.mod == 'siparis_v2' || inputs.mod == 'pw_ornek' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env: {HALKA_DUZELT: "1"}                                            # 21 Kas: is duzeyinde (Uret + Kapilar ayni; Kapilar g siniri TESLIM_TUR ile)
@@ -220,26 +225,41 @@ jobs:
         # 19 Kas Serdar karar 2 (GOREV HALKA_KALICI_2 B): siparis basina secret YOK, yeni acik da YOK. siparis-giris / siparis-kisisel-oku ile
         # ayni Drive erisimi (RCLONE_CONF_B64) ve ayni siparis girdisi (receipt; olay dosyasindan okunur, ilk is maskelenir, kosu sonra silinir).
         # Yalniz o siparisin alt klasoru acilir; en yeni OKUMA_* okunur. Klasor kimligi / adi girdide, logda ve raporda YOK.
-        env: {GH: "${{ inputs.hedef }}", CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}", ID_: "${{ inputs.isim_duzen }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        # 4 Ara (Secenek A, D1 acigi): SIPARIS_IZI denetimlerden ONCE, receipt GIRDISINDEN (siparis-kisisel-oku ile ayni hesap) basilir:
+        # girdi FAIL'inde de kosu_sil bu kosuyu iz ile eslestirip silebilsin (izsiz kosu silinmez kurali DEGISMEDI).
+        env: {GH: "${{ inputs.hedef }}", CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}", ID_: "${{ inputs.isim_duzen }}", RK: "${{ inputs.renk }}", MOD: "${{ inputs.mod }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
         run: |
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # kosu_sil siparis kontrolu (opak HMAC)
           set -euo pipefail
           [ -z "$GH" ] || { echo "::error::siparis_v2: hedef girdisi verilmez (gizli klasor girdide YOK)"; exit 1; }
-          [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt (yalniz rakam)"; exit 1; }
-          O="gdrive:ASTROLOVE/SIPARIS/$RC_"
-          OK_=$(rclone lsf "$O" --dirs-only 2>/dev/null | grep -E '^OKUMA_[0-9]+/$' | sort -V | tail -1 || true)
-          [ -n "$OK_" ] || { echo "::error::siparisin OKUMA klasoru yok"; exit 1; }
+          case "${MOD:-}" in
+            siparis_v2) [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt (yalniz rakam)"; exit 1; };;
+            pw_ornek) [ -z "$RC_" ] || { echo "::error::pw_ornek: receipt VERILMEZ (sahte veri)"; exit 1; };;
+            *) echo "::error::mod siparis_v2 | pw_ornek"; exit 1;;
+          esac
           [[ "$CO" =~ ^[A-Z]+_[A-Z]+:[0-9A]+x?[0-9]*$ ]] || { echo "::error::tani = CIFT:OLCU"; exit 1; }
           case "$FMT" in Print) TT=baski;; "Digital File"|"Digital, No Names") TT=dijital;; *) echo "::error::format Print | Digital File | Digital, No Names"; exit 1;; esac   # 21 Kas: dijital; 2 Ara: No Names (isim = burc adlari, siparis_v2_girdi.py)
           case "${ID_:-}" in "") ;; A|B) [ "$FMT" = "Digital, No Names" ] || { echo "::error::isim_duzen A / B yalniz Digital, No Names"; exit 1; };; *) echo "::error::isim_duzen bos | A | B"; exit 1;; esac
+          case "${RK:-}" in                                                    # 4 Ara: renk girdiden; PURE_WHITE yalniz Print (PW dijital kodlama / kirmizi olculmedi)
+            MIDNIGHT_BLUE) ;;
+            PURE_WHITE) [ "$FMT" = "Print" ] || { echo "::error::PURE_WHITE yalniz Print"; exit 1; };;
+            *) echo "::error::renk MIDNIGHT_BLUE | PURE_WHITE"; exit 1;;
+          esac
           echo "ISIM_DUZEN=${ID_:-}" >> "$GITHUB_ENV"                            # 2 Ara: siparis_uret (HALKA_DUZELT blogu) okur; kapilar siparis.json'dan
           echo "TESLIM_TUR=$TT" >> "$GITHUB_ENV"; echo "FMT=$FMT" >> "$GITHUB_ENV"
           umask 077; mkdir -p /tmp/g
-          rclone copy "$O/$OK_" /tmp/g --include KISISEL.json -q
+          if [ "${MOD:-}" = "pw_ornek" ]; then
+            python3 scripts/siparis_onizle/pw_ornek_girdi.py "${CO%%:*}" "${CO#*:}" "$RK" "$FMT" /tmp/g/KISISEL.json
+          else
+            O="gdrive:ASTROLOVE/SIPARIS/$RC_"
+            OK_=$(rclone lsf "$O" --dirs-only 2>/dev/null | grep -E '^OKUMA_[0-9]+/$' | sort -V | tail -1 || true)
+            [ -n "$OK_" ] || { echo "::error::siparisin OKUMA klasoru yok"; exit 1; }
+            rclone copy "$O/$OK_" /tmp/g --include KISISEL.json -q
+          fi
           [ -s /tmp/g/KISISEL.json ] || { echo "::error::KISISEL.json yok"; exit 1; }
-          /tmp/vo/bin/python scripts/siparis_onizle/siparis_v2_girdi.py /tmp/g/KISISEL.json "${CO%%:*}" "${CO#*:}" MIDNIGHT_BLUE "$FMT" /tmp/g/istek.json
-          echo "::notice title=SIPARIS_IZI::$(R="$(jq -r '.receipt_id // empty' /tmp/g/KISISEL.json)" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # kosu_sil siparis kontrolu (opak HMAC)
-          echo "CIFT=${CO%%:*}" >> "$GITHUB_ENV"; echo "OLCU=${CO#*:}" >> "$GITHUB_ENV"; echo "RENK=MIDNIGHT_BLUE" >> "$GITHUB_ENV"
+          /tmp/vo/bin/python scripts/siparis_onizle/siparis_v2_girdi.py /tmp/g/KISISEL.json "${CO%%:*}" "${CO#*:}" "$RK" "$FMT" /tmp/g/istek.json
+          echo "CIFT=${CO%%:*}" >> "$GITHUB_ENV"; echo "OLCU=${CO#*:}" >> "$GITHUB_ENV"; echo "RENK=$RK" >> "$GITHUB_ENV"
       - name: Kaynak + motor ortami (siparis-giris yeni isi ile ayni)
         run: |
           set -euo pipefail
@@ -247,7 +267,11 @@ jobs:
           P="gdrive,root_folder_id=1E-vvy7BVE2C2VEuRDoVUf6g9PZpvh5-H:"
           mkdir -p /tmp/k /tmp/ref
           ( rclone copy "$K" /tmp/k --include "${CIFT}_ana.png" --include "${CIFT}_ana.png.json" --include "${CIFT}_std_alfa.npz" --include "ek/**"
-            rclone copy "$P" /tmp/ref --include "${CIFT}_7200x10800.jpg" ) &
+            rclone copy "$P" /tmp/ref --include "${CIFT}_7200x10800.jpg"
+            if [ "$RENK" = "PURE_WHITE" ]; then                                 # 4 Ara: PW plakasi (siparis-giris.yml yeni isi ile ayni yer ve aile eslemesi)
+              FAM=$(python3 -c "import sys;a={'5x7':'A2','8x10':'16x20','16x20':'16x20','24x30':'16x20','11x14':'11x14','12x16':'18x24','18x24':'18x24','12x18':'24x36','16x24':'24x36','20x30':'24x36','24x36':'24x36','A4':'A2','A3':'A2','A2':'A2'};print(a[sys.argv[1]])" "$OLCU")
+              mkdir -p /tmp/pl; for b in 24x36 $FAM; do rclone copy "gdrive:ASTROLOVE/TEMP/SIPARIS_ISIM/PLATES/PURE_WHITE_$b.png" /tmp/pl; done
+            fi ) &
           KPID=$!
           sudo mkdir -p /home/claude/ao/KANIT /home/claude/motor_klon/motor && sudo chown -R "$USER" /home/claude
           ln -s "$GITHUB_WORKSPACE/mg/motor_gpt" /home/claude/blender
@@ -260,29 +284,54 @@ jobs:
           ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
           for f in "/tmp/k/${CIFT}_ana.png" "/tmp/k/${CIFT}_ana.png.json" "/tmp/k/${CIFT}_std_alfa.npz" "/tmp/ref/${CIFT}_7200x10800.jpg"; do
             [ -s "$f" ] || { echo "::error::kaynak eksik $(basename "$f")"; exit 1; }; done
+          if [ "$RENK" = "PURE_WHITE" ]; then [ -s /tmp/pl/PURE_WHITE_24x36.png ] || { echo "::error::PW plakasi indirilemedi (PURE_WHITE_24x36)"; exit 1; }; fi
           bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
-      - name: Uret (HALKA_DUZELT=1, TESLIM_TUR girdiden)
+      - name: Uret (MB HALKA_DUZELT=1; PW onayli db_pw yolu, HALKA_DUZELT kapali)
         run: |
           set -euo pipefail
           I=/tmp/g/istek.json
-          /home/claude/blender/venv/bin/python /home/claude/blender/siparis_uret.py "$(jq -r .cift $I)" "$(jq -r .isim1 $I)" "$(jq -r .isim2 $I)" "$(jq -r .mesaj_b64 $I)" "/tmp/k/${CIFT}_ana.png" /tmp/is > /tmp/g/uret.log 2>&1 || { echo "::error::uretim FAIL (log gizli, yalniz son satir sayisi)"; wc -l < /tmp/g/uret.log; exit 1; }
+          if [ "$RENK" = "PURE_WHITE" ]; then                                   # 4 Ara: siparis-giris.yml yeni isinin PW cagrisi AYNEN (RENKLER, SIPARIS_OLCU, plaka)
+            env -u HALKA_DUZELT RENKLER=PURE_WHITE SIPARIS_OLCU="$OLCU" /home/claude/blender/venv/bin/python /home/claude/blender/db_pw_uret.py "$(jq -r .cift $I)" "$(jq -r .isim1 $I)" "$(jq -r .isim2 $I)" "$(jq -r .mesaj_b64 $I)" "/tmp/k/${CIFT}_ana.png" /tmp/pl /tmp/isr > /tmp/g/uret.log 2>&1 || { echo "::error::uretim FAIL (log gizli, yalniz son satir sayisi)"; wc -l < /tmp/g/uret.log; exit 1; }
+          else
+            /home/claude/blender/venv/bin/python /home/claude/blender/siparis_uret.py "$(jq -r .cift $I)" "$(jq -r .isim1 $I)" "$(jq -r .isim2 $I)" "$(jq -r .mesaj_b64 $I)" "/tmp/k/${CIFT}_ana.png" /tmp/is > /tmp/g/uret.log 2>&1 || { echo "::error::uretim FAIL (log gizli, yalniz son satir sayisi)"; wc -l < /tmp/g/uret.log; exit 1; }
+          fi
           echo "uretim tamam"
       - name: Kapilar
         env: {HALKA_KAPI_ATLA: "${{ vars.HALKA_KAPI_ATLA }}"}
         run: |
           set -uo pipefail
-          KRC=0; REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/is/KAPI.json > /tmp/g/kapi.log 2>&1 || KRC=$?
+          [ -n "${RENK:-}" ] || { echo "::error::RENK bos"; exit 1; }
+          KRC=0
+          if [ "$RENK" = "PURE_WHITE" ]; then                                   # 4 Ara: onayli PW kapisi (siparis-giris.yml ile ayni cagri) + siparis_v2 duzeni
+            env -u HALKA_DUZELT KAPI_OLCULER="$OLCU" /home/claude/blender/venv/bin/python /home/claude/blender/kapi_db_pw.py /tmp/isr --json /tmp/isr/KAPI_DBPW.json > /tmp/g/kapi.log 2>&1 || KRC=$?
+            /tmp/vo/bin/python scripts/siparis_onizle/pw_duzenle.py /tmp/isr /tmp/is "$CIFT" "$OLCU" "$RENK" > /tmp/g/duzen.log 2>&1 || KRC=1
+            HD=0
+          else
+            REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/is/KAPI.json > /tmp/g/kapi.log 2>&1 || KRC=$?
+            HD=1
+          fi
           echo "uretim kapilari cikis $KRC"
           B12=$(echo "$CIFT" | tr '_' '\n' | sed 's/.*/\L&/;s/^./\u&/' | paste -sd_)
-          for f in /tmp/is/AstroLoveArt_*.jpg; do [ -e "$f" ] || continue; b=$(basename "$f" .jpg); r=${b#AstroLoveArt_${B12}}; mv "$f" "/tmp/is/AstroLoveArt_${B12}_Midnight_Blue${r}.jpg"; done
-          python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], halka_duzelt=1, gpt_ref='d2b414ee', yama_kaynak=os.environ['GITHUB_SHA']), open('/tmp/is/SURE.json','w'))"
+          RN=$(echo "$RENK" | tr '_' '\n' | sed 's/.*/\L&/;s/^./\u&/' | paste -sd_)
+          for f in /tmp/is/AstroLoveArt_*.jpg; do [ -e "$f" ] || continue; b=$(basename "$f" .jpg); case "$b" in AstroLoveArt_${B12}_${RN}*) continue;; esac; r=${b#AstroLoveArt_${B12}}; mv "$f" "/tmp/is/AstroLoveArt_${B12}_${RN}${r}.jpg"; done
+          HD=$HD python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], halka_duzelt=int(os.environ['HD']), renk=os.environ['RENK'], gpt_ref='d2b414ee', yama_kaynak=os.environ['GITHUB_SHA']), open('/tmp/is/SURE.json','w'))"
           mkdir -p /tmp/out
           ERC=0; BEKLENEN_FORMAT="$FMT" URETIM_KOSU="$GITHUB_RUN_ID" /tmp/vo/bin/python scripts/siparis_onizle/kesit_olcum.py /tmp/is /tmp/g/KISISEL.json /tmp/out > /tmp/g/kesit.log 2>&1 || ERC=$?
           echo "kesit/girdi/onizleme cikis $ERC"
-          T11=/tmp/is/AstroLoveArt_${B12}_Midnight_Blue_${OLCU}.jpg; PV=/tmp/is/AstroLoveArt_${B12}_Midnight_Blue_${OLCU}_Preview.jpg
-          HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" > /tmp/g/h1.log 2>&1 || HRC=$?
-          PRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" "$OLCU" /tmp/out --tur onizleme --kaynak "/tmp/is/son/${CIFT}_teslim_Preview_REF.png" > /tmp/g/h2.log 2>&1 || PRC=$?
-          echo "halka baski cikis $HRC, onizleme cikis $PRC"
+          T11=/tmp/is/AstroLoveArt_${B12}_${RN}_${OLCU}.jpg; PV=/tmp/is/AstroLoveArt_${B12}_${RN}_${OLCU}_Preview.jpg
+          if [ "$RENK" = "PURE_WHITE" ]; then
+            # PW: musteri onizlemesi kesit_olcum'un teslimden urettigi dosya (onizleme_yap + onizleme_denetle); yazim adimi /tmp/is'ten alir.
+            # Halka KARARI: KAPI g'deki motor halkasi (sigma 8 <= 0.10, onayli 9 Eki PW kapisi). Mavi kanal halka_kapi (MB'ye kalibre, kodlama
+            # oncesi kaynak PW yolunda yok) yalniz BILGI olarak kosar ve JSON'u yuklenir; cikis kodu karar vermez (4 Ara, Serdar'a soruldu).
+            cp "/tmp/out/$(basename "$PV")" "$PV" 2>/dev/null || true
+            hb=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out --tur baski > /tmp/g/h1.log 2>&1 || hb=$?
+            pb=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" "$OLCU" /tmp/out --tur onizleme > /tmp/g/h2.log 2>&1 || pb=$?
+            HRC=0; PRC=0; echo "halka (PW, mavi kanal BILGI) baski cikis $hb, onizleme cikis $pb; karar KAPI g"
+          else
+            HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" > /tmp/g/h1.log 2>&1 || HRC=$?
+            PRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" "$OLCU" /tmp/out --tur onizleme --kaynak "/tmp/is/son/${CIFT}_teslim_Preview_REF.png" > /tmp/g/h2.log 2>&1 || PRC=$?
+            echo "halka baski cikis $HRC, onizleme cikis $PRC"
+          fi
           echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister
           if [ "$HRC$PRC" != "00" ] && [ "${HALKA_KAPI_ATLA:-}" = "1" ]; then echo "::warning::halka kapisi FAIL, Serdar istisnasi (repo degiskeni HALKA_KAPI_ATLA=1) ile gecildi"; HRC=0; PRC=0; fi
           python3 - <<'PY'
@@ -294,14 +343,26 @@ jobs:
           PY
           echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"
       - name: Gizli V2 klasorune yaz + dogrula
+        env: {MOD: "${{ inputs.mod }}"}
         run: |
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
           set -euo pipefail
-          [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt"; exit 1; }
-          T="ASTROLOVE/SIPARIS/$RC_/V2_${GITHUB_RUN_ID}"                   # eski dosyalar SILINMEZ / USTUNE YAZILMAZ (kosuya ozel alt klasor)
+          if [ "${MOD:-}" = "pw_ornek" ]; then                                   # 4 Ara: SAHTE ornek, siparis klasoru DEGIL
+            [ -z "$RC_" ] || { echo "::error::pw_ornek: receipt verilmez"; exit 1; }
+            T="ASTROLOVE/TEMP/TEST_PW_ORNEK_${GITHUB_RUN_ID}"
+          else
+            [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt"; exit 1; }
+            T="ASTROLOVE/SIPARIS/$RC_/V2_${GITHUB_RUN_ID}"                   # eski dosyalar SILINMEZ / USTUNE YAZILMAZ (kosuya ozel alt klasor)
+          fi
           [ -n "${TUM_RC:-}" ] || { echo "::error::TUM_RC bos"; exit 1; }
           mkdir -p /tmp/yuk
           cp /tmp/is/KAPI.json /tmp/is/SURE.json /tmp/out/KESIT_OZET.json /tmp/out/HALKA_KAPI_*.json /tmp/yuk/
+          if [ "${RENK:-}" = "PURE_WHITE" ]; then cp /tmp/is/KAPI_DBPW_N.json /tmp/yuk/ 2>/dev/null || true; fi
+          if [ "${MOD:-}" = "pw_ornek" ]; then                                   # 4 Ara: beyaz zemin kapi olcumu (sahte teslim; kirmizi bilinen FAIL + mavi halka bilgi)
+            PWRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/pw_ornek_fail.py /tmp/is/AstroLoveArt_*_"${OLCU}".jpg "$OLCU" /tmp/yuk/pw_olcum > /tmp/g/pw_olcum.log 2>&1 || PWRC=$?
+            echo "pw_ornek_fail cikis $PWRC"; grep -E '^PW_KAPI_OLCUM' /tmp/g/pw_olcum.log | cut -c1-1500 || true
+            [ "$PWRC" = "0" ] || TUM_RC=$(( TUM_RC + 1 ))
+          fi
           if [ "$TUM_RC" = "0" ]; then
             cp /tmp/is/AstroLoveArt_*_"${OLCU}".jpg /tmp/is/AstroLoveArt_*_"${OLCU}"_Preview.jpg /tmp/is/siparis.json /tmp/out/KESIT_1x1_*.jpg /tmp/out/KONTROL_*.jpg /tmp/yuk/
           else
@@ -324,7 +385,7 @@ jobs:
           rclone check /tmp/yuk "gdrive:$T" --one-way -q; echo "hedef == yerel (md5): EVET"
           [ "$TUM_RC" = "0" ] || { echo "::error::kapi FAIL"; exit 1; }
       - if: always()
-        run: rm -rf /tmp/is /tmp/k /tmp/ref /tmp/g /tmp/out /tmp/yuk ~/.config/rclone
+        run: rm -rf /tmp/is /tmp/isr /tmp/pl /tmp/k /tmp/ref /tmp/g /tmp/out /tmp/yuk ~/.config/rclone
   dijital_olcum:
     # SAHTE ISIMLI dijital kodlama olcumu (21 Kas, GOREV_CEO_DENETIM_SIPARIS_HATTI_DIJITAL madde 1): d2b414ee + halka_yama (HALKA_DUZELT=1),
     # OLCU_HEPSI ile matristeki olculerin kodlama oncesi kaynaklari (_REF.png), sonra dijital_kodlama_olc.py: her olcude 20 MB altina giren ilk
