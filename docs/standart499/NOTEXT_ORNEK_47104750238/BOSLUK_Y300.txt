@@ -1,0 +1,2 @@
+8x10 teslim 2400x3000: icerik ust 0 px, alt 264 px, fark 264 px = %8.80 (yukseklik)
+[  48.0s] KAYDIR dy 642 icerik 1544 7971 -> ust bosluk 2186 alt bosluk 2187
