@@ -1,0 +1,28 @@
+{
+ "dosya": "AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg",
+ "olcu": "8x10",
+ "tur": "baski",
+ "onizleme": false,
+ "kaydir": 642,
+ "halka_bant": 0.0312,
+ "kodlama_bant": 0.0139,
+ "kodlama_esik": 0.02,
+ "tavan": 0.1,
+ "kaynak": "AQUARIUS_PISCES_teslim_REF.png",
+ "mavi_profil_std": 0.1919,
+ "olcu_ayrinti": {
+  "zemin_piksel": 4394506,
+  "guvenli_bin": 1189,
+  "B": {
+   "profil_std": 0.1919,
+   "genislik": 0.689,
+   "zemin_hp_std": 0.3944
+  },
+  "Y": {
+   "profil_std": 1.1648,
+   "genislik": 4.3678,
+   "zemin_hp_std": 0.8209
+  }
+ },
+ "PASS": true
+}

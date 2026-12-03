@@ -1,0 +1,127 @@
+{
+ "cift": "AQUARIUS_PISCES",
+ "isim1": "AQUARIUS",
+ "isim2": "PISCES",
+ "tagline": "Two Signs, One Story",
+ "katman": "AQUARIUS_PISCES_ana.png",
+ "olcu": "8x10",
+ "renk_secim": "MIDNIGHT_BLUE",
+ "amp": null,
+ "renk": {
+  "once": {
+   "kucuk1": 1.43,
+   "kucuk2": 1.26,
+   "sonsuz": 1.36,
+   "cember": 1.4
+  },
+  "sonra": {
+   "kucuk1": 0.06,
+   "kucuk2": 0.06,
+   "sonsuz": 0.05,
+   "cember": 0.1
+  },
+  "kaydirma": {
+   "kucuk1": [
+    -0.2800000011920929,
+    -1.4500000476837158,
+    2.390000104904175
+   ],
+   "kucuk2": [
+    -0.6200000047683716,
+    -1.2999999523162842,
+    1.7300000190734863
+   ],
+   "sonsuz": [
+    -0.1599999964237213,
+    -1.409999966621399,
+    2.2699999809265137
+   ],
+   "cember": [
+    -0.28999999165534973,
+    -1.2699999809265137,
+    2.6600000858306885
+   ]
+  },
+  "teslim": {
+   "dosya": "AQUARIUS_PISCES_teslim.jpg",
+   "bayt": 9177917,
+   "mb": 9.18,
+   "boyut": [
+    2400,
+    3000
+   ],
+   "ornekleme_444": true,
+   "dpi": [
+    300,
+    300
+   ],
+   "halka": 0.0496,
+   "halka_kutular": {
+    "283,83": 0.0496,
+    "867,2778": 0.0399
+   },
+   "halka_sigma": 8,
+   "halka_esik": 0.1,
+   "PASS": true,
+   "sinir_bayt": 20000000,
+   "gren": {
+    "kaynak": 0.462,
+    "sigma": 1.625,
+    "kodlama_oncesi": 1.401,
+    "hedef": 1.49
+   },
+   "kodlama": {
+    "tum_1": true,
+    "tablo_sayisi": 2,
+    "ornekleme_444": true,
+    "yontem": "YCbCr TPDF + kroma sigma 1.0, L100_C1 4:4:4",
+    "onizleme": "AQUARIUS_PISCES_teslim_Preview.jpg",
+    "onizleme_boyut": [
+     1600,
+     2000
+    ]
+   },
+   "olcu": "8x10",
+   "yontem": "B",
+   "hedef_px": [
+    2400,
+    3000
+   ],
+   "bosluk_7200": {
+    "sol": 1229,
+    "ust": 1822,
+    "sag": 1229,
+    "alt": 1822
+   },
+   "h": {
+    "bosluk_min": 1229,
+    "icerik_tam": true,
+    "piksel_tam": true,
+    "PASS": true
+   },
+   "dikis": {
+    "sol": {
+     "sapma": 0.127,
+     "referans": 0.178,
+     "PASS": true
+    },
+    "sag": {
+     "sapma": 0.094,
+     "referans": 0.156,
+     "PASS": true
+    },
+    "PASS": true,
+    "serit": {
+     "uygulanmaz": true,
+     "PASS": true
+    }
+   }
+  },
+  "PASS": true
+ },
+ "sure_sn": 70.9,
+ "isim_duzen": "B",
+ "mesaj_satiri": "yok",
+ "kaydir_dy": 642,
+ "b_bosluk": 600
+}
