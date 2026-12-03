@@ -1,5 +1,22 @@
 # No Names siparisi: mesajsiz (_NoText), DURUM (3 Ara 2026 15:00 TR; dispatch YOK)
 
+**16:20 TR: PR #72 MERGE'E HAZIR.** Head dcc34636, CI ai-beyan-test 47113471565 success. Serdar karari: secenek (b), yalniz bu siparis icin kapi a istisnasi; duzen = kosu 47109409303 (secenek 2).
+- Main'e girecek dosyalar (11):
+  - .github/workflows/siparis-yardimci.yml, .github/workflows/ai-beyan-test.yml
+  - scripts/siparis_onizle/halka_yama/siparis_uret.py, halka_yama/siparis_kapi.py, halka_kapi.py, kesit_olcum.py, yalniz_kontrol.py
+  - testler: test_isim_duzen.py, test_kapi_mesajsiz.py, test_kesit_olcum.py, test_yalniz_kontrol.py
+- `kapi_a_istisna=tum`:
+  - Yalniz Digital, No Names + isim_duzen B + mesaj_satiri yok.
+  - Kapi a olculeri olculen tavani asamaz: ana_ort 0.763, ana_p999 11, dis_ort 0.973, dis_p999 28, kume <= esik. Yeni kusur gecmez.
+  - Diger tum kapilar (b..i, kesit + dikey denge, halka JSON + ham cikis 00) PASS olmali.
+  - Dosyalar `YALNIZ_KONTROL_AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10_NoText(_Preview).jpg` + `YALNIZ_KONTROL_KESIT_1x1_..._NoText.jpg`; kosu FAIL biter (istisna kaydi).
+  - Is bitince girdinin kaldirilmasi onerilir (inceleme ORTA-2).
+- Merge sonrasi dispatch (siparis-yardimci, mod=siparis_v2; Serdar'in oturum ici onayi ile):
+  1. Y600: tani=AQUARIUS_PISCES:8x10, format="Digital, No Names", isim_duzen=B, mesaj_satiri=yok, b_bosluk bos (600), kapi_a_istisna=tum
+  2. Y300: ayni + b_bosluk=300
+- Cikti: gizli `ASTROLOVE/SIPARIS/<siparis no>/V2_<kosu>/` (yeni; eskiler silinmez). Etsy okumasi: dunku OKUMA klasoru (en yeni) kullanilir. Sonra kosu_sil + 404.
+- Bagimsiz inceleme: yeni YUKSEK yok. ORTA-1 / ORTA-2 kapatildi; DUSUK-1 log duzeltildi.
+
 **15:56 TR: SECENEK 2 DENEME 1 (kosu 47109409303): gorsel temiz, dikey denge PASS, KAPI a FAIL; DUR (kapi tanimi karari Serdar).**
 - Gizli Drive: `OFIS/GALERI_YENI_ALTIN/NOTEXT_ORNEK/47109409303/{Y600,Y300,M600}/ORNEK_<..>_AstroLoveArt_Aquarius_Pisces_8x10.jpg` + `_Preview.jpg`.
   Dal: `ORNEK_Y600_Y300_M600_yanyana.jpg`, `Y600_ust_bant_kontrast_x4.jpg`.
