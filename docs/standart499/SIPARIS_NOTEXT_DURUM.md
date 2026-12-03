@@ -1,5 +1,27 @@
 # No Names siparisi: mesajsiz (_NoText), DURUM (3 Ara 2026 15:00 TR; dispatch YOK)
 
+**15:56 TR: SECENEK 2 DENEME 1 (kosu 47109409303): gorsel temiz, dikey denge PASS, KAPI a FAIL; DUR (kapi tanimi karari Serdar).**
+- Gizli Drive: `OFIS/GALERI_YENI_ALTIN/NOTEXT_ORNEK/47109409303/{Y600,Y300,M600}/ORNEK_<..>_AstroLoveArt_Aquarius_Pisces_8x10.jpg` + `_Preview.jpg`.
+  Dal: `ORNEK_Y600_Y300_M600_yanyana.jpg`, `Y600_ust_bant_kontrast_x4.jpg`.
+- Ayna yok: zemin ve yildizlar motorda dogal; ust bantta simetrik yildiz yok (kontrast x4 gorseli).
+- Dikey denge:
+  - 2:3 ana kopya: dy 642, ust 2186 / alt 2187 px.
+  - 8x10 teslim (yeni kesit kapisi, altin bantlari; yildiz sayilmaz): ust 607 / alt 608 px, fark %0.03 (esik %2). PASS.
+- Kapilar Y600 / Y300:
+  - b c d e g h i PASS; kesit (dikey_denge dahil) ve halka 00 PASS.
+  - **a FAIL: ana_ort 0.763 (esik 0.5), ana_p999 11 (10), dis_ort 0.972 (0.5), dis_p999 28 (10).**
+- M600 (mesajli varsayilan) degismedi: a 0.472 / 0.447 PASS, kaydirma yok.
+- Neden: kapi a referansi standart poster. Kaydirilmis posterde zemin isimasi ve ogeler dy kaydi, yildiz katmani (T5) sabit kaldi.
+  - Referans ayna ile kaydirilinca yildizlar ve ust bant tutmuyor.
+  - Kaydirilmayinca ana ve cember tutmuyor.
+  - Bu yerlesim icin dogrudan referans poster yok.
+- Karar gerekiyor (kapi tanimi; Serdar onayi):
+  - (a) Mesajsiz kaydirilmis duzende kapi a: ana yalniz ana ALFASI icinde (alfa > 127) dy kaydirilmis referansla; dis bolge yildiz maskesi disinda, ust dy bandi olculmez.
+    Esikler ayni, olcu bolgesi daralir: gevsetme sayilir, onay gerekir.
+  - (b) Bu siparis icin KARARLAR_20261202_132 benzeri kapi a istisnasi: yalniz a FAIL, diger tum kapilar PASS; dosya YALNIZ_KONTROL onekiyle.
+  - (c) Secenek 1 / 3'e don.
+- En fazla 2 deneme: 1 kullanildi.
+
 **15:30 TR: DENGELI MESAJSIZ ORNEK (Serdar 15:06 "dengelensin"): kosu 47104750238; DUR, inceleme YUKSEK (karar Serdar).**
 - Gizli Drive: `OFIS/GALERI_YENI_ALTIN/NOTEXT_ORNEK/47104750238/{Y600,Y300,M600}/ORNEK_<..>_AstroLoveArt_Aquarius_Pisces_8x10.jpg` + `_Preview.jpg`.
   Dal: `docs/standart499/NOTEXT_ORNEK_47104750238/ORNEK_Y600_Y300_M600_yanyana.jpg`.
