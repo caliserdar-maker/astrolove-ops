@@ -1,0 +1,143 @@
+name: notext-ornek-gecici
+# GECICI (3 Ara 2026, Merkez: mesajsiz B (mesaj_satiri=yok) GORSEL ORNEK, Serdar gorecek). Yalniz notext-ornek dalina push ile kosar; main'e ALINMAZ.
+# Sentetik: AQUARIUS_PISCES, isimler burc adlari (sablon yerlesimi icin), mesaj "Two Signs, One Story"; MUSTERI VERISI YOK, siparis no YOK, Etsy YOK.
+# Gercek motor: d2b414ee + halka_yama (HALKA_DUZELT=1), ISIM_DUZEN A (isimler yok, ogeler yerinde) / B (semboller sonsuz satirinda), 8x10 dijital.
+# Drive YAZMA: OFIS/GALERI_YENI_ALTIN/NOTEXT_ORNEK/<kosu>/<A|B>/. Dal: standart-499-ornek (<= 1200 px).
+on:
+  push:
+    branches: [notext-ornek]
+permissions:
+  contents: read
+jobs:
+  ornek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - {ad: "Y600", ms: "yok", bb: "600"}
+          - {ad: "Y300", ms: "yok", bb: "300"}
+          - {ad: "M600", ms: "", bb: "600"}                               # mesajli kontrol (mesaj kutusu bilinen FAIL olcusu)
+    env: {CIFT: "AQUARIUS_PISCES", OLCU: "8x10", RENK: "MIDNIGHT_BLUE", TESLIM_TUR: "dijital", HALKA_DUZELT: "1", ISIM_DUZEN: "B", MESAJ_SATIRI: "${{ matrix.v.ms }}", ISIM_DUZEN_B_BOSLUK: "${{ matrix.v.bb }}", VAD: "${{ matrix.v.ad }}", DAL: "standart-499-ornek"}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { ref: "d2b414ee270ec029bd5abcef4a6535414ae7d1e1", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+      - name: rclone (motor SISTEM python3 ile)
+        run: |
+          set -euo pipefail
+          echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Kaynak + motor ortami + halka_yama (siparis_v2 ile ayni)
+        run: |
+          set -euo pipefail
+          K="gdrive,root_folder_id=1ZQGR0fI0HQNq1D2Lbmr2qlkNVbD8jRyD:"; P="gdrive,root_folder_id=1E-vvy7BVE2C2VEuRDoVUf6g9PZpvh5-H:"
+          mkdir -p /tmp/k /tmp/ref
+          rclone copy "$K" /tmp/k --include "${CIFT}_ana.png" --include "${CIFT}_ana.png.json" --include "${CIFT}_std_alfa.npz" --include "ek/**"
+          rclone copy "$P" /tmp/ref --include "${CIFT}_7200x10800.jpg"
+          for f in "/tmp/k/${CIFT}_ana.png" "/tmp/k/${CIFT}_ana.png.json" "/tmp/k/${CIFT}_std_alfa.npz" "/tmp/ref/${CIFT}_7200x10800.jpg"; do
+            [ -s "$f" ] || { echo "::error::kaynak eksik $(basename "$f")"; exit 1; }; done
+          sudo mkdir -p /home/claude/ao/KANIT /home/claude/motor_klon/motor && sudo chown -R "$USER" /home/claude
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt" /home/claude/blender
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/font" /home/claude/motor_klon/motor/font
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/ref" /home/claude/ref
+          "$SYS_PY" -m venv /home/claude/blender/venv
+          /home/claude/blender/venv/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
+          ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
+          bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
+      - name: Uret (B ${{ matrix.v.ad }})
+        run: |
+          set -euo pipefail
+          M=$(printf %s 'Two Signs, One Story' | base64)
+          /home/claude/blender/venv/bin/python /home/claude/blender/siparis_uret.py "$CIFT" AQUARIUS PISCES "$M" "/tmp/k/${CIFT}_ana.png" /tmp/is > /tmp/uret.log 2>&1 || { tail -30 /tmp/uret.log; exit 1; }
+          grep -E "ISIM_DUZEN|bitti" /tmp/uret.log; python3 -c "import json;print(json.load(open('/tmp/is/siparis.json')).get('mesaj_satiri'))"
+          ls /tmp/is
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: olcum ortami (siparis_v2 kesit ortami ile ayni)
+        run: python3 -m venv /tmp/vo && /tmp/vo/bin/pip install -q pillow==11.0.0 numpy==2.1.3 opencv-python-headless==4.10.0.84
+      - name: Kapilar (siparis_v2 zinciri, sentetik KISISEL; yalniz olcu)
+        run: |
+          set -uo pipefail
+          KRC=0; REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/is/KAPI.json > /tmp/kapi.log 2>&1 || KRC=$?
+          tail -3 /tmp/kapi.log
+          mkdir -p /tmp/o /tmp/out
+          /home/claude/blender/venv/bin/python - <<'PY' > /tmp/o/ALTIN_${VAD}.json
+          import json, numpy as np
+          from PIL import Image
+          Image.MAX_IMAGE_PIXELS = None
+          c = 'AQUARIUS_PISCES'; IS = '/tmp/is'
+          import os
+          f = f'{IS}/{c}_alfa_tam.npz' if os.path.exists(f'{IS}/{c}_alfa_tam.npz') else f'{IS}/{c}_alfa.npz'
+          z = np.load(f); K = {str(a): (int(x), int(y)) for (x, y), a in zip(z['_konum'], z['_ad'])}
+          P = np.asarray(Image.open(f'{IS}/AstroLoveArt_Aquarius_Pisces.jpg').convert('RGB')).astype(np.int16)
+          o = {}
+          for ad in ('isim1', 'isim2', 'tagline'):
+              x, y = K[ad]; h, w = z[ad].shape; q = 20; r = P[y - q:y + h + q, x - q:x + w + q]
+              n = int(((r[..., 0] - r[..., 2]) > 60).sum()); t = int((z[ad] > 127).sum()); o[ad] = dict(altin_px=n, sablon_px=t, oran=round(n / t, 5))
+          print(json.dumps(dict(kaynak=os.path.basename(f), **o)))
+          PY
+          cat /tmp/o/ALTIN_${VAD}.json
+          for f in /tmp/is/AstroLoveArt_*.jpg; do b=$(basename "$f" .jpg); r=${b#AstroLoveArt_Aquarius_Pisces}; mv "$f" "/tmp/is/AstroLoveArt_Aquarius_Pisces_Midnight_Blue${r}.jpg"; done
+          python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID']), open('/tmp/is/SURE.json','w'))"
+          python3 -c "import json; json.dump({'receipt_id': None, 'kalemler': [{'listing_id': 4570113675, 'varyasyon': [{'ad': 'Color', 'deger': 'Midnight Blue'}, {'ad': 'Size', 'deger': '8x10 in'}, {'ad': 'Format', 'deger': 'Digital, No Names'}]}]}, open('/tmp/K.json','w'))"
+          ERC=0; BEKLENEN_FORMAT="Digital, No Names" URETIM_KOSU="$GITHUB_RUN_ID" /tmp/vo/bin/python scripts/siparis_onizle/kesit_olcum.py /tmp/is /tmp/K.json /tmp/out > /tmp/kesit.log 2>&1 || ERC=$?
+          T=/tmp/is/AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg; PV=/tmp/is/AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10_Preview.jpg
+          HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T" 8x10 /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" > /tmp/h1.log 2>&1 || HRC=$?
+          PRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" 8x10 /tmp/out --tur onizleme --kaynak "/tmp/is/son/${CIFT}_teslim_Preview_REF.png" > /tmp/h2.log 2>&1 || PRC=$?
+          echo "CIKIS siparis_kapi $KRC kesit $ERC halka $HRC $PRC"
+          python3 - <<'PY2'
+          import json, glob
+          k = json.load(open('/tmp/is/KAPI.json')); print('KAPI', {a: (v.get('PASS') if isinstance(v, dict) else v) for a, v in k.items()})
+          print('KAPI_A', json.dumps(k.get('a'))); print('KAPI_D', json.dumps(k.get('d'))); print('KAPI_B', json.dumps(k.get('b'))); print('KAPI_C', json.dumps(k.get('c')))
+          o = json.load(open('/tmp/out/KESIT_OZET.json')); print('KESIT', {a: (v.get('PASS') if isinstance(v, dict) else None) for a, v in o.items()}, 'PASS', o.get('PASS'))
+          print('KESIT_K', json.dumps({x: o['kesit'].get(x) for x in ('bant_sayisi', 'isim_kume', 'kucuk_kume', 'isim_tek_sonsuz_ortada', 'isim_iki_yanda', 'hata')}))
+          print('GIRDI', json.dumps(o.get('girdi'))); print('KIRMIZI', o.get('kirmizi_nokta', {}).get('PASS'))
+          for f in sorted(glob.glob('/tmp/out/HALKA_KAPI_*.json')):
+              h = json.load(open(f)); print('HALKA', h.get('tur'), h.get('halka_bant'), h.get('kodlama_bant'), h.get('PASS'))
+          PY2
+          cp /tmp/is/KAPI.json "/tmp/o/KAPI_${VAD}.json"; cp /tmp/out/KESIT_OZET.json "/tmp/o/KESIT_OZET_${VAD}.json"; for f in /tmp/out/HALKA_KAPI_*.json; do cp "$f" "/tmp/o/${VAD}_$(basename "$f")"; done
+          echo "HALKA_RC=${HRC}${PRC}" > "/tmp/o/RC_${VAD}.txt"; echo "KRC=$KRC ERC=$ERC" >> "/tmp/o/RC_${VAD}.txt"
+          /tmp/vo/bin/python scripts/siparis_onizle/yalniz_kontrol.py /tmp/is/KAPI.json /tmp/out/KESIT_OZET.json /tmp/out/HALKA_KAPI_*.json || true
+          exit 0
+      - name: Onizleme + Drive + dal
+        run: |
+          set -euo pipefail
+          T=/tmp/is/AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg; [ -s "$T" ] || { echo "::error::teslim yok"; exit 1; }
+          mkdir -p /tmp/o; cp "$T" "/tmp/o/ORNEK_${VAD}_AstroLoveArt_Aquarius_Pisces_8x10.jpg"; cp /tmp/is/siparis.json "/tmp/o/ORNEK_${VAD}_siparis.json"
+          [ -s /tmp/is/AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10_Preview.jpg ] && cp /tmp/is/AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10_Preview.jpg "/tmp/o/ORNEK_${VAD}_Preview.jpg"
+          /home/claude/blender/venv/bin/python - "$T" "$VAD" <<'PY'
+          import sys
+          from PIL import Image
+          Image.MAX_IMAGE_PIXELS = None
+          im = Image.open(sys.argv[1]).convert('RGB'); W, H = im.size; d = sys.argv[2]
+          k = im.copy(); k.thumbnail((960, 1200)); k.save(f'/tmp/o/ORNEK_{d}_8x10_dal.jpg', quality=90)
+          a = im.crop((W // 2 - 600, int(H * 0.60), W // 2 + 600, int(H * 0.60) + 900)); a.save(f'/tmp/o/ORNEK_{d}_alt_1x1_dal.jpg', quality=92)
+          print('boyut', W, H)
+          PY
+          rclone copy /tmp/o "gdrive:OFIS/GALERI_YENI_ALTIN/NOTEXT_ORNEK/${GITHUB_RUN_ID}/${VAD}" -q
+          rclone lsf "gdrive:OFIS/GALERI_YENI_ALTIN/NOTEXT_ORNEK/${GITHUB_RUN_ID}/${VAD}"
+          git config user.name "astrolove-ops"; git config user.email "actions@users.noreply.github.com"
+          git fetch -q origin "$DAL"; git worktree add -q _dal "origin/$DAL"
+          H="_dal/docs/standart499/NOTEXT_ORNEK_${GITHUB_RUN_ID}"; mkdir -p "$H"
+          cp "/tmp/o/ORNEK_${VAD}_8x10_dal.jpg" "/tmp/o/ORNEK_${VAD}_alt_1x1_dal.jpg" /tmp/o/*.json /tmp/o/RC_*.txt "$H/"
+          cd _dal; git add -A docs/standart499; git commit -qm "notext ornek ${VAD} (kosu ${GITHUB_RUN_ID})"
+          OK=0; for i in 1 2 3 4 5 6; do if git push -q origin "HEAD:refs/heads/$DAL"; then OK=1; break; fi; sleep $((i * 5)); git fetch -q origin "$DAL"; git rebase -q "origin/$DAL"; done
+          [ "$OK" = 1 ] || { echo "::error::dala push olmadi"; exit 1; }
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone /tmp/k /tmp/ref /tmp/is /tmp/o
