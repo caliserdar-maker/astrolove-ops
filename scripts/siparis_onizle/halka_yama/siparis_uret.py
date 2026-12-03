@@ -60,6 +60,9 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
     DUZEN = os.environ.get('ISIM_DUZEN', '')
     if DUZEN not in ('', 'A', 'B'):
         log('HATA ISIM_DUZEN', DUZEN); sys.exit(7)
+    MESAJ_SATIRI = os.environ.get('MESAJ_SATIRI', '')                 # 3 Ara (musteri: mesaj satiri da olmasin): yok = tagline cizilmez; yalniz B
+    if MESAJ_SATIRI not in ('', 'yok') or (MESAJ_SATIRI and DUZEN != 'B'):
+        log('HATA MESAJ_SATIRI', MESAJ_SATIRI, 'ISIM_DUZEN', DUZEN); sys.exit(8)
     if DUZEN:
         np.savez_compressed(f'{IS}/{c}_alfa_tam.npz', **z)
         ad_ = [str(a) for a in z['_ad']]
@@ -72,6 +75,8 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
             blok_alt = max(_bb('ana')[3], _bb('cember')[3]); tag_ust = _bb('tagline')[1]
             bk = {k_: _bb(k_) for k_ in ('kucuk1', 'sonsuz', 'kucuk2')}
             yuk = max(b_[3] - b_[1] for b_ in bk.values()); cy_ = (blok_alt + tag_ust) / 2
+            if MESAJ_SATIRI == 'yok':                                  # mesaj yok: satir, blok alti ile sayfanin simetrik alt siniri (10800 - cember ustu)
+                cy_ = (blok_alt + (10800 - _bb('cember')[1])) / 2      # arasinda ortada (ust bosluk = cember ustu; Serdar "yerlesim dengelensin")
             gen = {k_: b_[2] - b_[0] for k_, b_ in bk.items()}            # sonsuz TAM ortada (x 3600, Serdar "logo sembollerin arasina"); semboller
             s_sol = 3600 - gen['sonsuz'] / 2                            # sonsuzdan esit bos_ uzakta (inceleme 2 Ara YUKSEK 1: satir ortalamasi sonsuzu kaydiriyordu)
             xs_hedef = {'kucuk1': s_sol - bos_ - gen['kucuk1'], 'sonsuz': s_sol, 'kucuk2': s_sol + gen['sonsuz'] + bos_}
@@ -79,8 +84,9 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
                 i_k = ad_.index(k_); dx_ = int(round(xs_hedef[k_])) - b_[0]; dy_ = int(round(cy_ - (b_[1] + b_[3]) / 2))
                 kon[i_k] = (int(kon[i_k][0]) + dx_, int(kon[i_k][1]) + dy_)
             log('ISIM_DUZEN B satir merkez y', round(cy_, 1), 'blok alt', blok_alt, 'mesaj ust', tag_ust, 'satir yukseklik', yuk)
-        kal = [i for i, a in enumerate(ad_) if a not in ('isim1', 'isim2')]
-        z = {k: v for k, v in z.items() if k not in ('isim1', 'isim2', '_ad', '_konum')}
+        cik_ = ('isim1', 'isim2') + (('tagline',) if MESAJ_SATIRI == 'yok' else ())
+        kal = [i for i, a in enumerate(ad_) if a not in cik_]
+        z = {k: v for k, v in z.items() if k not in cik_ + ('_ad', '_konum')}
         z['_konum'] = kon[kal]; z['_ad'] = np.array([ad_[i] for i in kal])
         log('ISIM_DUZEN', DUZEN, 'ogeler', [ad_[i] for i in kal])
 np.savez_compressed(f'{IS}/{c}_alfa.npz', **z)
@@ -122,5 +128,7 @@ json.dump(dict(cift=c, isim1=isim1, isim2=isim2, tagline=tag, katman=os.path.bas
 if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara: isim duzeni siparis.json'a (kapilar okur)
     if DUZEN:
         s_ = json.load(open(f'{IS}/siparis.json')); s_['isim_duzen'] = DUZEN
+        if MESAJ_SATIRI:
+            s_['mesaj_satiri'] = MESAJ_SATIRI
         json.dump(s_, open(f'{IS}/siparis.json', 'w'), indent=1, ensure_ascii=False)
 log('bitti', son)

@@ -206,9 +206,25 @@ def kumeler_(m, bt, W):
     return [k for k in out if m[bt[0]:bt[1], k[0]:k[1]].sum() >= ESIK_MUREKKEP * W * W / 10]
 
 
-def olc_b(m, b, o, H, W):
-    """ISIM_DUZEN B: 3 bant (ana, satir, mesaj); satirda 3 kume, ortadaki (sonsuz) merkezde (<= 0.02 W), ilk solda, son sagda; mesaj ortali."""
+def olc_b(m, b, o, H, W, mesaj_satiri=""):
+    """ISIM_DUZEN B: 3 bant (ana, satir, mesaj); satirda 3 kume, ortadaki (sonsuz) merkezde (<= 0.02 W), ilk solda, son sagda; mesaj ortali.
+    mesaj_satiri "yok" (3 Ara): 2 bant (ana, satir); mesaj bandi OLMAMALI."""
     o["isim_duzen"] = "B"
+    if mesaj_satiri == "yok":
+        o["mesaj_satiri"] = "yok"
+        if len(b) != 2:
+            o["hata"] = "B mesajsiz: beklenen 2 bant (ana, sembol satiri) bulunamadi"; o["PASS"] = False
+            return None, o
+        ana, satir = b
+        sk = kumeler_(m, satir, W)
+        pay = max(20, round(W * 0.03))
+        y0 = max(satir[0] - pay, (ana[1] + satir[0]) // 2); y1 = min(H, satir[1] + pay)
+        o.update(satir_kume=len(sk), sonsuz_ortada=bool(len(sk) == 3 and abs((sk[1][0] + sk[1][1]) / 2 - W / 2) <= 0.02 * W),
+                 semboller_iki_yanda=bool(len(sk) == 3 and (sk[0][0] + sk[0][1]) / 2 < W / 2 < (sk[2][0] + sk[2][1]) / 2),
+                 ana_en_buyuk=bool(ana[1] - ana[0] > 3 * (satir[1] - satir[0])), kutu=[0, int(y0), W, int(y1)], pay_px=pay)
+        o["kesit_isim_ve_mesaji_kapsiyor"] = bool(y0 <= satir[0] and y1 >= satir[1] and y0 >= ana[1])
+        o["PASS"] = bool(o["sonsuz_ortada"] and o["semboller_iki_yanda"] and o["ana_en_buyuk"] and o["kesit_isim_ve_mesaji_kapsiyor"])
+        return (0, int(y0), W, int(y1)), o
     if len(b) != 3:
         o["hata"] = "B: beklenen 3 bant (ana, sembol satiri, mesaj) bulunamadi"; o["PASS"] = False
         return None, o
@@ -226,7 +242,7 @@ def olc_b(m, b, o, H, W):
     return (0, int(y0), W, int(y1)), o
 
 
-def olc(im, isim_duzen=""):
+def olc(im, isim_duzen="", mesaj_satiri=""):
     """-> (kesit kutusu ya da None, olcum sozlugu). isim_duzen "A" (2 Ara, isim yazisi yok): isim satirinda TEK kume (sonsuz), ortada."""
     a = np.asarray(im.convert("RGB")).astype(np.int16)
     H, W = a.shape[:2]
@@ -234,7 +250,7 @@ def olc(im, isim_duzen=""):
     b = bantlar(m)
     o = {"bant_sayisi": len(b), "bantlar": [dict(y0=x[0], y1=x[1], yukseklik=x[1] - x[0], murekkep_e4W2=round(x[2] / W / W * 1e4, 2)) for x in b]}
     if isim_duzen == "B":                                 # 2 Ara (Serdar KARARLAR_20261202_137): ana, tek satir (kucuk1 sonsuz kucuk2), mesaj
-        return olc_b(m, b, o, H, W)
+        return olc_b(m, b, o, H, W, mesaj_satiri)
     if len(b) != 4:
         o["hata"] = "beklenen 4 bant (ana, kucuk semboller, isim satiri, mesaj) bulunamadi"
         return None, o
@@ -344,7 +360,7 @@ def main():
         d["sinir_bayt"] = boyut_siniri(BEKLENEN_FORMAT)
         d["PASS"] = bool(d["boyut"] == d["hedef"] and d["dpi"] == [300, 300] and d["ornekleme_444"] and d["bayt"] < d["sinir_bayt"] and d["bicim"] == "JPEG")
         oz["kirmizi_nokta"] = kirmizi_tara(im, dijital=BEKLENEN_FORMAT in DIJITAL_FORMATLAR)
-        kutu, oz["kesit"] = olc(im, s.get("isim_duzen", ""))
+        kutu, oz["kesit"] = olc(im, s.get("isim_duzen", ""), s.get("mesaj_satiri", ""))
         if kutu:
             kes = im.convert("RGB").crop(kutu)
             kes.save(out / f"KESIT_1x1_{kok}_{s['olcu']}.jpg", quality=95, subsampling=0, dpi=(300, 300))

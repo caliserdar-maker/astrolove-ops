@@ -137,5 +137,29 @@ for id_, fmt, bek in (("", "Print", 0), ("", "Digital, No Names", 0), ("A", "Dig
                       ("B", "Digital, No Names", 0), ("B", "Digital File", 1), ("C", "Digital, No Names", 1), ("a", "Digital, No Names", 1), ("A;", "Digital, No Names", 1)):
     r = subprocess.run(["bash", "-e", "-c", SATIR], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "ID_": id_, "FMT": fmt}, timeout=10)
     kontrol(f"isim_duzen girdi kapisi {id_!r} + {fmt} -> cikis {bek}", r.returncode == bek, r.stdout + r.stderr)
+# 3 Ara mesaj_satiri / b_bosluk girdi kapisi (yml satirlari aynen) + _NoText yeniden adlandirma
+SAT2 = "\n".join(l for l in GIRDI.splitlines() if l.strip().startswith(('case "${MS_:-}"', 'case "${BB_:-}"')))
+assert SAT2.count("case") == 2, SAT2
+for id_, ms, bb_, bek in (("B", "yok", "", 0), ("B", "yok", "300", 0), ("B", "", "600", 0), ("", "", "", 0), ("A", "yok", "", 1), ("", "yok", "", 1),
+                          ("B", "evet", "", 1), ("B", "yok", "450", 1), ("A", "", "300", 1), ("B", "yok;", "", 1)):
+    with tempfile.TemporaryDirectory() as td:
+        ge = os.path.join(td, "env")
+        r = subprocess.run(["bash", "-e", "-c", "set -u\n" + SAT2], capture_output=True, text=True, timeout=10,
+                           env={"PATH": os.environ["PATH"], "ID_": id_, "MS_": ms, "BB_": bb_, "GITHUB_ENV": ge})
+        ok = r.returncode == bek and (bek or not bb_ or f"ISIM_DUZEN_B_BOSLUK={bb_}" in open(ge).read())
+        kontrol(f"girdi kapisi isim_duzen={id_!r} mesaj_satiri={ms!r} b_bosluk={bb_!r} -> cikis {bek}", ok, r.stdout + r.stderr)
+YAZ = next(x["run"] for x in yml["jobs"]["siparis_v2"]["steps"] if x.get("name") == "Gizli V2 klasorune yaz + dogrula")
+RN = YAZ[YAZ.index('if [ "${MESAJ_SATIRI:-}" = "yok" ]; then'):YAZ.index("ls /tmp/yuk")]
+for ms, bek in (("yok", ["AstroLoveArt_A_B_Midnight_Blue_8x10_NoText.jpg", "AstroLoveArt_A_B_Midnight_Blue_8x10_NoText_Preview.jpg",
+                         "KAPI.json", "KESIT_1x1_AstroLoveArt_A_B_Midnight_Blue_8x10_NoText.jpg"]),
+                ("", ["AstroLoveArt_A_B_Midnight_Blue_8x10.jpg", "AstroLoveArt_A_B_Midnight_Blue_8x10_Preview.jpg", "KAPI.json",
+                      "KESIT_1x1_AstroLoveArt_A_B_Midnight_Blue_8x10.jpg"])):
+    with tempfile.TemporaryDirectory() as td:
+        y = os.path.join(td, "yuk"); os.makedirs(y)
+        for n in ("AstroLoveArt_A_B_Midnight_Blue_8x10.jpg", "AstroLoveArt_A_B_Midnight_Blue_8x10_Preview.jpg", "KAPI.json", "KESIT_1x1_AstroLoveArt_A_B_Midnight_Blue_8x10.jpg"):
+            open(os.path.join(y, n), "w").write("x")
+        r = subprocess.run(["bash", "-e", "-c", "set -euo pipefail\n" + RN.replace("/tmp/yuk", y)], capture_output=True, text=True, timeout=10,
+                           env={"PATH": os.environ["PATH"], "MESAJ_SATIRI": ms})
+        kontrol(f"_NoText adlandirma MESAJ_SATIRI={ms!r}", r.returncode == 0 and sorted(os.listdir(y)) == sorted(bek), f"{r.stderr} {sorted(os.listdir(y))}")
 print("yalniz_kontrol testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

@@ -37,10 +37,14 @@ def bb(z, ad):
     return x + xs.min(), y + ys.min(), x + xs.max() + 1, y + ys.max() + 1
 
 
-def kos(kod, sablon, duzen, td):
+def kos(kod, sablon, duzen, td, mesaj="", bosluk=None):
     z = dict(np.load(sablon)); kon = z["_konum"].copy(); IS = str(td); c = "X"
     g = dict(np=np, os=os, sys=sys, z=z, kon=kon, IS=IS, c=c, log=lambda *a: None)
-    os.environ["ISIM_DUZEN"] = duzen
+    os.environ["ISIM_DUZEN"] = duzen; os.environ["MESAJ_SATIRI"] = mesaj
+    if bosluk is None:
+        os.environ.pop("ISIM_DUZEN_B_BOSLUK", None)
+    else:
+        os.environ["ISIM_DUZEN_B_BOSLUK"] = str(bosluk)
     exec(kod, g)
     return g["z"]
 
@@ -79,10 +83,25 @@ with tempfile.TemporaryDirectory() as t:
         kontrol(f"{cift} A: isimler yok, ogeler yerinde", "isim1" not in za and all(bb(za, a) == bb(z0, a) for a in ("kucuk1", "kucuk2", "sonsuz", "tagline")))
         zb = kos(yeni, f, "", td)
         kontrol(f"{cift} bos: degismedi", sorted(map(str, zb["_ad"])) == sorted(map(str, z0["_ad"])) and np.array_equal(zb["_konum"], z0["_konum"]))
+        # 3 Ara MESAJ_SATIRI=yok (yalniz B): tagline cizilmez; satir merkezi = (blok alti + (10800 - cember ustu)) / 2; 600 ve 300 px
+        for bos in (600, 300):
+            zy = kos(yeni, f, "B", td, "yok", None if bos == 600 else bos)
+            k1, s_, k2 = bb(zy, "kucuk1"), bb(zy, "sonsuz"), bb(zy, "kucuk2"); cy = [(q[1] + q[3]) / 2 for q in (k1, s_, k2)]
+            hedef = (blok_alt + (10800 - bb(z0, "cember")[1])) / 2
+            kontrol(f"{cift} B mesajsiz {bos}: tagline yok, isim yok, sonsuz x 3600, bosluk {bos}, satir y = denge noktasi",
+                    "tagline" not in zy and "isim1" not in zy and abs((s_[0] + s_[2]) / 2 - 3600) <= 1 and abs((s_[0] - k1[2]) - bos) <= 1
+                    and abs((k2[0] - s_[2]) - bos) <= 1 and max(cy) - min(cy) <= 1 and abs(cy[1] - hedef) <= 1
+                    and all(bb(zy, a) == bb(z0, a) for a in ("ana", "cember")), f"{cy} {hedef} {s_}")
         if cift == "AQUARIUS_PISCES":
             ze = kos(eski, f, "B", td); se = bb(ze, "sonsuz")
             kontrol("bilinen FAIL: eski satir ortalamasi sonsuzu > 30 px kaydirir (kapi c FAIL verirdi)", abs((se[0] + se[2]) / 2 - 3600) > 30, str(se))
-    os.environ["ISIM_DUZEN"] = "C"
+    for d_, m_ in (("A", "yok"), ("", "yok"), ("B", "evet")):
+        try:
+            kos(yeni, td / "AQUARIUS_PISCES.npz", d_, td, m_); ok = False
+        except SystemExit as e:
+            ok = e.code == 8
+        kontrol(f"bilinen FAIL: MESAJ_SATIRI={m_} ISIM_DUZEN={d_!r} -> cikis 8", ok)
+    os.environ["ISIM_DUZEN"] = "C"; os.environ["MESAJ_SATIRI"] = ""
     try:
         kos(yeni, td / "AQUARIUS_PISCES.npz", "C", td); ok = False
     except SystemExit as e:

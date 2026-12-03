@@ -19,6 +19,8 @@ on:
       uretim_kosu: {description: "kosu_sil: CAPA kosu no (bu siparisin bir kosusu; SIPARIS_IZI ondan okunur)", required: false, default: ""}
       tani: {description: "siparis_v2: CIFT:OLCU (or. CANCER_LEO:11x14)", required: false, default: ""}
       isim_duzen: {description: "siparis_v2: bos = bugunku | A = isim yazisi yok, ogeler yerinde | B = isim yazisi yok, sembol sonsuz sembol tek satir (Serdar 2 Ara, KARARLAR_20261202_137); yalniz Digital, No Names", required: false, default: ""}
+      mesaj_satiri: {description: "siparis_v2: bos = mesaj satiri var | yok = mesaj satiri cizilmez, dosya adi _NoText (yalniz isim_duzen B; 3 Ara musteri istegi)", required: false, default: ""}
+      b_bosluk: {description: "siparis_v2 isim_duzen B: sembol / sonsuz arasi px; bos = 600 (varsayilan) | 300 (ikinci secenek)", required: false, default: ""}
 jobs:
   halka_ornek:
     # SAHTE ISIMLI ornek (19 Kas, GOREV HALKA_KALICI E; Serdar'in gozu icin): d2b414ee + halka_yama (bindir.sh, HALKA_DUZELT=1), CANCER_LEO MB
@@ -220,7 +222,7 @@ jobs:
         # 19 Kas Serdar karar 2 (GOREV HALKA_KALICI_2 B): siparis basina secret YOK, yeni acik da YOK. siparis-giris / siparis-kisisel-oku ile
         # ayni Drive erisimi (RCLONE_CONF_B64) ve ayni siparis girdisi (receipt; olay dosyasindan okunur, ilk is maskelenir, kosu sonra silinir).
         # Yalniz o siparisin alt klasoru acilir; en yeni OKUMA_* okunur. Klasor kimligi / adi girdide, logda ve raporda YOK.
-        env: {GH: "${{ inputs.hedef }}", CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}", ID_: "${{ inputs.isim_duzen }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        env: {GH: "${{ inputs.hedef }}", CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}", ID_: "${{ inputs.isim_duzen }}", MS_: "${{ inputs.mesaj_satiri }}", BB_: "${{ inputs.b_bosluk }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
         run: |
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
           set -euo pipefail
@@ -233,6 +235,9 @@ jobs:
           case "$FMT" in Print) TT=baski;; "Digital File"|"Digital, No Names") TT=dijital;; *) echo "::error::format Print | Digital File | Digital, No Names"; exit 1;; esac   # 21 Kas: dijital; 2 Ara: No Names (isim = burc adlari, siparis_v2_girdi.py)
           case "${ID_:-}" in "") ;; A|B) [ "$FMT" = "Digital, No Names" ] || { echo "::error::isim_duzen A / B yalniz Digital, No Names"; exit 1; };; *) echo "::error::isim_duzen bos | A | B"; exit 1;; esac
           echo "ISIM_DUZEN=${ID_:-}" >> "$GITHUB_ENV"                            # 2 Ara: siparis_uret (HALKA_DUZELT blogu) okur; kapilar siparis.json'dan
+          case "${MS_:-}" in "") ;; yok) [ "${ID_:-}" = "B" ] || { echo "::error::mesaj_satiri=yok yalniz isim_duzen B"; exit 1; };; *) echo "::error::mesaj_satiri bos | yok"; exit 1;; esac
+          case "${BB_:-}" in "") ;; 300|600) [ "${ID_:-}" = "B" ] || { echo "::error::b_bosluk yalniz isim_duzen B"; exit 1; }; echo "ISIM_DUZEN_B_BOSLUK=$BB_" >> "$GITHUB_ENV";; *) echo "::error::b_bosluk bos | 300 | 600"; exit 1;; esac
+          echo "MESAJ_SATIRI=${MS_:-}" >> "$GITHUB_ENV"                     # 3 Ara: siparis_uret (HALKA_DUZELT blogu) okur; kapilar siparis.json'dan
           echo "TESLIM_TUR=$TT" >> "$GITHUB_ENV"; echo "FMT=$FMT" >> "$GITHUB_ENV"
           umask 077; mkdir -p /tmp/g
           rclone copy "$O/$OK_" /tmp/g --include KISISEL.json -q
@@ -318,6 +323,9 @@ jobs:
             fi
             if [ "$YK" = 1 ]; then echo "::warning::YALNIZ_KONTROL: yalniz kapi a ana_ort FAIL; dosyalar YALNIZ_KONTROL_ onekiyle gizli klasorde (teslim edilmez, karar Serdar)"
             else echo "::warning::kapi FAIL: musteri dosyasi YAZILMAZ; yalniz olcum JSON'lari ve mavi kanal kontrol goruntusu (Merkez icin)"; fi
+          fi
+          if [ "${MESAJ_SATIRI:-}" = "yok" ]; then                           # 3 Ara: mesajsiz teslim eski teslimden farkli adla (_NoText)
+            for f in /tmp/yuk/*AstroLoveArt_*.jpg; do [ -e "$f" ] || continue; b=$(basename "$f" .jpg); case "$b" in *_Preview) n="${b%_Preview}_NoText_Preview";; *) n="${b}_NoText";; esac; mv "$f" "/tmp/yuk/$n.jpg"; done
           fi
           ls /tmp/yuk | sed -E 's/[0-9]{9,}/<no>/g'
           rclone copy /tmp/yuk "gdrive:$T" -q

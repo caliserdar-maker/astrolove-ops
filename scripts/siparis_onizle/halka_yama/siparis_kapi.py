@@ -25,6 +25,8 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
     if DUZEN_:                                                         # c: isim yeri sablondan; d: isim kutusunda ALTIN YOK (goruntuden, asagida)
         zt_ = np.load(f'{IS}/{c}_alfa_tam.npz'); Kt_ = {str(a): (int(x), int(y)) for (x, y), a in zip(zt_['_konum'], zt_['_ad'])}
         z = dict(z); z['isim1'], z['isim2'] = zt_['isim1'], zt_['isim2']; K['isim1'], K['isim2'] = Kt_['isim1'], Kt_['isim2']
+        if s.get('mesaj_satiri') == 'yok':                             # 3 Ara: mesaj cizilmedi; yeri tam sablondan (a serbest bolge, d altin yok)
+            z['tagline'] = zt_['tagline']; K['tagline'] = Kt_['tagline']
     else:
         zt_ = None
     ISIM_YOK_PAY = 20                                                  # px (2:3 ana kopya), sablon isim kutusu cevresi
@@ -74,7 +76,7 @@ dE = {ad: round(de00(La, ortanca(ad)), 2) for ad in ('kucuk1', 'kucuk2', 'sonsuz
 sonuc['b'] = dict(dE00=dE, en_kotu=max(dE.values()), PASS=bool(max(dE.values()) <= 1.0))
 if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara ISIM_DUZEN: isim yerinde altin yok, dE yalniz cizilen ogeler
     if DUZEN_:
-        dE = {k: v for k, v in dE.items() if k not in ('isim1', 'isim2')}
+        dE = {k: v for k, v in dE.items() if k not in ('isim1', 'isim2') + (('tagline',) if s.get('mesaj_satiri') == 'yok' else ())}
         sonuc['b'] = dict(dE00=dE, en_kotu=max(dE.values()), PASS=bool(max(dE.values()) <= 1.0), isim_duzen=DUZEN_)
 # c)
 KUCUK = {'AQUARIUS': ('KUCUK_1', [1095, 219, 2010, 600]), 'ARIES': ('KUCUK_1', [2257, 102, 2917, 717]),
@@ -189,7 +191,7 @@ sonuc['d'] = dict(**d, PASS=bool(all(x['iou'] >= 0.985 for x in d.values())))
 if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara ISIM_DUZEN: isim1 / isim2 IoU'su sablona gore anlamsiz (cizilmedi);
     if DUZEN_:                                                         # yerine: tam sablon isim kutusu (+ ISIM_YOK_PAY) icinde altin piksel
         izin_ = np.zeros(P.shape[:2], np.uint8)                         # cizilen ogeler (B'de isim kutusuyla kesisebilir) + 40 px parilti payi sayilmaz
-        for ad in ('kucuk1', 'kucuk2', 'sonsuz', 'tagline'):
+        for ad in ('kucuk1', 'kucuk2', 'sonsuz') + (() if s.get('mesaj_satiri') == 'yok' else ('tagline',)):
             x, y = K[ad]; h, w = z[ad].shape; izin_[y:y + h, x:x + w] |= (z[ad] > 0).astype(np.uint8)
         izin_ = cv2.dilate(izin_, np.ones((81, 81), np.uint8)) > 0
         def _altin(ad):                                                # (R - B > 60, kesit_olcum ESIK_RB) <= ISIM_YOK_ORAN x sablon murekkebi
@@ -198,8 +200,11 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara I
             return int(m_.sum()), int((z[ad] > 127).sum())
         for ad in ('isim1', 'isim2'):
             n_, t_ = _altin(ad); d[ad] = dict(altin_px=n_, sablon_px=t_, oran=round(n_ / max(t_, 1), 5), iou=None)
-        sonuc['d'] = dict(**d, isim_duzen=DUZEN_, PASS=bool(all(d[a]['oran'] <= ISIM_YOK_ORAN for a in ('isim1', 'isim2'))
-                                                         and d['tagline']['iou'] >= 0.985))
+        if s.get('mesaj_satiri') == 'yok':                             # 3 Ara: mesaj kutusunda da altin yok (ayni olcu ve esik)
+            n_, t_ = _altin('tagline'); d['tagline'] = dict(altin_px=n_, sablon_px=t_, oran=round(n_ / max(t_, 1), 5), iou=None)
+        yok_ = ('isim1', 'isim2') + (('tagline',) if s.get('mesaj_satiri') == 'yok' else ())
+        sonuc['d'] = dict(**d, isim_duzen=DUZEN_, mesaj_satiri=s.get('mesaj_satiri', ''), PASS=bool(all(d[a]['oran'] <= ISIM_YOK_ORAN for a in yok_)
+                                                         and (s.get('mesaj_satiri') == 'yok' or d['tagline']['iou'] >= 0.985)))
 # f) & kapisi (8 Eki 2026): her & icin son goruntudeki altin silueti / beklenen & alfasi IoU >= 0.90; leke (ChatGPT & yuzeyine gore,
 #    ortalama kaydirma cikarildiktan sonra |L farki| > 6 kume <= 0.5*kalinlik^2); dE00 (ana ile) <= 1
 if '&' in s['tagline']:
