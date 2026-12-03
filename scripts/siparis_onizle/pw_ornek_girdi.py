@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """SAHTE siparis girdisi (4 Ara 2026, siparis-yardimci mod=pw_ornek; Secenek A sinamasi). Etsy OKUNMAZ, gercek siparis verisi YOK.
-KISISEL.json bicimi siparis_kisisel.ozet ile ayni: receipt_id YOK (null), tek kalem, adet 1, listing_id = data/pod/pod78_ids.csv'de
+KISISEL.json bicimi siparis_kisisel.ozet ile ayni: receipt_id YOK (null), tek kalem, listing_id = data/pod/pod78_ids.csv'de
 ciftin ilani (ilan dogrulamasi gercek yolla ayni kosar), isimler TESTA / TESTB, mesaj "Test message one" (Merkez gorevi; sahte).
 Kullanim: pw_ornek_girdi.py CIFT OLCU RENK FORMAT CIKTI_JSON"""
 import csv
@@ -22,7 +22,7 @@ def main(a):
     var = [dict(ad=f"Name under {b1.capitalize()}", deger=SAHTE[0]), dict(ad=f"Name under {b2.capitalize()}", deger=SAHTE[1]),
            dict(ad="Your message", deger=SAHTE[2]), dict(ad="Color", deger=" ".join(w.capitalize() for w in renk.split("_"))),
            dict(ad="Size", deger=f"{olcu} in"), dict(ad="Format", deger=fmt)]
-    Path(cikti).write_text(json.dumps({"receipt_id": None, "kalemler": [{"listing_id": int(lid), "sku": "SAHTE-PW-ORNEK", "adet": 1,
+    Path(cikti).write_text(json.dumps({"receipt_id": None, "kalemler": [{"listing_id": int(lid), "sku": "SAHTE-PW-ORNEK",
                                                                           "varyasyon": var}]}, ensure_ascii=False), encoding="utf-8")
     print("pw_ornek_girdi: sahte KISISEL.json yazildi (TESTA / TESTB)")
     return 0

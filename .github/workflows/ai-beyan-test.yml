@@ -55,7 +55,7 @@ jobs:
           set -euo pipefail
           git fetch -q --depth=1 origin d2b414ee270ec029bd5abcef4a6535414ae7d1e1
           python3 -m venv /tmp/v                                         # alt surecler -I ile kosar: kullanici site-packages gorulmez, venv gorulur
-          /tmp/v/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 pyyaml==6.0.2 requests==2.34.2   # 4 Ara: test_siparis_v2_pw siparis_kisisel.ozet (etsy_common)
+          /tmp/v/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 pyyaml==6.0.2
       - name: siparis_onizle testleri (her biri tek basina, cikis kodu ayri)
         run: |
           set -euo pipefail

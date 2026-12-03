@@ -235,7 +235,8 @@ jobs:
           [ -z "$GH" ] || { echo "::error::siparis_v2: hedef girdisi verilmez (gizli klasor girdide YOK)"; exit 1; }
           case "${MOD:-}" in
             siparis_v2) [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt (yalniz rakam)"; exit 1; };;
-            pw_ornek) [ -z "$RC_" ] || { echo "::error::pw_ornek: receipt VERILMEZ (sahte veri)"; exit 1; };;
+            pw_ornek) [ -z "$RC_" ] || { echo "::error::pw_ornek: receipt VERILMEZ (sahte veri)"; exit 1; }
+                      [ "${RK:-}" = "PURE_WHITE" ] || { echo "::error::pw_ornek yalniz PURE_WHITE"; exit 1; };;
             *) echo "::error::mod siparis_v2 | pw_ornek"; exit 1;;
           esac
           [[ "$CO" =~ ^[A-Z]+_[A-Z]+:[0-9A]+x?[0-9]*$ ]] || { echo "::error::tani = CIFT:OLCU"; exit 1; }
@@ -258,6 +259,9 @@ jobs:
             rclone copy "$O/$OK_" /tmp/g --include KISISEL.json -q
           fi
           [ -s /tmp/g/KISISEL.json ] || { echo "::error::KISISEL.json yok"; exit 1; }
+          if [ "$MOD" = "siparis_v2" ]; then                                    # 4 Ara (inceleme DUSUK 8): okuma bu siparisin mi (deger basilmaz)
+            [ "$(jq -r '.receipt_id // empty' /tmp/g/KISISEL.json)" = "$RC_" ] || { echo "::error::KISISEL receipt_id girdiyle ayni degil"; exit 1; }
+          fi
           /tmp/vo/bin/python scripts/siparis_onizle/siparis_v2_girdi.py /tmp/g/KISISEL.json "${CO%%:*}" "${CO#*:}" "$RK" "$FMT" /tmp/g/istek.json
           echo "CIFT=${CO%%:*}" >> "$GITHUB_ENV"; echo "OLCU=${CO#*:}" >> "$GITHUB_ENV"; echo "RENK=$RK" >> "$GITHUB_ENV"
       - name: Kaynak + motor ortami (siparis-giris yeni isi ile ayni)
@@ -322,10 +326,12 @@ jobs:
           if [ "$RENK" = "PURE_WHITE" ]; then
             # PW: musteri onizlemesi kesit_olcum'un teslimden urettigi dosya (onizleme_yap + onizleme_denetle); yazim adimi /tmp/is'ten alir.
             # Halka KARARI: KAPI g'deki motor halkasi (sigma 8 <= 0.10, onayli 9 Eki PW kapisi). Mavi kanal halka_kapi (MB'ye kalibre, kodlama
-            # oncesi kaynak PW yolunda yok) yalniz BILGI olarak kosar ve JSON'u yuklenir; cikis kodu karar vermez (4 Ara, Serdar'a soruldu).
+            # oncesi kaynak PW yolunda yok) yalniz BILGI olarak kosar ve JSON'u yuklenir; cikis kodu karar vermez (4 Ara; KARAR ACIK, Serdar,
+            # docs/SIPARIS_DERSLER.md baslangic kapisi PW maddesi).
             cp "/tmp/out/$(basename "$PV")" "$PV" 2>/dev/null || true
-            hb=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out --tur baski > /tmp/g/h1.log 2>&1 || hb=$?
-            pb=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" "$OLCU" /tmp/out --tur onizleme > /tmp/g/h2.log 2>&1 || pb=$?
+            # Ciktisi ayri klasorde (HALKA_BILGI): PASS false gosteren bilgi JSON'u karar dosyasiyla karismasin; yoksa yukleme durmaz.
+            hb=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out/HALKA_BILGI --tur baski > /tmp/g/h1.log 2>&1 || hb=$?
+            pb=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" "$OLCU" /tmp/out/HALKA_BILGI --tur onizleme > /tmp/g/h2.log 2>&1 || pb=$?
             HRC=0; PRC=0; echo "halka (PW, mavi kanal BILGI) baski cikis $hb, onizleme cikis $pb; karar KAPI g"
           else
             HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" > /tmp/g/h1.log 2>&1 || HRC=$?
@@ -356,15 +362,20 @@ jobs:
           fi
           [ -n "${TUM_RC:-}" ] || { echo "::error::TUM_RC bos"; exit 1; }
           mkdir -p /tmp/yuk
-          cp /tmp/is/KAPI.json /tmp/is/SURE.json /tmp/out/KESIT_OZET.json /tmp/out/HALKA_KAPI_*.json /tmp/yuk/
-          if [ "${RENK:-}" = "PURE_WHITE" ]; then cp /tmp/is/KAPI_DBPW_N.json /tmp/yuk/ 2>/dev/null || true; fi
+          if [ "${RENK:-}" = "PURE_WHITE" ]; then                              # 4 Ara: PW halka karari KAPI g; mavi kanal yalniz BILGI klasoru
+            cp /tmp/is/KAPI.json /tmp/is/SURE.json /tmp/out/KESIT_OZET.json /tmp/yuk/
+            cp /tmp/is/KAPI_DBPW_N.json /tmp/yuk/ 2>/dev/null || true; cp -r /tmp/out/HALKA_BILGI /tmp/yuk/ 2>/dev/null || true
+          else
+            cp /tmp/is/KAPI.json /tmp/is/SURE.json /tmp/out/KESIT_OZET.json /tmp/out/HALKA_KAPI_*.json /tmp/yuk/
+          fi
           if [ "${MOD:-}" = "pw_ornek" ]; then                                   # 4 Ara: beyaz zemin kapi olcumu (sahte teslim; kirmizi bilinen FAIL + mavi halka bilgi)
             PWRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/pw_ornek_fail.py /tmp/is/AstroLoveArt_*_"${OLCU}".jpg "$OLCU" /tmp/yuk/pw_olcum > /tmp/g/pw_olcum.log 2>&1 || PWRC=$?
             echo "pw_ornek_fail cikis $PWRC"; grep -E '^PW_KAPI_OLCUM' /tmp/g/pw_olcum.log | cut -c1-1500 || true
             [ "$PWRC" = "0" ] || TUM_RC=$(( TUM_RC + 1 ))
           fi
           if [ "$TUM_RC" = "0" ]; then
-            cp /tmp/is/AstroLoveArt_*_"${OLCU}".jpg /tmp/is/AstroLoveArt_*_"${OLCU}"_Preview.jpg /tmp/is/siparis.json /tmp/out/KESIT_1x1_*.jpg /tmp/out/KONTROL_*.jpg /tmp/yuk/
+            cp /tmp/is/AstroLoveArt_*_"${OLCU}".jpg /tmp/is/AstroLoveArt_*_"${OLCU}"_Preview.jpg /tmp/is/siparis.json /tmp/out/KESIT_1x1_*.jpg /tmp/yuk/
+            if [ "${RENK:-}" != "PURE_WHITE" ]; then cp /tmp/out/KONTROL_*.jpg /tmp/yuk/; fi   # PW: mavi kontrol goruntusu HALKA_BILGI icinde
           else
             cp /tmp/out/KONTROL_*.jpg /tmp/yuk/ 2>/dev/null || true
             # 2 Ara (Merkez / Serdar "basla", ilk No Names): YALNIZ kapi a'nin ana_ort asimi FAIL ve geri kalan her kapi / olcut PASS ise

@@ -2,7 +2,8 @@
 """SAHTE PW ornegi icin beyaz zemin kapi olcumu (4 Ara 2026, Secenek A madde 3; yalniz siparis-yardimci mod=pw_ornek). Gercek siparis YOK.
 Uretilen (sahte isimli) teslim dosyasi uzerinde, kapi kodu DEGISMEDEN:
   1) kirmizi nokta (kesit_olcum.kirmizi_tara, baski): temiz teslim -> PASS beklenir; kenar seridine 6x6 parlak kirmizi (220, 40, 40)
-     eklenmis kopya -> FAIL beklenir (bilinen FAIL).
+     eklenip teslimle ayni bicimde (JPEG q97 4:4:4) yeniden kodlanmis kopya -> FAIL beklenir (bilinen FAIL; inceleme 4 Ara ORTA 6:
+     kodlanmamis diziye basilan nokta her zeminde FAIL verirdi).
   2) mavi kanal halka olcusu (halka_kapi.kapi, kaynaksiz = yalniz mutlak halka_bant; PW'de karar vermez, BILGI): temiz teslim ve zemin
      merkezli es merkezli halka (mavi kanal, genlik GENLIK seviye, yaricap < 1500 px @3300) eklenmis kopya. Ciktida iki bant ve TAVAN.
 Cikti: CIKTI/PW_KAPI_OLCUM.json (+ KONTROL goruntuleri); cikis 1 = kirmizi beklentisi tutmadi (kapi beyazda ise yaramiyor) ya da hata.
@@ -28,6 +29,12 @@ def nokta_ekle(a):
     b = a.copy(); H = b.shape[0]; b[H // 2:H // 2 + 6, 2:8] = NOKTA; return b
 
 
+def jpeg(a, q=97):
+    """teslim ile ayni bicim: JPEG q97, 4:4:4 (mozjpeg degil; Pillow libjpeg) -> cozulmus dizi."""
+    import io
+    b = io.BytesIO(); Image.fromarray(a).save(b, "JPEG", quality=q, subsampling=0); return np.asarray(Image.open(b).convert("RGB"))
+
+
 def halka_ekle(a, olcu):
     H, W = a.shape[:2]; cx, cy, _ = Z.merkez(olcu); k = W / Z.OLCU[olcu][0]; cx, cy = cx * k, cy * k; s = W / 3300.0
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); r = np.hypot(xx - cx, yy - cy)
@@ -40,7 +47,7 @@ def main(a):
     teslim, olcu, cikti = Path(a[0]), a[1], Path(a[2]); cikti.mkdir(parents=True, exist_ok=True)
     A = np.asarray(Image.open(teslim).convert("RGB"))
     o = {"dosya": teslim.name, "olcu": olcu}
-    temiz = KO.kirmizi_tara(Image.fromarray(A)); bozuk = KO.kirmizi_tara(Image.fromarray(nokta_ekle(A)))
+    temiz = KO.kirmizi_tara(Image.fromarray(A)); bozuk = KO.kirmizi_tara(Image.fromarray(jpeg(nokta_ekle(A))))
     o["kirmizi"] = dict(temiz_PASS=temiz["PASS"], nokta_PASS=bozuk["PASS"], nokta_piksel_sol=bozuk["sol"]["piksel"],
                         beklenti_tuttu=bool(temiz["PASS"] is True and bozuk["PASS"] is False))
     hk = {}

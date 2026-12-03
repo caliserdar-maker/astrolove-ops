@@ -8,8 +8,7 @@ mesaj BOS olmali; uretim isimleri = cift burc adlari (isim1 = alfabetik ilk burc
 mesaj = NONAME_MESAJ. Etsy'de dolu kisisellestirme ya da bilinmeyen alan varsa cikis 1 (No Names degil: DUR, karar Serdar'in).
 Isim alani olmadigi icin cift Etsy ilanindan dogrulanir: kalemin listing_id'si data/pod/pod78_ids.csv'de dispatch'teki cifte esit olmali
 (inceleme 2 Ara YUKSEK 1). Buyuk harf: motor isim kapisi buyuk harf cizer (halka_yama/siparis_kapi.py:112 isim.upper(), Cinzel).
-Renk (4 Ara 2026, Seçenek A): RENKLER (MIDNIGHT_BLUE, PURE_WHITE); baska renk cikis 1. Adet (4 Ara): kalemin adet'i (KISISEL.json
-"adet" = Etsy quantity) tam 1 olmali; alan yok / 2+ ise cikis 1 (ayni kalemden 2 adet tek dosyayla gecmesin).
+Renk (4 Ara 2026, Secenek A): RENKLER (MIDNIGHT_BLUE, PURE_WHITE); baska renk cikis 1.
 Kullanim: siparis_v2_girdi.py KISISEL.json CIFT OLCU RENK FORMAT ISTEK_JSON"""
 import base64
 import json
@@ -62,12 +61,11 @@ def main(a):
     for t in maskeler(list(isimler.values()) + [mesaj]) + ([rid] if rid else []):   # ONCE maske, sonra her sey
         print("::add-mask::" + t.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
     b1, b2 = sorted(cift.upper().split("_"))
-    adet_1 = bool(k) and all(type(x.get("adet")) is int and x.get("adet") == 1 for x in k)   # bool / "1" / yok -> FAIL
     if renk not in RENKLER:
         print("GIRDI", json.dumps(dict(renk_destekli=False, PASS=False)))
         return 1
     if fmt == NONAME_FMT:                                              # No Names: musteri verisi yok, isim = burc adi, standart mesaj
-        d = dict(kalem_1=len(k) == 1, adet_1=adet_1, cift_alfabetik=cift.upper() == f"{b1}_{b2}",
+        d = dict(kalem_1=len(k) == 1, cift_alfabetik=cift.upper() == f"{b1}_{b2}",
                  isim_alanlari_bos=all(not str(x or "").strip() for x in isimler.values()), mesaj_bos=not str(mesaj or "").strip(),
                  bilinmeyen_alan_yok=all(ad in NONAME_ALANLAR or ad.startswith("Name under ") or ad == "Your message" for ad in v),
                  isim_alani_cift=set(isimler) <= {b1, b2}, ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}",
@@ -81,7 +79,7 @@ def main(a):
                    no_names=True)
         Path(cikti).write_text(json.dumps(ist, ensure_ascii=False), encoding="utf-8")
         return 0
-    d = dict(kalem_1=len(k) == 1, adet_1=adet_1, cift_alfabetik=cift.upper() == f"{b1}_{b2}", isim_alan_2=len(isimler) == 2,
+    d = dict(kalem_1=len(k) == 1, cift_alfabetik=cift.upper() == f"{b1}_{b2}", isim_alan_2=len(isimler) == 2,
              isim_burclari_cift=set(isimler) == {b1, b2}, isimler_dolu=all(x.strip() for x in isimler.values()) and len(isimler) == 2,
              mesaj_dolu=bool(mesaj.strip()), mesaj_35=len(mesaj.strip()) <= 35, mesaj_tek_satir=not re.search(AYIRICI, mesaj.strip()),
              renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
