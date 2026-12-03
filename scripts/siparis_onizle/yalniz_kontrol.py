@@ -12,6 +12,7 @@ Kullanim: yalniz_kontrol.py [--tum-a] KAPI.json KESIT_OZET.json HALKA_KAPI_1.jso
 import json
 import sys
 
+TUM_A_TAVAN = dict(ana_ort=0.763, ana_p999=11, dis_ort=0.973, dis_p999=28)   # 3 Ara olcum (47109409303): Y600 0.763 / 11 / 0.972 / 28, Y300 0.763 / 11 / 0.973 / 28
 BEKLENEN_KAPILAR = ("b", "c", "d", "e", "g", "h", "i")                # siparis_kapi.py (halka_yama) a disindaki kapilar
 
 
@@ -22,7 +23,11 @@ def karar(kapi, kesit, halkalar, tum_a=False):
         h.append("kapi a FAIL degil")
     elif tum_a:                                                        # 3 Ara (Serdar "derhal uretiyorsun", Merkez secenek b; KARARLAR_20261202_132 emsali,
         try:                                                           # yalniz o siparis, dispatch kapi_a_istisna=tum): kapi a'nin HER olcutu FAIL olabilir;
-            [float(a[k]) for k in ("ana_ort", "ana_p999", "dis_ort", "dis_p999", "kume_px", "kume_esik")]   # olculer var olmali; diger her kapi PASS
+            v_ = {k: float(a[k]) for k in ("ana_ort", "ana_p999", "dis_ort", "dis_p999", "kume_px", "kume_esik")}   # olculer var olmali; diger her kapi PASS
+            # inceleme 3 Ara ORTA-1 (sikilastirma): tavan = olculen deger (kosu 47109409303 Y600 / Y300; uretim deterministik); yeni kusur gecmez
+            if not (v_["ana_ort"] <= TUM_A_TAVAN["ana_ort"] and v_["ana_p999"] <= TUM_A_TAVAN["ana_p999"] and v_["dis_ort"] <= TUM_A_TAVAN["dis_ort"]
+                    and v_["dis_p999"] <= TUM_A_TAVAN["dis_p999"] and v_["kume_px"] <= v_["kume_esik"]):
+                h.append(f"kapi a tum istisnasi: olcu olculen tavani asti {v_} > {TUM_A_TAVAN}")
         except (KeyError, TypeError, ValueError):
             h.append("kapi a olculeri eksik")
     else:                                                              # yalniz ana_ort asimi; a'nin diger olcutleri siparis_kapi esikleriyle PASS

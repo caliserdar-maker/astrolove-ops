@@ -185,10 +185,18 @@ kontrol("tum-a bilinen FAIL: kapi a olcusu eksik", Y.karar(k3, KESIT, HALKA, tum
 kontrol("tum-a bilinen FAIL: halka onizleme FAIL", Y.karar(k_tum, KESIT, [HALKA[0], dict(HALKA[1], PASS=False)], tum_a=True) != [])
 k4 = copy.deepcopy(k_tum); k4["a"]["PASS"] = True
 kontrol("tum-a bilinen FAIL: kapi a FAIL degil (istisna gereksiz)", Y.karar(k4, KESIT, HALKA, tum_a=True) != [])
+k5 = copy.deepcopy(k_tum); k5["a"]["dis_p999"] = 255
+kontrol("tum-a bilinen FAIL: olculen tavani asan yeni kusur (dis_p999 255)", Y.karar(k5, KESIT, HALKA, tum_a=True) != [])
+k6 = copy.deepcopy(k_tum); k6["a"]["ana_ort"] = 0.8
+kontrol("tum-a bilinen FAIL: ana_ort 0.8 > 0.763", Y.karar(k6, KESIT, HALKA, tum_a=True) != [])
+k7 = copy.deepcopy(KESIT); k7["kesit"]["PASS"] = False
+kontrol("tum-a bilinen FAIL: kesit (dikey denge dahil) FAIL", Y.karar(k_tum, k7, HALKA, tum_a=True) != [])
 SAT3 = next(l for l in GIRDI.splitlines() if l.strip().startswith('case "${KI_:-}"'))
-for ki, fmt, bek in (("", "Print", 0), ("tum", "Digital, No Names", 0), ("tum", "Digital File", 1), ("hepsi", "Digital, No Names", 1)):
-    r = subprocess.run(["bash", "-c", "set -euo pipefail\n" + SAT3], capture_output=True, text=True, timeout=10, env={"PATH": os.environ["PATH"], "KI_": ki, "FMT": fmt})
-    kontrol(f"kapi_a_istisna girdi kapisi {ki!r} + {fmt} -> cikis {bek}", r.returncode == bek, r.stdout + r.stderr)
+for ki, fmt, id_, ms, bek in (("", "Print", "", "", 0), ("tum", "Digital, No Names", "B", "yok", 0), ("tum", "Digital File", "B", "yok", 1),
+                              ("hepsi", "Digital, No Names", "B", "yok", 1), ("tum", "Digital, No Names", "B", "", 1), ("tum", "Digital, No Names", "", "", 1)):
+    r = subprocess.run(["bash", "-c", "set -euo pipefail\n" + SAT3], capture_output=True, text=True, timeout=10,
+                       env={"PATH": os.environ["PATH"], "KI_": ki, "FMT": fmt, "ID_": id_, "MS_": ms})
+    kontrol(f"kapi_a_istisna girdi kapisi {ki!r} + {fmt} + {id_!r} + {ms!r} -> cikis {bek}", r.returncode == bek, r.stdout + r.stderr)
 for ki, bek_yk in (("tum", 3), ("", 0)):
     with tempfile.TemporaryDirectory() as td:
         os.environ["KAPI_A_ISTISNA"] = ki

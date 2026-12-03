@@ -238,7 +238,7 @@ jobs:
           echo "ISIM_DUZEN=${ID_:-}" >> "$GITHUB_ENV"                            # 2 Ara: siparis_uret (HALKA_DUZELT blogu) okur; kapilar siparis.json'dan
           case "${MS_:-}" in "") ;; yok) [ "${ID_:-}" = "B" ] || { echo "::error::mesaj_satiri=yok yalniz isim_duzen B"; exit 1; };; *) echo "::error::mesaj_satiri bos | yok"; exit 1;; esac
           case "${BB_:-}" in "") ;; 300|600) [ "${ID_:-}" = "B" ] || { echo "::error::b_bosluk yalniz isim_duzen B"; exit 1; }; echo "ISIM_DUZEN_B_BOSLUK=$BB_" >> "$GITHUB_ENV";; *) echo "::error::b_bosluk bos | 300 | 600"; exit 1;; esac
-          case "${KI_:-}" in "") ;; tum) [ "$FMT" = "Digital, No Names" ] || { echo "::error::kapi_a_istisna yalniz Digital, No Names"; exit 1; }; echo "::warning::kapi a TUM istisnasi (Serdar siparis karari)";; *) echo "::error::kapi_a_istisna bos | tum"; exit 1;; esac
+          case "${KI_:-}" in "") ;; tum) [ "$FMT" = "Digital, No Names" ] && [ "${ID_:-}" = "B" ] && [ "${MS_:-}" = "yok" ] || { echo "::error::kapi_a_istisna=tum yalniz Digital, No Names + isim_duzen B + mesaj_satiri yok"; exit 1; }; echo "::warning::kapi a TUM istisnasi (Serdar siparis karari)";; *) echo "::error::kapi_a_istisna bos | tum"; exit 1;; esac
           echo "KAPI_A_ISTISNA=${KI_:-}" >> "$GITHUB_ENV"
           echo "MESAJ_SATIRI=${MS_:-}" >> "$GITHUB_ENV"                     # 3 Ara: siparis_uret (HALKA_DUZELT blogu) okur; kapilar siparis.json'dan
           echo "TESLIM_TUR=$TT" >> "$GITHUB_ENV"; echo "FMT=$FMT" >> "$GITHUB_ENV"
@@ -329,7 +329,7 @@ jobs:
                 for f in /tmp/is/AstroLoveArt_*_"${OLCU}".jpg /tmp/is/AstroLoveArt_*_"${OLCU}"_Preview.jpg /tmp/out/KESIT_1x1_*.jpg; do cp "$f" "/tmp/yuk/YALNIZ_KONTROL_$(basename "$f")"; done
               else echo "::error::YALNIZ_KONTROL dosyasi eksik: yalniz olcum JSON'lari yazilir"; fi
             fi
-            if [ "$YK" = 1 ]; then echo "::warning::YALNIZ_KONTROL: yalniz kapi a ana_ort FAIL; dosyalar YALNIZ_KONTROL_ onekiyle gizli klasorde (teslim edilmez, karar Serdar)"
+            if [ "$YK" = 1 ]; then echo "::warning::YALNIZ_KONTROL ($([ "${KAPI_A_ISTISNA:-}" = "tum" ] && echo 'kapi a tum istisnasi' || echo 'yalniz kapi a ana_ort')) FAIL; dosyalar YALNIZ_KONTROL_ onekiyle gizli klasorde (teslim edilmez, karar Serdar)"
             else echo "::warning::kapi FAIL: musteri dosyasi YAZILMAZ; yalniz olcum JSON'lari ve mavi kanal kontrol goruntusu (Merkez icin)"; fi
           fi
           if [ "${MESAJ_SATIRI:-}" = "yok" ]; then                           # 3 Ara: mesajsiz teslim eski teslimden farkli adla (_NoText)
