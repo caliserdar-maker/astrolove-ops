@@ -99,7 +99,7 @@ def adim(td, kapi, kesit, halka, fmt="Digital, No Names", tum_rc="1", bos=(), ha
         json.dump(h, open(t / f"out/HALKA_KAPI_{i}.json", "w"))
     ev = t / "event.json"; ev.write_text(json.dumps({"inputs": {"receipt": "900000001"}}))
     metin = ADIM.replace("/tmp/vo/bin/python", "@PY@").replace("/tmp/", str(t) + "/").replace("@PY@", sys.executable)
-    env = {"PATH": f"{t}/bin:" + os.environ["PATH"], "SAHTE_DRIVE": str(t / "drive"), "GITHUB_EVENT_PATH": str(ev), "GITHUB_RUN_ID": "777",
+    env = {**({"KAPI_A_ISTISNA": os.environ["KAPI_A_ISTISNA"]} if os.environ.get("KAPI_A_ISTISNA") else {}), "PATH": f"{t}/bin:" + os.environ["PATH"], "SAHTE_DRIVE": str(t / "drive"), "GITHUB_EVENT_PATH": str(ev), "GITHUB_RUN_ID": "777",
            "TUM_RC": tum_rc, "FMT": fmt, **({"HALKA_RC": halka_rc} if halka_rc is not None else {}), "OLCU": "8x10", "PYTHONPATH": ""}
     r = subprocess.run(["bash", "-e", "-c", metin], capture_output=True, text=True, env=env, timeout=60, cwd=KOK)   # is akisi gibi depo kokunden
     hedef = t / "drive/ASTROLOVE/SIPARIS/900000001/V2_777"
@@ -137,5 +137,72 @@ for id_, fmt, bek in (("", "Print", 0), ("", "Digital, No Names", 0), ("A", "Dig
                       ("B", "Digital, No Names", 0), ("B", "Digital File", 1), ("C", "Digital, No Names", 1), ("a", "Digital, No Names", 1), ("A;", "Digital, No Names", 1)):
     r = subprocess.run(["bash", "-e", "-c", SATIR], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "ID_": id_, "FMT": fmt}, timeout=10)
     kontrol(f"isim_duzen girdi kapisi {id_!r} + {fmt} -> cikis {bek}", r.returncode == bek, r.stdout + r.stderr)
+# 3 Ara mesaj_satiri / b_bosluk girdi kapisi (yml satirlari aynen) + _NoText yeniden adlandirma
+SAT2 = "\n".join(l for l in GIRDI.splitlines() if l.strip().startswith(('case "${MS_:-}"', 'case "${BB_:-}"')))
+assert SAT2.count("case") == 2, SAT2
+for id_, ms, bb_, bek in (("B", "yok", "", 0), ("B", "yok", "300", 0), ("B", "", "600", 0), ("", "", "", 0), ("A", "yok", "", 1), ("", "yok", "", 1),
+                          ("B", "evet", "", 1), ("B", "yok", "450", 1), ("A", "", "300", 1), ("B", "yok;", "", 1)):
+    with tempfile.TemporaryDirectory() as td:
+        ge = os.path.join(td, "env")
+        r = subprocess.run(["bash", "-e", "-c", "set -u\n" + SAT2], capture_output=True, text=True, timeout=10,
+                           env={"PATH": os.environ["PATH"], "ID_": id_, "MS_": ms, "BB_": bb_, "GITHUB_ENV": ge})
+        ok = r.returncode == bek and (bek or not bb_ or f"ISIM_DUZEN_B_BOSLUK={bb_}" in open(ge).read())
+        kontrol(f"girdi kapisi isim_duzen={id_!r} mesaj_satiri={ms!r} b_bosluk={bb_!r} -> cikis {bek}", ok, r.stdout + r.stderr)
+YAZ = next(x["run"] for x in yml["jobs"]["siparis_v2"]["steps"] if x.get("name") == "Gizli V2 klasorune yaz + dogrula")
+RN = YAZ[YAZ.index('if [ "${MESAJ_SATIRI:-}" = "yok" ]; then'):YAZ.index("ls /tmp/yuk")]
+for ms, bek in (("yok", ["AstroLoveArt_A_B_Midnight_Blue_8x10_NoText.jpg", "AstroLoveArt_A_B_Midnight_Blue_8x10_NoText_Preview.jpg",
+                         "KAPI.json", "KESIT_1x1_AstroLoveArt_A_B_Midnight_Blue_8x10_NoText.jpg"]),
+                ("", ["AstroLoveArt_A_B_Midnight_Blue_8x10.jpg", "AstroLoveArt_A_B_Midnight_Blue_8x10_Preview.jpg", "KAPI.json",
+                      "KESIT_1x1_AstroLoveArt_A_B_Midnight_Blue_8x10.jpg"])):
+    with tempfile.TemporaryDirectory() as td:
+        y = os.path.join(td, "yuk"); os.makedirs(y)
+        for n in ("AstroLoveArt_A_B_Midnight_Blue_8x10.jpg", "AstroLoveArt_A_B_Midnight_Blue_8x10_Preview.jpg", "KAPI.json", "KESIT_1x1_AstroLoveArt_A_B_Midnight_Blue_8x10.jpg"):
+            open(os.path.join(y, n), "w").write("x")
+        r = subprocess.run(["bash", "-e", "-c", "set -euo pipefail\n" + RN.replace("/tmp/yuk", y)], capture_output=True, text=True, timeout=10,
+                           env={"PATH": os.environ["PATH"], "MESAJ_SATIRI": ms})
+        kontrol(f"_NoText adlandirma MESAJ_SATIRI={ms!r}", r.returncode == 0 and sorted(os.listdir(y)) == sorted(bek), f"{r.stderr} {sorted(os.listdir(y))}")
+# 3 Ara inceleme ORTA 3: Kapilar adimi b_bosluk denetimi (uretim siparis.json == dispatch girdisi; bos girdi = 600)
+KAP = next(x["run"] for x in yml["jobs"]["siparis_v2"]["steps"] if x.get("name") == "Kapilar")
+BBK = KAP[KAP.index('if [ "${ISIM_DUZEN:-}" = "B" ]; then'):]
+BBK = BBK[:BBK.index("\nfi\n") + 4]
+for duz, girdi, uret, bek in (("B", "300", 300, "0"), ("B", "", 600, "0"), ("B", "600", 600, "0"), ("B", "300", 600, "1"), ("B", "", 300, "1"),
+                              ("B", "300", None, "1"), ("", "", None, "0")):
+    with tempfile.TemporaryDirectory() as td:
+        ev = os.path.join(td, "ev.json"); json.dump({"inputs": {"b_bosluk": girdi}}, open(ev, "w"))
+        sj = os.path.join(td, "siparis.json"); json.dump({} if uret is None else {"b_bosluk": uret}, open(sj, "w"))
+        r = subprocess.run(["bash", "-c", "set -uo pipefail\nKRC=0\n" + BBK.replace("/tmp/is/siparis.json", sj) + "\necho KRC=$KRC"], capture_output=True, text=True,
+                           timeout=10, env={"PATH": os.environ["PATH"], "ISIM_DUZEN": duz, "GITHUB_EVENT_PATH": ev})
+        kontrol(f"b_bosluk denetimi duzen={duz!r} girdi={girdi!r} uretim={uret} -> KRC={bek}", f"KRC={bek}" in r.stdout, r.stdout + r.stderr)
+# 3 Ara kapi_a_istisna=tum (Serdar siparis karari, KARARLAR_20261202_132 emsali): olculen 47109409303 degerleri
+TUM_A = {"ana_ort": 0.763, "ana_p999": 11, "dis_ort": 0.972, "dis_p999": 28, "kume_px": 3, "kume_esik": 1056, "PASS": False}
+k_tum = dict(copy.deepcopy(KAPI), a=dict(TUM_A))
+kontrol("tum-a bilinen PASS: kapi a tum olculeri FAIL, diger her kapi PASS", Y.karar(k_tum, KESIT, HALKA, tum_a=True) == [])
+kontrol("tum-a olmadan ayni deger: HAYIR (varsayilan dar istisna)", Y.karar(k_tum, KESIT, HALKA) != [])
+k2 = copy.deepcopy(k_tum); k2["d"]["PASS"] = False
+kontrol("tum-a bilinen FAIL: kapi d de FAIL", Y.karar(k2, KESIT, HALKA, tum_a=True) != [])
+k3 = copy.deepcopy(k_tum); k3["a"].pop("dis_p999")
+kontrol("tum-a bilinen FAIL: kapi a olcusu eksik", Y.karar(k3, KESIT, HALKA, tum_a=True) != [])
+kontrol("tum-a bilinen FAIL: halka onizleme FAIL", Y.karar(k_tum, KESIT, [HALKA[0], dict(HALKA[1], PASS=False)], tum_a=True) != [])
+k4 = copy.deepcopy(k_tum); k4["a"]["PASS"] = True
+kontrol("tum-a bilinen FAIL: kapi a FAIL degil (istisna gereksiz)", Y.karar(k4, KESIT, HALKA, tum_a=True) != [])
+k5 = copy.deepcopy(k_tum); k5["a"]["dis_p999"] = 255
+kontrol("tum-a bilinen FAIL: olculen tavani asan yeni kusur (dis_p999 255)", Y.karar(k5, KESIT, HALKA, tum_a=True) != [])
+k6 = copy.deepcopy(k_tum); k6["a"]["ana_ort"] = 0.8
+kontrol("tum-a bilinen FAIL: ana_ort 0.8 > 0.763", Y.karar(k6, KESIT, HALKA, tum_a=True) != [])
+k7 = copy.deepcopy(KESIT); k7["kesit"]["PASS"] = False
+kontrol("tum-a bilinen FAIL: kesit (dikey denge dahil) FAIL", Y.karar(k_tum, k7, HALKA, tum_a=True) != [])
+SAT3 = next(l for l in GIRDI.splitlines() if l.strip().startswith('case "${KI_:-}"'))
+for ki, fmt, id_, ms, bek in (("", "Print", "", "", 0), ("tum", "Digital, No Names", "B", "yok", 0), ("tum", "Digital File", "B", "yok", 1),
+                              ("hepsi", "Digital, No Names", "B", "yok", 1), ("tum", "Digital, No Names", "B", "", 1), ("tum", "Digital, No Names", "", "", 1)):
+    r = subprocess.run(["bash", "-c", "set -euo pipefail\n" + SAT3], capture_output=True, text=True, timeout=10,
+                       env={"PATH": os.environ["PATH"], "KI_": ki, "FMT": fmt, "ID_": id_, "MS_": ms})
+    kontrol(f"kapi_a_istisna girdi kapisi {ki!r} + {fmt} + {id_!r} + {ms!r} -> cikis {bek}", r.returncode == bek, r.stdout + r.stderr)
+for ki, bek_yk in (("tum", 3), ("", 0)):
+    with tempfile.TemporaryDirectory() as td:
+        os.environ["KAPI_A_ISTISNA"] = ki
+        rc, ls, log = adim(td, k_tum, KESIT, HALKA)
+        os.environ.pop("KAPI_A_ISTISNA", None)
+        yk = [x for x in ls if x.startswith("YALNIZ_KONTROL_")]
+        kontrol(f"kabuk: KAPI_A_ISTISNA={ki!r}, kapi a tum FAIL -> YALNIZ dosya {bek_yk}, cikis 1", rc == 1 and len(yk) == bek_yk, f"{rc} {ls} {log[-300:]}")
 print("yalniz_kontrol testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

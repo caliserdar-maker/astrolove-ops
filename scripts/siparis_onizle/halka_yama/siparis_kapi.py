@@ -25,12 +25,24 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
     if DUZEN_:                                                         # c: isim yeri sablondan; d: isim kutusunda ALTIN YOK (goruntuden, asagida)
         zt_ = np.load(f'{IS}/{c}_alfa_tam.npz'); Kt_ = {str(a): (int(x), int(y)) for (x, y), a in zip(zt_['_konum'], zt_['_ad'])}
         z = dict(z); z['isim1'], z['isim2'] = zt_['isim1'], zt_['isim2']; K['isim1'], K['isim2'] = Kt_['isim1'], Kt_['isim2']
+        if s.get('mesaj_satiri') == 'yok':                             # 3 Ara: mesaj cizilmedi; yeri tam sablondan (a serbest bolge, d altin yok)
+            z['tagline'] = zt_['tagline']; K['tagline'] = Kt_['tagline']
     else:
         zt_ = None
     ISIM_YOK_PAY = 20                                                  # px (2:3 ana kopya), sablon isim kutusu cevresi
     ISIM_YOK_ORAN = 0.01                                               # olcum 2 Ara kosu 46967592861 AQUARIUS_PISCES: B isimsiz 0.0 / 0.0, isimli 1.045 / 1.050
 def kutu(ad, pay=0):
     x, y = K[ad]; h, w = z[ad].shape; return max(0, y - pay), min(10800, y + h + pay), max(0, x - pay), min(7200, x + w + pay)
+if os.environ.get('HALKA_DUZELT') == '1':                              # 3 Ara: mesajsiz B'de uretim tum goruntuyu kaydir_dy kadar dikey kaydirdi (siparis_uret);
+    DY_ = int(s.get('kaydir_dy') or 0)                                  # kapi a ayni kaydirilmis referansla olculur (ayni ayna dolgusu, REF_ALFA konumu da);
+    if DY_ and REF != '-':                                              # esikler ve olcu kodu AYNI (asagidaki a blogu degismez)
+        R_ = np.asarray(Image.open(REF).convert('RGB'))
+        R_ = np.concatenate([R_[:DY_][::-1], R_[:-DY_]], 0) if DY_ > 0 else np.concatenate([R_[-DY_:], R_[DY_:][::-1]], 0)
+        REF = f'{IS}/_ref_kaydir.png'; Image.fromarray(R_).save(REF, compress_level=1); del R_
+        if os.environ.get('REF_ALFA'):
+            zr_ = dict(np.load(os.environ['REF_ALFA'])); kr_ = zr_['_konum'].copy(); kr_[:, 1] += DY_; zr_['_konum'] = kr_
+            np.savez_compressed(f'{IS}/_ref_alfa_kaydir.npz', **zr_); os.environ['REF_ALFA'] = f'{IS}/_ref_alfa_kaydir.npz'
+        sonuc['kaydir_dy'] = DY_
 # a)
 if REF != '-':
     R = np.asarray(Image.open(REF).convert('RGB')).astype(np.int16)
@@ -74,7 +86,7 @@ dE = {ad: round(de00(La, ortanca(ad)), 2) for ad in ('kucuk1', 'kucuk2', 'sonsuz
 sonuc['b'] = dict(dE00=dE, en_kotu=max(dE.values()), PASS=bool(max(dE.values()) <= 1.0))
 if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara ISIM_DUZEN: isim yerinde altin yok, dE yalniz cizilen ogeler
     if DUZEN_:
-        dE = {k: v for k, v in dE.items() if k not in ('isim1', 'isim2')}
+        dE = {k: v for k, v in dE.items() if k not in ('isim1', 'isim2') + (('tagline',) if s.get('mesaj_satiri') == 'yok' else ())}
         sonuc['b'] = dict(dE00=dE, en_kotu=max(dE.values()), PASS=bool(max(dE.values()) <= 1.0), isim_duzen=DUZEN_)
 # c)
 KUCUK = {'AQUARIUS': ('KUCUK_1', [1095, 219, 2010, 600]), 'ARIES': ('KUCUK_1', [2257, 102, 2917, 717]),
@@ -106,9 +118,13 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara I
         def _mk(ad):
             x, y = K[ad]; ys, xs = np.nonzero(z[ad] > 127); return x + (xs.min() + xs.max() + 1) / 2, y + (ys.min() + ys.max() + 1) / 2
         (xk1, yk1), (xs_, ys_), (xk2, yk2) = _mk('kucuk1'), _mk('sonsuz'), _mk('kucuk2')
+        def _kx(ad):                                                   # murekkep x kutusu (alfa > 0, uretimdeki _bb ile ayni)
+            x, y = K[ad]; ys, xs = np.nonzero(z[ad] > 0); return x + xs.min(), x + xs.max() + 1
+        ara_ = (int(_kx('sonsuz')[0] - _kx('kucuk1')[1]), int(_kx('kucuk2')[0] - _kx('sonsuz')[1]))
         sonuc['c'] = dict(kucuk1=k1, kucuk2=k2, beklenen=[b1, b2], isim_duzen='B', sira=bool(xk1 < xs_ < xk2), sonsuz_ortada=bool(abs(xs_ - 3600) <= 30),
                           ayni_satir=bool(max(abs(yk1 - ys_), abs(yk2 - ys_)) <= 30), PASS=False)
-        sonuc['c']['PASS'] = bool(k1 == b1 and k2 == b2 and sonuc['c']['sira'] and sonuc['c']['sonsuz_ortada'] and sonuc['c']['ayni_satir'])
+        sonuc['c'].update(ara=list(ara_), b_bosluk=s.get('b_bosluk'), ara_ayni=bool(s.get('b_bosluk') is not None and all(abs(a_ - s['b_bosluk']) <= 2 for a_ in ara_)))
+        sonuc['c']['PASS'] = bool(k1 == b1 and k2 == b2 and sonuc['c']['sira'] and sonuc['c']['sonsuz_ortada'] and sonuc['c']['ayni_satir'] and sonuc['c']['ara_ayni'])
     elif DUZEN_ and DUZEN_ != 'A':
         sonuc['c']['PASS'] = False; sonuc['c']['hata'] = f'ISIM_DUZEN {DUZEN_} icin kapi yok'
 # d)
@@ -189,7 +205,7 @@ sonuc['d'] = dict(**d, PASS=bool(all(x['iou'] >= 0.985 for x in d.values())))
 if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara ISIM_DUZEN: isim1 / isim2 IoU'su sablona gore anlamsiz (cizilmedi);
     if DUZEN_:                                                         # yerine: tam sablon isim kutusu (+ ISIM_YOK_PAY) icinde altin piksel
         izin_ = np.zeros(P.shape[:2], np.uint8)                         # cizilen ogeler (B'de isim kutusuyla kesisebilir) + 40 px parilti payi sayilmaz
-        for ad in ('kucuk1', 'kucuk2', 'sonsuz', 'tagline'):
+        for ad in ('kucuk1', 'kucuk2', 'sonsuz') + (() if s.get('mesaj_satiri') == 'yok' else ('tagline',)):
             x, y = K[ad]; h, w = z[ad].shape; izin_[y:y + h, x:x + w] |= (z[ad] > 0).astype(np.uint8)
         izin_ = cv2.dilate(izin_, np.ones((81, 81), np.uint8)) > 0
         def _altin(ad):                                                # (R - B > 60, kesit_olcum ESIK_RB) <= ISIM_YOK_ORAN x sablon murekkebi
@@ -198,8 +214,11 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara I
             return int(m_.sum()), int((z[ad] > 127).sum())
         for ad in ('isim1', 'isim2'):
             n_, t_ = _altin(ad); d[ad] = dict(altin_px=n_, sablon_px=t_, oran=round(n_ / max(t_, 1), 5), iou=None)
-        sonuc['d'] = dict(**d, isim_duzen=DUZEN_, PASS=bool(all(d[a]['oran'] <= ISIM_YOK_ORAN for a in ('isim1', 'isim2'))
-                                                         and d['tagline']['iou'] >= 0.985))
+        if s.get('mesaj_satiri') == 'yok':                             # 3 Ara: mesaj kutusunda da altin yok (ayni olcu ve esik)
+            n_, t_ = _altin('tagline'); d['tagline'] = dict(altin_px=n_, sablon_px=t_, oran=round(n_ / max(t_, 1), 5), iou=None)
+        yok_ = ('isim1', 'isim2') + (('tagline',) if s.get('mesaj_satiri') == 'yok' else ())
+        sonuc['d'] = dict(**d, isim_duzen=DUZEN_, mesaj_satiri=s.get('mesaj_satiri', ''), PASS=bool(all(d[a]['oran'] <= ISIM_YOK_ORAN for a in yok_)
+                                                         and (s.get('mesaj_satiri') == 'yok' or d['tagline']['iou'] >= 0.985)))
 # f) & kapisi (8 Eki 2026): her & icin son goruntudeki altin silueti / beklenen & alfasi IoU >= 0.90; leke (ChatGPT & yuzeyine gore,
 #    ortalama kaydirma cikarildiktan sonra |L farki| > 6 kume <= 0.5*kalinlik^2); dE00 (ana ile) <= 1
 if '&' in s['tagline']:

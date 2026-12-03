@@ -60,6 +60,9 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
     DUZEN = os.environ.get('ISIM_DUZEN', '')
     if DUZEN not in ('', 'A', 'B'):
         log('HATA ISIM_DUZEN', DUZEN); sys.exit(7)
+    MESAJ_SATIRI = os.environ.get('MESAJ_SATIRI', '')                 # 3 Ara (musteri: mesaj satiri da olmasin): yok = tagline cizilmez; yalniz B
+    if MESAJ_SATIRI not in ('', 'yok') or (MESAJ_SATIRI and DUZEN != 'B'):
+        log('HATA MESAJ_SATIRI', MESAJ_SATIRI, 'ISIM_DUZEN', DUZEN); sys.exit(8)
     if DUZEN:
         np.savez_compressed(f'{IS}/{c}_alfa_tam.npz', **z)
         ad_ = [str(a) for a in z['_ad']]
@@ -72,6 +75,7 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
             blok_alt = max(_bb('ana')[3], _bb('cember')[3]); tag_ust = _bb('tagline')[1]
             bk = {k_: _bb(k_) for k_ in ('kucuk1', 'sonsuz', 'kucuk2')}
             yuk = max(b_[3] - b_[1] for b_ in bk.values()); cy_ = (blok_alt + tag_ust) / 2
+            # mesajsiz (Serdar 3 Ara 15:06 "dengelensin"): satir mesajli B ile AYNI yerde kalir; tum icerik motordan sonra dikeyde ortalanir (asagida KAYDIR)
             gen = {k_: b_[2] - b_[0] for k_, b_ in bk.items()}            # sonsuz TAM ortada (x 3600, Serdar "logo sembollerin arasina"); semboller
             s_sol = 3600 - gen['sonsuz'] / 2                            # sonsuzdan esit bos_ uzakta (inceleme 2 Ara YUKSEK 1: satir ortalamasi sonsuzu kaydiriyordu)
             xs_hedef = {'kucuk1': s_sol - bos_ - gen['kucuk1'], 'sonsuz': s_sol, 'kucuk2': s_sol + gen['sonsuz'] + bos_}
@@ -79,10 +83,27 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
                 i_k = ad_.index(k_); dx_ = int(round(xs_hedef[k_])) - b_[0]; dy_ = int(round(cy_ - (b_[1] + b_[3]) / 2))
                 kon[i_k] = (int(kon[i_k][0]) + dx_, int(kon[i_k][1]) + dy_)
             log('ISIM_DUZEN B satir merkez y', round(cy_, 1), 'blok alt', blok_alt, 'mesaj ust', tag_ust, 'satir yukseklik', yuk)
-        kal = [i for i, a in enumerate(ad_) if a not in ('isim1', 'isim2')]
-        z = {k: v for k, v in z.items() if k not in ('isim1', 'isim2', '_ad', '_konum')}
+        cik_ = ('isim1', 'isim2') + (('tagline',) if MESAJ_SATIRI == 'yok' else ())
+        kal = [i for i, a in enumerate(ad_) if a not in cik_]
+        z = {k: v for k, v in z.items() if k not in cik_ + ('_ad', '_konum')}
         z['_konum'] = kon[kal]; z['_ad'] = np.array([ad_[i] for i in kal])
         log('ISIM_DUZEN', DUZEN, 'ogeler', [ad_[i] for i in kal])
+        KAYDIR_DY = 0
+        if DUZEN == 'B' and MESAJ_SATIRI == 'yok':                     # 3 Ara (Serdar 15:06 "dengelensin", Merkez secenek 2): icerik (tum ogelerin
+            # KAYDIR-BAS                                               # murekkep ust .. alt) sayfada dikey ortalanir: ogeler VE zemin isima merkezi motor
+            def _ya(k_):                                               # cizmeden ONCE dy kaydirilir (ayna dolgusu yok; zemin + yildiz motorda dogal)
+                i_ = [str(a) for a in z['_ad']].index(k_); ys_ = np.nonzero((z[k_] > 0).any(1))[0]; y_ = int(z['_konum'][i_][1])
+                return y_ + int(ys_.min()), y_ + int(ys_.max()) + 1
+            yk_ = [_ya(str(a)) for a in z['_ad']]; ust_ = min(q[0] for q in yk_); alt_ = max(q[1] for q in yk_)
+            KAYDIR_DY = int(round(((10800 - alt_) - ust_) / 2))
+            kk_ = z['_konum'].copy(); kk_[:, 1] += KAYDIR_DY; z['_konum'] = kk_
+            zt2_ = dict(np.load(f'{IS}/{c}_alfa_tam.npz')); kt_ = zt2_['_konum'].copy(); kt_[:, 1] += KAYDIR_DY; zt2_['_konum'] = kt_
+            np.savez_compressed(f'{IS}/{c}_alfa_tam.npz', **zt2_)
+            kj['y'] = int(kj['y']) + KAYDIR_DY                         # ChatGPT ana katmani bindirme konumu
+            ZP_ = B + 'zemin_profil.json'; zpy_ = open(ZP_).read(); open(f'{IS}/zemin_profil.yedek.json', 'w').write(zpy_)
+            zp_ = json.loads(zpy_); zp_['cy'] = zp_['cy'] + KAYDIR_DY * zp_['olcek'] / 7200; open(ZP_, 'w').write(json.dumps(zp_))
+            log('KAYDIR dy', KAYDIR_DY, 'icerik', ust_, alt_, '-> ust bosluk', ust_ + KAYDIR_DY, 'alt bosluk', 10800 - alt_ - KAYDIR_DY, 'zemin cy', zp_['cy'])
+            # KAYDIR-SON
 np.savez_compressed(f'{IS}/{c}_alfa.npz', **z)
 # 3) motor
 p = subprocess.run([PY, B + 'uret_tam.py', f'{IS}/{c}'], env=dict(ortam, ALFA=f'{IS}/{c}_alfa.npz'), capture_output=True, text=True)
@@ -107,6 +128,9 @@ p = subprocess.run([PY, B + 'renk_uyum.py', c, IS, f'{IS}/son'], capture_output=
                    env=dict(os.environ, TESLIM_JPG=f'{IS}/son/{c}_teslim.jpg', CJPEG=B + 'bin/cjpeg-mozjpeg-4.1.1', **({'AMP_JSON': f'{IS}/amp.json'} if amp else {})))
 print(p.stdout[-600:])
 if p.returncode: print(p.stderr[-1500:]); sys.exit(5)
+if os.environ.get('HALKA_DUZELT') == '1':                              # 3 Ara: KAYDIR zemin profili renk_uyum / teslim (olcu.py) sonrasi geri yuklenir
+    if os.path.exists(f'{IS}/zemin_profil.yedek.json'):
+        open(B + 'zemin_profil.json', 'w').write(open(f'{IS}/zemin_profil.yedek.json').read()); os.remove(f'{IS}/zemin_profil.yedek.json')
 ad1, ad2 = b1.capitalize(), b2.capitalize()
 son = f'{IS}/AstroLoveArt_{ad1}_{ad2}.jpg'
 os.replace(f'{IS}/son/{c}/{c}_7200x10800.jpg', son)
@@ -122,5 +146,11 @@ json.dump(dict(cift=c, isim1=isim1, isim2=isim2, tagline=tag, katman=os.path.bas
 if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara: isim duzeni siparis.json'a (kapilar okur)
     if DUZEN:
         s_ = json.load(open(f'{IS}/siparis.json')); s_['isim_duzen'] = DUZEN
+        if MESAJ_SATIRI:
+            s_['mesaj_satiri'] = MESAJ_SATIRI
+        if KAYDIR_DY:
+            s_['kaydir_dy'] = KAYDIR_DY                                # kapi a (referans ayni kaydirma) ve halka kapisi (merkez) okur
+        if DUZEN == 'B':                                               # 3 Ara inceleme ORTA 3: kullanilan bosluk kayitli (kapi c + yml dispatch girdisi)
+            s_['b_bosluk'] = int(os.environ.get('ISIM_DUZEN_B_BOSLUK', '600'))
         json.dump(s_, open(f'{IS}/siparis.json', 'w'), indent=1, ensure_ascii=False)
 log('bitti', son)

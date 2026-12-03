@@ -19,6 +19,9 @@ on:
       uretim_kosu: {description: "kosu_sil: CAPA kosu no (bu siparisin bir kosusu; SIPARIS_IZI ondan okunur)", required: false, default: ""}
       tani: {description: "siparis_v2: CIFT:OLCU (or. CANCER_LEO:11x14)", required: false, default: ""}
       isim_duzen: {description: "siparis_v2: bos = bugunku | A = isim yazisi yok, ogeler yerinde | B = isim yazisi yok, sembol sonsuz sembol tek satir (Serdar 2 Ara, KARARLAR_20261202_137); yalniz Digital, No Names", required: false, default: ""}
+      mesaj_satiri: {description: "siparis_v2: bos = mesaj satiri var | yok = mesaj satiri cizilmez, dosya adi _NoText (yalniz isim_duzen B; 3 Ara musteri istegi)", required: false, default: ""}
+      b_bosluk: {description: "siparis_v2 isim_duzen B: sembol / sonsuz arasi px; bos = 600 (varsayilan) | 300 (ikinci secenek)", required: false, default: ""}
+      kapi_a_istisna: {description: "siparis_v2: bos = yalniz ana_ort asimi YALNIZ_KONTROL | tum = kapi a'nin tum olcutleri (yalniz Serdar'in o siparise ozel karari; KARARLAR_20261202_132 emsali; yalniz Digital, No Names)", required: false, default: ""}
 jobs:
   halka_ornek:
     # SAHTE ISIMLI ornek (19 Kas, GOREV HALKA_KALICI E; Serdar'in gozu icin): d2b414ee + halka_yama (bindir.sh, HALKA_DUZELT=1), CANCER_LEO MB
@@ -220,7 +223,7 @@ jobs:
         # 19 Kas Serdar karar 2 (GOREV HALKA_KALICI_2 B): siparis basina secret YOK, yeni acik da YOK. siparis-giris / siparis-kisisel-oku ile
         # ayni Drive erisimi (RCLONE_CONF_B64) ve ayni siparis girdisi (receipt; olay dosyasindan okunur, ilk is maskelenir, kosu sonra silinir).
         # Yalniz o siparisin alt klasoru acilir; en yeni OKUMA_* okunur. Klasor kimligi / adi girdide, logda ve raporda YOK.
-        env: {GH: "${{ inputs.hedef }}", CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}", ID_: "${{ inputs.isim_duzen }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        env: {GH: "${{ inputs.hedef }}", CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}", ID_: "${{ inputs.isim_duzen }}", MS_: "${{ inputs.mesaj_satiri }}", BB_: "${{ inputs.b_bosluk }}", KI_: "${{ inputs.kapi_a_istisna }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
         run: |
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
           set -euo pipefail
@@ -233,6 +236,11 @@ jobs:
           case "$FMT" in Print) TT=baski;; "Digital File"|"Digital, No Names") TT=dijital;; *) echo "::error::format Print | Digital File | Digital, No Names"; exit 1;; esac   # 21 Kas: dijital; 2 Ara: No Names (isim = burc adlari, siparis_v2_girdi.py)
           case "${ID_:-}" in "") ;; A|B) [ "$FMT" = "Digital, No Names" ] || { echo "::error::isim_duzen A / B yalniz Digital, No Names"; exit 1; };; *) echo "::error::isim_duzen bos | A | B"; exit 1;; esac
           echo "ISIM_DUZEN=${ID_:-}" >> "$GITHUB_ENV"                            # 2 Ara: siparis_uret (HALKA_DUZELT blogu) okur; kapilar siparis.json'dan
+          case "${MS_:-}" in "") ;; yok) [ "${ID_:-}" = "B" ] || { echo "::error::mesaj_satiri=yok yalniz isim_duzen B"; exit 1; };; *) echo "::error::mesaj_satiri bos | yok"; exit 1;; esac
+          case "${BB_:-}" in "") ;; 300|600) [ "${ID_:-}" = "B" ] || { echo "::error::b_bosluk yalniz isim_duzen B"; exit 1; }; echo "ISIM_DUZEN_B_BOSLUK=$BB_" >> "$GITHUB_ENV";; *) echo "::error::b_bosluk bos | 300 | 600"; exit 1;; esac
+          case "${KI_:-}" in "") ;; tum) [ "$FMT" = "Digital, No Names" ] && [ "${ID_:-}" = "B" ] && [ "${MS_:-}" = "yok" ] || { echo "::error::kapi_a_istisna=tum yalniz Digital, No Names + isim_duzen B + mesaj_satiri yok"; exit 1; }; echo "::warning::kapi a TUM istisnasi (Serdar siparis karari)";; *) echo "::error::kapi_a_istisna bos | tum"; exit 1;; esac
+          echo "KAPI_A_ISTISNA=${KI_:-}" >> "$GITHUB_ENV"
+          echo "MESAJ_SATIRI=${MS_:-}" >> "$GITHUB_ENV"                     # 3 Ara: siparis_uret (HALKA_DUZELT blogu) okur; kapilar siparis.json'dan
           echo "TESLIM_TUR=$TT" >> "$GITHUB_ENV"; echo "FMT=$FMT" >> "$GITHUB_ENV"
           umask 077; mkdir -p /tmp/g
           rclone copy "$O/$OK_" /tmp/g --include KISISEL.json -q
@@ -273,6 +281,10 @@ jobs:
           set -uo pipefail
           KRC=0; REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/is/KAPI.json > /tmp/g/kapi.log 2>&1 || KRC=$?
           echo "uretim kapilari cikis $KRC"
+          if [ "${ISIM_DUZEN:-}" = "B" ]; then                              # 3 Ara inceleme ORTA 3: kullanilan bosluk = dispatch girdisi (bos = 600)
+            BB_G=$(jq -r '.inputs.b_bosluk // empty' "$GITHUB_EVENT_PATH"); BB_G=${BB_G:-600}; BB_S=$(jq -r '.b_bosluk // empty' /tmp/is/siparis.json)
+            [ -n "$BB_S" ] && [ "$BB_S" = "$BB_G" ] && echo "b_bosluk $BB_S = girdi: EVET" || { echo "::error::b_bosluk uretim '$BB_S' != girdi '$BB_G'"; KRC=1; }
+          fi
           B12=$(echo "$CIFT" | tr '_' '\n' | sed 's/.*/\L&/;s/^./\u&/' | paste -sd_)
           for f in /tmp/is/AstroLoveArt_*.jpg; do [ -e "$f" ] || continue; b=$(basename "$f" .jpg); r=${b#AstroLoveArt_${B12}}; mv "$f" "/tmp/is/AstroLoveArt_${B12}_Midnight_Blue${r}.jpg"; done
           python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], halka_duzelt=1, gpt_ref='d2b414ee', yama_kaynak=os.environ['GITHUB_SHA']), open('/tmp/is/SURE.json','w'))"
@@ -280,8 +292,9 @@ jobs:
           ERC=0; BEKLENEN_FORMAT="$FMT" URETIM_KOSU="$GITHUB_RUN_ID" /tmp/vo/bin/python scripts/siparis_onizle/kesit_olcum.py /tmp/is /tmp/g/KISISEL.json /tmp/out > /tmp/g/kesit.log 2>&1 || ERC=$?
           echo "kesit/girdi/onizleme cikis $ERC"
           T11=/tmp/is/AstroLoveArt_${B12}_Midnight_Blue_${OLCU}.jpg; PV=/tmp/is/AstroLoveArt_${B12}_Midnight_Blue_${OLCU}_Preview.jpg
-          HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" > /tmp/g/h1.log 2>&1 || HRC=$?
-          PRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" "$OLCU" /tmp/out --tur onizleme --kaynak "/tmp/is/son/${CIFT}_teslim_Preview_REF.png" > /tmp/g/h2.log 2>&1 || PRC=$?
+          KD=$(jq -r '.kaydir_dy // 0' /tmp/is/siparis.json)                # 3 Ara: mesajsiz B dikey kaydirma (zemin merkezi)
+          HRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$T11" "$OLCU" /tmp/out --tur baski --kaynak "/tmp/is/son/${CIFT}_teslim_REF.png" --kaydir "$KD" > /tmp/g/h1.log 2>&1 || HRC=$?
+          PRC=0; /home/claude/blender/venv/bin/python scripts/siparis_onizle/halka_kapi.py "$PV" "$OLCU" /tmp/out --tur onizleme --kaynak "/tmp/is/son/${CIFT}_teslim_Preview_REF.png" --kaydir "$KD" > /tmp/g/h2.log 2>&1 || PRC=$?
           echo "halka baski cikis $HRC, onizleme cikis $PRC"
           echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister
           if [ "$HRC$PRC" != "00" ] && [ "${HALKA_KAPI_ATLA:-}" = "1" ]; then echo "::warning::halka kapisi FAIL, Serdar istisnasi (repo degiskeni HALKA_KAPI_ATLA=1) ile gecildi"; HRC=0; PRC=0; fi
@@ -309,15 +322,18 @@ jobs:
             # 2 Ara (Merkez / Serdar "basla", ilk No Names): YALNIZ kapi a'nin ana_ort asimi FAIL ve geri kalan her kapi / olcut PASS ise
             # (yalniz_kontrol.py) dosyalar YALNIZ_KONTROL_ onekiyle (musteri adiyla DEGIL; kapi / esik degismez, kosu yine FAIL). Karar Serdar'in.
             YK=0
-            if [ "$FMT" = "Digital, No Names" ] && [ "${HALKA_RC:-}" = "00" ] && /tmp/vo/bin/python scripts/siparis_onizle/yalniz_kontrol.py /tmp/is/KAPI.json /tmp/out/KESIT_OZET.json /tmp/out/HALKA_KAPI_*.json; then
+            if [ "$FMT" = "Digital, No Names" ] && [ "${HALKA_RC:-}" = "00" ] && /tmp/vo/bin/python scripts/siparis_onizle/yalniz_kontrol.py $([ "${KAPI_A_ISTISNA:-}" = "tum" ] && echo --tum-a) /tmp/is/KAPI.json /tmp/out/KESIT_OZET.json /tmp/out/HALKA_KAPI_*.json; then
               YK=1
               for f in /tmp/is/AstroLoveArt_*_"${OLCU}".jpg /tmp/is/AstroLoveArt_*_"${OLCU}"_Preview.jpg /tmp/out/KESIT_1x1_*.jpg; do [ -s "$f" ] || YK=0; done
               if [ "$YK" = 1 ]; then
                 for f in /tmp/is/AstroLoveArt_*_"${OLCU}".jpg /tmp/is/AstroLoveArt_*_"${OLCU}"_Preview.jpg /tmp/out/KESIT_1x1_*.jpg; do cp "$f" "/tmp/yuk/YALNIZ_KONTROL_$(basename "$f")"; done
               else echo "::error::YALNIZ_KONTROL dosyasi eksik: yalniz olcum JSON'lari yazilir"; fi
             fi
-            if [ "$YK" = 1 ]; then echo "::warning::YALNIZ_KONTROL: yalniz kapi a ana_ort FAIL; dosyalar YALNIZ_KONTROL_ onekiyle gizli klasorde (teslim edilmez, karar Serdar)"
+            if [ "$YK" = 1 ]; then echo "::warning::YALNIZ_KONTROL ($([ "${KAPI_A_ISTISNA:-}" = "tum" ] && echo 'kapi a tum istisnasi' || echo 'yalniz kapi a ana_ort')) FAIL; dosyalar YALNIZ_KONTROL_ onekiyle gizli klasorde (teslim edilmez, karar Serdar)"
             else echo "::warning::kapi FAIL: musteri dosyasi YAZILMAZ; yalniz olcum JSON'lari ve mavi kanal kontrol goruntusu (Merkez icin)"; fi
+          fi
+          if [ "${MESAJ_SATIRI:-}" = "yok" ]; then                           # 3 Ara: mesajsiz teslim eski teslimden farkli adla (_NoText)
+            for f in /tmp/yuk/*AstroLoveArt_*.jpg; do [ -e "$f" ] || continue; b=$(basename "$f" .jpg); case "$b" in *_Preview) n="${b%_Preview}_NoText_Preview";; *) n="${b}_NoText";; esac; mv "$f" "/tmp/yuk/$n.jpg"; done
           fi
           ls /tmp/yuk | sed -E 's/[0-9]{9,}/<no>/g'
           rclone copy /tmp/yuk "gdrive:$T" -q
