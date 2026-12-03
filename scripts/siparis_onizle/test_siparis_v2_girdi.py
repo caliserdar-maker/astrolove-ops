@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """siparis_v2_girdi testi (19 Kas). Ag kapali, sahte isimler. Bilinen PASS + bilinen FAIL (cift, olcu, renk, Format, bos isim, uzun / cok
-satirli mesaj, iki kalem). Cikti denetimi: maske satirlari disinda hicbir satirda isim / mesaj parcasi yok; maske satirlari ilk sirada."""
+satirli mesaj, iki kalem; 4 Ara: desteklenmeyen renk; PURE_WHITE bilinen PASS). Cikti denetimi: maske satirlari disinda hicbir satirda isim / mesaj parcasi yok; maske satirlari ilk sirada."""
 import base64, json, socket, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -56,9 +56,15 @@ with tempfile.TemporaryDirectory() as t:
     kontrol("bilinen FAIL: cift alfabetik degil", rc == 1 and ist is None)
     for ad, kw in (("cift farki (VIRGO)", dict(cift="CANCER_VIRGO")), ("olcu farki", dict(size="16x20 in")), ("renk farki", dict(color="Deep Black")),
                    ("Format Digital File", dict(f_etsy="Digital File")), ("bos isim", dict(i2=" ")), ("mesaj 36 karakter", dict(mesaj="x" * 36)),
-                   ("cok satirli mesaj", dict(mesaj="Milo\nHarper")), ("iki kalem", dict(iki=True))):
+                   ("cok satirli mesaj", dict(mesaj="Milo\nHarper")), ("iki kalem", dict(iki=True)),
+                   ("renk DEEP_BLACK (siparis_v2'de yol yok)", dict(renk="DEEP_BLACK", color="Deep Black")),
+                   ("renk PURE_WHITE ama Etsy Midnight Blue", dict(renk="PURE_WHITE")), ("renk bos", dict(renk="", color="")),
+                   ("renk MIDNIGHT_BLUE ama Etsy Pure White", dict(color="Pure White"))):
         rc, so, se, ist = kos(td, **kw)
         kontrol(f"bilinen FAIL: {ad} -> cikis 1, istek yok, sizinti yok", rc == 1 and ist is None and sizinti(so, ["Milo", "Harper", "Forever"]), f"{rc} {so[-200:]}")
+    rc, so, se, ist = kos(td, renk="PURE_WHITE", color="Pure White", olcu="16x24", size="16x24 in")
+    kontrol("bilinen PASS (4 Ara): PURE_WHITE + Etsy Pure White + 16x24 -> istek renk PURE_WHITE, olcu 16x24", rc == 0 and ist is not None
+            and ist["renk"] == "PURE_WHITE" and ist["olcu"] == "16x24" and sizinti(so, ["Milo", "Harper", "Forever"]), f"{rc} {so[-300:]}")
     rc, so, se, ist = kos(td, mesaj="Milo & Harper 50% yours")
     kontrol("yuzde isareti kacisli maske (%25)", rc == 0 and "::add-mask::Milo & Harper 50%25 yours" in so)
     # 2 Ara: "Digital, No Names" (isim alanlari bos / yok, mesaj bos; uretim = burc adlari + standart mesaj)

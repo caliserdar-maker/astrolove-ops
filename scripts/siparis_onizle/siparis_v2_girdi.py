@@ -8,6 +8,7 @@ mesaj BOS olmali; uretim isimleri = cift burc adlari (isim1 = alfabetik ilk burc
 mesaj = NONAME_MESAJ. Etsy'de dolu kisisellestirme ya da bilinmeyen alan varsa cikis 1 (No Names degil: DUR, karar Serdar'in).
 Isim alani olmadigi icin cift Etsy ilanindan dogrulanir: kalemin listing_id'si data/pod/pod78_ids.csv'de dispatch'teki cifte esit olmali
 (inceleme 2 Ara YUKSEK 1). Buyuk harf: motor isim kapisi buyuk harf cizer (halka_yama/siparis_kapi.py:112 isim.upper(), Cinzel).
+Renk (4 Ara 2026, Secenek A): RENKLER (MIDNIGHT_BLUE, PURE_WHITE); baska renk cikis 1.
 Kullanim: siparis_v2_girdi.py KISISEL.json CIFT OLCU RENK FORMAT ISTEK_JSON"""
 import base64
 import json
@@ -22,6 +23,7 @@ NONAME_FMT = "Digital, No Names"
 NONAME_MESAJ = "Two Signs, One Story"
 ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"   # 78 poster ilani: listing_id -> cift
 NONAME_ALANLAR = ("Color", "Size", "Format")                          # No Names'te izinli dolu alanlar; isim / mesaj alani varsa bos olmali
+RENKLER = ("MIDNIGHT_BLUE", "PURE_WHITE")                             # 4 Ara: siparis_v2 uretim yolu olan renkler
 AYIRICI = r"[\r\n\x0b\x0c\x85  ]+"
 
 
@@ -59,6 +61,9 @@ def main(a):
     for t in maskeler(list(isimler.values()) + [mesaj]) + ([rid] if rid else []):   # ONCE maske, sonra her sey
         print("::add-mask::" + t.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
     b1, b2 = sorted(cift.upper().split("_"))
+    if renk not in RENKLER:
+        print("GIRDI", json.dumps(dict(renk_destekli=False, PASS=False)))
+        return 1
     if fmt == NONAME_FMT:                                              # No Names: musteri verisi yok, isim = burc adi, standart mesaj
         d = dict(kalem_1=len(k) == 1, cift_alfabetik=cift.upper() == f"{b1}_{b2}",
                  isim_alanlari_bos=all(not str(x or "").strip() for x in isimler.values()), mesaj_bos=not str(mesaj or "").strip(),
