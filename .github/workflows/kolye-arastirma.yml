@@ -7,12 +7,16 @@ name: kolye-arastirma
 #            mockup YOK. Etsy sirri ve kilit YOK. Anahtar Drive TEMP/PRINTIFY_API_KEY.txt (yoksa ayni adli Google Doc, txt); SILINMEZ;
 #            yok / bos / gecersiz / okunamadi -> is FAIL (atlama yok). Maliyet: API vermedi.
 # Cikti yalniz Drive: TEMP/KOLYE_<run_id>_pazar/ ve TEMP/KOLYE_<run_id>_printify/ (--immutable). Dala commit YOK. Zamanlama YOK.
+# DAL printify-poster-olcum (Serdar 4 Ara 2026 "basla"; KARARLAR_20261204_160): bu dalda pazar (Etsy) isi KAPALI (if: false);
+# printify isi kolye yerine scripts/printify/poster_olcum.py kosar (yalniz GET /catalog). main'deki dosya dal ref'iyle dispatch edilir
+# (SIPARIS_DERSLER ders 49). Cikti Drive TEMP/PRINTIFY_OLCUM_20261204/kosu_<run_id>/ (--immutable). Siparis verisi YOK.
 on:
   workflow_dispatch: {}
 permissions:
   contents: read
 jobs:
   pazar:
+    if: ${{ false }}        # bu dalda Etsy okumasi YOK (gorev: Etsy'ye yazim/okuma YOK)
     runs-on: ubuntu-latest
     timeout-minutes: 150     # kilit_bekle en fazla 120 dk bekleyebilir
     permissions:
@@ -86,9 +90,8 @@ jobs:
 
   printify:
     runs-on: ubuntu-latest
-    # KILIT SURESI (CLAUDE.md): kilit_bekle kosu duzeyinde tutar; bu is Etsy disi oldugu halde kosu bitene kadar kilit surer. Gorev
-    # tek dosya + iki is istedi; sure sinirli tutulur: en cok 600 HTTP gonderimi x 0,65 sn ~ 6,5 dk (+ 429 bekleme) -> 15 dk sinir.
-    timeout-minutes: 15
+    # Etsy disi is, kilit yok (pazar isi kapali). En cok 600 HTTP gonderimi x 0,65 sn ~ 6,5 dk (+ 429 bekleme) -> 20 dk sinir.
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -96,11 +99,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Betik denetimi + yerel test (sahte Printify)
+      - name: Betik denetimi + yerel test (sahte Printify, ag kapali)
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/printify/kolye_katalog.py
-          if grep -nE "^[[:space:]]*(import|from)[[:space:]]+requests" scripts/printify/kolye_katalog.py; then echo "::error::requests yasak"; exit 1; fi
+          python3 -m py_compile scripts/printify/poster_olcum.py scripts/printify/kolye_katalog.py
+          if grep -nE "^[[:space:]]*(import|from)[[:space:]]+requests" scripts/printify/poster_olcum.py scripts/printify/kolye_katalog.py; then echo "::error::requests yasak"; exit 1; fi
+          python3 scripts/printify/test_poster_olcum.py
+          python3 scripts/printify/test_poster_is_akisi.py
           python3 -I scripts/printify/test_kolye_katalog.py
       - name: rclone kur
         timeout-minutes: 5
@@ -136,31 +141,43 @@ jobs:
           fi
           echo "::add-mask::$K"
           echo "PRINTIFY_API_KEY=$K" >> "$GITHUB_ENV"
+          # sir_koru tara icin anahtar dosyasi (runner gecici dizini, 600; son adimda silinir; _out disinda)
+          K="$K" python3 -c "import json, os, sys; json.dump({'printify_api_key': os.environ['K']}, open(sys.argv[1], 'w'))" "$RUNNER_TEMP/pfy_sir.json"
           echo "Printify anahtari okundu (maskeli)"
       - name: Katalog oku (yalniz GET)
         run: |
-          set -euo pipefail
+          set -uo pipefail
           umask 077; mkdir -p _out
+          [ -n "${PRINTIFY_API_KEY:-}" ] || { echo "::error::anahtar yok"; exit 1; }
           set +e
-          python3 -I scripts/printify/kolye_katalog.py oku _out/ham 2>&1 | sed -u -e "s|${PRINTIFY_API_KEY}|***|g" | tee _out/KOSU_LOG.txt
-          k=${PIPESTATUS[0]}; set -e
+          # Log dosyasi sir_koru tee ile: anahtar '::add-mask::' satiriyla tee'ye bildirilir (satir dosyaya yazilmaz), anahtar iceren satir engellenir
+          { echo "::add-mask::$PRINTIFY_API_KEY"; python3 -I scripts/printify/poster_olcum.py oku _out/ham 2>&1; } | python3 scripts/guvenlik/sir_koru.py tee _out/KOSU_LOG.txt
+          ps=("${PIPESTATUS[@]}"); k=${ps[0]}
+          if [ "${ps[1]}" != 0 ]; then echo "::error::sir_koru tee cikis ${ps[1]}"; k=97; fi
           echo "::notice::oku cikis $k"; exit $k
       - name: Rapor (ag yok)
         run: |
-          set -euo pipefail
+          set -uo pipefail
           set +e
-          python3 -I scripts/printify/kolye_katalog.py rapor _out 2>&1 | sed -u -e "s|${PRINTIFY_API_KEY}|***|g" | tee -a _out/KOSU_LOG.txt
-          r=${PIPESTATUS[0]}; set -e
-          cat _out/KOLYE_KATALOG.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          { echo "::add-mask::$PRINTIFY_API_KEY"; python3 -I scripts/printify/poster_olcum.py rapor _out 2>&1; } | python3 scripts/guvenlik/sir_koru.py tee _out/KOSU_LOG.txt
+          ps=("${PIPESTATUS[@]}"); r=${ps[0]}
+          if [ "${ps[1]}" != 0 ]; then echo "::error::sir_koru tee cikis ${ps[1]}"; r=97; fi
+          cat _out/POSTER_OLCUM.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
           exit $r
-      - name: Drive (anahtar taramasi, --immutable)
+      - name: Drive (sir taramasi, --immutable)
         if: always()
         run: |
           set -euo pipefail
           [ -d _out ] || { echo "cikti yok"; exit 0; }
-          if [ -n "${PRINTIFY_API_KEY:-}" ] && grep -rlF -- "$PRINTIFY_API_KEY" _out; then echo "::error::DUR: ciktida Printify anahtari, Drive'a yazilmadi"; exit 1; fi
+          S="$RUNNER_TEMP/pfy_sir.json"
+          if [ -n "${PRINTIFY_API_KEY:-}" ]; then
+            [ -s "$S" ] || { echo "::error::DUR: sir dosyasi yok, tarama yapilamaz"; exit 1; }
+            grep -rlF -- "$PRINTIFY_API_KEY" _out && { echo "::error::DUR: ciktida Printify anahtari, Drive'a yazilmadi"; exit 1; }
+          fi
           if grep -rlE "Bearer [A-Za-z0-9]" _out; then echo "::error::DUR: ciktida Bearer, Drive'a yazilmadi"; exit 1; fi
-          rclone copy _out "gdrive:ASTROLOVE/TEMP/KOLYE_${{ github.run_id }}_printify" --immutable -q
-          echo "::notice::Drive: ASTROLOVE/TEMP/KOLYE_${{ github.run_id }}_printify/ ($(find _out -type f | wc -l) dosya)"
+          A=(); [ -s "$S" ] && A=(--sir-json "$S")
+          python3 scripts/guvenlik/sir_koru.py tara "${A[@]}" _out || { echo "::error::DUR: ciktida sir izi, Drive'a yazilmadi"; exit 1; }
+          rclone copy _out "gdrive:ASTROLOVE/TEMP/PRINTIFY_OLCUM_20261204/kosu_${{ github.run_id }}" --immutable -q
+          echo "::notice::Drive: ASTROLOVE/TEMP/PRINTIFY_OLCUM_20261204/kosu_${{ github.run_id }}/ ($(find _out -type f | wc -l) dosya)"
       - if: always()
-        run: rm -rf ~/.config/rclone _out
+        run: rm -rf ~/.config/rclone _out "$RUNNER_TEMP/pfy_sir.json"
