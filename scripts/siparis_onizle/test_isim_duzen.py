@@ -37,15 +37,22 @@ def bb(z, ad):
     return x + xs.min(), y + ys.min(), x + xs.max() + 1, y + ys.max() + 1
 
 
+SON_G = {}
+
+
 def kos(kod, sablon, duzen, td, mesaj="", bosluk=None):
     z = dict(np.load(sablon)); kon = z["_konum"].copy(); IS = str(td); c = "X"
-    g = dict(np=np, os=os, sys=sys, z=z, kon=kon, IS=IS, c=c, log=lambda *a: None)
+    zb = Path(IS) / "zb"; zb.mkdir(exist_ok=True)                       # KAYDIR (mesajsiz B) zemin profilini yazar: her cagrida taze kopya
+    (zb / "zemin_profil.json").write_text(ZEMIN_PROFIL)
+    g = dict(np=np, os=os, sys=sys, json=__import__("json"), z=z, kon=kon, IS=IS, c=c, B=str(zb) + "/", kj={"x": 0, "y": 0}, log=lambda *a: None)
+    SON_G.clear(); SON_G.update(g)
     os.environ["ISIM_DUZEN"] = duzen; os.environ["MESAJ_SATIRI"] = mesaj
     if bosluk is None:
         os.environ.pop("ISIM_DUZEN_B_BOSLUK", None)
     else:
         os.environ["ISIM_DUZEN_B_BOSLUK"] = str(bosluk)
     exec(kod, g)
+    SON_G.update(g)
     return g["z"]
 
 
@@ -57,6 +64,7 @@ with tempfile.TemporaryDirectory() as t:
     (m / "sablon_t.py").write_text(sab)
     import json
     _c = json.loads((m / "cember.json").read_text())["cember"]; CX, R = _c["cx"], _c["R"]
+    ZEMIN_PROFIL = (m / "zemin_profil.json").read_text()
     yeni = blok(URET.read_text())
     ESKI = """            x_bas = 3600 - (gen['kucuk1'] + gen['sonsuz'] + gen['kucuk2'] + 2 * bos_) / 2
             xs_hedef = {'kucuk1': x_bas, 'sonsuz': x_bas + gen['kucuk1'] + bos_, 'kucuk2': x_bas + gen['kucuk1'] + gen['sonsuz'] + 2 * bos_}"""   # 1b12b5cc satir ortalamasi
@@ -86,12 +94,16 @@ with tempfile.TemporaryDirectory() as t:
         # 3 Ara MESAJ_SATIRI=yok (yalniz B): tagline cizilmez; satir merkezi = (blok alti + (10800 - cember ustu)) / 2; 600 ve 300 px
         for bos in (600, 300):
             zy = kos(yeni, f, "B", td, "yok", None if bos == 600 else bos)
-            k1, s_, k2 = bb(zy, "kucuk1"), bb(zy, "sonsuz"), bb(zy, "kucuk2"); cy = [(q[1] + q[3]) / 2 for q in (k1, s_, k2)]
+            dy_ = SON_G["KAYDIR_DY"]
+            k1, s_, k2 = bb(zy, "kucuk1"), bb(zy, "sonsuz"), bb(zy, "kucuk2"); cy = [(q[1] + q[3]) / 2 - dy_ for q in (k1, s_, k2)]
             hedef = (blok_alt + tag_ust) / 2                      # 3 Ara 15:06: satir mesajli B ile ayni yerde; dikey denge motordan sonra (KAYDIR)
             kontrol(f"{cift} B mesajsiz {bos}: tagline yok, isim yok, sonsuz x 3600, bosluk {bos}, satir y = mesajli B ile ayni",
                     "tagline" not in zy and "isim1" not in zy and abs((s_[0] + s_[2]) / 2 - 3600) <= 1 and abs((s_[0] - k1[2]) - bos) <= 1
                     and abs((k2[0] - s_[2]) - bos) <= 1 and max(cy) - min(cy) <= 1 and abs(cy[1] - hedef) <= 1
-                    and all(bb(zy, a) == bb(z0, a) for a in ("ana", "cember")), f"{cy} {hedef} {s_}")
+                    and all(bb(zy, a)[1] - dy_ == bb(z0, a)[1] for a in ("ana", "cember")), f"{cy} {hedef} {s_}")
+            ys_ = [bb(zy, str(a)) for a in zy["_ad"]]
+            kontrol(f"{cift} B mesajsiz {bos}: icerik dikeyde ortali (ust = alt +-1)", abs(min(q[1] for q in ys_) - (10800 - max(q[3] for q in ys_))) <= 1,
+                    f"dy {dy_}")
         if cift == "AQUARIUS_PISCES":
             ze = kos(eski, f, "B", td); se = bb(ze, "sonsuz")
             kontrol("bilinen FAIL: eski satir ortalamasi sonsuzu > 30 px kaydirir (kapi c FAIL verirdi)", abs((se[0] + se[2]) / 2 - 3600) > 30, str(se))
@@ -107,35 +119,29 @@ with tempfile.TemporaryDirectory() as t:
     except SystemExit as e:
         ok = e.code == 7
     kontrol("bilinen FAIL: ISIM_DUZEN C -> cikis 7", ok)
-# 3 Ara KAYDIR (Serdar "dengelensin"): GERCEK kod blogu (KAYDIR-BAS .. KAYDIR-SON) sentetik goruntu + npz ile
+# 3 Ara KAYDIR (Serdar "dengelensin", Merkez secenek 2): GERCEK kod blogu (KAYDIR-BAS .. KAYDIR-SON), motordan ONCE: ogeler + ana katman + zemin merkezi
+import json as _j
 src = URET.read_text()
-kb = src[src.index("        # KAYDIR-BAS"):src.index("        # KAYDIR-SON")]
-kb = "\n".join(l[8:] for l in kb.splitlines())
+kb = src[src.index("            # KAYDIR-BAS"):src.index("            # KAYDIR-SON")]
+kb = "\n".join(l[12:] for l in kb.splitlines())
 with tempfile.TemporaryDirectory() as t:
-    td = Path(t); (td / "X").mkdir()
-    H = 10800
+    td = Path(t); (td / "m").mkdir()
     def kur(ust, alt):
-        im = np.zeros((H, 7200, 3), np.uint8); im[:, :, 2] = (np.arange(H) * 255 // H)[:, None]       # dikey gradyan (ayna surekliligi icin)
-        im[ust:alt, 3000:4200] = 200
-        cem = np.zeros((100, 7200), np.uint8); cem[10:90] = 255; sat = np.zeros((300, 600), np.uint8); sat[20:280] = 255
-        z = {"cember": cem, "sonsuz": sat, "_konum": np.array([[0, ust - 10], [3300, alt - 280]]), "_ad": np.array(["cember", "sonsuz"])}
-        for f in ("X_alfa.npz", "X_alfa_tam.npz"):
-            np.savez_compressed(td / f, **z)
-        return im
-    for ust, alt, ad in ((1544, 8087, "AP benzeri (asagi kaydir)"), (3000, 10000, "yukari kaydir"), (1500, 9300, "zaten dengeli")):
-        out = kur(ust, alt); g = dict(np=np, out=out, IS=str(td), c="X", Image=None, log=lambda *a: None, KAYDIR_DY=0)
-        g["Image"] = __import__("PIL.Image", fromlist=["Image"])
-        exec(kb, g); o2, dy = g["out"], g["KAYDIR_DY"]
-        ys = np.nonzero((o2[:, 3600, 0] == 200))[0]; u_, a_ = ys.min() - 0, H - (ys.max() + 1)
-        z2 = np.load(td / "X_alfa.npz"); zt = np.load(td / "X_alfa_tam.npz")
-        kontrol(f"KAYDIR {ad}: ust = alt bosluk (+-1), konumlar dy kadar, boyut ayni, ayna dolgusu surekli",
-                abs((ust + dy) - (H - alt - dy)) <= 1 and o2.shape == out.shape and int(z2["_konum"][0][1]) == ust - 10 + dy
-                and int(zt["_konum"][1][1]) == alt - 280 + dy
-                and (dy == 0 or (abs(int(o2[dy, 0, 2]) - int(o2[dy - 1, 0, 2])) <= 1 if dy > 0 else abs(int(o2[H + dy, 0, 2]) - int(o2[H + dy - 1, 0, 2])) <= 1)),
-                f"dy {dy} ust {ust + dy} alt {H - alt - dy}")
-    out = kur(1544, 8087); g = dict(np=np, out=out, IS=str(td), c="X", Image=__import__("PIL.Image", fromlist=["Image"]), log=lambda *a: None)
-    kb_bozuk = kb.replace("KAYDIR_DY = int(round(((out.shape[0] - alt_) - ust_) / 2))", "KAYDIR_DY = int(round(((out.shape[0] - alt_) - ust_) / 3))")
-    exec(kb_bozuk, g)
-    kontrol("bilinen FAIL (mutasyon): dy / 3 dengesiz kalir", abs((1544 + g["KAYDIR_DY"]) - (H - 8087 - g["KAYDIR_DY"])) > 50)
+        cem = np.zeros((100, 7200), np.uint8); cem[10:90] = 255; sat = np.zeros((300, 600), np.uint8); sat[20:280] = 255; ana = np.zeros((2000, 2000), np.uint8); ana[100:1900] = 255
+        z = {"cember": cem, "sonsuz": sat, "ana": ana, "_konum": np.array([[0, ust - 10], [3300, alt - 280], [2600, ust + 900]]), "_ad": np.array(["cember", "sonsuz", "ana"])}
+        np.savez_compressed(td / "X_alfa_tam.npz", **z)
+        (td / "m" / "zemin_profil.json").write_text(_j.dumps({"cx": 1000, "cy": 1220, "olcek": 2000, "e": 0.8}))
+        return dict(np=np, json=_j, z=z, IS=str(td), c="X", B=str(td / "m") + "/", kj={"x": 2600, "y": ust + 900}, log=lambda *a: None)
+    for ust, alt, ad in ((1544, 7971, "AP olcusu (asagi)"), (3000, 10000, "yukari"), (1500, 9300, "zaten dengeli")):
+        g = kur(ust, alt); exec(kb, g); dy = g["KAYDIR_DY"]; z2 = g["z"]
+        zt = np.load(td / "X_alfa_tam.npz"); zp = _j.loads((td / "m" / "zemin_profil.json").read_text())
+        kontrol(f"KAYDIR {ad}: ust = alt bosluk (+-1), ogeler + tam sablon + ana katmani dy, zemin cy += dy / 3.6, yedek var",
+                abs((ust + dy) - (10800 - alt - dy)) <= 1 and int(z2["_konum"][0][1]) == ust - 10 + dy and int(zt["_konum"][1][1]) == alt - 280 + dy
+                and g["kj"]["y"] == ust + 900 + dy and abs(zp["cy"] - (1220 + dy / 3.6)) < 1e-6 and (td / "zemin_profil.yedek.json").exists(),
+                f"dy {dy} ust {ust + dy} alt {10800 - alt - dy} cy {zp['cy']}")
+    g = kur(1544, 7971); exec(kb.replace("KAYDIR_DY = int(round(((10800 - alt_) - ust_) / 2))", "KAYDIR_DY = int(round(((10800 - alt_) - ust_) / 3))"), g)
+    kontrol("bilinen FAIL (mutasyon): dy / 3 dengesiz kalir", abs((1544 + g["KAYDIR_DY"]) - (10800 - 7971 - g["KAYDIR_DY"])) > 50)
+kontrol("KAYDIR yalniz B + mesajsiz kosulunda", "if DUZEN == 'B' and MESAJ_SATIRI == 'yok':" in src and src.count("# KAYDIR-BAS") == 1)
+kontrol("zemin profili renk_uyum sonrasi geri yuklenir", "zemin_profil.yedek.json').read()); os.remove" in src)
 print("isim_duzen testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

@@ -223,7 +223,10 @@ def olc_b(m, b, o, H, W, mesaj_satiri=""):
                  semboller_iki_yanda=bool(len(sk) == 3 and (sk[0][0] + sk[0][1]) / 2 < W / 2 < (sk[2][0] + sk[2][1]) / 2),
                  ana_en_buyuk=bool(ana[1] - ana[0] > 3 * (satir[1] - satir[0])), kutu=[0, int(y0), W, int(y1)], pay_px=pay)
         o["kesit_isim_ve_mesaji_kapsiyor"] = bool(y0 <= satir[0] and y1 >= satir[1] and y0 >= ana[1])
-        o["PASS"] = bool(o["sonsuz_ortada"] and o["semboller_iki_yanda"] and o["ana_en_buyuk"] and o["kesit_isim_ve_mesaji_kapsiyor"])
+        # 3 Ara (Serdar "dengelensin", +-%2; inceleme ORTA 3): icerik (ana bandi ustu .. satir bandi alti) ust ve alt bosluk esit
+        o.update(ust_bosluk_px=int(ana[0]), alt_bosluk_px=int(H - satir[1]), denge_fark_H=round(abs(int(ana[0]) - int(H - satir[1])) / H, 4))
+        o["dikey_denge"] = bool(o["denge_fark_H"] <= 0.02)
+        o["PASS"] = bool(o["sonsuz_ortada"] and o["semboller_iki_yanda"] and o["ana_en_buyuk"] and o["kesit_isim_ve_mesaji_kapsiyor"] and o["dikey_denge"])
         return (0, int(y0), W, int(y1)), o
     if len(b) != 3:
         o["hata"] = "B: beklenen 3 bant (ana, sembol satiri, mesaj) bulunamadi"; o["PASS"] = False
