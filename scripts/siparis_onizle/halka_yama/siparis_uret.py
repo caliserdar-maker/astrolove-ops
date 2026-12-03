@@ -130,5 +130,7 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara: 
         s_ = json.load(open(f'{IS}/siparis.json')); s_['isim_duzen'] = DUZEN
         if MESAJ_SATIRI:
             s_['mesaj_satiri'] = MESAJ_SATIRI
+        if DUZEN == 'B':                                               # 3 Ara inceleme ORTA 3: kullanilan bosluk kayitli (kapi c + yml dispatch girdisi)
+            s_['b_bosluk'] = int(os.environ.get('ISIM_DUZEN_B_BOSLUK', '600'))
         json.dump(s_, open(f'{IS}/siparis.json', 'w'), indent=1, ensure_ascii=False)
 log('bitti', son)

@@ -278,6 +278,10 @@ jobs:
           set -uo pipefail
           KRC=0; REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/is/KAPI.json > /tmp/g/kapi.log 2>&1 || KRC=$?
           echo "uretim kapilari cikis $KRC"
+          if [ "${ISIM_DUZEN:-}" = "B" ]; then                              # 3 Ara inceleme ORTA 3: kullanilan bosluk = dispatch girdisi (bos = 600)
+            BB_G=$(jq -r '.inputs.b_bosluk // empty' "$GITHUB_EVENT_PATH"); BB_G=${BB_G:-600}; BB_S=$(jq -r '.b_bosluk // empty' /tmp/is/siparis.json)
+            [ -n "$BB_S" ] && [ "$BB_S" = "$BB_G" ] && echo "b_bosluk $BB_S = girdi: EVET" || { echo "::error::b_bosluk uretim '$BB_S' != girdi '$BB_G'"; KRC=1; }
+          fi
           B12=$(echo "$CIFT" | tr '_' '\n' | sed 's/.*/\L&/;s/^./\u&/' | paste -sd_)
           for f in /tmp/is/AstroLoveArt_*.jpg; do [ -e "$f" ] || continue; b=$(basename "$f" .jpg); r=${b#AstroLoveArt_${B12}}; mv "$f" "/tmp/is/AstroLoveArt_${B12}_Midnight_Blue${r}.jpg"; done
           python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], halka_duzelt=1, gpt_ref='d2b414ee', yama_kaynak=os.environ['GITHUB_SHA']), open('/tmp/is/SURE.json','w'))"

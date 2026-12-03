@@ -161,5 +161,17 @@ for ms, bek in (("yok", ["AstroLoveArt_A_B_Midnight_Blue_8x10_NoText.jpg", "Astr
         r = subprocess.run(["bash", "-e", "-c", "set -euo pipefail\n" + RN.replace("/tmp/yuk", y)], capture_output=True, text=True, timeout=10,
                            env={"PATH": os.environ["PATH"], "MESAJ_SATIRI": ms})
         kontrol(f"_NoText adlandirma MESAJ_SATIRI={ms!r}", r.returncode == 0 and sorted(os.listdir(y)) == sorted(bek), f"{r.stderr} {sorted(os.listdir(y))}")
+# 3 Ara inceleme ORTA 3: Kapilar adimi b_bosluk denetimi (uretim siparis.json == dispatch girdisi; bos girdi = 600)
+KAP = next(x["run"] for x in yml["jobs"]["siparis_v2"]["steps"] if x.get("name") == "Kapilar")
+BBK = KAP[KAP.index('if [ "${ISIM_DUZEN:-}" = "B" ]; then'):]
+BBK = BBK[:BBK.index("\nfi\n") + 4]
+for duz, girdi, uret, bek in (("B", "300", 300, "0"), ("B", "", 600, "0"), ("B", "600", 600, "0"), ("B", "300", 600, "1"), ("B", "", 300, "1"),
+                              ("B", "300", None, "1"), ("", "", None, "0")):
+    with tempfile.TemporaryDirectory() as td:
+        ev = os.path.join(td, "ev.json"); json.dump({"inputs": {"b_bosluk": girdi}}, open(ev, "w"))
+        sj = os.path.join(td, "siparis.json"); json.dump({} if uret is None else {"b_bosluk": uret}, open(sj, "w"))
+        r = subprocess.run(["bash", "-c", "set -uo pipefail\nKRC=0\n" + BBK.replace("/tmp/is/siparis.json", sj) + "\necho KRC=$KRC"], capture_output=True, text=True,
+                           timeout=10, env={"PATH": os.environ["PATH"], "ISIM_DUZEN": duz, "GITHUB_EVENT_PATH": ev})
+        kontrol(f"b_bosluk denetimi duzen={duz!r} girdi={girdi!r} uretim={uret} -> KRC={bek}", f"KRC={bek}" in r.stdout, r.stdout + r.stderr)
 print("yalniz_kontrol testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)
