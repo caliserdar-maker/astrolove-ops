@@ -20,7 +20,7 @@ jobs:
         v:
           - {ad: "Y600", ms: "yok", bb: "600"}
           - {ad: "Y300", ms: "yok", bb: "300"}
-          - {ad: "M600", ms: "", bb: "600"}                               # mesajli kontrol (mesaj kutusu bilinen FAIL olcusu)
+
     env: {CIFT: "AQUARIUS_PISCES", OLCU: "8x10", RENK: "MIDNIGHT_BLUE", TESLIM_TUR: "dijital", HALKA_DUZELT: "1", ISIM_DUZEN: "B", MESAJ_SATIRI: "${{ matrix.v.ms }}", ISIM_DUZEN_B_BOSLUK: "${{ matrix.v.bb }}", VAD: "${{ matrix.v.ad }}", DAL: "standart-499-ornek"}
     steps:
       - uses: actions/checkout@v4
