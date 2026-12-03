@@ -87,8 +87,8 @@ with tempfile.TemporaryDirectory() as t:
         for bos in (600, 300):
             zy = kos(yeni, f, "B", td, "yok", None if bos == 600 else bos)
             k1, s_, k2 = bb(zy, "kucuk1"), bb(zy, "sonsuz"), bb(zy, "kucuk2"); cy = [(q[1] + q[3]) / 2 for q in (k1, s_, k2)]
-            hedef = (blok_alt + (10800 - bb(z0, "cember")[1])) / 2
-            kontrol(f"{cift} B mesajsiz {bos}: tagline yok, isim yok, sonsuz x 3600, bosluk {bos}, satir y = denge noktasi",
+            hedef = (blok_alt + tag_ust) / 2                      # 3 Ara 15:06: satir mesajli B ile ayni yerde; dikey denge motordan sonra (KAYDIR)
+            kontrol(f"{cift} B mesajsiz {bos}: tagline yok, isim yok, sonsuz x 3600, bosluk {bos}, satir y = mesajli B ile ayni",
                     "tagline" not in zy and "isim1" not in zy and abs((s_[0] + s_[2]) / 2 - 3600) <= 1 and abs((s_[0] - k1[2]) - bos) <= 1
                     and abs((k2[0] - s_[2]) - bos) <= 1 and max(cy) - min(cy) <= 1 and abs(cy[1] - hedef) <= 1
                     and all(bb(zy, a) == bb(z0, a) for a in ("ana", "cember")), f"{cy} {hedef} {s_}")
@@ -107,5 +107,35 @@ with tempfile.TemporaryDirectory() as t:
     except SystemExit as e:
         ok = e.code == 7
     kontrol("bilinen FAIL: ISIM_DUZEN C -> cikis 7", ok)
+# 3 Ara KAYDIR (Serdar "dengelensin"): GERCEK kod blogu (KAYDIR-BAS .. KAYDIR-SON) sentetik goruntu + npz ile
+src = URET.read_text()
+kb = src[src.index("        # KAYDIR-BAS"):src.index("        # KAYDIR-SON")]
+kb = "\n".join(l[8:] for l in kb.splitlines())
+with tempfile.TemporaryDirectory() as t:
+    td = Path(t); (td / "X").mkdir()
+    H = 10800
+    def kur(ust, alt):
+        im = np.zeros((H, 7200, 3), np.uint8); im[:, :, 2] = (np.arange(H) * 255 // H)[:, None]       # dikey gradyan (ayna surekliligi icin)
+        im[ust:alt, 3000:4200] = 200
+        cem = np.zeros((100, 7200), np.uint8); cem[10:90] = 255; sat = np.zeros((300, 600), np.uint8); sat[20:280] = 255
+        z = {"cember": cem, "sonsuz": sat, "_konum": np.array([[0, ust - 10], [3300, alt - 280]]), "_ad": np.array(["cember", "sonsuz"])}
+        for f in ("X_alfa.npz", "X_alfa_tam.npz"):
+            np.savez_compressed(td / f, **z)
+        return im
+    for ust, alt, ad in ((1544, 8087, "AP benzeri (asagi kaydir)"), (3000, 10000, "yukari kaydir"), (1500, 9300, "zaten dengeli")):
+        out = kur(ust, alt); g = dict(np=np, out=out, IS=str(td), c="X", Image=None, log=lambda *a: None, KAYDIR_DY=0)
+        g["Image"] = __import__("PIL.Image", fromlist=["Image"])
+        exec(kb, g); o2, dy = g["out"], g["KAYDIR_DY"]
+        ys = np.nonzero((o2[:, 3600, 0] == 200))[0]; u_, a_ = ys.min() - 0, H - (ys.max() + 1)
+        z2 = np.load(td / "X_alfa.npz"); zt = np.load(td / "X_alfa_tam.npz")
+        kontrol(f"KAYDIR {ad}: ust = alt bosluk (+-1), konumlar dy kadar, boyut ayni, ayna dolgusu surekli",
+                abs((ust + dy) - (H - alt - dy)) <= 1 and o2.shape == out.shape and int(z2["_konum"][0][1]) == ust - 10 + dy
+                and int(zt["_konum"][1][1]) == alt - 280 + dy
+                and (dy == 0 or (abs(int(o2[dy, 0, 2]) - int(o2[dy - 1, 0, 2])) <= 1 if dy > 0 else abs(int(o2[H + dy, 0, 2]) - int(o2[H + dy - 1, 0, 2])) <= 1)),
+                f"dy {dy} ust {ust + dy} alt {H - alt - dy}")
+    out = kur(1544, 8087); g = dict(np=np, out=out, IS=str(td), c="X", Image=__import__("PIL.Image", fromlist=["Image"]), log=lambda *a: None)
+    kb_bozuk = kb.replace("KAYDIR_DY = int(round(((out.shape[0] - alt_) - ust_) / 2))", "KAYDIR_DY = int(round(((out.shape[0] - alt_) - ust_) / 3))")
+    exec(kb_bozuk, g)
+    kontrol("bilinen FAIL (mutasyon): dy / 3 dengesiz kalir", abs((1544 + g["KAYDIR_DY"]) - (H - 8087 - g["KAYDIR_DY"])) > 50)
 print("isim_duzen testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)
