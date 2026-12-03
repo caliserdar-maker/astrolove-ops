@@ -88,6 +88,22 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
         z = {k: v for k, v in z.items() if k not in cik_ + ('_ad', '_konum')}
         z['_konum'] = kon[kal]; z['_ad'] = np.array([ad_[i] for i in kal])
         log('ISIM_DUZEN', DUZEN, 'ogeler', [ad_[i] for i in kal])
+        KAYDIR_DY = 0
+        if DUZEN == 'B' and MESAJ_SATIRI == 'yok':                     # 3 Ara (Serdar 15:06 "dengelensin", Merkez secenek 2): icerik (tum ogelerin
+            # KAYDIR-BAS                                               # murekkep ust .. alt) sayfada dikey ortalanir: ogeler VE zemin isima merkezi motor
+            def _ya(k_):                                               # cizmeden ONCE dy kaydirilir (ayna dolgusu yok; zemin + yildiz motorda dogal)
+                i_ = [str(a) for a in z['_ad']].index(k_); ys_ = np.nonzero((z[k_] > 0).any(1))[0]; y_ = int(z['_konum'][i_][1])
+                return y_ + int(ys_.min()), y_ + int(ys_.max()) + 1
+            yk_ = [_ya(str(a)) for a in z['_ad']]; ust_ = min(q[0] for q in yk_); alt_ = max(q[1] for q in yk_)
+            KAYDIR_DY = int(round(((10800 - alt_) - ust_) / 2))
+            kk_ = z['_konum'].copy(); kk_[:, 1] += KAYDIR_DY; z['_konum'] = kk_
+            zt2_ = dict(np.load(f'{IS}/{c}_alfa_tam.npz')); kt_ = zt2_['_konum'].copy(); kt_[:, 1] += KAYDIR_DY; zt2_['_konum'] = kt_
+            np.savez_compressed(f'{IS}/{c}_alfa_tam.npz', **zt2_)
+            kj['y'] = int(kj['y']) + KAYDIR_DY                         # ChatGPT ana katmani bindirme konumu
+            ZP_ = B + 'zemin_profil.json'; zpy_ = open(ZP_).read(); open(f'{IS}/zemin_profil.yedek.json', 'w').write(zpy_)
+            zp_ = json.loads(zpy_); zp_['cy'] = zp_['cy'] + KAYDIR_DY * zp_['olcek'] / 7200; open(ZP_, 'w').write(json.dumps(zp_))
+            log('KAYDIR dy', KAYDIR_DY, 'icerik', ust_, alt_, '-> ust bosluk', ust_ + KAYDIR_DY, 'alt bosluk', 10800 - alt_ - KAYDIR_DY, 'zemin cy', zp_['cy'])
+            # KAYDIR-SON
 np.savez_compressed(f'{IS}/{c}_alfa.npz', **z)
 # 3) motor
 p = subprocess.run([PY, B + 'uret_tam.py', f'{IS}/{c}'], env=dict(ortam, ALFA=f'{IS}/{c}_alfa.npz'), capture_output=True, text=True)
@@ -102,25 +118,6 @@ Pp[y0:y0 + H, x0:x0 + W] = Gw * a3 + reg * (1 - a3)
 rs = np.random.default_rng(11)
 out = np.clip(np.round(Pp + rs.random(Pp.shape, dtype=np.float32) - rs.random(Pp.shape, dtype=np.float32)), 0, 255).astype(np.uint8)
 Image.fromarray(out).save(f'{IS}/{c}/{c}_GPT_7200x10800.jpg', quality=100, subsampling=0)
-if os.environ.get('HALKA_DUZELT') == '1':                              # 3 Ara (Serdar 15:06 "dengelensin"): mesajsiz B'de icerik (cember ustu .. en alt oge)
-    KAYDIR_DY = 0
-    if DUZEN == 'B' and MESAJ_SATIRI == 'yok':                         # ust ve alt bosluk esit olacak bicimde TUM goruntu dikey kaydirilir (zemin isimasi
-        # KAYDIR-BAS                                                   # cemberle birlikte kayar); bosalan kenar ayna ile doldurulur; oge konumlari da kayar
-        zk_ = dict(np.load(f'{IS}/{c}_alfa.npz')); ad_k = [str(a) for a in zk_['_ad']]
-        def _sinir(k_):
-            i_ = ad_k.index(k_); ys_ = np.nonzero((zk_[k_] > 0).any(1))[0]; y_ = int(zk_['_konum'][i_][1])
-            return y_ + int(ys_.min()), y_ + int(ys_.max()) + 1
-        ust_ = _sinir('cember')[0]; alt_ = max(_sinir(k_)[1] for k_ in ad_k)
-        KAYDIR_DY = int(round(((out.shape[0] - alt_) - ust_) / 2))
-        if KAYDIR_DY > 0:
-            out = np.concatenate([out[:KAYDIR_DY][::-1], out[:-KAYDIR_DY]], 0)
-        elif KAYDIR_DY < 0:
-            out = np.concatenate([out[-KAYDIR_DY:], out[KAYDIR_DY:][::-1]], 0)
-        for f_ in (f'{IS}/{c}_alfa.npz', f'{IS}/{c}_alfa_tam.npz'):
-            zz_ = dict(np.load(f_)); kk_ = zz_['_konum'].copy(); kk_[:, 1] += KAYDIR_DY; zz_['_konum'] = kk_; np.savez_compressed(f_, **zz_)
-        Image.fromarray(out).save(f'{IS}/{c}/{c}_GPT_7200x10800.jpg', quality=100, subsampling=0)
-        log('KAYDIR dy', KAYDIR_DY, 'icerik', ust_, alt_, '-> ust bosluk', ust_ + KAYDIR_DY, 'alt bosluk', out.shape[0] - alt_ - KAYDIR_DY)
-        # KAYDIR-SON
 if os.environ.get('HALKA_DUZELT') == '1':                              # 18 Kas siparis V2B (bayrak; varsayilan KAPALI): kayipsiz ara kopya,
     Image.fromarray(out).save(f'{IS}/{c}/{c}_GPT_7200x10800.png', compress_level=1)   # renk_uyum JPEG gidis-donusu yapmaz (halka kaynagi)
 for f_ in ('SV_BLENDER_tam.png', 'SV_BLENDER_tam_q100.jpg', 'SV_BLENDER_2000.jpg'):
@@ -131,6 +128,9 @@ p = subprocess.run([PY, B + 'renk_uyum.py', c, IS, f'{IS}/son'], capture_output=
                    env=dict(os.environ, TESLIM_JPG=f'{IS}/son/{c}_teslim.jpg', CJPEG=B + 'bin/cjpeg-mozjpeg-4.1.1', **({'AMP_JSON': f'{IS}/amp.json'} if amp else {})))
 print(p.stdout[-600:])
 if p.returncode: print(p.stderr[-1500:]); sys.exit(5)
+if os.environ.get('HALKA_DUZELT') == '1':                              # 3 Ara: KAYDIR zemin profili renk_uyum / teslim (olcu.py) sonrasi geri yuklenir
+    if os.path.exists(f'{IS}/zemin_profil.yedek.json'):
+        open(B + 'zemin_profil.json', 'w').write(open(f'{IS}/zemin_profil.yedek.json').read()); os.remove(f'{IS}/zemin_profil.yedek.json')
 ad1, ad2 = b1.capitalize(), b2.capitalize()
 son = f'{IS}/AstroLoveArt_{ad1}_{ad2}.jpg'
 os.replace(f'{IS}/son/{c}/{c}_7200x10800.jpg', son)
