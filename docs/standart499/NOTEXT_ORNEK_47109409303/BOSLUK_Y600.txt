@@ -1,0 +1,2 @@
+8x10 teslim (kesit, altin bantlari; yildiz sayilmaz): ust 607 px, alt 608 px, fark/H 0.0003 dikey_denge True
+[   7.0s] KAYDIR dy 642 icerik 1544 7971 -> ust bosluk 2186 alt bosluk 2187 zemin cy 1398.3333333333333

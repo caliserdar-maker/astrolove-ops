@@ -1,0 +1,2 @@
+HALKA_RC=00
+KRC=1 ERC=1
