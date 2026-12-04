@@ -87,12 +87,15 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Kurulum
-        run: pip install -q pillow==12.3.0 numpy==2.5.3 opencv-python-headless==5.0.0.93 scipy==1.18.1 pyyaml==6.0.2
+      - name: Kurulum (venv; test_esleme alt sureci -I ile kosar, kullanici site-packages gorulmez; siparis-onizle-test ile ayni yontem)
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q pillow==12.3.0 numpy==2.5.3 opencv-python-headless==5.0.0.93 scipy==1.18.1 pyyaml==6.0.2
       - name: Testler (her biri tek basina, cikis kodu ayri)
         run: |
           set -euo pipefail
           for t in scripts/galeri_yeni_altin/test_kapi_a_olcum.py scripts/galeri_yeni_altin/test_esleme.py scripts/galeri_yeni_altin/test_baslik_kapi.py \
                    scripts/galeri_yeni_altin/test_cikti_kapi_istisna.py; do
-            echo "== $t"; python3 "$t" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }; tail -1 _t.log
+            echo "== $t"; /tmp/v/bin/python "$t" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }; tail -1 _t.log
           done
