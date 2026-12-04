@@ -1,13 +1,17 @@
 name: siparis-giris
 # KISISEL DIJITAL SIPARIS GIRISI (9 Eki 2026, Serdar): musteriye 1 dosya = secilen renk + secilen olcu.
-# Yonlendirme: MIDNIGHT_BLUE, DEEP_BLACK, PURE_WHITE (9 Eki gece, DB/PW yeni altin Serdar onayli) -> YENI YOL (siparis-gpt kodu, sabit SHA; yontem B olcu) ANCAK anahtar aciksa
+# Yonlendirme: DEEP_BLACK, PURE_WHITE (9 Eki gece, DB/PW yeni altin Serdar onayli) -> YENI YOL (siparis-gpt kodu, sabit SHA; yontem B olcu) ANCAK anahtar aciksa
 #   (ANAHTAR ACIK, Serdar 9 Eki aksam, Test 12 onayi: repo degiskeni SIPARIS_GPT_ACIK yoksa varsayilan '1'; degisken API'den
 #   yazilamiyor, proxy 403) ya da girdi yeni_yol=ac (yalniz test).
-#   Diger renkler -> ESKI YOL (siparis-dijital, isler=renk:<R>, renk_ref acik). WARM_PARCHMENT -> ESKI YOL (Serdar 9 Eki aksam:
+#   CHAMPAGNE_IVORY -> ESKI YOL (siparis-dijital, isler=renk:<R>, renk_ref acik). WARM_PARCHMENT -> ESKI YOL (Serdar 9 Eki aksam:
 #   tagline cift baski duzeltmesi gozle onayli) isler=wp:<5 oran>, wp_ref WP_REF (360cbef = 58bed04 + yalniz WP dosyalari).
+# TEK AKIS (4 Ara 2026, KARARLAR_20261204_213/214, plan bolum 0; Karar adimi receipt / isim islenmeden ve Drive'dan ONCE reddeder):
+#   Y1 siparis-yardimci siparis_v2 = MIDNIGHT_BLUE (baski + dijital) ve PURE_WHITE baski. Y2 bu is akisi yeni yol = DEEP_BLACK (baski +
+#   dijital) ve PURE_WHITE dijital. Y3 eski yol = CHAMPAGNE_IVORY, WARM_PARCHMENT. Ret: MIDNIGHT_BLUE her teslimde, PURE_WHITE baski,
+#   DEEP_BLACK / PURE_WHITE eski yola dusunce (SIPARIS_GPT_ACIK=0).
 # kuru=true: yalniz yonlendirme karari yazilir, uretim YOK. Isim/mesaj loga yazilmaz (::add-mask::, girdiler olay dosyasindan okunur).
-# Etsy'ye yazma / musteriye gonderim YOK. Geri donus: repo degiskeni SIPARIS_GPT_ACIK=0 (GitHub ayarlari) ya da bu satirdaki
-#   varsayilani '0' yapmak -> tum renkler eski yola.
+# Etsy'ye yazma / musteriye gonderim YOK. Geri donus: SIPARIS_GPT_ACIK=0 artik DB / PW'yi eski yola GECIRMEZ (ret verir); yol geri
+#   donusu yalniz geri alma PR'i ile (S18, KARARLAR_20261204_214).
 on:
   workflow_dispatch:
     inputs:
@@ -27,7 +31,7 @@ on:
         type: choice
         options: ["5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"]
       yeni_yol:
-        description: "anahtar = repo degiskeni SIPARIS_GPT_ACIK; ac = yalniz test icin yeni yol (MB, DB, PW)"
+        description: "anahtar = repo degiskeni SIPARIS_GPT_ACIK; ac = yalniz test icin yeni yol (DB, PW; MB her durumda reddedilir: siparis-yardimci siparis_v2)"
         required: true
         type: choice
         default: anahtar
@@ -66,15 +70,27 @@ jobs:
           V_RENK: ${{ vars.ESKI_RENK_REF }}
           V_WP: ${{ vars.SIPARIS_WP_REF }}
           V_ACIK: ${{ vars.SIPARIS_GPT_ACIK }}
+          V_HALKA: ${{ vars.HALKA_KAPI_ATLA }}
         run: |
-          echo "::notice title=REPO DEGISKENLERI::SIPARIS_GPT_REF=${V_GPT:-TANIMSIZ} ESKI_RENK_REF=${V_RENK:-TANIMSIZ} SIPARIS_WP_REF=${V_WP:-TANIMSIZ} SIPARIS_GPT_ACIK=${V_ACIK:-TANIMSIZ} | etkin: GPT_REF=$GPT_REF ESKI_RENK_REF=$ESKI_RENK_REF WP_REF=$WP_REF"
+          echo "::notice title=REPO DEGISKENLERI::SIPARIS_GPT_REF=${V_GPT:-TANIMSIZ} ESKI_RENK_REF=${V_RENK:-TANIMSIZ} SIPARIS_WP_REF=${V_WP:-TANIMSIZ} SIPARIS_GPT_ACIK=${V_ACIK:-TANIMSIZ} HALKA_KAPI_ATLA=${V_HALKA:-TANIMSIZ} | etkin: GPT_REF=$GPT_REF ESKI_RENK_REF=$ESKI_RENK_REF WP_REF=$WP_REF"
       - id: k
         name: Karar
         env:
           ACIK: ${{ vars.SIPARIS_GPT_ACIK || '1' }}
         run: |
-          _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"   # IP adim 0 c (17 Kas): receipt loga *** olur
           set -euo pipefail
+          # O3 B (4 Ara, plan bolum 0 tek akis): yanlis akis reddi receipt / isim islenmeden ve Drive'dan ONCE (degerler yalniz renk / yol / teslim)
+          R=$(jq -r '.inputs.renk' "$GITHUB_EVENT_PATH"); Y=$(jq -r '.inputs.yeni_yol' "$GITHUB_EVENT_PATH"); TS=$(jq -r '.inputs.teslim // "YOK"' "$GITHUB_EVENT_PATH")
+          if { [ "$R" = "MIDNIGHT_BLUE" ] || [ "$R" = "DEEP_BLACK" ] || [ "$R" = "PURE_WHITE" ]; } && { [ "$Y" = "ac" ] || [ "$ACIK" = "1" ]; }; then YOL=yeni
+          else YOL=eski; fi
+          case "$R" in
+            MIDNIGHT_BLUE) echo "::error title=YANLIS AKIS::MB yalniz siparis-yardimci siparis_v2"; exit 1;;
+            PURE_WHITE) if [ "$YOL" != "yeni" ] || [ "$TS" != "dijital" ]; then echo "::error title=YANLIS AKIS::PURE_WHITE burada yalniz yeni yol + teslim dijital (baski: siparis-yardimci siparis_v2; yol $YOL, teslim $TS)"; exit 1; fi;;
+            DEEP_BLACK) if [ "$YOL" != "yeni" ]; then echo "::error title=YANLIS AKIS::DEEP_BLACK yalniz yeni yol (eski yol kapali, SIPARIS_GPT_ACIK=$ACIK; geri donus = geri alma PR'i)"; exit 1; fi;;
+            CHAMPAGNE_IVORY|WARM_PARCHMENT) ;;
+            *) echo "::error title=YANLIS AKIS::bilinmeyen renk"; exit 1;;
+          esac
+          _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"   # IP adim 0 c (17 Kas): receipt loga *** olur
           E="$GITHUB_EVENT_PATH"
           for k in isim1 isim2; do v=$(jq -r ".inputs.$k" "$E"); echo "::add-mask::$v"; echo "::add-mask::${v^^}"; done
           m=$(jq -r '.inputs.mesaj_b64' "$E" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
@@ -165,8 +181,7 @@ jobs:
       - name: rclone
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash ops/scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -254,7 +269,14 @@ jobs:
         run: |
           set -euo pipefail
           D="gdrive,root_folder_id=12N9iS2i4byMbkH5c0Inmni_nIv2zyTzH:SIPARIS_ISIM/GPT/AstroLoveArt_${RECEIPT}"
+          mkdir -p /tmp/is                                                   # O1: Uret erken dustuyse de SURE.json yazilir, FAIL nedeni yazdirilir
           python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], is_basi_utc=int(os.environ['T_BAS']), giris='siparis-giris', gpt_ref=os.environ['GPT_REF']), open('/tmp/is/SURE.json','w'))"
+          # O1 (plan 2.1, 4 Ara): AstroLoveArt_* yalniz Kapilar adimi kostu ve KAPI_RC=0 ise (MB'de ayrica halka PASS) yuklenir.
+          # KAPI_RC tanimsiz (Uret ya da Kapilar dustu / kosmadi) = FAIL (fail-closed). FAIL'de yalniz KAPI / SURE / siparis.json (+ MB HALKA).
+          G=0; NEDEN=""
+          if [ -z "${KAPI_RC:-}" ]; then NEDEN="kapi sonucu yok (Uret ya da Kapilar kosmadi)"
+          elif [ "$KAPI_RC" != "0" ]; then NEDEN="kapi FAIL ($([ "$RENK" = "MIDNIGHT_BLUE" ] && echo siparis_kapi || echo kapi_db_pw))"
+          else G=1; fi
           if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
             # MB adi diger 4 renkle ayni kalip (Merkez 26 Eki B): AstroLoveArt_<B1>_<B2>_Midnight_Blue[_2000|_<Olcu>].jpg; kapilar eski adla kostu
             for f in /tmp/is/AstroLoveArt_*.jpg; do [ -e "$f" ] || continue; b=$(basename "$f" .jpg); case "$b" in *_Midnight_Blue*) continue;; esac
@@ -265,13 +287,20 @@ jobs:
             HV=0; [ "${HALKA_DUZELT:-}" = "1" ] && HV=1                       # inceleme G ORTA 5: bayrak aciksa kapi kosmadiysa (HALKA_RC yok) yukleme YOK
             if [ "${HALKA_RC:-$HV}" != "0" ]; then                           # 19 Kas: halka FAIL -> musteri dosyasi YOK; sayi + kontrol goruntusu (Merkez)
               echo "::error::halka kapisi FAIL: AstroLoveArt dosyalari yuklenmedi"; rclone copy /tmp/is/halka "$D/HALKA" --include "KONTROL_*.jpg" -q
-              rclone copy /tmp/is "$D" --include "KAPI.json" --include "SURE.json" --include "siparis.json" --exclude "*"
-            else
+              NEDEN="${NEDEN:+$NEDEN; }halka kapisi FAIL (halka_kapi)"; G=0
+            fi
+            if [ "$G" = "1" ]; then
               rclone copy /tmp/is "$D" --include "AstroLoveArt_*.jpg" --include "KAPI.json" --include "SURE.json" --include "siparis.json" --exclude "*"
+            else
+              rclone copy /tmp/is "$D" --include "KAPI.json" --include "SURE.json" --include "siparis.json" --exclude "*"
             fi
           else                                                               # yalniz secilen renk: ana kopya, teslim, onizleme
-            rclone copy /tmp/is/$RENK "$D" --include "AstroLoveArt_*.jpg" --exclude "*"
+            if [ "$G" = "1" ]; then rclone copy /tmp/is/$RENK "$D" --include "AstroLoveArt_*.jpg" --exclude "*"; fi
             rclone copy /tmp/is "$D" --max-depth 1 --include "KAPI.json" --include "SURE.json" --include "siparis.json" --exclude "*"
+          fi
+          if [ "$G" != "1" ]; then                                           # O1: musteri dosyasi yuklenmedi (neden = kapi adi, deger yok); is FAIL'i Sonuc adimi verir
+            echo "::error title=KAPI FAIL::$NEDEN: musteri dosyasi (AstroLoveArt_*) Drive'a YUKLENMEDI (yalniz KAPI / SURE / siparis.json)"
+            { echo "### Kapi FAIL (siparis-giris yeni yol)"; echo "$RENK ${OLCU:-}: $NEDEN. AstroLoveArt dosyalari Drive'a yuklenmedi."; } >> "$GITHUB_STEP_SUMMARY"
           fi
           rclone lsl "$D"
       - name: Sonuc

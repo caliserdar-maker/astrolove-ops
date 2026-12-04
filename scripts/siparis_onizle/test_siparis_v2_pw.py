@@ -295,13 +295,14 @@ kontrol("Girdi: SIPARIS_IZI notu denetimlerden ONCE (set -e oncesi, ilk kontrol 
 
 
 def girdi(rk="MIDNIGHT_BLUE", mod="siparis_v2", receipt="900000001", fmt="Print", co="ARIES_TAURUS:16x24", color="Pure White", anahtar="k", lsf="OKUMA_1/",
-          kis_rid=900000001, etsy_fmt="Print", isimler=("TESTA", "TESTB", "Test message one")):
+          kis_rid=900000001, etsy_fmt="Print", isimler=("TESTA", "TESTB", "Test message one"), adet=1):
     with tempfile.TemporaryDirectory() as t:
         d = Path(t)
         var = [dict(ad="Name under Aries", deger=isimler[0]), dict(ad="Name under Taurus", deger=isimler[1]), dict(ad="Your message", deger=isimler[2]),
                dict(ad="Color", deger=color), dict(ad="Size", deger="16x24 in"), dict(ad="Format", deger=etsy_fmt)]
         src = d / "drive" / "gdrive:ASTROLOVE" / "SIPARIS" / "900000001" / "OKUMA_1"; src.mkdir(parents=True)
-        (src / "KISISEL.json").write_text(json.dumps({"receipt_id": kis_rid, "kalemler": [{"listing_id": 4570140539, "varyasyon": var}]}))
+        (src / "KISISEL.json").write_text(json.dumps({"receipt_id": kis_rid, "kalemler": [{"listing_id": 4570140539, **({} if adet == "YOK" else {"adet": adet}),
+                                                                                         "varyasyon": var}]}))   # O3 C: adet (YOK = alan yok)
         (d / "olay.json").write_text(json.dumps({"inputs": {"receipt": receipt} if receipt else {}}))
         rc, out, genv, log = calis(GIRDI, {"GITHUB_EVENT_PATH": str(d / "olay.json"), "GH": "", "CO": co, "FMT": fmt, "ID_": "", "RK": rk, "MOD": mod,
                                            "SIPARIS_IZ_ANAHTARI": anahtar, "SAHTE_LSF": lsf}, d)
@@ -373,6 +374,14 @@ for ad, kw, bek in (("receipt verilirse", dict(receipt="900000001"), "sahte_orne
     a = dict(rk="MIDNIGHT_BLUE", mod="sahte_ornek", lsf="", fmt="Personalized Print", co="CANCER_LEO:11x14"); a.update(kw)
     rc, out, genv, ist, kis = girdi(**a)
     kontrol(f"Girdi sahte_ornek bilinen FAIL: {ad} -> cikis != 0, istek yok", rc != 0 and ist is None and bek in out, f"{rc} {out[-300:]}")
+# O3 C (4 Ara): siparis_v2 GERCEK Girdi adimi --adet-zorunlu ile; adet alani yok / 2 -> temiz FAIL (::error title=ADET::, sayi yok)
+for ad, a in (("adet alani yok (O3 oncesi okuma)", "YOK"), ("adet 2", 2), ("adet metin '1'", "1")):
+    rc, out, genv, ist, _ = girdi(rk="PURE_WHITE", adet=a)
+    kontrol(f"Girdi bilinen FAIL (O3 C): siparis_v2 {ad} -> cikis != 0, istek yok, adet_1 false, ::error title=ADET::", rc != 0 and ist is None
+            and '"adet_1": false' in out and "::error title=ADET::adet ya da kalem > 1: Merkez'e tek satir" in out, f"{rc} {out[-300:]}")
+rc, out, genv, ist, kis = girdi(rk="PURE_WHITE", mod="pw_ornek", receipt="", lsf="")
+kontrol("Girdi bilinen PASS (O3 C): pw_ornek bayraksiz, sahte KISISEL adet tasimaz -> PASS", rc == 0 and ist is not None and kis is not None
+        and "adet" not in kis["kalemler"][0] and "--adet-zorunlu" not in out, f"{rc} {out[-300:]}")
 import kesit_olcum as KO2  # noqa: E402
 kontrol("kesit_olcum: Personalized Digital FORMATLAR'da ve DIJITAL_FORMATLAR'da, BASKI_FORMATLAR'da degil",
         "Personalized Digital" in KO2.FORMATLAR and "Personalized Digital" in KO2.DIJITAL_FORMATLAR and "Personalized Digital" not in KO2.BASKI_FORMATLAR)
