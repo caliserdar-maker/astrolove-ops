@@ -79,7 +79,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq libraqm0 >/dev/null
           python -m pip install -q numpy==2.5.3 pillow==12.3.0 scipy==1.18.1 fonttools==4.60.1 requests==2.34.2
           python -c "from PIL import features; assert features.check('raqm'), 'raqm yok'"
-          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf olustur
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
