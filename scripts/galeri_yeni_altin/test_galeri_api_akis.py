@@ -2,11 +2,13 @@
 """galeri-api.yml kabuk adimlari testi (CLAUDE.md HIZ VE KALITE 2: is akisi kabuk adimlari push oncesi yerelde sahte aracla ve is akisinin
 kabuguyla; varsayilan `bash -e`, adimlar kendi `set -euo pipefail` satirini kosar). AG KAPALI (socket / urllib engelli; rclone, curl, gh,
 wget PATH'te sahte). Sahte rclone: copy SRC DST [--files-from F] (rclone belgesi: --files-from listesindeki yollar kaynak kokune gore;
-listede olup kaynakta olmayan dosya kopyalanmaz, is akisi sayi kapisi bunu yakalar), copyto, cat (yoksa cikis 3), lsjson yok.
+listede olup kaynakta olmayan dosya kopyalanmaz, is akisi sayi kapisi bunu yakalar), copyto, cat (yoksa cikis 3), mkdir (rclone belgesi:
+"Make the path if it doesn't already exist"; varsa hata vermez), copy kaynagi yoksa cikis 3 (rclone "directory not found"), lsjson yok.
 Betik cagrisi (galeri_api.py) adim metninde sahte betikle degistirilir (argv ve cikis kodu kontrol); log_suz.py, sir_koru.py ve
 token_geri_yaz.sh GERCEK calisir.
 Bilinen PASS: girdi kapisi (kuru / yazim / tek ilan), yeni kartlar indirilir (sayi = liste), yedek + token kilitten sonra, yazimda plan +
-GIRDI ayni, betik argumanlari (kuru: --kuru; yazim: --confirm GALERI_API --plan --plan-damga --azami-ilan; --tek), KOD GITHUB_ENV'e,
+GIRDI ayni, BITTI / YARIM sabit kayitlari kilitten sonra indirilir (yoksa mkdir ile bos), always adiminda Drive API/BITTI ve
+API/YARIM'e yazilir, betik argumanlari (kuru: --kuru; yazim: --confirm GALERI_API --plan --plan-damga --azami-ilan; --tek), KOD GITHUB_ENV'e,
 cikti Drive'a, KOD 0 yesil. Bilinen FAIL: bozuk ilan listesi, tek ilan listede degil, yazimda onay / damga yok, kuruda confirm, bozuk
 yedek damgasi, kaynakta olmayan ilan, eksik kart dosyasi, plan yok, GIRDI yok / farkli, KOD 1 kirmizi (cikti yine Drive'a), ciktida sir
 -> Drive'a yazilmaz. Yapi: kilit token / yedek / plan indirmeden ve betikten once, yeni kart indirme kilitten once, izinler, tetik."""
@@ -44,6 +46,8 @@ def yol(x):
 k = a[0]
 if k == "cat":
     p = yol(a[1]); sys.exit(sys.stdout.write(p.read_text()) and 0 if p.is_file() else 3)
+if k == "mkdir":
+    yol(a[1]).mkdir(parents=True, exist_ok=True); sys.exit(0)
 if k == "copyto":
     s, d = yol(a[1]), yol(a[2])
     if not s.is_file():
@@ -145,6 +149,7 @@ def main():
                                       ("token", "rclone copyto \"$T/ETSY_TOKEN.json\" _work/ETSY_TOKEN.json"),
                                       ("betik", "python3 scripts/galeri_yeni_altin/galeri_api.py"))}
     kontrol("sira: yeni kart indirme < kilit < yedek / plan / token < betik", i["kart"] < i["kilit"] < i["yedek"] < i["plan"] < i["token"] < i["betik"], i)
+    kontrol("sira: BITTI / YARIM indirme kilitten sonra, betikten once", i["kilit"] < yml.index('rclone copy "$O/$D" "_in/durum/$D"') < i["betik"])
     kontrol("kilit adimi GH_TOKEN ile, KILIT_T0 kilitten hemen sonra", "GH_TOKEN: ${{ github.token }}\n        run: |\n          python3 scripts/etsy/kilit_bekle.py\n"
             "          echo \"KILIT_T0=$(date +%s)\" >> \"$GITHUB_ENV\"" in yml)
     kontrol("cikti klasoru yeniden denemede ayri (K: run_id[_d<deneme>])", "K: ${{ github.run_id }}${{ github.run_attempt != '1' && format('_d{0}', github.run_attempt) || '' }}" in yml)
@@ -208,6 +213,15 @@ def main():
                 dict(KURU=kuru, PD="444_0123456789ab", IL=IL, YD="20261129_070727", TK="", PK=pk))
         return tmp, c, r
     tmp, c, r = yedek_adimi("true")
+    kontrol("durum: Drive'da BITTI / YARIM yokken mkdir ile bos olusur, indirme PASS", r.returncode == 0 and (c / "_in" / "durum" / "BITTI").is_dir()
+            and (c / "_in" / "durum" / "YARIM").is_dir() and "mkdir gdrive:OFIS/GALERI_YENI_ALTIN/API/BITTI" in (tmp / "iz.txt").read_text(),
+            (r.returncode, r.stderr[-300:]))
+    tmp0, c0, r0 = kart_adimi(IL)
+    for d_, f_ in (("BITTI", "9200000001.json"), ("YARIM", "9200000002.json")):
+        q = tmp0 / "drive" / "OFIS/GALERI_YENI_ALTIN/API" / d_; q.mkdir(parents=True, exist_ok=True); (q / f_).write_text("{}")
+    r0 = kos(A["Yedek, plan, token (kilitten sonra)"], tmp0, c0, dict(KURU="true", PD="", IL=IL, YD="20261129_070727", TK="", PK=""))
+    kontrol("durum: Drive'daki BITTI ve YARIM kayitlari _in/durum'a indi", r0.returncode == 0 and (c0 / "_in/durum/BITTI/9200000001.json").is_file()
+            and (c0 / "_in/durum/YARIM/9200000002.json").is_file() and "durum: BITTI 1, YARIM 1" in r0.stdout, (r0.returncode, r0.stdout[-300:]))
     kontrol("yedek: kuru, 2 GALERI.json + token + GIRDI.txt, plan aranmaz", r.returncode == 0 and len(list((c / "_in" / "yedek").rglob("GALERI.json"))) == 2
             and (c / "_work" / "ETSY_TOKEN.json").exists() and (c / "_out" / "GIRDI.txt").read_text().strip() == f"{IL} 20261129_070727"
             and "PLAN" not in (tmp / "iz.txt").read_text(), (r.returncode, r.stderr[-300:]))
@@ -243,7 +257,11 @@ def main():
             (c / "_work" / "PILOT_RAPOR.json").write_text("{}")
         sahte = tmp / "sahte_betik.py"
         sahte.write_text("import sys, json, pathlib\npathlib.Path(%r).write_text(json.dumps(sys.argv[1:]))\n"
-                         "pathlib.Path('_out/RAPOR.md').write_text('# rapor\\n')\nprint('kosu satiri')\nsys.exit(%d)\n" % (str(tmp / "argv.json"), kod))
+                         "pathlib.Path('_out/RAPOR.md').write_text('# rapor\\n')\nprint('kosu satiri')\n"
+                         "if '--confirm' in sys.argv:\n"
+                         "    for d, f in (('BITTI', '9200000001.json'), ('YARIM', '9200000002.json')):\n"
+                         "        pathlib.Path('_out', d).mkdir(exist_ok=True); pathlib.Path('_out', d, f).write_text('{}')\n"
+                         "sys.exit(%d)\n" % (str(tmp / "argv.json"), kod))
         m = kos_metin.replace("python3 scripts/galeri_yeni_altin/galeri_api.py", f"python3 {sahte}")
         r = kos(m, tmp, c, env, bas="-e")
         argv = json.loads((tmp / "argv.json").read_text()) if (tmp / "argv.json").exists() else []
@@ -251,6 +269,7 @@ def main():
         kontrol(f"betik {ad}: argumanlar + KOD={kod} GITHUB_ENV", r.returncode == 0 and all(x in argv for x in bek_arg)
                 and " ".join(bek_arg[:2]) in s and f"KOD={kod}" in (tmp / "github_env").read_text()
                 and ("--tek" in argv) == bool(env["TK"]) and "--kayit-uzak gdrive:OFIS/GALERI_YENI_ALTIN/API/555" in s
+                and "--durum-dir _in/durum" in s
                 and ("--pilot-rapor" in argv) == ("pilotlu" in ad),
                 (r.returncode, argv, r.stderr[-200:]))
         r2 = kos(A["Token geri yaz + cikti Drive'a"], tmp, c, {}, bas="-e")
@@ -258,6 +277,11 @@ def main():
         kontrol(f"cikti {ad}: Drive'a yazildi, log suzuldu, cikis {'0' if kod == 0 else '1 (kirmizi)'}",
                 (dr / "RAPOR.md").exists() and any(p.name.startswith("kosu_") for p in dr.iterdir()) and (r2.returncode == 0) == (kod == 0),
                 (r2.returncode, r2.stdout[-300:], r2.stderr[-300:]))
+        api = tmp / "drive" / "OFIS/GALERI_YENI_ALTIN/API"
+        yaz_ = "--confirm" in argv
+        kontrol(f"cikti {ad}: BITTI / YARIM sabit kayitlari {'API/BITTI ve API/YARIM' if yaz_ else 'yok (kuru)'}",
+                (api / "BITTI/9200000001.json").is_file() == yaz_ and (api / "YARIM/9200000002.json").is_file() == yaz_,
+                (r2.stdout[-300:], sorted(str(x.relative_to(api)) for x in api.rglob("*.json"))))
     # sir: ciktida token degeri -> Drive'a yazilmaz
     tmp = Path(tempfile.mkdtemp(prefix="gak_")); kur(tmp); c = calisma(tmp)
     (c / "_out").mkdir(); (c / "_work").mkdir()

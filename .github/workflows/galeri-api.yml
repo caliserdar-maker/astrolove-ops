@@ -12,7 +12,9 @@ name: galeri-api
 # Girdiler (Drive): yeni kartlar gdrive:<drive_yol> (data/galeri_yeni_altin/galeri_api_kaynak.csv; Etsy disi girdi, kilitten ONCE),
 # 29 Kas canli galeri yedegi ASTROLOVE/TEMP/POSTER_GALERI_V11_YEDEK/<yedek_damga>/<ilan>_<CIFT>/GALERI.json ve yazimda kuru plan
 # (Etsy kosularinin yazdigi Drive durumu: kilitten SONRA). Cikti (ilan kayitlari ONCE / ARA / SONRA her adimda):
-# gdrive:OFIS/GALERI_YENI_ALTIN/API/<run_id>[_d<deneme>]/. Etsy kilidi (CLAUDE.md): token indirmeden ve ilk Etsy isteginden hemen ONCE.
+# gdrive:OFIS/GALERI_YENI_ALTIN/API/<run_id>[_d<deneme>]/. Sabit kayitlar (kilitten sonra okunur, always adiminda yazilir):
+# API/BITTI/<ilan>.json (PASS; sonraki kosularda yalniz birebir kimlik esitliginde ZATEN) ve API/YARIM/<ilan>.json (kesinti;
+# varsa ilan HATA, elle bakilip silinir). Etsy kilidi (CLAUDE.md): token indirmeden ve ilk Etsy isteginden hemen ONCE.
 
 permissions:
   actions: read
@@ -129,6 +131,10 @@ jobs:
           umask 077
           rclone copy "$T/POSTER_GALERI_V11_YEDEK/$YD" _in/yedek --files-from _work/yedek.txt -q
           echo "29 Kas yedegi: $(find _in/yedek -name GALERI.json | wc -l) GALERI.json ($YD)"
+          # onceki kosularin sabit kayitlari (Etsy kosularinin yazdigi Drive durumu: kilitten sonra): BITTI (ZATEN kaniti), YARIM (kesinti)
+          mkdir -p _in/durum/BITTI _in/durum/YARIM   # bos Drive klasoru kopyasi hedef klasor olusturmaz
+          for D in BITTI YARIM; do rclone mkdir "$O/$D"; rclone copy "$O/$D" "_in/durum/$D" -q; done
+          echo "durum: BITTI $(find _in/durum/BITTI -name '*.json' | wc -l), YARIM $(find _in/durum/YARIM -name '*.json' | wc -l)"
           echo "$IL $YD" > _out/GIRDI.txt
           if [ "$KURU" = false ]; then
             rclone copyto "$O/${PD%%_*}/PLAN_GALERI_API.json" _work/PLAN_GALERI_API.json || { echo "::error::PLAN_GALERI_API.json yok (API/${PD%%_*})"; exit 1; }
@@ -154,7 +160,7 @@ jobs:
           PO: ${{ inputs.pilot_onay }}
         run: |
           set +e -o pipefail
-          args=(--yedek-dir _in/yedek --dosya-dir _in/dosya --ilanlar "$IL" --out _out --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60)
+          args=(--yedek-dir _in/yedek --dosya-dir _in/dosya --ilanlar "$IL" --out _out --durum-dir _in/durum --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60)
           [ -n "$TK" ] && args+=(--tek "$TK")
           [ -f _work/PILOT_RAPOR.json ] && args+=(--pilot-rapor _work/PILOT_RAPOR.json --pilot-onay "$PO")
           if [ "$KURU" = true ]; then args+=(--kuru)
@@ -170,6 +176,9 @@ jobs:
           if ls _out/* >/dev/null 2>&1; then
             python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir; Drive'a yazilmadi"; exit 1; }
             rclone copy _out "$O/$K" -q && echo "Cikti: OFIS/GALERI_YENI_ALTIN/API/$K" | tee -a "$GITHUB_STEP_SUMMARY" || OUT_RC=1
+            for D in BITTI YARIM; do   # sabit kayitlar: sonraki kosular okur (BITTI -> ZATEN, YARIM -> HATA, elle silinir)
+              if [ -d "_out/$D" ]; then rclone copy "_out/$D" "$O/$D" -q && echo "$D: $(ls "_out/$D" | wc -l) kayit -> API/$D" || OUT_RC=1; fi
+            done
             [ -f _out/RAPOR.md ] && head -60 _out/RAPOR.md >> "$GITHUB_STEP_SUMMARY" || true
           fi
           [ "$TOKEN_RC" = 0 ] && [ "$OUT_RC" = 0 ] || exit 1

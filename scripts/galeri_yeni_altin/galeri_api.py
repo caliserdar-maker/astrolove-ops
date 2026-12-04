@@ -8,10 +8,10 @@ Degisen kartlar: 7 kartli ilan W03 + W06-W11; 4 kartli (AQUARIUS_SAGITTARIUS, CA
 DEGISMEZ; updateListing / listing PATCH / envanter yazimi YOK (CLAUDE.md 7 Eyl: updateListing taslagi yayina alir).
 
 Girdiler:
-  --kaynak data/galeri_yeni_altin/galeri_api_kaynak.csv (cift, ilan_no, kart, rank, drive_yol, sha256, kaynak): W06-W09
-      ESLEME_46270077860 (sha256 dolu), W03 / W10 / W11 DURUM_46243503818 PASS (+ SAGITTARIUS_SAGITTARIUS W03 46243032662_1);
-      sha256 bos satirin sha'si kuru kosuda olculur ve PLAN'a donar (yazim plan sha'si ile karsilastirir; onayli sha kaynagi yok,
-      bkz. RAPOR acik is).
+  --kaynak data/galeri_yeni_altin/galeri_api_kaynak.csv (cift, ilan_no, kart, rank, drive_yol, sha256, drive_id, boyut_bayt, kaynak):
+      W06-W09 ESLEME_46270077860 (sha256), W03 / W10 / W11 DURUM_46243503818 PASS; kalan 23 ilanin 61 W03 / W10 / W11 satirinin sha256,
+      drive_id, boyut_bayt degerleri Merkez onayli listeden (5 Ara, DUSUK-2). sha256'si bos kart HATA (plana girmez); sha256 ya da
+      boyut farkli dosya HATA. drive_id kaynak kaydi (indirme drive_yol ile).
   --dosya-dir: Drive dosyalari drive_yol ile ayni goreli yolda (rclone copy gdrive: --files-from).
   --yedek-dir: 29 Kas canli galeri yedegi TEMP/POSTER_GALERI_V11_YEDEK/20261129_070727/<ilan>_<CIFT>/GALERI.json. BEKLENEN ESKI DURUM
       = bu yedekle TAM esitlik (11 gorsel kimligi rank sirasiyla + 5 renk bagi). Farkliysa ilana dokunulmaz (HATA; ZATEN istisnasi asagida).
@@ -21,13 +21,16 @@ Girdiler:
 Modlar:
   --kuru: ETSY SALT OKUMA (yd_envanter_oku.salt_okur: GET disi DUR). Ilan basina: kota kapisi, okuma (ilan, kararli galeri, baglar,
       video), beklenen eski durum kapisi, dosya kapisi (var, JPEG 3000x2250, sha256 = kaynak (doluysa), kartlar birbirinden farkli:
-      cift MSE >= FARK), eski canli gorsel CDN'den indirilir ve yeni dosyayla MSE olculur (eski ~ yeni ise HATA: zaten yeni;
-      indirilemezse HATA). HAZIR ilanlar PLAN_GALERI_API.json'a; plan_damga = <kosu>_<sha256(plan girdileri) ilk 12>.
+      cift MSE >= FARK), ESKI ICERIK kapisi: silinecek her eski canli gorsel CDN'den indirilir, en yakin KENDI karti olmali, kendi MSE
+      <= ESKI_MSE_UST (60), ikinci en yakin >= ESKI_KAT (5) x kendi ve >= kendi + ESKI_FARK (40) (tutmazsa HATA, plana girmez; kuru
+      listenin tamamini olcer; olcum RAPOR'da her kart icin); indirilemezse HATA. HAZIR ilanlar PLAN_GALERI_API.json'a;
+      plan_damga = <kosu>_<sha256(plan girdileri) ilk 12>.
   yazim (--confirm GALERI_API + --plan + --plan-damga): ilan basina sira (her adim geri okunur):
       0. kota: ilan basinda ve canli okumadan SONRA (ilk istekten once kalan bilinmez) kalan >= en kotu tahmin + KOTA_SINIRI;
          kalan bilinmiyorsa yazim yok. Sure: kilit anindan (--t0) gecen + ILAN_DK (25; kuru 4) > --azami-dk (60) ise ilan baslamaz.
       1. canli = plan kapisi; ONCE kaydi (11 kimlik rank sirasiyla, alt metin, baglar, video) yerel + Drive (--kayit-uzak);
-         degisecek eski kartlarin CDN tam boy yedegi (YEDEK_CDN/, eski78 deseni: inmezse yazim yok).
+         degisecek eski kartlarin CDN tam boy yedegi (YEDEK_CDN/, eski78 deseni: inmezse yazim yok); ESKI ICERIK kapisi bu baytlarla
+         yeniden (yazimdan hemen once): tutmazsa yazim yok, HATA, kosu DUR.
       2. yeni kartlar rank = (en buyuk rank + 1) ile sona yuklenir (8 Kas olcumu: sona ekleme; overwrite YOK), alt metin = degisen eski
          gorselin alt metni; cift yukleme yok (eski78 yukle_guvenli). Geri okuma: kimlik kumesi = ONCE + yeniler, ilk 11 ONCE sirasinda.
       3. icerik dogrulama: yuklenen her gorselin url_fullxfull'u CDN'den indirilir (her denemede galeriden yeniden okunur), ilanin yerel
@@ -42,9 +45,11 @@ Modlar:
          (19 Eyl olcumu): baglar EN SONDA yeniden okunur, hedef degilse yeniden yazilir.
       7. son dogrulama harfi harfine: 11 kimlik rank sirasiyla = hedef, rank 1..11, alt metinler = hedef, baglar = hedef (5),
          video kimlikleri = ONCE, state active. SONRA kaydi (11 kimlik + url) yerel + Drive.
-      ZATEN: canli yedekten farkli ama degismeyen rank'lar yedek kimligi, degisen rank'lar icerikce hedef yeni kart, baglar dogru
-      (Chrome ile ya da onceki kosuda bitmis ilan): dokunulmaz, HATA sayilmaz. Yalniz tam bitmis ilan surdurulur; DUR'da kalan ilan
-      sonraki kosuda HATA olur (elle bakilir).
+      ZATEN (KARARLAR_20261204_213 b): yalniz bu kodun PASS kaydiyla (--durum-dir BITTI/<ilan>.json; is akisi Drive API/BITTI)
+      BIREBIR esitlik (11 kimlik + rank + alt metin, 5 bag, video, state): dokunulmaz, HATA sayilmaz. Icerige (MSE) dayali otomatik
+      "zaten yeni" YOK: 29 Kas yedeginden tek fark (Chrome ile biten ilan dahil) HATA. DUR'da kalan ilan sonraki kosuda HATA olur.
+      KESINTI (SIGINT / SIGTERM, DUSUK-4): yazim yapilmissa YARIM kaydi (<out>/YARIM/<ilan>.json; is akisi Drive API/YARIM), kosu
+      durur; YARIM kaydi olan ilan sonraki kosularda HATA (kayit elle bakildiktan sonra elle silinir).
       ESKI KART SILINMISKEN hata (karar galeriden; inceleme 2. tur O-A, ek O-1/O-2): geri donulmez (eski kartlari yeniden baglama olculmedi, rank yazimi baglari
       siler); ileri tamamlama: baglar hedefe, kalan bagsiz eski kartlar silinir, sira hedefe (yeni kartlar icerikce dogrulandi) -> DUR.
       Geri alma / ileri tamamlama icin kota yetmiyorsa yalniz bag onarimi (yetiyorsa), baska yazim yok -> DUR. ONCE kaydi + CDN yedegi Drive'a yazilamazsa yazim yok.
@@ -90,6 +95,13 @@ SET4 = ("W06_GENEL", "W07_MB", "W08_DB", "W09_PW")
 SET5 = ("W03_KISISEL",) + SET4
 ISTISNA = {"AQUARIUS_SAGITTARIUS": SET4, "CAPRICORN_CAPRICORN": SET4, "SAGITTARIUS_SCORPIO": SET4, "SAGITTARIUS_SAGITTARIUS": SET5}
 ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0      # icerik eslesmesi (gorev metni, Merkez Chrome eslestir.py esikleri)
+# ESKI ICERIK (olumlu) kapisi (Merkez 5 Ara ORTA-1 + KARARLAR_20261204_213): silinecek her eski gorsel (CDN) ilanin yeni kartlarina
+# MSE ile: en yakin KENDI karti, kendi MSE <= ESKI_MSE_UST, ikinci en yakin >= ESKI_KAT x kendi VE >= kendi + ESKI_FARK.
+# Olcum (5 Ara, yerel; 29 Kas yedegi CDN gorselleri + onayli yeni dosyalar, 400x300 BOX): VIRGO_VIRGO + LEO_LEO, 14 eski gorsel:
+# kendi MSE 4-27 (eski ve yeni kart yalniz altin tonunda farkli), ikinci en yakin en az 168 (W07 <-> W08), oran en az 7,65, pay en az
+# 146. Esik: kendi <= 60 (olculen en buyuk 27 ile en kucuk yanlis kart 168 arasinda), oran 5 ve pay 40 (icerik kapisiyla ayni;
+# olculen en kotu 7,65 / 146). Eski MSE <= 20 "zaten yeni" kapisi KALDIRILDI (olcum: 14 gercek eski gorselin 9'u <= 20).
+ESKI_MSE_UST, ESKI_KAT, ESKI_FARK = 60.0, 5.0, 40.0
 OLCU = (400, 300)                          # MSE olcegi (3000x2250 -> 400x300, 4:3)
 ARDISIK_HATA_DUR = 3
 SIRA_GECIS = 2
@@ -122,6 +134,24 @@ class Geri(Exception):
     """yazim sirasinda tutarsizlik: geri alma gerekir"""
 
 
+class Kesinti(BaseException):
+    """SIGINT / SIGTERM (Merkez 5 Ara DUSUK-4). GitHub Actions iptali: SIGINT, ~7,5 sn sonra SIGTERM, ~2,5 sn sonra SIGKILL; geri alma
+    (dakikalar) sigmaz: yazim yapilmissa ilan YARIM kaydi (yerel, hemen) yazilir, kosu durur; always adimi kaydi Drive API/YARIM'a koyar."""
+
+
+def _sinyal(no, _f):
+    import signal
+    for s in (signal.SIGINT, signal.SIGTERM):   # kayit yazilirken ikinci sinyal kesmesin
+        signal.signal(s, signal.SIG_IGN)
+    raise Kesinti(f"sinyal {no}")
+
+
+def kesinti_kur():
+    import signal
+    for s in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(s, _sinyal)
+
+
 # ---------------------------------------------------------------- girdi
 def beklenen_set(cift):
     return ISTISNA.get(cift, SET7)
@@ -134,7 +164,9 @@ def kaynak_oku(yol):
         c, k = r["cift"], r["kart"]
         m = DRIVE_AD.match(r["drive_yol"])
         if (k not in KART_RANK or str(KART_RANK[k]) != str(r["rank"]) or not re.fullmatch(r"\d{6,12}", r["ilan_no"])
-                or not m or m.group("c") != c or m.group("k") != k or not re.fullmatch(r"([0-9a-f]{64})?", r.get("sha256") or "")):
+                or not m or m.group("c") != c or m.group("k") != k or not re.fullmatch(r"([0-9a-f]{64})?", r.get("sha256") or "")
+                or not re.fullmatch(r"([A-Za-z0-9_-]{20,64})?", r.get("drive_id") or "")
+                or not re.fullmatch(r"([1-9][0-9]{0,8})?", r.get("boyut_bayt") or "")):
             raise SystemExit(f"DUR: kaynak satiri bicimi: {c} {k} {r['drive_yol'][:90]}")
         d = K.setdefault(c, dict(ilan=r["ilan_no"], kart={}))
         if d["ilan"] != r["ilan_no"] or k in d["kart"]:
@@ -188,6 +220,24 @@ def eslesme(yeni, yerel, hedef):
             sorun.append(f"{iid} {k1}: ikinci en iyi {m2:.1f} ayirt etmiyor (>= {KAT} x {m1:.1f} ve fark >= {FARK} gerekir)")
     if sorted(bulunan.values()) != sorted(hedef.values()):
         sorun.append("eslesme birebir degil (iki gorsel ayni karta)")
+    return sorun, ayr
+
+
+def eski_eslesme(eski, yerel):
+    """ESKI ICERIK kapisi. eski: {kart: canli eski gorsel dizisi}; yerel: {kart: yeni kart dizisi}. -> (sorun, ayrinti {kart: olcum})"""
+    sorun, ayr = [], {}
+    for k, a in sorted(eski.items()):
+        s = sorted((mse(a, v), kk) for kk, v in yerel.items())
+        (m1, k1), (m2, k2) = s[0], (s[1] if len(s) > 1 else (float("inf"), None))
+        oran = round(m2 / m1, 2) if m1 > 0 else None
+        ayr[k] = dict(en_yakin=k1, kendi_mse=round(mse(a, yerel[k]), 2) if k in yerel else None, ikinci=k2, ikinci_mse=round(m2, 2),
+                      oran=oran, pay=round(m2 - m1, 2))
+        if k1 != k:
+            sorun.append(f"eski {k}: en yakin kart {k1} (MSE {m1:.1f}), kendi karti degil")
+        elif m1 > ESKI_MSE_UST:
+            sorun.append(f"eski {k}: kendi MSE {m1:.1f} > {ESKI_MSE_UST}")
+        elif not (m2 >= ESKI_KAT * m1 and m2 - m1 >= ESKI_FARK):
+            sorun.append(f"eski {k}: ikinci en yakin {k2} {m2:.1f} ayirt etmiyor (>= {ESKI_KAT} x {m1:.1f} ve +{ESKI_FARK} gerekir)")
     return sorun, ayr
 
 
@@ -281,31 +331,31 @@ def eski_durum_sorun(c, yedek):
     return s
 
 
-def zaten_sorun(api, lid, c, once_ids, kartlar, yerel, video=None):
-    """ZATEN (yeni kartlar zaten yerinde; ilana dokunulmaz): state active, 11 gorsel rank 1..11, degismeyen rank'lar ONCE kimligi,
-    degisen rank'lar ONCE'den farkli VE icerigi hedef yeni kart (eslesme esikleri), 5 bag RENK_RANK gorseline, video ayni (biliniyorsa).
-    Alt metin aranmaz (Chrome yuklemesi alt metinsiz). -> sorun listesi (bos = ZATEN)"""
-    g = c["galeri"]
-    if c["state"] != "active" or len(g) != N or not rank_tamam(g):
-        return ["state / gorsel sayisi / rank"]
-    degisen = {KART_RANK[k]: k for k in kartlar}
-    s = [f"rank {x['rank']}" for x in g if (x.get("listing_image_id") == once_ids[x["rank"] - 1]) == (x["rank"] in degisen)]
-    if s:
-        return ["kimlikler: " + ", ".join(s)]
-    rid = {x.get("rank"): x for x in g}
-    try:
-        e, _ = eslesme({rid[r]["listing_image_id"]: cdn_dizi(url_galeriden(api, lid, rid[r]["listing_image_id"], rid[r].get("url_fullxfull")))
-                        for r in degisen}, yerel, {rid[r]["listing_image_id"]: k for r, k in degisen.items()})
-    except Geri as x:
-        return [str(x)]
-    if e:
-        return e
-    ad = {x.get("value"): x.get("image_id") for x in c["baglar"]}
-    if len(c["baglar"]) != len(RENK_RANK) or any(ad.get(n) != rid[r]["listing_image_id"] for n, r in RENK_RANK.items()):
-        return ["renk baglari hedef rank'larda degil"]
-    if video is not None and c["video"] != sorted(video):
-        return ["video farkli"]
-    return []
+def kayit_galeri(g):
+    return [[x.get("rank"), x.get("listing_image_id"), Y.alt_norm(x.get("alt_text"))] for x in g]
+
+
+def bitti_kaydi(lid, cift, c, plan_damga, kosu):
+    """PASS sonrasi canli durum (sabit yer: Drive API/BITTI/<ilan>.json; sonraki kosularin ZATEN kaniti)"""
+    return dict(ilan=lid, cift=cift, plan_damga=plan_damga, kosu=kosu, galeri=kayit_galeri(c["galeri"]),
+                baglar=[list(x) for x in b_imza(c["baglar"])], video=c["video"], state=c["state"], ts_utc=simdi())
+
+
+def bitti_sorun(c, b, cift):
+    """ZATEN (Merkez KARARLAR_20261204_213 (b): icerige (MSE) dayali otomatik "zaten yeni" YOK): canli, bu kodun ayni ilan icin
+    yazdigi PASS kaydiyla (BITTI) BIREBIR (11 kimlik + rank + alt metin, 5 bag, video, state active). -> sorun (bos = ZATEN)"""
+    s = []
+    if b.get("cift") != cift:
+        s.append(f"BITTI kaydi baska cift ({b.get('cift')})")
+    if c["state"] != "active" or b.get("state") != "active":
+        s.append(f"state {c['state']}")
+    if len(c["galeri"]) != N or not rank_tamam(c["galeri"]) or kayit_galeri(c["galeri"]) != b.get("galeri"):
+        s.append("galeri (kimlik / rank / alt metin) BITTI kaydindan farkli")
+    if [list(x) for x in b_imza(c["baglar"])] != b.get("baglar") or len(c["baglar"]) != len(RENK_RANK):
+        s.append("renk baglari BITTI kaydindan farkli")
+    if c["video"] != b.get("video"):
+        s.append("video BITTI kaydindan farkli")
+    return s
 
 
 # ---------------------------------------------------------------- istek tahmini
@@ -535,12 +585,29 @@ def geri_al(api, shop, lid, gd, yuklenen, hedef, ilan_dir):
     return sorun
 
 
-def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak):
-    """-> dict(sonuc PASS | HATA | DUR | KALAN, sorun, yeni, yazildi)"""
+def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga="", kosu=""):
+    """-> dict(sonuc PASS | HATA | DUR | KALAN, sorun, yeni, yazildi[, dur]). Kesinti (SIGINT / SIGTERM / KeyboardInterrupt, geri alma /
+    ileri tamamlama sirasinda da): yazim yapilmissa YARIM kaydi (ilan dizini + <out>/YARIM/<ilan>.json; sonraki kosular bu ilani HATA
+    sayar, elle bakilip silinir), sonra Kesinti yeniden atilir (kosu durur)."""
+    iz = dict(yazildi=False, yuklenen={}, adim="baslamadi")
+    try:
+        return _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, iz)
+    except (KeyboardInterrupt, Kesinti) as e:
+        if iz["yazildi"] or iz["yuklenen"]:
+            k = dict(ilan=lid, cift=gd["cift"], durum="YARIM", neden=f"kesinti ({str(e) or type(e).__name__}); son adim: {iz['adim']}",
+                     yuklenen=iz["yuklenen"], plan_damga=plan_damga, kosu=kosu, ts_utc=simdi(),
+                     not_="ilan yarim kalmis olabilir; ONCE.json / ARA.json'a gore elle bakilmali; bakildiktan sonra bu kayit elle silinir")
+            yaz_json(ilan_dir / "YARIM.json", k)
+            yd = ilan_dir.parent.parent / "YARIM"; yd.mkdir(exist_ok=True)
+            yaz_json(yd / f"{lid}.json", k)
+        raise Kesinti(str(e) or type(e).__name__) from e
+
+
+def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, iz):
     ad = f"{lid}_{gd['cift']}"
     kartlar = gd["kartlar"]
-    yuklenen, yazildi, hedef = {}, False, None
-    ara = lambda adim: (yaz_json(ilan_dir / "ARA.json", dict(adim=adim, yuklenen=yuklenen, ts_utc=simdi())),   # noqa: E731
+    yuklenen, yazildi, hedef = iz["yuklenen"], False, None
+    ara = lambda adim: (iz.update(adim=adim), yaz_json(ilan_dir / "ARA.json", dict(adim=adim, yuklenen=yuklenen, ts_utc=simdi())),   # noqa: E731
                         drive_kayit(uzak, ilan_dir, ad))
     try:
         # 1. canli = plan (ilan basina, yazimdan hemen once) + ONCE kaydi + eski kartlarin CDN yedegi
@@ -554,10 +621,20 @@ def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak):
         alt0 = {r: a for r, _, a in gd["once"]}
         yd = ilan_dir / "YEDEK_CDN"; yd.mkdir(exist_ok=True)
         rid = {x.get("rank"): x for x in c["galeri"]}
+        eski = {}
         for k in kartlar:
             x = rid[KART_RANK[k]]
-            (yd / f"r{x['rank']:02d}_{x['listing_image_id']}.jpg").write_bytes(
-                cdn_bayt(url_galeriden(api, lid, x["listing_image_id"], x.get("url_fullxfull"))))
+            b = cdn_bayt(url_galeriden(api, lid, x["listing_image_id"], x.get("url_fullxfull")))
+            (yd / f"r{x['rank']:02d}_{x['listing_image_id']}.jpg").write_bytes(b)
+            eski[k] = kucuk(b)
+        # ESKI ICERIK kapisi (ORTA-1), yazimdan hemen once: silinecek her eski gorsel en yakin kendi kartina, acik payla
+        yerel = {k: kucuk((Path(dosya_dir) / gd["dosyalar"][k]["drive_yol"]).read_bytes()) for k in kartlar}
+        es_s, es_a = eski_eslesme(eski, yerel)
+        yaz_json(ilan_dir / "ESKI_ESLESME.json", dict(sorun=es_s, olcum=es_a, ts_utc=simdi()))
+        if es_s:
+            drive_kayit(uzak, ilan_dir, ad)
+            return dict(sonuc="HATA", sorun=["eski icerik dogrulanmadi (yazim yok, kosu DUR): " + "; ".join(es_s)[:300]], yeni={},
+                        yazildi=False, dur=True)
         if not drive_kayit(uzak, ilan_dir, ad):   # inceleme 2. tur D3: yedek Drive'da degilse yazim yok
             return dict(sonuc="HATA", sorun=["ONCE kaydi / CDN yedegi Drive'a yazilamadi; yazim yok"], yeni={}, yazildi=False)
         # 2. yukleme (sona)
@@ -566,7 +643,7 @@ def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak):
             yol = Path(dosya_dir) / gd["dosyalar"][k]["drive_yol"]
             if sha256_b(yol.read_bytes()) != gd["dosyalar"][k]["sha256"]:
                 raise Geri(f"{k}: yerel dosya sha256 plandan farkli")
-            yazildi = True
+            yazildi = True; iz.update(yazildi=True, adim=f"yukle {k}")
             yid, _ = Y.yukle_guvenli(api, shop, lid, yol, yol.name, alt0[KART_RANK[k]], bilinen, rank=N + len(yuklenen) + 1)
             yuklenen[k] = yid; bilinen.add(yid); ara(f"yukle {k}")
             log(f"    yuklendi {k} -> {yid}")
@@ -578,7 +655,6 @@ def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak):
             raise Geri("yukleme sonrasi ilk 11 gorsel ONCE sirasinda degil")
         # 3. icerik dogrulama
         url = {x.get("listing_image_id"): x.get("url_fullxfull") for x in g}
-        yerel = {k: kucuk((Path(dosya_dir) / gd["dosyalar"][k]["drive_yol"]).read_bytes()) for k in kartlar}
         s, ayr = eslesme({yid: cdn_dizi(url_galeriden(api, lid, yid, url.get(yid))) for yid in yuklenen.values()}, yerel,
                          {yid: k for k, yid in yuklenen.items()})
         yaz_json(ilan_dir / "ESLESME.json", ayr)
@@ -636,6 +712,8 @@ def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak):
         yaz_json(ilan_dir / "SONRA.json", dict(galeri=[[x.get("rank"), x.get("listing_image_id"), x.get("url_fullxfull")]
                                                       for x in c["galeri"]], baglar=b_imza(c["baglar"]), video=c["video"],
                                               yuklenen=yuklenen, state=c["state"], ts_utc=simdi()))
+        bd = ilan_dir.parent.parent / "BITTI"; bd.mkdir(exist_ok=True)   # sonraki kosularda ZATEN kaniti (kimlik, MSE degil)
+        yaz_json(bd / f"{lid}.json", bitti_kaydi(lid, gd["cift"], c, plan_damga, kosu))
         drive_kayit(uzak, ilan_dir, ad)
         return dict(sonuc="PASS", sorun=[], yeni=yuklenen, yazildi=True)
     except (Geri, Y.Dur, SystemExit, Exception) as e:   # noqa: BLE001
@@ -727,8 +805,12 @@ def dosya_kapisi(d, dosya_dir):
         if not yol.is_file():
             s.append(f"{k}: dosya yok ({r['drive_yol'][-60:]})"); continue
         b = yol.read_bytes(); h = sha256_b(b)
-        if r.get("sha256") and r["sha256"] != h:
+        if not r.get("sha256"):   # Merkez 5 Ara DUSUK-2: her kartin onayli sha256'si kaynakta olmali
+            s.append(f"{k}: kaynakta onayli sha256 yok")
+        elif r["sha256"] != h:
             s.append(f"{k}: sha256 kaynaktan farkli")
+        if r.get("boyut_bayt") and int(r["boyut_bayt"]) != len(b):
+            s.append(f"{k}: boyut {len(b)} != kaynak {r['boyut_bayt']}")
         try:
             im = Image.open(io.BytesIO(b))
             if im.format != "JPEG" or im.size != (3000, 2250):
@@ -791,6 +873,10 @@ def calistir(api, shop, a):
             if (time.time() - t0) / 60 + ilan_dk > a.azami_dk:
                 dur = f"sure: kilitten bu yana {(time.time() - t0) / 60:.0f} dk + ilan {ilan_dk} dk > {a.azami_dk}; ilan baslamadi"
                 s.update(durum="KALAN", neden=[dur]); continue
+            yk = Path(a.durum_dir) / "YARIM" / f"{lid}.json" if a.durum_dir else None
+            if yk and yk.is_file():   # DUSUK-4: onceki kosu bu ilanda kesildi; kayit elle silinene kadar dokunulmaz
+                s.update(durum="HATA", neden=[f"YARIM kaydi var (onceki kosu kesildi: {yk.read_text(encoding='utf-8')[:160]}); elle bakilmali"])
+                continue
             if tuple(kartlar) != beklenen_set(cift):
                 s.update(durum="HATA", neden=[f"kart seti {kartlar} kurala uymuyor (beklenen {list(beklenen_set(cift))})"])
                 continue
@@ -809,48 +895,57 @@ def calistir(api, shop, a):
                 s.update(durum="KALAN", neden=[dur]); continue
             es = eski_durum_sorun(c, yedek)
             gd = (plan.get("girdiler") or {}).get(lid) if yazim else None
-            yid = [x.get("listing_image_id") for x in sorted(yedek.get("gorseller") or [], key=lambda x: x.get("rank") or 0)]
-            video = gd["video"] if gd else ([int(v.get("video_id") or 0) for v in yedek["videolar"]] if "videolar" in yedek else None)
-            z = zaten_sorun(api, lid, c, yid, kartlar, yerel, video) if es and not ds and len(yid) == N else ["zaten degil"]
-            if not z:
-                s.update(durum="ZATEN", neden=["yeni kartlar zaten yerinde (icerik eslesti); dokunulmadi"]); continue
-            if ds or es:
+            bp = Path(a.durum_dir) / "BITTI" / f"{lid}.json" if a.durum_dir else None
+            if bp and bp.is_file():   # bu kodun onceki PASS kaydi: ZATEN yalniz birebir kimlik esitliginde (KARARLAR_20261204_213 b)
+                bs = bitti_sorun(c, json.loads(bp.read_text(encoding="utf-8")), cift)
+                if not bs:
+                    s.update(durum="ZATEN", neden=["onceki PASS kaydiyla (BITTI) birebir; dokunulmadi"]); continue
+                s.update(durum="HATA", neden=["BITTI kaydi var ama canli farkli: " + "; ".join(bs)] + es); continue
+            if ds or es:   # 29 Kas yedeginden tek fark (kimlik, sira, bag, state) = HATA; otomatik "zaten yeni" yok
                 s.update(durum="HATA", neden=es + ds); continue
             if not yazim:
-                # eski canli gorsel ~ yeni kart mi (zaten yeni?) + olcum (bilgi); indirilemezse HATA
+                # ESKI ICERIK kapisi (ORTA-1): silinecek her eski gorsel (CDN) en yakin KENDI kartina, acik payla; indirilemezse HATA
                 rid = {x.get("rank"): x for x in c["galeri"]}
-                olc, zaten, hata = {}, [], []
+                eski, hata = {}, []
                 for k in kartlar:
                     x = rid[KART_RANK[k]]
                     try:
-                        olc[k] = round(mse(cdn_dizi(url_galeriden(api, lid, x["listing_image_id"], x.get("url_fullxfull"))), yerel[k]), 2)
+                        eski[k] = cdn_dizi(url_galeriden(api, lid, x["listing_image_id"], x.get("url_fullxfull")))
                     except Geri as e:
-                        hata.append(f"{k}: {str(e)[:80]}"); continue
-                    if olc[k] <= ESIK_MSE:
-                        zaten.append(k)
-                yaz_json(ilan_dir / "ESKI_YENI_MSE.json", dict(mse=olc, yerel_en_yakin=yerel_fark(yerel)))
+                        hata.append(f"{k}: {str(e)[:80]}")
+                es_s, es_a = eski_eslesme(eski, yerel)
+                s["eski_olcum"] = es_a
+                yaz_json(ilan_dir / "ESKI_ESLESME.json", dict(sorun=es_s, olcum=es_a, yerel_en_yakin=yerel_fark(yerel)))
                 if hata:
                     s.update(durum="HATA", neden=[f"eski gorsel CDN'den indirilemedi: {hata}"])
-                elif zaten:
-                    s.update(durum="HATA", neden=[f"canli eski gorsel yeni kartla ayni gorunuyor (MSE <= {ESIK_MSE}): {zaten}"])
+                elif es_s:
+                    s.update(durum="HATA", neden=["eski icerik dogrulanmadi (plana girmez): " + "; ".join(es_s)])
                 else:
                     girdiler[lid] = plan_girdisi(lid, cift, c, kartlar, dos)
+                    girdiler[lid]["eski_olcum"] = es_a
                     yaz_json(ilan_dir / "ONCE.json", girdiler[lid])
-                    s.update(durum="PLAN", neden=[f"eski-yeni MSE {olc}"])
+                    s.update(durum="PLAN", neden=[])
                 continue
             if gd is None:
                 s.update(durum="HATA", neden=["ilan kuru planda yok; yazim yok"]); continue
             if gd["dosyalar"] != dos or gd["kartlar"] != kartlar:
                 s.update(durum="HATA", neden=["dosya sha256 / kart seti kuru plandan farkli; yazim yok"]); continue
             baslayan += 1
-            R = yaz_ilan(api, shop, lid, gd, a.dosya_dir, ilan_dir, a.kayit_uzak)
+            R = yaz_ilan(api, shop, lid, gd, a.dosya_dir, ilan_dir, a.kayit_uzak, a.plan_damga, a.kosu)
             s.update(durum=R["sonuc"], neden=R["sorun"], yeni=" ".join(f"{k}={v}" for k, v in R["yeni"].items()), yazildi=R["yazildi"])
-            if R["sonuc"] == "DUR":
+            if R.get("dur"):
+                dur = f"ilan {lid} eski icerik dogrulanmadi (yazim yok); kosu durdu"
+            elif R["sonuc"] == "DUR":
                 dur = f"ilan {lid} geri alma tutmadi; kosu durdu (elle bakilmali)"
             elif R["sonuc"] == "HATA" and R["yazildi"]:
                 dur = f"ilan {lid} yazimda HATA (geri alindi); kosu durdu (CLAUDE.md toplu yazim madde 3)"
             elif R["sonuc"] == "KALAN":
                 dur = f"ilan {lid} kota; kosu durdu"
+        except (KeyboardInterrupt, Kesinti) as e:   # DUSUK-4: kosu durur; yazim yapilmissa yaz_ilan YARIM kaydini yazdi
+            yarim = (out / "YARIM" / f"{lid}.json").is_file()
+            s.update(durum="YARIM" if yarim else "KALAN", neden=[f"kesinti ({str(e) or type(e).__name__})"
+                                                                  + ("; ilan YARIM (elle bakilmali)" if yarim else "; yazim yok")])
+            dur = "kesinti (SIGINT / SIGTERM); kosu durdu"
         except (Y.Dur, SystemExit, Exception) as e:   # noqa: BLE001 okuma hatasi / kota tabani (yazim oncesi)
             m = str(getattr(e, "code", None) or e)[:300]
             if m.startswith("DUR: kota"):
@@ -879,7 +974,8 @@ def rapor(satir, girdiler, kaynak_sha, a, api, out):
     for s in satir:
         say[s["durum"]] = say.get(s["durum"], 0) + 1
     R = dict(mod="kuru" if a.kuru else "yazim", kosu=a.kosu, sayilar=say, istek=api.calls, kalan_kota=api.remaining,
-             istek_tahmini_7=istek_tahmini(7), esikler=dict(ESIK_MSE=ESIK_MSE, KAT=KAT, FARK=FARK, OLCU=OLCU), ilanlar=satir)
+             istek_tahmini_7=istek_tahmini(7), esikler=dict(ESIK_MSE=ESIK_MSE, KAT=KAT, FARK=FARK, OLCU=OLCU, ESKI_MSE_UST=ESKI_MSE_UST,
+                                                            ESKI_KAT=ESKI_KAT, ESKI_FARK=ESKI_FARK), ilanlar=satir)
     if a.kuru:
         R["plan_damga"] = f"{a.kosu}_{plan_sha(girdiler)[:12]}"
         yaz_json(out / PLAN_AD, dict(plan_damga=R["plan_damga"], kosu=a.kosu, kaynak_sha256=kaynak_sha, girdiler=girdiler))
@@ -892,7 +988,10 @@ def rapor(satir, girdiler, kaynak_sha, a, api, out):
                 + f"\n\nistek {api.calls} | kalan kota {api.remaining} | plan_damga {R['plan_damga']}"
                 + "\n\n## Ilanlar\n" + "".join(f"- {s['ilan']} {s['cift']} {s['durum']} kart {s['kart']} istek {s['istek']}"
                                                 + (f" yeni {s['yeni']}" if s["yeni"] else "")
-                                                + (f": {'; '.join(s['neden'])[:300]}" if s["neden"] else "") + "\n" for s in satir))
+                                                + (f": {'; '.join(s['neden'])[:300]}" if s["neden"] else "") + "\n"
+                                                + "".join(f"  - eski {k}: en yakin {o['en_yakin']} kendi MSE {o['kendi_mse']}, ikinci {o['ikinci']} "
+                                                          f"{o['ikinci_mse']}, oran {o['oran']}, pay {o['pay']}\n"
+                                                          for k, o in sorted((s.get("eski_olcum") or {}).items())) for s in satir))
     with open(out / "SONUC.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["ilan", "cift", "durum", "kart", "istek", "yeni", "neden"], extrasaction="ignore")
         w.writeheader()
@@ -916,6 +1015,7 @@ def arg(argv=None):
     ap.add_argument("--t0", type=float, default=0.0, help="kilit ani (epoch sn); sure butcesi bundan sayilir (0 = baslangic)")
     ap.add_argument("--azami-dk", type=float, default=60.0, help="kilitten bu yana en fazla dk (ilan baslatma siniri; kilit tutma <= azami + ILAN_DK)")
     ap.add_argument("--kayit-uzak", default="", help="ilan kaydi her adimda bu Drive yoluna (rclone)")
+    ap.add_argument("--durum-dir", default="", help="onceki kosularin sabit kayitlari: BITTI/<ilan>.json (ZATEN kaniti), YARIM/<ilan>.json")
     ap.add_argument("--kosu", default=os.environ.get("GITHUB_RUN_ID", "0"))
     a = ap.parse_args(argv)
     if not a.kuru and (a.confirm != ONAY or not a.plan or not a.plan_damga):
@@ -936,6 +1036,7 @@ def sonlandir(api, shop, a):
 
 def main(argv=None):
     a = arg(argv)
+    kesinti_kur()
     from etsy_common import Etsy, TokenStore, mask
     k, s = os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", ""); mask(k); mask(s)
     st = TokenStore(os.environ["TOKEN_FILE"], k, s)
