@@ -262,7 +262,8 @@ jobs:
           if [ "$MOD" = "siparis_v2" ]; then                                    # 4 Ara (inceleme DUSUK 8): okuma bu siparisin mi (deger basilmaz)
             [ "$(jq -r '.receipt_id // empty' /tmp/g/KISISEL.json)" = "$RC_" ] || { echo "::error::KISISEL receipt_id girdiyle ayni degil"; exit 1; }
           fi
-          /tmp/vo/bin/python scripts/siparis_onizle/siparis_v2_girdi.py /tmp/g/KISISEL.json "${CO%%:*}" "${CO#*:}" "$RK" "$FMT" /tmp/g/istek.json
+          if [ "$MOD" = "siparis_v2" ]; then AZ=(--adet-zorunlu); else AZ=(); fi   # O3 C (4 Ara): adet kapisi yalniz gercek siparis; pw_ornek / sahte modlar bayraksiz (adet yoksa 1)
+          /tmp/vo/bin/python scripts/siparis_onizle/siparis_v2_girdi.py /tmp/g/KISISEL.json "${CO%%:*}" "${CO#*:}" "$RK" "$FMT" /tmp/g/istek.json "${AZ[@]}"
           echo "CIFT=${CO%%:*}" >> "$GITHUB_ENV"; echo "OLCU=${CO#*:}" >> "$GITHUB_ENV"; echo "RENK=$RK" >> "$GITHUB_ENV"
       - name: Kaynak + motor ortami (siparis-giris yeni isi ile ayni)
         run: |

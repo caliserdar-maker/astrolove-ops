@@ -27,6 +27,9 @@ jobs:
           TESTLER=(
             scripts/siparis_onizle/test_akis_reddi.py         # B akis reddi
             # C-G testleri bu satirin altinda (B satiri ayri: B geri alma commit'i bu dosyada temiz uygulanir, S18)
+            scripts/siparis_onizle/test_adet_kapi.py          # C adet / kalem
+            scripts/siparis_onizle/test_siparis_v2_girdi.py   # C (degisen girdi kapisi)
+            scripts/siparis_onizle/test_siparis_v2_pw.py      # C (siparis_v2 Girdi adimi, adet)
           )
           for t in "${TESTLER[@]}"; do
             echo "== $t"
