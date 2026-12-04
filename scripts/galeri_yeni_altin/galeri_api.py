@@ -10,43 +10,55 @@ DEGISMEZ; updateListing / listing PATCH / envanter yazimi YOK (CLAUDE.md 7 Eyl: 
 Girdiler:
   --kaynak data/galeri_yeni_altin/galeri_api_kaynak.csv (cift, ilan_no, kart, rank, drive_yol, sha256, kaynak): W06-W09
       ESLEME_46270077860 (sha256 dolu), W03 / W10 / W11 DURUM_46243503818 PASS (+ SAGITTARIUS_SAGITTARIUS W03 46243032662_1);
-      sha256 bos satirin sha'si kuru kosuda olculur ve PLAN'a donar (yazim plan sha'si ile karsilastirir).
+      sha256 bos satirin sha'si kuru kosuda olculur ve PLAN'a donar (yazim plan sha'si ile karsilastirir; onayli sha kaynagi yok,
+      bkz. RAPOR acik is).
   --dosya-dir: Drive dosyalari drive_yol ile ayni goreli yolda (rclone copy gdrive: --files-from).
   --yedek-dir: 29 Kas canli galeri yedegi TEMP/POSTER_GALERI_V11_YEDEK/20261129_070727/<ilan>_<CIFT>/GALERI.json. BEKLENEN ESKI DURUM
-      = bu yedekle TAM esitlik (11 gorsel kimligi rank sirasiyla + 5 renk bagi). Farkliysa ilana dokunulmaz (HATA).
+      = bu yedekle TAM esitlik (11 gorsel kimligi rank sirasiyla + 5 renk bagi). Farkliysa ilana dokunulmaz (HATA; ZATEN istisnasi asagida).
       Olcum 4 Ara (galeri-v11-yedek-oku 47401496269, damga 20261204_184828): dokunulmamis SAGITTARIUS_SAGITTARIUS = yedek (11 + 5 ayni).
   --ilanlar virgullu listing_id (girdi listesi, sira korunur); --tek <listing_id> tek ilan kipi (listede olmali).
+  Yazimda birden fazla ilan varsa --pilot-rapor zorunlu: ayni plan_damga ile tek ilanlik PASS yazim kosusunun RAPOR.json'u (once pilot, 29 Eki dersi).
 Modlar:
   --kuru: ETSY SALT OKUMA (yd_envanter_oku.salt_okur: GET disi DUR). Ilan basina: kota kapisi, okuma (ilan, kararli galeri, baglar,
       video), beklenen eski durum kapisi, dosya kapisi (var, JPEG 3000x2250, sha256 = kaynak (doluysa), kartlar birbirinden farkli:
-      cift MSE >= FARK), eski canli gorsel CDN'den indirilir ve yeni dosyayla MSE olculur (bilgi; eski ~ yeni ise HATA: zaten yeni).
-      HAZIR ilanlar PLAN_GALERI_API.json'a; plan_damga = <kosu>_<sha256(plan girdileri) ilk 12>.
+      cift MSE >= FARK), eski canli gorsel CDN'den indirilir ve yeni dosyayla MSE olculur (eski ~ yeni ise HATA: zaten yeni;
+      indirilemezse HATA). HAZIR ilanlar PLAN_GALERI_API.json'a; plan_damga = <kosu>_<sha256(plan girdileri) ilk 12>.
   yazim (--confirm GALERI_API + --plan + --plan-damga): ilan basina sira (her adim geri okunur):
-      1. ONCE kaydi (11 kimlik rank sirasiyla, alt metin, baglar, video) yerel + Drive (--kayit-uzak); canli = plan kapisi.
+      0. kota: ilan basinda ve canli okumadan SONRA (ilk istekten once kalan bilinmez) kalan >= en kotu tahmin + KOTA_SINIRI;
+         kalan bilinmiyorsa yazim yok. Sure: kilit anindan (--t0) gecen + ILAN_DK > --azami-dk ise ilan baslamaz (KALAN).
+      1. canli = plan kapisi; ONCE kaydi (11 kimlik rank sirasiyla, alt metin, baglar, video) yerel + Drive (--kayit-uzak);
+         degisecek eski kartlarin CDN tam boy yedegi (YEDEK_CDN/, eski78 deseni: inmezse yazim yok).
       2. yeni kartlar rank = (en buyuk rank + 1) ile sona yuklenir (8 Kas olcumu: sona ekleme; overwrite YOK), alt metin = degisen eski
-         gorselin alt metni; cift yukleme yok (eski78 yukle_guvenli). Galeri geri okunur: ilk 11 ONCE ile ayni, yeniler var.
-      3. icerik dogrulama: yuklenen her gorselin url_fullxfull'u CDN'den indirilir, ilanin yerel yeni kartlariyla MSE (400x300 RGB):
-         en iyi = hedef kart, en iyi MSE <= ESIK_MSE (20), ikinci en iyi >= KAT (5) x en iyi ve ikinci - en iyi >= FARK (40),
-         eslesme birebir (kartlar birbirinden farkli).
+         gorselin alt metni; cift yukleme yok (eski78 yukle_guvenli). Geri okuma: kimlik kumesi = ONCE + yeniler, ilk 11 ONCE sirasinda.
+      3. icerik dogrulama: yuklenen her gorselin url_fullxfull'u CDN'den indirilir (her denemede galeriden yeniden okunur), ilanin yerel
+         yeni kartlariyla MSE (400x300 RGB): en iyi = hedef kart, en iyi MSE <= ESIK_MSE (20), ikinci en iyi >= KAT (5) x en iyi ve
+         ikinci - en iyi >= FARK (40), eslesme birebir.
       4. renk baglari TEK variation-images POST'u (belge: "overwrites all existing variation images"): degisen kartin rengi yeni
          kimlige, digerleri aynen; kararli geri okuma = hedef.
-      5. eski kartlar silinir (yalniz ONCE'deki degisen rank kimlikleri; bagli gorsel silinmez: baglar 4'te tasindi).
-      6. sira: hedef 11'li liste (degisen rank -> yeni kimlik). Oturmamissa rank 1..11 icin listing_image_id + rank + alt_text POST'u
-         (eski78 sira adimi; en fazla 2 gecis). Rank yazimi renk baglarini silebilir (19 Eyl olcumu): baglar EN SONDA yeniden
-         okunur, hedef degilse yeniden yazilir.
+      5. silmeden once galeri yeniden okunur (esezamanli degisiklik kapisi); eski kartlar silinir (ok404: 5xx tekrarinda islenmis silme
+         404 doner; sonuc galeriden okunur). Bagli gorsel silinmez: baglar 4'te tasindi.
+      6. sira: hedef 11'li liste. Oturmamissa rank 2..11 icin listing_image_id + rank + alt_text POST'u (rank 1 kapaga yalniz rank
+         degeri 1 degilse yazilir; eski78 sira adimi; en fazla 2 gecis, uzun bekleme penceresi). Rank yazimi renk baglarini silebilir
+         (19 Eyl olcumu): baglar EN SONDA yeniden okunur, hedef degilse yeniden yazilir.
       7. son dogrulama harfi harfine: 11 kimlik rank sirasiyla = hedef, rank 1..11, alt metinler = hedef, baglar = hedef (5),
          video kimlikleri = ONCE, state active. SONRA kaydi (11 kimlik + url) yerel + Drive.
       ZATEN: canli yedekten farkli ama degismeyen rank'lar yedek kimligi, degisen rank'lar icerikce hedef yeni kart, baglar dogru
-      (Chrome ile ya da onceki kosuda bitmis ilan): dokunulmaz, HATA sayilmaz (yarida kalan kosu ayni listeyle surdurulur).
-      Herhangi bir adim tutmazsa GERI ALMA: silinen eski kartlar listing_image_id ile yeniden baglanir (belge: "You can assign a
-      previously deleted image ... using the deleted image's image ID"), baglar ONCE'ye, bu kosunun yukledigi kimlikler silinir,
-      sira ONCE'ye, baglar yeniden; ONCE ile birebir dogrulanir -> HATA, sonraki ilana gecilir. Geri alma tutmazsa DUR (kosu durur,
-      elle bakilmali). Ust uste ARDISIK_HATA_DUR (3) ilan HATA -> DUR (kalanlar KALAN).
-Kota: ilan baslamadan kalan >= en kotu istek tahmini + KOTA_SINIRI (10); degilse KALAN, kosu durur (sonra kaldigi yerden).
-Etsy kilidi is akisinda (kilit_bekle.py). Cikti --out: PLAN_GALERI_API.json (kuru), RAPOR.json, RAPOR.md, SONUC.csv,
-ilanlar/<ilan>/ONCE.json, SONRA.json, ARA.json. Kayit Drive'a gider (acik depoya ilan disi veri girmez).
+      (Chrome ile ya da onceki kosuda bitmis ilan): dokunulmaz, HATA sayilmaz. Yalniz tam bitmis ilan surdurulur; DUR'da kalan ilan
+      sonraki kosuda HATA olur (elle bakilir).
+      GERI ALMA (bir adim tutmazsa), sira: (a) degisen rank'larin ONCE kimlikleri galeride degilse listing_image_id ile yeniden
+      baglanir (belge: "You can assign a previously deleted image ... using the deleted image's image ID") ve galeride oldugu
+      dogrulanir; DOGRULANAMAZSA yeni kartlar SILINMEZ, baglar yeni kartlara (hedef) yazilir, DUR. (b) baglar ONCE'ye (farkliysa) ve
+      dogrulanir; tutmazsa yeni kartlar silinmez, DUR. (c) ancak bundan sonra bu kosunun yukledigi kimlikler silinir. (d) sira ONCE'ye,
+      baglar yeniden. (e) ONCE ile birebir dogrulama (kimlik, rank, alt metin, baglar, video, state), GERI.json -> HATA.
+      Dogrulama tutmazsa DUR (kosu durur, elle bakilmali).
+      Kosu durdurma (CLAUDE.md Etsy toplu yazim madde 3 + gorev metni): yazim yapilmis ilanda HATA (geri alindi) ya da DUR -> kosu DUR;
+      yazim yapilmamis HATA (canli != beklenen, plan disi) ust uste ARDISIK_HATA_DUR (3) olursa DUR. Kalanlar KALAN.
+Kota: tahmin istek_tahmini() (kod yollarindan sayim). Etsy kilidi is akisinda (kilit_bekle.py). Cikti --out: PLAN_GALERI_API.json
+(kuru), RAPOR.json, RAPOR.md, SONUC.csv, ilanlar/<ilan>/ONCE.json, ARA.json, ESLESME.json, YEDEK_CDN/, SONRA.json | GERI.json.
+Kayit Drive'a gider (acik depoya ilan disi veri girmez).
 Kullanim: galeri_api.py --kaynak K.csv --yedek-dir Y --dosya-dir D --ilanlar 1,2 --out O --kuru
-          galeri_api.py ... --confirm GALERI_API --plan PLAN.json --plan-damga <kosu>_<sha12> [--tek ID] [--azami-ilan N]"""
+          galeri_api.py ... --confirm GALERI_API --plan PLAN.json --plan-damga <kosu>_<sha12> (--tek ID | --pilot-rapor R.json)
+          [--azami-ilan N] [--t0 EPOCH --azami-dk DK]"""
 import argparse
 import csv
 import hashlib
@@ -63,7 +75,7 @@ KOK = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK / "scripts" / "etsy"))
 import cl_galeri_degistir as G  # noqa: E402
 import eski78_gorsel_yukle as Y  # noqa: E402
-from etsy_common import KOTA_SINIRI  # noqa: E402  (Serdar 15 ve 24 Eki: 10; degistirilmez)
+from etsy_common import KOTA_SINIRI, metin_yasak_kapisi  # noqa: E402  (KOTA_SINIRI: Serdar 15 ve 24 Eki: 10; degistirilmez)
 
 ONAY = "GALERI_API"
 PLAN_AD = "PLAN_GALERI_API.json"
@@ -79,7 +91,9 @@ ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0      # icerik eslesmesi (gorev metni, Merk
 OLCU = (400, 300)                          # MSE olcegi (3000x2250 -> 400x300, 4:3)
 ARDISIK_HATA_DUR = 3
 SIRA_GECIS = 2
-CDN_TEKRAR, CDN_BEKLE = 6, 5               # yeni yuklenen gorselin CDN'de hazir olmasi (Etsy belge: asenkron isleme)
+BEKLE_CARPAN = 3                           # silme / rank sonrasi oturma penceresi: OKUMA_TEKRAR x 3 (cl_galeri_degistir.py:212, 30 Eyl)
+CDN_TEKRAR, CDN_BEKLE = 6, 5               # yeni yuklenen gorsel CDN'de gecikmeli (Etsy belge: asenkron isleme)
+ILAN_DK = 12                               # sure butcesi: bir ilanin en kotu suresi (dk, tahmin: istek + bekleme pencereleri)
 DRIVE_AD = re.compile(r"^OFIS/GALERI_YENI_ALTIN/(?P<c>[A-Z]+_[A-Z]+)/\d+_\d+/yeni/(?P=c)_(?P<k>W\d\d_[A-Z]+)_YENI_TUM_ALTIN\.jpg$")
 CDN = Y.cdn_indir                          # test: sahte CDN
 
@@ -96,12 +110,12 @@ def sha256_b(b):
     return hashlib.sha256(b).hexdigest()
 
 
+def simdi():
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
+
+
 class Geri(Exception):
     """yazim sirasinda tutarsizlik: geri alma gerekir"""
-
-
-class Dur(Exception):
-    """kosu durur (geri alma tutmadi / kota)"""
 
 
 # ---------------------------------------------------------------- girdi
@@ -173,17 +187,36 @@ def eslesme(yeni, yerel, hedef):
     return sorun, ayr
 
 
-def cdn_dizi(url):
-    """yeni yuklenen gorsel CDN'de gecikmeli hazir olabilir: CDN_TEKRAR deneme."""
+def cdn_bayt(url_al):
+    """url_al(): o anki url_fullxfull (her denemede yeniden; asenkron islemede ilk okumada bos olabilir). CDN_TEKRAR deneme."""
     son = ""
     for i in range(CDN_TEKRAR):
         if i:
             time.sleep(CDN_BEKLE)
         try:
-            return kucuk(CDN(url))
+            u = url_al()
+            if not u:
+                son = "url_fullxfull bos"; continue
+            return CDN(u)
         except Exception as e:   # noqa: BLE001
             son = str(e)[:120]
     raise Geri(f"CDN indirilemedi ({son})")
+
+
+def cdn_dizi(url_al):
+    return kucuk(cdn_bayt(url_al))
+
+
+def url_galeriden(api, lid, iid, ilk=None):
+    """ilk deneme verilen url, sonrakiler galeriden yeniden okunur"""
+    durum = {"n": 0}
+
+    def al():
+        durum["n"] += 1
+        if durum["n"] == 1 and ilk:
+            return ilk
+        return next((x.get("url_fullxfull") for x in G.galeri(api, lid) if x.get("listing_image_id") == iid), None)
+    return al
 
 
 # ---------------------------------------------------------------- canli okuma ve imzalar
@@ -206,6 +239,15 @@ def b_imza(b):
     return sorted((int(x.get("property_id") or 0), int(x.get("value_id") or 0), int(x.get("image_id") or 0)) for x in b or [])
 
 
+def rank_tamam(g):
+    return [x.get("rank") for x in g] == list(range(1, len(g) + 1))
+
+
+def bekle_galeri(api, lid, kosul, carpan=BEKLE_CARPAN):
+    """kosul tutana kadar galeri okunur (OKUMA_TEKRAR x carpan; bekleme G.OKUMA_BEKLE, kararli varsayilani tanimda sabit oldugu icin acik)"""
+    return G.kararli(lambda: G.galeri(api, lid), kosul, tekrar=G.OKUMA_TEKRAR * carpan, bekle=G.OKUMA_BEKLE)
+
+
 def renk_adlari(yedek):
     return {int(x["value_id"]): x.get("value") for x in yedek.get("baglar") or []}
 
@@ -217,7 +259,7 @@ def eski_durum_sorun(c, yedek):
     if c["state"] != "active":
         s.append(f"state {c['state']} (active degil)")
     g = c["galeri"]
-    if len(g) != N or [x.get("rank") for x in g] != list(range(1, N + 1)):
+    if len(g) != N or not rank_tamam(g):
         return s + [f"galeri {len(g)} gorsel / rank {[x.get('rank') for x in g]} (11 ve 1..11 beklenir)"]
     y = sorted(yedek.get("gorseller") or [], key=lambda x: x.get("rank") or 0)
     if g_imza(g) != [(x.get("rank"), x.get("listing_image_id")) for x in y]:
@@ -235,12 +277,12 @@ def eski_durum_sorun(c, yedek):
     return s
 
 
-def zaten_sorun(c, once_ids, kartlar, yerel, video=None):
+def zaten_sorun(api, lid, c, once_ids, kartlar, yerel, video=None):
     """ZATEN (yeni kartlar zaten yerinde; ilana dokunulmaz): state active, 11 gorsel rank 1..11, degismeyen rank'lar ONCE kimligi,
     degisen rank'lar ONCE'den farkli VE icerigi hedef yeni kart (eslesme esikleri), 5 bag RENK_RANK gorseline, video ayni (biliniyorsa).
     Alt metin aranmaz (Chrome yuklemesi alt metinsiz). -> sorun listesi (bos = ZATEN)"""
     g = c["galeri"]
-    if c["state"] != "active" or len(g) != N or [x.get("rank") for x in g] != list(range(1, N + 1)):
+    if c["state"] != "active" or len(g) != N or not rank_tamam(g):
         return ["state / gorsel sayisi / rank"]
     degisen = {KART_RANK[k]: k for k in kartlar}
     s = [f"rank {x['rank']}" for x in g if (x.get("listing_image_id") == once_ids[x["rank"] - 1]) == (x["rank"] in degisen)]
@@ -248,8 +290,8 @@ def zaten_sorun(c, once_ids, kartlar, yerel, video=None):
         return ["kimlikler: " + ", ".join(s)]
     rid = {x.get("rank"): x for x in g}
     try:
-        e, _ = eslesme({rid[r]["listing_image_id"]: cdn_dizi(rid[r].get("url_fullxfull")) for r in degisen}, yerel,
-                       {rid[r]["listing_image_id"]: k for r, k in degisen.items()})
+        e, _ = eslesme({rid[r]["listing_image_id"]: cdn_dizi(url_galeriden(api, lid, rid[r]["listing_image_id"], rid[r].get("url_fullxfull")))
+                        for r in degisen}, yerel, {rid[r]["listing_image_id"]: k for r, k in degisen.items()})
     except Geri as x:
         return [str(x)]
     if e:
@@ -264,24 +306,29 @@ def zaten_sorun(c, once_ids, kartlar, yerel, video=None):
 
 # ---------------------------------------------------------------- istek tahmini
 def istek_tahmini(k=7):
-    """Kod yollarindan sayim, k = degisen kart (O = G.OKUMA_TEKRAR). Yazim istekleri en kotu 3 gonderim (5xx tekrari);
-    yukleme (yukle_guvenli) 2 deneme x (2 gonderim + O okuma). GET 5xx / 429 kisa tekrarlari dahil degil (eski78 sozlesmesi)."""
-    O = G.OKUMA_TEKRAR
-    okuma = 1 + O + 1 + 1
-    yukle = k * 2 * (2 + O) + 2 * O
+    """Kod yollarindan sayim, k = degisen kart (O = G.OKUMA_TEKRAR, P = O x BEKLE_CARPAN). Yazim istekleri en kotu 3 gonderim
+    (etsy_common 5xx tekrari); yukleme (yukle_guvenli) 2 deneme x (2 gonderim + O okuma). GET 5xx / 429 kisa tekrarlari dahil degil
+    (eski78 sozlesmesi; sert taban 10 her istekten once durdurur)."""
+    O, P = G.OKUMA_TEKRAR, G.OKUMA_TEKRAR * BEKLE_CARPAN
+    okuma = 1 + O + 1 + 1                                     # oku(): ilan, stabil galeri, baglar, video
+    on = okuma + okuma                                        # calistir okumasi + yaz_ilan canli = plan okumasi
+    yukle = k * 2 * (2 + O) + P + O                           # yuklemeler + kume bekleme + stabil
+    icerik = k * CDN_TEKRAR                                   # CDN url yenileme okumalari
     bag = 3 + O
-    sil = k * 3 + O
-    sira = O + SIRA_GECIS * (N * 3 + O)
-    son_bag = O + 3 + O
-    son = O + 1 + 1 + 1
-    basari = okuma + yukle + bag + sil + sira + son_bag + son
-    geri = O + 1 + k * 3 + 3 + O + k * 3 + O + SIRA_GECIS * (N * 3 + O) + O + 3 + O + O + 1 + 1
-    return dict(kuru=okuma, yaz_en_az=okuma + k + 2 + 1 + 1 + k + 1 + 1 + 1 + 4, yaz_en_kotu=basari + geri, okuma_tekrar=O)
+    sil = O + k * (3 + 1) + P                                 # silme oncesi stabil, silme (+ hata sonrasi okuma), kume bekleme
+    sira = O + SIRA_GECIS * (N * 3 + P)
+    son_bag = 1 + 3 + O
+    son = okuma
+    basari = on + yukle + icerik + bag + sil + sira + son_bag + son
+    geri = 1 + k * 3 + P + 1 + 3 + O + 1 + k * 3 + P + O + SIRA_GECIS * (N * 3 + P) + 1 + 3 + O + okuma
+    return dict(kuru=okuma + k * CDN_TEKRAR, yaz_en_az=on + k + 2 + k + 1 + 1 + O + k + 2 + 1 + 1 + okuma,
+                yaz_en_kotu=basari + geri, okuma_tekrar=O)
 
 
 # ---------------------------------------------------------------- Drive kaydi
 def drive_kayit(uzak, yerel_dir, ad):
-    """ilan kaydini hemen Drive'a (kosu yarida olse de ONCE / ARA / SONRA kalir). Hata yazimi durdurmaz (sonda tum cikti kopyalanir)."""
+    """ilan kaydini hemen Drive'a (kosu yarida olse de ONCE / ARA / SONRA kalir). Hata yazimi durdurmaz (sonda tum cikti kopyalanir).
+    Icerik: kimlik, rank, url, alt metin, CDN yedegi (sir yok); is akisi sonundaki sir_koru taramasi tum ciktiyi tarar."""
     if not uzak:
         return
     try:
@@ -310,14 +357,21 @@ def hedef_kur(gd, yuklenen):
 
 def bag_yaz(api, shop, lid, hb):
     api.post_json(f"/shops/{shop}/listings/{lid}/variation-images", {"variation_images": hb})
-    return G.kararli(lambda: G.var_img(api, shop, lid), lambda v: b_imza(v) == b_imza(hb))
+    return G.kararli(lambda: G.var_img(api, shop, lid), lambda v: b_imza(v) == b_imza(hb), bekle=G.OKUMA_BEKLE)
+
+
+def sira_post(api, shop, lid, iid, r, alt):
+    path = f"/shops/{shop}/listings/{lid}/images"
+    metin_yasak_kapisi("POST", path, {"alt_text": alt})   # alt metin files= icinde gider; post_file yalniz data'yi tarar (KALITE 5)
+    api.post_file(path, files=Y.sira_govde(iid, r, alt))
 
 
 def sira_kur(api, shop, lid, hid, halt):
-    """hedef sira oturmamissa rank 1..11 yeniden yazilir (en fazla SIRA_GECIS). -> sorun (bos = oturdu)"""
+    """hedef sira oturmamissa rank 2..11 yeniden yazilir (en fazla SIRA_GECIS); rank 1 (kapak) yalniz kimligi dogru ama rank degeri
+    1 degilse yazilir. -> sorun (bos = oturdu)"""
     def sorun(g):
         s = []
-        if [x.get("rank") for x in g] != list(range(1, len(g) + 1)) or ids(g) != hid:
+        if not rank_tamam(g) or ids(g) != hid:
             s.append(f"sira {g_imza(g)} hedef {hid}")
         if [Y.alt_norm(x.get("alt_text")) for x in g] != halt:
             s.append("alt metinler hedeften farkli")
@@ -325,10 +379,14 @@ def sira_kur(api, shop, lid, hid, halt):
     g = Y.stabil_galeri(api, lid)   # tek kararli okuma: oturmamissa beklemeden yazilir (7 kartli ilanda W03 her zaman tasinir)
     if not sorun(g):
         return []
+    if not g or g[0].get("listing_image_id") != hid[0]:
+        return [f"kapak rank 1'de degil ({g[0].get('listing_image_id') if g else None} != {hid[0]}); kapaga yazim yok"]
     for gecis in range(1, SIRA_GECIS + 1):
-        for r in range(1, N + 1):
-            api.post_file(f"/shops/{shop}/listings/{lid}/images", files=Y.sira_govde(hid[r - 1], r, halt[r - 1]))
-        g = G.kararli(lambda: G.galeri(api, lid), lambda g: not sorun(g))
+        if g and g[0].get("rank") != 1:
+            sira_post(api, shop, lid, hid[0], 1, halt[0])
+        for r in range(2, N + 1):
+            sira_post(api, shop, lid, hid[r - 1], r, halt[r - 1])
+        g = bekle_galeri(api, lid, lambda g: not sorun(g))
         if not sorun(g):
             log(f"    sira {gecis}. geciste oturdu")
             return []
@@ -336,73 +394,120 @@ def sira_kur(api, shop, lid, hid, halt):
     return sorun(g)
 
 
-def geri_al(api, shop, lid, gd, yuklenen, silinen):
-    """ONCE durumuna dondur. -> sorun listesi (bos = ONCE ile birebir)"""
+def geri_al(api, shop, lid, gd, yuklenen, hedef, ilan_dir):
+    """ONCE durumuna dondur (sira: eski kartlar galeride -> baglar ONCE -> ANCAK SONRA yeni kartlar silinir). -> sorun (bos = ONCE)"""
     once = {r: (i, a) for r, i, a in gd["once"]}
     oid = [once[r][0] for r in range(1, N + 1)]
     oalt = [Y.alt_norm(once[r][1]) for r in range(1, N + 1)]
     ob = [dict(property_id=p, value_id=v, image_id=i) for p, v, i, _ in gd["baglar"]]
+    degisen = [once[KART_RANK[k]][0] for k in gd["kartlar"]]
     rk = {i: r for r, (i, _) in once.items()}
+    yeni = list(yuklenen.values())
     sorun = []
-    for adim, f in (
-        ("silinen eski kartlar yeniden baglanir", lambda: [api.post_file(f"/shops/{shop}/listings/{lid}/images",
-                                                                         files=Y.sira_govde(i, rk[i], once[rk[i]][1]))
-                                                          for i in silinen if i not in ids(G.galeri(api, lid))]),
-        ("baglar ONCE'ye", lambda: bag_yaz(api, shop, lid, ob)),
-        ("yeni kartlar silinir", lambda: [api.delete(f"/shops/{shop}/listings/{lid}/images/{i}", ok404=True)
-                                          for i in yuklenen.values() if i in ids(G.galeri(api, lid))]),
-        ("sira ONCE'ye", lambda: sorun.extend(sira_kur(api, shop, lid, oid, oalt))),
-        ("baglar ONCE'ye (son)", lambda: bag_yaz(api, shop, lid, ob)),
-    ):
+
+    def dene(adim, f):
         try:
-            f()
-        except Exception as e:   # noqa: BLE001 (SystemExit dahil degil: kota tabani asagida)
+            f(); return True
+        except Exception as e:   # noqa: BLE001
             sorun.append(f"geri alma {adim}: {str(e)[:160]}")
         except SystemExit as e:
             sorun.append(f"geri alma {adim}: {str(e.code)[:160]}")
-    try:
-        c = oku(api, shop, lid)
-        if ids(c["galeri"]) != oid or [x.get("rank") for x in c["galeri"]] != list(range(1, N + 1)):
+        return False
+
+    def kayit(c, not_):
+        yaz_json(ilan_dir / "GERI.json", dict(not_=not_, sorun=sorun, ts_utc=simdi(),
+                                              galeri=[[x.get("rank"), x.get("listing_image_id"), Y.alt_norm(x.get("alt_text"))]
+                                                      for x in (c or {}).get("galeri", [])], baglar=b_imza((c or {}).get("baglar"))))
+    # (a) degisen rank'larin ONCE kimlikleri galeride mi; degilse yeniden baglanir
+    g = []
+    if dene("galeri okuma", lambda: g.extend(G.galeri(api, lid))):
+        for i in [i for i in degisen if i not in ids(g)]:
+            dene(f"eski {i} yeniden baglanir", lambda i=i: sira_post(api, shop, lid, i, rk[i], once[rk[i]][1]))
+    g2 = []
+    dene("eski kartlar okuma", lambda: g2.extend(bekle_galeri(api, lid, lambda g: set(degisen) <= set(ids(g)))))
+    if not set(degisen) <= set(ids(g2)):
+        sorun.append(f"eski kartlar galeride degil ({sorted(set(degisen) - set(ids(g2)))}); yeni kartlar SILINMEDI")
+        if hedef and set(yeni) <= set(ids(g2)):   # ileri: her renk yeni (icerigi dogrulanmis) kartina bagli kalsin
+            dene("ileri: baglar yeni kartlara", lambda: bag_yaz(api, shop, lid, hedef[2]))
+        c = {}
+        dene("son okuma", lambda: c.update(oku(api, shop, lid)))
+        kayit(c, "geri alma imkansiz: yeni kartlar korundu, baglar yeni kartlara; elle bakilmali")
+        return sorun
+    # (b) baglar ONCE (farkliysa) + dogrulama; tutmazsa yeni kartlar silinmez
+    v = []
+    dene("bag okuma", lambda: v.extend(G.var_img(api, shop, lid)))
+    if b_imza(v) != b_imza(ob):
+        v = []
+        dene("baglar ONCE'ye", lambda: v.extend(bag_yaz(api, shop, lid, ob)))
+        if b_imza(v) != b_imza(ob):
+            sorun.append("baglar ONCE'ye donmedi; yeni kartlar SILINMEDI")
+            if hedef:   # en azindan her renk bir gorsele bagli kalsin (yeni kartlar icerikce dogrulandi)
+                dene("baglar yeni kartlara", lambda: bag_yaz(api, shop, lid, hedef[2]))
+            c = {}
+            dene("son okuma", lambda: c.update(oku(api, shop, lid)))
+            kayit(c, "baglar ONCE'ye donmedi; elle bakilmali")
+            return sorun
+    # (c) yeni kartlar silinir (yalniz bu kosunun kimlikleri)
+    for i in yeni:
+        dene(f"yeni {i} silinir", lambda i=i: api.delete(f"/shops/{shop}/listings/{lid}/images/{i}", ok404=True))
+    # (d) sira ONCE'ye + baglar (rank yazimi baglari silebilir)
+    dene("sira ONCE'ye", lambda: sorun.extend(sira_kur(api, shop, lid, oid, oalt)))
+    v = []
+    dene("bag okuma (son)", lambda: v.extend(G.var_img(api, shop, lid)))
+    if b_imza(v) != b_imza(ob):
+        dene("baglar ONCE'ye (son)", lambda: bag_yaz(api, shop, lid, ob))
+    # (e) ONCE ile birebir dogrulama
+    c = {}
+    if dene("dogrulama okumasi", lambda: c.update(oku(api, shop, lid))):
+        if ids(c["galeri"]) != oid or not rank_tamam(c["galeri"]):
             sorun.append(f"geri alma sonrasi galeri ONCE degil ({g_imza(c['galeri'])})")
+        if [Y.alt_norm(x.get("alt_text")) for x in c["galeri"]] != oalt:
+            sorun.append("geri alma sonrasi alt metinler ONCE degil")
         if b_imza(c["baglar"]) != b_imza(ob):
             sorun.append("geri alma sonrasi baglar ONCE degil")
         if c["video"] != gd["video"]:
             sorun.append("geri alma sonrasi video farkli")
-    except (Exception, SystemExit) as e:   # noqa: BLE001
-        sorun.append(f"geri alma dogrulama okumasi: {str(getattr(e, 'code', None) or e)[:160]}")
+        if c["state"] != "active":
+            sorun.append(f"geri alma sonrasi state {c['state']}")
+    kayit(c, "geri alma " + ("TAMAM" if not sorun else "TUTMADI"))
     return sorun
 
 
 def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak):
-    """-> dict(sonuc PASS | HATA (geri alindi / yazim yok) | DUR (geri alma tutmadi), sorun, yeni)"""
+    """-> dict(sonuc PASS | HATA | DUR | KALAN, sorun, yeni, yazildi)"""
     ad = f"{lid}_{gd['cift']}"
-    yaz_json(ilan_dir / "ONCE.json", dict(gd, ts_utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())))
-    drive_kayit(uzak, ilan_dir, ad)
     kartlar = gd["kartlar"]
-    yuklenen, silinen, yazildi = {}, [], False
-    ara = lambda adim: (yaz_json(ilan_dir / "ARA.json", dict(adim=adim, yuklenen=yuklenen, silinen=silinen)),   # noqa: E731
+    yuklenen, yazildi, hedef = {}, False, None
+    ara = lambda adim: (yaz_json(ilan_dir / "ARA.json", dict(adim=adim, yuklenen=yuklenen, ts_utc=simdi())),   # noqa: E731
                         drive_kayit(uzak, ilan_dir, ad))
     try:
-        # 1. canli = plan (ilan basina, yazimdan hemen once)
+        # 1. canli = plan (ilan basina, yazimdan hemen once) + ONCE kaydi + eski kartlarin CDN yedegi
         c = oku(api, shop, lid)
         if [[x.get("rank"), x.get("listing_image_id"), Y.alt_norm(x.get("alt_text"))] for x in c["galeri"]] != gd["once"] \
                 or b_imza(c["baglar"]) != b_imza([dict(property_id=p, value_id=v, image_id=i) for p, v, i, _ in gd["baglar"]]) \
                 or c["video"] != gd["video"] or c["state"] != "active":
-            return dict(sonuc="HATA", sorun=["canli durum kuru plandan farkli (canli != plan); yazim yok"], yeni={})
+            return dict(sonuc="HATA", sorun=["canli durum kuru plandan farkli (canli != plan); yazim yok"], yeni={}, yazildi=False)
+        yaz_json(ilan_dir / "ONCE.json", dict(gd, ts_utc=simdi()))
         once_ids = [i for _, i, _ in gd["once"]]
         alt0 = {r: a for r, _, a in gd["once"]}
+        yd = ilan_dir / "YEDEK_CDN"; yd.mkdir(exist_ok=True)
+        rid = {x.get("rank"): x for x in c["galeri"]}
+        for k in kartlar:
+            x = rid[KART_RANK[k]]
+            (yd / f"r{x['rank']:02d}_{x['listing_image_id']}.jpg").write_bytes(
+                cdn_bayt(url_galeriden(api, lid, x["listing_image_id"], x.get("url_fullxfull"))))
+        drive_kayit(uzak, ilan_dir, ad)
         # 2. yukleme (sona)
         bilinen = set(once_ids)
         for k in kartlar:
             yol = Path(dosya_dir) / gd["dosyalar"][k]["drive_yol"]
-            b = yol.read_bytes()
-            if sha256_b(b) != gd["dosyalar"][k]["sha256"]:
+            if sha256_b(yol.read_bytes()) != gd["dosyalar"][k]["sha256"]:
                 raise Geri(f"{k}: yerel dosya sha256 plandan farkli")
             yazildi = True
             yid, _ = Y.yukle_guvenli(api, shop, lid, yol, yol.name, alt0[KART_RANK[k]], bilinen, rank=N + len(yuklenen) + 1)
             yuklenen[k] = yid; bilinen.add(yid); ara(f"yukle {k}")
             log(f"    yuklendi {k} -> {yid}")
-        g = G.kararli(lambda: G.galeri(api, lid), lambda g: set(ids(g)) == bilinen)
+        bekle_galeri(api, lid, lambda g: set(ids(g)) == bilinen)
         g = Y.stabil_galeri(api, lid)
         if set(ids(g)) != bilinen or len(g) != N + len(kartlar):
             raise Geri(f"yukleme sonrasi galeri {len(g)} gorsel, kimlik kumesi beklenen degil")
@@ -411,27 +516,33 @@ def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak):
         # 3. icerik dogrulama
         url = {x.get("listing_image_id"): x.get("url_fullxfull") for x in g}
         yerel = {k: kucuk((Path(dosya_dir) / gd["dosyalar"][k]["drive_yol"]).read_bytes()) for k in kartlar}
-        s, ayr = eslesme({yid: cdn_dizi(url[yid]) for yid in yuklenen.values()}, yerel, {yid: k for k, yid in yuklenen.items()})
+        s, ayr = eslesme({yid: cdn_dizi(url_galeriden(api, lid, yid, url.get(yid))) for yid in yuklenen.values()}, yerel,
+                         {yid: k for k, yid in yuklenen.items()})
         yaz_json(ilan_dir / "ESLESME.json", ayr)
         if s:
             raise Geri("icerik: " + "; ".join(s)[:300])
         # 4. renk baglari yeni kimliklere
-        hid, halt, hb = hedef_kur(gd, yuklenen)
+        hedef = hid, halt, hb = hedef_kur(gd, yuklenen)
         v = bag_yaz(api, shop, lid, hb)
         if b_imza(v) != b_imza(hb):
             raise Geri(f"renk bagi geri okumasi hedef degil ({len(v)} kayit)")
         ara("bag")
-        # 5. eski kartlar silinir (bagli degiller)
+        # 5. silmeden once yeniden okuma (esezamanli degisiklik), sonra eski kartlar silinir
+        g = Y.stabil_galeri(api, lid)
+        if set(ids(g)) != bilinen or ids(g)[:N] != once_ids:
+            raise Geri("silme oncesi galeri degismis (ONCE + yeniler degil); silme yok")
         for k in kartlar:   # baglar 4'te hedefle birebir dogrulandi: silinen eski kart bagli degil
             oid = once_ids[KART_RANK[k] - 1]
             try:
-                api.delete(f"/shops/{shop}/listings/{lid}/images/{oid}")
+                api.delete(f"/shops/{shop}/listings/{lid}/images/{oid}", ok404=True)   # 5xx tekrari islenmis silmede 404
             except SystemExit as e:
                 if str(e.code).startswith("DUR: kota"):
                     raise
-                raise Geri(f"silme reddi {k} ({oid}): {str(e.code)[:120]}")
-            silinen.append(oid); ara(f"sil {k}")
-        g = G.kararli(lambda: G.galeri(api, lid), lambda g: set(ids(g)) == set(hid))
+                if oid in ids(G.galeri(api, lid)):   # silme olmadi: ret
+                    raise Geri(f"silme reddi {k} ({oid}): {str(e.code)[:120]}")
+                log(f"    silme {oid} hata dondu ama gorsel galeride yok: silinmis sayildi")
+            ara(f"sil {k}")
+        g = bekle_galeri(api, lid, lambda g: set(ids(g)) == set(hid) and rank_tamam(g))
         if set(ids(g)) != set(hid) or len(g) != N:
             raise Geri(f"silme sonrasi galeri {len(g)} gorsel, hedef kimlik kumesi degil")
         # 6. sira, sonra baglar yeniden
@@ -447,7 +558,7 @@ def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak):
         # 7. son dogrulama
         c = oku(api, shop, lid)
         s = []
-        if ids(c["galeri"]) != hid or [x.get("rank") for x in c["galeri"]] != list(range(1, N + 1)):
+        if ids(c["galeri"]) != hid or not rank_tamam(c["galeri"]):
             s.append(f"son okuma sira {g_imza(c['galeri'])} != hedef {hid}")
         if [Y.alt_norm(x.get("alt_text")) for x in c["galeri"]] != halt:
             s.append("son okuma alt metinler hedeften farkli")
@@ -461,36 +572,32 @@ def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak):
             raise Geri("; ".join(s)[:300])
         yaz_json(ilan_dir / "SONRA.json", dict(galeri=[[x.get("rank"), x.get("listing_image_id"), x.get("url_fullxfull")]
                                                       for x in c["galeri"]], baglar=b_imza(c["baglar"]), video=c["video"],
-                                              yuklenen=yuklenen, silinen=silinen, state=c["state"],
-                                              ts_utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())))
+                                              yuklenen=yuklenen, state=c["state"], ts_utc=simdi()))
         drive_kayit(uzak, ilan_dir, ad)
-        return dict(sonuc="PASS", sorun=[], yeni=yuklenen)
+        return dict(sonuc="PASS", sorun=[], yeni=yuklenen, yazildi=True)
     except (Geri, Y.Dur, SystemExit, Exception) as e:   # noqa: BLE001
         m = str(getattr(e, "code", None) or e)[:300]
-        if m.startswith("DUR: kota") and not yuklenen and not silinen:
-            return dict(sonuc="KALAN", sorun=[m + " (ilan degismedi)"], yeni={})
         if not yazildi and not yuklenen:
-            return dict(sonuc="HATA", sorun=[m + " (yazim yok, ilan degismedi)"], yeni={})
+            d = "KALAN" if m.startswith("DUR: kota") else "HATA"
+            return dict(sonuc=d, sorun=[m + " (yazim yok, ilan degismedi)"], yeni={}, yazildi=False)
         log(f"    HATA: {m[:200]} -> geri alma")
-        gs = geri_al(api, shop, lid, gd, yuklenen, silinen)
+        gs = geri_al(api, shop, lid, gd, yuklenen, hedef, ilan_dir)
         ara("geri alma " + ("TAMAM" if not gs else "TUTMADI"))
+        drive_kayit(uzak, ilan_dir, ad)
         if gs:
-            return dict(sonuc="DUR", sorun=[m] + gs, yeni=yuklenen)
-        return dict(sonuc="HATA", sorun=[m, "GERI ALINDI (ONCE ile birebir)"], yeni=yuklenen)
+            return dict(sonuc="DUR", sorun=[m] + gs, yeni=yuklenen, yazildi=True)
+        return dict(sonuc="HATA", sorun=[m, "GERI ALINDI (ONCE ile birebir: kimlik, rank, alt metin, baglar, video, state)"],
+                    yeni=yuklenen, yazildi=True)
 
 
 # ---------------------------------------------------------------- kuru (plan)
 def plan_girdisi(lid, cift, c, kartlar, dosyalar):
-    ad = renk_adlari_canli(c)
+    ad = {int(x.get("value_id") or 0): x.get("value") for x in c["baglar"]}
     return dict(ilan=lid, cift=cift, kartlar=list(kartlar), dosyalar=dosyalar,
                 once=[[x.get("rank"), x.get("listing_image_id"), Y.alt_norm(x.get("alt_text"))] for x in c["galeri"]],
                 baglar=sorted([int(x.get("property_id") or 0), int(x.get("value_id") or 0), int(x.get("image_id") or 0),
                                ad[int(x.get("value_id") or 0)]] for x in c["baglar"]),
                 video=c["video"])
-
-
-def renk_adlari_canli(c):
-    return {int(x.get("value_id") or 0): x.get("value") for x in c["baglar"]}
 
 
 def plan_sha(girdiler):
@@ -504,6 +611,18 @@ def plan_yukle(yol, damga):
     if p.get("plan_damga") != damga or plan_sha(p.get("girdiler") or {})[:12] != damga.split("_", 1)[1]:
         raise SystemExit(f"DUR: {PLAN_AD} plan_damga / sha256 ile ayni degil; yazim yok")
     return p
+
+
+def pilot_kapisi(yol, damga, L):
+    """--tek olmadan yazim: ayni plan_damga ile tek ilanlik PASS yazim kosusu (pilot) gerekir (CLAUDE.md toplu yazim madde 2)."""
+    if not yol:
+        raise SystemExit("DUR: toplu yazim icin --pilot-rapor (tek ilanlik PASS pilot kosusunun RAPOR.json'u) gerekir; once --tek ile pilot")
+    R = json.loads(Path(yol).read_text(encoding="utf-8"))
+    il = R.get("ilanlar") or []
+    if R.get("mod") != "yazim" or R.get("plan_damga") != damga or len(il) != 1 or il[0].get("durum") != "PASS":
+        raise SystemExit("DUR: pilot raporu gecersiz (yazim, ayni plan_damga, tek ilan, PASS olmali)")
+    if il[0].get("ilan") not in [x for x, _ in L]:
+        raise SystemExit("DUR: pilot ilani bu kosunun listesinde degil")
 
 
 def dosya_kapisi(d, dosya_dir):
@@ -558,12 +677,15 @@ def calistir(api, shop, a):
     plan = plan_yukle(a.plan, a.plan_damga) if yazim else None
     if yazim and plan.get("kaynak_sha256") != kaynak_sha:
         raise SystemExit("DUR: kaynak CSV kuru plandakinden farkli; yazim yok")
+    if yazim and len(L) > 1:   # tek ilanlik yazim pilotun kendisidir
+        pilot_kapisi(a.pilot_rapor, a.plan_damga, L)
+    t0 = a.t0 or time.time()
     satir, girdiler, dur, ardisik, baslayan = [], {}, None, 0, 0
-    t0 = time.time()
     for n, (lid, cift) in enumerate(L, 1):
         d = K[cift]
         kartlar = kartlar_sirali(d)
         t = istek_tahmini(len(kartlar))
+        gerek = (t["yaz_en_kotu"] if yazim else t["kuru"]) + KOTA_SINIRI
         s = dict(ilan=lid, cift=cift, durum="", neden=[], kart=len(kartlar), istek=None, yeni="")
         satir.append(s)
         c0 = api.calls
@@ -573,63 +695,69 @@ def calistir(api, shop, a):
                 s.update(durum="KALAN", neden=[dur]); continue
             if yazim and a.azami_ilan and baslayan >= a.azami_ilan:
                 s.update(durum="KALAN", neden=[f"parca siniri {a.azami_ilan} ilan"]); continue
+            if yazim and (time.time() - t0) / 60 + ILAN_DK > a.azami_dk:
+                dur = f"sure: kilitten bu yana {(time.time() - t0) / 60:.0f} dk + ilan {ILAN_DK} dk > {a.azami_dk}; ilan baslamadi"
+                s.update(durum="KALAN", neden=[dur]); continue
             if tuple(kartlar) != beklenen_set(cift):
                 s.update(durum="HATA", neden=[f"kart seti {kartlar} kurala uymuyor (beklenen {list(beklenen_set(cift))})"])
-            else:
-                yp = Path(a.yedek_dir) / f"{lid}_{cift}" / "GALERI.json"
-                gerek = (t["yaz_en_kotu"] if yazim else t["kuru"]) + KOTA_SINIRI
-                if not yp.is_file():
-                    s.update(durum="HATA", neden=[f"29 Kas yedegi yok ({yp.parent.name}/GALERI.json)"])
-                elif api.remaining is not None and int(api.remaining) < gerek:
-                    dur = f"kota: kalan {api.remaining} < en kotu {gerek - KOTA_SINIRI} + {KOTA_SINIRI}; ilan baslamadi"
-                    s.update(durum="KALAN", neden=[dur])
+                continue
+            yp = Path(a.yedek_dir) / f"{lid}_{cift}" / "GALERI.json"
+            if not yp.is_file():
+                s.update(durum="HATA", neden=[f"29 Kas yedegi yok ({yp.parent.name}/GALERI.json)"]); continue
+            if api.remaining is not None and int(api.remaining) < gerek:
+                dur = f"kota: kalan {api.remaining} < en kotu {gerek - KOTA_SINIRI} + {KOTA_SINIRI}; ilan baslamadi"
+                s.update(durum="KALAN", neden=[dur]); continue
+            api.kota_kapisi(f"ilan {lid}")
+            yedek = json.loads(yp.read_text(encoding="utf-8"))
+            ds, dos, yerel = dosya_kapisi(d, a.dosya_dir)
+            c = oku(api, shop, lid)
+            if yazim and (api.remaining is None or int(api.remaining) < gerek):   # ilk istekten once kalan bilinmez: okumadan sonra yine
+                dur = f"kota: kalan {api.remaining} < en kotu {gerek - KOTA_SINIRI} + {KOTA_SINIRI} (okuma sonrasi); ilan baslamadi"
+                s.update(durum="KALAN", neden=[dur]); continue
+            es = eski_durum_sorun(c, yedek)
+            gd = (plan.get("girdiler") or {}).get(lid) if yazim else None
+            yid = [x.get("listing_image_id") for x in sorted(yedek.get("gorseller") or [], key=lambda x: x.get("rank") or 0)]
+            video = gd["video"] if gd else ([int(v.get("video_id") or 0) for v in yedek["videolar"]] if "videolar" in yedek else None)
+            z = zaten_sorun(api, lid, c, yid, kartlar, yerel, video) if es and not ds and len(yid) == N else ["zaten degil"]
+            if not z:
+                s.update(durum="ZATEN", neden=["yeni kartlar zaten yerinde (icerik eslesti); dokunulmadi"]); continue
+            if ds or es:
+                s.update(durum="HATA", neden=es + ds); continue
+            if not yazim:
+                # eski canli gorsel ~ yeni kart mi (zaten yeni?) + olcum (bilgi); indirilemezse HATA
+                rid = {x.get("rank"): x for x in c["galeri"]}
+                olc, zaten, hata = {}, [], []
+                for k in kartlar:
+                    x = rid[KART_RANK[k]]
+                    try:
+                        olc[k] = round(mse(cdn_dizi(url_galeriden(api, lid, x["listing_image_id"], x.get("url_fullxfull"))), yerel[k]), 2)
+                    except Geri as e:
+                        hata.append(f"{k}: {str(e)[:80]}"); continue
+                    if olc[k] <= ESIK_MSE:
+                        zaten.append(k)
+                yaz_json(ilan_dir / "ESKI_YENI_MSE.json", dict(mse=olc, yerel_en_yakin=yerel_fark(yerel)))
+                if hata:
+                    s.update(durum="HATA", neden=[f"eski gorsel CDN'den indirilemedi: {hata}"])
+                elif zaten:
+                    s.update(durum="HATA", neden=[f"canli eski gorsel yeni kartla ayni gorunuyor (MSE <= {ESIK_MSE}): {zaten}"])
                 else:
-                    api.kota_kapisi(f"ilan {lid}")
-                    yedek = json.loads(yp.read_text(encoding="utf-8"))
-                    ds, dos, yerel = dosya_kapisi(d, a.dosya_dir)
-                    c = oku(api, shop, lid)
-                    es = eski_durum_sorun(c, yedek)
-                    gd = (plan.get("girdiler") or {}).get(lid) if yazim else None
-                    yid = [x.get("listing_image_id") for x in sorted(yedek.get("gorseller") or [], key=lambda x: x.get("rank") or 0)]
-                    video = gd["video"] if gd else ([int(v.get("video_id") or 0) for v in yedek["videolar"]] if "videolar" in yedek else None)
-                    z = zaten_sorun(c, yid, kartlar, yerel, video) if es and not ds and len(yid) == N else ["zaten degil"]
-                    if not z:
-                        s.update(durum="ZATEN", neden=["yeni kartlar zaten yerinde (icerik eslesti); dokunulmadi"])
-                    elif ds or es:
-                        s.update(durum="HATA", neden=es + ds)
-                    elif not yazim:
-                        # eski canli gorsel ~ yeni kart mi (zaten yeni?) + olcum (bilgi)
-                        rid = {x.get("rank"): x for x in c["galeri"]}
-                        olc, zaten = {}, []
-                        for k in kartlar:
-                            x = rid[KART_RANK[k]]
-                            try:
-                                m = round(mse(kucuk(CDN(x.get("url_fullxfull"))), yerel[k]), 2)
-                            except Exception as e:   # noqa: BLE001
-                                m = f"indirilemedi {str(e)[:60]}"
-                            olc[k] = m
-                            if isinstance(m, float) and m <= ESIK_MSE:
-                                zaten.append(k)
-                        yaz_json(ilan_dir / "ESKI_YENI_MSE.json", dict(mse=olc, yerel_en_yakin=yerel_fark(yerel)))
-                        if zaten:
-                            s.update(durum="HATA", neden=[f"canli eski gorsel yeni kartla ayni gorunuyor (MSE <= {ESIK_MSE}): {zaten}"])
-                        else:
-                            girdiler[lid] = plan_girdisi(lid, cift, c, kartlar, dos)
-                            yaz_json(ilan_dir / "ONCE.json", girdiler[lid])
-                            s.update(durum="PLAN", neden=[f"eski-yeni MSE {olc}"])
-                    else:
-                        if gd is None:
-                            s.update(durum="HATA", neden=["ilan kuru planda yok; yazim yok"])
-                        elif gd["dosyalar"] != dos or gd["kartlar"] != kartlar:
-                            s.update(durum="HATA", neden=["dosya sha256 / kart seti kuru plandan farkli; yazim yok"])
-                        else:
-                            baslayan += 1
-                            R = yaz_ilan(api, shop, lid, gd, a.dosya_dir, ilan_dir, a.kayit_uzak)
-                            s.update(durum=R["sonuc"], neden=R["sorun"], yeni=" ".join(f"{k}={v}" for k, v in R["yeni"].items()))
-                            if R["sonuc"] == "DUR":
-                                dur = f"ilan {lid} geri alma tutmadi; kosu durdu (elle bakilmali)"
-                            elif R["sonuc"] == "KALAN":
-                                dur = f"ilan {lid} kota; kosu durdu"
+                    girdiler[lid] = plan_girdisi(lid, cift, c, kartlar, dos)
+                    yaz_json(ilan_dir / "ONCE.json", girdiler[lid])
+                    s.update(durum="PLAN", neden=[f"eski-yeni MSE {olc}"])
+                continue
+            if gd is None:
+                s.update(durum="HATA", neden=["ilan kuru planda yok; yazim yok"]); continue
+            if gd["dosyalar"] != dos or gd["kartlar"] != kartlar:
+                s.update(durum="HATA", neden=["dosya sha256 / kart seti kuru plandan farkli; yazim yok"]); continue
+            baslayan += 1
+            R = yaz_ilan(api, shop, lid, gd, a.dosya_dir, ilan_dir, a.kayit_uzak)
+            s.update(durum=R["sonuc"], neden=R["sorun"], yeni=" ".join(f"{k}={v}" for k, v in R["yeni"].items()), yazildi=R["yazildi"])
+            if R["sonuc"] == "DUR":
+                dur = f"ilan {lid} geri alma tutmadi; kosu durdu (elle bakilmali)"
+            elif R["sonuc"] == "HATA" and R["yazildi"]:
+                dur = f"ilan {lid} yazimda HATA (geri alindi); kosu durdu (CLAUDE.md toplu yazim madde 3)"
+            elif R["sonuc"] == "KALAN":
+                dur = f"ilan {lid} kota; kosu durdu"
         except (Y.Dur, SystemExit, Exception) as e:   # noqa: BLE001 okuma hatasi / kota tabani (yazim oncesi)
             m = str(getattr(e, "code", None) or e)[:300]
             if m.startswith("DUR: kota"):
@@ -662,10 +790,12 @@ def rapor(satir, girdiler, kaynak_sha, a, api, out):
     if a.kuru:
         R["plan_damga"] = f"{a.kosu}_{plan_sha(girdiler)[:12]}"
         yaz_json(out / PLAN_AD, dict(plan_damga=R["plan_damga"], kosu=a.kosu, kaynak_sha256=kaynak_sha, girdiler=girdiler))
+    else:
+        R["plan_damga"] = a.plan_damga
     yaz_json(out / "RAPOR.json", R)
     with open(out / "RAPOR.md", "w", encoding="utf-8") as f:
         f.write(f"# Galeri yeni altin API {R['mod']} ({a.kosu})\n\n" + " | ".join(f"{k} {v}" for k, v in sorted(say.items()))
-                + f"\n\nistek {api.calls} | kalan kota {api.remaining}" + (f" | plan_damga {R['plan_damga']}" if a.kuru else "")
+                + f"\n\nistek {api.calls} | kalan kota {api.remaining} | plan_damga {R['plan_damga']}"
                 + "\n\n## Ilanlar\n" + "".join(f"- {s['ilan']} {s['cift']} {s['durum']} kart {s['kart']} istek {s['istek']}"
                                                 + (f" yeni {s['yeni']}" if s["yeni"] else "")
                                                 + (f": {'; '.join(s['neden'])[:300]}" if s["neden"] else "") + "\n" for s in satir))
@@ -674,7 +804,7 @@ def rapor(satir, girdiler, kaynak_sha, a, api, out):
         w.writeheader()
         w.writerows(dict(s, neden="; ".join(s["neden"])[:400]) for s in satir)
     log(f"GALERI_API {R['mod']}: " + " ".join(f"{k}={v}" for k, v in sorted(say.items()))
-        + f" | istek {api.calls} kalan kota {api.remaining}" + (f" | plan_damga {R['plan_damga']}" if a.kuru else ""))
+        + f" | istek {api.calls} kalan kota {api.remaining} | plan_damga {R['plan_damga']}")
     return R
 
 
@@ -686,7 +816,10 @@ def arg(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--kuru", action="store_true"); ap.add_argument("--confirm", default="")
     ap.add_argument("--plan", default=""); ap.add_argument("--plan-damga", default="")
+    ap.add_argument("--pilot-rapor", default="", help="toplu yazim: tek ilanlik PASS pilot kosusunun RAPOR.json'u")
     ap.add_argument("--azami-ilan", type=int, default=0, help="yazim: kosu basina en fazla N ilan (0 = sinirsiz)")
+    ap.add_argument("--t0", type=float, default=0.0, help="kilit ani (epoch sn); sure butcesi bundan sayilir (0 = baslangic)")
+    ap.add_argument("--azami-dk", type=float, default=100.0, help="yazim: kilitten bu yana en fazla dk (ilan baslatma siniri)")
     ap.add_argument("--kayit-uzak", default="", help="ilan kaydi her adimda bu Drive yoluna (rclone)")
     ap.add_argument("--kosu", default=os.environ.get("GITHUB_RUN_ID", "0"))
     a = ap.parse_args(argv)

@@ -117,7 +117,7 @@ def kos(metin, tmp, cwd, env_ek, bas="-e"):
     ge = tmp / "github_env"; ge.touch()
     env = {"PATH": f"{tmp / 'bin'}:{os.environ['PATH']}", "HOME": str(tmp / "home"), "GITHUB_ENV": str(ge),
            "GITHUB_STEP_SUMMARY": str(tmp / "ozet.md"), "GITHUB_RUN_ID": "555", "RCLONE_IZ": str(tmp / "iz.txt"),
-           "SAHTE_DRIVE": str(tmp / "drive"), "T": "gdrive:ASTROLOVE/TEMP", "O": "gdrive:OFIS/GALERI_YENI_ALTIN/API"}
+           "SAHTE_DRIVE": str(tmp / "drive"), "T": "gdrive:ASTROLOVE/TEMP", "O": "gdrive:OFIS/GALERI_YENI_ALTIN/API", "K": "555"}
     for x in ge.read_text().splitlines():
         if "=" in x:
             k, v = x.split("=", 1); env[k] = v
@@ -141,24 +141,30 @@ def main():
                                       ("token", "rclone copyto \"$T/ETSY_TOKEN.json\" _work/ETSY_TOKEN.json"),
                                       ("betik", "python3 scripts/galeri_yeni_altin/galeri_api.py"))}
     kontrol("sira: yeni kart indirme < kilit < yedek / plan / token < betik", i["kart"] < i["kilit"] < i["yedek"] < i["plan"] < i["token"] < i["betik"], i)
-    kontrol("kilit adimi GH_TOKEN ile", "GH_TOKEN: ${{ github.token }}\n        run: python3 scripts/etsy/kilit_bekle.py" in yml)
+    kontrol("kilit adimi GH_TOKEN ile, KILIT_T0 kilitten hemen sonra", "GH_TOKEN: ${{ github.token }}\n        run: |\n          python3 scripts/etsy/kilit_bekle.py\n"
+            "          echo \"KILIT_T0=$(date +%s)\" >> \"$GITHUB_ENV\"" in yml)
+    kontrol("cikti klasoru yeniden denemede ayri (K: run_id[_d<deneme>])", "K: ${{ github.run_id }}${{ github.run_attempt != '1' && format('_d{0}', github.run_attempt) || '' }}" in yml)
     kontrol("token geri yazimi ve cikti always()", "if: ${{ always() }}\n        run: |\n          set -uo pipefail\n          TOKEN_RC=0; OUT_RC=0; bash scripts/etsy/token_geri_yaz.sh" in yml)
     kontrol("rclone sabit surum (rclone_kur.sh)", "bash scripts/rclone_kur.sh" in yml and "install.sh" not in yml)
 
     # --- girdi kapisi
     for ad, env, bek in (
-        ("kuru liste", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727"), 0),
-        ("yazim", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="5", YD="20261129_070727"), 0),
-        ("tek ilan listede", dict(IL=IL, TK="9200000002", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727"), 0),
-        ("bozuk liste", dict(IL="92,abc", TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727"), 1),
-        ("bos liste", dict(IL="", TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727"), 1),
-        ("tek ilan listede degil", dict(IL=IL, TK="9200000009", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727"), 1),
-        ("tek ilan alt dize (920000000)", dict(IL=IL, TK="920000000", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727"), 1),
-        ("yazim onaysiz", dict(IL=IL, TK="", KURU="false", ONAY="", PD="555_0123456789ab", AI="0", YD="20261129_070727"), 1),
-        ("yazim damga bozuk", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555", AI="0", YD="20261129_070727"), 1),
-        ("kuru + confirm", dict(IL=IL, TK="", KURU="true", ONAY="GALERI_API", PD="", AI="0", YD="20261129_070727"), 1),
-        ("yedek damga bozuk", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="../x"), 1),
-        ("azami ilan 3 hane", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="100", YD="20261129_070727"), 1),
+        ("kuru liste", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 0),
+        ("yazim 2 ilan + pilot", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="5", YD="20261129_070727", PK="444"), 0),
+        ("yazim 2 ilan pilotsuz", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="5", YD="20261129_070727", PK=""), 1),
+        ("yazim tek ilan pilotsuz", dict(IL=IL, TK="9200000001", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK=""), 0),
+        ("yazim tek elemanli liste pilotsuz", dict(IL="9200000001", TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK=""), 0),
+        ("yazim pilot bozuk", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK="44a"), 1),
+        ("tek ilan listede", dict(IL=IL, TK="9200000002", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 0),
+        ("bozuk liste", dict(IL="92,abc", TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 1),
+        ("bos liste", dict(IL="", TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 1),
+        ("tek ilan listede degil", dict(IL=IL, TK="9200000009", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 1),
+        ("tek ilan alt dize (920000000)", dict(IL=IL, TK="920000000", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 1),
+        ("yazim onaysiz", dict(IL=IL, TK="", KURU="false", ONAY="", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK=""), 1),
+        ("yazim damga bozuk", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555", AI="0", YD="20261129_070727", PK=""), 1),
+        ("kuru + confirm", dict(IL=IL, TK="", KURU="true", ONAY="GALERI_API", PD="", AI="0", YD="20261129_070727", PK=""), 1),
+        ("yedek damga bozuk", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="../x", PK=""), 1),
+        ("azami ilan 3 hane", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="100", YD="20261129_070727", PK=""), 1),
     ):
         tmp = Path(tempfile.mkdtemp(prefix="gak_")); kur(tmp)
         r = kos(A["Girdi kapisi"], tmp, tmp, env)
@@ -181,7 +187,7 @@ def main():
     kontrol("yeni kartlar: eksik dosya (13 != 14) -> FAIL", r.returncode != 0 and "indirilen kart 13" in r.stdout + r.stderr, r.stdout[-200:])
 
     # --- yedek, plan, token
-    def yedek_adimi(kuru, girdi=None, plan=True):
+    def yedek_adimi(kuru, girdi=None, plan=True, pk="", pilot=False):
         tmp, c, r0 = kart_adimi(IL)
         o = tmp / "drive" / "OFIS/GALERI_YENI_ALTIN/API/444"
         o.mkdir(parents=True)
@@ -189,8 +195,11 @@ def main():
             (o / "PLAN_GALERI_API.json").write_text("{}")
         if girdi is not None:
             (o / "GIRDI.txt").write_text(girdi + "\n")
+        if pilot:
+            (tmp / "drive" / "OFIS/GALERI_YENI_ALTIN/API/333").mkdir(parents=True)
+            (tmp / "drive" / "OFIS/GALERI_YENI_ALTIN/API/333/RAPOR.json").write_text("{}")
         r = kos(A["Yedek, plan, token (kilitten sonra)"], tmp, c,
-                dict(KURU=kuru, PD="444_0123456789ab", IL=IL, YD="20261129_070727"))
+                dict(KURU=kuru, PD="444_0123456789ab", IL=IL, YD="20261129_070727", TK="", PK=pk))
         return tmp, c, r
     tmp, c, r = yedek_adimi("true")
     kontrol("yedek: kuru, 2 GALERI.json + token + GIRDI.txt, plan aranmaz", r.returncode == 0 and len(list((c / "_in" / "yedek").rglob("GALERI.json"))) == 2
@@ -204,19 +213,28 @@ def main():
     tmp, c, r = yedek_adimi("false", girdi=None)
     kontrol("yedek: yazim, GIRDI yok -> FAIL", r.returncode != 0 and "GIRDI" in r.stdout + r.stderr, r.stdout[-200:])
     tmp, c, r = yedek_adimi("false", girdi=f"{IL} 20261129_070727", plan=False)
+    tmp, c, r = yedek_adimi("false", girdi=f"{IL} 20261129_070727", pk="333", pilot=True)
+    kontrol("yedek: yazim, pilot RAPOR.json indirildi", r.returncode == 0 and (c / "_work" / "PILOT_RAPOR.json").exists(), r.stderr[-300:])
+    tmp, c, r = yedek_adimi("false", girdi=f"{IL} 20261129_070727", pk="333", pilot=False)
+    kontrol("yedek: yazim, pilot RAPOR.json yok -> FAIL", r.returncode != 0 and "pilot" in r.stdout + r.stderr, r.stdout[-200:])
+    tmp, c, r = yedek_adimi("false", girdi=f"{IL} 20261129_070727", plan=False)
     kontrol("yedek: yazim, plan yok -> FAIL", r.returncode != 0 and "PLAN_GALERI_API.json yok" in r.stdout + r.stderr, r.stdout[-200:])
 
     # --- betik adimi (sahte betik) + cikti adimi
     kos_metin = A["Galeri yeni altin (API)"]
     kontrol("betik adimi: set +e -o pipefail + PIPESTATUS", kos_metin.startswith("set +e -o pipefail") and "PIPESTATUS[0]" in kos_metin)
     for ad, env, kod, bek_arg in (
-        ("kuru", dict(KURU="true", PD="", IL=IL, TK="", AI="0"), 0, ["--kuru"]),
-        ("yazim", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="", AI="3"), 1,
-         ["--confirm", "GALERI_API", "--plan", "_work/PLAN_GALERI_API.json", "--plan-damga", "444_0123456789ab", "--azami-ilan", "3"]),
-        ("yazim tek ilan", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="9200000002", AI="0"), 0, ["--tek", "9200000002", "--confirm"]),
+        ("kuru", dict(KURU="true", PD="", IL=IL, TK="", AI="0", KILIT_T0="1700000000"), 0, ["--t0", "1700000000", "--azami-dk", "100", "--kuru"]),
+        ("yazim (pilotlu)", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="", AI="3", KILIT_T0="1700000000"), 1,
+         ["--confirm", "GALERI_API", "--plan", "_work/PLAN_GALERI_API.json", "--plan-damga", "444_0123456789ab", "--azami-ilan", "3",
+          "--pilot-rapor", "_work/PILOT_RAPOR.json"]),
+        ("yazim tek ilan", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="9200000002", AI="0", KILIT_T0="1700000000"), 0,
+         ["--tek", "9200000002", "--confirm"]),
     ):
         tmp = Path(tempfile.mkdtemp(prefix="gak_")); kur(tmp); c = calisma(tmp)
         (c / "_out").mkdir(); (c / "_work").mkdir()
+        if "pilotlu" in ad:
+            (c / "_work" / "PILOT_RAPOR.json").write_text("{}")
         sahte = tmp / "sahte_betik.py"
         sahte.write_text("import sys, json, pathlib\npathlib.Path(%r).write_text(json.dumps(sys.argv[1:]))\n"
                          "pathlib.Path('_out/RAPOR.md').write_text('# rapor\\n')\nprint('kosu satiri')\nsys.exit(%d)\n" % (str(tmp / "argv.json"), kod))
@@ -226,7 +244,8 @@ def main():
         s = " ".join(argv)
         kontrol(f"betik {ad}: argumanlar + KOD={kod} GITHUB_ENV", r.returncode == 0 and all(x in argv for x in bek_arg)
                 and " ".join(bek_arg[:2]) in s and f"KOD={kod}" in (tmp / "github_env").read_text()
-                and ("--tek" in argv) == bool(env["TK"]) and "--kayit-uzak gdrive:OFIS/GALERI_YENI_ALTIN/API/555" in s,
+                and ("--tek" in argv) == bool(env["TK"]) and "--kayit-uzak gdrive:OFIS/GALERI_YENI_ALTIN/API/555" in s
+                and ("--pilot-rapor" in argv) == ("pilotlu" in ad),
                 (r.returncode, argv, r.stderr[-200:]))
         r2 = kos(A["Token geri yaz + cikti Drive'a"], tmp, c, {}, bas="-e")
         dr = tmp / "drive" / "OFIS/GALERI_YENI_ALTIN/API/555"
