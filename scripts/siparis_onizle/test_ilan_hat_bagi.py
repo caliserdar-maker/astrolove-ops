@@ -19,6 +19,7 @@ okur ve gercek siparisler bu kapidan geciyor; okuma kodu scripts/etsy/siparis_ki
 Kart (C1_SATIR) format basliklari Etsy formatlariyla iki yonlu ayni olmali. kupa / yd: veride aile yoksa BILGI satiri basilir (denetlenmedi).
 SINIR: Etsy panelinden SONRADAN yapilan degisikligi YAKALAMAZ (veri kosu aninin fotografidir; yeni envanter kosusu + yeni veri gerekir)."""
 import ast
+import atexit
 import contextlib
 import copy
 import csv
@@ -40,7 +41,9 @@ def _ag_yok(*a, **k):
 
 
 socket.socket.connect = _ag_yok
+socket.socket.connect_ex = _ag_yok
 socket.create_connection = _ag_yok
+socket.getaddrinfo = _ag_yok
 KOK = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
 import kesit_olcum as KO  # noqa: E402
@@ -80,38 +83,112 @@ def yml_renk_secenek(yol, girdi="renk"):
 
 YML = KOK / ".github" / "workflows" / "siparis-yardimci.yml"
 ADIM = "Girdi (KISISEL.json) + maske"                                  # siparis_v2 isinin girdi adimi (format + renk + girdi kapisi)
-YOL_TASI = (("/tmp/vo/bin/python", '"$O4_PY"'), ("/tmp/g", '"$O4_TG"'))   # betikte TEK degisiklik: sabit yollar kosuya ozel yola
+YOL_TASI = (("/tmp/vo/bin/python", '"$O4_PY"'), ("/tmp/g", '"$O4_TG"'))   # betikte TEK metin degisikligi: sabit yollar kosuya ozel yola
 SAHTE_RECEIPT = "9000000001"                                           # CLAUDE.md test receipt bicimi (900000000N)
 SAHTE_ARAC = ("curl", "wget", "gh", "git", "ssh", "nc")                # cagri = ag denemesi (FAIL)
 CIKTI = ("TESLIM_TUR", "FMT", "RENK", "CIFT", "OLCU", "ISIM_DUZEN")    # betigin GITHUB_ENV'e yazdigi, testin denetledigi ciktilar
+IFADE = re.compile(r"\$\{\{(.*?)\}\}", re.S)
+GITHUB_SAHTE = {"run_id": "1", "run_number": "1", "run_attempt": "1", "repository": "sahte/depo", "event_name": "workflow_dispatch",
+                "workflow": "siparis-yardimci", "ref": "refs/heads/main", "sha": "0" * 40}
 _TD = Path(tempfile.mkdtemp())
+atexit.register(shutil.rmtree, _TD, True)
 _BETIK = {}
 _KAPI = {}
 
 
+def ifade(ic, girdi, envb):
+    """GitHub ifadesi -> metin. YALNIZ basit erisim: inputs.X (tanimli girdi), secrets.X (""), env.X (is + adim env), github.X (GITHUB_SAHTE).
+    Operator, islev, baska baglam ya da tanimsiz ad: AssertionError (fail-closed; O4 inceleme 2. tur YUKSEK 1)."""
+    m = re.fullmatch(r"\s*(inputs|secrets|env|github)\.([A-Za-z_][A-Za-z0-9_]*)\s*", ic)
+    assert m, f"taninmayan ifade ${{{{{ic}}}}}"
+    k, ad = m.groups()
+    if k == "secrets":
+        return ""
+    t = {"inputs": girdi, "env": envb, "github": GITHUB_SAHTE}[k]
+    assert ad in t, f"tanimsiz {k}.{ad}"
+    return t[ad]
+
+
+def ifade_uygula(metin, girdi, envb):
+    return IFADE.sub(lambda m: ifade(m.group(1), girdi, envb), metin)
+
+
+def github_env_oku(metin):
+    """GitHub runner GITHUB_ENV bicimi: AD=DEGER ya da AD<<SINIR / satirlar / SINIR; son yazim kazanir (O4 inceleme 2. tur YUKSEK 2).
+    Bozuk bicim AssertionError (GitHub adimi FAIL eder)."""
+    d, sat, i = {}, metin.replace("\r\n", "\n").split("\n"), 0
+    while i < len(sat):
+        x = sat[i]
+        i += 1
+        if not x:
+            continue
+        e, h = x.find("="), x.find("<<")
+        if e >= 0 and (h < 0 or e < h):
+            d[x[:e]] = x[e + 1:]
+            continue
+        assert h > 0, "GITHUB_ENV bozuk satir"
+        ad, sinir, deger = x[:h], x[h + 2:], []
+        while True:
+            assert i < len(sat), "GITHUB_ENV heredoc sonu yok"
+            y = sat[i]
+            i += 1
+            if y == sinir:
+                break
+            deger.append(y)
+        d[ad] = "\n".join(deger)
+    return d
+
+
+def is_modlari(kosul):
+    """Is kosulu `${{ inputs.mod == 'a' || inputs.mod == 'b' }}` -> {a, b}; baska bicim AssertionError."""
+    m = re.fullmatch(r"\s*\$\{\{(.*)\}\}\s*", str(kosul))
+    assert m, f"is kosulu bicimi {kosul!r}"
+    modlar = set()
+    for t in m.group(1).split("||"):
+        mm = re.fullmatch(r"\s*inputs\.mod\s*==\s*'([a-z0-9_]+)'\s*", t)
+        assert mm, f"is kosulu terimi {t.strip()!r} (yalniz inputs.mod == '...' ve ||)"
+        modlar.add(mm.group(1))
+    return modlar
+
+
 def yml_kapi_betigi(metin):
-    """siparis-yardimci.yml metni -> ADIM run betigi (yalniz YOL_TASI uygulanmis). Bicim bozuksa AssertionError."""
+    """siparis-yardimci.yml metni -> dict(sablon: ADIM run betigi (yalniz YOL_TASI), env: is env, adim_env, girdi: girdi varsayilanlari).
+    Bicim bozuksa AssertionError."""
     y = yaml.safe_load(metin)
+    assert not y.get("env") and not y.get("defaults"), "workflow env / defaults var"
+    girdi = {k: str((v or {}).get("default", "")) for k, v in ((y.get(True) or y.get("on") or {}).get("workflow_dispatch") or {}).get("inputs", {}).items()}
     is_ = y["jobs"]["siparis_v2"]
-    assert "inputs.mod == 'siparis_v2'" in str(is_.get("if", "")), f"is kosulu siparis_v2'yi kapsamiyor: {is_.get('if')!r}"
-    adim = [x for x in is_["steps"] if x.get("name") == ADIM]
-    assert len(adim) == 1, f"adim {ADIM!r} sayisi {len(adim)} (tam 1 olmali)"
-    adim = adim[0]
-    for k in ("shell", "if", "continue-on-error"):                    # is kosulu (if) yukarida denetlendi
-        assert k not in adim and (k == "if" or k not in is_), f"adim / is {k!r} ayari var (test GitHub varsayilani bash -e, kosulsuz, hata = dur ile kosar)"
-    assert not is_.get("defaults") and not y.get("defaults"), "defaults (kabuk) ayari var"
+    modlar = is_modlari(is_.get("if", ""))
+    assert {"siparis_v2", "pw_ornek"} <= modlar, f"is kosulu modlari {sorted(modlar)}"
+    for k in ("continue-on-error", "defaults", "container", "strategy"):
+        assert k not in is_, f"is {k!r} ayari var"
+    assert (is_.get("env") or {}) == {"HALKA_DUZELT": "1"}, f"is env {is_.get('env')!r} (yalniz HALKA_DUZELT: '1')"
+    adimlar = is_["steps"]
+    sira = [n for n, x in enumerate(adimlar) if x.get("name") == ADIM]
+    assert len(sira) == 1, f"adim {ADIM!r} sayisi {len(sira)} (tam 1 olmali)"
+    adim = adimlar[sira[0]]
+    for k in ("shell", "if", "continue-on-error", "working-directory", "uses"):
+        assert k not in adim, f"adim {k!r} ayari var (test GitHub varsayilani bash -e, kosulsuz, depo kokunde kosar)"
     env = adim.get("env") or {}
     for k, v in (("FMT", "${{ inputs.format }}"), ("RK", "${{ inputs.renk }}"), ("MOD", "${{ inputs.mod }}"), ("CO", "${{ inputs.tani }}"),
                  ("ID_", "${{ inputs.isim_duzen }}"), ("GH", "${{ inputs.hedef }}"), ("SIPARIS_IZ_ANAHTARI", "${{ secrets.SIPARIS_IZ_ANAHTARI }}")):
         assert env.get(k) == v, f"adim env {k} = {env.get(k)!r} (beklenen {v!r})"
     assert set(env) == {"FMT", "RK", "MOD", "CO", "ID_", "GH", "SIPARIS_IZ_ANAHTARI"}, f"adim env anahtarlari {sorted(env)}"
+    YAZ = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(CIKTI) + r")(=|<<)")
+    for x in adimlar[sira[0] + 1:]:                                   # sonraki adimlar bu adimin ciktilarini ezmez (inceleme 2. tur ORTA 3)
+        ad = x.get("name") or x.get("uses") or "?"
+        assert not set(x.get("env") or {}) & set(CIKTI), f"sonraki adim {ad!r} env'de cikti adi"
+        for satir in (x.get("run") or "").splitlines():
+            assert not ("GITHUB_ENV" in satir and YAZ.search(satir)), f"sonraki adim {ad!r} GITHUB_ENV'e cikti adi yaziyor"
     r = adim["run"]
     for d in ('case "$FMT" in', 'case "${RK:-}" in', "TESLIM_TUR=", "RENK=", "CIFT=", "OLCU=", "scripts/siparis_onizle/siparis_v2_girdi.py /tmp/g/KISISEL.json"):
         assert r.count(d) == 1, f"{d!r} betikte {r.count(d)} kez (tam 1 olmali)"
     for e, y_ in YOL_TASI:
         r = r.replace(e, y_)
     assert "/tmp/" not in r, "betikte tasinmamis /tmp yolu var (YOL_TASI guncellenmeli)"
-    return r if r.endswith("\n") else r + "\n"
+    envb = {"HALKA_DUZELT": "1", **{k: ifade_uygula(v, girdi, {}) for k, v in env.items()}}
+    ifade_uygula(r, girdi, envb)                                       # taninmayan ifade burada AssertionError
+    return dict(sablon=r if r.endswith("\n") else r + "\n", girdi=girdi, adim_env=env)
 
 
 def _sahte_ortam():
@@ -122,12 +199,16 @@ def _sahte_ortam():
         for a in SAHTE_ARAC:
             (d / a).write_text(f'#!/bin/sh\necho "{a}" >> "{_TD}/ag_cagri"\nexit 97\n', encoding="utf-8")
             (d / a).chmod(0o755)
-        (d / "sitecustomize.py").write_text(
+        (d / "sitecustomize.py").write_text(                          # alt surec python'unda ag kapali (inceleme 2. tur DUSUK 7)
             "import socket\n"
-            "def _y(*a, **k):\n"
-            f"    open({str(_TD / 'ag_cagri')!r}, 'a').write('python_socket\\n')\n"
-            "    raise OSError('ag yok (test)')\n"
-            "socket.socket.connect = _y\nsocket.create_connection = _y\n", encoding="utf-8")
+            "def _k(ad):\n"
+            "    def _y(*a, **k):\n"
+            f"        open({str(_TD / 'ag_cagri')!r}, 'a').write(ad + '\\n')\n"
+            "        raise OSError('ag yok (test)')\n"
+            "    return _y\n"
+            "socket.socket.connect = _k('py_connect'); socket.socket.connect_ex = _k('py_connect_ex')\n"
+            "socket.create_connection = _k('py_create_connection'); socket.getaddrinfo = _k('py_getaddrinfo')\n"
+            "socket.gethostbyname = _k('py_gethostbyname')\n", encoding="utf-8")
         # rclone lsf --dirs-only: her klasor "AD/" satiri (rclone belgesi); copy SRC DST --include KISISEL.json: DST/KISISEL.json.
         # Yalniz beklenen yolda calisir; baska her cagri cikis 3 (betik "OKUMA klasoru yok" / "KISISEL.json yok" ile durur).
         (d / "rclone").write_text(
@@ -157,30 +238,37 @@ def _kisisel(ist, lid):
     return {"receipt_id": int(SAHTE_RECEIPT), "kalemler": [{"listing_id": int(lid), "sku": "SAHTE", "varyasyon": var}]}
 
 
-def _bash(betik_yolu, ist, lid):
-    """ist = (Format, Color, Size, cift, alanlar, mod, receipt_verili, isim_duzen) -> (kabul, GITHUB_ENV ciktilari)."""
+def _bash(b, ist, lid):
+    """b = yml_kapi_betigi(...); ist = (Format, Color, Size, cift, alanlar, mod, receipt_verili, isim_duzen) -> (kabul, GITHUB_ENV ciktilari).
+    ${{ }} ifadeleri GitHub gibi kosudan ONCE metne yazilir (sahte baglam: bu kosunun girdileri)."""
     F, C, S, cift, alanlar, mod, rcp, id_ = ist
     rd = Path(tempfile.mkdtemp(dir=_TD))
+    girdi = {**b["girdi"], "mod": mod, "format": F, "renk": renk_kodu(C), "tani": f"{cift}:{KO.olcu_oku(S)}", "isim_duzen": id_,
+             "hedef": "", "receipt": SAHTE_RECEIPT if rcp else ""}
+    adim_env = {k: ifade_uygula(v, girdi, {}) for k, v in b["adim_env"].items()}
+    (rd / "betik.sh").write_text(ifade_uygula(b["sablon"], girdi, {"HALKA_DUZELT": "1", **adim_env}), encoding="utf-8")
     (rd / "K.json").write_text(json.dumps(_kisisel(ist, lid)), encoding="utf-8")
-    (rd / "olay.json").write_text(json.dumps({"inputs": {"receipt": SAHTE_RECEIPT if rcp else ""}}), encoding="utf-8")
+    (rd / "olay.json").write_text(json.dumps({"inputs": {"receipt": girdi["receipt"]}}), encoding="utf-8")
     (rd / "env").write_text("", encoding="utf-8")
     d = _TD / "sahte"
-    env = dict(PATH=f"{d}:{os.environ.get('PATH', '/usr/bin:/bin')}", PYTHONPATH=str(d), HOME=str(rd), LANG="C.UTF-8",
-               GH="", CO=f"{cift}:{KO.olcu_oku(S)}", FMT=F, ID_=id_, RK=renk_kodu(C), MOD=mod, SIPARIS_IZ_ANAHTARI="",
-               GITHUB_EVENT_PATH=str(rd / "olay.json"), GITHUB_ENV=str(rd / "env"),
+    env = dict(PATH=f"{d}:{os.environ.get('PATH', '/usr/bin:/bin')}", PYTHONPATH=str(d), HOME=str(rd), LANG="C.UTF-8", HALKA_DUZELT="1",
+               **adim_env, GITHUB_EVENT_PATH=str(rd / "olay.json"), GITHUB_ENV=str(rd / "env"),
                O4_TG=str(rd / "g"), O4_PY=sys.executable, O4_RECEIPT=SAHTE_RECEIPT, O4_KISISEL=str(rd / "K.json"))
-    r = subprocess.run(["bash", "--noprofile", "--norc", "-e", str(betik_yolu)], env=env, cwd=str(KOK), stdin=subprocess.DEVNULL,
+    r = subprocess.run(["bash", "--noprofile", "--norc", "-e", str(rd / "betik.sh")], env=env, cwd=str(KOK), stdin=subprocess.DEVNULL,
                        capture_output=True, text=True, timeout=120)
-    ge = dict(x.split("=", 1) for x in (rd / "env").read_text(encoding="utf-8").splitlines() if "=" in x)
+    try:
+        ge = github_env_oku((rd / "env").read_text(encoding="utf-8"))
+    except AssertionError:
+        ge = None                                                      # bozuk GITHUB_ENV: GitHub adimi FAIL eder
     shutil.rmtree(rd, ignore_errors=True)
-    return (r.returncode == 0, ge if r.returncode == 0 else {})
+    ok = r.returncode == 0 and ge is not None
+    return (ok, ge if ok else {})
 
 
 def kapi_hazirla(metin, istekler, ciftler):
     """istekler: {ist} -> _KAPI[(metin, ist)] = (kabul, ciktilar) (bash; paralel, onbellekli)."""
     if metin not in _BETIK:
-        _BETIK[metin] = _TD / f"betik{len(_BETIK)}.sh"
-        _BETIK[metin].write_text(yml_kapi_betigi(metin), encoding="utf-8")
+        _BETIK[metin] = yml_kapi_betigi(metin)
     _sahte_ortam()
     yeni = sorted({x for x in istekler if (metin, x) not in _KAPI})
     with ThreadPoolExecutor(max_workers=8) as ex:
@@ -238,6 +326,18 @@ YML_MUTASYON = (                                                       # (ad, ym
      "yml kapi betigi okunamadi"),
     ("isim_duzen A / B kisiti yok", '[ "$FMT" = "Digital, No Names" ] || { echo "::error::isim_duzen A / B yalniz Digital, No Names"; exit 1; }', 'true',
      "isim_duzen A, Personalized Print"),
+    # O4 inceleme 2. tur (YUKSEK 1-2, ORTA 3, DUSUK 5)
+    ("${{ }} ile Personalized Print dijitale", '          echo "ISIM_DUZEN=${ID_:-}"',
+     '          case \'${{ inputs.format }}\' in "Personalized Print") TT=dijital;; esac\n          echo "ISIM_DUZEN=${ID_:-}"', "TESLIM_TUR 'dijital'"),
+    ("taninmayan ifade", '          echo "ISIM_DUZEN=${ID_:-}"', '          X=\'${{ github.event.inputs.format }}\'\n          echo "ISIM_DUZEN=${ID_:-}"',
+     "yml kapi betigi okunamadi"),
+    ("heredoc ile RENK ezme (son yazim)", 'echo "RENK=$RK" >> "$GITHUB_ENV"',
+     'echo "RENK=$RK" >> "$GITHUB_ENV"; [ "$TT" = baski ] || printf \'RENK<<E\\nPURE_WHITE\\nE\\n\' >> "$GITHUB_ENV"', "yml cikti RENK"),
+    ("sonraki adim TESLIM_TUR ezme", 'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',
+     'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"; echo "TESLIM_TUR=dijital" >> "$GITHUB_ENV"', "yml kapi betigi okunamadi"),
+    ("is kosulu && false", "if: ${{ inputs.mod == 'siparis_v2' ||", "if: ${{ false && inputs.mod == 'siparis_v2' ||", "yml kapi betigi okunamadi"),
+    ("adima working-directory", '      - name: Girdi (KISISEL.json) + maske\n', '      - name: Girdi (KISISEL.json) + maske\n        working-directory: scripts\n',
+     "yml kapi betigi okunamadi"),
     ("pw_ornek PURE_WHITE sarti yok", '[ "${RK:-}" = "PURE_WHITE" ] || { echo "::error::pw_ornek yalniz PURE_WHITE"; exit 1; }', 'true', "pw_ornek MB"),
 )
 V2_KARAR = {"MIDNIGHT_BLUE": "hepsi", "PURE_WHITE": "baski"}         # Serdar 4 Ara Secenek A (SIPARIS_DERSLER test kapisi "Yol ve renk")
@@ -401,7 +501,7 @@ SONUC = []
 def kur_kapilari(K):
     """varyasyon_adlari_kur.py kapilari (inceleme E ORTA 5): sahte 78 ilanlik ENVANTER (musteri verisi yok) ile bilinen PASS + FAIL."""
     import varyasyon_adlari_kur as VK
-    td = Path(tempfile.mkdtemp())
+    td = Path(tempfile.mkdtemp(dir=_TD))
     SUT = list(VK.SUTUN)
     def yaz(satir, ad="ENVANTER.csv", ozet=None):
         d = td / str(len(list(td.iterdir()))); d.mkdir()
@@ -472,16 +572,21 @@ def main():
     v = copy.deepcopy(veri); v["aileler"].setdefault("kupa", {}).setdefault("kisisel_alanlar", []).append("Gift note")
     t("D bilinen FAIL kupa alani", any("kupa" in x for x in farklar(v, K)))
     S8 = "8×10″ (20×25cm)"
-    ok_mb, ge = kapi(K["yml"], ist_kur("Personalized Print", "Midnight Blue", S8, "CANCER_LEO", hat_alanlari("CANCER_LEO")), K["ciftler"])
-    ok_x, _ = kapi(K["yml"], ist_kur("Personalized Print", "Neon Pink", S8, "CANCER_LEO", hat_alanlari("CANCER_LEO")), K["ciftler"])
+    try:
+        ok_mb, ge = kapi(K["yml"], ist_kur("Personalized Print", "Midnight Blue", S8, "CANCER_LEO", hat_alanlari("CANCER_LEO")), K["ciftler"])
+        ok_x, _ = kapi(K["yml"], ist_kur("Personalized Print", "Neon Pink", S8, "CANCER_LEO", hat_alanlari("CANCER_LEO")), K["ciftler"])
+    except AssertionError as e:                                        # yml bicimi bozuk: A zaten FAIL; E de FAIL (cokme degil)
+        ok_mb, ge, ok_x = False, {"hata": str(e)[:200]}, True
     t("E bash kapisi bilinen PASS (Personalized Print MB -> kabul, baski, RENK MIDNIGHT_BLUE) + bilinen FAIL (Neon Pink -> ret)",
       ok_mb and ge.get("TESLIM_TUR") == "baski" and ge.get("RENK") == "MIDNIGHT_BLUE" and not ok_x, f"{ok_mb} {ge} {ok_x}")
     t("G bash kosularinda ag cagrisi yok (sahte arac / socket)", not ag_cagrisi(), " ".join(ag_cagrisi())[:200])
     d = _sahte_ortam()                                                 # G bilinen FAIL: sahte arac ve socket cagrisi yakalanir
     env = dict(PATH=f"{d}:{os.environ.get('PATH', '/usr/bin:/bin')}", PYTHONPATH=str(d))
-    subprocess.run(["bash", "-c", "curl -s http://ornek.invalid || true; python3 -c 'import socket; socket.create_connection((\"ornek.invalid\", 80))' || true"],
-                   env=env, capture_output=True, timeout=60)
-    t("G bilinen FAIL: sahte curl + alt surec socket cagrisi kaydedilir", ag_cagrisi() == ["curl", "python_socket"], " ".join(ag_cagrisi()))
+    py = ("import socket\nfor f in (lambda: socket.create_connection(('ornek.invalid', 80)), lambda: socket.socket().connect_ex(('192.0.2.1', 80)),\n"
+          "          lambda: socket.getaddrinfo('ornek.invalid', 80)):\n    try:\n        f()\n    except OSError:\n        pass\n")
+    subprocess.run(["bash", "-c", 'curl -s http://ornek.invalid || true; python3 -c "$0" || true', py], env=env, capture_output=True, timeout=60)
+    t("G bilinen FAIL: sahte curl + alt surec create_connection / connect_ex / getaddrinfo kaydedilir",
+      ag_cagrisi() == ["curl", "py_create_connection", "py_connect_ex", "py_getaddrinfo"], " ".join(ag_cagrisi()))
     kur_kapilari(K)
     for ad, s, e in SONUC:
         print(s, ad, e)
