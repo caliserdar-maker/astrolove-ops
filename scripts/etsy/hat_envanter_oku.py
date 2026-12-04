@@ -20,8 +20,12 @@ from etsy_common import Etsy, TokenStore, mask  # noqa: E402
 
 KOK = pathlib.Path(__file__).resolve().parents[2]
 PARTI = 50
-SUTUN = ["aile", "aile_kaynak", "listing_id", "sku", "Format", "Color", "Size", "diger_ozellikler", "kisisel_alanlar", "kisisel_ayrinti",
-         "is_personalizable", "personalization_is_required", "urun_acik"]
+SUTUN = ["aile", "aile_kaynak", "listing_id", "sku", "Format", "Color", "Size", "ozellik_ham", "diger_ozellikler", "kisisel_alanlar",
+         "kisisel_ayrinti", "kisisel_uyari", "is_personalizable", "personalization_is_required", "urun_acik"]
+# Inceleme 4 Ara YUKSEK 1.1: renk ozelligi Etsy'de property 200 "Primary color" (fiyat_sku_denetim.py:65) ya da ozel "Color" olabilir; hangisi
+# oldugu OLCULMEDI. Sutun eslemesi ad VE property_id ile; ham ad + id her satirda ozellik_ham'da AYNEN (receipt'teki formatted_name ile
+# iliskisi bu olcumun disinda: varsayim raporda).
+ESLE = dict(Format=dict(ad={"Format"}, pid=set()), Color=dict(ad={"Color", "Primary color"}, pid={200}), Size=dict(ad={"Size"}, pid=set()))
 SKU_ONEK = (("KUPA", "kupa"), ("BY-", "by"), ("BY_", "by"), ("ORN", "ornament"), ("YD", "yd"), ("POD", "poster"))
 BASLIK = (("ornament", "ornament"), ("mug", "kupa"), ("1st anniversary", "yd"), ("first anniversary", "yd"), ("paper anniversary", "by"),
           ("our first year", "by"), ("poster", "poster"), ("print", "poster"))
@@ -58,22 +62,29 @@ def soru_ozet(q):
 
 def urun_satirlari(lid, aile, kaynak, ilan, inv, sorular):
     alanlar = [soru_ozet(q) for q in sorular]
+    uyari = "kisisellestirme acik, soru listesi bos" if ilan.get("is_personalizable") and not alanlar else ""   # inceleme 1.5
     ad_s = " | ".join(str(a) for a, _ in alanlar)
     ayr_s = json.dumps([dict(ad=a, **y) for a, y in alanlar], ensure_ascii=False)
     satir = []
     for p in inv.get("products") or []:
-        oz = {}
+        oz, ham, sut = {}, [], {k: "" for k in ESLE}
         for v in p.get("property_values") or []:
-            oz[str(v.get("property_name"))] = "/".join(str(x) for x in (v.get("values") or []))
+            ad, pid, deg = str(v.get("property_name")), v.get("property_id"), "/".join(str(x) for x in (v.get("values") or []))
+            ham.append(f"{ad}[{pid}]={deg}")
+            hedef = next((k for k, e in ESLE.items() if ad in e["ad"] or pid in e["pid"]), None)
+            if hedef and not sut[hedef]:
+                sut[hedef] = deg
+            else:
+                oz[ad] = deg
         acik = any(o.get("is_enabled") for o in (p.get("offerings") or []))
-        satir.append(dict(aile=aile, aile_kaynak=kaynak, listing_id=lid, sku=p.get("sku") or "", Format=oz.pop("Format", ""),
-                          Color=oz.pop("Color", ""), Size=oz.pop("Size", ""),
+        satir.append(dict(aile=aile, aile_kaynak=kaynak, listing_id=lid, sku=p.get("sku") or "", **sut, ozellik_ham=" ; ".join(ham),
                           diger_ozellikler=" ; ".join(f"{k}={v}" for k, v in sorted(oz.items())), kisisel_alanlar=ad_s, kisisel_ayrinti=ayr_s,
+                          kisisel_uyari=uyari,
                           is_personalizable=ilan.get("is_personalizable"), personalization_is_required=ilan.get("personalization_is_required"),
                           urun_acik=acik))
     if not satir:                                                   # varyasyonsuz ilan: tek satir
-        satir.append(dict(aile=aile, aile_kaynak=kaynak, listing_id=lid, sku="", Format="", Color="", Size="", diger_ozellikler="",
-                          kisisel_alanlar=ad_s, kisisel_ayrinti=ayr_s, is_personalizable=ilan.get("is_personalizable"),
+        satir.append(dict(aile=aile, aile_kaynak=kaynak, listing_id=lid, sku="", Format="", Color="", Size="", ozellik_ham="", diger_ozellikler="",
+                          kisisel_alanlar=ad_s, kisisel_ayrinti=ayr_s, kisisel_uyari=uyari, is_personalizable=ilan.get("is_personalizable"),
                           personalization_is_required=ilan.get("personalization_is_required"), urun_acik=""))
     return satir
 
@@ -82,20 +93,24 @@ def aktif_ilanlar(api, shop):
     ilanlar, ofs = [], 0
     while True:
         d = api.get(f"/shops/{shop}/listings", params={"state": "active", "limit": 100, "offset": ofs}) or {}
+        if not isinstance(d.get("count"), int):                        # inceleme 1.2: count yoksa kapi acik kalmasin
+            raise SystemExit("DUR: aktif ilan yanitinda count yok")
         r = d.get("results") or []
         ilanlar += r
         ofs += len(r)
-        if not r or ofs >= int(d.get("count") or 0):
+        if not r or ofs >= d["count"]:
             break
-    if len(ilanlar) != int(d.get("count") or len(ilanlar)):
-        raise SystemExit(f"DUR: aktif ilan sayisi tutmuyor ({len(ilanlar)} != {d.get('count')})")
+    tekil = {str(x.get("listing_id")) for x in ilanlar}
+    if len(ilanlar) != d["count"] or len(tekil) != d["count"]:
+        raise SystemExit(f"DUR: aktif ilan sayisi tutmuyor ({len(ilanlar)} / tekil {len(tekil)} != {d['count']})")
     if any(str(x.get("state")) != "active" for x in ilanlar):
         raise SystemExit("DUR: aktif disi ilan dondu")
     return ilanlar
 
 
-def yaz(out, satirlar):
-    with open(out / "ENVANTER.csv", "w", encoding="utf-8", newline="") as f:
+def yaz(out, satirlar, ad="ENVANTER_YARIM.csv"):
+    """Inceleme 1.3: parti sonunda YARIM ad; yalniz tum partiler bitince ENVANTER.csv (yarim kosu tam veriyi ezmez)."""
+    with open(out / ad, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=SUTUN)
         w.writeheader()
         w.writerows(satirlar)
@@ -120,9 +135,13 @@ def oku(api, shop, out, parti=PARTI):
         yaz(out, satirlar)
         print(f"parti {pi}/{len(partiler)}: ilan {bitti}/{len(ilanlar)} | satir {len(satirlar)} | istek {api.calls} | kota {api.remaining}",
               flush=True)
-    oz = dict(ilan=len(ilanlar), satir=len(satirlar), aile={}, ozellik_adlari=sorted({k for s in satirlar for k in ("Format", "Color", "Size")
-                                                                                    if s[k]}),
+    yaz(out, satirlar, "ENVANTER.csv")
+    (out / "ENVANTER_YARIM.csv").unlink(missing_ok=True)
+    oz = dict(tam=True, ilan=len(ilanlar), satir=len(satirlar), aile={},
+              ham_ozellik_adlari=sorted({p.split("=", 1)[0] for s in satirlar for p in s["ozellik_ham"].split(" ; ") if p}),
               diger_ozellik_adlari=sorted({p.split("=", 1)[0] for s in satirlar for p in s["diger_ozellikler"].split(" ; ") if p}),
+              kisisel_uyari=sum(1 for s in satirlar if s["kisisel_uyari"]),
+              poster_eksik_sutun=sum(1 for s in satirlar if s["aile"] == "poster" and not (s["Format"] and s["Color"] and s["Size"])),
               istek=api.calls, kota=api.remaining)
     for s in satirlar:
         a = oz["aile"].setdefault(s["aile"], dict(ilan=set(), satir=0))

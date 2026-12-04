@@ -61,8 +61,8 @@ class Y:
         return self._j
 
 
-def pv(ad, v):
-    return {"property_id": 1, "property_name": ad, "value_ids": [1], "values": [v]}
+def pv(ad, v, pid=1):
+    return {"property_id": pid, "property_name": ad, "value_ids": [1], "values": [v]}
 
 
 POSTER = sorted(H.ids_oku("pod78_ids.csv"))[0]          # gercek poster ilan no (depo verisi) -> aile poster
@@ -74,6 +74,7 @@ class Sahte:
         self.ilan = [{"listing_id": int(POSTER), "state": durum, "title": "x", "skus": []}] + \
                     [{"listing_id": 9000000000 + i, "state": durum, "title": "Zodiac Couple Mug", "skus": []} for i in range(1, n)]
         self.say = None
+        self.count_yok = self.tekrar = False
 
     def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
         yol = url[len(EC.API):]
@@ -83,10 +84,14 @@ class Sahte:
         if re.fullmatch(r"/shops/1/listings", yol):
             o, lim = int(params["offset"]), int(params["limit"])
             j = {"count": self.say if self.say is not None else len(self.ilan), "results": self.ilan[o:o + lim]}
+            if self.tekrar:
+                j["results"] = j["results"][:1] * len(j["results"])
+            if self.count_yok:
+                j.pop("count")
         elif re.fullmatch(r"/listings/\d+/inventory", yol):
             lid = yol.split("/")[2]
             if lid == POSTER:
-                pr = [{"sku": f"P-{f}", "property_values": [pv("Format", f), pv("Color", "Pure White"), pv("Size", "11×14″ (28×36cm)")],
+                pr = [{"sku": f"P-{f}", "property_values": [pv("Format", f, 514), pv("Primary color", "Pure White", 200), pv("Size", "11×14″ (28×36cm)", 100)],
                        "offerings": [{"is_enabled": True}]} for f in ("Personalized Print", "Digital, No Names")]
             else:
                 pr = [{"sku": "KUPA-11", "property_values": [pv("Style", "Orchard")], "offerings": [{"is_enabled": False}]}]
@@ -132,7 +137,10 @@ def t_pass():
     assert oz["ilan"] == 3 and oz["aile"]["poster"] == {"ilan": 1, "satir": 2} and oz["aile"]["kupa"]["ilan"] == 2, oz
     p = [r for r in s if r["aile"] == "poster"]
     assert [r["Format"] for r in p] == ["Personalized Print", "Digital, No Names"], p
-    assert p[0]["Color"] == "Pure White" and p[0]["Size"] == "11×14″ (28×36cm)", p[0]
+    assert p[0]["Color"] == "Pure White" and p[0]["Size"] == "11×14″ (28×36cm)" and p[0]["diger_ozellikler"] == "", p[0]
+    assert p[0]["ozellik_ham"] == "Format[514]=Personalized Print ; Primary color[200]=Pure White ; Size[100]=11×14″ (28×36cm)", p[0]["ozellik_ham"]
+    assert (td / "ENVANTER.csv").exists() and not (td / "ENVANTER_YARIM.csv").exists()
+    assert json.loads((td / "ENVANTER_OZET.json").read_text(encoding="utf-8"))["tam"] is True
     assert p[0]["kisisel_alanlar"] == "Name under Cancer | Your message", p[0]["kisisel_alanlar"]
     k = [r for r in s if r["aile"] == "kupa"][0]
     assert k["diger_ozellikler"] == "Style=Orchard" and k["aile_kaynak"] == "sku:KUPA" and k["urun_acik"] == "False", k
@@ -147,11 +155,12 @@ def t_parti():
 
 
 def t_kota_dur():
-    F = Sahte(remaining=12)       # 1 sayfa + ilan basina 2 istek: sert taban 10'un altina inmeden DUR
+    F = Sahte(n=5, remaining=16)  # 1 sayfa + ilan basina 2 istek: sert taban 10'un altina inmeden DUR; parti 2 ile ilk parti yazilir
     td = Path(tempfile.mkdtemp())
     with ag(F):
-        dur(lambda: H.oku(api_(), "1", td, 50), "kota")
+        dur(lambda: H.oku(api_(), "1", td, 2), "kota")
     assert F.remaining >= EC.KOTA_SINIRI - 1, F.remaining
+    assert (td / "ENVANTER_YARIM.csv").exists() and not (td / "ENVANTER.csv").exists() and not (td / "ENVANTER_OZET.json").exists(),         "yarim kosu ENVANTER.csv / OZET yazmamali"
 
 
 def t_aktif_disi():
@@ -168,6 +177,20 @@ def t_sayi_tutmuyor():
         dur(lambda: H.oku(api_(), "1", td, 50), "tutmuyor")
 
 
+def t_count_yok():
+    F = Sahte(); F.count_yok = True
+    td = Path(tempfile.mkdtemp())
+    with ag(F):
+        dur(lambda: H.oku(api_(), "1", td, 50), "count yok")
+
+
+def t_tekrar():
+    F = Sahte(); F.tekrar = True
+    td = Path(tempfile.mkdtemp())
+    with ag(F):
+        dur(lambda: H.oku(api_(), "1", td, 50), "tutmuyor")
+
+
 def t_aile():
     assert H.aile_bul("1", ["BY-CAN_LIB-STARLI-P"], "", set(), set()) == ("by", "sku:BY-")
     assert H.aile_bul("1", [], "Christmas Ornament", set(), set()) == ("ornament", "baslik:ornament")
@@ -177,7 +200,7 @@ def t_aile():
 for ad, f in [("A bilinen PASS: aile, Format/Color/Size aynen, alan adlari aynen, yalniz GET, receipt yok", t_pass),
               ("B parti=2 ile 5 ilan eksiksiz", t_parti), ("C bilinen FAIL: kota sert taban DUR", t_kota_dur),
               ("D bilinen FAIL: aktif disi ilan DUR", t_aktif_disi), ("E bilinen FAIL: sayi tutmuyor DUR", t_sayi_tutmuyor),
-              ("F aile siniflama", t_aile)]:
+              ("F aile siniflama", t_aile), ("G bilinen FAIL: count yok DUR", t_count_yok), ("H bilinen FAIL: tekrar eden ilan DUR", t_tekrar)]:
     t(ad, f)
 for ad, s, e in SONUC:
     print(s, ad, e)
