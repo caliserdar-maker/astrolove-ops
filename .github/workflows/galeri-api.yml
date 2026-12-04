@@ -165,8 +165,16 @@ jobs:
           [ -f _work/PILOT_RAPOR.json ] && args+=(--pilot-rapor _work/PILOT_RAPOR.json --pilot-onay "$PO")
           if [ "$KURU" = true ]; then args+=(--kuru)
           else args+=(--confirm GALERI_API --plan _work/PLAN_GALERI_API.json --plan-damga "$PD" --azami-ilan "${AI:-0}"); fi
-          python3 scripts/galeri_yeni_altin/galeri_api.py "${args[@]}" 2>&1 | tee _work/kosu.log
-          echo "KOD=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
+          # Iptal (DUSUK-4): sinyal adim kabuguna gelir; bash on plandaki cocuga iletmez. Betik arka planda, kabuk SIGINT / SIGTERM'i
+          # betige SIGTERM olarak iletir (arka plan isi SIGINT'i yok sayar) ve betigin bitmesini bekler (betik YARIM kaydini yazip cikar).
+          python3 scripts/galeri_yeni_altin/galeri_api.py "${args[@]}" > _work/kosu.log 2>&1 &
+          P=$!
+          trap 'kill -TERM "$P" 2>/dev/null' INT TERM
+          tail -n +1 -f --pid="$P" _work/kosu.log &
+          wait "$P"; RC=$?
+          while kill -0 "$P" 2>/dev/null; do wait "$P"; RC=$?; done
+          wait
+          echo "KOD=$RC" >> "$GITHUB_ENV"
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |

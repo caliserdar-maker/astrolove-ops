@@ -242,7 +242,36 @@ def main():
 
     # --- betik adimi (sahte betik) + cikti adimi
     kos_metin = A["Galeri yeni altin (API)"]
-    kontrol("betik adimi: set +e -o pipefail + PIPESTATUS", kos_metin.startswith("set +e -o pipefail") and "PIPESTATUS[0]" in kos_metin)
+    kontrol("betik adimi: set +e, betik arka planda, sinyal iletimi (trap), KOD = betik cikisi", kos_metin.startswith("set +e")
+            and "trap 'kill -TERM \"$P\"" in kos_metin and 'echo "KOD=$RC"' in kos_metin)
+    # iptal: adim kabuguna SIGINT (Actions iptali) -> betige SIGTERM iletilir, kabuk betigi bekler, KOD = betik cikisi, log tam
+    import signal as _sg, time as _tm
+    tmp = Path(tempfile.mkdtemp(prefix="gak_")); kur(tmp); c = calisma(tmp)
+    (c / "_out").mkdir(); (c / "_work").mkdir()
+    sahte = tmp / "sahte_uzun.py"
+    sahte.write_text("import signal, sys, time, pathlib\n"
+                     "def h(n, f):\n    pathlib.Path(%r).write_text(f'sinyal {n}')\n    print('YARIM kaydi yazildi', flush=True); sys.exit(3)\n"
+                     "signal.signal(signal.SIGTERM, h); signal.signal(signal.SIGINT, h)\n"
+                     "print('basladi', flush=True); pathlib.Path(%r).write_text('1')\n"
+                     "time.sleep(30); sys.exit(0)\n" % (str(tmp / "sinyal.txt"), str(tmp / "basladi.txt")))
+    m = kos_metin.replace("python3 scripts/galeri_yeni_altin/galeri_api.py", f"python3 {sahte}")
+    ge = tmp / "github_env"; ge.touch()
+    env = {"PATH": f"{tmp / 'bin'}:{os.environ['PATH']}", "HOME": str(tmp / "home"), "GITHUB_ENV": str(ge), "O": "gdrive:X", "K": "555",
+           "KURU": "true", "IL": IL, "TK": "", "PD": "", "AI": "0", "PO": "", "KILIT_T0": "1"}
+    pr = subprocess.Popen(["bash", "-e", "-c", m], cwd=c, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    for _ in range(100):
+        if (tmp / "basladi.txt").exists():
+            break
+        _tm.sleep(0.1)
+    _tm.sleep(0.3); pr.send_signal(_sg.SIGINT)
+    try:
+        out, err = pr.communicate(timeout=20); rc = pr.returncode
+    except subprocess.TimeoutExpired:
+        pr.kill(); out, err = pr.communicate(); rc = "zaman asimi"
+    kontrol("iptal: kabuga SIGINT -> betige SIGTERM, kabuk betigi bekler, KOD=3, log tam",
+            (tmp / "sinyal.txt").exists() and (tmp / "sinyal.txt").read_text() == f"sinyal {int(_sg.SIGTERM)}"
+            and "KOD=3" in ge.read_text() and "YARIM kaydi yazildi" in (c / "_work" / "kosu.log").read_text(),
+            (rc, (tmp / "sinyal.txt").read_text() if (tmp / "sinyal.txt").exists() else "sinyal yok", ge.read_text(), out[-200:], err[-200:]))
     for ad, env, kod, bek_arg in (
         ("kuru", dict(KURU="true", PD="", IL=IL, TK="", AI="0", KILIT_T0="1700000000"), 0, ["--t0", "1700000000", "--azami-dk", "60", "--kuru"]),
         ("yazim (pilotlu)", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="", AI="3", KILIT_T0="1700000000", PO="333"), 1,

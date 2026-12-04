@@ -152,6 +152,7 @@ class Sahte:
         self.bag_eskiye_sil = None    # (n, renk): n. basarili silmeden sonra o rengin bagi ilk (eski) gorseline doner (beklenmeyen)
         self.kesinti_sil = 0          # n. DELETE cagrisinda KeyboardInterrupt (is akisi iptali / SIGINT)
         self.kesinti_get = 0          # n. GET cagrisinda KeyboardInterrupt
+        self.kesinti_yukle = 0        # n. gorsel yuklemesi Etsy'de olusur, yanit gelmeden KeyboardInterrupt
         self._sil_n = self._sil_ok = self._get_n = 0
         self._var0 = {}
 
@@ -261,6 +262,8 @@ class Sahte:
             self._yerlestir(lid, x, 1 if self.yukleme_bas else int(data.get("rank") or len(L["images"]) + 1))
             if self.bag_dus:
                 L["var"] = []
+            if self.kesinti_yukle and self._yukle_n == self.kesinti_yukle:
+                raise KeyboardInterrupt
             return dict(listing_image_id=iid)
         iid = int(files["listing_image_id"][1]); r = int(files["rank"][1]); alt = files.get("alt_text", (None, None))[1]
         self.sira_postlari.append((lid, iid, r)); self._kayik = False
@@ -609,10 +612,6 @@ def senaryolar(M, rapor=True):
         L = D.api.L[ILAN[0][0]]; u = f"cdn://{L['images'][5]['id']}"; D.api.cdn[u] = bozuk(D.api.cdn[u])
     fail_once("FAIL kuru ESKI ICERIK: eski W06 kendi MSE > 60: HATA, plana girmez", eski_bozuk, kuru_da=True)
 
-    def ayni_kart(D):
-        p = D.dosya / f"OFIS/GALERI_YENI_ALTIN/{ILAN[0][1]}/46243503818_1/yeni/{ILAN[0][1]}_W10_WP_YENI_TUM_ALTIN.jpg"
-        p.write_bytes(jpg(ILAN[0][1], "W11_CI", "yeni"))
-    fail_once("FAIL yerel kartlar birbirinden farkli degil: HATA", ayni_kart, kuru_da=True)
 
     def sha_boz(D):
         p = D.dosya / f"OFIS/GALERI_YENI_ALTIN/{ILAN[0][1]}/46243503818_1/yeni/{ILAN[0][1]}_W07_MB_YENI_TUM_ALTIN.jpg"
@@ -637,6 +636,17 @@ def senaryolar(M, rapor=True):
     fail_once("FAIL W11 boyutu kaynaktan farkli (sha dogru): HATA (DUSUK-2)",
               lambda D: csv_degis(D, lambda r: r.update(boyut_bayt=str(int(r["boyut_bayt"]) + 1)) if r["kart"] == "W11_CI" else None),
               kuru_da=True)
+    def ayni_kart(D):   # W10 dosyasi W11 ile ayni (kaynak sha / boyut da ona gore: yalniz yerel fark kapisi yakalamali)
+        p = D.dosya / f"OFIS/GALERI_YENI_ALTIN/{ILAN[0][1]}/46243503818_1/yeni/{ILAN[0][1]}_W10_WP_YENI_TUM_ALTIN.jpg"
+        b = jpg(ILAN[0][1], "W11_CI", "yeni"); p.write_bytes(b)
+        csv_degis(D, lambda r: r.update(sha256=hashlib.sha256(b).hexdigest(), boyut_bayt=str(len(b))) if r["kart"] == "W10_WP" else None)
+    fail_once("FAIL yerel kartlar birbirinden farkli degil: HATA", ayni_kart, kuru_da=True)
+    D = Duzen(M, [ILAN[0]]); csv_degis(D, lambda r: r.update(boyut_bayt="12a"))
+    try:
+        D.kuru(ILAN[0][0]); r = "gecti"
+    except SystemExit as e:
+        r = str(e.code)
+    kk("FAIL kaynak boyut_bayt bicimi bozuk -> DUR (kosu baslamaz)", r.startswith("DUR: kaynak satiri") and D.api.calls == 0, r)
     D = Duzen(M, [ILAN[0]]); csv_degis(D, lambda r: r.update(drive_id="kotu/id"))
     try:
         D.kuru(ILAN[0][0]); r = "gecti"
@@ -1000,7 +1010,71 @@ def senaryolar(M, rapor=True):
     rc, R = D.yaz(ILAN[0][0])
     kk("DUSUK-4: yazimdan once (okumada) kesinti -> KALAN, YARIM kaydi yok, yazim yok", dur_of(R, ILAN[0][0])["durum"] == "KALAN"
        and not (D.durum / "YARIM").exists() and not D.api.yazimlar, dur_of(R, ILAN[0][0]))
+    D = Duzen(M, [ILAN[0]]); D.kuru(ILAN[0][0]); D.api.kesinti_yukle = 1
+    rc, R = D.yaz(ILAN[0][0])
+    kk("DUSUK-4: ilk yukleme Etsy'de olustu, yanitsiz kesinti -> YARIM (KALAN degil)", dur_of(R, ILAN[0][0])["durum"] == "YARIM"
+       and (D.durum / "YARIM" / f"{ILAN[0][0]}.json").is_file(), dur_of(R, ILAN[0][0]))
+    # eslesme (yukleme sonrasi icerik) birim: ayirt etme kosullari ayri ayri
+    for ad, yeni, w08, ok_bek in (("PASS kendi 4, ikinci 2304", z(102), z(150), True),
+                                  ("FAIL pay yetersiz (kendi 4, ikinci 40: oran 10, pay 36)", z(102), z(102 + 40 ** 0.5), False),
+                                  ("FAIL oran yetersiz (kendi 16, ikinci 70: pay 54, oran 4,4)", z(104), z(104 + 70 ** 0.5), False)):
+        es, ea = M.eslesme({1: yeni}, {"W07_MB": z(100), "W08_DB": w08}, {1: "W07_MB"})
+        kk(f"eslesme birim: {ad}", (not es) == ok_bek, (es, ea))
+    # dosya = plan: iki katman ayri ayri (kaynak sha zorunlu oldugundan katmanlar yalniz dogrudan sinanir)
+    D = Duzen(M, [ILAN[0]]); D.kuru(ILAN[0][0]); asil_dk = M.dosya_kapisi
+
+    def dk_kacak(d, dd):   # 1. katman kacagi: dosya kapisi baska sha dondurur (plandan farkli)
+        s_, dos_, y_ = asil_dk(d, dd); dos_ = copy.deepcopy(dos_); dos_["W07_MB"]["sha256"] = "0" * 64; return s_, dos_, y_
+    M.dosya_kapisi = dk_kacak
+    try:
+        rc, R = D.yaz(ILAN[0][0])
+    finally:
+        M.dosya_kapisi = asil_dk
+    kk("FAIL dosya kapisi plandan farkli sha (katman 1): HATA, yazim yok", dur_of(R, ILAN[0][0])["durum"] == "HATA" and not D.api.yazimlar,
+       dur_of(R, ILAN[0][0]))
+    D = Duzen(M, [ILAN[0]]); D.kuru(ILAN[0][0])
+    gd = copy.deepcopy(json.loads((D.d / "PLAN.json").read_text())["girdiler"][ILAN[0][0]]); gd["dosyalar"]["W08_DB"]["sha256"] = "1" * 64
+    idir = D.out / "ilanlar" / f"{ILAN[0][0]}_{ILAN[0][1]}"
+    R1 = M.yaz_ilan(D.api, SHOP, ILAN[0][0], gd, str(D.dosya), idir, "")
+    kk("FAIL yazim aninda yerel dosya sha plandan farkli (katman 2): yukleme yok, HATA", R1["sonuc"] == "HATA" and not R1["yazildi"]
+       and not D.api.yazimlar, R1)
+    # BITTI: state ve dosyalar (O-1: kart duzeltilip kaynak degisince ZATEN degil)
+    D, rc0, R0, rc, R = tek_basari(*ILAN[0]); D.api.L[ILAN[0][0]]["state"] = "draft"
+    rc2, R2 = D.kuru(ILAN[0][0])
+    kk("FAIL BITTI birebir ama state draft: HATA, ZATEN degil", dur_of(R2, ILAN[0][0])["durum"] == "HATA", dur_of(R2, ILAN[0][0]))
+    D, rc0, R0, rc, R = tek_basari(*ILAN[0])
+    p10 = D.dosya / f"OFIS/GALERI_YENI_ALTIN/{ILAN[0][1]}/46243503818_1/yeni/{ILAN[0][1]}_W10_WP_YENI_TUM_ALTIN.jpg"
+    b10 = yeniden_kodla(p10.read_bytes(), 80); p10.write_bytes(b10)
+    csv_degis(D, lambda r: r.update(sha256=hashlib.sha256(b10).hexdigest(), boyut_bayt=str(len(b10))) if r["kart"] == "W10_WP" else None)
+    rc2, R2 = D.kuru(ILAN[0][0])
+    kk("FAIL O-1: PASS sonrasi W10 duzeltildi (kaynak sha degisti): ZATEN degil, HATA", dur_of(R2, ILAN[0][0])["durum"] == "HATA"
+       and "dosyalar" in " ".join(dur_of(R2, ILAN[0][0])["neden"]), dur_of(R2, ILAN[0][0]))
+    D, rc0, R0, rc, R = tek_basari(*ILAN[0])
+    p10 = D.dosya / f"OFIS/GALERI_YENI_ALTIN/{ILAN[0][1]}/46243503818_1/yeni/{ILAN[0][1]}_W10_WP_YENI_TUM_ALTIN.jpg"
+    p10.write_bytes(yeniden_kodla(p10.read_bytes(), 80))
+    rc2, R2 = D.kuru(ILAN[0][0])
+    kk("FAIL BITTI var ama yerel dosya kaynak sha'dan farkli: HATA (dosya kapisi ZATEN'den once)", dur_of(R2, ILAN[0][0])["durum"] == "HATA"
+       and "sha256" in dur_of(R2, ILAN[0][0])["neden"][0], dur_of(R2, ILAN[0][0]))
+    # main sinyal isleyicisini kurar
+    import etsy_common as E
     import signal
+    D = Duzen(M, [ILAN[0]])
+
+    class TS:
+        def __init__(self, *a): pass
+        def needs_refresh(self): return False
+    eski_e = (E.Etsy, E.TokenStore); eski_h = {x: signal.getsignal(x) for x in (signal.SIGINT, signal.SIGTERM)}
+    E.Etsy, E.TokenStore = (lambda st: D.api), TS
+    os.environ.update(TOKEN_FILE="x", ETSY_SHOP_ID=SHOP)
+    try:
+        M.main(["--kaynak", str(D.kaynak), "--yedek-dir", str(D.yedek), "--dosya-dir", str(D.dosya), "--out", str(D.out),
+                "--ilanlar", ILAN[0][0], "--kuru"])
+        kur_ = signal.getsignal(signal.SIGTERM) == M._sinyal and signal.getsignal(signal.SIGINT) == M._sinyal
+    finally:
+        E.Etsy, E.TokenStore = eski_e
+        for x, h in eski_h.items():
+            signal.signal(x, h)
+    kk("DUSUK-4: main SIGINT ve SIGTERM isleyicisini kurar", kur_)
     eski_h = {x: signal.getsignal(x) for x in (signal.SIGINT, signal.SIGTERM)}
     try:
         M.kesinti_kur()
@@ -1009,7 +1083,7 @@ def senaryolar(M, rapor=True):
             import time as _t; _t.sleep(0.05); r = "kesilmedi"
         except M.Kesinti as e:
             r = f"Kesinti {e}"
-        kk("DUSUK-4: SIGTERM -> Kesinti (main kesinti_kur), sonra ikinci sinyal yok sayilir",
+        kk("DUSUK-4: SIGTERM -> Kesinti (kesinti_kur), sonra ikinci sinyal yok sayilir",
            r.startswith("Kesinti") and signal.getsignal(signal.SIGINT) == signal.SIG_IGN, r)
     finally:
         for x, h in eski_h.items():
@@ -1058,10 +1132,19 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("eski icerik: plana olcum", [("                    girdiler[lid][\"eski_olcum\"] = es_a\n", "")]),
     ("ileri: baglar hedefe dogrulanmadan eski silinmez (ORTA-2)", [("    elif bag_hedef():", "    elif True:")]),
     ("sira_kur kapak korumasi (DUSUK-1)", [("    if not g or g[0].get(\"listing_image_id\") != hid[0]:", "    if False:")]),
-    ("onayli sha256 zorunlu (DUSUK-2)", [("        if not r.get(\"sha256\"):   # Merkez", "        if False:   # Merkez")]),
+    ("onayli sha256 zorunlu (DUSUK-2)", [("        if not r.get(\"sha256\"):   # Merkez 5 Ara DUSUK-2: her kartin onayli sha256'si kaynakta olmali\n"
+                                         "            s.append(f\"{k}: kaynakta onayli sha256 yok\")\n        elif r[\"sha256\"] != h:",
+                                         "        if r.get(\"sha256\") and r[\"sha256\"] != h:")]),
     ("boyut kapisi (DUSUK-2)", [("        if r.get(\"boyut_bayt\") and int(r[\"boyut_bayt\"]) != len(b):", "        if False:")]),
     ("kaynak drive_id bicimi (DUSUK-2)", [("                or not re.fullmatch(r\"([A-Za-z0-9_-]{20,64})?\", r.get(\"drive_id\") or \"\")\n", "")]),
-    ("YARIM kaydi yazilir (DUSUK-4)", [("            yaz_json(yd / f\"{lid}.json\", k)", "            pass")]),
+    ("YARIM kaydi yazilir (DUSUK-4)", [("                yaz_json(yd / f\"{lid}.json\", k)", "                pass")]),
+    ("yazim bayragi kesintiden once (DUSUK-4)", [("            yazildi = True; iz.update(yazildi=True, adim=f\"yukle {k}\")", "            yazildi = True")]),
+    ("main kesinti_kur (DUSUK-4)", [("    a = arg(argv)\n    kesinti_kur()", "    a = arg(argv)")]),
+    ("BITTI state", [("    if c[\"state\"] != \"active\" or b.get(\"state\") != \"active\":", "    if False:")]),
+    ("BITTI dosyalar = onayli kaynak (O-1)", [("    if b.get(\"dosyalar\") != dosyalar:", "    if False:")]),
+    ("dosya kapisi ZATEN'den once (O-1)", [("            if ds:   # dosya kapisi", "            if False:   # dosya kapisi")]),
+    ("kaynak boyut_bayt bicimi", [("                or not re.fullmatch(r\"([1-9][0-9]{0,8})?\", r.get(\"boyut_bayt\") or \"\")):",
+                                   "                ):")]),
     ("YARIM kapisi (DUSUK-4)", [("            if yk and yk.is_file():", "            if False:")]),
     ("kesinti kosuyu durdurur (DUSUK-4)", [("            dur = \"kesinti (SIGINT / SIGTERM); kosu durdu\"", "            pass")]),
     ("kesinti yakalanir (DUSUK-4)", [("    except (KeyboardInterrupt, Kesinti) as e:\n        if iz", "    except ZeroDivisionError as e:\n        if iz")]),
@@ -1082,8 +1165,9 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("state active (eski durum)", [("if c[\"state\"] != \"active\":\n        s.append", "if False:\n        s.append")]),
     ("kart seti kurali", [("if tuple(kartlar) != beklenen_set(cift):", "if False:")]),
     ("canli = plan kapisi", [("or c[\"video\"] != gd[\"video\"] or c[\"state\"] != \"active\":", "and False:")]),
-    ("dosya = plan (iki katman)", [("if gd[\"dosyalar\"] != dos or gd[\"kartlar\"] != kartlar:", "if False:"),
-                                   ("if sha256_b(yol.read_bytes()) != gd[\"dosyalar\"][k][\"sha256\"]:", "if False:")]),
+    ("dosya = plan (katman 1, calistir)", [("if gd[\"dosyalar\"] != dos or gd[\"kartlar\"] != kartlar:", "if False:")]),
+    ("dosya = plan (katman 2, yuklemeden once tum dosyalar)", [("            if sha256_b((Path(dosya_dir) / gd[\"dosyalar\"][k][\"drive_yol\"]).read_bytes()) != gd[\"dosyalar\"][k][\"sha256\"]:",
+                                                               "            if False:")]),
     ("bag once, silme sonra (sira)", [("        v = bag_yaz(api, shop, lid, hb)\n        if b_imza(v) != b_imza(hb):\n            raise Geri(f\"renk bagi",
                                        "        v = hb\n        if b_imza(v) != b_imza(hb):\n            raise Geri(f\"renk bagi")]),
     ("silme sonrasi baglar yeniden", [("            v = bag_yaz(api, shop, lid, hb)\n            if b_imza(v) != b_imza(hb):\n                raise Geri(\"son renk",
@@ -1121,7 +1205,7 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("ileri: baglar hedefe", [("        return dene(\"baglar hedefe\", lambda: v.extend(bag_yaz(api, shop, lid, hb))) and b_imza(v) == b_imza(hb)",
                                "        return False")]),
     ("yazimli HATA DUR", [("                dur = f\"ilan {lid} yazimda HATA (geri alindi); kosu durdu (CLAUDE.md toplu yazim madde 3)\"", "                pass")]),
-    ("CDN yedegi", [("        for k in kartlar:\n            x = rid[KART_RANK[k]]\n            (yd", "        for k in []:\n            x = rid[KART_RANK[k]]\n            (yd")]),
+    ("CDN yedegi", [("        eski = {}\n        for k in kartlar:", "        eski = {}\n        for k in []:")]),
     ("silme belirsizligi (ok404 + galeri okuma)", [("images/{oid}\", ok404=True)", "images/{oid}\")"),
                                                    ("if oid in ids(G.galeri(api, lid)):   # silme olmadi: ret", "if True:")]),
     ("CDN_TEKRAR", [("CDN_TEKRAR, CDN_BEKLE = 6, 5", "CDN_TEKRAR, CDN_BEKLE = 1, 5")]),
