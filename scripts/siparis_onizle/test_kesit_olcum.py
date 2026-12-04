@@ -107,6 +107,16 @@ rc, oz, kes, err = kos(fmt="Digital File", bek="Digital File")
 kontrol("bilinen PASS: Format Digital File (dijital siparis beklentisiyle)", rc == 0 and oz.get("girdi", {}).get("format") == "dijital", f"rc={rc}")
 rc, oz, kes, err = kos(fmt="Digital File")
 kontrol("bilinen FAIL: baski siparisinde Format Digital File", rc == 1 and oz["girdi"].get("format_gecerli") is False)
+# 4 Ara (Serdar): Etsy Format "Personalized Print" = baski (100 MB, kirmizi nokta baski kurali); Print aynen
+rc, oz, kes, err = kos(fmt="Personalized Print", bek="Personalized Print")
+kontrol("bilinen PASS: Format Personalized Print -> baski, sinir 100 MB, kirmizi baski kurali (tum goruntu karar vermez)", rc == 0 and oz.get("PASS") is True
+        and oz["girdi"].get("format") == "baski" and oz.get("teslim", {}).get("sinir_bayt") == 100_000_000
+        and oz.get("kirmizi_nokta", {}).get("tum_goruntu_karar") is False, f"rc={rc} {oz.get('girdi')} {err}")
+rc, oz, kes, err = kos(fmt="Personalized Print", bek="Print")
+kontrol("bilinen FAIL: Etsy Personalized Print, dispatch Print (format_gecerli false)", rc == 1 and oz["girdi"].get("format_gecerli") is False)
+rc, oz, kes, err = kos(nokta=(3300 - 6, 2000), fmt="Personalized Print", bek="Personalized Print")
+kontrol("bilinen FAIL: Personalized Print, sag kenar seridinde kirmizi nokta -> FAIL (baski kurali)", rc == 1 and oz.get("kirmizi_nokta", {}).get("PASS") is False,
+        str(oz.get("kirmizi_nokta", {}).get("sag")))
 # 2 Ara: "Digital, No Names" (Etsy isim / mesaj alanlari yok ya da bos; uretim = burc adlari + standart mesaj; dijital kirmizi nokta karari)
 NN = dict(fmt="Digital, No Names", bek="Digital, No Names", u_isim=("CANCER", "LEO"), u_tag="Two Signs, One Story")
 for ad, al in (("alan yok", []), ("alanlar bos", [dict(ad="Name under Cancer", deger=""), dict(ad="Name under Leo", deger=" "), dict(ad="Your message", deger="")])):

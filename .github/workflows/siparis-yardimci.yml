@@ -2,8 +2,8 @@ name: siparis-yardimci
 # SIPARIS YARDIMCISI (Midnight Blue halka duzeltmesi, 19 Kas 2026; GOREV_CEO_DENETIM_HALKA_KALICI / _2). Etsy istegi YOK.
 #   mod=siparis_v2: GERCEK siparis, MB baski VE dijital (21 Kas); d2b414ee + halka_yama (HALKA_DUZELT=1), uretim + kesit + halka kapilari;
 #     siparisin gizli alt klasorune (V2_<kosu>) yalniz hepsi PASS ise. Girdi: receipt (maskeli; siparis-giris gecis kurali), tani=CIFT:OLCU,
-#     format=Print | Digital File | Digital, No Names (Etsy okumasiyla ayni olmali; No Names 2 Ara: isim = burc adlari, cift ilandan; dijitalde TESLIM_TUR=dijital: 20 MB siniri + olcu basina kodlama, halka_kodla).
-#   4 Ara (Secenek A, Serdar "basla" Merkez uzerinden): siparis_v2 renk girdisi MIDNIGHT_BLUE | PURE_WHITE. PURE_WHITE yalniz Print: onayli 9 Eki PW
+#     format=Print | Personalized Print | Digital File | Digital, No Names (Etsy'deki ad AYNEN, okumasiyla ayni olmali; No Names 2 Ara: isim = burc adlari, cift ilandan; dijitalde TESLIM_TUR=dijital: 20 MB siniri + olcu basina kodlama, halka_kodla).
+#   4 Ara (Secenek A, Serdar "basla" Merkez uzerinden): siparis_v2 renk girdisi MIDNIGHT_BLUE | PURE_WHITE. PURE_WHITE yalniz baski (Print | Personalized Print): onayli 9 Eki PW
 #     uretimi (motor d2b414ee db_pw_uret.py + kapi_db_pw.py, HALKA_DUZELT KAPALI) + pw_duzenle.py (siparis_v2 duzeni) + ayni kesit / kirmizi / onizleme.
 #   mod=pw_ornek: siparis_v2 isinin AYNI adimlari, SAHTE girdi (pw_ornek_girdi.py; TESTA / TESTB; Etsy / receipt YOK) + beyaz zemin kapi olcumu
 #     (pw_ornek_fail.py); cikti gizli Drive ASTROLOVE/TEMP/TEST_PW_ORNEK_<kosu>/.
@@ -19,10 +19,10 @@ on:
       kosular: {description: "kosu_sil: id:tur virgullu (tur: oku | giris | giris_pr | tara | ci)", required: false, default: ""}
       sinir_utc: {description: "kosu_sil: bu siparis isinin baslangici (UTC, 2026-11-18T19:00:00Z); daha eski kosu silinmez", required: false, default: ""}
       receipt: {description: "siparis_v2: Etsy receipt (yalniz rakam; maskelenir, kosu sonra silinir; siparis-giris ile ayni gecis kurali)", required: false, default: ""}
-      format: {description: "beklenen Etsy Format (Print | Digital File | Digital, No Names)", required: false, default: "Print"}
+      format: {description: "beklenen Etsy Format, Etsy'deki ad AYNEN (Print | Personalized Print | Digital File | Digital, No Names)", required: false, default: "Print"}
       uretim_kosu: {description: "kosu_sil: CAPA kosu no (bu siparisin bir kosusu; SIPARIS_IZI ondan okunur)", required: false, default: ""}
       tani: {description: "siparis_v2: CIFT:OLCU (or. CANCER_LEO:11x14)", required: false, default: ""}
-      renk: {description: "siparis_v2 / pw_ornek: MIDNIGHT_BLUE | PURE_WHITE (4 Ara; PURE_WHITE yalniz Print; Etsy Color ile ayni olmali)", required: false, default: "MIDNIGHT_BLUE"}
+      renk: {description: "siparis_v2 / pw_ornek: MIDNIGHT_BLUE | PURE_WHITE (4 Ara; PURE_WHITE yalniz baski: Print | Personalized Print; Etsy Color ile ayni olmali)", required: false, default: "MIDNIGHT_BLUE"}
       isim_duzen: {description: "siparis_v2: bos = bugunku | A = isim yazisi yok, ogeler yerinde | B = isim yazisi yok, sembol sonsuz sembol tek satir (Serdar 2 Ara, KARARLAR_20261202_137); yalniz Digital, No Names", required: false, default: ""}
 jobs:
   halka_ornek:
@@ -240,11 +240,11 @@ jobs:
             *) echo "::error::mod siparis_v2 | pw_ornek"; exit 1;;
           esac
           [[ "$CO" =~ ^[A-Z]+_[A-Z]+:[0-9A]+x?[0-9]*$ ]] || { echo "::error::tani = CIFT:OLCU"; exit 1; }
-          case "$FMT" in Print) TT=baski;; "Digital File"|"Digital, No Names") TT=dijital;; *) echo "::error::format Print | Digital File | Digital, No Names"; exit 1;; esac   # 21 Kas: dijital; 2 Ara: No Names (isim = burc adlari, siparis_v2_girdi.py)
+          case "$FMT" in Print|"Personalized Print") TT=baski;; "Digital File"|"Digital, No Names") TT=dijital;; *) echo "::error::format Print | Personalized Print | Digital File | Digital, No Names"; exit 1;; esac   # 21 Kas: dijital; 2 Ara: No Names (isim = burc adlari, siparis_v2_girdi.py); 4 Ara: Personalized Print = baski (Serdar; Etsy'deki yeni ad)
           case "${ID_:-}" in "") ;; A|B) [ "$FMT" = "Digital, No Names" ] || { echo "::error::isim_duzen A / B yalniz Digital, No Names"; exit 1; };; *) echo "::error::isim_duzen bos | A | B"; exit 1;; esac
-          case "${RK:-}" in                                                    # 4 Ara: renk girdiden; PURE_WHITE yalniz Print (PW dijital kodlama / kirmizi olculmedi)
+          case "${RK:-}" in                                                    # 4 Ara: renk girdiden; PURE_WHITE yalniz baski (PW dijital kodlama / kirmizi olculmedi)
             MIDNIGHT_BLUE) ;;
-            PURE_WHITE) [ "$FMT" = "Print" ] || { echo "::error::PURE_WHITE yalniz Print"; exit 1; };;
+            PURE_WHITE) [ "$TT" = "baski" ] || { echo "::error::PURE_WHITE yalniz baski (Print | Personalized Print)"; exit 1; };;
             *) echo "::error::renk MIDNIGHT_BLUE | PURE_WHITE"; exit 1;;
           esac
           echo "ISIM_DUZEN=${ID_:-}" >> "$GITHUB_ENV"                            # 2 Ara: siparis_uret (HALKA_DUZELT blogu) okur; kapilar siparis.json'dan
