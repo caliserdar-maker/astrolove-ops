@@ -31,11 +31,23 @@ ESIK_TON = 8.0          # 21 Kas (GOREV SIPARIS_HATTI_DIJITAL 2): tum goruntu ka
                         # altininda R - G > 60 olan piksel cok (olculdu: altinin yaklasik yarisi); olcum (sahte MB 11x14 onizleme): altin
                         # tonu p0.01 13.98, R - G > 60 olan altinda en dusuk 10.5; ton < 8 temiz goruntude 0 piksel, gomulu kirmizi noktalarin hepsi
                         # (1x1 dahil, altina degen dahil) yakalanir. Turuncu-kirmizi (ton >= 8) altindan ayrilamaz: kor alan (raporda).
-FORMATLAR = ("Digital File", "Print", "Digital, No Names", "Personalized Print")   # 4 Ara: Personalized Print = baski (Serdar)
+FORMATLAR = ("Digital File", "Print", "Digital, No Names", "Personalized Print", "Personalized Digital")   # 4 Ara: Personalized Print = baski (Serdar);
+#   4 Ara gece (Siparis-Hatti-Tamamlama D1): canli Etsy Format "Personalized Digital" (envanter-oku mod=hat, 78 ilan) = dijital teslim (Digital File ile ayni kurallar)
 BASKI_FORMATLAR = ("Print", "Personalized Print")              # 100 MB siniri + kirmizi nokta baski kurali
-DIJITAL_FORMATLAR = ("Digital File", "Digital, No Names")      # 2 Ara: No Names dijital teslim (20 MB, kirmizi nokta dijital kurali)
+DIJITAL_FORMATLAR = ("Digital File", "Digital, No Names", "Personalized Digital")   # 2 Ara: No Names dijital teslim (20 MB, kirmizi nokta dijital kurali); 4 Ara gece: Personalized Digital
 NONAME_FMT = "Digital, No Names"
 NONAME_MESAJ = "Two Signs, One Story"                           # siparis_v2_girdi.NONAME_MESAJ ile ayni (test esitligi denetler)
+LR_ALANLAR = ("Left name", "Right name")                        # 4 Ara envanter: ayni burclu 12 ilanin isim alanlari (pod_listing_create.py:232)
+
+
+def isim_alanlari(b1, b2):
+    """Etsy isim alan adlari (sol, sag): ayni burclu cift 'Left name' / 'Right name', degilse 'Name under <Burc>' (alfabetik sira)."""
+    return LR_ALANLAR if b1.upper() == b2.upper() else (f"Name under {b1.capitalize()}", f"Name under {b2.capitalize()}")
+
+
+def isim_alani_mi(ad, b1, b2):
+    """Isim alani mi: ayni burclu ciftte yalniz 'Left name' / 'Right name'; farkli burclu ciftte yalniz 'Name under ...' (inceleme D2 DUSUK 2)."""
+    return ad in LR_ALANLAR if b1.upper() == b2.upper() else ad.startswith("Name under ")
 ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"   # No Names: cift Etsy ilanindan (listing_id) dogrulanir
 
 
@@ -318,16 +330,18 @@ def main():
     # 1) uretim girdisi == Etsy okumasi (harf harf; degerler yazilmaz)
     k = json.load(open(kis, encoding="utf-8"))["kalemler"]
     v = {x["ad"]: (x["deger"] or "") for x in k[0]["varyasyon"]}
+    A1, A2 = isim_alanlari(b1, b2)                                      # 4 Ara: ayni burclu cift Left / Right name
     oz["girdi"] = dict(kalem_sayisi=len(k), cift_alfabetik=[b1, b2] == sorted([b1, b2]),
-                       **(dict(isim1_ayni=s["isim1"].strip() == v.get(f"Name under {b1.capitalize()}", "").strip() != "",
-                               isim2_ayni=s["isim2"].strip() == v.get(f"Name under {b2.capitalize()}", "").strip() != "",
-                               mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "")
+                       **(dict(isim1_ayni=s["isim1"].strip() == v.get(A1, "").strip() != "",
+                               isim2_ayni=s["isim2"].strip() == v.get(A2, "").strip() != "",
+                               mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "",
+                               **({"ilan_cift": bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}"} if b1 == b2 else {}))
                           if BEKLENEN_FORMAT != NONAME_FMT else          # 2 Ara No Names: Etsy alanlari bos, uretim = burc adlari + standart mesaj
-                          dict(isim1_ayni=s["isim1"] == b1 and not v.get(f"Name under {b1.capitalize()}", "").strip(),
-                               isim2_ayni=s["isim2"] == b2 and not v.get(f"Name under {b2.capitalize()}", "").strip(),
+                          dict(isim1_ayni=s["isim1"] == b1 and not v.get(A1, "").strip(),
+                               isim2_ayni=s["isim2"] == b2 and not v.get(A2, "").strip(),
                                mesaj_ayni=s["tagline"] == NONAME_MESAJ and not v.get("Your message", "").strip(),
-                               bilinmeyen_alan_yok=all(a in ("Color", "Size", "Format", "Your message") or a.startswith("Name under ") for a in v),
-                               dolu_isim_alani_yok=not any(str(d_ or "").strip() for a, d_ in v.items() if a.startswith("Name under ")),
+                               bilinmeyen_alan_yok=all(a in ("Color", "Size", "Format", "Your message") or isim_alani_mi(a, b1, b2) for a in v),
+                               dolu_isim_alani_yok=not any(str(d_ or "").strip() for a, d_ in v.items() if isim_alani_mi(a, b1, b2)),
                                ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}")),
                        renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == s.get("renk_secim"),
                        olcu_ayni=olcu_oku(v.get("Size", "")) == s["olcu"],
