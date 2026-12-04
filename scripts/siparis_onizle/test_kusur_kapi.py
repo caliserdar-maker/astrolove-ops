@@ -197,7 +197,9 @@ def senaryo_olc(kok, duz, ad):
     fail = sorted([f"KAPI.{k}" for k, x in v["KAPI"].items() if isinstance(x, dict) and x.get("PASS") is False]
                   + [f"KESIT.{k}" for k, x in v["KESIT"].items() if isinstance(x, dict) and x.get("PASS") is False]
                   + [f"HALKA.{json.loads(f.read_text()).get('tur')}" for f in (d0 / "tmp/out").glob("HALKA_KAPI_*.json") if json.loads(f.read_text()).get("PASS") is False])
-    return dict(uretim=0, temiz=True, fail=fail, yaz=rcY)
+    yuk = sorted(str(p.relative_to(d0 / "drive")) for p in (d0 / "drive").rglob("*") if p.is_file()) if (d0 / "drive").exists() else []
+    ag = (d0 / "ag.log").read_text() if (d0 / "ag.log").exists() else ""
+    return dict(uretim=0, temiz=True, fail=fail, yaz=rcY, yol_temp=bool(yuk) and all(y.startswith("ASTROLOVE/TEMP/HAT_TAMAMLAMA_") for y in yuk), ag=ag)
 
 
 def yol_al(o, yol):
@@ -312,7 +314,9 @@ def main():
         sessiz = o["uretim"] == 0 and o["fail"] == []
         if sessiz:
             print(f"BULGU {ad}: YUKSEK: senaryo uretimden ve TUM kapilardan sessiz gecti ({SEN[ad]['aciklama'][:80]})", flush=True)
-        kontrol(f"{ad}: olculen sonuc katalogdaki olculen_y1 ile ayni", bek is not None and {k: o[k] for k in ("uretim", "fail")} == bek, json.dumps(o))
+        kontrol(f"{ad}: olculen sonuc katalogdaki olculen_y1 ile ayni (gecis = bulgu suruyor)", bek is not None and {k: o[k] for k in ("uretim", "fail")} == bek, json.dumps(o))
+        if o["uretim"] == 0:
+            kontrol(f"{ad}: Drive yazimi yalniz ASTROLOVE/TEMP/HAT_TAMAMLAMA_, ag araci cagrilmadi", o["yol_temp"] and o["ag"] == "", json.dumps(o)[:300])
     yak = [k for k in sec if KAT[k].get("bulgu") and not KAT[k]["beklenen_fail"]]
     print(f"YAKALANMAYAN {len(yak)}: {', '.join(yak)} (K2 'yakalanmayan 0' esigi icin Merkez'e; CI bunlari bulgu olarak gecer)", flush=True)
     print(f"SURE toplam {round(time.time() - t0)} sn ({len(sec)} kusur)")

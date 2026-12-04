@@ -246,6 +246,9 @@ def a1(I, r):
     her adim yazimla ayni JPEG gidis-donusunden sonra olculur)."""
     P = I.son_oku(); R = I.ref_oku() if I.ref else P.copy()
     (y0, y1, x0, x1), m = zemin_bolge(I)
+    t = a_olc(P, R, I)                                                  # inceleme 2. tur ORTA 2: kusursuz taban a'yi zaten gecmeli
+    if not (t["ana_ort"] <= 0.5 and t["ana_p999"] <= 10 and t["kume_px"] <= t["kume_esik"]):
+        raise SystemExit(f"kusur a1: kusursuz taban kapi a'yi gecmiyor (ana_ort {t['ana_ort']:.3f}); kusur uygulanmadi")
     def yap(n):
         Q = P.copy(); mm = m.copy(); mm[n:] = False
         blok = Q[y0:y1, x0:x1].astype(np.int16); blok[mm] += 6; Q[y0:y1, x0:x1] = np.clip(blok, 0, 255).astype(np.uint8); return Q
