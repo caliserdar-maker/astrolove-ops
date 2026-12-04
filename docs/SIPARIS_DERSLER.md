@@ -220,6 +220,8 @@ Asagidaki TEST 4 kapisi (1 Eki, "5 PDF" bitti tanimi) ESKIDIR; yalniz tarih kayd
 
 - [ ] Etsy okumasi: `siparis-kisisel-oku` kosusu gizli `ASTROLOVE/SIPARIS/<receipt>/OKUMA_<kosu>/KISISEL.json` yazdi. Isim ve mesaj
       dispatch girdisine YAZILMAZ (siparis_v2 Etsy okumasindan okur, ilk is maskeler).
+      Isim alanlari: farkli burclu ciftte "Name under <Burc>"; ayni burclu ciftte (12 ilan, 4 Ara envanter) "Left name" = isim1 (sol),
+      "Right name" = isim2 (sag) (Siparis-Hatti-Tamamlama D2; siparis_v2_girdi ve kesit_olcum ikisini de okur, maske ikisini de kapsar).
 - [ ] Yol ve renk: Format "Print" -> `format=Print`; "Personalized Print" (4 Ara, Serdar; Etsy'deki yeni ad) -> `format=Personalized Print` (baski); "Digital File" -> `format=Digital File`; "Personalized Digital" (4 Ara envanter: Etsy'de canli ad, dijital; Siparis-Hatti-Tamamlama D1) -> `format=Personalized Digital`; "Digital, No Names" -> `format=Digital, No Names`
       (2 Ara: Etsy isim / mesaj alanlari yok ya da bos, cift ilan no'dan (pod78_ids.csv); uretim = burc adlari + "Two Signs, One Story"; yalniz
       kapi a ana_ort asiminda YALNIZ_KONTROL_ onekli dosya, teslim YOK) (Etsy okumasiyla ayni olmali, siparis_v2_girdi denetler). Renk girdisi `renk` = Etsy Color: MIDNIGHT_BLUE, ya da PURE_WHITE (yalniz baski: Print | Personalized Print; PW halka karari 4 Ara Serdar: KAPI g yeterli). Diger renkler siparis_v2'de YOK: `siparis-giris` (eski kapilar; 1:1 kesit / kirmizi nokta yok) -> Acik is.

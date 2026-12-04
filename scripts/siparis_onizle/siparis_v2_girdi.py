@@ -8,6 +8,8 @@ mesaj BOS olmali; uretim isimleri = cift burc adlari (isim1 = alfabetik ilk burc
 mesaj = NONAME_MESAJ. Etsy'de dolu kisisellestirme ya da bilinmeyen alan varsa cikis 1 (No Names degil: DUR, karar Serdar'in).
 Isim alani olmadigi icin cift Etsy ilanindan dogrulanir: kalemin listing_id'si data/pod/pod78_ids.csv'de dispatch'teki cifte esit olmali
 (inceleme 2 Ara YUKSEK 1). Buyuk harf: motor isim kapisi buyuk harf cizer (halka_yama/siparis_kapi.py:112 isim.upper(), Cinzel).
+Ayni burclu cift (4 Ara 2026 gece, Siparis-Hatti-Tamamlama D2; envanter: 12 ilan): Etsy isim alanlari "Left name" (isim1, solda) /
+"Right name" (isim2, sagda); "Name under" yok. Farkli burclu ciftte Left / Right alani varsa cikis 1. Maske iki bicimi de kapsar.
 Renk (4 Ara 2026, Secenek A): RENKLER (MIDNIGHT_BLUE, PURE_WHITE); baska renk cikis 1.
 Kullanim: siparis_v2_girdi.py KISISEL.json CIFT OLCU RENK FORMAT ISTEK_JSON"""
 import base64
@@ -17,7 +19,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kesit_olcum import olcu_oku  # noqa: E402
+from kesit_olcum import LR_ALANLAR, isim_alani_mi, olcu_oku  # noqa: E402
 
 NONAME_FMT = "Digital, No Names"
 NONAME_MESAJ = "Two Signs, One Story"
@@ -56,19 +58,27 @@ def main(a):
     k = json.load(open(kis, encoding="utf-8"))["kalemler"]
     v = {x["ad"]: (x["deger"] or "") for x in k[0]["varyasyon"]} if k else {}   # null deger -> "" (maske cokmesin)
     isimler = {ad[len("Name under "):].strip().upper(): d for ad, d in v.items() if ad.startswith("Name under ")}
+    lr = {ad: d for ad, d in v.items() if ad in LR_ALANLAR}                 # ayni burclu cift: Left name / Right name
     mesaj = v.get("Your message", "")
     rid = str((json.load(open(kis, encoding="utf-8")) or {}).get("receipt_id") or "")
-    for t in maskeler(list(isimler.values()) + [mesaj]) + ([rid] if rid else []):   # ONCE maske, sonra her sey
+    for t in maskeler(list(isimler.values()) + list(lr.values()) + [mesaj]) + ([rid] if rid else []):   # ONCE maske, sonra her sey
         print("::add-mask::" + t.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
     b1, b2 = sorted(cift.upper().split("_"))
+    ayni = b1 == b2
+    if ayni:                                                           # isim1 = sol (Left name), isim2 = sag (Right name)
+        isim_deg = [lr.get(LR_ALANLAR[0], ""), lr.get(LR_ALANLAR[1], "")]
+        alan_ok, alan_say = set(lr) == set(LR_ALANLAR) and not isimler, len(lr)
+    else:
+        isim_deg = [isimler.get(b1, ""), isimler.get(b2, "")]
+        alan_ok, alan_say = set(isimler) == {b1, b2} and not lr, len(isimler)
     if renk not in RENKLER:
         print("GIRDI", json.dumps(dict(renk_destekli=False, PASS=False)))
         return 1
     if fmt == NONAME_FMT:                                              # No Names: musteri verisi yok, isim = burc adi, standart mesaj
         d = dict(kalem_1=len(k) == 1, cift_alfabetik=cift.upper() == f"{b1}_{b2}",
-                 isim_alanlari_bos=all(not str(x or "").strip() for x in isimler.values()), mesaj_bos=not str(mesaj or "").strip(),
-                 bilinmeyen_alan_yok=all(ad in NONAME_ALANLAR or ad.startswith("Name under ") or ad == "Your message" for ad in v),
-                 isim_alani_cift=set(isimler) <= {b1, b2}, ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}",
+                 isim_alanlari_bos=all(not str(x or "").strip() for x in list(isimler.values()) + list(lr.values())), mesaj_bos=not str(mesaj or "").strip(),
+                 bilinmeyen_alan_yok=all(ad in NONAME_ALANLAR or isim_alani_mi(ad, b1, b2) or ad == "Your message" for ad in v),
+                 isim_alani_cift=(not isimler) if ayni else (set(isimler) <= {b1, b2} and not lr), ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}",
                  renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
                  format_ayni=v.get("Format", "") == fmt)
         d["PASS"] = all(d.values())
@@ -79,8 +89,8 @@ def main(a):
                    no_names=True)
         Path(cikti).write_text(json.dumps(ist, ensure_ascii=False), encoding="utf-8")
         return 0
-    d = dict(kalem_1=len(k) == 1, cift_alfabetik=cift.upper() == f"{b1}_{b2}", isim_alan_2=len(isimler) == 2,
-             isim_burclari_cift=set(isimler) == {b1, b2}, isimler_dolu=all(x.strip() for x in isimler.values()) and len(isimler) == 2,
+    d = dict(kalem_1=len(k) == 1, cift_alfabetik=cift.upper() == f"{b1}_{b2}", isim_alan_2=alan_say == 2,
+             isim_burclari_cift=alan_ok, isimler_dolu=all(str(x).strip() for x in isim_deg) and alan_say == 2,
              mesaj_dolu=bool(mesaj.strip()), mesaj_35=len(mesaj.strip()) <= 35, mesaj_tek_satir=not re.search(AYIRICI, mesaj.strip()),
              renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
              format_ayni=v.get("Format", "") == fmt)
@@ -88,7 +98,7 @@ def main(a):
     print("GIRDI", json.dumps(d))
     if not d["PASS"]:
         return 1
-    ist = dict(cift=f"{b1}_{b2}", isim1=isimler[b1].strip(), isim2=isimler[b2].strip(),
+    ist = dict(cift=f"{b1}_{b2}", isim1=isim_deg[0].strip(), isim2=isim_deg[1].strip(),
                mesaj_b64=base64.b64encode(mesaj.strip().encode("utf-8")).decode(), renk=renk, olcu=olcu)
     Path(cikti).write_text(json.dumps(ist, ensure_ascii=False), encoding="utf-8")
     return 0
