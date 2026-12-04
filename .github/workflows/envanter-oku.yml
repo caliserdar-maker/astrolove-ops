@@ -1,6 +1,9 @@
 name: envanter-oku
 # SALT OKUMA (Etsy'ye yazma YOK): ilan envanteri + ilan alanlari + kargo profili karsilastirmasi (Serdar 22 Eki, "sold out" arastirmasi).
 # Cikti: Drive TEMP/BURC_GIFT_20261022/envanter_oku_<run>/. scripts/etsy/envanter_oku.py
+# mod=hat (4 Ara 2026, Siparis-Hatti-Tamamlama B, KARARLAR_20261204_171): TUM aktif ilanlarin Format / Color / Size + kisisellestirme alan adlari
+#   (scripts/etsy/hat_envanter_oku.py; ilan basina kota_kapisi, 50 ilanlik partiler, receipt YOK, log'a tablo YOK). ids yok sayilir.
+#   Cikti: gizli Drive TEMP/HAT_TAMAMLAMA_<hedef_tarih>/ENVANTER.csv + ENVANTER_OZET.json.
 permissions:
   actions: read
   contents: read
@@ -8,14 +11,16 @@ on:
   workflow_dispatch:
     inputs:
       ids: {description: "virgullu listing_id", required: true, default: "4595350971,4595373902,4595421558"}
+      mod: {description: "ilan (verilen ids) | hat (tum aktif ilanlar, siparis hatti envanteri)", type: choice, options: [ilan, hat], default: ilan}
+      hedef_tarih: {description: "mod=hat: Drive TEMP/HAT_TAMAMLAMA_<YYYYMMDD>", required: false, default: "20261204"}
 jobs:
   oku:
     runs-on: ubuntu-latest
     timeout-minutes: 140
     steps:
       - name: Girdi kapisi
-        env: {IDS: "${{ inputs.ids }}"}
-        run: '[[ "$IDS" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo "::error::ids"; exit 1; }'
+        env: {IDS: "${{ inputs.ids }}", HT: "${{ inputs.hedef_tarih }}"}
+        run: '[[ "$IDS" =~ ^[0-9]+(,[0-9]+)*$ ]] && [[ "$HT" =~ ^20[0-9]{6}$ ]] || { echo "::error::ids / hedef_tarih"; exit 1; }'
       - uses: actions/checkout@v4
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:
@@ -50,9 +55,14 @@ jobs:
           ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
           TOKEN_FILE: _work/ETSY_TOKEN.json
           IDS: ${{ inputs.ids }}
-        run: python3 scripts/etsy/envanter_oku.py --ids "$IDS" --out _out
+          MOD: ${{ inputs.mod }}
+        run: |
+          set -euo pipefail
+          if [ "$MOD" = "hat" ]; then python3 scripts/etsy/hat_envanter_oku.py --out _out --parti 50
+          else python3 scripts/etsy/envanter_oku.py --ids "$IDS" --out _out; fi
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
+        env: {MOD: "${{ inputs.mod }}", HT: "${{ inputs.hedef_tarih }}"}
         run: |
           if [ -f _work/ETSY_TOKEN.json.updated ]; then
             rclone copyto _work/ETSY_TOKEN.json "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" && echo "token geri yazildi" \
@@ -60,7 +70,9 @@ jobs:
           fi
           if ls _out/* >/dev/null 2>&1; then
             python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; exit 1; }
-            rclone copy _out "gdrive:ASTROLOVE/TEMP/BURC_GIFT_20261022/envanter_oku_${GITHUB_RUN_ID}" -q && echo "Cikti: envanter_oku_${GITHUB_RUN_ID}"
+            if [ "$MOD" = "hat" ]; then H="gdrive:ASTROLOVE/TEMP/HAT_TAMAMLAMA_${HT}"
+              rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEMP/HAT_TAMAMLAMA_${HT}"                 || { echo "::error::Drive yazimi"; exit 1; }
+            else rclone copy _out "gdrive:ASTROLOVE/TEMP/BURC_GIFT_20261022/envanter_oku_${GITHUB_RUN_ID}" -q && echo "Cikti: envanter_oku_${GITHUB_RUN_ID}"; fi
           fi
       - if: always()
         run: rm -rf _work ~/.config/rclone
