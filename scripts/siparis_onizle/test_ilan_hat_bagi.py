@@ -100,13 +100,13 @@ GITHUB_SAHTE = {"run_id": "1", "run_number": "1", "run_attempt": "1", "repositor
 SAHTE_SIR = "sahte-sir-degeri-0123456789"                             # sir kurali dolu VE bos sirla kosar (KARARLAR_20261204_227)
 SAHTE_OKUMA = "OKUMA_2/\nOKUMA_10/\nOKUMA_9/"                         # sahte rclone lsf: en yeni (sort -V) OKUMA_10; yml baskasini kopyalarsa ret
 IZINLI_YAZIM = {                                                       # girdi adimi DISINDA GITHUB_ENV / GITHUB_OUTPUT / GITHUB_PATH / BASH_ENV izinli satirlar (birebir)
-    'echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:207
-    'grep -qE \'^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\\S\' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi',   # siparis-yardimci.yml:223
-    'echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister',   # siparis-yardimci.yml:341
-    'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:352
+    'echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:205
+    'grep -qE \'^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\\S\' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi',   # siparis-yardimci.yml:220
+    'echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister',   # siparis-yardimci.yml:340
+    'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:351
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "60e853c27cf8cdbc73a02fd03736d5d2772e3e6696de92a5c96d21cae9fe531c"                                           # girdi adimi + is if / needs SHA256 (dondurma_ozeti); O4 tur 4 onayi
+ONAYLI_OZET = "5e682ebe7c6fffeb74b69538026d8aaa7ea3a18cdb3699f75edc6d67bbe0023f"                                           # girdi adimi + is if / needs SHA256 (dondurma_ozeti); O4 tur 4 onayi
 _TD = Path(tempfile.mkdtemp())
 atexit.register(shutil.rmtree, _TD, True)
 _BETIK = {}
@@ -281,14 +281,15 @@ def _kisisel(ist, lid):
     sol = KO.isim_alanlari(*sorted(cift.split("_")))[0]
     var = [dict(ad=a, deger=(("Test message one" if a == "Your message" else ("TESTA" if a == sol else "TESTB")) if dolu else "")) for a in alanlar]
     var += [dict(ad="Color", deger=C), dict(ad="Size", deger=S), dict(ad="Format", deger=F)]
-    return {"receipt_id": int(SAHTE_RECEIPT), "kalemler": [{"listing_id": int(lid), "sku": "SAHTE", "varyasyon": var}]}
+    return {"receipt_id": int(SAHTE_RECEIPT), "kalemler": [{"listing_id": int(lid), "sku": "SAHTE", "adet": 1, "varyasyon": var}]}   # adet: O3 C
 
 
 BOZUK = {                                                              # bilinen KOTU girdi (KARARLAR_227 kural 1): ad -> aciklama
     "hedef": "dispatch hedef dolu", "receipt_harf": "receipt rakam degil", "tani_kucuk": "tani kucuk harf", "tani_olcusuz": "tani olcusuz",
     "okuma_yok": "siparisin OKUMA klasoru yok", "kisisel_yok": "KISISEL.json kopyalanmadi", "kisisel_bos": "KISISEL.json bos",
     "receipt_id": "KISISEL receipt_id dispatch'ten farkli", "k_format": "KISISEL Format dispatch'ten farkli",
-    "k_renk": "KISISEL Color dispatch'ten farkli", "k_olcu": "KISISEL Size dispatch'ten farkli", "k_cift": "KISISEL ilani baska cift"}
+    "k_renk": "KISISEL Color dispatch'ten farkli", "k_olcu": "KISISEL Size dispatch'ten farkli", "k_cift": "KISISEL ilani baska cift",
+    "adet_yok": "KISISEL kaleminde adet yok (O3 oncesi okuma)", "adet_2": "adet 2", "kalem_2": "iki kalem", "bilinmeyen_alan": "Personalized'da bilinmeyen alan"}
 
 
 def _bash(b, ist, lid, ciftler=None):
@@ -311,6 +312,14 @@ def _bash(b, ist, lid, ciftler=None):
         v[{"k_format": "Format", "k_renk": "Color", "k_olcu": "Size"}[bozuk]]["deger"] = kdeg
     elif bozuk == "k_cift":
         k["kalemler"][0]["listing_id"] = int(kdeg)
+    elif bozuk == "adet_yok":
+        del k["kalemler"][0]["adet"]
+    elif bozuk == "adet_2":
+        k["kalemler"][0]["adet"] = 2
+    elif bozuk == "kalem_2":
+        k["kalemler"].append(json.loads(json.dumps(k["kalemler"][0])))
+    elif bozuk == "bilinmeyen_alan":
+        k["kalemler"][0]["varyasyon"].append(dict(ad="Gift note", deger="Test note"))
     (rd / "K.json").write_text("" if bozuk == "kisisel_bos" else json.dumps(k), encoding="utf-8")
     (rd / "olay.json").write_text(json.dumps({"inputs": {"receipt": girdi["receipt"]}}), encoding="utf-8")
     (rd / "env").write_text("", encoding="utf-8")
@@ -418,6 +427,7 @@ YML_MUTASYON = (                                                       # (ad, ym
     ("sir doluyken dijital ret", '          echo "ISIM_DUZEN=${ID_:-}"',
      '          if [ -n "${SIPARIS_IZ_ANAHTARI:-}" ] && [ "$TT" = dijital ]; then exit 1; fi\n          echo "ISIM_DUZEN=${ID_:-}"', "yml kapisi reddeder"),
     ("en yeni yerine ilk OKUMA", 'sort -V | tail -1', 'sort -V | head -1', "yml kapisi reddeder"),
+    ("adet bayragi kaldirildi", 'AZ=(--adet-zorunlu)', 'AZ=()', "adet alani yok"),
     ("pw_ornek PURE_WHITE sarti yok", '[ "${RK:-}" = "PURE_WHITE" ] || { echo "::error::pw_ornek yalniz PURE_WHITE"; exit 1; }', 'true', "pw_ornek MB"),
 )
 V2_KARAR = {"MIDNIGHT_BLUE": "hepsi", "PURE_WHITE": "baski"}         # Serdar 4 Ara Secenek A (SIPARIS_DERSLER test kapisi "Yol ve renk")
@@ -522,6 +532,10 @@ def kotu_girdiler(p, CF):
             ("dispatch 8x10, Etsy 11x14", k(PP, MB, bozuk="k_olcu", kdeg=S11)),
             (f"ilan baska cift ({diger}, kendi alan adlariyla)",
              ist_kur(PP, MB, S8, ref, ca.get(diger) or hat_alanlari(diger), bozuk="k_cift", kdeg=CF[diger])),
+            ("adet alani yok (siparis_v2, O3 C)", k(PP, MB, bozuk="adet_yok")),
+            ("adet 2 (O3 C)", k(PP, MB, bozuk="adet_2")),
+            ("iki kalem (O3 C)", k(PP, MB, bozuk="kalem_2")),
+            ("Personalized'da bilinmeyen alan (O3 D)", k(PP, MB, bozuk="bilinmeyen_alan")),
             (f"ilan ayni burclu cift ({ayni}, Left / Right)", ist_kur(PP, MB, S8, ref, ca.get(ayni) or hat_alanlari(ayni), bozuk="k_cift", kdeg=CF[ayni]))]
 
 

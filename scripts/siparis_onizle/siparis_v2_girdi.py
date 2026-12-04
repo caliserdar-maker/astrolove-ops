@@ -12,7 +12,12 @@ Ayni burclu cift (4 Ara 2026 gece, Siparis-Hatti-Tamamlama D2; envanter: 12 ilan
 "Right name" (isim2, sagda); "Name under" yok. Alanlar burc tasimadigi icin cift ilan no'dan (pod78_ids.csv) dogrulanir (ilan_cift).
 Farkli burclu ciftte Left / Right alani varsa cikis 1. Maske iki bicimi de kapsar.
 Renk (4 Ara 2026, Secenek A): RENKLER (MIDNIGHT_BLUE, PURE_WHITE); baska renk cikis 1.
-Kullanim: siparis_v2_girdi.py KISISEL.json CIFT OLCU RENK FORMAT ISTEK_JSON"""
+Adet (4 Ara 2026, O3 C; KARARLAR_163, S16): her kalemde adet (siparis_kisisel transaction quantity) 1 olmali ve kalem 1 olmali; degilse
+adet_1 / kalem_1 false, '::error title=ADET::' (sayi yazilmaz), cikis 1. --adet-zorunlu (yalniz siparis-yardimci MOD=siparis_v2): adet alani
+yoksa FAIL (O3 oncesi okunmus KISISEL.json adet tasimaz: yeniden okuma gerekir). Bayraksiz (pw_ornek / sahte): adet yoksa 1 sayilir.
+Personalized (4 Ara 2026, O3 D; plan K12): No Names'teki bilinmeyen alan kurali Personalized dalinda da: izinli adlar Format, Color /
+Primary color, Size, isim alanlari (isim_alani_mi), "Your message"; baskasi bilinmeyen_alan_yok=false, cikis 1.
+Kullanim: siparis_v2_girdi.py KISISEL.json CIFT OLCU RENK FORMAT ISTEK_JSON [--adet-zorunlu]"""
 import base64
 import json
 import re
@@ -26,6 +31,7 @@ NONAME_FMT = "Digital, No Names"
 NONAME_MESAJ = "Two Signs, One Story"
 ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"   # 78 poster ilani: listing_id -> cift
 NONAME_ALANLAR = ("Color", "Size", "Format")                          # No Names'te izinli dolu alanlar; isim / mesaj alani varsa bos olmali
+PERS_ALANLAR = ("Format", "Color", "Primary color", "Size")           # O3 D: Personalized'da izinli ozellik adlari (+ isim alanlari, Your message)
 RENKLER = ("MIDNIGHT_BLUE", "PURE_WHITE")                             # 4 Ara: siparis_v2 uretim yolu olan renkler
 AYIRICI = r"[\r\n\x0b\x0c\x85  ]+"
 
@@ -54,8 +60,20 @@ def ilan_cifti(lid):
     return ""
 
 
+def adet_bir(kalemler, zorunlu):
+    """Her kalemin adedi tam sayi 1 mi (bool / metin / None FAIL). Bayraksiz cagrida adet alani yoksa 1 sayilir."""
+    return all(type(x.get("adet", None if zorunlu else 1)) is int and x.get("adet", None if zorunlu else 1) == 1 for x in kalemler)
+
+
+def adet_hata(d):
+    if not (d.get("adet_1", True) and d.get("kalem_1", True)):              # sayi yazilmaz (deger loga girmez)
+        print("::error title=ADET::adet ya da kalem > 1: Merkez'e tek satir")
+
+
 def main(a):
-    kis, cift, olcu, renk, fmt, cikti = a
+    a = list(a)
+    zorunlu = "--adet-zorunlu" in a                                       # O3 C: yalniz siparis-yardimci MOD=siparis_v2
+    kis, cift, olcu, renk, fmt, cikti = [x for x in a if x != "--adet-zorunlu"]
     k = json.load(open(kis, encoding="utf-8"))["kalemler"]
     v = {x["ad"]: (x["deger"] or "") for x in k[0]["varyasyon"]} if k else {}   # null deger -> "" (maske cokmesin)
     isimler = {ad[len("Name under "):].strip().upper(): d for ad, d in v.items() if ad.startswith("Name under ")}
@@ -76,7 +94,7 @@ def main(a):
         print("GIRDI", json.dumps(dict(renk_destekli=False, PASS=False)))
         return 1
     if fmt == NONAME_FMT:                                              # No Names: musteri verisi yok, isim = burc adi, standart mesaj
-        d = dict(kalem_1=len(k) == 1, cift_alfabetik=cift.upper() == f"{b1}_{b2}",
+        d = dict(kalem_1=len(k) == 1, adet_1=adet_bir(k, zorunlu), cift_alfabetik=cift.upper() == f"{b1}_{b2}",
                  isim_alanlari_bos=all(not str(x or "").strip() for x in list(isimler.values()) + list(lr.values())), mesaj_bos=not str(mesaj or "").strip(),
                  bilinmeyen_alan_yok=all(ad in NONAME_ALANLAR or isim_alani_mi(ad, b1, b2) or ad == "Your message" for ad in v),
                  isim_alani_cift=(not isimler) if ayni else (set(isimler) <= {b1, b2} and not lr), ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}",
@@ -84,21 +102,24 @@ def main(a):
                  format_ayni=v.get("Format", "") == fmt)
         d["PASS"] = all(d.values())
         print("GIRDI", json.dumps(d))
+        adet_hata(d)
         if not d["PASS"]:
             return 1
         ist = dict(cift=f"{b1}_{b2}", isim1=b1, isim2=b2, mesaj_b64=base64.b64encode(NONAME_MESAJ.encode("utf-8")).decode(), renk=renk, olcu=olcu,
                    no_names=True)
         Path(cikti).write_text(json.dumps(ist, ensure_ascii=False), encoding="utf-8")
         return 0
-    d = dict(kalem_1=len(k) == 1, cift_alfabetik=cift.upper() == f"{b1}_{b2}", isim_alan_2=alan_say == 2,
+    d = dict(kalem_1=len(k) == 1, adet_1=adet_bir(k, zorunlu), cift_alfabetik=cift.upper() == f"{b1}_{b2}", isim_alan_2=alan_say == 2,
              isim_burclari_cift=alan_ok, isimler_dolu=all(str(x).strip() for x in isim_deg) and alan_say == 2,
              mesaj_dolu=bool(mesaj.strip()), mesaj_35=len(mesaj.strip()) <= 35, mesaj_tek_satir=not re.search(AYIRICI, mesaj.strip()),
              renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
-             format_ayni=v.get("Format", "") == fmt)
+             format_ayni=v.get("Format", "") == fmt,
+             bilinmeyen_alan_yok=all(ad in PERS_ALANLAR or isim_alani_mi(ad, b1, b2) or ad == "Your message" for ad in v))   # O3 D (plan K12)
     if ayni:                                                           # inceleme D2 YUKSEK 1: Left / Right burc tasimaz; cift ilan no'dan dogrulanir
         d["ilan_cift"] = bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}"
     d["PASS"] = all(d.values())
     print("GIRDI", json.dumps(d))
+    adet_hata(d)
     if not d["PASS"]:
         return 1
     ist = dict(cift=f"{b1}_{b2}", isim1=isim_deg[0].strip(), isim2=isim_deg[1].strip(),

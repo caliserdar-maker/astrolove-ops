@@ -598,7 +598,7 @@ def yol_ver_gh():
     kume = K.kilit_kumesi(".", "etsy")
     benim = int(os.environ["GITHUB_RUN_ID"])
     try:
-        kosular = K.api_kosular()
+        kosular = K.api_kosular(K.HIZLI)   # O3 E: kilidi bekleyen kosu in_progress; 2 istek / kontrol (5 durum degil; istek butcesi)
     except Exception:   # noqa: BLE001 okunamazsa devam (kilit zaten bizde; yalniz nezaket kontrolu)
         return False
     aktif = {int(k.get("id")) for k in kosular if k.get("path") in kume and k.get("status") in K.AKTIF and int(k.get("id")) != benim}

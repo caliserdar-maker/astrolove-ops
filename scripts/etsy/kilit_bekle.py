@@ -3,8 +3,13 @@
 
 Kilit kumesi: .github/workflows/*.yml icinde 'kilit_bekle.py' ya da eski 'group: etsy-token' gecen TUM
 workflow'lar (depodan her kosuda yeniden cikarilir; eski concurrency'li suren kosular da kumede gorulur).
-GitHub API (GET /repos/{repo}/actions/runs, tek cagri/tur) ile kumedeki AKTIF kosular okunur
-(queued / in_progress / waiting / requested / pending). Bu kosudan ONCE olusturulmus aktif kosu varsa
+GitHub API (GET /repos/{repo}/actions/runs?status=<durum>, durum basina ayri sorgu, sayfalanarak; 4 Ara 2026 O3 E: eski tek
+per_page=100 cagrisi depodaki son 100 kosuyu goruyordu, ondan eski aktif kilit gorunmuyordu) ile kumedeki AKTIF kosular okunur
+(requested / pending / waiting / queued / in_progress, yasam sirasiyla). Istek butcesi (GITHUB_TOKEN 1000/saat/depo; inceleme O3 tur 1
+YUKSEK 1): tam okuma (5 durum) yalniz karar aninda; bekleme turunda yalniz ondeki kosunun KENDISI okunur (GET runs/{id}, tur basina 1
+istek, eski tek cagri kadar). Ondeki kosular bitince kilit, ARDISIK IKI tam okuma da onde kosu gostermezse alinir (bir okumada durum
+gecisiyle kacan kosu ikincide gorulur). Istek sayisi kosu sonunda loglanir.
+Bu kosudan ONCE olusturulmus aktif kosu varsa
 20 sn arayla beklenir; log: sira, ondekiler, gecen sure. Zaman asimi 120 dk -> temiz FAIL (cikis 1).
 Hicbir kosu iptal edilmez.
   --mod bekle (varsayilan): onde aktif kosu kalmayinca cikis 0.
@@ -26,6 +31,11 @@ import urllib.request
 from pathlib import Path
 
 AKTIF = {"queued", "in_progress", "waiting", "requested", "pending"}
+AKTIF_SIRA = ("requested", "pending", "waiting", "queued", "in_progress")   # yasam sirasi: ilerleyen kosu turda en az bir sorguda gorulur
+HIZLI = ("queued", "in_progress")                                         # dijital_arastirma yol_ver_gh (kilidi bekleyen kosu in_progress)
+SAYFA = 100
+AZAMI_SAYFA = 10
+ISTEK = {"n": 0}                                                          # bu surecteki GitHub API istek sayisi (rapor)
 ARALIK = 20
 ZAMAN_ASIMI_DK = 120
 HATA_SINIRI = 6
@@ -57,15 +67,55 @@ def kilit_kumesi(kok=".", grup="etsy"):
     return kume
 
 
-def api_kosular():
-    """Depodaki son 100 kosu (tek cagri). Aktif kosular her zaman en yenilerin icindedir."""
+def _sayfa(durum, sayfa):
     repo = os.environ["GITHUB_REPOSITORY"]
-    url = f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{repo}/actions/runs?per_page=100"
+    url = (f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{repo}/actions/runs"
+           f"?status={durum}&per_page={SAYFA}&page={sayfa}")
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}",
                                                "Accept": "application/vnd.github+json",
                                                "X-GitHub-Api-Version": "2022-11-28"})
+    ISTEK["n"] += 1
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r).get("workflow_runs") or []
+
+
+def api_kosu(kid):
+    """Tek kosu (GET runs/{id}); bekleme turunda ondeki kosunun durumu (1 istek)."""
+    repo = os.environ["GITHUB_REPOSITORY"]
+    url = f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{repo}/actions/runs/{int(kid)}"
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                                               "Accept": "application/vnd.github+json",
+                                               "X-GitHub-Api-Version": "2022-11-28"})
+    ISTEK["n"] += 1
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def _durum_oku(durum):
+    """Bir durumun TUM kosulari (sayfalanarak). (kosular, sayfa sayisi)."""
+    tum = []
+    for s in range(1, AZAMI_SAYFA + 1):
+        p = _sayfa(durum, s)
+        tum += p
+        if len(p) < SAYFA:
+            return tum, s
+    raise ValueError(f"{durum}: {AZAMI_SAYFA * SAYFA} kosudan fazla (sayfa siniri)")
+
+
+def api_kosular(durumlar=AKTIF_SIRA):
+    """Aktif kosular: durum basina ayri sorgu (status=...), sayfalanarak; 100 siniri yok (4 Ara O3 E). Cok sayfali durum ikinci kez
+    okunur ve kimlik kumesi ayni olmali (sayfalama sirasinda biten kosu sayfa kaydirip eski bir kaydi atlatabilir); degilse ValueError
+    (API hatasi gibi: 20 sn sonra yeniden okunur)."""
+    gor = {}
+    for d in durumlar:
+        k, n = _durum_oku(d)
+        if n > 1:
+            k2, _ = _durum_oku(d)
+            if {x.get("id") for x in k} != {x.get("id") for x in k2}:
+                raise ValueError(f"{d}: sayfalama sirasinda liste degisti")
+        for x in k:
+            gor[x.get("id")] = x
+    return list(gor.values())
 
 
 def ondekiler(kosular, kume, benim_id, benim_olusturma=None):
@@ -89,21 +139,45 @@ def cikti(atla):
             fh.write(f"atla={'true' if atla else 'false'}\n")
 
 
-def calis(mod="bekle", kok=".", getir=api_kosular, uyku=time.sleep, saat=time.monotonic,
-          aralik=ARALIK, zaman_asimi_dk=ZAMAN_ASIMI_DK, grup="etsy"):
+def calis(mod="bekle", kok=".", getir=None, uyku=time.sleep, saat=time.monotonic,
+          aralik=ARALIK, zaman_asimi_dk=ZAMAN_ASIMI_DK, grup="etsy", tek=None):
+    """getir: tam okuma (varsayilan api_kosular, 5 durum). tek: bekleme turunda ondeki tek kosuyu okur (varsayilan api_kosu); yalniz
+    getir verilmezse varsayilan kullanilir (enjekte getir'li eski testler her turda tam okuma ile kosar)."""
+    if getir is None:
+        getir, tek = api_kosular, (tek or api_kosu)
     kume = kilit_kumesi(kok, grup)
     benim = os.environ["GITHUB_RUN_ID"]
     log(f"kilit kumesi ({grup}): {len(kume)} workflow | bu kosu {os.environ.get('GITHUB_WORKFLOW', '?')}#{benim} | mod {mod}")
-    t0, hata, benim_olus = saat(), 0, None
+    t0, hata, benim_olus, n0 = saat(), 0, None, ISTEK["n"]
+    bekle_id, bos_okuma = [], 0                                            # son tam okumadaki ondeki kosular; ardisik bos tam okuma
     while True:
         try:
-            kosular = getir()
+            if tek is not None and mod != "atla" and bekle_id:            # bekleme turu: yalniz ondeki kosunun kendisi (1 istek)
+                try:
+                    k1 = tek(bekle_id[0])
+                except urllib.error.HTTPError as e:                        # silinmis kosu (kosu_sil) -> 404: bitmis sayilir
+                    if e.code != 404:
+                        raise
+                    k1 = None
+                if (k1 or {}).get("status") in AKTIF:
+                    gecen = saat() - t0
+                    log(f"BEKLIYOR: ondeki {ozet(k1)} | kalan ondeki {len(bekle_id)} | gecen {gecen / 60:.1f} dk")
+                    if gecen >= zaman_asimi_dk * 60:
+                        log(f"FAIL: {zaman_asimi_dk} dk zaman asimi; kilit alinamadi, is yapilmadi. | GitHub API istek {ISTEK['n'] - n0}")
+                        return 1
+                    hata = 0
+                    uyku(aralik)
+                    continue
+                bekle_id.pop(0)                                            # bitti: siradakine (bekleme yok) ya da tam okumaya
+                hata = 0
+                continue
+            kosular = getir()                                              # karar TAM okumayla
             hata = 0
         except (urllib.error.URLError, OSError, ValueError) as e:
             hata += 1
             log(f"GitHub API hatasi ({hata}/{HATA_SINIRI}): {str(e)[:120]}")
             if hata >= HATA_SINIRI:
-                log("FAIL: kilit durumu okunamadi; kilitsiz devam EDILMEZ.")
+                log(f"FAIL: kilit durumu okunamadi; kilitsiz devam EDILMEZ. | GitHub API istek {ISTEK['n'] - n0}")
                 return 1
             uyku(aralik)
             continue
@@ -113,20 +187,26 @@ def calis(mod="bekle", kok=".", getir=api_kosular, uyku=time.sleep, saat=time.mo
         gecen = saat() - t0
         if mod == "atla":
             if tum:
-                log(f"ATLA: kilit kumesinde baska aktif kosu var ({len(tum)}): " + "; ".join(ozet(k) for k in tum[:5]))
+                log(f"ATLA: kilit kumesinde baska aktif kosu var ({len(tum)}): " + "; ".join(ozet(k) for k in tum[:5])
+                    + f" | GitHub API istek {ISTEK['n'] - n0}")
                 cikti(True)
             else:
-                log("kilit bos: normal calisma")
+                log(f"kilit bos: normal calisma | GitHub API istek {ISTEK['n'] - n0}")
                 cikti(False)
             return 0
         if not once:
-            log(f"KILIT ALINDI: onde aktif kosu yok | bekleme {gecen:.0f} sn")
+            bos_okuma += 1
+            if tek is not None and bos_okuma < 2:                          # ikinci tam okuma ile teyit (durum gecisi penceresi)
+                continue
+            log(f"KILIT ALINDI: onde aktif kosu yok | bekleme {gecen:.0f} sn | GitHub API istek {ISTEK['n'] - n0}")
             cikti(False)
             return 0
+        bos_okuma = 0
+        bekle_id = [k.get("id") for k in once] if benim_olus else []        # kendi kosum gorulmediyse (olus 9999) liste dondurulmaz: tam okuma (inceleme tur 2 ORTA 1)
         log(f"BEKLIYOR: sira {len(once) + 1} | ondekiler: " + "; ".join(ozet(k) for k in once[:5])
             + f" | gecen {gecen / 60:.1f} dk")
         if gecen >= zaman_asimi_dk * 60:
-            log(f"FAIL: {zaman_asimi_dk} dk zaman asimi; kilit alinamadi, is yapilmadi.")
+            log(f"FAIL: {zaman_asimi_dk} dk zaman asimi; kilit alinamadi, is yapilmadi. | GitHub API istek {ISTEK['n'] - n0}")
             return 1
         uyku(aralik)
 

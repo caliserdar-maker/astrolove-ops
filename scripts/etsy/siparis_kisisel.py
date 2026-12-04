@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """SALT OKUMA (Serdar 23 Eki, siparis <gercek fis no silindi>): TEK receipt'in kisisellestirme alanlari. Etsy'ye yazma YOK, mesaj YOK.
-Ham dokum YOK: yalniz kalem basina listing_id, sku ve varyasyonlar (formatted_name / formatted_value; isim ve mesaj
+Ham dokum YOK: yalniz kalem basina listing_id, sku, adet (quantity, yalniz sayi; 4 Ara O3 C) ve varyasyonlar (formatted_name / formatted_value; isim ve mesaj
 alanlari dahil) <out>/KISISEL.json'a yazilir; alici adi, adres, e-posta, tutar yazilmaz. Loga deger yazilmaz (yalniz alan
 adlari ve sayilar). Kullanim: siparis_kisisel.py --receipt N --out DIR"""
 import argparse
@@ -13,10 +13,15 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from etsy_common import Etsy, TokenStore  # noqa: E402
 
 
+def _adet(q):
+    """transaction quantity -> yalniz tam sayi; baska tur (bool, metin, None) -> None (siparis_v2_girdi --adet-zorunlu FAIL verir)."""
+    return q if isinstance(q, int) and not isinstance(q, bool) else None
+
+
 def ozet(rc):
-    """receipt -> yalniz kalem / varyasyon (musteri kimligi yok)."""
+    """receipt -> yalniz kalem / varyasyon / adet (musteri kimligi yok). adet (4 Ara, O3 C): transaction quantity, yalniz sayi; loga yazilmaz."""
     return {'receipt_id': rc.get('receipt_id'), 'kalemler': [
-        {'listing_id': t.get('listing_id'), 'sku': t.get('sku'),
+        {'listing_id': t.get('listing_id'), 'sku': t.get('sku'), 'adet': _adet(t.get('quantity')),
          'varyasyon': [{'ad': v.get('formatted_name'), 'deger': v.get('formatted_value')} for v in t.get('variations') or []]}
         for t in rc.get('transactions') or []]}
 
