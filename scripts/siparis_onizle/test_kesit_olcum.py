@@ -161,6 +161,9 @@ for ad, kw, alan in (("LEO_LEO isimler ters (sol Harper)", dict(u_isim=("Harper"
                      ("LEO_LEO Right name bos", dict(alanlar=LR[:1] + [dict(ad="Right name", deger=" ")] + LR[2:]), "isim2_ayni")):
     rc, oz, kes, err = kos(**dict(dict(alanlar=LR, fmt="Personalized Print", bek="Personalized Print", **AYNI), **kw))
     kontrol(f"bilinen FAIL (D2): {ad}", rc == 1 and oz.get("girdi", {}).get(alan) is False, str(oz.get("girdi")))
+rc, oz, kes, err = kos(alanlar=LR, fmt="Personalized Print", bek="Personalized Print", cift="ARIES_ARIES", lid=4570155945)
+kontrol("bilinen FAIL (D2, inceleme YUKSEK 1): LEO_LEO ilani, uretim ARIES_ARIES -> ilan_cift false", rc == 1 and oz.get("girdi", {}).get("ilan_cift") is False,
+        str(oz.get("girdi")))
 rc, oz, kes, err = kos(alanlar=LR, fmt="Personalized Print", bek="Personalized Print")
 kontrol("bilinen FAIL (D2): CANCER_LEO (farkli burc) Left / Right name -> isim1_ayni false", rc == 1 and oz["girdi"].get("isim1_ayni") is False, str(oz.get("girdi")))
 NNA = dict(fmt="Digital, No Names", bek="Digital, No Names", u_isim=("LEO", "LEO"), u_tag="Two Signs, One Story", **AYNI)
@@ -171,6 +174,9 @@ for ad, al, alan in (("LEO_LEO No Names Left name dolu", [dict(ad="Left name", d
                      ("LEO_LEO No Names Right name dolu", [dict(ad="Right name", deger="Harper")], "isim2_ayni")):
     rc, oz, kes, err = kos(alanlar=al, **NNA)
     kontrol(f"bilinen FAIL (D2): {ad}", rc == 1 and oz.get("girdi", {}).get(alan) is False and oz["girdi"].get("dolu_isim_alani_yok") is False, str(oz.get("girdi")))
+rc, oz, kes, err = kos(alanlar=[dict(ad="Name under Leo", deger="")], **NNA)
+kontrol("bilinen FAIL (D2, inceleme DUSUK 2): LEO_LEO No Names'te bos Name under Leo -> bilinmeyen_alan_yok false",
+        rc == 1 and oz.get("girdi", {}).get("bilinmeyen_alan_yok") is False, str(oz.get("girdi")))
 rc, oz, kes, err = kos(**dict(NN, alanlar=[dict(ad="Left name", deger="")]))
 kontrol("bilinen FAIL (D2): CANCER_LEO No Names'te Left name alani -> bilinmeyen_alan_yok false", rc == 1 and oz.get("girdi", {}).get("bilinmeyen_alan_yok") is False,
         str(oz.get("girdi")))

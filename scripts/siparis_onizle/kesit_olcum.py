@@ -46,8 +46,8 @@ def isim_alanlari(b1, b2):
 
 
 def isim_alani_mi(ad, b1, b2):
-    """Isim alani mi: 'Name under ...' her ciftte; 'Left name' / 'Right name' yalniz ayni burclu ciftte."""
-    return ad.startswith("Name under ") or (b1.upper() == b2.upper() and ad in LR_ALANLAR)
+    """Isim alani mi: ayni burclu ciftte yalniz 'Left name' / 'Right name'; farkli burclu ciftte yalniz 'Name under ...' (inceleme D2 DUSUK 2)."""
+    return ad in LR_ALANLAR if b1.upper() == b2.upper() else ad.startswith("Name under ")
 ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"   # No Names: cift Etsy ilanindan (listing_id) dogrulanir
 
 
@@ -334,7 +334,8 @@ def main():
     oz["girdi"] = dict(kalem_sayisi=len(k), cift_alfabetik=[b1, b2] == sorted([b1, b2]),
                        **(dict(isim1_ayni=s["isim1"].strip() == v.get(A1, "").strip() != "",
                                isim2_ayni=s["isim2"].strip() == v.get(A2, "").strip() != "",
-                               mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "")
+                               mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "",
+                               **({"ilan_cift": bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}"} if b1 == b2 else {}))
                           if BEKLENEN_FORMAT != NONAME_FMT else          # 2 Ara No Names: Etsy alanlari bos, uretim = burc adlari + standart mesaj
                           dict(isim1_ayni=s["isim1"] == b1 and not v.get(A1, "").strip(),
                                isim2_ayni=s["isim2"] == b2 and not v.get(A2, "").strip(),

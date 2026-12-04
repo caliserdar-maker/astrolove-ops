@@ -128,6 +128,9 @@ with tempfile.TemporaryDirectory() as t:
                         ("LEO_LEO yalniz Left name", [LR[0], LR[2]] + T2, {}),
                         ("LEO_LEO Right name bos", [LR[0], dict(ad="Right name", deger=" "), LR[2]] + T2, {}),
                         ("LEO_LEO Left / Right + Name under Leo", [dict(ad="Name under Leo", deger="Zed")] + LR + T2, {}),
+                        ("LEO_LEO ilani, dispatch ARIES_ARIES (inceleme D2 YUKSEK 1)", LR + T2, dict(cift="ARIES_ARIES")),
+                        ("LEO_LEO, ilan no yok", LR + T2, dict(lid=None)),
+                        ("LEO_LEO, ilan baska cift (CANCER_LEO ilani)", LR + T2, dict(lid=4570143387)),
                         ("CANCER_LEO Left / Right name (farkli burc)", LR + T2, dict(cift="CANCER_LEO", lid=4570143387)),
                         ("CANCER_LEO Name under + fazladan Left name", [dict(ad="Name under Cancer", deger="Milo"), dict(ad="Name under Leo", deger="Harper"),
                                                                         dict(ad="Left name", deger="Zed"), LR[2]] + T2, dict(cift="CANCER_LEO", lid=4570143387))):

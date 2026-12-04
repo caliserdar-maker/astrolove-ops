@@ -9,7 +9,8 @@ mesaj = NONAME_MESAJ. Etsy'de dolu kisisellestirme ya da bilinmeyen alan varsa c
 Isim alani olmadigi icin cift Etsy ilanindan dogrulanir: kalemin listing_id'si data/pod/pod78_ids.csv'de dispatch'teki cifte esit olmali
 (inceleme 2 Ara YUKSEK 1). Buyuk harf: motor isim kapisi buyuk harf cizer (halka_yama/siparis_kapi.py:112 isim.upper(), Cinzel).
 Ayni burclu cift (4 Ara 2026 gece, Siparis-Hatti-Tamamlama D2; envanter: 12 ilan): Etsy isim alanlari "Left name" (isim1, solda) /
-"Right name" (isim2, sagda); "Name under" yok. Farkli burclu ciftte Left / Right alani varsa cikis 1. Maske iki bicimi de kapsar.
+"Right name" (isim2, sagda); "Name under" yok. Alanlar burc tasimadigi icin cift ilan no'dan (pod78_ids.csv) dogrulanir (ilan_cift).
+Farkli burclu ciftte Left / Right alani varsa cikis 1. Maske iki bicimi de kapsar.
 Renk (4 Ara 2026, Secenek A): RENKLER (MIDNIGHT_BLUE, PURE_WHITE); baska renk cikis 1.
 Kullanim: siparis_v2_girdi.py KISISEL.json CIFT OLCU RENK FORMAT ISTEK_JSON"""
 import base64
@@ -94,6 +95,8 @@ def main(a):
              mesaj_dolu=bool(mesaj.strip()), mesaj_35=len(mesaj.strip()) <= 35, mesaj_tek_satir=not re.search(AYIRICI, mesaj.strip()),
              renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
              format_ayni=v.get("Format", "") == fmt)
+    if ayni:                                                           # inceleme D2 YUKSEK 1: Left / Right burc tasimaz; cift ilan no'dan dogrulanir
+        d["ilan_cift"] = bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}"
     d["PASS"] = all(d.values())
     print("GIRDI", json.dumps(d))
     if not d["PASS"]:
