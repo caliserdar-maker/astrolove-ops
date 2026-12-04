@@ -76,22 +76,25 @@ def girdi(kis, cift, fmt, renk="MIDNIGHT_BLUE", olcu="11x14", ek=()):
 
 
 # 1) her senaryo: gercek uretec + gercek girdi kapisi
-adet_destek = "adet-zorunlu" in (KOK / "scripts" / "siparis_onizle" / "siparis_v2_girdi.py").read_text(encoding="utf-8")
+# O3 C (main d85d7a48, siparis_v2_girdi.py adet_bir): adet varsa ve 1 degilse bayraksiz da FAIL; sahte modda is akisi bayrak VERMEZ
+# (siparis-yardimci.yml main:262). O3 kodu yoksa C12 bugunku sessiz PASS olarak raporlanir.
+adet_destek = "def adet_bir" in (KOK / "scripts" / "siparis_onizle" / "siparis_v2_girdi.py").read_text(encoding="utf-8")
 for k, s0 in KAT.items():
     s = G.senaryo_oku(k); cift = cift_sec(s); fmt = (s.get("kosul") or {}).get("format", "Personalized Print")
     r, kis, err = uret(k, cift, fmt)
     if r != 0:
         kontrol(f"{k}: uretec cikis 0", False, err.strip()[-200:]); continue
-    ek = ("--adet-zorunlu",) if (k == "C12" and adet_destek) else ()
+    ek = ()                                                             # sahte mod: bayraksiz (main:262 ile ayni)
     rv, g, out = girdi(kis, cift, fmt, ek=ek)
     yanlis = sorted(a for a, v in g.items() if a != "PASS" and v is False)
     bek = s["beklenen"]
     if s.get("durum") == "bekleniyor_O3" and not adet_destek:
         kontrol(f"{k}: bugun {s.get('bugun', '')[:60]} (O3 bekleniyor)", g["PASS"] is True and rv == 0, f"{yanlis}")
-        print(f"BILGI {k}: adet kapisi yok (O3 Merge'unden sonra --adet-zorunlu ile FAIL adet_1 beklenir)")
+        print(f"BILGI {k}: adet kapisi yok (O3 C Merge'unden sonra bayraksiz FAIL adet_1 beklenir)")
         continue
-    kontrol(f"{k} ({cift}, {fmt}): girdi {bek['girdi']} {bek.get('yanlis_alanlar', '')}",
-            (g["PASS"] is (bek["girdi"] == "PASS")) and (rv == 0) == (bek["girdi"] == "PASS") and yanlis == sorted(bek.get("yanlis_alanlar", [])),
+    bek_yanlis = sorted(bek.get("yanlis_alanlar_o3", bek.get("yanlis_alanlar", [])) if adet_destek else bek.get("yanlis_alanlar", []))
+    kontrol(f"{k} ({cift}, {fmt}): girdi {bek['girdi']} {bek_yanlis or ''}{' (O3)' if adet_destek else ''}",
+            (g["PASS"] is (bek["girdi"] == "PASS")) and (rv == 0) == (bek["girdi"] == "PASS") and yanlis == bek_yanlis,
             f"PASS {g['PASS']} rv {rv} yanlis {yanlis}")
     if bek["girdi"] == "PASS":                                         # uretim istegi senaryonun isim / mesajini tasir (degerler yazilmaz)
         ist = json.loads((D / "istek.json").read_text())

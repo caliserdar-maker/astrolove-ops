@@ -1,5 +1,5 @@
 {
- "aciklama": "Y1 sahte senaryo katalogu (4 Ara 2026, O2; plan PLAN_HAT_KANIT_20261204_taslak13 madde 2.9, K1 Matris C, K2 girdi kapilari; Merkez KARARLAR_20261204_217). siparis-yardimci mod=sahte_ornek 'senaryo' girdisi bu kimliklerden birini alir; sahte_ornek_girdi.py once GERCEK Etsy adlariyla gecerli KISISEL.json kurar, sonra burada yazili bozulmayi uygular. Isim ve mesajlar UYDURMADIR (musteri verisi yok). Alan adlarinda {B1c} / {B2c} = ciftin alfabetik 1. / 2. burcu (Cancer bicimi), {DIGERc} = ciftte olmayan alfabetik ilk burc. beklenen.girdi: siparis_v2_girdi.py GIRDI sonucu (PASS ya da FAIL); yanlis_alanlar: GIRDI satirinda False olmasi beklenen alanlarin TAM kumesi (PASS haric). beklenen.uretim: 'PASS' (kusursuz yol), 'olculecek' (girdi kapisi gecer, uretim / kapilar Merkez matrisinde olculur: PASS ya da temiz FAIL beklenir, sessiz gecis bulgudur), 'yok' (girdi FAIL, uretim kosmaz). durum 'bekleniyor_O3': O3 (siparis_v2_girdi --adet-zorunlu) Merge'unden once kapi yok; bugunku sonuc 'bugun' alaninda.",
+ "aciklama": "Y1 sahte senaryo katalogu (4 Ara 2026, O2; plan PLAN_HAT_KANIT_20261204_taslak13 madde 2.9, K1 Matris C, K2 girdi kapilari; Merkez KARARLAR_20261204_217). siparis-yardimci mod=sahte_ornek 'senaryo' girdisi bu kimliklerden birini alir; sahte_ornek_girdi.py once GERCEK Etsy adlariyla gecerli KISISEL.json kurar, sonra burada yazili bozulmayi uygular. Isim ve mesajlar UYDURMADIR (musteri verisi yok). Alan adlarinda {B1c} / {B2c} = ciftin alfabetik 1. / 2. burcu (Cancer bicimi), {DIGERc} = ciftte olmayan alfabetik ilk burc. beklenen.girdi: siparis_v2_girdi.py GIRDI sonucu (PASS ya da FAIL); yanlis_alanlar: GIRDI satirinda False olmasi beklenen alanlarin TAM kumesi (PASS haric). beklenen.uretim: 'PASS' (kusursuz yol), 'olculecek' (girdi kapisi gecer, uretim / kapilar Merkez matrisinde olculur: PASS ya da temiz FAIL beklenir, sessiz gecis bulgudur), 'yok' (girdi FAIL, uretim kosmaz). durum 'bekleniyor_O3': O3 (siparis_v2_girdi --adet-zorunlu) Merge'unden once kapi yok; bugunku sonuc 'bugun' alaninda. yanlis_alanlar_o3: O3 C/D (main d85d7a48, siparis_v2_girdi adet_bir + Personalized bilinmeyen alan kurali) varken beklenen tam kume (yoksa yanlis_alanlar).",
  "kaynaklar": {
   "isim_siniri": "Etsy isim alani max_allowed_characters 11, mesaj 35 (scripts/etsy/pod_listing_create.py:235, :237, :239; ilan olusturma ayari, canli deger bu depoda olculmedi)",
   "mesaj_siniri": "siparis_v2_girdi.py:95 mesaj_35, mesaj_tek_satir",
@@ -341,7 +341,13 @@
      "isim_burclari_cift",
      "isimler_dolu"
     ],
-    "uretim": "yok"
+    "uretim": "yok",
+    "yanlis_alanlar_o3": [
+     "bilinmeyen_alan_yok",
+     "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ]
    }
   },
   "G04b": {
@@ -361,7 +367,13 @@
      "isim_burclari_cift",
      "isimler_dolu"
     ],
-    "uretim": "yok"
+    "uretim": "yok",
+    "yanlis_alanlar_o3": [
+     "bilinmeyen_alan_yok",
+     "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ]
    }
   },
   "G04c": {
@@ -380,7 +392,13 @@
      "isim_burclari_cift",
      "isimler_dolu"
     ],
-    "uretim": "yok"
+    "uretim": "yok",
+    "yanlis_alanlar_o3": [
+     "bilinmeyen_alan_yok",
+     "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ]
    }
   },
   "G05a": {
