@@ -6,7 +6,11 @@ poster / siparis verisi YOK). Gercek kod kosar:
      P (b-i'nin okudugu ana kopya JPEG) ayni nesne ve degismemis; PNG yok -> FAIL (sebep); PNG boyutu yanlis -> FAIL; JPEG'e +1 kanal kaymasi ->
      kodlayici FAIL (karo); JPEG'de sifir ortalamali yerel blok (kume_esik'ten buyuk) -> kodlayici FAIL.
      v2 (4 Ara, KARARLAR_20261204_216): kodlayici = karo_max <= 1.0 + ana_p999 <= 10 + p999 <= 10 + kume; tum goruntu kanal ortalamasi bilgi.
-  2) kapi_a.py kucuk goruntude (H / W yamali): her kodlayici olcutu tek basina FAIL verir; kapi a PNG'den olcer (JPEG'den degil); yuzdelik ==
+     v3 (4 Ara, KARARLAR_20261204_222; kapi tanimi AYNEN): temiz ve kusur sahneleri DOKULU altinla (parlakliga bagli renk + gurultu, gercek
+     MB render egrisi; kayan nokta girdi, uretimdeki gibi). Duz altin halka sahnesi (tek renk) tam boyda kalir: beklenen kod_PASS False
+     (bilinen yanlis FAIL: duz kromali ogede 8 bit YCbCr yuvarlamasi karo ~1.01; o tasarimda siparis durur).
+  2) kapi_a.py kucuk goruntude (H / W yamali): her kodlayici olcutu tek basina FAIL verir; bozuk kodlayici (gercek halka_kodla metni, Cb +0.7
+     ya da Cr satiri %3) -> kodlayici FAIL; kapi a PNG'den olcer (JPEG'den degil); yuzdelik ==
      np.percentile. Mutasyon: olcutlerden biri kaldirilinca / PNG yokken JPEG'e donulunce / boyut kontrolu kalkinca / b-i PNG okuyunca test FAIL.
   3) renk_uyum.py HALKA_DUZELT=1: ana kopya JPEG ve onizleme, kaynak_yaz satirlari cikarilmis metinle BAYT AYNI; _REF.png yazilir.
      Mutasyon: kaynak_yaz rng tuketirse bayt ayni testi FAIL.
@@ -50,8 +54,24 @@ def modul(kaynak, ad="kapi_a"):
 KA_SRC = (YAMA / "kapi_a.py").read_text(encoding="utf-8")
 
 
-# --- sentetik sahne: koyu mavi zemin + gren, ana = altin halka (kalinlik t), oge kutulari murekkepsiz ---
-def sahne(H, W, t):
+# dokulu altin (v3): gercek MB render (instagram cl_ornek_20261003 Midnight Blue 4x5, 6000x4800) altin piksellerinde parlaklik Y -> RGB ortalama
+# egrisi (Y 130..230; 110 uzatma). Y = 176 + 44 tanh(28 * dusuk frekans / 44) (40 px hucre; render Y p10-p90 132-221) + 4 * ince gurultu (render
+# altin ici, maske 2-8 px asindirilmis: yerel std 2.4-6.6; kenar dahil 12.5 kenardan gelir). Sert kirpma YOK (inceleme v3 Y2: np.clip uclarinda tek
+# renkli lekeler = duz altin hatasi, tam olcekte karo 0.93); tanh ile 4 Ara yerel tam olcek halka kirpimi, 6 tohum: karo 0.40-0.46 (uc orani ~1e-5).
+ALTIN_Y = np.array([110, 130, 150, 170, 190, 210, 230], np.float32)
+ALTIN_RGB = np.array([[160, 106, 22], [181.8, 125.2, 29], [205.8, 145.2, 37.5], [228.5, 164.4, 44.6], [247.6, 187.4, 58.5], [250.2, 212, 93],
+                      [251.7, 231.2, 141.3]], np.float32)
+
+
+def altin(h, w, rng, hucre=40):
+    lo = rng.standard_normal((max(2, h // hucre), max(2, w // hucre))).astype(np.float32)
+    lo = cv2.resize(lo, (w, h), interpolation=cv2.INTER_CUBIC); lo /= lo.std() + 1e-6
+    Y = 176 + 44 * np.tanh(28 * lo / 44) + 4 * rng.standard_normal((h, w), dtype=np.float32); del lo
+    return np.stack([np.interp(Y, ALTIN_Y, ALTIN_RGB[:, c]).astype(np.float32) for c in range(3)], -1)
+
+
+# --- sentetik sahne: koyu mavi zemin + gren, ana = altin halka (kalinlik t; doku=True dokulu altin, False duz (205,162,64)), oge kutulari murekkepsiz ---
+def sahne(H, W, t, doku=True):
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     g = (yy / H + xx / W) / 2; del yy, xx
     F = np.empty((H, W, 3), np.float32); F[..., 0] = 14 + 8 * g; F[..., 1] = 20 + 8 * g; F[..., 2] = 52 + 22 * g; del g
@@ -60,7 +80,8 @@ def sahne(H, W, t):
     v, u = np.mgrid[0:bw, 0:bw].astype(np.float32); r = np.hypot(u - bw / 2, v - bw / 2); del u, v
     ana = (np.clip(t / 2 + 0.5 - np.abs(r - bw * 0.35), 0, 1) * 255).astype(np.uint8); del r
     a3 = (ana.astype(np.float32) / 255)[..., None]
-    F[ay:ay + bw, ax:ax + bw] = F[ay:ay + bw, ax:ax + bw] * (1 - a3) + np.array([205, 162, 64], np.float32) * a3; del a3
+    renk = altin(bw, bw, np.random.default_rng(21)) if doku else np.array([205, 162, 64], np.float32)
+    F[ay:ay + bw, ax:ax + bw] = F[ay:ay + bw, ax:ax + bw] * (1 - a3) + renk * a3; del a3, renk
     ad = ['ana', 'isim1', 'isim2', 'sonsuz', 'kucuk1', 'kucuk2', 'tagline']; s = W / 7200
     kon = [(ax, ay)] + [(int(x * s), int(y * s)) for x, y in ((900, 8800), (4900, 8800), (3400, 8700), (1000, 8300), (5000, 8300), (1500, 9800))]
     z = dict(_konum=np.array(kon), _ad=np.array(ad), ana=ana)
@@ -84,9 +105,20 @@ def zemin(shape, z):
     return bg
 
 
-def jpeg_yaz(F, yol, z):
-    KD.ycc_kaydet(F, str(yol), np.random.default_rng(11), agirlik=zemin(F.shape, z))
+def jpeg_yaz(F, yol, z, kd=None):
+    (kd or KD).ycc_kaydet(F, str(yol), np.random.default_rng(11), agirlik=zemin(F.shape, z))
     return np.asarray(Image.open(yol).convert("RGB")).astype(np.int16)
+
+
+def bozuk_kodlayici(cb=0.0, cr_k=1.0):
+    """GERCEK halka_kodla.py metni, tek hata: Cb'ye sabit +cb (yuvarlamadan once) ya da YCC Cr satiri x cr_k (cozucu standart; kodlayicinin
+    kendi kaymasi). Dokulu altinda kodlayici kontrolu FAIL vermeli (duz altinda Cr %3 gorunmez: 4 Ara yerel olcum)."""
+    src = (YAMA / "halka_kodla.py").read_text(encoding="utf-8"); a = "s = rgb[y0:y0 + 1200].astype(np.float32) @ YCC.T; s[..., 1:] += 128"
+    assert src.count(a) == 1, "halka_kodla YCC satiri degisti"
+    sp = importlib.util.spec_from_loader("kd_bozuk", loader=None); m = importlib.util.module_from_spec(sp)
+    exec(compile(src.replace(a, a + f"; s[..., 1] += {float(cb)!r}"), "kd_bozuk", "exec"), m.__dict__)
+    m.YCC = m.YCC.copy(); m.YCC[2] *= np.float32(cr_k)
+    return m
 
 
 def blok_yeri(z, s):
@@ -140,21 +172,37 @@ def blok_kos(kod, P, IS, c, REF, z, bayrak, ka=None):
     return ns
 
 
+def tam_hazirla(IS, c, doku):
+    H, W = 10800, 7200
+    F, z = sahne(H, W, 80, doku=doku)
+    REF = IS / "ref.png"
+    Rr = np.empty(F.shape, np.uint8); rg = np.random.default_rng(5)                     # referans = ayni sahne + kucuk gurultu (seritler: bellek)
+    for y0 in range(0, H, 1200):
+        Rr[y0:y0 + 1200] = np.clip(np.rint(F[y0:y0 + 1200] + rg.standard_normal(F[y0:y0 + 1200].shape, dtype=np.float32) * 0.6), 0, 255)
+    Image.fromarray(Rr).save(REF, compress_level=1); del Rr
+    KD.kaynak_yaz(F, str(IS / "son" / c / f"{c}_7200x10800.jpg"))
+    P = jpeg_yaz(F, IS / "ana.jpg", z)                                                # JPEG kayan nokta F'den (uretim: renk_uyum P), PNG = rint(F)
+    return P, z, REF, F
+
+
 def tam_boy():
-    H, W = 10800, 7200; c = "LEO_LEO"
+    c = "LEO_LEO"
     with tempfile.TemporaryDirectory() as t:
         IS = Path(t); (IS / "son" / c).mkdir(parents=True)
-        F, z = sahne(H, W, 80)
-        REF = IS / "ref.png"
-        Rr = np.empty(F.shape, np.uint8); rg = np.random.default_rng(5)                 # referans = ayni sahne + kucuk gurultu (seritler: bellek)
-        for y0 in range(0, H, 1200):
-            Rr[y0:y0 + 1200] = np.clip(np.rint(F[y0:y0 + 1200] + rg.standard_normal(F[y0:y0 + 1200].shape, dtype=np.float32) * 0.6), 0, 255)
-        Image.fromarray(Rr).save(REF, compress_level=1); del Rr
-        KD.kaynak_yaz(F, str(IS / "son" / c / f"{c}_7200x10800.jpg"))
-        P = jpeg_yaz(F, IS / "ana.jpg", z); del F
         png = IS / "son" / c / f"{c}_7200x10800_REF.png"
         kod = blok(SK)
-        print(f"[{time.time() - T0:5.0f}s] tam boy sahne hazir", flush=True)
+        # v3: duz altin halka (tek renk ogesi) -> bilinen yanlis FAIL (CI 47362283803, Pillow 12.3.0 / numpy 2.5.3: kod_karo_max 1.0146; yerel
+        # Pillow 13.0 kirpim 1.0137). Tamamen altin karolarda kayma tam 1 seviye (1.0 = PASS); 1.0'in ustu halka kenari karolarindan: surum degisirse
+        # 1.0'a dusebilir (o zaman bu kontrol FAIL verir, beklenti yeniden olculur). Kapi tanimi aynen; bu tasarimda siparis durur.
+        P, z, REF, F = tam_hazirla(IS, c, False); del F
+        ad_ = blok_kos(kod, P, IS, c, REF, z, True)["sonuc"]["a"]; del P
+        print(f"[{time.time() - T0:5.0f}s] duz altin a: {json.dumps({k: v for k, v in ad_.items() if k != 'jpeg_a'})}", flush=True)
+        kontrol("DUZ altin halka (bilinen yanlis FAIL): kapi a PNG PASS, kodlayici FAIL yalniz karo (1.0 < kod_karo_max < 1.1), siparis durur",
+                ad_.get("a_png_PASS") is True and ad_.get("kod_PASS") is False and ad_.get("PASS") is False and 1.0 < ad_["kod_karo_max"] < 1.1
+                and ad_["kod_ana_p999"] <= 10 and ad_["kod_p999"] <= 10 and ad_["kod_kume_px"] <= ad_["kume_esik"],
+                str({k: ad_.get(k) for k in ("kod_karo_max", "kod_ana_p999", "kod_p999", "kod_kume_px", "a_png_PASS", "PASS")}))
+        P, z, REF, F = tam_hazirla(IS, c, True)
+        print(f"[{time.time() - T0:5.0f}s] tam boy dokulu sahne hazir", flush=True)
         # bayrak kapali (bugunku yol) ve d2b414ee kapi a'si
         ns0 = blok_kos(kod, P, IS, c, REF, z, False); a_off = ns0["sonuc"]["a"]
         r = subprocess.run(["git", "-C", str(KOK), "show", f"{REF_C}:motor_gpt/siparis_kapi.py"], capture_output=True)
@@ -168,7 +216,9 @@ def tam_boy():
         P0 = P.copy()
         ns1 = blok_kos(kod, P, IS, c, REF, z, True); a1 = ns1["sonuc"]["a"]
         print(f"[{time.time() - T0:5.0f}s] temiz a: {json.dumps({k: v for k, v in a1.items() if k != 'jpeg_a'})}", flush=True)
-        kontrol("HALKA_DUZELT=1 temiz: kapi a PASS (PNG) ve kodlayici PASS", a1.get("PASS") is True and a1.get("kod_PASS") is True and a1.get("a_png_PASS") is True, str(a1))
+        kontrol("HALKA_DUZELT=1 temiz (dokulu altin): kapi a PASS (PNG) ve kodlayici PASS", a1.get("PASS") is True and a1.get("kod_PASS") is True and a1.get("a_png_PASS") is True, str(a1))
+        kontrol("HALKA_DUZELT=1 temiz (dokulu altin): kod_karo_max <= 0.8 (gercek 78 poster 0.67-0.76; sahne duze kayarsa FAIL)", a1.get("kod_karo_max", 9) <= 0.8,
+                str(a1.get("kod_karo_max")))
         kontrol("HALKA_DUZELT=1: jpeg_a = bayrak kapali kapi a (bugunku kapi a, JPEG)", a1.get("jpeg_a") == a_off, f"{a1.get('jpeg_a')} != {a_off}")
         kontrol("HALKA_DUZELT=1: kapi a PNG'den (ana_ort JPEG'den kucuk, kaynak png)", a1.get("kaynak") == "png" and a1["ana_ort"] < a_off["ana_ort"], f"{a1.get('ana_ort')} {a_off['ana_ort']}")
         kontrol("HALKA_DUZELT=1: b-i'nin okudugu P ayni nesne ve degismedi (ana kopya JPEG)", ns1["P"] is P and np.array_equal(P, P0))
@@ -177,16 +227,16 @@ def tam_boy():
                 and json.dumps(a1) is not None)
         del P0
         # +1 kanal kaymasi (yalniz JPEG)
-        Q = np.asarray(Image.open(png)).astype(np.float32); Q[..., 0] += 1
-        P1 = jpeg_yaz(Q, IS / "ana1.jpg", z); del Q
+        F[..., 0] += 1                                                    # v3: kayan nokta F + kusur (bellek: yerinde, sonra geri)
+        P1 = jpeg_yaz(F, IS / "ana1.jpg", z); F[..., 0] -= 1
         a2 = blok_kos(kod, P1, IS, c, REF, z, True)["sonuc"]["a"]; del P1
         kontrol("JPEG'e +1 kanal kaymasi: kodlayici FAIL (kod_karo_max > 1.0), kapi a PNG PASS, kapi a FAIL",
                 a2["PASS"] is False and a2["kod_PASS"] is False and a2["a_png_PASS"] is True and a2["kod_karo_max"] > 1.0,
                 str({k: a2.get(k) for k in ("kod_karo_max", "bilgi_kod_ort_R", "kod_p999", "kod_kume_px", "PASS")}))
         # sifir ortalamali yerel blok (yalniz JPEG), kenar ceil(sqrt(2 * kume_esik))
         s = int(np.ceil(np.sqrt(2 * a1["kume_esik"]))); s += s % 2
-        Q = np.asarray(Image.open(png)).astype(np.float32); Q = blok_ekle(Q, z, s)
-        P2 = jpeg_yaz(Q, IS / "ana2.jpg", z); del Q
+        F = blok_ekle(F, z, s)                                            # tam boyda yerinde (blok_ekle: H >= 2000 kopyalamaz)
+        P2 = jpeg_yaz(F, IS / "ana2.jpg", z); del F
         a3 = blok_kos(kod, P2, IS, c, REF, z, True)["sonuc"]["a"]; del P2
         kontrol(f"JPEG'de sifir ortalamali {s}x{s} blok: kodlayici FAIL (kume {a3.get('kod_kume_px')} > esik {a3.get('kume_esik')})",
                 a3["PASS"] is False and a3["kod_PASS"] is False and a3["kod_kume_px"] > a3["kume_esik"] and max(abs(a3[f"bilgi_kod_ort_{k}"]) for k in "RGB") <= 0.25,
@@ -214,7 +264,7 @@ def kucuk_durumlar(ka):
         R = np.clip(np.rint(F + np.random.default_rng(5).standard_normal(F.shape, dtype=np.float32) * 0.6), 0, 255).astype(np.int16)
         png = IS / "son" / c / f"{c}_7200x10800_REF.png"; KD.kaynak_yaz(F, str(png)[:-8] + ".jpg")
         Q = np.asarray(Image.open(png)).astype(np.float32)
-        P = jpeg_yaz(Q, IS / "a.jpg", z)
+        P = jpeg_yaz(F, IS / "a.jpg", z)                                  # v3: JPEG kayan nokta F'den (uretim gibi), PNG = rint(F); kusurlar F + kusur
 
         def kos(ad, bek, J, yol=png, kontrol_fn=None, ref=None):
             try:
@@ -226,41 +276,49 @@ def kucuk_durumlar(ka):
         a_png = ka.olc(np.asarray(Image.open(png)).astype(np.int16), R, z, kutu)
         kos("temiz PASS; ana_ort PNG'den", True, P, kontrol_fn=lambda a: a["ana_ort"] == a_png["ana_ort"] and a["jpeg_a"]["ana_ort"] != a_png["ana_ort"]
             and a["kod_PASS"] is True)
-        kos("temiz: kod_karo_max <= 1.0, kod_ana_p999 <= 10, bilgi_kod_ort var", True, P,
-            kontrol_fn=lambda a: a["kod_karo_max"] <= 1.0 and a["kod_ana_p999"] <= 10 and all(f"bilgi_kod_ort_{k}" in a for k in "RGB") and "kod_ort_R" not in a)
-        # bilinen PASS (kosu 47332414657 durumu): lacivert zemin R ~ 0.5 -> kodlayici 0'da tek yonlu kirpar, tum goruntu R ortalamasi > 0.25; v2 PASS
-        F2 = F.copy(); F2[..., 0] *= 0.03
+        kos("temiz: kod_karo_max <= 0.8, kod_ana_p999 <= 10, bilgi_kod_ort var", True, P,
+            kontrol_fn=lambda a: a["kod_karo_max"] <= 0.8 and a["kod_ana_p999"] <= 10 and all(f"bilgi_kod_ort_{k}" in a for k in "RGB") and "kod_ort_R" not in a)
+        # bilinen PASS (kosu 47332414657 durumu): lacivert zemin R ~ 0-2 -> kodlayici 0'da tek yonlu kirpar, tum goruntu R ortalamasi > 0.25; v2 PASS.
+        # v3: zemin R = 0.8 + 0.6 gurultu (PNG R 0/1/2 orani 0.31/0.57/0.12; gercek MB render zemini 0.28/0.44/0.20/0.06, yerel std 0-1). Eski
+        # R x 0.03 (grensiz, sabit ~0.42) kayan nokta girdiyle karo 1.041 veriyordu: gercekte gorulmeyen desen (78 poster en cok 0.764), rapor v3.
+        F2 = F.copy(); F2[..., 0] = np.where(zemin(F.shape, z) > 0, 0.8 + np.random.default_rng(17).standard_normal((H, W), dtype=np.float32) * 0.6, F[..., 0])
         R2 = np.clip(np.rint(F2 + np.random.default_rng(5).standard_normal(F2.shape, dtype=np.float32) * 0.6), 0, 255).astype(np.int16)
         KD.kaynak_yaz(F2, str(IS / "lac.jpg")); Q2 = np.asarray(Image.open(IS / "lac_REF.png")).astype(np.float32)
-        kos("lacivert R~0 temiz (kirpma sapmasi) -> PASS; bilgi_kod_ort_R > 0.25 (eski (i) FAIL olurdu)", True, jpeg_yaz(Q2, IS / "lac_a.jpg", z), yol=IS / "lac_REF.png",
+        kos("lacivert R~0 temiz (kirpma sapmasi) -> PASS; bilgi_kod_ort_R > 0.25 (eski (i) FAIL olurdu)", True, jpeg_yaz(F2, IS / "lac_a.jpg", z), yol=IS / "lac_REF.png",
             ref=R2, kontrol_fn=lambda a: a["kod_PASS"] is True and a["bilgi_kod_ort_R"] > 0.25)
         del F2, R2, Q2
-        G = Q.copy(); G[..., 1] += 1
+        # v3 (inceleme D7): grensiz sabit R ~0.42 zemin (eski sahne R x 0.03) -> bilinen yanlis FAIL (yerel 1.041); gercek zeminde gorulmez, kayitta kalir
+        F3 = F * np.array([0.03, 1, 1], np.float32); KD.kaynak_yaz(F3, str(IS / "lg.jpg"))
+        R3 = np.clip(np.rint(F3 + np.random.default_rng(5).standard_normal(F3.shape, dtype=np.float32) * 0.6), 0, 255).astype(np.int16)
+        kos("grensiz lacivert R~0.42 (bilinen yanlis FAIL): kapi a PNG PASS, kodlayici FAIL yalniz karo (1.0 < karo < 1.1)", False, jpeg_yaz(F3, IS / "lg_a.jpg", z),
+            yol=IS / "lg_REF.png", ref=R3, kontrol_fn=lambda a: a["a_png_PASS"] is True and 1.0 < a["kod_karo_max"] < 1.1 and a["kod_ana_p999"] <= 10 and a["kod_p999"] <= 10)
+        del F3, R3
+        G = F.copy(); G[..., 1] += 1
         kos("JPEG +1 G kanali -> kod_karo FAIL (yalniz)", False, jpeg_yaz(G, IS / "b.jpg", z), kontrol_fn=lambda a: a["kod_karo_max"] > 1.0 and a["kod_p999"] <= 10
             and a["kod_ana_p999"] <= 10 and a["kod_kume_px"] <= a["kume_esik"] and a["a_png_PASS"] is True)
-        G = Q.copy(); G[..., 2] -= 1
+        G = F.copy(); G[..., 2] -= 1
         kos("JPEG -1 B kanali -> kod_karo FAIL (isaretli ortalamanin mutlagi)", False, jpeg_yaz(G, IS / "b2.jpg", z), kontrol_fn=lambda a: a["kod_karo_max"] > 1.0
             and a["bilgi_kod_ort_B"] < -0.25)
         ya0, ya1, xa0, xa1 = kutu("ana"); disari = np.ones((H, W), bool); disari[ya0:ya1, xa0:xa1] = False
-        G = Q.copy(); rr = np.random.default_rng(9); m = (rr.random((H, W)) < 0.003) & disari; G[m] += np.where(rr.random(int(m.sum())) < 0.5, -30, 30)[:, None]
+        G = F.copy(); rr = np.random.default_rng(9); m = (rr.random((H, W)) < 0.003) & disari; G[m] += np.where(rr.random(int(m.sum())) < 0.5, -30, 30)[:, None]
         kos("JPEG dagink +-30 gurultu %0.3 (ana kutusu disi) -> kod_p999 FAIL (yalniz)", False, jpeg_yaz(G, IS / "c.jpg", z),
             kontrol_fn=lambda a: a["kod_p999"] > 10 and a["kod_kume_px"] <= a["kume_esik"] and a["kod_karo_max"] <= 1.0 and a["kod_ana_p999"] <= 10)
         e = int(0.5 * a_png["kalinlik"] ** 2); s = int(np.ceil(np.sqrt(2 * max(e, 1)))); s += s % 2
-        kos(f"JPEG sifir ortalamali {s}x{s} blok (ana icinde) -> kod_kume FAIL", False, jpeg_yaz(blok_ekle(Q, z, s), IS / "d.jpg", z),
+        kos(f"JPEG sifir ortalamali {s}x{s} blok (ana icinde) -> kod_kume FAIL", False, jpeg_yaz(blok_ekle(F, z, s), IS / "d.jpg", z),
             kontrol_fn=lambda a: a["kod_kume_px"] > a["kume_esik"] and a["kod_p999"] <= 10)
         # yalniz kume: ana kutusu disinda zeminde s x s dama tahtasi +-20 (karo ortalamasi ~0, piksel orani < %0.1)
-        G = Q.copy(); dy, dx = 150, 40; assert disari[dy:dy + s, dx:dx + s].all()
+        G = F.copy(); dy, dx = 150, 40; assert disari[dy:dy + s, dx:dx + s].all()
         G[dy:dy + s, dx:dx + s] += np.where((np.add.outer(np.arange(s), np.arange(s)) % 2) == 0, 20.0, -20.0)[..., None]
         kos(f"JPEG {s}x{s} dama +-20 (ana disi) -> kod_kume FAIL (yalniz)", False, jpeg_yaz(G, IS / "d2.jpg", z),
             kontrol_fn=lambda a: a["kod_kume_px"] > a["kume_esik"] and a["kod_p999"] <= 10 and a["kod_ana_p999"] <= 10 and a["kod_karo_max"] <= 1.0)
-        G = Q.copy(); y0, y1, x0, x1 = kutu("ana"); al = (z["ana"].astype(np.float32) / 255)[..., None]; G[y0:y1, x0:x1] -= 12 * al
+        G = F.copy(); y0, y1, x0, x1 = kutu("ana"); al = (z["ana"].astype(np.float32) / 255)[..., None]; G[y0:y1, x0:x1] -= 12 * al
         Image.fromarray(np.clip(np.rint(G), 0, 255).astype(np.uint8)).save(IS / "e_REF.png")
         kos("sembol koyulasmasi PNG + JPEG'de -> kapi a (PNG) FAIL", False, jpeg_yaz(G, IS / "e.jpg", z), yol=IS / "e_REF.png",
             kontrol_fn=lambda a: a["a_png_PASS"] is False and a["kod_PASS"] is True)
         # esik siniri: koyulasma miktari, DEGISMEMIS modulle ana_ort 0.51-0.59 araligina dusecek sekilde secilir (0.5 esiginin hemen ustu)
         ra = modul(KA_SRC); ra.H, ra.W = H, W; lo, hi = 0.0, 12.0
         for _ in range(30):
-            k_ = (lo + hi) / 2; G = Q.copy(); G[y0:y1, x0:x1] -= k_ * al
+            k_ = (lo + hi) / 2; G = F.copy(); G[y0:y1, x0:x1] -= k_ * al
             v = ra.olc(np.clip(np.rint(G), 0, 255).astype(np.int16), R, z, kutu)["ana_ort"]
             if 0.51 <= v <= 0.59:
                 break
@@ -269,10 +327,11 @@ def kucuk_durumlar(ka):
         kos(f"esik siniri: PNG ana_ort {v} (0.5 ustu) -> kapi a FAIL", False, jpeg_yaz(G, IS / "s.jpg", z), yol=IS / "s_REF.png",
             kontrol_fn=lambda a: 0.5 < a["ana_ort"] < 0.6 and a["a_png_PASS"] is False)
         # v2 (inceleme 4 Ara YUKSEK 1 kapandi): yalniz JPEG'de yerel < 10 kusurlar
-        G = Q.copy(); G[y0:y1, x0:x1] += 4 * al
-        kos("JPEG-only sembol +4 -> kod_karo FAIL (p999 / kume PASS)", False, jpeg_yaz(G, IS / "g.jpg", z),
+        G = F.copy(); G[y0:y1, x0:x1] += 4 * al
+        Jg = jpeg_yaz(G, IS / "g.jpg", z)
+        kos("JPEG-only sembol +4 -> kod_karo FAIL (p999 / kume PASS)", False, Jg,
             kontrol_fn=lambda a: a["kod_karo_max"] > 1.0 and a["kod_p999"] <= 10 and a["kod_kume_px"] <= a["kume_esik"] and a["a_png_PASS"] is True)
-        G = Q.copy(); rr = np.random.default_rng(13); ma = rr.random((y1 - y0, x1 - x0)) < 0.004
+        G = F.copy(); rr = np.random.default_rng(13); ma = rr.random((y1 - y0, x1 - x0)) < 0.004
         G[y0:y1, x0:x1][ma] += np.where(rr.random(int(ma.sum())) < 0.5, -30, 30)[:, None]
         Jh = jpeg_yaz(G, IS / "h.jpg", z)
         kos("JPEG-only ana kutusu %0.4 +-30 -> kod_ana_p999 FAIL (tum goruntu p999 / karo / kume PASS)", False, Jh,
@@ -282,20 +341,40 @@ def kucuk_durumlar(ka):
             Qi8 = Q.astype(np.int16); e_ = a_png["kume_esik"]
             r_tek = ka.kodlayici(Jh, Qi8, e_, ana=kutu("ana")); r_64 = ka.kodlayici(Jh, Qi8, e_, serit=64, ana=kutu("ana"))
             t_tek = ka.kodlayici(P, Qi8, e_, ana=kutu("ana")); t_64 = ka.kodlayici(P, Qi8, e_, serit=64, ana=kutu("ana"))
+            # v3 (inceleme Y1): karo > 1 ilk seridin (y < 64) DISINDA (sembol +4, halka y 324-684): iki yol da ayni ve FAIL (esitlik tesadufu degil)
+            g_tek = ka.kodlayici(Jg, Qi8, e_, ana=kutu("ana")); g_64 = ka.kodlayici(Jg, Qi8, e_, serit=64, ana=kutu("ana"))
+            g_ilk = ka.kodlayici(Jg[:64], Qi8[:64], e_, ana=(0, 64, 0, W))
             out["serit=64 (ana kutusu seritlere bolunur) = tek serit; ana +-30 FAIL, temiz PASS"] = (
                 r_tek == r_64 and t_tek == t_64 and r_64["kod_ana_p999"] > 10 and r_64["kod_PASS"] is False and t_64["kod_PASS"] is True, f"{r_tek} {r_64}")
+            out["serit=64: sembol +4 karo > 1 ilk serit disinda; tek serit = serit 64, ikisi FAIL"] = (
+                g_tek == g_64 and g_64["kod_karo_max"] > 1.0 and g_64["kod_PASS"] is False and g_ilk["kod_karo_max"] <= 1.0, f"{g_tek} {g_64} ilk {g_ilk['kod_karo_max']}")
         except Exception as e:
             out["serit=64 (ana kutusu seritlere bolunur) = tek serit; ana +-30 FAIL, temiz PASS"] = (False, f"istisna {type(e).__name__}: {e}")
+            out["serit=64: sembol +4 karo > 1 ilk serit disinda; tek serit = serit 64, ikisi FAIL"] = (False, f"istisna {type(e).__name__}: {e}")
         # karo esik siniri: zeminde 96x96 alan (karo hizali) yalniz JPEG'de G + k; k, DEGISMEMIS modulle kod_karo_max 1.1-1.4 olacak sekilde
         Qi = Q.astype(np.int16); lo, hi = 0.0, 3.0
         for _ in range(30):
-            k_ = (lo + hi) / 2; G = Q.copy(); G[32:128, 32:128, 1] += k_
+            k_ = (lo + hi) / 2; G = F.copy(); G[32:128, 32:128, 1] += k_
             v = ra.kodlayici(jpeg_yaz(G, IS / "k.jpg", z), Qi, 10 ** 6, ana=kutu("ana"))["kod_karo_max"]
             if 1.1 <= v <= 1.4:
                 break
             lo, hi = (k_, hi) if v < 1.1 else (lo, k_)
         kos(f"karo esik siniri: kod_karo_max {v} (1.0 ustu) -> kodlayici FAIL", False, jpeg_yaz(G, IS / "k.jpg", z),
             kontrol_fn=lambda a: 1.0 < a["kod_karo_max"] < 1.5 and a["kod_p999"] <= 10 and a["kod_ana_p999"] <= 10)
+        # v3: bozuk kodlayici (gercek halka_kodla metni + tek hata), kayan nokta F'den (uretim gibi); PNG temiz
+        kos("bozuk kodlayici Cb +0.7 -> kod_karo FAIL (kapi a PNG PASS)", False, jpeg_yaz(F, IS / "cb.jpg", z, bozuk_kodlayici(cb=0.7)),
+            kontrol_fn=lambda a: a["kod_karo_max"] > 1.0 and a["a_png_PASS"] is True and a["bilgi_kod_ort_B"] > 1.0)
+        kos("bozuk kodlayici Cr satiri %3 -> kod_karo FAIL (dokulu altin; kapi a PNG PASS)", False, jpeg_yaz(F, IS / "cr.jpg", z, bozuk_kodlayici(cr_k=1.03)),
+            kontrol_fn=lambda a: a["kod_karo_max"] > 1.0 and a["a_png_PASS"] is True and a["kod_p999"] <= 10 and a["kod_ana_p999"] <= 10)
+        # v3 (inceleme O4): t=24 < 32 karo, tamamen altin karo yok -> kucuk boy duz kromali oge hatasini goremez. Kalin halka t=72 dokulu -> PASS,
+        # karo <= 0.8. Duz altin beklenen FAIL yalniz TAM BOYDA (CI); kucuk boyda kenar / gren yuzunden kirilgan: kalin halka duz (230,194,51) 1.002
+        # olculdu (4 Ara yerel; 96x96 duz karoda ~1.2), esigin hemen ustu -> KARARLAR_20261204_230 ile cikarildi.
+        try:
+            Fk, zk = sahne(H, W, 72); _, kutuk = kutu_f(zk)
+            rk = ka.kodlayici(jpeg_yaz(Fk, IS / "kal.jpg", zk), np.clip(np.rint(Fk), 0, 255).astype(np.int16), 10 ** 6, ana=kutuk("ana")); del Fk
+            out["kalin halka t=72 dokulu -> kodlayici PASS, karo <= 0.8"] = (rk["kod_PASS"] is True and rk["kod_karo_max"] <= 0.8, str(rk)[:200])
+        except Exception as e:
+            out["kalin halka t=72 dokulu -> kodlayici PASS, karo <= 0.8"] = (False, f"istisna {type(e).__name__}: {e}")
         kos("PNG yok -> FAIL sebep", False, P, yol=IS / "yok_REF.png", kontrol_fn=lambda a: "PNG yok" in str(a.get("sebep")))
         Image.new("RGB", (W, H - 1)).save(IS / "f_REF.png")
         kos("PNG boyutu yanlis -> FAIL sebep", False, P, yol=IS / "f_REF.png", kontrol_fn=lambda a: "boyut" in str(a.get("sebep")))
