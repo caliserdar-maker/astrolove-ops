@@ -15,6 +15,8 @@ Renk (4 Ara 2026, Secenek A): RENKLER (MIDNIGHT_BLUE, PURE_WHITE); baska renk ci
 Adet (4 Ara 2026, O3 C; KARARLAR_163, S16): her kalemde adet (siparis_kisisel transaction quantity) 1 olmali ve kalem 1 olmali; degilse
 adet_1 / kalem_1 false, '::error title=ADET::' (sayi yazilmaz), cikis 1. --adet-zorunlu (yalniz siparis-yardimci MOD=siparis_v2): adet alani
 yoksa FAIL (O3 oncesi okunmus KISISEL.json adet tasimaz: yeniden okuma gerekir). Bayraksiz (pw_ornek / sahte): adet yoksa 1 sayilir.
+Personalized (4 Ara 2026, O3 D; plan K12): No Names'teki bilinmeyen alan kurali Personalized dalinda da: izinli adlar Format, Color /
+Primary color, Size, isim alanlari (isim_alani_mi), "Your message"; baskasi bilinmeyen_alan_yok=false, cikis 1.
 Kullanim: siparis_v2_girdi.py KISISEL.json CIFT OLCU RENK FORMAT ISTEK_JSON [--adet-zorunlu]"""
 import base64
 import json
@@ -29,6 +31,7 @@ NONAME_FMT = "Digital, No Names"
 NONAME_MESAJ = "Two Signs, One Story"
 ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"   # 78 poster ilani: listing_id -> cift
 NONAME_ALANLAR = ("Color", "Size", "Format")                          # No Names'te izinli dolu alanlar; isim / mesaj alani varsa bos olmali
+PERS_ALANLAR = ("Format", "Color", "Primary color", "Size")           # O3 D: Personalized'da izinli ozellik adlari (+ isim alanlari, Your message)
 RENKLER = ("MIDNIGHT_BLUE", "PURE_WHITE")                             # 4 Ara: siparis_v2 uretim yolu olan renkler
 AYIRICI = r"[\r\n\x0b\x0c\x85  ]+"
 
@@ -110,7 +113,8 @@ def main(a):
              isim_burclari_cift=alan_ok, isimler_dolu=all(str(x).strip() for x in isim_deg) and alan_say == 2,
              mesaj_dolu=bool(mesaj.strip()), mesaj_35=len(mesaj.strip()) <= 35, mesaj_tek_satir=not re.search(AYIRICI, mesaj.strip()),
              renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
-             format_ayni=v.get("Format", "") == fmt)
+             format_ayni=v.get("Format", "") == fmt,
+             bilinmeyen_alan_yok=all(ad in PERS_ALANLAR or isim_alani_mi(ad, b1, b2) or ad == "Your message" for ad in v))   # O3 D (plan K12)
     if ayni:                                                           # inceleme D2 YUKSEK 1: Left / Right burc tasimaz; cift ilan no'dan dogrulanir
         d["ilan_cift"] = bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}"
     d["PASS"] = all(d.values())
