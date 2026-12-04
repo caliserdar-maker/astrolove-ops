@@ -1,0 +1,34 @@
+name: hat-o3-test
+# O3 dondurma oncesi kapilar (4 Ara 2026, GOREV_O3; KARARLAR_20261204_213/214/215): B akis reddi, C adet, D bilinmeyen alan, E kilit
+# penceresi, F HALKA_KAPI_ATLA notice, G rclone sabit surum. ETSY YOK, sir yok. 'testler' isinde ag YOK (testler socket kapatir; curl / sudo /
+# rclone / GitHub API sahte). Her test tek basina, cikis kodu ayri (RC toplanir, maske yok). 'rclone-gercek' isi TEK ag istisnasidir
+# (KARARLAR_20261204_215, depo CLAUDE.md TEST AGI): scripts/rclone_kur.sh gercek v1.76.0 zip'ini indirir, sha256sum -c ile dogrular, kurar.
+permissions:
+  contents: read
+on:
+  push: {}   # ai-beyan-test.yml ile ayni tetikleyiciler (yol filtresi yok)
+  workflow_dispatch: {}
+jobs:
+  testler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kurulum (siparis-onizle-test ile ayni surumler)
+        run: |
+          set -euo pipefail
+          git fetch -q --depth=1 origin d2b414ee270ec029bd5abcef4a6535414ae7d1e1   # test_siparis_v2_pw motor_gpt/olcu.py okur (ai-beyan-test ile ayni)
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 pyyaml==6.0.2 requests==2.34.2
+      - name: O3 testleri (her biri tek basina, cikis kodu ayri)
+        run: |
+          set +e -uo pipefail                               # cikis kodu toplanir (CLAUDE.md: RC toplayan adimda set +e)
+          RC=0
+          TESTLER=(
+            # C-G testleri bu satirin altinda (B satiri ayri: B geri alma commit'i bu dosyada temiz uygulanir, S18)
+          )
+          for t in "${TESTLER[@]}"; do
+            echo "== $t"
+            if /tmp/v/bin/python "$t" > _t.log 2>&1; then tail -1 _t.log; else RC=1; echo "::error title=O3 TEST FAIL::$t"; tail -40 _t.log; fi
+          done
+          exit "$RC"
