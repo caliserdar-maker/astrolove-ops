@@ -5,7 +5,8 @@ madde 6). Tam cozunurluk kapi olcumu test_kusur_kapi.py'de (b-tam).
 2) mod_kapisi: yalniz MOD=sahte_ornek + receipt bos; main() yanlis modda / receipt ile / bilinmeyen kimlikle HICBIR dosyaya dokunmadan cikis 1.
 3) GERCEK kapi fonksiyonlari kucuk goruntude (bilinen PASS + bilinen FAIL): kesit_olcum.kirmizi_tara (R1 kenar pikseli, R2 3x2, R3 ic 3 px kume;
    baskida R3 kor alan), yalniz_kontrol.karar (YK1 / YK2 olcu bicimi).
-4) kusur yardimcilari: _kumeler / _tasi (K1 / K4 / TC tasima), _kare_yer, _halka_desen, d2 / c1 / c3 kayit kusuru kucuk npz'de.
+4) kusur yardimcilari: _kumeler / _tasi (K1 / K4 / TC tasima), _kare_yer, _halka_desen, d2 / c1 / c3 kayit kusuru kucuk npz'de
+   (ZAYIF TEST, CLAUDE.md:216: kendi kurdugu kayit uzerinde yalniz yazimi dogrular; kapi karari b-tam'da).
 Ag kapali. Kullanim: python3 scripts/siparis_onizle/test_kusur_mantik.py -> SONUC n/n PASS (cikis 1 = FAIL)"""
 import hashlib
 import json
@@ -80,6 +81,9 @@ for k, v in KAT.items():
 for g in ("a", "b", "c", "d", "e", "f", "g", "h", "i", "kesit", "kirmizi", "halka"):
     ks = grup.get(g, []); sn = [k for k in ks if KAT[k]["sinir"]]
     kontrol(f"kapi {g}: en az 3 kusur ({len(ks)}), en az 1 sinir ({len(sn)})", len(ks) >= 3 and len(sn) >= 1, f"{ks} {sn}")
+yk = [k for k, v in KAT.items() if "No Names" in v["kapi"]]
+kontrol(f"No Names YALNIZ_KONTROL yolu: en az 3 ornek, arti ve eksi ({yk})", len(yk) >= 3 and any(KAT[k]["yalniz_kontrol"] for k in yk)
+        and sum(1 for k in yk if KAT[k]["yalniz_kontrol"] is False) >= 2, yk)
 kontrol("sinir kusurlarinda olcut (yol, esik, yon)", all({"yol", "esik", "yon"} <= set(v.get("olcut", {})) for v in KAT.values() if v["sinir"]),
         [k for k, v in KAT.items() if v["sinir"] and not {"yol", "esik", "yon"} <= set(v.get("olcut", {}))])
 sen = json.loads((KOK / "data" / "pod" / "sahte_senaryo.json").read_text(encoding="utf-8"))["senaryolar"]

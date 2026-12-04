@@ -93,12 +93,25 @@ def kos(adim, env_, receipt="", ek=None):
 kontrol("girdi senaryo ve kusur tanimli, varsayilan bos", GIR.get("senaryo", {}).get("default") == "" and GIR.get("kusur", {}).get("default") == "", "")
 kontrol(f"girdi sayisi <= 25 ({len(GIR)})", len(GIR) <= 25, str(len(GIR)))
 
+# 0) siparis_v2 isinin O2 disi adimlari 27adc334 (PR #79 basi) ile ayni sirada ve eksiksiz (inceleme YUKSEK 1: motor checkout silinmisti)
+TABAN = [("actions/checkout@v4", None, None), ("actions/checkout@v4", "mg", "d2b414ee270ec029bd5abcef4a6535414ae7d1e1"),
+         "rclone (motor SISTEM python3 ile, uretimle ayni)", ("actions/setup-python@v5", None, None), "olcum ortami", "rclone.conf",
+         "Girdi (KISISEL.json) + maske", "Kaynak + motor ortami (siparis-giris yeni isi ile ayni)",
+         "Uret (MB HALKA_DUZELT=1; PW onayli db_pw yolu, HALKA_DUZELT kapali)", "Kapilar", "Gizli V2 klasorune yaz + dogrula", (None, None, None)]
+kimlik = [s.get("name") or (s.get("uses"), (s.get("with") or {}).get("path"), (s.get("with") or {}).get("ref")) for s in IS]
+kontrol("siparis_v2: O2 disi adimlar taban (27adc334) ile ayni sira ve eksiksiz",
+        [k for k in kimlik if not (isinstance(k, str) and k.startswith("O2 "))] == TABAN, kimlik)
+kontrol("siparis_v2: motor checkout (d2b414ee, path mg) var", any(s.get("uses") == "actions/checkout@v4" and (s.get("with") or {}).get("path") == "mg"
+        and (s.get("with") or {}).get("ref", "").startswith("d2b414ee") for s in IS), "yok")
+kontrol("siparis_v2: O2 adimlari yalniz mod kapisi + kusur uygula", sorted(k for k in kimlik if isinstance(k, str) and k.startswith("O2 "))
+        == sorted(["O2 senaryo / kusur mod kapisi (rclone, gizli anahtar ve Drive okumasindan ONCE)", "O2 kusur uygula (yalniz sahte_ornek; Uret ile Kapilar arasi)"]), kimlik)
+
 # 1) mod kapisi adimi: yer
 i_kapi = ara("O2 senaryo / kusur mod kapisi")
 i_ilk_rclone = min(i for i, s in enumerate(IS) if "rclone" in s.get("run", "") or "secrets." in json.dumps(s.get("env") or {}))
 i_girdi = ara("Girdi (KISISEL.json)")
 kontrol("mod kapisi adimi var ve tek", i_kapi is not None, "yok")
-kontrol("mod kapisi checkout'tan hemen sonra, ilk rclone / gizli anahtar / Girdi adimindan ONCE",
+kontrol("mod kapisi ilk checkout'tan hemen sonra, ilk rclone / gizli anahtar / Girdi adimindan ONCE",
         i_kapi is not None and i_kapi == 1 and i_kapi < i_ilk_rclone and i_kapi < i_girdi, f"kapi {i_kapi} rclone {i_ilk_rclone} girdi {i_girdi}")
 kapi = IS[i_kapi]
 kontrol("mod kapisi adiminda kosul (if) yok: her zaman calisir", "if" not in kapi, kapi.get("if"))
@@ -145,14 +158,16 @@ kontrol("kusur adimi Uret ile Kapilar arasinda", None not in (i_uret, i_kus, i_k
         (i_uret, i_kus, i_kapilar))
 kus = IS[i_kus]
 kontrol("kusur adimi yalniz KUSUR doluyken (if: env.KUSUR)", str(kus.get("if", "")).replace(" ", "") == "${{env.KUSUR}}", kus.get("if"))
+kontrol("kusur adimi HALKA_KAPI_ATLA'yi repo degiskeninden okur", (kus.get("env") or {}).get("HKA") == "${{ vars.HALKA_KAPI_ATLA }}", kus.get("env"))
 for mod, rc_, rk, kim, bek, ad in (("sahte_ornek", "", "MIDNIGHT_BLUE", "A2", 0, "sahte_ornek dogru -> motor python cagrilir"),
                                    ("siparis_v2", "", "MIDNIGHT_BLUE", "A2", 1, "siparis_v2"),
                                    ("pw_ornek", "", "MIDNIGHT_BLUE", "A2", 1, "pw_ornek"),
                                    ("sahte_ornek", "900000001", "MIDNIGHT_BLUE", "A2", 1, "receipt dolu"),
                                    ("sahte_ornek", "", "PURE_WHITE", "A2", 1, "PURE_WHITE"),
-                                   ("sahte_ornek", "", "MIDNIGHT_BLUE", "", 1, "KUSUR bos")):
+                                   ("sahte_ornek", "", "MIDNIGHT_BLUE", "", 1, "KUSUR bos"),
+                                   ("sahte_ornek", "", "MIDNIGHT_BLUE", "A2", 1, "HALKA_KAPI_ATLA=1")):
     (D / "g" / "kusur.log").parent.mkdir(exist_ok=True); (D / "g" / "kusur.log").write_text("KUSUR A2 {}\n")
-    c, _, cagri, out = kos(kus, dict(MOD=mod, RENK=rk, KUSUR=kim, CIFT="CANCER_LEO"), receipt=rc_)
+    c, _, cagri, out = kos(kus, dict(MOD=mod, RENK=rk, KUSUR=kim, CIFT="CANCER_LEO", HKA="1" if "ATLA" in ad else ""), receipt=rc_)
     cagrildi = "motorpy" in cagri
     kontrol(f"kusur adimi: {ad} -> cikis {bek}, motor python {'cagrilir' if not bek else 'CAGRILMAZ'}",
             c == bek and cagrildi == (bek == 0) and "rclone" not in cagri, f"cikis {c} cagri {cagri!r} {out[-200:]}")

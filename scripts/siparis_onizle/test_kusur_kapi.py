@@ -56,7 +56,9 @@ VO = os.environ.get("VO_KOK", "/tmp/vo")
 SONUC = []
 CIFT, OLCU = "CANCER_LEO", "11x14"
 DUZENEK = {"S00": dict(senaryo="", format="Personalized Print"), "C06": dict(senaryo="C06", format="Personalized Print"),
-           "N00": dict(senaryo="N00", format="Digital, No Names")}
+           "N00": dict(senaryo="N00", format="Digital, No Names"),
+           "C10": dict(senaryo="C10", format="Personalized Print"), "C15": dict(senaryo="C15", format="Personalized Print")}
+SEN = json.loads((KOK / "data" / "pod" / "sahte_senaryo.json").read_text(encoding="utf-8"))["senaryolar"]
 
 
 def kontrol(ad, kosul, ayrinti=""):
@@ -149,7 +151,8 @@ def duzenek(kok, ad):
     ist = json.loads((d / "tmp/g/istek.json").read_text())
     import base64
     K = json.loads((MOTOR / "KILIT_GPTGIRDI.json").read_text())
-    ortam = dict(os.environ, **K["ortam"]); ortam.update(AYAR=json.dumps(K["AYAR"]), PALET_KAYNAK=str(MOTOR / "palet/chatgpt_altin.png"))
+    ortam = dict(os.environ, **K["ortam"]); ortam.update(AYAR=json.dumps(K["AYAR"]), PALET_KAYNAK=str(MOTOR / "palet/chatgpt_altin.png"),
+                                                       PYTHONPATH=f"{d / 'sc'}:{os.environ.get('PYTHONPATH', '')}")   # alt surecte ag kapali
     (d / "tmp/k").mkdir(parents=True, exist_ok=True); (d / "tmp/ref").mkdir(parents=True, exist_ok=True)
     sab = d / "tmp/k/_sablon.npz"
     p = subprocess.run([str(MOTOR / "venv/bin/python"), str(MOTOR / "olustur_alfa_sablon.py"), ist["cift"], ist["isim1"], ist["isim2"],
@@ -168,11 +171,33 @@ def duzenek(kok, ad):
             a[r.integers(0, 675), r.integers(0, 450)] = (230, 230, 240)
         Image.fromarray(a).save(t5)
     rc, o = kos(d, "Uret (MB", girdi, genv)
+    if ad in OLCUM:                                                     # senaryo olcumu: uretim FAIL temiz sonuc sayilir (deger yazilmaz)
+        genv["_URET_RC"] = str(rc); genv["_URET_HATA"] = "1" if "::error::" in o else ""
+        if rc != 0:
+            print(f"duzenek {ad}: uretim cikis {rc} ({round(time.time() - t0)} sn)", flush=True); return d, girdi, genv
     assert rc == 0, ("Uret", o[-1500:])
     son = d / f"tmp/is/AstroLoveArt_{CIFT.split('_')[0].capitalize()}_{CIFT.split('_')[1].capitalize()}.jpg"
     shutil.copy2(son, d / f"tmp/ref/{CIFT}_7200x10800.jpg"); shutil.copy2(d / f"tmp/is/{CIFT}_alfa.npz", d / f"tmp/k/{CIFT}_std_alfa.npz")
     print(f"duzenek {ad}: {round(time.time() - t0)} sn", flush=True)
     return d, girdi, genv
+
+
+OLCUM = ("C10", "C15")                                                  # Merkez KARARLAR_217 madde 3: uretim + kapilar uctan uca
+
+
+def senaryo_olc(kok, duz, ad):
+    """kusursuz: duzenegin Kapilar + yazim adimlari. Doner (uretim rc, FAIL kumesi, yazim rc)."""
+    d0, girdi, genv0 = duz; genv = dict(genv0)
+    if genv.get("_URET_RC", "0") != "0":
+        return dict(uretim=int(genv["_URET_RC"]), temiz=bool(genv.get("_URET_HATA")), fail=None, yaz=None)
+    rcG, _ = kos(d0, "Kapilar", girdi, genv); rcY, _ = kos(d0, "Gizli V2 klasorune yaz", girdi, genv)
+    v = {}
+    for ad_, f in (("KAPI", d0 / "tmp/is/KAPI.json"), ("KESIT", d0 / "tmp/out/KESIT_OZET.json")):
+        v[ad_] = json.loads(f.read_text()) if f.exists() else {}
+    fail = sorted([f"KAPI.{k}" for k, x in v["KAPI"].items() if isinstance(x, dict) and x.get("PASS") is False]
+                  + [f"KESIT.{k}" for k, x in v["KESIT"].items() if isinstance(x, dict) and x.get("PASS") is False]
+                  + [f"HALKA.{json.loads(f.read_text()).get('tur')}" for f in (d0 / "tmp/out").glob("HALKA_KAPI_*.json") if json.loads(f.read_text()).get("PASS") is False])
+    return dict(uretim=0, temiz=True, fail=fail, yaz=rcY)
 
 
 def yol_al(o, yol):
@@ -269,10 +294,11 @@ def degerlendir(r):
 def main():
     t0 = time.time()
     sec = [k for k in os.environ.get("TEST_KUSURLAR", "").split(",") if k] or list(KAT)
+    olc = [k for k in os.environ.get("TEST_SENARYOLAR", ",".join(OLCUM)).split(",") if k]
     bilinmeyen = [k for k in sec if k not in KAT]
     assert not bilinmeyen, bilinmeyen
     kok = Path(os.environ.get("TEST_KOK") or tempfile.mkdtemp(prefix="o2kusur_")); kok.mkdir(parents=True, exist_ok=True)
-    gerek = sorted({(KAT[k].get("gerekli") or {}).get("senaryo") or "S00" for k in sec})
+    gerek = sorted({(KAT[k].get("gerekli") or {}).get("senaryo") or "S00" for k in sec} | set(olc))
     with ThreadPoolExecutor(min(len(gerek), int(os.environ.get("TEST_DUZ_PARALEL", "2")))) as ex:   # 3 paralel uretim 15 GB makinede bellek yetmedi
         duz = dict(zip(gerek, ex.map(lambda a: duzenek(kok, a), gerek)))
     print(f"SURE duzenekler {round(time.time() - t0)} sn", flush=True)
@@ -280,6 +306,15 @@ def main():
         sonuclar = list(ex.map(lambda k: kusur_kos(kok, duz[(KAT[k].get("gerekli") or {}).get("senaryo") or "S00"], k), sec))
     for r in sonuclar:
         degerlendir(r)
+    for ad in olc:                                                     # senaryo olcumu (C10 emoji, C15 isimde satir sonu)
+        o = senaryo_olc(kok, duz[ad], ad); bek = SEN[ad].get("olculen_y1")
+        print(f"SENARYO {ad}: {json.dumps(o)}", flush=True)
+        sessiz = o["uretim"] == 0 and o["fail"] == []
+        if sessiz:
+            print(f"BULGU {ad}: YUKSEK: senaryo uretimden ve TUM kapilardan sessiz gecti ({SEN[ad]['aciklama'][:80]})", flush=True)
+        kontrol(f"{ad}: olculen sonuc katalogdaki olculen_y1 ile ayni", bek is not None and {k: o[k] for k in ("uretim", "fail")} == bek, json.dumps(o))
+    yak = [k for k in sec if KAT[k].get("bulgu") and not KAT[k]["beklenen_fail"]]
+    print(f"YAKALANMAYAN {len(yak)}: {', '.join(yak)} (K2 'yakalanmayan 0' esigi icin Merkez'e; CI bunlari bulgu olarak gecer)", flush=True)
     print(f"SURE toplam {round(time.time() - t0)} sn ({len(sec)} kusur)")
     if not os.environ.get("TEST_KOK"):
         shutil.rmtree(kok, ignore_errors=True)

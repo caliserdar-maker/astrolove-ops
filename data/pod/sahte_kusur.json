@@ -104,6 +104,23 @@
    },
    "yalniz_kontrol": false
   },
+  "YK3": {
+   "kapi": "a (No Names)",
+   "hedef": "son+kayit",
+   "sinir": false,
+   "aciklama": "A1 + G3 (No Names): ana_ort asimi + baska kapi (g) FAIL -> YALNIZ_KONTROL YOK",
+   "beklenen_fail": [
+    "KAPI.a",
+    "KAPI.g",
+    "KESIT.uretim_kapilari"
+   ],
+   "gerekli": {
+    "no_names": true,
+    "senaryo": "N00",
+    "teslim_tur": "dijital"
+   },
+   "yalniz_kontrol": false
+  },
   "B1": {
    "kapi": "b",
    "hedef": "son",
@@ -408,7 +425,8 @@
     "esik": 300,
     "yon": "alt",
     "pay": 1
-   }
+   },
+   "bulgu": "YUKSEK (acik, Merkez KARARLAR_217 madde 1): h esigi uygulanir ama GORUNTUYE bakmaz: olcu.donustur sinirlari oge MASKESINDEN alir (olcu.py:86, :132-134; maske renk_uyum.py:107 kayitlardan). Bu kusur maskeye ek oge ekler; teslim goruntusunde kenara tasan altin h'de gorunmez."
   },
   "H3": {
    "kapi": "h",
@@ -418,7 +436,8 @@
    "beklenen_fail": [
     "KAPI.h",
     "KESIT.uretim_kapilari"
-   ]
+   ],
+   "bulgu": "YUKSEK (acik, Merkez KARARLAR_217 madde 1): h esigi uygulanir ama GORUNTUYE bakmaz: olcu.donustur sinirlari oge MASKESINDEN alir (olcu.py:86, :132-134; maske renk_uyum.py:107 kayitlardan). Bu kusur maskeye ek oge ekler; teslim goruntusunde kenara tasan altin h'de gorunmez."
   },
   "I1": {
    "kapi": "i",
@@ -471,7 +490,7 @@
    "beklenen_ideal": [
     "KESIT.kesit"
    ],
-   "bulgu": "YUKSEK: mesaj murekkebi 0.16 W kaydi; kesit mesaj merkezini bant sinir kutusundan olcer (kesit_olcum.py:278) ve ayni satirdaki soluk simetrik oge / leke pikselleri kutuyu sabitler: kayma YAKALANMADI"
+   "bulgu": "YUKSEK: mesaj murekkebi 0.16 W (528 px) kaydi, kesit 0.05 olctu: mesaj merkezi bant sinir kutusundan (x-min / x-max, suzulmemis) hesaplanir (kesit_olcum.py:117-118, :278); ayni satirdaki mesaj disi altin pikseller (duzenekte x 88-102 ve 2868-2882, yildiz / leke) kutuyu belirler. Mesaj satirinda yildiz olan her sipariste kayma olcusu kor."
   },
   "K2": {
    "kapi": "kesit",

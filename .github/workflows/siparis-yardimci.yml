@@ -27,8 +27,8 @@ on:
       tani: {description: "siparis_v2: CIFT:OLCU (or. CANCER_LEO:11x14)", required: false, default: ""}
       renk: {description: "siparis_v2 / pw_ornek / sahte_ornek: MIDNIGHT_BLUE | PURE_WHITE (4 Ara; PURE_WHITE yalniz baski: Print | Personalized Print; Etsy Color ile ayni olmali)", required: false, default: "MIDNIGHT_BLUE"}
       isim_duzen: {description: "siparis_v2: bos = bugunku | A = isim yazisi yok, ogeler yerinde | B = isim yazisi yok, sembol sonsuz sembol tek satir (Serdar 2 Ara, KARARLAR_20261202_137); yalniz Digital, No Names", required: false, default: ""}
-      senaryo: {description: "YALNIZ sahte_ornek (4 Ara, O2): data/pod/sahte_senaryo.json kimligi (or. C04); baska modda ya da receipt ile verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
-      kusur: {description: "YALNIZ sahte_ornek + MIDNIGHT_BLUE (4 Ara, O2): data/pod/sahte_kusur.json kimligi (or. A2); uretilen dosyaya Kapilar oncesi uygulanir; baska modda ya da receipt ile verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
+      senaryo: {description: "YALNIZ sahte_ornek (4 Ara, O2): data/pod/sahte_senaryo.json kimligi (or. C04); baska modda ya da gercek siparis girdisiyle verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
+      kusur: {description: "YALNIZ sahte_ornek + MIDNIGHT_BLUE (4 Ara, O2): data/pod/sahte_kusur.json kimligi (or. A2); uretilen dosyaya Kapilar oncesi uygulanir; baska modda ya da gercek siparis girdisiyle verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
 jobs:
   halka_ornek:
     # SAHTE ISIMLI ornek (19 Kas, GOREV HALKA_KALICI E; Serdar'in gozu icin): d2b414ee + halka_yama (bindir.sh, HALKA_DUZELT=1), CANCER_LEO MB
@@ -239,6 +239,8 @@ jobs:
           fi
           if [ -n "${SEN:-}" ]; then echo "SENARYO=$SEN" >> "$GITHUB_ENV"; echo "senaryo $SEN"; fi   # yazim TUM denetimlerden sonra
           if [ -n "${KUS:-}" ]; then echo "KUSUR=$KUS" >> "$GITHUB_ENV"; echo "kusur $KUS"; fi
+      - uses: actions/checkout@v4
+        with: { ref: "d2b414ee270ec029bd5abcef4a6535414ae7d1e1", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
       - name: rclone (motor SISTEM python3 ile, uretimle ayni)
         run: |
           set -euo pipefail
@@ -345,11 +347,12 @@ jobs:
         # 4 Ara 2026 (O2; plan K2): katalogdaki TEK kusur uretilen dosyaya uygulanir (kusur_uygula.py; tohum sabit); kapilar degismez. Kusurlu
         # kosunun ciktisi Kapilar FAIL ile yalniz TEMP yoluna ve yalniz olcum JSON'u olarak gider (asagidaki yazim adimi degismedi).
         if: ${{ env.KUSUR }}
-        env: {MOD: "${{ inputs.mod }}"}
+        env: {MOD: "${{ inputs.mod }}", HKA: "${{ vars.HALKA_KAPI_ATLA }}"}
         run: |
           set -euo pipefail
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
           [ "${MOD:-}" = "sahte_ornek" ] || { echo "::error::kusur yalniz mod=sahte_ornek"; exit 1; }
+          [ "${HKA:-}" != "1" ] || { echo "::error::HALKA_KAPI_ATLA=1 iken kusur kosusu yok (halka kusuru gecilirdi)"; exit 1; }
           [ -z "$RC_" ] || { echo "::error::kusur ile receipt verilmez"; exit 1; }
           [ -n "${KUSUR:-}" ] && [ "${RENK:-}" = "MIDNIGHT_BLUE" ] || { echo "::error::kusur / renk"; exit 1; }
           RA=(); [ ! -s "/tmp/k/${CIFT}_std_alfa.npz" ] || RA=(--ref-alfa "/tmp/k/${CIFT}_std_alfa.npz")

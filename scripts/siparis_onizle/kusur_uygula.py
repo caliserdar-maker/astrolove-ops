@@ -256,8 +256,15 @@ def a1(I, r):
             lo = n + 1
         else:
             hi = n
+    if hi == 0:                                                         # inceleme ORTA 9: taban zaten esik ustu -> kusur 0 satir olurdu
+        raise SystemExit("kusur a1: taban ana_ort zaten >= 0.525 (kusursuz koşu a FAIL); kusur uygulanmadi")
     Q = yap(hi); I.son_yaz(Q); o = a_olc(I.son_oku(), R, I)
     return dict(satir=hi, ana_ort=round(o["ana_ort"], 3), ana_p999=o["ana_p999"], kume_px=o["kume_px"])
+
+
+def yk3(I, r):
+    """No Names eksi ornegi: A1 (yalniz ana_ort) + G3 (kayit halka 0.1001): a disinda bir kapi da FAIL -> YALNIZ_KONTROL YOK."""
+    o = a1(I, r); g3(I, r); return o
 
 
 def a2(I, r):
@@ -781,7 +788,7 @@ KUSURLAR = {
     "R2": _kirmizi(lambda W, H: [(W - 4 + dx, H // 3 + dy) for dx in range(3) for dy in range(2)], (220, 30, 30)),
     "R3": _kirmizi(lambda W, H: [(W // 2 + 400, H // 2 + 900), (W // 2 + 401, H // 2 + 900), (W // 2 + 400, H // 2 + 901)], (170, 40, 38)),
     "HL1": hl_kodlama("baski", True), "HL2": hl2, "HL3": hl3, "HL4": hl_kodlama("onizleme", True),
-    "YK1": a1, "YK2": a2,
+    "YK1": a1, "YK2": a2, "YK3": yk3,
 }
 
 
