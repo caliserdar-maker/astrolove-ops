@@ -124,6 +124,9 @@ kontrol("bilinen PASS: Format Personalized Digital -> dijital, sinir 20 MB, kirm
         and oz.get("kirmizi_nokta", {}).get("tum_goruntu_karar") is True, f"rc={rc} {oz.get('girdi')} {oz.get('kirmizi_nokta')} {err}")
 rc, oz, kes, err = kos(fmt="Personalized Digital", bek="Personalized Print")
 kontrol("bilinen FAIL: Etsy Personalized Digital, dispatch Personalized Print (format_gecerli false)", rc == 1 and oz["girdi"].get("format_gecerli") is False)
+rc, oz, kes, err = kos(nokta=(1600, 2300), fmt="Personalized Digital", bek="Personalized Digital")   # inceleme D1 DUSUK 1
+kontrol("bilinen FAIL: Personalized Digital DIJITAL kirmizi nokta karari (ic nokta FAIL; baskida karar vermezdi)", rc == 1
+        and oz.get("kirmizi_nokta", {}).get("PASS") is False and oz["kirmizi_nokta"].get("tum_goruntu_karar") is True, str(oz.get("kirmizi_nokta")))
 # 2 Ara: "Digital, No Names" (Etsy isim / mesaj alanlari yok ya da bos; uretim = burc adlari + standart mesaj; dijital kirmizi nokta karari)
 NN = dict(fmt="Digital, No Names", bek="Digital, No Names", u_isim=("CANCER", "LEO"), u_tag="Two Signs, One Story")
 for ad, al in (("alan yok", []), ("alanlar bos", [dict(ad="Name under Cancer", deger=""), dict(ad="Name under Leo", deger=" "), dict(ad="Your message", deger="")])):
