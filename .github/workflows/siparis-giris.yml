@@ -254,7 +254,14 @@ jobs:
         run: |
           set -euo pipefail
           D="gdrive,root_folder_id=12N9iS2i4byMbkH5c0Inmni_nIv2zyTzH:SIPARIS_ISIM/GPT/AstroLoveArt_${RECEIPT}"
+          mkdir -p /tmp/is                                                   # O1: Uret erken dustuyse de SURE.json yazilir, FAIL nedeni yazdirilir
           python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], is_basi_utc=int(os.environ['T_BAS']), giris='siparis-giris', gpt_ref=os.environ['GPT_REF']), open('/tmp/is/SURE.json','w'))"
+          # O1 (plan 2.1, 4 Ara): AstroLoveArt_* yalniz Kapilar adimi kostu ve KAPI_RC=0 ise (MB'de ayrica halka PASS) yuklenir.
+          # KAPI_RC tanimsiz (Uret ya da Kapilar dustu / kosmadi) = FAIL (fail-closed). FAIL'de yalniz KAPI / SURE / siparis.json (+ MB HALKA).
+          G=0; NEDEN=""
+          if [ -z "${KAPI_RC:-}" ]; then NEDEN="kapi sonucu yok (Uret ya da Kapilar kosmadi)"
+          elif [ "$KAPI_RC" != "0" ]; then NEDEN="kapi FAIL ($([ "$RENK" = "MIDNIGHT_BLUE" ] && echo siparis_kapi || echo kapi_db_pw))"
+          else G=1; fi
           if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
             # MB adi diger 4 renkle ayni kalip (Merkez 26 Eki B): AstroLoveArt_<B1>_<B2>_Midnight_Blue[_2000|_<Olcu>].jpg; kapilar eski adla kostu
             for f in /tmp/is/AstroLoveArt_*.jpg; do [ -e "$f" ] || continue; b=$(basename "$f" .jpg); case "$b" in *_Midnight_Blue*) continue;; esac
@@ -265,13 +272,20 @@ jobs:
             HV=0; [ "${HALKA_DUZELT:-}" = "1" ] && HV=1                       # inceleme G ORTA 5: bayrak aciksa kapi kosmadiysa (HALKA_RC yok) yukleme YOK
             if [ "${HALKA_RC:-$HV}" != "0" ]; then                           # 19 Kas: halka FAIL -> musteri dosyasi YOK; sayi + kontrol goruntusu (Merkez)
               echo "::error::halka kapisi FAIL: AstroLoveArt dosyalari yuklenmedi"; rclone copy /tmp/is/halka "$D/HALKA" --include "KONTROL_*.jpg" -q
-              rclone copy /tmp/is "$D" --include "KAPI.json" --include "SURE.json" --include "siparis.json" --exclude "*"
-            else
+              NEDEN="${NEDEN:+$NEDEN; }halka kapisi FAIL (halka_kapi)"; G=0
+            fi
+            if [ "$G" = "1" ]; then
               rclone copy /tmp/is "$D" --include "AstroLoveArt_*.jpg" --include "KAPI.json" --include "SURE.json" --include "siparis.json" --exclude "*"
+            else
+              rclone copy /tmp/is "$D" --include "KAPI.json" --include "SURE.json" --include "siparis.json" --exclude "*"
             fi
           else                                                               # yalniz secilen renk: ana kopya, teslim, onizleme
-            rclone copy /tmp/is/$RENK "$D" --include "AstroLoveArt_*.jpg" --exclude "*"
+            if [ "$G" = "1" ]; then rclone copy /tmp/is/$RENK "$D" --include "AstroLoveArt_*.jpg" --exclude "*"; fi
             rclone copy /tmp/is "$D" --max-depth 1 --include "KAPI.json" --include "SURE.json" --include "siparis.json" --exclude "*"
+          fi
+          if [ "$G" != "1" ]; then                                           # O1: musteri dosyasi yuklenmedi (neden = kapi adi, deger yok); is FAIL'i Sonuc adimi verir
+            echo "::error title=KAPI FAIL::$NEDEN: musteri dosyasi (AstroLoveArt_*) Drive'a YUKLENMEDI (yalniz KAPI / SURE / siparis.json)"
+            { echo "### Kapi FAIL (siparis-giris yeni yol)"; echo "$RENK ${OLCU:-}: $NEDEN. AstroLoveArt dosyalari Drive'a yuklenmedi."; } >> "$GITHUB_STEP_SUMMARY"
           fi
           rclone lsl "$D"
       - name: Sonuc
