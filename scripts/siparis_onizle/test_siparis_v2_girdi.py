@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """siparis_v2_girdi testi (19 Kas). Ag kapali, sahte isimler. Bilinen PASS + bilinen FAIL (cift, olcu, renk, Format, bos isim, uzun / cok
-satirli mesaj, iki kalem; 4 Ara: desteklenmeyen renk; PURE_WHITE bilinen PASS). Cikti denetimi: maske satirlari disinda hicbir satirda isim / mesaj parcasi yok; maske satirlari ilk sirada."""
+satirli mesaj, iki kalem; 4 Ara: desteklenmeyen renk; PURE_WHITE bilinen PASS; 4 Ara gece D2: ayni burclu cift Left / Right name). Cikti denetimi: maske satirlari disinda hicbir satirda isim / mesaj parcasi yok; maske satirlari ilk sirada."""
 import base64, json, socket, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -102,6 +102,52 @@ with tempfile.TemporaryDirectory() as t:
         rc, so, ist = kos_nn(td, var, **kw)
         kontrol(f"bilinen FAIL No Names: {ad} -> cikis 1, istek yok, sizinti yok", rc == 1 and ist is None and sizinti(so, ["Milo", "Harper", "Forever"]),
                 f"{rc} {so[-200:]}")
+    # 4 Ara gece (D2): ayni burclu cift; Etsy isim alanlari "Left name" (isim1, sol) / "Right name" (isim2, sag); envanter: 12 ilan
+    def kos_v(td, var, cift="LEO_LEO", olcu="11x14", fmt="Personalized Print", lid=4570155945):   # pod78_ids.csv: LEO_LEO
+        kal = {"varyasyon": var, **({"listing_id": lid} if lid is not None else {})}
+        (td / "K.json").write_text(json.dumps({"receipt_id": 900000001, "kalemler": [kal]}), encoding="utf-8"); ist = td / "istek.json"
+        if ist.exists():
+            ist.unlink()
+        kod = ("import socket, runpy, sys\ndef _ag(*a, **k):\n    raise AssertionError('gercek ag acilmaya calisildi')\n"
+               "socket.socket.connect = _ag; socket.create_connection = _ag\n"
+               f"sys.argv = {[str(BETIK), str(td / 'K.json'), cift, olcu, 'MIDNIGHT_BLUE', fmt, str(ist)]!r}; sys.path.insert(0, {str(BETIK.parent)!r})\n"
+               f"runpy.run_path({str(BETIK)!r}, run_name='__main__')\n")
+        r = subprocess.run([sys.executable, "-I", "-c", kod], capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout, (json.loads(ist.read_text()) if ist.exists() else None)
+    T2 = [dict(ad="Color", deger="Midnight Blue"), dict(ad="Size", deger="11×14″ (28×36cm)"), dict(ad="Format", deger="Personalized Print")]
+    LR = [dict(ad="Left name", deger="Milo"), dict(ad="Right name", deger="Harper"), dict(ad="Your message", deger="Always-and-Forever Yours")]
+    rc, so, ist = kos_v(td, LR + T2)
+    kontrol("bilinen PASS (D2): LEO_LEO Left / Right name -> isim1 = Left (Milo), isim2 = Right (Harper)", rc == 0 and ist
+            and ist["cift"] == "LEO_LEO" and ist["isim1"] == "Milo" and ist["isim2"] == "Harper"
+            and base64.b64decode(ist["mesaj_b64"]).decode() == "Always-and-Forever Yours", f"{rc} {so[-300:]}")
+    kontrol("D2 maske: Left / Right degerleri maskeli, sizinti yok", sizinti(so, ["Milo", "Harper", "Always", "Forever", "MILO"])
+            and all(f"::add-mask::{x}" in so for x in ("Milo", "MILO", "Harper", "HARPER")), so[-300:])
+    rc, so, ist = kos_v(td, [LR[1], LR[0], LR[2]] + T2)
+    kontrol("bilinen PASS (D2): alan sirasi ters gelse de isim1 = Left", rc == 0 and ist and ist["isim1"] == "Milo" and ist["isim2"] == "Harper", f"{rc} {so[-200:]}")
+    for ad, var, kw in (("LEO_LEO Name under Leo alani (Left / Right yok)", [dict(ad="Name under Leo", deger="Milo"), LR[2]] + T2, {}),
+                        ("LEO_LEO yalniz Left name", [LR[0], LR[2]] + T2, {}),
+                        ("LEO_LEO Right name bos", [LR[0], dict(ad="Right name", deger=" "), LR[2]] + T2, {}),
+                        ("LEO_LEO Left / Right + Name under Leo", [dict(ad="Name under Leo", deger="Zed")] + LR + T2, {}),
+                        ("LEO_LEO ilani, dispatch ARIES_ARIES (inceleme D2 YUKSEK 1)", LR + T2, dict(cift="ARIES_ARIES")),
+                        ("LEO_LEO, ilan no yok", LR + T2, dict(lid=None)),
+                        ("LEO_LEO, ilan baska cift (CANCER_LEO ilani)", LR + T2, dict(lid=4570143387)),
+                        ("CANCER_LEO Left / Right name (farkli burc)", LR + T2, dict(cift="CANCER_LEO", lid=4570143387)),
+                        ("CANCER_LEO Name under + fazladan Left name", [dict(ad="Name under Cancer", deger="Milo"), dict(ad="Name under Leo", deger="Harper"),
+                                                                        dict(ad="Left name", deger="Zed"), LR[2]] + T2, dict(cift="CANCER_LEO", lid=4570143387))):
+        rc, so, ist = kos_v(td, var, **kw)
+        kontrol(f"bilinen FAIL (D2): {ad} -> cikis 1, istek yok, sizinti yok", rc == 1 and ist is None and sizinti(so, ["Milo", "Harper", "Forever", "Zed"]),
+                f"{rc} {so[-200:]}")
+    TN = [dict(ad="Color", deger="Midnight Blue"), dict(ad="Size", deger="8×10″ (20×25cm)"), dict(ad="Format", deger="Digital, No Names")]
+    rc, so, ist = kos_v(td, [dict(ad="Left name", deger=""), dict(ad="Right name", deger=" "), dict(ad="Your message", deger="")] + TN,
+                        cift="AQUARIUS_AQUARIUS", olcu="8x10", fmt="Digital, No Names", lid=4570110121)
+    kontrol("bilinen PASS (D2): AQUARIUS_AQUARIUS No Names, Left / Right bos -> isim AQUARIUS / AQUARIUS", rc == 0 and ist
+            and ist["isim1"] == "AQUARIUS" and ist["isim2"] == "AQUARIUS" and ist.get("no_names") is True, f"{rc} {so[-300:]}")
+    for ad, var, kw in (("AQUARIUS_AQUARIUS No Names Left name dolu", [dict(ad="Left name", deger="Milo")] + TN, dict(cift="AQUARIUS_AQUARIUS", lid=4570110121)),
+                        ("AQUARIUS_AQUARIUS No Names Name under Aquarius alani", [dict(ad="Name under Aquarius", deger="")] + TN,
+                         dict(cift="AQUARIUS_AQUARIUS", lid=4570110121)),
+                        ("AQUARIUS_PISCES No Names Left name alani (bos)", [dict(ad="Left name", deger="")] + TN, dict(cift="AQUARIUS_PISCES", lid=4570113675))):
+        rc, so, ist = kos_v(td, var, olcu="8x10", fmt="Digital, No Names", **kw)
+        kontrol(f"bilinen FAIL (D2) No Names: {ad} -> cikis 1, istek yok, sizinti yok", rc == 1 and ist is None and sizinti(so, ["Milo"]), f"{rc} {so[-200:]}")
     import importlib.util
     sp = importlib.util.spec_from_file_location("ko", BETIK.parent / "kesit_olcum.py"); ko = importlib.util.module_from_spec(sp); sp.loader.exec_module(ko)
     sp = importlib.util.spec_from_file_location("g2", BETIK); g2 = importlib.util.module_from_spec(sp); sp.loader.exec_module(g2)
