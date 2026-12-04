@@ -18,7 +18,9 @@ okumasi (KISISEL.json bicimi) kurulur ve GERCEK hat kodundan gecirilir:
      KISISEL yok ya da bos, receipt_id, dispatch ile Etsy Format / Color / Size / ilan uyusmazligi) RET olmali; sir bos VE dolu kosar.
   2. GITHUB_ENV yazma kapisi: girdi adimi disinda GITHUB_ENV / GITHUB_OUTPUT / GITHUB_PATH / BASH_ENV gecen her satir IZINLI_YAZIM'da
      birebir olmali (metin aramasi; heredoc, cat, tee, degisken fark etmez); uses yalniz IZINLI_USES ve girdi adimindan once.
-  3. Dondurma: girdi adimi + is if / needs SHA256 = ONAYLI_OZET; degisirse FAIL ("ozet guncellenmeli, yeniden inceleme gerekli").
+  3. Dondurma (KARARLAR_232): siparis_v2 isinin TAMAMI + workflow env / defaults / permissions / concurrency SHA256 = ONAYLI_OZET;
+     is metnindeki her degisiklik FAIL ("ozet guncellenmeli, yeniden inceleme gerekli"). siparis_v2 modlariyla kosan baska is ya da
+     kosulsuz is FAIL.
   github_env_oku: \\r, bos heredoc siniri, bos ad FAIL (dosya bayt olarak okunur). Sahte rclone birden cok OKUMA verir, en yeniyi ister.
   Eski yol (diger renkler ve PW dijital): siparis-giris.yml renk ve olcu secenekleri (yalniz secenek denetimi; eski yolun kapi seti farkli).
 Siparis okumasindaki ozellik adlari: envanter "Primary color" -> siparis "Color" (VARSAYIM, SIPARIS_AD; kanit: siparis_v2 renk kapisi "Color"
@@ -106,7 +108,7 @@ IZINLI_YAZIM = {                                                       # girdi a
     'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:351
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "5e682ebe7c6fffeb74b69538026d8aaa7ea3a18cdb3699f75edc6d67bbe0023f"                                           # girdi adimi + is if / needs SHA256 (dondurma_ozeti); O4 tur 4 onayi
+ONAYLI_OZET = "ee5c76dfd5bdd64527b336161a21742d81fd1bf2cdc74feb5bc5decd32b34283"   # siparis_v2 isinin tamami (dondurma_ozeti); O4, KARARLAR_232; main d85d7a48 + #78
 _TD = Path(tempfile.mkdtemp())
 atexit.register(shutil.rmtree, _TD, True)
 _BETIK = {}
@@ -185,11 +187,12 @@ def _metinler(x):
 
 
 def dondurma_ozeti(metin):
-    """Girdi adimi (tum anahtarlar) + is if / needs -> SHA256 (KARARLAR_227 kural 3). Degisirse ozet guncellenmeli, yeniden inceleme gerekli."""
+    """siparis_v2 isinin TAMAMI (tum adimlar: girdi oncesi ve sonrasi, env, defaults, shell, with, if, needs ...) + workflow env / defaults /
+    permissions / concurrency -> SHA256 (KARARLAR_227 kural 3, KARARLAR_20261204_232 genisletme). Is metnindeki her degisiklik FAIL:
+    ozet guncellenmeli, yeniden inceleme gerekli (yeni ozet bilincli onay ister)."""
     import hashlib
-    is_ = yaml.safe_load(metin)["jobs"]["siparis_v2"]
-    adim = [x for x in is_["steps"] if x.get("name") == ADIM]
-    v = dict(adim=adim, if_=is_.get("if"), needs=is_.get("needs"))
+    y = yaml.safe_load(metin)
+    v = dict(is_=y["jobs"]["siparis_v2"], wf={k: y.get(k) for k in ("env", "defaults", "permissions", "concurrency")})
     return hashlib.sha256(json.dumps(v, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
@@ -202,6 +205,11 @@ def yml_kapi_betigi(metin):
     is_ = y["jobs"]["siparis_v2"]
     modlar = is_modlari(is_.get("if", ""))
     assert {"siparis_v2", "pw_ornek"} <= modlar, f"is kosulu modlari {sorted(modlar)}"
+    for ad, j in y["jobs"].items():                                   # KARARLAR_232: siparis_v2 modlariyla calisan baska is yok (kosulsuz is de yok)
+        if ad != "siparis_v2":
+            assert "if" in j, f"is {ad!r} kosulsuz (her modda, siparis_v2 ile birlikte kosar)"
+            ortak = is_modlari(j["if"]) & modlar
+            assert not ortak, f"is {ad!r} siparis_v2 modlariyla da kosar: {sorted(ortak)}"
     for k in ("continue-on-error", "defaults", "container", "strategy"):
         assert k not in is_, f"is {k!r} ayari var"
     assert (is_.get("env") or {}) == {"HALKA_DUZELT": "1"}, f"is env {is_.get('env')!r} (yalniz HALKA_DUZELT: '1')"
@@ -428,6 +436,10 @@ YML_MUTASYON = (                                                       # (ad, ym
      '          if [ -n "${SIPARIS_IZ_ANAHTARI:-}" ] && [ "$TT" = dijital ]; then exit 1; fi\n          echo "ISIM_DUZEN=${ID_:-}"', "yml kapisi reddeder"),
     ("en yeni yerine ilk OKUMA", 'sort -V | tail -1', 'sort -V | head -1', "yml kapisi reddeder"),
     ("adet bayragi kaldirildi", 'AZ=(--adet-zorunlu)', 'AZ=()', "adet alani yok"),
+    # KARARLAR_20261204_232: siparis_v2 modlariyla kosan baska is / kosulsuz is
+    ("ayni modla yeni is", '  siparis_v2:\n', "  ek_is:\n    if: ${{ inputs.mod == 'siparis_v2' }}\n    runs-on: ubuntu-latest\n    steps:\n"
+     "      - run: echo x\n  siparis_v2:\n", "yml kapi betigi okunamadi"),
+    ("kosulsuz yeni is", '  siparis_v2:\n', "  ek_is:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo x\n  siparis_v2:\n", "yml kapi betigi okunamadi"),
     ("pw_ornek PURE_WHITE sarti yok", '[ "${RK:-}" = "PURE_WHITE" ] || { echo "::error::pw_ornek yalniz PURE_WHITE"; exit 1; }', 'true', "pw_ornek MB"),
 )
 V2_KARAR = {"MIDNIGHT_BLUE": "hepsi", "PURE_WHITE": "baski"}         # Serdar 4 Ara Secenek A (SIPARIS_DERSLER test kapisi "Yol ve renk")
