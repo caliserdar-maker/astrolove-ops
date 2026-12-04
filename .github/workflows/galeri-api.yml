@@ -7,7 +7,8 @@ name: galeri-api
 # yukleme (rank 3 / 6-11 kartlari), icerik dogrulama (CDN MSE), Primary color baglari yeni kimliklere, eski kartlar silinir, sira,
 # baglar, son dogrulama; tutmazsa geri alma. Baslik / fiyat / etiket / aciklama / varyasyon degerleri / kapak / video degismez;
 # updateListing YOK. Pilot: tek_ilan=<listing_id> (ilanlar listesinde olmali); birden fazla ilanli yazim pilot_kosu ister (ayni
-# plan_damga ile tek ilanlik PASS yazim kosusu; CLAUDE.md toplu yazim madde 2). Sure: kilit anindan en fazla 100 dk ilan baslatilir.
+# plan_damga ile tek ilanlik PASS yazim kosusu; CLAUDE.md toplu yazim madde 2) ve pilot_onay (= pilot_kosu; Serdar canli sayfaya
+# bakip PILOT onayi verdikten sonra yazilir). Sure: kilit anindan en fazla 60 dk ilan baslatilir (ilan payi 25 dk; kilit <= ~85 dk).
 # Girdiler (Drive): yeni kartlar gdrive:<drive_yol> (data/galeri_yeni_altin/galeri_api_kaynak.csv; Etsy disi girdi, kilitten ONCE),
 # 29 Kas canli galeri yedegi ASTROLOVE/TEMP/POSTER_GALERI_V11_YEDEK/<yedek_damga>/<ilan>_<CIFT>/GALERI.json ve yazimda kuru plan
 # (Etsy kosularinin yazdigi Drive durumu: kilitten SONRA). Cikti (ilan kayitlari ONCE / ARA / SONRA her adimda):
@@ -28,6 +29,7 @@ on:
       azami_ilan: {description: "yazim: kosu basina en fazla ilan (0 = sinirsiz)", required: false, default: "0"}
       yedek_damga: {description: "beklenen eski durum: TEMP/POSTER_GALERI_V11_YEDEK/<damga>", required: false, default: "20261129_070727"}
       pilot_kosu: {description: "birden fazla ilanli yazim: tek ilanlik PASS pilot yazim kosusunun run_id'si", required: false, default: ""}
+      pilot_onay: {description: "Serdar PILOT onayi: canli sayfaya bakildiktan sonra pilot_kosu ile ayni deger", required: false, default: ""}
 
 env:
   T: "gdrive:ASTROLOVE/TEMP"
@@ -50,6 +52,7 @@ jobs:
           AI: ${{ inputs.azami_ilan }}
           YD: ${{ inputs.yedek_damga }}
           PK: ${{ inputs.pilot_kosu }}
+          PO: ${{ inputs.pilot_onay }}
         run: |
           set -euo pipefail
           [[ "$IL" =~ ^[0-9]{6,12}(,[0-9]{6,12})*$ ]] || { echo "::error::ilanlar (virgullu listing_id)"; exit 1; }
@@ -61,6 +64,7 @@ jobs:
             [[ "$PD" =~ ^[0-9]+_[0-9a-f]{12}$ ]] || { echo "::error::yazim icin plan_damga (<kosu>_<sha12>)"; exit 1; }
             if [[ -z "$TK" && "$IL" == *,* ]]; then
               [[ "$PK" =~ ^[0-9]+$ ]] || { echo "::error::birden fazla ilanli yazim icin pilot_kosu (tek ilanlik PASS yazim kosusu)"; exit 1; }
+              [ "$PO" = "$PK" ] || { echo "::error::pilot_onay = pilot_kosu olmali (Serdar PILOT onayi, canli sayfa)"; exit 1; }
             fi
           else
             [ -z "$ONAY" ] || { echo "::error::kuru kosuda confirm verilmez"; exit 1; }
@@ -149,7 +153,7 @@ jobs:
           AI: ${{ inputs.azami_ilan }}
         run: |
           set +e -o pipefail
-          args=(--yedek-dir _in/yedek --dosya-dir _in/dosya --ilanlar "$IL" --out _out --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 100)
+          args=(--yedek-dir _in/yedek --dosya-dir _in/dosya --ilanlar "$IL" --out _out --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60)
           [ -n "$TK" ] && args+=(--tek "$TK")
           [ -f _work/PILOT_RAPOR.json ] && args+=(--pilot-rapor _work/PILOT_RAPOR.json)
           if [ "$KURU" = true ]; then args+=(--kuru)

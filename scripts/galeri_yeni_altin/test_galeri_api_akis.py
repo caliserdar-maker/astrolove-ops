@@ -149,22 +149,24 @@ def main():
 
     # --- girdi kapisi
     for ad, env, bek in (
-        ("kuru liste", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 0),
-        ("yazim 2 ilan + pilot", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="5", YD="20261129_070727", PK="444"), 0),
-        ("yazim 2 ilan pilotsuz", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="5", YD="20261129_070727", PK=""), 1),
-        ("yazim tek ilan pilotsuz", dict(IL=IL, TK="9200000001", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK=""), 0),
-        ("yazim tek elemanli liste pilotsuz", dict(IL="9200000001", TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK=""), 0),
-        ("yazim pilot bozuk", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK="44a"), 1),
-        ("tek ilan listede", dict(IL=IL, TK="9200000002", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 0),
-        ("bozuk liste", dict(IL="92,abc", TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 1),
-        ("bos liste", dict(IL="", TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 1),
-        ("tek ilan listede degil", dict(IL=IL, TK="9200000009", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 1),
-        ("tek ilan alt dize (920000000)", dict(IL=IL, TK="920000000", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK=""), 1),
-        ("yazim onaysiz", dict(IL=IL, TK="", KURU="false", ONAY="", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK=""), 1),
-        ("yazim damga bozuk", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555", AI="0", YD="20261129_070727", PK=""), 1),
-        ("kuru + confirm", dict(IL=IL, TK="", KURU="true", ONAY="GALERI_API", PD="", AI="0", YD="20261129_070727", PK=""), 1),
-        ("yedek damga bozuk", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="../x", PK=""), 1),
-        ("azami ilan 3 hane", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="100", YD="20261129_070727", PK=""), 1),
+        ("kuru liste", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK="", PO=""), 0),
+        ("yazim 2 ilan + pilot", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="5", YD="20261129_070727", PK="444", PO="444"), 0),
+        ("yazim 2 ilan pilot onaysiz", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="5", YD="20261129_070727", PK="444", PO=""), 1),
+        ("yazim 2 ilan pilot onayi farkli", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="5", YD="20261129_070727", PK="444", PO="445"), 1),
+        ("yazim 2 ilan pilotsuz", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="5", YD="20261129_070727", PK="", PO=""), 1),
+        ("yazim tek ilan pilotsuz", dict(IL=IL, TK="9200000001", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK="", PO=""), 0),
+        ("yazim tek elemanli liste pilotsuz", dict(IL="9200000001", TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK="", PO=""), 0),
+        ("yazim pilot bozuk", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK="44a", PO="44a"), 1),
+        ("tek ilan listede", dict(IL=IL, TK="9200000002", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK="", PO=""), 0),
+        ("bozuk liste", dict(IL="92,abc", TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK="", PO=""), 1),
+        ("bos liste", dict(IL="", TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK="", PO=""), 1),
+        ("tek ilan listede degil", dict(IL=IL, TK="9200000009", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK="", PO=""), 1),
+        ("tek ilan alt dize (920000000)", dict(IL=IL, TK="920000000", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK="", PO=""), 1),
+        ("yazim onaysiz", dict(IL=IL, TK="", KURU="false", ONAY="", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK="", PO=""), 1),
+        ("yazim damga bozuk", dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555", AI="0", YD="20261129_070727", PK="", PO=""), 1),
+        ("kuru + confirm", dict(IL=IL, TK="", KURU="true", ONAY="GALERI_API", PD="", AI="0", YD="20261129_070727", PK="", PO=""), 1),
+        ("yedek damga bozuk", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="../x", PK="", PO=""), 1),
+        ("azami ilan 3 hane", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="100", YD="20261129_070727", PK="", PO=""), 1),
     ):
         tmp = Path(tempfile.mkdtemp(prefix="gak_")); kur(tmp)
         r = kos(A["Girdi kapisi"], tmp, tmp, env)
@@ -224,7 +226,7 @@ def main():
     kos_metin = A["Galeri yeni altin (API)"]
     kontrol("betik adimi: set +e -o pipefail + PIPESTATUS", kos_metin.startswith("set +e -o pipefail") and "PIPESTATUS[0]" in kos_metin)
     for ad, env, kod, bek_arg in (
-        ("kuru", dict(KURU="true", PD="", IL=IL, TK="", AI="0", KILIT_T0="1700000000"), 0, ["--t0", "1700000000", "--azami-dk", "100", "--kuru"]),
+        ("kuru", dict(KURU="true", PD="", IL=IL, TK="", AI="0", KILIT_T0="1700000000"), 0, ["--t0", "1700000000", "--azami-dk", "60", "--kuru"]),
         ("yazim (pilotlu)", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="", AI="3", KILIT_T0="1700000000"), 1,
          ["--confirm", "GALERI_API", "--plan", "_work/PLAN_GALERI_API.json", "--plan-damga", "444_0123456789ab", "--azami-ilan", "3",
           "--pilot-rapor", "_work/PILOT_RAPOR.json"]),
