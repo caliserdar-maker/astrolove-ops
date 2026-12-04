@@ -29,7 +29,7 @@ jobs:
       - run: |
           set -euo pipefail
           pip install -q requests==2.34.2
-          curl -fsSL --retry 3 https://rclone.org/install.sh | sudo bash >/dev/null
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf olustur
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}

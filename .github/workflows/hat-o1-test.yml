@@ -1,0 +1,40 @@
+name: hat-o1-test
+# O1 (plan 2.1, Merkez 4 Ara 2026): Y2 (siparis-giris yeni yol) ve Y3 (siparis-dijital eski yol) kapi FAIL'de ya da kapi sonucu
+# yokken musteri dosyasi (AstroLoveArt_*) Drive'a yuklenmez. Testler ayri is akisinda (ai-beyan-test.yml'ye dokunulmaz, C6).
+# Her test tek basina, cikis kodu ayri (boru / || true yok). ETSY YOK, sir yok, ag yok (testler soketi kapatir; rclone / curl / gh sahte).
+# Istisna (depo CLAUDE.md test agi maddesi): test_tag_kerning KISISEL_KOK verilmediginde origin'den kisisel-v1 dalini ceker (git fetch).
+# Surumler: siparis-dijital paket isi ile ayni (Python 3.12, pillow / numpy / opencv surumsuz); pyyaml yml okumak icin.
+permissions:
+  contents: read
+on:
+  push: {}   # ai-beyan-test.yml ile ayni tetikleyiciler (yol filtresi yok)
+  workflow_dispatch: {}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          dpkg -s libfribidi0 libraqm0 >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq libfribidi0 libraqm0; } >/dev/null
+          python -m pip install --quiet pillow opencv-python-headless numpy pyyaml
+      - name: O1 Y2 + Y3 Drive adimlari (sahte rclone)
+        run: python scripts/siparis_dijital/test_o1_drive_adimi.py
+      - name: O1 surucu paket kapisi (tek JPG + PDF yolu)
+        run: python scripts/siparis_dijital/test_o1_paket_kapisi.py
+      # plan 2.10: yerelde gecen siparis testleri (4 Ara; ayni surumler)
+      - name: siparis_dijital test_plan
+        run: python scripts/siparis_dijital/test_plan.py
+      - name: siparis_dijital test_sira
+        run: python scripts/siparis_dijital/test_sira.py
+      - name: siparis_dijital test_tag_kerning (KISISEL_KOK yok -> origin kisisel-v1 git fetch, CLAUDE.md istisnasi)
+        run: python scripts/siparis_dijital/test_tag_kerning.py
+      - name: siparis_dijital test_a_renk_istisna
+        run: python scripts/siparis_dijital/test_a_renk_istisna.py
+      - name: siparis_onizle test_kirmizi_teshis
+        run: python scripts/siparis_onizle/test_kirmizi_teshis.py

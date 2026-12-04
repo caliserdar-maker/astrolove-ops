@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """sahte_ornek_girdi testi (4 Ara 2026, Siparis-Hatti-Tamamlama F). AG YOK. Bilinen PASS: gercek veriden (data/pod/etsy_varyasyon_adlari.json)
 kurulan sahte KISISEL.json siparis_v2_girdi.py'den (gercek betik, alt surec, ag kapali) PASS gecer ve Format / Color / Size veriyle AYNEN ayni.
-Ayni burclu cift (LEO_LEO, Left / Right name) da PASS (D2). Yalniz yml'nin kabul ettigi formatlar denenir (inceleme 3.2).
+Ayni burclu cift (LEO_LEO, Left / Right name) da PASS (D2). Yalniz yml'nin kabul ettigi formatlar denenir (inceleme 3.2); kabul,
+siparis-yardimci.yml girdi adiminin bash kosusundan (test_ilan_hat_bagi.kapi; O4 D1 / E, metin ayristirma yok).
 Bilinen FAIL: Etsy'de olmayan (Format, renk, olcu), veride olmayan / hattan farkli alan adi, veride olmayan cift, ilan listesinde olmayan cift."""
 import json
 import socket
@@ -41,8 +42,11 @@ def main():
     veri = json.loads(S.VERI.read_text(encoding="utf-8"))
     td = Path(tempfile.mkdtemp())
     uclu = veri["aileler"]["poster"]["uclu"]
-    yml = T.yml_format_kabul(B.parents[1] / ".github" / "workflows" / "siparis-yardimci.yml")   # inceleme 3.2: yalniz yml'nin kabul ettigi formatlar
-    mb = sorted({f for f, c, s in uclu if c == "Midnight Blue" and f in yml})
+    ymlm = (B.parents[1] / ".github" / "workflows" / "siparis-yardimci.yml").read_text(encoding="utf-8")
+    CF = T.kabul_listeleri()["ciftler"]
+    hat = T.hat_alanlari("CANCER_LEO")
+    kabul = lambda f, c, s: T.kapi(ymlm, T.ist_kur(f, c, s, "CANCER_LEO", hat), CF)[0]   # inceleme 3.2 + O4: yml kabulu bash kosusundan
+    mb = sorted({f for f, c, s in uclu if c == "Midnight Blue" and kabul(f, c, s)})
     t("A0 MB icin yml'de kabul edilen en az 3 Etsy formati var", len(mb) >= 3, str(mb))
     for cift in ("CANCER_LEO", "LEO_LEO"):                                # D2: ayni burclu cift Left / Right name
         for fmt in mb:
@@ -60,7 +64,7 @@ def main():
               (r.stdout + r.stderr)[-300:])
             t(f"A maske ilk sirada {cift} {fmt}", fmt == S.NONAME_FMT or r.stdout.lstrip().startswith("::add-mask::"), r.stdout[:80])
             (td / "ist.json").unlink(missing_ok=True)
-    pw = sorted({f for f, c, s in uclu if c == "Pure White" and f in yml and f in ("Print", "Personalized Print")})
+    pw = sorted({f for f, c, s in uclu if c == "Pure White" and kabul(f, c, s)})
     t("A1 PW Personalized Print Etsy'de var", "Personalized Print" in pw, str(pw))
     t("B bilinen FAIL Etsy'de olmayan Format", S.main(["CANCER_LEO", "11x14", "MIDNIGHT_BLUE", "Personalized Gold", str(td / "x.json")]) == 1)
     t("B2 bilinen FAIL Etsy'de olmayan Format (Print: hat kabul eder, Etsy'de yok)", S.main(["CANCER_LEO", "11x14", "MIDNIGHT_BLUE", "Print", str(td / "x.json")]) == 1)

@@ -14,12 +14,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4                                       # O3 G: yalniz rclone kurulum betigi (bu is akisinin commit'i)
+        with: { path: _rck, fetch-depth: 1, sparse-checkout: scripts/rclone_kur.sh, sparse-checkout-cone-mode: false }
       - name: Kurulum
         run: |
           set -euo pipefail
           pip install -q pillow==12.3.0
-          curl -fsSL --retry 3 -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip || { sudo apt-get install -y -qq rclone >/dev/null; exit 0; }
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash _rck/scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}

@@ -68,6 +68,28 @@ for ad, kw in (("kapi a PASS, d FAIL", dict(kapi=[lambda k: k["a"].update(PASS=T
     k, s, h = degis(**kw)
     kontrol(f"karar bilinen FAIL: {ad}", Y.karar(k, s, h) != [], str(Y.karar(k, s, h)))
 
+# 4 Ara Kapi-A-3A: HALKA_DUZELT=1 kapi a (kaynak png) + kodlayici kontrolu. Bilinen PASS: yalniz ana_ort asimi, kodlayici temiz.
+KOD = {"kaynak": "png", "a_png_PASS": False, "kod_karo_max": 0.76, "kod_ana_p999": 7, "bilgi_kod_ort_R": 0.34, "bilgi_kod_ort_G": 0.03, "bilgi_kod_ort_B": -0.02,
+       "kod_p999": 6, "kod_kume_px": 3, "kod_PASS": True,
+       "jpeg_a": {"ana_ort": 0.52, "PASS": False}}
+kontrol("karar bilinen PASS: png kapi a yalniz ana_ort, kodlayici PASS", Y.karar(*degis(kapi=[lambda k: k["a"].update(KOD)])) == [],
+        str(Y.karar(*degis(kapi=[lambda k: k["a"].update(KOD)]))))
+for ad, f in (("kodlayici kod_karo_max 1.01", lambda k: k["a"].update(KOD, kod_karo_max=1.01)),
+              ("kodlayici kod_ana_p999 11", lambda k: k["a"].update(KOD, kod_ana_p999=11)),
+              ("kodlayici kod_ana_p999 eksik", lambda k: (k["a"].update(KOD), k["a"].pop("kod_ana_p999"))),
+              ("kodlayici kod_karo_max eksik", lambda k: (k["a"].update(KOD), k["a"].pop("kod_karo_max"))),
+              ("kodlayici kod_p999 11", lambda k: k["a"].update(KOD, kod_p999=11)),
+              ("kodlayici kod_kume_px > kume_esik", lambda k: k["a"].update(KOD, kod_kume_px=1001)),
+              ("kodlayici kod_PASS False (olculer esik ici)", lambda k: k["a"].update(KOD, kod_PASS=False)),
+              ("kodlayici kod_p999 eksik", lambda k: (k["a"].update(KOD), k["a"].pop("kod_p999"))),
+              ("kaynak png ama kod alanlari yok", lambda k: k["a"].update(kaynak="png")),
+              ("kod alani var, kaynak yok, kod_karo_max 1.5", lambda k: k["a"].update(kod_karo_max=1.5, kod_ana_p999=5, kod_p999=1, kod_kume_px=0, kod_PASS=True,
+                                                                                         a_png_PASS=False)),
+              ("PNG yok (sebep alani)", lambda k: k.__setitem__("a", {"PASS": False, "sebep": "kapi a kaynagi PNG yok: X_REF.png", "kaynak": "png",
+                                                                        "jpeg_a": dict(KAPI["a"])}))):
+    k, s, h = degis(kapi=[f])
+    kontrol(f"karar bilinen FAIL: {ad}", Y.karar(k, s, h) != [], str(Y.karar(k, s, h)))
+
 # --- yml adimi (kabuk) ---
 yml = yaml.safe_load(open(KOK / ".github/workflows/siparis-yardimci.yml"))
 ADIM = next(x["run"] for x in yml["jobs"]["siparis_v2"]["steps"] if x.get("name") == "Gizli V2 klasorune yaz + dogrula")

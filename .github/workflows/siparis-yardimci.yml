@@ -44,8 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -122,8 +121,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -208,8 +206,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: olcum ortami
@@ -268,7 +265,8 @@ jobs:
           if [ "$MOD" = "siparis_v2" ]; then                                    # 4 Ara (inceleme DUSUK 8): okuma bu siparisin mi (deger basilmaz)
             [ "$(jq -r '.receipt_id // empty' /tmp/g/KISISEL.json)" = "$RC_" ] || { echo "::error::KISISEL receipt_id girdiyle ayni degil"; exit 1; }
           fi
-          /tmp/vo/bin/python scripts/siparis_onizle/siparis_v2_girdi.py /tmp/g/KISISEL.json "${CO%%:*}" "${CO#*:}" "$RK" "$FMT" /tmp/g/istek.json
+          if [ "$MOD" = "siparis_v2" ]; then AZ=(--adet-zorunlu); else AZ=(); fi   # O3 C (4 Ara): adet kapisi yalniz gercek siparis; pw_ornek / sahte modlar bayraksiz (adet yoksa 1)
+          /tmp/vo/bin/python scripts/siparis_onizle/siparis_v2_girdi.py /tmp/g/KISISEL.json "${CO%%:*}" "${CO#*:}" "$RK" "$FMT" /tmp/g/istek.json "${AZ[@]}"
           echo "CIFT=${CO%%:*}" >> "$GITHUB_ENV"; echo "OLCU=${CO#*:}" >> "$GITHUB_ENV"; echo "RENK=$RK" >> "$GITHUB_ENV"
       - name: Kaynak + motor ortami (siparis-giris yeni isi ile ayni)
         run: |
@@ -310,6 +308,7 @@ jobs:
         env: {HALKA_KAPI_ATLA: "${{ vars.HALKA_KAPI_ATLA }}"}
         run: |
           set -uo pipefail
+          echo "::notice title=REPO DEGISKENLERI::motor ref d2b414ee HALKA_KAPI_ATLA=${HALKA_KAPI_ATLA:-TANIMSIZ}"   # O3 F (plan K10): yalniz depo degiskeni
           [ -n "${RENK:-}" ] || { echo "::error::RENK bos"; exit 1; }
           KRC=0
           if [ "$RENK" = "PURE_WHITE" ]; then                                   # 4 Ara: onayli PW kapisi (siparis-giris.yml ile ayni cagri) + siparis_v2 duzeni
@@ -430,8 +429,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -491,8 +489,7 @@ jobs:
       - name: rclone
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -541,8 +538,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - uses: actions/setup-python@v5                                   # siparis_v2 ile ayni sira: motor venv SYS_PY (sistem), olcum venv 3.12
         with: { python-version: "3.12" }
       - name: olcum ortami (siparis_v2 kesit ortami ile ayni)
