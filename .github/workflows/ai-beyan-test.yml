@@ -43,6 +43,8 @@ jobs:
           python3 scripts/guvenlik/test_receipt_log_kapi.py   # IP adim 0 c (17 Kas): siparis no loga acik yazilmaz
           python3 scripts/guvenlik/test_veri_maske.py   # IP adim 0 c: veriden gelen siparis no (ilan_satis_oku, siparis_oku) opak kod
           python3 scripts/guvenlik/test_maske_calisma.py   # IP adim 0 c3: 3 siparis aracinin gercek main() kosusu + kanal_oku + LISTING / ekstra_tesis maskesi
+          python3 scripts/guvenlik/test_receipt_desen.py   # 4 Ara (KARARLAR_20261204_193): daha once hicbir CI'da yoktu
+          python3 scripts/guvenlik/test_siparis_kod_anahtari.py   # 4 Ara (KARARLAR_20261204_193): daha once hicbir CI'da yoktu
   siparis-onizle-test:
     # 19 Kas (GOREV HALKA_KALICI_2 E, inceleme G ORTA 8): Midnight Blue halka duzeltmesi + halka kapisi + siparis yardimcisi testleri. Motor
     # surumleri (siparis-giris yeni isi ile ayni). test_halka_yama d2b414ee motor_gpt'yi okur (main gecmisinde yok: SHA ile cekilir). Ag YOK.
@@ -62,7 +64,8 @@ jobs:
           for t in scripts/siparis_onizle/test_halka_yama.py scripts/siparis_onizle/test_halka_kapi.py scripts/siparis_onizle/test_premium_tara_kabuk.py \
                    scripts/siparis_onizle/test_siparis_v2_girdi.py scripts/siparis_onizle/test_kesit_olcum.py \
                    scripts/siparis_onizle/test_halka_23_akis.py scripts/siparis_onizle/test_dijital_kodlama.py scripts/siparis_onizle/test_olcu_tablo.py \
-                   scripts/siparis_onizle/test_yalniz_kontrol.py scripts/siparis_onizle/test_isim_duzen.py scripts/siparis_onizle/test_siparis_v2_pw.py; do
+                   scripts/siparis_onizle/test_yalniz_kontrol.py scripts/siparis_onizle/test_isim_duzen.py scripts/siparis_onizle/test_siparis_v2_pw.py \
+                   scripts/siparis_onizle/test_kapi_a.py; do
             echo "== $t"; /tmp/v/bin/python "$t" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }; tail -1 _t.log
           done
   dijital-arastirma-test:
