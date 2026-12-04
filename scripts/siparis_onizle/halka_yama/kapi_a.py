@@ -73,6 +73,7 @@ def kodlayici(J, Q, kume_esik, serit=SERIT, ana=None):
         return dict(kod_PASS=False, kod_sebep=f'boyut farkli JPEG {list(J.shape)} PNG {list(Q.shape)}')
     if ana is None:
         return dict(kod_PASS=False, kod_sebep='ana kutusu verilmedi (kod_ana_p999 olculemez)')
+    assert serit % KARO == 0, f'serit {serit} karo {KARO} kati degil (karo izgarasi kayar)'
     top = np.zeros(3, np.int64); hist = np.zeros(256, np.int64); m = np.zeros(J.shape[:2], np.uint8)
     hist_ana = np.zeros(256, np.int64); karo = 0.0
     for y0 in range(0, J.shape[0], serit):

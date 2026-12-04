@@ -274,8 +274,18 @@ def kucuk_durumlar(ka):
             kontrol_fn=lambda a: a["kod_karo_max"] > 1.0 and a["kod_p999"] <= 10 and a["kod_kume_px"] <= a["kume_esik"] and a["a_png_PASS"] is True)
         G = Q.copy(); rr = np.random.default_rng(13); ma = rr.random((y1 - y0, x1 - x0)) < 0.004
         G[y0:y1, x0:x1][ma] += np.where(rr.random(int(ma.sum())) < 0.5, -30, 30)[:, None]
-        kos("JPEG-only ana kutusu %0.4 +-30 -> kod_ana_p999 FAIL (tum goruntu p999 / karo / kume PASS)", False, jpeg_yaz(G, IS / "h.jpg", z),
+        Jh = jpeg_yaz(G, IS / "h.jpg", z)
+        kos("JPEG-only ana kutusu %0.4 +-30 -> kod_ana_p999 FAIL (tum goruntu p999 / karo / kume PASS)", False, Jh,
             kontrol_fn=lambda a: a["kod_ana_p999"] > 10 and a["kod_p999"] <= 10 and a["kod_karo_max"] <= 1.0 and a["kod_kume_px"] <= a["kume_esik"])
+        # serit siniri (inceleme v2 ORTA 1): kucuk boy tek seritte kalir; serit=64 ile ana kutusu (y 324-684) 6 seride bolunur -> ayni sonuc
+        try:
+            Qi8 = Q.astype(np.int16); e_ = a_png["kume_esik"]
+            r_tek = ka.kodlayici(Jh, Qi8, e_, ana=kutu("ana")); r_64 = ka.kodlayici(Jh, Qi8, e_, serit=64, ana=kutu("ana"))
+            t_tek = ka.kodlayici(P, Qi8, e_, ana=kutu("ana")); t_64 = ka.kodlayici(P, Qi8, e_, serit=64, ana=kutu("ana"))
+            out["serit=64 (ana kutusu seritlere bolunur) = tek serit; ana +-30 FAIL, temiz PASS"] = (
+                r_tek == r_64 and t_tek == t_64 and r_64["kod_ana_p999"] > 10 and r_64["kod_PASS"] is False and t_64["kod_PASS"] is True, f"{r_tek} {r_64}")
+        except Exception as e:
+            out["serit=64 (ana kutusu seritlere bolunur) = tek serit; ana +-30 FAIL, temiz PASS"] = (False, f"istisna {type(e).__name__}: {e}")
         # karo esik siniri: zeminde 96x96 alan (karo hizali) yalniz JPEG'de G + k; k, DEGISMEMIS modulle kod_karo_max 1.1-1.4 olacak sekilde
         Qi = Q.astype(np.int16); lo, hi = 0.0, 3.0
         for _ in range(30):
@@ -401,6 +411,8 @@ def main():
         ("kod_karo olcutu yok", "r['kod_PASS'] = bool(karo <= KOD_KARO and ", "r['kod_PASS'] = bool("),
         ("karo esik 1.0 -> 1.5 (gevsetme)", "KOD_KARO = 1.0 ", "KOD_KARO = 1.5 "),
         ("kod_ana_p999 sarti yok", "ana_p999 is not None and ana_p999 <= KOD_ANA_P999 and ", ""),
+        ("ana kesiti serit sinirinda yanlis", "a0, a1 = max(ana[0], y0) - y0, min(ana[1], y0 + f.shape[0]) - y0", "a0, a1 = ana[0], ana[1]"),
+        ("karo yalniz ilk seritte", "                karo = max(karo, float(np.abs(g[:, :wk]", "                karo = karo if y0 else max(karo, float(np.abs(g[:, :wk]"),
         ("karo mutlak farkin ortalamasi (isaretli degil)", "g = f[k0:k0 + KARO].astype(np.float32)", "g = np.abs(f[k0:k0 + KARO]).astype(np.float32)"),
         ("eski (i) geri: tum goruntu ortalamasi <= 0.25", "r['kod_PASS'] = bool(karo <= KOD_KARO and ",
          "r['kod_PASS'] = bool(all(abs(float(x)) <= 0.25 for x in ort) and karo <= KOD_KARO and "),
