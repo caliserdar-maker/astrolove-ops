@@ -16,7 +16,8 @@ poster / siparis verisi YOK). Gercek kod kosar:
      Mutasyon: kaynak_yaz rng tuketirse bayt ayni testi FAIL.
   4) PNG musteriye / Drive teslim klasorune gitmez: siparis-giris.yml Drive adimi --include desenleri ve siparis-yardimci.yml /tmp/yuk kopyalari
      _REF.png'ye uymaz. Mutasyon: '--include "*.png"' eklenince FAIL.
-Kullanim: python3 scripts/siparis_onizle/test_kapi_a.py   (cikis 0 = PASS; bellek ~4 GB, 7200x10800)"""
+Kullanim: python3 scripts/siparis_onizle/test_kapi_a.py   (cikis 0 = PASS; bellek ~5 GB, 7200x10800: CI 47362283803 TEPE_RSS 5170 MB; v3 kayan
+nokta F kusurlar icin tutulur, blok ad alanlari silinir)"""
 import fnmatch, importlib.util, json, os, re, socket, subprocess, sys, tempfile, time
 from pathlib import Path
 
@@ -212,6 +213,7 @@ def tam_boy():
         else:
             kontrol("d2b414ee okunamadi (git fetch d2b414ee gerekli)", False, r.stderr.decode()[-200:])
         kontrol("bayrak KAPALI: kapi a alanlari bugunku gibi (kod_ / jpeg_a / kaynak YOK)", not any(k.startswith(("kod_", "jpeg_a", "kaynak")) for k in a_off), str(list(a_off)))
+        del ns0                                                           # v3 inceleme 2. tur ORTA 3: blok ad alani (R, fark dizileri) bellekte kalmasin
         # bayrak acik temiz
         P0 = P.copy()
         ns1 = blok_kos(kod, P, IS, c, REF, z, True); a1 = ns1["sonuc"]["a"]
@@ -222,6 +224,7 @@ def tam_boy():
         kontrol("HALKA_DUZELT=1: jpeg_a = bayrak kapali kapi a (bugunku kapi a, JPEG)", a1.get("jpeg_a") == a_off, f"{a1.get('jpeg_a')} != {a_off}")
         kontrol("HALKA_DUZELT=1: kapi a PNG'den (ana_ort JPEG'den kucuk, kaynak png)", a1.get("kaynak") == "png" and a1["ana_ort"] < a_off["ana_ort"], f"{a1.get('ana_ort')} {a_off['ana_ort']}")
         kontrol("HALKA_DUZELT=1: b-i'nin okudugu P ayni nesne ve degismedi (ana kopya JPEG)", ns1["P"] is P and np.array_equal(P, P0))
+        del ns1
         kontrol("HALKA_DUZELT=1: KAPI.json alanlari kod_karo_max, kod_ana_p999, kod_p999, kod_kume_px, bilgi_kod_ort_R/G/B, jpeg_a",
                 all(k in a1 for k in ("kod_karo_max", "kod_ana_p999", "kod_p999", "kod_kume_px", "bilgi_kod_ort_R", "bilgi_kod_ort_G", "bilgi_kod_ort_B", "jpeg_a"))
                 and json.dumps(a1) is not None)
