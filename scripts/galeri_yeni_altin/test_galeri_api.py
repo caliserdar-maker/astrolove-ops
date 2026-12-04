@@ -1,0 +1,730 @@
+#!/usr/bin/env python3
+"""galeri_api.py yerel testi. AG KAPALI (bastan: socket / urllib / denetim kancasi; denenen her ag cagrisi kaydedilir ve test FAIL
+olur). Etsy, CDN, Drive (rclone) taklit: Sahte Etsy (bellekte galeri, renk baglari, video, silinen gorsel deposu), sahte CDN (yuklenen
+dosya JPEG q85 yeniden kodlanir), sentetik 3000x2250 JPEG kartlar (sentetik ilanlar 9200000001..).
+Sahte Etsy davranis ayarlari (depo olcumleri): yukleme rank'i ekleme (kaydirir) | esit (6 Kas: kaydirmaz); rank POST'u tasi |
+literal; silme sikistirir | sikistirmaz (28 / 30 Eyl); rank yazimi renk baglarini siler (19 Eyl, VARSAYILAN acik); yukleme baglari
+dusurur (bag_dus); bagli gorsel silme reddi (Chrome olcumu KARARLAR_20261204_206, VARSAYILAN acik).
+Bilinen PASS: 7 kartli, 4 kartli, 5 kartli ilan; Etsy davranis varyantlari (esit / literal / sikistirmaz / bag_dus).
+Bilinen FAIL (yazim yok ya da geri alindi): canli 29 Kas yedeginden farkli, state draft, kart seti kurala uymuyor, yedek yok,
+dosya sha256 plandan farkli, canli != plan, yukleme hatasi, icerik yanlis kart / bozuk (MSE) / ayirt etmiyor, renk bagi POST'u
+uygulanmiyor, silme reddi, sira oturmuyor, video degisti, kota (KALAN), ust uste 3 HATA -> DUR, geri alma tutmuyor -> DUR,
+kuru: zaten yeni (eski ~ yeni) HATA, yerel kartlar ayni HATA; arg: onaysiz yazim DUR, plan_damga bozuk DUR, --tek listede degil DUR;
+main --kuru salt_okur (yazma cagrisi DUR). Mutasyon: her kural kaynaktan bozulur, test takimi FAIL vermeli (MUTASYONLAR).
+Kullanim: python3 scripts/galeri_yeni_altin/test_galeri_api.py -> SONUC n/n PASS (cikis 1 = FAIL)."""
+import contextlib
+import copy
+import csv
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import socket
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+AG_DENEME = []
+
+
+def _ag_yok(*a, **k):
+    AG_DENEME.append(repr(a)[:80])
+    raise AssertionError("gercek ag acilmaya calisildi")
+
+
+socket.socket.connect = _ag_yok
+socket.socket.connect_ex = _ag_yok
+socket.create_connection = _ag_yok
+socket.getaddrinfo = _ag_yok
+urllib.request.urlopen = _ag_yok
+
+
+def _kanca(olay, arg):
+    if olay in ("socket.connect", "socket.getaddrinfo", "socket.gethostbyname", "socket.sendto"):
+        if olay == "socket.connect" and getattr(arg[0], "family", None) == getattr(socket, "AF_UNIX", -1):
+            return
+        AG_DENEME.append(olay)
+        raise AssertionError("gercek ag acilmaya calisildi: " + olay)
+
+
+sys.addaudithook(_kanca)
+
+from PIL import Image, ImageDraw  # noqa: E402
+
+KOK = Path(__file__).resolve().parents[2]
+KAYNAK_PY = KOK / "scripts" / "galeri_yeni_altin" / "galeri_api.py"
+SONUC = []
+SHOP = "1"
+RENK = {"Midnight Blue": 56285446057, "Deep Black": 107492567559, "Pure White": 99752513244, "Warm Parchment": 779855760003,
+        "Champagne Ivory": 109288501689}
+RENK_KART = {"W07_MB": "Midnight Blue", "W08_DB": "Deep Black", "W09_PW": "Pure White", "W10_WP": "Warm Parchment", "W11_CI": "Champagne Ivory"}
+TUM = ("W01_KAPAK", "W02_TWO", "W03_KISISEL", "W04_FORMAT", "W05_STEP", "W06_GENEL", "W07_MB", "W08_DB", "W09_PW", "W10_WP", "W11_CI")
+ILAN = [("9200000001", "ARIES_LEO"), ("9200000002", "CANCER_VIRGO"), ("9200000003", "AQUARIUS_SAGITTARIUS"),
+        ("9200000004", "SAGITTARIUS_SAGITTARIUS"), ("9200000005", "LEO_LIBRA"), ("9200000006", "GEMINI_PISCES")]
+
+
+def k(ad, ok, ayr=""):
+    SONUC.append(bool(ok)); print(("PASS " if ok else "FAIL ") + ad + ("" if ok else f"  [{str(ayr)[:400]}]"), flush=True)
+
+
+# ---------------------------------------------------------------- sentetik gorseller
+_JPG = {}
+
+
+def jpg(cift, kart, surum):
+    """surum 'eski' | 'yeni': ayni kart, farkli altin (eski ~ yeni MSE >> 20); kartlar arasi belirgin fark."""
+    key = (cift, kart, surum)
+    if key not in _JPG:
+        h = hashlib.sha256(f"{cift}|{kart}".encode()).digest()
+        im = Image.new("RGB", (3000, 2250), (h[0], h[1], h[2]))
+        d = ImageDraw.Draw(im)
+        for i in range(6):
+            x = (h[3 + i] * 11) % 2600
+            d.rectangle([x, 150 + i * 330, x + 380, 400 + i * 330], fill=(h[9 + i], h[15 + i], h[21 % 32]))
+        d.rectangle([300, 900, 2700, 1350], fill=(190, 146, 66) if surum == "yeni" else (120, 90, 40))   # altin bant
+        b = io.BytesIO(); im.save(b, "JPEG", quality=92); _JPG[key] = b.getvalue()
+    return _JPG[key]
+
+
+_KOD = {}
+
+
+def yeniden_kodla(b, q=85):
+    key = (hashlib.sha256(b).digest(), q)
+    if key not in _KOD:
+        o = io.BytesIO(); Image.open(io.BytesIO(b)).convert("RGB").save(o, "JPEG", quality=q); _KOD[key] = o.getvalue()
+    return _KOD[key]
+
+
+def karisim(a, b, w):
+    A = Image.open(io.BytesIO(a)).convert("RGB"); B = Image.open(io.BytesIO(b)).convert("RGB")
+    o = io.BytesIO(); Image.blend(A, B, w).save(o, "JPEG", quality=90); return o.getvalue()
+
+
+def bozuk(b):
+    """ayni kart, parlaklik kaymasi: hedef kart en iyi kalir ama MSE ~ 100-400 (> 20)"""
+    im = Image.open(io.BytesIO(b)).convert("RGB").point(lambda v: min(255, v + 14))
+    o = io.BytesIO(); im.save(o, "JPEG", quality=90); return o.getvalue()
+
+
+# ---------------------------------------------------------------- sahte Etsy
+class Sahte:
+    """Etsy v3 alt kumesi (getListing, getListingImages, getListingVariationImages, getListingVideos, uploadListingImage (image |
+    listing_image_id + rank + alt_text), updateVariationImages, deleteListingImage) + sahte CDN."""
+    def __init__(self, kalan=5000):
+        self.L, self.cdn, self.silinen, self.calls, self.remaining, self.yazimlar = {}, {}, {}, 0, kalan, []
+        self._id, self._seq = 9_000_000_000, 0
+        self.yukleme = "ekleme"; self.sira = "tasi"; self.sikistir = True; self.bag_sil_sira = True; self.bag_dus = False
+        self.bagli_sil_red = True
+        self.yukle_hata = set(); self.cdn_ayar = {}; self.bag_post_yok = False; self.sil_red = set(); self.sira_yok = False
+        self.video_degis = False; self.geri_bozuk = False; self.sira_yok_geri = False
+        self.yukleme_bas = False      # yukleme rank'i yok sayilir, gorsel rank 1'e girer (beklenmeyen Etsy davranisi)
+        self.bag_sira_boz = 0         # N. variation-images POST'u rank 4 ve 5'i yer degistirir (beklenmeyen)
+        self.geri_sessiz = False      # silinen gorseli yeniden baglama 200 doner ama gorsel geri gelmez
+        self.bag_alt_sil = 0          # N. variation-images POST'u tum alt metinleri siler (beklenmeyen)
+        self.bag_post_yok_sonra = 0   # N'inci POST'tan sonraki variation-images POST'lari 200 doner ama uygulanmaz
+        self._bag_post = 0
+
+    def _call(self, *a, **k):   # salt_okur sarar
+        raise AssertionError("sahte _call kullanilmaz")
+
+    def kota_kapisi(self, ne="is"):
+        if self.remaining is not None and self.remaining < 10:
+            raise SystemExit(f"DUR: kota esigi: kalan {self.remaining} < 10 ({ne} baslamadi)")
+
+    def _say(self):
+        self.calls += 1
+        if self.remaining is not None:
+            if self.remaining < 10:
+                raise SystemExit(f"DUR: kota sert tabani: kalan {self.remaining} < 10")
+            self.remaining -= 1
+
+    def ilan_ekle(self, lid, cift, state="active"):
+        im = []
+        for r, kart in enumerate(TUM, 1):
+            iid = self._yeni_id(); self.cdn[f"cdn://{iid}"] = yeniden_kodla(jpg(cift, kart, "eski"))
+            im.append(dict(id=iid, rank=r, alt=f"alt {cift} {kart}" if r != 1 else "", seq=self._sira()))
+        var = [dict(property_id=200, value_id=RENK[RENK_KART[kk]], value=RENK_KART[kk], image_id=im[TUM.index(kk)]["id"]) for kk in RENK_KART]
+        self.L[lid] = dict(state=state, images=im, var=var, video=[857000000 + int(lid) % 1000])
+
+    def _yeni_id(self):
+        self._id += 1; return self._id
+
+    def _sira(self):
+        self._seq += 1; return self._seq
+
+    def _sirala(self, lid):
+        self.L[lid]["images"].sort(key=lambda x: (x["rank"], x["seq"]))
+
+    def _numarala(self, lid):
+        self._sirala(lid)
+        for i, x in enumerate(self.L[lid]["images"], 1):
+            x["rank"] = i
+
+    def _yerlestir(self, lid, x, r):
+        """rank r'ye: ekleme/tasi = araya girer, digerleri kayar; esit/literal = rank aynen (cift rank olabilir)"""
+        ims = self.L[lid]["images"]
+        if (self.yukleme if x.get("_yeni") else self.sira) in ("ekleme", "tasi"):
+            self._sirala(lid)
+            ims.remove(x) if x in ims else None
+            ims.insert(max(0, min(r - 1, len(ims))), x)
+            for i, y in enumerate(ims, 1):
+                y["rank"] = i
+        else:
+            x["rank"] = r; x["seq"] = self._sira()
+            if x not in ims:
+                ims.append(x)
+            self._sirala(lid)
+        x.pop("_yeni", None)
+
+    @staticmethod
+    def _lid(path):
+        p = path.strip("/").split("/")
+        return p[p.index("listings") + 1]
+
+    def get(self, path, ok404=False, **_):
+        self._say()
+        lid = self._lid(path); L = self.L.get(lid)
+        if L is None:
+            if ok404:
+                return None
+            raise SystemExit(f"DUR: Etsy GET {path} -> 404")
+        if path.endswith("/images"):
+            return {"results": [dict(listing_image_id=x["id"], rank=x["rank"], alt_text=x["alt"], url_fullxfull=f"cdn://{x['id']}")
+                                for x in L["images"]]}
+        if path.endswith("/variation-images"):
+            return {"results": copy.deepcopy(L["var"])}
+        if path.endswith("/videos"):
+            return {"results": [dict(video_id=v) for v in L["video"]]}
+        return dict(listing_id=int(lid), state=L["state"])
+
+    def post_file(self, path, files, data=None, tekrar=3):
+        self._say(); lid = self._lid(path); L = self.L[lid]; data = data or {}
+        self.yazimlar.append(("POST_FILE", path, sorted(files)))
+        if "image" in files:
+            ad, fh, _ = files["image"]; b = fh.read()
+            if ad in self.yukle_hata:
+                raise SystemExit(f"DUR: Etsy POST {path} -> 500")
+            iid = self._yeni_id()
+            self.cdn[f"cdn://{iid}"] = self.cdn_ayar.get(ad, lambda b: yeniden_kodla(b))(b)
+            x = dict(id=iid, rank=0, alt=data.get("alt_text") or "", seq=self._sira(), _yeni=True)
+            self._yerlestir(lid, x, 1 if self.yukleme_bas else int(data.get("rank") or len(L["images"]) + 1))
+            if self.bag_dus:
+                L["var"] = []
+            return dict(listing_image_id=iid)
+        iid = int(files["listing_image_id"][1]); r = int(files["rank"][1]); alt = files.get("alt_text", (None, None))[1]
+        x = next((y for y in L["images"] if y["id"] == iid), None)
+        if x is None and (lid, iid) in self.silinen:
+            if self.geri_bozuk:
+                raise SystemExit(f"DUR: Etsy POST {path} -> 400")
+            if self.geri_sessiz:
+                return dict(listing_image_id=iid)
+            x = self.silinen.pop((lid, iid)); x["_yeni"] = True; self._yerlestir(lid, x, r)
+        elif x is None:
+            raise SystemExit(f"DUR: Etsy POST {path} -> 404")
+        elif not (self.sira_yok or (self.sira_yok_geri and getattr(self, "_geri", False))):
+            self._yerlestir(lid, x, r)
+        if alt is not None:
+            x["alt"] = alt
+        if self.bag_sil_sira:
+            L["var"] = []
+        return dict(listing_image_id=iid)
+
+    def post_json(self, path, body):
+        self._say(); lid = self._lid(path); L = self.L[lid]
+        self.yazimlar.append(("POST_JSON", path))
+        ids = {x["id"] for x in L["images"]}
+        for v in body["variation_images"]:
+            if v["image_id"] not in ids:
+                raise SystemExit(f"DUR: Etsy POST {path} -> 400")
+        if not self.bag_post_yok and not (self.bag_post_yok_sonra and self._bag_post >= self.bag_post_yok_sonra):
+            ad = {v: n for n, v in RENK.items()}
+            L["var"] = [dict(v, value=ad[v["value_id"]]) for v in body["variation_images"]]
+        self._bag_post += 1
+        if self.bag_alt_sil and self._bag_post == self.bag_alt_sil:
+            for x in L["images"]:
+                x["alt"] = ""
+        if self.bag_sira_boz and self._bag_post == self.bag_sira_boz:
+            self._sirala(lid); a_, b_ = L["images"][3], L["images"][4]; a_["rank"], b_["rank"] = b_["rank"], a_["rank"]; self._sirala(lid)
+        return {"results": L["var"]}
+
+    def delete(self, path, ok404=False):
+        self._say(); lid = self._lid(path); L = self.L[lid]
+        self.yazimlar.append(("DELETE", path))
+        iid = int(path.rstrip("/").split("/")[-1])
+        x = next((y for y in L["images"] if y["id"] == iid), None)
+        if x is None:
+            if ok404:
+                return None
+            raise SystemExit(f"DUR: Etsy DELETE {path} -> 404")
+        if iid in self.sil_red or (self.bagli_sil_red and any(v["image_id"] == iid for v in L["var"])):
+            raise SystemExit(f"DUR: Etsy DELETE {path} -> 409")
+        L["images"].remove(x); self.silinen[(lid, iid)] = x
+        L["var"] = [v for v in L["var"] if v["image_id"] != iid]
+        if self.sikistir:
+            self._numarala(lid)
+        if self.video_degis:
+            L["video"] = [1]
+        return None
+
+    def durum(self, lid):
+        L = self.L[lid]
+        return ([(x["rank"], x["id"], x["alt"]) for x in L["images"]],
+                sorted((v["value"], v["image_id"]) for v in L["var"]), list(L["video"]), L["state"])
+
+
+# ---------------------------------------------------------------- duzenek
+def modul_yukle(kaynak=None, ad="galeri_api"):
+    """galeri_api modulu (kaynak verilirse mutasyonlu metinden). Bekleme sureleri 0."""
+    sys.path.insert(0, str(KOK / "scripts" / "etsy"))
+    if kaynak is None:
+        spec = importlib.util.spec_from_file_location(ad, KAYNAK_PY)
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    else:
+        m = importlib.util.module_from_spec(importlib.util.spec_from_loader(ad, loader=None))
+        m.__file__ = str(KAYNAK_PY)
+        exec(compile(kaynak, str(KAYNAK_PY), "exec"), m.__dict__)
+    m.G.OKUMA_BEKLE = 0; m.Y.BEKLE_429 = 0; m.CDN_BEKLE = 0
+    m.G.time.sleep = lambda *_: None   # G.kararli varsayilan bekle=4 tanimda sabitlenir; test beklemez (time modulu ortak)
+    asil = m.kucuk
+
+    def kucuk_bellek(b):   # hiz: ayni bayt -> ayni dizi (kucuk kural degil, olcekleme; mutasyon disi)
+        h = hashlib.sha256(b).digest()
+        if h not in _KUCUK:
+            _KUCUK[h] = asil(b)
+        return _KUCUK[h]
+    m.kucuk = kucuk_bellek
+    return m
+
+
+_KUCUK = {}
+
+
+class Duzen:
+    """gecici dizin: kaynak CSV, Drive dosyalari, 29 Kas yedegi; sahte Etsy + CDN."""
+    def __init__(self, M, ilanlar=ILAN, kalan=5000):
+        self.M, self.d = M, Path(tempfile.mkdtemp(prefix="gapi_"))
+        self.api = Sahte(kalan)
+        self.ilanlar = list(ilanlar)
+        self.dosya, self.yedek, self.out = self.d / "dosya", self.d / "yedek", self.d / "out"
+        rows = []
+        for lid, c in self.ilanlar:
+            self.api.ilan_ekle(lid, c)
+            for kart in M.ISTISNA.get(c, M.SET7):
+                yol = f"OFIS/GALERI_YENI_ALTIN/{c}/46243503818_1/yeni/{c}_{kart}_YENI_TUM_ALTIN.jpg"
+                p = self.dosya / yol; p.parent.mkdir(parents=True, exist_ok=True); b = jpg(c, kart, "yeni"); p.write_bytes(b)
+                rows.append(dict(cift=c, ilan_no=lid, kart=kart, rank=M.KART_RANK[kart], drive_yol=yol,
+                                 sha256=hashlib.sha256(b).hexdigest() if kart in M.SET4 else "", kaynak="test"))
+            self.yedek_yaz(lid, c)
+        self.kaynak = self.d / "kaynak.csv"
+        with open(self.kaynak, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+        self.api.cdn_indir = None
+        M.CDN = lambda url: self.api.cdn[url]
+
+    def yedek_yaz(self, lid, c):
+        L = self.api.L[lid]; p = self.yedek / f"{lid}_{c}"; p.mkdir(parents=True, exist_ok=True)
+        (p / "GALERI.json").write_text(json.dumps(dict(gorseller=[dict(rank=x["rank"], listing_image_id=x["id"], alt_text=x["alt"])
+                                                                  for x in L["images"]], baglar=copy.deepcopy(L["var"]))))
+
+    def arg(self, ek):
+        return self.M.arg(["--kaynak", str(self.kaynak), "--yedek-dir", str(self.yedek), "--dosya-dir", str(self.dosya),
+                           "--out", str(self.out)] + ek)
+
+    def kuru(self, ilanlar, ek=()):
+        a = self.arg(["--ilanlar", ilanlar, "--kuru", "--kosu", "111"] + list(ek))
+        rc = self.M.sonlandir(self.api, SHOP, a)
+        R = json.loads((self.out / "RAPOR.json").read_text())
+        if R.get("plan_damga") and not getattr(self, "damga", None):   # ilk kuru plani (yazim bunu kullanir)
+            self.damga = R["plan_damga"]; (self.d / "PLAN.json").write_text((self.out / self.M.PLAN_AD).read_text())
+        return rc, R
+
+    def yaz(self, ilanlar, ek=(), damga=None):
+        p = self.d / "PLAN.json"
+        a = self.arg(["--ilanlar", ilanlar, "--confirm", "GALERI_API", "--plan", str(p), "--plan-damga", damga or self.damga,
+                      "--kosu", "222"] + list(ek))
+        rc = self.M.sonlandir(self.api, SHOP, a)
+        return rc, json.loads((self.out / "RAPOR.json").read_text())
+
+
+def dur_of(R, lid):
+    return next(s for s in R["ilanlar"] if s["ilan"] == lid)
+
+
+def hedef_dogru(D, lid, c):
+    """canli: rank 1..11, degisen rank'larda yeni kart icerigi (CDN), digerleri ONCE kimligi, baglar dogru rank'a, video ayni"""
+    M = D.M; L = D.api.L[lid]; ims = L["images"]
+    kartlar = M.ISTISNA.get(c, M.SET7)
+    if [x["rank"] for x in ims] != list(range(1, 12)):
+        return f"rank {[x['rank'] for x in ims]}"
+    once = json.loads((D.out / "ilanlar" / f"{lid}_{c}" / "ONCE.json").read_text())
+    oid = {r: i for r, i, _ in once["once"]}
+    for x in ims:
+        kart = TUM[x["rank"] - 1]
+        if kart in kartlar:
+            if x["id"] == oid[x["rank"]] or M.mse(M.kucuk(D.api.cdn[f"cdn://{x['id']}"]), M.kucuk(jpg(c, kart, "yeni"))) > 20:
+                return f"rank {x['rank']} yeni kart degil"
+        elif x["id"] != oid[x["rank"]]:
+            return f"rank {x['rank']} degismemeliydi"
+        if M.Y.alt_norm(x["alt"]) != M.Y.alt_norm(next(a for r, _, a in once["once"] if r == x["rank"])):
+            return f"rank {x['rank']} alt metin degisti"
+    rid = {x["rank"]: x["id"] for x in ims}
+    for v in L["var"]:
+        if v["image_id"] != rid[M.RENK_RANK[v["value"]]]:
+            return f"bag {v['value']} yanlis"
+    if len(L["var"]) != 5:
+        return f"bag sayisi {len(L['var'])}"
+    if L["video"] != once["video"]:
+        return "video degisti"
+    return ""
+
+
+# ---------------------------------------------------------------- senaryolar
+def senaryolar(M, rapor=True):
+    """test takimi; mutasyon kosusunda da ayni fonksiyon (rapor=False: yalniz sonuc listesi)."""
+    sonuc = []
+
+    def kk(ad, ok, ayr=""):
+        sonuc.append((ad, bool(ok)))
+        if rapor:
+            k(ad, ok, ayr)
+
+    def tek_basari(lid, c, **ayar):
+        D = Duzen(M, [(lid, c)])
+        for x, v in ayar.items():
+            setattr(D.api, x, v)
+        rc0, R0 = D.kuru(lid)
+        rc, R = D.yaz(lid)
+        return D, rc0, R0, rc, R
+
+    # --- bilinen PASS
+    for lid, c in ILAN[:4]:
+        D, rc0, R0, rc, R = tek_basari(lid, c)
+        h = hedef_dogru(D, lid, c)
+        kk(f"PASS {c} ({len(M.ISTISNA.get(c, M.SET7))} kart): kuru PLAN, yazim PASS, canli hedef",
+           rc0 == 0 and dur_of(R0, lid)["durum"] == "PLAN" and rc == 0 and dur_of(R, lid)["durum"] == "PASS" and not h,
+           (dur_of(R0, lid), dur_of(R, lid), h))
+    o = D.out / "ilanlar" / f"{ILAN[3][0]}_{ILAN[3][1]}"
+    s = json.loads((o / "SONRA.json").read_text()) if (o / "SONRA.json").exists() else {}
+    kk("kayit: ONCE + SONRA (11 kimlik rank sirasiyla) + ESLESME", (o / "ONCE.json").exists() and len(s.get("galeri", [])) == 11
+       and [g[0] for g in s.get("galeri", [])] == list(range(1, 12)) and (o / "ESLESME.json").exists(), s)
+    for ad, ayar in (("yukleme esit rank (6 Kas)", dict(yukleme="esit")), ("rank POST literal", dict(sira="literal")),
+                     ("silme sikistirmaz", dict(sikistir=False)), ("yukleme baglari dusurur (19 Eyl)", dict(bag_dus=True)),
+                     ("rank yazimi baglari silmez", dict(bag_sil_sira=False)), ("bagli silme serbest", dict(bagli_sil_red=False)),
+                     ("esit + literal + sikistirmaz", dict(yukleme="esit", sira="literal", sikistir=False))):
+        D, rc0, R0, rc, R = tek_basari(*ILAN[0], **ayar)
+        h = hedef_dogru(D, *ILAN[0])
+        kk(f"PASS Etsy varyanti: {ad}", rc == 0 and dur_of(R, ILAN[0][0])["durum"] == "PASS" and not h, (dur_of(R, ILAN[0][0]), h))
+    D = Duzen(M, ILAN[:2])
+    D.kuru(f"{ILAN[0][0]},{ILAN[1][0]}"); rc, R = D.yaz(f"{ILAN[0][0]},{ILAN[1][0]}", ek=["--tek", ILAN[1][0]])
+    kk("tek ilan kipi: yalniz o ilan, digeri dokunulmaz", [s["ilan"] for s in R["ilanlar"]] == [ILAN[1][0]]
+       and dur_of(R, ILAN[1][0])["durum"] == "PASS" and not any(ILAN[0][0] in str(y) for y in D.api.yazimlar), R["ilanlar"])
+
+    # --- ZATEN (dokunulmaz, HATA sayilmaz)
+    D, rc0, R0, rc, R = tek_basari(*ILAN[0])
+    n0 = len(D.api.yazimlar)
+    rc2, R2 = D.yaz(ILAN[0][0])
+    rc3, R3 = D.kuru(ILAN[0][0])
+    kk("ZATEN: bitmis ilan ayni planla yeniden: yazim yok, kuru da ZATEN", rc2 == 0 and dur_of(R2, ILAN[0][0])["durum"] == "ZATEN"
+       and rc3 == 0 and dur_of(R3, ILAN[0][0])["durum"] == "ZATEN" and len(D.api.yazimlar) == n0, (dur_of(R2, ILAN[0][0]), dur_of(R3, ILAN[0][0])))
+
+    def chrome_bitirdi(D, lid, c, yanlis=None, eksik=None):
+        """Chrome yontemi sonucu: degisen rank'larda yeni kimlik + yeni icerik, alt metin bos, baglar yeni kimliklere"""
+        L = D.api.L[lid]
+        for x in L["images"]:
+            kart = TUM[x["rank"] - 1]
+            if kart in D.M.ISTISNA.get(c, D.M.SET7) and kart != eksik:
+                eski = x["id"]; x["id"] = D.api._yeni_id(); x["alt"] = ""
+                D.api.cdn[f"cdn://{x['id']}"] = yeniden_kodla(jpg(c, yanlis if kart == "W07_MB" and yanlis else kart, "yeni"))
+                for v in L["var"]:
+                    if v["image_id"] == eski:
+                        v["image_id"] = x["id"]
+    D = Duzen(M, [ILAN[2]]); chrome_bitirdi(D, *ILAN[2]); rc0, R0 = D.kuru(ILAN[2][0])
+    kk("ZATEN: Chrome ile bitmis ilan (alt metinsiz) kuru ZATEN, yazim yok", rc0 == 0 and dur_of(R0, ILAN[2][0])["durum"] == "ZATEN"
+       and not D.api.yazimlar, dur_of(R0, ILAN[2][0]))
+    D = Duzen(M, [ILAN[0]]); chrome_bitirdi(D, *ILAN[0], yanlis="W08_DB"); rc0, R0 = D.kuru(ILAN[0][0])
+    kk("FAIL zaten gibi ama W07 icerigi yanlis kart: HATA (ZATEN degil)", dur_of(R0, ILAN[0][0])["durum"] == "HATA", dur_of(R0, ILAN[0][0]))
+    D = Duzen(M, [ILAN[0]]); chrome_bitirdi(D, *ILAN[0]); D.api.L[ILAN[0][0]]["images"][3]["id"] += 3; rc0, R0 = D.kuru(ILAN[0][0])
+    kk("FAIL zaten gibi ama degismemesi gereken rank 4 kimligi farkli: HATA (ZATEN degil)", dur_of(R0, ILAN[0][0])["durum"] == "HATA",
+       dur_of(R0, ILAN[0][0]))
+    D = Duzen(M, [ILAN[0]]); chrome_bitirdi(D, *ILAN[0], eksik="W10_WP"); rc0, R0 = D.kuru(ILAN[0][0])
+    kk("FAIL yarim (W10 eski kalmis): HATA (ZATEN degil, yazim yok)", dur_of(R0, ILAN[0][0])["durum"] == "HATA" and not D.api.yazimlar,
+       dur_of(R0, ILAN[0][0]))
+
+    # --- bilinen FAIL: yazimdan once
+    def fail_once(ad, hazirla, beklenen="HATA", kuru_da=False, lid=ILAN[0][0], c=ILAN[0][1]):
+        D = Duzen(M, [(lid, c)])
+        if kuru_da:
+            hazirla(D); rc0, R0 = D.kuru(lid)
+            kk(ad, rc0 == 1 and dur_of(R0, lid)["durum"] == beklenen and not D.api.yazimlar, dur_of(R0, lid))
+            return
+        D.kuru(lid); hazirla(D); d0 = D.api.durum(lid)
+        rc, R = D.yaz(lid)
+        kk(ad, rc == 1 and dur_of(R, lid)["durum"] == beklenen and not D.api.yazimlar and D.api.durum(lid) == d0,
+           (dur_of(R, lid), len(D.api.yazimlar)))
+
+    def boz_yedek(D):
+        L = D.api.L[ILAN[0][0]]; L["images"][2]["id"] += 7
+    fail_once("FAIL canli 29 Kas yedeginden farkli (rank 3 kimligi): HATA, yazim yok", boz_yedek, kuru_da=True)
+    fail_once("FAIL zaten degismis (Chrome): canli != yedek -> HATA", lambda D: D.yedek_yaz(ILAN[0][0], ILAN[0][1]) or
+              D.api.L[ILAN[0][0]]["var"].reverse() or [x.update(id=x["id"] + 1) for x in D.api.L[ILAN[0][0]]["images"][5:7]], kuru_da=True)
+    fail_once("FAIL state draft: HATA, yazim yok", lambda D: D.api.L[ILAN[0][0]].update(state="draft"), kuru_da=True)
+    fail_once("FAIL bag yedekten farkli: HATA", lambda D: D.api.L[ILAN[0][0]]["var"][0].update(image_id=D.api.L[ILAN[0][0]]["images"][1]["id"]),
+              kuru_da=True)
+
+    def yedek_sil(D):
+        p = D.yedek / f"{ILAN[0][0]}_{ILAN[0][1]}" / "GALERI.json"; p.unlink()
+    fail_once("FAIL 29 Kas yedegi yok: HATA", yedek_sil, kuru_da=True)
+
+    def zaten_yeni(D):
+        L = D.api.L[ILAN[0][0]]; x = L["images"][5]; D.api.cdn[f"cdn://{x['id']}"] = yeniden_kodla(jpg(ILAN[0][1], "W06_GENEL", "yeni"))
+    fail_once("FAIL kuru: canli eski gorsel yeni kartla ayni (zaten yeni) HATA", zaten_yeni, kuru_da=True)
+
+    def ayni_kart(D):
+        p = D.dosya / f"OFIS/GALERI_YENI_ALTIN/{ILAN[0][1]}/46243503818_1/yeni/{ILAN[0][1]}_W10_WP_YENI_TUM_ALTIN.jpg"
+        p.write_bytes(jpg(ILAN[0][1], "W11_CI", "yeni"))
+    fail_once("FAIL yerel kartlar birbirinden farkli degil: HATA", ayni_kart, kuru_da=True)
+
+    def sha_boz(D):
+        p = D.dosya / f"OFIS/GALERI_YENI_ALTIN/{ILAN[0][1]}/46243503818_1/yeni/{ILAN[0][1]}_W07_MB_YENI_TUM_ALTIN.jpg"
+        p.write_bytes(yeniden_kodla(p.read_bytes(), 80))
+    fail_once("FAIL kaynak sha256 (W06-W09) farkli: HATA", sha_boz, kuru_da=True)
+
+    def sha_boz_w03(D):   # W03 kaynakta sha yok: kuru planla yazim arasinda degisirse yazim yok
+        p = D.dosya / f"OFIS/GALERI_YENI_ALTIN/{ILAN[0][1]}/46243503818_1/yeni/{ILAN[0][1]}_W03_KISISEL_YENI_TUM_ALTIN.jpg"
+        p.write_bytes(yeniden_kodla(p.read_bytes(), 80))
+    fail_once("FAIL W03 dosyasi kuru plandan sonra degisti: HATA, yazim yok", sha_boz_w03)
+    fail_once("FAIL canli != plan (kuru sonrasi alt metin degisti): HATA, yazim yok",
+              lambda D: D.api.L[ILAN[0][0]]["images"][3].update(alt="baska"))
+    fail_once("FAIL canli != plan (video degisti): HATA, yazim yok", lambda D: D.api.L[ILAN[0][0]].update(video=[5]))
+
+    D = Duzen(M, [ILAN[0]])
+    with open(D.kaynak) as f:
+        rows = [r for r in csv.DictReader(f) if r["kart"] != "W10_WP"]
+    with open(D.kaynak, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+    rc0, R0 = D.kuru(ILAN[0][0])
+    kk("FAIL kart seti kurala uymuyor (7 kartli ciftte W10 yok): HATA", dur_of(R0, ILAN[0][0])["durum"] == "HATA"
+       and "kart seti" in dur_of(R0, ILAN[0][0])["neden"][0] and not D.api.yazimlar, dur_of(R0, ILAN[0][0]))
+
+    D = Duzen(M, [ILAN[0]], kalan=200)
+    rc0, R0 = D.kuru(ILAN[0][0])
+    D.api.remaining = 200; rc, R = D.yaz(ILAN[0][0])
+    kk("FAIL kota: kalan < en kotu tahmin + 10 -> KALAN, yazim yok", rc0 == 0 and dur_of(R, ILAN[0][0])["durum"] == "KALAN"
+       and not D.api.yazimlar, (dur_of(R0, ILAN[0][0]), dur_of(R, ILAN[0][0])))
+
+    # --- bilinen FAIL: yazim sirasinda -> geri alma (ONCE ile birebir)
+    def fail_geri(ad, ayar, lid=ILAN[0][0], c=ILAN[0][1], beklenen="HATA", geri_tam=True, kuru_once=False):
+        D = Duzen(M, [(lid, c)])
+        if kuru_once:   # ayar canli durumu degistirir (yedek dahil), sonra kuru plan
+            ayar(D); D.kuru(lid); d0 = D.api.durum(lid)
+        else:
+            D.kuru(lid); d0 = D.api.durum(lid)
+            ayar(D)
+        rc, R = D.yaz(lid)
+        s = dur_of(R, lid)
+        ok = rc == 1 and s["durum"] == beklenen and bool(D.api.yazimlar)
+        if geri_tam:
+            ok = ok and D.api.durum(lid) == d0 and "GERI ALINDI" in " ".join(s["neden"])
+        kk(ad, ok, (s, D.api.durum(lid)[0][:3] if D.api.durum(lid) != d0 else "ayni"))
+        return D, R
+
+    yol = lambda c, kart: f"{c}_{kart}_YENI_TUM_ALTIN.jpg"   # noqa: E731
+    c0 = ILAN[0][1]
+    fail_geri("FAIL yukleme hatasi (W09 500, gorsel olusmadi): geri alindi", lambda D: D.api.yukle_hata.add(yol(c0, "W09_PW")))
+    fail_geri("FAIL icerik: yuklenen gorsel baska kart (W07 yerine W08): geri alindi",
+              lambda D: D.api.cdn_ayar.update({yol(c0, "W07_MB"): lambda b: yeniden_kodla(jpg(c0, "W08_DB", "yeni"))}))
+    fail_geri("FAIL icerik: W07 ve W08 yer degistirmis (birebir ama yanlis kart): geri alindi",
+              lambda D: D.api.cdn_ayar.update({yol(c0, "W07_MB"): lambda b: yeniden_kodla(jpg(c0, "W08_DB", "yeni")),
+                                              yol(c0, "W08_DB"): lambda b: yeniden_kodla(jpg(c0, "W07_MB", "yeni"))}))
+    fail_geri("FAIL yukleme beklenmeyen yere (rank 1, ilk 11 kaydi): geri alindi", lambda D: setattr(D.api, "yukleme_bas", True))
+    def sira_boz(D):   # rank 4 ve 5 ayni alt metinli (yalniz kimlik sirasi ayirt eder): sira, alt metin kontrolune dayanmadan yakalanmali
+        L = D.api.L[ILAN[0][0]]; L["images"][4]["alt"] = L["images"][3]["alt"]; D.yedek_yaz(*ILAN[0]); D.api.bag_sira_boz = 2
+    fail_geri("FAIL son bag yazimi sirayi bozdu (ayni alt metinli 4-5; son dogrulama): geri alindi", sira_boz, kuru_once=True)
+    fail_geri("FAIL son bag yazimi alt metinleri sildi (son dogrulama alt metin): geri alindi", lambda D: setattr(D.api, "bag_alt_sil", 2))
+    fail_geri("FAIL geri alma sessizce tutmuyor (silinen geri gelmiyor) -> DUR (dogrulama yakalar)",
+              lambda D: (D.api.sil_red.add(D.api.L[ILAN[0][0]]["images"][8]["id"]), setattr(D.api, "geri_sessiz", True)),
+              beklenen="DUR", geri_tam=False)
+    def bag_sessiz(D):   # silme reddi -> geri alma; geri almadaki bag POST'lari sessizce uygulanmaz: yalniz son dogrulama yakalar
+        D.api.sil_red.add(D.api.L[ILAN[0][0]]["images"][7]["id"]); D.api.bag_post_yok_sonra = 1; D.api.bagli_sil_red = False
+    fail_geri("FAIL geri alma baglari sessizce geri donmuyor -> DUR (geri alma dogrulamasi)", bag_sessiz, beklenen="DUR", geri_tam=False)
+    fail_geri("FAIL icerik: bozuk yukleme (MSE > 20, ayni kart): geri alindi",
+              lambda D: D.api.cdn_ayar.update({yol(c0, "W06_GENEL"): bozuk}))
+    fail_geri("FAIL icerik: ayirt etmiyor (W07/W08 karisimi, 2. en iyi < 5x): geri alindi",
+              lambda D: D.api.cdn_ayar.update({yol(c0, "W07_MB"): lambda b: karisim(b, jpg(c0, "W08_DB", "yeni"), 0.42)}))
+    fail_geri("FAIL icerik: CDN indirilemiyor: geri alindi",
+              lambda D: D.api.cdn_ayar.update({yol(c0, "W11_CI"): lambda b: b"bozuk"}))
+    fail_geri("FAIL renk tasima: variation-images POST uygulanmiyor: geri alindi", lambda D: setattr(D.api, "bag_post_yok", True),
+              geri_tam=False)
+    fail_geri("FAIL silme reddi (eski W08 409): geri alindi (silinenler yeniden baglandi)",
+              lambda D: D.api.sil_red.add(D.api.L[ILAN[0][0]]["images"][7]["id"]))
+    fail_geri("FAIL sira oturmuyor (rank POST uygulanmiyor, 2 gecis): geri alindi (silinenler yeniden baglanir, yeniler silinir)",
+              lambda D: setattr(D.api, "sira_yok", True))
+    fail_geri("FAIL video silme sirasinda degisti: son dogrulama -> geri alma, video farki DUR",
+              lambda D: setattr(D.api, "video_degis", True), beklenen="DUR", geri_tam=False)
+
+    def geri_bozuk(D):
+        D.api.sil_red.add(D.api.L[ILAN[0][0]]["images"][8]["id"]); D.api.geri_bozuk = True
+    D2, R2 = fail_geri("FAIL geri alma tutmuyor (silinen yeniden baglanamiyor) -> DUR, kosu durur", geri_bozuk, beklenen="DUR",
+                       geri_tam=False)
+
+    # bag POST uygulanmiyor: eski kartlar silinmemis, yeni kartlar silinmis olmali (ONCE kimlikleri yerinde)
+    D = Duzen(M, [ILAN[0]]); D.kuru(ILAN[0][0]); d0 = D.api.durum(ILAN[0][0]); D.api.bag_post_yok = True
+    rc, R = D.yaz(ILAN[0][0])
+    kk("FAIL renk tasima: eski kartlar silinmedi, yeni kartlar silindi, galeri ONCE", D.api.durum(ILAN[0][0])[0] == d0[0]
+       and not any(y[0] == "DELETE" and str(d0[0][5][1]) in y[1] for y in D.api.yazimlar), (dur_of(R, ILAN[0][0]), D.api.durum(ILAN[0][0])[0][:4]))
+
+    # sira oturmuyor: geri alma da rank yazamaz -> DUR; bilgi: canli ONCE degil
+    # ust uste 3 HATA -> DUR, sonraki KALAN
+    L4 = [ILAN[0], ILAN[1], ILAN[4], ILAN[5]]
+    D = Duzen(M, L4)
+    ids4 = ",".join(x for x, _ in L4)
+    D.kuru(ids4)
+    for lid, c in L4[:3]:
+        D.api.yukle_hata.add(yol(c, "W06_GENEL"))
+    rc, R = D.yaz(ids4)
+    kk("FAIL ust uste 3 ilan HATA -> DUR, 4. ilan KALAN (dokunulmaz)", [s["durum"] for s in R["ilanlar"]] == ["HATA", "HATA", "HATA", "KALAN"]
+       and not any(L4[3][0] in str(y) for y in D.api.yazimlar), [s["durum"] for s in R["ilanlar"]])
+    D = Duzen(M, L4); D.kuru(ids4)
+    D.api.yukle_hata.add(yol(L4[0][1], "W06_GENEL")); D.api.yukle_hata.add(yol(L4[1][1], "W06_GENEL"))
+    rc, R = D.yaz(ids4)
+    kk("HATA, HATA, PASS: sayac sifirlanir, 4. ilan islenir", [s["durum"] for s in R["ilanlar"]] == ["HATA", "HATA", "PASS", "PASS"],
+       [s["durum"] for s in R["ilanlar"]])
+    D = Duzen(M, L4); D.kuru(ids4)
+    D.api.sil_red.add(D.api.L[L4[0][0]]["images"][8]["id"]); D.api.geri_bozuk = True
+    rc, R = D.yaz(ids4)
+    kk("geri alma tutmazsa kosu durur: sonrakiler KALAN", [s["durum"] for s in R["ilanlar"]] == ["DUR", "KALAN", "KALAN", "KALAN"],
+       [s["durum"] for s in R["ilanlar"]])
+    D = Duzen(M, L4); D.kuru(ids4); D.api.remaining = M.istek_tahmini(7)["yaz_en_kotu"] + 10 + 40   # 1 ilana yeter (~55 istek), 2.'ye degil
+    rc, R = D.yaz(ids4)
+    kk("kota ilan arasinda biter: PASS + KALAN (ilan yarim kalmaz)", R["ilanlar"][0]["durum"] == "PASS"
+       and all(s["durum"] == "KALAN" for s in R["ilanlar"][1:]), [s["durum"] for s in R["ilanlar"]])
+
+    # --- arg / plan kapilari
+    D = Duzen(M, [ILAN[0]]); D.kuru(ILAN[0][0])
+    for ad, ek, msg in (("onaysiz yazim", ["--ilanlar", ILAN[0][0]], "--confirm"),
+                        ("--kuru + --confirm", ["--ilanlar", ILAN[0][0], "--kuru", "--confirm", "GALERI_API"], "birlikte"),
+                        ("--tek listede degil", ["--ilanlar", ILAN[0][0], "--kuru", "--tek", "9"], "--tek")):
+        try:
+            a = D.arg(ek); D.M.calistir(D.api, SHOP, a); r = "gecti"
+        except SystemExit as e:
+            r = str(e.code)
+        kk(f"FAIL arg: {ad} -> DUR", msg in r and r.startswith("DUR"), r)
+    try:
+        D.yaz(ILAN[0][0], damga="111_000000000000"); r = "gecti"
+    except SystemExit as e:
+        r = str(e.code)
+    kk("FAIL plan_damga sha'ya uymuyor -> DUR, yazim yok", "plan_damga" in r and not D.api.yazimlar, r)
+    D2 = Duzen(M, [ILAN[0]]); D2.kuru(ILAN[0][0])
+    with open(D2.kaynak, "a") as f:
+        f.write("\n")
+    try:
+        D2.yaz(ILAN[0][0]); r = "gecti"
+    except SystemExit as e:
+        r = str(e.code)
+    kk("FAIL kaynak CSV kuru plandan sonra degisti -> DUR", "kaynak CSV" in r and not D2.api.yazimlar, r)
+    return sonuc
+
+
+# ---------------------------------------------------------------- main --kuru salt_okur
+def test_main_kuru(M):
+    import etsy_common as E
+    D = Duzen(M, [ILAN[0]])
+
+    class TS:
+        def __init__(self, *a): pass
+        def needs_refresh(self): return False
+    eski = (E.Etsy, E.TokenStore)
+    yaz = []
+    D.api.post_file = lambda *a, **k: yaz.append(a)
+    E.Etsy, E.TokenStore = (lambda st: D.api), TS
+    os.environ.update(TOKEN_FILE="x", ETSY_SHOP_ID=SHOP)
+    try:
+        rc = M.main(["--kaynak", str(D.kaynak), "--yedek-dir", str(D.yedek), "--dosya-dir", str(D.dosya), "--out", str(D.out),
+                     "--ilanlar", ILAN[0][0], "--kuru"])
+        try:
+            D.api.post_file("/shops/1/listings/1/images", files={}); yazdi = "gecti"
+        except SystemExit as e:
+            yazdi = str(e.code)
+    finally:
+        E.Etsy, E.TokenStore = eski
+    k("main --kuru: salt_okur (yazma cagrisi DUR), PLAN", rc == 0 and yazdi.startswith("DUR: salt okuma") and not yaz, (rc, yazdi))
+
+
+# ---------------------------------------------------------------- mutasyonlar
+MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez gecmeli
+    ("icerik esigi ESIK_MSE 20", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 2000.0, 5.0, 40.0")]),
+    ("icerik ayirt etme KAT/FARK", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 20.0, 0.0, 0.0")]),
+    ("icerik hedef kart", [("if k1 != hedef[iid]:", "if False:")]),
+    ("icerik dogrulamasi atlanir", [("        if s:\n            raise Geri(\"icerik: \"", "        if False:\n            raise Geri(\"icerik: \"")]),
+    ("yerel kartlar farkli kapisi", [("if m < FARK:", "if False:")]),
+    ("kuru zaten yeni kapisi", [("if zaten:", "if False:")]),
+    ("beklenen eski durum (yedek) kapisi", [("es = eski_durum_sorun(c, yedek)", "es = []")]),
+    ("state active (eski durum)", [("if c[\"state\"] != \"active\":\n        s.append", "if False:\n        s.append")]),
+    ("kart seti kurali", [("if tuple(kartlar) != beklenen_set(cift):", "if False:")]),
+    ("canli = plan kapisi", [("or c[\"video\"] != gd[\"video\"] or c[\"state\"] != \"active\":", "and False:")]),
+    ("dosya = plan (iki katman)", [("elif gd[\"dosyalar\"] != dos or gd[\"kartlar\"] != kartlar:", "elif False:"),
+                                   ("if sha256_b(b) != gd[\"dosyalar\"][k][\"sha256\"]:", "if False:")]),
+    ("bag once, silme sonra (sira)", [("        v = bag_yaz(api, shop, lid, hb)\n        if b_imza(v) != b_imza(hb):\n            raise Geri(f\"renk bagi",
+                                       "        v = hb\n        if b_imza(v) != b_imza(hb):\n            raise Geri(f\"renk bagi")]),
+    ("silme sonrasi baglar yeniden", [("            v = bag_yaz(api, shop, lid, hb)\n            if b_imza(v) != b_imza(hb):\n                raise Geri(\"son renk",
+                                       "            v = hb\n            if b_imza(v) != b_imza(hb):\n                raise Geri(\"son renk")]),
+    ("sira yazimi", [("        for r in range(1, N + 1):\n            api.post_file", "        for r in range(0):\n            api.post_file")]),
+    ("son dogrulama video", [("if c[\"video\"] != gd[\"video\"]:\n            s.append", "if False:\n            s.append")]),
+    ("son dogrulama sira", [("if ids(c[\"galeri\"]) != hid or", "if False and")]),
+    ("son dogrulama alt metin", [("            s.append(\"son okuma alt metinler hedeften farkli\")", "            pass")]),
+    ("geri alma", [("gs = geri_al(api, shop, lid, gd, yuklenen, silinen)", "gs = []")]),
+    ("geri alma: silinenler yeniden baglanir", [("for i in silinen if i not in ids(G.galeri(api, lid))]", "for i in []]")]),
+    ("geri alma: yeni kartlar silinir", [("for i in yuklenen.values() if i in ids(G.galeri(api, lid))]", "for i in []]")]),
+    ("geri alma dogrulamasi (galeri + bag)", [("if ids(c[\"galeri\"]) != oid or", "if False and"),
+                                              ("            sorun.append(\"geri alma sonrasi baglar ONCE degil\")", "            pass")]),
+    ("ust uste 3 HATA DUR", [("ARDISIK_HATA_DUR = 3", "ARDISIK_HATA_DUR = 99")]),
+    ("kota kapisi (en kotu + 10)", [("elif api.remaining is not None and int(api.remaining) < gerek:", "elif False:")]),
+    ("DUR sonrasi kosu durur", [("dur = f\"ilan {lid} geri alma tutmadi; kosu durdu (elle bakilmali)\"", "pass")]),
+    ("plan_damga kapisi", [("if p.get(\"plan_damga\") != damga or", "if False and")]),
+    ("kaynak CSV = plan", [("if yazim and plan.get(\"kaynak_sha256\") != kaynak_sha:", "if False:")]),
+    ("onay kapisi", [("if not a.kuru and (a.confirm != ONAY or not a.plan or not a.plan_damga):", "if False:")]),
+    ("--tek listede", [("if a.tek not in L:", "if False:")]),
+    ("yukleme sonrasi ilk 11 ONCE", [("if ids(g)[:N] != once_ids:", "if False:")]),
+    ("ZATEN tespiti", [("                    if not z:\n", "                    if False:\n")]),
+    ("ZATEN icerik kontrolu", [("    if e:\n        return e\n", "    if False:\n        return e\n")]),
+    ("ZATEN kimlik kontrolu", [("    if s:\n        return [\"kimlikler: \"", "    if False:\n        return [\"kimlikler: \"")]),
+]
+
+
+def mutasyon_kos():
+    src = KAYNAK_PY.read_text(encoding="utf-8")
+    sessiz = io.StringIO()
+    for kural, degis in MUTASYONLAR:
+        m = src
+        for eski, yeni in degis:
+            if m.count(eski) != 1:
+                k(f"MUTASYON {kural}: kaynak metni bulunamadi ({m.count(eski)} kez)", False, eski[:80]); break
+            m = m.replace(eski, yeni)
+        else:
+            try:
+                with contextlib.redirect_stdout(sessiz):
+                    M2 = modul_yukle(m, ad=f"gapi_mut_{abs(hash(kural))}")
+                    r = senaryolar(M2, rapor=False)
+                fail = [a for a, ok in r if not ok]
+            except Exception as e:   # noqa: BLE001 mutasyon takimi patlatti = yakalandi
+                fail = [f"istisna {str(e)[:80]}"]
+            k(f"MUTASYON {kural}: takim FAIL veriyor ({len(fail)} test)", bool(fail), "mutasyon yakalanmadi")
+
+
+def main():
+    M = modul_yukle()
+    senaryolar(M)
+    test_main_kuru(M)
+    if "--mutasyonsuz" not in sys.argv:
+        mutasyon_kos()
+    k("ag: hicbir gercek ag cagrisi denenmedi", not AG_DENEME, AG_DENEME[:3])
+    n = len(SONUC); p = sum(SONUC)
+    print(f"SONUC: {p}/{n} PASS", flush=True)
+    return 0 if p == n else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
