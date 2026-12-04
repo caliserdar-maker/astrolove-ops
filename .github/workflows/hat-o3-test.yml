@@ -31,6 +31,9 @@ jobs:
             scripts/siparis_onizle/test_siparis_v2_girdi.py   # C (degisen girdi kapisi)
             scripts/siparis_onizle/test_siparis_v2_pw.py      # C (siparis_v2 Girdi adimi, adet)
             scripts/siparis_onizle/test_bilinmeyen_alan.py    # D Personalized bilinmeyen alan
+            scripts/etsy/test_kilit_pencere.py                # E kilit penceresi
+            scripts/etsy/test_kilit_bekle.py                  # E (mevcut kilit testi)
+            scripts/etsy/test_etsy_kota_kilit.py              # E (api_kosular kullanicisi)
           )
           for t in "${TESTLER[@]}"; do
             echo "== $t"
