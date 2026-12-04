@@ -25,6 +25,7 @@ jobs:
           set +e -uo pipefail                               # cikis kodu toplanir (CLAUDE.md: RC toplayan adimda set +e)
           RC=0
           TESTLER=(
+            scripts/siparis_onizle/test_akis_reddi.py         # B akis reddi
             # C-G testleri bu satirin altinda (B satiri ayri: B geri alma commit'i bu dosyada temiz uygulanir, S18)
           )
           for t in "${TESTLER[@]}"; do
