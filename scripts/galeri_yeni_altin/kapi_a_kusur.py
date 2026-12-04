@@ -11,6 +11,8 @@ Beklenen deger KODLAMADAN ONCE log'a yazilir: taban = uretimin KAPI json'undaki 
   renk kaymasi: taban + TANI sembol orani x (sembol piksellerinde ham fark ortalamasi, kanallarin en buyugu)  [yaklasik: kenar dahil degil]
   leke / kayma: taban + ana kutusu ham fark ortalamasi; leke / kayma / blok kumesi = kusurun |fark| > 10 piksel sayisi (kume_esik ile)
   +1 kanal: kod_ort_R ~ +1 (esik 0.25)
+Fark (bagimsiz inceleme 4 Ara DUSUK 4): uretim rng'si ycc_kaydet'ten once titresim dizisiyle tuketilir (renk_uyum.py:83); burada taze
+default_rng(11) ve 8 bit PNG'den kodlanir -> "eski temiz" KAPI.json jpeg_a ile istatistikce esdeger, bayt ayni degil.
 Poster hicbir yere yazilmaz: JPEG / PNG /tmp'de kalir ve silinir; cikti yalniz KUSUR json + kucuk isi haritasi (yalniz Drive).
 Kullanim: python kapi_a_kusur.py --is /tmp/is --ref REF.jpg --kapi KAPI.json --tani TANI.json --json KUSUR.json [--isi ONEK] [--motor DIZIN]"""
 import argparse, json, math, os, shutil, sys, tempfile, time
@@ -21,7 +23,9 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 T0 = time.time()
-KUSURLAR = ('temiz', 'renk_dE1', 'renk_dE2', 'leke', 'kayma_2px', 'jpeg_kanal_+1', 'jpeg_blok')
+KUSURLAR = ('temiz', 'renk_dE1', 'renk_dE2', 'leke', 'kayma_2px', 'jpeg_kanal_+1', 'jpeg_blok', 'jpeg_sembol_+4', 'jpeg_ana_daginik_30')
+# Son ikisi BILGI (bagimsiz inceleme 4 Ara YUKSEK 1): yalniz JPEG'de < 10 yerel kusur; kodlayici kontrolunun (tum goruntu) kor noktasi.
+# Yeni kodda PASS beklenebilir; bilgi_kod_karo_max / bilgi_kod_ana_p999 (PASS'e girmez) olculur, karar Merkez / Serdar'in.
 
 
 def log(*a):
@@ -54,8 +58,8 @@ def renk_kaydir(Q, z, K, de00, hedef):
         else: hi = dl
     d = np.array([-dl, 0, 0], np.float32); sec = a > 0.003
     L = lab(reg[sec]) + d[None, :] * a[sec][:, None]
-    G = Q.copy(); G[y:y + h, x:x + w][sec] = rgb(L)
-    return G, dict(dL=round(-dl, 3), dE00=round(float(de00(La, La + d)), 3), Lana=[round(float(v), 2) for v in La])
+    Q[y:y + h, x:x + w][sec] = rgb(L)                                  # yerinde (bellek): cagiran taze kopya verir
+    return Q, dict(dL=round(-dl, 3), dE00=round(float(de00(La, La + d)), 3), Lana=[round(float(v), 2) for v in La])
 
 
 def zemin_kare(z, K, s):
@@ -97,29 +101,34 @@ def main(argv=None):
     de00 = de00_yukle(a.motor); ref_alfa = os.environ.get('REF_ALFA')
     png = KA.png_yolu(a.is_dir, c)
     R = np.asarray(Image.open(a.ref).convert('RGB')).astype(np.int16)
-    Q8 = np.asarray(Image.open(png).convert('RGB')); Q = Q8.astype(np.float32)
-    ag = TJ.zemin_maskesi(Q.shape, z, [])
+    Q8 = np.asarray(Image.open(png).convert('RGB'))                           # bellek: kayan nokta kopya yalniz kusur basina (G), kodlamadan sonra silinir
+    ag = TJ.zemin_maskesi(Q8.shape, z, [])
     y0, y1, x0, x1 = kutu('ana'); sm = z['ana'] > 127; ly, lx = zemin_kare(z, K, kenar)
     log(c, 'taban (KAPI yeni ana_ort)', taban, 'kume_esik', esik, 'kenar', kenar, 'sembol_orani (TANI)', s_or, 'leke/blok yeri (x, y)', [lx, ly])
     td = tempfile.mkdtemp(prefix='kusur_'); sonuc = dict(cift=c, taban=taban, kume_esik=esik, kenar=kenar, sembol_orani=s_or, leke_yeri=[lx, ly], kusurlar={})
     try:
         for ad in KUSURLAR:
-            bilgi = {}; J_in = None
-            if ad == 'temiz':
-                G = Q
-            elif ad.startswith('renk_dE'):
-                G, bilgi = renk_kaydir(Q, z, K, de00, float(ad[-1]))
-            elif ad == 'leke':
-                G = Q.copy(); G[ly:ly + kenar, lx:lx + kenar] += 15
+            bilgi = {}; jpeg_yalniz = ad.startswith('jpeg_')
+            if ad.startswith('renk_dE'):
+                G, bilgi = renk_kaydir(Q8.astype(np.float32), z, K, de00, float(ad[-1]))
+            else:
+                G = Q8.astype(np.float32)
+            if ad == 'leke':
+                G[ly:ly + kenar, lx:lx + kenar] += 15
             elif ad == 'kayma_2px':
-                G = Q.copy(); B_ = Q[y0:y1, x0:x1]; S2 = B_.copy(); S2[:, 2:] = B_[:, :-2]
+                B_ = G[y0:y1, x0:x1]; S2 = B_.copy(); S2[:, 2:] = B_[:, :-2]
                 al = z['ana'][: y1 - y0, : x1 - x0] > 0; m = cv2.dilate((al | np.roll(al, 2, 1)).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
-                G[y0:y1, x0:x1][m] = S2[m]; del S2
-            elif ad == 'jpeg_kanal_+1':
-                G = Q; J_in = Q.copy(); J_in[..., 0] += 1
-            else:                                                              # jpeg_blok
-                G = Q; J_in = Q.copy(); J_in[ly:ly + kenar // 2, lx:lx + kenar] += 20; J_in[ly + kenar // 2:ly + kenar, lx:lx + kenar] -= 20
-            P8 = Q8 if G is Q else np.clip(np.rint(G), 0, 255).astype(np.uint8)          # yeni kodun PNG'si (halka_kodla.kaynak_yaz ile ayni yuvarlama)
+                B_[m] = S2[m]; del S2
+            P8 = Q8 if (ad == 'temiz' or jpeg_yalniz) else np.clip(np.rint(G), 0, 255).astype(np.uint8)   # yeni kodun PNG'si (kaynak_yaz yuvarlamasi)
+            if ad == 'jpeg_kanal_+1':                                          # bundan sonrasi YALNIZ JPEG girdisi (P8 = temiz PNG)
+                G[..., 0] += 1
+            elif ad == 'jpeg_blok':
+                G[ly:ly + kenar // 2, lx:lx + kenar] += 20; G[ly + kenar // 2:ly + kenar, lx:lx + kenar] -= 20
+            elif ad == 'jpeg_sembol_+4':
+                G[y0:y1, x0:x1] += 4 * (z['ana'][: y1 - y0, : x1 - x0].astype(np.float32) / 255)[..., None]
+            elif ad == 'jpeg_ana_daginik_30':
+                rr = np.random.default_rng(7); mm = rr.random((y1 - y0, x1 - x0)) < 0.004
+                G[y0:y1, x0:x1][mm] += np.where(rr.random(int(mm.sum())) < 0.5, -30, 30).astype(np.float32)[:, None]
             # --- beklenen (kodlamadan ONCE) ---
             fark = np.abs(P8[y0:y1, x0:x1].astype(np.int16) - Q8[y0:y1, x0:x1].astype(np.int16)).max(2)
             if ad.startswith('renk_dE'):
@@ -131,19 +140,25 @@ def main(argv=None):
             elif ad == 'jpeg_kanal_+1':
                 bek = dict(kod_ort_R=1.0, esik=KA.KOD_ORT, ana_ort=taban)
             elif ad == 'jpeg_blok':
-                bek = dict(kod_kume_px=kenar * kenar, kume_esik=esik, ana_ort=taban, ort_R=round(0.0, 3))
+                bek = dict(kod_kume_px=kenar * kenar, kume_esik=esik, ana_ort=taban)
+            elif ad == 'jpeg_sembol_+4':
+                bek = dict(bilgi=True, kod_ort_tum=round(4 * float((z['ana'] > 0).sum()) / (10800 * 7200), 4), bilgi_kod_karo_max='~4', ana_ort=taban,
+                           not_='yalniz JPEG; kodlayici (tum goruntu) PASS beklenebilir')
+            elif ad == 'jpeg_ana_daginik_30':
+                bek = dict(bilgi=True, kod_p999_tum='<= 10 beklenebilir', bilgi_kod_ana_p999='~30', ana_ort=taban, not_='yalniz JPEG; %0.4 ana kutusu pikseli +-30')
             else:
                 bek = dict(ana_ort=taban)
             log(ad, 'BEKLENEN (kodlama oncesi)', json.dumps(bek))
             del fark
             jy = os.path.join(td, 'k.jpg')
-            HK.ycc_kaydet(J_in if J_in is not None else G, jy, np.random.default_rng(11), agirlik=ag)
+            HK.ycc_kaydet(G, jy, np.random.default_rng(11), agirlik=ag); del G
             J = np.asarray(Image.open(jy).convert('RGB')).astype(np.int16); os.remove(jy)
-            del J_in
             eski = KA.olc(J, R, z, kutu, ref_alfa)
             PA = P8.astype(np.int16)
+            if P8 is not Q8:
+                del P8
             yeni = KA.olc(PA, R, z, kutu, ref_alfa); yeni['a_png_PASS'] = yeni['PASS']
-            yeni.update(KA.kodlayici(J, PA, yeni['kume_esik'])); yeni['PASS'] = bool(yeni['a_png_PASS'] and yeni['kod_PASS'])
+            yeni.update(KA.kodlayici(J, PA, yeni['kume_esik'], ana=(y0, y1, x0, x1))); yeni['PASS'] = bool(yeni['a_png_PASS'] and yeni['kod_PASS'])
             if a.isi:                                                          # kucuk isi haritasi (yeni: PNG - REF, ana kutusu; yalniz Drive)
                 db = np.zeros((y1 - y0, x1 - x0), np.float32)
                 for ch in range(3):
@@ -153,19 +168,21 @@ def main(argv=None):
                     f'{a.isi}_{ad}.png')
                 del db
             del J, PA
-            if P8 is not Q8:
-                del P8
-            if G is not Q:
-                del G
             sonuc['kusurlar'][ad] = dict(beklenen=bek, eski=eski, yeni=yeni)
             log(ad, 'SONUC', json.dumps(dict(eski_ana_ort=eski['ana_ort'], eski=('PASS' if eski['PASS'] else 'FAIL'), eski_kume=eski['kume_px'], eski_p999=eski['ana_p999'],
                                              yeni_ana_ort=yeni['ana_ort'], yeni_kapi_a=('PASS' if yeni['a_png_PASS'] else 'FAIL'), yeni_kume=yeni['kume_px'],
                                              yeni_p999=yeni['ana_p999'], kod=('PASS' if yeni['kod_PASS'] else 'FAIL'),
                                              kod_ort=[yeni['kod_ort_R'], yeni['kod_ort_G'], yeni['kod_ort_B']], kod_p999=yeni['kod_p999'], kod_kume=yeni['kod_kume_px'],
+                                             bilgi_karo=yeni.get('bilgi_kod_karo_max'), bilgi_ana_p999=yeni.get('bilgi_kod_ana_p999'),
                                              yeni=('PASS' if yeni['PASS'] else 'FAIL'))))
             json.dump(sonuc, open(a.json, 'w'), indent=1)
     finally:
         shutil.rmtree(td, ignore_errors=True)
+    try:
+        import resource
+        log('TEPE_RSS_MB', round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024))
+    except ImportError:
+        pass
     return 0
 
 

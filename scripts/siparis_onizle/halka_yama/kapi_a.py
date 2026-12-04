@@ -18,7 +18,9 @@ Image.MAX_IMAGE_PIXELS = None
 H, W = 10800, 7200
 KOD_ORT = 0.25          # kanal basina |isaretli ortalama|
 KOD_P999 = 10           # ham fark %99.9
-SERIT = 1200            # kodlayici farki seritler halinde (bellek)
+SERIT = 1184            # kodlayici farki seritler halinde (bellek); 32'nin kati (karo)
+KARO = 32               # BILGI (PASS'e GIRMEZ): karo basina isaretli fark ortalamasi (bagimsiz inceleme 4 Ara YUKSEK 1: tum goruntu
+                        # ortalamasi yalniz JPEG'deki < 10 yerel kaymayi gormez; olcut onayi Merkez / Serdar'in, once TUM78'de olculur)
 OGELER = ('isim1', 'isim2', 'sonsuz', 'kucuk1', 'kucuk2', 'tagline')
 
 
@@ -60,17 +62,30 @@ def yuzdelik(hist, q):
     return v(lo) + (pos - lo) * (v(hi) - v(lo))
 
 
-def kodlayici(J, Q, kume_esik, serit=SERIT):
-    """J = ana kopya JPEG, Q = kodlama oncesi PNG (HxWx3, tamsayi). Tum goruntu, seritler halinde."""
+def kodlayici(J, Q, kume_esik, serit=SERIT, ana=None):
+    """J = ana kopya JPEG, Q = kodlama oncesi PNG (HxWx3, tamsayi). Tum goruntu, seritler halinde. ana = (y0, y1, x0, x1): bilgi alanlari
+    bilgi_kod_ana_p999 (ana kutusunda ham fark %99.9) ve bilgi_kod_karo_max (32x32 karo, kanal basina isaretli ortalamanin en buyuk mutlak
+    degeri); ikisi de PASS'e GIRMEZ."""
     if J.shape != Q.shape:
         return dict(kod_PASS=False, kod_sebep=f'boyut farkli JPEG {list(J.shape)} PNG {list(Q.shape)}')
     top = np.zeros(3, np.int64); hist = np.zeros(256, np.int64); m = np.zeros(J.shape[:2], np.uint8)
+    hist_ana = np.zeros(256, np.int64); karo = 0.0
     for y0 in range(0, J.shape[0], serit):
         f = J[y0:y0 + serit].astype(np.int16) - Q[y0:y0 + serit].astype(np.int16)
         top += f.sum((0, 1), dtype=np.int64)
         h = np.abs(f).max(2)
         hist += np.bincount(h.ravel(), minlength=256)[:256]
         m[y0:y0 + serit] = h > 10
+        if ana is not None:
+            a0, a1 = max(ana[0], y0) - y0, min(ana[1], y0 + f.shape[0]) - y0
+            if a1 > a0:
+                hist_ana += np.bincount(h[a0:a1, ana[2]:ana[3]].ravel(), minlength=256)[:256]
+        for k0 in range(0, f.shape[0], KARO):                         # karo satiri (son satir kisa olabilir); sutun kalani ayri karo
+            g = f[k0:k0 + KARO].astype(np.float32); wk = g.shape[1] // KARO * KARO
+            if wk:
+                karo = max(karo, float(np.abs(g[:, :wk].reshape(g.shape[0], -1, KARO, 3).mean((0, 2))).max()))
+            if g.shape[1] > wk:
+                karo = max(karo, float(np.abs(g[:, wk:].mean((0, 1))).max()))
         del f, h
     ort = top / float(J.shape[0] * J.shape[1])
     p999 = int(yuzdelik(hist, 99.9))
@@ -79,6 +94,9 @@ def kodlayici(J, Q, kume_esik, serit=SERIT):
     r = dict(kod_ort_R=round(float(ort[0]), 4), kod_ort_G=round(float(ort[1]), 4), kod_ort_B=round(float(ort[2]), 4), kod_p999=p999, kod_kume_px=kume,
              kod_kume_esik=int(kume_esik), kod_ort_esik=KOD_ORT, kod_p999_esik=KOD_P999)
     r['kod_PASS'] = bool(all(abs(float(x)) <= KOD_ORT for x in ort) and p999 <= KOD_P999 and kume <= int(kume_esik))
+    r['bilgi_kod_karo_max'] = round(karo, 4)
+    if ana is not None and hist_ana.sum():
+        r['bilgi_kod_ana_p999'] = int(yuzdelik(hist_ana, 99.9))
     return r
 
 
@@ -102,7 +120,7 @@ def kapi(P, png, R, z, kutu, ref_alfa=None):
     t2 = time.time()
     a = olc(PA, R, z, kutu, ref_alfa); t3 = time.time()
     a['a_png_PASS'] = a['PASS']
-    a.update(kodlayici(P, PA, a['kume_esik'])); t4 = time.time()
+    a.update(kodlayici(P, PA, a['kume_esik'], ana=kutu('ana'))); t4 = time.time()
     del PA
     a['PASS'] = bool(a['a_png_PASS'] and a['kod_PASS'])
     a['kaynak'] = 'png'; a['kaynak_dosya'] = os.path.basename(png); a['jpeg_a'] = jpeg_a

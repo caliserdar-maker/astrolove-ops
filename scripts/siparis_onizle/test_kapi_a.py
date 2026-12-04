@@ -249,6 +249,11 @@ def kucuk_durumlar(ka):
         Image.fromarray(np.clip(np.rint(G), 0, 255).astype(np.uint8)).save(IS / "s_REF.png")
         kos(f"esik siniri: PNG ana_ort {v} (0.5 ustu) -> kapi a FAIL", False, jpeg_yaz(G, IS / "s.jpg", z), yol=IS / "s_REF.png",
             kontrol_fn=lambda a: 0.5 < a["ana_ort"] < 0.6 and a["a_png_PASS"] is False)
+        # BILGI (PASS'e girmez; inceleme 4 Ara YUKSEK 1): yalniz JPEG'de sembol +4 -> onayli kodlayici olcutleri PASS (bilinen bosluk), bilgi karo yakalar
+        G = Q.copy(); G[y0:y1, x0:x1] += 4 * al
+        kos("BILGI: JPEG-only sembol +4 -> kod PASS (bosluk), bilgi_kod_karo_max > 2", True, jpeg_yaz(G, IS / "g.jpg", z),
+            kontrol_fn=lambda a: a["kod_PASS"] is True and a["bilgi_kod_karo_max"] > 2 and "bilgi_kod_ana_p999" in a)
+        kos("BILGI: temiz -> bilgi_kod_karo_max < 2", True, P, kontrol_fn=lambda a: a["bilgi_kod_karo_max"] < 2 and a["bilgi_kod_ana_p999"] <= 10)
         kos("PNG yok -> FAIL sebep", False, P, yol=IS / "yok_REF.png", kontrol_fn=lambda a: "PNG yok" in str(a.get("sebep")))
         Image.new("RGB", (W, H - 1)).save(IS / "f_REF.png")
         kos("PNG boyutu yanlis -> FAIL sebep", False, P, yol=IS / "f_REF.png", kontrol_fn=lambda a: "boyut" in str(a.get("sebep")))
@@ -398,7 +403,13 @@ def main():
         tam_boy()
     else:
         kontrol("tam boy (7200x10800) testi ATLANDI (KAPI_A_TAM=0)", False)
-    print(f"test_kapi_a: {len(HATA)} FAIL", HATA if HATA else "")
+    rss = ""
+    try:                                                                 # Linux: tepe RSS (KB); Windows'ta resource yok. CI tail -1 gorsun diye son satirda
+        import resource
+        rss = f" | TEPE_RSS_MB {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.0f} (test sureci, 7200x10800 dahil) | sure {time.time() - T0:.0f} sn"
+    except ImportError:
+        pass
+    print(f"test_kapi_a: {len(HATA)} FAIL" + (f" {HATA}" if HATA else "") + rss)
     return 1 if HATA else 0
 
 

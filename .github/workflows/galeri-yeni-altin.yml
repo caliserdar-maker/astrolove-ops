@@ -511,7 +511,10 @@ jobs:
             B12=$(echo "$CIFT" | tr '_' '\n' | sed 's/.*/\L&/;s/^./\u&/' | paste -sd_)
             echo "ANA_KOPYA_SHA256 ${VAD} $(sha256sum "/tmp/is/AstroLoveArt_${B12}.jpg" | cut -d' ' -f1)"
             if [ "$HALKA_DUZELT" = 1 ]; then echo "KAPI_A_PNG ${VAD} $(stat -c %s "/tmp/is/son/${CIFT}/${CIFT}_7200x10800_REF.png" 2>/dev/null || echo yok) bayt"
-              grep -a 'kapi a kaynagi PNG' /tmp/uret.log | head -1 || echo "KAPI_A_PNG yazim suresi log satiri yok (uret.log kesik)"; fi
+              L=$(grep -a -m1 'kapi a kaynagi PNG' /tmp/uret.log || true); echo "KAPI_A_PNG_LOG ${VAD} ${L:-uret.log satiri yok}"
+              # yazim suresi dogrudan olcum (uret.log'a guvenmeden; inceleme DUSUK 5): ayni PNG ayni ayarla (compress_level=1) /tmp'ye yeniden yazilir
+              /home/claude/blender/venv/bin/python -c "import sys,time; from PIL import Image; Image.MAX_IMAGE_PIXELS=None; a=Image.open(sys.argv[1]); a.load(); t=time.time(); a.save('/tmp/_png_sure.png', compress_level=1); print('KAPI_A_PNG_YAZIM', sys.argv[2], round(time.time()-t, 1), 'sn')" "/tmp/is/son/${CIFT}/${CIFT}_7200x10800_REF.png" "$VAD" || echo "KAPI_A_PNG_YAZIM ${VAD} olculemedi"
+              rm -f /tmp/_png_sure.png; fi
             if [ -s /tmp/kapi_zaman.txt ]; then echo "KAPI_ZAMAN ${VAD} $(grep -E 'Maximum resident set size|Elapsed \(wall clock\)' /tmp/kapi_zaman.txt | tr -s ' \t' ' ' | paste -sd'|')"; fi
             # KUSUR DENEMESI (ayni kosu, ek dispatch / ek matris ogesi YOK): yalniz 3 kalibrasyon cifti hd=1; uretimdeki renk_uyum'a kanca yok
             KUS=0

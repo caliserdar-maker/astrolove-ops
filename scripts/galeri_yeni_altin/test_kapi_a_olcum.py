@@ -163,6 +163,9 @@ def kontrol(yml_txt, kod_txt):
             "import json, os, sys\nb = os.path.basename(sys.argv[1]); a = sys.argv[2:]\n"
             "open(os.environ['SAHTE_LOG'], 'a').write('vpy ' + b + ' ' + ' '.join(a) + '\\n')\n"
             "if b == 'siparis_uret.py': sys.exit(0)\n"
+            "if b == '-c':   # PNG yazim suresi satiri: ayni ayar (compress_level=1) ve log adi denetlenir, sonra sahte sure\n"
+            "    k = a[0]; ok = 'compress_level=1' in k and \"'KAPI_A_PNG_YAZIM'\" in k and a[1].endswith('_7200x10800_REF.png')\n"
+            "    print('KAPI_A_PNG_YAZIM', a[2], '0.1 sn') if ok else None; sys.exit(0 if ok else 4)\n"
             "if b == 'kapi_a_kusur.py':\n"
             "    if os.environ.get('SAHTE_KUSUR') == 'COKUS': sys.exit(3)\n"
             "    json.dump({'cift': 'LEO_LEO', 'kusurlar': {'leke': {'beklenen': {'ana_ort': 0.3}, 'eski': {'ana_ort': 0.6, 'PASS': False}, 'yeni': {'ana_ort': 0.3, 'PASS': False}}}},"
@@ -221,6 +224,9 @@ def kontrol(yml_txt, kod_txt):
                     tam = False
                 ok(tam, f'{durum}: KAPI_A log satiri kesik / yok: {kl[:1]}')
                 ok(f'ANA_KOPYA_SHA256 {vad}' in r.stdout, f'{durum}: ANA_KOPYA_SHA256 log satiri yok')
+                png = hd == '1'
+                ok((f'KAPI_A_PNG_YAZIM {vad} 0.1 sn' in r.stdout) == png and (f'KAPI_A_PNG_LOG {vad}' in r.stdout) == png
+                   and (f'KAPI_A_PNG {vad}' in r.stdout) == png and 'olculemedi' not in r.stdout, f'{durum}: KAPI_A_PNG satirlari: {r.stdout[-500:]}')
         # 4c) kusur denemesi cokerse is FAIL (KUSUR yine Drive'a denenir)
         iw = Path(td) / 'is_kcokus'; shutil.copytree(kok, iw); drv = Path(td) / 'drive_kcokus'; lg = Path(td) / 'log_kcokus.txt'
         env = {'CIFT': 'LEO_LEO', 'VAD': 'LEO_LEO_HD1', 'HALKA_DUZELT': '1', 'I1': 'LEO', 'I2': 'LEO', 'TUM': '1', 'GITHUB_RUN_ID': '77', 'GITHUB_RUN_ATTEMPT': '1',
@@ -242,7 +248,7 @@ def kontrol(yml_txt, kod_txt):
             json.dump({'a': {'ana_ort': 0.514 if not pas else 0.3, 'ana_p999': 4, 'dis_ort': 0.2, 'dis_p999': 3, 'kume_px': 1, 'kume_esik': 9, 'PASS': pas,
                              'kalinlik': 41.5, 'ham_ana_ort': 2.1, 'ham_dis_ort': 1.2,
                              **({'kaynak': 'png', 'a_png_PASS': True, 'kod_ort_R': 0.012, 'kod_ort_G': -0.003, 'kod_ort_B': 0.02, 'kod_p999': 6, 'kod_kume_px': 4,
-                                 'kod_PASS': False, 'jpeg_a': {'ana_ort': 0.49, 'ana_p999': 9, 'dis_ort': 0.45, 'dis_p999': 8, 'kume_px': 2, 'PASS': True},
+                                 'bilgi_kod_karo_max': 0.81, 'bilgi_kod_ana_p999': 7, 'kod_PASS': False, 'jpeg_a': {'ana_ort': 0.49, 'ana_p999': 9, 'dis_ort': 0.45, 'dis_p999': 8, 'kume_px': 2, 'PASS': True},
                                  'sure_sn': {'toplam': 21.5}} if x['ad'] == 'LEO_LEO_HD0' else {})}},
                       open(dz / '_t' / f"KAPI_{x['ad']}.json", 'w'))
             json.dump({'ana_ort': 0.5, 'bolge': {k: {'piksel_orani': w, 'db_ort': db, 'toplam_pay': p} for k, w, db, p in
@@ -251,7 +257,8 @@ def kontrol(yml_txt, kod_txt):
         json.dump({'a': {'ana_ort': 0.2, 'PASS': True}}, open(dz / '_t' / f"KAPI_{t[5]['ad']}.json", 'w'))      # TANI yok -> kismi
         json.dump({'cift': 'LEO_LEO', 'kusurlar': {'leke': {'beklenen': {'ana_ort': 0.31}, 'eski': {'ana_ort': 0.62, 'kume_px': 900, 'PASS': False},
                                                             'yeni': {'ana_ort': 0.33, 'a_png_PASS': False, 'kume_px': 900, 'kume_esik': 800, 'kod_ort_R': 0.0,
-                                                                     'kod_ort_G': 0.0, 'kod_ort_B': 0.0, 'kod_p999': 5, 'kod_kume_px': 0, 'kod_PASS': True, 'PASS': False}}}},
+                                                                     'kod_ort_G': 0.0, 'kod_ort_B': 0.0, 'kod_p999': 5, 'kod_kume_px': 0, 'kod_PASS': True, 'PASS': False,
+                                                                     'bilgi_kod_karo_max': 0.77, 'bilgi_kod_ana_p999': 8}}}},
                   open(dz / '_t' / 'KUSUR_LEO_LEO_HD1.json', 'w'))
         drv = Path(td) / 'drive_oz'; lg = Path(td) / 'log_oz.txt'
         env = {'TANI': o['tani'], 'RCLONE_CONF_B64': '', 'GOOGLE_CLIENT_SECRET': '', 'GITHUB_RUN_ID': '88', 'GITHUB_RUN_ATTEMPT': '2', 'HOME': (Path(td) / 'ev').as_posix(),
@@ -270,13 +277,15 @@ def kontrol(yml_txt, kod_txt):
         r1 = rows[1]
         ok(r1['kaynak'] == 'png' and r1['a_png_PASS'] == 'PASS' and r1['kod_ort_R'] == '0.012' and r1['kod_ort_G'] == '-0.003' and r1['kod_ort_B'] == '0.02'
            and r1['kod_p999'] == '6' and r1['kod_kume_px'] == '4' and r1['kod_PASS'] == 'FAIL', f'kodlayici sutunlari: {r1}')
+        ok(r1['bilgi_kod_karo_max'] == '0.81' and r1['bilgi_kod_ana_p999'] == '7' and r0['bilgi_kod_karo_max'] == 'yok', f'bilgi sutunlari: {r1}')
         ok(r1['jpeg_ana_ort'] == '0.49' and r1['jpeg_ana_p999'] == '9' and r1['jpeg_dis_ort'] == '0.45' and r1['jpeg_dis_p999'] == '8' and r1['jpeg_kume_px'] == '2'
            and r1['jpeg_a_PASS'] == 'PASS' and r1['kapi_a_sure_sn'] == '21.5', f'jpeg_a sutunlari: {r1}')
         ok(r1['tani_fark'] == '0.2' and r1['tani_fark_jpeg'] == '0.01', f'tani_fark (PNG) / tani_fark_jpeg (JPEG): {r1}')
         kb = r.stdout.split('KUSUR_CSV_BAS\n', 1)[-1].split('KUSUR_CSV_SON', 1)[0].strip().splitlines() if 'KUSUR_CSV_BAS' in r.stdout else []
         kr = list(csv.DictReader(kb))
         ok(len(kr) == 1 and kr[0]['kusur'] == 'leke' and kr[0]['eski'] == 'FAIL' and kr[0]['yeni'] == 'FAIL' and kr[0]['yeni_kapi_a'] == 'FAIL'
-           and kr[0]['eski_ana_ort'] == '0.62' and kr[0]['yeni_kume_px'] == '900' and kr[0]['kume_esik'] == '800', f'KUSUR_OZET log: {kr}')
+           and kr[0]['eski_ana_ort'] == '0.62' and kr[0]['yeni_kume_px'] == '900' and kr[0]['kume_esik'] == '800'
+           and kr[0]['bilgi_kod_karo_max'] == '0.77' and kr[0]['bilgi_kod_ana_p999'] == '8', f'KUSUR_OZET log: {kr}')
         ok((drv / 'OFIS/GALERI_YENI_ALTIN/NONAME_TANI/88_2/KUSUR_OZET.csv').exists(), 'Drive KUSUR_OZET.csv yok')
         ok(r0['kalinlik'] == '41.5' and r0['ham_ana_ort'] == '2.1' and r0['ham_dis_ort'] == '1.2' and r0['tani_fark'] == '-0.014', f'kalinlik / ham / tani_fark: {r0}')
         ok('Drive klasor sayisi: 1' in r.stdout and '::warning::' not in r.stdout, f'Drive klasor sayaci: {r.stdout[-300:]}')
@@ -314,12 +323,16 @@ def main():
         ('ham alanlar yok', None, ("'kume_esik', 'kalinlik', 'ham_ana_ort', 'ham_dis_ort'):", "'kume_esik'):")),
         ('KAPI_A log kesik', ("print('KAPI_A', json.dumps(k.get('a'), default=str))\" \"_o/dal/KAPI_${VAD}.json\"\n            # 4 Ara",
                              "print('KAPI_A', json.dumps(k.get('a'), default=str)[:400])\" \"_o/dal/KAPI_${VAD}.json\"\n            # 4 Ara"), None),
-        ('kusur hd0 da', ('            if [ "$HALKA_DUZELT" = 1 ]; then\n              case "$VAD" in', '            if true; then\n              case "$VAD" in'), None),
         ('kusur ciftinden biri eksik', ('LEO_LEO_HD1|CANCER_LEO_HD1|ARIES_ARIES_HD1)', 'LEO_LEO_HD1|CANCER_LEO_HD1)'), None),
         ('kusur tum ciftlerde', ('LEO_LEO_HD1|CANCER_LEO_HD1|ARIES_ARIES_HD1)', '*_HD1)'), None),
         ('kusur cokusu yutuluyor', ('            [ "$KUS" = 0 ] || exit 1\n', ''), None),
         ('kusur isi _o/dal', ('--isi "_o/gorsel/KUSUR_ISI_${VAD}"', '--isi "_o/dal/KUSUR_ISI_${VAD}"'), None),
-        ('kod sutunlari bos', None, ("        for s in ('kaynak', 'sebep', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px'):", "        for s in ('kaynak', 'sebep'):")),
+        ('kod sutunlari bos', None, ("        for s in ('kaynak', 'sebep', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px', 'bilgi_kod_karo_max', 'bilgi_kod_ana_p999'):",
+                                     "        for s in ('kaynak', 'sebep'):")),
+        ('bilgi sutunlari bos', None, ("'kod_kume_px', 'bilgi_kod_karo_max', 'bilgi_kod_ana_p999'):", "'kod_kume_px'):")),
+        ('kusur bilgi sutunu yok', None, ("bilgi_kod_karo_max=y.get('bilgi_kod_karo_max', 'yok')", "bilgi_kod_karo_max='yok'")),
+        ('PNG yazim ayari farkli', ("a.save('/tmp/_png_sure.png', compress_level=1)", "a.save('/tmp/_png_sure.png', compress_level=6)"), None),
+        ('PNG yazim satiri yok', ("print('KAPI_A_PNG_YAZIM', sys.argv[2]", "print('KAPI_A_PNG_SURE', sys.argv[2]"), None),
         ('tani_fark_jpeg eski ana_ort', None, ("r['tani_fark_jpeg'] = round(float(r['tani_ana_ort']) - float(r['jpeg_ana_ort']), 4)",
                                               "r['tani_fark_jpeg'] = round(float(r['tani_ana_ort']) - float(r['ana_ort']), 4)")),
         ('KUSUR ozeti yok', None, ("    kusur_ozet(dizin, os.path.join(os.path.dirname(csv_yol) or '.', 'KUSUR_OZET.csv'))\n", "")),

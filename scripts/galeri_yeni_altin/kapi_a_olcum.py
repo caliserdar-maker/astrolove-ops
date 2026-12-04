@@ -20,10 +20,12 @@ SUTUN = ['cift', 'hd', 'durum', 'ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'k
          'sembol_db', 'sembol_pay_yuzde', 'kenar_db', 'kenar_pay_yuzde', 'zemin_db', 'zemin_pay_yuzde',
          'sembol_oran', 'kenar_oran', 'zemin_oran', 'sembol_kenar_db', 'tani_ana_ort', 'tani_fark',
          'kaynak', 'sebep', 'a_png_PASS', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px', 'kod_PASS',
-         'jpeg_ana_ort', 'jpeg_ana_p999', 'jpeg_dis_ort', 'jpeg_dis_p999', 'jpeg_kume_px', 'jpeg_a_PASS', 'tani_fark_jpeg', 'kapi_a_sure_sn']
+         'jpeg_ana_ort', 'jpeg_ana_p999', 'jpeg_dis_ort', 'jpeg_dis_p999', 'jpeg_kume_px', 'jpeg_a_PASS', 'tani_fark_jpeg', 'kapi_a_sure_sn',
+         'bilgi_kod_karo_max', 'bilgi_kod_ana_p999']   # bilgi_*: PASS'e GIRMEZ (inceleme 4 Ara YUKSEK 1; karar Merkez / Serdar)
 PF = {True: 'PASS', False: 'FAIL'}
 KUSUR_SUTUN = ['cift', 'kusur', 'beklenen', 'eski_ana_ort', 'eski', 'yeni_ana_ort', 'yeni_kapi_a', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999',
-               'kod_kume_px', 'kume_esik', 'eski_kume_px', 'yeni_kume_px', 'kod', 'yeni']
+               'kod_kume_px', 'kume_esik', 'eski_kume_px', 'yeni_kume_px', 'kod', 'yeni',
+               'bilgi_kod_karo_max', 'bilgi_kod_ana_p999']
 
 
 def tum78(pod78):
@@ -70,7 +72,7 @@ def satir(o, dizin):
         for s in ('ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'kume_px', 'kume_esik', 'kalinlik', 'ham_ana_ort', 'ham_dis_ort'):
             r[s] = k.get(s, 'yok')
         r['a_PASS'] = {True: 'PASS', False: 'FAIL'}.get(k.get('PASS'), 'yok')
-        for s in ('kaynak', 'sebep', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px'):
+        for s in ('kaynak', 'sebep', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px', 'bilgi_kod_karo_max', 'bilgi_kod_ana_p999'):
             r[s] = k.get(s, 'yok')
         r['a_png_PASS'] = PF.get(k.get('a_png_PASS'), 'yok'); r['kod_PASS'] = PF.get(k.get('kod_PASS'), 'yok')
         j = k.get('jpeg_a')
@@ -119,7 +121,8 @@ def kusur_ozet(dizin, csv_yol):
                           yeni_kapi_a=PF.get(y.get('a_png_PASS'), 'yok'), kod_ort_R=y.get('kod_ort_R', 'yok'), kod_ort_G=y.get('kod_ort_G', 'yok'),
                           kod_ort_B=y.get('kod_ort_B', 'yok'), kod_p999=y.get('kod_p999', 'yok'), kod_kume_px=y.get('kod_kume_px', 'yok'),
                           kume_esik=y.get('kume_esik', 'yok'), eski_kume_px=e.get('kume_px', 'yok'), yeni_kume_px=y.get('kume_px', 'yok'),
-                          kod=PF.get(y.get('kod_PASS'), 'yok'), yeni=PF.get(y.get('PASS'), 'yok')))
+                          kod=PF.get(y.get('kod_PASS'), 'yok'), yeni=PF.get(y.get('PASS'), 'yok'),
+                          bilgi_kod_karo_max=y.get('bilgi_kod_karo_max', 'yok'), bilgi_kod_ana_p999=y.get('bilgi_kod_ana_p999', 'yok')))
     if not S:
         return 0
     with open(csv_yol, 'w', newline='', encoding='utf-8') as f:
