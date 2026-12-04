@@ -340,11 +340,21 @@ rc, out, genv, ist, _ = girdi(rk="MIDNIGHT_BLUE", color="Midnight Blue", fmt="Pe
 kontrol("Girdi bilinen PASS: Personalized Print + MIDNIGHT_BLUE -> TESLIM_TUR=baski", rc == 0 and ist is not None and genv.get("TESLIM_TUR") == "baski", f"{rc} {out[-300:]}")
 for ad, kw, bek in (("dispatch Personalized Print, Etsy Print", dict(fmt="Personalized Print", etsy_fmt="Print"), '"format_ayni": false'),
                     ("dispatch Print, Etsy Personalized Print (bugunku FAIL)", dict(fmt="Print", etsy_fmt="Personalized Print"), '"format_ayni": false'),
-                    ("Personalized Digital (hatta tanimsiz)", dict(fmt="Personalized Digital", etsy_fmt="Personalized Digital"), "::error::format Print | Personalized Print"),
+                    ("personalized digital (kucuk harf)", dict(fmt="personalized digital", etsy_fmt="personalized digital"), "::error::format Print | Personalized Print"),
+                    ("Personalized Digital + PURE_WHITE (PW yalniz baski)", dict(fmt="Personalized Digital", etsy_fmt="Personalized Digital"), "::error::PURE_WHITE yalniz baski"),
                     ("personalized print (kucuk harf)", dict(fmt="personalized print", etsy_fmt="personalized print"), "::error::format Print | Personalized Print")):
     rc, out, genv, ist, _ = girdi(rk="PURE_WHITE", **kw)
     kontrol(f"Girdi bilinen FAIL: {ad} -> cikis != 0, istek yok", rc != 0 and ist is None and (bek is None or bek in out), f"{rc} {out[-300:]}")
+# 4 Ara gece (Siparis-Hatti-Tamamlama D1): canli Etsy Format "Personalized Digital" = dijital (TESLIM_TUR=dijital, Etsy'deki ad aynen)
+rc, out, genv, ist, _ = girdi(rk="MIDNIGHT_BLUE", color="Midnight Blue", fmt="Personalized Digital", etsy_fmt="Personalized Digital")
+kontrol("Girdi bilinen PASS: Personalized Digital + MIDNIGHT_BLUE -> TESLIM_TUR=dijital, FMT aynen", rc == 0 and ist is not None
+        and genv.get("TESLIM_TUR") == "dijital" and genv.get("FMT") == "Personalized Digital", f"{rc} {out[-300:]}")
+rc, out, genv, ist, _ = girdi(rk="MIDNIGHT_BLUE", color="Midnight Blue", fmt="Personalized Digital", etsy_fmt="Personalized Print")
+kontrol("Girdi bilinen FAIL: dispatch Personalized Digital, Etsy Personalized Print -> format_ayni false", rc != 0 and ist is None
+        and '"format_ayni": false' in out, f"{rc} {out[-300:]}")
 import kesit_olcum as KO2  # noqa: E402
+kontrol("kesit_olcum: Personalized Digital FORMATLAR'da ve DIJITAL_FORMATLAR'da, BASKI_FORMATLAR'da degil",
+        "Personalized Digital" in KO2.FORMATLAR and "Personalized Digital" in KO2.DIJITAL_FORMATLAR and "Personalized Digital" not in KO2.BASKI_FORMATLAR)
 kontrol("kesit_olcum: Personalized Print -> 100 MB (baski), Digital File / bilinmeyen -> 20 MB; FORMATLAR'da; DIJITAL_FORMATLAR'da DEGIL",
         KO2.boyut_siniri("Personalized Print") == 100_000_000 == KO2.boyut_siniri("Print") and KO2.boyut_siniri("Digital File") == 20_000_000
         and KO2.boyut_siniri("Personalized Digital") == 20_000_000 and "Personalized Print" in KO2.FORMATLAR and "Personalized Print" not in KO2.DIJITAL_FORMATLAR)
