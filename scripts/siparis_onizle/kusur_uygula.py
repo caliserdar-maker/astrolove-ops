@@ -5,6 +5,9 @@ sonra GERCEK kapilar (siparis_kapi, kesit_olcum, halka_kapi) olcer. Kapi kodu, e
 dosyalari degistirir. Tohum sabit (TOHUM): ayni girdi -> ayni kusur.
 Hedef dosyalar (kapinin OKUDUGU dosya; kusur baska kapida dusmesin diye):
   son    : 2:3 ana kopya AstroLoveArt_<B1>_<B2>.jpg (kapi a, b, e, f okur); q100 4:4:4 300 dpi ile yeniden yazilir (renk_uyum ile ayni ayar).
+           HALKA_DUZELT=1 kapi a (main #81, halka_yama/kapi_a.py) kodlama ONCESI son/<CIFT>/<CIFT>_7200x10800_REF.png'de olcer ve JPEG - PNG
+           kodlayici kontrolu yapar: kusur uretimde kodlamadan once olusmus sayilir, AYNI piksel farki iki dosyaya da eklenir (son_yaz / a_yaz);
+           kodlayici kontrolu degismez. Yalniz A5 farki JPEG'e (kodlama SONRASI) yazar: kodlayici kontrolunun bilinen FAIL'i.
   kayit  : uretimin alfa kaydi <CIFT>_alfa.npz ve siparis.json (kapi c, d, g halka, h, i kaydi okur; goruntuyu degil: bulgu R1).
   teslim : teslim dosyasinin KODLAMA ONCESI kaynagi son/<CIFT>_teslim_REF.png degistirilir, sonra uretimin AYNI kodlamasi (olcu._yaz_halka:
            halka_kodla.kaynak_yaz + ycc_kaydet(teslim_tablolari) + onizleme, tohum [11, 1119], agirlik = olcu.donustur'un oge maskesi) teslim ve
@@ -68,6 +71,8 @@ class Is:
         self.npz = self.d / f"{self.c}_alfa.npz"
         self.k_teslim = self.d / "son" / f"{self.c}_teslim_REF.png"
         self.k_oni = self.d / "son" / f"{self.c}_teslim_Preview_REF.png"
+        self.png = self.d / "son" / self.c / f"{self.c}_7200x10800_REF.png"   # halka_yama/kapi_a.py png_yolu ile ayni
+        self.a_png = os.environ.get("HALKA_DUZELT") == "1" and self.png.exists()   # kapi a bu yolda PNG'de olcer (siparis_kapi.py HALKA_DUZELT=1)
         self.ref, self.ref_alfa = ref, ref_alfa
         z = np.load(self.npz); self.z = {k: z[k] for k in z.files}
         self.K = {str(a): (int(x), int(y)) for (x, y), a in zip(self.z["_konum"], self.z["_ad"])}
@@ -76,8 +81,28 @@ class Is:
     def son_oku(self):
         return np.asarray(Image.open(self.son).convert("RGB")).copy()
 
-    def son_yaz(self, P):
-        Image.fromarray(np.clip(P, 0, 255).astype(np.uint8)).save(self.son, quality=100, subsampling=0, dpi=(300, 300))
+    def son_yaz(self, P, kodlama_sonrasi=False):
+        """son JPEG'e P yazilir. Kodlama oncesi PNG varsa (ve kodlama_sonrasi degilse) diskteki son JPEG'den P'ye olan piksel farki PNG'ye de
+        eklenir: kusur iki dosyada ayni, JPEG - PNG kodlayici farki degismez."""
+        P8 = np.clip(P, 0, 255).astype(np.uint8)
+        if self.png.exists() and not kodlama_sonrasi:
+            Image.fromarray(fark_ekle(self.png_oku(), P8, self.son_oku())).save(self.png, compress_level=1)
+        Image.fromarray(P8).save(self.son, quality=100, subsampling=0, dpi=(300, 300))
+
+    def png_oku(self):
+        return np.asarray(Image.open(self.png).convert("RGB")).copy()
+
+    def a_oku(self):
+        """kapi a'nin olctugu goruntu: HALKA_DUZELT=1 ve PNG varsa kodlama oncesi PNG, yoksa son JPEG."""
+        return self.png_oku() if self.a_png else self.son_oku()
+
+    def a_yaz(self, Q):
+        """Q = a_oku()'dan turetilmis goruntu. PNG yolunda PNG = Q, son JPEG'e ayni fark eklenir; JPEG yolunda son_yaz."""
+        if not self.a_png:
+            return self.son_yaz(Q)
+        Q8 = np.clip(Q, 0, 255).astype(np.uint8)
+        Image.fromarray(fark_ekle(self.son_oku(), Q8, self.png_oku())).save(self.son, quality=100, subsampling=0, dpi=(300, 300))
+        Image.fromarray(Q8).save(self.png, compress_level=1)
 
     def kutu(self, ad, pay=0):
         x, y = self.K[ad]; h, w = self.z[ad].shape
@@ -127,6 +152,16 @@ class Is:
             halka_kodla.onizleme(eo, str(geci), rk, agirlik=bg, kaynak=False); _oni_kaynak(ko, self.k_oni)
         teslim_jpg.dpi_yaz(str(geci))
         os.replace(gec, self.teslim); os.replace(geci, self.oni)
+
+
+def fark_ekle(H, yeni, taban):
+    """H + (yeni - taban), [0, 255] kirpili uint8; yalniz farkin sinir kutusunda (bellek). Fark yoksa H aynen."""
+    ys, xs = np.nonzero((yeni != taban).any(2))
+    if not len(ys):
+        return H
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    H = H.copy(); d = yeni[y0:y1, x0:x1].astype(np.int16) - taban[y0:y1, x0:x1].astype(np.int16)
+    H[y0:y1, x0:x1] = np.clip(H[y0:y1, x0:x1].astype(np.int16) + d, 0, 255).astype(np.uint8); return H
 
 
 def _oni_kaynak(F, yol, uzun=2000):
@@ -243,8 +278,9 @@ def jpeg_gidis(Q, kutu, pay=16):
 
 def a1(I, r):
     """ana_ort esigin hemen ustu (0.5 < ana_ort <= 0.56): ana kutusu zemininde duzgun +6 (ust satirdan baslayan bant, yukseklik ikili arama;
-    her adim yazimla ayni JPEG gidis-donusunden sonra olculur)."""
-    P = I.son_oku(); R = I.ref_oku() if I.ref else P.copy()
+    JPEG yolunda her adim yazimla ayni JPEG gidis-donusunden sonra olculur; PNG yolunda (HALKA_DUZELT=1) PNG kayipsiz, dogrudan)."""
+    P = I.a_oku(); R = I.ref_oku() if I.ref else P.copy()
+    gidis = (lambda Q, k: Q) if I.a_png else jpeg_gidis
     (y0, y1, x0, x1), m = zemin_bolge(I)
     t = a_olc(P, R, I)                                                  # inceleme 2. tur ORTA 2: kusursuz taban a'yi zaten gecmeli
     if not (t["ana_ort"] <= 0.5 and t["ana_p999"] <= 10 and t["kume_px"] <= t["kume_esik"]):
@@ -254,15 +290,15 @@ def a1(I, r):
         blok = Q[y0:y1, x0:x1].astype(np.int16); blok[mm] += 6; Q[y0:y1, x0:x1] = np.clip(blok, 0, 255).astype(np.uint8); return Q
     lo, hi = 0, y1 - y0
     for _ in range(16):
-        n = (lo + hi) // 2; o = a_olc(jpeg_gidis(yap(n), (y0, y1, x0, x1)), R, I)
+        n = (lo + hi) // 2; o = a_olc(gidis(yap(n), (y0, y1, x0, x1)), R, I)
         if o["ana_ort"] < 0.525:
             lo = n + 1
         else:
             hi = n
     if hi == 0:                                                         # inceleme ORTA 9: taban zaten esik ustu -> kusur 0 satir olurdu
         raise SystemExit("kusur a1: taban ana_ort zaten >= 0.525 (kusursuz koşu a FAIL); kusur uygulanmadi")
-    Q = yap(hi); I.son_yaz(Q); o = a_olc(I.son_oku(), R, I)
-    return dict(satir=hi, ana_ort=round(o["ana_ort"], 3), ana_p999=o["ana_p999"], kume_px=o["kume_px"])
+    Q = yap(hi); I.a_yaz(Q); o = a_olc(I.a_oku(), R, I)
+    return dict(satir=hi, ana_ort=round(o["ana_ort"], 3), ana_p999=o["ana_p999"], kume_px=o["kume_px"], kaynak="png" if I.a_png else "jpeg")
 
 
 def yk3(I, r):
@@ -272,13 +308,13 @@ def yk3(I, r):
 
 def a2(I, r):
     """yerel kume esigin hemen ustu: ana zemininde fark 16 kare yama, alan = kume_esik x 1.05."""
-    P = I.son_oku(); R = I.ref_oku() if I.ref else P.copy()
+    P = I.a_oku(); R = I.ref_oku() if I.ref else P.copy()
     (y0, y1, x0, x1), m = zemin_bolge(I)
     o = a_olc(P, R, I); hedef = int(o["kume_esik"] * 1.05) + 1; k = int(np.ceil(np.sqrt(hedef)))
     yy, xx = _kare_yer(m, k)
     Q = P.copy(); blok = R[y0 + yy:y0 + yy + k, x0 + xx:x0 + xx + k].astype(np.int16) + 16
     w_ = int(np.ceil(hedef / k)); Q[y0 + yy:y0 + yy + w_, x0 + xx:x0 + xx + k] = np.clip(blok[:w_], 0, 255).astype(np.uint8)
-    I.son_yaz(Q); o2 = a_olc(I.son_oku(), R, I)
+    I.a_yaz(Q); o2 = a_olc(I.a_oku(), R, I)
     return dict(kume_esik=o["kume_esik"], kume_px=o2["kume_px"], ana_ort=round(o2["ana_ort"], 3))
 
 
@@ -295,7 +331,7 @@ def _kare_yer(m, k):
 
 def a3(I, r):
     """dis_p999 esigin hemen ustu: ana kutusu ve serbest bolge DISINDA, ogesiz zeminde fark 12 bloklar, dis piksellerinin %0.12'si."""
-    P = I.son_oku(); R = I.ref_oku() if I.ref else P.copy()
+    P = I.a_oku(); R = I.ref_oku() if I.ref else P.copy()
     s = serbest_maske(I); y0, y1, x0, x1 = I.kutu("ana"); s[y0:y1, x0:x1] = True
     dis_n = int((~serbest_maske(I)).sum()); hedef = int(dis_n * 0.0012) + 1
     oge = np.zeros((10800, 7200), np.uint8)
@@ -315,16 +351,27 @@ def a3(I, r):
         Q[y_:y_ + h_, x_:x_ + k] = np.clip(R[y_:y_ + h_, x_:x_ + k].astype(np.int16) + 12, 0, 255).astype(np.uint8); kalan -= h_ * k; dolu.append((int(y_), int(x_)))
     if kalan > 0:
         raise SystemExit("kusur a3: yer yetmedi")
-    I.son_yaz(Q)
+    I.a_yaz(Q)
     return dict(dis_piksel=dis_n, kusurlu_piksel=hedef, blok=len(dolu))
 
 
 def a4(I, r):
     """Bilinen FAIL: ana sembol uzerinde 160x160 parlak leke (+45)."""
-    P = I.son_oku(); x, y = I.K["ana"]; a = I.z["ana"]; ys, xs = np.nonzero(a > 242)
+    P = I.a_oku(); x, y = I.K["ana"]; a = I.z["ana"]; ys, xs = np.nonzero(a > 242)
     i = len(ys) // 2; cy, cx = y + int(ys[i]), x + int(xs[i])
     blok = P[cy - 80:cy + 80, cx - 80:cx + 80].astype(np.int16) + 45; P[cy - 80:cy + 80, cx - 80:cx + 80] = np.clip(blok, 0, 255).astype(np.uint8)
-    I.son_yaz(P); return dict(merkez=[cx, cy])
+    I.a_yaz(P); return dict(merkez=[cx, cy])
+
+
+def a5(I, r):
+    """Bilinen FAIL (HALKA_DUZELT=1 kapi a kodlayici kontrolu): YALNIZ son JPEG'de (kodlama SONRASI) ana zemininde 96x96 +16 yama; kodlama
+    oncesi PNG degismez -> kapi a PNG olcutleri PASS, kodlayici kontrolu (karo ortalamasi, kume) FAIL."""
+    if not I.a_png:
+        raise SystemExit("kusur a5: kodlama oncesi PNG yok (HALKA_DUZELT=1 yolu gerekir); kusur uygulanmadi")
+    P = I.son_oku(); (y0, y1, x0, x1), m = zemin_bolge(I); k = 96; yy, xx = _kare_yer(m, k)
+    blok = P[y0 + yy:y0 + yy + k, x0 + xx:x0 + xx + k].astype(np.int16) + 16
+    P[y0 + yy:y0 + yy + k, x0 + xx:x0 + xx + k] = np.clip(blok, 0, 255).astype(np.uint8)
+    I.son_yaz(P, kodlama_sonrasi=True); return dict(yama=[int(x0 + xx), int(y0 + yy), k])
 
 
 def _b(ad, hedef):
@@ -776,7 +823,7 @@ def hl3(I, r):
 
 KUSURLAR = {
     "K00": k00,
-    "A1": a1, "A2": a2, "A3": a3, "A4": a4,
+    "A1": a1, "A2": a2, "A3": a3, "A4": a4, "A5": a5,
     "B1": _b("kucuk1", 1.05), "B2": _b("isim1", 3.0), "B3": _b("sonsuz", 3.0),
     "C1": c1, "C2": c2, "C3": c3,
     "D1": d1, "D2": d2, "D3": d3,

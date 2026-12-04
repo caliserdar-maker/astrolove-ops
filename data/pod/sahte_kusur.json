@@ -22,6 +22,10 @@
     "esik": 0.5,
     "yon": "ust",
     "pay": 0.06
+   },
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
    }
   },
   "A2": {
@@ -38,6 +42,10 @@
     "esik": "KAPI.a.kume_esik",
     "yon": "ust",
     "pay_oran": 0.1
+   },
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
    }
   },
   "A3": {
@@ -54,6 +62,10 @@
     "esik": 10,
     "yon": "ust",
     "pay": 3
+   },
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
    }
   },
   "A4": {
@@ -65,6 +77,20 @@
     "KAPI.a",
     "KESIT.uretim_kapilari"
    ]
+  },
+  "A5": {
+   "kapi": "a (kodlayici)",
+   "hedef": "son (yalniz JPEG)",
+   "sinir": false,
+   "aciklama": "bilinen FAIL: yalniz ana kopya JPEG'de (kodlama sonrasi) ana zemininde 96x96 +16 yama; kodlama oncesi PNG ayni: kapi a PNG olcutleri PASS, kodlayici kontrolu FAIL (main #81 kapi_a.py)",
+   "beklenen_fail": [
+    "KAPI.a",
+    "KESIT.uretim_kapilari"
+   ],
+   "neden": {
+    "KAPI.a.a_png_PASS": true,
+    "KAPI.a.kod_PASS": false
+   }
   },
   "YK1": {
    "kapi": "a (No Names)",

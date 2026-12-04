@@ -194,6 +194,32 @@ I5 = KU.Is(npz); KU.g3(I5, None); KU.h1(KU.Is(npz), None); KU.i1(KU.Is(npz), Non
 t = json.loads((npz / "siparis.json").read_text())["renk"]["teslim"]
 kontrol("g3 / h1 / i1 kayit kusurlari", t["halka"] == 0.1001 and t["h"]["PASS"] is False and t["dikis"]["PASS"] is False, t)
 
+# 5) HALKA_DUZELT=1 kapi a (main #81 kapi_a.py): kodlama oncesi PNG ile son JPEG ayni farki alir (son_yaz / a_yaz); A5 yalniz JPEG
+from PIL import Image  # noqa: E402
+(npz / "son" / "CANCER_LEO").mkdir(parents=True, exist_ok=True)
+g0 = np.zeros((96, 128, 3), np.uint8); g0[...] = (18, 28, 70)
+Image.fromarray(g0).save(npz / "AstroLoveArt_Cancer_Leo.jpg", quality=100, subsampling=0)
+Image.fromarray(g0).save(npz / "son" / "CANCER_LEO" / "CANCER_LEO_7200x10800_REF.png")
+os.environ["HALKA_DUZELT"] = "1"
+I6 = KU.Is(npz)
+kontrol("PNG yolu: a_png True, a_oku = PNG", I6.a_png and np.array_equal(I6.a_oku(), g0), str(I6.png))
+P = I6.son_oku(); P[10:30, 20:60] = np.clip(P[10:30, 20:60].astype(np.int16) + 10, 0, 255).astype(np.uint8); I6.son_yaz(P)
+Q = I6.png_oku(); dq = Q.astype(np.int16) - g0
+kontrol("son_yaz: ayni fark PNG'ye eklendi (+10 kutuda, disi 0)", (dq[10:30, 20:60] == 10).all() and int(np.abs(dq).sum()) == 10 * 20 * 40 * 3,
+        f"{np.unique(dq[10:30, 20:60])} {int(np.abs(dq).sum())}")
+P = I6.son_oku(); P[50:70, 20:60] = 200; I6.son_yaz(P, kodlama_sonrasi=True)
+kontrol("son_yaz kodlama_sonrasi (A5): PNG degismedi", np.array_equal(I6.png_oku(), Q), "PNG degisti")
+J0 = I6.son_oku().astype(np.int16); Qa = I6.a_oku(); Qa[75:90, 80:120] = np.clip(Qa[75:90, 80:120].astype(np.int16) + 12, 0, 255).astype(np.uint8)
+I6.a_yaz(Qa); dj = I6.son_oku().astype(np.int16) - J0
+kontrol("a_yaz: PNG = Q (kayipsiz), JPEG'e ayni fark (+12 +- 1 q100)", np.array_equal(I6.png_oku(), Qa) and abs(float(dj[75:90, 80:120].mean()) - 12) <= 1
+        and float(np.abs(dj[:70]).mean()) <= 1, f"{float(dj[75:90, 80:120].mean()):.2f}")
+os.environ.pop("HALKA_DUZELT")
+I7 = KU.Is(npz)
+kontrol("HALKA_DUZELT yok: a_png False, a_oku = son JPEG", not I7.a_png and np.array_equal(I7.a_oku(), I7.son_oku()), "")
+h = np.full((4, 4, 3), 250, np.uint8); y = h.copy(); y[0, 0] = 255
+kontrol("fark_ekle: kirpma 255, fark yoksa ayni dizi", KU.fark_ekle(np.full((4, 4, 3), 252, np.uint8), y, h)[0, 0, 0] == 255
+        and KU.fark_ekle(h, h, h) is h, "")
+
 sure = time.time() - T0
 kontrol(f"sure <= 60 sn ({sure:.1f})", sure <= 60, f"{sure:.1f}")
 print(f"SONUC: {sum(SONUC)}/{len(SONUC)} PASS")
