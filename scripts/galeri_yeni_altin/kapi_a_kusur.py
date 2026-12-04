@@ -6,11 +6,13 @@ kodlayiciyla (halka_kodla.ycc_kaydet, seed 11, zemin agirligi teslim_jpg.zemin_m
   yeni = HALKA_DUZELT=1 kapi a (PNG; kapi_a.olc) + kodlayici kontrolu (kapi_a.kodlayici); PASS = ikisi birden
 Kusurlar (ayri ayri, temiz kaynaktan): temiz (kontrol); sembolde dE00 1 ve 2 renk kaymasi (yalniz L, koyulasma; alfa agirlikli, renk_uyum
 yontemi); ana kutusunda zeminde leke (+15 RGB, kenar ceil(sqrt(2 * kume_esik))); ana sembolde 2 px kayma (sembol + 2 px pay saga);
-yalniz JPEG'de +1 R kanal kaymasi; yalniz JPEG'de sifir ortalamali yerel blok (ust yari +20, alt yari -20; ayni kenar).
+yalniz JPEG'de +1 R kanal kaymasi; yalniz JPEG'de sifir ortalamali yerel blok (ust yari +20, alt yari -20; ayni kenar); yalniz JPEG'de
+sembol +4 (alfa agirlikli); yalniz JPEG'de ana kutusu %0.4 piksel +-30.
 Beklenen deger KODLAMADAN ONCE log'a yazilir: taban = uretimin KAPI json'undaki yeni ana_ort (temiz PNG);
   renk kaymasi: taban + TANI sembol orani x (sembol piksellerinde ham fark ortalamasi, kanallarin en buyugu)  [yaklasik: kenar dahil degil]
   leke / kayma: taban + ana kutusu ham fark ortalamasi; leke / kayma / blok kumesi = kusurun |fark| > 10 piksel sayisi (kume_esik ile)
-  +1 kanal: kod_ort_R ~ +1 (esik 0.25)
+  +1 kanal: kod_karo_max ~ 1 + temiz (esik 1.0); sembol +4: kod_karo_max ~ 4; ana +-30: kod_ana_p999 ~ 30 (esik 10)
+v2 (4 Ara, KARARLAR_20261204_216): kodlayici = kod_karo_max <= 1.0 + kod_ana_p999 <= 10 + kod_p999 <= 10 + kume; bilgi_kod_ort_R/G/B bilgi.
 Fark (bagimsiz inceleme 4 Ara DUSUK 4): uretim rng'si ycc_kaydet'ten once titresim dizisiyle tuketilir (renk_uyum.py:83); burada taze
 default_rng(11) ve 8 bit PNG'den kodlanir -> "eski temiz" KAPI.json jpeg_a ile istatistikce esdeger, bayt ayni degil.
 Poster hicbir yere yazilmaz: JPEG / PNG /tmp'de kalir ve silinir; cikti yalniz KUSUR json + kucuk isi haritasi (yalniz Drive).
@@ -24,8 +26,7 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 T0 = time.time()
 KUSURLAR = ('temiz', 'renk_dE1', 'renk_dE2', 'leke', 'kayma_2px', 'jpeg_kanal_+1', 'jpeg_blok', 'jpeg_sembol_+4', 'jpeg_ana_daginik_30')
-# Son ikisi BILGI (bagimsiz inceleme 4 Ara YUKSEK 1): yalniz JPEG'de < 10 yerel kusur; kodlayici kontrolunun (tum goruntu) kor noktasi.
-# Yeni kodda PASS beklenebilir; bilgi_kod_karo_max / bilgi_kod_ana_p999 (PASS'e girmez) olculur, karar Merkez / Serdar'in.
+# Son ikisi (bagimsiz inceleme 4 Ara YUKSEK 1): yalniz JPEG'de < 10 yerel kusur; v2'de kod_karo_max / kod_ana_p999 ile FAIL beklenir.
 
 
 def log(*a):
@@ -138,14 +139,13 @@ def main(argv=None):
                 bek = dict(ana_ort=round(taban + float(fark.mean()), 3), kusur_px_fark_gt10=int((fark > 10).sum()), kume_esik=esik,
                            formul='taban + kutu ham fark ortalamasi; kume = kusurun |fark| > 10 piksel sayisi')
             elif ad == 'jpeg_kanal_+1':
-                bek = dict(kod_ort_R=1.0, esik=KA.KOD_ORT, ana_ort=taban)
+                bek = dict(kod_karo_max='~1 + temiz', esik=KA.KOD_KARO, ana_ort=taban)
             elif ad == 'jpeg_blok':
                 bek = dict(kod_kume_px=kenar * kenar, kume_esik=esik, ana_ort=taban)
             elif ad == 'jpeg_sembol_+4':
-                bek = dict(bilgi=True, kod_ort_tum=round(4 * float((z['ana'] > 0).sum()) / (10800 * 7200), 4), bilgi_kod_karo_max='~4', ana_ort=taban,
-                           not_='yalniz JPEG; kodlayici (tum goruntu) PASS beklenebilir')
+                bek = dict(kod_karo_max='~4', esik=KA.KOD_KARO, ana_ort=taban, not_='yalniz JPEG; sembol +4')
             elif ad == 'jpeg_ana_daginik_30':
-                bek = dict(bilgi=True, kod_p999_tum='<= 10 beklenebilir', bilgi_kod_ana_p999='~30', ana_ort=taban, not_='yalniz JPEG; %0.4 ana kutusu pikseli +-30')
+                bek = dict(kod_ana_p999='~30', esik=KA.KOD_ANA_P999, kod_p999_tum='<= 10 beklenebilir', ana_ort=taban, not_='yalniz JPEG; %0.4 ana kutusu pikseli +-30')
             else:
                 bek = dict(ana_ort=taban)
             log(ad, 'BEKLENEN (kodlama oncesi)', json.dumps(bek))
@@ -172,8 +172,8 @@ def main(argv=None):
             log(ad, 'SONUC', json.dumps(dict(eski_ana_ort=eski['ana_ort'], eski=('PASS' if eski['PASS'] else 'FAIL'), eski_kume=eski['kume_px'], eski_p999=eski['ana_p999'],
                                              yeni_ana_ort=yeni['ana_ort'], yeni_kapi_a=('PASS' if yeni['a_png_PASS'] else 'FAIL'), yeni_kume=yeni['kume_px'],
                                              yeni_p999=yeni['ana_p999'], kod=('PASS' if yeni['kod_PASS'] else 'FAIL'),
-                                             kod_ort=[yeni['kod_ort_R'], yeni['kod_ort_G'], yeni['kod_ort_B']], kod_p999=yeni['kod_p999'], kod_kume=yeni['kod_kume_px'],
-                                             bilgi_karo=yeni.get('bilgi_kod_karo_max'), bilgi_ana_p999=yeni.get('bilgi_kod_ana_p999'),
+                                             karo=yeni.get('kod_karo_max'), ana_p999=yeni.get('kod_ana_p999'), kod_p999=yeni['kod_p999'], kod_kume=yeni['kod_kume_px'],
+                                             bilgi_kod_ort=[yeni.get('bilgi_kod_ort_R'), yeni.get('bilgi_kod_ort_G'), yeni.get('bilgi_kod_ort_B')],
                                              yeni=('PASS' if yeni['PASS'] else 'FAIL'))))
             json.dump(sonuc, open(a.json, 'w'), indent=1)
     finally:

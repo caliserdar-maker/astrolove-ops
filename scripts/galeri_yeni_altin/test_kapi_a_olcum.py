@@ -175,7 +175,7 @@ def kontrol(yml_txt, kod_txt):
             "    if os.environ['SAHTE_A'] == 'COKUS': print('Traceback: sahte kapi cokusu', file=sys.stderr); sys.exit(1)\n"
             "    j = a[a.index('--json') + 1]; p = os.environ['SAHTE_A'] == 'PASS'\n"
             "    json.dump({'a': {'ana_ort': 0.4 if p else 0.51, 'ana_p999': 3, 'dis_ort': 0.1, 'dis_p999': 2, 'kume_px': 0, 'kume_esik': 10, 'PASS': p,"
-            " 'kaynak': 'png', 'kod_ort_R': 0.01, 'jpeg_a': {'ana_ort': 0.514, 'not': 'x' * 400, 'PASS': False}, 'SON_ALAN': 'kesilmedi'}}, open(j, 'w'))\n"
+            " 'kaynak': 'png', 'kod_karo_max': 0.7, 'jpeg_a': {'ana_ort': 0.514, 'not': 'x' * 400, 'PASS': False}, 'SON_ALAN': 'kesilmedi'}}, open(j, 'w'))\n"
             "    sys.exit(0 if p else 1)\n"
             "if b == 'noname_tani.py':\n"
             "    json.dump({'ana_ort': 0.5}, open(a[a.index('--json') + 1], 'w'))\n"
@@ -247,8 +247,8 @@ def kontrol(yml_txt, kod_txt):
             pas = x['ad'] != 'LEO_LEO_HD1'
             json.dump({'a': {'ana_ort': 0.514 if not pas else 0.3, 'ana_p999': 4, 'dis_ort': 0.2, 'dis_p999': 3, 'kume_px': 1, 'kume_esik': 9, 'PASS': pas,
                              'kalinlik': 41.5, 'ham_ana_ort': 2.1, 'ham_dis_ort': 1.2,
-                             **({'kaynak': 'png', 'a_png_PASS': True, 'kod_ort_R': 0.012, 'kod_ort_G': -0.003, 'kod_ort_B': 0.02, 'kod_p999': 6, 'kod_kume_px': 4,
-                                 'bilgi_kod_karo_max': 0.81, 'bilgi_kod_ana_p999': 7, 'kod_PASS': False, 'jpeg_a': {'ana_ort': 0.49, 'ana_p999': 9, 'dis_ort': 0.45, 'dis_p999': 8, 'kume_px': 2, 'PASS': True},
+                             **({'kaynak': 'png', 'a_png_PASS': True, 'kod_karo_max': 0.81, 'kod_ana_p999': 7, 'kod_p999': 6, 'kod_kume_px': 4,
+                                 'bilgi_kod_ort_R': 0.339, 'bilgi_kod_ort_G': -0.003, 'bilgi_kod_ort_B': 0.02, 'kod_PASS': False, 'jpeg_a': {'ana_ort': 0.49, 'ana_p999': 9, 'dis_ort': 0.45, 'dis_p999': 8, 'kume_px': 2, 'PASS': True},
                                  'sure_sn': {'toplam': 21.5}} if x['ad'] == 'LEO_LEO_HD0' else {})}},
                       open(dz / '_t' / f"KAPI_{x['ad']}.json", 'w'))
             json.dump({'ana_ort': 0.5, 'bolge': {k: {'piksel_orani': w, 'db_ort': db, 'toplam_pay': p} for k, w, db, p in
@@ -256,9 +256,9 @@ def kontrol(yml_txt, kod_txt):
                       open(dz / '_t' / f"TANI_{x['ad']}.json", 'w'))
         json.dump({'a': {'ana_ort': 0.2, 'PASS': True}}, open(dz / '_t' / f"KAPI_{t[5]['ad']}.json", 'w'))      # TANI yok -> kismi
         json.dump({'cift': 'LEO_LEO', 'kusurlar': {'leke': {'beklenen': {'ana_ort': 0.31}, 'eski': {'ana_ort': 0.62, 'kume_px': 900, 'PASS': False},
-                                                            'yeni': {'ana_ort': 0.33, 'a_png_PASS': False, 'kume_px': 900, 'kume_esik': 800, 'kod_ort_R': 0.0,
-                                                                     'kod_ort_G': 0.0, 'kod_ort_B': 0.0, 'kod_p999': 5, 'kod_kume_px': 0, 'kod_PASS': True, 'PASS': False,
-                                                                     'bilgi_kod_karo_max': 0.77, 'bilgi_kod_ana_p999': 8}}}},
+                                                            'yeni': {'ana_ort': 0.33, 'a_png_PASS': False, 'kume_px': 900, 'kume_esik': 800, 'kod_karo_max': 0.77,
+                                                                     'kod_ana_p999': 8, 'kod_p999': 5, 'kod_kume_px': 0, 'kod_PASS': True, 'PASS': False,
+                                                                     'bilgi_kod_ort_R': 0.34, 'bilgi_kod_ort_G': 0.03, 'bilgi_kod_ort_B': -0.02}}}},
                   open(dz / '_t' / 'KUSUR_LEO_LEO_HD1.json', 'w'))
         drv = Path(td) / 'drive_oz'; lg = Path(td) / 'log_oz.txt'
         env = {'TANI': o['tani'], 'RCLONE_CONF_B64': '', 'GOOGLE_CLIENT_SECRET': '', 'GITHUB_RUN_ID': '88', 'GITHUB_RUN_ATTEMPT': '2', 'HOME': (Path(td) / 'ev').as_posix(),
@@ -275,9 +275,10 @@ def kontrol(yml_txt, kod_txt):
         ok(rows[1]['a_PASS'] == 'PASS', 'PASS satiri')
         ok(r0['kaynak'] == 'yok' and r0['kod_PASS'] == 'yok' and r0['jpeg_ana_ort'] == 'yok' and r0['tani_fark_jpeg'] == 'yok', f'yeni alan yok -> "yok": {r0}')
         r1 = rows[1]
-        ok(r1['kaynak'] == 'png' and r1['a_png_PASS'] == 'PASS' and r1['kod_ort_R'] == '0.012' and r1['kod_ort_G'] == '-0.003' and r1['kod_ort_B'] == '0.02'
+        ok(r1['kaynak'] == 'png' and r1['a_png_PASS'] == 'PASS' and r1['kod_karo_max'] == '0.81' and r1['kod_ana_p999'] == '7'
            and r1['kod_p999'] == '6' and r1['kod_kume_px'] == '4' and r1['kod_PASS'] == 'FAIL', f'kodlayici sutunlari: {r1}')
-        ok(r1['bilgi_kod_karo_max'] == '0.81' and r1['bilgi_kod_ana_p999'] == '7' and r0['bilgi_kod_karo_max'] == 'yok', f'bilgi sutunlari: {r1}')
+        ok(r1['bilgi_kod_ort_R'] == '0.339' and r1['bilgi_kod_ort_G'] == '-0.003' and r1['bilgi_kod_ort_B'] == '0.02' and r0['bilgi_kod_ort_R'] == 'yok'
+           and 'kod_ort_R' not in r1, f'bilgi sutunlari: {r1}')
         ok(r1['jpeg_ana_ort'] == '0.49' and r1['jpeg_ana_p999'] == '9' and r1['jpeg_dis_ort'] == '0.45' and r1['jpeg_dis_p999'] == '8' and r1['jpeg_kume_px'] == '2'
            and r1['jpeg_a_PASS'] == 'PASS' and r1['kapi_a_sure_sn'] == '21.5', f'jpeg_a sutunlari: {r1}')
         ok(r1['tani_fark'] == '0.2' and r1['tani_fark_jpeg'] == '0.01', f'tani_fark (PNG) / tani_fark_jpeg (JPEG): {r1}')
@@ -285,7 +286,7 @@ def kontrol(yml_txt, kod_txt):
         kr = list(csv.DictReader(kb))
         ok(len(kr) == 1 and kr[0]['kusur'] == 'leke' and kr[0]['eski'] == 'FAIL' and kr[0]['yeni'] == 'FAIL' and kr[0]['yeni_kapi_a'] == 'FAIL'
            and kr[0]['eski_ana_ort'] == '0.62' and kr[0]['yeni_kume_px'] == '900' and kr[0]['kume_esik'] == '800'
-           and kr[0]['bilgi_kod_karo_max'] == '0.77' and kr[0]['bilgi_kod_ana_p999'] == '8', f'KUSUR_OZET log: {kr}')
+           and kr[0]['kod_karo_max'] == '0.77' and kr[0]['kod_ana_p999'] == '8' and kr[0]['bilgi_kod_ort_R'] == '0.34', f'KUSUR_OZET log: {kr}')
         ok((drv / 'OFIS/GALERI_YENI_ALTIN/NONAME_TANI/88_2/KUSUR_OZET.csv').exists(), 'Drive KUSUR_OZET.csv yok')
         ok(r0['kalinlik'] == '41.5' and r0['ham_ana_ort'] == '2.1' and r0['ham_dis_ort'] == '1.2' and r0['tani_fark'] == '-0.014', f'kalinlik / ham / tani_fark: {r0}')
         ok('Drive klasor sayisi: 1' in r.stdout and '::warning::' not in r.stdout, f'Drive klasor sayaci: {r.stdout[-300:]}')
@@ -327,10 +328,11 @@ def main():
         ('kusur tum ciftlerde', ('LEO_LEO_HD1|CANCER_LEO_HD1|ARIES_ARIES_HD1)', '*_HD1)'), None),
         ('kusur cokusu yutuluyor', ('            [ "$KUS" = 0 ] || exit 1\n', ''), None),
         ('kusur isi _o/dal', ('--isi "_o/gorsel/KUSUR_ISI_${VAD}"', '--isi "_o/dal/KUSUR_ISI_${VAD}"'), None),
-        ('kod sutunlari bos', None, ("        for s in ('kaynak', 'sebep', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px', 'bilgi_kod_karo_max', 'bilgi_kod_ana_p999'):",
+        ('kod sutunlari bos', None, ("        for s in ('kaynak', 'sebep', 'kod_karo_max', 'kod_ana_p999', 'kod_p999', 'kod_kume_px', 'bilgi_kod_ort_R', 'bilgi_kod_ort_G', 'bilgi_kod_ort_B'):",
                                      "        for s in ('kaynak', 'sebep'):")),
-        ('bilgi sutunlari bos', None, ("'kod_kume_px', 'bilgi_kod_karo_max', 'bilgi_kod_ana_p999'):", "'kod_kume_px'):")),
-        ('kusur bilgi sutunu yok', None, ("bilgi_kod_karo_max=y.get('bilgi_kod_karo_max', 'yok')", "bilgi_kod_karo_max='yok'")),
+        ('bilgi sutunlari bos', None, ("'kod_kume_px', 'bilgi_kod_ort_R', 'bilgi_kod_ort_G', 'bilgi_kod_ort_B'):", "'kod_kume_px'):")),
+        ('kusur karo sutunu yok', None, ("kod_karo_max=y.get('kod_karo_max', 'yok')", "kod_karo_max='yok'")),
+        ('kusur ana_p999 sutunu yok', None, ("kod_ana_p999=y.get('kod_ana_p999', 'yok')", "kod_ana_p999='yok'")),
         ('PNG yazim ayari farkli', ("a.save('/tmp/_png_sure.png', compress_level=1)", "a.save('/tmp/_png_sure.png', compress_level=6)"), None),
         ('PNG yazim satiri yok', ("print('KAPI_A_PNG_YAZIM', sys.argv[2]", "print('KAPI_A_PNG_SURE', sys.argv[2]"), None),
         ('tani_fark_jpeg eski ana_ort', None, ("r['tani_fark_jpeg'] = round(float(r['tani_ana_ort']) - float(r['jpeg_ana_ort']), 4)",

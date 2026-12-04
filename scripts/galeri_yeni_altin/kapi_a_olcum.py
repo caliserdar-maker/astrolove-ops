@@ -6,7 +6,8 @@ Alt komutlar (yalniz stdlib; runner sistem python3):
   ozet   --plan-json '<json>' --dizin D --csv OZET.csv -> her plan ogesi icin bir satir (eksik = "yok"); tum satirlar stdout'a;
          dizinde KUSUR_<ad>.json varsa (Kapi-A-3A kusur denemesi) KUSUR_OZET.csv (D icinde) + log'a
 4 Ara Kapi-A-3A (KARARLAR_20261204_186 / _187): hd=1'de kapi a artik kodlama ONCESI PNG'den olculur (siparis_kapi + kapi_a.py). Yeni sutunlar:
-  kaynak / sebep (png; PNG yok ya da boyut yanlis), a_png_PASS, kod_ort_R/G/B, kod_p999, kod_kume_px, kod_PASS (kodlayici kontrolu),
+  kaynak / sebep (png; PNG yok ya da boyut yanlis), a_png_PASS, kod_karo_max, kod_ana_p999, kod_p999, kod_kume_px, kod_PASS (kodlayici kontrolu, v2
+  KARARLAR_20261204_216), bilgi_kod_ort_R/G/B (tum goruntu isaretli kanal ortalamasi; PASS'e girmez),
   jpeg_* (jpeg_a: ana kopya JPEG uzerinden bugunku kapi a, bilgi), kapi_a_sure_sn. hd=0 satirlarinda bu sutunlar "yok".
   tani_fark YENI ANLAMI: hd=1'de tani_ana_ort (noname_tani, ana kopya JPEG) - ana_ort (kapi a, PNG) = titresim + kodlamanin zemine ekledigi
   pay (+ ayrisim farki); hd=0'da eskisi gibi. tani_fark_jpeg = tani_ana_ort - jpeg_ana_ort (eski tani_fark anlami; ~0, en cok 0.0008).
@@ -19,13 +20,13 @@ KALIBRASYON = ('LEO_LEO', 'CANCER_LEO', 'ARIES_ARIES')      # Drive gece raporu 
 SUTUN = ['cift', 'hd', 'durum', 'ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'kume_px', 'kume_esik', 'a_PASS', 'kalinlik', 'ham_ana_ort', 'ham_dis_ort',
          'sembol_db', 'sembol_pay_yuzde', 'kenar_db', 'kenar_pay_yuzde', 'zemin_db', 'zemin_pay_yuzde',
          'sembol_oran', 'kenar_oran', 'zemin_oran', 'sembol_kenar_db', 'tani_ana_ort', 'tani_fark',
-         'kaynak', 'sebep', 'a_png_PASS', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px', 'kod_PASS',
+         'kaynak', 'sebep', 'a_png_PASS', 'kod_karo_max', 'kod_ana_p999', 'kod_p999', 'kod_kume_px', 'kod_PASS',
          'jpeg_ana_ort', 'jpeg_ana_p999', 'jpeg_dis_ort', 'jpeg_dis_p999', 'jpeg_kume_px', 'jpeg_a_PASS', 'tani_fark_jpeg', 'kapi_a_sure_sn',
-         'bilgi_kod_karo_max', 'bilgi_kod_ana_p999']   # bilgi_*: PASS'e GIRMEZ (inceleme 4 Ara YUKSEK 1; karar Merkez / Serdar)
+         'bilgi_kod_ort_R', 'bilgi_kod_ort_G', 'bilgi_kod_ort_B']   # bilgi_*: PASS'e GIRMEZ (v2: eski (i) olcutu, KARARLAR_20261204_216)
 PF = {True: 'PASS', False: 'FAIL'}
-KUSUR_SUTUN = ['cift', 'kusur', 'beklenen', 'eski_ana_ort', 'eski', 'yeni_ana_ort', 'yeni_kapi_a', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999',
+KUSUR_SUTUN = ['cift', 'kusur', 'beklenen', 'eski_ana_ort', 'eski', 'yeni_ana_ort', 'yeni_kapi_a', 'kod_karo_max', 'kod_ana_p999', 'kod_p999',
                'kod_kume_px', 'kume_esik', 'eski_kume_px', 'yeni_kume_px', 'kod', 'yeni',
-               'bilgi_kod_karo_max', 'bilgi_kod_ana_p999']
+               'bilgi_kod_ort_R', 'bilgi_kod_ort_G', 'bilgi_kod_ort_B']
 
 
 def tum78(pod78):
@@ -72,7 +73,7 @@ def satir(o, dizin):
         for s in ('ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'kume_px', 'kume_esik', 'kalinlik', 'ham_ana_ort', 'ham_dis_ort'):
             r[s] = k.get(s, 'yok')
         r['a_PASS'] = {True: 'PASS', False: 'FAIL'}.get(k.get('PASS'), 'yok')
-        for s in ('kaynak', 'sebep', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px', 'bilgi_kod_karo_max', 'bilgi_kod_ana_p999'):
+        for s in ('kaynak', 'sebep', 'kod_karo_max', 'kod_ana_p999', 'kod_p999', 'kod_kume_px', 'bilgi_kod_ort_R', 'bilgi_kod_ort_G', 'bilgi_kod_ort_B'):
             r[s] = k.get(s, 'yok')
         r['a_png_PASS'] = PF.get(k.get('a_png_PASS'), 'yok'); r['kod_PASS'] = PF.get(k.get('kod_PASS'), 'yok')
         j = k.get('jpeg_a')
@@ -118,11 +119,12 @@ def kusur_ozet(dizin, csv_yol):
             e, y = v.get('eski') or {}, v.get('yeni') or {}
             S.append(dict(cift=k.get('cift', ad[6:-5]), kusur=ku, beklenen=json.dumps(v.get('beklenen'), sort_keys=True, separators=(',', ':')),
                           eski_ana_ort=e.get('ana_ort', 'yok'), eski=PF.get(e.get('PASS'), 'yok'), yeni_ana_ort=y.get('ana_ort', 'yok'),
-                          yeni_kapi_a=PF.get(y.get('a_png_PASS'), 'yok'), kod_ort_R=y.get('kod_ort_R', 'yok'), kod_ort_G=y.get('kod_ort_G', 'yok'),
-                          kod_ort_B=y.get('kod_ort_B', 'yok'), kod_p999=y.get('kod_p999', 'yok'), kod_kume_px=y.get('kod_kume_px', 'yok'),
+                          yeni_kapi_a=PF.get(y.get('a_png_PASS'), 'yok'), kod_karo_max=y.get('kod_karo_max', 'yok'),
+                          kod_ana_p999=y.get('kod_ana_p999', 'yok'), kod_p999=y.get('kod_p999', 'yok'), kod_kume_px=y.get('kod_kume_px', 'yok'),
                           kume_esik=y.get('kume_esik', 'yok'), eski_kume_px=e.get('kume_px', 'yok'), yeni_kume_px=y.get('kume_px', 'yok'),
                           kod=PF.get(y.get('kod_PASS'), 'yok'), yeni=PF.get(y.get('PASS'), 'yok'),
-                          bilgi_kod_karo_max=y.get('bilgi_kod_karo_max', 'yok'), bilgi_kod_ana_p999=y.get('bilgi_kod_ana_p999', 'yok')))
+                          bilgi_kod_ort_R=y.get('bilgi_kod_ort_R', 'yok'), bilgi_kod_ort_G=y.get('bilgi_kod_ort_G', 'yok'),
+                          bilgi_kod_ort_B=y.get('bilgi_kod_ort_B', 'yok')))
     if not S:
         return 0
     with open(csv_yol, 'w', newline='', encoding='utf-8') as f:

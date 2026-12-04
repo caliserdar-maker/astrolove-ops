@@ -3,9 +3,12 @@ HALKA_DUZELT=1 blogundan ve olcum betiginden (galeri_yeni_altin/kapi_a_kusur.py)
 Neden: kapi a 9 Eki'de titresimsiz kayitla kalibre edildi; 19 Kas'tan beri HALKA_DUZELT=1 ana kopyaya YCbCr TPDF + kroma Gauss (sigma 1.0)
 ekliyor ve bu gurultu zeminde ana_ort'u ~0.31 sisiriyor (RAPOR_KAPI_A_OLCUM_20261204, kosu 47300951662). Bu yolda kapi a, kodlama ONCESI
 goruntude (renk_uyum: halka_kodla.kaynak_yaz -> {c}_7200x10800_REF.png) olculur. Formul ve esikler DEGISMEZ (olc = siparis_kapi.py kapi a
-ile ayni: 0.5 / 10 / 0.5 / 10 / kume). Kodlamanin bir kusur saklamamasi icin AYRI kodlayici kontrolu (ana kopya JPEG - PNG, tum goruntu):
-  (i) kanal basina ISARETLI farkin ortalamasi |mean(JPEG - PNG)| <= 0.25; (ii) ham fark (piksel basina kanallarin en buyugu) %99.9 <= 10;
-  (iii) ham fark > 10 piksellerinin en buyuk bagli kumesi (8 komsu) <= kume_esik (kapi a'nin ayni kume olcutu).
+ile ayni: 0.5 / 10 / 0.5 / 10 / kume). Kodlamanin bir kusur saklamamasi icin AYRI kodlayici kontrolu (ana kopya JPEG - PNG):
+  (karo) 32x32 karo, kanal basina ISARETLI fark ortalamasinin mutlak en buyugu kod_karo_max <= 1.0 (tum goruntu);
+  (ana) ana kutusunda ham fark (piksel basina kanallarin en buyugu) %99.9 kod_ana_p999 <= 10;
+  (ii) tum goruntu ham fark %99.9 kod_p999 <= 10; (iii) ham fark > 10 piksellerinin en buyuk bagli kumesi (8 komsu) <= kume_esik.
+4 Ara v2 (KARARLAR_20261204_216, Serdar "Ok"): eski (i) tum goruntu isaretli kanal ortalamasi <= 0.25 KALKTI (kosu 47332414657: temiz 78/78
+R +0.33..+0.34, kodlayicinin 0'da tek yonlu kirpma sapmasi, gorulmez); degeri bilgi_kod_ort_R/G/B olarak yazilir, PASS'e GIRMEZ.
 PNG yoksa ya da 7200x10800 degilse kapi a FAIL (sebep alaniyla); JPEG'e geri donus YOK. jpeg_a: JPEG uzerinden bugunku kapi a (bilgi)."""
 import os
 import time
@@ -16,11 +19,11 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 H, W = 10800, 7200
-KOD_ORT = 0.25          # kanal basina |isaretli ortalama|
-KOD_P999 = 10           # ham fark %99.9
+KOD_KARO = 1.0          # 32x32 karo isaretli ortalamanin mutlak en buyugu (kosu 47332414657: temiz en cok 0.764; kanal +1 1.40)
+KOD_ANA_P999 = 10       # ana kutusu ham fark %99.9 (temiz 7; ana %0.4 +-30 -> 32)
+KOD_P999 = 10           # tum goruntu ham fark %99.9
 SERIT = 1184            # kodlayici farki seritler halinde (bellek); 32'nin kati (karo)
-KARO = 32               # BILGI (PASS'e GIRMEZ): karo basina isaretli fark ortalamasi (bagimsiz inceleme 4 Ara YUKSEK 1: tum goruntu
-                        # ortalamasi yalniz JPEG'deki < 10 yerel kaymayi gormez; olcut onayi Merkez / Serdar'in, once TUM78'de olculur)
+KARO = 32               # karo kenari (bagimsiz inceleme 4 Ara YUKSEK 1: tum goruntu ortalamasi yalniz JPEG'deki < 10 yerel kaymayi gormez)
 OGELER = ('isim1', 'isim2', 'sonsuz', 'kucuk1', 'kucuk2', 'tagline')
 
 
@@ -63,11 +66,13 @@ def yuzdelik(hist, q):
 
 
 def kodlayici(J, Q, kume_esik, serit=SERIT, ana=None):
-    """J = ana kopya JPEG, Q = kodlama oncesi PNG (HxWx3, tamsayi). Tum goruntu, seritler halinde. ana = (y0, y1, x0, x1): bilgi alanlari
-    bilgi_kod_ana_p999 (ana kutusunda ham fark %99.9) ve bilgi_kod_karo_max (32x32 karo, kanal basina isaretli ortalamanin en buyuk mutlak
-    degeri); ikisi de PASS'e GIRMEZ."""
+    """J = ana kopya JPEG, Q = kodlama oncesi PNG (HxWx3, tamsayi). Tum goruntu, seritler halinde. ana = (y0, y1, x0, x1) ana kutusu (ZORUNLU:
+    kod_ana_p999). PASS = kod_karo_max <= 1.0 ve kod_ana_p999 <= 10 ve kod_p999 <= 10 ve kod_kume_px <= kume_esik. bilgi_kod_ort_R/G/B (tum
+    goruntu isaretli kanal ortalamasi) PASS'e GIRMEZ."""
     if J.shape != Q.shape:
         return dict(kod_PASS=False, kod_sebep=f'boyut farkli JPEG {list(J.shape)} PNG {list(Q.shape)}')
+    if ana is None:
+        return dict(kod_PASS=False, kod_sebep='ana kutusu verilmedi (kod_ana_p999 olculemez)')
     top = np.zeros(3, np.int64); hist = np.zeros(256, np.int64); m = np.zeros(J.shape[:2], np.uint8)
     hist_ana = np.zeros(256, np.int64); karo = 0.0
     for y0 in range(0, J.shape[0], serit):
@@ -76,10 +81,9 @@ def kodlayici(J, Q, kume_esik, serit=SERIT, ana=None):
         h = np.abs(f).max(2)
         hist += np.bincount(h.ravel(), minlength=256)[:256]
         m[y0:y0 + serit] = h > 10
-        if ana is not None:
-            a0, a1 = max(ana[0], y0) - y0, min(ana[1], y0 + f.shape[0]) - y0
-            if a1 > a0:
-                hist_ana += np.bincount(h[a0:a1, ana[2]:ana[3]].ravel(), minlength=256)[:256]
+        a0, a1 = max(ana[0], y0) - y0, min(ana[1], y0 + f.shape[0]) - y0
+        if a1 > a0:
+            hist_ana += np.bincount(h[a0:a1, ana[2]:ana[3]].ravel(), minlength=256)[:256]
         for k0 in range(0, f.shape[0], KARO):                         # karo satiri (son satir kisa olabilir); sutun kalani ayri karo
             g = f[k0:k0 + KARO].astype(np.float32); wk = g.shape[1] // KARO * KARO
             if wk:
@@ -91,12 +95,12 @@ def kodlayici(J, Q, kume_esik, serit=SERIT, ana=None):
     p999 = int(yuzdelik(hist, 99.9))
     n_, _, st_, _ = cv2.connectedComponentsWithStats(m, 8); del m
     kume = int(st_[1:, cv2.CC_STAT_AREA].max()) if n_ > 1 else 0
-    r = dict(kod_ort_R=round(float(ort[0]), 4), kod_ort_G=round(float(ort[1]), 4), kod_ort_B=round(float(ort[2]), 4), kod_p999=p999, kod_kume_px=kume,
-             kod_kume_esik=int(kume_esik), kod_ort_esik=KOD_ORT, kod_p999_esik=KOD_P999)
-    r['kod_PASS'] = bool(all(abs(float(x)) <= KOD_ORT for x in ort) and p999 <= KOD_P999 and kume <= int(kume_esik))
-    r['bilgi_kod_karo_max'] = round(karo, 4)
-    if ana is not None and hist_ana.sum():
-        r['bilgi_kod_ana_p999'] = int(yuzdelik(hist_ana, 99.9))
+    ana_p999 = int(yuzdelik(hist_ana, 99.9)) if hist_ana.sum() else None
+    karo = round(karo, 4)                                              # PASS ve KAPI.json ayni (yuvarlanmis) degerle
+    r = dict(kod_karo_max=karo, kod_ana_p999=ana_p999, kod_p999=p999, kod_kume_px=kume,
+             kod_karo_esik=KOD_KARO, kod_ana_p999_esik=KOD_ANA_P999, kod_p999_esik=KOD_P999, kod_kume_esik=int(kume_esik),
+             bilgi_kod_ort_R=round(float(ort[0]), 4), bilgi_kod_ort_G=round(float(ort[1]), 4), bilgi_kod_ort_B=round(float(ort[2]), 4))
+    r['kod_PASS'] = bool(karo <= KOD_KARO and ana_p999 is not None and ana_p999 <= KOD_ANA_P999 and p999 <= KOD_P999 and kume <= int(kume_esik))
     return r
 
 
