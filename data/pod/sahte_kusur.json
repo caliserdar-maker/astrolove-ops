@@ -76,7 +76,11 @@
    "beklenen_fail": [
     "KAPI.a",
     "KESIT.uretim_kapilari"
-   ]
+   ],
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
+   }
   },
   "A5": {
    "kapi": "a (kodlayici)",
@@ -128,7 +132,11 @@
     "senaryo": "N00",
     "teslim_tur": "dijital"
    },
-   "yalniz_kontrol": false
+   "yalniz_kontrol": false,
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
+   }
   },
   "YK3": {
    "kapi": "a (No Names)",
@@ -145,7 +153,11 @@
     "senaryo": "N00",
     "teslim_tur": "dijital"
    },
-   "yalniz_kontrol": false
+   "yalniz_kontrol": false,
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
+   }
   },
   "B1": {
    "kapi": "b",
@@ -286,7 +298,7 @@
    "kapi": "e",
    "hedef": "son",
    "sinir": false,
-   "aciklama": "dort kenar basamagi +8",
+   "aciklama": "dort kenar basamagi +5 (4 Ara: +8 PNG yolunda kapi a ana_p999'u da asiyordu)",
    "beklenen_fail": [
     "KAPI.e",
     "KESIT.uretim_kapilari"

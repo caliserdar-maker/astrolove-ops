@@ -7,7 +7,8 @@ Hedef dosyalar (kapinin OKUDUGU dosya; kusur baska kapida dusmesin diye):
   son    : 2:3 ana kopya AstroLoveArt_<B1>_<B2>.jpg (kapi a, b, e, f okur); q100 4:4:4 300 dpi ile yeniden yazilir (renk_uyum ile ayni ayar).
            HALKA_DUZELT=1 kapi a (main #81, halka_yama/kapi_a.py) kodlama ONCESI son/<CIFT>/<CIFT>_7200x10800_REF.png'de olcer ve JPEG - PNG
            kodlayici kontrolu yapar: kusur uretimde kodlamadan once olusmus sayilir, AYNI piksel farki iki dosyaya da eklenir (son_yaz / a_yaz);
-           kodlayici kontrolu degismez. Yalniz A5 farki JPEG'e (kodlama SONRASI) yazar: kodlayici kontrolunun bilinen FAIL'i.
+           kodlayici farki yalniz JPEG'in q100 yeniden kodlamasi ve 0 / 255 kirpmasi kadar degisir (K00 ile ayni). Yalniz A5 farki JPEG'e
+           (kodlama SONRASI) yazar: kodlayici kontrolunun bilinen FAIL'i.
   kayit  : uretimin alfa kaydi <CIFT>_alfa.npz ve siparis.json (kapi c, d, g halka, h, i kaydi okur; goruntuyu degil: bulgu R1).
   teslim : teslim dosyasinin KODLAMA ONCESI kaynagi son/<CIFT>_teslim_REF.png degistirilir, sonra uretimin AYNI kodlamasi (olcu._yaz_halka:
            halka_kodla.kaynak_yaz + ycc_kaydet(teslim_tablolari) + onizleme, tohum [11, 1119], agirlik = olcu.donustur'un oge maskesi) teslim ve
@@ -93,7 +94,9 @@ class Is:
         return np.asarray(Image.open(self.png).convert("RGB")).copy()
 
     def a_oku(self):
-        """kapi a'nin olctugu goruntu: HALKA_DUZELT=1 ve PNG varsa kodlama oncesi PNG, yoksa son JPEG."""
+        """kapi a'nin olctugu goruntu: HALKA_DUZELT=1 ise kodlama oncesi PNG (yoksa kusur reddedilir; kapi a o durumda zaten FAIL), degilse son JPEG."""
+        if os.environ.get("HALKA_DUZELT") == "1" and not self.png.exists():
+            raise SystemExit(f"kusur: HALKA_DUZELT=1 ama kapi a kaynagi PNG yok ({self.png.name}); kusur uygulanmadi")
         return self.png_oku() if self.a_png else self.son_oku()
 
     def a_yaz(self, Q):
@@ -298,6 +301,8 @@ def a1(I, r):
     if hi == 0:                                                         # inceleme ORTA 9: taban zaten esik ustu -> kusur 0 satir olurdu
         raise SystemExit("kusur a1: taban ana_ort zaten >= 0.525 (kusursuz koşu a FAIL); kusur uygulanmadi")
     Q = yap(hi); I.a_yaz(Q); o = a_olc(I.a_oku(), R, I)
+    if o["ana_p999"] > 10 or o["kume_px"] > o["kume_esik"]:            # inceleme ORTA 2: A1 yalniz ana_ort asmali (YALNIZ_KONTROL yolu)
+        raise SystemExit(f"kusur a1: ana_ort disi a olcutu de asildi (ana_p999 {o['ana_p999']}, kume {o['kume_px']}/{o['kume_esik']})")
     return dict(satir=hi, ana_ort=round(o["ana_ort"], 3), ana_p999=o["ana_p999"], kume_px=o["kume_px"], kaynak="png" if I.a_png else "jpeg")
 
 
@@ -503,7 +508,7 @@ def e2(I, r):
 def e3(I, r):
     P = I.son_oku()
     for k in ("ust", "alt", "sol", "sag"):
-        P = _e_bant(P, I, k, 8)
+        P = _e_bant(P, I, k, 5)                                       # 8 -> 5: PNG yolunda +8 bant kapi a ana_p999 da asiyordu (b-tam 4 Ara)
     I.son_yaz(P); return {}
 
 

@@ -197,22 +197,37 @@ kontrol("g3 / h1 / i1 kayit kusurlari", t["halka"] == 0.1001 and t["h"]["PASS"] 
 # 5) HALKA_DUZELT=1 kapi a (main #81 kapi_a.py): kodlama oncesi PNG ile son JPEG ayni farki alir (son_yaz / a_yaz); A5 yalniz JPEG
 from PIL import Image  # noqa: E402
 (npz / "son" / "CANCER_LEO").mkdir(parents=True, exist_ok=True)
-g0 = np.zeros((96, 128, 3), np.uint8); g0[...] = (18, 28, 70)
+g0 = np.zeros((96, 128, 3), np.uint8); g0[...] = 120   # gri: q100 YCbCr gidis-donusu kayipsiz (kodlayici tabani 0)
 Image.fromarray(g0).save(npz / "AstroLoveArt_Cancer_Leo.jpg", quality=100, subsampling=0)
 Image.fromarray(g0).save(npz / "son" / "CANCER_LEO" / "CANCER_LEO_7200x10800_REF.png")
 os.environ["HALKA_DUZELT"] = "1"
 I6 = KU.Is(npz)
+sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle" / "halka_yama")); import kapi_a as KA  # noqa: E402
+kod = lambda: KA.kodlayici(I6.son_oku(), I6.png_oku(), 200, ana=(0, 96, 0, 128))  # noqa: E731  GERCEK kodlayici kontrolu (main #81)
+k0 = kod()
+kontrol("gercek kapi_a.kodlayici: kusursuz taban kod_PASS (bilinen PASS)", k0["kod_PASS"] is True, json.dumps(k0)[:200])
 kontrol("PNG yolu: a_png True, a_oku = PNG", I6.a_png and np.array_equal(I6.a_oku(), g0), str(I6.png))
 P = I6.son_oku(); P[10:30, 20:60] = np.clip(P[10:30, 20:60].astype(np.int16) + 10, 0, 255).astype(np.uint8); I6.son_yaz(P)
 Q = I6.png_oku(); dq = Q.astype(np.int16) - g0
 kontrol("son_yaz: ayni fark PNG'ye eklendi (+10 kutuda, disi 0)", (dq[10:30, 20:60] == 10).all() and int(np.abs(dq).sum()) == 10 * 20 * 40 * 3,
         f"{np.unique(dq[10:30, 20:60])} {int(np.abs(dq).sum())}")
+k1 = kod()
+kontrol("gercek kapi_a.kodlayici: son_yaz farki iki dosyada -> kod_PASS", k1["kod_PASS"] is True, json.dumps(k1)[:200])
 P = I6.son_oku(); P[50:70, 20:60] = 200; I6.son_yaz(P, kodlama_sonrasi=True)
+k2 = kod()
+kontrol("gercek kapi_a.kodlayici: yalniz JPEG farki (A5 bicimi) -> kod_PASS False", k2["kod_PASS"] is False, json.dumps(k2)[:200])
 kontrol("son_yaz kodlama_sonrasi (A5): PNG degismedi", np.array_equal(I6.png_oku(), Q), "PNG degisti")
 J0 = I6.son_oku().astype(np.int16); Qa = I6.a_oku(); Qa[75:90, 80:120] = np.clip(Qa[75:90, 80:120].astype(np.int16) + 12, 0, 255).astype(np.uint8)
 I6.a_yaz(Qa); dj = I6.son_oku().astype(np.int16) - J0
 kontrol("a_yaz: PNG = Q (kayipsiz), JPEG'e ayni fark (+12 +- 1 q100)", np.array_equal(I6.png_oku(), Qa) and abs(float(dj[75:90, 80:120].mean()) - 12) <= 1
         and float(np.abs(dj[:70]).mean()) <= 1, f"{float(dj[75:90, 80:120].mean()):.2f}")
+I6.png.rename(I6.png.with_suffix(".yok"))
+try:
+    I6.a_oku(); ok = False
+except SystemExit:
+    ok = True
+I6.png.with_suffix(".yok").rename(I6.png)
+kontrol("HALKA_DUZELT=1 ve PNG yok: a kusuru reddedilir (sessiz JPEG'e donus yok)", ok, "ret yok")
 os.environ.pop("HALKA_DUZELT")
 I7 = KU.Is(npz)
 kontrol("HALKA_DUZELT yok: a_png False, a_oku = son JPEG", not I7.a_png and np.array_equal(I7.a_oku(), I7.son_oku()), "")
