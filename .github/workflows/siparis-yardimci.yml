@@ -222,6 +222,9 @@ jobs:
           set -euo pipefail
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
           if [ -z "${SEN:-}" ] && [ -z "${KUS:-}" ]; then echo "senaryo / kusur yok"; exit 0; fi
+          # receipt verili koşu (gercek siparis) burada DURMAZ: reddi Girdi adimi SIPARIS_IZI notundan SONRA, Drive okumasindan ONCE yapar, boylece
+          # kosu_sil koşuyu iz ile eslestirip silebilir (bagimsiz inceleme KARARLAR_242 ORTA 1).
+          if [ -n "$RC_" ]; then echo "receipt verili: senaryo / kusur reddi Girdi adiminda"; exit 0; fi
           [ "${MOD:-}" = "sahte_ornek" ] || { echo "::error::senaryo / kusur yalniz mod=sahte_ornek"; exit 1; }
           [ -z "$RC_" ] || { echo "::error::senaryo / kusur ile receipt verilmez (sahte veri)"; exit 1; }
           if [ -n "${SEN:-}" ]; then

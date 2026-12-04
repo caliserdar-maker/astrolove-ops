@@ -230,6 +230,8 @@ def kusur_kos(kok, duz, kimlik):
     sahte_araclar(d)
     girdi = dict(girdi0, kusur=kimlik); genv = dict(genv0)
     rc0, o0 = kos(d, "O2 senaryo / kusur mod kapisi", girdi, genv)
+    if rc0 == 0:                                                       # KARARLAR_242: KUSUR'u ortama yalniz Girdi adimi yazar (gercek adim yeniden kosar)
+        rc0, oG0 = kos(d, "Girdi (KISISEL.json)", girdi, genv); o0 += oG0
     rcK, oK = kos(d, "O2 kusur uygula", girdi, genv) if rc0 == 0 else (None, "")
     rcG, oG = kos(d, "Kapilar", girdi, genv) if rcK == 0 else (None, "")
     rcY, oY = kos(d, "Gizli V2 klasorune yaz", girdi, genv) if rcK == 0 else (None, "")

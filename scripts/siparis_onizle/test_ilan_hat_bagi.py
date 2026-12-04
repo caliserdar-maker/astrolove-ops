@@ -102,13 +102,13 @@ GITHUB_SAHTE = {"run_id": "1", "run_number": "1", "run_attempt": "1", "repositor
 SAHTE_SIR = "sahte-sir-degeri-0123456789"                             # sir kurali dolu VE bos sirla kosar (KARARLAR_20261204_227)
 SAHTE_OKUMA = "OKUMA_2/\nOKUMA_10/\nOKUMA_9/"                         # sahte rclone lsf: en yeni (sort -V) OKUMA_10; yml baskasini kopyalarsa ret
 IZINLI_YAZIM = {                                                       # girdi adimi DISINDA GITHUB_ENV / GITHUB_OUTPUT / GITHUB_PATH / BASH_ENV izinli satirlar (birebir)
-    'echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:208
-    'grep -qE \'^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\\S\' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi',   # siparis-yardimci.yml:223
-    'echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister',   # siparis-yardimci.yml:346
-    'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:357
+    'echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 rclone adimi
+    'grep -qE \'^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\\S\' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi',   # siparis-yardimci.yml siparis_v2 rclone.conf adimi
+    'echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister',   # siparis-yardimci.yml siparis_v2 Kapilar adimi
+    'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 Kapilar adimi
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "2daba8fec7872adebb0535eb87ae63fffd15708e5641fb4a8581873442ed2992"   # siparis_v2 isinin tamami (dondurma_ozeti); O4 E, KARARLAR_232 / _239; KARARLAR_20261204_242: O2 senaryo / kusur (main 9451c8d4 + #79 333505d0 + #84)
+ONAYLI_OZET = "cfdd6e3e26f2662113e33dfcafea45d7ea9ba03b90dd381bf7b317301f70c2d3"   # siparis_v2 isinin tamami (dondurma_ozeti); O4 E, KARARLAR_232 / _239; KARARLAR_20261204_242: O2 senaryo / kusur (main 9451c8d4 + #79 333505d0 + #84)
 _TD = Path(tempfile.mkdtemp())
 atexit.register(shutil.rmtree, _TD, True)
 _BETIK = {}
@@ -164,6 +164,8 @@ def github_env_oku(metin):
 O2_EK = re.compile(r"(.*?)\s*&&\s*inputs\.senaryo\s*==\s*''\s*&&\s*inputs\.kusur\s*==\s*''\s*")   # KARARLAR_20261204_242 madde 4
 O2_KAPI_IF = ("${{ (inputs.senaryo != '' || inputs.kusur != '') && inputs.mod != 'siparis_v2' && inputs.mod != 'pw_ornek' "
               "&& inputs.mod != 'sahte_ornek' }}")                    # o2_girdi_kapisi: AYRISTIRILMAZ, birebir sabit (siparis_v2 modlarinda kosmaz)
+O2_KAPI_IS = {"if": O2_KAPI_IF, "runs-on": "ubuntu-latest", "timeout-minutes": 5,   # inceleme KARARLAR_242 DUSUK 4: isin TAMAMI
+              "steps": [{"name": "senaryo / kusur yanlis modda", "run": 'echo "::error::senaryo / kusur yalniz mod=sahte_ornek"\nexit 1\n'}]}
 O2_KUSUR_IF = "${{ env.KUSUR != '' && inputs.mod == 'sahte_ornek' }}"   # KARARLAR_242 madde 1: kusur adimi yalniz sahte kipte
 
 
@@ -176,6 +178,7 @@ def is_kosulu(kosul):
     m2 = O2_EK.fullmatch(ic)
     if m2:
         ic, ek = m2.group(1), True
+        assert "||" not in ic, f"O2 eki || ile birlikte {kosul!r} (GitHub onceligi: a || (b && ek); inceleme KARARLAR_242 DUSUK 3)"
     modlar = set()
     for t in ic.split("||"):
         mm = re.fullmatch(r"\s*inputs\.mod\s*==\s*'([a-z0-9_]+)'\s*", t)
@@ -223,8 +226,8 @@ def yml_kapi_betigi(metin):
     for ad, j in y["jobs"].items():                                   # KARARLAR_232: siparis_v2 modlariyla calisan baska is yok (kosulsuz is de yok)
         if ad != "siparis_v2":
             assert "if" in j, f"is {ad!r} kosulsuz (her modda, siparis_v2 ile birlikte kosar)"
-            if ad == "o2_girdi_kapisi":                                # KARARLAR_242: senaryo / kusur yanlis modda -> kosu FAIL; birebir sabit
-                assert j["if"] == O2_KAPI_IF, f"is o2_girdi_kapisi kosulu {j['if']!r} (birebir sabit olmali)"
+            if ad == "o2_girdi_kapisi":                                # KARARLAR_242: senaryo / kusur yanlis modda -> kosu FAIL; IS TAMAMI birebir sabit
+                assert j == O2_KAPI_IS, f"is o2_girdi_kapisi {j!r} (birebir sabit olmali: if, runs-on, timeout, tek adim exit 1)"
                 continue
             mj, ek = is_kosulu(j["if"])
             assert ek, f"is {ad!r}: O2 eki (&& inputs.senaryo == '' && inputs.kusur == '') yok: senaryo / kusur verilince atlanmali"
@@ -476,6 +479,10 @@ YML_MUTASYON = (                                                       # (ad, ym
      "if: ${{ inputs.mod == 'kosu_sil' }}", "yml kapi betigi okunamadi"),
     ("O2 ek || ile", "if: ${{ inputs.mod == 'kosu_sil' && inputs.senaryo == '' && inputs.kusur == '' }}",
      "if: ${{ inputs.mod == 'kosu_sil' || inputs.senaryo == '' && inputs.kusur == '' }}", "yml kapi betigi okunamadi"),
+    ("O2 ek ile || (oncelik)", "if: ${{ inputs.mod == 'kosu_sil' && inputs.senaryo == '' && inputs.kusur == '' }}",
+     "if: ${{ inputs.mod == 'kosu_sil' || inputs.mod == 'gizli_kontrol' && inputs.senaryo == '' && inputs.kusur == '' }}", "yml kapi betigi okunamadi"),
+    ("O2 o2_girdi_kapisi continue-on-error", "    timeout-minutes: 5\n    steps:\n      - name: senaryo / kusur yanlis modda\n",
+     "    timeout-minutes: 5\n    continue-on-error: true\n    steps:\n      - name: senaryo / kusur yanlis modda\n", "yml kapi betigi okunamadi"),
     ("O2 o2_girdi_kapisi siparis_v2'de de kosar", "&& inputs.mod != 'siparis_v2' && inputs.mod != 'pw_ornek'", "&& inputs.mod != 'pw_ornek'",
      "yml kapi betigi okunamadi"),
 )
@@ -591,7 +598,7 @@ def kotu_girdiler(p, CF):
             # KARARLAR_20261204_242 madde 2: gercek siparis kusur / senaryo kipine giremez (Drive okumasindan ONCE ret)
             ("O2 siparis_v2 + kusur dolu", k(PP, MB, bozuk="o2_kusur")),
             ("O2 siparis_v2 + senaryo dolu", k(PP, MB, bozuk="o2_senaryo")),
-            ("O2 receipt + kusur dolu (sahte_ornek)", k(PP, MB, mod="sahte_ornek", bozuk="o2_kusur")),
+            ("O2 receipt + kusur dolu (sahte_ornek; ZAYIF: eski sahte_ornek receipt kurali da reddeder)", k(PP, MB, mod="sahte_ornek", bozuk="o2_kusur")),
             ("O2 pw_ornek + kusur dolu", k(PP, PW, mod="pw_ornek", rcp=False, bozuk="o2_kusur"))]
 
 

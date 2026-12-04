@@ -118,21 +118,22 @@ kontrol("mod kapisi adiminda kosul (if) yok: her zaman calisir", "if" not in kap
 kenv = kapi.get("env") or {}
 kontrol("mod kapisi girdileri inputs'tan (mod, senaryo, kusur, renk)", kenv.get("MOD") == "${{ inputs.mod }}" and kenv.get("SEN") == "${{ inputs.senaryo }}"
         and kenv.get("KUS") == "${{ inputs.kusur }}" and kenv.get("RK") == "${{ inputs.renk }}", kenv)
-TABLO = [  # (mod, senaryo, kusur, renk, receipt, beklenen cikis, beklenen GITHUB_ENV)
+TABLO = [  # (mod, senaryo, kusur, renk, receipt, beklenen cikis, beklenen GITHUB_ENV); receipt verili: ilk adim GECER, reddi Girdi adimi
+           # SIPARIS_IZI notundan sonra yapar (KARARLAR_242 inceleme ORTA 1; ret testi test_ilan_hat_bagi R "O2 ...")
     ("sahte_ornek", "", "", "MIDNIGHT_BLUE", "", 0, ""),
     ("siparis_v2", "", "", "MIDNIGHT_BLUE", "900000001", 0, ""),
     ("sahte_ornek", "C04", "", "MIDNIGHT_BLUE", "", 0, ""),
     ("sahte_ornek", "", "A2", "MIDNIGHT_BLUE", "", 0, ""),
     ("sahte_ornek", "C06", "F2", "MIDNIGHT_BLUE", "", 0, ""),
     ("sahte_ornek", "N00", "YK1", "MIDNIGHT_BLUE", "", 0, ""),
-    ("siparis_v2", "C04", "", "MIDNIGHT_BLUE", "900000001", 1, ""),
-    ("siparis_v2", "", "A2", "MIDNIGHT_BLUE", "900000001", 1, ""),
+    ("siparis_v2", "C04", "", "MIDNIGHT_BLUE", "900000001", 0, ""),
+    ("siparis_v2", "", "A2", "MIDNIGHT_BLUE", "900000001", 0, ""),
     ("siparis_v2", "", "A2", "MIDNIGHT_BLUE", "", 1, ""),
     ("pw_ornek", "", "A2", "PURE_WHITE", "", 1, ""),
     ("pw_ornek", "C04", "", "PURE_WHITE", "", 1, ""),
     ("kosu_sil", "", "A2", "MIDNIGHT_BLUE", "", 1, ""),
-    ("sahte_ornek", "C04", "", "MIDNIGHT_BLUE", "900000001", 1, ""),
-    ("sahte_ornek", "", "A2", "MIDNIGHT_BLUE", "900000001", 1, ""),
+    ("sahte_ornek", "C04", "", "MIDNIGHT_BLUE", "900000001", 0, ""),
+    ("sahte_ornek", "", "A2", "MIDNIGHT_BLUE", "900000001", 0, ""),
     ("sahte_ornek", "", "A2", "PURE_WHITE", "", 1, ""),
     ("sahte_ornek", "ZZ9", "", "MIDNIGHT_BLUE", "", 1, ""),
     ("sahte_ornek", "c04", "", "MIDNIGHT_BLUE", "", 1, ""),
