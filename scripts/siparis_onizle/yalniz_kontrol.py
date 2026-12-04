@@ -7,6 +7,8 @@ kosu yine FAIL (cikis 1) biter, dosya musteri adiyla yazilmaz, karar Serdar'in.
 Kosullar (hepsi): KAPI.json'da b c d e g h i kapilarinin HEPSI var ve PASS True (diger dict kapilar da PASS); KESIT_OZET girdi / teslim /
 kesit / kirmizi_nokta / onizleme PASS, uretim_kapilari'nda 'a' ve 'PASS' disi her alan True (kosu_ayni None olamaz); HALKA_KAPI turleri tam
 {baski, onizleme} ve hepsi PASS (HALKA_KAPI_ATLA ile gecilen FAIL burada gecmez).
+4 Ara 2026 (Kapi-A-3A): kapi a HALKA_DUZELT=1 yolunda (kaynak png) kodlayici kontrolu (kod_ort_R/G/B, kod_p999, kod_kume_px) de PASS
+olmali; biri FAIL, eksik ya da kapi a sebep alanli (PNG yok / boyut yanlis) ise yazilmaz.
 Kullanim: yalniz_kontrol.py KAPI.json KESIT_OZET.json HALKA_KAPI_1.json [...]   cikis 0 = YALNIZ_KONTROL yaz, 1 = yazma"""
 import json
 import sys
@@ -27,6 +29,16 @@ def karar(kapi, kesit, halkalar):
                 h.append("kapi a: ana_ort disi olcut FAIL (ana_p999 / dis_ort / dis_p999 / kume)")
         except (KeyError, TypeError, ValueError):
             h.append("kapi a olculeri eksik")
+        # 4 Ara Kapi-A-3A: HALKA_DUZELT=1 kapi a (kaynak png) kodlayici kontrolu tasir; biri FAIL / eksikse YALNIZ_KONTROL yazilmaz (esikler kapi_a.py)
+        if a.get("kaynak") == "png" or a.get("sebep") is not None or any(str(k).startswith("kod_") for k in a):
+            try:
+                if a.get("sebep") is not None:
+                    h.append(f"kapi a: {a['sebep']}")
+                elif not (a["kod_PASS"] is True and all(abs(float(a[f"kod_ort_{k}"])) <= 0.25 for k in "RGB") and int(a["kod_p999"]) <= 10
+                          and int(a["kod_kume_px"]) <= int(a["kume_esik"]) and a.get("a_png_PASS") is not None):
+                    h.append("kapi a: kodlayici kontrolu FAIL (kod_ort / kod_p999 / kod_kume)")
+            except (KeyError, TypeError, ValueError):
+                h.append("kapi a kodlayici olculeri eksik")
     for ad in BEKLENEN_KAPILAR:
         if ad not in kapi:
             h.append(f"uretim kapisi {ad} yok")

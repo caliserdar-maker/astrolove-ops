@@ -3,6 +3,9 @@ Bilinen PASS: gercek yml + kapi_a_olcum.py. Bilinen FAIL (mutasyon): ayni kontro
 Kontroller: plan adimi (gercek kabuk + python3, sahte girdi) TUM78 = 156 oge, ilk 6 kalibrasyon; AQUARIUS_PISCES ve eski varsayilan matris
 DEGISMEDI (c337167f ifadesi); max-parallel; TUM78'de dala push adimi atlanir; tani adimi (gercek kabuk, sahte motor / rclone) isi + GOZ
 yalniz hd=1 a FAIL'de ve yalniz Drive'a; ozet adimi (gercek kabuk, sahte curl / rclone) tum satirlar log'a, eksik = "yok", Drive yolu.
+4 Ara Kapi-A-3A: KAPI_A log satiri kesilmez (jpeg_a / kod_* dahil tam JSON); kusur denemesi (kapi_a_kusur.py) YALNIZ TUM78 + hd=1 +
+LEO_LEO / CANCER_LEO / ARIES_ARIES'te kosar, KUSUR json + isi haritasi Drive'a (isi _o/dal'a degil); cokerse is FAIL; ANA_KOPYA_SHA256 log'a;
+ozet yeni sutunlari (kaynak, kod_*, jpeg_*, tani_fark_jpeg) ve KUSUR_OZET.csv (log + Drive).
 Ag KAPALI (CLAUDE.md TEST AGI): socket kapatilir, alt surec python3 sitecustomize ile, curl / rclone / unzip / sudo sahte.
 Kullanim: python3 scripts/galeri_yeni_altin/test_kapi_a_olcum.py   (cikis 0 = PASS)
 """
@@ -158,11 +161,18 @@ def kontrol(yml_txt, kod_txt):
         tum_ifade = ua['env']['TUM']
         (Path(td) / 'vpy.py').write_text(
             "import json, os, sys\nb = os.path.basename(sys.argv[1]); a = sys.argv[2:]\n"
+            "open(os.environ['SAHTE_LOG'], 'a').write('vpy ' + b + ' ' + ' '.join(a) + '\\n')\n"
             "if b == 'siparis_uret.py': sys.exit(0)\n"
+            "if b == 'kapi_a_kusur.py':\n"
+            "    if os.environ.get('SAHTE_KUSUR') == 'COKUS': sys.exit(3)\n"
+            "    json.dump({'cift': 'LEO_LEO', 'kusurlar': {'leke': {'beklenen': {'ana_ort': 0.3}, 'eski': {'ana_ort': 0.6, 'PASS': False}, 'yeni': {'ana_ort': 0.3, 'PASS': False}}}},"
+            " open(a[a.index('--json') + 1], 'w'))\n"
+            "    open(a[a.index('--isi') + 1] + '_leke.png', 'w').write('x'); sys.exit(0)\n"
             "if b == 'siparis_kapi.py':\n"
             "    if os.environ['SAHTE_A'] == 'COKUS': print('Traceback: sahte kapi cokusu', file=sys.stderr); sys.exit(1)\n"
             "    j = a[a.index('--json') + 1]; p = os.environ['SAHTE_A'] == 'PASS'\n"
-            "    json.dump({'a': {'ana_ort': 0.4 if p else 0.51, 'ana_p999': 3, 'dis_ort': 0.1, 'dis_p999': 2, 'kume_px': 0, 'kume_esik': 10, 'PASS': p}}, open(j, 'w'))\n"
+            "    json.dump({'a': {'ana_ort': 0.4 if p else 0.51, 'ana_p999': 3, 'dis_ort': 0.1, 'dis_p999': 2, 'kume_px': 0, 'kume_esik': 10, 'PASS': p,"
+            " 'kaynak': 'png', 'kod_ort_R': 0.01, 'jpeg_a': {'ana_ort': 0.514, 'not': 'x' * 400, 'PASS': False}, 'SON_ALAN': 'kesilmedi'}}, open(j, 'w'))\n"
             "    sys.exit(0 if p else 1)\n"
             "if b == 'noname_tani.py':\n"
             "    json.dump({'ana_ort': 0.5}, open(a[a.index('--json') + 1], 'w'))\n"
@@ -174,12 +184,17 @@ def kontrol(yml_txt, kod_txt):
         ok(betik != ua['run'] and '/home/claude/blender/venv' not in betik, 'tani adimi motor yolu degisti')
         shutil.copytree(KOK / 'scripts/galeri_yeni_altin', kok / 'scripts/galeri_yeni_altin', dirs_exist_ok=True)
         (kok / 'scripts/galeri_yeni_altin/kapi_a_olcum.py').write_text(kod_txt, encoding='utf-8')
-        for durum, c, hd, a, bek_gorsel, bek_dal in (('TUM78 hd1 FAIL', 'TUM78', '1', 'FAIL', True, False), ('TUM78 hd1 PASS', 'TUM78', '1', 'PASS', False, False),
-                                                    ('TUM78 hd0 FAIL', 'TUM78', '0', 'FAIL', False, False), ('eski CL_HD1 PASS', 'CANCER_LIBRA', '1', 'PASS', False, True)):
+        for durum, c, hd, a, bek_gorsel, bek_dal, cf in (('TUM78 hd1 FAIL', 'TUM78', '1', 'FAIL', True, False, 'LEO_LEO'),
+                                                        ('TUM78 hd1 PASS', 'TUM78', '1', 'PASS', False, False, 'LEO_LEO'),
+                                                        ('TUM78 hd1 PASS CANCER_LEO', 'TUM78', '1', 'PASS', False, False, 'CANCER_LEO'),
+                                                        ('TUM78 hd1 PASS ARIES_ARIES', 'TUM78', '1', 'PASS', False, False, 'ARIES_ARIES'),
+                                                        ('TUM78 hd1 PASS AQUARIUS_PISCES (kusur yok)', 'TUM78', '1', 'PASS', False, False, 'AQUARIUS_PISCES'),
+                                                        ('TUM78 hd0 FAIL', 'TUM78', '0', 'FAIL', False, False, 'LEO_LEO'),
+                                                        ('eski CL_HD1 PASS', 'CANCER_LIBRA', '1', 'PASS', False, True, 'LEO_LEO')):
             iw = Path(td) / f'is_{SAY["n"]}'; shutil.copytree(kok, iw)
             drv = Path(td) / f'drive_{SAY["n"]}'; lg = Path(td) / f'log_{SAY["n"]}.txt'
-            vad = 'LEO_LEO_HD' + hd if c == 'TUM78' else 'CL_HD1'
-            env = {'CIFT': 'LEO_LEO', 'VAD': vad, 'HALKA_DUZELT': hd, 'I1': 'LEO', 'I2': 'LEO', 'TUM': '1' if deg(tum_ifade, {'inputs.ciftler': c}) == '1' else '0',
+            vad = f'{cf}_HD' + hd if c == 'TUM78' else 'CL_HD1'
+            env = {'CIFT': cf, 'VAD': vad, 'HALKA_DUZELT': hd, 'I1': cf.split('_')[0], 'I2': cf.split('_')[1], 'TUM': '1' if deg(tum_ifade, {'inputs.ciftler': c}) == '1' else '0',
                    'GITHUB_RUN_ID': '77', 'GITHUB_RUN_ATTEMPT': '1', 'SAHTE_A': a, 'SAHTE_DRIVE': drv.as_posix(), 'SAHTE_LOG': lg.as_posix(),
                    'PATH': f'{sb}{os.pathsep}{os.environ.get("PATH", "")}', 'PYTHONPATH': ag.as_posix()}
             r = kabuk(betik, iw, env, td)
@@ -191,6 +206,28 @@ def kontrol(yml_txt, kod_txt):
             ok(f'KAPI_{vad}.json' in gd and f'TANI_{vad}.json' in gd, f'{durum}: Drive KAPI / TANI json yok: {gd}')
             dal_gor = [p.name for p in (iw / '_o/dal').glob('*') if p.name.startswith(('ISI_', 'GOZ_'))]
             ok(bool(dal_gor) == bek_dal, f'{durum}: _o/dal (artifact -> ozet / dal) gorsel {dal_gor}')
+            sl = lg.read_text(encoding='utf-8') if lg.exists() else ''
+            bek_k = c == 'TUM78' and hd == '1' and cf in ('LEO_LEO', 'CANCER_LEO', 'ARIES_ARIES')
+            ok(('vpy kapi_a_kusur.py' in sl) == bek_k, f'{durum}: kusur denemesi kosusu {"bekleniyordu" if bek_k else "beklenmiyordu"}')
+            ok((f'KUSUR_{vad}.json' in gd) == bek_k and (f'KUSUR_ISI_{vad}_leke.png' in gd) == bek_k, f'{durum}: Drive KUSUR json / isi {gd}')
+            ok(not any(p.name.startswith('KUSUR_ISI_') for p in (iw / '_o/dal').glob('*')), f'{durum}: KUSUR isi haritasi _o/dal (artifact) icinde')
+            if bek_k:
+                ok(f'--kapi _o/dal/KAPI_{vad}.json --tani _o/dal/TANI_{vad}.json' in sl, f'{durum}: kusur girdileri {sl[-300:]}')
+            if c == 'TUM78':
+                kl = [x for x in r.stdout.splitlines() if x.startswith('KAPI_A ')]
+                try:
+                    tam = bool(kl) and json.loads(kl[0][7:]).get('SON_ALAN') == 'kesilmedi'
+                except ValueError:
+                    tam = False
+                ok(tam, f'{durum}: KAPI_A log satiri kesik / yok: {kl[:1]}')
+                ok(f'ANA_KOPYA_SHA256 {vad}' in r.stdout, f'{durum}: ANA_KOPYA_SHA256 log satiri yok')
+        # 4c) kusur denemesi cokerse is FAIL (KUSUR yine Drive'a denenir)
+        iw = Path(td) / 'is_kcokus'; shutil.copytree(kok, iw); drv = Path(td) / 'drive_kcokus'; lg = Path(td) / 'log_kcokus.txt'
+        env = {'CIFT': 'LEO_LEO', 'VAD': 'LEO_LEO_HD1', 'HALKA_DUZELT': '1', 'I1': 'LEO', 'I2': 'LEO', 'TUM': '1', 'GITHUB_RUN_ID': '77', 'GITHUB_RUN_ATTEMPT': '1',
+               'SAHTE_A': 'PASS', 'SAHTE_KUSUR': 'COKUS', 'SAHTE_DRIVE': drv.as_posix(), 'SAHTE_LOG': lg.as_posix(), 'PATH': f'{sb}{os.pathsep}{os.environ.get("PATH", "")}',
+               'PYTHONPATH': ag.as_posix()}
+        r = kabuk(betik, iw, env, td)
+        ok(r.returncode != 0 and '::error::kusur denemesi cokti' in r.stdout, f'kusur cokusu: is FAIL degil: {r.returncode} {r.stdout[-300:]}')
         # 4b) KAPI json yazilmadan cokus (inceleme bulgu 1): adim DUR (cikis != 0, ::error::, log sonu), TANI yine Drive'da
         iw = Path(td) / 'is_cokus'; shutil.copytree(kok, iw); drv = Path(td) / 'drive_cokus'; lg = Path(td) / 'log_cokus.txt'
         env = {'CIFT': 'LEO_LEO', 'VAD': 'LEO_LEO_HD1', 'HALKA_DUZELT': '1', 'I1': 'LEO', 'I2': 'LEO', 'TUM': '1', 'GITHUB_RUN_ID': '77', 'GITHUB_RUN_ATTEMPT': '1',
@@ -203,12 +240,19 @@ def kontrol(yml_txt, kod_txt):
         for x in t[:5]:
             pas = x['ad'] != 'LEO_LEO_HD1'
             json.dump({'a': {'ana_ort': 0.514 if not pas else 0.3, 'ana_p999': 4, 'dis_ort': 0.2, 'dis_p999': 3, 'kume_px': 1, 'kume_esik': 9, 'PASS': pas,
-                             'kalinlik': 41.5, 'ham_ana_ort': 2.1, 'ham_dis_ort': 1.2}},
+                             'kalinlik': 41.5, 'ham_ana_ort': 2.1, 'ham_dis_ort': 1.2,
+                             **({'kaynak': 'png', 'a_png_PASS': True, 'kod_ort_R': 0.012, 'kod_ort_G': -0.003, 'kod_ort_B': 0.02, 'kod_p999': 6, 'kod_kume_px': 4,
+                                 'kod_PASS': False, 'jpeg_a': {'ana_ort': 0.49, 'ana_p999': 9, 'dis_ort': 0.45, 'dis_p999': 8, 'kume_px': 2, 'PASS': True},
+                                 'sure_sn': {'toplam': 21.5}} if x['ad'] == 'LEO_LEO_HD0' else {})}},
                       open(dz / '_t' / f"KAPI_{x['ad']}.json", 'w'))
             json.dump({'ana_ort': 0.5, 'bolge': {k: {'piksel_orani': w, 'db_ort': db, 'toplam_pay': p} for k, w, db, p in
                                                  (('sembol', 0.25, 0.4, 0.2), ('kenar', 0.25, 0.6, 0.3), ('zemin', 0.5, 0.5, 0.5))}},
                       open(dz / '_t' / f"TANI_{x['ad']}.json", 'w'))
         json.dump({'a': {'ana_ort': 0.2, 'PASS': True}}, open(dz / '_t' / f"KAPI_{t[5]['ad']}.json", 'w'))      # TANI yok -> kismi
+        json.dump({'cift': 'LEO_LEO', 'kusurlar': {'leke': {'beklenen': {'ana_ort': 0.31}, 'eski': {'ana_ort': 0.62, 'kume_px': 900, 'PASS': False},
+                                                            'yeni': {'ana_ort': 0.33, 'a_png_PASS': False, 'kume_px': 900, 'kume_esik': 800, 'kod_ort_R': 0.0,
+                                                                     'kod_ort_G': 0.0, 'kod_ort_B': 0.0, 'kod_p999': 5, 'kod_kume_px': 0, 'kod_PASS': True, 'PASS': False}}}},
+                  open(dz / '_t' / 'KUSUR_LEO_LEO_HD1.json', 'w'))
         drv = Path(td) / 'drive_oz'; lg = Path(td) / 'log_oz.txt'
         env = {'TANI': o['tani'], 'RCLONE_CONF_B64': '', 'GOOGLE_CLIENT_SECRET': '', 'GITHUB_RUN_ID': '88', 'GITHUB_RUN_ATTEMPT': '2', 'HOME': (Path(td) / 'ev').as_posix(),
                'SAHTE_DRIVE': drv.as_posix(), 'SAHTE_LOG': lg.as_posix(), 'PATH': f'{sb}{os.pathsep}{os.environ.get("PATH", "")}', 'PYTHONPATH': ag.as_posix()}
@@ -222,6 +266,18 @@ def kontrol(yml_txt, kod_txt):
         ok(r0['a_PASS'] == 'FAIL' and r0['ana_ort'] == '0.514' and r0['durum'] == 'tam', f'LEO_LEO_HD1 satiri: {r0}')
         ok(r0['sembol_pay_yuzde'] == '20.0' and r0['zemin_pay_yuzde'] == '50.0' and r0['sembol_kenar_db'] == '0.5', f'pay / sembol_kenar_db: {r0}')
         ok(rows[1]['a_PASS'] == 'PASS', 'PASS satiri')
+        ok(r0['kaynak'] == 'yok' and r0['kod_PASS'] == 'yok' and r0['jpeg_ana_ort'] == 'yok' and r0['tani_fark_jpeg'] == 'yok', f'yeni alan yok -> "yok": {r0}')
+        r1 = rows[1]
+        ok(r1['kaynak'] == 'png' and r1['a_png_PASS'] == 'PASS' and r1['kod_ort_R'] == '0.012' and r1['kod_ort_G'] == '-0.003' and r1['kod_ort_B'] == '0.02'
+           and r1['kod_p999'] == '6' and r1['kod_kume_px'] == '4' and r1['kod_PASS'] == 'FAIL', f'kodlayici sutunlari: {r1}')
+        ok(r1['jpeg_ana_ort'] == '0.49' and r1['jpeg_ana_p999'] == '9' and r1['jpeg_dis_ort'] == '0.45' and r1['jpeg_dis_p999'] == '8' and r1['jpeg_kume_px'] == '2'
+           and r1['jpeg_a_PASS'] == 'PASS' and r1['kapi_a_sure_sn'] == '21.5', f'jpeg_a sutunlari: {r1}')
+        ok(r1['tani_fark'] == '0.2' and r1['tani_fark_jpeg'] == '0.01', f'tani_fark (PNG) / tani_fark_jpeg (JPEG): {r1}')
+        kb = r.stdout.split('KUSUR_CSV_BAS\n', 1)[-1].split('KUSUR_CSV_SON', 1)[0].strip().splitlines() if 'KUSUR_CSV_BAS' in r.stdout else []
+        kr = list(csv.DictReader(kb))
+        ok(len(kr) == 1 and kr[0]['kusur'] == 'leke' and kr[0]['eski'] == 'FAIL' and kr[0]['yeni'] == 'FAIL' and kr[0]['yeni_kapi_a'] == 'FAIL'
+           and kr[0]['eski_ana_ort'] == '0.62' and kr[0]['yeni_kume_px'] == '900' and kr[0]['kume_esik'] == '800', f'KUSUR_OZET log: {kr}')
+        ok((drv / 'OFIS/GALERI_YENI_ALTIN/NONAME_TANI/88_2/KUSUR_OZET.csv').exists(), 'Drive KUSUR_OZET.csv yok')
         ok(r0['kalinlik'] == '41.5' and r0['ham_ana_ort'] == '2.1' and r0['ham_dis_ort'] == '1.2' and r0['tani_fark'] == '-0.014', f'kalinlik / ham / tani_fark: {r0}')
         ok('Drive klasor sayisi: 1' in r.stdout and '::warning::' not in r.stdout, f'Drive klasor sayaci: {r.stdout[-300:]}')
         ok(rows[5]['durum'] == 'kismi' and rows[5]['zemin_db'] == 'yok' and rows[5]['ana_ort'] == '0.2', f'kismi satir: {rows[5]}')
@@ -256,6 +312,17 @@ def main():
                                           '            if [ -n'), None),
         ('KAPI cokusu DUR yok', ('            if [ ! -s "_o/dal/KAPI_${VAD}.json" ]; then tail -15 /tmp/kapi.log; echo "::error::KAPI json yazilmadi (siparis_kapi cikis $KRC)"; exit 1; fi\n', ''), None),
         ('ham alanlar yok', None, ("'kume_esik', 'kalinlik', 'ham_ana_ort', 'ham_dis_ort'):", "'kume_esik'):")),
+        ('KAPI_A log kesik', ("print('KAPI_A', json.dumps(k.get('a'), default=str))\" \"_o/dal/KAPI_${VAD}.json\"\n            # 4 Ara",
+                             "print('KAPI_A', json.dumps(k.get('a'), default=str)[:400])\" \"_o/dal/KAPI_${VAD}.json\"\n            # 4 Ara"), None),
+        ('kusur hd0 da', ('            if [ "$HALKA_DUZELT" = 1 ]; then\n              case "$VAD" in', '            if true; then\n              case "$VAD" in'), None),
+        ('kusur ciftinden biri eksik', ('LEO_LEO_HD1|CANCER_LEO_HD1|ARIES_ARIES_HD1)', 'LEO_LEO_HD1|CANCER_LEO_HD1)'), None),
+        ('kusur tum ciftlerde', ('LEO_LEO_HD1|CANCER_LEO_HD1|ARIES_ARIES_HD1)', '*_HD1)'), None),
+        ('kusur cokusu yutuluyor', ('            [ "$KUS" = 0 ] || exit 1\n', ''), None),
+        ('kusur isi _o/dal', ('--isi "_o/gorsel/KUSUR_ISI_${VAD}"', '--isi "_o/dal/KUSUR_ISI_${VAD}"'), None),
+        ('kod sutunlari bos', None, ("        for s in ('kaynak', 'sebep', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px'):", "        for s in ('kaynak', 'sebep'):")),
+        ('tani_fark_jpeg eski ana_ort', None, ("r['tani_fark_jpeg'] = round(float(r['tani_ana_ort']) - float(r['jpeg_ana_ort']), 4)",
+                                              "r['tani_fark_jpeg'] = round(float(r['tani_ana_ort']) - float(r['ana_ort']), 4)")),
+        ('KUSUR ozeti yok', None, ("    kusur_ozet(dizin, os.path.join(os.path.dirname(csv_yol) or '.', 'KUSUR_OZET.csv'))\n", "")),
         ('Drive yolu', ('copyto _t/OZET.csv "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/OZET.csv"',
                         'copyto _t/OZET.csv "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/OZET.csv"'), None),
     ]

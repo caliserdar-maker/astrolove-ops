@@ -3,7 +3,13 @@ YALNIZ OLCUM: kapi, esik ve siparis kodu DEGISMEZ; poster hicbir yere yazilmaz; 
 Alt komutlar (yalniz stdlib; runner sistem python3):
   plan   --pod78 data/pod/pod78_ids.csv          -> tani matrisi JSON (78 cift x hd 1 / 0 = 156; ilk 6 kalibrasyon)
   gorsel --kapi KAPI_<ad>.json --hd 1|0          -> "1" yalniz hd=1 ve kapi a FAIL (isi haritasi + GOZ, yalniz Drive), yoksa "0"
-  ozet   --plan-json '<json>' --dizin D --csv OZET.csv -> her plan ogesi icin bir satir (eksik = "yok"); tum satirlar stdout'a
+  ozet   --plan-json '<json>' --dizin D --csv OZET.csv -> her plan ogesi icin bir satir (eksik = "yok"); tum satirlar stdout'a;
+         dizinde KUSUR_<ad>.json varsa (Kapi-A-3A kusur denemesi) KUSUR_OZET.csv (D icinde) + log'a
+4 Ara Kapi-A-3A (KARARLAR_20261204_186 / _187): hd=1'de kapi a artik kodlama ONCESI PNG'den olculur (siparis_kapi + kapi_a.py). Yeni sutunlar:
+  kaynak / sebep (png; PNG yok ya da boyut yanlis), a_png_PASS, kod_ort_R/G/B, kod_p999, kod_kume_px, kod_PASS (kodlayici kontrolu),
+  jpeg_* (jpeg_a: ana kopya JPEG uzerinden bugunku kapi a, bilgi), kapi_a_sure_sn. hd=0 satirlarinda bu sutunlar "yok".
+  tani_fark YENI ANLAMI: hd=1'de tani_ana_ort (noname_tani, ana kopya JPEG) - ana_ort (kapi a, PNG) = titresim + kodlamanin zemine ekledigi
+  pay (+ ayrisim farki); hd=0'da eskisi gibi. tani_fark_jpeg = tani_ana_ort - jpeg_ana_ort (eski tani_fark anlami; ~0, en cok 0.0008).
 """
 import argparse, csv, json, os, sys
 
@@ -12,7 +18,12 @@ KALIBRASYON = ('LEO_LEO', 'CANCER_LEO', 'ARIES_ARIES')      # Drive gece raporu 
 # kapi once bulaniklastirip keser (kutu kenarinda fark) -> tani_fark = tani_ana_ort - ana_ort; ayrisim yaklasiktir (inceleme bulgu 4)
 SUTUN = ['cift', 'hd', 'durum', 'ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'kume_px', 'kume_esik', 'a_PASS', 'kalinlik', 'ham_ana_ort', 'ham_dis_ort',
          'sembol_db', 'sembol_pay_yuzde', 'kenar_db', 'kenar_pay_yuzde', 'zemin_db', 'zemin_pay_yuzde',
-         'sembol_oran', 'kenar_oran', 'zemin_oran', 'sembol_kenar_db', 'tani_ana_ort', 'tani_fark']
+         'sembol_oran', 'kenar_oran', 'zemin_oran', 'sembol_kenar_db', 'tani_ana_ort', 'tani_fark',
+         'kaynak', 'sebep', 'a_png_PASS', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px', 'kod_PASS',
+         'jpeg_ana_ort', 'jpeg_ana_p999', 'jpeg_dis_ort', 'jpeg_dis_p999', 'jpeg_kume_px', 'jpeg_a_PASS', 'tani_fark_jpeg', 'kapi_a_sure_sn']
+PF = {True: 'PASS', False: 'FAIL'}
+KUSUR_SUTUN = ['cift', 'kusur', 'beklenen', 'eski_ana_ort', 'eski', 'yeni_ana_ort', 'yeni_kapi_a', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999',
+               'kod_kume_px', 'kume_esik', 'eski_kume_px', 'yeni_kume_px', 'kod', 'yeni']
 
 
 def tum78(pod78):
@@ -59,6 +70,16 @@ def satir(o, dizin):
         for s in ('ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'kume_px', 'kume_esik', 'kalinlik', 'ham_ana_ort', 'ham_dis_ort'):
             r[s] = k.get(s, 'yok')
         r['a_PASS'] = {True: 'PASS', False: 'FAIL'}.get(k.get('PASS'), 'yok')
+        for s in ('kaynak', 'sebep', 'kod_ort_R', 'kod_ort_G', 'kod_ort_B', 'kod_p999', 'kod_kume_px'):
+            r[s] = k.get(s, 'yok')
+        r['a_png_PASS'] = PF.get(k.get('a_png_PASS'), 'yok'); r['kod_PASS'] = PF.get(k.get('kod_PASS'), 'yok')
+        j = k.get('jpeg_a')
+        if isinstance(j, dict):
+            for s in ('ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'kume_px'):
+                r[f'jpeg_{s}'] = j.get(s, 'yok')
+            r['jpeg_a_PASS'] = PF.get(j.get('PASS'), 'yok')
+        if isinstance(k.get('sure_sn'), dict):
+            r['kapi_a_sure_sn'] = k['sure_sn'].get('toplam', 'yok')
     if isinstance(t, dict) and isinstance(t.get('bolge'), dict):
         b = t['bolge']
         for ad in ('sembol', 'kenar', 'zemin'):
@@ -76,8 +97,38 @@ def satir(o, dizin):
             r['tani_fark'] = round(float(r['tani_ana_ort']) - float(r['ana_ort']), 4)
         except (TypeError, ValueError):
             pass
+        try:
+            r['tani_fark_jpeg'] = round(float(r['tani_ana_ort']) - float(r['jpeg_ana_ort']), 4)
+        except (TypeError, ValueError):
+            pass
     r['durum'] = 'tam' if isinstance(k, dict) and isinstance(t, dict) else ('yok' if k is None and t is None else 'kismi')
     return r
+
+
+def kusur_ozet(dizin, csv_yol):
+    """KUSUR_<ad>.json (kapi_a_kusur.py) -> kusur x cift satirlari; dosya yoksa 0 doner, CSV yazilmaz."""
+    S = []
+    for ad in sorted(os.listdir(dizin)) if os.path.isdir(dizin) else []:
+        if not (ad.startswith('KUSUR_') and ad.endswith('.json')):
+            continue
+        k = _oku(os.path.join(dizin, ad)) or {}
+        for ku, v in (k.get('kusurlar') or {}).items():
+            e, y = v.get('eski') or {}, v.get('yeni') or {}
+            S.append(dict(cift=k.get('cift', ad[6:-5]), kusur=ku, beklenen=json.dumps(v.get('beklenen'), sort_keys=True, separators=(',', ':')),
+                          eski_ana_ort=e.get('ana_ort', 'yok'), eski=PF.get(e.get('PASS'), 'yok'), yeni_ana_ort=y.get('ana_ort', 'yok'),
+                          yeni_kapi_a=PF.get(y.get('a_png_PASS'), 'yok'), kod_ort_R=y.get('kod_ort_R', 'yok'), kod_ort_G=y.get('kod_ort_G', 'yok'),
+                          kod_ort_B=y.get('kod_ort_B', 'yok'), kod_p999=y.get('kod_p999', 'yok'), kod_kume_px=y.get('kod_kume_px', 'yok'),
+                          kume_esik=y.get('kume_esik', 'yok'), eski_kume_px=e.get('kume_px', 'yok'), yeni_kume_px=y.get('kume_px', 'yok'),
+                          kod=PF.get(y.get('kod_PASS'), 'yok'), yeni=PF.get(y.get('PASS'), 'yok')))
+    if not S:
+        return 0
+    with open(csv_yol, 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, fieldnames=KUSUR_SUTUN); w.writeheader(); w.writerows(S)
+    print(f'KUSUR_SAY {len(S)} satir')
+    print('KUSUR_CSV_BAS')
+    print(open(csv_yol, encoding='utf-8').read().rstrip('\n'))
+    print('KUSUR_CSV_SON')
+    return len(S)
 
 
 def ozet(plan_v, dizin, csv_yol):
@@ -89,6 +140,7 @@ def ozet(plan_v, dizin, csv_yol):
     print('OZET_CSV_BAS')
     print(open(csv_yol, encoding='utf-8').read().rstrip('\n'))
     print('OZET_CSV_SON')
+    kusur_ozet(dizin, os.path.join(os.path.dirname(csv_yol) or '.', 'KUSUR_OZET.csv'))
     return tam
 
 

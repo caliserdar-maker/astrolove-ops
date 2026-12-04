@@ -489,7 +489,8 @@ jobs:
           M=$(printf %s 'Two Signs, One Story' | base64)
           /home/claude/blender/venv/bin/python /home/claude/blender/siparis_uret.py "$CIFT" "$I1" "$I2" "$M" "/tmp/k/${CIFT}_ana.png" /tmp/is > /tmp/uret.log 2>&1 || { tail -30 /tmp/uret.log; exit 1; }
           KRC=0
-          REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json "_o/dal/KAPI_${VAD}.json" > /tmp/kapi.log 2>&1 || KRC=1
+          ZM=(); [ -x /usr/bin/time ] && ZM=(/usr/bin/time -v -o /tmp/kapi_zaman.txt)   # 4 Ara Kapi-A-3A: siparis_kapi tepe RSS + sure (yalniz olcum)
+          REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz "${ZM[@]}" /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json "_o/dal/KAPI_${VAD}.json" > /tmp/kapi.log 2>&1 || KRC=1
           echo "siparis_kapi cikis $KRC (tani: FAIL beklenebilir)"
           if [ "$TUM" = 1 ]; then
             # TUM78 (kapi a olcumu): isi haritasi + GOZ yalniz hd=1 ve kapi a FAIL ciftte, _o/gorsel -> YALNIZ Drive (artifact ve dal YOK)
@@ -505,7 +506,27 @@ jobs:
             rclone copy _o/dal "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q
             if [ -n "$(ls -A _o/gorsel)" ]; then rclone copy _o/gorsel "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q; fi
             if [ ! -s "_o/dal/KAPI_${VAD}.json" ]; then tail -15 /tmp/kapi.log; echo "::error::KAPI json yazilmadi (siparis_kapi cikis $KRC)"; exit 1; fi
-            python3 -c "import json,sys; k=json.load(open(sys.argv[1])); print('KAPI_A', json.dumps(k.get('a'), default=str)[:400])" "_o/dal/KAPI_${VAD}.json"
+            python3 -c "import json,sys; k=json.load(open(sys.argv[1])); print('KAPI_A', json.dumps(k.get('a'), default=str))" "_o/dal/KAPI_${VAD}.json"
+            # 4 Ara Kapi-A-3A (KARARLAR_20261204_186 / _187): ana kopya sha256, kapi a kaynagi PNG boyu ve yazim suresi, siparis_kapi tepe RSS / sure
+            B12=$(echo "$CIFT" | tr '_' '\n' | sed 's/.*/\L&/;s/^./\u&/' | paste -sd_)
+            echo "ANA_KOPYA_SHA256 ${VAD} $(sha256sum "/tmp/is/AstroLoveArt_${B12}.jpg" | cut -d' ' -f1)"
+            if [ "$HALKA_DUZELT" = 1 ]; then echo "KAPI_A_PNG ${VAD} $(stat -c %s "/tmp/is/son/${CIFT}/${CIFT}_7200x10800_REF.png" 2>/dev/null || echo yok) bayt"
+              grep -a 'kapi a kaynagi PNG' /tmp/uret.log | head -1 || echo "KAPI_A_PNG yazim suresi log satiri yok (uret.log kesik)"; fi
+            if [ -s /tmp/kapi_zaman.txt ]; then echo "KAPI_ZAMAN ${VAD} $(grep -E 'Maximum resident set size|Elapsed \(wall clock\)' /tmp/kapi_zaman.txt | tr -s ' \t' ' ' | paste -sd'|')"; fi
+            # KUSUR DENEMESI (ayni kosu, ek dispatch / ek matris ogesi YOK): yalniz 3 kalibrasyon cifti hd=1; uretimdeki renk_uyum'a kanca yok
+            KUS=0
+            if [ "$HALKA_DUZELT" = 1 ]; then
+              case "$VAD" in
+                LEO_LEO_HD1|CANCER_LEO_HD1|ARIES_ARIES_HD1)
+                  REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python scripts/galeri_yeni_altin/kapi_a_kusur.py --is /tmp/is \
+                    --ref /tmp/ref/${CIFT}_7200x10800.jpg --kapi "_o/dal/KAPI_${VAD}.json" --tani "_o/dal/TANI_${VAD}.json" --json "_o/dal/KUSUR_${VAD}.json" \
+                    --isi "_o/gorsel/KUSUR_ISI_${VAD}" --motor /home/claude/blender || { KUS=1; echo "::error::kusur denemesi cokti (${VAD})"; }
+                  rclone copy _o/dal "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" --include "KUSUR_*.json" -q
+                  if [ -n "$(ls -A _o/gorsel)" ]; then rclone copy _o/gorsel "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" --include "KUSUR_ISI_*" -q; fi
+                  ;;
+              esac
+            fi
+            [ "$KUS" = 0 ] || exit 1
           else
           /home/claude/blender/venv/bin/python scripts/galeri_yeni_altin/noname_tani.py --is /tmp/is --ref /tmp/ref/${CIFT}_7200x10800.jpg \
             --json "_o/dal/TANI_${VAD}.json" --isi "_o/dal/ISI_${VAD}.png" --onizle "_o/dal/GOZ_${VAD}"
@@ -989,6 +1010,7 @@ jobs:
             if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
               export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"; fi; fi
           rclone copyto _t/OZET.csv "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/OZET.csv"
+          if [ -s _t/KUSUR_OZET.csv ]; then rclone copyto _t/KUSUR_OZET.csv "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/KUSUR_OZET.csv"; fi
           echo "Drive: OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/OZET.csv"
           # Drive ayni adli klasoru es zamanli yazimda ikileyebilir (inceleme bulgu 2): say, 1 degilse uyar (OZET verisi artifact'tan, tam)
           KS=$( (rclone lsf "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI" --dirs-only || true) | { grep -cx "${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/" || true; })
