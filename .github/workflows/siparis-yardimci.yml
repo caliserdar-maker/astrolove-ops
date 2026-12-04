@@ -28,12 +28,13 @@ on:
       renk: {description: "siparis_v2 / pw_ornek / sahte_ornek: MIDNIGHT_BLUE | PURE_WHITE (4 Ara; PURE_WHITE yalniz baski: Print | Personalized Print; Etsy Color ile ayni olmali)", required: false, default: "MIDNIGHT_BLUE"}
       isim_duzen: {description: "siparis_v2: bos = bugunku | A = isim yazisi yok, ogeler yerinde | B = isim yazisi yok, sembol sonsuz sembol tek satir (Serdar 2 Ara, KARARLAR_20261202_137); yalniz Digital, No Names", required: false, default: ""}
       senaryo: {description: "YALNIZ sahte_ornek (4 Ara, O2): data/pod/sahte_senaryo.json kimligi (or. C04); baska modda ya da receipt ile verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
+      kusur: {description: "YALNIZ sahte_ornek + MIDNIGHT_BLUE (4 Ara, O2): data/pod/sahte_kusur.json kimligi (or. A2); uretilen dosyaya Kapilar oncesi uygulanir; baska modda ya da receipt ile verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
 jobs:
   halka_ornek:
     # SAHTE ISIMLI ornek (19 Kas, GOREV HALKA_KALICI E; Serdar'in gozu icin): d2b414ee + halka_yama (bindir.sh, HALKA_DUZELT=1), CANCER_LEO MB
     # 11x14. Uretim kapilari (siparis_kapi) b, d, h ve halka kapisi (baski + onizleme, --kaynak) PASS olmali; degilse dosya yazilmaz (DUR).
     # Drive OFIS DENEME'ye: baski, onizleme, tam cozunurluklu ve onizleme olcekli mavi kontrol goruntusu, KAPI.json, HALKA_KAPI json. Etsy YOK.
-    if: ${{ inputs.mod == 'halka_ornek' && inputs.senaryo == '' }}
+    if: ${{ inputs.mod == 'halka_ornek' && inputs.senaryo == '' && inputs.kusur == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env: {CIFT: "CANCER_LEO", OLCU: "11x14", RENK: "MIDNIGHT_BLUE", TESLIM_TUR: "baski"}
@@ -107,7 +108,7 @@ jobs:
     # SAHTE ISIMLI esik olcumu (19 Kas, GOREV_CEO_DENETIM_HALKA_KALICI C+D): d2b414ee + halka_yama (HALKA_DUZELT=1), 3 cift 11x14 ve bir
     # tum-olculer provasi (OLCU_HEPSI). Her ciktida halka_kapi (baski, onizleme; --kaynak = kodlama oncesi _REF.png) + kaynagin mutlak bandi.
     # Drive'a (OFIS DENEME) yalniz sahte dosyalar ve sayi. Etsy / musteri verisi YOK.
-    if: ${{ inputs.mod == 'halka_olcum' && inputs.senaryo == '' }}
+    if: ${{ inputs.mod == 'halka_olcum' && inputs.senaryo == '' && inputs.kusur == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -193,15 +194,15 @@ jobs:
       - if: always()
         run: rm -rf /tmp/is /tmp/k /tmp/ref /tmp/o /tmp/hepsi ~/.config/rclone
   o2_girdi_kapisi:
-    # 4 Ara 2026 (O2): senaryo girdisi siparis_v2 / pw_ornek / sahte_ornek disindaki bir modla verilirse o modun isi ATLANIR (if satirlari)
+    # 4 Ara 2026 (O2): senaryo / kusur girdisi siparis_v2 / pw_ornek / sahte_ornek disindaki bir modla verilirse o modun isi ATLANIR (if satirlari)
     # ve bu is kosuyu FAIL bitirir (sessiz gecis yok). siparis_v2 ailesinde denetim siparis_v2 isinin ilk adimindadir.
-    if: ${{ inputs.senaryo != '' && inputs.mod != 'siparis_v2' && inputs.mod != 'pw_ornek' && inputs.mod != 'sahte_ornek' }}
+    if: ${{ (inputs.senaryo != '' || inputs.kusur != '') && inputs.mod != 'siparis_v2' && inputs.mod != 'pw_ornek' && inputs.mod != 'sahte_ornek' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: senaryo yanlis modda
+      - name: senaryo / kusur yanlis modda
         run: |
-          echo "::error::senaryo yalniz mod=sahte_ornek"
+          echo "::error::senaryo / kusur yalniz mod=sahte_ornek"
           exit 1
   siparis_v2:
     # GERCEK SIPARIS V2 (REAL GO V2, Merkez 19 Kas 00:36 TR, Serdar "1"): yalniz MB baski, d2b414ee motor_gpt + halka_yama (HALKA_DUZELT=1).
@@ -214,21 +215,30 @@ jobs:
     env: {HALKA_DUZELT: "1"}                                            # 21 Kas: is duzeyinde (Uret + Kapilar ayni; Kapilar g siniri TESLIM_TUR ile)
     steps:
       - uses: actions/checkout@v4
-      - name: O2 senaryo mod kapisi (rclone, gizli anahtar ve Drive okumasindan ONCE)
-        # 4 Ara 2026 (O2; plan K2 ek esigi): senaryo girdisi YALNIZ mod=sahte_ornek ve receipt BOSKEN; aksi halde hicbir indirme / okuma
-        # olmadan exit 1. Kimlik data/pod/sahte_senaryo.json'da olmali. Gecerliyse SENARYO ortama yazilir (sahte_ornek_girdi.py okur).
-        env: {MOD: "${{ inputs.mod }}", SEN: "${{ inputs.senaryo }}"}
+      - name: O2 senaryo / kusur mod kapisi (rclone, gizli anahtar ve Drive okumasindan ONCE)
+        # 4 Ara 2026 (O2; plan K2 ek esigi): senaryo / kusur girdisi YALNIZ mod=sahte_ornek ve receipt BOSKEN; aksi halde hicbir indirme / okuma
+        # olmadan exit 1. Kimlik katalogda olmali (data/pod/sahte_senaryo.json, sahte_kusur.json). Kusur yalniz MIDNIGHT_BLUE (siparis_kapi yolu;
+        # PW kapisi farkli) ve katalogdaki gerekli senaryo ile. Gecerliyse SENARYO / KUSUR ortama yazilir.
+        env: {MOD: "${{ inputs.mod }}", SEN: "${{ inputs.senaryo }}", KUS: "${{ inputs.kusur }}", RK: "${{ inputs.renk }}"}
         run: |
           set -euo pipefail
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
-          [ -n "${SEN:-}" ] || { echo "senaryo yok"; exit 0; }
-          [ "${MOD:-}" = "sahte_ornek" ] || { echo "::error::senaryo yalniz mod=sahte_ornek"; exit 1; }
-          [ -z "$RC_" ] || { echo "::error::senaryo ile receipt verilmez (sahte veri)"; exit 1; }
-          [[ "$SEN" =~ ^[A-Z][A-Z0-9]{1,5}[a-z]?$ ]] || { echo "::error::senaryo kimligi gecersiz"; exit 1; }
-          jq -e --arg k "$SEN" '.senaryolar | has($k)' data/pod/sahte_senaryo.json > /dev/null || { echo "::error::senaryo katalogda yok"; exit 1; }
-          echo "SENARYO=$SEN" >> "$GITHUB_ENV"; echo "senaryo $SEN"
-      - uses: actions/checkout@v4
-        with: { ref: "d2b414ee270ec029bd5abcef4a6535414ae7d1e1", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+          if [ -z "${SEN:-}" ] && [ -z "${KUS:-}" ]; then echo "senaryo / kusur yok"; exit 0; fi
+          [ "${MOD:-}" = "sahte_ornek" ] || { echo "::error::senaryo / kusur yalniz mod=sahte_ornek"; exit 1; }
+          [ -z "$RC_" ] || { echo "::error::senaryo / kusur ile receipt verilmez (sahte veri)"; exit 1; }
+          if [ -n "${SEN:-}" ]; then
+            [[ "$SEN" =~ ^[A-Z][A-Z0-9]{1,5}[a-z]?$ ]] || { echo "::error::senaryo kimligi gecersiz"; exit 1; }
+            jq -e --arg k "$SEN" '.senaryolar | has($k)' data/pod/sahte_senaryo.json > /dev/null || { echo "::error::senaryo katalogda yok"; exit 1; }
+          fi
+          if [ -n "${KUS:-}" ]; then
+            [[ "$KUS" =~ ^[A-Z]{1,2}[0-9]{1,2}$ ]] || { echo "::error::kusur kimligi gecersiz"; exit 1; }
+            jq -e --arg k "$KUS" '.kusurlar | has($k)' data/pod/sahte_kusur.json > /dev/null || { echo "::error::kusur katalogda yok"; exit 1; }
+            [ "${RK:-}" = "MIDNIGHT_BLUE" ] || { echo "::error::kusur yalniz MIDNIGHT_BLUE"; exit 1; }
+            GS=$(jq -r --arg k "$KUS" '.kusurlar[$k].gerekli.senaryo // empty' data/pod/sahte_kusur.json)
+            [ -z "$GS" ] || [ "$GS" = "${SEN:-}" ] || { echo "::error::kusur $KUS senaryo $GS ister"; exit 1; }
+          fi
+          if [ -n "${SEN:-}" ]; then echo "SENARYO=$SEN" >> "$GITHUB_ENV"; echo "senaryo $SEN"; fi   # yazim TUM denetimlerden sonra
+          if [ -n "${KUS:-}" ]; then echo "KUSUR=$KUS" >> "$GITHUB_ENV"; echo "kusur $KUS"; fi
       - name: rclone (motor SISTEM python3 ile, uretimle ayni)
         run: |
           set -euo pipefail
@@ -331,6 +341,21 @@ jobs:
             /home/claude/blender/venv/bin/python /home/claude/blender/siparis_uret.py "$(jq -r .cift $I)" "$(jq -r .isim1 $I)" "$(jq -r .isim2 $I)" "$(jq -r .mesaj_b64 $I)" "/tmp/k/${CIFT}_ana.png" /tmp/is > /tmp/g/uret.log 2>&1 || { echo "::error::uretim FAIL (log gizli, yalniz son satir sayisi)"; wc -l < /tmp/g/uret.log; exit 1; }
           fi
           echo "uretim tamam"
+      - name: O2 kusur uygula (yalniz sahte_ornek; Uret ile Kapilar arasi)
+        # 4 Ara 2026 (O2; plan K2): katalogdaki TEK kusur uretilen dosyaya uygulanir (kusur_uygula.py; tohum sabit); kapilar degismez. Kusurlu
+        # kosunun ciktisi Kapilar FAIL ile yalniz TEMP yoluna ve yalniz olcum JSON'u olarak gider (asagidaki yazim adimi degismedi).
+        if: ${{ env.KUSUR }}
+        env: {MOD: "${{ inputs.mod }}"}
+        run: |
+          set -euo pipefail
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          [ "${MOD:-}" = "sahte_ornek" ] || { echo "::error::kusur yalniz mod=sahte_ornek"; exit 1; }
+          [ -z "$RC_" ] || { echo "::error::kusur ile receipt verilmez"; exit 1; }
+          [ -n "${KUSUR:-}" ] && [ "${RENK:-}" = "MIDNIGHT_BLUE" ] || { echo "::error::kusur / renk"; exit 1; }
+          RA=(); [ ! -s "/tmp/k/${CIFT}_std_alfa.npz" ] || RA=(--ref-alfa "/tmp/k/${CIFT}_std_alfa.npz")
+          /home/claude/blender/venv/bin/python scripts/siparis_onizle/kusur_uygula.py /tmp/is "$KUSUR" --ref "/tmp/ref/${CIFT}_7200x10800.jpg" "${RA[@]}" > /tmp/g/kusur.log 2>&1 || { echo "::error::kusur uygulanamadi"; tail -3 /tmp/g/kusur.log | cut -c1-300; exit 1; }
+          grep -E '^KUSUR ' /tmp/g/kusur.log | cut -c1-600
+          echo "::notice title=KUSUR::$KUSUR uygulandi (kapilar FAIL beklenir; K00 kontrol PASS beklenir)"
       - name: Kapilar
         env: {HALKA_KAPI_ATLA: "${{ vars.HALKA_KAPI_ATLA }}"}
         run: |
@@ -438,7 +463,7 @@ jobs:
     # SAHTE ISIMLI dijital kodlama olcumu (21 Kas, GOREV_CEO_DENETIM_SIPARIS_HATTI_DIJITAL madde 1): d2b414ee + halka_yama (HALKA_DUZELT=1),
     # OLCU_HEPSI ile matristeki olculerin kodlama oncesi kaynaklari (_REF.png), sonra dijital_kodlama_olc.py: her olcude 20 MB altina giren ilk
     # kodlama + halka_kapi (baski; kodlama bandi 0.020, tavan 0.10; GEVSETILMEZ). Drive'a (hedef: OFIS olcum klasoru) yalniz JSON. Etsy YOK.
-    if: ${{ inputs.mod == 'dijital_olcum' && inputs.senaryo == '' }}
+    if: ${{ inputs.mod == 'dijital_olcum' && inputs.senaryo == '' && inputs.kusur == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -504,7 +529,7 @@ jobs:
     # SALT OKUMA teshis (21 Kas, Merkez 23:1x TR; kapi DEGISMEZ): YALNIZ SAHTE siparis (receipt 900000000N) V2_<uretim_kosu> klasorundeki teslim
     # dosyasinda kirmizi_teshis.py (kume basina alan, tum piksellerde en parlak R, ogeye uzaklik, maske, yakin altin benzeri ton araligi, surum A/B
     # karari). Cikti KIRMIZI_TESHIS.json ayni sahte klasore. Etsy / musteri verisi YOK.
-    if: ${{ inputs.mod == 'kirmizi_teshis' && inputs.senaryo == '' }}
+    if: ${{ inputs.mod == 'kirmizi_teshis' && inputs.senaryo == '' && inputs.kusur == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -550,7 +575,7 @@ jobs:
     # SALT OLCUM (22 Kas, Merkez 10:3x TR; kapi DEGISMEZ): SAHTE isimli BASKI uretimi (d2b414ee + halka_yama, HALKA_DUZELT=1, TESLIM_TUR=baski)
     # ve kirmizi_teshis.py hem kodlama oncesi kaynakta (son/<CIFT>_teslim_REF.png) hem teslim JPG'de: ton < 8 kumeleri sanattan mi kodlamadan mi.
     # Cikti yalniz JSON (hedef: OFIS olcum klasoru). Etsy / musteri verisi / tedarikci YOK.
-    if: ${{ inputs.mod == 'kirmizi_kaynak' && inputs.senaryo == '' }}
+    if: ${{ inputs.mod == 'kirmizi_kaynak' && inputs.senaryo == '' && inputs.kusur == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -618,7 +643,7 @@ jobs:
 
   gizli_kontrol:
     # 19 Kas (GOREV HALKA_KALICI_2 B): ozel kosudan ONCE sir varlik kontrolu. YALNIZ var / yok basilir, deger ASLA. Drive / Etsy / siparis YOK.
-    if: ${{ inputs.mod == 'gizli_kontrol' && inputs.senaryo == '' }}
+    if: ${{ inputs.mod == 'gizli_kontrol' && inputs.senaryo == '' && inputs.kusur == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -637,7 +662,7 @@ jobs:
           v S1 SIPARIS_IZ_ANAHTARI; v S2 RCLONE_CONF_B64; v S3 GOOGLE_CLIENT_SECRET; v S4 GDRIVE_ROOT; v S5 GDRIVE_ROOT_ID; v S6 GDRIVE_ROOT_FOLDER_ID; v S7 SIPARIS_IZ_ANAHTAR
           if [ -n "$S1" ] && [ "$S1" = "$S3" ]; then echo "SIPARIS_IZ_ANAHTARI GOOGLE_CLIENT_SECRET ile AYNI: evet (yeniden kullanilmis sir)"; else echo "SIPARIS_IZ_ANAHTARI GOOGLE_CLIENT_SECRET ile ayni: hayir"; fi
   kosu_sil:
-    if: ${{ inputs.mod == 'kosu_sil' && inputs.senaryo == '' }}
+    if: ${{ inputs.mod == 'kosu_sil' && inputs.senaryo == '' && inputs.kusur == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
