@@ -151,11 +151,12 @@ jobs:
           IL: ${{ inputs.ilanlar }}
           TK: ${{ inputs.tek_ilan }}
           AI: ${{ inputs.azami_ilan }}
+          PO: ${{ inputs.pilot_onay }}
         run: |
           set +e -o pipefail
           args=(--yedek-dir _in/yedek --dosya-dir _in/dosya --ilanlar "$IL" --out _out --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60)
           [ -n "$TK" ] && args+=(--tek "$TK")
-          [ -f _work/PILOT_RAPOR.json ] && args+=(--pilot-rapor _work/PILOT_RAPOR.json)
+          [ -f _work/PILOT_RAPOR.json ] && args+=(--pilot-rapor _work/PILOT_RAPOR.json --pilot-onay "$PO")
           if [ "$KURU" = true ]; then args+=(--kuru)
           else args+=(--confirm GALERI_API --plan _work/PLAN_GALERI_API.json --plan-damga "$PD" --azami-ilan "${AI:-0}"); fi
           python3 scripts/galeri_yeni_altin/galeri_api.py "${args[@]}" 2>&1 | tee _work/kosu.log

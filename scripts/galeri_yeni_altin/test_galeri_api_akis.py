@@ -81,7 +81,11 @@ def adimlar(yml):
     return out
 
 
+_DIZIN = []
+
+
 def kur(tmp):
+    _DIZIN.append(tmp)
     b = tmp / "bin"; b.mkdir()
     (b / "rclone").write_text(SAHTE_RCLONE)
     for ad in ("curl", "gh", "wget"):
@@ -227,9 +231,9 @@ def main():
     kontrol("betik adimi: set +e -o pipefail + PIPESTATUS", kos_metin.startswith("set +e -o pipefail") and "PIPESTATUS[0]" in kos_metin)
     for ad, env, kod, bek_arg in (
         ("kuru", dict(KURU="true", PD="", IL=IL, TK="", AI="0", KILIT_T0="1700000000"), 0, ["--t0", "1700000000", "--azami-dk", "60", "--kuru"]),
-        ("yazim (pilotlu)", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="", AI="3", KILIT_T0="1700000000"), 1,
+        ("yazim (pilotlu)", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="", AI="3", KILIT_T0="1700000000", PO="333"), 1,
          ["--confirm", "GALERI_API", "--plan", "_work/PLAN_GALERI_API.json", "--plan-damga", "444_0123456789ab", "--azami-ilan", "3",
-          "--pilot-rapor", "_work/PILOT_RAPOR.json"]),
+          "--pilot-rapor", "_work/PILOT_RAPOR.json", "--pilot-onay", "333"]),
         ("yazim tek ilan", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="9200000002", AI="0", KILIT_T0="1700000000"), 0,
          ["--tek", "9200000002", "--confirm"]),
     ):
@@ -278,4 +282,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        rc = main()
+    finally:
+        for d in _DIZIN:
+            shutil.rmtree(d, ignore_errors=True)
+    sys.exit(rc)
