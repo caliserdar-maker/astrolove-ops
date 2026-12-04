@@ -3,9 +3,10 @@
 (salt okuma, musteri verisi YOK: ilan secenekleri ve kisisellestirme alan adlari) -> data/pod/etsy_varyasyon_adlari.json.
 Aile basina AYNEN (harf, bosluk, buyuk/kucuk) Format / Color / Size degerleri, ham ozellik adlari, kisisellestirme alan adlari,
 (Format, Color, Size) uclusu; poster icin cift basina alan adlari (pod78_ids.csv: listing_id -> cift). Ilan no ve SKU yazilmaz.
-Kapilar (cikis 1, dosya yazilmaz): girdi adi ENVANTER.csv degil (yarim kosu ENVANTER_YARIM.csv yazar), satir yok, sutun eksik,
+Kapilar (cikis 1, dosya yazilmaz): girdi adi ENVANTER.csv degil (yarim kosu ENVANTER_YARIM.csv yazar), ayni kosunun ENVANTER_OZET.json'u
+tam=true degil ya da satir / ilan sayisi CSV ile tutmuyor (inceleme E ORTA 5: kesik dosya), satir yok, sutun eksik,
 poster ilan sayisi pod78_ids.csv'den farkli, poster ilani pod78_ids.csv'de yok, poster Format / Color / Size / alan / uclu bos.
-Kullanim: varyasyon_adlari_kur.py ENVANTER.csv KAYNAK_NOTU [CIKTI_JSON]"""
+Kullanim: varyasyon_adlari_kur.py ENVANTER.csv ENVANTER_OZET.json KAYNAK_NOTU [CIKTI_JSON]"""
 import csv
 import json
 import re
@@ -71,13 +72,23 @@ def kur(satirlar, kaynak, ilanlar):
     return v
 
 
+def ozet_kapisi(oz, satirlar):
+    if oz.get("tam") is not True:
+        raise Hata("ENVANTER_OZET tam degil")
+    ilan = len({r.get("listing_id") for r in satirlar})
+    if oz.get("satir") != len(satirlar) or oz.get("ilan") != ilan:
+        raise Hata(f"ENVANTER_OZET satir / ilan {oz.get('satir')} / {oz.get('ilan')}, CSV {len(satirlar)} / {ilan}")
+
+
 def main(a):
-    yol, kaynak = Path(a[0]), a[1]
-    cikti = Path(a[2]) if len(a) > 2 else CIKTI
+    yol, ozet, kaynak = Path(a[0]), Path(a[1]), a[2]
+    cikti = Path(a[3]) if len(a) > 3 else CIKTI
     try:
         if yol.name != "ENVANTER.csv":
             raise Hata(f"girdi adi {yol.name} (tam kosu ENVANTER.csv yazar; yarim kosu ENVANTER_YARIM.csv)")
-        v = kur(list(csv.DictReader(open(yol, encoding="utf-8"))), kaynak, ilan_ciftleri())
+        satirlar = list(csv.DictReader(open(yol, encoding="utf-8")))
+        ozet_kapisi(json.loads(ozet.read_text(encoding="utf-8")), satirlar)
+        v = kur(satirlar, kaynak, ilan_ciftleri())
     except Hata as e:
         print(f"varyasyon_adlari_kur: DUR {e}", file=sys.stderr)
         return 1
