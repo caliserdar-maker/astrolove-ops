@@ -237,7 +237,8 @@ def yukle(halka_rc, duzelt, renk="MIDNIGHT_BLUE"):
             (IS / f).write_text("x")
         (IS / "halka" / "HALKA_KAPI_x.json").write_text("{}"); (IS / "halka" / "KONTROL_x.jpg").write_text("x")
         metin = DRIVE.replace("/tmp/is", str(IS)); assert "/tmp/is" not in metin
-        env = {"RENK": renk, "CIFT": "CANCER_LEO", "RECEIPT": "900000001", "T_BAS": "1", "GPT_REF": "d2b414ee"}
+        env = {"RENK": renk, "CIFT": "CANCER_LEO", "RECEIPT": "900000001", "T_BAS": "1", "GPT_REF": "d2b414ee",
+               "KAPI_RC": "0"}                                  # O1 (4 Ara): KAPI_RC tanimsiz = FAIL; burada yalniz halka karari sinanir
         if halka_rc is not None:
             env["HALKA_RC"] = str(halka_rc)
         if duzelt:
