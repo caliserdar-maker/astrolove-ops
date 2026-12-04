@@ -6,7 +6,8 @@
 Sayilan: sahte rclone'un Drive'a kopyaladigi, adi "AstroLoveArt_" ile BASLAYAN dosya (K2 olcutu). Bilinen PASS + bilinen FAIL.
 
 Sahte rclone (copy / move / lsl / mkdir) filtreyi rclone belgesine gore uygular (https://rclone.org/filtering/): kurallar sirayla,
-ilk eslesen kazanir; herhangi bir --include varsa sona ortuk --exclude "**" eklenir; "/" ile baslayan desen yalniz kokte, digerleri
+ilk eslesen kazanir; rclone (fs/filter NewFilter) once tum --include'lari, sonra --exclude'lari ekler (komut satiri sirasi
+degil); herhangi bir --include varsa sona ortuk --exclude "/**" eklenir; "/" ile baslayan desen yalniz kokte, digerleri
 yolun sonundan eslesir; "*" "/" disinda her sey, "**" her sey. Bu davranis asagida belgedeki orneklerle ayrica sinanir (sahte_oz_test).
 Bilinmeyen bayrak / alt komut = sahte arac DUR (cikis 97, test FAIL). AG YOK: soket kapali, curl / gh / wget sahte (cagrilirsa FAIL).
 Kullanim: python3 scripts/siparis_dijital/test_o1_drive_adimi.py -> SONUC n/n PASS (cikis 1 = FAIL)."""
@@ -58,20 +59,20 @@ def secilir(rel, kurallar):
 a = sys.argv[1:]
 if not a: dur('arguman yok')
 alt, a = a[0], a[1:]
-poz, kurallar, derinlik, inc = [], [], None, False
+poz, inc_k, exc_k, derinlik = [], [], [], None
 DEGERLI = {'--transfers', '--drive-chunk-size', '--stats'}
 BAYRAK = {'-q', '-v', '--stats-one-line'}
 i = 0
 while i < len(a):
     x = a[i]
     if x in ('--include', '--exclude'):
-        kurallar.append(('+' if x == '--include' else '-', desen(a[i + 1]))); inc |= x == '--include'; i += 2
+        (inc_k if x == '--include' else exc_k).append(desen(a[i + 1])); i += 2
     elif x == '--max-depth': derinlik = int(a[i + 1]); i += 2
     elif x in DEGERLI: i += 2
     elif x in BAYRAK: i += 1
     elif x.startswith('-'): dur('bilinmeyen bayrak ' + x)
     else: poz.append(x); i += 1
-if inc: kurallar.append(('-', desen('**')))
+kurallar = [('+', r) for r in inc_k] + [('-', r) for r in exc_k] + ([('-', desen('/**'))] if inc_k else [])
 if alt in ('copy', 'move', 'sync'):
     if len(poz) != 2: dur('copy/move iki yol ister')
     src, dst = poz
@@ -147,6 +148,8 @@ def sahte_oz_test(d):
     k('sahte: include varsa ortuk exclude **', c('--include', 'x.pdf') == ['x.pdf'], c('--include', 'x.pdf'))
     k('sahte: --max-depth 1 alt klasoru almaz', c('--max-depth', '1', '--include', 'KAPI.json', '--exclude', '"*"') == ['KAPI.json'])
     k('sahte: filtresiz hepsi', len(c()) == 6, c())
+    k('sahte: --exclude once yazilsa da include once islenir (rclone)', c('--exclude', '"*.json"', '--include', 'KAPI.json')
+      == ['KAPI.json', 'alt/KAPI.json'], c('--exclude', '"*.json"', '--include', 'KAPI.json'))
     r, s, _, _ = kos(f'rclone copy {src} uzak: --bilinmeyen\n', d, {}, d)
     k('sahte: bilinmeyen bayrak DUR', r.returncode != 0 and any(x[0] == 'DUR' for x in s), r.returncode)
 
@@ -257,6 +260,7 @@ def y3(d):
     durumlar = [
         ('rc=1 (kapi FAIL)', PDF, G0, dict(PDF_RC='1'), False),
         ('rc=1 tek JPG', JPG, G0, dict(PDF_RC='1'), False),
+        ('rc=1 ama OZET gecti=true (rc kilidi tek basina)', PDF, G1, dict(PDF_RC='1'), False),
         ('rc bos (kapi sonucu yok)', PDF, None, dict(PDF_RC=''), False),
         ('rc tanimsiz', PDF, None, dict(), False),
         ('rc=0 ama OZET.json yok', PDF, None, dict(PDF_RC='0'), False),
