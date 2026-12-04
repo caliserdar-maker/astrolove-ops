@@ -102,13 +102,13 @@ GITHUB_SAHTE = {"run_id": "1", "run_number": "1", "run_attempt": "1", "repositor
 SAHTE_SIR = "sahte-sir-degeri-0123456789"                             # sir kurali dolu VE bos sirla kosar (KARARLAR_20261204_227)
 SAHTE_OKUMA = "OKUMA_2/\nOKUMA_10/\nOKUMA_9/"                         # sahte rclone lsf: en yeni (sort -V) OKUMA_10; yml baskasini kopyalarsa ret
 IZINLI_YAZIM = {                                                       # girdi adimi DISINDA GITHUB_ENV / GITHUB_OUTPUT / GITHUB_PATH / BASH_ENV izinli satirlar (birebir)
-    'echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:205
-    'grep -qE \'^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\\S\' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi',   # siparis-yardimci.yml:220
-    'echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister',   # siparis-yardimci.yml:340
-    'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:351
+    'echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:208
+    'grep -qE \'^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\\S\' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi',   # siparis-yardimci.yml:223
+    'echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister',   # siparis-yardimci.yml:346
+    'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:357
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "ee5c76dfd5bdd64527b336161a21742d81fd1bf2cdc74feb5bc5decd32b34283"   # siparis_v2 isinin tamami (dondurma_ozeti); O4, KARARLAR_232; main d85d7a48 + #78
+ONAYLI_OZET = "2c888233ceb50592b6708785c85c7899fa87bf3edc154f60d18f5719e5abfa20"   # siparis_v2 isinin tamami (dondurma_ozeti); O4 E, KARARLAR_232 / _239; main 64bcb967 + #78 + #79 (sahte_ornek)
 _TD = Path(tempfile.mkdtemp())
 atexit.register(shutil.rmtree, _TD, True)
 _BETIK = {}
@@ -527,6 +527,8 @@ def kotu_girdiler(p, CF):
             ("bilinmeyen mod", k(PP, MB, mod="halka_ornek")),
             ("pw_ornek receipt verili", k(PP, PW, mod="pw_ornek")),
             ("pw_ornek MB", k(PP, MB, mod="pw_ornek", rcp=False)),
+            ("sahte_ornek receipt verili (#79)", k(PP, MB, mod="sahte_ornek")),
+            ("sahte_ornek PW dijital (#79)", k(PD, PW, mod="sahte_ornek", rcp=False)),
             ("bilinmeyen format", k("Personalized Gold", MB)),
             ("bilinmeyen renk", k(PP, "Neon Pink")),
             ("PW dijital", k(PD, PW)),
@@ -591,7 +593,9 @@ def farklar(veri, K, hizli=False):
           ("pw_ornek PW Personalized Print", ist_kur(PP, PW, S8, ref, ref_al, mod="pw_ornek", rcp=False), True),
           ("pw_ornek receipt verili", ist_kur(PP, PW, S8, ref, ref_al, mod="pw_ornek"), False),
           ("siparis_v2 receipt yok", ist_kur(PP, MB, S8, ref, ref_al, rcp=False), False),
-          ("bilinmeyen mod", ist_kur(PP, MB, S8, ref, ref_al, mod="halka_ornek"), False)]
+          ("bilinmeyen mod", ist_kur(PP, MB, S8, ref, ref_al, mod="halka_ornek"), False),
+          ("sahte_ornek MB Personalized Print (#79)", ist_kur(PP, MB, S8, ref, ref_al, mod="sahte_ornek", rcp=False), True),
+          ("sahte_ornek PW Personalized Print (#79)", ist_kur(PP, PW, S8, ref, ref_al, mod="sahte_ornek", rcp=False), True)]
     uclu = p.get("uclu") or []
     if hizli:
         g = {}

@@ -11,6 +11,7 @@
      Yazim (pw_ornek TEMP/TEST_PW_ORNEK_<kosu>, siparis V2_<kosu>; pw_ornek_fail FAIL -> kosu FAIL).
 Adim metninde yalniz MUTLAK yollar (/tmp/..., /home/claude/blender/venv/bin/python) test dizinine cevrilir; mantik satirlari degismez."""
 import json
+import re
 import os
 import socket
 import subprocess
@@ -210,7 +211,8 @@ with tempfile.TemporaryDirectory() as t:
 # ---------- 5) siparis-yardimci.yml siparis_v2 adimlari ----------
 YARD = yaml.safe_load((KOK / ".github/workflows/siparis-yardimci.yml").read_text())
 ISK = YARD["jobs"]["siparis_v2"]
-kontrol("is kosulu: siparis_v2 VEYA pw_ornek", ISK["if"].replace(" ", "") == "${{inputs.mod=='siparis_v2'||inputs.mod=='pw_ornek'}}", ISK["if"])
+kontrol("is kosulu: siparis_v2 VEYA pw_ornek VEYA sahte_ornek (4 Ara F)",
+        ISK["if"].replace(" ", "") == "${{inputs.mod=='siparis_v2'||inputs.mod=='pw_ornek'||inputs.mod=='sahte_ornek'}}", ISK["if"])
 GIR = (YARD.get("on") or YARD.get(True))["workflow_dispatch"]["inputs"]
 kontrol("renk girdisi var, varsayilan MIDNIGHT_BLUE; girdi sayisi <= 10 (GitHub siniri)", GIR.get("renk", {}).get("default") == "MIDNIGHT_BLUE" and len(GIR) <= 10, str(len(GIR)))
 ADIM = {s.get("name", ""): s for s in ISK["steps"]}
@@ -357,6 +359,20 @@ for ad, ism, bek in (("isim alanlari bos", ("", "", "Test message one"), '"isiml
                      ("mesaj bos", ("TESTA", "TESTB", ""), '"mesaj_dolu": false')):         # inceleme D1 DUSUK 2: No Names gibi bos kabul edilmez
     rc, out, genv, ist, _ = girdi(rk="MIDNIGHT_BLUE", color="Midnight Blue", fmt="Personalized Digital", etsy_fmt="Personalized Digital", isimler=ism)
     kontrol(f"Girdi bilinen FAIL: Personalized Digital {ad} -> cikis != 0, istek yok", rc != 0 and ist is None and bek in out, f"{rc} {out[-300:]}")
+# 4 Ara F: mod=sahte_ornek Girdi: KISISEL gercek Etsy adlarindan (sahte_ornek_girdi.py GERCEK kosar), receipt yok, Drive okunmaz
+rc, out, genv, ist, kis = girdi(rk="MIDNIGHT_BLUE", mod="sahte_ornek", receipt="", lsf="", fmt="Personalized Print", co="CANCER_LEO:11x14")
+kontrol("Girdi sahte_ornek bilinen PASS: CANCER_LEO 11x14 MB Personalized Print -> sahte KISISEL (SAHTE-HAT-ORNEK, receipt yok), istek TESTA / TESTB, TESLIM_TUR baski",
+        rc == 0 and ist and kis and kis["receipt_id"] is None and kis["kalemler"][0]["sku"] == "SAHTE-HAT-ORNEK" and ist["isim1"] == "TESTA"
+        and genv.get("TESLIM_TUR") == "baski", f"{rc} {out[-400:]}")
+rc, out, genv, ist, kis = girdi(rk="MIDNIGHT_BLUE", mod="sahte_ornek", receipt="", lsf="", fmt="Personalized Digital", co="LEO_LEO:8x10")
+kontrol("Girdi sahte_ornek bilinen PASS (D2): LEO_LEO 8x10 MB Personalized Digital -> Left / Right, TESLIM_TUR dijital",
+        rc == 0 and ist and ist["cift"] == "LEO_LEO" and genv.get("TESLIM_TUR") == "dijital", f"{rc} {out[-400:]}")
+for ad, kw, bek in (("receipt verilirse", dict(receipt="900000001"), "sahte_ornek: receipt VERILMEZ"),
+                    ("Etsy'de olmayan Format (Print)", dict(receipt="", fmt="Print"), "Etsy'de"),
+                    ("PW dijital", dict(receipt="", rk="PURE_WHITE", fmt="Personalized Digital"), "PURE_WHITE yalniz baski")):
+    a = dict(rk="MIDNIGHT_BLUE", mod="sahte_ornek", lsf="", fmt="Personalized Print", co="CANCER_LEO:11x14"); a.update(kw)
+    rc, out, genv, ist, kis = girdi(**a)
+    kontrol(f"Girdi sahte_ornek bilinen FAIL: {ad} -> cikis != 0, istek yok", rc != 0 and ist is None and bek in out, f"{rc} {out[-300:]}")
 # O3 C (4 Ara): siparis_v2 GERCEK Girdi adimi --adet-zorunlu ile; adet alani yok / 2 -> temiz FAIL (::error title=ADET::, sayi yok)
 for ad, a in (("adet alani yok (O3 oncesi okuma)", "YOK"), ("adet 2", 2), ("adet metin '1'", "1")):
     rc, out, genv, ist, _ = girdi(rk="PURE_WHITE", adet=a)
@@ -458,6 +474,13 @@ rc, out, log, yuk = yaz("pw_ornek", "", pwf_rc=1)
 kontrol("Yazim pw_ornek: pw_ornek_fail FAIL -> kosu FAIL (musteri dosyasi kopyalanmaz)", rc != 0 and "::error::kapi FAIL" in out, f"{rc} {out[-300:]}")
 rc, out, log, yuk = yaz("pw_ornek", "900000001")
 kontrol("Yazim pw_ornek: receipt verilirse DUR", rc != 0 and "pw_ornek: receipt verilmez" in out)
+# 4 Ara F: mod=sahte_ornek (gercek Etsy adlari, sahte isim): hedef TEMP/HAT_TAMAMLAMA_<TR tarih>/<kosu>, siparis klasoru DEGIL
+rc, out, log, yuk = yaz("sahte_ornek", "", renk="MIDNIGHT_BLUE", fmt="Personalized Print")
+kontrol("Yazim sahte_ornek: hedef ASTROLOVE/TEMP/HAT_TAMAMLAMA_<tarih>/1 (SIPARIS degil), pw_ornek_fail KOSMAZ, cikis 0",
+        rc == 0 and re.search(r"gdrive:ASTROLOVE/TEMP/HAT_TAMAMLAMA_20[0-9]{6}/1\b", log) is not None and "SIPARIS" not in log
+        and "pw_ornek_fail" not in log, f"{rc} {log} {out[-300:]}")
+rc, out, log, yuk = yaz("sahte_ornek", "900000001", renk="MIDNIGHT_BLUE", fmt="Personalized Print")
+kontrol("Yazim sahte_ornek: receipt verilirse DUR, yukleme yok", rc != 0 and "sahte_ornek: receipt verilmez" in out and not yuk, f"{rc} {yuk}")
 rc, out, log, yuk = yaz("siparis_v2", "900000001")
 kontrol("Yazim siparis_v2: hedef SIPARIS/<receipt>/V2_1, pw_ornek_fail KOSMAZ, cikis 0", rc == 0 and "gdrive:ASTROLOVE/SIPARIS/900000001/V2_1" in log
         and "pw_ornek_fail" not in log, f"{rc} {log}")
