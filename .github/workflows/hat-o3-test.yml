@@ -34,6 +34,7 @@ jobs:
             scripts/etsy/test_kilit_pencere.py                # E kilit penceresi
             scripts/etsy/test_kilit_bekle.py                  # E (mevcut kilit testi)
             scripts/etsy/test_etsy_kota_kilit.py              # E (api_kosular kullanicisi)
+            scripts/siparis_onizle/test_halka_notice.py       # F notice
           )
           for t in "${TESTLER[@]}"; do
             echo "== $t"

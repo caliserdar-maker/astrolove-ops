@@ -305,6 +305,7 @@ jobs:
         env: {HALKA_KAPI_ATLA: "${{ vars.HALKA_KAPI_ATLA }}"}
         run: |
           set -uo pipefail
+          echo "::notice title=REPO DEGISKENLERI::motor ref d2b414ee HALKA_KAPI_ATLA=${HALKA_KAPI_ATLA:-TANIMSIZ}"   # O3 F (plan K10): yalniz depo degiskeni
           [ -n "${RENK:-}" ] || { echo "::error::RENK bos"; exit 1; }
           KRC=0
           if [ "$RENK" = "PURE_WHITE" ]; then                                   # 4 Ara: onayli PW kapisi (siparis-giris.yml ile ayni cagri) + siparis_v2 duzeni
