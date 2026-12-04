@@ -181,8 +181,7 @@ jobs:
       - name: rclone
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash ops/scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}

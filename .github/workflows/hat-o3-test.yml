@@ -35,9 +35,25 @@ jobs:
             scripts/etsy/test_kilit_bekle.py                  # E (mevcut kilit testi)
             scripts/etsy/test_etsy_kota_kilit.py              # E (api_kosular kullanicisi)
             scripts/siparis_onizle/test_halka_notice.py       # F notice
+            scripts/ops/test_rclone_kur.py                    # G rclone sabit surum (sahte araclar)
           )
           for t in "${TESTLER[@]}"; do
             echo "== $t"
             if /tmp/v/bin/python "$t" > _t.log 2>&1; then tail -1 _t.log; else RC=1; echo "::error title=O3 TEST FAIL::$t"; tail -40 _t.log; fi
           done
           exit "$RC"
+  rclone-gercek:
+    # Ag istisnasi (yalniz CI): gercek indirme + sha256sum -c + kurulum + surum. Baska test bu iste kosmaz.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1, sparse-checkout: scripts/rclone_kur.sh, sparse-checkout-cone-mode: false }
+      - name: rclone v1.76.0 gercek indirme + SHA256 dogrulama
+        run: |
+          set -euo pipefail
+          bash scripts/rclone_kur.sh
+          [ "$(command -v rclone)" = "/usr/local/bin/rclone" ]
+          rclone version > /tmp/rv.txt
+          grep -q '^rclone v1.76.0$' /tmp/rv.txt
+          echo "rclone kurulu: $(head -1 /tmp/rv.txt)"
