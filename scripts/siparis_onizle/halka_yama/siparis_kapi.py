@@ -32,35 +32,42 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2
 def kutu(ad, pay=0):
     x, y = K[ad]; h, w = z[ad].shape; return max(0, y - pay), min(10800, y + h + pay), max(0, x - pay), min(7200, x + w + pay)
 # a)
-if REF != '-':
-    R = np.asarray(Image.open(REF).convert('RGB')).astype(np.int16)
-    y0, y1, x0, x1 = kutu('ana'); d = np.abs(P[y0:y1, x0:x1] - R[y0:y1, x0:x1]).max(2)
-    serbest = np.zeros((10800, 7200), bool)
-    for ad in ('isim1', 'isim2', 'sonsuz', 'kucuk1', 'kucuk2', 'tagline'):
-        a, b_, c_, d_ = kutu(ad, 200); serbest[a:b_, c_:d_] = True
-    if os.environ.get('REF_ALFA'):                                   # referansin oge yerleri (isim boyu degisince kayar)
-        zr = np.load(os.environ['REF_ALFA']); Kr = {str(a): (int(x), int(y)) for (x, y), a in zip(zr['_konum'], zr['_ad'])}
+if os.environ.get('HALKA_DUZELT') == '1':                              # 4 Ara 2026 Kapi-A-3A (Serdar "Evet", KARARLAR_20261204_186 / _187): kapi a
+    if REF != '-':                                                     # titresim + YCbCr kodlamasi ONCESI goruntude (renk_uyum _REF.png); formul /
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import kapi_a as _ka   # esikler AYNI; + kodlayici kontrolu (JPEG - PNG)
+        R = np.asarray(Image.open(REF).convert('RGB')).astype(np.int16)  # b, d, e, f, g, h, i ana kopya JPEG'i (P) okumaya devam eder
+        sonuc['a'] = _ka.kapi(P, _ka.png_yolu(IS, c), R, z, kutu, os.environ.get('REF_ALFA'))
+        del R
+else:
+    if REF != '-':
+        R = np.asarray(Image.open(REF).convert('RGB')).astype(np.int16)
+        y0, y1, x0, x1 = kutu('ana'); d = np.abs(P[y0:y1, x0:x1] - R[y0:y1, x0:x1]).max(2)
+        serbest = np.zeros((10800, 7200), bool)
         for ad in ('isim1', 'isim2', 'sonsuz', 'kucuk1', 'kucuk2', 'tagline'):
-            x, y = Kr[ad]; h, w = zr[ad].shape; serbest[max(0, y - 200):y + h + 200, max(0, x - 200):x + w + 200] = True
-    # yerel kontrol (ders 139): genel ortalama %0.1'den kucuk yerel kusuru kacirir. Fark > 10 piksellerinden bagli kumeler;
-    # en buyuk kume alani 0.5 * kalinlik^2'yi asarsa FAIL (kalinlik: ana alfasi mesafe donusumu ortancasi x 2).
-    am = z['ana'] > 127
-    kal = float(np.median(cv2.distanceTransform(am.astype(np.uint8), cv2.DIST_L2, 5)[am])) * 2
-    n_, _, st_, _ = cv2.connectedComponentsWithStats((d > 10).astype(np.uint8), 8)
-    en_buyuk_kume = int(st_[1:, cv2.CC_STAT_AREA].max()) if n_ > 1 else 0
-    dd = np.abs(P - R).max(2)
-    dis = dd[~serbest]
-    # 9 Eki 2026 (Serdar onayli kalibrasyon, ders 250-251): iki ORTALAMA sigma 2 bulanik fark uzerinden (piksel gurultusu / titresim /
-    # JPEG yeniden kodlamasi ayiklanir; renk kaymasi ve sekil farki kalir). Esik 0.5 AYNI. %99.9 ve yerel kume HAM piksel uzerinde, degismez.
-    db = np.zeros((10800, 7200), np.float32)
-    for ch in range(3):
-        db = np.maximum(db, np.abs(cv2.GaussianBlur((P[..., ch] - R[..., ch]).astype(np.float32), (0, 0), 2)))
-    sonuc['a'] = dict(ana_ort=round(float(db[y0:y1, x0:x1].mean()), 3), ana_p999=int(np.percentile(d, 99.9)), dis_ort=round(float(db[~serbest].mean()), 3),
-                      dis_p999=int(np.percentile(dis, 99.9)), kume_px=en_buyuk_kume, kume_esik=int(0.5 * kal * kal), kalinlik=round(kal, 1),
-                      ham_ana_ort=round(float(d.mean()), 3), ham_dis_ort=round(float(dis.mean()), 3), ortalama='sigma 2 bulanik fark')
-    del db
-    sonuc['a']['PASS'] = bool(sonuc['a']['ana_ort'] <= 0.5 and sonuc['a']['ana_p999'] <= 10 and sonuc['a']['dis_ort'] <= 0.5 and sonuc['a']['dis_p999'] <= 10
-                               and en_buyuk_kume <= sonuc['a']['kume_esik'])
+            a, b_, c_, d_ = kutu(ad, 200); serbest[a:b_, c_:d_] = True
+        if os.environ.get('REF_ALFA'):                                   # referansin oge yerleri (isim boyu degisince kayar)
+            zr = np.load(os.environ['REF_ALFA']); Kr = {str(a): (int(x), int(y)) for (x, y), a in zip(zr['_konum'], zr['_ad'])}
+            for ad in ('isim1', 'isim2', 'sonsuz', 'kucuk1', 'kucuk2', 'tagline'):
+                x, y = Kr[ad]; h, w = zr[ad].shape; serbest[max(0, y - 200):y + h + 200, max(0, x - 200):x + w + 200] = True
+        # yerel kontrol (ders 139): genel ortalama %0.1'den kucuk yerel kusuru kacirir. Fark > 10 piksellerinden bagli kumeler;
+        # en buyuk kume alani 0.5 * kalinlik^2'yi asarsa FAIL (kalinlik: ana alfasi mesafe donusumu ortancasi x 2).
+        am = z['ana'] > 127
+        kal = float(np.median(cv2.distanceTransform(am.astype(np.uint8), cv2.DIST_L2, 5)[am])) * 2
+        n_, _, st_, _ = cv2.connectedComponentsWithStats((d > 10).astype(np.uint8), 8)
+        en_buyuk_kume = int(st_[1:, cv2.CC_STAT_AREA].max()) if n_ > 1 else 0
+        dd = np.abs(P - R).max(2)
+        dis = dd[~serbest]
+        # 9 Eki 2026 (Serdar onayli kalibrasyon, ders 250-251): iki ORTALAMA sigma 2 bulanik fark uzerinden (piksel gurultusu / titresim /
+        # JPEG yeniden kodlamasi ayiklanir; renk kaymasi ve sekil farki kalir). Esik 0.5 AYNI. %99.9 ve yerel kume HAM piksel uzerinde, degismez.
+        db = np.zeros((10800, 7200), np.float32)
+        for ch in range(3):
+            db = np.maximum(db, np.abs(cv2.GaussianBlur((P[..., ch] - R[..., ch]).astype(np.float32), (0, 0), 2)))
+        sonuc['a'] = dict(ana_ort=round(float(db[y0:y1, x0:x1].mean()), 3), ana_p999=int(np.percentile(d, 99.9)), dis_ort=round(float(db[~serbest].mean()), 3),
+                          dis_p999=int(np.percentile(dis, 99.9)), kume_px=en_buyuk_kume, kume_esik=int(0.5 * kal * kal), kalinlik=round(kal, 1),
+                          ham_ana_ort=round(float(d.mean()), 3), ham_dis_ort=round(float(dis.mean()), 3), ortalama='sigma 2 bulanik fark')
+        del db
+        sonuc['a']['PASS'] = bool(sonuc['a']['ana_ort'] <= 0.5 and sonuc['a']['ana_p999'] <= 10 and sonuc['a']['dis_ort'] <= 0.5 and sonuc['a']['dis_p999'] <= 10
+                                   and en_buyuk_kume <= sonuc['a']['kume_esik'])
 # b)
 _src = open(B + 'renk_uyum.py').read()
 _ns = {}; exec('import numpy as np\n' + _src[_src.index('def de00'):_src.index('lab = lambda')], _ns)   # renk_uyum ile AYNI de00

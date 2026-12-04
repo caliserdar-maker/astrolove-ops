@@ -739,7 +739,7 @@ def main():
             r0, r1 = "yml okunamadi", str(e)[:120]
         t(f"R bilinen KOTU girdi reddedilir: {ad}", not r0 and not r1, f"kabul (sir bos {r0}, sir dolu {r1})")
     oz = dondurma_ozeti(K["yml"])
-    t("H dondurma: girdi adimi + is if / needs onayli ozetle ayni", oz == ONAYLI_OZET,
+    t("H dondurma: siparis_v2 isinin tamami + workflow env / defaults / permissions / concurrency onayli ozetle ayni", oz == ONAYLI_OZET,
       f"ozet {oz} != onayli {ONAYLI_OZET}: ozet guncellenmeli, yeniden inceleme gerekli")
     t("G bash kosularinda ag cagrisi yok (sahte arac / socket)", not ag_cagrisi(), " ".join(ag_cagrisi())[:200])
     d = _sahte_ortam()                                                 # G bilinen FAIL: sahte arac ve socket cagrisi yakalanir
