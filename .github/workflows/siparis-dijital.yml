@@ -494,16 +494,32 @@ jobs:
           ls -la out/paket out/inceleme
           exit 0
       - name: Drive (TEMP/SIPARIS_ISIM/DIJITAL/<receipt>) - musteri PDF'leri + OZET
+        env: {PDF_RC: "${{ steps.pdf.outputs.rc }}"}
         run: |
           set -euo pipefail
           H="gdrive:ASTROLOVE/TEMP/SIPARIS_ISIM/DIJITAL/$REC"
-          # MARKA ADI (1 Eki): yeni paket AstroLoveArt_*.pdf ise eski adli PDF'ler silinmez, _ESKI_AD/ altina tasinir
-          if ls out/paket/AstroLoveArt_*.pdf >/dev/null 2>&1; then
-            rclone move "$H" "$H/_ESKI_AD" --include '/AstroLove_*.pdf' || true
+          # O1 (plan 2.1, 4 Ara; ikinci kilit): musteri dosyasi yalniz PDF adimi rc=0 VE paket/OZET.json gecti=true ise yuklenir.
+          # rc bos / OZET.json yok ya da okunamaz = kapi sonucu yok = FAIL (fail-closed): yalniz OZET.* yuklenir, is FAIL olur.
+          G=0; NEDEN=""
+          if [ -z "${PDF_RC:-}" ]; then NEDEN="kapi sonucu yok (PDF adimi rc bos)"
+          elif [ "$PDF_RC" != "0" ]; then NEDEN="kapi FAIL (surucu --asama pdf rc=$PDF_RC)"
+          elif [ ! -s out/paket/OZET.json ]; then NEDEN="kapi sonucu yok (paket/OZET.json yok)"
+          elif ! jq -e '.gecti == true' out/paket/OZET.json >/dev/null 2>&1; then NEDEN="kapi FAIL (paket/OZET.json gecti != true)"
+          else G=1; fi
+          if [ "$G" = "1" ]; then
+            # MARKA ADI (1 Eki): yeni paket AstroLoveArt_*.pdf ise eski adli PDF'ler silinmez, _ESKI_AD/ altina tasinir (yalniz PASS)
+            if ls out/paket/AstroLoveArt_*.pdf >/dev/null 2>&1; then
+              rclone move "$H" "$H/_ESKI_AD" --include '/AstroLove_*.pdf' || true
+            fi
+            # 64M parca: WP PDF (~77 MB) 8M parcalarla ~10 sirali istek; olculen yukleme 7-113 sn oynuyordu (Test 2 dersi 3)
+            rclone copy out/paket "$H" --transfers 8 --drive-chunk-size 64M --stats 10s --stats-one-line -v 2>&1 | { grep -v NOTICE || true; }
+            echo "drive: TEMP/SIPARIS_ISIM/DIJITAL/$REC"
+          else
+            if [ -d out/paket ]; then rclone copy out/paket "$H" --include "/OZET.json" --include "/OZET.md" --exclude "*"; fi
+            echo "::error title=KAPI FAIL::$NEDEN: musteri dosyasi (AstroLoveArt_*) Drive'a YUKLENMEDI (yalniz OZET.*)"
+            { echo "### Kapi FAIL (siparis-dijital paket)"; echo "$NEDEN: AstroLoveArt dosyalari Drive'a yuklenmedi (yalniz OZET.json / OZET.md)."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
-          # 64M parca: WP PDF (~77 MB) 8M parcalarla ~10 sirali istek; olculen yukleme 7-113 sn oynuyordu (Test 2 dersi 3)
-          rclone copy out/paket "$H" --transfers 8 --drive-chunk-size 64M --stats 10s --stats-one-line -v 2>&1 | { grep -v NOTICE || true; }
-          echo "drive: TEMP/SIPARIS_ISIM/DIJITAL/$REC"
       - name: Inceleme parcalari (ayri isin girdisi; Drive'a 'inceleme' isi yukler)
         if: ${{ always() }}
         run: |
