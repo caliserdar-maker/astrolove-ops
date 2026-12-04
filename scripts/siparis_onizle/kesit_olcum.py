@@ -31,9 +31,10 @@ ESIK_TON = 8.0          # 21 Kas (GOREV SIPARIS_HATTI_DIJITAL 2): tum goruntu ka
                         # altininda R - G > 60 olan piksel cok (olculdu: altinin yaklasik yarisi); olcum (sahte MB 11x14 onizleme): altin
                         # tonu p0.01 13.98, R - G > 60 olan altinda en dusuk 10.5; ton < 8 temiz goruntude 0 piksel, gomulu kirmizi noktalarin hepsi
                         # (1x1 dahil, altina degen dahil) yakalanir. Turuncu-kirmizi (ton >= 8) altindan ayrilamaz: kor alan (raporda).
-FORMATLAR = ("Digital File", "Print", "Digital, No Names", "Personalized Print")   # 4 Ara: Personalized Print = baski (Serdar)
+FORMATLAR = ("Digital File", "Print", "Digital, No Names", "Personalized Print", "Personalized Digital")   # 4 Ara: Personalized Print = baski (Serdar);
+#   4 Ara gece (Siparis-Hatti-Tamamlama D1): canli Etsy Format "Personalized Digital" (envanter-oku mod=hat, 78 ilan) = dijital teslim (Digital File ile ayni kurallar)
 BASKI_FORMATLAR = ("Print", "Personalized Print")              # 100 MB siniri + kirmizi nokta baski kurali
-DIJITAL_FORMATLAR = ("Digital File", "Digital, No Names")      # 2 Ara: No Names dijital teslim (20 MB, kirmizi nokta dijital kurali)
+DIJITAL_FORMATLAR = ("Digital File", "Digital, No Names", "Personalized Digital")   # 2 Ara: No Names dijital teslim (20 MB, kirmizi nokta dijital kurali); 4 Ara gece: Personalized Digital
 NONAME_FMT = "Digital, No Names"
 NONAME_MESAJ = "Two Signs, One Story"                           # siparis_v2_girdi.NONAME_MESAJ ile ayni (test esitligi denetler)
 ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"   # No Names: cift Etsy ilanindan (listing_id) dogrulanir
