@@ -7,6 +7,9 @@ name: siparis-yardimci
 #     uretimi (motor d2b414ee db_pw_uret.py + kapi_db_pw.py, HALKA_DUZELT KAPALI) + pw_duzenle.py (siparis_v2 duzeni) + ayni kesit / kirmizi / onizleme.
 #   mod=pw_ornek: siparis_v2 isinin AYNI adimlari, SAHTE girdi (pw_ornek_girdi.py; TESTA / TESTB; Etsy / receipt YOK) + beyaz zemin kapi olcumu
 #     (pw_ornek_fail.py); cikti gizli Drive ASTROLOVE/TEMP/TEST_PW_ORNEK_<kosu>/.
+#   mod=sahte_ornek (4 Ara 2026, Siparis-Hatti-Tamamlama F, KARARLAR_20261204_171): siparis_v2 isinin AYNI adimlari, SAHTE girdi GERCEK Etsy
+#     adlariyla (sahte_ornek_girdi.py: Format / Color / Size ve alan adlari data/pod/etsy_varyasyon_adlari.json'dan aynen; TESTA / TESTB;
+#     Etsy / receipt YOK); MB ya da PW (PW yalniz baski); cikti gizli Drive ASTROLOVE/TEMP/HAT_TAMAMLAMA_<TR tarih>/<kosu>/.
 #   mod=kosu_sil: verilen TAMAMLANMIS kosu kayitlarini siler (DELETE actions/runs), 404 dogrular; tur / dal / baslatan / sinir / SIPARIS_IZI.
 #   mod=halka_ornek, halka_olcum: SAHTE isimli ornek / esik olcumu (OFIS DENEME). mod=gizli_kontrol: sir varligi (deger basilmaz).
 permissions:
@@ -14,7 +17,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "siparis_v2 | pw_ornek | kosu_sil | halka_ornek | halka_olcum | dijital_olcum | kirmizi_teshis | kirmizi_kaynak | gizli_kontrol", required: true}
+      mod: {description: "siparis_v2 | pw_ornek | sahte_ornek | kosu_sil | halka_ornek | halka_olcum | dijital_olcum | kirmizi_teshis | kirmizi_kaynak | gizli_kontrol", required: true}
       hedef: {description: "halka_ornek / halka_olcum: OFIS DENEME klasor id (sahte veri). siparis_v2'de VERILMEZ", required: false, default: ""}
       kosular: {description: "kosu_sil: id:tur virgullu (tur: oku | giris | giris_pr | tara | ci)", required: false, default: ""}
       sinir_utc: {description: "kosu_sil: bu siparis isinin baslangici (UTC, 2026-11-18T19:00:00Z); daha eski kosu silinmez", required: false, default: ""}
@@ -22,7 +25,7 @@ on:
       format: {description: "beklenen Etsy Format, Etsy'deki ad AYNEN (Print | Personalized Print | Digital File | Digital, No Names | Personalized Digital)", required: false, default: "Print"}
       uretim_kosu: {description: "kosu_sil: CAPA kosu no (bu siparisin bir kosusu; SIPARIS_IZI ondan okunur)", required: false, default: ""}
       tani: {description: "siparis_v2: CIFT:OLCU (or. CANCER_LEO:11x14)", required: false, default: ""}
-      renk: {description: "siparis_v2 / pw_ornek: MIDNIGHT_BLUE | PURE_WHITE (4 Ara; PURE_WHITE yalniz baski: Print | Personalized Print; Etsy Color ile ayni olmali)", required: false, default: "MIDNIGHT_BLUE"}
+      renk: {description: "siparis_v2 / pw_ornek / sahte_ornek: MIDNIGHT_BLUE | PURE_WHITE (4 Ara; PURE_WHITE yalniz baski: Print | Personalized Print; Etsy Color ile ayni olmali)", required: false, default: "MIDNIGHT_BLUE"}
       isim_duzen: {description: "siparis_v2: bos = bugunku | A = isim yazisi yok, ogeler yerinde | B = isim yazisi yok, sembol sonsuz sembol tek satir (Serdar 2 Ara, KARARLAR_20261202_137); yalniz Digital, No Names", required: false, default: ""}
 jobs:
   halka_ornek:
@@ -193,7 +196,7 @@ jobs:
     # Isim / mesaj dispatch girdisinde YOK: KISISEL.json gizli OKUMA klasorunden okunur, ilk is maskelenir (siparis_v2_girdi.py).
     # Kapilar: siparis_kapi (uretim) + kesit_olcum (Etsy okumasi == uretim girdisi, 1:1 kesit, kirmizi nokta, onizleme) + halka_kapi
     # (baski ve onizleme). Hepsi PASS ise dosyalar gizli V2 klasorune; FAIL ise yalniz olcum JSON'lari. Etsy istegi YOK.
-    if: ${{ inputs.mod == 'siparis_v2' || inputs.mod == 'pw_ornek' }}
+    if: ${{ inputs.mod == 'siparis_v2' || inputs.mod == 'pw_ornek' || inputs.mod == 'sahte_ornek' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env: {HALKA_DUZELT: "1"}                                            # 21 Kas: is duzeyinde (Uret + Kapilar ayni; Kapilar g siniri TESLIM_TUR ile)
@@ -237,7 +240,8 @@ jobs:
             siparis_v2) [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt (yalniz rakam)"; exit 1; };;
             pw_ornek) [ -z "$RC_" ] || { echo "::error::pw_ornek: receipt VERILMEZ (sahte veri)"; exit 1; }
                       [ "${RK:-}" = "PURE_WHITE" ] || { echo "::error::pw_ornek yalniz PURE_WHITE"; exit 1; };;
-            *) echo "::error::mod siparis_v2 | pw_ornek"; exit 1;;
+            sahte_ornek) [ -z "$RC_" ] || { echo "::error::sahte_ornek: receipt VERILMEZ (sahte veri)"; exit 1; };;   # renk / format kurali asagida (siparis_v2 ile ayni)
+            *) echo "::error::mod siparis_v2 | pw_ornek | sahte_ornek"; exit 1;;
           esac
           [[ "$CO" =~ ^[A-Z]+_[A-Z]+:[0-9A]+x?[0-9]*$ ]] || { echo "::error::tani = CIFT:OLCU"; exit 1; }
           case "$FMT" in Print|"Personalized Print") TT=baski;; "Digital File"|"Digital, No Names"|"Personalized Digital") TT=dijital;; *) echo "::error::format Print | Personalized Print | Digital File | Digital, No Names | Personalized Digital"; exit 1;; esac   # 21 Kas: dijital; 2 Ara: No Names (isim = burc adlari, siparis_v2_girdi.py); 4 Ara: Personalized Print = baski (Serdar; Etsy'deki yeni ad)
@@ -252,6 +256,8 @@ jobs:
           umask 077; mkdir -p /tmp/g
           if [ "${MOD:-}" = "pw_ornek" ]; then
             python3 scripts/siparis_onizle/pw_ornek_girdi.py "${CO%%:*}" "${CO#*:}" "$RK" "$FMT" /tmp/g/KISISEL.json
+          elif [ "${MOD:-}" = "sahte_ornek" ]; then                             # 4 Ara F: gercek Etsy adlari, sahte isimler
+            /tmp/vo/bin/python scripts/siparis_onizle/sahte_ornek_girdi.py "${CO%%:*}" "${CO#*:}" "$RK" "$FMT" /tmp/g/KISISEL.json
           else
             O="gdrive:ASTROLOVE/SIPARIS/$RC_"
             OK_=$(rclone lsf "$O" --dirs-only 2>/dev/null | grep -E '^OKUMA_[0-9]+/$' | sort -V | tail -1 || true)
@@ -358,6 +364,10 @@ jobs:
           if [ "${MOD:-}" = "pw_ornek" ]; then                                   # 4 Ara: SAHTE ornek, siparis klasoru DEGIL
             [ -z "$RC_" ] || { echo "::error::pw_ornek: receipt verilmez"; exit 1; }
             T="ASTROLOVE/TEMP/TEST_PW_ORNEK_${GITHUB_RUN_ID}"
+          elif [ "${MOD:-}" = "sahte_ornek" ]; then                              # 4 Ara F: SAHTE, siparis klasoru DEGIL
+            [ -z "$RC_" ] || { echo "::error::sahte_ornek: receipt verilmez"; exit 1; }
+            GUN=$(TZ=Europe/Istanbul date +%Y%m%d); [[ "$GUN" =~ ^20[0-9]{6}$ ]] || { echo "::error::tarih"; exit 1; }
+            T="ASTROLOVE/TEMP/HAT_TAMAMLAMA_${GUN}/${GITHUB_RUN_ID}"
           else
             [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt"; exit 1; }
             T="ASTROLOVE/SIPARIS/$RC_/V2_${GITHUB_RUN_ID}"                   # eski dosyalar SILINMEZ / USTUNE YAZILMAZ (kosuya ozel alt klasor)
