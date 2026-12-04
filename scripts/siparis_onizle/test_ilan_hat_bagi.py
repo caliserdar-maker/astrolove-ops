@@ -108,7 +108,7 @@ IZINLI_YAZIM = {                                                       # girdi a
     'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml:357
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "2c888233ceb50592b6708785c85c7899fa87bf3edc154f60d18f5719e5abfa20"   # siparis_v2 isinin tamami (dondurma_ozeti); O4 E, KARARLAR_232 / _239; main 64bcb967 + #78 + #79 (sahte_ornek)
+ONAYLI_OZET = "2daba8fec7872adebb0535eb87ae63fffd15708e5641fb4a8581873442ed2992"   # siparis_v2 isinin tamami (dondurma_ozeti); O4 E, KARARLAR_232 / _239; KARARLAR_20261204_242: O2 senaryo / kusur (main 9451c8d4 + #79 333505d0 + #84)
 _TD = Path(tempfile.mkdtemp())
 atexit.register(shutil.rmtree, _TD, True)
 _BETIK = {}
@@ -161,16 +161,31 @@ def github_env_oku(metin):
     return d
 
 
-def is_modlari(kosul):
-    """Is kosulu `${{ inputs.mod == 'a' || inputs.mod == 'b' }}` -> {a, b}; baska bicim AssertionError."""
+O2_EK = re.compile(r"(.*?)\s*&&\s*inputs\.senaryo\s*==\s*''\s*&&\s*inputs\.kusur\s*==\s*''\s*")   # KARARLAR_20261204_242 madde 4
+O2_KAPI_IF = ("${{ (inputs.senaryo != '' || inputs.kusur != '') && inputs.mod != 'siparis_v2' && inputs.mod != 'pw_ornek' "
+              "&& inputs.mod != 'sahte_ornek' }}")                    # o2_girdi_kapisi: AYRISTIRILMAZ, birebir sabit (siparis_v2 modlarinda kosmaz)
+O2_KUSUR_IF = "${{ env.KUSUR != '' && inputs.mod == 'sahte_ornek' }}"   # KARARLAR_242 madde 1: kusur adimi yalniz sahte kipte
+
+
+def is_kosulu(kosul):
+    """Is kosulu `${{ inputs.mod == 'a' [|| inputs.mod == 'b' ...] [&& inputs.senaryo == '' && inputs.kusur == ''] }}` -> ({a, b}, O2 eki var mi).
+    O2 eki yalniz sonda ve TAM bu bicimde (KARARLAR_20261204_242 madde 4); baska her ifade AssertionError."""
     m = re.fullmatch(r"\s*\$\{\{(.*)\}\}\s*", str(kosul))
     assert m, f"is kosulu bicimi {kosul!r}"
+    ic, ek = m.group(1), False
+    m2 = O2_EK.fullmatch(ic)
+    if m2:
+        ic, ek = m2.group(1), True
     modlar = set()
-    for t in m.group(1).split("||"):
+    for t in ic.split("||"):
         mm = re.fullmatch(r"\s*inputs\.mod\s*==\s*'([a-z0-9_]+)'\s*", t)
-        assert mm, f"is kosulu terimi {t.strip()!r} (yalniz inputs.mod == '...' ve ||)"
+        assert mm, f"is kosulu terimi {t.strip()!r} (yalniz inputs.mod == '...', || ve sonda && inputs.senaryo == '' && inputs.kusur == '')"
         modlar.add(mm.group(1))
-    return modlar
+    return modlar, ek
+
+
+def is_modlari(kosul):
+    return is_kosulu(kosul)[0]
 
 
 def _metinler(x):
@@ -203,13 +218,20 @@ def yml_kapi_betigi(metin):
     assert not y.get("env") and not y.get("defaults"), "workflow env / defaults var"
     girdi = {k: str((v or {}).get("default", "")) for k, v in ((y.get(True) or y.get("on") or {}).get("workflow_dispatch") or {}).get("inputs", {}).items()}
     is_ = y["jobs"]["siparis_v2"]
-    modlar = is_modlari(is_.get("if", ""))
-    assert {"siparis_v2", "pw_ornek"} <= modlar, f"is kosulu modlari {sorted(modlar)}"
+    modlar, ek_v2 = is_kosulu(is_.get("if", ""))
+    assert {"siparis_v2", "pw_ornek"} <= modlar and not ek_v2, f"is kosulu modlari {sorted(modlar)} / O2 eki {ek_v2}"
     for ad, j in y["jobs"].items():                                   # KARARLAR_232: siparis_v2 modlariyla calisan baska is yok (kosulsuz is de yok)
         if ad != "siparis_v2":
             assert "if" in j, f"is {ad!r} kosulsuz (her modda, siparis_v2 ile birlikte kosar)"
-            ortak = is_modlari(j["if"]) & modlar
+            if ad == "o2_girdi_kapisi":                                # KARARLAR_242: senaryo / kusur yanlis modda -> kosu FAIL; birebir sabit
+                assert j["if"] == O2_KAPI_IF, f"is o2_girdi_kapisi kosulu {j['if']!r} (birebir sabit olmali)"
+                continue
+            mj, ek = is_kosulu(j["if"])
+            assert ek, f"is {ad!r}: O2 eki (&& inputs.senaryo == '' && inputs.kusur == '') yok: senaryo / kusur verilince atlanmali"
+            ortak = mj & modlar
             assert not ortak, f"is {ad!r} siparis_v2 modlariyla da kosar: {sorted(ortak)}"
+    kus = [x for x in is_["steps"] if "kusur_uygula.py" in str(x.get("run", ""))]   # KARARLAR_242 madde 1: gercek receipt'li yolda kusur adimi KOSMAZ
+    assert len(kus) == 1 and kus[0].get("if") == O2_KUSUR_IF, f"kusur adimi {len(kus)} / if {[x.get('if') for x in kus]!r} (birebir {O2_KUSUR_IF!r})"
     for k in ("continue-on-error", "defaults", "container", "strategy"):
         assert k not in is_, f"is {k!r} ayari var"
     assert (is_.get("env") or {}) == {"HALKA_DUZELT": "1"}, f"is env {is_.get('env')!r} (yalniz HALKA_DUZELT: '1')"
@@ -221,9 +243,10 @@ def yml_kapi_betigi(metin):
         assert k not in adim, f"adim {k!r} ayari var (test GitHub varsayilani bash -e, kosulsuz, depo kokunde kosar)"
     env = adim.get("env") or {}
     for k, v in (("FMT", "${{ inputs.format }}"), ("RK", "${{ inputs.renk }}"), ("MOD", "${{ inputs.mod }}"), ("CO", "${{ inputs.tani }}"),
-                 ("ID_", "${{ inputs.isim_duzen }}"), ("GH", "${{ inputs.hedef }}"), ("SIPARIS_IZ_ANAHTARI", "${{ secrets.SIPARIS_IZ_ANAHTARI }}")):
+                 ("ID_", "${{ inputs.isim_duzen }}"), ("GH", "${{ inputs.hedef }}"), ("SIPARIS_IZ_ANAHTARI", "${{ secrets.SIPARIS_IZ_ANAHTARI }}"),
+                 ("SEN", "${{ inputs.senaryo }}"), ("KUS", "${{ inputs.kusur }}")):   # SEN / KUS: O2, KARARLAR_20261204_242
         assert env.get(k) == v, f"adim env {k} = {env.get(k)!r} (beklenen {v!r})"
-    assert set(env) == {"FMT", "RK", "MOD", "CO", "ID_", "GH", "SIPARIS_IZ_ANAHTARI"}, f"adim env anahtarlari {sorted(env)}"
+    assert set(env) == {"FMT", "RK", "MOD", "CO", "ID_", "GH", "SIPARIS_IZ_ANAHTARI", "SEN", "KUS"}, f"adim env anahtarlari {sorted(env)}"
     for n, x in enumerate(adimlar):                                   # GITHUB_ENV yazma kapisi (KARARLAR_227 kural 2): metin aramasi, bicim fark etmez
         ad = x.get("name") or x.get("uses") or "?"
         if "uses" in x:
@@ -297,7 +320,8 @@ BOZUK = {                                                              # bilinen
     "okuma_yok": "siparisin OKUMA klasoru yok", "kisisel_yok": "KISISEL.json kopyalanmadi", "kisisel_bos": "KISISEL.json bos",
     "receipt_id": "KISISEL receipt_id dispatch'ten farkli", "k_format": "KISISEL Format dispatch'ten farkli",
     "k_renk": "KISISEL Color dispatch'ten farkli", "k_olcu": "KISISEL Size dispatch'ten farkli", "k_cift": "KISISEL ilani baska cift",
-    "adet_yok": "KISISEL kaleminde adet yok (O3 oncesi okuma)", "adet_2": "adet 2", "kalem_2": "iki kalem", "bilinmeyen_alan": "Personalized'da bilinmeyen alan"}
+    "adet_yok": "KISISEL kaleminde adet yok (O3 oncesi okuma)", "adet_2": "adet 2", "kalem_2": "iki kalem", "bilinmeyen_alan": "Personalized'da bilinmeyen alan",
+    "o2_kusur": "kusur girdisi dolu (A2; O2)", "o2_senaryo": "senaryo girdisi dolu (C03; O2)"}
 
 
 def _bash(b, ist, lid, ciftler=None):
@@ -308,7 +332,8 @@ def _bash(b, ist, lid, ciftler=None):
     rd = Path(tempfile.mkdtemp(dir=_TD))
     tani = {"tani_kucuk": f"{cift.lower()}:{KO.olcu_oku(S)}", "tani_olcusuz": cift}.get(bozuk, f"{cift}:{KO.olcu_oku(S)}")
     girdi = {**b["girdi"], "mod": mod, "format": F, "renk": renk_kodu(C), "tani": tani, "isim_duzen": id_,
-             "hedef": "sahte-klasor" if bozuk == "hedef" else "", "receipt": ("90000a0001" if bozuk == "receipt_harf" else SAHTE_RECEIPT) if rcp else ""}
+             "hedef": "sahte-klasor" if bozuk == "hedef" else "", "receipt": ("90000a0001" if bozuk == "receipt_harf" else SAHTE_RECEIPT) if rcp else "",
+             "kusur": "A2" if bozuk == "o2_kusur" else "", "senaryo": "C03" if bozuk == "o2_senaryo" else ""}
     sv = SAHTE_SIR if sir else ""
     adim_env = {k: ifade_uygula(v, girdi, {}, sv) for k, v in b["adim_env"].items()}
     (rd / "betik.sh").write_text(ifade_uygula(b["sablon"], girdi, {"HALKA_DUZELT": "1", **adim_env}, sv), encoding="utf-8")
@@ -441,6 +466,18 @@ YML_MUTASYON = (                                                       # (ad, ym
      "      - run: echo x\n  siparis_v2:\n", "yml kapi betigi okunamadi"),
     ("kosulsuz yeni is", '  siparis_v2:\n', "  ek_is:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo x\n  siparis_v2:\n", "yml kapi betigi okunamadi"),
     ("pw_ornek PURE_WHITE sarti yok", '[ "${RK:-}" = "PURE_WHITE" ] || { echo "::error::pw_ornek yalniz PURE_WHITE"; exit 1; }', 'true', "pw_ornek MB"),
+    # KARARLAR_20261204_242 madde 3: O2 (senaryo / kusur) mutasyonlari
+    ("O2 ret silindi (a)", '            [ "${MOD:-}" = "sahte_ornek" ] && [ -z "$RC_" ] || { echo "::error::senaryo / kusur yalniz mod=sahte_ornek ve receipt bos"; exit 1; }\n',
+     '', "O2 siparis_v2 + kusur dolu"),
+    ("O2 kusur adimi if gevsetildi (b)", "if: ${{ env.KUSUR != '' && inputs.mod == 'sahte_ornek' }}", "if: ${{ env.KUSUR != '' }}", "yml kapi betigi okunamadi"),
+    ("O2 baska isin if'inden senaryo eki silindi (c)", "if: ${{ inputs.mod == 'kosu_sil' && inputs.senaryo == '' && inputs.kusur == '' }}",
+     "if: ${{ inputs.mod == 'kosu_sil' && inputs.kusur == '' }}", "yml kapi betigi okunamadi"),
+    ("O2 baska isin if'inden ek tumden silindi", "if: ${{ inputs.mod == 'kosu_sil' && inputs.senaryo == '' && inputs.kusur == '' }}",
+     "if: ${{ inputs.mod == 'kosu_sil' }}", "yml kapi betigi okunamadi"),
+    ("O2 ek || ile", "if: ${{ inputs.mod == 'kosu_sil' && inputs.senaryo == '' && inputs.kusur == '' }}",
+     "if: ${{ inputs.mod == 'kosu_sil' || inputs.senaryo == '' && inputs.kusur == '' }}", "yml kapi betigi okunamadi"),
+    ("O2 o2_girdi_kapisi siparis_v2'de de kosar", "&& inputs.mod != 'siparis_v2' && inputs.mod != 'pw_ornek'", "&& inputs.mod != 'pw_ornek'",
+     "yml kapi betigi okunamadi"),
 )
 V2_KARAR = {"MIDNIGHT_BLUE": "hepsi", "PURE_WHITE": "baski"}         # Serdar 4 Ara Secenek A (SIPARIS_DERSLER test kapisi "Yol ve renk")
 SIPARIS_AD = {"Format": "Format", "Primary color": "Color", "Color": "Color", "Size": "Size"}   # envanter adi -> siparis okumasi adi (VARSAYIM)
@@ -550,7 +587,12 @@ def kotu_girdiler(p, CF):
             ("adet 2 (O3 C)", k(PP, MB, bozuk="adet_2")),
             ("iki kalem (O3 C)", k(PP, MB, bozuk="kalem_2")),
             ("Personalized'da bilinmeyen alan (O3 D)", k(PP, MB, bozuk="bilinmeyen_alan")),
-            (f"ilan ayni burclu cift ({ayni}, Left / Right)", ist_kur(PP, MB, S8, ref, ca.get(ayni) or hat_alanlari(ayni), bozuk="k_cift", kdeg=CF[ayni]))]
+            (f"ilan ayni burclu cift ({ayni}, Left / Right)", ist_kur(PP, MB, S8, ref, ca.get(ayni) or hat_alanlari(ayni), bozuk="k_cift", kdeg=CF[ayni])),
+            # KARARLAR_20261204_242 madde 2: gercek siparis kusur / senaryo kipine giremez (Drive okumasindan ONCE ret)
+            ("O2 siparis_v2 + kusur dolu", k(PP, MB, bozuk="o2_kusur")),
+            ("O2 siparis_v2 + senaryo dolu", k(PP, MB, bozuk="o2_senaryo")),
+            ("O2 receipt + kusur dolu (sahte_ornek)", k(PP, MB, mod="sahte_ornek", bozuk="o2_kusur")),
+            ("O2 pw_ornek + kusur dolu", k(PP, PW, mod="pw_ornek", rcp=False, bozuk="o2_kusur"))]
 
 
 def farklar(veri, K, hizli=False):
@@ -736,6 +778,14 @@ def main():
         ok_mb, ge, ok_x = False, {"hata": str(e)[:200]}, True
     t("E bash kapisi bilinen PASS (Personalized Print MB -> kabul, baski, RENK MIDNIGHT_BLUE) + bilinen FAIL (Neon Pink -> ret)",
       ok_mb and ge.get("TESLIM_TUR") == "baski" and ge.get("RENK") == "MIDNIGHT_BLUE" and not ok_x, f"{ok_mb} {ge} {ok_x}")
+    for ad_, bz, anahtar, deger in (("kusur", "o2_kusur", "KUSUR", "A2"), ("senaryo", "o2_senaryo", "SENARYO", "C03")):   # KARARLAR_242: bilinen PASS
+        try:
+            ok_o2, ge_o2 = kapi(K["yml"], ist_kur("Personalized Print", "Midnight Blue", S8, "CANCER_LEO", hat_alanlari("CANCER_LEO"), mod="sahte_ornek",
+                                                  rcp=False, bozuk=bz), K["ciftler"])
+        except AssertionError as e:
+            ok_o2, ge_o2 = False, {"hata": str(e)[:200]}
+        t(f"O2 bilinen PASS: sahte_ornek + {ad_} ({deger}), receipt bos -> kabul, GITHUB_ENV {anahtar}={deger}",
+          ok_o2 and ge_o2.get(anahtar) == deger, f"{ok_o2} {ge_o2}")
     for ad, x in kotu_girdiler(p, K["ciftler"]):                       # KARARLAR_227 kural 1: her ret kurali bilinen KOTU girdiyle (sir bos + dolu)
         try:
             r0, r1 = kapi(K["yml"], x, K["ciftler"])[0], kapi(K["yml"], x[:-1] + (True,), K["ciftler"])[0]

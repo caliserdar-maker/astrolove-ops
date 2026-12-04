@@ -121,10 +121,10 @@ kontrol("mod kapisi girdileri inputs'tan (mod, senaryo, kusur, renk)", kenv.get(
 TABLO = [  # (mod, senaryo, kusur, renk, receipt, beklenen cikis, beklenen GITHUB_ENV)
     ("sahte_ornek", "", "", "MIDNIGHT_BLUE", "", 0, ""),
     ("siparis_v2", "", "", "MIDNIGHT_BLUE", "900000001", 0, ""),
-    ("sahte_ornek", "C04", "", "MIDNIGHT_BLUE", "", 0, "SENARYO=C04"),
-    ("sahte_ornek", "", "A2", "MIDNIGHT_BLUE", "", 0, "KUSUR=A2"),
-    ("sahte_ornek", "C06", "F2", "MIDNIGHT_BLUE", "", 0, "SENARYO=C06|KUSUR=F2"),
-    ("sahte_ornek", "N00", "YK1", "MIDNIGHT_BLUE", "", 0, "SENARYO=N00|KUSUR=YK1"),
+    ("sahte_ornek", "C04", "", "MIDNIGHT_BLUE", "", 0, ""),
+    ("sahte_ornek", "", "A2", "MIDNIGHT_BLUE", "", 0, ""),
+    ("sahte_ornek", "C06", "F2", "MIDNIGHT_BLUE", "", 0, ""),
+    ("sahte_ornek", "N00", "YK1", "MIDNIGHT_BLUE", "", 0, ""),
     ("siparis_v2", "C04", "", "MIDNIGHT_BLUE", "900000001", 1, ""),
     ("siparis_v2", "", "A2", "MIDNIGHT_BLUE", "900000001", 1, ""),
     ("siparis_v2", "", "A2", "MIDNIGHT_BLUE", "", 1, ""),
@@ -141,14 +141,14 @@ TABLO = [  # (mod, senaryo, kusur, renk, receipt, beklenen cikis, beklenen GITHU
     ("sahte_ornek", "", "A2 ", "MIDNIGHT_BLUE", "", 1, ""),
     ("sahte_ornek", "", "F2", "MIDNIGHT_BLUE", "", 1, ""),             # F2 C06 ister
     ("sahte_ornek", "S00", "YK1", "MIDNIGHT_BLUE", "", 1, ""),         # YK1 N00 ister
-    ("sahte_ornek", "C04", "A2", "MIDNIGHT_BLUE", "", 0, "SENARYO=C04|KUSUR=A2"),
+    ("sahte_ornek", "C04", "A2", "MIDNIGHT_BLUE", "", 0, ""),
 ]
 for mod, sen, kus, rk, rc_, bek, benv in TABLO:
     ek = dict(MOD=mod, SEN=sen, KUS=kus, RK=rk)
     c, genv, cagri, out = kos(kapi, ek, receipt=rc_)
     yaz = "|".join(sorted(s for s in genv.splitlines() if s))
     ad = f"mod kapisi: mod={mod} senaryo={sen or '-'} kusur={kus or '-'} renk={rk} receipt={'dolu' if rc_ else 'bos'} -> cikis {bek}"
-    kontrol(ad, c == bek and yaz == "|".join(sorted(benv.split("|"))) * bool(benv) and cagri == "", f"cikis {c} env {yaz!r} cagri {cagri!r} {out[-200:]}")
+    kontrol(ad + " (GITHUB_ENV'e yazmaz: KARARLAR_242)", c == bek and yaz == "" and cagri == "", f"cikis {c} env {yaz!r} cagri {cagri!r} {out[-200:]}")
     if rc_:
         kontrol("  receipt maskeli (::add-mask::) ve acik yazilmadi", "::add-mask::" + rc_ in out and out.replace("::add-mask::" + rc_, "").count(rc_) == 0, out[-200:])
 
@@ -157,7 +157,7 @@ i_uret, i_kus, i_kapilar = ara("Uret (MB"), ara("O2 kusur uygula"), ara("Kapilar
 kontrol("kusur adimi Uret ile Kapilar arasinda", None not in (i_uret, i_kus, i_kapilar) and i_uret + 1 == i_kus and i_kus + 1 == i_kapilar,
         (i_uret, i_kus, i_kapilar))
 kus = IS[i_kus]
-kontrol("kusur adimi yalniz KUSUR doluyken (if: env.KUSUR)", str(kus.get("if", "")).replace(" ", "") == "${{env.KUSUR}}", kus.get("if"))
+kontrol("kusur adimi yalniz KUSUR dolu VE mod=sahte_ornek iken (KARARLAR_242)", kus.get("if") == "${{ env.KUSUR != '' && inputs.mod == 'sahte_ornek' }}", kus.get("if"))
 kontrol("kusur adimi HALKA_KAPI_ATLA'yi repo degiskeninden okur", (kus.get("env") or {}).get("HKA") == "${{ vars.HALKA_KAPI_ATLA }}", kus.get("env"))
 for mod, rc_, rk, kim, bek, ad in (("sahte_ornek", "", "MIDNIGHT_BLUE", "A2", 0, "sahte_ornek dogru -> motor python cagrilir"),
                                    ("siparis_v2", "", "MIDNIGHT_BLUE", "A2", 1, "siparis_v2"),
@@ -173,6 +173,11 @@ for mod, rc_, rk, kim, bek, ad in (("sahte_ornek", "", "MIDNIGHT_BLUE", "A2", 0,
             c == bek and cagrildi == (bek == 0) and "rclone" not in cagri, f"cikis {c} cagri {cagri!r} {out[-200:]}")
     if not bek:
         kontrol("  kusur_uygula /tmp/is, kimlik ve --ref ile cagrilir", "kusur_uygula.py" in cagri and " A2 --ref " in cagri, cagri)
+
+gir = IS[ara("Girdi (KISISEL.json)")]
+kontrol("Girdi adimi senaryo / kusur'u inputs'tan alir ve ret satiri Drive okumasindan ONCE",
+        (gir.get("env") or {}).get("SEN") == "${{ inputs.senaryo }}" and (gir.get("env") or {}).get("KUS") == "${{ inputs.kusur }}"
+        and gir["run"].index('[ "${MOD:-}" = "sahte_ornek" ] && [ -z "$RC_" ] ||') < gir["run"].index("rclone lsf"), "yok / sira")
 
 # 3) is if satirlari
 aile = ("siparis_v2", "o2_girdi_kapisi")

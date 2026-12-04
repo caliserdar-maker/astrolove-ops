@@ -216,7 +216,7 @@ jobs:
       - name: O2 senaryo / kusur mod kapisi (rclone, gizli anahtar ve Drive okumasindan ONCE)
         # 4 Ara 2026 (O2; plan K2 ek esigi): senaryo / kusur girdisi YALNIZ mod=sahte_ornek ve receipt BOSKEN; aksi halde hicbir indirme / okuma
         # olmadan exit 1. Kimlik katalogda olmali (data/pod/sahte_senaryo.json, sahte_kusur.json). Kusur yalniz MIDNIGHT_BLUE (siparis_kapi yolu;
-        # PW kapisi farkli) ve katalogdaki gerekli senaryo ile. Gecerliyse SENARYO / KUSUR ortama yazilir.
+        # PW kapisi farkli) ve katalogdaki gerekli senaryo ile. Bu adim ORTAMA YAZMAZ (KARARLAR_227 kural 2): SENARYO / KUSUR'u Girdi adimi yazar.
         env: {MOD: "${{ inputs.mod }}", SEN: "${{ inputs.senaryo }}", KUS: "${{ inputs.kusur }}", RK: "${{ inputs.renk }}"}
         run: |
           set -euo pipefail
@@ -235,8 +235,7 @@ jobs:
             GS=$(jq -r --arg k "$KUS" '.kusurlar[$k].gerekli.senaryo // empty' data/pod/sahte_kusur.json)
             [ -z "$GS" ] || [ "$GS" = "${SEN:-}" ] || { echo "::error::kusur $KUS senaryo $GS ister"; exit 1; }
           fi
-          if [ -n "${SEN:-}" ]; then echo "SENARYO=$SEN" >> "$GITHUB_ENV"; echo "senaryo $SEN"; fi   # yazim TUM denetimlerden sonra
-          if [ -n "${KUS:-}" ]; then echo "KUSUR=$KUS" >> "$GITHUB_ENV"; echo "kusur $KUS"; fi
+          echo "senaryo ${SEN:-yok}, kusur ${KUS:-yok}: denetim tamam (ortama Girdi adimi yazar; KARARLAR_20261204_242)"
       - uses: actions/checkout@v4
         with: { ref: "d2b414ee270ec029bd5abcef4a6535414ae7d1e1", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
       - name: rclone (motor SISTEM python3 ile, uretimle ayni)
@@ -264,12 +263,19 @@ jobs:
         # Yalniz o siparisin alt klasoru acilir; en yeni OKUMA_* okunur. Klasor kimligi / adi girdide, logda ve raporda YOK.
         # 4 Ara (Secenek A, D1 acigi): SIPARIS_IZI denetimlerden ONCE, receipt GIRDISINDEN (siparis-kisisel-oku ile ayni hesap) basilir:
         # girdi FAIL'inde de kosu_sil bu kosuyu iz ile eslestirip silebilsin (izsiz kosu silinmez kurali DEGISMEDI).
-        env: {GH: "${{ inputs.hedef }}", CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}", ID_: "${{ inputs.isim_duzen }}", RK: "${{ inputs.renk }}", MOD: "${{ inputs.mod }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        env: {GH: "${{ inputs.hedef }}", CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}", ID_: "${{ inputs.isim_duzen }}", RK: "${{ inputs.renk }}", MOD: "${{ inputs.mod }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}", SEN: "${{ inputs.senaryo }}", KUS: "${{ inputs.kusur }}"}
         run: |
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
           echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # kosu_sil siparis kontrolu (opak HMAC)
           set -euo pipefail
           [ -z "$GH" ] || { echo "::error::siparis_v2: hedef girdisi verilmez (gizli klasor girdide YOK)"; exit 1; }
+          if [ -n "${SEN:-}${KUS:-}" ]; then                                    # O2 (KARARLAR_20261204_242): gercek siparis kusur / senaryo kipine GIREMEZ
+            [ "${MOD:-}" = "sahte_ornek" ] && [ -z "$RC_" ] || { echo "::error::senaryo / kusur yalniz mod=sahte_ornek ve receipt bos"; exit 1; }
+            [ -z "${SEN:-}" ] || [[ "$SEN" =~ ^[A-Z][A-Z0-9]{1,5}[a-z]?$ ]] || { echo "::error::senaryo kimligi"; exit 1; }
+            [ -z "${KUS:-}" ] || [[ "$KUS" =~ ^[A-Z]{1,2}[0-9]{1,2}$ ]] || { echo "::error::kusur kimligi"; exit 1; }
+            [ -z "${SEN:-}" ] || { export SENARYO="$SEN"; echo "SENARYO=$SEN" >> "$GITHUB_ENV"; }   # export: sahte_ornek_girdi bu adimda okur
+            [ -z "${KUS:-}" ] || echo "KUSUR=$KUS" >> "$GITHUB_ENV"
+          fi
           case "${MOD:-}" in
             siparis_v2) [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt (yalniz rakam)"; exit 1; };;
             pw_ornek) [ -z "$RC_" ] || { echo "::error::pw_ornek: receipt VERILMEZ (sahte veri)"; exit 1; }
@@ -344,7 +350,7 @@ jobs:
       - name: O2 kusur uygula (yalniz sahte_ornek; Uret ile Kapilar arasi)
         # 4 Ara 2026 (O2; plan K2): katalogdaki TEK kusur uretilen dosyaya uygulanir (kusur_uygula.py; tohum sabit); kapilar degismez. Kusurlu
         # kosunun ciktisi Kapilar FAIL ile yalniz TEMP yoluna ve yalniz olcum JSON'u olarak gider (asagidaki yazim adimi degismedi).
-        if: ${{ env.KUSUR }}
+        if: ${{ env.KUSUR != '' && inputs.mod == 'sahte_ornek' }}
         env: {MOD: "${{ inputs.mod }}", HKA: "${{ vars.HALKA_KAPI_ATLA }}"}
         run: |
           set -euo pipefail
