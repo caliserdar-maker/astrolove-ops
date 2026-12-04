@@ -83,6 +83,7 @@ def sahte_bin(td):
     yaz('sudo', 'echo "sudo $*" >> "$SAHTE_LOG"')
     # rclone: cagriyi kaydeder; copy / copyto kaynagi sahte Drive'a (SAHTE_DRIVE/<hedef yol>) kopyalar
     yaz('rclone', 'echo "rclone $*" >> "$SAHTE_LOG"\n'
+        'if [ "$1" = lsf ]; then D="$SAHTE_DRIVE/${2#gdrive:}"; [ -d "$D" ] && for x in "$D"/*/; do [ -d "$x" ] && printf "%s/\\n" "$(basename "$x")"; done; exit 0; fi\n'
         'if [ "$1" = copy ] || [ "$1" = copyto ]; then H="$SAHTE_DRIVE/${3#gdrive:}"\n'
         '  if [ "$1" = copy ]; then mkdir -p "$H"; cp -r "$2"/. "$H"/; else mkdir -p "$(dirname "$H")"; cp "$2" "$H"; fi; fi')
     return sb, ag
@@ -147,6 +148,7 @@ def kontrol(yml_txt, kod_txt):
         dl = [s for s in d['jobs']['ozet']['steps'] if s.get('uses', '').startswith('actions/download-artifact') and 'gya_tani_' in str(s.get('with'))]
         kd = [s for s in d['jobs']['ozet']['steps'] if s.get('uses', '').startswith('actions/checkout') and (s.get('with') or {}).get('path') == '_kod']
         ok(dl and kd, 'TUM78 ozet: artifact indirme / _kod checkout yok')
+        ok(dl[0].get('continue-on-error') is True, 'TUM78 artifact indirme: continue-on-error yok (hic artifact yoksa ozet atlanir)')
         for s in (oz, dl[0], kd[0]):
             ok('always()' in s.get('if', '') and deg(s['if'], {'inputs.mod': 'tani', 'inputs.ciftler': 'TUM78'}) is True
                and deg(s['if'], {'inputs.mod': 'tani', 'inputs.ciftler': 'CANCER_LIBRA'}) is False, f'TUM78 ozet adimi kosulu: {s.get("if")}')
@@ -158,6 +160,7 @@ def kontrol(yml_txt, kod_txt):
             "import json, os, sys\nb = os.path.basename(sys.argv[1]); a = sys.argv[2:]\n"
             "if b == 'siparis_uret.py': sys.exit(0)\n"
             "if b == 'siparis_kapi.py':\n"
+            "    if os.environ['SAHTE_A'] == 'COKUS': print('Traceback: sahte kapi cokusu', file=sys.stderr); sys.exit(1)\n"
             "    j = a[a.index('--json') + 1]; p = os.environ['SAHTE_A'] == 'PASS'\n"
             "    json.dump({'a': {'ana_ort': 0.4 if p else 0.51, 'ana_p999': 3, 'dis_ort': 0.1, 'dis_p999': 2, 'kume_px': 0, 'kume_esik': 10, 'PASS': p}}, open(j, 'w'))\n"
             "    sys.exit(0 if p else 1)\n"
@@ -188,11 +191,19 @@ def kontrol(yml_txt, kod_txt):
             ok(f'KAPI_{vad}.json' in gd and f'TANI_{vad}.json' in gd, f'{durum}: Drive KAPI / TANI json yok: {gd}')
             dal_gor = [p.name for p in (iw / '_o/dal').glob('*') if p.name.startswith(('ISI_', 'GOZ_'))]
             ok(bool(dal_gor) == bek_dal, f'{durum}: _o/dal (artifact -> ozet / dal) gorsel {dal_gor}')
+        # 4b) KAPI json yazilmadan cokus (inceleme bulgu 1): adim DUR (cikis != 0, ::error::, log sonu), TANI yine Drive'da
+        iw = Path(td) / 'is_cokus'; shutil.copytree(kok, iw); drv = Path(td) / 'drive_cokus'; lg = Path(td) / 'log_cokus.txt'
+        env = {'CIFT': 'LEO_LEO', 'VAD': 'LEO_LEO_HD1', 'HALKA_DUZELT': '1', 'I1': 'LEO', 'I2': 'LEO', 'TUM': '1', 'GITHUB_RUN_ID': '77', 'GITHUB_RUN_ATTEMPT': '1',
+               'SAHTE_A': 'COKUS', 'SAHTE_DRIVE': drv.as_posix(), 'SAHTE_LOG': lg.as_posix(), 'PATH': f'{sb}{os.pathsep}{os.environ.get("PATH", "")}', 'PYTHONPATH': ag.as_posix()}
+        r = kabuk(betik, iw, env, td)
+        ok(r.returncode != 0 and '::error::KAPI json yazilmadi' in r.stdout and 'sahte kapi cokusu' in r.stdout, f'cokus: DUR / log sonu yok: {r.returncode} {r.stdout[-300:]}')
+        ok((drv / 'OFIS/GALERI_YENI_ALTIN/NONAME_TANI/77_1/TANI_LEO_LEO_HD1.json').exists(), 'cokus: TANI Drive\'a gitmedi')
         # 5) ozet adimi (gercek kabuk, sahte curl / rclone): tum satirlar log'a, eksik "yok", Drive yolu
         dz = Path(td) / 'oz'; (dz / '_t').mkdir(parents=True); shutil.copytree(kok, dz / '_kod')
         for x in t[:5]:
             pas = x['ad'] != 'LEO_LEO_HD1'
-            json.dump({'a': {'ana_ort': 0.514 if not pas else 0.3, 'ana_p999': 4, 'dis_ort': 0.2, 'dis_p999': 3, 'kume_px': 1, 'kume_esik': 9, 'PASS': pas}},
+            json.dump({'a': {'ana_ort': 0.514 if not pas else 0.3, 'ana_p999': 4, 'dis_ort': 0.2, 'dis_p999': 3, 'kume_px': 1, 'kume_esik': 9, 'PASS': pas,
+                             'kalinlik': 41.5, 'ham_ana_ort': 2.1, 'ham_dis_ort': 1.2}},
                       open(dz / '_t' / f"KAPI_{x['ad']}.json", 'w'))
             json.dump({'ana_ort': 0.5, 'bolge': {k: {'piksel_orani': w, 'db_ort': db, 'toplam_pay': p} for k, w, db, p in
                                                  (('sembol', 0.25, 0.4, 0.2), ('kenar', 0.25, 0.6, 0.3), ('zemin', 0.5, 0.5, 0.5))}},
@@ -211,6 +222,8 @@ def kontrol(yml_txt, kod_txt):
         ok(r0['a_PASS'] == 'FAIL' and r0['ana_ort'] == '0.514' and r0['durum'] == 'tam', f'LEO_LEO_HD1 satiri: {r0}')
         ok(r0['sembol_pay_yuzde'] == '20.0' and r0['zemin_pay_yuzde'] == '50.0' and r0['sembol_kenar_db'] == '0.5', f'pay / sembol_kenar_db: {r0}')
         ok(rows[1]['a_PASS'] == 'PASS', 'PASS satiri')
+        ok(r0['kalinlik'] == '41.5' and r0['ham_ana_ort'] == '2.1' and r0['ham_dis_ort'] == '1.2' and r0['tani_fark'] == '-0.014', f'kalinlik / ham / tani_fark: {r0}')
+        ok('Drive klasor sayisi: 1' in r.stdout and '::warning::' not in r.stdout, f'Drive klasor sayaci: {r.stdout[-300:]}')
         ok(rows[5]['durum'] == 'kismi' and rows[5]['zemin_db'] == 'yok' and rows[5]['ana_ort'] == '0.2', f'kismi satir: {rows[5]}')
         ok(all(x['durum'] == 'yok' and x['ana_ort'] == 'yok' and x['a_PASS'] == 'yok' for x in rows[6:]), 'eksik ogeler "yok" degil')
         ok('olcum eksik, 5/156' in r.stdout, 'olcum eksik sayaci')
@@ -238,6 +251,11 @@ def main():
         ('gorsel _o/dal', ('EK=(--isi "_o/gorsel/ISI_${VAD}.png" --onizle "_o/gorsel/GOZ_${VAD}")', 'EK=(--isi "_o/dal/ISI_${VAD}.png" --onizle "_o/dal/GOZ_${VAD}")'), None),
         ('ozet always yok', ("        if: ${{ always() && inputs.mod == 'tani' && inputs.ciftler == 'TUM78' }}\n        env:\n          TANI:",
                              "        if: ${{ inputs.mod == 'tani' && inputs.ciftler == 'TUM78' }}\n        env:\n          TANI:"), None),
+        ('artifact indirme continue-on-error yok', ("        continue-on-error: true\n        with:\n          pattern: gya_tani_*", "        with:\n          pattern: gya_tani_*"), None),
+        ('KAPI cokusu Drive once degil', ('            rclone copy _o/dal "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q\n            if [ -n',
+                                          '            if [ -n'), None),
+        ('KAPI cokusu DUR yok', ('            if [ ! -s "_o/dal/KAPI_${VAD}.json" ]; then tail -15 /tmp/kapi.log; echo "::error::KAPI json yazilmadi (siparis_kapi cikis $KRC)"; exit 1; fi\n', ''), None),
+        ('ham alanlar yok', None, ("'kume_esik', 'kalinlik', 'ham_ana_ort', 'ham_dis_ort'):", "'kume_esik'):")),
         ('Drive yolu', ('copyto _t/OZET.csv "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/OZET.csv"',
                         'copyto _t/OZET.csv "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/OZET.csv"'), None),
     ]

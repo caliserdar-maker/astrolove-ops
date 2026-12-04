@@ -7,10 +7,12 @@ Alt komutlar (yalniz stdlib; runner sistem python3):
 """
 import argparse, csv, json, os, sys
 
-KALIBRASYON = ('LEO_LEO', 'CANCER_LEO', 'ARIES_ARIES')      # RAPOR_HAT_TAMAMLAMA_20261204: hd=1 ana_ort 0.514 / 0.476 / 0.482
-SUTUN = ['cift', 'hd', 'durum', 'ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'kume_px', 'kume_esik', 'a_PASS',
+KALIBRASYON = ('LEO_LEO', 'CANCER_LEO', 'ARIES_ARIES')      # Drive gece raporu RAPOR_HAT_TAMAMLAMA_20261204 (depoda yok): hd=1 ana_ort 0.514 / 0.476 / 0.482
+# kapi a alanlari siparis_kapi.py ile ayni adlar. sembol / kenar / zemin ve tani_ana_ort noname_tani.py'den: ana kutu once kesilip bulaniklastirilir,
+# kapi once bulaniklastirip keser (kutu kenarinda fark) -> tani_fark = tani_ana_ort - ana_ort; ayrisim yaklasiktir (inceleme bulgu 4)
+SUTUN = ['cift', 'hd', 'durum', 'ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'kume_px', 'kume_esik', 'a_PASS', 'kalinlik', 'ham_ana_ort', 'ham_dis_ort',
          'sembol_db', 'sembol_pay_yuzde', 'kenar_db', 'kenar_pay_yuzde', 'zemin_db', 'zemin_pay_yuzde',
-         'sembol_oran', 'kenar_oran', 'zemin_oran', 'sembol_kenar_db', 'tani_ana_ort']
+         'sembol_oran', 'kenar_oran', 'zemin_oran', 'sembol_kenar_db', 'tani_ana_ort', 'tani_fark']
 
 
 def tum78(pod78):
@@ -54,7 +56,7 @@ def satir(o, dizin):
     r = {s: 'yok' for s in SUTUN}
     r.update(cift=o['cift'], hd=o['hd'])
     if isinstance(k, dict):
-        for s in ('ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'kume_px', 'kume_esik'):
+        for s in ('ana_ort', 'ana_p999', 'dis_ort', 'dis_p999', 'kume_px', 'kume_esik', 'kalinlik', 'ham_ana_ort', 'ham_dis_ort'):
             r[s] = k.get(s, 'yok')
         r['a_PASS'] = {True: 'PASS', False: 'FAIL'}.get(k.get('PASS'), 'yok')
     if isinstance(t, dict) and isinstance(t.get('bolge'), dict):
@@ -70,6 +72,10 @@ def satir(o, dizin):
         except (KeyError, TypeError, ValueError, ZeroDivisionError):
             pass
         r['tani_ana_ort'] = t.get('ana_ort', 'yok')
+        try:
+            r['tani_fark'] = round(float(r['tani_ana_ort']) - float(r['ana_ort']), 4)
+        except (TypeError, ValueError):
+            pass
     r['durum'] = 'tam' if isinstance(k, dict) and isinstance(t, dict) else ('yok' if k is None and t is None else 'kismi')
     return r
 

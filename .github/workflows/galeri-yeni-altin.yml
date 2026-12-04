@@ -489,7 +489,7 @@ jobs:
           M=$(printf %s 'Two Signs, One Story' | base64)
           /home/claude/blender/venv/bin/python /home/claude/blender/siparis_uret.py "$CIFT" "$I1" "$I2" "$M" "/tmp/k/${CIFT}_ana.png" /tmp/is > /tmp/uret.log 2>&1 || { tail -30 /tmp/uret.log; exit 1; }
           KRC=0
-          REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json "_o/dal/KAPI_${VAD}.json" > /dev/null 2>&1 || KRC=1
+          REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz /home/claude/blender/venv/bin/python /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json "_o/dal/KAPI_${VAD}.json" > /tmp/kapi.log 2>&1 || KRC=1
           echo "siparis_kapi cikis $KRC (tani: FAIL beklenebilir)"
           if [ "$TUM" = 1 ]; then
             # TUM78 (kapi a olcumu): isi haritasi + GOZ yalniz hd=1 ve kapi a FAIL ciftte, _o/gorsel -> YALNIZ Drive (artifact ve dal YOK)
@@ -501,13 +501,17 @@ jobs:
             echo "gorsel (isi + GOZ): $G"
             /home/claude/blender/venv/bin/python scripts/galeri_yeni_altin/noname_tani.py --is /tmp/is --ref /tmp/ref/${CIFT}_7200x10800.jpg \
               --json "_o/dal/TANI_${VAD}.json" "${EK[@]}"
+            # once Drive (KAPI json yoksa da TANI gider; inceleme bulgu 1), sonra KAPI json kapisi: yoksa siparis_kapi log sonu + ::error::
+            rclone copy _o/dal "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q
+            if [ -n "$(ls -A _o/gorsel)" ]; then rclone copy _o/gorsel "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q; fi
+            if [ ! -s "_o/dal/KAPI_${VAD}.json" ]; then tail -15 /tmp/kapi.log; echo "::error::KAPI json yazilmadi (siparis_kapi cikis $KRC)"; exit 1; fi
+            python3 -c "import json,sys; k=json.load(open(sys.argv[1])); print('KAPI_A', json.dumps(k.get('a'), default=str)[:400])" "_o/dal/KAPI_${VAD}.json"
           else
           /home/claude/blender/venv/bin/python scripts/galeri_yeni_altin/noname_tani.py --is /tmp/is --ref /tmp/ref/${CIFT}_7200x10800.jpg \
             --json "_o/dal/TANI_${VAD}.json" --isi "_o/dal/ISI_${VAD}.png" --onizle "_o/dal/GOZ_${VAD}"
-          fi
           python3 -c "import json,sys; k=json.load(open(sys.argv[1])); print('KAPI_A', json.dumps(k.get('a'), default=str)[:400])" "_o/dal/KAPI_${VAD}.json"
           rclone copy _o/dal "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q
-          if [ "$TUM" = 1 ] && [ -n "$(ls -A _o/gorsel)" ]; then rclone copy _o/gorsel "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q; fi
+          fi
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
@@ -986,4 +990,8 @@ jobs:
               export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"; fi; fi
           rclone copyto _t/OZET.csv "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/OZET.csv"
           echo "Drive: OFIS/GALERI_YENI_ALTIN/NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/OZET.csv"
+          # Drive ayni adli klasoru es zamanli yazimda ikileyebilir (inceleme bulgu 2): say, 1 degilse uyar (OZET verisi artifact'tan, tam)
+          KS=$( (rclone lsf "gdrive:OFIS/GALERI_YENI_ALTIN/NONAME_TANI" --dirs-only || true) | { grep -cx "${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/" || true; })
+          echo "Drive klasor sayisi: $KS"
+          if [ "$KS" != 1 ]; then echo "::warning::Drive NONAME_TANI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT} klasor sayisi $KS (1 bekleniyordu; dosyalar bolunmus olabilir)"; fi
           rm -rf ~/.config/rclone

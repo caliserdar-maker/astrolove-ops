@@ -81,7 +81,7 @@ jobs:
             echo "== $t"; python3 "$t" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }; tail -1 _t.log
           done
   galeri-yeni-altin-test:
-    # 4 Ara (kapi a olcumu, KARARLAR_20261204_173 / _177): galeri-yeni-altin.yml TUM78 tani testi (bilinen PASS + 12 mutasyon) ve galeri_yeni_altin
+    # 4 Ara (kapi a olcumu, KARARLAR_20261204_173 / _177): galeri-yeni-altin.yml TUM78 tani testi (bilinen PASS + 16 mutasyon) ve galeri_yeni_altin
     # testleri Linux'ta. Surumler galeri-yeni-altin.yml ile ayni (+ pyyaml). ETSY YOK, sir yok, ag yok (socket kapali; rclone / curl sahte).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
