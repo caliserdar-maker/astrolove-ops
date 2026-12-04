@@ -144,11 +144,32 @@ class Kesinti(BaseException):
     (dakikalar) sigmaz: yazim yapilmissa ilan YARIM kaydi (yerel, hemen) yazilir, kosu durur; always adimi kaydi Drive API/YARIM'a koyar."""
 
 
+_KORUMA = {"n": 0, "bekleyen": None}   # korumali bolum (token yenileme) sirasinda gelen sinyal bolum bitince islenir
+
+
 def _sinyal(no, _f):
     import signal
     for s in (signal.SIGINT, signal.SIGTERM):   # kayit yazilirken ikinci sinyal kesmesin
         signal.signal(s, signal.SIG_IGN)
+    if _KORUMA["n"]:
+        _KORUMA["bekleyen"] = no; return
     raise Kesinti(f"sinyal {no}")
+
+
+def korumali(f):
+    """f sirasinda Kesinti atilmaz, bitince atilir (2. inceleme turu: token yenileme POST'u ile dosyaya yazim arasinda kesilirse yeni
+    refresh token kaybolur; etsy_common TokenStore.refresh)."""
+    def g(*a, **k):
+        _KORUMA["n"] += 1
+        try:
+            return f(*a, **k)
+        finally:
+            _KORUMA["n"] -= 1
+            if not _KORUMA["n"] and _KORUMA["bekleyen"] is not None:
+                no, _KORUMA["bekleyen"] = _KORUMA["bekleyen"], None
+                raise Kesinti(f"sinyal {no} (korumali bolumden sonra)")
+    g._korumali = True
+    return g
 
 
 def kesinti_kur():
@@ -612,7 +633,8 @@ def yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga="", kosu=
                 yaz_json(ilan_dir / "YARIM.json", k)
             except Exception as e2:   # noqa: BLE001
                 log(f"    UYARI: YARIM kaydi yazilamadi ({lid}): {str(e2)[:120]}")
-        raise Kesinti(str(e) or type(e).__name__) from e
+        k2 = Kesinti(str(e) or type(e).__name__); k2.yazildi = bool(iz["yazildi"] or iz["yuklenen"])
+        raise k2 from e
 
 
 def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, iz):
@@ -653,7 +675,8 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
         # geri aliniyordu); dongudeki kontrol okuma ile yukleme arasindaki degisime karsi kalir.
         for k in kartlar:
             if sha256_b((Path(dosya_dir) / gd["dosyalar"][k]["drive_yol"]).read_bytes()) != gd["dosyalar"][k]["sha256"]:
-                return dict(sonuc="HATA", sorun=[f"{k}: yerel dosya sha256 plandan farkli (yazim yok, ilan degismedi)"], yeni={}, yazildi=False)
+                return dict(sonuc="HATA", sorun=[f"{k}: yerel dosya sha256 plandan farkli (yazim yok, ilan degismedi; kosu DUR)"], yeni={},
+                            yazildi=False, dur=True)
         bilinen = set(once_ids)
         for k in kartlar:
             yol = Path(dosya_dir) / gd["dosyalar"][k]["drive_yol"]
@@ -880,6 +903,7 @@ def calistir(api, shop, a):
         satir.append(s)
         c0 = api.calls
         ilan_dir = out / "ilanlar" / f"{lid}_{cift}"; ilan_dir.mkdir(parents=True, exist_ok=True)
+        R = None
         try:
             if dur:
                 s.update(durum="KALAN", neden=[dur]); continue
@@ -952,7 +976,7 @@ def calistir(api, shop, a):
             R = yaz_ilan(api, shop, lid, gd, a.dosya_dir, ilan_dir, a.kayit_uzak, a.plan_damga, a.kosu)
             s.update(durum=R["sonuc"], neden=R["sorun"], yeni=" ".join(f"{k}={v}" for k, v in R["yeni"].items()), yazildi=R["yazildi"])
             if R.get("dur"):
-                dur = f"ilan {lid} eski icerik dogrulanmadi (yazim yok); kosu durdu"
+                dur = f"ilan {lid} yazim oncesi kapi (yazim yok): {R['sorun'][0][:80]}; kosu durdu"
             elif R["sonuc"] == "DUR":
                 dur = f"ilan {lid} geri alma tutmadi; kosu durdu (elle bakilmali)"
             elif R["sonuc"] == "HATA" and R["yazildi"]:
@@ -960,7 +984,15 @@ def calistir(api, shop, a):
             elif R["sonuc"] == "KALAN":
                 dur = f"ilan {lid} kota; kosu durdu"
         except (KeyboardInterrupt, Kesinti) as e:   # DUSUK-4: kosu durur; yazim yapilmissa yaz_ilan YARIM kaydini yazdi
-            yarim = (out / "YARIM" / f"{lid}.json").is_file()
+            yarim = (getattr(e, "yazildi", False) or bool(R and R.get("yazildi")) or s["durum"] == "PASS"
+                     or (out / "YARIM" / f"{lid}.json").is_file())
+            if yarim and not (out / "YARIM" / f"{lid}.json").is_file():   # yaz_ilan dondukten sonra gelen kesinti: kayit burada
+                try:
+                    (out / "YARIM").mkdir(exist_ok=True)
+                    yaz_json(out / "YARIM" / f"{lid}.json", dict(ilan=lid, cift=cift, durum="YARIM", neden=f"kesinti sonuc yazilirken ({s['durum']})",
+                                                                 sonuc=R, ts_utc=simdi()))
+                except Exception:   # noqa: BLE001
+                    pass
             s.update(durum="YARIM" if yarim else "KALAN", neden=[f"kesinti ({str(e) or type(e).__name__})"
                                                                   + ("; ilan YARIM (elle bakilmali)" if yarim else "; yazim yok")])
             dur = "kesinti (SIGINT / SIGTERM); kosu durdu"
@@ -1058,6 +1090,7 @@ def main(argv=None):
     from etsy_common import Etsy, TokenStore, mask
     k, s = os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", ""); mask(k); mask(s)
     st = TokenStore(os.environ["TOKEN_FILE"], k, s)
+    st.refresh = korumali(st.refresh)   # yenileme (POST + dosyaya yazim) kesilmez
     if st.needs_refresh():
         st.refresh()
     api = Etsy(st); shop = os.environ["ETSY_SHOP_ID"]

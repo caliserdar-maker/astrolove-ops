@@ -1053,28 +1053,73 @@ def senaryolar(M, rapor=True):
     p10 = D.dosya / f"OFIS/GALERI_YENI_ALTIN/{ILAN[0][1]}/46243503818_1/yeni/{ILAN[0][1]}_W10_WP_YENI_TUM_ALTIN.jpg"
     p10.write_bytes(yeniden_kodla(p10.read_bytes(), 80))
     rc2, R2 = D.kuru(ILAN[0][0])
-    kk("FAIL BITTI var ama yerel dosya kaynak sha'dan farkli: HATA (dosya kapisi ZATEN'den once)", dur_of(R2, ILAN[0][0])["durum"] == "HATA"
+    kk("FAIL BITTI var ama yerel dosya kaynak sha'dan farkli: HATA", dur_of(R2, ILAN[0][0])["durum"] == "HATA"
        and "sha256" in dur_of(R2, ILAN[0][0])["neden"][0], dur_of(R2, ILAN[0][0]))
+    D, rc0, R0, rc, R = tek_basari(*ILAN[0])   # kaynak duzeltildi (sha), dosya eski kaldi (= BITTI sha): sira onemli (2. tur D-3)
+    csv_degis(D, lambda r: r.update(sha256="a" * 64) if r["kart"] == "W10_WP" else None)
+    rc2, R2 = D.kuru(ILAN[0][0])
+    kk("FAIL BITTI birebir ama kaynak sha degisti (dosya eski): HATA, ZATEN degil (dosya kapisi ZATEN'den once)",
+       dur_of(R2, ILAN[0][0])["durum"] == "HATA" and "sha256" in dur_of(R2, ILAN[0][0])["neden"][0], dur_of(R2, ILAN[0][0]))
+    # yazim aninda dosya degisti (dosya kapisi ile yukleme arasi): yukleme oncesi tum-dosya kontrolu HATA + kosu DUR
+    D = Duzen(M, L4b); D.kuru(ids2); asil_dk = M.dosya_kapisi
+
+    def dk_sonra_degis(d, dd):
+        r_ = asil_dk(d, dd)
+        if d["ilan"] == ILAN[0][0]:
+            q = Path(dd) / d["kart"]["W09_PW"]["drive_yol"]; q.write_bytes(yeniden_kodla(q.read_bytes(), 80))
+        return r_
+    M.dosya_kapisi = dk_sonra_degis
+    try:
+        rc, R = D.yaz(ids2, ek=sahte_pilot(D, ILAN[1][0]))
+    finally:
+        M.dosya_kapisi = asil_dk
+    kk("FAIL yazim aninda dosya degisti: yukleme yok, HATA, kosu DUR (2. ilan KALAN)", [s_["durum"] for s_ in R["ilanlar"]] == ["HATA", "KALAN"]
+       and not D.api.yazimlar, [s_["durum"] for s_ in R["ilanlar"]])
+    # YARIM kaydi yazilamasa da (YARIM yolu dosya) ilan YARIM raporlanir (Kesinti.yazildi)
+    D = Duzen(M, [ILAN[0]]); D.kuru(ILAN[0][0]); D.api.kesinti_sil = 2; (D.out / "YARIM").write_text("dosya, klasor degil")
+    rc, R = D.yaz(ILAN[0][0])
+    kk("DUSUK-4: YARIM kaydi yazilamadi: ilan yine YARIM (KALAN degil)", dur_of(R, ILAN[0][0])["durum"] == "YARIM", dur_of(R, ILAN[0][0]))
+    # korumali bolum (token yenileme): sinyal bolum bitince islenir
+    import signal
+    eski_h = {x: signal.getsignal(x) for x in (signal.SIGINT, signal.SIGTERM)}
+    iz_ = []
+    try:
+        M.kesinti_kur()
+
+        def yenile():
+            os.kill(os.getpid(), signal.SIGTERM); import time as _t; _t.sleep(0.05); iz_.append("token dosyaya yazildi"); return "ok"
+        try:
+            r = M.korumali(yenile)(); r = f"kesilmedi {r}"
+        except M.Kesinti as e:
+            r = f"Kesinti {e}"
+        kk("token yenileme korumali: sinyal yenileme bitince Kesinti, yazim tamam", r.startswith("Kesinti") and iz_ == ["token dosyaya yazildi"],
+           (r, iz_))
+    finally:
+        for x, h in eski_h.items():
+            signal.signal(x, h)
     # main sinyal isleyicisini kurar
     import etsy_common as E
     import signal
     D = Duzen(M, [ILAN[0]])
 
     class TS:
-        def __init__(self, *a): pass
+        son = None
+        def __init__(self, *a): TS.son = self
         def needs_refresh(self): return False
+        def refresh(self): pass
     eski_e = (E.Etsy, E.TokenStore); eski_h = {x: signal.getsignal(x) for x in (signal.SIGINT, signal.SIGTERM)}
     E.Etsy, E.TokenStore = (lambda st: D.api), TS
     os.environ.update(TOKEN_FILE="x", ETSY_SHOP_ID=SHOP)
     try:
         M.main(["--kaynak", str(D.kaynak), "--yedek-dir", str(D.yedek), "--dosya-dir", str(D.dosya), "--out", str(D.out),
                 "--ilanlar", ILAN[0][0], "--kuru"])
-        kur_ = signal.getsignal(signal.SIGTERM) == M._sinyal and signal.getsignal(signal.SIGINT) == M._sinyal
+        kur_ = (signal.getsignal(signal.SIGTERM) == M._sinyal and signal.getsignal(signal.SIGINT) == M._sinyal
+                and getattr(TS.son.refresh, "_korumali", False))
     finally:
         E.Etsy, E.TokenStore = eski_e
         for x, h in eski_h.items():
             signal.signal(x, h)
-    kk("DUSUK-4: main SIGINT ve SIGTERM isleyicisini kurar", kur_)
+    kk("DUSUK-4: main SIGINT / SIGTERM isleyicisini kurar, token yenilemesi korumali", kur_)
     eski_h = {x: signal.getsignal(x) for x in (signal.SIGINT, signal.SIGTERM)}
     try:
         M.kesinti_kur()
@@ -1099,6 +1144,7 @@ def test_main_kuru(M):
     class TS:
         def __init__(self, *a): pass
         def needs_refresh(self): return False
+        def refresh(self): pass
     eski = (E.Etsy, E.TokenStore)
     yaz = []
     D.api.post_file = lambda *a, **k: yaz.append(a)
@@ -1140,6 +1186,11 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("YARIM kaydi yazilir (DUSUK-4)", [("                yaz_json(yd / f\"{lid}.json\", k)", "                pass")]),
     ("yazim bayragi kesintiden once (DUSUK-4)", [("            yazildi = True; iz.update(yazildi=True, adim=f\"yukle {k}\")", "            yazildi = True")]),
     ("main kesinti_kur (DUSUK-4)", [("    a = arg(argv)\n    kesinti_kur()", "    a = arg(argv)")]),
+    ("token yenileme korumali (main)", [("    st.refresh = korumali(st.refresh)", "    pass")]),
+    ("korumali bolumde sinyal ertelenir", [("    if _KORUMA[\"n\"]:", "    if False:")]),
+    ("Kesinti.yazildi -> YARIM", [("getattr(e, \"yazildi\", False) or ", "")]),
+    ("yukleme oncesi sha farki kosu DUR", [("(yazim yok, ilan degismedi; kosu DUR)\"], yeni={},\n                            yazildi=False, dur=True)",
+                                           "(yazim yok, ilan degismedi; kosu DUR)\"], yeni={},\n                            yazildi=False, dur=False)")]),
     ("BITTI state", [("    if c[\"state\"] != \"active\" or b.get(\"state\") != \"active\":", "    if False:")]),
     ("BITTI dosyalar = onayli kaynak (O-1)", [("    if b.get(\"dosyalar\") != dosyalar:", "    if False:")]),
     ("dosya kapisi ZATEN'den once (O-1)", [("            if ds:   # dosya kapisi", "            if False:   # dosya kapisi")]),
