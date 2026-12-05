@@ -16,7 +16,7 @@ name: siparis-otomatik
 on:
   workflow_dispatch:
     inputs:
-      # Serdar telefondan "Run workflow" formuyla doldurur (Merkez ek, 5 Ara): burc secimi, duz metin mesaj. En fazla 10 girdi (GitHub siniri).
+      # Serdar telefondan "Run workflow" formuyla doldurur (Merkez ek, 5 Ara): burc secimi, duz metin mesaj; yeniden_uret yalniz bilerek tekrar icin.
       kaynak: {description: "degisken = formdaki bilgilerle uret | etsy = Etsy siparisinden (tarama kullanir)", required: true, type: choice, default: degisken, options: [degisken, etsy]}
       receipt: {description: "Etsy siparis no (yalniz rakam). BOS = test (tekil 9000xxxxxx no verilir)", required: false, default: ""}
       burc1: {description: "1. burc", required: false, type: choice, default: "-", options: ["-", ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO, SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES]}
@@ -27,6 +27,7 @@ on:
       renk: {description: "Renk", required: false, type: choice, default: "-", options: ["-", MIDNIGHT_BLUE, DEEP_BLACK, PURE_WHITE, CHAMPAGNE_IVORY, WARM_PARCHMENT]}
       olcu: {description: "Olcu", required: false, type: choice, default: "-", options: ["-", "5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"]}
       teslim: {description: "Teslim (varsayilan baski: POD firmasi; dijital: e-posta / Etsy, 20 MB)", required: false, type: choice, default: baski, options: [baski, dijital]}
+      yeniden_uret: {description: "Ayni form bilgileri daha once PASS ile uretildiyse BILEREK yeniden uret (varsayilan hayir)", required: false, type: boolean, default: false}
 permissions:
   contents: read
   actions: write          # uretim is akisini tetikleme + kosu durumunu okuma
@@ -70,9 +71,23 @@ jobs:
             A=$(python3 -c 'import hmac,hashlib,os,sys;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");print(("f"+hmac.new(k.encode(),open(sys.argv[1],"rb").read(),hashlib.sha256).hexdigest()[:15]) if k else "")' /tmp/form_ozet.json); rm -f /tmp/form_ozet.json; fi
           [[ "$A" =~ ^[0-9a-f]{16}$ ]] || { echo "::error::sira anahtari kurulamadi (SIPARIS_IZ_ANAHTARI yok?)"; exit 1; }
           echo "anahtar=$A" >> "$GITHUB_OUTPUT"; echo "ANAHTAR=$A" >> "$GITHUB_ENV"
+  anahtar_kapisi:
+    # 4. tur (KARARLAR_79 madde 2): iz isi basarili ama anahtar output'u bos / bozuksa (runner maskeli bir degerin parcasini iceren output'u
+    # bosaltir) uret ATLANIR; bu is koşuyu KIRMIZI bitirir (sessiz yesil yok; siparis-giris yol_kapisi emsali).
+    needs: iz
+    if: ${{ always() && needs.iz.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Sira anahtari kapisi
+        env: {A: "${{ needs.iz.outputs.anahtar }}"}
+        run: |
+          [[ "${A:-}" =~ ^[0-9a-f]{16}$ ]] || { echo "::error title=ANAHTAR YOK::sira anahtari bos / bozuk (maskeli deger output'ta gecmis olabilir): uretim YOK, kosu kirmizi"; exit 1; }
+          echo "anahtar dolu"
+
   uret:
     needs: iz
-    if: ${{ needs.iz.outputs.anahtar != '' }}                         # anahtar bossa (maske output'u bosaltirsa) uretim YOK: ortak gruba dusmez
+    if: ${{ needs.iz.outputs.anahtar != '' }}                         # anahtar bossa uretim YOK (ortak gruba dusmez); kirmiziyi anahtar_kapisi verir
     concurrency:
       group: siparis-otomatik-${{ needs.iz.outputs.anahtar }}
       cancel-in-progress: false

@@ -652,7 +652,7 @@ def s_yaris_testleri():
     os.environ.update(GITHUB_REPOSITORY="sahte/depo")
     drive_sifirla(); (DRIVE / "ASTROLOVE/SIPARIS/OTOMATIK_DURUM").mkdir()
     asil = SH.kosu_durumu
-    SH.kosu_durumu = lambda k: "completed"
+    SH.kosu_durumu = lambda k: "in_progress"
     try:
         os.environ["GITHUB_RUN_ID"] = str(BENIM + 1)
         with yakala():
@@ -664,7 +664,7 @@ def s_yaris_testleri():
     finally:
         SH.kosu_durumu = asil
         os.environ["GITHUB_RUN_ID"] = str(BENIM)
-    t("S8 form: ayni form 30 dk icinde ikinci kez -> DUR; farkli form -> devralir", (r1, r2, r3) == (0, 1, 0), str((r1, r2, r3)))
+    t("S8 form: ayni form ilk kosu surerken ikinci kez -> DUR; farkli form -> devralir", (r1, r2, r3) == (0, 1, 0), str((r1, r2, r3)))
 
 
 def s_testleri():
@@ -1041,8 +1041,12 @@ def y_giris_testleri():
         LOG.write_text("")
         rc, o = bash(r, dict(GITHUB_EVENT_PATH=olay(**ev), GITHUB_REPOSITORY="sahte/depo", ESKI_RENK_REF="b8c8c4b", WP_REF="360cbef"))
         g_ = [x for x in LOG.read_text().splitlines() if x.startswith("gh ")]
-        t(f"Y9 siparis-giris eski ({mod} modu): siparis-dijital ayni isim / mesajla tetiklenir (eski davranis korunur)", rc == 0 and len(g_) == 1
-          and f"isim1={I1}" in g_[0] and "siparis-dijital.yml" in g_[0], o[-200:] + str(g_))
+        if mod == "istek":
+            t("Y9 siparis-giris eski (istek modu): siparis-dijital'e isim / mesaj GITMEZ, opak istek aynen aktarilir (KARARLAR_79 madde 4)",
+              rc == 0 and len(g_) == 1 and "istek=0123456789abcdef" in g_[0] and not any(v in g_[0] for v in (I1, I2, MSJ, b64(MSJ), "isim1=", "mesaj_b64=")), o[-200:] + str(g_))
+        else:
+            t("Y9 siparis-giris eski (elle mod): siparis-dijital ayni isim / mesajla tetiklenir (eski davranis aynen)", rc == 0 and len(g_) == 1
+              and f"isim1={I1}" in g_[0] and "istek=" not in g_[0], o[-200:] + str(g_))
     Path("/tmp/oi.json").unlink(missing_ok=True)
     tx = (SO / "tetikle.sh").read_text()
     gl = tx[tx.index("gh workflow run siparis-giris.yml"):tx.index(";;", tx.index("gh workflow run siparis-giris.yml"))]
@@ -1062,8 +1066,181 @@ def y_giris_testleri():
       and not [x for x in LOG.read_text().splitlines() if x.startswith("gh ")], out[-200:])
 
 
+class SahteZaman:
+    """bekle.py icin enjekte saat: time() sahte, sleep() saati ilerletir (gercek bekleme yok); diger time islevleri gercek."""
+    def __init__(self, t0, kanca=None):
+        self.t, self.kanca = t0, kanca
+    def time(self):
+        return self.t
+    def sleep(self, x):
+        self.t += x
+        if self.kanca:
+            self.kanca(self.t)
+    def __getattr__(self, ad):
+        return getattr(time, ad)
+
+
+def b4_testleri():
+    """KARARLAR_79 madde 1: eski yol teslim dosyasi eksik / gec -> KONTROL ET (asla FAIL, asla PASS); GERCEK zaman asimi degerleri
+    (AZAMI_DK 190, ARALIK_SN 45, erken-FAIL 180 sn) sahte saatle."""
+    import importlib.util
+    import bekle as BK
+    e_ = DRIVE / "ASTROLOVE/TEMP/SIPARIS_ISIM/DIJITAL/9000777201"
+    ad = "AstroLoveArt_Leo_Virgo_Warm_Parchment_24x30.jpg"
+
+    def senaryo(modul, ozet_gecti=True, jpg_dk=None, bitis_dk=20):
+        drive_sifirla()
+        yaz(e_ / "OZET.json", json.dumps(dict(gecti=ozet_gecti, tek_jpg=dict(dosya=ad, g=dict(mb=0.02)))))
+        t0 = time.time() - 10
+        def kanca(t):
+            if jpg_dk is not None and t - t0 >= jpg_dk * 60 and not (e_ / ad).exists():
+                yaz(e_ / ad, b"x" * 20000)
+        sz = SahteZaman(t0, kanca)
+        env = {k: v for k, v in b_env(YOL="giris", ALT="eski", RENK="WARM_PARCHMENT", OLCU="24x30", TESLIM="dijital", T0=str(t0)).items()
+               if k not in ("AZAMI_DK", "ARALIK_SN")}                 # gercek varsayilanlar
+        asil_t, asil_gh, asil_hb = modul.time, modul.gh, modul.hepsi_bitti
+        modul.time = sz
+        modul.gh = lambda yol: {}
+        modul.hepsi_bitti = lambda d, t0_: (True, sz.t - t0 >= bitis_dk * 60, True, True)
+        os.environ.update(GITHUB_REPOSITORY="sahte/depo", GITHUB_RUN_ID=str(BENIM))
+        try:
+            with yakala():
+                rc = modul.bekle(env)
+        finally:
+            modul.time, modul.gh, modul.hepsi_bitti = asil_t, asil_gh, asil_hb
+        du = json.loads((DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/{ortak.iz('9000777201')}.json").read_text())
+        return rc, du, csv_oku("OFIS/SIPARIS_LINKLER.csv"), (sz.t - t0) / 60
+    rc, du, li, dk = senaryo(BK, jpg_dk=None)
+    t("B18 gercek degerler: OZET PASS, JPG hic gelmez, uretim kosulari 20. dk bitti -> KONTROL ET (FAIL degil, PASS degil), kirmizi",
+      rc == 3 and du["durum"] == "kontrol_et" and "BEKLIYOR / KONTROL ET" in li and "drive.google.com" not in li and dk < 30, f"{rc} {du['durum']} {dk:.1f} dk")
+    rc, du, li, dk = senaryo(BK, jpg_dk=15)
+    t("B18 gercek degerler: JPG 15. dk'da gec duser -> PASS", rc == 0 and du["durum"] == "tamam" and "drive.google.com" in li, f"{rc} {du['durum']} {dk:.1f} dk")
+    rc, du, li, dk = senaryo(BK, ozet_gecti=False)
+    t("B18 OZET gecti false (kapi FAIL) -> FAIL (dogru FAIL korunur)", rc == 1 and du["durum"] == "fail", f"{rc} {du['durum']}")
+    rc, du, li, dk = senaryo(BK, jpg_dk=None, bitis_dk=10 ** 6)
+    t("B18 gercek degerler: kosular hic bitmez -> 190 dk sonra KONTROL ET", rc == 3 and du["durum"] == "kontrol_et" and 189 < dk < 192, f"{rc} {du['durum']} {dk:.1f} dk")
+    kaynak = (SO / "bekle.py").read_text()
+    m = kaynak.replace("                    if eski_bekliyor:                              # 4. tur", "                    if False:                              # 4. tur", 1)
+    M = importlib.util.module_from_spec(importlib.util.spec_from_loader("bekle_m", loader=None))
+    M.__dict__["__file__"] = str(SO / "bekle.py")
+    exec(compile(m, "bekle_m", "exec"), M.__dict__)
+    rc_m, du_m, _, _ = senaryo(M, jpg_dk=None)
+    t("B18 mutasyon: eski davranisa donulunce (erken dal FAIL yazar) test kirmizi", m != kaynak and rc_m == 1 and du_m["durum"] == "fail", str(du_m))
+
+
+def anahtar_form_testleri():
+    """KARARLAR_79 madde 2 (anahtar bos -> kirmizi) ve madde 3 (ayni form PASS kalici; yeniden_uret ile bilerek)."""
+    y = yaml.safe_load((WF / "siparis-otomatik.yml").read_text())
+    j = y["jobs"]["anahtar_kapisi"]
+    r = j["steps"][0]["run"]
+    sonuc_ = [bash(r, dict(A=a))[0] for a in ("", "abc", "0123456789abcdef", "f" + "1" * 15)]
+    t("M2 anahtar kapisi: bos / bozuk anahtar -> KIRMIZI; dolu -> gecer; is iz basariliysa HER ZAMAN kosar", sonuc_ == [1, 1, 0, 0]
+      and j["needs"] == "iz" and "always()" in j["if"] and "needs.iz.result == 'success'" in j["if"], str(sonuc_))
+    m_ = r.replace('[[ "${A:-}" =~ ^[0-9a-f]{16}$ ]] || { echo', 'true || { echo', 1)
+    t("M2 mutasyon: kapi denetimi kaldirilinca bos anahtar gecer (M2 FAIL verir)", m_ != r and bash(m_, dict(A=""))[0] == 0)
+    t("M2 uret isi anahtar bossa atlanir (kirmiziyi anahtar_kapisi verir)", "needs.iz.outputs.anahtar != ''" in y["jobs"]["uret"]["if"])
+    import sahiplen as SH
+    import bekle as BK
+    os.environ.update(GITHUB_REPOSITORY="sahte/depo")
+    drive_sifirla(); (DRIVE / "ASTROLOVE/SIPARIS/OTOMATIK_DURUM").mkdir()
+    A = "f" + "d" * 15
+    asil = SH.kosu_durumu
+    SH.kosu_durumu = lambda k: "completed"
+    try:
+        os.environ["GITHUB_RUN_ID"] = str(BENIM + 1)
+        with yakala():
+            r1 = SH.form(A)
+        e = b_env(GITHUB_RUN_ID=str(BENIM + 1), FORM_ANAHTAR=A)          # ilk kosu PASS: bekle form durumunu 'tamam' yazar
+        with yakala():
+            BK.durum_yaz(e, "tamam", "PASS", "", TD / "rt3", ad=f"FORM_{A}")
+        d_ = json.loads((DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/FORM_{A}.json").read_text())
+        d_["zaman_epoch"] = time.time() - 48 * 3600                      # 2 gun sonra (uzun koşu / sure siniri yok)
+        yaz(DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/FORM_{A}.json", json.dumps(d_))
+        os.environ["GITHUB_RUN_ID"] = str(BENIM + 2)
+        with yakala():
+            r2 = SH.form(A)
+        os.environ["YENIDEN"] = "1"
+        with yakala():
+            r3 = SH.form(A)
+        os.environ.pop("YENIDEN")
+    finally:
+        SH.kosu_durumu = asil
+        os.environ["GITHUB_RUN_ID"] = str(BENIM)
+    t("M3 form: ilk PASS kalici; 2 gun sonra ayni form -> DUR; yeniden_uret secimiyle bilerek -> devralir", (r1, r2, r3) == (0, 1, 0), str((r1, r2, r3)))
+    kaynak = (SO / "sahiplen.py").read_text()
+    m = kaynak.replace('    if d.get("durum") == "tamam" and os.environ.get("YENIDEN") != "1":', '    if False:', 1)
+    import importlib.util
+    M = importlib.util.module_from_spec(importlib.util.spec_from_loader("sahiplen_m3", loader=None))
+    M.__dict__["__file__"] = str(SO / "sahiplen.py")
+    exec(compile(m, "sahiplen_m3", "exec"), M.__dict__)
+    M.kosu_durumu = lambda k: "completed"
+    os.environ["GITHUB_RUN_ID"] = str(BENIM + 3)
+    try:
+        with yakala():
+            r_m = M.form(A)
+    finally:
+        os.environ["GITHUB_RUN_ID"] = str(BENIM)
+    t("M3 mutasyon: PASS kaydi yok sayilinca ayni form yeniden uretilir (M3 FAIL verir)", m != kaynak and r_m == 0)
+    yy = yaml.safe_load((WF / "siparis-otomatik.yml").read_text())[True]["workflow_dispatch"]["inputs"]["yeniden_uret"]
+    t("M3 formda acik yeniden_uret secimi (boolean, varsayilan hayir)", yy.get("type") == "boolean" and yy.get("default") is False)
+
+
+def dijital_istek_testleri():
+    """KARARLAR_79 madde 4: siparis-dijital istek modu (6 is ayni adim), elle kullanim aynen; surucu.girdi() birlesik dosyadan okur."""
+    y = yaml.safe_load((WF / "siparis-dijital.yml").read_text())
+    oi_metin = {j: next((x["run"] for x in v["steps"] if str(x.get("name", "")).startswith("Otomasyon istegi")), None) for j, v in y["jobs"].items()}
+    t("D1 siparis-dijital: 6 isin hepsinde ayni istek adimi, rclone.conf'tan SONRA, surucu adimindan ONCE",
+      all(oi_metin.values()) and len(set(oi_metin.values())) == 1 and all(
+          [str(x.get("name", "")) for x in v["steps"]].index(next(n for n in [str(x.get("name", "")) for x in v["steps"]] if n.startswith("Otomasyon istegi")))
+          > [str(x.get("name", "")) for x in v["steps"]].index("rclone.conf olustur") for v in y["jobs"].values()), str({k: bool(v) for k, v in oi_metin.items()}))
+    plan = next(x["run"] for x in y["jobs"]["plan"]["steps"] if str(x.get("name", "")).startswith("Girdi"))
+    temel = dict(receipt="9000777801", cift="LEO_VIRGO", isler="wp:16x20", wp_ref="", tagline_kerning="kapali", sira="", onceki_kosu="", tek_olcu="24x30")
+    r1 = bash(plan, dict(GITHUB_EVENT_PATH=olay(**temel, istek="0123456789abcdef", isim1="", isim2="", mesaj_b64=""), WP_REF="x"))[0]
+    r2 = bash(plan, dict(GITHUB_EVENT_PATH=olay(**temel, istek="", isim1="ALI", isim2="VELI", mesaj_b64=b64(MSJ)), WP_REF="x"))[0]
+    r3 = bash(plan, dict(GITHUB_EVENT_PATH=olay(**temel, istek="0123456789abcdef", isim1="ALI", isim2="", mesaj_b64=""), WP_REF="x"))[0]
+    r4 = bash(plan, dict(GITHUB_EVENT_PATH=olay(**temel, istek="", isim1="", isim2="VELI", mesaj_b64=b64(MSJ)), WP_REF="x"))[0]
+    t("D2 siparis-dijital plan: istek modu ve elle mod gecer; karisik / eksik -> ret", (r1, r2, r3, r4) == (0, 0, 1, 1), str((r1, r2, r3, r4)))
+    renk = next(x["run"] for x in y["jobs"]["renk"]["steps"] if str(x.get("name", "")).startswith("Girdi"))
+    r5 = bash(renk, dict(GITHUB_EVENT_PATH=olay(**temel, istek="", isim1="Şükrü", isim2="VELI", mesaj_b64=b64(MSJ))))[0]
+    r6 = bash(renk, dict(GITHUB_EVENT_PATH=olay(**temel, istek="0123456789abcdef", isim1="", isim2="", mesaj_b64="")))[0]
+    t("D2 elle modda isim kurali aynen (ASCII disi -> ret); istek modunda kural istek adiminda", r5 == 1 and r6 == 0, str((r5, r6)))
+    oi = oi_metin["renk"]
+    genv = TD / "denv"
+    def kos(icerik, receipt="9000777801"):
+        drive_sifirla()
+        yaz(DRIVE / "ASTROLOVE/SIPARIS/OTOMATIK_ISTEK/0123456789abcdef.json", json.dumps(icerik))
+        for f in ("/tmp/oi.json", "/tmp/sg_girdi.json"):
+            Path(f).unlink(missing_ok=True)
+        genv.write_text("")
+        return bash(oi, dict(GITHUB_EVENT_PATH=olay(**{**temel, "receipt": receipt}, istek="0123456789abcdef", isim1="", isim2="", mesaj_b64=""), GITHUB_ENV=str(genv)))
+    rc, o = kos(dict(receipt="9000777801", isim1="Zeynep", isim2="Kristoffer", mesaj_b64=b64(MSJ)))
+    ok_girdi = False
+    if rc == 0 and "SIPARIS_GIRDI_JSON=/tmp/sg_girdi.json" in genv.read_text():
+        sys.path.insert(0, str(KOK / "scripts" / "siparis_dijital"))
+        import surucu
+        os.environ["SIPARIS_GIRDI_JSON"] = "/tmp/sg_girdi.json"
+        try:
+            g_ = surucu.girdi()
+            ok_girdi = (g_["isim1"], g_["isim2"], g_["mesaj"], g_["cift"], g_["receipt"]) == ("KRISTOFFER", "ZEYNEP", MSJ, "LEO_VIRGO", "9000777801") or \
+                (g_["isim1"], g_["isim2"], g_["mesaj"]) == ("ZEYNEP", "KRISTOFFER", MSJ)
+        finally:
+            os.environ.pop("SIPARIS_GIRDI_JSON")
+    t("D3 istek adimi: Drive'dan okur, maskeler (acik deger yok), surucu.girdi() birlesik dosyadan dogru isim / mesaj / cift okur", rc == 0 and ok_girdi
+      and "::add-mask::Kristoffer" in o and not sizinti(o, ("Kristoffer", "Zeynep", MSJ)), o[-200:])
+    rc, o = kos(dict(receipt="9000777801", isim1="Şükrü", isim2="Kristoffer", mesaj_b64=b64(MSJ)))
+    t("D3 istek adimi: eski yol isim kurali (ASCII) Drive degerine de uygulanir", rc == 1 and "isim1 bicimi" in o and "Şükrü" not in o.replace("::add-mask::Şükrü", "").replace("::add-mask::ŞÜKRÜ", ""), o[-200:])
+    rc, o = kos(dict(receipt="9000777899", isim1="Zeynep", isim2="Kristoffer", mesaj_b64=b64(MSJ)))
+    t("D3 istek adimi: baska siparisin istegi -> ret", rc == 1 and "bu siparise ait degil" in o, o[-200:])
+    for f in ("/tmp/oi.json", "/tmp/sg_girdi.json"):
+        Path(f).unlink(missing_ok=True)
+    gx = (WF / "siparis-giris.yml").read_text()
+    blok = gx[gx.index('if [ -n "$IST" ]; then KI=('):gx.index("          else\n", gx.index('if [ -n "$IST" ]; then KI=('))]
+    t("D4 statik: siparis-giris -> siparis-dijital istek dalinda isim1 / isim2 / mesaj_b64 argumani YOK", "istek=" in blok and not re.search(r"isim1|isim2|mesaj_b64", blok), blok)
+
+
 def main():
-    for f in (g_testleri, g_glif_testleri, t_testleri, b_testleri, b_ek_testleri, b_eski_testleri, s_testleri, s_yaris_testleri, y_testleri, y_giris_testleri):
+    for f in (g_testleri, g_glif_testleri, t_testleri, b_testleri, b_ek_testleri, b_eski_testleri, b4_testleri, s_testleri, s_yaris_testleri,
+              anahtar_form_testleri, y_testleri, y_giris_testleri, dijital_istek_testleri):
         try:
             f()
         except Exception as e:   # noqa: BLE001

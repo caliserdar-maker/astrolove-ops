@@ -7,7 +7,7 @@ okunabildiyse "ilk kosu"), sonra:
   digerleri / yok              -> devralinir
 Devralma: durum = uretimde, kosu = bu kosu, deneme = taramanin yazdigi deneme (tetiklendi / uretimde) ya da 1; atomik: yaz, bekle, geri oku
 (kazanan tek; ayni adli iki dosya = DUR). Ek: is akisi duzeyinde siparis basina concurrency grubu (siparis-otomatik.yml iz isi).
-form ANAHTAR: siparis no'suz form kosusu icin ayni girdilerle aktif / 30 dk icindeki kosu varsa DUR.
+form ANAHTAR: siparis no'suz form kosusu icin ayni girdilerle aktif kosu varsa ya da daha once PASS (kalici) ise DUR (YENIDEN=1 haric).
 GITHUB_ENV'e DENEME yazilir. Deger basmaz (iz opak). Kullanim: sahiplen.py KAYNAK IZ | sahiplen.py form ANAHTAR   (cikis 0 devralindi, 1 DUR)"""
 import json
 import os
@@ -23,7 +23,6 @@ from ortak import utc, uzak_var  # noqa: E402
 
 DURUM = "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM"
 AKTIF = {"queued", "in_progress", "waiting", "requested", "pending"}
-FORM_PENCERE_DK = 30
 
 
 def kosu_durumu(kid):
@@ -84,20 +83,21 @@ def atomik_yaz(ad, icerik, kendi):
 
 
 def form(anahtar):
-    """Siparis no'suz form kosusu (KARARLAR_77 madde 2): ayni form girdileri (opak anahtar) icin baska kosu aktifse ya da 30 dk icinde
-    calistiysa DUR (cift tiklama ikinci uretimi yapmaz)."""
+    """Siparis no'suz form kosusu (KARARLAR_77 madde 2, KARARLAR_79 madde 3): ayni form girdileri (opak anahtar) daha once PASS ile
+    tamamlandiysa (durum tamam, KALICI; sure siniri yok) yeniden URETILMEZ; bilerek yeniden uretim yalniz formdaki yeniden_uret secimiyle
+    (ortam YENIDEN=1). Ayni anahtarla baska kosu aktifse ya da durumu okunamazsa DUR."""
     kendi = str(os.environ["GITHUB_RUN_ID"])
     ad = f"FORM_{anahtar}"
     _, d = durum_oku(ad)
     d = d or {}
     kosu = str(d.get("kosu") or "")
-    if kosu and kosu != kendi:
+    if d.get("durum") == "tamam" and os.environ.get("YENIDEN") != "1":
+        print("::error title=AYNI FORM::bu form bilgileri daha once PASS ile uretildi: yeniden uretim YOK (bilerek yeniden icin formda yeniden_uret)")
+        return 1
+    if kosu and kosu != kendi and d.get("durum") == "uretimde":
         st = kosu_durumu(kosu)
         if st is None or st in AKTIF:
             print(f"::error title=AYNI FORM::ayni form bilgileriyle baska kosu suruyor ya da durumu okunamadi ({st or 'okunamadi'}): DUR")
-            return 1
-        if time.time() - float(d.get("zaman_epoch") or 0) < FORM_PENCERE_DK * 60:
-            print(f"::error title=AYNI FORM::ayni form bilgileri {FORM_PENCERE_DK} dk icinde zaten calisti: DUR (yeniden istenirse {FORM_PENCERE_DK} dk sonra)")
             return 1
     h = atomik_yaz(ad, dict(durum="uretimde", kosu=kendi, zaman=utc(), zaman_epoch=time.time(), kaynak="form"), kendi)
     if h:

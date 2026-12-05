@@ -22,7 +22,9 @@ if [ "$K" = "degisken" ]; then
   jq '.inputs | {burc1, burc2, isim1, isim2, mesaj, renk, olcu, teslim}' "$E" > "$G/degisken.json"
   if [ -z "$R" ]; then
     [[ "${ANAHTAR:-}" =~ ^f[0-9a-f]{15}$ ]] || { echo "::error::form anahtari yok"; exit 1; }
-    python3 "$S/sahiplen.py" form "$ANAHTAR"                          # ayni form iki kez: ikinci DUR (KARARLAR_77 madde 2)
+    YN=$(jq -r '.inputs.yeniden_uret // false' "$E"); [ "$YN" = "true" ] && YN=1 || YN=0
+    YENIDEN="$YN" python3 "$S/sahiplen.py" form "$ANAHTAR"             # ayni form daha once PASS: ikinci DUR (KARARLAR_79 madde 3; yeniden_uret haric)
+    echo "FORM_ANAHTAR=$ANAHTAR" >> "$GITHUB_ENV"                     # bekle.py PASS'i form durumuna kalici yazar
     R=$(test_no_ayir) || { echo "::error::tekil TEST no ayrilamadi (Drive listesi okunamadi)"; exit 1; }; ET="TEST $R"
   else ET="$R"; fi
   echo "::add-mask::$R"

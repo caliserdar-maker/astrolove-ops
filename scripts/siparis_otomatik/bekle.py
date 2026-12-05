@@ -201,6 +201,9 @@ def bekle(e):
             if var and bitti and (alt != "eski" or not giris_ok or dij):
                 cikti_yok_say += 1
                 if cikti_yok_say >= 2:                             # iki ardisik tur: yazim ile tamamlanma arasindaki yarisa pay
+                    if eski_bekliyor:                              # 4. tur (KARARLAR_79 madde 1): OZET PASS + teslim dosyasi eksik / gec ->
+                        return sonuc(e, None, [], None, gozlem,    # FAIL DEGIL, PASS DEGIL: kontrol et (kirmizi)
+                                     f"OZET PASS, uretim kosulari bitti, teslim dosyasi tamamlanmadi ({eski_bekliyor})", durum_ad="kontrol_et")
                     return sonuc(e, False, [], None, gozlem, "uretim kosusu bitti, Drive ciktisi yok (girdi / uretim FAIL)")
             else:
                 cikti_yok_say = 0
@@ -241,6 +244,8 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None):
         toplam_kosu_sure=sure(son - t0), sonuc=sonuc_ad + ("" if gecti else f" ({neden})"), ucretli_api="yok",
         merkez_not=f"otomatik; iz={e.get('IZ', '')}; gh_istek={GH_ISTEK['n']}; drive_zaman={'btime' if asil and btime(asil[0]) else 'gozlem'}"), tmp)
     ok3 = durum_yaz(e, durum, sonuc_ad, neden, tmp) if e.get("IZ") else True
+    if e.get("FORM_ANAHTAR"):                                  # 4. tur madde 3: siparis no'suz form; PASS kalici (yeniden uretim yalniz yeniden_uret ile)
+        ok3 = durum_yaz(e, durum, sonuc_ad, neden, tmp, ad=f"FORM_{e['FORM_ANAHTAR']}") and ok3
     print("SONUC", json.dumps(dict(sonuc=sonuc_ad, neden=neden, teslim_dosya=len(asil), sure_sn=int((drive_t or son) - t0),
                                    link_yazildi=ok1, olcum_yazildi=ok2, durum_yazildi=ok3, gh_istek=GH_ISTEK["n"]), ensure_ascii=False), flush=True)
     s = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -254,10 +259,10 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None):
     return 0 if gecti else (3 if gecti is None else 1)
 
 
-def durum_yaz(e, durum, sonuc_ad, neden, tmp):
+def durum_yaz(e, durum, sonuc_ad, neden, tmp, ad=None):
     """Oku-sonra-yaz (inceleme YUKSEK 2 / ORTA 6): Drive'daki durum baska bir kosunun 'uretimde' sahipligindeyse EZILMEZ; deneme = max(bu kosu,
     Drive'daki); Drive durumu var ama okunamazsa deneme = AZAMI (2; tara yeniden denemez). -> True yazildi / atlandi, False hata."""
-    u = f"{DURUM}/{e['IZ']}.json"
+    u = f"{DURUM}/{ad or e['IZ']}.json"
     deneme, onceki = int(e.get("DENEME") or 1), None
     r = subprocess.run(["rclone", "cat", u], capture_output=True, text=True)
     if r.returncode == 0:

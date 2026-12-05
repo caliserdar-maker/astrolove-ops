@@ -174,12 +174,15 @@ jobs:
           _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"   # IP adim 0 c (17 Kas): receipt loga *** olur
           set -euo pipefail
           E="$GITHUB_EVENT_PATH"
-          for k in isim1 isim2; do v=$(jq -r ".inputs.$k" "$E"); echo "::add-mask::$v"; echo "::add-mask::${v^^}"; done
-          m=$(jq -r '.inputs.mesaj_b64' "$E" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
+          for k in isim1 isim2; do v=$(jq -r ".inputs.$k // empty" "$E"); [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; }; done
+          m=$(jq -r '.inputs.mesaj_b64 // empty' "$E" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
           R=$(jq -r .inputs.renk "$E"); O=$(jq -r .inputs.olcu "$E")
           umask 077
-          if [ ! -s /tmp/oi.json ]; then                                # elle kullanim: isim / mesaj girdiden (istek modunda onceki adim yazdi)
+          IST=$(jq -r '.inputs.istek // empty' "$E")
+          if [ -n "$IST" ]; then KI=(-f istek="$IST")                   # 4. tur (KARARLAR_79 madde 4): opak kimlik AYNEN aktarilir; isim / mesaj girdi DEGIL
+          else
             jq '.inputs | {isim1, isim2, mesaj_b64}' "$E" > /tmp/oi.json
+            KI=(-f isim1="$(jq -r .isim1 /tmp/oi.json)" -f isim2="$(jq -r .isim2 /tmp/oi.json)" -f mesaj_b64="$(jq -r .mesaj_b64 /tmp/oi.json)")   # elle kullanim aynen
           fi
           # TEK JPG (Serdar 10 Eki, adim 4): CI ve WP siparisi PDF yerine secilen olcude tek JPG (aile sayfasindan, tek_jpg.py).
           AILE=$(python3 -c "import sys;a={'5x7':'A2','8x10':'16x20','16x20':'16x20','24x30':'16x20','11x14':'11x14','12x16':'18x24','18x24':'18x24','12x18':'24x36','16x24':'24x36','20x30':'24x36','24x36':'24x36','A4':'A2','A3':'A2','A2':'A2'};print(a[sys.argv[1]])" "$O")
@@ -188,7 +191,7 @@ jobs:
           else ISLER="renk:$R"; EK=(); fi
           gh workflow run siparis-dijital.yml -R "$GITHUB_REPOSITORY" --ref main \
             -f receipt="$(jq -r .inputs.receipt "$E")" -f cift="$(jq -r .inputs.cift "$E")" \
-            -f isim1="$(jq -r .isim1 /tmp/oi.json)" -f isim2="$(jq -r .isim2 /tmp/oi.json)" -f mesaj_b64="$(jq -r .mesaj_b64 /tmp/oi.json)" \
+            "${KI[@]}" \
             -f isler="$ISLER" -f renk_ref="$ESKI_RENK_REF" -f wp_pod_kod=v1 \
             -f tagline_kerning="$(jq -r '.inputs.tagline_kerning // "kapali"' "$E" | sed 's/^null$/kapali/')" "${EK[@]}" > /dev/null
           echo "::notice title=ESKI YOL::siparis-dijital tetiklendi (isler $ISLER, renk_ref $ESKI_RENK_REF$([ "$R" = WARM_PARCHMENT ] && echo ", wp_ref $WP_REF")$([ "$R" = WARM_PARCHMENT ] || [ "$R" = CHAMPAGNE_IVORY ] && echo ", TEK JPG $O"))"
