@@ -183,6 +183,9 @@ def main():
             and (c / "_in/durum/BITTI").is_dir() and (c / "_in/durum/YARIM").is_dir() and (c / "_work/ETSY_TOKEN.json").exists()
             and (c / "_out/GIRDI.txt").read_text() == f"ilanlar={IL}\n" and "PLAN" not in (tmp / "iz.txt").read_text()
             and "mkdir gdrive:OFIS/FORMAT_ADLARI/BITTI" in (tmp / "iz.txt").read_text(), (r.returncode, r.stderr[-300:]))
+    kontrol("durum: fiyat_490 BITTI / YARIM kilitten sonra _in/fiyat'a (bos klasor mkdir)", r.returncode == 0 and (c / "_in/fiyat/BITTI").is_dir()
+            and (c / "_in/fiyat/YARIM").is_dir() and "copy gdrive:OFIS/FIYAT_490/BITTI _in/fiyat/BITTI" in (tmp / "iz.txt").read_text()
+            and i["kilit"] < yml.index('rclone copy "gdrive:OFIS/FIYAT_490/$D"') < i["betik"], (r.returncode, r.stderr[-200:]))
     tmp0, c0 = kur()
     for d_, f_ in (("BITTI", "9300000001.json"), ("YARIM", "9300000002.json")):
         q = tmp0 / "drive" / "OFIS/FORMAT_ADLARI" / d_; q.mkdir(parents=True, exist_ok=True); (q / f_).write_text("{}")
@@ -255,7 +258,7 @@ def main():
             (rc, ge.read_text(), out[-200:], err[-200:]))
     for ad, env, kod, bek in (
         ("kuru", dict(KURU="true", PD="", IL=IL, TK="", PO="", KILIT_T0="1700000000"), 0,
-         ["--kuru", "--ilanlar", IL, "--hat-kok", "_hat", "--t0", "1700000000", "--azami-dk", "60", "--kosu", "555"]),
+         ["--kuru", "--ilanlar", IL, "--hat-kok", "_hat", "--fiyat-durum", "_in/fiyat", "--t0", "1700000000", "--azami-dk", "60", "--kosu", "555"]),
         ("kuru 78 (liste bos)", dict(KURU="true", PD="", IL="", TK="", PO="", KILIT_T0="1"), 0, ["--kuru"]),
         ("yazim pilotlu", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="", PO="333", KILIT_T0="1"), 1,
          ["--confirm", "FORMAT_ADLARI", "--plan", "_work/PLAN_FORMAT_ADLARI.json", "--plan-damga", "444_0123456789ab", "--pilot-rapor",

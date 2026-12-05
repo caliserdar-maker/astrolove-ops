@@ -7,6 +7,8 @@ name: format-adlari
 # Girdi: origin/main'den `git show` (Etsy disi girdi, kilitten once). kuru=true varsayilan: ETSY SALT OKUMA, PLAN_FORMAT_ADLARI.json.
 # ETSY'YE YAZAR yalniz kuru=false + confirm=FORMAT_ADLARI + plan_damga (+ toplu: pilot_kosu = pilot_onay). Cikti: gdrive:OFIS/FORMAT_ADLARI/<run_id>/;
 # sabit kayitlar FORMAT_ADLARI/BITTI ve FORMAT_ADLARI/YARIM. Etsy kilidi: token ve Drive durumu kilitten SONRA (CLAUDE.md).
+# FIYAT 490 KAPISI (Merkez 5 Ara): yazim yalniz Drive OFIS/FIYAT_490/BITTI'de 78 ilanin hepsi ve OFIS/FIYAT_490/YARIM bos iken (kilitten sonra
+# indirilir, betik --fiyat-durum ile denetler; kuru raporlar).
 
 permissions:
   actions: read
@@ -105,6 +107,9 @@ jobs:
           set -euo pipefail
           umask 077; mkdir -p _work _out _in/durum/BITTI _in/durum/YARIM   # bos Drive klasoru kopyasi hedef klasor olusturmaz
           for D in BITTI YARIM; do rclone mkdir "$O/$D"; rclone copy "$O/$D" "_in/durum/$D" -q; done
+          mkdir -p _in/fiyat/BITTI _in/fiyat/YARIM   # fiyat_490 durumu (Etsy kosusunun yazdigi Drive durumu: kilitten sonra)
+          for D in BITTI YARIM; do rclone mkdir "gdrive:OFIS/FIYAT_490/$D"; rclone copy "gdrive:OFIS/FIYAT_490/$D" "_in/fiyat/$D" -q; done
+          echo "fiyat_490 durumu: BITTI $(find _in/fiyat/BITTI -name '*.json' | wc -l), YARIM $(find _in/fiyat/YARIM -name '*.json' | wc -l)"
           echo "durum: BITTI $(find _in/durum/BITTI -name '*.json' | wc -l), YARIM $(find _in/durum/YARIM -name '*.json' | wc -l)"
           printf 'ilanlar=%s\n' "$IL" > _out/GIRDI.txt   # bos liste (78) de bos olmayan satir
           if [ "$KURU" = false ]; then
@@ -132,7 +137,7 @@ jobs:
           PO: ${{ inputs.pilot_onay }}
         run: |
           set +e -o pipefail
-          args=(--out _out --hat-kok _hat --durum-dir _in/durum --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60 --kosu "$GITHUB_RUN_ID")
+          args=(--out _out --hat-kok _hat --fiyat-durum _in/fiyat --durum-dir _in/durum --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60 --kosu "$GITHUB_RUN_ID")
           [ -n "$IL" ] && args+=(--ilanlar "$IL")
           [ -n "$TK" ] && args+=(--tek "$TK")
           [ -f _work/PILOT_RAPOR.json ] && args+=(--pilot-rapor _work/PILOT_RAPOR.json --pilot-onay "$PO")
