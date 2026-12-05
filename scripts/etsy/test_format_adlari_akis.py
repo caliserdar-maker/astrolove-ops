@@ -211,7 +211,8 @@ def main():
     def hat_adimi(eksik=None):
         tmp, c = kur()
         m = tmp / "main"
-        for f in ("scripts/siparis_onizle/kesit_olcum.py", ".github/workflows/siparis-yardimci.yml"):
+        for f in ("scripts/siparis_onizle/kesit_olcum.py", "scripts/siparis_onizle/siparis_v2_on_denetim.py",
+                  "scripts/siparis_onizle/siparis_v2_girdi.py", ".github/workflows/siparis-yardimci.yml"):
             if f != eksik:
                 (m / f).parent.mkdir(parents=True, exist_ok=True); (m / f).write_text("icerik " + f + "\n")
         (tmp / "bin" / "git").write_text("#!/bin/sh\necho \"git $*\" >> \"$RCLONE_IZ\"\ncase \"$1\" in\n  fetch) exit 0;;\n"
@@ -221,7 +222,8 @@ def main():
         r = kos(A["Siparis hatti girdisi (origin/main; Etsy disi, kilitten once)"], tmp, c, {"SAHTE_MAIN": str(m)})
         return tmp, c, r
     tmp, c, r = hat_adimi()
-    kontrol("hat girdisi: main'den iki dosya _hat'a, fetch origin main", r.returncode == 0 and (c / "_hat/scripts/siparis_onizle/kesit_olcum.py").is_file()
+    kontrol("hat girdisi: main'den dort dosya _hat'a, fetch origin main", r.returncode == 0 and (c / "_hat/scripts/siparis_onizle/kesit_olcum.py").is_file()
+            and (c / "_hat/scripts/siparis_onizle/siparis_v2_on_denetim.py").is_file() and (c / "_hat/scripts/siparis_onizle/siparis_v2_girdi.py").is_file()
             and (c / "_hat/.github/workflows/siparis-yardimci.yml").is_file() and "git fetch -q --depth=1 origin main" in (tmp / "iz.txt").read_text(),
             (r.returncode, r.stderr[-300:]))
     tmp, c, r = hat_adimi(eksik=".github/workflows/siparis-yardimci.yml")

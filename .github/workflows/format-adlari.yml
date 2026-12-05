@@ -3,7 +3,8 @@ name: format-adlari
 # Format adlari (Serdar 5 Ara 2026 "Evet", KARARLAR_20261205_21): 78 poster ilaninda Format degerleri "Personalized Digital" ->
 # "Digital, Your Names", "Personalized Print" -> "Printed, Your Names" ("Digital, No Names" ayni); EN aciklamadaki eski adlar yeni adla.
 # Kod scripts/etsy/format_adlari.py (fiyat_490.py ortak parcalari). Sira: kuru -> pilot (tek_ilan) -> Serdar canli sayfa PILOT onayi -> toplu.
-# SIPARIS HATTI KAPISI: main'deki kesit_olcum.py + siparis-yardimci.yml yeni adlari kabul etmiyorsa yazim REDDEDILIR (kuru raporlar).
+# SIPARIS HATTI KAPISI: main'deki siparis_v2_on_denetim.py (tek kaynak) + kesit_olcum.py + siparis_v2_girdi.py + siparis-yardimci.yml yeni VE
+# eski adlari kabul etmiyorsa yazim REDDEDILIR (kuru raporlar). Kuru ilan basina ACIKLAMA_ONCE / SONRA / FARK.txt ve BAGLAM.csv yazar.
 # Girdi: origin/main'den `git show` (Etsy disi girdi, kilitten once). kuru=true varsayilan: ETSY SALT OKUMA, PLAN_FORMAT_ADLARI.json.
 # ETSY'YE YAZAR yalniz kuru=false + confirm=FORMAT_ADLARI + plan_damga (+ toplu: pilot_kosu = pilot_onay). Cikti: gdrive:OFIS/FORMAT_ADLARI/<run_id>/;
 # sabit kayitlar FORMAT_ADLARI/BITTI ve FORMAT_ADLARI/YARIM. Etsy kilidi: token ve Drive durumu kilitten SONRA (CLAUDE.md).
@@ -86,7 +87,8 @@ jobs:
         run: |
           set -euo pipefail
           git fetch -q --depth=1 origin main
-          for f in scripts/siparis_onizle/kesit_olcum.py .github/workflows/siparis-yardimci.yml; do
+          for f in scripts/siparis_onizle/kesit_olcum.py scripts/siparis_onizle/siparis_v2_on_denetim.py scripts/siparis_onizle/siparis_v2_girdi.py \
+                   .github/workflows/siparis-yardimci.yml; do
             mkdir -p "_hat/$(dirname "$f")"; git show "FETCH_HEAD:$f" > "_hat/$f"
             [ -s "_hat/$f" ] || { echo "::error::main'de $f bos / yok"; exit 1; }
           done

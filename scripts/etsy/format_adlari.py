@@ -10,8 +10,12 @@ No Names." eski ad icermez, aynen kalir). Fiyat 490 (scripts/etsy/fiyat_490.py, 
 SIPARIS HATTI KAPISI (Merkez plani KARARLAR_20261205_21 sira 1-2): yazimdan once main'deki siparis hatti yeni adlari VE eski adlari
 (ad degisiminden once verilmis siparislerin makbuzunda eski ad kalir; inceleme 1. tur Y2) kabul etmeli, yoksa ad yazimi reddedilir
 (siparis durmasin): --hat-kok altinda (is akisi origin/main'den `git show` ile koyar)
-  scripts/siparis_onizle/kesit_olcum.py: FORMATLAR + BASKI_FORMATLAR "Printed, Your Names" ve "Personalized Print"; FORMATLAR +
-      DIJITAL_FORMATLAR "Digital, Your Names", "Personalized Digital", "Digital, No Names" (ast ile, tam dize; ad bir kez atanmali);
+  scripts/siparis_onizle/siparis_v2_on_denetim.py (tek kaynak, PR #88): BASKI, DIJITAL ve FORMATLAR (str demeti ya da BASKI + DIJITAL
+      toplam ifadesi); kesit_olcum.py: FORMATLAR / BASKI_FORMATLAR / DIJITAL_FORMATLAR (yerel demet ya da on_denetim'den `import ... as`);
+      siparis_v2_girdi.py: FORMATLAR baglanmissa (format_bilinen) ayni adlari icermeli; format_bilinen kullanip FORMATLAR baglamamak FAIL.
+      Ad cozumu ast ile (bilinen uc modul arasinda import izlenir); her ad dosyada TEK kez baglanmali (ic blok / ikinci atama FAIL).
+      Baski adlari ("Printed, Your Names", "Personalized Print") baski listesinde + FORMATLAR'da; dijital adlari ("Digital, Your Names",
+      "Personalized Digital", "Digital, No Names") dijital listesinde + FORMATLAR'da;
   .github/workflows/siparis-yardimci.yml: tek `case "$FMT" in` satiri; baski adlari TT=baski, dijital adlari TT=dijital dalinda; bir ad
       yalniz bir dalda, glob desenli dal yok (bash ilk eslesen dali secer).
 Kuruda kapi sonucu RAPOR'a yazilir (kuru durmaz); yazimda kapi FAIL -> DUR (Etsy istegi yok). case govdesindeki HER dal sayilir:
@@ -31,10 +35,12 @@ degerinde yalniz `values` yeni ad, `value_ids` GONDERILMEZ (emsal pod_boy_15.py:
 21 Eyl pilot + 77 ilan, "id'yi Etsy uretir"). Yazim sonrasi: her Format adi TEK, bos olmayan value_id; uc ad uc farkli kimlik (inceleme
 1. tur Y1: ad basina birden cok kimlik menude yinelenen secenek demektir); tutmazsa en fazla 2 yeniden okuma, sonra FAIL. "Digital, No
 Names" kimligi degisirse yalniz RAPOR'a not (siparis hatti adla calisir; inceleme 2. tur O-b).
-ACIKLAMA (inceleme 2. tur D-a, Merkez): eski ad YALNIZ guvenli baglamda degisir: oncesi metin basi / bosluk / ( [ " “ ', sonrasi metin
-sonu / bosluk / . , ; : ! ? ) ] " ” ve ardindan ", No Names" gelmez. GENIS sayim (personali[sz]ed + bosluk / _ / - / / / &nbsp; / &#160; /
-&#xa0; / <br> / &amp;nbsp; + print|digital, harf duyarsiz) guvenli eslesme sayisina esit degilse ilan HATA ("Personalized Print's",
-"Personalized Print/Digital", "Personalized Digital, No Names", "Personalized-Print" vb. kor degismez).
+ACIKLAMA (Merkez 5 Ara, PR #90 dogrulamasi O2): kor alt dize degisimi YOK. Aciklama (HTML varligi cozulmus) satirlara bolunur; GENIS
+(personali[sz]ed + bosluk / _ / - / / / &nbsp; / &#160; / &#xa0; / <br> / &amp;nbsp; + print|digital, harf duyarsiz) iceren her satir ya
+data/pod/format_adlari_aciklama_esleme.json "satir" eslemesinde TAM olarak bulunur ve elle yazilmis satirla degisir, ya da cumlelerine
+bolunur ve GENIS iceren her cumle "cumle" eslemesinde TAM bulunur; eslemede olmayan her gecis ilan HATA. Sonuc metinde tam eski ad
+("Personalized Digital" / "Personalized Print") kalirsa HATA. Kuru ilan basina ACIKLAMA_ONCE.txt / ACIKLAMA_SONRA.txt / ACIKLAMA_FARK.txt
+ve kosu basina BAGLAM.csv (GENIS iceren her satir: ilan, satir no, islem, metin) yazar (Merkez pilottan once goz kontrolu).
 Yazim sonrasi dogrulama F ile ayni: kanonik(sonra, value_ids haric) == kanonik(once) + yalniz Format adlari yeni; renk baglari ada
 gore (farkliysa ada gore tek variation-images POST onarimi), ilan ozeti, RU, kisisellestirme sorulari ayni. Aciklama degisecekse
 PATCH {description} + geri okuma (aciklama = plandaki yeni metin, HTML varligi cozulmus karsilastirma), AI beyani kuruda aranir.
@@ -51,6 +57,9 @@ Cikis: 0 = kuru: tum ilanlar HAZIR / ZATEN; yazim: tum ilanlar PASS / ZATEN. 1 =
 import argparse
 import ast
 import copy
+import csv
+import difflib
+import html
 import json
 import os
 import re
@@ -71,7 +80,11 @@ ESLEME = {"Personalized Digital": "Digital, Your Names", "Personalized Print": "
 ESKI_KUME = frozenset({SABIT, *ESLEME})
 YENI_KUME = frozenset({SABIT, *ESLEME.values()})
 AD_AZAMI = 20
+ESLEME_DOSYA = KOK / "data" / "pod" / "format_adlari_aciklama_esleme.json"
 HAT_KESIT = "scripts/siparis_onizle/kesit_olcum.py"
+HAT_MODUL = {"kesit_olcum": HAT_KESIT, "siparis_v2_on_denetim": "scripts/siparis_onizle/siparis_v2_on_denetim.py",
+             "siparis_v2_girdi": "scripts/siparis_onizle/siparis_v2_girdi.py"}
+HAT_DOSYALAR = tuple(HAT_MODUL.values()) + (".github/workflows/siparis-yardimci.yml",)   # is akisi origin/main'den bunlari koyar
 HAT_YML = ".github/workflows/siparis-yardimci.yml"
 HAT_ISTER = {"Printed, Your Names": "baski", "Digital, Your Names": "dijital",            # yeni adlar
              "Personalized Print": "baski", "Personalized Digital": "dijital", SABIT: "dijital"}   # eski / gecmis siparisler
@@ -91,24 +104,109 @@ def ad_kapisi():
 
 
 def ad_re(ad):
-    """guvenli baglam: oncesi metin basi / bosluk / ( [ " “ ' ; sonrasi metin sonu / bosluk / . , ; : ! ? ) ] " ” ; ardindan ", No Names" yok."""
-    return re.compile(r"(?<![^\s(\[\"“'])" + re.escape(ad) + r"(?=$|[\s.,;:!?)\]\"”])(?!(?i:\s*,\s*no\s+names))")
+    """tam eski ad (buyuk / kucuk harf duyarli, harf / rakam siniri): donusum sonrasi kalinti kapisi."""
+    return re.compile(r"(?<![A-Za-z0-9])" + re.escape(ad) + r"(?![A-Za-z0-9])")
+
+
+def esleme_oku(yol=None):
+    j = json.loads(Path(yol or ESLEME_DOSYA).read_text(encoding="utf-8"))
+    sat, cum = dict(j.get("satir") or {}), dict(j.get("cumle") or {})
+    if not all(isinstance(x, str) for kv in (sat, cum) for x in list(kv) + list(kv.values())):
+        raise SystemExit("DUR: aciklama eslemesi str -> str olmali")
+    return sat, cum
+
+
+def aciklama_donustur(d, sat, cum):
+    """-> (yeni metin (varlik cozulmus), baglam [(satir no, islem, metin)], hatalar, degisen satir sayisi)."""
+    dn = html.unescape(str(d or "")).replace("\r\n", "\n")
+    out, baglam, h, n = [], [], [], 0
+    for i, satir in enumerate(dn.split("\n"), 1):
+        if not GENIS.search(satir):
+            out.append(satir)
+            continue
+        if satir in sat:
+            out.append(sat[satir]); baglam.append((i, "satir" if sat[satir] != satir else "satir_ayni", satir))
+            n += sat[satir] != satir
+            continue
+        parca = re.split(r"(?<=[.!?])(\s+)", satir)
+        yeni_p, tamam = [], True
+        for j, x in enumerate(parca):
+            if j % 2 == 0 and GENIS.search(x):
+                if x in cum:
+                    yeni_p.append(cum[x])
+                else:
+                    tamam = False; yeni_p.append(x)
+            else:
+                yeni_p.append(x)
+        if tamam:
+            y = "".join(yeni_p); out.append(y); baglam.append((i, "cumle", satir)); n += y != satir
+        else:
+            out.append(satir); baglam.append((i, "ESLEMEDE_YOK", satir))
+            h.append(f"aciklama satir {i}: eski ad eslemede olmayan baglamda (BAGLAM.csv; Merkez eslemeyi yazar): {satir[:120]}")
+    yeni = "\n".join(out)
+    for eski in ESLEME:
+        if ad_re(eski).search(yeni):
+            h.append(f"aciklama: donusumden sonra tam eski ad kaldi ('{eski}')")
+    return yeni, baglam, h, n
 
 
 GENIS = re.compile(r"personali[sz]ed(?:[\s_/-]|&nbsp;|&#160;|&#x0*a0;|\xa0|<br\s*/?>|&amp;nbsp;)+(?:print|digital)", re.I)   # yazim cesitleri
 
 
 # ---------------------------------------------------------------- siparis hatti kapisi
-def _tuple_degerleri(kaynak, ad):
-    """modul duzeyinde TEK atama, str demeti / listesi -> degerler; aksi None (yeniden atama Python'da sonuncuyu kullanir)."""
-    agac = ast.parse(kaynak)
-    yazim = [n for n in ast.walk(agac) if isinstance(n, ast.Name) and n.id == ad and isinstance(n.ctx, (ast.Store, ast.Del))]
-    atamalar = [n for n in agac.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == ad for t in n.targets)]
-    if len(yazim) != 1 or len(atamalar) != 1:   # ic blok (if / def / for) ya da ikinci atama: Python baska degeri kullanabilir
-        return None
-    v = atamalar[0].value
+def _bag_sayisi(agac, ad):
+    """dosyada `ad` adini baglayan her yer (atama hedefi, del, import ... as, global atama; her derinlikte)."""
+    n = sum(1 for x in ast.walk(agac) if isinstance(x, ast.Name) and x.id == ad and isinstance(x.ctx, (ast.Store, ast.Del)))
+    n += sum(1 for x in ast.walk(agac) if isinstance(x, (ast.Import, ast.ImportFrom))
+             for al in x.names if (al.asname or al.name.split(".")[0]) == ad)
+    return n
+
+
+def coz(kok, modul, ad, iz=()):
+    """bilinen modulde `ad`in str listesi (ast; import ve toplam izlenir) ya da (None, neden)."""
+    if (modul, ad) in iz or len(iz) > 6:
+        return None, f"{modul}.{ad}: dongu"
+    yol = HAT_MODUL.get(modul)
+    if not yol:
+        return None, f"{modul}: bilinmeyen modul"
+    try:
+        agac = ast.parse((Path(kok) / yol).read_text(encoding="utf-8"))
+    except (OSError, SyntaxError) as x:
+        return None, f"{yol}: okunamadi ({str(x)[:60]})"
+    if _bag_sayisi(agac, ad) != 1:
+        return None, f"{yol}: {ad} {_bag_sayisi(agac, ad)} kez baglaniyor (tek modul duzeyi atama / import olmali)"
+    for n in agac.body:
+        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == ad for t in n.targets):
+            return _deger(kok, modul, n.value, iz + ((modul, ad),))
+        if isinstance(n, ast.ImportFrom) and n.level == 0:
+            for al in n.names:
+                if (al.asname or al.name) == ad:
+                    return coz(kok, n.module, al.name, iz + ((modul, ad),))
+    return None, f"{yol}: {ad} modul duzeyinde atanmiyor"
+
+
+def _deger(kok, modul, v, iz):
     if isinstance(v, (ast.Tuple, ast.List)) and all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in v.elts):
-        return [e.value for e in v.elts]
+        return [e.value for e in v.elts], ""
+    if isinstance(v, ast.BinOp) and isinstance(v.op, ast.Add):
+        a, ha = _deger(kok, modul, v.left, iz)
+        b, hb = _deger(kok, modul, v.right, iz)
+        return (a + b, "") if a is not None and b is not None else (None, ha or hb)
+    if isinstance(v, ast.Name):
+        return coz(kok, modul, v.id, iz)
+    return None, f"{HAT_MODUL.get(modul)}: desteklenmeyen ifade ({type(v).__name__})"
+
+
+def _tuple_degerleri(kaynak, ad):
+    """(eski arayuz, testler) tek dosya kaynagindan str demeti; import / toplam izlenmez."""
+    agac = ast.parse(kaynak)
+    if _bag_sayisi(agac, ad) != 1:
+        return None
+    for n in agac.body:
+        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == ad for t in n.targets):
+            v = n.value
+            if isinstance(v, (ast.Tuple, ast.List)) and all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in v.elts):
+                return [e.value for e in v.elts]
     return None
 
 
@@ -162,33 +260,42 @@ def fiyat_kapisi(dizin, ilanlar):
 
 
 def hat_kapisi(kok):
-    """-> eksikler listesi (bos = siparis hatti yeni adlari kabul ediyor)."""
+    """-> eksikler listesi (bos = siparis hatti yeni ve eski adlari kabul ediyor)."""
     if not kok:
         return ["--hat-kok verilmedi"]
     e = []
     try:
-        k = (Path(kok) / HAT_KESIT).read_text(encoding="utf-8")
         y = (Path(kok) / HAT_YML).read_text(encoding="utf-8")
+        girdi = (Path(kok) / HAT_MODUL["siparis_v2_girdi"]).read_text(encoding="utf-8")
     except OSError as x:
         return [f"siparis hatti dosyasi okunamadi: {x}"]
-    T = {ad: _tuple_degerleri(k, ad) for ad in ("FORMATLAR", "BASKI_FORMATLAR", "DIJITAL_FORMATLAR")}
-    for ad, deger in T.items():
+    # (modul, ad, grup): grup baski | dijital | tum
+    hedef = [("siparis_v2_on_denetim", "BASKI", "baski"), ("siparis_v2_on_denetim", "DIJITAL", "dijital"),
+             ("siparis_v2_on_denetim", "FORMATLAR", "tum"), ("kesit_olcum", "BASKI_FORMATLAR", "baski"),
+             ("kesit_olcum", "DIJITAL_FORMATLAR", "dijital"), ("kesit_olcum", "FORMATLAR", "tum")]
+    g_agac = ast.parse(girdi)
+    if _bag_sayisi(g_agac, "FORMATLAR"):
+        hedef.append(("siparis_v2_girdi", "FORMATLAR", "tum"))
+    elif "format_bilinen" in girdi:
+        e.append(f"{HAT_MODUL['siparis_v2_girdi']}: format_bilinen var ama FORMATLAR baglanmiyor (kaynak bilinmiyor)")
+    for modul, ad, grup in hedef:
+        deger, neden = coz(kok, modul, ad)
         if deger is None:
-            e.append(f"{HAT_KESIT}: {ad} bulunamadi (str demeti degil)")
+            e.append(f"{neden} ({modul}.{ad} bulunamadi)")
+            continue
+        for isim, tt in HAT_ISTER.items():
+            if grup in ("tum", tt) and isim not in deger:
+                e.append(f"{HAT_MODUL[modul]}: {ad} '{isim}' icermiyor")
     dal = _case_dallari(y)
     if dal is None:
         e.append(f"{HAT_YML}: tek 'case \"$FMT\" in' satiri yok")
     elif "__glob__" in dal or "__cift__" in dal or "__komut__" in dal or "__bozuk__" in dal:
         e.append(f"{HAT_YML}: case FMT glob desenli / bozuk dal, iki dalda ayni ad ya da ilgili ad TT disi dalda "
                  f"({dal.get('__cift__') or dal.get('__komut__') or dal.get('__bozuk__') or 'glob'})")
-    for yeni, tt in HAT_ISTER.items():
-        if T["FORMATLAR"] is not None and yeni not in T["FORMATLAR"]:
-            e.append(f"{HAT_KESIT}: FORMATLAR '{yeni}' icermiyor")
-        grup = "BASKI_FORMATLAR" if tt == "baski" else "DIJITAL_FORMATLAR"
-        if T[grup] is not None and yeni not in T[grup]:
-            e.append(f"{HAT_KESIT}: {grup} '{yeni}' icermiyor")
-        if dal is not None and dal.get(yeni) != tt:
-            e.append(f"{HAT_YML}: case FMT '{yeni}' -> {dal.get(yeni)} ({tt} bekleniyordu)")
+    if dal is not None:
+        for isim, tt in HAT_ISTER.items():
+            if dal.get(isim) != tt:
+                e.append(f"{HAT_YML}: case FMT '{isim}' -> {dal.get(isim)} ({tt} bekleniyordu)")
     return e
 
 
@@ -242,16 +349,14 @@ def beklenen_ad(inv0, ren):
     return e
 
 
-def metin_kapisi_ad(L, ru, pers=None):
-    """-> (yeni aciklama ya da None, sayim {eski ad: n}, hatalar)."""
+def metin_kapisi_ad(L, ru, pers=None, esleme=None):
+    """-> (yeni aciklama ya da None, sayim {eski ad: n, satir: n}, hatalar, baglam)."""
     d = str(L.get("description") or "")
-    h, say, yeni = [], {}, d
-    for eski, yad in ESLEME.items():
-        say[eski] = len(ad_re(eski).findall(d))
-        yeni = ad_re(eski).sub(yad, yeni)
-    genis = len(GENIS.findall(d))
-    if genis != sum(say.values()):
-        h.append(f"aciklama: eski ad {genis - sum(say.values())} kez farkli harf / bosluk / sinir / yazimla geciyor (belirsiz; Merkez karari gerekir)")
+    sat, cum = esleme or esleme_oku()
+    yeni, baglam, h, n = aciklama_donustur(d, sat, cum)
+    dn = html.unescape(d).replace("\r\n", "\n")
+    say = {eski: len(ad_re(eski).findall(dn)) for eski in ESLEME}
+    say["degisen_satir"] = n
     alanlar = {"baslik": L.get("title"), "etiket": " | ".join(L.get("tags") or []),
                "kisisel_talimat": L.get("personalization_instructions"),
                "ru_aciklama": (ru or {}).get("description"), "ru_baslik": (ru or {}).get("title"),
@@ -261,11 +366,11 @@ def metin_kapisi_ad(L, ru, pers=None):
         n = len(GENIS.findall(str(m or "")))
         if n:
             h.append(f"{alan}: eski Format adi {n} kez (yalniz EN aciklama yazilir; Merkez karari gerekir)")
-    if yeni == d:
-        return None, say, h
+    if yeni == dn:
+        return None, say, h, baglam
     if not beyan_var(yeni, "en"):
         h.append("aciklamada AI beyani yok: PATCH ortak istemcide reddedilir (etsy_common.ai_beyan_kapisi); Merkez karari gerekir")
-    return yeni, say, h
+    return yeni, say, h, baglam
 
 
 def ilan_degerlendir(c):
@@ -273,7 +378,7 @@ def ilan_degerlendir(c):
     ren, pid, tur, h = secim_ad(inv)
     if L.get("state") != "active":
         h.append(f"state {L.get('state')} (active degil; updateListing taslagi yayina alir, yazilmaz)")
-    yeni_ac, say, mh = metin_kapisi_ad(L, c["ru"], c.get("pers"))
+    yeni_ac, say, mh, baglam = metin_kapisi_ad(L, c["ru"], c.get("pers"))
     h += mh
     urun_n = len(inv.get("products") or [])
     if urun_n != F.URUN_N:
@@ -290,6 +395,7 @@ def ilan_degerlendir(c):
                      if pv.get("property_name") == "Size" for v in pv.get("values") or [] if "(" in v or ")" in v})
     k = dict(F.imza(c), ren={str(i): v for i, v in sorted(ren.items())}, ren_n=len(ren), urun_n=urun_n, format_pid=pid,
              aciklama_yeni_sha=F.sha(yeni_ac) if yeni_ac is not None else None, aciklama_say=say, state=L.get("state"),
+             _yeni_aciklama=yeni_ac, _baglam=baglam,
              size_parantez=len(size_p))
     return k, h
 
@@ -394,7 +500,7 @@ def yaz_ilan(api, shop, lid, pk, a, ilan_dir, out):
         F.drive_kayit(a.kayit_uzak, ilan_dir, lid)
         return "FAIL", neden + ["envanter yazimi dogrulanmadi: " + " | ".join(f)]
     if pk.get("aciklama_yeni_sha"):
-        yeni, _say, _h = metin_kapisi_ad(c0["listing"], c0["ru"], c0.get("pers"))
+        yeni, _say, _h, _b = metin_kapisi_ad(c0["listing"], c0["ru"], c0.get("pers"))
         if yeni is None or F.sha(yeni) != pk["aciklama_yeni_sha"]:
             F.drive_kayit(a.kayit_uzak, ilan_dir, lid)
             return "FAIL", neden + ["yeni aciklama plandakinden farkli; PATCH yok"]
@@ -408,7 +514,7 @@ def yaz_ilan(api, shop, lid, pk, a, ilan_dir, out):
         if f:
             F.drive_kayit(a.kayit_uzak, ilan_dir, lid)
             return "FAIL", neden + ["aciklama yazimi dogrulanmadi: " + " | ".join(f)]
-        neden.append("aciklama " + ", ".join(f"{e} {n}" for e, n in pk["aciklama_say"].items() if n) + " yer yeni adla")
+        neden.append(f"aciklama {pk['aciklama_say'].get('degisen_satir')} satir elle yazilmis eslemeyle")
     i1 = F.imza(c1)
     F.yaz_json(out / "BITTI" / f"{lid}.json", dict(ilan=lid, plan_damga=a.plan_damga, kosu=a.kosu, ts_utc=F.simdi(),
                                                     sonra_inv_sha=i1["inv_sha"], sonra_ozet_sha=i1["ozet_sha"], baglar=i1["baglar"],
@@ -446,8 +552,9 @@ def calistir(api, shop, a):
         if len(L) > 1:
             F.pilot_kapisi(a.pilot_rapor, a.plan_damga, L, a.pilot_onay)
     t0 = a.t0 or time.time()
-    satir, girdi_ilan, dur = [], {}, None
+    satir, girdi_ilan, dur, baglam_tum = [], {}, None, []
     durum_dir = Path(a.durum_dir) if a.durum_dir else None
+    esleme_oku()   # bicim hatasi kosu basinda DUR
     api.get(f"/shops/{shop}")   # kalan kota basligi ilk ilandan once bilinsin
     for n, lid in enumerate(L, 1):
         s = dict(ilan=lid, durum="", neden=[], ren_n=None, aciklama_say=None)
@@ -490,6 +597,14 @@ def calistir(api, shop, a):
                 c = F.oku(api, shop, lid)
                 F.yaz_json(ilan_dir / "KURU_ONCE.json", dict(ilan=lid, ts_utc=F.simdi(), **c))
                 k, h = ilan_degerlendir(c)
+                once = html.unescape(str(c["listing"].get("description") or "")).replace("\r\n", "\n")
+                sonra = k.pop("_yeni_aciklama")
+                sonra = once if sonra is None else sonra
+                (ilan_dir / "ACIKLAMA_ONCE.txt").write_text(once, encoding="utf-8")
+                (ilan_dir / "ACIKLAMA_SONRA.txt").write_text(sonra, encoding="utf-8")
+                (ilan_dir / "ACIKLAMA_FARK.txt").write_text("".join(difflib.unified_diff(
+                    once.splitlines(True), sonra.splitlines(True), "ONCE", "SONRA", n=0)) or "fark yok\n", encoding="utf-8")
+                baglam_tum += [(lid, no, islem, metin) for no, islem, metin in k.pop("_baglam")]
                 s.update(ren_n=k["ren_n"], aciklama_say=k["aciklama_say"], size_parantez=k["size_parantez"], durum="HATA" if h else "HAZIR",
                          neden=h or [f"{k['ren_n']} / {k['urun_n']} urunde Format adi yeni" + (
                              "; aciklama " + ", ".join(f"{e} {x}" for e, x in k["aciklama_say"].items() if x) if k["aciklama_yeni_sha"] else "")])
@@ -516,6 +631,11 @@ def calistir(api, shop, a):
             g = time.time() - t0
             log(f"[{n}/{len(L)}] {100 * n // len(L)}% gecen {g:.0f}s kalan ~{g / n * (len(L) - n):.0f}s | {lid} {s['durum']} "
                 f"| {'; '.join(s['neden'])[:200]} | kota {api.remaining}")
+    if not yazim:
+        with open(out / "BAGLAM.csv", "w", encoding="utf-8", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["ilan", "satir_no", "islem", "metin"])
+            w.writerows(baglam_tum)
     return satir, girdi_ilan, hat
 
 
@@ -525,7 +645,7 @@ def rapor(a, satir, girdi_ilan, hat, api):
     for s in satir:
         say[s["durum"]] = say.get(s["durum"], 0) + 1
     tamam = all(s["durum"] in (("HAZIR", "ZATEN") if a.kuru else ("PASS", "ZATEN")) for s in satir) and bool(satir)
-    toplam = {e: sum((s.get("aciklama_say") or {}).get(e) or 0 for s in satir) for e in ESLEME}
+    toplam = {e: sum((s.get("aciklama_say") or {}).get(e) or 0 for s in satir) for e in list(ESLEME) + ["degisen_satir"]}
     R = dict(mod="kuru" if a.kuru else "yazim", kosu=a.kosu, esleme=ESLEME, sayim=say, durum="PASS" if tamam else "FAIL",
              istek=api.calls, kota_son=api.remaining, siparis_hatti_kapisi=hat or "PASS", aciklama_degisim_toplam=toplam,
              yazima_hazir=bool(tamam and not hat), size_parantez_ilan=sum(1 for s in satir if s.get("size_parantez")), ilanlar=satir)

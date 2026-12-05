@@ -32,6 +32,12 @@ E = T.E
 KAYNAK_PY = KOK / "scripts" / "etsy" / "format_adlari.py"
 SONUC = []
 YENI_PD, YENI_PP = "Digital, Your Names", "Printed, Your Names"
+ESL = json.loads((KOK / "data" / "pod" / "format_adlari_aciklama_esleme.json").read_text(encoding="utf-8"))
+S8, S11, S48, S51 = (k_ for k_ in ESL["satir"] if k_.startswith(("1. Format", "4. Personalization", "Digital files", "What is the")))
+S56 = "A keepsake made for Virgo and Virgo couples. Short on time? Choose a digital file. " + next(iter(ESL["cumle"]))
+ACIK_HAM = "\n".join([S8, S11, S48.replace("'", "&#39;"), S51.replace('"', "&quot;"), S56, "", T.BEYAN + "."])   # GET bicimi (varlikli)
+ACIK_SONRA = "\n".join([ESL["satir"][S8], ESL["satir"][S11], S48, ESL["satir"][S51],
+                        S56.replace(next(iter(ESL["cumle"])), next(iter(ESL["cumle"].values()))), "", T.BEYAN + "."])
 FMT490 = [("Personalized Print", 2490), ("Digital, No Names", 490), ("Personalized Digital", 990)]   # fiyat_490 bitmis (sira kapisi)
 F.OKUMA_BEKLE = 0
 F.URUN_N = len(T.FORMATLAR) * len(T.RENKLER) * len(T.BOYLAR)
@@ -96,15 +102,19 @@ CASE = ('          case "$FMT" in Print|"Personalized Print"{b}) TT=baski;; "Dig
         ' *) echo "::error::format"; exit 1;; esac\n')
 
 
-def hat_yaz(d, kabul=True, kesit=None, yml=None):
-    (d / "scripts/siparis_onizle").mkdir(parents=True, exist_ok=True)
-    (d / ".github/workflows").mkdir(parents=True, exist_ok=True)
-    if kesit is None:
-        kesit = KESIT.format(f=f', "{YENI_PP}", "{YENI_PD}"', b=f', "{YENI_PP}"', d=f', "{YENI_PD}"') if kabul else KESIT.format(f="", b="", d="")
-    if yml is None:
-        yml = "jobs:\n  x:\n    steps:\n      - run: |\n" + (CASE.format(b=f'|"{YENI_PP}"', d=f'|"{YENI_PD}"') if kabul else CASE.format(b="", d=""))
-    (d / "scripts/siparis_onizle/kesit_olcum.py").write_text(kesit)
-    (d / ".github/workflows/siparis-yardimci.yml").write_text(yml)
+HAT_FIKSTUR = KOK / "scripts" / "etsy" / "testdata_format_hat"   # gercek dosyalar: main 9838964 (RED), PR #88 7530544 (KABUL)
+
+
+def hat_yaz(d, kabul=True, kesit=None, yml=None, on=None, girdi=None):
+    """KABUL = PR #88 basindaki gercek dort dosya, RED = bugunku main; verilen dosya ust yazilir."""
+    kaynak = HAT_FIKSTUR / ("pr88_7530544" if kabul else "main_9838964")
+    for p in kaynak.rglob("*"):
+        if p.is_file():
+            q = d / p.relative_to(kaynak); q.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(p, q)
+    for yol, metin in (("scripts/siparis_onizle/kesit_olcum.py", kesit), (".github/workflows/siparis-yardimci.yml", yml),
+                       ("scripts/siparis_onizle/siparis_v2_on_denetim.py", on), ("scripts/siparis_onizle/siparis_v2_girdi.py", girdi)):
+        if metin is not None:
+            (d / yol).write_text(metin)
     return d
 
 
@@ -227,6 +237,9 @@ def takim(M, rapor=True):
        and all(fmt(p)["value_ids"] not in eski_vid.values() for p in a["products"] if fmt(p)["values"][0] != "Digital, No Names")
        and R1["ilanlar"][0]["ren_n"] == 8, [fmt(p) for p in a["products"]][:6])
     kk("pilot: fiyat / SKU / adet / gorunurluk / oteki degerler / sira ayni", adsiz(a) == adsiz(inv0[lid]))
+    yon = {fmt(p0)["values"][0]: fmt(p1)["values"][0] for p0, p1 in zip(inv0[lid]["products"], a["products"])}
+    kk("pilot: eşleme yonu (Personalized Digital -> Digital, Your Names; Personalized Print -> Printed, Your Names)",
+       yon == {"Personalized Digital": YENI_PD, "Personalized Print": YENI_PP, "Digital, No Names": "Digital, No Names"}, yon)
     kk("pilot: oteki ilanlar ayni, BITTI var, YARIM yok", all(X.et.inv[x] == inv0[x] for x in X.il[1:]) and (o1 / "BITTI" / f"{lid}.json").is_file()
        and not (o1 / "YARIM" / f"{lid}.json").exists())
     X.aktar(o1)
@@ -241,8 +254,8 @@ def takim(M, rapor=True):
     # 2. siparis hatti kapisi
     X = D(M, n=1, kabul=False)
     rc, ok_, R, ist = X.kuru(kosu=110)
-    kk("kapi FAIL: kuru yine HAZIR, RAPOR'da 6 eksik", rc == 0 and R["sayim"] == {"HAZIR": 1} and isinstance(R["siparis_hatti_kapisi"], list)
-       and len(R["siparis_hatti_kapisi"]) == 6, (rc, R and R["siparis_hatti_kapisi"]))
+    kk("kapi FAIL (gercek main dosyalari): kuru yine HAZIR, RAPOR'da 9 eksik", rc == 0 and R["sayim"] == {"HAZIR": 1}
+       and isinstance(R["siparis_hatti_kapisi"], list) and len(R["siparis_hatti_kapisi"]) == 9, (rc, R and R["siparis_hatti_kapisi"]))
     rc, _, R, ist = X.yaz(ok_, 211, ["--tek", X.il[0]])
     kk("kapi FAIL: yazim DUR, hic Etsy istegi yok", isinstance(rc, SystemExit) and "siparis hatti" in str(rc) and not ist, (rc, ist))
     hb = T.__dict__  # noqa: F841
@@ -267,19 +280,22 @@ def takim(M, rapor=True):
     kk("hat kapisi gercek main bicimi (KABUL sentetik) -> PASS", M.hat_kapisi(str(hat_yaz(dd, True))) == [])
 
     # 3. aciklama
-    ac = f"Choose Personalized Print or Personalized Digital, or Digital, No Names.\n\n{T.BEYAN}."
-    X = D(M, n=1, aciklama=ac)
+    X = D(M, n=1, aciklama=ACIK_HAM)
     rc, ok_, R, _ = X.kuru(kosu=120)
-    kk("aciklama: kuru HAZIR, sayim PP 1 PD 1", rc == 0 and R["aciklama_degisim_toplam"] == {"Personalized Digital": 1, "Personalized Print": 1},
-       (rc, R and R["ilanlar"]))
+    kk("aciklama (gercek sablon): kuru HAZIR, 4 satir degisir, satir 48 bilerek ayni", rc == 0
+       and R["aciklama_degisim_toplam"]["degisen_satir"] == 4, (rc, R and R["ilanlar"]))
+    ld = ok_ / "ilanlar" / X.il[0]
+    bag = (ok_ / "BAGLAM.csv").read_text(encoding="utf-8").splitlines()
+    kk("kuru: ACIKLAMA_ONCE / SONRA / FARK dosyalari ve BAGLAM.csv (5 baglam: 3 satir, 1 ayni, 1 cumle)",
+       (ld / "ACIKLAMA_SONRA.txt").read_text(encoding="utf-8") == ACIK_SONRA and "+1. Format: choose one of three" in (ld / "ACIKLAMA_FARK.txt").read_text(encoding="utf-8")
+       and len(bag) == 6 and sorted(x.split(",")[2] for x in bag[1:]) == ["cumle", "satir", "satir", "satir", "satir_ayni"], bag[:3])
     rc, _, R, ist = X.yaz(ok_, 221, ["--tek", X.il[0]])
-    kk("aciklama: PUT + PATCH, yalniz adlar degisti", rc == 0 and yaz_istek(ist) == ["PUT", "PATCH"]
-       and X.et.ilan[X.il[0]]["description"] == f"Choose {YENI_PP} or {YENI_PD}, or Digital, No Names.\n\n{T.BEYAN}.",
-       (rc, yaz_istek(ist), X.et.ilan[X.il[0]]["description"][:90], X.log[-300:]))
+    kk("aciklama: PUT + PATCH, metin elle yazilmis eslemeyle (varliklar cozulmus)", rc == 0 and yaz_istek(ist) == ["PUT", "PATCH"]
+       and X.et.ilan[X.il[0]]["description"] == ACIK_SONRA, (rc, yaz_istek(ist), X.et.ilan[X.il[0]]["description"][:90], X.log[-300:]))
     for ad, ayar, sonra, bek in (
-        ("aciklamada cogul 'Personalized Prints'", dict(aciklama=f"Personalized Prints ship free.\n{T.BEYAN}."), None, "farkli harf"),
-        ("aciklamada kucuk harf", dict(aciklama=f"choose personalized digital.\n{T.BEYAN}."), None, "farkli harf"),
-        ("aciklamada eski ad, AI beyani yok", dict(aciklama="Choose Personalized Print."), None, "AI beyani"),
+        ("aciklamada cogul 'Personalized Prints'", dict(aciklama=f"Personalized Prints ship free.\n{T.BEYAN}."), None, "eslemede"),
+        ("aciklamada kucuk harf", dict(aciklama=f"choose personalized digital.\n{T.BEYAN}."), None, "eslemede"),
+        ("aciklamada eski ad, AI beyani yok", dict(aciklama=S8), None, "AI beyani"),
         ("baslikta eski ad", dict(), lambda X: X.et.ilan[X.il[0]].update(title="Poster Personalized Print"), "baslik"),
         ("RU'da eski ad", dict(ru={"title": "x", "description": "Personalized Digital " + E.AI_BEYAN["ru"], "tags": []}), None, "ru_aciklama"),
         ("kisisellestirme sorusunda eski ad", dict(), lambda X: X.et.pers[X.il[0]]["personalization_questions"][0].update(
@@ -354,9 +370,22 @@ def takim(M, rapor=True):
         hat_yaz(dd, True, kesit=kesit, yml=yml)
         e = M.hat_kapisi(str(dd))
         kk(f"hat kapisi {ad} -> FAIL", e and any(bek in x for x in e), e)
-    e = M.hat_kapisi(str(KOK))
-    kk("hat kapisi depodaki gercek dosyalar: ayristirma tam, eski adlar kabul ediliyor (yalniz yeni ad eksikleri)",
-       e is not None and all(("Your Names" in x) for x in e) and not any("bulunamadi" in x or "satiri yok" in x or "glob" in x for x in e), e)
+    g88 = (HAT_FIKSTUR / "pr88_7530544" / "scripts/siparis_onizle/siparis_v2_girdi.py").read_text(encoding="utf-8")
+    imp = "from siparis_v2_on_denetim import FORMATLAR, renk_format_izinli"
+    assert imp in g88
+    for ad, girdi, bek in (("girdi kendi FORMATLAR'i (yeni adsiz)", g88.replace(imp, 'from siparis_v2_on_denetim import renk_format_izinli\nFORMATLAR = ("Print",)'),
+                            "siparis_v2_girdi.py: FORMATLAR"),
+                           ("girdi format_bilinen var, FORMATLAR yok", g88.replace(imp, "from siparis_v2_on_denetim import renk_format_izinli"),
+                            "format_bilinen var")):
+        dd = Path(tempfile.mkdtemp(prefix="fadh_")); _DIZIN.append(dd)
+        hat_yaz(dd, True, girdi=girdi)
+        e = M.hat_kapisi(str(dd))
+        kk(f"hat kapisi {ad} -> FAIL", e and any(bek in x for x in e), e)
+    e88 = M.hat_kapisi(str(HAT_FIKSTUR / "pr88_7530544"))
+    kk("hat kapisi gercek PR #88 dosyalari (7530544: on_denetim tek kaynak, import as, BASKI + DIJITAL) -> PASS", e88 == [], e88)
+    em = M.hat_kapisi(str(HAT_FIKSTUR / "main_9838964"))
+    kk("hat kapisi gercek main dosyalari (9838964) -> FAIL: yeni adlar her kabul noktasinda eksik, eski adlar tam",
+       len(em) == 9 and all("Your Names" in x or "FORMATLAR 0 kez" in x for x in em) and not any("Personalized" in x for x in em), em)
     for ad, ayar, sonra, bek in (
         ("sira kapisi: No Names 4.99 (fiyat_490 bitmemis)", dict(formatlar=T.FORMATLAR), None, "sira kapisi"),
         ("Format degerine bagli varyasyon gorseli", dict(), lambda X: X.et.vimg[X.il[0]].append(
@@ -367,10 +396,10 @@ def takim(M, rapor=True):
          "property_id tek degil"),
         ("eski ad value_ids tek degil", dict(), lambda X: X.et.inv[X.il[0]]["products"][0]["property_values"][0].update(value_ids=[2999]),
          "value_ids tek degil"),
-        ("aciklamada 'Personalised Print'", dict(aciklama=f"Personalised Print here.\n{T.BEYAN}."), None, "farkli harf"),
-        ("aciklamada &nbsp; ile", dict(aciklama=f"Personalized&nbsp;Print here.\n{T.BEYAN}."), None, "farkli harf"),
-        ("aciklamada iki bosluk", dict(aciklama=f"Personalized  Digital here.\n{T.BEYAN}."), None, "farkli harf"),
-        ("aciklamada 'Personalized Print-ready'", dict(aciklama=f"Personalized Print-ready file.\n{T.BEYAN}."), None, "farkli harf"),
+        ("aciklamada 'Personalised Print'", dict(aciklama=f"Personalised Print here.\n{T.BEYAN}."), None, "eslemede"),
+        ("aciklamada &nbsp; ile", dict(aciklama=f"Personalized&nbsp;Print here.\n{T.BEYAN}."), None, "eslemede"),
+        ("aciklamada iki bosluk", dict(aciklama=f"Personalized  Digital here.\n{T.BEYAN}."), None, "eslemede"),
+        ("aciklamada 'Personalized Print-ready'", dict(aciklama=f"Personalized Print-ready file.\n{T.BEYAN}."), None, "eslemede"),
     ):
         X = D(M, n=1, **ayar)
         if sonra:
@@ -385,16 +414,15 @@ def takim(M, rapor=True):
     finally:
         F.URUN_N = asil_n
     kk("kuru urun sayisi URUN_N degil -> HATA", rc == 1 and "urun sayisi" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
-    ac = f"It&#39;s Personalized Print.\n\n{T.BEYAN}."
-    X = D(M, n=1, aciklama=ac)
+    X = D(M, n=1, aciklama=S51.replace('"', "&quot;") + "\n" + T.BEYAN + ".")
     rc, ok_, _, _ = X.kuru(kosu=402)
     rc, _, R, ist = X.yaz(ok_, 403, ["--tek", X.il[0]])
-    kk("aciklamada HTML varligi + eski ad -> PASS, aciklama yeni adla", rc == 0 and X.et.ilan[X.il[0]]["description"]
-       == f"It's {YENI_PP}.\n\n{T.BEYAN}.", (rc, R and R["ilanlar"], X.et.ilan[X.il[0]]["description"][:60]))
+    kk("aciklamada HTML varligi (&quot;) + eslenen satir -> PASS", rc == 0 and X.et.ilan[X.il[0]]["description"]
+       == ESL["satir"][S51] + "\n" + T.BEYAN + ".", (rc, R and R["ilanlar"], X.et.ilan[X.il[0]]["description"][:60]))
     for ad, ayar, bek in (("PUT ad basina birden cok value_id", "ad_coklu_id", "farkli value_ids"),
                           ("PATCH basligi da degistirdi", "patch_baslik", "aciklama yazimi"),
                           ("kesinti PUT sirasinda", "put_kesinti", "sinyal")):
-        X = D(M, n=2, aciklama=f"Personalized Print.\n{T.BEYAN}.")
+        X = D(M, n=2, aciklama=ACIK_HAM)
         rc, ok_, _, _ = X.kuru(kosu=410)
         X.et.ayar[ayar] = F.Kesinti if ayar == "put_kesinti" else True
         rc, o, R, ist = X.yaz(ok_, 411, ["--tek", X.il[0]])
@@ -462,13 +490,18 @@ def takim(M, rapor=True):
         X = D(M, n=1, aciklama=f"{metin}\n{T.BEYAN}.")
         rc, _, R, _ = X.kuru(kosu=510)
         s = R and R["ilanlar"][0]
-        kk(f"aciklama '{ad}' -> HATA (kor degisim yok)", rc == 1 and s["durum"] == "HATA" and "farkli harf" in " ".join(s["neden"]), (rc, s))
-    ac = f'Choose "Personalized Print" (or Personalized Digital), or Digital, No Names.\n\n{T.BEYAN}.'
-    X = D(M, n=1, aciklama=ac)
-    rc, ok_, _, _ = X.kuru(kosu=511)
-    rc, _, R, ist = X.yaz(ok_, 512, ["--tek", X.il[0]])
-    kk("aciklama guvenli baglamlar (tirnak, parantez) -> PASS", rc == 0 and X.et.ilan[X.il[0]]["description"]
-       == f'Choose "{YENI_PP}" (or {YENI_PD}), or Digital, No Names.\n\n{T.BEYAN}.', (rc, R and R["ilanlar"], X.et.ilan[X.il[0]]["description"][:80]))
+        kk(f"aciklama '{ad}' -> HATA (kor degisim yok)", rc == 1 and s["durum"] == "HATA" and "eslemede" in " ".join(s["neden"]), (rc, s))
+    for ad, metin in (("eslemede olmayan tirnakli cumle", 'Choose "Personalized Print" (or Personalized Digital), or Digital, No Names.'),
+                      ("Personalized Digital or Print", "Personalized Digital or Print."),
+                      ("Personalized Print and Digital options", "Personalized Print and Digital options."),
+                      ("Personalized Digital Download", "Personalized Digital Download."), ("A Personalized Print ships unframed", "A Personalized Print ships unframed."),
+                      ("virgullu liste", "Formats: Personalized Print, Personalized Digital, Digital, No Names."),
+                      ("Non-Personalized Print", "Non-Personalized Print is not offered."),
+                      ("eslenen satirin bir harfi farkli", S8.replace("choose", "Choose"))):
+        X = D(M, n=1, aciklama=f"{metin}\n{T.BEYAN}.")
+        rc, _, R, ist = X.kuru(kosu=511)
+        s_ = R and R["ilanlar"][0]
+        kk(f"aciklama '{ad}' -> HATA (eslemede yok)", rc == 1 and s_["durum"] == "HATA" and "eslemede" in " ".join(s_["neden"]), (rc, s_))
     X = D(M, n=1)
     X.et.inv[X.il[0]]["products"][5]["offerings"][0]["price"]["amount"] = 499   # bir No Names teklifi hala 4.99
     rc, _, R, _ = X.kuru(kosu=513)
@@ -513,6 +546,50 @@ def takim(M, rapor=True):
         X = D(M, n=1, aciklama=f"{metin}\n{T.BEYAN}.")
         rc, _, R, _ = X.kuru(kosu=535)
         kk(f"aciklama {ad} -> HATA (kor degisim yok)", rc == 1 and R["ilanlar"][0]["durum"] == "HATA", (rc, R and R["ilanlar"]))
+
+    # Merkez dogrulamasi O2 / O3 ekleri
+    esl_yol = Path(tempfile.mkdtemp(prefix="fade_")) / "esleme.json"; _DIZIN.append(esl_yol.parent)
+    esl_yol.write_text(json.dumps({"satir": {S8: "1. Format: choose Digital, No Names or Personalized Print."}, "cumle": {}}))
+    asil_e = M.ESLEME_DOSYA
+    M.ESLEME_DOSYA = esl_yol
+    try:
+        X = D(M, n=1, aciklama=S8 + "\n" + T.BEYAN + ".")
+        rc, _, R, _ = X.kuru(kosu=540)
+    finally:
+        M.ESLEME_DOSYA = asil_e
+    kk("esleme sonucunda tam eski ad kaliyor -> HATA", rc == 1 and "kaldi" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
+    X = D(M, n=3)
+    rc, ok_, _, _ = X.kuru(kosu=541)
+    rc, op, _, _ = X.yaz(ok_, 542, ["--tek", X.il[0]])
+    X.aktar(op)
+    X.et.inv[X.il[1]]["products"][0]["offerings"][0]["quantity"] = 4   # canli != plan
+    rc, _, R, ist = X.yaz(ok_, 543, ["--pilot-rapor", str(op / "RAPOR.json"), "--pilot-onay", "542"])
+    kk("toplu: HATA (canli != plan) -> sonraki ilan KALAN (kosu DUR), yazim yok", rc == 1
+       and [x["durum"] for x in R["ilanlar"]] == ["ZATEN", "HATA", "KALAN"] and not yaz_istek(ist), (rc, R and [x["durum"] for x in R["ilanlar"]]))
+    for ad, kod, bek in (("Drive ONCE yedegi yazilamadi (rclone 1) -> HATA, PUT yok", 1, "HATA"),
+                         ("Drive ONCE yedegi yazildi (rclone 0) -> PASS", 0, "PASS")):
+        X = D(M, n=1)
+        rc, ok_, _, _ = X.kuru(kosu=545)
+        b = X.d / "bin"; b.mkdir(exist_ok=True)
+        (b / "rclone").write_text(f"#!/bin/sh\nexit {kod}\n"); (b / "rclone").chmod(0o755)
+        yol0 = os.environ["PATH"]; os.environ["PATH"] = f"{b}:{yol0}"
+        try:
+            rc, _, R, ist = X.yaz(ok_, 546, ["--tek", X.il[0], "--kayit-uzak", "gdrive:OFIS/FORMAT_ADLARI/546"])
+        finally:
+            os.environ["PATH"] = yol0
+        kk(ad, R and R["ilanlar"][0]["durum"] == bek and (bool(yaz_istek(ist)) == (kod == 0)), (rc, R and R["ilanlar"], yaz_istek(ist)))
+    X = D(M, n=1)
+    X.et.ilan[X.il[0]]["personalization_instructions"] = "Leave blank for Personalized Digital"
+    rc, _, R, _ = X.kuru(kosu=547)
+    kk("personalization_instructions'ta eski ad -> HATA", rc == 1 and "kisisel_talimat" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
+    X = D(M, n=2)
+    rc, ok_, _, _ = X.kuru(kosu=548)
+    rc, _, R, ist = X.yaz(ok_, 549, ["--tek", "9300000077"])
+    kk("--tek ilan listesinde degil -> DUR", isinstance(rc, SystemExit) and "--tek" in str(rc) and not yaz_istek(ist), rc)
+    X = D(M, n=1)
+    X.et.inv[X.il[0]]["products"][2]["property_values"].append(copy.deepcopy(X.et.inv[X.il[0]]["products"][2]["property_values"][0]))
+    rc, _, R, _ = X.kuru(kosu=550)
+    kk("bir urunde iki Format degeri -> HATA", rc == 1 and "tek Format" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
     X = D(M, n=1)
     rc, _, R, _ = X.kuru(kosu=425)
     kk("RAPOR: size_parantez alani ve yazima_hazir", R and "size_parantez_ilan" in R and R["yazima_hazir"] is True, R and {k_: R.get(k_) for k_ in ("size_parantez_ilan", "yazima_hazir")})
@@ -522,10 +599,10 @@ def takim(M, rapor=True):
 
 MUTASYONLAR = [
     ("yazimda hat kapisi yok", [("    if yazim and hat:\n", "    if False:\n")]),
-    ("hat: BASKI / DIJITAL grubu bakilmiyor", [("        if T[grup] is not None and yeni not in T[grup]:\n", "        if False:\n")]),
-    ("hat: FORMATLAR bakilmiyor", [('        if T["FORMATLAR"] is not None and yeni not in T["FORMATLAR"]:\n', "        if False:\n")]),
-    ("hat: case dali bakilmiyor", [("        if dal is not None and dal.get(yeni) != tt:\n", "        if False:\n")]),
-    ("hat: case dali yalniz varlik", [("        if dal is not None and dal.get(yeni) != tt:\n", "        if dal is not None and yeni not in dal:\n")]),
+    ("hat: BASKI / DIJITAL grubu bakilmiyor", [('            if grup in ("tum", tt) and isim not in deger:\n', '            if grup == "tum" and isim not in deger:\n')]),
+    ("hat: FORMATLAR bakilmiyor", [('            if grup in ("tum", tt) and isim not in deger:\n', '            if grup == tt and isim not in deger:\n')]),
+    ("hat: case dali bakilmiyor", [("            if dal.get(isim) != tt:\n", "            if False:\n")]),
+    ("hat: case dali yalniz varlik", [("            if dal.get(isim) != tt:\n", "            if isim not in dal:\n")]),
     ("hat: tek case satiri kapisi yok", [("    if len(satir) != 1:\n        return None\n", "    if not satir:\n        return None\n")]),
     ("esleme ters", [('ESLEME = {"Personalized Digital": "Digital, Your Names", "Personalized Print": "Printed, Your Names"}',
                       'ESLEME = {"Personalized Digital": "Printed, Your Names", "Personalized Print": "Digital, Your Names"}')]),
@@ -533,8 +610,6 @@ MUTASYONLAR = [
                                   "                pv.pop(\"value_ids\", None)\n")]),
     ("beklenen adi degistirmiyor", [("    e = copy.deepcopy(F.kanon(inv0, vid=False))\n    for i, yeni in ren.items():\n",
                                      "    e = copy.deepcopy(F.kanon(inv0, vid=False))\n    for i, yeni in {}.items():\n")]),
-    ("aciklama sinirsiz degisim", [('    return re.compile(r"(?<![^\\s(\\[\\"“\'])" + re.escape(ad) + r"(?=$|[\\s.,;:!?)\\]\\"”])(?!(?i:\\s*,\\s*no\\s+names))")',
-                                    "    return re.compile(re.escape(ad), re.I)")]),
     ("oteki alan kapisi yok", [("        if n:\n            h.append(f\"{alan}", "        if False:\n            h.append(f\"{alan}")]),
     ("AI beyan on kontrolu yok", [('    if not beyan_var(yeni, "en"):\n', "    if False:\n")]),
     ("Format kume kapisi yok", [('    tur = "eski" if kume == ESKI_KUME else ("yeni" if kume == YENI_KUME else None)\n',
@@ -549,9 +624,21 @@ MUTASYONLAR = [
     ("pilot kapisi yok", [("        if len(L) > 1:\n            F.pilot_kapisi", "        if False:\n            F.pilot_kapisi")]),
     ("bag onarimi yok", [('    if f and all(x.startswith("BAG:") for x in f):\n', "    if False:\n")]),
     ("kuru salt okuma yok", [("        salt_okur(api)\n", "        pass\n")]),
+    ("esleme satiri kullanilmiyor", [("        if satir in sat:\n", "        if False:\n")]),
+    ("esleme cumlesi kullanilmiyor", [("                if x in cum:\n", "                if False:\n")]),
+    ("eslemede olmayan HATA degil", [('            h.append(f"aciklama satir {i}: eski ad eslemede olmayan', '            (f"aciklama satir {i}: eski ad eslemede olmayan')]),
+    ("kalinti kapisi yok", [("        if ad_re(eski).search(yeni):\n", "        if False:\n")]),
+    ("kuru fark dosyasi yazilmiyor", [('                (ilan_dir / "ACIKLAMA_SONRA.txt").write_text(sonra, encoding="utf-8")\n', "")]),
+    ("BAGLAM yazilmiyor", [("            w.writerows(baglam_tum)\n", "")]),
+    ("varlik cozulmeden esleme", [('    dn = html.unescape(str(d or "")).replace("\\r\\n", "\\n")\n    out, baglam', '    dn = str(d or "").replace("\\r\\n", "\\n")\n    out, baglam')]),
+    ("hat: on_denetim bakilmiyor", [('    hedef = [("siparis_v2_on_denetim", "BASKI", "baski"), ("siparis_v2_on_denetim", "DIJITAL", "dijital"),\n             ("siparis_v2_on_denetim", "FORMATLAR", "tum"), ',
+                                     '    hedef = [')]),
+    ("hat: import izlenmiyor", [("                    return coz(kok, n.module, al.name, iz + ((modul, ad),))\n", "                    return None, \"import\"\n")]),
+    ("hat: toplam ifadesi cozulmuyor", [("    if isinstance(v, ast.BinOp) and isinstance(v.op, ast.Add):\n", "    if False:\n")]),
+    ("hat: tek baglama kapisi yok", [("    if _bag_sayisi(agac, ad) != 1:\n        return None, f\"{yol}:", "    if _bag_sayisi(agac, ad) < 1:\n        return None, f\"{yol}:")]),
+    ("hat: girdi FORMATLAR bakilmiyor", [('        hedef.append(("siparis_v2_girdi", "FORMATLAR", "tum"))\n', "        pass\n")]),
     ("hat: eski adlar istenmiyor", [('             "Personalized Print": "baski", "Personalized Digital": "dijital", SABIT: "dijital"}', "             }")]),
     ("hat: glob / cift / TT disi dal kapisi yok", [('    elif "__glob__" in dal or "__cift__" in dal or "__komut__" in dal or "__bozuk__" in dal:\n', "    elif False:\n")]),
-    ("hat: tek atama kapisi yok", [("    if len(yazim) != 1 or len(atamalar) != 1:", "    if not atamalar:")]),
     ("sira kapisi yok", [('    if not nn or any((o.get("price") or {}).get("amount") != round(F.YENI * F.BOLEN) for o in nn):\n', "    if False:\n")]),
     ("Format bagli gorsel kapisi yok", [('    if pid is not None and any(int(x.get("property_id") or 0) == int(pid) for x in c["vimg"]):\n', "    if False:\n")]),
     ("kimlik kapisi yok", [("        f = kimlik_sorun(c0[\"inventory\"], c1[\"inventory\"])\n", "        f = []\n")]),
@@ -561,7 +648,6 @@ MUTASYONLAR = [
     ("kimlik yeniden okumada dogrulama yok", [("            f = F.dogrula(c1, inv_bek, k0, ozet0) or kimlik_sorun(", "            f = [] or kimlik_sorun(")]),
     ("case bozuk dal kapisi yok", [('            out["__bozuk__"] = dal[:40]\n', "            pass\n")]),
     ("case TT disi her dal kapisi yok", [("                out[\"__komut__\"] = desen.strip()   # '*' disinda", "                pass   # '*' disinda")]),
-    ("no names harf / bosluk duyarli", [("(?!(?i:\\s*,\\s*no\\s+names))", "(?!,\\s*No\\s+Names)")]),
     ("kimlik: ayni value_ids kapisi yok", [("    if len(set(tekil)) != len(tekil):\n", "    if False:\n")]),
     ("fiyat 490 kapisi yok (yazim)", [("    if yazim and fiy:\n", "    if False:\n")]),
     ("fiyat 490: BITTI sayilmiyor", [("    if eksik:\n", "    if False:\n")]),
@@ -570,12 +656,8 @@ MUTASYONLAR = [
     ("size_parantez hep 0", [("             size_parantez=len(size_p))", "             size_parantez=0)")]),
     ("sira kapisi any -> all", [('    if not nn or any((o.get("price") or {}).get("amount") != round(F.YENI * F.BOLEN) for o in nn):\n',
                                  '    if not nn or all((o.get("price") or {}).get("amount") != round(F.YENI * F.BOLEN) for o in nn):\n')]),
-    ("ayristirici ic blok atamasi gorulmuyor", [("    if len(yazim) != 1 or len(atamalar) != 1:", "    if len(atamalar) != 1:")]),
-    ("aciklama guvenli baglam yok (eski sinir)", [('    return re.compile(r"(?<![^\\s(\\[\\"“\'])" + re.escape(ad) + r"(?=$|[\\s.,;:!?)\\]\\"”])(?!(?i:\\s*,\\s*no\\s+names))")',
-                                                  '    return re.compile(r"(?<![A-Za-z0-9-])" + re.escape(ad) + r"(?![A-Za-z0-9-])")')]),
     ("genis sayim eski desen", [('GENIS = re.compile(r"personali[sz]ed(?:[\\s_/-]|&nbsp;|&#160;|&#x0*a0;|\\xa0|<br\\s*/?>|&amp;nbsp;)+(?:print|digital)", re.I)',
                                  'GENIS = re.compile(r"personali[sz]ed(?:\\s|&nbsp;|&#160;|\\xa0)+(?:print|digital)", re.I)')]),
-    ("genis yazim sayimi yok", [("    if genis != sum(say.values()):\n", "    if False:\n")]),
     ("state kapisi yok", [('    if L.get("state") != "active":\n', "    if False:\n")]),
     ("urun sayisi kapisi yok", [("    if urun_n != F.URUN_N:\n", "    if False:\n")]),
     ("YARIM kapisi yok", [("            if yk and yk.is_file():\n", "            if False:\n")]),

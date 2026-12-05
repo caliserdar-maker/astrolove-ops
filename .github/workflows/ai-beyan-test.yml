@@ -144,7 +144,7 @@ jobs:
     # 5 Ara (KARARLAR_20261205_21, Format adlari): format_adlari.py sahte Etsy testleri + mutasyonlar (siparis hatti kapisi dahil) ve
     # format-adlari.yml kabuk adimlari (sahte rclone / git). ETSY YOK, sir yok, ag yok.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45   # mutasyon kosusu yerelde ~10+ dk (5 Ara olcum)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
