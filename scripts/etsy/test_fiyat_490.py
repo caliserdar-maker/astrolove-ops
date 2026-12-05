@@ -73,6 +73,7 @@ def _init(self, store):
 
 
 E.Etsy.__init__ = _init
+E.time.sleep = lambda *_a, **_k: None   # ortak istemcinin 5xx bekleme uykusu (test suresi; davranis ayni)
 SHOP = "777"
 IDS = [str(9300000001 + i) for i in range(78)]
 FORMATLAR = [("Personalized Print", 2490), ("Digital, No Names", 499), ("Personalized Digital", 990)]
@@ -660,6 +661,73 @@ def takim(M, rapor=True):
     kk("kuru baglanti hatasi (requests ConnectionError) -> ilan HATA, digeri HAZIR, RAPOR yazildi", rc == 1 and R
        and [x["durum"] for x in R["ilanlar"]] == ["HATA", "HAZIR"], (rc, R and R["ilanlar"]))
 
+    # inceleme 2. tur ekleri
+    Dq, rc, oq, R, yz, _ = tek_kos(dict(vid_yenile="dus", put_yan_etki=True), kosu=380)
+    kk("PUT baglari dusurdu VE envanter farkli -> FAIL, bag POST'u yok", rc == 1 and R["ilanlar"][0]["durum"] == "FAIL"
+       and [m_ for m_, _ in yz] == ["PUT"], (rc, R and R["ilanlar"], yz))
+
+    def cift_ad(Dq):
+        Dq.et.ayar["vid_yenile"] = "dus"
+        asil_u = Dq.et.uygula
+
+        def u2(body):
+            inv = asil_u(body)
+            inv["products"][1]["property_values"][1]["value_ids"] = [777]   # ayni ad (Midnight Blue) ikinci value_id
+            return inv
+        Dq.et.uygula = u2
+    Dq, rc, oq, R, yz, _ = tek_kos(sonra=cift_ad, kosu=382)
+    kk("onarim: yeni envanterde ayni ad iki value_id -> FAIL, POST yok", rc == 1 and R["ilanlar"][0]["durum"] == "FAIL"
+       and "iki value_id" in " ".join(R["ilanlar"][0]["neden"]) and "POST" not in [m_ for m_, _ in yz], (rc, R and R["ilanlar"], yz))
+    # drive_kayit: sir taramasi (gercek sir_koru) ve Kesinti yutulmaz
+    Dx = Duzenek(M, n=1)
+    Dx.et.ilan[Dx.il[0]]["title"] = "Poster sahte-erisim-0000000000"
+    rc, okx, _, _ = Dx.kuru(kosu=384)
+    b = Dx.d / "bin"
+    b.mkdir()
+    (b / "rclone").write_text("#!/bin/sh\nexit 0\n")
+    (b / "rclone").chmod(0o755)
+    yol0 = os.environ["PATH"]
+    os.environ["PATH"] = f"{b}:{yol0}"
+    try:
+        rc, _, R, yz = Dx.yaz(okx, 385, ["--tek", Dx.il[0], "--kayit-uzak", "gdrive:OFIS/FIYAT_490/385"])
+    finally:
+        os.environ["PATH"] = yol0
+    kk("Drive kaydi: ilan kaydinda token degeri -> sir_koru FAIL, Drive'a yazilmaz, PUT yok", rc == 1 and R["ilanlar"][0]["durum"] == "HATA"
+       and not yz, (rc, R and R["ilanlar"], yz))
+    Dx = Duzenek(M, n=2)
+    rc, okx, _, _ = Dx.kuru(kosu=386)
+    rc, opx, _, _ = Dx.yaz(okx, 387, ["--tek", Dx.il[0]])
+    Dx.durum_aktar(opx)
+    asil_sp = M.subprocess
+
+    class _SP:
+        @staticmethod
+        def run(*a, **k):
+            raise M.Kesinti("sinyal 15")
+    M.subprocess = _SP
+    try:
+        rc, _, R, yz = Dx.yaz(okx, 388, ["--pilot-rapor", str(opx / "RAPOR.json"), "--pilot-onay", "387", "--kayit-uzak", "gdrive:X"])
+    finally:
+        M.subprocess = asil_sp
+    kk("kesinti Drive kaydi sirasinda -> yutulmaz (neden sinyal), PUT yok, RAPOR yazildi", rc == 1 and R
+       and R["ilanlar"][1]["durum"] == "HATA" and "sinyal" in " ".join(R["ilanlar"][1]["neden"]) and not yz, (rc, R and R["ilanlar"], yz))
+    # korumali bolum: sinyal bolum icinde ertelenir, bitince Kesinti
+    olay = []
+
+    def bolum():
+        try:
+            M._sinyal(15, None)
+            olay.append("bolum surdu")
+        finally:
+            import signal as _sg
+            _sg.signal(_sg.SIGINT, _sg.default_int_handler); _sg.signal(_sg.SIGTERM, _sg.SIG_DFL)
+    try:
+        M.korumali(bolum)()
+        olay.append("kesinti yok")
+    except M.Kesinti:
+        olay.append("kesinti sonra")
+    kk("korumali bolum: sinyal bolum bitince Kesinti", olay == ["bolum surdu", "kesinti sonra"], olay)
+
     kk("ag: gercek ag cagrisi yok", not AG_DENEME, AG_DENEME[:3])
     return sonuc
 
@@ -719,7 +787,13 @@ MUTASYONLAR = [   # (kural, [(eski, yeni)]) eski metin kaynakta TAM BIR kez gecm
     ("bag onarimi yok", [('    if f and all(x.startswith("BAG:") for x in f):\n', "    if False:\n")]),
     ("baglar ham value_id ile", [('    if i1["baglar_ad"] != k0["baglar_ad"]:\n', '    if i1["baglar"] != k0["baglar"]:\n')]),
     ("kuru kesintide DUR yok", [("            if yazim or isinstance(e, Kesinti):\n", "            if yazim:\n")]),
-    ("istisna yalniz SystemExit", [("        except (SystemExit, Exception) as e:", "        except SystemExit as e:")]),
+    ("istisna yalniz SystemExit", [("        except (SystemExit, Exception, Kesinti) as e:", "        except (SystemExit, Kesinti) as e:")]),
+    ("Kesinti yakalanmiyor", [("        except (SystemExit, Exception, Kesinti) as e:", "        except (SystemExit, Exception) as e:")]),
+    ("Kesinti Exception (yutulur)", [("class Kesinti(BaseException):", "class Kesinti(Exception):")]),
+    ("onarim any BAG", [('    if f and all(x.startswith("BAG:") for x in f):\n', '    if f and any(x.startswith("BAG:") for x in f):\n')]),
+    ("onarim cift ad kapisi yok", [('        if any((x["property_id"], v) in cift for', '        if False and any((x["property_id"], v) in cift for')]),
+    ("drive sir taramasi yok", [("        if t.returncode != 0:\n", "        if False:\n")]),
+    ("korumali bolum yok", [("    if _KORUMA[\"n\"]:\n        _KORUMA[\"bekleyen\"] = no\n        return\n", "")]),
     ("para birimi kapisi yok", [('    if (S.get("currency_code") or "").upper() != PARA:\n', "    if False:\n")]),
 ]
 
@@ -736,7 +810,9 @@ def mutasyon_kos():
         else:
             try:
                 fail = [ad for ad, ok in takim(modul(m), rapor=False) if not ok]
-            except (Exception, SystemExit) as e:   # noqa: BLE001 mutasyon takimi patlatti = yakalandi
+            except KeyboardInterrupt:
+                raise
+            except BaseException as e:   # noqa: BLE001 mutasyon takimi patlatti (Kesinti dahil) = yakalandi
                 fail = [f"istisna {str(e)[:80]}"]
             k(f"MUTASYON {kural}: takim FAIL veriyor ({len(fail)} test)", bool(fail), "mutasyon yakalanmadi")
 

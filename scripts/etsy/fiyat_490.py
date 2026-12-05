@@ -35,7 +35,8 @@ Modlar:
   --kuru: ETSY SALT OKUMA (yd_envanter_oku.salt_okur: GET disi istek DUR). Ilan basina kota kapisi + 4 GET (+ kosu basinda 1 magaza GET).
       Kapilar -> HAZIR / HATA / ZATEN. Ilan basina KURU_ONCE.json (tam okuma, Drive'da yedek). PLAN_FIYAT_490.json + plan_damga
       (<kosu>_<sha256(girdiler) ilk 12>). Aciklama / metin "4.99" sayimi RAPOR'da.
-  yazim (--confirm FIYAT_490 --plan PLAN --plan-damga D): ilan basina (ilk FAIL / HATA'da kosu DUR, kalanlar KALAN):
+  yazim (--confirm FIYAT_490 --plan PLAN --plan-damga D): ilan basina (ilk FAIL / HATA'da kosu DUR, kalanlar KALAN; kuru planda
+      HAZIR olmayan ilan okunmaz, yazilmaz: ATLANDI, kosu surer, cikis 1):
       0. sure (kilit anindan --t0, ILAN_DK > --azami-dk ise baslamaz) ve kota (kalan >= ISTEK_YAZ + KOTA_SINIRI; ilk okumadan sonra yine).
       1. YARIM kaydi varsa HATA (onceki kosu bu ilanda yazim yapip bitiremedi; elle bakilip silinir). BITTI kaydi varsa canli kanonik
          envanter + ozet BITTI'deki "sonra" ile birebir ise ZATEN, degilse HATA.
@@ -47,7 +48,9 @@ Modlar:
          yeni metin, baska her sey ayni). 8. PASS: BITTI/<ilan>.json (sonra sha256'lari), SONRA.json, YARIM silinir.
       Birden fazla ilanli yazim --pilot-rapor ister: ayni plan_damga ile tek ilanlik PASS yazim kosusunun RAPOR.json'u; --pilot-onay =
       pilot kosusunun numarasi (Serdar PILOT onayi; CLAUDE.md toplu yazim madde 2, galeri_api.py:828 deseni).
-Kesinti (SIGTERM / SIGINT): ilan FAIL (yazim basladiysa YARIM kalir) ya da HATA, kalanlar KALAN, RAPOR yazilir.
+Kesinti (SIGTERM / SIGINT; BaseException, galeri_api.py:143 deseni, `except Exception` yutmaz): ilan FAIL (yazim basladiysa YARIM kalir)
+ya da HATA, kalanlar KALAN, RAPOR yazilir. Token yenilemesi korumali bolum: sinyal bolum bitince islenir (galeri_api.korumali deseni;
+yeni refresh token dosyaya yazilmadan kesilmesin).
 Cikti --out: PLAN_FIYAT_490.json (kuru), RAPOR.json, RAPOR.md, ilanlar/<ilan>/(KURU_ONCE|ONCE|SONRA|PUT).json, BITTI/, YARIM/.
 Kullanim: fiyat_490.py --out O --kuru [--ilanlar 1,2] [--secenek "Digital, No Names"]
           fiyat_490.py --out O --confirm FIYAT_490 --plan P.json --plan-damga <kosu>_<sha12> (--tek ID | --pilot-rapor R --pilot-onay K)
@@ -473,8 +476,15 @@ def yaz_ilan(api, shop, lid, pk, a, ilan_dir, out):
     yaz_json(ilan_dir / "SONRA.json", dict(ilan=lid, ts_utc=simdi(), **(c1 or {})))
     neden = [f"{len(hedef)} teklif {ESKI:.2f} -> {YENI:.2f}"]
     if f and all(x.startswith("BAG:") for x in f):
-        ad = {(pid_, v): vid_ for (pid_, vid_), v in deger_adlari(c1["inventory"]).items()}
+        ad, cift = {}, set()
+        for (pid_, vid_), v in deger_adlari(c1["inventory"]).items():
+            if (pid_, v) in ad and ad[(pid_, v)] != vid_:
+                cift.add((pid_, v))
+            ad[(pid_, v)] = vid_
         hedef_bag = [{"property_id": pid_, "value_id": ad.get((pid_, v)), "image_id": img} for pid_, v, img in k0["baglar_ad"]]
+        if any((x["property_id"], v) in cift for x, (_, v, _i) in zip(hedef_bag, k0["baglar_ad"])):
+            drive_kayit(a.kayit_uzak, ilan_dir, lid)
+            return "FAIL", neden + [f"renk bagi onarilamaz (ayni ad iki value_id): {sorted(cift)}"]
         if any(x["value_id"] is None for x in hedef_bag):
             drive_kayit(a.kayit_uzak, ilan_dir, lid)
             return "FAIL", neden + ["renk bagi onarilamaz (yeni envanterde ayni ad yok): " + " | ".join(f)]
@@ -594,7 +604,7 @@ def calistir(api, shop, a):
                 continue
             pk = (plan["girdiler"].get("ilan") or {}).get(lid) or {}
             if pk.get("durum") != "HAZIR":   # kuruda bilinen HATA / KALAN: okunmaz, yazilmaz, kosu durmaz (Merkez plani gormus)
-                s.update(durum="ATLANDI", neden=[f"kuru planda HAZIR degil ({pk.get('durum')}); okunmadi, yazilmadi"])
+                s.update(durum="ATLANDI", neden=[f"kuru planda HAZIR degil ({pk.get('durum') or 'degerlendirilmedi: KALAN'}); okunmadi, yazilmadi"])
                 continue
             s["hedef_n"], s["metin"] = pk.get("hedef_n"), pk.get("metin")
             d, neden = yaz_ilan(api, shop, lid, pk, a, ilan_dir, out)
@@ -603,7 +613,7 @@ def calistir(api, shop, a):
                 dur = f"onceki ilan {lid} {d}"
             elif d == "KALAN":
                 dur = neden[0]
-        except (SystemExit, Exception) as e:   # noqa: BLE001 requests zaman asimi / baglanti hatasi da (RAPOR yazilsin)
+        except (SystemExit, Exception, Kesinti) as e:   # noqa: BLE001 requests zaman asimi / baglanti hatasi da (RAPOR yazilsin)
             s.update(durum="FAIL" if yazim and (out / "YARIM" / f"{lid}.json").is_file() else "HATA",
                      neden=[f"istisna {type(e).__name__}: {str(e)[:400]}"])
             if yazim or isinstance(e, Kesinti):
@@ -675,14 +685,35 @@ def arglar(argv=None):
     return a
 
 
-class Kesinti(Exception):
-    """SIGTERM / SIGINT (is akisi iptali): o anki ilan FAIL / HATA, kalanlar KALAN, RAPOR yazilir."""
+class Kesinti(BaseException):
+    """SIGTERM / SIGINT (is akisi iptali): o anki ilan FAIL / HATA, kalanlar KALAN, RAPOR yazilir. BaseException: `except Exception`
+    bloklari (drive_kayit, etsy_common._belle) iptali yutmasin (inceleme 2. tur O1; galeri_api.py:143)."""
+
+
+_KORUMA = {"n": 0, "bekleyen": None}
 
 
 def _sinyal(no, _f):
     for x in (signal.SIGINT, signal.SIGTERM):
         signal.signal(x, signal.SIG_IGN)
+    if _KORUMA["n"]:
+        _KORUMA["bekleyen"] = no
+        return
     raise Kesinti(f"sinyal {no}")
+
+
+def korumali(f):
+    """f sirasinda Kesinti atilmaz, bitince atilir (token yenileme: yeni refresh token dosyaya yazilmadan kesilmesin)."""
+    def g(*a, **k):
+        _KORUMA["n"] += 1
+        try:
+            return f(*a, **k)
+        finally:
+            _KORUMA["n"] -= 1
+            if not _KORUMA["n"] and _KORUMA["bekleyen"] is not None:
+                no, _KORUMA["bekleyen"] = _KORUMA["bekleyen"], None
+                raise Kesinti(f"sinyal {no} (korumali bolumden sonra)")
+    return g
 
 
 def main(argv=None):
@@ -694,6 +725,7 @@ def main(argv=None):
     k_, s_ = os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", "")
     mask(k_); mask(s_)
     store = TokenStore(os.environ["TOKEN_FILE"], k_, s_)
+    store.refresh = korumali(store.refresh)   # Etsy._erken_yenile / _yenile de bu ornek ozniteligini cagirir
     if store.needs_refresh():
         store.refresh()
     api = Etsy(store)
