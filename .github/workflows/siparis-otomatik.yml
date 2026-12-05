@@ -1,0 +1,115 @@
+name: siparis-otomatik
+# SIPARIS OTOMASYONU TEK GIRIS (5 Ara 2026; KARARLAR_20261205_51/52/54/69/71/72/75). Bir siparis = bir kosu; insan adimi yok.
+#   kaynak=etsy     : Etsy receipt. Kisisellestirme gizli Drive ASTROLOVE/SIPARIS/<r>/OKUMA_*/KISISEL.json'dan (siparis-otomatik-tara ya da
+#                     siparis-kisisel-oku yazar). Isim / mesaj girdide YOK.
+#   kaynak=degisken : Serdar'in degiskenleri (cift, isim1, isim2, mesaj_b64, renk, olcu; teslim istege bagli, varsayilan baski = KARARLAR_71).
+#                     receipt bos = tekil TEST no (9000xxxxxx, daha once kullanilmamis) ayrilir. Degiskenler Etsy okumasiyla AYNI bicimde
+#                     KISISEL.json'a cevrilir (KARARLAR_52 tek hat) ve AYNI kapidan gecer.
+# Akis: girdi kapisi (scripts/siparis_otomatik/otomatik_girdi.py = gercek siparis_v2_girdi kurallari, tum renkler) -> yol (ortak.yol_sec):
+#   MIDNIGHT_BLUE her teslim + PURE_WHITE baski -> siparis-yardimci.yml mod=siparis_v2 (Etsy girdi denetimi + 1:1 kesit + halka kapilari);
+#   DEEP_BLACK + PURE_WHITE dijital -> siparis-giris.yml yeni yol; CHAMPAGNE_IVORY / WARM_PARCHMENT -> siparis-giris.yml eski yol (siparis-dijital).
+#   Uretim motorlari, kapilari ve esikleri DEGISMEDI (yalniz onlar tetiklenir). Belirsiz girdi -> URETILMEZ: gizli Drive kaydi
+#   "Serdar degisken yazsin" + kosu kirmizi (GitHub bildirimi). Sonra bekle.py: cikti gizli Drive'da -> boyut siniri (baski 100 MB,
+#   dijital 20 MB) -> ozel Drive linki OFIS/SIPARIS_LINKLER.csv, olcum OFIS/SIPARIS_HAT_OLCUM.csv, durum ASTROLOVE/SIPARIS/OTOMATIK_DURUM.
+# GIZLILIK (depo herkese acik): receipt / isim / mesaj olay dosyasindan okunur ve ILK is maskelenir (tek satir kapisi maskeden ONCE: cok
+#   satirli deger reddedilir); env / with / run-name / ozet / artifact'e girmez. Etsy'ye yazma YOK, musteriye gonderim YOK (teslim Serdar'da).
+on:
+  workflow_dispatch:
+    inputs:
+      kaynak: {description: "etsy | degisken", required: true, type: choice, options: [etsy, degisken]}
+      receipt: {description: "Etsy receipt (yalniz rakam; maskelenir). degisken kaynaginda bos = tekil TEST no ayrilir", required: false, default: ""}
+      cift: {description: "degisken: BURC_BURC alfabetik (orn. CANCER_LEO)", required: false, default: ""}
+      isim1: {description: "degisken: isim1 (cift adindaki ilk burc, solda)", required: false, default: ""}
+      isim2: {description: "degisken: isim2", required: false, default: ""}
+      mesaj_b64: {description: "degisken: mesaj, base64 (UTF-8, TEK SATIR)", required: false, default: ""}
+      renk: {description: "degisken: MIDNIGHT_BLUE | DEEP_BLACK | PURE_WHITE | CHAMPAGNE_IVORY | WARM_PARCHMENT", required: false, default: ""}
+      olcu: {description: "degisken: 5x7 8x10 11x14 12x16 12x18 16x20 16x24 18x24 20x30 24x30 24x36 A4 A3 A2", required: false, default: ""}
+      teslim: {description: "degisken: bos = baski (varsayilan) | baski | dijital", required: false, default: ""}
+      deneme: {description: "tarama tetiklerken deneme sayisi (1-2)", required: false, default: "1"}
+permissions:
+  contents: read
+  actions: write          # uretim is akisini tetikleme + kosu durumunu okuma
+jobs:
+  uret:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110   # bekle.py azami 90 dk + kurulum
+    steps:
+      - name: Girdi kapisi + maske (ILK adim; checkout ve Drive'dan ONCE)
+        env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          set -euo pipefail
+          set -f                                                       # maske dongusunde glob genislemesi YOK (#92 DUSUK)
+          E="$GITHUB_EVENT_PATH"
+          # tek satir kapisi maskeden ONCE (#92 ORTA: cok satirli degerde ilk satir disi loga duser); deger basilmaz
+          for k in isim1 isim2; do v=$(jq -r ".inputs.$k // empty" "$E"); case "$v" in *$'\n'*|*$'\r'*) echo "::error::$k tek satir olmali (deger basilmadi)"; exit 1;; esac; [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; }; done
+          B=$(jq -r '.inputs.mesaj_b64 // empty' "$E")
+          [ -z "$B" ] || [[ "$B" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::mesaj_b64 tek satir base64 olmali (deger basilmadi)"; exit 1; }
+          [ -z "$B" ] || echo "::add-mask::$B"
+          if [ -n "$B" ]; then m=$(printf %s "$B" | base64 -d 2>/dev/null) || { echo "::error::mesaj_b64 cozulemedi"; exit 1; }
+            case "$m" in *$'\n'*|*$'\r'*) echo "::error::mesaj tek satir olmali (deger basilmadi)"; exit 1;; esac
+            echo "::add-mask::$m"; echo "::add-mask::${m^^}"; for w in $m; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; fi
+          set +f
+          K=$(jq -r '.inputs.kaynak // empty' "$E")
+          case "$K" in
+            etsy) [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::etsy: receipt (yalniz rakam) zorunlu"; exit 1; }
+                  for k in cift isim1 isim2 mesaj_b64 renk olcu teslim; do [ -z "$(jq -r ".inputs.$k // empty" "$E")" ] || { echo "::error::etsy kaynaginda $k verilmez (Etsy okumasi tek kaynak)"; exit 1; }; done;;
+            degisken) [ -z "$RC_" ] || [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt yalniz rakam"; exit 1; }
+                  for k in cift isim1 isim2 mesaj_b64 renk olcu; do [ -n "$(jq -r ".inputs.$k // empty" "$E")" ] || { echo "::error::degisken: $k zorunlu"; exit 1; }; done;;
+            *) echo "::error::kaynak etsy | degisken"; exit 1;;
+          esac
+          D=$(jq -r '.inputs.deneme // "1"' "$E"); [[ "$D" =~ ^[12]$ ]] || { echo "::error::deneme 1 | 2"; exit 1; }
+          echo "KAYNAK=$K" >> "$GITHUB_ENV"; echo "DENEME=$D" >> "$GITHUB_ENV"; echo "T_BAS=$(date -u +%s)" >> "$GITHUB_ENV"
+          echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # kosu_sil eslesmesi (opak HMAC; mevcut is akislariyla ayni)
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/siparis_otomatik/
+            scripts/siparis_onizle/siparis_v2_girdi.py
+            scripts/siparis_onizle/siparis_v2_on_denetim.py
+            scripts/siparis_onizle/kesit_olcum.py
+            scripts/rclone_kur.sh
+            data/pod/pod78_ids.csv
+            data/pod/sahte_senaryo.json
+            data/pod/sahte_kusur.json
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Ortam (girdi kapisi surumleri = siparis-yardimci olcum ortami) + rclone (paralel)
+        run: |
+          set -euo pipefail
+          ( python3 -m venv /tmp/vo && /tmp/vo/bin/pip install -q pillow==11.0.0 numpy==2.1.3 ) & P=$!
+          bash scripts/rclone_kur.sh
+          wait "$P"
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Girdi + karar (isim / mesaj yalniz runner'da; deger basilmaz)
+        env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          set -euo pipefail
+          umask 077; mkdir -p /tmp/g; E="$GITHUB_EVENT_PATH"
+          bash scripts/siparis_otomatik/girdi.sh "$KAYNAK" "$RC_" "$E"
+      - name: Uretimi tetikle
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          R=$(cat /tmp/g/R); echo "::add-mask::$R"
+          bash scripts/siparis_otomatik/tetikle.sh "$R"
+      - name: Bekle + link + olcum + durum
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          R=$(cat /tmp/g/R); echo "::add-mask::$R"
+          R="$R" ETIKET="$(cat /tmp/g/ETIKET)" IZ="$(cat /tmp/g/IZ)" TUR="$KAYNAK" python3 scripts/siparis_otomatik/bekle.py
+      - if: ${{ always() }}
+        run: rm -rf /tmp/g ~/.config/rclone

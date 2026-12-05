@@ -1,0 +1,692 @@
+#!/usr/bin/env python3
+"""Siparis otomasyonu testi (5 Ara 2026). AG KAPALI (CLAUDE.md TEST AGI: soket + denetim kancasi; alt surec python3 sitecustomize; rclone /
+gh / curl / wget sahte). Etsy / Drive / GitHub YOK. Her kapi bilinen PASS + bilinen FAIL + mutasyon (kapi kaldirilinca test FAIL verir).
+Sahte isimler / mesaj / receipt yalniz bu dosyada; gercek siparis verisi YOK.
+  G  otomatik_girdi: 5 renk x teslim yol karari; belirsiz / kural disi girdide URETIM YOK; gizlilik; kapi mutasyonu
+  T  tara: cift islem, yarim kalma (yeniden deneme, deneme siniri), poster disi, kota kapisi, maske, zorunlu ayarlar; mutasyon
+  B  bekle: 3 yolun PASS / FAIL / cikti yok / zaman asimi, boyut siniri, link / olcum / durum satirlari (isim / receipt yok), fail-closed CSV
+  Y  is akisi adimlari (bash -e, sahte araclar): ilk adim maske + tek satir kapisi + set -f; girdi.sh / tetikle.sh uctan uca; tara_tetikle
+     sirasi; #92 siparis-yardimci sahte_kisisel kapisi; H1 genis tarama (env / run / with / if); receipt log kapisi; kilit kumesi
+Kullanim: python3 scripts/siparis_otomatik/test_otomatik.py   (cikis 0 = hepsi PASS)"""
+import atexit
+import base64
+import contextlib
+import io
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+# ---------------------------------------------------------------- TEST AGI
+def _ag_yok(*a, **k):
+    raise AssertionError("gercek ag acilmaya calisildi")
+
+
+socket.socket.connect = _ag_yok
+socket.socket.connect_ex = _ag_yok
+socket.create_connection = _ag_yok
+socket.getaddrinfo = _ag_yok
+urllib.request.urlopen = _ag_yok
+
+
+def _ag_kanca(olay, arg):
+    if olay in ("socket.connect", "socket.sendto", "socket.sendmsg"):
+        if getattr(arg[0], "family", None) == getattr(socket, "AF_UNIX", -1):
+            return
+        raise AssertionError("gercek ag acilmaya calisildi: " + olay)
+    if olay in ("socket.getaddrinfo", "socket.gethostbyname", "socket.gethostbyaddr", "socket.getnameinfo"):
+        raise AssertionError("gercek ag acilmaya calisildi: " + olay)
+
+
+sys.addaudithook(_ag_kanca)
+TD = Path(tempfile.mkdtemp(prefix="sot_"))
+atexit.register(shutil.rmtree, TD, True)
+(TD / "site").mkdir()
+(TD / "site" / "sitecustomize.py").write_text(
+    "import socket, sys\n"
+    "def _y(*a, **k):\n    raise AssertionError('gercek ag acilmaya calisildi')\n"
+    "socket.socket.connect = _y\nsocket.create_connection = _y\nsocket.getaddrinfo = _y\n"
+    "def _k(o, a):\n"
+    "    if o in ('socket.connect', 'socket.getaddrinfo') and not (o == 'socket.connect' and getattr(a[0], 'family', None) == getattr(socket, 'AF_UNIX', -1)):\n"
+    "        raise AssertionError('gercek ag acilmaya calisildi: ' + o)\n"
+    "sys.addaudithook(_k)\n", encoding="utf-8")
+
+KOK = Path(__file__).resolve().parents[2]
+SO = KOK / "scripts" / "siparis_otomatik"
+sys.path.insert(0, str(SO))
+sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
+sys.path.insert(0, str(KOK / "scripts" / "etsy"))
+os.environ["SIPARIS_IZ_ANAHTARI"] = "test-anahtar-sahte"
+os.environ["CSV_DOGRULA_SN"] = "0"
+import yaml  # noqa: E402
+
+import ortak  # noqa: E402
+import otomatik_girdi as OG  # noqa: E402
+import siparis_v2_girdi as G  # noqa: E402
+
+SONUC = []
+I1, I2, MSJ = "Zeynepnur", "Kristoffer", "Forever under one sky"
+GIZLI = (I1, I2, MSJ, "Zeynepnur".upper(), "Kristoffer".upper())
+
+
+def t(ad, kosul, ek=""):
+    SONUC.append((ad, bool(kosul), ek))
+
+
+def sizinti(metin, degerler=GIZLI):
+    """Deger yalniz ::add-mask:: satirinda gecebilir."""
+    return [s[:60] for s in metin.splitlines() if not s.startswith("::add-mask::") and any(v in s for v in degerler)]
+
+
+def b64(s):
+    return base64.b64encode(s.encode("utf-8")).decode()
+
+
+# ---------------------------------------------------------------- sahte araclar
+BIN = TD / "bin"
+BIN.mkdir()
+DRIVE = TD / "drive"
+LOG = TD / "arac.log"
+SAHTE_RCLONE = r'''#!PY
+import json, os, shutil, sys, hashlib, time
+from pathlib import Path
+D = Path(os.environ["SAHTE_DRIVE"]); L = os.environ["SAHTE_LOG"]
+a = sys.argv[1:]
+open(L, "a").write("rclone " + json.dumps(a) + "\n")
+def yol(r):
+    for p, k in (("gdrive,root_folder_id=12N9iS2i4byMbkH5c0Inmni_nIv2zyTzH:", "GPTROOT/"), ("gdrive:", "")):
+        if r.startswith(p):
+            return D / (k + r[len(p):]), True
+    return Path(r), False
+boz = [x for x in os.environ.get("SAHTE_BOZ", "").split(",") if x]
+def bozuk(r):
+    return any(r.endswith(b) for b in boz)
+c = a[0]; ops = [x for x in a[1:] if x.startswith("-")]; arg = [x for x in a[1:] if not x.startswith("-")]
+inc = [a[i + 1] for i, x in enumerate(a) if x == "--include"]
+arg = [x for x in arg if x not in inc]
+def ok_inc(n):
+    import fnmatch
+    return not inc or any(fnmatch.fnmatch(n, p.lstrip("/")) for p in inc)
+if c in ("lsjson", "lsf"):
+    p, _ = yol(arg[0])
+    if not p.is_dir() or bozuk(arg[0]):
+        sys.exit(3)
+    out = []
+    for f in sorted(p.iterdir()):
+        if "--dirs-only" in ops and not f.is_dir(): continue
+        if "--files-only" in ops and f.is_dir(): continue
+        if not f.is_dir() and not ok_inc(f.name): continue
+        st = f.stat()
+        e = dict(Name=f.name, Size=-1 if f.is_dir() else st.st_size, IsDir=f.is_dir(),
+                 ModTime=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(st.st_mtime)), ID=hashlib.sha1(str(f).encode()).hexdigest()[:20])
+        if "-M" in ops:
+            e["Metadata"] = {"btime": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(st.st_mtime))}
+        out.append(e)
+    if c == "lsjson":
+        print(json.dumps(out))
+    else:
+        print("".join(x["Name"] + ("/" if x["IsDir"] else "") + "\n" for x in out), end="")
+elif c == "cat":
+    p, _ = yol(arg[0])
+    if not p.is_file() or bozuk(arg[0]): sys.exit(3)
+    sys.stdout.write(p.read_text())
+elif c == "copyto":
+    (s, sr), (h, hr) = yol(arg[0]), yol(arg[1])
+    if not s.is_file() or bozuk(arg[0]) or bozuk(arg[1]): sys.exit(3)
+    h.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(s, h)
+elif c == "copy":
+    (s, _), (h, _) = yol(arg[0]), yol(arg[1])
+    if bozuk(arg[0]) or bozuk(arg[1]): sys.exit(3)
+    fs = [s] if s.is_file() else ([f for f in s.iterdir() if f.is_file() and ok_inc(f.name)] if s.is_dir() else None)
+    if fs is None: sys.exit(3)
+    h.mkdir(parents=True, exist_ok=True)
+    for f in fs: shutil.copyfile(f, h / f.name)
+elif c == "mkdir":
+    yol(arg[0])[0].mkdir(parents=True, exist_ok=True)
+else:
+    sys.exit(9)
+'''.replace("#!PY", "#!" + sys.executable)
+(BIN / "rclone").write_text(SAHTE_RCLONE)
+(BIN / "gh").write_text("#!/bin/sh\necho \"gh $*\" >> \"$SAHTE_LOG\"\nexit ${SAHTE_GH_RC:-0}\n")
+for a_ in ("curl", "wget"):
+    (BIN / a_).write_text("#!/bin/sh\necho \"sahte $0: gercek ag yok\" >&2\nexit 97\n")
+for f in BIN.iterdir():
+    f.chmod(0o755)
+(BIN / "python3").symlink_to(sys.executable)
+os.environ["PATH"] = f"{BIN}:{os.environ.get('PATH', '')}"
+os.environ["PYTHONPATH"] = str(TD / "site")
+os.environ["SAHTE_DRIVE"] = str(DRIVE)
+os.environ["SAHTE_LOG"] = str(LOG)
+
+
+def drive_sifirla():
+    if DRIVE.exists():
+        shutil.rmtree(DRIVE)
+    for d in ("OFIS", "ASTROLOVE/SIPARIS", "ASTROLOVE/TEMP/SIPARIS_ISIM/DIJITAL", "GPTROOT/SIPARIS_ISIM/GPT"):
+        (DRIVE / d).mkdir(parents=True)
+    LOG.write_text("")
+
+
+def yaz(p, s=b"x", t_=None):
+    p = Path(p)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(s if isinstance(s, bytes) else s.encode())
+    if t_:
+        os.utime(p, (t_, t_))
+
+
+@contextlib.contextmanager
+def yakala():
+    o = io.StringIO()
+    with contextlib.redirect_stdout(o):
+        yield o
+
+
+# ================================================================= G: girdi + yonlendirme
+def kisisel_etsy(cift="CANCER_LEO", renk="Deep Black", olcu='11″ × 14″', fmt="Printed, Your Names", i1=I1, i2=I2, msj=MSJ, kalem=1, adet=1,
+                 ek=None, lid=None, rid=9000777001):
+    b1, b2 = sorted(cift.split("_"))
+    from kesit_olcum import isim_alanlari
+    a1, a2 = isim_alanlari(b1, b2)
+    lid = lid or int(OG.ilan_bul(cift))
+    var = [dict(ad="Format", deger=fmt), dict(ad="Color", deger=renk), dict(ad="Size", deger=olcu)]
+    if fmt != "Digital, No Names":
+        var += [dict(ad=a1, deger=i1), dict(ad=a2, deger=i2), dict(ad="Your message", deger=msj)]
+    var += ek or []
+    k = dict(listing_id=lid, sku=None, adet=adet, varyasyon=var)
+    return dict(receipt_id=rid, kalemler=[k] * kalem)
+
+
+def karar_kos(k, receipt="9000777001", modul=None):
+    d = TD / "g"
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir()
+    (d / "K.json").write_text(json.dumps(k, ensure_ascii=False), encoding="utf-8")
+    m = modul or OG
+    with yakala() as o:
+        rc = m.karar(str(d / "K.json"), receipt, str(d / "karar.json"), str(d / "istek.json"))
+    kr = json.loads((d / "karar.json").read_text()) if (d / "karar.json").exists() else {}
+    return rc, kr, (d / "istek.json").exists(), o.getvalue()
+
+
+def degisken_kos(dd, receipt="9000777002"):
+    d = TD / "gd"
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir()
+    (d / "D.json").write_text(json.dumps(dd, ensure_ascii=False), encoding="utf-8")
+    with yakala() as o:
+        rc = OG.degisken(str(d / "D.json"), receipt, str(d / "K.json"))
+    k = json.loads((d / "K.json").read_text()) if (d / "K.json").exists() else None
+    return rc, k, o.getvalue()
+
+
+def g_testleri():
+    tum_cikti = ""
+    for renk, teslim, bek in (("MIDNIGHT_BLUE", "baski", "siparis_v2"), ("MIDNIGHT_BLUE", "dijital", "siparis_v2"), ("PURE_WHITE", "baski", "siparis_v2"),
+                              ("PURE_WHITE", "dijital", "giris"), ("DEEP_BLACK", "baski", "giris"), ("DEEP_BLACK", "dijital", "giris"),
+                              ("CHAMPAGNE_IVORY", "baski", "giris"), ("WARM_PARCHMENT", "dijital", "giris"), ("DEEP_BLACK", "", "giris")):
+        rc1, k, o1 = degisken_kos(dict(cift="CANCER_LEO", isim1=I1, isim2=I2, mesaj_b64=b64(MSJ), renk=renk, olcu="11x14", teslim=teslim))
+        rc2, kr, ist, o2 = karar_kos(k, "9000777002") if k else (9, {}, False, "")
+        tum_cikti += o1 + o2
+        t(f"G1 degisken -> karar {renk} {teslim or '(bos=baski)'} -> {bek}", rc1 == 0 and rc2 == 0 and kr.get("yol") == bek and ist
+          and kr.get("teslim") == (teslim or "baski"), f"{rc1} {rc2} {kr}")
+    rc, kr, ist, o = karar_kos(kisisel_etsy())
+    tum_cikti += o
+    t("G2 Etsy bicimi (Name under, 11″ × 14″, Printed, Your Names) PASS -> giris", rc == 0 and kr.get("yol") == "giris" and kr.get("olcu") == "11x14", str(kr))
+    rc, kr, ist, o = karar_kos(kisisel_etsy(cift="LEO_LEO", renk="Midnight Blue", fmt="Digital, Your Names"))
+    t("G2 ayni burclu cift (Left / Right name) MB dijital -> siparis_v2", rc == 0 and kr.get("yol") == "siparis_v2", str(kr))
+    rc, kr, ist, o = karar_kos(kisisel_etsy(renk="Midnight Blue", fmt="Digital, No Names"))
+    t("G2 MB No Names -> siparis_v2", rc == 0 and kr.get("yol") == "siparis_v2" and kr.get("no_names") is True, str(kr))
+    kotu = {
+        "mesaj 36 karakter": kisisel_etsy(msj="x" * 36),
+        "mesaj cok satir": kisisel_etsy(msj="one\ntwo"),
+        "isim bos": kisisel_etsy(i1=""),
+        "kalem 2": kisisel_etsy(kalem=2),
+        "adet 2": kisisel_etsy(adet=2),
+        "bilinmeyen alan": kisisel_etsy(ek=[dict(ad="Gift note", deger="hi there")]),
+        "ilan poster78 degil": kisisel_etsy(lid=1234567890),
+        "renk bilinmiyor": kisisel_etsy(renk="Rose Gold"),
+        "olcu desteklenmiyor": kisisel_etsy(olcu="30x40 cm"),
+        "format bilinmiyor": kisisel_etsy(fmt="Framed Print"),
+        "No Names DB (onayli yol yok)": kisisel_etsy(fmt="Digital, No Names"),
+        "receipt farkli": kisisel_etsy(rid=9000777099),
+    }
+
+    def g2(modul):
+        h = []
+        for ad, k in kotu.items():
+            rc, kr, ist, o = karar_kos(k, modul=modul)
+            if not (rc == 2 and kr.get("belirsiz") is True and not ist):
+                h.append(ad)
+        return h
+
+    h = g2(OG)
+    t("G3 bilinen FAIL (12 kural disi girdi) -> belirsiz, istek YOK, URETIM YOK", not h, str(h))
+    for ad, dd in (("cift ters sira", dict(cift="LEO_CANCER")), ("renk bilinmiyor", dict(renk="GOLD")), ("olcu", dict(olcu="9x9")),
+                   ("teslim", dict(teslim="kargo")), ("mesaj_b64 bozuk", dict(mesaj_b64="@@@")), ("cift yok", dict(cift="CANCER_OPHIUCHUS"))):
+        base = dict(cift="CANCER_LEO", isim1=I1, isim2=I2, mesaj_b64=b64(MSJ), renk="DEEP_BLACK", olcu="11x14", teslim="")
+        rc, k, o = degisken_kos({**base, **dd})
+        t(f"G3 degisken bilinen FAIL: {ad} -> cikis 2, KISISEL yok", rc == 2 and k is None, str(rc))
+    # mutasyon: gercek kapi (siparis_v2_girdi.main) cagrisi kaldirilinca kural disi girdi kabul edilir -> G3 FAIL verir
+    import importlib
+    M = importlib.import_module("otomatik_girdi")
+    asil = M.G.main
+    def sahte_main(a):
+        Path(a[5]).write_text("{}")
+        return 0
+    M.G.main = sahte_main
+    try:
+        h_m = g2(M)
+    finally:
+        M.G.main = asil
+    t("G4 mutasyon: Etsy girdi kapisi kaldirilinca kural disi girdiler gecer (G3 FAIL verir)", len(h_m) >= 5, str(h_m))   # olculen: 5 kural yalniz gercek kapida (diger 7 on denetimde)
+    # mutasyon: yol tablosu PW dijitali siparis_v2'ye yollarsa G1 FAIL (siparis_v2 PW dijitali reddeder)
+    y_, _ = ortak.yol_sec("PURE_WHITE", "dijital")
+    t("G4 yol tablosu: PW dijital siparis_v2'ye GITMEZ (siparis_v2 renk kurali) ve DB / CI / WP siparis_v2'ye gitmez",
+      y_ == "giris" and all(ortak.yol_sec(r, x)[0] == "giris" for r in ("DEEP_BLACK", "CHAMPAGNE_IVORY", "WARM_PARCHMENT") for x in ("baski", "dijital")))
+    t("G5 gizlilik: isim / mesaj yalniz ::add-mask:: satirinda (tum G ciktilari)", not sizinti(tum_cikti), str(sizinti(tum_cikti))[:200])
+    rc, kr, ist, o = karar_kos(kisisel_etsy(ek=[dict(ad="Gift note", deger="Gizli Not Degeri")]))
+    t("G5 gizlilik: bilinmeyen alanin degeri de maskelenir, acik basilmaz", "::add-mask::Gizli Not Degeri" in o and not sizinti(o, ("Gizli Not Degeri",)), o[-200:])
+
+
+# ================================================================= T: tara
+def receipt(rid, lid=None, cift="CANCER_LEO"):
+    k = kisisel_etsy(cift=cift)["kalemler"][0]
+    return dict(receipt_id=rid, transactions=[dict(listing_id=lid or k["listing_id"], sku=None, quantity=1,
+                                                   variations=[dict(formatted_name=v["ad"], formatted_value=v["deger"]) for v in k["varyasyon"]])])
+
+
+def t_testleri():
+    import tara as TA
+    sim = 2_000_000_000.0
+    t("T1 karar_ver tablosu", TA.karar_ver(None, sim) == ("tetikle", 1)
+      and TA.karar_ver(dict(durum="tamam", deneme=1), sim)[0] == "atla" and TA.karar_ver(dict(durum="belirsiz"), sim)[0] == "atla"
+      and TA.karar_ver(dict(durum="fail", deneme=2), sim)[0] == "atla"
+      and TA.karar_ver(dict(durum="tetiklendi", deneme=1, zaman_epoch=sim - 600), sim)[0] == "atla"
+      and TA.karar_ver(dict(durum="tetiklendi", deneme=1, zaman_epoch=sim - 3 * 3600), sim) == ("tetikle", 2)
+      and TA.karar_ver(dict(durum="yarim", deneme=1, zaman_epoch=sim - 60), sim) == ("tetikle", 2)
+      and TA.karar_ver(dict(durum="tetiklendi", deneme=2, zaman_epoch=sim - 3 * 3600), sim)[0] == "fail"
+      and TA.karar_ver(dict(durum="garip"), sim)[0] == "atla")
+    post = TA.poster_ilanlari()
+
+    def iki_tur(modul):
+        dz, o1, o2 = TD / "dz", TD / "o1", TD / "o2"
+        for x in (dz, o1, o2):
+            shutil.rmtree(x, ignore_errors=True)
+        dz.mkdir()
+        rcs = [receipt(9000777101), receipt(9000777102, cift="ARIES_LEO"), receipt(9000777103, lid=1234567890)]
+        s1 = modul.isle(rcs, dz, o1, sim, post)
+        for f in (o1 / "durum_yaz").glob("*.json"):
+            shutil.copy(f, dz / f.name)
+        s2 = modul.isle(rcs, dz, o2, sim + 60, post)
+        return s1, s2, (o1 / "tetikle.tsv").read_text(), (o2 / "tetikle.tsv").read_text()
+    s1, s2, tsv1, tsv2 = iki_tur(TA)
+    t("T2 ilk tur: 2 poster siparisi tetiklenir, poster disi 1 sayilir; KISISEL ve durum yazilir", s1["tetikle"] == 2 and s1["poster_degil"] == 1
+      and len(tsv1.splitlines()) == 2 and all(len(x.split("\t")) == 3 for x in tsv1.splitlines()), f"{s1} {tsv1!r}")
+    t("T2 cift islem YOK: ikinci tur (durum tetiklendi, yas < 120 dk) 0 tetikleme", s2["tetikle"] == 0 and s2["atla"] == 2 and tsv2 == "", str(s2))
+    asil = TA.karar_ver
+    TA.karar_ver = lambda d, s: ("tetikle", 1)
+    try:
+        _, s2m, _, _ = iki_tur(TA)
+    finally:
+        TA.karar_ver = asil
+    t("T2 mutasyon: durum kontrolu kaldirilinca ikinci tur yeniden tetikler (T2 FAIL verir)", s2m["tetikle"] == 2, str(s2m))
+    dz, o3 = TD / "dz3", TD / "o3"
+    shutil.rmtree(dz, ignore_errors=True); shutil.rmtree(o3, ignore_errors=True); dz.mkdir()
+    i_ = ortak.iz("9000777101")
+    (dz / f"{i_}.json").write_text(json.dumps(dict(durum="tetiklendi", deneme=1, zaman_epoch=sim - 3 * 3600)))
+    s3 = TA.isle([receipt(9000777101)], dz, o3, sim, post)
+    t("T3 yarim kalan (tetiklendi, 3 saat) yeniden tetiklenir, deneme 2", s3["tetikle"] == 1 and (o3 / "tetikle.tsv").read_text().strip().endswith("\t2"), str(s3))
+    (dz / f"{i_}.json").write_text(json.dumps(dict(durum="tetiklendi", deneme=2, zaman_epoch=sim - 3 * 3600)))
+    shutil.rmtree(o3)
+    s4 = TA.isle([receipt(9000777101)], dz, o3, sim, post)
+    dy = json.loads((o3 / "durum_yaz" / f"{i_}.json").read_text())
+    t("T3 deneme siniri: 2. deneme de yarim -> fail yazilir, tetikleme YOK", s4["fail"] == 1 and s4["tetikle"] == 0 and dy["durum"] == "fail", str(s4))
+    k = os.environ.pop("SIPARIS_IZ_ANAHTARI")
+    try:
+        shutil.rmtree(o3)
+        s5 = TA.isle([receipt(9000777101)], TD / "bos_yok", o3, sim, post)
+    finally:
+        os.environ["SIPARIS_IZ_ANAHTARI"] = k
+    t("T3 iz anahtari yoksa siparis tetiklenmez (izsiz sayilir)", s5["izsiz"] == 1 and s5["tetikle"] == 0, str(s5))
+
+    class SahteApi:
+        def __init__(self, toplam, kalan):
+            self.remaining, self.calls, self._t, self._k = None, 0, toplam, kalan
+        def get(self, path, params=None):
+            self.calls += 1
+            ofs = params["offset"]
+            n = max(0, min(100, self._t - ofs))
+            self.remaining = self._k - self.calls
+            return dict(count=self._t, results=[dict(receipt_id=9000800000 + ofs + i, transactions=[]) for i in range(n)])
+    a = SahteApi(150, 500)
+    with yakala() as o:
+        r = TA.oku(a, "1", 1800000000)
+    maske = [x for x in o.getvalue().splitlines() if x.startswith("::add-mask::")]
+    t("T4 sayfali okuma: 150 siparis 2 istek; her receipt ONCE maskelenir", len(r) == 150 and a.calls == 2 and len(maske) == 150
+      and len(o.getvalue().splitlines()) == 150, f"{len(r)} {a.calls}")
+    a = SahteApi(250, 12)
+    try:
+        with yakala():
+            TA.oku(a, "1", 1800000000)
+        dur = False
+    except SystemExit as e:
+        dur = "kota kapisi" in str(e)
+    t("T4 kota kapisi: kalan 11 < tahmini 2 + 10 -> DUR (2. sayfa istenmez)", dur and a.calls == 1, str(a.calls))
+    for ad, env in (("BASLANGIC yok", {"BASLANGIC": ""}), ("BASLANGIC gecersiz", {"BASLANGIC": "123"}), ("iz anahtari yok", {"BASLANGIC": "1800000000", "SIPARIS_IZ_ANAHTARI": ""})):
+        e = dict(os.environ, **env)
+        r = subprocess.run([sys.executable, str(SO / "tara.py"), "--durum", str(TD), "--out", str(TD / "ox")], env=e, capture_output=True, text=True, timeout=60)
+        t(f"T5 zorunlu ayar: {ad} -> cikis 2, Etsy istegi YOK", r.returncode == 2 and "::error::" in r.stdout, r.stdout[-200:] + r.stderr[-200:])
+
+
+# ================================================================= B: bekle
+BENIM = 47600000000
+
+
+def b_env(**k):
+    e = dict(R="9000777201", IZ=ortak.iz("9000777201"), YOL="siparis_v2", ALT="", RENK="MIDNIGHT_BLUE", OLCU="11x14", TESLIM="baski",
+             CIFT="CANCER_LEO", TUR="degisken", ETIKET="TEST 9000777201", T0=str(time.time() - 30), GITHUB_RUN_ID=str(BENIM),
+             GITHUB_REPOSITORY="sahte/depo", AZAMI_DK="5", ARALIK_SN="0", RUNNER_TEMP=str(TD / "rt"))
+    e.update(k)
+    return e
+
+
+def b_kos(env, kosular=None, tum_bitti=(False, False, False, False)):
+    import bekle as BK
+    BK.GH_ISTEK["n"] = 0
+    asil_gh, asil_hb = BK.gh, BK.hepsi_bitti
+    BK.gh = lambda yol: (kosular or {}).get(yol.rsplit("/", 1)[-1], {})
+    BK.hepsi_bitti = lambda d, t0: tum_bitti
+    os.environ.update(GITHUB_REPOSITORY=env["GITHUB_REPOSITORY"], GITHUB_RUN_ID=env["GITHUB_RUN_ID"])   # bekle.py modul fonksiyonlari ortamdan okur
+    try:
+        with yakala() as o:
+            rc = BK.bekle(env)
+    finally:
+        BK.gh, BK.hepsi_bitti = asil_gh, asil_hb
+    return rc, o.getvalue()
+
+
+def csv_oku(p):
+    p = DRIVE / p
+    return p.read_text(encoding="utf-8") if p.exists() else ""
+
+
+def b_testleri():
+    import bekle as BK
+    drive_sifirla()
+    yaz(DRIVE / "OFIS/SIPARIS_HAT_OLCUM.csv", ",".join(ortak.OLCUM_BASLIK) + "\n2026-12-05,test,LEO_VIRGO,WARM_PARCHMENT,24x30,eski,1,a,b,c,d,e,PASS,yok,not\n")
+    onceki = csv_oku("OFIS/SIPARIS_HAT_OLCUM.csv")
+    kid = BENIM + 5
+    v2 = DRIVE / f"ASTROLOVE/SIPARIS/9000777201/V2_{kid}"
+    yaz(v2 / "AstroLoveArt_Cancer_Leo_Midnight_Blue_11x14.jpg", b"j" * 5000)
+    yaz(v2 / "AstroLoveArt_Cancer_Leo_Midnight_Blue_11x14_Preview.jpg", b"p" * 100)
+    yaz(v2 / "KESIT_OZET.json", "{}")
+    yaz(DRIVE / f"ASTROLOVE/SIPARIS/9000777201/V2_{BENIM - 9}/AstroLoveArt_eski.jpg", b"e")       # eski kosu: dikkate alinmaz
+    kos = {str(kid): dict(status="completed", conclusion="success", path=".github/workflows/siparis-yardimci.yml", updated_at="2026-12-05T17:00:00Z")}
+    rc, o = b_kos(b_env(), kos)
+    li, ol = csv_oku("OFIS/SIPARIS_LINKLER.csv"), csv_oku("OFIS/SIPARIS_HAT_OLCUM.csv")
+    du = json.loads((DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/{ortak.iz('9000777201')}.json").read_text())
+    t("B1 siparis_v2 PASS: cikis 0, link (yalniz teslim dosyasi, ozel Drive linki), olcum, durum tamam", rc == 0 and li.count("drive.google.com/file/d/") == 1
+      and "TEST 9000777201" in li and "PASS" in li and du["durum"] == "tamam", o[-300:] + li)
+    t("B1 olcum satiri: eski satirlar korunur, receipt YOK, opak iz var, ucretli_api yok", ol.startswith(onceki) and "9000777201" not in ol
+      and f"iz={ortak.iz('9000777201')}" in ol and ",yok," in ol.splitlines()[-1], ol[-300:])
+    t("B1 log: receipt / isim yok", "9000777201" not in o and not sizinti(o), o[-200:])
+    drive_sifirla()
+    yaz(DRIVE / f"ASTROLOVE/SIPARIS/9000777201/V2_{kid}/KESIT_OZET.json", "{}")
+    kos[str(kid)]["conclusion"] = "failure"
+    rc, o = b_kos(b_env(), kos)
+    li = csv_oku("OFIS/SIPARIS_LINKLER.csv")
+    t("B2 siparis_v2 kapi FAIL: cikis 1, link YOK, durum fail", rc == 1 and "drive.google.com" not in li and "FAIL" in li, o[-200:])
+    drive_sifirla()
+    g = DRIVE / "GPTROOT/SIPARIS_ISIM/GPT/AstroLoveArt_9000777201"
+    yaz(g / "SURE.json", json.dumps(dict(kosu=kid)))
+    yaz(g / "AstroLoveArt_Cancer_Leo_Deep_Black_11x14.jpg", b"j" * 2500)
+    kos2 = {str(kid): dict(status="completed", conclusion="success", path=".github/workflows/siparis-giris.yml")}
+    env = b_env(YOL="giris", ALT="yeni", RENK="DEEP_BLACK", TESLIM="dijital")
+    rc, o = b_kos(env, kos2)
+    t("B3 giris yeni dijital PASS (2.5 KB < 20 MB)", rc == 0, o[-200:])
+    asil = dict(ortak.BOYUT_SINIRI)
+    BK.BOYUT_SINIRI["dijital"] = 2000                       # olcek: 2.5 KB dosya > 2 KB sinir (20 MB'in yerine)
+    try:
+        drive_sifirla(); yaz(g / "SURE.json", json.dumps(dict(kosu=kid))); yaz(g / "AstroLoveArt_Cancer_Leo_Deep_Black_11x14.jpg", b"j" * 2500)
+        rc, o = b_kos(env, kos2)
+        li = csv_oku("OFIS/SIPARIS_LINKLER.csv")
+        t("B3 boyut siniri: dijital sinir asilinca PASS kosu FAIL olur, link YOK", rc == 1 and "boyut siniri" in li and "drive.google.com" not in li, li[-200:])
+        BK.BOYUT_SINIRI["dijital"] = 10 ** 12               # mutasyon: sinir kaldirildi -> ayni dosya gecer (B3 FAIL verir)
+        drive_sifirla(); yaz(g / "SURE.json", json.dumps(dict(kosu=kid))); yaz(g / "AstroLoveArt_Cancer_Leo_Deep_Black_11x14.jpg", b"j" * 2500)
+        BK.BOYUT_SINIRI["dijital"] = 10 ** 12
+        rc_m, _ = b_kos(env, kos2)
+        t("B3 mutasyon: boyut kapisi kaldirilinca asan dosya gecer (B3 FAIL verir)", rc_m == 0)
+    finally:
+        BK.BOYUT_SINIRI.update(asil)
+    drive_sifirla()
+    e_ = DRIVE / "ASTROLOVE/TEMP/SIPARIS_ISIM/DIJITAL/9000777201"
+    yaz(e_ / "OZET.json", json.dumps(dict(gecti=True)))
+    yaz(e_ / "AstroLoveArt_Leo_Virgo_Warm_Parchment_24x30.jpg", b"w" * 3000)
+    env = b_env(YOL="giris", ALT="eski", RENK="WARM_PARCHMENT", OLCU="24x30", TESLIM="dijital", AZAMI_DK="1")
+    rc, o = b_kos(env, {}, (True, True, True, True))
+    t("B4 giris eski PASS: OZET gecti + iki ardisik ayni listeleme + kosular bitti", rc == 0 and "PASS" in csv_oku("OFIS/SIPARIS_LINKLER.csv"), o[-200:])
+    drive_sifirla()
+    yaz(e_ / "OZET.json", json.dumps(dict(gecti=False)))
+    rc, o = b_kos(env, {}, (True, True, True, True))
+    t("B4 giris eski FAIL: OZET gecti false -> cikis 1", rc == 1, o[-200:])
+    drive_sifirla()
+    rc, o = b_kos(b_env(T0=str(time.time() - 400), AZAMI_DK="10"), {}, (True, True, False, False))
+    t("B5 cikti yok + hedef kosular bitti -> erken FAIL (zaman asimi beklenmez)", rc == 1 and "Drive ciktisi yok" in csv_oku("OFIS/SIPARIS_LINKLER.csv"), o[-200:])
+    drive_sifirla()
+    yaz(DRIVE / f"ASTROLOVE/SIPARIS/9000777201/V2_{BENIM - 9}/AstroLoveArt_eski.jpg", b"e")
+    rc, o = b_kos(b_env(T0=str(time.time() - 1), AZAMI_DK="0.05", ARALIK_SN="0.5"), {}, (True, False, False, False))
+    du = json.loads((DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/{ortak.iz('9000777201')}.json").read_text())
+    t("B6 zaman asimi -> cikis 3, durum yarim (tara yeniden dener); eski kosu klasoru sayilmaz", rc == 3 and du["durum"] == "yarim", o[-200:])
+    drive_sifirla()
+    yaz(v2 / "AstroLoveArt_Cancer_Leo_Midnight_Blue_11x14.jpg", b"j")
+    kos3 = {str(kid): dict(status="completed", conclusion="success", path=".github/workflows/baska.yml")}
+    rc, o = b_kos(b_env(), kos3)
+    t("B7 cikti klasorundeki kosu beklenen is akisi degil -> FAIL", rc == 1, o[-200:])
+    drive_sifirla()
+    yaz(DRIVE / "OFIS/SIPARIS_LINKLER.csv", "eski,icerik\n1,2\n")
+    yaz(v2 / "AstroLoveArt_Cancer_Leo_Midnight_Blue_11x14.jpg", b"j")
+    os.environ["SAHTE_BOZ"] = "OFIS/SIPARIS_LINKLER.csv"
+    try:
+        rc, o = b_kos(b_env(), kos)
+    finally:
+        os.environ.pop("SAHTE_BOZ")
+    t("B8 fail-closed CSV: dosya var ama okunamiyor -> ustune YAZILMAZ, kosu FAIL", rc == 1 and csv_oku("OFIS/SIPARIS_LINKLER.csv") == "eski,icerik\n1,2\n"
+      and "link / olcum / durum yazimi FAIL" in o, o[-200:])
+    asil_u = ortak.uzak_var
+    BK.csv_satir_ekle.__globals__["uzak_var"] = lambda u: False   # mutasyon: varlik kontrolu yok -> eski icerik ezilir
+    try:
+        yaz(DRIVE / "OFIS/SIPARIS_LINKLER.csv", "eski,icerik\n1,2\n")
+        os.environ["SAHTE_BOZ"] = "OFIS/SIPARIS_LINKLER.csv.okuma"
+        b_kos(b_env(), kos)
+    finally:
+        BK.csv_satir_ekle.__globals__["uzak_var"] = asil_u
+        os.environ.pop("SAHTE_BOZ", None)
+    t("B8 mutasyon: varlik kontrolu kaldirilinca eski satirlar kaybolur (B8 FAIL verir)", "eski,icerik" not in csv_oku("OFIS/SIPARIS_LINKLER.csv"))
+    drive_sifirla()
+    kr = TD / "karar_b.json"
+    kr.write_text(json.dumps(dict(belirsiz=True, sebep=["mesaj > 35"])))
+    e = b_env(KARAR=str(kr), YOL="", RENK="", OLCU="", TESLIM="", CIFT="")
+    with yakala():
+        rc = BK.belirsiz(e)
+    li = csv_oku("OFIS/SIPARIS_LINKLER.csv")
+    du = json.loads((DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/{ortak.iz('9000777201')}.json").read_text())
+    t("B9 belirsiz kaydi: 'BELIRSIZ: Serdar degisken yazsin' + sebep, durum belirsiz, cikis 1", rc == 1 and "BELIRSIZ: Serdar degisken yazsin" in li
+      and "mesaj > 35" in li and du["durum"] == "belirsiz", li)
+
+
+# ================================================================= Y: is akisi adimlari
+WF = KOK / ".github" / "workflows"
+
+
+def adim(wf, is_, ad_parca):
+    y = yaml.safe_load((WF / wf).read_text(encoding="utf-8"))
+    for s in y["jobs"][is_]["steps"]:
+        if ad_parca in str(s.get("name", "")):
+            return s
+    raise KeyError(ad_parca)
+
+
+def bash(betik, env, cwd=None):
+    f = TD / "adim.sh"
+    f.write_text(betik, encoding="utf-8")
+    e = dict(os.environ, **env)
+    r = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-e", str(f)], cwd=cwd or str(KOK), env=e, capture_output=True, text=True, timeout=120)
+    return r.returncode, r.stdout + r.stderr
+
+
+def olay(**inputs):
+    p = TD / "olay.json"
+    p.write_text(json.dumps({"inputs": inputs}, ensure_ascii=False), encoding="utf-8")
+    return str(p)
+
+
+def y_testleri():
+    ilk = adim("siparis-otomatik.yml", "uret", "Girdi kapisi")["run"]
+    genv = TD / "genv"
+    temel = dict(kaynak="degisken", receipt="", cift="CANCER_LEO", isim1=I1, isim2=I2, mesaj_b64=b64(MSJ), renk="DEEP_BLACK", olcu="11x14", teslim="", deneme="1")
+    gl = TD / "glob"; gl.mkdir(exist_ok=True); (gl / "dosya_glob_izi.txt").write_text("x")
+    def ilk_kos(metin=ilk, **k):
+        genv.write_text("")
+        return bash(metin, dict(GITHUB_EVENT_PATH=olay(**{**temel, **k}), GITHUB_ENV=str(genv)), cwd=str(gl))
+    rc, o = ilk_kos()
+    t("Y1 ilk adim degisken PASS: isim / mesaj maskeli, acik basilmaz; SIPARIS_IZI notu", rc == 0 and not sizinti(o) and "title=SIPARIS_IZI" in o
+      and f"::add-mask::{I1}" in o and f"::add-mask::{MSJ}" in o, o[-300:])
+    rc, o = ilk_kos(isim1=I1 + "\nIkinciSatirGizli")
+    t("Y1 cok satirli isim -> ret, ikinci satir loga dusmez", rc == 1 and "IkinciSatirGizli" not in o, o[-200:])
+    cok = base64.encodebytes((MSJ * 5).encode()).decode()
+    rc, o = ilk_kos(mesaj_b64=cok)
+    t("Y1 cok satirli base64 mesaj -> ret (maskeden ONCE), deger basilmaz", rc == 1 and cok.splitlines()[1] not in o and "tek satir base64" in o, o[-200:])
+    rc, o = ilk_kos(mesaj_b64=b64("bir\nIkiGizliSatir"))
+    t("Y1 cozulen mesaj cok satirli -> ret, ikinci satir loga dusmez", rc == 1 and "IkiGizliSatir" not in o, o[-200:])
+    rc, o = ilk_kos(isim1="*")
+    t("Y1 set -f: '*' isim glob genisletmez (dosya adi maskelenmez / basilmaz)", rc == 0 and "dosya_glob_izi" not in o, o[-200:])
+    rc_m, o_m = ilk_kos(metin=ilk.replace("set -f", ":", 1), isim1="* x")
+    t("Y1 mutasyon: set -f kaldirilinca dosya adi loga duser (Y1 set -f testi FAIL verir)", "dosya_glob_izi" in o_m, o_m[-200:])
+    rc_m, o_m = ilk_kos(metin=ilk.replace("case \"$v\" in *$'\\n'*|*$'\\r'*) echo \"::error::$k tek satir olmali (deger basilmadi)\"; exit 1;; esac; ", "", 1),
+                        isim1=I1 + "\nIkinciSatirGizli")
+    t("Y1 mutasyon: tek satir kapisi kaldirilinca ikinci satir loga duser", "IkinciSatirGizli" in o_m, o_m[-200:])
+    for ad, k, msg in (("etsy + isim", dict(kaynak="etsy", receipt="9000777301"), "etsy kaynaginda"), ("etsy receipt yok", dict(kaynak="etsy", cift="", isim1="", isim2="", mesaj_b64="", renk="", olcu=""), "receipt"),
+                       ("degisken eksik", dict(renk=""), "renk zorunlu"), ("deneme 3", dict(deneme="3"), "deneme")):
+        rc, o = ilk_kos(**k)
+        t(f"Y1 bilinen FAIL: {ad}", rc == 1 and msg in o, o[-200:])
+    # ---- girdi.sh + tetikle.sh uctan uca (sahte rclone / gh)
+    for renk, teslim, akis, isimli in (("MIDNIGHT_BLUE", "", "siparis-yardimci.yml", False), ("DEEP_BLACK", "dijital", "siparis-giris.yml", True),
+                                       ("WARM_PARCHMENT", "baski", "siparis-giris.yml", True)):
+        drive_sifirla()
+        g = TD / "gg"; shutil.rmtree(g, ignore_errors=True)
+        genv.write_text("")
+        e = dict(GITHUB_ENV=str(genv), GITHUB_RUN_ID=str(BENIM), GITHUB_REPOSITORY="sahte/depo", PY=sys.executable, G_DIZIN=str(g))
+        ev = olay(**{**temel, "renk": renk, "teslim": teslim})
+        rc1, o1 = bash(f'bash "{SO}/girdi.sh" degisken "" "{ev}"', e)
+        r_ = (g / "R").read_text() if (g / "R").exists() else ""
+        rc2, o2 = bash(f'bash "{SO}/tetikle.sh" "{r_}"', e) if rc1 == 0 else (9, "")
+        log = LOG.read_text()
+        ghs = [x for x in log.splitlines() if x.startswith("gh ")]
+        okuma = list((DRIVE / "ASTROLOVE/SIPARIS" / r_).glob("OKUMA_*/KISISEL.json")) if r_ else []
+        env_txt = genv.read_text()
+        ok = (rc1 == 0 and rc2 == 0 and re.fullmatch(r"9000\d{6}", r_) and len(ghs) == 1 and akis in ghs[0] and "--ref main" in ghs[0]
+              and ((I1 in ghs[0]) == isimli) and not sizinti(o1 + o2) and not any(v in env_txt for v in GIZLI) and "T0=" in env_txt
+              and (bool(okuma) == (akis == "siparis-yardimci.yml")))
+        t(f"Y2 uctan uca degisken {renk} {teslim or 'bos'}: tekil TEST no, {akis} tetiklenir; isim yalniz giris girdisinde; log / GITHUB_ENV temiz", ok,
+          f"{rc1} {rc2} {r_} {ghs} {o1[-300:]} {o2[-200:]}")
+        if akis == "siparis-yardimci.yml":
+            t("Y2 siparis_v2 tetiklemesi: mod=siparis_v2, tani CIFT:OLCU, format Printed, Your Names; KISISEL gizli OKUMA klasorunde",
+              "mod=siparis_v2" in ghs[0] and "tani=CANCER_LEO:11x14" in ghs[0] and "format=Printed, Your Names" in ghs[0] and okuma, ghs[0] if ghs else "")
+    drive_sifirla()
+    g = TD / "gg"; shutil.rmtree(g, ignore_errors=True); genv.write_text("")
+    e = dict(GITHUB_ENV=str(genv), GITHUB_RUN_ID=str(BENIM), GITHUB_REPOSITORY="sahte/depo", PY=sys.executable, G_DIZIN=str(g), CSV_DOGRULA_SN="0")
+    rc1, o1 = bash(f'bash "{SO}/girdi.sh" degisken "" "{olay(**{**temel, "mesaj_b64": b64("x" * 40)})}"', e)
+    li = csv_oku("OFIS/SIPARIS_LINKLER.csv")
+    t("Y3 belirsiz (mesaj 40 > 35): URETILMEZ (gh cagrisi yok), kosu kirmizi, 'Serdar degisken yazsin' kaydi", rc1 == 1 and "gh " not in LOG.read_text()
+      and "BELIRSIZ: Serdar degisken yazsin" in li and "title=BELIRSIZ" in o1, o1[-300:])
+    drive_sifirla()
+    yaz(DRIVE / "ASTROLOVE/SIPARIS/9000777401/OKUMA_100/KISISEL.json", json.dumps(kisisel_etsy(rid=9000777000)))
+    yaz(DRIVE / "ASTROLOVE/SIPARIS/9000777401/OKUMA_99/KISISEL.json", json.dumps(kisisel_etsy(rid=9000777401)))
+    g = TD / "gg"; shutil.rmtree(g, ignore_errors=True); genv.write_text("")
+    rc1, o1 = bash(f'bash "{SO}/girdi.sh" etsy "9000777401" "{olay(kaynak="etsy", receipt="9000777401")}"', dict(e, G_DIZIN=str(g)))
+    t("Y3 etsy: en yeni OKUMA klasoru okunur; receipt_id farkli -> belirsiz, uretim yok", rc1 == 1 and "gh " not in LOG.read_text(), o1[-200:])
+    # ---- tara_tetikle sirasi
+    drive_sifirla()
+    o = TD / "to"; shutil.rmtree(o, ignore_errors=True); (o / "durum_yaz").mkdir(parents=True)
+    satirlar = []
+    for r_ in ("9000777501", "9000777502"):
+        i_ = ortak.iz(r_); (o / i_).mkdir(); (o / i_ / "KISISEL.json").write_text("{}"); (o / "durum_yaz" / f"{i_}.json").write_text('{"durum": "tetiklendi"}')
+        satirlar.append(f"{r_}\t{i_}\t1\n")
+    (o / "tetikle.tsv").write_text("".join(satirlar))
+    rc, out = bash(f'bash "{SO}/tara_tetikle.sh" "{o}"', dict(GITHUB_RUN_ID=str(BENIM), GITHUB_REPOSITORY="sahte/depo"))
+    log = LOG.read_text().splitlines()
+    sira = [("durum" if "OTOMATIK_DURUM" in x else "gh") for x in log if "OTOMATIK_DURUM" in x or x.startswith("gh ")]
+    t("Y4 tara_tetikle: her siparis icin durum yazimi tetiklemeden ONCE; 2 tetikleme; receipt loga yalniz maske", rc == 0 and sira == ["durum", "gh", "durum", "gh"]
+      and "9000777501" not in out.replace("::add-mask::9000777501", ""), f"{sira} {out[-200:]}")
+    drive_sifirla()
+    rc, out = bash(f'bash "{SO}/tara_tetikle.sh" "{o}"', dict(GITHUB_RUN_ID=str(BENIM), GITHUB_REPOSITORY="sahte/depo", SAHTE_BOZ="OTOMATIK_DURUM/" + ortak.iz("9000777501") + ".json"))
+    ghs = [x for x in LOG.read_text().splitlines() if x.startswith("gh ")]
+    t("Y4 durum yazilamazsa o siparis tetiklenmez, kosu kirmizi", rc == 1 and len(ghs) == 1 and "9000777502" in ghs[0], str(ghs))
+    # ---- #92: siparis-yardimci sahte_kisisel kapisi (iki adim)
+    for is_, ad in (("siparis_v2_on_denetim", "Girdi on denetimi"), ("siparis_v2", "Girdi (KISISEL.json)")):
+        r = adim("siparis-yardimci.yml", is_, ad)["run"]
+        sat = [x for x in r.splitlines() if "SK_" in x and ("SK_=$(" in x or "set -f; if" in x)]
+        betik = "\n".join(sat) + "\necho SONRASI\n"
+        sk_tek = b64(json.dumps(dict(isim1="* q", isim2="Kristoffer", mesaj="Forever under one sky")))
+        sk_cok = base64.encodebytes(json.dumps(dict(isim1="Zeynepnur", isim2="Kristoffer", mesaj=MSJ * 4)).encode()).decode()
+        rc, o_ = bash(betik, dict(GITHUB_EVENT_PATH=olay(sahte_kisisel=sk_cok)), cwd=str(gl))
+        t(f"Y5 #92 {is_}: cok satirli sahte_kisisel -> ret, hicbir satiri basilmaz", rc == 1 and not any(x in o_ for x in sk_cok.splitlines()) and "SONRASI" not in o_, o_[-200:])
+        rc, o_ = bash(betik, dict(GITHUB_EVENT_PATH=olay(sahte_kisisel=sk_tek)), cwd=str(gl))
+        t(f"Y5 #92 {is_}: tek satir gecer; '*' isim glob genisletmez", rc == 0 and "SONRASI" in o_ and "dosya_glob_izi" not in o_ and f"::add-mask::{sk_tek}" in o_, o_[-200:])
+        rc, o_ = bash(betik.replace("set -f;", ":;", 1), dict(GITHUB_EVENT_PATH=olay(sahte_kisisel=sk_tek)), cwd=str(gl))
+        t(f"Y5 #92 {is_} mutasyon: set -f kaldirilinca dosya adi loga duser", "dosya_glob_izi" in o_, o_[-200:])
+        m = betik.replace('[ -z "$SK_" ] || [[ "$SK_" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::sahte_kisisel tek satir base64 olmali (deger basilmadi)"; exit 1; }; ', "", 1)
+        rc, o_ = bash(m, dict(GITHUB_EVENT_PATH=olay(sahte_kisisel=sk_cok)), cwd=str(gl))
+        t(f"Y5 #92 {is_} mutasyon: base64 kapisi kaldirilinca ikinci satir loga duser", m != betik and any(x in o_ for x in sk_cok.splitlines()[1:]), o_[-200:])
+    # ---- H1 genis tarama: kisisel / receipt girdisi ${{ }} ile HICBIR alanda (env, run, with, if, name, run-name) kullanilmaz
+    HASSAS = ("sahte_kisisel", "isim1", "isim2", "isim", "mesaj", "mesaj_b64", "receipt")
+    RX = re.compile(r"\$\{\{[^}]*\b(?:inputs|github\.event\.inputs)\.(" + "|".join(HASSAS) + r")\b[^}]*\}\}")
+    def tara_metin(metin):
+        return [m.group(1) for m in RX.finditer(metin)] + (["github.event.inputs (butun)"] if re.search(r"toJSON\(\s*(github\.event\.)?inputs\s*\)", metin) else [])
+    dosyalar = sorted(WF.glob("siparis*.yml"))
+    bul = {f.name: tara_metin(f.read_text(encoding="utf-8")) for f in dosyalar}
+    bul = {k: v for k, v in bul.items() if v}
+    t(f"Y6 H1 genis: {len(dosyalar)} siparis is akisinda kisisel / receipt girdisi ${{{{ }}}} ile hicbir alanda yok (if dahil)", len(dosyalar) >= 10 and not bul, str(bul))
+    for ek in ("        if: ${{ inputs.isim1 != '' }}\n", "      - run: echo \"${{ github.event.inputs.sahte_kisisel }}\"\n", "        with: {x: \"${{ inputs.receipt }}\"}\n"):
+        t(f"Y6 mutasyon: {ek.strip()[:40]} eklenince tarama yakalar", bool(tara_metin((WF / "siparis-otomatik.yml").read_text() + ek)))
+    # ---- receipt log kapisi + kilit kumesi + zamanlama kapisi
+    sys.path.insert(0, str(KOK / "scripts" / "guvenlik"))
+    import receipt_log_kapi as RK
+    b_ = RK.denetle(str(WF / "siparis-otomatik.yml")) + RK.denetle(str(WF / "siparis-otomatik-tara.yml")) + RK.denetle(str(WF / "siparis-yardimci.yml"))
+    t("Y7 receipt log kapisi: yeni is akislari + siparis-yardimci 0 bulgu", not b_, str(b_)[:300])
+    import kilit_bekle as KB
+    kume = KB.kilit_kumesi(str(KOK))
+    t("Y7 Etsy kilidi: tara kumede, uretim / bekleme is akisi (siparis-otomatik) kumede DEGIL (uzun kosu Etsy kosularini bekletmez)",
+      ".github/workflows/siparis-otomatik-tara.yml" in kume and ".github/workflows/siparis-otomatik.yml" not in kume)
+    ty = yaml.safe_load((WF / "siparis-otomatik-tara.yml").read_text())
+    tx = (WF / "siparis-otomatik-tara.yml").read_text()
+    t("Y7 zamanlanmis tur yalniz SIPARIS_OTOMATIK_ACIK == '1' iken; elle kosu varsayilan kuru", "vars.SIPARIS_OTOMATIK_ACIK == '1'" in ty["jobs"]["tara"]["if"]
+      and ty[True]["workflow_dispatch"]["inputs"]["kuru"]["default"] is True)
+    t("Y7 sira: kilit -> token -> durum -> tara (token ve durum kilitten SONRA)", tx.index("kilit_bekle.py") < tx.index("ETSY_TOKEN.json") < tx.index("OTOMATIK_DURUM\" _durum") < tx.index("tara.py --durum"))
+
+
+def main():
+    for f in (g_testleri, t_testleri, b_testleri, y_testleri):
+        try:
+            f()
+        except Exception as e:   # noqa: BLE001
+            import traceback
+            traceback.print_exc()
+            t(f"{f.__name__} istisna: {type(e).__name__}", False, str(e)[:300])
+    for ad, ok, ek in SONUC:
+        print(("PASS " if ok else "FAIL ") + ad + ("" if ok else f"  [{ek}]"))
+    gec = sum(1 for _, ok, _ in SONUC if ok)
+    print(f"SONUC: {gec}/{len(SONUC)} PASS")
+    return 0 if gec == len(SONUC) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -226,8 +226,8 @@ jobs:
         env: {MOD: "${{ inputs.mod }}", RK: "${{ inputs.renk }}", FMT: "${{ inputs.format }}", CO: "${{ inputs.tani }}", ID_: "${{ inputs.isim_duzen }}", GH: "${{ inputs.hedef }}", SEN: "${{ inputs.senaryo }}", KUS: "${{ inputs.kusur }}"}
         run: |
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
-          SK_=$(jq -r '.inputs.sahte_kisisel // empty' "$GITHUB_EVENT_PATH"); [ -z "$SK_" ] || echo "::add-mask::$SK_"   # 5 Ara H1: env'e KONMAZ (env log basliginda acik)
-          if [ -n "$SK_" ]; then printf %s "$SK_" | base64 -d 2>/dev/null | jq -r '(.isim1, .isim2, .mesaj) | strings' 2>/dev/null | while IFS= read -r v_; do [ -z "$v_" ] || { echo "::add-mask::$v_"; echo "::add-mask::${v_^^}"; for w_ in $v_; do [ "${#w_}" -lt 3 ] || { echo "::add-mask::$w_"; echo "::add-mask::${w_^^}"; }; done; }; done || true; fi
+          SK_=$(jq -r '.inputs.sahte_kisisel // empty' "$GITHUB_EVENT_PATH"); [ -z "$SK_" ] || [[ "$SK_" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::sahte_kisisel tek satir base64 olmali (deger basilmadi)"; exit 1; }; [ -z "$SK_" ] || echo "::add-mask::$SK_"   # 5 Ara H1: env'e KONMAZ (env log basliginda acik); #92 ORTA (KARARLAR_70): tek satir base64 kapisi ILK echo'dan ONCE
+          set -f; if [ -n "$SK_" ]; then printf %s "$SK_" | base64 -d 2>/dev/null | jq -r '(.isim1, .isim2, .mesaj) | strings' 2>/dev/null | while IFS= read -r v_; do [ -z "$v_" ] || { echo "::add-mask::$v_"; echo "::add-mask::${v_^^}"; for w_ in $v_; do [ "${#w_}" -lt 3 ] || { echo "::add-mask::$w_"; echo "::add-mask::${w_^^}"; }; done; }; done || true; fi; set +f   # #92 DUSUK: maske dongusunde glob YOK
           RC_="$RC_" SK="$SK_" python3 scripts/siparis_onizle/siparis_v2_on_denetim.py
   siparis_v2:
     # GERCEK SIPARIS V2 (REAL GO V2, Merkez 19 Kas 00:36 TR, Serdar "1"): yalniz MB baski, d2b414ee motor_gpt + halka_yama (HALKA_DUZELT=1).
@@ -297,8 +297,8 @@ jobs:
         env: {GH: "${{ inputs.hedef }}", CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}", ID_: "${{ inputs.isim_duzen }}", RK: "${{ inputs.renk }}", MOD: "${{ inputs.mod }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}", SEN: "${{ inputs.senaryo }}", KUS: "${{ inputs.kusur }}"}
         run: |
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
-          SK_=$(jq -r '.inputs.sahte_kisisel // empty' "$GITHUB_EVENT_PATH"); [ -z "$SK_" ] || echo "::add-mask::$SK_"   # 5 Ara H1: env'e KONMAZ (env log basliginda acik)
-          if [ -n "$SK_" ]; then printf %s "$SK_" | base64 -d 2>/dev/null | jq -r '(.isim1, .isim2, .mesaj) | strings' 2>/dev/null | while IFS= read -r v_; do [ -z "$v_" ] || { echo "::add-mask::$v_"; echo "::add-mask::${v_^^}"; for w_ in $v_; do [ "${#w_}" -lt 3 ] || { echo "::add-mask::$w_"; echo "::add-mask::${w_^^}"; }; done; }; done || true; fi
+          SK_=$(jq -r '.inputs.sahte_kisisel // empty' "$GITHUB_EVENT_PATH"); [ -z "$SK_" ] || [[ "$SK_" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::sahte_kisisel tek satir base64 olmali (deger basilmadi)"; exit 1; }; [ -z "$SK_" ] || echo "::add-mask::$SK_"   # 5 Ara H1: env'e KONMAZ (env log basliginda acik); #92 ORTA (KARARLAR_70): tek satir base64 kapisi ILK echo'dan ONCE
+          set -f; if [ -n "$SK_" ]; then printf %s "$SK_" | base64 -d 2>/dev/null | jq -r '(.isim1, .isim2, .mesaj) | strings' 2>/dev/null | while IFS= read -r v_; do [ -z "$v_" ] || { echo "::add-mask::$v_"; echo "::add-mask::${v_^^}"; for w_ in $v_; do [ "${#w_}" -lt 3 ] || { echo "::add-mask::$w_"; echo "::add-mask::${w_^^}"; }; done; }; done || true; fi; set +f   # #92 DUSUK: maske dongusunde glob YOK
           echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # kosu_sil siparis kontrolu (opak HMAC)
           set -euo pipefail
           [ -z "$GH" ] || { echo "::error::siparis_v2: hedef girdisi verilmez (gizli klasor girdide YOK)"; exit 1; }
