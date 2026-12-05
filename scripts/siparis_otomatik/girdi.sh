@@ -18,11 +18,14 @@ test_no_ayir() {                                     # madde 9: tekil TEST no 90
   done
   return 1
 }
+YN=0
+if [ "$K" = "degisken" ]; then                                       # yeniden_uret yalniz form (degisken) kosusunda; etsy kosusunda YOK sayilir
+  YN=$(jq -r '.inputs.yeniden_uret // false' "$E"); if [ "$YN" = "true" ]; then YN=1; else YN=0; fi
+fi
 if [ "$K" = "degisken" ]; then
   jq '.inputs | {burc1, burc2, isim1, isim2, mesaj, renk, olcu, teslim}' "$E" > "$G/degisken.json"
   if [ -z "$R" ]; then
     [[ "${ANAHTAR:-}" =~ ^f[0-9a-f]{15}$ ]] || { echo "::error::form anahtari yok"; exit 1; }
-    YN=$(jq -r '.inputs.yeniden_uret // false' "$E"); [ "$YN" = "true" ] && YN=1 || YN=0
     YENIDEN="$YN" python3 "$S/sahiplen.py" form "$ANAHTAR"             # ayni form daha once PASS: ikinci DUR (KARARLAR_79 madde 3; yeniden_uret haric)
     echo "FORM_ANAHTAR=$ANAHTAR" >> "$GITHUB_ENV"                     # bekle.py PASS'i form durumuna kalici yazar
     R=$(test_no_ayir) || { echo "::error::tekil TEST no ayrilamadi (Drive listesi okunamadi)"; exit 1; }; ET="TEST $R"
@@ -46,7 +49,7 @@ IZ=$(R="$R" python3 -c 'import sys;sys.path.insert(0,sys.argv[1]);import os,orta
 [ -n "$IZ" ] || { echo "::error::SIPARIS_IZ_ANAHTARI yok: durum / cift islem izi kurulamaz"; exit 1; }
 printf %s "$IZ" > "$G/IZ"
 # Sahiplenme (inceleme ORTA 4): ayni siparisi ayni anda iki kosu uretmez; DENEME GITHUB_ENV'e (fail-closed durum okumasi)
-python3 "$S/sahiplen.py" "$K" "$IZ"
+YENIDEN="$YN" python3 "$S/sahiplen.py" "$K" "$IZ"
 KRC=0
 if [ "$DRC" = "0" ]; then "$PY" "$S/otomatik_girdi.py" karar "$G/KISISEL.json" "$R" "$G/karar.json" "$G/istek.json" || KRC=$?; else KRC=2; fi
 if [ "$KRC" != "0" ]; then

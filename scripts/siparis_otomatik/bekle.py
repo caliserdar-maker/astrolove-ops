@@ -174,6 +174,8 @@ def bekle(e):
             if oz:
                 imza = sorted((f.get("Name"), f.get("Size")) for f in dosyalar)
                 o = oku_json(f"{kok}/OZET.json")                   # (inceleme YUKSEK 3: ilgisiz kosularin bitmesi BEKLENMEZ)
+                if isinstance(o, dict) and o.get("gecti") is True and not eski_bekliyor:
+                    eski_bekliyor = "teslim dosyasi bekleniyor"       # 5. tur (KARARLAR_81 madde 3): OZET PASS ILK goruldugu anda (kararlilik beklenmez)
                 if isinstance(o, dict) and imza == onceki:
                     if o.get("gecti") is not True:
                         return sonuc(e, False, [], None, gozlem, "OZET gecti != true")
@@ -201,8 +203,21 @@ def bekle(e):
             if var and bitti and (alt != "eski" or not giris_ok or dij):
                 cikti_yok_say += 1
                 if cikti_yok_say >= 2:                             # iki ardisik tur: yazim ile tamamlanma arasindaki yarisa pay
-                    if eski_bekliyor:                              # 4. tur (KARARLAR_79 madde 1): OZET PASS + teslim dosyasi eksik / gec ->
-                        return sonuc(e, None, [], None, gozlem,    # FAIL DEGIL, PASS DEGIL: kontrol et (kirmizi)
+                    if alt == "eski":                              # 5. tur (KARARLAR_81 m3): karar aninda TAZE okuma (OZET bu turda dusmus olabilir)
+                        dz = lsjson(kok, "-M")
+                        if any(f.get("Name") == "OZET.json" and zaman(f.get("ModTime")) >= t0 - 5 for f in dz):
+                            o = oku_json(f"{kok}/OZET.json")
+                            if not isinstance(o, dict):
+                                eski_bekliyor = eski_bekliyor or "OZET okunamadi"
+                            elif o.get("gecti") is not True:
+                                return sonuc(e, False, [], None, gozlem, "OZET gecti != true")
+                            else:
+                                ok_, bek_ = eski_teslim_tamam(o, dz, olcu, t0)
+                                if ok_:
+                                    return sonuc(e, True, teslim_dosyalari(dz, olcu, t0), None, gozlem, "")
+                                eski_bekliyor = bek_
+                    if eski_bekliyor:                              # OZET PASS goruldu + teslim eksik / gec: FAIL DEGIL, PASS DEGIL: kontrol et
+                        return sonuc(e, None, [], None, gozlem,
                                      f"OZET PASS, uretim kosulari bitti, teslim dosyasi tamamlanmadi ({eski_bekliyor})", durum_ad="kontrol_et")
                     return sonuc(e, False, [], None, gozlem, "uretim kosusu bitti, Drive ciktisi yok (girdi / uretim FAIL)")
             else:
@@ -227,7 +242,7 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None):
     drive_t = min((btime(f) or zaman(f.get("ModTime")) for f in asil), default=None) if asil else None
     son = bitis or time.time()
     linkler = " ".join(f"https://drive.google.com/file/d/{f['ID']}/view" for f in asil if f.get("ID")) if gecti else ""
-    sonuc_ad = {"belirsiz": "BELIRSIZ: Serdar degisken yazsin", "zaman_asimi": "ZAMAN ASIMI",
+    sonuc_ad = {"belirsiz": "BELIRSIZ: Serdar degisken yazsin", "zaman_asimi": "ZAMAN ASIMI / KONTROL ET",
                 "kontrol_et": "BEKLIYOR / KONTROL ET"}.get(durum_ad or "", "PASS" if gecti else "FAIL")
     kosu = f"{e['GITHUB_RUN_ID']} / {kid or '?'}"
     yol_ad = e["YOL"] if e["YOL"] in ("siparis_v2", "-") else f"siparis-giris {e.get('ALT', '')}"

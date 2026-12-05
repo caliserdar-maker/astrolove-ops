@@ -82,23 +82,33 @@ def atomik_yaz(ad, icerik, kendi):
     return ""
 
 
+def aktif_baska(d, kendi):
+    """Durumdaki 'uretimde' sahibi baska bir kosuysa ve GitHub'da hala aktifse (ya da durumu okunamazsa) -> durum metni; degilse ''."""
+    kosu = str(d.get("kosu") or "")
+    if d.get("durum") == "uretimde" and kosu and kosu != kendi:
+        st = kosu_durumu(kosu)
+        if st is None or st in AKTIF:
+            return st or "okunamadi"
+    return ""
+
+
 def form(anahtar):
-    """Siparis no'suz form kosusu (KARARLAR_77 madde 2, KARARLAR_79 madde 3): ayni form girdileri (opak anahtar) daha once PASS ile
-    tamamlandiysa (durum tamam, KALICI; sure siniri yok) yeniden URETILMEZ; bilerek yeniden uretim yalniz formdaki yeniden_uret secimiyle
-    (ortam YENIDEN=1). Ayni anahtarla baska kosu aktifse ya da durumu okunamazsa DUR."""
+    """Siparis no'suz form kosusu (KARARLAR_77 m2, _79 m3, _81 m4): ayni form girdileri (opak anahtar) icin ONCEKI bir kosu kaydi varsa
+    (PASS, FAIL, kontrol_et, zaman_asimi, bitmis uretimde; sure siniri yok) otomatik yeniden URETILMEZ: concurrency kuyrugunda bekleyen ikinci
+    tiklama da durur. Bilerek yeniden uretim yalniz formdaki yeniden_uret secimiyle (YENIDEN=1); o durumda bile baska kosu aktifse DUR."""
     kendi = str(os.environ["GITHUB_RUN_ID"])
     ad = f"FORM_{anahtar}"
     _, d = durum_oku(ad)
     d = d or {}
-    kosu = str(d.get("kosu") or "")
-    if d.get("durum") == "tamam" and os.environ.get("YENIDEN") != "1":
-        print("::error title=AYNI FORM::bu form bilgileri daha once PASS ile uretildi: yeniden uretim YOK (bilerek yeniden icin formda yeniden_uret)")
+    ak = aktif_baska(d, kendi)
+    if ak:
+        print(f"::error title=AYNI FORM::ayni form bilgileriyle baska kosu suruyor ya da durumu okunamadi ({ak}): DUR")
         return 1
-    if kosu and kosu != kendi and d.get("durum") == "uretimde":
-        st = kosu_durumu(kosu)
-        if st is None or st in AKTIF:
-            print(f"::error title=AYNI FORM::ayni form bilgileriyle baska kosu suruyor ya da durumu okunamadi ({st or 'okunamadi'}): DUR")
-            return 1
+    if d.get("kosu") and str(d.get("kosu")) != kendi and os.environ.get("YENIDEN") != "1":
+        du = d.get("durum") or "?"
+        ek = " (KONTROL ET: onceki uretim suruyor olabilir)" if du == "zaman_asimi" else ""
+        print(f"::error title=AYNI FORM::bu form bilgileri daha once calisti (son durum {du}){ek}: otomatik yeniden uretim YOK; bilerek yeniden icin formda yeniden_uret")
+        return 1
     h = atomik_yaz(ad, dict(durum="uretimde", kosu=kendi, zaman=utc(), zaman_epoch=time.time(), kaynak="form"), kendi)
     if h:
         print(f"::error title=AYNI FORM::{h}: DUR")
@@ -107,20 +117,29 @@ def form(anahtar):
     return 0
 
 
+ETSY_DEVRAL = (None, "tetiklendi", "yarim")          # kaynak=etsy: yalniz yeni siparis ya da taramanin kontrollu yeniden denemesi
+DEGISKEN_DEVRAL = (None, "belirsiz")                 # kaynak=degisken + siparis no: Serdar'in degiskeni belirsiz siparisi cozer
+
+
 def main(kaynak, iz):
+    """KARARLAR_81 m4: kontrolsuz yeniden uretim YOK. etsy: yalniz durum yok / tetiklendi / yarim (taramanin kontrollu denemesi); degisken
+    (siparis no ile): yalniz durum yok / belirsiz; digerleri (tamam, fail, kontrol_et, zaman_asimi, bitmis uretimde) yalniz yeniden_uret ile
+    (YENIDEN=1, yalniz degisken). Baska kosu aktifken her durumda DUR."""
     kendi = str(os.environ["GITHUB_RUN_ID"])
     _, d = durum_oku(iz)
     d = d or {}
-    du, kosu = d.get("durum"), str(d.get("kosu") or "")
-    if du == "tamam" and kaynak == "etsy":
-        print("::error title=ZATEN URETILDI::bu siparis otomatik hatta tamamlanmis (durum tamam): yeniden uretim YOK")
+    du = d.get("durum")
+    ak = aktif_baska(d, kendi)
+    if ak:
+        print(f"::error title=BASKA KOSU::bu siparisi baska bir kosu uretiyor ya da durumu okunamadi ({ak}): DUR")
         return 1
-    if du == "uretimde" and kosu and kosu != kendi:
-        st = kosu_durumu(kosu)
-        if st is None or st in AKTIF:
-            print(f"::error title=BASKA KOSU::bu siparisi baska bir kosu uretiyor ya da durumu okunamadi ({st or 'okunamadi'}): DUR")
-            return 1
-    deneme = int(d.get("deneme") or 1) if du in ("tetiklendi", "uretimde") else 1
+    izinli = ETSY_DEVRAL if kaynak == "etsy" else DEGISKEN_DEVRAL
+    if du not in izinli and not (kaynak != "etsy" and os.environ.get("YENIDEN") == "1"):
+        ek = {"tamam": "zaten uretildi", "zaman_asimi": "KONTROL ET: onceki uretim suruyor olabilir"}.get(du, "son durum")
+        print(f"::error title=YENIDEN URETIM YOK::siparis durumu {du} ({ek}): otomatik yeniden uretim YOK"
+              + ("; bilerek yeniden icin formda yeniden_uret" if kaynak != "etsy" else "; Etsy siparisinde yeniden deneme yalniz taramanin kontrollu denemesi"))
+        return 1
+    deneme = int(d.get("deneme") or 1) if du in ("tetiklendi", "uretimde", "yarim") else 1
     h = atomik_yaz(iz, dict(durum="uretimde", kosu=kendi, deneme=deneme, zaman=utc(), zaman_epoch=time.time(), kaynak=kaynak), kendi)
     if h:
         print(f"::error title=BASKA KOSU::{h}: DUR")

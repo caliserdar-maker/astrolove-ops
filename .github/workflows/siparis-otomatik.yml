@@ -64,11 +64,23 @@ jobs:
           esac
           echo "KAYNAK=$K" >> "$GITHUB_ENV"; echo "T_BAS=$(date -u +%s)" >> "$GITHUB_ENV"
           echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # kosu_sil eslesmesi (opak HMAC; mevcut is akislariyla ayni)
-          # SIRA ANAHTARI (KARARLAR_77 madde 2): siparis no varsa HMAC(no) (= taramanin izi), yoksa form girdilerinin HMAC'i. Opak; deger yok.
-          if [ -n "$RC_" ]; then A=$(R="$RC_" python3 -c 'import hmac,hashlib,os;print(hmac.new(os.environ["SIPARIS_IZ_ANAHTARI"].encode(),os.environ["R"].encode(),hashlib.sha256).hexdigest()[:16] if os.environ.get("SIPARIS_IZ_ANAHTARI") else "")')
-          else umask 077
-            jq '.inputs | {burc1, burc2, isim1, isim2, mesaj, renk, olcu, teslim}' "$E" > /tmp/form_ozet.json
-            A=$(python3 -c 'import hmac,hashlib,os,sys;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");print(("f"+hmac.new(k.encode(),open(sys.argv[1],"rb").read(),hashlib.sha256).hexdigest()[:15]) if k else "")' /tmp/form_ozet.json); rm -f /tmp/form_ozet.json; fi
+          # SIRA ANAHTARI (KARARLAR_77 madde 2; KARARLAR_81 madde 1): siparis no varsa HMAC(no) (= taramanin izi), yoksa form girdilerinin HMAC'i.
+          # Maskeden ETKILENMEZ: bu adimda kayitli hicbir maskeyi (no, isim / mesaj tam + BUYUK + 3+ harfli kelimeler, sir) icermeyecek bicimde
+          # belirlenimli turetilir (aday n = 0, 1, ...; ayni girdi her kosuda ayni anahtar). Runner maskeli parca iceren output'u bosaltirdi.
+          umask 077
+          jq '.inputs | {burc1, burc2, isim1, isim2, mesaj, renk, olcu, teslim}' "$E" > /tmp/form_ozet.json
+          A=$(RC="$RC_" python3 -c '
+          import hmac, hashlib, json, os, sys
+          k = os.environ.get("SIPARIS_IZ_ANAHTARI", ""); r = os.environ.get("RC", ""); b = open(sys.argv[1], "rb").read(); g = json.loads(b)
+          m = {r, k}
+          for v in (g.get("isim1") or "", g.get("isim2") or "", g.get("mesaj") or ""):
+              m |= {v, v.upper()} | {x for w in v.split() if len(w) >= 3 for x in (w, w.upper())}
+          m = {x for x in m if x}
+          def a(n):
+              h = hmac.new(k.encode(), (r.encode() if r else b) + ((":%d" % n).encode() if n else b""), hashlib.sha256).hexdigest()
+              return h[:16] if r else "f" + h[:15]
+          print(next((a(n) for n in range(5000) if not any(x in a(n) for x in m)), "") if k else "")
+          ' /tmp/form_ozet.json); rm -f /tmp/form_ozet.json
           [[ "$A" =~ ^[0-9a-f]{16}$ ]] || { echo "::error::sira anahtari kurulamadi (SIPARIS_IZ_ANAHTARI yok?)"; exit 1; }
           echo "anahtar=$A" >> "$GITHUB_OUTPUT"; echo "ANAHTAR=$A" >> "$GITHUB_ENV"
   anahtar_kapisi:
@@ -117,11 +129,23 @@ jobs:
           esac
           echo "KAYNAK=$K" >> "$GITHUB_ENV"; echo "T_BAS=$(date -u +%s)" >> "$GITHUB_ENV"
           echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # kosu_sil eslesmesi (opak HMAC; mevcut is akislariyla ayni)
-          # SIRA ANAHTARI (KARARLAR_77 madde 2): siparis no varsa HMAC(no) (= taramanin izi), yoksa form girdilerinin HMAC'i. Opak; deger yok.
-          if [ -n "$RC_" ]; then A=$(R="$RC_" python3 -c 'import hmac,hashlib,os;print(hmac.new(os.environ["SIPARIS_IZ_ANAHTARI"].encode(),os.environ["R"].encode(),hashlib.sha256).hexdigest()[:16] if os.environ.get("SIPARIS_IZ_ANAHTARI") else "")')
-          else umask 077
-            jq '.inputs | {burc1, burc2, isim1, isim2, mesaj, renk, olcu, teslim}' "$E" > /tmp/form_ozet.json
-            A=$(python3 -c 'import hmac,hashlib,os,sys;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");print(("f"+hmac.new(k.encode(),open(sys.argv[1],"rb").read(),hashlib.sha256).hexdigest()[:15]) if k else "")' /tmp/form_ozet.json); rm -f /tmp/form_ozet.json; fi
+          # SIRA ANAHTARI (KARARLAR_77 madde 2; KARARLAR_81 madde 1): siparis no varsa HMAC(no) (= taramanin izi), yoksa form girdilerinin HMAC'i.
+          # Maskeden ETKILENMEZ: bu adimda kayitli hicbir maskeyi (no, isim / mesaj tam + BUYUK + 3+ harfli kelimeler, sir) icermeyecek bicimde
+          # belirlenimli turetilir (aday n = 0, 1, ...; ayni girdi her kosuda ayni anahtar). Runner maskeli parca iceren output'u bosaltirdi.
+          umask 077
+          jq '.inputs | {burc1, burc2, isim1, isim2, mesaj, renk, olcu, teslim}' "$E" > /tmp/form_ozet.json
+          A=$(RC="$RC_" python3 -c '
+          import hmac, hashlib, json, os, sys
+          k = os.environ.get("SIPARIS_IZ_ANAHTARI", ""); r = os.environ.get("RC", ""); b = open(sys.argv[1], "rb").read(); g = json.loads(b)
+          m = {r, k}
+          for v in (g.get("isim1") or "", g.get("isim2") or "", g.get("mesaj") or ""):
+              m |= {v, v.upper()} | {x for w in v.split() if len(w) >= 3 for x in (w, w.upper())}
+          m = {x for x in m if x}
+          def a(n):
+              h = hmac.new(k.encode(), (r.encode() if r else b) + ((":%d" % n).encode() if n else b""), hashlib.sha256).hexdigest()
+              return h[:16] if r else "f" + h[:15]
+          print(next((a(n) for n in range(5000) if not any(x in a(n) for x in m)), "") if k else "")
+          ' /tmp/form_ozet.json); rm -f /tmp/form_ozet.json
           [[ "$A" =~ ^[0-9a-f]{16}$ ]] || { echo "::error::sira anahtari kurulamadi (SIPARIS_IZ_ANAHTARI yok?)"; exit 1; }
           echo "anahtar=$A" >> "$GITHUB_OUTPUT"; echo "ANAHTAR=$A" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4

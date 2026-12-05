@@ -165,7 +165,7 @@ jobs:
           for k in isim1 isim2; do v=$(jq -r ".$k // empty" /tmp/oi.json); case "$v" in ""|*$'\n'*|*$'\r'*) echo "::error::istek $k bos / cok satir (deger basilmadi)"; exit 1;; esac; echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; done
           B=$(jq -r '.mesaj_b64 // empty' /tmp/oi.json); [[ "$B" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::istek mesaj_b64 tek satir base64 olmali"; exit 1; }; echo "::add-mask::$B"
           mj=$(printf %s "$B" | base64 -d); case "$mj" in ""|*$'\n'*|*$'\r'*) echo "::error::istek mesaj bos / cok satir"; exit 1;; esac; echo "::add-mask::$mj"; for w in $mj; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done
-          [ "$(jq -r '.receipt // empty' /tmp/oi.json)" = "$_m" ] || { echo "::error::istek bu siparise ait degil"; exit 1; }
+          [ -n "$_m" ] && [ "$(jq -r '.receipt // empty' /tmp/oi.json)" = "$_m" ] || { echo "::error::istek bu siparise ait degil"; exit 1; }
           set +f
       - name: Eski yolu tetikle (siparis-dijital, tek renk)
         env:
@@ -250,7 +250,7 @@ jobs:
           for k in isim1 isim2; do v=$(jq -r ".$k // empty" /tmp/oi.json); case "$v" in ""|*$'\n'*|*$'\r'*) echo "::error::istek $k bos / cok satir (deger basilmadi)"; exit 1;; esac; echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; done
           B=$(jq -r '.mesaj_b64 // empty' /tmp/oi.json); [[ "$B" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::istek mesaj_b64 tek satir base64 olmali"; exit 1; }; echo "::add-mask::$B"
           mj=$(printf %s "$B" | base64 -d); case "$mj" in ""|*$'\n'*|*$'\r'*) echo "::error::istek mesaj bos / cok satir"; exit 1;; esac; echo "::add-mask::$mj"; for w in $mj; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done
-          [ "$(jq -r '.receipt // empty' /tmp/oi.json)" = "$_m" ] || { echo "::error::istek bu siparise ait degil"; exit 1; }
+          [ -n "$_m" ] && [ "$(jq -r '.receipt // empty' /tmp/oi.json)" = "$_m" ] || { echo "::error::istek bu siparise ait degil"; exit 1; }
           set +f
           jq -s '.[0] + {isim1: .[1].isim1, isim2: .[1].isim2, mesaj_b64: .[1].mesaj_b64}' /tmp/istek.json /tmp/oi.json > /tmp/istek2.json && mv /tmp/istek2.json /tmp/istek.json && rm -f /tmp/oi.json
       - name: Kaynak indir (katman + standart alfa + standart poster) ve motor ortami (paralel)
