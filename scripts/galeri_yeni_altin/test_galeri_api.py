@@ -996,6 +996,21 @@ def senaryolar(M, rapor=True):
     kk("FAIL 2. asama: onceki asama BITTI yok sayildi ama canli yedekten farkli (rank 4): HATA (kimlik kapisi)",
        dur_of(R0, ILAN[3][0])["durum"] == "HATA" and not D.api.yazimlar, dur_of(R0, ILAN[3][0]))
 
+    D = Duzen(M, [ILAN[3]]); bitti_yaz(D, ILAN[3][0], onceki)
+    j = json.loads((D.durum / "BITTI" / f"{ILAN[3][0]}.json").read_text()); j["cift"] = "X_Y"
+    (D.durum / "BITTI" / f"{ILAN[3][0]}.json").write_text(json.dumps(j)); rc0, R0 = D.kuru(ILAN[3][0])
+    kk("FAIL 2. asama: ortak kartsiz BITTI ama baska cift: yok sayilmaz, HATA", dur_of(R0, ILAN[3][0])["durum"] == "HATA", dur_of(R0, ILAN[3][0]))
+    kk("ISTISNA tablosu = KARARLAR_20261205_22 (2. asama): 3 x W03+W10+W11, SAG_SAG W10+W11, AQUARIUS_CAPRICORN W06 haric 6 kart",
+       M.ISTISNA == {"AQUARIUS_SAGITTARIUS": ("W03_KISISEL", "W10_WP", "W11_CI"), "CAPRICORN_CAPRICORN": ("W03_KISISEL", "W10_WP", "W11_CI"),
+                     "SAGITTARIUS_SCORPIO": ("W03_KISISEL", "W10_WP", "W11_CI"), "SAGITTARIUS_SAGITTARIUS": ("W10_WP", "W11_CI"),
+                     "AQUARIUS_CAPRICORN": ("W03_KISISEL", "W07_MB", "W08_DB", "W09_PW", "W10_WP", "W11_CI")}, M.ISTISNA)
+    AC = ("9200000007", "AQUARIUS_CAPRICORN")
+    D, rc0, R0, rc, R = tek_basari(*AC); h = hedef_dogru(D, *AC)
+    w06 = json.loads((D.out / "ilanlar" / f"{AC[0]}_{AC[1]}" / "ONCE.json").read_text())["once"][5][1]
+    kk("2. asama: AQUARIUS_CAPRICORN 6 kart (W06 haric): PASS, W06 kimligi ve rank 6 degismedi, baglar dogru", dur_of(R, AC[0])["durum"] == "PASS"
+       and not h and D.api.L[AC[0]]["images"][5]["id"] == w06,
+       (dur_of(R, AC[0]), h))
+
     # --- ORTA-2: ileri tamamlama baglar hedefe dogrulanmadan eski kart silmez
     def bag_eskiye(D):   # W06 silinince PW bagi eski W09'a doner, W08 silmesi reddedilir, sonraki bag POST'lari uygulanmaz
         D.api.bag_eskiye_sil = (2, "Pure White"); D.api.sil_red.add(D.api.L[ILAN[0][0]]["images"][7]["id"]); D.api.bag_post_yok_sonra = 1
@@ -1256,10 +1271,12 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("BITTI bag esitligi", [("    if [list(x) for x in b_imza(c[\"baglar\"])] != b.get(\"baglar\") or len(c[\"baglar\"]) != len(RENK_RANK):", "    if False:")]),
     ("BITTI video", [("    if c[\"video\"] != b.get(\"video\"):\n        s.append(\"video BITTI", "    if False:\n        s.append(\"video BITTI")]),
     ("BITTI cift", [("    if b.get(\"cift\") != cift:", "    if False:")]),
-    ("onceki asama BITTI yok sayilir (5 Ara)", [("            if bk is not None and bk.get(\"dosyalar\") and not set(bk[\"dosyalar\"]) & set(kartlar):",
+    ("onceki asama BITTI yok sayilir (5 Ara)", [("            if bk is not None and bk.get(\"cift\") == cift and bk.get(\"dosyalar\") and not set(bk[\"dosyalar\"]) & set(kartlar):",
                                                 "            if False:")]),
-    ("onceki asama yalniz ortak kartsiz (5 Ara)", [("            if bk is not None and bk.get(\"dosyalar\") and not set(bk[\"dosyalar\"]) & set(kartlar):",
-                                                  "            if bk is not None and bk.get(\"dosyalar\"):")]),
+    ("onceki asama yalniz ortak kartsiz (5 Ara)", [("bk.get(\"cift\") == cift and bk.get(\"dosyalar\") and not set(bk[\"dosyalar\"]) & set(kartlar):",
+                                                  "bk.get(\"cift\") == cift and bk.get(\"dosyalar\"):")]),
+    ("onceki asama yalniz ayni cift (5 Ara)", [("bk.get(\"cift\") == cift and bk.get(\"dosyalar\") and not", "bk.get(\"dosyalar\") and not")]),
+    ("ISTISNA AQUARIUS_CAPRICORN W06 haric (SET6)", [("SET6 = (\"W03_KISISEL\", \"W07_MB\",", "SET6 = (\"W03_KISISEL\", \"W06_GENEL\", \"W07_MB\",")]),
     ("yedekten fark HATA (otomatik zaten yeni yok)", [("            if es:   # 29 Kas", "            if False:   # 29 Kas")]),
     ("icerik esigi ESIK_MSE 20", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 2000.0, 5.0, 40.0")]),
     ("icerik ayirt etme KAT/FARK", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 20.0, 0.0, 0.0")]),

@@ -356,9 +356,9 @@ def eski_durum_sorun(c, yedek):
     y = sorted(yedek.get("gorseller") or [], key=lambda x: x.get("rank") or 0)
     if g_imza(g) != [(x.get("rank"), x.get("listing_image_id")) for x in y]:
         fark = [r for (r, i), (_, j) in zip(g_imza(g), [(x.get("rank"), x.get("listing_image_id")) for x in y]) if i != j]
-        s.append(f"canli galeri 29 Kas yedeginden farkli (rank {fark or 'sayi'}); eski kartlarda degil, dokunulmaz")
+        s.append(f"canli galeri beklenen eski durumdan (yedek_damga) farkli (rank {fark or 'sayi'}); eski kartlarda degil, dokunulmaz")
     if b_imza(c["baglar"]) != b_imza(yedek.get("baglar")):
-        s.append("renk baglari 29 Kas yedeginden farkli")
+        s.append("renk baglari beklenen eski durumdan (yedek_damga) farkli")
     ad, rid = renk_adlari(yedek), {x.get("rank"): x.get("listing_image_id") for x in g}
     if len(c["baglar"]) != len(RENK_RANK) or any(int(x.get("property_id") or 0) != RENK_PID for x in c["baglar"]):
         s.append(f"renk bagi {len(c['baglar'])} kayit / property 200 disi (5 beklenir)")
@@ -951,7 +951,7 @@ def calistir(api, shop, a):
                 s.update(durum="HATA", neden=ds + es); continue
             bp = Path(a.durum_dir) / "BITTI" / f"{lid}.json" if a.durum_dir else None
             bk = json.loads(bp.read_text(encoding="utf-8")) if bp and bp.is_file() else None
-            if bk is not None and bk.get("dosyalar") and not set(bk["dosyalar"]) & set(kartlar):
+            if bk is not None and bk.get("cift") == cift and bk.get("dosyalar") and not set(bk["dosyalar"]) & set(kartlar):
                 # onceki asamanin kaydi (dolu ve bugunku kart setiyle ORTAK KARTSIZ; 5 Ara 2. asama): ZATEN kaniti degil, yok sayilir;
                 # karari kimlik kapisi (yedek_damga) verir. Bos ya da ortak kartli farkli kayit eski kuralla (birebir degilse HATA).
                 s["onceki_asama"] = sorted(bk["dosyalar"]); bk = None
