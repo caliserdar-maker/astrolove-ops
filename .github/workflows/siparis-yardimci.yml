@@ -31,6 +31,7 @@ on:
       isim_duzen: {description: "siparis_v2: bos = bugunku | A = isim yazisi yok, ogeler yerinde | B = isim yazisi yok, sembol sonsuz sembol tek satir (Serdar 2 Ara, KARARLAR_20261202_137); yalniz Digital, No Names", required: false, default: ""}
       senaryo: {description: "YALNIZ sahte_ornek (4 Ara, O2): data/pod/sahte_senaryo.json kimligi (or. C04); baska modda ya da gercek siparis girdisiyle verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
       kusur: {description: "YALNIZ sahte_ornek + MIDNIGHT_BLUE (4 Ara, O2): data/pod/sahte_kusur.json kimligi (or. A2); uretilen dosyaya Kapilar oncesi uygulanir; baska modda ya da gercek siparis girdisiyle verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
+      sahte_kisisel: {description: "YALNIZ sahte_ornek (5 Ara, Siparis-Test-Kosusu C): base64(JSON {isim1, isim2, mesaj}) elle / rastgele SAHTE isim / mesaj (gercek siparis girdi kapisi aynen; No Names'te yok sayilir; olay dosyasindan okunur, maskelenir); baska modda, senaryo / kusur ile ya da gercek siparis girdisiyle verilirse Drive okumasindan ONCE exit 1", required: false, default: ""}
 jobs:
   halka_ornek:
     # SAHTE ISIMLI ornek (19 Kas, GOREV HALKA_KALICI E; Serdar'in gozu icin): d2b414ee + halka_yama (bindir.sh, HALKA_DUZELT=1), CANCER_LEO MB
@@ -225,7 +226,9 @@ jobs:
         env: {MOD: "${{ inputs.mod }}", RK: "${{ inputs.renk }}", FMT: "${{ inputs.format }}", CO: "${{ inputs.tani }}", ID_: "${{ inputs.isim_duzen }}", GH: "${{ inputs.hedef }}", SEN: "${{ inputs.senaryo }}", KUS: "${{ inputs.kusur }}"}
         run: |
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
-          RC_="$RC_" python3 scripts/siparis_onizle/siparis_v2_on_denetim.py
+          SK_=$(jq -r '.inputs.sahte_kisisel // empty' "$GITHUB_EVENT_PATH"); [ -z "$SK_" ] || echo "::add-mask::$SK_"   # 5 Ara H1: env'e KONMAZ (env log basliginda acik)
+          if [ -n "$SK_" ]; then printf %s "$SK_" | base64 -d 2>/dev/null | jq -r '(.isim1, .isim2, .mesaj) | strings' 2>/dev/null | while IFS= read -r v_; do [ -z "$v_" ] || { echo "::add-mask::$v_"; echo "::add-mask::${v_^^}"; for w_ in $v_; do [ "${#w_}" -lt 3 ] || { echo "::add-mask::$w_"; echo "::add-mask::${w_^^}"; }; done; }; done || true; fi
+          RC_="$RC_" SK="$SK_" python3 scripts/siparis_onizle/siparis_v2_on_denetim.py
   siparis_v2:
     # GERCEK SIPARIS V2 (REAL GO V2, Merkez 19 Kas 00:36 TR, Serdar "1"): yalniz MB baski, d2b414ee motor_gpt + halka_yama (HALKA_DUZELT=1).
     # Isim / mesaj dispatch girdisinde YOK: KISISEL.json gizli OKUMA klasorunden okunur, ilk is maskelenir (siparis_v2_girdi.py).
@@ -294,6 +297,8 @@ jobs:
         env: {GH: "${{ inputs.hedef }}", CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}", ID_: "${{ inputs.isim_duzen }}", RK: "${{ inputs.renk }}", MOD: "${{ inputs.mod }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}", SEN: "${{ inputs.senaryo }}", KUS: "${{ inputs.kusur }}"}
         run: |
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          SK_=$(jq -r '.inputs.sahte_kisisel // empty' "$GITHUB_EVENT_PATH"); [ -z "$SK_" ] || echo "::add-mask::$SK_"   # 5 Ara H1: env'e KONMAZ (env log basliginda acik)
+          if [ -n "$SK_" ]; then printf %s "$SK_" | base64 -d 2>/dev/null | jq -r '(.isim1, .isim2, .mesaj) | strings' 2>/dev/null | while IFS= read -r v_; do [ -z "$v_" ] || { echo "::add-mask::$v_"; echo "::add-mask::${v_^^}"; for w_ in $v_; do [ "${#w_}" -lt 3 ] || { echo "::add-mask::$w_"; echo "::add-mask::${w_^^}"; }; done; }; done || true; fi
           echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # kosu_sil siparis kontrolu (opak HMAC)
           set -euo pipefail
           [ -z "$GH" ] || { echo "::error::siparis_v2: hedef girdisi verilmez (gizli klasor girdide YOK)"; exit 1; }
@@ -303,6 +308,10 @@ jobs:
             [ -z "${KUS:-}" ] || [[ "$KUS" =~ ^[A-Z]{1,2}[0-9]{1,2}$ ]] || { echo "::error::kusur kimligi"; exit 1; }
             [ -z "${SEN:-}" ] || { export SENARYO="$SEN"; echo "SENARYO=$SEN" >> "$GITHUB_ENV"; }   # export: sahte_ornek_girdi bu adimda okur
             [ -z "${KUS:-}" ] || echo "KUSUR=$KUS" >> "$GITHUB_ENV"
+          fi
+          if [ -n "${SK_:-}" ]; then                                            # 5 Ara (Siparis-Test-Kosusu C): elle / rastgele SAHTE isim / mesaj; gercek siparis GIREMEZ
+            [ "${MOD:-}" = "sahte_ornek" ] && [ -z "$RC_" ] && [ -z "${SEN:-}${KUS:-}" ] || { echo "::error::sahte_kisisel yalniz mod=sahte_ornek; receipt / senaryo / kusur bos"; exit 1; }
+            export SAHTE_KISISEL="$SK_"                                         # export: sahte_ornek_girdi bu adimda okur (ortama / loga yazilmaz)
           fi
           case "${MOD:-}" in
             siparis_v2) [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt (yalniz rakam)"; exit 1; };;
