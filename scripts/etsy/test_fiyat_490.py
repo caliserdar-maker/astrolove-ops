@@ -95,9 +95,9 @@ class SahteEtsy:
     """bellekte magaza; requests.request yerine gecer."""
     def __init__(self, kalan=5000):
         self.kalan, self.istek, self.pid = kalan, [], 10 ** 9
-        self.ilan, self.inv, self.vimg, self.ru = {}, {}, {}, {}
+        self.ilan, self.inv, self.vimg, self.ru, self.pers = {}, {}, {}, {}, {}
         self.para = "USD"
-        self.ayar = dict(put_hata=False, put_yan_etki=False, vimg_dus=False, patch_hata=False)
+        self.ayar = dict(put_hata=False, put_yan_etki=False, vimg_dus=False, patch_hata=False, pers_dus=False)
 
     def yeni_id(self):
         self.pid += 1
@@ -142,6 +142,9 @@ class SahteEtsy:
                           "personalization_char_count_max": 256, "personalization_instructions": "Names", "price": {"amount": 499},
                           "last_modified_timestamp": 1}
         self.vimg[lid] = [{"property_id": 200, "value_id": rid, "value": rad, "image_id": 8000000 + i} for i, (rad, rid) in enumerate(RENKLER)]
+        self.pers[lid] = {"personalization_questions": [{"question_id": 1, "question_text": "Name under Aries", "instructions": "Enter a name",
+                                                         "question_type": "text_input", "required": False, "max_allowed_characters": 20,
+                                                         "options": []}]}
         self.ru[lid] = ru if ru is not None else {"title": "Овен и Лев", "description": "Два знака. " + E.AI_BEYAN["ru"], "tags": ["зодиак"]}
 
     def __call__(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
@@ -172,7 +175,11 @@ class SahteEtsy:
                         self.inv[lid]["products"][0]["offerings"][0]["quantity"] = 998
                     if self.ayar["vimg_dus"]:
                         self.vimg[lid] = []
+                    if self.ayar["pers_dus"]:
+                        self.pers[lid] = {"personalization_questions": []}
                     return y(200, copy.deepcopy(self.inv[lid]))
+            if method == "GET" and parca[2:] == ["personalization"]:
+                return y(200, copy.deepcopy(self.pers[lid]))
             if method == "GET" and parca[2:] == ["translations", "ru"]:
                 return y(200, copy.deepcopy(self.ru[lid])) if self.ru.get(lid) else y(404)
         if parca[:2] == ["shops", SHOP] and len(parca) == 5 and parca[2] == "listings" and parca[4] == "variation-images" and method == "GET":
@@ -351,10 +358,13 @@ def takim(M, rapor=True):
         ("RU aciklamada 4,99", dict(ru={"title": "x", "description": "Цена 4,99 " + E.AI_BEYAN["ru"], "tags": []}), "ru_aciklama"),
         ("aciklamada 4,99", dict(aciklama=f"Only 4,99.\n{BEYAN}."), "'4,99'"),
         ("baslikta 4.99", dict(), "baslik"),
+        ("kisisellestirme talimatinda 4.99", dict(), "kisisel_soru"),
     ):
         Dx = Duzenek(M, n=1, **ayar)
         if ad == "baslikta 4.99":
             Dx.et.ilan[Dx.il[0]]["title"] = "Poster $4.99"
+        if ad == "kisisellestirme talimatinda 4.99":
+            Dx.et.pers[Dx.il[0]]["personalization_questions"][0]["instructions"] = "No Names option is US$4.99"
         rc, ox, R, yz = Dx.kuru(kosu=130)
         s = R and R["ilanlar"][0]
         kk(f"kuru {ad}: HATA, cikis 1", rc == 1 and s and s["durum"] == "HATA" and bek in " ".join(s["neden"]) and not yz,
@@ -392,7 +402,7 @@ def takim(M, rapor=True):
 
     # 6. yazim sonrasi dogrulama (FAIL, YARIM kalir, DUR)
     for ad, ayar in (("PUT yan etkisi (oteki teklifin adedi degisti)", "put_yan_etki"), ("PUT 400", "put_hata"),
-                     ("renk bagi dustu", "vimg_dus")):
+                     ("renk bagi dustu", "vimg_dus"), ("kisisellestirme sorulari dustu", "pers_dus")):
         Dy = Duzenek(M, n=2)
         rc, oky, _, _ = Dy.kuru(kosu=150)
         Dy.et.ayar[ayar] = True
@@ -492,6 +502,7 @@ MUTASYONLAR = [   # (kural, [(eski, yeni)]) eski metin kaynakta TAM BIR kez gecm
     ("price_on_property kapisi yok", [("    if pid is not None and pid not in (inv.get(\"price_on_property\") or []):\n",
                                        "    if False:\n")]),
     ("kuru salt okuma yok", [("        salt_okur(api)\n", "        pass\n")]),
+    ("kisisellestirme sorulari dogrulamasi yok", [('    if i1["pers_sha"] != k0["pers_sha"]:\n', "    if False:\n")]),
     ("RU / baslik metin kapisi yok", [('        if alan != "aciklama" and (s["nokta"] or s["virgul"]):\n', "        if False:\n")]),
     ("kota kapisi yok (okuma sonrasi)", [("    if api.remaining is None or int(api.remaining) < ISTEK_YAZ + KOTA_SINIRI:\n", "    if False:\n")]),
     ("BITTI esitligi yok", [("                if not bs:\n", "                if True:\n")]),

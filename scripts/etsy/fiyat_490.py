@@ -14,7 +14,8 @@ Para birimi: GET /shops/{shop} currency_code USD olmali (ornament_kargo.py:198 d
 Okuma uclari (hepsi depoda olculmus): GET /shops/{shop}; GET /listings/{id}; GET /listings/{id}/inventory?max_variations_supported=3
 (dijital_fiyat_390.py:30, 24 Eki 78 ilan yazimi; parametresiz PUT 409, REFERANS_ILAN_CL.md:49); GET /shops/{shop}/listings/{id}/
 variation-images (dijital_fiyat_390: 30 PUT sonrasi baglar ayni, Drive DIJITAL_390_YAZ.json); GET /listings/{id}/translations/ru
-(ok404; etsy_common._canli_ceviri). Yazim uclari: PUT /listings/{id}/inventory?max_variations_supported=3 (updateListingInventory,
+(ok404; etsy_common._canli_ceviri); GET /listings/{id}/personalization (ok404; hat_envanter_oku.py:128, 4 Ara 78 ilan olcumu; soru metni,
+talimat ve secenek etiketlerinde 4.99 sayimi, Merkez 5 Ara). Yazim uclari: PUT /listings/{id}/inventory?max_variations_supported=3 (updateListingInventory,
 JSON govde; dijital_fiyat_390 ile ayni govde kurali) ve yalniz aciklamada 4.99 varsa PATCH /shops/{shop}/listings/{id} {description}.
 Tum istekler ortak istemciden (etsy_common.Etsy._call: metin yasak kapisi, RU kapisi, AI beyan kapisi, kota sert tabani 10).
 updateListing TASLAGI yayina alir (CLAUDE.md 7 Eyl): state active olmayan ilan HATA, yazilmaz.
@@ -73,8 +74,8 @@ IDS_N = 78
 UCUCU = ("product_id", "offering_id")   # PUT sonrasi Etsy yeniden atar
 ON_PROP = ("price_on_property", "quantity_on_property", "sku_on_property", "readiness_state_on_property")
 OKUMA_TEKRAR, OKUMA_BEKLE = 3, 5
-ISTEK_KURU = 4                          # listing + inventory + variation-images + RU
-ISTEK_YAZ = 34                          # 4 okuma + PUT + 3x4 dogrulama + PATCH + 3x4 dogrulama + PUT hatasinda 4 okuma
+ISTEK_KURU = 5                          # listing + inventory + variation-images + RU + personalization
+ISTEK_YAZ = 42                          # 5 okuma + PUT + 3x5 dogrulama + PATCH + 3x5 dogrulama + PUT hatasinda 5 okuma (= 42)
 ILAN_DK, ILAN_DK_KURU = 3, 1            # en kotu ilan suresi (dk): ~34 istek x ~1 sn + 2 x 2 x 5 sn bekleme
 FIYAT_NOKTA = re.compile(r"(?<![0-9.,])4\.99(?![0-9])")
 FIYAT_VIRGUL = re.compile(r"(?<![0-9.,])4,99(?![0-9])")
@@ -244,13 +245,19 @@ def baglar(rows):
     return sorted([int(r.get("property_id") or 0), int(r.get("value_id") or 0), int(r.get("image_id") or 0)] for r in rows or [])
 
 
-def metin_kapisi(L, ru):
+def sorular(pers):
+    return [dict(q=q.get("question_text"), t=q.get("instructions"), s=[o.get("label") for o in (q.get("options") or [])])
+            for q in ((pers or {}).get("personalization_questions") or [])]
+
+
+def metin_kapisi(L, ru, pers=None):
     """-> (yeni aciklama ya da None, sayim, hatalar). Yalniz EN aciklamada "4.99" -> "4.90"; baska alanda fiyat metni HATA."""
     d = str(L.get("description") or "")
     say = {"aciklama": metin_say(d), "baslik": metin_say(L.get("title")), "etiket": metin_say(" | ".join(L.get("tags") or [])),
            "kisisel_talimat": metin_say(L.get("personalization_instructions")),
            "ru_aciklama": metin_say((ru or {}).get("description")), "ru_baslik": metin_say((ru or {}).get("title")),
-           "ru_etiket": metin_say(" | ".join((ru or {}).get("tags") or []))}
+           "ru_etiket": metin_say(" | ".join((ru or {}).get("tags") or [])),
+           "kisisel_soru": metin_say(" | ".join(str(x) for q in sorular(pers) for x in (q["q"], q["t"], *q["s"]) if x))}
     h = []
     for alan, s in say.items():
         if alan != "aciklama" and (s["nokta"] or s["virgul"]):
@@ -268,14 +275,16 @@ def oku(api, shop, lid):
     return {"listing": api.get(f"/listings/{lid}") or {},
             "inventory": api.get(INV_YOL.format(lid=lid)) or {},
             "vimg": (api.get(f"/shops/{shop}/listings/{lid}/variation-images", ok404=True) or {}).get("results") or [],
-            "ru": api.get(f"/listings/{lid}/translations/ru", ok404=True)}
+            "ru": api.get(f"/listings/{lid}/translations/ru", ok404=True),
+            "pers": api.get(f"/listings/{lid}/personalization", ok404=True)}
 
 
 def imza(c):
     """canli okumanin plan / BITTI karsilastirma imzasi."""
     return {"inv_sha": sha(kanon(c["inventory"])), "ozet_sha": sha(ilan_ozet(c["listing"])), "baglar": baglar(c["vimg"]),
             "ru_sha": sha((c["ru"] or {}).get("description") or "") if c["ru"] else None,
-            "ru_ozet_sha": sha({k: (c["ru"] or {}).get(k) for k in ("title", "description", "tags")}) if c["ru"] else None}
+            "ru_ozet_sha": sha({k: (c["ru"] or {}).get(k) for k in ("title", "description", "tags")}) if c["ru"] else None,
+            "pers_sha": sha(sorular(c.get("pers")))}
 
 
 def ilan_degerlendir(c, secenek):
@@ -284,7 +293,7 @@ def ilan_degerlendir(c, secenek):
     hedef, pid, h = secim(inv, secenek)
     if L.get("state") != "active":
         h.append(f"state {L.get('state')} (active degil; updateListing taslagi yayina alir, yazilmaz)")
-    yeni_ac, say, mh = metin_kapisi(L, c["ru"])
+    yeni_ac, say, mh = metin_kapisi(L, c["ru"], c.get("pers"))
     h += mh
     k = dict(imza(c), hedef=hedef, hedef_n=len(hedef), urun_n=len(inv.get("products") or []), format_pid=pid,
              aciklama_yeni_sha=sha(yeni_ac) if yeni_ac is not None else None, metin=say, state=L.get("state"))
@@ -364,6 +373,8 @@ def dogrula(c1, inv_bek, k0, ozet_bek):
         f.append("ilan ozeti degisti: " + "; ".join(fark(ozet_bek, ilan_ozet(c1["listing"]))))
     if i1["ru_ozet_sha"] != k0["ru_ozet_sha"]:
         f.append("RU ceviri degisti")
+    if i1["pers_sha"] != k0["pers_sha"]:
+        f.append("kisisellestirme sorulari degisti")
     return f
 
 
@@ -387,7 +398,7 @@ def yaz_ilan(api, shop, lid, pk, a, ilan_dir, out):
         return "KALAN", [f"kota: kalan {api.remaining} < {ISTEK_YAZ} + {KOTA_SINIRI} (okuma sonrasi); ilan baslamadi"]
     if h0:
         return "HATA", ["canli kapi: " + "; ".join(h0)]
-    farklar = [x for x in ("inv_sha", "ozet_sha", "baglar", "ru_sha", "ru_ozet_sha", "hedef", "format_pid", "aciklama_yeni_sha")
+    farklar = [x for x in ("inv_sha", "ozet_sha", "baglar", "ru_sha", "ru_ozet_sha", "pers_sha", "hedef", "format_pid", "aciklama_yeni_sha")
                if k0.get(x) != pk.get(x)]
     if farklar:
         return "HATA", [f"canli okuma plandan farkli ({', '.join(farklar)}); yazim yok"]
@@ -438,7 +449,7 @@ def yaz_ilan(api, shop, lid, pk, a, ilan_dir, out):
     i1 = imza(c1)
     yaz_json(out / "BITTI" / f"{lid}.json", dict(ilan=lid, plan_damga=a.plan_damga, kosu=a.kosu, ts_utc=simdi(),
                                                   sonra_inv_sha=i1["inv_sha"], sonra_ozet_sha=i1["ozet_sha"], baglar=i1["baglar"],
-                                                  ru_ozet_sha=i1["ru_ozet_sha"]))
+                                                  ru_ozet_sha=i1["ru_ozet_sha"], pers_sha=i1["pers_sha"]))
     (out / "YARIM" / f"{lid}.json").unlink()
     drive_kayit(a.kayit_uzak, ilan_dir, lid)
     return "PASS", neden
@@ -447,7 +458,7 @@ def yaz_ilan(api, shop, lid, pk, a, ilan_dir, out):
 def bitti_sorun(c, b):
     i = imza(c)
     return [x for x, y in (("sonra_inv_sha", "inv_sha"), ("sonra_ozet_sha", "ozet_sha"), ("baglar", "baglar"),
-                           ("ru_ozet_sha", "ru_ozet_sha")) if b.get(x) != i.get(y)]
+                           ("ru_ozet_sha", "ru_ozet_sha"), ("pers_sha", "pers_sha")) if b.get(x) != i.get(y)]
 
 
 # ---------------------------------------------------------------- kosu
