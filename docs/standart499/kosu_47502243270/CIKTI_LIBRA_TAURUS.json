@@ -1,0 +1,15 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "LIBRA_TAURUS_W10_WP.jpg": {
+   "baslik_pay": 50
+  },
+  "LIBRA_TAURUS_W11_CI.jpg": {
+   "baslik_pay": 50
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

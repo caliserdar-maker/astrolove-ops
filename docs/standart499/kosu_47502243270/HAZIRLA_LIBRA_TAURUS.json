@@ -1,0 +1,71 @@
+{
+ "cift": "LIBRA_TAURUS",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "LIBRA_TAURUS_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "cfd2c2d3769dc3d59b0558355f7a84e1c3d52e63cdc4a6a364e356c96f47c440",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8764564804.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 10,
+    "gecti": true,
+    "bilgi_tam_p999": 20.0,
+    "bilgi_tam_max": 43
+   }
+  },
+  "LIBRA_TAURUS_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "8043f62508ccf26d37862b205604f12ed2709559292523528c3ccc1716d55286",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774497632.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 4.0,
+    "yumusak_max": 9,
+    "gecti": true,
+    "bilgi_tam_p999": 14.0,
+    "bilgi_tam_max": 44
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}
