@@ -5,6 +5,8 @@ uydurma degil, data/pod/etsy_varyasyon_adlari.json'dan (envanter-oku mod=hat sal
 Etsy'de yoksa, ciftin alan adlari veride yoksa ya da hattin okudugu adlarla (kesit_olcum.isim_alanlari + "Your message") ayni degilse
 cikis 1 (uydurma adla kosu yapilmaz). Ayni burclu ciftte alanlar "Left name" / "Right name" (D2).
 Renk (5 Ara 2026, R-79-1): siparis_v2_girdi.renk_format_izinli (PURE_WHITE yalniz baski) bu betikte de, Etsy verisinden ONCE; tutmazsa cikis 1.
+Yeni format adlari (5 Ara 2026, KARARLAR_20261205_21): "Digital, Your Names" / "Printed, Your Names" Etsy verisinde (envanter fotografi)
+yoksa cikis 1 (uydurma ad yok; bagimsiz inceleme YUKSEK 1). Etsy'de ad degisince yeni envanter kosusu + veri gerekir.
 Isimler TESTA / TESTB, mesaj "Test message one"; "Digital, No Names"de isim / mesaj alanlari BOS (gercek No Names ilaninda oldugu gibi).
 SENARYO (4 Ara 2026, O2; plan 2.9, K1 Matris C, K2): ortam degiskeni SENARYO verilirse (siparis-yardimci yalniz mod=sahte_ornek'te koyar)
 data/pod/sahte_senaryo.json'daki o kimligin isim / mesaj / kalem / adet degerleri ve alan bozulmasi, YUKARIDAKI gecerli girdi kurulduktan SONRA

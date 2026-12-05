@@ -20,8 +20,12 @@ KOK = Path(__file__).resolve().parents[2]
 SENARYO_KAT = KOK / "data" / "pod" / "sahte_senaryo.json"
 KUSUR_KAT = KOK / "data" / "pod" / "sahte_kusur.json"
 MODLAR = ("siparis_v2", "pw_ornek", "sahte_ornek")
-BASKI = ("Print", "Personalized Print")                                # kesit_olcum.BASKI_FORMATLAR ile ayni (test esitligi denetler)
-DIJITAL = ("Digital File", "Digital, No Names", "Personalized Digital")   # kesit_olcum.DIJITAL_FORMATLAR ile ayni
+# FORMAT ADLARI TEK KAYNAK (5 Ara 2026, Serdar KARARLAR_20261205_21): kesit_olcum, siparis_v2_girdi, sahte_ornek_girdi buradan alir.
+# Yeni Etsy adlari ESKI adlarin BIREBIR esdegeri (ayni teslim turu, ayni kurallar); eski adlar SILINMEZ (suren siparisler).
+FORMAT_ESDEGER = {"Digital, Your Names": "Personalized Digital", "Printed, Your Names": "Personalized Print"}   # yeni ad -> eski ad
+BASKI = ("Print", "Personalized Print", "Printed, Your Names")                                     # 100 MB, kirmizi nokta baski kurali
+DIJITAL = ("Digital File", "Digital, No Names", "Personalized Digital", "Digital, Your Names")      # 20 MB, kirmizi nokta dijital kurali
+FORMATLAR = BASKI + DIJITAL                                                          # kabul edilen tum Etsy Format adlari
 NONAME_FMT = "Digital, No Names"
 RENKLER = ("MIDNIGHT_BLUE", "PURE_WHITE")
 SENARYO_RE = re.compile(r"[A-Z][A-Z0-9]{1,5}[a-z]?")                  # yml: ^[A-Z][A-Z0-9]{1,5}[a-z]?$
@@ -31,7 +35,7 @@ RECEIPT_RE = re.compile(r"[0-9]+")                                     # yml: ^[
 
 
 def renk_format_izinli(renk, fmt):
-    """4 Ara Secenek A (Serdar): MIDNIGHT_BLUE her format; PURE_WHITE yalniz baski (Print | Personalized Print). siparis-yardimci.yml
+    """4 Ara Secenek A (Serdar): MIDNIGHT_BLUE her format; PURE_WHITE yalniz baski (BASKI: Print | Personalized Print | Printed, Your Names). siparis-yardimci.yml
     Girdi adiminin renk case'i ile AYNI kural (5 Ara R-79-1: siparis_v2_girdi, sahte_ornek_girdi ve bu on denetim ayni fonksiyonu kullanir)."""
     return renk == "MIDNIGHT_BLUE" or (renk == "PURE_WHITE" and fmt in BASKI)
 
@@ -78,7 +82,7 @@ def denetle(e, receipt, senaryo_kat=SENARYO_KAT, kusur_kat=KUSUR_KAT):
     if not TANI_RE.fullmatch(co):
         return "tani = CIFT:OLCU"
     if fmt not in BASKI + DIJITAL:
-        return "format Print | Personalized Print | Digital File | Digital, No Names | Personalized Digital"
+        return "format " + " | ".join(FORMATLAR)
     if id_ not in ("", "A", "B"):
         return "isim_duzen bos | A | B"
     if id_ and fmt != NONAME_FMT:
@@ -86,7 +90,7 @@ def denetle(e, receipt, senaryo_kat=SENARYO_KAT, kusur_kat=KUSUR_KAT):
     if rk not in RENKLER:
         return "renk MIDNIGHT_BLUE | PURE_WHITE"
     if not renk_format_izinli(rk, fmt):
-        return "PURE_WHITE yalniz baski (Print | Personalized Print)"
+        return "PURE_WHITE yalniz baski (" + " | ".join(BASKI) + ")"
     return ""
 
 
