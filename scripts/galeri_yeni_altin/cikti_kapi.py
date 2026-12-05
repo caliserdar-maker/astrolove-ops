@@ -16,6 +16,8 @@ kapisi degildir. IoU degerleri bilgi olarak raporlanir (olculmus esik yok).
 Kullanim: python cikti_kapi.py --olcum OLCUM_TUM.json --is IS.json --yazi-cikti Y.json --yazi-galeri G.json --rapor CIKTI.json [--istisna kapi_istisna.json]
 GOZ ONAYLI ISTISNA (Serdar 29 Kas): kapi d FAIL'i istisna listesinde (dosya, kutu, oge, olculen cikti / galeri) BIREBIR varsa DUR sayilmaz,
 rap['istisna_fail']'e FAIL olarak yazilir, durum PASS_ISTISNA. Kapi tanimi ve esik degismez; liste disi her FAIL DUR.
+W06 SABLON BANDI (Merkez 5 Ara, KARARLAR_20261205_59): galeri olcusu yazi_merkez --w06-sablon ile yapildiysa (halka_yontem) yalniz W06_GENEL
+kutu 3'te kabul edilir (rapora k3_galeri_halka yazilir); baska dosya / kutu ya da cikti olcusunde gorulurse DUR. Esik (YAZI_FARK_PAY) ayni.
 """
 import argparse, json, sys
 
@@ -75,6 +77,12 @@ def main(argv=None):
             r[f'k{i + 1}_halka_fark'] = fark
             yc = YC.get(f)[i] if isinstance(YC.get(f), list) and len(YC.get(f)) > i else {}
             yg = YG.get(f)[i] if isinstance(YG.get(f), list) and len(YG.get(f)) > i else {}
+            if yg.get('halka_yontem'):          # W06 SABLON BANDI (Merkez 5 Ara): yalniz W06_GENEL k3 galeri olcusu; baska yerde gorulurse DUR
+                r[f'k{i + 1}_galeri_halka'] = dict(yontem=yg['halka_yontem'], sablon_fark=yg.get('sablon_fark'), kapsama=yg.get('kapsama'))
+                if not (yg['halka_yontem'] == 'w06_sablon' and e == 'W06_GENEL' and i == 2):
+                    hata.append(f'{f} k{i + 1}: galeri halka yontemi {yg["halka_yontem"]} bu kutuda izinli degil')
+            if yc.get('halka_yontem'):
+                hata.append(f'{f} k{i + 1}: cikti olcusunde halka yontemi {yc["halka_yontem"]} (yalniz galeri girdisi)')
             for o in YAZI:
                 c_, g_ = (yc.get(o) or {}).get('sapma'), (yg.get(o) or {}).get('sapma')
                 fk = None if c_ is None or g_ is None else round(c_ - g_, 1)

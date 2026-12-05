@@ -1,0 +1,219 @@
+"""W06 k3 SABLON BANDI testi (Merkez 5 Ara, KARARLAR_20261205_59; yazi_merkez --w06-sablon, cikti_kapi korumasi, w06_yazi_kaydir).
+Ag yok (socket kapali; yalniz yerel dosya). Veri: sentetik kartlar + gercek 3 PW k3 kesiti (test_veri/w06/K3_<CIFT>.png: dal kapak-ci-ref-20261029
+ref/kapak_ci/PW_<CIFT>.png, LANCZOS 441x555, x 7-434). Bilinen PASS ve bilinen FAIL her kosulda; mutasyonlar (kod bozulunca test FAIL).
+Kullanim: python test_w06_sablon.py
+"""
+import contextlib, io, json, os, socket, sys, tempfile
+import numpy as np
+from PIL import Image, ImageDraw
+
+socket.socket = None
+KOK = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, KOK)
+import yazi_merkez as Y  # noqa: E402
+import cikti_kapi as K  # noqa: E402
+import w06_yazi_kaydir as WK  # noqa: E402
+
+VERI = os.path.join(KOK, 'test_veri', 'w06')
+K3 = [2043, 497, 2470, 1052]
+KUTU = [[[523, 497, 950, 1052], 'koyu'], [[1283, 497, 1710, 1052], 'koyu'], [K3, 'acik']]
+ALTIN = (200, 160, 90); ZEMIN = (250, 248, 245)
+DURUM = []
+
+
+def bekle(ad, kosul, ek=''):
+    DURUM.append(bool(kosul)); print('OK  ' if kosul else 'HATA', ad, ek, flush=True)
+    return bool(kosul)
+
+
+def kutu_ciz(yay=((155, 217), (230, 318), (320, 387)), dx=0, dy=0, yazi_dx=2, leke=False, tam=False, zemin=ZEMIN):
+    """427x555 Pure White kutusu: halka W06_SABLON (+dx, dy) uzerinde yaylar (kalinlik 3), sembol, 2 burc satiri, isimler + mesaj satiri"""
+    W, H = 427, 555
+    im = Image.new('RGB', (W * 4, H * 4), zemin); d = ImageDraw.Draw(im)
+    # 4x cizim: kucuk goruntu piksel merkezi j <-> 4j + 1.5; PIL yay kalinligi bbox kenarindan iceri (cizgi ortasi = bbox yaricapi - 6)
+    cx, cy, r = (Y.W06_SABLON[0] + dx) * 4 + 1.5, (Y.W06_SABLON[1] + dy) * 4 + 1.5, Y.W06_SABLON[2] * 4
+    for a0, a1 in ((0, 360),) if tam else yay:
+        d.arc((cx - r - 6, cy - r - 6, cx + r + 6, cy + r + 6), a0, a1, fill=ALTIN, width=12)
+    d.ellipse((cx - 160, cy - 260, cx + 160, cy + 60), fill=ALTIN)                  # sembol (halka ici, en buyuk alan)
+    mx = (Y.W06_SABLON[0] + yazi_dx) * 4 + 1.5
+    for y0, n, hh in ((cy + 120, 6, 40), (cy + 200, 6, 40), (cy + 760, 9, 56), (cy + 880, 8, 48)):
+        tg = (n - 1) * 44 + 28                                                      # satir eni; satir ortasi = mx
+        for i in range(n):
+            x = mx - tg / 2 + i * 44
+            d.rectangle((x, y0, x + 28, y0 + hh), fill=ALTIN)
+    if leke:            # banda kismen giren (halka disi) bilesen: yaricap r-3 .. r+8 (ortanca uzaklik ~2.75 < 3.16, en uzak 8 > bant 6), aci 96-100
+        R8 = r + 8 * 4
+        d.arc((cx - R8, cy - R8, cx + R8, cy + R8), 96, 100, fill=ALTIN, width=44)
+    return im.resize((W, H), Image.LANCZOS)
+
+
+def kart(kutu3, ad, d):
+    im = Image.new('RGB', (3000, 2250), ZEMIN)
+    for k, _ in KUTU[:2]:
+        im.paste(kutu_ciz(tam=True, zemin=(20, 25, 45)), (k[0], k[1]))      # koyu kutu (MB / DB): tam halka, normal yol
+    im.paste(kutu3, (K3[0], K3[1]))
+    p = os.path.join(d, ad); im.save(p, quality=95, subsampling=0); return p
+
+
+def yazi_kos(d, ad, sablon=True, ek='', kutular=KUTU):
+    json.dump({ad: kutular}, open(os.path.join(d, 'IS.json'), 'w'))
+    arg = ['--girdi', d, '--is', os.path.join(d, 'IS.json'), '--rapor', os.path.join(d, 'R.json')] + (['--w06-sablon'] if sablon else []) + (['--ek', ek] if ek else [])
+    with contextlib.redirect_stdout(io.StringIO()):
+        Y.main(arg)
+    return json.load(open(os.path.join(d, 'R.json')))[ad]
+
+
+def senaryolar(etiket=''):
+    """True = tum beklenenler tuttu (mutasyon kosusunda False beklenir)"""
+    s = []
+    with tempfile.TemporaryDirectory() as d:
+        kart(kutu_ciz(), 'X_Y_W06_GENEL.jpg', d)
+        R = yazi_kos(d, 'X_Y_W06_GENEL.jpg', sablon=False)
+        s.append(bekle(f'{etiket}bilinen FAIL normal yol kirik halka: halka bulunamadi', R[2].get('hata') == 'halka bulunamadi'))
+        R = yazi_kos(d, 'X_Y_W06_GENEL.jpg')
+        k3 = R[2]
+        s.append(bekle(f'{etiket}bilinen PASS sablon bandi k3 (sapma ~2)', k3.get('halka_yontem') == 'w06_sablon' and not k3.get('hata')
+                       and abs(k3['isimler']['sapma'] - 2) <= 1.0 and max(abs(x) for x in k3['sablon_fark']) <= 0.3, (k3.get('isimler'), k3.get('sablon_fark'), k3.get('hata'))))
+        s.append(bekle(f'{etiket}k1 / k2 normal yol (sablon yok)', all('halka_yontem' not in R[j] for j in (0, 1))))
+        # W09 ve baska kutular bu yola girmez (AQUARIUS_CAPRICORN W09 istisnasi galeri = null kalmali)
+        os.rename(os.path.join(d, 'X_Y_W06_GENEL.jpg'), os.path.join(d, 'X_Y_W09_PW.jpg'))
+        R = yazi_kos(d, 'X_Y_W09_PW.jpg')[2:]
+        s.append(bekle(f'{etiket}bilinen FAIL W09 dosyasi: sablon yok, halka bulunamadi kalir', R[0].get('hata') == 'halka bulunamadi' and 'halka_yontem' not in R[0]))
+        os.rename(os.path.join(d, 'X_Y_W09_PW.jpg'), os.path.join(d, 'X_Y_W06_GENEL.jpg'))
+        R = yazi_kos(d, 'X_Y_W06_GENEL.jpg', kutular=[KUTU[0], KUTU[1], [K3, 'koyu']])
+        s.append(bekle(f'{etiket}bilinen FAIL k3 koyu zemin etiketi: sablon yok', R[2].get('hata') == 'halka bulunamadi'))
+        R = yazi_kos(d, 'X_Y_W06_GENEL.jpg', kutular=[[K3, 'acik'], KUTU[1], KUTU[0]])
+        s.append(bekle(f'{etiket}bilinen FAIL k1 sirasinda ayni kutu: sablon yok', R[0].get('hata') == 'halka bulunamadi'))
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                Y.main(['--girdi', d, '--is', os.path.join(d, 'IS.json'), '--ek', '_X.jpg', '--w06-sablon', '--rapor', os.path.join(d, 'R2.json')])
+            s.append(bekle(f'{etiket}bilinen FAIL --ek ile --w06-sablon DUR', False))
+        except SystemExit as e:
+            s.append(bekle(f'{etiket}bilinen FAIL --ek ile --w06-sablon DUR', 'DUR' in str(e)))
+    # kutu / halka kaymasi -> DUR (normal yol bulamaz, sablon bandi sablondan uzak)
+    for dx, dy in ((2, 0), (3, 0), (6, 0), (0, 3), (-4, 2), (0, -2), (1.5, 0)):
+        a = np.asarray(kutu_ciz(dx=dx, dy=dy)).astype(np.int16)
+        cx, _, _, _, b = Y.halka_w06_sablon(a)
+        s.append(bekle(f'{etiket}bilinen FAIL halka kaymasi ({dx}, {dy}) DUR', cx is None and 'halka' not in str(Y.olc(Image.fromarray(a.astype(np.uint8))).get('isimler', '')), b.get('hata')))
+    a = np.asarray(kutu_ciz(dx=0.5)).astype(np.int16)
+    cx, _, _, _, b = Y.halka_w06_sablon(a)
+    s.append(bekle(f'{etiket}bilinen PASS halka kaymasi 0.5 px (pay icinde)', cx is not None, b.get('sablon_fark')))
+    a = np.asarray(kutu_ciz(yay=((230, 318),))).astype(np.int16)
+    cx, _, _, _, b = Y.halka_w06_sablon(a)
+    s.append(bekle(f'{etiket}bilinen FAIL kapsama < {Y.W06_KAPSAMA_MIN} derece DUR', cx is None and 'kapsama' in b.get('hata', ''), b.get('hata')))
+    a = np.asarray(kutu_ciz(yay=())).astype(np.int16)
+    cx, _, _, _, b = Y.halka_w06_sablon(a)
+    s.append(bekle(f'{etiket}bilinen FAIL halkasiz kutu DUR', cx is None, b.get('hata')))
+    a0 = np.asarray(kutu_ciz()).astype(np.int16); a1 = np.asarray(kutu_ciz(leke=True)).astype(np.int16)
+    c0 = Y.halka_w06_sablon(a0); c1 = Y.halka_w06_sablon(a1)
+    s.append(bekle(f'{etiket}banda kismen giren halka disi bilesen uydurmaya girmez', c0[0] is not None and c1[0] is not None
+                   and c0[4]['piksel'] == c1[4]['piksel'] and abs(c0[0] - c1[0]) < 1e-9, (c0[4].get('piksel'), c1[4].get('piksel'))))
+    # gercek PW k3 kesitleri
+    E = {c: np.asarray(Image.open(os.path.join(VERI, f'K3_{c}.png')).convert('RGB')).astype(np.int16) for c in ('AQUARIUS_CAPRICORN', 'AQUARIUS_ARIES', 'AQUARIUS_LIBRA')}
+    for c in ('AQUARIUS_CAPRICORN', 'AQUARIUS_ARIES'):
+        n = Y.olc(Image.fromarray(E[c].astype(np.uint8)))
+        o = Y.olc_w06_sablon(Image.fromarray(E[c].astype(np.uint8)))
+        s.append(bekle(f'{etiket}gercek {c}: normal bulamaz, sablon bandi olcer (sablona <= 0.2, sapma 0-2.5)', n.get('hata') == 'halka bulunamadi' and not o.get('hata')
+                       and max(abs(x) for x in o['sablon_fark']) <= 0.2 and 0 <= o['isimler']['sapma'] <= 2.5 and 0 <= o['mesaj']['sapma'] <= 2.5,
+                       (o.get('sablon_fark'), (o.get('isimler') or {}).get('sapma'), (o.get('mesaj') or {}).get('sapma'), o.get('hata'))))
+        sh = np.zeros_like(E[c]) + E[c][0, 0]; sh[:, 3:] = E[c][:, :-3]
+        o = Y.olc_w06_sablon(Image.fromarray(sh.astype(np.uint8)))
+        s.append(bekle(f'{etiket}gercek {c} 3 px kaydirilmis kutu: DUR', o.get('hata', '').startswith('halka bulunamadi; w06 sablon'), o.get('hata')))
+    n = Y.olc(Image.fromarray(E['AQUARIUS_LIBRA'].astype(np.uint8))); o = Y.olc_w06_sablon(Image.fromarray(E['AQUARIUS_LIBRA'].astype(np.uint8)))
+    s.append(bekle(f'{etiket}gercek AQUARIUS_LIBRA: normal ile sablon bandi sapma farki <= 0.3', not n.get('hata') and not o.get('hata')
+                   and all(abs(n[x]['sapma'] - o[x]['sapma']) <= 0.3 for x in ('isimler', 'mesaj')), (n['halka'], o['halka'])))
+    return all(s)
+
+
+def kapi_kos(d, f, yg, yc=None):
+    e = K.ek_bul(f)
+    O = {f: {'posterler': [{'halka': list(K.HALKA_REF[e][j]), 'ogeler': {o: {'IoU': 0.5} for o in K.OGELER}} for j in range(len(yg))],
+             'baslik': {'yazi_kutu': [1100, 353, 1900, 420]} if e in K.BASLIKLI else None}}
+    yc = yc or [{'isimler': {'sapma': 2.0}, 'mesaj': {'sapma': 1.0}} for _ in range(len(yg))]
+    p = {k: os.path.join(d, k + '.json') for k in ('O', 'IS', 'YC', 'YG', 'R')}
+    json.dump(O, open(p['O'], 'w')); json.dump({f: KUTU[:len(yg)]}, open(p['IS'], 'w')); json.dump({f: yc}, open(p['YC'], 'w')); json.dump({f: yg}, open(p['YG'], 'w'))
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = K.main(['--olcum', p['O'], '--is', p['IS'], '--yazi-cikti', p['YC'], '--yazi-galeri', p['YG'], '--rapor', p['R'],
+                     '--istisna', os.path.join(os.path.dirname(os.path.dirname(KOK)), 'data', 'galeri_yeni_altin', 'kapi_istisna.json')])
+    return rc, json.load(open(p['R']))
+
+
+def kapi_senaryo(etiket=''):
+    s = []
+    f = 'X_Y_W06_GENEL.jpg'; n = {'isimler': {'sapma': 1.0}, 'mesaj': {'sapma': 1.0}}; sb = dict(n, halka_yontem='w06_sablon', sablon_fark=[0, 0, 0], kapsama=220)
+    with tempfile.TemporaryDirectory() as d:
+        rc, R = kapi_kos(d, f, [n, n, sb])
+        s.append(bekle(f'{etiket}kapi bilinen PASS: sablon galeri k3', rc == 0 and 'k3_galeri_halka' in R['dosyalar'][f], R['hata']))
+        rc, R = kapi_kos(d, f, [sb, n, n])
+        s.append(bekle(f'{etiket}kapi bilinen FAIL: sablon galeri k1 DUR', rc == 1))
+        rc, R = kapi_kos(d, 'X_Y_W07_MB.jpg', [sb])
+        s.append(bekle(f'{etiket}kapi bilinen FAIL: sablon W07 DUR', rc == 1))
+        rc, R = kapi_kos(d, f, [n, n, n], yc=[{'isimler': {'sapma': 2.0}, 'mesaj': {'sapma': 1.0}}] * 2 + [dict(isimler={'sapma': 2.0}, mesaj={'sapma': 1.0}, halka_yontem='w06_sablon')])
+        s.append(bekle(f'{etiket}kapi bilinen FAIL: cikti olcusunde sablon DUR', rc == 1))
+        rc, R = kapi_kos(d, f, [n, n, dict(sb, isimler={'sapma': -4.6})])
+        s.append(bekle(f'{etiket}kapi bilinen FAIL: sablon galeri ile fark 6.6 > 5.5 DUR (esik ayni)', rc == 1 and K.YAZI_FARK_PAY == 5.5))
+        rc, R = kapi_kos(d, f, [n, n, dict(sb, isimler={'sapma': -3.4})])
+        s.append(bekle(f'{etiket}kapi bilinen PASS: fark 5.4 <= 5.5', rc == 0))
+        rc, R = kapi_kos(d, f, [n, n, {'hata': 'halka bulunamadi; w06 sablon: kapsama 90 < 180 derece'}])
+        s.append(bekle(f'{etiket}kapi bilinen FAIL: sablon DUR (galeri None) -> kapi DUR', rc == 1))
+    return all(s)
+
+
+def kaydir_senaryo(etiket=''):
+    """uretim isindeki w06_yazi_kaydir: tam halkali cikti (normal yol), kirik halkali galeri (sablon bandi); s = 0 PASS, +-6 / +-9 DUR"""
+    s = []
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, 'g')); os.makedirs(os.path.join(d, 'yeni'))
+        f = 'X_Y_W06_GENEL.jpg'
+        kart(kutu_ciz(yazi_dx=1), f, os.path.join(d, 'g'))
+        kart(kutu_ciz(tam=True, yazi_dx=2), f.replace('.jpg', '_YENI_TUM_ALTIN.jpg'), os.path.join(d, 'yeni'))
+        G = yazi_kos(os.path.join(d, 'g'), f)
+        C = yazi_kos(os.path.join(d, 'yeni'), f, sablon=False, ek='_YENI_TUM_ALTIN.jpg')
+        json.dump({f: G}, open(os.path.join(d, 'YG.json'), 'w')); json.dump({f: C}, open(os.path.join(d, 'YC.json'), 'w'))
+        json.dump({f: KUTU}, open(os.path.join(d, 'IS.json'), 'w'))
+        O = {f: {'posterler': [{'halka': list(K.HALKA_REF['W06_GENEL'][j]), 'ogeler': {o: {'IoU': 0.5} for o in K.OGELER}} for j in range(3)]}}
+        json.dump(O, open(os.path.join(d, 'O.json'), 'w'))
+        ist = os.path.join(os.path.dirname(os.path.dirname(KOK)), 'data', 'galeri_yeni_altin', 'kapi_istisna.json')
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = WK.main(['--yeni', os.path.join(d, 'yeni'), '--is', os.path.join(d, 'IS.json'), '--olcum', os.path.join(d, 'O.json'),
+                          '--yazi-cikti', os.path.join(d, 'YC.json'), '--yazi-galeri', os.path.join(d, 'YG.json'), '--istisna', ist, '--rapor', os.path.join(d, 'W.json')])
+        W = json.load(open(os.path.join(d, 'W.json')))
+        D = {x['kayma']: x for x in W['deneme']}
+        s.append(bekle(f'{etiket}yazi kaydirma: s = 0 PASS, +6 / -9 / +9 DUR (gercek cikti_kapi)', rc == 0 and len(D) == 5 and D[0]['kapi'] == 'PASS'
+                       and D[6]['kapi'] == 'DUR' and D[9]['kapi'] == 'DUR' and D[-9]['kapi'] == 'DUR', [(k, v['fark'], v['kapi'], v['beklenen']) for k, v in D.items()]))
+    return all(s)
+
+
+ok = senaryolar() & kapi_senaryo() & kaydir_senaryo()
+# MUTASYONLAR: kod / sabit bozulunca en az bir senaryo FAIL vermeli
+print('-- mutasyonlar (her biri en az bir HATA vermeli)')
+n0 = len(DURUM)
+MUT = 0; YAK = 0
+orj = dict(PAY=Y.W06_SABLON_PAY, BANT=Y.W06_BANT, KAP=Y.W06_KAPSAMA_MIN, uygun=Y.w06_uygun, ESIK=K.YAZI_FARK_PAY, kaydir=WK.kaydir, YAZI=K.YAZI)
+
+
+def mut(ad, uygula, fn):
+    global MUT, YAK
+    MUT += 1; uygula()
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            r = fn('[M] ')
+    except Exception:
+        r = False
+    finally:
+        Y.W06_SABLON_PAY, Y.W06_BANT, Y.W06_KAPSAMA_MIN, Y.w06_uygun, K.YAZI_FARK_PAY = orj['PAY'], orj['BANT'], orj['KAP'], orj['uygun'], orj['ESIK']
+        WK.kaydir, K.YAZI = orj['kaydir'], orj['YAZI']
+    YAK += (not r); print('MUT', 'YAKALANDI' if not r else 'KACTI', ad, flush=True)
+
+
+mut('sablon payi 1.0 -> 10', lambda: setattr(Y, 'W06_SABLON_PAY', 10.0), senaryolar)
+mut('bant 6 -> 40', lambda: setattr(Y, 'W06_BANT', 40), senaryolar)
+mut('kapsama 180 -> 0', lambda: setattr(Y, 'W06_KAPSAMA_MIN', 0), senaryolar)
+mut('w06_uygun her zaman True', lambda: setattr(Y, 'w06_uygun', lambda *a: True), senaryolar)
+mut('w06_uygun dosya kosulu yok', lambda: setattr(Y, 'w06_uygun', lambda f, k, z, r: k == 3 and z == 'acik' and r.get('hata') == 'halka bulunamadi'), senaryolar)
+mut('kapi esigi 5.5 -> 7', lambda: setattr(K, 'YAZI_FARK_PAY', 7.0), kapi_senaryo)
+mut('kaydirma uygulanmiyor (no-op)', lambda: setattr(WK, 'kaydir', lambda crop, kutu, s_: crop), kaydir_senaryo)
+mut('kapi d yazi farki kontrolu yok', lambda: setattr(K, 'YAZI', ()), kaydir_senaryo)
+del DURUM[n0:]
+print('TEST', 'PASS' if ok and YAK == MUT else 'FAIL', f'{sum(DURUM)}/{len(DURUM)}', f'mutasyon {YAK}/{MUT}')
+sys.exit(0 if ok and YAK == MUT else 1)

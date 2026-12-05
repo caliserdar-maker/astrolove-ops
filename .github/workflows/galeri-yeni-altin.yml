@@ -17,7 +17,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "liste | uret | kart | kart78 | tani (No Names kapi a tanisi) | olc (yazi merkezi bagimsiz goruntu olcusu; w03_kosu = olculecek kosu)", required: true, default: "liste"}
+      mod: {description: "liste | uret | kart | kart78 | tani (No Names kapi a tanisi) | olc (yazi merkezi bagimsiz goruntu olcusu; w03_kosu = olculecek kosu) | w06olc (W06 k3 sablon bandi galeri JPEG olcusu, uretim yok)", required: true, default: "liste"}
       ciftler: {description: "virgullu cift listesi | TUM78 | TUM77 (kart modunda kullanilmaz; kart78 da uyar)", required: true, default: "CANCER_LIBRA"}
       galeri_damga: {description: "TEMP/POSTER_GALERI_V11/<damga> (W01, W07-W10)", required: true, default: "20261029_103607"}
       kart_kosu: {description: "TEMP/POSTER_GALERI_V11/<damga>/W02_W06/<kosu> (W03, W06)", required: true, default: "40879133310"}
@@ -44,7 +44,7 @@ jobs:
         env: {MOD: "${{ inputs.mod }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", PR: "${{ inputs.paralel }}", DK: "${{ inputs.d_kosu }}", WK: "${{ inputs.w03_kosu }}", YD: "${{ inputs.yedek_damga }}", IS: "${{ inputs.isle }}"}
         run: |
           [[ "$IS" =~ ^((W03_KISISEL|W06_GENEL|W07_MB|W08_DB|W09_PW|W10_WP|W11_CI)(,(W03_KISISEL|W06_GENEL|W07_MB|W08_DB|W09_PW|W10_WP|W11_CI))*)?$ ]] || { echo "::error::isle"; exit 1; }
-          [[ "$MOD" =~ ^(liste|uret|kart|kart78|tani|olc)$ ]] || { echo "::error::mod"; exit 1; }
+          [[ "$MOD" =~ ^(liste|uret|kart|kart78|tani|olc|w06olc)$ ]] || { echo "::error::mod"; exit 1; }
           if [ "$MOD" = olc ] && ! [[ "$WK" =~ ^[0-9]+(_[0-9]+)?$ ]]; then echo "::error::olc: w03_kosu = olculecek kosu <kosu>[_<deneme>]"; exit 1; fi
           [[ "$G" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::galeri_damga"; exit 1; }
           [[ "$W" =~ ^[0-9]+$ ]] || { echo "::error::kart_kosu"; exit 1; }
@@ -61,7 +61,7 @@ jobs:
           tum = [r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))]
           assert len(tum) == 78 and len(set(tum)) == 78, f'pod78_ids: {len(tum)} cift'
           c = os.environ['C'].strip()
-          if os.environ['MOD'] in ('kart', 'tani'): sec, et = [], os.environ['MOD']
+          if os.environ['MOD'] in ('kart', 'tani', 'w06olc'): sec, et = [], os.environ['MOD']
           elif c == 'TUM78': sec, et = tum, '78'
           elif c == 'TUM77': sec, et = [x for x in tum if x != 'CANCER_LIBRA'], '77'
           else:
@@ -206,13 +206,17 @@ jobs:
           fi
           # kapi d bagimsiz goruntu olcusu (yazi_merkez.py; cikti ve galeri girdisi)
           python3 $S/yazi_merkez.py --girdi _o/yeni --is _o/IS.json --ek _YENI_TUM_ALTIN.jpg --rapor _o/YAZI_CIKTI.json > /dev/null 2>>_o/HATA.txt || dur yazi_merkez
-          python3 $S/yazi_merkez.py --girdi _g --is _o/IS.json --rapor _o/YAZI_GALERI.json > /dev/null 2>>_o/HATA.txt || dur yazi_merkez
+          # W06 k3 SABLON BANDI (Merkez 5 Ara, KARARLAR_20261205_59): yalniz galeri girdisinde, yalniz W06_GENEL k3 normal yol "halka bulunamadi" ise
+          python3 $S/yazi_merkez.py --girdi _g --is _o/IS.json --w06-sablon --rapor _o/YAZI_GALERI.json > /dev/null 2>>_o/HATA.txt || dur yazi_merkez
           # GOZ KONTROL (Merkez 29 Kas EK GOREV, 8 cift): W06-W09 ESKI / YENI paftalari (<= 1200 px) + onayli toplu kosu 46254432101_1 ciktisiyla
           # sha256 esitligi (bilgi: bilinen PASS ciftinin degismedigini gosterir; ref'i olmayan cift None). Cikti kapisindan ONCE: DUR ciftinde de pafta var.
           rclone copy "gdrive:OFIS/GALERI_YENI_ALTIN/$C/46254432101_1/yeni" _k/ref --max-depth 1 --include "*_YENI_TUM_ALTIN.jpg" 2>/dev/null || true
           python3 $S/goz8.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/goz --ref _k/ref 2>>_o/HATA.txt || dur goz8
           python3 $S/cikti_kapi.py --olcum _o/yeni/OLCUM_TUM.json --is _o/IS.json --yazi-cikti _o/YAZI_CIKTI.json --yazi-galeri _o/YAZI_GALERI.json \
             --istisna data/galeri_yeni_altin/kapi_istisna.json --rapor _o/CIKTI.json 2>>_o/HATA.txt || dur cikti _o/CIKTI.json
+          # W06 SABLON BANDI BILINEN FAIL: sablon bandiyla olculen her kutuda cikti isimler satiri kaydirilir, gercek cikti_kapi DUR vermeli (sablon yoksa bos)
+          python3 $S/w06_yazi_kaydir.py --yeni _o/yeni --is _o/IS.json --olcum _o/yeni/OLCUM_TUM.json --yazi-cikti _o/YAZI_CIKTI.json \
+            --yazi-galeri _o/YAZI_GALERI.json --istisna data/galeri_yeni_altin/kapi_istisna.json --rapor _o/W06_KAYDIR.json 2>>_o/HATA.txt || dur w06_kaydir _o/W06_KAYDIR.json
           # BASLIK KAPISI (Serdar 29 Kas "ok"): W07-W09 Canva basligi cikti JPEG'inden, galeri girdisiyle karsilastirmali (sekil / eski renk / iz)
           python3 $S/baslik_kapi.py --girdi _g --yeni _o/yeni --is _o/IS.json --rapor _o/BASLIK.json 2>>_o/HATA.txt || dur baslik _o/BASLIK.json
           python3 $S/pafta.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/pafta 2>>_o/HATA.txt || dur pafta
@@ -226,6 +230,31 @@ jobs:
           if [ -f _o/URETIM_TAMAM ]; then rclone copy _o "$D" --exclude "dal/**" -q
           else rclone copy _o "$D" --exclude "dal/**" --exclude "yeni/*.jpg" -q; fi
           rclone lsf "$D" -R | wc -l
+      - name: Drive W06_YENI (yalniz isle = W06_GENEL ve URETIM_TAMAM; tam boy yeni kart + ESKI / YENI yan yana, olcek 1:1, en-boy korunur)
+        if: ${{ inputs.mod == 'uret' && inputs.isle == 'W06_GENEL' }}
+        env: {C: "${{ matrix.cift }}"}
+        run: |
+          [ -f _o/URETIM_TAMAM ] || { echo "URETIM_TAMAM yok: W06_YENI yazilmaz"; exit 0; }
+          mkdir -p _o/w06y
+          C="$C" python3 - <<'EOF'
+          import os
+          from PIL import Image, ImageDraw, ImageFont
+          C = os.environ['C']; f = f'{C}_W06_GENEL'
+          e = Image.open(f'_g/{f}.jpg').convert('RGB'); y = Image.open(f'_o/yeni/{f}_YENI_TUM_ALTIN.jpg').convert('RGB')
+          assert e.size == y.size == (3000, 2250), (e.size, y.size)
+          A, U = 40, 90
+          P = Image.new('RGB', (2 * 3000 + A, 2250 + U), 'white'); P.paste(e, (0, U)); P.paste(y, (3000 + A, U))
+          d = ImageDraw.Draw(P); F = ImageFont.load_default(size=60)
+          d.text((20, 12), 'ESKI (canli galeri)', fill=(0, 0, 0), font=F); d.text((3000 + A + 20, 12), 'YENI (yeni altin)', fill=(0, 0, 0), font=F)
+          P.save(f'_o/w06y/{f}_ESKI_sol_YENI_sag.jpg', quality=92)
+          os.link(f'_o/yeni/{f}_YENI_TUM_ALTIN.jpg', f'_o/w06y/{f}_YENI_TUM_ALTIN.jpg')
+          print('W06_YENI', P.size)
+          EOF
+          rclone copy _o/w06y "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q
+          rclone copy _o/W06_KAYDIR.json "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/KAPI_${C}" -q
+          rclone copy _o/CIKTI.json "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/KAPI_${C}" -q
+          rclone copy _o/YAZI_GALERI.json "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/KAPI_${C}" -q
+          rclone lsf "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -R
       - name: Sonuc json
         if: ${{ always() }}
         env: {C: "${{ matrix.cift }}", MOD: "${{ inputs.mod }}", CL: "${{ inputs.ciftler }}"}
@@ -265,7 +294,8 @@ jobs:
                       r[f'{a}_iou_min'] = min((x[a]['IoU'] for x in iou if isinstance(x.get(a), dict)), default=None)
               for f, ad in (('HAZIRLA.json', 'HAZIRLA'), ('METIN.json', 'METIN'), ('CIKTI.json', 'CIKTI'), ('yeni/OLCUM_TUM.json', 'OLCUM_TUM'),
                             ('METIN_EJ.json', 'METIN_EJ'), ('METIN_CIKTI.json', 'METIN_CIKTI'), ('METIN_CIKTI_EJ.json', 'METIN_CIKTI_EJ'),
-                            ('METIN_BILINEN_FAIL.json', 'METIN_BILINEN_FAIL'), ('BASLIK.json', 'BASLIK')):
+                            ('METIN_BILINEN_FAIL.json', 'METIN_BILINEN_FAIL'), ('BASLIK.json', 'BASLIK'), ('W06_KAYDIR.json', 'W06_KAYDIR'),
+                            ('YAZI_GALERI.json', 'YAZI_GALERI'), ('YAZI_CIKTI.json', 'YAZI_CIKTI')):
                   if os.path.exists(f'{o}/{f}'): shutil.copy(f'{o}/{f}', f'{o}/dal/{ad}_{C}.json')
               for f in (f'pafta/PAFTA_{C}_W07_MB_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W09_PW_k1_sembol_eski_ust_yeni_alt.jpg',
                         f'pafta/PAFTA_{C}_W06_GENEL_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W07_MB_k1_yazi_eski_ust_yeni_alt.jpg',
@@ -663,6 +693,84 @@ jobs:
       - if: ${{ always() }}
         run: rm -rf ~/.config/rclone _k
 
+  w06olc:
+    # W06 k3 SABLON BANDI GALERI JPEG OLCUSU (Merkez 5 Ara, KARARLAR_20261205_59; gorev metni madde 2-6). 78 galeri W06_GENEL JPEG'i (salt okuma):
+    # scripts/galeri_yeni_altin/w06_sablon_olc.py (normal yol / sablon bandi farki, sablona uzaklik egitim / ayrik, kutu kaydirma, kapi d karari) ve
+    # main'deki yazi_merkez.py ile bu dalin yazi_merkez.py --w06-sablon ciktisi: yalniz halka_yontem kutularinda fark olabilir (ozdeslik kapisi).
+    # Uretim yok, Etsy yok. Drive yazimi yalniz OFIS/GALERI_YENI_ALTIN/W06_YENI/OLC_<kosu>/.
+    needs: plan
+    if: ${{ inputs.mod == 'w06olc' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pillow==12.3.0 numpy==2.5.3 opencv-python-headless==5.0.0.93
+      - name: rclone
+        run: |
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Olc (78 galeri W06 JPEG)
+        env: {G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -eo pipefail
+          T="gdrive:ASTROLOVE/TEMP"; mkdir -p _w/g _w/o _w/eski
+          rclone copy "$T/POSTER_GALERI_V11/$G/W02_W06/$W" _w/g --max-depth 1 --include "*_W06_GENEL.jpg"
+          N=$(ls _w/g | grep -c '_W06_GENEL\.jpg$' || true)
+          echo "W06 JPEG: $N"; [ "$N" = 78 ] || { echo "::error::W06 JPEG $N != 78"; exit 1; }
+          python3 scripts/galeri_yeni_altin/w06_sablon_olc.py --tur jpeg --girdi _w/g --cikti data/galeri_yeni_altin/w06_cikti_k3_46259861691.json \
+            --rapor _w/o/W06_SABLON_OLC_JPEG.json > _w/o/W06_SABLON_OLC_JPEG.txt
+          python3 -c "import json,sys; sys.path.insert(0,'scripts/galeri_yeni_altin'); import hazirla; json.dump({f: hazirla.KUTU['W06_GENEL'] for f in sorted(__import__('os').listdir('_w/g'))}, open('_w/IS.json','w'))"
+          git fetch -q --depth=1 origin main
+          git show FETCH_HEAD:scripts/galeri_yeni_altin/yazi_merkez.py > _w/eski/yazi_merkez.py
+          python3 _w/eski/yazi_merkez.py --girdi _w/g --is _w/IS.json --rapor _w/o/YAZI_ESKI.json > /dev/null
+          python3 scripts/galeri_yeni_altin/yazi_merkez.py --girdi _w/g --is _w/IS.json --w06-sablon --rapor _w/o/YAZI_YENI.json > /dev/null
+          python3 - <<'EOF' | tee _w/o/OZDESLIK.txt
+          import json
+          E, Y = json.load(open('_w/o/YAZI_ESKI.json')), json.load(open('_w/o/YAZI_YENI.json'))
+          assert set(E) == set(Y) and len(E) == 78
+          ayni = farkli = 0; bad = []; sab = []
+          for f in E:
+              for j, (e, y) in enumerate(zip(E[f], Y[f])):
+                  if json.dumps(e, sort_keys=True) == json.dumps(y, sort_keys=True): ayni += 1; continue
+                  farkli += 1
+                  if y.get('halka_yontem') == 'w06_sablon' and e.get('hata') == 'halka bulunamadi' and f.endswith('_W06_GENEL.jpg') and j == 2:
+                      sab.append((f, y.get('sablon_fark'), y.get('kapsama'), (y.get('isimler') or {}).get('sapma'), (y.get('mesaj') or {}).get('sapma'), y.get('hata')))
+                  else: bad.append(f'{f} k{j + 1}')
+          print('OZDESLIK ayni', ayni, 'farkli', farkli, 'izinsiz fark', bad)
+          for x in sab: print('SABLON', x)
+          if bad: raise SystemExit(1)
+          EOF
+          head -c 4000 _w/o/W06_SABLON_OLC_JPEG.txt
+      - name: Drive (OFIS/GALERI_YENI_ALTIN/W06_YENI/OLC_<kosu>/)
+        if: ${{ always() }}
+        run: |
+          [ -d _w/o ] || exit 0
+          rclone copy _w/o "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/OLC_${GITHUB_RUN_ID}" -q
+          rclone lsf "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/OLC_${GITHUB_RUN_ID}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: gya_w06olc
+          path: _w/o/
+          retention-days: 7
+          if-no-files-found: ignore
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone _w/g
+
   kart78:
     # Serdar 29 Kas: 78 cift W02 / W03 / W05 (kart78.py cift; her cift ayri, biri DUR olsa digerleri surer) + ORTAK W04 (grup 0'da)
     needs: plan
@@ -808,7 +916,7 @@ jobs:
 
   ozet:
     needs: [plan, is, kart, noname, kart78, tani, olc]
-    if: ${{ always() && needs.plan.result == 'success' }}
+    if: ${{ always() && needs.plan.result == 'success' && inputs.mod != 'w06olc' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
