@@ -98,11 +98,14 @@ jobs:
         env:
           CIFTLER: ${{ matrix.ciftler }}
           HEDEF: ${{ inputs.hedef }}
-          ISIM1: ${{ inputs.isim1 }}
-          ISIM2: ${{ inputs.isim2 }}
-          MESAJ: ${{ inputs.mesaj }}
         run: |
+          # 5 Ara 2026 (Merkez KARARLAR_20261205_77 madde 5): isim / mesaj env'e KONMAZ (env log basliginda acik basilir); olay dosyasindan
+          # okunur, tek satir kapisi maskeden ONCE (cok satirda ilk satir disi loga duserdi), sonra maske (tam, BUYUK, >= 3 harfli kelimeler; set -f).
           set -uo pipefail
+          set -f
+          for k in isim1 isim2 mesaj; do v=$(jq -r ".inputs.$k // empty" "$GITHUB_EVENT_PATH"); case "$v" in *$'\n'*|*$'\r'*) echo "::error::$k tek satir olmali (deger basilmadi)"; exit 1;; esac; [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; }; done
+          set +f
+          ISIM1=$(jq -r '.inputs.isim1 // "Emily"' "$GITHUB_EVENT_PATH"); ISIM2=$(jq -r '.inputs.isim2 // "James"' "$GITHUB_EVENT_PATH"); MESAJ=$(jq -r '.inputs.mesaj // "My favorite place is with you"' "$GITHUB_EVENT_PATH")
           K=kupa_orchard/kod
           git fetch -q --depth 1 origin kupa-printful-sonuc
           T0=$(date +%s); N=$(echo $CIFTLER | wc -w); I=0; HATA=0
