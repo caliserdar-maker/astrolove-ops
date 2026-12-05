@@ -64,7 +64,7 @@ URETIM_KOSU = os.environ.get("URETIM_KOSU", "")                # verilirse SURE.
 
 
 def boyut_siniri(fmt):
-    """19 Kas Serdar karar 1: baski (BASKI_FORMATLAR: Print, Personalized Print) dosyasi < 100 MB (Printful JPEG/PNG siniri), dijital teslim < 20 MB (Etsy). Bilinmeyen = 20 MB."""
+    """19 Kas Serdar karar 1: baski (BASKI_FORMATLAR: Print, Personalized Print, Printed, Your Names) dosyasi < 100 MB (Printful JPEG/PNG siniri), dijital teslim < 20 MB (Etsy). Bilinmeyen = 20 MB."""
     return 100_000_000 if fmt in BASKI_FORMATLAR else 20_000_000
 
 

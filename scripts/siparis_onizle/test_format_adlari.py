@@ -8,8 +8,8 @@ Yeni Etsy Format adlari: "Digital, Your Names" = "Personalized Digital", "Printe
      "Digital, Your Names" bos isimle DUR (No Names dalina dusmez); PW + "Printed, Your Names" PASS, PW + "Digital, Your Names" DUR.
   C  siparis-yardimci.yml Girdi adimi (bash) + on denetim adimi: yeni adlar kabul, TESLIM_TUR eski adla ayni; bilinmeyen ad iki adimda da ret.
   D  kesit_olcum gercek main (alt surec): BEKLENEN_FORMAT + Etsy Format yeni ad -> girdi PASS, format sinifi eski adla ayni.
-  E  sahte_ornek_girdi: yeni ad -> KISISEL Format = yeni ad, Color / Size esdeger eski ad ucusundan; siparis_v2_girdi zinciri PASS.
-  M  mutasyonlar: yeni dijital adi No Names dalina baglama (B FAIL), baski adini dijital listeye tasima (A / D FAIL), yml case'te yeni adi
+  E  sahte_ornek_girdi: yeni ad Etsy verisinde (envanter fotografi) YOK -> cikis 1 (uydurma ad yok; inceleme YUKSEK 1); veride varsa PASS (sahte veri).
+  M  mutasyonlar: yeni dijital adi No Names dalina baglama (B FAIL), baski adini dijital listeye tasima (A FAIL), yml case'te yeni adi
      dijitale tasima (C FAIL), siparis_v2_girdi bilinmeyen ad kurali silinir (B FAIL).
 Kullanim: python3 scripts/siparis_onizle/test_format_adlari.py -> SONUC n/n PASS (cikis 1 = FAIL)"""
 import base64
@@ -89,9 +89,9 @@ def b_hatalari(betik=None):
     h = []
     for y, e in YENI.items():
         c1, i1, g1 = girdi_kos(y, y, betik=betik)
-        c0, i0, _ = girdi_kos(e, e, betik=betik)
-        if not (c1 == 0 and c0 == 0 and i1 is not None and i1 == i0):
-            h.append(f"{y}: yeni cikis {c1} eski {c0} istek ayni {i1 == i0} {g1}")
+        c0, i0, g0 = girdi_kos(e, e, betik=betik)
+        if not (c1 == 0 and c0 == 0 and i1 is not None and i1 == i0 and g1 == g0 and "isimler_dolu" in g1):
+            h.append(f"{y}: yeni cikis {c1} eski {c0} istek ayni {i1 == i0} GIRDI ayni {g1 == g0} {g1}")   # GIRDI esit: ayni kural seti (Personalized dali)
         elif base64.b64decode(json.loads(i1)["mesaj_b64"]).decode() != "Always-and-Forever Yours" or json.loads(i1)["isim1"] != "Milo":
             h.append(f"{y}: istek musteri girdisini tasimiyor")
         c, i, g = girdi_kos(y, e, betik=betik)
@@ -175,16 +175,20 @@ def main():
         g1, g0 = oz[y], oz[e]
         t(f"D kesit_olcum gercek main: {y} -> girdi PASS, format sinifi {g0.get('format')} (eski adla ayni)", g1.get("PASS") is True and g1.get("format_gecerli") is True
           and g1.get("format") == g0.get("format") and g0.get("format") in ("baski", "dijital"), f"{g1} | {g0}")
-    # E: sahte_ornek_girdi
+    # E: sahte_ornek_girdi (fail-closed: veride olmayan ad uydurulmaz)
+    veri = json.loads(S.VERI.read_text(encoding="utf-8"))
     for y, e in YENI.items():
-        k = TD / f"sahte_{len(SONUC)}.json"
-        rc = S.main(["CANCER_LEO", "8x10", "MIDNIGHT_BLUE", y, str(k)])
-        v = {x["ad"]: x["deger"] for x in json.loads(k.read_text())["kalemler"][0]["varyasyon"]} if rc == 0 else {}
-        eski = S.uclu_bul(json.loads(S.VERI.read_text(encoding="utf-8")), e, "MIDNIGHT_BLUE", "8x10")
+        var_ = S.uclu_bul(veri, y, "MIDNIGHT_BLUE", "8x10") is not None
+        rc = S.main(["CANCER_LEO", "8x10", "MIDNIGHT_BLUE", y, str(TD / "x.json")])
+        t(f"E sahte_ornek_girdi {y}: Etsy verisinde {'VAR -> cikis 0' if var_ else 'YOK -> cikis 1 (uydurma yok)'}", rc == (0 if var_ else 1), f"rc {rc}")
+        v2 = json.loads(json.dumps(veri)); u0 = S.uclu_bul(veri, e, "MIDNIGHT_BLUE", "8x10")
+        v2["aileler"]["poster"]["uclu"].append([y, u0[1], u0[2]])          # sahte veri: Etsy'de ad degismis gibi
+        (TD / "v2.json").write_text(json.dumps(v2), encoding="utf-8")
+        k = TD / "k2.json"
+        rc = S.main(["CANCER_LEO", "8x10", "MIDNIGHT_BLUE", y, str(k)], veri_yol=TD / "v2.json")
         r = subprocess.run([sys.executable, "-I", "-c", AGSIZ, str(B / "siparis_v2_girdi.py"), str(k), "CANCER_LEO", "8x10", "MIDNIGHT_BLUE", y, str(TD / "i.json")],
                            capture_output=True, text=True, timeout=60) if rc == 0 else None
-        t(f"E sahte_ornek_girdi {y}: Format yeni ad, Color / Size {e} ucusundan, siparis_v2_girdi zinciri PASS",
-          rc == 0 and eski and (v.get("Format"), v.get("Color"), v.get("Size")) == (y, eski[1], eski[2]) and r is not None and r.returncode == 0, f"{rc} {v}")
+        t(f"E sahte_ornek_girdi {y}: veride varsa (sahte veri) cikis 0 ve siparis_v2_girdi zinciri PASS", rc == 0 and r is not None and r.returncode == 0, f"{rc}")
     t("E sahte_ornek_girdi bilinmeyen ad -> cikis 1", S.main(["CANCER_LEO", "8x10", "MIDNIGHT_BLUE", "Printed, No Names", str(TD / "x.json")]) == 1)
     # M: mutasyonlar
     kop = TD / "kopya" / "scripts" / "siparis_onizle"; kop.mkdir(parents=True)
