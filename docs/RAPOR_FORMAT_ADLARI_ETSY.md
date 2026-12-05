@@ -12,7 +12,7 @@ Dosya:satır son kod commit'inden (`format_adlari.py`). Bu PR Etsy'ye yazan koş
 | `scripts/etsy/format_adlari.py` | kuru / pilot / toplu; fiyat_490.py ortak parçaları |
 | `.github/workflows/format-adlari.yml` | sipariş hattı girdisi (origin/main, 4 dosya), fiyat_490 durumu, Etsy kilidi, çıktı |
 | `data/pod/format_adlari_aciklama_esleme.json` | açıklama için elle yazılmış TAM satır / cümle eşlemesi |
-| `scripts/etsy/test_format_adlari.py` | 124 senaryo kontrolü + mutasyonlar (sayı §4) |
+| `scripts/etsy/test_format_adlari.py` | 124 senaryo kontrolü + 69 mutasyon (193/193 PASS) |
 | `scripts/etsy/test_format_adlari_akis.py` | yml kabuk adımları (64 kontrol) |
 | `scripts/etsy/testdata_format_hat/` | kapı test verisi: gerçek dosya kopyaları, main 9838964 ve PR #88 7530544 (`KAYNAK.txt`) |
 | `scripts/etsy/test_fiyat_490.py` | sahte Etsy: value_ids gönderilmeyen değere ad başına tek yeni kimlik |
@@ -32,7 +32,8 @@ Dosya:satır son kod commit'inden (`format_adlari.py`). Bu PR Etsy'ye yazan koş
   - `siparis-yardimci.yml` tek `case "$FMT" in` satırı (`_case_dallari`, `:237`): `*)` dışındaki her dal yalnız `TT=baski|dijital`.
   - Yazımda FAIL -> DUR, Etsy isteği yok (`:607`). **Ölçüm** (testdata, yerel): PR #88 7530544 dosyalarına karşı **PASS (0)**; bugünkü main
     9838964 dosyalarına karşı **FAIL (12 eksik)**: on_denetim BASKI / DIJITAL / FORMATLAR yok, kesit 4 liste eksiği, davranış 3 (yeni adlar
-    reddediliyor, PURE_WHITE), yml case 2.
+    reddediliyor, PURE_WHITE), yml case 2. **#88 main'e girdikten sonra (8418f1ed) güncel origin/main 984e4ed'nin dört dosyasına karşı PASS (0
+    eksik)**; dal bu main ile birleştirildi (2908f14; çakışma yok: #88'in `docs/RAPOR_FORMAT_ADLARI.md`'si ile bu dosya yan yana).
 - **Fiyat 490 kapısı** (`fiyat_kapisi`, `:268`): yazım yalnız Drive `OFIS/FIYAT_490/BITTI` 78/78 ve `YARIM` boşken (`:610`). Merkez bildirimi:
   fiyat toplu koşusu 47504599721 BITTI 78, YARIM 0 (GitHub koşu sonucu success).
 - **İlan kapıları** (`ilan_degerlendir`, `:447`): Format değerleri tam eski küme, eski ad tek value_ids, tek property_id, ürün sayısı 210, state
@@ -61,7 +62,8 @@ Dosya:satır son kod commit'inden (`format_adlari.py`). Bu PR Etsy'ye yazan koş
 
 ## 4. Testler
 
-- `test_format_adlari.py`: 124 senaryo kontrolü + mutasyonlar, hepsi PASS (yerel; tam sayı push öncesi koşuda: §7).
+- `test_format_adlari.py`: 193/193 PASS (124 senaryo kontrolü + 69 mutasyon, hepsi yakalandı; yerel, ~12 dk). Birleştirmeden sonra
+  mutasyonsuz 124/124, `test_fiyat_490.py` 82/82, akış testleri, test_workflows ve test_ai_beyan PASS.
 - Kapı testleri gerçek dosyalarla (PR #88 PASS, main FAIL) ve onların tek satırlık bozulmuş kopyalarıyla (sabit eski listeyle denetle,
   PURE_WHITE sabit liste, `import *`, `global`, göreli import, girdi kendi FORMATLAR'ı, format_bilinen kaynaksız, eski adı reddeden dal).
 - Açıklama testleri ölçülen canlı satırlarla (eşleme dosyasından bağımsız sabitler) ve beklenen sonuç elle yazılmış metinle.
@@ -70,7 +72,7 @@ Dosya:satır son kod commit'inden (`format_adlari.py`). Bu PR Etsy'ye yazan koş
 
 ## 5. Merkez'in koşturacağı sıra
 
-Ön koşul: #88 main'de (yoksa yazım kapıda reddedilir). Sonra:
+Ön koşul: #88 main'de (sağlandı, 8418f1ed; kapı güncel main'e karşı PASS). Sonra:
 1. **Kuru**: `kuru=true`. RAPOR'da `YAZIMA HAZIR: EVET`, 78 HAZIR beklenir; `BAGLAM.csv` ve `ACIKLAMA_FARK.txt` dosyaları Merkez göz kontrolü;
    eşlemede olmayan bağlam varsa eşleme genişletilir (ayrı commit), kuru yeniden.
 2. **Pilot**: `kuru=false`, `confirm=FORMAT_ADLARI`, `plan_damga`, `tek_ilan`; canlı sayfa kontrolü (menüde 3 ad, yinelenen seçenek yok).
