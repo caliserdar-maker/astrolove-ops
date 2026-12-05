@@ -6,17 +6,20 @@ Yol -> gizli Drive cikti klasoru (yollarin kendi yazdigi yer; tek kaynak YOLLAR)
   siparis_v2   gdrive:ASTROLOVE/SIPARIS/<r>/V2_<kosu>/          (yalniz TUM kapilar PASS ise AstroLoveArt_*; FAIL'de yalniz JSON)
   giris yeni   ...SIPARIS_ISIM/GPT/AstroLoveArt_<r>/ SURE.json   (kosu no; KAPI_RC=0 ise AstroLoveArt_*)
   giris eski   gdrive:ASTROLOVE/TEMP/SIPARIS_ISIM/DIJITAL/<r>/   (OZET.json gecti=true ise AstroLoveArt_*)
-Bitis: (1) klasordeki kosu no (V2_<id> / SURE.json kosu) bu kosudan BUYUK ve GitHub'da completed -> sonuc; (2) yedek: hedef is
-akislarinda T0'dan sonra olusan TUM kosular completed (kendi kosumuz da onlarin icinde) ve cikti yok -> 'cikti yok' (FAIL, erken);
-eski yolda ayrica OZET.json + iki ardisik ayni listeleme; (3) AZAMI_DK -> 'yarim' (tara yeniden dener, en fazla 2 deneme).
-PASS sarti: yolun kendi PASS'i + teslim dosyasi var + boyut siniri (baski 100 MB, dijital 20 MB; KARARLAR / kesit_olcum ile ayni ya da
-daha siki: CI / WP eski yolunda dijital sinir burada ILK KEZ denetlenir).
+Bitis: (1) siparis_v2 / yeni yol: klasordeki kosu no (V2_<id> / SURE.json kosu) bu kosudan BUYUK ve GitHub'da completed -> sonuc;
+eski yol: OZET.json (T0 sonrasi) + iki ardisik ayni listeleme (Drive yuklemesi nesne basina atomik) -> OZET gecti. (2) yedek: hedef is
+akislarinda T0'dan sonra olusan TUM kosular completed ve cikti yok -> 'cikti yok' (FAIL, erken). (3) AZAMI_DK (190 > en uzun uretim isi
+180 dk) -> 'zaman_asimi' (son durum: otomatik yeniden deneme YOK; uretim hala suruyor olabilir, cift uretim riski). GitHub API hatasi
+turu atlatir, kosuyu dusurmez.
+PASS sarti: yolun kendi PASS'i + teslim dosyasi AstroLoveArt_*_<OLCU>.jpg var + boyut siniri (baski 100 MB, dijital 20 MB; KARARLAR /
+kesit_olcum ile ayni ya da daha siki: CI / WP eski yolunda dijital sinir burada ILK KEZ denetlenir).
+Durum yazimi oku-sonra-yaz: baska kosunun 'uretimde' sahipligi ezilmez, deneme sayaci azalmaz.
 Yazilan (gizli Drive): OFIS/SIPARIS_LINKLER.csv (etiket = receipt ya da TEST <no>, renk, olcu, teslim, sonuc, sure, ozel Drive linkleri),
 OFIS/SIPARIS_HAT_OLCUM.csv (isim / mesaj / receipt YOK; merkez_not'ta opak iz), ASTROLOVE/SIPARIS/OTOMATIK_DURUM/<iz>.json.
 Link: https://drive.google.com/file/d/<ID>/view (paylasim ACILMAZ; dosya gizli kalir, paylasim / gonderim Serdar'da).
 Ortam: R (receipt, maskeli), IZ, YOL, ALT (yeni | eski; yalniz giris), RENK, OLCU, TESLIM, CIFT, TUR (etsy | degisken), ETIKET, T0 (epoch),
-GITHUB_RUN_ID, GH_TOKEN, GITHUB_REPOSITORY, (GITHUB_API_URL), (AZAMI_DK=90), (ARALIK_SN=45).
-Cikis: 0 PASS, 1 FAIL / cikti yok, 3 yarim (zaman asimi)."""
+GITHUB_RUN_ID, GH_TOKEN, GITHUB_REPOSITORY, (GITHUB_API_URL), (AZAMI_DK=190), (ARALIK_SN=45).
+Cikis: 0 PASS, 1 FAIL / cikti yok / belirsiz, 3 zaman asimi."""
 import calendar
 import fnmatch
 import json
@@ -35,15 +38,24 @@ LINKLER = "gdrive:OFIS/SIPARIS_LINKLER.csv"
 OLCUM = "gdrive:OFIS/SIPARIS_HAT_OLCUM.csv"
 DURUM = "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM"
 IS_AKISI = {"siparis_v2": ["siparis-yardimci.yml"], "yeni": ["siparis-giris.yml"], "eski": ["siparis-giris.yml", "siparis-dijital.yml"]}
-GH_ISTEK = {"n": 0}
+GH_ISTEK = {"n": 0, "hata": 0}
+AZAMI_DK = 190     # siparis-dijital en uzun is 180 dk (wp): bekleme her uretim isinden uzun (inceleme YUKSEK 2: bekleme biterken uretim surmesin)
 
 
 def gh(yol):
+    """GitHub API GET. Hata (HTTP / ag / zaman asimi / bozuk yanit) -> None; cagiran turu atlar (inceleme ORTA 5: traceback ile durum
+    yazilmadan dusme YOK). Ardisik hata sayisi GH_ISTEK['hata']."""
     GH_ISTEK["n"] += 1
     u = os.environ.get("GITHUB_API_URL", "https://api.github.com") + yol
     q = urllib.request.Request(u, headers={"Authorization": f"Bearer {os.environ.get('GH_TOKEN', '')}", "Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(q, timeout=30) as y:
-        return json.loads(y.read().decode())
+    try:
+        with urllib.request.urlopen(q, timeout=30) as y:
+            j = json.loads(y.read().decode())
+        GH_ISTEK["hata"] = 0
+        return j
+    except Exception:   # noqa: BLE001
+        GH_ISTEK["hata"] = GH_ISTEK.get("hata", 0) + 1
+        return None
 
 
 def lsjson(uzak, *ek):
@@ -84,6 +96,8 @@ def btime(f):
 
 def kosu_durumu(kid):
     k = gh(f"/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{kid}")
+    if not isinstance(k, dict):
+        return None, None, None, None                              # API hatasi: bu tur karar yok
     return k.get("status"), k.get("conclusion"), os.path.basename(str(k.get("path") or "")), zaman(k.get("updated_at"))
 
 
@@ -93,6 +107,8 @@ def hepsi_bitti(dosyalar, t0):
     var, bitti, giris_ok, dij = False, True, False, False
     for f in dosyalar:
         j = gh(f"/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/{f}/runs?event=workflow_dispatch&created=%3E%3D{iso}&per_page=50")
+        if not isinstance(j, dict):
+            return False, False, False, False                      # API hatasi: "bitti" sayilmaz (temkinli: beklemeye devam)
         for k in j.get("workflow_runs") or []:
             if int(k.get("id") or 0) <= int(os.environ["GITHUB_RUN_ID"]):
                 continue
@@ -104,9 +120,11 @@ def hepsi_bitti(dosyalar, t0):
 
 
 def teslim_dosyalari(liste, olcu, t0):
+    """Musteri teslim dosyasi: AstroLoveArt_*_<OLCU>.jpg (uc yolun ortak adi: siparis_v2 kesit_olcum T11, db_pw_uret.py:129, surucu.py tek
+    JPG). Ana kopya (7200x10800 q100, adsiz olcu) ve _2000 / _Preview teslim DEGIL (inceleme YUKSEK 1: boyut kapisi ana kopyaya takiliyordu)."""
     out = []
     for f in liste:
-        if f.get("IsDir") or not fnmatch.fnmatch(f.get("Name", ""), "AstroLoveArt_*"):
+        if f.get("IsDir") or not fnmatch.fnmatch(f.get("Name", ""), f"AstroLoveArt_*_{olcu}.jpg"):
             continue
         if f["Name"].startswith("YALNIZ_KONTROL_") or zaman(f.get("ModTime")) < t0 - 5:
             continue
@@ -117,7 +135,7 @@ def teslim_dosyalari(liste, olcu, t0):
 def bekle(e):
     yol, alt, r, t0, olcu = e["YOL"], e.get("ALT", ""), e["R"], float(e["T0"]), e["OLCU"]
     benim = int(e["GITHUB_RUN_ID"])
-    azami, aralik = float(e.get("AZAMI_DK") or 90) * 60, float(e.get("ARALIK_SN") or 45)
+    azami, aralik = float(e.get("AZAMI_DK") or AZAMI_DK) * 60, float(e.get("ARALIK_SN") or 45)
     kok = klasor(yol, alt, r)
     akis = IS_AKISI[yol if yol == "siparis_v2" else alt]
     onceki, cikti_yok_say = None, 0
@@ -139,15 +157,17 @@ def bekle(e):
             oz = [f for f in dosyalar if f.get("Name") == "OZET.json" and zaman(f.get("ModTime")) >= t0 - 5]
             if oz:
                 imza = sorted((f.get("Name"), f.get("Size")) for f in dosyalar)
-                if imza == onceki:
-                    var, bitti, _, _ = hepsi_bitti(akis, t0)
-                    if bitti:
-                        o = oku_json(f"{kok}/OZET.json") or {}
+                if imza == onceki:                                 # Drive yuklemesi nesne basina atomik: iki ardisik ayni liste = yazim bitti
+                    o = oku_json(f"{kok}/OZET.json")               # (inceleme YUKSEK 3: ilgisiz kosularin bitmesi BEKLENMEZ)
+                    if isinstance(o, dict):
                         return sonuc(e, o.get("gecti") is True, teslim_dosyalari(dosyalar, olcu, t0), None, gozlem,
                                      "" if o.get("gecti") is True else "OZET gecti != true")
                 onceki = imza
         if kid:
             st, conc, yolad, bit = kosu_durumu(kid)
+            if st is None:
+                time.sleep(aralik)
+                continue
             if yolad not in akis:
                 return sonuc(e, False, [], kid, gozlem, f"cikti klasorundeki kosu beklenen is akisi degil ({yolad})")
             if st == "completed":
@@ -166,7 +186,8 @@ def bekle(e):
             else:
                 cikti_yok_say = 0
         time.sleep(aralik)
-    return sonuc(e, None, [], None, time.time(), f"zaman asimi {int(azami // 60)} dk: yarim")
+    return sonuc(e, None, [], None, time.time(), f"zaman asimi {int(azami // 60)} dk (uretim kosusu bitmedi; otomatik yeniden deneme YOK, Merkez)",
+                 durum_ad="zaman_asimi")
 
 
 def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None):
@@ -177,11 +198,11 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None):
     buyuk = [f for f in asil if int(f.get("Size") or 0) > BOYUT_SINIRI.get(teslim, min(BOYUT_SINIRI.values()))]
     if gecti and buyuk:
         gecti, neden = False, f"{teslim} boyut siniri asildi ({len(buyuk)} dosya > {BOYUT_SINIRI[teslim] // 1_000_000} MB)"
-    durum = durum_ad or ("tamam" if gecti else ("yarim" if gecti is None else "fail"))
+    durum = durum_ad or ("tamam" if gecti else "fail")
     drive_t = min((btime(f) or zaman(f.get("ModTime")) for f in asil), default=None) if asil else None
     son = bitis or time.time()
     linkler = " ".join(f"https://drive.google.com/file/d/{f['ID']}/view" for f in asil if f.get("ID")) if gecti else ""
-    sonuc_ad = "PASS" if gecti else ("YARIM" if gecti is None else ("BELIRSIZ: Serdar degisken yazsin" if durum_ad == "belirsiz" else "FAIL"))
+    sonuc_ad = {"belirsiz": "BELIRSIZ: Serdar degisken yazsin", "zaman_asimi": "ZAMAN ASIMI"}.get(durum_ad or "", "PASS" if gecti else "FAIL")
     kosu = f"{e['GITHUB_RUN_ID']} / {kid or '?'}"
     yol_ad = e["YOL"] if e["YOL"] in ("siparis_v2", "-") else f"siparis-giris {e.get('ALT', '')}"
     tmp = Path(e.get("RUNNER_TEMP") or "/tmp") / "bekle_csv"
@@ -196,10 +217,7 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None):
         kosu_bitis_utc=time.strftime("%H:%M:%S", time.gmtime(son)), uretim_sure=sure(drive_t - t0) if drive_t else "",
         toplam_kosu_sure=sure(son - t0), sonuc=sonuc_ad + ("" if gecti else f" ({neden})"), ucretli_api="yok",
         merkez_not=f"otomatik; iz={e.get('IZ', '')}; gh_istek={GH_ISTEK['n']}; drive_zaman={'btime' if asil and btime(asil[0]) else 'gozlem'}"), tmp)
-    d = tmp / "durum.json"
-    d.write_text(json.dumps(dict(durum=durum, deneme=int(e.get("DENEME") or 1), zaman=utc(), zaman_epoch=time.time(), kaynak=e.get("TUR", ""),
-                                 sonuc=sonuc_ad, neden=neden)), encoding="utf-8")
-    ok3 = subprocess.run(["rclone", "copyto", str(d), f"{DURUM}/{e['IZ']}.json"], capture_output=True).returncode == 0 if e.get("IZ") else True
+    ok3 = durum_yaz(e, durum, sonuc_ad, neden, tmp) if e.get("IZ") else True
     print("SONUC", json.dumps(dict(sonuc=sonuc_ad, neden=neden, teslim_dosya=len(asil), sure_sn=int((drive_t or son) - t0),
                                    link_yazildi=ok1, olcum_yazildi=ok2, durum_yazildi=ok3, gh_istek=GH_ISTEK["n"]), ensure_ascii=False), flush=True)
     s = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -211,6 +229,33 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None):
         print("::error::link / olcum / durum yazimi FAIL (Drive)")
         return 1
     return 0 if gecti else (3 if gecti is None else 1)
+
+
+def durum_yaz(e, durum, sonuc_ad, neden, tmp):
+    """Oku-sonra-yaz (inceleme YUKSEK 2 / ORTA 6): Drive'daki durum baska bir kosunun 'uretimde' sahipligindeyse EZILMEZ; deneme = max(bu kosu,
+    Drive'daki); Drive durumu var ama okunamazsa deneme = AZAMI (2; tara yeniden denemez). -> True yazildi / atlandi, False hata."""
+    u = f"{DURUM}/{e['IZ']}.json"
+    deneme, onceki = int(e.get("DENEME") or 1), None
+    r = subprocess.run(["rclone", "cat", u], capture_output=True, text=True)
+    if r.returncode == 0:
+        try:
+            onceki = json.loads(r.stdout)
+        except ValueError:
+            onceki = {"deneme": 2}
+    else:
+        var = __import__("ortak").uzak_var(u)
+        if var is None or var:
+            onceki = {"deneme": 2}
+    if isinstance(onceki, dict):
+        if onceki.get("durum") == "uretimde" and str(onceki.get("kosu", "")) not in ("", str(e["GITHUB_RUN_ID"])):
+            print("DURUM baska kosunun sahipliginde: ezilmedi (link / olcum satiri yazildi)")
+            return True
+        deneme = max(deneme, int(onceki.get("deneme") or 0))
+    tmp.mkdir(parents=True, exist_ok=True)
+    d = tmp / "durum.json"
+    d.write_text(json.dumps(dict(durum=durum, deneme=deneme, kosu=str(e["GITHUB_RUN_ID"]), zaman=utc(), zaman_epoch=time.time(),
+                                 kaynak=e.get("TUR", ""), sonuc=sonuc_ad, neden=neden)), encoding="utf-8")
+    return subprocess.run(["rclone", "copyto", str(d), u], capture_output=True).returncode == 0
 
 
 def belirsiz(e):

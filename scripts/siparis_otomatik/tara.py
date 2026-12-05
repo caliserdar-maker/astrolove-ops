@@ -9,9 +9,11 @@ Her receipt ONCE maskelenir. Yalniz 78 poster ilani (data/pod/pod78_ids.csv) ice
 Cift islem / yarim kalma (gizli Drive durum klasoru, her siparis icin <iz>.json; iz = opak HMAC, receipt dosya adinda YOK):
   yok                       -> yeni: tetikle (deneme 1)
   tamam | belirsiz | fail   -> atla (son durum; belirsiz = Serdar degisken yazar, fail = kapi FAIL, Merkez)
-  tetiklendi, yas < YARIM_DK -> atla (suruyor)
-  tetiklendi | yarim, deneme < AZAMI_DENEME, yas >= YARIM_DK (yarim icin yas sarti yok) -> yeniden tetikle (deneme + 1)
-  tetiklendi | yarim, deneme >= AZAMI_DENEME -> 'fail' yazilir (yarim, deneme bitti), kosu kirmizi
+  zaman_asimi               -> atla (uretim suruyor olabilir; Merkez)
+  tetiklendi | uretimde, yas < YARIM_DK (240) -> atla (suruyor)
+  tetiklendi | uretimde | yarim, deneme < AZAMI_DENEME, yas >= YARIM_DK (yarim icin yas sarti yok) -> yeniden tetikle (deneme + 1);
+      ANCAK uretim is akislarinda aktif kosu varsa (GitHub API; hata = var) bu tur ertelenir
+  tetiklendi | uretimde | yarim, deneme >= AZAMI_DENEME -> 'fail' yazilir (yarim, deneme bitti), kosu kirmizi
 Kota kapisi (CLAUDE.md KOTA SINIRI 10, "tahmini istek + 10"): ilk sayfadan sonra her sonraki sayfa isteginden ONCE kalan >= kalan sayfa
 sayisi + 10; degilse DUR (cikis 3). Istemci her istekten once sert taban 10'u ayrica uygular.
 Cikti (OUT, umask 077; yalniz runner): tetikle.tsv (receipt<TAB>iz<TAB>deneme), <iz>/KISISEL.json, durum_yaz/<iz>.json, OZET.json
@@ -29,7 +31,8 @@ sys.path.insert(0, str(KOK / "scripts" / "etsy"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from ortak import iz, maske, utc  # noqa: E402
 
-YARIM_DK = 120                     # tetiklenen kosu bu surede sonuc yazmadiysa yarim sayilir (bekle.py azami 90 dk + kuyruk payi)
+YARIM_DK = 240                     # tetiklenen / uretimdeki kosu bu surede sonuc yazmadiysa yarim (giris kosusu en fazla 210 dk + kuyruk payi)
+URETIM_AKISLARI = {"siparis-otomatik.yml", "siparis-yardimci.yml", "siparis-giris.yml", "siparis-dijital.yml"}
 AZAMI_DENEME = 2                   # CLAUDE.md "en fazla 2 deneme"
 SAYFA = 100
 
@@ -44,12 +47,12 @@ def karar_ver(durum, simdi):
     if not durum:
         return "tetikle", 1
     d, n = durum.get("durum"), int(durum.get("deneme") or 0)
-    if d in ("tamam", "belirsiz", "fail"):
-        return "atla", n
-    if d not in ("tetiklendi", "yarim"):
+    if d in ("tamam", "belirsiz", "fail", "zaman_asimi"):
+        return "atla", n                                          # zaman_asimi: uretim suruyor olabilir, otomatik yeniden deneme YOK
+    if d not in ("tetiklendi", "uretimde", "yarim"):
         return "atla", n                                          # bilinmeyen durum: dokunma (temkinli)
     yas = (simdi - float(durum.get("zaman_epoch") or 0)) / 60
-    if d == "tetiklendi" and yas < YARIM_DK:
+    if d in ("tetiklendi", "uretimde") and yas < YARIM_DK:
         return "atla", n
     if n >= AZAMI_DENEME:
         return "fail", n
@@ -77,11 +80,29 @@ def oku(api, shop, baslangic):
             return out
 
 
-def isle(receiptler, durum_dizini, out, simdi, posterler):
+def aktif_uretim_var():
+    """Yeniden denemeden ONCE (inceleme YUKSEK 2): uretim is akislarinda aktif (queued / in_progress) kosu var mi. API hatasi = var (temkinli:
+    yeniden deneme bu tur ertelenir)."""
+    import urllib.request
+    for st in ("in_progress", "queued"):
+        u = f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs?status={st}&per_page=100"
+        q = urllib.request.Request(u, headers={"Authorization": f"Bearer {os.environ.get('GH_TOKEN', '')}", "Accept": "application/vnd.github+json"})
+        try:
+            with urllib.request.urlopen(q, timeout=30) as y:
+                j = json.loads(y.read().decode())
+        except Exception:   # noqa: BLE001
+            return True
+        if any(os.path.basename(str(k.get("path") or "")) in URETIM_AKISLARI for k in j.get("workflow_runs") or []):
+            return True
+    return False
+
+
+def isle(receiptler, durum_dizini, out, simdi, posterler, aktif=aktif_uretim_var):
     from siparis_kisisel import ozet
     out = pathlib.Path(out)
     (out / "durum_yaz").mkdir(parents=True, exist_ok=True)
-    say = dict(okunan=len(receiptler), poster_degil=0, atla=0, tetikle=0, fail=0, izsiz=0)
+    say = dict(okunan=len(receiptler), poster_degil=0, atla=0, tetikle=0, fail=0, izsiz=0, ertele=0)
+    aktif_bel = []
     satir = []
     for rc in receiptler:
         r = str(rc.get("receipt_id") or "")
@@ -104,6 +125,12 @@ def isle(receiptler, durum_dizini, out, simdi, posterler):
             (out / "durum_yaz" / f"{i}.json").write_text(json.dumps(dict(durum="fail", deneme=n, zaman=utc(simdi), zaman_epoch=simdi,
                                                                          sebep="yarim kaldi, deneme bitti (Merkez)")), encoding="utf-8")
             continue
+        if durum and n > 1:                                       # yeniden deneme: aktif uretim varken YOK (eszamanli cift uretim riski)
+            if not aktif_bel:
+                aktif_bel.append(bool(aktif()))
+            if aktif_bel[0]:
+                say["ertele"] += 1
+                continue
         say["tetikle"] += 1
         (out / i).mkdir(exist_ok=True)
         (out / i / "KISISEL.json").write_text(json.dumps(o, ensure_ascii=False, indent=1), encoding="utf-8")

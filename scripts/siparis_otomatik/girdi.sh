@@ -40,10 +40,8 @@ fi
 IZ=$(R="$R" python3 -c 'import sys;sys.path.insert(0,sys.argv[1]);import os,ortak;print(ortak.iz(os.environ["R"]))' "$S")
 [ -n "$IZ" ] || { echo "::error::SIPARIS_IZ_ANAHTARI yok: durum / cift islem izi kurulamaz"; exit 1; }
 printf %s "$IZ" > "$G/IZ"
-# deneme: taramanin bu siparis icin yazdigi durum (tetiklendi, deneme N); yoksa 1 (form / elle kosu). Okuma hatasi -> 1 (yalniz sayac).
-DN=$(rclone cat "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM/$IZ.json" 2>/dev/null | jq -r 'if .durum == "tetiklendi" then (.deneme // 1) else 1 end' 2>/dev/null || true)
-[[ "$DN" =~ ^[0-9]+$ ]] || DN=1
-echo "DENEME=$DN" >> "$GITHUB_ENV"
+# Sahiplenme (inceleme ORTA 4): ayni siparisi ayni anda iki kosu uretmez; DENEME GITHUB_ENV'e (fail-closed durum okumasi)
+python3 "$S/sahiplen.py" "$K" "$IZ"
 KRC=0
 if [ "$DRC" = "0" ]; then "$PY" "$S/otomatik_girdi.py" karar "$G/KISISEL.json" "$R" "$G/karar.json" "$G/istek.json" || KRC=$?; else KRC=2; fi
 if [ "$KRC" != "0" ]; then

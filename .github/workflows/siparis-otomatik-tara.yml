@@ -7,6 +7,7 @@ name: siparis-otomatik-tara
 #   kota kapisi "tahmini + 10") -> token geri yaz -> her yeni / yarim siparis: KISISEL.json gizli OKUMA klasorune, durum <iz>.json, sonra
 #   siparis-otomatik.yml kaynak=etsy tetiklenir -> kota satiri (kosu basina istek + gunluk toplam) ASTROLOVE/SIPARIS/OTOMATIK_KOTA.csv.
 # Kilit kisa tutulur (CLAUDE.md KILIT SURESI): uretim / bekleme bu kosuda YOK (siparis-otomatik ayri kosu, Etsy kilidi kumesinde degil).
+#   Durum yazimi + tetikleme kilit ICINDE kalir (iki tarama ayni siparisi tetiklemesin); kota satiri beklemesiz.
 # Gizlilik: receipt'ler tara.py'de ILK is maskelenir; loga yalniz sayilar.
 on:
   schedule:
@@ -71,7 +72,7 @@ jobs:
           L=$(rclone lsf "gdrive:ASTROLOVE/SIPARIS" --dirs-only) || { echo "::error::SIPARIS klasoru okunamadi: durum bilinmiyor, DUR"; exit 1; }
           if grep -qx 'OTOMATIK_DURUM/' <<< "$L"; then
             rclone copy "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM" _durum --include "*.json" -q
-            U=$(rclone lsf "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM" --files-only --include "*.json" | wc -l); Y=$(find _durum -name '*.json' | wc -l)
+            U=$(rclone lsf "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM" --files-only --include "*.json" | sort -u | wc -l); Y=$(find _durum -name '*.json' | wc -l)   # sort -u: Drive'da ayni adli iki dosya kalici DUR vermesin
             [ "$U" = "$Y" ] || { echo "::error::durum eksik indi ($Y / $U): DUR (cift uretim riski)"; exit 1; }
             echo "durum dosyasi: $Y"
           else echo "durum klasoru yok: ilk kosu"; fi
@@ -84,6 +85,7 @@ jobs:
           ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
           TOKEN_FILE: _work/ETSY_TOKEN.json
           SIPARIS_IZ_ANAHTARI: ${{ secrets.SIPARIS_IZ_ANAHTARI }}
+          GH_TOKEN: ${{ github.token }}                                   # yeniden denemeden once aktif uretim kosusu denetimi
           BASLANGIC: ${{ vars.SIPARIS_OTOMATIK_BASLANGIC }}
           OLAY: ${{ github.event_name }}
           KURU_G: ${{ inputs.kuru }}
@@ -106,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           [ -s _out/OZET.json ] || { echo "OZET yok (tara kosmadi)"; exit 0; }
-          python3 scripts/siparis_otomatik/kota_yaz.py _out/OZET.json
+          CSV_DOGRULA_SN=0 python3 scripts/siparis_otomatik/kota_yaz.py _out/OZET.json   # tara kosulari kilitle sirali: es zamanli yazar yok, 20 sn bekleme kilidi uzatmasin
       - name: Sonuc
         if: ${{ steps.kilit.outputs.atla != 'true' }}
         env: {RC: "${{ steps.tara.outputs.rc }}"}

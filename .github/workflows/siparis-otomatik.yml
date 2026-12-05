@@ -33,11 +33,12 @@ permissions:
 jobs:
   uret:
     runs-on: ubuntu-24.04
-    timeout-minutes: 110   # bekle.py azami 90 dk + kurulum
+    timeout-minutes: 210   # bekle.py azami 190 dk (> siparis-dijital en uzun is 180 dk) + kurulum
     steps:
       - name: Girdi kapisi + maske (ILK adim; checkout ve Drive'dan ONCE)
         env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
         run: |
+          jq -re '(.inputs.receipt // "") | test("^[0-9]*$")' "$GITHUB_EVENT_PATH" > /dev/null || { echo "::error::siparis no yalniz rakam (deger basilmadi; cok satir reddedilir)"; exit 1; }
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
           set -euo pipefail
           set -f                                                       # maske dongusunde glob genislemesi YOK (#92 DUSUK)
@@ -88,8 +89,8 @@ jobs:
           printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
           if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
             grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
-      - name: Girdi + karar (isim / mesaj yalniz runner'da; deger basilmaz)
-        env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+      - name: Girdi + sahiplenme + karar (isim / mesaj yalniz runner'da; deger basilmaz)
+        env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}", GH_TOKEN: "${{ github.token }}"}
         run: |
           RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
           set -euo pipefail
