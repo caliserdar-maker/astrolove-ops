@@ -31,10 +31,11 @@ ESIK_TON = 8.0          # 21 Kas (GOREV SIPARIS_HATTI_DIJITAL 2): tum goruntu ka
                         # altininda R - G > 60 olan piksel cok (olculdu: altinin yaklasik yarisi); olcum (sahte MB 11x14 onizleme): altin
                         # tonu p0.01 13.98, R - G > 60 olan altinda en dusuk 10.5; ton < 8 temiz goruntude 0 piksel, gomulu kirmizi noktalarin hepsi
                         # (1x1 dahil, altina degen dahil) yakalanir. Turuncu-kirmizi (ton >= 8) altindan ayrilamaz: kor alan (raporda).
-FORMATLAR = ("Digital File", "Print", "Digital, No Names", "Personalized Print", "Personalized Digital")   # 4 Ara: Personalized Print = baski (Serdar);
-#   4 Ara gece (Siparis-Hatti-Tamamlama D1): canli Etsy Format "Personalized Digital" (envanter-oku mod=hat, 78 ilan) = dijital teslim (Digital File ile ayni kurallar)
-BASKI_FORMATLAR = ("Print", "Personalized Print")              # 100 MB siniri + kirmizi nokta baski kurali
-DIJITAL_FORMATLAR = ("Digital File", "Digital, No Names", "Personalized Digital")   # 2 Ara: No Names dijital teslim (20 MB, kirmizi nokta dijital kurali); 4 Ara gece: Personalized Digital
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from siparis_v2_on_denetim import BASKI as BASKI_FORMATLAR, DIJITAL as DIJITAL_FORMATLAR, FORMATLAR  # noqa: E402,F401
+# 5 Ara 2026 (KARARLAR_20261205_21): format adlari TEK KAYNAK siparis_v2_on_denetim.py. Gecmis: 4 Ara Personalized Print = baski (Serdar);
+#   4 Ara gece canli Etsy Format "Personalized Digital" = dijital teslim; 2 Ara No Names dijital teslim (20 MB, kirmizi nokta dijital kurali).
+#   Yeni adlar "Digital, Your Names" (= Personalized Digital) ve "Printed, Your Names" (= Personalized Print) eklendi, eski adlar duruyor.
 NONAME_FMT = "Digital, No Names"
 NONAME_MESAJ = "Two Signs, One Story"                           # siparis_v2_girdi.NONAME_MESAJ ile ayni (test esitligi denetler)
 LR_ALANLAR = ("Left name", "Right name")                        # 4 Ara envanter: ayni burclu 12 ilanin isim alanlari (pod_listing_create.py:232)
@@ -63,7 +64,7 @@ URETIM_KOSU = os.environ.get("URETIM_KOSU", "")                # verilirse SURE.
 
 
 def boyut_siniri(fmt):
-    """19 Kas Serdar karar 1: baski (BASKI_FORMATLAR: Print, Personalized Print) dosyasi < 100 MB (Printful JPEG/PNG siniri), dijital teslim < 20 MB (Etsy). Bilinmeyen = 20 MB."""
+    """19 Kas Serdar karar 1: baski (BASKI_FORMATLAR: Print, Personalized Print, Printed, Your Names) dosyasi < 100 MB (Printful JPEG/PNG siniri), dijital teslim < 20 MB (Etsy). Bilinmeyen = 20 MB."""
     return 100_000_000 if fmt in BASKI_FORMATLAR else 20_000_000
 
 
@@ -335,7 +336,7 @@ def main():
                        **(dict(isim1_ayni=s["isim1"].strip() == v.get(A1, "").strip() != "",
                                isim2_ayni=s["isim2"].strip() == v.get(A2, "").strip() != "",
                                mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "",
-                               **({"ilan_cift": bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}"} if b1 == b2 else {}))
+                               ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}")   # 5 Ara R-O4-1: TUM ciftlerde
                           if BEKLENEN_FORMAT != NONAME_FMT else          # 2 Ara No Names: Etsy alanlari bos, uretim = burc adlari + standart mesaj
                           dict(isim1_ayni=s["isim1"] == b1 and not v.get(A1, "").strip(),
                                isim2_ayni=s["isim2"] == b2 and not v.get(A2, "").strip(),

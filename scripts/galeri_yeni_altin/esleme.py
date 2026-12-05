@@ -1,4 +1,4 @@
-"""W06-W09 yeni altin galeri: ilan -> Drive dosyasi esleme CSV'si (Merkez 29 Kas, Serdar "evet"; Merkez Chrome yuklemesi icin).
+"""W06-W09 (+ W03 / W10 / W11, 5 Ara) yeni altin galeri: ilan -> Drive dosyasi esleme CSV'si (Merkez 29 Kas, Serdar "evet"; Merkez Chrome yuklemesi icin).
 ETSY YOK. Drive SALT OKUMA: gdrive:OFIS/GALERI_YENI_ALTIN/<CIFT>/<kosu>/yeni/<CIFT>_<KART>_YENI_TUM_ALTIN.jpg.
 Girdi --kaynak (cift, kart, kosu, durum, not; data/galeri_yeni_altin/esleme_kaynak.csv; durum YUKLEME_YOK = dosya aranmaz, satir bilgi icin) + --ids (data/pod/pod78_ids.csv: listing_id, cift).
 Her dosya: rclone lsjson (ad, boyut, Drive ID) + rclone copyto ile indirilip sha256 YEREL hesaplanir (Drive hash alanina guvenilmez);
@@ -9,7 +9,7 @@ Kullanim: python esleme.py --kaynak K.csv --ids IDS.csv --cikti DIR
 import argparse, csv, hashlib, json, os, subprocess, sys
 from PIL import Image
 
-RANK = {'W06_GENEL': 6, 'W07_MB': 7, 'W08_DB': 8, 'W09_PW': 9}
+RANK = {'W03_KISISEL': 3, 'W06_GENEL': 6, 'W07_MB': 7, 'W08_DB': 8, 'W09_PW': 9, 'W10_WP': 10, 'W11_CI': 11}   # W03 / W10 / W11: Merkez 5 Ara KARARLAR_20261205_22 (eski altin 8 ilan)
 KOK = 'gdrive:OFIS/GALERI_YENI_ALTIN'
 
 

@@ -43,6 +43,10 @@ with tempfile.TemporaryDirectory() as d:
     Image.new('RGB', (3000, 2250), (10, 20, 30)).save(os.path.join(y, 'A_B_W06_GENEL_YENI_TUM_ALTIN.jpg'), quality=90)
     Image.new('RGB', (3000, 2250), (40, 20, 30)).save(os.path.join(y, 'A_B_W07_MB_YENI_TUM_ALTIN.jpg'), quality=90)
     Image.new('RGB', (1200, 900), (40, 20, 30)).save(os.path.join(y, 'A_B_W08_DB_YENI_TUM_ALTIN.jpg'), quality=90)
+    Image.new('RGB', (3000, 2250), (70, 20, 30)).save(os.path.join(y, 'A_B_W10_WP_YENI_TUM_ALTIN.jpg'), quality=90)
+    Image.new('RGB', (3000, 2250), (75, 20, 30)).save(os.path.join(y, 'A_B_W03_KISISEL_YENI_TUM_ALTIN.jpg'), quality=90)
+    Image.new('RGB', (3000, 2250), (80, 20, 30)).save(os.path.join(y, 'A_B_W11_CI_YENI_TUM_ALTIN.jpg'), quality=90)
+    Image.new('RGB', (3000, 2250), (90, 20, 30)).save(os.path.join(y, 'A_B_W02_TWO_YENI_TUM_ALTIN.jpg'), quality=90)
     ids = os.path.join(d, 'ids.csv'); open(ids, 'w').write('listing_id,cift,a,b\n4570000001,A_B,A,B\n')
     env = dict(os.environ, PATH=b + os.pathsep + os.environ['PATH'], SAHTE_DRIVE=dr)
 
@@ -63,6 +67,10 @@ with tempfile.TemporaryDirectory() as d:
     rc, R = kos([('A_B', 'W06_GENEL', '1_1', 'YUKLE', 'onay notu'), ('A_B', 'W09_PW', '9_9', 'YUKLEME_YOK', 'istisna kapsami disi')], 'yok')
     bekle('YUKLEME_YOK satiri dosya aramaz, not tasinir', rc == 0 and len(R) == 2 and R[0]['not'] == 'onay notu' and R[1]['durum'] == 'YUKLEME_YOK'
           and R[1]['sha256'] == '' and R[1]['not'] == 'istisna kapsami disi')
+    rc, R = kos([('A_B', 'W03_KISISEL', '1_1', 'YUKLE'), ('A_B', 'W10_WP', '1_1', 'YUKLE'), ('A_B', 'W11_CI', '1_1', 'YUKLE')], 'w10')
+    bekle('bilinen PASS W03 / W10 / W11 (5 Ara), rank 3 / 10 / 11', rc == 0 and [r['rank'] for r in R] == ['3', '10', '11'] and all(r['sha256'] for r in R))
+    rc, R = kos([('A_B', 'W02_TWO', '1_1', 'YUKLE')], 'w02')
+    bekle('bilinen FAIL tanimsiz kart (W02_TWO): kart bilinmiyor', rc == 1 and R and 'kart bilinmiyor' in R[0]['durum'])
     rc, R = kos([('A_B', 'W09_PW', '1_1', 'YUKLE')], 'eksik')
     bekle('bilinen FAIL eksik dosya', rc == 1 and R and 'dosya yok' in R[0]['durum'])
     rc, R = kos([('A_B', 'W08_DB', '1_1', 'YUKLE')], 'boyut')

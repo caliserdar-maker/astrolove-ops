@@ -3,8 +3,8 @@
 "Ayni yontemle tum ilanlari derhal guncelle", _236 "her sey kodla"). Chrome yontemi kurallari aynen (KARARLAR_20261204_205 / _206).
 Galeri (rank): 1 kapak, 2 Two Signs, 3 W03_KISISEL, 4 Digital/Print, 5 Step, 6 W06_GENEL, 7 W07_MB, 8 W08_DB, 9 W09_PW, 10 W10_WP,
 11 W11_CI. Video ayri, degismez. Primary color (property 200) baglari: MB->W07, DB->W08, PW->W09, WP->W10, CI->W11.
-Degisen kartlar: 7 kartli ilan W03 + W06-W11; 4 kartli (AQUARIUS_SAGITTARIUS, CAPRICORN_CAPRICORN, SAGITTARIUS_SCORPIO) W06-W09;
-5 kartli SAGITTARIUS_SAGITTARIUS W03 + W06-W09. Baslik, fiyat, etiket, aciklama, varyasyon degerleri, kapak (rank 1) ve video
+Degisen kartlar: 7 kartli ilan W03 + W06-W11. 2. asama (5 Ara): AQUARIUS_SAGITTARIUS, CAPRICORN_CAPRICORN, SAGITTARIUS_SCORPIO W03 + W10 + W11;
+SAGITTARIUS_SAGITTARIUS W10 + W11; AQUARIUS_CAPRICORN W03 + W07-W11 (W06 goz onayi bekliyor; ISTISNA). Baslik, fiyat, etiket, aciklama, varyasyon degerleri, kapak (rank 1) ve video
 DEGISMEZ; updateListing / listing PATCH / envanter yazimi YOK (CLAUDE.md 7 Eyl: updateListing taslagi yayina alir).
 
 Girdiler:
@@ -46,7 +46,8 @@ Modlar:
       7. son dogrulama harfi harfine: 11 kimlik rank sirasiyla = hedef, rank 1..11, alt metinler = hedef, baglar = hedef (5),
          video kimlikleri = ONCE, state active. SONRA kaydi (11 kimlik + url) yerel + Drive.
       ZATEN (KARARLAR_20261204_213 b): yalniz bu kodun PASS kaydiyla (--durum-dir BITTI/<ilan>.json; is akisi Drive API/BITTI)
-      BIREBIR esitlik (11 kimlik + rank + alt metin, 5 bag, video, state): dokunulmaz, HATA sayilmaz. Icerige (MSE) dayali otomatik
+      BIREBIR esitlik (11 kimlik + rank + alt metin, 5 bag, video, state): dokunulmaz, HATA sayilmaz. Kayittaki kart seti bugunku
+      kart setiyle hic ortak karti yoksa (onceki asama, 5 Ara) kayit yok sayilir; karari 29 Kas / yedek_damga kimlik kapisi verir. Icerige (MSE) dayali otomatik
       "zaten yeni" YOK: 29 Kas yedeginden tek fark (Chrome ile biten ilan dahil) HATA. DUR'da kalan ilan sonraki kosuda HATA olur.
       KESINTI (SIGINT / SIGTERM, DUSUK-4): yazim yapilmissa YARIM kaydi (<out>/YARIM/<ilan>.json; is akisi Drive API/YARIM), kosu
       durur; YARIM kaydi olan ilan sonraki kosularda HATA (kayit elle bakildiktan sonra elle silinir).
@@ -91,9 +92,15 @@ N = 11
 KART_RANK = {"W03_KISISEL": 3, "W06_GENEL": 6, "W07_MB": 7, "W08_DB": 8, "W09_PW": 9, "W10_WP": 10, "W11_CI": 11}
 RENK_RANK = {"Midnight Blue": 7, "Deep Black": 8, "Pure White": 9, "Warm Parchment": 10, "Champagne Ivory": 11}
 SET7 = ("W03_KISISEL", "W06_GENEL", "W07_MB", "W08_DB", "W09_PW", "W10_WP", "W11_CI")
-SET4 = ("W06_GENEL", "W07_MB", "W08_DB", "W09_PW")
-SET5 = ("W03_KISISEL",) + SET4
-ISTISNA = {"AQUARIUS_SAGITTARIUS": SET4, "CAPRICORN_CAPRICORN": SET4, "SAGITTARIUS_SCORPIO": SET4, "SAGITTARIUS_SAGITTARIUS": SET5}
+# 1. asama (4 Ara, KARARLAR_20261204_205): AQUARIUS_SAGITTARIUS, CAPRICORN_CAPRICORN, SAGITTARIUS_SCORPIO yalniz W06-W09,
+# SAGITTARIUS_SAGITTARIUS W03 + W06-W09 (W03 / W10 / W11 o gun uretilmemisti; 5 Ara API yazimiyla bitti).
+# 2. asama (Merkez 5 Ara, KARARLAR_20261205_22): kalan eski kartlar; beklenen eski durum = 5 Ara canli okumasi (yedek_damga 20261205_072037).
+# AQUARIUS_CAPRICORN W06: kapi d (k3 halka bulunamadi, 3 kosu) goz onayi bekliyor; onaya kadar W06 eski kalir (sonraki asama).
+SET3 = ("W03_KISISEL", "W10_WP", "W11_CI")
+SET2 = ("W10_WP", "W11_CI")
+SET6 = ("W03_KISISEL", "W07_MB", "W08_DB", "W09_PW", "W10_WP", "W11_CI")
+ISTISNA = {"AQUARIUS_SAGITTARIUS": SET3, "CAPRICORN_CAPRICORN": SET3, "SAGITTARIUS_SCORPIO": SET3, "SAGITTARIUS_SAGITTARIUS": SET2,
+           "AQUARIUS_CAPRICORN": SET6}
 ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0      # icerik eslesmesi (gorev metni, Merkez Chrome eslestir.py esikleri)
 # ESKI ICERIK (olumlu) kapisi (Merkez 5 Ara ORTA-1 + KARARLAR_20261204_213): silinecek her eski gorsel (CDN) ilanin yeni kartlarina
 # MSE ile: en yakin KENDI karti, kendi MSE <= ESKI_MSE_UST, ikinci en yakin >= ESKI_KAT x kendi VE >= kendi + ESKI_FARK.
@@ -349,9 +356,9 @@ def eski_durum_sorun(c, yedek):
     y = sorted(yedek.get("gorseller") or [], key=lambda x: x.get("rank") or 0)
     if g_imza(g) != [(x.get("rank"), x.get("listing_image_id")) for x in y]:
         fark = [r for (r, i), (_, j) in zip(g_imza(g), [(x.get("rank"), x.get("listing_image_id")) for x in y]) if i != j]
-        s.append(f"canli galeri 29 Kas yedeginden farkli (rank {fark or 'sayi'}); eski kartlarda degil, dokunulmaz")
+        s.append(f"canli galeri beklenen eski durumdan (yedek_damga) farkli (rank {fark or 'sayi'}); eski kartlarda degil, dokunulmaz")
     if b_imza(c["baglar"]) != b_imza(yedek.get("baglar")):
-        s.append("renk baglari 29 Kas yedeginden farkli")
+        s.append("renk baglari beklenen eski durumdan (yedek_damga) farkli")
     ad, rid = renk_adlari(yedek), {x.get("rank"): x.get("listing_image_id") for x in g}
     if len(c["baglar"]) != len(RENK_RANK) or any(int(x.get("property_id") or 0) != RENK_PID for x in c["baglar"]):
         s.append(f"renk bagi {len(c['baglar'])} kayit / property 200 disi (5 beklenir)")
@@ -927,7 +934,7 @@ def calistir(api, shop, a):
                 continue
             yp = Path(a.yedek_dir) / f"{lid}_{cift}" / "GALERI.json"
             if not yp.is_file():
-                s.update(durum="HATA", neden=[f"29 Kas yedegi yok ({yp.parent.name}/GALERI.json)"]); continue
+                s.update(durum="HATA", neden=[f"beklenen eski durum yedegi yok (yedek_damga; {yp.parent.name}/GALERI.json)"]); continue
             if api.remaining is not None and int(api.remaining) < gerek:
                 dur = f"kota: kalan {api.remaining} < en kotu {gerek - KOTA_SINIRI} + {KOTA_SINIRI}; ilan baslamadi"
                 s.update(durum="KALAN", neden=[dur]); continue
@@ -943,12 +950,17 @@ def calistir(api, shop, a):
             if ds:   # dosya kapisi (onayli sha256 / boyut / bicim) her zaman once: ZATEN de onayli kaynaga baglidir
                 s.update(durum="HATA", neden=ds + es); continue
             bp = Path(a.durum_dir) / "BITTI" / f"{lid}.json" if a.durum_dir else None
-            if bp and bp.is_file():   # bu kodun onceki PASS kaydi: ZATEN yalniz birebir kimlik esitliginde (KARARLAR_20261204_213 b)
-                bs = bitti_sorun(c, json.loads(bp.read_text(encoding="utf-8")), cift, dos)
+            bk = json.loads(bp.read_text(encoding="utf-8")) if bp and bp.is_file() else None
+            if bk is not None and bk.get("cift") == cift and bk.get("dosyalar") and not set(bk["dosyalar"]) & set(kartlar):
+                # onceki asamanin kaydi (dolu ve bugunku kart setiyle ORTAK KARTSIZ; 5 Ara 2. asama): ZATEN kaniti degil, yok sayilir;
+                # karari kimlik kapisi (yedek_damga) verir. Bos ya da ortak kartli farkli kayit eski kuralla (birebir degilse HATA).
+                s["onceki_asama"] = sorted(bk["dosyalar"]); bk = None
+            if bk is not None:   # bu kodun onceki PASS kaydi: ZATEN yalniz birebir kimlik esitliginde (KARARLAR_20261204_213 b)
+                bs = bitti_sorun(c, bk, cift, dos)
                 if not bs:
                     s.update(durum="ZATEN", neden=["onceki PASS kaydiyla (BITTI) birebir; dokunulmadi"]); continue
                 s.update(durum="HATA", neden=["BITTI kaydi var ama canli farkli: " + "; ".join(bs)] + es); continue
-            if es:   # 29 Kas yedeginden tek fark (kimlik, sira, bag, state) = HATA; otomatik "zaten yeni" yok
+            if es:   # beklenen eski durumdan (yedek_damga) tek fark (kimlik, sira, bag, state) = HATA; otomatik "zaten yeni" yok
                 s.update(durum="HATA", neden=es); continue
             if not yazim:
                 # ESKI ICERIK kapisi (ORTA-1): silinecek her eski gorsel (CDN) en yakin KENDI kartina, acik payla; indirilemezse HATA

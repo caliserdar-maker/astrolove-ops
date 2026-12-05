@@ -2,8 +2,10 @@ name: siparis-yardimci
 # SIPARIS YARDIMCISI (Midnight Blue halka duzeltmesi, 19 Kas 2026; GOREV_CEO_DENETIM_HALKA_KALICI / _2). Etsy istegi YOK.
 #   mod=siparis_v2: GERCEK siparis, MB baski VE dijital (21 Kas); d2b414ee + halka_yama (HALKA_DUZELT=1), uretim + kesit + halka kapilari;
 #     siparisin gizli alt klasorune (V2_<kosu>) yalniz hepsi PASS ise. Girdi: receipt (maskeli; siparis-giris gecis kurali), tani=CIFT:OLCU,
-#     format=Print | Personalized Print | Digital File | Digital, No Names | Personalized Digital (4 Ara gece: dijital, B olcumu) (Etsy'deki ad AYNEN, okumasiyla ayni olmali; No Names 2 Ara: isim = burc adlari, cift ilandan; dijitalde TESLIM_TUR=dijital: 20 MB siniri + olcu basina kodlama, halka_kodla).
-#   4 Ara (Secenek A, Serdar "basla" Merkez uzerinden): siparis_v2 renk girdisi MIDNIGHT_BLUE | PURE_WHITE. PURE_WHITE yalniz baski (Print | Personalized Print): onayli 9 Eki PW
+#     format=Print | Personalized Print | Printed, Your Names | Digital File | Digital, No Names | Personalized Digital | Digital, Your Names (4 Ara gece: dijital, B olcumu) (Etsy'deki ad AYNEN, okumasiyla ayni olmali; No Names 2 Ara: isim = burc adlari, cift ilandan; dijitalde TESLIM_TUR=dijital: 20 MB siniri + olcu basina kodlama, halka_kodla).
+#   5 Ara (Serdar KARARLAR_20261205_21): yeni Etsy Format adlari "Digital, Your Names" (= Personalized Digital) ve "Printed, Your Names" (= Personalized Print)
+#     ESKI adlarla birlikte kabul edilir (birebir ayni teslim turu ve kurallar; liste tek kaynak scripts/siparis_onizle/siparis_v2_on_denetim.py).
+#   4 Ara (Secenek A, Serdar "basla" Merkez uzerinden): siparis_v2 renk girdisi MIDNIGHT_BLUE | PURE_WHITE. PURE_WHITE yalniz baski (Print | Personalized Print | Printed, Your Names): onayli 9 Eki PW
 #     uretimi (motor d2b414ee db_pw_uret.py + kapi_db_pw.py, HALKA_DUZELT KAPALI) + pw_duzenle.py (siparis_v2 duzeni) + ayni kesit / kirmizi / onizleme.
 #   mod=pw_ornek: siparis_v2 isinin AYNI adimlari, SAHTE girdi (pw_ornek_girdi.py; TESTA / TESTB; Etsy / receipt YOK) + beyaz zemin kapi olcumu
 #     (pw_ornek_fail.py); cikti gizli Drive ASTROLOVE/TEMP/TEST_PW_ORNEK_<kosu>/.
@@ -22,10 +24,10 @@ on:
       kosular: {description: "kosu_sil: id:tur virgullu (tur: oku | giris | giris_pr | tara | ci)", required: false, default: ""}
       sinir_utc: {description: "kosu_sil: bu siparis isinin baslangici (UTC, 2026-11-18T19:00:00Z); daha eski kosu silinmez", required: false, default: ""}
       receipt: {description: "siparis_v2: Etsy receipt (yalniz rakam; maskelenir, kosu sonra silinir; siparis-giris ile ayni gecis kurali)", required: false, default: ""}
-      format: {description: "beklenen Etsy Format, Etsy'deki ad AYNEN (Print | Personalized Print | Digital File | Digital, No Names | Personalized Digital)", required: false, default: "Print"}
+      format: {description: "beklenen Etsy Format, Etsy'deki ad AYNEN (Print | Personalized Print | Printed, Your Names | Digital File | Digital, No Names | Personalized Digital | Digital, Your Names; 5 Ara yeni adlar = eski adlarin esdegeri)", required: false, default: "Print"}
       uretim_kosu: {description: "kosu_sil: CAPA kosu no (bu siparisin bir kosusu; SIPARIS_IZI ondan okunur)", required: false, default: ""}
       tani: {description: "siparis_v2: CIFT:OLCU (or. CANCER_LEO:11x14)", required: false, default: ""}
-      renk: {description: "siparis_v2 / pw_ornek / sahte_ornek: MIDNIGHT_BLUE | PURE_WHITE (4 Ara; PURE_WHITE yalniz baski: Print | Personalized Print; Etsy Color ile ayni olmali)", required: false, default: "MIDNIGHT_BLUE"}
+      renk: {description: "siparis_v2 / pw_ornek / sahte_ornek: MIDNIGHT_BLUE | PURE_WHITE (4 Ara; PURE_WHITE yalniz baski: Print | Personalized Print | Printed, Your Names; Etsy Color ile ayni olmali)", required: false, default: "MIDNIGHT_BLUE"}
       isim_duzen: {description: "siparis_v2: bos = bugunku | A = isim yazisi yok, ogeler yerinde | B = isim yazisi yok, sembol sonsuz sembol tek satir (Serdar 2 Ara, KARARLAR_20261202_137); yalniz Digital, No Names", required: false, default: ""}
       senaryo: {description: "YALNIZ sahte_ornek (4 Ara, O2): data/pod/sahte_senaryo.json kimligi (or. C04); baska modda ya da gercek siparis girdisiyle verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
       kusur: {description: "YALNIZ sahte_ornek + MIDNIGHT_BLUE (4 Ara, O2): data/pod/sahte_kusur.json kimligi (or. A2); uretilen dosyaya Kapilar oncesi uygulanir; baska modda ya da gercek siparis girdisiyle verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
@@ -202,11 +204,34 @@ jobs:
         run: |
           echo "::error::senaryo / kusur yalniz mod=sahte_ornek"
           exit 1
+  siparis_v2_on_denetim:
+    # 5 Ara 2026 (Siparis-Hatti-Kusursuz; R-84-1, R-84-2, R-84-4): siparis_v2 ailesinin ILK isi; siparis_v2 isi `needs` ile buna bagli.
+    # (1) SIPARIS_IZI her seyden ONCE (checkout ve denetimden once; adim -e'siz: olay okunamazsa iz "yok" yine basilir): girdi FAIL'inde de kosu_sil
+    #     kosuyu iz ile eslestirir. Yalniz iz anahtari (HMAC, tek yonlu) bu iste; Drive sirri YOK.
+    # (2) Dispatch girdisi on denetimi (siparis_v2_on_denetim.py, yalniz standart kutuphane): kotu girdide is FAIL, siparis_v2 isi BASLAMAZ;
+    #     RCLONE_CONF_B64 / GOOGLE_CLIENT_SECRET runner'a inmez (sirlar is basinda iner, adim sirasi yetmez: temkinli varsayim). ORTAMA YAZMAZ.
+    if: ${{ inputs.mod == 'siparis_v2' || inputs.mod == 'pw_ornek' || inputs.mod == 'sahte_ornek' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: SIPARIS_IZI (ilk adim; checkout ve denetimden ONCE)
+        shell: bash {0}                                                 # -e YOK (R-84-1): olay okuma hatasinda da iz satiri basilir ("yok")
+        env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # Girdi adimindaki iz satiri ile ayni hesap
+      - uses: actions/checkout@v4
+      - name: Girdi on denetimi (Drive / rclone sirri YOK)
+        env: {MOD: "${{ inputs.mod }}", RK: "${{ inputs.renk }}", FMT: "${{ inputs.format }}", CO: "${{ inputs.tani }}", ID_: "${{ inputs.isim_duzen }}", GH: "${{ inputs.hedef }}", SEN: "${{ inputs.senaryo }}", KUS: "${{ inputs.kusur }}"}
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          RC_="$RC_" python3 scripts/siparis_onizle/siparis_v2_on_denetim.py
   siparis_v2:
     # GERCEK SIPARIS V2 (REAL GO V2, Merkez 19 Kas 00:36 TR, Serdar "1"): yalniz MB baski, d2b414ee motor_gpt + halka_yama (HALKA_DUZELT=1).
     # Isim / mesaj dispatch girdisinde YOK: KISISEL.json gizli OKUMA klasorunden okunur, ilk is maskelenir (siparis_v2_girdi.py).
     # Kapilar: siparis_kapi (uretim) + kesit_olcum (Etsy okumasi == uretim girdisi, 1:1 kesit, kirmizi nokta, onizleme) + halka_kapi
     # (baski ve onizleme). Hepsi PASS ise dosyalar gizli V2 klasorune; FAIL ise yalniz olcum JSON'lari. Etsy istegi YOK.
+    needs: siparis_v2_on_denetim                                        # 5 Ara (R-84-2): kotu girdide bu is (Drive sirlari) hic baslamaz
     if: ${{ inputs.mod == 'siparis_v2' || inputs.mod == 'pw_ornek' || inputs.mod == 'sahte_ornek' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -287,11 +312,11 @@ jobs:
             *) echo "::error::mod siparis_v2 | pw_ornek | sahte_ornek"; exit 1;;
           esac
           [[ "$CO" =~ ^[A-Z]+_[A-Z]+:[0-9A]+x?[0-9]*$ ]] || { echo "::error::tani = CIFT:OLCU"; exit 1; }
-          case "$FMT" in Print|"Personalized Print") TT=baski;; "Digital File"|"Digital, No Names"|"Personalized Digital") TT=dijital;; *) echo "::error::format Print | Personalized Print | Digital File | Digital, No Names | Personalized Digital"; exit 1;; esac   # 21 Kas: dijital; 2 Ara: No Names (isim = burc adlari, siparis_v2_girdi.py); 4 Ara: Personalized Print = baski (Serdar; Etsy'deki yeni ad)
+          case "$FMT" in Print|"Personalized Print"|"Printed, Your Names") TT=baski;; "Digital File"|"Digital, No Names"|"Personalized Digital"|"Digital, Your Names") TT=dijital;; *) echo "::error::format Print | Personalized Print | Printed, Your Names | Digital File | Digital, No Names | Personalized Digital | Digital, Your Names"; exit 1;; esac   # 21 Kas: dijital; 2 Ara: No Names (isim = burc adlari, siparis_v2_girdi.py); 4 Ara: Personalized Print = baski (Serdar; Etsy'deki yeni ad)
           case "${ID_:-}" in "") ;; A|B) [ "$FMT" = "Digital, No Names" ] || { echo "::error::isim_duzen A / B yalniz Digital, No Names"; exit 1; };; *) echo "::error::isim_duzen bos | A | B"; exit 1;; esac
           case "${RK:-}" in                                                    # 4 Ara: renk girdiden; PURE_WHITE yalniz baski (PW dijital kodlama / kirmizi olculmedi)
             MIDNIGHT_BLUE) ;;
-            PURE_WHITE) [ "$TT" = "baski" ] || { echo "::error::PURE_WHITE yalniz baski (Print | Personalized Print)"; exit 1; };;
+            PURE_WHITE) [ "$TT" = "baski" ] || { echo "::error::PURE_WHITE yalniz baski (Print | Personalized Print | Printed, Your Names)"; exit 1; };;
             *) echo "::error::renk MIDNIGHT_BLUE | PURE_WHITE"; exit 1;;
           esac
           echo "ISIM_DUZEN=${ID_:-}" >> "$GITHUB_ENV"                            # 2 Ara: siparis_uret (HALKA_DUZELT blogu) okur; kapilar siparis.json'dan
@@ -464,6 +489,9 @@ jobs:
             if [ "$YK" = 1 ]; then echo "::warning::YALNIZ_KONTROL: yalniz kapi a ana_ort FAIL; dosyalar YALNIZ_KONTROL_ onekiyle gizli klasorde (teslim edilmez, karar Serdar)"
             else echo "::warning::kapi FAIL: musteri dosyasi YAZILMAZ; yalniz olcum JSON'lari ve mavi kanal kontrol goruntusu (Merkez icin)"; fi
           fi
+          if [ -n "${KUSUR:-}" ]; then                                        # 5 Ara (R-84-3): kusur kosusu (yalniz sahte_ornek) Drive'a GORUNTU yazmaz;
+            python3 -c 'import json,os,sys; d=sys.argv[1]; a=sorted(os.path.relpath(os.path.join(r,f),d) for r,_,fs in os.walk(d) for f in fs if not f.endswith(".json")); json.dump(a, open(os.path.join(d,"KUSUR_YAZILMAYAN.json"),"w"))' /tmp/yuk
+            find /tmp/yuk -type f ! -name '*.json' -delete; echo "KUSUR kosusu: yalniz olcum JSON'lari yazilir (goruntu adlari KUSUR_YAZILMAYAN.json)"; fi
           ls /tmp/yuk | sed -E 's/[0-9]{9,}/<no>/g'
           rclone copy /tmp/yuk "gdrive:$T" -q
           rclone check /tmp/yuk "gdrive:$T" --one-way -q; echo "hedef == yerel (md5): EVET"

@@ -181,7 +181,9 @@ kontrol("Girdi adimi senaryo / kusur'u inputs'tan alir ve ret satiri Drive okuma
         and gir["run"].index('[ "${MOD:-}" = "sahte_ornek" ] && [ -z "$RC_" ] ||') < gir["run"].index("rclone lsf"), "yok / sira")
 
 # 3) is if satirlari
-aile = ("siparis_v2", "o2_girdi_kapisi")
+aile = ("siparis_v2", "o2_girdi_kapisi", "siparis_v2_on_denetim")      # 5 Ara (R-84-2): on denetim isi siparis_v2 ailesinde (if ayni, asagida)
+kontrol("siparis_v2_on_denetim if'i siparis_v2 ile ayni ve siparis_v2 needs ile bagli", WF["jobs"].get("siparis_v2_on_denetim", {}).get("if")
+        == WF["jobs"]["siparis_v2"]["if"] and WF["jobs"]["siparis_v2"].get("needs") == "siparis_v2_on_denetim", WF["jobs"].get("siparis_v2_on_denetim", {}).get("if"))
 for ad, j in WF["jobs"].items():
     if ad in aile:
         continue

@@ -128,6 +128,19 @@ kontrol("bilinen FAIL: Etsy Personalized Digital, dispatch Personalized Print (f
 rc, oz, kes, err = kos(nokta=(1600, 2300), fmt="Personalized Digital", bek="Personalized Digital")   # inceleme D1 DUSUK 1
 kontrol("bilinen FAIL: Personalized Digital DIJITAL kirmizi nokta karari (ic nokta FAIL; baskida karar vermezdi)", rc == 1
         and oz.get("kirmizi_nokta", {}).get("PASS") is False and oz["kirmizi_nokta"].get("tum_goruntu_karar") is True, str(oz.get("kirmizi_nokta")))
+# 5 Ara (KARARLAR_20261205_21; Merkez dogrulamasi PR #88 DUSUK 2): yeni adlar teslim dosyasiyla, kirmizi nokta kurali esdeger eski adla ayni
+rc, oz, kes, err = kos(nokta=(1600, 2300), fmt="Digital, Your Names", bek="Digital, Your Names")
+kn = oz.get("kirmizi_nokta", {})
+kontrol("5 Ara bilinen FAIL: Digital, Your Names ic kirmizi nokta -> DIJITAL kurali (tum goruntu karar), FAIL, sinir 20 MB", rc == 1 and kn.get("PASS") is False
+        and kn.get("tum_goruntu_karar") is True and oz.get("teslim", {}).get("sinir_bayt") == 20_000_000 and oz["girdi"].get("format") == "dijital", str(kn))
+rc, oz, kes, err = kos(nokta=(1600, 2300), fmt="Printed, Your Names", bek="Printed, Your Names")
+kn = oz.get("kirmizi_nokta", {})
+kontrol("5 Ara bilinen PASS: Printed, Your Names ic kirmizi nokta -> BASKI kurali (yalniz bilgi), PASS, sinir 100 MB", rc == 0 and kn.get("PASS") is True
+        and kn.get("tum_goruntu_karar") is False and kn.get("ton_kume_bilgi", 0) >= 1 and oz.get("teslim", {}).get("sinir_bayt") == 100_000_000
+        and oz["girdi"].get("format") == "baski", str(kn))
+rc, oz, kes, err = kos(nokta=(3300 - 6, 2000), fmt="Printed, Your Names", bek="Printed, Your Names")
+kontrol("5 Ara bilinen FAIL: Printed, Your Names sag kenar seridinde kirmizi nokta -> FAIL (baski kurali)", rc == 1
+        and oz.get("kirmizi_nokta", {}).get("PASS") is False, str(oz.get("kirmizi_nokta", {}).get("sag")))
 # 2 Ara: "Digital, No Names" (Etsy isim / mesaj alanlari yok ya da bos; uretim = burc adlari + standart mesaj; dijital kirmizi nokta karari)
 NN = dict(fmt="Digital, No Names", bek="Digital, No Names", u_isim=("CANCER", "LEO"), u_tag="Two Signs, One Story")
 for ad, al in (("alan yok", []), ("alanlar bos", [dict(ad="Name under Cancer", deger=""), dict(ad="Name under Leo", deger=" "), dict(ad="Your message", deger="")])):
@@ -163,6 +176,14 @@ for ad, kw, alan in (("LEO_LEO isimler ters (sol Harper)", dict(u_isim=("Harper"
     kontrol(f"bilinen FAIL (D2): {ad}", rc == 1 and oz.get("girdi", {}).get(alan) is False, str(oz.get("girdi")))
 rc, oz, kes, err = kos(alanlar=LR, fmt="Personalized Print", bek="Personalized Print", cift="ARIES_ARIES", lid=4570155945)
 kontrol("bilinen FAIL (D2, inceleme YUKSEK 1): LEO_LEO ilani, uretim ARIES_ARIES -> ilan_cift false", rc == 1 and oz.get("girdi", {}).get("ilan_cift") is False,
+        str(oz.get("girdi")))
+for ad, lid_ in (("AQUARIUS_PISCES ilani", 4570113675), ("LEO_LEO ilani", 4570155945), ("ilan no yok", None)):   # 5 Ara R-O4-1: farkli burclu ciftte de
+    rc, oz, kes, err = kos(fmt="Personalized Print", bek="Personalized Print", lid=lid_)
+    g_ = oz.get("girdi", {})
+    kontrol(f"R-O4-1 bilinen FAIL: CANCER_LEO Personalized Print, {ad} -> ilan_cift false (yalniz o)", rc == 1 and g_.get("ilan_cift") is False
+            and [k for k, v in g_.items() if v is False] == ["ilan_cift", "PASS"], str(g_))
+rc, oz, kes, err = kos(fmt="Personalized Print", bek="Personalized Print")
+kontrol("R-O4-1 bilinen PASS: CANCER_LEO Personalized Print kendi ilani -> ilan_cift true, girdi PASS", rc == 0 and oz.get("girdi", {}).get("ilan_cift") is True,
         str(oz.get("girdi")))
 rc, oz, kes, err = kos(alanlar=LR, fmt="Personalized Print", bek="Personalized Print")
 kontrol("bilinen FAIL (D2): CANCER_LEO (farkli burc) Left / Right name -> isim1_ayni false", rc == 1 and oz["girdi"].get("isim1_ayni") is False, str(oz.get("girdi")))

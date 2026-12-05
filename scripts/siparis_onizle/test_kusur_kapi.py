@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """O2 (4 Ara 2026) test (b-tam): her kusur kimligi GERCEK kapilarla (siparis_kapi, kesit_olcum, halka_kapi; tam cozunurluk) olculur.
 Is akisinin GERCEK adim metinleri (.github/workflows/siparis-yardimci.yml siparis_v2 isi: mod kapisi, Girdi, Uret, O2 kusur uygula, Kapilar,
-Gizli V2 klasorune yaz) sirayla, bash -e ile kosar; /tmp yollari test kokune tasinir, Drive yerine sahte rclone (yerel klasor). Drive kaynagi yok:
+Gizli V2 klasorune yaz) sirayla, bash -e ile kosar (5 Ara R-84-3: kusur kosusunda goruntuler Drive'a gitmez; adlar KUSUR_YAZILMAYAN.json'dan); /tmp yollari test kokune tasinir, Drive yerine sahte rclone (yerel klasor). Drive kaynagi yok:
 ana katman = motorun kendi sablon alfasi + duz altin (sentetik), T5 yildiz posteri sentetik (yoksa yazilir), referans poster = kusursuz uretimin
 kendisi. Kusursuz koşu (K00) butun kapilarda PASS; her kusurda FAIL veren kapi kumesi katalogdaki beklenen_fail ile AYNI; sinir kusurunda olcut
 esigin hemen ustunde / altinda; FAIL kosusunda Drive'a 'AstroLoveArt_' ile baslayan dosya gitmez, yol ASTROLOVE/TEMP/HAT_TAMAMLAMA_<gun>/.
@@ -249,7 +249,9 @@ def kusur_kos(kok, duz, kimlik):
     yuk = sorted(str(p.relative_to(d / "drive")) for p in (d / "drive").rglob("*") if p.is_file()) if (d / "drive").exists() else []
     ag = (d / "ag.log").read_text() if (d / "ag.log").exists() else ""
     sn = round(time.time() - t0)
-    out = dict(kimlik=kimlik, rc=(rc0, rcK, rcG, rcY), fail=fail, veri=v, yuk=yuk, ag=ag, sn=sn, log=(o0 + oK)[-1200:], logY=oY[-800:])
+    yz = [p for p in (d / "drive").rglob("KUSUR_YAZILMAYAN.json")] if (d / "drive").exists() else []
+    yazilmayan = json.loads(yz[0].read_text()) if len(yz) == 1 else None             # 5 Ara (R-84-3)
+    out = dict(kimlik=kimlik, rc=(rc0, rcK, rcG, rcY), fail=fail, veri=v, yuk=yuk, ag=ag, sn=sn, log=(o0 + oK)[-1200:], logY=oY[-800:], yazilmayan=yazilmayan)
     if os.environ.get("TEST_TUT") != "1":
         shutil.rmtree(d, ignore_errors=True)
     return out
@@ -281,8 +283,12 @@ def degerlendir(r):
               f"mesaj_merkez_sapma_W {kz.get('mesaj_merkez_sapma_W')} | kusur {json.dumps(r['veri'].get('KUSUR'))[:200]}", flush=True)
     yol_ok = all(y.startswith("ASTROLOVE/TEMP/HAT_TAMAMLAMA_") for y in r["yuk"])
     kontrol(f"{k}: Drive yazimi yalniz ASTROLOVE/TEMP/HAT_TAMAMLAMA_ ({len(r['yuk'])} dosya)", yol_ok and len(r["yuk"]) > 0, str(r["yuk"][:5]))
-    musteri = [y for y in r["yuk"] if Path(y).name.startswith("AstroLoveArt_")]
-    yk = [y for y in r["yuk"] if Path(y).name.startswith("YALNIZ_KONTROL_")]
+    # 5 Ara (R-84-3): kusur kosusu Drive'a goruntu YAZMAZ; yazim adiminin sectigi goruntu adlari KUSUR_YAZILMAYAN.json'da (karar ayni denetlenir)
+    goruntu = [y for y in r["yuk"] if not y.endswith(".json")]
+    kontrol(f"{k}: kusur kosusunda Drive'a goruntu yazilmadi (R-84-3), KUSUR_YAZILMAYAN.json var", not goruntu and r["yazilmayan"] is not None, str(goruntu[:3]))
+    adlar = r["yuk"] + (r["yazilmayan"] or [])
+    musteri = [y for y in adlar if Path(y).name.startswith("AstroLoveArt_")]
+    yk = [y for y in adlar if Path(y).name.startswith("YALNIZ_KONTROL_")]
     if bek:
         kontrol(f"{k}: FAIL kosusu cikis 1 ve 'AstroLoveArt_' ile baslayan dosya 0", r["rc"][3] == 1 and not musteri, f"rc {r['rc'][3]} {musteri[:3]}")
         if "yalniz_kontrol" in kat:
