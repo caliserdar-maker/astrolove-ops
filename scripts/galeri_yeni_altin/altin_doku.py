@@ -100,6 +100,9 @@ def degismeyen(yeni_a, eski_a, mk):
     return round(float((d[g] <= DEGISMEYEN_TOL).mean()), 4)
 
 
+REF_ON = {}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--eski', required=True); ap.add_argument('--yeni', required=True); ap.add_argument('--ref', required=True)
@@ -116,7 +119,12 @@ def main(argv=None):
         refs = [x for x in refs if not x.startswith(cift + '_')]      # kendi karti referans olmaz
         if not refs:
             hata.append(f'{f}: yeni referans kart yok'); continue
-        RF = [kart_olc(os.path.join(a.ref, x), kutular) for x in refs]
+        RF = []
+        for x in refs:                                              # referans olcusu bir kez (oz yalniz; dizi tutulmaz)
+            ck = (x, json.dumps(kutular))
+            if ck not in REF_ON:
+                REF_ON[ck] = [dict(oz=b['oz']) for b in kart_olc(os.path.join(a.ref, x), kutular)]
+            RF.append(REF_ON[ck])
         E = kart_olc(os.path.join(a.eski, f), kutular)
         N = kart_olc(os.path.join(a.yeni, f.replace('.jpg', '_YENI_TUM_ALTIN.jpg')), kutular)
         rd = []

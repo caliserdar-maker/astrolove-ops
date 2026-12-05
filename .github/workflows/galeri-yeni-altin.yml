@@ -795,7 +795,7 @@ jobs:
               Image.fromarray(np.clip(a * 1.06, 0, 255).astype(np.uint8)).save(f'_w/bf_parlak/{f}', quality=95)
               e.save(f'_w/bf_q85/{f}', quality=85)
               Image.fromarray(np.roll(a, 1, axis=1).astype(np.uint8)).save(f'_w/bf_kayma/{f}', quality=95)
-          EOF"
+          EOF
           python3 -c "import json,os,sys; sys.path.insert(0,'scripts/galeri_yeni_altin'); import hazirla; json.dump({f.replace('_YENI_TUM_ALTIN', ''): hazirla.KUTU['W06_GENEL'] for f in sorted(os.listdir('_w/ref'))}, open('_w/IS_DOKU.json','w'))"
           python3 scripts/galeri_yeni_altin/altin_doku.py --olcu --eski _w/g --yeni _w/ref --ref _w/ref --is _w/IS_DOKU.json --rapor _w/o/DOKU_BILINEN_YENI.json
           for v in bf bf_parlak bf_q85 bf_kayma; do
