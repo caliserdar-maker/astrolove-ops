@@ -16,9 +16,9 @@ baski; siparis-yardimci.yml renk case'i ile ayni kural; tanim siparis_v2_on_dene
 ayni fonksiyonu cagirir.
 Ilan (5 Ara 2026, R-O4-1): kalemin listing_id'si pod78_ids.csv'de dispatch'teki cifte esit olmali, TUM ciftlerde (once yalniz ayni burclu
 ciftte ve No Names'te denetleniyordu).
-Mesaj (5 Ara 2026, R-78-3): MESAJ_AZAMI = 35 = Etsy "Your message" sorusunun max_allowed_characters plani (scripts/pod/metin_78.py
-kisisel_alanlar: "max": 35, "zorunlu": True; musteri metni metin_78.py "Message: up to 35 characters"). Bos ya da > 35 mesaj cikis 1
-(fail-closed: kesilmez, sessizce gecmez).
+Mesaj (5 Ara 2026, R-78-3): MESAJ_AZAMI = 35 = depodaki PLAN (scripts/pod/metin_78.py kisisel_alanlar "Your message": "max": 35, "zorunlu": True;
+musteri metni metin_78.py "Message: up to 35 characters"). Canli ilanin max_allowed_characters degeri bu isde OLCULMEDI (Drive envanter_47238527815
+ENVANTER.csv kisisel_ayrinti.azami okunmadi; acik madde). Bos ya da > 35 mesaj cikis 1 (fail-closed: kesilmez, sessizce gecmez).
 Adet (4 Ara 2026, O3 C; KARARLAR_163, S16): her kalemde adet (siparis_kisisel transaction quantity) 1 olmali ve kalem 1 olmali; degilse
 adet_1 / kalem_1 false, '::error title=ADET::' (sayi yazilmaz), cikis 1. --adet-zorunlu (yalniz siparis-yardimci MOD=siparis_v2): adet alani
 yoksa FAIL (O3 oncesi okunmus KISISEL.json adet tasimaz: yeniden okuma gerekir). Bayraksiz (pw_ornek / sahte): adet yoksa 1 sayilir.
@@ -41,7 +41,7 @@ ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"
 NONAME_ALANLAR = ("Color", "Size", "Format")                          # No Names'te izinli dolu alanlar; isim / mesaj alani varsa bos olmali
 PERS_ALANLAR = ("Format", "Color", "Primary color", "Size")           # O3 D: Personalized'da izinli ozellik adlari (+ isim alanlari, Your message)
 RENKLER = ("MIDNIGHT_BLUE", "PURE_WHITE")                             # 4 Ara: siparis_v2 uretim yolu olan renkler
-MESAJ_AZAMI = 35                                                      # 5 Ara R-78-3: Etsy "Your message" max_allowed_characters (metin_78.py kisisel_alanlar)
+MESAJ_AZAMI = 35                                                      # 5 Ara R-78-3: "Your message" sinir PLANI (metin_78.py kisisel_alanlar; canli olculmedi)
 AYIRICI = r"[\r\n\x0b\x0c\x85  ]+"
 
 

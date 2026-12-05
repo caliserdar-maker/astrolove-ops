@@ -378,6 +378,10 @@ def main():
     r_ = subprocess.run([sys.executable, str(KOK / "scripts" / "siparis_onizle" / "siparis_v2_on_denetim.py")], cwd=str(KOK), capture_output=True, text=True,
                         env=dict(PATH="/usr/bin:/bin", PYTHONPATH=str(SAHTE), **on_env(temel)), timeout=60)
     t("D on denetim betigi: RC_ tanimsiz (yml adimi atlanmis) -> cikis 1 (fail-closed)", r_.returncode == 1 and "RC_ tanimsiz" in r_.stdout, r_.stdout[-200:])
+    import siparis_v2_on_denetim as OD
+    t("D on denetim format listeleri kesit_olcum ile ayni (BASKI / DIJITAL) ve siparis_v2_girdi ayni renk_format_izinli'yi kullanir (inceleme DUSUK 5)",
+      OD.BASKI == T.KO.BASKI_FORMATLAR and OD.DIJITAL == T.KO.DIJITAL_FORMATLAR and T.G.renk_format_izinli is OD.renk_format_izinli,
+      f"{OD.BASKI} {T.KO.BASKI_FORMATLAR} {OD.DIJITAL} {T.KO.DIJITAL_FORMATLAR}")
     # T: tutarlilik (on denetim karari == O2 + Girdi adimlarinin dispatch karari); tek boyut + sabit tohumlu ornek
     uzay = dict(mod=["siparis_v2", "pw_ornek", "sahte_ornek", "kosu_sil"], receipt=["", SAHTE_R, "90000a0001"],
                 renk=["MIDNIGHT_BLUE", "PURE_WHITE", "NEON_PINK"], format=list(T.KO.FORMATLAR) + ["Personalized Gold"],
