@@ -4,7 +4,7 @@ True/False, alan adi ve sebep.
 
 Iki kaynak TEK hatta birlesir (KARARLAR_52: test ve gercek siparis tek hat):
   degisken  DEGISKEN_JSON RECEIPT KISISEL_OUT
-      Serdar'in degiskenleri (cift, isim1, isim2, mesaj_b64, renk, olcu, teslim) -> Etsy okumasiyla AYNI bicimde KISISEL.json
+      Serdar'in form degiskenleri (burc1, isim1, burc2, isim2, mesaj duz metin, renk, olcu, teslim) -> Etsy okumasiyla AYNI bicimde KISISEL.json
       (siparis_kisisel.py ozet() semasi: receipt_id, kalemler[listing_id, sku, adet, varyasyon[ad, deger]], + kaynak="degisken").
       Ilan no data/pod/pod78_ids.csv'den (cift). Format: teslim baski -> "Printed, Your Names", dijital -> "Digital, Your Names"
       (KARARLAR_71: format sorulmaz, varsayilan baski).
@@ -19,8 +19,6 @@ Iki kaynak TEK hatta birlesir (KARARLAR_52: test ve gercek siparis tek hat):
       yazsin" kaydi is akisinda yazilir. Cikis 0 = KARAR_OUT {yol, cift, renk, olcu, fmt, teslim, no_names} + ISTEK_OUT (kisisel; yalniz
       runner'da, umask 077).
 """
-import base64
-import binascii
 import json
 import os
 import re
@@ -35,7 +33,7 @@ from kesit_olcum import isim_alanlari, olcu_oku  # noqa: E402
 from siparis_v2_on_denetim import BASKI, DIJITAL, FORMATLAR, NONAME_FMT  # noqa: E402
 from ortak import OLCULER, RENKLER, maske, yol_sec  # noqa: E402
 
-CIFT_RE = re.compile(r"[A-Z]+_[A-Z]+")
+BURCLAR = ("ARIES", "TAURUS", "GEMINI", "CANCER", "LEO", "VIRGO", "LIBRA", "SCORPIO", "SAGITTARIUS", "CAPRICORN", "AQUARIUS", "PISCES")
 FMT_TESLIM = {"baski": "Printed, Your Names", "dijital": "Digital, Your Names"}   # 5 Ara canli Etsy adlari (KARARLAR_68)
 STANDART = ("Format", "Color", "Primary color", "Size")
 
@@ -57,23 +55,23 @@ def ilan_bul(cift):
 
 
 def degisken(dj, receipt, cikti):
+    """Form degiskenleri (burc1, isim1, burc2, isim2, mesaj duz metin, renk, olcu, teslim) -> KISISEL.json (Etsy semasi).
+    isim1 = 1. burcun ismi: cift alfabetik siralanir (CANCER_LEO), isimler burcuyla birlikte yer degistirir (alfabetik ilk burc solda)."""
     d = json.loads(Path(dj).read_text(encoding="utf-8"))
-    ham = {k: str(d.get(k) or "") for k in ("cift", "isim1", "isim2", "mesaj_b64", "renk", "olcu", "teslim")}
-    try:
-        mesaj = base64.b64decode(ham["mesaj_b64"], validate=True).decode("utf-8") if ham["mesaj_b64"] else ""
-    except (binascii.Error, UnicodeDecodeError, ValueError):
-        mesaj, ham["_b64_hata"] = "", "1"
-    for t in G.maskeler([ham["isim1"], ham["isim2"], mesaj]) + ([ham["mesaj_b64"]] if ham["mesaj_b64"] else []):   # ONCE maske
+    ham = {k: str(d.get(k) or "") for k in ("burc1", "burc2", "isim1", "isim2", "mesaj", "renk", "olcu", "teslim")}
+    for t in G.maskeler([ham["isim1"], ham["isim2"], ham["mesaj"]]):   # ONCE maske
         print(maske(t))
     sebep = []
-    if ham.get("_b64_hata"):
-        sebep.append("mesaj_b64 gecerli UTF-8 base64 degil")
-    cift = ham["cift"].upper()
-    if not CIFT_RE.fullmatch(cift):
-        sebep.append("cift BURC_BURC olmali")
-    b = sorted(cift.split("_")) if CIFT_RE.fullmatch(cift) else ["", ""]
-    if CIFT_RE.fullmatch(cift) and cift != "_".join(b):
-        sebep.append("cift alfabetik sirada olmali (isim1 = ilk burc, solda)")
+    b1, b2 = ham["burc1"].upper(), ham["burc2"].upper()
+    if b1 not in BURCLAR or b2 not in BURCLAR:
+        sebep.append("burc1 / burc2 12 burctan biri olmali")
+    i1, i2 = ham["isim1"], ham["isim2"]
+    if b1 > b2:                                               # alfabetik: isim burcuyla birlikte yer degistirir
+        b1, b2, i1, i2 = b2, b1, i2, i1
+    cift = f"{b1}_{b2}"
+    for ad, v in (("isim1", i1), ("isim2", i2), ("mesaj", ham["mesaj"])):
+        if re.search("[\r\n\x0b\x0c\x85\u2028\u2029]", v):
+            sebep.append(f"{ad} tek satir olmali")
     teslim = ham["teslim"] or "baski"                          # KARARLAR_71: varsayilan baski kalitesi
     if teslim not in FMT_TESLIM:
         sebep.append("teslim baski | dijital")
@@ -87,17 +85,17 @@ def degisken(dj, receipt, cikti):
     if sebep:
         print("DEGISKEN", json.dumps({"PASS": False, "sebep": sebep}, ensure_ascii=False))
         return 2
-    a1, a2 = isim_alanlari(b[0], b[1])
+    a1, a2 = isim_alanlari(b1, b2)
     var = [{"ad": "Format", "deger": FMT_TESLIM[teslim]}, {"ad": "Color", "deger": renk_etsy(ham["renk"])},
-           {"ad": "Size", "deger": olcu_etsy(ham["olcu"])}, {"ad": a1, "deger": ham["isim1"]}, {"ad": a2, "deger": ham["isim2"]},
-           {"ad": "Your message", "deger": mesaj}]
+           {"ad": "Size", "deger": olcu_etsy(ham["olcu"])}, {"ad": a1, "deger": i1}, {"ad": a2, "deger": i2},
+           {"ad": "Your message", "deger": ham["mesaj"]}]
     o = {"receipt_id": int(receipt), "kaynak": "degisken", "kalemler": [{"listing_id": int(lid), "sku": None, "adet": 1, "varyasyon": var}]}
     old = os.umask(0o077)
     try:
         Path(cikti).write_text(json.dumps(o, ensure_ascii=False, indent=1), encoding="utf-8")
     finally:
         os.umask(old)
-    print("DEGISKEN", json.dumps({"PASS": True, "teslim": teslim, "format": FMT_TESLIM[teslim]}))
+    print("DEGISKEN", json.dumps({"PASS": True, "cift": cift, "teslim": teslim, "format": FMT_TESLIM[teslim]}))
     return 0
 
 

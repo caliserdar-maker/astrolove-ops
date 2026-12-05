@@ -232,7 +232,7 @@ def g_testleri():
     for renk, teslim, bek in (("MIDNIGHT_BLUE", "baski", "siparis_v2"), ("MIDNIGHT_BLUE", "dijital", "siparis_v2"), ("PURE_WHITE", "baski", "siparis_v2"),
                               ("PURE_WHITE", "dijital", "giris"), ("DEEP_BLACK", "baski", "giris"), ("DEEP_BLACK", "dijital", "giris"),
                               ("CHAMPAGNE_IVORY", "baski", "giris"), ("WARM_PARCHMENT", "dijital", "giris"), ("DEEP_BLACK", "", "giris")):
-        rc1, k, o1 = degisken_kos(dict(cift="CANCER_LEO", isim1=I1, isim2=I2, mesaj_b64=b64(MSJ), renk=renk, olcu="11x14", teslim=teslim))
+        rc1, k, o1 = degisken_kos(dict(burc1="CANCER", burc2="LEO", isim1=I1, isim2=I2, mesaj=MSJ, renk=renk, olcu="11x14", teslim=teslim))
         rc2, kr, ist, o2 = karar_kos(k, "9000777002") if k else (9, {}, False, "")
         tum_cikti += o1 + o2
         t(f"G1 degisken -> karar {renk} {teslim or '(bos=baski)'} -> {bek}", rc1 == 0 and rc2 == 0 and kr.get("yol") == bek and ist
@@ -269,9 +269,23 @@ def g_testleri():
 
     h = g2(OG)
     t("G3 bilinen FAIL (12 kural disi girdi) -> belirsiz, istek YOK, URETIM YOK", not h, str(h))
-    for ad, dd in (("cift ters sira", dict(cift="LEO_CANCER")), ("renk bilinmiyor", dict(renk="GOLD")), ("olcu", dict(olcu="9x9")),
-                   ("teslim", dict(teslim="kargo")), ("mesaj_b64 bozuk", dict(mesaj_b64="@@@")), ("cift yok", dict(cift="CANCER_OPHIUCHUS"))):
-        base = dict(cift="CANCER_LEO", isim1=I1, isim2=I2, mesaj_b64=b64(MSJ), renk="DEEP_BLACK", olcu="11x14", teslim="")
+    base = dict(burc1="CANCER", burc2="LEO", isim1=I1, isim2=I2, mesaj=MSJ, renk="DEEP_BLACK", olcu="11x14", teslim="")
+    # ters secim: 1. burc LEO (isim1), 2. burc CANCER (isim2) -> cift CANCER_LEO, isim1 LEO'nun altinda (Name under Leo)
+    rc, k, o = degisken_kos({**base, "burc1": "LEO", "burc2": "CANCER"})
+    v = {x["ad"]: x["deger"] for x in k["kalemler"][0]["varyasyon"]} if k else {}
+    t("G3 form: burc sirasi ters secilse de isim kendi burcunun altinda (cift alfabetik)", rc == 0 and v.get("Name under Leo") == I1 and v.get("Name under Cancer") == I2, str(rc))
+    rc, k, o = degisken_kos({**base, "mesaj": "Sevgiyle ş é ğ İ ü"})
+    rc2, kr, ist, o2 = karar_kos(k, "9000777002") if k else (9, {}, False, "")
+    t("G3 form: Unicode mesaj (ş é ğ İ ü) gercek kapidan gecer, maskelenir", rc == 0 and rc2 == 0 and "::add-mask::Sevgiyle ş é ğ İ ü" in o and not sizinti(o + o2, ("Sevgiyle",)), o2[-200:])
+    rc, k, o = degisken_kos({**base, "mesaj": "Forever 💛 us"})
+    rc2, kr, ist, o2 = karar_kos(k, "9000777002") if k else (9, {}, False, "")
+    EMOJI = (rc, rc2)                                        # olcum: gercek kapi emojiyi ne yapiyor (rapor; kapi degistirilmez)
+    t("G3 form: emoji mesaj gercek kapinin karariyla (degisken adimi gecer, karar = siparis_v2_girdi; deger basilmaz)", rc == 0 and rc2 in (0, 2)
+      and not sizinti(o + o2, ("Forever 💛 us",)), f"emoji sonuc {EMOJI}")
+    print(f"OLCUM emoji mesaj: degisken {rc}, karar {rc2} (0 = gecti, 2 = belirsiz)")
+    for ad, dd in (("burc secilmedi", dict(burc1="-")), ("renk bilinmiyor", dict(renk="GOLD")), ("olcu", dict(olcu="9x9")),
+                   ("teslim", dict(teslim="kargo")), ("isim cok satir", dict(isim1="Ali\nVeli")), ("mesaj cok satir", dict(mesaj="bir\niki")),
+                   ("burc yok", dict(burc2="OPHIUCHUS"))):
         rc, k, o = degisken_kos({**base, **dd})
         t(f"G3 degisken bilinen FAIL: {ad} -> cikis 2, KISISEL yok", rc == 2 and k is None, str(rc))
     # mutasyon: gercek kapi (siparis_v2_girdi.main) cagrisi kaldirilinca kural disi girdi kabul edilir -> G3 FAIL verir
@@ -551,7 +565,7 @@ def olay(**inputs):
 def y_testleri():
     ilk = adim("siparis-otomatik.yml", "uret", "Girdi kapisi")["run"]
     genv = TD / "genv"
-    temel = dict(kaynak="degisken", receipt="", cift="CANCER_LEO", isim1=I1, isim2=I2, mesaj_b64=b64(MSJ), renk="DEEP_BLACK", olcu="11x14", teslim="", deneme="1")
+    temel = dict(kaynak="degisken", receipt="", burc1="CANCER", isim1=I1, burc2="LEO", isim2=I2, mesaj=MSJ, renk="DEEP_BLACK", olcu="11x14", teslim="baski")
     gl = TD / "glob"; gl.mkdir(exist_ok=True); (gl / "dosya_glob_izi.txt").write_text("x")
     def ilk_kos(metin=ilk, **k):
         genv.write_text("")
@@ -561,11 +575,10 @@ def y_testleri():
       and f"::add-mask::{I1}" in o and f"::add-mask::{MSJ}" in o, o[-300:])
     rc, o = ilk_kos(isim1=I1 + "\nIkinciSatirGizli")
     t("Y1 cok satirli isim -> ret, ikinci satir loga dusmez", rc == 1 and "IkinciSatirGizli" not in o, o[-200:])
-    cok = base64.encodebytes((MSJ * 5).encode()).decode()
-    rc, o = ilk_kos(mesaj_b64=cok)
-    t("Y1 cok satirli base64 mesaj -> ret (maskeden ONCE), deger basilmaz", rc == 1 and cok.splitlines()[1] not in o and "tek satir base64" in o, o[-200:])
-    rc, o = ilk_kos(mesaj_b64=b64("bir\nIkiGizliSatir"))
-    t("Y1 cozulen mesaj cok satirli -> ret, ikinci satir loga dusmez", rc == 1 and "IkiGizliSatir" not in o, o[-200:])
+    rc, o = ilk_kos(mesaj="bir\r\nIkiGizliSatir")
+    t("Y1 cok satirli mesaj (API ile) -> ret maskeden ONCE, ikinci satir loga dusmez", rc == 1 and "IkiGizliSatir" not in o and "mesaj tek satir" in o, o[-200:])
+    rc, o = ilk_kos(mesaj="Sevgiyle ş é 💛")
+    t("Y1 Unicode / emoji mesaj: maskelenir, acik basilmaz", rc == 0 and "::add-mask::Sevgiyle ş é 💛" in o and not sizinti(o, ("Sevgiyle",)), o[-200:])
     rc, o = ilk_kos(isim1="*")
     t("Y1 set -f: '*' isim glob genisletmez (dosya adi maskelenmez / basilmaz)", rc == 0 and "dosya_glob_izi" not in o, o[-200:])
     rc_m, o_m = ilk_kos(metin=ilk.replace("set -f", ":", 1), isim1="* x")
@@ -573,10 +586,17 @@ def y_testleri():
     rc_m, o_m = ilk_kos(metin=ilk.replace("case \"$v\" in *$'\\n'*|*$'\\r'*) echo \"::error::$k tek satir olmali (deger basilmadi)\"; exit 1;; esac; ", "", 1),
                         isim1=I1 + "\nIkinciSatirGizli")
     t("Y1 mutasyon: tek satir kapisi kaldirilinca ikinci satir loga duser", "IkinciSatirGizli" in o_m, o_m[-200:])
-    for ad, k, msg in (("etsy + isim", dict(kaynak="etsy", receipt="9000777301"), "etsy kaynaginda"), ("etsy receipt yok", dict(kaynak="etsy", cift="", isim1="", isim2="", mesaj_b64="", renk="", olcu=""), "receipt"),
-                       ("degisken eksik", dict(renk=""), "renk zorunlu"), ("deneme 3", dict(deneme="3"), "deneme")):
+    bos = dict(burc1="-", burc2="-", isim1="", isim2="", mesaj="", renk="-", olcu="-")
+    for ad, k, msg in (("etsy + isim", dict(kaynak="etsy", receipt="9000777301", burc1="-", burc2="-", renk="-", olcu="-"), "etsy kaynaginda isim1"),
+                       ("etsy + burc secili", dict(kaynak="etsy", receipt="9000777301", **{**bos, "burc1": "LEO"}), "etsy kaynaginda burc1"),
+                       ("etsy siparis no yok", dict(kaynak="etsy", **bos), "siparis no"), ("degisken renk secilmedi", dict(renk="-"), "renk secilmedi"),
+                       ("degisken mesaj bos", dict(mesaj=""), "mesaj bos")):
         rc, o = ilk_kos(**k)
         t(f"Y1 bilinen FAIL: {ad}", rc == 1 and msg in o, o[-200:])
+    rc, o = bash(ilk, dict(GITHUB_EVENT_PATH=olay(kaynak="etsy", receipt="9000777301"), GITHUB_ENV=str(genv)), cwd=str(gl))
+    t("Y1 etsy bilinen PASS: taramanin gonderdigi bicim (yalniz kaynak + siparis no, diger alanlar yok)", rc == 0 and "9000777301" not in o.replace("::add-mask::9000777301", ""), o[-200:])
+    rc, o = bash(ilk, dict(GITHUB_EVENT_PATH=olay(kaynak="etsy", receipt="9000777301", **bos, teslim="baski"), GITHUB_ENV=str(genv)), cwd=str(gl))
+    t("Y1 etsy bilinen PASS: form varsayilanlari ('-', bos, teslim baski) ile", rc == 0, o[-200:])
     # ---- girdi.sh + tetikle.sh uctan uca (sahte rclone / gh)
     for renk, teslim, akis, isimli in (("MIDNIGHT_BLUE", "", "siparis-yardimci.yml", False), ("DEEP_BLACK", "dijital", "siparis-giris.yml", True),
                                        ("WARM_PARCHMENT", "baski", "siparis-giris.yml", True)):
@@ -603,7 +623,7 @@ def y_testleri():
     drive_sifirla()
     g = TD / "gg"; shutil.rmtree(g, ignore_errors=True); genv.write_text("")
     e = dict(GITHUB_ENV=str(genv), GITHUB_RUN_ID=str(BENIM), GITHUB_REPOSITORY="sahte/depo", PY=sys.executable, G_DIZIN=str(g), CSV_DOGRULA_SN="0")
-    rc1, o1 = bash(f'bash "{SO}/girdi.sh" degisken "" "{olay(**{**temel, "mesaj_b64": b64("x" * 40)})}"', e)
+    rc1, o1 = bash(f'bash "{SO}/girdi.sh" degisken "" "{olay(**{**temel, "mesaj": "x" * 40})}"', e)
     li = csv_oku("OFIS/SIPARIS_LINKLER.csv")
     t("Y3 belirsiz (mesaj 40 > 35): URETILMEZ (gh cagrisi yok), kosu kirmizi, 'Serdar degisken yazsin' kaydi", rc1 == 1 and "gh " not in LOG.read_text()
       and "BELIRSIZ: Serdar degisken yazsin" in li and "title=BELIRSIZ" in o1, o1[-300:])

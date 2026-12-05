@@ -2,7 +2,7 @@ name: siparis-otomatik
 # SIPARIS OTOMASYONU TEK GIRIS (5 Ara 2026; KARARLAR_20261205_51/52/54/69/71/72/75). Bir siparis = bir kosu; insan adimi yok.
 #   kaynak=etsy     : Etsy receipt. Kisisellestirme gizli Drive ASTROLOVE/SIPARIS/<r>/OKUMA_*/KISISEL.json'dan (siparis-otomatik-tara ya da
 #                     siparis-kisisel-oku yazar). Isim / mesaj girdide YOK.
-#   kaynak=degisken : Serdar'in degiskenleri (cift, isim1, isim2, mesaj_b64, renk, olcu; teslim istege bagli, varsayilan baski = KARARLAR_71).
+#   kaynak=degisken : Serdar'in degiskenleri (burc1 + isim1, burc2 + isim2, duz metin mesaj, renk, olcu; teslim varsayilan baski = KARARLAR_71).
 #                     receipt bos = tekil TEST no (9000xxxxxx, daha once kullanilmamis) ayrilir. Degiskenler Etsy okumasiyla AYNI bicimde
 #                     KISISEL.json'a cevrilir (KARARLAR_52 tek hat) ve AYNI kapidan gecer.
 # Akis: girdi kapisi (scripts/siparis_otomatik/otomatik_girdi.py = gercek siparis_v2_girdi kurallari, tum renkler) -> yol (ortak.yol_sec):
@@ -16,16 +16,17 @@ name: siparis-otomatik
 on:
   workflow_dispatch:
     inputs:
-      kaynak: {description: "etsy | degisken", required: true, type: choice, options: [etsy, degisken]}
-      receipt: {description: "Etsy receipt (yalniz rakam; maskelenir). degisken kaynaginda bos = tekil TEST no ayrilir", required: false, default: ""}
-      cift: {description: "degisken: BURC_BURC alfabetik (orn. CANCER_LEO)", required: false, default: ""}
-      isim1: {description: "degisken: isim1 (cift adindaki ilk burc, solda)", required: false, default: ""}
-      isim2: {description: "degisken: isim2", required: false, default: ""}
-      mesaj_b64: {description: "degisken: mesaj, base64 (UTF-8, TEK SATIR)", required: false, default: ""}
-      renk: {description: "degisken: MIDNIGHT_BLUE | DEEP_BLACK | PURE_WHITE | CHAMPAGNE_IVORY | WARM_PARCHMENT", required: false, default: ""}
-      olcu: {description: "degisken: 5x7 8x10 11x14 12x16 12x18 16x20 16x24 18x24 20x30 24x30 24x36 A4 A3 A2", required: false, default: ""}
-      teslim: {description: "degisken: bos = baski (varsayilan) | baski | dijital", required: false, default: ""}
-      deneme: {description: "tarama tetiklerken deneme sayisi (1-2)", required: false, default: "1"}
+      # Serdar telefondan "Run workflow" formuyla doldurur (Merkez ek, 5 Ara): burc secimi, duz metin mesaj. En fazla 10 girdi (GitHub siniri).
+      kaynak: {description: "degisken = formdaki bilgilerle uret | etsy = Etsy siparisinden (tarama kullanir)", required: true, type: choice, default: degisken, options: [degisken, etsy]}
+      receipt: {description: "Etsy siparis no (yalniz rakam). BOS = test (tekil 9000xxxxxx no verilir)", required: false, default: ""}
+      burc1: {description: "1. burc", required: false, type: choice, default: "-", options: ["-", ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO, SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES]}
+      isim1: {description: "1. burcun ismi (1. burcun altina yazilir)", required: false, default: ""}
+      burc2: {description: "2. burc", required: false, type: choice, default: "-", options: ["-", ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO, SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES]}
+      isim2: {description: "2. burcun ismi (2. burcun altina yazilir)", required: false, default: ""}
+      mesaj: {description: "Mesaj (duz metin, tek satir, en fazla 35 karakter)", required: false, default: ""}
+      renk: {description: "Renk", required: false, type: choice, default: "-", options: ["-", MIDNIGHT_BLUE, DEEP_BLACK, PURE_WHITE, CHAMPAGNE_IVORY, WARM_PARCHMENT]}
+      olcu: {description: "Olcu", required: false, type: choice, default: "-", options: ["-", "5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"]}
+      teslim: {description: "Teslim (varsayilan baski: POD firmasi; dijital: e-posta / Etsy, 20 MB)", required: false, type: choice, default: baski, options: [baski, dijital]}
 permissions:
   contents: read
   actions: write          # uretim is akisini tetikleme + kosu durumunu okuma
@@ -42,24 +43,19 @@ jobs:
           set -f                                                       # maske dongusunde glob genislemesi YOK (#92 DUSUK)
           E="$GITHUB_EVENT_PATH"
           # tek satir kapisi maskeden ONCE (#92 ORTA: cok satirli degerde ilk satir disi loga duser); deger basilmaz
-          for k in isim1 isim2; do v=$(jq -r ".inputs.$k // empty" "$E"); case "$v" in *$'\n'*|*$'\r'*) echo "::error::$k tek satir olmali (deger basilmadi)"; exit 1;; esac; [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; }; done
-          B=$(jq -r '.inputs.mesaj_b64 // empty' "$E")
-          [ -z "$B" ] || [[ "$B" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::mesaj_b64 tek satir base64 olmali (deger basilmadi)"; exit 1; }
-          [ -z "$B" ] || echo "::add-mask::$B"
-          if [ -n "$B" ]; then m=$(printf %s "$B" | base64 -d 2>/dev/null) || { echo "::error::mesaj_b64 cozulemedi"; exit 1; }
-            case "$m" in *$'\n'*|*$'\r'*) echo "::error::mesaj tek satir olmali (deger basilmadi)"; exit 1;; esac
-            echo "::add-mask::$m"; echo "::add-mask::${m^^}"; for w in $m; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; fi
+          for k in isim1 isim2 mesaj; do v=$(jq -r ".inputs.$k // empty" "$E"); case "$v" in *$'\n'*|*$'\r'*) echo "::error::$k tek satir olmali (deger basilmadi)"; exit 1;; esac; [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; }; done
           set +f
           K=$(jq -r '.inputs.kaynak // empty' "$E")
           case "$K" in
-            etsy) [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::etsy: receipt (yalniz rakam) zorunlu"; exit 1; }
-                  for k in cift isim1 isim2 mesaj_b64 renk olcu teslim; do [ -z "$(jq -r ".inputs.$k // empty" "$E")" ] || { echo "::error::etsy kaynaginda $k verilmez (Etsy okumasi tek kaynak)"; exit 1; }; done;;
-            degisken) [ -z "$RC_" ] || [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::receipt yalniz rakam"; exit 1; }
-                  for k in cift isim1 isim2 mesaj_b64 renk olcu; do [ -n "$(jq -r ".inputs.$k // empty" "$E")" ] || { echo "::error::degisken: $k zorunlu"; exit 1; }; done;;
+            etsy) [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::etsy: siparis no (yalniz rakam) zorunlu"; exit 1; }
+                  for k in burc1 burc2 renk olcu; do case "$(jq -r ".inputs.$k // empty" "$E")" in ""|-) ;; *) echo "::error::etsy kaynaginda $k secilmez (Etsy okumasi tek kaynak)"; exit 1;; esac; done
+                  for k in isim1 isim2 mesaj; do [ -z "$(jq -r ".inputs.$k // empty" "$E")" ] || { echo "::error::etsy kaynaginda $k verilmez (Etsy okumasi tek kaynak)"; exit 1; }; done;;
+            degisken) [ -z "$RC_" ] || [[ "$RC_" =~ ^[0-9]+$ ]] || { echo "::error::siparis no yalniz rakam"; exit 1; }
+                  for k in burc1 burc2 renk olcu; do case "$(jq -r ".inputs.$k // empty" "$E")" in ""|-) echo "::error::$k secilmedi"; exit 1;; esac; done
+                  for k in isim1 isim2 mesaj; do [ -n "$(jq -r ".inputs.$k // empty" "$E")" ] || { echo "::error::$k bos"; exit 1; }; done;;
             *) echo "::error::kaynak etsy | degisken"; exit 1;;
           esac
-          D=$(jq -r '.inputs.deneme // "1"' "$E"); [[ "$D" =~ ^[12]$ ]] || { echo "::error::deneme 1 | 2"; exit 1; }
-          echo "KAYNAK=$K" >> "$GITHUB_ENV"; echo "DENEME=$D" >> "$GITHUB_ENV"; echo "T_BAS=$(date -u +%s)" >> "$GITHUB_ENV"
+          echo "KAYNAK=$K" >> "$GITHUB_ENV"; echo "T_BAS=$(date -u +%s)" >> "$GITHUB_ENV"
           echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # kosu_sil eslesmesi (opak HMAC; mevcut is akislariyla ayni)
       - uses: actions/checkout@v4
         with:

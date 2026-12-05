@@ -13,7 +13,7 @@ while IFS=$'\t' read -r R I DN; do
   [[ "$R" =~ ^[0-9]+$ ]] && [[ "$I" =~ ^[0-9a-f]{16}$ ]] && [[ "$DN" =~ ^[12]$ ]] || { echo "::error::tetikle.tsv satiri gecersiz"; H=1; continue; }
   if ! rclone copy "$O/$I" "gdrive:ASTROLOVE/SIPARIS/$R/OKUMA_${GITHUB_RUN_ID}" --include KISISEL.json -q; then echo "::error::KISISEL yazilamadi (tetikleme yok)"; H=1; continue; fi
   if ! rclone copyto "$O/durum_yaz/$I.json" "$D/$I.json" -q; then echo "::error::durum yazilamadi (tetikleme yok)"; H=1; continue; fi
-  if ! gh workflow run siparis-otomatik.yml -R "$GITHUB_REPOSITORY" --ref main -f kaynak=etsy -f receipt="$R" -f deneme="$DN" > /dev/null; then
+  if ! gh workflow run siparis-otomatik.yml -R "$GITHUB_REPOSITORY" --ref main -f kaynak=etsy -f receipt="$R" > /dev/null; then
     echo "::error::tetikleme FAIL (durum tetiklendi kaldi: YARIM_DK sonra yeniden denenir)"; H=1; continue; fi
   N=$((N + 1))
 done < "$O/tetikle.tsv"
