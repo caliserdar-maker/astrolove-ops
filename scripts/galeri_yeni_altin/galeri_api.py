@@ -934,7 +934,7 @@ def calistir(api, shop, a):
                 continue
             yp = Path(a.yedek_dir) / f"{lid}_{cift}" / "GALERI.json"
             if not yp.is_file():
-                s.update(durum="HATA", neden=[f"29 Kas yedegi yok ({yp.parent.name}/GALERI.json)"]); continue
+                s.update(durum="HATA", neden=[f"beklenen eski durum yedegi yok (yedek_damga; {yp.parent.name}/GALERI.json)"]); continue
             if api.remaining is not None and int(api.remaining) < gerek:
                 dur = f"kota: kalan {api.remaining} < en kotu {gerek - KOTA_SINIRI} + {KOTA_SINIRI}; ilan baslamadi"
                 s.update(durum="KALAN", neden=[dur]); continue
@@ -960,7 +960,7 @@ def calistir(api, shop, a):
                 if not bs:
                     s.update(durum="ZATEN", neden=["onceki PASS kaydiyla (BITTI) birebir; dokunulmadi"]); continue
                 s.update(durum="HATA", neden=["BITTI kaydi var ama canli farkli: " + "; ".join(bs)] + es); continue
-            if es:   # 29 Kas yedeginden tek fark (kimlik, sira, bag, state) = HATA; otomatik "zaten yeni" yok
+            if es:   # beklenen eski durumdan (yedek_damga) tek fark (kimlik, sira, bag, state) = HATA; otomatik "zaten yeni" yok
                 s.update(durum="HATA", neden=es); continue
             if not yazim:
                 # ESKI ICERIK kapisi (ORTA-1): silinecek her eski gorsel (CDN) en yakin KENDI kartina, acik payla; indirilemezse HATA

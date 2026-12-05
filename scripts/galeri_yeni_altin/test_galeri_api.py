@@ -1007,8 +1007,10 @@ def senaryolar(M, rapor=True):
     AC = ("9200000007", "AQUARIUS_CAPRICORN")
     D, rc0, R0, rc, R = tek_basari(*AC); h = hedef_dogru(D, *AC)
     w06 = json.loads((D.out / "ilanlar" / f"{AC[0]}_{AC[1]}" / "ONCE.json").read_text())["once"][5][1]
-    kk("2. asama: AQUARIUS_CAPRICORN 6 kart (W06 haric): PASS, W06 kimligi ve rank 6 degismedi, baglar dogru", dur_of(R, AC[0])["durum"] == "PASS"
-       and not h and D.api.L[AC[0]]["images"][5]["id"] == w06,
+    w06x = D.api.L[AC[0]]["images"][5]
+    kk("2. asama: AQUARIUS_CAPRICORN 6 kart (W06 haric): PASS; W06 silinmedi / yuklenmedi, kimligi, rank 6 ve alt metni ayni (sira POST'u kimlik korur), baglar dogru",
+       dur_of(R, AC[0])["durum"] == "PASS" and not h and w06x["id"] == w06 and w06x["rank"] == 6
+       and not any(y_[0] == "DELETE" and y_[1].endswith(f"/{w06}") for y_ in D.api.yazimlar) and w06x["alt"] == f"alt {AC[1]} W06_GENEL",
        (dur_of(R, AC[0]), h))
 
     # --- ORTA-2: ileri tamamlama baglar hedefe dogrulanmadan eski kart silmez
