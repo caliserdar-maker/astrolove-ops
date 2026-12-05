@@ -1,0 +1,11 @@
+{
+ "esik": {
+  "iou": 0.95,
+  "eski_renk_px": 20,
+  "iz": 20.0,
+  "degismedi_fark": 8.0
+ },
+ "dosyalar": {},
+ "hata": [],
+ "durum": "PASS"
+}

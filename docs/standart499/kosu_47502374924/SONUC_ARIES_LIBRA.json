@@ -1,0 +1,28 @@
+{
+ "cift": "ARIES_LIBRA",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL"
+ ],
+ "canli_p999_max": 14.0,
+ "canli_olcum": {
+  "ARIES_LIBRA_W03_KISISEL.jpg": [
+   14.0,
+   32,
+   48.0,
+   152
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261205_072037",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.935,
+ "isimler_iou_min": 0.676,
+ "mesaj_iou_min": 0.597,
+ "halka_iou_min": 0.512
+}

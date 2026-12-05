@@ -1,0 +1,26 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "LIBRA_TAURUS_W03_KISISEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 0.1,
+    "galeri": 0.1,
+    "fark": 0.0
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 0.1,
+    "galeri": 0.6,
+    "fark": -0.5
+   }
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}
