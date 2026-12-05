@@ -134,6 +134,8 @@ def main(argv=None):
         hata.append(f"kayma DUR vermedi: {T_['kayma_gecen'][:5]}")
     if T_['sablon_dur']:
         hata.append(f"sablon bandi DUR: {T_['sablon_dur']}")
+    if rap['esik_yakin']['fail_to_pass_kapi']:
+        hata.append(f"esige yakin sentetik FAIL -> PASS (kapi kurali) {rap['esik_yakin']['fail_to_pass_kapi']}")
     if 'turetme' in rap and not rap['turetme']['gecti']:
         hata.append(f"turetilen sablon sabitten farkli {rap['turetme']['sabit_fark']}")
     rap['hata'] = hata; rap['durum'] = 'PASS' if not hata else 'FAIL'
@@ -154,7 +156,8 @@ def esik_yakin(K):
     fark = +-(5.5 + d), d in (0.05, 0.1, 0.2, 0.3) (normal yolda FAIL); sablon galeri sapmasiyla PASS olan sayisi ve en genis pencere.
     Not: sablon bandi yalniz normal yol 'halka bulunamadi' dediginde kullanilir; bu sayi normal yolun calistigi kutularda yontem farkinin
     karara ne kadar yansiyabilecegini gosterir (kapi degil, bilgi)."""
-    n = gec = 0; pen = 0.0
+    import cikti_kapi
+    n = gec = gec_kapi = 0; pen = 0.0
     for v in K.values():
         if not v.get('uydurma_fark'):
             continue
@@ -167,7 +170,9 @@ def esik_yakin(K):
                     c = gn + sg * (PAY + d); n += 1
                     if abs(round(c - gs, 1)) <= PAY:
                         gec += 1; pen = max(pen, d)
-    return dict(deneme=n, fail_to_pass=gec, en_genis_pencere=pen)
+                    if abs(round(c - gs, 1)) + cikti_kapi.SABLON_BELIRSIZLIK <= PAY:      # cikti_kapi'nin sablon kutusundaki gercek kurali
+                        gec_kapi += 1
+    return dict(deneme=n, fail_to_pass_ham=gec, en_genis_pencere_ham=pen, fail_to_pass_kapi=gec_kapi)
 
 
 Y_OGE = ('isimler', 'mesaj')

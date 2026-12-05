@@ -170,8 +170,14 @@ def kapi_senaryo(etiket=''):
         s.append(bekle(f'{etiket}kapi bilinen FAIL: cikti olcusunde sablon DUR', rc == 1))
         rc, R = kapi_kos(d, f, [n, n, dict(sb, isimler={'sapma': -4.6})])
         s.append(bekle(f'{etiket}kapi bilinen FAIL: sablon galeri ile fark 6.6 > 5.5 DUR (esik ayni)', rc == 1 and K.YAZI_FARK_PAY == 5.5))
+        rc, R = kapi_kos(d, f, [n, n, dict(sb, isimler={'sapma': -3.1})])
+        s.append(bekle(f'{etiket}kapi bilinen PASS: sablon galeri fark 5.1 + 0.4 <= 5.5', rc == 0))
         rc, R = kapi_kos(d, f, [n, n, dict(sb, isimler={'sapma': -3.4})])
-        s.append(bekle(f'{etiket}kapi bilinen PASS: fark 5.4 <= 5.5', rc == 0))
+        s.append(bekle(f'{etiket}kapi bilinen FAIL: sablon galeri fark 5.4 + 0.4 > 5.5 (sikilastirma)', rc == 1))
+        rc, R = kapi_kos(d, f, [n, n, dict(sb, isimler={'sapma': -3.2})])
+        s.append(bekle(f'{etiket}kapi bilinen FAIL: sablon galeri fark 5.2 + 0.4 > 5.5', rc == 1))
+        rc, R = kapi_kos(d, f, [n, n, dict(n, isimler={'sapma': -3.4})])
+        s.append(bekle(f'{etiket}kapi bilinen PASS: normal galeri fark 5.4 <= 5.5 (normal yol degismedi)', rc == 0))
         rc, R = kapi_kos(d, f, [n, n, {'hata': 'halka bulunamadi; w06 sablon: kapsama 90 < 180 derece'}])
         s.append(bekle(f'{etiket}kapi bilinen FAIL: sablon DUR (galeri None) -> kapi DUR', rc == 1))
     return all(s)
@@ -246,7 +252,7 @@ ok = senaryolar() & kapi_senaryo() & kaydir_senaryo() & doku_senaryo()
 print('-- mutasyonlar (her biri en az bir HATA vermeli)')
 n0 = len(DURUM)
 MUT = 0; YAK = 0
-orj = dict(PAY=Y.W06_SABLON_PAY, BANT=Y.W06_BANT, KAP=Y.W06_KAPSAMA_MIN, uygun=Y.w06_uygun, ESIK=K.YAZI_FARK_PAY, kaydir=WK.kaydir, YAZI=K.YAZI, DTOL=AD.DEGISMEYEN_TOL)
+orj = dict(PAY=Y.W06_SABLON_PAY, BANT=Y.W06_BANT, KAP=Y.W06_KAPSAMA_MIN, uygun=Y.w06_uygun, ESIK=K.YAZI_FARK_PAY, BEL=K.SABLON_BELIRSIZLIK, kaydir=WK.kaydir, YAZI=K.YAZI, DTOL=AD.DEGISMEYEN_TOL)
 
 
 def mut(ad, uygula, fn):
@@ -259,7 +265,7 @@ def mut(ad, uygula, fn):
         r = False
     finally:
         Y.W06_SABLON_PAY, Y.W06_BANT, Y.W06_KAPSAMA_MIN, Y.w06_uygun, K.YAZI_FARK_PAY = orj['PAY'], orj['BANT'], orj['KAP'], orj['uygun'], orj['ESIK']
-        WK.kaydir, K.YAZI, AD.DEGISMEYEN_TOL = orj['kaydir'], orj['YAZI'], orj['DTOL']
+        WK.kaydir, K.YAZI, AD.DEGISMEYEN_TOL, K.SABLON_BELIRSIZLIK = orj['kaydir'], orj['YAZI'], orj['DTOL'], orj['BEL']
     YAK += (not r); print('MUT', 'YAKALANDI' if not r else 'KACTI', ad, flush=True)
 
 
@@ -269,6 +275,7 @@ mut('kapsama 180 -> 0', lambda: setattr(Y, 'W06_KAPSAMA_MIN', 0), senaryolar)
 mut('w06_uygun her zaman True', lambda: setattr(Y, 'w06_uygun', lambda *a: True), senaryolar)
 mut('w06_uygun dosya kosulu yok', lambda: setattr(Y, 'w06_uygun', lambda f, k, z, r: k == 3 and z == 'acik' and r.get('hata') == 'halka bulunamadi'), senaryolar)
 mut('kapi esigi 5.5 -> 7', lambda: setattr(K, 'YAZI_FARK_PAY', 7.0), kapi_senaryo)
+mut('sablon belirsizlik payi 0.4 -> 0.3', lambda: setattr(K, 'SABLON_BELIRSIZLIK', 0.3), kapi_senaryo)
 mut('kaydirma uygulanmiyor (no-op)', lambda: setattr(WK, 'kaydir', lambda crop, kutu, s_: crop), kaydir_senaryo)
 mut('kapi d yazi farki kontrolu yok', lambda: setattr(K, 'YAZI', ()), kaydir_senaryo)
 mut('doku degismeyen tolerans 8 -> 255', lambda: setattr(AD, 'DEGISMEYEN_TOL', 300), doku_senaryo)

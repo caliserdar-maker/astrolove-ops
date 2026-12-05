@@ -25,6 +25,10 @@ OGELER = ('sembol', 'burc_a', 'burc_b', 'isimler', 'mesaj', 'halka')
 HALKA_PAY = 3
 YAZI_FARK_PAY = 5.5      # Merkez 29 Kas karari (olcum: onayli ornek <= 3.3, bilinen FAIL >= 6.0; olc kosulari 46255483560 / 46255487866)
 YAZI = ('isimler', 'mesaj')
+# W06 SABLON BANDI SIKILASTIRMASI (inceleme 1. tur bulgu 1 / 3): sablon bandi halka merkezi normal yoldan en cok 0.269 px (PNG, 76 kutu) farkli; galeri
+# sablonla olculduyse fark |fk| + SABLON_BELIRSIZLIK <= YAZI_FARK_PAY olmali. 0.4 = olculen en buyuk merkez farki 0.269 (yukari 0.3) + sapma
+# yuvarlamasi 0.1 (yazi_merkez 0.1 px yuvarlar); w06_sablon_olc esige yakin sentetik denemede bu kuralla FAIL -> PASS 0 olmali. Esik ayni.
+SABLON_BELIRSIZLIK = 0.4
 BASLIK_PAY = 10
 BASLIK_BOLGE = (900, 300, 2100, 470)     # degistir.py ile ayni
 BASLIK_GENIS = (300, 300, 2700, 470)     # degistir.py ile ayni: uzun cift adinda genisletilmis bolge bu bandin icinde kalmali
@@ -87,7 +91,10 @@ def main(argv=None):
                 c_, g_ = (yc.get(o) or {}).get('sapma'), (yg.get(o) or {}).get('sapma')
                 fk = None if c_ is None or g_ is None else round(c_ - g_, 1)
                 r[f'k{i + 1}_{o}_yazi'] = dict(cikti=c_, galeri=g_, fark=fk)
-                if fk is None or abs(fk) > YAZI_FARK_PAY:
+                ek_pay = SABLON_BELIRSIZLIK if yg.get('halka_yontem') == 'w06_sablon' else 0.0
+                if ek_pay:
+                    r[f'k{i + 1}_{o}_yazi']['sablon_belirsizlik'] = ek_pay
+                if fk is None or abs(fk) + ek_pay > YAZI_FARK_PAY:
                     ist = istisna_bul(IST, f, i + 1, o, c_, g_)
                     if ist:                  # FAIL kalir (rapor), DUR sayilmaz; kapi tanimi / esik degismez
                         r[f'k{i + 1}_{o}_yazi']['istisna'] = dict(onay=ist.get('onay'), kosu=ist.get('kosu'))
