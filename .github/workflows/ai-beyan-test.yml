@@ -103,3 +103,22 @@ jobs:
                    scripts/galeri_yeni_altin/test_cikti_kapi_istisna.py; do
             echo "== $t"; /tmp/v/bin/python "$t" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }; tail -1 _t.log
           done
+  galeri-api-test:
+    # 4 Ara (KARARLAR_20261204_236, galeri yeni altin API): galeri_api.py sahte Etsy testleri (basari, yukleme hatasi, icerik eslesmeme,
+    # renk tasima hatasi, silme reddi, sira, kota, geri alma, ZATEN) + kural mutasyonlari, galeri-api.yml kabuk adimlari (sahte rclone).
+    # Surumler galeri-api.yml ile ayni (Pillow 11.0.0, numpy 2.1.3). ETSY YOK, sir yok, ag yok (testler socket / urllib kapatir).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum
+        run: pip install -q requests==2.34.2 pillow==11.0.0 numpy==2.1.3
+      - name: Testler (her biri tek basina, cikis kodu ayri)
+        run: |
+          set -euo pipefail
+          for t in scripts/galeri_yeni_altin/test_galeri_api.py scripts/galeri_yeni_altin/test_galeri_api_akis.py; do
+            echo "== $t"; python3 "$t" > _t.log 2>&1 || { grep -E '^FAIL' _t.log | head -40; tail -20 _t.log; exit 1; }; tail -1 _t.log
+          done
