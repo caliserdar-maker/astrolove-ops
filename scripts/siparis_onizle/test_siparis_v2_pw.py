@@ -214,7 +214,8 @@ ISK = YARD["jobs"]["siparis_v2"]
 kontrol("is kosulu: siparis_v2 VEYA pw_ornek VEYA sahte_ornek (4 Ara F)",
         ISK["if"].replace(" ", "") == "${{inputs.mod=='siparis_v2'||inputs.mod=='pw_ornek'||inputs.mod=='sahte_ornek'}}", ISK["if"])
 GIR = (YARD.get("on") or YARD.get(True))["workflow_dispatch"]["inputs"]
-kontrol("renk girdisi var, varsayilan MIDNIGHT_BLUE; girdi sayisi <= 10 (GitHub siniri)", GIR.get("renk", {}).get("default") == "MIDNIGHT_BLUE" and len(GIR) <= 10, str(len(GIR)))
+# GitHub workflow_dispatch girdi siniri 10 -> 25 (GitHub changelog 2025-12-04 "workflow_dispatch workflows now support 25 inputs"; siparis-dijital.yml 14 girdi)
+kontrol("renk girdisi var, varsayilan MIDNIGHT_BLUE; girdi sayisi <= 25 (GitHub siniri)", GIR.get("renk", {}).get("default") == "MIDNIGHT_BLUE" and len(GIR) <= 25, str(len(GIR)))
 ADIM = {s.get("name", ""): s for s in ISK["steps"]}
 
 

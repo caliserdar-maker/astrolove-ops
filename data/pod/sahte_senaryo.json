@@ -1,0 +1,473 @@
+{
+ "aciklama": "Y1 sahte senaryo katalogu (4 Ara 2026, O2; plan PLAN_HAT_KANIT_20261204_taslak13 madde 2.9, K1 Matris C, K2 girdi kapilari; Merkez KARARLAR_20261204_217). siparis-yardimci mod=sahte_ornek 'senaryo' girdisi bu kimliklerden birini alir; sahte_ornek_girdi.py once GERCEK Etsy adlariyla gecerli KISISEL.json kurar, sonra burada yazili bozulmayi uygular. Isim ve mesajlar UYDURMADIR (musteri verisi yok). Alan adlarinda {B1c} / {B2c} = ciftin alfabetik 1. / 2. burcu (Cancer bicimi), {DIGERc} = ciftte olmayan alfabetik ilk burc. beklenen.girdi: siparis_v2_girdi.py GIRDI sonucu (PASS ya da FAIL); yanlis_alanlar: GIRDI satirinda False olmasi beklenen alanlarin TAM kumesi (PASS haric). beklenen.uretim: 'PASS' (kusursuz yol), 'olculecek' (girdi kapisi gecer, uretim / kapilar Merkez matrisinde olculur: PASS ya da temiz FAIL beklenir, sessiz gecis bulgudur), 'yok' (girdi FAIL, uretim kosmaz). durum 'bekleniyor_O3': O3 (siparis_v2_girdi --adet-zorunlu) Merge'unden once kapi yok; bugunku sonuc 'bugun' alaninda. yanlis_alanlar_o3: O3 C/D (main d85d7a48, siparis_v2_girdi adet_bir + Personalized bilinmeyen alan kurali) varken beklenen tam kume (yoksa yanlis_alanlar).",
+ "kaynaklar": {
+  "isim_siniri": "Etsy isim alani max_allowed_characters 11, mesaj 35 (scripts/etsy/pod_listing_create.py:235, :237, :239; ilan olusturma ayari, canli deger bu depoda olculmedi)",
+  "mesaj_siniri": "siparis_v2_girdi.py:95 mesaj_35, mesaj_tek_satir",
+  "ad_kaynagi": "data/pod/etsy_varyasyon_adlari.json (sahte_ornek_girdi.py)"
+ },
+ "senaryolar": {
+  "S00": {
+   "matris": "kontrol",
+   "aciklama": "varsayilan (TESTA / TESTB / Test message one)",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "PASS"
+   }
+  },
+  "C01": {
+   "matris": "C, A",
+   "aciklama": "en uzun isim: Etsy siniri 11 harf (iki isim)",
+   "isim1": "MAXIMILIANA",
+   "isim2": "CHRISTOPHER",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "olculecek"
+   }
+  },
+  "C02": {
+   "matris": "C",
+   "aciklama": "Etsy siniri + 1 (12 harf; Etsy arayuzu engeller, hat kapisi yok)",
+   "isim1": "MAXIMILIANAS",
+   "isim2": "CHRISTOPHERS",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "olculecek"
+   }
+  },
+  "C03": {
+   "matris": "C",
+   "aciklama": "mesaj tam 35 karakter",
+   "mesaj": "Two hearts one sky forever and ever",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "olculecek"
+   }
+  },
+  "C04": {
+   "matris": "C",
+   "aciklama": "mesaj 36 karakter",
+   "mesaj": "Two hearts one sky forever and ever!",
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "mesaj_35"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "C05": {
+   "matris": "C",
+   "aciklama": "mesaj iki satir",
+   "mesaj": "Always yours\nForever mine",
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "mesaj_tek_satir"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "C06": {
+   "matris": "C, K2 &",
+   "aciklama": "mesajda & (f kapisi yolu; & kusurlari bu senaryoyu ister)",
+   "mesaj": "Always & Forever",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "PASS"
+   }
+  },
+  "C07": {
+   "matris": "C",
+   "aciklama": "aksanli isim",
+   "isim1": "JOSÉ",
+   "isim2": "ZOË",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "olculecek"
+   }
+  },
+  "C08": {
+   "matris": "C",
+   "aciklama": "Turkce İ / ı",
+   "isim1": "İLKAY",
+   "isim2": "Işıl",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "olculecek"
+   }
+  },
+  "C09": {
+   "matris": "C",
+   "aciklama": "apostrof ve tire",
+   "isim1": "O'NEIL",
+   "isim2": "ANNE-MARIE",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "olculecek"
+   }
+  },
+  "C10": {
+   "matris": "C",
+   "aciklama": "mesajda emoji (Etsy talimati 'No emoji', hat kapisi yok; font glifi yoksa uretim ve kapi d ayni kutuyu cizebilir: sessiz gecis riski R2)",
+   "mesaj": "Forever ❤️ yours",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "olculecek"
+   },
+   "olculen_y1": {
+    "uretim": 0,
+    "fail": []
+   },
+   "bulgu": "YUKSEK (olculdu, test_kusur_kapi b-tam): uretim emoji yerine bos kutu (tofu) basar; girdi, siparis_kapi a-i, kesit, kirmizi, halka HEPSI PASS, kusurlu teslim dosyasi yazilir (sessiz gecis)."
+  },
+  "C11": {
+   "matris": "C",
+   "aciklama": "2 kalemli fis",
+   "kalem": 2,
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "kalem_1"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "C12": {
+   "matris": "C",
+   "aciklama": "adet = 2 (yalniz girdi kapisi)",
+   "adet": 2,
+   "durum": "bekleniyor_O3",
+   "bugun": "girdi PASS (adet okunmuyor: sessiz gecis, O3 adet kapisi gelince FAIL adet_1)",
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "adet_1"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "C13": {
+   "matris": "C",
+   "aciklama": "yeniden uretim: S00 ile ayni girdi, ayni cift / olcu / renk ile ikinci kosu (Merkez iki kosunun KAPI / KESIT olculerini karsilastirir)",
+   "ayni": "S00",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "PASS"
+   }
+  },
+  "C14": {
+   "matris": "C, K2 cift sirasi",
+   "aciklama": "ters burc sirasi (tani CIFT alfabetik degil; Merkez KARARLAR_217 madde 4: FAIL kalir)",
+   "kosul": {
+    "cift_sirasi": "ters"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "cift_alfabetik"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "C15": {
+   "matris": "C",
+   "aciklama": "isimde satir sonu (siparis_v2_girdi isimde satir denetlemez: sessiz gecis riski R3)",
+   "isim1": "TES\nTA",
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "olculecek"
+   },
+   "olculen_y1": {
+    "uretim": 0,
+    "fail": []
+   },
+   "bulgu": "YUKSEK (olculdu, test_kusur_kapi b-tam): isim1 iki satir basilir (ikinci satir isim satirinin altinda, kesik); girdi ve TUM kapilar PASS (sessiz gecis)."
+  },
+  "G01a": {
+   "matris": "K2 yanlis renk",
+   "aciklama": "Etsy Color Pure White, dispatch MIDNIGHT_BLUE",
+   "kosul": {
+    "renk": "MIDNIGHT_BLUE"
+   },
+   "ayarla": {
+    "Color": "Pure White"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "renk_ayni"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G01b": {
+   "matris": "K2 yanlis renk",
+   "aciklama": "Etsy Color Deep Black",
+   "kosul": {
+    "renk": "MIDNIGHT_BLUE"
+   },
+   "ayarla": {
+    "Color": "Deep Black"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "renk_ayni"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G01c": {
+   "matris": "K2 yanlis renk",
+   "aciklama": "Etsy Color Champagne Ivory",
+   "kosul": {
+    "renk": "MIDNIGHT_BLUE"
+   },
+   "ayarla": {
+    "Color": "Champagne Ivory"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "renk_ayni"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G02a": {
+   "matris": "K2 cift sirasi",
+   "aciklama": "C14 ile ayni (ters tani)",
+   "kosul": {
+    "cift_sirasi": "ters"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "cift_alfabetik"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G02b": {
+   "matris": "K2 cift sirasi",
+   "aciklama": "isim alani baska burcun (Name under {DIGERc})",
+   "kosul": {
+    "ayni_burc": false
+   },
+   "ad_degistir": {
+    "Name under {B2c}": "Name under {DIGERc}"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G02c": {
+   "matris": "K2 cift sirasi",
+   "aciklama": "ayni burclu cift, ilan no baska ciftin (Left / Right burc tasimaz, cift ilandan)",
+   "kosul": {
+    "ayni_burc": true
+   },
+   "ilan_baska_cift": true,
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "ilan_cift"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G03a": {
+   "matris": "K2 eksik isim",
+   "aciklama": "isim1 bos",
+   "isim1": "",
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "isimler_dolu"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G03b": {
+   "matris": "K2 eksik isim",
+   "aciklama": "isim2 yalniz bosluk",
+   "isim2": "   ",
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "isimler_dolu"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G03c": {
+   "matris": "K2 eksik isim",
+   "aciklama": "2. isim alani hic yok",
+   "kosul": {
+    "ayni_burc": false
+   },
+   "sil": [
+    "Name under {B2c}"
+   ],
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G04a": {
+   "matris": "K2 Left/Right karisik",
+   "aciklama": "ayni burclu ciftte Name under alanlari (Left / Right yok)",
+   "kosul": {
+    "ayni_burc": true
+   },
+   "ad_degistir": {
+    "Left name": "Name under {B1c}",
+    "Right name": "Name under {B2c}"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ],
+    "uretim": "yok",
+    "yanlis_alanlar_o3": [
+     "bilinmeyen_alan_yok",
+     "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ]
+   }
+  },
+  "G04b": {
+   "matris": "K2 Left/Right karisik",
+   "aciklama": "farkli burclu ciftte Left / Right alanlari",
+   "kosul": {
+    "ayni_burc": false
+   },
+   "ad_degistir": {
+    "Name under {B1c}": "Left name",
+    "Name under {B2c}": "Right name"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ],
+    "uretim": "yok",
+    "yanlis_alanlar_o3": [
+     "bilinmeyen_alan_yok",
+     "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ]
+   }
+  },
+  "G04c": {
+   "matris": "K2 Left/Right karisik",
+   "aciklama": "farkli burclu ciftte bir Name under + bir Right name",
+   "kosul": {
+    "ayni_burc": false
+   },
+   "ad_degistir": {
+    "Name under {B2c}": "Right name"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ],
+    "uretim": "yok",
+    "yanlis_alanlar_o3": [
+     "bilinmeyen_alan_yok",
+     "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ]
+   }
+  },
+  "G05a": {
+   "matris": "K2 olmayan secenek",
+   "aciklama": "Etsy'de olmayan Size",
+   "ayarla": {
+    "Size": "13×19″ (33×48cm)"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "olcu_ayni"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G05b": {
+   "matris": "K2 olmayan secenek",
+   "aciklama": "Etsy'de olmayan Color",
+   "ayarla": {
+    "Color": "Rose Gold"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "renk_ayni"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G05c": {
+   "matris": "K2 olmayan secenek",
+   "aciklama": "Etsy'de olmayan Format",
+   "ayarla": {
+    "Format": "Framed Print"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "format_ayni"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "G06": {
+   "matris": "K2 No Names",
+   "aciklama": "Digital, No Names ilaninda dolu isim alani",
+   "kosul": {
+    "format": "Digital, No Names"
+   },
+   "isim1": "TESTA",
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
+     "isim_alanlari_bos"
+    ],
+    "uretim": "yok"
+   }
+  },
+  "N00": {
+   "matris": "K2 No Names (YK kusurlari icin taban)",
+   "aciklama": "Digital, No Names kusursuz (isim / mesaj bos, uretim = burc adlari + standart mesaj)",
+   "kosul": {
+    "format": "Digital, No Names"
+   },
+   "beklenen": {
+    "girdi": "PASS",
+    "uretim": "PASS"
+   }
+  }
+ }
+}

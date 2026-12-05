@@ -1,0 +1,691 @@
+{
+ "aciklama": "Y1 kusur katalogu (4 Ara 2026, O2; plan K2; Merkez KARARLAR_20261204_217). siparis-yardimci mod=sahte_ornek 'kusur' girdisi bu kimliklerden birini alir; kusur_uygula.py Uret ile Kapilar arasinda TEK kusuru uygular. kapi: hedef kapi. hedef: degisen dosya (son = 2:3 ana kopya; kayit = alfa kaydi / siparis.json; teslim = teslim kaynagi + uretimin ayni kodlamasi; olcum = uretimin olcum fonksiyonu yeniden kosar). beklenen_fail: FAIL vermesi beklenen kapilarin TAM kumesi (KAPI.<a-i,f> siparis_kapi; KESIT.<alan> kesit_olcum; HALKA.<baski|onizleme> halka_kapi); kalan her kapi PASS olmali. KESIT.uretim_kapilari KAPI.json PASS'ini aynalar: siparis_kapi kusurunda o da FAIL. sinir=true: olcut esigin hemen ustunde / altinda (olcut alani: yol = kapi JSON yolu, esik = sayi ya da yol, yon ust: esik < deger <= esik + pay; yon alt: esik - pay <= deger < esik). gerekli: senaryo / teslim turu. bulgu: olcumle kapinin YAKALAMADIGI kusur (Merkez K2 'yakalanmayan 0' esigi icin).",
+ "kusurlar": {
+  "K00": {
+   "kapi": "kontrol",
+   "hedef": "son+teslim",
+   "sinir": false,
+   "aciklama": "kusursuz yeniden yazim (son q100, teslim / onizleme uretimin ayni kodlamasi); kusur yolunun kendisi kapi dusurmez",
+   "beklenen_fail": []
+  },
+  "A1": {
+   "kapi": "a",
+   "hedef": "son",
+   "sinir": true,
+   "aciklama": "ana kutusu zemininde +6 bant: ana_ort esigin hemen ustu (diger a olcutleri PASS)",
+   "beklenen_fail": [
+    "KAPI.a",
+    "KESIT.uretim_kapilari"
+   ],
+   "olcut": {
+    "yol": "KAPI.a.ana_ort",
+    "esik": 0.5,
+    "yon": "ust",
+    "pay": 0.06
+   },
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
+   }
+  },
+  "A2": {
+   "kapi": "a",
+   "hedef": "son",
+   "sinir": true,
+   "aciklama": "ana zemininde fark 16 kare yama: yerel kume = kume_esik x 1.05",
+   "beklenen_fail": [
+    "KAPI.a",
+    "KESIT.uretim_kapilari"
+   ],
+   "olcut": {
+    "yol": "KAPI.a.kume_px",
+    "esik": "KAPI.a.kume_esik",
+    "yon": "ust",
+    "pay_oran": 0.1
+   },
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
+   }
+  },
+  "A3": {
+   "kapi": "a",
+   "hedef": "son",
+   "sinir": true,
+   "aciklama": "ana kutusu ve serbest bolge disinda fark 12 bloklar (dis piksellerinin %0.12'si): dis_p999 esigin hemen ustu",
+   "beklenen_fail": [
+    "KAPI.a",
+    "KESIT.uretim_kapilari"
+   ],
+   "olcut": {
+    "yol": "KAPI.a.dis_p999",
+    "esik": 10,
+    "yon": "ust",
+    "pay": 3
+   },
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
+   }
+  },
+  "A4": {
+   "kapi": "a",
+   "hedef": "son",
+   "sinir": false,
+   "aciklama": "bilinen FAIL: ana sembol uzerinde 160x160 parlak leke (+45)",
+   "beklenen_fail": [
+    "KAPI.a",
+    "KESIT.uretim_kapilari"
+   ],
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
+   }
+  },
+  "A5": {
+   "kapi": "a (kodlayici)",
+   "hedef": "son (yalniz JPEG)",
+   "sinir": false,
+   "aciklama": "bilinen FAIL: yalniz ana kopya JPEG'de (kodlama sonrasi) ana zemininde 96x96 +16 yama; kodlama oncesi PNG ayni: kapi a PNG olcutleri PASS, kodlayici kontrolu FAIL (main #81 kapi_a.py)",
+   "beklenen_fail": [
+    "KAPI.a",
+    "KESIT.uretim_kapilari"
+   ],
+   "neden": {
+    "KAPI.a.a_png_PASS": true,
+    "KAPI.a.kod_PASS": false
+   }
+  },
+  "YK1": {
+   "kapi": "a (No Names)",
+   "hedef": "son",
+   "sinir": true,
+   "aciklama": "A1 + Digital, No Names (senaryo N00): yalniz ana_ort asimi -> YALNIZ_KONTROL",
+   "beklenen_fail": [
+    "KAPI.a",
+    "KESIT.uretim_kapilari"
+   ],
+   "gerekli": {
+    "no_names": true,
+    "senaryo": "N00",
+    "teslim_tur": "dijital"
+   },
+   "yalniz_kontrol": true,
+   "olcut": {
+    "yol": "KAPI.a.ana_ort",
+    "esik": 0.5,
+    "yon": "ust",
+    "pay": 0.06
+   }
+  },
+  "YK2": {
+   "kapi": "a (No Names)",
+   "hedef": "son",
+   "sinir": false,
+   "aciklama": "A2 + Digital, No Names: yerel kume FAIL -> YALNIZ_KONTROL YOK (duz FAIL)",
+   "beklenen_fail": [
+    "KAPI.a",
+    "KESIT.uretim_kapilari"
+   ],
+   "gerekli": {
+    "no_names": true,
+    "senaryo": "N00",
+    "teslim_tur": "dijital"
+   },
+   "yalniz_kontrol": false,
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
+   }
+  },
+  "YK3": {
+   "kapi": "a (No Names)",
+   "hedef": "son+kayit",
+   "sinir": false,
+   "aciklama": "A1 + G3 (No Names): ana_ort asimi + baska kapi (g) FAIL -> YALNIZ_KONTROL YOK",
+   "beklenen_fail": [
+    "KAPI.a",
+    "KAPI.g",
+    "KESIT.uretim_kapilari"
+   ],
+   "gerekli": {
+    "no_names": true,
+    "senaryo": "N00",
+    "teslim_tur": "dijital"
+   },
+   "yalniz_kontrol": false,
+   "neden": {
+    "KAPI.a.a_png_PASS": false,
+    "KAPI.a.kod_PASS": true
+   }
+  },
+  "B1": {
+   "kapi": "b",
+   "hedef": "son",
+   "sinir": true,
+   "aciklama": "kucuk1 rengi: dE00 (ana ile) esigin hemen ustu",
+   "beklenen_fail": [
+    "KAPI.b",
+    "KESIT.uretim_kapilari"
+   ],
+   "olcut": {
+    "yol": "KAPI.b.dE00.kucuk1",
+    "esik": 1.0,
+    "yon": "ust",
+    "pay": 0.15
+   }
+  },
+  "B2": {
+   "kapi": "b",
+   "hedef": "son",
+   "sinir": false,
+   "aciklama": "isim1 rengi dE00 3",
+   "beklenen_fail": [
+    "KAPI.b",
+    "KESIT.uretim_kapilari"
+   ]
+  },
+  "B3": {
+   "kapi": "b",
+   "hedef": "son",
+   "sinir": false,
+   "aciklama": "sonsuz rengi dE00 3",
+   "beklenen_fail": [
+    "KAPI.b",
+    "KESIT.uretim_kapilari"
+   ]
+  },
+  "C1": {
+   "kapi": "c",
+   "hedef": "kayit",
+   "sinir": false,
+   "aciklama": "kucuk1 / kucuk2 alfa + konum takasi",
+   "beklenen_fail": [
+    "KAPI.c",
+    "KESIT.uretim_kapilari"
+   ]
+  },
+  "C2": {
+   "kapi": "c",
+   "hedef": "kayit",
+   "sinir": true,
+   "aciklama": "kucuk1 merkezi isim1 merkezinden tam 60 px (kapi < 60 ister); murekkep yerinde",
+   "beklenen_fail": [
+    "KAPI.c",
+    "KESIT.uretim_kapilari"
+   ],
+   "olcut": {
+    "yol": "KUSUR.uzaklik",
+    "esik": 60,
+    "yon": "ust",
+    "pay": 0.5,
+    "esit_dahil": true
+   }
+  },
+  "C3": {
+   "kapi": "c",
+   "hedef": "kayit",
+   "sinir": false,
+   "aciklama": "isim1 / isim2 konum takasi (alfalar yerinde)",
+   "beklenen_fail": [
+    "KAPI.c",
+    "KESIT.uretim_kapilari"
+   ]
+  },
+  "D1": {
+   "kapi": "d",
+   "hedef": "kayit",
+   "sinir": true,
+   "aciklama": "isim1 alfasi kismen 1 px genis: IoU esigin hemen alti",
+   "beklenen_fail": [
+    "KAPI.d",
+    "KESIT.uretim_kapilari"
+   ],
+   "olcut": {
+    "yol": "KAPI.d.isim1.iou",
+    "esik": 0.985,
+    "yon": "alt",
+    "pay": 0.01
+   }
+  },
+  "D2": {
+   "kapi": "d",
+   "hedef": "kayit",
+   "sinir": false,
+   "aciklama": "tagline alfasindan 120 px serit silinir",
+   "beklenen_fail": [
+    "KAPI.d",
+    "KESIT.uretim_kapilari"
+   ]
+  },
+  "D3": {
+   "kapi": "d",
+   "hedef": "kayit",
+   "sinir": false,
+   "aciklama": "isim2 alfasi baska metin (son harf degisik)",
+   "beklenen_fail": [
+    "KAPI.d",
+    "KESIT.uretim_kapilari"
+   ]
+  },
+  "E1": {
+   "kapi": "e",
+   "hedef": "son",
+   "sinir": true,
+   "aciklama": "ana kutusu ust kenar basamagi: adim esigin hemen ustu",
+   "beklenen_fail": [
+    "KAPI.e",
+    "KESIT.uretim_kapilari"
+   ],
+   "olcut": {
+    "yol": "KAPI.e.ust.adim",
+    "esik": "KAPI.e.ust.komsu*1.5+0.6",
+    "yon": "ust",
+    "pay": 0.3
+   }
+  },
+  "E2": {
+   "kapi": "e",
+   "hedef": "son",
+   "sinir": false,
+   "aciklama": "sol kenar basamagi +4",
+   "beklenen_fail": [
+    "KAPI.e",
+    "KESIT.uretim_kapilari"
+   ]
+  },
+  "E3": {
+   "kapi": "e",
+   "hedef": "son",
+   "sinir": false,
+   "aciklama": "dort kenar basamagi +5 (4 Ara: +8 PNG yolunda kapi a ana_p999'u da asiyordu)",
+   "beklenen_fail": [
+    "KAPI.e",
+    "KESIT.uretim_kapilari"
+   ]
+  },
+  "F1": {
+   "kapi": "f (&)",
+   "hedef": "son",
+   "sinir": false,
+   "aciklama": "& silinir (zemin ortancasi)",
+   "beklenen_fail": [
+    "KAPI.f",
+    "KESIT.uretim_kapilari"
+   ],
+   "gerekli": {
+    "tagline_amp": true,
+    "senaryo": "C06"
+   }
+  },
+  "F2": {
+   "kapi": "f (&)",
+   "hedef": "son",
+   "sinir": true,
+   "aciklama": "& uzerinde L +12 leke, alan = leke_esik x 1.05",
+   "beklenen_fail": [
+    "KAPI.f",
+    "KESIT.uretim_kapilari"
+   ],
+   "gerekli": {
+    "tagline_amp": true,
+    "senaryo": "C06"
+   },
+   "olcut": {
+    "yol": "KAPI.f.ampler.0.leke_kume",
+    "esik": "KAPI.f.ampler.0.leke_esik",
+    "yon": "ust",
+    "pay_oran": 0.15
+   }
+  },
+  "F3": {
+   "kapi": "f (&)",
+   "hedef": "son",
+   "sinir": true,
+   "aciklama": "& rengi dE00 (ana ile) esigin hemen ustu",
+   "beklenen_fail": [
+    "KAPI.f",
+    "KESIT.uretim_kapilari"
+   ],
+   "gerekli": {
+    "tagline_amp": true,
+    "senaryo": "C06"
+   },
+   "olcut": {
+    "yol": "KAPI.f.ampler.0.dE00",
+    "esik": 1.0,
+    "yon": "ust",
+    "pay": 0.15
+   }
+  },
+  "G1": {
+   "kapi": "g",
+   "hedef": "teslim",
+   "sinir": true,
+   "aciklama": "teslim JFIF dpi 299 (piksel ayni)",
+   "beklenen_fail": [
+    "KAPI.g",
+    "KESIT.teslim",
+    "KESIT.uretim_kapilari"
+   ],
+   "olcut": {
+    "yol": "KAPI.g.dpi_teslim.0",
+    "esik": 300,
+    "yon": "alt",
+    "pay": 1
+   },
+   "neden": {
+    "KAPI.g.dpi_teslim": [
+     299,
+     299
+    ],
+    "KESIT.teslim.dpi": [
+     299,
+     299
+    ]
+   }
+  },
+  "G2": {
+   "kapi": "g",
+   "hedef": "teslim",
+   "sinir": true,
+   "aciklama": "teslim dosyasi tam 20.000.000 bayt (dijital; kapi < ister)",
+   "beklenen_fail": [
+    "KAPI.g",
+    "KESIT.teslim",
+    "KESIT.uretim_kapilari"
+   ],
+   "gerekli": {
+    "teslim_tur": "dijital",
+    "senaryo": "N00"
+   },
+   "olcut": {
+    "yol": "KAPI.g.bayt",
+    "esik": 20000000,
+    "yon": "ust",
+    "pay": 0,
+    "esit_dahil": true
+   }
+  },
+  "G3": {
+   "kapi": "g",
+   "hedef": "kayit",
+   "sinir": true,
+   "aciklama": "kayitta teslim halka 0.1001 (esik 0.10)",
+   "beklenen_fail": [
+    "KAPI.g",
+    "KESIT.uretim_kapilari"
+   ],
+   "olcut": {
+    "yol": "KAPI.g.halka",
+    "esik": 0.1,
+    "yon": "ust",
+    "pay": 0.0002
+   }
+  },
+  "G4": {
+   "kapi": "g",
+   "hedef": "teslim",
+   "sinir": false,
+   "aciklama": "teslim 4:2:0 ornekleme (Pillow q100 yeniden kodlama; kodlama halka kapisini da dusurur, olculdu)",
+   "beklenen_fail": [
+    "HALKA.baski",
+    "KAPI.g",
+    "KESIT.teslim",
+    "KESIT.uretim_kapilari"
+   ],
+   "neden": {
+    "KAPI.g.ornekleme_444": false,
+    "KESIT.teslim.ornekleme_444": false
+   }
+  },
+  "H1": {
+   "kapi": "h",
+   "hedef": "kayit",
+   "sinir": false,
+   "aciklama": "kayit: h PASS false (kapi yalniz bayragi okur, esik uygulamaz: siparis_kapi.py:264-265)",
+   "beklenen_fail": [
+    "KAPI.h",
+    "KESIT.uretim_kapilari"
+   ]
+  },
+  "H2": {
+   "kapi": "h",
+   "hedef": "olcum",
+   "sinir": true,
+   "aciklama": "uretim olcumu olcu.donustur (olcu.py:132-134) ust kenardan 299 px ek oge ile yeniden kosar (esik BOSLUK 300); bayrak FAIL olur",
+   "beklenen_fail": [
+    "KAPI.h",
+    "KESIT.uretim_kapilari"
+   ],
+   "olcut": {
+    "yol": "KAPI.h.bosluk_min",
+    "esik": 300,
+    "yon": "alt",
+    "pay": 1
+   },
+   "bulgu": "YUKSEK (acik, Merkez KARARLAR_217 madde 1): h esigi uygulanir ama GORUNTUYE bakmaz: olcu.donustur sinirlari oge MASKESINDEN alir (olcu.py:86, :132-134; maske renk_uyum.py:107 kayitlardan). Bu kusur maskeye ek oge ekler; teslim goruntusunde kenara tasan altin h'de gorunmez."
+  },
+  "H3": {
+   "kapi": "h",
+   "hedef": "olcum",
+   "sinir": false,
+   "aciklama": "ayni olcum, ek oge ust kenardan 100 px",
+   "beklenen_fail": [
+    "KAPI.h",
+    "KESIT.uretim_kapilari"
+   ],
+   "bulgu": "YUKSEK (acik, Merkez KARARLAR_217 madde 1): h esigi uygulanir ama GORUNTUYE bakmaz: olcu.donustur sinirlari oge MASKESINDEN alir (olcu.py:86, :132-134; maske renk_uyum.py:107 kayitlardan). Bu kusur maskeye ek oge ekler; teslim goruntusunde kenara tasan altin h'de gorunmez."
+  },
+  "I1": {
+   "kapi": "i",
+   "hedef": "kayit",
+   "sinir": false,
+   "aciklama": "kayit: dikis PASS false (kapi yalniz bayragi okur: siparis_kapi.py:266)",
+   "beklenen_fail": [
+    "KAPI.i",
+    "KESIT.uretim_kapilari"
+   ]
+  },
+  "I2": {
+   "kapi": "i",
+   "hedef": "olcum",
+   "sinir": true,
+   "aciklama": "teslim kaynaginda sol dikiste basamak; uretim olcumu olcu.kapi_dikis (olcu.py:233-256) yeniden kosar: sapma esigin hemen ustu; teslim yeniden kodlanir",
+   "beklenen_fail": [
+    "KAPI.i",
+    "KESIT.uretim_kapilari"
+   ],
+   "gerekli": {
+    "olcu_yontem": "B"
+   },
+   "olcut": {
+    "yol": "KAPI.i.sol.sapma",
+    "esik": "KAPI.i.sol.referans*1.5+0.6",
+    "yon": "ust",
+    "pay": 0.3
+   }
+  },
+  "I3": {
+   "kapi": "i",
+   "hedef": "olcum",
+   "sinir": false,
+   "aciklama": "ayni, basamak 6 seviye",
+   "beklenen_fail": [
+    "KAPI.i",
+    "KESIT.uretim_kapilari"
+   ],
+   "gerekli": {
+    "olcu_yontem": "B"
+   }
+  },
+  "K1": {
+   "kapi": "kesit",
+   "hedef": "teslim",
+   "sinir": false,
+   "aciklama": "mesaj murekkebi yatay kaydirilir: murekkep merkezi 0.16 W (kesit esigi 0.15 W; kesit olcusu bant sinir kutusundan)",
+   "beklenen_fail": [],
+   "beklenen_ideal": [
+    "KESIT.kesit"
+   ],
+   "bulgu": "YUKSEK: mesaj murekkebi 0.16 W (528 px) kaydi, kesit 0.05 olctu: mesaj merkezi bant sinir kutusundan (x-min / x-max, suzulmemis) hesaplanir (kesit_olcum.py:117-118, :278); ayni satirdaki mesaj disi altin pikseller (duzenekte x 88-102 ve 2868-2882, yildiz / leke) kutuyu belirler. Mesaj satirinda yildiz olan her sipariste kayma olcusu kor."
+  },
+  "K2": {
+   "kapi": "kesit",
+   "hedef": "teslim",
+   "sinir": false,
+   "aciklama": "isim2 silinir",
+   "beklenen_fail": [
+    "KESIT.kesit"
+   ]
+  },
+  "K3": {
+   "kapi": "kesit",
+   "hedef": "teslim",
+   "sinir": false,
+   "aciklama": "kucuk1 sembolu silinir",
+   "beklenen_fail": [
+    "KESIT.kesit"
+   ]
+  },
+  "K4": {
+   "kapi": "kesit",
+   "hedef": "teslim",
+   "sinir": true,
+   "aciklama": "kucuk2 murekkep merkezi W/2'nin 1 px solunda (kesit kucuk_iki_yanda: merkez > W/2 ister)",
+   "beklenen_fail": [
+    "KESIT.kesit"
+   ],
+   "olcut": {
+    "yol": "KUSUR.kucuk2_merkez",
+    "esik": "KUSUR.yarim_W",
+    "yon": "alt",
+    "pay": 2
+   }
+  },
+  "TC1": {
+   "kapi": "kesit (teslim, Merkez R1)",
+   "hedef": "teslim",
+   "sinir": false,
+   "aciklama": "teslim goruntusunde isim1 / isim2 takasi",
+   "beklenen_fail": [],
+   "beklenen_ideal": [
+    "KESIT.kesit"
+   ],
+   "bulgu": "YUKSEK: teslim goruntusunde isim1 / isim2 takasi YAKALANMADI: kesit yalniz isim satirinda >= 3 kume ve iki yanda olmasina bakar (kesit_olcum.py:276); isim-burc eslesmesini goruntuden olcen kapi yok (kapi c alfa kaydini olcer, siparis_kapi.py:97-102)"
+  },
+  "TC2": {
+   "kapi": "kesit (teslim, Merkez R1)",
+   "hedef": "teslim",
+   "sinir": false,
+   "aciklama": "teslim goruntusunde kucuk1 / kucuk2 takasi",
+   "beklenen_fail": [],
+   "beklenen_ideal": [
+    "KESIT.kesit"
+   ],
+   "bulgu": "YUKSEK: teslim goruntusunde kucuk1 / kucuk2 takasi YAKALANMADI: kesit yalniz iki yanda kume olmasina bakar (kesit_olcum.py:275); sembol kimligini goruntuden olcen kapi yok (kapi c alfa kaydini olcer)"
+  },
+  "TC3": {
+   "kapi": "kesit (teslim, Merkez R1)",
+   "hedef": "teslim",
+   "sinir": false,
+   "aciklama": "teslim goruntusunde isim2 yerine isim1 (baska metin)",
+   "beklenen_fail": [],
+   "beklenen_ideal": [
+    "KESIT.kesit"
+   ],
+   "bulgu": "YUKSEK: teslim goruntusunde isim2 yerine baska metin YAKALANMADI: yazim kapisi d alfa kaydini olcer (siparis_kapi.py:134-135), teslim goruntusunu degil"
+  },
+  "R1": {
+   "kapi": "kirmizi nokta",
+   "hedef": "teslim",
+   "sinir": true,
+   "aciklama": "kenar seridinde tek piksel (104, 40, 40): R-G = R-B = 64 (esik 60)",
+   "beklenen_fail": [
+    "KESIT.kirmizi_nokta"
+   ],
+   "olcut": {
+    "yol": "KESIT.kirmizi_nokta.sol.piksel",
+    "esik": 0,
+    "yon": "ust",
+    "pay": 2
+   }
+  },
+  "R2": {
+   "kapi": "kirmizi nokta",
+   "hedef": "teslim",
+   "sinir": false,
+   "aciklama": "sag kenarda 3x2 px parlak kirmizi (13 Kas olayi)",
+   "beklenen_fail": [
+    "KESIT.kirmizi_nokta"
+   ]
+  },
+  "R3": {
+   "kapi": "kirmizi nokta",
+   "hedef": "teslim",
+   "sinir": true,
+   "aciklama": "dijital: ic bolgede 3 px ton < 8 kume (ESIK_TON_KUME 3). Baskida yalniz bilgi (kor alan, kesit_olcum.py:200)",
+   "beklenen_fail": [
+    "KESIT.kirmizi_nokta"
+   ],
+   "gerekli": {
+    "teslim_tur": "dijital",
+    "senaryo": "N00"
+   },
+   "olcut": {
+    "yol": "KESIT.kirmizi_nokta.ton_kume_buyuk",
+    "esik": 0,
+    "yon": "ust",
+    "pay": 1
+   }
+  },
+  "HL1": {
+   "kapi": "halka",
+   "hedef": "teslim",
+   "sinir": true,
+   "aciklama": "teslim kodlamasina halka (kaynak temiz): kodlama_bant esigin hemen ustu",
+   "beklenen_fail": [
+    "HALKA.baski"
+   ],
+   "olcut": {
+    "yol": "HALKA.baski.kodlama_bant",
+    "esik": "HALKA.baski.kodlama_esik",
+    "yon": "ust",
+    "pay_oran": 0.1
+   }
+  },
+  "HL2": {
+   "kapi": "halka",
+   "hedef": "teslim",
+   "sinir": false,
+   "aciklama": "bilinen FAIL: teslim Pillow q97 standart tablolar (4:4:4)",
+   "beklenen_fail": [
+    "HALKA.baski"
+   ]
+  },
+  "HL3": {
+   "kapi": "halka",
+   "hedef": "teslim",
+   "sinir": false,
+   "aciklama": "kodlama oncesi kaynakta halka: mutlak tavan 0.10 asilir",
+   "beklenen_fail": [
+    "HALKA.baski"
+   ]
+  },
+  "HL4": {
+   "kapi": "halka",
+   "hedef": "teslim",
+   "sinir": true,
+   "aciklama": "onizleme kodlamasina halka: kodlama_bant esigin hemen ustu (0.040)",
+   "beklenen_fail": [
+    "HALKA.onizleme"
+   ],
+   "olcut": {
+    "yol": "HALKA.onizleme.kodlama_bant",
+    "esik": "HALKA.onizleme.kodlama_esik",
+    "yon": "ust",
+    "pay_oran": 0.1
+   }
+  }
+ }
+}
