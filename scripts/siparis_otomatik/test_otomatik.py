@@ -1406,9 +1406,102 @@ def bes_testleri():
     t("M5 siparis-dijital 6 iste /tmp/sg_girdi.json ve /tmp/oi.json is sonunda (always) silinir", len(temiz) == 6, str(len(temiz)))
 
 
+def son_testleri():
+    """KARARLAR_87: surucu.girdi() alan yoksa (istek modu) dogru kaynak / acik FAIL; elle yol ayni. Madde 4 kalan mutasyonlari kapatan testler."""
+    import importlib.util
+    sys.path.insert(0, str(KOK / "scripts" / "siparis_dijital"))
+    import surucu
+    taban = dict(receipt="9000779901", cift="LEO_VIRGO", isler="wp:16x20", onceki_kosu="", tek_olcu="24x30", sira="")
+    olay_yol, birlesik = TD / "k_olay.json", TD / "k_birlesik.json"
+
+    def gir(olay_inputs, birlesik_inputs=None, isim_gerekli=True, modul=surucu):
+        olay_yol.write_text(json.dumps({"inputs": olay_inputs}))
+        e = {"GITHUB_EVENT_PATH": str(olay_yol)}
+        if birlesik_inputs is not None:
+            birlesik.write_text(json.dumps(birlesik_inputs)); e["SIPARIS_GIRDI_JSON"] = str(birlesik)
+        eski = {k: os.environ.get(k) for k in ("GITHUB_EVENT_PATH", "SIPARIS_GIRDI_JSON")}
+        os.environ.pop("SIPARIS_GIRDI_JSON", None); os.environ.update(e)
+        try:
+            return modul.girdi(isim_gerekli=isim_gerekli) if isim_gerekli is not None else modul.girdi()
+        except SystemExit as x:
+            return "FAIL:" + str(x)
+        finally:
+            for k, v in eski.items():
+                os.environ.pop(k, None)
+                if v is not None:
+                    os.environ[k] = v
+    isimli = dict(isim1="Zeynep", isim2="Kristoffer", mesaj_b64=b64(MSJ))
+    k1 = gir({**taban, "istek": "0123456789abcdef"}, {**taban, **isimli})
+    t("K1 alan olayda YOK + istek dosyasinda VAR -> PASS (isimler istek dosyasindan)", isinstance(k1, dict) and (k1["isim1"], k1["isim2"], k1["mesaj"]) in
+      (("KRISTOFFER", "ZEYNEP", MSJ), ("ZEYNEP", "KRISTOFFER", MSJ)), str(k1)[:120])
+    k2 = gir({**taban, "istek": "0123456789abcdef"})
+    k2b = gir(dict(taban), isim_gerekli=False)
+    t("K2 alan ne olayda ne istek dosyasinda -> acik FAIL (uretim asamasi; plan'da da istek yoksa FAIL), deger basilmaz",
+      str(k2).startswith("FAIL:HATA: girdi alanlari yok") and str(k2b).startswith("FAIL:"), f"{k2} | {k2b}")
+    k3 = gir({**taban, "istek": "0123456789abcdef"}, isim_gerekli=False)
+    t("K3 plan asamasi (isim kullanmaz) + gecerli istek -> bos isimle yalniz cift / matris", isinstance(k3, dict) and k3["isim1"] == "" and k3["cift"] == "LEO_VIRGO", str(k3)[:120])
+    eski_kod = subprocess.run(["git", "-C", str(KOK), "show", "263c2525:scripts/siparis_dijital/surucu.py"], capture_output=True, text=True).stdout
+    E_ = importlib.util.module_from_spec(importlib.util.spec_from_loader("surucu_eski", loader=None))
+    E_.__dict__["__file__"] = str(KOK / "scripts" / "siparis_dijital" / "surucu.py")
+    exec(compile(eski_kod, "surucu_eski", "exec"), E_.__dict__)
+    ayni = all(gir({**taban, **x}) == gir({**taban, **x}, isim_gerekli=None, modul=E_) for x in
+               (isimli, dict(isim1="Mary Ann", isim2="Jo", mesaj_b64=b64("One sky")), dict(isim1="A", isim2="B", mesaj_b64=b64("x"), cift="VIRGO_LEO")))
+    t("K4 elle yol (uc alan olayda): girdi() ciktisi main 263c252 ile BIREBIR ayni", bool(eski_kod) and ayni)
+    m = (KOK / "scripts" / "siparis_dijital" / "surucu.py").read_text().replace(
+        "        if isim_gerekli or not re.fullmatch(r'[0-9a-f]{16}', str(g.get('istek') or '')):", "        if False:", 1)
+    M = importlib.util.module_from_spec(importlib.util.spec_from_loader("surucu_m", loader=None))
+    M.__dict__["__file__"] = str(KOK / "scripts" / "siparis_dijital" / "surucu.py")
+    exec(compile(m, "surucu_m", "exec"), M.__dict__)
+    t("K2 mutasyon: acik FAIL kaldirilinca bos isimle devam eder (K2 FAIL verir)", isinstance(gir({**taban, "istek": "0123456789abcdef"}, modul=M), dict))
+    # ---- madde 4 kalan mutasyonlar (inceleme 5. tur ORTA-2)
+    import sahiplen as SH
+    os.environ.update(GITHUB_REPOSITORY="sahte/depo")
+    A = "f" + "9" * 15
+    def form_kos(onceki, yeniden=False):
+        drive_sifirla(); (DRIVE / "ASTROLOVE/SIPARIS/OTOMATIK_DURUM").mkdir()
+        yaz(DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/FORM_{A}.json", json.dumps(dict(durum=onceki, kosu=str(BENIM - 3))))
+        a_ = SH.kosu_durumu; SH.kosu_durumu = lambda k: "completed"
+        os.environ["GITHUB_RUN_ID"] = str(BENIM + 9)
+        if yeniden:
+            os.environ["YENIDEN"] = "1"
+        try:
+            with yakala():
+                return SH.form(A)
+        finally:
+            SH.kosu_durumu = a_; os.environ.pop("YENIDEN", None); os.environ["GITHUB_RUN_ID"] = str(BENIM)
+    fr = {d: form_kos(d) for d in ("fail", "kontrol_et", "zaman_asimi", "belirsiz", "uretimde")}
+    t("S10 form: onceki kayit fail / kontrol_et / zaman_asimi / belirsiz / bitmis uretimde -> ikinci kosu DUR; yeniden_uret ile gecer",
+      set(fr.values()) == {1} and form_kos("fail", yeniden=True) == 0, str(fr))
+    iz_ = ortak.iz("9000779902")
+    def main_kos(kaynak, onceki, yeniden=False):
+        drive_sifirla(); (DRIVE / "ASTROLOVE/SIPARIS/OTOMATIK_DURUM").mkdir()
+        yaz(DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/{iz_}.json", json.dumps(dict(durum=onceki, kosu=str(BENIM - 3), deneme=1)))
+        a_ = SH.kosu_durumu; SH.kosu_durumu = lambda k: "completed"
+        if yeniden:
+            os.environ["YENIDEN"] = "1"
+        try:
+            with yakala():
+                return SH.main(kaynak, iz_)
+        finally:
+            SH.kosu_durumu = a_; os.environ.pop("YENIDEN", None)
+    t("S10 degisken + siparis no + onceki tetiklendi / kontrol_et / fail -> DUR (yeniden_uret yoksa)",
+      [main_kos("degisken", d) for d in ("tetiklendi", "kontrol_et", "fail")] == [1, 1, 1])
+    t("S10 etsy kosusu yeniden_uret'i YOK sayar: onceki tamam / fail / kontrol_et + YENIDEN=1 -> DUR",
+      [main_kos("etsy", d, yeniden=True) for d in ("tamam", "fail", "kontrol_et")] == [1, 1, 1])
+    # girdi.sh: etsy kosusunda olaydaki yeniden_uret YOK sayilir (YN=0)
+    drive_sifirla(); (DRIVE / "ASTROLOVE/SIPARIS/OTOMATIK_DURUM").mkdir()
+    yaz(DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/{iz_}.json", json.dumps(dict(durum="fail", kosu=str(BENIM - 3), deneme=1)))
+    yaz(DRIVE / "ASTROLOVE/SIPARIS/9000779902/OKUMA_100/KISISEL.json", json.dumps(kisisel_etsy(rid=9000779902)))
+    g = TD / "gs10"; shutil.rmtree(g, ignore_errors=True)
+    genv = TD / "s10env"; genv.write_text("")
+    rc, o = bash(f'bash "{SO}/girdi.sh" etsy "9000779902" "{olay(kaynak="etsy", receipt="9000779902", yeniden_uret=True)}"',
+                 dict(GITHUB_ENV=str(genv), GITHUB_RUN_ID=str(BENIM + 11), GITHUB_REPOSITORY="sahte/depo", PY=sys.executable, G_DIZIN=str(g), SAHIP_BEKLE_SN="0"))
+    t("S10 girdi.sh etsy + olayda yeniden_uret=true + onceki fail -> DUR (etsy'de yeniden_uret yok sayilir)", rc == 1 and "YENIDEN URETIM YOK" in o, o[-200:])
+
+
 def main():
     for f in (g_testleri, g_glif_testleri, t_testleri, b_testleri, b_ek_testleri, b_eski_testleri, b4_testleri, s_testleri, s_yaris_testleri,
-              anahtar_form_testleri, y_testleri, y_giris_testleri, dijital_istek_testleri, bes_testleri):
+              anahtar_form_testleri, y_testleri, y_giris_testleri, dijital_istek_testleri, bes_testleri, son_testleri):
         try:
             f()
         except Exception as e:   # noqa: BLE001
