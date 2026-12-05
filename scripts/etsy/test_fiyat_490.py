@@ -116,7 +116,7 @@ class SahteEtsy:
         """PUT govdesi -> Etsy'nin dondurecegi envanter (yeni kimlikler). price_on_property 0, 1 ya da 3 ozellik (REFERANS_ILAN_CL.md:49)."""
         if len(body.get("price_on_property") or []) not in (0, 1, 3):
             raise ValueError("price_on_property zero, one, or all 3")
-        urunler = []
+        urunler, yeni_vid = [], {}   # gonderilmeyen deger kimligi: ad basina tek yeni kimlik (pod_boy_15.py:125 emsali; olculmedi)
         for p in body["products"]:
             urunler.append({"product_id": self.yeni_id(), "sku": p.get("sku") or "", "is_deleted": False,
                             "offerings": [{"offering_id": self.yeni_id(), "quantity": o["quantity"], "is_enabled": o["is_enabled"],
@@ -124,7 +124,9 @@ class SahteEtsy:
                                            "price": {"amount": round(float(o["price"]) * 100), "divisor": 100, "currency_code": "USD"}}
                                           for o in p["offerings"]],
                             "property_values": [{"property_id": pv["property_id"], "property_name": pv.get("property_name"),
-                                                 "scale_id": pv.get("scale_id"), "scale_name": None, "value_ids": pv.get("value_ids") or [],
+                                                 "scale_id": pv.get("scale_id"), "scale_name": None,
+                                                 "value_ids": pv.get("value_ids") or [yeni_vid.setdefault((pv["property_id"], pv["values"][0]),
+                                                                                                      self.yeni_id())],
                                                  "values": pv["values"]} for pv in p["property_values"]]})
         return {"products": urunler, **{k: list(body.get(k) or []) for k in ("price_on_property", "quantity_on_property",
                                                                              "sku_on_property", "readiness_state_on_property")},
