@@ -111,7 +111,7 @@ IZINLI_YAZIM = {                                                       # girdi a
     'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 Kapilar adimi
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "b68ea1b3b880d44c6722cfae9a0ac32ff5d8aca7c7ab9b90bac3475e2f6d4a62"   # dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Test-Kosusu C (sahte_kisisel girdisi, olay dosyasindan maskeli okuma + SK kurali; main 984e4ed uzerine, onceki c32ea020...6b93 = #88 format adlari). Yeni ozet bagimsiz inceleme + Serdar Merge onayi ister
+ONAYLI_OZET = "0eebe8fdbe35ab3321d742f2fd9cca1033c4e7ef53cdab1104393be6d524160e"   # 5 Ara Siparis-Otomasyon (PR #94): #92 kalanlari (sahte_kisisel tek satir base64 kapisi + set -f, iki adim); bagimsiz inceleme 1. tur bu degisiklikte bulgu vermedi; Serdar Merge onayi bekler. Onceki b68ea1b3...4a62. dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Test-Kosusu C (sahte_kisisel girdisi, olay dosyasindan maskeli okuma + SK kurali; main 984e4ed uzerine, onceki c32ea020...6b93 = #88 format adlari). Yeni ozet bagimsiz inceleme + Serdar Merge onayi ister
 ON_IS = "siparis_v2_on_denetim"                                        # 5 Ara R-84-2: siparis_v2 ailesinin ilk isi (needs); Drive sirri YOK
 ONAYLI_BETIKLER = {                                                   # cagrilan_betikler() -> SHA256 (R-78-1); 5 Ara 2026
     "data/pod/etsy_varyasyon_adlari.json": "e4253fb0cb55db9650764839e21412585c766f7c988c1668e69dd6f5efa4a2ee",
