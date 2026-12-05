@@ -68,6 +68,13 @@ def main():
     t("A1 PW Personalized Print Etsy'de var", "Personalized Print" in pw, str(pw))
     t("B bilinen FAIL Etsy'de olmayan Format", S.main(["CANCER_LEO", "11x14", "MIDNIGHT_BLUE", "Personalized Gold", str(td / "x.json")]) == 1)
     t("B2 bilinen FAIL Etsy'de olmayan Format (Print: hat kabul eder, Etsy'de yok)", S.main(["CANCER_LEO", "11x14", "MIDNIGHT_BLUE", "Print", str(td / "x.json")]) == 1)
+    for fe in ("Personalized Digital", "Digital, No Names"):              # 5 Ara R-79-1: Etsy'de VAR (veri uclusu), renk kurali reddeder
+        var_ = any(f == fe and c == "Pure White" for f, c, _ in uclu)
+        so_ = next((olcu_oku(s_) for f, c, s_ in uclu if f == fe and c == "Pure White"), "8x10")
+        t(f"R-79-1 bilinen FAIL PURE_WHITE + {fe} (Etsy verisinde var: {var_}) -> cikis 1 (renk_format_izinli)",
+          var_ and S.main(["CANCER_LEO", so_, "PURE_WHITE", fe, str(td / "x.json")]) == 1)
+    t("R-79-1 ortak fonksiyon: sahte_ornek_girdi.renk_format_izinli is siparis_v2_girdi.renk_format_izinli",
+      S.renk_format_izinli is __import__("siparis_v2_girdi").renk_format_izinli)
     t("D bilinen FAIL ilan listesinde olmayan cift", S.main(["LEO_OPHIUCHUS", "11x14", "MIDNIGHT_BLUE", "Personalized Print", str(td / "x.json")]) == 1)
     f0 = next(x for x in uclu if x[1] == "Midnight Blue" and x[0] == "Personalized Print")
     arg = [olcu_oku(f0[2]), "MIDNIGHT_BLUE", f0[0], str(td / "x.json")]

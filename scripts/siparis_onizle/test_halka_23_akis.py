@@ -297,7 +297,7 @@ def v2(co, fmt, boy, etsy_fmt="Print"):
         (d / "scripts").symlink_to(KOK / "scripts")
         var = [dict(ad="Name under Cancer", deger="Milo"), dict(ad="Name under Leo", deger="Harper"), dict(ad="Your message", deger="Always Yours"),
                dict(ad="Color", deger="Midnight Blue"), dict(ad="Size", deger=boy), dict(ad="Format", deger=etsy_fmt)]
-        kis = {"receipt_id": 900000001, "kalemler": [{"adet": 1, "varyasyon": var}]}   # O3 C: siparis_v2 --adet-zorunlu (KISISEL adet tasir)
+        kis = {"receipt_id": 900000001, "kalemler": [{"adet": 1, "listing_id": 4570143387, "varyasyon": var}]}   # O3 C: adet; 5 Ara R-O4-1: CANCER_LEO ilani (pod78_ids.csv)
         src = d / "drive_src" / "OKUMA_1"; src.mkdir(parents=True); (src / "KISISEL.json").write_text(json.dumps(kis))
         (d / "olay.json").write_text(json.dumps({"inputs": {"receipt": "900000001"}}))
         # sahte rclone copy kaynagi: "gdrive:ASTROLOVE/SIPARIS/<r>/OKUMA_1" -> yerel kopya icin sembolik bag

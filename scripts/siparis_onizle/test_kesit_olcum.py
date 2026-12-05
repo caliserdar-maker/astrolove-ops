@@ -164,6 +164,14 @@ for ad, kw, alan in (("LEO_LEO isimler ters (sol Harper)", dict(u_isim=("Harper"
 rc, oz, kes, err = kos(alanlar=LR, fmt="Personalized Print", bek="Personalized Print", cift="ARIES_ARIES", lid=4570155945)
 kontrol("bilinen FAIL (D2, inceleme YUKSEK 1): LEO_LEO ilani, uretim ARIES_ARIES -> ilan_cift false", rc == 1 and oz.get("girdi", {}).get("ilan_cift") is False,
         str(oz.get("girdi")))
+for ad, lid_ in (("AQUARIUS_PISCES ilani", 4570113675), ("LEO_LEO ilani", 4570155945), ("ilan no yok", None)):   # 5 Ara R-O4-1: farkli burclu ciftte de
+    rc, oz, kes, err = kos(fmt="Personalized Print", bek="Personalized Print", lid=lid_)
+    g_ = oz.get("girdi", {})
+    kontrol(f"R-O4-1 bilinen FAIL: CANCER_LEO Personalized Print, {ad} -> ilan_cift false (yalniz o)", rc == 1 and g_.get("ilan_cift") is False
+            and [k for k, v in g_.items() if v is False] == ["ilan_cift", "PASS"], str(g_))
+rc, oz, kes, err = kos(fmt="Personalized Print", bek="Personalized Print")
+kontrol("R-O4-1 bilinen PASS: CANCER_LEO Personalized Print kendi ilani -> ilan_cift true, girdi PASS", rc == 0 and oz.get("girdi", {}).get("ilan_cift") is True,
+        str(oz.get("girdi")))
 rc, oz, kes, err = kos(alanlar=LR, fmt="Personalized Print", bek="Personalized Print")
 kontrol("bilinen FAIL (D2): CANCER_LEO (farkli burc) Left / Right name -> isim1_ayni false", rc == 1 and oz["girdi"].get("isim1_ayni") is False, str(oz.get("girdi")))
 NNA = dict(fmt="Digital, No Names", bek="Digital, No Names", u_isim=("LEO", "LEO"), u_tag="Two Signs, One Story", **AYNI)

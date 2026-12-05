@@ -202,11 +202,34 @@ jobs:
         run: |
           echo "::error::senaryo / kusur yalniz mod=sahte_ornek"
           exit 1
+  siparis_v2_on_denetim:
+    # 5 Ara 2026 (Siparis-Hatti-Kusursuz; R-84-1, R-84-2, R-84-4): siparis_v2 ailesinin ILK isi; siparis_v2 isi `needs` ile buna bagli.
+    # (1) SIPARIS_IZI her seyden ONCE (checkout ve denetimden once; adim -e'siz: olay okunamazsa iz "yok" yine basilir): girdi FAIL'inde de kosu_sil
+    #     kosuyu iz ile eslestirir. Yalniz iz anahtari (HMAC, tek yonlu) bu iste; Drive sirri YOK.
+    # (2) Dispatch girdisi on denetimi (siparis_v2_on_denetim.py, yalniz standart kutuphane): kotu girdide is FAIL, siparis_v2 isi BASLAMAZ;
+    #     RCLONE_CONF_B64 / GOOGLE_CLIENT_SECRET runner'a inmez (sirlar is basinda iner, adim sirasi yetmez: temkinli varsayim). ORTAMA YAZMAZ.
+    if: ${{ inputs.mod == 'siparis_v2' || inputs.mod == 'pw_ornek' || inputs.mod == 'sahte_ornek' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: SIPARIS_IZI (ilk adim; checkout ve denetimden ONCE)
+        shell: bash {0}                                                 # -e YOK (R-84-1): olay okuma hatasinda da iz satiri basilir ("yok")
+        env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # Girdi adimindaki iz satiri ile ayni hesap
+      - uses: actions/checkout@v4
+      - name: Girdi on denetimi (Drive / rclone sirri YOK)
+        env: {MOD: "${{ inputs.mod }}", RK: "${{ inputs.renk }}", FMT: "${{ inputs.format }}", CO: "${{ inputs.tani }}", ID_: "${{ inputs.isim_duzen }}", GH: "${{ inputs.hedef }}", SEN: "${{ inputs.senaryo }}", KUS: "${{ inputs.kusur }}"}
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          RC_="$RC_" python3 scripts/siparis_onizle/siparis_v2_on_denetim.py
   siparis_v2:
     # GERCEK SIPARIS V2 (REAL GO V2, Merkez 19 Kas 00:36 TR, Serdar "1"): yalniz MB baski, d2b414ee motor_gpt + halka_yama (HALKA_DUZELT=1).
     # Isim / mesaj dispatch girdisinde YOK: KISISEL.json gizli OKUMA klasorunden okunur, ilk is maskelenir (siparis_v2_girdi.py).
     # Kapilar: siparis_kapi (uretim) + kesit_olcum (Etsy okumasi == uretim girdisi, 1:1 kesit, kirmizi nokta, onizleme) + halka_kapi
     # (baski ve onizleme). Hepsi PASS ise dosyalar gizli V2 klasorune; FAIL ise yalniz olcum JSON'lari. Etsy istegi YOK.
+    needs: siparis_v2_on_denetim                                        # 5 Ara (R-84-2): kotu girdide bu is (Drive sirlari) hic baslamaz
     if: ${{ inputs.mod == 'siparis_v2' || inputs.mod == 'pw_ornek' || inputs.mod == 'sahte_ornek' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -464,6 +487,9 @@ jobs:
             if [ "$YK" = 1 ]; then echo "::warning::YALNIZ_KONTROL: yalniz kapi a ana_ort FAIL; dosyalar YALNIZ_KONTROL_ onekiyle gizli klasorde (teslim edilmez, karar Serdar)"
             else echo "::warning::kapi FAIL: musteri dosyasi YAZILMAZ; yalniz olcum JSON'lari ve mavi kanal kontrol goruntusu (Merkez icin)"; fi
           fi
+          if [ -n "${KUSUR:-}" ]; then                                        # 5 Ara (R-84-3): kusur kosusu (yalniz sahte_ornek) Drive'a GORUNTU yazmaz;
+            python3 -c 'import json,os,sys; d=sys.argv[1]; a=sorted(os.path.relpath(os.path.join(r,f),d) for r,_,fs in os.walk(d) for f in fs if not f.endswith(".json")); json.dump(a, open(os.path.join(d,"KUSUR_YAZILMAYAN.json"),"w"))' /tmp/yuk
+            find /tmp/yuk -type f ! -name '*.json' -delete; echo "KUSUR kosusu: yalniz olcum JSON'lari yazilir (goruntu adlari KUSUR_YAZILMAYAN.json)"; fi
           ls /tmp/yuk | sed -E 's/[0-9]{9,}/<no>/g'
           rclone copy /tmp/yuk "gdrive:$T" -q
           rclone check /tmp/yuk "gdrive:$T" --one-way -q; echo "hedef == yerel (md5): EVET"

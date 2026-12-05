@@ -36,6 +36,7 @@ jobs:
             scripts/etsy/test_etsy_kota_kilit.py              # E (api_kosular kullanicisi)
             scripts/siparis_onizle/test_halka_notice.py       # F notice
             scripts/ops/test_rclone_kur.py                    # G rclone sabit surum (sahte araclar)
+            scripts/siparis_onizle/test_hat_kusursuz.py       # 5 Ara Siparis-Hatti-Kusursuz: R-84-1..4, R-O4-2, on denetim tutarliligi
           )
           for t in "${TESTLER[@]}"; do
             echo "== $t"
