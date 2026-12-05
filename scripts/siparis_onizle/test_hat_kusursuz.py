@@ -483,9 +483,10 @@ def main():
         n = od.count(e)
         c, _ = on_kos(METIN, {**temel, **g}, betik_metni=od.replace(e, y_)) if n == 1 else (1, "")
         t(f"M on denetim betigi mutasyonu: {ad} -> kotu girdi kabul edilir (D testi FAIL verir)", n == 1 and c == 0, f"desen {n} kez cikis {c}")
-    c, _ = on_kos(METIN, {**temel, "format": "Personalized Digital"}, betik_metni=od.replace('DIJITAL = ("Digital File", "Digital, No Names", "Personalized Digital")',
-                                                                                         'DIJITAL = ("Digital File", "Digital, No Names")'))
-    t("M on denetim betigi mutasyonu: Personalized Digital reddedilir (yanlis ret; T / D bilinen PASS FAIL verir)", c == 1)
+    c, _ = on_kos(METIN, {**temel, "format": "Personalized Digital"}, betik_metni=od.replace('DIJITAL = ("Digital File", "Digital, No Names", "Personalized Digital", "Digital, Your Names")',
+                                                                                         'DIJITAL = ("Digital File", "Digital, No Names", "Digital, Your Names")'))
+    t("M on denetim betigi mutasyonu: Personalized Digital reddedilir (yanlis ret; T / D bilinen PASS FAIL verir)", c == 1
+      and od.count('DIJITAL = ("Digital File", "Digital, No Names", "Personalized Digital", "Digital, Your Names")') == 1)   # desen yoksa FAIL (es deger mutasyon olmaz)
     t("G bash kosularinda ag cagrisi yok (sahte arac / socket)", not T.ag_cagrisi(), " ".join(T.ag_cagrisi())[:200])
     for ad, ok, ek in SONUC:
         print(("PASS " if ok else "FAIL ") + ad + ("" if ok else f"  [{ek}]"))
