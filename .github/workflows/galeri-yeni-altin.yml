@@ -893,7 +893,7 @@ jobs:
               --rapor "_z/o/ZATEN_$C.json" $ARG || RC=1
           done
           # galeri_api_kaynak sha256 (Merkez karari 3): AQUARIUS_CAPRICORN W06 uretim dosyasi (indirerek)
-          rclone hashsum sha256 --download "gdrive:OFIS/GALERI_YENI_ALTIN/AQUARIUS_CAPRICORN/47532783276_1/yeni" --include "AQUARIUS_CAPRICORN_W06_GENEL_YENI_TUM_ALTIN.jpg" | tee _z/o/SHA256_AQUARIUS_CAPRICORN_W06.txt
+          rclone hashsum sha256 --download "gdrive:OFIS/GALERI_YENI_ALTIN/AQUARIUS_CAPRICORN/47532783276_1/yeni" --include "AQUARIUS_CAPRICORN_W06_GENEL_YENI_TUM_ALTIN.jpg" | tee _z/o/SHA256_AQUARIUS_CAPRICORN_W06.txt || RC=1
           [ -s _z/o/SHA256_AQUARIUS_CAPRICORN_W06.txt ] || RC=1
           sha256sum _z/AQUARIUS_CAPRICORN/uretim/47532783276_1/yeni/AQUARIUS_CAPRICORN_W06_GENEL_YENI_TUM_ALTIN.jpg | tee -a _z/o/SHA256_AQUARIUS_CAPRICORN_W06.txt || RC=1
           stat -c '%s %n' _z/AQUARIUS_CAPRICORN/uretim/47532783276_1/yeni/AQUARIUS_CAPRICORN_W06_GENEL_YENI_TUM_ALTIN.jpg | tee -a _z/o/SHA256_AQUARIUS_CAPRICORN_W06.txt || RC=1
