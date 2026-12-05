@@ -1,0 +1,71 @@
+{
+ "cift": "CAPRICORN_CAPRICORN",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "CAPRICORN_CAPRICORN_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "46d5bec47fc8baeb961d41e983ca38810760659500b0a88f4c9ec43220768222",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8812085219.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 12,
+    "gecti": true,
+    "bilgi_tam_p999": 20.0,
+    "bilgi_tam_max": 49
+   }
+  },
+  "CAPRICORN_CAPRICORN_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "e67289766ed6ac74fb0f99fe73b138b7ba29739dc6e960a8ae19473e968ae1d7",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774470966.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 9,
+    "gecti": true,
+    "bilgi_tam_p999": 15.0,
+    "bilgi_tam_max": 44
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

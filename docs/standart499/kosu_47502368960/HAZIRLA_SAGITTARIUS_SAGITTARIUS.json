@@ -1,0 +1,71 @@
+{
+ "cift": "SAGITTARIUS_SAGITTARIUS",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "SAGITTARIUS_SAGITTARIUS_W10_WP.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "f4d79608dbd393a5d305cd5f22f20399eb163378058c701f665aacf0f33efef2",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r10_8769350466.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 11,
+    "gecti": true,
+    "bilgi_tam_p999": 20.0,
+    "bilgi_tam_max": 43
+   }
+  },
+  "SAGITTARIUS_SAGITTARIUS_W11_CI.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "2aa5a683835c1de53c6a8b21291f843bb831be3ff71d7812ee9b749aa451203b",
+   "koyu_sinir": [],
+   "canli": {
+    "dosya": "r11_8774504564.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 5.0,
+    "yumusak_max": 9,
+    "gecti": true,
+    "bilgi_tam_p999": 15.0,
+    "bilgi_tam_max": 44
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W10_WP",
+  "W11_CI"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

@@ -1,0 +1,39 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "AQUARIUS_CAPRICORN_W10_WP.jpg": {
+   "baslik_genis": {
+    "eski_yazi_x": [
+     895,
+     2101
+    ],
+    "bolge": [
+     855,
+     300,
+     2141,
+     470
+    ]
+   },
+   "baslik_pay": 32
+  },
+  "AQUARIUS_CAPRICORN_W11_CI.jpg": {
+   "baslik_genis": {
+    "eski_yazi_x": [
+     895,
+     2101
+    ],
+    "bolge": [
+     855,
+     300,
+     2141,
+     470
+    ]
+   },
+   "baslik_pay": 32
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

@@ -1,0 +1,39 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "SAGITTARIUS_SAGITTARIUS_W10_WP.jpg": {
+   "baslik_genis": {
+    "eski_yazi_x": [
+     791,
+     2207
+    ],
+    "bolge": [
+     751,
+     300,
+     2247,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  },
+  "SAGITTARIUS_SAGITTARIUS_W11_CI.jpg": {
+   "baslik_genis": {
+    "eski_yazi_x": [
+     791,
+     2207
+    ],
+    "bolge": [
+     751,
+     300,
+     2247,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

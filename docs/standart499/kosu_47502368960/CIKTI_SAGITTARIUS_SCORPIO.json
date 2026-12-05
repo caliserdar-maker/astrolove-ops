@@ -1,0 +1,39 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "SAGITTARIUS_SCORPIO_W10_WP.jpg": {
+   "baslik_genis": {
+    "eski_yazi_x": [
+     895,
+     2103
+    ],
+    "bolge": [
+     855,
+     300,
+     2143,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  },
+  "SAGITTARIUS_SCORPIO_W11_CI.jpg": {
+   "baslik_genis": {
+    "eski_yazi_x": [
+     895,
+     2103
+    ],
+    "bolge": [
+     855,
+     300,
+     2143,
+     470
+    ]
+   },
+   "baslik_pay": 40
+  }
+ },
+ "hata": [],
+ "durum": "PASS"
+}

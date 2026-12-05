@@ -1,0 +1,35 @@
+{
+ "cift": "CAPRICORN_SAGITTARIUS",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W10_WP",
+  "W11_CI"
+ ],
+ "canli_p999_max": 5.0,
+ "canli_olcum": {
+  "CAPRICORN_SAGITTARIUS_W10_WP.jpg": [
+   5.0,
+   11,
+   20.0,
+   47
+  ],
+  "CAPRICORN_SAGITTARIUS_W11_CI.jpg": [
+   5.0,
+   10,
+   15.0,
+   44
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261205_072037",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": null,
+ "isimler_iou_min": null,
+ "mesaj_iou_min": null,
+ "halka_iou_min": null
+}
