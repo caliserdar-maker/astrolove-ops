@@ -5,6 +5,8 @@ uydurma degil, data/pod/etsy_varyasyon_adlari.json'dan (envanter-oku mod=hat sal
 Etsy'de yoksa, ciftin alan adlari veride yoksa ya da hattin okudugu adlarla (kesit_olcum.isim_alanlari + "Your message") ayni degilse
 cikis 1 (uydurma adla kosu yapilmaz). Ayni burclu ciftte alanlar "Left name" / "Right name" (D2).
 Renk (5 Ara 2026, R-79-1): siparis_v2_girdi.renk_format_izinli (PURE_WHITE yalniz baski) bu betikte de, Etsy verisinden ONCE; tutmazsa cikis 1.
+Yeni format adlari (5 Ara 2026, KARARLAR_20261205_21): "Digital, Your Names" / "Printed, Your Names" veride yoksa esdeger eski adin
+(FORMAT_ESDEGER) Color / Size degerleri kullanilir, KISISEL Format = yeni ad (Etsy ad degisikliginden sonraki siparisin taklidi).
 Isimler TESTA / TESTB, mesaj "Test message one"; "Digital, No Names"de isim / mesaj alanlari BOS (gercek No Names ilaninda oldugu gibi).
 SENARYO (4 Ara 2026, O2; plan 2.9, K1 Matris C, K2): ortam degiskeni SENARYO verilirse (siparis-yardimci yalniz mod=sahte_ornek'te koyar)
 data/pod/sahte_senaryo.json'daki o kimligin isim / mesaj / kalem / adet degerleri ve alan bozulmasi, YUKARIDAKI gecerli girdi kurulduktan SONRA
@@ -31,6 +33,7 @@ KIMLIK = re.compile(r"^[A-Z][A-Z0-9]{1,5}[a-z]?$")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kesit_olcum import isim_alanlari, olcu_oku  # noqa: E402
 from siparis_v2_girdi import renk_format_izinli  # noqa: E402   (5 Ara R-79-1: gercek girdi yoluyla AYNI renk / format kurali)
+from siparis_v2_on_denetim import FORMAT_ESDEGER  # noqa: E402   (5 Ara KARARLAR_20261205_21: yeni ad -> eski ad)
 
 
 def uclu_bul(veri, fmt, renk, olcu):
@@ -109,6 +112,11 @@ def main(a, veri_yol=VERI, senaryo=None, senaryo_yol=SENARYOLAR):
         return 1
     veri = json.loads(Path(veri_yol).read_text(encoding="utf-8"))
     u = uclu_bul(veri, fmt, renk, olcu)
+    if u is None and fmt in FORMAT_ESDEGER:                            # 5 Ara: yeni ad Etsy verisinde (envanter fotografi) henuz yok;
+        u0 = uclu_bul(veri, FORMAT_ESDEGER[fmt], renk, olcu)           # esdeger eski adin Color / Size degerleri, Format = yeni ad
+        if u0 is not None:
+            u = (fmt, u0[1], u0[2])
+            print(f"sahte_ornek_girdi: {fmt!r} verisi esdeger {FORMAT_ESDEGER[fmt]!r} ucusundan (Etsy'de ad degisince yeni envanter kosusu)")
     if u is None:
         print(f"sahte_ornek_girdi: Etsy'de ({fmt!r}, {renk}, {olcu}) yok (etsy_varyasyon_adlari.json)", file=sys.stderr)
         return 1

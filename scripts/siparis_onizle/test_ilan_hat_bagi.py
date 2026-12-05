@@ -111,7 +111,7 @@ IZINLI_YAZIM = {                                                       # girdi a
     'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 Kapilar adimi
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "d130279050721a12384faee4b58ef03cd82f240eedb8c4198cd05ad10abdea6c"   # dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Hatti-Kusursuz (main 62103bc7 uzerine; onceki cfdd6e3e...c2d3 yalniz siparis_v2 isini kapsiyordu: O4 E KARARLAR_232 / _239, O2 KARARLAR_242)
+ONAYLI_OZET = "65c3349608c649e0354638777bdc0f6c1fc58513167b84feb7d690b56d7b3f7e"   # dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Hatti-Kusursuz (main 62103bc7 uzerine; onceki cfdd6e3e...c2d3 yalniz siparis_v2 isini kapsiyordu: O4 E KARARLAR_232 / _239, O2 KARARLAR_242)
 ON_IS = "siparis_v2_on_denetim"                                        # 5 Ara R-84-2: siparis_v2 ailesinin ilk isi (needs); Drive sirri YOK
 ONAYLI_BETIKLER = {                                                   # cagrilan_betikler() -> SHA256 (R-78-1); 5 Ara 2026
     "data/pod/etsy_varyasyon_adlari.json": "e4253fb0cb55db9650764839e21412585c766f7c988c1668e69dd6f5efa4a2ee",
@@ -129,15 +129,15 @@ ONAYLI_BETIKLER = {                                                   # cagrilan
     "scripts/siparis_onizle/halka_yama/siparis_kapi.py": "dfc23196456eb34f0496f4c5e7e5be2e0f33def3e776899b21d22413853206d8",
     "scripts/siparis_onizle/halka_yama/siparis_uret.py": "fd669b5d928172baa46a27bd3440a76c4bf0c6e3d19ecbbf53df065ceea90cf3",
     "scripts/siparis_onizle/halka_yama/teslim_jpg.py": "d0beb35d7d540c5e399119431abc57553a870a6001cda422c2471163c037cde3",
-    "scripts/siparis_onizle/kesit_olcum.py": "e12363c8e2be44d76caac473d71d1fb9b2c4c12f323a8f67bca7504cc923428e",
+    "scripts/siparis_onizle/kesit_olcum.py": "d084049e516fb878a136a7b89d20bef9cca84e6add4e00795f1bd17bf98e1758",
     "scripts/siparis_onizle/kusur_uygula.py": "94cd20d733c7e60b4222a2bfe6a34626986e51cccf5e935285b96352b2800c3e",
     "scripts/siparis_onizle/motor_tani_olc.py": "7aecd3895f2931960806e3a152cebcc51f740a350779e8ace79dec0b95305fc3",
     "scripts/siparis_onizle/pw_duzenle.py": "12ed478dc4caf6e511c9a5d1085489cc268a707e84c8ac1361f66f06b98bd14b",
     "scripts/siparis_onizle/pw_ornek_fail.py": "bc50d9b7c3e9b23075582b44f93fb8449b8e29d23bdf3bb57f1cfa623dd52a30",
     "scripts/siparis_onizle/pw_ornek_girdi.py": "e23df772eeaf380fd60195723400e0668559914e65d07e9e77e42d2265691751",
-    "scripts/siparis_onizle/sahte_ornek_girdi.py": "93682b24f5b20005fa8588cc931d1915e5ff9203e8b181d1976c855002bca28d",
-    "scripts/siparis_onizle/siparis_v2_girdi.py": "c70be9761dcd039a12ddfd2be7d9819f5723b705005a39f2bf4098aa0090b582",
-    "scripts/siparis_onizle/siparis_v2_on_denetim.py": "6ffa55be7f125bb4818b03c76c91b13696afc8879741603ef0246b105acba7f1",
+    "scripts/siparis_onizle/sahte_ornek_girdi.py": "09d1274195058feea96fc87ab6d1341ae975c88479ff089c97c02ca11991fd42",
+    "scripts/siparis_onizle/siparis_v2_girdi.py": "698955e0e773054b94d640b918ff7734ceb5de835aafbb2d957777c14257ba78",
+    "scripts/siparis_onizle/siparis_v2_on_denetim.py": "a22fc9873d078f475df5ff4139efd37963a25298e18f82580e7fefaa8a2e2c75",
     "scripts/siparis_onizle/yalniz_kontrol.py": "1ea624396734dbffbf90162f78f46b692f662d7ad0d5a2e5bd53525782ed4022",
     "scripts/siparis_onizle/zemin_duzelt.py": "889d088036e8accee5a30ad5ed40c64940187b1694565e5ccbbe9cd45c9f3651",
 }
@@ -527,9 +527,13 @@ def kabul_listeleri():
 YML_MUTASYON = (                                                       # (ad, yml'de tam 1 kez gecen metin, yerine, beklenen fark)
     ("MB satiri reddeder", 'MIDNIGHT_BLUE) ;;', 'MIDNIGHT_BLUE) echo "::error::m"; exit 1;;', "yml kapisi reddeder"),
     ("PW || -> &&", '[ "$TT" = "baski" ] || {', '[ "$TT" = "baski" ] && {', "yml kapisi reddeder"),   # 5 Ara R-79-1: PW dijitali siparis_v2_girdi de reddeder; PW baski reddi yakalar
-    ("Personalized Print dijitale", 'Print|"Personalized Print") TT=baski;; "Digital File"|', 'Print) TT=baski;; "Personalized Print"|"Digital File"|',
-     "TESLIM_TUR 'dijital' != karar 'baski'"),
-    ("Personalized Digital format case'te yok", '|"Personalized Digital") TT=dijital', ') TT=dijital', "yml kapisi reddeder"),
+    ("Personalized Print dijitale", 'Print|"Personalized Print"|"Printed, Your Names") TT=baski;; "Digital File"|',
+     'Print|"Printed, Your Names") TT=baski;; "Personalized Print"|"Digital File"|', "TESLIM_TUR 'dijital' != karar 'baski'"),
+    ("Personalized Digital format case'te yok", '|"Personalized Digital"|"Digital, Your Names") TT=dijital', '|"Digital, Your Names") TT=dijital', "yml kapisi reddeder"),
+    # 5 Ara (KARARLAR_20261205_21) yeni format adlari
+    ("Printed, Your Names dijitale", 'Print|"Personalized Print"|"Printed, Your Names") TT=baski;; "Digital File"|',
+     'Print|"Personalized Print") TT=baski;; "Printed, Your Names"|"Digital File"|', "TESLIM_TUR 'dijital' != karar 'baski'"),
+    ("Digital, Your Names case'te yok", '|"Personalized Digital"|"Digital, Your Names") TT=dijital', '|"Personalized Digital") TT=dijital', "yml kapisi reddeder"),
     ("adim env FMT eslemesi", 'CO: "${{ inputs.tani }}", FMT: "${{ inputs.format }}"', 'CO: "${{ inputs.tani }}", FMT: "${{ inputs.renk }}"', "yml kapi betigi okunamadi"),
     # O4 inceleme 1. tur (N1b, N4, N11, N3, N2b, N6, N5, N8, N9): kesimden sonraki satirlar ve ciktilar
     ("case sonrasi dijitalde RK=PURE_WHITE", '          echo "ISIM_DUZEN=${ID_:-}"',
@@ -610,7 +614,7 @@ YML_MUTASYON = (                                                       # (ad, ym
 )
 V2_KARAR = {"MIDNIGHT_BLUE": "hepsi", "PURE_WHITE": "baski"}         # Serdar 4 Ara Secenek A (SIPARIS_DERSLER test kapisi "Yol ve renk")
 SIPARIS_AD = {"Format": "Format", "Primary color": "Color", "Color": "Color", "Size": "Size"}   # envanter adi -> siparis okumasi adi (VARSAYIM)
-BASKI = {"Print", "Personalized Print"}
+BASKI = {"Print", "Personalized Print", "Printed, Your Names"}       # 5 Ara KARARLAR_20261205_21: "Printed, Your Names" = Personalized Print (beklenen deger, koddan bagimsiz)
 NONAME = "Digital, No Names"
 
 
@@ -707,6 +711,9 @@ def kotu_girdiler(p, CF):
             ("dispatch Print, Etsy Digital File", k("Print", MB, bozuk="k_format", kdeg="Digital File")),
             ("dispatch Personalized Print, Etsy Personalized Digital", k(PP, MB, bozuk="k_format", kdeg=PD)),
             ("dispatch Personalized Digital, Etsy Personalized Print", k(PD, MB, bozuk="k_format", kdeg=PP)),
+            ("dispatch Printed, Your Names, Etsy Personalized Print (esdeger ad da DUR)", k("Printed, Your Names", MB, bozuk="k_format", kdeg=PP)),   # 5 Ara
+            ("dispatch Digital, Your Names, Etsy Personalized Digital (esdeger ad da DUR)", k("Digital, Your Names", MB, bozuk="k_format", kdeg=PD)),
+            ("bilinmeyen format Printed, No Names", k("Printed, No Names", MB)),
             ("dispatch MB, Etsy Pure White", k(PP, MB, bozuk="k_renk", kdeg=PW)),
             ("dispatch PW, Etsy Midnight Blue", k(PP, PW, bozuk="k_renk", kdeg=MB)),
             ("dispatch 8x10, Etsy 11x14", k(PP, MB, bozuk="k_olcu", kdeg=S11)),
