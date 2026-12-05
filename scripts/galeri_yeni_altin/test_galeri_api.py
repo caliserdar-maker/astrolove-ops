@@ -1112,6 +1112,15 @@ def senaryolar(M, rapor=True):
             r = f"Kesinti {e}"
         kk("token yenileme korumali: sinyal yenileme bitince Kesinti, yazim tamam", r.startswith("Kesinti") and iz_ == ["token dosyaya yazildi"],
            (r, iz_))
+        M.kesinti_kur()
+
+        def yenile_hata():
+            os.kill(os.getpid(), signal.SIGTERM); import time as _t; _t.sleep(0.05); raise SystemExit("HATA: token yenileme 400")
+        try:
+            M.korumali(yenile_hata)(); r = "kesilmedi"
+        except M.Kesinti as e:
+            r = f"Kesinti {e}"
+        kk("korumali: bolum hatasi (token yenileme 400) Kesinti iletisinde kalir", r.startswith("Kesinti") and "token yenileme 400" in r, r)
     finally:
         for x, h in eski_h.items():
             signal.signal(x, h)

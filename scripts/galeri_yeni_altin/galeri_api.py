@@ -98,9 +98,9 @@ ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0      # icerik eslesmesi (gorev metni, Merk
 # ESKI ICERIK (olumlu) kapisi (Merkez 5 Ara ORTA-1 + KARARLAR_20261204_213): silinecek her eski gorsel (CDN) ilanin yeni kartlarina
 # MSE ile: en yakin KENDI karti, kendi MSE <= ESKI_MSE_UST, ikinci en yakin >= ESKI_KAT x kendi VE >= kendi + ESKI_FARK.
 # Olcum (5 Ara, yerel; 29 Kas yedegi CDN gorselleri + onayli yeni dosyalar, 400x300 BOX): VIRGO_VIRGO + LEO_LEO, 14 eski gorsel:
-# kendi MSE 4-27 (eski ve yeni kart yalniz altin tonunda farkli), ikinci en yakin en az 168 (W07 <-> W08), oran en az 7,64 (168/22),
+# kendi MSE 4-27 (eski ve yeni kart yalniz altin tonunda farkli), ikinci en yakin en az 168 (W07 <-> W08), oran en az 7,65 (W08: 167,78 / 21,93),
 # pay en az 146. Esik: kendi <= 60 (olculen en buyuk 27 ile en kucuk yanlis kart 168 arasinda), oran 5 ve pay 40 (icerik kapisiyla
-# ayni). W07 / W08 icin baglayici olan oran 5'tir (ikinci ~168 iken kendi <= ~33); olculen en kotu oran 7,64 (pay 1,5 kat). Olcum 23
+# ayni). W07 / W08 icin baglayici olan oran 5'tir (ikinci ~168 iken kendi <= ~33); olculen en kotu oran 7,65 (pay 1,5 kat). Olcum 23
 # ilanin 2'si (7 kartli); kuru kosu 23 ilanin hepsini olcer ve RAPOR'a yazar (yazimdan once). Eski MSE <= 20 "zaten yeni" kapisi
 # KALDIRILDI (olcum: 14 gercek eski gorselin 9'u <= 20).
 ESKI_MSE_UST, ESKI_KAT, ESKI_FARK = 60.0, 5.0, 40.0
@@ -161,13 +161,18 @@ def korumali(f):
     refresh token kaybolur; etsy_common TokenStore.refresh)."""
     def g(*a, **k):
         _KORUMA["n"] += 1
+        hata = None
         try:
             return f(*a, **k)
+        except BaseException as e:   # bolum hatasi (or. token yenileme 400) kesinti iletisinde kaybolmasin
+            hata = e
+            raise
         finally:
             _KORUMA["n"] -= 1
             if not _KORUMA["n"] and _KORUMA["bekleyen"] is not None:
                 no, _KORUMA["bekleyen"] = _KORUMA["bekleyen"], None
-                raise Kesinti(f"sinyal {no} (korumali bolumden sonra)")
+                ek = f"; bolum hatasi: {str(getattr(hata, 'code', None) or hata)[:160]}" if hata is not None else ""
+                raise Kesinti(f"sinyal {no} (korumali bolumden sonra{ek})")
     g._korumali = True
     return g
 
@@ -987,12 +992,15 @@ def calistir(api, shop, a):
             yarim = (getattr(e, "yazildi", False) or bool(R and R.get("yazildi")) or s["durum"] == "PASS"
                      or (out / "YARIM" / f"{lid}.json").is_file())
             if yarim and not (out / "YARIM" / f"{lid}.json").is_file():   # yaz_ilan dondukten sonra gelen kesinti: kayit burada
+                k_ = dict(ilan=lid, cift=cift, durum="YARIM", neden=f"kesinti ({str(e) or type(e).__name__}); yaz_ilan sonucu: "
+                          + (str(R.get("sonuc")) if isinstance(R, dict) else "yok (yaz_ilan kaydi da yazilamadi)"), sonuc=R, ts_utc=simdi(),
+                          not_="ilan yarim kalmis olabilir; elle bakilmali; BITTI kaydi varsa onu da kontrol et; bakildiktan sonra bu kayit elle silinir")
                 try:
                     (out / "YARIM").mkdir(exist_ok=True)
-                    yaz_json(out / "YARIM" / f"{lid}.json", dict(ilan=lid, cift=cift, durum="YARIM", neden=f"kesinti sonuc yazilirken ({s['durum']})",
-                                                                 sonuc=R, ts_utc=simdi()))
-                except Exception:   # noqa: BLE001
-                    pass
+                    yaz_json(out / "YARIM" / f"{lid}.json", k_)
+                    yaz_json(ilan_dir / "YARIM.json", k_)
+                except Exception as e2:   # noqa: BLE001
+                    log(f"    UYARI: YARIM kaydi yazilamadi ({lid}): {str(e2)[:120]}")
             s.update(durum="YARIM" if yarim else "KALAN", neden=[f"kesinti ({str(e) or type(e).__name__})"
                                                                   + ("; ilan YARIM (elle bakilmali)" if yarim else "; yazim yok")])
             dur = "kesinti (SIGINT / SIGTERM); kosu durdu"
