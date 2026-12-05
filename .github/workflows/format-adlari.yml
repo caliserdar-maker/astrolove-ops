@@ -1,0 +1,169 @@
+name: format-adlari
+
+# Format adlari (Serdar 5 Ara 2026 "Evet", KARARLAR_20261205_21): 78 poster ilaninda Format degerleri "Personalized Digital" ->
+# "Digital, Your Names", "Personalized Print" -> "Printed, Your Names" ("Digital, No Names" ayni); EN aciklamadaki eski adlar yeni adla.
+# Kod scripts/etsy/format_adlari.py (fiyat_490.py ortak parcalari). Sira: kuru -> pilot (tek_ilan) -> Serdar canli sayfa PILOT onayi -> toplu.
+# SIPARIS HATTI KAPISI: main'deki kesit_olcum.py + siparis-yardimci.yml yeni adlari kabul etmiyorsa yazim REDDEDILIR (kuru raporlar).
+# Girdi: origin/main'den `git show` (Etsy disi girdi, kilitten once). kuru=true varsayilan: ETSY SALT OKUMA, PLAN_FORMAT_ADLARI.json.
+# ETSY'YE YAZAR yalniz kuru=false + confirm=FORMAT_ADLARI + plan_damga (+ toplu: pilot_kosu = pilot_onay). Cikti: gdrive:OFIS/FORMAT_ADLARI/<run_id>/;
+# sabit kayitlar FORMAT_ADLARI/BITTI ve FORMAT_ADLARI/YARIM. Etsy kilidi: token ve Drive durumu kilitten SONRA (CLAUDE.md).
+
+permissions:
+  actions: read
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      ilanlar: {description: "virgullu listing_id (bos = 78 poster ilaninin hepsi, data/pod/pod78_ids.csv)", required: false, default: ""}
+      tek_ilan: {description: "pilot: yalniz bu listing_id (ilan listesinde olmali; bos = liste)", required: false, default: ""}
+      kuru: {description: "true = yazma yok (plan); false = yazim", required: true, default: "true"}
+      confirm: {description: "yazim icin FORMAT_ADLARI", required: false, default: ""}
+      plan_damga: {description: "yazim: kuru kosunun plan_damga degeri (<kosu>_<sha12>)", required: false, default: ""}
+      pilot_kosu: {description: "birden fazla ilanli yazim: tek ilanlik PASS pilot yazim kosusunun run_id'si", required: false, default: ""}
+      pilot_onay: {description: "Serdar PILOT onayi: canli sayfaya bakildiktan sonra pilot_kosu ile ayni deger", required: false, default: ""}
+
+env:
+  T: "gdrive:ASTROLOVE/TEMP"
+  O: "gdrive:OFIS/FORMAT_ADLARI"
+  K: ${{ github.run_id }}${{ github.run_attempt != '1' && format('_d{0}', github.run_attempt) || '' }}
+
+jobs:
+  is:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - name: Girdi kapisi
+        env:
+          IL: ${{ inputs.ilanlar }}
+          TK: ${{ inputs.tek_ilan }}
+          KURU: ${{ inputs.kuru }}
+          ONAY: ${{ inputs.confirm }}
+          PD: ${{ inputs.plan_damga }}
+          PK: ${{ inputs.pilot_kosu }}
+          PO: ${{ inputs.pilot_onay }}
+        run: |
+          set -euo pipefail
+          [[ "$IL" =~ ^([0-9]{6,12}(,[0-9]{6,12})*)?$ ]] || { echo "::error::ilanlar (virgullu listing_id ya da bos)"; exit 1; }
+          [[ "$TK" =~ ^([0-9]{6,12})?$ ]] || { echo "::error::tek_ilan"; exit 1; }
+          [[ "$KURU" =~ ^(true|false)$ ]] || { echo "::error::kuru true | false"; exit 1; }
+          if [ "$KURU" = false ]; then
+            [ "$ONAY" = FORMAT_ADLARI ] || { echo "::error::yazim icin confirm FORMAT_ADLARI"; exit 1; }
+            [[ "$PD" =~ ^[0-9]+_[0-9a-f]{12}$ ]] || { echo "::error::yazim icin plan_damga (<kosu>_<sha12>)"; exit 1; }
+            if [ -n "$TK" ]; then
+              if [ -n "$IL" ]; then [[ ",$IL," == *",$TK,"* ]] || { echo "::error::tek_ilan ilanlar listesinde degil"; exit 1; }; fi
+              [ -z "$PK" ] && [ -z "$PO" ] || { echo "::error::pilot (tek_ilan) kosusunda pilot_kosu / pilot_onay verilmez"; exit 1; }
+            elif [[ -z "$IL" || "$IL" == *,* ]]; then
+              [[ "$PK" =~ ^[0-9]+$ ]] || { echo "::error::birden fazla ilanli yazim icin pilot_kosu (tek ilanlik PASS yazim kosusu)"; exit 1; }
+              [ "$PO" = "$PK" ] || { echo "::error::pilot_onay = pilot_kosu olmali (Serdar PILOT onayi, canli sayfa)"; exit 1; }
+            fi
+          else
+            [ -z "$ONAY$PD$TK$PK$PO" ] || { echo "::error::kuru kosuda confirm / plan_damga / tek_ilan / pilot verilmez"; exit 1; }
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          bash scripts/rclone_kur.sh
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Siparis hatti girdisi (origin/main; Etsy disi, kilitten once)
+        run: |
+          set -euo pipefail
+          git fetch -q --depth=1 origin main
+          for f in scripts/siparis_onizle/kesit_olcum.py .github/workflows/siparis-yardimci.yml; do
+            mkdir -p "_hat/$(dirname "$f")"; git show "FETCH_HEAD:$f" > "_hat/$f"
+            [ -s "_hat/$f" ] || { echo "::error::main'de $f bos / yok"; exit 1; }
+          done
+          echo "siparis hatti girdisi: main $(git rev-parse --short FETCH_HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/etsy/kilit_bekle.py
+          echo "KILIT_T0=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Durum, plan, token (kilitten sonra)
+        env:
+          KURU: ${{ inputs.kuru }}
+          PD: ${{ inputs.plan_damga }}
+          IL: ${{ inputs.ilanlar }}
+          PK: ${{ inputs.pilot_kosu }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _work _out _in/durum/BITTI _in/durum/YARIM   # bos Drive klasoru kopyasi hedef klasor olusturmaz
+          for D in BITTI YARIM; do rclone mkdir "$O/$D"; rclone copy "$O/$D" "_in/durum/$D" -q; done
+          echo "durum: BITTI $(find _in/durum/BITTI -name '*.json' | wc -l), YARIM $(find _in/durum/YARIM -name '*.json' | wc -l)"
+          printf 'ilanlar=%s\n' "$IL" > _out/GIRDI.txt   # bos liste (78) de bos olmayan satir
+          if [ "$KURU" = false ]; then
+            P="${PD%%_*}"
+            [ -n "$P" ] || { echo "::error::plan_damga kosu kismi bos"; exit 1; }
+            rclone copyto "$O/$P/PLAN_FORMAT_ADLARI.json" _work/PLAN_FORMAT_ADLARI.json || { echo "::error::PLAN_FORMAT_ADLARI.json yok (FORMAT_ADLARI/$P)"; exit 1; }
+            K1=$(rclone cat "$O/$P/GIRDI.txt" 2>/dev/null || true)
+            [ -n "$K1" ] || { echo "::error::kuru kosunun GIRDI.txt dosyasi yok; yazim yok"; exit 1; }
+            [ "$K1" = "ilanlar=$IL" ] || { echo "::error::kuru plan girdileri bu kosuyla ayni degil; yazim yok"; exit 1; }
+            if [ -n "$PK" ]; then
+              rclone copyto "$O/$PK/RAPOR.json" _work/PILOT_RAPOR.json || { echo "::error::pilot RAPOR.json yok (FORMAT_ADLARI/$PK)"; exit 1; }
+            fi
+          fi
+          rclone copyto "$T/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+      - name: Format adlari
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+          KURU: ${{ inputs.kuru }}
+          PD: ${{ inputs.plan_damga }}
+          IL: ${{ inputs.ilanlar }}
+          TK: ${{ inputs.tek_ilan }}
+          PO: ${{ inputs.pilot_onay }}
+        run: |
+          set +e -o pipefail
+          args=(--out _out --hat-kok _hat --durum-dir _in/durum --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60 --kosu "$GITHUB_RUN_ID")
+          [ -n "$IL" ] && args+=(--ilanlar "$IL")
+          [ -n "$TK" ] && args+=(--tek "$TK")
+          [ -f _work/PILOT_RAPOR.json ] && args+=(--pilot-rapor _work/PILOT_RAPOR.json --pilot-onay "$PO")
+          if [ "$KURU" = true ]; then args+=(--kuru)
+          else args+=(--confirm FORMAT_ADLARI --plan _work/PLAN_FORMAT_ADLARI.json --plan-damga "$PD"); fi
+          # Iptal: sinyal adim kabuguna gelir; betik arka planda, kabuk SIGINT / SIGTERM'i betige SIGTERM olarak iletir ve bitmesini bekler
+          # (galeri-api.yml deseni). Betik SIGTERM'de o ilani FAIL / HATA, kalanlari KALAN yazip RAPOR'u yazar; YARIM kaydi yazimdan ONCE
+          # diskte oldugu icin SIGKILL'de de always adimi Drive'a koyar.
+          python3 scripts/etsy/format_adlari.py "${args[@]}" > _work/kosu.log 2>&1 &
+          P=$!
+          trap 'kill -TERM "$P" 2>/dev/null' INT TERM
+          tail -n +1 -f --pid="$P" _work/kosu.log &
+          wait "$P"; RC=$?
+          while kill -0 "$P" 2>/dev/null; do wait "$P"; RC=$?; done
+          wait
+          echo "KOD=$RC" >> "$GITHUB_ENV"
+      - name: Token geri yaz + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          set -uo pipefail
+          TOKEN_RC=0; OUT_RC=0; bash scripts/etsy/token_geri_yaz.sh || TOKEN_RC=1
+          if [ -f _work/kosu.log ]; then python3 scripts/guvenlik/log_suz.py < _work/kosu.log > "_out/kosu_$(date -u +%Y%m%d_%H%M).txt" || OUT_RC=1; fi
+          if ls _out/* >/dev/null 2>&1; then
+            python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir; Drive'a yazilmadi"; exit 1; }
+            rclone copy _out "$O/$K" -q && echo "Cikti: OFIS/FORMAT_ADLARI/$K" | tee -a "$GITHUB_STEP_SUMMARY" || OUT_RC=1
+            for D in BITTI YARIM; do   # sabit kayitlar: sonraki kosular okur (BITTI -> ZATEN, YARIM -> HATA, elle silinir)
+              if [ -d "_out/$D" ]; then rclone copy "_out/$D" "$O/$D" -q && echo "$D: $(ls "_out/$D" | wc -l) kayit -> FORMAT_ADLARI/$D" || OUT_RC=1; fi
+            done
+            [ -f _out/RAPOR.md ] && head -100 _out/RAPOR.md >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+          [ "$TOKEN_RC" = 0 ] && [ "$OUT_RC" = 0 ] || exit 1
+          [ "${KOD:-1}" = 0 ] || { echo "::error::cikis ${KOD:-?} (RAPOR.md: HAZIR / PASS / ZATEN disi ilan var)"; exit 1; }
+      - if: ${{ always() }}
+        run: rm -rf _work _in _out _hat ~/.config/rclone

@@ -124,7 +124,8 @@ class SahteEtsy:
                                            "price": {"amount": round(float(o["price"]) * 100), "divisor": 100, "currency_code": "USD"}}
                                           for o in p["offerings"]],
                             "property_values": [{"property_id": pv["property_id"], "property_name": pv.get("property_name"),
-                                                 "scale_id": pv.get("scale_id"), "scale_name": None, "value_ids": pv.get("value_ids") or [],
+                                                 "scale_id": pv.get("scale_id"), "scale_name": None,
+                                                 "value_ids": pv.get("value_ids") or [self.yeni_id()],   # gonderilmezse Etsy yeni kimlik verir
                                                  "values": pv["values"]} for pv in p["property_values"]]})
         return {"products": urunler, **{k: list(body.get(k) or []) for k in ("price_on_property", "quantity_on_property",
                                                                              "sku_on_property", "readiness_state_on_property")},
