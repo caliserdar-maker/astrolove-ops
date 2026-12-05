@@ -641,6 +641,10 @@ def senaryolar(M, rapor=True):
         b = jpg(ILAN[0][1], "W11_CI", "yeni"); p.write_bytes(b)
         csv_degis(D, lambda r: r.update(sha256=hashlib.sha256(b).hexdigest(), boyut_bayt=str(len(b))) if r["kart"] == "W10_WP" else None)
     fail_once("FAIL yerel kartlar birbirinden farkli degil: HATA", ayni_kart, kuru_da=True)
+    D = Duzen(M, [ILAN[0]]); ayni_kart(D)
+    ds_, _, _ = M.dosya_kapisi(M.kaynak_oku(D.kaynak)[ILAN[0][1]], str(D.dosya))
+    kk("dosya_kapisi birim: W10 = W11 -> 'birbirine cok yakin' (eski icerik kapisindan ayri katman)",
+       any("birbirine cok yakin" in x for x in ds_), ds_)
     D = Duzen(M, [ILAN[0]]); csv_degis(D, lambda r: r.update(boyut_bayt="12a"))
     try:
         D.kuru(ILAN[0][0]); r = "gecti"
@@ -1079,6 +1083,20 @@ def senaryolar(M, rapor=True):
     D = Duzen(M, [ILAN[0]]); D.kuru(ILAN[0][0]); D.api.kesinti_sil = 2; (D.out / "YARIM").write_text("dosya, klasor degil")
     rc, R = D.yaz(ILAN[0][0])
     kk("DUSUK-4: YARIM kaydi yazilamadi: ilan yine YARIM (KALAN degil)", dur_of(R, ILAN[0][0])["durum"] == "YARIM", dur_of(R, ILAN[0][0]))
+    # kesinti yaz_ilan dondukten sonra, sonuc rapora yazilmadan once: yazim yapilmis ilan YARIM (KALAN degil), kayit calistir'da
+    class _GecKesinti(dict):
+        def __getitem__(self, k_):
+            if k_ == "sonuc":
+                raise KeyboardInterrupt
+            return dict.__getitem__(self, k_)
+    D = Duzen(M, [ILAN[0]]); D.kuru(ILAN[0][0]); asil_yi = M.yaz_ilan
+    M.yaz_ilan = lambda *a_, **k_: _GecKesinti(asil_yi(*a_, **k_))
+    try:
+        rc, R = D.yaz(ILAN[0][0])
+    finally:
+        M.yaz_ilan = asil_yi
+    kk("DUSUK-4: yaz_ilan dondukten sonra kesinti: YARIM + YARIM kaydi (calistir)", dur_of(R, ILAN[0][0])["durum"] == "YARIM"
+       and (D.durum / "YARIM" / f"{ILAN[0][0]}.json").is_file(), dur_of(R, ILAN[0][0]))
     # korumali bolum (token yenileme): sinyal bolum bitince islenir
     import signal
     eski_h = {x: signal.getsignal(x) for x in (signal.SIGINT, signal.SIGTERM)}
@@ -1183,7 +1201,9 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
                                          "        if r.get(\"sha256\") and r[\"sha256\"] != h:")]),
     ("boyut kapisi (DUSUK-2)", [("        if r.get(\"boyut_bayt\") and int(r[\"boyut_bayt\"]) != len(b):", "        if False:")]),
     ("kaynak drive_id bicimi (DUSUK-2)", [("                or not re.fullmatch(r\"([A-Za-z0-9_-]{20,64})?\", r.get(\"drive_id\") or \"\")\n", "")]),
-    ("YARIM kaydi yazilir (DUSUK-4)", [("                yaz_json(yd / f\"{lid}.json\", k)", "                pass")]),
+    ("YARIM kaydi yazilir (DUSUK-4, yaz_ilan)", [("                yaz_json(yd / f\"{lid}.json\", k)\n                yaz_json(ilan_dir / \"YARIM.json\", k)",
+                                                 "                pass")]),
+    ("YARIM kaydi yazilir (DUSUK-4, yaz_ilan dondukten sonra)", [("            if yarim and not (out / \"YARIM\" / f\"{lid}.json\").is_file():", "            if False:")]),
     ("yazim bayragi kesintiden once (DUSUK-4)", [("            yazildi = True; iz.update(yazildi=True, adim=f\"yukle {k}\")", "            yazildi = True")]),
     ("main kesinti_kur (DUSUK-4)", [("    a = arg(argv)\n    kesinti_kur()", "    a = arg(argv)")]),
     ("token yenileme korumali (main)", [("    st.refresh = korumali(st.refresh)", "    pass")]),
@@ -1200,13 +1220,13 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("kesinti kosuyu durdurur (DUSUK-4)", [("            dur = \"kesinti (SIGINT / SIGTERM); kosu durdu\"", "            pass")]),
     ("kesinti yakalanir (DUSUK-4)", [("    except (KeyboardInterrupt, Kesinti) as e:\n        if iz", "    except ZeroDivisionError as e:\n        if iz")]),
     ("sinyal -> Kesinti (DUSUK-4)", [("    raise Kesinti(f\"sinyal {no}\")", "    return None")]),
-    ("BITTI kaydi yazilir", [("        yaz_json(bd / f\"{lid}.json\", bitti_kaydi(lid, gd[\"cift\"], c, plan_damga, kosu))", "        pass")]),
+    ("BITTI kaydi yazilir", [("        yaz_json(bd / f\"{lid}.json\", bitti_kaydi(lid, gd[\"cift\"], c, plan_damga, kosu, gd[\"dosyalar\"]))", "        pass")]),
     ("ZATEN yalniz BITTI birebir", [("                if not bs:\n", "                if True:\n")]),
     ("BITTI galeri esitligi", [("    if len(c[\"galeri\"]) != N or not rank_tamam(c[\"galeri\"]) or kayit_galeri(c[\"galeri\"]) != b.get(\"galeri\"):", "    if False:")]),
     ("BITTI bag esitligi", [("    if [list(x) for x in b_imza(c[\"baglar\"])] != b.get(\"baglar\") or len(c[\"baglar\"]) != len(RENK_RANK):", "    if False:")]),
     ("BITTI video", [("    if c[\"video\"] != b.get(\"video\"):\n        s.append(\"video BITTI", "    if False:\n        s.append(\"video BITTI")]),
     ("BITTI cift", [("    if b.get(\"cift\") != cift:", "    if False:")]),
-    ("yedekten fark HATA (otomatik zaten yeni yok)", [("            if ds or es:   # 29 Kas", "            if ds:   # 29 Kas")]),
+    ("yedekten fark HATA (otomatik zaten yeni yok)", [("            if es:   # 29 Kas", "            if False:   # 29 Kas")]),
     ("icerik esigi ESIK_MSE 20", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 2000.0, 5.0, 40.0")]),
     ("icerik ayirt etme KAT/FARK", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 20.0, 0.0, 0.0")]),
     ("icerik hedef kart", [("if k1 != hedef[iid]:", "if False:")]),
