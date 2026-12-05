@@ -72,7 +72,7 @@ jobs:
           L=$(rclone lsf "gdrive:ASTROLOVE/SIPARIS" --dirs-only) || { echo "::error::SIPARIS klasoru okunamadi: durum bilinmiyor, DUR"; exit 1; }
           if grep -qx 'OTOMATIK_DURUM/' <<< "$L"; then
             rclone copy "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM" _durum --include "*.json" -q
-            U=$(rclone lsf "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM" --files-only --include "*.json" | sort -u | wc -l); Y=$(find _durum -name '*.json' | wc -l)   # sort -u: Drive'da ayni adli iki dosya kalici DUR vermesin
+            U=$(rclone lsf "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM" --files-only --include "*.json" | wc -l); Y=$(find _durum -name '*.json' | wc -l)   # ayni adli iki dosya = sayi farki = DUR (gevsetme yok; 2. tur inceleme YUKSEK 3)
             [ "$U" = "$Y" ] || { echo "::error::durum eksik indi ($Y / $U): DUR (cift uretim riski)"; exit 1; }
             echo "durum dosyasi: $Y"
           else echo "durum klasoru yok: ilk kosu"; fi
