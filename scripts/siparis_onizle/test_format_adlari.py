@@ -5,7 +5,8 @@ Yeni Etsy Format adlari: "Digital, Your Names" = "Personalized Digital", "Printe
 "Digital, No Names" ayni. Eski adlar SILINMEZ. Tek kaynak: siparis_v2_on_denetim.py (FORMAT_ESDEGER, BASKI, DIJITAL, FORMATLAR).
   A  tek kaynak: kesit_olcum listeleri on denetimin AYNI nesneleri; her yeni ad esdeger eski adla ayni sinifta (baski / dijital), boyut siniri ayni.
   B  siparis_v2_girdi (gercek betik, alt surec): yeni adla PASS ve istek eski adla BAYT AYNI; dispatch yeni / Etsy eski -> DUR; bilinmeyen ad DUR;
-     "Digital, Your Names" bos isimle DUR (No Names dalina dusmez); PW + "Printed, Your Names" PASS, PW + "Digital, Your Names" DUR.
+     "Digital, Your Names" bos isimle DUR (No Names dalina dusmez); her yeni adda isimler dolu + mesaj bos DUR, mesaj dolu + isim bos DUR;
+     Etsy adi harf / bosluk farkli (buyuk, kucuk, virgulden sonra bosluksuz) DUR; PW + "Printed, Your Names" PASS, PW + "Digital, Your Names" DUR.
   C  siparis-yardimci.yml Girdi adimi (bash) + on denetim adimi: yeni adlar kabul, TESLIM_TUR eski adla ayni; bilinmeyen ad iki adimda da ret.
   D  kesit_olcum gercek main (alt surec): BEKLENEN_FORMAT + Etsy Format yeni ad -> girdi PASS, format sinifi eski adla ayni.
   E  sahte_ornek_girdi: yeni ad Etsy verisinde (envanter fotografi) YOK -> cikis 1 (uydurma ad yok; inceleme YUKSEK 1); veride varsa PASS (sahte veri).
@@ -97,6 +98,16 @@ def b_hatalari(betik=None):
         c, i, g = girdi_kos(y, e, betik=betik)
         if c != 1 or i is not None or g.get("format_ayni") is not False:
             h.append(f"dispatch {y} / Etsy {e}: cikis {c} {g}")
+    for y in YENI:                                                     # Merkez dogrulamasi PR #88 ORTA 1: kisisel dalin isim / mesaj sartlari yeni adda
+        for ad, kw, alan in (("isimler dolu + mesaj bos", dict(mesaj=""), "mesaj_dolu"), ("mesaj dolu + 1. isim bos", dict(i1=""), "isimler_dolu"),
+                             ("mesaj dolu + 2. isim bosluk", dict(i2="  "), "isimler_dolu")):
+            c, i, g = girdi_kos(y, y, betik=betik, **kw)
+            if c != 1 or i is not None or g.get(alan) is not False:
+                h.append(f"{y} {ad}: cikis {c} {alan}={g.get(alan)}")
+        for fe in (y.upper(), y.lower(), y.replace(", ", ",")):         # DUSUK 3: Etsy adi harf / bosluk farkli -> format_ayni DUR
+            c, i, g = girdi_kos(y, fe, betik=betik)
+            if c != 1 or g.get("format_ayni") is not False:
+                h.append(f"dispatch {y} / Etsy {fe!r}: cikis {c} format_ayni={g.get('format_ayni')}")
     c, i, g = girdi_kos("Digital, Your Names", "Digital, Your Names", i1="", i2="", mesaj="", betik=betik)
     if c != 1 or g.get("isimler_dolu") is not False:
         h.append(f"Digital, Your Names bos isim: cikis {c} {g}")
@@ -198,7 +209,11 @@ def main():
         shutil.copy(B / f, kop / f)
     g_src = (B / "siparis_v2_girdi.py").read_text(encoding="utf-8")
     for ad, e_, y_ in (("Digital, Your Names No Names dalina", "    if fmt == NONAME_FMT:  ", '    if fmt in (NONAME_FMT, "Digital, Your Names"):  '),
-                       ("bilinmeyen ad kurali silinir", " format_bilinen=fmt in FORMATLAR,", "")):
+                       ("bilinmeyen ad kurali silinir", " format_bilinen=fmt in FORMATLAR,", ""),
+                       ("yeni dijital adda mesaj sarti gevser (ORTA 1)", "mesaj_dolu=bool(mesaj.strip()),", 'mesaj_dolu=bool(mesaj.strip()) or fmt == "Digital, Your Names",'),
+                       ("yeni baski adinda isim sarti gevser (ORTA 1)", "isimler_dolu=all(str(x).strip() for x in isim_deg) and alan_say == 2,",
+                        'isimler_dolu=(all(str(x).strip() for x in isim_deg) or fmt == "Printed, Your Names") and alan_say == 2,'),
+                       ("format_ayni harf duyarsiz (DUSUK 3)", 'format_ayni=v.get("Format", "") == fmt,', 'format_ayni=v.get("Format", "").lower() == fmt.lower(),')):
         n = g_src.count(e_)
         (kop / "siparis_v2_girdi.py").write_text(g_src.replace(e_, y_), encoding="utf-8")
         t(f"M siparis_v2_girdi mutasyonu ({ad}) -> B FAIL", n == 1 and b_hatalari(kop / "siparis_v2_girdi.py") != [], f"desen {n} kez")

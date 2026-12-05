@@ -128,6 +128,19 @@ kontrol("bilinen FAIL: Etsy Personalized Digital, dispatch Personalized Print (f
 rc, oz, kes, err = kos(nokta=(1600, 2300), fmt="Personalized Digital", bek="Personalized Digital")   # inceleme D1 DUSUK 1
 kontrol("bilinen FAIL: Personalized Digital DIJITAL kirmizi nokta karari (ic nokta FAIL; baskida karar vermezdi)", rc == 1
         and oz.get("kirmizi_nokta", {}).get("PASS") is False and oz["kirmizi_nokta"].get("tum_goruntu_karar") is True, str(oz.get("kirmizi_nokta")))
+# 5 Ara (KARARLAR_20261205_21; Merkez dogrulamasi PR #88 DUSUK 2): yeni adlar teslim dosyasiyla, kirmizi nokta kurali esdeger eski adla ayni
+rc, oz, kes, err = kos(nokta=(1600, 2300), fmt="Digital, Your Names", bek="Digital, Your Names")
+kn = oz.get("kirmizi_nokta", {})
+kontrol("5 Ara bilinen FAIL: Digital, Your Names ic kirmizi nokta -> DIJITAL kurali (tum goruntu karar), FAIL, sinir 20 MB", rc == 1 and kn.get("PASS") is False
+        and kn.get("tum_goruntu_karar") is True and oz.get("teslim", {}).get("sinir_bayt") == 20_000_000 and oz["girdi"].get("format") == "dijital", str(kn))
+rc, oz, kes, err = kos(nokta=(1600, 2300), fmt="Printed, Your Names", bek="Printed, Your Names")
+kn = oz.get("kirmizi_nokta", {})
+kontrol("5 Ara bilinen PASS: Printed, Your Names ic kirmizi nokta -> BASKI kurali (yalniz bilgi), PASS, sinir 100 MB", rc == 0 and kn.get("PASS") is True
+        and kn.get("tum_goruntu_karar") is False and kn.get("ton_kume_bilgi", 0) >= 1 and oz.get("teslim", {}).get("sinir_bayt") == 100_000_000
+        and oz["girdi"].get("format") == "baski", str(kn))
+rc, oz, kes, err = kos(nokta=(3300 - 6, 2000), fmt="Printed, Your Names", bek="Printed, Your Names")
+kontrol("5 Ara bilinen FAIL: Printed, Your Names sag kenar seridinde kirmizi nokta -> FAIL (baski kurali)", rc == 1
+        and oz.get("kirmizi_nokta", {}).get("PASS") is False, str(oz.get("kirmizi_nokta", {}).get("sag")))
 # 2 Ara: "Digital, No Names" (Etsy isim / mesaj alanlari yok ya da bos; uretim = burc adlari + standart mesaj; dijital kirmizi nokta karari)
 NN = dict(fmt="Digital, No Names", bek="Digital, No Names", u_isim=("CANCER", "LEO"), u_tag="Two Signs, One Story")
 for ad, al in (("alan yok", []), ("alanlar bos", [dict(ad="Name under Cancer", deger=""), dict(ad="Name under Leo", deger=" "), dict(ad="Your message", deger="")])):

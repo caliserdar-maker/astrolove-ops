@@ -44,6 +44,18 @@ degisince yeni envanter kosusuyla yenilenir), scripts/kart_standart/kartlar.py (
 Ek: test_hat_kusursuz'daki bir mutasyon (Personalized Digital yanlis ret) format listesi degisince sessizce es deger olmustu (desen yok, metin
 degismiyordu); desen varligi sarti eklendi, artik desen yoksa test FAIL verir.
 
+## Merkez dogrulamasi sonrasi eklenen testler (PR #88; yalniz test, kod DEGISMEDI, ONAYLI_OZET degismedi)
+
+| Bulgu | Eklenen test | Mutasyon (gercek dosyada) | Sonuc |
+|---|---|---|---|
+| ORTA 1 | test_format_adlari B: her yeni adda "isimler dolu + mesaj bos", "mesaj dolu + 1. isim bos", "2. isim bosluk" -> cikis 1 | siparis_v2_girdi `mesaj_dolu ... or fmt == "Digital, Your Names"` | test_format_adlari M FAIL; test_ilan_hat_bagi rc 1 (kotu girdi kabul) |
+| ORTA 1 | test_ilan_hat_bagi kotu girdiler: Printed / Digital, Your Names bos mesaj ve bos isim (bash Girdi adimi) | siparis_v2_girdi isim sarti `... or fmt == "Printed, Your Names"` | test_format_adlari M FAIL; test_ilan_hat_bagi rc 1 |
+| DUSUK 2 | test_kesit_olcum teslim dosyali: Digital, Your Names ic kirmizi nokta FAIL (dijital kural, 20 MB); Printed, Your Names ic nokta PASS (baski, yalniz bilgi, 100 MB), kenar seridi FAIL | kesit_olcum `kirmizi_tara(... dijital=BEKLENEN_FORMAT in <eski sabit liste>)` | test_kesit_olcum rc 1 |
+| DUSUK 2 | ayni | kesit_olcum `boyut_siniri` eski sabit baski listesi | test_kesit_olcum rc 1 |
+| DUSUK 3 | test_format_adlari B: Etsy adi buyuk harf / kucuk harf / virgulden sonra bosluksuz -> format_ayni DUR | siparis_v2_girdi `format_ayni` harf duyarsiz (.lower()) | test_format_adlari rc 1 |
+
+Yerel sonuclar (ag kapali): test_format_adlari 20/20, test_kesit_olcum 0 FAIL, test_ilan_hat_bagi 143/143.
+
 ## ONAYLI_OZET
 
 - Eski (#86, main): d130279050721a12384faee4b58ef03cd82f240eedb8c4198cd05ad10abdea6c.
@@ -79,5 +91,5 @@ degismiyordu); desen varligi sarti eklendi, artik desen yoksa test FAIL verir.
 ## CI
 
 - 5b82ade (PR #88 ilk basi): ai-beyan-test 47504272127, hat-o1-test 47504272121, hat-o2-test 47504272132, hat-o3-test 47504272170: hepsi success (kaynak: GitHub API actions/runs).
-- Bu rapor commit'inin CI'i PR #88 aciklamasinda.
+- 2650f8b: 4/4 success (47506894880, 47506895045, 47506894846, 47506894870). Son commit'in CI'i PR #88 aciklamasinda.
 - PR merge EDILMEDI (Serdar).

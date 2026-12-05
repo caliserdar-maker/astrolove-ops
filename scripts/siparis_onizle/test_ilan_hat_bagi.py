@@ -434,7 +434,8 @@ BOZUK = {                                                              # bilinen
     "receipt_id": "KISISEL receipt_id dispatch'ten farkli", "k_format": "KISISEL Format dispatch'ten farkli",
     "k_renk": "KISISEL Color dispatch'ten farkli", "k_olcu": "KISISEL Size dispatch'ten farkli", "k_cift": "KISISEL ilani baska cift",
     "adet_yok": "KISISEL kaleminde adet yok (O3 oncesi okuma)", "adet_2": "adet 2", "kalem_2": "iki kalem", "bilinmeyen_alan": "Personalized'da bilinmeyen alan",
-    "o2_kusur": "kusur girdisi dolu (A2; O2)", "o2_senaryo": "senaryo girdisi dolu (C03; O2)"}
+    "o2_kusur": "kusur girdisi dolu (A2; O2)", "o2_senaryo": "senaryo girdisi dolu (C03; O2)",
+    "bos_mesaj": "Your message bos (5 Ara, Merkez PR #88 ORTA 1)", "bos_isim": "ilk isim alani bos (5 Ara, Merkez PR #88 ORTA 1)"}
 
 
 def _bash(b, ist, lid, ciftler=None):
@@ -464,6 +465,11 @@ def _bash(b, ist, lid, ciftler=None):
         k["kalemler"][0]["adet"] = 2
     elif bozuk == "kalem_2":
         k["kalemler"].append(json.loads(json.dumps(k["kalemler"][0])))
+    elif bozuk in ("bos_mesaj", "bos_isim"):
+        hedef = "Your message" if bozuk == "bos_mesaj" else KO.isim_alanlari(*sorted(cift.split("_")))[0]
+        for x in k["kalemler"][0]["varyasyon"]:
+            if x["ad"] == hedef:
+                x["deger"] = ""
     elif bozuk == "bilinmeyen_alan":
         k["kalemler"][0]["varyasyon"].append(dict(ad="Gift note", deger="Test note"))
     (rd / "K.json").write_text("" if bozuk == "kisisel_bos" else json.dumps(k), encoding="utf-8")
@@ -714,6 +720,8 @@ def kotu_girdiler(p, CF):
             ("dispatch Printed, Your Names, Etsy Personalized Print (esdeger ad da DUR)", k("Printed, Your Names", MB, bozuk="k_format", kdeg=PP)),   # 5 Ara
             ("dispatch Digital, Your Names, Etsy Personalized Digital (esdeger ad da DUR)", k("Digital, Your Names", MB, bozuk="k_format", kdeg=PD)),
             ("bilinmeyen format Printed, No Names", k("Printed, No Names", MB)),
+            ("Printed, Your Names bos mesaj", k("Printed, Your Names", MB, bozuk="bos_mesaj")), ("Printed, Your Names bos isim", k("Printed, Your Names", MB, bozuk="bos_isim")),
+            ("Digital, Your Names bos mesaj", k("Digital, Your Names", MB, bozuk="bos_mesaj")), ("Digital, Your Names bos isim", k("Digital, Your Names", MB, bozuk="bos_isim")),
             ("dispatch MB, Etsy Pure White", k(PP, MB, bozuk="k_renk", kdeg=PW)),
             ("dispatch PW, Etsy Midnight Blue", k(PP, PW, bozuk="k_renk", kdeg=MB)),
             ("dispatch 8x10, Etsy 11x14", k(PP, MB, bozuk="k_olcu", kdeg=S11)),
