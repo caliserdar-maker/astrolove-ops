@@ -1440,13 +1440,18 @@ def son_testleri():
       str(k2).startswith("FAIL:HATA: girdi alanlari yok") and str(k2b).startswith("FAIL:"), f"{k2} | {k2b}")
     k3 = gir({**taban, "istek": "0123456789abcdef"}, isim_gerekli=False)
     t("K3 plan asamasi (isim kullanmaz) + gecerli istek -> bos isimle yalniz cift / matris", isinstance(k3, dict) and k3["isim1"] == "" and k3["cift"] == "LEO_VIRGO", str(k3)[:120])
-    eski_kod = subprocess.run(["git", "-C", str(KOK), "show", "263c2525:scripts/siparis_dijital/surucu.py"], capture_output=True, text=True).stdout
-    E_ = importlib.util.module_from_spec(importlib.util.spec_from_loader("surucu_eski", loader=None))
-    E_.__dict__["__file__"] = str(KOK / "scripts" / "siparis_dijital" / "surucu.py")
-    exec(compile(eski_kod, "surucu_eski", "exec"), E_.__dict__)
-    ayni = all(gir({**taban, **x}) == gir({**taban, **x}, isim_gerekli=None, modul=E_) for x in
-               (isimli, dict(isim1="Mary Ann", isim2="Jo", mesaj_b64=b64("One sky")), dict(isim1="A", isim2="B", mesaj_b64=b64("x"), cift="VIRGO_LEO")))
-    t("K4 elle yol (uc alan olayda): girdi() ciktisi main 263c252 ile BIREBIR ayni", bool(eski_kod) and ayni)
+    # K4 beklenen degerler SABIT (git gecmisi okunmaz; CI checkout derinligi 1): main 263c2525 surucu.girdi() ile 5 Ara 2026'da olculdu
+    BEKLENEN = [
+        {"receipt": "9000779901", "cift": "LEO_VIRGO", "isim1": "ZEYNEP", "isim2": "KRISTOFFER", "mesaj": MSJ, "normalize": False,
+         "cift_girdi": "LEO_VIRGO", "isler": "wp:16x20", "onceki_kosu": "", "tek_olcu": "24x30", "sira": ""},
+        {"receipt": "9000779901", "cift": "LEO_VIRGO", "isim1": "MARY ANN", "isim2": "JO", "mesaj": "One sky", "normalize": False,
+         "cift_girdi": "LEO_VIRGO", "isler": "wp:16x20", "onceki_kosu": "", "tek_olcu": "24x30", "sira": ""},
+        {"receipt": "9000779901", "cift": "LEO_VIRGO", "isim1": "B", "isim2": "A", "mesaj": "x", "normalize": True,
+         "cift_girdi": "VIRGO_LEO", "isler": "wp:16x20", "onceki_kosu": "", "tek_olcu": "24x30", "sira": ""}]
+    girdiler = (dict(isim1="Zeynep", isim2="Kristoffer", mesaj_b64=b64(MSJ)), dict(isim1="Mary Ann", isim2="Jo", mesaj_b64=b64("One sky")),
+                dict(isim1="A", isim2="B", mesaj_b64=b64("x"), cift="VIRGO_LEO"))
+    gercek = [gir({**taban, **x}) for x in girdiler]
+    t("K4 elle yol (uc alan olayda): girdi() ciktisi main 263c252 ile BIREBIR ayni (sabit beklenen, gecmis okunmaz)", gercek == BEKLENEN, str(gercek)[:200])
     m = (KOK / "scripts" / "siparis_dijital" / "surucu.py").read_text().replace(
         "        if isim_gerekli or not re.fullmatch(r'[0-9a-f]{16}', str(g.get('istek') or '')):", "        if False:", 1)
     M = importlib.util.module_from_spec(importlib.util.spec_from_loader("surucu_m", loader=None))
