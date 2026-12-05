@@ -7,24 +7,31 @@ baska karakter degismez (degisiklik sayisi planda). Baslik, etiket, RU ceviri ya
 secenek etiketi) eski ad gecerse ilan HATA (bu kod yazmaz; kisisellestirme POST'u bu ilanlarda olculmedi; "Leave blank for Digital,
 No Names." eski ad icermez, aynen kalir). Fiyat 490 (scripts/etsy/fiyat_490.py, #87) ile ayni desen ve ortak parcalar (import F).
 
-SIPARIS HATTI KAPISI (Merkez plani KARARLAR_20261205_21 sira 1-2): yazimdan once main'deki siparis hatti yeni adlari kabul etmeli,
-yoksa ad yazimi reddedilir (siparis durmasin): --hat-kok altinda (is akisi origin/main'den `git show` ile koyar)
-  scripts/siparis_onizle/kesit_olcum.py: FORMATLAR ve BASKI_FORMATLAR "Printed, Your Names", FORMATLAR ve DIJITAL_FORMATLAR
-      "Digital, Your Names" icermeli (ast ile, tam dize);
-  .github/workflows/siparis-yardimci.yml: `case "$FMT" in` satirinda "Printed, Your Names" TT=baski, "Digital, Your Names" TT=dijital
-      dalinda olmali.
+SIPARIS HATTI KAPISI (Merkez plani KARARLAR_20261205_21 sira 1-2): yazimdan once main'deki siparis hatti yeni adlari VE eski adlari
+(ad degisiminden once verilmis siparislerin makbuzunda eski ad kalir; inceleme 1. tur Y2) kabul etmeli, yoksa ad yazimi reddedilir
+(siparis durmasin): --hat-kok altinda (is akisi origin/main'den `git show` ile koyar)
+  scripts/siparis_onizle/kesit_olcum.py: FORMATLAR + BASKI_FORMATLAR "Printed, Your Names" ve "Personalized Print"; FORMATLAR +
+      DIJITAL_FORMATLAR "Digital, Your Names", "Personalized Digital", "Digital, No Names" (ast ile, tam dize; ad bir kez atanmali);
+  .github/workflows/siparis-yardimci.yml: tek `case "$FMT" in` satiri; baski adlari TT=baski, dijital adlari TT=dijital dalinda; bir ad
+      yalniz bir dalda, glob desenli dal yok (bash ilk eslesen dali secer).
 Kuruda kapi sonucu RAPOR'a yazilir (kuru durmaz); yazimda kapi FAIL -> DUR (Etsy istegi yok).
 
 Hedef secimi: her urunde tek Format degeri; ilanin Format degerleri TAM {Digital, No Names, Personalized Digital, Personalized Print}
-(farkliysa HATA; tam yeni ad kumesi ise BITTI kaydi yoksa HATA), her eski ad tek value_ids, urun sayisi F.URUN_N (210).
+(farkliysa HATA; tam yeni ad kumesi ise BITTI kaydi yoksa HATA), her eski ad tek value_ids, urun sayisi F.URUN_N (210), Format'a bagli
+varyasyon gorseli yok (value_id degisir, onarilamaz). SIRA KAPISI (KARARLAR_20261205_21 "Fiyat 4,90 once gider"): "Digital, No Names"
+tekliflerinin hepsi 4.90 olmali (fiyat_490 bitmemis ilan HATA; fiyat_490 BITTI kaydi envanter sha'si icerdigi icin ad degisiminden sonra
+fiyat kosusu o ilanda HATA verirdi).
 PUT govdesi (updateListingInventory) = canli envanterin birebir kopyasi (F.govde kurali); yeniden adlandirilan urunlerin Format
-degerinde yalniz `values` yeni ad, `value_ids` GONDERILMEZ (Etsy yeni deger kimligi verir; eski kimlik + yeni ad celiskisi yok).
+degerinde yalniz `values` yeni ad, `value_ids` GONDERILMEZ (emsal pod_boy_15.py:122-125: Size etiketi ayni yontemle yeniden adlandirildi,
+21 Eyl pilot + 77 ilan, "id'yi Etsy uretir"). Yazim sonrasi: her Format adi TEK value_id, "Digital, No Names" kimligi ayni (inceleme 1.
+tur Y1: ad basina birden cok kimlik menude yinelenen secenek demektir).
 Yazim sonrasi dogrulama F ile ayni: kanonik(sonra, value_ids haric) == kanonik(once) + yalniz Format adlari yeni; renk baglari ada
 gore (farkliysa ada gore tek variation-images POST onarimi), ilan ozeti, RU, kisisellestirme sorulari ayni. Aciklama degisecekse
 PATCH {description} + geri okuma (aciklama = plandaki yeni metin, HTML varligi cozulmus karsilastirma), AI beyani kuruda aranir.
-Size degerlerindeki parantez ("8x10″ (20x25cm)") PUT'ta aynen geri yazilir; OAS spec parantez yasagi yaziyor, depo emsali (ilan_yapi_v2
-data/pod/yapi_v2.csv, fiyat_490) parantezli degerlerle PUT. Kabul edilip edilmedigi #87 pilotunda ve bu isin pilotunda olculur (PUT
-4xx -> FAIL, RAPOR'da Etsy hata metni).
+Size degerlerindeki parantez ("8x10″ (20x25cm)") PUT'ta aynen geri yazilir; OAS spec parantez yasagi yaziyor. Depo emsali parantezli
+degerlerle PUT: ilan_yapi_v2 (data/pod/yapi_v2.csv, 27 Eyl), pod_boy_15 / pod_5x7 (value_ids'siz "5×7″ (13×18cm)"), dijital_fiyat_390
+(24 Eki); fiyat_490 (#87) pilotu bu isten once ayni degerlerle PUT eder. RAPOR'da size_parantez (ilan basina parantezli Size degeri
+sayisi); kabul PUT sonucundan okunur (4xx -> FAIL, Etsy hata metni RAPOR'da).
 
 Modlar, kayitlar, pilot, kota, sure, kesinti: fiyat_490.py ile ayni (BITTI / YARIM Drive OFIS/FORMAT_ADLARI; onay FORMAT_ADLARI).
 Kullanim: format_adlari.py --out O --kuru --hat-kok H [--ilanlar 1,2]
@@ -56,7 +63,8 @@ YENI_KUME = frozenset({SABIT, *ESLEME.values()})
 AD_AZAMI = 20
 HAT_KESIT = "scripts/siparis_onizle/kesit_olcum.py"
 HAT_YML = ".github/workflows/siparis-yardimci.yml"
-HAT_ISTER = {"Printed, Your Names": "baski", "Digital, Your Names": "dijital"}
+HAT_ISTER = {"Printed, Your Names": "baski", "Digital, Your Names": "dijital",            # yeni adlar
+             "Personalized Print": "baski", "Personalized Digital": "dijital", SABIT: "dijital"}   # eski / gecmis siparisler
 ISTEK_KURU = F.ISTEK_KURU
 ISTEK_YAZ = F.ISTEK_YAZ
 ILAN_DK, ILAN_DK_KURU = F.ILAN_DK, F.ILAN_DK_KURU
@@ -73,16 +81,22 @@ def ad_kapisi():
 
 
 def ad_re(ad):
-    return re.compile(r"(?<![A-Za-z0-9])" + re.escape(ad) + r"(?![A-Za-z0-9])")
+    return re.compile(r"(?<![A-Za-z0-9-])" + re.escape(ad) + r"(?![A-Za-z0-9-])")
+
+
+GENIS = re.compile(r"personali[sz]ed(?:\s|&nbsp;|&#160;|\xa0)+(?:print|digital)", re.I)   # yazim cesitleri (sayim kapisi)
 
 
 # ---------------------------------------------------------------- siparis hatti kapisi
 def _tuple_degerleri(kaynak, ad):
-    for n in ast.walk(ast.parse(kaynak)):
-        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == ad for t in n.targets):
-            if isinstance(n.value, (ast.Tuple, ast.List)) and all(isinstance(e, ast.Constant) and isinstance(e.value, str)
-                                                                  for e in n.value.elts):
-                return [e.value for e in n.value.elts]
+    """modul duzeyinde TEK atama, str demeti / listesi -> degerler; aksi None (yeniden atama Python'da sonuncuyu kullanir)."""
+    atamalar = [n for n in ast.parse(kaynak).body if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign))
+                and any(isinstance(t, ast.Name) and t.id == ad for t in (n.targets if isinstance(n, ast.Assign) else [n.target]))]
+    if len(atamalar) != 1 or not isinstance(atamalar[0], ast.Assign):
+        return None
+    v = atamalar[0].value
+    if isinstance(v, (ast.Tuple, ast.List)) and all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in v.elts):
+        return [e.value for e in v.elts]
     return None
 
 
@@ -95,7 +109,13 @@ def _case_dallari(yml):
     out = {}
     for desen, tt in re.findall(r"\s*([^;]+?)\)\s*TT=(baski|dijital);;", govde):
         for d in desen.split("|"):
-            out[d.strip().strip('"')] = tt
+            d = d.strip()
+            ad = d.strip('"')
+            if not (d.startswith('"') and d.endswith('"')) and re.search(r"[*?\[\]]", d):
+                out["__glob__"] = "glob"       # glob desenli dal: bash ilk eslesen dali secer, ayristirma guvenilmez
+            if ad in out and out[ad] != tt:
+                out["__cift__"] = ad           # ayni ad iki dalda
+            out.setdefault(ad, tt)             # bash: ilk eslesen dal
     return out
 
 
@@ -116,6 +136,8 @@ def hat_kapisi(kok):
     dal = _case_dallari(y)
     if dal is None:
         e.append(f"{HAT_YML}: tek 'case \"$FMT\" in' satiri yok")
+    elif "__glob__" in dal or "__cift__" in dal:
+        e.append(f"{HAT_YML}: case FMT glob desenli dal ya da iki dalda ayni ad ({dal.get('__cift__', 'glob')})")
     for yeni, tt in HAT_ISTER.items():
         if T["FORMATLAR"] is not None and yeni not in T["FORMATLAR"]:
             e.append(f"{HAT_KESIT}: FORMATLAR '{yeni}' icermiyor")
@@ -182,19 +204,18 @@ def metin_kapisi_ad(L, ru, pers=None):
     d = str(L.get("description") or "")
     h, say, yeni = [], {}, d
     for eski, yad in ESLEME.items():
-        tam = len(ad_re(eski).findall(d))
-        kucuk = len(re.findall(re.escape(eski), d, re.I))
-        say[eski] = tam
-        if kucuk != tam:
-            h.append(f"aciklama: '{eski}' {kucuk - tam} kez farkli harf / sinirla geciyor (belirsiz; Merkez karari gerekir)")
+        say[eski] = len(ad_re(eski).findall(d))
         yeni = ad_re(eski).sub(yad, yeni)
+    genis = len(GENIS.findall(d))
+    if genis != sum(say.values()):
+        h.append(f"aciklama: eski ad {genis - sum(say.values())} kez farkli harf / bosluk / sinir / yazimla geciyor (belirsiz; Merkez karari gerekir)")
     alanlar = {"baslik": L.get("title"), "etiket": " | ".join(L.get("tags") or []),
                "kisisel_talimat": L.get("personalization_instructions"),
                "ru_aciklama": (ru or {}).get("description"), "ru_baslik": (ru or {}).get("title"),
                "ru_etiket": " | ".join((ru or {}).get("tags") or []),
                "kisisel_soru": " | ".join(str(x) for q in F.sorular(pers) for x in (q["q"], q["t"], *q["s"]) if x)}
     for alan, m in alanlar.items():
-        n = sum(len(re.findall(re.escape(eski), str(m or ""), re.I)) for eski in ESLEME)
+        n = len(GENIS.findall(str(m or "")))
         if n:
             h.append(f"{alan}: eski Format adi {n} kez (yalniz EN aciklama yazilir; Merkez karari gerekir)")
     if yeni == d:
@@ -216,9 +237,34 @@ def ilan_degerlendir(c):
         h.append(f"urun sayisi {urun_n} ({F.URUN_N} bekleniyordu; kesik okuma ya da farkli yapi, PUT urun silebilir)")
     if tur == "yeni":
         h.append("Format adlari zaten yeni, bu kodun BITTI kaydi yok (elle bakilmali)")
+    if pid is not None and any(int(x.get("property_id") or 0) == int(pid) for x in c["vimg"]):
+        h.append(f"Format ({pid}) degerine bagli varyasyon gorseli var (value_id degisir, bag onarilamaz); Merkez karari gerekir")
+    nn = [o for p in inv.get("products") or [] for pv in p.get("property_values") or []
+          if pv.get("property_name") == F.FORMAT_AD and (pv.get("values") or [None])[0] == SABIT for o in p.get("offerings") or []]
+    if not nn or any((o.get("price") or {}).get("amount") != round(F.YENI * F.BOLEN) for o in nn):
+        h.append(f"sira kapisi: '{SABIT}' fiyati {F.YENI:.2f} degil (fiyat_490 once biter, KARARLAR_20261205_21)")
+    size_p = sorted({v for p in inv.get("products") or [] for pv in p.get("property_values") or []
+                     if pv.get("property_name") == "Size" for v in pv.get("values") or [] if "(" in v or ")" in v})
     k = dict(F.imza(c), ren={str(i): v for i, v in sorted(ren.items())}, ren_n=len(ren), urun_n=urun_n, format_pid=pid,
-             aciklama_yeni_sha=F.sha(yeni_ac) if yeni_ac is not None else None, aciklama_say=say, state=L.get("state"))
+             aciklama_yeni_sha=F.sha(yeni_ac) if yeni_ac is not None else None, aciklama_say=say, state=L.get("state"),
+             size_parantez=len(size_p))
     return k, h
+
+
+def kimlik_sorun(inv0, inv1):
+    """yazim sonrasi: her Format adi tek value_ids, "Digital, No Names" kimligi once ile ayni."""
+    def harita(inv):
+        m = {}
+        for p in inv.get("products") or []:
+            for pv in p.get("property_values") or []:
+                if pv.get("property_name") == F.FORMAT_AD:
+                    m.setdefault((pv.get("values") or [None])[0], set()).add(tuple(pv.get("value_ids") or []))
+        return m
+    m0, m1 = harita(inv0), harita(inv1)
+    f = [f"Format '{v}' {len(s)} farkli value_ids (menude yinelenen secenek)" for v, s in m1.items() if len(s) != 1]
+    if m1.get(SABIT) != m0.get(SABIT):
+        f.append(f"'{SABIT}' value_ids degisti: {m0.get(SABIT)} -> {m1.get(SABIT)}")
+    return f
 
 
 def ren_of(k):
@@ -280,6 +326,8 @@ def yaz_ilan(api, shop, lid, pk, a, ilan_dir, out):
         c1, f = F.geri_oku(api, shop, lid, inv_bek, k0, ozet0)
         F.yaz_json(ilan_dir / "SONRA.json", dict(ilan=lid, ts_utc=F.simdi(), **(c1 or {})))
         neden.append("renk baglari PUT sonrasi degisti, ada gore geri yazildi")
+    if not f:
+        f = kimlik_sorun(c0["inventory"], c1["inventory"])
     if f:
         F.drive_kayit(a.kayit_uzak, ilan_dir, lid)
         return "FAIL", neden + ["envanter yazimi dogrulanmadi: " + " | ".join(f)]
@@ -376,7 +424,7 @@ def calistir(api, shop, a):
                 c = F.oku(api, shop, lid)
                 F.yaz_json(ilan_dir / "KURU_ONCE.json", dict(ilan=lid, ts_utc=F.simdi(), **c))
                 k, h = ilan_degerlendir(c)
-                s.update(ren_n=k["ren_n"], aciklama_say=k["aciklama_say"], durum="HATA" if h else "HAZIR",
+                s.update(ren_n=k["ren_n"], aciklama_say=k["aciklama_say"], size_parantez=k["size_parantez"], durum="HATA" if h else "HAZIR",
                          neden=h or [f"{k['ren_n']} / {k['urun_n']} urunde Format adi yeni" + (
                              "; aciklama " + ", ".join(f"{e} {x}" for e, x in k["aciklama_say"].items() if x) if k["aciklama_yeni_sha"] else "")])
                 girdi_ilan[lid] = dict(k, durum=s["durum"])
@@ -413,7 +461,8 @@ def rapor(a, satir, girdi_ilan, hat, api):
     tamam = all(s["durum"] in (("HAZIR", "ZATEN") if a.kuru else ("PASS", "ZATEN")) for s in satir) and bool(satir)
     toplam = {e: sum((s.get("aciklama_say") or {}).get(e) or 0 for s in satir) for e in ESLEME}
     R = dict(mod="kuru" if a.kuru else "yazim", kosu=a.kosu, esleme=ESLEME, sayim=say, durum="PASS" if tamam else "FAIL",
-             istek=api.calls, kota_son=api.remaining, siparis_hatti_kapisi=hat or "PASS", aciklama_degisim_toplam=toplam, ilanlar=satir)
+             istek=api.calls, kota_son=api.remaining, siparis_hatti_kapisi=hat or "PASS", aciklama_degisim_toplam=toplam,
+             yazima_hazir=bool(tamam and not hat), size_parantez_ilan=sum(1 for s in satir if s.get("size_parantez")), ilanlar=satir)
     if a.kuru:
         girdiler = dict(esleme=ESLEME, ilanlar=[s["ilan"] for s in satir], ilan=girdi_ilan)
         R["plan_damga"] = f"{a.kosu}_{F.sha(girdiler)[:12]}"
@@ -423,7 +472,8 @@ def rapor(a, satir, girdi_ilan, hat, api):
     F.yaz_json(out / "RAPOR.json", R)
     md = [f"# FORMAT_ADLARI {R['mod']} {a.kosu}", "",
           f"Esleme {ESLEME} | durum {R['durum']} | sayim {say} | istek {api.calls} | kalan kota {api.remaining} | plan_damga {R['plan_damga']}", "",
-          f"Siparis hatti kapisi (main): {'PASS' if not hat else 'FAIL: ' + '; '.join(hat)}", "",
+          f"Siparis hatti kapisi (main): {'PASS' if not hat else 'FAIL: ' + '; '.join(hat)} | YAZIMA HAZIR: {'EVET' if R['yazima_hazir'] else 'HAYIR'}", "",
+          f"Parantezli Size degeri olan ilan: {R['size_parantez_ilan']} (PUT kabulu pilotta olculur)", "",
           f"Aciklama degisim toplami: {toplam}", "",
           "| ilan | durum | yeni adli urun | neden |", "|---|---|---|---|"]
     md += [f"| {s['ilan']} | {s['durum']} | {s.get('ren_n')} | {'; '.join(s['neden'])[:300].replace('|', '/')} |" for s in satir]
