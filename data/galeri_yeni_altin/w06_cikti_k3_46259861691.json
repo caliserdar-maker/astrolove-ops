@@ -1,0 +1,550 @@
+{
+"aciklama": "W06_GENEL k3 (Pure White) yazi merkezi sapmalari (px; yazi merkezi - halka merkezi), olc kosusu 46259861691 (olculen uretim 46254432101_1). Kaynak: standart-499-ornek docs/standart499/kosu_46259861691/YAZI_MERKEZ_<CIFT>.json, kutu 3 satirlari. Yalniz w06_sablon_olc.py kapi d karar sayimi (FAIL -> PASS donusu) icin; kapi girdisi degil.",
+"kosu": "46259861691",
+"AQUARIUS_AQUARIUS": {
+"isimler": 4.5,
+"mesaj": 2.0,
+"galeri_isimler": 1.7,
+"galeri_mesaj": 1.7,
+"hata": null
+},
+"AQUARIUS_ARIES": {
+"isimler": 2.5,
+"mesaj": 0.0,
+"galeri_isimler": null,
+"galeri_mesaj": null,
+"hata": "halka bulunamadi"
+},
+"AQUARIUS_CANCER": {
+"isimler": 2.6,
+"mesaj": 0.1,
+"galeri_isimler": 1.7,
+"galeri_mesaj": 1.2,
+"hata": null
+},
+"AQUARIUS_CAPRICORN": {
+"isimler": null,
+"mesaj": null,
+"galeri_isimler": null,
+"galeri_mesaj": null,
+"hata": "halka bulunamadi"
+},
+"AQUARIUS_GEMINI": {
+"isimler": 3.0,
+"mesaj": 0.0,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"AQUARIUS_LEO": {
+"isimler": 5.5,
+"mesaj": 2.0,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"AQUARIUS_LIBRA": {
+"isimler": 2.5,
+"mesaj": 1.0,
+"galeri_isimler": 1.5,
+"galeri_mesaj": 1.5,
+"hata": null
+},
+"AQUARIUS_PISCES": {
+"isimler": 2.5,
+"mesaj": 0.0,
+"galeri_isimler": 1.5,
+"galeri_mesaj": 1.5,
+"hata": null
+},
+"AQUARIUS_SAGITTARIUS": {
+"isimler": null,
+"mesaj": null,
+"galeri_isimler": 1.7,
+"galeri_mesaj": 1.2,
+"hata": null
+},
+"AQUARIUS_SCORPIO": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"AQUARIUS_TAURUS": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"AQUARIUS_VIRGO": {
+"isimler": 4.0,
+"mesaj": 1.5,
+"galeri_isimler": null,
+"galeri_mesaj": null,
+"hata": "halka bulunamadi"
+},
+"ARIES_ARIES": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"ARIES_CANCER": {
+"isimler": 4.6,
+"mesaj": 1.1,
+"galeri_isimler": 1.7,
+"galeri_mesaj": 1.2,
+"hata": null
+},
+"ARIES_CAPRICORN": {
+"isimler": 2.5,
+"mesaj": 1.0,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 0.9,
+"hata": null
+},
+"ARIES_GEMINI": {
+"isimler": 2.5,
+"mesaj": 0.0,
+"galeri_isimler": 2.0,
+"galeri_mesaj": 1.0,
+"hata": null
+},
+"ARIES_LEO": {
+"isimler": -0.5,
+"mesaj": 3.0,
+"galeri_isimler": 1.1,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"ARIES_LIBRA": {
+"isimler": null,
+"mesaj": null,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"ARIES_PISCES": {
+"isimler": 3.5,
+"mesaj": 0.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"ARIES_SAGITTARIUS": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"ARIES_SCORPIO": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"ARIES_TAURUS": {
+"isimler": 4.5,
+"mesaj": 1.0,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 0.9,
+"hata": null
+},
+"ARIES_VIRGO": {
+"isimler": 3.1,
+"mesaj": 0.6,
+"galeri_isimler": 1.7,
+"galeri_mesaj": 1.7,
+"hata": null
+},
+"CANCER_CANCER": {
+"isimler": 2.5,
+"mesaj": 1.0,
+"galeri_isimler": 1.9,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"CANCER_CAPRICORN": {
+"isimler": 2.5,
+"mesaj": 0.5,
+"galeri_isimler": 1.9,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"CANCER_GEMINI": {
+"isimler": 4.5,
+"mesaj": 1.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"CANCER_LEO": {
+"isimler": 2.6,
+"mesaj": 0.1,
+"galeri_isimler": 2.2,
+"galeri_mesaj": 1.2,
+"hata": null
+},
+"CANCER_LIBRA": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"CANCER_PISCES": {
+"isimler": 2.6,
+"mesaj": 1.6,
+"galeri_isimler": 2.0,
+"galeri_mesaj": 1.5,
+"hata": null
+},
+"CANCER_SAGITTARIUS": {
+"isimler": 3.1,
+"mesaj": 0.1,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"CANCER_SCORPIO": {
+"isimler": 4.0,
+"mesaj": 1.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"CANCER_TAURUS": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.5,
+"galeri_mesaj": 1.5,
+"hata": null
+},
+"CANCER_VIRGO": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"CAPRICORN_CAPRICORN": {
+"isimler": null,
+"mesaj": null,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"CAPRICORN_GEMINI": {
+"isimler": 3.1,
+"mesaj": 0.6,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"CAPRICORN_LEO": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"CAPRICORN_LIBRA": {
+"isimler": 3.1,
+"mesaj": 0.6,
+"galeri_isimler": 1.1,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"CAPRICORN_PISCES": {
+"isimler": 2.5,
+"mesaj": 0.0,
+"galeri_isimler": 1.9,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"CAPRICORN_SAGITTARIUS": {
+"isimler": null,
+"mesaj": null,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"CAPRICORN_SCORPIO": {
+"isimler": 4.7,
+"mesaj": 1.2,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"CAPRICORN_TAURUS": {
+"isimler": 4.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"CAPRICORN_VIRGO": {
+"isimler": 3.1,
+"mesaj": 1.1,
+"galeri_isimler": 1.5,
+"galeri_mesaj": 1.5,
+"hata": null
+},
+"GEMINI_GEMINI": {
+"isimler": 3.1,
+"mesaj": 1.6,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 0.9,
+"hata": null
+},
+"GEMINI_LEO": {
+"isimler": 3.1,
+"mesaj": 0.6,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"GEMINI_LIBRA": {
+"isimler": 4.1,
+"mesaj": 0.6,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"GEMINI_PISCES": {
+"isimler": 3.1,
+"mesaj": 0.1,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 0.9,
+"hata": null
+},
+"GEMINI_SAGITTARIUS": {
+"isimler": 2.5,
+"mesaj": 0.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"GEMINI_SCORPIO": {
+"isimler": 3.1,
+"mesaj": 0.6,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"GEMINI_TAURUS": {
+"isimler": 2.6,
+"mesaj": 0.1,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"GEMINI_VIRGO": {
+"isimler": 6.0,
+"mesaj": 3.0,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"LEO_LEO": {
+"isimler": 4.6,
+"mesaj": 1.6,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"LEO_LIBRA": {
+"isimler": 2.6,
+"mesaj": 0.1,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"LEO_PISCES": {
+"isimler": 4.0,
+"mesaj": 1.5,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"LEO_SAGITTARIUS": {
+"isimler": 2.5,
+"mesaj": 0.0,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"LEO_SCORPIO": {
+"isimler": 3.2,
+"mesaj": 0.7,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 0.9,
+"hata": null
+},
+"LEO_TAURUS": {
+"isimler": 3.1,
+"mesaj": 0.6,
+"galeri_isimler": 2.2,
+"galeri_mesaj": 1.2,
+"hata": null
+},
+"LEO_VIRGO": {
+"isimler": 2.5,
+"mesaj": 0.0,
+"galeri_isimler": 2.2,
+"galeri_mesaj": 1.2,
+"hata": null
+},
+"LIBRA_LIBRA": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.1,
+"hata": null
+},
+"LIBRA_PISCES": {
+"isimler": 3.1,
+"mesaj": 0.6,
+"galeri_isimler": 1.9,
+"galeri_mesaj": 0.9,
+"hata": null
+},
+"LIBRA_SAGITTARIUS": {
+"isimler": 4.6,
+"mesaj": 1.1,
+"galeri_isimler": 2.0,
+"galeri_mesaj": 1.0,
+"hata": null
+},
+"LIBRA_SCORPIO": {
+"isimler": 3.5,
+"mesaj": 1.0,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"LIBRA_TAURUS": {
+"isimler": null,
+"mesaj": null,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"LIBRA_VIRGO": {
+"isimler": 3.6,
+"mesaj": 0.1,
+"galeri_isimler": 2.2,
+"galeri_mesaj": 1.7,
+"hata": null
+},
+"PISCES_PISCES": {
+"isimler": 2.6,
+"mesaj": 1.1,
+"galeri_isimler": 1.9,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"PISCES_SAGITTARIUS": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"PISCES_SCORPIO": {
+"isimler": 3.5,
+"mesaj": 1.0,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"PISCES_TAURUS": {
+"isimler": 3.1,
+"mesaj": 0.6,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"PISCES_VIRGO": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"SAGITTARIUS_SAGITTARIUS": {
+"isimler": null,
+"mesaj": null,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"SAGITTARIUS_SCORPIO": {
+"isimler": null,
+"mesaj": null,
+"galeri_isimler": 1.5,
+"galeri_mesaj": 1.5,
+"hata": null
+},
+"SAGITTARIUS_TAURUS": {
+"isimler": 2.6,
+"mesaj": 0.1,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"SAGITTARIUS_VIRGO": {
+"isimler": 3.1,
+"mesaj": 0.6,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 2.1,
+"hata": null
+},
+"SCORPIO_SCORPIO": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.5,
+"galeri_mesaj": 1.5,
+"hata": null
+},
+"SCORPIO_TAURUS": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 1.6,
+"galeri_mesaj": 1.6,
+"hata": null
+},
+"SCORPIO_VIRGO": {
+"isimler": 3.6,
+"mesaj": 1.1,
+"galeri_isimler": 1.9,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"TAURUS_TAURUS": {
+"isimler": 3.5,
+"mesaj": 1.0,
+"galeri_isimler": 2.0,
+"galeri_mesaj": 1.5,
+"hata": null
+},
+"TAURUS_VIRGO": {
+"isimler": 3.1,
+"mesaj": 0.6,
+"galeri_isimler": 1.4,
+"galeri_mesaj": 1.4,
+"hata": null
+},
+"VIRGO_VIRGO": {
+"isimler": 3.0,
+"mesaj": 0.5,
+"galeri_isimler": 2.1,
+"galeri_mesaj": 1.1,
+"hata": null
+}
+}

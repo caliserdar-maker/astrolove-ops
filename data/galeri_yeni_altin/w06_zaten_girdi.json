@@ -1,0 +1,8 @@
+{
+ "aciklama": "w06zaten olcusu (Merkez 5 Ara, PR #93 karari 1 ve 3): cift -> W06 uretim kosusu ve canli olcusu. AQUARIUS_ARIES / AQUARIUS_VIRGO: canlida 46254432101_1 ciktisi (GALERI_CANLI_DENETIM_20261205_1716 ESLESME_YENI); canli + kapi + doku olculur, yeniden uretim yok. AQUARIUS_CAPRICORN: 47532783276_1 (bu PR'in uretimi), canliya henuz yazilmadi: canli olcusu yok, kapi + doku + galeri_api_kaynak sha256.",
+ "ciftler": {
+  "AQUARIUS_ARIES": {"kosu": "46254432101_1", "canli": true},
+  "AQUARIUS_VIRGO": {"kosu": "46254432101_1", "canli": true},
+  "AQUARIUS_CAPRICORN": {"kosu": "47532783276_1", "canli": false}
+ }
+}
