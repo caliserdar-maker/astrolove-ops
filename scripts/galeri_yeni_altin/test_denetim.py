@@ -38,6 +38,7 @@ YML = KOK / '.github' / 'workflows' / 'galeri-denetim.yml'
 sys.path.insert(0, str(HERE))
 import cikti_kapi  # noqa: E402
 from hazirla import KUTU  # noqa: E402
+import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
 SONUC = []
@@ -83,9 +84,9 @@ def kart(ek, kay=0, baslik_kay=0, altin=GOLD, murekkep=MUREKKEP):
         dr = ImageDraw.Draw(im)
         for (kutu, z), ref in zip(KUTU[ek], cikti_kapi.HALKA_REF.get(ek, [])):
             poster(dr, kutu, z, ref, kay if kutu is KUTU[ek][0][0] else 0)
-        if ek in ('W07_MB', 'W08_DB', 'W09_PW'):
+        if ek in ('W07_MB', 'W08_DB', 'W09_PW', 'W10_WP'):
             for x in BASLIK_X:
-                dr.rectangle((x + baslik_kay, 350, x + 16 + baslik_kay, 420), fill=murekkep)
+                dr.rectangle((x + baslik_kay, 350, x + 24 + baslik_kay, 420), fill=murekkep)
         return im
     finally:
         GOLD = eski
@@ -93,7 +94,7 @@ def kart(ek, kay=0, baslik_kay=0, altin=GOLD, murekkep=MUREKKEP):
 
 def olcum(ek):
     v = dict(posterler=[dict(ogeler={o: {} for o in cikti_kapi.OGELER}, halka=list(ref)) for ref in cikti_kapi.HALKA_REF.get(ek, [])])
-    v['baslik'] = dict(yazi_kutu=[BASLIK_X[0], 350, BASLIK_X[-1] + 16, 420]) if ek in ('W07_MB', 'W08_DB', 'W09_PW') else None
+    v['baslik'] = dict(yazi_kutu=[BASLIK_X[0], 350, BASLIK_X[-1] + 24, 420]) if ek in ('W07_MB', 'W08_DB', 'W09_PW', 'W10_WP') else None
     return v
 
 
@@ -114,48 +115,64 @@ def kaydet(im, p, q=95):
 
 
 BAZ = {}
+ESKI_ALTIN, ESKI_MUREKKEP = (150, 110, 40), (150, 100, 30)
+KOSU2 = '222_1'
 
 
 def baz():
     if not BAZ:
-        BAZ.update(g6=kart('W06_GENEL', altin=(180, 140, 60)), y6=kart('W06_GENEL'), y6k=kart('W06_GENEL', kay=12),
-                   g7=kart('W07_MB', altin=(180, 140, 60), murekkep=(90, 60, 20)), y7=kart('W07_MB'), y7b=kart('W07_MB', baslik_kay=30))
+        BAZ.update(g6=kart('W06_GENEL', altin=ESKI_ALTIN), y6=kart('W06_GENEL'), y6k=kart('W06_GENEL', kay=12),
+                   g7=kart('W07_MB', altin=ESKI_ALTIN, murekkep=ESKI_MUREKKEP), y7=kart('W07_MB'), y7b=kart('W07_MB', baslik_kay=30),
+                   g10=kart('W10_WP', murekkep=ESKI_MUREKKEP), y10=kart('W10_WP'))
+        a = np.asarray(BAZ['y7']).copy(); a[1600:2000] = np.roll(a[1600:2000], 40, axis=1)      # yazi bandi 40 px kaymis canli (bilinen FAIL)
+        BAZ['y7kay'] = Image.fromarray(a)
     return BAZ
 
 
-def duzenek(root, y6='y6', y7='y7', csv_sha_bozuk=False, hazirla_bozuk=False, olcum_yok=False, uretim_yok=False, canli=True,
-            bitti=None, yedek='20261205_120000'):
-    """cift dizini D, kaynak csv, BITTI dizini -> dict"""
+def duzenek(root, y6='y6', y7='y7', csv_sha_bozuk=False, hazirla_bozuk=False, hazirla_yok=False, olcum_yok=False, olcum_bozuk=False,
+            olcum_degis=None, uretim_yok=False, galeri_yok=False, canli=True, canli_kaynak=None, bitti=None, yedek='20261205_120000',
+            galeri_uretim=False):
+    """cift dizini D (W06 + W07 kosu 111_1, W10 kosu 222_1), kaynak csv, BITTI dizini -> dict"""
     B = baz()
-    D = root / 'D'; kd = D / 'uretim' / KOSU
-    f6, f7 = f'{CIFT}_W06_GENEL.jpg', f'{CIFT}_W07_MB.jpg'
-    kaydet(B['g6'], D / 'g' / f6); kaydet(B['g7'], D / 'g' / f7)
-    p6, p7 = kd / 'yeni' / f'{CIFT}_W06_GENEL_YENI_TUM_ALTIN.jpg', kd / 'yeni' / f'{CIFT}_W07_MB_YENI_TUM_ALTIN.jpg'
-    kaydet(B[y6], p6); kaydet(B[y7], p7)
-    (kd / 'IS.json').write_text(json.dumps({f6: KUTU['W06_GENEL'], f7: KUTU['W07_MB']}))
-    if not olcum_yok:
-        (kd / 'yeni' / 'OLCUM_TUM.json').write_text(json.dumps({f6: olcum('W06_GENEL'), f7: olcum('W07_MB')}))
-    hz = {f6: dict(sha256=sha(D / 'g' / f6)), f7: dict(sha256=sha(D / 'g' / f7))}
+    D = root / 'D'
+    kartlar = (('W06_GENEL', KOSU, 6, B['g6'], B[y6]), ('W07_MB', KOSU, 7, B[y7] if galeri_uretim else B['g7'], B[y7]), ('W10_WP', KOSU2, 10, B['g10'], B['y10']))
+    satir, IS, OL, HZ = [], {}, {}, {}
+    for kk, ko, r, g, y in kartlar:
+        f = f'{CIFT}_{kk}.jpg'
+        kaydet(g, D / 'g' / f)
+        pp = D / 'uretim' / ko / 'yeni' / f'{CIFT}_{kk}_YENI_TUM_ALTIN.jpg'
+        kaydet(y, pp)
+        IS.setdefault(ko, {})[f] = KUTU[kk]
+        OL.setdefault(ko, {})[f] = olcum(kk)
+        HZ.setdefault(ko, {})[f] = dict(sha256=sha(D / 'g' / f))
+        satir.append(dict(cift=CIFT, ilan_no=ILAN, kart=kk, rank=r, drive_yol=f'OFIS/GALERI_YENI_ALTIN/{CIFT}/{ko}/yeni/{CIFT}_{kk}_YENI_TUM_ALTIN.jpg',
+                          sha256=sha(pp), drive_id='x', boyut_bayt=pp.stat().st_size, kaynak='test'))
+    if csv_sha_bozuk:
+        satir[0]['sha256'] = 'f' * 64
     if hazirla_bozuk:
-        hz[f6]['sha256'] = '0' * 64
-    (kd / 'HAZIRLA.json').write_text(json.dumps(dict(dosyalar=hz)))
-    satir = []
-    for kk, p, r in (('W06_GENEL', p6, 6), ('W07_MB', p7, 7)):
-        s = sha(p)
-        if csv_sha_bozuk and kk == 'W06_GENEL':
-            s = 'f' * 64
-        satir.append(dict(cift=CIFT, ilan_no=ILAN, kart=kk, rank=r, drive_yol=f'OFIS/GALERI_YENI_ALTIN/{CIFT}/{KOSU}/yeni/{CIFT}_{kk}_YENI_TUM_ALTIN.jpg',
-                          sha256=s, drive_id='x', boyut_bayt=p.stat().st_size, kaynak='test'))
+        HZ[KOSU][f'{CIFT}_W06_GENEL.jpg']['sha256'] = '0' * 64
+    if olcum_degis:
+        olcum_degis(OL[KOSU], OL[KOSU2])
+    for ko in (KOSU, KOSU2):
+        kd = D / 'uretim' / ko
+        (kd / 'IS.json').write_text(json.dumps(IS[ko]))
+        if not hazirla_yok:
+            (kd / 'HAZIRLA.json').write_text(json.dumps(dict(dosyalar=HZ[ko])))
+        if not olcum_yok:
+            (kd / 'yeni' / 'OLCUM_TUM.json').write_text('{' if olcum_bozuk else json.dumps(OL[ko]))
     cp = root / 'kaynak.csv'
     with open(cp, 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=list(satir[0])); w.writeheader(); w.writerows(satir)
     if uretim_yok:
-        p6.unlink()
+        (D / 'uretim' / KOSU / 'yeni' / f'{CIFT}_W06_GENEL_YENI_TUM_ALTIN.jpg').unlink()
+    if galeri_yok:
+        (D / 'g' / f'{CIFT}_W07_MB.jpg').unlink()
     if canli:
         cd = D / 'canli'; cd.mkdir(parents=True, exist_ok=True)
         (cd / 'GALERI.json').write_text(json.dumps(dict(gorseller=[dict(rank=i, listing_image_id=1000 + i) for i in range(1, 12)])))
-        kaydet(B[y6], cd / 'r6_1006.jpg', q=80)      # W06 canli yeni (yeniden kodlanmis)
-        kaydet(B['g7'], cd / 'r7_1007.jpg', q=80)                                             # W07 canli eski
+        ck = {**dict(r6=B[y6], r7=B[y7], r10=B['y10']), **(canli_kaynak or {})}      # varsayilan: canli = uretim (yeniden kodlanmis q80)
+        for ad, im in ck.items():
+            kaydet(im if not isinstance(im, str) else B[im], cd / f'{ad}_10{ad[1:].zfill(2)}.jpg', q=80)
     bd = root / 'BITTI'; bd.mkdir(exist_ok=True)
     if bitti:
         (bd / f'{ILAN}.json').write_text(json.dumps(bitti(satir)))
@@ -166,14 +183,27 @@ def istisna_bos(root):
     p = root / 'ist.json'; p.write_text(json.dumps(dict(istisna=[]))); return p
 
 
-def kos(M, root, d, ist=None, pafta=True):
+def kos(M, root, d, ist=None, pafta=True, daha_yeni=''):
     r = root / 'R.json'
     with contextlib.redirect_stdout(io.StringIO()):
         rc = M.main(['denetle', '--kaynak', str(d['csv']), '--cift', CIFT, '--dizin', str(d['D']), '--bitti', str(d['bitti']),
                      '--istisna', str(ist or istisna_bos(root)), '--rapor', str(r), '--pafta', str(root / 'pafta') if pafta else '',
-                     '--yedek', d['yedek']])
+                     '--yedek', d['yedek'], '--daha-yeni', daha_yeni])
     o = json.loads(r.read_text())
     return rc, o, {x['kart']: x for x in o['kartlar']}
+
+
+_CF = {}
+
+
+def _canli_fark_bellek(asil):
+    """hiz: hazirla.canli_fark saf fonksiyon (ayni iki dosya -> ayni sonuc); anahtar iki dosyanin sha256'si. Kural degil, test edilen kod degil."""
+    def f(im, cdn_yol):
+        key = (sha(im.filename), sha(cdn_yol))
+        if key not in _CF:
+            _CF[key] = asil(im, cdn_yol)
+        return dict(_CF[key])
+    return f
 
 
 def modul_yukle(kaynak=None, ad='denetim'):
@@ -184,6 +214,8 @@ def modul_yukle(kaynak=None, ad='denetim'):
         m = importlib.util.module_from_spec(importlib.util.spec_from_loader(ad, loader=None))
         m.__file__ = str(KAYNAK_PY)
         exec(compile(kaynak, str(KAYNAK_PY), 'exec'), m.__dict__)
+    if not getattr(m.hazirla.canli_fark, '_bellek', False):
+        m.hazirla.canli_fark = _canli_fark_bellek(m.hazirla.canli_fark); m.hazirla.canli_fark._bellek = True
     return m
 
 
@@ -204,29 +236,34 @@ def senaryolar(M, rapor=True):
         if rapor:
             k(ad, ok, ayr)
 
-    with gecici() as r:                                   # 1 bilinen PASS
+    def nd(K, x):
+        return K[x]['neden']
+
+    with gecici() as r:                                   # 1 bilinen PASS (iki uretim kosusu, W10 dahil)
         d = duzenek(r)
         rc, o, K = kos(M, r, d)
-        t('bilinen PASS: W06 ve W07 PASS, cift PASS', rc == 0 and o['sonuc'] == 'PASS' and K['W06_GENEL']['sonuc'] == 'PASS'
-          and K['W07_MB']['sonuc'] == 'PASS', [K[x]['neden'] for x in K])
+        t('bilinen PASS: W06 / W07 / W10 PASS, cift PASS', rc == 0 and o['sonuc'] == 'PASS' and all(K[x]['sonuc'] == 'PASS' for x in K) and len(K) == 3,
+          [(x, nd(K, x)) for x in K])
         c6 = K['W06_GENEL'].get('cikti_olcum') or {}
         t('bilinen PASS: kapi d olculdu (k1 isimler fark 0)', (c6.get('k1_isimler_yazi') or {}).get('fark') == 0.0, c6)
         yz = K['W06_GENEL'].get('yazi') or {}
         t('ham yazi olcusu: W06 cikti ve galeri 3 kutu, halka var', all(len(yz.get(x) or []) == 3 and all(q.get('halka') for q in yz[x]) for x in ('cikti', 'galeri')), yz)
         t('bilinen PASS: baslik olculdu (IoU >= 0.95)', (K['W07_MB'].get('baslik_olcum') or {}).get('iou', 0) >= 0.95, K['W07_MB'].get('baslik_olcum'))
-        t('canli icerik: W06 ICERIK_YENI, W07 ICERIK_ESKI', K['W06_GENEL']['canli']['durum'] == 'ICERIK_YENI'
-          and K['W07_MB']['canli']['durum'] == 'ICERIK_ESKI', [K[x]['canli'] for x in K])
+        t('canli: uc kart ESLESME_YENI (yumusak olcu uretimle gecer, galeriyle gecmez)',
+          all(K[x]['canli']['durum'] == 'ESLESME_YENI' for x in K), [K[x]['canli'] for x in K])
+        t('kapsam: W10 goruntu olcumu yok, W07 baslik_kapi goruntuden', K['W10_WP']['kapsam']['goruntu'] == [] and 'baslik_kapi' in K['W07_MB']['kapsam']['goruntu'],
+          [K[x]['kapsam'] for x in K])
         t('bilinen PASS: pafta yok', not (r / 'pafta').exists() or not any((r / 'pafta').iterdir()))
-    with gecici() as r:                                   # 2 kapi d FAIL (isimler 12 px kaymis)
+    with gecici() as r:                                   # 2 kapi d FAIL (isimler 12 px kaymis) + istisna
         d = duzenek(r, y6='y6k')
         rc, o, K = kos(M, r, d)
-        n6 = K['W06_GENEL']['neden']
-        t('kapi d FAIL: W06 FAIL, neden isimler yazi merkezi', K['W06_GENEL']['sonuc'] == 'FAIL' and any('isimler yazi merkezi' in x for x in n6)
-          and K['W07_MB']['sonuc'] == 'PASS' and o['sonuc'] == 'FAIL', n6)
-        t('kapi d FAIL: pafta yazildi (en-boy korunur)', (r / 'pafta' / f'DENETIM_{CIFT}_W06_GENEL.jpg').is_file()
-          and K['W06_GENEL'].get('pafta') == f'DENETIM_{CIFT}_W06_GENEL.jpg')
-        if (r / 'pafta' / f'DENETIM_{CIFT}_W06_GENEL.jpg').is_file():
-            w, h = Image.open(r / 'pafta' / f'DENETIM_{CIFT}_W06_GENEL.jpg').size
+        n6 = nd(K, 'W06_GENEL')
+        t('kapi d FAIL: W06 FAIL, neden isimler yazi merkezi', K['W06_GENEL']['sonuc'] == 'FAIL' and K['W06_GENEL']['kapi'] == 'FAIL'
+          and any('isimler yazi merkezi' in x for x in n6) and K['W07_MB']['sonuc'] == 'PASS' and o['sonuc'] == 'FAIL', n6)
+        pf = r / 'pafta' / f'DENETIM_{CIFT}_W06_GENEL.jpg'
+        t('kapi d FAIL: pafta yazildi', pf.is_file() and K['W06_GENEL'].get('pafta') == pf.name)
+        if pf.is_file():
+            w, h = Image.open(pf).size
             t('pafta: iki kart yan yana, en-boy korunur (6040 x 2340 olcegi)', abs(w / h - 6040 / 2340) < 0.01, (w, h))
         c = (K['W06_GENEL'].get('cikti_olcum') or {}).get('k1_isimler_yazi') or {}
         ist = r / 'ist.json'
@@ -234,88 +271,115 @@ def senaryolar(M, rapor=True):
                                                      galeri=c.get('galeri'), onay='test', kosu='t')])))
         rc, o, K = kos(M, r, d, ist=ist)
         t('goz onayli istisna (birebir): W06 PASS, istisna raporda', K['W06_GENEL']['sonuc'] == 'PASS' and K['W06_GENEL'].get('istisna'),
-          (K['W06_GENEL']['neden'], K['W06_GENEL'].get('istisna')))
+          (nd(K, 'W06_GENEL'), K['W06_GENEL'].get('istisna')))
         ist.write_text(json.dumps(dict(istisna=[dict(dosya=f'{CIFT}_W06_GENEL.jpg', kutu=1, oge='isimler', kapi='d',
                                                      cikti=(c.get('cikti') or 0) + 1, galeri=c.get('galeri'), onay='test')])))
         rc, o, K = kos(M, r, d, ist=ist)
-        t('istisna degeri farkli: W06 FAIL kalir', K['W06_GENEL']['sonuc'] == 'FAIL', K['W06_GENEL']['neden'])
+        t('istisna degeri farkli: W06 FAIL kalir', K['W06_GENEL']['sonuc'] == 'FAIL', nd(K, 'W06_GENEL'))
     with gecici() as r:                                   # 3 baslik FAIL
-        d = duzenek(r, y7='y7b')
+        d = duzenek(r, y7='y7b', canli_kaynak=dict(r7='y7b'))
         rc, o, K = kos(M, r, d)
-        t('baslik FAIL: W07 FAIL (yazi sekli / iz)', K['W07_MB']['sonuc'] == 'FAIL' and any('yazi sekli' in x or 'iz' in x for x in K['W07_MB']['neden'])
-          and K['W06_GENEL']['sonuc'] == 'PASS', K['W07_MB']['neden'])
-    with gecici() as r:                                   # 4 dosya sha256 kaynaktan farkli
-        d = duzenek(r, csv_sha_bozuk=True)
-        rc, o, K = kos(M, r, d)
-        t('sha256 kaynaktan farkli: W06 FAIL', K['W06_GENEL']['sonuc'] == 'FAIL' and any('sha256 kaynaktan farkli' in x for x in K['W06_GENEL']['neden']),
-          K['W06_GENEL']['neden'])
-    with gecici() as r:                                   # 5 boyut farkli
+        t('baslik FAIL: W07 FAIL (yazi sekli / iz)', K['W07_MB']['sonuc'] == 'FAIL' and any('yazi sekli' in x or 'iz' in x for x in nd(K, 'W07_MB'))
+          and K['W06_GENEL']['sonuc'] == 'PASS', nd(K, 'W07_MB'))
+
+    def ol_degis(f):
+        with gecici() as r:
+            d = duzenek(r, olcum_degis=f)
+            return kos(M, r, d)
+    rc, o, K = ol_degis(lambda a, b: a[f'{CIFT}_W06_GENEL.jpg']['posterler'][0]['ogeler'].pop('isimler'))
+    t('kapi a kaydi (oge bulunamadi): W06 FAIL', K['W06_GENEL']['sonuc'] == 'FAIL' and any('oge bulunamadi' in x for x in nd(K, 'W06_GENEL')), nd(K, 'W06_GENEL'))
+    rc, o, K = ol_degis(lambda a, b: a[f'{CIFT}_W06_GENEL.jpg']['posterler'][2].update(halka=[213, 225, 157]))
+    t('kapi b kaydi (halka +5): W06 FAIL', K['W06_GENEL']['sonuc'] == 'FAIL' and any('halka' in x and 'referans' in x for x in nd(K, 'W06_GENEL')), nd(K, 'W06_GENEL'))
+    rc, o, K = ol_degis(lambda a, b: b[f'{CIFT}_W10_WP.jpg'].update(baslik=dict(yazi_kutu=[905, 350, 2000, 420])))
+    t('kapi c kaydi W10 (baslik payi 5 < 10): W10 FAIL', K['W10_WP']['sonuc'] == 'FAIL' and any('baslik yazisi' in x for x in nd(K, 'W10_WP'))
+      and K['W06_GENEL']['sonuc'] == 'PASS', nd(K, 'W10_WP'))
+    rc, o, K = ol_degis(lambda a, b: b[f'{CIFT}_W10_WP.jpg'].update(baslik=None))
+    t('kapi c kaydi W10 (baslik yok): W10 FAIL', K['W10_WP']['sonuc'] == 'FAIL', nd(K, 'W10_WP'))
+    for ad, kw, kart_, parca in (('sha256 kaynaktan farkli', dict(csv_sha_bozuk=True), 'W06_GENEL', 'sha256 kaynaktan farkli'),
+                                 ('galeri girdisi HAZIRLA sha256 farkli', dict(hazirla_bozuk=True), 'W06_GENEL', 'galeri girdisi uretimdekinden farkli'),
+                                 ('HAZIRLA yok: dogrulanamadi', dict(hazirla_yok=True), 'W07_MB', 'galeri girdisi dogrulanamadi'),
+                                 ('OLCUM_TUM yok: kapi kosulamadi', dict(olcum_yok=True), 'W07_MB', 'kapi kosulamadi'),
+                                 ('OLCUM_TUM bozuk: kapi hatasi', dict(olcum_bozuk=True), 'W06_GENEL', 'kapi hatasi'),
+                                 ('uretim dosyasi yok', dict(uretim_yok=True), 'W06_GENEL', 'uretim dosyasi inmedi'),
+                                 ('galeri girdisi yok', dict(galeri_yok=True), 'W07_MB', 'galeri girdisi inmedi')):
+        with gecici() as r:
+            d = duzenek(r, **kw)
+            rc, o, K = kos(M, r, d)
+            t(f'{ad}: {kart_} FAIL', K[kart_]['sonuc'] == 'FAIL' and any(parca in x for x in nd(K, kart_)), nd(K, kart_))
+            if ad == 'uretim dosyasi yok':
+                t('uretim dosyasi yok: W07 kapisi yine kosar, PASS', K['W07_MB']['sonuc'] == 'PASS', nd(K, 'W07_MB'))
+    with gecici() as r:                                   # boyut
         d = duzenek(r)
         rows = list(csv.DictReader(open(d['csv'], encoding='utf-8')))
         rows[1]['boyut_bayt'] = str(int(rows[1]['boyut_bayt']) + 1)
         with open(d['csv'], 'w', newline='', encoding='utf-8') as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
         rc, o, K = kos(M, r, d)
-        t('boyut kaynaktan farkli: W07 FAIL', K['W07_MB']['sonuc'] == 'FAIL' and any('boyutu' in x for x in K['W07_MB']['neden']), K['W07_MB']['neden'])
-    with gecici() as r:                                   # 6 galeri girdisi uretimdekinden farkli
-        d = duzenek(r, hazirla_bozuk=True)
-        rc, o, K = kos(M, r, d)
-        t('galeri girdisi HAZIRLA sha256 farkli: W06 FAIL', any('galeri girdisi uretimdekinden farkli' in x for x in K['W06_GENEL']['neden']),
-          K['W06_GENEL']['neden'])
-    with gecici() as r:                                   # 7 OLCUM_TUM yok
-        d = duzenek(r, olcum_yok=True)
-        rc, o, K = kos(M, r, d)
-        t('OLCUM_TUM yok: iki kart FAIL (kapi kosulamadi)', all(K[x]['sonuc'] == 'FAIL' and any('kapi kosulamadi' in y for y in K[x]['neden']) for x in K),
-          [K[x]['neden'] for x in K])
-    with gecici() as r:                                   # 8 uretim dosyasi inmedi
-        d = duzenek(r, uretim_yok=True)
-        rc, o, K = kos(M, r, d)
-        t('uretim dosyasi yok: W06 FAIL, W07 kapisi yine kosar', K['W06_GENEL']['sonuc'] == 'FAIL' and 'uretim dosyasi inmedi' in K['W06_GENEL']['neden']
-          and K['W07_MB']['sonuc'] == 'PASS', [K[x]['neden'] for x in K])
-    with gecici() as r:                                   # 9 IS.json'da kart yok
+        t('boyut kaynaktan farkli: W07 FAIL', K['W07_MB']['sonuc'] == 'FAIL' and any('boyutu' in x for x in nd(K, 'W07_MB')), nd(K, 'W07_MB'))
+    with gecici() as r:                                   # IS.json'da kart yok
         d = duzenek(r)
         kd = d['D'] / 'uretim' / KOSU
         IS = json.loads((kd / 'IS.json').read_text()); IS.pop(f'{CIFT}_W07_MB.jpg'); (kd / 'IS.json').write_text(json.dumps(IS))
         rc, o, K = kos(M, r, d)
-        t('IS.json icinde kart yok: W07 FAIL', K['W07_MB']['sonuc'] == 'FAIL' and any('IS.json icinde yok' in x for x in K['W07_MB']['neden']),
-          K['W07_MB']['neden'])
-    bitti_iyi = lambda s: dict(cift=CIFT, kosu='999', ts_utc='2026-12-05 11:00:00', galeri=[[i, 1000 + i, ''] for i in range(1, 12)],
-                               dosyalar={x['kart']: dict(drive_yol=x['drive_yol'], sha256=x['sha256']) for x in s})
-    with gecici() as r:                                   # 10 BITTI kimlik
-        d = duzenek(r, bitti=bitti_iyi)
-        rc, o, K = kos(M, r, d)
-        t('BITTI kimlik: KIMLIK_YENI (id + sha)', all(K[x]['canli']['durum'] == 'KIMLIK_YENI' for x in K), [K[x]['canli'] for x in K])
+        t('IS.json icinde kart yok: W07 FAIL', K['W07_MB']['sonuc'] == 'FAIL' and any('IS.json icinde yok' in x for x in nd(K, 'W07_MB')), nd(K, 'W07_MB'))
+    # ---- canli
     with gecici() as r:
-        d = duzenek(r, bitti=lambda s: dict(bitti_iyi(s), galeri=[[i, 2000 + i, ''] for i in range(1, 12)]))
+        d = duzenek(r, canli_kaynak=dict(r7='g7'))
         rc, o, K = kos(M, r, d)
-        t('BITTI kimlik farkli id: KIMLIK_FARKLI', all(K[x]['canli']['durum'] == 'KIMLIK_FARKLI' for x in K), [K[x]['canli'] for x in K])
+        t('canlida eski kart: W07 ESLESME_ESKI, kart FAIL (kapi PASS)', K['W07_MB']['canli']['durum'] == 'ESLESME_ESKI' and K['W07_MB']['sonuc'] == 'FAIL'
+          and K['W07_MB']['kapi'] == 'PASS', K['W07_MB']['canli'])
     with gecici() as r:
-        d = duzenek(r, bitti=lambda s: dict(bitti_iyi(s), dosyalar={x['kart']: dict(sha256='a' * 64) for x in s}))
+        d = duzenek(r, canli_kaynak=dict(r7='y7kay'))
         rc, o, K = kos(M, r, d)
-        t('BITTI sha farkli: KIMLIK_FARKLI', all(K[x]['canli']['durum'] == 'KIMLIK_FARKLI' for x in K), [K[x]['canli'] for x in K])
+        t('canli 40 px kaymis: W07 FARKLI, kart FAIL', K['W07_MB']['canli']['durum'] == 'FARKLI' and K['W07_MB']['sonuc'] == 'FAIL', K['W07_MB']['canli'])
     with gecici() as r:
-        d = duzenek(r, bitti=bitti_iyi, yedek='20261205_100000')
+        d = duzenek(r, galeri_uretim=True)
         rc, o, K = kos(M, r, d)
-        t('canli yedek BITTI kaydindan eski: KIMLIK_FARKLI', all(K[x]['canli']['durum'] == 'KIMLIK_FARKLI' and 'eski' in K[x]['canli']['neden'] for x in K),
-          [K[x]['canli'] for x in K])
+        t('canli eski ve yeniyle eslesiyor: W07 BELIRSIZ, kart FAIL', K['W07_MB']['canli']['durum'] == 'BELIRSIZ' and K['W07_MB']['sonuc'] == 'FAIL', K['W07_MB']['canli'])
     with gecici() as r:
-        d = duzenek(r, bitti=lambda s: dict(bitti_iyi(s), cift='LEO_LEO'))
-        rc, o, K = kos(M, r, d)
-        t('BITTI baska cift: kimlik kullanilmaz (icerik)', all(K[x]['canli']['durum'].startswith('ICERIK') for x in K), [K[x]['canli'] for x in K])
-    with gecici() as r:                                   # 11 canli yok
         d = duzenek(r, canli=False)
         rc, o, K = kos(M, r, d)
-        t('canli yedek yok: YOK (kart sonucu degismez)', all(K[x]['canli']['durum'] == 'YOK' and K[x]['sonuc'] == 'PASS' for x in K),
-          [(K[x]['canli'], K[x]['neden']) for x in K])
-    with gecici() as r:                                   # 12 liste + kaynak kapisi
+        t('canli yedek yok: YOK, kart FAIL', all(K[x]['canli']['durum'] == 'YOK' and K[x]['sonuc'] == 'FAIL' and K[x]['kapi'] == 'PASS' for x in K),
+          [(K[x]['canli'], nd(K, x)) for x in K])
+    with gecici() as r:
+        d = duzenek(r)
+        rc, o, K = kos(M, r, d, daha_yeni='20261206_010000')
+        t('daha yeni canli yedek: YEDEK_ESKI, kart FAIL', all(K[x]['canli']['durum'] == 'YEDEK_ESKI' and K[x]['sonuc'] == 'FAIL' for x in K),
+          [K[x]['canli'] for x in K])
+    bitti_iyi = lambda s_: dict(cift=CIFT, kosu='999', ts_utc='2026-12-05 11:00:00', galeri=[[i, 1000 + i, ''] for i in range(1, 12)],
+                                dosyalar={x['kart']: dict(drive_yol=x['drive_yol'], sha256=x['sha256']) for x in s_})
+    for ad, bf, kw, bek in (('BITTI kimlik: KIMLIK_YENI (id + sha + drive_yol)', bitti_iyi, {}, 'KIMLIK_YENI'),
+                            ('BITTI farkli id: KIMLIK_FARKLI', lambda s_: dict(bitti_iyi(s_), galeri=[[i, 2000 + i, ''] for i in range(1, 12)]), {}, 'KIMLIK_FARKLI'),
+                            ('BITTI sha indirilenden farkli: KIMLIK_FARKLI', lambda s_: dict(bitti_iyi(s_), dosyalar={x['kart']: dict(drive_yol=x['drive_yol'],
+                                                                                         sha256='a' * 64) for x in s_}), {}, 'KIMLIK_FARKLI'),
+                            ('BITTI drive_yol farkli: KIMLIK_FARKLI', lambda s_: dict(bitti_iyi(s_), dosyalar={x['kart']: dict(drive_yol='OFIS/x',
+                                                                                    sha256=x['sha256']) for x in s_}), {}, 'KIMLIK_FARKLI'),
+                            ('canli yedek BITTI kaydindan eski: KIMLIK_FARKLI', bitti_iyi, dict(yedek='20261205_100000'), 'KIMLIK_FARKLI'),
+                            ('BITTI baska cift: kimlik kullanilmaz (ESLESME)', lambda s_: dict(bitti_iyi(s_), cift='LEO_LEO'), {}, 'ESLESME_YENI')):
+        with gecici() as r:
+            d = duzenek(r, bitti=bf, **kw)
+            rc, o, K = kos(M, r, d)
+            t(ad, all(K[x]['canli']['durum'] == bek for x in K) and all((K[x]['sonuc'] == 'PASS') == (bek in ('KIMLIK_YENI', 'ESLESME_YENI')) for x in K),
+              [K[x]['canli'] for x in K])
+    with gecici() as r:                                   # BITTI var, kaynakta sha bos: indirilen dosya sha'si ile karsilastirilir
+        d = duzenek(r, bitti=bitti_iyi)
+        rows = list(csv.DictReader(open(d['csv'], encoding='utf-8')))
+        for x in rows:
+            x['sha256'] = ''
+        with open(d['csv'], 'w', newline='', encoding='utf-8') as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+        rc, o, K = kos(M, r, d)
+        t('kaynakta sha bos + BITTI: KIMLIK_YENI, bilgi notu', all(K[x]['canli']['durum'] == 'KIMLIK_YENI' and any('kaynakta sha256 yok' in b for b in K[x]['bilgi'])
+                                                                  for x in K), [(K[x]['canli'], K[x]['bilgi']) for x in K])
+    with gecici() as r:                                   # liste + kaynak kapisi
         d = duzenek(r)
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             M.main(['liste', '--kaynak', str(d['csv']), '--cift', CIFT])
         L = buf.getvalue().split()
-        t('liste: IS / HAZIRLA / OLCUM + 2 uretim dosyasi', sorted(L) == sorted([f'{KOSU}/IS.json', f'{KOSU}/HAZIRLA.json', f'{KOSU}/yeni/OLCUM_TUM.json',
-                                                                                f'{KOSU}/yeni/{CIFT}_W06_GENEL_YENI_TUM_ALTIN.jpg',
-                                                                                f'{KOSU}/yeni/{CIFT}_W07_MB_YENI_TUM_ALTIN.jpg']), L)
+        bek = [f'{ko}/{x}' for ko in (KOSU, KOSU2) for x in ('IS.json', 'HAZIRLA.json', 'yeni/OLCUM_TUM.json')] + \
+              [f'{KOSU}/yeni/{CIFT}_W06_GENEL_YENI_TUM_ALTIN.jpg', f'{KOSU}/yeni/{CIFT}_W07_MB_YENI_TUM_ALTIN.jpg', f'{KOSU2}/yeni/{CIFT}_W10_WP_YENI_TUM_ALTIN.jpg']
+        t('liste: iki kosunun IS / HAZIRLA / OLCUM + 3 uretim dosyasi', sorted(L) == sorted(bek), L)
         rows = list(csv.DictReader(open(d['csv'], encoding='utf-8')))
         rows[0]['drive_yol'] = rows[0]['drive_yol'].replace('W06_GENEL_YENI', 'W07_MB_YENI')
         with open(d['csv'], 'w', newline='', encoding='utf-8') as f:
@@ -326,16 +390,21 @@ def senaryolar(M, rapor=True):
             t('kaynak: drive_yol karti tutmuyor -> DUR', False)
         except SystemExit as e:
             t('kaynak: drive_yol karti tutmuyor -> DUR', 'DUR' in str(e.code), e.code)
-    with gecici() as r:                                   # 13 ozet
+    with gecici() as r:                                   # ozet
         a = r / 'a'; a.mkdir()
         (a / f'DENETIM_{CIFT}.json').write_text(json.dumps(dict(cift=CIFT, ilan=ILAN, kartlar=[
-            dict(kart='W06_GENEL', rank=6, sonuc='FAIL', neden=['x farki'], canli=dict(durum='ICERIK_YENI'), pafta='p.jpg'),
-            dict(kart='W07_MB', rank=7, sonuc='PASS', neden=[], canli=dict(durum='ICERIK_ESKI', neden='eski'), istisna=['ist1'])])))
+            dict(kart='W06_GENEL', rank=6, sonuc='FAIL', kapi='FAIL', neden=['x farki'], bilgi=['kaynakta sha256 yok (dosya)'],
+                 canli=dict(durum='ESLESME_YENI', uretim=dict(p999=5, max=9, gecti=True)), pafta='p.jpg'),
+            dict(kart='W07_MB', rank=7, sonuc='PASS', kapi='PASS', neden=[], bilgi=[], canli=dict(durum='KIMLIK_YENI'), istisna=['ist1'])])))
+        kc = r / 'k.csv'
+        kc.write_text('cift,kart\n' + f'{CIFT},W06_GENEL\n{CIFT},W07_MB\nLEO_LEO,W07_MB\n')
         with contextlib.redirect_stdout(io.StringIO()):
-            rc = M.main(['ozet', '--girdi', str(a), '--rapor', str(r / 'D.md'), '--json', str(r / 'D.json'), '--beklenen', CIFT, '--kosu', '1', '--yedek', 'y'])
+            rc = M.main(['ozet', '--girdi', str(a), '--rapor', str(r / 'D.md'), '--json', str(r / 'D.json'), '--beklenen', CIFT, '--kosu', '1', '--yedek', 'y',
+                         '--kaynak', str(kc)])
         md = (r / 'D.md').read_text()
-        t('ozet: tum ciftler var -> 0; FAIL satiri ve sayim', rc == 0 and 'kart: 2; PASS 1; FAIL 1' in md and '| W06_GENEL | 6 | ICERIK_YENI | x farki | p.jpg' in md
-          and 'ist1' in md and 'ICERIK_ESKI' in md, md[:600])
+        t('ozet: tum ciftler -> 0; sayim, FAIL satiri, kapsam, bilgi, beklenen', rc == 0 and 'kart: 2; PASS 1; FAIL 1' in md
+          and '| W06_GENEL | 6 | FAIL | ESLESME_YENI | x farki | p.jpg' in md and 'ist1' in md and 'W10_WP / W11_CI: goruntuden olcum YOK' in md
+          and 'sha256 bos kart: 1' in md and 'W06_GENEL | 1 | 1 | 0 | 1' in md and '5 / 9 gecti' in md, md[:1500])
         with contextlib.redirect_stdout(io.StringIO()):
             rc = M.main(['ozet', '--girdi', str(a), '--rapor', str(r / 'D.md'), '--json', str(r / 'D.json'), '--beklenen', f'{CIFT},LEO_LEO'])
         t('ozet: eksik cift -> cikis 1', rc == 1 and 'LEO_LEO' in (r / 'D.md').read_text())
@@ -354,6 +423,15 @@ def yol(s):
     return os.path.join(KOK, s[len('gdrive:'):]) if s.startswith('gdrive:') else s
 a = sys.argv[1:]
 open(os.environ['SAHTE_LOG'], 'a').write(' '.join(a) + '\n')
+if a[0] == 'lsf':                                       # rclone lsf: dizin yoksa 3; --dirs-only 'ad/', --files-only + --include
+    src = yol(a[1])
+    if not os.path.isdir(src): sys.exit(3)
+    inc = [a[i + 1] for i in range(len(a)) if a[i] == '--include']
+    for f in sorted(os.listdir(src)):
+        q = os.path.join(src, f)
+        if '--dirs-only' in a and os.path.isdir(q): print(f + '/')
+        elif '--files-only' in a and os.path.isfile(q) and (not inc or any(fnmatch.fnmatch(f, x) for x in inc)): print(f)
+    sys.exit(0)
 cmd, src, dst = a[0], yol(a[1]), yol(a[2])
 inc, exc, ff, i = [], [], None, 3
 while i < len(a):
@@ -393,9 +471,12 @@ def kabuk_testi():
         G, W, YD, CI = '20261029_103607', '40879133310', '20261205_120000', '20261030_190059'
         T = dr / 'ASTROLOVE' / 'TEMP'
         (T / 'POSTER_GALERI_V11' / G / 'W02_W06' / W).mkdir(parents=True)
-        shutil.copy(d['D'] / 'g' / f'{CIFT}_W07_MB.jpg', T / 'POSTER_GALERI_V11' / G)
+        for kk in ('W07_MB', 'W10_WP'):
+            shutil.copy(d['D'] / 'g' / f'{CIFT}_{kk}.jpg', T / 'POSTER_GALERI_V11' / G)
         shutil.copy(d['D'] / 'g' / f'{CIFT}_W06_GENEL.jpg', T / 'POSTER_GALERI_V11' / G / 'W02_W06' / W)
-        shutil.copytree(d['D'] / 'canli', T / 'POSTER_GALERI_V11_YEDEK' / YD / f'{ILAN}_{CIFT}')
+        Y = T / 'POSTER_GALERI_V11_YEDEK'
+        shutil.copytree(d['D'] / 'canli', Y / YD / f'{ILAN}_{CIFT}')
+        (Y / '20261204_090000' / f'{ILAN}_{CIFT}').mkdir(parents=True)              # eski yedek (yok sayilir)
         (O / 'API' / 'BITTI').mkdir(parents=True)
         ws = r / 'ws'
         (ws / 'data' / 'galeri_yeni_altin').mkdir(parents=True)
@@ -404,29 +485,41 @@ def kabuk_testi():
         (ws / 'data' / 'galeri_yeni_altin' / 'kapi_istisna.json').write_text(json.dumps(dict(istisna=[])))
         b = r / 'bin'; b.mkdir(); (b / 'rclone').write_text(SAHTE_RCLONE); (b / 'rclone').chmod(0o755)
         sc = r / 'sc'; sc.mkdir(); (sc / 'sitecustomize.py').write_text(AG_KAPALI)
-        env = dict(os.environ, PATH=f'{b}:{Path(sys.executable).parent}:{os.environ["PATH"]}', SAHTE_DRIVE=str(dr), SAHTE_LOG=str(r / 'rc.log'), PYTHONPATH=str(sc),
-                   L=CIFT, G=G, W=W, YD=YD, KAYNAK='data/galeri_yeni_altin/k.csv', CI_DAMGA=CI)
-        p = subprocess.run(['bash', '-e', str(SH)], cwd=ws, env=env, capture_output=True, text=True, timeout=600)
-        R = json.loads((ws / '_o' / f'DENETIM_{CIFT}.json').read_text()) if (ws / '_o' / f'DENETIM_{CIFT}.json').is_file() else {}
-        K = {x['kart']: x for x in R.get('kartlar', [])}
-        k('kabuk: sahte Drive ile cikis 0, rapor, iki kart PASS', p.returncode == 0 and K and all(x['sonuc'] == 'PASS' for x in K.values()),
-          (p.returncode, p.stderr[-800:], [x.get('neden') for x in K.values()]))
-        k('kabuk: canli yedek ilan klasorunden okundu', K.get('W06_GENEL', {}).get('canli', {}).get('durum') == 'ICERIK_YENI', K.get('W06_GENEL', {}).get('canli'))
+        env = dict(os.environ, PATH=f'{b}:{Path(sys.executable).parent}:{os.environ["PATH"]}', SAHTE_DRIVE=str(dr), SAHTE_LOG=str(r / 'rc.log'),
+                   PYTHONPATH=str(sc), L=CIFT, G=G, W=W, YD=YD, KAYNAK='data/galeri_yeni_altin/k.csv', CI_DAMGA=CI)
+
+        def kos_sh(**ek):
+            if (ws / '_o').exists():
+                shutil.rmtree(ws / '_o')
+            p = subprocess.run(['bash', '-e', str(SH)], cwd=ws, env=dict(env, **ek), capture_output=True, text=True, timeout=600)
+            R = json.loads((ws / '_o' / f'DENETIM_{CIFT}.json').read_text()) if (ws / '_o' / f'DENETIM_{CIFT}.json').is_file() else {}
+            return p, {x['kart']: x for x in R.get('kartlar', [])}
+        p, K = kos_sh()
+        k('kabuk: sahte Drive ile cikis 0, rapor, uc kart PASS', p.returncode == 0 and len(K) == 3 and all(x['sonuc'] == 'PASS' for x in K.values()),
+          (p.returncode, p.stderr[-800:], [(x['kart'], x.get('neden')) for x in K.values()]))
+        k('kabuk: canli yedek ilan klasorunden okundu (ESLESME_YENI)', K.get('W06_GENEL', {}).get('canli', {}).get('durum') == 'ESLESME_YENI', K.get('W06_GENEL', {}).get('canli'))
         log = (r / 'rc.log').read_text()
-        k('kabuk: rclone yalniz copy / copyto, hedef yerel (Drive yazimi yok)', all(x.split()[0] in ('copy', 'copyto') for x in log.splitlines())
-          and all(not x.split()[2].startswith('gdrive:') for x in log.splitlines()), log)
+        k('kabuk: rclone yalniz copy / copyto / lsf, hedef yerel (Drive yazimi yok)', all(x.split()[0] in ('copy', 'copyto', 'lsf') for x in log.splitlines())
+          and all(not x.split()[2].startswith('gdrive:') for x in log.splitlines() if x.split()[0] != 'lsf'), log)
         k('kabuk: alt surecte ag denemesi yok', 'AG_DENEMESI' not in p.stdout + p.stderr)
-        shutil.rmtree(ws / '_o')
+        (Y / '20261206_010000' / f'{ILAN}_{CIFT}').mkdir(parents=True)
+        (Y / '20261206_010000' / f'{ILAN}_{CIFT}' / 'GALERI.json').write_text('{}')
+        p, K = kos_sh()
+        k('kabuk: daha yeni canli yedek -> YEDEK_ESKI, kart FAIL', p.returncode == 0 and K and all(x['canli']['durum'] == 'YEDEK_ESKI' and x['sonuc'] == 'FAIL'
+                                                                                        for x in K.values()), (p.returncode, [x.get('canli') for x in K.values()]))
+        shutil.rmtree(Y / '20261206_010000')
         os.remove(O / CIFT / KOSU / 'yeni' / f'{CIFT}_W06_GENEL_YENI_TUM_ALTIN.jpg')
-        p = subprocess.run(['bash', '-e', str(SH)], cwd=ws, env=env, capture_output=True, text=True, timeout=600)
-        R = json.loads((ws / '_o' / f'DENETIM_{CIFT}.json').read_text()) if (ws / '_o' / f'DENETIM_{CIFT}.json').is_file() else {}
-        K = {x['kart']: x for x in R.get('kartlar', [])}
+        p, K = kos_sh()
         k('kabuk: eksik uretim dosyasi kosuyu durdurmaz, kart FAIL', p.returncode == 0 and K.get('W06_GENEL', {}).get('sonuc') == 'FAIL',
           (p.returncode, p.stderr[-500:]))
+        shutil.rmtree(O / 'API' / 'BITTI')
+        p, K = kos_sh()
+        k('kabuk: API/BITTI okunamaz -> cikis 1, rapor yok', p.returncode == 1 and not K and 'BITTI okunamadi' in p.stdout + p.stderr, (p.returncode, p.stderr[-300:]))
+        (O / 'API' / 'BITTI').mkdir(parents=True)
         for ad, ek in (('bos L', dict(L='')), ('bos YD', dict(YD=''))):
-            p = subprocess.run(['bash', '-e', str(SH)], cwd=ws, env=dict(env, **ek), capture_output=True, text=True, timeout=60)
+            p, K = kos_sh(**ek)
             k(f'kabuk: girdi {ad} -> cikis 1', p.returncode == 1 and 'girdi bos' in p.stdout + p.stderr, p.returncode)
-        p = subprocess.run(['bash', '-e', str(SH)], cwd=ws, env=dict(env, L='LEO_LEO'), capture_output=True, text=True, timeout=60)
+        p, K = kos_sh(L='LEO_LEO')
         k('kabuk: kaynakta olmayan cift -> cikis 1', p.returncode == 1, (p.returncode, p.stderr[-300:]))
 
 
@@ -480,17 +573,25 @@ MUTASYONLAR = [
     ('sha256 kapisi', [("            elif s != x['sha256']:\n", "            elif False:\n")]),
     ('boyut kapisi', [("            if x['boyut_bayt'] and int(x['boyut_bayt']) != b:", "            if False:")]),
     ('galeri girdisi kapisi', [("            elif hs != k['galeri_sha256']:", "            elif False:")]),
+    ('HAZIRLA yok FAIL', [("                k['neden'].append('galeri girdisi dogrulanamadi (HAZIRLA kaydi / sha256 yok)')",
+                           "                k['bilgi'].append('galeri girdisi dogrulanamadi (HAZIRLA kaydi / sha256 yok)')")]),
+    ('galeri girdisi inmedi', [("            k['neden'].append('galeri girdisi inmedi'); g = None", "            g = None")]),
     ('cikti_kapi hatasi karta', [("        k['neden'] += r['hata'] + r['cikti'] + r['baslik']", "        k['neden'] += r['hata'] + r['baslik']")]),
     ('baslik hatasi karta', [("        k['neden'] += r['hata'] + r['cikti'] + r['baslik']", "        k['neden'] += r['hata'] + r['cikti']")]),
     ('kapi kosulamadi', [("        k['neden'] += r['hata'] + r['cikti'] + r['baslik']", "        k['neden'] += r['cikti'] + r['baslik']")]),
+    ('kapi hatasi yakalanir', [("            sonuc[f]['hata'].append(f'kapi hatasi (yazi_merkez / cikti_kapi): {str(e)[:160]}')", "            pass")]),
     ('istisna kullanilir', [("'--istisna', istisna, '--rapor', str(cr)])", "'--rapor', str(cr)])")]),
     ('uretim dosyasi yok', [("            k['neden'].append('uretim dosyasi inmedi'); prod = None", "            prod = None")]),
     ('IS.json icinde yok', [("            sonuc[f]['hata'].append(f'kapi kosulamadi: {f} {kosu}/IS.json icinde yok')", "            pass")]),
     ('BITTI id', [("        if bid != iid:\n", "        if False:\n")]),
-    ('BITTI sha', [("        elif bsha != row['sha256']:", "        elif False:")]),
+    ('BITTI sha indirilen', [("        if bd.get('sha256') != k.get('sha256'):", "        if False:")]),
+    ('BITTI drive_yol', [("        if bd.get('drive_yol') != row['drive_yol']:", "        if False:")]),
     ('BITTI cift', [("    if bitti and bitti.get('cift') == cift and", "    if bitti and")]),
     ('yedek BITTI zamani', [("        if yedek and rakam(bitti.get('ts_utc')) > rakam(yedek):", "        if False:")]),
-    ('icerik eski', [("    if m_eski is not None and m_eski <= m_yeni:", "    if False:")]),
+    ('daha yeni yedek', [("    if daha_yeni:\n", "    if False:\n")]),
+    ('canli yeni yalniz galeri gecmezse', [("    if gu and not gg:", "    if gu:")]),
+    ('canli eski', [("    if gg and not gu:", "    if False:")]),
+    ('canli karta', [("        if k['canli']['durum'] not in CANLI_YENI:", "        if False:")]),
     ('baslik kapisi kosar', [("    if any(f.endswith(e + '.jpg') for f in alt for e in BASLIKLI):", "    if False:")]),
     ('kaynak drive_yol kapisi', [("        if not m or m['c'] != cift or m['kart'] != x['kart'] or x['kart'] not in KARTLAR:", "        if not m:")]),
     ('ozet eksik cift', [("    return 1 if eksik or hata else 0", "    return 0")]),

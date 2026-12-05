@@ -11,8 +11,12 @@ S="$K/scripts/galeri_yeni_altin"
 T="gdrive:ASTROLOVE/TEMP"
 O="gdrive:OFIS/GALERI_YENI_ALTIN"
 mkdir -p "$K/_o/pafta" "$K/_k"
-rclone copy "$O/API/BITTI" "$K/_k/BITTI" --max-depth 1 --include "*.json" -q || echo "::warning::API/BITTI okunamadi (canli kimlik icerikten)"
+# BITTI (galeri-api kimlik kaydi) okunamazsa DUR: kimlik yolu sessizce icerik yoluna dusmez (inceleme 5 Ara O-6)
+rclone copy "$O/API/BITTI" "$K/_k/BITTI" --max-depth 1 --include "*.json" -q || { echo "::error::API/BITTI okunamadi"; exit 1; }
 mkdir -p "$K/_k/BITTI"
+# verilen yedekten daha yeni canli okumalar (uretimdeki yedek_kapi ilkesi): ilan basina GALERI.json varsa kart canli YEDEK_ESKI
+Y="$T/POSTER_GALERI_V11_YEDEK"
+YENI=$( (rclone lsf "$Y" --dirs-only || true) | sed 's#/$##' | { grep -E '^[0-9]{8}_[0-9]{6}$' || true; } | awk -v d="$YD" '$1 > d')
 RC=0
 for C in ${L//,/ }; do
   [ -n "$C" ] || continue
@@ -28,10 +32,14 @@ for C in ${L//,/ }; do
   rclone copy "$T/POSTER_GALERI_V11/$G/W02_W06/$W" "$D/g" --max-depth 1 --include "${C}_W03_KISISEL.jpg" --include "${C}_W06_GENEL.jpg" -q \
     || echo "::warning::$C galeri W03 / W06 eksik"
   rclone copyto "$T/WA_CI_KART/$CI_DAMGA/${C}_W11_CI.jpg" "$D/g/${C}_W11_CI.jpg" -q || echo "::warning::$C galeri W11 eksik"
-  rclone copy "$T/POSTER_GALERI_V11_YEDEK/$YD/${LID}_${C}" "$D/canli" --max-depth 1 --include "r*_*.jpg" --include "GALERI.json" -q \
+  DY=""
+  for d in $YENI; do
+    if [ -n "$( (rclone lsf "$Y/$d/${LID}_${C}" --files-only --include GALERI.json 2>/dev/null || true) | { grep -x GALERI.json || true; })" ]; then DY="$DY,$d"; fi
+  done
+  rclone copy "$Y/$YD/${LID}_${C}" "$D/canli" --max-depth 1 --include "r*_*.jpg" --include "GALERI.json" -q \
     || echo "::warning::$C canli yedek eksik"
   if ! python3 "$S/denetim.py" denetle --kaynak "$K/$KAYNAK" --cift "$C" --dizin "$D" --bitti "$K/_k/BITTI" \
-       --istisna "$K/data/galeri_yeni_altin/kapi_istisna.json" --rapor "$K/_o/DENETIM_${C}.json" --pafta "$K/_o/pafta" --yedek "$YD"; then
+       --istisna "$K/data/galeri_yeni_altin/kapi_istisna.json" --rapor "$K/_o/DENETIM_${C}.json" --pafta "$K/_o/pafta" --yedek "$YD" --daha-yeni "${DY#,}"; then
     echo "::error::$C denetim betigi hatasi"; RC=1
   fi
   rm -rf "$D"

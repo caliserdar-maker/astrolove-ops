@@ -115,7 +115,7 @@ jobs:
           mkdir -p _a _s
           RC=0
           python3 scripts/galeri_yeni_altin/denetim.py ozet --girdi _a --rapor _s/DURUM.md --json _s/DENETIM.json --beklenen "$B" \
-            --kosu "$GITHUB_RUN_ID" --yedek "$YD" || RC=1
+            --kosu "$GITHUB_RUN_ID" --yedek "$YD" --kaynak "$KAYNAK" || RC=1
           echo "$RC" > _s/RC
           head -c 60000 _s/DURUM.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: rclone
