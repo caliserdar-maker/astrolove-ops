@@ -1,0 +1,28 @@
+{
+ "cift": "CAPRICORN_CAPRICORN",
+ "mod": "uret",
+ "durum": "PASS",
+ "neden": "",
+ "islenmeyen": [],
+ "hazirla_hata": [],
+ "sadece": [
+  "W03_KISISEL"
+ ],
+ "canli_p999_max": 14.0,
+ "canli_olcum": {
+  "CAPRICORN_CAPRICORN_W03_KISISEL.jpg": [
+   14.0,
+   32,
+   47.0,
+   160
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261205_072037",
+ "metin_hata": [],
+ "cikti_hata": [],
+ "sembol_iou_min": 0.958,
+ "isimler_iou_min": 0.818,
+ "mesaj_iou_min": 0.549,
+ "halka_iou_min": 0.482
+}
