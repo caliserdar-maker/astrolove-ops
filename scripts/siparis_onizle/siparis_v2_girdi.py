@@ -11,7 +11,14 @@ Isim alani olmadigi icin cift Etsy ilanindan dogrulanir: kalemin listing_id'si d
 Ayni burclu cift (4 Ara 2026 gece, Siparis-Hatti-Tamamlama D2; envanter: 12 ilan): Etsy isim alanlari "Left name" (isim1, solda) /
 "Right name" (isim2, sagda); "Name under" yok. Alanlar burc tasimadigi icin cift ilan no'dan (pod78_ids.csv) dogrulanir (ilan_cift).
 Farkli burclu ciftte Left / Right alani varsa cikis 1. Maske iki bicimi de kapsar.
-Renk (4 Ara 2026, Secenek A): RENKLER (MIDNIGHT_BLUE, PURE_WHITE); baska renk cikis 1.
+Renk (4 Ara 2026, Secenek A): RENKLER (MIDNIGHT_BLUE, PURE_WHITE); baska renk cikis 1. 5 Ara (R-79-1): renk_format_izinli (PURE_WHITE yalniz
+baski; siparis-yardimci.yml renk case'i ile ayni kural; tanim siparis_v2_on_denetim.py) bu betikte de uygulanir; sahte_ornek_girdi.py
+ayni fonksiyonu cagirir.
+Ilan (5 Ara 2026, R-O4-1): kalemin listing_id'si pod78_ids.csv'de dispatch'teki cifte esit olmali, TUM ciftlerde (once yalniz ayni burclu
+ciftte ve No Names'te denetleniyordu).
+Mesaj (5 Ara 2026, R-78-3): MESAJ_AZAMI = 35 = Etsy "Your message" sorusunun max_allowed_characters plani (scripts/pod/metin_78.py
+kisisel_alanlar: "max": 35, "zorunlu": True; musteri metni metin_78.py "Message: up to 35 characters"). Bos ya da > 35 mesaj cikis 1
+(fail-closed: kesilmez, sessizce gecmez).
 Adet (4 Ara 2026, O3 C; KARARLAR_163, S16): her kalemde adet (siparis_kisisel transaction quantity) 1 olmali ve kalem 1 olmali; degilse
 adet_1 / kalem_1 false, '::error title=ADET::' (sayi yazilmaz), cikis 1. --adet-zorunlu (yalniz siparis-yardimci MOD=siparis_v2): adet alani
 yoksa FAIL (O3 oncesi okunmus KISISEL.json adet tasimaz: yeniden okuma gerekir). Bayraksiz (pw_ornek / sahte): adet yoksa 1 sayilir.
@@ -26,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kesit_olcum import LR_ALANLAR, isim_alani_mi, olcu_oku  # noqa: E402
+from siparis_v2_on_denetim import renk_format_izinli  # noqa: E402   (5 Ara R-79-1: tek kaynak; on denetim ve sahte_ornek_girdi ayni fonksiyon)
 
 NONAME_FMT = "Digital, No Names"
 NONAME_MESAJ = "Two Signs, One Story"
@@ -33,6 +41,7 @@ ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"
 NONAME_ALANLAR = ("Color", "Size", "Format")                          # No Names'te izinli dolu alanlar; isim / mesaj alani varsa bos olmali
 PERS_ALANLAR = ("Format", "Color", "Primary color", "Size")           # O3 D: Personalized'da izinli ozellik adlari (+ isim alanlari, Your message)
 RENKLER = ("MIDNIGHT_BLUE", "PURE_WHITE")                             # 4 Ara: siparis_v2 uretim yolu olan renkler
+MESAJ_AZAMI = 35                                                      # 5 Ara R-78-3: Etsy "Your message" max_allowed_characters (metin_78.py kisisel_alanlar)
 AYIRICI = r"[\r\n\x0b\x0c\x85  ]+"
 
 
@@ -90,8 +99,8 @@ def main(a):
     else:
         isim_deg = [isimler.get(b1, ""), isimler.get(b2, "")]
         alan_ok, alan_say = set(isimler) == {b1, b2} and not lr, len(isimler)
-    if renk not in RENKLER:
-        print("GIRDI", json.dumps(dict(renk_destekli=False, PASS=False)))
+    if renk not in RENKLER or not renk_format_izinli(renk, fmt):
+        print("GIRDI", json.dumps(dict(renk_destekli=renk in RENKLER, renk_format_izinli=renk_format_izinli(renk, fmt), PASS=False)))
         return 1
     if fmt == NONAME_FMT:                                              # No Names: musteri verisi yok, isim = burc adi, standart mesaj
         d = dict(kalem_1=len(k) == 1, adet_1=adet_bir(k, zorunlu), cift_alfabetik=cift.upper() == f"{b1}_{b2}",
@@ -111,12 +120,11 @@ def main(a):
         return 0
     d = dict(kalem_1=len(k) == 1, adet_1=adet_bir(k, zorunlu), cift_alfabetik=cift.upper() == f"{b1}_{b2}", isim_alan_2=alan_say == 2,
              isim_burclari_cift=alan_ok, isimler_dolu=all(str(x).strip() for x in isim_deg) and alan_say == 2,
-             mesaj_dolu=bool(mesaj.strip()), mesaj_35=len(mesaj.strip()) <= 35, mesaj_tek_satir=not re.search(AYIRICI, mesaj.strip()),
+             mesaj_dolu=bool(mesaj.strip()), mesaj_35=len(mesaj.strip()) <= MESAJ_AZAMI, mesaj_tek_satir=not re.search(AYIRICI, mesaj.strip()),
              renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
              format_ayni=v.get("Format", "") == fmt,
-             bilinmeyen_alan_yok=all(ad in PERS_ALANLAR or isim_alani_mi(ad, b1, b2) or ad == "Your message" for ad in v))   # O3 D (plan K12)
-    if ayni:                                                           # inceleme D2 YUKSEK 1: Left / Right burc tasimaz; cift ilan no'dan dogrulanir
-        d["ilan_cift"] = bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}"
+             bilinmeyen_alan_yok=all(ad in PERS_ALANLAR or isim_alani_mi(ad, b1, b2) or ad == "Your message" for ad in v),   # O3 D (plan K12)
+             ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}")   # 5 Ara R-O4-1: TUM ciftlerde (D2 YUKSEK 1 yalniz ayni burc)
     d["PASS"] = all(d.values())
     print("GIRDI", json.dumps(d))
     adet_hata(d)

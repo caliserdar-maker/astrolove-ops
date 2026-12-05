@@ -12,6 +12,8 @@ poster / siparis verisi YOK). Gercek kod kosar:
   2) kapi_a.py kucuk goruntude (H / W yamali): her kodlayici olcutu tek basina FAIL verir; bozuk kodlayici (gercek halka_kodla metni, Cb +0.7
      ya da Cr satiri %3) -> kodlayici FAIL; kapi a PNG'den olcer (JPEG'den degil); yuzdelik ==
      np.percentile. Mutasyon: olcutlerden biri kaldirilinca / PNG yokken JPEG'e donulunce / boyut kontrolu kalkinca / b-i PNG okuyunca test FAIL.
+     5 Ara (R-K3A-1/-2, sinir_durumlari): karo 1.0195 ve ana_p999 11 FAIL, karo 0.9805 ve ana_p999 10 PASS; esik 1.0 -> 1.04 ve 10 -> 12 / 11
+     gevsetmeleri mutasyonda yakalanir (kapi degerleri DEGISMEDI).
   3) renk_uyum.py HALKA_DUZELT=1: ana kopya JPEG ve onizleme, kaynak_yaz satirlari cikarilmis metinle BAYT AYNI; _REF.png yazilir.
      Mutasyon: kaynak_yaz rng tuketirse bayt ayni testi FAIL.
   4) PNG musteriye / Drive teslim klasorune gitmez: siparis-giris.yml Drive adimi --include desenleri ve siparis-yardimci.yml /tmp/yuk kopyalari
@@ -385,6 +387,39 @@ def kucuk_durumlar(ka):
         Image.fromarray(R.astype(np.uint8)).save(IS / "ref_k.png")
         ns = blok_kos(BLOK_KOD[0], P, IS, c, IS / "ref_k.png", z, True, ka=ka)
         out["siparis_kapi blogu: P (b-i) degismedi, a PNG'den"] = (ns["P"] is P and ns["sonuc"]["a"].get("ana_ort") == a_png["ana_ort"], str(ns["sonuc"]["a"])[:160])
+    out.update(sinir_durumlari(ka))
+    return out
+
+
+def sinir_durumlari(ka):
+    """5 Ara 2026 (Siparis-Hatti-Kusursuz, R-K3A-1 / R-K3A-2; kapi degerleri DEGISMEZ): esigin hemen ustu FAIL, hemen alti PASS. Sentetik
+    tamsayi diziler (640x640, ana kutusu 64x64), yalniz kodlayici. Karo 1.0 -> 1.04 ve ana_p999 10 -> 12 gevsetmesi bu durumlarda PASS'e doner
+    (eski test grensiz lacivert karo 1.041 ve ana %0.4 +-30 = 32 ile bu araligi gormuyordu)."""
+    out = {}
+    N, A = 640, (64, 128, 64, 128)                                       # ana kutusu y0, y1, x0, x1
+
+    def kod(ad, bek, J, Q, fn):
+        try:
+            r = ka.kodlayici(J, Q, 200, ana=A)
+            out[ad] = (r.get("kod_PASS") is bek and fn(r), str(r)[:220])
+        except Exception as e:
+            out[ad] = (False, f"istisna {type(e).__name__}: {e}")
+    Q = np.full((N, N, 3), 100, np.int16)
+    for ek, bek, ad in ((20, False, "karo 1.0195 (esigin hemen ustu, <= 1.04) -> kodlayici FAIL"),
+                        (-20, True, "karo 0.9805 (esigin hemen alti) -> kodlayici PASS")):
+        J = Q.copy(); J[256:288, 256:288, 1] += 1                         # tek 32x32 karo, G +1 (1024 px)
+        if ek > 0:
+            J[256, 256:256 + ek, 1] += 1                                 # 20 px +2: karo ortalamasi (1024 + 20) / 1024 = 1.0195
+        else:
+            J[256, 256:256 - ek, 1] -= 1                                 # 20 px 0: (1024 - 20) / 1024 = 0.9805
+        kod(ad, bek, J, Q, lambda r, b=bek: (r["kod_karo_max"] > 1.0) is (not b) and r["kod_karo_max"] < 1.04 and r["kod_ana_p999"] <= 10
+            and r["kod_p999"] <= 10)
+    for d, bek, ad in ((11, False, "ana_p999 11 (esigin hemen ustu, < 12) -> kodlayici FAIL"), (10, True, "ana_p999 10 (esik) -> kodlayici PASS")):
+        J = Q.copy()
+        for i in range(10):                                              # 20 seyrek piksel (ana kutusunun %0.49), +d / -d ciftleri: karo ~0, kume 1
+            y, x = A[0] + 4 + 6 * i, A[2] + 4 + 5 * (i % 10)
+            J[y, x, 0] += d; J[y, x + 2, 0] -= d
+        kod(ad, bek, J, Q, lambda r, d=d: r["kod_ana_p999"] == d and r["kod_p999"] <= 10 and r["kod_karo_max"] <= 1.0 and r["kod_kume_px"] <= 200)
     return out
 
 
@@ -493,6 +528,9 @@ def main():
         ("kod_karo olcutu yok", "r['kod_PASS'] = bool(karo <= KOD_KARO and ", "r['kod_PASS'] = bool("),
         ("karo esik 1.0 -> 1.5 (gevsetme)", "KOD_KARO = 1.0 ", "KOD_KARO = 1.5 "),
         ("kod_ana_p999 sarti yok", "ana_p999 is not None and ana_p999 <= KOD_ANA_P999 and ", ""),
+        ("karo esik 1.0 -> 1.04 (gevsetme, R-K3A-1)", "KOD_KARO = 1.0 ", "KOD_KARO = 1.04 "),
+        ("ana_p999 esik 10 -> 12 (gevsetme, R-K3A-2)", "KOD_ANA_P999 = 10 ", "KOD_ANA_P999 = 12 "),
+        ("ana_p999 esik 10 -> 11 (gevsetme)", "KOD_ANA_P999 = 10 ", "KOD_ANA_P999 = 11 "),
         ("ana kesiti serit sinirinda yanlis", "a0, a1 = max(ana[0], y0) - y0, min(ana[1], y0 + f.shape[0]) - y0", "a0, a1 = ana[0], ana[1]"),
         ("karo yalniz ilk seritte", "                karo = max(karo, float(np.abs(g[:, :wk]", "                karo = karo if y0 else max(karo, float(np.abs(g[:, :wk]"),
         ("karo mutlak farkin ortalamasi (isaretli degil)", "g = f[k0:k0 + KARO].astype(np.float32)", "g = np.abs(f[k0:k0 + KARO]).astype(np.float32)"),

@@ -335,7 +335,7 @@ def main():
                        **(dict(isim1_ayni=s["isim1"].strip() == v.get(A1, "").strip() != "",
                                isim2_ayni=s["isim2"].strip() == v.get(A2, "").strip() != "",
                                mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "",
-                               **({"ilan_cift": bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}"} if b1 == b2 else {}))
+                               ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}")   # 5 Ara R-O4-1: TUM ciftlerde
                           if BEKLENEN_FORMAT != NONAME_FMT else          # 2 Ara No Names: Etsy alanlari bos, uretim = burc adlari + standart mesaj
                           dict(isim1_ayni=s["isim1"] == b1 and not v.get(A1, "").strip(),
                                isim2_ayni=s["isim2"] == b2 and not v.get(A2, "").strip(),

@@ -4,6 +4,7 @@ receipt YOK, gercek siparis verisi YOK. pw_ornek_girdi.py tabani; fark: Format /
 uydurma degil, data/pod/etsy_varyasyon_adlari.json'dan (envanter-oku mod=hat salt okuma ciktisi) AYNEN alinir. Istenen (Format, renk, olcu)
 Etsy'de yoksa, ciftin alan adlari veride yoksa ya da hattin okudugu adlarla (kesit_olcum.isim_alanlari + "Your message") ayni degilse
 cikis 1 (uydurma adla kosu yapilmaz). Ayni burclu ciftte alanlar "Left name" / "Right name" (D2).
+Renk (5 Ara 2026, R-79-1): siparis_v2_girdi.renk_format_izinli (PURE_WHITE yalniz baski) bu betikte de, Etsy verisinden ONCE; tutmazsa cikis 1.
 Isimler TESTA / TESTB, mesaj "Test message one"; "Digital, No Names"de isim / mesaj alanlari BOS (gercek No Names ilaninda oldugu gibi).
 SENARYO (4 Ara 2026, O2; plan 2.9, K1 Matris C, K2): ortam degiskeni SENARYO verilirse (siparis-yardimci yalniz mod=sahte_ornek'te koyar)
 data/pod/sahte_senaryo.json'daki o kimligin isim / mesaj / kalem / adet degerleri ve alan bozulmasi, YUKARIDAKI gecerli girdi kurulduktan SONRA
@@ -29,6 +30,7 @@ BURCLAR = ("AQUARIUS", "ARIES", "CANCER", "CAPRICORN", "GEMINI", "LEO", "LIBRA",
 KIMLIK = re.compile(r"^[A-Z][A-Z0-9]{1,5}[a-z]?$")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kesit_olcum import isim_alanlari, olcu_oku  # noqa: E402
+from siparis_v2_girdi import renk_format_izinli  # noqa: E402   (5 Ara R-79-1: gercek girdi yoluyla AYNI renk / format kurali)
 
 
 def uclu_bul(veri, fmt, renk, olcu):
@@ -101,6 +103,9 @@ def main(a, veri_yol=VERI, senaryo=None, senaryo_yol=SENARYOLAR):
     lid = next((r["listing_id"] for r in csv.DictReader(open(ILANLAR, encoding="utf-8")) if r["cift"].strip().upper() == f"{b1}_{b2}"), None)
     if lid is None:
         print(f"sahte_ornek_girdi: {b1}_{b2} ilani yok", file=sys.stderr)
+        return 1
+    if not renk_format_izinli(renk, fmt):                              # 5 Ara R-79-1: PURE_WHITE yalniz baski (siparis_v2_girdi ile ayni fonksiyon)
+        print(f"sahte_ornek_girdi: renk {renk} + {fmt!r} siparis_v2 kuralinda yok (renk_format_izinli)", file=sys.stderr)
         return 1
     veri = json.loads(Path(veri_yol).read_text(encoding="utf-8"))
     u = uclu_bul(veri, fmt, renk, olcu)
