@@ -1,0 +1,92 @@
+{
+ "cift": "AQUARIUS_CAPRICORN",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "AQUARIUS_CAPRICORN_W06_GENEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "56b9a3e386b56bc2616b38ecae7eb905e4af3b341bb90e790f4b67ae3beb8137",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "olculen": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "pilot": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "olculen": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "56b9a3e386b56bc2616b38ecae7eb905e4af3b341bb90e790f4b67ae3beb8137",
+   "canli": {
+    "dosya": "r6_8810977525.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 10.0,
+    "yumusak_max": 23,
+    "gecti": true,
+    "bilgi_tam_p999": 29.0,
+    "bilgi_tam_max": 99
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W06_GENEL"
+ ],
+ "hata": [],
+ "islenmeyen": [],
+ "durum": "PASS"
+}

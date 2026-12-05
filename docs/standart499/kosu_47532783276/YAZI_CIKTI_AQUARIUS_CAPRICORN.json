@@ -1,0 +1,124 @@
+{
+ "AQUARIUS_CAPRICORN_W06_GENEL.jpg": [
+  {
+   "kutu": [
+    523,
+    497,
+    950,
+    1052
+   ],
+   "zemin": "koyu",
+   "halka": [
+    213.0,
+    221.9,
+    155.9
+   ],
+   "kutu_eni": 427,
+   "satir": 3,
+   "isimler": {
+    "merkez_x": 216.5,
+    "sapma": 3.5,
+    "sapma_oran": 0.0083,
+    "kutu": [
+     106,
+     410,
+     327,
+     431
+    ],
+    "atlanan_kucuk": 0
+   },
+   "mesaj": {
+    "merkez_x": 215.0,
+    "sapma": 2.0,
+    "sapma_oran": 0.0048,
+    "kutu": [
+     88,
+     474,
+     342,
+     495
+    ],
+    "atlanan_kucuk": 5
+   }
+  },
+  {
+   "kutu": [
+    1283,
+    497,
+    1710,
+    1052
+   ],
+   "zemin": "koyu",
+   "halka": [
+    213.0,
+    221.9,
+    155.8
+   ],
+   "kutu_eni": 427,
+   "satir": 3,
+   "isimler": {
+    "merkez_x": 215.0,
+    "sapma": 2.0,
+    "sapma_oran": 0.0047,
+    "kutu": [
+     104,
+     410,
+     326,
+     431
+    ],
+    "atlanan_kucuk": 0
+   },
+   "mesaj": {
+    "merkez_x": 215.0,
+    "sapma": 2.0,
+    "sapma_oran": 0.0047,
+    "kutu": [
+     88,
+     473,
+     342,
+     494
+    ],
+    "atlanan_kucuk": 4
+   }
+  },
+  {
+   "kutu": [
+    2043,
+    497,
+    2470,
+    1052
+   ],
+   "zemin": "acik",
+   "halka": [
+    213.0,
+    220.0,
+    156.9
+   ],
+   "kutu_eni": 427,
+   "satir": 3,
+   "isimler": {
+    "merkez_x": 216.0,
+    "sapma": 3.0,
+    "sapma_oran": 0.0071,
+    "kutu": [
+     104,
+     411,
+     328,
+     432
+    ],
+    "atlanan_kucuk": 0
+   },
+   "mesaj": {
+    "merkez_x": 213.5,
+    "sapma": 0.5,
+    "sapma_oran": 0.0012,
+    "kutu": [
+     85,
+     476,
+     342,
+     497
+    ],
+    "atlanan_kucuk": 4
+   }
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "kayma": [
+  0,
+  6,
+  -6,
+  9,
+  -9
+ ],
+ "deneme": [
+  {
+   "dosya": "AQUARIUS_CAPRICORN_W06_GENEL.jpg",
+   "kutu": 3,
+   "kayma": 0,
+   "fark0": 1.6,
+   "fark": 1.6,
+   "beklenen": "PASS",
+   "kapi": "PASS"
+  },
+  {
+   "dosya": "AQUARIUS_CAPRICORN_W06_GENEL.jpg",
+   "kutu": 3,
+   "kayma": 6,
+   "fark0": 1.6,
+   "fark": 7.6,
+   "beklenen": "DUR",
+   "kapi": "DUR"
+  },
+  {
+   "dosya": "AQUARIUS_CAPRICORN_W06_GENEL.jpg",
+   "kutu": 3,
+   "kayma": -6,
+   "fark0": 1.6,
+   "fark": -4.4,
+   "beklenen": "PASS",
+   "kapi": "PASS"
+  },
+  {
+   "dosya": "AQUARIUS_CAPRICORN_W06_GENEL.jpg",
+   "kutu": 3,
+   "kayma": 9,
+   "fark0": 1.6,
+   "fark": 10.6,
+   "beklenen": "DUR",
+   "kapi": "DUR"
+  },
+  {
+   "dosya": "AQUARIUS_CAPRICORN_W06_GENEL.jpg",
+   "kutu": 3,
+   "kayma": -9,
+   "fark0": 1.6,
+   "fark": -7.4,
+   "beklenen": "DUR",
+   "kapi": "DUR"
+  }
+ ],
+ "hata": [],
+ "durum": "PASS",
+ "ozet": "5 deneme, beklenen DUR 3 / yakalanan 3"
+}

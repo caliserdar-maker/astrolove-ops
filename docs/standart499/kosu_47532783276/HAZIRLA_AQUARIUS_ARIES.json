@@ -1,0 +1,96 @@
+{
+ "cift": "AQUARIUS_ARIES",
+ "kutu_pay": 3,
+ "canli_esik": {
+  "yumusak_p999": 25,
+  "yumusak_max": 60
+ },
+ "dosyalar": {
+  "AQUARIUS_ARIES_W06_GENEL.jpg": {
+   "boyut": [
+    3000,
+    2250
+   ],
+   "sha256": "a7fc81a989839609bb7ed6265027367db2c9d605fef371a5668967b8c0ab3d4c",
+   "koyu_sinir": [
+    {
+     "pilot": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "olculen": [
+      523,
+      497,
+      950,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "pilot": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "olculen": [
+      1283,
+      497,
+      1710,
+      1052
+     ],
+     "fark": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "manifest_sha256": "a7fc81a989839609bb7ed6265027367db2c9d605fef371a5668967b8c0ab3d4c",
+   "canli": {
+    "dosya": "r6_8980348524.jpg",
+    "cdn_boyut": [
+     3000,
+     2250
+    ],
+    "yumusak_p999": 38.0,
+    "yumusak_max": 97,
+    "gecti": false,
+    "bilgi_tam_p999": 90.0,
+    "bilgi_tam_max": 255
+   }
+  }
+ },
+ "kaynak_dogrulama": {},
+ "canli_sira": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "sadece": [
+  "W06_GENEL"
+ ],
+ "hata": [
+  "islenecek dosya kalmadi (canli eslesme): AQUARIUS_ARIES_W06_GENEL.jpg: canli r6 yumusak p99.9 38.0 max 97"
+ ],
+ "islenmeyen": [
+  "AQUARIUS_ARIES_W06_GENEL.jpg: canli r6 yumusak p99.9 38.0 max 97"
+ ],
+ "durum": "DUR"
+}

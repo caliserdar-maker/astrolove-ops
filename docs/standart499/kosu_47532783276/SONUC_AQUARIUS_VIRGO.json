@@ -1,0 +1,28 @@
+{
+ "cift": "AQUARIUS_VIRGO",
+ "mod": "uret",
+ "durum": "FAIL",
+ "neden": "DUR hazirla: islenecek dosya kalmadi (canli eslesme): AQUARIUS_VIRGO_W06_GENEL.jpg: canli r6 yumusak p99.9 41.0 max 98",
+ "islenmeyen": [
+  "AQUARIUS_VIRGO_W06_GENEL.jpg: canli r6 yumusak p99.9 41.0 max 98"
+ ],
+ "hazirla_hata": [
+  "islenecek dosya kalmadi (canli eslesme): AQUARIUS_VIRGO_W06_GENEL.jpg: canli r6 yumusak p99.9 41.0 max 98"
+ ],
+ "sadece": [
+  "W06_GENEL"
+ ],
+ "canli_p999_max": null,
+ "canli_olcum": {
+  "AQUARIUS_VIRGO_W06_GENEL.jpg": [
+   41.0,
+   98,
+   95.0,
+   255
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261205_072037",
+ "metin_hata": null,
+ "cikti_hata": null
+}

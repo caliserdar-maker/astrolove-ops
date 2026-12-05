@@ -1,0 +1,28 @@
+{
+ "cift": "AQUARIUS_ARIES",
+ "mod": "uret",
+ "durum": "FAIL",
+ "neden": "DUR hazirla: islenecek dosya kalmadi (canli eslesme): AQUARIUS_ARIES_W06_GENEL.jpg: canli r6 yumusak p99.9 38.0 max 97",
+ "islenmeyen": [
+  "AQUARIUS_ARIES_W06_GENEL.jpg: canli r6 yumusak p99.9 38.0 max 97"
+ ],
+ "hazirla_hata": [
+  "islenecek dosya kalmadi (canli eslesme): AQUARIUS_ARIES_W06_GENEL.jpg: canli r6 yumusak p99.9 38.0 max 97"
+ ],
+ "sadece": [
+  "W06_GENEL"
+ ],
+ "canli_p999_max": null,
+ "canli_olcum": {
+  "AQUARIUS_ARIES_W06_GENEL.jpg": [
+   38.0,
+   97,
+   90.0,
+   255
+  ]
+ },
+ "ci_damga": "20261030_190059",
+ "yedek_damga": "20261205_072037",
+ "metin_hata": null,
+ "cikti_hata": null
+}

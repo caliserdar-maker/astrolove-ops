@@ -1,0 +1,765 @@
+{
+ "degismeyen_tol": 8,
+ "degismeyen_ust": {
+  "halka": 0.02,
+  "sembol": 0.05,
+  "burc": 0.06,
+  "isimler": 0.03,
+  "mesaj": 0.02,
+  "tum": 0.04
+ },
+ "dosyalar": {
+  "AQUARIUS_CAPRICORN_W06_GENEL.jpg": [
+   {
+    "halka": {
+     "cikti": [
+      38.0,
+      74.12,
+      73.73
+     ],
+     "eski": [
+      40.0,
+      33.73,
+      73.33
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       69.8,
+       67.06
+      ],
+      [
+       38.0,
+       75.69,
+       73.33
+      ],
+      [
+       38.0,
+       81.57,
+       81.18
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.001,
+     "ref_aralikta": true
+    },
+    "sembol": {
+     "cikti": [
+      38.0,
+      78.43,
+      88.63
+     ],
+     "eski": [
+      38.0,
+      70.2,
+      89.41
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       74.51,
+       79.61
+      ],
+      [
+       38.0,
+       79.22,
+       85.88
+      ],
+      [
+       40.0,
+       89.02,
+       91.76
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0077,
+     "ref_aralikta": true
+    },
+    "burc": {
+     "cikti": [
+      38.0,
+      74.9,
+      89.02
+     ],
+     "eski": [
+      40.0,
+      62.75,
+      86.27
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       71.37,
+       78.43
+      ],
+      [
+       38.0,
+       77.65,
+       87.06
+      ],
+      [
+       40.0,
+       84.31,
+       98.24
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0212,
+     "ref_aralikta": true
+    },
+    "isimler": {
+     "cikti": [
+      38.0,
+      81.18,
+      79.22
+     ],
+     "eski": [
+      40.0,
+      54.12,
+      82.75
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       80.39,
+       78.04
+      ],
+      [
+       38.0,
+       80.78,
+       79.22
+      ],
+      [
+       38.0,
+       81.57,
+       81.18
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.001,
+     "ref_aralikta": true
+    },
+    "mesaj": {
+     "cikti": [
+      40.0,
+      79.22,
+      73.73
+     ],
+     "eski": [
+      38.0,
+      49.41,
+      72.75
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       40.0,
+       78.04,
+       73.33
+      ],
+      [
+       40.0,
+       78.82,
+       74.12
+      ],
+      [
+       40.0,
+       79.61,
+       76.08
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0036,
+     "ref_aralikta": true
+    },
+    "diger": {
+     "cikti": [
+      38.0,
+      81.18,
+      82.35
+     ],
+     "eski": [
+      38.0,
+      70.98,
+      80.39
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       36.0,
+       70.98,
+       75.29
+      ],
+      [
+       38.0,
+       78.62,
+       84.12
+      ],
+      [
+       40.0,
+       87.06,
+       89.8
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.018,
+     "ref_aralikta": true
+    },
+    "tum": {
+     "cikti": [
+      38.0,
+      79.22,
+      85.1
+     ],
+     "eski": [
+      38.0,
+      67.06,
+      86.27
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       74.12,
+       78.82
+      ],
+      [
+       38.0,
+       79.22,
+       83.92
+      ],
+      [
+       40.0,
+       85.88,
+       89.02
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0078,
+     "ref_aralikta": true
+    }
+   },
+   {
+    "halka": {
+     "cikti": [
+      38.0,
+      74.9,
+      70.98
+     ],
+     "eski": [
+      40.0,
+      34.12,
+      73.33
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       70.2,
+       64.31
+      ],
+      [
+       38.0,
+       76.47,
+       70.59
+      ],
+      [
+       40.0,
+       81.96,
+       78.82
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0017,
+     "ref_aralikta": true
+    },
+    "sembol": {
+     "cikti": [
+      38.0,
+      78.43,
+      88.24
+     ],
+     "eski": [
+      38.0,
+      69.8,
+      89.02
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       74.12,
+       79.61
+      ],
+      [
+       38.0,
+       79.22,
+       85.69
+      ],
+      [
+       40.0,
+       89.02,
+       91.37
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0077,
+     "ref_aralikta": true
+    },
+    "burc": {
+     "cikti": [
+      38.0,
+      76.47,
+      85.49
+     ],
+     "eski": [
+      40.0,
+      63.14,
+      85.88
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       70.98,
+       76.47
+      ],
+      [
+       38.0,
+       78.24,
+       85.88
+      ],
+      [
+       40.0,
+       85.1,
+       97.84
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0207,
+     "ref_aralikta": true
+    },
+    "isimler": {
+     "cikti": [
+      38.0,
+      80.78,
+      77.65
+     ],
+     "eski": [
+      38.0,
+      55.29,
+      78.04
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       80.78,
+       75.49
+      ],
+      [
+       38.0,
+       81.18,
+       77.35
+      ],
+      [
+       38.0,
+       81.57,
+       80.0
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0,
+     "ref_aralikta": true
+    },
+    "mesaj": {
+     "cikti": [
+      40.0,
+      79.61,
+      73.33
+     ],
+     "eski": [
+      38.0,
+      47.84,
+      75.69
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       40.0,
+       78.82,
+       71.76
+      ],
+      [
+       40.0,
+       79.22,
+       72.94
+      ],
+      [
+       40.0,
+       80.0,
+       74.51
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0008,
+     "ref_aralikta": true
+    },
+    "diger": {
+     "cikti": [
+      38.0,
+      81.57,
+      81.96
+     ],
+     "eski": [
+      38.0,
+      70.59,
+      80.59
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       36.0,
+       70.98,
+       78.82
+      ],
+      [
+       38.0,
+       78.72,
+       86.17
+      ],
+      [
+       40.0,
+       87.06,
+       97.65
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0091,
+     "ref_aralikta": true
+    },
+    "tum": {
+     "cikti": [
+      38.0,
+      79.22,
+      84.71
+     ],
+     "eski": [
+      38.0,
+      66.27,
+      86.27
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       73.73,
+       78.43
+      ],
+      [
+       38.0,
+       79.22,
+       83.53
+      ],
+      [
+       40.0,
+       85.88,
+       88.63
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0059,
+     "ref_aralikta": true
+    }
+   },
+   {
+    "halka": {
+     "cikti": [
+      38.0,
+      62.35,
+      87.45
+     ],
+     "eski": null,
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       59.02,
+       81.57
+      ],
+      [
+       38.0,
+       64.31,
+       86.27
+      ],
+      [
+       40.0,
+       69.02,
+       92.16
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0016,
+     "ref_aralikta": true
+    },
+    "sembol": {
+     "cikti": [
+      38.0,
+      78.04,
+      88.63
+     ],
+     "eski": [
+      38.0,
+      61.96,
+      85.1
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       73.73,
+       80.39
+      ],
+      [
+       38.0,
+       78.82,
+       85.88
+      ],
+      [
+       40.0,
+       88.24,
+       91.76
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0089,
+     "ref_aralikta": true
+    },
+    "burc": {
+     "cikti": [
+      38.0,
+      73.73,
+      89.41
+     ],
+     "eski": [
+      42.0,
+      39.22,
+      80.78
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       36.0,
+       70.2,
+       81.18
+      ],
+      [
+       38.0,
+       76.47,
+       88.44
+      ],
+      [
+       40.0,
+       82.75,
+       98.43
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0099,
+     "ref_aralikta": true
+    },
+    "isimler": {
+     "cikti": [
+      38.0,
+      78.82,
+      83.92
+     ],
+     "eski": [
+      42.0,
+      34.12,
+      79.61
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       78.04,
+       82.35
+      ],
+      [
+       38.0,
+       78.82,
+       83.53
+      ],
+      [
+       38.0,
+       80.0,
+       84.31
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0045,
+     "ref_aralikta": true
+    },
+    "mesaj": {
+     "cikti": [
+      40.0,
+      75.69,
+      81.96
+     ],
+     "eski": [
+      52.0,
+      24.71,
+      82.35
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       74.9,
+       81.57
+      ],
+      [
+       38.0,
+       75.69,
+       81.96
+      ],
+      [
+       40.0,
+       77.25,
+       82.35
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0085,
+     "ref_aralikta": true
+    },
+    "diger": {
+     "cikti": [
+      38.0,
+      81.18,
+      81.96
+     ],
+     "eski": [
+      40.0,
+      60.0,
+      75.49
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       36.0,
+       69.41,
+       66.67
+      ],
+      [
+       38.0,
+       77.16,
+       86.57
+      ],
+      [
+       40.0,
+       86.27,
+       95.29
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0115,
+     "ref_aralikta": true
+    },
+    "tum": {
+     "cikti": [
+      38.0,
+      78.43,
+      86.27
+     ],
+     "eski": [
+      40.0,
+      56.86,
+      81.96
+     ],
+     "yeni_ref_min_ort_max": [
+      [
+       38.0,
+       73.33,
+       80.0
+      ],
+      [
+       38.0,
+       78.82,
+       84.71
+      ],
+      [
+       40.0,
+       83.92,
+       89.8
+      ]
+     ],
+     "ref_n": 70,
+     "degismeyen": 0.0078,
+     "ref_aralikta": true
+    }
+   }
+  ]
+ },
+ "referans": {
+  "AQUARIUS_CAPRICORN_W06_GENEL.jpg": [
+   "AQUARIUS_AQUARIUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "AQUARIUS_ARIES_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "AQUARIUS_CANCER_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "AQUARIUS_GEMINI_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "AQUARIUS_LEO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "AQUARIUS_LIBRA_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "AQUARIUS_PISCES_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "AQUARIUS_SCORPIO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "AQUARIUS_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "AQUARIUS_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "ARIES_ARIES_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "ARIES_CANCER_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "ARIES_CAPRICORN_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "ARIES_GEMINI_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "ARIES_LEO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "ARIES_PISCES_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "ARIES_SAGITTARIUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "ARIES_SCORPIO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "ARIES_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "ARIES_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CANCER_CANCER_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CANCER_CAPRICORN_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CANCER_GEMINI_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CANCER_LEO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CANCER_LIBRA_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CANCER_PISCES_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CANCER_SAGITTARIUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CANCER_SCORPIO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CANCER_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CANCER_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CAPRICORN_GEMINI_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CAPRICORN_LEO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CAPRICORN_LIBRA_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CAPRICORN_PISCES_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CAPRICORN_SCORPIO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CAPRICORN_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "CAPRICORN_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "GEMINI_GEMINI_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "GEMINI_LEO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "GEMINI_LIBRA_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "GEMINI_PISCES_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "GEMINI_SAGITTARIUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "GEMINI_SCORPIO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "GEMINI_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "GEMINI_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LEO_LEO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LEO_LIBRA_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LEO_PISCES_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LEO_SAGITTARIUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LEO_SCORPIO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LEO_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LEO_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LIBRA_LIBRA_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LIBRA_PISCES_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LIBRA_SAGITTARIUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LIBRA_SCORPIO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "LIBRA_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "PISCES_PISCES_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "PISCES_SAGITTARIUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "PISCES_SCORPIO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "PISCES_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "PISCES_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "SAGITTARIUS_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "SAGITTARIUS_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "SCORPIO_SCORPIO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "SCORPIO_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "SCORPIO_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "TAURUS_TAURUS_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "TAURUS_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg",
+   "VIRGO_VIRGO_W06_GENEL_YENI_TUM_ALTIN.jpg"
+  ]
+ },
+ "hata": [],
+ "durum": "PASS"
+}
