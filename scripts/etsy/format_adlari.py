@@ -13,7 +13,11 @@ SIPARIS HATTI KAPISI (Merkez plani KARARLAR_20261205_21 sira 1-2): yazimdan once
   scripts/siparis_onizle/siparis_v2_on_denetim.py (tek kaynak, PR #88): BASKI, DIJITAL ve FORMATLAR (str demeti ya da BASKI + DIJITAL
       toplam ifadesi); kesit_olcum.py: FORMATLAR / BASKI_FORMATLAR / DIJITAL_FORMATLAR (yerel demet ya da on_denetim'den `import ... as`);
       siparis_v2_girdi.py: FORMATLAR baglanmissa (format_bilinen) ayni adlari icermeli; format_bilinen kullanip FORMATLAR baglamamak FAIL.
-      Ad cozumu ast ile (bilinen uc modul arasinda import izlenir); her ad dosyada TEK kez baglanmali (ic blok / ikinci atama FAIL).
+      Ad cozumu ast ile (bilinen uc modul arasinda import izlenir); her ad dosyada TEK kez baglanmali (ic blok / ikinci atama FAIL;
+      islev ici yerel degisken sayilmaz, `global` ile baglanan sayilir; goreli import FAIL).
+      DAVRANIS (son tur O-1): main'in siparis_v2_on_denetim.py'si (yalniz standart kutuphane) ag kapali ayri bir surecte (-I) yuklenir;
+      her ad icin denetle(MOD=siparis_v2, MIDNIGHT_BLUE) "" donmeli, baski adlari PURE_WHITE ile de gecmeli, dijital adlari PURE_WHITE ile
+      reddedilmeli; renk_format_izinli ayni. Liste dogru ama islev sabit eski listeyle denetliyorsa FAIL.
       Baski adlari ("Printed, Your Names", "Personalized Print") baski listesinde + FORMATLAR'da; dijital adlari ("Digital, Your Names",
       "Personalized Digital", "Digital, No Names") dijital listesinde + FORMATLAR'da;
   .github/workflows/siparis-yardimci.yml: tek `case "$FMT" in` satiri; baski adlari TT=baski, dijital adlari TT=dijital dalinda; bir ad
@@ -64,6 +68,7 @@ import json
 import os
 import re
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -118,7 +123,9 @@ def esleme_oku(yol=None):
 
 def aciklama_donustur(d, sat, cum):
     """-> (yeni metin (varlik cozulmus), baglam [(satir no, islem, metin)], hatalar, degisen satir sayisi)."""
-    dn = html.unescape(str(d or "")).replace("\r\n", "\n")
+    if "\r" in str(d or ""):
+        return None, [], ["aciklamada CR (\\r) satir sonu: donusum satir sonlarini degistirirdi (Merkez karari gerekir)"], 0
+    dn = html.unescape(str(d or ""))
     out, baglam, h, n = [], [], [], 0
     for i, satir in enumerate(dn.split("\n"), 1):
         if not GENIS.search(satir):
@@ -155,10 +162,24 @@ GENIS = re.compile(r"personali[sz]ed(?:[\s_/-]|&nbsp;|&#160;|&#x0*a0;|\xa0|<br\s
 
 # ---------------------------------------------------------------- siparis hatti kapisi
 def _bag_sayisi(agac, ad):
-    """dosyada `ad` adini baglayan her yer (atama hedefi, del, import ... as, global atama; her derinlikte)."""
-    n = sum(1 for x in ast.walk(agac) if isinstance(x, ast.Name) and x.id == ad and isinstance(x.ctx, (ast.Store, ast.Del)))
-    n += sum(1 for x in ast.walk(agac) if isinstance(x, (ast.Import, ast.ImportFrom))
-             for al in x.names if (al.asname or al.name.split(".")[0]) == ad)
+    """modul adini baglayan her yer: modul duzeyi (if / try / for / with bloklari dahil) atama, del, import ... as, `import *`;
+    islev / sinif icinde yalniz `global ad` bildirilmisse sayilir (yerel degisken sayilmaz)."""
+    n = 0
+
+    def gez(dugum, kuresel):
+        nonlocal n
+        for x in ast.iter_child_nodes(dugum):
+            if isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+                g = any(isinstance(y, ast.Global) and ad in y.names for y in ast.walk(x))
+                gez(x, g)
+                continue
+            if kuresel:
+                if isinstance(x, ast.Name) and x.id == ad and isinstance(x.ctx, (ast.Store, ast.Del)):
+                    n += 1
+                if isinstance(x, (ast.Import, ast.ImportFrom)):
+                    n += sum(1 for al in x.names if (al.asname or al.name.split(".")[0]) == ad or al.name == "*")
+            gez(x, kuresel)
+    gez(agac, True)
     return n
 
 
@@ -178,6 +199,9 @@ def coz(kok, modul, ad, iz=()):
     for n in agac.body:
         if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == ad for t in n.targets):
             return _deger(kok, modul, n.value, iz + ((modul, ad),))
+        if isinstance(n, ast.ImportFrom) and n.level:
+            if any((al.asname or al.name) == ad for al in n.names):
+                return None, f"{yol}: {ad} goreli import ile (desteklenmez)"
         if isinstance(n, ast.ImportFrom) and n.level == 0:
             for al in n.names:
                 if (al.asname or al.name) == ad:
@@ -259,6 +283,51 @@ def fiyat_kapisi(dizin, ilanlar):
     return e
 
 
+_DAVRANIS = r"""
+import json, socket, sys
+def _yok(*a, **k):
+    raise OSError("ag kapali (format_adlari davranis kapisi)")
+socket.socket.connect = _yok; socket.create_connection = _yok; socket.getaddrinfo = _yok
+sys.path.insert(0, sys.argv[1])
+import siparis_v2_on_denetim as O
+out = {}
+for ad in json.loads(sys.argv[2]):
+    r = {}
+    for rk in ("MIDNIGHT_BLUE", "PURE_WHITE"):
+        e = dict(MOD="siparis_v2", RK=rk, FMT=ad, CO="ARIES_LEO:8x10", ID_="", GH="", SEN="", KUS="")
+        r[rk] = O.denetle(e, "1234567890")
+        r["izin_" + rk] = bool(O.renk_format_izinli(rk, ad))
+    out[ad] = r
+print(json.dumps(out))
+"""
+
+
+def davranis_kapisi(kok):
+    """main'in on_denetim islevleri her adla (ag kapali alt surec). -> eksikler."""
+    yol = Path(kok) / HAT_MODUL["siparis_v2_on_denetim"]
+    if not yol.is_file():
+        return [f"{HAT_MODUL['siparis_v2_on_denetim']}: yok (davranis denetlenemedi)"]
+    try:
+        p = subprocess.run([sys.executable, "-I", "-c", _DAVRANIS, str(yol.parent), json.dumps(list(HAT_ISTER))],
+                           capture_output=True, text=True, timeout=60)
+        S = json.loads(p.stdout) if p.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError) as x:
+        return [f"on_denetim davranis kosusu hatasi: {str(x)[:100]}"]
+    if S is None:
+        return [f"on_denetim davranis kosusu basarisiz: {p.stderr.strip()[-160:]}"]
+    e = []
+    for ad, tt in HAT_ISTER.items():
+        r = S.get(ad) or {}
+        if r.get("MIDNIGHT_BLUE") != "":
+            e.append(f"on_denetim.denetle '{ad}' MIDNIGHT_BLUE reddediyor: {r.get('MIDNIGHT_BLUE')}")
+        if not r.get("izin_MIDNIGHT_BLUE"):
+            e.append(f"on_denetim.renk_format_izinli MIDNIGHT_BLUE '{ad}' reddediyor")
+        pw_bek = tt == "baski"
+        if (r.get("PURE_WHITE") == "") != pw_bek or bool(r.get("izin_PURE_WHITE")) != pw_bek:
+            e.append(f"on_denetim PURE_WHITE '{ad}': {'kabul' if r.get('PURE_WHITE') == '' else 'ret'} ({'kabul' if pw_bek else 'ret'} bekleniyordu)")
+    return e
+
+
 def hat_kapisi(kok):
     """-> eksikler listesi (bos = siparis hatti yeni ve eski adlari kabul ediyor)."""
     if not kok:
@@ -286,6 +355,7 @@ def hat_kapisi(kok):
         for isim, tt in HAT_ISTER.items():
             if grup in ("tum", tt) and isim not in deger:
                 e.append(f"{HAT_MODUL[modul]}: {ad} '{isim}' icermiyor")
+    e += davranis_kapisi(kok)
     dal = _case_dallari(y)
     if dal is None:
         e.append(f"{HAT_YML}: tek 'case \"$FMT\" in' satiri yok")
@@ -354,7 +424,8 @@ def metin_kapisi_ad(L, ru, pers=None, esleme=None):
     d = str(L.get("description") or "")
     sat, cum = esleme or esleme_oku()
     yeni, baglam, h, n = aciklama_donustur(d, sat, cum)
-    dn = html.unescape(d).replace("\r\n", "\n")
+    dn = html.unescape(d)
+    yeni = dn if yeni is None else yeni
     say = {eski: len(ad_re(eski).findall(dn)) for eski in ESLEME}
     say["degisen_satir"] = n
     alanlar = {"baslik": L.get("title"), "etiket": " | ".join(L.get("tags") or []),

@@ -33,11 +33,41 @@ KAYNAK_PY = KOK / "scripts" / "etsy" / "format_adlari.py"
 SONUC = []
 YENI_PD, YENI_PP = "Digital, Your Names", "Printed, Your Names"
 ESL = json.loads((KOK / "data" / "pod" / "format_adlari_aciklama_esleme.json").read_text(encoding="utf-8"))
-S8, S11, S48, S51 = (k_ for k_ in ESL["satir"] if k_.startswith(("1. Format", "4. Personalization", "Digital files", "What is the")))
-S56 = "A keepsake made for Virgo and Virgo couples. Short on time? Choose a digital file. " + next(iter(ESL["cumle"]))
-ACIK_HAM = "\n".join([S8, S11, S48.replace("'", "&#39;"), S51.replace('"', "&quot;"), S56, "", T.BEYAN + "."])   # GET bicimi (varlikli)
-ACIK_SONRA = "\n".join([ESL["satir"][S8], ESL["satir"][S11], S48, ESL["satir"][S51],
-                        S56.replace(next(iter(ESL["cumle"])), next(iter(ESL["cumle"].values()))), "", T.BEYAN + "."])
+# OLCULEN canli satirlar (eslemeden BAGIMSIZ sabitler; kaynak: ilan 4570227104 / 4570226386 KURU_ONCE.json, 5 Ara; GET bicimi, varlikli)
+S8 = "1. Format: choose Digital, No Names, Personalized Digital or Personalized Print."
+S11 = ("4. Personalization: for Personalized Digital and Personalized Print, type the two names and your message. For Digital, No Names, "
+       "leave it blank; any names or message you type will not be used. If you leave it blank on a personalized order, we will message you to ask.")
+S15 = ("For Personalized Digital and Personalized Print, we send you a preview via Etsy Messages within 12 hours of your order. After you "
+       "approve it, we email your file within 12 hours or start making your print. Digital, No Names has no preview.")
+S21 = ("- Personalized Digital: we send a preview via Etsy Messages within 12 hours. After you approve, your file is emailed to you within "
+       "12 hours. We check every personalization by hand before sending")
+S37 = "- Personalized Print: made to order, printed and shipped within 7 business days after you approve your preview. Digital files are not shipped."
+S48 = ("Digital files (all digital options) can&#39;t be refunded once sent. Personalized prints can&#39;t be returned or exchanged. If your "
+       "print arrives damaged, send us a photo within 7 days and we&#39;ll replace it at no cost.")
+S51 = ("What is the difference between Digital, No Names and Personalized Digital? Digital, No Names shows the two sign names and our message "
+       "&quot;Two Signs, One Story&quot;. Personalized Digital shows your two names and your own message, and you approve a preview first.")
+S56 = ("A keepsake made for Virgo and Virgo couples. Short on time? Choose a digital file. Nothing to ship: Digital, No Names arrives within "
+       "12 hours of your order, and Personalized Digital within 12 hours of your approval.")
+S1 = ("Personalized Virgo and Virgo couple wall art with your two names and your own short message. Prefer it without names? Choose Digital, "
+      "No Names: the two sign names and our message &quot;Two Signs, One Story&quot;, as a digital file only.")
+ACIK_HAM = "\n".join([S1, S8, S11, S15, S21, S37, S48, S51, S56, "", T.BEYAN + "."])
+# BEKLENEN sonuc (elle yazildi; esleme dosyasindaki metin degisirse bu test FAIL verir, gozden gecirilsin)
+ACIK_SONRA = "\n".join([
+    S1.replace("&quot;", '"'),
+    "1. Format: choose one of three options: Digital, No Names / Digital, Your Names / Printed, Your Names.",
+    '4. Personalization: for "Digital, Your Names" and "Printed, Your Names", type the two names and your message. For "Digital, No Names", '
+    "leave it blank; any names or message you type will not be used. If you leave it blank on a personalized order, we will message you to ask.",
+    'For "Digital, Your Names" and "Printed, Your Names", we send you a preview via Etsy Messages within 12 hours of your order. After you '
+    "approve it, we email your file within 12 hours or start making your print. Digital, No Names has no preview.",
+    "- Digital, Your Names: we send a preview via Etsy Messages within 12 hours. After you approve, your file is emailed to you within "
+    "12 hours. We check every personalization by hand before sending",
+    "- Printed, Your Names: made to order, printed and shipped within 7 business days after you approve your preview. Digital files are not shipped.",
+    S48.replace("&#39;", "'"),
+    'What is the difference between "Digital, No Names" and "Digital, Your Names"? Digital, No Names shows the two sign names and our message '
+    '"Two Signs, One Story". Digital, Your Names shows your two names and your own message, and you approve a preview first.',
+    'A keepsake made for Virgo and Virgo couples. Short on time? Choose a digital file. Nothing to ship: "Digital, No Names" arrives within '
+    '12 hours of your order, and "Digital, Your Names" within 12 hours of your approval.',
+    "", T.BEYAN + "."])
 FMT490 = [("Personalized Print", 2490), ("Digital, No Names", 490), ("Personalized Digital", 990)]   # fiyat_490 bitmis (sira kapisi)
 F.OKUMA_BEKLE = 0
 F.URUN_N = len(T.FORMATLAR) * len(T.RENKLER) * len(T.BOYLAR)
@@ -254,8 +284,8 @@ def takim(M, rapor=True):
     # 2. siparis hatti kapisi
     X = D(M, n=1, kabul=False)
     rc, ok_, R, ist = X.kuru(kosu=110)
-    kk("kapi FAIL (gercek main dosyalari): kuru yine HAZIR, RAPOR'da 9 eksik", rc == 0 and R["sayim"] == {"HAZIR": 1}
-       and isinstance(R["siparis_hatti_kapisi"], list) and len(R["siparis_hatti_kapisi"]) == 9, (rc, R and R["siparis_hatti_kapisi"]))
+    kk("kapi FAIL (gercek main dosyalari): kuru yine HAZIR, RAPOR'da 12 eksik", rc == 0 and R["sayim"] == {"HAZIR": 1}
+       and isinstance(R["siparis_hatti_kapisi"], list) and len(R["siparis_hatti_kapisi"]) == 12, (rc, R and R["siparis_hatti_kapisi"]))
     rc, _, R, ist = X.yaz(ok_, 211, ["--tek", X.il[0]])
     kk("kapi FAIL: yazim DUR, hic Etsy istegi yok", isinstance(rc, SystemExit) and "siparis hatti" in str(rc) and not ist, (rc, ist))
     hb = T.__dict__  # noqa: F841
@@ -282,13 +312,13 @@ def takim(M, rapor=True):
     # 3. aciklama
     X = D(M, n=1, aciklama=ACIK_HAM)
     rc, ok_, R, _ = X.kuru(kosu=120)
-    kk("aciklama (gercek sablon): kuru HAZIR, 4 satir degisir, satir 48 bilerek ayni", rc == 0
-       and R["aciklama_degisim_toplam"]["degisen_satir"] == 4, (rc, R and R["ilanlar"]))
+    kk("aciklama (olculen canli satirlar): kuru HAZIR, 7 satir degisir, satir 48 bilerek ayni", rc == 0
+       and R["aciklama_degisim_toplam"]["degisen_satir"] == 7, (rc, R and R["ilanlar"]))
     ld = ok_ / "ilanlar" / X.il[0]
     bag = (ok_ / "BAGLAM.csv").read_text(encoding="utf-8").splitlines()
-    kk("kuru: ACIKLAMA_ONCE / SONRA / FARK dosyalari ve BAGLAM.csv (5 baglam: 3 satir, 1 ayni, 1 cumle)",
+    kk("kuru: ACIKLAMA_ONCE / SONRA / FARK dosyalari ve BAGLAM.csv (8 baglam: 6 satir, 1 ayni, 1 cumle)",
        (ld / "ACIKLAMA_SONRA.txt").read_text(encoding="utf-8") == ACIK_SONRA and "+1. Format: choose one of three" in (ld / "ACIKLAMA_FARK.txt").read_text(encoding="utf-8")
-       and len(bag) == 6 and sorted(x.split(",")[2] for x in bag[1:]) == ["cumle", "satir", "satir", "satir", "satir_ayni"], bag[:3])
+       and len(bag) == 9 and sorted(x.split(",")[2] for x in bag[1:]) == ["cumle"] + ["satir"] * 6 + ["satir_ayni"], bag[:3])
     rc, _, R, ist = X.yaz(ok_, 221, ["--tek", X.il[0]])
     kk("aciklama: PUT + PATCH, metin elle yazilmis eslemeyle (varliklar cozulmus)", rc == 0 and yaz_istek(ist) == ["PUT", "PATCH"]
        and X.et.ilan[X.il[0]]["description"] == ACIK_SONRA, (rc, yaz_istek(ist), X.et.ilan[X.il[0]]["description"][:90], X.log[-300:]))
@@ -385,7 +415,7 @@ def takim(M, rapor=True):
     kk("hat kapisi gercek PR #88 dosyalari (7530544: on_denetim tek kaynak, import as, BASKI + DIJITAL) -> PASS", e88 == [], e88)
     em = M.hat_kapisi(str(HAT_FIKSTUR / "main_9838964"))
     kk("hat kapisi gercek main dosyalari (9838964) -> FAIL: yeni adlar her kabul noktasinda eksik, eski adlar tam",
-       len(em) == 9 and all("Your Names" in x or "FORMATLAR 0 kez" in x for x in em) and not any("Personalized" in x for x in em), em)
+       len(em) == 12 and all("Your Names" in x or "FORMATLAR 0 kez" in x for x in em) and not any("'Personalized" in x for x in em), em)
     for ad, ayar, sonra, bek in (
         ("sira kapisi: No Names 4.99 (fiyat_490 bitmemis)", dict(formatlar=T.FORMATLAR), None, "sira kapisi"),
         ("Format degerine bagli varyasyon gorseli", dict(), lambda X: X.et.vimg[X.il[0]].append(
@@ -414,11 +444,11 @@ def takim(M, rapor=True):
     finally:
         F.URUN_N = asil_n
     kk("kuru urun sayisi URUN_N degil -> HATA", rc == 1 and "urun sayisi" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
-    X = D(M, n=1, aciklama=S51.replace('"', "&quot;") + "\n" + T.BEYAN + ".")
+    X = D(M, n=1, aciklama=S51 + "\n" + T.BEYAN + ".")
     rc, ok_, _, _ = X.kuru(kosu=402)
     rc, _, R, ist = X.yaz(ok_, 403, ["--tek", X.il[0]])
     kk("aciklamada HTML varligi (&quot;) + eslenen satir -> PASS", rc == 0 and X.et.ilan[X.il[0]]["description"]
-       == ESL["satir"][S51] + "\n" + T.BEYAN + ".", (rc, R and R["ilanlar"], X.et.ilan[X.il[0]]["description"][:60]))
+       == ACIK_SONRA.split("\n")[7] + "\n" + T.BEYAN + ".", (rc, R and R["ilanlar"], X.et.ilan[X.il[0]]["description"][:60]))
     for ad, ayar, bek in (("PUT ad basina birden cok value_id", "ad_coklu_id", "farkli value_ids"),
                           ("PATCH basligi da degistirdi", "patch_baslik", "aciklama yazimi"),
                           ("kesinti PUT sirasinda", "put_kesinti", "sinyal")):
@@ -590,6 +620,32 @@ def takim(M, rapor=True):
     X.et.inv[X.il[0]]["products"][2]["property_values"].append(copy.deepcopy(X.et.inv[X.il[0]]["products"][2]["property_values"][0]))
     rc, _, R, _ = X.kuru(kosu=550)
     kk("bir urunde iki Format degeri -> HATA", rc == 1 and "tek Format" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
+
+    # son tur ekleri: davranis kapisi, ayristirici kenarlari, CR
+    on88 = (HAT_FIKSTUR / "pr88_7530544" / "scripts/siparis_onizle/siparis_v2_on_denetim.py").read_text(encoding="utf-8")
+    k88 = (HAT_FIKSTUR / "pr88_7530544" / "scripts/siparis_onizle/kesit_olcum.py").read_text(encoding="utf-8")
+    a_pw = 'return renk == "MIDNIGHT_BLUE" or (renk == "PURE_WHITE" and fmt in BASKI)'
+    a_fmt = "    if fmt not in BASKI + DIJITAL:"
+    assert a_pw in on88 and a_fmt in on88
+    for ad, on, kesit, bek, gecmeli in (
+        ("denetle sabit eski listeyle", on88.replace(a_fmt, '    if fmt not in ("Print", "Personalized Print", "Digital File", "Digital, No Names", "Personalized Digital"):'),
+         None, "reddediyor", False),
+        ("renk_format_izinli PURE_WHITE sabit eski liste", on88.replace(a_pw, 'return renk == "MIDNIGHT_BLUE" or (renk == "PURE_WHITE" and fmt in ("Print", "Personalized Print"))'),
+         None, "PURE_WHITE", False),
+        ("renk_format_izinli PURE_WHITE dijitale de izin", on88.replace(a_pw, 'return renk in ("MIDNIGHT_BLUE", "PURE_WHITE")'), None, "PURE_WHITE", False),
+        ("kesit_olcum 'import *'", None, k88 + "\nfrom siparis_v2_on_denetim import *  # noqa\n", "kez baglaniyor", False),
+        ("on_denetim islev ici yerel BASKI degiskeni (yanlis FAIL olmamali)", on88 + "\n\ndef _yerel():\n    BASKI = 1\n    return BASKI\n", None, "", True),
+        ("on_denetim islevde global BASKI atamasi", on88 + "\n\ndef _g():\n    global BASKI\n    BASKI = ()\n", None, "kez baglaniyor", False),
+        ("kesit goreli import", None, k88.replace("from siparis_v2_on_denetim import BASKI", "from .siparis_v2_on_denetim import BASKI"), "goreli", False),
+        ("on_denetim calismiyor (sozdizimi)", on88 + "\nBOZUK = (\n", None, "", False),
+    ):
+        dd = Path(tempfile.mkdtemp(prefix="fadh_")); _DIZIN.append(dd)
+        hat_yaz(dd, True, on=on, kesit=kesit)
+        e = M.hat_kapisi(str(dd))
+        kk(f"hat kapisi {ad} -> {'PASS' if gecmeli else 'FAIL'}", (e == []) if gecmeli else (bool(e) and any(bek in x for x in e)), e)
+    X = D(M, n=1, aciklama=S8 + "\r\n" + T.BEYAN + ".")
+    rc, _, R, _ = X.kuru(kosu=560)
+    kk("aciklamada CR satir sonu -> HATA (satir sonlari degismez)", rc == 1 and "CR" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
     X = D(M, n=1)
     rc, _, R, _ = X.kuru(kosu=425)
     kk("RAPOR: size_parantez alani ve yazima_hazir", R and "size_parantez_ilan" in R and R["yazima_hazir"] is True, R and {k_: R.get(k_) for k_ in ("size_parantez_ilan", "yazima_hazir")})
@@ -630,12 +686,20 @@ MUTASYONLAR = [
     ("kalinti kapisi yok", [("        if ad_re(eski).search(yeni):\n", "        if False:\n")]),
     ("kuru fark dosyasi yazilmiyor", [('                (ilan_dir / "ACIKLAMA_SONRA.txt").write_text(sonra, encoding="utf-8")\n', "")]),
     ("BAGLAM yazilmiyor", [("            w.writerows(baglam_tum)\n", "")]),
-    ("varlik cozulmeden esleme", [('    dn = html.unescape(str(d or "")).replace("\\r\\n", "\\n")\n    out, baglam', '    dn = str(d or "").replace("\\r\\n", "\\n")\n    out, baglam')]),
+    ("varlik cozulmeden esleme", [('    dn = html.unescape(str(d or ""))\n    out, baglam', '    dn = str(d or "")\n    out, baglam')]),
     ("hat: on_denetim bakilmiyor", [('    hedef = [("siparis_v2_on_denetim", "BASKI", "baski"), ("siparis_v2_on_denetim", "DIJITAL", "dijital"),\n             ("siparis_v2_on_denetim", "FORMATLAR", "tum"), ',
                                      '    hedef = [')]),
     ("hat: import izlenmiyor", [("                    return coz(kok, n.module, al.name, iz + ((modul, ad),))\n", "                    return None, \"import\"\n")]),
     ("hat: toplam ifadesi cozulmuyor", [("    if isinstance(v, ast.BinOp) and isinstance(v.op, ast.Add):\n", "    if False:\n")]),
     ("hat: tek baglama kapisi yok", [("    if _bag_sayisi(agac, ad) != 1:\n        return None, f\"{yol}:", "    if _bag_sayisi(agac, ad) < 1:\n        return None, f\"{yol}:")]),
+    ("davranis kapisi yok", [("    e += davranis_kapisi(kok)\n", "")]),
+    ("davranis: PURE_WHITE bakilmiyor", [("        if (r.get(\"PURE_WHITE\") == \"\") != pw_bek or bool(r.get(\"izin_PURE_WHITE\")) != pw_bek:\n", "        if False:\n")]),
+    ("davranis: denetle MIDNIGHT_BLUE bakilmiyor", [('        if r.get("MIDNIGHT_BLUE") != "":\n', "        if False:\n")]),
+    ("ayristirici: import * sayilmiyor", [(' or al.name == "*")', ")")]),
+    ("ayristirici: global sayilmiyor", [("                g = any(isinstance(y, ast.Global) and ad in y.names for y in ast.walk(x))\n", "                g = False\n")]),
+    ("ayristirici: islev ici yerel sayiliyor", [("                gez(x, g)\n                continue\n", "                gez(x, True)\n                continue\n")]),
+    ("ayristirici: goreli import kapisi yok", [("        if isinstance(n, ast.ImportFrom) and n.level:\n", "        if False:\n")]),
+    ("CR kapisi yok", [('    if "\\r" in str(d or ""):\n', "    if False:\n")]),
     ("hat: girdi FORMATLAR bakilmiyor", [('        hedef.append(("siparis_v2_girdi", "FORMATLAR", "tum"))\n', "        pass\n")]),
     ("hat: eski adlar istenmiyor", [('             "Personalized Print": "baski", "Personalized Digital": "dijital", SABIT: "dijital"}', "             }")]),
     ("hat: glob / cift / TT disi dal kapisi yok", [('    elif "__glob__" in dal or "__cift__" in dal or "__komut__" in dal or "__bozuk__" in dal:\n', "    elif False:\n")]),
