@@ -14,6 +14,8 @@ import yazi_merkez as Y  # noqa: E402
 import cikti_kapi as K  # noqa: E402
 import w06_yazi_kaydir as WK  # noqa: E402
 import altin_doku as AD  # noqa: E402
+import denetim as DN  # noqa: E402
+import w06_zaten as WZ  # noqa: E402
 
 VERI = os.path.join(KOK, 'test_veri', 'w06')
 K3 = [2043, 497, 2470, 1052]
@@ -257,7 +259,82 @@ def doku_senaryo(etiket=''):
     return all(s)
 
 
-ok = senaryolar() & kapi_senaryo() & kaydir_senaryo() & doku_senaryo()
+def denetim_senaryo(etiket=''):
+    """galeri-denetim (denetim.kosu_kapilari) W06 k3 sablon yolu (Merkez 5 Ara PR #93 karari 2): kirik halkali galeri + tam halkali cikti, yazi ayni
+    yerde -> PASS; ciktida isimler satiri +-6 / +-9 px kaydirilmis -> FAIL (|fark| + 0.4 > 5.5)"""
+    s = []
+    f = 'X_Y_W06_GENEL.jpg'
+    for kay in (0, 6, -6, 9, -9):
+        with tempfile.TemporaryDirectory() as d:
+            D = __import__('pathlib').Path(d); kd = D / 'uretim' / '1_1'
+            os.makedirs(kd / 'yeni'); os.makedirs(D / 'g')
+            kart(kutu_ciz(yazi_dx=2), f, str(D / 'g'))
+            c = kutu_ciz(tam=True, yazi_dx=2)
+            if kay:
+                o = Y.olc(c)
+                c = WK.kaydir(c, o['isimler']['kutu'], kay)
+            kart(c, f.replace('.jpg', '_YENI_TUM_ALTIN.jpg'), str(kd / 'yeni'))
+            json.dump({f: KUTU}, open(kd / 'IS.json', 'w'))
+            O = {f: {'posterler': [{'halka': list(K.HALKA_REF['W06_GENEL'][j]), 'ogeler': {o_: {'IoU': 0.5} for o_ in K.OGELER}} for j in range(3)]}}
+            json.dump(O, open(kd / 'yeni' / 'OLCUM_TUM.json', 'w'))
+            ist = os.path.join(os.path.dirname(os.path.dirname(KOK)), 'data', 'galeri_yeni_altin', 'kapi_istisna.json')
+            with contextlib.redirect_stdout(io.StringIO()):
+                R = DN.kosu_kapilari(D, 'X_Y', '1_1', [f], ist, D)
+            r = R[f]; k3 = ((r.get('cikti_olcum') or {}).get('k3_isimler_yazi') or {})
+            if kay == 0:
+                s.append(bekle(f'{etiket}denetim bilinen PASS: W06 k3 sablon galeri, yazi ayni yerde', not r['cikti'] and not r['hata']
+                               and 'k3_galeri_halka' in (r.get('cikti_olcum') or {}), (r['cikti'][:2], r['hata'][:1], k3)))
+            else:
+                s.append(bekle(f'{etiket}denetim bilinen FAIL: ciktida isimler {kay:+d} px', any('k3: isimler' in h for h in r['cikti']), (k3, r['cikti'][:1])))
+    return all(s)
+
+
+def zaten_senaryo(etiket=''):
+    """w06_zaten (Merkez PR #93 karari 1): canli r6 = uretim dosyasi (q90 yeniden kodlama) -> ZATEN_YENI; canli = eski galeri -> DUR;
+    uretim k3 yazisi 9 px kaymis -> DUR; --canli-yok -> URETIM_PASS"""
+    s = []
+    YA = (215, 150, 40)
+    ken = AD.REF_EN_AZ; AD.REF_EN_AZ = 1
+    try:
+        for ad, canli, kay, cy in (('PASS', 'yeni', 0, False), ('FAIL canli eski', 'eski', 0, False), ('FAIL yazi 9 px', 'yeni', 9, False), ('PASS canli yok', None, 0, True)):
+            with tempfile.TemporaryDirectory() as d:
+                D = __import__('pathlib').Path(d); kd = D / 'uretim' / '1_1'
+                for x in (kd / 'yeni', D / 'g', D / 'canli', D / 'ref'):
+                    os.makedirs(x)
+                f = 'X_Y_W06_GENEL.jpg'; fy = f.replace('.jpg', '_YENI_TUM_ALTIN.jpg')
+                im_g = Image.new('RGB', (3000, 2250), ZEMIN); im_y = im_g.copy()
+                for j, (k, z) in enumerate(KUTU):
+                    zm = (20, 25, 45) if z == 'koyu' else ZEMIN
+                    im_g.paste(kutu_ciz(tam=(j < 2), zemin=zm, yazi_dx=2), (k[0], k[1]))
+                    c = kutu_ciz(tam=True, zemin=zm, altin=YA, yazi_dx=2)
+                    if kay and j == 2:
+                        c = WK.kaydir(c, Y.olc(c)['isimler']['kutu'], kay)
+                    im_y.paste(c, (k[0], k[1]))
+                im_g.save(D / 'g' / f, quality=95, subsampling=0); im_y.save(kd / 'yeni' / fy, quality=95, subsampling=0)
+                ref = im_y if not kay else Image.open(kd / 'yeni' / fy)
+                ref.save(D / 'ref' / 'R_R_W06_GENEL_YENI_TUM_ALTIN.jpg', quality=95, subsampling=0)
+                if kay:          # referans kaymasiz yeni kart (doku araligi icin)
+                    im_r = Image.new('RGB', (3000, 2250), ZEMIN)
+                    for j, (k, z) in enumerate(KUTU):
+                        im_r.paste(kutu_ciz(tam=True, zemin=(20, 25, 45) if z == 'koyu' else ZEMIN, altin=YA, yazi_dx=2), (k[0], k[1]))
+                    im_r.save(D / 'ref' / 'R_R_W06_GENEL_YENI_TUM_ALTIN.jpg', quality=95, subsampling=0)
+                if canli:
+                    (im_y if canli == 'yeni' else im_g).save(D / 'canli' / 'r6_123.jpg', quality=90)
+                json.dump({f: KUTU}, open(kd / 'IS.json', 'w'))
+                O = {f: {'posterler': [{'halka': list(K.HALKA_REF['W06_GENEL'][j]), 'ogeler': {o_: {'IoU': 0.5} for o_ in K.OGELER}} for j in range(3)]}}
+                json.dump(O, open(kd / 'yeni' / 'OLCUM_TUM.json', 'w'))
+                ist = os.path.join(os.path.dirname(os.path.dirname(KOK)), 'data', 'galeri_yeni_altin', 'kapi_istisna.json')
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rc = WZ.main(['--cift', 'X_Y', '--kosu', '1_1', '--dizin', d, '--ref', str(D / 'ref'), '--istisna', ist, '--rapor', str(D / 'Z.json')] + (['--canli-yok'] if cy else []))
+                Z = json.load(open(D / 'Z.json'))
+                bek = {'PASS': 'ZATEN_YENI', 'PASS canli yok': 'URETIM_PASS'}.get(ad, 'DUR')
+                s.append(bekle(f'{etiket}zaten {ad}', Z['durum'] == bek and (rc == 0) == (bek != 'DUR'), (Z['durum'], Z['hata'][:2])))
+    finally:
+        AD.REF_EN_AZ = ken
+    return all(s)
+
+
+ok = senaryolar() & kapi_senaryo() & kaydir_senaryo() & doku_senaryo() & denetim_senaryo() & zaten_senaryo()
 # MUTASYONLAR: kod / sabit bozulunca en az bir senaryo FAIL vermeli
 print('-- mutasyonlar (her biri en az bir HATA vermeli)')
 n0 = len(DURUM)
@@ -311,6 +388,28 @@ def mut_kaynak(ad, eski, yeni):
     YAK += (not r); print('MUT', 'YAKALANDI' if not r else 'KACTI', ad, flush=True)
 
 
+DN_KAYNAK = open(os.path.join(KOK, 'denetim.py')).read()
+
+
+def mut_denetim(ad, eski, yeni):
+    """denetim.py kaynak mutasyonu: bayrak kaldirilirsa denetim senaryosu FAIL vermeli"""
+    global DN, MUT, YAK
+    import types
+    assert DN_KAYNAK.count(eski) == 1, ad
+    m = types.ModuleType('denetim_mut'); m.__file__ = os.path.join(KOK, 'denetim.py')
+    exec(compile(DN_KAYNAK.replace(eski, yeni), 'denetim_mut', 'exec'), m.__dict__)
+    d0 = DN; DN = m; MUT += 1
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            r = denetim_senaryo('[D] ')
+    except Exception:
+        r = False
+    finally:
+        DN = d0
+    YAK += (not r); print('MUT', 'YAKALANDI' if not r else 'KACTI', ad, flush=True)
+
+
+mut_denetim('denetim --w06-sablon bayragi kaldirildi', "'--is', str(isp), '--w06-sablon', '--rapor', str(yg)]", "'--is', str(isp), '--rapor', str(yg)]")
 mut_kaynak('ortanca kosulu kaldirildi', "if di.max() <= W06_BANT and np.median(di) < max(3.0, 0.02 * T[2]):", "if di.max() <= W06_BANT:")
 mut_kaynak('sablon yolunda ayiklama kapali', "        k = dd < max(3.0, 0.03 * r)\n        if k.sum() < 50:\n            return None, None, None, None, dict(hata='w06 sablon: uydurma (< 50 piksel)')",
            "        k = dd < 1e9\n        if k.sum() < 50:\n            return None, None, None, None, dict(hata='w06 sablon: uydurma (< 50 piksel)')")

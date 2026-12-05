@@ -17,7 +17,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "liste | uret | kart | kart78 | tani (No Names kapi a tanisi) | olc (yazi merkezi bagimsiz goruntu olcusu; w03_kosu = olculecek kosu) | w06olc (W06 k3 sablon bandi galeri JPEG olcusu, uretim yok)", required: true, default: "liste"}
+      mod: {description: "liste | uret | kart | kart78 | tani (No Names kapi a tanisi) | olc (yazi merkezi bagimsiz goruntu olcusu; w03_kosu = olculecek kosu) | w06olc (W06 k3 sablon bandi galeri JPEG olcusu, uretim yok) | w06zaten (W06 zaten yeni salt okuma olcusu; yedek_damga zorunlu)", required: true, default: "liste"}
       ciftler: {description: "virgullu cift listesi | TUM78 | TUM77 (kart modunda kullanilmaz; kart78 da uyar)", required: true, default: "CANCER_LIBRA"}
       galeri_damga: {description: "TEMP/POSTER_GALERI_V11/<damga> (W01, W07-W10)", required: true, default: "20261029_103607"}
       kart_kosu: {description: "TEMP/POSTER_GALERI_V11/<damga>/W02_W06/<kosu> (W03, W06)", required: true, default: "40879133310"}
@@ -44,13 +44,13 @@ jobs:
         env: {MOD: "${{ inputs.mod }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", PR: "${{ inputs.paralel }}", DK: "${{ inputs.d_kosu }}", WK: "${{ inputs.w03_kosu }}", YD: "${{ inputs.yedek_damga }}", IS: "${{ inputs.isle }}"}
         run: |
           [[ "$IS" =~ ^((W03_KISISEL|W06_GENEL|W07_MB|W08_DB|W09_PW|W10_WP|W11_CI)(,(W03_KISISEL|W06_GENEL|W07_MB|W08_DB|W09_PW|W10_WP|W11_CI))*)?$ ]] || { echo "::error::isle"; exit 1; }
-          [[ "$MOD" =~ ^(liste|uret|kart|kart78|tani|olc|w06olc)$ ]] || { echo "::error::mod"; exit 1; }
+          [[ "$MOD" =~ ^(liste|uret|kart|kart78|tani|olc|w06olc|w06zaten)$ ]] || { echo "::error::mod"; exit 1; }
           if [ "$MOD" = olc ] && ! [[ "$WK" =~ ^[0-9]+(_[0-9]+)?$ ]]; then echo "::error::olc: w03_kosu = olculecek kosu <kosu>[_<deneme>]"; exit 1; fi
           [[ "$G" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::galeri_damga"; exit 1; }
           [[ "$W" =~ ^[0-9]+$ ]] || { echo "::error::kart_kosu"; exit 1; }
           [[ "$DK" =~ ^[0-9]+(_[0-9]+)?$ ]] || { echo "::error::d_kosu"; exit 1; }
           if [ -n "$WK" ] && ! [[ "$WK" =~ ^[0-9]+_[0-9]+(,[0-9]+_[0-9]+)*$ ]]; then echo "::error::w03_kosu <kosu>_<deneme>[,...]"; exit 1; fi
-          if [ "$MOD" = uret ] || [ "$MOD" = kart78 ]; then [[ "$YD" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::yedek_damga (uret / kart78 zorunlu)"; exit 1; }; fi
+          if [ "$MOD" = uret ] || [ "$MOD" = kart78 ] || [ "$MOD" = w06zaten ]; then [[ "$YD" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::yedek_damga (uret / kart78 zorunlu)"; exit 1; }; fi
           if ! [[ "$PR" =~ ^[0-9]+$ ]] || [ "$PR" -lt 1 ] || [ "$PR" -gt 20 ]; then echo "::error::paralel 1-20"; exit 1; fi
       - uses: actions/checkout@v4
       - id: p
@@ -61,7 +61,7 @@ jobs:
           tum = [r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))]
           assert len(tum) == 78 and len(set(tum)) == 78, f'pod78_ids: {len(tum)} cift'
           c = os.environ['C'].strip()
-          if os.environ['MOD'] in ('kart', 'tani', 'w06olc'): sec, et = [], os.environ['MOD']
+          if os.environ['MOD'] in ('kart', 'tani', 'w06olc', 'w06zaten'): sec, et = [], os.environ['MOD']
           elif c == 'TUM78': sec, et = tum, '78'
           elif c == 'TUM77': sec, et = [x for x in tum if x != 'CANCER_LIBRA'], '77'
           else:
@@ -827,6 +827,93 @@ jobs:
       - if: ${{ always() }}
         run: rm -rf ~/.config/rclone _w/g _w/ref _w/bf _w/bf_parlak _w/bf_q85 _w/bf_kayma
 
+  w06zaten:
+    # W06 ZATEN YENI SALT OKUMA OLCUSU (Merkez 5 Ara, PR #93 karari 1 + 3): data/galeri_yeni_altin/w06_zaten_girdi.json ciftleri icin canli r6 (verilen
+    # yedek; daha yeni okuma varsa DUR) = uretim dosyasi, kapi a-d (sablon bandi, denetim yolu), doku, yazi kaydirma (scripts/galeri_yeni_altin/w06_zaten.py)
+    # ve AQUARIUS_CAPRICORN uretim dosyasinin sha256'si (rclone hashsum --download). Uretim yok, Etsy yok. Drive yazimi yalniz
+    # OFIS/GALERI_YENI_ALTIN/W06_YENI/ZATEN_<kosu>/.
+    needs: plan
+    if: ${{ inputs.mod == 'w06zaten' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pillow==12.3.0 numpy==2.5.3 opencv-python-headless==5.0.0.93
+      - name: rclone
+        run: |
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Olc (cift basina; biri DUR ise kosu FAIL)
+        env: {G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", YD: "${{ inputs.yedek_damga }}"}
+        run: |
+          set -eo pipefail
+          [ -n "$YD" ] && [ -n "$G" ] && [ -n "$W" ] || { echo "::error::girdi bos"; exit 1; }
+          T="gdrive:ASTROLOVE/TEMP"; Y="$T/POSTER_GALERI_V11_YEDEK"; S=scripts/galeri_yeni_altin; mkdir -p _z/o _z/ref
+          for R in $(python3 -c "import csv; print(' '.join(r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))))"); do
+            rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/$R/46254432101_1/yeni/${R}_W06_GENEL_YENI_TUM_ALTIN.jpg" "_z/ref/${R}_W06_GENEL_YENI_TUM_ALTIN.jpg" 2>>_z/o/REF_HATA.txt || true
+          done
+          echo "doku ref: $(ls _z/ref | wc -l)" | tee _z/o/REF_SAYI.txt
+          YENI=$( (rclone lsf "$Y" --dirs-only || true) | sed 's#/$##' | { grep -E '^[0-9]{8}_[0-9]{6}$' || true; } | awk -v d="$YD" '$1 > d')
+          RC=0
+          for C in $(python3 -c "import json; print(' '.join(json.load(open('data/galeri_yeni_altin/w06_zaten_girdi.json'))['ciftler']))"); do
+            [ -n "$C" ] || exit 1
+            K=$(python3 -c "import json,sys; print(json.load(open('data/galeri_yeni_altin/w06_zaten_girdi.json'))['ciftler'][sys.argv[1]]['kosu'])" "$C")
+            CN=$(python3 -c "import json,sys; print(int(json.load(open('data/galeri_yeni_altin/w06_zaten_girdi.json'))['ciftler'][sys.argv[1]]['canli']))" "$C")
+            LID=$(python3 -c "import csv,sys; print(next(r['listing_id'] for r in csv.DictReader(open('data/pod/pod78_ids.csv')) if r['cift'] == sys.argv[1]))" "$C")
+            [ -n "$K" ] && [ -n "$LID" ] || { echo "::error::$C girdi"; exit 1; }
+            D="_z/$C"; mkdir -p "$D/g" "$D/canli" "$D/uretim/$K/yeni"
+            rclone copyto "$T/POSTER_GALERI_V11/$G/W02_W06/$W/${C}_W06_GENEL.jpg" "$D/g/${C}_W06_GENEL.jpg" || true
+            rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/$C/$K/IS.json" "$D/uretim/$K/IS.json" || true
+            rclone copy "gdrive:OFIS/GALERI_YENI_ALTIN/$C/$K/yeni" "$D/uretim/$K/yeni" --max-depth 1 --include "OLCUM_TUM.json" --include "${C}_W06_GENEL_YENI_TUM_ALTIN.jpg" || true
+            ARG=""
+            if [ "$CN" = 1 ]; then
+              DY=""
+              for d in $YENI; do
+                if [ -n "$( (rclone lsf "$Y/$d/${LID}_${C}" --files-only --include GALERI.json 2>/dev/null || true) | { grep -x GALERI.json || true; })" ]; then DY="$DY,$d"; fi
+              done
+              rclone copy "$Y/$YD/${LID}_${C}" "$D/canli" --max-depth 1 --include "r*_*.jpg" --include "GALERI.json" || true
+              if ! python3 $S/yedek_kapi.py --dizin "$D/canli" --damga "$YD" --daha-yeni "${DY#,}" --rapor "_z/o/YEDEK_$C.json"; then
+                echo "::error::$C yedek kapisi DUR"; RC=1; continue; fi
+            else ARG="--canli-yok"; fi
+            python3 $S/w06_zaten.py --cift "$C" --kosu "$K" --dizin "$D" --ref _z/ref --istisna data/galeri_yeni_altin/kapi_istisna.json \
+              --rapor "_z/o/ZATEN_$C.json" $ARG || RC=1
+          done
+          # galeri_api_kaynak sha256 (Merkez karari 3): AQUARIUS_CAPRICORN W06 uretim dosyasi (indirerek)
+          rclone hashsum sha256 --download "gdrive:OFIS/GALERI_YENI_ALTIN/AQUARIUS_CAPRICORN/47532783276_1/yeni" --include "AQUARIUS_CAPRICORN_W06_GENEL_YENI_TUM_ALTIN.jpg" | tee _z/o/SHA256_AQUARIUS_CAPRICORN_W06.txt
+          [ -s _z/o/SHA256_AQUARIUS_CAPRICORN_W06.txt ] || RC=1
+          sha256sum _z/AQUARIUS_CAPRICORN/uretim/47532783276_1/yeni/AQUARIUS_CAPRICORN_W06_GENEL_YENI_TUM_ALTIN.jpg | tee -a _z/o/SHA256_AQUARIUS_CAPRICORN_W06.txt || RC=1
+          stat -c '%s %n' _z/AQUARIUS_CAPRICORN/uretim/47532783276_1/yeni/AQUARIUS_CAPRICORN_W06_GENEL_YENI_TUM_ALTIN.jpg | tee -a _z/o/SHA256_AQUARIUS_CAPRICORN_W06.txt || RC=1
+          exit $RC
+      - name: Drive (OFIS/GALERI_YENI_ALTIN/W06_YENI/ZATEN_<kosu>/)
+        if: ${{ always() }}
+        run: |
+          [ -d _z/o ] || exit 0
+          rclone copy _z/o "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/ZATEN_${GITHUB_RUN_ID}" -q
+          rclone lsf "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/ZATEN_${GITHUB_RUN_ID}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: gya_w06zaten
+          path: _z/o/
+          retention-days: 7
+          if-no-files-found: ignore
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone _z
+
   kart78:
     # Serdar 29 Kas: 78 cift W02 / W03 / W05 (kart78.py cift; her cift ayri, biri DUR olsa digerleri surer) + ORTAK W04 (grup 0'da)
     needs: plan
@@ -972,7 +1059,7 @@ jobs:
 
   ozet:
     needs: [plan, is, kart, noname, kart78, tani, olc]
-    if: ${{ always() && needs.plan.result == 'success' && inputs.mod != 'w06olc' }}
+    if: ${{ always() && needs.plan.result == 'success' && inputs.mod != 'w06olc' && inputs.mod != 'w06zaten' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

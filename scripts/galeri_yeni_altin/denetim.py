@@ -1,7 +1,8 @@
 """GALERI YENI ALTIN DENETIMI (Merkez 5 Ara karar 2): kaynak listedeki (data/galeri_yeni_altin/galeri_api_kaynak.csv) her yeni altin kart
 BUGUNKU kapilarla, DEGISTIRILMEDEN, yeniden olculur. SALT OKUMA: Etsy yok, token yok; Drive yalniz okunur (yazim is akisinin ozet adiminda,
 yalniz OFIS/GALERI_YENI_ALTIN/DENETIM/). Kapi kodu ithal edilir, kopyalanmaz: cikti_kapi.py (a-d, kapi_istisna.json ile), yazi_merkez.py
-(kapi d olcusu), baslik_kapi.py (W07-W09). Esik ve tanim degismez.
+(kapi d olcusu), baslik_kapi.py (W07-W09). Esik ve tanim degismez. Galeri olcusu uretimle ayni: yazi_merkez --w06-sablon (yalniz W06_GENEL
+k3, normal yol 'halka bulunamadi' iken; cikti_kapi o kutuda |fark| + 0.4 <= 5.5; Merkez 5 Ara PR #93 karari 2).
 
 Kart basina (cift dizini D; is akisi indirir):
   D/uretim/<kosu>/yeni/<C>_<K>_YENI_TUM_ALTIN.jpg   kaynak listedeki uretim dosyasi (drive_yol)
@@ -132,7 +133,8 @@ def kosu_kapilari(D, cift, kosu, dosyalar, istisna, tmp):
     yeni, g = str(kd / 'yeni'), str(D / 'g')
     try:
         yazi_merkez.main(['--girdi', yeni, '--is', str(isp), '--ek', '_YENI_TUM_ALTIN.jpg', '--rapor', str(yc)])
-        yazi_merkez.main(['--girdi', g, '--is', str(isp), '--rapor', str(yg)])
+        # W06 k3 sablon bandi (Merkez 5 Ara, PR #93 karari 2): uretimdeki galeri olcusuyle ayni bayrak; yalniz W06_GENEL k3 normal yol 'halka bulunamadi'
+        yazi_merkez.main(['--girdi', g, '--is', str(isp), '--w06-sablon', '--rapor', str(yg)])
         cikti_kapi.main(['--olcum', str(O), '--is', str(isp), '--yazi-cikti', str(yc), '--yazi-galeri', str(yg), '--istisna', istisna, '--rapor', str(cr)])
     except (Exception, SystemExit) as e:   # noqa: BLE001 kapi betigi hatasi = kart FAIL (sessiz PASS yok)
         for f in alt:
