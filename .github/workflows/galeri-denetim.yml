@@ -1,0 +1,145 @@
+name: galeri-denetim
+# GALERI YENI ALTIN DENETIMI (Merkez 5 Ara karar 2). SALT OKUMA: ETSY YOK, token YOK, kilit YOK. Drive OKUMA (kaynak listedeki uretim
+# dosyalari + o kosularin IS / OLCUM_TUM / HAZIRLA kayitlari, V11 galeri girdileri, canli galeri yedegi, API/BITTI) ve YAZMA yalniz
+# OFIS/GALERI_YENI_ALTIN/DENETIM/<kosu>/ (DURUM.md, DENETIM.json, FAIL paftalari).
+# Canli: once galeri-v11-yedek-oku (Etsy GET, kilitli) + galeri-v11-yedek-indir; yedek_damga = o okuma. Kapilar BUGUNKU kod, degistirilmeden:
+# scripts/galeri_yeni_altin/denetim.py (cikti_kapi a-d + kapi_istisna.json, yazi_merkez, baslik_kapi). Kart basina PASS / FAIL + neden.
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      yedek_damga: {description: "canli galeri yedegi TEMP/POSTER_GALERI_V11_YEDEK/<damga> (yedek-oku + yedek-indir)", required: true}
+      ciftler: {description: "virgullu cift listesi | TUM78 (kaynak listedeki tum ciftler)", required: true, default: "TUM78"}
+      galeri_damga: {description: "TEMP/POSTER_GALERI_V11/<damga> (W07-W10 galeri girdisi; galeri-yeni-altin varsayilani)", required: true, default: "20261029_103607"}
+      kart_kosu: {description: "TEMP/POSTER_GALERI_V11/<damga>/W02_W06/<kosu> (W03, W06 galeri girdisi)", required: true, default: "40879133310"}
+defaults:
+  run:
+    shell: bash
+env:
+  KAYNAK: data/galeri_yeni_altin/galeri_api_kaynak.csv
+  CI_DAMGA: "20261030_190059"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      grup: ${{ steps.p.outputs.grup }}
+      beklenen: ${{ steps.p.outputs.beklenen }}
+    steps:
+      - name: Girdi kapisi
+        env: {YD: "${{ inputs.yedek_damga }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", C: "${{ inputs.ciftler }}"}
+        run: |
+          [[ "$YD" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::yedek_damga"; exit 1; }
+          [[ "$G" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::galeri_damga"; exit 1; }
+          [[ "$W" =~ ^[0-9]+$ ]] || { echo "::error::kart_kosu"; exit 1; }
+          [[ "$C" =~ ^(TUM78|[A-Z]+_[A-Z]+(,[A-Z]+_[A-Z]+)*)$ ]] || { echo "::error::ciftler"; exit 1; }
+      - uses: actions/checkout@v4
+      - id: p
+        env: {C: "${{ inputs.ciftler }}"}
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import csv, json, os
+          tum = sorted({r['cift'] for r in csv.DictReader(open(os.environ['KAYNAK'], encoding='utf-8', newline=''))})
+          assert len(tum) == 78, f'kaynak: {len(tum)} cift'
+          c = os.environ['C']
+          sec = tum if c == 'TUM78' else [x for x in c.split(',') if x]
+          bil = [x for x in sec if x not in tum]
+          assert sec and not bil and len(set(sec)) == len(sec), f'bilinmeyen / tekrar cift: {bil}'
+          print('grup=' + json.dumps({'g': [{'no': i, 'ciftler': ','.join(sec[i::8])} for i in range(8) if sec[i::8]]}))
+          print('beklenen=' + ','.join(sec))
+          EOF
+
+  denetle:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.plan.outputs.grup) }}
+    name: denetle g${{ matrix.g.no }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pillow==12.3.0 numpy==2.5.3 opencv-python-headless==5.0.0.93
+      - name: rclone
+        run: |
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Denetle (cift basina; Drive salt okuma)
+        env: {L: "${{ matrix.g.ciftler }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", YD: "${{ inputs.yedek_damga }}"}
+        run: bash scripts/galeri_yeni_altin/denetim_cift.sh
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: denetim_g${{ matrix.g.no }}
+          path: _o/
+          retention-days: 14
+          if-no-files-found: ignore
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone _k
+
+  ozet:
+    needs: [plan, denetle]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pillow==12.3.0 numpy==2.5.3 opencv-python-headless==5.0.0.93
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: denetim_g*
+          path: _a
+          merge-multiple: true
+      - name: Ozet
+        env: {B: "${{ needs.plan.outputs.beklenen }}", YD: "${{ inputs.yedek_damga }}"}
+        run: |
+          mkdir -p _a _s
+          RC=0
+          python3 scripts/galeri_yeni_altin/denetim.py ozet --girdi _a --rapor _s/DURUM.md --json _s/DENETIM.json --beklenen "$B" \
+            --kosu "$GITHUB_RUN_ID" --yedek "$YD" || RC=1
+          echo "$RC" > _s/RC
+          head -c 60000 _s/DURUM.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: rclone
+        run: |
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: Drive (OFIS/GALERI_YENI_ALTIN/DENETIM/<kosu>/)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"; fi; fi
+          H="gdrive:OFIS/GALERI_YENI_ALTIN/DENETIM/$GITHUB_RUN_ID"
+          rclone copy _s "$H" --exclude RC -q
+          if [ -d _a/pafta ]; then rclone copy _a/pafta "$H/pafta" -q; fi
+          rclone copy _a "$H/cift" --max-depth 1 --include "DENETIM_*.json" -q
+          echo "Drive: OFIS/GALERI_YENI_ALTIN/DENETIM/$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Sonuc
+        run: |
+          [ "$(cat _s/RC)" = 0 ] || { echo "::error::eksik cift ya da okunamayan rapor (DURUM.md)"; exit 1; }
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone
