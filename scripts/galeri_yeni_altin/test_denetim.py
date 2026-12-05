@@ -211,6 +211,8 @@ def senaryolar(M, rapor=True):
           and K['W07_MB']['sonuc'] == 'PASS', [K[x]['neden'] for x in K])
         c6 = K['W06_GENEL'].get('cikti_olcum') or {}
         t('bilinen PASS: kapi d olculdu (k1 isimler fark 0)', (c6.get('k1_isimler_yazi') or {}).get('fark') == 0.0, c6)
+        yz = K['W06_GENEL'].get('yazi') or {}
+        t('ham yazi olcusu: W06 cikti ve galeri 3 kutu, halka var', all(len(yz.get(x) or []) == 3 and all(q.get('halka') for q in yz[x]) for x in ('cikti', 'galeri')), yz)
         t('bilinen PASS: baslik olculdu (IoU >= 0.95)', (K['W07_MB'].get('baslik_olcum') or {}).get('iou', 0) >= 0.95, K['W07_MB'].get('baslik_olcum'))
         t('canli icerik: W06 ICERIK_YENI, W07 ICERIK_ESKI', K['W06_GENEL']['canli']['durum'] == 'ICERIK_YENI'
           and K['W07_MB']['canli']['durum'] == 'ICERIK_ESKI', [K[x]['canli'] for x in K])

@@ -107,7 +107,7 @@ def canli_dosya(dz, rank, iid):
 def kosu_kapilari(D, cift, kosu, dosyalar, istisna, tmp):
     """bir uretim kosusunun kartlari icin cikti_kapi + baslik_kapi. -> {dosya: {'cikti': [...], 'istisna': [...], 'baslik': [...], 'hata': [...]}}"""
     kd = D / 'uretim' / kosu
-    sonuc = {f: dict(cikti=[], istisna=[], baslik=[], hata=[], cikti_olcum=None, baslik_olcum=None) for f in dosyalar}
+    sonuc = {f: dict(cikti=[], istisna=[], baslik=[], hata=[], cikti_olcum=None, baslik_olcum=None, yazi=None) for f in dosyalar}
     IS, O = jload(kd / 'IS.json'), kd / 'yeni' / 'OLCUM_TUM.json'
     eksik = [a for a, v in (('IS.json', IS is not None), ('OLCUM_TUM.json', O.is_file())) if not v]
     if eksik:
@@ -127,10 +127,12 @@ def kosu_kapilari(D, cift, kosu, dosyalar, istisna, tmp):
     yazi_merkez.main(['--girdi', g, '--is', str(isp), '--rapor', str(yg)])
     cikti_kapi.main(['--olcum', str(O), '--is', str(isp), '--yazi-cikti', str(yc), '--yazi-galeri', str(yg), '--istisna', istisna, '--rapor', str(cr)])
     C = jload(cr) or {}
+    YC, YG = jload(yc) or {}, jload(yg) or {}
     for f in alt:
         sonuc[f]['cikti'] = [h for h in C.get('hata', []) if h.startswith(f + ':') or h.startswith(f + ' ')]
         sonuc[f]['istisna'] = [h for h in C.get('istisna_fail', []) if h.startswith(f + ':') or h.startswith(f + ' ')]
         sonuc[f]['cikti_olcum'] = (C.get('dosyalar') or {}).get(f)
+        sonuc[f]['yazi'] = dict(cikti=YC.get(f), galeri=YG.get(f))   # ham yazi_merkez olcusu (halka, merkez; bilgi)
     if C.get('durum') not in ('PASS', 'PASS_ISTISNA', 'DUR'):
         for f in alt:
             sonuc[f]['hata'].append('cikti_kapi raporu okunamadi')
@@ -252,7 +254,7 @@ def denetle(a):
                     continue
                 r = res[k['dosya']]
                 k['neden'] += r['hata'] + r['cikti'] + r['baslik']
-                k.update(istisna=r['istisna'], cikti_olcum=r['cikti_olcum'], baslik_olcum=r['baslik_olcum'])
+                k.update(istisna=r['istisna'], cikti_olcum=r['cikti_olcum'], baslik_olcum=r['baslik_olcum'], yazi=r['yazi'])
     dizi = {kk: kucuk(p) for kk, (x, k, p, g) in kart.items() if p is not None}
     for kk, (x, k, p, g) in sorted(kart.items(), key=lambda t: int(t[1][0]['rank'])):
         k['canli'] = canli_durum(D, x, cift, bitti, canli_g, p, g, dizi, a.yedek) if p is not None else dict(durum='YOK', neden='uretim dosyasi yok')
