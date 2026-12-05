@@ -132,13 +132,29 @@ def teslim_dosyalari(liste, olcu, t0):
     return out
 
 
+def eski_teslim_tamam(o, dosyalar, olcu, t0):
+    """Eski yol (siparis-dijital TEK JPG): OZET.json'daki dosya adi (tek_jpg.dosya) ve boyutu (tek_jpg.g.mb = bayt / 1e6, 2 hane) Drive'daki
+    dosyayla eslesmeli; ad AstroLoveArt_*_<OLCU>.jpg olmali. siparis-dijital md5 / sha YAZMAZ (eslestirme ad + boyut; md5 icin siparis-dijital
+    degisikligi gerekir). -> (tamam_mi, bekleme sebebi)."""
+    t = o.get("tek_jpg") or {}
+    ad, mb = str(t.get("dosya") or ""), (t.get("g") or {}).get("mb")
+    if not ad or not fnmatch.fnmatch(ad, f"AstroLoveArt_*_{olcu}.jpg") or not isinstance(mb, (int, float)):
+        return False, "OZET'te teslim dosyasi adi / boyutu yok"
+    f = next((x for x in dosyalar if x.get("Name") == ad and not x.get("IsDir") and zaman(x.get("ModTime")) >= t0 - 5), None)
+    if not f:
+        return False, "teslim dosyasi Drive'da yok"
+    if abs(int(f.get("Size") or 0) / 1e6 - float(mb)) > 0.006:
+        return False, "teslim dosyasi boyutu OZET ile eslesmiyor"
+    return True, ""
+
+
 def bekle(e):
     yol, alt, r, t0, olcu = e["YOL"], e.get("ALT", ""), e["R"], float(e["T0"]), e["OLCU"]
     benim = int(e["GITHUB_RUN_ID"])
     azami, aralik = float(e.get("AZAMI_DK") or AZAMI_DK) * 60, float(e.get("ARALIK_SN") or 45)
     kok = klasor(yol, alt, r)
     akis = IS_AKISI[yol if yol == "siparis_v2" else alt]
-    onceki, cikti_yok_say = None, 0
+    onceki, cikti_yok_say, eski_bekliyor = None, 0, ""
     while time.time() - t0 < azami:
         kid, dosyalar, gozlem = None, [], time.time()
         if yol == "siparis_v2":
@@ -157,11 +173,14 @@ def bekle(e):
             oz = [f for f in dosyalar if f.get("Name") == "OZET.json" and zaman(f.get("ModTime")) >= t0 - 5]
             if oz:
                 imza = sorted((f.get("Name"), f.get("Size")) for f in dosyalar)
-                if imza == onceki:                                 # Drive yuklemesi nesne basina atomik: iki ardisik ayni liste = yazim bitti
-                    o = oku_json(f"{kok}/OZET.json")               # (inceleme YUKSEK 3: ilgisiz kosularin bitmesi BEKLENMEZ)
-                    if isinstance(o, dict):
-                        return sonuc(e, o.get("gecti") is True, teslim_dosyalari(dosyalar, olcu, t0), None, gozlem,
-                                     "" if o.get("gecti") is True else "OZET gecti != true")
+                o = oku_json(f"{kok}/OZET.json")                   # (inceleme YUKSEK 3: ilgisiz kosularin bitmesi BEKLENMEZ)
+                if isinstance(o, dict) and imza == onceki:
+                    if o.get("gecti") is not True:
+                        return sonuc(e, False, [], None, gozlem, "OZET gecti != true")
+                    ok_, bek_ = eski_teslim_tamam(o, dosyalar, olcu, t0)   # 3. tur YUKSEK 1: OZET JPG'den once duser
+                    if ok_:
+                        return sonuc(e, True, teslim_dosyalari(dosyalar, olcu, t0), None, gozlem, "")
+                    eski_bekliyor = bek_
                 onceki = imza
         if kid:
             st, conc, yolad, bit = kosu_durumu(kid)
@@ -186,6 +205,9 @@ def bekle(e):
             else:
                 cikti_yok_say = 0
         time.sleep(aralik)
+    if eski_bekliyor:                                          # OZET PASS dedi, teslim dosyasi gorunmedi / eslesmedi: FAIL DEGIL, kontrol
+        return sonuc(e, None, [], None, time.time(), f"OZET PASS, teslim dosyasi {int(azami // 60)} dk icinde tamamlanmadi ({eski_bekliyor})",
+                     durum_ad="kontrol_et")
     return sonuc(e, None, [], None, time.time(), f"zaman asimi {int(azami // 60)} dk (uretim kosusu bitmedi; otomatik yeniden deneme YOK, Merkez)",
                  durum_ad="zaman_asimi")
 
@@ -202,7 +224,8 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None):
     drive_t = min((btime(f) or zaman(f.get("ModTime")) for f in asil), default=None) if asil else None
     son = bitis or time.time()
     linkler = " ".join(f"https://drive.google.com/file/d/{f['ID']}/view" for f in asil if f.get("ID")) if gecti else ""
-    sonuc_ad = {"belirsiz": "BELIRSIZ: Serdar degisken yazsin", "zaman_asimi": "ZAMAN ASIMI"}.get(durum_ad or "", "PASS" if gecti else "FAIL")
+    sonuc_ad = {"belirsiz": "BELIRSIZ: Serdar degisken yazsin", "zaman_asimi": "ZAMAN ASIMI",
+                "kontrol_et": "BEKLIYOR / KONTROL ET"}.get(durum_ad or "", "PASS" if gecti else "FAIL")
     kosu = f"{e['GITHUB_RUN_ID']} / {kid or '?'}"
     yol_ad = e["YOL"] if e["YOL"] in ("siparis_v2", "-") else f"siparis-giris {e.get('ALT', '')}"
     tmp = Path(e.get("RUNNER_TEMP") or "/tmp") / "bekle_csv"

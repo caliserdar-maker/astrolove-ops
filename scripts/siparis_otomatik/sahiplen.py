@@ -5,8 +5,10 @@ okunabildiyse "ilk kosu"), sonra:
   tamam + kaynak etsy          -> DUR (zaten uretildi; Serdar yeniden isterse kaynak=degisken ile)
   uretimde + baska kosu        -> o kosu GitHub'da hala aktifse ya da durumu okunamazsa DUR; bittiyse devralinir
   digerleri / yok              -> devralinir
-Devralma: durum = uretimde, kosu = bu kosu, deneme = taramanin yazdigi deneme (tetiklendi / uretimde) ya da 1. Yazilamazsa DUR.
-GITHUB_ENV'e DENEME yazilir. Deger basmaz (iz opak). Kullanim: sahiplen.py KAYNAK IZ   (cikis 0 devralindi, 1 DUR)"""
+Devralma: durum = uretimde, kosu = bu kosu, deneme = taramanin yazdigi deneme (tetiklendi / uretimde) ya da 1; atomik: yaz, bekle, geri oku
+(kazanan tek; ayni adli iki dosya = DUR). Ek: is akisi duzeyinde siparis basina concurrency grubu (siparis-otomatik.yml iz isi).
+form ANAHTAR: siparis no'suz form kosusu icin ayni girdilerle aktif / 30 dk icindeki kosu varsa DUR.
+GITHUB_ENV'e DENEME yazilir. Deger basmaz (iz opak). Kullanim: sahiplen.py KAYNAK IZ | sahiplen.py form ANAHTAR   (cikis 0 devralindi, 1 DUR)"""
 import json
 import os
 import subprocess
@@ -21,6 +23,7 @@ from ortak import utc, uzak_var  # noqa: E402
 
 DURUM = "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM"
 AKTIF = {"queued", "in_progress", "waiting", "requested", "pending"}
+FORM_PENCERE_DK = 30
 
 
 def kosu_durumu(kid):
@@ -54,6 +57,56 @@ def durum_oku(iz):
     return True, d
 
 
+def atomik_yaz(ad, icerik, kendi):
+    """Yaz, SAHIP_BEKLE_SN bekle, yeniden oku (KARARLAR_77 madde 2): dosya tek olmali ve kosu bu kosu olmali; degilse kaybeden cikar.
+    Es zamanli iki yazimda son yazan kazanir; ikisi de geri okuyup ayni sonucu gorur. Ayni adli iki dosya (es zamanli ilk olusturma) ->
+    ikisi de DUR (temkinli)."""
+    f = Path(tempfile.mkdtemp()) / "d.json"
+    f.write_text(json.dumps(icerik), encoding="utf-8")
+    if subprocess.run(["rclone", "copyto", str(f), f"{DURUM}/{ad}.json"], capture_output=True).returncode != 0:
+        return "durum (sahiplenme) yazilamadi"
+    time.sleep(float(os.environ.get("SAHIP_BEKLE_SN", "5")))
+    r = subprocess.run(["rclone", "lsjson", DURUM, "--files-only"], capture_output=True, text=True)
+    try:
+        n = sum(1 for x in json.loads(r.stdout or "[]") if x.get("Name") == f"{ad}.json") if r.returncode == 0 else -1
+    except ValueError:
+        n = -1
+    if n != 1:
+        return f"sahiplenme dogrulanamadi (ayni adli dosya sayisi {n})"
+    g = subprocess.run(["rclone", "cat", f"{DURUM}/{ad}.json"], capture_output=True, text=True)
+    try:
+        k = json.loads(g.stdout).get("kosu") if g.returncode == 0 else None
+    except ValueError:
+        k = None
+    if str(k) != kendi:
+        return "sahiplenme yarisini baska kosu kazandi"
+    return ""
+
+
+def form(anahtar):
+    """Siparis no'suz form kosusu (KARARLAR_77 madde 2): ayni form girdileri (opak anahtar) icin baska kosu aktifse ya da 30 dk icinde
+    calistiysa DUR (cift tiklama ikinci uretimi yapmaz)."""
+    kendi = str(os.environ["GITHUB_RUN_ID"])
+    ad = f"FORM_{anahtar}"
+    _, d = durum_oku(ad)
+    d = d or {}
+    kosu = str(d.get("kosu") or "")
+    if kosu and kosu != kendi:
+        st = kosu_durumu(kosu)
+        if st is None or st in AKTIF:
+            print(f"::error title=AYNI FORM::ayni form bilgileriyle baska kosu suruyor ya da durumu okunamadi ({st or 'okunamadi'}): DUR")
+            return 1
+        if time.time() - float(d.get("zaman_epoch") or 0) < FORM_PENCERE_DK * 60:
+            print(f"::error title=AYNI FORM::ayni form bilgileri {FORM_PENCERE_DK} dk icinde zaten calisti: DUR (yeniden istenirse {FORM_PENCERE_DK} dk sonra)")
+            return 1
+    h = atomik_yaz(ad, dict(durum="uretimde", kosu=kendi, zaman=utc(), zaman_epoch=time.time(), kaynak="form"), kendi)
+    if h:
+        print(f"::error title=AYNI FORM::{h}: DUR")
+        return 1
+    print("FORM SAHIPLENDI")
+    return 0
+
+
 def main(kaynak, iz):
     kendi = str(os.environ["GITHUB_RUN_ID"])
     _, d = durum_oku(iz)
@@ -68,10 +121,9 @@ def main(kaynak, iz):
             print(f"::error title=BASKA KOSU::bu siparisi baska bir kosu uretiyor ya da durumu okunamadi ({st or 'okunamadi'}): DUR")
             return 1
     deneme = int(d.get("deneme") or 1) if du in ("tetiklendi", "uretimde") else 1
-    f = Path(tempfile.mkdtemp()) / "d.json"
-    f.write_text(json.dumps(dict(durum="uretimde", kosu=kendi, deneme=deneme, zaman=utc(), zaman_epoch=time.time(), kaynak=kaynak)), encoding="utf-8")
-    if subprocess.run(["rclone", "copyto", str(f), f"{DURUM}/{iz}.json"], capture_output=True).returncode != 0:
-        print("::error::durum (sahiplenme) yazilamadi: DUR")
+    h = atomik_yaz(iz, dict(durum="uretimde", kosu=kendi, deneme=deneme, zaman=utc(), zaman_epoch=time.time(), kaynak=kaynak), kendi)
+    if h:
+        print(f"::error title=BASKA KOSU::{h}: DUR")
         return 1
     g = os.environ.get("GITHUB_ENV")
     if g:
@@ -83,7 +135,7 @@ def main(kaynak, iz):
 
 if __name__ == "__main__":
     try:
-        sys.exit(main(sys.argv[1], sys.argv[2]))
+        sys.exit(form(sys.argv[2]) if sys.argv[1] == "form" else main(sys.argv[1], sys.argv[2]))
     except SystemExit as e:
         if isinstance(e.code, str):
             print(e.code)

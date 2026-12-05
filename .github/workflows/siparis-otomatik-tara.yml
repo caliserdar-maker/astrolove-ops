@@ -104,7 +104,7 @@ jobs:
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           set -euo pipefail
-          bash scripts/siparis_otomatik/tara_tetikle.sh _out
+          bash scripts/siparis_otomatik/tara_tetikle.sh _out _durum
       - name: Kota satiri (kosu basina istek + gunluk toplam)
         if: ${{ always() && steps.kilit.outputs.atla != 'true' }}
         run: |

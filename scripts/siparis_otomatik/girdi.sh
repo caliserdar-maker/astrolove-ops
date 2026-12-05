@@ -20,7 +20,10 @@ test_no_ayir() {                                     # madde 9: tekil TEST no 90
 }
 if [ "$K" = "degisken" ]; then
   jq '.inputs | {burc1, burc2, isim1, isim2, mesaj, renk, olcu, teslim}' "$E" > "$G/degisken.json"
-  if [ -z "$R" ]; then R=$(test_no_ayir) || { echo "::error::tekil TEST no ayrilamadi (Drive listesi okunamadi)"; exit 1; }; ET="TEST $R"
+  if [ -z "$R" ]; then
+    [[ "${ANAHTAR:-}" =~ ^f[0-9a-f]{15}$ ]] || { echo "::error::form anahtari yok"; exit 1; }
+    python3 "$S/sahiplen.py" form "$ANAHTAR"                          # ayni form iki kez: ikinci DUR (KARARLAR_77 madde 2)
+    R=$(test_no_ayir) || { echo "::error::tekil TEST no ayrilamadi (Drive listesi okunamadi)"; exit 1; }; ET="TEST $R"
   else ET="$R"; fi
   echo "::add-mask::$R"
   printf %s "$R" > "$G/R"; printf %s "$ET" > "$G/ETIKET"

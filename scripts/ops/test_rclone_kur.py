@@ -132,8 +132,8 @@ for p in SIP:
                 else:
                     ok = False
                 ADIMLAR.append((p.name, jn, s.get("name") or "-", on, ok, s, j, y))
-kontrol(f"kurulum adimi sayisi 26 (siparis-*.yml 22 + by-siparis-ornek, etsy-siparis-ozet, kupa-siparis, olcek-tani-siparis; 5 Ara +2 otomatik)",
-        len(ADIMLAR) == 26 and sum(a[0].startswith("siparis-") for a in ADIMLAR) == 22, [(a[0], a[1]) for a in ADIMLAR])
+kontrol(f"kurulum adimi sayisi 27 (siparis-*.yml 23 + by-siparis-ornek, etsy-siparis-ozet, kupa-siparis, olcek-tani-siparis; 5 Ara +2 otomatik, +1 siparis-giris eski istek modu)",
+        len(ADIMLAR) == 27 and sum(a[0].startswith("siparis-") for a in ADIMLAR) == 23, [(a[0], a[1]) for a in ADIMLAR])
 for a in ADIMLAR:
     kontrol(f"{a[0]} {a[1]} '{a[2]}': betik ({a[3] or 'kok'}scripts/rclone_kur.sh) daha once checkout edilen yolda", a[4])
 for f, rx in (("siparis-giris.yml", r"rclone_kur"), ("siparis-dijital.yml", r"rclone_kur")):

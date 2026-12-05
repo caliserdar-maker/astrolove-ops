@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# siparis-otomatik-tara.yml "Tetikle" adimi (5 Ara 2026). Kullanim: tara_tetikle.sh OUT   (tara.py ciktisi; receipt'ler tara.py'de maskeli)
+# siparis-otomatik-tara.yml "Tetikle" adimi (5 Ara 2026). Kullanim: tara_tetikle.sh OUT DURUM_DIZINI   (tara.py ciktisi; receipt'ler tara.py'de maskeli)
 # Her satir (receipt <TAB> iz <TAB> deneme): (1) KISISEL.json gizli ASTROLOVE/SIPARIS/<r>/OKUMA_<kosu>/, (2) durum <iz>.json (tetiklendi),
 # (3) siparis-otomatik.yml kaynak=etsy tetiklenir. Sira: durum yazilmadan tetikleme YOK (cift uretim yerine en kotu "yarim" -> yeniden deneme).
 # Ayrica tara.py'nin 'fail' durum dosyalari (yarim, deneme bitti) yazilir. Deger basilmaz; yalniz sayilar.
 set -euo pipefail
-O="$1"; D="gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM"
+O="$1"; DZ="${2:?durum dizini}"; D="gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM"
 [ -f "$O/tetikle.tsv" ] || { echo "tetikle.tsv yok (kuru kosu ya da tara kosmadi): tetikleme yok"; exit 0; }
 N=0; H=0
 while IFS=$'\t' read -r R I DN; do
@@ -12,6 +12,9 @@ while IFS=$'\t' read -r R I DN; do
   echo "::add-mask::$R"
   [[ "$R" =~ ^[0-9]+$ ]] && [[ "$I" =~ ^[0-9a-f]{16}$ ]] && [[ "$DN" =~ ^[12]$ ]] || { echo "::error::tetikle.tsv satiri gecersiz"; H=1; continue; }
   if ! rclone copy "$O/$I" "gdrive:ASTROLOVE/SIPARIS/$R/OKUMA_${GITHUB_RUN_ID}" --include KISISEL.json -q; then echo "::error::KISISEL yazilamadi (tetikleme yok)"; H=1; continue; fi
+  # yazmadan ONCE yeniden oku (KARARLAR_77 madde 2): okumadan beri degistiyse (or. form kosusu sahiplendi) bu tur dokunma
+  SIMDI=$(rclone cat "$D/$I.json" 2>/dev/null || true); ONCE=$(cat "$DZ/$I.json" 2>/dev/null || true)
+  if [ "$SIMDI" != "$ONCE" ]; then echo "durum okumadan beri degisti: bu tur atlandi"; continue; fi
   if ! rclone copyto "$O/durum_yaz/$I.json" "$D/$I.json" -q; then echo "::error::durum yazilamadi (tetikleme yok)"; H=1; continue; fi
   if ! gh workflow run siparis-otomatik.yml -R "$GITHUB_REPOSITORY" --ref main -f kaynak=etsy -f receipt="$R" > /dev/null; then
     echo "::error::tetikleme FAIL (durum tetiklendi kaldi: YARIM_DK sonra yeniden denenir)"; H=1; continue; fi

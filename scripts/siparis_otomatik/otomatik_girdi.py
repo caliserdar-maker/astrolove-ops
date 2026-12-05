@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import siparis_v2_girdi as G  # noqa: E402   (gercek kapi; tek kaynak)
 from kesit_olcum import isim_alanlari, olcu_oku  # noqa: E402
 from siparis_v2_on_denetim import BASKI, DIJITAL, FORMATLAR, NONAME_FMT  # noqa: E402
-from ortak import OLCULER, RENKLER, maske, yol_sec  # noqa: E402
+from ortak import OLCULER, RENKLER, YOL_GIRIS, maske, yol_sec  # noqa: E402
 
 BURCLAR = ("ARIES", "TAURUS", "GEMINI", "CANCER", "LEO", "VIRGO", "LIBRA", "SCORPIO", "SAGITTARIUS", "CAPRICORN", "AQUARIUS", "PISCES")
 FMT_TESLIM = {"baski": "Printed, Your Names", "dijital": "Digital, Your Names"}   # 5 Ara canli Etsy adlari (KARARLAR_68)
@@ -105,6 +105,35 @@ def _belirsiz(cikti, sebep):
     return 2
 
 
+ESKI_ISIM = re.compile(r"[A-Za-z][A-Za-z -]{0,19}")   # siparis-dijital.yml Girdi denetimi (CI / WP eski yol) ile AYNI kural, uretimden ONCE
+
+
+def ek_kapilar(ist, yol, renk):
+    """(1) Glif kapisi (KARARLAR_77 madde 3, sikilastirma): isim (BUYUK bicim dahil) Cinzel, mesaj EBGaramond-Italic cmap'inde olmali.
+    Yazi tipleri FONT_KOK'tan (d2b414ee motor_gpt/font); yoksa SystemExit (fail-closed, uretim yok). (2) CI / WP eski yol isim kurali.
+    Doner sebep listesi (deger yok)."""
+    import base64
+    from glif_kapi import eksik_glifler
+    fk = os.environ.get("FONT_KOK", "")
+    isim_f, tag_f = Path(fk) / "Cinzel.ttf", Path(fk) / "EBGaramond-Italic.ttf"
+    if not (fk and isim_f.is_file() and tag_f.is_file()):
+        raise SystemExit("::error::FONT_KOK yazi tipleri yok: glif kapisi kosamaz, URETIM YOK")
+    mesaj = base64.b64decode(ist.get("mesaj_b64") or "").decode("utf-8")
+    sebep = []
+    for ad in ("isim1", "isim2"):
+        n = eksik_glifler(ist.get(ad, ""), isim_f, buyuk=True)
+        if n:
+            sebep.append(f"{ad}: glif yok ({n} karakter yazi tipinde yok)")
+    n = eksik_glifler(mesaj, tag_f)
+    if n:
+        sebep.append(f"mesaj: glif yok ({n} karakter yazi tipinde yok)")
+    if yol == YOL_GIRIS and renk in ("CHAMPAGNE_IVORY", "WARM_PARCHMENT"):
+        for ad in ("isim1", "isim2"):
+            if not ESKI_ISIM.fullmatch(ist.get(ad, "")):
+                sebep.append(f"{ad}: eski yol (CI / WP) kurali yalniz A-Z harf, bosluk, tire, en fazla 20")
+    return sebep
+
+
 def karar(kj, receipt, cikti, istek):
     k = json.loads(Path(kj).read_text(encoding="utf-8"))
     kal = k.get("kalemler") or []
@@ -142,6 +171,10 @@ def karar(kj, receipt, cikti, istek):
     rc = G.main([kj, cift, olcu, renk, fmt, istek, "--adet-zorunlu"])
     if rc != 0 or not Path(istek).is_file():
         return _belirsiz(cikti, ["Etsy girdi kapisi FAIL (siparis_v2_girdi; GIRDI satirindaki false alanlar)"])
+    ek = ek_kapilar(json.loads(Path(istek).read_text(encoding="utf-8")), yol, renk)
+    if ek:
+        Path(istek).unlink()
+        return _belirsiz(cikti, ek)
     d = dict(yol=yol, cift=cift, renk=renk, olcu=olcu, fmt=fmt, teslim=teslim, no_names=fmt == NONAME_FMT, kaynak=k.get("kaynak", "etsy"))
     Path(cikti).write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
     print("KARAR", json.dumps(d, ensure_ascii=False))

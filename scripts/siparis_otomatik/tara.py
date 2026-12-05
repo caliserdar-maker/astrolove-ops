@@ -47,7 +47,7 @@ def karar_ver(durum, simdi):
     if not durum:
         return "tetikle", 1
     d, n = durum.get("durum"), int(durum.get("deneme") or 0)
-    if d in ("tamam", "belirsiz", "fail", "zaman_asimi"):
+    if d in ("tamam", "belirsiz", "fail", "zaman_asimi", "kontrol_et"):
         return "atla", n                                          # zaman_asimi: uretim suruyor olabilir, otomatik yeniden deneme YOK
     if d not in ("tetiklendi", "uretimde", "yarim"):
         return "atla", n                                          # bilinmeyen durum: dokunma (temkinli)
