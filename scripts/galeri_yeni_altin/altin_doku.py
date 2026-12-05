@@ -9,6 +9,7 @@ satirlar: son = mesaj, sondan ikinci = isimler, ustundekiler = burc). Oge basina
      Yerel olcu (OLCTAM 1:1 paftalari, 2 cift): sembol / burc ortancasi tasarima bagli, eski ile yeni ayrimi tutarsiz (bilinen yeni sembol eskiye
      daha yakin cikti); bu yuzden kapi yalniz (a). Isimler / mesaj doygunlugu: eski 22-55, yeni 46-64 (bilgi).
 Olculemeyen oge (ciktida maske < 30 altin piksel) DUR. DEGISMEYEN_UST w06olc olcusunden (bilinen yeni kartlarin eski girdisine gore en buyugu; rapor).
+Ek ogeler (inceleme bulgu 11): 'diger' = oge maskelerine girmeyen altin pikseller (>= 30 ise olculur ve kapiya girer), 'tum' = kutudaki tum altin.
 Kullanim: python altin_doku.py --eski DIR --yeni DIR --ref DIR --is IS.json --rapor DOKU.json [--olcu]   (--olcu: kapi yok, yalniz olcu)
 """
 import argparse, json, os, sys
@@ -22,7 +23,7 @@ import yazi_merkez as Y  # noqa: E402
 ESIK_RB = 35
 DEGISMEYEN_TOL = 8
 DEGISMEYEN_UST = None          # w06olc olcusunden sonra yazilir; None iken kapi kosulmaz (DUR)
-TUR = ('halka', 'sembol', 'burc', 'isimler', 'mesaj')
+TUR = ('halka', 'sembol', 'burc', 'isimler', 'mesaj', 'diger', 'tum')
 
 
 def ogeler(a):
@@ -59,6 +60,18 @@ def ogeler(a):
     return R
 
 
+def ogeler_tam(a):
+    """ogeler + 'diger' (R - B > ESIK_RB olup hicbir oge maskesinde olmayan altin; inceleme bulgu 11: kacan oge) + 'tum' (kutudaki tum altin)"""
+    R = ogeler(a)
+    g = (a[..., 0] - a[..., 2]) > ESIK_RB
+    kap = np.zeros(g.shape, bool)
+    for m in R.values():
+        kap |= m
+    R['diger'] = g & ~kap
+    R['tum'] = g | R.get('halka', np.zeros(g.shape, bool))
+    return R
+
+
 def ozellik(a, mk):
     p = a[mk]
     if len(p) < 30:
@@ -74,7 +87,7 @@ def kart_olc(yol, kutular):
     R = []
     for k, _ in kutular:
         a = im[k[1]:k[3], k[0]:k[2]]
-        og = ogeler(a)
+        og = ogeler_tam(a)
         R.append(dict(a=a, og=og, oz={t: ozellik(a, og[t]) for t in og}))
     return R
 
@@ -112,8 +125,8 @@ def main(argv=None):
             for t in TUR:
                 rv = [r[j]['oz'].get(t) for r in RF if r[j]['oz'].get(t)]
                 yo, eo = N[j]['oz'].get(t), E[j]['oz'].get(t)
-                if t == 'burc' and yo is None and eo is None:
-                    continue                                       # burc satiri sembolle birlesmis olabilir: iki tarafta da yoksa olcu yok
+                if t in ('burc', 'diger') and yo is None and (t == 'diger' or eo is None):
+                    continue                                       # diger: kalan altin < 30 piksel ise olcu yok (oge maskeleri hepsini kapsadi)                                       # burc satiri sembolle birlesmis olabilir: iki tarafta da yoksa olcu yok
                 ref = [[round(float(f_([v[i] for v in rv])), 2) for i in range(3)] for f_ in (np.min, np.median, np.max)] if rv else None
                 dg = degismeyen(N[j]['a'], E[j]['a'], N[j]['og'][t]) if t in N[j]['og'] else None
                 kr[t] = dict(cikti=yo, eski=eo, yeni_ref_min_ort_max=ref, ref_n=len(rv), degismeyen=dg,

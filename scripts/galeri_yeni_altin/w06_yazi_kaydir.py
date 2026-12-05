@@ -67,6 +67,8 @@ def main(argv=None):
                 rap['deneme'].append(dict(dosya=f, kutu=j + 1, kayma=s, fark0=round(f0, 1), fark=fk, beklenen=bek, kapi=gercek))
                 if bek != 'SINIR' and bek != gercek:
                     hata.append(f'{f} k{j + 1} kayma {s}: kapi {gercek}, beklenen {bek} (fark {fk}, fark0 {round(f0, 1)})')
+                elif gercek == 'DUR' and bek == 'DUR' and (fk is None or abs(fk) <= K.YAZI_FARK_PAY or not any(f'k{j + 1}: isimler yazi merkezi' in h for h in R['hata'])):
+                    hata.append(f'{f} k{j + 1} kayma {s}: DUR nedeni bu kutunun isimler farki degil (fark {fk}; {R["hata"][:2]})')     # inceleme bulgu 7
     n_dur = sum(1 for d_ in rap['deneme'] if d_['beklenen'] == 'DUR' and d_['kapi'] == 'DUR')
     if rap['deneme'] and n_dur == 0:
         hata.append('hicbir kaydirma DUR uretmedi')

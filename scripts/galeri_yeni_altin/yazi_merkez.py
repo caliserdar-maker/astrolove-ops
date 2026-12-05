@@ -135,6 +135,7 @@ def halka_w06_sablon(a, T=W06_SABLON):
         return None, None, None, None, dict(hata='w06 sablon: bantta halka parcasi yok')
     ys, xs = np.where(np.isin(lab, hp))
     xs, ys = xs.astype(float), ys.astype(float)
+    ham = int(len(xs))
     cx, cy, r = kasa(xs, ys)
     for _ in range(2):                                   # normal yolla ayni ayiklama
         dd = np.abs(np.hypot(xs - cx, ys - cy) - r)
@@ -144,7 +145,7 @@ def halka_w06_sablon(a, T=W06_SABLON):
         xs, ys = xs[k], ys[k]; cx, cy, r = kasa(xs, ys)
     kap = int(len(np.unique((np.degrees(np.arctan2(ys - cy, xs - cx)) % 360).astype(int))))
     sf = [round(cx - T[0], 3), round(cy - T[1], 3), round(r - T[2], 3)]
-    bilgi = dict(halka_yontem='w06_sablon', sablon=list(T), sablon_fark=sf, kapsama=kap, piksel=int(len(xs)), parca=len(hp))
+    bilgi = dict(halka_yontem='w06_sablon', sablon=list(T), sablon_fark=sf, kapsama=kap, piksel=int(len(xs)), ham_piksel=ham, parca=len(hp))
     if kap < W06_KAPSAMA_MIN:
         return None, None, None, None, dict(bilgi, hata=f'w06 sablon: kapsama {kap} < {W06_KAPSAMA_MIN} derece')
     if max(abs(x) for x in sf) > W06_SABLON_PAY:

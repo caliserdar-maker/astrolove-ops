@@ -27,7 +27,7 @@ def bekle(ad, kosul, ek=''):
     return bool(kosul)
 
 
-def kutu_ciz(yay=((155, 217), (230, 318), (320, 387)), dx=0, dy=0, yazi_dx=2, leke=False, tam=False, zemin=ZEMIN, altin=ALTIN):
+def kutu_ciz(yay=((155, 217), (230, 318), (320, 387)), dx=0, dy=0, yazi_dx=2, leke=False, tam=False, zemin=ZEMIN, altin=ALTIN, leke2=False, cikinti=False):
     """427x555 Pure White kutusu: halka W06_SABLON (+dx, dy) uzerinde yaylar (kalinlik 3), sembol, 2 burc satiri, isimler + mesaj satiri"""
     W, H = 427, 555
     im = Image.new('RGB', (W * 4, H * 4), zemin); d = ImageDraw.Draw(im); ALTIN = altin
@@ -45,7 +45,18 @@ def kutu_ciz(yay=((155, 217), (230, 318), (320, 387)), dx=0, dy=0, yazi_dx=2, le
     if leke:            # banda kismen giren (halka disi) bilesen: yaricap r-3 .. r+8 (ortanca uzaklik ~2.75 < 3.16, en uzak 8 > bant 6), aci 96-100
         R8 = r + 8 * 4
         d.arc((cx - R8, cy - R8, cx + R8, cy + R8), 96, 100, fill=ALTIN, width=44)
-    return im.resize((W, H), Image.LANCZOS)
+    k = im.resize((W, H), Image.LANCZOS)
+    if leke2:           # tamami bantta, cember disi (dogrudan piksel: yaricap r+4.0 .. r+5.8, aci 100-112; ortanca ~4.9 > 3.16): ortanca kosulu disarida tutmali
+        a = np.asarray(k).copy(); yy, xx = np.mgrid[:H, :W]
+        T = Y.W06_SABLON; dd = np.hypot(xx - T[0], yy - T[1]) - T[2]; ac = np.degrees(np.arctan2(yy - T[1], xx - T[0])) % 360
+        a[(dd >= 4.0) & (dd <= 5.8) & (ac >= 100) & (ac <= 112)] = altin
+        k = Image.fromarray(a)
+    if cikinti:         # 250 derecedeki yaya bitisik disa cikinti (dogrudan piksel: yaricap r+1.5 .. r+5.9, 3 derece): ortanca kucuk, 2 tur ayiklama atmali
+        a = np.asarray(k).copy(); yy, xx = np.mgrid[:H, :W]
+        T = Y.W06_SABLON; dd = np.hypot(xx - T[0], yy - T[1]) - T[2]; ac = np.degrees(np.arctan2(yy - T[1], xx - T[0])) % 360
+        a[(dd >= 1.5) & (dd <= 5.9) & (ac >= 254) & (ac <= 257)] = altin
+        k = Image.fromarray(a)
+    return k
 
 
 def kart(kutu3, ad, d):
@@ -109,6 +120,12 @@ def senaryolar(etiket=''):
     c0 = Y.halka_w06_sablon(a0); c1 = Y.halka_w06_sablon(a1)
     s.append(bekle(f'{etiket}banda kismen giren halka disi bilesen uydurmaya girmez', c0[0] is not None and c1[0] is not None
                    and c0[4]['piksel'] == c1[4]['piksel'] and abs(c0[0] - c1[0]) < 1e-9, (c0[4].get('piksel'), c1[4].get('piksel'))))
+    c2 = Y.halka_w06_sablon(np.asarray(kutu_ciz(leke2=True)).astype(np.int16))
+    s.append(bekle(f'{etiket}bantta ama cember disi bilesen (ortanca > 3.16) uydurmaya girmez', c2[0] is not None and c2[4]['piksel'] == c0[4]['piksel']
+                   and c2[4]['parca'] == c0[4]['parca'], (c0[4].get('parca'), c2[4].get('parca'))))
+    c3 = Y.halka_w06_sablon(np.asarray(kutu_ciz(cikinti=True)).astype(np.int16))
+    s.append(bekle(f'{etiket}yaya bitisik cikinti 2 tur ayiklamayla atilir', c3[0] is not None and (c3[4]['ham_piksel'] - c3[4]['piksel']) > (c0[4]['ham_piksel'] - c0[4]['piksel']) + 3
+                   and abs(c3[0] - c0[0]) < 0.15 and abs(c3[2] - c0[2]) < 0.15, (c0[4].get('ham_piksel'), c0[4].get('piksel'), c3[4].get('ham_piksel'), c3[4].get('piksel'), c3[0], c0[0])))
     # gercek PW k3 kesitleri
     E = {c: np.asarray(Image.open(os.path.join(VERI, f'K3_{c}.png')).convert('RGB')).astype(np.int16) for c in ('AQUARIUS_CAPRICORN', 'AQUARIUS_ARIES', 'AQUARIUS_LIBRA')}
     for c in ('AQUARIUS_CAPRICORN', 'AQUARIUS_ARIES'):
@@ -218,7 +235,7 @@ def doku_senaryo(etiket=''):
             rc, R = kos('bf')
             s.append(bekle(f'{etiket}doku bilinen FAIL: cikti = eski galeri', rc == 1 and any('degismeyen' in h for h in R['hata']), len(R['hata'])))
             rc, R = kos('kis')
-            s.append(bekle(f'{etiket}doku bilinen FAIL: yalniz mesaj satiri eski altin', rc == 1 and all(' mesaj:' in h for h in R['hata']) and len(R['hata']) == 3, R['hata'][:3]))
+            s.append(bekle(f'{etiket}doku bilinen FAIL: yalniz mesaj satiri eski altin', rc == 1 and all(' mesaj:' in h or ' tum:' in h for h in R['hata']) and sum(' mesaj:' in h for h in R['hata']) == 3, R['hata'][:3]))
     finally:
         AD.DEGISMEYEN_UST = kod
     return all(s)
@@ -255,6 +272,32 @@ mut('kapi esigi 5.5 -> 7', lambda: setattr(K, 'YAZI_FARK_PAY', 7.0), kapi_senary
 mut('kaydirma uygulanmiyor (no-op)', lambda: setattr(WK, 'kaydir', lambda crop, kutu, s_: crop), kaydir_senaryo)
 mut('kapi d yazi farki kontrolu yok', lambda: setattr(K, 'YAZI', ()), kaydir_senaryo)
 mut('doku degismeyen tolerans 8 -> 255', lambda: setattr(AD, 'DEGISMEYEN_TOL', 300), doku_senaryo)
+KAYNAK = open(os.path.join(KOK, 'yazi_merkez.py')).read()
+
+
+def mut_kaynak(ad, eski, yeni):
+    """yazi_merkez.py kaynak mutasyonu (inceleme bulgu 4): degistirilmis kaynak ayri modul olarak yuklenir, senaryolar onunla kosar"""
+    global Y, MUT, YAK
+    import types
+    assert KAYNAK.count(eski) == 1, ad
+    m = types.ModuleType('yazi_merkez_mut'); m.__file__ = os.path.join(KOK, 'yazi_merkez.py')
+    exec(compile(KAYNAK.replace(eski, yeni), 'yazi_merkez_mut', 'exec'), m.__dict__)
+    y0 = Y; Y = m; MUT += 1
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            r = senaryolar('[K] ')
+    except Exception:
+        r = False
+    finally:
+        Y = y0
+    YAK += (not r); print('MUT', 'YAKALANDI' if not r else 'KACTI', ad, flush=True)
+
+
+mut_kaynak('ortanca kosulu kaldirildi', "if di.max() <= W06_BANT and np.median(di) < max(3.0, 0.02 * T[2]):", "if di.max() <= W06_BANT:")
+mut_kaynak('sablon yolunda ayiklama kapali', "        k = dd < max(3.0, 0.03 * r)\n        if k.sum() < 50:\n            return None, None, None, None, dict(hata='w06 sablon: uydurma (< 50 piksel)')",
+           "        k = dd < 1e9\n        if k.sum() < 50:\n            return None, None, None, None, dict(hata='w06 sablon: uydurma (< 50 piksel)')")
+mut_kaynak('sablon fark kontrolu yok', "    if max(abs(x) for x in sf) > W06_SABLON_PAY:", "    if False:")
+mut_kaynak('kapsama kontrolu yok', "    if kap < W06_KAPSAMA_MIN:", "    if False:")
 del DURUM[n0:]
 print('TEST', 'PASS' if ok and YAK == MUT else 'FAIL', f'{sum(DURUM)}/{len(DURUM)}', f'mutasyon {YAK}/{MUT}')
 sys.exit(0 if ok and YAK == MUT else 1)

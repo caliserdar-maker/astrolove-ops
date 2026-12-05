@@ -753,7 +753,8 @@ jobs:
           python3 scripts/galeri_yeni_altin/w06_sablon_olc.py --tur jpeg --girdi _w/g --cikti data/galeri_yeni_altin/w06_cikti_k3_46259861691.json \
             --rapor _w/o/W06_SABLON_OLC_JPEG.json > _w/o/W06_SABLON_OLC_JPEG.txt
           python3 -c "import json,sys; sys.path.insert(0,'scripts/galeri_yeni_altin'); import hazirla; json.dump({f: hazirla.KUTU['W06_GENEL'] for f in sorted(__import__('os').listdir('_w/g'))}, open('_w/IS.json','w'))"
-          git fetch -q --depth=1 origin main
+          # ozdeslik tabani SABIT: bu degisiklikten onceki main (a16e1899; inceleme bulgu 9: main'e girdikten sonra bos kalmasin)
+          git fetch -q --depth=1 origin a16e1899ed7262ed3fa36a15acbac1c1047914b7
           git show FETCH_HEAD:scripts/galeri_yeni_altin/yazi_merkez.py > _w/eski/yazi_merkez.py
           python3 _w/eski/yazi_merkez.py --girdi _w/g --is _w/IS.json --rapor _w/o/YAZI_ESKI.json > /dev/null
           python3 scripts/galeri_yeni_altin/yazi_merkez.py --girdi _w/g --is _w/IS.json --w06-sablon --rapor _w/o/YAZI_YENI.json > /dev/null
@@ -776,19 +777,35 @@ jobs:
           head -c 4000 _w/o/W06_SABLON_OLC_JPEG.txt
           # YENI ALTIN DOKU OLCUSU (altin_doku.py --olcu): bilinen yeni = onayli toplu kosu 46254432101_1 W06 ciktilari (PASS ciftler), bilinen FAIL = eski galeri
           mkdir -p _w/ref _w/bf
+          YOK=""
           for f in _w/g/*_W06_GENEL.jpg; do C=$(basename "$f" _W06_GENEL.jpg); [ -n "$C" ] || exit 1
-            rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/$C/46254432101_1/yeni/${C}_W06_GENEL_YENI_TUM_ALTIN.jpg" "_w/ref/${C}_W06_GENEL_YENI_TUM_ALTIN.jpg" 2>/dev/null || true
-            cp "$f" "_w/bf/${C}_W06_GENEL_YENI_TUM_ALTIN.jpg"
+            rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/$C/46254432101_1/yeni/${C}_W06_GENEL_YENI_TUM_ALTIN.jpg" "_w/ref/${C}_W06_GENEL_YENI_TUM_ALTIN.jpg" 2>>_w/o/REF_HATA.txt || YOK="$YOK $C"
           done
-          echo "doku ref: $(ls _w/ref | wc -l)"
+          NR=$(ls _w/ref | wc -l); echo "doku ref: $NR; inmeyen:$YOK" | tee _w/o/REF_SAYI.txt
+          [ "$NR" -ge 60 ] || { echo "::error::doku referans $NR < 60"; exit 1; }
+          # bilinen FAIL varyantlari (inceleme bulgu 10 / 12): eski galeri aynen, %6 parlatilmis, q85 yeniden kodlanmis, 1 px kaydirilmis
+          python3 - <<'EOF'
+          import os
+          import numpy as np
+          from PIL import Image
+          for v in ('bf', 'bf_parlak', 'bf_q85', 'bf_kayma'): os.makedirs(f'_w/{v}', exist_ok=True)
+          for f in sorted(os.listdir('_w/ref')):
+              e = Image.open('_w/g/' + f.replace('_YENI_TUM_ALTIN', '')).convert('RGB'); a = np.asarray(e).astype(np.float32)
+              e.save(f'_w/bf/{f}', quality=95)
+              Image.fromarray(np.clip(a * 1.06, 0, 255).astype(np.uint8)).save(f'_w/bf_parlak/{f}', quality=95)
+              e.save(f'_w/bf_q85/{f}', quality=85)
+              Image.fromarray(np.roll(a, 1, axis=1).astype(np.uint8)).save(f'_w/bf_kayma/{f}', quality=95)
+          EOF"
           python3 -c "import json,os,sys; sys.path.insert(0,'scripts/galeri_yeni_altin'); import hazirla; json.dump({f.replace('_YENI_TUM_ALTIN', ''): hazirla.KUTU['W06_GENEL'] for f in sorted(os.listdir('_w/ref'))}, open('_w/IS_DOKU.json','w'))"
           python3 scripts/galeri_yeni_altin/altin_doku.py --olcu --eski _w/g --yeni _w/ref --ref _w/ref --is _w/IS_DOKU.json --rapor _w/o/DOKU_BILINEN_YENI.json
-          python3 scripts/galeri_yeni_altin/altin_doku.py --olcu --eski _w/g --yeni _w/bf --ref _w/ref --is _w/IS_DOKU.json --rapor _w/o/DOKU_BILINEN_ESKI.json
+          for v in bf bf_parlak bf_q85 bf_kayma; do
+            python3 scripts/galeri_yeni_altin/altin_doku.py --olcu --eski _w/g --yeni _w/$v --ref _w/ref --is _w/IS_DOKU.json --rapor _w/o/DOKU_BILINEN_ESKI_$v.json
+          done
           python3 - <<'EOF' | tee _w/o/DOKU_OZET.txt
           import json
-          for ad in ('BILINEN_YENI', 'BILINEN_ESKI'):
+          for ad in ('BILINEN_YENI', 'BILINEN_ESKI_bf', 'BILINEN_ESKI_bf_parlak', 'BILINEN_ESKI_bf_q85', 'BILINEN_ESKI_bf_kayma'):
               d = json.load(open(f'_w/o/DOKU_{ad}.json'))['dosyalar']
-              for o in ('halka', 'sembol', 'burc', 'isimler', 'mesaj'):
+              for o in ('halka', 'sembol', 'burc', 'isimler', 'mesaj', 'diger', 'tum'):
                   v = [k[o]['degismeyen'] for x in d.values() for k in x if o in k and k[o]['degismeyen'] is not None]
                   ra = [k[o]['ref_aralikta'] for x in d.values() for k in x if o in k and k[o]['ref_aralikta'] is not None]
                   print(ad, o, 'n', len(v), 'degismeyen min', min(v, default=None), 'max', max(v, default=None), 'olculemeyen', sum(1 for x in d.values() for k in x if o in k and k[o]['degismeyen'] is None), 'ref_aralikta', f'{sum(ra)}/{len(ra)}')
@@ -807,7 +824,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - if: ${{ always() }}
-        run: rm -rf ~/.config/rclone _w/g _w/ref _w/bf
+        run: rm -rf ~/.config/rclone _w/g _w/ref _w/bf _w/bf_parlak _w/bf_q85 _w/bf_kayma
 
   kart78:
     # Serdar 29 Kas: 78 cift W02 / W03 / W05 (kart78.py cift; her cift ayri, biri DUR olsa digerleri surer) + ORTAK W04 (grup 0'da)

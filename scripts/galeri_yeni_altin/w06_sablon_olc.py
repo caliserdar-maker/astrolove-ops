@@ -122,11 +122,52 @@ def main(argv=None):
                                        sablon='PASS' if abs(fs) <= PAY else 'FAIL')
         rap['kart'][c] = r
     rap['ozet'] = ozet(rap['kart'])
+    rap['esik_yakin'] = esik_yakin(rap['kart'])
+    # KOSUL KAPISI (inceleme 1. tur bulgu 2): 4) normal yolun buldugu her kutuda yuvarlanmamis uydurma farki (cx, cy, r) <= UYUM_PAY; gercek kararlarda
+    # FAIL -> PASS 0; 5) her kutu kaydirmasi DUR; sablon bandi hicbir kutuda DUR vermemeli (hedef uc kutu dahil); --turet: sabit = turetilen.
+    T_ = rap['ozet']['tum']; hata = []
+    if T_['normal_ile_uydurma_fark_max'] and max(T_['normal_ile_uydurma_fark_max']) > UYUM_PAY:
+        hata.append(f"normal ile uydurma farki {T_['normal_ile_uydurma_fark_max']} > {UYUM_PAY}")
+    if T_['fail_to_pass']:
+        hata.append(f"FAIL -> PASS {T_['fail_to_pass']}")
+    if T_['kayma_gecen']:
+        hata.append(f"kayma DUR vermedi: {T_['kayma_gecen'][:5]}")
+    if T_['sablon_dur']:
+        hata.append(f"sablon bandi DUR: {T_['sablon_dur']}")
+    if 'turetme' in rap and not rap['turetme']['gecti']:
+        hata.append(f"turetilen sablon sabitten farkli {rap['turetme']['sabit_fark']}")
+    rap['hata'] = hata; rap['durum'] = 'PASS' if not hata else 'FAIL'
     json.dump(rap, open(a.rapor, 'w'), indent=1)
     print(json.dumps(rap['ozet'], indent=1), flush=True)
+    print('ESIK_YAKIN', json.dumps(rap['esik_yakin']))
     if 'turetme' in rap:
         print('TURETME', json.dumps(rap['turetme']))
-    return 0
+    print('W06_SABLON_OLC', rap['durum'], hata, flush=True)
+    return 0 if not hata else 1
+
+
+UYUM_PAY = 0.3                          # Merkez gorev metni madde 4
+
+
+def esik_yakin(K):
+    """esige yakin SENTETIK karar (inceleme bulgu 1: gercek veride esige yakin FAIL yok): her olculen kutu / ogede cikti = galeri(normal) + fark,
+    fark = +-(5.5 + d), d in (0.05, 0.1, 0.2, 0.3) (normal yolda FAIL); sablon galeri sapmasiyla PASS olan sayisi ve en genis pencere.
+    Not: sablon bandi yalniz normal yol 'halka bulunamadi' dediginde kullanilir; bu sayi normal yolun calistigi kutularda yontem farkinin
+    karara ne kadar yansiyabilecegini gosterir (kapi degil, bilgi)."""
+    n = gec = 0; pen = 0.0
+    for v in K.values():
+        if not v.get('uydurma_fark'):
+            continue
+        for o in Y_OGE:
+            gn, gs = v[f'{o}_normal'], v[f'{o}_sablon']
+            if gn is None or gs is None:
+                continue
+            for d in (0.05, 0.1, 0.2, 0.3):
+                for sg in (1, -1):
+                    c = gn + sg * (PAY + d); n += 1
+                    if abs(round(c - gs, 1)) <= PAY:
+                        gec += 1; pen = max(pen, d)
+    return dict(deneme=n, fail_to_pass=gec, en_genis_pencere=pen)
 
 
 Y_OGE = ('isimler', 'mesaj')
