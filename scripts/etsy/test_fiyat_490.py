@@ -12,6 +12,12 @@ Bilinen FAIL: secenek yok / benzer iki ad / fiyat 4.99 degil / draft / Format pr
 YARIM kalir, DUR); YARIM kaydi var; BITTI var ama canli farkli; pilotsuz toplu / pilot damgasi farkli / pilot onayi farkli; onay yok;
 plan dosyasi degistirilmis; kota az (KALAN, yazim yok); Drive yedegi yazilamadi (sahte rclone cikis 1, PUT yok); magaza EUR;
 78 listesi disi ilan; kuru kosuda yazma cagrisi salt_okur ile DUR.
+Inceleme 1. tur ekleri: PUT renk value_id yeniler (baglar tasinir -> PASS; duser -> ada gore tek POST, PASS; POST tutmaz -> FAIL), PUT 500 bir kez
+(yeniden deneme PASS), PUT baslik / RU degistirir, PATCH baslik degistirir (FAIL), aciklamada HTML varligi (PASS), aciklamada 4.99 + AI beyani
+yok (kuru HATA), urun sayisi URUN_N degil, hedef disi 4.99 teklif (rapor), secim alt kapilari, canli bag / RU / kisisellestirme plandan farkli,
+BITTI sonrasi RU / kisisellestirme / bag farki, pilot raporu (mod / tek ilan / PASS / listede), --tek / --secenek, planda HATA -> ATLANDI (kosu
+surer), sure ve ilan basi kota (KALAN), pod78 77 satir, kesinti (yazimda FAIL + YARIM; kuruda kalan KALAN), requests baglanti hatasi (RAPOR yazilir).
+Sahte Etsy: sku_on_property / price_on_property uc ozellik, price_on_property 0 / 1 / 3 disi 400, bir teklif kapali (is_enabled false).
 Mutasyon: her kural kaynaktan bozulur, test takimi FAIL vermeli (MUTASYONLAR; zayif test olmasin, CLAUDE.md KALITE 3 ve 5).
 Kullanim: python3 scripts/etsy/test_fiyat_490.py [--mutasyonsuz] -> SONUC n/n PASS (cikis 1 = FAIL)."""
 import contextlib
@@ -97,14 +103,18 @@ class SahteEtsy:
         self.kalan, self.istek, self.pid = kalan, [], 10 ** 9
         self.ilan, self.inv, self.vimg, self.ru, self.pers = {}, {}, {}, {}, {}
         self.para = "USD"
-        self.ayar = dict(put_hata=False, put_yan_etki=False, vimg_dus=False, patch_hata=False, pers_dus=False)
+        self.ayar = dict(put_hata=False, put_yan_etki=False, vimg_dus=False, patch_hata=False, pers_dus=False, vid_yenile=None,
+                         post_bag_yok=False, put_baslik=False, put_ru=False, patch_baslik=False, put_500_bir=False, put_kesinti=None,
+                         get_kopuk=None)
 
     def yeni_id(self):
         self.pid += 1
         return self.pid
 
     def uygula(self, body):
-        """PUT govdesi -> Etsy'nin dondurecegi envanter (yeni kimlikler)."""
+        """PUT govdesi -> Etsy'nin dondurecegi envanter (yeni kimlikler). price_on_property 0, 1 ya da 3 ozellik (REFERANS_ILAN_CL.md:49)."""
+        if len(body.get("price_on_property") or []) not in (0, 1, 3):
+            raise ValueError("price_on_property zero, one, or all 3")
         urunler = []
         for p in body["products"]:
             urunler.append({"product_id": self.yeni_id(), "sku": p.get("sku") or "", "is_deleted": False,
@@ -134,7 +144,8 @@ class SahteEtsy:
                                     "property_values": [{"property_id": 514, "property_name": "Format", "value_ids": [2000 + fi], "values": [fad]},
                                                         {"property_id": 200, "property_name": "Primary color", "value_ids": [rid], "values": [rad]},
                                                         {"property_id": 513, "property_name": "Size", "value_ids": [bid], "values": [bad]}]})
-        self.inv[lid] = self.uygula({"products": urunler, "price_on_property": list(pop), "sku_on_property": [514, 513],
+        urunler[3]["offerings"][0]["is_enabled"] = False   # Personalized Print / Deep Black / 11x14 kapali (gorunurluk korunmali)
+        self.inv[lid] = self.uygula({"products": urunler, "price_on_property": list(pop), "sku_on_property": [514, 200, 513],
                                      "readiness_state_on_property": [514]})
         self.ilan[lid] = {"listing_id": int(lid), "state": state, "title": "Aries and Leo Zodiac Couple Poster",
                           "description": aciklama if aciklama is not None else f"Two signs, one story.\n\n{BEYAN}.",
@@ -152,6 +163,9 @@ class SahteEtsy:
         yol, q = u.path.replace("/v3/application", ""), urllib.parse.parse_qs(u.query)
         self.istek.append((method, yol))
         self.kalan -= 1
+        if self.ayar["get_kopuk"] and method == "GET" and self.ayar["get_kopuk"] in yol:
+            import requests as _rq
+            raise _rq.exceptions.ConnectionError("sahte baglanti koptu")
         parca = yol.strip("/").split("/")
 
         def y(kod, j=None):
@@ -170,7 +184,29 @@ class SahteEtsy:
                         return y(409, {"error": "maximum 2 variations"})
                     if self.ayar["put_hata"]:
                         return y(400, {"error": "sahte ret"})
-                    self.inv[lid] = self.uygula(json)
+                    if self.ayar["put_500_bir"]:
+                        self.ayar["put_500_bir"] = False
+                        return y(500, {"error": "sahte gecici"})
+                    if self.ayar["put_kesinti"]:
+                        raise self.ayar["put_kesinti"]("sinyal 15")
+                    try:
+                        self.inv[lid] = self.uygula(json)
+                    except ValueError as e:
+                        return y(400, {"error": str(e)})
+                    if self.ayar["vid_yenile"]:   # Etsy PUT'ta renk value_id'lerini yenileyebilir (pod_inventory_update.py:262)
+                        for p in self.inv[lid]["products"]:
+                            for pv in p["property_values"]:
+                                if pv["property_id"] == 200:
+                                    pv["value_ids"] = [pv["value_ids"][0] + 1]
+                        if self.ayar["vid_yenile"] == "tasi":
+                            for b in self.vimg[lid]:
+                                b["value_id"] += 1
+                        else:
+                            self.vimg[lid] = []
+                    if self.ayar["put_baslik"]:
+                        self.ilan[lid]["title"] += " x"
+                    if self.ayar["put_ru"]:
+                        self.ru[lid]["title"] += " x"
                     if self.ayar["put_yan_etki"]:
                         self.inv[lid]["products"][0]["offerings"][0]["quantity"] = 998
                     if self.ayar["vimg_dus"]:
@@ -182,12 +218,21 @@ class SahteEtsy:
                 return y(200, copy.deepcopy(self.pers[lid]))
             if method == "GET" and parca[2:] == ["translations", "ru"]:
                 return y(200, copy.deepcopy(self.ru[lid])) if self.ru.get(lid) else y(404)
-        if parca[:2] == ["shops", SHOP] and len(parca) == 5 and parca[2] == "listings" and parca[4] == "variation-images" and method == "GET":
-            return y(200, {"results": copy.deepcopy(self.vimg.get(parca[3], []))})
+        if parca[:2] == ["shops", SHOP] and len(parca) == 5 and parca[2] == "listings" and parca[4] == "variation-images":
+            if method == "GET":
+                return y(200, {"results": copy.deepcopy(self.vimg.get(parca[3], []))})
+            if method == "POST":   # belge: "overwrites all existing variation images"
+                if not self.ayar["post_bag_yok"]:
+                    ad = {(pv["property_id"], pv["value_ids"][0]): pv["values"][0] for p in self.inv[parca[3]]["products"]
+                          for pv in p["property_values"]}
+                    self.vimg[parca[3]] = [dict(x, value=ad.get((x["property_id"], x["value_id"]))) for x in json["variation_images"]]
+                return y(200, {"results": copy.deepcopy(self.vimg[parca[3]])})
         if parca[:3] == ["shops", SHOP, "listings"] and len(parca) == 4 and method == "PATCH":
             if self.ayar["patch_hata"]:
                 return y(400, {"error": "sahte ret"})
             self.ilan[parca[3]].update(dict(data or {}))
+            if self.ayar["patch_baslik"]:
+                self.ilan[parca[3]]["title"] += " x"
             return y(200, copy.deepcopy(self.ilan[parca[3]]))
         return y(404, {"error": f"sahte: {method} {yol}"})
 
@@ -202,6 +247,7 @@ def modul(kaynak=None):
     m.__file__ = str(KAYNAK_PY)
     exec(compile(src, str(KAYNAK_PY), "exec"), m.__dict__)
     m.OKUMA_BEKLE = 0
+    m.URUN_N = len(FORMATLAR) * len(RENKLER) * len(BOYLAR)   # sentetik ilan 12 urun (canli 210)
     return m
 
 
@@ -373,7 +419,8 @@ def takim(M, rapor=True):
         if ad == "state draft" and p:
             p_yol = ox / "PLAN_FIYAT_490.json"
             rc, _, R, yz = Dx.yaz(ox, 231, ["--tek", Dx.il[0]])
-            kk("yazim: planda HATA olan ilan -> HATA, PUT yok", rc != 0 and not yz and R and R["ilanlar"][0]["durum"] == "HATA", (rc, yz))
+            kk("yazim: planda HATA olan ilan -> ATLANDI (okunmaz), PUT yok, cikis 1", rc == 1 and not yz and R
+               and R["ilanlar"][0]["durum"] == "ATLANDI", (rc, yz, R and R["ilanlar"]))
             assert p_yol.is_file()
 
     # 5. canli != plan -> PUT yok, kosu DUR
@@ -402,7 +449,7 @@ def takim(M, rapor=True):
 
     # 6. yazim sonrasi dogrulama (FAIL, YARIM kalir, DUR)
     for ad, ayar in (("PUT yan etkisi (oteki teklifin adedi degisti)", "put_yan_etki"), ("PUT 400", "put_hata"),
-                     ("renk bagi dustu", "vimg_dus"), ("kisisellestirme sorulari dustu", "pers_dus")):
+                     ("kisisellestirme sorulari dustu", "pers_dus")):   # renk bagi dusmesi: onarim senaryolari (bolum 11)
         Dy = Duzenek(M, n=2)
         rc, oky, _, _ = Dy.kuru(kosu=150)
         Dy.et.ayar[ayar] = True
@@ -482,6 +529,137 @@ def takim(M, rapor=True):
         M.calistir = asil
     kk("kuru: yazma cagrisi salt_okur ile DUR, istek gitmedi", rc != 0 and not yz and "salt okuma" in str(rc), (rc, yz))
 
+
+    # 11. inceleme 1. tur ek senaryolari
+    def tek_kos(ayar_et=None, ilan_ayar=None, n=1, kosu=300, sonra=None):
+        Dq = Duzenek(M, n=n, **(ilan_ayar or {}))
+        rc, okq, Rk, _ = Dq.kuru(kosu=kosu)
+        for k_, v_ in (ayar_et or {}).items():
+            Dq.et.ayar[k_] = v_
+        if sonra:
+            sonra(Dq)
+        rc, oq, R, yz = Dq.yaz(okq, kosu + 1, ["--tek", Dq.il[0]])
+        return Dq, rc, oq, R, yz, Rk
+    Dq, rc, oq, R, yz, _ = tek_kos(dict(vid_yenile="tasi"))
+    kk("PUT renk value_id yeniledi, baglar tasindi -> PASS, bag POST'u yok", rc == 0 and [m_ for m_, _ in yz] == ["PUT"], (rc, R and R["ilanlar"], yz))
+    Dq, rc, oq, R, yz, _ = tek_kos(dict(vid_yenile="dus"))
+    lid = Dq.il[0]
+    kk("PUT renk value_id yeniledi, baglar dustu -> ada gore tek POST, PASS, baglar yeni id'lerde",
+       rc == 0 and [m_ for m_, _ in yz] == ["PUT", "POST"] and sorted((b["value"], b["image_id"]) for b in Dq.et.vimg[lid])
+       == [("Deep Black", 8000001), ("Midnight Blue", 8000000)] and all(b["value_id"] in (56285446058, 107492567560) for b in Dq.et.vimg[lid])
+       and "geri yazildi" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"], yz, Dq.et.vimg[lid]))
+    Dq, rc, oq, R, yz, _ = tek_kos(dict(vid_yenile="dus", post_bag_yok=True))
+    kk("baglar dustu, geri yazim tutmadi -> FAIL, YARIM", rc == 1 and R["ilanlar"][0]["durum"] == "FAIL" and (oq / "YARIM" / f"{Dq.il[0]}.json").is_file(),
+       (rc, R and R["ilanlar"]))
+    Dq, rc, oq, R, yz, _ = tek_kos(dict(put_500_bir=True))
+    kk("PUT once 500 (ortak istemci yeniden dener) -> PASS, 2 PUT", rc == 0 and [m_ for m_, _ in yz] == ["PUT", "PUT"], (rc, yz))
+    for ad, ayar in (("PUT basligi degistirdi", "put_baslik"), ("PUT RU ceviriyi degistirdi", "put_ru")):
+        Dq, rc, oq, R, yz, _ = tek_kos({ayar: True})
+        kk(f"{ad} -> FAIL", rc == 1 and R["ilanlar"][0]["durum"] == "FAIL", (rc, R and R["ilanlar"]))
+    Dq, rc, oq, R, yz, _ = tek_kos(dict(patch_baslik=True), dict(aciklama=f"US$4.99.\n{BEYAN}."))
+    kk("PATCH basligi da degistirdi -> FAIL (PATCH sonrasi dogrulama)", rc == 1 and R["ilanlar"][0]["durum"] == "FAIL"
+       and [m_ for m_, _ in yz] == ["PUT", "PATCH"], (rc, R and R["ilanlar"], yz))
+    ac = f"It&#39;s ours. Only US$4.99.\n\n{BEYAN}."
+    Dq, rc, oq, R, yz, _ = tek_kos(None, dict(aciklama=ac))
+    kk("aciklamada HTML varligi + 4.99 -> PASS (karsilastirma varlik cozulmus)", rc == 0 and Dq.et.ilan[Dq.il[0]]["description"]
+       == "It's ours. Only US$4.90.\n\n" + BEYAN + ".", (rc, R and R["ilanlar"], Dq.et.ilan[Dq.il[0]]["description"][:60]))
+    Dx = Duzenek(M, n=1, aciklama="Only US$4.99 for the digital file.")
+    rc, _, R, yz = Dx.kuru(kosu=320)
+    kk("aciklamada 4.99 var, AI beyani yok -> kuru HATA (PUT'tan sonra PATCH reddi olmasin)", rc == 1 and R["ilanlar"][0]["durum"] == "HATA"
+       and "AI beyani" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
+    Dx = Duzenek(M, n=1, formatlar=FORMATLAR[:2])
+    rc, _, R, yz = Dx.kuru(kosu=321)
+    kk("urun sayisi URUN_N degil (8) -> kuru HATA", rc == 1 and "urun sayisi" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
+    Dx = Duzenek(M, n=1, formatlar=[("Personalized Print", 2490), ("Digital, No Names", 499), ("Personalized Digital", 499)])
+    rc, _, R, yz = Dx.kuru(kosu=322)
+    kk("hedef disinda 4.99 teklif -> raporda (diger_teklif_4_99), ilan HAZIR", rc == 0 and R["diger_teklif_4_99"] == [Dx.il[0]], (rc, R and R["sayim"]))
+    hedef_i = 4   # urun dizini: Format 1 (Digital, No Names), ilk renk, ilk boy
+    for ad, fn, bek in (
+        ("hedef teklif sayisi 2", lambda P: P[hedef_i]["offerings"].append(copy.deepcopy(P[hedef_i]["offerings"][0])), "teklif sayisi"),
+        ("hedef teklif para birimi EUR", lambda P: P[hedef_i]["offerings"][0]["price"].update(currency_code="EUR"), "fiyat bicimi"),
+        ("hedef Format value_ids tek degil", lambda P: P[hedef_i]["property_values"][0].update(value_ids=[2999]), "value_ids"),
+        ("Format property_id tek degil", lambda P: P[0]["property_values"][0].update(property_id=999), "property_id tek degil"),
+        ("bir urunde iki Format degeri", lambda P: P[hedef_i]["property_values"].append(copy.deepcopy(P[hedef_i]["property_values"][0])),
+         "tek Format"),
+    ):
+        Dx = Duzenek(M, n=1)
+        fn(Dx.et.inv[Dx.il[0]]["products"])
+        rc, _, R, yz = Dx.kuru(kosu=330)
+        kk(f"kuru {ad} -> HATA", rc == 1 and R and R["ilanlar"][0]["durum"] == "HATA" and bek in " ".join(R["ilanlar"][0]["neden"]),
+           (rc, R and R["ilanlar"]))
+    for ad, fn in (("renk bagi", lambda Dq: Dq.et.vimg[Dq.il[0]].__setitem__(0, dict(Dq.et.vimg[Dq.il[0]][0], image_id=1))),
+                   ("RU ceviri", lambda Dq: Dq.et.ru[Dq.il[0]].update(title="baska")),
+                   ("kisisellestirme sorusu", lambda Dq: Dq.et.pers[Dq.il[0]]["personalization_questions"][0].update(instructions="baska"))):
+        Dq, rc, oq, R, yz, _ = tek_kos(sonra=fn)
+        kk(f"canli {ad} plandan farkli -> HATA, PUT yok", rc == 1 and R["ilanlar"][0]["durum"] == "HATA" and not yz, (rc, R and R["ilanlar"], yz))
+    for ad, fn in (("RU", lambda Dq: Dq.et.ru[Dq.il[0]].update(title="baska")),
+                   ("kisisellestirme", lambda Dq: Dq.et.pers[Dq.il[0]]["personalization_questions"][0].update(instructions="baska")),
+                   ("bag", lambda Dq: Dq.et.vimg[Dq.il[0]].__setitem__(0, dict(Dq.et.vimg[Dq.il[0]][0], image_id=1)))):
+        Dq, rc, oq, R, yz, _ = tek_kos(kosu=340)
+        Dq.durum_aktar(oq)
+        fn(Dq)
+        rc, _, R, yz = Dq.kuru(kosu=342)
+        kk(f"BITTI var, canli {ad} farkli -> HATA", rc == 1 and R["ilanlar"][0]["durum"] == "HATA", (rc, R and R["ilanlar"]))
+    Dp = Duzenek(M, n=3)
+    rc, okp, Rk, _ = Dp.kuru(kosu=350)
+    rc, op, Rp, _ = Dp.yaz(okp, 351, ["--tek", Dp.il[0]])
+    Dp.durum_aktar(op)
+    pr0 = json.loads((op / "RAPOR.json").read_text())
+    for ad, deg in (("mod kuru", dict(mod="kuru")), ("iki ilanli", dict(ilanlar=pr0["ilanlar"] * 2)),
+                    ("durum FAIL", dict(ilanlar=[dict(pr0["ilanlar"][0], durum="FAIL")])),
+                    ("pilot ilani listede degil", dict(ilanlar=[dict(pr0["ilanlar"][0], ilan="9399999999")]))):
+        (Dp.d / "pr.json").write_text(json.dumps(dict(pr0, **deg)))
+        rc, _, R, yz = Dp.yaz(okp, 352, ["--pilot-rapor", str(Dp.d / "pr.json"), "--pilot-onay", "351"])
+        kk(f"pilot raporu {ad} -> DUR, yazim yok", isinstance(rc, SystemExit) and "pilot" in str(rc) and not yz, (rc, yz))
+    rc, _, R, yz = Dp.yaz(okp, 353, ["--tek", "9300000077"])
+    kk("--tek ilan listesinde degil -> DUR", isinstance(rc, SystemExit) and "--tek" in str(rc) and not yz, (rc, yz))
+    rc, _, R, yz = Dp.yaz(okp, 354, ["--tek", Dp.il[1], "--secenek", "Personalized Digital"])
+    kk("--secenek kuru plandan farkli -> DUR", isinstance(rc, SystemExit) and "plan girdileri" in str(rc) and not yz, (rc, yz))
+    Dp.et.ilan_kur(Dp.il[1], state="draft")
+    rc, okp2, Rk2, _ = Dp.kuru(kosu=355)
+    rc, op2, Rp2, _ = Dp.yaz(okp2, 356, ["--tek", Dp.il[2]])
+    Dp.durum_aktar(op2)
+    rc, _, R, yz = Dp.yaz(okp2, 357, ["--pilot-rapor", str(op2 / "RAPOR.json"), "--pilot-onay", "356"])
+    kk("toplu: planda HATA -> ATLANDI, kosu surer (ZATEN, ATLANDI, ZATEN), cikis 1", rc == 1
+       and [x["durum"] for x in R["ilanlar"]] == ["ZATEN", "ATLANDI", "ZATEN"] and not yz, (rc, R and [x["durum"] for x in R["ilanlar"]], yz))
+    Dx = Duzenek(M, n=2)
+    rc, _, R, yz = Dx.kos(["--kuru", "--ilanlar", ",".join(Dx.il), "--azami-dk", "0.5"], 360)
+    kk("sure: azami dk asildi -> KALAN, ilan okunmadi", rc == 1 and [x["durum"] for x in R["ilanlar"]] == ["KALAN", "KALAN"]
+       and len(Dx.et.istek) == 1, (rc, R and R["ilanlar"], len(Dx.et.istek)))
+    Dx = Duzenek(M, n=2)
+    Dx.et.kalan = M.ISTEK_KURU + M.KOTA_SINIRI
+    rc, _, R, yz = Dx.kuru(kosu=361)
+    kk("kota: ilan basinda kalan < tahmin + 10 -> KALAN, ilan okunmadi", rc == 1 and R["ilanlar"][0]["durum"] == "KALAN" and len(Dx.et.istek) == 1,
+       (rc, R and R["ilanlar"], len(Dx.et.istek)))
+    Dx = Duzenek(M, n=1)
+    (Dx.d / "ids.csv").write_text("listing_id\n" + "\n".join(IDS[:77]) + "\n")
+    rc, _, R, yz = Dx.kuru(kosu=362)
+    kk("pod78 listesi 77 satir -> DUR", isinstance(rc, SystemExit) and "78" in str(rc), rc)
+    Dq, rc, oq, R, yz, _ = tek_kos(dict(put_kesinti=M.Kesinti), n=1, kosu=370)
+    kk("kesinti PUT sirasinda -> FAIL, YARIM, RAPOR yazildi", rc == 1 and R and R["ilanlar"][0]["durum"] == "FAIL"
+       and (oq / "YARIM" / f"{Dq.il[0]}.json").is_file(), (rc, R and R["ilanlar"]))
+    Dx = Duzenek(M, n=2)
+    asil_oku = M.oku
+    sayac = {"n": 0}
+
+    def kesik_oku(api, shop, lid_):
+        sayac["n"] += 1
+        if sayac["n"] == 1:
+            raise M.Kesinti("sinyal 15")
+        return asil_oku(api, shop, lid_)
+    M.oku = kesik_oku
+    try:
+        rc, _, R, yz = Dx.kuru(kosu=371)
+    finally:
+        M.oku = asil_oku
+    kk("kuru kesinti -> ilk ilan HATA, kalan KALAN, RAPOR yazildi", rc == 1 and R and [x["durum"] for x in R["ilanlar"]] == ["HATA", "KALAN"],
+       (rc, R and R["ilanlar"]))
+    Dx = Duzenek(M, n=2)
+    Dx.et.ayar["get_kopuk"] = f"/listings/{Dx.il[0]}/inventory"
+    rc, _, R, yz = Dx.kuru(kosu=372)
+    kk("kuru baglanti hatasi (requests ConnectionError) -> ilan HATA, digeri HAZIR, RAPOR yazildi", rc == 1 and R
+       and [x["durum"] for x in R["ilanlar"]] == ["HATA", "HAZIR"], (rc, R and R["ilanlar"]))
+
     kk("ag: gercek ag cagrisi yok", not AG_DENEME, AG_DENEME[:3])
     return sonuc
 
@@ -512,6 +690,36 @@ MUTASYONLAR = [   # (kural, [(eski, yeni)]) eski metin kaynakta TAM BIR kez gecm
                                  "    if p.get(\"plan_damga\") != damga or False \\\n")]),
     ("hata sonrasi DUR yok", [('            if d in ("FAIL", "HATA"):\n                dur = f"onceki ilan {lid} {d}"\n',
                                '            if d in ("FAIL", "HATA"):\n                pass\n')]),
+    ("pilot raporu mod kapisi yok", [('if R.get("mod") != "yazim" or R.get("plan_damga")', 'if R.get("plan_damga")')]),
+    ("pilot raporu tek ilan kapisi yok", [(" or len(il) != 1 or il[0]", " or il[0]")]),
+    ("pilot raporu PASS kapisi yok", [(' or il[0].get("durum") != "PASS":', ":")]),
+    ("pilot ilani listede kapisi yok", [('    if il[0].get("ilan") not in L:\n', "    if False:\n")]),
+    ("plan karsilastirmasi daraltildi", [('("inv_sha", "ozet_sha", "baglar", "ru_sha", "ru_ozet_sha", "pers_sha", "hedef", "format_pid", "aciklama_yeni_sha")',
+                                          '("inv_sha", "ozet_sha")')]),
+    ("BITTI karsilastirmasi daraltildi", [(' ("baglar", "baglar"),\n                           ("ru_ozet_sha", "ru_ozet_sha"), ("pers_sha", "pers_sha"))', ")")]),
+    ("PATCH sonrasi dogrulama yok", [("        c1, f = geri_oku(api, shop, lid, inv_bek, k0, ozet1)\n", "        c1, f = c1, []\n")]),
+    ("dogrulamada ozet yok", [('    if ilan_ozet(c1["listing"]) != ozet_bek:\n', "    if False:\n")]),
+    ("dogrulamada RU yok", [('    if i1["ru_ozet_sha"] != k0["ru_ozet_sha"]:\n', "    if False:\n")]),
+    ("sure kapisi yok", [("            if (time.time() - t0) / 60 + dk > a.azami_dk:\n", "            if False:\n")]),
+    ("ilan basi kota kapisi yok", [("            if api.remaining is None or int(api.remaining) < gerek:\n", "            if False:\n")]),
+    ("teklif sayisi kapisi yok", [("        if len(offs) != 1:\n", "        if False:\n")]),
+    ("fiyat bicimi kapisi yok", [('        if not isinstance(pr, dict) or pr.get("divisor") != BOLEN or (pr.get("currency_code") or "") != PARA:\n',
+                                  "        if not isinstance(pr, dict):\n")]),
+    ("value_ids tek kapisi yok", [("    if hedef and len(vids) != 1:\n", "    if False:\n")]),
+    ("property_id tek kapisi yok", [("    if len(pids) != 1:\n", "    if False:\n")]),
+    ("tek Format degeri kapisi yok", [('        if len(fv) != 1 or len(fv[0].get("values") or []) != 1:\n',
+                                       '        if len(fv[0].get("values") or []) != 1:\n')]),
+    ("gorunurluk hep acik", [('"is_enabled": bool(o.get("is_enabled"))}', '"is_enabled": True}')]),
+    ("--tek liste kapisi yok", [("            if a.tek not in L:\n", "            if False:\n")]),
+    ("78 sayisi kapisi yok", [("    if len(ids) != IDS_N or len(set(ids)) != IDS_N:\n", "    if False:\n")]),
+    ("plan secenek esitligi yok", [('        if g.get("secenek") != a.secenek or ', "        if ")]),
+    ("urun sayisi kapisi yok", [("    if urun_n != URUN_N:\n", "    if False:\n")]),
+    ("AI beyan on kontrolu yok", [('    if yeni is not None and not beyan_var(yeni, "en"):\n', "    if False:\n")]),
+    ("aciklama varlik normallestirmesi yok", [('    return html.unescape(str(s or "")).replace("\\r\\n", "\\n")\n', '    return str(s or "")\n')]),
+    ("bag onarimi yok", [('    if f and all(x.startswith("BAG:") for x in f):\n', "    if False:\n")]),
+    ("baglar ham value_id ile", [('    if i1["baglar_ad"] != k0["baglar_ad"]:\n', '    if i1["baglar"] != k0["baglar"]:\n')]),
+    ("kuru kesintide DUR yok", [("            if yazim or isinstance(e, Kesinti):\n", "            if yazim:\n")]),
+    ("istisna yalniz SystemExit", [("        except (SystemExit, Exception) as e:", "        except SystemExit as e:")]),
     ("para birimi kapisi yok", [('    if (S.get("currency_code") or "").upper() != PARA:\n', "    if False:\n")]),
 ]
 

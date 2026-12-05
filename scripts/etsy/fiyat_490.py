@@ -21,8 +21,15 @@ Tum istekler ortak istemciden (etsy_common.Etsy._call: metin yasak kapisi, RU ka
 updateListing TASLAGI yayina alir (CLAUDE.md 7 Eyl): state active olmayan ilan HATA, yazilmaz.
 
 Kanonik envanter = GET inventory yaniti, product_id / offering_id anahtarlari cikarilmis (PUT urunleri yeniden kurar, kimlikler degisir;
-baska her alan dahil, sira dahil). Yazim sonrasi dogrulama: kanonik(sonra) == kanonik(once) + yalniz hedef tekliflerin price.amount'u
-490. Ilan ozeti (state, baslik, aciklama sha256, etiketler, kisisellestirme alanlari), renk baglari ve RU ceviri sha256'si ayni.
+baska her alan dahil, sira dahil). Plan ve BITTI esitligi value_ids DAHIL; yazim sonrasi dogrulama value_ids HARIC (Etsy PUT'ta
+value_id yenileyebilir: print_fiyat_v2.py:73, kupa_zam_1114.py:73, pod_inventory_update.py:262 "4 renk bagsiz kaldi"):
+kanonik(sonra) == kanonik(once) + yalniz hedef tekliflerin price.amount'u 490. Renk baglari ADA gore (ozellik, deger adi, image_id;
+dijital_fiyat_390.renk_haritasi deseni); PUT sonrasi farkliysa ayni adlarla yeni value_id'lere TEK variation-images POST'u ile geri yazilir
+(kupa_zam_1114.py:292 / dijital_fiyat_390 deseni) ve yeniden okunur; tutmazsa FAIL. Ilan ozeti (state, baslik, aciklama sha256'si
+(HTML varligi cozulmus, \r\n -> \n; etsy_common.html_coz B6), etiketler, kisisellestirme alanlari), RU ceviri ve kisisellestirme
+sorulari ayni. Urun sayisi URUN_N (210 = 4 Ara hat_envanter_oku olcumu: 78 ilan 16380 satir) olmali (kesik okuma PUT'ta urun siler).
+Aciklama degisecekse yeni metinde AI beyani (etsy_common.beyan_var) kuruda ve yazim oncesi aranir (yoksa HATA; PUT'tan sonra PATCH
+reddi olmasin).
 
 Modlar:
   --kuru: ETSY SALT OKUMA (yd_envanter_oku.salt_okur: GET disi istek DUR). Ilan basina kota kapisi + 4 GET (+ kosu basinda 1 magaza GET).
@@ -40,6 +47,7 @@ Modlar:
          yeni metin, baska her sey ayni). 8. PASS: BITTI/<ilan>.json (sonra sha256'lari), SONRA.json, YARIM silinir.
       Birden fazla ilanli yazim --pilot-rapor ister: ayni plan_damga ile tek ilanlik PASS yazim kosusunun RAPOR.json'u; --pilot-onay =
       pilot kosusunun numarasi (Serdar PILOT onayi; CLAUDE.md toplu yazim madde 2, galeri_api.py:828 deseni).
+Kesinti (SIGTERM / SIGINT): ilan FAIL (yazim basladiysa YARIM kalir) ya da HATA, kalanlar KALAN, RAPOR yazilir.
 Cikti --out: PLAN_FIYAT_490.json (kuru), RAPOR.json, RAPOR.md, ilanlar/<ilan>/(KURU_ONCE|ONCE|SONRA|PUT).json, BITTI/, YARIM/.
 Kullanim: fiyat_490.py --out O --kuru [--ilanlar 1,2] [--secenek "Digital, No Names"]
           fiyat_490.py --out O --confirm FIYAT_490 --plan P.json --plan-damga <kosu>_<sha12> (--tek ID | --pilot-rapor R --pilot-onay K)
@@ -49,9 +57,11 @@ import argparse
 import copy
 import csv
 import hashlib
+import html
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -59,7 +69,7 @@ from pathlib import Path
 
 KOK = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK / "scripts" / "etsy"))
-from etsy_common import KOTA_SINIRI  # noqa: E402  (Serdar 15 ve 24 Eki: 10; degistirilmez)
+from etsy_common import KOTA_SINIRI, beyan_var  # noqa: E402  (KOTA_SINIRI: Serdar 15 ve 24 Eki: 10; degistirilmez)
 
 ONAY = "FIYAT_490"
 PLAN_AD = "PLAN_FIYAT_490.json"
@@ -71,12 +81,13 @@ BOLEN = 100
 INV_YOL = "/listings/{lid}/inventory?max_variations_supported=3"
 IDS_YOL = KOK / "data" / "pod" / "pod78_ids.csv"
 IDS_N = 78
+URUN_N = 210                            # ilan basina urun: 4 Ara hat_envanter_oku (Drive HAT_TAMAMLAMA_20261204 ENVANTER_OZET: 16380 / 78)
 UCUCU = ("product_id", "offering_id")   # PUT sonrasi Etsy yeniden atar
 ON_PROP = ("price_on_property", "quantity_on_property", "sku_on_property", "readiness_state_on_property")
 OKUMA_TEKRAR, OKUMA_BEKLE = 3, 5
 ISTEK_KURU = 5                          # listing + inventory + variation-images + RU + personalization
-ISTEK_YAZ = 42                          # 5 okuma + PUT + 3x5 dogrulama + PATCH + 3x5 dogrulama + PUT hatasinda 5 okuma (= 42)
-ILAN_DK, ILAN_DK_KURU = 3, 1            # en kotu ilan suresi (dk): ~34 istek x ~1 sn + 2 x 2 x 5 sn bekleme
+ISTEK_YAZ = 53                          # 5 okuma + PUT + 3x5 dogrulama + bag POST + 3x5 + PATCH + 3x5 (PUT hatasi yolu 11)
+ILAN_DK, ILAN_DK_KURU = 4, 1            # en kotu ilan suresi (dk): ~53 istek x ~1 sn + 3 x 2 x 5 sn bekleme
 FIYAT_NOKTA = re.compile(r"(?<![0-9.,])4\.99(?![0-9])")
 FIYAT_VIRGUL = re.compile(r"(?<![0-9.,])4,99(?![0-9])")
 
@@ -106,12 +117,12 @@ def simdi():
 
 
 # ---------------------------------------------------------------- saf kurallar
-def kanon(x):
-    """product_id / offering_id disinda her alan, sira korunur."""
+def kanon(x, vid=True):
+    """product_id / offering_id disinda her alan, sira korunur. vid=False: value_ids de cikarilir (yazim sonrasi dogrulama)."""
     if isinstance(x, dict):
-        return {k: kanon(v) for k, v in x.items() if k not in UCUCU}
+        return {k: kanon(v, vid) for k, v in x.items() if k not in UCUCU and (vid or k != "value_ids")}
     if isinstance(x, list):
-        return [kanon(v) for v in x]
+        return [kanon(v, vid) for v in x]
     return x
 
 
@@ -163,7 +174,7 @@ def secim(inv, secenek):
 
 def beklenen(inv0, hedef):
     """kanonik(once) + yalniz hedef tekliflerin price.amount'u YENI."""
-    e = copy.deepcopy(kanon(inv0))
+    e = copy.deepcopy(kanon(inv0, vid=False))
     for i in hedef:
         pr = e["products"][i]["offerings"][0]["price"]
         pr["amount"] = round(YENI * pr["divisor"])
@@ -236,13 +247,35 @@ def metin_say(s):
 def ilan_ozet(L):
     """yazimin degistirmemesi gereken ilan alanlari (aciklama ayrica sha256 ile)."""
     return {"state": L.get("state"), "title": L.get("title"), "tags": list(L.get("tags") or []),
-            "description_sha": sha(str(L.get("description") or "")),
+            "description_sha": sha(ac_norm(L.get("description"))),
             **{k: L.get(k) for k in ("is_personalizable", "personalization_is_required", "personalization_char_count_max",
                                      "personalization_instructions")}}
 
 
+def ac_norm(s):
+    """aciklama karsilastirmasi: HTML varligi cozulmus (etsy_common.html_coz gonderirken cozer, GET kacisli dondurebilir), \r\n -> \n."""
+    return html.unescape(str(s or "")).replace("\r\n", "\n")
+
+
 def baglar(rows):
     return sorted([int(r.get("property_id") or 0), int(r.get("value_id") or 0), int(r.get("image_id") or 0)] for r in rows or [])
+
+
+def deger_adlari(inv):
+    """(property_id, value_id) -> deger adi."""
+    ad = {}
+    for p in inv.get("products") or []:
+        for pv in p.get("property_values") or []:
+            for v, i in zip(pv.get("values") or [], pv.get("value_ids") or []):
+                ad[(int(pv.get("property_id") or 0), int(i))] = v
+    return ad
+
+
+def baglar_ad(inv, rows):
+    """renk baglari ADA gore: [property_id, deger adi, image_id] (value_id PUT'ta yenilenebilir)."""
+    ad = deger_adlari(inv)
+    return sorted([int(r.get("property_id") or 0), ad.get((int(r.get("property_id") or 0), int(r.get("value_id") or 0)),
+                                                         f"?{r.get('value_id')}"), int(r.get("image_id") or 0)] for r in rows or [])
 
 
 def sorular(pers):
@@ -267,6 +300,8 @@ def metin_kapisi(L, ru, pers=None):
     yeni = FIYAT_NOKTA.sub("4.90", d) if say["aciklama"]["nokta"] else None
     if yeni is not None and (len(yeni) != len(d) or sum(a != b for a, b in zip(d, yeni)) != say["aciklama"]["nokta"]):
         h.append("aciklama degisimi yalniz '9' -> '0' karakteri olmali")   # 4.99 -> 4.90: yer basina tek karakter
+    if yeni is not None and not beyan_var(yeni, "en"):
+        h.append("aciklamada AI beyani yok: PATCH ortak istemcide reddedilir (etsy_common.ai_beyan_kapisi); Merkez karari gerekir")
     return yeni, say, h
 
 
@@ -282,6 +317,7 @@ def oku(api, shop, lid):
 def imza(c):
     """canli okumanin plan / BITTI karsilastirma imzasi."""
     return {"inv_sha": sha(kanon(c["inventory"])), "ozet_sha": sha(ilan_ozet(c["listing"])), "baglar": baglar(c["vimg"]),
+            "baglar_ad": baglar_ad(c["inventory"], c["vimg"]),
             "ru_sha": sha((c["ru"] or {}).get("description") or "") if c["ru"] else None,
             "ru_ozet_sha": sha({k: (c["ru"] or {}).get(k) for k in ("title", "description", "tags")}) if c["ru"] else None,
             "pers_sha": sha(sorular(c.get("pers")))}
@@ -295,7 +331,13 @@ def ilan_degerlendir(c, secenek):
         h.append(f"state {L.get('state')} (active degil; updateListing taslagi yayina alir, yazilmaz)")
     yeni_ac, say, mh = metin_kapisi(L, c["ru"], c.get("pers"))
     h += mh
-    k = dict(imza(c), hedef=hedef, hedef_n=len(hedef), urun_n=len(inv.get("products") or []), format_pid=pid,
+    urun_n = len(inv.get("products") or [])
+    if urun_n != URUN_N:
+        h.append(f"urun sayisi {urun_n} ({URUN_N} bekleniyordu; kesik okuma ya da farkli yapi, PUT urun silebilir)")
+    hset = set(hedef)
+    diger = sorted({i for i, p in enumerate(inv.get("products") or []) if i not in hset
+                    for o in p.get("offerings") or [] if (o.get("price") or {}).get("amount") == round(ESKI * BOLEN)})
+    k = dict(imza(c), hedef=hedef, hedef_n=len(hedef), urun_n=urun_n, format_pid=pid, diger_499_n=len(diger),
              aciklama_yeni_sha=sha(yeni_ac) if yeni_ac is not None else None, metin=say, state=L.get("state"))
     return k, h
 
@@ -347,10 +389,15 @@ def ilan_listesi(a):
 
 # ---------------------------------------------------------------- Drive kaydi
 def drive_kayit(uzak, yerel_dir, ad):
-    """ilan kaydi hemen Drive'a (galeri_api.drive_kayit deseni). uzak bos -> True (yerel test / kuru)."""
+    """ilan kaydi hemen Drive'a (galeri_api.drive_kayit deseni) sir_koru taramasindan sonra. uzak bos -> True (yerel test / kuru)."""
     if not uzak:
         return True
     try:
+        t = subprocess.run([sys.executable, str(KOK / "scripts" / "guvenlik" / "sir_koru.py"), "tara", "--sir-json",
+                            os.environ.get("TOKEN_FILE", ""), str(yerel_dir)], capture_output=True, text=True, timeout=120)
+        if t.returncode != 0:
+            log(f"    UYARI: ilan kaydinda sir bulgusu ({ad}); Drive'a yazilmadi")
+            return False
         p = subprocess.run(["rclone", "copy", str(yerel_dir), f"{uzak}/ilanlar/{ad}", "-q"], capture_output=True, text=True, timeout=120)
         if p.returncode != 0:
             log(f"    UYARI: Drive kaydi yazilamadi ({ad}): {p.stderr.strip()[:120]}")
@@ -362,13 +409,13 @@ def drive_kayit(uzak, yerel_dir, ad):
 
 # ---------------------------------------------------------------- yazim
 def dogrula(c1, inv_bek, k0, ozet_bek):
-    """-> hatalar (bos = tutuyor)."""
+    """-> hatalar (bos = tutuyor). Renk bagi farki "BAG:" ile baslar (onarilabilir tek tur)."""
     f = []
-    if kanon(c1["inventory"]) != inv_bek:
-        f.append("envanter beklenenden farkli: " + "; ".join(fark(inv_bek, kanon(c1["inventory"]))))
+    if kanon(c1["inventory"], vid=False) != inv_bek:
+        f.append("envanter beklenenden farkli: " + "; ".join(fark(inv_bek, kanon(c1["inventory"], vid=False))))
     i1 = imza(c1)
-    if i1["baglar"] != k0["baglar"]:
-        f.append(f"renk baglari degisti: {k0['baglar']} -> {i1['baglar']}")
+    if i1["baglar_ad"] != k0["baglar_ad"]:
+        f.append(f"BAG: renk baglari (ada gore) degisti: {k0['baglar_ad']} -> {i1['baglar_ad']}")
     if ilan_ozet(c1["listing"]) != ozet_bek:
         f.append("ilan ozeti degisti: " + "; ".join(fark(ozet_bek, ilan_ozet(c1["listing"]))))
     if i1["ru_ozet_sha"] != k0["ru_ozet_sha"]:
@@ -417,17 +464,31 @@ def yaz_ilan(api, shop, lid, pk, a, ilan_dir, out):
         try:
             c1 = oku(api, shop, lid)
             yaz_json(ilan_dir / "SONRA.json", dict(ilan=lid, ts_utc=simdi(), **c1))
-            durum = "envanter degismedi" if kanon(c1["inventory"]) == kanon(c0["inventory"]) else "ENVANTER DEGISTI"
+            durum = "envanter degismedi" if kanon(c1["inventory"], False) == kanon(c0["inventory"], False) else "ENVANTER DEGISTI"
         except SystemExit as e2:
             durum = f"geri okuma hatasi {str(e2)[:160]}"
         drive_kayit(a.kayit_uzak, ilan_dir, lid)
         return "FAIL", [f"PUT hatasi: {str(e)[:400]}", f"PUT sonrasi: {durum}"]
     c1, f = geri_oku(api, shop, lid, inv_bek, k0, ozet0)
     yaz_json(ilan_dir / "SONRA.json", dict(ilan=lid, ts_utc=simdi(), **(c1 or {})))
+    neden = [f"{len(hedef)} teklif {ESKI:.2f} -> {YENI:.2f}"]
+    if f and all(x.startswith("BAG:") for x in f):
+        ad = {(pid_, v): vid_ for (pid_, vid_), v in deger_adlari(c1["inventory"]).items()}
+        hedef_bag = [{"property_id": pid_, "value_id": ad.get((pid_, v)), "image_id": img} for pid_, v, img in k0["baglar_ad"]]
+        if any(x["value_id"] is None for x in hedef_bag):
+            drive_kayit(a.kayit_uzak, ilan_dir, lid)
+            return "FAIL", neden + ["renk bagi onarilamaz (yeni envanterde ayni ad yok): " + " | ".join(f)]
+        try:
+            api.post_json(f"/shops/{shop}/listings/{lid}/variation-images", {"variation_images": hedef_bag})
+        except SystemExit as e:
+            drive_kayit(a.kayit_uzak, ilan_dir, lid)
+            return "FAIL", neden + [f"renk bagi geri yazimi hatasi: {str(e)[:300]}"]
+        c1, f = geri_oku(api, shop, lid, inv_bek, k0, ozet0)
+        yaz_json(ilan_dir / "SONRA.json", dict(ilan=lid, ts_utc=simdi(), **(c1 or {})))
+        neden.append("renk baglari PUT sonrasi degisti, ada gore geri yazildi")
     if f:
         drive_kayit(a.kayit_uzak, ilan_dir, lid)
-        return "FAIL", ["envanter yazimi dogrulanmadi: " + " | ".join(f)]
-    neden = [f"{len(hedef)} teklif {ESKI} -> {YENI}"]
+        return "FAIL", neden + ["envanter yazimi dogrulanmadi: " + " | ".join(f)]
     if pk.get("aciklama_yeni_sha"):
         d0 = str(c0["listing"].get("description") or "")
         yeni = FIYAT_NOKTA.sub("4.90", d0)
@@ -439,13 +500,14 @@ def yaz_ilan(api, shop, lid, pk, a, ilan_dir, out):
         except SystemExit as e:
             drive_kayit(a.kayit_uzak, ilan_dir, lid)
             return "FAIL", neden + [f"aciklama PATCH hatasi: {str(e)[:300]} (fiyat yazildi, aciklama eski)"]
-        ozet1 = dict(ozet0, description_sha=sha(yeni))
+        ozet1 = dict(ozet0, description_sha=sha(ac_norm(yeni)))
         c1, f = geri_oku(api, shop, lid, inv_bek, k0, ozet1)
         yaz_json(ilan_dir / "SONRA.json", dict(ilan=lid, ts_utc=simdi(), **(c1 or {})))
         if f:
             drive_kayit(a.kayit_uzak, ilan_dir, lid)
             return "FAIL", neden + ["aciklama yazimi dogrulanmadi: " + " | ".join(f)]
         neden.append(f"aciklama {pk['metin']['aciklama']['nokta']} yer 4.99 -> 4.90")
+    # bag onarimindan / PATCH'ten sonra son okuma tam dogrulandi (geri_oku); BITTI bu okumadan
     i1 = imza(c1)
     yaz_json(out / "BITTI" / f"{lid}.json", dict(ilan=lid, plan_damga=a.plan_damga, kosu=a.kosu, ts_utc=simdi(),
                                                   sonra_inv_sha=i1["inv_sha"], sonra_ozet_sha=i1["ozet_sha"], baglar=i1["baglar"],
@@ -525,15 +587,14 @@ def calistir(api, shop, a):
                 c = oku(api, shop, lid)
                 yaz_json(ilan_dir / "KURU_ONCE.json", dict(ilan=lid, ts_utc=simdi(), **c))
                 k, h = ilan_degerlendir(c, a.secenek)
-                s.update(hedef_n=k["hedef_n"], metin=k["metin"], durum="HATA" if h else "HAZIR",
-                         neden=h or [f"{k['hedef_n']} / {k['urun_n']} urun '{a.secenek}' {ESKI} -> {YENI}"
+                s.update(hedef_n=k["hedef_n"], metin=k["metin"], diger_499_n=k["diger_499_n"], durum="HATA" if h else "HAZIR",
+                         neden=h or [f"{k['hedef_n']} / {k['urun_n']} urun '{a.secenek}' {ESKI:.2f} -> {YENI:.2f}"
                                      + (f"; aciklama {k['metin']['aciklama']['nokta']} yer" if k["aciklama_yeni_sha"] else "")])
                 girdi_ilan[lid] = dict(k, durum=s["durum"])
                 continue
             pk = (plan["girdiler"].get("ilan") or {}).get(lid) or {}
-            if pk.get("durum") != "HAZIR":
-                s.update(durum="HATA", neden=[f"kuru planda HAZIR degil ({pk.get('durum')})"])
-                dur = f"onceki ilan {lid} HATA"
+            if pk.get("durum") != "HAZIR":   # kuruda bilinen HATA / KALAN: okunmaz, yazilmaz, kosu durmaz (Merkez plani gormus)
+                s.update(durum="ATLANDI", neden=[f"kuru planda HAZIR degil ({pk.get('durum')}); okunmadi, yazilmadi"])
                 continue
             s["hedef_n"], s["metin"] = pk.get("hedef_n"), pk.get("metin")
             d, neden = yaz_ilan(api, shop, lid, pk, a, ilan_dir, out)
@@ -542,10 +603,11 @@ def calistir(api, shop, a):
                 dur = f"onceki ilan {lid} {d}"
             elif d == "KALAN":
                 dur = neden[0]
-        except SystemExit as e:
-            s.update(durum="FAIL" if yazim and (out / "YARIM" / f"{lid}.json").is_file() else "HATA", neden=[f"istisna: {str(e)[:400]}"])
-            if yazim:
-                dur = f"onceki ilan {lid} {s['durum']}"
+        except (SystemExit, Exception) as e:   # noqa: BLE001 requests zaman asimi / baglanti hatasi da (RAPOR yazilsin)
+            s.update(durum="FAIL" if yazim and (out / "YARIM" / f"{lid}.json").is_file() else "HATA",
+                     neden=[f"istisna {type(e).__name__}: {str(e)[:400]}"])
+            if yazim or isinstance(e, Kesinti):
+                dur = f"onceki ilan {lid} {s['durum']}" + (" (kesinti)" if isinstance(e, Kesinti) else "")
         finally:
             s["istek"] = api.calls - c_n
             g = time.time() - t0
@@ -563,7 +625,8 @@ def rapor(a, satir, girdi_ilan, api):
     R = dict(mod="kuru" if a.kuru else "yazim", kosu=a.kosu, secenek=a.secenek, eski=ESKI, yeni=YENI, sayim=say,
              durum="PASS" if tamam else "FAIL", istek=api.calls, kota_son=api.remaining, ilanlar=satir,
              aciklamada_4_99=[s["ilan"] for s in satir if (s.get("metin") or {}).get("aciklama", {}).get("nokta")],
-             metin_ham_4_99=[s["ilan"] for s in satir if any(v.get("ham") for v in (s.get("metin") or {}).values())])
+             metinde_4_99=[s["ilan"] for s in satir if any(v.get("nokta") or v.get("virgul") for v in (s.get("metin") or {}).values())],
+             diger_teklif_4_99=[s["ilan"] for s in satir if s.get("diger_499_n")])
     if a.kuru:
         girdiler = dict(secenek=a.secenek, eski=ESKI, yeni=YENI, ilanlar=[s["ilan"] for s in satir], ilan=girdi_ilan)
         R["plan_damga"] = f"{a.kosu}_{sha(girdiler)[:12]}"
@@ -574,7 +637,8 @@ def rapor(a, satir, girdi_ilan, api):
     md = [f"# FIYAT_490 {R['mod']} {a.kosu}", "",
           f"Secenek '{a.secenek}' {ESKI} -> {YENI} {PARA} | durum {R['durum']} | sayim {say} | istek {api.calls} | kalan kota "
           f"{api.remaining} | plan_damga {R['plan_damga']}", "",
-          f"Aciklamada 4.99 olan ilan: {len(R['aciklamada_4_99'])} | herhangi metinde ham 4.99/4,99: {len(R['metin_ham_4_99'])}", "",
+          f"Aciklamada 4.99 olan ilan: {len(R['aciklamada_4_99'])} | herhangi metin alaninda 4.99/4,99: {len(R['metinde_4_99'])} | "
+          f"hedef disinda 4.99 teklifi olan ilan: {len(R['diger_teklif_4_99'])} (rapor; yazilmaz)", "",
           "| ilan | durum | hedef urun | neden |", "|---|---|---|---|"]
     md += [f"| {s['ilan']} | {s['durum']} | {s.get('hedef_n')} | {'; '.join(s['neden'])[:300].replace('|', '/')} |" for s in satir]
     (out / "RAPOR.md").write_text("\n".join(md) + "\n", encoding="utf-8")
@@ -611,8 +675,21 @@ def arglar(argv=None):
     return a
 
 
+class Kesinti(Exception):
+    """SIGTERM / SIGINT (is akisi iptali): o anki ilan FAIL / HATA, kalanlar KALAN, RAPOR yazilir."""
+
+
+def _sinyal(no, _f):
+    for x in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(x, signal.SIG_IGN)
+    raise Kesinti(f"sinyal {no}")
+
+
 def main(argv=None):
     a = arglar(argv)
+    if __name__ == "__main__":
+        for x in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(x, _sinyal)
     from etsy_common import Etsy, TokenStore, mask
     k_, s_ = os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", "")
     mask(k_); mask(s_)

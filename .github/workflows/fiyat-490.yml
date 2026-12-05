@@ -137,7 +137,8 @@ jobs:
           if [ "$KURU" = true ]; then args+=(--kuru)
           else args+=(--confirm FIYAT_490 --plan _work/PLAN_FIYAT_490.json --plan-damga "$PD"); fi
           # Iptal: sinyal adim kabuguna gelir; betik arka planda, kabuk SIGINT / SIGTERM'i betige SIGTERM olarak iletir ve bitmesini bekler
-          # (galeri-api.yml deseni). YARIM kaydi yazimdan ONCE diskte oldugu icin kesintide de always adimi Drive'a koyar.
+          # (galeri-api.yml deseni). Betik SIGTERM'de o ilani FAIL / HATA, kalanlari KALAN yazip RAPOR'u yazar; YARIM kaydi yazimdan ONCE
+          # diskte oldugu icin SIGKILL'de de always adimi Drive'a koyar.
           python3 scripts/etsy/fiyat_490.py "${args[@]}" > _work/kosu.log 2>&1 &
           P=$!
           trap 'kill -TERM "$P" 2>/dev/null' INT TERM
@@ -151,7 +152,7 @@ jobs:
         run: |
           set -uo pipefail
           TOKEN_RC=0; OUT_RC=0; bash scripts/etsy/token_geri_yaz.sh || TOKEN_RC=1
-          [ -f _work/kosu.log ] && python3 scripts/guvenlik/log_suz.py < _work/kosu.log > "_out/kosu_$(date -u +%Y%m%d_%H%M).txt"
+          if [ -f _work/kosu.log ]; then python3 scripts/guvenlik/log_suz.py < _work/kosu.log > "_out/kosu_$(date -u +%Y%m%d_%H%M).txt" || OUT_RC=1; fi
           if ls _out/* >/dev/null 2>&1; then
             python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir; Drive'a yazilmadi"; exit 1; }
             rclone copy _out "$O/$K" -q && echo "Cikti: OFIS/FIYAT_490/$K" | tee -a "$GITHUB_STEP_SUMMARY" || OUT_RC=1
