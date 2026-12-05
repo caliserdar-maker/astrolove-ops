@@ -32,17 +32,19 @@ jobs:
             .github/workflows/
             scripts/etsy/
             scripts/siparis_otomatik/
-            scripts/rclone_kur.sh
             data/pod/pod78_ids.csv
             data/pod/yd78_ids.csv
             config/
+      - uses: actions/checkout@v4                                     # rclone_kur.sh tek dosya (test_rclone_kur onayli _rck kalibi)
+        with: { path: _rck, fetch-depth: 1, sparse-checkout: scripts/rclone_kur.sh, sparse-checkout-cone-mode: false }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Kurulum (requests + rclone; kilitten once, Etsy disi)
+      - name: Kurulum (requests; kilitten once, Etsy disi)
+        run: pip install -q requests==2.34.2
+      - name: rclone (kilitten once, Etsy disi)
         run: |
           set -euo pipefail
-          pip install -q requests==2.34.2
-          bash scripts/rclone_kur.sh
+          bash _rck/scripts/rclone_kur.sh   # O3 G: rclone v1.76.0 + SHA256 dogrulama
       - name: Etsy kilidi (zamanlanmis turda mesgulse ATLA; elle kosu sirada bekler, iptal yok)
         id: kilit
         env:

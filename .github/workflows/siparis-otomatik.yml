@@ -67,18 +67,19 @@ jobs:
             scripts/siparis_onizle/siparis_v2_girdi.py
             scripts/siparis_onizle/siparis_v2_on_denetim.py
             scripts/siparis_onizle/kesit_olcum.py
-            scripts/rclone_kur.sh
             data/pod/pod78_ids.csv
             data/pod/sahte_senaryo.json
             data/pod/sahte_kusur.json
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - name: Ortam (girdi kapisi surumleri = siparis-yardimci olcum ortami) + rclone (paralel)
+      - uses: actions/checkout@v4                                     # rclone_kur.sh tek dosya (test_rclone_kur onayli _rck kalibi)
+        with: { path: _rck, fetch-depth: 1, sparse-checkout: scripts/rclone_kur.sh, sparse-checkout-cone-mode: false }
+      - name: rclone
         run: |
           set -euo pipefail
-          ( python3 -m venv /tmp/vo && /tmp/vo/bin/pip install -q pillow==11.0.0 numpy==2.1.3 ) & P=$!
-          bash scripts/rclone_kur.sh
-          wait "$P"
+          bash _rck/scripts/rclone_kur.sh   # O3 G: rclone v1.76.0 + SHA256 dogrulama
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Ortam (girdi kapisi surumleri = siparis-yardimci olcum ortami)
+        run: python3 -m venv /tmp/vo && /tmp/vo/bin/pip install -q pillow==11.0.0 numpy==2.1.3
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
