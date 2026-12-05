@@ -212,8 +212,8 @@ def doku_senaryo(etiket=''):
     """altin_doku: eski altin (ALTIN) -> yeni altin (YENI_ALTIN) tum ogeler: PASS; cikti = eski: DUR; yalniz mesaj satiri eski kalmis: DUR (mesaj)"""
     s = []
     YA = (215, 150, 40)
-    kod = AD.DEGISMEYEN_UST
-    AD.DEGISMEYEN_UST = 0.05 if kod is None else kod
+    kod, ken = AD.DEGISMEYEN_UST, AD.REF_EN_AZ
+    AD.REF_EN_AZ = 1                     # sentetik: tek referans kart (gercek kapi en az 60)
     try:
         with tempfile.TemporaryDirectory() as d:
             for x in ('g', 'yeni', 'ref', 'bf', 'kis'):
@@ -228,7 +228,9 @@ def doku_senaryo(etiket=''):
                         b.paste(e.crop((0, 430, 427, 470)), (0, 430))
                     im.paste(b, (k[0], k[1]))
                 im.save(os.path.join(d, dd, ad), quality=95, subsampling=0)
+            os.makedirs(os.path.join(d, 'parlak'))
             kart3(ALTIN, f, 'g'); kart3(YA, fy, 'yeni'); kart3(ALTIN, fy, 'bf'); kart3(YA, fy, 'kis', mesaj_eski=True)
+            kart3(tuple(min(255, round(v * 1.06)) for v in ALTIN), fy, 'parlak')       # eski altin %6 parlatilmis (inceleme bulgu 10)
             kart3(YA, 'R_R_W06_GENEL_YENI_TUM_ALTIN.jpg', 'ref')
             json.dump({f: KUTU}, open(os.path.join(d, 'IS.json'), 'w'))
             def kos(yeni):
@@ -241,9 +243,17 @@ def doku_senaryo(etiket=''):
             rc, R = kos('bf')
             s.append(bekle(f'{etiket}doku bilinen FAIL: cikti = eski galeri', rc == 1 and any('degismeyen' in h for h in R['hata']), len(R['hata'])))
             rc, R = kos('kis')
-            s.append(bekle(f'{etiket}doku bilinen FAIL: yalniz mesaj satiri eski altin', rc == 1 and all(' mesaj:' in h or ' tum:' in h for h in R['hata']) and sum(' mesaj:' in h for h in R['hata']) == 3, R['hata'][:3]))
+            s.append(bekle(f'{etiket}doku bilinen FAIL: yalniz mesaj satiri eski altin', rc == 1 and all(' mesaj:' in h or ' tum:' in h for h in R['hata']) and sum(' mesaj:' in h for h in R['hata']) >= 3, R['hata'][:3]))
+            AD.DEGISMEYEN_UST = {t: 1.0 for t in kod}       # yalniz renk kapisi (a kapali): parlatilmis eski altini renk kapisi yakalamali
+            rc, R = kos('parlak')
+            s.append(bekle(f'{etiket}doku bilinen FAIL: eski altin %6 parlatilmis, yalniz renk kapisiyla', rc == 1
+                           and any('isimler: renk yeni altin' in h for h in R['hata']) and any('mesaj: renk yeni altin' in h for h in R['hata']), len(R['hata'])))
+            AD.DEGISMEYEN_UST = kod
+            AD.REF_EN_AZ = 2
+            rc, R = kos('yeni')
+            s.append(bekle(f'{etiket}doku bilinen FAIL: referans sayisi < en az', rc == 1 and any('referans kart' in h for h in R['hata'])))
     finally:
-        AD.DEGISMEYEN_UST = kod
+        AD.DEGISMEYEN_UST, AD.REF_EN_AZ = kod, ken
     return all(s)
 
 
@@ -252,7 +262,7 @@ ok = senaryolar() & kapi_senaryo() & kaydir_senaryo() & doku_senaryo()
 print('-- mutasyonlar (her biri en az bir HATA vermeli)')
 n0 = len(DURUM)
 MUT = 0; YAK = 0
-orj = dict(PAY=Y.W06_SABLON_PAY, BANT=Y.W06_BANT, KAP=Y.W06_KAPSAMA_MIN, uygun=Y.w06_uygun, ESIK=K.YAZI_FARK_PAY, BEL=K.SABLON_BELIRSIZLIK, kaydir=WK.kaydir, YAZI=K.YAZI, DTOL=AD.DEGISMEYEN_TOL)
+orj = dict(PAY=Y.W06_SABLON_PAY, BANT=Y.W06_BANT, KAP=Y.W06_KAPSAMA_MIN, uygun=Y.w06_uygun, ESIK=K.YAZI_FARK_PAY, BEL=K.SABLON_BELIRSIZLIK, AR=AD.ARALIK_TUR, kaydir=WK.kaydir, YAZI=K.YAZI, DTOL=AD.DEGISMEYEN_TOL)
 
 
 def mut(ad, uygula, fn):
@@ -265,7 +275,7 @@ def mut(ad, uygula, fn):
         r = False
     finally:
         Y.W06_SABLON_PAY, Y.W06_BANT, Y.W06_KAPSAMA_MIN, Y.w06_uygun, K.YAZI_FARK_PAY = orj['PAY'], orj['BANT'], orj['KAP'], orj['uygun'], orj['ESIK']
-        WK.kaydir, K.YAZI, AD.DEGISMEYEN_TOL, K.SABLON_BELIRSIZLIK = orj['kaydir'], orj['YAZI'], orj['DTOL'], orj['BEL']
+        WK.kaydir, K.YAZI, AD.DEGISMEYEN_TOL, K.SABLON_BELIRSIZLIK, AD.ARALIK_TUR = orj['kaydir'], orj['YAZI'], orj['DTOL'], orj['BEL'], orj['AR']
     YAK += (not r); print('MUT', 'YAKALANDI' if not r else 'KACTI', ad, flush=True)
 
 
@@ -279,6 +289,7 @@ mut('sablon belirsizlik payi 0.4 -> 0.3', lambda: setattr(K, 'SABLON_BELIRSIZLIK
 mut('kaydirma uygulanmiyor (no-op)', lambda: setattr(WK, 'kaydir', lambda crop, kutu, s_: crop), kaydir_senaryo)
 mut('kapi d yazi farki kontrolu yok', lambda: setattr(K, 'YAZI', ()), kaydir_senaryo)
 mut('doku degismeyen tolerans 8 -> 255', lambda: setattr(AD, 'DEGISMEYEN_TOL', 300), doku_senaryo)
+mut('doku renk araligi kapisi yok', lambda: setattr(AD, 'ARALIK_TUR', ()), doku_senaryo)
 KAYNAK = open(os.path.join(KOK, 'yazi_merkez.py')).read()
 
 

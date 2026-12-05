@@ -218,13 +218,14 @@ jobs:
           python3 $S/w06_yazi_kaydir.py --yeni _o/yeni --is _o/IS.json --olcum _o/yeni/OLCUM_TUM.json --yazi-cikti _o/YAZI_CIKTI.json \
             --yazi-galeri _o/YAZI_GALERI.json --istisna data/galeri_yeni_altin/kapi_istisna.json --rapor _o/W06_KAYDIR.json 2>>_o/HATA.txt || dur w06_kaydir _o/W06_KAYDIR.json
           # YENI ALTIN DOKU KAPISI (Merkez 5 Ara kapsam eki): W06_GENEL kartinda her kutu x her altin oge, eski altin aynen kalan piksel orani (altin_doku.py);
-          # referans = bilinen yeni W06 kartlari (onayli toplu kosu 46254432101_1, sabit 8 cift; kendi cifti haric). W06_GENEL islenmiyorsa atlanir.
+          # referans = bilinen yeni W06 kartlari (onayli toplu kosu 46254432101_1; w06olc olcusuyle ayni 70 kart; kendi cifti haric, en az 60). W06_GENEL yoksa atlanir.
           if python3 -c "import json,sys; sys.exit(0 if any(f.endswith('_W06_GENEL.jpg') for f in json.load(open('_o/IS.json'))) else 1)"; then
             python3 -c "import json; d=json.load(open('_o/IS.json')); json.dump({f: v for f, v in d.items() if f.endswith('_W06_GENEL.jpg')}, open('_o/IS_W06.json', 'w'))"
             mkdir -p _k/doku_ref
-            for R in AQUARIUS_LIBRA ARIES_LEO CANCER_LEO GEMINI_VIRGO LEO_TAURUS PISCES_SCORPIO TAURUS_TAURUS VIRGO_VIRGO; do
-              rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/$R/46254432101_1/yeni/${R}_W06_GENEL_YENI_TUM_ALTIN.jpg" "_k/doku_ref/${R}_W06_GENEL_YENI_TUM_ALTIN.jpg" || dur doku_ref
+            for R in $(python3 -c "import csv; print(' '.join(r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))))"); do
+              rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/$R/46254432101_1/yeni/${R}_W06_GENEL_YENI_TUM_ALTIN.jpg" "_k/doku_ref/${R}_W06_GENEL_YENI_TUM_ALTIN.jpg" 2>>_o/DOKU_REF_HATA.txt || true
             done
+            echo "doku ref: $(ls _k/doku_ref | wc -l)"
             python3 $S/altin_doku.py --eski _g --yeni _o/yeni --ref _k/doku_ref --is _o/IS_W06.json --rapor _o/DOKU.json 2>>_o/HATA.txt || dur doku _o/DOKU.json
           fi
           # BASLIK KAPISI (Serdar 29 Kas "ok"): W07-W09 Canva basligi cikti JPEG'inden, galeri girdisiyle karsilastirmali (sekil / eski renk / iz)

@@ -4,11 +4,11 @@ Oge ayirma: yazi_merkez ile ayni maske ve satir mantigi (halka = yazi_merkez hal
 satirlar: son = mesaj, sondan ikinci = isimler, ustundekiler = burc). Oge basina olcu:
   a) DEGISMEYEN: ogenin cikti altin pikselleri (R - B > 35) icinde eski galeri pikseliyle her kanalda farki <= DEGISMEYEN_TOL olanlarin orani
      (eski altin aynen kalmis piksel). Kapi: <= DEGISMEYEN_UST;
-  b) RENK OLCUSU (BILGI, kapi degil): oge cekirdek pikselleri (R - B >= ogenin %60 dilimi) HSV ortancasi (ton derece, doygunluk %, parlaklik %);
+  b) RENK OLCUSU (halka / isimler / mesaj KAPI, sembol / burc bilgi): oge cekirdek pikselleri (R - B >= ogenin %60 dilimi) HSV ortancasi (ton derece, doygunluk %, parlaklik %);
      ayni kart / kutu / oge turunde bilinen yeni altin kartlarin (--ref; kendi cifti haric) en az / ortanca / en cok degeri ve cikti bu aralikta mi.
      Yerel olcu (OLCTAM 1:1 paftalari, 2 cift): sembol / burc ortancasi tasarima bagli, eski ile yeni ayrimi tutarsiz (bilinen yeni sembol eskiye
-     daha yakin cikti); bu yuzden kapi yalniz (a). Isimler / mesaj doygunlugu: eski 22-55, yeni 46-64 (bilgi).
-Olculemeyen oge (ciktida maske < 30 altin piksel) DUR. DEGISMEYEN_UST w06olc olcusunden (bilinen yeni kartlarin eski girdisine gore en buyugu; rapor).
+     daha yakin cikti). Kapi: halka / isimler / mesaj referans araliginda (w06olc olcusu asagida).
+Olculemeyen oge (ciktida maske < 30 altin piksel) DUR. Kapi: DEGISMEYEN_UST (oge turu basina) + ARALIK_TUR renk araligi; esikler w06olc olcusunden (asagida).
 Ek ogeler (inceleme bulgu 11): 'diger' = oge maskelerine girmeyen altin pikseller (>= 30 ise olculur ve kapiya girer), 'tum' = kutudaki tum altin.
 Kullanim: python altin_doku.py --eski DIR --yeni DIR --ref DIR --is IS.json --rapor DOKU.json [--olcu]   (--olcu: kapi yok, yalniz olcu)
 """
@@ -22,7 +22,15 @@ import yazi_merkez as Y  # noqa: E402
 
 ESIK_RB = 35
 DEGISMEYEN_TOL = 8
-DEGISMEYEN_UST = None          # w06olc olcusunden sonra yazilir; None iken kapi kosulmaz (DUR)
+# OLCU (w06olc kosusu 47531707155, Drive OFIS/GALERI_YENI_ALTIN/W06_YENI/OLC_47531707155/DOKU_OZET.txt): 70 bilinen yeni W06 karti (46254432101_1) x 3 kutu
+# = 210 oge, eski galeri girdisine gore degismeyen en buyuk: halka 0.0144, sembol 0.0477, burc 0.0569, isimler 0.0202, mesaj 0.0162, tum 0.035
+# (diger 0.4805: ayrim yok, kapiya girmez; 'tum' kapsar). Ust sinir = olculen en buyuk, 0.01 yukari yuvarlanmis.
+# Bilinen FAIL (ayni 70 kart): eski galeri tum >= 0.2256; q85 >= 0.1434; 1 px kayma >= 0.0416 (bazi ogeler 0); %6 parlatma >= 0.0143 (AYRILMAZ: renk kapisi yakalar).
+DEGISMEYEN_UST = {'halka': 0.02, 'sembol': 0.05, 'burc': 0.06, 'isimler': 0.03, 'mesaj': 0.02, 'tum': 0.04}
+# RENK KAPISI: ayni olcude HSV ortancasi 70 referansin (kendi cifti haric) [en az, en cok] araliginda: bilinen yeni halka 201/210, isimler 205/210,
+# mesaj 205/210; bilinen FAIL (eski, parlatma, q85, kayma) dort varyantta da halka / isimler / mesaj 0/210 (sembol / burc ayirmiyor: eski 2-39/210).
+ARALIK_TUR = ('halka', 'isimler', 'mesaj')
+REF_EN_AZ = 60
 TUR = ('halka', 'sembol', 'burc', 'isimler', 'mesaj', 'diger', 'tum')
 
 
@@ -108,8 +116,6 @@ def main(argv=None):
     ap.add_argument('--eski', required=True); ap.add_argument('--yeni', required=True); ap.add_argument('--ref', required=True)
     ap.add_argument('--is', dest='is_json', required=True); ap.add_argument('--rapor', required=True); ap.add_argument('--olcu', action='store_true')
     a = ap.parse_args(argv)
-    if not a.olcu and DEGISMEYEN_UST is None:
-        raise SystemExit('DUR: DEGISMEYEN_UST olculmeden kapi kosulmaz')
     IS = json.load(open(a.is_json))
     rap, hata = dict(degismeyen_tol=DEGISMEYEN_TOL, degismeyen_ust=DEGISMEYEN_UST, dosyalar={}, referans={}), []
     for f, kutular in IS.items():
@@ -117,8 +123,8 @@ def main(argv=None):
         refs = sorted(x for x in os.listdir(a.ref) if x.endswith('_' + ek.replace('.jpg', '_YENI_TUM_ALTIN.jpg')))
         cift = f[:-len(ek) - 1]
         refs = [x for x in refs if not x.startswith(cift + '_')]      # kendi karti referans olmaz
-        if not refs:
-            hata.append(f'{f}: yeni referans kart yok'); continue
+        if not refs or (not a.olcu and len(refs) < REF_EN_AZ):
+            hata.append(f'{f}: yeni referans kart {len(refs)} < {REF_EN_AZ}'); continue
         RF = []
         for x in refs:                                              # referans olcusu bir kez (oz yalniz; dizi tutulmaz)
             ck = (x, json.dumps(kutular))
@@ -139,11 +145,13 @@ def main(argv=None):
                 dg = degismeyen(N[j]['a'], E[j]['a'], N[j]['og'][t]) if t in N[j]['og'] else None
                 kr[t] = dict(cikti=yo, eski=eo, yeni_ref_min_ort_max=ref, ref_n=len(rv), degismeyen=dg,
                              ref_aralikta=None if not yo or not ref else all(ref[0][i] <= yo[i] <= ref[2][i] for i in range(3)))
-                if not a.olcu:
+                if not a.olcu and t in DEGISMEYEN_UST:
                     if dg is None:
                         hata.append(f'{f} k{j + 1} {t}: olculemedi (ciktida oge / altin piksel yok)')
-                    elif dg > DEGISMEYEN_UST:
-                        hata.append(f'{f} k{j + 1} {t}: degismeyen eski altin piksel orani {dg} > {DEGISMEYEN_UST}')
+                    elif dg > DEGISMEYEN_UST[t]:
+                        hata.append(f'{f} k{j + 1} {t}: degismeyen eski altin piksel orani {dg} > {DEGISMEYEN_UST[t]}')
+                if not a.olcu and t in ARALIK_TUR and kr[t]['ref_aralikta'] is not True:
+                    hata.append(f'{f} k{j + 1} {t}: renk yeni altin referans araliginda degil (cikti {yo}, ref {ref})')
             rd.append(kr)
         rap['dosyalar'][f] = rd; rap['referans'][f] = refs
     rap['hata'] = hata; rap['durum'] = 'OLCU' if a.olcu else ('PASS' if not hata else 'DUR')
