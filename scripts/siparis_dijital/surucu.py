@@ -9,7 +9,7 @@ basilir. Etsy'ye yazma / musteriye gonderim YOK; cikti yerel klasor, Drive'a wor
 --asama wp    --boy B  : wp_bakir_uret, tek dijital boy (BAKIR WP sayfasi, sayfa butcesi icinde JPEG)
 --asama pdf            : WP sayfalarindan PDF (ayni pdf_yap / pdf_kapisi) + OZET + 11x14 kesit / onizleme
 """
-import argparse, base64, json, os, sys
+import argparse, base64, json, os, re, sys
 from pathlib import Path
 
 RENK4 = ('MIDNIGHT_BLUE', 'DEEP_BLACK', 'PURE_WHITE', 'CHAMPAGNE_IVORY')
@@ -26,11 +26,22 @@ def cift_normalize(cift, isim1, isim2):
     return f'{b}_{a}', isim2, isim1, True
 
 
-def girdi():
-    """workflow_dispatch girdileri (yerel deneme: SIPARIS_GIRDI_JSON). Cift alfabetik normalize edilir (her isde ayni)."""
+def girdi(isim_gerekli=True):
+    """workflow_dispatch girdileri (yerel deneme: SIPARIS_GIRDI_JSON). Cift alfabetik normalize edilir (her isde ayni).
+    5 Ara (KARARLAR_20261205_87): istek modunda (siparis-otomatik -> siparis-giris -> siparis-dijital) isim1 / isim2 / mesaj_b64 olay
+    dosyasinda HIC olmayabilir; gercek kaynak, isin 'Otomasyon istegi' adiminin yazdigi maskeli birlesik dosya (SIPARIS_GIRDI_JSON).
+    Alan yoksa: isim_gerekli (uretim asamalari) -> acik hata (SystemExit, deger basilmaz; bos isimle urun URETILMEZ); isim_gerekli=False
+    yalniz plan asamasi (yalniz cift normalize + matris, isim kullanmaz) VE girdide gecerli istek varsa -> bos isim. Elle kullanim (uc alan
+    olay dosyasinda) birebir ayni."""
     yol = os.environ.get('SIPARIS_GIRDI_JSON') or os.environ['GITHUB_EVENT_PATH']
     g = json.loads(Path(yol).read_text())
     g = g.get('inputs', g)
+    eksik = [k for k in ('isim1', 'isim2', 'mesaj_b64') if not str(g.get(k) or '').strip()]
+    if eksik:
+        if isim_gerekli or not re.fullmatch(r'[0-9a-f]{16}', str(g.get('istek') or '')):
+            raise SystemExit(f"HATA: girdi alanlari yok ({', '.join(eksik)}): ne olay dosyasinda ne istek dosyasinda (SIPARIS_GIRDI_JSON); "
+                             "bos isimle uretim YOK")
+        g = {**g, 'isim1': '', 'isim2': '', 'mesaj_b64': ''}
     mesaj = base64.b64decode(g['mesaj_b64']).decode('utf-8')
     cift, i1, i2, norm = cift_normalize(g['cift'].strip().upper(), g['isim1'].strip().upper(), g['isim2'].strip().upper())
     return {'receipt': g['receipt'], 'cift': cift, 'isim1': i1, 'isim2': i2, 'mesaj': mesaj,
