@@ -1000,18 +1000,30 @@ def senaryolar(M, rapor=True):
     j = json.loads((D.durum / "BITTI" / f"{ILAN[3][0]}.json").read_text()); j["cift"] = "X_Y"
     (D.durum / "BITTI" / f"{ILAN[3][0]}.json").write_text(json.dumps(j)); rc0, R0 = D.kuru(ILAN[3][0])
     kk("FAIL 2. asama: ortak kartsiz BITTI ama baska cift: yok sayilmaz, HATA", dur_of(R0, ILAN[3][0])["durum"] == "HATA", dur_of(R0, ILAN[3][0]))
-    kk("ISTISNA tablosu = KARARLAR_20261205_22 (2. asama): 3 x W03+W10+W11, SAG_SAG W10+W11, AQUARIUS_CAPRICORN W06 haric 6 kart",
+    kk("ISTISNA tablosu = KARARLAR_20261205_22 (2. asama) + Merkez 5 Ara PR #93: 3 x W03+W10+W11, SAG_SAG W10+W11; AQUARIUS_CAPRICORN istisnasi YOK (7 kart)",
        M.ISTISNA == {"AQUARIUS_SAGITTARIUS": ("W03_KISISEL", "W10_WP", "W11_CI"), "CAPRICORN_CAPRICORN": ("W03_KISISEL", "W10_WP", "W11_CI"),
-                     "SAGITTARIUS_SCORPIO": ("W03_KISISEL", "W10_WP", "W11_CI"), "SAGITTARIUS_SAGITTARIUS": ("W10_WP", "W11_CI"),
-                     "AQUARIUS_CAPRICORN": ("W03_KISISEL", "W07_MB", "W08_DB", "W09_PW", "W10_WP", "W11_CI")}, M.ISTISNA)
+                     "SAGITTARIUS_SCORPIO": ("W03_KISISEL", "W10_WP", "W11_CI"), "SAGITTARIUS_SAGITTARIUS": ("W10_WP", "W11_CI")}
+       and M.beklenen_set("AQUARIUS_CAPRICORN") == M.SET7, M.ISTISNA)
     AC = ("9200000007", "AQUARIUS_CAPRICORN")
     D, rc0, R0, rc, R = tek_basari(*AC); h = hedef_dogru(D, *AC)
     w06 = json.loads((D.out / "ilanlar" / f"{AC[0]}_{AC[1]}" / "ONCE.json").read_text())["once"][5][1]
     w06x = D.api.L[AC[0]]["images"][5]
-    kk("2. asama: AQUARIUS_CAPRICORN 6 kart (W06 haric): PASS; W06 silinmedi / yuklenmedi, kimligi, rank 6 ve alt metni ayni (sira POST'u kimlik korur), baglar dogru",
-       dur_of(R, AC[0])["durum"] == "PASS" and not h and w06x["id"] == w06 and w06x["rank"] == 6
-       and not any(y_[0] == "DELETE" and y_[1].endswith(f"/{w06}") for y_ in D.api.yazimlar) and w06x["alt"] == f"alt {AC[1]} W06_GENEL",
-       (dur_of(R, AC[0]), h))
+    kk("PR #93: AQUARIUS_CAPRICORN 7 kart (W06 dahil): kuru PLAN, yazim PASS; eski W06 silindi, rank 6'da yeni W06 (alt metin korunur), canli hedef",
+       dur_of(R0, AC[0])["durum"] == "PLAN" and dur_of(R, AC[0])["durum"] == "PASS" and not h and w06x["id"] != w06 and w06x["rank"] == 6
+       and any(y_[0] == "DELETE" and y_[1].endswith(f"/{w06}") for y_ in D.api.yazimlar) and w06x["alt"] == f"alt {AC[1]} W06_GENEL",
+       (dur_of(R0, AC[0]), dur_of(R, AC[0]), h))
+    D = Duzen(M, [AC])
+    with open(D.kaynak, newline="") as f_:
+        sat = [r_ for r_ in csv.DictReader(f_) if r_["kart"] != "W06_GENEL"]
+    with open(D.kaynak, "w", newline="") as f_:
+        w_ = csv.DictWriter(f_, fieldnames=list(sat[0])); w_.writeheader(); w_.writerows(sat)
+    rc0, R0 = D.kuru(AC[0])
+    kk("FAIL PR #93: AQUARIUS_CAPRICORN kaynakta W06 satiri yok (6 kart): kart seti kurala uymuyor -> HATA, yazim yok",
+       dur_of(R0, AC[0])["durum"] == "HATA" and any("kart seti" in n_ for n_ in dur_of(R0, AC[0])["neden"]) and not D.api.yazimlar, dur_of(R0, AC[0]))
+    KG = M.kaynak_oku(str(Path(__file__).resolve().parents[2] / "data" / "galeri_yeni_altin" / "galeri_api_kaynak.csv"))
+    kd_ = {c_: M.kartlar_sirali(d_) for c_, d_ in KG.items() if tuple(M.kartlar_sirali(d_)) != M.beklenen_set(c_)}
+    kk("gercek kaynak CSV: 78 ilanin kart seti = kural (AQUARIUS_CAPRICORN 7 kart dahil)", len(KG) == 78 and not kd_
+       and M.kartlar_sirali(KG["AQUARIUS_CAPRICORN"]) == list(M.SET7), (len(KG), kd_))
 
     # --- ORTA-2: ileri tamamlama baglar hedefe dogrulanmadan eski kart silmez
     def bag_eskiye(D):   # W06 silinince PW bagi eski W09'a doner, W08 silmesi reddedilir, sonraki bag POST'lari uygulanmaz
@@ -1278,7 +1290,7 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("onceki asama yalniz ortak kartsiz (5 Ara)", [("bk.get(\"cift\") == cift and bk.get(\"dosyalar\") and not set(bk[\"dosyalar\"]) & set(kartlar):",
                                                   "bk.get(\"cift\") == cift and bk.get(\"dosyalar\"):")]),
     ("onceki asama yalniz ayni cift (5 Ara)", [("bk.get(\"cift\") == cift and bk.get(\"dosyalar\") and not", "bk.get(\"dosyalar\") and not")]),
-    ("ISTISNA AQUARIUS_CAPRICORN W06 haric (SET6)", [("SET6 = (\"W03_KISISEL\", \"W07_MB\",", "SET6 = (\"W03_KISISEL\", \"W06_GENEL\", \"W07_MB\",")]),
+    ("AQUARIUS_CAPRICORN istisnasi geri (W06 haric, PR #93 oncesi)", [("\"SAGITTARIUS_SAGITTARIUS\": SET2}", "\"SAGITTARIUS_SAGITTARIUS\": SET2, \"AQUARIUS_CAPRICORN\": (\"W03_KISISEL\", \"W07_MB\", \"W08_DB\", \"W09_PW\", \"W10_WP\", \"W11_CI\")}")]),
     ("yedekten fark HATA (otomatik zaten yeni yok)", [("            if es:   # beklenen eski durumdan", "            if False:   # beklenen eski durumdan")]),
     ("icerik esigi ESIK_MSE 20", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 2000.0, 5.0, 40.0")]),
     ("icerik ayirt etme KAT/FARK", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 20.0, 0.0, 0.0")]),
