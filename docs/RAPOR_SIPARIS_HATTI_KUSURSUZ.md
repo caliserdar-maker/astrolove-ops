@@ -110,4 +110,7 @@ Ikinci tur yapilmadi: inceleme sonrasi degisiklikler yalniz test (YASAK_YAZIM, k
 
 ## CI
 
-CI_SONUCU
+- 7351220 (PR #86 ilk basi): ai-beyan-test 47495837016 success, hat-o1-test 47495836975 success, hat-o2-test 47495837031 success, hat-o3-test 47495837007 success (kaynak: GitHub API actions/runs). hat-o3 test_hat_kusursuz'u, hat-o2 tam is test_kusur_kapi'yi (R-84-3), ai-beyan test_ilan_hat_bagi / test_kapi_a / test_siparis_v2_girdi / test_receipt_log_kapi'yi kosar.
+- Bu rapor commit'inin CI'i PR aciklamasinda.
+- Yerel (ag kapali, temiz kopya / tam gecmisli klon): siparis_onizle testlerinin tamami PASS; test_kusur_kapi rc 0 (373 PASS), test_kapi_a 0 FAIL (tam boy, tepe RSS 6063 MB).
+- PR merge EDILMEDI (Serdar).
