@@ -204,7 +204,7 @@ jobs:
           exit 1
   siparis_v2_on_denetim:
     # 5 Ara 2026 (Siparis-Hatti-Kusursuz; R-84-1, R-84-2, R-84-4): siparis_v2 ailesinin ILK isi; siparis_v2 isi `needs` ile buna bagli.
-    # (1) SIPARIS_IZI her seyden ONCE (checkout ve denetimden once, jq / set -e yok; olay dosyasi okunamazsa "yok"): girdi FAIL'inde de kosu_sil
+    # (1) SIPARIS_IZI her seyden ONCE (checkout ve denetimden once; adim -e'siz: olay okunamazsa iz "yok" yine basilir): girdi FAIL'inde de kosu_sil
     #     kosuyu iz ile eslestirir. Yalniz iz anahtari (HMAC, tek yonlu) bu iste; Drive sirri YOK.
     # (2) Dispatch girdisi on denetimi (siparis_v2_on_denetim.py, yalniz standart kutuphane): kotu girdide is FAIL, siparis_v2 isi BASLAMAZ;
     #     RCLONE_CONF_B64 / GOOGLE_CLIENT_SECRET runner'a inmez (sirlar is basinda iner, adim sirasi yetmez: temkinli varsayim). ORTAMA YAZMAZ.
@@ -213,25 +213,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: SIPARIS_IZI (ilk adim; checkout ve denetimden ONCE)
+        shell: bash {0}                                                 # -e YOK (R-84-1): olay okuma hatasinda da iz satiri basilir ("yok")
         env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
         run: |
-          python3 -c '
-          import hashlib, hmac, json, os
-          r = ""
-          try:
-              r = (json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8")).get("inputs") or {}).get("receipt")
-              r = "" if r is None or r is False else str(r)
-          except Exception:
-              r = ""
-          if r:
-              print("::add-mask::" + r.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"), flush=True)
-          k = os.environ.get("SIPARIS_IZ_ANAHTARI", "")
-          print("::notice title=SIPARIS_IZI::" + (hmac.new(k.encode(), r.encode(), hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok"))
-          '
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          echo "::notice title=SIPARIS_IZI::$(R="$RC_" python3 -c 'import hmac,hashlib,os;k=os.environ.get("SIPARIS_IZ_ANAHTARI","");r=os.environ.get("R","");print(hmac.new(k.encode(),r.encode(),hashlib.sha256).hexdigest()[:16] if k and r.isdigit() else "yok")')"   # Girdi adimindaki iz satiri ile ayni hesap
       - uses: actions/checkout@v4
       - name: Girdi on denetimi (Drive / rclone sirri YOK)
         env: {MOD: "${{ inputs.mod }}", RK: "${{ inputs.renk }}", FMT: "${{ inputs.format }}", CO: "${{ inputs.tani }}", ID_: "${{ inputs.isim_duzen }}", GH: "${{ inputs.hedef }}", SEN: "${{ inputs.senaryo }}", KUS: "${{ inputs.kusur }}"}
-        run: python3 scripts/siparis_onizle/siparis_v2_on_denetim.py
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          RC_="$RC_" python3 scripts/siparis_onizle/siparis_v2_on_denetim.py
   siparis_v2:
     # GERCEK SIPARIS V2 (REAL GO V2, Merkez 19 Kas 00:36 TR, Serdar "1"): yalniz MB baski, d2b414ee motor_gpt + halka_yama (HALKA_DUZELT=1).
     # Isim / mesaj dispatch girdisinde YOK: KISISEL.json gizli OKUMA klasorunden okunur, ilk is maskelenir (siparis_v2_girdi.py).

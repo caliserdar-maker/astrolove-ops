@@ -111,7 +111,7 @@ IZINLI_YAZIM = {                                                       # girdi a
     'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 Kapilar adimi
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "61d26383b9263c5acccb2602ae744d43e1c9f999899a8d83ef171689f3b521af"   # dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Hatti-Kusursuz (main 62103bc7 uzerine; onceki cfdd6e3e...c2d3 yalniz siparis_v2 isini kapsiyordu: O4 E KARARLAR_232 / _239, O2 KARARLAR_242)
+ONAYLI_OZET = "768ca230e28a3e8e4cf8d40d7734b8c0faed9e74d7fd0dc15d61f471f83a34ac"   # dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Hatti-Kusursuz (main 62103bc7 uzerine; onceki cfdd6e3e...c2d3 yalniz siparis_v2 isini kapsiyordu: O4 E KARARLAR_232 / _239, O2 KARARLAR_242)
 ON_IS = "siparis_v2_on_denetim"                                        # 5 Ara R-84-2: siparis_v2 ailesinin ilk isi (needs); Drive sirri YOK
 ONAYLI_BETIKLER = {                                                   # cagrilan_betikler() -> SHA256 (R-78-1); 5 Ara 2026
     "data/pod/pod78_ids.csv": "457e9f0f6e988fa083ee7c6333dd70aab522c2280326ed6be24fe035ff6b46e4",
@@ -134,7 +134,7 @@ ONAYLI_BETIKLER = {                                                   # cagrilan
     "scripts/siparis_onizle/pw_ornek_girdi.py": "e23df772eeaf380fd60195723400e0668559914e65d07e9e77e42d2265691751",
     "scripts/siparis_onizle/sahte_ornek_girdi.py": "93682b24f5b20005fa8588cc931d1915e5ff9203e8b181d1976c855002bca28d",
     "scripts/siparis_onizle/siparis_v2_girdi.py": "e6f141a0d3f2d1e5410d54f449b1c24166eb2e4fb95248a0a3bee70933a6a65e",
-    "scripts/siparis_onizle/siparis_v2_on_denetim.py": "de0248bd1651f7f5746e5a023cef3b8155a96a85a7e11392cdb0d950bf66c877",
+    "scripts/siparis_onizle/siparis_v2_on_denetim.py": "6ffa55be7f125bb4818b03c76c91b13696afc8879741603ef0246b105acba7f1",
     "scripts/siparis_onizle/yalniz_kontrol.py": "1ea624396734dbffbf90162f78f46b692f662d7ad0d5a2e5bd53525782ed4022",
     "scripts/siparis_onizle/zemin_duzelt.py": "889d088036e8accee5a30ad5ed40c64940187b1694565e5ccbbe9cd45c9f3651",
 }

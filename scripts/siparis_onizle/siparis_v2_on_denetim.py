@@ -6,7 +6,8 @@ basinda runner'a indirir; ayni isteki adim sirasi bunu onlemez, temkinli varsayi
 Kurallar siparis_v2 isinin "O2 senaryo / kusur mod kapisi" ve "Girdi (KISISEL.json) + maske" adimlarindaki DISPATCH-YALNIZ kurallarla AYNI;
 o adimlar DEGISMEDI (savunma derinligi: ikisi de kosar). Tutarlilik testi: test_hat_kusursuz.py (yml Girdi adiminin bash kosusuyla karar
 tablosu karsilastirilir; ayri kural bu dosyada degisirse test FAIL).
-Girdi: ortam MOD, RK, FMT, CO, ID_, GH, SEN, KUS (yml adim env'i, inputs'tan) + receipt GITHUB_EVENT_PATH'ten (yml ile ayni). Deger BASILMAZ:
+Girdi: ortam MOD, RK, FMT, CO, ID_, GH, SEN, KUS (yml adim env'i, inputs'tan) + RC_ (receipt; yml adimi onayli jq kalibiyla okur ve maskeler,
+receipt_log_kapi R2; betik olay dosyasini OKUMAZ; RC_ tanimsizsa ret). Deger BASILMAZ:
 yalniz ::add-mask:: ve sebep. Cikis 0 = gecti, 1 = ret. ORTAMA YAZMAZ (runner ortam / cikti / yol dosyalarina yazim yok; R-78-1 testi arar).
 Kullanim: python3 scripts/siparis_onizle/siparis_v2_on_denetim.py"""
 import json
@@ -90,13 +91,8 @@ def denetle(e, receipt, senaryo_kat=SENARYO_KAT, kusur_kat=KUSUR_KAT):
 
 
 def receipt_oku():
-    """yml ile ayni kaynak: olay dosyasi .inputs.receipt (jq '.inputs.receipt // empty'). Okunamazsa None (ret)."""
-    try:
-        ev = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
-        r = (ev.get("inputs") or {}).get("receipt")
-        return "" if r is None or r is False else str(r)
-    except Exception:
-        return None
+    """RC_ ortam degiskeni (yml adimi: RC_=$(jq -r '.inputs.receipt // empty' ...), maskeli). Tanimsizsa None (ret)."""
+    return os.environ.get("RC_")
 
 
 def main():
@@ -104,7 +100,7 @@ def main():
     if rc:
         print("::add-mask::" + rc.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
     if rc is None:
-        print("::error::olay dosyasi okunamadi (on denetim)")
+        print("::error::RC_ tanimsiz (on denetim receipt'i yml adimindan alir)")
         return 1
     h = denetle(os.environ, rc)
     if h:

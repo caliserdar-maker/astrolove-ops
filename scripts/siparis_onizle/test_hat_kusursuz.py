@@ -61,6 +61,13 @@ def wf(metin=METIN):
     return yaml.safe_load(metin)
 
 
+def kabuk_e(st):
+    """Adimin kabugu: shell yok -> bash -e (GitHub varsayilani); 'bash {0}' -> -e yok; baska -> hata (bilinmeyen kabuk)."""
+    sh = st.get("shell")
+    assert sh in (None, "bash {0}", "bash -e {0}"), f"bilinmeyen kabuk {sh!r}"
+    return sh != "bash {0}"
+
+
 def adim(metin, is_ad, bas):
     st = [x for x in wf(metin)["jobs"][is_ad]["steps"] if str(x.get("name", "")).startswith(bas)]
     assert len(st) == 1, f"{is_ad}: '{bas}' adimi {len(st)}"
@@ -91,12 +98,13 @@ def bin_dizini(ad, py=True, jq=True, rclone_betik=None):
     return d
 
 
-def bash(betik, env_, cwd=KOK, path=None):
+def bash(betik, env_, cwd=KOK, path=None, e=True):
+    """e=False: adimin `shell: bash {0}` ayari (GitHub: -e yok); varsayilan GitHub kabugu bash -e."""
     f = TD / "adim.sh"
     f.write_text(betik, encoding="utf-8")
     env = dict(LANG="C.UTF-8", HOME=str(TD), PYTHONPATH=str(SAHTE), PATH=str(path) if path else f"{SAHTE}:/usr/bin:/bin")
     env.update(env_)
-    r = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-e", str(f)], cwd=str(cwd), env=env, capture_output=True, text=True, timeout=120,
+    r = subprocess.run(["/bin/bash", "--noprofile", "--norc"] + (["-e"] if e else []) + [str(f)], cwd=str(cwd), env=env, capture_output=True, text=True, timeout=120,
                        stdin=subprocess.DEVNULL)
     return r.returncode, r.stdout + r.stderr
 
@@ -127,18 +135,22 @@ def iz_testleri(metin=METIN, etiket=""):
     run = str(ilk.get("run", ""))
     env0 = {k: T.ifade_uygula(v, {}, {}, ANAHTAR) if "secrets." in v else v for k, v in (ilk.get("env") or {}).items()}
     py_only = bin_dizini("iz_py", jq=False)
+    try:
+        e_ = kabuk_e(ilk)
+    except AssertionError as x:
+        return [str(x)]
     for ad, r, boz, path, anahtar, bek in (("receipt + anahtar", SAHTE_R, False, None, ANAHTAR, iz_bek(SAHTE_R)),
-                                          ("jq YOK (PATH'te yalniz python3)", SAHTE_R, False, py_only, ANAHTAR, iz_bek(SAHTE_R)),
-                                          ("olay dosyasi bozuk", SAHTE_R, True, py_only, ANAHTAR, "yok"),
+                                          ("jq YOK (iz 'yok', adim dusmez)", SAHTE_R, False, py_only, ANAHTAR, "yok"),
+                                          ("olay dosyasi bozuk (jq hata verir)", SAHTE_R, True, None, ANAHTAR, "yok"),
                                           ("anahtar bos", SAHTE_R, False, None, "", "yok"),
                                           ("receipt bos (sahte mod)", "", False, None, ANAHTAR, "yok"),
                                           ("receipt harfli", "90000a0001", False, None, ANAHTAR, "yok")):
         e = dict(env0, SIPARIS_IZ_ANAHTARI=anahtar, GITHUB_EVENT_PATH=olay(r, boz))
-        c, out = bash(run, e, path=path)
+        c, out = bash(run, e, path=path, e=e_)
         iz = re.findall(r"::notice title=SIPARIS_IZI::(\S+)", out)
         if c != 0 or iz != [bek]:
             h.append(f"{ad}: cikis {c} iz {iz} (beklenen {bek}) {out[-160:]}")
-        if r and not boz and r != "":
+        if r and not boz and path is None:                             # jq var: receipt okunur ve maskelenir
             sat = out.splitlines()
             mi = [i for i, s in enumerate(sat) if s == "::add-mask::" + r]
             ni = [i for i, s in enumerate(sat) if s.startswith("::notice title=SIPARIS_IZI::")]
@@ -190,7 +202,7 @@ def on_kos(metin, g, betik_metni=None):
             shutil.copy(KOK / "data" / "pod" / f, kok / "data" / "pod" / f)
         (kok / "scripts" / "siparis_onizle" / "siparis_v2_on_denetim.py").write_text(betik_metni, encoding="utf-8")
     env["GITHUB_EVENT_PATH"] = olay(g.get("receipt", ""))
-    return bash(run, env, cwd=kok)
+    return bash(run, env, cwd=kok, e=kabuk_e(st))
 
 
 # ======================= Girdi adimi (O2 adimi + Girdi) dispatch karari =======================
@@ -363,6 +375,9 @@ def main():
     for ad, d in iyi:
         c, out = on_kos(METIN, {**temel, **d})
         t(f"D on denetim bilinen PASS: {ad} -> cikis 0", c == 0, out[-200:])
+    r_ = subprocess.run([sys.executable, str(KOK / "scripts" / "siparis_onizle" / "siparis_v2_on_denetim.py")], cwd=str(KOK), capture_output=True, text=True,
+                        env=dict(PATH="/usr/bin:/bin", PYTHONPATH=str(SAHTE), **on_env(temel)), timeout=60)
+    t("D on denetim betigi: RC_ tanimsiz (yml adimi atlanmis) -> cikis 1 (fail-closed)", r_.returncode == 1 and "RC_ tanimsiz" in r_.stdout, r_.stdout[-200:])
     # T: tutarlilik (on denetim karari == O2 + Girdi adimlarinin dispatch karari); tek boyut + sabit tohumlu ornek
     uzay = dict(mod=["siparis_v2", "pw_ornek", "sahte_ornek", "kosu_sil"], receipt=["", SAHTE_R, "90000a0001"],
                 renk=["MIDNIGHT_BLUE", "PURE_WHITE", "NEON_PINK"], format=list(T.KO.FORMATLAR) + ["Personalized Gold"],
@@ -449,11 +464,12 @@ def main():
     m_needs = METIN.replace("    needs: siparis_v2_on_denetim ", "    # needs yok ", 1)
     sb, kay = benzet_gercek(m_needs, {**temel, "kusur": "A2"})
     t("M (R-84-2) needs silinince kotu girdide siparis_v2 baslar (S testi FAIL verir)", m_needs != METIN and sb["siparis_v2"]["basladi"])
-    iz_e = "          python3 -c '\n          import hashlib, hmac, json, os\n"
-    m_iz = METIN.replace(iz_e, "          set -euo pipefail\n          R=$(jq -r '.inputs.receipt // empty' \"$GITHUB_EVENT_PATH\")\n" + iz_e, 1)
-    t("M (R-84-1) iz adiminin basina jq / set -e eklenince (jq yok / olay bozuk) I testi FAIL verir", METIN.count(iz_e) == 1 and iz_testleri(m_iz) != [])
-    m_iz2 = METIN.replace("          except Exception:\n              r = \"\"\n", "          except KeyError:\n              r = \"\"\n", 1)
-    t("M (R-84-1) olay okuma hatasi yakalanmazsa I testi FAIL verir", m_iz2 != METIN and iz_testleri(m_iz2) != [])
+    sh_e = "        shell: bash {0}                                                 # -e YOK (R-84-1): olay okuma hatasinda da iz satiri basilir (\"yok\")\n"
+    t("M (R-84-1) iz adiminin shell: bash {0} satiri silinince (bash -e, olay bozuk) I testi FAIL verir", METIN.count(sh_e) == 1
+      and iz_testleri(METIN.replace(sh_e, "", 1)) != [])
+    iz_e = "        env: {SIPARIS_IZ_ANAHTARI: \"${{ secrets.SIPARIS_IZ_ANAHTARI }}\"}\n        run: |\n"
+    m_iz = METIN.replace(iz_e, iz_e + "          set -euo pipefail\n", 1)
+    t("M (R-84-1) iz adiminin basina set -e eklenince I testi FAIL verir", METIN.count(iz_e) == 1 and iz_testleri(m_iz) != [], f"desen {METIN.count(iz_e)} kez")
     od = (KOK / "scripts" / "siparis_onizle" / "siparis_v2_on_denetim.py").read_text(encoding="utf-8")
     for ad, e, y_, g in (("receipt deseni gevsetildi", 'RECEIPT_RE = re.compile(r"[0-9]+")', 'RECEIPT_RE = re.compile(r"[0-9a-z]+")', dict(receipt="90000a0001")),
                          ("PW dijital kurali yok", '    return renk == "MIDNIGHT_BLUE" or (renk == "PURE_WHITE" and fmt in BASKI)', '    return renk in RENKLER',
