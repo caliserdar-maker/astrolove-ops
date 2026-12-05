@@ -90,7 +90,7 @@ def bin_dizini(ad, py=True, jq=True, rclone_betik=None):
         os.symlink(sys.executable, d / "python3")
     if jq and shutil.which("jq"):
         os.symlink(shutil.which("jq"), d / "jq")
-    for a in ("sed", "grep", "sort", "tail", "head", "mkdir", "cp", "ls", "find", "date", "cat", "rm", "mv", "basename", "wc", "tr", "paste"):
+    for a in ("sed", "grep", "sort", "tail", "head", "mkdir", "cp", "ls", "find", "date", "cat", "rm", "mv", "basename", "wc", "tr", "paste", "base64"):   # base64: 5 Ara H1 maske (runner coreutils)
         w = shutil.which(a)
         if w:
             os.symlink(w, d / a)
@@ -110,9 +110,10 @@ def bash(betik, env_, cwd=KOK, path=None, e=True):
     return r.returncode, r.stdout + r.stderr
 
 
-def olay(receipt, bozuk=False):
+def olay(receipt, bozuk=False, sk=""):
     f = TD / "olay.json"
-    f.write_text("{bozuk" if bozuk else json.dumps({"inputs": {"receipt": receipt}}), encoding="utf-8")
+    i = {"receipt": receipt, **({"sahte_kisisel": sk} if sk else {})}   # 5 Ara H1: sahte_kisisel olay dosyasindan okunur (env'de yok)
+    f.write_text("{bozuk" if bozuk else json.dumps({"inputs": i}), encoding="utf-8")
     return str(f)
 
 
@@ -185,7 +186,7 @@ def girdi_sablon(metin):
 # ======================= on denetim betigi (yml adimi) =======================
 def on_env(g):
     return {"MOD": g.get("mod", ""), "RK": g.get("renk", ""), "FMT": g.get("format", ""), "CO": g.get("tani", ""), "ID_": g.get("isim_duzen", ""),
-            "GH": g.get("hedef", ""), "SEN": g.get("senaryo", ""), "KUS": g.get("kusur", ""), "SK": g.get("sahte_kisisel", "")}
+            "GH": g.get("hedef", ""), "SEN": g.get("senaryo", ""), "KUS": g.get("kusur", ""), "SK": g.get("sahte_kisisel", "")}   # betigin dogrudan kosusu (yml'de SK="$SK_" satir ici)
 
 
 def on_kos(metin, g, betik_metni=None):
@@ -202,7 +203,7 @@ def on_kos(metin, g, betik_metni=None):
         for f in ("sahte_senaryo.json", "sahte_kusur.json"):
             shutil.copy(KOK / "data" / "pod" / f, kok / "data" / "pod" / f)
         (kok / "scripts" / "siparis_onizle" / "siparis_v2_on_denetim.py").write_text(betik_metni, encoding="utf-8")
-    env["GITHUB_EVENT_PATH"] = olay(g.get("receipt", ""))
+    env["GITHUB_EVENT_PATH"] = olay(g.get("receipt", ""), sk=g.get("sahte_kisisel", ""))
     return bash(run, env, cwd=kok, e=kabuk_e(st))
 
 
@@ -222,7 +223,7 @@ def girdi_kos(metin, g, lsf="OKUMA_2/\nOKUMA_10/", kisisel="gecerli", py_dur=Tru
     girdi = {**girdi_varsayilan(metin), **g}
     o2 = adim(metin, "siparis_v2", "O2 senaryo / kusur mod kapisi")
     e_o2 = {k: T.ifade_uygula(v, girdi, {}) for k, v in (o2.get("env") or {}).items()}
-    ev = olay(g.get("receipt", ""))
+    ev = olay(g.get("receipt", ""), sk=g.get("sahte_kisisel", ""))
     c_o2, out_o2 = bash(o2["run"], dict(e_o2, GITHUB_EVENT_PATH=ev, GITHUB_ENV=str(rd / "env0")), path=f"{b}")
     sab, aenv = girdi_sablon(metin)
     adim_env = {k: T.ifade_uygula(v, girdi, {}, "") for k, v in aenv.items()}
@@ -368,14 +369,15 @@ def main():
             ("sahte + sahte_kisisel + receipt", dict(mod="sahte_ornek", sahte_kisisel=SKV)),
             ("sahte + sahte_kisisel + senaryo", dict(mod="sahte_ornek", receipt="", senaryo="C03", sahte_kisisel=SKV)),
             ("sahte + sahte_kisisel + kusur", dict(mod="sahte_ornek", receipt="", kusur="A2", sahte_kisisel=SKV)),
-            ("sahte + sahte_kisisel + No Names", dict(mod="sahte_ornek", receipt="", format="Digital, No Names", sahte_kisisel=SKV))]
+            ]
     iyi = [("siparis_v2 MB Personalized Print", {}), ("siparis_v2 MB No Names B", dict(format="Digital, No Names", isim_duzen="B")),
            ("siparis_v2 PW Print", dict(renk="PURE_WHITE", format="Print")), ("siparis_v2 MB Personalized Digital", dict(format="Personalized Digital")),
            ("pw_ornek PW", dict(mod="pw_ornek", receipt="", renk="PURE_WHITE")), ("sahte MB", dict(mod="sahte_ornek", receipt="")),
            ("sahte kusur A2", dict(mod="sahte_ornek", receipt="", kusur="A2")), ("sahte C06 + F2", dict(mod="sahte_ornek", receipt="", senaryo="C06", kusur="F2")),
            ("siparis_v2 LEO_LEO 11x14", dict(tani="LEO_LEO:11x14")), ("siparis_v2 A3", dict(tani="CANCER_LEO:A3")),
            ("sahte + sahte_kisisel MB", dict(mod="sahte_ornek", receipt="", sahte_kisisel=SKV)),
-           ("sahte + sahte_kisisel PW Print", dict(mod="sahte_ornek", receipt="", renk="PURE_WHITE", format="Personalized Print", sahte_kisisel=SKV))]
+           ("sahte + sahte_kisisel PW Print", dict(mod="sahte_ornek", receipt="", renk="PURE_WHITE", format="Personalized Print", sahte_kisisel=SKV)),
+           ("sahte + sahte_kisisel No Names (L2: yok sayilir)", dict(mod="sahte_ornek", receipt="", format="Digital, No Names", sahte_kisisel=SKV))]
     for ad, d in kotu:
         c, out = on_kos(METIN, {**temel, **d})
         t(f"D on denetim bilinen KOTU: {ad} -> cikis 1, ::error, receipt acik yok", c == 1 and "::error::" in out
@@ -489,7 +491,7 @@ def main():
                           dict(renk="PURE_WHITE", format="Personalized Digital")),
                          ("hedef kurali yok", "    if gh:\n", "    if False:\n", dict(hedef="x")),
                          ("O2 gercek siparis kurali yok", '        if mod != "sahte_ornek" or rc:', '        if False:', dict(kusur="A2")),
-                         ("sahte_kisisel kurali yok", '        if mod != "sahte_ornek" or rc or sen or kus or fmt == NONAME_FMT:', '        if False:',
+                         ("sahte_kisisel kurali yok", '        if mod != "sahte_ornek" or rc or sen or kus:', '        if False:',
                           dict(sahte_kisisel=SKV))):
         n = od.count(e)
         c, _ = on_kos(METIN, {**temel, **g}, betik_metni=od.replace(e, y_)) if n == 1 else (1, "")
@@ -498,19 +500,31 @@ def main():
                                                                                          'DIJITAL = ("Digital File", "Digital, No Names", "Digital, Your Names")'))
     t("M on denetim betigi mutasyonu: Personalized Digital reddedilir (yanlis ret; T / D bilinen PASS FAIL verir)", c == 1
       and od.count('DIJITAL = ("Digital File", "Digital, No Names", "Personalized Digital", "Digital, Your Names")') == 1)   # desen yoksa FAIL (es deger mutasyon olmaz)
-    sk_e = ('            [ "${MOD:-}" = "sahte_ornek" ] && [ -z "$RC_" ] && [ -z "${SEN:-}${KUS:-}" ] && [ "${FMT:-}" != "Digital, No Names" ] || '
-            '{ echo "::error::sahte_kisisel yalniz mod=sahte_ornek; receipt / senaryo / kusur bos, No Names degil"; exit 1; }\n')
+    sk_e = ('            [ "${MOD:-}" = "sahte_ornek" ] && [ -z "$RC_" ] && [ -z "${SEN:-}${KUS:-}" ] || '
+            '{ echo "::error::sahte_kisisel yalniz mod=sahte_ornek; receipt / senaryo / kusur bos"; exit 1; }\n')
     gec_n, out_n = girdi_gecti(METIN, {**temel, "sahte_kisisel": SKV})
     gec_m, _ = girdi_gecti(METIN.replace(sk_e, ""), {**temel, "sahte_kisisel": SKV}) if METIN.count(sk_e) == 1 else (False, "")
     t("C (Siparis-Test-Kosusu) Girdi adimi: gercek siparis + sahte_kisisel -> Drive / girdi betigine ULASMADAN ret; kural silinince ulasir (mutasyon)",
       METIN.count(sk_e) == 1 and not gec_n and "::error::sahte_kisisel" in out_n and gec_m, f"desen {METIN.count(sk_e)} kez, normal {gec_n}, mutasyon {gec_m}")
-    nn = {**temel, "mod": "sahte_ornek", "receipt": "", "format": "Digital, No Names", "sahte_kisisel": SKV}   # inceleme DUSUK 11: davranis testi
-    fmt_e = ' && [ "${FMT:-}" != "Digital, No Names" ]'
-    c1, c2, out_n2, rc_n, pc_n = girdi_kos(METIN, nn)
-    c1m, c2m, _, rc_m, pc_m = girdi_kos(METIN.replace(fmt_e, ""), nn) if METIN.count(fmt_e) == 1 else (1, 1, "", [], [])
-    t("C Girdi adimi: sahte_ornek + sahte_kisisel + No Names -> ret, Drive / girdi betigi yok; No Names kosulu silinince girdi betigine ulasir (mutasyon)",
-      METIN.count(fmt_e) == 1 and c2 != 0 and "::error::sahte_kisisel" in out_n2 and not rc_n and not pc_n and bool(pc_m),
-      f"desen {METIN.count(fmt_e)} kez, normal {c2} {pc_n}, mutasyon {c2m} {pc_m}")
+    # H1 (Merkez 5 Ara): sahte_kisisel adim env'inde YOK (env log basliginda acik basilir); olay dosyasindan okunur ve deger / alanlar maskelenir
+    y_ = wf()
+    env_sk = [f"{j_}/{x.get('name')}" for j_, jb in y_["jobs"].items() for x in jb.get("steps", []) if "sahte_kisisel" in json.dumps(x.get("env") or {})]
+    env_sk += [j_ for j_, jb in y_["jobs"].items() if "sahte_kisisel" in json.dumps(jb.get("env") or {})]
+    t("H1 sahte_kisisel hicbir is / adim env'inde degil", not env_sk, str(env_sk))
+    c_, out_m = on_kos(METIN, {**temel, "mod": "sahte_ornek", "receipt": "", "sahte_kisisel": SKV})
+    satir = out_m.splitlines()
+    ilk = next((n for n, x in enumerate(satir) if not x.startswith("::add-mask::")), len(satir))
+    mk = {x[len("::add-mask::"):] for x in satir[:ilk]}
+    t("H1 on denetim: SK ham deger + isimler + mesaj (ve BUYUK) maske satirlari ILK sirada, deger acik basilmaz",
+      c_ == 0 and {SKV, "Random", "RANDOM", "Person", "PERSON", "One sky to hold us"} <= mk
+      and not any(v in x for x in satir[ilk:] for v in ("Random", "Person", "One sky", SKV)), out_m[-300:])
+    c1, c2, out_g, _, _ = girdi_kos(METIN, {**temel, "mod": "sahte_ornek", "receipt": "", "sahte_kisisel": SKV})
+    gm = {x[len("::add-mask::"):] for x in out_g.splitlines() if x.startswith("::add-mask::")}
+    t("H1 Girdi adimi: SK ham deger + isimler + mesaj maskeli", {SKV, "Random", "PERSON", "One sky to hold us"} <= gm, str(sorted(gm))[:300])
+    m_h1 = METIN.replace('[ -z "$SK_" ] || echo "::add-mask::$SK_"', ':', 1)
+    c_, out_x = on_kos(m_h1, {**temel, "mod": "sahte_ornek", "receipt": "", "sahte_kisisel": SKV})
+    t("H1 mutasyon: on denetimde ham deger maskesi silinince test FAIL verir", SKV not in {x[len("::add-mask::"):] for x in out_x.splitlines()
+      if x.startswith("::add-mask::")}, out_x[-200:])
     c_o2, c_g, out_s, rc_s, pc_s = girdi_kos(METIN, {**temel, "mod": "sahte_ornek", "receipt": "", "sahte_kisisel": SKV}, py_dur=False)
     t("C bilinen PASS: sahte_ornek + sahte_kisisel -> Girdi adimi gecer, Drive OKUMASI YOK (lsf / copy cagrisi 0), girdi betigi kosar",
       c_o2 == 0 and c_g == 0 and not rc_s and bool(pc_s), f"o2 {c_o2} girdi {c_g} rclone {rc_s} py {pc_s} {out_s[-300:]}")

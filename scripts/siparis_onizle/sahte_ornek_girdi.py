@@ -13,9 +13,10 @@ data/pod/sahte_senaryo.json'daki o kimligin isim / mesaj / kalem / adet degerler
 uygulanir (gecerli Etsy adi denetimi bozulmadan once aynen calisir). Bilinmeyen kimlik ya da senaryo kosulu (cift sirasi, ayni burc, format,
 renk) tutmazsa cikis 1. SENARYO yoksa / bossa bugunku TESTA / TESTB girdisi (geriye uyumlu). Senaryo isim ve mesajlari uydurmadir.
 SAHTE_KISISEL (5 Ara 2026, Siparis-Test-Kosusu C): ortam degiskeni SAHTE_KISISEL = base64(JSON {isim1, isim2, mesaj}) verilirse (siparis-yardimci
-yalniz mod=sahte_ornek, receipt / senaryo / kusur bos ve No Names degilken koyar) isim / mesaj bu degerler olur (rastgele test secicisi).
-Bicim kurali (Etsy alan kurali, Merkez gorev metni): isim 1-11 Ingilizce harf; mesaj 1-35 karakter, yazdirilabilir ASCII (0x20-0x7E, emoji /
-satir sonu yok), basta / sonda bosluk yok; anahtarlar tam bu uc. Uymazsa, senaryo ile birlikte ya da No Names'te verilirse cikis 1.
+yalniz mod=sahte_ornek, receipt / senaryo / kusur bosken koyar; olay dosyasindan okur ve maskeler) isim / mesaj bu degerler olur (elle ya da
+rastgele secici). Icerik kapisi BURADA YOK (Merkez M1, 5 Ara): degerler gercek siparisin girdi kapisindan (siparis_v2_girdi.py) AYNEN gecer;
+boylece ayni degerli gercek siparisle ayni sonuc. Burada yalniz bicim: base64 + JSON, anahtarlar tam isim1 / isim2 / mesaj, degerler metin.
+"Digital, No Names"te degerler YOK SAYILIR (gercek No Names siparisi gibi: alanlar bos). Senaryo ile birlikte verilirse cikis 1.
 VARSAYIM: siparis okumasindaki ozellik adlari "Color" / "Size" / "Format" (siparis-kisisel-oku formatted_name; envanterde renk ozelliginin
 adi "Primary color"). Bu dosya siparis okumasinin adlarini taklit eder; envanter adini degil.
 Kullanim: [SENARYO=<kimlik> | SAHTE_KISISEL=<b64>] sahte_ornek_girdi.py CIFT OLCU RENK FORMAT CIKTI_JSON"""
@@ -36,8 +37,6 @@ SAHTE = ("TESTA", "TESTB", "Test message one")
 NONAME_FMT = "Digital, No Names"
 BURCLAR = ("AQUARIUS", "ARIES", "CANCER", "CAPRICORN", "GEMINI", "LEO", "LIBRA", "PISCES", "SAGITTARIUS", "SCORPIO", "TAURUS", "VIRGO")
 KIMLIK = re.compile(r"^[A-Z][A-Z0-9]{1,5}[a-z]?$")
-ISIM_RE = re.compile(r"[A-Za-z]{1,11}")                                 # SAHTE_KISISEL isim: 1-11 Ingilizce harf
-MESAJ_RE = re.compile(r"[\x20-\x7e]{1,35}")                            # SAHTE_KISISEL mesaj: 1-35 yazdirilabilir ASCII
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kesit_olcum import isim_alanlari, olcu_oku  # noqa: E402
 from siparis_v2_girdi import renk_format_izinli  # noqa: E402   (5 Ara R-79-1: gercek girdi yoluyla AYNI renk / format kurali)
@@ -68,10 +67,6 @@ def sahte_kisisel_oku(b64):
         return None, "base64 / JSON okunamadi"
     if not isinstance(d, dict) or set(d) != {"isim1", "isim2", "mesaj"} or not all(isinstance(v, str) for v in d.values()):
         return None, "anahtarlar tam isim1 / isim2 / mesaj (metin) olmali"
-    if not (ISIM_RE.fullmatch(d["isim1"]) and ISIM_RE.fullmatch(d["isim2"])):
-        return None, "isim 1-11 Ingilizce harf olmali"
-    if not MESAJ_RE.fullmatch(d["mesaj"]) or d["mesaj"] != d["mesaj"].strip():
-        return None, "mesaj 1-35 yazdirilabilir ASCII, basta / sonda bosluk yok"
     return (d["isim1"], d["isim2"], d["mesaj"]), ""
 
 
@@ -127,8 +122,8 @@ def main(a, veri_yol=VERI, senaryo=None, senaryo_yol=SENARYOLAR, sahte_kisisel=N
     sk = os.environ.get("SAHTE_KISISEL", "") if sahte_kisisel is None else sahte_kisisel
     skd = None
     if sk:                                                             # 5 Ara (Siparis-Test-Kosusu C)
-        if kimlik or fmt == NONAME_FMT:
-            print("sahte_ornek_girdi: SAHTE_KISISEL senaryo ile ya da No Names'te verilmez", file=sys.stderr)
+        if kimlik:
+            print("sahte_ornek_girdi: SAHTE_KISISEL senaryo ile verilmez", file=sys.stderr)
             return 1
         skd, h = sahte_kisisel_oku(sk)
         if skd is None:
@@ -162,7 +157,7 @@ def main(a, veri_yol=VERI, senaryo=None, senaryo_yol=SENARYOLAR, sahte_kisisel=N
         if h:
             print(f"sahte_ornek_girdi: senaryo {kimlik} kosulu tutmadi: {h}", file=sys.stderr)
             return 1
-    deg = ["", "", ""] if fmt == NONAME_FMT else list(skd or SAHTE)
+    deg = ["", "", ""] if fmt == NONAME_FMT else list(skd or SAHTE)     # No Names: SAHTE_KISISEL yok sayilir (L2)
     for i, alan in enumerate(("isim1", "isim2", "mesaj")):
         if s is not None and alan in s:
             deg[i] = s[alan]

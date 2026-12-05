@@ -68,8 +68,8 @@ def denetle(e, receipt, senaryo_kat=SENARYO_KAT, kusur_kat=KUSUR_KAT):
             if gs and gs != sen:
                 return f"kusur {kus} senaryo {gs} ister"
     if sk:                                                             # 5 Ara (Siparis-Test-Kosusu C): rastgele SAHTE isim / mesaj; gercek siparis GIREMEZ
-        if mod != "sahte_ornek" or rc or sen or kus or fmt == NONAME_FMT:
-            return "sahte_kisisel yalniz mod=sahte_ornek; receipt / senaryo / kusur bos, No Names degil"
+        if mod != "sahte_ornek" or rc or sen or kus:                   # No Names'te yok sayilir (gercek siparis gibi; sahte_ornek_girdi)
+            return "sahte_kisisel yalniz mod=sahte_ornek; receipt / senaryo / kusur bos"
     if mod == "siparis_v2":
         if not RECEIPT_RE.fullmatch(rc):
             return "receipt (yalniz rakam)"
