@@ -111,7 +111,7 @@ IZINLI_YAZIM = {                                                       # girdi a
     'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 Kapilar adimi
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "c32ea0209ba27148596072dba5284b2da0e0d0f2bc18dde62a25f5ee1b356b93"   # dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Hatti-Kusursuz (main 62103bc7 uzerine; onceki cfdd6e3e...c2d3 yalniz siparis_v2 isini kapsiyordu: O4 E KARARLAR_232 / _239, O2 KARARLAR_242)
+ONAYLI_OZET = "93b2328b62aba75908b05cf8f18fe5ebdb75b9d8db01ae162e694065f49fc47d"   # dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Hatti-Kusursuz (main 62103bc7 uzerine; onceki cfdd6e3e...c2d3 yalniz siparis_v2 isini kapsiyordu: O4 E KARARLAR_232 / _239, O2 KARARLAR_242)
 ON_IS = "siparis_v2_on_denetim"                                        # 5 Ara R-84-2: siparis_v2 ailesinin ilk isi (needs); Drive sirri YOK
 ONAYLI_BETIKLER = {                                                   # cagrilan_betikler() -> SHA256 (R-78-1); 5 Ara 2026
     "data/pod/etsy_varyasyon_adlari.json": "e4253fb0cb55db9650764839e21412585c766f7c988c1668e69dd6f5efa4a2ee",
@@ -135,9 +135,9 @@ ONAYLI_BETIKLER = {                                                   # cagrilan
     "scripts/siparis_onizle/pw_duzenle.py": "12ed478dc4caf6e511c9a5d1085489cc268a707e84c8ac1361f66f06b98bd14b",
     "scripts/siparis_onizle/pw_ornek_fail.py": "bc50d9b7c3e9b23075582b44f93fb8449b8e29d23bdf3bb57f1cfa623dd52a30",
     "scripts/siparis_onizle/pw_ornek_girdi.py": "e23df772eeaf380fd60195723400e0668559914e65d07e9e77e42d2265691751",
-    "scripts/siparis_onizle/sahte_ornek_girdi.py": "3e5e945a1230e2f79790c23b06681efa6beeb3cada5929eef81acfeda6d0ac8e",
+    "scripts/siparis_onizle/sahte_ornek_girdi.py": "1124df39540ea9cf287410a6d0393440bd03a60da2e90e177a005d44bb03145f",
     "scripts/siparis_onizle/siparis_v2_girdi.py": "698955e0e773054b94d640b918ff7734ceb5de835aafbb2d957777c14257ba78",
-    "scripts/siparis_onizle/siparis_v2_on_denetim.py": "aa4146b734b77e06bb37bbeae7a2cd3f86d645b1cf0fec61f6716bbdd6256ab8",
+    "scripts/siparis_onizle/siparis_v2_on_denetim.py": "156ba917de5953005afb6c1fe0442f9d4ea58ad5aeeefab7830b9ea59dcb2755",
     "scripts/siparis_onizle/yalniz_kontrol.py": "1ea624396734dbffbf90162f78f46b692f662d7ad0d5a2e5bd53525782ed4022",
     "scripts/siparis_onizle/zemin_duzelt.py": "889d088036e8accee5a30ad5ed40c64940187b1694565e5ccbbe9cd45c9f3651",
 }
@@ -357,9 +357,10 @@ def yml_kapi_betigi(metin):
     env = adim.get("env") or {}
     for k, v in (("FMT", "${{ inputs.format }}"), ("RK", "${{ inputs.renk }}"), ("MOD", "${{ inputs.mod }}"), ("CO", "${{ inputs.tani }}"),
                  ("ID_", "${{ inputs.isim_duzen }}"), ("GH", "${{ inputs.hedef }}"), ("SIPARIS_IZ_ANAHTARI", "${{ secrets.SIPARIS_IZ_ANAHTARI }}"),
-                 ("SEN", "${{ inputs.senaryo }}"), ("KUS", "${{ inputs.kusur }}")):   # SEN / KUS: O2, KARARLAR_20261204_242
+                 ("SEN", "${{ inputs.senaryo }}"), ("KUS", "${{ inputs.kusur }}"),   # SEN / KUS: O2, KARARLAR_20261204_242
+                 ("SK", "${{ inputs.sahte_kisisel }}")):                          # SK: 5 Ara Siparis-Test-Kosusu C (yalniz sahte_ornek)
         assert env.get(k) == v, f"adim env {k} = {env.get(k)!r} (beklenen {v!r})"
-    assert set(env) == {"FMT", "RK", "MOD", "CO", "ID_", "GH", "SIPARIS_IZ_ANAHTARI", "SEN", "KUS"}, f"adim env anahtarlari {sorted(env)}"
+    assert set(env) == {"FMT", "RK", "MOD", "CO", "ID_", "GH", "SIPARIS_IZ_ANAHTARI", "SEN", "KUS", "SK"}, f"adim env anahtarlari {sorted(env)}"
     for n, x in enumerate(adimlar):                                   # GITHUB_ENV yazma kapisi (KARARLAR_227 kural 2): metin aramasi, bicim fark etmez
         ad = x.get("name") or x.get("uses") or "?"
         if "uses" in x:

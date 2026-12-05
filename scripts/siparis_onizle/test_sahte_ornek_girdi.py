@@ -3,8 +3,13 @@
 kurulan sahte KISISEL.json siparis_v2_girdi.py'den (gercek betik, alt surec, ag kapali) PASS gecer ve Format / Color / Size veriyle AYNEN ayni.
 Ayni burclu cift (LEO_LEO, Left / Right name) da PASS (D2). Yalniz yml'nin kabul ettigi formatlar denenir (inceleme 3.2); kabul,
 siparis-yardimci.yml girdi adiminin bash kosusundan (test_ilan_hat_bagi.kapi; O4 D1 / E, metin ayristirma yok).
-Bilinen FAIL: Etsy'de olmayan (Format, renk, olcu), veride olmayan / hattan farkli alan adi, veride olmayan cift, ilan listesinde olmayan cift."""
+Bilinen FAIL: Etsy'de olmayan (Format, renk, olcu), veride olmayan / hattan farkli alan adi, veride olmayan cift, ilan listesinde olmayan cift.
+K (5 Ara 2026, Siparis-Test-Kosusu C): SAHTE_KISISEL (b64 JSON) bilinen PASS (degerler KISISEL.json'a ve siparis_v2_girdi istegine aynen; ortam
+degiskeni yolu) + bilinen FAIL (bicim disi isim / mesaj, anahtar, senaryo ile, No Names'te) + mutasyon (kural gevsetilince FAIL kabul edilir)."""
+import base64
 import json
+import os
+import re
 import socket
 import subprocess
 import sys
@@ -87,6 +92,44 @@ def main():
     v2 = json.loads(json.dumps(veri)); v2["aileler"]["poster"]["cift_alanlar"].pop("CANCER_LEO")
     (td / "v2.json").write_text(json.dumps(v2), encoding="utf-8")
     t("E bilinen FAIL cift veride yok", S.main(["CANCER_LEO"] + arg, veri_yol=td / "v2.json") == 1)
+    # ---- K: SAHTE_KISISEL (5 Ara, Siparis-Test-Kosusu C) ----
+    b64 = lambda d: base64.b64encode(json.dumps(d).encode("utf-8")).decode()
+    pp = next(x for x in uclu if x[1] == "Midnight Blue" and x[0] == "Personalized Print")
+    for cift, d in (("CANCER_LEO", dict(isim1="q", isim2="MaXimiLianA", mesaj="Two hearts, one sky: forever & 7!")),
+                    ("LEO_LEO", dict(isim1="Ab", isim2="Z", mesaj="x"))):
+        os.environ["SAHTE_KISISEL"] = b64(d)                            # ortam degiskeni yolu (yml export ile ayni)
+        rc = S.main([cift, olcu_oku(pp[2]), "MIDNIGHT_BLUE", pp[0], str(td / "K.json")])
+        del os.environ["SAHTE_KISISEL"]
+        k = json.loads((td / "K.json").read_text(encoding="utf-8")) if rc == 0 else {}
+        v = [x["deger"] for x in (k.get("kalemler") or [{}])[0].get("varyasyon", [])][:3]
+        t(f"K bilinen PASS {cift}: SAHTE_KISISEL degerleri KISISEL.json'da aynen", rc == 0 and v == [d["isim1"], d["isim2"], d["mesaj"]], str(v))
+        r = girdi(td, cift, olcu_oku(pp[2]), "MIDNIGHT_BLUE", pp[0])
+        ist = json.loads((td / "ist.json").read_text(encoding="utf-8")) if (td / "ist.json").exists() and r.returncode == 0 else {}
+        t(f"K zincir siparis_v2_girdi PASS {cift}: istek isim / mesaj aynen", r.returncode == 0 and (ist.get("isim1"), ist.get("isim2"),
+          base64.b64decode(ist.get("mesaj_b64", "")).decode()) == (d["isim1"], d["isim2"], d["mesaj"]), (r.stdout + r.stderr)[-300:])
+        (td / "ist.json").unlink(missing_ok=True)
+    gec = dict(isim1="Anna", isim2="Bob", mesaj="Hi")
+    kotu = [("isim 12 harf", dict(gec, isim1="Maximilianas")), ("isim bos", dict(gec, isim2="")), ("isimde rakam", dict(gec, isim1="Ann4")),
+            ("isimde bosluk", dict(gec, isim1="An na")), ("isimde aksan", dict(gec, isim1="Zoë")), ("mesaj 36", dict(gec, mesaj="a" * 36)),
+            ("mesaj bos", dict(gec, mesaj="")), ("mesaj satir sonu", dict(gec, mesaj="a\nb")), ("mesaj emoji", dict(gec, mesaj="Forever ❤")),
+            ("mesaj basta bosluk", dict(gec, mesaj=" Hi")), ("fazla anahtar", dict(gec, adet="2")), ("eksik anahtar", dict(isim1="A", isim2="B")),
+            ("isim sayi", dict(gec, isim1=5))]
+    arg = ["CANCER_LEO", olcu_oku(pp[2]), "MIDNIGHT_BLUE", pp[0], str(td / "x.json")]
+    for ad, d in kotu:
+        t(f"K bilinen FAIL SAHTE_KISISEL {ad} -> cikis 1", S.main(arg, sahte_kisisel=b64(d)) == 1)
+    t("K bilinen FAIL SAHTE_KISISEL base64 degil -> cikis 1", S.main(arg, sahte_kisisel="!!yok") == 1)
+    t("K bilinen FAIL SAHTE_KISISEL + senaryo -> cikis 1", S.main(arg, senaryo="C03", sahte_kisisel=b64(gec)) == 1)
+    nn = next(x for x in uclu if x[1] == "Midnight Blue" and x[0] == S.NONAME_FMT)
+    t("K bilinen FAIL SAHTE_KISISEL + No Names -> cikis 1", S.main(["CANCER_LEO", olcu_oku(nn[2]), "MIDNIGHT_BLUE", nn[0], str(td / "x.json")],
+                                                             sahte_kisisel=b64(gec)) == 1)
+    t("K bilinen PASS gecerli taban -> cikis 0", S.main(arg, sahte_kisisel=b64(gec)) == 0)
+    eski_i, eski_m = S.ISIM_RE, S.MESAJ_RE                              # mutasyon: kural gevsetilince bilinen FAIL kabul edilir (test duyarli)
+    S.ISIM_RE = re.compile(r"[A-Za-z]{1,12}")
+    m1 = S.main(arg, sahte_kisisel=b64(dict(gec, isim1="Maximilianas")))
+    S.ISIM_RE, S.MESAJ_RE = eski_i, re.compile(r"[\x20-\x7e]{1,36}")
+    m2 = S.main(arg, sahte_kisisel=b64(dict(gec, mesaj="a" * 36)))
+    S.MESAJ_RE = eski_m
+    t("K mutasyon: isim siniri 12 / mesaj siniri 36 yapilinca bilinen FAIL kabul edilir", m1 == 0 and m2 == 0, f"{m1} {m2}")
     for ad, s, e in SONUC:
         print(s, ad, e)
     gec = sum(1 for _, s, _ in SONUC if s == "PASS")

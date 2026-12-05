@@ -38,6 +38,7 @@ jobs:
             scripts/ops/test_rclone_kur.py                    # G rclone sabit surum (sahte araclar)
             scripts/siparis_onizle/test_hat_kusursuz.py       # 5 Ara Siparis-Hatti-Kusursuz: R-84-1..4, R-O4-2, on denetim tutarliligi
             scripts/siparis_onizle/test_format_adlari.py      # 5 Ara format adlari (KARARLAR_20261205_21): yeni + eski ad, bilinmeyen DUR
+            scripts/siparis_onizle/test_rastgele_test_sec.py  # 5 Ara Siparis-Test-Kosusu D: rastgele secici (16380 kombinasyon, yol siniflamasi)
           )
           for t in "${TESTLER[@]}"; do
             echo "== $t"

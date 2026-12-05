@@ -48,6 +48,7 @@ YML = KOK / ".github" / "workflows" / "siparis-yardimci.yml"
 METIN = YML.read_text(encoding="utf-8")
 ON_IS = T.ON_IS
 SAHTE_R = T.SAHTE_RECEIPT
+SKV = "eyJpc2ltMSI6ICJSYW5kb20iLCAiaXNpbTIiOiAiUGVyc29uIiwgIm1lc2FqIjogIk9uZSBza3kgdG8gaG9sZCB1cyJ9"   # 5 Ara C: b64 {"isim1": "Random", "isim2": "Person", "mesaj": "One sky to hold us"}
 ANAHTAR = "sahte-iz-anahtari-0123"
 TD = Path(tempfile.mkdtemp(prefix="hatk_"))
 SONUC = []
@@ -184,7 +185,7 @@ def girdi_sablon(metin):
 # ======================= on denetim betigi (yml adimi) =======================
 def on_env(g):
     return {"MOD": g.get("mod", ""), "RK": g.get("renk", ""), "FMT": g.get("format", ""), "CO": g.get("tani", ""), "ID_": g.get("isim_duzen", ""),
-            "GH": g.get("hedef", ""), "SEN": g.get("senaryo", ""), "KUS": g.get("kusur", "")}
+            "GH": g.get("hedef", ""), "SEN": g.get("senaryo", ""), "KUS": g.get("kusur", ""), "SK": g.get("sahte_kisisel", "")}
 
 
 def on_kos(metin, g, betik_metni=None):
@@ -353,7 +354,7 @@ def main():
       not h, h)
     # ---- D / T: on denetim karar tablosu ----
     temel = dict(mod="siparis_v2", receipt=SAHTE_R, renk="MIDNIGHT_BLUE", format="Personalized Print", tani="CANCER_LEO:8x10", isim_duzen="",
-                 hedef="", senaryo="", kusur="")
+                 hedef="", senaryo="", kusur="", sahte_kisisel="")
     kotu = [("hedef dolu", dict(hedef="x")), ("receipt bos", dict(receipt="")), ("receipt harfli", dict(receipt="90000a0001")),
             ("receipt bosluklu", dict(receipt="9000000001 ")), ("tani kucuk", dict(tani="cancer_leo:8x10")), ("tani olcusuz", dict(tani="CANCER_LEO")),
             ("mod bilinmeyen", dict(mod="halka_ornek")), ("format bilinmeyen", dict(format="Personalized Gold")), ("renk NEON", dict(renk="NEON_PINK")),
@@ -362,12 +363,19 @@ def main():
             ("pw_ornek receipt", dict(mod="pw_ornek", renk="PURE_WHITE")), ("pw_ornek MB", dict(mod="pw_ornek", receipt="")),
             ("sahte receipt", dict(mod="sahte_ornek")), ("sahte kusur PW", dict(mod="sahte_ornek", receipt="", kusur="A2", renk="PURE_WHITE")),
             ("sahte kusur katalog disi", dict(mod="sahte_ornek", receipt="", kusur="Z9")), ("sahte senaryo bicim", dict(mod="sahte_ornek", receipt="", senaryo="c04")),
-            ("sahte F2 senaryosuz", dict(mod="sahte_ornek", receipt="", kusur="F2"))]
+            ("sahte F2 senaryosuz", dict(mod="sahte_ornek", receipt="", kusur="F2")),
+            ("siparis_v2 + sahte_kisisel", dict(sahte_kisisel=SKV)), ("pw_ornek + sahte_kisisel", dict(mod="pw_ornek", receipt="", renk="PURE_WHITE", sahte_kisisel=SKV)),
+            ("sahte + sahte_kisisel + receipt", dict(mod="sahte_ornek", sahte_kisisel=SKV)),
+            ("sahte + sahte_kisisel + senaryo", dict(mod="sahte_ornek", receipt="", senaryo="C03", sahte_kisisel=SKV)),
+            ("sahte + sahte_kisisel + kusur", dict(mod="sahte_ornek", receipt="", kusur="A2", sahte_kisisel=SKV)),
+            ("sahte + sahte_kisisel + No Names", dict(mod="sahte_ornek", receipt="", format="Digital, No Names", sahte_kisisel=SKV))]
     iyi = [("siparis_v2 MB Personalized Print", {}), ("siparis_v2 MB No Names B", dict(format="Digital, No Names", isim_duzen="B")),
            ("siparis_v2 PW Print", dict(renk="PURE_WHITE", format="Print")), ("siparis_v2 MB Personalized Digital", dict(format="Personalized Digital")),
            ("pw_ornek PW", dict(mod="pw_ornek", receipt="", renk="PURE_WHITE")), ("sahte MB", dict(mod="sahte_ornek", receipt="")),
            ("sahte kusur A2", dict(mod="sahte_ornek", receipt="", kusur="A2")), ("sahte C06 + F2", dict(mod="sahte_ornek", receipt="", senaryo="C06", kusur="F2")),
-           ("siparis_v2 LEO_LEO 11x14", dict(tani="LEO_LEO:11x14")), ("siparis_v2 A3", dict(tani="CANCER_LEO:A3"))]
+           ("siparis_v2 LEO_LEO 11x14", dict(tani="LEO_LEO:11x14")), ("siparis_v2 A3", dict(tani="CANCER_LEO:A3")),
+           ("sahte + sahte_kisisel MB", dict(mod="sahte_ornek", receipt="", sahte_kisisel=SKV)),
+           ("sahte + sahte_kisisel PW Print", dict(mod="sahte_ornek", receipt="", renk="PURE_WHITE", format="Personalized Print", sahte_kisisel=SKV))]
     for ad, d in kotu:
         c, out = on_kos(METIN, {**temel, **d})
         t(f"D on denetim bilinen KOTU: {ad} -> cikis 1, ::error, receipt acik yok", c == 1 and "::error::" in out
@@ -386,7 +394,7 @@ def main():
     uzay = dict(mod=["siparis_v2", "pw_ornek", "sahte_ornek", "kosu_sil"], receipt=["", SAHTE_R, "90000a0001"],
                 renk=["MIDNIGHT_BLUE", "PURE_WHITE", "NEON_PINK"], format=list(T.KO.FORMATLAR) + ["Personalized Gold"],
                 tani=["CANCER_LEO:8x10", "LEO_LEO:11x14", "cancer_leo:8x10", "CANCER_LEO"], isim_duzen=["", "A", "X"], hedef=["", "x"],
-                senaryo=["", "C03", "ZZ9", "C06"], kusur=["", "A2", "Z9", "F2"])
+                senaryo=["", "C03", "ZZ9", "C06"], kusur=["", "A2", "Z9", "F2"], sahte_kisisel=["", SKV])
     durumlar = [dict(temel)] + [{**temel, k: v} for k, vs in uzay.items() for v in vs]
     rng = random.Random(20261205)
     durumlar += [{k: rng.choice(vs) for k, vs in uzay.items()} for _ in range(160)]
@@ -455,7 +463,8 @@ def main():
     t("S (R-84-4) siparis_v2 adimlarinda continue-on-error yok; always() yalniz temizlikte", all("continue-on-error" not in x for x in wf()["jobs"]["siparis_v2"]["steps"])
       and "continue-on-error" not in wf()["jobs"]["siparis_v2"] and len(temiz) == 1)
     for ad, d in (("gercek siparis + kusur", dict(kusur="A2")), ("gercek siparis + senaryo", dict(senaryo="C03")), ("receipt harfli", dict(receipt="90000a0001")),
-                  ("PW dijital", dict(renk="PURE_WHITE", format="Personalized Digital")), ("hedef dolu", dict(hedef="x"))):
+                  ("PW dijital", dict(renk="PURE_WHITE", format="Personalized Digital")), ("hedef dolu", dict(hedef="x")),
+                  ("gercek siparis + sahte_kisisel", dict(sahte_kisisel=SKV))):
         sb, kay = benzet_gercek(METIN, {**temel, **d})
         drive_sir = sorted(a for a in kay["sir"] if a != ON_IS)
         t(f"S (R-84-2) kotu girdi ({ad}) -> on denetim isi FAIL, siparis_v2 BASLAMAZ, Drive sirli adim kosmaz, rclone cagrisi 0",
@@ -479,7 +488,9 @@ def main():
                          ("PW dijital kurali yok", '    return renk == "MIDNIGHT_BLUE" or (renk == "PURE_WHITE" and fmt in BASKI)', '    return renk in RENKLER',
                           dict(renk="PURE_WHITE", format="Personalized Digital")),
                          ("hedef kurali yok", "    if gh:\n", "    if False:\n", dict(hedef="x")),
-                         ("O2 gercek siparis kurali yok", '        if mod != "sahte_ornek" or rc:', '        if False:', dict(kusur="A2"))):
+                         ("O2 gercek siparis kurali yok", '        if mod != "sahte_ornek" or rc:', '        if False:', dict(kusur="A2")),
+                         ("sahte_kisisel kurali yok", '        if mod != "sahte_ornek" or rc or sen or kus or fmt == NONAME_FMT:', '        if False:',
+                          dict(sahte_kisisel=SKV))):
         n = od.count(e)
         c, _ = on_kos(METIN, {**temel, **g}, betik_metni=od.replace(e, y_)) if n == 1 else (1, "")
         t(f"M on denetim betigi mutasyonu: {ad} -> kotu girdi kabul edilir (D testi FAIL verir)", n == 1 and c == 0, f"desen {n} kez cikis {c}")
@@ -487,6 +498,15 @@ def main():
                                                                                          'DIJITAL = ("Digital File", "Digital, No Names", "Digital, Your Names")'))
     t("M on denetim betigi mutasyonu: Personalized Digital reddedilir (yanlis ret; T / D bilinen PASS FAIL verir)", c == 1
       and od.count('DIJITAL = ("Digital File", "Digital, No Names", "Personalized Digital", "Digital, Your Names")') == 1)   # desen yoksa FAIL (es deger mutasyon olmaz)
+    sk_e = ('            [ "${MOD:-}" = "sahte_ornek" ] && [ -z "$RC_" ] && [ -z "${SEN:-}${KUS:-}" ] && [ "${FMT:-}" != "Digital, No Names" ] || '
+            '{ echo "::error::sahte_kisisel yalniz mod=sahte_ornek; receipt / senaryo / kusur bos, No Names degil"; exit 1; }\n')
+    gec_n, out_n = girdi_gecti(METIN, {**temel, "sahte_kisisel": SKV})
+    gec_m, _ = girdi_gecti(METIN.replace(sk_e, ""), {**temel, "sahte_kisisel": SKV}) if METIN.count(sk_e) == 1 else (False, "")
+    t("C (Siparis-Test-Kosusu) Girdi adimi: gercek siparis + sahte_kisisel -> Drive / girdi betigine ULASMADAN ret; kural silinince ulasir (mutasyon)",
+      METIN.count(sk_e) == 1 and not gec_n and "::error::sahte_kisisel" in out_n and gec_m, f"desen {METIN.count(sk_e)} kez, normal {gec_n}, mutasyon {gec_m}")
+    c_o2, c_g, out_s, rc_s, pc_s = girdi_kos(METIN, {**temel, "mod": "sahte_ornek", "receipt": "", "sahte_kisisel": SKV}, py_dur=False)
+    t("C bilinen PASS: sahte_ornek + sahte_kisisel -> Girdi adimi gecer, Drive OKUMASI YOK (lsf / copy cagrisi 0), girdi betigi kosar",
+      c_o2 == 0 and c_g == 0 and not rc_s and bool(pc_s), f"o2 {c_o2} girdi {c_g} rclone {rc_s} py {pc_s} {out_s[-300:]}")
     t("G bash kosularinda ag cagrisi yok (sahte arac / socket)", not T.ag_cagrisi(), " ".join(T.ag_cagrisi())[:200])
     for ad, ok, ek in SONUC:
         print(("PASS " if ok else "FAIL ") + ad + ("" if ok else f"  [{ek}]"))

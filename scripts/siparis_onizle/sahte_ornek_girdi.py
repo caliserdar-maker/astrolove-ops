@@ -12,9 +12,15 @@ SENARYO (4 Ara 2026, O2; plan 2.9, K1 Matris C, K2): ortam degiskeni SENARYO ver
 data/pod/sahte_senaryo.json'daki o kimligin isim / mesaj / kalem / adet degerleri ve alan bozulmasi, YUKARIDAKI gecerli girdi kurulduktan SONRA
 uygulanir (gecerli Etsy adi denetimi bozulmadan once aynen calisir). Bilinmeyen kimlik ya da senaryo kosulu (cift sirasi, ayni burc, format,
 renk) tutmazsa cikis 1. SENARYO yoksa / bossa bugunku TESTA / TESTB girdisi (geriye uyumlu). Senaryo isim ve mesajlari uydurmadir.
+SAHTE_KISISEL (5 Ara 2026, Siparis-Test-Kosusu C): ortam degiskeni SAHTE_KISISEL = base64(JSON {isim1, isim2, mesaj}) verilirse (siparis-yardimci
+yalniz mod=sahte_ornek, receipt / senaryo / kusur bos ve No Names degilken koyar) isim / mesaj bu degerler olur (rastgele test secicisi).
+Bicim kurali (Etsy alan kurali, Merkez gorev metni): isim 1-11 Ingilizce harf; mesaj 1-35 karakter, yazdirilabilir ASCII (0x20-0x7E, emoji /
+satir sonu yok), basta / sonda bosluk yok; anahtarlar tam bu uc. Uymazsa, senaryo ile birlikte ya da No Names'te verilirse cikis 1.
 VARSAYIM: siparis okumasindaki ozellik adlari "Color" / "Size" / "Format" (siparis-kisisel-oku formatted_name; envanterde renk ozelliginin
 adi "Primary color"). Bu dosya siparis okumasinin adlarini taklit eder; envanter adini degil.
-Kullanim: [SENARYO=<kimlik>] sahte_ornek_girdi.py CIFT OLCU RENK FORMAT CIKTI_JSON"""
+Kullanim: [SENARYO=<kimlik> | SAHTE_KISISEL=<b64>] sahte_ornek_girdi.py CIFT OLCU RENK FORMAT CIKTI_JSON"""
+import base64
+import binascii
 import csv
 import json
 import os
@@ -30,6 +36,8 @@ SAHTE = ("TESTA", "TESTB", "Test message one")
 NONAME_FMT = "Digital, No Names"
 BURCLAR = ("AQUARIUS", "ARIES", "CANCER", "CAPRICORN", "GEMINI", "LEO", "LIBRA", "PISCES", "SAGITTARIUS", "SCORPIO", "TAURUS", "VIRGO")
 KIMLIK = re.compile(r"^[A-Z][A-Z0-9]{1,5}[a-z]?$")
+ISIM_RE = re.compile(r"[A-Za-z]{1,11}")                                 # SAHTE_KISISEL isim: 1-11 Ingilizce harf
+MESAJ_RE = re.compile(r"[\x20-\x7e]{1,35}")                            # SAHTE_KISISEL mesaj: 1-35 yazdirilabilir ASCII
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kesit_olcum import isim_alanlari, olcu_oku  # noqa: E402
 from siparis_v2_girdi import renk_format_izinli  # noqa: E402   (5 Ara R-79-1: gercek girdi yoluyla AYNI renk / format kurali)
@@ -50,6 +58,21 @@ def senaryo_oku(kimlik, yol=SENARYOLAR):
     if s and s.get("ayni"):
         s = {**json.loads(Path(yol).read_text(encoding="utf-8"))["senaryolar"][s["ayni"]], "ayni": s["ayni"]}
     return s
+
+
+def sahte_kisisel_oku(b64):
+    """base64(JSON {isim1, isim2, mesaj}) -> ((isim1, isim2, mesaj), '') ya da (None, hata). Deger hata metnine GIRMEZ."""
+    try:
+        d = json.loads(base64.b64decode(b64, validate=True).decode("utf-8"))
+    except (binascii.Error, ValueError, UnicodeDecodeError):
+        return None, "base64 / JSON okunamadi"
+    if not isinstance(d, dict) or set(d) != {"isim1", "isim2", "mesaj"} or not all(isinstance(v, str) for v in d.values()):
+        return None, "anahtarlar tam isim1 / isim2 / mesaj (metin) olmali"
+    if not (ISIM_RE.fullmatch(d["isim1"]) and ISIM_RE.fullmatch(d["isim2"])):
+        return None, "isim 1-11 Ingilizce harf olmali"
+    if not MESAJ_RE.fullmatch(d["mesaj"]) or d["mesaj"] != d["mesaj"].strip():
+        return None, "mesaj 1-35 yazdirilabilir ASCII, basta / sonda bosluk yok"
+    return (d["isim1"], d["isim2"], d["mesaj"]), ""
 
 
 def kosul_denetle(kimlik, s, cift_arg, b1, b2, renk, fmt):
@@ -98,9 +121,19 @@ def bozulma_uygula(var, s, b1, b2):
     return var
 
 
-def main(a, veri_yol=VERI, senaryo=None, senaryo_yol=SENARYOLAR):
+def main(a, veri_yol=VERI, senaryo=None, senaryo_yol=SENARYOLAR, sahte_kisisel=None):
     cift, olcu, renk, fmt, cikti = a
     kimlik = os.environ.get("SENARYO", "") if senaryo is None else senaryo
+    sk = os.environ.get("SAHTE_KISISEL", "") if sahte_kisisel is None else sahte_kisisel
+    skd = None
+    if sk:                                                             # 5 Ara (Siparis-Test-Kosusu C)
+        if kimlik or fmt == NONAME_FMT:
+            print("sahte_ornek_girdi: SAHTE_KISISEL senaryo ile ya da No Names'te verilmez", file=sys.stderr)
+            return 1
+        skd, h = sahte_kisisel_oku(sk)
+        if skd is None:
+            print(f"sahte_ornek_girdi: SAHTE_KISISEL gecersiz: {h}", file=sys.stderr)
+            return 1
     b1, b2 = sorted(cift.upper().split("_"))
     lid = next((r["listing_id"] for r in csv.DictReader(open(ILANLAR, encoding="utf-8")) if r["cift"].strip().upper() == f"{b1}_{b2}"), None)
     if lid is None:
@@ -129,7 +162,7 @@ def main(a, veri_yol=VERI, senaryo=None, senaryo_yol=SENARYOLAR):
         if h:
             print(f"sahte_ornek_girdi: senaryo {kimlik} kosulu tutmadi: {h}", file=sys.stderr)
             return 1
-    deg = ["", "", ""] if fmt == NONAME_FMT else list(SAHTE)
+    deg = ["", "", ""] if fmt == NONAME_FMT else list(skd or SAHTE)
     for i, alan in enumerate(("isim1", "isim2", "mesaj")):
         if s is not None and alan in s:
             deg[i] = s[alan]
@@ -151,7 +184,7 @@ def main(a, veri_yol=VERI, senaryo=None, senaryo_yol=SENARYOLAR):
     if s is not None and int(s.get("kalem", 1)) > 1:
         kalemler += [dict(kalem, sku=f"SAHTE-HAT-ORNEK-{n}", varyasyon=[dict(x) for x in var]) for n in range(2, int(s["kalem"]) + 1)]
     Path(cikti).write_text(json.dumps({"receipt_id": None, "kalemler": kalemler}, ensure_ascii=False), encoding="utf-8")
-    ne = f"senaryo {kimlik}" if s is not None else ("bos isim / mesaj" if fmt == NONAME_FMT else "TESTA / TESTB")
+    ne = f"senaryo {kimlik}" if s is not None else "SAHTE_KISISEL (rastgele)" if skd else ("bos isim / mesaj" if fmt == NONAME_FMT else "TESTA / TESTB")
     print(f"sahte_ornek_girdi: sahte KISISEL.json yazildi (gercek Etsy adlari; {ne})")
     return 0
 

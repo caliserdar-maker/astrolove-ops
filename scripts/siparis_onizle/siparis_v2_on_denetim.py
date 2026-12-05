@@ -6,7 +6,7 @@ basinda runner'a indirir; ayni isteki adim sirasi bunu onlemez, temkinli varsayi
 Kurallar siparis_v2 isinin "O2 senaryo / kusur mod kapisi" ve "Girdi (KISISEL.json) + maske" adimlarindaki DISPATCH-YALNIZ kurallarla AYNI;
 o adimlar DEGISMEDI (savunma derinligi: ikisi de kosar). Tutarlilik testi: test_hat_kusursuz.py (yml Girdi adiminin bash kosusuyla karar
 tablosu karsilastirilir; ayri kural bu dosyada degisirse test FAIL).
-Girdi: ortam MOD, RK, FMT, CO, ID_, GH, SEN, KUS (yml adim env'i, inputs'tan) + RC_ (receipt; yml adimi onayli jq kalibiyla okur ve maskeler,
+Girdi: ortam MOD, RK, FMT, CO, ID_, GH, SEN, KUS, SK (yml adim env'i, inputs'tan; SK = sahte_kisisel, 5 Ara Siparis-Test-Kosusu C) + RC_ (receipt; yml adimi onayli jq kalibiyla okur ve maskeler,
 receipt_log_kapi R2; betik olay dosyasini OKUMAZ; RC_ tanimsizsa ret). Deger BASILMAZ:
 yalniz ::add-mask:: ve sebep. Cikis 0 = gecti, 1 = ret. ORTAMA YAZMAZ (runner ortam / cikti / yol dosyalarina yazim yok; R-78-1 testi arar).
 Kullanim: python3 scripts/siparis_onizle/siparis_v2_on_denetim.py"""
@@ -41,8 +41,9 @@ def renk_format_izinli(renk, fmt):
 
 
 def denetle(e, receipt, senaryo_kat=SENARYO_KAT, kusur_kat=KUSUR_KAT):
-    """e: MOD, RK, FMT, CO, ID_, GH, SEN, KUS (str). Doner '' (gecti) ya da ret sebebi (deger icermez)."""
-    g = {k: str(e.get(k) or "") for k in ("MOD", "RK", "FMT", "CO", "ID_", "GH", "SEN", "KUS")}
+    """e: MOD, RK, FMT, CO, ID_, GH, SEN, KUS, SK (str). Doner '' (gecti) ya da ret sebebi (deger icermez)."""
+    g = {k: str(e.get(k) or "") for k in ("MOD", "RK", "FMT", "CO", "ID_", "GH", "SEN", "KUS", "SK")}
+    sk = g["SK"]
     mod, rk, fmt, co, id_, gh, sen, kus = (g[k] for k in ("MOD", "RK", "FMT", "CO", "ID_", "GH", "SEN", "KUS"))
     rc = str(receipt or "")
     if gh:
@@ -66,6 +67,9 @@ def denetle(e, receipt, senaryo_kat=SENARYO_KAT, kusur_kat=KUSUR_KAT):
             gs = str(((kk[kus] or {}).get("gerekli") or {}).get("senaryo") or "")
             if gs and gs != sen:
                 return f"kusur {kus} senaryo {gs} ister"
+    if sk:                                                             # 5 Ara (Siparis-Test-Kosusu C): rastgele SAHTE isim / mesaj; gercek siparis GIREMEZ
+        if mod != "sahte_ornek" or rc or sen or kus or fmt == NONAME_FMT:
+            return "sahte_kisisel yalniz mod=sahte_ornek; receipt / senaryo / kusur bos, No Names degil"
     if mod == "siparis_v2":
         if not RECEIPT_RE.fullmatch(rc):
             return "receipt (yalniz rakam)"
