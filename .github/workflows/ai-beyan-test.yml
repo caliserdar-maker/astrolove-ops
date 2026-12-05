@@ -87,8 +87,9 @@ jobs:
   galeri-yeni-altin-test:
     # 4 Ara (kapi a olcumu, KARARLAR_20261204_173 / _177): galeri-yeni-altin.yml TUM78 tani testi (bilinen PASS + 16 mutasyon) ve galeri_yeni_altin
     # testleri Linux'ta. Surumler galeri-yeni-altin.yml ile ayni (+ pyyaml). ETSY YOK, sir yok, ag yok (socket kapali; rclone / curl sahte).
+    # 5 Ara (Merkez karar 2): test_denetim.py (galeri-denetim.yml salt okuma denetimi; 27 mutasyon, yerelde 13 dk) eklendi, sure 15 -> 40 dk.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Kurulum (venv; test_esleme alt sureci -I ile kosar, kullanici site-packages gorulmez; siparis-onizle-test ile ayni yontem)
@@ -100,7 +101,8 @@ jobs:
         run: |
           set -euo pipefail
           for t in scripts/galeri_yeni_altin/test_kapi_a_olcum.py scripts/galeri_yeni_altin/test_esleme.py scripts/galeri_yeni_altin/test_baslik_kapi.py \
-                   scripts/galeri_yeni_altin/test_cikti_kapi_istisna.py scripts/galeri_yeni_altin/test_w06_sablon.py; do
+                   scripts/galeri_yeni_altin/test_cikti_kapi_istisna.py scripts/galeri_yeni_altin/test_denetim.py \
+                   scripts/galeri_yeni_altin/test_w06_sablon.py; do
             echo "== $t"; /tmp/v/bin/python "$t" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }; tail -1 _t.log
           done
   galeri-api-test:
