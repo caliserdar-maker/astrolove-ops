@@ -1,0 +1,15 @@
+{
+ "aciklama": "W06 ZATEN YENI kaydi (Merkez 5 Ara, PR #93 karari 1): canlida yeni altin W06 karti olan ve bugunku kapilardan gecen ilanlar; yeniden uretim yok, galeri_api_kaynak.csv'ye satir eklenmez. Olcu: galeri-yeni-altin.yml mod=w06zaten kosu 47542431125 (yedek 20261205_072037; daha yeni okuma yok), scripts/galeri_yeni_altin/w06_zaten.py. Drive: OFIS/GALERI_YENI_ALTIN/W06_YENI/ZATEN_47542431125/ZATEN_<CIFT>.json.",
+ "kosu": "47542431125",
+ "yedek_damga": "20261205_072037",
+ "kayit": {
+  "AQUARIUS_ARIES": {"ilan": "4570110641", "uretim": "46254432101_1", "canli": "r6_8980348524", "durum": "ZATEN_YENI",
+   "canli_uretim_yumusak": [14.0, 28], "canli_galeri_yumusak": [38.0, 97],
+   "k3_fark_isimler_mesaj": [1.1, -1.4], "k3_sablon_fark": [0.036, -0.162, -0.126], "k3_kapsama": 216,
+   "doku": "PASS (69 referans; degismeyen en cok 0.021)", "kaydirma": "3/3 DUR yakalandi"},
+  "AQUARIUS_VIRGO": {"ilan": "4570136319", "uretim": "46254432101_1", "canli": "r6_8980668696", "durum": "ZATEN_YENI",
+   "canli_uretim_yumusak": [14.0, 29], "canli_galeri_yumusak": [41.0, 98],
+   "k3_fark_isimler_mesaj": [2.6, 0.6], "k3_sablon_fark": [-0.002, -0.071, -0.032], "k3_kapsama": 227,
+   "doku": "PASS (69 referans; degismeyen en cok 0.0432 diger, tum en cok 0.0189)", "kaydirma": "3/3 DUR yakalandi"}
+ }
+}
