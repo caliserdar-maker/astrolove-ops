@@ -337,6 +337,16 @@ def senaryolar(M, rapor=True):
         rc, o, K = kos(M, r, d)
         t('canli eski ve yeniyle eslesiyor: W07 BELIRSIZ, kart FAIL', K['W07_MB']['canli']['durum'] == 'BELIRSIZ' and K['W07_MB']['sonuc'] == 'FAIL', K['W07_MB']['canli'])
     with gecici() as r:
+        d = duzenek(r)
+        (d['D'] / 'canli' / 'r7_1007.jpg').write_bytes((d['D'] / 'canli' / 'r7_1007.jpg').read_bytes()[:5000])
+        rc, o, K = kos(M, r, d)
+        t('kesik canli JPEG: W07 HATA, kart FAIL, ciftin diger kartlari raporda', K['W07_MB']['canli']['durum'] == 'HATA' and K['W07_MB']['sonuc'] == 'FAIL'
+          and K['W06_GENEL']['sonuc'] == 'PASS', K['W07_MB']['canli'])
+    with gecici() as r:
+        d = duzenek(r, galeri_yok=True)
+        rc, o, K = kos(M, r, d)
+        t('galeri girdisi yok: canli DOGRULANAMADI (yeni yazilmaz)', K['W07_MB']['canli']['durum'] == 'DOGRULANAMADI', K['W07_MB']['canli'])
+    with gecici() as r:
         d = duzenek(r, canli=False)
         rc, o, K = kos(M, r, d)
         t('canli yedek yok: YOK, kart FAIL', all(K[x]['canli']['durum'] == 'YOK' and K[x]['sonuc'] == 'FAIL' and K[x]['kapi'] == 'PASS' for x in K),
@@ -476,7 +486,8 @@ def kabuk_testi():
         shutil.copy(d['D'] / 'g' / f'{CIFT}_W06_GENEL.jpg', T / 'POSTER_GALERI_V11' / G / 'W02_W06' / W)
         Y = T / 'POSTER_GALERI_V11_YEDEK'
         shutil.copytree(d['D'] / 'canli', Y / YD / f'{ILAN}_{CIFT}')
-        (Y / '20261204_090000' / f'{ILAN}_{CIFT}').mkdir(parents=True)              # eski yedek (yok sayilir)
+        (Y / '20261204_090000' / f'{ILAN}_{CIFT}').mkdir(parents=True)              # eski yedek, GALERI.json VAR: yalniz tarih karsilastirmasi eler
+        (Y / '20261204_090000' / f'{ILAN}_{CIFT}' / 'GALERI.json').write_text('{}')
         (O / 'API' / 'BITTI').mkdir(parents=True)
         ws = r / 'ws'
         (ws / 'data' / 'galeri_yeni_altin').mkdir(parents=True)
@@ -516,6 +527,11 @@ def kabuk_testi():
         p, K = kos_sh()
         k('kabuk: API/BITTI okunamaz -> cikis 1, rapor yok', p.returncode == 1 and not K and 'BITTI okunamadi' in p.stdout + p.stderr, (p.returncode, p.stderr[-300:]))
         (O / 'API' / 'BITTI').mkdir(parents=True)
+        Y.rename(Y.parent / 'YEDEK_GECICI')
+        p, K = kos_sh()
+        k('kabuk: canli yedek klasoru listelenemez -> cikis 1 (sessiz atlama yok)', p.returncode == 1 and not K and 'listelenemedi' in p.stdout + p.stderr,
+          (p.returncode, p.stderr[-300:]))
+        (Y.parent / 'YEDEK_GECICI').rename(Y)
         for ad, ek in (('bos L', dict(L='')), ('bos YD', dict(YD=''))):
             p, K = kos_sh(**ek)
             k(f'kabuk: girdi {ad} -> cikis 1', p.returncode == 1 and 'girdi bos' in p.stdout + p.stderr, p.returncode)
@@ -551,17 +567,18 @@ def ozet_adim_testi(Y):
         with gecici() as r:
             ws = r / 'ws'; (ws / '_a' / 'pafta').mkdir(parents=True); os.symlink(KOK / 'scripts', ws / 'scripts')
             (ws / '_a' / f'DENETIM_{CIFT}.json').write_text(json.dumps(dict(cift=CIFT, ilan=ILAN, kartlar=[
-                dict(kart='W06_GENEL', rank=6, sonuc='FAIL', neden=['x'], canli=dict(durum='ICERIK_YENI'), pafta='p.jpg')])))
+                dict(kart='W06_GENEL', rank=6, sonuc='FAIL', kapi='FAIL', neden=['x'], bilgi=[], canli=dict(durum='ESLESME_YENI'), pafta='p.jpg')])))
             (ws / '_a' / 'pafta' / 'p.jpg').write_bytes(b'j')
             b = r / 'bin'; b.mkdir(); (b / 'rclone').write_text(SAHTE_RCLONE); (b / 'rclone').chmod(0o755)
             dr = r / 'drive'; dr.mkdir(); (r / 'home').mkdir()
             env = dict(os.environ, PATH=f'{b}:{Path(sys.executable).parent}:{os.environ["PATH"]}', SAHTE_DRIVE=str(dr), SAHTE_LOG=str(r / 'rc.log'),
                        HOME=str(r / 'home'), GITHUB_RUN_ID='777', GITHUB_STEP_SUMMARY=str(r / 'sum.md'), RCLONE_CONF_B64='W2dkcml2ZV0K',
-                       GOOGLE_CLIENT_SECRET='', B=CIFT + (',LEO_LEO' if beklenen_eksik else ''), YD='20261205_120000')
+                       GOOGLE_CLIENT_SECRET='', B=CIFT + (',LEO_LEO' if beklenen_eksik else ''), YD='20261205_120000', KAYNAK='k.csv')
+            (ws / 'k.csv').write_text('cift,kart\n' + f'{CIFT},W06_GENEL\n')
             rc = [subprocess.run(['bash', '-e', '-c', adim[n]], cwd=ws, env=env, capture_output=True, text=True, timeout=120).returncode
                   for n in ('Ozet', 'Drive (OFIS/GALERI_YENI_ALTIN/DENETIM/<kosu>/)', 'Sonuc')]
             H = dr / 'OFIS' / 'GALERI_YENI_ALTIN' / 'DENETIM' / '777'
-            ok = (rc[:2] == [0, 0] and (rc[2] != 0) == beklenen_eksik and (H / 'DURUM.md').is_file() and (H / 'DENETIM.json').is_file()
+            ok = ('W06_GENEL | 1 | 1 |' in ((H / 'DURUM.md').read_text() if (H / 'DURUM.md').is_file() else '') and rc[:2] == [0, 0] and (rc[2] != 0) == beklenen_eksik and (H / 'DURUM.md').is_file() and (H / 'DENETIM.json').is_file()
                   and (H / 'pafta' / 'p.jpg').is_file() and (H / 'cift' / f'DENETIM_{CIFT}.json').is_file() and not (H / 'RC').exists())
             yazim = [x.split()[2] for x in (r / 'rc.log').read_text().splitlines()]
             k(f'yml ozet adimlari ({ad}): Drive DENETIM/777, Sonuc cikisi', ok, (rc, sorted(str(p.relative_to(dr)) for p in dr.rglob('*') if p.is_file())))
@@ -592,6 +609,8 @@ MUTASYONLAR = [
     ('canli yeni yalniz galeri gecmezse', [("    if gu and not gg:", "    if gu:")]),
     ('canli eski', [("    if gg and not gu:", "    if False:")]),
     ('canli karta', [("        if k['canli']['durum'] not in CANLI_YENI:", "        if False:")]),
+    ('canli olcu hatasi yakalanir', [("            return dict(r, durum='HATA', neden=f'canli olcu hatasi: {str(e)[:120]}')", "            raise")]),
+    ('galeri yokken canli yeni yazilmaz', [("    if r.get('galeri') is None:\n", "    if False:\n")]),
     ('baslik kapisi kosar', [("    if any(f.endswith(e + '.jpg') for f in alt for e in BASLIKLI):", "    if False:")]),
     ('kaynak drive_yol kapisi', [("        if not m or m['c'] != cift or m['kart'] != x['kart'] or x['kart'] not in KARTLAR:", "        if not m:")]),
     ('ozet eksik cift', [("    return 1 if eksik or hata else 0", "    return 0")]),

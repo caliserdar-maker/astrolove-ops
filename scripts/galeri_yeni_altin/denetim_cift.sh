@@ -16,7 +16,9 @@ rclone copy "$O/API/BITTI" "$K/_k/BITTI" --max-depth 1 --include "*.json" -q || 
 mkdir -p "$K/_k/BITTI"
 # verilen yedekten daha yeni canli okumalar (uretimdeki yedek_kapi ilkesi): ilan basina GALERI.json varsa kart canli YEDEK_ESKI
 Y="$T/POSTER_GALERI_V11_YEDEK"
-YENI=$( (rclone lsf "$Y" --dirs-only || true) | sed 's#/$##' | { grep -E '^[0-9]{8}_[0-9]{6}$' || true; } | awk -v d="$YD" '$1 > d')
+# listeleme hatasi DUR (inceleme 2. tur O-1: sessiz atlama yok)
+YL=$(rclone lsf "$Y" --dirs-only) || { echo "::error::canli yedek klasoru listelenemedi"; exit 1; }
+YENI=$(printf '%s\n' "$YL" | sed 's#/$##' | { grep -E '^[0-9]{8}_[0-9]{6}$' || true; } | awk -v d="$YD" '$1 > d')
 RC=0
 for C in ${L//,/ }; do
   [ -n "$C" ] || continue
@@ -34,7 +36,10 @@ for C in ${L//,/ }; do
   rclone copyto "$T/WA_CI_KART/$CI_DAMGA/${C}_W11_CI.jpg" "$D/g/${C}_W11_CI.jpg" -q || echo "::warning::$C galeri W11 eksik"
   DY=""
   for d in $YENI; do
-    if [ -n "$( (rclone lsf "$Y/$d/${LID}_${C}" --files-only --include GALERI.json 2>/dev/null || true) | { grep -x GALERI.json || true; })" ]; then DY="$DY,$d"; fi
+    # ilan klasoru o yedekte yoksa rclone 3 (dizin yok) doner: normal; baska hata DUR
+    if LS=$(rclone lsf "$Y/$d/${LID}_${C}" --files-only --include GALERI.json 2>/dev/null); then :; else
+      RCL=$?; [ "$RCL" = 3 ] || { echo "::error::$Y/$d listelenemedi (rclone $RCL)"; exit 1; }; LS=""; fi
+    if [ -n "$(printf '%s\n' "$LS" | { grep -x GALERI.json || true; })" ]; then DY="$DY,$d"; fi
   done
   rclone copy "$Y/$YD/${LID}_${C}" "$D/canli" --max-depth 1 --include "r*_*.jpg" --include "GALERI.json" -q \
     || echo "::warning::$C canli yedek eksik"

@@ -22,12 +22,13 @@ CANLI (canli <rank>):
                 :16); bayt kimligi ancak BITTI kaydiyla kurulur.
   KIMLIK_FARKLI BITTI var ama yukaridakilerden biri tutmuyor
   ESLESME_YENI  BITTI yok: hazirla.canli_fark yumusak olcu (Serdar 29 Kas "Ok", p99.9 <= 25 ve max <= 60) uretim dosyasiyla GECER, galeri
-                girdisiyle GECMEZ. Olcum (yerel, ARIES_LEO W07-W09, canli = q85 yeniden kodlama): yeni-uretim p99.9 6-11 / max 12-19,
-                yeni-galeri 97-112 / 195-213; eski icin tersi.
+                girdisiyle GECMEZ. Olcum (yerel, ARIES_LEO W07-W09, canli = q85 yeniden kodlama): canli yeni: uretim p99.9 6-11 / max
+                12-19, galeri 97-112 / 195-213; canli eski: uretim 98-115 / 195-217, galeri 4-5 / 7-12. W03 / W06 / W10 / W11'de ayrim
+                OLCULMEDI (W10 / W11'de yalniz baslik degisir): ayrilmazsa BELIRSIZ (kart FAIL, sesli).
   ESLESME_ESKI  galeri girdisiyle gecer, uretimle gecmez (canlida eski kart)
   BELIRSIZ / FARKLI  ikisiyle de gecer / ikisiyle de gecmez
   YEDEK_ESKI    verilen yedekten daha yeni canli okuma var (uretimdeki yedek_kapi ilkesi)
-  YOK           canli galeride o rank yok / dosya inmedi
+  YOK / DOGRULANAMADI / HATA  canli galeride o rank yok, dosya inmedi / galeri girdisi yok / canli olcu hatasi (kart FAIL)
 Kullanim:
   python denetim.py liste --kaynak CSV --cift C              -> rclone --files-from satirlari (OFIS/GALERI_YENI_ALTIN/<C>/ altina goreli)
   python denetim.py denetle --kaynak CSV --cift C --dizin D --bitti B --istisna J --rapor R.json --pafta P
@@ -180,8 +181,11 @@ def canli_durum(D, row, k, cift, bitti, canli_g, prod, galeri, yedek='', daha_ye
     p = canli_dosya(D / 'canli', rank, iid)
     if p is not None and prod is not None:                      # yumusak olcu (BITTI'li ilanda da bilgi olarak yazilir)
         from PIL import Image
-        u = hazirla.canli_fark(Image.open(prod), str(p))
-        g_ = hazirla.canli_fark(Image.open(galeri), str(p)) if galeri else None
+        try:
+            u = hazirla.canli_fark(Image.open(prod), str(p))
+            g_ = hazirla.canli_fark(Image.open(galeri), str(p)) if galeri else None
+        except (Exception, SystemExit) as e:   # noqa: BLE001 bozuk / kesik canli JPEG: o kart FAIL, ciftin raporu yazilir
+            return dict(r, durum='HATA', neden=f'canli olcu hatasi: {str(e)[:120]}')
         r.update(uretim=dict(p999=u['yumusak_p999'], max=u['yumusak_max'], gecti=u['gecti']),
                  galeri=None if g_ is None else dict(p999=g_['yumusak_p999'], max=g_['yumusak_max'], gecti=g_['gecti']))
     if bitti and bitti.get('cift') == cift and row['kart'] in (bitti.get('dosyalar') or {}):
@@ -200,6 +204,8 @@ def canli_durum(D, row, k, cift, bitti, canli_g, prod, galeri, yedek='', daha_ye
         return dict(r, durum='KIMLIK_FARKLI' if sorun else 'KIMLIK_YENI', neden='; '.join(sorun))
     if p is None or prod is None:
         return dict(r, durum='YOK', neden='canli gorsel inmedi' if p is None else 'uretim dosyasi yok')
+    if r.get('galeri') is None:
+        return dict(r, durum='DOGRULANAMADI', neden='galeri girdisi yok: eski / yeni ayrimi yapilamaz')
     gu, gg = r['uretim']['gecti'], bool(r['galeri'] and r['galeri']['gecti'])
     if gu and not gg:
         return dict(r, durum='ESLESME_YENI', neden='')
