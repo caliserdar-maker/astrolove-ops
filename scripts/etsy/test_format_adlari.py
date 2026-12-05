@@ -45,7 +45,24 @@ def k(ad, ok, ayr=""):
 class Sahte(T.SahteEtsy):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
-        self.ayar.update(ad_yok_say=False, put_fiyat=False, ad_coklu_id=False, nn_vid=False, ayni_id=False, bos_id=False)
+        self.ayar.update(ad_yok_say=False, put_fiyat=False, ad_coklu_id=False, nn_vid=False, ayni_id=False, bos_id=False,
+                         gecici_kimlik=0, gecici_sonra_yan=False)
+
+    def __call__(self, method, url, *a, **kw):
+        y = super().__call__(method, url, *a, **kw)
+        if (method == "GET" and url.split("?")[0].endswith("/inventory") and self.ayar["gecici_kimlik"] > 0
+                and any(m == "PUT" for m, _ in self.istek)):
+            self.ayar["gecici_kimlik"] -= 1   # PUT sonrasi ilk okuma(lar): yeni ad urun basina ayri kimlik (gecikmeli tutarlilik)
+            j = y.json()
+            for p in j["products"]:
+                for pv in p["property_values"]:
+                    if pv["property_name"] == "Format" and pv["values"][0] in (YENI_PD, YENI_PP):
+                        pv["value_ids"] = [self.yeni_id()]
+            if self.ayar["gecici_kimlik"] == 0 and self.ayar["gecici_sonra_yan"]:
+                lid = url.split("/listings/")[1].split("/")[0]
+                self.inv[lid]["products"][0]["offerings"][0]["quantity"] = 3   # sonraki okumada envanter farki
+            y._j = j
+        return y
 
     def uygula(self, body):
         inv = super().uygula(body)
@@ -472,6 +489,30 @@ def takim(M, rapor=True):
         X.et.ayar[ayar] = True
         rc, o, R, ist = X.yaz(ok_, 521, ["--tek", X.il[0]])
         kk(ad, R and R["ilanlar"][0]["durum"] == durum and bek in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
+
+    # son tur ekleri
+    X = D(M, n=1)
+    rc, ok_, _, _ = X.kuru(kosu=530)
+    X.et.ayar["gecici_kimlik"] = 2   # geri_oku 1 okuma (dogrulama tutar) + 1. yeniden okuma bozuk; 2. yeniden okuma duzgun
+    rc, _, R, ist = X.yaz(ok_, 531, ["--tek", X.il[0]])
+    kk("kimlik: ilk okumalar yinelenen kimlik, yeniden okumada duzgun -> PASS", rc == 0 and R["ilanlar"][0]["durum"] == "PASS", (rc, R and R["ilanlar"]))
+    X = D(M, n=1)
+    rc, ok_, _, _ = X.kuru(kosu=532)
+    X.et.ayar.update(gecici_kimlik=2, gecici_sonra_yan=True)
+    rc, _, R, ist = X.yaz(ok_, 533, ["--tek", X.il[0]])
+    kk("kimlik: yeniden okumada kimlik duzgun ama envanter farki -> FAIL", rc == 1 and R["ilanlar"][0]["durum"] == "FAIL"
+       and "envanter" in " ".join(R["ilanlar"][0]["neden"]), (rc, R and R["ilanlar"]))
+    for ad, yml in (("case: bozuk dal (parantezsiz)", "x\n" + CASE.format(b=f'|"{YENI_PP}"', d=f'|"{YENI_PD}"').replace('case "$FMT" in ', 'case "$FMT" in "Print" TT=baski;; ')),
+                    ("case: tek tirnakli eski ad reddi", "x\n" + CASE.format(b=f'|"{YENI_PP}"', d=f'|"{YENI_PD}"').replace('case "$FMT" in ', "case \"$FMT\" in 'Personalized Print') echo red; exit 1;; ")),
+                    ("case: kacisli eski ad reddi", "x\n" + CASE.format(b=f'|"{YENI_PP}"', d=f'|"{YENI_PD}"').replace('case "$FMT" in ', 'case "$FMT" in Personalized\\ Print) echo red; exit 1;; '))):
+        dd = Path(tempfile.mkdtemp(prefix="fadh_")); _DIZIN.append(dd)
+        hat_yaz(dd, True, yml=yml)
+        e = M.hat_kapisi(str(dd))
+        kk(f"hat kapisi {ad} -> FAIL", bool(e), e)
+    for ad, metin in (("'Personalized Digital, no names'", "Personalized Digital, no names."), ("'Personalized Digital , No Names'", "Personalized Digital , No Names.")):
+        X = D(M, n=1, aciklama=f"{metin}\n{T.BEYAN}.")
+        rc, _, R, _ = X.kuru(kosu=535)
+        kk(f"aciklama {ad} -> HATA (kor degisim yok)", rc == 1 and R["ilanlar"][0]["durum"] == "HATA", (rc, R and R["ilanlar"]))
     X = D(M, n=1)
     rc, _, R, _ = X.kuru(kosu=425)
     kk("RAPOR: size_parantez alani ve yazima_hazir", R and "size_parantez_ilan" in R and R["yazima_hazir"] is True, R and {k_: R.get(k_) for k_ in ("size_parantez_ilan", "yazima_hazir")})
@@ -492,7 +533,7 @@ MUTASYONLAR = [
                                   "                pv.pop(\"value_ids\", None)\n")]),
     ("beklenen adi degistirmiyor", [("    e = copy.deepcopy(F.kanon(inv0, vid=False))\n    for i, yeni in ren.items():\n",
                                      "    e = copy.deepcopy(F.kanon(inv0, vid=False))\n    for i, yeni in {}.items():\n")]),
-    ("aciklama sinirsiz degisim", [('    return re.compile(r"(?<![^\\s(\\[\\"“\'])" + re.escape(ad) + r"(?=$|[\\s.,;:!?)\\]\\"”])(?!,\\s*No\\s+Names)")',
+    ("aciklama sinirsiz degisim", [('    return re.compile(r"(?<![^\\s(\\[\\"“\'])" + re.escape(ad) + r"(?=$|[\\s.,;:!?)\\]\\"”])(?!(?i:\\s*,\\s*no\\s+names))")',
                                     "    return re.compile(re.escape(ad), re.I)")]),
     ("oteki alan kapisi yok", [("        if n:\n            h.append(f\"{alan}", "        if False:\n            h.append(f\"{alan}")]),
     ("AI beyan on kontrolu yok", [('    if not beyan_var(yeni, "en"):\n', "    if False:\n")]),
@@ -516,6 +557,11 @@ MUTASYONLAR = [
     ("kimlik kapisi yok", [("        f = kimlik_sorun(c0[\"inventory\"], c1[\"inventory\"])\n", "        f = []\n")]),
     ("No Names notu yok", [('    return [] if a == b else [f"not:', '    return [] if True else [f"not:')]),
     ("kimlik: bos value_ids kapisi yok", [('    f += [f"Format \'{v}\' value_ids bos" for v, s in m1.items() if () in s]\n', "")]),
+    ("kimlik yeniden okuma yok", [("        for _ in range(2):   # kimlik kapisi", "        for _ in range(0):   # kimlik kapisi")]),
+    ("kimlik yeniden okumada dogrulama yok", [("            f = F.dogrula(c1, inv_bek, k0, ozet0) or kimlik_sorun(", "            f = [] or kimlik_sorun(")]),
+    ("case bozuk dal kapisi yok", [('            out["__bozuk__"] = dal[:40]\n', "            pass\n")]),
+    ("case TT disi her dal kapisi yok", [("                out[\"__komut__\"] = desen.strip()   # '*' disinda", "                pass   # '*' disinda")]),
+    ("no names harf / bosluk duyarli", [("(?!(?i:\\s*,\\s*no\\s+names))", "(?!,\\s*No\\s+Names)")]),
     ("kimlik: ayni value_ids kapisi yok", [("    if len(set(tekil)) != len(tekil):\n", "    if False:\n")]),
     ("fiyat 490 kapisi yok (yazim)", [("    if yazim and fiy:\n", "    if False:\n")]),
     ("fiyat 490: BITTI sayilmiyor", [("    if eksik:\n", "    if False:\n")]),
@@ -524,9 +570,8 @@ MUTASYONLAR = [
     ("size_parantez hep 0", [("             size_parantez=len(size_p))", "             size_parantez=0)")]),
     ("sira kapisi any -> all", [('    if not nn or any((o.get("price") or {}).get("amount") != round(F.YENI * F.BOLEN) for o in nn):\n',
                                  '    if not nn or all((o.get("price") or {}).get("amount") != round(F.YENI * F.BOLEN) for o in nn):\n')]),
-    ("case TT disi dal kapisi yok", [('                out["__komut__"] = desen.strip()   # ilgili ad TT disi dalda (or. eski adi reddeden dal)\n', "                pass\n")]),
     ("ayristirici ic blok atamasi gorulmuyor", [("    if len(yazim) != 1 or len(atamalar) != 1:", "    if len(atamalar) != 1:")]),
-    ("aciklama guvenli baglam yok (eski sinir)", [('    return re.compile(r"(?<![^\\s(\\[\\"“\'])" + re.escape(ad) + r"(?=$|[\\s.,;:!?)\\]\\"”])(?!,\\s*No\\s+Names)")',
+    ("aciklama guvenli baglam yok (eski sinir)", [('    return re.compile(r"(?<![^\\s(\\[\\"“\'])" + re.escape(ad) + r"(?=$|[\\s.,;:!?)\\]\\"”])(?!(?i:\\s*,\\s*no\\s+names))")',
                                                   '    return re.compile(r"(?<![A-Za-z0-9-])" + re.escape(ad) + r"(?![A-Za-z0-9-])")')]),
     ("genis sayim eski desen", [('GENIS = re.compile(r"personali[sz]ed(?:[\\s_/-]|&nbsp;|&#160;|&#x0*a0;|\\xa0|<br\\s*/?>|&amp;nbsp;)+(?:print|digital)", re.I)',
                                  'GENIS = re.compile(r"personali[sz]ed(?:\\s|&nbsp;|&#160;|\\xa0)+(?:print|digital)", re.I)')]),

@@ -15,7 +15,7 @@ SIPARIS HATTI KAPISI (Merkez plani KARARLAR_20261205_21 sira 1-2): yazimdan once
   .github/workflows/siparis-yardimci.yml: tek `case "$FMT" in` satiri; baski adlari TT=baski, dijital adlari TT=dijital dalinda; bir ad
       yalniz bir dalda, glob desenli dal yok (bash ilk eslesen dali secer).
 Kuruda kapi sonucu RAPOR'a yazilir (kuru durmaz); yazimda kapi FAIL -> DUR (Etsy istegi yok). case govdesindeki HER dal sayilir:
-ilgili bir adi iceren dalin komutu yalniz `TT=baski` / `TT=dijital` olmali (eski adi reddeden dal FAIL; inceleme 2. tur O-a).
+`*)` disindaki her dalin komutu yalniz `TT=baski` / `TT=dijital` olmali (eski adi reddeden dal, tirnak bicimi ne olursa olsun FAIL).
 
 FIYAT 490 KAPISI (Merkez 5 Ara karari, inceleme 2. tur Y-a): yazim (pilot dahil) yalniz Drive FIYAT_490/BITTI'de 78 poster ilaninin
 HEPSININ kaydi ve FIYAT_490/YARIM'da 0 kayit varken baslar (--fiyat-durum; is akisi kilitten SONRA indirir). Aksi DUR, Etsy istegi yok.
@@ -92,7 +92,7 @@ def ad_kapisi():
 
 def ad_re(ad):
     """guvenli baglam: oncesi metin basi / bosluk / ( [ " “ ' ; sonrasi metin sonu / bosluk / . , ; : ! ? ) ] " ” ; ardindan ", No Names" yok."""
-    return re.compile(r"(?<![^\s(\[\"“'])" + re.escape(ad) + r"(?=$|[\s.,;:!?)\]\"”])(?!,\s*No\s+Names)")
+    return re.compile(r"(?<![^\s(\[\"“'])" + re.escape(ad) + r"(?=$|[\s.,;:!?)\]\"”])(?!(?i:\s*,\s*no\s+names))")
 
 
 GENIS = re.compile(r"personali[sz]ed(?:[\s_/-]|&nbsp;|&#160;|&#x0*a0;|\xa0|<br\s*/?>|&amp;nbsp;)+(?:print|digital)", re.I)   # yazim cesitleri
@@ -130,7 +130,7 @@ def _case_dallari(yml):
             if any(d.strip().strip('"') in HAT_ISTER for d in desen.split("|")):
                 out["__komut__"] = desen.strip()   # ilgili ad TT disi dalda (or. eski adi reddeden dal)
             if desen.strip() != "*":
-                out.setdefault("__diger__", desen.strip())
+                out["__komut__"] = desen.strip()   # '*' disinda TT disi her dal FAIL (tek tirnak / kacisli ad da yakalanir; son tur O-1)
             continue
         for d in desen.split("|"):
             d = d.strip()
