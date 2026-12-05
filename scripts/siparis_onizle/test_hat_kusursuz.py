@@ -504,6 +504,13 @@ def main():
     gec_m, _ = girdi_gecti(METIN.replace(sk_e, ""), {**temel, "sahte_kisisel": SKV}) if METIN.count(sk_e) == 1 else (False, "")
     t("C (Siparis-Test-Kosusu) Girdi adimi: gercek siparis + sahte_kisisel -> Drive / girdi betigine ULASMADAN ret; kural silinince ulasir (mutasyon)",
       METIN.count(sk_e) == 1 and not gec_n and "::error::sahte_kisisel" in out_n and gec_m, f"desen {METIN.count(sk_e)} kez, normal {gec_n}, mutasyon {gec_m}")
+    nn = {**temel, "mod": "sahte_ornek", "receipt": "", "format": "Digital, No Names", "sahte_kisisel": SKV}   # inceleme DUSUK 11: davranis testi
+    fmt_e = ' && [ "${FMT:-}" != "Digital, No Names" ]'
+    c1, c2, out_n2, rc_n, pc_n = girdi_kos(METIN, nn)
+    c1m, c2m, _, rc_m, pc_m = girdi_kos(METIN.replace(fmt_e, ""), nn) if METIN.count(fmt_e) == 1 else (1, 1, "", [], [])
+    t("C Girdi adimi: sahte_ornek + sahte_kisisel + No Names -> ret, Drive / girdi betigi yok; No Names kosulu silinince girdi betigine ulasir (mutasyon)",
+      METIN.count(fmt_e) == 1 and c2 != 0 and "::error::sahte_kisisel" in out_n2 and not rc_n and not pc_n and bool(pc_m),
+      f"desen {METIN.count(fmt_e)} kez, normal {c2} {pc_n}, mutasyon {c2m} {pc_m}")
     c_o2, c_g, out_s, rc_s, pc_s = girdi_kos(METIN, {**temel, "mod": "sahte_ornek", "receipt": "", "sahte_kisisel": SKV}, py_dur=False)
     t("C bilinen PASS: sahte_ornek + sahte_kisisel -> Girdi adimi gecer, Drive OKUMASI YOK (lsf / copy cagrisi 0), girdi betigi kosar",
       c_o2 == 0 and c_g == 0 and not rc_s and bool(pc_s), f"o2 {c_o2} girdi {c_g} rclone {rc_s} py {pc_s} {out_s[-300:]}")

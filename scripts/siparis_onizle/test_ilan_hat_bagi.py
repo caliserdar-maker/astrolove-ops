@@ -111,7 +111,7 @@ IZINLI_YAZIM = {                                                       # girdi a
     'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 Kapilar adimi
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "93b2328b62aba75908b05cf8f18fe5ebdb75b9d8db01ae162e694065f49fc47d"   # dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Hatti-Kusursuz (main 62103bc7 uzerine; onceki cfdd6e3e...c2d3 yalniz siparis_v2 isini kapsiyordu: O4 E KARARLAR_232 / _239, O2 KARARLAR_242)
+ONAYLI_OZET = "93b2328b62aba75908b05cf8f18fe5ebdb75b9d8db01ae162e694065f49fc47d"   # dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Test-Kosusu C (sahte_kisisel girdisi + SK kurali; main 984e4ed uzerine, onceki c32ea020...6b93 = #88 format adlari). Yeni ozet bagimsiz inceleme + Serdar Merge onayi ister
 ON_IS = "siparis_v2_on_denetim"                                        # 5 Ara R-84-2: siparis_v2 ailesinin ilk isi (needs); Drive sirri YOK
 ONAYLI_BETIKLER = {                                                   # cagrilan_betikler() -> SHA256 (R-78-1); 5 Ara 2026
     "data/pod/etsy_varyasyon_adlari.json": "e4253fb0cb55db9650764839e21412585c766f7c988c1668e69dd6f5efa4a2ee",

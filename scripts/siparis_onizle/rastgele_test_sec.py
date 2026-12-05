@@ -2,8 +2,9 @@
 """Siparis hatti RASTGELE TEST secici (5 Ara 2026, Siparis-Test-Kosusu D). SAHTE girdi; Etsy / Drive / ag YOK (yalniz depo dosyalari okunur).
 Secim Etsy'de satilan TUM kombinasyonlardan, esit olasilikla (Python secrets): 78 cift (data/pod/pod78_ids.csv) x 210 uclu
 (Format x Color x Size; data/pod/etsy_varyasyon_adlari.json, envanter-oku 47238527815) = 16380. Desteklenmeyen kombinasyon ELENMEZ.
-Isimler: 1-11 Ingilizce harf (rastgele buyuk / kucuk; hat buyuk harf basar). Mesaj: 1-35 karakter, harf / rakam / bosluk / ASCII noktalama,
-emoji yok, basta / sonda bosluk yok. "Digital, No Names": isim / mesaj BOS.
+Isimler: 1-11 Ingilizce harf (rastgele buyuk / kucuk; hat buyuk harf basar). Mesaj: 1-35 karakter, kelime bicimi (harf / rakam kelimeleri,
+tek bosluk, ASCII noktalama), emoji yok, basta / sonda bosluk yok. Aksan / Kiril KAPSAM DISI (gorev metni "Ingilizce"; karar acik).
+Test receipt: varsayilan 9000000021 (900000000N 1-9 Drive'da kullanilmis, 5 Ara arama; ayni klasore karismasin). "Digital, No Names": isim / mesaj BOS.
 Yol (kod gercegi, siparis-giris.yml Karar adimi + siparis-yardimci.yml siparis_v2 renk case'i):
   Y1 siparis-yardimci mod=sahte_ornek : MIDNIGHT_BLUE (3 format), PURE_WHITE yalniz baski (Personalized Print)
   Y2 siparis-giris yeni yol           : DEEP_BLACK (3 format), PURE_WHITE dijital  (sahte_ornek bunlari REDDEDER: renk / renk_format_izinli)
@@ -24,7 +25,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HARF = string.ascii_letters
-MESAJ_KAR = string.ascii_letters + string.digits + " " + string.punctuation
 NONAME = "Digital, No Names"
 BASKI = ("Print", "Personalized Print", "Printed, Your Names")
 NONAME_MESAJ = "Two Signs, One Story"          # scripts/siparis_onizle/siparis_v2_girdi.py NONAME_MESAJ (Y1 No Names uretim mesaji)
@@ -43,11 +43,20 @@ def isim():
 
 
 def mesaj():
-    n = secrets.randbelow(35) + 1
-    while True:
-        m = "".join(secrets.choice(MESAJ_KAR) for _ in range(n))
-        if m == m.strip():
-            return m
+    """Kelime biciminde (inceleme ORTA 2: esit olasilikli karakter dizisi gercek mesaji temsil etmiyordu): 1-8 harfli kelimeler, %10 rakam
+    kelimesi, %25 kelime sonu ASCII noktalama, tek bosluk; hedef uzunluk 1-35 (esit), kesilip uclar kirpilir."""
+    hedef = secrets.randbelow(35) + 1
+    parca = []
+    while len(" ".join(parca)) < hedef:
+        if secrets.randbelow(10) == 0:
+            w = "".join(secrets.choice(string.digits) for _ in range(secrets.randbelow(4) + 1))
+        else:
+            w = "".join(secrets.choice(HARF) for _ in range(secrets.randbelow(8) + 1))
+        if secrets.randbelow(4) == 0:
+            w += secrets.choice(string.punctuation)
+        parca.append(w)
+    m = " ".join(parca)[:hedef].strip()
+    return m or secrets.choice(HARF)
 
 
 def yol(renk, fmt):
@@ -96,7 +105,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--kok", default=str(Path(__file__).resolve().parents[2]))
     a.add_argument("--cikti", default="")
-    a.add_argument("--receipt-n", type=int, default=1)
+    a.add_argument("--receipt-n", type=int, default=21)   # 9000000001-09 Drive test klasorlerinde kullanilmis (5 Ara Drive aramasi)
     o = a.parse_args()
     if not 1 <= o.receipt_n <= 99:
         print("receipt-n 1..99", file=sys.stderr)
