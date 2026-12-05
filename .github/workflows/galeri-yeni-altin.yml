@@ -217,6 +217,16 @@ jobs:
           # W06 SABLON BANDI BILINEN FAIL: sablon bandiyla olculen her kutuda cikti isimler satiri kaydirilir, gercek cikti_kapi DUR vermeli (sablon yoksa bos)
           python3 $S/w06_yazi_kaydir.py --yeni _o/yeni --is _o/IS.json --olcum _o/yeni/OLCUM_TUM.json --yazi-cikti _o/YAZI_CIKTI.json \
             --yazi-galeri _o/YAZI_GALERI.json --istisna data/galeri_yeni_altin/kapi_istisna.json --rapor _o/W06_KAYDIR.json 2>>_o/HATA.txt || dur w06_kaydir _o/W06_KAYDIR.json
+          # YENI ALTIN DOKU KAPISI (Merkez 5 Ara kapsam eki): W06_GENEL kartinda her kutu x her altin oge, eski altin aynen kalan piksel orani (altin_doku.py);
+          # referans = bilinen yeni W06 kartlari (onayli toplu kosu 46254432101_1, sabit 8 cift; kendi cifti haric). W06_GENEL islenmiyorsa atlanir.
+          if python3 -c "import json,sys; sys.exit(0 if any(f.endswith('_W06_GENEL.jpg') for f in json.load(open('_o/IS.json'))) else 1)"; then
+            python3 -c "import json; d=json.load(open('_o/IS.json')); json.dump({f: v for f, v in d.items() if f.endswith('_W06_GENEL.jpg')}, open('_o/IS_W06.json', 'w'))"
+            mkdir -p _k/doku_ref
+            for R in AQUARIUS_LIBRA ARIES_LEO CANCER_LEO GEMINI_VIRGO LEO_TAURUS PISCES_SCORPIO TAURUS_TAURUS VIRGO_VIRGO; do
+              rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/$R/46254432101_1/yeni/${R}_W06_GENEL_YENI_TUM_ALTIN.jpg" "_k/doku_ref/${R}_W06_GENEL_YENI_TUM_ALTIN.jpg" || dur doku_ref
+            done
+            python3 $S/altin_doku.py --eski _g --yeni _o/yeni --ref _k/doku_ref --is _o/IS_W06.json --rapor _o/DOKU.json 2>>_o/HATA.txt || dur doku _o/DOKU.json
+          fi
           # BASLIK KAPISI (Serdar 29 Kas "ok"): W07-W09 Canva basligi cikti JPEG'inden, galeri girdisiyle karsilastirmali (sekil / eski renk / iz)
           python3 $S/baslik_kapi.py --girdi _g --yeni _o/yeni --is _o/IS.json --rapor _o/BASLIK.json 2>>_o/HATA.txt || dur baslik _o/BASLIK.json
           python3 $S/pafta.py --eski _g --yeni _o/yeni --is _o/IS.json --cikti _o/pafta 2>>_o/HATA.txt || dur pafta
@@ -242,10 +252,18 @@ jobs:
           C = os.environ['C']; f = f'{C}_W06_GENEL'
           e = Image.open(f'_g/{f}.jpg').convert('RGB'); y = Image.open(f'_o/yeni/{f}_YENI_TUM_ALTIN.jpg').convert('RGB')
           assert e.size == y.size == (3000, 2250), (e.size, y.size)
-          A, U = 40, 90
-          P = Image.new('RGB', (2 * 3000 + A, 2250 + U), 'white'); P.paste(e, (0, U)); P.paste(y, (3000 + A, U))
-          d = ImageDraw.Draw(P); F = ImageFont.load_default(size=60)
+          import json
+          D = json.load(open('_o/DOKU.json'))['dosyalar'][f'{f}.jpg']
+          A, U, B = 40, 90, 330
+          P = Image.new('RGB', (2 * 3000 + A, 2250 + U + B), 'white'); P.paste(e, (0, U)); P.paste(y, (3000 + A, U))
+          d = ImageDraw.Draw(P); F = ImageFont.load_default(size=60); F2 = ImageFont.load_default(size=40)
           d.text((20, 12), 'ESKI (canli galeri)', fill=(0, 0, 0), font=F); d.text((3000 + A + 20, 12), 'YENI (yeni altin)', fill=(0, 0, 0), font=F)
+          # yeni altin doku olcusu (altin_doku.py): oge basina eski altin aynen kalan piksel orani + doygunluk (cikti / yeni ref ortanca)
+          ad = ('Midnight Blue', 'Deep Black', 'Pure White')
+          for j, k in enumerate(D):
+              t = '  '.join(f"{o}: kalan %{100 * v['degismeyen']:.1f} S {v['cikti'][1] if v['cikti'] else '-'}/{v['yeni_ref_min_ort_max'][1][1] if v['yeni_ref_min_ort_max'] else '-'}"
+                            for o, v in k.items() if v.get('degismeyen') is not None)
+              d.text((20, 2250 + U + 20 + 100 * j), f'{ad[j] if j < 3 else j + 1}  ' + t, fill=(0, 0, 0), font=F2)
           P.save(f'_o/w06y/{f}_ESKI_sol_YENI_sag.jpg', quality=92)
           os.link(f'_o/yeni/{f}_YENI_TUM_ALTIN.jpg', f'_o/w06y/{f}_YENI_TUM_ALTIN.jpg')
           print('W06_YENI', P.size)
@@ -254,6 +272,7 @@ jobs:
           rclone copy _o/W06_KAYDIR.json "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/KAPI_${C}" -q
           rclone copy _o/CIKTI.json "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/KAPI_${C}" -q
           rclone copy _o/YAZI_GALERI.json "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/KAPI_${C}" -q
+          rclone copy _o/DOKU.json "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/KAPI_${C}" -q
           rclone lsf "gdrive:OFIS/GALERI_YENI_ALTIN/W06_YENI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -R
       - name: Sonuc json
         if: ${{ always() }}
@@ -295,7 +314,7 @@ jobs:
               for f, ad in (('HAZIRLA.json', 'HAZIRLA'), ('METIN.json', 'METIN'), ('CIKTI.json', 'CIKTI'), ('yeni/OLCUM_TUM.json', 'OLCUM_TUM'),
                             ('METIN_EJ.json', 'METIN_EJ'), ('METIN_CIKTI.json', 'METIN_CIKTI'), ('METIN_CIKTI_EJ.json', 'METIN_CIKTI_EJ'),
                             ('METIN_BILINEN_FAIL.json', 'METIN_BILINEN_FAIL'), ('BASLIK.json', 'BASLIK'), ('W06_KAYDIR.json', 'W06_KAYDIR'),
-                            ('YAZI_GALERI.json', 'YAZI_GALERI'), ('YAZI_CIKTI.json', 'YAZI_CIKTI')):
+                            ('YAZI_GALERI.json', 'YAZI_GALERI'), ('YAZI_CIKTI.json', 'YAZI_CIKTI'), ('DOKU.json', 'DOKU')):
                   if os.path.exists(f'{o}/{f}'): shutil.copy(f'{o}/{f}', f'{o}/dal/{ad}_{C}.json')
               for f in (f'pafta/PAFTA_{C}_W07_MB_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W09_PW_k1_sembol_eski_ust_yeni_alt.jpg',
                         f'pafta/PAFTA_{C}_W06_GENEL_eski_sol_yeni_sag.jpg', f'pafta/YAKIN_{C}_W07_MB_k1_yazi_eski_ust_yeni_alt.jpg',
@@ -755,6 +774,25 @@ jobs:
           if bad: raise SystemExit(1)
           EOF
           head -c 4000 _w/o/W06_SABLON_OLC_JPEG.txt
+          # YENI ALTIN DOKU OLCUSU (altin_doku.py --olcu): bilinen yeni = onayli toplu kosu 46254432101_1 W06 ciktilari (PASS ciftler), bilinen FAIL = eski galeri
+          mkdir -p _w/ref _w/bf
+          for f in _w/g/*_W06_GENEL.jpg; do C=$(basename "$f" _W06_GENEL.jpg); [ -n "$C" ] || exit 1
+            rclone copyto "gdrive:OFIS/GALERI_YENI_ALTIN/$C/46254432101_1/yeni/${C}_W06_GENEL_YENI_TUM_ALTIN.jpg" "_w/ref/${C}_W06_GENEL_YENI_TUM_ALTIN.jpg" 2>/dev/null || true
+            cp "$f" "_w/bf/${C}_W06_GENEL_YENI_TUM_ALTIN.jpg"
+          done
+          echo "doku ref: $(ls _w/ref | wc -l)"
+          python3 -c "import json,os,sys; sys.path.insert(0,'scripts/galeri_yeni_altin'); import hazirla; json.dump({f.replace('_YENI_TUM_ALTIN', ''): hazirla.KUTU['W06_GENEL'] for f in sorted(os.listdir('_w/ref'))}, open('_w/IS_DOKU.json','w'))"
+          python3 scripts/galeri_yeni_altin/altin_doku.py --olcu --eski _w/g --yeni _w/ref --ref _w/ref --is _w/IS_DOKU.json --rapor _w/o/DOKU_BILINEN_YENI.json
+          python3 scripts/galeri_yeni_altin/altin_doku.py --olcu --eski _w/g --yeni _w/bf --ref _w/ref --is _w/IS_DOKU.json --rapor _w/o/DOKU_BILINEN_ESKI.json
+          python3 - <<'EOF' | tee _w/o/DOKU_OZET.txt
+          import json
+          for ad in ('BILINEN_YENI', 'BILINEN_ESKI'):
+              d = json.load(open(f'_w/o/DOKU_{ad}.json'))['dosyalar']
+              for o in ('halka', 'sembol', 'burc', 'isimler', 'mesaj'):
+                  v = [k[o]['degismeyen'] for x in d.values() for k in x if o in k and k[o]['degismeyen'] is not None]
+                  ra = [k[o]['ref_aralikta'] for x in d.values() for k in x if o in k and k[o]['ref_aralikta'] is not None]
+                  print(ad, o, 'n', len(v), 'degismeyen min', min(v, default=None), 'max', max(v, default=None), 'olculemeyen', sum(1 for x in d.values() for k in x if o in k and k[o]['degismeyen'] is None), 'ref_aralikta', f'{sum(ra)}/{len(ra)}')
+          EOF
       - name: Drive (OFIS/GALERI_YENI_ALTIN/W06_YENI/OLC_<kosu>/)
         if: ${{ always() }}
         run: |
@@ -769,7 +807,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - if: ${{ always() }}
-        run: rm -rf ~/.config/rclone _w/g
+        run: rm -rf ~/.config/rclone _w/g _w/ref _w/bf
 
   kart78:
     # Serdar 29 Kas: 78 cift W02 / W03 / W05 (kart78.py cift; her cift ayri, biri DUR olsa digerleri surer) + ORTAK W04 (grup 0'da)

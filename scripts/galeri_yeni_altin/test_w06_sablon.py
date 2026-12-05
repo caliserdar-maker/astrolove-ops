@@ -13,6 +13,7 @@ sys.path.insert(0, KOK)
 import yazi_merkez as Y  # noqa: E402
 import cikti_kapi as K  # noqa: E402
 import w06_yazi_kaydir as WK  # noqa: E402
+import altin_doku as AD  # noqa: E402
 
 VERI = os.path.join(KOK, 'test_veri', 'w06')
 K3 = [2043, 497, 2470, 1052]
@@ -26,10 +27,10 @@ def bekle(ad, kosul, ek=''):
     return bool(kosul)
 
 
-def kutu_ciz(yay=((155, 217), (230, 318), (320, 387)), dx=0, dy=0, yazi_dx=2, leke=False, tam=False, zemin=ZEMIN):
+def kutu_ciz(yay=((155, 217), (230, 318), (320, 387)), dx=0, dy=0, yazi_dx=2, leke=False, tam=False, zemin=ZEMIN, altin=ALTIN):
     """427x555 Pure White kutusu: halka W06_SABLON (+dx, dy) uzerinde yaylar (kalinlik 3), sembol, 2 burc satiri, isimler + mesaj satiri"""
     W, H = 427, 555
-    im = Image.new('RGB', (W * 4, H * 4), zemin); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (W * 4, H * 4), zemin); d = ImageDraw.Draw(im); ALTIN = altin
     # 4x cizim: kucuk goruntu piksel merkezi j <-> 4j + 1.5; PIL yay kalinligi bbox kenarindan iceri (cizgi ortasi = bbox yaricapi - 6)
     cx, cy, r = (Y.W06_SABLON[0] + dx) * 4 + 1.5, (Y.W06_SABLON[1] + dy) * 4 + 1.5, Y.W06_SABLON[2] * 4
     for a0, a1 in ((0, 360),) if tam else yay:
@@ -184,12 +185,51 @@ def kaydir_senaryo(etiket=''):
     return all(s)
 
 
-ok = senaryolar() & kapi_senaryo() & kaydir_senaryo()
+def doku_senaryo(etiket=''):
+    """altin_doku: eski altin (ALTIN) -> yeni altin (YENI_ALTIN) tum ogeler: PASS; cikti = eski: DUR; yalniz mesaj satiri eski kalmis: DUR (mesaj)"""
+    s = []
+    YA = (215, 150, 40)
+    kod = AD.DEGISMEYEN_UST
+    AD.DEGISMEYEN_UST = 0.05 if kod is None else kod
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            for x in ('g', 'yeni', 'ref', 'bf', 'kis'):
+                os.makedirs(os.path.join(d, x))
+            f = 'X_Y_W06_GENEL.jpg'; fy = f.replace('.jpg', '_YENI_TUM_ALTIN.jpg')
+            def kart3(altin, ad, dd, mesaj_eski=False):
+                im = Image.new('RGB', (3000, 2250), ZEMIN)
+                for j, (k, z) in enumerate(KUTU):
+                    b = kutu_ciz(tam=True, zemin=(20, 25, 45) if z == 'koyu' else ZEMIN, altin=altin)
+                    if mesaj_eski:
+                        e = kutu_ciz(tam=True, zemin=(20, 25, 45) if z == 'koyu' else ZEMIN, altin=ALTIN)
+                        b.paste(e.crop((0, 430, 427, 470)), (0, 430))
+                    im.paste(b, (k[0], k[1]))
+                im.save(os.path.join(d, dd, ad), quality=95, subsampling=0)
+            kart3(ALTIN, f, 'g'); kart3(YA, fy, 'yeni'); kart3(ALTIN, fy, 'bf'); kart3(YA, fy, 'kis', mesaj_eski=True)
+            kart3(YA, 'R_R_W06_GENEL_YENI_TUM_ALTIN.jpg', 'ref')
+            json.dump({f: KUTU}, open(os.path.join(d, 'IS.json'), 'w'))
+            def kos(yeni):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rc = AD.main(['--eski', os.path.join(d, 'g'), '--yeni', os.path.join(d, yeni), '--ref', os.path.join(d, 'ref'),
+                                  '--is', os.path.join(d, 'IS.json'), '--rapor', os.path.join(d, 'D.json')])
+                return rc, json.load(open(os.path.join(d, 'D.json')))
+            rc, R = kos('yeni')
+            s.append(bekle(f'{etiket}doku bilinen PASS: tum ogeler yeni altin', rc == 0, R['hata'][:3]))
+            rc, R = kos('bf')
+            s.append(bekle(f'{etiket}doku bilinen FAIL: cikti = eski galeri', rc == 1 and any('degismeyen' in h for h in R['hata']), len(R['hata'])))
+            rc, R = kos('kis')
+            s.append(bekle(f'{etiket}doku bilinen FAIL: yalniz mesaj satiri eski altin', rc == 1 and all(' mesaj:' in h for h in R['hata']) and len(R['hata']) == 3, R['hata'][:3]))
+    finally:
+        AD.DEGISMEYEN_UST = kod
+    return all(s)
+
+
+ok = senaryolar() & kapi_senaryo() & kaydir_senaryo() & doku_senaryo()
 # MUTASYONLAR: kod / sabit bozulunca en az bir senaryo FAIL vermeli
 print('-- mutasyonlar (her biri en az bir HATA vermeli)')
 n0 = len(DURUM)
 MUT = 0; YAK = 0
-orj = dict(PAY=Y.W06_SABLON_PAY, BANT=Y.W06_BANT, KAP=Y.W06_KAPSAMA_MIN, uygun=Y.w06_uygun, ESIK=K.YAZI_FARK_PAY, kaydir=WK.kaydir, YAZI=K.YAZI)
+orj = dict(PAY=Y.W06_SABLON_PAY, BANT=Y.W06_BANT, KAP=Y.W06_KAPSAMA_MIN, uygun=Y.w06_uygun, ESIK=K.YAZI_FARK_PAY, kaydir=WK.kaydir, YAZI=K.YAZI, DTOL=AD.DEGISMEYEN_TOL)
 
 
 def mut(ad, uygula, fn):
@@ -202,7 +242,7 @@ def mut(ad, uygula, fn):
         r = False
     finally:
         Y.W06_SABLON_PAY, Y.W06_BANT, Y.W06_KAPSAMA_MIN, Y.w06_uygun, K.YAZI_FARK_PAY = orj['PAY'], orj['BANT'], orj['KAP'], orj['uygun'], orj['ESIK']
-        WK.kaydir, K.YAZI = orj['kaydir'], orj['YAZI']
+        WK.kaydir, K.YAZI, AD.DEGISMEYEN_TOL = orj['kaydir'], orj['YAZI'], orj['DTOL']
     YAK += (not r); print('MUT', 'YAKALANDI' if not r else 'KACTI', ad, flush=True)
 
 
@@ -214,6 +254,7 @@ mut('w06_uygun dosya kosulu yok', lambda: setattr(Y, 'w06_uygun', lambda f, k, z
 mut('kapi esigi 5.5 -> 7', lambda: setattr(K, 'YAZI_FARK_PAY', 7.0), kapi_senaryo)
 mut('kaydirma uygulanmiyor (no-op)', lambda: setattr(WK, 'kaydir', lambda crop, kutu, s_: crop), kaydir_senaryo)
 mut('kapi d yazi farki kontrolu yok', lambda: setattr(K, 'YAZI', ()), kaydir_senaryo)
+mut('doku degismeyen tolerans 8 -> 255', lambda: setattr(AD, 'DEGISMEYEN_TOL', 300), doku_senaryo)
 del DURUM[n0:]
 print('TEST', 'PASS' if ok and YAK == MUT else 'FAIL', f'{sum(DURUM)}/{len(DURUM)}', f'mutasyon {YAK}/{MUT}')
 sys.exit(0 if ok and YAK == MUT else 1)
