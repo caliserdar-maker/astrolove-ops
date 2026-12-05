@@ -998,7 +998,8 @@ def senaryolar(M, rapor=True):
     y = D.durum / "YARIM" / f"{ILAN[0][0]}.json"
     kk("DUSUK-4: silme sirasinda kesinti -> ilan YARIM, kayit (ilan + YARIM/), kosu durur, cikis 1",
        rc == 1 and dur_of(R, ILAN[0][0])["durum"] == "YARIM" and y.is_file()
-       and (D.out / "ilanlar" / f"{ILAN[0][0]}_{ILAN[0][1]}" / "YARIM.json").is_file(), (dur_of(R, ILAN[0][0]), y.is_file()))
+       and (D.out / "ilanlar" / f"{ILAN[0][0]}_{ILAN[0][1]}" / "YARIM.json").is_file()
+       and "son adim: sil" in json.loads(y.read_text()).get("neden", ""), (dur_of(R, ILAN[0][0]), y.is_file()))
     D.api.kesinti_sil = 0; n0 = len(D.api.yazimlar)
     rc2, R2 = D.kuru(ILAN[0][0]); rc3, R3 = D.yaz(ILAN[0][0])
     kk("DUSUK-4: sonraki kuru ve yazim YARIM kaydini gorur: HATA, dokunulmaz", dur_of(R2, ILAN[0][0])["durum"] == "HATA"
