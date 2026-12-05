@@ -4,7 +4,7 @@
 Galeri (rank): 1 kapak, 2 Two Signs, 3 W03_KISISEL, 4 Digital/Print, 5 Step, 6 W06_GENEL, 7 W07_MB, 8 W08_DB, 9 W09_PW, 10 W10_WP,
 11 W11_CI. Video ayri, degismez. Primary color (property 200) baglari: MB->W07, DB->W08, PW->W09, WP->W10, CI->W11.
 Degisen kartlar: 7 kartli ilan W03 + W06-W11. 2. asama (5 Ara): AQUARIUS_SAGITTARIUS, CAPRICORN_CAPRICORN, SAGITTARIUS_SCORPIO W03 + W10 + W11;
-SAGITTARIUS_SAGITTARIUS W10 + W11; AQUARIUS_CAPRICORN W03 + W07-W11 (W06 goz onayi bekliyor; ISTISNA). Baslik, fiyat, etiket, aciklama, varyasyon degerleri, kapak (rank 1) ve video
+SAGITTARIUS_SAGITTARIUS W10 + W11; AQUARIUS_CAPRICORN W03 + W07-W11 (2. asama), 3. asama yalniz W06 (Merkez 5 Ara, PR #93; ISTISNA). Baslik, fiyat, etiket, aciklama, varyasyon degerleri, kapak (rank 1) ve video
 DEGISMEZ; updateListing / listing PATCH / envanter yazimi YOK (CLAUDE.md 7 Eyl: updateListing taslagi yayina alir).
 
 Girdiler:
@@ -95,12 +95,14 @@ SET7 = ("W03_KISISEL", "W06_GENEL", "W07_MB", "W08_DB", "W09_PW", "W10_WP", "W11
 # 1. asama (4 Ara, KARARLAR_20261204_205): AQUARIUS_SAGITTARIUS, CAPRICORN_CAPRICORN, SAGITTARIUS_SCORPIO yalniz W06-W09,
 # SAGITTARIUS_SAGITTARIUS W03 + W06-W09 (W03 / W10 / W11 o gun uretilmemisti; 5 Ara API yazimiyla bitti).
 # 2. asama (Merkez 5 Ara, KARARLAR_20261205_22): kalan eski kartlar; beklenen eski durum = 5 Ara canli okumasi (yedek_damga 20261205_072037).
-# AQUARIUS_CAPRICORN W06: kapi d (k3 halka bulunamadi, 3 kosu) goz onayi bekliyor; onaya kadar W06 eski kalir (sonraki asama).
+# 3. asama (Merkez 5 Ara KARARLAR_20261205_78, PR #93): AQUARIUS_CAPRICORN yalniz W06 (yeni altin uretimi 47532783276_1, kapilar PASS; W06 k3
+# sablon bandi). Oteki 6 kart (W03, W07-W11) 2. asamada yazildi: bugunku kart setiyle ortak kartsiz BITTI kaydi "onceki asama" sayilir, plan
+# yalniz W06; beklenen eski durum = 2. asama yazimindan SONRAKI canli okuma (guncel yedek_damga). Silme / yeniden yukleme yalniz W06.
 SET3 = ("W03_KISISEL", "W10_WP", "W11_CI")
 SET2 = ("W10_WP", "W11_CI")
-SET6 = ("W03_KISISEL", "W07_MB", "W08_DB", "W09_PW", "W10_WP", "W11_CI")
+SET_W06 = ("W06_GENEL",)
 ISTISNA = {"AQUARIUS_SAGITTARIUS": SET3, "CAPRICORN_CAPRICORN": SET3, "SAGITTARIUS_SCORPIO": SET3, "SAGITTARIUS_SAGITTARIUS": SET2,
-           "AQUARIUS_CAPRICORN": SET6}
+           "AQUARIUS_CAPRICORN": SET_W06}
 ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0      # icerik eslesmesi (gorev metni, Merkez Chrome eslestir.py esikleri)
 # ESKI ICERIK (olumlu) kapisi (Merkez 5 Ara ORTA-1 + KARARLAR_20261204_213): silinecek her eski gorsel (CDN) ilanin yeni kartlarina
 # MSE ile: en yakin KENDI karti, kendi MSE <= ESKI_MSE_UST, ikinci en yakin >= ESKI_KAT x kendi VE >= kendi + ESKI_FARK.
