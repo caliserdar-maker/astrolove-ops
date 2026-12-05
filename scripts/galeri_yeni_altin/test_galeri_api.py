@@ -1279,7 +1279,7 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
                                                   "bk.get(\"cift\") == cift and bk.get(\"dosyalar\"):")]),
     ("onceki asama yalniz ayni cift (5 Ara)", [("bk.get(\"cift\") == cift and bk.get(\"dosyalar\") and not", "bk.get(\"dosyalar\") and not")]),
     ("ISTISNA AQUARIUS_CAPRICORN W06 haric (SET6)", [("SET6 = (\"W03_KISISEL\", \"W07_MB\",", "SET6 = (\"W03_KISISEL\", \"W06_GENEL\", \"W07_MB\",")]),
-    ("yedekten fark HATA (otomatik zaten yeni yok)", [("            if es:   # 29 Kas", "            if False:   # 29 Kas")]),
+    ("yedekten fark HATA (otomatik zaten yeni yok)", [("            if es:   # beklenen eski durumdan", "            if False:   # beklenen eski durumdan")]),
     ("icerik esigi ESIK_MSE 20", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 2000.0, 5.0, 40.0")]),
     ("icerik ayirt etme KAT/FARK", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 20.0, 0.0, 0.0")]),
     ("icerik hedef kart", [("if k1 != hedef[iid]:", "if False:")]),
