@@ -7,7 +7,7 @@ literal; silme sikistirir | sikistirmaz (28 / 30 Eyl); rank yazimi renk baglarin
 dusurur (bag_dus); bagli gorsel silme: VARSAYILAN serbest, bag duser (API kaniti cl_galeri_degistir.py:171, GOREV 0024; inceleme Y1),
 varyant ret (Chrome paneli KARARLAR_20261204_206); kalan kota ilk istekten once bilinmez (etsy_common); url_fullxfull gecikmeli;
 silme 5xx sonra 404 (islenmis); silme sonrasi rank kaymasi (8 Kas). DUR senaryolarinda ilanin son hali de denetlenir (tutarli).
-Bilinen PASS: 7 kartli, 4 kartli, 5 kartli ilan; Etsy davranis varyantlari (esit / literal / sikistirmaz / bag_dus).
+Bilinen PASS: 7 kartli, 3 kartli (W03 + W10 + W11), 2 kartli (W10 + W11) ilan; onceki asama BITTI kaydi; Etsy davranis varyantlari (esit / literal / sikistirmaz / bag_dus).
 Bilinen FAIL (yazim yok ya da geri alindi): canli 29 Kas yedeginden farkli, state draft, kart seti kurala uymuyor, yedek yok,
 dosya sha256 plandan farkli, canli != plan, yukleme hatasi, icerik yanlis kart / bozuk (MSE) / ayirt etmiyor, renk bagi POST'u
 uygulanmiyor, silme reddi, sira oturmuyor, video degisti, kota (KALAN), ust uste 3 HATA -> DUR, geri alma tutmuyor -> DUR,
@@ -976,6 +976,26 @@ def senaryolar(M, rapor=True):
     rc0, R0 = D.kuru(ILAN[0][0])
     kk("FAIL BITTI kaydi var ama canli 29 Kas yedegi: HATA (celiski)", dur_of(R0, ILAN[0][0])["durum"] == "HATA", dur_of(R0, ILAN[0][0]))
 
+    # --- 2. asama (5 Ara): onceki asamanin BITTI kaydi (dolu, bugunku kart setiyle ortak kartsiz) yok sayilir; karar kimlik kapisinda
+    def bitti_yaz(D, lid, dosyalar):
+        (D.durum / "BITTI").mkdir(parents=True, exist_ok=True)
+        (D.durum / "BITTI" / f"{lid}.json").write_text(json.dumps(dict(cift=dict(ILAN)[lid], dosyalar=dosyalar, galeri=[], baglar=[], video=[],
+                                                                        state="active")))
+    onceki = {k: dict(drive_yol=f"OFIS/X/{k}.jpg", sha256="b" * 64) for k in ("W03_KISISEL", "W06_GENEL", "W07_MB", "W08_DB", "W09_PW")}
+    D = Duzen(M, [ILAN[3]]); bitti_yaz(D, ILAN[3][0], onceki)
+    rc0, R0 = D.kuru(ILAN[3][0]); rc, R = D.yaz(ILAN[3][0]); h = hedef_dogru(D, *ILAN[3])
+    kk("2. asama: onceki asama BITTI (W03 + W06-W09, ortak kartsiz) yok sayilir: kuru PLAN, yazim PASS (W10 + W11), canli hedef",
+       dur_of(R0, ILAN[3][0])["durum"] == "PLAN" and dur_of(R0, ILAN[3][0]).get("onceki_asama") == sorted(onceki)
+       and dur_of(R, ILAN[3][0])["durum"] == "PASS" and not h, (dur_of(R0, ILAN[3][0]), dur_of(R, ILAN[3][0]), h))
+    D = Duzen(M, [ILAN[3]]); bitti_yaz(D, ILAN[3][0], dict(onceki, W10_WP=dict(drive_yol="OFIS/X/W10.jpg", sha256="c" * 64)))
+    rc0, R0 = D.kuru(ILAN[3][0])
+    kk("FAIL 2. asama: BITTI kaydi bugunku kartla ortak kartli (W10) ve farkli: yok sayilmaz, HATA", dur_of(R0, ILAN[3][0])["durum"] == "HATA"
+       and "BITTI" in dur_of(R0, ILAN[3][0])["neden"][0], dur_of(R0, ILAN[3][0]))
+    D = Duzen(M, [ILAN[3]]); bitti_yaz(D, ILAN[3][0], onceki); D.api.L[ILAN[3][0]]["images"][3]["id"] += 5
+    rc0, R0 = D.kuru(ILAN[3][0])
+    kk("FAIL 2. asama: onceki asama BITTI yok sayildi ama canli yedekten farkli (rank 4): HATA (kimlik kapisi)",
+       dur_of(R0, ILAN[3][0])["durum"] == "HATA" and not D.api.yazimlar, dur_of(R0, ILAN[3][0]))
+
     # --- ORTA-2: ileri tamamlama baglar hedefe dogrulanmadan eski kart silmez
     def bag_eskiye(D):   # W06 silinince PW bagi eski W09'a doner, W08 silmesi reddedilir, sonraki bag POST'lari uygulanmaz
         D.api.bag_eskiye_sil = (2, "Pure White"); D.api.sil_red.add(D.api.L[ILAN[0][0]]["images"][7]["id"]); D.api.bag_post_yok_sonra = 1
@@ -1236,6 +1256,10 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("BITTI bag esitligi", [("    if [list(x) for x in b_imza(c[\"baglar\"])] != b.get(\"baglar\") or len(c[\"baglar\"]) != len(RENK_RANK):", "    if False:")]),
     ("BITTI video", [("    if c[\"video\"] != b.get(\"video\"):\n        s.append(\"video BITTI", "    if False:\n        s.append(\"video BITTI")]),
     ("BITTI cift", [("    if b.get(\"cift\") != cift:", "    if False:")]),
+    ("onceki asama BITTI yok sayilir (5 Ara)", [("            if bk is not None and bk.get(\"dosyalar\") and not set(bk[\"dosyalar\"]) & set(kartlar):",
+                                                "            if False:")]),
+    ("onceki asama yalniz ortak kartsiz (5 Ara)", [("            if bk is not None and bk.get(\"dosyalar\") and not set(bk[\"dosyalar\"]) & set(kartlar):",
+                                                  "            if bk is not None and bk.get(\"dosyalar\"):")]),
     ("yedekten fark HATA (otomatik zaten yeni yok)", [("            if es:   # 29 Kas", "            if False:   # 29 Kas")]),
     ("icerik esigi ESIK_MSE 20", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 2000.0, 5.0, 40.0")]),
     ("icerik ayirt etme KAT/FARK", [("ESIK_MSE, KAT, FARK = 20.0, 5.0, 40.0", "ESIK_MSE, KAT, FARK = 20.0, 0.0, 0.0")]),
