@@ -1,0 +1,59 @@
+{
+ "halka_pay": 3,
+ "baslik_pay": 10,
+ "yazi_fark_pay": 5.5,
+ "dosyalar": {
+  "AQUARIUS_CAPRICORN_W06_GENEL.jpg": {
+   "k1_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k1_isimler_yazi": {
+    "cikti": 3.5,
+    "galeri": 1.3,
+    "fark": 2.2
+   },
+   "k1_mesaj_yazi": {
+    "cikti": 2.0,
+    "galeri": 1.3,
+    "fark": 0.7
+   },
+   "k2_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k2_isimler_yazi": {
+    "cikti": 2.0,
+    "galeri": 1.3,
+    "fark": 0.7
+   },
+   "k2_mesaj_yazi": {
+    "cikti": 2.0,
+    "galeri": 1.3,
+    "fark": 0.7
+   },
+   "k3_halka_fark": [
+    0,
+    0,
+    0
+   ],
+   "k3_isimler_yazi": {
+    "cikti": 3.0,
+    "galeri": null,
+    "fark": null
+   },
+   "k3_mesaj_yazi": {
+    "cikti": 0.5,
+    "galeri": null,
+    "fark": null
+   }
+  }
+ },
+ "hata": [
+  "AQUARIUS_CAPRICORN_W06_GENEL.jpg k3: isimler yazi merkezi farki None px (cikti 3.0, galeri None; pay 5.5; halka bulunamadi)",
+  "AQUARIUS_CAPRICORN_W06_GENEL.jpg k3: mesaj yazi merkezi farki None px (cikti 0.5, galeri None; pay 5.5; halka bulunamadi)"
+ ],
+ "durum": "DUR"
+}
