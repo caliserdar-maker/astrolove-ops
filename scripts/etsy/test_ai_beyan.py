@@ -69,6 +69,25 @@ def birim():
     k("A10 YD tek gecis PATCH (title + description, EN) beyanli gecer / beyansiz FAIL",
       gecer("PATCH", "/shops/1/listings/4595350971", data={"title": "T", "description": d1})
       and not gecer("PATCH", "/shops/1/listings/4595350971", data={"title": "T", "description": d0}))
+    # KARARLAR_20261206_97 (dijital 77): ARTWORK NOTE YALNIZ artwork_kabul() baglaminda beyan sayilir (kapsam: bagimsiz inceleme YUKSEK 2);
+    # baglam disinda (poster78 / YD / baska yazim) kapi ESKI davranista: yalniz AI cumlesi
+    AN = E.ARTWORK_NOTE["en"]
+    ak = {"description": "x\n\nARTWORK NOTE\n" + AN.replace(". ", ".\n")}
+    with E.artwork_kabul():
+        a11a = (gecer("POST", "/shops/1/listings", data=ak)
+                and not gecer("POST", "/shops/1/listings", data={"description": "x " + AN.split(". ")[0] + "."})
+                and not gecer("POST", "/shops/1/listings", data={"description": "x " + AN.replace("drawn by hand", "drawn")})
+                and not gecer("PUT", "/shops/1/listings/123/translations/ru", data={"description": "x " + AN}))
+    k("A11 baglam ICINDE: EN ARTWORK NOTE gecer; yarim / baska cumle ve RU'da EN notu FAIL", a11a)
+    k("A12 baglam DISINDA: ARTWORK NOTE beyan sayilmaz (poster78 4570140539 ve yd78 4595373190 dahil), AI cumlesi aynen gecer",
+      not gecer("PATCH", "/shops/1/listings/4570140539", data=ak) and not gecer("PATCH", "/shops/1/listings/4595373190", data=ak)
+      and not gecer("POST", "/shops/1/listings", data=ak) and not E.beyan_on_kontrol(en_yeni="x " + BEYAN) and bool(E.beyan_on_kontrol(en_yeni=ak["description"]))
+      and gecer("PATCH", "/shops/1/listings/4570140539", data={"description": "x " + BEYAN}))
+    with E.artwork_kabul():
+        with E.artwork_kabul():
+            ic = E.beyan_var(AN, "en")
+        ic2 = E.beyan_var(AN, "en")
+    k("A13 baglam ic ice: dis with bitene kadar acik, sonra kapanir", ic and ic2 and not E.beyan_var(AN, "en") and E._ARTWORK_KABUL[0] == 0)
     yd = (KOK / "scripts/kapak78/yd_kapak_yukle.py").read_text(encoding="utf-8")
     agac = ast.parse(yd)
     # 6c (Serdar 1 Kas): YD tek geciste RU da yazilir; YALNIZ api.put ile (Etsy._call: ru_yazim_kapisi + ai_beyan_kapisi), dogrudan HTTP yok;
