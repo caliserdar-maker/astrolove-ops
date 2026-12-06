@@ -307,7 +307,16 @@ jobs:
           else
             KAPI_OLCULER="$OLCU" /home/claude/blender/venv/bin/python /home/claude/blender/kapi_db_pw.py /tmp/is --json /tmp/is/KAPI.json
           fi
-          echo "KAPI_RC=$?" >> "$GITHUB_ENV"
+          KRC=$?; SINIF=""
+          # 6 Ara (Serdar, KARARLAR_20261206_93): DB / PW kapi_db_pw FAIL'i kapi_sinif.py ile siniflanir (olcum / esik DEGISMEZ). UYARI
+          # (a, b, e, i, g halka) = KAPI_RC 0 sayilir, dosya yazilir + UYARI.txt; ENGEL (c, d, h, g dosya, f, L, K, bilinmeyen, cokme) = bugunku FAIL.
+          # Ham PASS (KRC 0) siniflanmaz (bugunku gibi). MB burada yok (yalniz siparis_v2).
+          if [ "$RENK" != "MIDNIGHT_BLUE" ] && [ "$KRC" != "0" ]; then
+            SRC=0; python3 ops/scripts/siparis_onizle/kapi_sinif.py --kapi /tmp/is/KAPI.json --bicim dbpw --renk "$RENK" --olcu "$OLCU" --rc "kapi=$KRC"               --uyari-txt /tmp/is/UYARI.txt --json /tmp/is/KAPI_SINIF.json || SRC=$?
+            case "$SRC" in 10) SINIF=UYARI; KRC=0; echo "::warning title=KAPI UYARI::kucuk gorsel bulgu: dosya yazilir, klasorde UYARI.txt";; *) SINIF=ENGEL;; esac
+          fi
+          echo "KAPI_SINIF=$SINIF" >> "$GITHUB_ENV"
+          echo "KAPI_RC=$KRC" >> "$GITHUB_ENV"
           HRC=0                                                              # 19 Kas: MB mavi halka kapisi (baski + onizleme), esikler halka_kapi.py
           if [ "${HALKA_DUZELT:-}" = "1" ]; then
             B12=$(echo "$CIFT" | tr '_' '\n' | sed 's/.*/\L&/;s/^./\u&/' | paste -sd_); mkdir -p /tmp/is/halka
@@ -357,7 +366,11 @@ jobs:
             fi
           else                                                               # yalniz secilen renk: ana kopya, teslim, onizleme
             if [ "$G" = "1" ]; then rclone copy /tmp/is/$RENK "$D" --include "AstroLoveArt_*.jpg" --exclude "*"; fi
-            rclone copy /tmp/is "$D" --max-depth 1 --include "KAPI.json" --include "SURE.json" --include "siparis.json" --exclude "*"
+            rclone copy /tmp/is "$D" --max-depth 1 --include "KAPI.json" --include "SURE.json" --include "siparis.json" --include "KAPI_SINIF.json" --exclude "*"
+            if [ "$G" = "1" ] && [ "${KAPI_SINIF:-}" = "UYARI" ]; then                # 6 Ara: kucuk bulgu notu (Turkce) teslim klasorune
+              [ -s /tmp/is/UYARI.txt ] || { echo "::error::KAPI_SINIF UYARI ama UYARI.txt yok"; exit 1; }
+              rclone copy /tmp/is "$D" --max-depth 1 --include "UYARI.txt" --exclude "*"
+            fi
           fi
           if [ "$G" != "1" ]; then                                           # O1: musteri dosyasi yuklenmedi (neden = kapi adi, deger yok); is FAIL'i Sonuc adimi verir
             echo "::error title=KAPI FAIL::$NEDEN: musteri dosyasi (AstroLoveArt_*) Drive'a YUKLENMEDI (yalniz KAPI / SURE / siparis.json)"

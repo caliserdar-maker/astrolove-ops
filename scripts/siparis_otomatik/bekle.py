@@ -3,7 +3,7 @@
 yalniz onlarin gizli Drive ciktisini okur. Musteriye / Etsy'ye hicbir sey gondermez. Loga deger basmaz (receipt ortamdan, maskeli).
 
 Yol -> gizli Drive cikti klasoru (yollarin kendi yazdigi yer; tek kaynak YOLLAR):
-  siparis_v2   gdrive:ASTROLOVE/SIPARIS/<r>/V2_<kosu>/          (yalniz TUM kapilar PASS ise AstroLoveArt_*; FAIL'de yalniz JSON)
+  siparis_v2   gdrive:ASTROLOVE/SIPARIS/<r>/V2_<kosu>/          (ENGEL kapisi yoksa AstroLoveArt_*; UYARI'da + UYARI.txt; ENGEL'de yalniz JSON)
   giris yeni   ...SIPARIS_ISIM/GPT/AstroLoveArt_<r>/ SURE.json   (kosu no; KAPI_RC=0 ise AstroLoveArt_*)
   giris eski   gdrive:ASTROLOVE/TEMP/SIPARIS_ISIM/DIJITAL/<r>/   (OZET.json gecti=true ise AstroLoveArt_*)
 Bitis: (1) siparis_v2 / yeni yol: klasordeki kosu no (V2_<id> / SURE.json kosu) bu kosudan BUYUK ve GitHub'da completed -> sonuc;
@@ -197,7 +197,8 @@ def bekle(e):
                 else:
                     dosyalar = lsjson(f"{kok}/V2_{kid}", "-M")
                 return sonuc(e, conc == "success", teslim_dosyalari(dosyalar, olcu, t0), kid, gozlem,
-                             "" if conc == "success" else f"uretim kosusu {conc}", bit)
+                             "" if conc == "success" else f"uretim kosusu {conc}", bit,
+                             uyari=any(f.get("Name") == "UYARI.txt" and not f.get("IsDir") for f in dosyalar))
         elif time.time() - t0 > 180:
             var, bitti, giris_ok, dij = hepsi_bitti(akis, t0)
             if var and bitti and (alt != "eski" or not giris_ok or dij):
@@ -230,7 +231,7 @@ def bekle(e):
                  durum_ad="zaman_asimi")
 
 
-def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None):
+def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None, uyari=False):
     t0, teslim = float(e["T0"]), e["TESLIM"]
     asil = [f for f in dosyalar if not f["Name"].endswith("_Preview.jpg")]
     if gecti and not asil:
@@ -243,7 +244,8 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None):
     son = bitis or time.time()
     linkler = " ".join(f"https://drive.google.com/file/d/{f['ID']}/view" for f in asil if f.get("ID")) if gecti else ""
     sonuc_ad = {"belirsiz": "BELIRSIZ: Serdar degisken yazsin", "zaman_asimi": "ZAMAN ASIMI / KONTROL ET",
-                "kontrol_et": "BEKLIYOR / KONTROL ET"}.get(durum_ad or "", "PASS" if gecti else "FAIL")
+                "kontrol_et": "BEKLIYOR / KONTROL ET"}.get(durum_ad or "", ("UYARI" if uyari else "PASS") if gecti else "FAIL")
+    # 6 Ara (KARARLAR_20261206_93): UYARI = uretim kosusu yesil, dosya + linkler yazildi, klasorde UYARI.txt (kucuk gorsel bulgu; Serdar bakar)
     kosu = f"{e['GITHUB_RUN_ID']} / {kid or '?'}"
     yol_ad = e["YOL"] if e["YOL"] in ("siparis_v2", "-") else f"siparis-giris {e.get('ALT', '')}"
     tmp = Path(e.get("RUNNER_TEMP") or "/tmp") / "bekle_csv"
