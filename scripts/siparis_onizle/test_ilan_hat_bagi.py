@@ -108,16 +108,18 @@ IZINLI_YAZIM = {                                                       # girdi a
     'echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 rclone adimi
     'grep -qE \'^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\\S\' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi',   # siparis-yardimci.yml siparis_v2 rclone.conf adimi
     'echo "HALKA_RC=${HRC}${PRC}" >> "$GITHUB_ENV"                       # 2 Ara: HAM cikis kodlari (HALKA_KAPI_ATLA oncesi); YALNIZ_KONTROL "00" ister',   # siparis-yardimci.yml siparis_v2 Kapilar adimi
-    'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 Kapilar adimi
+    'echo "KAPI_SINIF=$SINIF" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 Kapilar adimi (6 Ara KARARLAR_20261206_93; deger TEMIZ / UYARI / ENGEL, kabukta sabit)
+    'echo "TUM_RC=$TR" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 Kapilar adimi (6 Ara; TR kabukta sayisal hesap)
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "0eebe8fdbe35ab3321d742f2fd9cca1033c4e7ef53cdab1104393be6d524160e"   # 5 Ara Siparis-Otomasyon (PR #94): #92 kalanlari (sahte_kisisel tek satir base64 kapisi + set -f, iki adim); bagimsiz inceleme 1. tur bu degisiklikte bulgu vermedi; Serdar Merge onayi bekler. Onceki b68ea1b3...4a62. dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Test-Kosusu C (sahte_kisisel girdisi, olay dosyasindan maskeli okuma + SK kurali; main 984e4ed uzerine, onceki c32ea020...6b93 = #88 format adlari). Yeni ozet bagimsiz inceleme + Serdar Merge onayi ister
+ONAYLI_OZET = "d9e2e1159914cb5cbe0052f328b5cc1a472f13589f9ee36ca4a2637cbf5b5a0c"   # 6 Ara Siparis-Uyari-Kapisi (KARARLAR_20261206_93): Kapilar + yazim adimi ENGEL / UYARI siniflamasi (kapi_sinif.py); BAGIMSIZ INCELEME BEKLER (oturumda alt ajan yok talimati), Serdar Merge onayi. Onceki 0eebe8fd...160e: 5 Ara Siparis-Otomasyon (PR #94): #92 kalanlari (sahte_kisisel tek satir base64 kapisi + set -f, iki adim); bagimsiz inceleme 1. tur bu degisiklikte bulgu vermedi; Serdar Merge onayi bekler. Onceki b68ea1b3...4a62. dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Test-Kosusu C (sahte_kisisel girdisi, olay dosyasindan maskeli okuma + SK kurali; main 984e4ed uzerine, onceki c32ea020...6b93 = #88 format adlari). Yeni ozet bagimsiz inceleme + Serdar Merge onayi ister
 ON_IS = "siparis_v2_on_denetim"                                        # 5 Ara R-84-2: siparis_v2 ailesinin ilk isi (needs); Drive sirri YOK
 ONAYLI_BETIKLER = {                                                   # cagrilan_betikler() -> SHA256 (R-78-1); 5 Ara 2026
     "data/pod/etsy_varyasyon_adlari.json": "e4253fb0cb55db9650764839e21412585c766f7c988c1668e69dd6f5efa4a2ee",
     "data/pod/pod78_ids.csv": "457e9f0f6e988fa083ee7c6333dd70aab522c2280326ed6be24fe035ff6b46e4",
     "data/pod/sahte_kusur.json": "b7fd13863f35c6c8e22c1cb8d3439fe7bf090c0545a1477a4b08ce4bae302c3d",
     "data/pod/sahte_senaryo.json": "7ef8e59112e027ee94e0de008a780e465fea18e649d24a3411c4ff49d5996db4",
+    "scripts/siparis_onizle/kapi_sinif.py": "63e9959ace0f72818d3c2dcd47c903d97d0a705da845624557fe27db008cf0cb",   # 6 Ara KARARLAR_20261206_93
     "scripts/rclone_kur.sh": "4a92a378a9223280011585eb7ef80d4d6eef560aa7121e287f123f232ed9441a",
     "scripts/siparis_onizle/halka_kapi.py": "a30a863950abe7abd7a8e57ec441025f4760770bf4b13750eed7be0c0c08ef48",
     "scripts/siparis_onizle/halka_yama/TABAN_d2b414ee.sha256": "5e4af454107c779fcb7aea04cbd1443f9e8a1bda4d66a5c7d5938fb1feab4031",
