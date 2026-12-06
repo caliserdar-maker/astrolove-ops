@@ -23,6 +23,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ops"))
+import ci_parca  # noqa: E402  (6 Ara: CI parcalama; CI_PARCA yoksa 0/1 = eski davranis)
+
 
 def _ag_yok(*a, **k):
     raise AssertionError("gercek ag acilmaya calisildi")
@@ -307,6 +310,11 @@ def main():
     olc = [k for k in os.environ.get("TEST_SENARYOLAR", ",".join(OLCUM)).split(",") if k]
     bilinmeyen = [k for k in sec if k not in KAT]
     assert not bilinmeyen, bilinmeyen
+    tum = [("k", x) for x in sec] + [("o", x) for x in olc]   # kusurlar + senaryo olcumleri tek listede; parca j % N == i
+    secilen = ci_parca.sec(tum)
+    idx = [j for j, _ in secilen]
+    sec = [x for j, (t, x) in secilen if t == "k"]
+    olc = [x for j, (t, x) in secilen if t == "o"]
     kok = Path(os.environ.get("TEST_KOK") or tempfile.mkdtemp(prefix="o2kusur_")); kok.mkdir(parents=True, exist_ok=True)
     gerek = sorted({(KAT[k].get("gerekli") or {}).get("senaryo") or "S00" for k in sec} | set(olc))
     with ThreadPoolExecutor(min(len(gerek), int(os.environ.get("TEST_DUZ_PARALEL", "2")))) as ex:   # 3 paralel uretim 15 GB makinede bellek yetmedi
@@ -330,6 +338,7 @@ def main():
     print(f"SURE toplam {round(time.time() - t0)} sn ({len(sec)} kusur)")
     if not os.environ.get("TEST_KOK"):
         shutil.rmtree(kok, ignore_errors=True)
+    ci_parca.yaz("hat_o2_kusur", len(tum), idx, SONUC)
     print(f"SONUC: {sum(SONUC)}/{len(SONUC)} PASS")
     return 0 if all(SONUC) and SONUC else 1
 
