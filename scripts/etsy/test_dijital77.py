@@ -42,15 +42,15 @@ class Yanit:
 
 class Sunucu:
     """Sahte Etsy: istek kaydi; disaridan baska uc gelirse test FAIL (ag kapali taklidi)."""
-    def __init__(self, bozuk_baslik=False, rem=500, create_500=False, eksik_gorsel=False):
+    def __init__(self, bozuk_baslik=False, rem=500, create_500=False, eksik_gorsel=False, draft_baslik=None, gorsel_500=False):
         self.log, self.bozuk, self.rem = [], bozuk_baslik, rem
-        self.create_500, self.eksik_gorsel = create_500, eksik_gorsel
+        self.create_500, self.eksik_gorsel, self.draft_baslik, self.gorsel_500 = create_500, eksik_gorsel, draft_baslik, gorsel_500
         self.taslak = {}
         self.fiz = {"listing_id": 4570110121, "state": "active", "taxonomy_id": 1234, "materials": ["matte paper"],
                     "tags": [f"tag {i}" for i in range(13)],
-                    "images": [{"listing_image_id": 900 + i, "rank": i, "url_fullxfull": f"https://cdn.test/{i}.jpg", "alt_text": f"alt {i}"}
+                    "images": [{"listing_image_id": 900 + i, "rank": i, "url_fullxfull": f"https://i.etsystatic.com/{i}.jpg", "alt_text": f"alt {i}"}
                                for i in range(1, 11)],
-                    "videos": [{"video_url": "https://cdn.test/v.mp4"}]}
+                    "videos": [{"video_url": "https://i.etsystatic.com/v.mp4"}]}
 
     def istek(self, method, url, params=None, data=None, json=None, headers=None, timeout=None, files=None):
         yol = url.split("/v3/application", 1)[1]
@@ -65,7 +65,7 @@ class Sunucu:
         if m == "GET" and yol.endswith("/sections"):
             return r({"results": [{"title": "Zodiac Couple Printable", "shop_section_id": 77}]})
         if m == "GET" and yol.endswith("/listings") or (m == "GET" and "/listings?" in yol):
-            return r({"results": []})
+            return r({"results": [{"title": self.draft_baslik}] if self.draft_baslik else []})
         if m == "POST" and re.fullmatch(r"/shops/\d+/listings", yol):
             self.taslak = dict(data, listing_id=999, state="draft")
             if self.create_500:
@@ -81,6 +81,8 @@ class Sunucu:
             return r(L)
         if m == "GET" and yol == "/listings/999/personalization":
             return r({"personalization_questions": [{}] * 5})
+        if m == "POST" and self.gorsel_500 and yol.endswith("/listings/999/images"):
+            return r({"error": "boom"}, 500)
         if m in ("POST", "PUT") and re.search(r"/listings/999/(images|videos|personalization|properties/\d+)", yol):
             return r({}, 201)
         raise AssertionError(f"beklenmeyen uc: {m} {yol}")
@@ -219,7 +221,7 @@ def mut_modul(ad, eski, yeni):
     return mod
 
 
-m1 = mut_modul("kota kapisi yok", "    kota_kapisi(api, istek_tahmini(gorsel_bagla, bool(video), len(props))[\"toplam\"])\n", "")
+m1 = mut_modul("kota kapisi yok", "    kota_kapisi(api, istek_tahmini(gorsel_bagla, bool(video), len(props), len(fiz.get(\"images\") or []) or GORSEL_SAYISI)[\"toplam\"])\n", "")
 sun_m = Sunucu(rem=30); a_m = api_kur(sun_m)
 r_m = calisir(lambda: m1.tek(a_m, "55", "4570110121", dict(m1.AYAR_VARSAYILAN), False))
 k("G1 MUTASYON kota kapisi kaldirildi: dusuk kotada yazim BASLAR (test r_q ile ayirt eder)", any(m != "GET" for m, _, _ in sun_m.log))
@@ -284,6 +286,76 @@ k("G11 ayar.extra izinsiz alan (state) -> DUR, yazim yok", calisir(lambda: D.tek
 # ------------------------------------------------------------------ H sabitler
 k("H1 kod: Etsy yazimi ortak istemciden; dogrudan requests yazma cagrisi yok", not re.search(r"requests\.(post|put|patch|delete)\(", src))
 k("H2 kodda ceviri ucu yazimi yok: '/translations' yalniz yorum / docstring / test metninde", "/translations" not in re.sub(r"#.*|\"\"\"[\s\S]*?\"\"\"", "", src))
+
+# ------------------------------------------------------------------ I Faz 2: pilot-get (salt okuma), fark, ayar
+class PilotSunucu(Sunucu):
+    def istek(self, method, url, params=None, data=None, json=None, headers=None, timeout=None, files=None):
+        yol = url.split("/v3/application", 1)[1]
+        if method.upper() == "GET" and (D.PILOT_DIJ in yol or D.PILOT_FIZ in yol):
+            self.log.append((method, yol, None))
+            if yol in (f"/listings/{D.PILOT_DIJ}", f"/listings/{D.PILOT_FIZ}"):
+                dij = D.PILOT_DIJ in yol
+                return Yanit({"listing_id": 1, "listing_type": "download" if dij else "physical", "when_made": "made_to_order",
+                              "title": "t", "description": "d" * 500, "tags": ["a"], "state": "active"})
+            return Yanit({"results": []})
+        if method.upper() == "GET" and yol.endswith("/sections"):
+            self.log.append((method, yol, None)); return Yanit({"results": []})
+        return super().istek(method, url, params=params, data=data, json=json, headers=headers, timeout=timeout, files=files)
+
+
+ps = PilotSunucu()
+_kur = D.kur_api
+_kilitli_arg = []
+D.kur_api = lambda kilitli=True: (_kilitli_arg.append(kilitli), (api_kur(ps), "55"))[1]
+with tempfile.TemporaryDirectory() as t:
+    D.pilot_get(str(Path(t) / "x" / "pg.json"))
+    pg = json.loads((Path(t) / "x" / "pg.json").read_text())
+D.kur_api = _kur
+
+mpg = mut_modul("pilot kilitli", "api, shop = kur_api(kilitli=True)\n    sonuc = {}", "api, shop = kur_api(kilitli=False)\n    sonuc = {}")
+_ka2 = []
+mpg.kur_api = lambda kilitli=True: (_ka2.append(kilitli), (api_kur(PilotSunucu()), "55"))[1]
+with tempfile.TemporaryDirectory() as t:
+    mpg.pilot_get(str(Path(t) / "z.json"))
+k("I0 pilot_get kilitli istemci ister (True); MUTASYON kilitli=False -> test yakalar", _kilitli_arg == [True] and _ka2 == [False])
+k("I1 pilot-get: yalniz GET gider (yazma 0), cikti: iki ilan + bolumler + fark + istek sayisi",
+  ps.log and all(m == "GET" for m, _, _ in ps.log) and {"dijital", "fiziksel", "bolumler", "fark", "istek_sayisi"} <= set(pg) and pg["istek_sayisi"] == len(ps.log))
+k("I2 fark: listing_type dijital/fiziksel farki bulunur, ozdes alanlar (when_made) yok, uzun deger ozetlenir",
+  pg["fark"].get("listing_type") == ["download", "physical"] and "when_made" not in pg["fark"] and D.fark({"a": "x" * 200}, {"a": "y"})["a"][0].startswith("<str uzunluk 200"))
+a_ro = D.Kilitli(Depo()); a_ro.pace = 0
+k("I3 pilot-get istemcisi kilitli: yazma denemesi YASAK (lid / olustur izni yok)", calisir(lambda: a_ro._izin("POST", "/shops/55/listings")).startswith("DUR")
+  and calisir(lambda: a_ro._izin("PUT", f"/shops/55/listings/{D.PILOT_DIJ}/properties/1")).startswith("DUR"))
+with tempfile.TemporaryDirectory() as t:
+    ok_ = Path(t) / "a.json"; ok_.write_text(json.dumps({"when_made": "made_to_order", "extra": {"readiness_state_id": 5}}))
+    kot = Path(t) / "b.json"; kot.write_text(json.dumps({"state": "active"}))
+    k("I4 --ayar: bilinen anahtar gecer, bilinmeyen (state) DUR, extra icinde izinsiz alan govde()'de DUR",
+      D.ayar_oku(str(ok_))["extra"] == {"readiness_state_id": 5} and calisir(lambda: D.ayar_oku(str(kot))).startswith("DUR")
+      and calisir(lambda: D.govde({"taxonomy_id": 1, "tags": ["a"], "images": []}, 1, dict(D.AYAR_VARSAYILAN, extra={"state": "active"}), False, "t", "d")).startswith("DUR"))
+
+# ------------------------------------------------------------------ J inceleme duzeltmeleri (Faz 2, 1. tur)
+with tempfile.TemporaryDirectory() as t:
+    def ay(d):
+        f = Path(t) / "x.json"; f.write_text(json.dumps(d)); return calisir(lambda: D.ayar_oku(str(f)))
+    k("J1 --ayar degerleri: type=physical / price / who_made / when_made / quantity / extra tipi DUR; gecerli ayar gecer",
+      all(ay(x).startswith("DUR") for x in ({"type": "physical"}, {"price": "1.00"}, {"who_made": "someone_else"}, {"when_made": "1990s"},
+                                             {"quantity": 0}, {"quantity": 1000}, {"extra": []}))
+      and ay({"when_made": "2020_2026", "quantity": 5}) == "gecti")
+s_t = Sunucu(draft_baslik=D.baslik("Aquarius", "Aquarius")[0]); a_t = api_kur(s_t); a_t.remaining = 500
+r_t = calisir(lambda: D.tek(a_t, "55", "4570110121", dict(D.AYAR_VARSAYILAN), False))
+k("J2 ayni baslikli taslak varsa DUR, yazma yok (FAIL ornegi; PASS ornegi E1)", r_t.startswith("DUR") and "ayni baslikli taslak" in r_t and not any(m != "GET" for m, _, _ in s_t.log), r_t)
+s_y = Sunucu(gorsel_500=True); a_y = api_kur(s_y); a_y.remaining = 500
+kay = []
+r_y = calisir(lambda: D.tek(a_y, "55", "4570110121", dict(D.AYAR_VARSAYILAN), False, kayit=lambda f, l: kay.append((f, l))))
+k("J3 yarim kalan taslak: gorsel 500 -> DUR ama taslak id kayit() ile ONCEDEN kaydedildi", r_y.startswith("DUR") and kay == [("4570110121", "999")], f"{r_y[:50]} {kay}")
+k("J4 gorsel yukleme 5xx'te yeniden GONDERILMEZ (tekrar=1): tek POST /images",
+  sum(1 for m, p, _ in s_y.log if m == "POST" and p.endswith("/listings/999/images")) == 1)
+k("J5 CDN: yalniz https *.etsystatic.com; baska konak / http DUR",
+  D.cdn("https://i.etsystatic.com/1/r/a.jpg").endswith("a.jpg") and all(calisir(lambda u=u: D.cdn(u)).startswith("DUR") for u in
+     ("http://i.etsystatic.com/a.jpg", "https://evil.example.com/a.jpg", "https://etsystatic.com.evil.io/a.jpg", "https://i.etsystatic.com@evil.io/a.jpg")))
+k("J6 tahmin: fizikselin 14 gorseli tahmine girer (>10)", D.istek_tahmini(False, True, 8, 14)["toplam"] == 31)
+srcD = src
+k("J7 --sonuc / durum: main() hata yolunda sonuc.json yazilir (hata + yarim taslak id) [kaynak denetimi]",
+  "finally:" in srcD and "hata=hata" in srcD and "kayit=yaz_durum" in srcD)
 
 print(f"\n{sum(sonuc)}/{len(sonuc)} PASS")
 sys.exit(0 if all(sonuc) else 1)
