@@ -15,6 +15,8 @@ Ortam (yalniz salt okuma / yazim): ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_I
 import argparse
 import csv
 import hashlib
+import html
+import time
 import json
 import os
 import re
@@ -144,6 +146,7 @@ class Kilitli(Etsy):
     lid = None
     olustur_izni = False
     etkinlestir_id = None
+    etkinlestir_ids = frozenset()      # etkinlestir-hepsi: geri okumasi temiz cikan taslak idleri (tek tek eklenir)
 
     def _izin(self, method, path, data=None, json_body=None):
         m = str(method).upper()
@@ -158,11 +161,12 @@ class Kilitli(Etsy):
             ok = (m == "POST" and re.fullmatch(rf"/shops/\d+/listings/{lid}/(images|videos)", yol)) \
                 or (m == "POST" and re.fullmatch(rf"/shops/\d+/listings/{lid}/personalization\?supports_multiple_personalization_questions=true", yol)) \
                 or (m == "PUT" and re.fullmatch(rf"/shops/\d+/listings/{lid}/properties/\d+", yol))
-        if not ok and m == "PATCH" and lid and re.fullmatch(rf"/shops/\d+/listings/{lid}", yol):
+        if not ok and m == "PATCH" and lid and lid not in (PILOT_FIZ, PILOT_DIJ) and re.fullmatch(rf"/shops/\d+/listings/{lid}", yol):
             ok = (json_body or data) == {"state": "inactive"}                                   # acil durum
             if (json_body or data) == {"state": "active"}:
-                ok = bool(self.etkinlestir_id) and str(self.etkinlestir_id) == lid \
-                    and os.environ.get("DIJITAL77_ETKINLESTIR_ONAY") == lid
+                izinli = (bool(self.etkinlestir_id) and str(self.etkinlestir_id) == lid and os.environ.get("DIJITAL77_ETKINLESTIR_ONAY") == lid) \
+                    or (lid in self.etkinlestir_ids and os.environ.get("DIJITAL77_YAYIN_ONAY") == "DIJITAL77_YAYIN")
+                ok = izinli
         if not ok:
             raise SystemExit(f"YASAK yazma: {m} {yol}")
 
@@ -292,6 +296,79 @@ def taslak_var(api, shop, t):
         off += 100
 
 
+DURUMLAR = ("draft", "active", "inactive", "expired", "sold_out")
+
+
+def mevcut_basliklar(api, shop):
+    """{baslik: durum}: magazadaki TUM durumlardaki (taslak, yayinda, pasif, suresi dolmus, tukenmis) ilan basliklari (cift ilan korumasi).
+    Sayfa 100 + offset; her durumda okunan ilan sayisi yanittaki `count`'a ESIT olmali (kesik okuma = DUR; CLAUDE.md 7 Kas olcumu:
+    Etsy bazi uclarda sayfayi keser) ve `count` yoksa DUR."""
+    out = {}
+    for st in DURUMLAR:
+        off, okunan, toplam = 0, 0, None
+        while True:
+            j = api.get(f"/shops/{shop}/listings", params={"state": st, "limit": 100, "offset": off}) or {}
+            r = j.get("results") or []
+            if toplam is None:
+                toplam = j.get("count")
+                if not isinstance(toplam, int):
+                    raise SystemExit(f"DUR: {st} listesi yanitinda count yok; kesik okuma kontrol edilemez")
+            for x in r:
+                out.setdefault(x.get("title"), st)
+            okunan += len(r)
+            if len(r) < 100:        # son (kisa / bos) sayfa; count'tan FAZLA ya da AZ okunursa asagida DUR
+                break
+            off += len(r)
+        if okunan != toplam:
+            raise SystemExit(f"DUR: {st} listesi kesik okundu: {okunan} / count {toplam}")
+    return out
+
+
+class DurumDeposu:
+    """fiziksel_id -> taslak_id (yarim dahil) ve .tamam.json (geri okumasi temiz). Onceki kosularin dosyalari (Drive TEMP/DIJITAL77_FAZ2
+    altindan inen durum*.json) birlestirilir; yeni kayitlar yalniz bu kosunun dosyasina yazilir."""
+    def __init__(self, yol, onceki=None):
+        self.yol = Path(yol)
+        self.tamam_yol = Path(str(yol).replace(".json", "") + ".tamam.json")
+        self.bitti, self.tamam_ = {}, {}
+        if onceki and Path(onceki).is_dir():
+            for f in sorted(Path(onceki).rglob("durum*.json")):
+                try:
+                    d = json.loads(f.read_text(encoding="utf-8"))
+                except ValueError:
+                    raise SystemExit(f"DUR: onceki durum dosyasi okunamadi: {f.name}")
+                if not isinstance(d, dict) or not all(isinstance(v, str) for v in d.values()):
+                    raise SystemExit(f"DUR: onceki durum dosyasi bicimi gecersiz: {f.name}")
+                hedef_ = self.tamam_ if f.name.endswith(".tamam.json") else self.bitti
+                for fid_, lid_ in d.items():
+                    if hedef_.get(fid_) not in (None, lid_):
+                        raise SystemExit(f"DUR: {fid_} icin onceki durum dosyalarinda farkli taslak id'leri ({hedef_[fid_]} / {lid_}); cift taslak olabilir")
+                hedef_.update(d)
+        for f, hedef in ((self.yol, self.bitti), (self.tamam_yol, self.tamam_)):
+            if f.exists():
+                hedef.update(json.loads(f.read_text(encoding="utf-8")))
+
+    def _yaz(self, yol, d):
+        yol.parent.mkdir(parents=True, exist_ok=True)
+        yol.write_text(json.dumps(d, indent=1), encoding="utf-8")
+
+    def yarim(self, fid, lid):
+        if self.bitti.get(fid) not in (None, lid):
+            raise SystemExit(f"DUR: {fid} icin durumda baska taslak id var ({self.bitti[fid]} != {lid}); cift taslak olabilir")
+        self.bitti[fid] = lid
+        self._yaz(self.yol, {k: v for k, v in self.bitti.items()})
+
+    def yarim_liste(self):
+        """Durumda olup TAMAM olmayan (yarim kalmis) fiziksel idler."""
+        return sorted(f for f in self.bitti if f not in self.tamam_)
+
+    def tamam(self, fid, lid):
+        if self.bitti.get(fid) not in (None, lid):
+            raise SystemExit(f"DUR: {fid} icin durumda baska taslak id var ({self.bitti[fid]} != {lid})")
+        self.bitti[fid] = lid; self.tamam_[fid] = lid
+        self._yaz(self.yol, self.bitti); self._yaz(self.tamam_yol, self.tamam_)
+
+
 def kisisel_esit(j, beklenen):
     """GET personalization yaniti beklenen sorularla (metin, tur, required, max, instructions, secenek etiketleri, SIRA) ayni mi."""
     if not (isinstance(j, dict) and isinstance(j.get("personalization_questions"), list)):
@@ -312,7 +389,33 @@ def kisisel_say(j):
     return -1
 
 
-def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None):  # pragma: no cover - ag gerekir; sahte Etsy ile test_dijital77.py kosar
+def ws(t):
+    return re.sub(r"\s+", " ", str(t or "")).strip()
+
+
+def geri_okuma(api, lid, fiz, bolum_id, t, ayar, video_n, aciklama_metni):
+    """Taslagin canli geri okuma kontrolu (yazimdan sonra ve yayina almadan once): {kontrol: bool}."""
+    L = api.get(f"/listings/{lid}", params={"includes": "images,videos"})
+    Kj = api.get(f"/listings/{lid}/personalization")
+    Lk = kisisel_say(Kj)
+    fiyat = (L.get("price") or {})
+    with artwork_kabul():
+        artwork_var = beyan_var(L.get("description"), "en")
+    kontrol = dict(state_draft=L.get("state") == "draft", baslik=L.get("title") == t, etiket=set(L.get("tags") or []) == set(fiz["tags"]) and len(L.get("tags") or []) == 13,
+                   tur_download=(L.get("listing_type") or L.get("type")) == "download", when_made=L.get("when_made") == ayar["when_made"],
+                   taxonomy=L.get("taxonomy_id") == fiz["taxonomy_id"],
+                   who_made=L.get("who_made") == "i_did", is_supply=L.get("is_supply") is False,
+                   auto_renew=bool(L.get("should_auto_renew")), bolum=L.get("shop_section_id") == bolum_id,
+                   fiyat=abs(float(fiyat.get("amount") or 0) / max(int(fiyat.get("divisor") or 1), 1) - float(FIYAT)) < 0.005,
+                   gorsel_sayisi=len(L.get("images") or []) == len(fiz["images"]), video_sayisi=len(L.get("videos") or []) == video_n,
+                   kisisel_5=Lk == 5, kisisel_icerik=kisisel_esit(Kj, kisisel_sorular()),
+                   pilot_alanlari=(L.get("quantity") == ayar["quantity"] and L.get("return_policy_id") == (ayar.get("extra") or {}).get("return_policy_id", L.get("return_policy_id"))
+                                   and not L.get("materials") and L.get("shipping_profile_id") is None and not L.get("production_partners")),
+                   aciklama_artwork_note=artwork_var, aciklama_esit=ws(html.unescape(L.get("description") or "")) == ws(aciklama_metni))
+    return kontrol
+
+
+def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None, mevcut=None, tamam=None):  # pragma: no cover - ag gerekir; sahte Etsy ile test_dijital77.py kosar
     satir = {r[0]: r for r in ciftler()}
     if fiz_id not in satir:
         raise SystemExit(f"DUR: {fiz_id} 77 listede yok")
@@ -329,7 +432,10 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None):  # pragma: no cover 
     bol = [x for x in (api.get(f"/shops/{shop}/sections") or {}).get("results") or [] if x.get("title") == BOLUM_AD]
     if len(bol) != 1:
         raise SystemExit(f"DUR: bolum '{BOLUM_AD}' {len(bol)} adet")
-    if taslak_var(api, shop, t):
+    if mevcut is not None:          # parti: tum durumlardaki basliklar (draft / active / inactive / ...) bir kez okunmus
+        if t in mevcut:
+            raise SystemExit(f"DUR: ayni baslikli ilan zaten var ({cift}, durum {mevcut[t]}); cift ilan acilmaz")
+    elif taslak_var(api, shop, t):
         raise SystemExit(f"DUR: ayni baslikli taslak zaten var ({cift}); cift ilan acilmaz")
     fiz["images"] = fiz.get("images") or []
     api.olustur_izni = True
@@ -360,27 +466,123 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None):  # pragma: no cover 
         if p.get("scale_id"):
             b_["scale_id"] = p["scale_id"]
         api.put(f"/shops/{shop}/listings/{lid}/properties/{p['property_id']}", b_)
-    L = api.get(f"/listings/{lid}", params={"includes": "images,videos"})
-    Kj = api.get(f"/listings/{lid}/personalization")
-    Lk = kisisel_say(Kj)
-    fiyat = (L.get("price") or {})
-    with artwork_kabul():
-        artwork_var = beyan_var(L.get("description"), "en")
-    kontrol = dict(state_draft=L.get("state") == "draft", baslik=L.get("title") == t, etiket=set(L.get("tags") or []) == set(fiz["tags"]) and len(L.get("tags") or []) == 13,
-                   tur_download=(L.get("listing_type") or L.get("type")) == "download", when_made=L.get("when_made") == ayar["when_made"],
-                   taxonomy=L.get("taxonomy_id") == fiz["taxonomy_id"],
-                   who_made=L.get("who_made") == "i_did", is_supply=L.get("is_supply") is False,
-                   auto_renew=bool(L.get("should_auto_renew")), bolum=L.get("shop_section_id") == bol[0]["shop_section_id"],
-                   fiyat=abs(float(fiyat.get("amount") or 0) / max(int(fiyat.get("divisor") or 1), 1) - float(FIYAT)) < 0.005,
-                   gorsel_sayisi=len(L.get("images") or []) == len(fiz["images"]), video_sayisi=len(L.get("videos") or []) == len(video),
-                   kisisel_5=Lk == 5, kisisel_icerik=kisisel_esit(Kj, kisisel_sorular()),
-                   pilot_alanlari=(L.get("quantity") == ayar["quantity"] and L.get("return_policy_id") == (ayar.get("extra") or {}).get("return_policy_id", L.get("return_policy_id"))
-                                   and not L.get("materials") and L.get("shipping_profile_id") is None and not L.get("production_partners")),
-                   aciklama_artwork_note=artwork_var)
+    kontrol = geri_okuma(api, lid, fiz, bol[0]["shop_section_id"], t, ayar, len(video), aciklama(a, b))
     if not all(kontrol.values()):
         raise SystemExit(f"DUR: geri okuma FAIL {[k for k, v in kontrol.items() if not v]} ilan {lid}")
+    if tamam:
+        tamam(fiz_id, lid)
     log(f"TAMAM {cift} -> taslak {lid} {kontrol}")
     return lid
+
+
+def yarim_dogrula(api, shop, ayar, depo):
+    """Durumda olup TAMAM kaydi olmayan taslaklar (Faz 2 `tek` kosusu tamam dosyasi yazmiyordu): SALT OKUMA (yalniz GET) geri okuma;
+    hepsi temiz ve canlida draft ise tamam'a alinir (Etsy'ye yazim yok). Biri temiz degilse DUR."""
+    yarim = depo.yarim_liste()
+    if not yarim:
+        return []
+    satir = {r[0]: r for r in ciftler()}
+    bol = [x for x in (api.get(f"/shops/{shop}/sections") or {}).get("results") or [] if x.get("title") == BOLUM_AD]
+    if len(bol) != 1:
+        raise SystemExit(f"DUR: bolum '{BOLUM_AD}' {len(bol)} adet")
+    for fid in yarim:
+        if fid not in satir:
+            raise SystemExit(f"DUR: durumdaki {fid} 77 listede yok")
+        lid = depo.bitti[fid]
+        _, cift, a, b = satir[fid]
+        fiz = api.get(f"/listings/{fid}", params={"includes": "images,videos"})
+        fiz["images"] = fiz.get("images") or []
+        kontrol = geri_okuma(api, lid, fiz, bol[0]["shop_section_id"], baslik(a, b)[0], ayar, len(fiz.get("videos") or []), aciklama(a, b))
+        if not all(kontrol.values()):
+            raise SystemExit(f"DUR: yarim taslak {lid} ({cift}) geri okuma FAIL {[k for k, v in kontrol.items() if not v]}; elle tamamlanmali")
+        depo.tamam(fid, lid)
+        log(f"YARIM DOGRULANDI: {cift} taslak {lid} geri okumasi temiz -> tamam (yazim yok)")
+    return yarim
+
+
+def parti(api, shop, ayar, gorsel_bagla, depo, grup=3, en_fazla=None, azami_dk=100):
+    """KALAN tum ciftler, 3'erli gruplar. Her grup oncesi kota kapisi (kalan >= 3 x tahmin + 10). Cift ilan: tum durumlarda ayni baslik varsa o
+    cift ATLANIR ve raporlanir. Ilk FAIL (SystemExit) partiyi durdurur. Donus: rapor dict."""
+    satirlar = ciftler()
+    yarim_dogrula(api, shop, ayar, depo)
+    yarim = depo.yarim_liste()
+    if yarim:
+        raise SystemExit(f"DUR: yarim kalmis taslak(lar) durum dosyasinda: {yarim}; once elle tamamlanmali / silinmeli (Merkez), cift ilan riski")
+    mevcut = mevcut_basliklar(api, shop)
+    t0 = time.monotonic()
+    rapor = dict(olusturulan=[], atlanan=[], toplam=len(satirlar), sure_doldu=False)
+    bekleyen = []
+    for fid, cift, a, b in satirlar:
+        t, _ = baslik(a, b)
+        if fid in depo.tamam_:
+            rapor["atlanan"].append((cift, "onceki kosuda tamam", depo.tamam_[fid]))
+        elif t in mevcut:
+            rapor["atlanan"].append((cift, f"ayni baslikli ilan var (durum {mevcut[t]})", depo.bitti.get(fid)))
+        else:
+            bekleyen.append((fid, cift, t))
+    log(f"PARTI: {len(satirlar)} cift | atlanan {len(rapor['atlanan'])} | islenecek {len(bekleyen)}")
+    if en_fazla is not None:
+        bekleyen = bekleyen[:en_fazla]
+    for g in range(0, len(bekleyen), grup):
+        if time.monotonic() - t0 > azami_dk * 60:        # kilit suresi (CLAUDE.md): temiz dur, kaldigi yerden yeni koşuyla devam
+            rapor["sure_doldu"] = True
+            log(f"PARTI: sure butcesi doldu ({azami_dk} dk); kalan {len(bekleyen) - g} cift sonraki kosuya")
+            break
+        parca = bekleyen[g:g + grup]
+        kota_kapisi(api, len(parca) * istek_tahmini(gorsel_bagla)["toplam"])
+        for fid, cift, t in parca:
+            lid = tek(api, shop, fid, ayar, gorsel_bagla, kayit=depo.yarim, mevcut=mevcut, tamam=depo.tamam)
+            mevcut[t] = "draft"
+            rapor["olusturulan"].append((cift, lid))
+            log(f"OLCUM: {cift} -> taslak {lid} | istek (kosu toplami) {api.calls} | kalan kota {api.remaining}")
+    return rapor
+
+
+def etkinlestir_hepsi(api, shop, ayar, depo, en_fazla=None):
+    """Durum dosyasinda TAMAM olan, canli okumada DRAFT olan ve geri okuma kontrolu temiz cikan dijital taslaklari yayina alir (pilotlar haric).
+    Ilk FAIL durdurur. Yayin: PATCH state=active, artwork_kabul baglami; sonra canli okuma state=active dogrulanir."""
+    satir = {r[0]: r for r in ciftler()}
+    yarim_dogrula(api, shop, ayar, depo)
+    yarim = depo.yarim_liste()
+    if yarim:
+        raise SystemExit(f"DUR: yarim kalmis taslak(lar) durum dosyasinda: {yarim}; yayina alinmaz")
+    bol = [x for x in (api.get(f"/shops/{shop}/sections") or {}).get("results") or [] if x.get("title") == BOLUM_AD]
+    if len(bol) != 1:
+        raise SystemExit(f"DUR: bolum '{BOLUM_AD}' {len(bol)} adet")
+    # SAYIM KAPISI (yayindan ONCE): her cift ya durum dosyasinda TAMAM ya da canlida zaten yayinda ayni baslikla olmali; eksik varsa DUR
+    mevcut = mevcut_basliklar(api, shop)
+    eksik = [c for f, c, a_, b_ in satir.values() if f not in depo.tamam_ and mevcut.get(baslik(a_, b_)[0]) != "active"]
+    if eksik:
+        raise SystemExit(f"DUR: yayin oncesi sayim kapisi: {len(eksik)} cift ne tamam ne yayinda: {eksik[:5]}")
+    onceden = any(mevcut.get(baslik(satir[f][2], satir[f][3])[0]) == "active" for f in depo.tamam_ if f in satir)
+    if not onceden and en_fazla != 1:
+        raise SystemExit("DUR: ilk yayin koşusu en_fazla=1 olmali (pilot: canli sayfa kontrolu icin once TEK ilan); yayinda tamam ilan yok")
+    rapor = dict(yayinda=[], atlanan=[])
+    for fid, lid in list(depo.tamam_.items()):
+        if en_fazla is not None and len(rapor["yayinda"]) >= en_fazla:
+            break
+        if lid in (PILOT_FIZ, PILOT_DIJ) or fid in (PILOT_FIZ, PILOT_DIJ) or fid not in satir:
+            rapor["atlanan"].append((fid, "pilot / listede yok")); continue
+        kota_kapisi(api, 8)      # olculen: fiz GET + listing GET + personalization GET + PATCH + yayin beyan kontrol GET + dogrulama GET = 6
+        _, cift, a, b = satir[fid]
+        t, _ = baslik(a, b)
+        fiz = api.get(f"/listings/{fid}", params={"includes": "images,videos"})
+        fiz["images"] = fiz.get("images") or []
+        kontrol = geri_okuma(api, lid, fiz, bol[0]["shop_section_id"], t, ayar, len(fiz.get("videos") or []), aciklama(a, b))
+        if not kontrol["state_draft"]:
+            rapor["atlanan"].append((cift, "canli okumada draft degil", lid)); continue       # zaten yayinda / baska durum: dokunulmaz
+        if not all(kontrol.values()):
+            raise SystemExit(f"DUR: yayin oncesi geri okuma FAIL {[k for k, v in kontrol.items() if not v]} ilan {lid} ({cift})")
+        api.etkinlestir_ids = api.etkinlestir_ids | {lid}
+        api.lid = lid
+        with artwork_kabul():
+            api.patch(f"/shops/{shop}/listings/{lid}", {"state": "active"})
+        st = (api.get(f"/listings/{lid}") or {}).get("state")
+        if st != "active":
+            raise SystemExit(f"DUR: yayin sonrasi canli okuma state {st!r} ilan {lid} ({cift})")
+        rapor["yayinda"].append((cift, lid))
+        log(f"YAYIN: {cift} -> {lid} active | istek (kosu toplami) {api.calls} | kalan kota {api.remaining}")
+    return rapor
 
 
 def main():
@@ -389,6 +591,10 @@ def main():
     ap.add_argument("--tek")
     ap.add_argument("--parti", action="store_true")
     ap.add_argument("--etkinlestir")
+    ap.add_argument("--etkinlestir-hepsi", action="store_true")
+    ap.add_argument("--en-fazla", type=int, help="parti / etkinlestir-hepsi: en fazla bu kadar ilan")
+    ap.add_argument("--azami-dk", type=int, default=100, help="parti: sure butcesi (dk); dolunca temiz durur")
+    ap.add_argument("--onceki", help="onceki kosularin durum*.json dosyalari (Drive TEMP/DIJITAL77_FAZ2 indirmesi)")
     ap.add_argument("--yaz", action="store_true", help="olmadan hicbir Etsy yazimi yapilmaz (kuru)")
     ap.add_argument("--gorsel-bagla", action="store_true", help="gorselleri fizikselin image_ids'i ile bagla (varsayilan: indir + yukle)")
     ap.add_argument("--ayar", help="AYAR_VARSAYILAN'i ezen JSON (pilot GET sonucuna gore)")
@@ -398,7 +604,7 @@ def main():
     a = ap.parse_args()
     if a.pilot_get:
         return pilot_get(os.environ.get("OUT", "dijital77_pilot_get.json"))
-    if not a.yaz or not (a.tek or a.parti or a.etkinlestir):
+    if not a.yaz or not (a.tek or a.parti or a.etkinlestir or a.etkinlestir_hepsi):
         print(json.dumps(kuru(a.cikti), ensure_ascii=False)); return
     ayar = ayar_oku(a.ayar)
     api, shop = kur_api()
@@ -413,28 +619,32 @@ def main():
             raise SystemExit("DUR: ilan canli okumada draft degil")
         with artwork_kabul():
             api.patch(f"/shops/{shop}/listings/{api.lid}", {"state": "active"}); return
-    durum = Path(a.durum)
-    bitti = json.loads(durum.read_text(encoding="utf-8")) if durum.exists() else {}
-    hedef = [a.tek] if a.tek else [r[0] for r in ciftler() if r[0] not in bitti][:3]
-    hata = None
-
-    def yaz_durum(fid, lid, tamam=False):
-        bitti[fid] = lid          # yalniz fiziksel_id -> taslak_id (yarim da kaydedilir)
-        durum.parent.mkdir(parents=True, exist_ok=True)
-        durum.write_text(json.dumps(bitti, indent=1), encoding="utf-8")
-
+    depo = DurumDeposu(a.durum, a.onceki)
+    hata, rapor = None, None
     try:
-        for fid in hedef:
-            yaz_durum(fid, tek(api, shop, fid, ayar, a.gorsel_bagla, kayit=yaz_durum), True)     # ilk FAIL SystemExit: parti durur
-            log(f"OLCUM: {fid} -> taslak {bitti[fid]} | gercek istek (kosu toplami) {api.calls} | kalan kota {api.remaining}")
+        if a.etkinlestir_hepsi:
+            if os.environ.get("DIJITAL77_YAYIN_ONAY") != "DIJITAL77_YAYIN":
+                raise SystemExit("DUR: etkinlestir-hepsi icin DIJITAL77_YAYIN_ONAY=DIJITAL77_YAYIN gerekli")
+            rapor = etkinlestir_hepsi(api, shop, ayar, depo, a.en_fazla)
+        elif a.parti:
+            rapor = parti(api, shop, ayar, a.gorsel_bagla, depo, en_fazla=a.en_fazla, azami_dk=a.azami_dk)
+        else:
+            yarim_dogrula(api, shop, ayar, depo)
+            if depo.yarim_liste():
+                raise SystemExit(f"DUR: yarim kalmis taslak(lar) durum dosyasinda: {depo.yarim_liste()}")
+            if a.tek in depo.tamam_:
+                raise SystemExit(f"DUR: {a.tek} onceki kosuda tamam (taslak {depo.tamam_[a.tek]}); cift ilan acilmaz")
+            lid = tek(api, shop, a.tek, ayar, a.gorsel_bagla, kayit=depo.yarim, tamam=depo.tamam, mevcut=mevcut_basliklar(api, shop))
+            rapor = dict(olusturulan=[(a.tek, lid)])
+            log(f"OLCUM: {a.tek} -> taslak {lid} | gercek istek (kosu toplami) {api.calls} | kalan kota {api.remaining}")
     except BaseException as e:      # noqa: BLE001  (SystemExit dahil: sonuc dosyasi hata ile de yazilir, sonra yeniden firlatilir)
         hata = f"{type(e).__name__}: {str(e)[:200]}"
         raise
     finally:
         if a.sonuc:
             Path(a.sonuc).parent.mkdir(parents=True, exist_ok=True)
-            Path(a.sonuc).write_text(json.dumps(dict(taslaklar=bitti, hata=hata, istek_sayisi_olculen=api.calls, kalan_kota=api.remaining,
-                                                     istek_tahmini=istek_tahmini(a.gorsel_bagla)["toplam"]), indent=1), encoding="utf-8")
+            Path(a.sonuc).write_text(json.dumps(dict(taslaklar=depo.bitti, tamam=depo.tamam_, rapor=rapor, hata=hata, istek_sayisi_olculen=api.calls,
+                                                     kalan_kota=api.remaining, istek_tahmini=istek_tahmini(a.gorsel_bagla)["toplam"]), indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
