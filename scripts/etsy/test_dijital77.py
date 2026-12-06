@@ -380,8 +380,9 @@ k("K4 kisisel_esit: pilot sorulari ile esit, metin degisince FARKLI", D.kisisel_
 # ------------------------------------------------------------------ M Faz 3: parti, cift ilan, etkinlestir-hepsi, durum deposu
 class CokSunucu(Sunucu):
     """Cok ilanli sahte Etsy: fiziksel id kumesi, durum basina baslik listesi, artan taslak id, PATCH state."""
-    def __init__(self, fids, durumlar=None, bozuk_ids=(), **kw):
+    def __init__(self, fids, durumlar=None, bozuk_ids=(), kesik=False, **kw):
         super().__init__(**kw)
+        self.kesik = kesik
         self.fids, self.durumlar, self.bozuk_ids = set(fids), durumlar or {}, set(bozuk_ids)
         self.L, self.sayac, self.olusturma, self.sorgulanan = {}, 998, 0, []
 
@@ -396,7 +397,10 @@ class CokSunucu(Sunucu):
             self.log.append((method, yol, None)); return r({"results": [{"property_id": 200, "value_ids": [1], "values": ["Unframed"]}]})
         if m == "GET" and yol.endswith("/listings") and params is not None and "state" in params:
             self.log.append((method, yol, None)); self.sorgulanan.append(params["state"])
-            return r({"results": [{"title": x} for x in self.durumlar.get(params["state"], [])]})
+            tum = [{"title": x} for x in self.durumlar.get(params["state"], [])]
+            off, lim = params.get("offset", 0), params.get("limit", 100)
+            sayfa = [] if (self.kesik and off > 0) else tum[off:off + (25 if self.kesik else lim)]      # kesik: yalniz ilk 25, sonrasi bos (Etsy kesme taklidi)
+            return r({"count": len(tum), "results": sayfa})
         if m == "POST" and re.fullmatch(r"/shops/\d+/listings", yol):
             self.log.append((method, yol, data))
             self.sayac += 1; self.olusturma += 1
@@ -510,11 +514,24 @@ apF = api_kur(csF); apF.remaining = 500
 rF = calisir(lambda: D.etkinlestir_hepsi(apF, "55", dict(D.AYAR_VARSAYILAN), depoF))
 k("M12 yayin oncesi geri okuma FAIL (2. ilan): DUR; 1. yayinda, 2.-4. ilan HIC yayina alinmaz", rF.startswith("DUR") and "geri okuma FAIL" in rF
   and sorted(v["state"] for v in csF.L.values()).count("active") == 1, rF[:90])
+_s0 = D.ciftler
+D.ciftler = lambda: [(D.PILOT_FIZ, "ARIES_TAURUS", "Aries", "Taurus")]       # pilot satiri listede olsa bile etkinlestir-hepsi dokunmaz
 dP = depo_yeni(); dP.tamam(D.PILOT_FIZ, D.PILOT_DIJ)
-csP = CokSunucu([x[0] for x in SATIRLAR])
+csP = CokSunucu([D.PILOT_FIZ], durumlar={"active": [D.baslik("Aries", "Taurus")[0]]})
 apP = api_kur(csP); apP.remaining = 500
 yP = D.etkinlestir_hepsi(apP, "55", dict(D.AYAR_VARSAYILAN), dP)
-k("M13 pilotlar etkinlestir-hepsi'de HARIC (atlanir, PATCH yok)", len(yP["atlanan"]) == 1 and not yP["yayinda"] and not any(x[0] == "PATCH" for x in csP.log))
+mP = mut3("pilot dislama (etkinlestir_hepsi)", "        if lid in (PILOT_FIZ, PILOT_DIJ) or fid in (PILOT_FIZ, PILOT_DIJ) or fid not in satir:", "        if fid not in satir:")
+mP.ciftler = D.ciftler
+csP2 = CokSunucu([D.PILOT_FIZ], durumlar={"active": [D.baslik("Aries", "Taurus")[0]]})
+apP2 = api_kur(csP2); apP2.remaining = 500
+try:
+    rP2 = calisir(lambda: mP.etkinlestir_hepsi(apP2, "55", dict(mP.AYAR_VARSAYILAN), dP))
+except AssertionError:
+    rP2 = "dokundu"
+D.ciftler = _s0
+k("M13 pilot etkinlestir-hepsi'de HARIC (atlanir; PATCH / ilan istegi yok); MUTASYON dislama kaldirilinca pilot ilana dokunulur",
+  len(yP["atlanan"]) == 1 and not yP["yayinda"] and not any(x[0] in ("PATCH",) or D.PILOT_DIJ in x[1] for x in csP.log)
+  and (rP2 == "dokundu" or any(D.PILOT_DIJ in x[1] or x[0] == "PATCH" for x in csP2.log)))
 os.environ.pop("DIJITAL77_YAYIN_ONAY")
 csO = CokSunucu([x[0] for x in SATIRLAR])
 _, _, depoO = parti_kos(csO)
@@ -544,6 +561,57 @@ with tempfile.TemporaryDirectory() as td:
     (td / "c").mkdir(); (td / "c/durum.json").write_text(json.dumps({"9": 5}))
     k("M17 durum deposu: onceki kosularin durum / tamam dosyalari birlestirilir", dd.bitti == {"1": "10", "2": "20", "3": "30"} and dd.tamam_ == {"1": "10", "3": "30"})
     k("M18 durum deposu: gecersiz bicimli onceki dosya DUR", calisir(lambda: D.DurumDeposu(td / "y/durum.json", td)).startswith("DUR"))
+# ------------------------------------------------------------------ N Faz 3 inceleme duzeltmeleri
+class SahteApi:
+    remaining = 500
+    def __init__(self, j): self.j = j
+    def get(self, path, params=None, ok404=False): return self.j
+
+
+kesik = CokSunucu([x[0] for x in SATIRLAR], kesik=True, durumlar={"active": [f"t{i}" for i in range(130)]})
+ak = api_kur(kesik); ak.remaining = 500
+k("N1 count'a esit olmayan (kesik) okuma DUR: 130 ilan, Etsy ilk 25'i verip keser", calisir(lambda: D.mevcut_basliklar(ak, "55")).startswith("DUR:DUR: active listesi kesik okundu"))
+mS = mut3("kesik okuma kapisi", "        if okunan != toplam:\n            raise SystemExit", "        if False:\n            raise SystemExit")
+ak2 = api_kur(CokSunucu([x[0] for x in SATIRLAR], kesik=True, durumlar={"active": [f"t{i}" for i in range(130)]})); ak2.remaining = 500
+k("N2 MUTASYON kesik okuma kapisi kaldirildi: 25 baslikla sessizce gecer (N1 yakalar)", len(mS.mevcut_basliklar(ak2, "55")) == 25)
+k("N3 count alani yoksa DUR", calisir(lambda: D.mevcut_basliklar(SahteApi({"results": []}), "55")).startswith("DUR:DUR:") )
+ap_ = api_kur(CokSunucu([x[0] for x in SATIRLAR], durumlar={"active": [f"t{i}" for i in range(130)]})); ap_.remaining = 500
+k("N4 sayfalama: 130 baslik 2 sayfada (100 + 30) eksiksiz okunur", len(D.mevcut_basliklar(ap_, "55")) == 130)
+dY = depo_yeni(); dY.yarim("4570110121", "777")
+k("N5 durumda YARIM taslak varsa parti ve etkinlestir-hepsi DUR; hicbir yazim yok",
+  all(calisir(lambda f=f: f(api_kur(CokSunucu([x[0] for x in SATIRLAR])), "55", dict(D.AYAR_VARSAYILAN), dY)).startswith("DUR:DUR: yarim") for f in (
+      lambda a_, s_, ay_, d_: D.parti(a_, s_, ay_, False, d_), D.etkinlestir_hepsi)))
+mY = mut3("yarim kontrolu", "    if yarim:\n        raise SystemExit(f\"DUR: yarim kalmis taslak(lar) durum dosyasinda: {yarim}; once", "    if False:\n        raise SystemExit(f\"DUR: yarim kalmis taslak(lar) durum dosyasinda: {yarim}; once")
+csY = CokSunucu([x[0] for x in SATIRLAR]); aY = api_kur(csY); aY.remaining = 500
+try:
+    mY.parti(aY, "55", dict(mY.AYAR_VARSAYILAN), False, dY)
+except SystemExit:
+    pass
+k("N6 MUTASYON yarim kontrolu kaldirildi: parti yarim durumla yine de yazar (N5 yakalar)", csY.olusturma >= 1)
+dC = depo_yeni(); dC.yarim("1", "10")
+k("N7 ayni fiziksel id icin baska taslak id'si: DUR (cift taslak izi kaybolmaz)", calisir(lambda: dC.yarim("1", "11")).startswith("DUR:DUR:") and dC.bitti["1"] == "10")
+cs8 = CokSunucu([x[0] for x in SATIRLAR]); r8, _, _ = parti_kos(cs8)
+cs9 = CokSunucu([x[0] for x in SATIRLAR]); a9 = api_kur(cs9); a9.remaining = 500
+r9 = D.parti(a9, "55", dict(D.AYAR_VARSAYILAN), False, depo_yeni(), en_fazla=2)
+k("N8 en_fazla=2: yalniz 2 ilan olusturulur", cs9.olusturma == 2 and len(r9["olusturulan"]) == 2)
+cs10 = CokSunucu([x[0] for x in SATIRLAR]); a10 = api_kur(cs10); a10.remaining = 500
+r10 = D.parti(a10, "55", dict(D.AYAR_VARSAYILAN), False, depo_yeni(), azami_dk=-1)
+k("N9 sure butcesi dolunca parti TEMIZ durur (sure_doldu), hicbir ilan yarim kalmaz", r10["sure_doldu"] and cs10.olusturma == 0)
+os.environ["DIJITAL77_YAYIN_ONAY"] = "DIJITAL77_YAYIN"
+csZ = CokSunucu([x[0] for x in SATIRLAR]); _, _, dZ = parti_kos(csZ)
+dZ.tamam_.pop("4570110124"); dZ.bitti.pop("4570110124")                    # 4. cift ne tamam ne yayinda
+aZ = api_kur(csZ); aZ.remaining = 500
+rZ = calisir(lambda: D.etkinlestir_hepsi(aZ, "55", dict(D.AYAR_VARSAYILAN), dZ))
+k("N10 yayin oncesi SAYIM KAPISI: bir cift ne tamam ne yayinda -> DUR, hicbir ilan yayina girmez", rZ.startswith("DUR:DUR: yayin oncesi sayim") and not any(x[0] == "PATCH" for x in csZ.log), rZ[:80])
+mZ = mut3("sayim kapisi", "    if eksik:\n        raise SystemExit(f\"DUR: yayin oncesi sayim", "    if False:\n        raise SystemExit(f\"DUR: yayin oncesi sayim")
+csZ2 = CokSunucu([x[0] for x in SATIRLAR]); _, _, dZ2 = parti_kos(csZ2); dZ2.tamam_.pop("4570110124"); dZ2.bitti.pop("4570110124")
+aZ2 = api_kur(csZ2); aZ2.remaining = 500; yZ2 = mZ.etkinlestir_hepsi(aZ2, "55", dict(mZ.AYAR_VARSAYILAN), dZ2)
+k("N11 MUTASYON sayim kapisi kaldirildi: eksik cift varken yayin yapilir (N10 yakalar)", len(yZ2["yayinda"]) == 3)
+csE1 = CokSunucu([x[0] for x in SATIRLAR]); _, _, dE1 = parti_kos(csE1); aE1 = api_kur(csE1); aE1.remaining = 500
+yE1 = D.etkinlestir_hepsi(aE1, "55", dict(D.AYAR_VARSAYILAN), dE1, en_fazla=1)
+k("N12 etkinlestir-hepsi en_fazla=1: tek PATCH (ilk yayin pilotu)", len(yE1["yayinda"]) == 1 and len([x for x in csE1.log if x[0] == "PATCH"]) == 1)
+k("N13 yayin kotasi: ilan basina tahmin 8 (olculen 6 + 2 pay)", "kota_kapisi(api, 8)" in src3)
+os.environ.pop("DIJITAL77_YAYIN_ONAY")
 D.ciftler = _ciftler0; E.time.sleep = _ts
 
 print(f"\n{sum(sonuc)}/{len(sonuc)} PASS")

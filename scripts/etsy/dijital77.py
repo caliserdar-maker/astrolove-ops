@@ -16,6 +16,7 @@ import argparse
 import csv
 import hashlib
 import html
+import time
 import json
 import os
 import re
@@ -300,17 +301,26 @@ DURUMLAR = ("draft", "active", "inactive", "expired", "sold_out")
 
 def mevcut_basliklar(api, shop):
     """{baslik: durum}: magazadaki TUM durumlardaki (taslak, yayinda, pasif, suresi dolmus, tukenmis) ilan basliklari (cift ilan korumasi).
-    Sayfa 100, offset. Her durum icin en az 1 istek."""
+    Sayfa 100 + offset; her durumda okunan ilan sayisi yanittaki `count`'a ESIT olmali (kesik okuma = DUR; CLAUDE.md 7 Kas olcumu:
+    Etsy bazi uclarda sayfayi keser) ve `count` yoksa DUR."""
     out = {}
     for st in DURUMLAR:
-        off = 0
+        off, okunan, toplam = 0, 0, None
         while True:
-            r = (api.get(f"/shops/{shop}/listings", params={"state": st, "limit": 100, "offset": off}) or {}).get("results") or []
+            j = api.get(f"/shops/{shop}/listings", params={"state": st, "limit": 100, "offset": off}) or {}
+            r = j.get("results") or []
+            if toplam is None:
+                toplam = j.get("count")
+                if not isinstance(toplam, int):
+                    raise SystemExit(f"DUR: {st} listesi yanitinda count yok; kesik okuma kontrol edilemez")
             for x in r:
                 out.setdefault(x.get("title"), st)
-            if len(r) < 100:
+            okunan += len(r)
+            if not r or okunan >= toplam:
                 break
-            off += 100
+            off += len(r)
+        if okunan != toplam:
+            raise SystemExit(f"DUR: {st} listesi kesik okundu: {okunan} / count {toplam}")
     return out
 
 
@@ -339,10 +349,18 @@ class DurumDeposu:
         yol.write_text(json.dumps(d, indent=1), encoding="utf-8")
 
     def yarim(self, fid, lid):
+        if self.bitti.get(fid) not in (None, lid):
+            raise SystemExit(f"DUR: {fid} icin durumda baska taslak id var ({self.bitti[fid]} != {lid}); cift taslak olabilir")
         self.bitti[fid] = lid
         self._yaz(self.yol, {k: v for k, v in self.bitti.items()})
 
+    def yarim_liste(self):
+        """Durumda olup TAMAM olmayan (yarim kalmis) fiziksel idler."""
+        return sorted(f for f in self.bitti if f not in self.tamam_)
+
     def tamam(self, fid, lid):
+        if self.bitti.get(fid) not in (None, lid):
+            raise SystemExit(f"DUR: {fid} icin durumda baska taslak id var ({self.bitti[fid]} != {lid})")
         self.bitti[fid] = lid; self.tamam_[fid] = lid
         self._yaz(self.yol, self.bitti); self._yaz(self.tamam_yol, self.tamam_)
 
@@ -453,12 +471,16 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None, mevcut=None, tamam=No
     return lid
 
 
-def parti(api, shop, ayar, gorsel_bagla, depo, grup=3):
+def parti(api, shop, ayar, gorsel_bagla, depo, grup=3, en_fazla=None, azami_dk=170):
     """KALAN tum ciftler, 3'erli gruplar. Her grup oncesi kota kapisi (kalan >= 3 x tahmin + 10). Cift ilan: tum durumlarda ayni baslik varsa o
     cift ATLANIR ve raporlanir. Ilk FAIL (SystemExit) partiyi durdurur. Donus: rapor dict."""
     satirlar = ciftler()
+    yarim = depo.yarim_liste()
+    if yarim:
+        raise SystemExit(f"DUR: yarim kalmis taslak(lar) durum dosyasinda: {yarim}; once elle tamamlanmali / silinmeli (Merkez), cift ilan riski")
     mevcut = mevcut_basliklar(api, shop)
-    rapor = dict(olusturulan=[], atlanan=[], toplam=len(satirlar))
+    t0 = time.monotonic()
+    rapor = dict(olusturulan=[], atlanan=[], toplam=len(satirlar), sure_doldu=False)
     bekleyen = []
     for fid, cift, a, b in satirlar:
         t, _ = baslik(a, b)
@@ -469,7 +491,13 @@ def parti(api, shop, ayar, gorsel_bagla, depo, grup=3):
         else:
             bekleyen.append((fid, cift, t))
     log(f"PARTI: {len(satirlar)} cift | atlanan {len(rapor['atlanan'])} | islenecek {len(bekleyen)}")
+    if en_fazla is not None:
+        bekleyen = bekleyen[:en_fazla]
     for g in range(0, len(bekleyen), grup):
+        if time.monotonic() - t0 > azami_dk * 60:        # kilit suresi (CLAUDE.md): temiz dur, kaldigi yerden yeni koşuyla devam
+            rapor["sure_doldu"] = True
+            log(f"PARTI: sure butcesi doldu ({azami_dk} dk); kalan {len(bekleyen) - g} cift sonraki kosuya")
+            break
         parca = bekleyen[g:g + grup]
         kota_kapisi(api, len(parca) * istek_tahmini(gorsel_bagla)["toplam"])
         for fid, cift, t in parca:
@@ -480,18 +508,28 @@ def parti(api, shop, ayar, gorsel_bagla, depo, grup=3):
     return rapor
 
 
-def etkinlestir_hepsi(api, shop, ayar, depo):
+def etkinlestir_hepsi(api, shop, ayar, depo, en_fazla=None):
     """Durum dosyasinda TAMAM olan, canli okumada DRAFT olan ve geri okuma kontrolu temiz cikan dijital taslaklari yayina alir (pilotlar haric).
     Ilk FAIL durdurur. Yayin: PATCH state=active, artwork_kabul baglami; sonra canli okuma state=active dogrulanir."""
     satir = {r[0]: r for r in ciftler()}
+    yarim = depo.yarim_liste()
+    if yarim:
+        raise SystemExit(f"DUR: yarim kalmis taslak(lar) durum dosyasinda: {yarim}; yayina alinmaz")
     bol = [x for x in (api.get(f"/shops/{shop}/sections") or {}).get("results") or [] if x.get("title") == BOLUM_AD]
     if len(bol) != 1:
         raise SystemExit(f"DUR: bolum '{BOLUM_AD}' {len(bol)} adet")
+    # SAYIM KAPISI (yayindan ONCE): her cift ya durum dosyasinda TAMAM ya da canlida zaten yayinda ayni baslikla olmali; eksik varsa DUR
+    mevcut = mevcut_basliklar(api, shop)
+    eksik = [c for f, c, a_, b_ in satir.values() if f not in depo.tamam_ and mevcut.get(baslik(a_, b_)[0]) != "active"]
+    if eksik:
+        raise SystemExit(f"DUR: yayin oncesi sayim kapisi: {len(eksik)} cift ne tamam ne yayinda: {eksik[:5]}")
     rapor = dict(yayinda=[], atlanan=[])
     for fid, lid in list(depo.tamam_.items()):
+        if en_fazla is not None and len(rapor["yayinda"]) >= en_fazla:
+            break
         if lid in (PILOT_FIZ, PILOT_DIJ) or fid in (PILOT_FIZ, PILOT_DIJ) or fid not in satir:
             rapor["atlanan"].append((fid, "pilot / listede yok")); continue
-        kota_kapisi(api, 5)
+        kota_kapisi(api, 8)      # olculen: fiz GET + listing GET + personalization GET + PATCH + yayin beyan kontrol GET + dogrulama GET = 6
         _, cift, a, b = satir[fid]
         t, _ = baslik(a, b)
         fiz = api.get(f"/listings/{fid}", params={"includes": "images,videos"})
@@ -520,6 +558,8 @@ def main():
     ap.add_argument("--parti", action="store_true")
     ap.add_argument("--etkinlestir")
     ap.add_argument("--etkinlestir-hepsi", action="store_true")
+    ap.add_argument("--en-fazla", type=int, help="parti / etkinlestir-hepsi: en fazla bu kadar ilan")
+    ap.add_argument("--azami-dk", type=int, default=170, help="parti: sure butcesi (dk); dolunca temiz durur")
     ap.add_argument("--onceki", help="onceki kosularin durum*.json dosyalari (Drive TEMP/DIJITAL77_FAZ2 indirmesi)")
     ap.add_argument("--yaz", action="store_true", help="olmadan hicbir Etsy yazimi yapilmaz (kuru)")
     ap.add_argument("--gorsel-bagla", action="store_true", help="gorselleri fizikselin image_ids'i ile bagla (varsayilan: indir + yukle)")
@@ -551,11 +591,15 @@ def main():
         if a.etkinlestir_hepsi:
             if os.environ.get("DIJITAL77_YAYIN_ONAY") != "DIJITAL77_YAYIN":
                 raise SystemExit("DUR: etkinlestir-hepsi icin DIJITAL77_YAYIN_ONAY=DIJITAL77_YAYIN gerekli")
-            rapor = etkinlestir_hepsi(api, shop, ayar, depo)
+            rapor = etkinlestir_hepsi(api, shop, ayar, depo, a.en_fazla)
         elif a.parti:
-            rapor = parti(api, shop, ayar, a.gorsel_bagla, depo)
+            rapor = parti(api, shop, ayar, a.gorsel_bagla, depo, en_fazla=a.en_fazla, azami_dk=a.azami_dk)
         else:
-            lid = tek(api, shop, a.tek, ayar, a.gorsel_bagla, kayit=depo.yarim, tamam=depo.tamam)
+            if depo.yarim_liste():
+                raise SystemExit(f"DUR: yarim kalmis taslak(lar) durum dosyasinda: {depo.yarim_liste()}")
+            if a.tek in depo.tamam_:
+                raise SystemExit(f"DUR: {a.tek} onceki kosuda tamam (taslak {depo.tamam_[a.tek]}); cift ilan acilmaz")
+            lid = tek(api, shop, a.tek, ayar, a.gorsel_bagla, kayit=depo.yarim, tamam=depo.tamam, mevcut=mevcut_basliklar(api, shop))
             rapor = dict(olusturulan=[(a.tek, lid)])
             log(f"OLCUM: {a.tek} -> taslak {lid} | gercek istek (kosu toplami) {api.calls} | kalan kota {api.remaining}")
     except BaseException as e:      # noqa: BLE001  (SystemExit dahil: sonuc dosyasi hata ile de yazilir, sonra yeniden firlatilir)

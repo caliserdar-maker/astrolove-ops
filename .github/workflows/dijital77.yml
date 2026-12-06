@@ -27,6 +27,10 @@ on:
         description: "mod=tek: --ayar JSON (yalniz dijital77.AYAR_VARSAYILAN anahtarlari; extra icinde yalniz EXTRA_IZIN)"
         required: false
         default: "{}"
+      en_fazla:
+        description: "parti / etkinlestir-hepsi: en fazla bu kadar ilan (bos = hepsi). Ilk yayin koşusu icin 1 onerilir"
+        required: false
+        default: ""
       confirm:
         description: "tek: DIJITAL77_TEK | parti: DIJITAL77_PARTI | etkinlestir-hepsi: DIJITAL77_YAYIN (tam olarak)"
         required: false
@@ -41,10 +45,12 @@ jobs:
       FIZ_ID: ${{ inputs.fiz_id }}
       AYAR_JSON: ${{ inputs.ayar_json }}
       CONFIRM: ${{ inputs.confirm }}
+      EN_FAZLA: ${{ inputs.en_fazla }}
     steps:
       - name: Girdi + onay kapisi
         run: |
           set -euo pipefail
+          [ -z "$EN_FAZLA" ] || printf '%s' "$EN_FAZLA" | grep -qE '^[0-9]{1,3}$' || { echo "::error::en_fazla yalniz rakam olmali. DUR."; exit 1; }
           case "$MOD" in
             pilot-get) ;;
             tek)
@@ -91,10 +97,12 @@ jobs:
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
           printf '%s' "$AYAR_JSON" > _work/ayar.json
           mkdir -p _prev
-          if rclone lsf "gdrive:ASTROLOVE/TEMP/DIJITAL77_FAZ2" >/dev/null 2>&1; then
+          if LSF=$(rclone lsf "gdrive:ASTROLOVE/TEMP/DIJITAL77_FAZ2" 2>&1); then
             rclone copy "gdrive:ASTROLOVE/TEMP/DIJITAL77_FAZ2" _prev --include "durum*.json" -q   # onceki kosularin durumu (cift ilan korumasi); hata = DUR
-          else
+          elif printf '%s' "$LSF" | grep -qiE "directory not found|not found"; then
             echo "Onceki durum klasoru yok (ilk kosu)"
+          else
+            echo "::error::Drive durum klasoru okunamadi (ilk kosu degil, hata). DUR."; exit 1
           fi
       - name: pilot-get (SALT OKUMA)
         if: ${{ inputs.mod == 'pilot-get' }}
@@ -129,7 +137,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "::warning::DIJITAL77 parti: kalan tum ciftler, 3'erli gruplar, taslak"
-          python3 scripts/etsy/dijital77.py --parti --yaz --ayar _work/ayar.json --durum _out/durum.json --onceki _prev --sonuc _out/sonuc.json 2>&1 \
+          python3 scripts/etsy/dijital77.py --parti --yaz ${EN_FAZLA:+--en-fazla "$EN_FAZLA"} --ayar _work/ayar.json --durum _out/durum.json --onceki _prev --sonuc _out/sonuc.json 2>&1 \
             | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
       - name: "etkinlestir-hepsi (ETSY'DE YAYINA ALIR)"
         if: ${{ inputs.mod == 'etkinlestir-hepsi' }}
@@ -142,7 +150,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "::warning::DIJITAL77 etkinlestir-hepsi: durum dosyasindaki TAMAM taslaklar yayina alinir"
-          python3 scripts/etsy/dijital77.py --etkinlestir-hepsi --yaz --ayar _work/ayar.json --durum _out/durum.json --onceki _prev --sonuc _out/sonuc.json 2>&1 \
+          python3 scripts/etsy/dijital77.py --etkinlestir-hepsi --yaz ${EN_FAZLA:+--en-fazla "$EN_FAZLA"} --ayar _work/ayar.json --durum _out/durum.json --onceki _prev --sonuc _out/sonuc.json 2>&1 \
             | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
       - name: Token geri yaz + sir taramasi + cikti Drive'a
         if: ${{ always() }}
