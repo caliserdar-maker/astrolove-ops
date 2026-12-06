@@ -383,6 +383,24 @@ def metin_yasak_kapisi(method, path, data=None, json_body=None, params=None, mod
 # SystemExit'i ilan bazinda yakalayip devam etse bile; cikis kodu 1, "::error::" satirinda ilan id'leri).
 AI_BEYAN = {"en": "We use AI tools to help create the artwork",
             "ru": "При создании изображений мы используем инструменты искусственного интеллекта"}   # beyan_marka_yaz.RU_BEYAN ile ayni
+# KARARLAR_20261206_97 (Serdar 6 Ara): dijital 77 ilanda semboller ELLE cizildi (altin kodla), AI yalniz mockup; aciklamada AI cumlesi YOK,
+# yerine ARTWORK NOTE cumlesi. Kapi ATLANMAZ. KAPSAM (bagimsiz inceleme 6 Ara, YUKSEK 2): ARTWORK NOTE yalniz artwork_kabul() baglami
+# icinde (dijital77.py, type=download taslagi) beyan sayilir; baglam disinda (poster78, YD, tum baska yazimlar) kapi ESKI davranista:
+# yalniz AI cumlesi. RU cumlesi verilmedi: RU kapisi DEGISMEDI (Faz 2 ceviri karari).
+ARTWORK_NOTE = {"en": "Every fusion symbol is an original AstroLoveArt design, drawn by hand. "
+                      "The room and frame photos are digital mockups for display."}
+_ARTWORK_KABUL = [0]
+
+
+class artwork_kabul:
+    """with artwork_kabul(): ... -> bu blokta EN aciklamada ARTWORK NOTE de beyan sayilir (yalniz dijital 77 yazicisi)."""
+    def __enter__(self):
+        _ARTWORK_KABUL[0] += 1
+
+    def __exit__(self, *a):
+        _ARTWORK_KABUL[0] -= 1
+
+
 _BEYAN_ILAN = re.compile(r"/shops/[^/]+/listings(?:/0*(\d+))?$")                    # updateListing / createDraftListing (kanonik yol)
 _BEYAN_CEVIRI = re.compile(r"/listings/0*(\d+)/translations/([a-z]{2,3})(?:[-_][a-z0-9]{2,4})?$")   # rus / zh-hant da yakalanir (tanimsiz dil FAIL)
 BEYAN_HATA = []          # [(ilan, dil, neden)] bu surecte beyan kapisina takilan yazimlar
@@ -398,8 +416,12 @@ def _beyan_norm(t):
 
 def beyan_var(metin, dil):
     """Son aciklama metninde o dilin beyan cumlesi var mi (bosluk / satir sonu ve HTML varligi normalize)."""
+    n = _beyan_norm(metin)
     c = AI_BEYAN.get(dil)
-    return bool(c) and _beyan_norm(c) in _beyan_norm(metin)
+    if c and _beyan_norm(c) in n:
+        return True
+    a = ARTWORK_NOTE.get(dil)
+    return bool(a) and _ARTWORK_KABUL[0] > 0 and _beyan_norm(a) in n
 
 
 def _beyan_aciklamalar(g, alan="description"):
@@ -849,7 +871,7 @@ class Etsy:
                 continue
             raise SystemExit(f"HATA: POST(file) {path} -> {r.status_code}: {r.text[:300]}")
 
-    def _call(self, method, path, params=None, data=None, ok404=False, json_body=None):
+    def _call(self, method, path, params=None, data=None, ok404=False, json_body=None, tek=False):
         if str(method).upper() not in ("GET", "HEAD", "OPTIONS"):   # B6 (Serdar 3 Kas): HTML varliklari yazmadan once cozulur
             data, json_body = html_coz(data), html_coz(json_body)
         ru_yazim_kapisi(method, path, data, json_body)
@@ -881,14 +903,14 @@ class Etsy:
                     wait = float(r.headers.get("retry-after") or 0)
                 except ValueError:
                     wait = 0
-                if 0 < wait <= 60 and attempt < 2:
+                if 0 < wait <= 60 and attempt < 2 and not tek:
                     time.sleep(wait + 0.5)
                     attempt += 1
                     continue
                 raise SystemExit(
                     f"HATA: 429 kota. retry-after={r.headers.get('retry-after')}"
                 )
-            if r.status_code >= 500 and attempt < 2:
+            if r.status_code >= 500 and attempt < 2 and not tek:   # tek=True: createDraftListing 5xx'te yeniden GONDERILMEZ (cift taslak)
                 time.sleep(2 * (attempt + 1))
                 attempt += 1
                 continue
