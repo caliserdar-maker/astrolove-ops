@@ -423,6 +423,9 @@ class CokSunucu(Sunucu):
             self.log.append((method, yol, data)); self.L[mp.group(1)]["state"] = (data or {}).get("state"); return r({})
         if m in ("POST", "PUT") and re.search(r"/listings/(\d+)/(images|videos|personalization|properties/\d+)", yol):
             self.log.append((method, yol, data)); return r({}, 201)
+        if m == "GET" and re.fullmatch(r"/listings/(\d+)(/personalization)?", yol) and re.fullmatch(r"/listings/(\d+)(/personalization)?", yol).group(1) not in self.L \
+                and re.fullmatch(r"/listings/(\d+)(/personalization)?", yol).group(1) not in self.fids and "999" not in yol:
+            self.log.append((method, yol, None)); return r({"error": "yok"}, 404)
         return super().istek(method, url, params=params, data=data, json=json, headers=headers, timeout=timeout, files=files)
 
 
@@ -588,16 +591,26 @@ k("N3 count alani yoksa DUR", calisir(lambda: D.mevcut_basliklar(SahteApi({"resu
 ap_ = api_kur(CokSunucu([x[0] for x in SATIRLAR], durumlar={"active": [f"t{i}" for i in range(130)]})); ap_.remaining = 500
 k("N4 sayfalama: 130 baslik 2 sayfada (100 + 30) eksiksiz okunur", len(D.mevcut_basliklar(ap_, "55")) == 130)
 dY = depo_yeni(); dY.yarim("4570110121", "777")
-k("N5 durumda YARIM taslak varsa parti ve etkinlestir-hepsi DUR; hicbir yazim yok",
-  all(calisir(lambda f=f: f(api_kur(CokSunucu([x[0] for x in SATIRLAR])), "55", dict(D.AYAR_VARSAYILAN), dY)).startswith("DUR:DUR: yarim") for f in (
-      lambda a_, s_, ay_, d_: D.parti(a_, s_, ay_, False, d_), D.etkinlestir_hepsi)))
-mY = mut3("yarim kontrolu", "    if yarim:\n        raise SystemExit(f\"DUR: yarim kalmis taslak(lar) durum dosyasinda: {yarim}; once", "    if False:\n        raise SystemExit(f\"DUR: yarim kalmis taslak(lar) durum dosyasinda: {yarim}; once")
-csY = CokSunucu([x[0] for x in SATIRLAR]); aY = api_kur(csY); aY.remaining = 500
-try:
-    mY.parti(aY, "55", dict(mY.AYAR_VARSAYILAN), False, dY)
-except SystemExit:
-    pass
-k("N6 MUTASYON yarim kontrolu kaldirildi: parti yarim durumla yine de yazar (N5 yakalar)", csY.olusturma >= 1)
+csN5 = CokSunucu([x[0] for x in SATIRLAR])
+k("N5 durumda DOGRULANAMAYAN yarim taslak (canlida yok) varsa parti ve etkinlestir-hepsi DUR; hicbir yazim yok",
+  all(calisir(lambda f=f: f(api_kur(csN5), "55", dict(D.AYAR_VARSAYILAN), dY)).startswith("DUR:") for f in (
+      lambda a_, s_, ay_, d_: D.parti(a_, s_, ay_, False, d_), D.etkinlestir_hepsi))
+  and not any(x[0] != "GET" for x in csN5.log))
+# N6: yarim DOGRULAMA (Faz 2 biciminde durum: tamam kaydi yok, taslak canlida temiz) -> tamam'a alinir, tekrar ACILMAZ, yazim yok
+csL = CokSunucu([x[0] for x in SATIRLAR])
+dL0 = depo_yeni(); aL0 = api_kur(csL); aL0.remaining = 500
+lid_l = D.tek(aL0, "55", "4570110122", dict(D.AYAR_VARSAYILAN), False, kayit=dL0.yarim)           # tamam callback VERILMEZ (Faz 2 davranisi)
+dL = depo_yeni(); dL.yarim("4570110122", lid_l)
+n_yaz0 = sum(1 for x in csL.log if x[0] != "GET")
+rL, _, _ = parti_kos(csL, dL)
+k("N6 Faz 2 biciminde durum (tamam kaydi yok, taslak temiz): salt okuma dogrulanir -> tamam; ayni cift TEKRAR acilmaz, kalan 3 cift islenir",
+  "4570110122" in dL.tamam_ and csL.olusturma == 4 and len(rL["olusturulan"]) == 3 and dL.yarim_liste() == [])
+csL2 = CokSunucu([x[0] for x in SATIRLAR]); dL2 = depo_yeni(); aL2 = api_kur(csL2); aL2.remaining = 500
+lid2 = D.tek(aL2, "55", "4570110122", dict(D.AYAR_VARSAYILAN), False, kayit=dL2.yarim); csL2.bozuk_ids = {lid2}
+dLb = depo_yeni(); dLb.yarim("4570110122", lid2); n0 = sum(1 for x in csL2.log if x[0] != "GET")
+rLb = calisir(lambda: parti_kos(csL2, dLb))
+k("N6b yarim taslagin geri okumasi temiz degilse DUR; yeni yazim yok", rLb.startswith("DUR:DUR: yarim taslak") and sum(1 for x in csL2.log if x[0] != "GET") == n0, rLb[:70])
+
 dC = depo_yeni(); dC.yarim("1", "10")
 k("N7 ayni fiziksel id icin baska taslak id'si: DUR (cift taslak izi kaybolmaz)", calisir(lambda: dC.yarim("1", "11")).startswith("DUR:DUR:") and dC.bitti["1"] == "10")
 cs8 = CokSunucu([x[0] for x in SATIRLAR]); r8, _, _ = parti_kos(cs8)

@@ -475,10 +475,36 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None, mevcut=None, tamam=No
     return lid
 
 
+def yarim_dogrula(api, shop, ayar, depo):
+    """Durumda olup TAMAM kaydi olmayan taslaklar (Faz 2 `tek` kosusu tamam dosyasi yazmiyordu): SALT OKUMA (yalniz GET) geri okuma;
+    hepsi temiz ve canlida draft ise tamam'a alinir (Etsy'ye yazim yok). Biri temiz degilse DUR."""
+    yarim = depo.yarim_liste()
+    if not yarim:
+        return []
+    satir = {r[0]: r for r in ciftler()}
+    bol = [x for x in (api.get(f"/shops/{shop}/sections") or {}).get("results") or [] if x.get("title") == BOLUM_AD]
+    if len(bol) != 1:
+        raise SystemExit(f"DUR: bolum '{BOLUM_AD}' {len(bol)} adet")
+    for fid in yarim:
+        if fid not in satir:
+            raise SystemExit(f"DUR: durumdaki {fid} 77 listede yok")
+        lid = depo.bitti[fid]
+        _, cift, a, b = satir[fid]
+        fiz = api.get(f"/listings/{fid}", params={"includes": "images,videos"})
+        fiz["images"] = fiz.get("images") or []
+        kontrol = geri_okuma(api, lid, fiz, bol[0]["shop_section_id"], baslik(a, b)[0], ayar, len(fiz.get("videos") or []), aciklama(a, b))
+        if not all(kontrol.values()):
+            raise SystemExit(f"DUR: yarim taslak {lid} ({cift}) geri okuma FAIL {[k for k, v in kontrol.items() if not v]}; elle tamamlanmali")
+        depo.tamam(fid, lid)
+        log(f"YARIM DOGRULANDI: {cift} taslak {lid} geri okumasi temiz -> tamam (yazim yok)")
+    return yarim
+
+
 def parti(api, shop, ayar, gorsel_bagla, depo, grup=3, en_fazla=None, azami_dk=100):
     """KALAN tum ciftler, 3'erli gruplar. Her grup oncesi kota kapisi (kalan >= 3 x tahmin + 10). Cift ilan: tum durumlarda ayni baslik varsa o
     cift ATLANIR ve raporlanir. Ilk FAIL (SystemExit) partiyi durdurur. Donus: rapor dict."""
     satirlar = ciftler()
+    yarim_dogrula(api, shop, ayar, depo)
     yarim = depo.yarim_liste()
     if yarim:
         raise SystemExit(f"DUR: yarim kalmis taslak(lar) durum dosyasinda: {yarim}; once elle tamamlanmali / silinmeli (Merkez), cift ilan riski")
@@ -516,6 +542,7 @@ def etkinlestir_hepsi(api, shop, ayar, depo, en_fazla=None):
     """Durum dosyasinda TAMAM olan, canli okumada DRAFT olan ve geri okuma kontrolu temiz cikan dijital taslaklari yayina alir (pilotlar haric).
     Ilk FAIL durdurur. Yayin: PATCH state=active, artwork_kabul baglami; sonra canli okuma state=active dogrulanir."""
     satir = {r[0]: r for r in ciftler()}
+    yarim_dogrula(api, shop, ayar, depo)
     yarim = depo.yarim_liste()
     if yarim:
         raise SystemExit(f"DUR: yarim kalmis taslak(lar) durum dosyasinda: {yarim}; yayina alinmaz")
@@ -602,6 +629,7 @@ def main():
         elif a.parti:
             rapor = parti(api, shop, ayar, a.gorsel_bagla, depo, en_fazla=a.en_fazla, azami_dk=a.azami_dk)
         else:
+            yarim_dogrula(api, shop, ayar, depo)
             if depo.yarim_liste():
                 raise SystemExit(f"DUR: yarim kalmis taslak(lar) durum dosyasinda: {depo.yarim_liste()}")
             if a.tek in depo.tamam_:
