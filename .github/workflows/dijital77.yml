@@ -1,0 +1,131 @@
+name: dijital77
+# DIJITAL 77 ILAN FAZ 2 (Serdar onayi 6 Ara 2026, KARARLAR_20261206_122). Iki mod, baska yok:
+#   pilot-get : SALT OKUMA. Pilot dijital 4633685425 + fiziksel 4570140539 tum alanlar (Etsy'ye yalniz GET).
+#   tek       : TEK dijital TASLAK (fiz_id'in kopyasi): createDraftListing (state draft) + gorsel / video / kisisellestirme / nitelik.
+#               Etkinlestirme YOK, parti YOK, ceviri YOK, canli ilana yazim YOK (betikte kilit izin listesi; test_dijital77.py).
+# Parti ve etkinlestir modlari bu dosyada BULUNMAZ (ayri onay + ayri is akisi). Emsal: ayar77-yaz.yml (onay kapisi, kilit, rclone, token geri yazim),
+# by78-denetim.yml (salt okur kapi). Cikti yalniz ilan meta verisi (ilan verisi herkese aciktir; musteri verisi yok): JSON artifact + log ozeti
+# + Drive TEMP/DIJITAL77_FAZ2/. Kota: kalan >= tahmini istek + 10, taban 10 (dijital77.kota_kapisi + etsy_common sert taban).
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "pilot-get (salt okuma) | tek (1 taslak yazar)"
+        required: true
+        type: choice
+        options: [pilot-get, tek]
+        default: pilot-get
+      fiz_id:
+        description: "mod=tek: kopyalanacak FIZIKSEL poster ilan id (yalniz rakam; pod78_ids.csv)"
+        required: false
+        default: ""
+      ayar_json:
+        description: "mod=tek: --ayar JSON (yalniz dijital77.AYAR_VARSAYILAN anahtarlari; extra icinde yalniz EXTRA_IZIN)"
+        required: false
+        default: "{}"
+      confirm:
+        description: "mod=tek icin tam olarak: DIJITAL77_TEK"
+        required: false
+        default: ""
+
+jobs:
+  dijital77:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180     # kilit_bekle en fazla 120 dk + kosu
+    env:
+      MOD: ${{ inputs.mod }}
+      FIZ_ID: ${{ inputs.fiz_id }}
+      AYAR_JSON: ${{ inputs.ayar_json }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - name: Girdi + onay kapisi
+        run: |
+          set -euo pipefail
+          case "$MOD" in
+            pilot-get) ;;
+            tek)
+              [ "$CONFIRM" = "DIJITAL77_TEK" ] || { echo "::error::mod=tek icin confirm tam olarak DIJITAL77_TEK olmali. DUR."; exit 1; }
+              printf '%s' "$FIZ_ID" | grep -qE '^[0-9]{6,12}$' || { echo "::error::fiz_id yalniz rakam (6-12 hane) olmali. DUR."; exit 1; } ;;
+            *) echo "::error::gecersiz mod. DUR."; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum + oz-test (sahte Etsy, ag yok)
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          python3 scripts/etsy/test_dijital77.py > _t.log 2>&1 || { tail -40 _t.log; exit 1; }
+          tail -1 _t.log
+      - name: rclone kurulumu (Etsy disi, kilitten ONCE)
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+            [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true
+          fi
+      - name: Token
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _work _out
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          printf '%s' "$AYAR_JSON" > _work/ayar.json
+      - name: pilot-get (SALT OKUMA)
+        if: ${{ inputs.mod == 'pilot-get' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+          OUT: _out/pilot_get.json
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/dijital77.py --pilot-get 2>&1 | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: "tek (ETSY'YE YAZAR, 1 TASLAK)"
+        if: ${{ inputs.mod == 'tek' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          echo "::warning::DIJITAL77 tek: 1 taslak yazilir (fiziksel ${FIZ_ID})"
+          python3 scripts/etsy/dijital77.py --tek "$FIZ_ID" --yaz --ayar _work/ayar.json --durum _out/durum.json --sonuc _out/sonuc.json 2>&1 \
+            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: Token geri yaz + sir taramasi + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          TOKEN_RC=0; bash scripts/etsy/token_geri_yaz.sh || TOKEN_RC=1
+          RC=0
+          if [ -d _out ] && ls _out/* >/dev/null 2>&1; then
+            python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; RC=1; rm -rf _out; }
+            if [ "$RC" = 0 ]; then
+              hedef="gdrive:ASTROLOVE/TEMP/DIJITAL77_FAZ2/${GITHUB_RUN_ID}_${MOD}"
+              rclone copy _out "$hedef" -q && echo "Cikti: ${hedef#gdrive:ASTROLOVE/}/" || RC=1
+            fi
+          fi
+          rm -rf _work ~/.config/rclone
+          [ "$TOKEN_RC" = 0 ] && [ "$RC" = 0 ]
+      - name: Artifact (yalniz ilan meta verisi, sir taramasindan gecti)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dijital77-${{ inputs.mod }}
+          path: _out
+          if-no-files-found: ignore

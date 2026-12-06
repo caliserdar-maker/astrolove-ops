@@ -37,6 +37,7 @@ BOYUTLAR = ["5x7 in", "8x10 in", "11x14 in", "12x16 in", "12x18 in", "16x20 in",
             "24x30 in", "24x36 in", "A4", "A3", "A2"]
 GORSEL_SAYISI = 10          # pilot (Merkez gozlemi)
 OZ_PROP_SAYISI = 8          # TAHMIN: fizikselden kopyalanacak nitelik sayisi (--pilot-get / --tek ilk okumada olculur)
+WHEN_MADE_IZIN = {"made_to_order", "2020_2026"}      # oas 3.0.0 enum alt kumesi; made-to-order alani pilot GET ile dogrulanir
 EXTRA_IZIN = {"readiness_state_id", "processing_min", "processing_max", "return_policy_id", "is_taxable", "shipping_profile_id"}
 AYAR_VARSAYILAN = {         # Faz 2 pilot GET sonucuna gore --ayar dosyasiyla ezilir (made-to-order alani KANITSIZ)
     "type": "download", "when_made": "made_to_order", "who_made": "i_did", "is_supply": "false", "should_auto_renew": "true",
@@ -119,11 +120,11 @@ def kisisel_sorular():
     return q
 
 
-def istek_tahmini(gorsel_bagla=False, video=True, n_props=OZ_PROP_SAYISI):
+def istek_tahmini(gorsel_bagla=False, video=True, n_props=OZ_PROP_SAYISI, n_gorsel=GORSEL_SAYISI):
     """TAHMIN (olcum degil; Faz 2 pilotta olculur): fiziksel GET + properties GET + taslak tekrar kontrolu GET + createDraft + gorsel yukleme
     + video + personalization + nitelik PUT + son geri okuma. Bolum GET sayilir; n_props okunmus nitelik sayisi (kuruda TAHMIN 8);
     sayfalama (taslak > 100) ve 5xx/401 yeniden gonderimleri dahil DEGIL (sert taban 10 korur)."""
-    d = dict(fiz_get=1, prop_get=1, bolum_get=1, taslak_tekrar_get=1, olustur=1, gorsel=0 if gorsel_bagla else GORSEL_SAYISI,
+    d = dict(fiz_get=1, prop_get=1, bolum_get=1, taslak_tekrar_get=1, olustur=1, gorsel=0 if gorsel_bagla else n_gorsel,
              video=1 if video else 0, kisisel=1, nitelik_put=n_props, geri_okuma=2)
     d["toplam"] = sum(d.values())
     return d
@@ -221,15 +222,58 @@ def kur_api(kilitli=True):
 
 
 def pilot_get(out):
-    """SALT OKUMA (Faz 2). Yazma yolu yok: Etsy (kilitsiz) yalniz get() kullanilir."""
-    api, shop = kur_api(kilitli=False)
+    """SALT OKUMA (Faz 2). Kilitli istemci: lid / olustur_izni yok -> her yazma YASAK (yalniz GET gider).
+    Cikti yalniz ilan meta verisi (ilan verisi herkese acik). Iki ilanin skaler alan farki 'fark' anahtarinda."""
+    api, shop = kur_api(kilitli=True)
     sonuc = {}
     for ad, lid in (("dijital", PILOT_DIJ), ("fiziksel", PILOT_FIZ)):
         sonuc[ad] = {"ilan": api.get(f"/listings/{lid}", params={"includes": "images,videos,personalization"}),
-                     "properties": api.get(f"/shops/{shop}/listings/{lid}/properties")}
+                     "kisisel": api.get(f"/listings/{lid}/personalization", ok404=True),
+                     "properties": api.get(f"/shops/{shop}/listings/{lid}/properties"),
+                     "inventory": api.get(f"/listings/{lid}/inventory", ok404=True)}
     sonuc["bolumler"] = api.get(f"/shops/{shop}/sections")
+    sonuc["fark"] = fark(sonuc["dijital"]["ilan"], sonuc["fiziksel"]["ilan"])
+    sonuc["istek_sayisi"] = api.calls
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps(sonuc, ensure_ascii=False, indent=1), encoding="utf-8")
-    log(f"pilot-get yazildi: {out} | kalan kota {api.remaining}")
+    log(f"pilot-get yazildi: {out} | istek {api.calls} | kalan kota {api.remaining} | fark alanlari: {sorted(sonuc['fark'])}")
+
+
+def fark(d, f):
+    """Iki ilan govdesinde (ust duzey) farkli alanlar: {alan: [dijital, fiziksel]}; uzun deger / liste ozetlenir (uzunluk)."""
+    ozet = lambda v: v if isinstance(v, (int, float, bool, type(None))) or (isinstance(v, str) and len(v) <= 80) \
+        else f"<{type(v).__name__} uzunluk {len(v)}>"
+    return {k_: [ozet(d.get(k_)), ozet(f.get(k_))] for k_ in sorted(set(d) | set(f)) if d.get(k_) != f.get(k_)}
+
+
+def ayar_oku(yol):
+    """--ayar JSON: yalniz AYAR_VARSAYILAN anahtarlari (extra'nin icinde yalniz EXTRA_IZIN, govde() denetler)."""
+    ayar = dict(AYAR_VARSAYILAN)
+    if yol:
+        ek = json.loads(Path(yol).read_text(encoding="utf-8"))
+        yasak = set(ek) - set(AYAR_VARSAYILAN)
+        if yasak:
+            raise SystemExit(f"DUR: ayar izinsiz anahtar {sorted(yasak)}")
+        ayar.update(ek)
+    sabit = {"type": "download", "who_made": "i_did", "is_supply": "false", "should_auto_renew": "true", "price": FIYAT}
+    kotu = [k_ for k_, v in sabit.items() if ayar.get(k_) != v]
+    if kotu:
+        raise SystemExit(f"DUR: ayar degeri sabit olmali {kotu}")
+    if ayar.get("when_made") not in WHEN_MADE_IZIN:
+        raise SystemExit(f"DUR: when_made {ayar.get('when_made')!r} izinli degil {sorted(WHEN_MADE_IZIN)}")
+    if not isinstance(ayar.get("quantity"), int) or not 1 <= ayar["quantity"] <= 999:
+        raise SystemExit("DUR: quantity 1..999 tam sayi olmali")
+    if not isinstance(ayar.get("extra"), dict):
+        raise SystemExit("DUR: extra sozluk olmali")
+    return ayar
+
+
+def cdn(url):
+    """Yalniz https://*.etsystatic.com (gorsel / video CDN); baska konak DUR."""
+    m = re.fullmatch(r"https://([a-z0-9.-]+)/\S+", str(url or ""))
+    if not (m and (m.group(1) == "etsystatic.com" or m.group(1).endswith(".etsystatic.com"))):
+        raise SystemExit(f"DUR: CDN adresi etsystatic.com disinda: {str(url)[:60]}")
+    return url
 
 
 def taslak_var(api, shop, t):
@@ -253,7 +297,7 @@ def kisisel_say(j):
     return -1
 
 
-def tek(api, shop, fiz_id, ayar, gorsel_bagla):  # pragma: no cover - ag gerekir; sahte Etsy ile test_dijital77.py kosar
+def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None):  # pragma: no cover - ag gerekir; sahte Etsy ile test_dijital77.py kosar
     satir = {r[0]: r for r in ciftler()}
     if fiz_id not in satir:
         raise SystemExit(f"DUR: {fiz_id} 77 listede yok")
@@ -263,7 +307,7 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla):  # pragma: no cover - ag gerekir
         raise SystemExit(f"DUR: fiziksel {fiz_id} state {fiz.get('state')} / etiket {len(fiz.get('tags') or [])}")
     props = (api.get(f"/shops/{shop}/listings/{fiz_id}/properties") or {}).get("results") or []
     video = (fiz.get("videos") or [])
-    kota_kapisi(api, istek_tahmini(gorsel_bagla, bool(video), len(props))["toplam"])
+    kota_kapisi(api, istek_tahmini(gorsel_bagla, bool(video), len(props), len(fiz.get("images") or []) or GORSEL_SAYISI)["toplam"])
     t, _ = baslik(a, b)
     # fizikselden kopyalanan etiket / malzeme METIN_KESIN'e karsi ENGEL modunda taranir (bagimsiz inceleme 7); eslesme = DUR
     E.metin_yasak_kapisi("POST", f"/shops/{shop}/listings", data={"title": t, "tags": ",".join(fiz["tags"]),
@@ -283,13 +327,16 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla):  # pragma: no cover - ag gerekir
         api.olustur_izni = False
     lid = str(r["listing_id"])
     api.lid = lid
+    log(f"TASLAK {lid} olusturuldu (fiziksel {fiz_id}); gerisi surerken hata olursa bu id yarim taslaktir")
+    if kayit:
+        kayit(fiz_id, lid)      # yarim kalsa bile id durum / sonuc dosyasina yazilir (bagimsiz inceleme YUKSEK 2)
     if not gorsel_bagla:
         for im in sorted(fiz["images"], key=lambda x: x["rank"]):
-            ham = requests.get(im["url_fullxfull"], timeout=120); ham.raise_for_status()
+            ham = requests.get(cdn(im["url_fullxfull"]), timeout=120); ham.raise_for_status()
             api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (f"{im['rank']:02d}.jpg", ham.content, "image/jpeg")},
                           data={"rank": str(im["rank"]), "alt_text": im.get("alt_text") or ""}, tekrar=1)   # 5xx'te yeniden yok (cift gorsel)
     if video:
-        ham = requests.get(video[0]["video_url"], timeout=300); ham.raise_for_status()
+        ham = requests.get(cdn(video[0]["video_url"]), timeout=300); ham.raise_for_status()
         api.post_file(f"/shops/{shop}/listings/{lid}/videos", files={"video": ("video.mp4", ham.content, "video/mp4")},
                       data={"name": f"AstroLoveArt_{cift}_video.mp4"}, tekrar=1)
     api.post_json(f"/shops/{shop}/listings/{lid}/personalization?supports_multiple_personalization_questions=true",
@@ -304,8 +351,8 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla):  # pragma: no cover - ag gerekir
     fiyat = (L.get("price") or {})
     with artwork_kabul():
         artwork_var = beyan_var(L.get("description"), "en")
-    kontrol = dict(state_draft=L.get("state") == "draft", baslik=L.get("title") == t, etiket=L.get("tags") == fiz["tags"],
-                   tur_download=(L.get("listing_type") or L.get("type")) == ayar["type"], when_made=L.get("when_made") == ayar["when_made"],
+    kontrol = dict(state_draft=L.get("state") == "draft", baslik=L.get("title") == t, etiket=set(L.get("tags") or []) == set(fiz["tags"]) and len(L.get("tags") or []) == 13,
+                   tur_download=(L.get("listing_type") or L.get("type")) == "download", when_made=L.get("when_made") == ayar["when_made"],
                    taxonomy=L.get("taxonomy_id") == fiz["taxonomy_id"],
                    who_made=L.get("who_made") == "i_did", is_supply=L.get("is_supply") is False,
                    auto_renew=bool(L.get("should_auto_renew")), bolum=L.get("shop_section_id") == bol[0]["shop_section_id"],
@@ -328,6 +375,7 @@ def main():
     ap.add_argument("--yaz", action="store_true", help="olmadan hicbir Etsy yazimi yapilmaz (kuru)")
     ap.add_argument("--gorsel-bagla", action="store_true", help="gorselleri fizikselin image_ids'i ile bagla (varsayilan: indir + yukle)")
     ap.add_argument("--ayar", help="AYAR_VARSAYILAN'i ezen JSON (pilot GET sonucuna gore)")
+    ap.add_argument("--sonuc", help="tek / parti sonunda ilan meta ozeti + olculen istek sayisi (JSON)")
     ap.add_argument("--durum", default=str(KOK / "artifacts/dijital77_durum.json"))
     ap.add_argument("--cikti", default=str(KOK / "artifacts/dijital77_kuru.json"))
     a = ap.parse_args()
@@ -335,9 +383,7 @@ def main():
         return pilot_get(os.environ.get("OUT", "dijital77_pilot_get.json"))
     if not a.yaz or not (a.tek or a.parti or a.etkinlestir):
         print(json.dumps(kuru(a.cikti), ensure_ascii=False)); return
-    ayar = dict(AYAR_VARSAYILAN)
-    if a.ayar:
-        ayar.update(json.loads(Path(a.ayar).read_text(encoding="utf-8")))
+    ayar = ayar_oku(a.ayar)
     api, shop = kur_api()
     if a.etkinlestir:
         if str(a.etkinlestir) in (PILOT_FIZ, PILOT_DIJ):
@@ -353,10 +399,25 @@ def main():
     durum = Path(a.durum)
     bitti = json.loads(durum.read_text(encoding="utf-8")) if durum.exists() else {}
     hedef = [a.tek] if a.tek else [r[0] for r in ciftler() if r[0] not in bitti][:3]
-    for fid in hedef:
-        bitti[fid] = tek(api, shop, fid, ayar, a.gorsel_bagla)        # ilk FAIL SystemExit: parti durur
+    hata = None
+
+    def yaz_durum(fid, lid, tamam=False):
+        bitti[fid] = lid          # yalniz fiziksel_id -> taslak_id (yarim da kaydedilir)
         durum.parent.mkdir(parents=True, exist_ok=True)
-        durum.write_text(json.dumps(bitti, indent=1), encoding="utf-8")   # yalniz fiziksel_id -> taslak_id
+        durum.write_text(json.dumps(bitti, indent=1), encoding="utf-8")
+
+    try:
+        for fid in hedef:
+            yaz_durum(fid, tek(api, shop, fid, ayar, a.gorsel_bagla, kayit=yaz_durum), True)     # ilk FAIL SystemExit: parti durur
+            log(f"OLCUM: {fid} -> taslak {bitti[fid]} | gercek istek (kosu toplami) {api.calls} | kalan kota {api.remaining}")
+    except BaseException as e:      # noqa: BLE001  (SystemExit dahil: sonuc dosyasi hata ile de yazilir, sonra yeniden firlatilir)
+        hata = f"{type(e).__name__}: {str(e)[:200]}"
+        raise
+    finally:
+        if a.sonuc:
+            Path(a.sonuc).parent.mkdir(parents=True, exist_ok=True)
+            Path(a.sonuc).write_text(json.dumps(dict(taslaklar=bitti, hata=hata, istek_sayisi_olculen=api.calls, kalan_kota=api.remaining,
+                                                     istek_tahmini=istek_tahmini(a.gorsel_bagla)["toplam"]), indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
