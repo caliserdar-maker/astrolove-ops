@@ -222,7 +222,7 @@ def ortam(t):
     b = t / "bin"; b.mkdir(exist_ok=True)
     arac(b, "rclone", SAHTE_RCLONE); arac(b, "jq", SAHTE_JQ)
     yol = os.environ["PATH"]
-    return {"PATH": f"{b.as_posix()}:{yol}", "SAHTE_DRIVE": str(t / "drive"), "GITHUB_RUN_ID": "777", "PYTHONPATH": "", "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
+    return {"PATH": f"{b.as_posix()}:{yol}", "SAHTE_DRIVE": str(t / "drive"), "GITHUB_RUN_ID": "777", "PYTHONPATH": "", **{k: os.environ[k] for k in ("SYSTEMROOT", "SYSTEMDRIVE", "TEMP", "TMP") if k in os.environ}}
 
 
 def tmp_cevir(metin, t):
@@ -336,9 +336,10 @@ def bekle_testleri():
              TESLIM="dijital", CIFT="AQUARIUS_PISCES", IZ="", AZAMI_DK="1", ARALIK_SN="0")
     ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
     tes = dict(Name="AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg", Size=1000, ID="abc", ModTime=ts)
-    for uy, conc, bek_s, bek_c in ((True, "success", "UYARI", 0), (False, "success", "PASS", 0), (True, "failure", "FAIL", 1)):
-        yaz.clear()
-        liste = [tes] + ([dict(Name="UYARI.txt", Size=50, ID="u1", ModTime=ts)] if uy else [])
+    eski = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 3600))
+    for uy, conc, bek_s, bek_c in ((True, "success", "UYARI", 0), (False, "success", "PASS", 0), (True, "failure", "FAIL", 1), ("eski", "success", "PASS", 0)):
+        yaz.clear()                                                    # "eski": onceki kosunun UYARI.txt'si (giris klasoru ortak) sayilmaz
+        liste = [tes] + ([dict(Name="UYARI.txt", Size=50, ID="u1", ModTime=eski if uy == "eski" else ts)] if uy else [])
         B.lsjson = lambda uzak, *ek, _l=liste: [dict(Name="V2_200", IsDir=True)] if "--dirs-only" in ek else _l
         B.kosu_durumu = lambda kid, _c=conc: ("completed", _c, "siparis-yardimci.yml", now)
         os.environ.pop("GITHUB_STEP_SUMMARY", None)

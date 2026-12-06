@@ -198,7 +198,7 @@ def bekle(e):
                     dosyalar = lsjson(f"{kok}/V2_{kid}", "-M")
                 return sonuc(e, conc == "success", teslim_dosyalari(dosyalar, olcu, t0), kid, gozlem,
                              "" if conc == "success" else f"uretim kosusu {conc}", bit,
-                             uyari=any(f.get("Name") == "UYARI.txt" and not f.get("IsDir") for f in dosyalar))
+                             uyari=any(f.get("Name") == "UYARI.txt" and not f.get("IsDir") and zaman(f.get("ModTime")) >= t0 - 5 for f in dosyalar))   # yalniz bu kosunun (giris AstroLoveArt_<r> klasoru kosular arasi ortak)
         elif time.time() - t0 > 180:
             var, bitti, giris_ok, dij = hepsi_bitti(akis, t0)
             if var and bitti and (alt != "eski" or not giris_ok or dij):
