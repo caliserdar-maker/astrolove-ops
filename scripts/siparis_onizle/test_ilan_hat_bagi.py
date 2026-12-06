@@ -565,8 +565,8 @@ YML_MUTASYON = (                                                       # (ad, ym
      "yml kapi betigi okunamadi"),
     ("heredoc ile RENK ezme (son yazim)", 'echo "RENK=$RK" >> "$GITHUB_ENV"',
      'echo "RENK=$RK" >> "$GITHUB_ENV"; [ "$TT" = baski ] || printf \'RENK<<E\\nPURE_WHITE\\nE\\n\' >> "$GITHUB_ENV"', "yml cikti RENK"),
-    ("sonraki adim TESLIM_TUR ezme", 'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"',
-     'echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"; echo "TESLIM_TUR=dijital" >> "$GITHUB_ENV"', "yml kapi betigi okunamadi"),
+    ("sonraki adim TESLIM_TUR ezme", 'echo "TUM_RC=$TR" >> "$GITHUB_ENV"',   # 6 Ara: Kapilar TUM_RC satiri (KARARLAR_20261206_93)
+     'echo "TUM_RC=$TR" >> "$GITHUB_ENV"; echo "TESLIM_TUR=dijital" >> "$GITHUB_ENV"', "yml kapi betigi okunamadi"),
     ("is kosulu && false", "if: ${{ inputs.mod == 'siparis_v2' || inputs.mod == 'pw_ornek' || inputs.mod == 'sahte_ornek' }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 60",
      "if: ${{ false && inputs.mod == 'siparis_v2' || inputs.mod == 'pw_ornek' || inputs.mod == 'sahte_ornek' }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 60",
      "yml kapi betigi okunamadi"),   # 5 Ara: if satiri on denetim isinde de var; desen siparis_v2 isine ozgu (timeout 60)
