@@ -51,6 +51,7 @@ jobs:
     # 19 Kas (GOREV HALKA_KALICI_2 E, inceleme G ORTA 8): Midnight Blue halka duzeltmesi + halka kapisi + siparis yardimcisi testleri. Motor
     # surumleri (siparis-giris yeni isi ile ayni). test_halka_yama d2b414ee motor_gpt'yi okur (main gecmisinde yok: SHA ile cekilir). Ag YOK.
     # 6 Ara (KARARLAR_20261206_123): 15 test dosyasi 3 isa bolundu (ayni testler, ayni surumler); kapsam: siparis-onizle-test.
+    name: siparis-onizle-parca (${{ matrix.ad }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -122,6 +123,7 @@ jobs:
     # 5 Ara (Merkez karar 2): test_denetim.py (galeri-denetim.yml salt okuma denetimi; 27 mutasyon, yerelde 13 dk) eklendi, sure 15 -> 40 dk.
     # 6 Ara (KARARLAR_20261206_123): test_denetim mutasyonlari 3 parcaya bolundu (CI_PARCA; temel takim parca 0'da); diger 5 test "diger" isinde.
     # Kapsam: galeri-yeni-altin-test (6 test dosyasinin tamami + denetim mutasyonlari).
+    name: galeri-yeni-altin-parca (${{ matrix.ad }})
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -202,7 +204,7 @@ jobs:
       - name: Testler (her biri tek basina, cikis kodu ayri)
         env:
           CI_PARCA: ${{ matrix.parca }}/4
-          CI_PARCA_DOSYA: ${{ runner.temp }}/parca-kayit.json
+          CI_PARCA_DOSYA: ${{ runner.temp }}/parca-kayit-${{ matrix.parca }}.json
         run: |
           set -euo pipefail
           for t in scripts/galeri_yeni_altin/test_galeri_api.py scripts/galeri_yeni_altin/test_galeri_api_akis.py; do
@@ -212,7 +214,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: parca-galeri_api-${{ matrix.parca }}
-          path: ${{ runner.temp }}/parca-kayit.json
+          path: ${{ runner.temp }}/parca-kayit-${{ matrix.parca }}.json
   galeri-api-test:
     # 6 Ara (KARARLAR_20261206_123): ayni is adi = ayni kapi. Parcalarin sonucu + kapsam kontrolu (eksik / cift mutasyon, eksik parca = FAIL).
     needs: galeri-api-parca
@@ -270,7 +272,7 @@ jobs:
       - name: Testler (her biri tek basina, cikis kodu ayri)
         env:
           CI_PARCA: ${{ matrix.parca }}/4
-          CI_PARCA_DOSYA: ${{ runner.temp }}/parca-kayit.json
+          CI_PARCA_DOSYA: ${{ runner.temp }}/parca-kayit-${{ matrix.parca }}.json
         run: |
           set -euo pipefail
           for t in scripts/etsy/test_format_adlari.py scripts/etsy/test_format_adlari_akis.py; do
@@ -280,7 +282,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: parca-format_adlari-${{ matrix.parca }}
-          path: ${{ runner.temp }}/parca-kayit.json
+          path: ${{ runner.temp }}/parca-kayit-${{ matrix.parca }}.json
   format-adlari-test:
     # 6 Ara (KARARLAR_20261206_123): ayni is adi = ayni kapi. Parcalarin sonucu + kapsam kontrolu (eksik / cift mutasyon, eksik parca = FAIL).
     needs: format-adlari-parca
