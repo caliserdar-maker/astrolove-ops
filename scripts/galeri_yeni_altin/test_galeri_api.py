@@ -60,6 +60,8 @@ sys.addaudithook(_kanca)
 from PIL import Image, ImageDraw  # noqa: E402
 
 KOK = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(KOK / "scripts" / "ops"))
+import ci_parca  # noqa: E402  (6 Ara: CI parcalama; CI_PARCA yoksa 0/1 = eski davranis)
 KAYNAK_PY = KOK / "scripts" / "galeri_yeni_altin" / "galeri_api.py"
 SONUC = []
 SHOP = "1"
@@ -1347,7 +1349,9 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
 def mutasyon_kos():
     src = KAYNAK_PY.read_text(encoding="utf-8")
     sessiz = io.StringIO()
-    for kural, degis in MUTASYONLAR:
+    idx = []
+    for j, (kural, degis) in ci_parca.sec(MUTASYONLAR):
+        idx.append(j)
         m = src
         for eski, yeni in degis:
             if m.count(eski) != 1:
@@ -1362,16 +1366,24 @@ def mutasyon_kos():
             except (Exception, SystemExit) as e:   # noqa: BLE001 mutasyon takimi patlatti / DUR ile cikti = yakalandi
                 fail = [f"istisna {str(getattr(e, 'code', None) or e)[:80]}"]
             k(f"MUTASYON {kural}: takim FAIL veriyor ({len(fail)} test)", bool(fail), "mutasyon yakalanmadi")
+    return idx
 
 
 def main():
-    M = modul_yukle()
-    senaryolar(M)
-    test_main_kuru(M)
+    ilk = ci_parca.oku()[0] == 0   # temel takim ve ag kontrolu yalniz parca 0'da (test sayisi parcalar toplaminda ayni kalir)
+    idx = []
+    if ilk:
+        M = modul_yukle()
+        senaryolar(M)
+        test_main_kuru(M)
     if "--mutasyonsuz" not in sys.argv:
-        mutasyon_kos()
-    k("ag: hicbir gercek ag cagrisi denenmedi", not AG_DENEME, AG_DENEME[:3])
+        idx = mutasyon_kos()
+    if ilk:
+        k("ag: hicbir gercek ag cagrisi denenmedi", not AG_DENEME, AG_DENEME[:3])
+    elif AG_DENEME:
+        k("ag: hicbir gercek ag cagrisi denenmedi (parca)", False, AG_DENEME[:3])
     n = len(SONUC); p = sum(SONUC)
+    ci_parca.yaz("galeri_api", len(MUTASYONLAR), idx, SONUC)
     print(f"SONUC: {p}/{n} PASS", flush=True)
     return 0 if p == n else 1
 

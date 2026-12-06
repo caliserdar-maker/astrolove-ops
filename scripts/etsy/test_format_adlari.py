@@ -25,6 +25,8 @@ from pathlib import Path
 
 KOK = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK / "scripts" / "etsy"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ops"))
+import ci_parca  # noqa: E402  (6 Ara: CI parcalama; CI_PARCA yoksa 0/1 = eski davranis)
 import test_fiyat_490 as T  # noqa: E402  (ag engeli + sahte Etsy + E.Etsy pace 0 + E.time.sleep)
 import fiyat_490 as F  # noqa: E402
 
@@ -737,7 +739,9 @@ MUTASYONLAR = [
 
 def mutasyon_kos():
     asil = KAYNAK_PY.read_text(encoding="utf-8")
-    for kural, degis in MUTASYONLAR:
+    idx = []
+    for j, (kural, degis) in ci_parca.sec(MUTASYONLAR):
+        idx.append(j)
         m = asil
         for eski, yeni in degis:
             if m.count(eski) != 1:
@@ -755,6 +759,7 @@ def mutasyon_kos():
             except BaseException as e:   # noqa: BLE001
                 fail = [f"istisna {str(e)[:80]}"]
             k(f"MUTASYON {kural}: takim FAIL veriyor ({len(fail)} test)", bool(fail), "mutasyon yakalanmadi")
+    return idx
 
 
 def salt_okur_test(M):
@@ -776,14 +781,18 @@ def salt_okur_test(M):
 def main():
     try:
         M = modul()
-        takim(M)
-        k("kuru: yazma cagrisi salt_okur ile DUR", salt_okur_test(M))
+        ilk = ci_parca.oku()[0] == 0   # temel takim yalniz parca 0'da (test sayisi parcalar toplaminda ayni kalir)
+        idx = []
+        if ilk:
+            takim(M)
+            k("kuru: yazma cagrisi salt_okur ile DUR", salt_okur_test(M))
         if "--mutasyonsuz" not in sys.argv:
-            mutasyon_kos()
+            idx = mutasyon_kos()
     finally:
         for d in _DIZIN + T._DIZIN:
             shutil.rmtree(d, ignore_errors=True)
     n, ok = len(SONUC), sum(SONUC)
+    ci_parca.yaz("format_adlari", len(MUTASYONLAR), idx, SONUC)
     print(f"SONUC: {ok}/{n} PASS", flush=True)
     return 0 if ok == n and n else 1
 

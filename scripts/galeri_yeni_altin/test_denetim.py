@@ -36,6 +36,8 @@ KAYNAK_PY = HERE / 'denetim.py'
 SH = HERE / 'denetim_cift.sh'
 YML = KOK / '.github' / 'workflows' / 'galeri-denetim.yml'
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(KOK / 'scripts' / 'ops'))
+import ci_parca  # noqa: E402  (6 Ara: CI parcalama; CI_PARCA yoksa 0/1 = eski davranis)
 import cikti_kapi  # noqa: E402
 from hazirla import KUTU  # noqa: E402
 import numpy as np  # noqa: E402
@@ -620,7 +622,9 @@ MUTASYONLAR = [
 
 def mutasyon_kos():
     src = KAYNAK_PY.read_text(encoding='utf-8')
-    for kural, degis in MUTASYONLAR:
+    idx = []
+    for j, (kural, degis) in ci_parca.sec(MUTASYONLAR):
+        idx.append(j)
         m = src
         for eski, yeni in degis:
             if m.count(eski) != 1:
@@ -634,17 +638,25 @@ def mutasyon_kos():
             except (Exception, SystemExit) as e:   # noqa: BLE001
                 fail = [f'istisna {str(e)[:80]}']
             k(f'MUTASYON {kural}: takim FAIL veriyor ({len(fail)} test)', bool(fail), 'mutasyon yakalanmadi')
+    return idx
 
 
 def main():
-    M = modul_yukle()
-    senaryolar(M)
-    yml_testi()
-    kabuk_testi()
+    ilk = ci_parca.oku()[0] == 0   # temel takim ve ag kontrolu yalniz parca 0'da (test sayisi parcalar toplaminda ayni kalir)
+    idx = []
+    if ilk:
+        M = modul_yukle()
+        senaryolar(M)
+        yml_testi()
+        kabuk_testi()
     if '--mutasyonsuz' not in sys.argv:
-        mutasyon_kos()
-    k('ag: hicbir gercek ag cagrisi denenmedi', not AG_DENEME, AG_DENEME[:3])
+        idx = mutasyon_kos()
+    if ilk:
+        k('ag: hicbir gercek ag cagrisi denenmedi', not AG_DENEME, AG_DENEME[:3])
+    elif AG_DENEME:
+        k('ag: hicbir gercek ag cagrisi denenmedi (parca)', False, AG_DENEME[:3])
     n, p = len(SONUC), sum(SONUC)
+    ci_parca.yaz('galeri_denetim', len(MUTASYONLAR), idx, SONUC)
     print(f'SONUC: {p}/{n} PASS', flush=True)
     return 0 if p == n else 1
 

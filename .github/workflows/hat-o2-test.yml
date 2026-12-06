@@ -26,9 +26,14 @@ jobs:
             /tmp/vo/bin/python "$t" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }
             tail -1 _t.log; echo "sure $(( $(date +%s) - T0 )) sn"
           done
-  tam:
+  tam-parca:
+    # 6 Ara (KARARLAR_20261206_123): kusur + senaryo olcumu listesi 4 parcaya bolundu (CI_PARCA); her parca kendi duzeneklerini kurar. Kapsam: tam.
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -50,8 +55,34 @@ jobs:
           /home/claude/blender/venv/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
           bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
       - name: (b-tam) kusur x gercek kapi, tam cozunurluk
+        env:
+          CI_PARCA: ${{ matrix.parca }}/4
+          CI_PARCA_DOSYA: ${{ runner.temp }}/parca-kayit-${{ matrix.parca }}.json
         run: |
           set -euo pipefail
           T0=$(date +%s)
           /tmp/vo/bin/python scripts/siparis_onizle/test_kusur_kapi.py > _t.log 2>&1 || { grep -E '^(FAIL|SURE)' _t.log | cut -c1-400; tail -40 _t.log; exit 1; }
           grep -E '^SURE' _t.log; tail -1 _t.log; echo "sure $(( $(date +%s) - T0 )) sn"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parca-hat_o2_kusur-${{ matrix.parca }}
+          path: ${{ runner.temp }}/parca-kayit-${{ matrix.parca }}.json
+  tam:
+    # 6 Ara (KARARLAR_20261206_123): ayni is adi = ayni kapi. Parcalarin sonucu + kapsam kontrolu (eksik / cift kusur, eksik parca = FAIL).
+    needs: tam-parca
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parcalar PASS mi
+        run: |
+          set -euo pipefail
+          [ "${{ needs.tam-parca.result }}" = "success" ] || { echo "::error::parcalar basarisiz: ${{ needs.tam-parca.result }}"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: parca-hat_o2_kusur-*
+          merge-multiple: true
+          path: parca
+      - name: Kapsam (tum kusurlar ve senaryo olcumleri tam bir kez kostu mu)
+        run: python3 scripts/ops/ci_parca.py parca hat_o2_kusur
