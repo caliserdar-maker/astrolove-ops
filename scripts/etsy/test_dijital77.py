@@ -42,9 +42,10 @@ class Yanit:
 
 class Sunucu:
     """Sahte Etsy: istek kaydi; disaridan baska uc gelirse test FAIL (ag kapali taklidi)."""
-    def __init__(self, bozuk_baslik=False, rem=500, create_500=False, eksik_gorsel=False, draft_baslik=None, gorsel_500=False):
+    def __init__(self, bozuk_baslik=False, rem=500, create_500=False, eksik_gorsel=False, draft_baslik=None, gorsel_500=False, kisisel_bozuk=False):
         self.log, self.bozuk, self.rem = [], bozuk_baslik, rem
         self.create_500, self.eksik_gorsel, self.draft_baslik, self.gorsel_500 = create_500, eksik_gorsel, draft_baslik, gorsel_500
+        self.kisisel_bozuk = kisisel_bozuk
         self.taslak = {}
         self.fiz = {"listing_id": 4570110121, "state": "active", "taxonomy_id": 1234, "materials": ["matte paper"],
                     "tags": [f"tag {i}" for i in range(13)],
@@ -75,12 +76,16 @@ class Sunucu:
             L = dict(self.taslak)
             L.update(tags=self.taslak["tags"].split(","), is_supply=False, should_auto_renew=True,
                      price={"amount": 990, "divisor": 100}, shop_section_id=77, listing_type="download", when_made="made_to_order",
+                     quantity=int(self.taslak["quantity"]), return_policy_id=int(self.taslak.get("return_policy_id", 0)), materials=[], production_partners=[],
                      images=[{}] * (9 if self.eksik_gorsel else 10), videos=[{}])
             if self.bozuk:
                 L["who_made"] = "someone_else"
             return r(L)
         if m == "GET" and yol == "/listings/999/personalization":
-            return r({"personalization_questions": [{}] * 5})
+            qs = D.kisisel_sorular()
+            if self.kisisel_bozuk:
+                qs = qs[1:] + qs[:1]          # sira bozuk
+            return r({"personalization_questions": qs})
         if m == "POST" and self.gorsel_500 and yol.endswith("/listings/999/images"):
             return r({"error": "boom"}, 500)
         if m in ("POST", "PUT") and re.search(r"/listings/999/(images|videos|personalization|properties/\d+)", yol):
@@ -144,10 +149,13 @@ k("A9 istek tahmini: 27 (gorsel yukle) / 17 (gorsel bagla), nitelik sayisi tahmi
 
 # ------------------------------------------------------------------ B kisisellestirme
 q = D.kisisel_sorular()
-k("B1 5 soru, hepsi zorunlu, metin max 11/11/35", len(q) == 5 and all(x["required"] for x in q)
-  and [x.get("max_allowed_characters") for x in q[:3]] == [11, 11, 35])
+k("B1 5 soru PILOT SIRASI (Color, Size, Left name, Right name, Your message), hepsi zorunlu, metin max 11/11/35, pilot talimat metinleri",
+  [x["question_text"] for x in q] == ["Color", "Size", "Left name", "Right name", "Your message"] and all(x["required"] for x in q)
+  and [x.get("max_allowed_characters") for x in q[2:]] == [11, 11, 35]
+  and q[2]["instructions"] == q[3]["instructions"] == "Up to 11 letters. Printed in capitals."
+  and q[4]["instructions"] == "Up to 35 characters, including spaces. Printed as you type it. No emoji.")
 k("B2 dropdown: Color 5 + Size 14 secenek, instructions yok, secenek adi <= 20",
-  [len(x["options"]) for x in q[3:]] == [5, 14] and all("instructions" not in x for x in q[3:]) and all(len(o["label"]) <= 20 for x in q[3:] for o in x["options"]))
+  [len(x["options"]) for x in q[:2]] == [5, 14] and all("instructions" not in x for x in q[:2]) and all(len(o["label"]) <= 20 for x in q[:2] for o in x["options"]))
 
 # ------------------------------------------------------------------ C kilit
 a = D.Kilitli(Depo()); a.lid = "999"
@@ -187,6 +195,7 @@ k("E1 taslak 999 olustu; state draft kaldi; PATCH yok", lid == "999" and not any
 k("E2 yazimlar yalniz izinli uclar (1 create + 10 gorsel + 1 video + 1 kisisel + 2 nitelik)", len(yaz) == 15
   and sum("/images" in p for _, p in yaz) == 10 and sum(p.endswith("/videos") for _, p in yaz) == 1
   and sum("personalization?supports_multiple_personalization_questions=true" in p for _, p in yaz) == 1 and sum("/properties/" in p for _, p in yaz) == 2)
+k("E3b createDraft govdesinde materials YOK (pilot dijital ilanda bos; fizikselin 'matte paper' kopyalanmaz)", "materials" not in next(x[2] for x in sun.log if x[0] == "POST" and x[1].endswith("/listings")) and sun.fiz["materials"])
 k("E3 ceviri ucu hic cagrilmadi", not any("translations" in x[1] for x in sun.log))
 gv = sun.taslak
 k("E4 createDraft: type=download, who_made=i_did, is_supply=false, auto_renew, bolum 77, fiyat 9.90, 13 etiket fizikselden",
@@ -357,5 +366,16 @@ srcD = src
 k("J7 --sonuc / durum: main() hata yolunda sonuc.json yazilir (hata + yarim taslak id) [kaynak denetimi]",
   "finally:" in srcD and "hata=hata" in srcD and "kayit=yaz_durum" in srcD)
 
+# ------------------------------------------------------------------ K inceleme 2. tur (Faz 2b)
+k("K1 varsayilan ayar = pilot: quantity 998, return_policy_id 1; fizikselin return_policy_id'si DUR",
+  D.AYAR_VARSAYILAN["quantity"] == 998 and D.AYAR_VARSAYILAN["extra"] == {"return_policy_id": 1}
+  and str(sun.taslak.get("return_policy_id")) == "1" and str(sun.taslak.get("quantity")) == "998")
+with tempfile.TemporaryDirectory() as t_:
+    f_ = Path(t_) / "r.json"; f_.write_text(json.dumps({"extra": {"return_policy_id": 1513990287785}}))
+    k("K2 --ayar return_policy_id fizikselin degeri -> DUR", calisir(lambda: D.ayar_oku(str(f_))).startswith("DUR"))
+s_kb = Sunucu(kisisel_bozuk=True)
+k("K3 geri okuma: kisisel sorular ayni sayida ama SIRA bozuk -> DUR (kisisel_icerik)", "kisisel_icerik" in calisir(lambda: tek_kos(s_kb)))
+k("K4 kisisel_esit: pilot sorulari ile esit, metin degisince FARKLI", D.kisisel_esit({"personalization_questions": D.kisisel_sorular()}, D.kisisel_sorular())
+  and not D.kisisel_esit({"personalization_questions": D.kisisel_sorular()[:4]}, D.kisisel_sorular()))
 print(f"\n{sum(sonuc)}/{len(sonuc)} PASS")
 sys.exit(0 if all(sonuc) else 1)
