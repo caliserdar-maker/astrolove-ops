@@ -41,7 +41,7 @@ WHEN_MADE_IZIN = {"made_to_order", "2020_2026"}      # oas 3.0.0 enum alt kumesi
 EXTRA_IZIN = {"readiness_state_id", "processing_min", "processing_max", "return_policy_id", "is_taxable", "shipping_profile_id"}
 AYAR_VARSAYILAN = {         # Faz 2 pilot GET sonucuna gore --ayar dosyasiyla ezilir (made-to-order alani KANITSIZ)
     "type": "download", "when_made": "made_to_order", "who_made": "i_did", "is_supply": "false", "should_auto_renew": "true",
-    "quantity": 999, "price": FIYAT, "extra": {}}                  # extra: ek createDraftListing alanlari (or. readiness_state_id)
+    "quantity": 998, "price": FIYAT, "extra": {"return_policy_id": 1}}                  # extra: ek createDraftListing alanlari (or. readiness_state_id)
 
 ACIKLAMA = """Personalized {KONU} couple wall art as a digital file: two zodiac signs joined into one hand-drawn symbol, with two names and a short message. Print it at home or at a local print shop. {HEDIYE} for birthdays, anniversaries, weddings, Valentine's Day, Mother's Day and Father's Day.
 
@@ -101,12 +101,15 @@ def aciklama(a, b):
 
 
 def kisisel_sorular():
-    """5 zorunlu soru (pilot, KARARLAR_115; oas 3.0.0: dropdown'da instructions YOK, secenek adi <= 20, soru metni <= 45)."""
-    q = [dict(question_type="text_input", question_text="Left name", instructions="", required=True, max_allowed_characters=11),
-         dict(question_type="text_input", question_text="Right name", instructions="", required=True, max_allowed_characters=11),
-         dict(question_type="text_input", question_text="Your message", instructions="", required=True, max_allowed_characters=35),
-         dict(question_type="dropdown", question_text="Color", required=True, options=[dict(label=x) for x in RENKLER]),
-         dict(question_type="dropdown", question_text="Size", required=True, options=[dict(label=x) for x in BOYUTLAR])]
+    """5 zorunlu soru, PILOT SIRASI VE METINLERI (pilot-get 6 Ara, kosu 47697150353): Color, Size (dropdown), Left name, Right name,
+    Your message. oas 3.0.0: dropdown'da instructions YOK, secenek adi <= 20, soru metni <= 45."""
+    ad = "Up to 11 letters. Printed in capitals."
+    q = [dict(question_type="dropdown", question_text="Color", required=True, options=[dict(label=x) for x in RENKLER]),
+         dict(question_type="dropdown", question_text="Size", required=True, options=[dict(label=x) for x in BOYUTLAR]),
+         dict(question_type="text_input", question_text="Left name", instructions=ad, required=True, max_allowed_characters=11),
+         dict(question_type="text_input", question_text="Right name", instructions=ad, required=True, max_allowed_characters=11),
+         dict(question_type="text_input", question_text="Your message", required=True, max_allowed_characters=35,
+              instructions="Up to 35 characters, including spaces. Printed as you type it. No emoji.")]
     for x in q:
         if not 1 <= len(x["question_text"]) <= 45 or any(len(o["label"]) > 20 for o in x.get("options", [])):
             raise SystemExit(f"DUR: kisisellestirme sorusu sinir disi: {x['question_text']}")
@@ -114,9 +117,6 @@ def kisisel_sorular():
             raise SystemExit("DUR: dropdown sorusunda instructions olmaz")
     if len(q) > 5:
         raise SystemExit("DUR: en fazla 5 soru")
-    for x in q[:3]:
-        if x["instructions"] == "":
-            x.pop("instructions")      # pilotta metin sorusu talimati bos; bos string gonderilmez
     return q
 
 
@@ -179,7 +179,7 @@ def govde(fiz, bolum_id, ayar, gorsel_bagla, baslik_, aciklama_):
     b = {"quantity": ayar["quantity"], "title": baslik_, "description": aciklama_, "price": ayar["price"],
          "who_made": ayar["who_made"], "when_made": ayar["when_made"], "is_supply": ayar["is_supply"], "type": ayar["type"],
          "should_auto_renew": ayar["should_auto_renew"], "taxonomy_id": fiz["taxonomy_id"], "shop_section_id": bolum_id,
-         "tags": ",".join(fiz["tags"]), "materials": ",".join(fiz.get("materials") or [])}
+         "tags": ",".join(fiz["tags"])}      # materials YOK: pilot dijital ilanda bos (pilot-get 6 Ara); fiziksel 'matte art paper, ink' kopyalanmaz
     if gorsel_bagla:
         b["image_ids"] = ",".join(str(x["listing_image_id"]) for x in sorted(fiz["images"], key=lambda x: x["rank"]))
     ekstra = ayar.get("extra") or {}
@@ -256,6 +256,10 @@ def ayar_oku(yol):
             raise SystemExit(f"DUR: ayar izinsiz anahtar {sorted(yasak)}")
         ayar.update(ek)
     sabit = {"type": "download", "who_made": "i_did", "is_supply": "false", "should_auto_renew": "true", "price": FIYAT}
+    if not isinstance(ayar.get("extra"), dict):
+        raise SystemExit("DUR: extra sozluk olmali")
+    if ayar["extra"].get("return_policy_id", 1) != 1:
+        raise SystemExit("DUR: return_policy_id pilotta 1 (fiziksel degeri kopyalanmaz)")
     kotu = [k_ for k_, v in sabit.items() if ayar.get(k_) != v]
     if kotu:
         raise SystemExit(f"DUR: ayar degeri sabit olmali {kotu}")
@@ -288,6 +292,17 @@ def taslak_var(api, shop, t):
         off += 100
 
 
+def kisisel_esit(j, beklenen):
+    """GET personalization yaniti beklenen sorularla (metin, tur, required, max, instructions, secenek etiketleri, SIRA) ayni mi."""
+    if not (isinstance(j, dict) and isinstance(j.get("personalization_questions"), list)):
+        return False
+    got = [(x.get("question_text"), x.get("question_type"), bool(x.get("required")), x.get("max_allowed_characters"),
+            x.get("instructions") or None, [o.get("label") for o in x.get("options") or []]) for x in j["personalization_questions"]]
+    exp = [(x["question_text"], x["question_type"], bool(x["required"]), x.get("max_allowed_characters"),
+            x.get("instructions") or None, [o["label"] for o in x.get("options") or []]) for x in beklenen]
+    return got == exp
+
+
 def kisisel_say(j):
     """GET personalization yanitindan soru sayisi (sema Faz 2 pilot GET ile dogrulanir; taninmayan sema -> -1 = FAIL)."""
     if isinstance(j, dict):
@@ -310,8 +325,7 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None):  # pragma: no cover 
     kota_kapisi(api, istek_tahmini(gorsel_bagla, bool(video), len(props), len(fiz.get("images") or []) or GORSEL_SAYISI)["toplam"])
     t, _ = baslik(a, b)
     # fizikselden kopyalanan etiket / malzeme METIN_KESIN'e karsi ENGEL modunda taranir (bagimsiz inceleme 7); eslesme = DUR
-    E.metin_yasak_kapisi("POST", f"/shops/{shop}/listings", data={"title": t, "tags": ",".join(fiz["tags"]),
-                                                                   "materials": ",".join(fiz.get("materials") or [])}, mod="ENGEL")
+    E.metin_yasak_kapisi("POST", f"/shops/{shop}/listings", data={"title": t, "tags": ",".join(fiz["tags"])}, mod="ENGEL")
     bol = [x for x in (api.get(f"/shops/{shop}/sections") or {}).get("results") or [] if x.get("title") == BOLUM_AD]
     if len(bol) != 1:
         raise SystemExit(f"DUR: bolum '{BOLUM_AD}' {len(bol)} adet")
@@ -347,7 +361,8 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None):  # pragma: no cover 
             b_["scale_id"] = p["scale_id"]
         api.put(f"/shops/{shop}/listings/{lid}/properties/{p['property_id']}", b_)
     L = api.get(f"/listings/{lid}", params={"includes": "images,videos"})
-    Lk = kisisel_say(api.get(f"/listings/{lid}/personalization"))
+    Kj = api.get(f"/listings/{lid}/personalization")
+    Lk = kisisel_say(Kj)
     fiyat = (L.get("price") or {})
     with artwork_kabul():
         artwork_var = beyan_var(L.get("description"), "en")
@@ -358,7 +373,9 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None):  # pragma: no cover 
                    auto_renew=bool(L.get("should_auto_renew")), bolum=L.get("shop_section_id") == bol[0]["shop_section_id"],
                    fiyat=abs(float(fiyat.get("amount") or 0) / max(int(fiyat.get("divisor") or 1), 1) - float(FIYAT)) < 0.005,
                    gorsel_sayisi=len(L.get("images") or []) == len(fiz["images"]), video_sayisi=len(L.get("videos") or []) == len(video),
-                   kisisel_5=Lk == 5,
+                   kisisel_5=Lk == 5, kisisel_icerik=kisisel_esit(Kj, kisisel_sorular()),
+                   pilot_alanlari=(L.get("quantity") == ayar["quantity"] and L.get("return_policy_id") == (ayar.get("extra") or {}).get("return_policy_id", L.get("return_policy_id"))
+                                   and not L.get("materials") and L.get("shipping_profile_id") is None and not L.get("production_partners")),
                    aciklama_artwork_note=artwork_var)
     if not all(kontrol.values()):
         raise SystemExit(f"DUR: geri okuma FAIL {[k for k, v in kontrol.items() if not v]} ilan {lid}")
