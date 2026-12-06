@@ -50,7 +50,7 @@ jobs:
       - name: Girdi + onay kapisi
         run: |
           set -euo pipefail
-          [ -z "$EN_FAZLA" ] || printf '%s' "$EN_FAZLA" | grep -qE '^[0-9]{1,3}$' || { echo "::error::en_fazla yalniz rakam olmali. DUR."; exit 1; }
+          [[ -z "$EN_FAZLA" || "$EN_FAZLA" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "::error::en_fazla 1-999 arasi tek satirlik rakam olmali. DUR."; exit 1; }
           case "$MOD" in
             pilot-get) ;;
             tek)
@@ -99,7 +99,7 @@ jobs:
           mkdir -p _prev
           if LSF=$(rclone lsf "gdrive:ASTROLOVE/TEMP/DIJITAL77_FAZ2" 2>&1); then
             rclone copy "gdrive:ASTROLOVE/TEMP/DIJITAL77_FAZ2" _prev --include "durum*.json" -q   # onceki kosularin durumu (cift ilan korumasi); hata = DUR
-          elif printf '%s' "$LSF" | grep -qiE "directory not found|not found"; then
+          elif printf '%s' "$LSF" | grep -qi "directory not found"; then
             echo "Onceki durum klasoru yok (ilk kosu)"
           else
             echo "::error::Drive durum klasoru okunamadi (ilk kosu degil, hata). DUR."; exit 1

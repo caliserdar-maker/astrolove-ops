@@ -397,7 +397,7 @@ class CokSunucu(Sunucu):
             self.log.append((method, yol, None)); return r({"results": [{"property_id": 200, "value_ids": [1], "values": ["Unframed"]}]})
         if m == "GET" and yol.endswith("/listings") and params is not None and "state" in params:
             self.log.append((method, yol, None)); self.sorgulanan.append(params["state"])
-            tum = [{"title": x} for x in self.durumlar.get(params["state"], [])]
+            tum = [{"title": x} for x in self.durumlar.get(params["state"], [])] + [{"title": x["title"]} for x in self.L.values() if x["state"] == params["state"]]
             off, lim = params.get("offset", 0), params.get("limit", 100)
             sayfa = [] if (self.kesik and off > 0) else tum[off:off + (25 if self.kesik else lim)]      # kesik: yalniz ilk 25, sonrasi bos (Etsy kesme taklidi)
             return r({"count": len(tum), "results": sayfa})
@@ -435,6 +435,13 @@ _ts = E.time.sleep; E.time.sleep = lambda x: None
 
 def depo_yeni():
     d = Path(tempfile.mkdtemp()); return D.DurumDeposu(d / "durum.json")
+
+
+def pilot_yayin(sun, depo):
+    """Gercek akis: once en_fazla=1 ile TEK ilan yayina alinir (ilk yayin pilotu); sonraki turlar bunun uzerine."""
+    os.environ["DIJITAL77_YAYIN_ONAY"] = "DIJITAL77_YAYIN"
+    a_ = api_kur(sun); a_.remaining = 500
+    return D.etkinlestir_hepsi(a_, "55", dict(D.AYAR_VARSAYILAN), depo, en_fazla=1)
 
 
 def parti_kos(sun, depo=None, mod=D, gorsel_bagla=False):
@@ -500,15 +507,17 @@ k("M9 MUTASYON grup kota kapisi kaldirildi: kalan 60'ta yazim BASLAR (grup 3 x 2
 os.environ["DIJITAL77_YAYIN_ONAY"] = "DIJITAL77_YAYIN"
 csE = CokSunucu([x[0] for x in SATIRLAR])
 _, apE, depoE = parti_kos(csE)
+pilot_yayin(csE, depoE)
 apE2 = api_kur(csE); apE2.remaining = 500
 yE = D.etkinlestir_hepsi(apE2, "55", dict(D.AYAR_VARSAYILAN), depoE)
 patches = [x for x in csE.log if x[0] == "PATCH"]
 k("M10 etkinlestir-hepsi: 4 temiz taslak yayina alinir (PATCH state=active x4), canli okuma active", len(patches) == 4 and all(x[2] == {"state": "active"} for x in patches)
-  and all(v["state"] == "active" for v in csE.L.values()) and len(yE["yayinda"]) == 4)
+  and all(v["state"] == "active" for v in csE.L.values()) and len(yE["yayinda"]) == 3)
 yE2 = D.etkinlestir_hepsi(apE2, "55", dict(D.AYAR_VARSAYILAN), depoE)
 k("M11 tekrar kosu: canli okumada draft olmayan ilana DOKUNULMAZ (PATCH sayisi 4 kalir)", len([x for x in csE.log if x[0] == "PATCH"]) == 4 and not yE2["yayinda"] and len(yE2["atlanan"]) == 4)
 csF = CokSunucu([x[0] for x in SATIRLAR])
 _, _, depoF = parti_kos(csF)
+pilot_yayin(csF, depoF)
 csF.bozuk_ids = {"1000"}
 apF = api_kur(csF); apF.remaining = 500
 rF = calisir(lambda: D.etkinlestir_hepsi(apF, "55", dict(D.AYAR_VARSAYILAN), depoF))
@@ -532,12 +541,13 @@ D.ciftler = _s0
 k("M13 pilot etkinlestir-hepsi'de HARIC (atlanir; PATCH / ilan istegi yok); MUTASYON dislama kaldirilinca pilot ilana dokunulur",
   len(yP["atlanan"]) == 1 and not yP["yayinda"] and not any(x[0] in ("PATCH",) or D.PILOT_DIJ in x[1] for x in csP.log)
   and (rP2 == "dokundu" or any(D.PILOT_DIJ in x[1] or x[0] == "PATCH" for x in csP2.log)))
-os.environ.pop("DIJITAL77_YAYIN_ONAY")
+os.environ.pop("DIJITAL77_YAYIN_ONAY", None)
 csO = CokSunucu([x[0] for x in SATIRLAR])
 _, _, depoO = parti_kos(csO)
+pilot_yayin(csO, depoO); os.environ.pop("DIJITAL77_YAYIN_ONAY", None)
 apO = api_kur(csO); apO.remaining = 500
 rO = calisir(lambda: D.etkinlestir_hepsi(apO, "55", dict(D.AYAR_VARSAYILAN), depoO))
-k("M14 YAYIN_ONAY ortami yoksa Kilitli PATCH active'i REDDEDER (YASAK), hicbir ilan yayina girmez", rO.startswith("DUR:YASAK") and all(v["state"] == "draft" for v in csO.L.values()), rO[:60])
+k("M14 YAYIN_ONAY ortami yoksa Kilitli PATCH active'i REDDEDER (YASAK), hicbir ilan yayina girmez", rO.startswith("DUR:YASAK") and sorted(v["state"] for v in csO.L.values()).count("active") == 1, rO[:60])
 aK = D.Kilitli(Depo()); aK.lid = "1001"
 k("M15 Kilitli: listede olmayan lid icin PATCH active YASAK; pilot id etkinlestir_ids'te olsa bile YASAK",
   (os.environ.__setitem__("DIJITAL77_YAYIN_ONAY", "DIJITAL77_YAYIN"), calisir(lambda: aK._izin("PATCH", "/shops/55/listings/1001", data={"state": "active"})))[1].startswith("DUR")
@@ -547,11 +557,11 @@ os.environ.pop("DIJITAL77_YAYIN_ONAY", None)
 # mutasyonlar etkinlestir
 mC = mut3("yayin oncesi kontrol yok", "        if not all(kontrol.values()):\n            raise SystemExit(f\"DUR: yayin oncesi geri okuma FAIL", "        if False:\n            raise SystemExit(f\"DUR: yayin oncesi geri okuma FAIL")
 os.environ["DIJITAL77_YAYIN_ONAY"] = "DIJITAL77_YAYIN"
-csC = CokSunucu([x[0] for x in SATIRLAR]); _, _, depoC = parti_kos(csC); csC.bozuk_ids = {"1000"}
+csC = CokSunucu([x[0] for x in SATIRLAR]); _, _, depoC = parti_kos(csC); pilot_yayin(csC, depoC); csC.bozuk_ids = {"1000"}
 apC = api_kur(csC); apC.remaining = 500
 mC.etkinlestir_hepsi(apC, "55", dict(mC.AYAR_VARSAYILAN), depoC)
 k("M16 MUTASYON yayin oncesi kontrol kaldirildi: bozuk ilan da yayina girer (M12 yakalar; gercek kod DUR)", sorted(v["state"] for v in csC.L.values()).count("active") == 4 and rF.startswith("DUR"))
-os.environ.pop("DIJITAL77_YAYIN_ONAY")
+os.environ.pop("DIJITAL77_YAYIN_ONAY", None)
 # durum deposu
 with tempfile.TemporaryDirectory() as td:
     td = Path(td); (td / "a").mkdir(); (td / "b").mkdir()
@@ -604,14 +614,39 @@ aZ = api_kur(csZ); aZ.remaining = 500
 rZ = calisir(lambda: D.etkinlestir_hepsi(aZ, "55", dict(D.AYAR_VARSAYILAN), dZ))
 k("N10 yayin oncesi SAYIM KAPISI: bir cift ne tamam ne yayinda -> DUR, hicbir ilan yayina girmez", rZ.startswith("DUR:DUR: yayin oncesi sayim") and not any(x[0] == "PATCH" for x in csZ.log), rZ[:80])
 mZ = mut3("sayim kapisi", "    if eksik:\n        raise SystemExit(f\"DUR: yayin oncesi sayim", "    if False:\n        raise SystemExit(f\"DUR: yayin oncesi sayim")
-csZ2 = CokSunucu([x[0] for x in SATIRLAR]); _, _, dZ2 = parti_kos(csZ2); dZ2.tamam_.pop("4570110124"); dZ2.bitti.pop("4570110124")
+csZ2 = CokSunucu([x[0] for x in SATIRLAR]); _, _, dZ2 = parti_kos(csZ2); pilot_yayin(csZ2, dZ2); dZ2.tamam_.pop("4570110124"); dZ2.bitti.pop("4570110124")
 aZ2 = api_kur(csZ2); aZ2.remaining = 500; yZ2 = mZ.etkinlestir_hepsi(aZ2, "55", dict(mZ.AYAR_VARSAYILAN), dZ2)
-k("N11 MUTASYON sayim kapisi kaldirildi: eksik cift varken yayin yapilir (N10 yakalar)", len(yZ2["yayinda"]) == 3)
+k("N11 MUTASYON sayim kapisi kaldirildi: eksik cift varken yayin yapilir (N10 yakalar)", len(yZ2["yayinda"]) == 2)
 csE1 = CokSunucu([x[0] for x in SATIRLAR]); _, _, dE1 = parti_kos(csE1); aE1 = api_kur(csE1); aE1.remaining = 500
 yE1 = D.etkinlestir_hepsi(aE1, "55", dict(D.AYAR_VARSAYILAN), dE1, en_fazla=1)
 k("N12 etkinlestir-hepsi en_fazla=1: tek PATCH (ilk yayin pilotu)", len(yE1["yayinda"]) == 1 and len([x for x in csE1.log if x[0] == "PATCH"]) == 1)
 k("N13 yayin kotasi: ilan basina tahmin 8 (olculen 6 + 2 pay)", "kota_kapisi(api, 8)" in src3)
-os.environ.pop("DIJITAL77_YAYIN_ONAY")
+# ------------------------------------------------------------------ O 2. tur duzeltmeleri
+class CountAz(CokSunucu):
+    def istek(self, method, url, params=None, **kw):
+        r_ = super().istek(method, url, params=params, **kw)
+        if method.upper() == "GET" and params and "state" in params and r_._j.get("count"):
+            r_._j["count"] = 100            # gercek 130 ama count 100 donuyor
+        return r_
+
+
+ac = api_kur(CountAz([x[0] for x in SATIRLAR], durumlar={"active": [f"t{i}" for i in range(130)]})); ac.remaining = 500
+k("O1 count gercekten AZ donerse (130 / count 100) DUR; sessiz gecmez", calisir(lambda: D.mevcut_basliklar(ac, "55")).startswith("DUR:DUR: active listesi kesik okundu"))
+with tempfile.TemporaryDirectory() as t_:
+    t_ = Path(t_); (t_ / "a").mkdir(); (t_ / "b").mkdir()
+    (t_ / "a/durum.json").write_text(json.dumps({"1": "10"})); (t_ / "b/durum.json").write_text(json.dumps({"1": "11"}))
+    k("O2 onceki durum dosyalarinda ayni fiziksel id icin farkli taslak id'si: __init__ DUR", calisir(lambda: D.DurumDeposu(t_ / "y/durum.json", t_)).startswith("DUR:DUR:"))
+csQ = CokSunucu([x[0] for x in SATIRLAR]); _, _, dQ = parti_kos(csQ); aQ = api_kur(csQ); aQ.remaining = 500
+os.environ["DIJITAL77_YAYIN_ONAY"] = "DIJITAL77_YAYIN"
+rQ = calisir(lambda: D.etkinlestir_hepsi(aQ, "55", dict(D.AYAR_VARSAYILAN), dQ))
+k("O3 yayinda tamam ilan yokken en_fazla=1 degilse DUR (ilk yayin pilotu zorunlu); PATCH yok", rQ.startswith("DUR:DUR: ilk yayin") and not any(x[0] == "PATCH" for x in csQ.log), rQ[:70])
+mQ = mut3("pilot zorunlu", "    if not onceden and en_fazla != 1:\n        raise SystemExit", "    if False:\n        raise SystemExit")
+csQ2 = CokSunucu([x[0] for x in SATIRLAR]); _, _, dQ2 = parti_kos(csQ2); aQ2 = api_kur(csQ2); aQ2.remaining = 500
+yQ2 = mQ.etkinlestir_hepsi(aQ2, "55", dict(mQ.AYAR_VARSAYILAN), dQ2)
+k("O4 MUTASYON ilk-yayin-pilotu kaldirildi: 4 ilan birden yayina girer (O3 yakalar)", len(yQ2["yayinda"]) == 4)
+os.environ.pop("DIJITAL77_YAYIN_ONAY", None)
+k("O5 sure butcesi varsayilan 100 dk (kilit 120 dk sinirinin altinda)", "azami_dk=100" in src3 and "default=100" in src3)
+os.environ.pop("DIJITAL77_YAYIN_ONAY", None)
 D.ciftler = _ciftler0; E.time.sleep = _ts
 
 print(f"\n{sum(sonuc)}/{len(sonuc)} PASS")

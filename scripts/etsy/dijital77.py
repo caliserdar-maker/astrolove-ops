@@ -316,7 +316,7 @@ def mevcut_basliklar(api, shop):
             for x in r:
                 out.setdefault(x.get("title"), st)
             okunan += len(r)
-            if not r or okunan >= toplam:
+            if len(r) < 100:        # son (kisa / bos) sayfa; count'tan FAZLA ya da AZ okunursa asagida DUR
                 break
             off += len(r)
         if okunan != toplam:
@@ -339,7 +339,11 @@ class DurumDeposu:
                     raise SystemExit(f"DUR: onceki durum dosyasi okunamadi: {f.name}")
                 if not isinstance(d, dict) or not all(isinstance(v, str) for v in d.values()):
                     raise SystemExit(f"DUR: onceki durum dosyasi bicimi gecersiz: {f.name}")
-                (self.tamam_ if f.name.endswith(".tamam.json") else self.bitti).update(d)
+                hedef_ = self.tamam_ if f.name.endswith(".tamam.json") else self.bitti
+                for fid_, lid_ in d.items():
+                    if hedef_.get(fid_) not in (None, lid_):
+                        raise SystemExit(f"DUR: {fid_} icin onceki durum dosyalarinda farkli taslak id'leri ({hedef_[fid_]} / {lid_}); cift taslak olabilir")
+                hedef_.update(d)
         for f, hedef in ((self.yol, self.bitti), (self.tamam_yol, self.tamam_)):
             if f.exists():
                 hedef.update(json.loads(f.read_text(encoding="utf-8")))
@@ -471,7 +475,7 @@ def tek(api, shop, fiz_id, ayar, gorsel_bagla, kayit=None, mevcut=None, tamam=No
     return lid
 
 
-def parti(api, shop, ayar, gorsel_bagla, depo, grup=3, en_fazla=None, azami_dk=170):
+def parti(api, shop, ayar, gorsel_bagla, depo, grup=3, en_fazla=None, azami_dk=100):
     """KALAN tum ciftler, 3'erli gruplar. Her grup oncesi kota kapisi (kalan >= 3 x tahmin + 10). Cift ilan: tum durumlarda ayni baslik varsa o
     cift ATLANIR ve raporlanir. Ilk FAIL (SystemExit) partiyi durdurur. Donus: rapor dict."""
     satirlar = ciftler()
@@ -523,6 +527,9 @@ def etkinlestir_hepsi(api, shop, ayar, depo, en_fazla=None):
     eksik = [c for f, c, a_, b_ in satir.values() if f not in depo.tamam_ and mevcut.get(baslik(a_, b_)[0]) != "active"]
     if eksik:
         raise SystemExit(f"DUR: yayin oncesi sayim kapisi: {len(eksik)} cift ne tamam ne yayinda: {eksik[:5]}")
+    onceden = any(mevcut.get(baslik(satir[f][2], satir[f][3])[0]) == "active" for f in depo.tamam_ if f in satir)
+    if not onceden and en_fazla != 1:
+        raise SystemExit("DUR: ilk yayin koşusu en_fazla=1 olmali (pilot: canli sayfa kontrolu icin once TEK ilan); yayinda tamam ilan yok")
     rapor = dict(yayinda=[], atlanan=[])
     for fid, lid in list(depo.tamam_.items()):
         if en_fazla is not None and len(rapor["yayinda"]) >= en_fazla:
@@ -559,7 +566,7 @@ def main():
     ap.add_argument("--etkinlestir")
     ap.add_argument("--etkinlestir-hepsi", action="store_true")
     ap.add_argument("--en-fazla", type=int, help="parti / etkinlestir-hepsi: en fazla bu kadar ilan")
-    ap.add_argument("--azami-dk", type=int, default=170, help="parti: sure butcesi (dk); dolunca temiz durur")
+    ap.add_argument("--azami-dk", type=int, default=100, help="parti: sure butcesi (dk); dolunca temiz durur")
     ap.add_argument("--onceki", help="onceki kosularin durum*.json dosyalari (Drive TEMP/DIJITAL77_FAZ2 indirmesi)")
     ap.add_argument("--yaz", action="store_true", help="olmadan hicbir Etsy yazimi yapilmaz (kuru)")
     ap.add_argument("--gorsel-bagla", action="store_true", help="gorselleri fizikselin image_ids'i ile bagla (varsayilan: indir + yukle)")
