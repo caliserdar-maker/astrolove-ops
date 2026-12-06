@@ -450,7 +450,21 @@ jobs:
           for f in sorted(glob.glob('/tmp/out/HALKA_BILGI/HALKA_KAPI_*.json')):        # 4 Ara: PW mavi kanal, yalniz BILGI (karar vermez)
               h = json.load(open(f)); print('HALKA_BILGI (PW, karar degil)', h.get('tur'), 'bant', h.get('halka_bant'), 'tavan', h.get('tavan'), 'hata', h.get('hata'))
           PY
-          echo "TUM_RC=$(( KRC + ERC + HRC + PRC ))" >> "$GITHUB_ENV"
+          # 6 Ara (Serdar, KARARLAR_20261206_93): kapi SINIFI (kapi_sinif.py; olcum / esik DEGISMEZ, yalniz karar). ENGEL = bugunku FAIL;
+          # UYARI (kirmizi_nokta, a, b, e, i, g halka, halka_kapi, onizleme icerik farki) = dosya normal yazilir + /tmp/out/UYARI.txt.
+          # Kusur kosusu (yalniz sahte_ornek) ESKI kati karar: UYARI da FAIL (kusur katalogu kapilarin yakaladigini kanitlamaya devam eder).
+          HB=(); if [ "$RENK" != "PURE_WHITE" ]; then HB=(--halka-bekle); for f in /tmp/out/HALKA_KAPI_*.json; do [ -e "$f" ] && HB+=(--halka "$f"); done; fi
+          [ "${HALKA_KAPI_ATLA:-}" != "1" ] || HB+=(--halka-atla)
+          SRC=0; python3 scripts/siparis_onizle/kapi_sinif.py --kapi /tmp/is/KAPI.json --kesit /tmp/out/KESIT_OZET.json "${HB[@]}" \
+            --rc "kapi=$KRC" --rc "kesit=$ERC" --rc "halka=$(( HRC + PRC ))" --uyari-txt /tmp/out/UYARI.txt --json /tmp/out/KAPI_SINIF.json || SRC=$?
+          case "$SRC" in 0) SINIF=TEMIZ;; 10) SINIF=UYARI;; *) SINIF=ENGEL;; esac
+          if [ "$(( KRC + ERC + HRC + PRC ))" = "0" ]; then SINIF=TEMIZ; rm -f /tmp/out/UYARI.txt; fi   # ham hepsi PASS: bugunku gibi (siniflama sikilastirmaz)
+          if [ -n "${KUSUR:-}" ]; then TR=$(( KRC + ERC + HRC + PRC )); [ "$SINIF" = "ENGEL" ] && [ "$TR" = "0" ] && TR=1
+          elif [ "$SINIF" = "ENGEL" ]; then TR=$(( KRC + ERC + HRC + PRC )); [ "$TR" = "0" ] && TR=1
+          else TR=0; fi
+          [ "$SINIF" = "UYARI" ] && echo "::warning title=KAPI UYARI::kucuk gorsel bulgu: dosya yazilir, klasorde UYARI.txt (Serdar gondermeden once bakar)"
+          echo "KAPI_SINIF=$SINIF" >> "$GITHUB_ENV"
+          echo "TUM_RC=$TR" >> "$GITHUB_ENV"
       - name: Gizli V2 klasorune yaz + dogrula
         env: {MOD: "${{ inputs.mod }}"}
         run: |
@@ -483,8 +497,14 @@ jobs:
           if [ "$TUM_RC" = "0" ]; then
             cp /tmp/is/AstroLoveArt_*_"${OLCU}".jpg /tmp/is/AstroLoveArt_*_"${OLCU}"_Preview.jpg /tmp/is/siparis.json /tmp/out/KESIT_1x1_*.jpg /tmp/yuk/
             if [ "${RENK:-}" != "PURE_WHITE" ]; then cp /tmp/out/KONTROL_*.jpg /tmp/yuk/; fi   # PW: mavi kontrol goruntusu HALKA_BILGI icinde
+            if [ "${KAPI_SINIF:-}" = "UYARI" ]; then                           # 6 Ara (KARARLAR_20261206_93): kucuk bulgu; dosyalar yazildi + Turkce UYARI.txt
+              [ -s /tmp/out/UYARI.txt ] || { echo "::error::KAPI_SINIF UYARI ama UYARI.txt yok"; exit 1; }
+              cp /tmp/out/UYARI.txt /tmp/yuk/; echo "::warning::UYARI: dosyalar yazildi, klasorde UYARI.txt (gondermeden once bak)"
+            fi
+            [ ! -s /tmp/out/KAPI_SINIF.json ] || cp /tmp/out/KAPI_SINIF.json /tmp/yuk/
           else
             cp /tmp/out/KONTROL_*.jpg /tmp/yuk/ 2>/dev/null || true
+            cp /tmp/out/KAPI_SINIF.json /tmp/yuk/ 2>/dev/null || true             # 6 Ara: ENGEL nedeni (yalniz kapi adlari)
             # 2 Ara (Merkez / Serdar "basla", ilk No Names): YALNIZ kapi a'nin ana_ort asimi FAIL ve geri kalan her kapi / olcut PASS ise
             # (yalniz_kontrol.py) dosyalar YALNIZ_KONTROL_ onekiyle (musteri adiyla DEGIL; kapi / esik degismez, kosu yine FAIL). Karar Serdar'in.
             YK=0
