@@ -1,9 +1,10 @@
 name: dijital77
-# DIJITAL 77 ILAN FAZ 2 (Serdar onayi 6 Ara 2026, KARARLAR_20261206_122). Iki mod, baska yok:
-#   pilot-get : SALT OKUMA. Pilot dijital 4633685425 + fiziksel 4570140539 tum alanlar (Etsy'ye yalniz GET).
-#   tek       : TEK dijital TASLAK (fiz_id'in kopyasi): createDraftListing (state draft) + gorsel / video / kisisellestirme / nitelik.
-#               Etkinlestirme YOK, parti YOK, ceviri YOK, canli ilana yazim YOK (betikte kilit izin listesi; test_dijital77.py).
-# Parti ve etkinlestir modlari bu dosyada BULUNMAZ (ayri onay + ayri is akisi). Emsal: ayar77-yaz.yml (onay kapisi, kilit, rclone, token geri yazim),
+# DIJITAL 77 ILAN (Serdar onayi 6 Ara 2026: Faz 2 KARARLAR_20261206_122; Faz 3 "76 taslak ve 77 ilanin yayina alinmasi", gece Merkez talimati). Modlar:
+#   pilot-get        : SALT OKUMA. Pilot dijital 4633685425 + fiziksel 4570140539 tum alanlar (Etsy'ye yalniz GET).
+#   tek              : TEK dijital TASLAK (fiz_id'in kopyasi): createDraftListing (state draft) + gorsel / video / kisisellestirme / nitelik. confirm DIJITAL77_TEK.
+#   parti            : KALAN tum ciftler 3'erli gruplar, her ilan geri okuma, ilk FAIL'de DUR, cift ilan korumasi (tum durumlarda ayni baslik). confirm DIJITAL77_PARTI.
+#   etkinlestir-hepsi: yalniz durum dosyasinda TAMAM + canli okumada draft + geri okumasi temiz taslaklari yayina alir; pilotlar haric. confirm DIJITAL77_YAYIN.
+# Ceviri YOK, canli fiziksel ilana ve pilotlara yazim YOK (betikte kilit izin listesi; test_dijital77.py). Emsal: ayar77-yaz.yml (onay kapisi, kilit, rclone, token geri yazim),
 # by78-denetim.yml (salt okur kapi). Cikti yalniz ilan meta verisi (ilan verisi herkese aciktir; musteri verisi yok): JSON artifact + log ozeti
 # + Drive TEMP/DIJITAL77_FAZ2/. Kota: kalan >= tahmini istek + 10, taban 10 (dijital77.kota_kapisi + etsy_common sert taban).
 permissions:
@@ -13,10 +14,10 @@ on:
   workflow_dispatch:
     inputs:
       mod:
-        description: "pilot-get (salt okuma) | tek (1 taslak yazar)"
+        description: "pilot-get (salt okuma) | tek (1 taslak) | parti (kalan tum taslaklar) | etkinlestir-hepsi (taslaklari yayina al)"
         required: true
         type: choice
-        options: [pilot-get, tek]
+        options: [pilot-get, tek, parti, etkinlestir-hepsi]
         default: pilot-get
       fiz_id:
         description: "mod=tek: kopyalanacak FIZIKSEL poster ilan id (yalniz rakam; pod78_ids.csv)"
@@ -27,14 +28,14 @@ on:
         required: false
         default: "{}"
       confirm:
-        description: "mod=tek icin tam olarak: DIJITAL77_TEK"
+        description: "tek: DIJITAL77_TEK | parti: DIJITAL77_PARTI | etkinlestir-hepsi: DIJITAL77_YAYIN (tam olarak)"
         required: false
         default: ""
 
 jobs:
   dijital77:
     runs-on: ubuntu-latest
-    timeout-minutes: 180     # kilit_bekle en fazla 120 dk + kosu
+    timeout-minutes: 340     # kilit_bekle en fazla 120 dk + parti kosusu (77 ilan, ~27 istek / ilan)
     env:
       MOD: ${{ inputs.mod }}
       FIZ_ID: ${{ inputs.fiz_id }}
@@ -49,6 +50,10 @@ jobs:
             tek)
               [ "$CONFIRM" = "DIJITAL77_TEK" ] || { echo "::error::mod=tek icin confirm tam olarak DIJITAL77_TEK olmali. DUR."; exit 1; }
               printf '%s' "$FIZ_ID" | grep -qE '^[0-9]{6,12}$' || { echo "::error::fiz_id yalniz rakam (6-12 hane) olmali. DUR."; exit 1; } ;;
+            parti)
+              [ "$CONFIRM" = "DIJITAL77_PARTI" ] || { echo "::error::mod=parti icin confirm tam olarak DIJITAL77_PARTI olmali. DUR."; exit 1; } ;;
+            etkinlestir-hepsi)
+              [ "$CONFIRM" = "DIJITAL77_YAYIN" ] || { echo "::error::mod=etkinlestir-hepsi icin confirm tam olarak DIJITAL77_YAYIN olmali. DUR."; exit 1; } ;;
             *) echo "::error::gecersiz mod. DUR."; exit 1 ;;
           esac
       - uses: actions/checkout@v4
@@ -85,6 +90,12 @@ jobs:
           umask 077; mkdir -p _work _out
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
           printf '%s' "$AYAR_JSON" > _work/ayar.json
+          mkdir -p _prev
+          if rclone lsf "gdrive:ASTROLOVE/TEMP/DIJITAL77_FAZ2" >/dev/null 2>&1; then
+            rclone copy "gdrive:ASTROLOVE/TEMP/DIJITAL77_FAZ2" _prev --include "durum*.json" -q   # onceki kosularin durumu (cift ilan korumasi); hata = DUR
+          else
+            echo "Onceki durum klasoru yok (ilk kosu)"
+          fi
       - name: pilot-get (SALT OKUMA)
         if: ${{ inputs.mod == 'pilot-get' }}
         env:
@@ -106,7 +117,32 @@ jobs:
         run: |
           set -euo pipefail
           echo "::warning::DIJITAL77 tek: 1 taslak yazilir (fiziksel ${FIZ_ID})"
-          python3 scripts/etsy/dijital77.py --tek "$FIZ_ID" --yaz --ayar _work/ayar.json --durum _out/durum.json --sonuc _out/sonuc.json 2>&1 \
+          python3 scripts/etsy/dijital77.py --tek "$FIZ_ID" --yaz --ayar _work/ayar.json --durum _out/durum.json --onceki _prev --sonuc _out/sonuc.json 2>&1 \
+            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: "parti (ETSY'YE YAZAR, kalan tum taslaklar)"
+        if: ${{ inputs.mod == 'parti' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          echo "::warning::DIJITAL77 parti: kalan tum ciftler, 3'erli gruplar, taslak"
+          python3 scripts/etsy/dijital77.py --parti --yaz --ayar _work/ayar.json --durum _out/durum.json --onceki _prev --sonuc _out/sonuc.json 2>&1 \
+            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: "etkinlestir-hepsi (ETSY'DE YAYINA ALIR)"
+        if: ${{ inputs.mod == 'etkinlestir-hepsi' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+          DIJITAL77_YAYIN_ONAY: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          echo "::warning::DIJITAL77 etkinlestir-hepsi: durum dosyasindaki TAMAM taslaklar yayina alinir"
+          python3 scripts/etsy/dijital77.py --etkinlestir-hepsi --yaz --ayar _work/ayar.json --durum _out/durum.json --onceki _prev --sonuc _out/sonuc.json 2>&1 \
             | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
       - name: Token geri yaz + sir taramasi + cikti Drive'a
         if: ${{ always() }}

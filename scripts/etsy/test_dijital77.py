@@ -364,7 +364,7 @@ k("J5 CDN: yalniz https *.etsystatic.com; baska konak / http DUR",
 k("J6 tahmin: fizikselin 14 gorseli tahmine girer (>10)", D.istek_tahmini(False, True, 8, 14)["toplam"] == 31)
 srcD = src
 k("J7 --sonuc / durum: main() hata yolunda sonuc.json yazilir (hata + yarim taslak id) [kaynak denetimi]",
-  "finally:" in srcD and "hata=hata" in srcD and "kayit=yaz_durum" in srcD)
+  "finally:" in srcD and "hata=hata" in srcD and "kayit=depo.yarim" in srcD)
 
 # ------------------------------------------------------------------ K inceleme 2. tur (Faz 2b)
 k("K1 varsayilan ayar = pilot: quantity 998, return_policy_id 1; fizikselin return_policy_id'si DUR",
@@ -377,5 +377,174 @@ s_kb = Sunucu(kisisel_bozuk=True)
 k("K3 geri okuma: kisisel sorular ayni sayida ama SIRA bozuk -> DUR (kisisel_icerik)", "kisisel_icerik" in calisir(lambda: tek_kos(s_kb)))
 k("K4 kisisel_esit: pilot sorulari ile esit, metin degisince FARKLI", D.kisisel_esit({"personalization_questions": D.kisisel_sorular()}, D.kisisel_sorular())
   and not D.kisisel_esit({"personalization_questions": D.kisisel_sorular()[:4]}, D.kisisel_sorular()))
+# ------------------------------------------------------------------ M Faz 3: parti, cift ilan, etkinlestir-hepsi, durum deposu
+class CokSunucu(Sunucu):
+    """Cok ilanli sahte Etsy: fiziksel id kumesi, durum basina baslik listesi, artan taslak id, PATCH state."""
+    def __init__(self, fids, durumlar=None, bozuk_ids=(), **kw):
+        super().__init__(**kw)
+        self.fids, self.durumlar, self.bozuk_ids = set(fids), durumlar or {}, set(bozuk_ids)
+        self.L, self.sayac, self.olusturma, self.sorgulanan = {}, 998, 0, []
+
+    def istek(self, method, url, params=None, data=None, json=None, headers=None, timeout=None, files=None):
+        yol = url.split("/v3/application", 1)[1]
+        m = method.upper()
+        r = lambda j, kod=200: Yanit(j, kod, str(self.rem))
+        mm = re.fullmatch(r"/listings/(\d+)", yol)
+        if m == "GET" and mm and mm.group(1) in self.fids:
+            self.log.append((method, yol, None)); return r(dict(self.fiz, listing_id=int(mm.group(1))))
+        if m == "GET" and re.fullmatch(r"/shops/\d+/listings/(\d+)/properties", yol) and yol.split("/")[4] in self.fids:
+            self.log.append((method, yol, None)); return r({"results": [{"property_id": 200, "value_ids": [1], "values": ["Unframed"]}]})
+        if m == "GET" and yol.endswith("/listings") and params is not None and "state" in params:
+            self.log.append((method, yol, None)); self.sorgulanan.append(params["state"])
+            return r({"results": [{"title": x} for x in self.durumlar.get(params["state"], [])]})
+        if m == "POST" and re.fullmatch(r"/shops/\d+/listings", yol):
+            self.log.append((method, yol, data))
+            self.sayac += 1; self.olusturma += 1
+            self.L[str(self.sayac)] = dict(data, listing_id=self.sayac, state="draft")
+            return r({"listing_id": self.sayac}, 201)
+        ml = re.fullmatch(r"/listings/(\d+)(/personalization)?", yol)
+        if m == "GET" and ml and ml.group(1) in self.L:
+            self.log.append((method, yol, None))
+            if ml.group(2):
+                return r({"personalization_questions": D.kisisel_sorular()})
+            x = self.L[ml.group(1)]
+            L = dict(x, tags=x["tags"].split(","), is_supply=False, should_auto_renew=True, price={"amount": 990, "divisor": 100}, shop_section_id=77,
+                     listing_type="download", when_made="made_to_order", quantity=int(x["quantity"]), return_policy_id=int(x.get("return_policy_id", 0)),
+                     materials=[], production_partners=[], images=[{}] * 10, videos=[{}])
+            if ml.group(1) in self.bozuk_ids:
+                L["who_made"] = "someone_else"
+            return r(L)
+        mp = re.fullmatch(r"/shops/\d+/listings/(\d+)", yol)
+        if m == "PATCH" and mp and mp.group(1) in self.L:
+            self.log.append((method, yol, data)); self.L[mp.group(1)]["state"] = (data or {}).get("state"); return r({})
+        if m in ("POST", "PUT") and re.search(r"/listings/(\d+)/(images|videos|personalization|properties/\d+)", yol):
+            self.log.append((method, yol, data)); return r({}, 201)
+        return super().istek(method, url, params=params, data=data, json=json, headers=headers, timeout=timeout, files=files)
+
+
+SATIRLAR = [("4570110121", "AQUARIUS_AQUARIUS", "Aquarius", "Aquarius"), ("4570110122", "ARIES_GEMINI", "Aries", "Gemini"),
+            ("4570110123", "LEO_LIBRA", "Leo", "Libra"), ("4570110124", "CANCER_VIRGO", "Cancer", "Virgo")]
+_ciftler0 = D.ciftler
+D.ciftler = lambda: SATIRLAR
+_ts = E.time.sleep; E.time.sleep = lambda x: None
+
+
+def depo_yeni():
+    d = Path(tempfile.mkdtemp()); return D.DurumDeposu(d / "durum.json")
+
+
+def parti_kos(sun, depo=None, mod=D, gorsel_bagla=False):
+    ap_ = api_kur(sun); ap_.remaining = 500
+    depo = depo or depo_yeni()
+    return mod.parti(ap_, "55", dict(mod.AYAR_VARSAYILAN), gorsel_bagla, depo), ap_, depo
+
+
+cs = CokSunucu([x[0] for x in SATIRLAR])
+rp, ap_, depo_p = parti_kos(cs)
+creates = [x for x in cs.log if x[0] == "POST" and re.fullmatch(r"/shops/\d+/listings", x[1])]
+k("M1 parti: 4 cift, 3+1 gruplar halinde 4 taslak, hepsi tamam, durum dosyasi dolu", len(creates) == 4 and len(rp["olusturulan"]) == 4 and len(depo_p.tamam_) == 4
+  and json.loads(depo_p.tamam_yol.read_text()) == depo_p.tamam_ and len(set(depo_p.tamam_.values())) == 4)
+k("M2 parti: hicbir PATCH (etkinlestirme) yok; taslaklar draft", not any(x[0] == "PATCH" for x in cs.log) and all(v["state"] == "draft" for v in cs.L.values()))
+k("M3 mevcut_basliklar: TUM durumlar sorgulanir (draft active inactive expired sold_out)", sorted(set(cs.sorgulanan)) == sorted(D.DURUMLAR))
+# cift ilan: baslik YAYINDA (active) bir ilanda var -> ATLANIR
+t_aries = D.baslik("Aries", "Gemini")[0]
+cs2 = CokSunucu([x[0] for x in SATIRLAR], durumlar={"active": [t_aries], "inactive": [D.baslik("Leo", "Libra")[0]]})
+rp2, _, _ = parti_kos(cs2)
+k("M4 cift ilan: ayni baslik active / inactive'de varsa o cift ATLANIR + raporlanir, kalani islenir (4 -> 2 olusturma)", cs2.olusturma == 2
+  and sorted(x[0] for x in rp2["atlanan"]) == ["ARIES_GEMINI", "LEO_LIBRA"] and len(rp2["olusturulan"]) == 2)
+# tamam olan tekrar islenmez (durum birlestirme)
+cs3 = CokSunucu([x[0] for x in SATIRLAR])
+d3 = depo_yeni(); d3.tamam("4570110121", "555")
+rp3, _, _ = parti_kos(cs3, d3)
+k("M5 onceki kosuda tamam olan cift tekrar islenmez", cs3.olusturma == 3 and any(x[1] == "onceki kosuda tamam" for x in rp3["atlanan"]))
+# ilk FAIL durdurur
+cs4 = CokSunucu([x[0] for x in SATIRLAR], bozuk_ids={"1000"})
+r4 = calisir(lambda: parti_kos(cs4))
+k("M6 ilk FAIL (2. ilan geri okuma) partiyi durdurur: 3. ve 4. ilan HIC acilmaz", r4.startswith("DUR") and cs4.olusturma == 2, f"{r4[:70]} olusturma={cs4.olusturma}")
+# kota kapisi grup oncesi
+cs5 = CokSunucu([x[0] for x in SATIRLAR], rem=60)
+r5 = calisir(lambda: parti_kos(cs5))
+k("M7 grup oncesi kota kapisi: kalan 60 < 3 x 27 + 10 -> DUR, yazma 0", r5.startswith("DUR") and cs5.olusturma == 0 and not any(x[0] not in ("GET",) for x in cs5.log), r5[:70])
+# mutasyonlar
+src3 = (HERE / "dijital77.py").read_text(encoding="utf-8")
+
+
+def mut3(ad, eski, yeni):
+    assert eski in src3, f"mutasyon hedefi yok: {ad}"
+    mod = type(sys)("dijital77_mut3"); mod.__file__ = str(HERE / "dijital77.py")
+    exec(compile(src3.replace(eski, yeni, 1), "dijital77_mut3", "exec"), mod.__dict__)
+    mod.ciftler = lambda: SATIRLAR
+    return mod
+
+
+mA = mut3("cift ilan atlama yok", "        elif t in mevcut:\n", "        elif False:\n")
+csA = CokSunucu([x[0] for x in SATIRLAR], durumlar={"active": [t_aries]})
+try:
+    parti_kos(csA, mod=mA)
+except SystemExit:
+    pass
+rA = calisir(lambda: parti_kos(CokSunucu([x[0] for x in SATIRLAR], durumlar={"active": [t_aries]}), mod=mA))
+k("M8 MUTASYON cift ilan atlama kaldirildi: yayindaki baslik icin olusturma denenir (tek() DUR verir); gercek kod ATLAR (M4)",
+  rA.startswith("DUR") and "ayni baslikli ilan zaten var" in rA and "ARIES_GEMINI" in [x[0] for x in rp2["atlanan"]], rA[:70])
+mB = mut3("grup kota kapisi yok", "        kota_kapisi(api, len(parca) * istek_tahmini(gorsel_bagla)[\"toplam\"])\n", "")
+csB = CokSunucu([x[0] for x in SATIRLAR], rem=60)
+rB = calisir(lambda: parti_kos(csB, mod=mB))
+k("M9 MUTASYON grup kota kapisi kaldirildi: kalan 60'ta yazim BASLAR (grup 3 x 27 + 10 = 91 > 60 ama tek ilan kapisi 37 <= 60); gercek kod 0 yazim",
+  csB.olusturma > 0 and cs5.olusturma == 0 and r5.startswith("DUR"))
+
+# etkinlestir-hepsi
+os.environ["DIJITAL77_YAYIN_ONAY"] = "DIJITAL77_YAYIN"
+csE = CokSunucu([x[0] for x in SATIRLAR])
+_, apE, depoE = parti_kos(csE)
+apE2 = api_kur(csE); apE2.remaining = 500
+yE = D.etkinlestir_hepsi(apE2, "55", dict(D.AYAR_VARSAYILAN), depoE)
+patches = [x for x in csE.log if x[0] == "PATCH"]
+k("M10 etkinlestir-hepsi: 4 temiz taslak yayina alinir (PATCH state=active x4), canli okuma active", len(patches) == 4 and all(x[2] == {"state": "active"} for x in patches)
+  and all(v["state"] == "active" for v in csE.L.values()) and len(yE["yayinda"]) == 4)
+yE2 = D.etkinlestir_hepsi(apE2, "55", dict(D.AYAR_VARSAYILAN), depoE)
+k("M11 tekrar kosu: canli okumada draft olmayan ilana DOKUNULMAZ (PATCH sayisi 4 kalir)", len([x for x in csE.log if x[0] == "PATCH"]) == 4 and not yE2["yayinda"] and len(yE2["atlanan"]) == 4)
+csF = CokSunucu([x[0] for x in SATIRLAR])
+_, _, depoF = parti_kos(csF)
+csF.bozuk_ids = {"1000"}
+apF = api_kur(csF); apF.remaining = 500
+rF = calisir(lambda: D.etkinlestir_hepsi(apF, "55", dict(D.AYAR_VARSAYILAN), depoF))
+k("M12 yayin oncesi geri okuma FAIL (2. ilan): DUR; 1. yayinda, 2.-4. ilan HIC yayina alinmaz", rF.startswith("DUR") and "geri okuma FAIL" in rF
+  and sorted(v["state"] for v in csF.L.values()).count("active") == 1, rF[:90])
+dP = depo_yeni(); dP.tamam(D.PILOT_FIZ, D.PILOT_DIJ)
+csP = CokSunucu([x[0] for x in SATIRLAR])
+apP = api_kur(csP); apP.remaining = 500
+yP = D.etkinlestir_hepsi(apP, "55", dict(D.AYAR_VARSAYILAN), dP)
+k("M13 pilotlar etkinlestir-hepsi'de HARIC (atlanir, PATCH yok)", len(yP["atlanan"]) == 1 and not yP["yayinda"] and not any(x[0] == "PATCH" for x in csP.log))
+os.environ.pop("DIJITAL77_YAYIN_ONAY")
+csO = CokSunucu([x[0] for x in SATIRLAR])
+_, _, depoO = parti_kos(csO)
+apO = api_kur(csO); apO.remaining = 500
+rO = calisir(lambda: D.etkinlestir_hepsi(apO, "55", dict(D.AYAR_VARSAYILAN), depoO))
+k("M14 YAYIN_ONAY ortami yoksa Kilitli PATCH active'i REDDEDER (YASAK), hicbir ilan yayina girmez", rO.startswith("DUR:YASAK") and all(v["state"] == "draft" for v in csO.L.values()), rO[:60])
+aK = D.Kilitli(Depo()); aK.lid = "1001"
+k("M15 Kilitli: listede olmayan lid icin PATCH active YASAK; pilot id etkinlestir_ids'te olsa bile YASAK",
+  (os.environ.__setitem__("DIJITAL77_YAYIN_ONAY", "DIJITAL77_YAYIN"), calisir(lambda: aK._izin("PATCH", "/shops/55/listings/1001", data={"state": "active"})))[1].startswith("DUR")
+  and (setattr(aK, "etkinlestir_ids", frozenset({D.PILOT_DIJ})), setattr(aK, "lid", D.PILOT_DIJ),
+       calisir(lambda: aK._izin("PATCH", f"/shops/55/listings/{D.PILOT_DIJ}", data={"state": "active"})))[2].startswith("DUR"))
+os.environ.pop("DIJITAL77_YAYIN_ONAY", None)
+# mutasyonlar etkinlestir
+mC = mut3("yayin oncesi kontrol yok", "        if not all(kontrol.values()):\n            raise SystemExit(f\"DUR: yayin oncesi geri okuma FAIL", "        if False:\n            raise SystemExit(f\"DUR: yayin oncesi geri okuma FAIL")
+os.environ["DIJITAL77_YAYIN_ONAY"] = "DIJITAL77_YAYIN"
+csC = CokSunucu([x[0] for x in SATIRLAR]); _, _, depoC = parti_kos(csC); csC.bozuk_ids = {"1000"}
+apC = api_kur(csC); apC.remaining = 500
+mC.etkinlestir_hepsi(apC, "55", dict(mC.AYAR_VARSAYILAN), depoC)
+k("M16 MUTASYON yayin oncesi kontrol kaldirildi: bozuk ilan da yayina girer (M12 yakalar; gercek kod DUR)", sorted(v["state"] for v in csC.L.values()).count("active") == 4 and rF.startswith("DUR"))
+os.environ.pop("DIJITAL77_YAYIN_ONAY")
+# durum deposu
+with tempfile.TemporaryDirectory() as td:
+    td = Path(td); (td / "a").mkdir(); (td / "b").mkdir()
+    (td / "a/durum.json").write_text(json.dumps({"1": "10", "2": "20"})); (td / "a/durum.tamam.json").write_text(json.dumps({"1": "10"}))
+    (td / "b/durum.json").write_text(json.dumps({"3": "30"})); (td / "b/durum.tamam.json").write_text(json.dumps({"3": "30"}))
+    dd = D.DurumDeposu(td / "yeni/durum.json", td)
+    (td / "c").mkdir(); (td / "c/durum.json").write_text(json.dumps({"9": 5}))
+    k("M17 durum deposu: onceki kosularin durum / tamam dosyalari birlestirilir", dd.bitti == {"1": "10", "2": "20", "3": "30"} and dd.tamam_ == {"1": "10", "3": "30"})
+    k("M18 durum deposu: gecersiz bicimli onceki dosya DUR", calisir(lambda: D.DurumDeposu(td / "y/durum.json", td)).startswith("DUR"))
+D.ciftler = _ciftler0; E.time.sleep = _ts
+
 print(f"\n{sum(sonuc)}/{len(sonuc)} PASS")
 sys.exit(0 if all(sonuc) else 1)
