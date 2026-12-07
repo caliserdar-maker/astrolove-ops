@@ -1,7 +1,11 @@
 name: ilan-ceviri
 # ILAN CEVIRILERI (Serdar 7 Ara 2026, KARARLAR_20261206_137). Bu surumde yalniz:
 #   denetim : SALT OKUMA. Tum aktif ilanlar x 9 dil (de fr es it nl sv pl ja ru) ceviri GET; Etsy'ye yazim YOK.
-# Yazim modu ayri PR ile (taslak + bagimsiz inceleme + Serdar onayi sonrasi). Emsal: dijital77.yml (kilit, rclone, token geri yazim).
+#   pilot   : ETSY'YE YAZAR. 2 ilan (1 fiziksel + 1 dijital) x secilen diller; yalniz ceviri PUT'u (ortak istemci + izin listesi).
+#   hepsi   : ETSY'YE YAZAR. Manifestteki 156 ilan (en_fazla ile parti). durum_run ZORUNLU: ilk partide pilot kosusunun, sonra
+#             onceki hepsi kosusunun run id'si (durum.json: iki pilot PASS ve ayni diller sart; degilse DUR).
+# Yazim yalniz Serdar'in ceviri oturumuna KENDI yazdigi onaydan sonra; onay girdisi ILAN_CEVIRI_PILOT / ILAN_CEVIRI_HEPSI olmali.
+# RU yalniz Lena + Serdar onayli CEVIRI_ru.json (sha kapisi). Emsal: dijital77.yml (kilit, rclone, token geri yazim).
 # Cikti yalniz herkese acik ilan meta verisi (musteri verisi yok): artifact + Drive TEMP/ILAN_CEVIRI/.
 permissions:
   actions: read
@@ -10,11 +14,23 @@ on:
   workflow_dispatch:
     inputs:
       mod:
-        description: "denetim (salt okuma)"
+        description: "denetim (salt okuma) | pilot | hepsi (YAZAR)"
         required: true
         type: choice
-        options: [denetim]
+        options: [denetim, pilot, hepsi]
         default: denetim
+      onay:
+        description: "yazim modlarinda ILAN_CEVIRI_PILOT ya da ILAN_CEVIRI_HEPSI (denetimde bos)"
+        required: false
+        default: ""
+      diller:
+        description: "virgullu dil listesi (bos = de,fr,es,it,nl,sv,pl,ja,ru)"
+        required: false
+        default: ""
+      durum_run:
+        description: "hepsi: onceki pilot ya da hepsi kosusunun run id'si (Drive TEMP/ILAN_CEVIRI/<id>_<mod>/durum.json; zorunlu)"
+        required: false
+        default: ""
       en_fazla:
         description: "en fazla bu kadar ilan (bos = hepsi)"
         required: false
@@ -27,11 +43,21 @@ jobs:
     env:
       MOD: ${{ inputs.mod }}
       EN_FAZLA: ${{ inputs.en_fazla }}
+      ILAN_CEVIRI_ONAY: ${{ inputs.onay }}
+      DILLER: ${{ inputs.diller }}
+      DURUM_RUN: ${{ inputs.durum_run }}
     steps:
       - name: Girdi kapisi
         run: |
           set -euo pipefail
-          [ "$MOD" = "denetim" ] || { echo "::error::gecersiz mod. DUR."; exit 1; }
+          case "$MOD" in
+            denetim) [ -z "$ILAN_CEVIRI_ONAY" ] || { echo "::error::denetimde onay girdisi bos olmali. DUR."; exit 1; } ;;
+            pilot|hepsi) [ "$ILAN_CEVIRI_ONAY" = "ILAN_CEVIRI_${MOD^^}" ] || { echo "::error::yazim onayi yok. DUR."; exit 1; } ;;
+            *) echo "::error::gecersiz mod. DUR."; exit 1 ;;
+          esac
+          [[ -z "$DILLER" || "$DILLER" =~ ^(de|fr|es|it|nl|sv|pl|ja|ru)(,(de|fr|es|it|nl|sv|pl|ja|ru))*$ ]] || { echo "::error::diller gecersiz. DUR."; exit 1; }
+          [[ -z "$DURUM_RUN" || ( "$MOD" = "hepsi" && "$DURUM_RUN" =~ ^[0-9]{6,20}$ ) ]] || { echo "::error::durum_run yalniz hepsi modunda, sayi. DUR."; exit 1; }
+          [[ "$MOD" != "hepsi" || -n "$DURUM_RUN" ]] || { echo "::error::hepsi icin durum_run (pilot ya da onceki hepsi kosusu) zorunlu. DUR."; exit 1; }
           [[ -z "$EN_FAZLA" || "$EN_FAZLA" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "::error::en_fazla 1-999. DUR."; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -66,7 +92,12 @@ jobs:
           set -euo pipefail
           umask 077; mkdir -p _work _out
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          if [ -n "$DURUM_RUN" ]; then
+            rclone copyto "gdrive:ASTROLOVE/TEMP/ILAN_CEVIRI/${DURUM_RUN}_hepsi/durum.json" _work/durum.json 2>/dev/null               || rclone copyto "gdrive:ASTROLOVE/TEMP/ILAN_CEVIRI/${DURUM_RUN}_pilot/durum.json" _work/durum.json
+            python3 -c "import json; d=json.load(open('_work/durum.json')); assert isinstance(d['tamam'], list); print('onceki tamam', len(d['tamam']), 'diller', d.get('diller'))"
+          fi
       - name: denetim (SALT OKUMA)
+        if: ${{ inputs.mod == 'denetim' }}
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
           ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
@@ -76,6 +107,16 @@ jobs:
           set -euo pipefail
           python3 scripts/etsy/ilan_ceviri.py --denetim --out _out ${EN_FAZLA:+--en-fazla "$EN_FAZLA"} 2>&1 \
             | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: yazim (pilot / hepsi; ETSY'YE YAZAR, yalniz ceviri PUT'u)
+        if: ${{ inputs.mod != 'denetim' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/ilan_ceviri.py --yaz "$MOD" --out _out ${DILLER:+--diller "$DILLER"} ${EN_FAZLA:+--en-fazla "$EN_FAZLA"}             ${DURUM_RUN:+--durum _work/durum.json} 2>&1             | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
       - name: Token geri yaz + sir taramasi + cikti Drive'a
         if: ${{ always() }}
         run: |
