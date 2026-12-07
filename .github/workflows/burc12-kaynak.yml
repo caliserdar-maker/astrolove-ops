@@ -1,0 +1,88 @@
+name: burc12-kaynak
+
+# burc12 yuksek cozunurluklu YENI ALTIN kaynak (Merkez 7 Ara, KARARLAR_20261206_248 ve _249).
+# Drive: yalniz OKUMA (ASTROLOVE/POSTER78_CHATGPT_7200x10800_20261008, ASTROLOVE/TEMP/PIN_V6_20261012/_POSTER2000,
+# ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008/CANCER_LIBRA_ana.png) ve YAZMA yalniz OFIS/BURC12_KAYNAK_<YYYYMMDD>/<kosu>_<deneme>/.
+# Tasarim dosyasi depoya, dala ya da artifact'e GIRMEZ (depo herkese acik). Etsy YOK, token YOK, kilit YOK.
+# Log'a yalniz burc, kapi, sayi ve Drive yolu basilir.
+# Cikti: tek_isaret/<BURC>.png (12), ana/CANCER_LIBRA_ana.<webp|png> (kayipsiz, < 10 MB), OLCUM.json, OLCUM.md.
+# Cikis: kapilardan biri DUR ise kosu FAIL (cikti ve OLCUM yine Drive'a yazilir).
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      ana_sha:
+        description: "CANCER_LIBRA_ana.png beklenen sha256 (motor_gpt KATMAN_MANIFEST.json, 8-9 Eki)"
+        required: true
+        default: "e86c2629629305fd90bbb66494238faef9b4ad1acb815eb7b3ed55e7f44fc2d2"
+
+jobs:
+  kaynak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pillow==12.3.0 numpy==2.5.3 opencv-python-headless==5.0.0.93 scipy==1.18.1
+      - name: Test (ag yok, sentetik veri; bilinen PASS + bilinen FAIL)
+        run: python3 scripts/burc12/test_kaynak_kes.py
+      - name: rclone
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
+          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          [ -n "${RCLONE_CONF_B64:-}" ] || { echo "DUR: RCLONE_CONF_B64 yok" >&2; exit 1; }
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Indir (yalniz okuma)
+        run: |
+          set -euo pipefail
+          A="gdrive:ASTROLOVE"
+          mkdir -p "$RUNNER_TEMP/p7200" "$RUNNER_TEMP/p2000" "$RUNNER_TEMP/ana"
+          CIFTLER=$(python3 -c "import sys; sys.path.insert(0, 'scripts/burc12'); import kaynak_kes as K; print(' '.join(sorted({c for c, _ in K.ISARET.values()})))")
+          [ -n "$CIFTLER" ] || { echo "DUR: cift listesi bos" >&2; exit 1; }
+          N=0
+          for C in $CIFTLER; do
+            rclone copyto "$A/POSTER78_CHATGPT_7200x10800_20261008/${C}_7200x10800.jpg" "$RUNNER_TEMP/p7200/${C}_7200x10800.jpg"
+            rclone copyto "$A/TEMP/PIN_V6_20261012/_POSTER2000/${C}.jpg" "$RUNNER_TEMP/p2000/${C}.jpg"
+            N=$((N + 1))
+          done
+          rclone copyto "$A/ANA_SEMBOL78_KATMAN_20261008/CANCER_LIBRA_ana.png" "$RUNNER_TEMP/ana/CANCER_LIBRA_ana.png"
+          echo "indirilen cift: $N; p7200 $(ls "$RUNNER_TEMP/p7200" | wc -l), p2000 $(ls "$RUNNER_TEMP/p2000" | wc -l), ana $(ls "$RUNNER_TEMP/ana" | wc -l)"
+      - name: Kes + olc
+        env:
+          ANA_SHA: ${{ inputs.ana_sha }}
+        run: |
+          set -uo pipefail
+          [ -n "${ANA_SHA:-}" ] || { echo "DUR: ana_sha bos" >&2; exit 1; }
+          RC=0
+          python3 "$GITHUB_WORKSPACE/scripts/burc12/kaynak_kes.py" --p7200 "$RUNNER_TEMP/p7200" --p2000 "$RUNNER_TEMP/p2000" \
+            --ana "$RUNNER_TEMP/ana/CANCER_LIBRA_ana.png" --manifest_sha "$ANA_SHA" --cikti "$RUNNER_TEMP/out" || RC=$?
+          echo "KES_RC=$RC" >> "$GITHUB_ENV"
+          [ -f "$RUNNER_TEMP/out/OLCUM.json" ] || { echo "DUR: OLCUM.json yok (RC $RC)" >&2; exit 1; }
+      - name: Drive OFIS (yalniz OFIS/BURC12_KAYNAK_<tarih>/<kosu>_<deneme>/)
+        run: |
+          set -euo pipefail
+          D="gdrive:OFIS/BURC12_KAYNAK_$(TZ=Europe/Istanbul date +%Y%m%d)/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          rclone copy "$RUNNER_TEMP/out" "$D" -q
+          echo "Drive: $D ($(rclone lsf "$D" -R --files-only | wc -l) dosya)"
+          echo "Drive: $D" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sonuc
+        run: |
+          echo "kaynak_kes cikis: $KES_RC"
+          [ "$KES_RC" = "0" ] || { echo "DUR: en az bir kapi DUR (OLCUM.md Drive'da)" >&2; exit 1; }
