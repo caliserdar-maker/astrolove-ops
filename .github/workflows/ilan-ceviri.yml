@@ -1,0 +1,99 @@
+name: ilan-ceviri
+# ILAN CEVIRILERI (Serdar 7 Ara 2026, KARARLAR_20261206_137). Bu surumde yalniz:
+#   denetim : SALT OKUMA. Tum aktif ilanlar x 9 dil (de fr es it nl sv pl ja ru) ceviri GET; Etsy'ye yazim YOK.
+# Yazim modu ayri PR ile (taslak + bagimsiz inceleme + Serdar onayi sonrasi). Emsal: dijital77.yml (kilit, rclone, token geri yazim).
+# Cikti yalniz herkese acik ilan meta verisi (musteri verisi yok): artifact + Drive TEMP/ILAN_CEVIRI/.
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "denetim (salt okuma)"
+        required: true
+        type: choice
+        options: [denetim]
+        default: denetim
+      en_fazla:
+        description: "en fazla bu kadar ilan (bos = hepsi)"
+        required: false
+        default: ""
+
+jobs:
+  ceviri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      MOD: ${{ inputs.mod }}
+      EN_FAZLA: ${{ inputs.en_fazla }}
+    steps:
+      - name: Girdi kapisi
+        run: |
+          set -euo pipefail
+          [ "$MOD" = "denetim" ] || { echo "::error::gecersiz mod. DUR."; exit 1; }
+          [[ -z "$EN_FAZLA" || "$EN_FAZLA" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "::error::en_fazla 1-999. DUR."; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum + oz-test (sahte Etsy, ag yok)
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          python3 scripts/etsy/test_ilan_ceviri.py > _t.log 2>&1 || { tail -40 _t.log; exit 1; }
+          tail -1 _t.log
+      - name: rclone kurulumu (Etsy disi, kilitten ONCE)
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+            [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true
+          fi
+      - name: Token
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _work _out
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+      - name: denetim (SALT OKUMA)
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/ilan_ceviri.py --denetim --out _out ${EN_FAZLA:+--en-fazla "$EN_FAZLA"} 2>&1 \
+            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: Token geri yaz + sir taramasi + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          TOKEN_RC=0; bash scripts/etsy/token_geri_yaz.sh || TOKEN_RC=1
+          RC=0
+          if [ -d _out ] && ls _out/* >/dev/null 2>&1; then
+            python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; RC=1; rm -rf _out; }
+            if [ "$RC" = 0 ]; then
+              hedef="gdrive:ASTROLOVE/TEMP/ILAN_CEVIRI/${GITHUB_RUN_ID}_${MOD}"
+              rclone copy _out "$hedef" -q && echo "Cikti: ${hedef#gdrive:ASTROLOVE/}/" || RC=1
+            fi
+          fi
+          rm -rf _work ~/.config/rclone
+          [ "$TOKEN_RC" = 0 ] && [ "$RC" = 0 ]
+      - name: Artifact (yalniz ilan meta verisi, sir taramasindan gecti)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ilan-ceviri-${{ inputs.mod }}
+          path: _out
+          if-no-files-found: ignore
