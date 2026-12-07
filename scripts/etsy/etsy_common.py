@@ -181,7 +181,7 @@ def kota_esigi(rol=None, dosya=None):
 # (2) 78 poster ilaninda (data/pod/pod78_ids.csv) aciklama ru_poster'in onayladigi metinle birebir degilse -> yazim yok.
 RU_YASAK = re.compile(r"Hahnem|Ханем|Photo\s*Rag|Prodigi|хлоп(?:к|ок)|cotton|музе|museum|ISO\s*9706|жикле|gicl|"
                       r"\d{3}\s*(?:г/м|g/m|gsm)|\bOBA\b|bright\s*white|12[\s-]*colou?r|\d+\s*(?:years|лет)|AstroLove(?!Art)", re.I)
-RU_POSTER_IZIN = {}   # listing_id -> sha256(aciklama); yalniz ru_poster.izin_ver() doldurur
+RU_POSTER_IZIN = {}   # listing_id -> sha256(aciklama); ru_poster.izin_ver() ve ilan_ceviri.ilan_yaz (onay sha'li CEVIRI_ru.json) doldurur
 POSTER_IDS_YOL = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"
 _RU_YOL = re.compile(r"/listings/0*(\d+)/translations/ru(?:[-_][a-z]{2})?$")   # kanonik (kucuk harf) yol uzerinde
 
@@ -388,7 +388,17 @@ AI_BEYAN = {"en": "We use AI tools to help create the artwork",
 # icinde (dijital77.py, type=download taslagi) beyan sayilir; baglam disinda (poster78, YD, tum baska yazimlar) kapi ESKI davranista:
 # yalniz AI cumlesi. RU cumlesi verilmedi: RU kapisi DEGISMEDI (Faz 2 ceviri karari).
 ARTWORK_NOTE = {"en": "Every fusion symbol is an original AstroLoveArt design, drawn by hand. "
-                      "The room and frame photos are digital mockups for display."}
+                      "The room and frame photos are digital mockups for display.",
+                # KARARLAR_20261206_141 madde 5: EN ARTWORK NOTE'un dil karsiliklari (ilan cevirileri; yalniz artwork_kabul() icinde gecerli)
+                "de": "Jedes Fusionssymbol ist ein Originaldesign von AstroLoveArt, von Hand gezeichnet. Die Raum- und Rahmenfotos sind digitale Mockups zur Präsentation.",
+                "fr": "Chaque symbole fusionné est une création originale AstroLoveArt, dessinée à la main. Les photos d'intérieur et de cadre sont des maquettes numériques pour la présentation.",
+                "es": "Cada símbolo fusionado es un diseño original de AstroLoveArt, dibujado a mano. Las fotos de la habitación y del marco son maquetas digitales para mostrar el diseño.",
+                "it": "Ogni simbolo unito è un design originale di AstroLoveArt, disegnato a mano. Le foto dell'ambiente e della cornice sono mockup digitali a scopo illustrativo.",
+                "nl": "Elk fusiesymbool is een origineel ontwerp van AstroLoveArt, met de hand getekend. De foto's van de kamer en de lijst zijn digitale mockups ter presentatie.",
+                "sv": "Varje fusionssymbol är en originaldesign från AstroLoveArt, ritad för hand. Bilderna på rum och ramar är digitala mockups för visning.",
+                "pl": "Każdy połączony symbol to oryginalny projekt AstroLoveArt, narysowany ręcznie. Zdjęcia wnętrz i ram to cyfrowe wizualizacje (mockupy) służące do prezentacji.",
+                "ja": "すべての融合シンボルは、AstroLoveArtのオリジナルデザインで、手描きです。お部屋や額縁の写真は、展示用のデジタルモックアップです。",
+                "ru": "Каждый общий символ это авторский дизайн AstroLoveArt, нарисованный от руки. Фото интерьера и рам это цифровые макеты для демонстрации."}
 _ARTWORK_KABUL = [0]
 
 
@@ -534,7 +544,7 @@ def ai_beyan_kapisi(method, path, data=None, json_body=None, params=None, canli_
             return                                                       # kismi yazim: aciklama degismiyor
         if len({_beyan_norm(x) for x in aciklamalar}) > 1:
             neden = "data / json / params / sorgu aciklamalari celisiyor (ya da description tekrarli)"
-        elif dil not in AI_BEYAN:
+        elif dil not in AI_BEYAN and not (dil in ARTWORK_NOTE and _ARTWORK_KABUL[0] > 0):
             neden = f"'{dil}' dili icin beyan cumlesi tanimli degil"
         elif beyan_var(aciklamalar[0], dil):
             return
@@ -551,7 +561,7 @@ def ai_beyan_kapisi(method, path, data=None, json_body=None, params=None, canli_
                                            neden="eski ceviri aciklamasi beyansiz; aciklama degismedi (yalniz baslik / etiket)"))
                     log(f"AI beyan kapisi: ilan {ilan} {dil.upper()} aciklama degismiyor, eski metin beyansiz -> yazim izinli, RU_BEYANSIZ listesine eklendi")
                     return
-            neden = f"aciklamada AI beyani yok ({dil.upper()}: \"{AI_BEYAN[dil]}\")"
+            neden = f"aciklamada AI beyani yok ({dil.upper()}: \"{AI_BEYAN.get(dil) or ARTWORK_NOTE.get(dil)}\")"
     BEYAN_HATA.append((ilan, dil, neden))
     raise BeyanYok(f"HATA: AI beyan kapisi: ilan {ilan} {dil.upper()} {neden}; yazim yok")
 

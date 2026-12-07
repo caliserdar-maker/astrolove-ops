@@ -5,9 +5,12 @@ Modlar:
   --denetim   SALT OKUMA (Etsy'ye yazim YOK). Tum aktif ilanlar (GET /shops/{shop}/listings?state=active, 100'luk sayfa) + her ilan
               x 9 dil GET /shops/{shop}/listings/{id}/translations/{dil} (404 = ceviri yok). Cikti: <out>/DENETIM.json (EN + ceviri
               metinleri; yalniz herkese acik ilan meta verisi), <out>/DENETIM.csv (ilan x dil bulgulari), <out>/OZET.json.
-Yazim modu bu surumde YOK (taslak + bagimsiz inceleme + Serdar onayi sonrasi ayri PR).
+  --yaz pilot|hepsi  ETSY'YE YAZAR (yalniz PUT /shops/{shop}/listings/{id}/translations/{dil}); ortam ILAN_CEVIRI_ONAY=ILAN_CEVIRI_<MOD>.
+              Veri data/ilan_ceviri/CEVIRI_<dil>.json (MANIFEST kanonik sha; RU ayrica onay sha'si). Ilan basina: canli EN manifestle birebir
+              (degilse DUR), dil basina yedek GET + PUT (artwork_kabul icinde; ortak istemci kapilari) + birebir geri okuma, sonda state active.
+              Ilk FAIL'de DUR; durum.json ile kaldigi yerden.
 Kota: kalan < KOTA_TABAN (10) ya da tahmini kalan istek + 10'dan azsa DUR. Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE.
-Kullanim: ilan_ceviri.py --denetim --out OUT [--en-fazla N]"""
+Kullanim: ilan_ceviri.py --denetim --out OUT [--en-fazla N] | --yaz pilot|hepsi --out OUT [--diller de,fr] [--durum durum.json] [--en-fazla N]"""
 import argparse
 import csv
 import html
@@ -158,15 +161,149 @@ def denetim(api, shop, out, en_fazla=None):
     return oz
 
 
+# ------------------------------------------------------------------ YAZIM (E asamasi; Serdar onayi oturumda, KARARLAR_20261206_137/141/143)
+VERI = pathlib.Path(__file__).resolve().parents[2] / "data" / "ilan_ceviri"
+PILOT = ("4570140539", "4633685425")          # 1 fiziksel (Aries/Taurus) + 1 dijital (Aries/Taurus pilot)
+RU_ONAY_KANONIK = "a1cb9aa7085238bd56a668dc1d1dfcc4fa4cab8fa6be4e1ebb84d0124ebdb7d4"   # CEVIRI_ru.json (Lena + Serdar, KARARLAR_20261206_143)
+ILAN_ISTEK = 2 + len(DILLER) * 3              # ilan GET + state GET + dil basina (yedek GET + PUT + geri okuma GET)
+
+
+def kilitli_istemci(store, yazim):
+    """Ortak istemci (etsy_common.Etsy; tum kapilar aynen) + yazma izin listesi: yazim=False -> hic yazma yok (denetim);
+    yazim=True -> yalniz PUT /shops/{shop}/listings/{id}/translations/<9 dil>. Baska her yazma istegi gonderilmeden DUR."""
+    from etsy_common import Etsy
+
+    class CeviriKilit(Etsy):
+        def _call(self, method, path, *a, **k):
+            m = str(method).upper()
+            if m not in ("GET", "HEAD", "OPTIONS"):
+                ok = yazim and m == "PUT" and re.fullmatch(r"/shops/\d+/listings/\d+/translations/(%s)" % "|".join(DILLER), str(path))
+                if not ok:
+                    raise SystemExit(f"DUR: izin listesi disi yazma {m} {path}")
+            return super()._call(method, path, *a, **k)
+
+        def post_file(self, path, *a, **k):
+            raise SystemExit(f"DUR: izin listesi disi yazma POST(file) {path}")
+    return CeviriKilit(store)
+
+
+def kanonik_sha(obj):
+    return __import__("hashlib").sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def ozet(t):
+    return __import__("hashlib").sha256((t or "").encode("utf-8")).hexdigest()
+
+
+def veri_yukle(diller, kok=None):
+    """MANIFEST + CEVIRI_<dil>.json; her dosyanin kanonik sha'si manifestle (RU ayrica onay sha'siyla) ayni olmali, degilse DUR."""
+    kok = pathlib.Path(kok or VERI)
+    man = json.loads((kok / "MANIFEST.json").read_text(encoding="utf-8"))
+    out = {}
+    for dil in diller:
+        if dil not in DILLER:
+            raise SystemExit(f"DUR: tanimsiz dil {dil}")
+        js = json.loads((kok / f"CEVIRI_{dil}.json").read_text(encoding="utf-8"))
+        s = kanonik_sha(js)
+        if s != man["dosya"].get(f"CEVIRI_{dil}.json"):
+            raise SystemExit(f"DUR: CEVIRI_{dil}.json sha manifestle ayni degil")
+        if dil == "ru" and s != RU_ONAY_KANONIK:
+            raise SystemExit("DUR: CEVIRI_ru.json Lena + Serdar onayli surum degil")
+        out[dil] = {x["listing_id"]: x for x in js}
+    return man, out
+
+
+def ayni(tr, hedef):
+    return (isinstance(tr, dict) and norm(tr.get("title")) == hedef["title"] and norm(tr.get("description")) == hedef["description"]
+            and list(tr.get("tags") or []) == list(hedef["tags"]))
+
+
+def ilan_yaz(api, shop, lid, diller, veri, man, bekle=10):
+    """Tek ilan, tum diller. EN canli metni manifestteki (taslagin dayandigi) EN ile birebir degilse yazmadan DUR (son okuma farki).
+    -> (satirlar, yedek). Ilk FAIL'de SystemExit (cagiran durum dosyasini yazar)."""
+    import etsy_common as E
+    api.kota_kapisi(f"ilan {lid}")
+    kota(api, ILAN_ISTEK)
+    L = api.get(f"/listings/{lid}") or {}
+    en = man["en"].get(lid)
+    if not en:
+        raise SystemExit(f"DUR: ilan {lid} manifestte yok")
+    if L.get("state") != "active":
+        raise SystemExit(f"DUR: ilan {lid} state {L.get('state')} (yalniz active yazilir)")
+    if (ozet(norm(L.get("title"))) != en["title"] or ozet(norm(L.get("description"))) != en["description"]
+            or ozet(",".join(L.get("tags") or [])) != en["tags"]):
+        raise SystemExit(f"DUR: ilan {lid} canli EN metni taslagin dayandigi EN'den farkli (son okuma farki); yazim yok")
+    satir, yedek = [], {}
+    for dil in diller:
+        h = veri[dil].get(lid)
+        if not h:
+            raise SystemExit(f"DUR: ilan {lid} {dil} ceviri yok")
+        yol = f"/shops/{shop}/listings/{lid}/translations/{dil}"
+        once = api.get(yol, ok404=True) or {}
+        yedek[dil] = {"title": once.get("title"), "description": once.get("description"), "tags": once.get("tags")}
+        if ayni(once, h):
+            satir.append({"listing_id": lid, "dil": dil, "durum": "ATLA (zaten ayni)"})
+            continue
+        if dil == "ru" and lid in {str(int(x)) for x in E.poster_idler()}:
+            E.RU_POSTER_IZIN[lid] = E.ozet(h["description"])     # onayli RU dosyasi (veri_yukle sha kapisi) -> RU kapisi izni
+        with E.artwork_kabul():
+            api.put(yol, {"title": h["title"], "description": h["description"], "tags": ",".join(h["tags"])})
+        ok = False
+        for d in range(3):                      # tek okuma bayat olabilir (kupa_ru B68): 3 deneme
+            if d:
+                __import__("time").sleep(bekle)
+            if ayni(api.get(yol, ok404=True), h):
+                ok = True
+                break
+        satir.append({"listing_id": lid, "dil": dil, "durum": "PASS" if ok else "FAIL"})
+        if not ok:
+            raise SystemExit(f"DUR: ilan {lid} {dil} geri okuma birebir degil")
+    st = (api.get(f"/listings/{lid}") or {}).get("state")
+    if st != "active":
+        raise SystemExit(f"DUR: ilan {lid} yazim sonrasi state {st}")
+    return satir, yedek
+
+
+def yaz(api, shop, out, ids, diller, veri_kok=None, durum_yol=None, bekle=10, en_fazla=None):
+    man, veri = veri_yukle(diller, veri_kok)
+    durum = json.loads(pathlib.Path(durum_yol).read_text(encoding="utf-8")) if durum_yol and pathlib.Path(durum_yol).exists() else {"tamam": []}
+    sonuc, yedekler, t0 = [], {}, __import__("time").time()
+    hedef = [i for i in ids if i not in durum["tamam"]]
+    hedef = hedef[:en_fazla] if en_fazla else hedef          # parti: tamamlananlar cikarildiktan SONRA (sonraki parti ilerler)
+    try:
+        for n, lid in enumerate(hedef, 1):
+            s, y = ilan_yaz(api, shop, lid, diller, veri, man, bekle)
+            sonuc += s
+            yedekler[lid] = y
+            durum["tamam"].append(lid)
+            gecen = __import__("time").time() - t0
+            print(f"ilan {n}/{len(hedef)} {lid} PASS | gecen {gecen:.0f} sn | kalan ~{gecen / n * (len(hedef) - n):.0f} sn | kota {api.remaining}", flush=True)
+    finally:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "YEDEK.json").write_text(json.dumps(yedekler, ensure_ascii=False, indent=1), encoding="utf-8")
+        (out / "durum.json").write_text(json.dumps(durum, ensure_ascii=False, indent=1), encoding="utf-8")
+        with open(out / "SONUC.csv", "w", encoding="utf-8-sig", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=["listing_id", "dil", "durum"])
+            w.writeheader()
+            w.writerows(sonuc)
+        print("OZET", json.dumps({"ilan_tamam": len(yedekler), "satir": len(sonuc), "istek": api.calls, "kota_kalan": api.remaining}))
+    return sonuc
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--denetim", action="store_true")
+    ap.add_argument("--yaz", choices=["pilot", "hepsi"])
+    ap.add_argument("--diller", default=",".join(DILLER))
+    ap.add_argument("--durum", default=None, help="onceki kosunun durum.json'u (tamam ilanlar atlanir)")
     ap.add_argument("--out", default="_out")
     ap.add_argument("--en-fazla", type=int, default=None)
     a = ap.parse_args()
-    if not a.denetim:
-        raise SystemExit("yalniz --denetim (salt okuma) var")
-    from etsy_common import Etsy, TokenStore, mask
+    if bool(a.denetim) == bool(a.yaz):
+        raise SystemExit("tam olarak biri: --denetim | --yaz pilot|hepsi")
+    if a.yaz and os.environ.get("ILAN_CEVIRI_ONAY") != f"ILAN_CEVIRI_{a.yaz.upper()}":
+        raise SystemExit("DUR: yazim onayi yok (ILAN_CEVIRI_ONAY)")
+    from etsy_common import TokenStore, mask
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     k, s = os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", "")
@@ -175,7 +312,17 @@ def main():
     store = TokenStore(os.environ["TOKEN_FILE"], k, s)
     if store.needs_refresh():
         store.refresh()
-    denetim(Etsy(store), os.environ["ETSY_SHOP_ID"], out, a.en_fazla)
+    api, shop = kilitli_istemci(store, bool(a.yaz)), os.environ["ETSY_SHOP_ID"]
+    if a.denetim:
+        denetim(api, shop, out, a.en_fazla)
+        return
+    diller = [x.strip() for x in a.diller.split(",") if x.strip()]
+    if a.yaz == "pilot":
+        ids = list(PILOT)
+    else:
+        man = json.loads((VERI / "MANIFEST.json").read_text(encoding="utf-8"))
+        ids = list(PILOT) + [i for i in sorted(man["en"]) if i not in PILOT]   # pilotlar ATLA (zaten ayni) ile gecer
+    yaz(api, shop, out, ids, diller, durum_yol=a.durum, en_fazla=a.en_fazla)
 
 
 if __name__ == "__main__":

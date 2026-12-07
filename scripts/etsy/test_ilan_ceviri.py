@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """ilan_ceviri.py --denetim testleri (ag KAPALI; sahte Etsy). Bilinen PASS + bilinen FAIL ornekleri."""
+import csv
 import json
 import pathlib
 import socket
@@ -82,6 +83,253 @@ with tempfile.TemporaryDirectory() as d:
         ok(False, "kota kapisi DUR vermeli")
     except SystemExit as e:
         ok("kota" in str(e), "kota kapisi DUR (kalan 19 < 18+10)")
+
+
+# ================================================================== YAZIM (--yaz) testleri: gercek ortak istemci (etsy_common.Etsy, tum kapilar)
+# + izin listesi; requests.request SAHTE sunucuya gider (ag kapali). Bilinen PASS + bilinen FAIL + mutasyon (kontrol kaldirilinca test kirilmali).
+import os  # noqa: E402
+import re  # noqa: E402
+import etsy_common as E  # noqa: E402
+
+POSTER = "4570140539"                       # pod78 poster listesinde (RU poster kapisi devrede)
+DIJ_ID = "4633685425"
+EN = {POSTER: {"title": "Aries and Taurus Poster", "description": "Poster EN.\n\nShips in 7 days.", "tags": ["aries", "taurus"]},
+      DIJ_ID: {"title": "Aries and Taurus Digital", "description": "Digital EN.\n\nReady in 12 hours.", "tags": ["aries gift"]}}
+NOT = {d: E.ARTWORK_NOTE[d] for d in ("de", "ru")}
+CEV = {d: [{"listing_id": lid, "tur": "fiziksel" if lid == POSTER else "dijital", "title": f"{d} titel {lid}",
+            "description": f"{d} text {lid}.\n\n{NOT[d]}", "tags": [f"{d} tag", "zwei"]} for lid in EN] for d in ("de", "ru")}
+
+
+def veri_kur(kok, cev=CEV):
+    kok.mkdir(parents=True, exist_ok=True)
+    man = {"dosya": {}, "en": {lid: {"tur": "x", "title": C.ozet(v["title"]), "description": C.ozet(v["description"]),
+                                     "tags": C.ozet(",".join(v["tags"]))} for lid, v in EN.items()}}
+    for d, js in cev.items():
+        (kok / f"CEVIRI_{d}.json").write_text(json.dumps(js, ensure_ascii=False), encoding="utf-8")
+        man["dosya"][f"CEVIRI_{d}.json"] = C.kanonik_sha(js)
+    (kok / "MANIFEST.json").write_text(json.dumps(man), encoding="utf-8")
+    C.RU_ONAY_KANONIK = man["dosya"].get("CEVIRI_ru.json", C.RU_ONAY_KANONIK)   # test verisi; gercek sabit ayrica sinanir
+
+
+class Yanit:
+    def __init__(self, j, kod=200, rem=500):
+        self._j, self.status_code, self.headers, self.text = j, kod, {"x-remaining-today": str(rem)}, json.dumps(j)
+
+    def json(self):
+        return self._j
+
+
+class Sunucu:
+    def __init__(self, en_kayma=False, bozuk_okuma=False, state="active", rem=500):
+        self.log, self.tr, self.en_kayma, self.bozuk, self.state, self.rem = [], {}, en_kayma, bozuk_okuma, state, rem
+
+    def istek(self, method, url, params=None, data=None, json=None, headers=None, timeout=None, files=None):
+        yol = url.split("/v3/application", 1)[1]
+        m = method.upper()
+        self.log.append((m, yol, data))
+        r = lambda j, kod=200: Yanit(j, kod, self.rem)
+        mm = re.fullmatch(r"/listings/(\d+)", yol)
+        if m == "GET" and mm and mm.group(1) in EN:
+            L = dict(EN[mm.group(1)], listing_id=int(mm.group(1)), state=self.state)
+            if self.en_kayma:
+                L["description"] += " changed"
+            return r(L)
+        mm = re.fullmatch(r"/shops/9/listings/(\d+)/translations/([a-z]{2})", yol)
+        if mm:
+            k = (mm.group(1), mm.group(2))
+            if m == "GET":
+                return r(self.tr[k]) if k in self.tr else r({"error": "nf"}, 404)
+            if m == "PUT":
+                g = dict(data)
+                g["tags"] = g.get("tags", "").split(",")
+                if self.bozuk:
+                    g["title"] += "!"
+                self.tr[k] = g
+                return r(g)
+        raise AssertionError(f"beklenmeyen uc: {m} {yol}")
+
+
+class Depo:
+    access_token, api_key_header = "t", "k"
+
+    def refresh(self):
+        pass
+
+    def needs_refresh(self):
+        return False
+
+
+def api_kur(sun, yazim=True):
+    a = C.kilitli_istemci(Depo(), yazim)
+    a.pace, a.remaining = 0, sun.rem
+    E.requests.request = lambda method, url, **kw: sun.istek(method, url, **kw)
+    E.requests.post = lambda url, **kw: sun.istek("POST", url, **kw)
+    E.RU_POSTER_IZIN.clear()
+    return a
+
+
+def kos(sun, kok, out, ids=(POSTER, DIJ_ID), diller=("de", "ru"), durum=None, mod=C):
+    a = api_kur(sun)
+    try:
+        mod.yaz(a, "9", out, list(ids), list(diller), veri_kok=kok, durum_yol=durum, bekle=0)
+        return "gecti", a
+    except SystemExit as e:
+        return "DUR:" + str(e), a
+    except E.BeyanYok as e:
+        return "BEYAN:" + str(e), a
+
+
+def yazmalar(sun):
+    return [(m, y) for m, y, _ in sun.log if m not in ("GET", "HEAD", "OPTIONS")]
+
+
+with tempfile.TemporaryDirectory() as d:
+    d = pathlib.Path(d)
+    kok = d / "veri"
+    veri_kur(kok)
+    # Y1 mutlu yol (pilot: 1 fiziksel poster + 1 dijital, de + ru)
+    s = Sunucu()
+    r, a = kos(s, kok, d / "o1")
+    sonuc = list(csv.DictReader(open(d / "o1" / "SONUC.csv", encoding="utf-8-sig"))) if (d / "o1" / "SONUC.csv").exists() else []
+    ok(r == "gecti" and len(sonuc) == 4 and all(x["durum"] == "PASS" for x in sonuc), f"Y1 pilot 2 ilan x 2 dil PASS ({r[:80]})")
+    w = yazmalar(s)
+    ok(len(w) == 4 and all(m == "PUT" and re.fullmatch(r"/shops/9/listings/\d+/translations/(de|ru)", y) for m, y in w), "Y1 yalniz ceviri PUT'u (4)")
+    ok(s.tr[(POSTER, "ru")]["description"] == CEV["ru"][0]["description"], "Y1 RU poster yazildi (onayli dosya -> RU kapisi izni)")
+    ok(E._ARTWORK_KABUL[0] == 0, "Y1 artwork_kabul baglami kapandi")
+    ok(json.loads((d / "o1" / "durum.json").read_text())["tamam"] == [POSTER, DIJ_ID], "Y1 durum.json tamam")
+    yed = json.loads((d / "o1" / "YEDEK.json").read_text())
+    ok(yed[POSTER]["de"]["title"] is None, "Y1 yedek (once ceviri yoktu)")
+    ok(a.calls <= 2 * C.ILAN_ISTEK, f"Y1 istek {a.calls} <= tahmin {2 * C.ILAN_ISTEK}")
+    # Y2 ayni sunucuda yeniden: hepsi ATLA, yazma yok
+    s.log.clear()
+    r, _ = kos(s, kok, d / "o2")
+    ok(r == "gecti" and not yazmalar(s), "Y2 zaten ayni -> ATLA, yazma yok")
+    # Y3 durum.json: tamam ilanlar atlanir
+    s3 = Sunucu()
+    r, _ = kos(s3, kok, d / "o3", durum=d / "o1" / "durum.json")
+    ok(r == "gecti" and not s3.log, "Y3 durum.json tamam -> hic istek yok")
+    # Y3b parti: en_fazla tamamlananlar cikarildiktan sonra uygulanir (ikinci parti ilerler)
+    s3b = Sunucu()
+    a3b = api_kur(s3b)
+    C.yaz(a3b, "9", d / "p1", [POSTER, DIJ_ID], ["de"], veri_kok=kok, bekle=0, en_fazla=1)
+    C.yaz(a3b, "9", d / "p2", [POSTER, DIJ_ID], ["de"], veri_kok=kok, durum_yol=d / "p1" / "durum.json", bekle=0, en_fazla=1)
+    ok(json.loads((d / "p2" / "durum.json").read_text())["tamam"] == [POSTER, DIJ_ID] and len(yazmalar(s3b)) == 2, "Y3b iki parti x 1 ilan -> 2 ilan")
+    # Y4 EN kaymasi -> DUR, yazma yok
+    s4 = Sunucu(en_kayma=True)
+    r, _ = kos(s4, kok, d / "o4")
+    ok(r.startswith("DUR:") and "canli EN" in r and not yazmalar(s4), "Y4 canli EN farkli -> DUR, yazma yok")
+    # Y5 geri okuma birebir degil -> DUR, durum.json'da yok, SONUC FAIL
+    s5 = Sunucu(bozuk_okuma=True)
+    r, _ = kos(s5, kok, d / "o5")
+    sn = list(csv.DictReader(open(d / "o5" / "SONUC.csv", encoding="utf-8-sig")))
+    ok(r.startswith("DUR:") and "geri okuma" in r and json.loads((d / "o5" / "durum.json").read_text())["tamam"] == []
+       and len(yazmalar(s5)) == 1, "Y5 geri okuma FAIL -> ilk dilde DUR")
+    ok(any(x["durum"] == "FAIL" for x in sn) or not sn, "Y5 SONUC'ta PASS yazilmadi")
+    # Y6 state inactive -> DUR
+    s6 = Sunucu(state="inactive")
+    r, _ = kos(s6, kok, d / "o6")
+    ok(r.startswith("DUR:") and "state" in r and not yazmalar(s6), "Y6 inactive ilan -> DUR")
+    # Y7 kota dusuk -> DUR
+    s7 = Sunucu(rem=30)
+    r, _ = kos(s7, kok, d / "o7")
+    ok(r.startswith("DUR:") and "kota" in r and not yazmalar(s7), "Y7 kota < tahmin + 10 -> DUR")
+    # Y8 dosya sha manifestle ayni degil -> DUR (hic istek yok)
+    kok8 = d / "v8"
+    veri_kur(kok8)
+    bozuk = json.loads((kok8 / "CEVIRI_de.json").read_text(encoding="utf-8"))
+    bozuk[0]["title"] += " x"
+    (kok8 / "CEVIRI_de.json").write_text(json.dumps(bozuk, ensure_ascii=False), encoding="utf-8")
+    s8 = Sunucu()
+    r, _ = kos(s8, kok8, d / "o8", diller=("de",))
+    ok(r.startswith("DUR:") and "manifest" in r and not s8.log, "Y8 CEVIRI sha != manifest -> DUR")
+    # Y9 RU onayli surum degil -> DUR (manifest guncellense bile)
+    kok9 = d / "v9"
+    veri_kur(kok9)
+    onay = C.RU_ONAY_KANONIK
+    ru2 = json.loads((kok9 / "CEVIRI_ru.json").read_text(encoding="utf-8"))
+    ru2[1]["title"] += " x"
+    veri_kur(kok9, {"de": CEV["de"], "ru": ru2})
+    C.RU_ONAY_KANONIK = onay
+    s9 = Sunucu()
+    r, _ = kos(s9, kok9, d / "o9")
+    ok(r.startswith("DUR:") and "onayli" in r and not s9.log, "Y9 RU onaysiz surum -> DUR")
+    # Y10 ARTWORK NOTE'suz ceviri -> AI beyan kapisi (ortak istemci) PUT'u gondermez
+    kok10 = d / "v10"
+    de2 = [dict(x, description=x["description"].replace(NOT["de"], "")) for x in CEV["de"]]
+    veri_kur(kok10, {"de": de2})
+    s10 = Sunucu()
+    r, _ = kos(s10, kok10, d / "o10", diller=("de",))
+    ok("AI beyan kapisi" in r and not yazmalar(s10), "Y10 ARTWORK NOTE yok -> beyan kapisi, yazma yok")
+    E.BEYAN_HATA.clear()   # beklenen engel; atexit cikis kodunu bozmasin
+    veri_kur(kok)
+    # Y11 izin listesi: ceviri disi yazma ve denetim istemcisinde her yazma gonderilmeden DUR
+    s11 = Sunucu()
+    a11 = api_kur(s11)
+    for f, ad in ((lambda: a11.patch(f"/shops/9/listings/{POSTER}", {"state": "inactive"}), "PATCH ilan"),
+                  (lambda: a11.put(f"/shops/9/listings/{POSTER}/translations/en", {"title": "x"}), "PUT en"),
+                  (lambda: a11.delete(f"/shops/9/listings/{POSTER}/translations/de"), "DELETE ceviri"),
+                  (lambda: api_kur(s11, yazim=False).put(f"/shops/9/listings/{POSTER}/translations/de", {"title": "x"}), "denetim PUT")):
+        try:
+            f()
+            ok(False, f"Y11 {ad} DUR vermeli")
+        except SystemExit as e:
+            ok("izin listesi" in str(e) and not s11.log, f"Y11 {ad} -> DUR, istek yok")
+    # Y12 onay ortami yoksa main DUR (token / ag yok)
+    eski_argv, eski_env = sys.argv, os.environ.pop("ILAN_CEVIRI_ONAY", None)
+    for env, ad in ((None, "yok"), ("ILAN_CEVIRI_PILOT", "pilot onayi ile hepsi")):
+        if env:
+            os.environ["ILAN_CEVIRI_ONAY"] = env
+        sys.argv = ["ilan_ceviri.py", "--yaz", "hepsi"]
+        try:
+            C.main()
+            ok(False, f"Y12 onay {ad} -> DUR vermeli")
+        except SystemExit as e:
+            ok("onayi yok" in str(e), f"Y12 onay {ad} -> DUR")
+    sys.argv = eski_argv
+    os.environ.pop("ILAN_CEVIRI_ONAY", None)
+    # Y13 gercek veri: 9 dil sha kapisi gecer, RU onayli sabit, 9 dilin hepsinde ARTWORK NOTE, pilotlar manifestte
+    C.RU_ONAY_KANONIK = "a1cb9aa7085238bd56a668dc1d1dfcc4fa4cab8fa6be4e1ebb84d0124ebdb7d4"
+    man, veri = C.veri_yukle(C.DILLER)
+    ok(len(man["en"]) == 156 and all(len(veri[x]) == 156 for x in C.DILLER), "Y13 gercek veri 156 x 9, sha kapisi gecer")
+    with E.artwork_kabul():
+        ok(all(E.beyan_var(v["description"], x) for x in C.DILLER for v in veri[x].values()), "Y13 9 dilde ARTWORK NOTE var")
+    ok(not E.beyan_var(veri["de"][POSTER]["description"], "de"), "Y13 baglam disinda DE beyan sayilmaz (kapi gevsemedi)")
+    ok(all(p in man["en"] for p in C.PILOT), "Y13 pilotlar manifestte")
+
+    # M mutasyonlar: kontrol kaldirilinca ilgili test KIRILMALI
+    kaynak = (pathlib.Path(__file__).resolve().parent / "ilan_ceviri.py").read_text(encoding="utf-8")
+
+    def mutant(eski, yeni_):
+        assert kaynak.count(eski) == 1, eski
+        mk = type(sys)("ilan_ceviri_mut")
+        mk.__dict__["__file__"] = C.__file__
+        exec(compile(kaynak.replace(eski, yeni_), "mut", "exec"), mk.__dict__)
+        mk.RU_ONAY_KANONIK = C.RU_ONAY_KANONIK
+        return mk
+    veri_kur(kok)
+    m1 = mutant('raise SystemExit(f"DUR: ilan {lid} canli EN metni', 'print(f"DUR: ilan {lid} canli EN metni')
+    s = Sunucu(en_kayma=True); r, _ = kos(s, kok, d / "m1", mod=m1)
+    ok(bool(yazmalar(s)), "M1 EN kontrolu kaldirilinca Y4 kirilir (yazma olur)")
+    m2 = mutant("if ayni(api.get(yol, ok404=True), h):", "if True:")
+    s = Sunucu(bozuk_okuma=True); r, _ = kos(s, kok, d / "m2", mod=m2)
+    ok(r == "gecti", "M2 geri okuma kontrolu kaldirilinca Y5 kirilir")
+    m3 = mutant("        with E.artwork_kabul():\n            api.put(", "        if True:\n            api.put(")
+    s = Sunucu(); r, _ = kos(s, kok, d / "m3", diller=("de",), mod=m3)
+    ok("AI beyan kapisi" in r and not yazmalar(s), "M3 artwork_kabul kaldirilinca yazim beyan kapisinda durur (baglam disinda kapi eski davranis)")
+    E.BEYAN_HATA.clear()
+    m4 = mutant("E.RU_POSTER_IZIN[lid] = E.ozet(h[\"description\"])", "pass")
+    s = Sunucu(); r, _ = kos(s, kok, d / "m4", ids=(POSTER,), diller=("ru",), mod=m4)
+    ok(r.startswith("DUR:") and "RU yazim kapisi" in r and not yazmalar(s), "M4 RU izni yoksa RU poster kapisi durdurur")
+    m5 = mutant('ok = yazim and m == "PUT" and', 'ok = True or')
+    s = Sunucu()
+    api_kur(s)
+    a5 = m5.kilitli_istemci(Depo(), True)
+    a5.pace, a5.remaining = 0, 500
+    try:
+        a5.put(f"/shops/9/listings/{POSTER}/translations/en", {"title": "x", "tags": "a"})
+    except SystemExit:
+        pass
+    ok(("PUT", f"/shops/9/listings/{POSTER}/translations/en") in yazmalar(s), "M5 izin listesi gevseyince istek sunucuya gider (Y11 kirilir)")
 
 print(f"SONUC {'FAIL ' + str(HATA) if HATA else 'PASS'}")
 sys.exit(1 if HATA else 0)
