@@ -227,8 +227,8 @@ def ilan_yaz(api, shop, lid, diller, veri, man, bekle=10, yedekler=None, satirla
     yedek_yol'a (YEDEK.json) yazilir (inceleme O1). -> (satirlar, yedek). Ilk FAIL'de SystemExit (cagiran durum dosyasini yazar)."""
     import etsy_common as E
     api.kota_kapisi(f"ilan {lid}")
-    kota(api, ilan_istek(len(diller)))
     L = api.get(f"/listings/{lid}") or {}
+    kota(api, ilan_istek(len(diller)))          # ilk GET'ten SONRA: kalan dolu, ilk PUT'tan once (inceleme v2: remaining None ise kapi bos gecerdi)
     en = man["en"].get(lid)
     if not en:
         raise SystemExit(f"DUR: ilan {lid} manifestte yok")

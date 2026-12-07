@@ -271,6 +271,16 @@ with tempfile.TemporaryDirectory() as d:
     except SystemExit:
         ok(False, "Y7b kota = en kotu ilan + 10 -> baslar")
     ok(C.ilan_istek(9) >= 2 + 9 * 5, "Y7c 9 dil en kotu tahmin >= 47 (O2)")
+    # Y7h remaining None ile baslayan istemci (gercek kosu gibi): 1. ilan PUT'tan once kota kapisi DUR
+    s7h = Sunucu(rem=C.ilan_istek(2) + 9)
+    a7h = api_kur(s7h)
+    a7h.remaining = None
+    try:
+        C.yaz(a7h, "9", d / "o7h", [POSTER, DIJ_ID], ["de", "ru"], veri_kok=kok, bekle=0)
+        r = "gecti"
+    except SystemExit as e:
+        r = "DUR:" + str(e)
+    ok(r.startswith("DUR:") and "kota" in r and not yazmalar(s7h), "Y7h kalan None ile baslangic, dusuk kota -> 1. ilan PUT'tan once DUR")
     # Y7d O4: durum.json dilleri farkli -> DUR; durum dosyasi yok -> DUR
     r, _ = kos(Sunucu(), kok, d / "o7d", diller=("de",), durum=d / "o1" / "durum.json")
     ok(r.startswith("DUR:") and "dilleri" in r, "Y7d durum dilleri farkli -> DUR (O4)")
@@ -427,6 +437,17 @@ with tempfile.TemporaryDirectory() as d:
     me.BEYAN_HATA.clear()
     me.RU_BEYANSIZ.clear()
     os.environ.pop("RU_BEYANSIZ_CSV", None)
+    m11 = mutant('''    L = api.get(f"/listings/{lid}") or {}
+    kota(api, ilan_istek(len(diller)))''', '''    kota(api, ilan_istek(len(diller)))
+    L = api.get(f"/listings/{lid}") or {}''')
+    s = Sunucu(rem=C.ilan_istek(2) + 9)
+    a11m = api_kur(s)
+    a11m.remaining = None
+    try:
+        m11.yaz(a11m, "9", d / "m11", [POSTER], ["de", "ru"], veri_kok=kok, bekle=0)
+    except SystemExit:
+        pass
+    ok(bool(yazmalar(s)), "M11 kota eski sirada (GET'ten once) -> Y7h kirilir (PUT gider)")
     m5 = mutant('ok = yazim and m == "PUT" and', 'ok = True or')
     s = Sunucu()
     api_kur(s)
