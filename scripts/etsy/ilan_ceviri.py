@@ -165,7 +165,10 @@ def denetim(api, shop, out, en_fazla=None):
 VERI = pathlib.Path(__file__).resolve().parents[2] / "data" / "ilan_ceviri"
 PILOT = ("4570140539", "4633685425")          # 1 fiziksel (Aries/Taurus) + 1 dijital (Aries/Taurus pilot)
 RU_ONAY_KANONIK = "a1cb9aa7085238bd56a668dc1d1dfcc4fa4cab8fa6be4e1ebb84d0124ebdb7d4"   # CEVIRI_ru.json (Lena + Serdar, KARARLAR_20261206_143)
-ILAN_ISTEK = 2 + len(DILLER) * 3              # ilan GET + state GET + dil basina (yedek GET + PUT + geri okuma GET)
+def ilan_istek(n_dil):
+    """Ilan basina EN KOTU istek: ilan GET + son state GET + dil basina (yedek GET + PUT en cok 3 gonderim (5xx) + 3 geri okuma GET).
+    Ilan baslamadan kalan >= bu + 10 olmali (kota bitince ilan yarida kalmaz; inceleme O2)."""
+    return 2 + n_dil * 7
 
 
 def kilitli_istemci(store, yazim):
@@ -215,15 +218,16 @@ def veri_yukle(diller, kok=None):
 
 def ayni(tr, hedef):
     return (isinstance(tr, dict) and norm(tr.get("title")) == hedef["title"] and norm(tr.get("description")) == hedef["description"]
-            and list(tr.get("tags") or []) == list(hedef["tags"]))
+            and sorted(tr.get("tags") or []) == sorted(hedef["tags"]))     # etiket sirasiz, harf birebir (inceleme D2)
 
 
-def ilan_yaz(api, shop, lid, diller, veri, man, bekle=10):
+def ilan_yaz(api, shop, lid, diller, veri, man, bekle=10, yedekler=None, satirlar=None, yedek_yol=None):
     """Tek ilan, tum diller. EN canli metni manifestteki (taslagin dayandigi) EN ile birebir degilse yazmadan DUR (son okuma farki).
-    -> (satirlar, yedek). Ilk FAIL'de SystemExit (cagiran durum dosyasini yazar)."""
+    yedekler / satirlar disaridan verilir ve yerinde doldurulur: yarida kalan ilanin yedegi de kalir; yedek her PUT'TAN ONCE
+    yedek_yol'a (YEDEK.json) yazilir (inceleme O1). -> (satirlar, yedek). Ilk FAIL'de SystemExit (cagiran durum dosyasini yazar)."""
     import etsy_common as E
     api.kota_kapisi(f"ilan {lid}")
-    kota(api, ILAN_ISTEK)
+    kota(api, ilan_istek(len(diller)))
     L = api.get(f"/listings/{lid}") or {}
     en = man["en"].get(lid)
     if not en:
@@ -233,7 +237,9 @@ def ilan_yaz(api, shop, lid, diller, veri, man, bekle=10):
     if (ozet(norm(L.get("title"))) != en["title"] or ozet(norm(L.get("description"))) != en["description"]
             or ozet(",".join(L.get("tags") or [])) != en["tags"]):
         raise SystemExit(f"DUR: ilan {lid} canli EN metni taslagin dayandigi EN'den farkli (son okuma farki); yazim yok")
-    satir, yedek = [], {}
+    satir = satirlar if satirlar is not None else []
+    yedekler = yedekler if yedekler is not None else {}
+    yedek = yedekler.setdefault(lid, {})
     for dil in diller:
         h = veri[dil].get(lid)
         if not h:
@@ -241,6 +247,8 @@ def ilan_yaz(api, shop, lid, diller, veri, man, bekle=10):
         yol = f"/shops/{shop}/listings/{lid}/translations/{dil}"
         once = api.get(yol, ok404=True) or {}
         yedek[dil] = {"title": once.get("title"), "description": once.get("description"), "tags": once.get("tags")}
+        if yedek_yol:                                             # PUT'tan ONCE diske
+            pathlib.Path(yedek_yol).write_text(json.dumps(yedekler, ensure_ascii=False, indent=1), encoding="utf-8")
         if ayni(once, h):
             satir.append({"listing_id": lid, "dil": dil, "durum": "ATLA (zaten ayni)"})
             continue
@@ -248,33 +256,46 @@ def ilan_yaz(api, shop, lid, diller, veri, man, bekle=10):
             E.RU_POSTER_IZIN[lid] = E.ozet(h["description"])     # onayli RU dosyasi (veri_yukle sha kapisi) -> RU kapisi izni
         with E.artwork_kabul():
             api.put(yol, {"title": h["title"], "description": h["description"], "tags": ",".join(h["tags"])})
-        ok = False
+        ok, son = False, None
         for d in range(3):                      # tek okuma bayat olabilir (kupa_ru B68): 3 deneme
             if d:
                 __import__("time").sleep(bekle)
-            if ayni(api.get(yol, ok404=True), h):
+            son = api.get(yol, ok404=True)
+            if ayni(son, h):
                 ok = True
                 break
         satir.append({"listing_id": lid, "dil": dil, "durum": "PASS" if ok else "FAIL"})
         if not ok:
+            s = son if isinstance(son, dict) else {}
+            print(f"geri okuma farki {lid} {dil}: baslik {norm(s.get('title')) == h['title']} aciklama {norm(s.get('description')) == h['description']} "
+                  f"etiket okunan {s.get('tags')} beklenen {h['tags']}", flush=True)
             raise SystemExit(f"DUR: ilan {lid} {dil} geri okuma birebir degil")
     st = (api.get(f"/listings/{lid}") or {}).get("state")
     if st != "active":
+        satir.append({"listing_id": lid, "dil": "-", "durum": f"FAIL state {st}"})
         raise SystemExit(f"DUR: ilan {lid} yazim sonrasi state {st}")
     return satir, yedek
 
 
-def yaz(api, shop, out, ids, diller, veri_kok=None, durum_yol=None, bekle=10, en_fazla=None):
+def yaz(api, shop, out, ids, diller, veri_kok=None, durum_yol=None, bekle=10, en_fazla=None, pilot_sart=False):
     man, veri = veri_yukle(diller, veri_kok)
-    durum = json.loads(pathlib.Path(durum_yol).read_text(encoding="utf-8")) if durum_yol and pathlib.Path(durum_yol).exists() else {"tamam": []}
+    if durum_yol:
+        if not pathlib.Path(durum_yol).exists():
+            raise SystemExit(f"DUR: durum dosyasi yok {durum_yol}")
+        durum = json.loads(pathlib.Path(durum_yol).read_text(encoding="utf-8"))
+        if durum.get("diller") != list(diller):                  # inceleme O4: farkli dil listesiyle devam sessiz bosluk birakir
+            raise SystemExit(f"DUR: durum.json dilleri {durum.get('diller')} != bu kosu {list(diller)}")
+    else:
+        durum = {"diller": list(diller), "tamam": []}
+    if pilot_sart and not all(p in durum["tamam"] for p in PILOT):   # inceleme D3: hepsi yalniz pilot PASS'ten sonra
+        raise SystemExit("DUR: hepsi modu icin pilot kosusunun durum.json'unda iki pilot ilan PASS olmali (--durum)")
     sonuc, yedekler, t0 = [], {}, __import__("time").time()
     hedef = [i for i in ids if i not in durum["tamam"]]
     hedef = hedef[:en_fazla] if en_fazla else hedef          # parti: tamamlananlar cikarildiktan SONRA (sonraki parti ilerler)
+    out.mkdir(parents=True, exist_ok=True)
     try:
         for n, lid in enumerate(hedef, 1):
-            s, y = ilan_yaz(api, shop, lid, diller, veri, man, bekle)
-            sonuc += s
-            yedekler[lid] = y
+            ilan_yaz(api, shop, lid, diller, veri, man, bekle, yedekler=yedekler, satirlar=sonuc, yedek_yol=out / "YEDEK.json")
             durum["tamam"].append(lid)
             gecen = __import__("time").time() - t0
             print(f"ilan {n}/{len(hedef)} {lid} PASS | gecen {gecen:.0f} sn | kalan ~{gecen / n * (len(hedef) - n):.0f} sn | kota {api.remaining}", flush=True)
@@ -286,7 +307,7 @@ def yaz(api, shop, out, ids, diller, veri_kok=None, durum_yol=None, bekle=10, en
             w = csv.DictWriter(fh, fieldnames=["listing_id", "dil", "durum"])
             w.writeheader()
             w.writerows(sonuc)
-        print("OZET", json.dumps({"ilan_tamam": len(yedekler), "satir": len(sonuc), "istek": api.calls, "kota_kalan": api.remaining}))
+        print("OZET", json.dumps({"ilan_tamam": len(hedef) and sum(1 for i in hedef if i in durum["tamam"]), "satir": len(sonuc), "istek": api.calls, "kota_kalan": api.remaining}))
     return sonuc
 
 
@@ -322,7 +343,7 @@ def main():
     else:
         man = json.loads((VERI / "MANIFEST.json").read_text(encoding="utf-8"))
         ids = list(PILOT) + [i for i in sorted(man["en"]) if i not in PILOT]   # pilotlar ATLA (zaten ayni) ile gecer
-    yaz(api, shop, out, ids, diller, durum_yol=a.durum, en_fazla=a.en_fazla)
+    yaz(api, shop, out, ids, diller, durum_yol=a.durum, en_fazla=a.en_fazla, pilot_sart=(a.yaz == "hepsi"))
 
 
 if __name__ == "__main__":

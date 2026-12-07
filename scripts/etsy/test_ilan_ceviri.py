@@ -120,8 +120,9 @@ class Yanit:
 
 
 class Sunucu:
-    def __init__(self, en_kayma=False, bozuk_okuma=False, state="active", rem=500):
+    def __init__(self, en_kayma=False, bozuk_okuma=False, state="active", rem=500, put_sonra_state=None, etiket_ters=False):
         self.log, self.tr, self.en_kayma, self.bozuk, self.state, self.rem = [], {}, en_kayma, bozuk_okuma, state, rem
+        self.put_sonra_state, self.etiket_ters = put_sonra_state, etiket_ters
 
     def istek(self, method, url, params=None, data=None, json=None, headers=None, timeout=None, files=None):
         yol = url.split("/v3/application", 1)[1]
@@ -144,6 +145,10 @@ class Sunucu:
                 g["tags"] = g.get("tags", "").split(",")
                 if self.bozuk:
                     g["title"] += "!"
+                if self.etiket_ters:
+                    g["tags"] = g["tags"][::-1]
+                if self.put_sonra_state:
+                    self.state = self.put_sonra_state
                 self.tr[k] = g
                 return r(g)
         raise AssertionError(f"beklenmeyen uc: {m} {yol}")
@@ -168,10 +173,10 @@ def api_kur(sun, yazim=True):
     return a
 
 
-def kos(sun, kok, out, ids=(POSTER, DIJ_ID), diller=("de", "ru"), durum=None, mod=C):
+def kos(sun, kok, out, ids=(POSTER, DIJ_ID), diller=("de", "ru"), durum=None, mod=C, pilot_sart=False):
     a = api_kur(sun)
     try:
-        mod.yaz(a, "9", out, list(ids), list(diller), veri_kok=kok, durum_yol=durum, bekle=0)
+        mod.yaz(a, "9", out, list(ids), list(diller), veri_kok=kok, durum_yol=durum, bekle=0, pilot_sart=pilot_sart)
         return "gecti", a
     except SystemExit as e:
         return "DUR:" + str(e), a
@@ -199,7 +204,8 @@ with tempfile.TemporaryDirectory() as d:
     ok(json.loads((d / "o1" / "durum.json").read_text())["tamam"] == [POSTER, DIJ_ID], "Y1 durum.json tamam")
     yed = json.loads((d / "o1" / "YEDEK.json").read_text())
     ok(yed[POSTER]["de"]["title"] is None, "Y1 yedek (once ceviri yoktu)")
-    ok(a.calls <= 2 * C.ILAN_ISTEK, f"Y1 istek {a.calls} <= tahmin {2 * C.ILAN_ISTEK}")
+    ok(a.calls <= 2 * C.ilan_istek(2), f"Y1 istek {a.calls} <= tahmin {2 * C.ilan_istek(2)}")
+    ok(json.loads((d / "o1" / "durum.json").read_text())["diller"] == ["de", "ru"], "Y1 durum.json dilleri yazar")
     # Y2 ayni sunucuda yeniden: hepsi ATLA, yazma yok
     s.log.clear()
     r, _ = kos(s, kok, d / "o2")
@@ -224,15 +230,60 @@ with tempfile.TemporaryDirectory() as d:
     sn = list(csv.DictReader(open(d / "o5" / "SONUC.csv", encoding="utf-8-sig")))
     ok(r.startswith("DUR:") and "geri okuma" in r and json.loads((d / "o5" / "durum.json").read_text())["tamam"] == []
        and len(yazmalar(s5)) == 1, "Y5 geri okuma FAIL -> ilk dilde DUR")
-    ok(any(x["durum"] == "FAIL" for x in sn) or not sn, "Y5 SONUC'ta PASS yazilmadi")
+    ok(any(x["durum"] == "FAIL" for x in sn) and not any(x["durum"] == "PASS" for x in sn), "Y5 SONUC'ta FAIL satiri, PASS yok")
+    y5 = json.loads((d / "o5" / "YEDEK.json").read_text())
+    ok(POSTER in y5 and "de" in y5[POSTER] and y5[POSTER]["de"]["title"] is None, "Y5 yarim ilanin yedegi YEDEK.json'da (O1)")
+    # Y5b yedek PUT'tan ONCE diskte: PUT sirasinda YEDEK.json okunur
+    s5b = Sunucu()
+    eski_istek = s5b.istek
+    gorulen = []
+
+    def istek_izle(method, url, **kw):
+        if method.upper() == "PUT":
+            yy = d / "o5b" / "YEDEK.json"
+            gorulen.append(yy.exists() and "de" in json.loads(yy.read_text()).get(POSTER, {}))
+        return eski_istek(method, url, **kw)
+    s5b.istek = istek_izle
+    r, _ = kos(s5b, kok, d / "o5b", ids=(POSTER,), diller=("de",))
+    ok(r == "gecti" and gorulen == [True], "Y5b YEDEK.json PUT'tan once diskte (O1)")
+    # Y5c yazim sonrasi state active degil -> DUR (D1)
+    s5c = Sunucu(put_sonra_state="inactive")
+    r, _ = kos(s5c, kok, d / "o5c", ids=(POSTER,), diller=("de",))
+    ok(r.startswith("DUR:") and "yazim sonrasi state" in r
+       and json.loads((d / "o5c" / "durum.json").read_text())["tamam"] == [], "Y5c yazim sonrasi state inactive -> DUR (D1)")
+    # Y5d Etsy etiket sirasini degistirirse PASS (sirasiz), harf farki FAIL (D2)
+    r, _ = kos(Sunucu(etiket_ters=True), kok, d / "o5d", ids=(POSTER,), diller=("de",))
+    ok(r == "gecti", "Y5d etiket sirasi farkli -> PASS (D2)")
+    ok(not C.ayni({"title": "a", "description": "b", "tags": ["X"]}, {"title": "a", "description": "b", "tags": ["x"]}), "Y5d etiket harf farki -> ayni degil")
     # Y6 state inactive -> DUR
     s6 = Sunucu(state="inactive")
     r, _ = kos(s6, kok, d / "o6")
     ok(r.startswith("DUR:") and "state" in r and not yazmalar(s6), "Y6 inactive ilan -> DUR")
     # Y7 kota dusuk -> DUR
-    s7 = Sunucu(rem=30)
+    s7 = Sunucu(rem=C.ilan_istek(2) + 9)
     r, _ = kos(s7, kok, d / "o7")
-    ok(r.startswith("DUR:") and "kota" in r and not yazmalar(s7), "Y7 kota < tahmin + 10 -> DUR")
+    ok(r.startswith("DUR:") and "kota" in r and not yazmalar(s7), "Y7 kota = en kotu ilan + 9 -> DUR (O2)")
+    s7b = Sunucu(rem=C.ilan_istek(2) + 10)
+    a7b = api_kur(s7b)
+    try:
+        C.kota(a7b, C.ilan_istek(2))
+        ok(True, "Y7b kota = en kotu ilan + 10 -> baslar")
+    except SystemExit:
+        ok(False, "Y7b kota = en kotu ilan + 10 -> baslar")
+    ok(C.ilan_istek(9) >= 2 + 9 * 5, "Y7c 9 dil en kotu tahmin >= 47 (O2)")
+    # Y7d O4: durum.json dilleri farkli -> DUR; durum dosyasi yok -> DUR
+    r, _ = kos(Sunucu(), kok, d / "o7d", diller=("de",), durum=d / "o1" / "durum.json")
+    ok(r.startswith("DUR:") and "dilleri" in r, "Y7d durum dilleri farkli -> DUR (O4)")
+    r, _ = kos(Sunucu(), kok, d / "o7e", durum=d / "yok.json")
+    ok(r.startswith("DUR:") and "durum dosyasi yok" in r, "Y7e durum dosyasi yok -> DUR")
+    # Y7f D3: hepsi pilot PASS olmadan DUR; pilot durum'u ile gecer
+    s7f = Sunucu()
+    r, _ = kos(s7f, kok, d / "o7f", pilot_sart=True)
+    ok(r.startswith("DUR:") and "pilot" in r and not s7f.log, "Y7f hepsi pilotsuz -> DUR (D3)")
+    C.PILOT, eski_pilot = (POSTER, DIJ_ID), C.PILOT
+    r, _ = kos(Sunucu(), kok, d / "o7g", durum=d / "o1" / "durum.json", pilot_sart=True)
+    C.PILOT = eski_pilot
+    ok(r == "gecti", "Y7g hepsi pilot durum'u ile -> gecer")
     # Y8 dosya sha manifestle ayni degil -> DUR (hic istek yok)
     kok8 = d / "v8"
     veri_kur(kok8)
@@ -295,6 +346,27 @@ with tempfile.TemporaryDirectory() as d:
         ok(all(E.beyan_var(v["description"], x) for x in C.DILLER for v in veri[x].values()), "Y13 9 dilde ARTWORK NOTE var")
     ok(not E.beyan_var(veri["de"][POSTER]["description"], "de"), "Y13 baglam disinda DE beyan sayilmaz (kapi gevsemedi)")
     ok(all(p in man["en"] for p in C.PILOT), "Y13 pilotlar manifestte")
+    # Y14 O3 (KARARLAR_20261206_141 m5): RU ARTWORK NOTE yalniz artwork_kabul icinde beyan; disinda RU kapisi eski (AI cumlesi)
+    ru_not = "metin.\n\n" + E.ARTWORK_NOTE["ru"]
+    ok(not E.beyan_var(ru_not, "ru"), "Y14 RU + ARTWORK NOTE baglam disi -> beyan degil")
+    with E.artwork_kabul():
+        ok(E.beyan_var(ru_not, "ru"), "Y14 RU + ARTWORK NOTE artwork_kabul icinde -> beyan (karar 141 m5, fiziksel + dijital)")
+    ok(E.beyan_var("x " + E.AI_BEYAN["ru"], "ru"), "Y14 RU AI cumlesi baglam disi hala gecer (eski davranis)")
+    # Y15 O3: karar 4 (beyansiz eski ceviri ayniysa gec) yalniz RU; DE'de artwork_kabul icinde bile DUR
+    os.environ["RU_BEYANSIZ_CSV"] = str(d / "RU_BEYANSIZ.csv")      # yan etki gecici klasorde
+    for dil_, bek in (("de", False), ("ru", True)):
+        E.BEYAN_HATA.clear()
+        try:
+            with E.artwork_kabul():
+                E.ai_beyan_kapisi("PUT", f"/shops/9/listings/{DIJ_ID}/translations/{dil_}", {"description": "eski beyansiz"},
+                                  canli_ceviri=lambda: "eski beyansiz", baslik="Aries and Taurus")
+            gecti = True
+        except SystemExit:
+            gecti = False
+        ok(gecti == bek, f"Y15 karar 4 {dil_}: {'gecer' if bek else 'DUR'}")
+    E.BEYAN_HATA.clear()
+    E.RU_BEYANSIZ.clear()
+    os.environ.pop("RU_BEYANSIZ_CSV", None)
 
     # M mutasyonlar: kontrol kaldirilinca ilgili test KIRILMALI
     kaynak = (pathlib.Path(__file__).resolve().parent / "ilan_ceviri.py").read_text(encoding="utf-8")
@@ -310,7 +382,7 @@ with tempfile.TemporaryDirectory() as d:
     m1 = mutant('raise SystemExit(f"DUR: ilan {lid} canli EN metni', 'print(f"DUR: ilan {lid} canli EN metni')
     s = Sunucu(en_kayma=True); r, _ = kos(s, kok, d / "m1", mod=m1)
     ok(bool(yazmalar(s)), "M1 EN kontrolu kaldirilinca Y4 kirilir (yazma olur)")
-    m2 = mutant("if ayni(api.get(yol, ok404=True), h):", "if True:")
+    m2 = mutant("            if ayni(son, h):", "            if True:")
     s = Sunucu(bozuk_okuma=True); r, _ = kos(s, kok, d / "m2", mod=m2)
     ok(r == "gecti", "M2 geri okuma kontrolu kaldirilinca Y5 kirilir")
     m3 = mutant("        with E.artwork_kabul():\n            api.put(", "        if True:\n            api.put(")
@@ -320,6 +392,41 @@ with tempfile.TemporaryDirectory() as d:
     m4 = mutant("E.RU_POSTER_IZIN[lid] = E.ozet(h[\"description\"])", "pass")
     s = Sunucu(); r, _ = kos(s, kok, d / "m4", ids=(POSTER,), diller=("ru",), mod=m4)
     ok(r.startswith("DUR:") and "RU yazim kapisi" in r and not yazmalar(s), "M4 RU izni yoksa RU poster kapisi durdurur")
+    m6 = mutant('    if st != "active":\n        satir.append', '    if False:\n        satir.append')
+    s = Sunucu(put_sonra_state="inactive"); r, _ = kos(s, kok, d / "m6", ids=(POSTER,), diller=("de",), mod=m6)
+    ok(r == "gecti", "M6 yazim sonrasi state kontrolu kaldirilinca Y5c kirilir (D1)")
+    m7 = mutant("        if yedek_yol:  ", "        if False:  ")
+    gor7 = []
+    s7m = Sunucu()
+    def izle7(method, url, **kw):
+        if method.upper() == "PUT":
+            gor7.append((d / "m7b" / "YEDEK.json").exists())
+        return Sunucu.istek(s7m, method, url, **kw)
+    s7m.istek = izle7
+    kos(s7m, kok, d / "m7b", ids=(POSTER,), diller=("de",), mod=m7)
+    ok(gor7 == [False], "M7 PUT oncesi yedek yazimi kaldirilinca Y5b kirilir (O1)")
+    m8 = mutant('        if durum.get("diller") != list(diller):', '        if False:')
+    r, _ = kos(Sunucu(), kok, d / "m8", diller=("de",), durum=d / "o1" / "durum.json", mod=m8)
+    ok(not r.startswith("DUR:"), "M8 dil kontrolu kaldirilinca Y7d kirilir (O4)")
+    m9 = mutant("    if pilot_sart and not all(", "    if False and not all(")
+    s = Sunucu(); r, _ = kos(s, kok, d / "m9", pilot_sart=True, mod=m9)
+    ok(r == "gecti", "M9 pilot sarti kaldirilinca Y7f kirilir (D3)")
+    eck = (pathlib.Path(__file__).resolve().parent / "etsy_common.py").read_text(encoding="utf-8")
+    assert eck.count('if m_c and dil == "ru" and canli_ceviri') == 1
+    me = type(sys)("etsy_common_mut")
+    me.__dict__["__file__"] = E.__file__
+    exec(compile(eck.replace('if m_c and dil == "ru" and canli_ceviri', 'if m_c and canli_ceviri'), "ec_mut", "exec"), me.__dict__)
+    os.environ["RU_BEYANSIZ_CSV"] = str(d / "RU_BEYANSIZ_m.csv")
+    try:
+        with me.artwork_kabul():
+            me.ai_beyan_kapisi("PUT", f"/shops/9/listings/{DIJ_ID}/translations/de", {"description": "eski beyansiz"},
+                               canli_ceviri=lambda: "eski beyansiz", baslik="Aries and Taurus")
+        ok(True, "M10 karar 4 RU siniri kaldirilinca Y15 de kirilir (O3)")
+    except SystemExit:
+        ok(False, "M10 karar 4 RU siniri kaldirilinca Y15 de kirilir (O3)")
+    me.BEYAN_HATA.clear()
+    me.RU_BEYANSIZ.clear()
+    os.environ.pop("RU_BEYANSIZ_CSV", None)
     m5 = mutant('ok = yazim and m == "PUT" and', 'ok = True or')
     s = Sunucu()
     api_kur(s)

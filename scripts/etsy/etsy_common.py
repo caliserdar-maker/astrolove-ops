@@ -386,7 +386,11 @@ AI_BEYAN = {"en": "We use AI tools to help create the artwork",
 # KARARLAR_20261206_97 (Serdar 6 Ara): dijital 77 ilanda semboller ELLE cizildi (altin kodla), AI yalniz mockup; aciklamada AI cumlesi YOK,
 # yerine ARTWORK NOTE cumlesi. Kapi ATLANMAZ. KAPSAM (bagimsiz inceleme 6 Ara, YUKSEK 2): ARTWORK NOTE yalniz artwork_kabul() baglami
 # icinde (dijital77.py, type=download taslagi) beyan sayilir; baglam disinda (poster78, YD, tum baska yazimlar) kapi ESKI davranista:
-# yalniz AI cumlesi. RU cumlesi verilmedi: RU kapisi DEGISMEDI (Faz 2 ceviri karari).
+# yalniz AI cumlesi.
+# KARARLAR_20261206_141 madde 5 (Merkez, Serdar kurali "aciklamada AI cumlesi yok"): ilan cevirilerinde (fiziksel 78 poster DAHIL,
+# dijital DAHIL, 9 dil de fr es it nl sv pl ja ru) AI cumlesi yerine ARTWORK NOTE'un dil karsiligi. Yine YALNIZ artwork_kabul() icinde
+# (ilan_ceviri.py yazim modu). RU: baglam icinde AI cumlesi YA DA ARTWORK NOTE RU beyan sayilir; baglam disinda RU kapisi eskisi gibi
+# (yalniz AI cumlesi). Karar 4 (beyansiz eski ceviri ayniysa gec) yalniz RU'da kalir (8 dile acilmaz).
 ARTWORK_NOTE = {"en": "Every fusion symbol is an original AstroLoveArt design, drawn by hand. "
                       "The room and frame photos are digital mockups for display.",
                 # KARARLAR_20261206_141 madde 5: EN ARTWORK NOTE'un dil karsiliklari (ilan cevirileri; yalniz artwork_kabul() icinde gecerli)
@@ -403,7 +407,8 @@ _ARTWORK_KABUL = [0]
 
 
 class artwork_kabul:
-    """with artwork_kabul(): ... -> bu blokta EN aciklamada ARTWORK NOTE de beyan sayilir (yalniz dijital 77 yazicisi)."""
+    """with artwork_kabul(): ... -> bu blokta aciklamada o dilin ARTWORK NOTE'u da beyan sayilir. Kullananlar: dijital77.py (EN taslak,
+    KARARLAR_20261206_97) ve ilan_ceviri.py yazim modu (9 dil ceviri, KARARLAR_20261206_141 madde 5)."""
     def __enter__(self):
         _ARTWORK_KABUL[0] += 1
 
@@ -554,7 +559,7 @@ def ai_beyan_kapisi(method, path, data=None, json_body=None, params=None, canli_
                 GERI_ISTISNA.append((ilan, dil, ozet(a0)[:12]))                       # karar 2: yedekteki metne birebir donus
                 log(f"AI beyan kapisi: ilan {ilan} {dil.upper()} geri alma istisnasi (yedek sha {ozet(a0)[:12]}, beyansiz eski metin)")
                 return
-            if m_c and canli_ceviri is not None:                                        # karar 4: aciklamaya dokunmayan ceviri yazimi
+            if m_c and dil == "ru" and canli_ceviri is not None:                         # karar 4 (YALNIZ RU): aciklamaya dokunmayan ceviri yazimi
                 canli = canli_ceviri()
                 if canli is not None and _beyan_norm(canli) == _beyan_norm(a0):
                     _ru_beyansiz_ekle(dict(listing_id=ilan, dil=dil, cift=cift_bul(ilan, baslik), tarih=time.strftime("%Y-%m-%d", time.gmtime()),

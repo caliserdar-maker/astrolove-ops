@@ -2,7 +2,8 @@ name: ilan-ceviri
 # ILAN CEVIRILERI (Serdar 7 Ara 2026, KARARLAR_20261206_137). Bu surumde yalniz:
 #   denetim : SALT OKUMA. Tum aktif ilanlar x 9 dil (de fr es it nl sv pl ja ru) ceviri GET; Etsy'ye yazim YOK.
 #   pilot   : ETSY'YE YAZAR. 2 ilan (1 fiziksel + 1 dijital) x secilen diller; yalniz ceviri PUT'u (ortak istemci + izin listesi).
-#   hepsi   : ETSY'YE YAZAR. Manifestteki 156 ilan (en_fazla ile parti); durum_run verilirse o kosunun durum.json'u ile kaldigi yerden.
+#   hepsi   : ETSY'YE YAZAR. Manifestteki 156 ilan (en_fazla ile parti). durum_run ZORUNLU: ilk partide pilot kosusunun, sonra
+#             onceki hepsi kosusunun run id'si (durum.json: iki pilot PASS ve ayni diller sart; degilse DUR).
 # Yazim yalniz Serdar'in ceviri oturumuna KENDI yazdigi onaydan sonra; onay girdisi ILAN_CEVIRI_PILOT / ILAN_CEVIRI_HEPSI olmali.
 # RU yalniz Lena + Serdar onayli CEVIRI_ru.json (sha kapisi). Emsal: dijital77.yml (kilit, rclone, token geri yazim).
 # Cikti yalniz herkese acik ilan meta verisi (musteri verisi yok): artifact + Drive TEMP/ILAN_CEVIRI/.
@@ -27,7 +28,7 @@ on:
         required: false
         default: ""
       durum_run:
-        description: "hepsi: onceki kosunun run id'si (Drive TEMP/ILAN_CEVIRI/<id>_hepsi/durum.json; bos = bastan)"
+        description: "hepsi: onceki pilot ya da hepsi kosusunun run id'si (Drive TEMP/ILAN_CEVIRI/<id>_<mod>/durum.json; zorunlu)"
         required: false
         default: ""
       en_fazla:
@@ -56,6 +57,7 @@ jobs:
           esac
           [[ -z "$DILLER" || "$DILLER" =~ ^(de|fr|es|it|nl|sv|pl|ja|ru)(,(de|fr|es|it|nl|sv|pl|ja|ru))*$ ]] || { echo "::error::diller gecersiz. DUR."; exit 1; }
           [[ -z "$DURUM_RUN" || ( "$MOD" = "hepsi" && "$DURUM_RUN" =~ ^[0-9]{6,20}$ ) ]] || { echo "::error::durum_run yalniz hepsi modunda, sayi. DUR."; exit 1; }
+          [[ "$MOD" != "hepsi" || -n "$DURUM_RUN" ]] || { echo "::error::hepsi icin durum_run (pilot ya da onceki hepsi kosusu) zorunlu. DUR."; exit 1; }
           [[ -z "$EN_FAZLA" || "$EN_FAZLA" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "::error::en_fazla 1-999. DUR."; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -91,8 +93,8 @@ jobs:
           umask 077; mkdir -p _work _out
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
           if [ -n "$DURUM_RUN" ]; then
-            rclone copyto "gdrive:ASTROLOVE/TEMP/ILAN_CEVIRI/${DURUM_RUN}_hepsi/durum.json" _work/durum.json
-            python3 -c "import json; d=json.load(open('_work/durum.json')); assert isinstance(d['tamam'], list); print('onceki tamam', len(d['tamam']))"
+            rclone copyto "gdrive:ASTROLOVE/TEMP/ILAN_CEVIRI/${DURUM_RUN}_hepsi/durum.json" _work/durum.json 2>/dev/null               || rclone copyto "gdrive:ASTROLOVE/TEMP/ILAN_CEVIRI/${DURUM_RUN}_pilot/durum.json" _work/durum.json
+            python3 -c "import json; d=json.load(open('_work/durum.json')); assert isinstance(d['tamam'], list); print('onceki tamam', len(d['tamam']), 'diller', d.get('diller'))"
           fi
       - name: denetim (SALT OKUMA)
         if: ${{ inputs.mod == 'denetim' }}
