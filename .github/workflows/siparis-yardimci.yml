@@ -30,6 +30,7 @@ on:
       renk: {description: "siparis_v2 / pw_ornek / sahte_ornek: MIDNIGHT_BLUE | PURE_WHITE (4 Ara; PURE_WHITE yalniz baski: Print | Personalized Print | Printed, Your Names; Etsy Color ile ayni olmali)", required: false, default: "MIDNIGHT_BLUE"}
       isim_duzen: {description: "siparis_v2: bos = bugunku | A = isim yazisi yok, ogeler yerinde | B = isim yazisi yok, sembol sonsuz sembol tek satir (Serdar 2 Ara, KARARLAR_20261202_137); yalniz Digital, No Names", required: false, default: ""}
       senaryo: {description: "YALNIZ sahte_ornek (4 Ara, O2): data/pod/sahte_senaryo.json kimligi (or. C04); baska modda ya da gercek siparis girdisiyle verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
+      kesit_istisna: {description: "TEK SEFERLIK (Serdar onayi, 8 Ara): siparis_v2 kesit kapisi bu kosu icin atlanir; log'da uyari", required: false, type: boolean, default: false}
       kusur: {description: "YALNIZ sahte_ornek + MIDNIGHT_BLUE (4 Ara, O2): data/pod/sahte_kusur.json kimligi (or. A2); uretilen dosyaya Kapilar oncesi uygulanir; baska modda ya da gercek siparis girdisiyle verilirse Drive / Etsy okumasindan ONCE exit 1", required: false, default: ""}
       sahte_kisisel: {description: "YALNIZ sahte_ornek (5 Ara, Siparis-Test-Kosusu C): base64(JSON {isim1, isim2, mesaj}) elle / rastgele SAHTE isim / mesaj (gercek siparis girdi kapisi aynen; No Names'te yok sayilir; olay dosyasindan okunur, maskelenir); baska modda, senaryo / kusur ile ya da gercek siparis girdisiyle verilirse Drive okumasindan ONCE exit 1", required: false, default: ""}
 jobs:
@@ -401,7 +402,7 @@ jobs:
           grep -E '^KUSUR ' /tmp/g/kusur.log | cut -c1-600
           echo "::notice title=KUSUR::$KUSUR uygulandi (kapilar FAIL beklenir; K00 kontrol PASS beklenir)"
       - name: Kapilar
-        env: {HALKA_KAPI_ATLA: "${{ vars.HALKA_KAPI_ATLA }}"}
+        env: {HALKA_KAPI_ATLA: "${{ vars.HALKA_KAPI_ATLA }}", KESIT_ISTISNA: "${{ inputs.kesit_istisna }}"}
         run: |
           set -uo pipefail
           echo "::notice title=REPO DEGISKENLERI::motor ref d2b414ee HALKA_KAPI_ATLA=${HALKA_KAPI_ATLA:-TANIMSIZ}"   # O3 F (plan K10): yalniz depo degiskeni
@@ -422,6 +423,7 @@ jobs:
           HD=$HD python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], halka_duzelt=int(os.environ['HD']), renk=os.environ['RENK'], gpt_ref='d2b414ee', yama_kaynak=os.environ['GITHUB_SHA']), open('/tmp/is/SURE.json','w'))"
           mkdir -p /tmp/out
           ERC=0; BEKLENEN_FORMAT="$FMT" URETIM_KOSU="$GITHUB_RUN_ID" /tmp/vo/bin/python scripts/siparis_onizle/kesit_olcum.py /tmp/is /tmp/g/KISISEL.json /tmp/out > /tmp/g/kesit.log 2>&1 || ERC=$?
+          if [ "${KESIT_ISTISNA:-}" = "true" ] && [ "$ERC" != "0" ]; then echo "::warning title=KESIT ISTISNA::tek seferlik Serdar istisnasi: kesit kapisi bu kosu icin atlandi (kesit cikis $ERC)"; ERC=0; fi
           echo "kesit/girdi/onizleme cikis $ERC"
           T11=/tmp/is/AstroLoveArt_${B12}_${RN}_${OLCU}.jpg; PV=/tmp/is/AstroLoveArt_${B12}_${RN}_${OLCU}_Preview.jpg
           if [ "$RENK" = "PURE_WHITE" ]; then
