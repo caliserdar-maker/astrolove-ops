@@ -1036,6 +1036,12 @@ def senaryo_kare_kapisi():
                                  ("kendi en yakin ama fark >= 4", "CANCER_LEO", {"CANCER_LEO": k2, "ARIES_LEO": beyaz}, 2),
                                  ("set eksik", "CANCER_LEO", {"CANCER_LEO": k1}, 2), ("kendi kapagi sette yok", "LEO_LEO", {"CANCER_LEO": k1, "ARIES_LEO": k2}, 2)):
         kontrol(f"K7 FAIL: {ad}", icerik.kimlik_kapisi(iyi, cift, set_, adet=adet).startswith("K7"))
+    yakin = TMP / "kapak1_yakin.jpg"   # kapak1'e cok benzeyen (fark < 4) ama ayni olmayan kapak
+    _ff("-i", str(k1), "-vf", "drawbox=x=290:y=1300:w=200:h=60:color=0xd4af37:t=fill", "-q:v", "2", str(yakin))
+    kendi = icerik.kimlik_kapisi(iyi, "ARIES_LEO", {"CANCER_LEO": k1, "ARIES_LEO": yakin}, esik=99, adet=2)
+    kontrol("K7 FAIL: kendi farki esigin altinda ama baska cift daha yakin (en yakin kendi cifti olmali)",
+            icerik.kimlik_kapisi(iyi, "ARIES_LEO", {"CANCER_LEO": k1, "ARIES_LEO": yakin}, adet=2).startswith("K7 video ilk karesi en cok CANCER_LEO")
+            and "kendi ARIES_LEO" in kendi and float(kendi.split("kendi ARIES_LEO ")[1].split(",")[0]) < 4)
     kontrol("K7 depodaki ayar: esik 4, adet 78 (Merkez olcutu)", GERCEK_ICERIK["kapak_kimlik_esik"] == 4.0 and GERCEK_ICERIK["kapak_kimlik_adet"] == 78)
     icerik_kapilari(False)
     return k1, k2, iyi
