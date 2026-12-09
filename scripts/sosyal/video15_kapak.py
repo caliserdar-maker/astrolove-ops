@@ -5,10 +5,11 @@ Kaynak: mevcut 24 sn video (720 kare, 30 fps, 1080x1920). Olcum (3a6e0a0aab524f3
   kare 0-36 krem acilis, 37-44 gecis, 45 ilk tam lacivert kare; bitis karti 360'tan (12.0 sn) itibaren tam ve duragan.
 Cikti (450 kare = 15.0 sn), cikti karesi f -> kaynak karesi f + 27 (ORTA bolum, ses de 0.9 sn kaydirilir, senkron):
   0-17    kapak (0.6 sn)
-  18-32   kapak -> kaynak 45-59 yumusak gecis (0.5 sn, kosinus)
-  33-419  kaynak 60-446 (Two signs, isimler, duvarda poster, lacivert, Make it yours)
-  420-434 kaynak 447-461 (duragan bitis karti) -> kapak yumusak gecis (0.5 sn)
+  18-53   kapak -> kaynak 45-80 yumusak capraz gecis (1.2 sn, smootherstep egrisi)
+  54-398  kaynak 81-425 (Two signs, isimler, duvarda poster, lacivert, Make it yours)
+  399-434 kaynak 426-461 (duragan bitis karti) -> kapak yumusak capraz gecis (1.2 sn)
   435-449 kapak (0.5 sn); son kare = kapak
+v3 (10 Ara, Serdar: "gecisler daha yumusak"): gecis 15 -> 36 kare, kosinus -> smootherstep (bas/son hiz ve ivme 0).
 Kullanim:
   video15_kapak.py --kaynak K.mp4 --kapak K.jpg --raw -          # ham BGR kareleri stdout'a (ffmpeg'e boru)
   video15_kapak.py --kaynak K.mp4 --kapak K.jpg --kareler DIR     # yerel kontrol: secili kareler JPG + olcum json
@@ -16,12 +17,12 @@ Kullanim:
 import argparse, json, os, sys
 import numpy as np, cv2
 
-N, KAY, BAS_K, GEC, SON_GEC_BAS = 450, 27, 18, 15, 420
+N, KAY, BAS_K, GEC, SON_GEC_BAS = 450, 27, 18, 36, 399
 
 
 def ease(x):
     x = min(max(x, 0.0), 1.0)
-    return 0.5 - 0.5 * np.cos(np.pi * x)
+    return x * x * x * (x * (6 * x - 15) + 10)
 
 
 def plan(f):
@@ -97,7 +98,7 @@ def main():
         return
     kapf = kap.astype(np.float32)
     os.makedirs(g.kareler, exist_ok=True)
-    sec = {0, 1, 2, 3, 4, 17, 18, 22, 25, 29, 32, 33, 60, 198, 318, 333, 419, 420, 424, 427, 431, 434, 435, 449}
+    sec = {0, 17, 18, 24, 30, 36, 42, 48, 53, 54, 60, 198, 318, 333, 398, 399, 405, 411, 417, 423, 429, 434, 435, 449}
     onceki, fark, ilk, son = None, [], None, None
     for f, fr in kareler(g.kaynak, kap):
         x = cv2.resize(fr, (270, 480), interpolation=cv2.INTER_AREA).astype(np.float32)

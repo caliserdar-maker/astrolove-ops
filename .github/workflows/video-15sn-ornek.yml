@@ -4,7 +4,8 @@ name: video-15sn-ornek
 # v2 (10 Ara): krem acilis yok; ilk ve son kare = cift kapagi (lacivert, altin ortak sembol, iki burc, sonsuz, burc adlari).
 # Kare plani ve olcumler: scripts/sosyal/video15_kapak.py (yerelde cv2 ile kare testi yapildi).
 # Ses: kaynagin 0.9-15.9 sn araligi (orta bolum karelerle birebir senkron: cikti karesi f = kaynak f+27),
-#   0.15 sn yumusak giris, 14.0-15.0 sn kapaga gecisle birlikte sonma. Boyut/fps degismez. Hedef < 10 MB.
+#   v3 (10 Ara, Serdar "muzik yumusak baslasin ve bitsin"): 1.2 sn yumusak giris (hsin, gorsel gecisle ayni sure),
+#   12.5-15.0 sn yumusak sonma (hsin); 15.00 sn'de sessiz. Boyut/fps degismez. Yayin < sinir, onizleme < 6.5 MB.
 # Yalniz artifact uretir. Drive'a, Metricool'a, platformlara YAZMA YOK; sir kullanilmaz.
 
 permissions:
@@ -28,6 +29,9 @@ on:
       sinir:
         description: 'en buyuk dosya boyutu (bayt)'
         default: '10000000'
+      onizleme_crf:
+        description: 'onizleme kopyasi CRF degerleri (bos = onizleme yok)'
+        default: '23 24 25 26'
 
 jobs:
   kes:
@@ -36,7 +40,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts/sosyal/video15_kapak.py
+          sparse-checkout: |
+            scripts/sosyal/video15_kapak.py
+            scripts/sosyal/video15_ses_egrisi.py
           sparse-checkout-cone-mode: false
       - name: Kurulum
         run: |
@@ -52,6 +58,7 @@ jobs:
           AD: ${{ inputs.ad }}
           CRFS: ${{ inputs.crf }}
           SINIR: ${{ inputs.sinir }}
+          OCRFS: ${{ inputs.onizleme_crf }}
         run: |
           set -euo pipefail
           [ -n "$CRFS" ] && [ -n "$SINIR" ] || { echo "::error::bos crf/sinir"; exit 1; }
@@ -64,16 +71,28 @@ jobs:
           NB=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 kaynak.mp4)
           [ "$NB" = 720 ] || { echo "::error::kaynak 720 kare degil ($NB)"; exit 1; }
           python3 "$GITHUB_WORKSPACE/scripts/sosyal/video15_kapak.py" --kaynak kaynak.mp4 --kapak kapak.jpg --kareler "$PWD/out/kareler"
-          for CRF in $CRFS; do
+          kodla() {  # $1 CRF, $2 cikti
             python3 "$GITHUB_WORKSPACE/scripts/sosyal/video15_kapak.py" --kaynak kaynak.mp4 --kapak kapak.jpg --raw - | \
               ffmpeg -v error -y -f rawvideo -pix_fmt bgr24 -s 1080x1920 -r 30 -i - -i kaynak.mp4 -filter_complex \
-              "[1:a]atrim=start=0.9:end=15.9,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.15,afade=t=out:st=14.0:d=1.0[a]" \
-              -map 0:v -map "[a]" -r 30 -c:v libx264 -profile:v high -preset slow -crf $CRF -pix_fmt yuv420p \
-              -c:a aac -b:a 192k -movflags +faststart "out/$AD"
+              "[1:a]atrim=start=0.9:end=15.9,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2:curve=hsin,afade=t=out:st=12.5:d=2.5:curve=hsin[a]" \
+              -map 0:v -map "[a]" -r 30 -c:v libx264 -profile:v high -preset slow -crf "$1" -pix_fmt yuv420p \
+              -c:a aac -b:a 192k -movflags +faststart "$2"
+          }
+          for CRF in $CRFS; do
+            kodla "$CRF" "out/$AD"
             B=$(stat -c %s "out/$AD"); echo "CRF $CRF -> $B bayt"
             if [ "$B" -lt "$SINIR" ]; then echo "CRF=$CRF" > out/crf.txt; break; fi
           done
           [ "$(stat -c %s "out/$AD")" -lt "$SINIR" ] || { echo "::error::$SINIR bayt alti olmadi"; exit 1; }
+          if [ -n "$OCRFS" ]; then
+            ON="out/${AD%.mp4}_onizleme.mp4"
+            for CRF in $OCRFS; do
+              kodla "$CRF" "$ON"
+              B=$(stat -c %s "$ON"); echo "onizleme CRF $CRF -> $B bayt"
+              if [ "$B" -lt 6500000 ]; then echo "ONIZLEME_CRF=$CRF" >> out/crf.txt; break; fi
+            done
+            [ "$(stat -c %s "$ON")" -lt 6500000 ] || { echo "::error::onizleme 6.5 MB alti olmadi"; exit 1; }
+          fi
       - name: QC
         env:
           AD: ${{ inputs.ad }}
@@ -100,6 +119,10 @@ jobs:
           sys.exit(0 if a < 3 and b < 3 else 1)
           EOF
           cat out/kapak_qc.txt
+          # ses egrisi: 100 ms pencerede RMS dBFS (mono 48 kHz). Kapi: ilk 50 ms govdeden >= 25 dB, son 50 ms >= 35 dB asagida
+          ffmpeg -v error -i "$F" -vn -ac 1 -ar 48000 -f f32le out/ses.f32
+          python3 "$GITHUB_WORKSPACE/scripts/sosyal/video15_ses_egrisi.py" out/ses.f32 out/ses_egrisi.json | tee out/ses_qc.txt
+          rm -f out/ses.f32
           echo "kare=$NB boyut=${W}x${H} fps=$R ses=$AC ses_sure=$AD_" | tee out/QC.txt
           OK=1
           [ "$NB" = 450 ] || OK=0; [ "$W" = 1080 ] || OK=0; [ "$H" = 1920 ] || OK=0; [ "$R" = 30/1 ] || OK=0
