@@ -415,8 +415,23 @@ YILDIZ_ESIK = K.ESIK_MUREKKEP * 3300 * 3300 / 10                # 326.7 px (W 33
 _, o = K.olc(poster_mesaj(ek=(3200, 3590, 14, 14)), "")         # 196 px yildiz, ortali mesaj (1300-2000, merkez 1650 = W/2)
 kontrol("bilinen PASS (9 Ara): ortali mesaj + mesaj satirinda yildiz (196 px < esik) -> sapma 0, PASS",
         o.get("PASS") is True and o.get("mesaj_merkez_sapma_W") == 0.0 and o.get("mesaj_bant_x") == [1300, 3214], str(o))
-kontrol("eski olcum bu vakada yanlis FAIL verirdi (bant x araligi merkezi 0.184 W kaydirir)",
-        round(abs((1300 + 3214) / 2 - 1650) / 3300, 3) > 0.15)
+bx = o.get("mesaj_bant_x") or [0, 0]                              # kodun olctugu bant araligi: eski olcum (bandin tamami) yanlis FAIL verirdi
+kontrol("eski olcum bu vakada yanlis FAIL verirdi (kodun olctugu bant x araligi merkezi 0.184 W kaydirir)",
+        round(abs((bx[0] + bx[1]) / 2 - 1650) / 3300, 3) > 0.15, str(bx))
+# cok kumeli mesaj (inceleme 9 Ara 7b): 3 kelime blogu, aralarda W/50 (66 px) ustu bosluk + yildiz; uc kumeler min/max olmali
+a = np.asarray(poster_mesaj(1100, 1400, ek=(3200, 3590, 14, 14))).copy(); a[3550:3650, 1500:1800] = GOLD; a[3550:3650, 1900:2200] = GOLD
+_, o = K.olc(Image.fromarray(a), "")
+kontrol("bilinen PASS (9 Ara): 3 kumeli ortali mesaj (1100-2200) + yildiz -> mesaj_x [1100, 2200], sapma 0",
+        o.get("PASS") is True and o.get("mesaj_merkez_sapma_W") == 0.0 and o.get("mesaj_x") == [1100, 2200], str(o))
+a = np.asarray(poster_mesaj(1900, 2200, ek=(200, 3590, 14, 14))).copy(); a[3550:3650, 2300:2600] = GOLD; a[3550:3650, 2700:3000] = GOLD
+_, o = K.olc(Image.fromarray(a), "")
+kontrol("bilinen FAIL (9 Ara): 3 kumeli kaymis mesaj (1900-3000) + karsi tarafta yildiz", o.get("PASS") is False
+        and o.get("mesaj_x") == [1900, 3000] and o.get("mesaj_merkez_sapma_W") > 0.15, str(o))
+# kume yoksa eski olcume dusme dali (inceleme 9 Ara 7c): bantta yalniz esik alti lekeler -> bandin tamami (x0, x1) kullanilir
+mm = np.zeros((200, 3300), bool); mm[50:60, 1000:1010] = True; mm[50:60, 3000:3010] = True
+oo = {}
+sp = K.mesaj_sapma(mm, (40, 70, int(mm.sum()), 1000, 3010), 3300, oo)
+kontrol("kume yoksa eski olcum: mesaj_x = bant [1000, 3010], sapma 0.108", oo.get("mesaj_x") == [1000, 3010] and sp == 0.108, str((sp, oo)))
 _, o = K.olc(poster_mesaj(2300, 3000), "")
 kontrol("bilinen FAIL (9 Ara): mesaj gercekten kaymis (merkez 2650), yildiz yok", o.get("PASS") is False and o.get("mesaj_merkez_sapma_W") > 0.15, str(o))
 _, o = K.olc(poster_mesaj(2300, 3000, ek=(200, 3590, 14, 14)), "")
