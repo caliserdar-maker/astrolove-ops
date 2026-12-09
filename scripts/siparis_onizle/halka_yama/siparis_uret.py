@@ -54,6 +54,35 @@ if '&' in tag:
     json.dump(liste, open(f'{IS}/amp.json', 'w'), indent=1)
     log('& dizgisi', json.dumps(amp['olcu']))
 z['_konum'] = kon
+if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara 2026 ISIM_DUZEN (ilk No Names siparisi, musteri: burc adi yazisi yok)
+    # ISIM_DUZEN bos = bugunku yol. A: isim1 / isim2 motordan ONCE alfadan cikar, diger ogeler yerinde. B: A + kucuk1 / kucuk2 sonsuzla ayni
+    # satira (merkez y = sonsuz merkezi; sonsuz kutusundan ISIM_DUZEN_B_BOSLUK px; Serdar KARARLAR_20261202_137). Tam (isimli) sablon {c}_alfa_tam.npz.
+    DUZEN = os.environ.get('ISIM_DUZEN', '')
+    if DUZEN not in ('', 'A', 'B'):
+        log('HATA ISIM_DUZEN', DUZEN); sys.exit(7)
+    if DUZEN:
+        np.savez_compressed(f'{IS}/{c}_alfa_tam.npz', **z)
+        ad_ = [str(a) for a in z['_ad']]
+        if DUZEN == 'B':                                               # Serdar 2 Ara (KARARLAR_20261202_137): sonsuz iki sembolun arasinda, tek satir;
+            bos_ = int(os.environ.get('ISIM_DUZEN_B_BOSLUK', '600'))  # satir, ana / cember blogunun altiyla mesaj ustu arasinda DIKEY ORTADA
+            # bosluk 600 px = 300 x 2 (Serdar 3 Ara kesin olcu: "mevcut boslugun 2 kati")
+            def _bb(k_):                                               # (x0, y0, x1, y1) murekkep kutusu (alfa > 0), poster koordinati
+                i_ = ad_.index(k_); a_ = z[k_]; ys_, xs_ = np.nonzero(a_ > 0); x_, y_ = kon[i_]
+                return int(x_ + xs_.min()), int(y_ + ys_.min()), int(x_ + xs_.max() + 1), int(y_ + ys_.max() + 1)
+            blok_alt = max(_bb('ana')[3], _bb('cember')[3]); tag_ust = _bb('tagline')[1]
+            bk = {k_: _bb(k_) for k_ in ('kucuk1', 'sonsuz', 'kucuk2')}
+            yuk = max(b_[3] - b_[1] for b_ in bk.values()); cy_ = (blok_alt + tag_ust) / 2
+            gen = {k_: b_[2] - b_[0] for k_, b_ in bk.items()}            # sonsuz TAM ortada (x 3600, Serdar "logo sembollerin arasina"); semboller
+            s_sol = 3600 - gen['sonsuz'] / 2                            # sonsuzdan esit bos_ uzakta (inceleme 2 Ara YUKSEK 1: satir ortalamasi sonsuzu kaydiriyordu)
+            xs_hedef = {'kucuk1': s_sol - bos_ - gen['kucuk1'], 'sonsuz': s_sol, 'kucuk2': s_sol + gen['sonsuz'] + bos_}
+            for k_, b_ in bk.items():                                  # murekkep kutusu hedefe: x sol kenar, y dikey merkez cy_
+                i_k = ad_.index(k_); dx_ = int(round(xs_hedef[k_])) - b_[0]; dy_ = int(round(cy_ - (b_[1] + b_[3]) / 2))
+                kon[i_k] = (int(kon[i_k][0]) + dx_, int(kon[i_k][1]) + dy_)
+            log('ISIM_DUZEN B satir merkez y', round(cy_, 1), 'blok alt', blok_alt, 'mesaj ust', tag_ust, 'satir yukseklik', yuk)
+        kal = [i for i, a in enumerate(ad_) if a not in ('isim1', 'isim2')]
+        z = {k: v for k, v in z.items() if k not in ('isim1', 'isim2', '_ad', '_konum')}
+        z['_konum'] = kon[kal]; z['_ad'] = np.array([ad_[i] for i in kal])
+        log('ISIM_DUZEN', DUZEN, 'ogeler', [ad_[i] for i in kal])
 np.savez_compressed(f'{IS}/{c}_alfa.npz', **z)
 # 3) motor
 p = subprocess.run([PY, B + 'uret_tam.py', f'{IS}/{c}'], env=dict(ortam, ALFA=f'{IS}/{c}_alfa.npz'), capture_output=True, text=True)
@@ -90,4 +119,8 @@ json.dump(dict(cift=c, isim1=isim1, isim2=isim2, tagline=tag, katman=os.path.bas
                amp=None if amp is None else dict(olcu=amp['olcu'], konum=[[q['x'], q['y'], *q['alfa'].shape] for q in amp['ampler']]),
                renk=json.load(open(f'{IS}/son/{c}/renk_olcum.json')), sure_sn=round(time.time() - T0, 1)),
           open(f'{IS}/siparis.json', 'w'), indent=1, ensure_ascii=False)
+if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara: isim duzeni siparis.json'a (kapilar okur)
+    if DUZEN:
+        s_ = json.load(open(f'{IS}/siparis.json')); s_['isim_duzen'] = DUZEN
+        json.dump(s_, open(f'{IS}/siparis.json', 'w'), indent=1, ensure_ascii=False)
 log('bitti', son)

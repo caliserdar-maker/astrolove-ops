@@ -40,7 +40,7 @@ def main():
     ap.add_argument('--ls-json', default='', help='yerel deneme: {"pod": [...], "plates": [...]} (rclone yerine)')
     a = ap.parse_args()
     t0 = time.time()
-    g = surucu.girdi()
+    g = surucu.girdi(isim_gerekli=False)                       # 5 Ara (KARARLAR_87): plan isim kullanmaz; istek modunda isimler olayda yok
     e = json.loads(Path(os.environ.get('SIPARIS_GIRDI_JSON') or os.environ['GITHUB_EVENT_PATH']).read_text())
     e = e.get('inputs', e)
     r, w = matris(e.get('isler'))

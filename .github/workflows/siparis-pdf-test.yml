@@ -37,10 +37,12 @@ jobs:
           python -m pip install --quiet pillow opencv-python-headless numpy fonttools img2pdf pikepdf
       - name: Birim testi
         run: python -m unittest scripts.medya_v1.test_siparis_dosyasi_dijital
+      - uses: actions/checkout@v4                                       # O3 G: yalniz rclone kurulum betigi (bu is akisinin commit'i)
+        with: { path: _rck, fetch-depth: 1, sparse-checkout: scripts/rclone_kur.sh, sparse-checkout-cone-mode: false }
       - name: rclone kur
         run: |
           set -euo pipefail
-          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          bash _rck/scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
           rclone version | head -1
       - name: rclone.conf olustur
         env:

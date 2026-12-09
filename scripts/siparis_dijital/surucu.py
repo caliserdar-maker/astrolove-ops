@@ -9,7 +9,7 @@ basilir. Etsy'ye yazma / musteriye gonderim YOK; cikti yerel klasor, Drive'a wor
 --asama wp    --boy B  : wp_bakir_uret, tek dijital boy (BAKIR WP sayfasi, sayfa butcesi icinde JPEG)
 --asama pdf            : WP sayfalarindan PDF (ayni pdf_yap / pdf_kapisi) + OZET + 11x14 kesit / onizleme
 """
-import argparse, base64, json, os, sys
+import argparse, base64, json, os, re, sys
 from pathlib import Path
 
 RENK4 = ('MIDNIGHT_BLUE', 'DEEP_BLACK', 'PURE_WHITE', 'CHAMPAGNE_IVORY')
@@ -26,11 +26,22 @@ def cift_normalize(cift, isim1, isim2):
     return f'{b}_{a}', isim2, isim1, True
 
 
-def girdi():
-    """workflow_dispatch girdileri (yerel deneme: SIPARIS_GIRDI_JSON). Cift alfabetik normalize edilir (her isde ayni)."""
+def girdi(isim_gerekli=True):
+    """workflow_dispatch girdileri (yerel deneme: SIPARIS_GIRDI_JSON). Cift alfabetik normalize edilir (her isde ayni).
+    5 Ara (KARARLAR_20261205_87): istek modunda (siparis-otomatik -> siparis-giris -> siparis-dijital) isim1 / isim2 / mesaj_b64 olay
+    dosyasinda HIC olmayabilir; gercek kaynak, isin 'Otomasyon istegi' adiminin yazdigi maskeli birlesik dosya (SIPARIS_GIRDI_JSON).
+    Alan yoksa: isim_gerekli (uretim asamalari) -> acik hata (SystemExit, deger basilmaz; bos isimle urun URETILMEZ); isim_gerekli=False
+    yalniz plan asamasi (yalniz cift normalize + matris, isim kullanmaz) VE girdide gecerli istek varsa -> bos isim. Elle kullanim (uc alan
+    olay dosyasinda) birebir ayni."""
     yol = os.environ.get('SIPARIS_GIRDI_JSON') or os.environ['GITHUB_EVENT_PATH']
     g = json.loads(Path(yol).read_text())
     g = g.get('inputs', g)
+    eksik = [k for k in ('isim1', 'isim2', 'mesaj_b64') if not str(g.get(k) or '').strip()]
+    if eksik:
+        if isim_gerekli or not re.fullmatch(r'[0-9a-f]{16}', str(g.get('istek') or '')):
+            raise SystemExit(f"HATA: girdi alanlari yok ({', '.join(eksik)}): ne olay dosyasinda ne istek dosyasinda (SIPARIS_GIRDI_JSON); "
+                             "bos isimle uretim YOK")
+        g = {**g, 'isim1': '', 'isim2': '', 'mesaj_b64': ''}
     mesaj = base64.b64decode(g['mesaj_b64']).decode('utf-8')
     cift, i1, i2, norm = cift_normalize(g['cift'].strip().upper(), g['isim1'].strip().upper(), g['isim2'].strip().upper())
     return {'receipt': g['receipt'], 'cift': cift, 'isim1': i1, 'isim2': i2, 'mesaj': mesaj,
@@ -684,6 +695,23 @@ def plate_kesit(src, plate, hedef, tag_bant=None):
 
 
 TEK_RENKLER = ('CHAMPAGNE_IVORY', 'WARM_PARCHMENT')
+ADAY = 'aday'                       # O1 (plan 2.1, 4 Ara): musteri dosyasi kapi PASS olana kadar paket/ DISINDA (Drive adimi paket/'i yukler)
+
+
+def paket_kapisi(kok, gecti):
+    """O1: kapi PASS ise aday/ dosyalari paket/'e tasinir; FAIL (ya da gecti True olmayan her deger) ise paket/'te
+    OZET.* disinda dosya birakilmaz (aday/'e geri alinir). Doner: paket/'teki musteri dosyasi adlari (sirali)."""
+    paket, aday = kok / 'paket', kok / ADAY
+    paket.mkdir(exist_ok=True); aday.mkdir(exist_ok=True)
+    if gecti is True:
+        for f in sorted(aday.iterdir()):
+            if f.is_file():
+                f.replace(paket / f.name)
+    else:
+        for f in sorted(paket.iterdir()):
+            if f.is_file() and not f.name.startswith('OZET.'):
+                f.replace(aday / f.name)
+    return sorted(f.name for f in paket.iterdir() if f.is_file() and not f.name.startswith('OZET.'))
 TEK_ORAN = {'16x20': '4x5', '18x24': '3x4', '24x36': '2x3', '11x14': '11x14', 'A2': 'a_series'}   # aile sayfa boyu -> oran
 
 
@@ -697,6 +725,7 @@ def tek_asamasi(a, g, sd, kok):
         raise SystemExit(f'HATA tek_olcu {olcu}')
     aile = tek_jpg.OLCU[olcu][0]; oran = TEK_ORAN[aile]
     paket = kok / 'paket'; paket.mkdir(exist_ok=True)
+    aday = kok / ADAY; aday.mkdir(exist_ok=True)              # O1: tek JPG once aday/'e yazilir, paket/'e yalniz tek['gecti'] True ise
     istenen = istenen_renkler(g.get('isler'), g.get('onceki_kosu')) & set(TEK_RENKLER)
     if len(istenen) != 1:
         raise SystemExit(f'HATA tek JPG tek renk ister (CI ya da WP): {sorted(istenen)}')
@@ -718,7 +747,7 @@ def tek_asamasi(a, g, sd, kok):
         sayfa = j[0] if j else d / 'YOK.jpg'
     b1, b2 = (w.capitalize() for w in g['cift'].split('_'))
     rn = '_'.join(w.capitalize() for w in renk.split('_'))
-    hedef = paket / f'AstroLoveArt_{b1}_{b2}_{rn}_{olcu}.jpg'
+    hedef = aday / f'AstroLoveArt_{b1}_{b2}_{rn}_{olcu}.jpg'
     tek = {'olcu': olcu, 'aile': aile, 'renk': renk, 'sayfa': sayfa.name, 'sayfa_kapilari': sk}
     if sayfa.exists():
         cj = os.environ.get('CJPEG_MOZ') or str(kok / 'bin' / 'cjpeg-mozjpeg-4.1.1')
@@ -751,6 +780,7 @@ def tek_asamasi(a, g, sd, kok):
         tek['g'] = {'PASS': False, 'hata': 'aile sayfasi yok'}
     tek['gecti'] = bool(sk.get('kapilar_gecti') and tek['g'].get('PASS') and (tek.get('amp') or {'PASS': True}).get('PASS')
                         and (tek.get('kirpma') or {'PASS': True}).get('PASS'))   # 5x7: kirpilan bantta tasarim yok (tek_jpg.BANT_ESIK)
+    paket_kapisi(kok, tek['gecti'])                       # O1: PASS -> paket/AstroLoveArt_*.jpg; FAIL -> aday/'de kalir
     OZ = {'receipt': g['receipt'], 'cift': g['cift'], 'tek_jpg': tek, 'istenen': [renk], 'gecti': tek['gecti'],
           'normalize': {'yapildi': bool(g.get('normalize')), 'girdi': g.get('cift_girdi', g['cift']), 'cift': g['cift']}}
     kal = sorted(k for k, v in (sk.get('kapilar') or {}).items() if v is False)
@@ -780,6 +810,7 @@ def pdf_asamasi(a, g):
         return tek_asamasi(a, g, sd, kok)
     kok = Path(a.cikti).resolve()
     paket = kok / 'paket'; paket.mkdir(exist_ok=True)
+    aday = kok / ADAY; aday.mkdir(exist_ok=True)              # O1: PDF'ler once aday/'e, paket/'e yalniz OZ['gecti'] True ise
     inc = kok / 'inceleme'; inc.mkdir(exist_ok=True)
     OZ = {'receipt': g['receipt'], 'cift': g['cift'], 'renkler': {}}
     # WP PDF
@@ -794,7 +825,7 @@ def pdf_asamasi(a, g):
             sayfalar.append((o / f'WP_{boy}.jpg', boy))
     wk = {'durum': 'EKSIK', 'sayfa_kapilar': {o: (z or {}).get('kapilar_gecti') for o, z in wp.items()}}
     if len(sayfalar) == len(sd.DIJITAL_ORANLAR):
-        pdf = sd.pdf_yap(sayfalar, paket / sd.pdf_adi(g['cift'], 'WARM_PARCHMENT'))
+        pdf = sd.pdf_yap(sayfalar, aday / sd.pdf_adi(g['cift'], 'WARM_PARCHMENT'))
         wk.update({'durum': 'URETILDI', 'pdf': pdf.name, 'pdf_kapisi': sd.pdf_kapisi(pdf, sayfalar)})
         wk['kapilar_gecti'] = all(v for v in wk['sayfa_kapilar'].values())
         kesit(dict((b, j) for j, b in sayfalar)['11x14'], inc / 'KESIT_WARM_PARCHMENT_11x14.jpg',
@@ -812,7 +843,7 @@ def pdf_asamasi(a, g):
         z = json.loads(f.read_text())
         OZ['renkler'][renk] = z
         if z.get('pdf') and (d / renk / z['pdf']).exists():
-            (d / renk / z['pdf']).replace(paket / z['pdf'])
+            (d / renk / z['pdf']).replace(aday / z['pdf'])
         j = sorted((d / renk).glob(f'*_{renk}_11x14_*.jpg'))
         if j:
             kesit(j[0], inc / f'KESIT_{renk}_11x14.jpg', inc / f'ONIZLEME_{renk}_11x14.jpg')
@@ -842,6 +873,7 @@ def pdf_asamasi(a, g):
     sat += s2
     OZ['istenen'] = sorted(istenen)
     OZ['gecti'] = hepsi
+    paket_kapisi(kok, hepsi)                              # O1: PASS -> PDF'ler paket/'e; FAIL -> aday/'de kalir
     OZ['normalize'] = {'yapildi': bool(g.get('normalize')), 'girdi': g.get('cift_girdi', g['cift']), 'cift': g['cift']}
     sat += ['', f"istenen renkler: {', '.join(r for r in TUM5 if r in istenen)}", f"normalize: {'evet' if g.get('normalize') else 'hayir'}"
                 + (f" ({g.get('cift_girdi')} -> {g['cift']}, isimler yer degistirdi)" if g.get('normalize') else ''),

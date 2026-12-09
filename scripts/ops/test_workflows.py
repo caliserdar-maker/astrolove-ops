@@ -630,6 +630,25 @@ def main() -> int:
             f"siparis kodu ureten adimlar degisti: {_ureten}"
     for _ad, _n in _beklenen_kod.items():      # bu dort dosyada ETSY_SHARED_SECRET alan her adim anahtari da alir
         assert (WORKFLOWS / _ad).read_text(encoding="utf-8").count("secrets.ETSY_SHARED_SECRET }}") == _n, f"{_ad}: ETSY_SHARED_SECRET alan adim sayisi degisti"
+    # dijital77.yml sozlesmesi (Faz 2, 6 Ara; bagimsiz inceleme): yalniz pilot-get ve tek; parti / etkinlestirme yok; kilit once, token sonra
+    dj = (WORKFLOWS / "dijital77.yml").read_text(encoding="utf-8")
+    assert ".github/workflows/dijital77.yml" in kilit_bekle.kilit_kumesi(str(ROOT)), "dijital77 Etsy kilidinde degil"
+    assert "concurrency:" not in dj and "actions: read" in dj and "contents: read" in dj, "dijital77 kilit / izin sozlesmesi"
+    _kilit = dj.index("python3 scripts/etsy/kilit_bekle.py")
+    assert _kilit < dj.index("ETSY_TOKEN.json") < dj.index("scripts/etsy/dijital77.py --pilot-get"), "dijital77 sira: kilit < token < Etsy"
+    assert dj.index("rclone.org/install.sh") < _kilit and dj.index("test_dijital77.py") < _kilit, "dijital77: Etsy disi adimlar kilitten once"
+    assert "options: [pilot-get, tek, parti, etkinlestir-hepsi]" in dj, "dijital77 mod listesi"
+    for _c in ("DIJITAL77_TEK", "DIJITAL77_PARTI", "DIJITAL77_YAYIN"):
+        assert f'[ "$CONFIRM" = "{_c}" ]' in dj, f"dijital77 onay kapisi eksik: {_c}"
+    for _yasak in ("--etkinlestir ", "DIJITAL77_ETKINLESTIR_ONAY", "--gorsel-bagla", "translations"):     # tekil etkinlestirme ve ceviri yml'de YOK
+        assert _yasak not in dj, f"dijital77.yml'de olmamali: {_yasak}"
+    assert dj.count("--parti --yaz") == 1 and dj.count("--etkinlestir-hepsi --yaz") == 1 and dj.count("--tek \"$FIZ_ID\" --yaz") == 1, "dijital77 mod / bayrak eslesmesi"
+    assert dj.index("DIJITAL77_YAYIN_ONAY: ${{ inputs.confirm }}") > dj.index("if: ${{ inputs.mod == 'etkinlestir-hepsi' }}"), "dijital77 yayin onayi yalniz etkinlestir-hepsi adiminda"
+    assert dj.count("DIJITAL77_YAYIN_ONAY") == 1 and dj.count("--onceki _prev") == 3, "dijital77 yayin onayi / onceki durum"
+    assert dj.count("sir_koru.py tee") == 4 and "sir_koru.py tara" in dj and "token_geri_yaz.sh" in dj, "dijital77 sir / token geri yazim"
+    if yaml is not None:      # run: govdesinde ${{ }} yok (girdi yalniz env uzerinden; shell enjeksiyonu kapali)
+        for _st in yaml.safe_load(dj)["jobs"]["dijital77"]["steps"]:
+            assert "${{" not in str(_st.get("run", "")), f"dijital77: run icinde ${{{{ }}}}: {_st.get('name')}"
     print(f"PASS: {len(files)} workflow YAML, {len(PUBLIC_AUDITS)} public denetim sozlesmesi")
     return 0
 

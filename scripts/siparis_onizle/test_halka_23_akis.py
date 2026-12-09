@@ -237,7 +237,8 @@ def yukle(halka_rc, duzelt, renk="MIDNIGHT_BLUE"):
             (IS / f).write_text("x")
         (IS / "halka" / "HALKA_KAPI_x.json").write_text("{}"); (IS / "halka" / "KONTROL_x.jpg").write_text("x")
         metin = DRIVE.replace("/tmp/is", str(IS)); assert "/tmp/is" not in metin
-        env = {"RENK": renk, "CIFT": "CANCER_LEO", "RECEIPT": "900000001", "T_BAS": "1", "GPT_REF": "d2b414ee"}
+        env = {"RENK": renk, "CIFT": "CANCER_LEO", "RECEIPT": "900000001", "T_BAS": "1", "GPT_REF": "d2b414ee",
+               "KAPI_RC": "0"}                                  # O1 (4 Ara): KAPI_RC tanimsiz = FAIL; burada yalniz halka karari sinanir
         if halka_rc is not None:
             env["HALKA_RC"] = str(halka_rc)
         if duzelt:
@@ -296,13 +297,13 @@ def v2(co, fmt, boy, etsy_fmt="Print"):
         (d / "scripts").symlink_to(KOK / "scripts")
         var = [dict(ad="Name under Cancer", deger="Milo"), dict(ad="Name under Leo", deger="Harper"), dict(ad="Your message", deger="Always Yours"),
                dict(ad="Color", deger="Midnight Blue"), dict(ad="Size", deger=boy), dict(ad="Format", deger=etsy_fmt)]
-        kis = {"receipt_id": 900000001, "kalemler": [{"varyasyon": var}]}
+        kis = {"receipt_id": 900000001, "kalemler": [{"adet": 1, "listing_id": 4570143387, "varyasyon": var}]}   # O3 C: adet; 5 Ara R-O4-1: CANCER_LEO ilani (pod78_ids.csv)
         src = d / "drive_src" / "OKUMA_1"; src.mkdir(parents=True); (src / "KISISEL.json").write_text(json.dumps(kis))
         (d / "olay.json").write_text(json.dumps({"inputs": {"receipt": "900000001"}}))
         # sahte rclone copy kaynagi: "gdrive:ASTROLOVE/SIPARIS/<r>/OKUMA_1" -> yerel kopya icin sembolik bag
         bag = d / "gdrive:ASTROLOVE" / "SIPARIS" / "900000001"; bag.mkdir(parents=True); (bag / "OKUMA_1").symlink_to(src)
         rc, out, genv, _, _ = calis(metin, {"GITHUB_EVENT_PATH": str(d / "olay.json"), "GH": "", "CO": co, "FMT": fmt, "SIPARIS_IZ_ANAHTARI": "",
-                                            "SAHTE_LSF": "OKUMA_1/"}, d)
+                                            "SAHTE_LSF": "OKUMA_1/", "RK": "MIDNIGHT_BLUE", "MOD": "siparis_v2"}, d)   # 4 Ara: renk / mod girdileri
         ist = json.loads((g / "istek.json").read_text()) if (g / "istek.json").exists() else None
         return rc, out, genv, ist
 
@@ -320,7 +321,7 @@ kontrol("siparis_v2: girdi Digital File ama Etsy Print (bilinen FAIL)", rc != 0 
 rc, out, genv, ist = v2("CANCER_LEO:16x20", "Print", "16x20 in", "Digital File")
 kontrol("siparis_v2: girdi Print ama Etsy Digital File (bilinen FAIL)", rc != 0 and ist is None, f"rc {rc}")
 rc, out, genv, ist = v2("CANCER_LEO:24x36", "Digital", "24x36 in")
-kontrol("siparis_v2: bilinmeyen Format 'Digital' reddedilir (bilinen FAIL)", rc != 0 and ist is None and "format Print | Digital File" in out, f"rc {rc}")
+kontrol("siparis_v2: bilinmeyen Format 'Digital' reddedilir (bilinen FAIL)", rc != 0 and ist is None and "::error::format Print | Personalized Print | Printed, Your Names | Digital File" in out, f"rc {rc}")   # 5 Ara: yeni adlar mesajda
 rc, out, genv, ist = v2("CANCER_LEO:24x36", "Print", "11x14 in")
 kontrol("siparis_v2: Etsy olcusu farkli (bilinen FAIL)", rc != 0 and ist is None, f"rc {rc}")
 print("halka 2:3 + akis testi: %d FAIL" % len(HATA))

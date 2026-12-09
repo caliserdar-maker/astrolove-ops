@@ -55,23 +55,27 @@ def poster(W=3300, H=4200, nokta=None):
 
 
 def kur(d, fmt="Print", W=3300, H=4200, nokta=None, isim1_etsy="Milo", kapi=True, isim2_etsy="Harper", mesaj_etsy="Always-and-Forever Yours",
-        boy_etsy="11x14 in", renk_etsy="Midnight Blue", dpi=300, ornek=0, eksik=(), kapi_eski=False, kosu="777"):
+        boy_etsy="11x14 in", renk_etsy="Midnight Blue", dpi=300, ornek=0, eksik=(), kapi_eski=False, kosu="777", u_isim=("Milo", "Harper"),
+        u_tag="Always-and-Forever Yours", alanlar=None, lid=4570143387, cift="CANCER_LEO"):          # pod78_ids.csv: CANCER_LEO
     ur = d / "ur"; ur.mkdir(parents=True)
-    json.dump(dict(cift="CANCER_LEO", isim1="Milo", isim2="Harper", tagline="Always-and-Forever Yours", olcu="11x14",
+    ka = "AstroLoveArt_" + "_".join(x.capitalize() for x in cift.split("_")) + "_Midnight_Blue"   # 4 Ara D2: ayni burclu cift (LEO_LEO)
+    json.dump(dict(cift=cift, isim1=u_isim[0], isim2=u_isim[1], tagline=u_tag, olcu="11x14",
                    renk_secim="MIDNIGHT_BLUE"), open(ur / "siparis.json", "w"))
-    teslim = ur / f"{KOK_AD}_11x14.jpg"
+    teslim = ur / f"{ka}_11x14.jpg"
     poster(W, H, nokta).save(teslim, quality=95, subsampling=ornek, dpi=(dpi, dpi))
     bayt = teslim.stat().st_size + (1 if kapi_eski else 0)          # eski kosunun KAPI.json'u: bayt tutmaz
     json.dump({"a": {"PASS": kapi}, "g": {"PASS": True, "dosya": "AstroLoveArt_Cancer_Leo_11x14.jpg", "olcu": "11x14", "bayt": bayt},
                "PASS": kapi}, open(ur / "KAPI.json", "w"))
     json.dump({"kosu": kosu}, open(ur / "SURE.json", "w"))
-    poster(800, 1200).save(ur / f"{KOK_AD}_2000.jpg", quality=90)
+    poster(800, 1200).save(ur / f"{ka}_2000.jpg", quality=90)
     for e in eksik:
         (ur / e).unlink()
     var = [dict(ad="Name under Cancer", deger=isim1_etsy), dict(ad="Name under Leo", deger=isim2_etsy),
            dict(ad="Your message", deger=mesaj_etsy), dict(ad="Color", deger=renk_etsy),
            dict(ad="Size", deger=boy_etsy), dict(ad="Format", deger=fmt)]
-    json.dump({"kalemler": [{"varyasyon": var}]}, open(d / "KISISEL.json", "w"))
+    if alanlar is not None:                                          # 2 Ara No Names: Etsy alanlari dogrudan verilir
+        var = alanlar + [dict(ad="Color", deger=renk_etsy), dict(ad="Size", deger=boy_etsy), dict(ad="Format", deger=fmt)]
+    json.dump({"kalemler": [{"varyasyon": var, **({"listing_id": lid} if lid is not None else {})}]}, open(d / "KISISEL.json", "w"))
     return ur
 
 
@@ -104,6 +108,137 @@ rc, oz, kes, err = kos(fmt="Digital File", bek="Digital File")
 kontrol("bilinen PASS: Format Digital File (dijital siparis beklentisiyle)", rc == 0 and oz.get("girdi", {}).get("format") == "dijital", f"rc={rc}")
 rc, oz, kes, err = kos(fmt="Digital File")
 kontrol("bilinen FAIL: baski siparisinde Format Digital File", rc == 1 and oz["girdi"].get("format_gecerli") is False)
+# 4 Ara (Serdar): Etsy Format "Personalized Print" = baski (100 MB, kirmizi nokta baski kurali); Print aynen
+rc, oz, kes, err = kos(fmt="Personalized Print", bek="Personalized Print")
+kontrol("bilinen PASS: Format Personalized Print -> baski, sinir 100 MB, kirmizi baski kurali (tum goruntu karar vermez)", rc == 0 and oz.get("PASS") is True
+        and oz["girdi"].get("format") == "baski" and oz.get("teslim", {}).get("sinir_bayt") == 100_000_000
+        and oz.get("kirmizi_nokta", {}).get("tum_goruntu_karar") is False, f"rc={rc} {oz.get('girdi')} {err}")
+rc, oz, kes, err = kos(fmt="Personalized Print", bek="Print")
+kontrol("bilinen FAIL: Etsy Personalized Print, dispatch Print (format_gecerli false)", rc == 1 and oz["girdi"].get("format_gecerli") is False)
+rc, oz, kes, err = kos(nokta=(3300 - 6, 2000), fmt="Personalized Print", bek="Personalized Print")
+kontrol("bilinen FAIL: Personalized Print, sag kenar seridinde kirmizi nokta -> FAIL (baski kurali)", rc == 1 and oz.get("kirmizi_nokta", {}).get("PASS") is False,
+        str(oz.get("kirmizi_nokta", {}).get("sag")))
+# 4 Ara gece (D1): Etsy Format "Personalized Digital" = dijital (20 MB, kirmizi nokta dijital kurali: tum goruntu karar verir)
+rc, oz, kes, err = kos(fmt="Personalized Digital", bek="Personalized Digital")
+kontrol("bilinen PASS: Format Personalized Digital -> dijital, sinir 20 MB, kirmizi dijital kurali", rc == 0 and oz.get("PASS") is True
+        and oz["girdi"].get("format") == "dijital" and oz.get("teslim", {}).get("sinir_bayt") == 20_000_000
+        and oz.get("kirmizi_nokta", {}).get("tum_goruntu_karar") is True, f"rc={rc} {oz.get('girdi')} {oz.get('kirmizi_nokta')} {err}")
+rc, oz, kes, err = kos(fmt="Personalized Digital", bek="Personalized Print")
+kontrol("bilinen FAIL: Etsy Personalized Digital, dispatch Personalized Print (format_gecerli false)", rc == 1 and oz["girdi"].get("format_gecerli") is False)
+rc, oz, kes, err = kos(nokta=(1600, 2300), fmt="Personalized Digital", bek="Personalized Digital")   # inceleme D1 DUSUK 1
+kontrol("bilinen FAIL: Personalized Digital DIJITAL kirmizi nokta karari (ic nokta FAIL; baskida karar vermezdi)", rc == 1
+        and oz.get("kirmizi_nokta", {}).get("PASS") is False and oz["kirmizi_nokta"].get("tum_goruntu_karar") is True, str(oz.get("kirmizi_nokta")))
+# 5 Ara (KARARLAR_20261205_21; Merkez dogrulamasi PR #88 DUSUK 2): yeni adlar teslim dosyasiyla, kirmizi nokta kurali esdeger eski adla ayni
+rc, oz, kes, err = kos(nokta=(1600, 2300), fmt="Digital, Your Names", bek="Digital, Your Names")
+kn = oz.get("kirmizi_nokta", {})
+kontrol("5 Ara bilinen FAIL: Digital, Your Names ic kirmizi nokta -> DIJITAL kurali (tum goruntu karar), FAIL, sinir 20 MB", rc == 1 and kn.get("PASS") is False
+        and kn.get("tum_goruntu_karar") is True and oz.get("teslim", {}).get("sinir_bayt") == 20_000_000 and oz["girdi"].get("format") == "dijital", str(kn))
+rc, oz, kes, err = kos(nokta=(1600, 2300), fmt="Printed, Your Names", bek="Printed, Your Names")
+kn = oz.get("kirmizi_nokta", {})
+kontrol("5 Ara bilinen PASS: Printed, Your Names ic kirmizi nokta -> BASKI kurali (yalniz bilgi), PASS, sinir 100 MB", rc == 0 and kn.get("PASS") is True
+        and kn.get("tum_goruntu_karar") is False and kn.get("ton_kume_bilgi", 0) >= 1 and oz.get("teslim", {}).get("sinir_bayt") == 100_000_000
+        and oz["girdi"].get("format") == "baski", str(kn))
+rc, oz, kes, err = kos(nokta=(3300 - 6, 2000), fmt="Printed, Your Names", bek="Printed, Your Names")
+kontrol("5 Ara bilinen FAIL: Printed, Your Names sag kenar seridinde kirmizi nokta -> FAIL (baski kurali)", rc == 1
+        and oz.get("kirmizi_nokta", {}).get("PASS") is False, str(oz.get("kirmizi_nokta", {}).get("sag")))
+# 2 Ara: "Digital, No Names" (Etsy isim / mesaj alanlari yok ya da bos; uretim = burc adlari + standart mesaj; dijital kirmizi nokta karari)
+NN = dict(fmt="Digital, No Names", bek="Digital, No Names", u_isim=("CANCER", "LEO"), u_tag="Two Signs, One Story")
+for ad, al in (("alan yok", []), ("alanlar bos", [dict(ad="Name under Cancer", deger=""), dict(ad="Name under Leo", deger=" "), dict(ad="Your message", deger="")])):
+    rc, oz, kes, err = kos(alanlar=al, **NN)
+    kontrol(f"bilinen PASS: No Names ({ad}) -> dijital, girdi PASS, tum kapilar PASS", rc == 0 and oz.get("girdi", {}).get("format") == "dijital"
+            and oz["girdi"].get("PASS") is True and oz.get("PASS") is True and oz.get("teslim", {}).get("sinir_bayt") == 20_000_000, f"rc={rc} {oz.get('girdi')} {err}")
+for ad, kw, alan in (("uretim isim Milo (burc adi degil)", dict(u_isim=("Milo", "LEO")), "isim1_ayni"),
+                     ("uretim mesaji farkli", dict(u_tag="Always Yours"), "mesaj_ayni"),
+                     ("Etsy isim dolu", dict(alanlar=[dict(ad="Name under Leo", deger="Harper")]), "isim2_ayni"),
+                     ("Etsy mesaj dolu", dict(alanlar=[dict(ad="Your message", deger="Forever")]), "mesaj_ayni"),
+                     ("bilinmeyen alan", dict(alanlar=[dict(ad="Personalization", deger="x")]), "bilinmeyen_alan_yok"),
+                     ("baska burc isim alani dolu", dict(alanlar=[dict(ad="Name under Virgo", deger="Milo")]), "dolu_isim_alani_yok"),
+                     ("ilan baska cift (AQUARIUS_PISCES ilani)", dict(lid=4570113675), "ilan_cift"), ("ilan no yok", dict(lid=None), "ilan_cift")):
+    rc, oz, kes, err = kos(**dict(dict(NN, alanlar=[]), **kw))
+    kontrol(f"bilinen FAIL: No Names {ad}", rc == 1 and oz.get("girdi", {}).get(alan) is False, str(oz.get("girdi")))
+rc, oz, kes, err = kos(alanlar=[], **dict(NN, bek="Digital File"))
+kontrol("bilinen FAIL: Etsy No Names, dispatch Digital File", rc == 1 and oz["girdi"].get("format_gecerli") is False)
+rc, oz, kes, err = kos(nokta=(1600, 2300), alanlar=[], **NN)
+kontrol("bilinen FAIL: No Names DIJITAL kirmizi nokta karari (ic nokta FAIL)", rc == 1 and oz.get("kirmizi_nokta", {}).get("PASS") is False
+        and oz["kirmizi_nokta"].get("tum_goruntu_karar") is True, str(oz.get("kirmizi_nokta")))
+# 2 Ara ISIM_DUZEN A (isim yazisi yok): isim satirinda yalniz sonsuz (ortada). Gercek olc() fonksiyonu, sentetik poster.
+# 4 Ara gece (D2): ayni burclu cift; Etsy isim alanlari "Left name" (isim1, sol) / "Right name" (isim2, sag); envanter: 12 ilan
+LR = [dict(ad="Left name", deger="Milo"), dict(ad="Right name", deger="Harper"), dict(ad="Your message", deger="Always-and-Forever Yours")]
+AYNI = dict(cift="LEO_LEO", lid=4570155945)                          # pod78_ids.csv: LEO_LEO
+rc, oz, kes, err = kos(alanlar=LR, fmt="Personalized Print", bek="Personalized Print", **AYNI)
+kontrol("bilinen PASS (D2): LEO_LEO Left / Right name -> girdi PASS, tum kapilar PASS", rc == 0 and oz.get("PASS") is True
+        and oz["girdi"].get("isim1_ayni") is True and oz["girdi"].get("isim2_ayni") is True, f"rc={rc} {oz.get('girdi')} {err}")
+for ad, kw, alan in (("LEO_LEO isimler ters (sol Harper)", dict(u_isim=("Harper", "Milo")), "isim1_ayni"),
+                     ("LEO_LEO Name under Leo alanlari (Left / Right yok)", dict(alanlar=[dict(ad="Name under Leo", deger="Milo"), dict(ad="Name under Leo", deger="Harper"),
+                                                                                        dict(ad="Your message", deger="Always-and-Forever Yours")]), "isim1_ayni"),
+                     ("LEO_LEO Right name bos", dict(alanlar=LR[:1] + [dict(ad="Right name", deger=" ")] + LR[2:]), "isim2_ayni")):
+    rc, oz, kes, err = kos(**dict(dict(alanlar=LR, fmt="Personalized Print", bek="Personalized Print", **AYNI), **kw))
+    kontrol(f"bilinen FAIL (D2): {ad}", rc == 1 and oz.get("girdi", {}).get(alan) is False, str(oz.get("girdi")))
+rc, oz, kes, err = kos(alanlar=LR, fmt="Personalized Print", bek="Personalized Print", cift="ARIES_ARIES", lid=4570155945)
+kontrol("bilinen FAIL (D2, inceleme YUKSEK 1): LEO_LEO ilani, uretim ARIES_ARIES -> ilan_cift false", rc == 1 and oz.get("girdi", {}).get("ilan_cift") is False,
+        str(oz.get("girdi")))
+for ad, lid_ in (("AQUARIUS_PISCES ilani", 4570113675), ("LEO_LEO ilani", 4570155945), ("ilan no yok", None)):   # 5 Ara R-O4-1: farkli burclu ciftte de
+    rc, oz, kes, err = kos(fmt="Personalized Print", bek="Personalized Print", lid=lid_)
+    g_ = oz.get("girdi", {})
+    kontrol(f"R-O4-1 bilinen FAIL: CANCER_LEO Personalized Print, {ad} -> ilan_cift false (yalniz o)", rc == 1 and g_.get("ilan_cift") is False
+            and [k for k, v in g_.items() if v is False] == ["ilan_cift", "PASS"], str(g_))
+rc, oz, kes, err = kos(fmt="Personalized Print", bek="Personalized Print")
+kontrol("R-O4-1 bilinen PASS: CANCER_LEO Personalized Print kendi ilani -> ilan_cift true, girdi PASS", rc == 0 and oz.get("girdi", {}).get("ilan_cift") is True,
+        str(oz.get("girdi")))
+rc, oz, kes, err = kos(alanlar=LR, fmt="Personalized Print", bek="Personalized Print")
+kontrol("A4 bilinen PASS (9 Ara, eski D2 FAIL): CANCER_LEO (farkli burc) Left / Right name -> isim1 = Left, girdi PASS", rc == 0
+        and oz["girdi"].get("isim1_ayni") is True and oz["girdi"].get("PASS") is True, str(oz.get("girdi")))
+for ad, al in (("Left / Right ters (Left Harper)", [dict(ad="Left name", deger="Harper"), dict(ad="Right name", deger="Milo"), LR[2]]),
+               ("karisik (Left name + Name under Leo)", [dict(ad="Left name", deger="Milo"), dict(ad="Name under Leo", deger="Harper"), LR[2]]),
+               ("tek alan (yalniz Left name)", [dict(ad="Left name", deger="Milo"), LR[2]])):
+    rc, oz, kes, err = kos(alanlar=al, fmt="Personalized Print", bek="Personalized Print")
+    kontrol(f"A4 bilinen FAIL (9 Ara): CANCER_LEO {ad} -> isim1_ayni false, girdi FAIL", rc == 1 and oz["girdi"].get("isim1_ayni") is False
+            and oz["girdi"].get("PASS") is False, str(oz.get("girdi")))
+NNA = dict(fmt="Digital, No Names", bek="Digital, No Names", u_isim=("LEO", "LEO"), u_tag="Two Signs, One Story", **AYNI)
+rc, oz, kes, err = kos(alanlar=[dict(ad="Left name", deger=""), dict(ad="Right name", deger=" "), dict(ad="Your message", deger="")], **NNA)
+kontrol("bilinen PASS (D2): LEO_LEO No Names, Left / Right bos -> girdi PASS", rc == 0 and oz.get("girdi", {}).get("PASS") is True
+        and oz.get("PASS") is True, f"rc={rc} {oz.get('girdi')} {err}")
+for ad, al, alan in (("LEO_LEO No Names Left name dolu", [dict(ad="Left name", deger="Milo")], "isim1_ayni"),
+                     ("LEO_LEO No Names Right name dolu", [dict(ad="Right name", deger="Harper")], "isim2_ayni")):
+    rc, oz, kes, err = kos(alanlar=al, **NNA)
+    kontrol(f"bilinen FAIL (D2): {ad}", rc == 1 and oz.get("girdi", {}).get(alan) is False and oz["girdi"].get("dolu_isim_alani_yok") is False, str(oz.get("girdi")))
+rc, oz, kes, err = kos(alanlar=[dict(ad="Name under Leo", deger="")], **NNA)
+kontrol("bilinen FAIL (D2, inceleme DUSUK 2): LEO_LEO No Names'te bos Name under Leo -> bilinmeyen_alan_yok false",
+        rc == 1 and oz.get("girdi", {}).get("bilinmeyen_alan_yok") is False, str(oz.get("girdi")))
+rc, oz, kes, err = kos(**dict(NN, alanlar=[dict(ad="Left name", deger="")]))
+kontrol("bilinen FAIL (D2): CANCER_LEO No Names'te Left name alani -> bilinmeyen_alan_yok false", rc == 1 and oz.get("girdi", {}).get("bilinmeyen_alan_yok") is False,
+        str(oz.get("girdi")))
+
+
+def poster_isimsiz(sonsuz_x=1500, isimli=False):
+    a = np.asarray(poster()).copy(); a[3100:3220, 500:1200] = ZEMIN; a[3100:3220, 2100:2800] = ZEMIN; a[3100:3220, 1500:1800] = ZEMIN
+    a[3100:3220, sonsuz_x:sonsuz_x + 300] = GOLD
+    if isimli:
+        a[3100:3220, 500:1200] = GOLD; a[3100:3220, 2100:2800] = GOLD
+    return Image.fromarray(a)
+_, o = K.olc(poster_isimsiz(), "A")
+kontrol("bilinen PASS: isim_duzen A, isim satirinda tek sonsuz ortada", o.get("PASS") is True and o.get("isim_kume") == 1 and o.get("isim_tek_sonsuz_ortada") is True, str(o))
+_, o = K.olc(poster_isimsiz(isimli=True), "A")
+kontrol("bilinen FAIL: isim_duzen A ama isimler basili (3 kume)", o.get("PASS") is False and o.get("isim_kume") == 3, str(o))
+_, o = K.olc(poster_isimsiz(sonsuz_x=2300), "A")
+kontrol("bilinen FAIL: isim_duzen A, sonsuz ortadan kaymis", o.get("PASS") is False and o.get("isim_tek_sonsuz_ortada") is False, str(o))
+_, o = K.olc(poster_isimsiz(), "")
+kontrol("bilinen FAIL: isimsiz poster, isim_duzen bos (bugunku kural: isim iki yanda)", o.get("PASS") is False, str(o))
+_, o = K.olc(poster_isimsiz(), "B")
+kontrol("bilinen FAIL: isim_duzen B ama kucuk sembol bandi duruyor (4 bant)", o.get("PASS") is False, str(o))
+def poster_b(sonsuz_x=1500, sol=900, sag=2100):
+    a = np.asarray(poster()).copy(); a[2750:2900] = ZEMIN; a[3100:3220] = ZEMIN
+    a[3100:3220, sol:sol + 300] = GOLD; a[3100:3220, sonsuz_x:sonsuz_x + 300] = GOLD; a[3100:3220, sag:sag + 300] = GOLD
+    return Image.fromarray(a)
+_, o = K.olc(poster_b(), "B")
+kontrol("bilinen PASS: isim_duzen B, tek satir sembol sonsuz sembol, sonsuz ortada", o.get("PASS") is True and o.get("satir_kume") == 3, str(o))
+_, o = K.olc(poster_b(sonsuz_x=1800, sag=2500), "B")
+kontrol("bilinen FAIL: isim_duzen B, sonsuz ortadan kaymis", o.get("PASS") is False and o.get("sonsuz_ortada") is False, str(o))
+_, o = K.olc(poster_isimsiz(), "")
+_, o2 = K.olc(poster_b(), "")
+kontrol("bilinen FAIL: B posteri, isim_duzen bos (4 bant yok)", o2.get("PASS") is not True and "hata" in o2, str(o2))
+_, o = K.olc(poster(), "")
+kontrol("bilinen PASS: isimli poster, isim_duzen bos (degismedi)", o.get("PASS") is True, str(o))
 rc, oz, kes, err = kos(boy_etsy="11\u2033 \u00d7 14\u2033")
 kontrol("bilinen PASS: Etsy Size 11\u2033 \u00d7 14\u2033 bicimi", rc == 0 and oz["girdi"].get("olcu_ayni") is True, f"rc={rc}")
 for ad, kw, alan in (("isim2 farki", dict(isim2_etsy="Harpe"), "isim2_ayni"), ("mesaj farki (tek tire)", dict(mesaj_etsy="Always-and Forever Yours"), "mesaj_ayni"),
@@ -275,6 +410,56 @@ with tempfile.TemporaryDirectory() as td:
     for ad, f in (("uzun kenar 1600", "kucuk.jpg"), ("2:3 ana kopyadan", "ana23.jpg"), ("ayni oran baska icerik (ters)", "baska.jpg"), ("duz zemin", "bos.jpg")):
         d = KO.onizleme_denetle(tes, td / f)
         kontrol(f"onizleme denetimi bilinen FAIL: {ad}", d["musteri_PASS"] is False, str(d))
+
+# 9 Ara 2026 (saglik testi): mesaj merkezi yildiz lekesini saymaz (kesit_olcum.mesaj_sapma). Gercek vaka 8 Ara AQUARIUS_PISCES MB 16x24:
+# ortali mesaj + mesaj satirinda 381 px yildiz (esik W^2 * 3e-5 = 691 px, W 4800) -> eski olcum 0.159 > 0.15 (yanlis FAIL). Esik 0.15 AYNEN.
+def poster_mesaj(mx0=1300, mx1=2000, ek=None):
+    a = np.asarray(poster()).copy(); a[3550:3650] = ZEMIN; a[3550:3650, mx0:mx1] = GOLD
+    if ek:                                                      # (x0, y0, w, h): yildiz ya da mesaj parcasi
+        x0, y0, w, h = ek; a[y0:y0 + h, x0:x0 + w] = GOLD
+    return Image.fromarray(a)
+YILDIZ_ESIK = K.ESIK_MUREKKEP * 3300 * 3300 / 10                # 326.7 px (W 3300)
+_, o = K.olc(poster_mesaj(ek=(3200, 3590, 14, 14)), "")         # 196 px yildiz, ortali mesaj (1300-2000, merkez 1650 = W/2)
+kontrol("bilinen PASS (9 Ara): ortali mesaj + mesaj satirinda yildiz (196 px < esik) -> sapma 0, PASS",
+        o.get("PASS") is True and o.get("mesaj_merkez_sapma_W") == 0.0 and o.get("mesaj_bant_x") == [1300, 3214], str(o))
+bx = o.get("mesaj_bant_x") or [0, 0]                              # kodun olctugu bant araligi: eski olcum (bandin tamami) yanlis FAIL verirdi
+kontrol("eski olcum bu vakada yanlis FAIL verirdi (kodun olctugu bant x araligi merkezi 0.184 W kaydirir)",
+        round(abs((bx[0] + bx[1]) / 2 - 1650) / 3300, 3) > 0.15, str(bx))
+# cok kumeli mesaj (inceleme 9 Ara 7b): 3 kelime blogu, aralarda W/50 (66 px) ustu bosluk + yildiz; uc kumeler min/max olmali
+a = np.asarray(poster_mesaj(1100, 1400, ek=(3200, 3590, 14, 14))).copy(); a[3550:3650, 1500:1800] = GOLD; a[3550:3650, 1900:2200] = GOLD
+_, o = K.olc(Image.fromarray(a), "")
+kontrol("bilinen PASS (9 Ara): 3 kumeli ortali mesaj (1100-2200) + yildiz -> mesaj_x [1100, 2200], sapma 0",
+        o.get("PASS") is True and o.get("mesaj_merkez_sapma_W") == 0.0 and o.get("mesaj_x") == [1100, 2200], str(o))
+a = np.asarray(poster_mesaj(1900, 2200, ek=(200, 3590, 14, 14))).copy(); a[3550:3650, 2300:2600] = GOLD; a[3550:3650, 2700:3000] = GOLD
+_, o = K.olc(Image.fromarray(a), "")
+kontrol("bilinen FAIL (9 Ara): 3 kumeli kaymis mesaj (1900-3000) + karsi tarafta yildiz", o.get("PASS") is False
+        and o.get("mesaj_x") == [1900, 3000] and o.get("mesaj_merkez_sapma_W") > 0.15, str(o))
+# kume yoksa eski olcume dusme dali (inceleme 9 Ara 7c): bantta yalniz esik alti lekeler -> bandin tamami (x0, x1) kullanilir
+mm = np.zeros((200, 3300), bool); mm[50:60, 1000:1010] = True; mm[50:60, 3000:3010] = True
+oo = {}
+sp = K.mesaj_sapma(mm, (40, 70, int(mm.sum()), 1000, 3010), 3300, oo)
+kontrol("kume yoksa eski olcum: mesaj_x = bant [1000, 3010], sapma 0.108", oo.get("mesaj_x") == [1000, 3010] and sp == 0.108, str((sp, oo)))
+_, o = K.olc(poster_mesaj(2300, 3000), "")
+kontrol("bilinen FAIL (9 Ara): mesaj gercekten kaymis (merkez 2650), yildiz yok", o.get("PASS") is False and o.get("mesaj_merkez_sapma_W") > 0.15, str(o))
+_, o = K.olc(poster_mesaj(2300, 3000, ek=(200, 3590, 14, 14)), "")
+kontrol("bilinen FAIL (9 Ara): mesaj kaymis + karsi tarafta yildiz (yildiz kaymayi gizlemez)",
+        o.get("PASS") is False and o.get("mesaj_merkez_sapma_W") > 0.15, str(o))
+_, o = K.olc(poster_mesaj(ek=(3200, 3570, 40, 40)), "")         # 1600 px > esik: yildiz degil, mesaj parcasi sayilir
+kontrol("bilinen FAIL (9 Ara, sinir): yildiz esigini asan parca (1600 px) ayni yerde -> mesajin parcasi, FAIL",
+        o.get("PASS") is False and o.get("mesaj_merkez_sapma_W") > 0.15 and 1600 > YILDIZ_ESIK, str(o))
+_, o = K.olc(poster_mesaj(ek=(3200, 3590, 18, 18)), "")         # 324 px: esigin hemen alti
+_, o2 = K.olc(poster_mesaj(ek=(3200, 3590, 19, 18)), "")        # 342 px: esigin hemen ustu
+kontrol("sinir (9 Ara): 324 px yildiz sayilmaz (PASS), 342 px parca sayilir (FAIL)", o.get("PASS") is True and o2.get("PASS") is False
+        and 324 < YILDIZ_ESIK < 342, str((o.get("mesaj_merkez_sapma_W"), o2.get("mesaj_merkez_sapma_W"))))
+def poster_b_mesaj(ek=None, mx0=1300, mx1=2000):
+    a = np.asarray(poster_b()).copy(); a[3550:3650] = ZEMIN; a[3550:3650, mx0:mx1] = GOLD
+    if ek:
+        x0, y0, w, h = ek; a[y0:y0 + h, x0:x0 + w] = GOLD
+    return Image.fromarray(a)
+_, o = K.olc(poster_b_mesaj(ek=(3200, 3590, 14, 14)), "B")
+kontrol("bilinen PASS (9 Ara): isim_duzen B, ortali mesaj + yildiz", o.get("PASS") is True and o.get("mesaj_merkez_sapma_W") == 0.0, str(o))
+_, o = K.olc(poster_b_mesaj(ek=(3200, 3570, 40, 40)), "B")
+kontrol("bilinen FAIL (9 Ara): isim_duzen B, esigi asan parca", o.get("PASS") is False and o.get("mesaj_merkez_sapma_W") > 0.15, str(o))
 
 print("kesit_olcum testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

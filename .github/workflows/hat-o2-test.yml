@@ -1,0 +1,88 @@
+name: hat-o2-test
+# O2 (4 Ara 2026; plan PLAN_HAT_KANIT_20261204_taslak13 2.9, K1 Matris C, K2; Merkez KARARLAR_20261204_217): sahte senaryo katalogu ve Y1 kusur
+# enjeksiyonu testleri. ETSY YOK, Drive YOK, sir YOK, ag YOK (testler soket / urllib / denetim kancasi ile kapatir; rclone / curl / gh sahte).
+# ai-beyan-test.yml'ye DOKUNULMADI (#75, #78-#81 ile cakisma, plan 1.5). Yol filtresi YOK (Serdar 14 Kas 2026: CI testleri her push'ta).
+#   hizli: (a) test_sahte_senaryo, (b-kucuk) test_kusur_mantik (<= 60 sn), (c) test_kusur_mod_kabuk; siparis-yardimci olcum ortami (/tmp/vo).
+#   tam  : (b-tam) test_kusur_kapi: is akisinin GERCEK adimlari + motor d2b414ee + halka_yama, tam cozunurluk; sentetik kaynak (Drive yok).
+permissions:
+  contents: read
+on:
+  push: {}
+jobs:
+  hizli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: olcum ortami (siparis-yardimci ile ayni surumler) + pyyaml
+        run: python3 -m venv /tmp/vo && /tmp/vo/bin/pip install -q pillow==11.0.0 numpy==2.1.3 opencv-python-headless==4.10.0.84 pyyaml==6.0.2
+      - name: Testler (her biri tek basina, cikis kodu ayri)
+        run: |
+          set -euo pipefail
+          for t in scripts/siparis_onizle/test_sahte_senaryo.py scripts/siparis_onizle/test_kusur_mantik.py scripts/siparis_onizle/test_kusur_mod_kabuk.py; do
+            echo "== $t"; T0=$(date +%s)
+            /tmp/vo/bin/python "$t" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }
+            tail -1 _t.log; echo "sure $(( $(date +%s) - T0 )) sn"
+          done
+  tam-parca:
+    # 6 Ara (KARARLAR_20261206_123): kusur + senaryo olcumu listesi 4 parcaya bolundu (CI_PARCA); her parca kendi duzeneklerini kurar. Kapsam: tam.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: "d2b414ee270ec029bd5abcef4a6535414ae7d1e1", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+      - name: motor SISTEM python3 (siparis-yardimci ile ayni)
+        run: echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: olcum ortami + motor ortami + halka_yama (siparis-yardimci siparis_v2 isi ile ayni surumler ve yollar)
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/vo && /tmp/vo/bin/pip install -q pillow==11.0.0 numpy==2.1.3 opencv-python-headless==4.10.0.84 pyyaml==6.0.2
+          sudo mkdir -p /home/claude/ao/KANIT /home/claude/motor_klon/motor && sudo chown -R "$USER" /home/claude
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt" /home/claude/blender
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/font" /home/claude/motor_klon/motor/font
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/ref" /home/claude/ref
+          [ -n "${SYS_PY:-}" ] || { echo "::error::SYS_PY bos"; exit 1; }
+          "$SYS_PY" -m venv /home/claude/blender/venv
+          /home/claude/blender/venv/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
+          bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
+      - name: (b-tam) kusur x gercek kapi, tam cozunurluk
+        env:
+          CI_PARCA: ${{ matrix.parca }}/4
+          CI_PARCA_DOSYA: ${{ runner.temp }}/parca-kayit-${{ matrix.parca }}.json
+        run: |
+          set -euo pipefail
+          T0=$(date +%s)
+          /tmp/vo/bin/python scripts/siparis_onizle/test_kusur_kapi.py > _t.log 2>&1 || { grep -E '^(FAIL|SURE)' _t.log | cut -c1-400; tail -40 _t.log; exit 1; }
+          grep -E '^SURE' _t.log; tail -1 _t.log; echo "sure $(( $(date +%s) - T0 )) sn"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parca-hat_o2_kusur-${{ matrix.parca }}
+          path: ${{ runner.temp }}/parca-kayit-${{ matrix.parca }}.json
+  tam:
+    # 6 Ara (KARARLAR_20261206_123): ayni is adi = ayni kapi. Parcalarin sonucu + kapsam kontrolu (eksik / cift kusur, eksik parca = FAIL).
+    needs: tam-parca
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parcalar PASS mi
+        run: |
+          set -euo pipefail
+          [ "${{ needs.tam-parca.result }}" = "success" ] || { echo "::error::parcalar basarisiz: ${{ needs.tam-parca.result }}"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: parca-hat_o2_kusur-*
+          merge-multiple: true
+          path: parca
+      - name: Kapsam (tum kusurlar ve senaryo olcumleri tam bir kez kostu mu)
+        run: python3 scripts/ops/ci_parca.py parca hat_o2_kusur

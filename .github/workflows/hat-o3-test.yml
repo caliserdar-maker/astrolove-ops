@@ -1,0 +1,63 @@
+name: hat-o3-test
+# O3 dondurma oncesi kapilar (4 Ara 2026, GOREV_O3; KARARLAR_20261204_213/214/215): B akis reddi, C adet, D bilinmeyen alan, E kilit
+# penceresi, F HALKA_KAPI_ATLA notice, G rclone sabit surum. ETSY YOK, sir yok. 'testler' isinde ag YOK (testler socket kapatir; curl / sudo /
+# rclone / GitHub API sahte). Her test tek basina, cikis kodu ayri (RC toplanir, maske yok). 'rclone-gercek' isi TEK ag istisnasidir
+# (KARARLAR_20261204_215, depo CLAUDE.md TEST AGI): scripts/rclone_kur.sh gercek v1.76.0 zip'ini indirir, sha256sum -c ile dogrular, kurar.
+permissions:
+  contents: read
+on:
+  push: {}   # ai-beyan-test.yml ile ayni tetikleyiciler (yol filtresi yok)
+  workflow_dispatch: {}
+jobs:
+  testler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kurulum (siparis-onizle-test ile ayni surumler)
+        run: |
+          set -euo pipefail
+          git fetch -q --depth=1 origin d2b414ee270ec029bd5abcef4a6535414ae7d1e1   # test_siparis_v2_pw motor_gpt/olcu.py okur (ai-beyan-test ile ayni)
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 pyyaml==6.0.2 requests==2.34.2
+      - name: O3 testleri (her biri tek basina, cikis kodu ayri)
+        run: |
+          set +e -uo pipefail                               # cikis kodu toplanir (CLAUDE.md: RC toplayan adimda set +e)
+          RC=0
+          TESTLER=(
+            scripts/siparis_onizle/test_akis_reddi.py         # B akis reddi
+            # C-G testleri bu satirin altinda (B satiri ayri: B geri alma commit'i bu dosyada temiz uygulanir, S18)
+            scripts/siparis_onizle/test_adet_kapi.py          # C adet / kalem
+            scripts/siparis_onizle/test_siparis_v2_girdi.py   # C (degisen girdi kapisi)
+            scripts/siparis_onizle/test_siparis_v2_pw.py      # C (siparis_v2 Girdi adimi, adet)
+            scripts/siparis_onizle/test_bilinmeyen_alan.py    # D Personalized bilinmeyen alan
+            scripts/etsy/test_kilit_pencere.py                # E kilit penceresi
+            scripts/etsy/test_kilit_bekle.py                  # E (mevcut kilit testi)
+            scripts/etsy/test_etsy_kota_kilit.py              # E (api_kosular kullanicisi)
+            scripts/siparis_onizle/test_halka_notice.py       # F notice
+            scripts/ops/test_rclone_kur.py                    # G rclone sabit surum (sahte araclar)
+            scripts/siparis_onizle/test_hat_kusursuz.py       # 5 Ara Siparis-Hatti-Kusursuz: R-84-1..4, R-O4-2, on denetim tutarliligi
+            scripts/siparis_onizle/test_format_adlari.py      # 5 Ara format adlari (KARARLAR_20261205_21): yeni + eski ad, bilinmeyen DUR
+            scripts/siparis_onizle/test_rastgele_test_sec.py  # 5 Ara Siparis-Test-Kosusu D: rastgele secici (16380 kombinasyon, yol siniflamasi)
+            scripts/siparis_otomatik/test_otomatik.py         # 5 Ara Siparis-Otomasyon: tek giris + tarama + bekle / link / olcum + #92 kapilari (ag kapali)
+          )
+          for t in "${TESTLER[@]}"; do
+            echo "== $t"
+            if /tmp/v/bin/python "$t" > _t.log 2>&1; then tail -1 _t.log; else RC=1; echo "::error title=O3 TEST FAIL::$t"; tail -40 _t.log; fi
+          done
+          exit "$RC"
+  rclone-gercek:
+    # Ag istisnasi (yalniz CI): gercek indirme + sha256sum -c + kurulum + surum. Baska test bu iste kosmaz.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1, sparse-checkout: scripts/rclone_kur.sh, sparse-checkout-cone-mode: false }
+      - name: rclone v1.76.0 gercek indirme + SHA256 dogrulama
+        run: |
+          set -euo pipefail
+          bash scripts/rclone_kur.sh
+          [ "$(command -v rclone)" = "/usr/local/bin/rclone" ]
+          rclone version > /tmp/rv.txt
+          grep -q '^rclone v1.76.0$' /tmp/rv.txt
+          echo "rclone kurulu: $(head -1 /tmp/rv.txt)"

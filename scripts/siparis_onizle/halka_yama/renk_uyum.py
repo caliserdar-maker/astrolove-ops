@@ -85,6 +85,8 @@ if os.environ.get('TITRESIM_YALNIZ_DEGISEN') == '1': tp *= MDEG[..., None]   # D
 if os.environ.get('HALKA_DUZELT') == '1':                              # 19 Kas (Midnight Blue, bayrak; varsayilan KAPALI): ana kopya + _2000
     del tp; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import halka_kodla, teslim_jpg as _tj   # YCbCr titresimli q100
     _ag = _tj.zemin_maskesi(P.shape, z, [(q['x'], q['y'], np.load(q['alfa'])) for q in json.load(open(os.environ['AMP_JSON']))] if os.environ.get('AMP_JSON') else [])
+    _t = time.time(); halka_kodla.kaynak_yaz(P, f'{OD}/{c}/{c}_7200x10800.jpg')   # 4 Ara Kapi-A-3A: kapi a kaynagi {c}_7200x10800_REF.png (teslim EDILMEZ;
+    log('kapi a kaynagi PNG', os.path.getsize(halka_kodla.kaynak_yolu(f'{OD}/{c}/{c}_7200x10800.jpg')), 'bayt', round(time.time() - _t, 1), 'sn')   # rng / P degismez)
     halka_kodla.ycc_kaydet(P, f'{OD}/{c}/{c}_7200x10800.jpg', rs, agirlik=_ag)
     halka_kodla.onizleme(P, f'{OD}/{c}/{c}_2000.jpg', rs, agirlik=_ag, uzun=3000); del _ag
 else:

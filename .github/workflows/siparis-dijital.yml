@@ -22,14 +22,21 @@ on:
         description: "Cift (orn. CANCER_LEO)"
         required: true
       isim1:
-        description: "isim1 (sol burc alti)"
-        required: true
+        description: "isim1 (sol burc alti). istek verilirse BOS"
+        required: false
+        default: ""
       isim2:
-        description: "isim2 (sag burc alti)"
-        required: true
+        description: "isim2 (sag burc alti). istek verilirse BOS"
+        required: false
+        default: ""
       mesaj_b64:
-        description: "mesaj, base64 (UTF-8)"
-        required: true
+        description: "mesaj, base64 (UTF-8). istek verilirse BOS"
+        required: false
+        default: ""
+      istek:
+        description: "otomasyon (siparis-giris aktarir): gizli Drive istek kimligi (opak, 16 hex); isim / mesaj girdide YOK, Drive'dan okunur. Elle kullanimda BOS"
+        required: false
+        default: ""
       isler:
         description: "yalniz bu isler (orn. renk:DEEP_BLACK,wp:24x36); bos = hepsi"
         required: false
@@ -94,11 +101,18 @@ jobs:
         run: |
           _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"   # IP adim 0 c (17 Kas): receipt loga *** olur
           set -euo pipefail
-          for k in isim1 isim2; do v=$(jq -r ".inputs.$k" "$GITHUB_EVENT_PATH"); echo "::add-mask::$v"; echo "::add-mask::${v^^}"; done
-          m=$(jq -r '.inputs.mesaj_b64' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
+          for k in isim1 isim2; do v=$(jq -r ".inputs.$k // empty" "$GITHUB_EVENT_PATH"); [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; }; done
+          m=$(jq -r '.inputs.mesaj_b64 // empty' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
           jq -re '.inputs.receipt | test("^[0-9]+$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: receipt rakam olmali" >&2; exit 1; }
           jq -re '.inputs.cift | test("^[A-Z]+_[A-Z]+$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: cift" >&2; exit 1; }
           jq -re '(.inputs.wp_ref // "") | test("^([0-9a-f]{40})?$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: wp_ref tam 40 karakter SHA olmali" >&2; exit 1; }
+          # 5 Ara (KARARLAR_79 madde 4): istek (opak) verilirse isim / mesaj girdide BOS; verilmezse ucu de dolu (elle kullanim aynen).
+          # KARARLAR_81 madde 1: plan isi isim / mesaj KULLANMAZ (plan.py yalniz cift normalize + kaynak + matris): istek adimi bu iste YOK, kisisel
+          # deger bu ise hic girmez, plan output'lari (renk / matris / cift) kelime maskesiyle bosalamaz.
+          IST=$(jq -r '.inputs.istek // empty' "$GITHUB_EVENT_PATH")
+          if [ -n "$IST" ]; then [[ "$IST" =~ ^[0-9a-f]{16}$ ]] || { echo "HATA: istek 16 hex olmali" >&2; exit 1; }
+            for k in isim1 isim2 mesaj_b64; do [ -z "$(jq -r ".inputs.$k // empty" "$GITHUB_EVENT_PATH")" ] || { echo "HATA: istek verilince $k girdide verilmez" >&2; exit 1; }; done
+          else for k in isim1 isim2 mesaj_b64; do [ -n "$(jq -r ".inputs.$k // empty" "$GITHUB_EVENT_PATH")" ] || { echo "HATA: $k zorunlu (istek yok)" >&2; exit 1; }; done; fi
           jq -re '(.inputs.tagline_kerning // "") | test("^(|kapali|raqm)$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: tagline_kerning (bos | kapali | raqm)" >&2; exit 1; }
           if [ "$(jq -r '.inputs.tagline_kerning // ""' "$GITHUB_EVENT_PATH")" = "raqm" ] && [ -n "$(jq -r '.inputs.onceki_kosu // ""' "$GITHUB_EVENT_PATH")" ]; then echo "HATA: tagline_kerning=raqm ile onceki_kosu birlikte olmaz (karisik kerning'li / kerning'siz sayfa)" >&2; exit 1; fi
           jq -re '(.inputs.sira // "") as $s | ($s == "") or ($s == "ters" and ((.inputs.isler // "") | test("^wp:[0-9A-Za-z]+(,wp:[0-9A-Za-z]+)*$")))' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: sira bos | ters (ters yalniz isler=wp:<boy>)" >&2; exit 1; }
@@ -110,8 +124,7 @@ jobs:
       - name: rclone (dogrudan ikili; kurulum betigi + man sayfalari yok)
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf olustur
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -137,7 +150,7 @@ jobs:
       - name: Ara cikti klasoru (tek iste; matris isleri ayni anda klasor yaratmasin)
         run: rclone mkdir "gdrive:ASTROLOVE/TEMP/SIPARIS_ARA/${{ github.run_id }}"
       - if: ${{ always() }}
-        run: rm -rf ~/.config/rclone
+        run: rm -rf ~/.config/rclone /tmp/sg_girdi.json /tmp/oi.json
 
   renk:
     needs: plan
@@ -155,11 +168,11 @@ jobs:
         run: |
           _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"   # IP adim 0 c (17 Kas): receipt loga *** olur
           set -euo pipefail
-          for k in isim1 isim2; do v=$(jq -r ".inputs.$k" "$GITHUB_EVENT_PATH"); echo "::add-mask::$v"; echo "::add-mask::${v^^}"; done
-          m=$(jq -r '.inputs.mesaj_b64' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
+          for k in isim1 isim2; do v=$(jq -r ".inputs.$k // empty" "$GITHUB_EVENT_PATH"); [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; }; done
+          m=$(jq -r '.inputs.mesaj_b64 // empty' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
           jq -re '.inputs.receipt | test("^[0-9]+$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: receipt rakam olmali" >&2; exit 1; }
           jq -re '.inputs.cift | test("^[A-Z]+_[A-Z]+$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: cift" >&2; exit 1; }
-          for k in isim1 isim2; do jq -re --arg k "$k" '.inputs[$k] | test("^[A-Za-z][A-Za-z -]{0,19}$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: $k bicimi" >&2; exit 1; }; done
+          if [ -z "$(jq -r '.inputs.istek // empty' "$GITHUB_EVENT_PATH")" ]; then for k in isim1 isim2; do jq -re --arg k "$k" '.inputs[$k] | test("^[A-Za-z][A-Za-z -]{0,19}$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: $k bicimi" >&2; exit 1; }; done; fi   # istek modunda ayni kural Drive'dan okunan degere (Otomasyon istegi adimi)
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
@@ -178,7 +191,7 @@ jobs:
           python -m pip install --quiet pillow opencv-python-headless numpy fonttools img2pdf pikepdf
           if [ "$TAG_KERNING" = "raqm" ]; then python -c "import PIL; from PIL import features as f; import sys; print('Pillow', PIL.__version__, 'raqm', f.version('raqm')); sys.exit(0 if f.check('raqm') else 'HATA: Pillow RAQM yok (tagline_kerning=raqm); apt kurulmaz (isim motoru degismesin)')"; fi
       - name: rclone kur
-        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+        run: bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf olustur
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -195,6 +208,23 @@ jobs:
               echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
             fi
           fi
+      - name: Otomasyon istegi (istek verildiyse isim / mesaj gizli Drive'dan; deger basilmaz)
+        if: ${{ inputs.istek != '' }}
+        run: |
+          _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"
+          set -euo pipefail
+          set -f
+          E="$GITHUB_EVENT_PATH"; IST=$(jq -r '.inputs.istek // empty' "$E"); [[ "$IST" =~ ^[0-9a-f]{16}$ ]] || { echo "::error::istek 16 hex olmali"; exit 1; }
+          umask 077; rclone copyto "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_ISTEK/$IST.json" /tmp/oi.json
+          for k in isim1 isim2; do v=$(jq -r ".$k // empty" /tmp/oi.json); case "$v" in ""|*$'\n'*|*$'\r'*) echo "::error::istek $k bos / cok satir (deger basilmadi)"; exit 1;; esac; echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; [[ "$v" =~ ^[A-Za-z][A-Za-z\ -]{0,19}$ ]] || { echo "HATA: $k bicimi" >&2; exit 1; }; done
+          B=$(jq -r '.mesaj_b64 // empty' /tmp/oi.json); [[ "$B" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::istek mesaj_b64 tek satir base64 olmali"; exit 1; }; echo "::add-mask::$B"
+          mj=$(printf %s "$B" | base64 -d); case "$mj" in ""|*$'\n'*|*$'\r'*) echo "::error::istek mesaj bos / cok satir"; exit 1;; esac; echo "::add-mask::$mj"; for w in $mj; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done
+          [ -n "$_m" ] && [ "$(jq -r '.receipt // empty' /tmp/oi.json)" = "$_m" ] || { echo "::error::istek bu siparise ait degil"; exit 1; }
+          set +f
+          jq '.inputs | {receipt, cift, isler, onceki_kosu, tek_olcu, sira}' "$E" > /tmp/sg_girdi.json
+          jq -s '.[0] + {isim1: .[1].isim1, isim2: .[1].isim2, mesaj_b64: .[1].mesaj_b64}' /tmp/sg_girdi.json /tmp/oi.json > /tmp/sg_g2.json
+          mv /tmp/sg_g2.json /tmp/sg_girdi.json; rm -f /tmp/oi.json
+          echo "SIPARIS_GIRDI_JSON=/tmp/sg_girdi.json" >> "$GITHUB_ENV"   # surucu.py girdi(): olay dosyasi yerine bu dosya (isim / mesaj yalniz runner'da)
       - name: Dijital uret (${{ matrix.renk }})
         run: |
           python scripts/siparis_dijital/surucu.py --asama renk --renk "${{ matrix.renk }}" --kod _kod \
@@ -206,7 +236,7 @@ jobs:
           [ -d "out/renk/${{ matrix.renk }}" ] || { echo "cikti yok"; exit 0; }
           rclone sync "out/renk/${{ matrix.renk }}" "gdrive:ASTROLOVE/TEMP/SIPARIS_ARA/${{ github.run_id }}/renk_${{ matrix.renk }}" --transfers 8
       - if: ${{ always() }}
-        run: rm -rf ~/.config/rclone
+        run: rm -rf ~/.config/rclone /tmp/sg_girdi.json /tmp/oi.json
 
   sayfa:
     needs: plan
@@ -223,11 +253,11 @@ jobs:
         run: |
           _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"   # IP adim 0 c (17 Kas): receipt loga *** olur
           set -euo pipefail
-          for k in isim1 isim2; do v=$(jq -r ".inputs.$k" "$GITHUB_EVENT_PATH"); echo "::add-mask::$v"; echo "::add-mask::${v^^}"; done
-          m=$(jq -r '.inputs.mesaj_b64' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
+          for k in isim1 isim2; do v=$(jq -r ".inputs.$k // empty" "$GITHUB_EVENT_PATH"); [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; }; done
+          m=$(jq -r '.inputs.mesaj_b64 // empty' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
           jq -re '.inputs.receipt | test("^[0-9]+$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: receipt rakam olmali" >&2; exit 1; }
           jq -re '.inputs.cift | test("^[A-Z]+_[A-Z]+$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: cift" >&2; exit 1; }
-          for k in isim1 isim2; do jq -re --arg k "$k" '.inputs[$k] | test("^[A-Za-z][A-Za-z -]{0,19}$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: $k bicimi" >&2; exit 1; }; done
+          if [ -z "$(jq -r '.inputs.istek // empty' "$GITHUB_EVENT_PATH")" ]; then for k in isim1 isim2; do jq -re --arg k "$k" '.inputs[$k] | test("^[A-Za-z][A-Za-z -]{0,19}$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: $k bicimi" >&2; exit 1; }; done; fi   # istek modunda ayni kural Drive'dan okunan degere (Otomasyon istegi adimi)
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
@@ -246,7 +276,7 @@ jobs:
           python -m pip install --quiet pillow opencv-python-headless numpy fonttools img2pdf pikepdf
           if [ "$TAG_KERNING" = "raqm" ]; then python -c "import PIL; from PIL import features as f; import sys; print('Pillow', PIL.__version__, 'raqm', f.version('raqm')); sys.exit(0 if f.check('raqm') else 'HATA: Pillow RAQM yok (tagline_kerning=raqm); apt kurulmaz (isim motoru degismesin)')"; fi
       - name: rclone kur
-        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+        run: bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf olustur
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -263,6 +293,23 @@ jobs:
               echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
             fi
           fi
+      - name: Otomasyon istegi (istek verildiyse isim / mesaj gizli Drive'dan; deger basilmaz)
+        if: ${{ inputs.istek != '' }}
+        run: |
+          _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"
+          set -euo pipefail
+          set -f
+          E="$GITHUB_EVENT_PATH"; IST=$(jq -r '.inputs.istek // empty' "$E"); [[ "$IST" =~ ^[0-9a-f]{16}$ ]] || { echo "::error::istek 16 hex olmali"; exit 1; }
+          umask 077; rclone copyto "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_ISTEK/$IST.json" /tmp/oi.json
+          for k in isim1 isim2; do v=$(jq -r ".$k // empty" /tmp/oi.json); case "$v" in ""|*$'\n'*|*$'\r'*) echo "::error::istek $k bos / cok satir (deger basilmadi)"; exit 1;; esac; echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; [[ "$v" =~ ^[A-Za-z][A-Za-z\ -]{0,19}$ ]] || { echo "HATA: $k bicimi" >&2; exit 1; }; done
+          B=$(jq -r '.mesaj_b64 // empty' /tmp/oi.json); [[ "$B" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::istek mesaj_b64 tek satir base64 olmali"; exit 1; }; echo "::add-mask::$B"
+          mj=$(printf %s "$B" | base64 -d); case "$mj" in ""|*$'\n'*|*$'\r'*) echo "::error::istek mesaj bos / cok satir"; exit 1;; esac; echo "::add-mask::$mj"; for w in $mj; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done
+          [ -n "$_m" ] && [ "$(jq -r '.receipt // empty' /tmp/oi.json)" = "$_m" ] || { echo "::error::istek bu siparise ait degil"; exit 1; }
+          set +f
+          jq '.inputs | {receipt, cift, isler, onceki_kosu, tek_olcu, sira}' "$E" > /tmp/sg_girdi.json
+          jq -s '.[0] + {isim1: .[1].isim1, isim2: .[1].isim2, mesaj_b64: .[1].mesaj_b64}' /tmp/sg_girdi.json /tmp/oi.json > /tmp/sg_g2.json
+          mv /tmp/sg_g2.json /tmp/sg_girdi.json; rm -f /tmp/oi.json
+          echo "SIPARIS_GIRDI_JSON=/tmp/sg_girdi.json" >> "$GITHUB_ENV"   # surucu.py girdi(): olay dosyasi yerine bu dosya (isim / mesaj yalniz runner'da)
       - name: Dijital sayfa (${{ matrix.renk }} ${{ matrix.oran }})
         run: |
           python scripts/siparis_dijital/surucu.py --asama sayfa --renk "${{ matrix.renk }}" --oran "${{ matrix.oran }}" --kod _kod \
@@ -274,7 +321,7 @@ jobs:
           [ -d "out/renk/${{ matrix.renk }}" ] || { echo "cikti yok"; exit 0; }
           rclone sync "out/renk/${{ matrix.renk }}" "gdrive:ASTROLOVE/TEMP/SIPARIS_ARA/${{ github.run_id }}/sayfa_${{ matrix.renk }}__${{ matrix.oran }}" --transfers 8
       - if: ${{ always() }}
-        run: rm -rf ~/.config/rclone
+        run: rm -rf ~/.config/rclone /tmp/sg_girdi.json /tmp/oi.json
 
   wp:
     needs: plan
@@ -290,8 +337,8 @@ jobs:
         run: |
           _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"   # IP adim 0 c (17 Kas): receipt loga *** olur
           set -euo pipefail
-          for k in isim1 isim2; do v=$(jq -r ".inputs.$k" "$GITHUB_EVENT_PATH"); echo "::add-mask::$v"; echo "::add-mask::${v^^}"; done
-          m=$(jq -r '.inputs.mesaj_b64' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
+          for k in isim1 isim2; do v=$(jq -r ".inputs.$k // empty" "$GITHUB_EVENT_PATH"); [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; }; done
+          m=$(jq -r '.inputs.mesaj_b64 // empty' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
           jq -re '.inputs.receipt | test("^[0-9]+$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: receipt rakam olmali" >&2; exit 1; }
           jq -re '.inputs.cift | test("^[A-Z]+_[A-Z]+$")' "$GITHUB_EVENT_PATH" >/dev/null || { echo "HATA: cift" >&2; exit 1; }
       - uses: actions/checkout@v4
@@ -332,7 +379,7 @@ jobs:
           done
           (cd _v1 && python scripts/medya_v1/test_wp_kilit.py)
       - name: rclone kur
-        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+        run: bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf olustur
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -349,6 +396,23 @@ jobs:
               echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
             fi
           fi
+      - name: Otomasyon istegi (istek verildiyse isim / mesaj gizli Drive'dan; deger basilmaz)
+        if: ${{ inputs.istek != '' }}
+        run: |
+          _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"
+          set -euo pipefail
+          set -f
+          E="$GITHUB_EVENT_PATH"; IST=$(jq -r '.inputs.istek // empty' "$E"); [[ "$IST" =~ ^[0-9a-f]{16}$ ]] || { echo "::error::istek 16 hex olmali"; exit 1; }
+          umask 077; rclone copyto "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_ISTEK/$IST.json" /tmp/oi.json
+          for k in isim1 isim2; do v=$(jq -r ".$k // empty" /tmp/oi.json); case "$v" in ""|*$'\n'*|*$'\r'*) echo "::error::istek $k bos / cok satir (deger basilmadi)"; exit 1;; esac; echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; [[ "$v" =~ ^[A-Za-z][A-Za-z\ -]{0,19}$ ]] || { echo "HATA: $k bicimi" >&2; exit 1; }; done
+          B=$(jq -r '.mesaj_b64 // empty' /tmp/oi.json); [[ "$B" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::istek mesaj_b64 tek satir base64 olmali"; exit 1; }; echo "::add-mask::$B"
+          mj=$(printf %s "$B" | base64 -d); case "$mj" in ""|*$'\n'*|*$'\r'*) echo "::error::istek mesaj bos / cok satir"; exit 1;; esac; echo "::add-mask::$mj"; for w in $mj; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done
+          [ -n "$_m" ] && [ "$(jq -r '.receipt // empty' /tmp/oi.json)" = "$_m" ] || { echo "::error::istek bu siparise ait degil"; exit 1; }
+          set +f
+          jq '.inputs | {receipt, cift, isler, onceki_kosu, tek_olcu, sira}' "$E" > /tmp/sg_girdi.json
+          jq -s '.[0] + {isim1: .[1].isim1, isim2: .[1].isim2, mesaj_b64: .[1].mesaj_b64}' /tmp/sg_girdi.json /tmp/oi.json > /tmp/sg_g2.json
+          mv /tmp/sg_g2.json /tmp/sg_girdi.json; rm -f /tmp/oi.json
+          echo "SIPARIS_GIRDI_JSON=/tmp/sg_girdi.json" >> "$GITHUB_ENV"   # surucu.py girdi(): olay dosyasi yerine bu dosya (isim / mesaj yalniz runner'da)
       - name: Takas alani (buyuk boy bellek; cikti degismez)
         if: ${{ matrix.boy == '24x36' || matrix.boy == 'A2' }}
         run: |
@@ -370,7 +434,7 @@ jobs:
           rclone sync "out/wp/${{ matrix.boy }}" "gdrive:ASTROLOVE/TEMP/SIPARIS_ARA/${{ github.run_id }}/wp_${{ matrix.boy }}" \
             --include "/WP_${{ matrix.boy }}.jpg" --include "/OZET_WP_${{ matrix.boy }}.json" --transfers 8
       - if: ${{ always() }}
-        run: rm -rf ~/.config/rclone
+        run: rm -rf ~/.config/rclone /tmp/sg_girdi.json /tmp/oi.json
 
   paket:
     # Test 2 dersi (Serdar 1 Eki): paket = musteri PDF'leri + OZET Drive'a, bitti (hedef <= 1 dk). KONTROL / kesit /
@@ -401,8 +465,8 @@ jobs:
         run: |
           _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"   # IP adim 0 c (17 Kas): receipt loga *** olur
           set -euo pipefail
-          for k in isim1 isim2; do v=$(jq -r ".inputs.$k" "$GITHUB_EVENT_PATH"); echo "::add-mask::$v"; echo "::add-mask::${v^^}"; done
-          m=$(jq -r '.inputs.mesaj_b64' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
+          for k in isim1 isim2; do v=$(jq -r ".inputs.$k // empty" "$GITHUB_EVENT_PATH"); [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; }; done
+          m=$(jq -r '.inputs.mesaj_b64 // empty' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
           r=$(jq -r '.inputs.receipt' "$GITHUB_EVENT_PATH"); [[ "$r" =~ ^[0-9]+$ ]] || exit 1
           echo "REC=$r" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
@@ -422,8 +486,7 @@ jobs:
       - name: rclone (dogrudan ikili)
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf olustur
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -439,6 +502,23 @@ jobs:
               echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
             fi
           fi
+      - name: Otomasyon istegi (istek verildiyse isim / mesaj gizli Drive'dan; deger basilmaz)
+        if: ${{ inputs.istek != '' }}
+        run: |
+          _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"
+          set -euo pipefail
+          set -f
+          E="$GITHUB_EVENT_PATH"; IST=$(jq -r '.inputs.istek // empty' "$E"); [[ "$IST" =~ ^[0-9a-f]{16}$ ]] || { echo "::error::istek 16 hex olmali"; exit 1; }
+          umask 077; rclone copyto "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_ISTEK/$IST.json" /tmp/oi.json
+          for k in isim1 isim2; do v=$(jq -r ".$k // empty" /tmp/oi.json); case "$v" in ""|*$'\n'*|*$'\r'*) echo "::error::istek $k bos / cok satir (deger basilmadi)"; exit 1;; esac; echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; [[ "$v" =~ ^[A-Za-z][A-Za-z\ -]{0,19}$ ]] || { echo "HATA: $k bicimi" >&2; exit 1; }; done
+          B=$(jq -r '.mesaj_b64 // empty' /tmp/oi.json); [[ "$B" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::istek mesaj_b64 tek satir base64 olmali"; exit 1; }; echo "::add-mask::$B"
+          mj=$(printf %s "$B" | base64 -d); case "$mj" in ""|*$'\n'*|*$'\r'*) echo "::error::istek mesaj bos / cok satir"; exit 1;; esac; echo "::add-mask::$mj"; for w in $mj; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done
+          [ -n "$_m" ] && [ "$(jq -r '.receipt // empty' /tmp/oi.json)" = "$_m" ] || { echo "::error::istek bu siparise ait degil"; exit 1; }
+          set +f
+          jq '.inputs | {receipt, cift, isler, onceki_kosu, tek_olcu, sira}' "$E" > /tmp/sg_girdi.json
+          jq -s '.[0] + {isim1: .[1].isim1, isim2: .[1].isim2, mesaj_b64: .[1].mesaj_b64}' /tmp/sg_girdi.json /tmp/oi.json > /tmp/sg_g2.json
+          mv /tmp/sg_g2.json /tmp/sg_girdi.json; rm -f /tmp/oi.json
+          echo "SIPARIS_GIRDI_JSON=/tmp/sg_girdi.json" >> "$GITHUB_ENV"   # surucu.py girdi(): olay dosyasi yerine bu dosya (isim / mesaj yalniz runner'da)
       - name: Onceki kosularin ara ciktilari (PASS isler; Drive _ARA/<run>)
         if: ${{ github.event.inputs.onceki_kosu != '' }}
         run: |
@@ -494,16 +574,32 @@ jobs:
           ls -la out/paket out/inceleme
           exit 0
       - name: Drive (TEMP/SIPARIS_ISIM/DIJITAL/<receipt>) - musteri PDF'leri + OZET
+        env: {PDF_RC: "${{ steps.pdf.outputs.rc }}"}
         run: |
           set -euo pipefail
           H="gdrive:ASTROLOVE/TEMP/SIPARIS_ISIM/DIJITAL/$REC"
-          # MARKA ADI (1 Eki): yeni paket AstroLoveArt_*.pdf ise eski adli PDF'ler silinmez, _ESKI_AD/ altina tasinir
-          if ls out/paket/AstroLoveArt_*.pdf >/dev/null 2>&1; then
-            rclone move "$H" "$H/_ESKI_AD" --include '/AstroLove_*.pdf' || true
+          # O1 (plan 2.1, 4 Ara; ikinci kilit): musteri dosyasi yalniz PDF adimi rc=0 VE paket/OZET.json gecti=true ise yuklenir.
+          # rc bos / OZET.json yok ya da okunamaz = kapi sonucu yok = FAIL (fail-closed): yalniz OZET.* yuklenir, is FAIL olur.
+          G=0; NEDEN=""
+          if [ -z "${PDF_RC:-}" ]; then NEDEN="kapi sonucu yok (PDF adimi rc bos)"
+          elif [ "$PDF_RC" != "0" ]; then NEDEN="kapi FAIL (surucu --asama pdf rc=$PDF_RC)"
+          elif [ ! -s out/paket/OZET.json ]; then NEDEN="kapi sonucu yok (paket/OZET.json yok)"
+          elif ! jq -e '.gecti == true' out/paket/OZET.json >/dev/null 2>&1; then NEDEN="kapi FAIL (paket/OZET.json gecti != true)"
+          else G=1; fi
+          if [ "$G" = "1" ]; then
+            # MARKA ADI (1 Eki): yeni paket AstroLoveArt_*.pdf ise eski adli PDF'ler silinmez, _ESKI_AD/ altina tasinir (yalniz PASS)
+            if ls out/paket/AstroLoveArt_*.pdf >/dev/null 2>&1; then
+              rclone move "$H" "$H/_ESKI_AD" --include '/AstroLove_*.pdf' || true
+            fi
+            # 64M parca: WP PDF (~77 MB) 8M parcalarla ~10 sirali istek; olculen yukleme 7-113 sn oynuyordu (Test 2 dersi 3)
+            rclone copy out/paket "$H" --transfers 8 --drive-chunk-size 64M --stats 10s --stats-one-line -v 2>&1 | { grep -v NOTICE || true; }
+            echo "drive: TEMP/SIPARIS_ISIM/DIJITAL/$REC"
+          else
+            if [ -d out/paket ]; then rclone copy out/paket "$H" --include "/OZET.json" --include "/OZET.md" --exclude "*"; fi
+            echo "::error title=KAPI FAIL::$NEDEN: musteri dosyasi (AstroLoveArt_*) Drive'a YUKLENMEDI (yalniz OZET.*)"
+            { echo "### Kapi FAIL (siparis-dijital paket)"; echo "$NEDEN: AstroLoveArt dosyalari Drive'a yuklenmedi (yalniz OZET.json / OZET.md)."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
-          # 64M parca: WP PDF (~77 MB) 8M parcalarla ~10 sirali istek; olculen yukleme 7-113 sn oynuyordu (Test 2 dersi 3)
-          rclone copy out/paket "$H" --transfers 8 --drive-chunk-size 64M --stats 10s --stats-one-line -v 2>&1 | { grep -v NOTICE || true; }
-          echo "drive: TEMP/SIPARIS_ISIM/DIJITAL/$REC"
       - name: Inceleme parcalari (ayri isin girdisi; Drive'a 'inceleme' isi yukler)
         if: ${{ always() }}
         run: |
@@ -522,7 +618,7 @@ jobs:
           set -euo pipefail
           rclone sync out/inc_paket "gdrive:ASTROLOVE/TEMP/SIPARIS_ARA/${{ github.run_id }}/inceleme_paket" --transfers 8
       - if: ${{ always() }}
-        run: rm -rf ~/.config/rclone
+        run: rm -rf ~/.config/rclone /tmp/sg_girdi.json /tmp/oi.json
       - name: Sonuc
         run: test "${{ steps.pdf.outputs.rc }}" = "0"
 
@@ -539,15 +635,16 @@ jobs:
         run: |
           _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"   # IP adim 0 c (17 Kas): receipt loga *** olur
           set -euo pipefail
-          for k in isim1 isim2; do v=$(jq -r ".inputs.$k" "$GITHUB_EVENT_PATH"); echo "::add-mask::$v"; echo "::add-mask::${v^^}"; done
-          m=$(jq -r '.inputs.mesaj_b64' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
+          for k in isim1 isim2; do v=$(jq -r ".inputs.$k // empty" "$GITHUB_EVENT_PATH"); [ -z "$v" ] || { echo "::add-mask::$v"; echo "::add-mask::${v^^}"; }; done
+          m=$(jq -r '.inputs.mesaj_b64 // empty' "$GITHUB_EVENT_PATH" | base64 -d); while IFS= read -r s || [ -n "$s" ]; do s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; if [ "$(printf %s "$s" | wc -c)" -ge 4 ]; then echo "::add-mask::$s"; fi; done <<< "${m//$'\r'/$'\n'}"
           r=$(jq -r '.inputs.receipt' "$GITHUB_EVENT_PATH"); [[ "$r" =~ ^[0-9]+$ ]] || exit 1
           echo "REC=$r" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4                                       # O3 G: yalniz rclone kurulum betigi (bu is akisinin commit'i)
+        with: { path: _rck, fetch-depth: 1, sparse-checkout: scripts/rclone_kur.sh, sparse-checkout-cone-mode: false }
       - name: rclone (dogrudan ikili)
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash _rck/scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf olustur
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -563,6 +660,23 @@ jobs:
               echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
             fi
           fi
+      - name: Otomasyon istegi (istek verildiyse isim / mesaj gizli Drive'dan; deger basilmaz)
+        if: ${{ inputs.istek != '' }}
+        run: |
+          _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"
+          set -euo pipefail
+          set -f
+          E="$GITHUB_EVENT_PATH"; IST=$(jq -r '.inputs.istek // empty' "$E"); [[ "$IST" =~ ^[0-9a-f]{16}$ ]] || { echo "::error::istek 16 hex olmali"; exit 1; }
+          umask 077; rclone copyto "gdrive:ASTROLOVE/SIPARIS/OTOMATIK_ISTEK/$IST.json" /tmp/oi.json
+          for k in isim1 isim2; do v=$(jq -r ".$k // empty" /tmp/oi.json); case "$v" in ""|*$'\n'*|*$'\r'*) echo "::error::istek $k bos / cok satir (deger basilmadi)"; exit 1;; esac; echo "::add-mask::$v"; echo "::add-mask::${v^^}"; for w in $v; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done; [[ "$v" =~ ^[A-Za-z][A-Za-z\ -]{0,19}$ ]] || { echo "HATA: $k bicimi" >&2; exit 1; }; done
+          B=$(jq -r '.mesaj_b64 // empty' /tmp/oi.json); [[ "$B" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo "::error::istek mesaj_b64 tek satir base64 olmali"; exit 1; }; echo "::add-mask::$B"
+          mj=$(printf %s "$B" | base64 -d); case "$mj" in ""|*$'\n'*|*$'\r'*) echo "::error::istek mesaj bos / cok satir"; exit 1;; esac; echo "::add-mask::$mj"; for w in $mj; do [ "${#w}" -lt 3 ] || { echo "::add-mask::$w"; echo "::add-mask::${w^^}"; }; done
+          [ -n "$_m" ] && [ "$(jq -r '.receipt // empty' /tmp/oi.json)" = "$_m" ] || { echo "::error::istek bu siparise ait degil"; exit 1; }
+          set +f
+          jq '.inputs | {receipt, cift, isler, onceki_kosu, tek_olcu, sira}' "$E" > /tmp/sg_girdi.json
+          jq -s '.[0] + {isim1: .[1].isim1, isim2: .[1].isim2, mesaj_b64: .[1].mesaj_b64}' /tmp/sg_girdi.json /tmp/oi.json > /tmp/sg_g2.json
+          mv /tmp/sg_g2.json /tmp/sg_girdi.json; rm -f /tmp/oi.json
+          echo "SIPARIS_GIRDI_JSON=/tmp/sg_girdi.json" >> "$GITHUB_ENV"   # surucu.py girdi(): olay dosyasi yerine bu dosya (isim / mesaj yalniz runner'da)
       - name: Ara ciktilar (Drive _ARA/<run>; inceleme_paket + renk / sayfa)
         run: |
           set -euo pipefail
@@ -583,4 +697,4 @@ jobs:
           [ -d out/inceleme ] && rclone copy out/inceleme "$H/INCELEME_11x14" --transfers 8 || true
           echo "drive: TEMP/SIPARIS_ISIM/DIJITAL/$REC/KONTROL"
       - if: ${{ always() }}
-        run: rm -rf ~/.config/rclone
+        run: rm -rf ~/.config/rclone /tmp/sg_girdi.json /tmp/oi.json

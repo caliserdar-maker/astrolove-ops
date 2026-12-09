@@ -180,15 +180,63 @@ Koordinator (2 Eki)
 47. Musteri mailinde zaman cizelgesi son tarihten basladi ("30 Eyl"), oncesi bos gorundu. Durum anlatilirken
     ilk tarihten (23 Eyl) baslanir.
 
+### Ilk "Digital, No Names" siparisi (2-3 Ara 2026; ayrinti standart-499-ornek docs/standart499/SIPARIS_KAPANIS_NONAME.md)
+48. "Digital, No Names" + isim_duzen B.
+    - siparis_v2 `format="Digital, No Names"`; Etsy'de yalniz Format / Color / Size gelir.
+    - Cift `listing_id` -> `data/pod/pod78_ids.csv` ile dogrulanir.
+    - Musteri "burc adi yazisi olmasin" derse `isim_duzen=B` (Serdar KARARLAR_20261202_137, bosluk KARARLAR_20261203_11):
+      - kucuk1 sonsuz kucuk2 tek satir; sonsuz x 3600'de, aralar 600 px (2:3);
+      - satir, cember / ana blok alti ile mesaj ustu arasinda ortada.
+    - B'de kapi tanimlari:
+      - b: isimler dE disi;
+      - c: sira / orta / ayni satir;
+      - d: isim kutusunda izinli oge disi altin orani <= 0.01 (olcum: isimsiz 0, isimli 1.05);
+      - kesit: 3 bant.
+    - `isim_duzen` bos kalirsa burc adlari basilir: dispatch girdisi elle kontrol edilir.
+49. Musteri secimi beklenirken iki secenek birden uretilir.
+    - Farkli ref, ayni girdiyle iki siparis_v2 kosusu ayni anda kosabilir.
+    - Cikti kosuya ozel `V2_<kosu no>`; ustune yazma yok. Raporda klasor -> secenek eslemesi yazilir.
+    - Dal ref'inden kosan kosuyu `kosu_sil` (yalniz main) silmez. Kendi baslatilan kosu GitHub API ile silinir ve HTTP 404 dogrulanir.
+50. Dispatch onayi oturumda Serdar'dan gelir.
+    - Merkez'in (baska oturum) "dispatch" mesaji Code oturumunun izin denetiminden gecmedi; gercek siparis dispatch'i engellendi.
+    - Serdar'in oturuma yazdigi onayla kosuldu. Silme ve main'e yazim icin de ayni.
+    - Merkez komut / parametre listesini hazirlar; Serdar oturumda onaylar.
+51. Birlestirmeden sonra gelen commit ana dalda yoktur.
+    - PR #70 birlestiginde B boslugu 300 px idi; 510 / 600 px commitleri sonradan geldi, yeni PR (#71) gerekti.
+    - Merge'den once PR head SHA'si yazilir.
+    - Merge sonrasi `git merge-base --is-ancestor <dal> origin/main` ve main CI kontrol edilir.
+
+### Ilk Printify manuel siparisi (8-9 Ara 2026; kimlikler yalniz Drive kaydinda)
+52. Printify manuel sipariste musteri e-postasi zorunludur.
+    - E-posta bos birakilan manuel siparis baskiya gonderilince "Has issues" durumuna dustu; Printify destegi e-postayi ekleyince yurudu.
+    - KURAL: manuel sipariste e-posta Etsy siparisinden (alici e-postasi) alinir ve "Send to production"dan once doldurulur.
+    - Ayni formda telefon alicinin Etsy siparisindeki numarasidir (saticinin numarasi yazilmaz).
+    - E-posta ve telefon depoya, ders dosyasina ya da loga yazilmaz; yalniz Printify formuna girilir.
+
 ## SIPARIS BASLANGIC KAPISI (21 Kas 2026; GOREV_CEO_DENETIM_SIPARIS_HATTI_DIJITAL 3; hepsi EVET olmadan dispatch yok)
 
 Gecerli yol: MIDNIGHT_BLUE siparisinde baski VE dijital `siparis-yardimci.yml mod=siparis_v2` (format = Etsy'deki Format).
+PURE_WHITE (4 Ara 2026, Secenek A; Merge Serdar'in): yalniz baski (Print | Personalized Print | Printed, Your Names), `siparis_v2` + `renk=PURE_WHITE`.
+FORMAT ADLARI (5 Ara 2026, Serdar KARARLAR_20261205_21): Etsy'deki yeni ad "Printed, Your Names" (= Personalized Print, baski) ve
+"Digital, Your Names" (= Personalized Digital, dijital) eski adlarla birlikte kabul edilir. `format` = siparisteki Format AYNEN (eski sipariste
+eski ad, yeni sipariste yeni ad); esdeger ad farkliysa siparis DURUR (format_ayni). Uretim ve kapi onayli 9 Eki PW yolu
+(motor d2b414ee `db_pw_uret.py` + `kapi_db_pw.py`, HALKA_DUZELT kapali) -> `pw_duzenle.py` -> ayni kesit / kirmizi nokta / onizleme / yazim.
+PW HALKA KARARI ACIK (Serdar karari bekliyor; inceleme 4 Ara YUKSEK 1): PW'de karar KAPI g (motor halka sigma 8 <= 0.10, kose kutulari);
+mavi kanal `halka_kapi` (kodlama bandi + 0.10 tavan) PW'de kodlama oncesi kaynak olmadigi icin uygulanamaz, yalniz BILGI (`HALKA_BILGI/`).
+Bu, asagidaki bitti tanimindaki "halka kapisi PASS" maddesine gore farkli bir kapi setidir: gercek PW siparisinden once `mod=pw_ornek`
+(sahte, TESTA / TESTB) olcumu + Serdar'in acik karari gerekir. Gercek PW siparisi main'den (Merge + CI yesil sonrasi) kosulur; daldan kosan
+kosuyu `kosu_sil` silmez (ders 49).
 Asagidaki TEST 4 kapisi (1 Eki, "5 PDF" bitti tanimi) ESKIDIR; yalniz tarih kaydi.
 
 - [ ] Etsy okumasi: `siparis-kisisel-oku` kosusu gizli `ASTROLOVE/SIPARIS/<receipt>/OKUMA_<kosu>/KISISEL.json` yazdi. Isim ve mesaj
       dispatch girdisine YAZILMAZ (siparis_v2 Etsy okumasindan okur, ilk is maskeler).
-- [ ] Yol ve renk: Format "Print" -> `format=Print`; "Digital File" -> `format=Digital File` (Etsy okumasiyla ayni olmali, siparis_v2_girdi
-      denetler). Renk MIDNIGHT_BLUE. Baska renk siparis_v2'de YOK: `siparis-giris` (eski kapilar; 1:1 kesit / kirmizi nokta yok) -> Acik is.
+      Isim alanlari: farkli burclu ciftte "Name under <Burc>"; ayni burclu ciftte (12 ilan, 4 Ara envanter) "Left name" = isim1 (sol),
+      "Right name" = isim2 (sag) (Siparis-Hatti-Tamamlama D2; siparis_v2_girdi ve kesit_olcum ikisini de okur, maske ikisini de kapsar).
+- [ ] Yol ve renk: Format "Print" -> `format=Print`; "Personalized Print" (4 Ara, Serdar; Etsy'deki yeni ad) -> `format=Personalized Print` (baski); "Printed, Your Names" (5 Ara) -> `format=Printed, Your Names` (baski); "Digital, Your Names" (5 Ara) -> `format=Digital, Your Names` (dijital); "Digital File" -> `format=Digital File`; "Personalized Digital" (4 Ara envanter: Etsy'de canli ad, dijital; Siparis-Hatti-Tamamlama D1) -> `format=Personalized Digital`; "Digital, No Names" -> `format=Digital, No Names`
+      (2 Ara: Etsy isim / mesaj alanlari yok ya da bos, cift ilan no'dan (pod78_ids.csv); uretim = burc adlari + "Two Signs, One Story"; yalniz
+      kapi a ana_ort asiminda YALNIZ_KONTROL_ onekli dosya, teslim YOK) (Etsy okumasiyla ayni olmali, siparis_v2_girdi denetler). Renk girdisi `renk` = Etsy Color: MIDNIGHT_BLUE, ya da PURE_WHITE (yalniz baski: Print | Personalized Print | Printed, Your Names; PW halka karari 4 Ara Serdar: KAPI g yeterli). Diger renkler siparis_v2'de YOK: `siparis-giris` (eski kapilar; 1:1 kesit / kirmizi nokta yok) -> Acik is.
+- [ ] YALNIZ PURE_WHITE: `mod=pw_ornek` (sahte) kosusu PASS ve olcumu Merkez'de; Serdar'in PW halka karari (KAPI g ile yetinilir mi)
+      oturumda ACIK yazili. Ikisi yoksa HAYIR (dispatch yok). MIDNIGHT_BLUE siparisinde bu madde "uygulanmaz".
 - [ ] Olcu: `docs/OLCU_TABLOSU.md`'de var. Dijitalde olcunun kodlamasi `halka_kodla.DIJITAL_KODLAMA`'da var (yoksa q100; 20 MB'i asarsa
       kapi g FAIL ve dosya yuklenmez). 24x30 ve 24x36 dijital durumu raporda.
 - [ ] Kod sabit: kosulacak ref (main SHA) ve motor `d2b414ee` not edildi; o SHA'nin CI kosulari yesil; siparis hatti testleri cikis 0.
@@ -197,6 +245,8 @@ Asagidaki TEST 4 kapisi (1 Eki, "5 PDF" bitti tanimi) ESKIDIR; yalniz tarih kayd
 - [ ] Bitti tanimi: gizli `ASTROLOVE/SIPARIS/<receipt>/V2_<kosu>/` icinde teslim JPG (olcunun tam pikseli, 300 dpi, 4:4:4, baski < 100 MB /
       dijital < 20 MB) + `_Preview.jpg` (teslim dosyasindan) + `KESIT_1x1_*.jpg` + KAPI / KESIT_OZET / HALKA_KAPI JSON; `TUM_RC` 0; kirmizi
       nokta PASS (asagidaki kural); halka kapisi (kodlama bandi + 0.10 tavan) PASS. Bir kapi FAIL ise musteri dosyasi YUKLENMEZ.
+      PURE_WHITE istisnasi: HALKA_KAPI JSON yerine `HALKA_BILGI/` (bilgi) + KAPI.json g (motor halka) PASS; gecerliligi yukaridaki PW
+      maddesindeki Serdar kararina bagli.
 - Kirmizi nokta kurali (Serdar 22 Kas, KARARLAR_20261122_36, P1; `kesit_olcum.kirmizi_tara`):
   - BASKI = main (eb6dcec2) davranisi: karar yalniz 4 kenar seridinden (10 px, R - G > 60 ve R - B > 60). Tum goruntu ton < 8 sayimi
     baskida yalniz BILGI (`ton_kume_bilgi`, `tum_goruntu_karar` false). Neden: sahte 24x36 / 20x30 baskida altin kenari koyu sacak

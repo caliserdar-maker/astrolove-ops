@@ -1,0 +1,3 @@
+Format adlari siparis hatti kapisi test verisi (gercek dosyalarin kopyasi, degistirilmez):
+  main_9838964: origin/main 9838964 (5 Ara 2026, #87 merge sonrasi; yeni adlar YOK -> kapi FAIL beklenir)
+  pr88_7530544: PR #88 format-adlari dali basi 7530544 (yeni + eski adlar, tek kaynak siparis_v2_on_denetim.py -> kapi PASS beklenir)
