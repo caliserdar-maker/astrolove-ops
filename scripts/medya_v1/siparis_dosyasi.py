@@ -2344,6 +2344,7 @@ def _dijital_is(arg):
                  'eski_metin_izi_kapisi': bi.get('eski_metin_izi_kapisi'),
                  'kapi_ayrinti': ayrinti, 'kapilar_gecti': kapi_sonucu(kapilar),
                  'olcek_kapisi': bi.get('olcek_kapisi'), 'leke_kapisi': bi.get('leke_kapisi'),
+                 'isim_kalinti_kapisi': bi.get('isim_kalinti_kapisi'),   # 10 Ara 2026: pay + esikler raporda (Karar 2 yanlis FAIL olcumu)
                  'metin_render_px': bi.get('poster_px', [2400])[0], 'sure_sn': bi.get('sure_sn')}
         if oran == '3x4':
             ornek = kon / f'ORNEK_3x4_{renk}.jpg'
