@@ -404,5 +404,40 @@ with tempfile.TemporaryDirectory() as td:
         d = KO.onizleme_denetle(tes, td / f)
         kontrol(f"onizleme denetimi bilinen FAIL: {ad}", d["musteri_PASS"] is False, str(d))
 
+# 9 Ara 2026 (saglik testi): mesaj merkezi yildiz lekesini saymaz (kesit_olcum.mesaj_sapma). Gercek vaka 8 Ara AQUARIUS_PISCES MB 16x24:
+# ortali mesaj + mesaj satirinda 381 px yildiz (esik W^2 * 3e-5 = 691 px, W 4800) -> eski olcum 0.159 > 0.15 (yanlis FAIL). Esik 0.15 AYNEN.
+def poster_mesaj(mx0=1300, mx1=2000, ek=None):
+    a = np.asarray(poster()).copy(); a[3550:3650] = ZEMIN; a[3550:3650, mx0:mx1] = GOLD
+    if ek:                                                      # (x0, y0, w, h): yildiz ya da mesaj parcasi
+        x0, y0, w, h = ek; a[y0:y0 + h, x0:x0 + w] = GOLD
+    return Image.fromarray(a)
+YILDIZ_ESIK = K.ESIK_MUREKKEP * 3300 * 3300 / 10                # 326.7 px (W 3300)
+_, o = K.olc(poster_mesaj(ek=(3200, 3590, 14, 14)), "")         # 196 px yildiz, ortali mesaj (1300-2000, merkez 1650 = W/2)
+kontrol("bilinen PASS (9 Ara): ortali mesaj + mesaj satirinda yildiz (196 px < esik) -> sapma 0, PASS",
+        o.get("PASS") is True and o.get("mesaj_merkez_sapma_W") == 0.0 and o.get("mesaj_bant_x") == [1300, 3214], str(o))
+kontrol("eski olcum bu vakada yanlis FAIL verirdi (bant x araligi merkezi 0.184 W kaydirir)",
+        round(abs((1300 + 3214) / 2 - 1650) / 3300, 3) > 0.15)
+_, o = K.olc(poster_mesaj(2300, 3000), "")
+kontrol("bilinen FAIL (9 Ara): mesaj gercekten kaymis (merkez 2650), yildiz yok", o.get("PASS") is False and o.get("mesaj_merkez_sapma_W") > 0.15, str(o))
+_, o = K.olc(poster_mesaj(2300, 3000, ek=(200, 3590, 14, 14)), "")
+kontrol("bilinen FAIL (9 Ara): mesaj kaymis + karsi tarafta yildiz (yildiz kaymayi gizlemez)",
+        o.get("PASS") is False and o.get("mesaj_merkez_sapma_W") > 0.15, str(o))
+_, o = K.olc(poster_mesaj(ek=(3200, 3570, 40, 40)), "")         # 1600 px > esik: yildiz degil, mesaj parcasi sayilir
+kontrol("bilinen FAIL (9 Ara, sinir): yildiz esigini asan parca (1600 px) ayni yerde -> mesajin parcasi, FAIL",
+        o.get("PASS") is False and o.get("mesaj_merkez_sapma_W") > 0.15 and 1600 > YILDIZ_ESIK, str(o))
+_, o = K.olc(poster_mesaj(ek=(3200, 3590, 18, 18)), "")         # 324 px: esigin hemen alti
+_, o2 = K.olc(poster_mesaj(ek=(3200, 3590, 19, 18)), "")        # 342 px: esigin hemen ustu
+kontrol("sinir (9 Ara): 324 px yildiz sayilmaz (PASS), 342 px parca sayilir (FAIL)", o.get("PASS") is True and o2.get("PASS") is False
+        and 324 < YILDIZ_ESIK < 342, str((o.get("mesaj_merkez_sapma_W"), o2.get("mesaj_merkez_sapma_W"))))
+def poster_b_mesaj(ek=None, mx0=1300, mx1=2000):
+    a = np.asarray(poster_b()).copy(); a[3550:3650] = ZEMIN; a[3550:3650, mx0:mx1] = GOLD
+    if ek:
+        x0, y0, w, h = ek; a[y0:y0 + h, x0:x0 + w] = GOLD
+    return Image.fromarray(a)
+_, o = K.olc(poster_b_mesaj(ek=(3200, 3590, 14, 14)), "B")
+kontrol("bilinen PASS (9 Ara): isim_duzen B, ortali mesaj + yildiz", o.get("PASS") is True and o.get("mesaj_merkez_sapma_W") == 0.0, str(o))
+_, o = K.olc(poster_b_mesaj(ek=(3200, 3570, 40, 40)), "B")
+kontrol("bilinen FAIL (9 Ara): isim_duzen B, esigi asan parca", o.get("PASS") is False and o.get("mesaj_merkez_sapma_W") > 0.15, str(o))
+
 print("kesit_olcum testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

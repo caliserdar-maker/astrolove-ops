@@ -220,6 +220,18 @@ def kumeler_(m, bt, W):
     return [k for k in out if m[bt[0]:bt[1], k[0]:k[1]].sum() >= ESIK_MUREKKEP * W * W / 10]
 
 
+def mesaj_sapma(m, mesaj, W, o):
+    """Mesaj merkez sapmasi / W (9 Ara 2026, saglik testi). Mesajin x araligi bandin YATAY KUMELERINDEN alinir: yildiz lekesi
+    (murekkep < ESIK_MUREKKEP * W^2 / 10) kucuk sembol ve isim satirindaki AYNI kuralla sayilmaz. Eskiden bandin tum altin pikselleri
+    (x0, x1) kullaniliyordu: mesaj satirina dusen tek yildiz merkezi kaydiriyordu (8 Ara AQUARIUS_PISCES MB 16x24: gercek sapma 0.000,
+    olculen 0.159 > 0.15, 381 px yildiz x 4488-4512). Esik 0.15 AYNEN. Kume yoksa eski olcum (bandin tamami) kullanilir."""
+    k = kumeler_(m, mesaj, W)
+    x0, x1 = (k[0][0], k[-1][1]) if k else (mesaj[3], mesaj[4])
+    o["mesaj_x"] = [int(x0), int(x1)]
+    o["mesaj_bant_x"] = [int(mesaj[3]), int(mesaj[4])]
+    return round(abs((x0 + x1) / 2 - W / 2) / W, 3)
+
+
 def olc_b(m, b, o, H, W):
     """ISIM_DUZEN B: 3 bant (ana, satir, mesaj); satirda 3 kume, ortadaki (sonsuz) merkezde (<= 0.02 W), ilk solda, son sagda; mesaj ortali."""
     o["isim_duzen"] = "B"
@@ -232,7 +244,7 @@ def olc_b(m, b, o, H, W):
     y0 = max(satir[0] - pay, (ana[1] + satir[0]) // 2); y1 = min(H, mesaj[1] + pay)
     o.update(satir_kume=len(sk), sonsuz_ortada=bool(len(sk) == 3 and abs((sk[1][0] + sk[1][1]) / 2 - W / 2) <= 0.02 * W),
              semboller_iki_yanda=bool(len(sk) == 3 and (sk[0][0] + sk[0][1]) / 2 < W / 2 < (sk[2][0] + sk[2][1]) / 2),
-             mesaj_merkez_sapma_W=round(abs((mesaj[3] + mesaj[4]) / 2 - W / 2) / W, 3),
+             mesaj_merkez_sapma_W=mesaj_sapma(m, mesaj, W, o),
              ana_en_buyuk=bool(ana[1] - ana[0] > 3 * max(satir[1] - satir[0], mesaj[1] - mesaj[0])), kutu=[0, int(y0), W, int(y1)], pay_px=pay)
     o["kesit_isim_ve_mesaji_kapsiyor"] = bool(y0 <= satir[0] and y1 >= mesaj[1] and y0 >= ana[1])
     o["PASS"] = bool(o["sonsuz_ortada"] and o["semboller_iki_yanda"] and o["mesaj_merkez_sapma_W"] <= 0.15 and o["ana_en_buyuk"]
@@ -273,7 +285,7 @@ def olc(im, isim_duzen=""):
     o.update(kucuk_kume=len(kk), isim_kume=len(ik),
              kucuk_iki_yanda=bool(len(kk) >= 2 and (kk[0][0] + kk[0][1]) / 2 < W / 2 < (kk[-1][0] + kk[-1][1]) / 2),   # sembol parcali olabilir
              isim_iki_yanda=bool(len(ik) >= 3 and (ik[0][0] + ik[0][1]) / 2 < W / 2 < (ik[-1][0] + ik[-1][1]) / 2),   # isim1, sonsuz, isim2
-             mesaj_merkez_sapma_W=round(abs((mesaj[3] + mesaj[4]) / 2 - W / 2) / W, 3),
+             mesaj_merkez_sapma_W=mesaj_sapma(m, mesaj, W, o),
              ana_en_buyuk=bool(ana[1] - ana[0] > 3 * max(kucuk[1] - kucuk[0], isim[1] - isim[0], mesaj[1] - mesaj[0])),
              kutu=[0, int(y0), W, int(y1)], pay_px=pay)
     o["kesit_isim_ve_mesaji_kapsiyor"] = bool(y0 <= kucuk[0] and y0 <= isim[0] and y1 >= mesaj[1] and y0 >= ana[1])
