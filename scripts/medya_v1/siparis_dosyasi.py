@@ -2322,6 +2322,15 @@ def _dijital_is(arg):
                 _c.save(kon / f'TANI_KALINTI_{renk}_{oran}_{_i}.png')
                 if _Y is not None:
                     Image.fromarray((_Y[_y0:_y1, _x0:_x1] * 255).astype(np.uint8)).resize(((_x1 - _x0) * 4, (_y1 - _y0) * 4), Image.NEAREST).save(kon / f'TANI_KORUMA_{renk}_{oran}_{_i}.png')
+            if _ik.get('kalintilar'):                 # TANI 2: kapinin kendi haritalari (ham kesit, koruma, altin, soluk, dL, R-B kaymasi) isim bandinda
+                _o = bi['olcum']; _k = baski.size[0] / 2400.0; _r0, _r1 = _isim_satirlari(_o, _k, baski.size[1]); _ham = koruma(ek)[1]
+                _Yt = _yeni_tam(koruma(ek)[0], baski.size, 0 if _ham else 1, ham=_ham); _c0, _c1 = _isim_sutunlari(_o, _Yt[_r0:_r1], _k, baski.size[0])
+                _Bf = _B.astype(np.float32); _es = _iz_esikleri(_Bf, _r0, _r1, _c0, _c1, _k, _Yt)
+                _al, _so, _dL, _ws = _iz_haritasi(_Bf[_r0:_r1, _c0:_c1], _k, _Yt[_r0:_r1, _c0:_c1] if _ham else None, _es)
+                _Ab = _alan_tam(ek.get('maske'), baski.size)
+                np.savez_compressed(kon / f'TANI2_BANT_{renk}_{oran}.npz', B=_B[_r0:_r1, _c0:_c1], Yt=_Yt[_r0:_r1, _c0:_c1], altin=_al, soluk=_so,
+                                    dL=np.asarray(_dL, np.float32), ws=np.asarray(_ws, np.float32), alan=(_Ab[_r0:_r1, _c0:_c1] if _Ab is not None else np.zeros(1)),
+                                    r0c0=np.array([_r0, _c0]))
         except Exception as _e:                   # noqa: BLE001
             bi['isim_kalinti_kapisi']['tani_hata'] = f'{type(_e).__name__}: {_e}'
         kapilar, ayrinti = kapilari_topla(bi, isimler, mesaj, bpx['baski_px'], hedef)
