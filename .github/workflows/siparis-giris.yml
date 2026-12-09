@@ -56,7 +56,7 @@ on:
 permissions:
   contents: read
 env:
-  GPT_REF: ${{ vars.SIPARIS_GPT_REF || '880bec9ae8eed47559df3a2b5d4765fedbb01090' }}   # 9 Ara: 880bec9a = d2b414ee + amp_siluet (& kapisi siluet olcumu, Serdar KARAR 1a). 26 Eki B: 243c9a4 + yalniz olcu.py 5x7 (OLCU 1500x2100, AILE A). 6da763aa (dikis kapisi kirpik ortalama) GERI ALINDI: inceleme, satirlarin bir kisminda kalan buyuk dikisi gizledigini olctu (MB 5x7 yildizli zeminde kapi i yanlis FAIL verebilir; guvenli yon).; 22 Eki A3 kiyasi FAIL (39850555034): temiz 66ef5e04'e gecis geri alindi
+  GPT_REF: ${{ vars.SIPARIS_GPT_REF || '1d95c7d5474052d53a8f734330c07de35f79f54a' }}   # 9 Ara: 880bec9a = d2b414ee + amp_siluet (& kapisi siluet olcumu, Serdar KARAR 1a). 26 Eki B: 243c9a4 + yalniz olcu.py 5x7 (OLCU 1500x2100, AILE A). 6da763aa (dikis kapisi kirpik ortalama) GERI ALINDI: inceleme, satirlarin bir kisminda kalan buyuk dikisi gizledigini olctu (MB 5x7 yildizli zeminde kapi i yanlis FAIL verebilir; guvenli yon).; 22 Eki A3 kiyasi FAIL (39850555034): temiz 66ef5e04'e gecis geri alindi
   ESKI_RENK_REF: ${{ vars.ESKI_RENK_REF || 'b8c8c4b17478fd956167577fa69913d06b9eb955' }}
   WP_REF: ${{ vars.SIPARIS_WP_REF || '360cbef947994c7d4b3c9ae95275f778a18af716' }}
 jobs:
@@ -205,6 +205,7 @@ jobs:
     timeout-minutes: 40
     # concurrency YOK (Merkez 26 Eki A): 'group: siparis-gpt' GitHub'da yalniz SON bekleyeni tutar; arada bekleyen siparis
     # sessizce iptal oluyordu (kosu 40314663079). Is basina paylasilan kaynak yok: runner ayri, cikti Drive AstroLoveArt_<receipt>.
+    env: {AMP_TANI: /tmp/amp_tani}                                   # TANI DALI (ana koda GIRMEZ)
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ env.GPT_REF }}", fetch-depth: 1, sparse-checkout: "motor_gpt" }
@@ -377,6 +378,10 @@ jobs:
             { echo "### Kapi FAIL (siparis-giris yeni yol)"; echo "$RENK ${OLCU:-}: $NEDEN. AstroLoveArt dosyalari Drive'a yuklenmedi."; } >> "$GITHUB_STEP_SUMMARY"
           fi
           rclone lsl "$D"
+      - name: TANI artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with: { name: amp-tani, path: /tmp/amp_tani, if-no-files-found: warn, retention-days: 3 }
       - name: Sonuc
         run: '[ "${KAPI_RC:-1}" = "0" ] && [ "${HALKA_RC:-1}" = "0" ]'
       - if: ${{ always() }}
