@@ -1,6 +1,6 @@
 name: sosyal-link-dokum-oku
 # SALT OKUMA (Etsy'ye YAZMA YOK): sosyal gonderilerde linklenen ilanlarin bugunku state'i (9 Ara 2026).
-# scripts/etsy/ilan_durum_oku.py (GET /listings/batch; kilit_bekle, kota tabani 10).
+# scripts/etsy/ilan_durum_magaza.py (GET /shops/{id}/listings; kilit_bekle, kota tabani 10).
 # Cikti yalniz kosu logu (ilan id, state, baslik).
 permissions:
   actions: read
@@ -51,17 +51,7 @@ jobs:
           set -euo pipefail
           umask 077
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
-          split -l 100 _out/ids.txt _work/parca_
-          for f in _work/parca_*; do
-            python3 scripts/etsy/ilan_durum_oku.py --ids "$(grep . "$f" | paste -sd,)" --out "_out/DURUM_$(basename "$f").json"
-          done
-          python3 -c "
-          import json,glob
-          for f in sorted(glob.glob('_out/DURUM_*.json')):
-              for k,v in json.load(open(f)).items():
-                  if k!='_meta': print('DURUM|'+json.dumps({'ilan':k,**v},ensure_ascii=False))
-                  else: print('META|'+json.dumps(v))
-          "
+          python3 scripts/etsy/ilan_durum_magaza.py --ids-dosya _out/ids.txt
       - name: Token geri yaz
         if: always()
         run: |
