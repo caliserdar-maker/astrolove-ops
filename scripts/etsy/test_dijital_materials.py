@@ -201,6 +201,19 @@ k("H1 Materials yok: pilot ZATEN_TEMIZ, 2. ilan BEKLENMEYEN_TEMIZ -> DUR, yazim 
 sun = Sunucu(props=[dict(MAT, property_name="Material type", values=["Paper and card"]), ROOM]); a = api_kur(sun)
 s = M.calistir(a, "55", yaz=False, out=str(tmp / "H2"))
 k("H2 oku: ad eslesmez -> BEKLENMEYEN_TEMIZ, DUR, basarisiz", s[0]["durum"] == "BEKLENMEYEN_TEMIZ" and len(s) == 1 and not M.basarili(s, False))
+GERCEK = [{"property_id": 145330288558, "property_name": "Framing", "scale_id": None, "value_ids": [2342], "values": ["Unframed"]},
+          {"property_id": 148789511893, "property_name": "Material multi", "scale_id": None, "value_ids": [196], "values": ["Paper"]},
+          {"property_id": 46803063641, "property_name": "Occasion", "scale_id": None, "value_ids": [12], "values": ["Anniversary"]},
+          {"property_id": 145330288592, "property_name": "Room", "scale_id": None, "value_ids": [2354, 2351], "values": ["Bedroom", "Living room"]},
+          {"property_id": 46803063659, "property_name": "Holiday", "scale_id": None, "value_ids": [35], "values": ["Christmas"]}]
+sun = Sunucu(props=GERCEK); a = api_kur(sun)
+s = M.calistir(a, "55", yaz=False, out=str(tmp / "R1"))
+k("R1 gercek sekil (oku 48392177343): oku 22/22 OKUNDU_YAZILACAK", M.basarili(s, False) and sun.yazimlar == [])
+sun = Sunucu(props=GERCEK); a = api_kur(sun)
+s = M.calistir(a, "55", yaz=True, en_fazla=1, out=str(tmp / "R2"))
+k("R2 gercek sekil pilot: yalniz Material multi silinir, 4 nitelik aynen kalir",
+  s[0]["durum"] == "TAMAM" and sun.yazimlar == [("DELETE", "/shops/55/listings/4633970241/properties/148789511893")]
+  and [p["property_name"] for p in sun.P["4633970241"]] == ["Framing", "Occasion", "Room", "Holiday"])
 k("H3 en_fazla 0 -> DUR", calisir(lambda: M.calistir(api_kur(Sunucu()), "55", yaz=True, en_fazla=0, out=str(tmp / "H3"))).startswith("DUR:DUR: en_fazla"))
 k("H4 post_file YASAK", calisir(lambda: api_kur(Sunucu()).post_file("/shops/55/listings/4633970241/images", {})).startswith("DUR:YASAK"))
 
