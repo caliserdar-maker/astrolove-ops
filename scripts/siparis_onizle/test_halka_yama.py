@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""halka_yama testi (18 Kas, siparis V2B). Ag kapali. Gercek fonksiyon (olcu.yaz) iki kez kosar: bayrak YOK -> d2b414ee olcu.yaz ile
+"""halka_yama testi (18 Kas, siparis V2B). Ag kapali. Gercek fonksiyon (olcu.yaz) iki kez kosar: bayrak YOK -> 880bec9a olcu.yaz ile
 BAYT AYNI cikti (varsayilan davranis degismez); HALKA_DUZELT=1 -> kroma q100 (kroma nicemleme tablosu 1'ler, dosya buyur). Ayrica yama
-farki yalniz bayrak korumali satirlar mi (d2b414ee'ye gore). Bilinen FAIL: bayrak korumasi kaldirilmis olcu.py bayt ayni testinde FAIL."""
+farki yalniz bayrak korumali satirlar mi (880bec9a'ye gore). Bilinen FAIL: bayrak korumasi kaldirilmis olcu.py bayt ayni testinde FAIL."""
 import io, json, os, re, socket, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
@@ -13,7 +13,7 @@ def _ag_yok(*a, **k):
 
 socket.socket.connect = _ag_yok
 socket.create_connection = _ag_yok
-KOK = Path(__file__).resolve().parents[2]; YAMA = KOK / "scripts/siparis_onizle/halka_yama"; REF = "d2b414ee270ec029bd5abcef4a6535414ae7d1e1"
+KOK = Path(__file__).resolve().parents[2]; YAMA = KOK / "scripts/siparis_onizle/halka_yama"; REF = "880bec9ae8eed47559df3a2b5d4765fedbb01090"
 HATA = []
 AGSIZ = ("import socket\ndef _ag(*a, **k):\n    raise AssertionError('gercek ag acilmaya calisildi')\n"
          "socket.socket.connect = _ag; socket.create_connection = _ag\n")   # inceleme F ORTA 8: alt surecte de ag kapali
@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory() as t:
     (td / "cjpeg").write_bytes(git("show", f"{REF}:motor_gpt/bin/cjpeg-mozjpeg-4.1.1", b=True)); (td / "cjpeg").chmod(0o755)
     eski = git("show", f"{REF}:motor_gpt/olcu.py"); yeni = (YAMA / "olcu.py").read_text()
     a = yaz_kos(eski, td, False, "eski"); b = yaz_kos(yeni, td, False, "yeni0"); c = yaz_kos(yeni, td, True, "yeni1")
-    kontrol("bayrak YOK: yamali olcu.yaz cikti d2b414ee ile BAYT AYNI", a == b, f"{len(a)} != {len(b)}")
+    kontrol("bayrak YOK: yamali olcu.yaz cikti 880bec9a ile BAYT AYNI", a == b, f"{len(a)} != {len(b)}")
     qa, qc = dqt(a), dqt(c)
     kontrol("bayrak YOK: kroma tablosu 1'ler DEGIL (q97)", any(v > 1 for v in qa.get(1, [])), str(qa.get(1, [])[:8]))
     kontrol("HALKA_DUZELT=1: luma ve kroma tablolari tum 1 (q100), 4:4:4, 300 dpi", all(set(v) == {1} for v in qc.values()) and len(qc) == 2 and _ornek(c) == (0, (300, 300)), str({k_: v[:4] for k_, v in qc.items()}))
@@ -109,13 +109,13 @@ with tempfile.TemporaryDirectory() as t:
     (td / "cjpeg").write_bytes(git("show", f"{REF}:motor_gpt/bin/cjpeg-mozjpeg-4.1.1", b=True)); (td / "cjpeg").chmod(0o755)
     eski = git("show", f"{REF}:motor_gpt/teslim_jpg.py"); yeni = (YAMA / "teslim_jpg.py").read_text()
     a = tj_kos(eski, td, False, "eski"); b = tj_kos(yeni, td, False, "yeni0"); c = tj_kos(yeni, td, True, "yeni1")
-    kontrol("teslim_jpg (24x36) bayrak YOK: cikti d2b414ee ile BAYT AYNI", a == b)
+    kontrol("teslim_jpg (24x36) bayrak YOK: cikti 880bec9a ile BAYT AYNI", a == b)
     kontrol("teslim_jpg HALKA_DUZELT=1: tablolar tum 1, 4:4:4, onizleme var", all(set(v) == {1} for v in dqt(c).values()) and _ornek(c)[0] == 0
             and _oni(td / "tj_yeni1_Preview.jpg", (7200, 10800)))
     bozuk = yeni.replace("    if os.environ.get('HALKA_DUZELT') == '1':                           # 19 Kas", "    if True:                           # 19 Kas")
     kontrol("bilinen FAIL (mutasyon): teslim_jpg bayrak korumasi kaldirilinca bayt ayni testi FAIL", bozuk != yeni and tj_kos(bozuk, td, False, "bozuk") != a)
 
-# yama farki: d2b414ee'ye gore eklenen her satir bayrak korumasinda ya da korunan blogun icinde; silinen tek satir olcu.py cjpeg cagrisi
+# yama farki: 880bec9a'ye gore eklenen her satir bayrak korumasinda ya da korunan blogun icinde; silinen tek satir olcu.py cjpeg cagrisi
 import re  # noqa: E402
 
 KOSUL_ACIK = re.compile(r"^(\s*)if os\.environ\.get\('HALKA_DUZELT'\) == '1':(\s*#.*)?$")
@@ -166,7 +166,7 @@ for f in ("siparis_uret.py", "renk_uyum.py", "olcu.py", "teslim_jpg.py", "sipari
     eski = git("show", f"{REF}:motor_gpt/{f}").splitlines(); yeni = (YAMA / f).read_text().splitlines()
     kapali = bayrak_kapali(yeni)
     fark = [k for k in range(max(len(eski), len(kapali))) if (eski[k] if k < len(eski) else None) != (kapali[k] if k < len(kapali) else None)]
-    kontrol(f"bayrak KAPALI metni d2b414ee ile satir satir AYNI: {f}", not fark and any(KOSUL_ACIK.match(x) for x in yeni),
+    kontrol(f"bayrak KAPALI metni 880bec9a ile satir satir AYNI: {f}", not fark and any(KOSUL_ACIK.match(x) for x in yeni),
             f"ilk fark satir {fark[0] + 1 if fark else '-'}: {(kapali[fark[0]] if fark and fark[0] < len(kapali) else '')[:80]}")
     subprocess.run([sys.executable, "-m", "py_compile", str(YAMA / f)], check=True)
 # bilinen FAIL (inceleme G ORTA 7 mutasyonlari): else koluna, '!= 1' blokuna ve yorumunda bayrak adi gecen korumasiz satira ekleme

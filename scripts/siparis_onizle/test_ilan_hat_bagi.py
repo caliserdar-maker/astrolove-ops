@@ -112,24 +112,24 @@ IZINLI_YAZIM = {                                                       # girdi a
     'echo "TUM_RC=$TR" >> "$GITHUB_ENV"',   # siparis-yardimci.yml siparis_v2 Kapilar adimi (6 Ara; TR kabukta sayisal hesap)
 }
 IZINLI_USES = ("actions/checkout@v4", "actions/setup-python@v5")      # yalniz girdi adimindan ONCE
-ONAYLI_OZET = "29916e0f51c6f90cf7034721e90cf96ef72c148c712dc9542b25f948e38f2d27"   # 9 Ara Saglik testi A1 / A2 / A4 (Merkez onayi): kanonik Format (dijital ilan, "Printed"), dijital78_ids.csv, farkli burcta Left / Right; kesit_olcum + siparis_v2_girdi SHA, VERI_SABIT + dijital78_ids.csv. Onceki d8df8399...d501: 9 Ara Saglik testi: kesit_olcum mesaj merkezi yildiz kumesi suzgecli olculur (esik 0.15 aynen; Serdar "evet" Merkez araciligiyla); yalniz kesit_olcum SHA degisti. Onceki d9e2e115...5a0c: 6 Ara Siparis-Uyari-Kapisi (KARARLAR_20261206_93): Kapilar + yazim adimi ENGEL / UYARI siniflamasi (kapi_sinif.py); BAGIMSIZ INCELEME BEKLER (oturumda alt ajan yok talimati), Serdar Merge onayi. Onceki 0eebe8fd...160e: 5 Ara Siparis-Otomasyon (PR #94): #92 kalanlari (sahte_kisisel tek satir base64 kapisi + set -f, iki adim); bagimsiz inceleme 1. tur bu degisiklikte bulgu vermedi; Serdar Merge onayi bekler. Onceki b68ea1b3...4a62. dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Test-Kosusu C (sahte_kisisel girdisi, olay dosyasindan maskeli okuma + SK kurali; main 984e4ed uzerine, onceki c32ea020...6b93 = #88 format adlari). Yeni ozet bagimsiz inceleme + Serdar Merge onayi ister
+ONAYLI_OZET = "0f8eed7404540a42f7eddaf3048ddd6940cd106ef8e4b7a873742d7b35f9f933"   # 9 Ara & kapisi (Serdar KARAR 1a, Merkez araciligiyla) + A4 senaryo G04b PASS / G04c-d karisik FAIL + K1 kesit artik yakalanir (sahte_senaryo, sahte_kusur SHA): motor 880bec9a (= d2b414ee + amp_siluet; esik 0.90 aynen, acik zeminde siluet zemin renginden uzaklikla), mg ref + gpt_ref + notice 880bec9a, TABAN_880bec9a, halka_yama siparis_kapi + bindir SHA. Onceki 29916e0f...2d27: 9 Ara Saglik testi A1 / A2 / A4 (Merkez onayi): kanonik Format (dijital ilan, "Printed"), dijital78_ids.csv, farkli burcta Left / Right; kesit_olcum + siparis_v2_girdi SHA, VERI_SABIT + dijital78_ids.csv. Onceki d8df8399...d501: 9 Ara Saglik testi: kesit_olcum mesaj merkezi yildiz kumesi suzgecli olculur (esik 0.15 aynen; Serdar "evet" Merkez araciligiyla); yalniz kesit_olcum SHA degisti. Onceki d9e2e115...5a0c: 6 Ara Siparis-Uyari-Kapisi (KARARLAR_20261206_93): Kapilar + yazim adimi ENGEL / UYARI siniflamasi (kapi_sinif.py); BAGIMSIZ INCELEME BEKLER (oturumda alt ajan yok talimati), Serdar Merge onayi. Onceki 0eebe8fd...160e: 5 Ara Siparis-Otomasyon (PR #94): #92 kalanlari (sahte_kisisel tek satir base64 kapisi + set -f, iki adim); bagimsiz inceleme 1. tur bu degisiklikte bulgu vermedi; Serdar Merge onayi bekler. Onceki b68ea1b3...4a62. dondurma_ozeti: siparis_v2 + siparis_v2_on_denetim isleri, girdi tanimlari (aciklama disi), cagrilan betik SHA256'lari; 5 Ara 2026 Siparis-Test-Kosusu C (sahte_kisisel girdisi, olay dosyasindan maskeli okuma + SK kurali; main 984e4ed uzerine, onceki c32ea020...6b93 = #88 format adlari). Yeni ozet bagimsiz inceleme + Serdar Merge onayi ister
 ON_IS = "siparis_v2_on_denetim"                                        # 5 Ara R-84-2: siparis_v2 ailesinin ilk isi (needs); Drive sirri YOK
 ONAYLI_BETIKLER = {                                                   # cagrilan_betikler() -> SHA256 (R-78-1); 5 Ara 2026
     "data/pod/dijital78_ids.csv": "1a22c26487c5f483eb3e34e400b5521b7e800020732c2c2714af71652360ef3f",
     "data/pod/etsy_varyasyon_adlari.json": "e4253fb0cb55db9650764839e21412585c766f7c988c1668e69dd6f5efa4a2ee",
     "data/pod/pod78_ids.csv": "457e9f0f6e988fa083ee7c6333dd70aab522c2280326ed6be24fe035ff6b46e4",
-    "data/pod/sahte_kusur.json": "b7fd13863f35c6c8e22c1cb8d3439fe7bf090c0545a1477a4b08ce4bae302c3d",
-    "data/pod/sahte_senaryo.json": "7ef8e59112e027ee94e0de008a780e465fea18e649d24a3411c4ff49d5996db4",
+    "data/pod/sahte_kusur.json": "d7f17ca29b2761bd51e5b303a653bf7de9494fc8c50453ecdd104b181cee2972",
+    "data/pod/sahte_senaryo.json": "49603f6bf9a322308e1637cf54bb15bc9d3cea41c2980fdab9bd86098010a824",
     "scripts/siparis_onizle/kapi_sinif.py": "63e9959ace0f72818d3c2dcd47c903d97d0a705da845624557fe27db008cf0cb",   # 6 Ara KARARLAR_20261206_93
     "scripts/rclone_kur.sh": "4a92a378a9223280011585eb7ef80d4d6eef560aa7121e287f123f232ed9441a",
     "scripts/siparis_onizle/halka_kapi.py": "a30a863950abe7abd7a8e57ec441025f4760770bf4b13750eed7be0c0c08ef48",
-    "scripts/siparis_onizle/halka_yama/TABAN_d2b414ee.sha256": "5e4af454107c779fcb7aea04cbd1443f9e8a1bda4d66a5c7d5938fb1feab4031",
-    "scripts/siparis_onizle/halka_yama/bindir.sh": "7ee74567cc31c6370a69f388950e7f6a466b08c7ce4071f09b27f98b9e5ba9de",
+    "scripts/siparis_onizle/halka_yama/TABAN_880bec9a.sha256": "222006fd77b155ff8e44322e2aaaf9892115595e461c36f6ef0d708cb7ca8412",
+    "scripts/siparis_onizle/halka_yama/bindir.sh": "9dc37393b81f80eff3cf1eb96e3826c54fc3a8fcf7c9b7fc3e7c0878b4c52db9",
     "scripts/siparis_onizle/halka_yama/halka_kodla.py": "4d5a27b4a98e549c95a3d8df2b14b25abd0d34847d9090630a26743544a7448f",
     "scripts/siparis_onizle/halka_yama/kapi_a.py": "9fc1933c1a2ef2ea03f879666d8e27e31b5f7bbd641550b9560a29e6ee3e9c68",
     "scripts/siparis_onizle/halka_yama/olcu.py": "b8d78534809cc9b2d34490c5d659366d773969fc358b650db024bc55bef5b935",
     "scripts/siparis_onizle/halka_yama/renk_uyum.py": "46cba6904e496f9321cd751a96b56e892a882bd37a0e28b7669489497a3a0145",
-    "scripts/siparis_onizle/halka_yama/siparis_kapi.py": "dfc23196456eb34f0496f4c5e7e5be2e0f33def3e776899b21d22413853206d8",
+    "scripts/siparis_onizle/halka_yama/siparis_kapi.py": "3daf993343ee3c0351c80776f90e68563e01ce2c0a71f563f12b281df40294ce",
     "scripts/siparis_onizle/halka_yama/siparis_uret.py": "fd669b5d928172baa46a27bd3440a76c4bf0c6e3d19ecbbf53df065ceea90cf3",
     "scripts/siparis_onizle/halka_yama/teslim_jpg.py": "d0beb35d7d540c5e399119431abc57553a870a6001cda422c2471163c037cde3",
     "scripts/siparis_onizle/kesit_olcum.py": "e90d693996a53a3309f14817e52dc3f1ed9fea26b2218b68bc1de6841f4abea4",
@@ -956,7 +956,7 @@ def main():
     t("H2 dondurma: siparis_v2 ailesinin cagirdigi betikler (kapanis) ONAYLI_BETIKLER ile birebir (yol + SHA256)", bo == ONAYLI_BETIKLER,
       f"eksik/fazla {sorted(set(bo) ^ set(ONAYLI_BETIKLER))} farkli {[k for k in bo if k in ONAYLI_BETIKLER and bo[k] != ONAYLI_BETIKLER[k]]}")
     t("H2 kapanis beklenen cekirdek betikleri iceriyor (rclone_kur, bindir + 7 yama + TABAN, kesit_olcum, halka_kapi, girdi, on denetim)",
-      {"scripts/rclone_kur.sh", "scripts/siparis_onizle/halka_yama/bindir.sh", "scripts/siparis_onizle/halka_yama/TABAN_d2b414ee.sha256",
+      {"scripts/rclone_kur.sh", "scripts/siparis_onizle/halka_yama/bindir.sh", "scripts/siparis_onizle/halka_yama/TABAN_880bec9a.sha256",
        "scripts/siparis_onizle/halka_yama/kapi_a.py", "scripts/siparis_onizle/kesit_olcum.py", "scripts/siparis_onizle/halka_kapi.py",
        "scripts/siparis_onizle/siparis_v2_girdi.py", "scripts/siparis_onizle/siparis_v2_on_denetim.py"} <= set(bo), sorted(bo))
     yz = {g: yasak_yazim(g) for g in bo if g in ONAYLI_BETIKLER}

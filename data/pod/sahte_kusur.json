@@ -524,11 +524,10 @@
    "hedef": "teslim",
    "sinir": false,
    "aciklama": "mesaj murekkebi yatay kaydirilir: murekkep merkezi 0.16 W (kesit esigi 0.15 W; kesit olcusu bant sinir kutusundan)",
-   "beklenen_fail": [],
-   "beklenen_ideal": [
+   "beklenen_fail": [
     "KESIT.kesit"
    ],
-   "bulgu": "YUKSEK: mesaj murekkebi 0.16 W (528 px) kaydi, kesit 0.05 olctu: mesaj merkezi bant sinir kutusundan (x-min / x-max, suzulmemis) hesaplanir (kesit_olcum.py:117-118, :278); ayni satirdaki mesaj disi altin pikseller (duzenekte x 88-102 ve 2868-2882, yildiz / leke) kutuyu belirler. Mesaj satirinda yildiz olan her sipariste kayma olcusu kor."
+   "bulgu_kapandi": "9 Ara 2026 saglik testi kesit duzeltmesi (mesaj merkezi yildiz kumesi suzgecli; esik 0.15 aynen): hat-o2 kosu 48357505179 tam-parca 2 K1'i KESIT.kesit FAIL olarak yakaladi. Eski bulgu: YUKSEK: mesaj murekkebi 0.16 W (528 px) kaydi, kesit 0.05 olctu: mesaj merkezi bant sinir kutusundan (x-min / x-max, suzulmemis) hesaplanir (kesit_olcum.py:117-118, :278); ayni satirdaki mesaj disi altin pikseller (duzenekte x 88-102 ve 2868-2882, yildiz / leke) kutuyu belirler. Mesaj satirinda yildiz olan her sipariste kayma olcusu kor."
   },
   "K2": {
    "kapi": "kesit",

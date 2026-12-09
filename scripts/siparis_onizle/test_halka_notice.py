@@ -2,7 +2,7 @@
 """O3 F testi (4 Ara 2026, plan K10): HALKA_KAPI_ATLA notice satirlari. Ag KAPALI; GERCEK adim metinleri yaml'dan, bash -e (siparis-giris
 'Repo degiskenleri') ve is akisinin kabuguyla, sahte ortam. Deger yalniz depo degiskeni (musteri verisi yok).
   1) siparis-giris yonlendir 'Repo degiskenleri': HALKA_KAPI_ATLA=${V_HALKA:-TANIMSIZ}; env V_HALKA = vars.HALKA_KAPI_ATLA.
-  2) siparis-yardimci siparis_v2 'Kapilar': set -uo pipefail'den hemen sonraki satir tek notice (motor ref d2b414ee + HALKA_KAPI_ATLA);
+  2) siparis-yardimci siparis_v2 'Kapilar': set -uo pipefail'den hemen sonraki satir tek notice (motor ref 880bec9a + HALKA_KAPI_ATLA);
      RENK bos FAIL'inde de basilir; env HALKA_KAPI_ATLA = vars.HALKA_KAPI_ATLA."""
 import os
 import socket
@@ -55,15 +55,15 @@ for deger, bek in ((None, "TANIMSIZ"), ("", "TANIMSIZ"), ("1", "1"), ("0", "0"))
 B = adim("siparis-yardimci.yml", "siparis_v2", "Kapilar")
 sat = B["run"].splitlines()
 kontrol("siparis-yardimci Kapilar: env HALKA_KAPI_ATLA = vars.HALKA_KAPI_ATLA", B["env"].get("HALKA_KAPI_ATLA") == "${{ vars.HALKA_KAPI_ATLA }}")
-kontrol("siparis-yardimci Kapilar: 1. satir 'set -uo pipefail', 2. satir notice (motor ref d2b414ee, HALKA_KAPI_ATLA=${HALKA_KAPI_ATLA:-TANIMSIZ})",
-        sat[0].strip() == "set -uo pipefail" and sat[1].strip().startswith('echo "::notice title=REPO DEGISKENLERI::motor ref d2b414ee HALKA_KAPI_ATLA=${HALKA_KAPI_ATLA:-TANIMSIZ}"'),
+kontrol("siparis-yardimci Kapilar: 1. satir 'set -uo pipefail', 2. satir notice (motor ref 880bec9a, HALKA_KAPI_ATLA=${HALKA_KAPI_ATLA:-TANIMSIZ})",
+        sat[0].strip() == "set -uo pipefail" and sat[1].strip().startswith('echo "::notice title=REPO DEGISKENLERI::motor ref 880bec9a HALKA_KAPI_ATLA=${HALKA_KAPI_ATLA:-TANIMSIZ}"'),
         sat[:2])
 kontrol("siparis-yardimci Kapilar: notice tek (adimda bir kez)", sum("HALKA_KAPI_ATLA=${HALKA_KAPI_ATLA" in s for s in sat) == 1)
 for deger, bek in ((None, "TANIMSIZ"), ("", "TANIMSIZ"), ("1", "1")):
     rc, out = kos(B["run"], {} if deger is None else {"HALKA_KAPI_ATLA": deger}, kabuk=("bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c"))
     ns = [s for s in out.splitlines() if s.startswith("::notice title=REPO DEGISKENLERI::")]
     kontrol(f"siparis-yardimci notice: HALKA_KAPI_ATLA={deger!r} -> {bek}; RENK bos FAIL'inde de ilk satir notice (cikis != 0)",
-            rc != 0 and len(ns) == 1 and ns[0].endswith(f"motor ref d2b414ee HALKA_KAPI_ATLA={bek}") and out.splitlines()[0] == ns[0]
+            rc != 0 and len(ns) == 1 and ns[0].endswith(f"motor ref 880bec9a HALKA_KAPI_ATLA={bek}") and out.splitlines()[0] == ns[0]
             and "::error::RENK bos" in out, out[-300:])
 print("halka notice testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)
