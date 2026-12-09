@@ -1,14 +1,18 @@
 """& kapisi (siparis_kapi f) siluet olcumu testi (9 Ara 2026 saglik testi; Merkez karari: siluet beklenen altin dokusuna (AMP_YUZEY) gore,
-esik 0.90 AYNEN, olcum bolgesi AYNEN, tum zeminler). Ag kapali. GERCEK kod: motor 0176da28 amp_siluet.py + AMP_ALFA / AMP_YUZEY (git'ten; CI
+esik 0.90 AYNEN, olcum bolgesi AYNEN, tum zeminler). Ag kapali. GERCEK kod: motor ed3c7dfe amp_siluet.py + AMP_ALFA / AMP_YUZEY (git'ten; CI
 fetch eder). GERCEK veri: testdata_amp/*.npz = uretimdeki & kesiti (siparis-giris tani kosulari 48381256983 PW uzun mesaj 8x10, 48381277300 PW kisa
 mesaj 11x14, 48381291166 DB uzun mesaj 8x10; Pc = kapinin olctugu kutu, a8 = beklenen maske, cevre = kutu + 40 px).
   Bilinen PASS : 3 gercek temiz &: IoU >= 0.90, yol 'doku'. Hatanin kaniti: eski formul (8 Eki) PW uzun mesajda < 0.90.
   Bilinen FAIL : her gercek & uzerinde 9 kusur (2-3 px kayma, 1-2 px kalinlasma, %15 kirik, olcek 0.95 / 1.05, 3 derece donme): IoU < 0.90
                  (27 durum). Sentetik: beyaz ve 5 koyu zeminde kalin / kirik & FAIL, temiz & PASS. & silinmis (katalog kusuru) FAIL.
-  Acik risk    : PW'de 1 px incelme PASS kalir (eski formul de PASS veriyordu); raporlanir, test edilmez.
+  Renk sapmasi : (10 Ara, #108 inceleme bulgu 1) her gercek & uzerinde kenar 2 / 3 px halka gri, siyah, beyaz, gumus, koyu gri,
+                 doymasiz: IoU < 0.90 (36 durum). DIK = 0.22 olcumu: saglik_20261209/amp2/dik_olc.py.
+  Mutasyon     : (bulgu 3) davranis testleri: ok kosulu (olculemeyen piksel siluete girmez), a > PAY isareti (zit yon girmez),
+                 AYRIM (|G - zemin|^2 < 0.02 doku olculemedi), zemin ortancasi yalniz 7 px disindan, PAY 0.5 (a = 0.6 girer, 0.4 girmez).
+  Acik risk    : PW'de 1 px incelme PASS kalir (eski formul de PASS veriyordu); kenardan 1 px silme BILGI olarak yazilir (bulgu 4).
   Fail-closed  : maske ici yok / & zeminle ayni renk / zemin pikseli yok -> bos siluet (IoU 0, FAIL).
   Kod bagi     : motor siparis_kapi.py ve halka_yama/siparis_kapi.py f blogu AYNI metin; amp_siluet.siluet(fv, m, Gs, As); esik 0.90 aynen.
-Kullanim: python test_amp_siluet.py   (git: 0176da28 nesnesi gerekir)"""
+Kullanim: python test_amp_siluet.py   (git: ed3c7dfe nesnesi gerekir)"""
 import hashlib
 import io
 import socket
@@ -27,7 +31,7 @@ def _ag_yok(*a, **k):
 
 
 socket.socket.connect = _ag_yok; socket.create_connection = _ag_yok
-KOK = Path(__file__).resolve().parents[2]; REF = "0176da287c5a57df77dc51b0ea2e56bfcd1bd881"
+KOK = Path(__file__).resolve().parents[2]; REF = "ed3c7dfe795223847943ae089b51ce9d199b6575"
 VERI = Path(__file__).resolve().parent / "testdata_amp"
 HATA = []
 
@@ -103,6 +107,56 @@ for d in dosyalar:
         kontrol(f"bilinen FAIL gercek {d.stem} {ad}: IoU {io_:.3f} < 0.90", io_ < 0.90, f"{io_:.3f} {yol}")
 
 
+# 2b) Kenar renk sapmasi (bulgu 1) ve kenardan 1 px silme (bulgu 4, BILGI)
+HALKA = {"gri": (128, 128, 128), "siyah": (0, 0, 0), "beyaz": (255, 255, 255), "gumus": (192, 192, 200), "koyu gri": (70, 70, 70)}
+for d in dosyalar:
+    z = np.load(d); m = z["a8"] > 127; P = z["Pc"].astype(np.float32)
+    dt = cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5)
+    for n in (2, 3):
+        band = m & (dt <= n)
+        for ad, c in list(HALKA.items()) + [("doymasiz", None)]:
+            Q = P.copy(); Q[band] = np.repeat(Q[band].mean(1, keepdims=True), 3, 1) if c is None else c
+            io_, yol = olc(Q / 255, m)
+            kontrol(f"bilinen FAIL gercek {d.stem} kenar {n} px {ad}: IoU {io_:.3f} < 0.90", io_ < 0.90, f"{io_:.3f} {yol}")
+    bg = np.median(z["cevre"][:20, :20].reshape(-1, 3).astype(np.float32), 0)
+    Q = P.copy(); Q[m & (dt <= 1)] = bg; io_, _ = olc(Q / 255, m)
+    print(f"BILGI {d.stem} kenardan 1 px silme (zemin rengi): IoU {io_:.3f} ({'PASS' if io_ >= 0.90 else 'FAIL'}; acik risk, test edilmez)")
+
+
+# 2c) Mutasyon yakalayan davranis testleri (bulgu 3): duz renk sentetik kutu
+def kutu(bg, g, hw=(80, 120), ic=(20, 60, 30, 90)):
+    fv = np.ones(hw + (3,), np.float32) * np.array(bg, np.float32); m = np.zeros(hw, bool)
+    m[ic[0]:ic[1], ic[2]:ic[3]] = True; fv[m] = g
+    Gs = np.ones(hw + (3,), np.float32) * np.array(g, np.float32); As = m.astype(np.float32)
+    return fv, m, Gs, As
+
+
+ALTIN = (0.80, 0.65, 0.30)
+fv, m, Gs, As = kutu((0.5, 0.5, 0.5), ALTIN); sil, yol = AS.siluet(fv, m, Gs, As)
+kontrol("davranis: duz altin & gri zeminde IoU 1, yol doku", yol == "doku" and iou(sil, m) > 0.99, f"{iou(sil, m):.3f} {yol}")
+SOLUK = (0.65, 0.60, 0.40)                                              # |G - zemin| 0.206: ters yondeki piksel DIK'e takilmaz
+fvs, ms, Gss, Ass = kutu((0.5, 0.5, 0.5), SOLUK); fvs[30:40, 40:50] = 0.5 - (np.array(SOLUK) - 0.5)   # a = -1, dik uzaklik 0.206 < DIK
+sil, _ = AS.siluet(fvs, ms, Gss, Ass)
+kontrol("davranis (a > PAY isareti): zemine gore altinin TERSI yondeki piksel siluete girmez", not sil[30:40, 40:50].any())
+for a_, beklenen in ((0.6, True), (0.4, False)):
+    fv2 = fv.copy(); fv2[30:40, 40:50] = 0.5 + a_ * (np.array(ALTIN) - 0.5); sil, _ = AS.siluet(fv2, m, Gs, As)
+    kontrol(f"davranis (PAY 0.5): a = {a_} karisim pikseli {'girer' if beklenen else 'girmez'}",
+            bool(sil[30:40, 40:50].all()) if beklenen else not sil[30:40, 40:50].any())
+Gs2 = Gs.copy(); yakin = np.array((0.6, 0.5, 0.5), np.float32); Gs2[20:40, 30:90] = yakin   # |G - zemin|^2 = 0.01 < AYRIM (m'nin yarisi)
+fv2 = fv.copy(); fv2[20:40, 30:90] = (0.7, 0.5, 0.5); sil, yol = AS.siluet(fv2, m, Gs2, As)  # a = 2, dik 0: yalniz ok kosulu dislar
+kontrol("davranis (ok kosulu): dokunun zeminden ayrilmadigi bolge (|G - zemin|^2 0.01) siluete girmez", yol == "doku" and not sil[20:40, 30:90].any(), yol)
+sil, yol = AS.siluet(fv, m, np.ones_like(Gs) * np.array((0.55, 0.55, 0.55), np.float32), As)
+kontrol("davranis (AYRIM 0.02): |G - zemin|^2 0.0075 her yerde -> olculemedi, bos siluet", yol == "olculemedi" and not sil.any(), yol)
+fv, m, Gs, As = kutu((0.5, 0.5, 0.5), ALTIN, hw=(60, 100), ic=(10, 50, 10, 90))   # & kutunun %53'u: tum kutu ortancasi altin olur
+sil, yol = AS.siluet(fv, m, Gs, As)
+kontrol("davranis (zemin ortancasi yalniz & disindan): & kutunun yarisindan buyukken yol doku, IoU 1", yol == "doku" and iou(sil, m) > 0.99,
+        f"{iou(sil, m):.3f} {yol}")
+fv, m, Gs, As = kutu((0.5, 0.5, 0.5), ALTIN, hw=(60, 100), ic=(10, 50, 10, 90))     # & cevresinde 2-7 px altin rengi hale (1632 px), disinda 3 px zemin (924 px)
+hal = (cv2.dilate(m.astype(np.uint8), np.ones((15, 15), np.uint8)) > 0) & ~(cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0)
+fv[hal] = ALTIN; sil, yol = AS.siluet(fv, m, Gs, As)
+kontrol("davranis (dis bolge 15 px): & cevresindeki 7 px hale zemin ortancasina girmez (yol doku)", yol == "doku", yol)
+
+
 # 3) Sentetik: uretim gibi cizim (alfa + yuzey, INTER_AREA, JPEG 4:4:4), beyaz + koyu zeminler
 def ciz(olcek, bg, bozma=None, jpeg=95, pay=40, golge=0.0):
     h, w = int(round(AA.shape[0] * olcek)), int(round(AA.shape[1] * olcek))
@@ -158,7 +212,7 @@ def f_blogu(src):
 
 
 fm, fy = f_blogu(MOTOR_KAPI), f_blogu(YAMA_KAPI)
-kontrol("motor 0176da28 ve halka_yama siparis_kapi f blogu AYNI metin", fm == fy)
+kontrol("motor ed3c7dfe ve halka_yama siparis_kapi f blogu AYNI metin", fm == fy)
 kontrol("f blogu amp_siluet.siluet(fv, m, Gs, As) cagirir", "sil, sil_yol = amp_siluet.siluet(fv, m, Gs, As)" in fm)
 kontrol("f blogu Gs / As testtekiyle ayni", "As = cv2.resize(AA, (w, h), interpolation=cv2.INTER_AREA); Gs = cv2.resize(G_ * AA[..., None], (w, h), "
         "interpolation=cv2.INTER_AREA) / np.maximum(As, 1e-4)[..., None]" in fm)
@@ -167,9 +221,12 @@ kontrol("f blogu esik AYNEN: io >= 0.90 ve leke / dE00 kosullari degismedi",
 kontrol("f blogu IoU formulu testtekiyle ayni", "io = float((sil & m).sum() / max((sil | m).sum(), 1))" in fm)
 kontrol("f blogu eski formulu kullanmaz (eski_siluet cagrisi yok)", "eski_siluet" not in fm and "sari = fv" not in fm)
 kontrol("amp_siluet PAY 0.5 (eski formuldeki etkin %50)", AS.PAY == 0.5)
-taban = (KOK / "scripts/siparis_onizle/halka_yama/TABAN_0176da28.sha256").read_text(encoding="utf-8")
-kontrol("TABAN_0176da28 siparis_kapi.py SHA = motor 0176da28 siparis_kapi.py",
+kontrol("amp_siluet DIK 0.22 (10 Ara olcumu)", AS.DIK == 0.22)
+taban = (KOK / "scripts/siparis_onizle/halka_yama/TABAN_ed3c7dfe.sha256").read_text(encoding="utf-8")
+kontrol("TABAN_ed3c7dfe siparis_kapi.py SHA = motor ed3c7dfe siparis_kapi.py",
         f"{hashlib.sha256(MOTOR_KAPI.encode('utf-8')).hexdigest()}  siparis_kapi.py" in taban)
+kontrol("TABAN_ed3c7dfe amp_siluet.py SHA = motor ed3c7dfe amp_siluet.py (bulgu 5)",
+        f"{hashlib.sha256(git_bayt('motor_gpt/amp_siluet.py')).hexdigest()}  amp_siluet.py" in taban)
 
 print(f"\n{'FAIL' if HATA else 'PASS'}: {len(HATA)} FAIL")
 sys.exit(1 if HATA else 0)

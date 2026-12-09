@@ -17,7 +17,7 @@ jobs:
       - name: Kurulum (siparis-onizle-test ile ayni surumler)
         run: |
           set -euo pipefail
-          git fetch -q --depth=1 origin d2b414ee270ec029bd5abcef4a6535414ae7d1e1 0176da287c5a57df77dc51b0ea2e56bfcd1bd881   # test_siparis_v2_pw motor_gpt/olcu.py okur (ai-beyan-test ile ayni)
+          git fetch -q --depth=1 origin d2b414ee270ec029bd5abcef4a6535414ae7d1e1 ed3c7dfe795223847943ae089b51ce9d199b6575   # test_siparis_v2_pw motor_gpt/olcu.py okur (ai-beyan-test ile ayni)
           python3 -m venv /tmp/v
           /tmp/v/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 pyyaml==6.0.2 requests==2.34.2
       - name: O3 testleri (her biri tek basina, cikis kodu ayri)

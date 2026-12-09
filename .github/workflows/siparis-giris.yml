@@ -56,7 +56,7 @@ on:
 permissions:
   contents: read
 env:
-  GPT_REF: ${{ vars.SIPARIS_GPT_REF || '0176da287c5a57df77dc51b0ea2e56bfcd1bd881' }}   # 9 Ara: 0176da28 = d2b414ee + amp_siluet (& kapisi siluet beklenen altin dokusuna gore, Merkez 9 Ara; Karar 1a dali 880bec9a KULLANILMAZ). 26 Eki B: 243c9a4 + yalniz olcu.py 5x7 (OLCU 1500x2100, AILE A). 6da763aa (dikis kapisi kirpik ortalama) GERI ALINDI: inceleme, satirlarin bir kisminda kalan buyuk dikisi gizledigini olctu (MB 5x7 yildizli zeminde kapi i yanlis FAIL verebilir; guvenli yon).; 22 Eki A3 kiyasi FAIL (39850555034): temiz 66ef5e04'e gecis geri alindi
+  GPT_REF: ${{ vars.SIPARIS_GPT_REF || 'ed3c7dfe795223847943ae089b51ce9d199b6575' }}   # 9-10 Ara: ed3c7dfe = d2b414ee + amp_siluet (& kapisi siluet beklenen altin dokusuna gore + 10 Ara renk sapmasi kosulu dik < 0.22, Merkez 9 Ara; Karar 1a dali 880bec9a KULLANILMAZ). 26 Eki B: 243c9a4 + yalniz olcu.py 5x7 (OLCU 1500x2100, AILE A). 6da763aa (dikis kapisi kirpik ortalama) GERI ALINDI: inceleme, satirlarin bir kisminda kalan buyuk dikisi gizledigini olctu (MB 5x7 yildizli zeminde kapi i yanlis FAIL verebilir; guvenli yon).; 22 Eki A3 kiyasi FAIL (39850555034): temiz 66ef5e04'e gecis geri alindi
   ESKI_RENK_REF: ${{ vars.ESKI_RENK_REF || 'b8c8c4b17478fd956167577fa69913d06b9eb955' }}
   WP_REF: ${{ vars.SIPARIS_WP_REF || '360cbef947994c7d4b3c9ae95275f778a18af716' }}
 jobs:
@@ -275,7 +275,7 @@ jobs:
           wait
           ls -la /tmp/k /tmp/k/ek /tmp/ref
           ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
-          # 19 Kas (Serdar ~02:38 + karar 1, 10:14-10:31): MB halka duzeltmesi KALICI (taban 0176da28 degilse DUR). BASKI: tum MB olculeri
+          # 19 Kas (Serdar ~02:38 + karar 1, 10:14-10:31): MB halka duzeltmesi KALICI (taban ed3c7dfe degilse DUR). BASKI: tum MB olculeri
           # (q100 dosya en buyuk 24x36 90 MB < Printful 100 MB; gate g baskida 100 MB). DIJITAL (Etsy 20 MB): yalniz 20 MB'a sigan olculer
           # (olcum q100: 5x7 4.2, 8x10 9.3, A4 11.2, 11x14 17.8 MB); digerleri bugunku yolda (q97, halka riski raporda).
           # 19 Kas aksam (Serdar KARARLAR_20261119_25, secenek a): 2:3 ailesi (12x18 16x24 20x30 24x36) baskida da ACIK, tavan 0.10 aynen;

@@ -49,7 +49,7 @@ jobs:
           python3 scripts/guvenlik/test_kupa_orchard_maske.py   # 5 Ara (KARARLAR_20261205_77 madde 5): kupa-orchard78 isim / mesaj env'de yok, maske
   siparis-onizle-parca:
     # 19 Kas (GOREV HALKA_KALICI_2 E, inceleme G ORTA 8): Midnight Blue halka duzeltmesi + halka kapisi + siparis yardimcisi testleri. Motor
-    # surumleri (siparis-giris yeni isi ile ayni). test_halka_yama 0176da28 motor_gpt'yi okur (main gecmisinde yok: SHA ile cekilir). Ag YOK.
+    # surumleri (siparis-giris yeni isi ile ayni). test_halka_yama ed3c7dfe motor_gpt'yi okur (main gecmisinde yok: SHA ile cekilir). Ag YOK.
     # 6 Ara (KARARLAR_20261206_123): 15 test dosyasi 3 isa bolundu (ayni testler, ayni surumler); kapsam: siparis-onizle-test.
     name: siparis-onizle-parca (${{ matrix.ad }})
     runs-on: ubuntu-24.04
@@ -63,10 +63,10 @@ jobs:
           - { ad: halka, testler: "scripts/siparis_onizle/test_halka_yama.py scripts/siparis_onizle/test_halka_kapi.py scripts/siparis_onizle/test_kesit_olcum.py scripts/siparis_onizle/test_halka_23_akis.py scripts/siparis_onizle/test_amp_siluet.py" }
     steps:
       - uses: actions/checkout@v4
-      - name: d2b414ee + 0176da28 (motor tabani) + kurulum
+      - name: d2b414ee + ed3c7dfe (motor tabani) + kurulum
         run: |
           set -euo pipefail
-          git fetch -q --depth=1 origin d2b414ee270ec029bd5abcef4a6535414ae7d1e1 0176da287c5a57df77dc51b0ea2e56bfcd1bd881
+          git fetch -q --depth=1 origin d2b414ee270ec029bd5abcef4a6535414ae7d1e1 ed3c7dfe795223847943ae089b51ce9d199b6575
           python3 -m venv /tmp/v                                         # alt surecler -I ile kosar: kullanici site-packages gorulmez, venv gorulur
           /tmp/v/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 pyyaml==6.0.2
       - name: siparis_onizle testleri (her biri tek basina, cikis kodu ayri)
