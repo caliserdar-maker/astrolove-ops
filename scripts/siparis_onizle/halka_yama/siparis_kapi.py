@@ -210,6 +210,7 @@ if os.environ.get('HALKA_DUZELT') == '1':                              # 2 Ara I
 # f) & kapisi (8 Eki 2026): her & icin son goruntudeki altin silueti / beklenen & alfasi IoU >= 0.90; leke (ChatGPT & yuzeyine gore,
 #    ortalama kaydirma cikarildiktan sonra |L farki| > 6 kume <= 0.5*kalinlik^2); dE00 (ana ile) <= 1
 if '&' in s['tagline']:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import amp_siluet   # 9 Ara 2026 & siluet olcumu (beklenen altin dokusu)
     f = dict(beklenen=s['tagline'].count('&'), ampler=[])
     kon = (s.get('amp') or {}).get('konum') or []
     G_ = np.asarray(Image.open(B + 'amp/AMP_YUZEY.png').convert('RGB')).astype(np.float32) / 255
@@ -217,10 +218,10 @@ if '&' in s['tagline']:
     for (x, y, h, w) in kon:
         a8 = A8b if A8b.shape == (h, w) else cv2.resize(A8b, (w, h))
         Pc = P[y:y + h, x:x + w].astype(np.float32)
-        fv = Pc / 255; V = fv.max(2); sari = fv[..., 0] - fv[..., 2]
-        sil = (np.clip((V - 0.30) / 0.20, 0, 1) * np.clip((sari + 0.05) / 0.15, 0, 1)) > 0.5
-        m = a8 > 127; io = float((sil & m).sum() / max((sil | m).sum(), 1))
+        fv = Pc / 255; m = a8 > 127
         As = cv2.resize(AA, (w, h), interpolation=cv2.INTER_AREA); Gs = cv2.resize(G_ * AA[..., None], (w, h), interpolation=cv2.INTER_AREA) / np.maximum(As, 1e-4)[..., None]
+        sil, sil_yol = amp_siluet.siluet(fv, m, Gs, As)             # 9 Ara 2026: her piksel beklenen altin dokusuna gore (tum zeminler; esik 0.90 aynen)
+        io = float((sil & m).sum() / max((sil | m).sum(), 1))
         Lk = cv2.cvtColor(np.clip(Gs, 0, 1).astype(np.float32), cv2.COLOR_RGB2Lab)[..., 0]; Lp = cv2.cvtColor(fv.astype(np.float32), cv2.COLOR_RGB2Lab)[..., 0]
         icm = cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5) > 3; r_ = Lp - Lk; r_ -= np.median(r_[icm])
         kal = float(np.median(cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5)[m])) * 2
@@ -229,6 +230,7 @@ if '&' in s['tagline']:
         de = round(de00(La, np.median(cv2.cvtColor(fv.astype(np.float32), cv2.COLOR_RGB2Lab)[ic2], 0)), 2)
         f['ampler'].append(dict(konum=[x, y], iou=round(io, 3), leke_kume=kume, leke_esik=int(0.5 * kal * kal), dE00=de,
                                 PASS=bool(io >= 0.90 and kume <= int(0.5 * kal * kal) and de <= 1.0)))
+        f['ampler'][-1]['siluet'] = sil_yol                            # 'doku' | 'olculemedi' (olculemedi: bos siluet, IoU 0, FAIL)
     f['PASS'] = bool(len(f['ampler']) == f['beklenen'] and all(q['PASS'] for q in f['ampler']))
     sonuc['f'] = f
 # e) dikis: ana kutusu kenarlarinda (yalniz sembolun OLMADIGI zemin pikselleri) kenar adimi komsu adimla ayni olmali
