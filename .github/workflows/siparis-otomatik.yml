@@ -158,6 +158,7 @@ jobs:
             scripts/siparis_onizle/siparis_v2_on_denetim.py
             scripts/siparis_onizle/kesit_olcum.py
             data/pod/pod78_ids.csv
+            data/pod/dijital78_ids.csv
             data/pod/sahte_senaryo.json
             data/pod/sahte_kusur.json
       - uses: actions/checkout@v4                                     # glif kapisi: motorun yazi tipleri (d2b414ee; kisisel-v1 ile bayt ayni, KARARLAR_77 madde 3)
