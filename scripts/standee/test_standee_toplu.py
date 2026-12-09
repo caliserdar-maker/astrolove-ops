@@ -27,5 +27,38 @@ cubuk = np.zeros((200, 200), np.uint8); cubuk[10:190, 90:110] = 255; cubuk[90:11
 dm, cm = T.maske(Image.fromarray(daire)), T.maske(Image.fromarray(cubuk))
 k('G1/G2 PASS: ayni maske IoU 1', T.iou(dm, dm) == 1.0)
 k('G1/G2 FAIL: farkli sekil IoU dusuk', T.iou(dm, cm) < 0.5)
+hale = np.array(sem.convert('RGBA')); hale[0, :, 3] = 20     # gorunur hale: eski 40 esiginden gecerdi
+k('G4 FAIL: kenarda alfa 20 hale', T.kenar_alfa(Image.fromarray(hale)) > T.KENAR_ESIK)
+hale2 = np.array(sem.convert('RGBA')); hale2[0, :, 3] = 12
+k('G4 PASS: olculen en buyuk 12 gecer', T.kenar_alfa(Image.fromarray(hale2)) <= T.KENAR_ESIK)
+import json, tempfile
+bil = json.load(open(os.path.join(V, 'KATMAN_BILGI.json')))
+kat = {x: Image.open(os.path.join(V, f'KATMAN_{x}.png')).convert('RGBA') for x in K.PARCALAR}
+tuval = Image.new('RGB', (2000, 3000), (8, 12, 40))
+for x, im in kat.items():
+    tuval.paste(im.convert('RGB'), tuple(bil[x]['ofset']), Image.fromarray((np.array(im)[..., 3] > 0).astype(np.uint8) * 255))
+yol = os.path.join(tempfile.mkdtemp(), 'poster.png'); tuval.save(yol)
+k('G3b PASS: katman = posterdeki altin', max(T.poster_de(kat, bil, yol).values()) <= T.G3B_PAY)
+boyali = dict(kat); b = np.array(kat['sembol']); b[..., 0] = np.clip(b[..., 0].astype(int) - 40, 0, 255); boyali['sembol'] = Image.fromarray(b)
+k('G3b FAIL: standee altini posterden farkli', max(T.poster_de(boyali, bil, yol).values()) > T.G3B_PAY)
+# kapilar() gercek fonksiyonu: bilinen PASS + her kapi icin bilinen FAIL (sentetik burc/sembol maskeleri)
+def sekil(n):
+    m = np.zeros((128, 128), bool); yy, xx = np.mgrid[0:128, 0:128]
+    return {0: (xx - 64) ** 2 + (yy - 64) ** 2 < 40 ** 2, 1: (abs(xx - 64) < 10) | (abs(yy - 64) < 10), 2: (xx + yy) % 40 < 12, 3: xx < 30}[n]
+TUM = ['AA_BB', 'CC_DD']
+ana = {'AA_BB': sekil(0), 'CC_DD': sekil(1)}
+tpl = {'AA': sekil(2), 'BB': sekil(3), 'CC': sekil(0), 'DD': sekil(1)}
+sab = lambda b, haric: tpl[b]
+es2 = dict(de_esik=3.0, g3b_esik=1.0)
+iyi = dict(sembol=sekil(0), burc_a=sekil(2), burc_b=sekil(3))
+olc = lambda **u: dict(dict(g3={'x': 0.5}, g3b={'x': 0.0}, g4={'x': 9}), **u)
+def kapi_(m=iyi, o=None):
+    return T.kapilar('AA_BB', m, o or olc(), ana, TUM, sab, sorted(tpl), es2)
+k('kapilar PASS: dogru sembol/burc/olcum', kapi_()['sonuc'] == 'PASS')
+k('kapilar G1 FAIL: yanlis cift sembolu', kapi_(dict(iyi, sembol=sekil(1)))['kapi']['G1'] is False)
+k('kapilar G2 FAIL: burclar yer degistirmis', kapi_(dict(iyi, burc_a=sekil(3), burc_b=sekil(2)))['kapi']['G2'] is False)
+k('kapilar G3 FAIL: cift ici altin farki', kapi_(o=olc(g3={'x': 5.0}))['kapi']['G3'] is False)
+k('kapilar G3b FAIL: kaynak posterden fark', kapi_(o=olc(g3b={'x': 2.0}))['kapi']['G3b'] is False)
+k('kapilar G4 FAIL: kenar alfa 16', kapi_(o=olc(g4={'x': 16}))['sonuc'] == 'FAIL')
 k('cift listesi 78 ve tekil', len(T.ciftler()) == 78 and len(set(T.ciftler())) == 78)
 print(f'\n{sum(s)}/{len(s)} PASS'); sys.exit(0 if all(s) else 1)

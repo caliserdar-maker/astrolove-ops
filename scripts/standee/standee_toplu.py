@@ -2,8 +2,9 @@
 """78 cift standee katmani toplu uretim + kapilar + temas sayfasi + manifest (Merkez 9 Ara, secenek A).
 Kapilar (cift basina): G1 sembol dogru cift (onayli ana sembol alfasi motor_gpt/girdi78/ana/<burc1>_<burc2>_alfa.png ile alfa IoU: kendi cifti 78 icinde en yuksek),
 G2 burc dogru burc (kucuk burc alfasi, ayni burcun diger ciftlerdeki ortanca sablonuna en yakin), G3 altin tutarliligi (ayni ciftin dort katmaninin Lab ortancasi sembolle dE2000 <= DE_ESIK; esik pilot katmanlar arasi en buyuk
-farktan turetilir; posterler arasi ton farki onayli posterlerin kendi tonu oldugundan yalniz bilgi olarak yazilir), G4 kenar alfa
-(kirpma cercevesinin dis halkasinda alfa <= 40, golgesiz.py gorunurluk esigi).
+farktan turetilir; posterler arasi ton farki onayli posterlerin kendi tonu oldugundan yalniz bilgi olarak yazilir), G3b altin = AYNI
+ciftin onayli posteri (gorunur piksellerin Lab ortancasi dE00 <= pilot katman-pilot poster farki + pay), G4 kenar alfa
+(kirpma cercevesinin dis halkasinda alfa <= 15; olcum: 18 cift en buyuk 12, pilot 9).
 Pilot kapisi P0: CANCER_LIBRA ciktisi onayli pilot katmanla (--pilot) piksel karsilastirmasi (maks fark <= P0_ESIK).
 Kullanim: standee_toplu.py --posterler DIR --ana DIR --pilot DIR --out DIR [--yalniz-pilot]"""
 import argparse, csv, hashlib, json, os, sys
@@ -17,7 +18,8 @@ import standee_katman as K
 
 KOK = K.KOK
 P0_ESIK = 4          # JPEG cozucu surum farki icin; yerel olcum 0 (9 Ara), ayni surumlerle beklenen 0
-KENAR_ESIK = 40         # golgesiz.py'nin gorunur piksel esigi (a > 40): kirpma kenarinda gorunur piksel olmamali
+KENAR_ESIK = 15         # olcum (9 Ara, yerel): 18 ciftte kenar alfa en buyuk 12, onayli pilot 9; kucuk pay (Merkez 9 Ara)
+G3B_PAY = 1.0           # G3b esigi = onayli pilot (pilot katman - pilot poster) en buyuk dE00 + pay; olcum 9 Ara: pilot 0.0, 18 cift 0.0
 PILOT = 'CANCER_LIBRA'
 BEKLENEN = 78
 
@@ -73,6 +75,16 @@ def de00(a, b):
     return float(((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH)) ** .5)
 
 
+def poster_de(katman, bilgi, poster):
+    """G3b: katmanin gorunur pikselleri ile AYNI ciftin onayli posterindeki ayni piksellerin Lab ortancasi dE00 (katman basina)."""
+    P = Image.open(poster).convert('RGB'); out = {}
+    for ad, im in katman.items():
+        x, y = bilgi[ad]['ofset']
+        c = np.array(P.crop((x, y, x + im.width, y + im.height)).convert('RGBA')); c[..., 3] = np.array(im.convert('RGBA'))[..., 3]
+        out[ad] = round(de00(lab_ortanca(im), lab_ortanca(Image.fromarray(c))), 2)
+    return out
+
+
 def kenar_alfa(im):
     a = np.array(im.convert('RGBA'))[..., 3]
     return int(max(a[0].max(), a[-1].max(), a[:, 0].max(), a[:, -1].max()))
@@ -96,21 +108,44 @@ def pilot_esikleri(pilot_dir):
                 pilot_kenar={ad: kenar_alfa(im) for ad, im in ims.items()})
 
 
-def temas(ciftler_, out, yol, hucre=240, sutun=13):
-    sat = (len(ciftler_) + sutun - 1) // sutun
-    S = Image.new('RGB', (sutun * hucre, sat * (hucre * 3 // 2 + 22)), (8, 12, 40))
+def kapilar(c, maskeler, olcum, ana, tum, sablon, burclar, es):
+    """Bir ciftin kapi karari: G1 sembol kimligi, G2 kucuk burc kimligi, G3 cift ici altin, G3b kaynak poster, G4 kenar alfa."""
+    sk = {k: iou(maskeler['sembol'], ana[k]) for k in tum}
+    en = max(sk, key=sk.get)
+    r = dict(g1=dict(kendi=round(sk[c], 3), en_iyi=en, en_iyi_iou=round(sk[en], 3)), g2={})
+    for ad, burc in zip(('burc_a', 'burc_b'), c.split('_')):
+        sc = {s: iou(maskeler[ad], sablon(s, c)) for s in burclar if sablon(s, c) is not None}
+        e = max(sc, key=sc.get)
+        r['g2'][ad] = dict(beklenen=burc, bulunan=e, iou=round(sc[e], 3))
+    kapi = dict(G1=en == c,
+                G2=all(v['bulunan'] == v['beklenen'] for v in r['g2'].values()),
+                G3=all(v <= es['de_esik'] for v in olcum['g3'].values()),
+                G3b=all(v <= es['g3b_esik'] for v in olcum['g3b'].values()),
+                G4=all(v <= KENAR_ESIK for v in olcum['g4'].values()))
+    r['kapi'] = kapi; r['sonuc'] = 'PASS' if all(kapi.values()) else 'FAIL'
+    return r
+
+
+def temas(ciftler_, out, yol, posterler=None, sonuc=None, hucre=240, sutun=6):
+    """Her cift icin yan yana iki kucuk kare: sol kaynak poster (ust kisim), sag katmanlardan kurulan standee goruntusu."""
+    kh = hucre * 11 // 10                                 # 2000x2200 kirpma: kucuk burc isaretleri de gorunsun
+    w, h = hucre * 2 + 12, kh + 28
+    S = Image.new('RGB', (sutun * w, ((len(ciftler_) + sutun - 1) // sutun) * h), (255, 255, 255))
     d = ImageDraw.Draw(S)
     for i, c in enumerate(ciftler_):
-        cx, cy = (i % sutun) * hucre, (i // sutun) * (hucre * 3 // 2 + 22)
+        cx, cy = (i % sutun) * w, (i // sutun) * h
         p = os.path.join(out, c)
+        if posterler and os.path.exists(os.path.join(posterler, f'{c}.jpg')):
+            S.paste(Image.open(os.path.join(posterler, f'{c}.jpg')).convert('RGB').crop((0, 0, 2000, 2200)).resize((hucre, kh), Image.LANCZOS), (cx, cy))
         if os.path.exists(os.path.join(p, 'KATMAN_BILGI.json')):
             bil = json.load(open(os.path.join(p, 'KATMAN_BILGI.json')))
             tuval = Image.new('RGBA', (2000, 3000), (8, 12, 40, 255))
             for ad in ('halka', 'sembol', 'burc_a', 'burc_b'):
                 tuval.alpha_composite(Image.open(os.path.join(p, f'KATMAN_{ad}.png')).convert('RGBA'), tuple(bil[ad]['ofset']))
-            S.paste(tuval.resize((hucre, hucre * 3 // 2), Image.LANCZOS).convert('RGB'), (cx, cy))
-        d.text((cx + 4, cy + hucre * 3 // 2 + 6), c, fill=(255, 255, 255))
-    S.save(yol, quality=88)
+            S.paste(tuval.crop((0, 0, 2000, 2200)).resize((hucre, kh), Image.LANCZOS).convert('RGB'), (cx + hucre + 4, cy))
+        durum = (sonuc or {}).get(c, {}).get('sonuc', '?')
+        d.text((cx + 4, cy + kh + 8), f'{c}  {durum}', fill=(0, 0, 0) if durum == 'PASS' else (200, 0, 0))
+    S.save(yol, quality=90)
 
 
 def main():
@@ -128,8 +163,16 @@ def main():
     # P0: pilot cift toplu yoldan, onayli katmanla piksel karsilastirmasi
     kat, _ = K.uret(os.path.join(a.posterler, f'{PILOT}.jpg'), PU)
     fark, ok = pilot_kiyas(kat, a.pilot)
+    pil_bil = json.load(open(os.path.join(a.pilot, 'KATMAN_BILGI.json')))
+    pil_kat = {ad: Image.open(os.path.join(a.pilot, f'KATMAN_{ad}.png')).convert('RGBA') for ad in K.PARCALAR}
+    pil_g3b = poster_de(pil_kat, pil_bil, os.path.join(a.posterler, f'{PILOT}.jpg'))
+    es['g3b_pilot_olcum'] = pil_g3b; es['g3b_esik'] = round(max(pil_g3b.values()) + G3B_PAY, 2)
+    es['g4_esik'] = KENAR_ESIK; es['g4_dayanak'] = '18 cift yerel en buyuk 12, pilot 9'
     print('P0', PILOT, fark, 'PASS' if ok else 'FAIL', json.dumps(es))
     if not ok:
+        d = os.path.join(a.out, 'P0_' + PILOT); os.makedirs(d, exist_ok=True)
+        for ad, im in kat.items():
+            im.save(os.path.join(d, f'KATMAN_{ad}.png'))
         json.dump(dict(P0=fark, sonuc='FAIL'), open(os.path.join(a.out, 'MANIFEST.json'), 'w'))
         sys.exit(2)
     if a.yalniz_pilot:
@@ -149,6 +192,7 @@ def main():
         sembol_lab = lab_ortanca(kat['sembol'])
         sonuc[c] = dict(g3={ad: round(de00(lab_ortanca(im), sembol_lab), 2) for ad, im in kat.items()},
                         poster_pilot_de=round(de00(sembol_lab, ref_lab), 2),   # bilgi: posterler arasi altin tonu farki (kapi degil)
+                        g3b=poster_de(kat, bil, os.path.join(a.posterler, f'{c}.jpg')),
                         g4={ad: kenar_alfa(im) for ad, im in kat.items()})
         if i % 10 == 0: print(f'{i + 1}/{len(cl)}', flush=True)
     # G1: sembol kimligi
@@ -162,26 +206,14 @@ def main():
         m = [x for cc, x in ornek[burc] if cc != haric]
         return (np.mean(m, 0) > 0.5) if m else None
     for c in kats:
-        r = sonuc[c]
-        sk = {k: iou(kats[c]['sembol'], ana[k]) for k in tum}
-        en = max(sk, key=sk.get)
-        r['g1'] = dict(kendi=round(sk[c], 3), en_iyi=en, en_iyi_iou=round(sk[en], 3))
-        r['g2'] = {}
-        for ad, burc in zip(('burc_a', 'burc_b'), c.split('_')):
-            sc = {s: iou(kats[c][ad], sablon(s, c)) for s in ornek if sablon(s, c) is not None}
-            e = max(sc, key=sc.get)
-            r['g2'][ad] = dict(beklenen=burc, bulunan=e, iou=round(sc[e], 3))
-        kapi = dict(G1=en == c,
-                    G2=all(v['bulunan'] == v['beklenen'] for v in r['g2'].values()),
-                    G3=all(v <= es['de_esik'] for v in r['g3'].values()),
-                    G4=all(v <= KENAR_ESIK for v in r['g4'].values()))
-        r['kapi'] = kapi; r['sonuc'] = 'PASS' if all(kapi.values()) else 'FAIL'
-    temas(cl, a.out, os.path.join(a.out, 'TEMAS_78.jpg'))
+        sonuc[c].update(kapilar(c, kats[c], sonuc[c], ana, tum, sablon, sorted(ornek), es))
+    temas(cl, a.out, os.path.join(a.out, 'TEMAS_78.jpg'), posterler=a.posterler, sonuc=sonuc)
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     dosya = {os.path.relpath(os.path.join(k, f), a.out).replace('\\', '/'): sha(os.path.join(k, f))
              for k, _, fs in os.walk(a.out) for f in fs if f != 'MANIFEST.json'}
     kalan = [c for c in cl if sonuc.get(c, {}).get('sonuc') != 'PASS']
-    man = dict(sonuc='PASS' if not kalan else 'FAIL', P0=fark, esikler=es, cift_sayisi=len(sonuc), fail=kalan, ciftler=sonuc, dosyalar=dosya)
+    md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()
+    man = dict(commit=os.environ.get('GITHUB_SHA', ''), kaynak_yolu='gdrive:ASTROLOVE/TEMP/PIN_V6_20261012/_POSTER2000/<CIFT>.jpg', poster_md5={c: md5(os.path.join(a.posterler, f'{c}.jpg')) for c in cl}, sonuc='PASS' if not kalan else 'FAIL', P0=fark, esikler=es, cift_sayisi=len(sonuc), fail=kalan, ciftler=sonuc, dosyalar=dosya)
     json.dump(man, open(os.path.join(a.out, 'MANIFEST.json'), 'w'), indent=1)
     print('SONUC', man['sonuc'], 'PASS', len(cl) - len(kalan), 'FAIL', len(kalan), kalan[:20])
     sys.exit(0 if not kalan else 3)
