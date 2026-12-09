@@ -445,7 +445,6 @@ jobs:
           import json, glob
           k = json.load(open('/tmp/is/KAPI.json')); print('KAPI', {a: (v.get('PASS') if isinstance(v, dict) else v) for a, v in k.items()})
           o = json.load(open('/tmp/out/KESIT_OZET.json')); print('KESIT', {a: (v.get('PASS') if isinstance(v, dict) else None) for a, v in o.items()}, 'PASS', o.get('PASS'))
-          print('KESIT_DETAY', json.dumps(o.get('kesit'), ensure_ascii=False)[:3000])   # tani: yalniz log, karar degismez
           for f in sorted(glob.glob('/tmp/out/HALKA_KAPI_*.json')):
               h = json.load(open(f)); print('HALKA', h.get('tur'), 'bant', h.get('halka_bant'), 'tavan', h.get('tavan'), 'kodlama', h.get('kodlama_bant'), 'esik', h.get('kodlama_esik'), h.get('PASS'))
           for f in sorted(glob.glob('/tmp/out/HALKA_BILGI/HALKA_KAPI_*.json')):        # 4 Ara: PW mavi kanal, yalniz BILGI (karar vermez)
