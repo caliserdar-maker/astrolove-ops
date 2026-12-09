@@ -131,7 +131,6 @@ with tempfile.TemporaryDirectory() as t:
                         ("LEO_LEO ilani, dispatch ARIES_ARIES (inceleme D2 YUKSEK 1)", LR + T2, dict(cift="ARIES_ARIES")),
                         ("LEO_LEO, ilan no yok", LR + T2, dict(lid=None)),
                         ("LEO_LEO, ilan baska cift (CANCER_LEO ilani)", LR + T2, dict(lid=4570143387)),
-                        ("CANCER_LEO Left / Right name (farkli burc)", LR + T2, dict(cift="CANCER_LEO", lid=4570143387)),
                         ("CANCER_LEO Name under + fazladan Left name", [dict(ad="Name under Cancer", deger="Milo"), dict(ad="Name under Leo", deger="Harper"),
                                                                         dict(ad="Left name", deger="Zed"), LR[2]] + T2, dict(cift="CANCER_LEO", lid=4570143387))):
         rc, so, ist = kos_v(td, var, **kw)
@@ -204,5 +203,63 @@ with tempfile.TemporaryDirectory() as t:
         g = girdi_json(so)
         kontrol(f"R-O4-3 bilinen FAIL No Names: {ad} -> cikis 1, istek yok, {alan} false, ADET hatasi", rc == 1 and ist is None and g.get(alan) is False
                 and "::error title=ADET::" in so, f"{rc} {g}")
+    # ===== 9 Ara 2026 (saglik testi; Merkez A1 / A2 / A4) =====
+    # A4 (4 Ara D2 kurali "farkli burcta Left / Right FAIL" yerine; Merkez 9 Ara onayi): CANCER_LEO Left / Right artik PASS
+    rc, so, ist = kos_v(td, LR + T2, cift="CANCER_LEO", lid=4570143387)
+    kontrol("A4 bilinen PASS: CANCER_LEO Left / Right name (eski D2 FAIL) -> isim1 = Left (Milo)", rc == 0 and ist and ist["isim1"] == "Milo"
+            and ist["isim2"] == "Harper", f"{rc} {girdi_json(so)}")
+    # A4: farkli burclu poster ilaninda Left name / Right name (66 ilan: baslik sirasi + kapakta sol sembol alfabetik ilk burc, salt okuma
+    # 48342087841). Bilinen PASS yapisi 8 Ara gercek siparisi (PISCES_SCORPIO, Left name = Pisces altindaki isim); degerler sahte.
+    PS = dict(cift="PISCES_SCORPIO", lid=4570205473)                    # pod78_ids.csv: PISCES_SCORPIO
+    M_ = dict(ad="Your message", deger="Always-and-Forever Yours")
+    rc, so, ist = kos_v(td, [dict(ad="Left name", deger="Milo"), dict(ad="Right name", deger="Harper"), M_] + T2, **PS)
+    g = girdi_json(so)
+    kontrol("A4 bilinen PASS: PISCES_SCORPIO Left / Right -> isim1 = Left (Milo, Pisces solda), isim2 = Right (Harper)", rc == 0 and ist
+            and ist["isim1"] == "Milo" and ist["isim2"] == "Harper" and ist["cift"] == "PISCES_SCORPIO" and sizinti(so, ["Milo", "Harper", "Forever"]),
+            f"{rc} {g}")
+    for ad, var, kw in (("karisik alan (Left name + Name under Scorpio)", [dict(ad="Left name", deger="Milo"), dict(ad="Name under Scorpio", deger="Harper"), M_], PS),
+                        ("karisik dort alan (Left / Right + Name under iki burc)", [dict(ad="Left name", deger="Milo"), dict(ad="Right name", deger="Harper"),
+                         dict(ad="Name under Pisces", deger="Milo"), dict(ad="Name under Scorpio", deger="Harper"), M_], PS),
+                        ("tek alan (yalniz Left name)", [dict(ad="Left name", deger="Milo"), M_], PS),
+                        ("tek alan dolu (Right name bos)", [dict(ad="Left name", deger="Milo"), dict(ad="Right name", deger=" "), M_], PS),
+                        ("ters cift girdisi (SCORPIO_PISCES)", [dict(ad="Left name", deger="Milo"), dict(ad="Right name", deger="Harper"), M_],
+                         dict(cift="SCORPIO_PISCES", lid=4570205473))):
+        rc, so, ist = kos_v(td, var + T2, **kw)
+        kontrol(f"A4 bilinen FAIL: {ad} -> cikis 1, istek yok, sizinti yok", rc == 1 and ist is None and sizinti(so, ["Milo", "Harper", "Forever"]),
+                f"{rc} {girdi_json(so)}")
+    # A1: dijital ilan (dijital78_ids.csv), Format varyasyonu YOK; Color / Size kisisellestirme ("11x14 in"); Format kanonik "Digital, Your Names"
+    DJ = dict(cift="PISCES_SCORPIO", lid=4633972427)                    # dijital78_ids.csv: PISCES_SCORPIO
+    LRM = [dict(ad="Left name", deger="Milo"), dict(ad="Right name", deger="Harper"), M_]
+    TD = [dict(ad="Color", deger="Midnight Blue"), dict(ad="Size", deger="11x14 in")]
+    rc, so, ist = kos_v(td, LRM + TD, fmt="Digital, Your Names", **DJ)
+    kontrol("A1 bilinen PASS: dijital ilan, Format yok, Size '11x14 in' -> Digital, Your Names, istek olcu 11x14", rc == 0 and ist
+            and ist["olcu"] == "11x14" and ist["isim1"] == "Milo", f"{rc} {girdi_json(so)}")
+    for ad, var, kw in (("dijital ilan ama dispatch Printed, Your Names", LRM + TD, dict(fmt="Printed, Your Names", **DJ)),
+                        ("dijital ilanda Format 'Printed' var (dokunulmaz)", LRM + TD + [dict(ad="Format", deger="Printed")], dict(fmt="Printed, Your Names", **DJ)),
+                        ("poster ilaninda Format yok", LRM + TD, dict(fmt="Digital, Your Names", **PS)),
+                        ("dijital ilan baska cift (dispatch CANCER_LEO)", [dict(ad="Name under Cancer", deger="Milo"), dict(ad="Name under Leo", deger="Harper"), M_]
+                         + TD, dict(fmt="Digital, Your Names", cift="CANCER_LEO", lid=4633972427)),
+                        ("dijital ilan Size okunamaz ('11x14')", LRM + [dict(ad="Color", deger="Midnight Blue"), dict(ad="Size", deger="11 by 14")],
+                         dict(fmt="Digital, Your Names", **DJ))):
+        rc, so, ist = kos_v(td, var, **kw)
+        kontrol(f"A1 bilinen FAIL: {ad} -> cikis 1, istek yok", rc == 1 and ist is None, f"{rc} {girdi_json(so)}")
+    # A2: poster ilaninda Etsy Format "Printed" = baski ("Printed, Your Names"); baska yazim kabul edilmez
+    AT = dict(cift="ARIES_TAURUS", lid=4570140539)                      # pod78_ids.csv: ARIES_TAURUS (canli Format "Printed")
+    NU = [dict(ad="Name under Aries", deger="Milo"), dict(ad="Name under Taurus", deger="Harper"), M_]
+    TP = [dict(ad="Color", deger="Midnight Blue"), dict(ad="Size", deger="11×14″ (28×36cm)")]
+    rc, so, ist = kos_v(td, NU + TP + [dict(ad="Format", deger="Printed")], fmt="Printed, Your Names", **AT)
+    kontrol("A2 bilinen PASS: Format 'Printed' -> Printed, Your Names (baski)", rc == 0 and ist and ist["isim1"] == "Milo", f"{rc} {girdi_json(so)}")
+    for ad, f_, fm in (("Format 'printed' (kucuk harf)", "printed", "Printed, Your Names"), ("Format 'Printed ' (sonda bosluk)", "Printed ", "Printed, Your Names"),
+                       ("Format 'Printed' ama dispatch Digital, Your Names", "Printed", "Digital, Your Names"),
+                       ("Format 'Printed' ama dispatch 'Printed' (kanonik olmayan ad)", "Printed", "Printed")):
+        rc, so, ist = kos_v(td, NU + TP + [dict(ad="Format", deger=f_)], fmt=fm, **AT)
+        kontrol(f"A2 bilinen FAIL: {ad} -> cikis 1, istek yok", rc == 1 and ist is None, f"{rc} {girdi_json(so)}")
+    kontrol("A1: ilan_cifti iki betikte ayni, dijital ilan dahil", all(ko.ilan_cifti(x) == g2.ilan_cifti(x) for x in (4633972427, "4633685425", 4570205473))
+            and g2.ilan_cifti(4633972427) == "PISCES_SCORPIO" and g2.ilan_cifti("4633685425") == "ARIES_TAURUS")
+    kontrol("A1: kanonik_varyasyon dijital ilanda Format varsa dokunmaz, poster ilaninda Format eklemez",
+            ko.kanonik_varyasyon({"listing_id": 4633972427, "varyasyon": [dict(ad="Format", deger="Printed")]})["Format"] == "Printed"
+            and "Format" not in ko.kanonik_varyasyon({"listing_id": 4570205473, "varyasyon": []})
+            and ko.kanonik_varyasyon({"listing_id": 4570205473, "varyasyon": [dict(ad="Format", deger="Printed")]})["Format"] == "Printed, Your Names"
+            and ko.kanonik_varyasyon({"listing_id": None, "varyasyon": [dict(ad="Format", deger="Printed")]})["Format"] == "Printed, Your Names")
 print("siparis_v2_girdi testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

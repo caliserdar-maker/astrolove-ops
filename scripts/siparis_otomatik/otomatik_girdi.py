@@ -29,7 +29,7 @@ KOK = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import siparis_v2_girdi as G  # noqa: E402   (gercek kapi; tek kaynak)
-from kesit_olcum import isim_alanlari, olcu_oku  # noqa: E402
+from kesit_olcum import isim_alanlari, kanonik_varyasyon, olcu_oku  # noqa: E402
 from siparis_v2_on_denetim import BASKI, DIJITAL, FORMATLAR, NONAME_FMT  # noqa: E402
 from ortak import OLCULER, RENKLER, YOL_GIRIS, maske, yol_sec  # noqa: E402
 
@@ -146,11 +146,11 @@ def karar(kj, receipt, cikti, istek):
         return _belirsiz(cikti, ["KISISEL receipt_id girdiyle ayni degil"])
     if len(kal) != 1:
         return _belirsiz(cikti, ["kalem sayisi 1 degil (cok kalemli siparis: Serdar degisken yazsin)"])
-    v = {x.get("ad"): (x.get("deger") or "") for x in kal[0].get("varyasyon") or []}
+    v = kanonik_varyasyon(kal[0])                               # 9 Ara A1 / A2: Format kanonik ad (dijital ilan, "Printed"); girdi kapisi ayni fonksiyon
     sebep = []
     cift = G.ilan_cifti(kal[0].get("listing_id"))
     if not cift:
-        sebep.append("ilan poster78 ilani degil (pod78_ids.csv)")
+        sebep.append("ilan poster78 / dijital78 ilani degil (pod78_ids.csv, dijital78_ids.csv)")
     renk = v.get("Color", "").strip().upper().replace(" ", "_")
     if renk not in RENKLER:
         sebep.append("Color okunamadi / bilinmeyen renk")

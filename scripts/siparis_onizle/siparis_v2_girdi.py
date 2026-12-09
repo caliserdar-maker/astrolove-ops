@@ -26,6 +26,9 @@ Personalized (4 Ara 2026, O3 D; plan K12): No Names'teki bilinmeyen alan kurali 
 Primary color, Size, isim alanlari (isim_alani_mi), "Your message"; baskasi bilinmeyen_alan_yok=false, cikis 1.
 Format adlari (5 Ara 2026, KARARLAR_20261205_21): "Digital, Your Names" ve "Printed, Your Names" Personalized dalindan gecer (NONAME_FMT
 disindaki her format); eski adlar ayni. Dispatch Format ile Etsy Format AYNEN esit olmali (esdeger ad kabul edilmez: fail-closed).
+9 Ara 2026 (saglik testi; Merkez A1 / A2 / A4): Format kanonik ad (kesit_olcum.kanonik_varyasyon: dijital ilanda Format yoksa "Digital, Your Names",
+"Printed" -> "Printed, Your Names"); ilan cifti dijital78_ids.csv'yi de okur; farkli burclu ciftte Left name / Right name (isim1 / isim2) kabul,
+Name under ile karisik ya da tek alan FAIL (kesit_olcum.isim_degerleri); No Names dali DEGISMEDI. Dispatch Format kanonik adla verilir.
 Kullanim: siparis_v2_girdi.py KISISEL.json CIFT OLCU RENK FORMAT ISTEK_JSON [--adet-zorunlu]"""
 import base64
 import json
@@ -34,7 +37,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kesit_olcum import LR_ALANLAR, isim_alani_mi, olcu_oku  # noqa: E402
+from kesit_olcum import LR_ALANLAR, ilan_cifti as _ilan_cifti, isim_alani_mi, isim_degerleri, kanonik_varyasyon, olcu_oku  # noqa: E402
 from siparis_v2_on_denetim import FORMATLAR, renk_format_izinli  # noqa: E402   (5 Ara R-79-1: tek kaynak; on denetim ve sahte_ornek_girdi ayni fonksiyon)
 
 NONAME_FMT = "Digital, No Names"
@@ -63,12 +66,8 @@ def maskeler(degerler):
 
 
 def ilan_cifti(lid):
-    """listing_id -> pod78_ids.csv cifti; yoksa ''."""
-    import csv
-    for r in csv.DictReader(open(ILANLAR, encoding="utf-8")):
-        if str(r["listing_id"]).strip() == str(lid or "").strip():
-            return r["cift"].strip().upper()
-    return ""
+    """listing_id -> cift (pod78_ids.csv, sonra 9 Ara A1 dijital78_ids.csv); yoksa ''. Tek kaynak kesit_olcum.ilan_cifti."""
+    return _ilan_cifti(lid)
 
 
 def adet_bir(kalemler, zorunlu):
@@ -86,7 +85,7 @@ def main(a):
     zorunlu = "--adet-zorunlu" in a                                       # O3 C: yalniz siparis-yardimci MOD=siparis_v2
     kis, cift, olcu, renk, fmt, cikti = [x for x in a if x != "--adet-zorunlu"]
     k = json.load(open(kis, encoding="utf-8"))["kalemler"]
-    v = {x["ad"]: (x["deger"] or "") for x in k[0]["varyasyon"]} if k else {}   # null deger -> "" (maske cokmesin)
+    v = kanonik_varyasyon(k[0]) if k else {}                              # null deger -> "" (maske cokmesin); 9 Ara A1 / A2 Format kanonik ad
     isimler = {ad[len("Name under "):].strip().upper(): d for ad, d in v.items() if ad.startswith("Name under ")}
     lr = {ad: d for ad, d in v.items() if ad in LR_ALANLAR}                 # ayni burclu cift: Left name / Right name
     mesaj = v.get("Your message", "")
@@ -95,12 +94,8 @@ def main(a):
         print("::add-mask::" + t.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
     b1, b2 = sorted(cift.upper().split("_"))
     ayni = b1 == b2
-    if ayni:                                                           # isim1 = sol (Left name), isim2 = sag (Right name)
-        isim_deg = [lr.get(LR_ALANLAR[0], ""), lr.get(LR_ALANLAR[1], "")]
-        alan_ok, alan_say = set(lr) == set(LR_ALANLAR) and not isimler, len(lr)
-    else:
-        isim_deg = [isimler.get(b1, ""), isimler.get(b2, "")]
-        alan_ok, alan_say = set(isimler) == {b1, b2} and not lr, len(isimler)
+    e1, e2, alan_ok, alan_say = isim_degerleri(v, b1, b2)             # isim1 = sol (Left name / Name under b1), isim2 = sag; 9 Ara A4
+    isim_deg = [e1, e2]                                                # farkli burcta Left / Right kabul; karisik ya da eksik alan FAIL
     if renk not in RENKLER or not renk_format_izinli(renk, fmt):
         print("GIRDI", json.dumps(dict(renk_destekli=renk in RENKLER, renk_format_izinli=renk_format_izinli(renk, fmt), PASS=False)))
         return 1
@@ -125,7 +120,7 @@ def main(a):
              mesaj_dolu=bool(mesaj.strip()), mesaj_35=len(mesaj.strip()) <= MESAJ_AZAMI, mesaj_tek_satir=not re.search(AYIRICI, mesaj.strip()),
              renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
              format_ayni=v.get("Format", "") == fmt, format_bilinen=fmt in FORMATLAR,   # 5 Ara: bilinmeyen format adi DUR (tek kaynak listesi)
-             bilinmeyen_alan_yok=all(ad in PERS_ALANLAR or isim_alani_mi(ad, b1, b2) or ad == "Your message" for ad in v),   # O3 D (plan K12)
+             bilinmeyen_alan_yok=all(ad in PERS_ALANLAR or isim_alani_mi(ad, b1, b2) or ad in LR_ALANLAR or ad == "Your message" for ad in v),   # O3 D (plan K12); 9 Ara A4 Left / Right
              ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}")   # 5 Ara R-O4-1: TUM ciftlerde (D2 YUKSEK 1 yalniz ayni burc)
     d["PASS"] = all(d.values())
     print("GIRDI", json.dumps(d))

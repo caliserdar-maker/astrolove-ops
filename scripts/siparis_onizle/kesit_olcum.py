@@ -47,18 +47,61 @@ def isim_alanlari(b1, b2):
 
 
 def isim_alani_mi(ad, b1, b2):
-    """Isim alani mi: ayni burclu ciftte yalniz 'Left name' / 'Right name'; farkli burclu ciftte yalniz 'Name under ...' (inceleme D2 DUSUK 2)."""
+    """Isim alani mi: ayni burclu ciftte yalniz 'Left name' / 'Right name'; farkli burclu ciftte yalniz 'Name under ...' (inceleme D2 DUSUK 2).
+    9 Ara A4 bu fonksiyonu DEGISTIRMEDI (No Names dali aynen): farkli burcta Left / Right yalniz kisisel dalda isim_degerleri ile kabul."""
     return ad in LR_ALANLAR if b1.upper() == b2.upper() else ad.startswith("Name under ")
+
+
+def isim_degerleri(v, b1, b2):
+    """Etsy varyasyonlarindan (isim1, isim2, alan_ok, alan_say); isim1 = alfabetik ilk burc (posterde sol).
+    Ayni burclu cift: yalniz Left name / Right name. Farkli burclu cift: ya 'Name under <Burc>' ikilisi ya da (9 Ara 2026 A4, Merkez
+    onayi; 66 farkli burclu poster + 66 dijital ilanda baslik sirasi ve kapakta soldaki sembol alfabetik ilk burc, salt okuma
+    48342087841 / 48343866131) Left name = isim1, Right name = isim2. Iki bicim birlikte (karisik) ya da eksik alan: alan_ok False (fail-closed)."""
+    b1, b2 = b1.upper(), b2.upper()
+    nu = {ad[len("Name under "):].strip().upper(): d for ad, d in v.items() if ad.startswith("Name under ")}
+    lr = {ad: d for ad, d in v.items() if ad in LR_ALANLAR}
+    if lr and not nu:
+        return lr.get(LR_ALANLAR[0], ""), lr.get(LR_ALANLAR[1], ""), set(lr) == set(LR_ALANLAR), len(lr)
+    if nu and not lr and b1 != b2:
+        return nu.get(b1, ""), nu.get(b2, ""), set(nu) == {b1, b2}, len(nu)
+    return "", "", False, len(nu) + len(lr)
 ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"   # No Names: cift Etsy ilanindan (listing_id) dogrulanir
 
 
-def ilan_cifti(lid):
-    """listing_id -> pod78_ids.csv cifti; yoksa '' (siparis_v2_girdi.ilan_cifti ile ayni; test esitligi denetler)."""
+DIJITAL_ILANLAR = ILANLAR.parent / "dijital78_ids.csv"         # 9 Ara A1: 78 dijital ilan (Format varyasyonu yok; Color / Size kisisellestirme)
+DIJITAL_ILAN_FMT = "Digital, Your Names"                        # 9 Ara A1: dijital ilanda Format yok -> teslim dijital, kisisel (No Names secenegi yok)
+FORMAT_KANONIK = {"Printed": "Printed, Your Names"}             # 9 Ara A2: poster ilaninda Etsy Format "Printed" = baski (Merkez karari)
+
+
+def _tablo_cifti(yol, lid):
     import csv
-    for r in csv.DictReader(open(ILANLAR, encoding="utf-8")):
+    for r in csv.DictReader(open(yol, encoding="utf-8")):
         if str(r["listing_id"]).strip() == str(lid or "").strip():
             return r["cift"].strip().upper()
     return ""
+
+
+def ilan_cifti(lid):
+    """listing_id -> cift: once pod78_ids.csv (78 poster ilani), sonra (9 Ara A1) dijital78_ids.csv (78 dijital ilan); yoksa ''
+    (siparis_v2_girdi.ilan_cifti ile ayni; test esitligi denetler)."""
+    return _tablo_cifti(ILANLAR, lid) or _tablo_cifti(DIJITAL_ILANLAR, lid)
+
+
+def dijital_ilan_mi(lid):
+    return bool(str(lid or "").strip()) and bool(_tablo_cifti(DIJITAL_ILANLAR, lid))
+
+
+def kanonik_varyasyon(kalem):
+    """KISISEL.json kalemi -> {ad: deger}, Format kanonik adla (9 Ara 2026 A1 / A2; tum okuyucular ayni fonksiyonu kullanir).
+    Dijital ilanda (dijital78_ids.csv) Format alani YOKSA "Digital, Your Names"; dijital ilanda Format varsa dokunulmaz (beklenmeyen:
+    sonraki kapilar karar verir). Poster ilaninda Format "Printed" -> "Printed, Your Names". Baska her deger aynen (fail-closed korunur)."""
+    v = {x.get("ad"): (x.get("deger") or "") for x in kalem.get("varyasyon") or []}
+    if dijital_ilan_mi(kalem.get("listing_id")):
+        if "Format" not in v:
+            v["Format"] = DIJITAL_ILAN_FMT
+    elif v.get("Format") in FORMAT_KANONIK:
+        v["Format"] = FORMAT_KANONIK[v["Format"]]
+    return v
 BEKLENEN_FORMAT = os.environ.get("BEKLENEN_FORMAT", "Print")   # siparis turu: Etsy Format bu degere AYNEN esit olmali (inceleme LOW 6; 4 Ara Personalized Print)
 URETIM_KOSU = os.environ.get("URETIM_KOSU", "")                # verilirse SURE.json kosu no ayni olmali (eski klasor dosyasi karismasin)
 
@@ -342,11 +385,12 @@ def main():
     oz = {"kok": kok, "olcu": s["olcu"], "dosyalar": sorted(p.name for p in ur.iterdir())}
     # 1) uretim girdisi == Etsy okumasi (harf harf; degerler yazilmaz)
     k = json.load(open(kis, encoding="utf-8"))["kalemler"]
-    v = {x["ad"]: (x["deger"] or "") for x in k[0]["varyasyon"]}
-    A1, A2 = isim_alanlari(b1, b2)                                      # 4 Ara: ayni burclu cift Left / Right name
+    v = kanonik_varyasyon(k[0])                                         # 9 Ara A1 / A2: Format kanonik ad
+    A1, A2 = isim_alanlari(b1, b2)                                      # 4 Ara: ayni burclu cift Left / Right name (No Names dali)
+    e1, e2, e_ok, _ = isim_degerleri(v, b1, b2)                         # 9 Ara A4: farkli burcta Name under ya da Left / Right; karisik FAIL
     oz["girdi"] = dict(kalem_sayisi=len(k), cift_alfabetik=[b1, b2] == sorted([b1, b2]),
-                       **(dict(isim1_ayni=s["isim1"].strip() == v.get(A1, "").strip() != "",
-                               isim2_ayni=s["isim2"].strip() == v.get(A2, "").strip() != "",
+                       **(dict(isim1_ayni=e_ok and s["isim1"].strip() == e1.strip() != "",
+                               isim2_ayni=e_ok and s["isim2"].strip() == e2.strip() != "",
                                mesaj_ayni=s["tagline"].strip() == v.get("Your message", "").strip() != "",
                                ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}")   # 5 Ara R-O4-1: TUM ciftlerde
                           if BEKLENEN_FORMAT != NONAME_FMT else          # 2 Ara No Names: Etsy alanlari bos, uretim = burc adlari + standart mesaj
