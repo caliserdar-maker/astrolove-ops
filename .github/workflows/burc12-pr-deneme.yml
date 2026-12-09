@@ -9,7 +9,7 @@ permissions:
 on:
   push:
     branches: [claude/burc12-kaynak]
-    paths: ['.github/workflows/burc12-pr-deneme.yml', 'scripts/burc12/temas.py']
+    paths: ['.github/workflows/burc12-pr-deneme.yml', 'scripts/burc12/temas.py', 'scripts/burc12/olcum/olc_gercek.py']
 jobs:
   deneme:
     runs-on: ubuntu-latest
@@ -73,6 +73,10 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/burc12/temas.py --cikti "$RUNNER_TEMP/out" --hedef "$RUNNER_TEMP/out/temas"
+      - name: Kusur olcumu (temiz + gercekci kusurlar, 12 burc; yalniz sayi)
+        run: |
+          set -euo pipefail
+          python3 scripts/burc12/olcum/olc_gercek.py --p7200 "$RUNNER_TEMP/p7200" --p2000 "$RUNNER_TEMP/p2000" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Sifrele (tasarim dosyasi acik artifact'e girmez)
         run: |
           set -euo pipefail

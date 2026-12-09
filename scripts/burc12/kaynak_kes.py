@@ -61,6 +61,7 @@ ESIK_PAY = 24
 #   doldurur) - 531. 8 px ~ 7200'de 10x10 px. 64 esik / 3x3 acma (ilk deneme) ARIES lekesini 0 olcuyordu; 32/2x2 temizde yine 0.
 #   Eksik yon olculmez (fark_leke docstring'i).
 FARK_ALFA, ACMA, ESIK_LEKE = 32, 2, 8
+RENK_DE = 10.0   # GECICI: olcum isi (burc12-pr-deneme olc_gercek) sonrasi dayanakla yazilacak
 PAD = 36                           # kesit payi (2000 olcekte 10 px = 36 px)
 KAYMA = 3
 # burc -> (cift, taraf): Cancer'in 12 ciftinden; sol isaret = cift adindaki ilk burc (siparis_uret.py:4)
@@ -275,25 +276,81 @@ def fark_leke(k, k_yer, ref):
     buyuk bir bilesen olur (toplam IoU bunlari isaret alaninin icinde seyreltir). Eksik yon kullanilmaz: POSTER2000 katmaninda
     isaret cevresindeki parlama (glow) alfasi tam posterin zemininden cikarildigi icin ciktidan yuksek, gercek 7200 temiz
     ciktida 90+ px bilesen veriyor; eksik parca/kirpik katman IoU, altin payi, kutu ve kenar kapilarinda."""
+    H = _hizala(k, k_yer, ref)
+    m = ((H['ak'] - H['ar']) > FARK_ALFA).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((ACMA, ACMA), np.uint8))
+    n, _, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    return int(st[1:, 4].max()) if n > 1 else 0
+
+
+def _hizala(k, k_yer, ref):
+    """k (2000 olcek cikti RGBA) referans katman koordinatinda k_yer'e konur; +-KAYMA aramada altin IoU en yuksek kaydirma.
+    Ortak tuval uzerinde ak/ar (alfa), kr/rr (RGB) doner."""
     x0, y0 = int(round(k_yer[0])), int(round(k_yer[1]))
     p = KAYMA + 2
     ox, oy = min(0, x0) - p, min(0, y0) - p
     Wc = max(ref.shape[1], x0 + k.shape[1]) - ox + p; Hc = max(ref.shape[0], y0 + k.shape[0]) - oy + p
     def yer(a, x, y):
-        t = np.zeros((Hc, Wc), np.float32); t[y - oy:y - oy + a.shape[0], x - ox:x - ox + a.shape[1]] = a; return t
-    ar = yer(ref[..., 3].astype(np.float32), 0, 0); mr = yer(altin(ref).astype(np.float32), 0, 0) > 0
-    mk0 = altin(k).astype(np.float32); ak0 = k[..., 3].astype(np.float32)
+        t = np.zeros((Hc, Wc) + a.shape[2:], np.float32); t[y - oy:y - oy + a.shape[0], x - ox:x - ox + a.shape[1]] = a; return t
+    mr = yer(altin(ref).astype(np.float32), 0, 0) > 0
+    mk0 = altin(k).astype(np.float32)
     en = (-1.0, 0, 0)
     for dy in range(-KAYMA, KAYMA + 1):
         for dx in range(-KAYMA, KAYMA + 1):
             mk = yer(mk0, x0 + dx, y0 + dy) > 0
             v = float((mk & mr).sum() / max(1, (mk | mr).sum()))
             if v > en[0]: en = (v, dx, dy)
-    ak = yer(ak0, x0 + en[1], y0 + en[2])
-    m = ((ak - ar) > FARK_ALFA).astype(np.uint8)
-    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((ACMA, ACMA), np.uint8))
-    n, _, st, _ = cv2.connectedComponentsWithStats(m, 8)
-    return int(st[1:, 4].max()) if n > 1 else 0
+    x, y = x0 + en[1], y0 + en[2]
+    return dict(ak=yer(k[..., 3].astype(np.float32), x, y), ar=yer(ref[..., 3].astype(np.float32), 0, 0),
+                kr=yer(k[..., :3].astype(np.float32), x, y), rr=yer(ref[..., :3].astype(np.float32), 0, 0))
+
+
+def lab_px(rgb):
+    """piksel piksel CIELAB (L 0-100), lab() ile ayni donusum"""
+    L = cv2.cvtColor(np.clip(rgb, 0, 255).astype(np.uint8).reshape(-1, 1, 3), cv2.COLOR_RGB2Lab).reshape(-1, 3).astype(np.float64)
+    return np.c_[L[:, 0] * 100 / 255, L[:, 1] - 128, L[:, 2] - 128]
+
+
+def de2000_v(l1, l2):
+    """de2000() ile ayni formul, N x 3 dizilerde (vektor)"""
+    L1, a1, b1 = l1.T; L2, a2, b2 = l2.T
+    C1, C2 = np.hypot(a1, b1), np.hypot(a2, b2); Cm = (C1 + C2) / 2
+    G = 0.5 * (1 - np.sqrt(Cm ** 7 / (Cm ** 7 + 25 ** 7)))
+    a1p, a2p = (1 + G) * a1, (1 + G) * a2
+    C1p, C2p = np.hypot(a1p, b1), np.hypot(a2p, b2)
+    h1p, h2p = np.degrees(np.arctan2(b1, a1p)) % 360, np.degrees(np.arctan2(b2, a2p)) % 360
+    dLp, dCp = L2 - L1, C2p - C1p
+    sifir = C1p * C2p == 0
+    dh = h2p - h1p
+    dh = np.where(dh > 180, dh - 360, np.where(dh < -180, dh + 360, dh)); dh = np.where(sifir, 0, dh)
+    dHp = 2 * np.sqrt(C1p * C2p) * np.sin(np.radians(dh / 2))
+    Lm, Cmp = (L1 + L2) / 2, (C1p + C2p) / 2
+    hs = h1p + h2p
+    hm = np.where(np.abs(h1p - h2p) <= 180, hs / 2, np.where(hs < 360, (hs + 360) / 2, (hs - 360) / 2)); hm = np.where(sifir, hs, hm)
+    T = 1 - 0.17 * np.cos(np.radians(hm - 30)) + 0.24 * np.cos(np.radians(2 * hm)) + 0.32 * np.cos(np.radians(3 * hm + 6)) - 0.20 * np.cos(np.radians(4 * hm - 63))
+    dth = 30 * np.exp(-((hm - 275) / 25) ** 2)
+    RC = 2 * np.sqrt(Cmp ** 7 / (Cmp ** 7 + 25 ** 7))
+    SL = 1 + 0.015 * (Lm - 50) ** 2 / np.sqrt(20 + (Lm - 50) ** 2); SC = 1 + 0.045 * Cmp; SH = 1 + 0.015 * Cmp * T
+    RT = -np.sin(np.radians(2 * dth)) * RC
+    return np.sqrt((dLp / SL) ** 2 + (dCp / SC) ** 2 + (dHp / SH) ** 2 + RT * (dCp / SC) * (dHp / SH))
+
+
+def renk_fark(k, k_yer, ref):
+    """bolgesel renk: fark_leke ile ayni hizalamada, IKISINDE de opak altin cekirdek (alfa > 242, R - B > 40) olan ve 1 px
+    asindirilmis (kenar karisimi ve +-0,5 px hizalama farki disarida) piksellerde piksel piksel dE2000. Dizi (ya da < 50 piksel
+    varsa None). dE2000 kapisi medyan aldigi icin isaretin yarisindan azindaki renk hatasini gormez (inceleme v3 ORTA-1)."""
+    H = _hizala(k, k_yer, ref)
+    def ck(a, rgb): return (a > 242) & (rgb[..., 0] - rgb[..., 2] > 40)
+    m = (ck(H['ak'], H['kr']) & ck(H['ar'], H['rr'])).astype(np.uint8)
+    m = cv2.erode(m, np.ones((3, 3), np.uint8)) > 0
+    if m.sum() < 50:
+        return None
+    return de2000_v(lab_px(H['kr'][m]), lab_px(H['rr'][m]))
+
+
+def renk_oran(k, k_yer, ref):
+    d = renk_fark(k, k_yer, ref)
+    return None if d is None else float((d > RENK_DE).mean())
 
 
 def cikti_yeri(bil, k_rgb, ref_rgb, ref_kutu):
