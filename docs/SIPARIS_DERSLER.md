@@ -206,6 +206,13 @@ Koordinator (2 Eki)
     - Merge'den once PR head SHA'si yazilir.
     - Merge sonrasi `git merge-base --is-ancestor <dal> origin/main` ve main CI kontrol edilir.
 
+### Ilk Printify manuel siparisi (8-9 Ara 2026; kimlikler yalniz Drive kaydinda)
+52. Printify manuel sipariste musteri e-postasi zorunludur.
+    - E-posta bos birakilan manuel siparis baskiya gonderilince "Has issues" durumuna dustu; Printify destegi e-postayi ekleyince yurudu.
+    - KURAL: manuel sipariste e-posta Etsy siparisinden (alici e-postasi) alinir ve "Send to production"dan once doldurulur.
+    - Ayni formda telefon alicinin Etsy siparisindeki numarasidir (saticinin numarasi yazilmaz).
+    - E-posta ve telefon depoya, ders dosyasina ya da loga yazilmaz; yalniz Printify formuna girilir.
+
 ## SIPARIS BASLANGIC KAPISI (21 Kas 2026; GOREV_CEO_DENETIM_SIPARIS_HATTI_DIJITAL 3; hepsi EVET olmadan dispatch yok)
 
 Gecerli yol: MIDNIGHT_BLUE siparisinde baski VE dijital `siparis-yardimci.yml mod=siparis_v2` (format = Etsy'deki Format).
