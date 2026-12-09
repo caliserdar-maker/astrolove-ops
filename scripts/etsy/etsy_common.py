@@ -404,6 +404,29 @@ ARTWORK_NOTE = {"en": "Every fusion symbol is an original AstroLoveArt design, d
                 "ja": "すべての融合シンボルは、AstroLoveArtのオリジナルデザインで、手描きです。お部屋や額縁の写真は、展示用のデジタルモックアップです。",
                 "ru": "Каждый общий символ это авторский дизайн AstroLoveArt, нарисованный от руки. Фото интерьера и рам это цифровые макеты для демонстрации."}
 _ARTWORK_KABUL = [0]
+# CAM ODUL + KESIMLI AKRILIK STANDEE (Merkez 9 Ara, KARARLAR_20261206_97 uzantisi): poster ARTWORK_NOTE'u ("room and FRAME photos") bu iki urune
+# uymaz; ayri cumle, YALNIZ artwork_kabul_cam() icinde gecerli ve o blokta poster ARTWORK_NOTE'u kabul EDILMEZ ("frame" iceren cam metni FAIL).
+# Poster akisi (artwork_kabul, ARTWORK_NOTE) degismez. Su an yalniz EN; 8 dil karsiligi ceviri isinde buraya eklenir.
+ARTWORK_NOTE_CAM = {"en": "Each zodiac symbol in this design is drawn by hand. The room and scene photos are digital mockups."}
+_ARTWORK_CAM = [0]
+
+
+class artwork_kabul_cam:
+    """with artwork_kabul_cam(): ... -> cam/standee yazimi; aciklamada ARTWORK_NOTE_CAM beyan sayilir (poster ARTWORK_NOTE'u sayilmaz)."""
+    def __enter__(self):
+        _ARTWORK_CAM[0] += 1
+
+    def __exit__(self, *a):
+        _ARTWORK_CAM[0] -= 1
+
+
+def _artwork_notu(dil):
+    """Bu baglamda gecerli ARTWORK NOTE (yoksa None): cam baglami > poster baglami > yok."""
+    if _ARTWORK_CAM[0] > 0:
+        return ARTWORK_NOTE_CAM.get(dil)
+    if _ARTWORK_KABUL[0] > 0:
+        return ARTWORK_NOTE.get(dil)
+    return None
 
 
 class artwork_kabul:
@@ -435,8 +458,8 @@ def beyan_var(metin, dil):
     c = AI_BEYAN.get(dil)
     if c and _beyan_norm(c) in n:
         return True
-    a = ARTWORK_NOTE.get(dil)
-    return bool(a) and _ARTWORK_KABUL[0] > 0 and _beyan_norm(a) in n
+    a = _artwork_notu(dil)
+    return bool(a) and _beyan_norm(a) in n
 
 
 def _beyan_aciklamalar(g, alan="description"):
@@ -549,7 +572,7 @@ def ai_beyan_kapisi(method, path, data=None, json_body=None, params=None, canli_
             return                                                       # kismi yazim: aciklama degismiyor
         if len({_beyan_norm(x) for x in aciklamalar}) > 1:
             neden = "data / json / params / sorgu aciklamalari celisiyor (ya da description tekrarli)"
-        elif dil not in AI_BEYAN and not (dil in ARTWORK_NOTE and _ARTWORK_KABUL[0] > 0):
+        elif dil not in AI_BEYAN and not _artwork_notu(dil):
             neden = f"'{dil}' dili icin beyan cumlesi tanimli degil"
         elif beyan_var(aciklamalar[0], dil):
             return
@@ -566,7 +589,7 @@ def ai_beyan_kapisi(method, path, data=None, json_body=None, params=None, canli_
                                            neden="eski ceviri aciklamasi beyansiz; aciklama degismedi (yalniz baslik / etiket)"))
                     log(f"AI beyan kapisi: ilan {ilan} {dil.upper()} aciklama degismiyor, eski metin beyansiz -> yazim izinli, RU_BEYANSIZ listesine eklendi")
                     return
-            neden = f"aciklamada AI beyani yok ({dil.upper()}: \"{AI_BEYAN.get(dil) or ARTWORK_NOTE.get(dil)}\")"
+            neden = f"aciklamada AI beyani yok ({dil.upper()}: \"{AI_BEYAN.get(dil) or _artwork_notu(dil)}\")"
     BEYAN_HATA.append((ilan, dil, neden))
     raise BeyanYok(f"HATA: AI beyan kapisi: ilan {ilan} {dil.upper()} {neden}; yazim yok")
 
