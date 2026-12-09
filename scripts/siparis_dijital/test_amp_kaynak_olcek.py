@@ -47,18 +47,32 @@ HK = int(round(WK * 7016 / 4960))
 A = amp_eski.amp_alfa()
 
 
+def kelimeler(el, punto):
+    """Cok kelimeli ilk metin parcasinin kelime pencereleri (aile olcegi, satir E koordinati): amp_eski.kapi_amp ile ayni onek cizimi."""
+    tur, a, b = el[0]
+    ks = METIN.split("&")[0].split()
+    gen = lambda q: CIZ(FP, WG, punto, q)[0].width  # noqa: E731
+    out = []
+    for i, kw in enumerate(ks):
+        sag = gen(" ".join(ks[:i + 1]))
+        out.append((kw, a + sag - gen(kw), a + sag))
+    return out
+
+
 def aile(kusur=None):
-    """Aile sayfasi: kagit 236 + hafif gren, beklenen satir (aile olceginde) murekkep. kusur: (eleman sirasi, dx) ya da ('sil', sira)."""
+    """Aile sayfasi: kagit 236 + hafif gren, beklenen satir (aile olceginde) murekkep. kusur: (tur, eleman sirasi, dx); tur 'kay' / 'sil'
+    elemana, 'kelime' ilk (cok kelimeli) parcanin o sirali KELIMESINE uygulanir. Doner sayfa, elemanlar, kelime pencereleri (sayfa x'i)."""
     cap = 71.0 * WK / 2400
     E, el, bilgi = amp_eski._beklenen(CIZ, FP, WG, METIN, cap, A)
+    kel = kelimeler(el, bilgi.get("punto"))
     pad = int(cap)                                             # kaydirma payi (satir kirpimi murekkebe dayali)
     E = np.pad(E, ((0, 0), (pad, pad)))
     if kusur:
         tur, j, dx = kusur
-        _, a, b = el[j]
+        _, a, b = kel[j] if tur == "kelime" else el[j]
         a, b = int(round(a)) + pad, int(round(b)) + pad
         parca = E[:, a:b].copy(); E[:, a:b] = 0
-        if tur == "kay":
+        if tur in ("kay", "kelime"):
             E[:, a + dx:b + dx] = np.maximum(E[:, a + dx:b + dx], parca)
         elif tur == "sil":                                     # elemanin ilk 1/4'u (ilk harf) silinir
             E[:, a + (b - a) // 4:b] = parca[:, (b - a) // 4:]
@@ -66,7 +80,7 @@ def aile(kusur=None):
     S = np.full((HK, WK, 3), 236, np.float32) + rng.normal(0, 1.5, (HK, WK, 1))
     y0, x0 = int(HK * 0.80), (WK - E.shape[1]) // 2
     S[y0:y0 + E.shape[0], x0:x0 + E.shape[1]] -= E[..., None] * np.array([150, 160, 175], np.float32)
-    return np.clip(S, 0, 255).astype(np.uint8), el
+    return np.clip(S, 0, 255).astype(np.uint8), el, [(kw, x0 + pad + a, x0 + pad + b) for kw, a, b in kel]
 
 
 def kucult(S, w):
@@ -77,12 +91,16 @@ def kapi(P, kw):
     return amp_eski.kapi_amp(P, METIN, CIZ, FP, WG, y_bant=(0.70, 0.97), kaynak_W=kw)
 
 
-S, EL = aile()
+S, EL, KEL = aile()
 WT = int(round(WK * 2480 / 3508))                                # A3 -> A4 orani
 P = kucult(S, WT)
 r = kapi(P, WK)
 k(f"bilinen PASS: temiz sayfa {WK} -> {WT} px, kaynak_W ile PASS (f {r.get('f')}, d {r.get('d')})", r.get("PASS") is True, r)
 k("rapor: kaynak_olcek = WK / WT", abs(r.get("kaynak_olcek", 0) - WK / WT) < 1e-3, r.get("kaynak_olcek"))
+# kelime pencereleri (inceleme PR114 b2): ilk parcanin her kelimesinin rapor kutusu merkezi gercek konumun (sayfa olcegi) +-2 px icinde
+km = [e for e in r.get("elemanlar", []) if e["tur"] == "metin"][:len(KEL)]
+sapma = [round((e["kutu"][0] + e["kutu"][2]) / 2 - (a + b) / 2 * WT / WK, 2) for e, (_, a, b) in zip(km, KEL)]
+k(f"kelime kutulari gercek konumda (+-2 px; {len(KEL)} kelime, sapma {sapma})", len(km) == len(KEL) and all(abs(x) <= 2 for x in sapma), sapma)
 r0 = kapi(P, None)
 k(f"duzeltilen hata: ayni sayfa kaynak_W yok (eski davranis) FAIL (d {r0.get('d')})", r0.get("PASS") is False, r0)
 r1 = kapi(S, WK)
@@ -95,8 +113,10 @@ cap_k = 71.0 * WK / 2400
 ia = [j for j, e in enumerate(EL) if e[0] == "amp"][0]
 im = len(EL) - 1
 for ad, kus in (("son metin parcasi kaymis", ("kay", im, int(0.3 * cap_k))), ("& kaymis", ("kay", ia, int(0.3 * cap_k))),
-                ("son metin parcasinin ilk harfi silinmis", ("sil", im, 0))):
-    Sk, _ = aile(kus)
+                ("son metin parcasinin ilk harfi silinmis", ("sil", im, 0)),
+                ("cok kelimeli parcada 'MY' kaymis", ("kelime", 3, int(0.3 * cap_k))),
+                ("cok kelimeli parcada 'ALWAYS,' kaymis", ("kelime", 2, int(0.3 * cap_k)))):
+    Sk, _, _ = aile(kus)
     rk = kapi(kucult(Sk, WT), WK)
     k(f"bilinen FAIL: {ad} -> kaynak_W ile FAIL (f {rk.get('f')}, d {rk.get('d')})", rk.get("PASS") is False, rk)
 

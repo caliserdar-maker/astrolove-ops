@@ -53,7 +53,7 @@ def sahte_tek_jpg(g_pass=True, kirpma=None, g_istisna=False):
     m.OLCU = {'8x10': ('16x20', 8, 10), '5x7': ('A2', 5, 7)}
 
     def uret(sayfa, olcu, cikti, cj, renk=None):
-        jpg(Path(cikti))                                   # gercek tek_jpg.uret gibi: hedef yola yazar
+        jpg(Path(cikti), w=96, h=134)                      # gercek tek_jpg.uret gibi: hedef yola yazar; aile sayfasindan (120) KUCUK (inceleme PR114 b1)
         return None, None, {'kirpma': kirpma}
 
     def kapi_g(cikti, olcu, P, bg):
