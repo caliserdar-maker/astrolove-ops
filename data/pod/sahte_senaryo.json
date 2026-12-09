@@ -351,8 +351,8 @@
    }
   },
   "G04b": {
-   "matris": "K2 Left/Right karisik",
-   "aciklama": "farkli burclu ciftte Left / Right alanlari",
+   "matris": "A4 Left/Right farkli burc",
+   "aciklama": "farkli burclu ciftte Left / Right alanlari (9 Ara A4, Merkez onayi: Left = ilk burc, Right = ikinci burc)",
    "kosul": {
     "ayni_burc": false
    },
@@ -361,24 +361,13 @@
     "Name under {B2c}": "Right name"
    },
    "beklenen": {
-    "girdi": "FAIL",
-    "yanlis_alanlar": [
-     "isim_alan_2",
-     "isim_burclari_cift",
-     "isimler_dolu"
-    ],
-    "uretim": "yok",
-    "yanlis_alanlar_o3": [
-     "bilinmeyen_alan_yok",
-     "isim_alan_2",
-     "isim_burclari_cift",
-     "isimler_dolu"
-    ]
+    "girdi": "PASS",
+    "uretim": "olculecek"
    }
   },
   "G04c": {
    "matris": "K2 Left/Right karisik",
-   "aciklama": "farkli burclu ciftte bir Name under + bir Right name",
+   "aciklama": "farkli burclu ciftte bir Name under + bir Right name (9 Ara A4: Left / Right alanlari izinli, karisik ad yine FAIL)",
    "kosul": {
     "ayni_burc": false
    },
@@ -394,8 +383,29 @@
     ],
     "uretim": "yok",
     "yanlis_alanlar_o3": [
-     "bilinmeyen_alan_yok",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ]
+   }
+  },
+  "G04d": {
+   "matris": "K2 Left/Right karisik",
+   "aciklama": "farkli burclu ciftte bir Left name + bir Name under (9 Ara A4 karisik: FAIL)",
+   "kosul": {
+    "ayni_burc": false
+   },
+   "ad_degistir": {
+    "Name under {B1c}": "Left name"
+   },
+   "beklenen": {
+    "girdi": "FAIL",
+    "yanlis_alanlar": [
      "isim_alan_2",
+     "isim_burclari_cift",
+     "isimler_dolu"
+    ],
+    "uretim": "yok",
+    "yanlis_alanlar_o3": [
      "isim_burclari_cift",
      "isimler_dolu"
     ]
