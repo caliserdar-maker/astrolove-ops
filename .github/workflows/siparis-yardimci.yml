@@ -585,7 +585,9 @@ jobs:
           OLCU_HEPSI=/tmp/hepsi OLCU_HEPSI_LISTE="$GRUP" /home/claude/blender/venv/bin/python /home/claude/blender/siparis_uret.py "$CIFT" Milo Harper "$M" "/tmp/k/${CIFT}_ana.png" /tmp/is > /tmp/uret.log 2>&1 || { tail -30 /tmp/uret.log; exit 1; }
           grep -E '^\[.*\] \[[0-9]+/' /tmp/uret.log | cut -c1-200 || true
           mkdir -p /tmp/o; G=$(echo "$GRUP" | tr ',' '_')
-          /home/claude/blender/venv/bin/python -I scripts/siparis_onizle/dijital_kodlama_olc.py /tmp/hepsi "$CIFT" "$GRUP" "/tmp/o/DIJITAL_OLCUM_${CIFT}_${G}.json" || RC=1
+          # TANI DALI (10 Ara, saglik testi madde 5; main'e girmez): aday kodlamalar + gorsel fark + kesit; tam JPG yalniz CANCER_LEO (gecici klasor)
+          TJ=""; [ "$CIFT" = "CANCER_LEO" ] && TJ="--tam-jpg"
+          /home/claude/blender/venv/bin/python -I scripts/siparis_onizle/dijital_tani_olc.py /tmp/hepsi "$CIFT" "$GRUP" /tmp/o $TJ || RC=1
           cp /tmp/hepsi/OLCU_TABLO.json "/tmp/o/OLCU_TABLO_${CIFT}_${G}.json" 2>/dev/null || true
           rclone copy /tmp/o "gdrive,root_folder_id=$T:" -q || RC=1
           exit $RC
