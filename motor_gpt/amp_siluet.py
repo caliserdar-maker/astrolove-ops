@@ -7,12 +7,18 @@ Yeni: her pikselin beklenen altin rengi, & yuzey dokusunun (AMP_YUZEY, f kapisin
 degeridir; & maskesi disindaki piksele en yakin maske ici pikselin doku rengi verilir. Altin payi
 a = (P - zemin) . (G - zemin) / |G - zemin|^2, siluet a > 0.5. Dokunun zeminden ayrilmadigi piksel (|G - zemin|^2 < AYRIM)
 olculemez ve siluete GIRMEZ (fail-closed: maske icindeyse IoU'yu dusurur). Zemin pikseli yok, maske ici yok ya da maske icinin
-yarisindan fazlasi olculemiyorsa bos siluet: IoU 0, FAIL (fail-closed)."""
+yarisindan fazlasi olculemiyorsa bos siluet: IoU 0, FAIL (fail-closed).
+10 Ara 2026 (#108 bagimsiz inceleme bulgu 1, Merkez karari): yalniz a izdusumu renk sapmasini gormuyordu (beyaz zeminde gri / siyah /
+doymasiz, koyu zeminde gri / beyaz / gumus kenar altin sayiliyordu; kenar 2 px gri PW uzun 0.928 PASS). Ek kosul: pikselin zemin -> G
+dogru PARCASINA dik uzakligi < DIK. DIK gercek 3 kesitte olculdu (saglik_20261209/amp2/dik_olc.py): 0.22 temiz en kucuk IoU'yu en
+buyuk tutar (PW uzun 0.955, PW kisa 0.963, DB 0.956; 0.18'de PW uzun 0.888'e coker) ve kenar 2 / 3 px gri, siyah, beyaz, gumus,
+koyu gri, doymasiz halkalarin hepsi FAIL (en yuksek 0.816)."""
 import numpy as np
 import cv2
 
 PAY = 0.5                 # altin payi esigi (eski formuldeki etkin %50 ile ayni)
 AYRIM = 0.02              # |G - zemin|^2 alt siniri (0-1 RGB); 880bec9a'daki "altin zeminden ayrilmiyor" siniri ile ayni
+DIK = 0.22               # zemin -> G dogru parcasina dik uzaklik ust siniri (0-1 RGB; 10 Ara olcumu, yukarida)
 
 
 def eski_siluet(fv):
@@ -46,4 +52,5 @@ def siluet(fv, m, Gs, As):
     if ok[m].mean() < 0.5:                                          # altin zeminden ayrilmiyor (& yok / silik / zemin & rengi): fail-closed
         return bos, "olculemedi"
     a = ((fv - zemin) * d).sum(2) / np.maximum(n2, AYRIM)
-    return ok & (a > PAY), "doku"
+    r = (fv - zemin) - np.clip(a, 0, 1)[..., None] * d                # dogru parcasina dik bilesen (renk sapmasi)
+    return ok & (a > PAY) & (np.sqrt((r * r).sum(2)) < DIK), "doku"
