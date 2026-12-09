@@ -100,6 +100,14 @@ bolumu okunmadan baslanmaz.
 - Esik ve yerlesim kurallari tahminle degil, onayli dosyalardan olculerek
   turetilir (docs/WP_LAYOUT_SPEC.md bu yontemle yazilir).
 
+## DOSYA KAYDI (Serdar 9 Ara 2026, laptop bagimsizligi; LAPTOP_BAGIMSIZLIK_20261209)
+
+- Is bitince oturumun urettigi her sey kalici yere yazilir. Varsayilan yer Drive'dir (ozel): kod, gorsel, cikti, rapor. Rapor Drive dosya id'lerini yazar; yazmadan "bitti" denmez.
+- Depoya (dala) push yalniz bu dosyadaki kurallarla: testler PASS (FAIL varken commit/push yok), push oncesi gizlilik taramasi (siparis no deseni, e-posta, sir), dal push'unda commit mesajinda "[skip ci]". Depo public: musteri verisi ve Drive id'si iceren dosya depoya girmez.
+- Laptopta is dosyasi yalniz C:\Users\Serdar\astrolove-deneme altina yazilir (Drive masaustu bu klasoru esitliyor). Gecici klasore (scratchpad, Temp) yazilan cikti is bitmeden oraya ya da Drive'a kopyalanir.
+- Gorev oncesi: kodun okudugu tum girdi dosyalari listelenir ve Drive / depoda oldugu kontrol edilir; depoya girecek dosyalar icin git check-ignore bakilir (9 Ara: bulut oturumu eksik girdide durdu).
+- Laptop kaybinda yapilacaklar: Drive OFIS LAPTOP_BAGIMSIZLIK_20261209.md bolum 2.
+
 ## HIZ VE KALITE KURALLARI (2 Eyl 2026 karari)
 
 1. Alt ajan (Serdar 26 Eki + 3 Kas A): yalniz dosya/gorsel/video URETIMI paralel alt ajanlara bolunebilir; ajan sayisi her
