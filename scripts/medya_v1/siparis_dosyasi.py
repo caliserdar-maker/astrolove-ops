@@ -2311,11 +2311,25 @@ def _dijital_is(arg):
                                                         ham=koruma(ek)[1], alan=ek.get('maske'))
         bi['isim_kenar_kapisi'] = (bpx.get('isim_bandi_temizligi') or {}).get('kenar')
         bi['eski_metin_izi_kapisi'] = _iz_kapisi(baski, kb, bi, ek)
+        try:                                      # TANI (9 Ara saglik testi Karar 2; ana koda GIRMEZ): kalinti koordinati + kesit goruntusu
+            _ik = bi['isim_kalinti_kapisi']; _B = np.asarray(baski.convert('RGB'))
+            _Y = _yeni_tam(koruma(ek)[0], baski.size, 0 if koruma(ek)[1] else 1, ham=koruma(ek)[1]) if koruma(ek)[0] is not None else None
+            for _i, _q in enumerate(_ik.get('kalintilar') or []):
+                _x0, _y0 = max(_q['x'] - 80, 0), max(_q['y'] - 80, 0); _x1, _y1 = _q['x'] + _q['w'] + 80, _q['y'] + _q['h'] + 80
+                _c = Image.fromarray(np.ascontiguousarray(_B[_y0:_y1, _x0:_x1])).resize(((_x1 - _x0) * 4, (_y1 - _y0) * 4), Image.NEAREST)
+                from PIL import ImageDraw as _ID
+                _ID.Draw(_c).rectangle([(_q['x'] - _x0) * 4, (_q['y'] - _y0) * 4, (_q['x'] - _x0 + _q['w']) * 4, (_q['y'] - _y0 + _q['h']) * 4], outline=(255, 0, 0), width=2)
+                _c.save(kon / f'TANI_KALINTI_{renk}_{oran}_{_i}.png')
+                if _Y is not None:
+                    Image.fromarray((_Y[_y0:_y1, _x0:_x1] * 255).astype(np.uint8)).resize(((_x1 - _x0) * 4, (_y1 - _y0) * 4), Image.NEAREST).save(kon / f'TANI_KORUMA_{renk}_{oran}_{_i}.png')
+        except Exception as _e:                   # noqa: BLE001
+            bi['isim_kalinti_kapisi']['tani_hata'] = f'{type(_e).__name__}: {_e}'
         kapilar, ayrinti = kapilari_topla(bi, isimler, mesaj, bpx['baski_px'], hedef)
         kayit = {'durum': 'URETILDI', 'boy': boy, **bpx, 'kapilar': kapilar,
                  'eski_metin_izi_kapisi': bi.get('eski_metin_izi_kapisi'),
                  'kapi_ayrinti': ayrinti, 'kapilar_gecti': kapi_sonucu(kapilar),
                  'olcek_kapisi': bi.get('olcek_kapisi'), 'leke_kapisi': bi.get('leke_kapisi'),
+                 'TANI_isim_kalinti_kapisi': bi.get('isim_kalinti_kapisi'),
                  'metin_render_px': bi.get('poster_px', [2400])[0], 'sure_sn': bi.get('sure_sn')}
         if oran == '3x4':
             ornek = kon / f'ORNEK_3x4_{renk}.jpg'
