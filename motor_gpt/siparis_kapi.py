@@ -184,6 +184,11 @@ if '&' in s['tagline']:
         n_, _, st_, _ = cv2.connectedComponentsWithStats(((np.abs(r_) > 6) & icm).astype(np.uint8), 8); kume = int(st_[1:, cv2.CC_STAT_AREA].max()) if n_ > 1 else 0
         ic2 = cv2.erode((a8 > 242).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
         de = round(de00(La, np.median(cv2.cvtColor(fv.astype(np.float32), cv2.COLOR_RGB2Lab)[ic2], 0)), 2)
+        if os.environ.get('AMP_TANI'):                                  # TANI (9 Ara saglik testi; ana koda GIRMEZ): & kesiti, beklenen maske, yerel cevre
+            os.makedirs(os.environ['AMP_TANI'], exist_ok=True); _p = 40
+            np.savez_compressed(os.path.join(os.environ['AMP_TANI'], f'amp_{len(f["ampler"])}.npz'), Pc=Pc.astype(np.uint8), a8=np.asarray(a8),
+                                A8b=np.asarray(A8b), cevre=P[max(y - _p, 0):y + h + _p, max(x - _p, 0):x + w + _p].astype(np.uint8),
+                                kutu=np.array([x, y, h, w]), sil=sil, io=io)
         f['ampler'].append(dict(konum=[x, y], iou=round(io, 3), leke_kume=kume, leke_esik=int(0.5 * kal * kal), dE00=de,
                                 PASS=bool(io >= 0.90 and kume <= int(0.5 * kal * kal) and de <= 1.0)))
         if sil_yol != 'eski': f['ampler'][-1]['siluet'] = sil_yol      # yalniz acik zeminde yazilir (koyu zemin KAPI.json'u degismez)
