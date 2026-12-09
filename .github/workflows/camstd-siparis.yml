@@ -1,0 +1,136 @@
+name: camstd-siparis
+# Cam odul (Printify 10602) + standee (Printify 2770) kisisel siparis DOSYASI. Etsy/Printify/fal'a istek YOK; musteriye hicbir sey gitmez.
+#   kontrol : standee motor yolu S4 (CANCER_LIBRA + EMILY/JAMES + pilot mesaji): Q kapilari + onayli O1_v18 ile renk; 10 bozulma + renk kaymasi
+#             bilinen FAIL olarak yakalanmali.
+#   olcum   : Q esik olcumu uretim ortaminda (scripts/camstd/olcum_q.py): 12 temiz siparis yolu ornegi (12 cift, farkli isim uzunluklari)
+#             + 10 bozulma. Cikti Drive TEMP/CAM_STD_SIPARIS/OLCUM_<run_id>/.
+#   siparis : girdi Drive TEMP/CAM_STD_SIPARIS/GIRDI/<receipt>.json (JSON'daki receipt dispatch receipt'i ile ayni olmali).
+#             Cikti CAM_<receipt>.png ya da STD_<receipt>.png + ONIZLEME + kapi_rapor.json -> Drive TEMP/CAM_STD_SIPARIS/<receipt>_<run_id>/.
+# Gizlilik (depo public): receipt ve isim/mesaj loga yazilmaz. receipt env'e konmaz; her adimda olay dosyasindan okunur ve ILK satirda
+#   maskelenir (receipt_log_kapi R1/R2). Alan degerleri indirilir indirilmez maskelenir. Betik ciktisi yalniz Drive'daki LOG.txt'ye gider.
+# rclone: scripts/rclone_kur.sh (v1.76.0 + SHA256; O3 G, KARARLAR_20261204_215).
+# Motor: commit 6da763 motor_gpt (poster motoru, ayni surum). Standee katmanlari: Drive TEMP/STANDEE_KATMAN78_20261209/48387454075 (78/78 PASS).
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "kontrol | olcum | siparis"
+        required: true
+        type: choice
+        options: [kontrol, olcum, siparis]
+        default: kontrol
+      receipt:
+        description: "siparis modunda receipt (yalniz rakam); girdi Drive GIRDI/<receipt>.json"
+        required: false
+        default: ""
+jobs:
+  uret:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MOD: ${{ inputs.mod }}
+      KATMAN_KOSU: "48387454075"
+    steps:
+      - name: Girdi kapisi
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          set -euo pipefail
+          case "$MOD" in
+            kontrol|olcum) [ -z "$RC_" ] || { echo "::error::$MOD modunda receipt bos olmali"; exit 1; } ;;
+            siparis) [[ "$RC_" =~ ^[0-9]{1,20}$ ]] || { echo "::error::receipt gecersiz (yalniz rakam)"; exit 1; } ;;
+            *) echo "::error::gecersiz mod"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (yerel olcumle ayni surumler)
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+          python3 -c "from PIL import features; print('pillow raqm', features.version('raqm'), 'freetype', features.version('freetype2'))"
+          bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Girdiler
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          set -euo pipefail
+          mkdir -p _g _k _out
+          KAT="gdrive:ASTROLOVE/TEMP/STANDEE_KATMAN78_20261209/${KATMAN_KOSU}"
+          katman_al() {   # $1 = alfabetik cift; 4 KATMAN_ + KATMAN_BILGI.json zorunlu
+            [ -n "$1" ] || { echo "::error::katman cifti bos"; exit 1; }
+            rclone copy "$KAT/$1" "_k/$1" -q
+            N=$(find "_k/$1" -maxdepth 1 -type f -name 'KATMAN_*' | wc -l); [ "$N" = 5 ] || { echo "::error::$1 katman dosyasi $N / 5"; exit 1; }
+          }
+          if [ "$MOD" = siparis ]; then
+            [ -n "$RC_" ] || { echo "::error::receipt bos"; exit 1; }
+            rclone copyto "gdrive:ASTROLOVE/TEMP/CAM_STD_SIPARIS/GIRDI/${RC_}.json" _g/girdi.json
+            python3 scripts/camstd/maske_satirlari.py _g/girdi.json   # isim / mesaj degerleri ilk is maskelenir; deger basilmaz
+            CIFT=$(python3 -c "import json,re; c=json.load(open('_g/girdi.json'))['ilan_cift']; assert re.fullmatch(r'[A-Z]+_[A-Z]+', c); print(c)")
+            URUN=$(python3 -c "import json; u=json.load(open('_g/girdi.json'))['urun']; assert u in ('cam','standee'); print(u)")
+          else
+            CIFT=CANCER_LIBRA; URUN=standee
+          fi
+          [ -n "$CIFT" ] && [ -n "$URUN" ] || { echo "::error::cift/urun bos"; exit 1; }
+          KC=$(python3 -c "import sys; a,b=sys.argv[1].split('_'); print('_'.join(sorted([a,b])))" "$CIFT")
+          [ -n "$KC" ] || { echo "::error::alfabetik cift bos"; exit 1; }
+          echo "URUN=$URUN" >> "$GITHUB_ENV"; echo "KCIFT=$KC" >> "$GITHUB_ENV"
+          if [ "$MOD" = olcum ]; then
+            for c in $(python3 scripts/camstd/olcum_q.py --ciftler); do katman_al "$c"; done
+          elif [ "$URUN" = standee ]; then
+            katman_al "$KC"
+          fi
+          echo "urun $URUN mod $MOD"
+      - name: Uretim + kapilar
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          set -uo pipefail
+          RC=0
+          export MOTOR_KOK="$GITHUB_WORKSPACE/_sg/motor_gpt"
+          if [ "$MOD" = kontrol ]; then
+            python3 scripts/camstd/standee_kisisel.py --motor "$MOTOR_KOK" --katman "_k/$KCIFT" --pilot standee_varlik \
+              --kontrol standee_varlik/O1_v18_poster.png --out _out > _out/LOG.txt 2>&1 || RC=$?
+          elif [ "$MOD" = olcum ]; then
+            python3 scripts/camstd/olcum_q.py --motor "$MOTOR_KOK" --katman-kok _k --out _out > _out/LOG.txt 2>&1 || RC=$?
+          elif [ "$URUN" = cam ]; then
+            python3 scripts/camstd/siparis_cam_std.py _g/girdi.json _out "$RC_" > _out/LOG.txt 2>&1 || RC=$?
+          else
+            python3 scripts/camstd/standee_kisisel.py --motor "$MOTOR_KOK" --katman "_k/$KCIFT" --pilot standee_varlik \
+              --girdi _g/girdi.json --receipt "$RC_" --out _out > _out/LOG.txt 2>&1 || RC=$?
+          fi
+          echo "RC=$RC" >> "$GITHUB_ENV"
+          # yalniz durum alani basilir (isim/mesaj iceren alanlar basilmaz)
+          python3 -c "import json,glob,os; [print(os.path.basename(f), json.load(open(f)).get('durum', json.load(open(f)).get('sonuc'))) for f in sorted(glob.glob('_out/*.json'))]" || true
+      - name: Cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          RC_=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$RC_" ] || echo "::add-mask::$RC_"
+          set -euo pipefail
+          if ls _out/* >/dev/null 2>&1; then
+            case "$MOD" in
+              kontrol) H="gdrive:ASTROLOVE/TEMP/CAM_STD_SIPARIS/KONTROL_${GITHUB_RUN_ID}" ;;
+              olcum) H="gdrive:ASTROLOVE/TEMP/CAM_STD_SIPARIS/OLCUM_${GITHUB_RUN_ID}" ;;
+              *) [ -n "$RC_" ] || { echo "::error::receipt bos"; exit 1; }; H="gdrive:ASTROLOVE/TEMP/CAM_STD_SIPARIS/${RC_}_${GITHUB_RUN_ID}" ;;
+            esac
+            rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti Drive'da (TEMP/CAM_STD_SIPARIS)" || { echo "::error::Drive yazimi"; exit 1; }
+          fi
+          rm -rf ~/.config/rclone
+      - name: Sonuc
+        run: |
+          [ "${RC:-1}" = 0 ] || { echo "::error::kapi FAIL ya da hata (RC=${RC:-bos}); Drive'daki kapi_rapor.json / KONTROL.json / OLCUM_Q.json / LOG.txt"; exit 1; }

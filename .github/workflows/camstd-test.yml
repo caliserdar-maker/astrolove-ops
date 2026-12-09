@@ -1,0 +1,50 @@
+name: camstd-test
+# Cam + standee kisisel siparis dosyasi testleri (10 Ara bagimsiz inceleme bulgusu 6: testler CI'da). Etsy / Drive / sir YOK;
+# testler agi kapatir. Motor: 6da763 motor_gpt (camstd-siparis ile ayni). Surumler camstd-siparis ile ayni (uretim ortami: Pillow raqm).
+# Her test tek basina, cikis kodu ayri (RC toplanir, maske yok).
+permissions:
+  contents: read
+on:
+  push:
+    paths:
+      - "scripts/camstd/**"
+      - "standee_varlik/**"
+      - "cam_varlik/**"
+      - ".github/workflows/camstd-*.yml"
+  pull_request:
+    paths:
+      - "scripts/camstd/**"
+      - "standee_varlik/**"
+      - "cam_varlik/**"
+      - ".github/workflows/camstd-*.yml"
+  workflow_dispatch: {}
+jobs:
+  testler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (camstd-siparis ile ayni surumler)
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+          python3 -c "from PIL import features; print('pillow raqm', features.version('raqm'), 'freetype', features.version('freetype2'))"
+      - name: camstd testleri (her biri tek basina, cikis kodu ayri)
+        env:
+          MOTOR_KOK: ${{ github.workspace }}/_sg/motor_gpt
+        run: |
+          set +e -uo pipefail
+          RC=0
+          for t in scripts/camstd/test_siparis_cam_std.py scripts/camstd/test_standee_kisisel.py scripts/camstd/test_standee_kalite.py; do
+            echo "== $t"
+            if python3 "$t" > _t.log 2>&1; then tail -1 _t.log; else RC=1; echo "::error title=CAMSTD TEST FAIL::$t"; tail -60 _t.log; fi
+          done
+          exit "$RC"
