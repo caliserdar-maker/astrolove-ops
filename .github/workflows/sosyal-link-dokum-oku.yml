@@ -31,18 +31,13 @@ jobs:
           if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
             echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi
       - name: Metricool dokumu (yalniz GET)
-        env:
-          MC_TOK: ${{ secrets.METRICOOL_USER_TOKEN }}
         run: |
           set -euo pipefail
           umask 077; mkdir -p _work _out
-          [ -n "${MC_TOK:-}" ] || { echo "::error::METRICOOL_USER_TOKEN bos"; exit 1; }
-          echo "::add-mask::$MC_TOK"
           rclone copyto "gdrive:ASTROLOVE/TEMP/METRICOOL_TOKEN.json" _work/kimlik.json
           python3 -c "import json;print('::add-mask::'+json.load(open('_work/kimlik.json'))['userToken'])"
-          python3 -c "import json,os;d=json.load(open('_work/kimlik.json'));json.dump({'userToken':os.environ['MC_TOK'],'userId':d['userId'],'blogId':d['blogId']},open('_work/mc.json','w'))"
-          python3 scripts/sosyal/analiz/link_dokum.py _work/mc.json _out \
-            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/mc.json --sir-json _work/kimlik.json /dev/null
+          python3 scripts/sosyal/analiz/link_dokum.py _work/kimlik.json _out \
+            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/kimlik.json /dev/null
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:
           GH_TOKEN: ${{ github.token }}
