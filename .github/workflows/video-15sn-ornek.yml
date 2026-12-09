@@ -1,0 +1,93 @@
+name: video-15sn-ornek
+
+# 15 sn acilissiz poster videosu ORNEGI (Serdar karari 9 Ara 2026; Merkez gorevi, tek cift Aslan-Terazi).
+# Girdi: Metricool'daki mevcut 24 sn video (720 kare, 30 fps, 1080x1920, h264 + aac).
+# Olcum (yerel, cv2, 3a6e0a0aab524f34.mp4): kare 0-36 krem acilis, 37-44 gecis, 45 ilk tam lacivert kare;
+#   bitis karti kare 360'tan (12.0 sn) itibaren tam ve duragan (kare 360-692 farki max 6/255), 693-719 kararma.
+# Cikti kareleri: orijinal 45..467 (423 kare) + 693..719 (27 kare, ozgun kararma) = 450 kare = 15.0 sn.
+#   467 ile 693 ayni duragan bitis karti (max fark 4/255): birlesim gorunmez.
+# Ses: orijinalin 1.5-16.5 sn araligi (ilk 14.1 sn karelerle birebir senkron), 0.15 sn yumusak giris, 14.1-15.0 sn kararmayla
+#   birlikte sonma. Boyut/fps degismez. Hedef < 10 MB.
+# Yalniz artifact uretir. Drive'a, Metricool'a, platformlara YAZMA YOK; sir kullanilmaz.
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'kaynak 24 sn mp4'
+        default: 'https://static.metricool.com/video/5380847/202610/3a6e0a0aab524f34.mp4'
+      ad:
+        description: 'cikti dosya adi'
+        default: 'LEO_LIBRA_acilissiz_15sn.mp4'
+      bas:
+        description: 'ilk tam lacivert kare (olculen)'
+        default: '45'
+      son:
+        description: 'bitis kartinin tutuldugu son kare'
+        default: '467'
+
+jobs:
+  kes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: ffmpeg
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update >/dev/null
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          ffmpeg -version | head -1
+      - name: Kes ve kodla
+        env:
+          URL: ${{ inputs.url }}
+          AD: ${{ inputs.ad }}
+          BAS: ${{ inputs.bas }}
+          SON: ${{ inputs.son }}
+        run: |
+          set -euo pipefail
+          [ -n "$URL" ] && [ -n "$AD" ] && [ -n "$BAS" ] && [ -n "$SON" ] || { echo "::error::bos girdi"; exit 1; }
+          case "$URL" in https://static.metricool.com/*) ;; *) echo "::error::yalniz static.metricool.com"; exit 1;; esac
+          mkdir -p out
+          curl -fsSL --retry 3 -o kaynak.mp4 "$URL"
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,nb_frames,duration -of compact kaynak.mp4 | tee out/kaynak_probe.txt
+          NB=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 kaynak.mp4)
+          [ "$NB" = 720 ] || { echo "::error::kaynak 720 kare degil ($NB)"; exit 1; }
+          K1=$((SON - BAS + 1)); TOP=$((K1 + 27))
+          [ "$TOP" = 450 ] || { echo "::error::toplam kare 450 degil ($TOP)"; exit 1; }
+          A0=$(python3 -c "print($BAS/30)"); A1=$(python3 -c "print($BAS/30+15)")
+          for CRF in 17 18 20 22; do
+            ffmpeg -v error -y -i kaynak.mp4 -filter_complex \
+              "[0:v]select='between(n\,$BAS\,$SON)+between(n\,693\,719)',setpts=N/(30*TB)[v];[0:a]atrim=start=$A0:end=$A1,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.15,afade=t=out:st=14.1:d=0.9[a]" \
+              -map "[v]" -map "[a]" -r 30 -c:v libx264 -profile:v high -preset slow -crf $CRF -pix_fmt yuv420p \
+              -c:a aac -b:a 192k -movflags +faststart "out/$AD"
+            B=$(stat -c %s "out/$AD"); echo "CRF $CRF -> $B bayt"
+            [ "$B" -lt 10000000 ] && { echo "CRF=$CRF" > out/crf.txt; break; }
+          done
+          [ "$(stat -c %s "out/$AD")" -lt 10000000 ] || { echo "::error::10 MB alti olmadi"; exit 1; }
+      - name: QC
+        env:
+          AD: ${{ inputs.ad }}
+        run: |
+          set -euo pipefail
+          F="out/$AD"
+          ffprobe -v error -show_entries stream=codec_type,codec_name,profile,width,height,r_frame_rate,duration -show_entries format=duration,size -of compact "$F" | tee out/cikti_probe.txt
+          NB=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$F")
+          W=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=p=0 "$F")
+          H=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$F")
+          R=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$F")
+          AC=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$F")
+          AD_=$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 "$F")
+          echo "kare=$NB boyut=${W}x${H} fps=$R ses=$AC ses_sure=$AD_" | tee out/QC.txt
+          OK=1
+          [ "$NB" = 450 ] || OK=0; [ "$W" = 1080 ] || OK=0; [ "$H" = 1920 ] || OK=0; [ "$R" = 30/1 ] || OK=0
+          [ "$AC" = aac ] || OK=0
+          python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if abs(d-15.0) < 0.05 else 1)" "$AD_" || OK=0
+          [ "$OK" = 1 ] && echo "QC PASS" | tee -a out/QC.txt || { echo "QC FAIL" | tee -a out/QC.txt; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video15
+          path: out/
+          retention-days: 7
