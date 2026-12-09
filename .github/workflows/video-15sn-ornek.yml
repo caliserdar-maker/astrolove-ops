@@ -22,6 +22,12 @@ on:
       ad:
         description: 'cikti dosya adi'
         default: 'LEO_LIBRA_kapakli_15sn.mp4'
+      crf:
+        description: 'denenecek CRF degerleri (bosluklu, sirayla)'
+        default: '17 18 20 22'
+      sinir:
+        description: 'en buyuk dosya boyutu (bayt)'
+        default: '10000000'
 
 jobs:
   kes:
@@ -44,8 +50,11 @@ jobs:
           URL: ${{ inputs.url }}
           KAPAK: ${{ inputs.kapak }}
           AD: ${{ inputs.ad }}
+          CRFS: ${{ inputs.crf }}
+          SINIR: ${{ inputs.sinir }}
         run: |
           set -euo pipefail
+          [ -n "$CRFS" ] && [ -n "$SINIR" ] || { echo "::error::bos crf/sinir"; exit 1; }
           [ -n "$URL" ] && [ -n "$KAPAK" ] && [ -n "$AD" ] || { echo "::error::bos girdi"; exit 1; }
           for u in "$URL" "$KAPAK"; do case "$u" in https://static.metricool.com/*) ;; *) echo "::error::yalniz static.metricool.com"; exit 1;; esac; done
           mkdir -p out
@@ -55,16 +64,16 @@ jobs:
           NB=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 kaynak.mp4)
           [ "$NB" = 720 ] || { echo "::error::kaynak 720 kare degil ($NB)"; exit 1; }
           python3 "$GITHUB_WORKSPACE/scripts/sosyal/video15_kapak.py" --kaynak kaynak.mp4 --kapak kapak.jpg --kareler "$PWD/out/kareler"
-          for CRF in 17 18 20 22; do
+          for CRF in $CRFS; do
             python3 "$GITHUB_WORKSPACE/scripts/sosyal/video15_kapak.py" --kaynak kaynak.mp4 --kapak kapak.jpg --raw - | \
               ffmpeg -v error -y -f rawvideo -pix_fmt bgr24 -s 1080x1920 -r 30 -i - -i kaynak.mp4 -filter_complex \
               "[1:a]atrim=start=0.9:end=15.9,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.15,afade=t=out:st=14.0:d=1.0[a]" \
               -map 0:v -map "[a]" -r 30 -c:v libx264 -profile:v high -preset slow -crf $CRF -pix_fmt yuv420p \
               -c:a aac -b:a 192k -movflags +faststart "out/$AD"
             B=$(stat -c %s "out/$AD"); echo "CRF $CRF -> $B bayt"
-            if [ "$B" -lt 10000000 ]; then echo "CRF=$CRF" > out/crf.txt; break; fi
+            if [ "$B" -lt "$SINIR" ]; then echo "CRF=$CRF" > out/crf.txt; break; fi
           done
-          [ "$(stat -c %s "out/$AD")" -lt 10000000 ] || { echo "::error::10 MB alti olmadi"; exit 1; }
+          [ "$(stat -c %s "out/$AD")" -lt "$SINIR" ] || { echo "::error::$SINIR bayt alti olmadi"; exit 1; }
       - name: QC
         env:
           AD: ${{ inputs.ad }}
