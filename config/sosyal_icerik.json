@@ -1,0 +1,17 @@
+{
+  "aciklama": "Kendi paylasim sistemi icerik kapilari (KARARLAR_20261209_280; Merkez gorevi 9-10 Ara 2026). kapilar=acik iken her satir bu kapilardan gecer: cift tutarliligi (medya, kapak, link ayni cift), medya sayisi, AI beyani, satilmayan urun yok, link aktif poster ilani. Degisiklik PR + inceleme ile.",
+  "kapilar": "acik",
+  "yz_beyani": "evet",
+  "ai_cumlesi": "We use AI tools to help create the artwork.",
+  "karusel_kok": "media:instagram/v6",
+  "karusel_kalip": "{CIFT}/{a}-and-{b}-astroloveart-ig-{i}.jpg",
+  "karusel_adet": 4,
+  "satilmayan_rx": "(?i)\\b(?:mugs?|cups?|coffee|tumblers?|ceramic|(?:1st|first|paper) anniversary)\\b",
+  "link_kalip": "https://astroloveart.etsy.com/listing/{id}",
+  "link_durum_yolu": "ASTROLOVE/SOSYAL/LINK_DURUM.json",
+  "link_taze_saat": 30,
+  "kapak_boyut": [1080, 1920],
+  "kapak_kare_esik": 3.0,
+  "pages_butce_mb": 250,
+  "pages_not": "astrolove-media HEAD agaci 687 MB (olcum 9 Ara 2026, git ls-tree); GitHub Pages yayin siniri 1 GB (resmi). yayin/ altindaki onayli medya bu butceyi asamaz; yayinlanan medya temizle moduyla silinir."
+}

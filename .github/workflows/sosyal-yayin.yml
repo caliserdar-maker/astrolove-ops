@@ -4,7 +4,8 @@ name: sosyal-yayin
 # Zamanli kosu (her 30 dk, :07 ve :37) YALNIZ repo degiskeni SOSYAL_YAYIN_ACIK=true ise calisir; platform basina
 # YAYIN_IG / YAYIN_FB / YAYIN_THREADS / YAYIN_YT = true olmayan platform yayinlanmaz. ONAY'siz satir asla paylasilmaz.
 # Elle tetikleme: kuru varsayilan ACIK. mod=onayla ayri is (environment sosyal-onay, onaylayici Serdar); iki asama:
-# hazirla (medya + plan) -> medya push -> ONAY yaz (ONAY, medya yayina girmeden yazilmaz).
+# temizle (yayinlanmis onay medyasi silinir, Pages butcesi) -> hazirla (medya + plan + icerik kapilari K1-K6) -> medya push ->
+# ONAY yaz (ONAY, medya yayina girmeden yazilmaz). Herkese acik onay medyasi icerik adresli: astrolove-media yayin/<md5>.<uzanti>.
 # Sir ya da izin kodu girdi olarak verilmez. Etsy yok. Otomatik yeniden deneme yok (cift paylasim riski).
 
 permissions:
@@ -133,6 +134,11 @@ jobs:
           set -euo pipefail
           curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
           rclone version | head -1
+      - name: ffmpeg (K6 kapak karesi kapisi)
+        run: |
+          set -euo pipefail
+          command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          ffmpeg -version | head -1
 
       - name: rclone.conf olustur
         env:
@@ -159,6 +165,16 @@ jobs:
           sparse-checkout: yayin
           sparse-checkout-cone-mode: true
 
+      - name: Temizle (yayinlanmis onay medyasi; kuruda yalniz liste)
+        env:
+          KURU: ${{ inputs.kuru }}
+        run: |
+          set -euo pipefail
+          [ -n "$KURU" ] || { echo "::error::KURU bos"; exit 1; }
+          args=(temizle --medya-kok "$GITHUB_WORKSPACE/media")
+          [ "$KURU" = "true" ] && args+=(--kuru)
+          python3 scripts/sosyal/yayin/calis.py "${args[@]}" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+
       - name: Hazirla (medya + plan; takvime yazim yok)
         id: calis
         env:
@@ -183,15 +199,16 @@ jobs:
         working-directory: media
         run: |
           set -euo pipefail
-          [ -d yayin ] || { echo "genel medya yok (FB/YT satirlari)"; exit 0; }
+          [ -d yayin ] || [ -n "$(git ls-files yayin)" ] || { echo "genel medya yok (FB/YT satirlari)"; exit 0; }
           git add -A yayin
           git diff --cached --name-only > ../_d.txt
-          bad=$(grep -vE '^yayin/20[0-9]{4}/[0-9]+_[0-9]+\.(jpg|jpeg|mp4)$' ../_d.txt || true)
+          bad=$(grep -vE '^yayin/[0-9a-f]{32}\.(jpg|jpeg|mp4)$' ../_d.txt || true)
           [ -z "$bad" ] || { echo "::error::yayin/ disinda ya da bicim disi dosya"; exit 1; }
-          if git diff --cached --quiet; then echo "yeni medya yok"; exit 0; fi
+          if git diff --cached --quiet; then echo "medya degisikligi yok"; exit 0; fi
           git config user.name "astrolove-ops"
           git config user.email "actions@users.noreply.github.com"
-          git commit -qm "yayin: onayli medya ($(wc -l < ../_d.txt) dosya)"
+          EK=$(git diff --cached --name-only --diff-filter=A | wc -l); SIL=$(git diff --cached --name-only --diff-filter=D | wc -l)
+          git commit -qm "yayin: onayli medya (+$EK, temizlenen -$SIL)"
           git push
 
       - name: ONAY yaz (yalniz onayla, medya push'undan sonra)

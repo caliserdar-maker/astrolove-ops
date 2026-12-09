@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Video kaynagi kapisi (Serdar 25 Kas 18:10: tum kanallarda video = Pinterest video seti, video B; eski mockup videosu yok).
-Yapilandirma: config/sosyal_video_kaynak.json {"klasor": Drive klasoru, "ad_kalibi": "{a}-and-{b}-pin-video.mp4",
-"onay": "SERDAR_YYYYMMDD"}. klasor ya da onay bossa HICBIR .mp4 medya gecerli degildir (onayla da yayin da GECERSIZ).
-Ad kalibi pin78-video-ornek.yml:64,144 ile ayni (kucuk harf, alfabetik cift; ayni burc cifti dahil 78).
-Kullanim: video_kaynak.py yol CANCER_LIBRA  -> takvime yazilacak Drive yolu."""
+"""Video ve video kapagi kaynagi kapisi.
+Karar (Serdar 9-10 Ara 2026, KARARLAR_20261209_280): tum kanallarda video = 15 sn dikey video, ilk ve son kare cift kapagi
+(lacivert, buyuk altin sembol, burc isaretleri ve adlari); krem acilis yok. 25 Kas "Pinterest videosu" karari bunun yerine gecti.
+Yapilandirma: config/sosyal_video_kaynak.json {"klasor", "ad_kalibi", "kapak_klasor", "kapak_kalibi", "onay": "SERDAR_YYYYMMDD"}.
+klasor ya da onay bossa HICBIR .mp4 medya gecerli degildir (onayla da yayin da GECERSIZ). Kapak ayni kurallarla (kapak klasoru +
+kalip; onay ayni). Cift alfabetik (kucuk harf), ayni burc cifti dahil 78.
+Kullanim: video_kaynak.py yol CANCER_LIBRA | kapak CANCER_LIBRA  -> takvime yazilacak Drive yolu."""
 import json
 import os
 import re
@@ -23,7 +25,7 @@ def ayar():
     except (OSError, ValueError):
         d = None
     if not isinstance(d, dict):  # okunamayan / bicimsiz ayar: kapali (hicbir video gecmez)
-        return {"klasor": "", "ad_kalibi": "", "onay": ""}
+        return {"klasor": "", "ad_kalibi": "", "kapak_klasor": "", "kapak_kalibi": "", "onay": ""}
     return d
 
 
@@ -36,46 +38,85 @@ def _cift(a, b):
     return a, b
 
 
-def yol(cift_anahtari):
+def _yol(cift_anahtari, klasor_k, kalip_k):
     d = ayar()
     a, b = cift_anahtari.split("_", 1)
     a, b = _cift(a, b)
-    if not (d.get("klasor") and d.get("ad_kalibi")):
-        raise ValueError("video kaynagi tanimli degil (config/sosyal_video_kaynak.json klasor bos)")
-    return f"{d['klasor'].rstrip('/')}/{d['ad_kalibi'].format(a=a, b=b)}"
+    if not (d.get(klasor_k) and d.get(kalip_k)):
+        raise ValueError(f"video kaynagi tanimli degil (config/sosyal_video_kaynak.json {klasor_k} bos)")
+    return f"{d[klasor_k].rstrip('/')}/{d[kalip_k].format(a=a, b=b)}"
+
+
+def yol(cift_anahtari):
+    return _yol(cift_anahtari, "klasor", "ad_kalibi")
+
+
+def kapak_yol(cift_anahtari):
+    return _yol(cift_anahtari, "kapak_klasor", "kapak_kalibi")
+
+
+def _eslestir(medya_yolu, klasor_k, kalip_k, ad):
+    """(hata, (a, b)) -> hata bos ise cift."""
+    d = ayar()
+    klasor, kalip, onay = (d.get(klasor_k) or "").rstrip("/"), d.get(kalip_k) or "", (d.get("onay") or "").strip()
+    if not klasor or not kalip or not ONAY_RX.match(onay):
+        return f"{ad} kaynagi onayli degil (15 sn video seti klasoru + Serdar onayi config/sosyal_video_kaynak.json'da yok)", None
+    klasor_y, dosya = medya_yolu.rsplit("/", 1) if "/" in medya_yolu else ("", medya_yolu)
+    if klasor_y != klasor:
+        return f"{ad} onayli 15 sn video seti klasorunde degil", None
+    rx = "^" + re.escape(kalip).replace(r"\{a\}", "(?P<a>[a-z]+)").replace(r"\{b\}", "(?P<b>[a-z]+)") + "$"
+    m = re.match(rx, dosya)
+    if not m:
+        return f"{ad} adi 15 sn video seti kalibina uymuyor", None
+    try:
+        return "", _cift(m.group("a"), m.group("b"))
+    except ValueError as e:
+        return str(e), None
+
+
+def _bicim(medya_yolu):
+    if medya_yolu.rstrip() != medya_yolu or medya_yolu.endswith(("/", ".")):
+        return "medya yolu bosluk, '/' ya da '.' ile bitemez"
+    return ""
 
 
 def medya_hatasi(medya_yolu):
     """MP4 medya icin hata metni (bos = gecerli). MP4 degilse kontrol yok."""
-    if medya_yolu.rstrip() != medya_yolu or medya_yolu.endswith(("/", ".")):
-        return "medya yolu bosluk, '/' ya da '.' ile bitemez"
+    b = _bicim(medya_yolu)
+    if b:
+        return b
     if Path(medya_yolu).suffix.lower() != ".mp4":  # medya.tip ile ayni olcut
         return ""
-    d = ayar()
-    klasor, kalip, onay = (d.get("klasor") or "").rstrip("/"), d.get("ad_kalibi") or "", (d.get("onay") or "").strip()
-    if not klasor or not kalip or not ONAY_RX.match(onay):
-        return "video kaynagi onayli degil (Pinterest video seti klasoru + Serdar onayi config/sosyal_video_kaynak.json'da yok)"
-    klasor_y, ad = medya_yolu.rsplit("/", 1) if "/" in medya_yolu else ("", medya_yolu)
-    if klasor_y != klasor:
-        return "video onayli Pinterest video seti klasorunde degil"
-    rx = "^" + re.escape(kalip).replace(r"\{a\}", "(?P<a>[a-z]+)").replace(r"\{b\}", "(?P<b>[a-z]+)") + "$"
-    m = re.match(rx, ad)
-    if not m:
-        return "video adi Pinterest video kalibina uymuyor"
-    try:
-        _cift(m.group("a"), m.group("b"))
-    except ValueError as e:
-        return str(e)
-    return ""
+    return _eslestir(medya_yolu, "klasor", "ad_kalibi", "video")[0]
+
+
+def video_cifti(medya_yolu):
+    h, c = _eslestir(medya_yolu, "klasor", "ad_kalibi", "video")
+    return None if h else c
+
+
+def kapak_hatasi(kapak_yolu):
+    """Video kapagi (JPEG) icin hata metni (bos = gecerli)."""
+    b = _bicim(kapak_yolu)
+    if b:
+        return b
+    if Path(kapak_yolu).suffix.lower() not in (".jpg", ".jpeg"):
+        return "kapak JPEG degil"
+    return _eslestir(kapak_yolu, "kapak_klasor", "kapak_kalibi", "kapak")[0]
+
+
+def kapak_cifti(kapak_yolu):
+    h, c = _eslestir(kapak_yolu, "kapak_klasor", "kapak_kalibi", "kapak")
+    return None if h else c
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "yol":
+    if len(sys.argv) == 3 and sys.argv[1] in ("yol", "kapak"):
         try:
-            print(yol(sys.argv[2]))
+            print(yol(sys.argv[2]) if sys.argv[1] == "yol" else kapak_yol(sys.argv[2]))
         except ValueError as e:
             print(f"DUR: {e}")
             sys.exit(1)
     else:
-        print("kullanim: video_kaynak.py yol CANCER_LIBRA")
+        print("kullanim: video_kaynak.py yol|kapak CANCER_LIBRA")
         sys.exit(2)

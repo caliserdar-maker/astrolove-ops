@@ -1,0 +1,204 @@
+"""Icerik kapilari (KARARLAR_20261209_280; Merkez gorevi 9-10 Ara 2026). Ayar: config/sosyal_icerik.json (kapilar=acik).
+Serdar kararlari: her cift icin ayni icerik tum platformlarda; gorsel = IG v6 4'lu karusel (ig-1..ig-4, 1080x1350); video = 15 sn
+dikey, ilk ve son kare cift kapagi; video kapagi her platformda cift kapagi; AI beyani her platformda dogru ve tutarli; satilmayan
+urun (kupa, YD78) yok; link = ayni ciftin aktif poster ilani.
+
+Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
+  K1 cift / kapak eslesmesi : link ilani, medya ve kapak AYNI cifte ait (dosya adlarindan + data/pod/pod78_ids.csv)
+  K2 medya sayisi            : karusel tam 4 gorsel (ig-1..ig-4 sirayla, onayli IG v6 seti); video satiri tam 1 MP4 + 1 kapak
+  K3 AI beyani               : yz_beyani = ayardaki deger; 'evet' ise metinde ayni AI cumlesi (tum platformlarda ayni)
+  K4 satilmayan urun yok     : metin / alt metin / konu etiketinde kupa ve yildonumu (YD78) ifadesi yok; link yalniz poster78 ilani
+  K5 link aktif              : yayin ve onay aninda LINK_DURUM.json (sosyal-link-kontrol, Etsy salt okuma) taze ve ilan 'active'
+  K6 kapak karesi            : (onayla) videonun ilk ve son karesi cift kapagiyla ayni (ortalama fark < esik), video 1080x1920 ~15 sn
+Saf fonksiyonlar; K6 yerel ffmpeg/ffprobe cagirir (ag yok)."""
+import csv
+import json
+import os
+import re
+import subprocess
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import video_kaynak
+
+KOK = Path(__file__).resolve().parents[3]
+AYAR = Path(os.environ.get("SOSYAL_ICERIK_AYAR", KOK / "config/sosyal_icerik.json"))
+IZINLI = {("instagram", "karusel"), ("instagram", "reel"), ("facebook", "karusel"), ("facebook", "reel"),
+          ("threads", "karusel"), ("threads", "video"), ("youtube", "short")}
+VIDEO_TUR = {"reel", "short", "video"}
+LINK_RX = re.compile(r"^https://astroloveart\.etsy\.com/listing/(\d+)$")
+
+
+def ayar():
+    """Okunamayan ayar KAPALI sayilmaz: kapilar acik kalir ve her satir 'ayar okunamadi' ile reddedilir (fail closed)."""
+    try:
+        d = json.loads(AYAR.read_text())
+    except (OSError, ValueError):
+        d = None
+    if not isinstance(d, dict):
+        return {"kapilar": "acik", "_bozuk": True}
+    return d
+
+
+def acik(d=None):
+    return (d or ayar()).get("kapilar") != "kapali"
+
+
+def poster78():
+    """listing_id -> cift (data/pod/pod78_ids.csv; 78 poster ilani)."""
+    with open(KOK / "data/pod/pod78_ids.csv", encoding="utf-8") as f:
+        return {r["listing_id"].strip(): r["cift"].strip() for r in csv.DictReader(f)}
+
+
+def link_cifti(link, ids=None):
+    m = LINK_RX.match((link or "").strip())
+    if not m:
+        return None, None
+    return m.group(1), (ids if ids is not None else poster78()).get(m.group(1))
+
+
+def karusel_yollari(cift, d=None):
+    d = d or ayar()
+    a, b = cift.lower().split("_", 1)
+    kok, kalip = (d.get("karusel_kok") or "").rstrip("/"), d.get("karusel_kalip") or ""
+    n = int(d.get("karusel_adet") or 0)
+    if not (kok and kalip and n):
+        return []
+    return [f"{kok}/{kalip.format(CIFT=cift, a=a, b=b, i=i)}" for i in range(1, n + 1)]
+
+
+def metin_alanlari(s):
+    return "\n".join((s.get(k) or "") for k in ("metin", "alt_metin", "pano"))
+
+
+def dogrula(s, ids=None):
+    """K1-K4 hata listesi (bos = gecerli). kapilar=kapali ise bos."""
+    d = ayar()
+    if not acik(d):
+        return []
+    if d.get("_bozuk"):
+        return ["icerik ayari (config/sosyal_icerik.json) okunamadi"]
+    h = []
+    p, tur = (s.get("platform") or "").strip(), (s.get("tur") or "").strip()
+    if (p, tur) not in IZINLI:
+        h.append(f"K2 {p}/{tur} planda yok (izinli: karusel + reel/video/short)")
+    lid, cift = link_cifti(s.get("link"), ids)
+    if not lid:
+        h.append("K4 link aktif poster ilani bicimi degil (https://astroloveart.etsy.com/listing/<id>)")
+    elif not cift:
+        h.append(f"K4 link {lid} poster78 ilani degil (satilmayan / baska urun)")
+    medya = [m.strip() for m in (s.get("medya") or "").split(";") if m.strip()]
+    kapak = (s.get("kapak") or "").strip()
+    if tur == "karusel":
+        bek = karusel_yollari(cift, d) if cift else []
+        if len(medya) != int(d.get("karusel_adet") or 0):
+            h.append(f"K2 karusel {len(medya)} gorsel (tam {d.get('karusel_adet')} olmali)")
+        elif cift and medya != bek:
+            h.append("K1 karusel gorselleri bu ciftin onayli IG v6 seti degil ya da sira ig-1..ig-4 degil")
+        if kapak:
+            h.append("K2 karusel satirinda kapak olmaz")
+    elif tur in VIDEO_TUR:
+        if len(medya) != 1 or not medya[0].lower().endswith(".mp4"):
+            h.append(f"K2 video satiri tam 1 MP4 olmali ({len(medya)} medya)")
+        elif cift:
+            vc = video_kaynak.video_cifti(medya[0])
+            if vc is None:
+                h.append("K1 video onayli 15 sn setten degil")
+            elif "_".join(vc).upper() != cift:
+                h.append(f"K1 video cifti {'_'.join(vc).upper()} != link cifti {cift}")
+        if not kapak:
+            h.append("K1 video satirinda kapak yok (Reels cover / YT thumbnail cift kapagi olmali)")
+        elif cift:
+            kh = video_kaynak.kapak_hatasi(kapak)
+            kc = video_kaynak.kapak_cifti(kapak)
+            if kh:
+                h.append(f"K1 {kh}")
+            elif "_".join(kc).upper() != cift:
+                h.append(f"K1 kapak cifti {'_'.join(kc).upper()} != link cifti {cift}")
+    yz = (s.get("yz_beyani") or "").strip()
+    if yz != d.get("yz_beyani"):
+        h.append(f"K3 yz_beyani '{yz}' != ayar '{d.get('yz_beyani')}' (tum platformlarda ayni olmali)")
+    elif yz == "evet" and (d.get("ai_cumlesi") or "\0") not in (s.get("metin") or ""):
+        h.append("K3 metinde AI beyani cumlesi yok")
+    rx = d.get("satilmayan_rx") or ""
+    try:
+        m = re.search(rx, metin_alanlari(s)) if rx else None
+    except re.error:
+        m, rx = None, ""
+        h.append("K4 satilmayan_rx gecersiz")
+    if not rx:
+        h.append("K4 satilmayan urun deseni ayarda yok")
+    elif m:
+        h.append(f"K4 satilmayan urun ifadesi: '{m.group(0)}'")
+    return h
+
+
+def link_durum_kapisi(s, durum, simdi):
+    """K5: durum = LINK_DURUM.json icerigi (dict) ya da None. Hata metni ya da ''."""
+    d = ayar()
+    if not acik(d):
+        return ""
+    lid, _ = link_cifti(s.get("link"))
+    if not lid:
+        return "K5 link bicimi"
+    if not isinstance(durum, dict):
+        return "K5 link durumu okunamadi (sosyal-link-kontrol kosmadi?)"
+    try:
+        t = datetime.fromisoformat(str(durum.get("olcum")))
+        if t.tzinfo is None:
+            raise ValueError
+    except ValueError:
+        return "K5 link durumu zamani okunamadi"
+    yas = simdi.astimezone(timezone.utc) - t.astimezone(timezone.utc)
+    if yas > timedelta(hours=float(d.get("link_taze_saat") or 0)) or yas < timedelta(minutes=-5):
+        return f"K5 link durumu bayat ({int(yas.total_seconds() // 3600)} saat)"
+    st = (durum.get("ilanlar") or {}).get(lid)
+    if st != "active":
+        return f"K5 ilan {lid} aktif degil ({st or 'olcumde yok'})"
+    return ""
+
+
+def _gri(yol, tum=False, w=90, h=160):
+    """ffmpeg ile gri, kucultulmus kareler (bayt). tum=False: yalniz ilk kare."""
+    arg = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(yol), "-vf", f"scale={w}:{h},format=gray", "-f", "rawvideo"]
+    if not tum:
+        arg += ["-frames:v", "1"]
+    r = subprocess.run(arg + ["-"], capture_output=True, timeout=300)
+    if r.returncode != 0 or not r.stdout or len(r.stdout) % (w * h):
+        raise ValueError(f"ffmpeg okuyamadi ({r.returncode})")
+    return r.stdout
+
+
+def _fark(a, b):
+    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+
+def video_olcu(yol):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+                        "-of", "json", str(yol)], capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        raise ValueError("ffprobe okuyamadi")
+    j = json.loads(r.stdout)
+    st = (j.get("streams") or [{}])[0]
+    return int(st.get("width") or 0), int(st.get("height") or 0), float((j.get("format") or {}).get("duration") or 0)
+
+
+def kare_kapisi(video, kapak, esik=None):
+    """K6: hata metni ya da ''. Video 1080x1920, 14.5-15.5 sn; ilk ve son kare kapakla ortalama fark < esik (gri, 90x160)."""
+    d = ayar()
+    esik = float(esik if esik is not None else d.get("kapak_kare_esik") or 0)
+    try:
+        w, h, sure = video_olcu(video)
+        if (w, h) != (1080, 1920):
+            return f"K6 video {w}x{h} (1080x1920 olmali)"
+        if not 14.5 <= sure <= 15.5:
+            return f"K6 video {sure:.2f} sn (15 sn olmali)"
+        k = _gri(kapak)
+        v = _gri(video, tum=True)
+    except (ValueError, OSError, subprocess.SubprocessError) as e:
+        return f"K6 kare okunamadi: {e}"
+    n = len(k)
+    ilk, son = _fark(v[:n], k), _fark(v[-n:], k)
+    if ilk >= esik or son >= esik:
+        return f"K6 ilk/son kare kapaktan farkli (ilk {ilk:.2f}, son {son:.2f}, esik {esik})"
+    return ""

@@ -65,7 +65,9 @@ def yenile(http, platformlar, simdi=None):
 
 def main(argv=None, http=None):
     argv = sys.argv[1:] if argv is None else argv
-    pl = [p for p in (argv or sorted(calis.acik_platformlar())) if p in DOGRULA]
+    # sira: komut satiri > SOSYAL_TOKEN_PLATFORMLAR (yayin anahtarindan bagimsiz yenileme) > acik yayin platformlari
+    ortam = os.environ.get("SOSYAL_TOKEN_PLATFORMLAR", "").split()
+    pl = [p for p in (argv or ortam or sorted(calis.acik_platformlar())) if p in DOGRULA]
     if not pl:
         log("acik platform yok; is yok")
         return 0

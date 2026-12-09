@@ -10,6 +10,9 @@ on:
     paths:
       - "scripts/sosyal/yayin/**"
       - "config/sosyal_video_kaynak.json"
+      - "config/sosyal_icerik.json"
+      - "data/sosyal/metin/**"
+      - "data/pod/pod78_ids.csv"
       - ".github/workflows/sosyal-yayin*.yml"
       - ".github/workflows/sosyal-izin.yml"
       - ".github/workflows/sosyal-token-yenile.yml"
@@ -26,6 +29,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q requests==2.34.2 pyyaml
+      - name: ffmpeg (K6 testleri)
+        run: |
+          set -euo pipefail
+          command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq ffmpeg >/dev/null; }
       - name: Test
         run: |
           set -euo pipefail

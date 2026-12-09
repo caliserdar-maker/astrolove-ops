@@ -1,0 +1,60 @@
+name: sosyal-link-kontrol
+
+# K5 link aktif kapisi (KARARLAR_20261209_280; scripts/sosyal/yayin/link_kontrol.py). SALT OKUMA: 78 poster ilaninin state'i
+# tek Etsy istegiyle (GET /listings/batch, yalniz API anahtari; OAuth token indirilmez) okunur, Drive ASTROLOVE/SOSYAL/LINK_DURUM.json.
+# sosyal-yayin bu dosya 30 saatten eskiyse ya da ilan 'active' degilse o satiri yayinlamaz. Etsy kilidine girer (kilit_bekle, ilk
+# Etsy isteginden hemen once; kurulum ve rclone kilitten once). Zamanli kosu yalniz SOSYAL_YAYIN_ACIK=true ise. Etsy'ye yazim yok.
+
+permissions:
+  contents: read
+  actions: read
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "41 2 * * *"
+
+jobs:
+  oku:
+    runs-on: ubuntu-latest
+    timeout-minutes: 140     # kilit_bekle en fazla 120 dk bekleyebilir
+    if: ${{ github.event_name != 'schedule' || vars.SOSYAL_YAYIN_ACIK == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          rclone version | head -1
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          [ -n "${RCLONE_CONF_B64:-}" ] || { echo "HATA: RCLONE_CONF_B64 yok" >&2; exit 1; }
+          mkdir -p ~/.config/rclone
+          umask 077
+          printf "%s" "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE "^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S" ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
+          fi
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: Ilan durumlari (1 istek)
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+        run: |
+          set -euo pipefail
+          python3 scripts/sosyal/yayin/link_kontrol.py 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+      - name: Temizlik
+        if: ${{ always() }}
+        run: rm -rf ~/.config/rclone

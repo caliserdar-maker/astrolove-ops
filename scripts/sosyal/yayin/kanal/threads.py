@@ -3,6 +3,7 @@ Kimlik: {"token", "th_id"}."""
 import os
 import time
 
+import medya as M
 from ortak import Hata
 
 BASE = os.environ.get("TH_GRAPH_BASE", "https://graph.threads.net").rstrip("/") + "/v1.0"
@@ -41,6 +42,7 @@ def _hazir(http, k, cid, uyku):
 def yayinla(http, k, satir, medya, uyku=time.sleep):
     tur, metin = satir["tur"], satir.get("metin", "")
     etiket = (satir.get("pano") or "").strip()  # konu etiketi (topic_tag, gonderi basina 1; resmi Threads Posts)
+    medya = M.ana(medya)   # Threads videoda kapak alani yok: ilk kare cift kapagi (K6, onayla)
     if any(not m.get("url") for m in medya):
         raise Hata("Threads herkese acik medya adresi ister")
     if tur == "metin":

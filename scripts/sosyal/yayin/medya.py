@@ -1,7 +1,12 @@
-"""Medya (plan 4.3; Merkez 22 Kas karari a): kaynak Drive'da. Instagram ve Threads herkese acik adres ister:
-onay aninda dosya astrolove-media deposunda yayin/<YYYYMM>/<satir_no>_<i>.<uzanti> yoluna konur (yalniz yayinlanacak
-gorsel/video; musteri verisi asla). Facebook ve YouTube yerel dosyayi yukler.
-Yayin aninda: Drive md5 = onay ozetindeki md5 (secim.ozet) ve herkese acik adresten inen dosyanin md5'i ayni olmali."""
+"""Medya (plan 4.3; Merkez 22 Kas karari a; 9-10 Ara guncellemesi). Iki kaynak bicimi:
+  Drive yolu            : onay aninda IG/Threads icin astrolove-media yayin/<md5>.<uzanti> yoluna konur (icerik adresli: ayni dosya
+                          IG reel ve Threads videoda tek kopya; yayinlanan medya `temizle` ile silinir, Pages butcesi asilmaz).
+  media:<yol>           : astrolove-media'da ZATEN herkese acik dosya (or. IG v6 karusel: media:instagram/v6/<CIFT>/...-ig-1.jpg);
+                          kopyalanmaz, herkese acik adresten indirilip md5 alinir.
+Kapak (satirin `kapak` sutunu, video satiri): 1080x1920 JPEG; md5'i onay ozetine girer (listenin sonu); Instagram icin (cover_url)
+herkese acik kopya konur. Facebook ve YouTube yerel dosyayi yukler (kapak: FB /thumbnails, YT thumbnails.set).
+Yayin aninda: kaynak md5 = onay ozetindeki md5 (secim.ozet) ve herkese acik adresten inen dosyanin md5'i ayni olmali.
+Musteri verisi asla."""
 import hashlib
 import os
 import re
@@ -21,12 +26,35 @@ def tip(yol):
     return UZANTI[u]
 
 
-def genel_yol(satir, i, kaynak):
-    ay = satir["tarih_saat_TR"][:7].replace("-", "")
-    no = satir["satir_no"].strip()
-    if not (re.fullmatch(r"\d{6}", ay) and no.isdigit()):
+GENEL_ONEK = "media:"
+GENEL_YOL_RX = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$")
+
+
+def genel_yol(md5, kaynak):
+    """Icerik adresli herkese acik yol (yayin/<md5>.<uzanti>)."""
+    if not re.fullmatch(r"[0-9a-f]{32}", md5 or ""):
         raise Hata("genel yol kurulamadi")
-    return f"yayin/{ay}/{no}_{i}{Path(kaynak).suffix.lower()}"
+    return f"yayin/{md5}{Path(kaynak).suffix.lower()}"
+
+
+def _getir(http, kaynak, hedef):
+    """Kaynagi yerel dosyaya indirir. media: ise herkese acik yolu dondurur (kopya gerekmez), Drive ise None."""
+    if kaynak.startswith(GENEL_ONEK):
+        yol = kaynak[len(GENEL_ONEK):]
+        if not GENEL_YOL_RX.match(yol) or ".." in yol or yol.startswith("yayin/"):
+            raise Hata(f"media: yolu gecersiz: {kaynak}")
+        if http is None:
+            raise Hata("media: kaynagi icin http yok")
+        try:
+            r = http.o.request("GET", f"{MEDIA_BASE}/{yol}", timeout=120)
+        except Exception as e:
+            raise Hata(f"media: indirilemedi ({type(e).__name__}): {yol}")
+        if r.status_code != 200 or not r.content:
+            raise Hata(f"media: HTTP {r.status_code}: {yol}")
+        Path(hedef).write_bytes(r.content)
+        return yol
+    drive_indir(kaynak, hedef)
+    return None
 
 
 GONDERI_BOYUT = {"instagram": (1080, 1350), "facebook": (1080, 1350), "threads": (1080, 1350)}   # Serdar 25 Kas: 4:5
@@ -77,38 +105,86 @@ def jpeg_boyut(yol):
     return None
 
 
-def indir(satir, dizin):
-    """Drive'dan yerel kopya. Donus: [{"kaynak", "yerel", "md5", "tip", "genel", "url"}]."""
+def _boyut_kapisi(hedef, beklenen, pl, kaynak, ek=""):
+    olcu = jpeg_boyut(hedef)
+    if olcu != beklenen:
+        raise Hata(f"{pl} {ek}gorseli {beklenen[0]}x{beklenen[1]} degil: "
+                   f"{'okunamadi ya da EXIF dondurmeli' if olcu is None else f'{olcu[0]}x{olcu[1]}'} ({kaynak}); 2:3 pin gonderilmez")
+
+
+KAPAK_BOYUT = (1080, 1920)
+
+
+def indir(satir, dizin, http=None):
+    """Yerel kopya. Donus: [{"kaynak", "yerel", "md5", "tip", "genel", "url", "rol"}]; rol "medya" ya da (sonda) "kapak"."""
     out = []
     dizin = Path(dizin)
     dizin.mkdir(parents=True, exist_ok=True)
-    for i, kaynak in enumerate([m.strip() for m in satir["medya"].split(";") if m.strip()], start=1):
+    pl = (satir.get("platform") or "").strip()
+    kaynaklar = [(m.strip(), "medya") for m in satir["medya"].split(";") if m.strip()]
+    if (satir.get("kapak") or "").strip():
+        kaynaklar.append((satir["kapak"].strip(), "kapak"))
+    for i, (kaynak, rol) in enumerate(kaynaklar, start=1):
         t = tip(kaynak)
         hedef = dizin / f"{satir['satir_no'].strip()}_{i}{Path(kaynak).suffix.lower()}"
-        drive_indir(kaynak, hedef)
+        hazir = _getir(http, kaynak, hedef)
         if not hedef.exists() or hedef.stat().st_size == 0:
             raise Hata(f"medya indirilemedi: {kaynak}")
-        pl = (satir.get("platform") or "").strip()
-        beklenen = TUR_BOYUT.get((pl, (satir.get("tur") or "").strip()), GONDERI_BOYUT.get(pl))
-        if t == "gorsel" and beklenen:
-            olcu = jpeg_boyut(hedef)
-            if olcu != beklenen:
-                raise Hata(f"{pl} gorseli {beklenen[0]}x{beklenen[1]} degil: "
-                           f"{'okunamadi ya da EXIF dondurmeli' if olcu is None else f'{olcu[0]}x{olcu[1]}'} ({kaynak}); 2:3 pin gonderilmez")
-        g = genel_yol(satir, i, kaynak) if satir["platform"] in GENEL_PLATFORM else None
-        out.append({"kaynak": kaynak, "yerel": hedef, "md5": md5_dosya(hedef), "tip": t,
+        if rol == "kapak":
+            if t != "gorsel":
+                raise Hata(f"kapak JPEG degil: {kaynak}")
+            _boyut_kapisi(hedef, KAPAK_BOYUT, pl, kaynak, "video kapagi ")
+        else:
+            beklenen = TUR_BOYUT.get((pl, (satir.get("tur") or "").strip()), GONDERI_BOYUT.get(pl))
+            if t == "gorsel" and beklenen:
+                _boyut_kapisi(hedef, beklenen, pl, kaynak)
+        md5 = md5_dosya(hedef)
+        genel_gerek = pl in GENEL_PLATFORM and (rol == "medya" or pl == "instagram")   # kapak: yalniz IG cover_url
+        g = hazir if hazir else (genel_yol(md5, kaynak) if genel_gerek else None)
+        out.append({"kaynak": kaynak, "yerel": hedef, "md5": md5, "tip": t, "rol": rol, "hazir": bool(hazir),
                     "genel": g, "url": f"{MEDIA_BASE}/{g}" if g else None})
     return out
+
+
+def alt_metin(satir, i, n):
+    """i. gorselin alt metni: ' || ' ile n parca ise gorsel basina, tek metinse hepsine (secim.alt_parcalari ile ayni)."""
+    a = (satir.get("alt_metin") or "").strip()
+    if not a:
+        return ""
+    p = [x.strip() for x in a.split("||")]
+    return p[i] if len(p) == n else (a if len(p) == 1 else "")
+
+
+def ana(medya):
+    return [m for m in medya if m.get("rol", "medya") == "medya"]
+
+
+def kapak(medya):
+    return next((m for m in medya if m.get("rol") == "kapak"), None)
 
 
 def genele_koy(medya, kok):
     """Onay aninda: herkese acik kopya astrolove-media checkout'una (is akisi commit + push eder)."""
     kok = Path(kok)
+    yeni = []
     for m in medya:
-        if m["genel"]:
+        if m["genel"] and not m.get("hazir"):
             h = kok / m["genel"]
             h.parent.mkdir(parents=True, exist_ok=True)
-            h.write_bytes(m["yerel"].read_bytes())
+            if not h.exists():
+                h.write_bytes(m["yerel"].read_bytes())
+                yeni.append(m["genel"])
+    return yeni
+
+
+def genel_boyut(kok, medya=()):
+    """yayin/ altindaki toplam bayt + bu medyanin henuz olmayan kopyalari (Pages butcesi icin)."""
+    kok = Path(kok)
+    y = kok / "yayin"
+    var = sum(f.stat().st_size for f in y.rglob("*") if f.is_file()) if y.exists() else 0
+    ek = {m["genel"]: m["yerel"].stat().st_size for m in medya
+          if m["genel"] and not m.get("hazir") and not (kok / m["genel"]).exists()}
+    return var + sum(ek.values())
 
 
 def genel_dogrula(http, medya):
