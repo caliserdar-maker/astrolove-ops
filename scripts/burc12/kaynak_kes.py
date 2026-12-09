@@ -12,8 +12,11 @@
    pikselleri ile POSTER2000 isaret kutusu ham pikselleri ayni maskeyle (R - B > 40), kutu merkezi hizali +-3 px aramada; dE2000 = tam
    katmanin kucultulmus hali ile POSTER2000 PosterR.layer isaretinin altin cekirdek medyan Lab farki.
    CIKTI KATMANI kapilari (PR #104 inceleme, 7 Ara): katman IoU = cikti katmani 2000'e kucultulur (premultiplied), altin maskesi
-   (alfa > 127 ve R - B > 40) POSTER2000 PosterR.layer maskesiyle (hizali +-3 px); kutu = cikti boyutu x S ile POSTER2000 kutusu
-   (+2 x 10 px pay) arasindaki goreli fark; kenar = cikti katmaninin dis 10 px seridinde alfa ortalamasi (zemin saydam olmali).
+   (alfa > 127 ve R - B > 40) POSTER2000 PosterR.layer maskesiyle (hizali +-3 px); kutu = cikti boyutu x S ile POSTER2000 PosterR
+   isaret kutusu (+2 x 10 px pay; ref_isaret'ten, 7200'un kucultulmusunden DEGIL) arasindaki goreli fark; kenar = cikti katmaninin
+   dis 10 px seridinde alfa ortalamasi (zemin saydam olmali); altin payi = alfa > 127 kutusunun cikti kenarina en kucuk uzakligi
+   (isaret kesilmis mi); fazla leke = bolgesel karsilastirma: cikti alfasi POSTER2000 katman alfasini asan en buyuk bilesen
+   (ic zemin, leke, fazla parca).
    Esik gerekceleri ESIK_* satirlarinda. Kapilarin hepsi GECTI degilse isaret tek_isaret_DUR/ altina yazilir (tek_isaret/ yalniz GECTI).
 2) CANCER_LIBRA_ana.png (Drive ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008): kayipsiz yeniden kodlama, 10 MB alti (Drive baglayicisi siniri).
    Kaynak sha256 --manifest_sha ile AYNI olmali (bos sha = DUR); kaynak kipi RGBA degilse DUR (8 bit RGBA'ya indirgeme esit sayilmaz).
@@ -35,15 +38,29 @@ sys.path.insert(0, os.path.join(KOK, 'sosyal', 'pin_v6'))
 S = 2000 / 7200
 SINIR = 10 * 1000 * 1000          # Drive baglayicisi "10 MB" (ondalik, guvenli taraf)
 ESIK_IOU, ESIK_DE = 0.90, 2.0
-# katman IoU esigi: gercek kaynakla yerel deneme (POSTER2000 3,6x buyutulerek 7200 yerine; CANCER, LIBRA, LEO) 0,923-0,929; ayni tasarim
-# bagimsiz cizim (sentetik) 0,878; yakin ama farkli sekil (halka yaricap 57 / 55) ~0,6-0,7; farkli sekil 0,07-0,15. 0,85 bilinen iyinin
-# altinda pay birakir, yakin farkli sekli keser.
-ESIK_IOU_K = 0.85
-# kutu: yerel denemede cikti px x S ile kutu_2000 + 20 farki <= %0,3 (CANCER 210/210, 185,8/186; LIBRA 246,7/247). %10 = 2000
-# olcekte ~20 px; kesit payi 36 -> 400 gibi bir bozulma ~%100 fark verir.
-ESIK_KUTU = 0.10
-# kenar: dis 10 px seritte alfa ortalamasi (0-255); yerel deneme ve kabuk denemesinde 0,0. Zemin opak kalirsa (alfa 255) 255.
-KENAR, ESIK_KENAR = 10, 5.0
+# ESIK DAYANAGI (PR #104 kapi duzeltmesi, 9 Ara olcumu; betik inc_tmp/pr104_duzelt/olc2.py + varyant.py, log olc2_gercek.log,
+# olc2_sahte.log, varyant.log). Veri: 12 burc (gercek POSTER2000, 7200 yerine 3,6x LANCZOS buyutmesi = "sahte") + GERCEK 7200
+# CANCER_LIBRA (Drive, sha256 ead52a56...; CANCER ve LIBRA). Kusurlar inceleme v2 ORTA-1: ic %50 zemin, ortaya 80 px leke,
+# soldan %8 kirpik, 3 px asinma / kalinlasma. Her kapi: bilinen PASS (14 temiz cikti) ve bilinen FAIL (kusurlu cikti).
+# katman IoU: temiz 0,9065 (GEMINI sahte) - 0,9514 (sahte), gercek 0,9543 / 0,9586. Kusur: asinma <= 0,8614, kalinlasma <= 0,8334,
+#   sentetik bagimsiz cizim 0,878. 0,89 tum temizlerin altinda (en dar pay GEMINI sahte 0,0165; gercek 7200'de pay 0,064).
+#   Eski 0,85 asinmayi (LIBRA 0,860, SCORPIO 0,861) geciriyordu.
+ESIK_IOU_K = 0.89
+# kutu: cikti px x S ile POSTER2000 PosterR kutusu (+20) farki; temiz 0,0004-0,0071 (en cok GEMINI, POSTER2000 kutusu 7200'un
+#   kucultmesinden 2 px genis), gercek 0,0015 / 0,0043. Kirpik %8: 0,0746-0,0854. 0,02 = en kotu temizin ~2,8 kati, 2000 olcekte
+#   ~4 px; kirpigin dortte biri. (Eski 0,10 kirpigi geciriyordu.)
+ESIK_KUTU = 0.02
+# kenar: dis 10 px seritte alfa ortalamasi (0-255); temiz sahte 0,00, gercek 7200 0,11 / 0,13 (JPEG gurultusu). Kirpik 0,97-17,3;
+#   opak zemin 255. 1,0 = gercek temizin ~8 kati. Kirpigin bir kismi 1,0 altinda kalir (PISCES 0,97): onu altin payi keser.
+KENAR, ESIK_KENAR = 10, 1.0
+# altin payi: alfa > 127 kutusu ile cikti kenari arasindaki en kucuk px (tam olcek; tasarim PAD = 36). Temiz 30 (PISCES) - 35,
+#   gercek 35 / 35; kalinlasma 3 px 27-32; kirpik %8: 14/14 isarette 0. 24 = en kotu temizden 6 px asagi, kirpigi keser.
+ESIK_PAY = 24
+# fazla alfa lekesi: (cikti alfa - POSTER2000 katman alfa) > 32, 2x2 acma, en buyuk bilesen (2000 olcek px). Temiz: 14/14 cikti 0.
+#   Ic %50 zemin 17866-31740; 80 px leke 14 (ARIES: leke cogunlukla zaten altin olan govdenin ustune duser, yalniz 1-3 px yarigi
+#   doldurur) - 531. 8 px ~ 7200'de 10x10 px. 64 esik / 3x3 acma (ilk deneme) ARIES lekesini 0 olcuyordu; 32/2x2 temizde yine 0.
+#   Eksik yon olculmez (fark_leke docstring'i).
+FARK_ALFA, ACMA, ESIK_LEKE = 32, 2, 8
 PAD = 36                           # kesit payi (2000 olcekte 10 px = 36 px)
 KAYMA = 3
 # burc -> (cift, taraf): Cancer'in 12 ciftinden; sol isaret = cift adindaki ilk burc (siparis_uret.py:4)
@@ -185,16 +202,17 @@ def isaret_kes(p7200, cift, taraf, tmp):
     kutu2000 = [int(v) for v in (x, y, w, h)]
     k_rgb = np.asarray(k)[max(0, y - 10):y + h + 10, max(0, x - 10):x + w + 10]
     return L, k_rgb, dict(poster_px=[W, H], kutu_tam=[int(kx0), int(ky0), int(kx1 - kx0), int(ky1 - ky0)], kutu_2000=kutu2000,
-                   merkez_tam=[round((kx0 + kx1) / 2, 1), round((ky0 + ky1) / 2, 1)])
+                   k_kok=[int(max(0, x - 10)), int(max(0, y - 10))], olcek=k.size[0] / W,
+                   merkez_tam=[round(float(kx0 + kx1) / 2, 1), round(float(ky0 + ky1) / 2, 1)])
 
 
 def ref_isaret(p2000, taraf):
-    """POSTER2000 isareti: (PosterR.layer RGBA, kutu + 10 px RGB kesiti)"""
+    """POSTER2000 isareti: (PosterR.layer RGBA, kutu + 10 px RGB kesiti, POSTER2000 isaret kutusu [x, y, w, h])"""
     P = posterR(p2000)
     c = P.sign_a if taraf == 'a' else P.sign_b
     _, x, y, w, h, _ = c
     rgb = P.img[max(0, y - 10):y + h + 10, max(0, x - 10):x + w + 10].astype(np.uint8)
-    return np.asarray(P.layer(c, pad=10, only_label=False)), rgb
+    return np.asarray(P.layer(c, pad=10, only_label=False)), rgb, [int(x), int(y), int(w), int(h)]
 
 
 def altin_rgb(rgb):
@@ -214,20 +232,78 @@ KODLA = {'webp': _webp, 'png': _png}
 
 
 def kapilar(o):
-    """tek isaret kapilari (saf fonksiyon; sinir testi bunu dogrudan sinar). o: iou, iou_katman, dE2000, kutu_fark, kenar_alfa"""
+    """tek isaret kapilari (saf fonksiyon; sinir testi bunu dogrudan sinar).
+    o: iou, iou_katman, dE2000, kutu_fark, kenar_alfa, altin_pay, fazla_leke"""
     d = o.get('dE2000')
     return dict(iou=o['iou'] >= ESIK_IOU, iou_katman=o['iou_katman'] >= ESIK_IOU_K, dE2000=d is not None and d <= ESIK_DE,
-                kutu=o['kutu_fark'] <= ESIK_KUTU, kenar=o['kenar_alfa'] <= ESIK_KENAR)
+                kutu=o['kutu_fark'] <= ESIK_KUTU, kenar=o['kenar_alfa'] <= ESIK_KENAR, altin_pay=o['altin_pay'] >= ESIK_PAY,
+                fazla_leke=o['fazla_leke'] <= ESIK_LEKE)
 
 
-def kutu_fark(L, kutu2000):
-    _, _, w, h = kutu2000
+def kutu_fark(L, ref_kutu):
+    """cikti boyutu x S ile POSTER2000 PosterR isaret kutusu (+2 x 10 px) arasindaki goreli fark (referans 7200'un kendisi degil)"""
+    _, _, w, h = ref_kutu
     return max(abs(L.shape[1] * S - (w + 20)) / (w + 20), abs(L.shape[0] * S - (h + 20)) / (h + 20))
 
 
 def kenar_alfa(L):
     a = L[..., 3].astype(np.float64); n = KENAR
     return float(np.concatenate([a[:n].ravel(), a[-n:].ravel(), a[:, :n].ravel(), a[:, -n:].ravel()]).mean())
+
+
+def altin_pay(L):
+    """alfa > 127 piksellerinin kutusu ile cikti kenari arasindaki en kucuk uzaklik (tam olcek px; tasarimda ~PAD). Isaret
+    kesilmisse 0'a iner (kenar alfa ortalamasi ince kirpikta kucuk kalir, bu dogrudan sinar)."""
+    ys, xs = np.nonzero(L[..., 3] > 127)
+    if not len(xs):
+        return 0
+    h, w = L.shape[:2]
+    return int(min(xs.min(), ys.min(), w - 1 - xs.max(), h - 1 - ys.max()))
+
+
+def _merkez(m, kok):
+    ys, xs = np.nonzero(m)
+    if not len(xs):
+        return None
+    return np.array([(xs.min() + xs.max()) / 2 + kok[0], (ys.min() + ys.max()) / 2 + kok[1]])
+
+
+def fark_leke(k, k_yer, ref):
+    """bolgesel karsilastirma: 2000 olcekli cikti katmani k, referans katmanin koordinatinda k_yer (x, y) konumuna yerlestirilir;
+    +-KAYMA aramada altin IoU en yuksek kaydirmada (cikti alfa - referans alfa) > FARK_ALFA maskesi ACMA x ACMA acilir (kenar boyunca
+    1 px seritler duser), en buyuk bilesenin alani (2000 olcek px) doner. Yalniz FAZLA alfa: ic zemin, leke, fazla parca burada
+    buyuk bir bilesen olur (toplam IoU bunlari isaret alaninin icinde seyreltir). Eksik yon kullanilmaz: POSTER2000 katmaninda
+    isaret cevresindeki parlama (glow) alfasi tam posterin zemininden cikarildigi icin ciktidan yuksek, gercek 7200 temiz
+    ciktida 90+ px bilesen veriyor; eksik parca/kirpik katman IoU, altin payi, kutu ve kenar kapilarinda."""
+    x0, y0 = int(round(k_yer[0])), int(round(k_yer[1]))
+    p = KAYMA + 2
+    ox, oy = min(0, x0) - p, min(0, y0) - p
+    Wc = max(ref.shape[1], x0 + k.shape[1]) - ox + p; Hc = max(ref.shape[0], y0 + k.shape[0]) - oy + p
+    def yer(a, x, y):
+        t = np.zeros((Hc, Wc), np.float32); t[y - oy:y - oy + a.shape[0], x - ox:x - ox + a.shape[1]] = a; return t
+    ar = yer(ref[..., 3].astype(np.float32), 0, 0); mr = yer(altin(ref).astype(np.float32), 0, 0) > 0
+    mk0 = altin(k).astype(np.float32); ak0 = k[..., 3].astype(np.float32)
+    en = (-1.0, 0, 0)
+    for dy in range(-KAYMA, KAYMA + 1):
+        for dx in range(-KAYMA, KAYMA + 1):
+            mk = yer(mk0, x0 + dx, y0 + dy) > 0
+            v = float((mk & mr).sum() / max(1, (mk | mr).sum()))
+            if v > en[0]: en = (v, dx, dy)
+    ak = yer(ak0, x0 + en[1], y0 + en[2])
+    m = ((ak - ar) > FARK_ALFA).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((ACMA, ACMA), np.uint8))
+    n, _, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    return int(st[1:, 4].max()) if n > 1 else 0
+
+
+def cikti_yeri(bil, k_rgb, ref_rgb, ref_kutu):
+    """cikti katmaninin sol ust kosesi, POSTER2000 referans katmani koordinatinda. Iki poster arasindaki kayit ham altin
+    maskelerinin (R - B > 40) kutu merkezlerinden; ciktinin yeri kendi kutu_tam'indan (kesit hatasi yerinde kalir)."""
+    rk = [max(0, ref_kutu[0] - 10), max(0, ref_kutu[1] - 10)]
+    ck, cr = _merkez(altin_rgb(k_rgb), bil['k_kok']), _merkez(altin_rgb(ref_rgb), rk)
+    T = (cr - ck) if ck is not None and cr is not None else np.zeros(2)
+    f = bil['olcek']
+    return (bil['kutu_tam'][0] * f + T[0] - rk[0], bil['kutu_tam'][1] * f + T[1] - rk[1])
 
 
 def ana_kodla(yol, cikti, manifest_sha):
@@ -263,7 +339,8 @@ def main(argv=None):
     ap.add_argument('--burclar', default=','.join(ISARET))
     a = ap.parse_args(argv)
     os.makedirs(a.cikti, exist_ok=True)
-    rap = {'tek_isaret': {}, 'esik': dict(iou=ESIK_IOU, iou_katman=ESIK_IOU_K, dE2000=ESIK_DE, kutu_fark=ESIK_KUTU, kenar_alfa=ESIK_KENAR)}
+    rap = {'tek_isaret': {}, 'esik': dict(iou=ESIK_IOU, iou_katman=ESIK_IOU_K, dE2000=ESIK_DE, kutu_fark=ESIK_KUTU, kenar_alfa=ESIK_KENAR,
+                                          altin_pay=ESIK_PAY, fazla_leke=ESIK_LEKE)}
     dur = False
     with tempfile.TemporaryDirectory() as tmp:
         for burc in a.burclar.split(','):
@@ -271,7 +348,7 @@ def main(argv=None):
             p7 = os.path.join(a.p7200, f'{cift}_7200x10800.jpg'); p2 = os.path.join(a.p2000, f'{cift}.jpg')
             try:
                 L, k_rgb, bil = isaret_kes(p7, cift, taraf, tmp)
-                ref, ref_rgb = ref_isaret(p2, taraf)
+                ref, ref_rgb, rk = ref_isaret(p2, taraf)
                 k = kucult_pm(L, S)
                 # iou: iki posterin ham pikselleri, AYNI maske (R - B > 40), 2000 olcekte (kaynak ayni mi); iou_katman, kutu, kenar:
                 # CIKTI katmani (kesit dogru mu)
@@ -279,14 +356,17 @@ def main(argv=None):
                 iou_k = iou_hizali(altin(k), altin(ref))
                 ck = altin(k) & (k[..., 3] > 242); cr = altin(ref) & (ref[..., 3] > 242)
                 d = de2000(lab(k[..., :3][ck]), lab(ref[..., :3][cr])) if ck.sum() > 20 and cr.sum() > 20 else None
-                o = dict(iou=iou, iou_katman=iou_k, dE2000=d, kutu_fark=kutu_fark(L, bil['kutu_2000']), kenar_alfa=kenar_alfa(L))
+                # kutu: POSTER2000 PosterR kutusuna karsi (7200'un kendi kucultmesine degil); fazla_leke: bolgesel alfa karsilastirmasi
+                o = dict(iou=iou, iou_katman=iou_k, dE2000=d, kutu_fark=kutu_fark(L, rk), kenar_alfa=kenar_alfa(L), altin_pay=altin_pay(L),
+                         fazla_leke=fark_leke(k, cikti_yeri(bil, k_rgb, ref_rgb, rk), ref))
                 kp = kapilar(o)
                 kapi = 'GECTI' if all(kp.values()) else 'DUR'
                 b = io.BytesIO(); Image.fromarray(L, 'RGBA').save(b, 'PNG', optimize=True); v = b.getvalue()
                 klasor = os.path.join(a.cikti, 'tek_isaret' if kapi == 'GECTI' else 'tek_isaret_DUR')
                 os.makedirs(klasor, exist_ok=True)
                 open(os.path.join(klasor, f'{burc}.png'), 'wb').write(v)
-                bil.update(kapilar=kp, kutu_fark=round(o['kutu_fark'], 4), kenar_alfa=round(o['kenar_alfa'], 3),
+                bil.update(kapilar=kp, kutu_fark=round(o['kutu_fark'], 4), kenar_alfa=round(o['kenar_alfa'], 3), ref_kutu_2000=rk,
+                           altin_pay=o['altin_pay'], fazla_leke=o['fazla_leke'],
                            yazilan=os.path.relpath(os.path.join(klasor, f'{burc}.png'), a.cikti).replace(os.sep, '/'), cift=cift, taraf=taraf, poster7200_sha256=sha_dosya(p7), poster2000_sha256=sha_dosya(p2),
                            px=[L.shape[1], L.shape[0]], ref2000_px=[ref.shape[1], ref.shape[0]], iou=round(iou, 4), iou_katman=round(iou_k, 4),
                            dE2000=None if d is None else round(d, 3), cikti_sha256=sha(v), cikti_bayt=len(v), kapi=kapi)
@@ -294,7 +374,8 @@ def main(argv=None):
                 bil, kapi = dict(cift=cift, taraf=taraf, hata=str(e)[:200], kapi='DUR'), 'DUR'
             dur |= kapi != 'GECTI'
             rap['tek_isaret'][burc] = bil
-            print(burc, kapi, bil.get('iou'), bil.get('iou_katman'), bil.get('dE2000'), bil.get('kutu_fark'), bil.get('kenar_alfa'), flush=True)
+            print(burc, kapi, bil.get('iou'), bil.get('iou_katman'), bil.get('dE2000'), bil.get('kutu_fark'), bil.get('kenar_alfa'),
+                  bil.get('altin_pay'), bil.get('fazla_leke'), flush=True)
     ys = [v['merkez_tam'][1] for v in rap['tek_isaret'].values() if 'merkez_tam' in v]
     rap['konum_y'] = dict(en_az=min(ys), en_cok=max(ys)) if ys else None
     if a.ana:
@@ -303,14 +384,19 @@ def main(argv=None):
         print('ana', rap['ana']['kapi'], rap['ana'].get('yazilan'), flush=True)
     json.dump(rap, open(os.path.join(a.cikti, 'OLCUM.json'), 'w'), indent=1, ensure_ascii=False)
     md = ['# burc12 kaynak olcumu', '', f"Sonuc: {'DUR' if dur else 'GECTI'}. Esik (POSTER2000 isaretine karsi): poster IoU >= {ESIK_IOU}, "
-          f"katman IoU >= {ESIK_IOU_K}, dE2000 <= {ESIK_DE}, kutu farki <= {ESIK_KUTU}, kenar alfa <= {ESIK_KENAR}. "
+          f"katman IoU >= {ESIK_IOU_K}, dE2000 <= {ESIK_DE}, kutu farki <= {ESIK_KUTU}, kenar alfa <= {ESIK_KENAR}, altin payi >= {ESIK_PAY} px, "
+          f"fazla alfa lekesi <= {ESIK_LEKE} px. "
           "DUR olan isaret tek_isaret_DUR/ altinda (kullanilmaz).", '',
-          '| Burc | Cift | Taraf | Kutu (tam) | px | IoU | katman IoU | dE2000 | kutu farki | kenar alfa | sha256 | Kapi | Yazilan |',
-          '|---|---|---|---|---|---|---|---|---|---|---|---|---|']
+          '| Burc | Cift | Taraf | Kutu (tam) | px | IoU | katman IoU | dE2000 | kutu farki | kenar alfa | altin payi | fazla leke | sha256 | Kapi | Yazilan |',
+          '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for b, v in rap['tek_isaret'].items():
         md.append(f"| {b} | {v['cift']} | {v['taraf']} | {v.get('kutu_tam', '')} | {v.get('px', '')} | {v.get('iou', '')} | {v.get('iou_katman', '')} | "
-                  f"{v.get('dE2000', '')} | {v.get('kutu_fark', '')} | {v.get('kenar_alfa', '')} | {v.get('cikti_sha256', v.get('hata', ''))} | {v['kapi']} | {v.get('yazilan', '')} |")
+                  f"{v.get('dE2000', '')} | {v.get('kutu_fark', '')} | {v.get('kenar_alfa', '')} | {v.get('altin_pay', '')} | {v.get('fazla_leke', '')} | {v.get('cikti_sha256', v.get('hata', ''))} | {v['kapi']} | {v.get('yazilan', '')} |")
     md += ['', f"Isaret merkez y (tam poster): {rap['konum_y']}", '']
+    pi = [v for v in rap['tek_isaret'].values() if 'kapilar' in v]
+    if len(pi) >= 3 and all(not v['kapilar']['iou'] for v in pi):
+        md += ['NOT: tum isaretlerde poster IoU DUR. Bu kesim hatasi degil, KAYNAK FARKI olabilir (POSTER2000 7200 posterin '
+               'kucultulmusu degil). Kesime bakmadan once kaynaklari karsilastirin.', '']
     if 'ana' in rap:
         r = rap['ana']
         md += ['## CANCER_LIBRA_ana', f"Kaynak sha256 {r['kaynak_sha256']} ({r['kaynak_bayt']} bayt, {r['kaynak_px']}, kip {r['kaynak_kip']}); manifest ile ayni: {r['manifest_ayni']}"]

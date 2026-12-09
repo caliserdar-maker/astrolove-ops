@@ -1,10 +1,12 @@
 """kaynak_kes.py testi (ag kapali, sentetik poster; tasarim dosyasi yok).
 POSTER2000 = 7200 sentetik posterin LANCZOS kucultmesi (gercek iliski: POSTER2000 7200'un kucultulmusu). FAIL durumlarinda
 referans, degistirilmis 7200 cizimin kucultmesidir; her FAIL testi TEK kapiyi dusurur ve digerlerinin GECTI kaldigini da sinar.
-Bilinen PASS: konum olculur, 5 kapi GECTI, PNG tek_isaret/ altinda, tek_isaret_DUR/ yok.
+Bilinen PASS: konum olculur, 7 kapi GECTI, PNG tek_isaret/ altinda, tek_isaret_DUR/ yok.
 Bilinen FAIL: farkli sekil; yakin sekil (halka yaricap 57/55: poster ve katman IoU); renk kaymasi (yalniz dE); ters taraf;
-cikti zemini opak (alfa 255: yalniz kenar); kesit payi 36 -> 400 (kutu); DUR isaret tek_isaret_DUR/ altina.
-Sinir testi: kapilar() esik degerinde GECTI, esigin hemen otesinde DUR (5 kapi).
+cikti zemini opak (alfa 255: kenar, altin payi, fazla leke); kesit payi 36 -> 400 (kutu); DUR isaret tek_isaret_DUR/ altina.
+Gercekci cikti kusurlari (inceleme v2 ORTA-1/ORTA-4; 12 gercek burcta da DUR verdigi olc2 ile olculdu): icte %50 opak zemin
+(alfa >= 127, dis 10 px haric), ortaya 80x80 px altin leke, soldan %8 kirpik (kesit kutusu ile birlikte kayar) -> DUR.
+Sinir testi: kapilar() esik degerinde GECTI, esigin hemen otesinde DUR (7 kapi).
 ana: manifest farki, bos manifest, sinir asimi, kayipli kodlayici (piksel esitligi gercekten sinanir), RGBA olmayan kaynak -> DUR;
 buyuk harf sha -> GECTI.
 Kullanim: python test_kaynak_kes.py
@@ -81,6 +83,8 @@ sonuc = []
 
 def kontrol(ad, kosul):
     sonuc.append((ad, bool(kosul))); print(('PASS ' if kosul else 'FAIL ') + ad, flush=True)
+    if not kosul and os.environ.get('ILK_FAIL_DUR'):   # mutasyon denemesi icin: ilk FAIL'de cikis 1 (CI'da tanimsiz, tam kosu)
+        sys.exit(1)
 
 
 def kos(p7, p2, burclar, *ek):
@@ -92,7 +96,7 @@ def kos(p7, p2, burclar, *ek):
 def tek_kapi(r, burc, dusen):
     """yalniz 'dusen' kapisi DUR, digerleri GECTI"""
     kp = r['tek_isaret'][burc].get('kapilar', {})
-    return kp.get(dusen) is False and all(v for k, v in kp.items() if k != dusen) and len(kp) == 5
+    return kp.get(dusen) is False and all(v for k, v in kp.items() if k != dusen) and len(kp) == 7
 
 
 with tempfile.TemporaryDirectory() as TMP:
@@ -102,10 +106,10 @@ with tempfile.TemporaryDirectory() as TMP:
     ms = K.sha_dosya(y)
     rc, r, out = kos(p7, p2, 'CANCER,LIBRA', '--ana', y, '--manifest_sha', ms)
     kontrol('PASS kosusu cikis 0', rc == 0)
-    kontrol('iki isaret GECTI, 5 kapi GECTI', all(r['tek_isaret'][b]['kapi'] == 'GECTI' and len(r['tek_isaret'][b]['kapilar']) == 5
+    kontrol('iki isaret GECTI, 7 kapi GECTI', all(r['tek_isaret'][b]['kapi'] == 'GECTI' and len(r['tek_isaret'][b]['kapilar']) == 7
                                                   and all(r['tek_isaret'][b]['kapilar'].values()) for b in ('CANCER', 'LIBRA')))
     c = r['tek_isaret']['CANCER']; l = r['tek_isaret']['LIBRA']
-    print('  PASS olcum:', {b: {k: r['tek_isaret'][b][k] for k in ('iou', 'iou_katman', 'dE2000', 'kutu_fark', 'kenar_alfa')} for b in ('CANCER', 'LIBRA')})
+    print('  PASS olcum:', {b: {k: r['tek_isaret'][b][k] for k in ('iou', 'iou_katman', 'dE2000', 'kutu_fark', 'kenar_alfa', 'altin_pay', 'fazla_leke')} for b in ('CANCER', 'LIBRA')})
     kontrol('sol isaret konumu olculdu (merkez x 600*3.6 +-15)', abs(c['merkez_tam'][0] - 2160) <= 15)
     kontrol('sag isaret konumu olculdu (merkez x 1400*3.6 +-15)', abs(l['merkez_tam'][0] - 5040) <= 15)
     kontrol('isaret merkez y (1960*3.6 +-15)', abs(r['konum_y']['en_az'] - 7056) <= 15)
@@ -145,13 +149,17 @@ with tempfile.TemporaryDirectory() as TMP:
     K.ref_isaret = ref_ters.__defaults__[0]; K.ISARET.clear(); K.ISARET.update(eski)
     kontrol('FAIL: ters esleme -> cikis 3', rc == 3)
 
-    # 6) bilinen FAIL: cikti zemini opak (katman alfasi 255) -> yalniz kenar DUR
+    # 6) bilinen FAIL: cikti zemini opak (katman alfasi 255) -> kenar, altin_pay, fazla_leke DUR
     def opak(img, gen=31, _f=K.katman_tam):
         L = _f(img, gen); L[..., 3] = 255; return L
     K.katman_tam = opak
     rc, r, out = kos(p7, p2, 'CANCER')
     K.katman_tam = opak.__defaults__[1]
-    kontrol('FAIL: opak zemin -> cikis 3, yalniz kenar DUR', rc == 3 and tek_kapi(r, 'CANCER', 'kenar'))
+    kp = r['tek_isaret']['CANCER']['kapilar']
+    # opak zemin uc cikti kapisini birden dusurur (kenar alfa 255, alfa > 127 kutusu kesit kenarina dayanir, zemin fazla alfa
+    # lekesi); kaynak kapilari (poster IoU, dE) ve sekil/kutu kapilari GECTI kalir
+    kontrol('FAIL: opak zemin -> cikis 3, kenar + altin_pay + fazla_leke DUR, digerleri GECTI',
+            rc == 3 and {k for k, v in kp.items() if not v} == {'kenar', 'altin_pay', 'fazla_leke'})
 
     # 7) bilinen FAIL: kesit payi 36 -> 400 -> kutu DUR
     K.PAD = 400
@@ -159,17 +167,52 @@ with tempfile.TemporaryDirectory() as TMP:
     K.PAD = 36
     kontrol('FAIL: kesit payi 400 -> cikis 3, kutu DUR', rc == 3 and r['tek_isaret']['CANCER']['kapilar']['kutu'] is False)
 
+    # 7b) gercekci cikti kusurlari (inceleme v2): ic %50 zemin, 80 px leke, soldan %8 kirpik -> DUR
+    def ic_zemin(img, gen=31, _f=K.katman_tam):
+        L = _f(img, gen); L[10:-10, 10:-10, 3] = np.maximum(L[10:-10, 10:-10, 3], 127); return L
+    def leke(img, gen=31, _f=K.katman_tam):
+        L = _f(img, gen); h, w = L.shape[:2]; L[h // 2 - 40:h // 2 + 40, w // 2 - 40:w // 2 + 40] = (*ALTIN, 255); return L
+    for ad, f, beklenen in (('ic %50 zemin', ic_zemin, 'fazla_leke'), ('80 px leke', leke, 'fazla_leke')):
+        K.katman_tam = f
+        rc, r, out = kos(p7, p2, 'CANCER,LIBRA')
+        K.katman_tam = f.__defaults__[1]
+        print(f'  {ad}:', {b: (r['tek_isaret'][b].get('fazla_leke'), r['tek_isaret'][b].get('iou_katman')) for b in ('CANCER', 'LIBRA')})
+        kontrol(f'FAIL: {ad} -> cikis 3, iki isaret DUR ({beklenen} kapisi)', rc == 3 and all(
+            r['tek_isaret'][b]['kapi'] == 'DUR' and r['tek_isaret'][b]['kapilar'][beklenen] is False for b in ('CANCER', 'LIBRA')))
+    def kirpik(p7200, cift, taraf, tmp, _f=K.isaret_kes):
+        L, k_rgb, bil = _f(p7200, cift, taraf, tmp); c = int(.08 * L.shape[1])
+        bil['kutu_tam'] = [bil['kutu_tam'][0] + c, bil['kutu_tam'][1], bil['kutu_tam'][2] - c, bil['kutu_tam'][3]]
+        return L[:, c:].copy(), k_rgb, bil
+    K.isaret_kes = kirpik
+    rc, r, out = kos(p7, p2, 'CANCER,LIBRA')
+    K.isaret_kes = kirpik.__defaults__[0]
+    print('  kirpik:', {b: (r['tek_isaret'][b].get('altin_pay'), r['tek_isaret'][b].get('kutu_fark'), r['tek_isaret'][b].get('kenar_alfa')) for b in ('CANCER', 'LIBRA')})
+    kontrol('FAIL: soldan %8 kirpik -> cikis 3, iki isaret DUR (altin_pay ve kutu kapisi)', rc == 3 and all(
+        r['tek_isaret'][b]['kapi'] == 'DUR' and r['tek_isaret'][b]['kapilar']['altin_pay'] is False and r['tek_isaret'][b]['kapilar']['kutu'] is False
+        for b in ('CANCER', 'LIBRA')))
+
+    # 7c) kutu kapisi POSTER2000 kutusunu referans alir (7200'un kendi kucultmesini degil): POSTER2000 PosterR kutusu %5 genis
+    # bildirilirse kutu DUR (eski kod kendi kutusuyla karsilastirdigi icin bunu goremezdi)
+    def ref_genis(p, t, _f=K.ref_isaret):
+        L, rgb, kt = _f(p, t); return L, rgb, [kt[0], kt[1], round(kt[2] * 1.05) + 2, kt[3]]
+    K.ref_isaret = ref_genis
+    rc, r, out = kos(p7, p2, 'CANCER')
+    K.ref_isaret = ref_genis.__defaults__[0]
+    kontrol('FAIL: POSTER2000 kutusu farkli -> kutu DUR (referans POSTER2000)', rc == 3 and r['tek_isaret']['CANCER']['kapilar']['kutu'] is False)
+
     # 8) sinir testi: kapilar() esikte GECTI, esigin hemen otesinde DUR
-    taban = dict(iou=K.ESIK_IOU, iou_katman=K.ESIK_IOU_K, dE2000=K.ESIK_DE, kutu_fark=K.ESIK_KUTU, kenar_alfa=K.ESIK_KENAR)
-    kontrol('sinir: tam esikte 5 kapi GECTI', all(K.kapilar(taban).values()))
-    otesi = dict(iou=-1e-4, iou_katman=-1e-4, dE2000=1e-4, kutu_fark=1e-4, kenar_alfa=1e-4)
-    KAPI_ADI = dict(iou='iou', iou_katman='iou_katman', dE2000='dE2000', kutu_fark='kutu', kenar_alfa='kenar')
+    taban = dict(iou=K.ESIK_IOU, iou_katman=K.ESIK_IOU_K, dE2000=K.ESIK_DE, kutu_fark=K.ESIK_KUTU, kenar_alfa=K.ESIK_KENAR,
+                 altin_pay=K.ESIK_PAY, fazla_leke=K.ESIK_LEKE)
+    kontrol('sinir: tam esikte 7 kapi GECTI', all(K.kapilar(taban).values()))
+    otesi = dict(iou=-1e-4, iou_katman=-1e-4, dE2000=1e-4, kutu_fark=1e-4, kenar_alfa=1e-4, altin_pay=-1, fazla_leke=1)
+    KAPI_ADI = dict(iou='iou', iou_katman='iou_katman', dE2000='dE2000', kutu_fark='kutu', kenar_alfa='kenar', altin_pay='altin_pay',
+                    fazla_leke='fazla_leke')
     for ad, dlt in otesi.items():
         o = dict(taban); o[ad] = o[ad] + dlt; kp = K.kapilar(o); ka = KAPI_ADI[ad]
         kontrol(f'sinir: {ad} esigin otesinde DUR, digerleri GECTI', kp[ka] is False and all(v for k, v in kp.items() if k != ka))
     kontrol('sinir: dE2000 None -> DUR', K.kapilar(dict(taban, dE2000=None))['dE2000'] is False)
-    kontrol('esikler beklenen degerde (0,90 / 0,85 / 2,0 / 0,10 / 5,0)',
-            (K.ESIK_IOU, K.ESIK_IOU_K, K.ESIK_DE, K.ESIK_KUTU, K.ESIK_KENAR) == (0.90, 0.85, 2.0, 0.10, 5.0))
+    kontrol('esikler beklenen degerde (0,90 / 0,89 / 2,0 / 0,02 / 1,0 / 24 / 8)',
+            (K.ESIK_IOU, K.ESIK_IOU_K, K.ESIK_DE, K.ESIK_KUTU, K.ESIK_KENAR, K.ESIK_PAY, K.ESIK_LEKE) == (0.90, 0.89, 2.0, 0.02, 1.0, 24, 8))
 
     # 9) ana: manifest farkli / bos -> DUR, dosya yok; buyuk harf sha -> GECTI
     rc, r, out = kos(p7, p2, 'CANCER', '--ana', y, '--manifest_sha', '0' * 64)

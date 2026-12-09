@@ -5,7 +5,7 @@ name: burc12-kaynak
 # ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008/CANCER_LIBRA_ana.png) ve YAZMA yalniz OFIS/BURC12_KAYNAK_<YYYYMMDD>/<kosu>_<deneme>/.
 # Tasarim dosyasi depoya, dala ya da artifact'e GIRMEZ (depo herkese acik). Etsy YOK, token YOK, kilit YOK.
 # Log'a yalniz burc, kapi, sayi ve Drive yolu basilir.
-# Cikti: tek_isaret/<BURC>.png (yalniz 5 kapisi GECTI olan), tek_isaret_DUR/<BURC>.png (DUR; kullanilmaz),
+# Cikti: tek_isaret/<BURC>.png (yalniz 7 kapisi GECTI olan), tek_isaret_DUR/<BURC>.png (DUR; kullanilmaz),
 # ana/CANCER_LIBRA_ana.<webp|png> (kayipsiz, < 10 MB, yalniz GECTI), OLCUM.json, OLCUM.md.
 # Cikis: kapilardan biri DUR ise kosu FAIL; Drive klasor adi _DUR ekli olur (OLCUM yine yazilir).
 # Testler PR CI'inda da kosar (hat-o3-test.yml TESTLER).
