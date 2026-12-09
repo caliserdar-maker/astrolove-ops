@@ -35,7 +35,7 @@ HEDEF_22 = (
     "4633972215", "4633972427", "4633977846", "4633972925", "4633978400", "4633973501", "4633979060", "4633979368",
     "4633974531", "4633980028", "4633980396", "4633980742", "4633975933", "4633976209",
 )
-MATERIAL_ADLARI = {"materials", "material", "primary material"}
+MATERIAL_ADLARI = {"materials", "material", "primary material", "material multi"}  # "Material multi": 9 Ara oku kosusu 48392177343 olcumu (property_id 148789511893, value_id 196)
 ISTEK_TAHMINI = 5          # GET ilan + GET properties + DELETE + GET properties + GET ilan
 # Once/sonra ayni kalmasi gereken ilan alanlari (deger varsa karsilastirilir)
 DUR_DURUMLARI = ("FARK", "BEKLENMEYEN_TEMIZ", "ATLA_BEKLENMEYEN_DEGER")
