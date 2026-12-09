@@ -41,7 +41,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/kisisel"
           git archive FETCH_HEAD scripts/kisisel assets | tar -x -C "$RUNNER_TEMP/kisisel"
           test -f "$RUNNER_TEMP/kisisel/scripts/kisisel/pilot12.py"
-      - name: siparis_dijital test_amp_kaynak_olcek (10 Ara oncelik 1: tek JPG kucultmede & kapisi)
+      - name: siparis_dijital test_amp_kaynak_olcek (10 Ara oncelik 1, tek JPG kucultmede & kapisi)
         env:
           KISISEL_KOK: ${{ runner.temp }}/kisisel
         run: python scripts/siparis_dijital/test_amp_kaynak_olcek.py
