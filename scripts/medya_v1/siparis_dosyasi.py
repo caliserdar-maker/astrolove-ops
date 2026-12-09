@@ -775,6 +775,12 @@ DOLGU_MUREKKEP = 16.0      # kaynak seritte bu kontrasttan fazlasi murekkep sayi
 # temiz dolgu, q92): R-B kaymasi en cok 10, |dL| en cok 5.3; izler 20-44 / 7-25.
 ISIM_IZ_RB = 14.0
 ISIM_IZ_L = 5.0
+# 10 Ara 2026 (Karar 2, Merkez onayi (b)): korunan harfin ISIM_IZ_HARF_D (2400 px) yakininda soluk R-B esigi
+# serit gurultusunden (p99.99 x IZ_GURULTU_KAT) olculur, taban ISIM_IZ_RB_HARF (yalniz SIKILASTIRIR: <= soluk_rb).
+# Olcum (TANI 2, MAXIMILIAN 11x14 bandi, 60 sentetik iz x guc x bolge): yeni zemin + bu esik her hucrede eski
+# yontem kadar ya da fazla yakalar; temiz bantta 0 kalinti.
+ISIM_IZ_RB_HARF = 10.0
+ISIM_IZ_HARF_D = 11
 KENAR_HALKA = 3            # kenar kapisi: korumanin disinda bakilan halka (baski px)
 ISIM_KALINTI_PAY = 4       # temizlik: kalinti bileseninin cevresine pay (2400 px)
 
@@ -840,7 +846,13 @@ def _yerel_zemin(L, k, haric=None, kaydir=0.0):
     h = cv2.dilate(haric.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     if h.all():
         return mb(L)
-    X = L.copy(); X[h] = float(np.median(L[~h]))
+    # 10 Ara 2026 (Karar 2): korunan pikseller BANT medyaniyla degil, korunmayan komsularin yerel ortalamasiyla
+    # doldurulur (normalize kutu ortalamasi, ayni yaricap). Bant medyani dar harf iclerinde (pencerenin yarisindan
+    # fazlasi dolgu) tahmini vinyetli zeminden kopariyordu: L 212 zemin 224 okunup soluk iz FAIL (TANI 2, 9000411881).
+    w = (~h).astype(np.float32); s_ = 2 * r + 1
+    pay_ = cv2.blur(w, (s_, s_))
+    X = L.copy()
+    X[h] = np.where(pay_ > 1e-3, cv2.blur(L * w, (s_, s_)) / np.maximum(pay_, 1e-3), float(np.median(L[~h])))[h]
     Z = mb(X)
     X[h] = Z[h]
     return mb(X)
@@ -859,14 +871,26 @@ def _iz_haritasi(Bb, k, haric=None, esik=None):
     """Isim bandi parcasinda iz olcutleri: (altin murekkep, soluk iz, dL, R-B kaymasi).
     haric: korunan (yeni oge) pikseller; yerel zemin tahminine girmez.
     esik: _iz_esikleri (zemin dokusuna gore); verilmezse sabit esikler."""
+    return _iz_ic(Bb, k, haric, esik)[:4]
+
+
+def _iz_ic(Bb, k, haric=None, esik=None):
+    """_iz_haritasi + piksel basina esige uzaklik (pay; > 0 ise iz): (altin, soluk, dL, ws, pay_altin, pay_soluk)."""
     e = esik or {'altin_L': ISIM_KALINTI_ESIK, 'soluk_L': ISIM_IZ_L, 'soluk_rb': ISIM_IZ_RB}
     L = Bb @ np.array([0.299, 0.587, 0.114], np.float32)
     dL = L - _yerel_zemin(L, k, haric)
     rb = Bb[..., 0] - Bb[..., 2]
     ws = rb - _yerel_zemin(rb, k, haric, kaydir=128.0)
     altin = (np.abs(dL) > e['altin_L']) & (rb > 20)
-    soluk = (ws > e['soluk_rb']) & (np.abs(dL) > e['soluk_L'])
-    return altin, soluk, dL, ws
+    th_rb = e['soluk_rb']
+    if haric is not None and haric.any():                          # 10 Ara 2026 (Karar 2): harf yakininda gurultu esigi
+        import cv2
+        yakin = cv2.distanceTransform((~haric).astype(np.uint8), cv2.DIST_L2, 5) <= ISIM_IZ_HARF_D * k
+        th_rb = np.where(yakin, min(e.get('soluk_rb_harf', ISIM_IZ_RB_HARF), e['soluk_rb']), e['soluk_rb'])
+    soluk = (ws > th_rb) & (np.abs(dL) > e['soluk_L'])             # WP kodu: yonsuz soluk olcut AYNEN (yalniz R-B esigi harf yakininda)
+    pay_a = np.minimum(np.abs(dL) - e['altin_L'], rb - 20)
+    pay_s = np.minimum(ws - th_rb, np.abs(dL) - e['soluk_L'])
+    return altin, soluk, dL, ws, pay_a, pay_s
 
 
 # 30 Eyl (WP AQUARIUS_CANCER): parsomen dokusunda sabit esikler dokunun kendisini iz sayiyordu (920 bilesen)
@@ -894,12 +918,13 @@ def _iz_esikleri(B, r0, r1, c0, c1, k, koruma=None):
             m |= hr
         dls.append(np.abs(dL)[~m]); wss.append(ws[~m])
     if not dls or not sum(x.size for x in dls):
-        return {'altin_L': ISIM_KALINTI_ESIK, 'soluk_L': ISIM_IZ_L, 'soluk_rb': ISIM_IZ_RB, 'kaynak': 'sabit'}
+        return {'altin_L': ISIM_KALINTI_ESIK, 'soluk_L': ISIM_IZ_L, 'soluk_rb': ISIM_IZ_RB, 'soluk_rb_harf': ISIM_IZ_RB_HARF,
+                'kaynak': 'sabit'}
     dl = np.concatenate(dls); ws = np.concatenate(wss)
     qL = float(np.percentile(dl, IZ_YUZDELIK)) * IZ_GURULTU_KAT
     qW = float(np.percentile(ws, IZ_YUZDELIK)) * IZ_GURULTU_KAT
     return {'altin_L': round(max(ISIM_KALINTI_ESIK, qL), 1), 'soluk_L': round(max(ISIM_IZ_L, qL), 1),
-            'soluk_rb': round(max(ISIM_IZ_RB, qW), 1), 'kaynak': 'serit',
+            'soluk_rb': round(max(ISIM_IZ_RB, qW), 1), 'soluk_rb_harf': round(max(ISIM_IZ_RB_HARF, qW), 1), 'kaynak': 'serit',
             'serit_p999': [round(qL / IZ_GURULTU_KAT, 1), round(qW / IZ_GURULTU_KAT, 1)]}
 
 
@@ -1044,16 +1069,19 @@ def isim_kalinti_kapisi(baski, yeni, olcum, ham=False, alan=None):
         c0, c1 = _isim_sutunlari(olcum, Yt[r0:r1], k, Wd)
         esik = _iz_esikleri(B, r0, r1, c0, c1, k, Yt)
         d['esikler'] = esik
-        altin, soluk, _dL, _ws = _iz_haritasi(B[r0:r1, c0:c1], k, Yt[r0:r1, c0:c1] if ham else None, esik)
+        altin, soluk, _dL, _ws, pay_a, pay_s = _iz_ic(B[r0:r1, c0:c1], k, Yt[r0:r1, c0:c1] if ham else None, esik)
         if ham:
             d['olcut'] = ('isim bandi, altin murekkep (|dL| > esik ve R-B > 20) VEYA soluk iz (R-B kaymasi > '
-                          f'{ISIM_IZ_RB} ve |dL| > {ISIM_IZ_L}), HAM yeni oge maskesi (harfin kendi siniri) disi')
+                          f'{ISIM_IZ_RB}, harf yakininda serit gurultusu taban {ISIM_IZ_RB_HARF}, ve |dL| > {ISIM_IZ_L}), HAM yeni oge maskesi (harfin kendi siniri) disi')
             altin = altin | soluk
         kal = altin & ~Yt[r0:r1, c0:c1]
+        uygun = ~Yt[r0:r1, c0:c1]
         Ab = _alan_tam(alan, (Wd, H))
         if Ab is not None:
-            kal &= Ab[r0:r1, c0:c1]
+            kal &= Ab[r0:r1, c0:c1]; uygun &= Ab[r0:r1, c0:c1]
             d['alan'] = 'render bolgesi (degisim maskesi) + %d px' % ALAN_PAY
+        pay = np.maximum(pay_a, pay_s) if ham else pay_a             # 10 Ara 2026: en yakin pikselin esige uzakligi (< 0 = altinda)
+        d['pay'] = round(float(pay[uygun].max()), 2) if uygun.any() else None
         kal = kal.astype(np.uint8)
         n, lab, st, _ = cv2.connectedComponentsWithStats(kal, 8)
         en_az = max(int(round(ISIM_KALINTI_ALAN * k * k)), 2)
