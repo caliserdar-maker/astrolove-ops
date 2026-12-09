@@ -38,6 +38,21 @@ def maske(im, boy=128):
     return np.array(c) > 127
 
 
+LEKE_PX = 100   # referans alfadaki leke siniri (px). 9 Ara olcumu (78 dosya): en buyuk leke 29 px, en kucuk gercek parca >= 188 px
+
+
+def referans_temizle(im):
+    """Referans alfadaki 1-29 px'lik lekeleri siler: lekeler sinir kutusunu buyutup IoU'yu bozuyordu (AQUARIUS_TAURUS 0.145 -> 0.887)."""
+    from scipy import ndimage
+    a = np.array(im.convert('L'))
+    l, n = ndimage.label(a > 8)
+    alan = np.bincount(l.ravel())
+    kucuk = alan < LEKE_PX
+    kucuk[0] = False
+    a[kucuk[l]] = 0
+    return Image.fromarray(a)
+
+
 def iou(a, b):
     return float((a & b).sum()) / max(int((a | b).sum()), 1)
 
@@ -196,7 +211,7 @@ def main():
                         g4={ad: kenar_alfa(im) for ad, im in kat.items()})
         if i % 10 == 0: print(f'{i + 1}/{len(cl)}', flush=True)
     # G1: sembol kimligi
-    ana = {c: maske(Image.open(os.path.join(a.ana, f'{c.lower()}_alfa.png'))) for c in tum}
+    ana = {c: maske(referans_temizle(Image.open(os.path.join(a.ana, f'{c.lower()}_alfa.png')))) for c in tum}
     # G2: burc sablonlari (ayni burcun tum ciftlerdeki kucuk isareti; ortanca maske, kendisi haric)
     ornek = defaultdict(list)
     for c in kats:

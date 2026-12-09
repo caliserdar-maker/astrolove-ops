@@ -60,5 +60,11 @@ k('kapilar G2 FAIL: burclar yer degistirmis', kapi_(dict(iyi, burc_a=sekil(3), b
 k('kapilar G3 FAIL: cift ici altin farki', kapi_(o=olc(g3={'x': 5.0}))['kapi']['G3'] is False)
 k('kapilar G3b FAIL: kaynak posterden fark', kapi_(o=olc(g3b={'x': 2.0}))['kapi']['G3b'] is False)
 k('kapilar G4 FAIL: kenar alfa 16', kapi_(o=olc(g4={'x': 16}))['sonuc'] == 'FAIL')
+temiz = np.zeros((400, 400), np.uint8); temiz[50:250, 100:300] = 255; temiz[260:272, 100:112] = 255   # 144 px gercek parca
+lekeli = temiz.copy(); lekeli[398, 5] = 255; lekeli[5:7, 390:393] = 255
+m0 = T.maske(Image.fromarray(temiz))
+k('leke: temizlenmeden maske bozulur (bilinen FAIL)', T.iou(T.maske(Image.fromarray(lekeli)), m0) < 0.8)
+k('leke: temizlenince referans = temiz', np.array_equal(T.maske(T.referans_temizle(Image.fromarray(lekeli))), m0))
+k('leke: 100 px ustu gercek parca korunur', np.array_equal(np.array(T.referans_temizle(Image.fromarray(temiz))), temiz))
 k('cift listesi 78 ve tekil', len(T.ciftler()) == 78 and len(set(T.ciftler())) == 78)
 print(f'\n{sum(s)}/{len(s)} PASS'); sys.exit(0 if all(s) else 1)
