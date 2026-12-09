@@ -1022,6 +1022,8 @@ def senaryo_kare_kapisi():
     vo = vid("onayli.mp4", onayli, onayli)
     kontrol("K6 PASS: onayli kapak (Gemini Leo) ile video", icerik.kare_kapisi(vo, onayli) == "")
     kontrol("K6 FAIL: yalniz sag burc adi farkli kapak (eski ortalama olcutu 0.95 ile gecirirdi)", icerik.kare_kapisi(vo, sag).startswith("K6"))
+    kontrol("K6 FAIL: yalniz ilk kareler yerel farkli (acilista yanlis ad, bitis dogru)", icerik.kare_kapisi(vid("ilk_ad.mp4", sag, onayli), onayli).startswith("K6"))
+    kontrol("K6 FAIL: yalniz son kareler yerel farkli", icerik.kare_kapisi(vid("son_ad.mp4", onayli, sag), onayli).startswith("K6"))
     icerik_kapilari(False)
     return k1, k2, iyi
 
@@ -1072,6 +1074,11 @@ def senaryo_yayin78():
     otr = Oturum([satir78(86, "instagram", "reel", saat=-7, medya="SOSYAL/aries-and-leo-pin-video.mp4")])
     rc, out = kos(otr, "yayin")
     kontrol("FAIL gecersiz + 6 saat gec: KACTI yazilir, yayin yok", satir_al(otr, 86)["DURUM"].startswith("KACTI") and not any(c[1].endswith("/media") for c in otr.cagri))
+    acik(hepsi=["YAYIN_FB"])
+    otr = Oturum([satir78(87, "instagram", "reel", saat=-7, medya="SOSYAL/aries-and-leo-pin-video.mp4")])
+    kos(otr, "yayin")
+    kontrol("gecersiz + gec ama platform anahtari kapali: satira dokunulmaz (KACTI yazilmaz)", satir_al(otr, 87)["DURUM"] == "")
+    acik()
     # kapak hatasi: gonderi yayinda, TAMAM + uyari
     sifirla78()
     otr = Oturum([satir78(80, "youtube", "short"), satir78(81, "facebook", "reel")])
@@ -1124,7 +1131,8 @@ def senaryo_onayla78():
     rows = [satir78(90, "instagram", "reel", onay=False), satir78(91, "threads", "karusel", onay=False),
             satir78(92, "instagram", "reel", cift="ARIES_LEO", onay=False)]
     otr = Oturum(rows)
-    mk, plan = git_kok(TMP / "media78"), TMP / "plan78.json"
+    mk, plan = TMP / "media78", TMP / "plan78.json"
+    os.environ["MEDIA_AGAC_BAYT"] = "687000000"
     rc, out = kos(otr, "onayla", "--satirlar", "90,91,92", "--onay", "SERDAR_20261210", "--medya-kok", str(mk), "--asama", "hazirla", "--plan", str(plan))
     pl = json.loads(plan.read_text())["satirlar"]
     vmd5, kmd5 = hashlib.md5(iyi.read_bytes()).hexdigest(), hashlib.md5(k1.read_bytes()).hexdigest()
@@ -1140,14 +1148,14 @@ def senaryo_onayla78():
     kontrol("onay ozeti kapak md5'ini icerir (kapak degisirse OZET_FARKLI)", d90["ONAY_OZET"] == secim.ozet(d90, [vmd5, kmd5])
             and d90["ONAY_OZET"] != secim.ozet(d90, [vmd5, hashlib.md5(k2.read_bytes()).hexdigest()]))
     # Pages butcesi
-    ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "pages_toplam_sinir_mb": 0.05}))
+    os.environ["MEDIA_AGAC_BAYT"] = str(949_990_000)   # yayin/ disi agac sinira 10 KB kala: video kopyasi siniri asar
     otr2 = Oturum([satir78(93, "instagram", "reel", onay=False)])
-    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(git_kok(TMP / "mbuyuk", 60_000)),
+    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mbuyuk"),
                   "--asama", "hazirla", "--plan", str(TMP / "p93.json"))
     kontrol("FAIL onayla: Pages toplam siniri (agacin geri kalani dahil) asilirsa ONAYLANMADI", rc == 1 and "Pages butcesi asilir" in out
             and "93" not in json.loads((TMP / "p93.json").read_text())["satirlar"])
-    ICAYAR.write_text(json.dumps(GERCEK_ICERIK))
-    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(git_kok(TMP / "mkucuk", 10)),
+    os.environ["MEDIA_AGAC_BAYT"] = "687000000"
+    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mkucuk"),
                   "--asama", "hazirla", "--plan", str(TMP / "p93b.json"))
     kontrol("onayla: Pages toplam sinirin altindaysa hazirlanir", rc == 0 and "93" in json.loads((TMP / "p93b.json").read_text())["satirlar"])
     ICAYAR.write_text(json.dumps({k: v for k, v in GERCEK_ICERIK.items() if k != "pages_toplam_sinir_mb"}))
@@ -1155,9 +1163,25 @@ def senaryo_onayla78():
                   "--asama", "hazirla", "--plan", str(TMP / "p93c.json"))
     kontrol("FAIL onayla: Pages siniri ayarda yoksa kapi kapali (fail closed)", rc == 1 and "ayarda yok" in out)
     icerik_kapilari(True)
-    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "git_degil"),
+    os.environ["MEDIA_AGAC_BAYT"] = ""
+    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mkucuk"),
                   "--asama", "hazirla", "--plan", str(TMP / "p93d.json"))
-    kontrol("FAIL onayla: Pages boyutu olculemezse (git deposu degil) ONAYLANMADI", rc == 1 and "olculemedi" in out)
+    kontrol("FAIL onayla: Pages agac olcumu yoksa ONAYLANMADI (kuru dahil)", rc == 1 and "olculemedi" in out)
+    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mkucuk"),
+                  "--asama", "hazirla", "--plan", str(TMP / "p93e.json"), "--kuru")
+    kontrol("FAIL onayla kuru: Pages olcumu yoksa kuru da 'onaylanirdi' demez", rc == 1 and "KURU onaylanirdi" not in out)
+    import medya as _M
+    agac = {"truncated": False, "tree": [{"type": "blob", "path": "pinterest/a.jpg", "size": 500}, {"type": "tree", "path": "pinterest"},
+                                         {"type": "blob", "path": "yayin/" + "a" * 32 + ".mp4", "size": 9000}]}
+    kontrol("agac_boyut: yayin/ disi blob toplami", _M.agac_boyut(json.dumps(agac)) == 500)
+    for ad, bozuk in (("truncated", {**agac, "truncated": True}), ("truncated alani yok", {"tree": agac["tree"]}),
+                      ("boyutsuz blob", {"truncated": False, "tree": [{"type": "blob", "path": "x.jpg"}]}), ("JSON degil", None)):
+        try:
+            _M.agac_boyut("{bozuk" if bozuk is None else json.dumps(bozuk))
+            kontrol(f"FAIL agac_boyut: {ad} -> DUR", False)
+        except ortak.Hata:
+            kontrol(f"FAIL agac_boyut: {ad} -> DUR", True)
+    os.environ["MEDIA_AGAC_BAYT"] = "687000000"
     # K5 onay aninda
     sifirla78(link_durum="inactive")
     drive_koy("SOSYAL/cancer-and-leo-pin-video.mp4", iyi.read_bytes())
@@ -1182,7 +1206,7 @@ def senaryo_temizle():
     sifirla()
     mk = git_kok(TMP / "mtem")
     A, B_, C, D = ("yayin/" + x * 32 + e for x, e in (("a", ".mp4"), ("b", ".jpg"), ("c", ".mp4"), ("d", ".mp4")))
-    for g in (A, B_, C, D, "yayin/" + "e" * 32 + ".jpg"):
+    for g in (A, B_, C, D, "yayin/" + "e" * 32 + ".jpg", "yayin/README.md", "yayin/202611/12_1.jpg"):
         (mk / g).parent.mkdir(parents=True, exist_ok=True)
         (mk / g).write_bytes(b"x")
     kayit = {A: ["1", "2"], B_: ["3"], C: ["4"], D: ["1", "3"], "../disari.mp4": ["1"], "yayin/" + "f" * 32 + ".mp4": ["2"]}
@@ -1199,7 +1223,9 @@ def senaryo_temizle():
             not (mk / A).exists() and A in kay)
     kontrol("FAIL temizle: bekleyen (bos / BEKLIYOR) satirin medyasi silinmez", (mk / B_).exists() and (mk / C).exists())
     kontrol("FAIL temizle: paylasilan medya (IG reel TAMAM + Threads video bekliyor) silinmez", (mk / D).exists())
-    kontrol("temizle: kayitta olmayan (sahipsiz) yayin/ dosyasi silinir", not (mk / ("yayin/" + "e" * 32 + ".jpg")).exists() and "sahipsiz" in out)
+    kontrol("temizle: kayitta olmayan (sahipsiz) yayin/<md5> dosyasi silinir", not (mk / ("yayin/" + "e" * 32 + ".jpg")).exists() and "sahipsiz" in out)
+    kontrol("FAIL temizle: desen disi yayin/ dosyasi (README, eski <no>_<i>) silinmez", (mk / "yayin/README.md").exists()
+            and (mk / "yayin/202611/12_1.jpg").exists() and "desen disi" in out)
     kontrol("temizle: dosyasi zaten olmayan (push edilmis silme) son durumlu yol kayittan duser", "yayin/" + "f" * 32 + ".mp4" not in kay)
     kontrol("FAIL temizle: yayin/ disi kayit yolu atlanir", "../disari.mp4" in kay and "gecersiz yol" in out)
     rc, out = kos(otr, "temizle", "--medya-kok", str(mk))
@@ -1261,12 +1287,17 @@ def senaryo_link_kontrol():
         rc = L.main(api=Api(cikar=(ids[0],)))
     kontrol("FAIL link_kontrol: aktif listede olmayan (silinmis/inactive) ilan -> cikis 1, digerleri yazilir",
             rc == 1 and json.loads(f.read_text())["ilanlar"][ids[0]] == "aktif_listede_yok" and json.loads(f.read_text())["ilanlar"][ids[1]] == "active")
-    for ad, api in (("kesik okuma (2. sayfa bos, count 228)", Api(kes=True)), ("okuma sirasinda count degisti", Api(count_kay=True)),
-                    ("istemci DUR (SystemExit: kota tabani / 404)", Api(sistem=True))):
+    for ad, api in (("kesik okuma (2. sayfa bos, count 228)", Api(kes=True)), ("okuma sirasinda count degisti", Api(count_kay=True))):
         sifirla()
         with contextlib.redirect_stdout(io.StringIO()) as o:
             rc = L.main(api=api)
-        kontrol(f"FAIL link_kontrol: {ad} -> DUR (2), dosya yazilmaz", rc == 2 and not f.exists() and "DUR" in o.getvalue())
+        d = json.loads(f.read_text()) if f.exists() else {}
+        kontrol(f"FAIL link_kontrol: {ad} -> cikis 1, dosya 'kesik' isaretli yazilir (sistem durmaz, gorunen ilan aktif)",
+                rc == 1 and d.get("kesik") and "KESIK" in o.getvalue() and list(d["ilanlar"].values()).count("active") >= 1)
+    sifirla()
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = L.main(api=Api(sistem=True))
+    kontrol("FAIL link_kontrol: istemci DUR (SystemExit: kota tabani / 404) -> DUR (2), dosya yazilmaz", rc == 2 and not f.exists() and "DUR" in o.getvalue())
     os.environ["ETSY_SHOP_ID"] = ""
     with contextlib.redirect_stdout(io.StringIO()):
         rc = L.main(api=Api())

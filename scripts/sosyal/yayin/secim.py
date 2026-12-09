@@ -130,7 +130,8 @@ def karar(satir, simdi, acik, md5ler=None):
         return ("BEKLE", "zamani gelmedi")
     h = dogrula(satir)
     if h:
-        if ONAY_RX.match((satir.get("ONAY") or "").strip()) and t is not None and simdi - t > timedelta(hours=PENCERE_SAAT):
+        if (ONAY_RX.match((satir.get("ONAY") or "").strip()) and t is not None and simdi - t > timedelta(hours=PENCERE_SAAT)
+                and (satir.get("platform") or "").strip() in acik):   # kapali platformun satirina dokunulmaz
             return ("KACTI", f"gecersiz ve {PENCERE_SAAT} saatten gec: " + "; ".join(h))   # uyari her 30 dk'da tekrarlanmaz
         return ("GECERSIZ", "; ".join(h))
     if satir["platform"].strip() not in acik:

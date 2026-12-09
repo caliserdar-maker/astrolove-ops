@@ -8,7 +8,9 @@ herkese acik kopya konur. Facebook ve YouTube yerel dosyayi yukler (kapak: FB /t
 Yayin aninda: kaynak md5 = onay ozetindeki md5 (secim.ozet) ve herkese acik adresten inen dosyanin md5'i ayni olmali.
 Musteri verisi asla."""
 import hashlib
+import json
 import os
+import sys
 import re
 from pathlib import Path
 
@@ -177,29 +179,37 @@ def genele_koy(medya, kok):
     return yeni
 
 
-def pages_toplam(kok, medya=()):
-    """astrolove-media Pages yayininin TOPLAM boyutu (bayt): HEAD agacindaki yayin/ disi dosyalar (git ls-tree -l; sparse
-    checkout'ta da tum agac okunur) + yerel yayin/ (temizle silmeleri ve bu kosunun eklemeleri dahil) + bu medyanin henuz
-    olmayan kopyalari. Olculemezse Hata (fail closed)."""
-    import subprocess
-    kok = Path(kok)
+def agac_boyut(agac_json):
+    """GitHub API GET /repos/{o}/{r}/git/trees/<sha>?recursive=1 yaniti -> yayin/ DISI blob toplam bayti.
+    truncated ya da bicim disi yanit: Hata (olculemedi; fail closed). Sparse/blobless checkout'ta blob indirmez."""
     try:
-        r = subprocess.run(["git", "-C", str(kok), "ls-tree", "-r", "-l", "HEAD"], capture_output=True, text=True, timeout=300)
-    except (OSError, subprocess.SubprocessError) as e:
-        raise Hata(f"Pages boyutu olculemedi: {type(e).__name__}")
-    if r.returncode != 0:
-        raise Hata("Pages boyutu olculemedi (astrolove-media checkout'u git deposu degil)")
-    agac = 0
-    for satir in r.stdout.splitlines():
-        bas, _, yol = satir.partition("\t")
-        p = bas.split()
-        if len(p) == 4 and p[1] == "blob" and p[3].isdigit() and not yol.startswith("yayin/"):
-            agac += int(p[3])
+        j = json.loads(agac_json)
+    except ValueError:
+        raise Hata("agac yaniti JSON degil")
+    if not isinstance(j, dict) or j.get("truncated") is not False or not isinstance(j.get("tree"), list):
+        raise Hata("agac yaniti kesik ya da bicim disi (truncated)")
+    top = 0
+    for x in j["tree"]:
+        if x.get("type") == "blob" and not str(x.get("path", "")).startswith("yayin/"):
+            if not isinstance(x.get("size"), int):
+                raise Hata("agac yanitinda boyutsuz blob")
+            top += x["size"]
+    return top
+
+
+def pages_toplam(kok, medya=()):
+    """astrolove-media Pages yayininin TOPLAM boyutu (bayt): MEDIA_AGAC_BAYT (is akisi koşu basinda GitHub API'den BIR KEZ olcer,
+    yayin/ disi) + yerel yayin/ (temizle silmeleri ve bu kosunun eklemeleri dahil) + bu medyanin henuz olmayan kopyalari.
+    Olcum yoksa Hata (fail closed)."""
+    kok = Path(kok)
+    agac = os.environ.get("MEDIA_AGAC_BAYT", "").strip()
+    if not agac.isdigit():
+        raise Hata("Pages boyutu olculemedi (MEDIA_AGAC_BAYT yok)")
     y = kok / "yayin"
     var = sum(f.stat().st_size for f in y.rglob("*") if f.is_file()) if y.exists() else 0
     ek = {m["genel"]: m["yerel"].stat().st_size for m in medya
           if m["genel"] and not m.get("hazir") and not (kok / m["genel"]).exists()}
-    return agac + var + sum(ek.values())
+    return int(agac) + var + sum(ek.values())
 
 
 def genel_dogrula(http, medya):
@@ -215,3 +225,15 @@ def genel_dogrula(http, medya):
             raise Hata(f"medya adresi HTTP {r.status_code}: {m['genel']}")
         if hashlib.md5(r.content).hexdigest() != m["md5"]:
             raise Hata(f"herkese acik medya Drive kopyasindan farkli: {m['genel']}")
+
+
+if __name__ == "__main__":   # medya.py agac <trees.json> -> yayin/ disi bayt (is akisi, bir kez)
+    if len(sys.argv) == 3 and sys.argv[1] == "agac":
+        try:
+            print(agac_boyut(Path(sys.argv[2]).read_text()))
+        except (Hata, OSError) as e:
+            print(f"DUR: {e}", file=sys.stderr)
+            sys.exit(1)
+    else:
+        print("kullanim: medya.py agac <trees.json>", file=sys.stderr)
+        sys.exit(2)

@@ -35,6 +35,7 @@ MODUL = {"instagram": instagram, "facebook": facebook, "threads": threads, "yout
 ANAHTAR = {"instagram": "YAYIN_IG", "facebook": "YAYIN_FB", "threads": "YAYIN_THREADS", "youtube": "YAYIN_YT"}
 UYARI_KLASOR = os.environ.get("SOSYAL_UYARI_KLASOR", "OFIS")
 MEDYA_KAYIT = os.environ.get("SOSYAL_MEDYA_KAYIT", "ASTROLOVE/SOSYAL/YAYIN_MEDYA.json")
+SAHIPSIZ_RX = re.compile(r"^yayin/[0-9a-f]{32}\.(?:jpg|jpeg|mp4)$")
 YT_TESTING_GUN = 7   # Google: Testing durumundaki dis kullanici izin ekraninda refresh token 7 gunde biter (resmi OAuth belgesi)
 
 
@@ -289,7 +290,7 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
             kp = M.kapak(md)
             if kp and icerik.acik():
                 ek.append(icerik.kare_kapisi(M.ana(md)[0]["yerel"], kp["yerel"]))
-            if icerik.acik() and not kuru:
+            if icerik.acik():
                 try:
                     if sinir <= 0:
                         raise Hata("pages_toplam_sinir_mb ayarda yok")
@@ -298,8 +299,6 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
                         ek.append(f"Pages butcesi asilir ({top / 1e6:.0f} MB > {sinir // 1_000_000} MB); once temizle ya da daha az satir")
                 except Hata as e:
                     ek.append(f"Pages butcesi: {e}")
-            elif icerik.acik():
-                log(f"satir {n}: KURU: Pages butcesi olculmedi (astrolove-media checkout'u yok)")
             ek = [x for x in ek if x]
             if ek:
                 log(f"satir {n}: ONAYLANMADI {'; '.join(ek)}")
@@ -374,8 +373,14 @@ def medya_temizle(tk, medya_kok, kuru):
             (sil if (kok / g).exists() else dus).append(g)
     sahipsiz = []
     if var and (kok / "yayin").exists():
-        sahipsiz = sorted(str(f.relative_to(kok)) for f in (kok / "yayin").rglob("*") if f.is_file()
-                          and str(f.relative_to(kok)) not in kayit)
+        for f in sorted((kok / "yayin").rglob("*")):
+            g = str(f.relative_to(kok))
+            if not f.is_file() or g in kayit:
+                continue
+            if SAHIPSIZ_RX.match(g):
+                sahipsiz.append(g)
+            else:   # yalniz bu sistemin adlandirdigi dosyalar silinir; desen disi dosyaya dokunulmaz (push deseni de reddederdi)
+                log(f"desen disi, dokunulmadi: {g}")
     for g in sil + sahipsiz:
         log(f"{'KURU ' if kuru else ''}sil {g}{' (sahipsiz)' if g in sahipsiz else ''}")
         if not kuru:
