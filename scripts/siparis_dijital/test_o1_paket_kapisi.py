@@ -64,9 +64,12 @@ def sahte_tek_jpg(g_pass=True, kirpma=None, g_istisna=False):
     sys.modules['tek_jpg'] = m
 
 
+AMP_CAGRI = []                                            # sahte kapi_amp cagrilarinin kaynak_W'si (10 Ara, oncelik 1)
+
+
 def sahte_amp(amp_pass):
     a = types.ModuleType('amp_eski')
-    a.kapi_amp = lambda rgb, mesaj, ciz, font, w, y_bant=None, kesit=None: {
+    a.kapi_amp = lambda rgb, mesaj, ciz, font, w, y_bant=None, kesit=None, kaynak_W=None: AMP_CAGRI.append(kaynak_W) or {
         'PASS': amp_pass, 'f': 0.95, 'd': 0.9, 'renk': 1.0, 'f_gecti': amp_pass, 'd_gecti': True, 'renk_gecti': True,
         'leke_gecti': True, 'eslesme': True, 'leke': []}
     p = types.ModuleType('pilot12')
@@ -129,7 +132,9 @@ def tek_dene(ad, gecer, mesaj='Forever Yours', tek_olcu='8x10', wp_gecti=True, s
 def tek_testleri():
     tek_dene('PASS', True)
     tek_dene('PASS 5x7 (kirpma PASS)', True, tek_olcu='5x7', kirpma={'PASS': True, 'ust': 3, 'alt': 3, 'bant': 0, 'esik': 1})
+    AMP_CAGRI.clear()
     tek_dene('PASS & ile', True, mesaj='You & Me')
+    k('tek & kapisi kaynak_W = aile sayfasi genisligi (120)', AMP_CAGRI == [120], AMP_CAGRI)
     tek_dene('kapi g FAIL', False, g_pass=False, beklenen_neden=['g'])
     tek_dene('5x7 kirpma FAIL', False, tek_olcu='5x7', kirpma={'PASS': False, 'ust': 3, 'alt': 3, 'bant': 9, 'esik': 1},
              beklenen_neden=['kirpma'])
