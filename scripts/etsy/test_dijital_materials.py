@@ -54,23 +54,27 @@ class Sunucu:
     def __init__(self, props=None, bozan=None, rem="500"):
         self.L = {lid: ilan(lid) for lid in M.HEDEF_22}
         self.P = {lid: copy.deepcopy(props if props is not None else [MAT, ROOM]) for lid in M.HEDEF_22}
-        self.yazimlar, self.bozan, self.rem = [], bozan, rem
+        self.yazimlar, self.bozan, self.rem, self.geri_okuma_patlat = [], bozan, rem, False
 
     def istek(self, method, url, **kw):
         yol = url.replace(E.API, "")
         m = method.upper()
         if m == "GET" and E.re.fullmatch(r"/shops/\d+", yol):
             return Yanit({"shop_id": 55}, rem=self.rem)
+        ml = E.re.fullmatch(r"/listings/(\d+)", yol)
+        if m == "GET" and ml:
+            if self.geri_okuma_patlat and self.yazimlar:
+                return Yanit({"error": "x"}, 400, self.rem)
+            return Yanit(copy.deepcopy(self.L[ml.group(1)]), rem=self.rem)
         mm = E.re.fullmatch(r"/shops/\d+/listings/(\d+)(/properties(?:/(\d+))?)?", yol)
-        if not mm:
+        if not mm or not mm.group(2):
             return Yanit({"error": "yok"}, 404, self.rem)
         lid, pr, pid = mm.group(1), mm.group(2), mm.group(3)
-        if m == "GET" and not pr:
-            return Yanit(copy.deepcopy(self.L[lid]), rem=self.rem)
         if m == "GET" and pr and not pid:
             return Yanit({"count": len(self.P[lid]), "results": copy.deepcopy(self.P[lid])}, rem=self.rem)
         if m == "DELETE" and pid:
             self.yazimlar.append((m, yol))
+            self.yedek_vardi = (Path(self.out) / "yedek" / f"{lid}.json").exists() if getattr(self, "out", None) else None
             self.P[lid] = [p for p in self.P[lid] if str(p["property_id"]) != pid]
             if self.bozan:
                 self.bozan(self, lid)
@@ -120,23 +124,29 @@ sun = Sunucu(); a = api_kur(sun)
 s = M.calistir(a, "55", yaz=False, out=str(tmp / "B"))
 k("B1 oku: 22 satir OKUNDU_YAZILACAK", len(s) == 22 and all(r["durum"] == "OKUNDU_YAZILACAK" for r in s))
 k("B2 oku: yazim yok", sun.yazimlar == [])
+k("B4 oku 22/22 -> basarili", M.basarili(s, False))
+k("B5 yedek: 22 dosya, value_ids dahil", len(list((tmp / "B" / "yedek").glob("*.json"))) == 22
+  and json.loads((tmp / "B" / "yedek" / "4633970241.json").read_text())["properties"][0]["value_ids"] == [1])
 k("B3 SONUC.csv + ozet.json yazildi", (tmp / "B" / "SONUC.csv").exists() and json.loads((tmp / "B" / "ozet.json").read_text())["ozet"] == {"OKUNDU_YAZILACAK": 22})
 
 # C yaz pilot + hepsi
-sun = Sunucu(); a = api_kur(sun)
+sun = Sunucu(); sun.out = str(tmp / "C1"); a = api_kur(sun)
 s = M.calistir(a, "55", yaz=True, en_fazla=1, out=str(tmp / "C1"))
+k("C0 yedek DELETE'ten once yazildi", sun.yedek_vardi is True)
 k("C1 pilot: yalniz 1 ilan, 1 DELETE", len(s) == 1 and sun.yazimlar == [("DELETE", "/shops/55/listings/4633970241/properties/507")])
 k("C2 pilot TAMAM, Room korundu", s[0]["durum"] == "TAMAM" and s[0]["diger_alanlar"] == "ayni" and sun.P["4633970241"] == [ROOM])
 k("C3 izin yazimdan sonra geri alindi", a.izinli == frozenset())
 s = M.calistir(a, "55", yaz=True, out=str(tmp / "C2"))
 k("C4 ikinci kosu: pilot ZATEN_TEMIZ, 21 TAMAM", s[0]["durum"] == "ZATEN_TEMIZ" and sum(r["durum"] == "TAMAM" for r in s) == 21)
 k("C5 toplam 22 DELETE", len(sun.yazimlar) == 22)
+k("C6 ikinci kosu basarili (pilot ZATEN_TEMIZ + 21 TAMAM)", M.basarili(s, True))
 
 # D beklenmeyen deger
 mat2 = dict(MAT, values=["Paper", "Ink"])
 sun = Sunucu(props=[mat2, ROOM]); a = api_kur(sun)
 s = M.calistir(a, "55", yaz=True, en_fazla=2, out=str(tmp / "D"))
-k("D1 Paper+Ink: ATLA, yazim yok", all(r["durum"] == "ATLA_BEKLENMEYEN_DEGER" for r in s) and sun.yazimlar == [])
+k("D1 Paper+Ink: ATLA, ilk ilanda DUR, yazim yok", len(s) == 1 and s[0]["durum"] == "ATLA_BEKLENMEYEN_DEGER" and sun.yazimlar == [])
+k("D2 ATLA -> basarisiz (cikis 1)", not M.basarili(s, True, 2))
 
 
 # E sunucu baska alani bozar
@@ -157,23 +167,42 @@ sun = Sunucu(bozan=boz2); a = api_kur(sun)
 s = M.calistir(a, "55", yaz=True, out=str(tmp / "E2"))
 k("E2 Room nitelik kayboldu -> FARK, DUR", len(s) == 1 and s[0]["durum"] == "FARK")
 
+def boz3(sv, lid):
+    sv.P[lid][0]["value_ids"] = [2]
+
+
+sun = Sunucu(bozan=boz3); a = api_kur(sun)
+s = M.calistir(a, "55", yaz=True, out=str(tmp / "E3"))
+k("E3 Room value_ids degisti (values ayni) -> FARK", len(s) == 1 and s[0]["durum"] == "FARK")
+sun = Sunucu(); sun.geri_okuma_patlat = True; a = api_kur(sun)
+s = M.calistir(a, "55", yaz=True, out=str(tmp / "E4"))
+k("E4 DELETE sonrasi geri okuma hatasi -> FARK satiri yazildi, DUR", len(s) == 1 and s[0]["durum"] == "FARK"
+  and "geri okuma" in s[0]["diger_alanlar"] and (tmp / "E4" / "yedek" / "4633970241.json").exists()
+  and "4633970241" in (tmp / "E4" / "SONUC.csv").read_text())
+
 # F Paper baska adli nitelikte
 sun = Sunucu(props=[dict(MAT, property_name="Primary color", property_id=200), ROOM]); a = api_kur(sun)
 k("F1 Paper baska nitelikte -> DUR", calisir(lambda: M.calistir(a, "55", yaz=True, out=str(tmp / "F"))).startswith("DUR:DUR: 'Paper'"))
 k("F2 yazim yok", sun.yazimlar == [])
 sun = Sunucu(props=[MAT, dict(MAT, property_id=508), ROOM]); a = api_kur(sun)
-k("F3 iki Materials niteligi -> DUR", calisir(lambda: M.calistir(a, "55", yaz=True)).startswith("DUR:DUR: birden fazla"))
+k("F3 iki Materials niteligi -> DUR", calisir(lambda: M.calistir(a, "55", yaz=True, out=str(tmp / "F3"))).startswith("DUR:DUR: birden fazla"))
 
 # G kota
 sun = Sunucu(rem="14"); a = api_kur(sun)
-k("G1 kalan 14 < 5+10 -> DUR, yazim yok", calisir(lambda: M.calistir(a, "55", yaz=True)).startswith("DUR:DUR: kota kapisi") and sun.yazimlar == [])
+k("G1 kalan 14 < 5+10 -> DUR, yazim yok", calisir(lambda: M.calistir(a, "55", yaz=True, out=str(tmp / "G1"))).startswith("DUR:DUR: kota kapisi") and sun.yazimlar == [])
 sun = Sunucu(rem="15"); a = api_kur(sun)
-k("G2 kalan 15 -> ilk ilan basladi", calisir(lambda: M.calistir(a, "55", yaz=True, en_fazla=1)) == "gecti")
+k("G2 kalan 15 -> ilk ilan basladi", calisir(lambda: M.calistir(a, "55", yaz=True, en_fazla=1, out=str(tmp / "G2"))) == "gecti")
 
 # H zaten temiz
 sun = Sunucu(props=[ROOM]); a = api_kur(sun)
-s = M.calistir(a, "55", yaz=True, en_fazla=3)
-k("H1 Materials yok -> ZATEN_TEMIZ, yazim yok", all(r["durum"] == "ZATEN_TEMIZ" for r in s) and sun.yazimlar == [])
+s = M.calistir(a, "55", yaz=True, en_fazla=3, out=str(tmp / "H1"))
+k("H1 Materials yok: pilot ZATEN_TEMIZ, 2. ilan BEKLENMEYEN_TEMIZ -> DUR, yazim yok",
+  [r["durum"] for r in s] == ["ZATEN_TEMIZ", "BEKLENMEYEN_TEMIZ"] and sun.yazimlar == [] and not M.basarili(s, True, 3))
+sun = Sunucu(props=[dict(MAT, property_name="Material type", values=["Paper and card"]), ROOM]); a = api_kur(sun)
+s = M.calistir(a, "55", yaz=False, out=str(tmp / "H2"))
+k("H2 oku: ad eslesmez -> BEKLENMEYEN_TEMIZ, DUR, basarisiz", s[0]["durum"] == "BEKLENMEYEN_TEMIZ" and len(s) == 1 and not M.basarili(s, False))
+k("H3 en_fazla 0 -> DUR", calisir(lambda: M.calistir(api_kur(Sunucu()), "55", yaz=True, en_fazla=0, out=str(tmp / "H3"))).startswith("DUR:DUR: en_fazla"))
+k("H4 post_file YASAK", calisir(lambda: api_kur(Sunucu()).post_file("/shops/55/listings/4633970241/images", {})).startswith("DUR:YASAK"))
 
 # I mutasyonlar
 src = (HERE / "dijital_materials.py").read_text(encoding="utf-8")
@@ -193,12 +222,21 @@ a = api_kur(Sunucu(), m1)
 k("I1 kilit kaldirilinca A2 kirilir", calisir(lambda: a.delete("/shops/55/listings/4633970241/properties/507")) == "gecti")
 m2 = mutant("ok = pid2 is None and ozet_props(props2) == beklenen and not fark_ilan", "ok = pid2 is None and ozet_props(props2) == beklenen")
 sun = Sunucu(bozan=boz); a = api_kur(sun, m2)
-s = m2.calistir(a, "55", yaz=True, en_fazla=1)
+s = m2.calistir(a, "55", yaz=True, en_fazla=1, out=str(tmp / "I2"))
 k("I2 karsilastirma kaldirilinca E1 kirilir", s[0]["durum"] == "TAMAM")
 m3 = mutant('if deger != ["Paper"]:', "if False:")
 sun = Sunucu(props=[mat2, ROOM]); a = api_kur(sun, m3)
-m3.calistir(a, "55", yaz=True, en_fazla=1)
+m3.calistir(a, "55", yaz=True, en_fazla=1, out=str(tmp / "I3"))
 k("I3 deger kontrolu kaldirilinca D1 kirilir", len(sun.yazimlar) == 1)
+
+m4 = mutant('durum="ZATEN_TEMIZ" if (yaz and lid == HEDEF_22[0]) else "BEKLENMEYEN_TEMIZ"', 'durum="ZATEN_TEMIZ"')
+sun = Sunucu(props=[ROOM]); a = api_kur(sun, m4)
+s = m4.calistir(a, "55", yaz=True, en_fazla=3, out=str(tmp / "I4"))
+k("I4 BEKLENMEYEN_TEMIZ kaldirilinca H1 kirilir", len(s) == 3)
+m5 = mutant("    yedek_yaz(out, lid, L, props)\n", "")
+sun = Sunucu(); sun.out = str(tmp / "I5"); a = api_kur(sun, m5)
+m5.calistir(a, "55", yaz=True, en_fazla=1, out=str(tmp / "I5"))
+k("I5 yedek kaldirilinca C0 kirilir", sun.yedek_vardi is False)
 
 print(f"{sum(sonuc)}/{len(sonuc)} PASS")
 sys.exit(0 if all(sonuc) else 1)

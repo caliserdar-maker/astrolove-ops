@@ -38,6 +38,7 @@ HEDEF_22 = (
 MATERIAL_ADLARI = {"materials", "material", "primary material"}
 ISTEK_TAHMINI = 5          # GET ilan + GET properties + DELETE + GET properties + GET ilan
 # Once/sonra ayni kalmasi gereken ilan alanlari (deger varsa karsilastirilir)
+DUR_DURUMLARI = ("FARK", "BEKLENMEYEN_TEMIZ", "ATLA_BEKLENMEYEN_DEGER")
 KARSILASTIR = ("title", "description", "tags", "price", "quantity", "state", "when_made", "who_made", "is_supply",
                "listing_type", "type", "taxonomy_id", "shop_section_id", "materials", "is_personalizable",
                "personalization_is_required", "should_auto_renew", "is_digital", "shipping_profile_id", "return_policy_id",
@@ -55,6 +56,9 @@ class Kilitli(Etsy):
             if not (m == "DELETE" and mm and mm.group(1) in HEDEF_22 and (mm.group(1), mm.group(2)) in self.izinli):
                 raise SystemExit(f"YASAK yazma: {m} {path}")
         return super()._call(method, path, params=params, data=data, ok404=ok404, json_body=json_body, tek=tek)
+
+    def post_file(self, path, *a, **kw):
+        raise SystemExit(f"YASAK yazma: post_file {path}")
 
 
 def kota_kapisi(api, tahmin=ISTEK_TAHMINI):
@@ -86,23 +90,36 @@ def ozet_ilan(L):
 
 
 def ozet_props(props):
-    return sorted((str(p.get("property_id")), tuple(str(v) for v in (p.get("values") or []))) for p in props)
+    return sorted((str(p.get("property_id")), str(p.get("scale_id")), tuple(str(v) for v in (p.get("value_ids") or [])),
+                   tuple(str(v) for v in (p.get("values") or []))) for p in props)
 
 
 def ilan_oku(api, shop, lid):
-    L = api.get(f"/shops/{shop}/listings/{lid}") or {}
+    L = api.get(f"/listings/{lid}") or {}
     props = (api.get(f"/shops/{shop}/listings/{lid}/properties") or {}).get("results") or []
     return L, props
 
 
-def isle(api, shop, lid, yaz):
+def yedek_yaz(out, lid, L, props):
+    """Yazimdan ONCE ham ilan + properties (value_ids, scale_id dahil) yedegi (CLAUDE.md ETSY TOPLU YAZIM 1). Yazilamazsa DUR."""
+    if not out:
+        raise SystemExit("DUR: yedek klasoru yok")
+    d = Path(out) / "yedek"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{lid}.json").write_text(json.dumps(dict(listing=L, properties=props), ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def isle(api, shop, lid, yaz, out=None):
     satir = dict(listing_id=lid, once_materials="", sonra_materials="", diger_alanlar="", durum="")
     kota_kapisi(api)
     L, props = ilan_oku(api, shop, lid)
+    yedek_yaz(out, lid, L, props)
     pid, deger = materials_bul(props)
     satir["once_materials"] = "|".join(deger or []) or "(yok)"
     if pid is None:
-        satir.update(sonra_materials="(yok)", diger_alanlar="dokunulmadi", durum="ZATEN_TEMIZ")
+        # 22 ilanin hepsinde Paper vardi (7 Ara olcumu): ZATEN_TEMIZ yalniz pilot ilaninda (onceki pilot kosusu) beklenir
+        satir.update(sonra_materials="(yok)", diger_alanlar="dokunulmadi",
+                     durum="ZATEN_TEMIZ" if (yaz and lid == HEDEF_22[0]) else "BEKLENMEYEN_TEMIZ")
         return satir
     if deger != ["Paper"]:
         satir.update(sonra_materials=satir["once_materials"], diger_alanlar="dokunulmadi", durum="ATLA_BEKLENMEYEN_DEGER")
@@ -115,7 +132,11 @@ def isle(api, shop, lid, yaz):
         api.delete(f"/shops/{shop}/listings/{lid}/properties/{pid}", ok404=True)
     finally:
         api.izinli = frozenset(set(api.izinli) - {(lid, pid)})
-    L2, props2 = ilan_oku(api, shop, lid)
+    try:
+        L2, props2 = ilan_oku(api, shop, lid)
+    except SystemExit as e:
+        satir.update(sonra_materials="?", diger_alanlar=f"geri okuma hatasi: {str(e)[:150]}", durum="FARK")
+        return satir
     pid2, deger2 = materials_bul(props2)
     beklenen = [x for x in ozet_props(props) if x[0] != pid]
     fark_ilan = {k: (ozet_ilan(L).get(k), ozet_ilan(L2).get(k)) for k in set(ozet_ilan(L)) | set(ozet_ilan(L2))
@@ -129,16 +150,18 @@ def isle(api, shop, lid, yaz):
 
 
 def calistir(api, shop, yaz, en_fazla=None, out=None):
+    if en_fazla is not None and en_fazla < 1:
+        raise SystemExit("DUR: en_fazla en az 1")
     hedef = list(HEDEF_22)[: en_fazla or None]
     api.get(f"/shops/{shop}")              # kalan kota ilk yanittan ogrenilir
     satirlar = []
     try:
         for lid in hedef:
-            s = isle(api, shop, lid, yaz)
+            s = isle(api, shop, lid, yaz, out)
             satirlar.append(s)
             log(f"{lid} {s['durum']} once={s['once_materials']} sonra={s['sonra_materials']} diger={s['diger_alanlar'][:200]}")
-            if s["durum"] == "FARK":
-                log("DUR: ilk FARK")
+            if s["durum"] in DUR_DURUMLARI:
+                log(f"DUR: {s['durum']}")
                 break
     finally:
         if out:
@@ -156,12 +179,29 @@ def calistir(api, shop, yaz, en_fazla=None, out=None):
     return satirlar
 
 
+def basarili(satirlar, yaz, en_fazla=None):
+    """oku: hedeflenen her ilan OKUNDU_YAZILACAK. yaz: hedeflenen her ilan TAMAM (pilot ilani ZATEN_TEMIZ olabilir)."""
+    beklenen = len(HEDEF_22[: en_fazla or None])
+    if len(satirlar) != beklenen:
+        return False
+    if not yaz:
+        return all(s["durum"] == "OKUNDU_YAZILACAK" for s in satirlar)
+    return all(s["durum"] in ("TAMAM", "ZATEN_TEMIZ") for s in satirlar)
+
+
+def en_az_bir(x):
+    v = int(x)
+    if v < 1:
+        raise argparse.ArgumentTypeError("en az 1")
+    return v
+
+
 def main():
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--oku", action="store_true")
     g.add_argument("--yaz", action="store_true")
-    ap.add_argument("--en-fazla", type=int)
+    ap.add_argument("--en-fazla", type=en_az_bir)
     ap.add_argument("--out", default="_out")
     a = ap.parse_args()
     if a.yaz and os.environ.get("DIJITAL_MATERIALS_ONAY") != "DIJITAL_MATERIALS_YAZ":
@@ -173,7 +213,7 @@ def main():
         store.refresh()
     api = Kilitli(store)
     satirlar = calistir(api, os.environ["ETSY_SHOP_ID"], a.yaz, a.en_fazla, a.out)
-    if any(s["durum"] == "FARK" for s in satirlar):
+    if not basarili(satirlar, a.yaz, a.en_fazla):
         sys.exit(1)
 
 
