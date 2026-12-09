@@ -1,0 +1,134 @@
+name: dijital-materials
+# DIJITAL ILANLAR "Materials = Paper" nitelik temizligi (Serdar onayi 7 Ara 2026; Merkez KARARLAR_20261206_174).
+# Kalan 22 dijital ilan (55'i 7 Ara'da duzenleyicide temizlendi). scripts/etsy/dijital_materials.py. Modlar:
+#   oku   : SALT OKUMA (22 ilan properties + ilan alanlari; yazim yok). Yazimdan once nitelik adi/degerleri olculur.
+#   pilot : 1 ilan deleteListingProperty + geri okuma. confirm DIJITAL_MATERIALS_YAZ.
+#   yaz   : kalan ilanlar (temiz olanlar ZATEN_TEMIZ atlanir), ilk FARK'ta DUR. confirm DIJITAL_MATERIALS_YAZ.
+# Kilit izin listesi: yalniz DELETE properties/<Materials pid>, yalniz 22 ilan (test_dijital_materials.py). Kota: ilan basina
+# kalan >= 5 + 10, sert taban 10. Cikti yalniz ilan meta verisi: artifact + Drive TEMP/DIJITAL_MATERIALS/.
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "oku (salt okuma) | pilot (1 ilan yazar) | yaz (kalan ilanlar)"
+        required: true
+        type: choice
+        options: [oku, pilot, yaz]
+        default: oku
+      confirm:
+        description: "pilot / yaz icin tam olarak DIJITAL_MATERIALS_YAZ"
+        required: false
+        default: ""
+
+jobs:
+  dijital-materials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 160     # kilit_bekle en fazla 120 dk + 22 ilan x 5 istek
+    env:
+      MOD: ${{ inputs.mod }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - name: Girdi + onay kapisi
+        run: |
+          set -euo pipefail
+          [ -n "$MOD" ] || { echo "::error::mod bos. DUR."; exit 1; }
+          case "$MOD" in
+            oku) ;;
+            pilot|yaz)
+              [ -n "$CONFIRM" ] && [ "$CONFIRM" = "DIJITAL_MATERIALS_YAZ" ] || { echo "::error::$MOD icin confirm tam olarak DIJITAL_MATERIALS_YAZ olmali. DUR."; exit 1; } ;;
+            *) echo "::error::gecersiz mod. DUR."; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum + oz-test (sahte Etsy, ag yok)
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          python3 scripts/etsy/test_dijital_materials.py > _t.log 2>&1 || { tail -40 _t.log; exit 1; }
+          tail -1 _t.log
+      - name: rclone kurulumu (Etsy disi, kilitten ONCE)
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+            [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true
+          fi
+      - name: Token
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _work _out
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+      - name: oku (SALT OKUMA)
+        if: ${{ inputs.mod == 'oku' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/dijital_materials.py --oku --out _out 2>&1 \
+            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: "pilot (ETSY'YE YAZAR, 1 ILAN)"
+        if: ${{ inputs.mod == 'pilot' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+          DIJITAL_MATERIALS_ONAY: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          echo "::warning::dijital-materials pilot: 1 ilanda Materials=Paper niteligi silinir"
+          python3 scripts/etsy/dijital_materials.py --yaz --en-fazla 1 --out _out 2>&1 \
+            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: "yaz (ETSY'YE YAZAR, kalan ilanlar)"
+        if: ${{ inputs.mod == 'yaz' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+          DIJITAL_MATERIALS_ONAY: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          echo "::warning::dijital-materials yaz: kalan ilanlarda Materials=Paper niteligi silinir"
+          python3 scripts/etsy/dijital_materials.py --yaz --out _out 2>&1 \
+            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: Token geri yaz + sir taramasi + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          TOKEN_RC=0; bash scripts/etsy/token_geri_yaz.sh || TOKEN_RC=1
+          RC=0
+          if [ -d _out ] && ls _out/* >/dev/null 2>&1; then
+            python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; RC=1; rm -rf _out; }
+            if [ "$RC" = 0 ]; then
+              hedef="gdrive:ASTROLOVE/TEMP/DIJITAL_MATERIALS/${GITHUB_RUN_ID}_${MOD}"
+              rclone copy _out "$hedef" -q && echo "Cikti: ${hedef#gdrive:ASTROLOVE/}/" || RC=1
+            fi
+          fi
+          rm -rf _work ~/.config/rclone
+          [ "$TOKEN_RC" = 0 ] && [ "$RC" = 0 ]
+      - name: Artifact (yalniz ilan meta verisi, sir taramasindan gecti)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dijital-materials-${{ inputs.mod }}
+          path: _out
+          if-no-files-found: ignore
