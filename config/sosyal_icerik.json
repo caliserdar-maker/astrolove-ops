@@ -7,11 +7,10 @@
   "karusel_kalip": "{CIFT}/{a}-and-{b}-astroloveart-ig-{i}.jpg",
   "karusel_adet": 4,
   "satilmayan_rx": "(?i)\\b(?:mugs?|cups?|coffee|tumblers?|ceramic|(?:1st|first|paper) anniversary)\\b",
-  "link_kalip": "https://astroloveart.etsy.com/listing/{id}",
   "link_durum_yolu": "ASTROLOVE/SOSYAL/LINK_DURUM.json",
   "link_taze_saat": 30,
-  "kapak_boyut": [1080, 1920],
-  "kapak_kare_esik": 3.0,
-  "pages_butce_mb": 250,
-  "pages_not": "astrolove-media HEAD agaci 687 MB (olcum 9 Ara 2026, git ls-tree); GitHub Pages yayin siniri 1 GB (resmi). yayin/ altindaki onayli medya bu butceyi asamaz; yayinlanan medya temizle moduyla silinir."
+  "kapak_kare_esik": 8.0,
+  "kapak_kare_not": "K6 olcutu: 270x480 gri, 15x15 blok ortalama farkinin en buyugu; ilk 15 ve son 12 kare. Olcum 10 Ara 2026 (onayli sosyal/kapak_v1/onayli/kapak_gemini_leo.jpg, libx264 CRF 17/22/28): dogru kapak <= 1.1; sag ad silinmis 46.8, sol ad silinmis 51.0, sag sembol silinmis 40.5, aynalanmis 108.9. Esik 8 (gurultunun ~7 kati, en kucuk FAIL'in ~1/5'i).",
+  "pages_toplam_sinir_mb": 950,
+  "pages_not": "astrolove-media Pages yayini toplam (git ls-tree HEAD, yayin/ yerel hali ile) bu sinira ulasamaz; olcum 9 Ara 2026: HEAD 687 MB. GitHub Pages yayin siniri 1 GB (resmi). Yayinlanan medya temizle ile silinir."
 }

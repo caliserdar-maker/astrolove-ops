@@ -2,7 +2,8 @@
 Kimlik: {"refresh_token", "kanal_id"}; istemci YT_CLIENT_ID / YT_CLIENT_SECRET (GitHub Secrets).
 Gorunurluk satirdan (public / private / unlisted); yapay zeka beyani status.containsSyntheticMedia (resmi videos kaynagi, 2025).
 Ucretli urun yerlestirme: paidProductPlacementDetails.hasPaidProductPlacement ACIKCA false (resmi revizyon notu: alan artik
-varsayilan false degil; part=paidProductPlacementDetails). Kapak: yuklemeden sonra thumbnails.set (cift kapagi); hata videoyu HATA
+varsayilan false degil; part=paidProductPlacementDetails; kaynak: 3. taraf arama ozeti (Google revizyon notu), canli dogrulanmadi:
+ilk gizli (private) testte bakilir). Kapak: yuklemeden sonra thumbnails.set (cift kapagi); hata videoyu HATA
 yapmaz, uyari (Shorts'ta ozel kapak gosterimi dogrulanmadi; videonun ilk karesi zaten kapak)."""
 import os
 
@@ -64,7 +65,7 @@ def yayinla(http, k, satir, medya, uyku=None):
     if not kp:
         return j["id"]
     try:   # video yuklendi: kapak hatasi satiri HATA yapmaz
-        k2, _ = http.iste("POST", f"{API}/upload/youtube/v3/thumbnails/set", token=t, params={"videoId": j["id"]},
+        k2, _ = http.iste("POST", f"{API}/upload/youtube/v3/thumbnails/set", token=t, params={"videoId": j["id"], "uploadType": "media"},
                           govde=kp["yerel"].read_bytes(), basliklar={"Content-Type": "image/jpeg"})
         if not (isinstance(k2, dict) and k2.get("items")):
             return j["id"], "YouTube kapagi yanit vermedi"

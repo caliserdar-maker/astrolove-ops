@@ -68,8 +68,10 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
                                "description": metin})
         if not j.get("success"):
             raise Hata("reel finish basarisiz", belirsiz=True)
+        if uyku:
+            uyku(REEL_YORUM_BEKLE)   # reel islenirken kapak / yorum reddedilebilir (dogrulanmadi)
         ek = _kapak_koy(http, k, vid, kp)
-        return _uyari_ekle(_ilk_yorum(http, k, vid, satir, taslak, uyku, bekle=REEL_YORUM_BEKLE), ek)
+        return _uyari_ekle(_ilk_yorum(http, k, vid, satir, taslak), ek)
     if tur == "gorsel":
         with open(m["yerel"], "rb") as f:
             j, _ = http.iste("POST", f"{BASE}/{k['page_id']}/photos", token=k["token"],

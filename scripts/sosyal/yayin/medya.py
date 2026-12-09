@@ -177,14 +177,29 @@ def genele_koy(medya, kok):
     return yeni
 
 
-def genel_boyut(kok, medya=()):
-    """yayin/ altindaki toplam bayt + bu medyanin henuz olmayan kopyalari (Pages butcesi icin)."""
+def pages_toplam(kok, medya=()):
+    """astrolove-media Pages yayininin TOPLAM boyutu (bayt): HEAD agacindaki yayin/ disi dosyalar (git ls-tree -l; sparse
+    checkout'ta da tum agac okunur) + yerel yayin/ (temizle silmeleri ve bu kosunun eklemeleri dahil) + bu medyanin henuz
+    olmayan kopyalari. Olculemezse Hata (fail closed)."""
+    import subprocess
     kok = Path(kok)
+    try:
+        r = subprocess.run(["git", "-C", str(kok), "ls-tree", "-r", "-l", "HEAD"], capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise Hata(f"Pages boyutu olculemedi: {type(e).__name__}")
+    if r.returncode != 0:
+        raise Hata("Pages boyutu olculemedi (astrolove-media checkout'u git deposu degil)")
+    agac = 0
+    for satir in r.stdout.splitlines():
+        bas, _, yol = satir.partition("\t")
+        p = bas.split()
+        if len(p) == 4 and p[1] == "blob" and p[3].isdigit() and not yol.startswith("yayin/"):
+            agac += int(p[3])
     y = kok / "yayin"
     var = sum(f.stat().st_size for f in y.rglob("*") if f.is_file()) if y.exists() else 0
     ek = {m["genel"]: m["yerel"].stat().st_size for m in medya
           if m["genel"] and not m.get("hazir") and not (kok / m["genel"]).exists()}
-    return var + sum(ek.values())
+    return agac + var + sum(ek.values())
 
 
 def genel_dogrula(http, medya):

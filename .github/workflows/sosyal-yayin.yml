@@ -199,6 +199,8 @@ jobs:
         working-directory: media
         run: |
           set -euo pipefail
+          # hazirla yarida kaldiysa (plan yok) push YOK: plana girmemis dosya yayina cikmaz; temizle silmeleri sonraki kosuda
+          [ -f "$RUNNER_TEMP/onay_plan.json" ] || { echo "::error::plan yok (hazirla DUR verdi); medya push edilmedi"; exit 1; }
           [ -d yayin ] || [ -n "$(git ls-files yayin)" ] || { echo "genel medya yok (FB/YT satirlari)"; exit 0; }
           git add -A yayin
           git diff --cached --name-only > ../_d.txt

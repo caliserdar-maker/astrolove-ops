@@ -171,7 +171,7 @@ def plan(bas, gunluk, ilk_no=1, metin_kok=METIN):
     return satirlar
 
 
-EKSIK_RX = re.compile(r"onayli 15 sn setten degil|kaynagi onayli degil|video satirinda kapak yok|tam 1 MP4")
+EKSIK_RX = re.compile(r"kaynagi onayli degil \(Serdar onayi")   # yalniz onay eksigi; klasor/kalip/cift hatalari FAIL
 
 
 def kapilar(satirlar, gunluk):

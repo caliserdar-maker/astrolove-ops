@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """K5 link aktif kapisi icin Etsy salt okuma (sosyal-link-kontrol is akisi; kilit_bekle.py'den sonra).
-78 poster ilani (data/pod/pod78_ids.csv) TEK istekle okunur: GET /listings/batch?listing_ids=<78> (yalniz x-api-key; OAuth/token yok;
-ortak istemci etsy_common.Etsy + APIKeyStore: kota sert tabani KOTA_SINIRI=10 her istekten once). Sonuc Drive
-<link_durum_yolu> (config/sosyal_icerik.json): {"olcum": ISO UTC, "kaynak", "ilanlar": {listing_id: state}}.
-Kesik okuma (sonuc sayisi != istenen) DUR, dosya yazilmaz. Aktif olmayan ilan: dosya yazilir (sosyal-yayin o ilanin satirini
-yayinlamaz) ve cikis 1. Yazim yok."""
+Magazanin AKTIF ilan listesi okunur: GET /shops/{ETSY_SHOP_ID}/listings/active (limit 100, sayfali; yalniz x-api-key, OAuth/token
+yok; ortak istemci etsy_common.Etsy + APIKeyStore). /listings/batch KULLANILMAZ: silinmis tek ilan tum istegi 404 yapar (depo
+olcumu 9 Ara 2026, scripts/etsy/ilan_durum_magaza.py). 78 poster ilaninin (data/pod/pod78_ids.csv) her biri: aktif listede varsa
+'active', yoksa 'aktif_listede_yok' (inactive / draft / silinmis / sold_out ayrilmaz; hepsi yayin yok).
+Kesik okuma (toplanan != count) ya da istemci DUR'u (kota tabani, HTTP hatasi): dosya YAZILMAZ, cikis 2.
+Sonuc Drive <link_durum_yolu>: {"olcum": ISO UTC, "kaynak", "ilanlar": {listing_id: durum}}. Aktif olmayan ilan: cikis 1.
+Not: kota tabani (KOTA_SINIRI 10) istemcide ilk yanittan sonra her istekten once uygulanir; ilk istekte kalan kota bilinmez.
+Bu uc noktanin bu magazadaki davranisi henuz olculmedi: ilk kosu (salt okuma) olcumdur; count / sayfa sayisi logda."""
 import json
 import os
 import sys
@@ -14,35 +17,58 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import icerik  # noqa: E402
 from ortak import Hata, drive_yaz, log  # noqa: E402
 
+AZAMI_SAYFA = 30
 
-def olc(api, ids, simdi=None):
-    """(durum sozlugu, aktif olmayanlar). Kesik okumada Hata."""
+
+def olc(api, ids, dukkan, simdi=None):
+    """(durum sozlugu, aktif olmayanlar, istek sayisi). Kesik okumada Hata."""
     simdi = simdi or datetime.now(timezone.utc)
-    j = api.get("/listings/batch", params={"listing_ids": ",".join(ids)}) or {}
-    sonuc = j.get("results") or []
-    ilan = {str(r.get("listing_id")): str(r.get("state") or "") for r in sonuc if isinstance(r, dict)}
-    if len(sonuc) != len(ids) or set(ilan) != set(ids):
-        raise Hata(f"kesik okuma: {len(ilan)}/{len(ids)} ilan dondu; dosya yazilmadi")
+    aktif, off, n, sayi = set(), 0, 0, None
+    while True:
+        j = api.get(f"/shops/{dukkan}/listings/active", params={"limit": 100, "offset": off}) or {}
+        n += 1
+        s = j.get("results") or []
+        c = j.get("count")
+        if not isinstance(c, int):
+            raise Hata("count yok; dosya yazilmadi")
+        if sayi is not None and c != sayi:
+            raise Hata(f"okuma sirasinda count degisti ({sayi} -> {c}); dosya yazilmadi")
+        sayi = c
+        aktif |= {str(x.get("listing_id")) for x in s if isinstance(x, dict)}
+        off += len(s)
+        if not s or off >= c:
+            break
+        if n >= AZAMI_SAYFA:
+            raise Hata(f"{AZAMI_SAYFA} sayfadan fazla; dosya yazilmadi")
+    if off != sayi or len(aktif) != sayi:
+        raise Hata(f"kesik okuma: {len(aktif)} ilan / count {sayi}; dosya yazilmadi")
+    ilan = {i: ("active" if i in aktif else "aktif_listede_yok") for i in ids}
     pasif = sorted(i for i, st in ilan.items() if st != "active")
-    return {"olcum": simdi.isoformat(), "kaynak": "Etsy GET /listings/batch (x-api-key, salt okuma)", "ilanlar": ilan}, pasif
+    return ({"olcum": simdi.isoformat(), "kaynak": "Etsy GET /shops/{id}/listings/active (x-api-key, salt okuma)", "ilanlar": ilan},
+            pasif, n)
 
 
 def main(argv=None, api=None, simdi=None):
     ids = sorted(icerik.poster78())
-    if len(ids) != 78:
-        log(f"DUR: pod78_ids.csv {len(ids)} ilan (78 olmali)")
+    yol = icerik.ayar().get("link_durum_yolu") or ""
+    dukkan = os.environ.get("ETSY_SHOP_ID", "").strip()
+    if len(ids) != 78 or not yol or not dukkan.isdigit():
+        log(f"DUR: pod78_ids {len(ids)} ilan (78 olmali) / link_durum_yolu {'var' if yol else 'YOK'} / ETSY_SHOP_ID {'var' if dukkan else 'YOK'}")
         return 2
     try:
         if api is None:
             sys.path.insert(0, str(icerik.KOK / "scripts/etsy"))
             import etsy_common as E
             api = E.Etsy(E.APIKeyStore(os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", "")))
-        d, pasif = olc(api, ids, simdi)
-        drive_yaz(icerik.ayar().get("link_durum_yolu") or "-", json.dumps(d, sort_keys=True))
+        d, pasif, n = olc(api, ids, dukkan, simdi)
+        drive_yaz(yol, json.dumps(d, sort_keys=True))
     except Hata as e:
         log(f"DUR: {e}")
         return 2
-    log(f"LINK: {len(ids)} ilan okundu, aktif {len(ids) - len(pasif)}, aktif degil {len(pasif)} {' '.join(pasif)}")
+    except SystemExit as e:   # etsy_common DUR'lari (kota tabani, HTTP hatasi) SystemExit verir
+        log(f"DUR: Etsy istemcisi: {e}")
+        return 2
+    log(f"LINK: {len(ids)} poster ilani; aktif {len(ids) - len(pasif)}, aktif listede yok {len(pasif)} {' '.join(pasif)} | istek {n}")
     return 1 if pasif else 0
 
 

@@ -9,7 +9,9 @@ Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
   K3 AI beyani               : yz_beyani = ayardaki deger; 'evet' ise metinde ayni AI cumlesi (tum platformlarda ayni)
   K4 satilmayan urun yok     : metin / alt metin / konu etiketinde kupa ve yildonumu (YD78) ifadesi yok; link yalniz poster78 ilani
   K5 link aktif              : yayin ve onay aninda LINK_DURUM.json (sosyal-link-kontrol, Etsy salt okuma) taze ve ilan 'active'
-  K6 kapak karesi            : (onayla) videonun ilk ve son karesi cift kapagiyla ayni (ortalama fark < esik), video 1080x1920 ~15 sn
+  K6 kapak karesi            : (onayla) videonun ilk 15 ve son 12 karesi cift kapagiyla ayni (15x15 blok farkinin en buyugu < esik;
+                               esik onayli kapakla olculdu, config kapak_kare_not), video 1080x1920 ~15 sn
+Sinir: K1 cifti dosya adlarindan okur; kapak goruntusunun gercekten o cifti gosterdigi (OCR) olculmez, kapak uretim QC'sinde.
 Saf fonksiyonlar; K6 yerel ffmpeg/ffprobe cagirir (ag yok)."""
 import csv
 import json
@@ -103,7 +105,7 @@ def dogrula(s, ids=None):
         elif cift:
             vc = video_kaynak.video_cifti(medya[0])
             if vc is None:
-                h.append("K1 video onayli 15 sn setten degil")
+                h.append(f"K1 {video_kaynak.medya_hatasi(medya[0]) or 'video onayli 15 sn setten degil'}")
             elif "_".join(vc).upper() != cift:
                 h.append(f"K1 video cifti {'_'.join(vc).upper()} != link cifti {cift}")
         if not kapak:
@@ -158,19 +160,32 @@ def link_durum_kapisi(s, durum, simdi):
     return ""
 
 
-def _gri(yol, tum=False, w=90, h=160):
-    """ffmpeg ile gri, kucultulmus kareler (bayt). tum=False: yalniz ilk kare."""
-    arg = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(yol), "-vf", f"scale={w}:{h},format=gray", "-f", "rawvideo"]
+W, H, BLOK = 270, 480, 15
+BAS_KARE, SON_KARE = 15, 12   # video15_kapak.py: kare 0-17 ve 435-449 saf kapak; pay birakilarak 15 + 12 kare
+
+
+def _gri(yol, tum=False):
+    """ffmpeg ile gri, 270x480 kareler (bayt). tum=False: yalniz ilk kare."""
+    arg = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(yol), "-vf", f"scale={W}:{H},format=gray", "-f", "rawvideo"]
     if not tum:
         arg += ["-frames:v", "1"]
     r = subprocess.run(arg + ["-"], capture_output=True, timeout=300)
-    if r.returncode != 0 or not r.stdout or len(r.stdout) % (w * h):
+    if r.returncode != 0 or not r.stdout or len(r.stdout) % (W * H):
         raise ValueError(f"ffmpeg okuyamadi ({r.returncode})")
     return r.stdout
 
 
-def _fark(a, b):
-    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+def blok_fark(a, b):
+    """15x15 bloklarin ortalama mutlak farkinin EN BUYUGU (yerel fark ortalamada kaybolmaz: yanlis burc adi gibi)."""
+    m = 0.0
+    for by in range(0, H, BLOK):
+        for bx in range(0, W, BLOK):
+            s = 0
+            for y in range(by, by + BLOK):
+                o = y * W + bx
+                s += sum(abs(x - z) for x, z in zip(a[o:o + BLOK], b[o:o + BLOK]))
+            m = max(m, s / (BLOK * BLOK))
+    return m
 
 
 def video_olcu(yol):
@@ -184,9 +199,12 @@ def video_olcu(yol):
 
 
 def kare_kapisi(video, kapak, esik=None):
-    """K6: hata metni ya da ''. Video 1080x1920, 14.5-15.5 sn; ilk ve son kare kapakla ortalama fark < esik (gri, 90x160)."""
+    """K6: hata metni ya da ''. Video 1080x1920, 14.5-15.5 sn; ilk 15 ve son 12 karenin HER BIRI kapakla blok farki < esik
+    (esik config kapak_kare_esik; olcum notu orada). Krem acilis ya da kapaksiz bitis ilk/son karelerde yakalanir."""
     d = ayar()
     esik = float(esik if esik is not None else d.get("kapak_kare_esik") or 0)
+    if esik <= 0:
+        return "K6 esik ayarda yok"
     try:
         w, h, sure = video_olcu(video)
         if (w, h) != (1080, 1920):
@@ -198,7 +216,11 @@ def kare_kapisi(video, kapak, esik=None):
     except (ValueError, OSError, subprocess.SubprocessError) as e:
         return f"K6 kare okunamadi: {e}"
     n = len(k)
-    ilk, son = _fark(v[:n], k), _fark(v[-n:], k)
+    kareler = [v[i:i + n] for i in range(0, len(v), n)]
+    if len(kareler) < BAS_KARE + SON_KARE:
+        return f"K6 kare sayisi az ({len(kareler)})"
+    ilk = max(blok_fark(f, k) for f in kareler[:BAS_KARE])
+    son = max(blok_fark(f, k) for f in kareler[-SON_KARE:])
     if ilk >= esik or son >= esik:
-        return f"K6 ilk/son kare kapaktan farkli (ilk {ilk:.2f}, son {son:.2f}, esik {esik})"
+        return f"K6 ilk/son kareler kapaktan farkli (ilk {ilk:.1f}, son {son:.1f}, esik {esik})"
     return ""

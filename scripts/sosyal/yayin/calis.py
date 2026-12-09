@@ -16,6 +16,7 @@ Hata ya da KACTI: Drive <SOSYAL_UYARI_KLASOR>/SOSYAL_HATA_<YYYYMMDD>.md (token y
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 from datetime import datetime, timedelta
@@ -209,14 +210,19 @@ def _hata_yaz(tk, s, simdi, notu, uyari):
         uyari.append(f"satir {s.get('satir_no')}: HATA takvime yazilamadi ({temizle(e)}); DURUM BEKLIYOR kaldi")
 
 
-def _kayit_oku():
+def _kayit_oku(var_mi=False):
+    """Drive YAYIN_MEDYA.json {genel yol: [satir_no]}. Dosya YOKSA bos; baska her okuma hatasi DUR (gecici hatada kayit ezilmez)."""
     try:
         d = json.loads(drive_oku(MEDYA_KAYIT))
-        return d if isinstance(d, dict) else {}
-    except Hata:
-        return {}
+    except Hata as e:
+        if re.search(r"(?i)not found|doesn't exist|does not exist", str(e)):
+            return ({}, False) if var_mi else {}
+        raise Hata(f"YAYIN_MEDYA.json okunamadi; DUR ({e})")
     except ValueError:
         raise Hata("YAYIN_MEDYA.json bozuk; elle bakin")
+    if not isinstance(d, dict):
+        raise Hata("YAYIN_MEDYA.json bozuk; elle bakin")
+    return (d, True) if var_mi else d
 
 
 def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None):
@@ -262,7 +268,7 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
     plan = {"onay": onay, "satirlar": {}}
     simdi = simdi or datetime.now(secim.TZ)
     ld = LinkDurum()
-    butce = int(float(icerik.ayar().get("pages_butce_mb") or 0) * 1_000_000)
+    sinir = int(float(icerik.ayar().get("pages_toplam_sinir_mb") or 0) * 1_000_000)
     with tempfile.TemporaryDirectory() as td:
         for n in nolar:
             s = satirlar[n]
@@ -283,8 +289,17 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
             kp = M.kapak(md)
             if kp and icerik.acik():
                 ek.append(icerik.kare_kapisi(M.ana(md)[0]["yerel"], kp["yerel"]))
-            if icerik.acik() and butce and M.genel_boyut(medya_kok, md) > butce:
-                ek.append(f"Pages butcesi asilir (yayin/ > {butce // 1_000_000} MB); once temizle ya da daha az satir onaylayin")
+            if icerik.acik() and not kuru:
+                try:
+                    if sinir <= 0:
+                        raise Hata("pages_toplam_sinir_mb ayarda yok")
+                    top = M.pages_toplam(medya_kok, md)
+                    if top > sinir:
+                        ek.append(f"Pages butcesi asilir ({top / 1e6:.0f} MB > {sinir // 1_000_000} MB); once temizle ya da daha az satir")
+                except Hata as e:
+                    ek.append(f"Pages butcesi: {e}")
+            elif icerik.acik():
+                log(f"satir {n}: KURU: Pages butcesi olculmedi (astrolove-media checkout'u yok)")
             ek = [x for x in ek if x]
             if ek:
                 log(f"satir {n}: ONAYLANMADI {'; '.join(ek)}")
@@ -343,27 +358,31 @@ def kontrol(http, simdi=None):
 
 
 def medya_temizle(tk, medya_kok, kuru):
-    """Kayittaki her genel yol: bagli tum satirlar son durumda (TAMAM/HATA/KACTI) ya da takvimde yoksa silinir."""
-    kayit = _kayit_oku()
+    """Kayittaki her genel yol: bagli tum satirlar son durumda (TAMAM/HATA/KACTI) ya da takvimde yoksa checkout'tan silinir.
+    Kayit (Drive) push'tan once DEGISTIRILMEZ: bir yol kayittan ancak dosya artik checkout'ta yoksa (onceki silme push edilmis)
+    dusulur. Kayitta olmayan yayin/ dosyasi (yarim kalmis onay) sahipsizdir ve silinir; yalniz kayit dosyasi varsa (ilk kurulumda
+    kayit yokken hicbir sey silinmez). HATA satirinin medyasi da silinir: elle yeniden denemek icin satir yeniden onaylanir."""
+    kayit, var = _kayit_oku(var_mi=True)
     durum = {s["satir_no"].strip(): (s.get("DURUM") or "").split(" ")[0] for s in tk.oku()}
-    sil, kal = [], {}
+    kok = Path(medya_kok)
+    sil, dus = [], []
     for g, nolar in sorted(kayit.items()):
         if not (isinstance(g, str) and g.startswith("yayin/") and M.GENEL_YOL_RX.match(g) and ".." not in g):
             log(f"kayit: gecersiz yol atlandi: {g!r}")
-            kal[g] = nolar
             continue
         if all(durum.get(n, "TAMAM") in secim.SON_DURUMLAR for n in nolar):
-            sil.append(g)
-        else:
-            kal[g] = nolar
-    for g in sil:
-        f = Path(medya_kok) / g
-        log(f"{'KURU ' if kuru else ''}sil {g} ({'var' if f.exists() else 'yok'})")
-        if not kuru and f.exists():
-            f.unlink()
-    if not kuru and sil:
-        drive_yaz(MEDYA_KAYIT, json.dumps(kal, ensure_ascii=False, sort_keys=True))
-    log(f"temizle: {len(sil)} silinir, {len(kal)} kalir")
+            (sil if (kok / g).exists() else dus).append(g)
+    sahipsiz = []
+    if var and (kok / "yayin").exists():
+        sahipsiz = sorted(str(f.relative_to(kok)) for f in (kok / "yayin").rglob("*") if f.is_file()
+                          and str(f.relative_to(kok)) not in kayit)
+    for g in sil + sahipsiz:
+        log(f"{'KURU ' if kuru else ''}sil {g}{' (sahipsiz)' if g in sahipsiz else ''}")
+        if not kuru:
+            (kok / g).unlink()
+    if not kuru and dus:
+        drive_yaz(MEDYA_KAYIT, json.dumps({g: v for g, v in kayit.items() if g not in dus}, ensure_ascii=False, sort_keys=True))
+    log(f"temizle: {len(sil)} silinir, {len(sahipsiz)} sahipsiz, {len(dus)} kayittan duser, {len(kayit) - len(sil) - len(dus)} kalir")
     return 0
 
 

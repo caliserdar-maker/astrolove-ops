@@ -59,8 +59,8 @@ def _eslestir(medya_yolu, klasor_k, kalip_k, ad):
     """(hata, (a, b)) -> hata bos ise cift."""
     d = ayar()
     klasor, kalip, onay = (d.get(klasor_k) or "").rstrip("/"), d.get(kalip_k) or "", (d.get("onay") or "").strip()
-    if not klasor or not kalip or not ONAY_RX.match(onay):
-        return f"{ad} kaynagi onayli degil (15 sn video seti klasoru + Serdar onayi config/sosyal_video_kaynak.json'da yok)", None
+    if not klasor or not kalip:
+        return f"{ad} kaynagi onayli degil (15 sn video seti klasoru/kalibi config/sosyal_video_kaynak.json'da yok)", None
     klasor_y, dosya = medya_yolu.rsplit("/", 1) if "/" in medya_yolu else ("", medya_yolu)
     if klasor_y != klasor:
         return f"{ad} onayli 15 sn video seti klasorunde degil", None
@@ -69,9 +69,12 @@ def _eslestir(medya_yolu, klasor_k, kalip_k, ad):
     if not m:
         return f"{ad} adi 15 sn video seti kalibina uymuyor", None
     try:
-        return "", _cift(m.group("a"), m.group("b"))
+        c = _cift(m.group("a"), m.group("b"))
     except ValueError as e:
         return str(e), None
+    if not ONAY_RX.match(onay):   # klasor ve kalip once: onaysizken de yol hatalari gizlenmez (plan78 EKSIK ayrimi)
+        return f"{ad} kaynagi onayli degil (Serdar onayi config/sosyal_video_kaynak.json'da yok)", None
+    return "", c
 
 
 def _bicim(medya_yolu):
