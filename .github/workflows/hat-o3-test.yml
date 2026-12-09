@@ -40,7 +40,7 @@ jobs:
             scripts/siparis_onizle/test_format_adlari.py      # 5 Ara format adlari (KARARLAR_20261205_21): yeni + eski ad, bilinmeyen DUR
             scripts/siparis_onizle/test_rastgele_test_sec.py  # 5 Ara Siparis-Test-Kosusu D: rastgele secici (16380 kombinasyon, yol siniflamasi)
             scripts/siparis_otomatik/test_otomatik.py         # 5 Ara Siparis-Otomasyon: tek giris + tarama + bekle / link / olcum + #92 kapilari (ag kapali)
-            scripts/burc12/test_kaynak_kes.py                 # 7 Ara burc12-kaynak (PR #104): 7 isaret kapisi (9 Ara: altin payi, fazla leke) + ana kayipsiz, sentetik (ag kapali)
+            scripts/burc12/test_kaynak_kes.py                 # 7 Ara burc12-kaynak (PR #104): 8 isaret kapisi (9-10 Ara: altin payi, fazla leke, renk orani) + ana kayipsiz, sentetik (ag kapali)
           )
           for t in "${TESTLER[@]}"; do
             echo "== $t"

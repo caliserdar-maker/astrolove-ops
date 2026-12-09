@@ -1,13 +1,19 @@
 """burc12 kapi olcumu, GERCEK 7200 + POSTER2000 (12 burc), temiz cikti ve gercekci kusurlar (inceleme v2 ORTA-1, v3 ORTA-1/DUSUK-3).
 Yalniz Actions'ta (burc12-pr-deneme.yml; laptopta kosulmaz). Log'a yalniz sayi. Esik dayanagi kaynak_kes.py ESIK satirlarinda.
 Kusurlar (kesitten SONRA, cikti katmanina): ic %50 zemin (dis 10 px haric), ortaya 80 px leke, soldan %8 kirpik (kesit kutusu ile),
-3 px asinma / kalinlasma, ust %10 / %25 / %40 satirlarda altin renk degisimi (yesil 150,200,40 ve koyu kahve 110,70,20; alfa ayni),
+3 px asinma / kalinlasma, isaret ALANININ (alfa > 127) %10 / %25 / %40'i (ustten satir satir) renk degisimi (yesil 150,200,40 ve koyu
+kahve 110,70,20; alfa ayni; ilk olcum 48407434856 'ust %X satir' kullandi, satir ust paya dusunce kusur isarete degmiyordu),
 icte alfa 30 sis. Her satir: 7 kapi olcusu + renk_fark dagilimi (dE > 5 / 8 / 10 / 15 orani, p50 / p95 / p99).
 Kullanim: python olc_gercek.py --p7200 DIR --p2000 DIR"""
 import argparse, gc, os, sys, tempfile
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import kaynak_kes as K  # noqa: E402
+
+
+def alan_satir(a, yuzde):
+    """ustten kac satir isaret alaninin (alfa > 127) yuzde'sini kapsar"""
+    c = np.cumsum((a > 127).sum(1)); return int(np.searchsorted(c, c[-1] * yuzde / 100) + 1)
 
 
 def kusurlar(L, bil):
@@ -20,14 +26,14 @@ def kusurlar(L, bil):
     m = L.copy(); m[..., 3] = cv2.dilate(a, np.ones((7, 7), np.uint8)); yield 'kalinlasma_3px', m, bil
     for ad, renk in (('yesil', (150, 200, 40)), ('kahve', (110, 70, 20))):
         for yuzde in (10, 25, 40):
-            m = L.copy(); m[:int(h * yuzde / 100), :, :3] = renk; yield f'renk_{ad}_ust{yuzde}', m, bil
+            m = L.copy(); m[:alan_satir(a, yuzde), :, :3] = renk; yield f'renk_{ad}_alan{yuzde}', m, bil
     m = L.copy(); m[10:-10, 10:-10, 3] = np.maximum(m[10:-10, 10:-10, 3], 30); yield 'sis_alfa30', m, bil
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--p7200', required=True); ap.add_argument('--p2000', required=True)
     a = ap.parse_args()
-    print('| burc | kusur | katman | dE med | kutu | kenar | pay | leke | renk n | dE>5 | dE>8 | dE>10 | dE>15 | p50 | p95 | p99 | DUSEN (7 kapi) |')
+    print('| burc | kusur | katman | dE med | kutu | kenar | pay | leke | renk n | dE>5 | dE>8 | dE>10 | dE>15 | p50 | p95 | p99 | DUSEN (8 kapi) |')
     print('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
     with tempfile.TemporaryDirectory() as tmp:
         for burc, (cift, taraf) in K.ISARET.items():
@@ -40,7 +46,8 @@ def main():
                 d = K.de2000(K.lab(k[..., :3][ck]), K.lab(ref[..., :3][cr])) if ck.sum() > 20 and cr.sum() > 20 else None
                 yer = K.cikti_yeri(b, k_rgb, ref_rgb, rk)
                 o = dict(iou=iou, iou_katman=K.iou_hizali(K.altin(k), K.altin(ref)), dE2000=d, kutu_fark=K.kutu_fark(m, rk),
-                         kenar_alfa=K.kenar_alfa(m), altin_pay=K.altin_pay(m), fazla_leke=K.fark_leke(k, yer, ref))
+                         kenar_alfa=K.kenar_alfa(m), altin_pay=K.altin_pay(m), fazla_leke=K.fark_leke(k, yer, ref),
+                         renk_oran=K.renk_oran(k, yer, ref))
                 kp = K.kapilar(o)
                 rf = K.renk_fark(k, yer, ref)
                 if rf is None:

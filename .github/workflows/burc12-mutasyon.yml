@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        m: [M1, M2, M3, M4, M5a, M5b, M6, M7, M8, M9, M10, M11, M12, M13]
+        m: [M0, M1, M2, M3, M4, M5a, M5b, M6, M7, M8, M9, M10, M11, M12, M13, M14, M15, M16, M17, M18, M19]
     steps:
       - uses: actions/checkout@v4
       - name: Kurulum (hat-o3-test ile ayni surumler)
@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           python3 -m venv /tmp/v
           /tmp/v/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1
-      - name: Mutasyon ${{ matrix.m }} (cikis 0 = YAKALANDI)
+      - name: Mutasyon ${{ matrix.m }} (cikis 0 = YAKALANDI; M0 = mutasyonsuz kontrol, cikis 0 = test PASS)
         run: |
           set -euo pipefail
           /tmp/v/bin/python scripts/burc12/mutasyon_kaynak_kes.py "${{ matrix.m }}" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -16,7 +16,8 @@
    isaret kutusu (+2 x 10 px pay; ref_isaret'ten, 7200'un kucultulmusunden DEGIL) arasindaki goreli fark; kenar = cikti katmaninin
    dis 10 px seridinde alfa ortalamasi (zemin saydam olmali); altin payi = alfa > 127 kutusunun cikti kenarina en kucuk uzakligi
    (isaret kesilmis mi); fazla leke = bolgesel karsilastirma: cikti alfasi POSTER2000 katman alfasini asan en buyuk bilesen
-   (ic zemin, leke, fazla parca).
+   (ic zemin, leke, fazla parca); renk orani = ayni hizalamada ortak opak altin cekirdekte piksel dE2000 > RENK_DE orani (isaretin
+   bir bolumundeki renk hatasi; dE2000 kapisi medyan oldugu icin bunu gormez).
    Esik gerekceleri ESIK_* satirlarinda. Kapilarin hepsi GECTI degilse isaret tek_isaret_DUR/ altina yazilir (tek_isaret/ yalniz GECTI).
 2) CANCER_LIBRA_ana.png (Drive ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008): kayipsiz yeniden kodlama, 10 MB alti (Drive baglayicisi siniri).
    Kaynak sha256 --manifest_sha ile AYNI olmali (bos sha = DUR); kaynak kipi RGBA degilse DUR (8 bit RGBA'ya indirgeme esit sayilmaz).
@@ -61,7 +62,12 @@ ESIK_PAY = 24
 #   doldurur) - 531. 8 px ~ 7200'de 10x10 px. 64 esik / 3x3 acma (ilk deneme) ARIES lekesini 0 olcuyordu; 32/2x2 temizde yine 0.
 #   Eksik yon olculmez (fark_leke docstring'i).
 FARK_ALFA, ACMA, ESIK_LEKE = 32, 2, 8
-RENK_DE = 10.0   # GECICI: olcum isi (burc12-pr-deneme olc_gercek) sonrasi dayanakla yazilacak
+# renk orani (inceleme v3 ORTA-1: dE2000 medyani isaretin yarisindan azindaki renk hatasini gormez): ortak opak altin cekirdekte
+#   (1 px asindirilmis) piksel dE2000 > 15 olan piksel orani. Olcum Actions 48407434856 (olcum/olc_gercek.py, 12 burc GERCEK 7200):
+#   temiz oran dE>15: 0,0000-0,0023 (en cok SCORPIO; p99 4,3-11,0); dE>10: 0-0,0139; dE>8: 0-0,0209. Kusur (ust satirlar boyandi,
+#   yesil 150,200,40 / kahve 110,70,20): satirin altina dusen altin alanina gore 0,002-0,14. 15 secildi: temiz dagilimin p99'u
+#   en cok 11 (SCORPIO); 0,03 = en kotu temizin ~13 kati, isaret alaninin ~%3'u. Alan bazli %10/25/40 dogrulamasi olc_gercek.py.
+RENK_DE, ESIK_RENK = 15.0, 0.03
 PAD = 36                           # kesit payi (2000 olcekte 10 px = 36 px)
 KAYMA = 3
 # burc -> (cift, taraf): Cancer'in 12 ciftinden; sol isaret = cift adindaki ilk burc (siparis_uret.py:4)
@@ -234,11 +240,11 @@ KODLA = {'webp': _webp, 'png': _png}
 
 def kapilar(o):
     """tek isaret kapilari (saf fonksiyon; sinir testi bunu dogrudan sinar).
-    o: iou, iou_katman, dE2000, kutu_fark, kenar_alfa, altin_pay, fazla_leke"""
+    o: iou, iou_katman, dE2000, kutu_fark, kenar_alfa, altin_pay, fazla_leke, renk_oran (None = olculemedi -> DUR)"""
     d = o.get('dE2000')
     return dict(iou=o['iou'] >= ESIK_IOU, iou_katman=o['iou_katman'] >= ESIK_IOU_K, dE2000=d is not None and d <= ESIK_DE,
                 kutu=o['kutu_fark'] <= ESIK_KUTU, kenar=o['kenar_alfa'] <= ESIK_KENAR, altin_pay=o['altin_pay'] >= ESIK_PAY,
-                fazla_leke=o['fazla_leke'] <= ESIK_LEKE)
+                fazla_leke=o['fazla_leke'] <= ESIK_LEKE, renk=o.get('renk_oran') is not None and o['renk_oran'] <= ESIK_RENK)
 
 
 def kutu_fark(L, ref_kutu):
@@ -397,7 +403,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     os.makedirs(a.cikti, exist_ok=True)
     rap = {'tek_isaret': {}, 'esik': dict(iou=ESIK_IOU, iou_katman=ESIK_IOU_K, dE2000=ESIK_DE, kutu_fark=ESIK_KUTU, kenar_alfa=ESIK_KENAR,
-                                          altin_pay=ESIK_PAY, fazla_leke=ESIK_LEKE)}
+                                          altin_pay=ESIK_PAY, fazla_leke=ESIK_LEKE, renk_oran=ESIK_RENK, renk_de=RENK_DE)}
     dur = False
     with tempfile.TemporaryDirectory() as tmp:
         for burc in a.burclar.split(','):
@@ -414,8 +420,9 @@ def main(argv=None):
                 ck = altin(k) & (k[..., 3] > 242); cr = altin(ref) & (ref[..., 3] > 242)
                 d = de2000(lab(k[..., :3][ck]), lab(ref[..., :3][cr])) if ck.sum() > 20 and cr.sum() > 20 else None
                 # kutu: POSTER2000 PosterR kutusuna karsi (7200'un kendi kucultmesine degil); fazla_leke: bolgesel alfa karsilastirmasi
+                yer = cikti_yeri(bil, k_rgb, ref_rgb, rk)
                 o = dict(iou=iou, iou_katman=iou_k, dE2000=d, kutu_fark=kutu_fark(L, rk), kenar_alfa=kenar_alfa(L), altin_pay=altin_pay(L),
-                         fazla_leke=fark_leke(k, cikti_yeri(bil, k_rgb, ref_rgb, rk), ref))
+                         fazla_leke=fark_leke(k, yer, ref), renk_oran=renk_oran(k, yer, ref))
                 kp = kapilar(o)
                 kapi = 'GECTI' if all(kp.values()) else 'DUR'
                 b = io.BytesIO(); Image.fromarray(L, 'RGBA').save(b, 'PNG', optimize=True); v = b.getvalue()
@@ -424,6 +431,7 @@ def main(argv=None):
                 open(os.path.join(klasor, f'{burc}.png'), 'wb').write(v)
                 bil.update(kapilar=kp, kutu_fark=round(o['kutu_fark'], 4), kenar_alfa=round(o['kenar_alfa'], 3), ref_kutu_2000=rk,
                            altin_pay=o['altin_pay'], fazla_leke=o['fazla_leke'],
+                           renk_oran=None if o['renk_oran'] is None else round(o['renk_oran'], 4),
                            yazilan=os.path.relpath(os.path.join(klasor, f'{burc}.png'), a.cikti).replace(os.sep, '/'), cift=cift, taraf=taraf, poster7200_sha256=sha_dosya(p7), poster2000_sha256=sha_dosya(p2),
                            px=[L.shape[1], L.shape[0]], ref2000_px=[ref.shape[1], ref.shape[0]], iou=round(iou, 4), iou_katman=round(iou_k, 4),
                            dE2000=None if d is None else round(d, 3), cikti_sha256=sha(v), cikti_bayt=len(v), kapi=kapi)
@@ -432,7 +440,7 @@ def main(argv=None):
             dur |= kapi != 'GECTI'
             rap['tek_isaret'][burc] = bil
             print(burc, kapi, bil.get('iou'), bil.get('iou_katman'), bil.get('dE2000'), bil.get('kutu_fark'), bil.get('kenar_alfa'),
-                  bil.get('altin_pay'), bil.get('fazla_leke'), flush=True)
+                  bil.get('altin_pay'), bil.get('fazla_leke'), bil.get('renk_oran'), flush=True)
     ys = [v['merkez_tam'][1] for v in rap['tek_isaret'].values() if 'merkez_tam' in v]
     rap['konum_y'] = dict(en_az=min(ys), en_cok=max(ys)) if ys else None
     if a.ana:
@@ -442,13 +450,13 @@ def main(argv=None):
     json.dump(rap, open(os.path.join(a.cikti, 'OLCUM.json'), 'w'), indent=1, ensure_ascii=False)
     md = ['# burc12 kaynak olcumu', '', f"Sonuc: {'DUR' if dur else 'GECTI'}. Esik (POSTER2000 isaretine karsi): poster IoU >= {ESIK_IOU}, "
           f"katman IoU >= {ESIK_IOU_K}, dE2000 <= {ESIK_DE}, kutu farki <= {ESIK_KUTU}, kenar alfa <= {ESIK_KENAR}, altin payi >= {ESIK_PAY} px, "
-          f"fazla alfa lekesi <= {ESIK_LEKE} px. "
+          f"fazla alfa lekesi <= {ESIK_LEKE} px, renk orani (piksel dE2000 > {RENK_DE}) <= {ESIK_RENK}. "
           "DUR olan isaret tek_isaret_DUR/ altinda (kullanilmaz).", '',
-          '| Burc | Cift | Taraf | Kutu (tam) | px | IoU | katman IoU | dE2000 | kutu farki | kenar alfa | altin payi | fazla leke | sha256 | Kapi | Yazilan |',
-          '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
+          '| Burc | Cift | Taraf | Kutu (tam) | px | IoU | katman IoU | dE2000 | kutu farki | kenar alfa | altin payi | fazla leke | renk orani | sha256 | Kapi | Yazilan |',
+          '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for b, v in rap['tek_isaret'].items():
         md.append(f"| {b} | {v['cift']} | {v['taraf']} | {v.get('kutu_tam', '')} | {v.get('px', '')} | {v.get('iou', '')} | {v.get('iou_katman', '')} | "
-                  f"{v.get('dE2000', '')} | {v.get('kutu_fark', '')} | {v.get('kenar_alfa', '')} | {v.get('altin_pay', '')} | {v.get('fazla_leke', '')} | {v.get('cikti_sha256', v.get('hata', ''))} | {v['kapi']} | {v.get('yazilan', '')} |")
+                  f"{v.get('dE2000', '')} | {v.get('kutu_fark', '')} | {v.get('kenar_alfa', '')} | {v.get('altin_pay', '')} | {v.get('fazla_leke', '')} | {v.get('renk_oran', '')} | {v.get('cikti_sha256', v.get('hata', ''))} | {v['kapi']} | {v.get('yazilan', '')} |")
     md += ['', f"Isaret merkez y (tam poster): {rap['konum_y']}", '']
     pi = [v for v in rap['tek_isaret'].values() if 'kapilar' in v]
     if len(pi) >= 3 and all(not v['kapilar']['iou'] for v in pi):
