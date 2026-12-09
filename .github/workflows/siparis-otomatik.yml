@@ -28,7 +28,6 @@ on:
       olcu: {description: "Olcu", required: false, type: choice, default: "-", options: ["-", "5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"]}
       teslim: {description: "Teslim (varsayilan baski: POD firmasi; dijital: e-posta / Etsy, 20 MB)", required: false, type: choice, default: baski, options: [baski, dijital]}
       yeniden_uret: {description: "Ayni form bilgileri daha once PASS ile uretildiyse BILEREK yeniden uret (varsayilan hayir)", required: false, type: boolean, default: false}
-      kesit_istisna: {description: "TEK SEFERLIK (Serdar onayi, 8 Ara): kesit kapisi bu kosu icin atlanir; log'da uyari yazilir. Varsayilan hayir", required: false, type: boolean, default: false}
 permissions:
   contents: read
   actions: write          # uretim is akisini tetikleme + kosu durumunu okuma
@@ -192,7 +191,7 @@ jobs:
           umask 077; mkdir -p /tmp/g; E="$GITHUB_EVENT_PATH"
           bash scripts/siparis_otomatik/girdi.sh "$KAYNAK" "$RC_" "$E"
       - name: Uretimi tetikle
-        env: {GH_TOKEN: "${{ github.token }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}", KESIT_ISTISNA: "${{ inputs.kesit_istisna }}"}
+        env: {GH_TOKEN: "${{ github.token }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
         run: |
           set -euo pipefail
           R=$(cat /tmp/g/R); echo "::add-mask::$R"

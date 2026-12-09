@@ -10,7 +10,7 @@ Y=$(k yol); C=$(k cift); RK=$(k renk); O=$(k olcu); T=$(k teslim); F=$(k fmt)
 echo "T0=$(date -u +%s)" >> "$GITHUB_ENV"
 case "$Y" in
   siparis_v2)
-    gh workflow run siparis-yardimci.yml -R "$GITHUB_REPOSITORY" --ref main -f mod=siparis_v2 -f receipt="$R" -f tani="$C:$O" -f renk="$RK" -f format="$F" -f kesit_istisna="${KESIT_ISTISNA:-false}" > /dev/null;;
+    gh workflow run siparis-yardimci.yml -R "$GITHUB_REPOSITORY" --ref main -f mod=siparis_v2 -f receipt="$R" -f tani="$C:$O" -f renk="$RK" -f format="$F" > /dev/null;;
   giris)
     [ "$(jq -r .cift "$G/istek.json")" = "$C" ] || { echo "::error::istek / karar cift farkli"; exit 1; }
     # KARARLAR_77 madde 4: isim / mesaj siparis-giris'e girdi olarak GITMEZ; gizli Drive istek dosyasi + opak kimlik (HMAC(no:kosu))
