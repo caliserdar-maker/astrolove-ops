@@ -319,6 +319,40 @@ def g_testleri():
     t("G5 gizlilik: isim / mesaj yalniz ::add-mask:: satirinda (tum G ciktilari)", not sizinti(tum_cikti), str(sizinti(tum_cikti))[:200])
     rc, kr, ist, o = karar_kos(kisisel_etsy(ek=[dict(ad="Gift note", deger="Gizli Not Degeri")]))
     t("G5 gizlilik: bilinmeyen alanin degeri de maskelenir, acik basilmaz", "::add-mask::Gizli Not Degeri" in o and not sizinti(o, ("Gizli Not Degeri",)), o[-200:])
+    # 9 Ara 2026 (saglik testi; Merkez A1 / A2 / A4): dijital ilan (Format yok), poster "Printed", farkli burcta Left / Right
+    def k_ham(lid, var, rid=9000777001):
+        return dict(receipt_id=rid, kalemler=[dict(listing_id=lid, sku=None, adet=1, varyasyon=var)])
+    LRv = [dict(ad="Left name", deger=I1), dict(ad="Right name", deger=I2), dict(ad="Your message", deger=MSJ)]
+    DJ = 4633972427                                                     # dijital78_ids.csv: PISCES_SCORPIO
+    for renk, bek in (("Deep Black", "giris"), ("Midnight Blue", "siparis_v2"), ("Pure White", "giris")):
+        rc, kr, ist, o = karar_kos(k_ham(DJ, [dict(ad="Color", deger=renk), dict(ad="Size", deger="11x14 in")] + LRv))
+        tum_cikti += o
+        t(f"G6 A1 dijital ilan (Format yok, '11x14 in', Left / Right) {renk} -> {bek}, teslim dijital", rc == 0 and kr.get("yol") == bek
+          and kr.get("teslim") == "dijital" and kr.get("fmt") == "Digital, Your Names" and kr.get("cift") == "PISCES_SCORPIO" and ist, str(kr))
+    rc, kr, ist, o = karar_kos(k_ham(4570140539, [dict(ad="Format", deger="Printed"), dict(ad="Color", deger="Deep Black"), dict(ad="Size", deger='11″ × 14″'),
+                                                   dict(ad="Name under Aries", deger=I1), dict(ad="Name under Taurus", deger=I2), dict(ad="Your message", deger=MSJ)]))
+    tum_cikti += o
+    t("G6 A2 poster Format 'Printed' -> baski, fmt Printed, Your Names", rc == 0 and kr.get("teslim") == "baski" and kr.get("fmt") == "Printed, Your Names", str(kr))
+    PSv = [dict(ad="Format", deger="Printed, Your Names"), dict(ad="Color", deger="Deep Black"), dict(ad="Size", deger='11″ × 14″')]
+    rc, kr, ist, o = karar_kos(k_ham(4570205473, PSv + LRv))
+    tum_cikti += o
+    t("G6 A4 poster PISCES_SCORPIO Left / Right -> giris, istek isim1 = Left", rc == 0 and kr.get("yol") == "giris" and ist
+      and json.loads((TD / "g" / "istek.json").read_text(encoding="utf-8")).get("isim1") == I1, str(kr))
+    kotu_a = {"A4 karisik (Left name + Name under Scorpio)": k_ham(4570205473, PSv + [dict(ad="Left name", deger=I1), dict(ad="Name under Scorpio", deger=I2),
+                                                                                    dict(ad="Your message", deger=MSJ)]),
+              "A4 tek alan (yalniz Left name)": k_ham(4570205473, PSv + [dict(ad="Left name", deger=I1), dict(ad="Your message", deger=MSJ)]),
+              "A1 dijital ilanda Format 'Printed'": k_ham(DJ, [dict(ad="Format", deger="Printed"), dict(ad="Color", deger="Deep Black"),
+                                                               dict(ad="Size", deger="11x14 in")] + LRv),
+              "A1 poster ilaninda Format yok": k_ham(4570205473, PSv[1:] + LRv),
+              "A2 Format 'printed' (kucuk harf)": k_ham(4570140539, [dict(ad="Format", deger="printed")] + PSv[1:] + LRv)}
+    h = []
+    for ad, k in kotu_a.items():
+        rc, kr, ist, o = karar_kos(k)
+        tum_cikti += o
+        if not (rc == 2 and kr.get("belirsiz") is True and not ist):
+            h.append(ad)
+    t("G6 bilinen FAIL (A1 / A2 / A4 kural disi, 5 girdi) -> belirsiz, istek YOK", not h, str(h))
+    t("G6 gizlilik: A1 / A2 / A4 ciktilarinda isim / mesaj yalniz maske satirinda", not sizinti(tum_cikti), str(sizinti(tum_cikti))[:200])
 
 
 def g_glif_testleri():

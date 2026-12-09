@@ -186,7 +186,14 @@ rc, oz, kes, err = kos(fmt="Personalized Print", bek="Personalized Print")
 kontrol("R-O4-1 bilinen PASS: CANCER_LEO Personalized Print kendi ilani -> ilan_cift true, girdi PASS", rc == 0 and oz.get("girdi", {}).get("ilan_cift") is True,
         str(oz.get("girdi")))
 rc, oz, kes, err = kos(alanlar=LR, fmt="Personalized Print", bek="Personalized Print")
-kontrol("bilinen FAIL (D2): CANCER_LEO (farkli burc) Left / Right name -> isim1_ayni false", rc == 1 and oz["girdi"].get("isim1_ayni") is False, str(oz.get("girdi")))
+kontrol("A4 bilinen PASS (9 Ara, eski D2 FAIL): CANCER_LEO (farkli burc) Left / Right name -> isim1 = Left, girdi PASS", rc == 0
+        and oz["girdi"].get("isim1_ayni") is True and oz["girdi"].get("PASS") is True, str(oz.get("girdi")))
+for ad, al in (("Left / Right ters (Left Harper)", [dict(ad="Left name", deger="Harper"), dict(ad="Right name", deger="Milo"), LR[2]]),
+               ("karisik (Left name + Name under Leo)", [dict(ad="Left name", deger="Milo"), dict(ad="Name under Leo", deger="Harper"), LR[2]]),
+               ("tek alan (yalniz Left name)", [dict(ad="Left name", deger="Milo"), LR[2]])):
+    rc, oz, kes, err = kos(alanlar=al, fmt="Personalized Print", bek="Personalized Print")
+    kontrol(f"A4 bilinen FAIL (9 Ara): CANCER_LEO {ad} -> isim1_ayni false, girdi FAIL", rc == 1 and oz["girdi"].get("isim1_ayni") is False
+            and oz["girdi"].get("PASS") is False, str(oz.get("girdi")))
 NNA = dict(fmt="Digital, No Names", bek="Digital, No Names", u_isim=("LEO", "LEO"), u_tag="Two Signs, One Story", **AYNI)
 rc, oz, kes, err = kos(alanlar=[dict(ad="Left name", deger=""), dict(ad="Right name", deger=" "), dict(ad="Your message", deger="")], **NNA)
 kontrol("bilinen PASS (D2): LEO_LEO No Names, Left / Right bos -> girdi PASS", rc == 0 and oz.get("girdi", {}).get("PASS") is True

@@ -90,11 +90,14 @@ with tempfile.TemporaryDirectory() as t:
                         ("bos adli alan", [dict(ad="", deger="x")] + NU + TEMEL, {}),
                         ("kucuk harf 'format'", [dict(ad="format", deger="x")] + NU + TEMEL, {}),
                         ("Material alani", [dict(ad="Material", deger="Paper")] + NU + TEMEL, {}),
-                        ("LEO_LEO + Name under Leo (Left / Right ciftinde)", [dict(ad="Name under Leo", deger="TESTC")] + LR + TEMEL, dict(cift="LEO_LEO", lid=4570155945)),
-                        ("CANCER_LEO + Left name (farkli burc)", [dict(ad="Left name", deger="TESTC")] + NU + TEMEL, {})):
+                        ("LEO_LEO + Name under Leo (Left / Right ciftinde)", [dict(ad="Name under Leo", deger="TESTC")] + LR + TEMEL, dict(cift="LEO_LEO", lid=4570155945))):
         rc, g, ist, out = kos(td, var, **kw)
         kontrol(f"bilinen FAIL {ad}: bilinmeyen_alan_yok false, PASS false, cikis 1, istek yok", rc == 1 and not ist and g.get("bilinmeyen_alan_yok") is False
                 and g.get("PASS") is False, g)
+    # 9 Ara A4 (Merkez onayi): farkli burcta Left name artik bilinen isim alani; Name under ile KARISIK kullanim yine FAIL (isim_burclari_cift)
+    rc, g, ist, out = kos(td, [dict(ad="Left name", deger="TESTC")] + NU + TEMEL)
+    kontrol("bilinen FAIL CANCER_LEO + Left name (farkli burc, Name under ile karisik): isim_burclari_cift false, PASS false, cikis 1, istek yok",
+            rc == 1 and not ist and g.get("isim_burclari_cift") is False and g.get("PASS") is False, g)
     rc, g, ist, out = kos(td, [dict(ad="Personalization", deger="TESTA & TESTB")] + NU + TEMEL)
     kontrol("FAIL ciktisinda deger sizmaz (maske satirlari disinda TESTA / Test message yok)",
             not any(p in s for s in out.splitlines() if not s.startswith("::add-mask::") for p in ("TESTA", "TESTB", "Test message")))
