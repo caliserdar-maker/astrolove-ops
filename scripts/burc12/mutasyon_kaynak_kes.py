@@ -28,7 +28,7 @@ MUT = {
     'M16': ('fazla leke esigi 25', "FARK_ALFA, ACMA, ESIK_LEKE = 32, 2, 8", "FARK_ALFA, ACMA, ESIK_LEKE = 32, 2, 25"),
     'M17': ('katman IoU esigi eski 0,85', "ESIK_IOU_K = 0.89", "ESIK_IOU_K = 0.85"),
     'M18': ('renk orani kapisi yok', "renk=o.get('renk_oran') is not None and o['renk_oran'] <= ESIK_RENK)", "renk=True)"),
-    'M19': ('renk orani esigi 0,10', "RENK_DE, ESIK_RENK = 15.0, 0.03", "RENK_DE, ESIK_RENK = 15.0, 0.10"),
+    'M19': ('renk orani esigi 0,10', "RENK_DE, ESIK_RENK = 15.0, 0.02", "RENK_DE, ESIK_RENK = 15.0, 0.10"),
 }
 
 

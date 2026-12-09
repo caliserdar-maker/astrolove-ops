@@ -4,6 +4,7 @@ Kusurlar (kesitten SONRA, cikti katmanina): ic %50 zemin (dis 10 px haric), orta
 3 px asinma / kalinlasma, isaret ALANININ (alfa > 127) %10 / %25 / %40'i (ustten satir satir) renk degisimi (yesil 150,200,40 ve koyu
 kahve 110,70,20; alfa ayni; ilk olcum 48407434856 'ust %X satir' kullandi, satir ust paya dusunce kusur isarete degmiyordu),
 icte alfa 30 sis. Her satir: 7 kapi olcusu + renk_fark dagilimi (dE > 5 / 8 / 10 / 15 orani, p50 / p95 / p99).
+Kosular: 48407434856 (satir bazli renk), 48409708913 (alan bazli renk, ESIK_RENK 0,03), sonraki (0,02); tablolar olc_gercek_<kosu>.md.
 Kullanim: python olc_gercek.py --p7200 DIR --p2000 DIR"""
 import argparse, gc, os, sys, tempfile
 import numpy as np, cv2

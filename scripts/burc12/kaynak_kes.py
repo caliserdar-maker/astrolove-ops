@@ -63,11 +63,13 @@ ESIK_PAY = 24
 #   Eksik yon olculmez (fark_leke docstring'i).
 FARK_ALFA, ACMA, ESIK_LEKE = 32, 2, 8
 # renk orani (inceleme v3 ORTA-1: dE2000 medyani isaretin yarisindan azindaki renk hatasini gormez): ortak opak altin cekirdekte
-#   (1 px asindirilmis) piksel dE2000 > 15 olan piksel orani. Olcum Actions 48407434856 (olcum/olc_gercek.py, 12 burc GERCEK 7200):
-#   temiz oran dE>15: 0,0000-0,0023 (en cok SCORPIO; p99 4,3-11,0); dE>10: 0-0,0139; dE>8: 0-0,0209. Kusur (ust satirlar boyandi,
-#   yesil 150,200,40 / kahve 110,70,20): satirin altina dusen altin alanina gore 0,002-0,14. 15 secildi: temiz dagilimin p99'u
-#   en cok 11 (SCORPIO); 0,03 = en kotu temizin ~13 kati, isaret alaninin ~%3'u. Alan bazli %10/25/40 dogrulamasi olc_gercek.py.
-RENK_DE, ESIK_RENK = 15.0, 0.03
+#   (1 px asindirilmis) piksel dE2000 > 15 olan piksel orani. Olcum Actions 48407434856 ve 48409708913 (olcum/olc_gercek.py, 12 burc
+#   GERCEK 7200; tablolar olcum/olc_gercek_*.md): temiz dE>15 orani 0,0000-0,0023 (en cok SCORPIO; p99 4,3-11,0; dE>10 en cok 0,0139).
+#   Kusur, isaret ALANININ %10 / %25 / %40'i renk: yesil (150,200,40) 0,0558-0,1146 / 0,2026-0,2934 / 0,3797-0,4601; koyu kahve
+#   (110,70,20) 0,0322-0,1131 / 0,1052-0,2833 / 0,2601-0,4485 -> 72/72 DUR. 0,02 = en kotu temizin ~9 kati, en zayif kusurun
+#   (kahve %10, 0,0322) 1,6'da biri; ilk deneme 0,03 kahve %10'da 0,0022 pay birakiyordu (sikilastirma). Bilinen acik: icte alfa 30
+#   sis 12/12 GECER (inceleme v3 DUSUK-3; olc_gercek sis_alfa30).
+RENK_DE, ESIK_RENK = 15.0, 0.02
 PAD = 36                           # kesit payi (2000 olcekte 10 px = 36 px)
 KAYMA = 3
 # burc -> (cift, taraf): Cancer'in 12 ciftinden; sol isaret = cift adindaki ilk burc (siparis_uret.py:4)

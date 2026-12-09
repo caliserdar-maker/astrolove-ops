@@ -263,9 +263,9 @@ with tempfile.TemporaryDirectory() as TMP:
         o = dict(taban); o[ad] = o[ad] + dlt; kp = K.kapilar(o); ka = KAPI_ADI[ad]
         kontrol(f'sinir: {ad} esigin otesinde DUR, digerleri GECTI', kp[ka] is False and all(v for k, v in kp.items() if k != ka))
     kontrol('sinir: dE2000 None -> DUR', K.kapilar(dict(taban, dE2000=None))['dE2000'] is False)
-    kontrol('esikler beklenen degerde (0,90 / 0,89 / 2,0 / 0,02 / 1,0 / 24 / 8 / dE 15 oran 0,03)',
+    kontrol('esikler beklenen degerde (0,90 / 0,89 / 2,0 / 0,02 / 1,0 / 24 / 8 / dE 15 oran 0,02)',
             (K.ESIK_IOU, K.ESIK_IOU_K, K.ESIK_DE, K.ESIK_KUTU, K.ESIK_KENAR, K.ESIK_PAY, K.ESIK_LEKE, K.RENK_DE, K.ESIK_RENK)
-            == (0.90, 0.89, 2.0, 0.02, 1.0, 24, 8, 15.0, 0.03))
+            == (0.90, 0.89, 2.0, 0.02, 1.0, 24, 8, 15.0, 0.02))
 
     # 9) ana: manifest farkli / bos -> DUR, dosya yok; buyuk harf sha -> GECTI
     rc, r, out = kos(p7, p2, 'CANCER', '--ana', y, '--manifest_sha', '0' * 64)
