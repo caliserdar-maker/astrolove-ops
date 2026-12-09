@@ -23,7 +23,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ortak import Hata, Http, drive_oku, drive_yaz, log, temizle  # noqa: E402
+from ortak import Hata, Http, drive_oku, drive_yaz, log, rclone, temizle, RCLONE_REMOTE  # noqa: E402
 import icerik  # noqa: E402
 import kimlik  # noqa: E402
 import medya as M  # noqa: E402
@@ -37,6 +37,30 @@ UYARI_KLASOR = os.environ.get("SOSYAL_UYARI_KLASOR", "OFIS")
 MEDYA_KAYIT = os.environ.get("SOSYAL_MEDYA_KAYIT", "ASTROLOVE/SOSYAL/YAYIN_MEDYA.json")
 SAHIPSIZ_RX = re.compile(r"^yayin/[0-9a-f]{32}\.(?:jpg|jpeg|mp4)$")
 YT_TESTING_GUN = 7   # Google: Testing durumundaki dis kullanici izin ekraninda refresh token 7 gunde biter (resmi OAuth belgesi)
+
+
+class KapakSeti:
+    """K7 icin onayli kapak seti (Drive kapak_klasor) kosu basina BIR KEZ indirilir: {CIFT: yerel yol}."""
+
+    def __init__(self, dizin):
+        self.dizin, self._d = Path(dizin), None
+
+    def al(self):
+        if self._d is None:
+            import video_kaynak
+            kl = (video_kaynak.ayar().get("kapak_klasor") or "").rstrip("/")
+            self._d = {}
+            if kl:
+                self.dizin.mkdir(parents=True, exist_ok=True)
+                try:
+                    rclone("copy", f"{RCLONE_REMOTE}:{kl}", str(self.dizin), "--include", "*.jpg", "--max-depth", "1")
+                except Hata as e:
+                    log(f"K7 kapak seti indirilemedi: {e}")
+                for f in sorted(self.dizin.glob("*.jpg")):
+                    c = video_kaynak.kapak_cifti(f"{kl}/{f.name}")
+                    if c:
+                        self._d["_".join(c).upper()] = f
+        return self._d
 
 
 class LinkDurum:
@@ -269,8 +293,10 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
     plan = {"onay": onay, "satirlar": {}}
     simdi = simdi or datetime.now(secim.TZ)
     ld = LinkDurum()
+    ks = None
     sinir = int(float(icerik.ayar().get("pages_toplam_sinir_mb") or 0) * 1_000_000)
     with tempfile.TemporaryDirectory() as td:
+        ks = KapakSeti(Path(td) / "_kapak_seti")
         for n in nolar:
             s = satirlar[n]
             h = secim.dogrula(s)
@@ -290,6 +316,8 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
             kp = M.kapak(md)
             if kp and icerik.acik():
                 ek.append(icerik.kare_kapisi(M.ana(md)[0]["yerel"], kp["yerel"]))
+                _, cift = icerik.link_cifti(s.get("link"))
+                ek.append(icerik.kimlik_kapisi(M.ana(md)[0]["yerel"], cift or "-", ks.al()) if cift else "K7 link cifti yok")
             if icerik.acik():
                 try:
                     if sinir <= 0:

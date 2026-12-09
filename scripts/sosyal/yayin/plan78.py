@@ -160,7 +160,8 @@ def plan(bas, gunluk, ilk_no=1, metin_kok=METIN):
             satirlar.append({"tarih_saat_TR": t.strftime("%Y-%m-%d %H:%M"), "platform": platform, "tur": tur,
                              "medya": ";".join(kar) if ic == "k" else vid, "kapak": "" if ic == "k" else kap,
                              "metin": metin_kur(platform, tur, mt, c, k, link, ai), "link": link,
-                             "pano": mt[("THREADS_78", c)]["konu_etiketi"].strip() if platform == "threads" else "",
+                             "pano": (mt[("THREADS_78", c)]["konu_etiketi"].strip() if platform == "threads" else
+                                      mt[("YOUTUBE_SHORTS_78", c)]["etiketler"].strip() if platform == "youtube" else ""),
                              "yz_beyani": ayar.get("yz_beyani") or "", "gorunurluk": "public" if platform == "youtube" else "",
                              "alt_metin": alt if (ic == "k" and platform == "instagram") else "",
                              "ONAY": "", "ONAY_OZET": "", "DURUM": "", "sonuc_no": "", "not": f"PLAN78 {c} {ic}",

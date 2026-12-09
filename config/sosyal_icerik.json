@@ -12,5 +12,10 @@
   "kapak_kare_esik": 8.0,
   "kapak_kare_not": "K6 olcutu: 270x480 gri, 15x15 blok ortalama farkinin en buyugu; ilk 15 ve son 12 kare. Olcum 10 Ara 2026 (onayli sosyal/kapak_v1/onayli/kapak_gemini_leo.jpg, libx264 CRF 17/22/28): dogru kapak <= 1.1; sag ad silinmis 46.8, sol ad silinmis 51.0, sag sembol silinmis 40.5, aynalanmis 108.9. Esik 8 (gurultunun ~7 kati, en kucuk FAIL'in ~1/5'i). Tek onayli kapak + yapay degisikliklerle olculdu; 78 video seti uretilince gercek setle yeniden olculur.",
   "pages_toplam_sinir_mb": 950,
-  "pages_not": "astrolove-media Pages yayini toplam: koşu basinda GitHub API git/trees (yayin/ disi, truncated ise DUR) + yerel yayin/ bu sinira ulasamaz; olcum 9 Ara 2026: HEAD 687 MB. GitHub Pages yayin siniri 1 GB (resmi). Yayinlanan medya temizle ile silinir."
+  "pages_not": "astrolove-media Pages yayini toplam: koşu basinda GitHub API git/trees (yayin/ disi, truncated ise DUR) + yerel yayin/ bu sinira ulasamaz; olcum 9 Ara 2026: HEAD 687 MB. GitHub Pages yayin siniri 1 GB (resmi). Yayinlanan medya temizle ile silinir.",
+  "kapak_kimlik_esik": 4.0,
+  "kapak_kimlik_adet": 78,
+  "kapak_kimlik_not": "K7 (Merkez 10 Ara, laptop plan oturumu olcumu): video ilk karesi 150x200 RGB ortalama farkla 78 cift kapagiyla kiyaslanir; PASS = en yakin kapak kendi cifti VE fark < 4. Dayanak (Merkez): kendi fark 2.1-3.1, farkli kapaklar arasi en az 6.7. Bu oturumun olcumu (onayli kapak_gemini_leo, sentetik video CRF 17-28): kendi 1.56; yalniz ad silinmis kapak 1.98 (K7 ad farkini AYIRMAZ, K6 blok olcutu yakalar).",
+  "yt_kategori": "26",
+  "yt_kategori_not": "26 = Howto & Style (data/sosyal/metin/YOUTUBE_SHORTS_78.csv kategori HOWTO_STYLE)"
 }

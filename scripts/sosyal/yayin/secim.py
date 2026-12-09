@@ -105,6 +105,8 @@ def dogrula(satir):
             h.append(kh)
     if p == "youtube" and len(((satir.get("metin") or "").splitlines() or [""])[0]) > 100:
         h.append("youtube basligi (ilk satir) 100 karakteri asiyor")
+    if p == "youtube" and len(satir.get("pano") or "") > 500:
+        h.append("youtube etiketleri (pano) 500 karakteri asiyor")
     if p == "youtube" and len(satir.get("metin") or "") > 5000:
         h.append("youtube aciklamasi 5000 karakteri asiyor")
     h += icerik.dogrula(satir)

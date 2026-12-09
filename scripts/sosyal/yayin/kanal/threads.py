@@ -43,14 +43,16 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
     tur, metin = satir["tur"], satir.get("metin", "")
     etiket = (satir.get("pano") or "").strip()  # konu etiketi (topic_tag, gonderi basina 1; resmi Threads Posts)
     medya = M.ana(medya)   # Threads videoda kapak alani yok: ilk kare cift kapagi (K6, onayla)
+    # AI isareti (resmi Threads changelog 18 Agu 2026): is_made_with_ai=true kapsayicida; karuselde YALNIZ ust kapsayici
+    ai = {"is_made_with_ai": "true"} if (satir.get("yz_beyani") or "").strip() == "evet" else {}
     if any(not m.get("url") for m in medya):
         raise Hata("Threads herkese acik medya adresi ister")
     if tur == "metin":
-        cid = _kap(http, k, media_type="TEXT", text=metin, topic_tag=etiket)
+        cid = _kap(http, k, media_type="TEXT", text=metin, topic_tag=etiket, **ai)
     elif tur in ("gorsel", "video"):
         m = medya[0]
         tip = "VIDEO" if m["tip"] == "video" else "IMAGE"
-        cid = _kap(http, k, media_type=tip, text=metin, topic_tag=etiket, **{("video_url" if tip == "VIDEO" else "image_url"): m["url"]})
+        cid = _kap(http, k, media_type=tip, text=metin, topic_tag=etiket, **ai, **{("video_url" if tip == "VIDEO" else "image_url"): m["url"]})
     elif tur == "karusel":
         cocuk = []
         for m in medya:
@@ -59,7 +61,7 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
                      **{("video_url" if tip == "VIDEO" else "image_url"): m["url"]})
             _hazir(http, k, c, uyku)
             cocuk.append(c)
-        cid = _kap(http, k, media_type="CAROUSEL", children=",".join(cocuk), text=metin, topic_tag=etiket)
+        cid = _kap(http, k, media_type="CAROUSEL", children=",".join(cocuk), text=metin, topic_tag=etiket, **ai)
     else:
         raise Hata(f"threads tur desteklenmiyor: {tur}")
     _hazir(http, k, cid, uyku)

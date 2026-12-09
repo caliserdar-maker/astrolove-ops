@@ -46,7 +46,10 @@ def yayinla(http, k, satir, medya, uyku=None):
     baslik = (metin.splitlines() or [""])[0][:100].strip()
     if not baslik:
         raise Hata("YouTube basligi bos (metnin ilk satiri)")
-    govde = {"snippet": {"title": baslik, "description": metin[:5000], "categoryId": "22",
+    import icerik
+    etiket = [x.strip() for x in (satir.get("pano") or "").split(",") if x.strip()]   # YouTube'da pano = etiketler (virgulle)
+    govde = {"snippet": {"title": baslik, "description": metin[:5000], "categoryId": str(icerik.ayar().get("yt_kategori") or "22"),
+                         **({"tags": etiket} if etiket else {}),
                          "defaultLanguage": "en", "defaultAudioLanguage": "zxx"},  # ABD denetimi: dil en, ses yalniz muzik
              "status": {"privacyStatus": satir["gorunurluk"].strip(), "selfDeclaredMadeForKids": False,
                         "containsSyntheticMedia": (satir.get("yz_beyani") or "").strip() == "evet"}}

@@ -4,7 +4,9 @@ gorsel: /{page}/photos (yerel dosya yuklenir).
 karusel (coklu foto, Serdar 10 Ara: IG'deki 4 gorselin hepsi): her foto /{page}/photos published=false ile yuklenir (resmi Page Photos:
 "upload without publishing"), sonra /{page}/feed attached_media[i]={"media_fbid": id} ile TEK gonderi (resmi Pages API Posts).
 Reel kapagi: finish'ten sonra /{video}/thumbnails (source, is_preferred=true); hata gonderiyi HATA yapmaz, uyari (videonun ilk
-karesi zaten kapak). Kimlik: {"token" (Sayfa token'i), "page_id"}."""
+karesi zaten kapak). Kimlik: {"token" (Sayfa token'i), "page_id"}.
+AI isareti: Facebook Graph API'de (photos / feed / video_reels) AI etiketi alani bulunamadi (10 Ara 2026 arama; IG is_ai_generated ve
+Threads is_made_with_ai var). FB'de beyan YALNIZ metinde (K3: her metinde ayni AI cumlesi)."""
 import json
 import os
 import time

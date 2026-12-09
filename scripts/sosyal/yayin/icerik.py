@@ -11,6 +11,10 @@ Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
   K5 link aktif              : yayin ve onay aninda LINK_DURUM.json (sosyal-link-kontrol, Etsy salt okuma) taze ve ilan 'active'
   K6 kapak karesi            : (onayla) videonun ilk 15 ve son 12 karesi cift kapagiyla ayni (15x15 blok farkinin en buyugu < esik;
                                esik onayli kapakla olculdu, config kapak_kare_not), video 1080x1920 ~15 sn
+  K7 kapak kimligi           : (onayla) video ilk karesi 150x200 RGB ile 78 cift kapagina kiyaslanir; en yakin kendi cifti ve < esik
+                               (Merkez 10 Ara olcutu; config kapak_kimlik_not). Kapak dosyasinin GORUNTUSU da cifte baglanir.
+AI isareti (K3'un platform alani): IG is_ai_generated, Threads is_made_with_ai, YT containsSyntheticMedia; Facebook Graph API'de
+alan bulunamadi (10 Ara arama): FB'de beyan yalniz metinde.
 Sinir: K1 cifti dosya adlarindan okur; kapak goruntusunun gercekten o cifti gosterdigi (OCR) olculmez, kapak uretim QC'sinde.
 Saf fonksiyonlar; K6 yerel ffmpeg/ffprobe cagirir (ag yok)."""
 import csv
@@ -173,6 +177,43 @@ def _gri(yol, tum=False):
     if r.returncode != 0 or not r.stdout or len(r.stdout) % (W * H):
         raise ValueError(f"ffmpeg okuyamadi ({r.returncode})")
     return r.stdout
+
+
+def _rgb(yol, w=150, h=200):
+    r = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(yol), "-vf", f"scale={w}:{h},format=rgb24", "-frames:v", "1",
+                        "-f", "rawvideo", "-"], capture_output=True, timeout=120)
+    if r.returncode != 0 or len(r.stdout) != w * h * 3:
+        raise ValueError(f"ffmpeg okuyamadi ({r.returncode})")
+    return r.stdout
+
+
+_KAPAK_ONBELLEK = {}
+
+
+def kimlik_kapisi(video, cift, kapaklar, esik=None, adet=None):
+    """K7: kapaklar = {CIFT: yerel kapak yolu} (tum set). Hata metni ya da ''."""
+    d = ayar()
+    esik = float(esik if esik is not None else d.get("kapak_kimlik_esik") or 0)
+    adet = int(adet if adet is not None else d.get("kapak_kimlik_adet") or 0)
+    if esik <= 0 or adet <= 0:
+        return "K7 esik/adet ayarda yok"
+    if len(kapaklar) != adet or cift not in kapaklar:
+        return f"K7 kapak seti eksik ({len(kapaklar)}/{adet}, {cift} {'var' if cift in kapaklar else 'yok'})"
+    try:
+        v = _rgb(video)
+        fark = {}
+        for c, y in kapaklar.items():
+            anahtar = (str(y), Path(y).stat().st_mtime_ns, Path(y).stat().st_size)
+            if anahtar not in _KAPAK_ONBELLEK:
+                _KAPAK_ONBELLEK[anahtar] = _rgb(y)
+            k = _KAPAK_ONBELLEK[anahtar]
+            fark[c] = sum(abs(x - z) for x, z in zip(v, k)) / len(k)
+    except (ValueError, OSError, subprocess.SubprocessError) as e:
+        return f"K7 kare okunamadi: {e}"
+    en = min(fark, key=fark.get)
+    if en != cift or fark[cift] >= esik:
+        return f"K7 video ilk karesi en cok {en} kapagina benziyor ({fark[en]:.2f}); kendi {cift} {fark[cift]:.2f}, esik {esik}"
+    return ""
 
 
 def blok_fark(a, b):

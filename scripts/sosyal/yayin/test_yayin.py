@@ -46,6 +46,10 @@ if k == 'cat':
     sys.stdout.write(open(p).read())
 elif k == 'rcat':
     p = yol(a[0]); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(sys.stdin.read())
+elif k == 'copy':
+    import glob
+    p = yol(a[0]); os.makedirs(a[1], exist_ok=True)
+    for f in glob.glob(os.path.join(p, '*.jpg')): shutil.copyfile(f, os.path.join(a[1], os.path.basename(f)))
 elif k == 'copyto':
     p = yol(a[0])
     if not os.path.exists(p): sys.stderr.write('not found'); sys.exit(3)
@@ -1024,6 +1028,15 @@ def senaryo_kare_kapisi():
     kontrol("K6 FAIL: yalniz sag burc adi farkli kapak (eski ortalama olcutu 0.95 ile gecirirdi)", icerik.kare_kapisi(vo, sag).startswith("K6"))
     kontrol("K6 FAIL: yalniz ilk kareler yerel farkli (acilista yanlis ad, bitis dogru)", icerik.kare_kapisi(vid("ilk_ad.mp4", sag, onayli), onayli).startswith("K6"))
     kontrol("K6 FAIL: yalniz son kareler yerel farkli", icerik.kare_kapisi(vid("son_ad.mp4", onayli, sag), onayli).startswith("K6"))
+    # K7 kapak kimligi (Merkez 10 Ara olcutu)
+    beyaz = TMP / "beyaz.jpg"
+    _ff("-f", "lavfi", "-i", "color=c=white:s=1080x1920", "-frames:v", "1", str(beyaz))
+    kontrol("K7 PASS: video ilk karesi en cok kendi cift kapagina benziyor", icerik.kimlik_kapisi(iyi, "CANCER_LEO", {"CANCER_LEO": k1, "ARIES_LEO": k2}, adet=2) == "")
+    for ad, cift, set_, adet in (("baska ciftin kapagi daha yakin (yanlis cift videosu)", "ARIES_LEO", {"CANCER_LEO": k1, "ARIES_LEO": k2}, 2),
+                                 ("kendi en yakin ama fark >= 4", "CANCER_LEO", {"CANCER_LEO": k2, "ARIES_LEO": beyaz}, 2),
+                                 ("set eksik", "CANCER_LEO", {"CANCER_LEO": k1}, 2), ("kendi kapagi sette yok", "LEO_LEO", {"CANCER_LEO": k1, "ARIES_LEO": k2}, 2)):
+        kontrol(f"K7 FAIL: {ad}", icerik.kimlik_kapisi(iyi, cift, set_, adet=adet).startswith("K7"))
+    kontrol("K7 depodaki ayar: esik 4, adet 78 (Merkez olcutu)", GERCEK_ICERIK["kapak_kimlik_esik"] == 4.0 and GERCEK_ICERIK["kapak_kimlik_adet"] == 78)
     icerik_kapilari(False)
     return k1, k2, iyi
 
@@ -1034,6 +1047,8 @@ def senaryo_yayin78():
     acik()
     rows = [satir78(n, p_, t_) for n, (p_, t_) in enumerate((("instagram", "karusel"), ("facebook", "karusel"), ("threads", "karusel"),
             ("instagram", "reel"), ("facebook", "reel"), ("threads", "video"), ("youtube", "short")), start=70)]
+    rows[-1]["pano"] = "cancer and leo, zodiac couple art"
+    rows[-1]["ONAY_OZET"] = secim.ozet(rows[-1], [hashlib.md5(b"VIDEO_CANCER_LEO").hexdigest(), hashlib.md5(KAPAK_JPG + b"CANCER_LEO").hexdigest()])
     otr = Oturum(rows)
     rc, out = kos(otr, "yayin")
     kontrol("78 uctan uca: 7 satir TAMAM (ayni cift, tum platformlar)", rc == 0 and all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in range(70, 77)))
@@ -1059,6 +1074,14 @@ def senaryo_yayin78():
             yt and yt[0][5]["paidProductPlacementDetails"] == {"hasPaidProductPlacement": False}
             and "paidProductPlacementDetails" in yt[0][2]["part"].split(",") and yt[0][5]["status"]["containsSyntheticMedia"] is True)
     kontrol("YT: kapak thumbnails.set", any("thumbnails/set" in c[1] for c in otr.cagri))
+    kontrol("YT: etiketler (pano) + kategori 26 + selfDeclaredMadeForKids false", yt[0][5]["snippet"].get("tags") == ["cancer and leo", "zodiac couple art"]
+            and yt[0][5]["snippet"]["categoryId"] == "26" and yt[0][5]["status"]["selfDeclaredMadeForKids"] is False)
+    kontrol("AI isareti IG: is_ai_generated yalniz ust kapsayicida (karusel cocugunda yok), reelde var",
+            all("is_ai_generated" not in c[3] for c in cocuk) and any(c[3].get("media_type") == "CAROUSEL" and c[3].get("is_ai_generated") == "true" for c in igm)
+            and reel[0][3].get("is_ai_generated") == "true")
+    kontrol("AI isareti Threads: is_made_with_ai yalniz ust kapsayicida", all("is_made_with_ai" not in c[3] for c in th if c[3].get("is_carousel_item"))
+            and all(c[3].get("is_made_with_ai") == "true" for c in th if c[3].get("media_type") in ("CAROUSEL", "VIDEO")))
+    kontrol("AI isareti FB: API alani yok (gonderilmez), beyan metinde", not any("ai" in k_.lower() for c in ph + fd for k_ in c[3]) and AI in fd[0][3]["message"])
     # FB karusel taslak (gizli test): hicbir cagri herkese acik degil
     sifirla78()
     os.environ["SOSYAL_YAYIN_ACIK"] = ""
@@ -1133,9 +1156,11 @@ def senaryo_onayla78():
     otr = Oturum(rows)
     mk, plan = TMP / "media78", TMP / "plan78.json"
     os.environ["MEDIA_AGAC_BAYT"] = "687000000"
+    ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "kapak_kimlik_adet": 2}))   # testte set 2 cift (CANCER_LEO, ARIES_LEO)
     rc, out = kos(otr, "onayla", "--satirlar", "90,91,92", "--onay", "SERDAR_20261210", "--medya-kok", str(mk), "--asama", "hazirla", "--plan", str(plan))
     pl = json.loads(plan.read_text())["satirlar"]
     vmd5, kmd5 = hashlib.md5(iyi.read_bytes()).hexdigest(), hashlib.md5(k1.read_bytes()).hexdigest()
+    kontrol("K7 onayla: kapak seti bir kez indirildi, kendi cifti en yakin -> 90 hazir", "90" in pl and "K7" not in out.split("satir 90")[1].split("\n")[0])
     kontrol("onayla 78: video + kapak icerik adresli genel kopya, karusel kopyalanmaz (media:)",
             "90" in pl and sorted(pl["90"]["genel"]) == sorted([f"yayin/{vmd5}.mp4", f"yayin/{kmd5}.jpg"]) and (mk / f"yayin/{vmd5}.mp4").exists()
             and "91" in pl and pl["91"]["genel"] == [] and not (mk / "instagram").exists())
@@ -1147,6 +1172,14 @@ def senaryo_onayla78():
     d90 = satir_al(otr, 90)
     kontrol("onay ozeti kapak md5'ini icerir (kapak degisirse OZET_FARKLI)", d90["ONAY_OZET"] == secim.ozet(d90, [vmd5, kmd5])
             and d90["ONAY_OZET"] != secim.ozet(d90, [vmd5, hashlib.md5(k2.read_bytes()).hexdigest()]))
+    ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "kapak_kimlik_adet": 2}))
+    rc, out = kos(Oturum([satir78(96, "instagram", "reel", onay=False)]), "onayla", "--satirlar", "96", "--onay", "SERDAR_20261210",
+                  "--medya-kok", str(TMP / "m96"), "--asama", "hazirla", "--plan", str(TMP / "p96.json"), "--kuru")
+    ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "kapak_kimlik_adet": 78}))
+    rc2, out2 = kos(Oturum([satir78(97, "instagram", "reel", onay=False)]), "onayla", "--satirlar", "97", "--onay", "SERDAR_20261210",
+                    "--medya-kok", str(TMP / "m97"), "--asama", "hazirla", "--plan", str(TMP / "p97.json"), "--kuru")
+    kontrol("FAIL K7 onayla: kapak seti eksik (2/78) -> ONAYLANMADI", rc == 0 and rc2 == 1 and "K7 kapak seti eksik (2/78" in out2)
+    ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "kapak_kimlik_adet": 2}))
     # Pages butcesi
     os.environ["MEDIA_AGAC_BAYT"] = str(949_990_000)   # yayin/ disi agac sinira 10 KB kala: video kopyasi siniri asar
     otr2 = Oturum([satir78(93, "instagram", "reel", onay=False)])
@@ -1158,11 +1191,11 @@ def senaryo_onayla78():
     rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mkucuk"),
                   "--asama", "hazirla", "--plan", str(TMP / "p93b.json"))
     kontrol("onayla: Pages toplam sinirin altindaysa hazirlanir", rc == 0 and "93" in json.loads((TMP / "p93b.json").read_text())["satirlar"])
-    ICAYAR.write_text(json.dumps({k: v for k, v in GERCEK_ICERIK.items() if k != "pages_toplam_sinir_mb"}))
+    ICAYAR.write_text(json.dumps({k: v for k, v in {**GERCEK_ICERIK, "kapak_kimlik_adet": 2}.items() if k != "pages_toplam_sinir_mb"}))
     rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mkucuk"),
                   "--asama", "hazirla", "--plan", str(TMP / "p93c.json"))
     kontrol("FAIL onayla: Pages siniri ayarda yoksa kapi kapali (fail closed)", rc == 1 and "ayarda yok" in out)
-    icerik_kapilari(True)
+    ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "kapak_kimlik_adet": 2}))
     os.environ["MEDIA_AGAC_BAYT"] = ""
     rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mkucuk"),
                   "--asama", "hazirla", "--plan", str(TMP / "p93d.json"))
@@ -1353,6 +1386,7 @@ def senaryo_plan78_yeni():
     kontrol("plan78: ayni 4 gorsel 3 platformda, ayni video + kapak 4 platformda", len({x["medya"] for x in kar}) == 1 and len(kar[0]["medya"].split(";")) == 4
             and len({(x["medya"], x["kapak"]) for x in vid}) == 1 and vid[0]["kapak"].endswith("cancer-and-leo-astroloveart-kapak.jpg"))
     kontrol("plan78: her satirda ayni AI cumlesi ve yz evet", all(AI in x["metin"] and x["yz_beyani"] == "evet" for x in r))
+    kontrol("plan78: YouTube etiketleri pano'da (CSV etiketler)", [x["pano"] for x in leo if x["platform"] == "youtube"][0].startswith("cancer and leo compatibility"))
     th = [x["metin"] for x in leo if x["platform"] == "threads"][0]
     kontrol("plan78: Threads metninde ilan linki, digerlerinde adres yok", th.endswith(_lid_url("CANCER_LEO"))
             and all("http" not in x["metin"] for x in leo if x["platform"] != "threads"))
