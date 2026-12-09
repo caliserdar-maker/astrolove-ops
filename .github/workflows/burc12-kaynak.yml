@@ -5,8 +5,10 @@ name: burc12-kaynak
 # ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008/CANCER_LIBRA_ana.png) ve YAZMA yalniz OFIS/BURC12_KAYNAK_<YYYYMMDD>/<kosu>_<deneme>/.
 # Tasarim dosyasi depoya, dala ya da artifact'e GIRMEZ (depo herkese acik). Etsy YOK, token YOK, kilit YOK.
 # Log'a yalniz burc, kapi, sayi ve Drive yolu basilir.
-# Cikti: tek_isaret/<BURC>.png (12), ana/CANCER_LIBRA_ana.<webp|png> (kayipsiz, < 10 MB), OLCUM.json, OLCUM.md.
-# Cikis: kapilardan biri DUR ise kosu FAIL (cikti ve OLCUM yine Drive'a yazilir).
+# Cikti: tek_isaret/<BURC>.png (yalniz 5 kapisi GECTI olan), tek_isaret_DUR/<BURC>.png (DUR; kullanilmaz),
+# ana/CANCER_LIBRA_ana.<webp|png> (kayipsiz, < 10 MB, yalniz GECTI), OLCUM.json, OLCUM.md.
+# Cikis: kapilardan biri DUR ise kosu FAIL; Drive klasor adi _DUR ekli olur (OLCUM yine yazilir).
+# Testler PR CI'inda da kosar (hat-o3-test.yml TESTLER).
 
 permissions:
   contents: read
@@ -31,12 +33,10 @@ jobs:
       - run: python -m pip install --quiet pillow==12.3.0 numpy==2.5.3 opencv-python-headless==5.0.0.93 scipy==1.18.1
       - name: Test (ag yok, sentetik veri; bilinen PASS + bilinen FAIL)
         run: python3 scripts/burc12/test_kaynak_kes.py
-      - name: rclone
+      - name: rclone (v1.76.0 + SHA256, scripts/rclone_kur.sh)
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
-          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb
-          sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          bash scripts/rclone_kur.sh
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -78,7 +78,8 @@ jobs:
       - name: Drive OFIS (yalniz OFIS/BURC12_KAYNAK_<tarih>/<kosu>_<deneme>/)
         run: |
           set -euo pipefail
-          D="gdrive:OFIS/BURC12_KAYNAK_$(TZ=Europe/Istanbul date +%Y%m%d)/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          EK=""; [ "$KES_RC" = "0" ] || EK="_DUR"
+          D="gdrive:OFIS/BURC12_KAYNAK_$(TZ=Europe/Istanbul date +%Y%m%d)/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}${EK}"
           rclone copy "$RUNNER_TEMP/out" "$D" -q
           echo "Drive: $D ($(rclone lsf "$D" -R --files-only | wc -l) dosya)"
           echo "Drive: $D" >> "$GITHUB_STEP_SUMMARY"
