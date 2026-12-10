@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
-"""Motor ref <-> halka_yama tabani bagi (10 Ara 2026, #120 incelemesi DUSUK-d; #121 incelemesi madde 1 ve 6). Ag KAPALI, git gerekmez.
+"""Motor ref <-> halka_yama tabani bagi (10 Ara 2026, #120 incelemesi DUSUK-d; #121 incelemesi madde 1, 6 ve 2. tur DUSUK-1..4). Ag KAPALI, git gerekmez.
 
 siparis-giris GPT_REF varsayilani degisir de halka_yama/TABAN_<sha>.sha256, bindir.sh ve bindir.sh'i cagiran islerin motor checkout'lari
 ayni commit'e cekilmezse, bindir.sh 'motor tabani ... degil' ile cikis 1 verir (MB siparisi / test durur). Bu test kaymayi push aninda yakalar:
   1) halka_yama altinda TEK TABAN_*.sha256 var ve adi TABAN_<GPT_REF[:8]>.sha256; bindir.sh ayni dosyayi ve kisa sha'yi kullanir.
-  2) .github/workflows altindaki HER is akisi YAML olarak okunur (tirnak, bosluk, cok satirli `with:` bicimi fark etmez): run adiminda
-     halka_yama/bindir.sh cagiran her isin motor_gpt checkout ref'i GPT_REF (siparis-giris'te "${{ env.GPT_REF }}").
-     Kapsam bugun: siparis-giris 1, siparis-yardimci 5, hat-o2-test 1, galeri-yeni-altin 2 checkout.
-  3) Sayim kapisi: her dosyada YAML'in buldugu motor_gpt checkout sayisi, metindeki `sparse-checkout: motor_gpt` sayisina esit
-     (ayristirici bir bicimi kacirirsa FAIL); siparis-yardimci'de tam 5.
-  4) bilinen FAIL (metin mutasyonlari, dosyalar degismez): GPT_REF tek karakter; ikinci TABAN dosyasi; siparis-yardimci bir checkout'u
-     tek tirnakla / cift boslukla / cok satirli with: ile baska ref'e (M12-M14); hat-o2 ve galeri checkout'u baska ref'e."""
+  2) .github/workflows altindaki HER is akisi YAML olarak okunur (tirnak, bosluk, cok satirli `with:` bicimi fark etmez). Bir is, run
+     metninde (yorumlar haric) `bindir.sh` gecen her bicimle (`cd halka_yama && bash ./bindir.sh`, `$H/bindir.sh` dahil) bindir
+     kullanicisi sayilir. Her bindir isinde: en az bir motor checkout'u olmali; motor checkout'larinin ve ayni `path`'e yazan diger her
+     checkout'un ref'i GPT_REF (siparis-giris'te "${{ env.GPT_REF }}"). Motor checkout = sparse-checkout ogelerinden biri motor_gpt
+     ya da altindaki bir yol (motor_gpt/, /motor_gpt, ./motor_gpt, motor_gpt/font ...).
+  3) GPT_REF ezilemez: hicbir is akisinda is ya da adim duzeyinde `env: GPT_REF` yok, run metninde GPT_REF atamasi ya da GPT_REF'i GITHUB_ENV'e
+     yazan satir yok; ust duzey env GPT_REF yalniz siparis-giris'te ve YAML'da da beklenen ifade.
+  4) Sayim kapisi: her dosyada YAML'in buldugu motor checkout sayisi, metinde degeri motor_gpt iceren `sparse-checkout:` sayisina esit
+     (ayristirici bir bicimi kacirirsa FAIL); siparis-yardimci'de tam 5. Dosya metninde (yorumlar haric) `bindir.sh` geciyor ama hicbir
+     isin run adiminda taninmiyorsa FAIL. Kapsam bugun: siparis-giris 1, siparis-yardimci 5, hat-o2-test 1, galeri-yeni-altin 2; listede
+     olmayan yeni bindir kullanicisi FAIL.
+  5) bilinen FAIL (metin mutasyonlari, dosyalar degismez): asagidaki MUT sozlugu (M12-M14 ve 2. tur mut 5, 7, 8, 10, 11 dahil).
+Bilinen sinir: GPT_REF repo degiskeni (vars.SIPARIS_GPT_REF) tanimlanirsa uretim onu kullanir; test yalniz varsayilani gorur."""
+import posixpath
 import re
 import socket
 import sys
@@ -44,9 +51,39 @@ def gpt_ref(giris):
     return m[0] if len(m) == 1 else None
 
 
+def yorum_sil(satir):
+    """Satirdaki # yorumunu atar (tirnak disinda, satir basinda ya da bosluktan sonra gelen #); YAML ve kabuk icin ayni kural."""
+    tek = cift = False
+    for i, c in enumerate(satir):
+        if c == "'" and not cift:
+            tek = not tek
+        elif c == '"' and not tek:
+            cift = not cift
+        elif c == "#" and not tek and not cift and (i == 0 or satir[i - 1] in " \t"):
+            return satir[:i]
+    return satir
+
+
+def yorumsuz(metin):
+    return "\n".join(yorum_sil(s) for s in metin.split("\n"))
+
+
 def metin_sayim(metin):
-    """Metindeki motor_gpt (tam, alt dizin degil) sparse-checkout sayisi; tirnak / bosluk / blok skaler bicimlerinden bagimsiz."""
-    return len(re.findall(r"sparse-checkout:[ \t]*(?:[|>][-+]?[ \t]*\n[ \t]+)?[\"']?motor_gpt[\"']?[ \t]*(?=[,}\n#])", metin))
+    """Metinde degeri motor_gpt iceren `sparse-checkout:` sayisi (satir ici, akis eslemi, | / > blok); YAML'dan bagimsiz sayim."""
+    satirlar = metin.split("\n"); n = 0
+    for i, ham in enumerate(satirlar):
+        s = yorum_sil(ham)
+        for m in re.finditer(r"sparse-checkout[\"']?[ \t]*:", s):
+            deger = re.split(r"[,}]", s[m.end():], maxsplit=1)[0].strip()
+            if re.fullmatch(r"[|>][-+0-9]*", deger):
+                girinti = len(ham) - len(ham.lstrip()); blok = []
+                for t in satirlar[i + 1:]:
+                    if t.strip() and len(t) - len(t.lstrip()) <= girinti:
+                        break
+                    blok.append(t)
+                deger = "\n".join(blok)
+            n += "motor_gpt" in deger
+    return n
 
 
 _YC = {}
@@ -58,18 +95,46 @@ def yukle(metin):
     return _YC[metin]
 
 
-def motor_checkoutlar(metin):
-    """YAML: [(is, ref, bindir_cagirir)] motor_gpt checkout'lari (sparse-checkout satirlarindan biri tam 'motor_gpt')."""
-    y = yukle(metin)
+def motor_mu(sparse):
+    """sparse-checkout degerinde motor_gpt ya da altindaki bir yol var mi (motor_gpt, motor_gpt/, /motor_gpt, ./motor_gpt/font ...)."""
+    ogeler = sparse if isinstance(sparse, list) else str(sparse or "").split()
+    for o in ogeler:
+        o = re.sub(r"^(\./|/)+", "", str(o).strip().strip("'\"[],"))
+        if re.match(r"motor_gpt(?:$|[/*])", o):
+            return True
+    return False
+
+
+def gpt_ref_atama(run):
+    """Kabukta GPT_REF atamasi (komut basinda ya da export ile) ya da GPT_REF gecen bir satirin GITHUB_ENV'e yazilmasi; echo metni sayilmaz."""
+    for s in yorumsuz(run).split("\n"):
+        if re.search(r"(?:^|[;&|(]|\bexport|\bdeclare|\breadonly|\blocal)[ \t]*(?:-[a-z]+[ \t]+)?GPT_REF=", s.strip()) \
+                or ("GPT_REF" in s and "GITHUB_ENV" in s):
+            return True
+    return False
+
+
+def bindir_cagirir(adim):
+    return "bindir.sh" in yorumsuz(str(adim.get("run") or ""))
+
+
+def isler(metin):
+    """YAML: [(is, is_tanimi, adimlar, checkout'lar [(ref, path, motor_mu)], bindir_cagirir)]."""
     out = []
-    for ad, j in (y.get("jobs") or {}).items():
-        adimlar = j.get("steps") or []
-        bd = any("halka_yama/bindir.sh" in str(s.get("run", "")) for s in adimlar)
+    for ad, j in (yukle(metin).get("jobs") or {}).items():
+        j = j or {}; adimlar = j.get("steps") or []
+        co = []
         for s in adimlar:
-            w = s.get("with") or {}
-            if str(s.get("uses", "")).startswith("actions/checkout") and "motor_gpt" in str(w.get("sparse-checkout", "")).split():
-                out.append((ad, str(w.get("ref", "")), bd))
+            if str(s.get("uses", "")).startswith("actions/checkout"):
+                w = s.get("with") or {}
+                co.append((str(w.get("ref") or ""), posixpath.normpath(str(w.get("path") or ".")), motor_mu(w.get("sparse-checkout"))))
+        out.append((ad, j, adimlar, co, any(bindir_cagirir(s) for s in adimlar)))
     return out
+
+
+def motor_checkoutlar(metin):
+    """YAML: [(is, ref, bindir_cagirir)] motor checkout'lari."""
+    return [(ad, r, bd) for ad, _, _, co, bd in isler(metin) for r, _, mt in co if mt]
 
 
 def bag(ref, metinler, tabanlar, bindir):
@@ -81,18 +146,35 @@ def bag(ref, metinler, tabanlar, bindir):
         b.append("bindir.sh taban satiri / hata metni")
     bd_dosya = {}
     for ad, m in metinler.items():
-        co = motor_checkoutlar(m); ms = metin_sayim(m)
-        if len(co) != ms:
-            b.append(f"{ad}: YAML {len(co)} motor checkout != metin {ms}")
-        for is_, r, bd in co:
+        izin = ("${{ env.GPT_REF }}", ref) if ad == "siparis-giris.yml" else (ref,)
+        y = yukle(m); js = isler(m); nm = len(motor_checkoutlar(m)); ms = metin_sayim(m)
+        if nm != ms:
+            b.append(f"{ad}: YAML {nm} motor checkout != metin {ms}")
+        ust = (y.get("env") or {}).get("GPT_REF")
+        if ad == "siparis-giris.yml" and ust != f"${{{{ vars.SIPARIS_GPT_REF || '{ref}' }}}}":
+            b.append(f"{ad}: ust duzey env GPT_REF YAML'da beklenen ifade degil ({str(ust)[:40]})")
+        if ad != "siparis-giris.yml" and ust is not None:
+            b.append(f"{ad}: ust duzey env GPT_REF (yalniz siparis-giris tanimlar)")
+        for is_, j, adimlar, co, bd in js:
+            if "GPT_REF" in (j.get("env") or {}) or any("GPT_REF" in (s.get("env") or {}) for s in adimlar):
+                b.append(f"{ad}/{is_}: is ya da adim duzeyinde env GPT_REF (ezme)")
+            if any(gpt_ref_atama(str(s.get("run") or "")) for s in adimlar):
+                b.append(f"{ad}/{is_}: run metninde GPT_REF atamasi / GITHUB_ENV yazimi (ezme)")
             if not bd:
                 continue
-            bd_dosya[ad] = bd_dosya.get(ad, 0) + 1
-            if r not in (ref, "${{ env.GPT_REF }}" if ad == "siparis-giris.yml" else ref):
-                b.append(f"{ad}/{is_}: ref {r[:12]} != GPT_REF")
-        if any("halka_yama/bindir.sh" in str(s.get("run", "")) for j in (yukle(m).get("jobs") or {}).values()
-               for s in (j.get("steps") or [])) and ad not in bd_dosya:
-            b.append(f"{ad}: bindir.sh cagriliyor ama motor_gpt checkout'u bulunamadi")
+            motor = [(r, p) for r, p, mt in co if mt]
+            if not motor:
+                b.append(f"{ad}/{is_}: bindir.sh cagriliyor ama motor checkout'u yok")
+            bd_dosya[ad] = bd_dosya.get(ad, 0) + len(motor)
+            for r, _ in motor:
+                if r not in izin:
+                    b.append(f"{ad}/{is_}: motor ref {r[:12] or '(varsayilan)'} != GPT_REF")
+            yollar = {p for _, p in motor}
+            for r, p, mt in co:
+                if not mt and p in yollar and r not in izin:
+                    b.append(f"{ad}/{is_}: motor path '{p}' baska ref {r[:12] or '(varsayilan)'} ile eziliyor")
+        if "bindir.sh" in yorumsuz(m) and not any(bd for *_, bd in js):
+            b.append(f"{ad}: metinde bindir.sh geciyor ama hicbir isin run adiminda taninmadi")
     for ad, n in BEKLENEN.items():
         if bd_dosya.get(ad, 0) != n:
             b.append(f"{ad}: bindir isi motor checkout {bd_dosya.get(ad, 0)} != {n}")
@@ -113,6 +195,21 @@ kontrol(f"bag tamam: TABAN_{(REF or 'YOK')[:8]}.sha256 tek, bindir.sh ayni, bind
 kontrol("siparis-yardimci metin sayimi tam 5", metin_sayim(METIN["siparis-yardimci.yml"]) == 5, metin_sayim(METIN["siparis-yardimci.yml"]))
 
 # 4) bilinen FAIL
+GIR = METIN["siparis-giris.yml"]; HO2 = METIN["hat-o2-test.yml"]
+GIR_IS = "  yeni:\n    needs: yonlendir\n"
+GIR_CO = '      - uses: actions/checkout@v4\n        with: { ref: "${{ env.GPT_REF }}"'
+HO2_CO = 'sparse-checkout: "motor_gpt", path: mg }\n'
+kontrol("mutasyon onkosulu: siparis-giris yeni isi + motor checkout satiri, hat-o2 motor checkout satiri birer kez",
+        (GIR.count(GIR_IS), GIR.count(GIR_CO), HO2.count(HO2_CO)) == (1, 1, 1), (GIR.count(GIR_IS), GIR.count(GIR_CO), HO2.count(HO2_CO)))
+
+
+def alti(sparse, cagri):
+    """siparis-yardimci'ye 6. is: BASKA ref'li motor checkout + bindir cagrisi (bicim degisir)."""
+    return YAR + ("  zz_alti:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/checkout@v4\n"
+                  f'        with: {{ ref: "{BASKA}", fetch-depth: 1, sparse-checkout: "{sparse}", path: mg }}\n'
+                  f"      - run: |\n          {cagri}\n")
+
+
 YAR = METIN["siparis-yardimci.yml"]; SAT = f'        with: {{ ref: "{REF}", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }}\n'
 kontrol("mutasyon onkosulu: siparis-yardimci checkout satiri beklenen bicimde (5)", YAR.count(SAT) == 5, YAR.count(SAT))
 MUT = {
@@ -128,6 +225,23 @@ MUT = {
     "sayim kapisi: yeni is akisinda YAML'in tanimadigi checkout bicimi (metin sayar, YAML saymaz)": ({"zz-yeni.yml": (
         "name: zz\non: {push: {}}\njobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: ./.github/yerel-checkout\n"
         f'        with: {{ ref: "{BASKA}", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }}\n')}, None),
+    # 2. tur (#121 incelemesi DUSUK-1..4; 497a11fc'deki test bunlarin hepsini PASS geciriyordu)
+    "mut 5: siparis-giris yeni isinde is duzeyi env GPT_REF ezmesi": ({"siparis-giris.yml": GIR.replace(GIR_IS, GIR_IS + f'    env: {{GPT_REF: "{BASKA}"}}\n', 1)}, None),
+    "mut 5b: siparis-giris motor checkout adiminda adim duzeyi env GPT_REF": ({"siparis-giris.yml": GIR.replace(
+        GIR_CO, f'      - uses: actions/checkout@v4\n        env: {{GPT_REF: "{BASKA}"}}\n        with: {{ ref: "${{{{ env.GPT_REF }}}}"', 1)}, None),
+    "mut 5c: siparis-giris yeni isinde GITHUB_ENV'e GPT_REF yazan adim": ({"siparis-giris.yml": GIR.replace(
+        GIR_CO, f'      - run: echo "GPT_REF={BASKA}" >> "$GITHUB_ENV"\n' + GIR_CO, 1)}, None),
+    "mut 7: siparis-yardimci 6. is, sparse-checkout motor_gpt/ + baska ref + bindir": ({"siparis-yardimci.yml": alti(
+        "motor_gpt/", "bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt")}, None),
+    "mut 8: siparis-yardimci 6. is, cd halka_yama && bash ./bindir.sh + baska ref": ({"siparis-yardimci.yml": alti(
+        "motor_gpt", "cd scripts/siparis_onizle/halka_yama && bash ./bindir.sh ../../../mg/motor_gpt")}, None),
+    "mut 10: hat-o2 motor checkout'tan sonra ayni path: mg'yi baska ref ile ezen sparse'siz checkout": ({"hat-o2-test.yml": HO2.replace(
+        HO2_CO, HO2_CO + f'      - uses: actions/checkout@v4\n        with: {{ ref: "{BASKA}", fetch-depth: 1, path: mg }}\n', 1)}, None),
+    "mut 11: siparis-yardimci 6. is, H=...halka_yama; bash $H/bindir.sh + baska ref": ({"siparis-yardimci.yml": alti(
+        "motor_gpt", 'H=scripts/siparis_onizle/halka_yama; bash "$H/bindir.sh" mg/motor_gpt')}, None),
+    "dosya duzeyi: bindir.sh yalniz run disinda (eylem girdisi) gecen yeni is akisi": ({"zz-girdi.yml": (
+        "name: zz\non: {push: {}}\njobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: ./.github/yerel-eylem\n"
+        "        with: { komut: \"bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt\" }\n")}, None),
 }
 for ad, (deg, tb) in MUT.items():
     mm = dict(METIN, **deg)
@@ -135,5 +249,10 @@ for ad, (deg, tb) in MUT.items():
     r = gpt_ref(mm["siparis-giris.yml"]) or "YOK"
     bb = bag(r, mm, tb if tb is not None else tabanlar, bindir)
     kontrol(f"bilinen FAIL: {ad} -> bag FAIL ({bb[0][:70] if bb else 'bulgu yok'})", degisti and bool(bb), bb)
+# bilinen PASS: bindir.sh yalniz YAML / kabuk yorumunda gecen yeni dosya kullanici sayilmaz (yorum ayiklama yanlis FAIL vermez)
+YORUM = ("name: zz\non: {push: {}}\njobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      # bindir.sh burada cagrilmaz\n"
+         "      - run: |\n          echo tamam   # bindir.sh ile ilgisi yok\n")
+bp = bag(REF, dict(METIN, **{"zz-yorum.yml": YORUM}), tabanlar, bindir)
+kontrol("bilinen PASS: bindir.sh yalniz yorumda gecen yeni is akisi bag'i bozmaz", not bp, bp)
 print("taban ref bagi testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)
