@@ -16,7 +16,12 @@ Modlar:
   --yaz pilot|parti5|parti20|hepsi
                      ETSY'YE YAZAR. Ortamda CAMSTD_YAZ_ONAY=<mod> yoksa HICBIR istek gitmeden durur. pilot = CAM-CANCER_LIBRA +
                      STD-CANCER_LIBRA; parti5/parti20/hepsi iki pilot tamamlanmadan ve pilot onayi CAMSTD_ONAYLI_TAMAM=
-                     "CAM-CANCER_LIBRA,STD-CANCER_LIBRA" (Merkez pilotu gordu) olmadan calismaz; partiler ARASI onay yok, her
+                     "CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>" (DURUM'daki pilot listing_id'leri; Merkez pilotu gordu)
+                     olmadan calismaz; pilot girdisinin (metin CSV, 2 aciklama, KARAR, GORSEL_LISTE) sha256'si ve yazim yuku ozeti
+                     (yuk_ozet: baslik / aciklama / etiket disi govde, envanter, kutular, nitelikler, urun sabitleri) ilk pilot yaziminda
+                     DURUM pilot_girdi'ye yazilir, parti girdisi / yuku bundan farkliysa DUR-ON; parti oncesi iki pilot Etsy'de okunur
+                     (draft + baslik + kategori + kargo / bolum / iade / ortak / fiyat / envanter magaza kaydiyla ayni, yoksa DUR);
+                     partiler ARASI onay yok, her
                      parti ilk kapi FAIL'inde kendiliginden DUR. DURUM'da kaydi olmayan ayni baslikli taslak: DUR. Gorsel
                      atlama ve geri okuma DURUM gorsel kaydina (sha + listing_image_id) ve boyuta bakar. Sira: CAM-CANCER_LIBRA, STD-CANCER_LIBRA, sonra cift
                      alfabetik CAM-x, STD-x. Ilan basina: olustur (tek POST) -> envanter (SKU/fiyat/stok/hazirlik) -> gorseller sirali
@@ -25,7 +30,8 @@ Modlar:
                      okunur; "active" -> aninda inactive + DUR (cikis 2). Ilk FAIL'de DUR (CLAUDE.md Etsy toplu yazim 3).
   --profil-olustur   CAMSTD_YAZ_ONAY=profil-olustur ister. Yalniz hazirlik tanimi (made_to_order cam 4-6, standee 5-7), bolum
                      ("Zodiac Glass Awards", "Zodiac Acrylic Standees") ve kargo profili ("Cam odul US", "Standee US"; yalniz ABD,
-                     9,90 / 4,90 $) olusturur; ada gore idempotent; ilan yazmaz.
+                     9,90 / 4,90 $) olusturur; ada gore idempotent; ilan yazmaz. POST tek gonderim (5xx'te yeniden gonderilmez; GET ile
+                     bakilir: tam 1 kayit -> o, yoksa DUR); ayni ad / tanimla birden fazla kayit -> DUR (sessiz secim yok).
 Girdi: --metin ILAN_METIN_156.csv, --aciklama-cam ACIKLAMA_CAM.txt, --aciklama-standee ACIKLAMA_STANDEE.txt, --gorsel-liste
        GORSEL_LISTE.csv (sku,sira,tur,yol,sha256,alt_metin; tur gorsel|video; yol --gorsel-kok'e gore ya da mutlak), --karar
        KARAR_CAMSTD.json (Merkez kararlari; sema KARAR_SEMA), --out OUT. Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID,
@@ -78,9 +84,12 @@ PILOT = PILOTLAR[0]
 MODLAR = {"pilot": 2, "parti5": 5, "parti20": 20, "hepsi": None}
 ONAY = "CAMSTD_YAZ_ONAY"
 PARTI_ONAY = "CAMSTD_ONAYLI_TAMAM"           # Merkez 10 Ara: YALNIZ pilot onayi (Merkez iki pilotu gorup onaylar); partiler ARASI onay yok
-PILOT_ONAY_DEGER = ",".join(PILOTLAR)        # parti modlari CAMSTD_ONAYLI_TAMAM=<bu deger> ister; parti basina degismez
+# Pilot onayi pilot ilanlarin listing_id'lerine bagli (Merkez 10 Ara): CAMSTD_ONAYLI_TAMAM = "CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>"
+# (pilot_onay_deger(DURUM)); parti basina degismez. Pilot yeniden olusursa (yeni lid) eski onay gecmez.
 ISTEK_PAY = 10                               # geri okuma: gorsel/video hazir olana dek en cok 5 ek tur x 2 GET (yaz_ilan geri okuma)
-HAZIRLIK_BIRIM = "days"                      # hazirlik tanimi birimi (createShopReadinessStateDefinition processing_time_unit)
+HAZIRLIK_BIRIM = "days"                      # hazirlik tanimi OLUSTURMA birimi (createShopReadinessStateDefinition processing_time_unit; Etsy enum
+#                                              days / weeks, ornament_taslak.py:222-223). Okuma yaniti birim DONDURMEZ (kuru 48499949432, 10 Ara):
+HAZIRLIK_GUN = ("min_processing_days", "max_processing_days")   # tanim yanitindaki olculen gun alanlari; eslesme bunlarla (ornament_taslak.py:218)
 ORTAK_GORSEL = {}                            # {dosya adi: sha256}: cift adi tasimayan ortak kart. Merkez 10 Ara: yalniz 78 ciftin HEPSINDE sha
                                              # ayni olan gorsel (kuru kosu olcer, "olcum.ortak_gorsel"); sha uymazsa FAIL. 10 Ara olcumu: yok (bos)
 GERI_OKUMA_GET = 6                           # geri okuma tek tur GET sayisi (gorsel + video + ilan + envanter + kutular + nitelik); kuru olcer
@@ -287,13 +296,16 @@ def cift_yolda(cift, p):
 
 
 def hazirlik_eslesir(x, U):
-    """made_to_order + gun araligi ayni + birim 'days'. Birim alani yoksa None (okunamadi: DUR, yeni tanim acilmaz)."""
+    """made_to_order + olculen gun araligi (min/max_processing_days, tamsayi) ayni. Gun alanlari yok / tamsayi degil -> None (okunamadi:
+    DUR, yeni tanim acilmaz). Yanitta birim alani varsa (olculmedi) 'days' olmali, degilse eslesmez."""
     if x.get("readiness_state") != "made_to_order":
         return False
-    if (x.get("min_processing_time", x.get("min_processing_days")), x.get("max_processing_time", x.get("max_processing_days"))) != U["hazirlik"]:
+    a, b = (x.get(k) for k in HAZIRLIK_GUN)
+    if type(a) is not int or type(b) is not int:
+        return None
+    if "processing_time_unit" in x and x["processing_time_unit"] != HAZIRLIK_BIRIM:
         return False
-    birim = x.get("processing_time_unit")
-    return None if birim is None else birim == HAZIRLIK_BIRIM
+    return (a, b) == tuple(U["hazirlik"])
 
 
 def gorsel_kontrol(ilan, satirlar, kok):
@@ -405,7 +417,10 @@ class SaltOkur(Etsy):
         raise SystemExit(f"YASAK (kuru, salt okuma): dosya {path}")
 
     def kota(self, esik=KOTA_MIN):
-        if self.remaining is not None and str(self.remaining).isdigit() and int(self.remaining) < esik:
+        """Kota kapisi: x-remaining-today okunamadiysa (yok / sayi degil) kapi KAPALI (inceleme 10 Ara M23)."""
+        if not str(self.remaining if self.remaining is not None else "").isdigit():
+            raise SystemExit(f"DUR: kota basligi (x-remaining-today) okunamadi: {self.remaining!r}")
+        if int(self.remaining) < esik:
             raise SystemExit(f"DUR: kota {self.remaining} < {esik}")
 
 
@@ -466,6 +481,7 @@ class ProfilIzin(SaltOkur):
             if m != "POST" or not any(re.match(p, path) for p in ok):
                 raise SystemExit(f"YASAK (profil-olustur): {method} {path}")
             metin_yasak_kapisi(m, path, html_coz(kw.get("data")), mod="ENGEL")
+            kw["tek"] = True                        # 5xx'te yeniden GONDERILMEZ (cift tanim / profil / bolum); cagiran GET ile bakar
         r = Etsy._call(self, method, path, **kw)
         self.kota()
         return r
@@ -483,25 +499,35 @@ def profil_hedef(sp):
                    para(d.get("secondary_cost"))) for d in sp.get("shipping_profile_destinations") or [])
 
 
-def baslik_haritasi(api, shop):
-    """draft + inactive + active ilan basliklari -> {baslik: [(listing_id, state)]} (html varliklari cozulur). Kesik okuma -> DUR."""
+def durum_ilanlari(api, shop, st):
+    """Bir state'teki TUM ilanlar (100'luk sayfalar, count'a kadar). Kesik okuma / count yok / 3000 ustu -> DUR. -> (liste, sayfa)."""
+    off, L, say, sayfa = 0, [], None, 0
+    while True:
+        r_ = api.get(f"/shops/{shop}/listings", params={"state": st, "limit": 100, "offset": off}) or {}
+        sayfa += 1
+        say = r_.get("count", say)
+        if isinstance(say, int) and say > 3000:      # sinir count'a bakar (eski off > 3000 kontrolu 3001-3100'u okuyordu)
+            raise SystemExit(f"DUR: {st} ilan sayisi {say}: 3000 ustu (okuma siniri)")
+        sonuc = r_.get("results") or []
+        L += sonuc
+        off += 100
+        if not sonuc or say is None or off >= say:
+            break
+    if say is None or len(L) != say:
+        raise SystemExit(f"DUR: {st} ilan basliklari kesik okundu {len(L)} / {say}")
+    return L, sayfa
+
+
+def baslik_haritasi(api, shop, sayilar=None):
+    """draft + inactive + active ilan basliklari -> {baslik: [(listing_id, state)]} (html varliklari cozulur). Kesik okuma -> DUR.
+    sayilar (dict) verilirse state basina ilan sayisi yazilir (ayni baslik taramasinin sayfa plani icin)."""
     H = {}
     for st in ("draft", "inactive", "active"):
-        off, n, say = 0, 0, None
-        while True:
-            r_ = api.get(f"/shops/{shop}/listings", params={"state": st, "limit": 100, "offset": off}) or {}
-            say = r_.get("count", say)
-            sonuc = r_.get("results") or []
-            for x in sonuc:
-                H.setdefault(html.unescape(x.get("title") or ""), []).append((x.get("listing_id"), x.get("state") or st))
-            n += len(sonuc)
-            off += 100
-            if not sonuc or say is None or off >= say:
-                break
-            if off > 3000:
-                raise SystemExit(f"DUR: {st} ilan sayisi 3000 ustu (okuma siniri)")
-        if say is not None and n != say:
-            raise SystemExit(f"DUR: {st} ilan basliklari kesik okundu {n} / {say}")
+        L, _ = durum_ilanlari(api, shop, st)
+        for x in L:
+            H.setdefault(html.unescape(x.get("title") or ""), []).append((x.get("listing_id"), x.get("state") or st))
+        if sayilar is not None:
+            sayilar[st] = len(L)
     return H
 
 
@@ -521,13 +547,13 @@ def magaza_oku(api, shop, K):
         pro = [p for p in M["profiller"] if (p.get("title") or "").strip() == U["profil"]]
         haz = [x for x in M["hazirlik"] if hazirlik_eslesir(x, U) is True]
         if any(hazirlik_eslesir(x, U) is None for x in M["hazirlik"]):
-            M["kayit_hata"].append(f"{u}: hazirlik tanimi {U['hazirlik']} birimi (processing_time_unit) okunamadi")
-        for ad, L in (("bolum", bol), ("profil", pro)):
+            M["kayit_hata"].append(f"{u}: hazirlik tanimi gun araligi ({'/'.join(HAZIRLIK_GUN)}) okunamadi")
+        for ad, L in (("bolum", bol), ("profil", pro), ("hazirlik tanimi", haz)):
             if len(L) > 1:
-                M["kayit_hata"].append(f"{u}: ayni adla {len(L)} {ad}")
+                M["kayit_hata"].append(f"{u}: ayni adla / tanimla {len(L)} {ad}")
         k = dict(bolum=bol[0]["shop_section_id"] if len(bol) == 1 else None,
                  profil=pro[0]["shipping_profile_id"] if len(pro) == 1 else None,
-                 hazirlik=haz[0]["readiness_state_id"] if haz else None)
+                 hazirlik=haz[0]["readiness_state_id"] if len(haz) == 1 else None)
         if k["profil"]:
             sp = api.get(f"/shops/{shop}/shipping-profiles/{k['profil']}") or {}
             hed = profil_hedef(sp)
@@ -547,7 +573,8 @@ def magaza_oku(api, shop, K):
     iade = [x for x in M["iade"] if x.get("return_policy_id") == IADE_ID]
     if not (iade and iade[0].get("accepts_returns") is False and iade[0].get("accepts_exchanges") is False):
         M["kayit_hata"].append(f"iade politikasi {IADE_ID} yok ya da iade/degisim kabul ediyor")
-    M["basliklar"] = baslik_haritasi(api, shop)
+    M["sayilar"] = {}
+    M["basliklar"] = baslik_haritasi(api, shop, M["sayilar"])
     return M
 
 
@@ -666,9 +693,8 @@ def yaz_ilan(api, shop, out, ilan, M, K, G, gkok, D):
         H = M["basliklar"]
         if taze:
             H = M["basliklar"] = baslik_haritasi(api, shop)
-        else:
-            r_ = api.get(f"/shops/{shop}/listings", params={"state": "draft", "limit": 100, "offset": 0}) or {}
-            for x in r_.get("results") or []:
+        else:                                    # TUM taslaklar (100 siniri yok): sayfa sayisi kota planinda (taslak_sayfa_ek)
+            for x in durum_ilanlari(api, shop, "draft")[0]:
                 e = (x.get("listing_id"), x.get("state") or "draft")
                 if e not in H.setdefault(html.unescape(x.get("title") or ""), []):
                     H[html.unescape(x.get("title") or "")].append(e)
@@ -851,8 +877,9 @@ def olcum(api, shop, M, G, ilanlar):
     hz = M["hazirlik"]
     alan = sorted({a for x in hz for a in x})
     deg = sorted({str(x.get("processing_time_unit")) for x in hz if "processing_time_unit" in x})
-    O["hazirlik_birim"] = dict(kodda=dict(alan="processing_time_unit", deger=HAZIRLIK_BIRIM), olculen=dict(tanim=len(hz), alanlar=alan, degerler=deg),
-                               uyum=None if not hz else (all("processing_time_unit" in x for x in hz) and HAZIRLIK_BIRIM in deg))
+    O["hazirlik_birim"] = dict(kodda=dict(alanlar=list(HAZIRLIK_GUN), olusturma_birim=HAZIRLIK_BIRIM), olculen=dict(tanim=len(hz), alanlar=alan, degerler=deg),
+                               uyum=None if not hz else all(type(x.get(a_)) is int for x in hz for a_ in HAZIRLIK_GUN)
+                               and all(x.get("processing_time_unit", HAZIRLIK_BIRIM) == HAZIRLIK_BIRIM for x in hz))
     aday = sorted((lid_, st) for v in M["basliklar"].values() for lid_, st in v if st == "active" and lid_)
     if aday:
         lid = aday[0][0]
@@ -895,6 +922,102 @@ def secim(mod, ilanlar, D):
     return kal if n is None else kal[:n]
 
 
+def pilot_onay_deger(D):
+    """DURUM'daki iki pilotun listing_id'leriyle beklenen pilot onay degeri; pilot tamam degil / lid tamsayi degil -> None."""
+    tamam, I = set(D.get("tamam") or []), D.get("ilanlar") or {}
+    p = []
+    for sku in PILOTLAR:
+        lid = (I.get(sku) or {}).get("listing_id")
+        if sku not in tamam or type(lid) is not int or lid <= 0:
+            return None
+        p.append(f"{sku}:{lid}")
+    return ",".join(p)
+
+
+def pilot_kontrol(api, D, K, ilanlar, M):
+    """Parti oncesi: iki pilot ilan Etsy'de okunur; draft + baslik (girdi metni) + kategori (karar) ayni olmali; kargo profili, bolum,
+    iade, uretim ortagi, fiyat (ilan) ve envanterde fiyat / stok / hazirlik bugunku magaza kaydiyla (M["kayit"]) ayni olmali (inceleme
+    10 Ara 2. tur ORTA-B), yoksa DUR (yazma yok). Bu GET'ler kota kapisindan ONCE gelir. -> okunan GET sayisi."""
+    n, bas = 0, {x["sku"]: x["baslik"] for x in ilanlar}
+    for sku in PILOTLAR:
+        lid = ((D.get("ilanlar") or {}).get(sku) or {}).get("listing_id")
+        L = api.get(f"/listings/{lid}", ok404=True)
+        n += 1
+        u = "cam" if sku.startswith("CAM-") else "standee"
+        if not L:
+            raise SystemExit(f"DUR: pilot {sku} {lid} Etsy'de yok (silinmis?); parti baslamadi")
+        if L.get("state") != "draft":
+            raise SystemExit(f"DUR: pilot {sku} {lid} state {L.get('state')} (draft degil); parti baslamadi")
+        if html.unescape(L.get("title") or "") != bas.get(sku):
+            raise SystemExit(f"DUR: pilot {sku} {lid} basligi girdi metninden farkli; parti baslamadi")
+        if L.get("taxonomy_id") != (K.get(u) or {}).get("taxonomy_id"):
+            raise SystemExit(f"DUR: pilot {sku} {lid} kategori {L.get('taxonomy_id')} karar ile farkli; parti baslamadi")
+        k, U = (M.get("kayit") or {}).get(u) or {}, URUN[u]
+        ort = sorted(p_.get("production_partner_id") for p_ in L.get("production_partners") or [])
+        ilan_k = dict(profil=L.get("shipping_profile_id"), bolum=L.get("shop_section_id"), iade=L.get("return_policy_id"), ortak=ort,
+                      fiyat=para(L.get("price")))
+        bek_k = dict(profil=k.get("profil"), bolum=k.get("bolum"), iade=IADE_ID, ortak=[k.get("ortak")], fiyat=U["fiyat"])
+        if None in (k.get("profil"), k.get("bolum"), k.get("hazirlik"), k.get("ortak")) or ilan_k != bek_k:
+            fark = sorted(a for a in bek_k if ilan_k[a] != bek_k[a]) or ["magaza kaydi eksik"]
+            raise SystemExit(f"DUR: pilot {sku} {lid} magaza kaydindan farkli {fark}; parti baslamadi")
+        inv = api.get(f"/listings/{lid}/inventory") or {}
+        n += 1
+        pr = inv.get("products") or []
+        o = ((pr[0].get("offerings") or [{}])[0]) if pr else {}
+        if not (len(pr) == 1 and pr[0].get("sku") == sku and para(o.get("price")) == U["fiyat"] and o.get("quantity") == STOK
+                and o.get("readiness_state_id") == k.get("hazirlik")):
+            raise SystemExit(f"DUR: pilot {sku} {lid} envanter (sku / fiyat / stok / hazirlik) magaza kaydindan farkli; parti baslamadi")
+    return n
+
+
+PILOT_GIRDI = ("metin", "aciklama_cam", "aciklama_standee", "karar", "gorsel_liste")   # inceleme 10 Ara ORTA-1
+PILOT_ANAHTAR = PILOT_GIRDI + ("yuk",)       # + yazim yuku ozeti (inceleme 10 Ara 2. tur ORTA-B)
+
+
+def yuk_ozet(ilanlar, K):
+    """Yazim yukunun kod sabitlerine bagli kismi (inceleme 10 Ara 2. tur ORTA-B): 156 ilanin olusturma govdesi (baslik / aciklama /
+    etiket HARIC: onlar metin sha'sinda), envanter, 3 kutu, nitelikler, urun sabitleri (fiyat, profil / bolum adi, hazirlik gunu,
+    malzeme), kargo. Magaza kimlikleri yer tutucu (pilot_kontrol pilot ilani magaza kaydiyla ayrica karsilastirir). -> sha256 hex."""
+    Y = {}
+    for x in sorted(ilanlar, key=lambda i: i["sku"]):
+        g = {a: v for a, v in govde_olustur(x, None, K).items() if a not in ("title", "description", "tags")}
+        Y[x["sku"]] = dict(olustur=g, envanter=govde_envanter(x, None), kutular=sorular(x), nitelik=nitelik_govde(K, x["urun"]))
+    Y["_urun"], Y["_kargo"], Y["_sabit"] = URUN, KARGO, [WHO, WHEN, TUR, STOK, IADE_ID]
+    return hashlib.sha256(json.dumps(Y, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
+
+
+def girdi_sha(girdi):
+    """Pilotun gordugu girdinin sha256'si (metin CSV, iki aciklama, KARAR, GORSEL_LISTE; gorsel dosyalari GORSEL_LISTE sha'siyla bagli)."""
+    return {k: sha256(girdi[k]) if girdi.get(k) and Path(girdi[k]).is_file() else None for k in PILOT_GIRDI}
+
+
+def pilot_girdi_kapi(mod, D, S, sec):
+    """Pilot: ilk pilot yaziminda girdi sha'lari DURUM'a yazilir; pilot sirasinda girdi degisirse DUR. Parti: DURUM'daki pilot girdisi
+    ile bugunku girdi birebir ayni olmali (pilot onayi o girdiye verildi); fark / kayit yok -> DUR. -> None (hata SystemExit)."""
+    if not sec:
+        return
+    P = D.get("pilot_girdi")
+    if any(v is None for v in S.values()):
+        raise SystemExit(f"DUR-ON: girdi sha okunamadi {[k for k, v in S.items() if v is None]}; hicbir istek gonderilmedi")
+    if mod == "pilot":
+        if P is None:
+            if set(PILOTLAR) & set(D.get("tamam") or []):
+                raise SystemExit("DUR-ON: pilot tamam ama DURUM'da pilot girdisi yok; hicbir istek gonderilmedi (elle kontrol)")
+            D["pilot_girdi"] = dict(S)
+        elif P != S:
+            raise SystemExit(f"DUR-ON: pilot sirasinda girdi degisti {sorted(k for k in S if P.get(k) != S[k])}; hicbir istek gonderilmedi")
+        return
+    if not isinstance(P, dict) or P != S:
+        fark = sorted(k for k in S if not isinstance(P, dict) or P.get(k) != S[k])
+        raise SystemExit(f"DUR-ON: {mod}: girdi pilot onayindaki girdiden farkli {fark} (yeni pilot + onay gerekir); hicbir istek gonderilmedi")
+
+
+def taslak_sayfa_ek(taslak, n_sec):
+    """Ayni baslik taramasi TUM taslaklari okur: ilan basina ek sayfa GET'i (ISTEK_SABIT 1 sayfa sayar). Ust sinir: mevcut taslak +
+    bu kosuda acilacak her ilan."""
+    return max(0, -(-(taslak + n_sec) // 100) - 1)
+
+
 def yaz_hazirla(girdi, out, mod):
     """--yaz ag oncesi (token yenilemeden ONCE): girdi yapisi, Merkez karari, gorsel listesi, DURUM, secim, parti onayi, her secili
     ilanin metin + gorsel kapisi, ilan basi istek plani (+ geri okuma payi). -> (ilanlar, K, G, D, sec, plan); hata -> SystemExit."""
@@ -911,8 +1034,15 @@ def yaz_hazirla(girdi, out, mod):
     durum_f = out / "DURUM.json"
     D = json.load(open(durum_f)) if durum_f.exists() else {}
     sec = secim(mod, ilanlar, D)
-    if mod != "pilot" and sec and os.environ.get(PARTI_ONAY, "") != PILOT_ONAY_DEGER:   # yalniz pilot onayi; parti basina onay yok
-        raise SystemExit(f"DUR-ON: {mod} icin pilot onayi {PARTI_ONAY}={PILOT_ONAY_DEGER} yok (Merkez iki pilotu gorup onaylar); hicbir istek gonderilmedi")
+    if mod != "pilot" and sec:                      # yalniz pilot onayi (pilot listing_id'lerine bagli); parti basina onay yok
+        bek = pilot_onay_deger(D)
+        if bek is None:
+            raise SystemExit(f"DUR-ON: {mod}: DURUM'da pilot listing_id'leri yok / gecersiz; pilot onayi kurulamaz; hicbir istek gonderilmedi")
+        if os.environ.get(PARTI_ONAY, "") != bek:
+            raise SystemExit(f"DUR-ON: {mod} icin pilot onayi {PARTI_ONAY}={bek} yok (Merkez iki pilotu gorup onaylar); hicbir istek gonderilmedi")
+    S = girdi_sha(girdi)
+    S["yuk"] = yuk_ozet(ilanlar, K)
+    pilot_girdi_kapi(mod, D, S, sec)
     plan = []
     for il in sec:                                  # tum secim kapilardan gecmeden tek istek yok
         h = metin_kontrol(il)
@@ -942,9 +1072,13 @@ def yaz_calistir(api, shop, girdi, out, mod, sure_dk=60, hazir=None):
     M = magaza_oku(api, shop, K)
     if M["kayit_hata"]:
         raise SystemExit(f"DUR: magaza kaydi {M['kayit_hata'][:5]}")
+    if mod != "pilot":
+        pilot_kontrol(api, D, K, ilanlar, M)       # parti oncesi pilotlarin state'i (kota kapisindan once; kalan bundan sonra okunur)
+    ek = taslak_sayfa_ek((M.get("sayilar") or {}).get("draft", 0), len(sec))
+    plan = [n + ek for n in plan]
     rem = int(api.remaining) if str(api.remaining or "").isdigit() else 0
     gerek = sum(plan) + KOTA_MIN
-    log(f"::warning::KOTA kalan {rem}, gerek {gerek} ({len(sec)} ilan, ilan basi {plan[0]}.. (geri okuma payi {ISTEK_PAY} dahil) + {KOTA_MIN})")
+    log(f"::warning::KOTA kalan {rem}, gerek {gerek} ({len(sec)} ilan, ilan basi {plan[0]}.. (geri okuma payi {ISTEK_PAY} + taslak sayfa {ek} dahil) + {KOTA_MIN})")
     if rem < gerek:
         n_, oneri = kota_oneri(rem, plan)
         raise SystemExit(f"DUR: KOTA YETMEZ kalan {rem} < gerek {gerek}; baslanmadi. Bu kotayla {n_} ilan sigar; oneri: {oneri}")
@@ -978,40 +1112,64 @@ def profil_olustur(api, shop, out, K):
     if eksik:
         raise SystemExit(f"DUR-ON: kargo karari eksik {eksik}")
     R = {"olaylar": []}
-    for u, U in URUN.items():
+
+    def haz_oku(U):
         haz, _ = OKU.liste(api, f"/shops/{shop}/readiness-state-definitions")
         if any(hazirlik_eslesir(x, U) is None for x in haz):
-            raise SystemExit(f"DUR: {u} hazirlik tanimi {U['hazirlik']} birimi okunamadi; yeni tanim acilmadi (cift tanim riski)")
-        var = [x for x in haz if hazirlik_eslesir(x, U) is True]
-        if var:
-            R["olaylar"].append(f"{u} hazirlik var {var[0]['readiness_state_id']}")
-        else:
-            x = api.post(f"/shops/{shop}/readiness-state-definitions", {"readiness_state": "made_to_order", "min_processing_time": U["hazirlik"][0],
-                                                                        "max_processing_time": U["hazirlik"][1], "processing_time_unit": HAZIRLIK_BIRIM}) or {}
-            R["olaylar"].append(f"{u} hazirlik olusturuldu {x.get('readiness_state_id')}")
+            raise SystemExit(f"DUR: hazirlik tanimi {U['hazirlik']} gun araligi okunamadi; yeni tanim acilmadi (cift tanim riski)")
+        return [x for x in haz if hazirlik_eslesir(x, U) is True]
+
+    def bol_oku(U):
         secs, _ = OKU.liste(api, f"/shops/{shop}/sections")
-        var = [x for x in secs if (x.get("title") or "").strip().lower() == U["bolum"].lower()]
-        if len(var) > 1:
-            raise SystemExit(f"DUR: ayni adla {len(var)} bolum {U['bolum']}")
-        if var:
-            R["olaylar"].append(f"{u} bolum var {var[0]['shop_section_id']}")
-        else:
-            if len(secs) >= 20:
-                raise SystemExit("DUR: bolum sayisi 20")
-            x = api.post(f"/shops/{shop}/sections", {"title": U["bolum"]}) or {}
-            R["olaylar"].append(f"{u} bolum olusturuldu {x.get('shop_section_id')}")
+        return [x for x in secs if (x.get("title") or "").strip().lower() == U["bolum"].lower()], len(secs)
+
+    def pro_oku(U):
         sps, _ = OKU.liste(api, f"/shops/{shop}/shipping-profiles")
-        var = [x for x in sps if (x.get("title") or "").strip() == U["profil"]]
+        return [x for x in sps if (x.get("title") or "").strip() == U["profil"]]
+
+    def tek(var, ad, alan):
         if len(var) > 1:
-            raise SystemExit(f"DUR: ayni adla {len(var)} kargo profili {U['profil']}")
-        if var:
-            pid = var[0]["shipping_profile_id"]; R["olaylar"].append(f"{u} profil var {pid}")
+            raise SystemExit(f"DUR: ayni adla / tanimla {len(var)} {ad}; secim yapilmadi (elle kontrol)")
+        return var[0][alan] if var else None
+
+    def olustur(ad, alan, yol, govde, oku):
+        """POST TEK gonderim (ProfilIzin tek=True). Hata (5xx dahil) -> yeniden GONDERMEZ; GET ile bakar: tam 1 kayit -> o; yoksa DUR."""
+        try:
+            x = api.post(yol, govde) or {}
+        except SystemExit as e:
+            var = oku()
+            if len(var) == 1:
+                R["olaylar"].append(f"{ad} POST hatasi ({str(e)[:80]}); GET ile bulundu {var[0][alan]}")
+                return var[0][alan]
+            raise SystemExit(f"DUR: {ad} POST hatasi ({str(e)[:120]}); GET ile {len(var)} kayit; yeniden gonderilmedi")
+        if not x.get(alan):
+            raise SystemExit(f"DUR: {ad} olusmadi {str(x)[:200]}")
+        return x[alan]
+
+    for u, U in URUN.items():
+        hid = tek(haz_oku(U), f"{u} hazirlik tanimi", "readiness_state_id")
+        if hid:
+            R["olaylar"].append(f"{u} hazirlik var {hid}")
         else:
-            kg = K[u]["kargo"]
-            x = api.post(f"/shops/{shop}/shipping-profiles", profil_govde(u, kg)) or {}
-            pid = x.get("shipping_profile_id")
-            if not pid:
-                raise SystemExit(f"DUR: {u} profil olusmadi {str(x)[:200]}")
+            hid = olustur(f"{u} hazirlik", "readiness_state_id", f"/shops/{shop}/readiness-state-definitions",
+                          {"readiness_state": "made_to_order", "min_processing_time": U["hazirlik"][0],
+                           "max_processing_time": U["hazirlik"][1], "processing_time_unit": HAZIRLIK_BIRIM}, lambda: haz_oku(U))
+            R["olaylar"].append(f"{u} hazirlik olusturuldu {hid}")
+        var, n_sec = bol_oku(U)
+        sid = tek(var, f"bolum {U['bolum']}", "shop_section_id")
+        if sid:
+            R["olaylar"].append(f"{u} bolum var {sid}")
+        else:
+            if n_sec >= 20:
+                raise SystemExit("DUR: bolum sayisi 20")
+            sid = olustur(f"{u} bolum", "shop_section_id", f"/shops/{shop}/sections", {"title": U["bolum"]}, lambda: bol_oku(U)[0])
+            R["olaylar"].append(f"{u} bolum olusturuldu {sid}")
+        pid = tek(pro_oku(U), f"kargo profili {U['profil']}", "shipping_profile_id")
+        if pid:
+            R["olaylar"].append(f"{u} profil var {pid}")
+        else:
+            pid = olustur(f"{u} profil", "shipping_profile_id", f"/shops/{shop}/shipping-profiles", profil_govde(u, K[u]["kargo"]),
+                          lambda: pro_oku(U))
             R["olaylar"].append(f"{u} profil olusturuldu {pid}")
         sp = api.get(f"/shops/{shop}/shipping-profiles/{pid}") or {}
         hed = profil_hedef(sp)
@@ -1072,8 +1230,8 @@ def kuru(api, shop, girdi, out):
                      profil_detay=M["profil_detay"],
                      ortaklar=[(o.get("production_partner_id"), o.get("partner_name"), o.get("location"), o.get("description")) for o in M["ortaklar"]],
                      ortaklar_ham=M["ortaklar"],
-                     hazirlik=[(x.get("readiness_state_id"), x.get("readiness_state"), x.get("min_processing_time", x.get("min_processing_days")),
-                                x.get("max_processing_time", x.get("max_processing_days")), x.get("processing_time_unit")) for x in M["hazirlik"]],
+                     hazirlik=[(x.get("readiness_state_id"), x.get("readiness_state"), x.get("min_processing_days"),
+                                x.get("max_processing_days"), x.get("processing_time_unit")) for x in M["hazirlik"]],
                      iade=[(x.get("return_policy_id"), x.get("accepts_returns"), x.get("accepts_exchanges")) for x in M["iade"]],
                      karar_nitelik={u: [(p.get("property_id"), p.get("name"), p.get("is_required")) for p in v] for u, v in M["nitelik"].items()})
     R["kayitlar"], R["kayit_hata"] = M["kayit"], M["kayit_hata"]

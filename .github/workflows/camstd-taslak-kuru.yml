@@ -1,6 +1,6 @@
 name: camstd-taslak-kuru
 # SALT OKUMA KURU KOSU (Etsy yazma YOK): cam odul + standee 156 taslak ilaninin tam yuku + kapilar (scripts/etsy/camstd_taslak.py --kuru).
-# Yalniz GET (SaltOkur istemcisi her yazmayi durdurur). --yaz / --profil-olustur icin is akisi YOK (ayri, Serdar/Merkez onayli is).
+# Yalniz GET (SaltOkur istemcisi her yazmayi durdurur). --yaz / --profil-olustur: ayri is akisi camstd-taslak-yaz.yml (onayli dispatch).
 # Girdi (Drive, Etsy disi, kilitten once): <girdi>/ILAN_METIN_156.csv, ACIKLAMA_CAM.txt, ACIKLAMA_STANDEE.txt; istege bagli KARAR_CAMSTD.json,
 # GORSEL_LISTE.csv; gorsel_kok verilirse gorseller (GORSEL_LISTE yollarinin koku). Cikti: Drive TEMP/CAM_STD_20261209/KURU_<run_id>/.
 permissions:
