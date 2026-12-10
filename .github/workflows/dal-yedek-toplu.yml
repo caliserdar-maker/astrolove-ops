@@ -1,0 +1,107 @@
+name: dal-yedek-toplu
+# GitHub temizligi 25 Kas 2026 (Serdar onaylari KARARLAR_20261125_40-47; rapor RAPOR_GITHUB_TEMIZLIK_20261122 8.4-8.6).
+# YALNIZ YEDEK: config/dal_yedek_20261125.tsv'deki dallar, grup basina TEK TAM git bundle (on kosulsuz, main gecmisi dahil).
+# HICBIR DAL SILINMEZ, hicbir ref yazilmaz (permissions: contents: read). Silme ayri: Serdar elle (force-with-lease).
+# Yontem emsal arsiv/workflows/dal-yedek-sil-p04.yml (P0.4) ile ayni: bundle create -> BOS depoda verify (tam gecmis)
+# -> Drive'a kopya -> Drive'dan geri indirip sha256 ayni. Ek: bos depoya fetch ile paket butunlugu (verify bunu denetlemez). Fark: grup basina tek dosya (ortak gecmis bir kez), silme yok.
+# Uc SHA listedekinden farkliysa ya da dal yoksa o dal bundle'a girmez (FARK / YOK), silme listesine girmez.
+# Acik loga yalniz dal adi + durum + MB; Drive dosya kimlikleri yalniz Drive'daki MANIFEST'e; rclone hata metni loga yazilmaz.
+# Geri donus: git clone <bundle> geri && cd geri && git push origin refs/yedek/<dal>:refs/heads/<dal>
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  yedek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        grup: [A, C1, C2, E]
+    env:
+      HEDEF: gdrive:ASTROLOVE/TEMP/DENETIM_20261125/DAL_YEDEK
+      LISTE: config/dal_yedek_20261125.tsv
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - name: rclone
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || sudo apt-get install -y -qq rclone >/dev/null
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi
+      - name: Tam bundle + bos depoda verify + Drive + geri indirip sha256
+        env:
+          GRUP: ${{ matrix.grup }}
+        run: |
+          set +e; set -uo pipefail   # varsayilan bash -e: dallar tek tek toplanir, sonda HATA ile cikilir
+          [ -n "$GRUP" ] || { echo "::error::grup bos: DUR"; exit 1; }
+          SIG=""; [ "$(git rev-parse --is-shallow-repository)" = true ] && SIG=--unshallow
+          git fetch -q $SIG origin "+refs/heads/main:refs/remotes/origin/main" || { echo "::error::main gecmisi alinamadi: DUR"; exit 1; }
+          [ "$(git rev-parse --is-shallow-repository)" = false ] || { echo "::error::depo hala sig: DUR"; exit 1; }
+          W=$RUNNER_TEMP/yedek; mkdir -p "$W"; M="$W/MANIFEST_${GRUP}.tsv"; RL="$W/rclone.err"
+          N=$(awk -F'\t' -v g="$GRUP" 'NR>1 && $1==g' "$LISTE" | wc -l)
+          [ "$N" -gt 0 ] || { echo "::error::$GRUP icin satir yok: DUR"; exit 1; }
+          F="DAL_YEDEK_${GRUP}_20261125.bundle"; HATA=0; i=0; T0=$(date +%s)
+          : > "$W/durum.tsv"
+          while IFS=$'\t' read -r g dal sha <&3; do
+            [ "$g" = "$GRUP" ] || continue
+            i=$((i+1))
+            if [ -z "$dal" ] || [ -z "$sha" ]; then echo "::error::bos satir: DUR"; exit 1; fi
+            if ! git fetch -q origin "+refs/heads/$dal:refs/yedek/$dal" 2>/dev/null; then d=YOK
+            elif [ "$(git rev-parse "refs/yedek/$dal")" != "$sha" ]; then d=FARK; git update-ref -d "refs/yedek/$dal"
+            else d=HAZIR; fi
+            printf '%s\t%s\t%s\n' "$dal" "$sha" "$d" >> "$W/durum.tsv"
+            [ "$d" = HAZIR ] || HATA=1
+            g2=$(( $(date +%s) - T0 )); echo "[$i/$N %$(( 100 * i / N ))] $dal $d | gecen ${g2}s kalan ~$(( i < N ? g2 * (N - i) / i : 0 ))s"
+          done 3< "$LISTE"
+          [ "$i" -eq "$N" ] || { echo "::error::okunan $i != beklenen $N: DUR"; exit 1; }
+          H=$(awk -F'\t' '$3=="HAZIR"' "$W/durum.tsv" | wc -l)
+          [ "$H" -gt 0 ] || { echo "::error::bundle'a girecek dal yok: DUR"; exit 1; }
+          # 1 tam bundle: HAZIR olan tum refs/yedek/* (on kosul yok)
+          git for-each-ref --format='%(refname)' refs/yedek/ > "$W/refs.txt"
+          [ "$(wc -l < "$W/refs.txt")" -eq "$H" ] || { echo "::error::ref sayisi $H degil: DUR"; exit 1; }
+          git bundle create -q "$W/$F" --stdin < "$W/refs.txt" || { echo "::error::bundle olusmadi: DUR"; exit 1; }
+          # 2 bos depoda verify: tam gecmis olmali
+          rm -rf "$W/bos"; git init -q "$W/bos"
+          git -C "$W/bos" bundle verify "$W/$F" > "$W/verify.txt" 2>&1 || { echo "::error::bundle verify FAIL (bos depo): DUR"; exit 1; }
+          grep -q "complete history" "$W/verify.txt" || { echo "::error::bundle on kosullu (tam degil): DUR"; exit 1; }
+          # verify paket butunlugunu denetlemez (olculdu: yarisi kesik bundle "okay"); butunluk = bos depoya fetch (index-pack) + uc esitligi
+          git -C "$W/bos" fetch -q "$W/$F" 'refs/yedek/*:refs/yedek/*' 2>/dev/null || { echo "::error::bundle bos depoya acilamadi (bozuk): DUR"; exit 1; }
+          OK=1
+          while IFS=$'\t' read -r dal sha d <&4; do
+            [ "$d" = HAZIR ] || continue
+            [ "$(git -C "$W/bos" rev-parse -q --verify "refs/yedek/$dal^{commit}")" = "$sha" ] || { echo "::error::$dal bundle'da yok/farkli: DUR"; OK=0; }
+          done 4< "$W/durum.tsv"
+          rm -rf "$W/bos"
+          [ "$OK" = 1 ] || exit 1
+          B=$(stat -c %s "$W/$F"); S1=$(sha256sum "$W/$F" | cut -c1-64)
+          # 3 Drive: hedefte ayni ad olmamali (cift kayit yok); yukle, yerel kopyayi sil, geri indir, sha256 ayni
+          VAR=$(rclone lsjson "$HEDEF/$GRUP/$F" 2>>"$RL" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null)
+          [ "$VAR" = 0 ] || { echo "::error::hedefte ayni adli dosya var ya da okunamadi ($VAR): DUR"; exit 1; }
+          rclone copyto -q "$W/$F" "$HEDEF/$GRUP/$F" 2>>"$RL" || { echo "::error::Drive yukleme FAIL: DUR"; exit 1; }
+          rm -f "$W/$F"
+          rclone copyto -q "$HEDEF/$GRUP/$F" "$W/geri.bundle" 2>>"$RL" || { echo "::error::Drive geri indirme FAIL: DUR"; exit 1; }
+          S2=$(sha256sum "$W/geri.bundle" | cut -c1-64); rm -f "$W/geri.bundle"
+          { [ -n "$S1" ] && [ "$S1" = "$S2" ]; } || { echo "::error::Drive kopyasi farkli: DUR"; exit 1; }
+          ID=$(rclone lsjson "$HEDEF/$GRUP/$F" 2>>"$RL" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0].get("ID","") if len(d)==1 else "")' 2>/dev/null)
+          [ -n "$ID" ] || { echo "::error::Drive kimligi tek degil / bos: DUR"; exit 1; }
+          # 4 manifest (dal basina satir) -> Drive, geri indirip ayni
+          printf 'grup\tdal\tsha\tdurum\tbundle\tbayt\tsha256\tdrive_id\n' > "$M"
+          while IFS=$'\t' read -r dal sha d <&4; do
+            if [ "$d" = HAZIR ]; then printf '%s\t%s\t%s\tPASS\t%s\t%s\t%s\t%s\n' "$GRUP" "$dal" "$sha" "$F" "$B" "$S1" "$ID" >> "$M"
+            else printf '%s\t%s\t%s\t%s\t\t\t\t\n' "$GRUP" "$dal" "$sha" "$d" >> "$M"; fi
+          done 4< "$W/durum.tsv"
+          rclone copyto -q "$M" "$HEDEF/MANIFEST_${GRUP}.tsv" 2>>"$RL" || { echo "::error::manifest Drive'a yazilamadi: DUR"; exit 1; }
+          rclone copyto -q "$HEDEF/MANIFEST_${GRUP}.tsv" "$W/mg.tsv" 2>>"$RL" || { echo "::error::manifest geri indirilemedi: DUR"; exit 1; }
+          [ "$(sha256sum < "$M")" = "$(sha256sum < "$W/mg.tsv")" ] || { echo "::error::manifest Drive kopyasi farkli: DUR"; exit 1; }
+          echo "OZET $GRUP: bundle $(( B / 1048576 )) MB, PASS $H/$N; digerleri: $(awk -F'\t' '$3!="HAZIR"{print $3}' "$W/durum.tsv" | sort | uniq -c | tr '\n' ' ')"
+          exit $HATA
+      - if: always()
+        run: rm -rf ~/.config/rclone "$RUNNER_TEMP/yedek"
