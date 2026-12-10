@@ -74,12 +74,31 @@
    "eski_D1_referansi": true,
    "ref_0_01_kaydirma": true,
    "cam_dortgen_1px": true,
-   "std_panel_alani_1px": true
+   "std_panel_alani_1px": true,
+   "tasarim_disari_1px": true,
+   "bos_olcum": true,
+   "eksik_sahne": true,
+   "eksik_anahtar": true,
+   "fazla_anahtar": true,
+   "eksik_gorsel": true,
+   "fazla_sahne": true,
+   "sahne_kaydi_bos": true
   },
   "K2_bilinen": {
    "pilot_PASS": true,
    "kenar_19px_FAIL": true,
    "pay_kaydi_yok_FAIL": true
+  },
+  "K4_bilinen_pass": {
+   "pilot_klasorlu": true
+  },
+  "cift_sonuc_bilinen": {
+   "pilot_PASS": true,
+   "K4_FAIL": true,
+   "K4_yok": true,
+   "K3_bir_sahne_FAIL": true,
+   "K3_bos": true,
+   "K3_eksik_sahne": true
   }
  },
  "ciftler": {

@@ -49,3 +49,13 @@ Bu degisiklik gevsetme mi? Iki taraf:
    - K4 bilinen FAIL 5/5 (eklenen: tasarim_disari_px = 1).
    - K2: pilot PASS, kenar 19 px FAIL, pay kaydi yok FAIL.
 4. Gercek koda mutasyon (galeri78.py gecici bozuldu, sonra geri yuklendi, sha ayni): 4/4 yakalandi (K4 karsilastirma kapali, K4 disari_px kapali, K2 esigi 19, K2 sonuca girmiyor).
+
+## Ikinci inceleme sonrasi (10 Ara, merge oncesi 4 is)
+1. `k4ref/k4_yeniden_log.txt` ve `veri/MANIFEST.json` bu commit'teki kodla (`kod/galeri78.py`, `kod/k4_yeniden.py`) yeniden uretildi. Dosyadaki kanit:
+   - K4 bilinen FAIL 12/12: eski D1 referansi, ref 0.01 kaydirma, cam dortgen 1 px, std panel alani 1 px, tasarim_disari 1 px, bos olcum, eksik sahne, eksik anahtar, fazla anahtar, eksik gorsel, fazla sahne, sahne kaydi bos.
+   - K4 bilinen PASS: pilot, 9 jpg'li klasorle.
+   - cift_sonuc bilinen 6/6: pilot PASS; K4 FAIL, K4 yok, K3 bir sahne FAIL, K3 bos, K3 eksik sahne -> FAIL.
+   - 78/78 PASS (MANIFEST `ozet`).
+2. Mutasyon (`k4ref/mut113.py`, sonuc `k4ref/mutasyon_log.txt`): galeri78.py gecici bozulur, k4_yeniden.py kosar, dosya ve MANIFEST geri yuklenir (sha kontrolu). 10/10 yakalandi: sahne kumesi, olcum yok, anahtar kumesi, tasarim_disari, jpg, geometri esitligi, cift_sonuc K4, K3 sahne kumesi, K3 PASS, K2 esigi.
+3. `k4_kontrol` fail-closed: bos / sozluk olmayan olcum, sahne kumesi ve her sahnenin anahtar kumesi pilot/dortgenler.json ile birebir degilse, urun farkliysa ya da (klasor verilince) jpg eksikse FAIL. `cift_sonuc`: K4 yok ya da K3 sahne kumesi eksik / bos ise FAIL.
+4. `k4ref/pilotyol.py` dogrudan calistirilinca `pilot/`'a yazmaz: cikti klasoru arguman olarak verilir, `pilot/` altindaysa DUR (denendi: argumansiz, `pilot`, `pilot/alt` -> cikis 1). `pilot/` sha256 listesi `k4ref/pilot_sha.txt` ile ayni (11/11).
