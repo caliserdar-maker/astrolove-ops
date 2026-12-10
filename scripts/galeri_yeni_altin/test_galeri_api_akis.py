@@ -300,7 +300,7 @@ def main():
          ["--tek", "9200000002", "--confirm"]),
         ("kuru duzen 9", dict(KURU="true", PD="", IL=IL, TK="", AI="0", KILIT_T0="1700000000", DZ="9",
                               KAYNAK="data/galeri_duzeltme/galeri9_kaynak.csv"), 0,
-         ["--kuru", "--duzen", "9", "--alt-hedef", "data/galeri_duzeltme/alt_hedef9.csv", "--kaynak", "data/galeri_duzeltme/galeri9_kaynak.csv"]),
+         ["--duzen", "9", "--alt-hedef", "data/galeri_duzeltme/alt_hedef9.csv", "--kaynak", "data/galeri_duzeltme/galeri9_kaynak.csv", "--kuru"]),
     ):
         tmp = Path(tempfile.mkdtemp(prefix="gak_")); kur(tmp); c = calisma(tmp)
         (c / "_out").mkdir(); (c / "_work").mkdir()
