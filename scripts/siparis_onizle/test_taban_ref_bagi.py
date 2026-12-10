@@ -16,11 +16,22 @@ ayni commit'e cekilmezse, bindir.sh 'motor tabani ... degil' ile cikis 1 verir (
      isin run adiminda taninmiyorsa FAIL. Kapsam bugun: siparis-giris 1, siparis-yardimci 5, hat-o2-test 1, galeri-yeni-altin 2; listede
      olmayan yeni bindir kullanicisi FAIL.
   5) bilinen FAIL (metin mutasyonlari, dosyalar degismez): asagidaki MUT sozlugu (M12-M14 ve 2. tur mut 5, 7, 8, 10, 11 dahil).
-Bilinen sinir: GPT_REF repo degiskeni (vars.SIPARIS_GPT_REF) tanimlanirsa uretim onu kullanir; test yalniz varsayilani gorur."""
+  6) Taranan dosyalar: .github/workflows/*.yml ve *.yaml + .github/actions/**/action.yml|yaml (composite action'in runs.steps'i tek is
+     sayilir; composite icinde bindir.sh cagrisi BEKLENEN'de olmadigi icin FAIL).
+Bilinen sinirlar (#121 3. tur incelemesi; bu test YAKALAMAZ, son guvence calisma aninda bindir.sh'in sha256 kontroludur: motor
+tabani TABAN_<sha>.sha256 ile uyusmazsa bindir.sh 'motor tabani ... degil' ile acik FAIL / cikis 1 verir):
+  - GPT_REF repo degiskeni (vars.SIPARIS_GPT_REF) tanimlanirsa uretim onu kullanir; test yalniz varsayilani gorur.
+  - B5: bindir yolu env degiskeniyle verilirse (env: {B: .../bindir.sh} + run: bash "$B"); B9: ad parcalanirsa ("bin""dir.sh",
+    $X.sh); B10: bindir.sh'i cagiran sarmalayici betik (run'da yalniz sarmalayici adi gecer).
+  - B12 / B13: GITHUB_ENV'e dolayli yazim (degiskende tutulan ad, betik icinden yazim, cok satirli { ...; } >> blogu).
+  - B11 / B14 / B15: yalniz sayim kapisiyla (YAML = metin, BEKLENEN) yakalanan bicimler; sayiyi koruyan bir degisim gecebilir.
+  - Yanlis FAIL: bindir.sh run icinde echo metninde, name: alaninda ya da URL'de gecerse test FAIL verir; mesaj bunu soyler
+    (kapi gevsetilmedi; boyle bir is akisi degisikliginde mesaj okunup karar verilir)."""
 import posixpath
 import re
 import socket
 import sys
+import tempfile
 from pathlib import Path
 
 import yaml
@@ -119,9 +130,13 @@ def bindir_cagirir(adim):
 
 
 def isler(metin):
-    """YAML: [(is, is_tanimi, adimlar, checkout'lar [(ref, path, motor_mu)], bindir_cagirir)]."""
-    out = []
-    for ad, j in (yukle(metin).get("jobs") or {}).items():
+    """YAML: [(is, is_tanimi, adimlar, checkout'lar [(ref, path, motor_mu)], bindir_cagirir)]. Composite action: runs.steps tek is."""
+    out = []; y = yukle(metin)
+    jobs = y.get("jobs") or {}
+    runs = y.get("runs") if isinstance(y.get("runs"), dict) else {}
+    if not jobs and str(runs.get("using", "")).lower() == "composite":
+        jobs = {"composite": {"steps": runs.get("steps") or []}}
+    for ad, j in jobs.items():
         j = j or {}; adimlar = j.get("steps") or []
         co = []
         for s in adimlar:
@@ -164,7 +179,8 @@ def bag(ref, metinler, tabanlar, bindir):
                 continue
             motor = [(r, p) for r, p, mt in co if mt]
             if not motor:
-                b.append(f"{ad}/{is_}: bindir.sh cagriliyor ama motor checkout'u yok")
+                b.append(f"{ad}/{is_}: run metninde bindir.sh geciyor ama bu iste motor checkout'u bulunamadi "
+                         "(bindir.sh yalniz echo metninde / URL'de geciyorsa yanlis alarm olabilir; kapi bilerek sikidir)")
             bd_dosya[ad] = bd_dosya.get(ad, 0) + len(motor)
             for r, _ in motor:
                 if r not in izin:
@@ -174,7 +190,8 @@ def bag(ref, metinler, tabanlar, bindir):
                 if not mt and p in yollar and r not in izin:
                     b.append(f"{ad}/{is_}: motor path '{p}' baska ref {r[:12] or '(varsayilan)'} ile eziliyor")
         if "bindir.sh" in yorumsuz(m) and not any(bd for *_, bd in js):
-            b.append(f"{ad}: metinde bindir.sh geciyor ama hicbir isin run adiminda taninmadi")
+            b.append(f"{ad}: metinde bindir.sh geciyor ama hicbir isin run adiminda cagri olarak taninmadi "
+                     "(name: alaninda / eylem girdisinde / URL'de geciyorsa yanlis alarm olabilir; kapi bilerek sikidir)")
     for ad, n in BEKLENEN.items():
         if bd_dosya.get(ad, 0) != n:
             b.append(f"{ad}: bindir isi motor checkout {bd_dosya.get(ad, 0)} != {n}")
@@ -183,8 +200,18 @@ def bag(ref, metinler, tabanlar, bindir):
     return b
 
 
-METIN = {p.name: p.read_text(encoding="utf-8") for p in sorted(WF.glob("*.yml"))}
-METIN = {a: m for a, m in METIN.items() if "motor_gpt" in m or "bindir.sh" in m}   # yalniz ilgili dosyalar YAML ile okunur (hiz)
+def is_akisi_metinleri(kok):
+    """.github/workflows/*.yml|*.yaml (anahtar: dosya adi) + .github/actions/**/action.yml|yaml (anahtar: actions/<yol>);
+    yalniz motor_gpt ya da bindir.sh gecenler (hiz)."""
+    wf = kok / ".github/workflows"; ac = kok / ".github/actions"
+    dosyalar = [(x.name, x) for x in sorted(list(wf.glob("*.yml")) + list(wf.glob("*.yaml")))]
+    if ac.is_dir():
+        dosyalar += [("actions/" + x.relative_to(ac).as_posix(), x) for x in sorted(ac.rglob("action.y*ml")) if x.suffix in (".yml", ".yaml")]
+    out = {a: x.read_text(encoding="utf-8") for a, x in dosyalar}
+    return {a: m for a, m in out.items() if "motor_gpt" in m or "bindir.sh" in m}
+
+
+METIN = is_akisi_metinleri(KOK)
 bindir = (HY / "bindir.sh").read_text(encoding="utf-8")
 tabanlar = sorted(p.name for p in HY.glob("TABAN_*.sha256"))
 REF = gpt_ref(METIN["siparis-giris.yml"])
@@ -249,6 +276,26 @@ for ad, (deg, tb) in MUT.items():
     r = gpt_ref(mm["siparis-giris.yml"]) or "YOK"
     bb = bag(r, mm, tb if tb is not None else tabanlar, bindir)
     kontrol(f"bilinen FAIL: {ad} -> bag FAIL ({bb[0][:70] if bb else 'bulgu yok'})", degisti and bool(bb), bb)
+# bilinen FAIL: dosya toplama .yaml uzantili is akisini ve composite action'i gorur (gecici kok; gercek dosyalar degismez)
+with tempfile.TemporaryDirectory() as t:
+    tk = Path(t); (tk / ".github/workflows").mkdir(parents=True); (tk / ".github/actions/zz").mkdir(parents=True)
+    for ad, m in METIN.items():
+        if "/" not in ad:
+            (tk / ".github/workflows" / ad).write_text(m, encoding="utf-8")
+    kontrol("dosya toplama onkosulu: gecici kokte gercek is akislariyla bag tamam", not bag(REF, is_akisi_metinleri(tk), tabanlar, bindir))
+    (tk / ".github/workflows/zz-yeni.yaml").write_text(
+        "name: zz\non: {push: {}}\njobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v4\n"
+        f'        with: {{ ref: "{BASKA}", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }}\n'
+        "      - run: bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt\n", encoding="utf-8")
+    by = bag(REF, is_akisi_metinleri(tk), tabanlar, bindir)
+    kontrol(f"bilinen FAIL: .yaml uzantili yeni is akisi bindir.sh + baska ref -> bag FAIL ({by[0][:70] if by else 'bulgu yok'})", bool(by), by)
+    (tk / ".github/workflows/zz-yeni.yaml").unlink()
+    (tk / ".github/actions/zz/action.yml").write_text(
+        "name: zz\nruns:\n  using: composite\n  steps:\n    - shell: bash\n"
+        "      run: bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt\n", encoding="utf-8")
+    bc = bag(REF, is_akisi_metinleri(tk), tabanlar, bindir)
+    kontrol(f"bilinen FAIL: composite action icinde bindir.sh -> bag FAIL ({bc[0][:70] if bc else 'bulgu yok'})", bool(bc), bc)
+
 # bilinen PASS: bindir.sh yalniz YAML / kabuk yorumunda gecen yeni dosya kullanici sayilmaz (yorum ayiklama yanlis FAIL vermez)
 YORUM = ("name: zz\non: {push: {}}\njobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      # bindir.sh burada cagrilmaz\n"
          "      - run: |\n          echo tamam   # bindir.sh ile ilgisi yok\n")

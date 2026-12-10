@@ -10,13 +10,18 @@ yasar (scripts/medya_v1) ve hicbir CI'da kosmuyordu. Bu sarmalayici:
      her socket.* olayi (socket.__new__, connect, getaddrinfo ...; `import _socket` ve `importlib.reload(socket)` dahil, cunku olay C
      katmanindan gelir) ve her surec baslatma olayi (subprocess.Popen, os.system, os.exec*, os.posix_spawn, os.spawn*) TAM isaretli
      OSError ("AG KAPALI (test_isim_zemin_ref)") ile reddedilir ve _ag_denemesi.log'a yazilir. Alt surecin PATH'inin basinda sahte
-     rclone / curl / gh / git / wget / tar vardir (kanca disi yoldan, or. ctypes ile libc system(), cagrilirsa log'a yazar, cikis 1).
+     rclone / curl / gh / git / wget / tar vardir: kanca disi bir yol bu araclardan birini PATH'te ADIYLA ararsa (or. ctypes ile
+     libc system("curl ...")) log'a yazar, cikis 1.
      Yoklama (urlopen) kapali agi TAM isaretle dogrular; baska OSError (DNS, agsiz runner) gecmez. Yoklamadan sonra log'a dusen HER
      deneme, kod hatayi yutsa bile testi FAIL eder (#121 incelemesi madde 2 ve 2. tur DUSUK-5; CLAUDE.md TEST AGI).
   4) bilinen PASS: ref'teki kod -> cikis 0, "0 FAIL", ag denemesi yok. bilinen FAIL: siparis_dosyasi._yerel_zemin harf maskesini yok
      sayacak bicimde bozulur (haric=None) -> test cikis 1 (A ya da C FAIL); yoklama isaret disi hatayla duserse ya da yoklama satiri
      yoksa ag kapali sayilmaz; N1-N5 (hatayi yutan kod): torun surecte soket, os.system curl, import _socket, importlib.reload(socket),
      ctypes libc system("curl ...") -> ag denemesi log'a duser, sonuc FAIL.
+  5) bilinen sinir (#121 3. tur incelemesi; yakalanMAZ): araci mutlak yolla cagirmak (/usr/bin/curl), ctypes ile dogrudan libc
+     socket / connect, _posixsubprocess.fork_exec ve os.spawnv benzeri kanca olayi uretmeyen alt duzey yollar, multiprocessing
+     spawn baglaminda yeni yorumlayici, kodun _ag_denemesi.log'u (kaniti) silmesi. Bu sarmalayici kotu niyetli koda karsi kum
+     havuzu degildir; ag ad alani yalitimi (unshare -rn) ve ctypes / dlopen reddi sonraki istir.
 """
 import os
 import re
