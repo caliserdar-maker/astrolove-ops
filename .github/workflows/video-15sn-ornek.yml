@@ -6,7 +6,12 @@ name: video-15sn-ornek
 # Ses: kaynagin 0.9-15.9 sn araligi (orta bolum karelerle birebir senkron: cikti karesi f = kaynak f+27),
 #   v3 (10 Ara, Serdar "muzik yumusak baslasin ve bitsin"): 1.2 sn yumusak giris (hsin, gorsel gecisle ayni sure),
 #   12.5-15.0 sn yumusak sonma (hsin); 15.00 sn'de sessiz. Boyut/fps degismez. Yayin < sinir, onizleme < 6.5 MB.
-# Yalniz artifact uretir. Drive'a, Metricool'a, platformlara YAZMA YOK; sir kullanilmaz.
+# mod=tek: yalniz artifact uretir; Drive'a, Metricool'a, platformlara YAZMA YOK; sir kullanilmaz.
+# mod=toplu (Serdar 10 Ara v5 onayi, Merkez 78 gorevi): 78 cift v5 zaman cizgisiyle. Kaynak Drive SOSYAL_VIDEO_P_78_20261020
+#   (<slug>-astroloveart-reel.mp4), kapak Drive VIDEO_V9_20261012/KAPAK. Cikti YALNIZ Drive OFIS/<klasor>/ (taslak):
+#   YAYIN/<slug>-15sn.mp4 (sessiz goruntu + ses katmani, kopya mux), SESSIZ/<slug>-15sn-sessiz.mp4, SES/<slug>-ses.m4a
+#   (gecici muzik: ses yeniden kodlamasiz degistirilebilsin), ONIZLEME/<slug>-15sn-onizleme.mp4, OLCUM/<slug>.json,
+#   FAIL/<slug>/ (kapisi FAIL olan ciftin dosyalari), TEMAS_78.jpg, OLCUM_78.csv. Metricool / platform yazimi YOK.
 
 permissions:
   contents: read
@@ -32,9 +37,22 @@ on:
       onizleme_crf:
         description: 'onizleme kopyasi CRF degerleri (bos = onizleme yok)'
         default: '23 24 25 26'
+      mod:
+        description: 'tek (LEO_LIBRA ornegi) | toplu (78 cift, Drive)'
+        default: 'tek'
+      ciftler:
+        description: 'toplu: HEPSI ya da virgulle cift anahtarlari (or. LEO_LIBRA)'
+        default: 'HEPSI'
+      klasor:
+        description: 'toplu: OFIS altindaki cikti klasoru'
+        default: 'VIDEO15_78_20261210_TASLAK'
+      var_olan:
+        description: 'toplu: klasor doluysa dur | devam (yalniz secili ciftlerin dosyalari yazilir)'
+        default: 'dur'
 
 jobs:
   kes:
+    if: inputs.mod != 'toplu'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -134,4 +152,316 @@ jobs:
         with:
           name: video15
           path: out/
+          retention-days: 7
+
+  hazirla:
+    if: inputs.mod == 'toplu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      parcalar: ${{ steps.p.outputs.parcalar }}
+    env:
+      KLASOR: ${{ inputs.klasor }}
+      VAR_OLAN: ${{ inputs.var_olan }}
+      PVID: gdrive:ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            data/pod/pod78_ids.csv
+          sparse-checkout-cone-mode: false
+      - id: p
+        env:
+          CIFTLER: ${{ inputs.ciftler }}
+        run: |
+          set -euo pipefail
+          case "$CIFTLER" in *[!A-Z_,]*|'') echo "::error::ciftler gecersiz"; exit 1 ;; esac
+          case "$KLASOR" in *[!A-Za-z0-9_]*|'') echo "::error::klasor gecersiz"; exit 1 ;; esac
+          case "$VAR_OLAN" in dur|devam) ;; *) echo "::error::var_olan dur|devam"; exit 1 ;; esac
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import csv, json, os
+          tum = [r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))]
+          assert len(tum) == 78, len(tum)
+          c = os.environ['CIFTLER']
+          sec = tum if c == 'HEPSI' else list(dict.fromkeys(c.split(',')))
+          bad = [x for x in sec if x not in tum]
+          assert not bad, f'bilinmeyen cift {bad}'
+          print('parcalar=' + json.dumps([','.join(sec[i:i + 6]) for i in range(0, len(sec), 6)]))
+          PY
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.1.3 opencv-python-headless==4.10.0.84
+          for d in 1 2 3; do curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1; command -v rclone >/dev/null && break; sleep $((d * 10)); done
+          command -v rclone >/dev/null
+      - name: Drive klasorleri (paralel islerden once) + kaynak esitligi (Drive P reel = onayli v5 kaynagi)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          URL: ${{ inputs.url }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" || true; fi
+          N=$(rclone lsf gdrive: --dirs-only | grep -cx 'OFIS/' || true)
+          [ "$N" = 1 ] || { echo "::error::Drive kokunde $N adet OFIS"; exit 1; }
+          K=$(rclone lsf gdrive:OFIS --dirs-only | grep -cx "$KLASOR/" || true)
+          [ "$K" -le 1 ] || { echo "::error::OFIS altinda $K adet $KLASOR"; exit 1; }
+          E=0
+          if [ "$K" = 1 ]; then E=$(rclone lsf "gdrive:OFIS/$KLASOR" -R --files-only | wc -l); fi
+          if [ "$E" != 0 ] && [ "$VAR_OLAN" != devam ]; then echo "::error::OFIS/$KLASOR dolu ($E dosya); var_olan=devam verilmedi"; exit 1; fi
+          for d in YAYIN SESSIZ SES ONIZLEME OLCUM FAIL; do rclone mkdir "gdrive:OFIS/$KLASOR/$d"; done
+          rclone lsf "gdrive:OFIS/$KLASOR" --dirs-only
+          case "$URL" in https://static.metricool.com/*) ;; *) echo "::error::yalniz static.metricool.com"; exit 1;; esac
+          curl -fsSL --retry 3 -o m.mp4 "$URL"
+          rclone copyto "$PVID/leo-and-libra-astroloveart-reel.mp4" d.mp4 -q
+          sha256sum m.mp4 d.mp4
+          python3 - <<'PY'
+          import sys, cv2, numpy as np
+          a, b = cv2.VideoCapture('m.mp4'), cv2.VideoCapture('d.mp4'); f, mx = 0, 0.0
+          while True:
+              o1, x = a.read(); o2, y = b.read()
+              if not (o1 and o2):
+                  break
+              if 45 <= f <= 458:
+                  mx = max(mx, float(np.abs(x.astype(np.float32) - y.astype(np.float32)).mean()))
+              f += 1
+          print(f'kaynak esitligi: kare {f}, kare 45-458 en buyuk ortalama fark {mx:.3f} (esik 3)')
+          sys.exit(0 if f == 720 and mx < 3 else 1)
+          PY
+          rm -rf ~/.config/rclone m.mp4 d.mp4
+
+  toplu:
+    needs: hazirla
+    if: inputs.mod == 'toplu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: ${{ fromJSON(needs.hazirla.outputs.parcalar) }}
+    env:
+      PARCA: ${{ matrix.parca }}
+      KLASOR: ${{ inputs.klasor }}
+      PVID: gdrive:ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020
+      KAPAKD: gdrive:ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/sosyal/video15_kapak.py
+            scripts/sosyal/video15_78_qc.py
+            scripts/sosyal/video15_ses_egrisi.py
+            data/pod/pod78_ids.csv
+            data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv
+          sparse-checkout-cone-mode: false
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update >/dev/null
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q numpy==2.1.3 opencv-python-headless==4.10.0.84
+          for d in 1 2 3; do curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1; command -v rclone >/dev/null && break; sleep $((d * 10)); done
+          command -v rclone >/dev/null
+          ffmpeg -version | head -1
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Uretim + QC (cift cift)
+        run: |
+          set +e -uo pipefail
+          S="$GITHUB_WORKSPACE/scripts/sosyal"; D="gdrive:OFIS/$KLASOR"; GENEL=0; T0=$(date +%s); mkdir -p _a
+          N=$(echo "$PARCA" | tr ',' '\n' | wc -l); i=0
+          AF="atrim=start=0.9:end=15.9,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2:curve=hsin,afade=t=out:st=12.5:d=2.5:curve=hsin"
+          kodla() {  # $1 CRF, $2 sessiz cikti, $3 kaynak, $4 kapak
+            python3 "$S/video15_kapak.py" --kaynak "$3" --kapak "$4" --raw - | \
+              ffmpeg -v error -y -f rawvideo -pix_fmt bgr24 -s 1080x1920 -r 30 -i - -an -r 30 -c:v libx264 -profile:v high -preset slow \
+              -crf "$1" -pix_fmt yuv420p -movflags +faststart "$2"
+          }
+          for C in ${PARCA//,/ }; do
+            i=$((i + 1)); H=""
+            [ -n "$C" ] || continue
+            SLUG=$(python3 -c "import sys; a, b = sys.argv[1].lower().split('_'); print(f'{a}-and-{b}')" "$C")
+            ISIM=$(python3 -c "
+          import csv, sys
+          r = [x for x in csv.DictReader(open('data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv', encoding='utf-8-sig')) if x['cift'] == sys.argv[1]]
+          print(r[0]['sol_isim'] + ' & ' + r[0]['sag_isim'] if len(r) == 1 else '')" "$C")
+            [ -n "$ISIM" ] || H="isim tablosunda yok"
+            W="$RUNNER_TEMP/w"; rm -rf "$W"; mkdir -p "$W"
+            [ -n "$H" ] || rclone copyto "$PVID/$SLUG-astroloveart-reel.mp4" "$W/k.mp4" -q || H="kaynak indirilemedi"
+            [ -n "$H" ] || rclone copyto "$KAPAKD/$SLUG-astroloveart-kapak.jpg" "$W/kapak.jpg" -q || H="kapak indirilemedi"
+            if [ -z "$H" ]; then
+              NB=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$W/k.mp4")
+              [ "$NB" = 720 ] || H="kaynak $NB kare"
+            fi
+            [ -n "$H" ] || ffmpeg -v error -y -i "$W/k.mp4" -vn -af "$AF" -c:a aac -b:a 192k "$W/ses.m4a" || H="ses katmani"
+            CRF=""; OCRF=""
+            if [ -z "$H" ]; then
+              for x in 17 18 20 22; do
+                kodla "$x" "$W/sessiz.mp4" "$W/k.mp4" "$W/kapak.jpg" || { H="kodlama (CRF $x)"; break; }
+                ffmpeg -v error -y -i "$W/sessiz.mp4" -i "$W/ses.m4a" -map 0:v -map 1:a -c copy -movflags +faststart "$W/yayin.mp4" || { H="mux"; break; }
+                if [ "$(stat -c %s "$W/yayin.mp4")" -lt 10000000 ]; then CRF=$x; break; fi
+              done
+              [ -n "$H" ] || [ -n "$CRF" ] || H="yayin 10 MB alti olmadi"
+            fi
+            if [ -z "$H" ]; then
+              for x in 23 24 25 26; do
+                kodla "$x" "$W/on_sessiz.mp4" "$W/k.mp4" "$W/kapak.jpg" || { H="onizleme kodlama"; break; }
+                ffmpeg -v error -y -i "$W/on_sessiz.mp4" -i "$W/ses.m4a" -map 0:v -map 1:a -c copy -movflags +faststart "$W/onizleme.mp4" || { H="onizleme mux"; break; }
+                if [ "$(stat -c %s "$W/onizleme.mp4")" -lt 6500000 ]; then OCRF=$x; break; fi
+              done
+              [ -n "$H" ] || [ -n "$OCRF" ] || H="onizleme 6.5 MB alti olmadi"
+            fi
+            QC=FAIL; SES=FAIL; YQ=FAIL
+            if [ -z "$H" ]; then
+              F="$W/yayin.mp4"
+              NB=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$F")
+              WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$F")
+              R=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$F")
+              AC=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$F")
+              AD_=$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 "$F")
+              echo "kare=$NB boyut=$WH fps=$R ses=$AC ses_sure=$AD_" > "$W/qc.txt"
+              if [ "$NB" = 450 ] && [ "$WH" = 1080x1920 ] && [ "$R" = 30/1 ] && [ "$AC" = aac ] && \
+                 python3 -c "import sys; sys.exit(0 if abs(float(sys.argv[1]) - 15.0) < 0.05 else 1)" "$AD_"; then QC=PASS; fi
+              ffmpeg -v error -i "$F" -vn -ac 1 -ar 48000 -f f32le "$W/ses.f32" && \
+                python3 "$S/video15_ses_egrisi.py" "$W/ses.f32" "$W/ses_egrisi.json" > "$W/ses_qc.txt" && SES=PASS
+              rm -f "$W/ses.f32"
+              python3 "$S/video15_78_qc.py" --mp4 "$F" --kaynak "$W/k.mp4" --kapak "$W/kapak.jpg" --cift "$C" --isim "$ISIM" \
+                --json "$W/olcum.json" --kart "_a/$C.jpg" > "$W/yq.txt" 2>&1 && YQ=PASS
+              [ "$QC" = PASS ] || H="$H QC($(cat "$W/qc.txt"))"
+              [ "$SES" = PASS ] || H="$H ses kapisi"
+              [ "$YQ" = PASS ] || H="$H yazi/kapak kapisi ($(tail -c 300 "$W/yq.txt" | tr '\n' ' '))"
+            fi
+            python3 - "$C" "$SLUG" "$ISIM" "$QC" "$SES" "$YQ" "$CRF" "$OCRF" "$H" "$W" <<'PY' > "_a/$C.json"
+          import hashlib, json, os, sys
+          c, slug, isim, qc, ses, yq, crf, ocrf, h, w = sys.argv[1:]
+          r = {'cift': c, 'slug': slug, 'isim_beklenen': isim, 'qc': qc, 'ses_kapisi': ses, 'yazi_kapak_kapisi': yq, 'crf': crf, 'onizleme_crf': ocrf,
+               'hata': h.strip(), 'sonuc': 'PASS' if not h.strip() and qc == ses == yq == 'PASS' else 'FAIL'}
+          for k, f in (('yayin', 'yayin.mp4'), ('onizleme', 'onizleme.mp4'), ('sessiz', 'sessiz.mp4'), ('ses', 'ses.m4a')):
+              p = os.path.join(w, f)
+              if os.path.exists(p):
+                  r[k + '_bayt'] = os.path.getsize(p); r[k + '_sha256'] = hashlib.sha256(open(p, 'rb').read()).hexdigest()
+          for k, f in (('olcum', 'olcum.json'), ('ses_egrisi', 'ses_egrisi.json')):
+              p = os.path.join(w, f)
+              if os.path.exists(p):
+                  r[k] = json.load(open(p))
+          p = os.path.join(w, 'qc.txt')
+          r['qc_satir'] = open(p).read().strip() if os.path.exists(p) else ''
+          print(json.dumps(r, ensure_ascii=False))
+          PY
+            SON=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['sonuc'])" "_a/$C.json")
+            if [ "$SON" = PASS ]; then
+              rclone copyto "$W/yayin.mp4" "$D/YAYIN/$SLUG-15sn.mp4" -q && rclone copyto "$W/sessiz.mp4" "$D/SESSIZ/$SLUG-15sn-sessiz.mp4" -q && \
+              rclone copyto "$W/ses.m4a" "$D/SES/$SLUG-ses.m4a" -q && rclone copyto "$W/onizleme.mp4" "$D/ONIZLEME/$SLUG-15sn-onizleme.mp4" -q && \
+              rclone copyto "_a/$C.json" "$D/OLCUM/$SLUG.json" -q || { echo "::error::$C Drive yazimi"; GENEL=1; }
+            else
+              GENEL=1; echo "::error::$C FAIL: $H"
+              for f in yayin.mp4 sessiz.mp4 ses.m4a onizleme.mp4; do [ -f "$W/$f" ] && rclone copyto "$W/$f" "$D/FAIL/$SLUG/$f" -q; done
+              rclone copyto "_a/$C.json" "$D/FAIL/$SLUG/olcum.json" -q
+            fi
+            G=$(( $(date +%s) - T0 )); echo "[$i/$N] $C $SON crf=$CRF onizleme=$OCRF gecen ${G}s kalan ~$(( G / i * (N - i) ))s"
+          done
+          rm -rf "$RUNNER_TEMP/w" ~/.config/rclone
+          exit $GENEL
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kart-${{ strategy.job-index }}
+          path: _a/
+          retention-days: 7
+
+  topla:
+    needs: [hazirla, toplu]
+    if: always() && inputs.mod == 'toplu' && needs.hazirla.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      KLASOR: ${{ inputs.klasor }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            data/pod/pod78_ids.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kart-*
+          merge-multiple: true
+          path: _a
+      - name: Temas sayfasi + olcum tablosu
+        env:
+          CIFTLER: ${{ inputs.ciftler }}
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.1.3 opencv-python-headless==4.10.0.84
+          mkdir -p ozet
+          python3 - <<'PY'
+          import csv, json, os
+          import numpy as np, cv2
+          tum = [r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))]
+          c = os.environ['CIFTLER']
+          sec = tum if c == 'HEPSI' else [x for x in tum if x in c.split(',')]
+          kartlar, satir = [], []
+          for no, cf in enumerate(sec, 1):
+              j, k = f'_a/{cf}.json', f'_a/{cf}.jpg'
+              r = json.load(open(j)) if os.path.exists(j) else {'cift': cf, 'sonuc': 'YOK', 'hata': 'is sonucu yok'}
+              o = r.get('olcum', {}); u, a = o.get('ust', {}), o.get('alt', {})
+              g = o.get('gecis_kare', {}); t = o.get('gecis_tepe_fark', {})
+              satir.append({'no': no, 'cift': cf, 'isim_beklenen': r.get('isim_beklenen', ''), 'sonuc': r['sonuc'], 'hata': r.get('hata', ''),
+                            'ust_tam_ilk_sn': round(u['tam_ilk_kare'] / 30, 2) if u.get('tam_ilk_kare') is not None else '',
+                            'ust_tam_son_sn': round((u['tam_son_kare'] + 1) / 30, 2) if u.get('tam_son_kare') is not None else '',
+                            'alt_tam_ilk_sn': round(a['tam_ilk_kare'] / 30, 2) if a.get('tam_ilk_kare') is not None else '',
+                            'alt_tam_son_sn': round((a['tam_son_kare'] + 1) / 30, 2) if a.get('tam_son_kare') is not None else '',
+                            'tam_sure_sn': u.get('tam_sure_sn', ''), 'ust_alt_fark_max': o.get('ust_alt_opaklik_fark_max', ''),
+                            'giris_rampa_kare_ust_alt': f"{u.get('giris_rampa_kare', '')}/{a.get('giris_rampa_kare', '')}",
+                            'cikis_rampa_kare_ust_alt': f"{u.get('cikis_rampa_kare', '')}/{a.get('cikis_rampa_kare', '')}",
+                            'gecis_sn': '/'.join(str(round(x / 30, 2)) for x in g.values()),
+                            'gecis_tepe_fark': '/'.join(str(x) for x in t.values()),
+                            'ilk_kare_kapak_fark': o.get('ilk_kare_kapak_ort_fark', ''), 'son_kare_kapak_fark': o.get('son_kare_kapak_ort_fark', ''),
+                            'ses_kapisi': r.get('ses_kapisi', ''), 'qc': r.get('qc', ''), 'qc_satir': r.get('qc_satir', ''),
+                            'crf': r.get('crf', ''), 'yayin_bayt': r.get('yayin_bayt', ''), 'onizleme_bayt': r.get('onizleme_bayt', ''),
+                            'yayin_sha256': r.get('yayin_sha256', ''), 'onizleme_sha256': r.get('onizleme_sha256', '')})
+              im = cv2.imread(k) if os.path.exists(k) else None
+              if im is None:
+                  im = np.full((330, 540, 3), 255, np.uint8)
+                  cv2.putText(im, cf + ' KART YOK', (6, 160), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 220), 2)
+              cv2.putText(im, str(no), (480, 245), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 0), 2)
+              kartlar.append(im)
+          with open('ozet/OLCUM_78.csv', 'w', newline='', encoding='utf-8-sig') as fh:
+              w = csv.DictWriter(fh, fieldnames=list(satir[0].keys())); w.writeheader(); w.writerows(satir)
+          while len(kartlar) % 6:
+              kartlar.append(np.full((330, 540, 3), 255, np.uint8))
+          sat = [np.hstack([np.pad(x, ((4, 4), (4, 4), (0, 0)), constant_values=120) for x in kartlar[i:i + 6]]) for i in range(0, len(kartlar), 6)]
+          cv2.imwrite('ozet/TEMAS_78.jpg', np.vstack(sat), [cv2.IMWRITE_JPEG_QUALITY, 88])
+          gec = sum(1 for s in satir if s['sonuc'] == 'PASS')
+          open('ozet/OZET.txt', 'w').write(f'{gec}/{len(satir)} PASS\n' + ''.join(f"{s['cift']} {s['sonuc']} {s['hata']}\n" for s in satir if s['sonuc'] != 'PASS'))
+          print(open('ozet/OZET.txt').read())
+          PY
+      - name: Drive OFIS
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          for d in 1 2 3; do curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1; command -v rclone >/dev/null && break; sleep $((d * 10)); done
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" || true; fi
+          rclone copy ozet "gdrive:OFIS/$KLASOR" -q
+          rclone lsf "gdrive:OFIS/$KLASOR" -R --files-only | awk -F/ '{print $1}' | sort | uniq -c
+          rm -rf ~/.config/rclone
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video15-78-ozet
+          path: ozet/
           retention-days: 7
