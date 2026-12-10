@@ -1331,7 +1331,7 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("ileri: baglar hedefe", [("        return dene(\"baglar hedefe\", lambda: v.extend(bag_yaz(api, shop, lid, hb))) and b_imza(v) == b_imza(hb)",
                                "        return False")]),
     ("yazimli HATA DUR", [("                dur = f\"ilan {lid} yazimda HATA (geri alindi); kosu durdu (CLAUDE.md toplu yazim madde 3)\"", "                pass")]),
-    ("CDN yedegi", [("        eski = {}\n        for k in kartlar:", "        eski = {}\n        for k in []:")]),
+    ("CDN yedegi", [("        eski, eski_b = {}, {}\n        for k in kartlar:", "        eski, eski_b = {}, {}\n        for k in []:")]),
     ("silme belirsizligi (ok404 + galeri okuma)", [("images/{oid}\", ok404=True)", "images/{oid}\")"),
                                                    ("if oid in ids(G.galeri(api, lid)):   # silme olmadi: ret", "if True:")]),
     ("CDN_TEKRAR", [("CDN_TEKRAR, CDN_BEKLE = 6, 5", "CDN_TEKRAR, CDN_BEKLE = 1, 5")]),
