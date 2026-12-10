@@ -172,6 +172,8 @@ def kapilar(urun, ilan_cift, alanlar):
         if e: raise Kapi(f'G4 {ad} yazi tipinde olmayan karakter: {e}')
     if not isinstance(mesaj, str): raise Kapi('G3 mesaj metin degil')
     mesaj = gorunmez_sil(re.sub(r'\s+', ' ', unicodedata.normalize('NFC', mesaj))).strip()
+    while mesaj and unicodedata.category(mesaj[0]).startswith('M'):   # basta tabansiz birlestirici isaret (U+0301 tek basina) cizilmez
+        mesaj = mesaj[1:].strip()
     varsayilan = False
     if not mesaj:
         mesaj = varsayilan_mesaj(b1, b2); varsayilan = True

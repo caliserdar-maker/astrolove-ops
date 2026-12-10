@@ -43,6 +43,15 @@ rc = calis('standee_kisisel.py', ['--motor', MOT, '--katman', KAT, '--pilot', V,
 kr = json.load(open(os.path.join(out2, 'KONTROL.json'), encoding='utf-8'))
 k('kontrol: motor yolu Q kapilarindan ve onayli O1_v18 renginden gecer, 10 bozulma + renk kaymasi yakalanir', rc == 0 and kr['sonuc'] == 'PASS',
   json.dumps(dict(S4a=kr['S4a_renk'], yakalanmayan=[t for t, v in kr['bozulma'].items() if not v['yakalandi']])))
+sys.path.insert(0, HERE); import standee_kisisel as KS
+kap_, s4a_, fail_, s4f_ = kr['kapilar'], kr['S4a_renk'], kr['bozulma'], kr['S4a_bilinen_fail']
+k('kontrol karari gercek KONTROL.json ile PASS (kontrol_sonuc)', KS.kontrol_sonuc(kap_, s4a_, fail_, s4f_))
+k('kontrol bilinen FAIL: bir bozulma yakalanmamis sayilirsa karar FAIL',
+  not KS.kontrol_sonuc(kap_, s4a_, {**fail_, 'blur0.7': dict(yakalandi=False)}, s4f_))
+k('kontrol bilinen FAIL: renk kaymasi S4a PASS sayilirsa (yakalanmadi) karar FAIL',
+  not KS.kontrol_sonuc(kap_, s4a_, fail_, {b: dict(v, PASS=True) for b, v in s4f_.items()}))
+k('kontrol bilinen FAIL: motor yolu S4a renk FAIL ise karar FAIL',
+  not KS.kontrol_sonuc(kap_, {b: dict(v, PASS=False) for b, v in s4a_.items()}, fail_, s4f_))
 k('kontrol: renk kaymasi S4a\'da FAIL (bilinen FAIL)', not all(v['PASS'] for v in kr['S4a_bilinen_fail'].values()), json.dumps(kr['S4a_bilinen_fail']))
 print(f'{sum(SONUC)}/{len(SONUC)}')
 sys.exit(0 if all(SONUC) else 1)

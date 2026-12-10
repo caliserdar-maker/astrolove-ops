@@ -16,6 +16,10 @@ import standee_kisisel as K, siparis_cam_std as S
 V = os.path.join(KOK, 'standee_varlik')
 T = tempfile.mkdtemp(); KAT = os.path.join(T, 'CANCER_LIBRA'); shutil.copytree(V, KAT)      # siparis yolu klasor adini cift adiyla ister
 SONUC = []
+AGSIZ = tempfile.mkdtemp()                       # alt surecler icin: sitecustomize agi kapatir (CLAUDE.md TEST AGI)
+open(os.path.join(AGSIZ, 'sitecustomize.py'), 'w').write(
+    "import socket\nsocket.socket = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('ag kapali'))\n")
+ENV = dict(os.environ, PYTHONPATH=AGSIZ + os.pathsep + os.environ.get('PYTHONPATH', ''))
 
 
 def k(ad, kosul, ek=''):
@@ -79,6 +83,22 @@ k('FAIL S3 saga tasma (x=1085)', not K.dosya_kalitesi(os.path.join(T, 's3b.png')
 b = a0.copy(); b[ys.min():ys.max() + 1, 1084, :3] = (230, 190, 90); Image.fromarray(b, 'RGBA').save(os.path.join(T, 's3c.png'))
 k('PASS S3 sinirda (x=1084, eski olcuyle ayni pay)', K.dosya_kalitesi(os.path.join(T, 's3c.png'), M, KAT, I1, I2, TAG, de00, AL=AL)[0]['S3_mesaj'])
 k('PASS S3 sabitleri 116..1084 (eski S3: x_min >= KENAR_PX-1, x_max <= W-KENAR_PX+1)', (K.S3_SOL, K.S3_SAG) == (116, 1084))
+b = a0.copy(); b[ys.min():ys.max() + 1, 115, :3] = (230, 190, 90); Image.fromarray(b, 'RGBA').save(os.path.join(T, 's3d.png'))
+k('FAIL S3 sol sinirin bir disi (x=115)', not K.dosya_kalitesi(os.path.join(T, 's3d.png'), M, KAT, I1, I2, TAG, de00, AL=AL)[0]['S3_mesaj'])
+b = a0.copy(); b[ys.min():ys.max() + 1, 116, :3] = (230, 190, 90); Image.fromarray(b, 'RGBA').save(os.path.join(T, 's3e.png'))
+k('PASS S3 sol sinirda (x=116)', K.dosya_kalitesi(os.path.join(T, 's3e.png'), M, KAT, I1, I2, TAG, de00, AL=AL)[0]['S3_mesaj'])
+
+# ---- kontrol modu karari (kontrol_sonuc): bilinen PASS + her sart icin bilinen FAIL (inceleme #115 madde 2)
+kap_ = dict(S1=True, Q1_isim1=True); s4a_ = dict(isimler=dict(PASS=True), mesaj=dict(PASS=True))
+fail_ = {t: dict(yakalandi=True) for t in K.BOZULMALAR}; s4f_ = dict(isimler=dict(PASS=False), mesaj=dict(PASS=True))
+k('PASS kontrol_sonuc: kapilar + S4a PASS, 10 bozulma yakalandi, renk kaymasi FAIL', K.kontrol_sonuc(kap_, s4a_, fail_, s4f_))
+for ad_, arg_ in (('kapi FAIL', (dict(kap_, S1=False), s4a_, fail_, s4f_)),
+                  ('S4a renk FAIL', (kap_, dict(s4a_, mesaj=dict(PASS=False)), fail_, s4f_)),
+                  ('bir bozulma yakalanmadi', (kap_, s4a_, dict(fail_, pixel2=dict(yakalandi=False)), s4f_)),
+                  ('bir bozulma hic denenmedi', (kap_, s4a_, {t: v for t, v in fail_.items() if t != 'renk_mavi'}, s4f_)),
+                  ('renk kaymasi S4a PASS (yakalanmadi)', (kap_, s4a_, fail_, dict(isimler=dict(PASS=True), mesaj=dict(PASS=True)))),
+                  ('bos sozlukler', ({}, {}, {}, {}))):
+    k(f'FAIL kontrol_sonuc: {ad_}', not K.kontrol_sonuc(*arg_))
 
 # ---- Q esik sinirlari (kalite_kapisi): esikte PASS, esigin otesinde FAIL; havuz ayri
 iyi_q = dict(Q1_dE=3.0, Q2_kenar=0.035, Q3_doku=2.0, Q4_blok=0.5)
@@ -116,27 +136,52 @@ k('PASS Turkce isim -> ŞİRİN, dosya yazilir', rc == 0 and r['isim1'] == 'Şİ
 # ---- bulgu 8: beklenmeyen hata CLI'da kapi_rapor yazar (alt surec; ag yine kapali: sitecustomize yok, alt surec ag kullanmaz)
 out = tempfile.mkdtemp(); yol = os.path.join(out, 'g.json'); open(yol, 'w').write('{bozuk')
 p = subprocess.run([sys.executable, os.path.join(HERE, 'standee_kisisel.py'), '--motor', MOT, '--katman', KAT, '--pilot', V,
-                    '--girdi', yol, '--receipt', '9000000123', '--out', out], capture_output=True, text=True)
+                    '--girdi', yol, '--receipt', '9000000123', '--out', out], capture_output=True, text=True, env=ENV)
 rr = json.load(open(os.path.join(out, 'kapi_rapor.json'), encoding='utf-8'))
 k('FAIL CLI bozuk JSON: cikis 2, kapi_rapor durum FAIL', p.returncode == 2 and rr['durum'] == 'FAIL')
 p = subprocess.run([sys.executable, os.path.join(HERE, 'standee_kisisel.py'), '--motor', os.path.join(T, 'yok'), '--katman', KAT, '--pilot', V,
-                    '--girdi', yol, '--receipt', '9000000123', '--out', out], capture_output=True, text=True)
+                    '--girdi', yol, '--receipt', '9000000123', '--out', out], capture_output=True, text=True, env=ENV)
 rr = json.load(open(os.path.join(out, 'kapi_rapor.json'), encoding='utf-8'))
 k('FAIL CLI motor yok: beklenmeyen hata da kapi_rapor durum HATA yazar, cikis != 0', p.returncode != 0 and rr['durum'] == 'HATA')
 p = subprocess.run([sys.executable, os.path.join(HERE, 'standee_kisisel.py'), '--motor', MOT, '--katman', KAT, '--pilot', V,
-                    '--girdi', yol, '--out', out], capture_output=True, text=True)
+                    '--girdi', yol, '--out', out], capture_output=True, text=True, env=ENV)
 k('FAIL CLI --girdi var --receipt yok -> arguman hatasi', p.returncode == 2 and '--receipt' in p.stderr)
 
 # ---- maske_satirlari.py (Actions): yalniz ::add-mask:: satirlari, Turkce buyuk harf dahil; bozuk JSON'da cikti yok
 mj = os.path.join(T, 'm.json'); json.dump(dict(G, alanlar={'Name under Cancer': 'şirin', 'Name under Libra': 'Mary  Ann', 'Short message': 'Seni Seviyorum'}),
                                           open(mj, 'w', encoding='utf-8'), ensure_ascii=False)
-p = subprocess.run([sys.executable, os.path.join(HERE, 'maske_satirlari.py'), mj], capture_output=True, text=True, encoding='utf-8')
+p = subprocess.run([sys.executable, os.path.join(HERE, 'maske_satirlari.py'), mj], capture_output=True, text=True, encoding='utf-8', env=ENV)
 sat = p.stdout.splitlines()
 k('PASS maske: tum satirlar ::add-mask::, ŞİRİN / MARY ANN / SEVIYORUM var', p.returncode == 0 and sat and all(x.startswith('::add-mask::') for x in sat)
   and {'::add-mask::ŞİRİN', '::add-mask::MARY ANN', '::add-mask::SEVIYORUM', '::add-mask::şirin'} <= set(sat), str(len(sat)))
+k('PASS maske: ham degerler (cift bosluklu ad, kucuk harfli mesaj) da maskelenir',
+  {'::add-mask::Mary  Ann', '::add-mask::Seni Seviyorum'} <= set(sat), str(len(sat)))
 open(os.path.join(T, 'b.json'), 'w').write('{x')
-p = subprocess.run([sys.executable, os.path.join(HERE, 'maske_satirlari.py'), os.path.join(T, 'b.json')], capture_output=True, text=True)
+p = subprocess.run([sys.executable, os.path.join(HERE, 'maske_satirlari.py'), os.path.join(T, 'b.json')], capture_output=True, text=True, env=ENV)
 k('PASS maske: bozuk JSON -> cikti yok, cikis 0', p.returncode == 0 and p.stdout == '')
+
+
+# ---- alt surec agi kapali mi (bilinen FAIL: ENV ile soket acilamaz; bilinen PASS: ENV'siz acilir, baglanti kurulmaz)
+p = subprocess.run([sys.executable, '-c', 'import socket; socket.socket(); print("acik")'], capture_output=True, text=True, env=ENV)
+p2 = subprocess.run([sys.executable, '-c', 'import socket; socket.socket().close(); print("acik")'], capture_output=True, text=True)
+k('PASS alt surec agi kapali (ENV): soket acilamaz; ENV olmadan acilir (sitecustomize etkili)', p.returncode != 0 and 'ag kapali' in p.stderr
+  and p2.returncode == 0 and p2.stdout.strip() == 'acik', (p.returncode, p.stderr[-120:]))
+
+# ---- girdi_on.py (is akisi: bozuk / eksik girdide Drive'a kisa kapi_rapor; inceleme #115 madde 4)
+def on(icerik):
+    d = tempfile.mkdtemp(); y = os.path.join(d, 'g.json'); o = os.path.join(d, 'out')
+    if icerik is not None:
+        open(y, 'w', encoding='utf-8').write(icerik)
+    p = subprocess.run([sys.executable, os.path.join(HERE, 'girdi_on.py'), y, o], capture_output=True, text=True, env=ENV)
+    rp = os.path.join(o, 'kapi_rapor.json')
+    return p.returncode, p.stdout.split(), (json.load(open(rp, encoding='utf-8')) if os.path.exists(rp) else None)
+rc_, so_, rr_ = on(json.dumps(G))
+k('PASS girdi_on: gecerli girdi -> cift + urun, rapor yok', rc_ == 0 and so_ == ['CANCER_LIBRA', 'standee'] and rr_ is None, (rc_, so_))
+for ad_, ic_, ner_ in (('bozuk JSON', '{bozuk', 'bozuk'), ('dosya yok', None, 'yok'), ('ilan_cift kucuk harf', json.dumps(dict(G, ilan_cift='cancer_libra')), 'ilan_cift'),
+                       ('urun poster', json.dumps(dict(G, urun='poster')), 'urun'), ('dizi', '[1]', 'nesne')):
+    rc_, so_, rr_ = on(ic_)
+    k(f'FAIL girdi_on {ad_}: cikis 1, kapi_rapor FAIL kisa neden, deger yok', rc_ == 1 and so_ == [] and rr_ and rr_['durum'] == 'FAIL'
+      and ner_ in rr_['neden'] and set(rr_) == {'durum', 'neden'} and 'Emily' not in json.dumps(rr_), (rc_, rr_))
 
 print(f'{sum(SONUC)}/{len(SONUC)}')
 sys.exit(0 if all(SONUC) else 1)

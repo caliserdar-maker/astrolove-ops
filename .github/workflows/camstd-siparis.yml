@@ -80,10 +80,11 @@ jobs:
           }
           if [ "$MOD" = siparis ]; then
             [ -n "$RC_" ] || { echo "::error::receipt bos"; exit 1; }
-            rclone copyto "gdrive:ASTROLOVE/TEMP/CAM_STD_SIPARIS/GIRDI/${RC_}.json" _g/girdi.json
+            rclone copyto "gdrive:ASTROLOVE/TEMP/CAM_STD_SIPARIS/GIRDI/${RC_}.json" _g/girdi.json || echo "::error::girdi indirilemedi"
             python3 scripts/camstd/maske_satirlari.py _g/girdi.json   # isim / mesaj degerleri ilk is maskelenir; deger basilmaz
-            CIFT=$(python3 -c "import json,re; c=json.load(open('_g/girdi.json'))['ilan_cift']; assert re.fullmatch(r'[A-Z]+_[A-Z]+', c); print(c)")
-            URUN=$(python3 -c "import json; u=json.load(open('_g/girdi.json'))['urun']; assert u in ('cam','standee'); print(u)")
+            # bozuk / eksik girdi: girdi_on.py _out/kapi_rapor.json (kisa neden, deger yok) yazar; Drive adimi (always) onu yukler
+            python3 scripts/camstd/girdi_on.py _g/girdi.json _out > _g/on.txt || { echo "::error::girdi gecersiz; kapi_rapor.json Drive'a"; exit 1; }
+            CIFT=$(sed -n 1p _g/on.txt); URUN=$(sed -n 2p _g/on.txt)
           else
             CIFT=CANCER_LIBRA; URUN=standee
           fi

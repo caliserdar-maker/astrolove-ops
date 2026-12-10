@@ -48,3 +48,34 @@ jobs:
             if python3 "$t" > _t.log 2>&1; then grep -E "^OZET " _t.log || true; tail -1 _t.log; else RC=1; echo "::error title=CAMSTD TEST FAIL::$t"; tail -60 _t.log; fi
           done
           exit "$RC"
+  kisa_isim_q4:
+    # Merkez 10 Ara (inceleme #115 madde 3): Q4 kapisi degismez; az pikselli / kisa isimlerin temiz Q4 degeri uretim ortaminda
+    # (raqm) olculur. 155 cift 5 parcada. Temiz ciktida herhangi bir kapi FAIL (Q4 > 0.5 dahil) -> is FAIL.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (camstd-siparis ile ayni surumler)
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+      - name: Kisa isim Q4 olcumu
+        env:
+          MOTOR_KOK: ${{ github.workspace }}/_sg/motor_gpt
+        run: |
+          set +e -uo pipefail
+          python3 scripts/camstd/olcum_kisa_isim.py --out _okis --parca "${{ matrix.parca }}/5" > _o.log 2>&1; RC=$?
+          grep -E "^OZET_Q4 " _o.log || tail -40 _o.log
+          exit "$RC"

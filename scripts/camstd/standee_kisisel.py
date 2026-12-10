@@ -429,6 +429,14 @@ def siparis(a, M, Yz, S):
     return 0 if r['durum'] == 'PASS' else 2
 
 
+def kontrol_sonuc(kap, s4a, fail, s4f):
+    """Kontrol modu karari: motor yolu tum kapilardan gecer, S4a renk PASS, her bozulma (BOZULMALAR'in hepsi) yakalanir,
+    renk kaymasi S4a'da FAIL. Bos sozluk PASS sayilmaz."""
+    return bool(kap) and all(kap.values()) and bool(s4a) and all(v['PASS'] for v in s4a.values()) \
+        and set(fail) == set(BOZULMALAR) and all(v['yakalandi'] for v in fail.values()) \
+        and bool(s4f) and not all(v['PASS'] for v in s4f.values())
+
+
 def kontrol(a, M, Yz):
     """S4: motor yolu (EMILY/JAMES + pilot mesaji) -> Q kapilari (dosyadan) + onayli O1_v18 ile renk; bilinen FAIL'ler yakalanmali."""
     bil = json.load(open(os.path.join(a.pilot, 'KATMAN_BILGI.json'))); onayli = Image.open(a.kontrol).convert('RGBA')
@@ -442,8 +450,7 @@ def kontrol(a, M, Yz):
         fail[tur] = dict(yakalandi=not all(kb.values()), dusen=sorted(kk for kk, v in kb.items() if not v))
     imf, _ = uret(M, Yz, a.katman, a.pilot, I1, I2, T, renk_kay=(0.0, 0.0, 0.25))
     s4f = kontrol_renk(imf, onayli, bil, Yz.de00)
-    tamam = all(kap.values()) and all(v['PASS'] for v in s4a.values()) and all(v['yakalandi'] for v in fail.values()) \
-        and not all(v['PASS'] for v in s4f.values())
+    tamam = kontrol_sonuc(kap, s4a, fail, s4f)
     r = dict(kapilar=kap, kalite=q, S4a_renk=s4a, S4a_bilinen_fail=s4f, bozulma=fail, olcum=olc, esik=Q_ESIK, sonuc='PASS' if tamam else 'FAIL')
     json.dump(r, open(os.path.join(a.out, 'KONTROL.json'), 'w', encoding='utf-8'), indent=1); print('KONTROL', r['sonuc'])
     return 0 if tamam else 3

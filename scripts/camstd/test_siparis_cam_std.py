@@ -70,6 +70,12 @@ beklenen_fail('G3 isim yalniz U+200B', lambda: S.kapilar('cam', 'CANCER_LIBRA', 
 beklenen_pass('G3 isim icinde U+200B silinir', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name under Cancer': 'Em\u200bily'})), lambda r: r['isim1'] == 'EMILY')
 beklenen_pass('G3 mesaj yalniz U+200B -> varsayilan mesaj (cokme yok)', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Short message': '\u200b'})),
               lambda r: r['varsayilan_mesaj'] is True and r['mesaj'] == S.varsayilan_mesaj('CANCER', 'LIBRA'))
+beklenen_pass('G3 mesaj yalniz U+0301 (tabansiz birlestirici) -> varsayilan mesaj', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Short message': '\u0301'})),
+              lambda r: r['varsayilan_mesaj'] is True and r['mesaj'] == S.varsayilan_mesaj('CANCER', 'LIBRA'))
+beklenen_pass('G3 mesaj basinda U+0301 U+0308 -> isaretler atilir, metin kalir', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Short message': '\u0301\u0308 Hi'})),
+              lambda r: r['mesaj'] == 'Hi' and r['varsayilan_mesaj'] is False)
+beklenen_pass('G3 mesaj Cafe + U+0301 (tabanli) -> NFC Caf\u00e9, dokunulmaz', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Short message': 'Cafe\u0301'})),
+              lambda r: r['mesaj'] == 'Caf\u00e9')
 beklenen_pass('G3 mesaj U+200B + U+FEFF + bosluk -> varsayilan', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Short message': ' \u200b\ufeff '})), lambda r: r['varsayilan_mesaj'])
 beklenen_fail('G4 murekkepsiz metin yaz() cokmez, Kapi verir', lambda: S.yaz('\u200b', S.FONT_MESAJ, 400, 100), 'G4')
 beklenen_pass('G3 Turkce: sirin -> ŞİRİN', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name under Cancer': 'şirin'})), lambda r: r['isim1'] == 'ŞİRİN')
