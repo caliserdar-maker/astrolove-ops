@@ -1,0 +1,14 @@
+CANCER kutu7200k [518, 1884, 190, 165] kutuP2000 [518, 1884, 190, 165] poster_iou 0.9888
+  asil            katman=0.9586 dE=0.89 kutuP2000=0.0015 kutuK=0.0015 kenar=0.13 pay=35 leke=0 yer=(-0.2,-0.1)
+  ic_zemin_%50    katman=0.9082 dE=0.89 kutuP2000=0.0015 kutuK=0.0015 kenar=0.13 pay=35 leke=19726 yer=(-0.2,-0.1)
+  leke_80px       katman=0.9050 dE=0.89 kutuP2000=0.0015 kutuK=0.0015 kenar=0.13 pay=35 leke=506 yer=(-0.2,-0.1)
+  soldan_%8       katman=0.9142 dE=0.89 kutuP2000=0.0794 kutuK=0.0794 kenar=17.02 pay=0 leke=0 yer=(16.4,-0.1)
+  asinma_3px      katman=0.7970 dE=1.16 kutuP2000=0.0015 kutuK=0.0015 kenar=0.00 pay=38 leke=0 yer=(-0.2,-0.1)
+  kalinlasma_3px  katman=0.8299 dE=0.89 kutuP2000=0.0015 kutuK=0.0015 kenar=4.47 pay=32 leke=0 yer=(-0.2,-0.1)
+LIBRA kutu7200k [1272, 1880, 227, 172] kutuP2000 [1272, 1880, 227, 172] poster_iou 0.9880
+  asil            katman=0.9543 dE=0.64 kutuP2000=0.0043 kutuK=0.0043 kenar=0.11 pay=35 leke=0 yer=(-0.3,0.6)
+  ic_zemin_%50    katman=0.9087 dE=0.64 kutuP2000=0.0043 kutuK=0.0043 kenar=0.11 pay=35 leke=31651 yer=(-0.3,0.6)
+  leke_80px       katman=0.8973 dE=0.64 kutuP2000=0.0043 kutuK=0.0043 kenar=0.11 pay=35 leke=506 yer=(-0.3,0.6)
+  soldan_%8       katman=0.8187 dE=0.64 kutuP2000=0.0756 kutuK=0.0756 kenar=2.03 pay=0 leke=0 yer=(19.4,0.6)
+  asinma_3px      katman=0.8050 dE=0.64 kutuP2000=0.0043 kutuK=0.0043 kenar=0.00 pay=39 leke=0 yer=(-0.3,0.6)
+  kalinlasma_3px  katman=0.8334 dE=0.72 kutuP2000=0.0043 kutuK=0.0043 kenar=3.86 pay=32 leke=0 yer=(-0.3,0.6)

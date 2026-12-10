@@ -1,0 +1,82 @@
+name: sembol-kapi-test
+# Sembol kenar kapisi (G5), ortak leke kurali, kirpma sinamasi ve kabul listesi testleri (Merkez 10 Ara, PR #110 incelemesi madde 3).
+# Testler agi kendisi kapatir; Etsy/Printify/fal/Drive YOK. Motor: commit 6da763 motor_gpt (standee-katman78 ile ayni).
+# Cam testleri camstd main'e girince (camstd-test.yml) eklenir; camstd 71ff6ae ile main'den geri alindi.
+# Her test tek basina kosar, cikis kodu ayri; FAIL'de is FAIL. Mutasyon denemesi ayri isde (34+ mutasyon, her biri testi kirmali).
+permissions:
+  contents: read
+on:
+  pull_request:
+    paths:
+      - "scripts/common/**"
+      - "scripts/standee/**"
+      - "data/standee/**"
+      - "data/pod/pod78_ids.csv"
+      - "standee_varlik/**"
+      - ".github/workflows/sembol-kapi-test.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/common/**"
+      - "scripts/standee/**"
+      - "data/standee/**"
+      - "data/pod/pod78_ids.csv"
+      - "standee_varlik/**"
+      - ".github/workflows/sembol-kapi-test.yml"
+  workflow_dispatch: {}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (yerel olcumle ayni surumler)
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+      - name: Testler (her biri tek basina, cikis kodu ayri)
+        env:
+          MOTOR_KOK: ${{ github.workspace }}/_sg/motor_gpt
+        run: |
+          set -euo pipefail
+          [ -n "$MOTOR_KOK" ] && [ -f "$MOTOR_KOK/yerlesim78.json" ] || { echo "::error::motor yok"; exit 1; }
+          for t in scripts/common/test_sembol_alfa.py scripts/standee/test_standee_toplu.py; do
+            echo "== $t"
+            /tmp/v/bin/python -I "$t" > _t.log 2>&1 || { grep -E '^(FAIL|HATA)' _t.log | cut -c1-300 | head -20 || true; tail -30 _t.log; exit 1; }
+            tail -1 _t.log
+          done
+  mutasyon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+      - name: Mutasyon denemesi (her mutasyon ilgili testi kirmali)
+        env:
+          MOTOR_KOK: ${{ github.workspace }}/_sg/motor_gpt
+          MUT_ISCI: "3"
+        run: |
+          set -euo pipefail
+          /tmp/v/bin/python -I scripts/common/mutasyon_sembol_alfa.py > _m.log 2>&1 || { grep -E 'KIRILMADI|HATA|TABAN|DUR' _m.log | head -40 || true; tail -5 _m.log; exit 1; }
+          grep -E 'TABAN|MUTASYON' _m.log

@@ -1,7 +1,9 @@
 name: sosyal-token-yenile
 
 # Haftalik token yenileme (plan 4.9): Instagram / Threads yenilenip Drive'a geri yazilir; Facebook / YouTube salt okuma
-# dogrulama. Zamanli kosu yalniz SOSYAL_YAYIN_ACIK=true ise. Hata ya da bitise 10 gunden az: Drive uyari dosyasi.
+# dogrulama. Zamanli kosu SOSYAL_YAYIN_ACIK=true ya da SOSYAL_TOKEN_YENILE=true ise (ikincisi yayin anahtarindan bagimsiz: yalniz
+# token yenilenir, platformlar repo degiskeni SOSYAL_TOKEN_PLATFORMLAR, or. "instagram threads"). Hata ya da bitise 10 gunden az:
+# Drive uyari dosyasi. ACILMA PLANI: docs/SOSYAL_TOKEN_YENILE_PLAN.md (degiskenler tanimsiz = kapali; 9 Ara durumu).
 
 permissions:
   contents: read
@@ -24,9 +26,10 @@ jobs:
   yenile:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    if: ${{ github.event_name != 'schedule' || vars.SOSYAL_YAYIN_ACIK == 'true' }}
+    if: ${{ github.event_name != 'schedule' || vars.SOSYAL_YAYIN_ACIK == 'true' || vars.SOSYAL_TOKEN_YENILE == 'true' }}
     env:
       SOSYAL_YAYIN_ACIK: ${{ vars.SOSYAL_YAYIN_ACIK }}
+      SOSYAL_TOKEN_PLATFORMLAR: ${{ vars.SOSYAL_TOKEN_PLATFORMLAR }}
       YAYIN_IG: ${{ vars.YAYIN_IG }}
       YAYIN_FB: ${{ vars.YAYIN_FB }}
       YAYIN_THREADS: ${{ vars.YAYIN_THREADS }}
@@ -66,5 +69,5 @@ jobs:
           PL: ${{ inputs.platformlar }}
         run: |
           set -euo pipefail
-          for p in ${PL:-}; do case "$p" in instagram|facebook|threads|youtube) ;; *) echo "::error::platform: $p"; exit 1;; esac; done
+          for p in ${PL:-} ${SOSYAL_TOKEN_PLATFORMLAR:-}; do case "$p" in instagram|facebook|threads|youtube) ;; *) echo "::error::platform: $p"; exit 1;; esac; done
           python3 scripts/sosyal/yayin/token_yenile.py ${PL:-} 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"

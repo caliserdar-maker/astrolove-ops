@@ -1,13 +1,22 @@
 """Facebook Sayfasi (graph.facebook.com). Reel: video_reels start -> rupload -> finish PUBLISHED (plan R4);
-gorunurluk=taslak: reel video_state=DRAFT, gorsel published=false (gizli test; herkese acik degil);
-gorsel: /{page}/photos (yerel dosya yuklenir). Kimlik: {"token" (Sayfa token'i), "page_id"}."""
+gorunurluk=taslak: reel video_state=DRAFT, gorsel/karusel published=false (gizli test; herkese acik degil);
+gorsel: /{page}/photos (yerel dosya yuklenir).
+karusel (coklu foto, Serdar 10 Ara: IG'deki 4 gorselin hepsi): her foto /{page}/photos published=false ile yuklenir (resmi Page Photos:
+"upload without publishing"), sonra /{page}/feed attached_media[i]={"media_fbid": id} ile TEK gonderi (resmi Pages API Posts).
+Reel kapagi: finish'ten sonra /{video}/thumbnails (source, is_preferred=true); hata gonderiyi HATA yapmaz, uyari (videonun ilk
+karesi zaten kapak). Kimlik: {"token" (Sayfa token'i), "page_id"}.
+AI isareti: Facebook Graph API'de (photos / feed / video_reels) AI etiketi alani bulunamadi (10 Ara 2026 arama; IG is_ai_generated ve
+Threads is_made_with_ai var). FB'de beyan YALNIZ metinde (K3: her metinde ayni AI cumlesi)."""
+import json
 import os
 import time
 
+import medya as M
 from ortak import Hata
 
 VER = os.environ.get("FB_API_VERSION", "v21.0")
 BASE = os.environ.get("FB_GRAPH_BASE", "https://graph.facebook.com").rstrip("/") + "/" + VER
+REEL_YORUM_BEKLE = 15   # sn; reel islenirken yorum reddedilebilir (inceleme, dogrulanmadi)
 RUPLOAD = os.environ.get("FB_RUPLOAD_BASE", "https://rupload.facebook.com").rstrip("/") + "/video-upload/" + VER
 
 
@@ -18,8 +27,32 @@ def kimlik_dogrula(http, k):
     return j.get("name", "")
 
 
+def _uyari_ekle(sonuc, ek):
+    if not ek:
+        return sonuc
+    if isinstance(sonuc, tuple):
+        return sonuc[0], f"{sonuc[1]}; {ek}"
+    return sonuc, ek
+
+
+def _kapak_koy(http, k, vid, kp):
+    """Reel kapagi (cift kapagi). Gonderi yayinda oldugu icin hicbir hata yukari cikmaz: uyari metni ya da ''."""
+    if not kp:
+        return ""
+    try:
+        with open(kp["yerel"], "rb") as f:
+            j, _ = http.iste("POST", f"{BASE}/{vid}/thumbnails", token=k["token"], data={"is_preferred": "true"},
+                             dosyalar={"source": f})
+        return "" if isinstance(j, dict) and (j.get("success") or j.get("id")) else "reel kapagi yanit vermedi"
+    except Hata as e:
+        return f"reel kapagi yazilamadi: {e}"
+    except Exception as e:
+        return f"reel kapagi yazilamadi: {type(e).__name__}"
+
+
 def yayinla(http, k, satir, medya, uyku=time.sleep):
     tur, metin = satir["tur"], satir.get("metin", "")
+    kp, medya = M.kapak(medya), M.ana(medya)
     m = medya[0]
     taslak = (satir.get("gorunurluk") or "").strip() == "taslak"  # gizli test: herkese acik gonderi YOK
     if tur == "reel":
@@ -37,7 +70,10 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
                                "description": metin})
         if not j.get("success"):
             raise Hata("reel finish basarisiz", belirsiz=True)
-        return vid
+        if uyku:
+            uyku(REEL_YORUM_BEKLE)   # reel islenirken kapak / yorum reddedilebilir (dogrulanmadi)
+        ek = _kapak_koy(http, k, vid, kp)
+        return _uyari_ekle(_ilk_yorum(http, k, vid, satir, taslak), ek)
     if tur == "gorsel":
         with open(m["yerel"], "rb") as f:
             j, _ = http.iste("POST", f"{BASE}/{k['page_id']}/photos", token=k["token"],
@@ -45,5 +81,41 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
         no = j.get("post_id") or j.get("id")
         if not no:
             raise Hata("photos no donmedi", belirsiz=True)
-        return no
+        return _ilk_yorum(http, k, no, satir, taslak)
+    if tur == "karusel":
+        ids = []
+        for x in medya:   # yayinlanmamis foto: herkese acik degil; hata olursa gonderi YOK (HATA, belirsiz degil)
+            with open(x["yerel"], "rb") as f:
+                j, _ = http.iste("POST", f"{BASE}/{k['page_id']}/photos", token=k["token"],
+                                 data={"published": "false"}, dosyalar={"source": f})
+            if not j.get("id"):
+                raise Hata("coklu foto: foto no donmedi")
+            ids.append(str(j["id"]))
+        veri = {"message": metin, "published": "false" if taslak else "true"}
+        for i, fid in enumerate(ids):
+            veri[f"attached_media[{i}]"] = json.dumps({"media_fbid": fid})
+        j, _ = http.iste("POST", f"{BASE}/{k['page_id']}/feed", token=k["token"], data=veri)
+        no = j.get("id")
+        if not no:
+            raise Hata("feed no donmedi", belirsiz=True)
+        return _ilk_yorum(http, k, no, satir, taslak)
     raise Hata(f"facebook tur desteklenmiyor: {tur}")
+
+
+def _ilk_yorum(http, k, no, satir, taslak, uyku=None, bekle=0):
+    """ABD denetimi (Serdar 25 Kas): Etsy linki gonderinin ilk yorumu. Gonderi YAYINLANDI; yorum hatasi gonderiyi HATA yapmaz,
+    (no, uyari) dondurulur (calis TAMAM yazar + uyari). Taslakta yorum yok."""
+    link = (satir.get("link") or "").strip()
+    if taslak or not link:
+        return no
+    if bekle and uyku:
+        uyku(bekle)
+    try:
+        j, _ = http.iste("POST", f"{BASE}/{no}/comments", token=k["token"], data={"message": link})
+        if not isinstance(j, dict) or not j.get("id"):
+            return no, "ilk yorum no donmedi"
+        return no
+    except Hata as e:
+        return no, f"ilk yorum yazilamadi: {e}"
+    except Exception as e:  # gonderi yayinda: hicbir hata satiri HATA yapmamali
+        return no, f"ilk yorum yazilamadi: {type(e).__name__}"

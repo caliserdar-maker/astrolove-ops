@@ -1,0 +1,57 @@
+{
+ "D1": "<KOK>/cam_odul/onizleme/D1_kazima_SB_1425x2250.png",
+ "D1_sha": "ecab8afb070d2f24d2e7802c22c4aeb3f7481201c7116785b91fc0eedb3e2faa",
+ "O1": "<KOK>/standee/onizleme/O1_v18_poster.png",
+ "O1_sha": "7dba9cc80b180d1bbc78946e2defe30e3a6d8854f6984e3b8e8158e6154b2a0c",
+ "anahtar_ayni": true,
+ "dortgenler_birebir": true,
+ "fark": {},
+ "png": {
+  "cam_g3_raf": {
+   "pilot": "ab482b6bed9e78667dbfb3aee7737de29d74c765e168b612c4a0065b903bf8b0",
+   "yeniden": "ab482b6bed9e78667dbfb3aee7737de29d74c765e168b612c4a0065b903bf8b0",
+   "ayni": true
+  },
+  "cam_g4_hediye": {
+   "pilot": "599c904b15494ff77c0b94a3ec0485cb33b2967d4f1f8f66cf617cf20553578b",
+   "yeniden": "599c904b15494ff77c0b94a3ec0485cb33b2967d4f1f8f66cf617cf20553578b",
+   "ayni": true
+  },
+  "cam_g5_yakin": {
+   "pilot": "636efbe83afe1909f9c7d00186b752767530ae5f88d24adc350d9158c3bd6e66",
+   "yeniden": "636efbe83afe1909f9c7d00186b752767530ae5f88d24adc350d9158c3bd6e66",
+   "ayni": true
+  },
+  "cam_g8_kutu": {
+   "pilot": "f8b5f133d9e43c8c19ad28b0d99149dfcad2ca3cdb8bb17b4b4c1e28a942ab7d",
+   "yeniden": "f8b5f133d9e43c8c19ad28b0d99149dfcad2ca3cdb8bb17b4b4c1e28a942ab7d",
+   "ayni": true
+  },
+  "cam_g9_komodin": {
+   "pilot": "a51cd014ddc5a9030419d1ac7f9ba33ebe0ec5927e31afc30ef845120365648b",
+   "yeniden": "a51cd014ddc5a9030419d1ac7f9ba33ebe0ec5927e31afc30ef845120365648b",
+   "ayni": true
+  },
+  "std_g3_masa": {
+   "pilot": "739e3579d5ea04e57d3274bece188ce79ed4060407b38612e9f8bab72ab5f351",
+   "yeniden": "739e3579d5ea04e57d3274bece188ce79ed4060407b38612e9f8bab72ab5f351",
+   "ayni": true
+  },
+  "std_g4_hediye": {
+   "pilot": "70a830f11d6b75e984c45ed8fac62abea372861bb2f96b89dfe2aea946538dd5",
+   "yeniden": "70a830f11d6b75e984c45ed8fac62abea372861bb2f96b89dfe2aea946538dd5",
+   "ayni": true
+  },
+  "std_g5_yakin": {
+   "pilot": "2b05370d21bdb722afcd8a318ed13a892ba5793640a655e09e7581b7bcfc9b2d",
+   "yeniden": "2b05370d21bdb722afcd8a318ed13a892ba5793640a655e09e7581b7bcfc9b2d",
+   "ayni": true
+  },
+  "std_g9_raf": {
+   "pilot": "24b18d3d8695176b59e64c00310c5ea6ff7dab409464c4c1ebad5c066afd9664",
+   "yeniden": "24b18d3d8695176b59e64c00310c5ea6ff7dab409464c4c1ebad5c066afd9664",
+   "ayni": true
+  }
+ },
+ "png_hepsi_ayni": true
+}

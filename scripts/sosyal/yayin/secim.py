@@ -12,14 +12,18 @@ import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import icerik
+import video_kaynak
+
 TZ = ZoneInfo("Europe/Istanbul")
 SUTUNLAR = ["satir_no", "tarih_saat_TR", "platform", "tur", "medya", "metin", "link", "pano", "yz_beyani",
-            "gorunurluk", "ONAY", "ONAY_OZET", "DURUM", "sonuc_no", "not"]
+            "gorunurluk", "ONAY", "ONAY_OZET", "DURUM", "sonuc_no", "not", "alt_metin", "kapak"]
+OPSIYONEL = {"alt_metin", "kapak"}   # eski takvimde sutun yoksa bos kabul edilir (takvim.oku DUR vermez)
 OZET_ALANLARI = ["satir_no", "tarih_saat_TR", "platform", "tur", "medya", "metin", "link", "pano", "yz_beyani",
-                 "gorunurluk"]
+                 "gorunurluk", "alt_metin", "kapak"]
 TURLER = {
     "instagram": {"reel", "karusel", "hikaye", "gorsel"},
-    "facebook": {"reel", "gorsel"},
+    "facebook": {"reel", "gorsel", "karusel"},
     "threads": {"metin", "gorsel", "video", "karusel"},
     "youtube": {"short"},
 }
@@ -32,10 +36,19 @@ def medya_listesi(satir):
     return [m.strip() for m in (satir.get("medya") or "").split(";") if m.strip()]
 
 
+def alt_parcalari(satir):
+    """alt_metin: tek metin (tum gorseller) ya da ' || ' ile medya sirasinda gorsel basina metin."""
+    a = (satir.get("alt_metin") or "").strip()
+    return [x.strip() for x in a.split("||")] if a else []
+
+
 def ozet(satir, md5ler):
     """Onay anindaki icerigin ozeti (16 hex). md5ler: medya_listesi sirasiyla Drive md5."""
     d = {k: (satir.get(k) or "").strip() for k in OZET_ALANLARI}
-    d["_md5"] = list(md5ler)
+    for k in OPSIYONEL:   # bos opsiyonel alan ozete girmez: sutun eklenmeden once onaylanan satirlarin ozeti degismez
+        if not d.get(k):
+            d.pop(k, None)
+    d["_md5"] = list(md5ler)   # medya sirasiyla; kapak varsa listenin sonunda kapagin md5'i (medya.indir)
     return hashlib.sha256(json.dumps(d, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
@@ -68,12 +81,39 @@ def dogrula(satir):
         h.append("karusel 2-10 medya")
     if tur not in ("karusel",) and len(m) > 1:
         h.append("bu turde tek medya")
+    for mm in m:
+        vh = video_kaynak.medya_hatasi(mm)
+        if vh:
+            h.append(vh)
     if (satir.get("yz_beyani") or "").strip() not in ("evet", "hayir"):
         h.append("yz_beyani evet/hayir degil")
     if p == "youtube" and (satir.get("gorunurluk") or "").strip() not in ("public", "private", "unlisted"):
         h.append("youtube gorunurluk public/private/unlisted degil")
     if p == "facebook" and (satir.get("gorunurluk") or "").strip() not in ("", "public", "taslak"):
         h.append("facebook gorunurluk bos/public/taslak degil")
+    altlar = alt_parcalari(satir)
+    if any(len(a) > 1000 for a in altlar):
+        h.append("alt_metin 1000 karakteri asiyor")
+    if len(altlar) > 1 and len(altlar) != len(m):
+        h.append(f"alt_metin parca sayisi ({len(altlar)}) medya sayisina ({len(m)}) esit degil")
+    kp = (satir.get("kapak") or "").strip()
+    if kp:
+        if tur not in ("reel", "short", "video"):
+            h.append("kapak yalniz video satirinda")
+        kh = video_kaynak.kapak_hatasi(kp)
+        if kh:
+            h.append(kh)
+    if p == "youtube" and len(((satir.get("metin") or "").splitlines() or [""])[0]) > 100:
+        h.append("youtube basligi (ilk satir) 100 karakteri asiyor")
+    if p == "youtube" and len(satir.get("pano") or "") > 500:
+        h.append("youtube etiketleri (pano) 500 karakteri asiyor")
+    if p == "youtube" and len(satir.get("metin") or "") > 5000:
+        h.append("youtube aciklamasi 5000 karakteri asiyor")
+    h += icerik.dogrula(satir)
+    if p == "threads" and (satir.get("pano") or "").strip():
+        etk = satir["pano"].strip()
+        if not 1 <= len(etk) <= 50 or re.search(r"[.&]", etk):
+            h.append("threads konu etiketi (pano) 1-50 karakter, '.' ve '&' yok")
     if p == "threads" and len(satir.get("metin") or "") > 500:
         h.append("threads metni 500 karakteri asiyor")
     if p == "instagram" and len(satir.get("metin") or "") > 2200:
@@ -92,6 +132,9 @@ def karar(satir, simdi, acik, md5ler=None):
         return ("BEKLE", "zamani gelmedi")
     h = dogrula(satir)
     if h:
+        if (ONAY_RX.match((satir.get("ONAY") or "").strip()) and t is not None and simdi - t > timedelta(hours=PENCERE_SAAT)
+                and (satir.get("platform") or "").strip() in acik):   # kapali platformun satirina dokunulmaz
+            return ("KACTI", f"gecersiz ve {PENCERE_SAAT} saatten gec: " + "; ".join(h))   # uyari her 30 dk'da tekrarlanmaz
         return ("GECERSIZ", "; ".join(h))
     if satir["platform"].strip() not in acik:
         return ("KAPALI", f"{satir['platform']} anahtari kapali")

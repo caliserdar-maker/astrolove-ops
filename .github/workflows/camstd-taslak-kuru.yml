@@ -1,0 +1,98 @@
+name: camstd-taslak-kuru
+# SALT OKUMA KURU KOSU (Etsy yazma YOK): cam odul + standee 156 taslak ilaninin tam yuku + kapilar (scripts/etsy/camstd_taslak.py --kuru).
+# Yalniz GET (SaltOkur istemcisi her yazmayi durdurur). --yaz / --profil-olustur: ayri is akisi camstd-taslak-yaz.yml (onayli dispatch).
+# Girdi (Drive, Etsy disi, kilitten once): <girdi>/ILAN_METIN_156.csv, ACIKLAMA_CAM.txt, ACIKLAMA_STANDEE.txt; istege bagli KARAR_CAMSTD.json,
+# GORSEL_LISTE.csv; gorsel_kok verilirse gorseller (GORSEL_LISTE yollarinin koku). Cikti: Drive TEMP/CAM_STD_20261209/KURU_<run_id>/.
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      girdi:
+        description: "Drive girdi klasoru (ASTROLOVE/... altinda)"
+        default: "ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_GIRDI"
+      gorsel_kok:
+        description: "Drive gorsel koku (ASTROLOVE/... altinda); bos = gorsel indirilmez, gorsel kapisi 'girdi yok' raporlar"
+        default: ""
+jobs:
+  kuru:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          curl -fsSL --retry 3 https://rclone.org/install.sh | sudo bash >/dev/null || { echo "rclone.org erisilemedi, apt"; sudo apt-get install -y -qq rclone >/dev/null; }
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+            [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true
+          fi
+      - name: Girdi indir (Etsy disi, kilitten once)
+        env:
+          GIRDI: ${{ inputs.girdi }}
+          GKOK: ${{ inputs.gorsel_kok }}
+        run: |
+          set -euo pipefail
+          yol_dogru() { [ -n "$1" ] && printf '%s' "$1" | grep -Eq '^ASTROLOVE/[A-Za-z0-9_./-]+$' && ! printf '%s' "$1" | grep -q '\.\.'; }
+          yol_dogru "$GIRDI" || { echo "::error::girdi yolu gecersiz"; exit 1; }
+          mkdir -p _girdi _gorsel
+          rclone copy "gdrive:$GIRDI" _girdi -q
+          for f in ILAN_METIN_156.csv ACIKLAMA_CAM.txt ACIKLAMA_STANDEE.txt; do
+            [ -s "_girdi/$f" ] || { echo "::error::girdi eksik: $f"; exit 1; }
+          done
+          if [ -n "$GKOK" ]; then
+            yol_dogru "$GKOK" || { echo "::error::gorsel_kok yolu gecersiz"; exit 1; }
+            rclone copy "gdrive:$GKOK" _gorsel -q --transfers 8
+            echo "gorsel dosyasi: $(find _gorsel -type f | wc -l)"
+          fi
+          ls -la _girdi
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: Token (okuma hatasi = DUR)
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _work _out
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+      - name: Kuru kosu (yalniz GET)
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          EK=()
+          [ -s _girdi/KARAR_CAMSTD.json ] && EK+=(--karar _girdi/KARAR_CAMSTD.json)
+          [ -s _girdi/GORSEL_LISTE.csv ] && EK+=(--gorsel-liste _girdi/GORSEL_LISTE.csv --gorsel-kok "$PWD/_gorsel")
+          python3 scripts/etsy/camstd_taslak.py --kuru --metin _girdi/ILAN_METIN_156.csv --aciklama-cam _girdi/ACIKLAMA_CAM.txt \
+            --aciklama-standee _girdi/ACIKLAMA_STANDEE.txt --out _out "${EK[@]}"
+      - name: Token geri yaz + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          if [ -f _work/ETSY_TOKEN.json.updated ]; then
+            rclone copyto _work/ETSY_TOKEN.json "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" && echo "token geri yazildi" \
+              || { echo "::error::yenilenen token Drive'a geri yazilamadi"; exit 1; }
+          fi
+          if ls _out/* >/dev/null 2>&1; then
+            python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; exit 1; }
+            H="gdrive:ASTROLOVE/TEMP/CAM_STD_20261209/KURU_${GITHUB_RUN_ID}"
+            rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEMP/CAM_STD_20261209/KURU_${GITHUB_RUN_ID}" \
+              || { echo "::error::Drive yazimi"; exit 1; }
+          fi
+      - if: always()
+        run: rm -rf _work _gorsel ~/.config/rclone

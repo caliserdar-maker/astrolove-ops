@@ -6,19 +6,25 @@ Modlar:
   onayla --satirlar 3,4 --onay SERDAR_YYYYMMDD --asama hazirla|yaz [--plan F] [--kuru]
                                        Serdar onayindan sonra Merkez kosar. hazirla: dogrula, medya indir, IG/Threads
                                        medyasini --medya-kok altina koy, plan yaz. yaz: (medya push'undan sonra) ONAY + ONAY_OZET
-  kontrol                              acik platformlarin kimligini salt okuma ile dogrular (yazim yok)
+  kontrol                              acik platformlarin kimligini salt okuma ile dogrular (yazim yok); YouTube izin ekraninin
+                                       "In production" oldugu (Testing'de refresh token 7 gunde biter: token 7 gunden eski ve
+                                       calisiyorsa PASS), icerik kapilari ve video onayi durumu
+  temizle --medya-kok M [--kuru]       yayinlanmis (tum satirlari TAMAM/HATA/KACTI) onay medyasini astrolove-media yayin/'dan siler
+                                       (Pages butcesi; kayit Drive YAYIN_MEDYA.json)
 Anahtarlar: SOSYAL_YAYIN_ACIK=true ve YAYIN_IG / YAYIN_FB / YAYIN_THREADS / YAYIN_YT = true (yoksa o platform KAPALI).
 Hata ya da KACTI: Drive <SOSYAL_UYARI_KLASOR>/SOSYAL_HATA_<YYYYMMDD>.md (token yok). Cikis 1 = en az bir HATA/KACTI."""
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ortak import Hata, Http, drive_oku, drive_yaz, log, temizle  # noqa: E402
+from ortak import Hata, Http, drive_oku, drive_yaz, log, rclone, temizle, RCLONE_REMOTE  # noqa: E402
+import icerik  # noqa: E402
 import kimlik  # noqa: E402
 import medya as M  # noqa: E402
 import secim  # noqa: E402
@@ -28,6 +34,49 @@ from kanal import facebook, instagram, threads, youtube  # noqa: E402
 MODUL = {"instagram": instagram, "facebook": facebook, "threads": threads, "youtube": youtube}
 ANAHTAR = {"instagram": "YAYIN_IG", "facebook": "YAYIN_FB", "threads": "YAYIN_THREADS", "youtube": "YAYIN_YT"}
 UYARI_KLASOR = os.environ.get("SOSYAL_UYARI_KLASOR", "OFIS")
+MEDYA_KAYIT = os.environ.get("SOSYAL_MEDYA_KAYIT", "ASTROLOVE/SOSYAL/YAYIN_MEDYA.json")
+SAHIPSIZ_RX = re.compile(r"^yayin/[0-9a-f]{32}\.(?:jpg|jpeg|mp4)$")
+YT_TESTING_GUN = 7   # Google: Testing durumundaki dis kullanici izin ekraninda refresh token 7 gunde biter (resmi OAuth belgesi)
+
+
+class KapakSeti:
+    """K7 icin onayli kapak seti (Drive kapak_klasor) kosu basina BIR KEZ indirilir: {CIFT: yerel yol}."""
+
+    def __init__(self, dizin):
+        self.dizin, self._d = Path(dizin), None
+
+    def al(self):
+        if self._d is None:
+            import video_kaynak
+            kl = (video_kaynak.ayar().get("kapak_klasor") or "").rstrip("/")
+            self._d = {}
+            if kl:
+                self.dizin.mkdir(parents=True, exist_ok=True)
+                try:
+                    rclone("copy", f"{RCLONE_REMOTE}:{kl}", str(self.dizin), "--include", "*.jpg", "--max-depth", "1")
+                except Hata as e:
+                    log(f"K7 kapak seti indirilemedi: {e}")
+                for f in sorted(self.dizin.glob("*.jpg")):
+                    c = video_kaynak.kapak_cifti(f"{kl}/{f.name}")
+                    if c:
+                        self._d["_".join(c).upper()] = f
+        return self._d
+
+
+class LinkDurum:
+    """K5 icin LINK_DURUM.json (sosyal-link-kontrol yazar) bir kez, gerektiginde okunur."""
+
+    def __init__(self):
+        self._d, self._okundu = None, False
+
+    def al(self):
+        if not self._okundu:
+            self._okundu = True
+            try:
+                self._d = json.loads(drive_oku(icerik.ayar().get("link_durum_yolu") or "-"))
+            except (Hata, ValueError):
+                self._d = None
+        return self._d
 
 
 def acik_platformlar():
@@ -83,6 +132,7 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
         log(f"GIZLI TEST satir {gizli_test} {p0}/{GIZLI[p0]}")
     uyari, ozet_say = [], {}
     kimlikler = {}
+    ld = LinkDurum()
     with tempfile.TemporaryDirectory() as td:
         for s in satirlar:
             etiket = f"satir {s.get('satir_no')} {s.get('platform')}/{s.get('tur')}"
@@ -98,12 +148,16 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
                         break
             if kod == "YAYINLA":
                 try:
-                    md = M.indir(s, Path(td) / s["satir_no"])
+                    md = M.indir(s, Path(td) / s["satir_no"], http)
                     kod, neden = secim.karar(s, simdi, acik if not kuru else set(MODUL), [m["md5"] for m in md])
                     if kod == "YAYINLA":
                         M.genel_dogrula(http, md)
                 except Hata as e:
                     kod, neden = "MEDYA", str(e)
+            if kod == "YAYINLA":
+                lh = icerik.link_durum_kapisi(s, ld.al(), simdi)   # K5: ilan aktif mi (DURUM yazilmaz; sonraki kosu yeniden dener)
+                if lh:
+                    kod, neden = "LINK", lh
             ozet_say[kod] = ozet_say.get(kod, 0) + 1
             if gizli_test and kod not in ("YAYINLA",):
                 uyari.append(f"GIZLI TEST {etiket}: yayinlanmadi ({kod} {neden})")
@@ -112,7 +166,7 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
                     continue
             if kod in ("BEKLE", "ATLA", "ONAYSIZ", "KAPALI"):
                 continue
-            if kod in ("GECERSIZ", "OZET_FARKLI", "MEDYA"):
+            if kod in ("GECERSIZ", "OZET_FARKLI", "MEDYA", "LINK"):
                 log(f"{etiket}: {kod} {neden}")
                 uyari.append(f"{etiket}: {kod} {neden}")
                 continue
@@ -156,9 +210,13 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
                 uyari.append(f"{etiket}: HATA (belirsiz) {type(e).__name__} {temizle(e)}")
                 continue
             # YAYINLANDI: bundan sonraki her hata "yayinlandi" diye raporlanir, HATA yazilmaz (yeniden paylasim riski)
+            ek = ""
+            if isinstance(no, tuple):  # (gonderi no, ek uyari) ornek: Facebook ilk yorum yazilamadi
+                no, ek = no
+                uyari.append(f"{etiket}: YAYINLANDI no={no}; {ek}")
             try:
                 tk.tazele(s)
-                tk.yaz(s, DURUM=f"TAMAM {ts(simdi)}", sonuc_no=str(no))
+                tk.yaz(s, DURUM=f"TAMAM {ts(simdi)}", sonuc_no=str(no), **({"not": f"{(s.get('not') or '').strip()} UYARI {ek}".strip()[:300]} if ek else {}))
                 log(f"{etiket}: TAMAM {no}")
             except Exception as e:
                 uyari.append(f"{etiket}: YAYINLANDI no={no} ama takvime TAMAM yazilamadi ({temizle(e)}); satiri elle TAMAM {no} yapin")
@@ -177,7 +235,22 @@ def _hata_yaz(tk, s, simdi, notu, uyari):
         uyari.append(f"satir {s.get('satir_no')}: HATA takvime yazilamadi ({temizle(e)}); DURUM BEKLIYOR kaldi")
 
 
-def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama):
+def _kayit_oku(var_mi=False):
+    """Drive YAYIN_MEDYA.json {genel yol: [satir_no]}. Dosya YOKSA bos; baska her okuma hatasi DUR (gecici hatada kayit ezilmez)."""
+    try:
+        d = json.loads(drive_oku(MEDYA_KAYIT))
+    except Hata as e:
+        if re.search(r"(?i)not found|doesn't exist|does not exist", str(e)):
+            return ({}, False) if var_mi else {}
+        raise Hata(f"YAYIN_MEDYA.json okunamadi; DUR ({e})")
+    except ValueError:
+        raise Hata("YAYIN_MEDYA.json bozuk; elle bakin")
+    if not isinstance(d, dict):
+        raise Hata("YAYIN_MEDYA.json bozuk; elle bakin")
+    return (d, True) if var_mi else d
+
+
+def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None):
     """Iki asama (inceleme bulgusu: ONAY, medya yayina girmeden yazilmaz).
     hazirla: satir dogrulanir, medya indirilir, IG/Threads medyasi --medya-kok altina konur, plan JSON yazilir (takvime yazim yok).
     yaz:     (is akisi medyayi push ettikten sonra) plan okunur; satir hala ayniysa (ozet, kayitli md5 ile) ONAY + ONAY_OZET yazilir."""
@@ -192,6 +265,8 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama):
         plan = json.loads(Path(plan_yolu).read_text())
         if plan.get("onay") != onay:
             raise Hata("plan onayi girdiyle ayni degil")
+        kayit = _kayit_oku()
+        gecen = []
         for n in nolar:
             if n not in plan["satirlar"]:
                 log(f"satir {n}: ONAYLANMADI (hazirla asamasinda gecmedi)")
@@ -203,11 +278,25 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama):
                 log(f"satir {n}: ONAYLANMADI (hazirliktan sonra satir degisti)")
                 hata = 1
                 continue
+            gecen.append((n, s, oz))
+            for g in p.get("genel", []):
+                kayit.setdefault(g, [])
+                if n not in kayit[g]:
+                    kayit[g].append(n)
+        # kayit ONAY'dan ONCE yazilir: temizle onayli bir satirin medyasini hicbir an kayitsiz gormez
+        if any(plan["satirlar"][n].get("genel") for n, _, _ in gecen):
+            drive_yaz(MEDYA_KAYIT, json.dumps(kayit, ensure_ascii=False, sort_keys=True))
+        for n, s, oz in gecen:
             tk.yaz(s, ONAY=onay, ONAY_OZET=oz)
             log(f"satir {n}: ONAY {onay} ozet={oz}")
         return hata
     plan = {"onay": onay, "satirlar": {}}
+    simdi = simdi or datetime.now(secim.TZ)
+    ld = LinkDurum()
+    ks = None
+    sinir = int(float(icerik.ayar().get("pages_toplam_sinir_mb") or 0) * 1_000_000)
     with tempfile.TemporaryDirectory() as td:
+        ks = KapakSeti(Path(td) / "_kapak_seti")
         for n in nolar:
             s = satirlar[n]
             h = secim.dogrula(s)
@@ -218,9 +307,29 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama):
                 hata = 1
                 continue
             try:
-                md = M.indir(s, Path(td) / n)
+                md = M.indir(s, Path(td) / n, http)
             except Hata as e:
                 log(f"satir {n}: ONAYLANMADI {e}")
+                hata = 1
+                continue
+            ek = [icerik.link_durum_kapisi(s, ld.al(), simdi)]
+            kp = M.kapak(md)
+            if kp and icerik.acik():
+                ek.append(icerik.kare_kapisi(M.ana(md)[0]["yerel"], kp["yerel"]))
+                _, cift = icerik.link_cifti(s.get("link"))
+                ek.append(icerik.kimlik_kapisi(M.ana(md)[0]["yerel"], cift or "-", ks.al()) if cift else "K7 link cifti yok")
+            if icerik.acik():
+                try:
+                    if sinir <= 0:
+                        raise Hata("pages_toplam_sinir_mb ayarda yok")
+                    top = M.pages_toplam(medya_kok, md)
+                    if top > sinir:
+                        ek.append(f"Pages butcesi asilir ({top / 1e6:.0f} MB > {sinir // 1_000_000} MB); once temizle ya da daha az satir")
+                except Hata as e:
+                    ek.append(f"Pages butcesi: {e}")
+            ek = [x for x in ek if x]
+            if ek:
+                log(f"satir {n}: ONAYLANMADI {'; '.join(ek)}")
                 hata = 1
                 continue
             oz = secim.ozet(s, [m["md5"] for m in md])
@@ -228,29 +337,91 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama):
                 log(f"satir {n}: KURU onaylanirdi ozet={oz}")
                 continue
             M.genele_koy(md, medya_kok)
-            plan["satirlar"][n] = {"ozet": oz, "md5": [m["md5"] for m in md]}
+            plan["satirlar"][n] = {"ozet": oz, "md5": [m["md5"] for m in md],
+                                   "genel": sorted({m["genel"] for m in md if m["genel"] and not m.get("hazir")})}
             log(f"satir {n}: hazir ozet={oz} (ONAY medya push'undan sonra yazilir)")
     if not kuru:
         Path(plan_yolu).write_text(json.dumps(plan))
     return hata
 
 
-def kontrol(http):
+def kontrol(http, simdi=None):
+    simdi = simdi or datetime.now(secim.TZ)
     acik = acik_platformlar() or set(MODUL)
     hata = 0
     for p in sorted(acik):
         try:
-            ad = MODUL[p].kimlik_dogrula(http, kimlik.oku(p))
+            k = kimlik.oku(p)
+            ad = MODUL[p].kimlik_dogrula(http, k)
             log(f"{p}: kimlik PASS ({ad})")
         except Hata as e:
             log(f"{p}: kimlik FAIL {e}")
             hata = 1
+            continue
+        if p == "youtube":
+            try:
+                t0 = datetime.fromisoformat(str(k.get("olusturma") or ""))
+                if t0.tzinfo is None:
+                    raise ValueError
+                gun = (simdi - t0).total_seconds() / 86400
+            except ValueError:
+                gun = None
+            if gun is None:
+                log("youtube: In production FAIL (token dosyasinda olusturma zamani yok; olculemedi)")
+                hata = 1
+            elif gun >= YT_TESTING_GUN:
+                log(f"youtube: In production PASS (refresh token {gun:.0f} gunluk ve calisiyor; Testing'de {YT_TESTING_GUN} gunde biterdi)")
+            else:
+                log(f"youtube: In production BELIRSIZ FAIL (refresh token {gun:.1f} gunluk; {YT_TESTING_GUN} gun dolmadan kanitlanamaz)")
+                hata = 1
+    d = icerik.ayar()
+    log(f"icerik kapilari: {'ACIK' if icerik.acik(d) and not d.get('_bozuk') else 'KAPALI/BOZUK'}; yz_beyani={d.get('yz_beyani')}")
+    if not icerik.acik(d) or d.get("_bozuk"):
+        hata = 1
+    import video_kaynak
+    v = video_kaynak.ayar()
+    log(f"video seti: klasor={v.get('klasor') or '-'} onay={v.get('onay') or 'YOK (video satiri onaylanmaz)'} (bilgi)")
     return hata
+
+
+def medya_temizle(tk, medya_kok, kuru):
+    """Kayittaki her genel yol: bagli tum satirlar son durumda (TAMAM/HATA/KACTI) ya da takvimde yoksa checkout'tan silinir.
+    Kayit (Drive) push'tan once DEGISTIRILMEZ: bir yol kayittan ancak dosya artik checkout'ta yoksa (onceki silme push edilmis)
+    dusulur. Kayitta olmayan yayin/ dosyasi (yarim kalmis onay) sahipsizdir ve silinir; yalniz kayit dosyasi varsa (ilk kurulumda
+    kayit yokken hicbir sey silinmez). HATA satirinin medyasi da silinir: elle yeniden denemek icin satir yeniden onaylanir."""
+    kayit, var = _kayit_oku(var_mi=True)
+    durum = {s["satir_no"].strip(): (s.get("DURUM") or "").split(" ")[0] for s in tk.oku()}
+    kok = Path(medya_kok)
+    sil, dus = [], []
+    for g, nolar in sorted(kayit.items()):
+        if not (isinstance(g, str) and g.startswith("yayin/") and M.GENEL_YOL_RX.match(g) and ".." not in g):
+            log(f"kayit: gecersiz yol atlandi: {g!r}")
+            continue
+        if all(durum.get(n, "TAMAM") in secim.SON_DURUMLAR for n in nolar):
+            (sil if (kok / g).exists() else dus).append(g)
+    sahipsiz = []
+    if var and (kok / "yayin").exists():
+        for f in sorted((kok / "yayin").rglob("*")):
+            g = str(f.relative_to(kok))
+            if not f.is_file() or g in kayit:
+                continue
+            if SAHIPSIZ_RX.match(g):
+                sahipsiz.append(g)
+            else:   # yalniz bu sistemin adlandirdigi dosyalar silinir; desen disi dosyaya dokunulmaz (push deseni de reddederdi)
+                log(f"desen disi, dokunulmadi: {g}")
+    for g in sil + sahipsiz:
+        log(f"{'KURU ' if kuru else ''}sil {g}{' (sahipsiz)' if g in sahipsiz else ''}")
+        if not kuru:
+            (kok / g).unlink()
+    if not kuru and dus:
+        drive_yaz(MEDYA_KAYIT, json.dumps({g: v for g, v in kayit.items() if g not in dus}, ensure_ascii=False, sort_keys=True))
+    log(f"temizle: {len(sil)} silinir, {len(sahipsiz)} sahipsiz, {len(dus)} kayittan duser, {len(kayit) - len(sil) - len(dus)} kalir")
+    return 0
 
 
 def main(argv=None, http=None, simdi=None, uyku=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mod", choices=["yayin", "onayla", "kontrol"])
+    ap.add_argument("mod", choices=["yayin", "onayla", "kontrol", "temizle"])
     ap.add_argument("--kuru", action="store_true")
     ap.add_argument("--satirlar", default="")
     ap.add_argument("--onay", default="")
@@ -263,8 +434,10 @@ def main(argv=None, http=None, simdi=None, uyku=None):
     simdi = simdi or datetime.now(secim.TZ)
     try:
         if a.mod == "kontrol":
-            return kontrol(http)
+            return kontrol(http, simdi)
         tk = T.Takvim(http, T.google_token(http))
+        if a.mod == "temizle":
+            return medya_temizle(tk, a.medya_kok, a.kuru)
         if a.mod == "yayin":
             if a.gizli_test and not a.gizli_test.isdigit():
                 raise Hata("--gizli-test sayi olmali")
@@ -272,7 +445,7 @@ def main(argv=None, http=None, simdi=None, uyku=None):
         nolar = [x.strip() for x in a.satirlar.split(",") if x.strip()]
         if not nolar:
             raise Hata("--satirlar bos")
-        return onayla(http, tk, nolar, a.onay.strip(), a.medya_kok, a.kuru, a.plan, a.asama)
+        return onayla(http, tk, nolar, a.onay.strip(), a.medya_kok, a.kuru, a.plan, a.asama, simdi)
     except Hata as e:
         log(f"DUR: {e}")
         return 2

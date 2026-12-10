@@ -4,9 +4,13 @@ Kapilar (cift basina): G1 sembol dogru cift (onayli ana sembol alfasi motor_gpt/
 G2 burc dogru burc (kucuk burc alfasi, ayni burcun diger ciftlerdeki ortanca sablonuna en yakin), G3 altin tutarliligi (ayni ciftin dort katmaninin Lab ortancasi sembolle dE2000 <= DE_ESIK; esik pilot katmanlar arasi en buyuk
 farktan turetilir; posterler arasi ton farki onayli posterlerin kendi tonu oldugundan yalniz bilgi olarak yazilir), G3b altin = AYNI
 ciftin onayli posteri (gorunur piksellerin Lab ortancasi dE00 <= pilot katman-pilot poster farki + pay), G4 kenar alfa
-(kirpma cercevesinin dis halkasinda alfa <= 15; olcum: 18 cift en buyuk 12, pilot 9).
+(kirpma cercevesinin dis halkasinda alfa <= 15; olcum: 18 cift en buyuk 12, pilot 9),
+G5 sembol kenari (Merkez 10 Ara; scripts/common/sembol_alfa.py): katman sembol kutusunun sol/ust/sag kenari motor tasarim kutusundan
+(yerlesim78.json + cember.json, 7200 px) en cok 60 px sapar; alt sinanmaz. Bilinen 3 FAIL (ARIES_LEO, GEMINI_VIRGO, LEO_SCORPIO)
+data/standee/sembol_kenar_kabul.json'dan okunur: kayitli olcume uyarsa sonuc KABUL; kabul disi FAIL ya da sapma -> kosu FAIL (DUR).
 Pilot kapisi P0: CANCER_LIBRA ciktisi onayli pilot katmanla (--pilot) piksel karsilastirmasi (maks fark <= P0_ESIK).
-Kullanim: standee_toplu.py --posterler DIR --ana DIR --pilot DIR --out DIR [--yalniz-pilot]"""
+Kullanim: standee_toplu.py --posterler DIR --ana DIR --pilot DIR --out DIR [--motor MOTOR_GPT] [--kabul JSON] [--yalniz-pilot]
+(--motor verilmezse --ana klasorunun iki ustu: _sg/motor_gpt/girdi78/ana -> _sg/motor_gpt)"""
 import argparse, csv, hashlib, json, os, sys
 from collections import defaultdict
 import numpy as np
@@ -15,6 +19,8 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import standee_katman as K
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'common'))
+import sembol_alfa as SA
 
 KOK = K.KOK
 P0_ESIK = 4          # JPEG cozucu surum farki icin; yerel olcum 0 (9 Ara), ayni surumlerle beklenen 0
@@ -38,19 +44,10 @@ def maske(im, boy=128):
     return np.array(c) > 127
 
 
-LEKE_PX = 100   # referans alfadaki leke siniri (px). 9 Ara olcumu (78 dosya): en buyuk leke 29 px, en kucuk gercek parca >= 188 px
-
-
 def referans_temizle(im):
-    """Referans alfadaki 1-29 px'lik lekeleri siler: lekeler sinir kutusunu buyutup IoU'yu bozuyordu (AQUARIUS_TAURUS 0.145 -> 0.887)."""
-    from scipy import ndimage
-    a = np.array(im.convert('L'))
-    l, n = ndimage.label(a > 8)
-    alan = np.bincount(l.ravel())
-    kucuk = alan < LEKE_PX
-    kucuk[0] = False
-    a[kucuk[l]] = 0
-    return Image.fromarray(a)
+    """Referans alfadaki 1-29 px'lik lekeleri siler: lekeler sinir kutusunu buyutup IoU'yu bozuyordu (AQUARIUS_TAURUS 0.145 -> 0.887).
+    Kural ortak: scripts/common/sembol_alfa.leke_sil (4-komsu, alan < 100 px; cam da bu fonksiyonu kullanmali)."""
+    return Image.fromarray(SA.leke_sil(np.array(im.convert('L'))))
 
 
 def iou(a, b):
@@ -123,8 +120,11 @@ def pilot_esikleri(pilot_dir):
                 pilot_kenar={ad: kenar_alfa(im) for ad, im in ims.items()})
 
 
-def kapilar(c, maskeler, olcum, ana, tum, sablon, burclar, es):
-    """Bir ciftin kapi karari: G1 sembol kimligi, G2 kucuk burc kimligi, G3 cift ici altin, G3b kaynak poster, G4 kenar alfa."""
+def kapilar(c, maskeler, olcum, ana, tum, sablon, burclar, es, kabul=None):
+    """Bir ciftin kapi karari: G1 sembol kimligi, G2 kucuk burc kimligi, G3 cift ici altin, G3b kaynak poster, G4 kenar alfa,
+    G5 sembol kenari (olcum['g5'] = sembol_alfa.kenar_farki). Sonuc PASS | KABUL (yalniz G5 FAIL ve kabul listesindeki
+    kayitli olcume uyuyor) | FAIL."""
+    kabul = SA.BOS_KABUL if kabul is None else kabul
     sk = {k: iou(maskeler['sembol'], ana[k]) for k in tum}
     en = max(sk, key=sk.get)
     r = dict(g1=dict(kendi=round(sk[c], 3), en_iyi=en, en_iyi_iou=round(sk[en], 3)), g2={})
@@ -137,8 +137,29 @@ def kapilar(c, maskeler, olcum, ana, tum, sablon, burclar, es):
                 G3=all(v <= es['de_esik'] for v in olcum['g3'].values()),
                 G3b=all(v <= es['g3b_esik'] for v in olcum['g3b'].values()),
                 G4=all(v <= KENAR_ESIK for v in olcum['g4'].values()))
-    r['kapi'] = kapi; r['sonuc'] = 'PASS' if all(kapi.values()) else 'FAIL'
+    g5 = SA.degerlendir({c: olcum['g5']}, kabul)['durum'][c]
+    kapi['G5'] = g5 == 'PASS'
+    r['g5_durum'] = g5
+    diger = all(v for k_, v in kapi.items() if k_ != 'G5')
+    r['kapi'] = kapi; r['sonuc'] = 'PASS' if all(kapi.values()) else ('KABUL' if diger and g5 == 'KABUL' else 'FAIL')
     return r
+
+
+def motor_kok(ana, motor=None):
+    """motor_gpt koku: verilmezse --ana klasorunun iki ustu (_sg/motor_gpt/girdi78/ana -> _sg/motor_gpt)."""
+    return motor or os.path.dirname(os.path.dirname(os.path.abspath(ana)))
+
+
+def g5_olc(c, bilgi, yerlesim, cember):
+    """G5 olcumu: uretilen katmanin KATMAN_BILGI sembol kutusu vs motor tasarim kutusu (7200 px)."""
+    return SA.kenar_farki(SA.katman_kutusu(bilgi), SA.tasarim_kutusu(c, yerlesim, cember))
+
+
+def ozet(cl, sonuc):
+    """Kosu karari: (kalan FAIL listesi, KABUL listesi, cikis kodu). PASS ve KABUL disi her cift (hata dahil) FAIL; FAIL varsa 3."""
+    kalan = [c for c in cl if sonuc.get(c, {}).get('sonuc') not in ('PASS', 'KABUL')]
+    kabul_c = [c for c in cl if sonuc.get(c, {}).get('sonuc') == 'KABUL']
+    return kalan, kabul_c, (0 if not kalan else 3)
 
 
 def temas(ciftler_, out, yol, posterler=None, sonuc=None, hucre=240, sutun=6):
@@ -159,7 +180,7 @@ def temas(ciftler_, out, yol, posterler=None, sonuc=None, hucre=240, sutun=6):
                 tuval.alpha_composite(Image.open(os.path.join(p, f'KATMAN_{ad}.png')).convert('RGBA'), tuple(bil[ad]['ofset']))
             S.paste(tuval.crop((0, 0, 2000, 2200)).resize((hucre, kh), Image.LANCZOS).convert('RGB'), (cx + hucre + 4, cy))
         durum = (sonuc or {}).get(c, {}).get('sonuc', '?')
-        d.text((cx + 4, cy + kh + 8), f'{c}  {durum}', fill=(0, 0, 0) if durum == 'PASS' else (200, 0, 0))
+        d.text((cx + 4, cy + kh + 8), f'{c}  {durum}', fill={'PASS': (0, 0, 0), 'KABUL': (200, 120, 0)}.get(durum, (200, 0, 0)))
     S.save(yol, quality=90)
 
 
@@ -167,7 +188,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--posterler', required=True); ap.add_argument('--ana', required=True)
     ap.add_argument('--pilot', required=True); ap.add_argument('--out', required=True); ap.add_argument('--yalniz-pilot', action='store_true'); ap.add_argument('--ciftler', help='virgulle alt kume (yerel test)')
+    ap.add_argument('--motor', help='motor_gpt kok (yerlesim78.json, cember.json); varsayilan --ana iki ustu')
+    ap.add_argument('--kabul', default=SA.KABUL_YOLU, help='G5 kabul listesi')
     a = ap.parse_args()
+    yerlesim, cember = SA.motor_yukle(motor_kok(a.ana, a.motor))   # yoksa hemen DUR
+    kabul = SA.kabul_yukle(a.kabul, urun='standee')   # kapsam: yalniz standee 78 katman
     os.makedirs(a.out, exist_ok=True)
     cl = ciftler()
     assert len(cl) == BEKLENEN and len(set(cl)) == BEKLENEN, f'cift listesi {len(cl)}'
@@ -208,7 +233,8 @@ def main():
         sonuc[c] = dict(g3={ad: round(de00(lab_ortanca(im), sembol_lab), 2) for ad, im in kat.items()},
                         poster_pilot_de=round(de00(sembol_lab, ref_lab), 2),   # bilgi: posterler arasi altin tonu farki (kapi degil)
                         g3b=poster_de(kat, bil, os.path.join(a.posterler, f'{c}.jpg')),
-                        g4={ad: kenar_alfa(im) for ad, im in kat.items()})
+                        g4={ad: kenar_alfa(im) for ad, im in kat.items()},
+                        g5=g5_olc(c, bil, yerlesim, cember))
         if i % 10 == 0: print(f'{i + 1}/{len(cl)}', flush=True)
     # G1: sembol kimligi
     ana = {c: maske(referans_temizle(Image.open(os.path.join(a.ana, f'{c.lower()}_alfa.png')))) for c in tum}
@@ -221,17 +247,19 @@ def main():
         m = [x for cc, x in ornek[burc] if cc != haric]
         return (np.mean(m, 0) > 0.5) if m else None
     for c in kats:
-        sonuc[c].update(kapilar(c, kats[c], sonuc[c], ana, tum, sablon, sorted(ornek), es))
+        sonuc[c].update(kapilar(c, kats[c], sonuc[c], ana, tum, sablon, sorted(ornek), es, kabul))
     temas(cl, a.out, os.path.join(a.out, 'TEMAS_78.jpg'), posterler=a.posterler, sonuc=sonuc)
     sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
     dosya = {os.path.relpath(os.path.join(k, f), a.out).replace('\\', '/'): sha(os.path.join(k, f))
              for k, _, fs in os.walk(a.out) for f in fs if f != 'MANIFEST.json'}
-    kalan = [c for c in cl if sonuc.get(c, {}).get('sonuc') != 'PASS']
+    kalan, kabul_c, rc = ozet(cl, sonuc)
+    es['g5_esik_px'] = SA.KENAR_ESIK_PX; es['g5_kabul_tolerans_px'] = SA.KABUL_TOLERANS_PX; es['g5_kabul_listesi'] = sorted(kabul['ciftler'])
     md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()
-    man = dict(commit=os.environ.get('GITHUB_SHA', ''), kaynak_yolu='gdrive:ASTROLOVE/TEMP/PIN_V6_20261012/_POSTER2000/<CIFT>.jpg', poster_md5={c: md5(os.path.join(a.posterler, f'{c}.jpg')) for c in cl}, sonuc='PASS' if not kalan else 'FAIL', P0=fark, esikler=es, cift_sayisi=len(sonuc), fail=kalan, ciftler=sonuc, dosyalar=dosya)
+    man = dict(commit=os.environ.get('GITHUB_SHA', ''), kaynak_yolu='gdrive:ASTROLOVE/TEMP/PIN_V6_20261012/_POSTER2000/<CIFT>.jpg', poster_md5={c: md5(os.path.join(a.posterler, f'{c}.jpg')) for c in cl}, sonuc='PASS' if not kalan else 'FAIL', P0=fark, kabul=kabul_c, esikler=es, cift_sayisi=len(sonuc), fail=kalan, ciftler=sonuc, dosyalar=dosya)
     json.dump(man, open(os.path.join(a.out, 'MANIFEST.json'), 'w'), indent=1)
-    print('SONUC', man['sonuc'], 'PASS', len(cl) - len(kalan), 'FAIL', len(kalan), kalan[:20])
-    sys.exit(0 if not kalan else 3)
+    print('SONUC', man['sonuc'], 'PASS', len(cl) - len(kalan) - len(kabul_c), 'KABUL', kabul_c, 'FAIL', len(kalan), kalan[:20])
+    print('G5', json.dumps({c: sonuc[c].get('g5') for c in cl if 'g5' in sonuc[c]}))
+    sys.exit(rc)
 
 
 if __name__ == '__main__':

@@ -1,6 +1,8 @@
 name: standee-katman78
 # Standee (O1_v18) 78 cift katman toplu uretimi (Merkez 9 Ara, secenek A). Etsy/Printify/fal YOK. Kaynak: Drive TEMP/PIN_V6_20261012/_POSTER2000.
-# scripts/standee/standee_toplu.py: P0 pilot piksel kapisi + G1 sembol / G2 burc / G3 altin dE / G4 kenar alfa + temas sayfasi + manifest (sha256).
+# scripts/standee/standee_toplu.py: P0 pilot piksel kapisi + G1 sembol / G2 burc / G3 altin dE / G4 kenar alfa + temas sayfasi + manifest (sha256)
+# G5 sembol kenari (Merkez 10 Ara; scripts/common/sembol_alfa.py): tasarim kutusu _sg/motor_gpt/yerlesim78.json + cember.json (cone sparse
+# checkout motor_gpt/ kokundeki dosyalari da getirir); bilinen 3 FAIL data/standee/sembol_kenar_kabul.json'dan KABUL, kabul disi FAIL -> kosu FAIL.
 # Cikti: Drive TEMP/STANDEE_KATMAN78_20261209/<run_id>/ (kapi FAIL olsa da yuklenir; kosu FAIL biter).
 permissions:
   contents: read

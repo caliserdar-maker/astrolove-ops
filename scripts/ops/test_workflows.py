@@ -649,6 +649,17 @@ def main() -> int:
     if yaml is not None:      # run: govdesinde ${{ }} yok (girdi yalniz env uzerinden; shell enjeksiyonu kapali)
         for _st in yaml.safe_load(dj)["jobs"]["dijital77"]["steps"]:
             assert "${{" not in str(_st.get("run", "")), f"dijital77: run icinde ${{{{ }}}}: {_st.get('name')}"
+    # sosyal is akislari: her curl cagrisi --max-time ile sinirli (Merkez 10 Ara M19; asili ag adimi kosuyu kilitlemesin)
+    import re as _re
+
+    def _curl_zamansiz(metin):
+        return [s.strip() for s in metin.splitlines() if _re.search(r"(^|[\s;|&(])curl\s", s) and not s.lstrip().startswith("#")
+                and "--max-time" not in s]
+    assert _curl_zamansiz("  curl -fsSL https://x/y | bash\n  curl -fsSL --max-time 9 https://z\n"), "curl denetimi bilinen FAIL'i yakalamiyor"
+    assert not _curl_zamansiz("  curl -fsSL --max-time 9 https://z\n  # curl yorum\n"), "curl denetimi bilinen PASS'i reddediyor"
+    for _ad in ("sosyal-yayin.yml", "sosyal-link-kontrol.yml", "sosyal-k7-olcum.yml"):
+        _z = _curl_zamansiz((WORKFLOWS / _ad).read_text(encoding="utf-8"))
+        assert not _z, f"{_ad}: --max-time olmayan curl: {_z[:2]}"
     print(f"PASS: {len(files)} workflow YAML, {len(PUBLIC_AUDITS)} public denetim sozlesmesi")
     return 0
 

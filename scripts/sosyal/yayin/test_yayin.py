@@ -14,6 +14,9 @@ import stat
 import sys
 import tempfile
 import contextlib
+import csv
+import re
+from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -43,6 +46,10 @@ if k == 'cat':
     sys.stdout.write(open(p).read())
 elif k == 'rcat':
     p = yol(a[0]); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(sys.stdin.read())
+elif k == 'copy':
+    import glob
+    p = yol(a[0]); os.makedirs(a[1], exist_ok=True)
+    for f in glob.glob(os.path.join(p, '*.jpg')): shutil.copyfile(f, os.path.join(a[1], os.path.basename(f)))
 elif k == 'copyto':
     p = yol(a[0])
     if not os.path.exists(p): sys.stderr.write('not found'); sys.exit(3)
@@ -56,6 +63,21 @@ CONF = TMP / "rclone.conf"
 CONF.write_text('[gdrive]\ntype = drive\nclient_id = cid\nclient_secret = GSECRET0123456789\ntoken = {"refresh_token": "GREFRESH0123456789"}\n')
 os.environ.update(RCLONE_CONFIG=str(CONF), SOSYAL_TAKVIM_ID="SHEET1", GITHUB_ACTIONS="", OPS_ADMIN_TOKEN="ghADMIN0123456789",
                   YT_CLIENT_ID="ytcid", YT_CLIENT_SECRET="YTSECRET0123456789", IG_APP_ID="igapp", IG_APP_SECRET="IGSECRET0123456789")
+VAYAR = TMP / "video_kaynak.json"
+VAYAR.write_text(json.dumps({"klasor": "SOSYAL", "ad_kalibi": "{a}-and-{b}-pin-video.mp4", "kapak_klasor": "SOSYAL/KAPAK",
+                             "kapak_kalibi": "{a}-and-{b}-kapak.jpg", "onay": "SERDAR_20261126"}))
+os.environ["SOSYAL_VIDEO_KAYNAK"] = str(VAYAR)
+GERCEK_ICERIK = json.loads((KOK.parents[2] / "config/sosyal_icerik.json").read_text())
+ICAYAR = TMP / "icerik.json"
+os.environ["SOSYAL_ICERIK_AYAR"] = str(ICAYAR)
+
+
+def icerik_kapilari(acik):
+    """Eski genel senaryolar kapilar kapaliyken (sistem davranisi), icerik senaryolari depodaki gercek ayarla kosar."""
+    ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "kapilar": "acik" if acik else "kapali"}))
+
+
+icerik_kapilari(False)
 for k in ("RCLONE_CONFIG_GDRIVE_CLIENT_ID", "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET"):
     os.environ.pop(k, None)
 
@@ -65,6 +87,12 @@ import izin  # noqa: E402
 import secim  # noqa: E402
 import token_yenile  # noqa: E402
 
+def jpeg(w, h, ek=b""):
+    sof = b"\xff\xc0" + (17).to_bytes(2, "big") + b"\x08" + h.to_bytes(2, "big") + w.to_bytes(2, "big") + b"\x03" + b"\x01\x11\x00\x02\x11\x00\x03\x11\x00"
+    return b"\xff\xd8" + b"\xff\xe0" + (4 + len(ek)).to_bytes(2, "big") + b"JF" + ek + sof + b"\xff\xd9"
+
+
+JPG_A, JPG_B, JPG_23 = jpeg(1080, 1350, b"A"), jpeg(1080, 1350, b"B"), jpeg(1000, 1500, b"P")
 TOK = {"instagram": "IGTOKEN_SAHTE_0123456789", "threads": "THTOKEN_SAHTE_0123456789",
        "facebook": "FBPAGETOKEN_SAHTE_0123456789", "youtube": "YTREFRESH_SAHTE_0123456789"}
 SIRLAR = list(TOK.values()) + ["GSECRET0123456789", "GREFRESH0123456789", "ghADMIN0123456789", "YTSECRET0123456789",
@@ -97,6 +125,8 @@ class Oturum:
         self.yenile_hata = False
         self.kaydir = False
         self.fb = {"hesaplar": [], "hedef": ["9001"], "sayfa_token": True, "gecerli": True, "liste_hedef": None}
+        self.yorum_hata = False
+        self.kapak_hata = False
         self.tamam_yaz_hata = False
 
     def _hucre(self, rng):
@@ -201,12 +231,33 @@ class Oturum:
             return Y(j={"id": pid, "name": "AstroLoveArt", **({"access_token": TOK["facebook"]} if self.fb["sayfa_token"] else {})})
         if "graph.facebook.com" in url and url.endswith("/me"):
             return Y(j={"id": "9001", "name": "AstroLoveArt"})
+        if "graph.facebook.com" in url and url.endswith("/comments"):
+            if self.yorum_hata:
+                return Y(400, {"error": {"message": "comment blocked"}})
+            return Y(j={"id": "CMT1"})
         if "graph.facebook.com" in url:
             if url.endswith("/video_reels"):
                 return Y(j={"video_id": "FBV1"} if data["upload_phase"] == "start" else {"success": True})
             if url.endswith("/photos"):
                 assert files and "source" in files
-                return Y(j={"id": "PH1", "post_id": "9001_55"})
+                n = sum(1 for c in self.cagri if c[1].endswith("/photos"))
+                return Y(j={"id": "PH1" if n == 1 else f"PH{n}", "post_id": "9001_55"})
+            if url.endswith("/feed"):
+                assert all(k.startswith("attached_media[") or k in ("message", "published") for k in data)
+                return Y(j={"id": "9001_77"})
+            if url.endswith("/thumbnails"):
+                assert files and "source" in files and data.get("is_preferred") == "true"
+                if self.kapak_hata:
+                    return Y(400, {"error": {"message": "thumb blocked"}})
+                return Y(j={"success": True})
+        if url.startswith("https://www.googleapis.com/youtube/v3/channels"):
+            assert auth == "Bearer YTACCESS_SAHTE_99"
+            return Y(j={"items": [{"id": "UCabc", "snippet": {"title": "AstroLoveArt"}}]})
+        if "googleapis.com/upload/youtube/v3/thumbnails/set" in url:
+            assert params.get("videoId") and (headers or {}).get("Content-Type") == "image/jpeg"
+            if self.kapak_hata:
+                return Y(403, {"error": {"message": "forbidden"}})
+            return Y(j={"items": [{"default": {}}]})
         if "googleapis.com/upload/youtube" in url and m == "POST":
             assert params["uploadType"] == "resumable"
             return Y(j={}, basliklar={"Location": "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=SAHTEUP"})
@@ -231,10 +282,11 @@ def kimlikleri_koy():
         drive_koy(f"ASTROLOVE/TEMP/SOSYAL_{p.upper()}_TOKEN.json", json.dumps({sir: t, alan: deger}).encode())
 
 
-def satir(no, platform, tur, medya="", metin="Hello stars", saat=-1, onay=True, durum="", gorunurluk="", md5ler=None):
+def satir(no, platform, tur, medya="", metin="Hello stars", saat=-1, onay=True, durum="", gorunurluk="", md5ler=None,
+          link="", alt="", pano=""):
     s = {"satir_no": str(no), "tarih_saat_TR": (SIMDI + timedelta(hours=saat)).strftime("%Y-%m-%d %H:%M"),
-         "platform": platform, "tur": tur, "medya": medya, "metin": metin, "link": "", "pano": "", "yz_beyani": "hayir",
-         "gorunurluk": gorunurluk, "DURUM": durum, "sonuc_no": "", "not": ""}
+         "platform": platform, "tur": tur, "medya": medya, "metin": metin, "link": link, "pano": pano, "yz_beyani": "hayir",
+         "gorunurluk": gorunurluk, "DURUM": durum, "sonuc_no": "", "not": "", "alt_metin": alt}
     if onay:
         s["ONAY"] = "SERDAR_20261207"
         s["ONAY_OZET"] = secim.ozet(s, md5ler if md5ler is not None else
@@ -242,8 +294,13 @@ def satir(no, platform, tur, medya="", metin="Hello stars", saat=-1, onay=True, 
     return s
 
 
-def genel(no, i, ext, bayt, ay="202612"):
-    MEDIA[f"https://caliserdar-maker.github.io/astrolove-media/yayin/{ay}/{no}_{i}{ext}"] = bayt
+def genel_url(bayt, ext):
+    return f"https://caliserdar-maker.github.io/astrolove-media/yayin/{hashlib.md5(bayt).hexdigest()}{ext}"
+
+
+def genel(no, i, ext, bayt, kaynak=None):
+    """Onayla'nin koydugu herkese acik kopya (icerik adresli: yayin/<kaynak md5>.<uzanti>); kaynak verilirse icerik farkli."""
+    MEDIA[genel_url(kaynak if kaynak is not None else bayt, ext)] = bayt
 
 
 def kos(otr, *arg):
@@ -283,22 +340,22 @@ def sifirla():
     DRIVE.mkdir()
     MEDIA.clear()
     kimlikleri_koy()
-    drive_koy("SOSYAL/r.mp4", b"REEL")
-    drive_koy("SOSYAL/a.jpg", b"JPG-A")
-    drive_koy("SOSYAL/b.jpg", b"JPG-B")
-    drive_koy("SOSYAL/s.mp4", b"SHORT")
+    drive_koy("SOSYAL/cancer-and-libra-pin-video.mp4", b"REEL")
+    drive_koy("SOSYAL/a.jpg", JPG_A)
+    drive_koy("SOSYAL/b.jpg", JPG_B)
+    drive_koy("SOSYAL/aries-and-leo-pin-video.mp4", b"SHORT")
     genel(1, 1, ".mp4", b"REEL")
-    genel(2, 1, ".jpg", b"JPG-A")
-    genel(2, 2, ".jpg", b"JPG-B")
+    genel(2, 1, ".jpg", JPG_A)
+    genel(2, 2, ".jpg", JPG_B)
 
 
 def senaryo_ana():
     sifirla()
     acik()
-    rows = [satir(1, "instagram", "reel", "SOSYAL/r.mp4"), satir(2, "instagram", "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg"),
-            satir(3, "threads", "metin"), satir(4, "facebook", "reel", "SOSYAL/r.mp4"),
-            satir(5, "facebook", "gorsel", "SOSYAL/a.jpg"), satir(6, "youtube", "short", "SOSYAL/s.mp4", gorunurluk="private"),
-            satir(7, "instagram", "reel", "SOSYAL/r.mp4", onay=False),
+    rows = [satir(1, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4"), satir(2, "instagram", "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg"),
+            satir(3, "threads", "metin"), satir(4, "facebook", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4"),
+            satir(5, "facebook", "gorsel", "SOSYAL/a.jpg"), satir(6, "youtube", "short", "SOSYAL/aries-and-leo-pin-video.mp4", gorunurluk="private"),
+            satir(7, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4", onay=False),
             satir(8, "threads", "metin", durum="BEKLIYOR 2026-12-08T09:00"),
             satir(9, "threads", "metin", saat=-7), satir(10, "threads", "metin", saat=+2)]
     r11 = satir(11, "threads", "metin")
@@ -333,7 +390,7 @@ def senaryo_ana():
 def senaryo_kuru():
     sifirla()
     acik(hepsi=[])
-    otr = Oturum([satir(1, "instagram", "reel", "SOSYAL/r.mp4"), satir(9, "threads", "metin", saat=-7)])
+    otr = Oturum([satir(1, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4"), satir(9, "threads", "metin", saat=-7)])
     rc, out = kos(otr, "yayin", "--kuru")
     yazim = [c for c in otr.cagri if c[0] != "GET" and "oauth2" not in c[1]]
     kontrol("kuru: yazim 0", not yazim and not list(DRIVE.rglob("SOSYAL_HATA_*")))
@@ -343,7 +400,7 @@ def senaryo_kuru():
 def senaryo_kapali():
     sifirla()
     acik(hepsi=["YAYIN_FB"])
-    otr = Oturum([satir(1, "instagram", "reel", "SOSYAL/r.mp4")])
+    otr = Oturum([satir(1, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4")])
     kos(otr, "yayin")
     kontrol("FAIL anahtar kapali: yayin yok", satir_al(otr, 1)["DURUM"] == "" and not any("/media" in c[1] for c in otr.cagri))
     os.environ["SOSYAL_YAYIN_ACIK"] = ""
@@ -354,8 +411,9 @@ def senaryo_kapali():
 def senaryo_medya_farkli():
     sifirla()
     acik()
-    genel(1, 1, ".mp4", b"BASKA")
-    otr = Oturum([satir(1, "instagram", "reel", "SOSYAL/r.mp4")])
+    MEDIA.clear()
+    genel(1, 1, ".mp4", b"BASKA", kaynak=b"REEL")
+    otr = Oturum([satir(1, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4")])
     rc, out = kos(otr, "yayin")
     kontrol("FAIL genel medya farkli: yayin yok", satir_al(otr, 1)["DURUM"] == "" and rc == 1 and "MEDYA" in out)
 
@@ -363,7 +421,7 @@ def senaryo_medya_farkli():
 def senaryo_publish_500():
     sifirla()
     acik()
-    otr = Oturum([satir(1, "instagram", "reel", "SOSYAL/r.mp4")])
+    otr = Oturum([satir(1, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4")])
     otr.publish_500 = True
     rc, out = kos(otr, "yayin")
     d = satir_al(otr, 1)
@@ -391,11 +449,11 @@ def senaryo_onayla():
     rc, out = kos(otr, "onayla", "--satirlar", "2,5", "--onay", "SERDAR_20261207", "--medya-kok", str(mk),
                   "--asama", "hazirla", "--plan", str(plan))
     kontrol("onayla hazirla: takvime ONAY yazilmadi", satir_al(otr, 2)["ONAY"] == "" and plan.exists())
-    kontrol("onayla hazirla: genel medya konuldu", (mk / "yayin/202612/2_2.jpg").read_bytes() == b"JPG-B")
+    kontrol("onayla hazirla: genel medya konuldu", (mk / f"yayin/{hashlib.md5(JPG_B).hexdigest()}.jpg").read_bytes() == JPG_B)
     kontrol("FAIL onayla: medyasi olmayan satir hazirlanmadi", rc == 1 and "5" not in json.loads(plan.read_text())["satirlar"])
     rc, out = kos(otr, "onayla", "--satirlar", "2,5", "--onay", "SERDAR_20261207", "--asama", "yaz", "--plan", str(plan))
     d = satir_al(otr, 2)
-    md5 = [hashlib.md5(b"JPG-A").hexdigest(), hashlib.md5(b"JPG-B").hexdigest()]
+    md5 = [hashlib.md5(JPG_A).hexdigest(), hashlib.md5(JPG_B).hexdigest()]
     kontrol("onayla yaz: ONAY + ozet", d["ONAY"] == "SERDAR_20261207" and d["ONAY_OZET"] == secim.ozet(d, md5))
     kontrol("FAIL onayla yaz: hazirlanmayan satir onaylanmadi", satir_al(otr, 5)["ONAY"] == "" and rc == 1)
     otr2 = Oturum([satir(2, "instagram", "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg", onay=False, metin="sonradan degisti")])
@@ -442,13 +500,14 @@ def senaryo_inceleme_bulgulari():
     rc, _ = kos(otr, "yayin")
     kontrol("gelecek tarihli eksik taslak uyari vermez", rc == 0 and not list(DRIVE.rglob("SOSYAL_HATA_*")))
     sifirla()
-    genel(12, 1, ".jpg", b"JPG-A")
-    genel(13, 1, ".jpg", b"JPG-A")
-    otr = Oturum([satir(12, "threads", "gorsel", "SOSYAL/a.jpg"), satir(13, "instagram", "hikaye", "SOSYAL/a.jpg")])
+    genel(12, 1, ".jpg", JPG_A)
+    drive_koy("SOSYAL/h916.jpg", jpeg(1080, 1920))
+    genel(13, 1, ".jpg", jpeg(1080, 1920))
+    otr = Oturum([satir(12, "threads", "gorsel", "SOSYAL/a.jpg"), satir(13, "instagram", "hikaye", "SOSYAL/h916.jpg")])
     rc, _ = kos(otr, "yayin")
     th = [c for c in otr.cagri if c[1].endswith("/threads") and c[0] == "POST"]
     ig = [c for c in otr.cagri if c[1].endswith("/media") and c[0] == "POST"]
-    kontrol("Threads gorsel: IMAGE + image_url", rc == 0 and th and th[0][3]["media_type"] == "IMAGE" and th[0][3]["image_url"].endswith("/yayin/202612/12_1.jpg"))
+    kontrol("Threads gorsel: IMAGE + image_url", rc == 0 and th and th[0][3]["media_type"] == "IMAGE" and th[0][3]["image_url"] == genel_url(JPG_A, ".jpg"))
     kontrol("IG hikaye: STORIES + image_url", ig and ig[0][3]["media_type"] == "STORIES" and "image_url" in ig[0][3])
     ortak.gizle("XYZTOKEN98765")
     t = ortak.temizle('{"access_token": "ABCDEF123456789", "refresh_token":"QWERTY987654321", "upload_url": "https://x/y"}')
@@ -471,12 +530,12 @@ def senaryo_gizli_test():
     os.environ["SOSYAL_YAYIN_ACIK"] = ""
     for x in calis.ANAHTAR.values():
         os.environ[x] = ""
-    rows = [satir(20, "youtube", "short", "SOSYAL/s.mp4", gorunurluk="private"),
-            satir(21, "facebook", "reel", "SOSYAL/r.mp4", gorunurluk="taslak"),
+    rows = [satir(20, "youtube", "short", "SOSYAL/aries-and-leo-pin-video.mp4", gorunurluk="private"),
+            satir(21, "facebook", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4", gorunurluk="taslak"),
             satir(24, "facebook", "gorsel", "SOSYAL/a.jpg", gorunurluk="taslak"),
-            satir(22, "instagram", "reel", "SOSYAL/r.mp4"),
-            satir(23, "youtube", "short", "SOSYAL/s.mp4", gorunurluk="public"),
-            satir(25, "facebook", "reel", "SOSYAL/r.mp4")]
+            satir(22, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4"),
+            satir(23, "youtube", "short", "SOSYAL/aries-and-leo-pin-video.mp4", gorunurluk="public"),
+            satir(25, "facebook", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4")]
     genel(22, 1, ".mp4", b"REEL")
     otr = Oturum(rows)
     rc, out = kos(otr, "yayin", "--gizli-test", "20")
@@ -496,21 +555,152 @@ def senaryo_gizli_test():
         rc, out = kos(otr, "yayin", "--gizli-test", n)
         yazim = [c for c in otr.cagri[once:] if c[0] != "GET" and "oauth2" not in c[1]]
         kontrol(f"FAIL gizli test {ad}: DUR, yazim yok", rc == 2 and not yazim and "DUR" in out)
-    otr2 = Oturum([satir(28, "youtube", "short", "SOSYAL/s.mp4", gorunurluk="private", onay=False),
-                   satir(29, "youtube", "short", "SOSYAL/s.mp4", gorunurluk="private", saat=+3)])
+    otr2 = Oturum([satir(28, "youtube", "short", "SOSYAL/aries-and-leo-pin-video.mp4", gorunurluk="private", onay=False),
+                   satir(29, "youtube", "short", "SOSYAL/aries-and-leo-pin-video.mp4", gorunurluk="private", saat=+3)])
     for n, ad in (("28", "onaysiz"), ("29", "zamani gelmemis")):
         rc, out = kos(otr2, "yayin", "--gizli-test", n)
         kontrol(f"FAIL gizli test {ad}: cikis 1 + 'yayinlanmadi'", rc == 1 and "yayinlanmadi" in out
                 and not any("upload/youtube" in c[1] for c in otr2.cagri))
     sifirla()
     acik()
-    otr = Oturum([satir(26, "facebook", "reel", "SOSYAL/r.mp4")])
+    otr = Oturum([satir(26, "facebook", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4")])
     kos(otr, "yayin")
     fin = [c for c in otr.cagri if c[1].endswith("/video_reels") and (c[3] or {}).get("upload_phase") == "finish"]
     kontrol("FB normal satir: PUBLISHED (gizli kip yalniz taslakta)", fin and fin[0][3]["video_state"] == "PUBLISHED")
-    otr = Oturum([satir(27, "facebook", "reel", "SOSYAL/r.mp4", gorunurluk="gizli")])
+    otr = Oturum([satir(27, "facebook", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4", gorunurluk="gizli")])
     rc, _ = kos(otr, "yayin")
     kontrol("FAIL FB gecersiz gorunurluk: GECERSIZ, yayin yok", rc == 1 and not any(c[1].endswith("/video_reels") for c in otr.cagri))
+
+
+def senaryo_video_kaynak():
+    import video_kaynak as V
+    sifirla()
+    eski = VAYAR.read_text()
+    tam = json.loads(eski)
+    kontrol("video kaynagi: dogru yol gecer", V.medya_hatasi("SOSYAL/cancer-and-libra-pin-video.mp4") == "")
+    kontrol("video kaynagi: yol yardimcisi", V.yol("CANCER_LIBRA") == "SOSYAL/cancer-and-libra-pin-video.mp4")
+    kontrol("video kaynagi: ayni burc cifti gecer", V.medya_hatasi("SOSYAL/leo-and-leo-pin-video.mp4") == "")
+    kontrol("video kaynagi: JPEG kontrol disi", V.medya_hatasi("BASKA/a.jpg") == "")
+    for yol, ad in (("ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020/cancer-and-libra-astroloveart-reel.mp4", "eski mockup videosu"),
+                    ("BASKA/cancer-and-libra-pin-video.mp4", "yanlis klasor"), ("SOSYAL/libra-and-cancer-pin-video.mp4", "alfabetik degil"),
+                    ("SOSYAL/cancer-and-dragon-pin-video.mp4", "gecersiz burc"), ("SOSYAL/sub/cancer-and-libra-pin-video.mp4", "alt klasor"),
+                    ("X/old-reel.mp4/", "sonda /"), ("SOSYAL/CANCER-and-libra-pin-video.MP4", "buyuk harf"), ("X/eski.mp4 ", "sonda bosluk")):
+        kontrol(f"FAIL video kaynagi: {ad}", V.medya_hatasi(yol) != "")
+    for bozuk, ad in (({**tam, "onay": ""}, "onay bos"), ({**tam, "klasor": ""}, "klasor bos"), ({**tam, "onay": "serdar"}, "onay bicimi"),
+                      ({**tam, "ad_kalibi": ""}, "kalip bos"), ([1], "JSON nesne degil"), ("{bozuk", "JSON bozuk")):
+        VAYAR.write_text(bozuk if isinstance(bozuk, str) else json.dumps(bozuk))
+        kontrol(f"FAIL video kaynagi ayari {ad}: hicbir mp4 gecmez", V.medya_hatasi("SOSYAL/cancer-and-libra-pin-video.mp4") != "")
+    VAYAR.write_text(json.dumps({**tam, "onay": ""}))
+    acik()
+    otr = Oturum([satir(30, "youtube", "short", "SOSYAL/aries-and-leo-pin-video.mp4", gorunurluk="private")])
+    rc, _ = kos(otr, "yayin")
+    kontrol("FAIL ayar onaysizken onayli video satiri yayinlanmaz (GECERSIZ)", rc == 1 and satir_al(otr, 30)["DURUM"] == ""
+            and not any("upload/youtube" in c[1] for c in otr.cagri))
+    otr = Oturum([satir(31, "facebook", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4", onay=False)])
+    rc, _ = kos(otr, "onayla", "--satirlar", "31", "--onay", "SERDAR_20261207", "--asama", "hazirla", "--plan", str(TMP / "p31.json"))
+    kontrol("FAIL ayar onaysizken onayla video satirini hazirlamaz", rc == 1 and "31" not in json.loads((TMP / "p31.json").read_text())["satirlar"])
+    VAYAR.write_text(eski)
+    gercek = json.loads((KOK.parents[2] / "config/sosyal_video_kaynak.json").read_text())
+    kontrol("depodaki ayar: 15 sn set klasoru/kalibi tanimli, onay BOS (78 set + Serdar onayina kadar video yayini yok)",
+            gercek.get("klasor") == "ASTROLOVE/SOSYAL/VIDEO15_78" and gercek.get("onay") == ""
+            and gercek.get("ad_kalibi") == "{a}-and-{b}-astroloveart-15s.mp4" and gercek.get("kapak_kalibi") == "{a}-and-{b}-astroloveart-kapak.jpg")
+
+
+def senaryo_abd():
+    sifirla()
+    acik()
+    L = "https://astroloveart.etsy.com/listing/4570143387"
+    genel(41, 1, ".jpg", JPG_A)
+    genel(43, 1, ".jpg", JPG_A)
+    otr = Oturum([satir(40, "facebook", "gorsel", "SOSYAL/a.jpg", link=L), satir(41, "instagram", "gorsel", "SOSYAL/a.jpg", alt="Gold symbol on navy"),
+                  satir(42, "youtube", "short", "SOSYAL/aries-and-leo-pin-video.mp4", gorunurluk="public"),
+                  satir(43, "threads", "gorsel", "SOSYAL/a.jpg", pano="zodiac art")])
+    rc, out = kos(otr, "yayin")
+    yrm = [c for c in otr.cagri if c[1].endswith("/comments")]
+    kontrol("FB: Etsy linki ilk yorum (gonderi no uzerine)", rc == 0 and len(yrm) == 1 and yrm[0][3]["message"] == L and "9001_55/comments" in yrm[0][1])
+    ig = [c for c in otr.cagri if c[1].endswith("/media") and c[0] == "POST"]
+    kontrol("IG gorsel: alt_text gonderildi", ig and ig[0][3].get("alt_text") == "Gold symbol on navy")
+    yt = [c for c in otr.cagri if "upload/youtube" in c[1] and c[0] == "POST"]
+    kontrol("YT: defaultLanguage en, defaultAudioLanguage zxx, containsSyntheticMedia false",
+            yt and yt[0][5]["snippet"]["defaultLanguage"] == "en" and yt[0][5]["snippet"]["defaultAudioLanguage"] == "zxx"
+            and yt[0][5]["status"]["containsSyntheticMedia"] is False)
+    th = [c for c in otr.cagri if c[1].endswith("/threads") and c[0] == "POST"]
+    kontrol("Threads: topic_tag gonderildi", th and th[0][3].get("topic_tag") == "zodiac art")
+    sifirla()
+    otr = Oturum([satir(44, "facebook", "gorsel", "SOSYAL/a.jpg", link=L)])
+    otr.yorum_hata = True
+    rc, out = kos(otr, "yayin")
+    d = satir_al(otr, 44)
+    kontrol("FAIL FB ilk yorum hatasi: gonderi TAMAM kalir, uyari + not", d["DURUM"].startswith("TAMAM") and "UYARI ilk yorum" in d["not"]
+            and rc == 1 and any("YAYINLANDI no=9001_55" in p.read_text() for p in DRIVE.rglob("SOSYAL_HATA_*")))
+    sifirla()
+    otr = Oturum([satir(45, "facebook", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4", gorunurluk="taslak", link=L)])
+    kos(otr, "yayin", "--gizli-test", "45")
+    kontrol("FB taslakta ilk yorum yok", not any(c[1].endswith("/comments") for c in otr.cagri))
+    otr = Oturum([satir(46, "threads", "metin", pano="bad.tag")])
+    rc, _ = kos(otr, "yayin")
+    kontrol("FAIL Threads konu etiketinde '.' GECERSIZ", rc == 1 and not any(c[1].endswith("/threads") for c in otr.cagri))
+
+
+def senaryo_abd2():
+    import takvim
+    eski = Oturum([satir(50, "threads", "metin")])
+    eski.baslik = [c for c in secim.SUTUNLAR if c != "alt_metin"]
+    eski.satirlar = [r[:-1] for r in eski.satirlar]
+    acik()
+    rc, out = kos(eski, "yayin")
+    kontrol("eski 15 sutunlu takvim: DUR yok, yayin calisir", rc == 0 and "eksik sutun" not in out
+            and any(c[1].endswith("/threads_publish") for c in eski.cagri))
+    s0 = satir(51, "threads", "metin", onay=False)
+    d = dict(s0); d.pop("alt_metin")
+    kontrol("bos alt_metin onay ozetini degistirmez", secim.ozet(s0, []) == secim.ozet(d, []))
+    kontrol("dolu alt_metin ozete girer", secim.ozet({**s0, "alt_metin": "x"}, []) != secim.ozet(s0, []))
+    sifirla()
+    otr = Oturum([satir(52, "facebook", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4", link="https://astroloveart.etsy.com/listing/1")])
+    rc, _ = kos(otr, "yayin")
+    yrm = [c for c in otr.cagri if c[1].endswith("/comments")]
+    kontrol("FB reel: ilk yorum video no uzerine", rc == 0 and len(yrm) == 1 and "/FBV1/comments" in yrm[0][1])
+    otr = Oturum([satir(53, "facebook", "gorsel", "SOSYAL/a.jpg", link="https://astroloveart.etsy.com/listing/1")])
+    otr.satirlar[0][otr.baslik.index("not")] = "PLAN78 CANCER_LEO poster"
+    otr.yorum_hata = True
+    kos(otr, "yayin")
+    kontrol("FB yorum hatasi: not sutunundaki plan izi korunur", satir_al(otr, 53)["not"].startswith("PLAN78 CANCER_LEO poster UYARI"))
+
+
+def senaryo_boyut():
+    import medya as M
+    f = TMP / "olc.jpg"
+    for veri, beklenen, ad in ((JPG_A, (1080, 1350), "4:5"), (JPG_23, (1000, 1500), "2:3"), (b"JPG degil", None, "bozuk")):
+        f.write_bytes(veri)
+        kontrol(f"jpeg_boyut: {ad}", M.jpeg_boyut(f) == beklenen)
+    def exifli(yon):   # CI'da Pillow yok: APP1 Exif elle (MM, IFD0, Orientation SHORT)
+        tiff = b"MM\x00*\x00\x00\x00\x08" + (1).to_bytes(2, "big") + (0x0112).to_bytes(2, "big") + (3).to_bytes(2, "big") \
+            + (1).to_bytes(4, "big") + yon.to_bytes(2, "big") + b"\x00\x00" + b"\x00\x00\x00\x00"
+        app1 = b"Exif\x00\x00" + tiff
+        return JPG_A[:2] + b"\xff\xe1" + (len(app1) + 2).to_bytes(2, "big") + app1 + JPG_A[2:]
+    f.write_bytes(exifli(6))
+    kontrol("FAIL jpeg_boyut: EXIF yon 6 reddedilir", M.jpeg_boyut(f) is None)
+    f.write_bytes(exifli(1))
+    kontrol("jpeg_boyut: EXIF yon 1 gecer", M.jpeg_boyut(f) == (1080, 1350))
+    f.write_bytes(JPG_A[:2] + b"\xff\xff" + JPG_A[2:])
+    kontrol("jpeg_boyut: 0xFF dolgu baytlari", M.jpeg_boyut(f) == (1080, 1350))
+    sifirla()
+    drive_koy("SOSYAL/p23.jpg", JPG_23)
+    acik()
+    for p in ("instagram", "facebook", "threads"):
+        otr = Oturum([satir(60, p, "gorsel", "SOSYAL/p23.jpg")])
+        genel(60, 1, ".jpg", JPG_23)
+        rc, out = kos(otr, "yayin")
+        kontrol(f"FAIL {p}: 2:3 pin gonderilmez (MEDYA)", rc == 1 and "1080x1350" in out and satir_al(otr, 60)["DURUM"] == ""
+                and not any(c[0] == "POST" and ("/media" in c[1] or "/photos" in c[1] or c[1].endswith("/threads")) for c in otr.cagri))
+    drive_koy("SOSYAL/h.jpg", jpeg(1080, 1920))
+    genel(62, 1, ".jpg", jpeg(1080, 1920))
+    otr = Oturum([satir(62, "instagram", "hikaye", "SOSYAL/h.jpg")])
+    rc, _ = kos(otr, "yayin")
+    kontrol("IG hikaye: 9:16 1080x1920 gecer", rc == 0 and satir_al(otr, 62)["DURUM"].startswith("TAMAM"))
+    otr = Oturum([satir(61, "instagram", "gorsel", "SOSYAL/p23.jpg", onay=False)])
+    rc, _ = kos(otr, "onayla", "--satirlar", "61", "--onay", "SERDAR_20261207", "--asama", "hazirla", "--plan", str(TMP / "p61.json"), "--medya-kok", str(TMP / "m61"))
+    kontrol("FAIL onayla: 2:3 gorsel IG satiri hazirlanmaz", rc == 1 and "61" not in json.loads((TMP / "p61.json").read_text())["satirlar"])
 
 
 def senaryo_yml():
@@ -659,7 +849,7 @@ def senaryo_yenile():
 def senaryo_istatistik_kontrol():
     import istatistik
     sifirla()
-    r = satir(1, "instagram", "reel", "SOSYAL/r.mp4", durum="TAMAM 2026-12-08T09:00")
+    r = satir(1, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4", durum="TAMAM 2026-12-08T09:00")
     r["sonuc_no"] = "IGMEDIA77"
     otr = Oturum([r, satir(2, "threads", "metin")])
     with contextlib.redirect_stdout(io.StringIO()):
@@ -669,13 +859,778 @@ def senaryo_istatistik_kontrol():
     kontrol("istatistik: TAMAM satiri CSV'de (views 321, likes 7)", rc == 0 and "IGMEDIA77,views,321" in metin and ",likes,7" in metin)
     kontrol("istatistik: yazim yok (yalniz GET)", all(c[0] == "GET" or "oauth2" in c[1] for c in otr.cagri))
     acik(hepsi=["YAYIN_IG"])
+    icerik_kapilari(True)
     with contextlib.redirect_stdout(io.StringIO()):
         rc = calis.main(["kontrol"], http=ortak.Http(Oturum([])))
     kontrol("kontrol IG: kimlik PASS", rc == 0)
+    icerik_kapilari(False)
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = calis.main(["kontrol"], http=ortak.Http(Oturum([])))
+    kontrol("FAIL kontrol: icerik kapilari kapali", rc == 1)
     drive_koy("ASTROLOVE/TEMP/SOSYAL_INSTAGRAM_TOKEN.json", json.dumps({"token": TOK["instagram"], "ig_id": "999"}).encode())
     with contextlib.redirect_stdout(io.StringIO()):
         rc = calis.main(["kontrol"], http=ortak.Http(Oturum([])))
     kontrol("FAIL kontrol: token baska hesaba ait", rc == 1)
+
+
+# ---------------------------------------------------------------- 78 icerik kapilari (KARARLAR_280; 9-10 Ara)
+AI = GERCEK_ICERIK["ai_cumlesi"]
+IMG = {i: jpeg(1080, 1350, f"IG{i}".encode()) for i in range(1, 5)}
+KAPAK_JPG = jpeg(1080, 1920, b"KAPAK")
+MB = "https://caliserdar-maker.github.io/astrolove-media/"
+
+
+def _lid(cift):
+    import icerik
+    return {c: i for i, c in icerik.poster78().items()}[cift]
+
+
+def sifirla78(link_durum="active", yas_saat=1):
+    import icerik
+    sifirla()
+    for cift in ("CANCER_LEO", "ARIES_LEO"):
+        a, b = cift.lower().split("_")
+        for i in range(1, 5):
+            MEDIA[f"{MB}instagram/v6/{cift}/{a}-and-{b}-astroloveart-ig-{i}.jpg"] = IMG[i] if cift == "CANCER_LEO" else jpeg(1080, 1350, f"A{i}".encode())
+        drive_koy(f"SOSYAL/{a}-and-{b}-pin-video.mp4", f"VIDEO_{cift}".encode())
+        drive_koy(f"SOSYAL/KAPAK/{a}-and-{b}-kapak.jpg", KAPAK_JPG + cift.encode())
+        genel(0, 0, ".mp4", f"VIDEO_{cift}".encode())
+        genel(0, 0, ".jpg", KAPAK_JPG + cift.encode())
+    if link_durum is not None:
+        ids = {i: "active" for i in icerik.poster78()}
+        ids[_lid("CANCER_LEO")] = link_durum
+        drive_koy("ASTROLOVE/SOSYAL/LINK_DURUM.json", json.dumps(
+            {"olcum": (SIMDI - timedelta(hours=yas_saat)).astimezone().isoformat(), "ilanlar": ids}).encode())
+
+
+def satir78(no, platform, tur, cift="CANCER_LEO", saat=-1, onay=True, gorunurluk="", **deg):
+    import icerik
+    a, b = cift.lower().split("_")
+    A, B = a.capitalize(), b.capitalize()
+    k = tur == "karusel"
+    s = {"satir_no": str(no), "tarih_saat_TR": (SIMDI + timedelta(hours=saat)).strftime("%Y-%m-%d %H:%M"),
+         "platform": platform, "tur": tur, "medya": ";".join(icerik.karusel_yollari(cift)) if k else f"SOSYAL/{a}-and-{b}-pin-video.mp4",
+         "kapak": "" if k else f"SOSYAL/KAPAK/{a}-and-{b}-kapak.jpg", "metin": f"{A} and {B} as one symbol\\n\\n{AI}",
+         "link": f"https://astroloveart.etsy.com/listing/{_lid(cift)}", "pano": "", "yz_beyani": "evet",
+         "gorunurluk": gorunurluk or ("private" if platform == "youtube" else ""), "DURUM": "", "sonuc_no": "", "not": "",
+         "alt_metin": "s1 || s2 || s3 || s4" if (k and platform == "instagram") else ""}
+    s["metin"] = s["metin"].replace("\\\\n", "\\n")
+    s.update(deg)
+    if onay:
+        md5 = []
+        for m in [x for x in s["medya"].split(";") if x] + ([s["kapak"]] if s["kapak"] else []):
+            v = MEDIA.get(MB + m[6:]) if m.startswith("media:") else (DRIVE / m).read_bytes() if (DRIVE / m).exists() else b""
+            md5.append(hashlib.md5(v).hexdigest())
+        s["ONAY"] = "SERDAR_20261210"
+        s["ONAY_OZET"] = secim.ozet(s, md5)
+    return s
+
+
+def senaryo_icerik_kapilari():
+    import icerik
+    icerik_kapilari(True)
+    sifirla78()
+    kontrol("K PASS: depodaki ayar kapilar acik, yz evet, AI cumlesi = etsy_common AI_BEYAN",
+            GERCEK_ICERIK["kapilar"] == "acik" and GERCEK_ICERIK["yz_beyani"] == "evet"
+            and GERCEK_ICERIK["ai_cumlesi"].startswith("We use AI tools to help create the artwork"))
+    for p_, t_ in (("instagram", "karusel"), ("facebook", "karusel"), ("threads", "karusel"), ("instagram", "reel"),
+                   ("facebook", "reel"), ("threads", "video"), ("youtube", "short")):
+        kontrol(f"K PASS: gecerli {p_}/{t_}", icerik.dogrula(satir78(1, p_, t_)) == [] and secim.dogrula(satir78(1, p_, t_)) == [])
+    kar = satir78(1, "instagram", "karusel")
+    m4 = kar["medya"].split(";")
+    vid = satir78(2, "instagram", "reel")
+    vakalar = [
+        ("K2 karusel 3 gorsel", dict(medya=";".join(m4[:3]), alt_metin=""), "K2 karusel 3"),
+        ("K1 karusel baska ciftin gorseli", dict(medya=";".join(m4[:3] + [m4[3].replace("CANCER_LEO", "ARIES_LEO").replace("cancer-and-leo", "aries-and-leo")])), "K1 karusel"),
+        ("K1 karusel sirasi bozuk", dict(medya=";".join([m4[1], m4[0]] + m4[2:])), "K1 karusel"),
+        ("K1 karusel Drive gorseli (onayli set degil)", dict(medya=";".join(["SOSYAL/a.jpg"] * 4)), "K1 karusel"),
+        ("K4 link poster78 disi (kupa ilani gibi)", dict(link="https://astroloveart.etsy.com/listing/1234567890"), "K4 link 1234567890"),
+        ("K4 link bicimi (etsy.com/listing)", dict(link="https://www.etsy.com/listing/4570143387"), "K4 link aktif"),
+        ("K3 yz_beyani hayir", dict(yz_beyani="hayir"), "K3 yz_beyani"),
+        ("K3 AI cumlesi yok", dict(metin="Cancer and Leo"), "K3 metinde"),
+        ("K4 kupa ifadesi", dict(metin=f"Cancer and Leo mug. {AI}"), "K4 satilmayan"),
+        ("K4 yildonumu (YD78) ifadesi alt metinde", dict(alt_metin="Our 1st anniversary print || 2 || 3 || 4"), "K4 satilmayan"),
+        ("K2 tek gorsel turu planda yok", dict(tur="gorsel", medya=m4[0], alt_metin=""), "K2 instagram/gorsel"),
+    ]
+    for ad, deg, bek in vakalar:
+        h = icerik.dogrula({**kar, **deg})
+        kontrol(f"K FAIL: {ad}", any(x.startswith(bek) for x in h))
+    vv = [("K1 video cifti != link cifti", dict(medya="SOSYAL/aries-and-leo-pin-video.mp4"), "K1 video cifti"),
+          ("K1 kapak cifti != link cifti", dict(kapak="SOSYAL/KAPAK/aries-and-leo-kapak.jpg"), "K1 kapak cifti"),
+          ("K1 kapak yok", dict(kapak=""), "K1 video satirinda kapak yok"),
+          ("K1 kapak onayli klasorde degil", dict(kapak="BASKA/cancer-and-leo-kapak.jpg"), "K1 kapak onayli"),
+          ("K2 iki MP4", dict(medya="SOSYAL/cancer-and-leo-pin-video.mp4;SOSYAL/cancer-and-leo-pin-video.mp4"), "K2 video satiri"),
+          ("K1 video eski mockup seti", dict(medya="ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020/cancer-and-leo-astroloveart-reel.mp4"), "K1 video onayli")]
+    for ad, deg, bek in vv:
+        h = icerik.dogrula({**vid, **deg})
+        kontrol(f"K FAIL: {ad}", any(x.startswith(bek) for x in h))
+    yt = satir78(3, "youtube", "short")
+    ICAYAR.write_text(json.dumps({k: v for k, v in GERCEK_ICERIK.items() if k != "yt_kategori"}))
+    kontrol("K FAIL: yt_kategori ayarda yok -> YouTube satiri gecersiz (varsayilan 22 yok)", any("yt_kategori" in x for x in icerik.dogrula(yt)))
+    import kanal.youtube as _yt
+    (TMP / "x.mp4").write_bytes(b"V")
+    try:
+        _yt.yayinla(ortak.Http(Oturum([])), {"refresh_token": TOK["youtube"], "kanal_id": "UCabc"}, yt,
+                    [{"yerel": TMP / "x.mp4", "rol": "medya", "tip": "video"}])
+        kontrol("K FAIL: yt_kategori yoksa YouTube yuklemesi baslamaz", False)
+    except ortak.Hata as e:
+        kontrol("K FAIL: yt_kategori yoksa YouTube yuklemesi baslamaz", "yt_kategori" in str(e))
+    otr_y = Oturum([])
+    try:
+        _yt.yayinla(ortak.Http(otr_y), {"refresh_token": TOK["youtube"], "kanal_id": "UCabc"}, yt, [{"yerel": TMP / "x.mp4", "rol": "medya", "tip": "video"}])
+    except ortak.Hata:
+        pass
+    kontrol("K FAIL: yt_kategori yoksa token / yukleme istegi hic gitmez", otr_y.cagri == [])
+    icerik_kapilari(True)
+    kontrol("K PASS: yt_kategori 26 ile YouTube satiri gecerli", icerik.dogrula(yt) == [])
+    kontrol("K FAIL: karusel satirinda kapak", any(x.startswith("K2 karusel satirinda kapak") for x in icerik.dogrula({**kar, "kapak": vid["kapak"]})))
+    eski = ICAYAR.read_text()
+    ICAYAR.write_text("{bozuk")
+    kontrol("K FAIL: ayar okunamazsa kapilar kapanmaz (fail closed)", icerik.dogrula(kar) == ["icerik ayari (config/sosyal_icerik.json) okunamadi"])
+    ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "satilmayan_rx": ""}))
+    kontrol("K FAIL: satilmayan deseni bos ayar reddedilir", any("deseni ayarda yok" in x for x in icerik.dogrula(kar)))
+    ICAYAR.write_text(eski)
+    # K5
+    ld = {"olcum": (SIMDI - timedelta(hours=2)).isoformat(), "ilanlar": {_lid("CANCER_LEO"): "active"}}
+    kontrol("K5 PASS: taze + active", icerik.link_durum_kapisi(kar, ld, SIMDI) == "")
+    for ad, d_ in (("ilan inactive", {**ld, "ilanlar": {_lid("CANCER_LEO"): "inactive"}}),
+                   ("ilan olcumde yok", {**ld, "ilanlar": {}}), ("31 saat bayat", {**ld, "olcum": (SIMDI - timedelta(hours=31)).isoformat()}),
+                   ("zaman dilimsiz olcum", {**ld, "olcum": "2026-12-08T09:00:00"}), ("dosya yok", None),
+                   ("gelecekten olcum", {**ld, "olcum": (SIMDI + timedelta(hours=3)).isoformat()})):
+        kontrol(f"K5 FAIL: {ad}", icerik.link_durum_kapisi(kar, d_, SIMDI).startswith("K5"))
+    icerik_kapilari(False)
+
+
+def _ff(*arg):
+    import subprocess
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *arg], capture_output=True)
+    if r.returncode:
+        raise AssertionError(r.stderr.decode()[:300])
+
+
+def ffmpeg_hazir():
+    k1, k2 = TMP / "kapak1.jpg", TMP / "kapak2.jpg"
+    _ff("-f", "lavfi", "-i", "color=c=0x14213d:s=1080x1920", "-vf", "drawbox=x=290:y=660:w=500:h=500:color=0xd4af37:t=fill", "-frames:v", "1", "-q:v", "2", str(k1))
+    _ff("-f", "lavfi", "-i", "color=c=0x14213d:s=1080x1920", "-vf", "drawbox=x=100:y=200:w=300:h=900:color=0xd4af37:t=fill", "-frames:v", "1", "-q:v", "2", str(k2))
+
+    def vid(ad, bas, son, sure=15, olcu="1080x1920"):
+        f = TMP / ad
+        w, h = olcu.split("x")
+        sc = f"scale={w}:{h},fps=30,format=yuv420p"
+        orta = sure - 1.2
+        _ff("-loop", "1", "-t", "0.6", "-i", str(bas), "-f", "lavfi", "-t", f"{orta}", "-i", f"color=c=0x802020:s={olcu}:r=30",
+            "-loop", "1", "-t", "0.6", "-i", str(son), "-filter_complex",
+            f"[0:v]{sc}[a];[1:v]{sc}[b];[2:v]{sc}[c];[a][b][c]concat=n=3:v=1[v]", "-map", "[v]", "-c:v", "libx264",
+            "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p", str(f))
+        return f
+    return k1, k2, vid
+
+
+def senaryo_kare_kapisi():
+    import icerik
+    icerik_kapilari(True)
+    k1, k2, vid = ffmpeg_hazir()
+    iyi = vid("iyi.mp4", k1, k1)
+    kontrol("K6 PASS: ilk/son kare = kapak, 1080x1920, 15 sn", icerik.kare_kapisi(iyi, k1) == "")
+    for ad, v_, k_ in (("baska ciftin kapagi", iyi, k2), ("son kare kapak degil", vid("son.mp4", k1, k2), k1),
+                       ("ilk kare kapak degil (krem acilis gibi)", vid("ilk.mp4", k2, k1), k1),
+                       ("10 sn video", vid("kisa.mp4", k1, k1, sure=10), k1),
+                       ("720x1280 video", vid("kucuk.mp4", k1, k1, olcu="720x1280"), k1),
+                       ("bozuk video", TMP / "kapak1.jpg", k1)):
+        kontrol(f"K6 FAIL: {ad}", icerik.kare_kapisi(v_, k_).startswith("K6"))
+    # olculen esik (config kapak_kare_not): onayli kapak, yalniz sag burc adi silinmis kapakla video -> FAIL; dogru kapak -> PASS
+    onayli = KOK.parents[2] / "sosyal/kapak_v1/onayli/kapak_gemini_leo.jpg"
+    sag = TMP / "sag_ad_yok.jpg"
+    _ff("-i", str(onayli), "-vf", "drawbox=x=660:y=1340:w=300:h=120:color=0x000b1e:t=fill", "-q:v", "2", str(sag))
+    vo = vid("onayli.mp4", onayli, onayli)
+    kontrol("K6 PASS: onayli kapak (Gemini Leo) ile video", icerik.kare_kapisi(vo, onayli) == "")
+    kontrol("K6 FAIL: yalniz sag burc adi farkli kapak (eski ortalama olcutu 0.95 ile gecirirdi)", icerik.kare_kapisi(vo, sag).startswith("K6"))
+    kontrol("K6 FAIL: yalniz ilk kareler yerel farkli (acilista yanlis ad, bitis dogru)", icerik.kare_kapisi(vid("ilk_ad.mp4", sag, onayli), onayli).startswith("K6"))
+    kontrol("K6 FAIL: yalniz son kareler yerel farkli", icerik.kare_kapisi(vid("son_ad.mp4", onayli, sag), onayli).startswith("K6"))
+    # K7 kapak kimligi: esik/pay olcum dosyasindan (k7_olc.py); dosya yoksa FAIL
+    beyaz = TMP / "beyaz.jpg"
+    _ff("-f", "lavfi", "-i", "color=c=white:s=1080x1920", "-frames:v", "1", str(beyaz))
+    st = {"CANCER_LEO": k1, "ARIES_LEO": k2}
+    O = olcum_sozluk(st, esik=4.0, pay=0.5, video=iyi)
+    kontrol("K7 PASS: kendi cifti en yakin, < esik, ayrim >= pay", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=O, adet=2) == "")
+    kontrol("K7 FAIL: olcum dosyasi yok -> kapali (esik elle yazilmaz)", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum={}, adet=2).startswith("K7 esik olculmedi"))
+    if icerik.olcum_oku() is None:
+        kontrol("K7 FAIL: depodaki ayarda olcum dosyasi henuz yok (78 gercek set olculmedi) -> kapali",
+                icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, adet=2).startswith("K7 esik olculmedi"))
+    else:   # olcum depoya girdiyse: ic tutarlilik (k7_olc formulu, 78, sonlu sayilar, video + kapak sha)
+        kontrol("K7 depodaki olcum kaydi tutarli", icerik.olcum_hatasi(icerik.olcum_oku(), 78) == "")
+    kontrol("K7 FAIL: yanlis cift videosu -> 'en cok CANCER_LEO kapagina benziyor'",
+            icerik.kimlik_kapisi(iyi, "ARIES_LEO", st, olcum=O, adet=2).startswith("K7 video ilk karesi en cok CANCER_LEO"))
+    for ad, cift, set_, olc in (("baska ciftin kapagi daha yakin (yanlis cift videosu)", "ARIES_LEO", st, O),
+                                ("set eksik", "CANCER_LEO", {"CANCER_LEO": k1}, olcum_sozluk({"CANCER_LEO": k1}, 4.0, 0.5, iyi)),
+                                ("kendi kapagi sette yok", "LEO_LEO", st, O),
+                                ("kapak seti olculen setten farkli (sha256)", "CANCER_LEO", {"CANCER_LEO": k1, "ARIES_LEO": beyaz}, O)):
+        kontrol(f"K7 FAIL: {ad}", icerik.kimlik_kapisi(iyi, cift, set_, olcum=olc, adet=2).startswith("K7"))
+    # esitlik: iki ciftin kapagi ayni icerik -> alfabetik karar YOK, ayrim payi yetersiz
+    ikiz = TMP / "kapak1_ikiz.jpg"
+    ikiz.write_bytes(k1.read_bytes())
+    s2 = {"ARIES_LEO": ikiz, "CANCER_LEO": k1}
+    for c in ("ARIES_LEO", "CANCER_LEO"):
+        kontrol(f"K7 FAIL: esit benzerlik ({c}) -> ayrim payi yetersiz", icerik.kimlik_kapisi(iyi, c, s2, olcum=olcum_sozluk(s2, 4.0, 0.5, iyi), adet=2)
+                .startswith(("K7 ayrim payi", "K7 video ilk karesi")))
+    # sinir: kendi fark 4-6 arasi (esik 4) -> FAIL
+    sinir = TMP / "kapak1_sinir.jpg"   # kutu boyu ffmpeg surumune gore secilir: kendi fark 4-6 arasina dussun
+    for hh in range(30, 200, 10):
+        _ff("-i", str(k1), "-vf", f"drawbox=x=100:y=1300:w=880:h={hh}:color=0xd4af37:t=fill", "-q:v", "2", str(sinir))
+        s3 = {"CANCER_LEO": sinir, "ARIES_LEO": beyaz}
+        f3 = icerik.fark_tablosu(iyi, s3)["CANCER_LEO"]
+        if 4.2 < f3 < 5.8:
+            break
+    kontrol(f"K7 FAIL sinir: kendi fark {f3:.2f} (4-6 arasi) >= esik 4", 4 < f3 < 6
+            and icerik.kimlik_kapisi(iyi, "CANCER_LEO", s3, olcum=olcum_sozluk(s3, 4.0, 0.5, iyi), adet=2).startswith("K7 kendi CANCER_LEO farki"))
+    kontrol("K7 FAIL gevsetme: olculen esik 6 olsa da tavan 4.0 (Serdar onayi olmadan gevsek esik yok)",
+            icerik.kimlik_kapisi(iyi, "CANCER_LEO", s3, olcum=olcum_sozluk(s3, 6.0, 0.5, iyi), adet=2).startswith("K7 kendi CANCER_LEO farki"))
+    ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "kapak_esik_ust_test": 1, "kapak_kimlik_esik_ust": 6.0}))
+    kontrol("K7 sinir PASS: tavan 6 olan ayarda ayni kapak esik 6 ile gecer (yalniz esik farki)",
+            icerik.kimlik_kapisi(iyi, "CANCER_LEO", s3, olcum=olcum_sozluk(s3, 6.0, 0.5, iyi), adet=2) == "")
+    icerik_kapilari(True)
+    # pay: 0 < (en yakin baska - kendi) < pay -> FAIL; pay kucukse PASS
+    yk = TMP / "kapak1_pay.jpg"
+    _ff("-i", str(k1), "-vf", "drawbox=x=100:y=1300:w=880:h=40:color=0xd4af37:t=fill", "-q:v", "2", str(yk))
+    s4 = {"CANCER_LEO": k1, "ARIES_LEO": yk}
+    f4 = icerik.fark_tablosu(iyi, s4)
+    ayr = f4["ARIES_LEO"] - f4["CANCER_LEO"]
+    kontrol(f"K7 FAIL pay: ayrim {ayr:.2f} (> 0) < pay {ayr + 0.5:.2f}", 0 < ayr and f4["CANCER_LEO"] < 3.0
+            and icerik.kimlik_kapisi(iyi, "CANCER_LEO", s4, olcum=olcum_sozluk(s4, 3.0 + ayr + 0.5, ayr + 0.5, iyi), adet=2).startswith("K7 ayrim payi"))
+    kontrol("K7 PASS pay: ayrim >= pay", icerik.kimlik_kapisi(iyi, "CANCER_LEO", s4, olcum=olcum_sozluk(s4, 3.0 + ayr / 2, ayr / 2, iyi), adet=2) == "")
+    for ad, bozuk in (("NaN esik/pay", {**O, "esik": float("nan"), "pay": float("nan")}), ("elle esik 99 (formulle tutarsiz)", {**O, "esik": 99}),
+                      ("adet 78 degil", {**O, "adet": 3}), ("video sha listesi yok", {k_: v for k_, v in O.items() if k_ != "video_sha256"}),
+                      ("min_komsu <= max_kendi", {**O, "min_komsu": 3.0, "max_kendi": 3.5}),
+                      ("sha listesinde fazladan cift", {**O, "kapak_sha256": {**O["kapak_sha256"], "LEO_LEO": "0" * 64}})):
+        kontrol(f"K7 FAIL olcum kaydi: {ad}", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=bozuk, adet=2).startswith("K7"))
+    # olcum kaydinda pozitiflik korumasi (M09): formulle tutarli ama sifir / negatif degerli kayit
+    for ad, kay in (("max_kendi negatif (formulle tutarli)", {**O, "max_kendi": -0.5, "min_komsu": 0.5, "pay": 0.5, "esik": 0.0}),
+                    ("pay sifir", {**O, "pay": 0.0, "esik": 3.5, "min_komsu": 3.5, "max_kendi": 3.5}),
+                    ("max_kendi tam sifir (formulle tutarli)", {**O, "max_kendi": 0.0, "min_komsu": 1.0, "pay": 0.5, "esik": 0.5})):
+        kontrol(f"K7 FAIL olcum kaydi: {ad} -> pozitif olmayan deger", icerik.olcum_hatasi(kay, 2) != ""
+                and icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=kay, adet=2).startswith("K7 olcum"))
+    kontrol("K7 FAIL olcum kaydi: max_kendi negatif -> tam olarak pozitiflik mesaji",
+            icerik.olcum_hatasi({**O, "max_kendi": -0.5, "min_komsu": 0.5, "pay": 0.5, "esik": 0.0}, 2).startswith("K7 olcum dosyasinda sonlu olmayan ya da pozitif olmayan"))
+    # tavan ayari (M22): yoksa / metinse / sifirsa kapi kapali, cokme yok
+    for ad, deg in (("yok", None), ("metin", "dort"), ("sifir", 0), ("NaN", float("nan"))):
+        ay = {k_: v for k_, v in GERCEK_ICERIK.items() if k_ != "kapak_kimlik_esik_ust"}
+        if deg is not None:
+            ay["kapak_kimlik_esik_ust"] = deg
+        ICAYAR.write_text(json.dumps(ay))
+        try:
+            m_ = icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=O, adet=2)
+        except Exception as e:
+            m_ = f"ISTISNA {type(e).__name__}"
+        kontrol(f"K7 FAIL tavan ayari {ad}: kapi kapali, cokme yok", m_.startswith("K7 esik ust siniri"))
+    icerik_kapilari(True)
+    kontrol("K7 FAIL: video olcumden sonra yeniden uretilmis (sha farkli)", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=olcum_sozluk(st, 4.0, 0.5, k1), adet=2)
+            .startswith("K7 CANCER_LEO videosu olculen videodan farkli"))
+    O2 = {**O, "ffmpeg": "ffmpeg version 0.0-baska"}
+    kontrol("K7 FAIL: olcum baska ffmpeg surumuyle yapilmis -> yeniden olcum", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=O2, adet=2).startswith("K7 ffmpeg surumu"))
+    kontrol("K7 depodaki ayar: adet 78, olcum yolu data/sosyal/olcum/K7_OLCUM.json, elle esik yok",
+            GERCEK_ICERIK["kapak_kimlik_adet"] == 78 and GERCEK_ICERIK["kapak_kimlik_olcum"] == "data/sosyal/olcum/K7_OLCUM.json"
+            and "kapak_kimlik_esik" not in GERCEK_ICERIK)
+    # k7_olc: ayni yontemle olcum + ayrilamayan set DUR
+    import k7_olc
+    kd, vd = TMP / "k7k", TMP / "k7v"
+    kd.mkdir(exist_ok=True)
+    vd.mkdir(exist_ok=True)
+    for c, k_ in (("cancer-and-leo", k1), ("aries-and-leo", k2), ("leo-and-leo", beyaz)):
+        (kd / f"{c}-kapak.jpg").write_bytes(k_.read_bytes())
+        (vd / f"{c}-pin-video.mp4").write_bytes(vid(f"olc_{c}.mp4", k_, k_).read_bytes())
+    js, tb = TMP / "k7.json", TMP / "k7.csv"
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = k7_olc.main(["--kapak-dizin", str(kd), "--video-dizin", str(vd), "--json", str(js), "--tablo", str(tb), "--adet", "3"])
+    J = json.loads(js.read_text()) if js.exists() else {}
+    kontrol("k7_olc: olcum JSON (esik = max kendi + yari aralik, pay = yari aralik, ffmpeg surumu) + tablo", rc == 0
+            and abs(J.get("pay", 0) - (J.get("min_komsu", 0) - J.get("max_kendi", 0)) / 2) < 0.002 and len(J.get("video_sha256", {})) == 3
+            and icerik.olcum_hatasi(J, 3) == ""
+            and J.get("ffmpeg") == icerik.ffmpeg_surum() and J["ffmpeg"].startswith("ffmpeg version") and J.get("max_kendi", 9) < J.get("esik", 0) < J.get("min_komsu", 0)
+            and abs(J["esik"] - J["max_kendi"] - J["pay"]) < 0.01 and len(J["kapak_sha256"]) == 3 and len(list(csv.DictReader(open(tb)))) == 3)
+    kset = {"CANCER_LEO": kd / "cancer-and-leo-kapak.jpg", "ARIES_LEO": kd / "aries-and-leo-kapak.jpg", "LEO_LEO": kd / "leo-and-leo-kapak.jpg"}
+    kontrol("k7_olc -> K7: olculen sette 3 video da kendi ciftiyle PASS, yanlis etiket FAIL",
+            all(icerik.kimlik_kapisi(vd / f"{c}-pin-video.mp4", C, kset, olcum=J, adet=3) == "" for c, C in
+                (("cancer-and-leo", "CANCER_LEO"), ("aries-and-leo", "ARIES_LEO"), ("leo-and-leo", "LEO_LEO")))
+            and icerik.kimlik_kapisi(vd / "cancer-and-leo-pin-video.mp4", "ARIES_LEO", kset, olcum=J, adet=3).startswith("K7"))
+    (kd / "leo-and-leo-kapak.jpg").write_bytes(k1.read_bytes())   # iki cift ayni kapak: ayrilamaz
+    js.unlink(missing_ok=True)
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = k7_olc.main(["--kapak-dizin", str(kd), "--video-dizin", str(vd), "--json", str(js), "--tablo", str(tb), "--adet", "3"])
+    kontrol("FAIL k7_olc: ayrilamayan set -> DUR (1), JSON yazilmaz", rc == 1 and not js.exists() and "ayrilamiyor" in o.getvalue())
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = k7_olc.main(["--kapak-dizin", str(kd), "--video-dizin", str(vd), "--json", str(js), "--tablo", str(tb)])
+    kontrol("FAIL k7_olc: set 78 degil -> DUR (2)", rc == 2)
+    icerik_kapilari(False)
+    return k1, k2, iyi
+
+
+def olcum_sozluk(kapaklar, esik, pay, video=None):
+    """Test icin olcum kaydi (k7_olc.py ciktisi bicimi ve formulu: max_kendi = esik - pay, min_komsu = max_kendi + 2 pay).
+    video: tum ciftlerin video sha256'i bu dosyanin (testte tek video)."""
+    import icerik
+    vs = hashlib.sha256(Path(video).read_bytes()).hexdigest() if video else "0" * 64
+    return {"esik": esik, "pay": pay, "max_kendi": round(esik - pay, 6), "min_komsu": round(esik + pay, 6), "adet": len(kapaklar),
+            "ffmpeg": icerik.ffmpeg_surum(), "video_sha256": {c: vs for c in kapaklar}, "kapak_sha256": {c: hashlib.sha256(Path(y).read_bytes()).hexdigest() for c, y in kapaklar.items()}}
+
+
+def senaryo_yayin78():
+    icerik_kapilari(True)
+    sifirla78()
+    acik()
+    rows = [satir78(n, p_, t_) for n, (p_, t_) in enumerate((("instagram", "karusel"), ("facebook", "karusel"), ("threads", "karusel"),
+            ("instagram", "reel"), ("facebook", "reel"), ("threads", "video"), ("youtube", "short")), start=70)]
+    rows[-1]["pano"] = "cancer and leo, zodiac couple art"
+    rows[-1]["ONAY_OZET"] = secim.ozet(rows[-1], [hashlib.md5(b"VIDEO_CANCER_LEO").hexdigest(), hashlib.md5(KAPAK_JPG + b"CANCER_LEO").hexdigest()])
+    otr = Oturum(rows)
+    rc, out = kos(otr, "yayin")
+    kontrol("78 uctan uca: 7 satir TAMAM (ayni cift, tum platformlar)", rc == 0 and all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in range(70, 77)))
+    igm = [c for c in otr.cagri if c[1].endswith("/media") and c[0] == "POST"]
+    cocuk = [c for c in igm if c[3].get("is_carousel_item") == "true"]
+    kontrol("IG karusel: 4 cocuk, gorsel basina alt metin, CAROUSEL", len(cocuk) == 4 and [c[3]["alt_text"] for c in cocuk] == ["s1", "s2", "s3", "s4"]
+            and any(c[3].get("media_type") == "CAROUSEL" for c in igm)
+            and cocuk[0][3]["image_url"] == f"{MB}instagram/v6/CANCER_LEO/cancer-and-leo-astroloveart-ig-1.jpg")
+    reel = [c for c in igm if c[3].get("media_type") == "REELS"]
+    kontrol("IG reel: cover_url = cift kapagi (herkese acik kopya)", reel and reel[0][3].get("cover_url") == genel_url(KAPAK_JPG + b"CANCER_LEO", ".jpg"))
+    ph = [c for c in otr.cagri if c[1].endswith("/photos")]
+    fd = [c for c in otr.cagri if c[1].endswith("/feed")]
+    kontrol("FB coklu foto: 4 foto published=false + tek /feed attached_media[0..3]", len(ph) == 4 and all(c[3]["published"] == "false" for c in ph)
+            and len(fd) == 1 and sorted(k for k in fd[0][3] if k.startswith("attached_media")) == [f"attached_media[{i}]" for i in range(4)]
+            and json.loads(fd[0][3]["attached_media[0]"])["media_fbid"] == "PH1" and fd[0][3]["published"] == "true")
+    kontrol("FB coklu foto: link ilk yorum feed gonderisinde", any(c[1].endswith("/9001_77/comments") for c in otr.cagri))
+    kontrol("FB reel: kapak /thumbnails is_preferred", any(c[1].endswith("/FBV1/thumbnails") for c in otr.cagri))
+    th = [c for c in otr.cagri if c[1].endswith("/threads") and c[0] == "POST"]
+    kontrol("Threads: karusel 4 cocuk + CAROUSEL, video VIDEO", sum(1 for c in th if c[3].get("is_carousel_item") == "true") == 4
+            and any(c[3].get("media_type") == "CAROUSEL" for c in th) and any(c[3].get("media_type") == "VIDEO" for c in th))
+    yt = [c for c in otr.cagri if "upload/youtube/v3/videos" in c[1] and c[0] == "POST"]
+    kontrol("YT: hasPaidProductPlacement ACIKCA false + part, containsSyntheticMedia true",
+            yt and yt[0][5]["paidProductPlacementDetails"] == {"hasPaidProductPlacement": False}
+            and "paidProductPlacementDetails" in yt[0][2]["part"].split(",") and yt[0][5]["status"]["containsSyntheticMedia"] is True)
+    kontrol("YT: kapak thumbnails.set", any("thumbnails/set" in c[1] for c in otr.cagri))
+    kontrol("YT: etiketler (pano) + kategori 26 + selfDeclaredMadeForKids false", yt[0][5]["snippet"].get("tags") == ["cancer and leo", "zodiac couple art"]
+            and yt[0][5]["snippet"]["categoryId"] == "26" and yt[0][5]["status"]["selfDeclaredMadeForKids"] is False)
+    kontrol("AI isareti IG: is_ai_generated yalniz ust kapsayicida (karusel cocugunda yok), reelde var",
+            all("is_ai_generated" not in c[3] for c in cocuk) and any(c[3].get("media_type") == "CAROUSEL" and c[3].get("is_ai_generated") == "true" for c in igm)
+            and reel[0][3].get("is_ai_generated") == "true")
+    kontrol("AI isareti Threads: is_made_with_ai yalniz ust kapsayicida", all("is_made_with_ai" not in c[3] for c in th if c[3].get("is_carousel_item"))
+            and all(c[3].get("is_made_with_ai") == "true" for c in th if c[3].get("media_type") in ("CAROUSEL", "VIDEO")))
+    kontrol("AI isareti FB: API alani yok (gonderilmez), beyan metinde", not any("ai" in k_.lower() for c in ph + fd for k_ in c[3]) and AI in fd[0][3]["message"])
+    # FB karusel taslak (gizli test): hicbir cagri herkese acik degil
+    sifirla78()
+    os.environ["SOSYAL_YAYIN_ACIK"] = ""
+    otr = Oturum([satir78(85, "facebook", "karusel", gorunurluk="taslak")])
+    rc, out = kos(otr, "yayin", "--gizli-test", "85")
+    ph = [c for c in otr.cagri if c[1].endswith("/photos")]
+    fd = [c for c in otr.cagri if c[1].endswith("/feed")]
+    kontrol("FB karusel taslak: 4 foto + feed published=false, ilk yorum yok", rc == 0 and len(ph) == 4 and all(c[3]["published"] == "false" for c in ph)
+            and len(fd) == 1 and fd[0][3]["published"] == "false" and not any(c[1].endswith("/comments") for c in otr.cagri))
+    acik()
+    # onayli ama gecersiz satir 6 saati gecince KACTI (her 30 dk tekrarlanan uyari yok)
+    sifirla78()
+    otr = Oturum([satir78(86, "instagram", "reel", saat=-7, medya="SOSYAL/aries-and-leo-pin-video.mp4")])
+    rc, out = kos(otr, "yayin")
+    kontrol("FAIL gecersiz + 6 saat gec: KACTI yazilir, yayin yok", satir_al(otr, 86)["DURUM"].startswith("KACTI") and not any(c[1].endswith("/media") for c in otr.cagri))
+    acik(hepsi=["YAYIN_FB"])
+    otr = Oturum([satir78(87, "instagram", "reel", saat=-7, medya="SOSYAL/aries-and-leo-pin-video.mp4")])
+    kos(otr, "yayin")
+    kontrol("gecersiz + gec ama platform anahtari kapali: satira dokunulmaz (KACTI yazilmaz)", satir_al(otr, 87)["DURUM"] == "")
+    acik()
+    # kapak hatasi: gonderi yayinda, TAMAM + uyari
+    sifirla78()
+    otr = Oturum([satir78(80, "youtube", "short"), satir78(81, "facebook", "reel")])
+    otr.kapak_hata = True
+    rc, out = kos(otr, "yayin")
+    kontrol("FAIL kapak yazilamazsa: video TAMAM kalir, uyari", rc == 1 and satir_al(otr, 80)["DURUM"].startswith("TAMAM")
+            and satir_al(otr, 81)["DURUM"].startswith("TAMAM") and "kapagi" in satir_al(otr, 80)["not"] + satir_al(otr, 81)["not"])
+    # K5 yayin aninda
+    for ad, kur in (("ilan aktif degil", dict(link_durum="inactive")), ("link durumu bayat", dict(yas_saat=40)), ("link durumu yok", dict(link_durum=None))):
+        sifirla78(**kur)
+        otr = Oturum([satir78(82, "threads", "karusel")])
+        rc, out = kos(otr, "yayin")
+        kontrol(f"K5 FAIL yayin: {ad} -> yayin yok, DURUM bos (sonra yeniden denenir)", rc == 1 and "LINK" in out
+                and satir_al(otr, 82)["DURUM"] == "" and not any(c[0] == "POST" and "threads" in c[1] for c in otr.cagri))
+    # K1 yayin aninda (onaydan sonra ayar/satir bozulmus)
+    sifirla78()
+    otr = Oturum([satir78(83, "instagram", "reel", medya="SOSYAL/aries-and-leo-pin-video.mp4")])
+    rc, out = kos(otr, "yayin")
+    kontrol("K1 FAIL yayin: video baska cift -> GECERSIZ, yayin yok", rc == 1 and "GECERSIZ" in out and not any(c[1].endswith("/media") for c in otr.cagri))
+    # kuru kosu: K5 okunur, yazim yok
+    sifirla78()
+    otr = Oturum([satir78(84, "instagram", "karusel")])
+    rc, out = kos(otr, "yayin", "--kuru")
+    kontrol("kuru 78: 'yayinlanirdi', yazim 0", "KURU yayinlanirdi" in out and not [c for c in otr.cagri if c[0] != "GET" and "oauth2" not in c[1]])
+    icerik_kapilari(False)
+
+
+def git_kok(yol, buyuk=0):
+    """astrolove-media checkout'u taklidi: git deposu, HEAD'de 'buyuk' baytlik yayin/ disi dosya (Pages toplam olcumu)."""
+    import subprocess
+    yol.mkdir(parents=True, exist_ok=True)
+    g = ["git", "-C", str(yol), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(g + ["init", "-q"], check=True)
+    (yol / "eski.bin").write_bytes(b"0" * buyuk)
+    subprocess.run(g + ["add", "-A"], check=True)
+    subprocess.run(g + ["commit", "-qm", "ilk"], check=True)
+    return yol
+
+
+def senaryo_onayla78():
+    import icerik
+    icerik_kapilari(True)
+    k1, k2, iyi = senaryo_kare_kapisi_dosyalar()
+    icerik_kapilari(True)
+    sifirla78()
+    drive_koy("SOSYAL/cancer-and-leo-pin-video.mp4", iyi.read_bytes())
+    drive_koy("SOSYAL/KAPAK/cancer-and-leo-kapak.jpg", k1.read_bytes())
+    drive_koy("SOSYAL/aries-and-leo-pin-video.mp4", iyi.read_bytes())
+    drive_koy("SOSYAL/KAPAK/aries-and-leo-kapak.jpg", k2.read_bytes())
+    rows = [satir78(90, "instagram", "reel", onay=False), satir78(91, "threads", "karusel", onay=False),
+            satir78(92, "instagram", "reel", cift="ARIES_LEO", onay=False)]
+    otr = Oturum(rows)
+    mk, plan = TMP / "media78", TMP / "plan78.json"
+    os.environ["MEDIA_AGAC_BAYT"] = "687000000"
+    OLC = TMP / "K7_OLCUM_test.json"   # testte set 2 cift (CANCER_LEO, ARIES_LEO); olcum kaydi test degeri
+    OLC.write_text(json.dumps({"esik": 4.0, "pay": 0.5, "max_kendi": 3.5, "min_komsu": 4.5, "adet": 2,
+                               "video_sha256": {c: hashlib.sha256(iyi.read_bytes()).hexdigest() for c in ("CANCER_LEO", "ARIES_LEO")},
+                               "ffmpeg": icerik.ffmpeg_surum(), "kapak_sha256": {"CANCER_LEO": hashlib.sha256(k1.read_bytes()).hexdigest(),
+                                                                       "ARIES_LEO": hashlib.sha256(k2.read_bytes()).hexdigest()}}))
+    ICT = {**GERCEK_ICERIK, "kapak_kimlik_adet": 2, "kapak_kimlik_olcum": str(OLC)}
+    ICAYAR.write_text(json.dumps(ICT))
+    rc, out = kos(otr, "onayla", "--satirlar", "90,91,92", "--onay", "SERDAR_20261210", "--medya-kok", str(mk), "--asama", "hazirla", "--plan", str(plan))
+    pl = json.loads(plan.read_text())["satirlar"]
+    vmd5, kmd5 = hashlib.md5(iyi.read_bytes()).hexdigest(), hashlib.md5(k1.read_bytes()).hexdigest()
+    kontrol("K7 onayla: kapak seti bir kez indirildi, kendi cifti en yakin -> 90 hazir", "90" in pl and "K7" not in out.split("satir 90")[1].split("\n")[0])
+    kontrol("onayla 78: video + kapak icerik adresli genel kopya, karusel kopyalanmaz (media:)",
+            "90" in pl and sorted(pl["90"]["genel"]) == sorted([f"yayin/{vmd5}.mp4", f"yayin/{kmd5}.jpg"]) and (mk / f"yayin/{vmd5}.mp4").exists()
+            and "91" in pl and pl["91"]["genel"] == [] and not (mk / "instagram").exists())
+    kontrol("K6 FAIL onayla: ilk/son kare kapaktan farkli -> ONAYLANMADI", "92" not in pl and "K6" in out and rc == 1)
+    rc, out = kos(otr, "onayla", "--satirlar", "90,91,92", "--onay", "SERDAR_20261210", "--asama", "yaz", "--plan", str(plan))
+    kay = json.loads((DRIVE / "ASTROLOVE/SOSYAL/YAYIN_MEDYA.json").read_text())
+    kontrol("onayla yaz 78: ONAY + medya kaydi (yol -> satir)", satir_al(otr, 90)["ONAY"] == "SERDAR_20261210" and kay.get(f"yayin/{vmd5}.mp4") == ["90"]
+            and satir_al(otr, 91)["ONAY"] == "SERDAR_20261210" and satir_al(otr, 92)["ONAY"] == "")
+    d90 = satir_al(otr, 90)
+    kontrol("onay ozeti kapak md5'ini icerir (kapak degisirse OZET_FARKLI)", d90["ONAY_OZET"] == secim.ozet(d90, [vmd5, kmd5])
+            and d90["ONAY_OZET"] != secim.ozet(d90, [vmd5, hashlib.md5(k2.read_bytes()).hexdigest()]))
+    ICAYAR.write_text(json.dumps(ICT))
+    rc, out = kos(Oturum([satir78(96, "instagram", "reel", onay=False)]), "onayla", "--satirlar", "96", "--onay", "SERDAR_20261210",
+                  "--medya-kok", str(TMP / "m96"), "--asama", "hazirla", "--plan", str(TMP / "p96.json"), "--kuru")
+    ICAYAR.write_text(json.dumps({**ICT, "kapak_kimlik_adet": 78}))
+    rc2, out2 = kos(Oturum([satir78(97, "instagram", "reel", onay=False)]), "onayla", "--satirlar", "97", "--onay", "SERDAR_20261210",
+                    "--medya-kok", str(TMP / "m97"), "--asama", "hazirla", "--plan", str(TMP / "p97.json"), "--kuru")
+    kontrol("FAIL K7 onayla: set/olcum 78 degil (2/78) -> ONAYLANMADI", rc == 0 and rc2 == 1 and "K7" in out2 and ("2/78" in out2 or "!= 78" in out2))
+    ICAYAR.write_text(json.dumps(ICT))
+    # tavan ayari metinse: video satiri ONAYLANMADI (K7), ayni kosudaki karusel satiri islenir (cokme yok)
+    ICAYAR.write_text(json.dumps({**ICT, "kapak_kimlik_esik_ust": "dort"}))
+    rc, out = kos(Oturum([satir78(98, "instagram", "reel", onay=False), satir78(99, "threads", "karusel", onay=False)]), "onayla",
+                  "--satirlar", "98,99", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "m98"), "--asama", "hazirla",
+                  "--plan", str(TMP / "p98.json"))
+    p98 = json.loads((TMP / "p98.json").read_text())["satirlar"] if (TMP / "p98.json").exists() else {}
+    kontrol("FAIL K7 onayla: tavan ayari metin -> video satiri ONAYLANMADI, karusel satiri hazir (cokme yok)",
+            rc == 1 and "98" not in p98 and "99" in p98 and "K7 esik ust siniri" in out)
+    ICAYAR.write_text(json.dumps(ICT))
+    # Pages butcesi
+    os.environ["MEDIA_AGAC_BAYT"] = str(949_990_000)   # yayin/ disi agac sinira 10 KB kala: video kopyasi siniri asar
+    otr2 = Oturum([satir78(93, "instagram", "reel", onay=False)])
+    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mbuyuk"),
+                  "--asama", "hazirla", "--plan", str(TMP / "p93.json"))
+    kontrol("FAIL onayla: Pages toplam siniri (agacin geri kalani dahil) asilirsa ONAYLANMADI", rc == 1 and "Pages butcesi asilir" in out
+            and "93" not in json.loads((TMP / "p93.json").read_text())["satirlar"])
+    os.environ["MEDIA_AGAC_BAYT"] = "687000000"
+    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mkucuk"),
+                  "--asama", "hazirla", "--plan", str(TMP / "p93b.json"))
+    kontrol("onayla: Pages toplam sinirin altindaysa hazirlanir", rc == 0 and "93" in json.loads((TMP / "p93b.json").read_text())["satirlar"])
+    ICAYAR.write_text(json.dumps({k: v for k, v in ICT.items() if k != "pages_toplam_sinir_mb"}))
+    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mkucuk"),
+                  "--asama", "hazirla", "--plan", str(TMP / "p93c.json"))
+    kontrol("FAIL onayla: Pages siniri ayarda yoksa kapi kapali (fail closed)", rc == 1 and "ayarda yok" in out)
+    ICAYAR.write_text(json.dumps(ICT))
+    os.environ["MEDIA_AGAC_BAYT"] = ""
+    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mkucuk"),
+                  "--asama", "hazirla", "--plan", str(TMP / "p93d.json"))
+    kontrol("FAIL onayla: Pages agac olcumu yoksa ONAYLANMADI (kuru dahil)", rc == 1 and "olculemedi" in out)
+    rc, out = kos(otr2, "onayla", "--satirlar", "93", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "mkucuk"),
+                  "--asama", "hazirla", "--plan", str(TMP / "p93e.json"), "--kuru")
+    kontrol("FAIL onayla kuru: Pages olcumu yoksa kuru da 'onaylanirdi' demez", rc == 1 and "KURU onaylanirdi" not in out)
+    import medya as _M
+    agac = {"truncated": False, "tree": [{"type": "blob", "path": "pinterest/a.jpg", "size": 500}, {"type": "tree", "path": "pinterest"},
+                                         {"type": "blob", "path": "yayin/" + "a" * 32 + ".mp4", "size": 9000}]}
+    kontrol("agac_boyut: yayin/ disi blob toplami", _M.agac_boyut(json.dumps(agac)) == 500)
+    for ad, bozuk in (("truncated", {**agac, "truncated": True}), ("truncated alani yok", {"tree": agac["tree"]}),
+                      ("boyutsuz blob", {"truncated": False, "tree": [{"type": "blob", "path": "x.jpg"}]}), ("JSON degil", None)):
+        try:
+            _M.agac_boyut("{bozuk" if bozuk is None else json.dumps(bozuk))
+            kontrol(f"FAIL agac_boyut: {ad} -> DUR", False)
+        except ortak.Hata:
+            kontrol(f"FAIL agac_boyut: {ad} -> DUR", True)
+    os.environ["MEDIA_AGAC_BAYT"] = "687000000"
+    # K5 onay aninda
+    sifirla78(link_durum="inactive")
+    drive_koy("SOSYAL/cancer-and-leo-pin-video.mp4", iyi.read_bytes())
+    drive_koy("SOSYAL/KAPAK/cancer-and-leo-kapak.jpg", k1.read_bytes())
+    otr3 = Oturum([satir78(94, "instagram", "reel", onay=False)])
+    rc, out = kos(otr3, "onayla", "--satirlar", "94", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "m94"), "--asama", "hazirla", "--plan", str(TMP / "p94.json"))
+    kontrol("K5 FAIL onayla: ilan aktif degil -> ONAYLANMADI", rc == 1 and "K5" in out)
+    icerik_kapilari(False)
+
+
+_KARE = {}
+
+
+def senaryo_kare_kapisi_dosyalar():
+    if not _KARE:
+        k1, k2, vid = ffmpeg_hazir()
+        _KARE["d"] = (k1, k2, vid("iyi2.mp4", k1, k1))
+    return _KARE["d"]
+
+
+def senaryo_temizle():
+    sifirla()
+    mk = git_kok(TMP / "mtem")
+    A, B_, C, D = ("yayin/" + x * 32 + e for x, e in (("a", ".mp4"), ("b", ".jpg"), ("c", ".mp4"), ("d", ".mp4")))
+    for g in (A, B_, C, D, "yayin/" + "e" * 32 + ".jpg", "yayin/README.md", "yayin/202611/12_1.jpg"):
+        (mk / g).parent.mkdir(parents=True, exist_ok=True)
+        (mk / g).write_bytes(b"x")
+    kayit = {A: ["1", "2"], B_: ["3"], C: ["4"], D: ["1", "3"], "../disari.mp4": ["1"], "yayin/" + "f" * 32 + ".mp4": ["2"]}
+    drive_koy("ASTROLOVE/SOSYAL/YAYIN_MEDYA.json", json.dumps(kayit).encode())
+    rows = [satir(1, "threads", "metin", durum="TAMAM 2026-12-08T09:00"), satir(2, "threads", "metin", durum="HATA 2026-12-08T09:00"),
+            satir(3, "threads", "metin"), satir(4, "threads", "metin", durum="BEKLIYOR 2026-12-08T09:00")]
+    otr = Oturum(rows)
+    rc, out = kos(otr, "temizle", "--medya-kok", str(mk), "--kuru")
+    kontrol("temizle kuru: hicbir dosya silinmez, kayit degismez", rc == 0 and all((mk / g).exists() for g in (A, B_, C, D))
+            and f"KURU sil {A}" in out and json.loads((DRIVE / "ASTROLOVE/SOSYAL/YAYIN_MEDYA.json").read_text()) == kayit)
+    rc, out = kos(otr, "temizle", "--medya-kok", str(mk))
+    kay = json.loads((DRIVE / "ASTROLOVE/SOSYAL/YAYIN_MEDYA.json").read_text())
+    kontrol("temizle: tum satirlari son durumda (TAMAM/HATA) olan dosya silinir, kayit push'tan once DEGISMEZ",
+            not (mk / A).exists() and A in kay)
+    kontrol("FAIL temizle: bekleyen (bos / BEKLIYOR) satirin medyasi silinmez", (mk / B_).exists() and (mk / C).exists())
+    kontrol("FAIL temizle: paylasilan medya (IG reel TAMAM + Threads video bekliyor) silinmez", (mk / D).exists())
+    kontrol("temizle: kayitta olmayan (sahipsiz) yayin/<md5> dosyasi silinir", not (mk / ("yayin/" + "e" * 32 + ".jpg")).exists() and "sahipsiz" in out)
+    kontrol("FAIL temizle: desen disi yayin/ dosyasi (README, eski <no>_<i>) silinmez", (mk / "yayin/README.md").exists()
+            and (mk / "yayin/202611/12_1.jpg").exists() and "desen disi" in out)
+    kontrol("temizle: dosyasi zaten olmayan (push edilmis silme) son durumlu yol kayittan duser", "yayin/" + "f" * 32 + ".mp4" not in kay)
+    kontrol("FAIL temizle: yayin/ disi kayit yolu atlanir", "../disari.mp4" in kay and "gecersiz yol" in out)
+    rc, out = kos(otr, "temizle", "--medya-kok", str(mk))
+    kay = json.loads((DRIVE / "ASTROLOVE/SOSYAL/YAYIN_MEDYA.json").read_text())
+    kontrol("temizle 2. kosu: silinmis dosyanin yolu kayittan duser", A not in kay and B_ in kay)
+    # kayit okunamazsa (gecici Drive hatasi) DUR: kayit ezilmez, dosya silinmez
+    (DRIVE / "ASTROLOVE/SOSYAL/YAYIN_MEDYA.json").write_text("{bozuk")
+    rc, out = kos(otr, "temizle", "--medya-kok", str(mk))
+    kontrol("FAIL temizle: kayit bozuksa DUR, silme yok", rc == 2 and (mk / B_).exists())
+    import calis as _c
+    eski = _c.drive_oku
+    _c.drive_oku = lambda y: (_ for _ in ()).throw(ortak.Hata("rclone cat: Failed to cat: googleapi: Error 500: backendError"))
+    try:
+        rc, out = kos(otr, "temizle", "--medya-kok", str(mk))
+    finally:
+        _c.drive_oku = eski
+    kontrol("FAIL temizle: Drive gecici hatasi bos kayit sayilmaz (DUR)", rc == 2 and (mk / B_).exists() and "okunamadi" in out)
+    sifirla()
+    mk2 = git_kok(TMP / "mtem2")
+    (mk2 / "yayin").mkdir()
+    (mk2 / ("yayin/" + "9" * 32 + ".jpg")).write_bytes(b"x")
+    rc, out = kos(Oturum([]), "temizle", "--medya-kok", str(mk2))
+    kontrol("temizle: kayit dosyasi hic yoksa (ilk kurulum) sahipsiz silme YOK", rc == 0 and (mk2 / ("yayin/" + "9" * 32 + ".jpg")).exists())
+
+
+def senaryo_link_kontrol():
+    import icerik
+    import link_kontrol as L
+    ids = sorted(icerik.poster78())
+    os.environ["ETSY_SHOP_ID"] = "39729443"
+
+    class Api:
+        """GET /shops/{id}/listings/active sahtesi: magazada 78 poster + 150 baska aktif ilan; limit 100 sayfa."""
+        def __init__(self, cikar=(), kes=False, count_kay=False, sistem=False):
+            self.aktif = [i for i in ids if i not in cikar] + [str(9_000_000_000 + k) for k in range(150)]
+            self.kes, self.count_kay, self.sistem, self.cagri = kes, count_kay, sistem, []
+
+        def get(self, path, params=None):
+            self.cagri.append((path, dict(params or {})))
+            if self.sistem:
+                raise SystemExit("DUR: kota sert tabani: kalan 5 < 10")
+            o, n = params["offset"], params["limit"]
+            s = self.aktif[o:o + n]
+            if self.kes and o >= 100:
+                s = []
+            c = len(self.aktif) + (1 if self.count_kay and o else 0)
+            return {"count": c, "results": [{"listing_id": int(x), "state": "active"} for x in s]}
+    f = DRIVE / "ASTROLOVE/SOSYAL/LINK_DURUM.json"
+    sifirla()
+    a = Api()
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = L.main(api=a, simdi=datetime(2026, 12, 9, 3, 0).astimezone())
+    d = json.loads(f.read_text()) if f.exists() else {}
+    kontrol("link_kontrol: aktif liste sayfali (3 istek, 228 ilan), 78 poster active, Drive'a yazildi", rc == 0 and len(a.cagri) == 3
+            and all(c[0] == "/shops/39729443/listings/active" for c in a.cagri) and [c[1]["offset"] for c in a.cagri] == [0, 100, 200]
+            and len(d.get("ilanlar", {})) == 78 and set(d["ilanlar"].values()) == {"active"})
+    sifirla()
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = L.main(api=Api(cikar=(ids[0],)))
+    kontrol("FAIL link_kontrol: aktif listede olmayan (silinmis/inactive) ilan -> cikis 1, digerleri yazilir",
+            rc == 1 and json.loads(f.read_text())["ilanlar"][ids[0]] == "aktif_listede_yok" and json.loads(f.read_text())["ilanlar"][ids[1]] == "active")
+    for ad, api in (("kesik okuma (2. sayfa bos, count 228)", Api(kes=True)), ("okuma sirasinda count degisti", Api(count_kay=True))):
+        sifirla()
+        with contextlib.redirect_stdout(io.StringIO()) as o:
+            rc = L.main(api=api)
+        d = json.loads(f.read_text()) if f.exists() else {}
+        kontrol(f"FAIL link_kontrol: {ad} -> cikis 1, dosya 'kesik' isaretli yazilir (sistem durmaz, gorunen ilan aktif)",
+                rc == 1 and d.get("kesik") and "KESIK" in o.getvalue() and list(d["ilanlar"].values()).count("active") >= 1)
+    sifirla()
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = L.main(api=Api(sistem=True))
+    kontrol("FAIL link_kontrol: istemci DUR (SystemExit: kota tabani / 404) -> DUR (2), dosya yazilmaz", rc == 2 and not f.exists() and "DUR" in o.getvalue())
+    os.environ["ETSY_SHOP_ID"] = ""
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = L.main(api=Api())
+    kontrol("FAIL link_kontrol: ETSY_SHOP_ID yok -> DUR", rc == 2)
+
+
+def senaryo_kontrol_yt():
+    icerik_kapilari(True)
+    acik(hepsi=["YAYIN_YT"])
+    for gun, bek, ad in ((10, 0, "PASS 10 gunluk token -> In production"), (2, 1, "FAIL 2 gunluk token -> kanitlanamaz"), (None, 1, "FAIL olusturma yok")):
+        sifirla()
+        k = {"refresh_token": TOK["youtube"], "kanal_id": "UCabc"}
+        if gun is not None:
+            k["olusturma"] = (SIMDI - timedelta(days=gun)).isoformat()
+        drive_koy("ASTROLOVE/TEMP/SOSYAL_YOUTUBE_TOKEN.json", json.dumps(k).encode())
+        otr = Oturum([])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = calis.main(["kontrol"], http=ortak.Http(otr), simdi=SIMDI)
+        kontrol(f"kontrol YT {ad}", rc == bek and "In production" in out.getvalue())
+    icerik_kapilari(False)
+
+
+def senaryo_plan78_yeni():
+    import plan78
+    icerik_kapilari(True)
+    import video_kaynak
+    gv = json.loads((KOK.parents[2] / "config/sosyal_video_kaynak.json").read_text())
+    eski = video_kaynak.AYAR
+    gercek_v = TMP / "gercek_v.json"
+    gercek_v.write_text(json.dumps(gv))
+    video_kaynak.AYAR = gercek_v
+    out = TMP / "plan.csv"
+    arg = ["--baslangic", "2026-12-14", "--cikti", str(out), "--ilk-no", "101", "--mevcut-en-buyuk", "2"]
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = plan78.main(arg)
+    kontrol("plan78: video seti onaysiz -> KAPI PASS, EKSIK (cikis 3), _EKSIK dosyasi", rc == 3 and "KAPI PASS" in o.getvalue()
+            and not out.exists() and (TMP / "plan_EKSIK.csv").exists())
+    vh = video_kaynak.medya_hatasi("ASTROLOVE/BASKA/cancer-and-leo-astroloveart-15s.mp4")
+    kontrol("FAIL video kaynagi: onaysizken de yanlis klasor 'klasorunde degil' der (EKSIK'e gizlenmez)", "klasorunde degil" in vh
+            and not plan78.EKSIK_RX.search(vh) and plan78.EKSIK_RX.search(video_kaynak.medya_hatasi(video_kaynak.yol("CANCER_LEO"))))
+    gercek_v.write_text(json.dumps({**gv, "onay": "SERDAR_20261210"}))
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = plan78.main(arg + ["--gunluk", "2"])
+    r = list(csv.DictReader(open(out))) if out.exists() else []
+    leo = [x for x in r if " CANCER_LEO " in x["not"] + " "]
+    kontrol("plan78: onayli video setiyle cikis 0, 546 satir", rc == 0 and len(r) == 546, )
+    kontrol("plan78: cift basina 7 (IG/FB/Threads karusel + IG/FB reel + Threads video + YT short)",
+            Counter((x["platform"], x["tur"]) for x in leo) == Counter({("instagram", "karusel"): 1, ("facebook", "karusel"): 1, ("threads", "karusel"): 1,
+                                                                       ("instagram", "reel"): 1, ("facebook", "reel"): 1, ("threads", "video"): 1, ("youtube", "short"): 1}))
+    kar = [x for x in leo if x["tur"] == "karusel"]
+    vid = [x for x in leo if x["tur"] != "karusel"]
+    kontrol("plan78: ayni 4 gorsel 3 platformda, ayni video + kapak 4 platformda", len({x["medya"] for x in kar}) == 1 and len(kar[0]["medya"].split(";")) == 4
+            and len({(x["medya"], x["kapak"]) for x in vid}) == 1 and vid[0]["kapak"].endswith("cancer-and-leo-astroloveart-kapak.jpg"))
+    kontrol("plan78: her satirda ayni AI cumlesi ve yz evet", all(AI in x["metin"] and x["yz_beyani"] == "evet" for x in r))
+    kontrol("plan78: YouTube etiketleri pano'da (CSV etiketler)", [x["pano"] for x in leo if x["platform"] == "youtube"][0].startswith("cancer and leo compatibility"))
+    th = [x["metin"] for x in leo if x["platform"] == "threads"][0]
+    kontrol("plan78: Threads metninde ilan linki, digerlerinde adres yok", th.endswith(_lid_url("CANCER_LEO"))
+            and all("http" not in x["metin"] for x in leo if x["platform"] != "threads"))
+    kontrol("plan78: satilmayan urun ifadesi yok", not any(re.search(GERCEK_ICERIK["satilmayan_rx"], x["metin"] + x["alt_metin"]) for x in r))
+    from zoneinfo import ZoneInfo as _Z
+    et = [datetime.strptime(x["tarih_saat_TR"], "%Y-%m-%d %H:%M").replace(tzinfo=_Z("Europe/Istanbul")).astimezone(_Z("America/New_York")) for x in r]
+    kontrol("plan78: hafta ici 10:00-12:00 ET", all(t_.weekday() < 5 and 10 <= t_.hour < 12 for t_ in et))
+    # bilinen FAIL: metin bozulursa
+    mk = TMP / "metin_bozuk"
+    shutil.copytree(plan78.METIN, mk, dirs_exist_ok=True)
+    f = mk / "THREADS_78.csv"
+    rows = list(csv.DictReader(open(f, encoding="utf-8")))
+    rows[0]["metin"] += " Perfect for Valentine’s Day, mug included."
+    with open(f, "w", newline="", encoding="utf-8") as g:
+        w = csv.DictWriter(g, fieldnames=rows[0].keys())
+        w.writeheader()
+        w.writerows(rows)
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = plan78.main(arg + ["--metin-kok", str(mk), "--cikti", str(TMP / "pb.csv")])
+    kontrol("FAIL plan78: sezonluk + kupa ifadesi kapida (cikis 1, _FAIL dosyasi)", rc == 1 and "K4 satilmayan" in o.getvalue()
+            and "yasak/sezonluk" in o.getvalue() and (TMP / "pb_FAIL.csv").exists())
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = plan78.main(arg + ["--gunluk", "3"])
+    kontrol("FAIL plan78: desteklenmeyen gunluk sayi DUR", rc == 2)
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = plan78.main(["--baslangic", "2026-12-14", "--cikti", str(out), "--ilk-no", "2", "--mevcut-en-buyuk", "2"])
+    kontrol("FAIL plan78: satir_no cakismasi DUR", rc == 2 and "cakisir" in o.getvalue())
+    for ifade, ad in (("Printed by Prodigi.", "tedarikci"), ("A free preview.", "free preview"), ("Happy New Year.", "yeni yil"),
+                      ("Made for Easter.", "paskalya"), ("Photo Rag paper.", "Photo Rag"), ("Premium art", "premium"), ("Two signs — one", "uzun tire"),
+                      ("by AstroLove", "AstroLove yalniz")):
+        kontrol(f"FAIL plan78 yasak: {ad}", plan78.yasak_bul(ifade) != "")
+    kontrol("plan78 yasak: Valentina adi, AstroLoveArt ve ilan no serbest", plan78.yasak_bul("Valentina by AstroLoveArt https://astroloveart.etsy.com/listing/4570143387") == "")
+    video_kaynak.AYAR = eski
+    icerik_kapilari(False)
+
+
+def _lid_url(cift):
+    return f"https://astroloveart.etsy.com/listing/{_lid(cift)}"
+
+
+def senaryo_token_ortam():
+    sifirla()
+    os.environ["SOSYAL_YAYIN_ACIK"] = ""
+    os.environ["SOSYAL_TOKEN_PLATFORMLAR"] = "instagram"
+    otr = Oturum([])
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = token_yenile.main([], http=ortak.Http(otr))
+    os.environ["SOSYAL_TOKEN_PLATFORMLAR"] = ""
+    kontrol("token yenile: yayin anahtari kapaliyken SOSYAL_TOKEN_PLATFORMLAR ile yalniz IG yenilenir", rc == 0
+            and any(c[1].endswith("/refresh_access_token") for c in otr.cagri) and not any("threads" in c[1] for c in otr.cagri))
+    with contextlib.redirect_stdout(io.StringIO()) as o:
+        rc = token_yenile.main([], http=ortak.Http(Oturum([])))
+    kontrol("token yenile: degisken bos + anahtar kapali -> is yok", rc == 0 and "is yok" in o.getvalue())
+    sifirla()
+    acik(hepsi=["YAYIN_YT"])
+    os.environ["SOSYAL_TOKEN_PLATFORMLAR"] = "instagram"
+    otr = Oturum([])
+    with contextlib.redirect_stdout(io.StringIO()):
+        token_yenile.main([], http=ortak.Http(otr))
+    os.environ["SOSYAL_TOKEN_PLATFORMLAR"] = ""
+    kontrol("token yenile: degisken + acik yayin platformu birlesir (IG yenilenir, YT dogrulanir)", any(c[1].endswith("/refresh_access_token") for c in otr.cagri)
+            and any("youtube/v3/channels" in c[1] for c in otr.cagri))
+
+
+def senaryo_yml78():
+    import yaml
+    w = KOK.parents[2] / ".github/workflows"
+    d = yaml.safe_load((w / "sosyal-link-kontrol.yml").read_text())
+    adim = [x.get("name") or x.get("uses") for x in d["jobs"]["oku"]["steps"]]
+    kontrol("yml link-kontrol: kilit_bekle Etsy isteginden hemen once, actions: read, zamanli kosu anahtara bagli",
+            adim.index("Etsy kilidi (sira bekle, iptal yok)") + 1 == adim.index("Ilan durumlari (aktif liste, sayfali)")
+            and d["permissions"].get("actions") == "read" and "vars.SOSYAL_YAYIN_ACIK == 'true'" in d["jobs"]["oku"]["if"]
+            and "ETSY_TOKEN" not in (w / "sosyal-link-kontrol.yml").read_text())
+    y = yaml.safe_load((w / "sosyal-yayin.yml").read_text())
+    o = [x.get("name") for x in y["jobs"]["onayla"]["steps"]]
+    push = [x for x in y["jobs"]["onayla"]["steps"] if x.get("name") == "Medya push (yalniz onayla)"][0]["run"]
+    kontrol("yml onayla: temizle -> hazirla -> push -> ONAY sirasi, ffmpeg kurulu", o.index("Temizle (yayinlanmis onay medyasi; kuruda yalniz liste)")
+            < o.index("Hazirla (medya + plan; takvime yazim yok)") < o.index("Medya push (yalniz onayla)") and "ffmpeg (K6 kapak karesi kapisi)" in o)
+    kontrol("yml onayla: push yalniz yayin/<md5>.<uzanti>, plan yoksa push yok", "^yayin/[0-9a-f]{32}\\.(jpg|jpeg|mp4)$" in push
+            and push.index("onay_plan.json") < push.index("git add -A yayin"))
+    tk = yaml.safe_load((w / "sosyal-token-yenile.yml").read_text())
+    kontrol("yml token-yenile: SOSYAL_TOKEN_YENILE ile acilabilir (degisken tanimsiz = kapali)", "vars.SOSYAL_TOKEN_YENILE == 'true'" in tk["jobs"]["yenile"]["if"])
+
+
+def mutasyon78():
+    """Icerik kapisi bozulunca (dogrula her seyi gecirir) baska ciftin videosu yayinlanir: test bunu yakalamali."""
+    import icerik
+    eski = icerik.dogrula
+    icerik.dogrula = lambda s, ids=None: []
+    icerik_kapilari(True)
+    sifirla78()
+    acik()
+    otr = Oturum([satir78(95, "instagram", "reel", medya="SOSYAL/aries-and-leo-pin-video.mp4")])
+    kos(otr, "yayin")
+    icerik.dogrula = eski
+    icerik_kapilari(False)
+    kontrol("mutasyon78: bozuk icerik kapisi (K1) test tarafindan yakalanir", satir_al(otr, 95)["DURUM"] != "")
 
 
 def mutasyon():
@@ -685,7 +1640,7 @@ def mutasyon():
     secim.ONAY_RX = re.compile(r".*")
     sifirla()
     acik()
-    otr = Oturum([satir(7, "instagram", "reel", "SOSYAL/r.mp4", onay=False)])
+    otr = Oturum([satir(7, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4", onay=False)])
     genel(7, 1, ".mp4", b"REEL")
     otr.satirlar[0][otr.baslik.index("ONAY_OZET")] = secim.ozet(satir_al(otr, 7), [hashlib.md5(b"REEL").hexdigest()])
     kos(otr, "yayin")
@@ -697,7 +1652,9 @@ def mutasyon():
 if __name__ == "__main__":
     try:
         for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_son_an,
-                  senaryo_onayla, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, mutasyon):
+                  senaryo_onayla, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
+                  senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni,
+                  senaryo_token_ortam, senaryo_yml78, mutasyon, mutasyon78):
             try:
                 f()
             except Exception as e:

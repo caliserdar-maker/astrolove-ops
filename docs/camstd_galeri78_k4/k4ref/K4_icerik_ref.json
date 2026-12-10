@@ -1,0 +1,242 @@
+{
+ "cift": "CANCER_LIBRA",
+ "tasarim_sha256": "45c5c130b0ac4784190f6129573b288a41812a0e6c1036b6740f6941069cd4cd",
+ "kod": "_arac/yerlestir_pilot_yedek.py (cikti yolu _arac/k4ref)",
+ "olcum": {
+  "cam_g3_raf": {
+   "urun": "cam",
+   "plaka_dis_TL_TR_BR_BL": [
+    [
+     1023,
+     437
+    ],
+    [
+     1974,
+     457
+    ],
+    [
+     1971,
+     1722
+    ],
+    [
+     1025,
+     1748
+    ]
+   ],
+   "tasarim_dortgeni_TL_TR_BR_BL": [
+    [
+     1137,
+     541
+    ],
+    [
+     1863,
+     554
+    ],
+    [
+     1861,
+     1682
+    ],
+    [
+     1139,
+     1700
+    ]
+   ],
+   "plaka_yukseklik_en": 1.358,
+   "tasarim_disari_px": 0,
+   "icerik_en_boy": 0.7235,
+   "kaynak_en_boy": 0.7256,
+   "en_boy_sapma_yuzde": -0.29,
+   "duzleme_geri_en_boy_sapma_yuzde": 0.14,
+   "kazima_ortanca_gri": 245.0,
+   "ayni_pikselde_bos_sahne_gri": 204.0
+  },
+  "cam_g4_hediye": {
+   "urun": "cam",
+   "plaka_dis_TL_TR_BR_BL": [
+    [
+     998,
+     398
+    ],
+    [
+     2012,
+     398
+    ],
+    [
+     2007,
+     1761
+    ],
+    [
+     1002,
+     1762
+    ]
+   ],
+   "tasarim_dortgeni_TL_TR_BR_BL": [
+    [
+     1116,
+     502
+    ],
+    [
+     1890,
+     501
+    ],
+    [
+     1887,
+     1718
+    ],
+    [
+     1119,
+     1719
+    ]
+   ],
+   "plaka_yukseklik_en": 1.351,
+   "tasarim_disari_px": 0,
+   "icerik_en_boy": 0.7264,
+   "kaynak_en_boy": 0.7256,
+   "en_boy_sapma_yuzde": 0.1,
+   "duzleme_geri_en_boy_sapma_yuzde": 0.0,
+   "kazima_ortanca_gri": 245.0,
+   "ayni_pikselde_bos_sahne_gri": 203.0
+  },
+  "cam_g5_yakin": {
+   "urun": "cam",
+   "plaka_dis_TL_TR_BR_BL": [
+    [
+     806,
+     110
+    ],
+    [
+     2192,
+     110
+    ],
+    [
+     2190,
+     1992
+    ],
+    [
+     808,
+     1992
+    ]
+   ],
+   "tasarim_dortgeni_TL_TR_BR_BL": [
+    [
+     968,
+     258
+    ],
+    [
+     2026,
+     258
+    ],
+    [
+     2024,
+     1926
+    ],
+    [
+     969,
+     1926
+    ]
+   ],
+   "plaka_yukseklik_en": 1.36,
+   "tasarim_disari_px": 0,
+   "icerik_en_boy": 0.7261,
+   "kaynak_en_boy": 0.7256,
+   "en_boy_sapma_yuzde": 0.07,
+   "duzleme_geri_en_boy_sapma_yuzde": 0.0,
+   "kazima_ortanca_gri": 245.0,
+   "ayni_pikselde_bos_sahne_gri": 199.0
+  },
+  "cam_g8_kutu": {
+   "urun": "cam",
+   "plaka_dis_TL_TR_BR_BL": [
+    [
+     233,
+     550
+    ],
+    [
+     1139,
+     555
+    ],
+    [
+     1126,
+     1748
+    ],
+    [
+     253,
+     1851
+    ]
+   ],
+   "tasarim_dortgeni_TL_TR_BR_BL": [
+    [
+     349,
+     671
+    ],
+    [
+     1038,
+     667
+    ],
+    [
+     1030,
+     1705
+    ],
+    [
+     362,
+     1780
+    ]
+   ],
+   "plaka_yukseklik_en": 1.397,
+   "tasarim_disari_px": 0,
+   "icerik_en_boy": 0.7116,
+   "kaynak_en_boy": 0.7256,
+   "en_boy_sapma_yuzde": -1.94,
+   "duzleme_geri_en_boy_sapma_yuzde": 0.02,
+   "kazima_ortanca_gri": 246.0,
+   "ayni_pikselde_bos_sahne_gri": 214.0
+  },
+  "cam_g9_komodin": {
+   "urun": "cam",
+   "plaka_dis_TL_TR_BR_BL": [
+    [
+     1068,
+     535
+    ],
+    [
+     1946,
+     522
+    ],
+    [
+     1950,
+     1835
+    ],
+    [
+     1070,
+     1840
+    ]
+   ],
+   "tasarim_dortgeni_TL_TR_BR_BL": [
+    [
+     1170,
+     686
+    ],
+    [
+     1841,
+     677
+    ],
+    [
+     1844,
+     1739
+    ],
+    [
+     1172,
+     1743
+    ]
+   ],
+   "plaka_yukseklik_en": 1.489,
+   "tasarim_disari_px": 0,
+   "icerik_en_boy": 0.7245,
+   "kaynak_en_boy": 0.7256,
+   "en_boy_sapma_yuzde": -0.16,
+   "duzleme_geri_en_boy_sapma_yuzde": -0.06,
+   "kazima_ortanca_gri": 245.0,
+   "ayni_pikselde_bos_sahne_gri": 206.0
+  }
+ }
+}

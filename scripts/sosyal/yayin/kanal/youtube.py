@@ -1,7 +1,13 @@
 """YouTube Shorts (YouTube Data API v3, videos.insert resumable; plan R8). Ayri Google projesi (Merkez 22 Kas karari).
 Kimlik: {"refresh_token", "kanal_id"}; istemci YT_CLIENT_ID / YT_CLIENT_SECRET (GitHub Secrets).
-Gorunurluk satirdan (public / private / unlisted); yapay zeka beyani status.containsSyntheticMedia (plan R12, dogrulanacak)."""
+Gorunurluk satirdan (public / private / unlisted); yapay zeka beyani status.containsSyntheticMedia (resmi videos kaynagi, 2025).
+Ucretli urun yerlestirme: paidProductPlacementDetails.hasPaidProductPlacement ACIKCA false (resmi revizyon notu: alan artik
+varsayilan false degil; part=paidProductPlacementDetails; kaynak: 3. taraf arama ozeti (Google revizyon notu), canli dogrulanmadi:
+ilk gizli (private) testte bakilir). Kapak: yuklemeden sonra thumbnails.set (cift kapagi); hata videoyu HATA
+yapmaz, uyari (Shorts'ta ozel kapak gosterimi dogrulanmadi; videonun ilk karesi zaten kapak)."""
 import os
+
+import medya as M
 
 from ortak import Hata, gizle
 
@@ -35,17 +41,26 @@ def kimlik_dogrula(http, k):
 def yayinla(http, k, satir, medya, uyku=None):
     if satir["tur"] != "short":
         raise Hata(f"youtube tur desteklenmiyor: {satir['tur']}")
+    import icerik
+    kat = str(icerik.ayar().get("yt_kategori") or "").strip()
+    if not kat.isdigit():   # token / yukleme isteginden ONCE
+        raise Hata("yt_kategori ayarda yok (config/sosyal_icerik.json); varsayilan kategori kullanilmaz")
     t = erisim(http, k)
     metin = satir.get("metin", "")
     baslik = (metin.splitlines() or [""])[0][:100].strip()
     if not baslik:
         raise Hata("YouTube basligi bos (metnin ilk satiri)")
-    govde = {"snippet": {"title": baslik, "description": metin[:5000], "categoryId": "22"},
+    etiket = [x.strip() for x in (satir.get("pano") or "").split(",") if x.strip()]   # YouTube'da pano = etiketler (virgulle)
+    govde = {"snippet": {"title": baslik, "description": metin[:5000], "categoryId": kat,
+                         **({"tags": etiket} if etiket else {}),
+                         "defaultLanguage": "en", "defaultAudioLanguage": "zxx"},  # ABD denetimi: dil en, ses yalniz muzik
              "status": {"privacyStatus": satir["gorunurluk"].strip(), "selfDeclaredMadeForKids": False,
-                        "containsSyntheticMedia": satir.get("yz_beyani") == "evet"}}
+                        "containsSyntheticMedia": (satir.get("yz_beyani") or "").strip() == "evet"}}
+    govde["paidProductPlacementDetails"] = {"hasPaidProductPlacement": False}
+    kp, medya = M.kapak(medya), M.ana(medya)
     veri = medya[0]["yerel"].read_bytes()
     _, r = http.iste("POST", f"{API}/upload/youtube/v3/videos", token=t,
-                     params={"uploadType": "resumable", "part": "snippet,status"}, json_govde=govde,
+                     params={"uploadType": "resumable", "part": "snippet,status,paidProductPlacementDetails"}, json_govde=govde,
                      basliklar={"X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(len(veri))})
     yer = r.headers.get("Location") or r.headers.get("location")
     if not yer:
@@ -53,4 +68,15 @@ def yayinla(http, k, satir, medya, uyku=None):
     j, _ = http.iste("PUT", yer, token=t, govde=veri, basliklar={"Content-Type": "video/mp4"}, beklenen=(200, 201))
     if not j.get("id"):
         raise Hata("video no donmedi", belirsiz=True)
+    if not kp:
+        return j["id"]
+    try:   # video yuklendi: kapak hatasi satiri HATA yapmaz
+        k2, _ = http.iste("POST", f"{API}/upload/youtube/v3/thumbnails/set", token=t, params={"videoId": j["id"], "uploadType": "media"},
+                          govde=kp["yerel"].read_bytes(), basliklar={"Content-Type": "image/jpeg"})
+        if not (isinstance(k2, dict) and k2.get("items")):
+            return j["id"], "YouTube kapagi yanit vermedi"
+    except Hata as e:
+        return j["id"], f"YouTube kapagi yazilamadi: {e}"
+    except Exception as e:
+        return j["id"], f"YouTube kapagi yazilamadi: {type(e).__name__}"
     return j["id"]
