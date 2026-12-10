@@ -49,7 +49,7 @@ def _lab(x):
 
 
 def _kume(b):
-    n, _, st, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8), 8)
+    n, _, st, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8), connectivity=8)   # anahtar sozcukle: 2. konumsal arguman labels ciktisidir (baglanti degil)
     return int(st[1:, cv2.CC_STAT_AREA].max()) if n > 1 else 0
 
 
