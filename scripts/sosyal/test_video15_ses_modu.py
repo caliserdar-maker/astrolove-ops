@@ -2,14 +2,16 @@
 """video-15sn-ornek.yml mod=ses sahte testi (PR #119). AG KAPALI: bu surecte socket bastan engellenir; alt surec Python'larina
 sitecustomize ile ayni engel konur; rclone / ffmpeg / ffprobe PATH'e konan sahte araclardir (Drive = yerel klasor).
 Is akisinin ses isindeki GERCEK kabuk bloklari (yml'den okunur) bash -e ile kosar (GitHub varsayilani).
-Bilinen PASS: gecerli girdi; 2 cift birlesir, goruntu akisi ayni, OLCUM yazilir; ses 15.04 sn; LUFS -15.2.
-Bilinen FAIL: girdi hatalari; kaynak_klasor 0 ya da 2 adet (M19); cikti klasoru dolu + dur; muzik kisa; ses 15.06 sn (M06);
-goruntu akisi degisti; kaynak OLCUM yok / sonuc FAIL / yazi_kapak_kapisi FAIL / sessiz ya da onizleme sha farkli; LUFS -17.5.
+Sahte ffmpeg: -c copy olmadan birlestirme goruntu akisini degistirir (yeniden kodlama); atrim baslangici ses dosyasina islenir.
+Bilinen PASS ve bilinen FAIL durumlari asagida (durumlar()); sinir degerleri (ses suresi 15.049 / 15.051, LUFS -17.0 / -17.05,
+gercek tepe -1.0 / -0.9) dahil.
 Mutasyon: yml'deki kapilar tek tek bozulur, her mutasyonda en az bir durum kirmiziya donmeli (test FAIL veremiyorsa zayif test).
-Kullanim: python3 scripts/sosyal/test_video15_ses_modu.py [--mutasyonsuz]"""
+Kullanim: python3 -I scripts/sosyal/test_video15_ses_modu.py [--mutasyonsuz | --yalniz-mutasyon]"""
+import csv
 import hashlib
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -32,6 +34,7 @@ YML = KOK / '.github/workflows/video-15sn-ornek.yml'
 PY = sys.executable.replace('\\', '/')
 KAYNAK = 'VIDEO15_KAYNAK_T'
 CIKTI = 'VIDEO15_CIKTI_T'
+KOSU_NO = '777'
 
 
 def bash_yolu():
@@ -56,7 +59,7 @@ for s in (sys.stdout, sys.stderr):
         pass
 '''
 
-# Sahte araclar. Medya dosyasi = JSON (goruntu akisi ozeti v, kare, boyut, fps, ses codec, ses suresi, lufs).
+# Sahte araclar. Medya dosyasi = JSON (goruntu akisi ozeti v, kare, boyut, fps, ses codec, ses suresi, lufs, tepe, muzik kesiti).
 SAHTE = r'''
 import json, os, shutil, sys
 arac, a = sys.argv[1], sys.argv[2:]
@@ -67,14 +70,18 @@ def oku(p):
     with open(p) as f:
         return json.load(f)
 
-def yaz(p, d):
+def yaz(p, d, boyut=0):
     os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True)
+    s = json.dumps(d)
     with open(p, 'w') as f:
-        json.dump(d, f)
+        f.write(s + ' ' * max(0, boyut - len(s)))
 
 def dyol(x):
     assert x.startswith('gdrive:'), x
     return os.path.join(DRIVE, x[len('gdrive:'):])
+
+def arg(k):
+    return a[a.index(k) + 1] if k in a else None
 
 if arac == 'rclone':
     k = a[0]
@@ -82,10 +89,12 @@ if arac == 'rclone':
         yol = dyol(a[1])
         if not os.path.isdir(yol):
             sys.exit(3)
-        if '--dirs-only' in a:
+        if '--dirs-only' in a and '-R' not in a:
             for n in sorted(os.listdir(yol)):
                 if os.path.isdir(os.path.join(yol, n)):
                     print(n + '/')
+                    if E.get('FAKE_IKI_KAYNAK') and n == E['KAYNAK_KLASOR'] and yol.endswith('OFIS'):
+                        print(n + '/')
         elif '--files-only' in a and '-R' in a:
             for r, _, fs in os.walk(yol):
                 for f in fs:
@@ -103,12 +112,12 @@ if arac == 'rclone':
         os.makedirs(os.path.dirname(os.path.abspath(d)), exist_ok=True)
         shutil.copyfile(s, d)
     else:
-        sys.exit('sahte rclone: bilinmeyen komut ' + k)
+        sys.exit('sahte rclone: izinsiz komut ' + k)
 
 elif arac == 'ffprobe':
     f = oku(a[-1])
-    e = a[a.index('-show_entries') + 1]
-    st = a[a.index('-select_streams') + 1] if '-select_streams' in a else ''
+    e = arg('-show_entries')
+    st = arg('-select_streams') or ''
     m = {'format=duration': 'dur', 'stream=nb_read_frames': 'kare', 'stream=width,height': 'wh',
          'stream=r_frame_rate': 'r', 'stream=codec_name': 'ac'}
     if e == 'stream=duration' and st == 'a:0':
@@ -121,36 +130,49 @@ elif arac == 'ffprobe':
 elif arac == 'ffmpeg':
     gir = [a[i + 1] for i, x in enumerate(a) if x == '-i']
     cik = a[-1]
-    if '-f' in a and a[a.index('-f') + 1] == 'null':
+    fmt = arg('-f')
+    if fmt == 'null':
+        if arg('-af') != 'ebur128=peak=true':
+            sys.exit('sahte ffmpeg: olcum ebur128=peak=true olmali: ' + str(arg('-af')))
         f = oku(gir[0])
-        lu = f['lufs']
-        if os.path.basename(gir[0]) == 'yayin.mp4' and E.get('FAKE_LUFS_YAYIN'):
-            lu = float(E['FAKE_LUFS_YAYIN'])
-        sys.stderr.write('[Parsed_ebur128_0 @ 0x1] t: 1.0  TARGET:-23 LUFS  M: -30.0 S:-120.7  I: -70.0 LUFS  LRA: 0.0 LU\n')
+        lu, tp = f['lufs'], f.get('tp', -3.0)
+        if os.path.basename(gir[0]) == 'yayin.mp4':
+            lu = float(E.get('FAKE_LUFS_YAYIN', lu)); tp = float(E.get('FAKE_TP_YAYIN', tp))
+        sys.stderr.write('[Parsed_ebur128_0 @ 0x1] t: 1.0  TARGET:-23 LUFS  M: -30.0 S:-120.7  I: -70.0 LUFS  LRA: 0.0 LU  TPK: -5.0 dBFS\n')
         sys.stderr.write('[Parsed_ebur128_0 @ 0x1] Summary:\n\n  Integrated loudness:\n    I:         %.1f LUFS\n'
-                         '    Threshold: %.1f LUFS\n' % (lu, lu - 10))
-    elif '-f' in a and a[a.index('-f') + 1] == 'streamhash':
+                         '    Threshold: %.1f LUFS\n\n  Loudness range:\n    LRA:         4.0 LU\n\n'
+                         '  True peak:\n    Peak:       %.1f dBFS\n' % (lu, lu - 10, tp))
+    elif fmt == 'streamhash':
         f = oku(gir[0])
+        if E.get('FAKE_AKIS_BOS'):
+            sys.exit(0)
         if not f.get('v'):
             sys.exit(1)
         print('0,v,SHA256=' + f['v'])
-    elif '-f' in a and a[a.index('-f') + 1] == 'f32le':
+    elif fmt == 'f32le':
         with open(cik, 'wb') as g:
             g.write(b'\0' * 16)
     elif 'pcm_f32le' in a:
         f = oku(gir[0])
-        yaz(cik, {'lufs': f['lufs'], 'ad': 15.0})
+        af = arg('-af')
+        tr = [x for x in af.split(',') if x.startswith('atrim=')][0][6:]
+        p = dict(x.split('=') for x in tr.split(':'))
+        yaz(cik, {'lufs': f['lufs'], 'ad': 15.0, 'bas': float(p['start']), 'son': float(p['end'])})
     elif any(x.startswith('volume=') for x in a):
         f = oku(gir[0])
         g = float([x for x in a if x.startswith('volume=')][0][7:-2])
-        yaz(cik, {'lufs': round(f['lufs'] + g, 2), 'ac': 'aac', 'ad': float(E.get('FAKE_SES_AD', '15.0'))})
+        yaz(cik, {'lufs': round(f['lufs'] + g, 2), 'tp': float(E.get('FAKE_TP_SES', '-3.0')), 'ac': E.get('FAKE_SES_AC', 'aac'),
+                  'ad': float(E.get('FAKE_SES_AD', '15.0')), 'bas': f['bas'], 'son': f['son']})
     elif '1:a' in a:
         v, s = oku(gir[0]), oku(gir[1])
         d = {k: v[k] for k in ('v', 'kare', 'wh', 'r')}
-        d.update(ac=s['ac'], ad=s['ad'], lufs=s['lufs'])
+        d.update({k: s[k] for k in ('ac', 'ad', 'lufs', 'tp', 'bas', 'son')})
+        kopya = arg('-c') == 'copy' or arg('-c:v') == 'copy'
+        if not kopya:
+            d['v'] = 'YENIDEN_KODLANDI_' + d['v']
         if E.get('FAKE_GORUNTU_DEGIS') == os.path.basename(cik):
             d['v'] += 'x'
-        yaz(cik, d)
+        yaz(cik, d, int(E.get('FAKE_BOYUT_' + os.path.basename(cik).split('.')[0].upper(), '0')))
     else:
         sys.exit('sahte ffmpeg: bilinmeyen cagri ' + ' '.join(a))
 '''
@@ -164,6 +186,11 @@ sys.exit(0 if os.environ.get('FAKE_SES_EGRI', 'PASS') == 'PASS' else 1)
 
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def slug_of(c):
+    a, b = c.lower().split('_')
+    return f'{a}-and-{b}'
 
 
 def adimlar(yml_metin):
@@ -180,7 +207,10 @@ class Ortam:
         self.t = Path(tempfile.mkdtemp(prefix='v15ses_'))
         self.bin, self.site, self.ws = self.t / 'bin', self.t / 'site', self.t / 'ws'
         self.drive, self.tmp = self.t / 'drive', self.t / 'runner_tmp'
-        for p in (self.bin, self.site, self.ws / 'scripts/sosyal', self.ws / 'data/pod', self.drive / 'OFIS', self.tmp):
+        self.ofis = self.drive / 'OFIS'
+        # tuzak klasorler: grep -cx yerine grep -c olursa ESKI_<ad>/ da sayilir (K14)
+        for p in (self.bin, self.site, self.ws / 'scripts/sosyal', self.ws / 'data/pod', self.ofis, self.tmp,
+                  self.drive / 'ESKI_OFIS', self.ofis / f'ESKI_{KAYNAK}', self.ofis / f'ESKI_{CIKTI}'):
             p.mkdir(parents=True, exist_ok=True)
         (self.site / 'sitecustomize.py').write_text(SITE)
         (self.bin / 'sahte.py').write_text(SAHTE)
@@ -194,30 +224,32 @@ class Ortam:
         shutil.copyfile(KOK / 'data/pod/pod78_ids.csv', self.ws / 'data/pod/pod78_ids.csv')
         self.ciftler = ciftler
 
-    def kaynak_kur(self, bozuk=None):
-        bozuk = bozuk or {}
-        kk = self.drive / 'OFIS' / KAYNAK
-        if True:
-            for c in self.ciftler:
-                a, b = c.lower().split('_')
-                slug = f'{a}-and-{b}'
-                v = {'v': 'G' + c, 'kare': 450, 'wh': '1080x1920', 'r': '30/1', 'ac': 'aac', 'ad': 15.0, 'lufs': -16.0}
-                o = dict(v, v='O' + c)
-                ps, po = kk / 'SESSIZ' / f'{slug}-15sn-sessiz.mp4', kk / 'ONIZLEME' / f'{slug}-15sn-onizleme.mp4'
-                for p, d in ((ps, v), (po, o)):
-                    p.parent.mkdir(parents=True, exist_ok=True)
-                    p.write_text(json.dumps(d))
-                ol = {'cift': c, 'sonuc': 'PASS', 'yazi_kapak_kapisi': 'PASS', 'sessiz_sha256': sha(ps), 'onizleme_sha256': sha(po)}
-                ol.update(bozuk.get('olcum', {}))
-                if bozuk.get('sessiz_degis'):
-                    ps.write_text(json.dumps(dict(v, kare=450, ek=1)))
-                if bozuk.get('onizleme_degis'):
-                    po.write_text(json.dumps(dict(o, ek=1)))
-                op = kk / 'OLCUM' / f'{slug}.json'
-                op.parent.mkdir(parents=True, exist_ok=True)
-                if not bozuk.get('olcum_yok'):
-                    op.write_text(json.dumps(ol))
-        m = self.drive / 'OFIS/MUZIK/aday.m4a'
+    def kaynak_kur(self, bozuk):
+        kk = self.ofis / KAYNAK
+        for c in self.ciftler:
+            slug = slug_of(c)
+            v = {'v': 'G' + c, 'kare': 450, 'wh': '1080x1920', 'r': '30/1', 'ac': 'aac', 'ad': 15.0, 'lufs': -16.0}
+            v.update(bozuk.get('kaynak_ek', {}))
+            o = dict(v, v='O' + c)
+            ps, po = kk / 'SESSIZ' / f'{slug}-15sn-sessiz.mp4', kk / 'ONIZLEME' / f'{slug}-15sn-onizleme.mp4'
+            for p, d in ((ps, v), (po, o)):
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(json.dumps(d))
+            ol = {'cift': c, 'sonuc': 'PASS', 'yazi_kapak_kapisi': 'PASS', 'sessiz_sha256': sha(ps), 'onizleme_sha256': sha(po)}
+            for k2, v2 in bozuk.get('olcum', {}).items():
+                if v2 is None:
+                    ol.pop(k2, None)
+                else:
+                    ol[k2] = v2
+            if bozuk.get('sessiz_degis'):
+                ps.write_text(json.dumps(dict(v, ek=1)))
+            if bozuk.get('onizleme_degis'):
+                po.write_text(json.dumps(dict(o, ek=1)))
+            op = kk / 'OLCUM' / f'{slug}.json'
+            op.parent.mkdir(parents=True, exist_ok=True)
+            if not bozuk.get('olcum_yok'):
+                op.write_text(json.dumps(ol))
+        m = self.ofis / 'MUZIK/aday.m4a'
         m.parent.mkdir(parents=True, exist_ok=True)
         m.write_text(json.dumps({'dur': 40.0, 'lufs': -21.3}))
 
@@ -227,30 +259,26 @@ class Ortam:
         env = dict(os.environ)
         env['PATH'] = str(self.bin) + os.pathsep + env['PATH']
         env['PYTHONPATH'] = str(self.site)
-        env.update(FAKE_DRIVE=str(self.drive), GITHUB_WORKSPACE=str(self.ws).replace('\\', '/'),
+        env.update(FAKE_DRIVE=str(self.drive), GITHUB_WORKSPACE=str(self.ws).replace('\\', '/'), GITHUB_RUN_ID=KOSU_NO,
                    RUNNER_TEMP=str(self.tmp).replace('\\', '/'), KLASOR=CIKTI, KAYNAK_KLASOR=KAYNAK, VAR_OLAN='dur',
                    MUZIK='OFIS/MUZIK/aday.m4a', MUZIK_BAS='10', CIFTLER=','.join(self.ciftler))
         env.update(env_ek)
         r = subprocess.run([BASH, '-e', str(f).replace('\\', '/')], cwd=self.ws, env=env, capture_output=True, text=True,
-                           timeout=600)
+                           timeout=900)
         return r.returncode, r.stdout + r.stderr
 
     def temizle(self):
         shutil.rmtree(self.t, ignore_errors=True)
 
 
-def cift_listesi():
-    import csv
-    return [r['cift'] for r in csv.DictReader(open(KOK / 'data/pod/pod78_ids.csv'))]
-
-
-C2 = [c for c in cift_listesi() if c in ('LEO_LIBRA', 'ARIES_VIRGO')]
+C2 = [c for c in (r['cift'] for r in csv.DictReader(open(KOK / 'data/pod/pod78_ids.csv'))) if c in ('LEO_LIBRA', 'ARIES_VIRGO')]
 assert len(C2) == 2, C2
 
 
 def girdi_durumlari():
     # (ad, env, beklenen cikis 0 mi)
     return [('girdi gecerli', {}, True),
+            ('girdi klasor bos', {'KLASOR': ''}, False),
             ('girdi klasor == kaynak_klasor', {'KLASOR': KAYNAK}, False),
             ('girdi klasor yol iceriyor', {'KLASOR': 'A/B'}, False),
             ('girdi muzik ..', {'MUZIK': 'OFIS/../x.m4a'}, False),
@@ -260,94 +288,129 @@ def girdi_durumlari():
             ('girdi ciftler kucuk harf', {'CIFTLER': 'leo_libra'}, False)]
 
 
+def D(ad, k=True, b=True, ciftler=('LEO_LIBRA',), bozuk=None, env=None, hazirlik=None):
+    """k: klasor adimi PASS mi; b: birlestirme PASS mi (None: kosulmaz)"""
+    return dict(ad=ad, k=k, b=b if k else None, ciftler=list(ciftler), bozuk=bozuk or {}, env=env or {}, hazirlik=hazirlik)
+
+
 def durumlar():
-    """(ad, ciftler, kaynak bozma, kaynak adedi, cikti klasoru onceden dolu, env, klasor adimi PASS mi, birlestirme PASS mi)"""
-    L = ['LEO_LIBRA']
     return [
-        ('PASS 2 cift', C2, {}, 1, False, {}, True, True),
-        ('M19 kaynak_klasor yok (KK=0)', L, {}, 0, False, {}, False, None),
-        ('M19 kaynak_klasor 2 adet (KK=2)', L, {}, 2, False, {}, False, None),
-        ('cikti klasoru dolu + dur', L, {}, 1, True, {}, False, None),
-        ('cikti klasoru dolu + devam', L, {}, 1, True, {'VAR_OLAN': 'devam'}, True, True),
-        ('muzik kisa', L, {}, 1, False, {'MUZIK_BAS': '30'}, False, None),
-        ('M06 ses 15.04 sn PASS', L, {}, 1, False, {'FAKE_SES_AD': '15.04'}, True, True),
-        ('M06 ses 15.06 sn FAIL', L, {}, 1, False, {'FAKE_SES_AD': '15.06'}, True, False),
-        ('goruntu akisi degisti (yayin)', L, {}, 1, False, {'FAKE_GORUNTU_DEGIS': 'yayin.mp4'}, True, False),
-        ('goruntu akisi degisti (onizleme)', L, {}, 1, False, {'FAKE_GORUNTU_DEGIS': 'onizleme.mp4'}, True, False),
-        ('kaynak OLCUM yok', L, {'olcum_yok': 1}, 1, False, {}, True, False),
-        ('kaynak OLCUM sonuc FAIL', L, {'olcum': {'sonuc': 'FAIL'}}, 1, False, {}, True, False),
-        ('kaynak OLCUM yazi_kapak_kapisi FAIL', L, {'olcum': {'yazi_kapak_kapisi': 'FAIL'}}, 1, False, {}, True, False),
-        ('kaynak OLCUM yazi_kapak_kapisi eksik', L, {'olcum': {'yazi_kapak_kapisi': None}}, 1, False, {}, True, False),
-        ('kaynak sessiz sha farkli', L, {'sessiz_degis': 1}, 1, False, {}, True, False),
-        ('kaynak onizleme sha farkli', L, {'onizleme_degis': 1}, 1, False, {}, True, False),
-        ('ses egrisi kapisi FAIL', L, {}, 1, False, {'FAKE_SES_EGRI': 'FAIL'}, True, False),
-        ('LUFS -15.2 PASS', L, {}, 1, False, {'FAKE_LUFS_YAYIN': '-15.2'}, True, True),
-        ('LUFS -17.5 FAIL', L, {}, 1, False, {'FAKE_LUFS_YAYIN': '-17.5'}, True, False),
+        D('PASS 2 cift', ciftler=C2),
+        D('M19 kaynak_klasor yok (KK=0)', k=False, hazirlik='kaynak_sil'),
+        D('M19 kaynak_klasor 2 adet (KK=2)', k=False, env={'FAKE_IKI_KAYNAK': '1'}),
+        D('cikti klasoru dolu + dur', k=False, hazirlik='dolu'),
+        D('cikti klasoru dolu + devam', hazirlik='dolu', env={'VAR_OLAN': 'devam'}),
+        D('cikti klasoru toplu klasoru (SESSIZ/)', k=False, hazirlik='sessiz_klasoru', env={'VAR_OLAN': 'devam'}),
+        D('devam + SES ayni muzik', hazirlik='ayni_ses', env={'VAR_OLAN': 'devam'}),
+        D('devam + SES baska muzik', k=False, hazirlik='baska_ses', env={'VAR_OLAN': 'devam'}),
+        D('muzik kisa', k=False, env={'MUZIK_BAS': '30'}),
+        D('M06 ses 15.049 sn PASS', env={'FAKE_SES_AD': '15.049'}),
+        D('M06 ses 15.051 sn FAIL', b=False, env={'FAKE_SES_AD': '15.051'}),
+        D('QC kare 449', b=False, bozuk={'kaynak_ek': {'kare': 449}}),
+        D('QC boyut 1080x1918', b=False, bozuk={'kaynak_ek': {'wh': '1080x1918'}}),
+        D('QC fps 25/1', b=False, bozuk={'kaynak_ek': {'r': '25/1'}}),
+        D('QC ses codec mp3', b=False, env={'FAKE_SES_AC': 'mp3'}),
+        D('yayin 10 MB ustu', b=False, env={'FAKE_BOYUT_YAYIN': '10000001'}),
+        D('onizleme 6.5 MB ustu', b=False, env={'FAKE_BOYUT_ONIZLEME': '6500001'}),
+        D('goruntu akisi degisti (yayin)', b=False, env={'FAKE_GORUNTU_DEGIS': 'yayin.mp4'}),
+        D('goruntu akisi degisti (onizleme)', b=False, env={'FAKE_GORUNTU_DEGIS': 'onizleme.mp4'}),
+        D('goruntu akisi ozeti bos', b=False, env={'FAKE_AKIS_BOS': '1'}),
+        D('kaynak OLCUM yok', b=False, bozuk={'olcum_yok': 1}),
+        D('kaynak OLCUM sonuc FAIL', b=False, bozuk={'olcum': {'sonuc': 'FAIL'}}),
+        D('kaynak OLCUM sonuc eksik', b=False, bozuk={'olcum': {'sonuc': None}}),
+        D('kaynak OLCUM yazi_kapak_kapisi FAIL', b=False, bozuk={'olcum': {'yazi_kapak_kapisi': 'FAIL'}}),
+        D('kaynak OLCUM yazi_kapak_kapisi eksik', b=False, bozuk={'olcum': {'yazi_kapak_kapisi': None}}),
+        D('kaynak sessiz sha farkli', b=False, bozuk={'sessiz_degis': 1}),
+        D('kaynak onizleme sha farkli', b=False, bozuk={'onizleme_degis': 1}),
+        D('ses egrisi kapisi FAIL', b=False, env={'FAKE_SES_EGRI': 'FAIL'}),
+        D('LUFS -15.2 PASS', env={'FAKE_LUFS_YAYIN': '-15.2'}),
+        D('LUFS -17.0 PASS (sinir)', env={'FAKE_LUFS_YAYIN': '-17.0'}),
+        D('LUFS -17.05 FAIL', b=False, env={'FAKE_LUFS_YAYIN': '-17.05'}),
+        D('LUFS -17.5 FAIL', b=False, env={'FAKE_LUFS_YAYIN': '-17.5'}),
+        D('tepe -1.0 dBTP PASS (sinir)', env={'FAKE_TP_YAYIN': '-1.0'}),
+        D('tepe -0.9 dBTP FAIL', b=False, env={'FAKE_TP_YAYIN': '-0.9'}),
+        D('ses katmani tepe -0.5 dBTP FAIL', k=False, env={'FAKE_TP_SES': '-0.5'}),
+        D('muzik_bas 20 kullanilir', env={'MUZIK_BAS': '20'}),
     ]
 
 
-def kaynak_adet_ayarla(o, adet):
-    ofis = o.drive / 'OFIS'
-    if adet == 0:
-        shutil.rmtree(ofis / KAYNAK, ignore_errors=True)
-    elif adet == 2:
-        # Drive ayni adli iki klasor tutabilir; yerelde taklit: sahte lsf ciktisina ikinci satir eklenir
-        sp = o.bin / 'sahte.py'
-        sp.write_text(sp.read_text().replace(
-            "                    print(n + '/')",
-            "                    print(n + '/')\n                    if n == os.environ['KAYNAK_KLASOR'] and yol.endswith('OFIS'):\n"
-            "                        print(n + '/')"))
+def hazirla(o, h, klasor_run):
+    c = o.ofis / CIKTI
+    if h == 'kaynak_sil':
+        shutil.rmtree(o.ofis / KAYNAK)
+    elif h == 'dolu':
+        p = c / 'YAYIN/eski.mp4'
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('{}')
+    elif h == 'sessiz_klasoru':
+        (c / 'SESSIZ').mkdir(parents=True)
+    elif h == 'ayni_ses':
+        rc, log = o.kos(klasor_run, {})
+        assert rc == 0, 'hazirlik kosusu FAIL: ' + log[-500:]
+        shutil.rmtree(o.ws / '_s')
+    elif h == 'baska_ses':
+        p = c / 'SES/muzik-15sn.m4a'
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({'baska': 'muzik'}))
 
 
 def durum_kos(yml_metin, d, ayrinti=False):
-    ad, ciftler, bozuk, adet, dolu, env, k_pass, b_pass = d
     _, k_run, b_run = adimlar(yml_metin)
-    o = Ortam(ciftler)
+    o = Ortam(d['ciftler'])
+    env = d['env']
     try:
-        o.kaynak_kur(bozuk=bozuk)
-        kaynak_adet_ayarla(o, adet)
-        if dolu:
-            p = o.drive / 'OFIS' / CIKTI / 'YAYIN/eski.mp4'
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text('{}')
+        o.kaynak_kur(d['bozuk'])
+        hazirla(o, d['hazirlik'], k_run)
         rc, log = o.kos(k_run, env)
         sorun = []
-        if (rc == 0) != k_pass:
-            sorun.append(f'klasor adimi rc={rc} beklenen {"0" if k_pass else "!=0"}')
-        if rc == 0 and k_pass:
-            bilgi = (o.ws / '_s/ses_bilgi.txt').read_text()
-            if 'ses_lufs=-16.0' not in bilgi:
-                sorun.append('ses katmani -16 LUFS degil: ' + bilgi.splitlines()[0])
-        if rc == 0 and b_pass is not None:
+        if (rc == 0) != d['k']:
+            sorun.append(f'klasor adimi rc={rc} beklenen {"0" if d["k"] else "!=0"}')
+        cik = o.ofis / CIKTI
+        if rc == 0 and d['k']:
+            bilgi = json.loads((o.ws / '_s/ses_bilgi.json').read_text())
+            if bilgi.get('ses_lufs') != -16.0:
+                sorun.append(f"ses katmani -16 LUFS degil: {bilgi.get('ses_lufs')}")
+        if rc == 0 and d['b'] is not None:
             rc2, log2 = o.kos(b_run, env)
             log += log2
-            if (rc2 == 0) != b_pass:
-                sorun.append(f'birlestirme rc={rc2} beklenen {"0" if b_pass else "!=0"}')
-            for c in ciftler:
-                a, b = c.lower().split('_')
-                slug = f'{a}-and-{b}'
+            if (rc2 == 0) != d['b']:
+                sorun.append(f'birlestirme rc={rc2} beklenen {"0" if d["b"] else "!=0"}')
+            if not (cik / f'OZET_SES_{KOSU_NO}.txt').exists() or (cik / 'OZET_SES.txt').exists():
+                sorun.append('ozet OZET_SES_<kosu no>.txt olarak yazilmadi')
+            bas = float(env.get('MUZIK_BAS', '10'))
+            for c in d['ciftler']:
+                slug = slug_of(c)
                 jp = o.ws / '_a' / f'{c}.json'
                 if not jp.exists():
                     sorun.append(f'{c} json yok'); continue
                 j = json.loads(jp.read_text())
-                if (j['sonuc'] == 'PASS') != b_pass:
+                if (j['sonuc'] == 'PASS') != d['b']:
                     sorun.append(f"{c} sonuc {j['sonuc']} hata={j['hata']}")
-                yay = o.drive / 'OFIS' / CIKTI / 'YAYIN' / f'{slug}-15sn.mp4'
-                olc = o.drive / 'OFIS' / CIKTI / 'OLCUM' / f'{slug}.json'
-                if b_pass:
+                yay = cik / 'YAYIN' / f'{slug}-15sn.mp4'
+                olc = cik / 'OLCUM' / f'{slug}.json'
+                if d['b']:
                     if not (yay.exists() and olc.exists()):
-                        sorun.append(f'{c} PASS ama YAYIN/OLCUM yazilmadi')
-                    elif json.loads(olc.read_text()).get('lufs') is None or json.loads(olc.read_text()).get('lufs_kapisi') != 'PASS':
-                        sorun.append(f'{c} OLCUM lufs alani eksik')
-                    elif not j['goruntu_ayni']:
+                        sorun.append(f'{c} PASS ama YAYIN/OLCUM yazilmadi'); continue
+                    oj = json.loads(olc.read_text())
+                    if oj.get('lufs') is None or oj.get('lufs_kapisi') != 'PASS' or oj.get('tepe_kapisi') != 'PASS' or oj.get('tepe_dBTP') is None:
+                        sorun.append(f'{c} OLCUM lufs/tepe alani eksik')
+                    m = oj.get('muzik') or {}
+                    if (m.get('muzik') != 'OFIS/MUZIK/aday.m4a' or m.get('muzik_bas') != bas
+                            or m.get('muzik_sha256') != sha(o.ofis / 'MUZIK/aday.m4a')
+                            or m.get('ses_sha256') != sha(cik / 'SES/muzik-15sn.m4a')):
+                        sorun.append(f'{c} OLCUM muzik alanlari yanlis: {m}')
+                    if not j['goruntu_ayni']:
                         sorun.append(f'{c} goruntu_ayni false')
+                    yj = json.loads(yay.read_text())
+                    if yj.get('bas') != bas or yj.get('son') != bas + 15:
+                        sorun.append(f"{c} muzik kesiti {yj.get('bas')}-{yj.get('son')}, beklenen {bas}-{bas + 15}")
                 else:
                     if yay.exists() or olc.exists():
                         sorun.append(f'{c} FAIL ama YAYIN/OLCUM yazildi')
-                    if not (o.drive / 'OFIS' / CIKTI / 'FAIL' / slug / 'olcum.json').exists():
+                    if not (cik / 'FAIL' / slug / 'olcum.json').exists():
                         sorun.append(f'{c} FAIL olcumu FAIL/ altina yazilmadi')
         if ayrinti and sorun:
-            print(log[-3000:])
+            print(f'--- {d["ad"]} ---\n' + log[-3000:])
         return sorun
     finally:
         o.temizle()
@@ -364,113 +427,162 @@ def girdi_kos(yml_metin, d):
         o.temizle()
 
 
+IZINLI_RCLONE = {'copyto', 'copy', 'lsf', 'mkdir'}
+BEKLENEN_KOSUL = {
+    'kes': "inputs.mod == 'tek'",
+    'hazirla': "inputs.mod == 'toplu'",
+    'toplu': "inputs.mod == 'toplu'",
+    'topla': "always() && inputs.mod == 'toplu' && needs.hazirla.result == 'success'",
+    'ses': "inputs.mod == 'ses'",
+    'mod_denetim': "inputs.mod != 'tek' && inputs.mod != 'toplu' && inputs.mod != 'ses'",
+}
+
+
 def statik(yml_metin):
     d = yaml.safe_load(yml_metin)
     s = []
     jobs = d['jobs']
-    if 'cop' in jobs:
-        s.append('cop isi duruyor')
-    for k in ('purge', 'rclone delete', 'rclone rmdir', 'rclone purge', 'mod=cop'):
+    if set(jobs) != set(BEKLENEN_KOSUL):
+        s.append(f'is listesi beklenenden farkli: {sorted(jobs)}')
+    for ad, kosul in BEKLENEN_KOSUL.items():
+        if str(jobs.get(ad, {}).get('if', '')).strip() != kosul:
+            s.append(f'{ad} kosulu yanlis: {jobs.get(ad, {}).get("if")}')
+    # Drive'da tasima / silme / esitleme yok: yalniz izinli rclone komutlari (move, moveto, sync, delete*, purge, rmdir*, cleanup, dedupe ...)
+    for v in sorted(set(re.findall(r'(?<![/\w.])rclone[ \t]+([a-z]+)(?=[ \t])', yml_metin))):
+        if v not in IZINLI_RCLONE:
+            s.append(f'izinsiz rclone komutu: {v}')
+    for k in ('purge', '--drive-use-trash', 'mod=cop'):
         if k in yml_metin:
             s.append(f'yml icinde "{k}" var')
-    md = jobs.get('mod_denetim', {})
-    if md.get('if', '').replace(' ', '') != "inputs.mod!='tek'&&inputs.mod!='toplu'&&inputs.mod!='ses'":
-        s.append('mod_denetim kosulu yanlis: ' + str(md.get('if')))
-    if 'exit 1' not in ''.join(x.get('run', '') for x in md.get('steps', [])):
+    if 'exit 1' not in ''.join(x.get('run', '') for x in jobs.get('mod_denetim', {}).get('steps', [])):
         s.append('mod_denetim exit 1 yok')
-    modlar = {'tek', 'toplu', 'ses'}
-    gorulen = set()
-    for ad, j in jobs.items():
-        k = str(j.get('if', ''))
-        for m in modlar:
-            if f"inputs.mod == '{m}'" in k:
-                gorulen.add(m)
-    if gorulen != modlar:
-        s.append(f'mod kosullari eksik: {gorulen}')
     inp = d[True]['workflow_dispatch']['inputs'] if True in d else d['on']['workflow_dispatch']['inputs']
-    if set(inp['mod'].get('options', [])) != modlar:
+    if set(inp['mod'].get('options', [])) != {'tek', 'toplu', 'ses'} or inp['mod'].get('type') != 'choice':
         s.append('mod secenekleri tek/toplu/ses degil')
+    if inp['klasor'].get('default', None) != '':
+        s.append(f"klasor varsayilani bos degil: {inp['klasor'].get('default')}")
     return s
 
 
+SES = 'ses'   # degisiklik yalniz ses isinin icinde aranir
+TUM = 'tum'
 MUTASYONLAR = [
-    ('M06 ses suresi toleransi 0.05 -> 0.5', '- 15.0) < 0.05 else 1)" "$AD_"; then :;', '- 15.0) < 0.5 else 1)" "$AD_"; then :;'),
-    ('M19 kaynak_klasor adet denetimi silindi',
-     '          [ "$KK" = 1 ] || { echo "::error::OFIS altinda $KK adet $KAYNAK_KLASOR"; exit 1; }\n', ''),
-    ('kaynak OLCUM sonuc denetimi silindi',
-     "          if o.get('sonuc') != 'PASS': h.append(f\"kaynak sonuc {o.get('sonuc')}\")\n", ''),
-    ('kaynak OLCUM yazi_kapak_kapisi denetimi silindi',
-     "          if o.get('yazi_kapak_kapisi') != 'PASS': h.append(f\"kaynak yazi_kapak_kapisi {o.get('yazi_kapak_kapisi')}\")\n", ''),
-    ('kaynak sessiz sha denetimi silindi',
-     "          if not o.get('sessiz_sha256') or o['sessiz_sha256'] != sha('sessiz.mp4'): h.append('sessiz sha256 kaynak OLCUM ile ayni degil')\n", ''),
-    ('kaynak onizleme sha denetimi silindi',
-     "          if not o.get('onizleme_sha256') or o['onizleme_sha256'] != sha('on_eski.mp4'): h.append('onizleme sha256 kaynak OLCUM ile ayni degil')\n", ''),
-    ('LUFS toleransi 1.0 -> 2.0', 'abs(float(sys.argv[1]) + 16) <= 1.0', 'abs(float(sys.argv[1]) + 16) <= 2.0'),
+    # (ad, kapsam, [(eski, yeni), ...], yakalamasi beklenen durumlar)
+    ('M06 ses suresi toleransi 0.05 -> 0.5', SES, [('- 15.0) < 0.05', '- 15.0) < 0.5')], ['M06 ses 15.051 sn FAIL']),
+    ('K11 ses suresi toleransi 0.05 -> 0.055', SES, [('- 15.0) < 0.05', '- 15.0) < 0.055')], ['M06 ses 15.051 sn FAIL']),
+    ('K11 ses suresi toleransi 0.05 -> 0.0489 (sinir PASS durumu)', SES, [('- 15.0) < 0.05', '- 15.0) <= 0.0489')], ['M06 ses 15.049 sn PASS']),
+    ('M19 kaynak_klasor adet denetimi silindi', SES,
+     [('          [ "$KK" = 1 ] || { echo "::error::OFIS altinda $KK adet $KAYNAK_KLASOR"; exit 1; }\n', '')],
+     ['M19 kaynak_klasor yok (KK=0)', 'M19 kaynak_klasor 2 adet (KK=2)']),
+    ('K14 OFIS grep -cx -> grep -c', SES, [("grep -cx 'OFIS/'", "grep -c 'OFIS/'")], ['PASS 2 cift']),
+    ('K14 kaynak_klasor grep -cx -> grep -c', SES, [('grep -cx "$KAYNAK_KLASOR/"', 'grep -c "$KAYNAK_KLASOR/"')], ['PASS 2 cift']),
+    ('K14 klasor grep -cx -> grep -c', SES, [('grep -cx "$KLASOR/"', 'grep -c "$KLASOR/"')], ['PASS 2 cift']),
+    ('K01 kaynak OLCUM sonuc eksikse PASS sayildi', SES, [("o.get('sonuc') != 'PASS'", "o.get('sonuc', 'PASS') != 'PASS'")],
+     ['kaynak OLCUM sonuc eksik']),
+    ('kaynak OLCUM sonuc denetimi silindi', SES,
+     [("          if o.get('sonuc') != 'PASS': h.append(f\"kaynak sonuc {o.get('sonuc')}\")\n", '')], ['kaynak OLCUM sonuc FAIL']),
+    ('kaynak OLCUM yazi_kapak_kapisi denetimi silindi', SES,
+     [("          if o.get('yazi_kapak_kapisi') != 'PASS': h.append(f\"kaynak yazi_kapak_kapisi {o.get('yazi_kapak_kapisi')}\")\n", '')],
+     ['kaynak OLCUM yazi_kapak_kapisi FAIL', 'kaynak OLCUM yazi_kapak_kapisi eksik']),
+    ('kaynak sessiz sha denetimi silindi', SES,
+     [("          if not o.get('sessiz_sha256') or o['sessiz_sha256'] != sha('sessiz.mp4'): h.append('sessiz sha256 kaynak OLCUM ile ayni degil')\n", '')],
+     ['kaynak sessiz sha farkli']),
+    ('kaynak onizleme sha denetimi silindi', SES,
+     [("          if not o.get('onizleme_sha256') or o['onizleme_sha256'] != sha('on_eski.mp4'): h.append('onizleme sha256 kaynak OLCUM ile ayni degil')\n", '')],
+     ['kaynak onizleme sha farkli']),
+    ('K06 birlestirme -c copy yerine yeniden kodlama', SES,
+     [('-map 0:v -map 1:a -c copy -movflags +faststart "$2"', '-map 0:v -map 1:a -c:v libx264 -c:a copy -movflags +faststart "$2"')],
+     ['PASS 2 cift']),
     # goruntu akisi iki yerde denetlenir (kabuk H + json goruntu_ayni); ikisi birlikte bozulur, yoksa es mutasyon olur
-    ('yayin goruntu akisi denetimi silindi', ('[ "$GA" = "$GB" ]', "ga == gb and"), ('true', "True and")),
-    ('klasor == kaynak_klasor denetimi silindi',
-     '          [ "$KLASOR" != "$KAYNAK_KLASOR" ] || { echo "::error::klasor kaynak_klasor ile ayni olamaz"; exit 1; }\n', ''),
-    ('mod_denetim isi silindi', "  mod_denetim:\n", "  mod_denetim_x:\n"),
-    ('cop isi geri geldi', "  mod_denetim:\n", "  cop:\n    if: inputs.mod == 'cop'\n    runs-on: ubuntu-latest\n    steps:\n      - run: rclone purge x\n\n  mod_denetim:\n"),
+    ('yayin goruntu akisi denetimi silindi', SES, [('[ "$GA" = "$GB" ]', 'true'), ('ga == gb and', 'True and')],
+     ['goruntu akisi degisti (yayin)']),
+    ('K13 bos akis ozeti esit sayildi', SES,
+     [('[ -n "$GA" ] && ', ''), ('[ -n "$GC" ] && ', ''), ('bool(ga) and ', ''), ('bool(gc) and ', '')], ['goruntu akisi ozeti bos']),
+    ('K12 QC kare denetimi silindi', SES, [('if [ "$NB" = 450 ] && [ "$WH" = 1080x1920 ]', 'if [ "$WH" = 1080x1920 ]')], ['QC kare 449']),
+    ('K12 QC boyut denetimi silindi', SES, [('[ "$WH" = 1080x1920 ] && [ "$R" = 30/1 ]', '[ "$R" = 30/1 ]')], ['QC boyut 1080x1918']),
+    ('K12 QC fps denetimi silindi', SES, [('[ "$R" = 30/1 ] && [ "$AC" = aac ]', '[ "$AC" = aac ]')], ['QC fps 25/1']),
+    ('K12 QC codec denetimi silindi', SES, [('[ "$AC" = aac ] && \\', '\\')], ['QC ses codec mp3']),
+    ('K19 yayin 10 MB kapisi gevsetildi', SES, [('-lt 10000000 ]', '-lt 100000000 ]')], ['yayin 10 MB ustu']),
+    ('K19 onizleme 6.5 MB kapisi gevsetildi', SES, [('-lt 6500000 ]', '-lt 65000000 ]')], ['onizleme 6.5 MB ustu']),
+    ('LUFS toleransi 1.0 -> 2.0', SES, [('+ 16) <= 1.0', '+ 16) <= 2.0')], ['LUFS -17.5 FAIL']),
+    ('K09 LUFS toleransi 1.0 -> 1.4', SES, [('+ 16) <= 1.0', '+ 16) <= 1.4')], ['LUFS -17.05 FAIL']),
+    ('K09 LUFS <= -> <', SES, [('+ 16) <= 1.0', '+ 16) < 1.0')], ['LUFS -17.0 PASS (sinir)']),
+    ('tepe kapisi -1.0 -> 0.0 (cift)', SES, [('float(sys.argv[1]) <= -1.0 else 1)" "$TP"', 'float(sys.argv[1]) <= 0.0 else 1)" "$TP"')],
+     ['tepe -0.9 dBTP FAIL']),
+    ('tepe kapisi <= -> < (cift)', SES, [('float(sys.argv[1]) <= -1.0 else 1)" "$TP"', 'float(sys.argv[1]) < -1.0 else 1)" "$TP"')],
+     ['tepe -1.0 dBTP PASS (sinir)']),
+    ('tepe kapisi ses katmaninda silindi', SES,
+     [('float(sys.argv[1]) <= -1.0 else 1)" "$TP1" ||', 'float(sys.argv[1]) <= 9.0 else 1)" "$TP1" ||')], ['ses katmani tepe -0.5 dBTP FAIL']),
+    ('K18 muzik_bas yok sayildi', SES, [('atrim=start=$MUZIK_BAS:end=$SON', 'atrim=start=10:end=25')], ['muzik_bas 20 kullanilir']),
+    ('DUSUK-1 toplu klasoru (SESSIZ/) denetimi silindi', SES,
+     [('          [ "$TS" = 0 ] || { echo "::error::OFIS/$KLASOR bir toplu klasoru (SESSIZ/ var); ses modu icin yeni cikti klasoru verin"; exit 1; }\n', '')],
+     ['cikti klasoru toplu klasoru (SESSIZ/)']),
+    ('ORTA-1 devam karisik muzik denetimi silindi', SES, [('if [ "$ES" != 0 ]; then', 'if false; then')], ['devam + SES baska muzik']),
+    ('ORTA-1 OLCUM muzik alanlari silindi', SES, [("          r['muzik'] = json.load(open('_s/ses_bilgi.json'))\n", '')],
+     ['PASS 2 cift']),
+    ('ORTA-1 ozet uzerine yazilir', SES, [('OZ="OZET_SES_${GITHUB_RUN_ID}.txt"', 'OZ="OZET_SES.txt"')], ['PASS 2 cift']),
+    ('klasor == kaynak_klasor denetimi silindi', SES,
+     [('          [ "$KLASOR" != "$KAYNAK_KLASOR" ] || { echo "::error::klasor kaynak_klasor ile ayni olamaz"; exit 1; }\n', '')],
+     ['girdi klasor == kaynak_klasor']),
+    ('DUSUK-1 klasor varsayilani eski toplu klasoru', TUM, [("toplu klasoru olamaz)'\n        default: ''\n", "toplu klasoru olamaz)'\n        default: 'VIDEO15_78_20261210_TASLAK'\n")], []),
+    ('K15 kes isi ses modunda da kosar', TUM, [("  kes:\n    if: inputs.mod == 'tek'", "  kes:\n    if: inputs.mod != 'toplu'")], []),
+    ('mod_denetim isi silindi', TUM, [("  mod_denetim:\n", "  mod_denetim_x:\n")], []),
+    ('K16 rclone moveto eklendi', SES, [('          rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" -q\n',
+                                         '          rclone moveto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" -q\n')], []),
+    ('K16 rclone deletefile eklendi', SES, [('          mkdir -p _s\n', '          mkdir -p _s\n          rclone deletefile "gdrive:OFIS/$KLASOR/x"\n')], []),
+    ('K17 rclone sync eklendi', SES, [('          mkdir -p _s\n', '          mkdir -p _s\n          rclone sync _s "gdrive:OFIS/$KLASOR"\n')], []),
+    ('K17 rclone dedupe eklendi', SES, [('          mkdir -p _s\n', '          mkdir -p _s\n          rclone dedupe "gdrive:OFIS"\n')], []),
+    ('cop isi geri geldi', TUM, [("  mod_denetim:\n", "  cop:\n    if: inputs.mod == 'cop'\n    runs-on: ubuntu-latest\n    steps:\n"
+                                                   "      - run: rclone purge --drive-use-trash=true x\n\n  mod_denetim:\n")], []),
 ]
 
 
+def mutasyon_uygula(yml, kapsam, degisiklikler):
+    i = yml.index('\n  ses:\n')
+    j = yml.index('\n  mod_denetim:\n')
+    bas, orta, son = (yml[:i], yml[i:j], yml[j:]) if kapsam == SES else ('', yml, '')
+    for e, y in degisiklikler:
+        assert orta.count(e) == 1, f'mutasyon hedefi tek degil ({orta.count(e)}): {e[:60]}'
+        orta = orta.replace(e, y, 1)
+    return bas + orta + son
+
+
 def suite(yml_metin, ayrinti=False, secim=None):
-    kirmizi = []
-    for x in statik(yml_metin):
-        kirmizi.append(('statik', x))
+    kirmizi = [('statik', x) for x in statik(yml_metin)]
     for d in girdi_durumlari():
-        if secim and d[0] not in secim:
-            continue
-        for x in girdi_kos(yml_metin, d):
-            kirmizi.append((d[0], x))
+        if secim is None or d[0] in secim:
+            kirmizi += [(d[0], x) for x in girdi_kos(yml_metin, d)]
     for d in durumlar():
-        if secim and d[0] not in secim:
-            continue
-        for x in durum_kos(yml_metin, d, ayrinti):
-            kirmizi.append((d[0], x))
+        if secim is None or d['ad'] in secim:
+            kirmizi += [(d['ad'], x) for x in durum_kos(yml_metin, d, ayrinti)]
     return kirmizi
-
-
-# Her mutasyonun yakalanmasi beklenen durumlar (hizli kosu icin; statik kontrol her zaman kosar)
-HEDEF = {
-    'M06': ['M06 ses 15.06 sn FAIL'],
-    'M19': ['M19 kaynak_klasor yok (KK=0)', 'M19 kaynak_klasor 2 adet (KK=2)'],
-    'kaynak OLCUM sonuc': ['kaynak OLCUM sonuc FAIL'],
-    'kaynak OLCUM yazi_kapak': ['kaynak OLCUM yazi_kapak_kapisi FAIL', 'kaynak OLCUM yazi_kapak_kapisi eksik'],
-    'kaynak sessiz sha': ['kaynak sessiz sha farkli'],
-    'kaynak onizleme sha': ['kaynak onizleme sha farkli'],
-    'LUFS': ['LUFS -17.5 FAIL'],
-    'yayin goruntu': ['goruntu akisi degisti (yayin)'],
-    'klasor ==': ['girdi klasor == kaynak_klasor'],
-}
 
 
 def main():
     assert BASH, 'bash yok'
     yml = YML.read_text(encoding='utf-8')
-    print(f'bash: {BASH}')
-    k = [] if '--yalniz-mutasyon' in sys.argv else suite(yml, ayrinti=True)
+    print(f'bash: {BASH}', flush=True)
+    adlar = {d['ad'] for d in durumlar()} | {d[0] for d in girdi_durumlari()}
+    for ad, _, _, hedef in MUTASYONLAR:
+        assert set(hedef) <= adlar, f'mutasyon hedef durumu yok: {ad} {hedef}'
     n = 1 + len(girdi_durumlari()) + len(durumlar())
-    for ad, x in k:
-        print(f'KIRMIZI [{ad}] {x}')
-    print(f'TABAN: {n} denetim, {len(k)} kirmizi')
-    if k:
-        print('SONUC: FAIL (taban)')
-        return 1
+    if '--yalniz-mutasyon' not in sys.argv:
+        k = suite(yml, ayrinti=True)
+        for ad, x in k:
+            print(f'KIRMIZI [{ad}] {x}')
+        print(f'TABAN: {n} denetim (statik + {len(girdi_durumlari())} girdi + {len(durumlar())} durum), {len(k)} kirmizi', flush=True)
+        if k:
+            print('SONUC: FAIL (taban)')
+            return 1
     if '--mutasyonsuz' in sys.argv:
         print('SONUC: PASS (mutasyonsuz)')
         return 0
     kacan = []
-    for ad, eski, yeni in MUTASYONLAR:
-        m = yml
-        for e, y in (zip(eski, yeni) if isinstance(eski, tuple) else [(eski, yeni)]):
-            assert m.count(e) == 1, f'mutasyon hedefi tek degil ({m.count(e)}): {ad}'
-            m = m.replace(e, y, 1)
-        secim = next((v for kk, v in HEDEF.items() if ad.startswith(kk)), ['__yok__'])
-        kk = suite(m, secim=secim)
-        durum = 'YAKALANDI' if kk else 'KACTI'
-        print(f'MUTASYON {durum}: {ad} -> {len(kk)} kirmizi ({"; ".join(f"[{a}] {x}" for a, x in kk[:3])})')
+    for ad, kapsam, degisiklikler, hedef in MUTASYONLAR:
+        m = mutasyon_uygula(yml, kapsam, degisiklikler)
+        kk = suite(m, secim=set(hedef))
+        print(f'MUTASYON {"YAKALANDI" if kk else "KACTI"}: {ad} -> {len(kk)} kirmizi '
+              f'({"; ".join(f"[{a}] {x}" for a, x in kk[:2])})', flush=True)
         if not kk:
             kacan.append(ad)
     if kacan:
