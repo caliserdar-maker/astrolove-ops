@@ -79,3 +79,33 @@ jobs:
           python3 scripts/camstd/olcum_kisa_isim.py --out _okis --parca "${{ matrix.parca }}/5" > _o.log 2>&1; RC=$?
           grep -E "^OZET_Q4 " _o.log || tail -40 _o.log
           exit "$RC"
+  q4_tani:
+    # Merkez 10 Ara (#115 "T" yanlis FAIL, kok neden): ayni isim alt piksel kaydirilinca Q4 (eksen / adim / faz ayrintisi). Yalniz olcer.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        isim: ["T,T", "T,Christopher", "I,Alexander"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (camstd-siparis ile ayni surumler)
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+      - name: Q4 alt piksel tanisi
+        env:
+          MOTOR_KOK: ${{ github.workspace }}/_sg/motor_gpt
+        run: |
+          set -euo pipefail
+          python3 scripts/camstd/tani_q4_hiza.py --out _tani --isim "${{ matrix.isim }}" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }
+          grep -E "^(SATIR|TANI_Q4) " _t.log
+          python3 -c "import json; d=json.load(open('_tani/TANI_Q4.json')); [print('AYRINTI', s['eksen'], s['kayma_px'], json.dumps(s['ayrinti'])) for s in d['satirlar']]"
