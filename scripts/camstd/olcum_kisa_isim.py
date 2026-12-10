@@ -70,7 +70,7 @@ def main():
               ortam=dict(python=platform.python_version(), raqm=features.version('raqm'), freetype=features.version('freetype2')))
     json.dump(dict(ozet=oz, satirlar=sat), open(os.path.join(a.out, 'OLCUM_KISA_ISIM.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     print('OZET_Q4 ' + json.dumps(oz, ensure_ascii=False), flush=True)
-    # Merkez 10 Ara (#115 karar B): bilinen temiz FAIL yalniz tek harf T ciftleri (K.Q4_TEMIZ_FAIL_BILINEN) ve yalniz Q4. Baska bir dusus
+    # Merkez 10 Ara (#115 C4): bilinen temiz FAIL yalniz tek harf T ciftleri (K.Q4_TEMIZ_FAIL_BILINEN) ve yalniz Q4. Baska bir dusus
     # ya da bilinen ciftin PASS vermesi (kapi sessizce gevsedi) -> cikis 1.
     bek, beklenmeyen, kayip = bilinen_kontrol(sat, K.Q4_TEMIZ_FAIL_BILINEN)
     print('OZET_BILINEN ' + json.dumps(dict(bilinen_bu_parcada=bek, beklenmeyen_fail=beklenmeyen, bilinen_ama_pass=kayip), ensure_ascii=False), flush=True)

@@ -8,7 +8,7 @@ Kapilar (10 Ara, bagimsiz inceleme bulgulari 3-5, 8 sonrasi; hepsi KAYDEDILIP YE
   S1 dosya: 1200x1800 RGBA, kose kesimi seffaf, govde opak.
   S3 kenar: isim ve mesaj satirlarinda zeminden farkli piksel yatayda 116..1084 disinda yok (motor KENAR 700 / 6, 1 px pay).
   Q1 renk: oge cekirdegi medyan Lab vs ciftin sembolu dE00 <= 3.0.   Q2 kenar: tahmini kaplama vs keskin font alfasi <= 0.035.
-  Q3 doku: harf ici 1 px yuksek geciren std >= 2.0 (oge ve havuz).   Q4 blok: piksel tekrari orani farki <= 0.5.
+  Q3 doku: harf ici 1 px yuksek geciren std >= 2.0 (oge ve havuz).   Q4 blok (C4): havuz (eski kapi) <= 0.5 VE sutun ortalamasi (sutunda en az 2 cift) <= 0.36.
   Esikler: scripts/camstd/olcum_q.py (12 temiz siparis yolu ornegi + 10 bozulma; cikti OLCUM_Q.json), ilk kesif scripts/camstd/olcum_kayit/.
   Siparis modu: receipt JSON'da zorunlu ve --receipt ile ayni; kapi FAIL'de STD_ dosyasi yazilmaz (FAIL_aday_ adiyla kalir).
   Kontrol modu (S4): motor yolu EMILY/JAMES + pilot mesaji -> Q kapilari PASS, onayli O1_v18 ile bolge rengi dE00 <= 3.0;

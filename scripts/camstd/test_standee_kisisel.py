@@ -7,7 +7,17 @@ import json, os, shutil, socket, subprocess, sys, tempfile, types
 sys.stdout.reconfigure(encoding='utf-8')  # Windows cp1252 konsolunda Turkce harf
 socket.socket = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('ag kapali'))   # test agi kapali (CLAUDE.md TEST AGI)
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFont, features
+_FONT_MOTOR = []                                   # #115 inceleme DUSUK-3: yerlesim motoru (raqm) kaydi
+_tt_asil = ImageFont.truetype
+
+
+def _tt_kayit(*a, **kw):
+    F = _tt_asil(*a, **kw); _FONT_MOTOR.append((kw.get('layout_engine'), getattr(F, 'layout_engine', None))); return F
+
+
+ImageFont.truetype = _tt_kayit
+RAQM_ZORUNLU = os.environ.get('GITHUB_ACTIONS') == 'true' or os.environ.get('CAMSTD_RAQM_ZORUNLU') == '1'
 
 HERE = os.path.dirname(os.path.abspath(__file__)); KOK = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
@@ -145,8 +155,8 @@ for _f in (2, 3):                                      # gercek piksel tekrari: 
     k(f'FAIL Q4 {_f}x en yakin komsu buyutme: yeni ve eski >= 0.9', _q >= 0.9 and _qe >= 0.9, (_q, _qe))
 for _eks, _ad in ((1, 'yatay'), (0, 'dikey')):        # tek eksende 2x tekrar: o eksen tek basina yakalamali
     _s = _rq.integers(0, 255, (96, 48, 3) if _eks == 1 else (48, 96, 3)).astype(np.int16)   # eks 1: sutun tekrari (yatay komsu)
-    _q, _ = K.q4_blok(np.repeat(_s, 2, _eks), np.ones((96, 96)))
-    k(f'FAIL Q4 yalniz {_ad} 2x tekrar', _q >= 0.9, _q)
+    _q, _qe = K.q4_blok(np.repeat(_s, 2, _eks), np.ones((96, 96)))     # #115 inceleme ORTA-1: havuz (eski) degeri de, her eksende
+    k(f'FAIL Q4 yalniz {_ad} 2x tekrar: yeni ve eski >= 0.9', _q >= 0.9 and _qe >= 0.9, (_q, _qe))
 _s = _rq.integers(0, 255, (48, 48, 3)).astype(np.int16)
 _ab = np.ones((96, 96)); _ab[:, 40:42] = 0             # oge icinde bosluk: sutun dislanir, tekrar yine yakalanir
 _q, _ = K.q4_blok(np.repeat(np.repeat(_s, 2, 0), 2, 1), _ab)
@@ -259,5 +269,22 @@ for ad_, ic_, ner_ in (('bozuk JSON', '{bozuk', 'bozuk'), ('dosya yok', None, 'y
     k(f'FAIL girdi_on {ad_}: cikis 1, kapi_rapor FAIL kisa neden, deger yok', rc_ == 1 and so_ == [] and rr_ and rr_['durum'] == 'FAIL'
       and ner_ in rr_['neden'] and set(rr_) == {'durum', 'neden'} and 'Emily' not in json.dumps(rr_), (rc_, rr_))
 
+# #115 inceleme DUSUK-3: raqm'siz yerlesim sessizce gecmez. Uretim ortaminda (CI ya da CAMSTD_RAQM_ZORUNLU=1) raqm sart ve testte
+# olusan her font RAQM motoruyla; her ortamda hicbir kod BASIC motoru acikca istemez.
+k('yerlesim: testte font olustu (kayit bos degil)', len(_FONT_MOTOR) > 0, len(_FONT_MOTOR))
+k('yerlesim: hicbir font BASIC motoru acikca istemedi', all(i != ImageFont.Layout.BASIC for i, _ in _FONT_MOTOR),
+  sorted({str(i) for i, _ in _FONT_MOTOR}))
+import re as _re                                       # is akisi raqm adimi: gercekten calistirilir; raqm yoksa cikis != 0 (DUR)
+for _wf in ('camstd-siparis.yml', 'camstd-test.yml'):
+    _sat = [x.strip() for x in open(os.path.join(KOK, '.github', 'workflows', _wf), encoding='utf-8') if "features.version('raqm')" in x]
+    _m = _re.fullmatch(r'python3 -c "(.*)"', _sat[0]) if len(_sat) == 1 else None
+    _rc = subprocess.run([sys.executable, '-c', _m.group(1)], capture_output=True, text=True).returncode if _m else None
+    k(f'yerlesim: {_wf} raqm adimi raqm yoksa DUR (bu ortam raqm {features.check("raqm")}, cikis {_rc})',
+      _m is not None and (_rc == 0) == bool(features.check('raqm')), _sat)
+if RAQM_ZORUNLU:
+    k('yerlesim: Pillow raqm var (uretim ortami)', features.check('raqm'), features.version('raqm'))
+    k('yerlesim: tum fontlar RAQM motoruyla', all(m == ImageFont.Layout.RAQM for _, m in _FONT_MOTOR), sorted({str(m) for _, m in _FONT_MOTOR}))
+else:
+    print(f'BILGI yerlesim: raqm {features.version("raqm")}; raqm sarti yalniz CI ya da CAMSTD_RAQM_ZORUNLU=1 ile (yerel olcum uretim degil)')
 print(f'{sum(SONUC)}/{len(SONUC)}')
 sys.exit(0 if all(SONUC) else 1)

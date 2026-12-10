@@ -80,7 +80,8 @@ def aday_v2(R, a, smin=2):
     return q
 
 
-def aday_b(R, a):            # Merkez karari B (10 Ara): sutun en az 4, esik 0.32 (standee_kisisel.q4_blok ile ayni)
+def aday_b(R, a):            # Merkez karari B (10 Ara; sonra C4 ile degisti): sutun en az 4, esik 0.32. Uretim kapisi standee_kisisel.q4_blok
+                             # (C4: sutun en az 2, esik 0.36, havuz sartiyla birlikte); bu aday yalniz deney kaydi icin kalir.
     return aday_v2(R, a, smin=4)
 
 

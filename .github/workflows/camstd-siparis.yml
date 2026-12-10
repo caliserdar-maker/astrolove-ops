@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
-          python3 -c "from PIL import features; print('pillow raqm', features.version('raqm'), 'freetype', features.version('freetype2'))"
+          python3 -c "import sys; from PIL import features; r = features.version('raqm'); print('pillow raqm', r, 'freetype', features.version('freetype2')); sys.exit(0 if r else 'DUR: Pillow raqm yok; yerlesim uretim ortami degil (#115 DUSUK-3)')"
           bash scripts/rclone_kur.sh   # O3 G (4 Ara, KARARLAR_20261204_215): rclone v1.76.0 + SHA256 dogrulama
       - name: rclone.conf
         env:
