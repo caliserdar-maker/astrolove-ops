@@ -66,7 +66,7 @@ jobs:
       - name: rclone kur
         run: |
           set -euo pipefail
-          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
           rclone version | head -1
 
       - name: rclone.conf olustur
@@ -132,7 +132,7 @@ jobs:
       - name: rclone kur
         run: |
           set -euo pipefail
-          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
           rclone version | head -1
       - name: ffmpeg (K6 kapak karesi kapisi)
         run: |
@@ -172,7 +172,7 @@ jobs:
           set -euo pipefail
           SHA=$(git rev-parse HEAD)
           [ -n "$SHA" ] || { echo "::error::media HEAD yok"; exit 1; }
-          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/caliserdar-maker/astrolove-media/git/trees/$SHA?recursive=1" > "$RUNNER_TEMP/agac.json"
           B=$(python3 "$GITHUB_WORKSPACE/scripts/sosyal/yayin/medya.py" agac "$RUNNER_TEMP/agac.json")
           [[ "$B" =~ ^[0-9]+$ ]] || { echo "::error::agac boyutu okunamadi"; exit 1; }

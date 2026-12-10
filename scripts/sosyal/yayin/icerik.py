@@ -11,14 +11,15 @@ Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
   K5 link aktif              : yayin ve onay aninda LINK_DURUM.json (sosyal-link-kontrol, Etsy salt okuma) taze ve ilan 'active'
   K6 kapak karesi            : (onayla) videonun ilk 15 ve son 12 karesi cift kapagiyla ayni (15x15 blok farkinin en buyugu < esik;
                                esik onayli kapakla olculdu, config kapak_kare_not), video 1080x1920 ~15 sn
-  K7 kapak kimligi           : (onayla) video ilk karesi 150x200 RGB ile 78 cift kapagina kiyaslanir; en yakin kendi cifti ve < esik
-                               (Merkez 10 Ara olcutu; config kapak_kimlik_not). Kapak dosyasinin GORUNTUSU da cifte baglanir.
+  K7 kapak kimligi           : (onayla) video ilk karesi 150x200 RGB ile 78 cift kapagina kiyaslanir; en yakin kendi cifti, < esik ve
+                               en yakin baska ciftle arasinda >= pay; esik/pay 78 gercek setten olculur (k7_olc.py; config kapak_kimlik_not)
 AI isareti (K3'un platform alani): IG is_ai_generated, Threads is_made_with_ai, YT containsSyntheticMedia; Facebook Graph API'de
 alan bulunamadi (10 Ara arama): FB'de beyan yalniz metinde.
 Sinir: K1 cifti dosya adlarindan okur; kapak goruntusunun gercekten o cifti gosterdigi (OCR) olculmez, kapak uretim QC'sinde.
 Saf fonksiyonlar; K6 yerel ffmpeg/ffprobe cagirir (ag yok)."""
 import csv
 import json
+import math
 import os
 import re
 import subprocess
@@ -121,6 +122,8 @@ def dogrula(s, ids=None):
                 h.append(f"K1 {kh}")
             elif "_".join(kc).upper() != cift:
                 h.append(f"K1 kapak cifti {'_'.join(kc).upper()} != link cifti {cift}")
+    if p == "youtube" and not str(d.get("yt_kategori") or "").strip().isdigit():
+        h.append("K2 yt_kategori ayarda yok (YouTube kategorisi varsayilanla gonderilmez)")
     yz = (s.get("yz_beyani") or "").strip()
     if yz != d.get("yz_beyani"):
         h.append(f"K3 yz_beyani '{yz}' != ayar '{d.get('yz_beyani')}' (tum platformlarda ayni olmali)")
@@ -190,29 +193,113 @@ def _rgb(yol, w=150, h=200):
 _KAPAK_ONBELLEK = {}
 
 
-def kimlik_kapisi(video, cift, kapaklar, esik=None, adet=None):
-    """K7: kapaklar = {CIFT: yerel kapak yolu} (tum set). Hata metni ya da ''."""
+_FFMPEG = {}
+
+
+def ffmpeg_surum():
+    """`ffmpeg -version` ilk satiri. K7 olcutu ffmpeg surumune bagli (10 Ara: ayni vaka yerel 6.1.1'de 5.01, Actions runner'inda 3.17)."""
+    if "s" not in _FFMPEG:
+        try:
+            r = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True, timeout=30)
+            _FFMPEG["s"] = (r.stdout.splitlines() or [""])[0].split(" Copyright")[0].strip() if r.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):
+            _FFMPEG["s"] = ""
+    return _FFMPEG["s"]
+
+
+def olcum_hatasi(olcum, adet):
+    """K7 olcum kaydinin ic tutarliligi ('' = gecerli): sayilar sonlu ve pozitif, adet = ayar, esik = max_kendi + pay,
+    pay = (min_komsu - max_kendi) / 2 (k7_olc formulu), min_komsu > max_kendi, kapak ve video sha256'lari adet kadar."""
+    try:
+        s = {k: float(olcum[k]) for k in ("esik", "pay", "max_kendi", "min_komsu")}
+        n = int(olcum["adet"])
+        ks, vs = dict(olcum["kapak_sha256"]), dict(olcum["video_sha256"])
+    except (KeyError, TypeError, ValueError):
+        return "K7 olcum dosyasi bicim disi"
+    if not all(math.isfinite(v) for v in s.values()) or min(s.values()) <= 0:
+        return "K7 olcum dosyasinda sonlu olmayan ya da pozitif olmayan deger"
+    if n != adet or len(ks) != adet or set(ks) != set(vs):
+        return f"K7 olcum adedi {n} / kapak {len(ks)} / video {len(vs)} != {adet}"
+    if s["min_komsu"] <= s["max_kendi"] or abs(s["pay"] - (s["min_komsu"] - s["max_kendi"]) / 2) > 0.002 \
+            or abs(s["esik"] - (s["max_kendi"] + s["pay"])) > 0.002:
+        return "K7 olcum kaydi k7_olc formuluyle tutarsiz (elle yazilmis olabilir)"
+    return ""
+
+
+def olcum_oku(d=None):
+    """K7 olcum dosyasi (k7_olc.py yazar). Yoksa / bozuksa None."""
+    d = d or ayar()
+    yol = d.get("kapak_kimlik_olcum") or ""
+    if not yol:
+        return None
+    try:
+        j = json.loads((KOK / yol).read_text())
+    except (OSError, ValueError):
+        return None
+    return j if isinstance(j, dict) else None
+
+
+def _sha(yol):
+    import hashlib
+    return hashlib.sha256(Path(yol).read_bytes()).hexdigest()
+
+
+def fark_tablosu(video, kapaklar):
+    """{CIFT: video ilk karesi ile kapak arasi 150x200 RGB ortalama mutlak fark}. k7_olc.py ile AYNI yontem."""
+    v = _rgb(video)
+    fark = {}
+    for c, y in kapaklar.items():
+        anahtar = (str(y), Path(y).stat().st_mtime_ns, Path(y).stat().st_size)
+        if anahtar not in _KAPAK_ONBELLEK:
+            _KAPAK_ONBELLEK[anahtar] = _rgb(y)
+        k = _KAPAK_ONBELLEK[anahtar]
+        fark[c] = sum(abs(x - z) for x, z in zip(v, k)) / len(k)
+    return fark
+
+
+def kimlik_kapisi(video, cift, kapaklar, olcum=None, adet=None):
+    """K7: kapaklar = {CIFT: yerel kapak yolu} (tum set). Hata metni ya da ''.
+    PASS: en yakin kapak kendi cifti, kendi fark < esik, (en yakin BASKA cift - kendi) >= pay (esitlikte alfabetik karar yok).
+    esik / pay ve kapak sha256'lari olcum dosyasindan (k7_olc.py, 78 gercek set); dosya yoksa ya da set farkliysa FAIL."""
     d = ayar()
-    esik = float(esik if esik is not None else d.get("kapak_kimlik_esik") or 0)
+    olcum = olcum if olcum is not None else olcum_oku(d)
     adet = int(adet if adet is not None else d.get("kapak_kimlik_adet") or 0)
-    if esik <= 0 or adet <= 0:
-        return "K7 esik/adet ayarda yok"
+    if not olcum:
+        return "K7 esik olculmedi (data/sosyal/olcum/K7_OLCUM.json yok; k7_olc.py 78 gercek video + kapak setinde kosulur)"
+    oh = olcum_hatasi(olcum, adet)
+    if oh:
+        return oh
+    esik, pay = float(olcum["esik"]), float(olcum["pay"])
+    try:   # metin / gecersiz deger cokertmez: yalniz bu satir FAIL (fail closed), diger satirlar islenir
+        ust = float(d.get("kapak_kimlik_esik_ust") or 0)
+    except (TypeError, ValueError):
+        ust = 0.0
+    if not math.isfinite(ust) or ust <= 0:
+        return "K7 esik ust siniri ayarda yok ya da gecersiz"
+    esik = min(esik, ust)   # kapi gevsetme yasagi: olcum Merkez dayanagindan (4.0) gevsek esik veremez
+    sha = dict(olcum["kapak_sha256"])
+    vsha = dict(olcum["video_sha256"])
+    if not olcum.get("ffmpeg") or olcum.get("ffmpeg") != ffmpeg_surum():
+        return f"K7 ffmpeg surumu olcumden farkli ({olcum.get('ffmpeg') or '-'} / simdi {ffmpeg_surum() or '-'}); ayni ortamda yeniden olcum"
     if len(kapaklar) != adet or cift not in kapaklar:
         return f"K7 kapak seti eksik ({len(kapaklar)}/{adet}, {cift} {'var' if cift in kapaklar else 'yok'})"
     try:
-        v = _rgb(video)
-        fark = {}
-        for c, y in kapaklar.items():
-            anahtar = (str(y), Path(y).stat().st_mtime_ns, Path(y).stat().st_size)
-            if anahtar not in _KAPAK_ONBELLEK:
-                _KAPAK_ONBELLEK[anahtar] = _rgb(y)
-            k = _KAPAK_ONBELLEK[anahtar]
-            fark[c] = sum(abs(x - z) for x, z in zip(v, k)) / len(k)
+        farkli = sorted(c for c, y in kapaklar.items() if sha.get(c) != _sha(y))
+        if farkli or set(sha) != set(kapaklar):
+            return f"K7 kapak seti olculen setten farkli ({len(farkli)} kapak; yeniden olcum gerekir)"
+        if vsha.get(cift) != _sha(video):
+            return f"K7 {cift} videosu olculen videodan farkli (yeniden uretilmis; yeniden olcum gerekir)"
+        fark = fark_tablosu(video, kapaklar)
     except (ValueError, OSError, subprocess.SubprocessError) as e:
         return f"K7 kare okunamadi: {e}"
-    en = min(fark, key=fark.get)
-    if en != cift or fark[cift] >= esik:
-        return f"K7 video ilk karesi en cok {en} kapagina benziyor ({fark[en]:.2f}); kendi {cift} {fark[cift]:.2f}, esik {esik}"
+    kendi = fark[cift]
+    baska = min((f, c) for c, f in fark.items() if c != cift) if len(fark) > 1 else (float("inf"), "-")
+    if baska[0] < kendi:
+        return f"K7 video ilk karesi en cok {baska[1]} kapagina benziyor ({baska[0]:.2f}); kendi {cift} {kendi:.2f}"
+    if kendi >= esik:
+        return f"K7 kendi {cift} farki {kendi:.2f} >= esik {esik}"
+    if baska[0] - kendi < pay:
+        return f"K7 ayrim payi yetersiz: en yakin baska {baska[1]} {baska[0]:.2f} - kendi {kendi:.2f} < pay {pay}"
     return ""
 
 

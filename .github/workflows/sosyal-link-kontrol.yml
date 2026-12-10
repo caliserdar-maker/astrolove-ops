@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q requests==2.34.2
-          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
           rclone version | head -1
       - name: rclone.conf olustur
         env:
