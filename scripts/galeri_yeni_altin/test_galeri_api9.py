@@ -208,6 +208,18 @@ def senaryolar(M, rapor=True):
     kk("FAIL yuklenen W06 bandi eski (CDN): HATA, geri alindi, ONCE ile birebir (alt metin dahil)",
        rc == 1 and T.dur_of(R, lid)["durum"] == "HATA" and "GERI ALINDI" in str(T.dur_of(R, lid)["neden"]) and D.api.durum(lid) == once,
        (T.dur_of(R, lid), D.api.durum(lid)[0][:4]))
+    def kay3(b):   # bant 3 px asagi: tam kart eslesmesi (kucuk MSE) gecer, yalniz W06 bant kapisi yakalar (olcum: yeni MSE 822 > 50)
+        im = Image.open(io.BytesIO(b)).convert("RGB"); bant = im.crop((0, 1990, 3000, 2150))
+        im.paste(Image.new("RGB", (3000, 160), (244, 239, 233)), (0, 1990)); im.paste(bant, (0, 1993))
+        o = io.BytesIO(); im.save(o, "JPEG", quality=85); return o.getvalue()
+    D = Duzen9(M, [ILAN9[0]]); D.kuru(lid)
+    D.api.cdn_ayar[yol] = lambda b: kay3(w06(c, "yeni"))
+    once = D.api.durum(lid)
+    rc, R = D.yaz(lid)
+    nd = str(T.dur_of(R, lid)["neden"])
+    kk("FAIL yuklenen W06 bandi 3 px kaymis (tam kart eslesmesi gecer): bant kapisi HATA, geri alindi, ONCE ile birebir",
+       rc == 1 and T.dur_of(R, lid)["durum"] == "HATA" and "W06 bant" in nd and "W06_GENEL: MSE" not in nd and "GERI ALINDI" in nd
+       and D.api.durum(lid) == once, (T.dur_of(R, lid), D.api.durum(lid)[0][:4]))
     D = Duzen9(M, [ILAN9[0]]); D.kuru(lid)
     rows = list(csv.DictReader(open(D.alt, encoding="utf-8"))); rows[0]["alt_text"] = "Baska kapak alt metni"
     with open(D.alt, "w", newline="", encoding="utf-8") as fh:
