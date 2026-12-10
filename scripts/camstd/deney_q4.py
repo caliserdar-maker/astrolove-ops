@@ -112,7 +112,7 @@ def main():
     sat, t0, top, NPZ = [], time.time(), 0, {}       # NPZ: kirpiklar (yeni aday cevrimdisi degerlendirme icin)
     for n, (i1, i2) in enumerate(P, 1):
         try:
-            r = S.kapilar('standee', 'CANCER_LIBRA', {'Left name': i1, 'Right name': i2, 'Your message': TAG})
+            r = S.kapilar('standee', 'CANCER_LIBRA', dict(zip(S.kutu_etiketleri('CANCER', 'LIBRA'), (i1, i2, TAG))))
         except S.Kapi as e:
             sat.append(dict(isim=[i1, i2], kapi_oncesi=str(e)[:80])); continue
         im, _ = K.uret(Mo, Yz, KAT, V, r['isim1'], r['isim2'], r['mesaj'])

@@ -15,7 +15,7 @@ import argparse, json, os, sys
 ORNEKLER = [('CANCER_LIBRA', 'Emily', 'James', 'It Began With a Kiss in the Rain'),
             ('AQUARIUS_ARIES', 'Al', 'Bo', 'Love'),
             ('GEMINI_VIRGO', 'Maximiliano', 'Alexandrina', 'Forever and Always, My Dearest Love'),
-            ('LEO_LEO', 'Ana', 'Noah', ''),
+            ('LEO_LEO', 'Ana', 'Noah', '\u200b'),   # mesaj kutusu zorunlu (madde 43/44): bos yerine gorunmez karakter; cizim ayni (varsayilan mesaj)
             ('SCORPIO_TAURUS', 'Çağlayangül', 'şirin', 'Seni Seviyorum, Bir Ömür Boyu'),
             ('PISCES_SAGITTARIUS', 'WWWWWWWWWWW', 'MMMMMMMMMMM', 'Wherever You Go, I Will Follow You!'),
             ('CAPRICORN_LIBRA', "O'Neil", 'Mary-Ann', 'Two Hearts, One Home'),
@@ -36,9 +36,10 @@ CAM_UCLAR = [('PISCES_SAGITTARIUS', 'WWWWWWWWWWW', 'MMMMMMMMMMM', 'Wherever You 
 
 
 def alanlar(c, i1, i2, m):
-    a, b = c.split('_')                     # poster kutulari (Serdar 10 Ara): sol = alfabetik ilk burcun ismi; isim kendi burcuyla gider
+    import siparis_cam_std as S             # poster kutulari (Serdar 10 Ara, madde 43/44): etiket ilana ozel; sol = alfabetik ilk burcun ismi
+    a, b = c.split('_')
     sol, sag = (i1, i2) if a <= b else (i2, i1)
-    return {'Left name': sol, 'Right name': sag, 'Your message': m}
+    return dict(zip(S.kutu_etiketleri(*sorted((a, b))), (sol, sag, m)))
 
 
 def alfabetik(c):

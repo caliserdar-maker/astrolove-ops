@@ -12,7 +12,7 @@ import siparis_cam_std as S
 HERE = os.path.dirname(os.path.abspath(__file__))
 REF = os.environ.get('CAM_D1_REF') or os.path.join(S.KOK, 'cam_varlik', 'D1_kazima_SB_1425x2250.png')        # onayli D1 (EMILY/JAMES, CANCER_LIBRA); depoda (bulgu 6)
 MSG = 'It Began With a Kiss in the Rain'
-G = {'Left name': 'Emily', 'Right name': 'James', 'Your message': MSG}   # poster kutulari (Serdar 10 Ara); sol = CANCER (alfabetik ilk)
+G = {'Name Under Cancer': 'Emily', 'Name Under Libra': 'James', 'Your message': MSG}   # poster kutulari (Serdar 10 Ara, madde 43/44); sol = CANCER
 SONUC = []
 
 def beklenen_fail(ad, f, kod):
@@ -56,22 +56,30 @@ beklenen_fail('G1 tek burc', lambda: S.kapilar('cam', 'CANCER', G), 'G1')
 beklenen_pass('G2 ters sira: ilan LIBRA_CANCER, sol isim yine alfabetik ilk burca (CANCER) gider',
               lambda: S.kapilar('cam', 'LIBRA_CANCER', G),
               lambda r: (r['burc1'], r['burc2'], r['isim1'], r['isim2']) == ('CANCER', 'LIBRA', 'EMILY', 'JAMES'))
-beklenen_pass('G2 etiket buyuk/kucuk harf ve bosluk farki kabul', lambda: S.kapilar('cam', 'CANCER_LIBRA', {' left  NAME ': 'Emily', 'RIGHT name': 'James'}),
-              lambda r: (r['isim1'], r['isim2'], r['varsayilan_mesaj']) == ('EMILY', 'JAMES', True))
-beklenen_fail('G2 eski etiket (Name under Cancer) artik tanimsiz', lambda: S.kapilar('cam', 'CANCER_LIBRA', {'Name under ' + 'Cancer': 'A', 'Name under ' + 'Libra': 'B'}), 'G2 tanimsiz')
+beklenen_pass('G2 etiket buyuk/kucuk harf ve bosluk farki kabul', lambda: S.kapilar('cam', 'CANCER_LIBRA', {' name  under CANCER ': 'Emily', 'NAME UNDER libra': 'James', 'your  MESSAGE': 'Hi'}),
+              lambda r: (r['isim1'], r['isim2'], r['varsayilan_mesaj']) == ('EMILY', 'JAMES', False))
+# Serdar 10 Ara (madde 43/44): etiket ilana ozel "Name Under <Burc>"; ayni burcta (Left) / (Right); uc kutu zorunlu
+beklenen_pass('G2 etiket burc adiyla eslenir: ilan LIBRA_CANCER, etiketler ters sirada gelse de Cancer ismi isim1',
+              lambda: S.kapilar('cam', 'LIBRA_CANCER', {'Name Under Libra': 'James', 'Your message': MSG, 'Name Under Cancer': 'Emily'}),
+              lambda r: (r['burc1'], r['isim1'], r['isim2']) == ('CANCER', 'EMILY', 'JAMES'))
+beklenen_fail('G2 eski etiket (Left name / Right name) artik tanimsiz', lambda: S.kapilar('cam', 'CANCER_LIBRA', {'Left ' + 'name': 'A', 'Right name': 'B', 'Your message': 'x'}), 'G2 tanimsiz')
 beklenen_fail('G2 eski etiket (Short message) artik tanimsiz', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Short ' + 'message': 'x'})), 'G2 tanimsiz')
-beklenen_fail('G2 eski etiket (Name on the left) artik tanimsiz', lambda: S.kapilar('cam', 'LEO_LEO', {'Name on the left': 'A', 'Name on the right': 'B'}), 'G2 tanimsiz')
-beklenen_fail('G2 ayni alan iki kez (Left name / left name)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'left name': 'X'})), 'G2 ayni alan')
+beklenen_fail('G2 eski etiket (Name on the left) artik tanimsiz', lambda: S.kapilar('cam', 'LEO_LEO', {'Name on the left': 'A', 'Name on the right': 'B', 'Your message': 'x'}), 'G2 tanimsiz')
+beklenen_fail('G2 baska burcun etiketi (CANCER_LIBRA ilaninda Name Under Leo)', lambda: S.kapilar('cam', 'CANCER_LIBRA', {'Name Under Leo': 'A', 'Name Under Libra': 'B', 'Your message': 'x'}), 'G2 tanimsiz')
+beklenen_fail('G2 ayni burcta eksiz Name Under Leo belirsiz -> tanimsiz', lambda: S.kapilar('cam', 'LEO_LEO', {'Name Under Leo': 'A', 'Name Under Leo (Right)': 'B', 'Your message': 'x'}), 'G2 tanimsiz')
+beklenen_fail('G2 ayni alan iki kez (Name Under Cancer / name under cancer)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'name under cancer': 'X'})), 'G2 ayni alan')
 beklenen_fail('G2 tanimsiz alan', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, Foo='x')), 'G2')
-beklenen_pass('G2 ayni burc cifti left/right',
-              lambda: S.kapilar('standee', 'LEO_LEO', {'Left name': 'Ava', 'Right name': 'Noah', 'Your message': ''}),
-              lambda r: (r['isim1'], r['isim2'], r['varsayilan_mesaj']) == ('AVA', 'NOAH', True))
-beklenen_fail('G2 sag isim alani eksik', lambda: S.kapilar('cam', 'LEO_LEO', {'Left name': 'A', 'Your message': 'x'}), 'G2 isim alani eksik')
-beklenen_fail('G2 sol isim alani eksik', lambda: S.kapilar('cam', 'CANCER_LIBRA', {'Right name': 'B'}), 'G2 isim alani eksik')
+beklenen_pass('G2 ayni burc cifti (Left) / (Right)',
+              lambda: S.kapilar('standee', 'LEO_LEO', {'Name Under Leo (Left)': 'Ava', 'Name Under Leo (Right)': 'Noah', 'Your message': 'Hi'}),
+              lambda r: (r['isim1'], r['isim2'], r['varsayilan_mesaj']) == ('AVA', 'NOAH', False))
+beklenen_fail('G2 sag isim alani eksik', lambda: S.kapilar('cam', 'LEO_LEO', {'Name Under Leo (Left)': 'A', 'Your message': 'x'}), 'G2 alan eksik')
+beklenen_fail('G2 sol isim alani eksik', lambda: S.kapilar('cam', 'CANCER_LIBRA', {'Name Under Libra': 'B', 'Your message': 'x'}), 'G2 alan eksik')
+beklenen_fail('G2 mesaj alani eksik (mesaj kutusu zorunlu)', lambda: S.kapilar('cam', 'CANCER_LIBRA', {'Name Under Cancer': 'A', 'Name Under Libra': 'B'}), 'G2 alan eksik')
+beklenen_fail('G2 mesaj bos (mesaj kutusu zorunlu)', lambda: S.kapilar('standee', 'LEO_LEO', {'Name Under Leo (Left)': 'Ava', 'Name Under Leo (Right)': 'Noah', 'Your message': '  '}), 'G2 mesaj bos')
 # ---- G3 karakter siniri
-beklenen_pass('G3 isim 11', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'MAXIMILIANO'})))
-beklenen_fail('G3 isim 12', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'MAXIMILIANOS'})), 'G3')
-beklenen_fail('G3 bos isim', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': '  '})), 'G3')
+beklenen_pass('G3 isim 11', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'MAXIMILIANO'})))
+beklenen_fail('G3 isim 12', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'MAXIMILIANOS'})), 'G3')
+beklenen_fail('G3 bos isim', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': '  '})), 'G3')
 beklenen_pass('G3 cam mesaj 32', lambda: S.kapilar('cam', 'CANCER_LIBRA', G))
 beklenen_pass('G3 cam mesaj 35 (Serdar 10 Ara: poster kutusu)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': 'Forever and Always, My Dearest Love'})),
               lambda r: len(r['mesaj']) == 35)
@@ -79,21 +87,21 @@ beklenen_fail('G3 cam mesaj 36', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G
 beklenen_pass('G3 standee mesaj 35', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Your message': 'Forever and Always, My Dearest Love'})))
 beklenen_fail('G3 standee mesaj 36', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Your message': 'x' * 36})), 'G3')
 # ---- G4 harf kumesi
-beklenen_pass('G4 harf: apostrof/tire/bosluk', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': "Mary-Ann"})))
-beklenen_fail('G4 isimde emoji', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'AB\U0001F600'})), 'G4')
-beklenen_fail('G4 isimde Kiril', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'Анна'})), 'G4')
+beklenen_pass('G4 harf: apostrof/tire/bosluk', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': "Mary-Ann"})))
+beklenen_fail('G4 isimde emoji', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'AB\U0001F600'})), 'G4')
+beklenen_fail('G4 isimde Kiril', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'Анна'})), 'G4')
 beklenen_fail('G4 mesajda emoji', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': 'Love \U0001F496'})), 'G4')
 beklenen_fail('G5 mesaj en genis harflerle tasar (32 x W)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': 'W' * 32})), 'G5')
 # ---- 10 Ara bagimsiz inceleme bulgulari 7-9: anlamsiz isim, gorunmez karakter, Turkce buyuk harf
-beklenen_fail('G3 isim yalniz nokta', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': '.'})), 'G3')
-beklenen_fail('G3 isim yalniz tire', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': '-'})), 'G3')
-beklenen_fail('G3 isim yalniz rakam', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': '12'})), 'G3')
-beklenen_pass('G3 isim harf + rakam (ANN2)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'Ann2'})), lambda r: r['isim1'] == 'ANN2')
-beklenen_fail('G3 isim tire ile baslar', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': '-ANN'})), 'G3')
-beklenen_fail('G4 isimde izinsiz isaret', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'ANN#1'})), 'G4')
-beklenen_pass('G3 isim J.R. (nokta icinde)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'J.R.'})), lambda r: r['isim1'] == 'J.R.')
-beklenen_fail('G3 isim yalniz U+200B', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': '\u200b'})), 'G3')
-beklenen_pass('G3 isim icinde U+200B silinir', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'Em\u200bily'})), lambda r: r['isim1'] == 'EMILY')
+beklenen_fail('G3 isim yalniz nokta', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': '.'})), 'G3')
+beklenen_fail('G3 isim yalniz tire', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': '-'})), 'G3')
+beklenen_fail('G3 isim yalniz rakam', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': '12'})), 'G3')
+beklenen_pass('G3 isim harf + rakam (ANN2)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'Ann2'})), lambda r: r['isim1'] == 'ANN2')
+beklenen_fail('G3 isim tire ile baslar', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': '-ANN'})), 'G3')
+beklenen_fail('G4 isimde izinsiz isaret', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'ANN#1'})), 'G4')
+beklenen_pass('G3 isim J.R. (nokta icinde)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'J.R.'})), lambda r: r['isim1'] == 'J.R.')
+beklenen_fail('G3 isim yalniz U+200B', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': '\u200b'})), 'G3')
+beklenen_pass('G3 isim icinde U+200B silinir', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'Em\u200bily'})), lambda r: r['isim1'] == 'EMILY')
 beklenen_pass('G3 mesaj yalniz U+200B -> varsayilan mesaj (cokme yok)', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Your message': '\u200b'})),
               lambda r: r['varsayilan_mesaj'] is True and r['mesaj'] == S.varsayilan_mesaj('CANCER', 'LIBRA'))
 beklenen_pass('G3 mesaj yalniz U+0301 (tabansiz birlestirici) -> varsayilan mesaj', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Your message': '\u0301'})),
@@ -104,9 +112,9 @@ beklenen_pass('G3 mesaj Cafe + U+0301 (tabanli) -> NFC Caf\u00e9, dokunulmaz', l
               lambda r: r['mesaj'] == 'Caf\u00e9')
 beklenen_pass('G3 mesaj U+200B + U+FEFF + bosluk -> varsayilan', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': ' \u200b\ufeff '})), lambda r: r['varsayilan_mesaj'])
 beklenen_fail('G4 murekkepsiz metin yaz() cokmez, Kapi verir', lambda: S.yaz('\u200b', S.FONT_MESAJ, 400, 100), 'G4')
-beklenen_pass('G3 Turkce: sirin -> ŞİRİN', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'şirin'})), lambda r: r['isim1'] == 'ŞİRİN')
-beklenen_pass('G3 Turkce: Işıl -> IŞIL', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'Işıl'})), lambda r: r['isim1'] == 'IŞIL')
-beklenen_pass('G3 Turkce harf yoksa i -> I (emily -> EMILY)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'emily'})), lambda r: r['isim1'] == 'EMILY')
+beklenen_pass('G3 Turkce: sirin -> ŞİRİN', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'şirin'})), lambda r: r['isim1'] == 'ŞİRİN')
+beklenen_pass('G3 Turkce: Işıl -> IŞIL', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'Işıl'})), lambda r: r['isim1'] == 'IŞIL')
+beklenen_pass('G3 Turkce harf yoksa i -> I (emily -> EMILY)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'emily'})), lambda r: r['isim1'] == 'EMILY')
 beklenen_fail('G3 mesaj metin degil', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': 5})), 'G3')
 # ---- #123 inceleme D3: "en kucuk punto 296" genel degil; olculen gercek alt sinir kodun TAG_ALT_SINIR'i (200 punto, 372'nin 0,538'i).
 # 24 W + 11 i (35 karakter) 200 puntoda gecer; 25 W + 10 i 200 puntoda da tasar -> G5 FAIL (fail-closed). Inceleme ornegi 268.
@@ -116,18 +124,18 @@ beklenen_fail('D3 alt sinirda da tasan 25 W + 10 i -> G5', lambda: S.kapilar('ca
 beklenen_pass('D3 inceleme ornegi HAPPY ANNIVERSARY TO MY WONDERFUL W -> 268 punto', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': 'HAPPY ANNIVERSARY TO MY WONDERFUL W'})),
               lambda r: r['mesaj_punto'] == 268)
 # ---- #123 inceleme D5: ß -> SS (str.upper), sinir buyuk harf SONRASI sayilir
-beklenen_pass('D5 isim Weiß -> WEISS', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'Weiß'})), lambda r: r['isim1'] == 'WEISS')
-beklenen_pass('D5 9 harflik ß li isim buyuk harfte 10 -> gecer', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'Großmannx'})),
+beklenen_pass('D5 isim Weiß -> WEISS', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'Weiß'})), lambda r: r['isim1'] == 'WEISS')
+beklenen_pass('D5 9 harflik ß li isim buyuk harfte 10 -> gecer', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'Großmannx'})),
               lambda r: r['isim1'] == 'GROSSMANNX' and len(r['isim1']) == 10)
 beklenen_fail('D5 11 harflik ß li isim buyuk harfte 12 -> G3 FAIL (sessiz kisaltma yok)',
-              lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'Großmannxyz'})), 'G3 isim 1 12 karakter')
+              lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'Großmannxyz'})), 'G3 isim 1 12 karakter')
 beklenen_pass('D5 mesajda ß dokunulmaz (mesaj buyuk harfe cevrilmez)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': 'Liebe für immer, Straße'})),
               lambda r: r['mesaj'] == 'Liebe für immer, Straße')
 # ---- #123 inceleme D6: satir sonu sessizce bosluga cevrilmez; isim ve mesajda G4 FAIL
 for _ss, _ad in (('\n', 'LF'), ('\r\n', 'CRLF'), ('\r', 'CR'), ('\u2028', 'U+2028'), ('\x85', 'NEL'), ('\x0b', 'VT')):
     beklenen_fail(f'D6 mesajda satir sonu {_ad} -> G4', lambda _ss=_ss: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': 'Two Hearts' + _ss + 'One Home'})),
                   'G4 mesaj satir sonu')
-beklenen_fail('D6 isimde satir sonu -> G4', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'Emily\nRose'})), 'G4 isim 1 satir sonu')
+beklenen_fail('D6 isimde satir sonu -> G4', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'Emily\nRose'})), 'G4 isim 1 satir sonu')
 beklenen_fail('D6 mesaj sonunda satir sonu -> G4 (kirpilip gecmez)', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Your message': 'Two Hearts\n'})),
               'G4 mesaj satir sonu')
 beklenen_pass('D6 sekme ve cift bosluk tek bosluga iner (satir sonu degil)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': 'Two\tHearts  One'})),
@@ -141,7 +149,7 @@ beklenen_fail('G0 receipt rakam degil', lambda: S.calistir(dict(_g, receipt='TES
 beklenen_fail('G0 receipt dispatch ile ayni degil', lambda: S.calistir(dict(_g, receipt='9000000123'), _t, '9000000124'), 'G0')
 
 # ---- G5 sigma: en genis isim cifti kuculur ama kapidan gecer; olcek < 1
-r = guvenli('G5 en genis 11+11 (kapilar)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Left name': 'W' * 11, 'Right name': 'M' * 11})))
+r = guvenli('G5 en genis 11+11 (kapilar)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'W' * 11, 'Name Under Libra': 'M' * 11})))
 kaydet('G5 en genis 11+11 harf kuculur, kapidan gecer', lambda: r['isim_olcek'] < 1, lambda: f"olcek {r['isim_olcek']} buyuk harf {r['isim_buyuk_harf_mm']} mm")
 r = guvenli('G5 EMILY/JAMES (kapilar)', lambda: S.kapilar('cam', 'CANCER_LIBRA', G))
 kaydet('G5 EMILY/JAMES kuculmez', lambda: r['isim_olcek'] == 1.0 and r['mesaj_kucultme'] == 1.0)
@@ -163,7 +171,7 @@ def _js(f): return json.dumps({k: round(v, 3) for k, v in f.items()}) if f else 
 m_ok = guvenli('R1 render (bilinen PASS)', lambda: render(G))
 f_ok = guvenli('R1 bant olcumu', lambda: bant_f(m_ok, ref))
 kaydet('R1 cam render onayli D1 ile ayni (bilinen PASS)', lambda: bant_gec(f_ok), lambda: _js(f_ok))
-m_swap = guvenli('R2 render', lambda: render(dict(G, **{'Left name': 'James', 'Right name': 'Emily'})))
+m_swap = guvenli('R2 render', lambda: render(dict(G, **{'Name Under Cancer': 'James', 'Name Under Libra': 'Emily'})))
 f_sw = guvenli('R2 bant olcumu', lambda: bant_f(m_swap, ref))
 kaydet('R2 isimler yer degistirmis (bilinen FAIL)', lambda: not bant_gec(f_sw), lambda: _js(f_sw))
 m_msg = guvenli('R3 render', lambda: render(dict(G, **{'Your message': 'Two Hearts, One Home'})))

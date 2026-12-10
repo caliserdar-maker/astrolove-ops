@@ -39,7 +39,7 @@ def k(ad, kosul, ek=''):
 M = K.Motor(MOT); Yz = K.Yuzey(MOT)
 I1, I2, TAG = 'EMILY', 'JAMES', 'It Began With a Kiss in the Rain'
 G = {'urun': 'standee', 'ilan_cift': 'CANCER_LIBRA', 'receipt': '9000000123',
-     'alanlar': {'Left name': 'Emily', 'Right name': 'James', 'Your message': TAG}}
+     'alanlar': {'Name Under Cancer': 'Emily', 'Name Under Libra': 'James', 'Your message': TAG}}
 
 
 def siparis(girdi, receipt, uret_sar=None):
@@ -183,7 +183,7 @@ k('FAIL duz renk: oge Q3 ve havuz Q3 ayri ayri dusmeli', not kb_['Q3_isim1'] and
 
 # ---- Q4 uctan uca (#115 inceleme 2. tur M8 + madde 3): kisa isimler uret -> PNG -> dosya_kalitesi
 def _kisa(i1, i2):
-    r_ = S.kapilar('standee', 'CANCER_LIBRA', {'Left name': i1, 'Right name': i2, 'Your message': TAG})
+    r_ = S.kapilar('standee', 'CANCER_LIBRA', dict(zip(S.kutu_etiketleri('CANCER', 'LIBRA'), (i1, i2, TAG))))
     im_, _ = K.uret(M, Yz, KAT, V, r_['isim1'], r_['isim2'], r_['mesaj']); y_ = os.path.join(T, f'kisa_{i1}_{i2}.png'); im_.save(y_, dpi=(K.DPI, K.DPI))
     al_ = K.oge_alfalari(M, r_['isim1'], r_['isim2'], r_['mesaj'])
     return y_, al_, K.dosya_kalitesi(y_, M, KAT, r_['isim1'], r_['isim2'], r_['mesaj'], de00, AL=al_), r_
@@ -206,17 +206,17 @@ rc, r, out, ls = siparis(dict(G, receipt='TEST'), 'TEST')
 k('FAIL receipt rakam degil -> G0', rc == 2 and r['neden'].startswith('G0'))
 rc, r, out, ls = siparis(dict(G, urun='cam'), '9000000123')
 k('FAIL urun cam iken standee yolu -> G0', rc == 2 and r['neden'].startswith('G0'))
-rc, r, out, ls = siparis(dict(G, ilan_cift='LEO_VIRGO', alanlar={'Left name': 'A1', 'Right name': 'B1'}), '9000000123')
+rc, r, out, ls = siparis(dict(G, ilan_cift='LEO_VIRGO', alanlar={'Name Under Leo': 'A1', 'Name Under Virgo': 'B1', 'Your message': 'x'}), '9000000123')
 k('FAIL katman klasoru ciftle ayni degil -> G1', rc == 2 and r['neden'].startswith('G1'))
 rc, r, out, ls = siparis(dict(G, alanlar=None), '9000000123')
 k('FAIL alanlar bozuk -> G0, cokme yok', rc == 2 and r['durum'] == 'FAIL')
 
 # ---- bulgu 7-9 siparis yolunda
-rc, r, out, ls = siparis(dict(G, alanlar=dict(G['alanlar'], **{'Left name': '.'})), '9000000123')
+rc, r, out, ls = siparis(dict(G, alanlar=dict(G['alanlar'], **{'Name Under Cancer': '.'})), '9000000123')
 k('FAIL isim "." -> G3, dosya yok', rc == 2 and r['neden'].startswith('G3') and not any(x.endswith('.png') for x in ls))
 rc, r, out, ls = siparis(dict(G, alanlar=dict(G['alanlar'], **{'Your message': '​'})), '9000000123')
 k('PASS mesaj yalniz U+200B -> varsayilan mesaj, cokme yok, rapor var', rc == 0 and r['varsayilan_mesaj'] is True and 'STD_9000000123.png' in ls)
-rc, r, out, ls = siparis(dict(G, alanlar=dict(G['alanlar'], **{'Left name': 'şirin'})), '9000000123')
+rc, r, out, ls = siparis(dict(G, alanlar=dict(G['alanlar'], **{'Name Under Cancer': 'şirin'})), '9000000123')
 k('PASS Turkce isim -> ŞİRİN, dosya yazilir', rc == 0 and r['isim1'] == 'ŞİRİN')
 
 # ---- bulgu 8: beklenmeyen hata CLI'da kapi_rapor yazar (alt surec; ag yine kapali: sitecustomize yok, alt surec ag kullanmaz)
@@ -234,7 +234,7 @@ p = subprocess.run([sys.executable, os.path.join(HERE, 'standee_kisisel.py'), '-
 k('FAIL CLI --girdi var --receipt yok -> arguman hatasi', p.returncode == 2 and '--receipt' in p.stderr)
 
 # ---- maske_satirlari.py (Actions): yalniz ::add-mask:: satirlari, Turkce buyuk harf dahil; bozuk JSON'da cikti yok
-mj = os.path.join(T, 'm.json'); json.dump(dict(G, alanlar={'Left name': 'şirin', 'Right name': 'Mary  Ann', 'Your message': 'Seni Seviyorum'}),
+mj = os.path.join(T, 'm.json'); json.dump(dict(G, alanlar={'Name Under Cancer': 'şirin', 'Name Under Libra': 'Mary  Ann', 'Your message': 'Seni Seviyorum'}),
                                           open(mj, 'w', encoding='utf-8'), ensure_ascii=False)
 p = subprocess.run([sys.executable, os.path.join(HERE, 'maske_satirlari.py'), mj], capture_output=True, text=True, encoding='utf-8', env=ENV)
 sat = p.stdout.splitlines()

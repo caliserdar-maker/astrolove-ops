@@ -15,8 +15,8 @@ ORN = [('CANCER_LIBRA', 'Emily', 'James', 'It Began With a Kiss in the Rain'),
        ('AQUARIUS_AQUARIUS', 'Zoe', 'Elijah', 'i'),
        ('SAGITTARIUS_SCORPIO', 'Élodie', 'Bjørn', 'Toujours à toi, mon amour'),
        ('CANCER_LEO', 'IIIIIIIIIII', 'X', 'Always & Forever')]
-alan = lambda c, i1, i2, m: (dict(zip(('Left name', 'Right name'), (i1, i2) if c.split('_')[0] <= c.split('_')[1] else (i2, i1)))
-                             | {'Your message': m})   # poster kutulari (Serdar 10 Ara): sol = alfabetik ilk burcun ismi
+alan = lambda c, i1, i2, m: dict(zip(S.kutu_etiketleri(*sorted(c.split('_'))),
+                                     ((i1, i2) if c.split('_')[0] <= c.split('_')[1] else (i2, i1)) + (m,)))   # sol = alfabetik ilk burcun ismi
 M = K.Motor(MOT); Yz = K.Yuzey(MOT); os.makedirs(OUT, exist_ok=True)
 for n, (c, i1, i2, m) in enumerate(ORN, 1):
     t = time.time(); r = S.kapilar('standee', c, alan(c, i1, i2, m))

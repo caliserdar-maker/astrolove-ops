@@ -35,7 +35,7 @@ def main():
     V = os.path.join(KOK, 'standee_varlik'); T = tempfile.mkdtemp(); KAT = os.path.join(T, 'CANCER_LIBRA'); shutil.copytree(V, KAT)
     M = K.Motor(mot); Yz = K.Yuzey(mot)
     i1, i2 = a.isim.split(',')
-    r = S.kapilar('standee', 'CANCER_LIBRA', {'Left name': i1, 'Right name': i2, 'Your message': 'It Began With a Kiss in the Rain'})
+    r = S.kapilar('standee', 'CANCER_LIBRA', dict(zip(S.kutu_etiketleri('CANCER', 'LIBRA'), (i1, i2, 'It Began With a Kiss in the Rain'))))
     gercek = K.yerlesim; sat = []
     for eksen in ('y', 'x'):
         for d in (int(x) for x in a.kayma.split(',')):
