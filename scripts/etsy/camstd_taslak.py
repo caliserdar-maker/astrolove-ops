@@ -247,6 +247,11 @@ def metin_kontrol(ilan):
         h.append("talimat sol/sag burclari ciftle uyusmuyor (sol = cift anahtarindaki ilk burc)")
     if re.search(r"\boptional\b", tal, re.I):
         h.append("talimat mesaji istege bagli diyor (mesaj kutusu zorunlu)")
+    # #123 2. tur YUKSEK-1: aciklama da mesaji zorunlu der; eski tek kutu ifadesi ("personalization box", tekil) FAIL (kutu artik 3)
+    if re.search(r"\boptional\b", d, re.I):
+        h.append("aciklama mesaji istege bagli diyor (mesaj kutusu zorunlu)")
+    if re.search(r"\bpersonali[sz]ation\s+box\b", d, re.I):
+        h.append("aciklama tek kisisellestirme kutusu diyor (kutu artik 3)")
     if [q["question_text"] for q in Q] != list(kutu_etiketleri(ilan["cift"])):
         h.append(f"kutu etiketi siparis hattinda tanimsiz: {[q['question_text'] for q in Q]} (beklenen {list(kutu_etiketleri(ilan['cift']))})")
     if [q.get("required") for q in Q] != [True, True, True]:

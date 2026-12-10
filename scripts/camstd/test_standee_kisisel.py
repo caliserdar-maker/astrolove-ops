@@ -215,7 +215,7 @@ k('FAIL alanlar bozuk -> G0, cokme yok', rc == 2 and r['durum'] == 'FAIL')
 rc, r, out, ls = siparis(dict(G, alanlar=dict(G['alanlar'], **{'Name Under Cancer': '.'})), '9000000123')
 k('FAIL isim "." -> G3, dosya yok', rc == 2 and r['neden'].startswith('G3') and not any(x.endswith('.png') for x in ls))
 rc, r, out, ls = siparis(dict(G, alanlar=dict(G['alanlar'], **{'Your message': '​'})), '9000000123')
-k('PASS mesaj yalniz U+200B -> varsayilan mesaj, cokme yok, rapor var', rc == 0 and r['varsayilan_mesaj'] is True and 'STD_9000000123.png' in ls)
+k('FAIL mesaj yalniz U+200B -> G2 mesaj bos, dosya yok, cokme yok (#123 2. tur ORTA-1)', rc == 2 and r['neden'].startswith('G2 mesaj bos') and not any(x.endswith('.png') for x in ls))
 rc, r, out, ls = siparis(dict(G, alanlar=dict(G['alanlar'], **{'Name Under Cancer': 'şirin'})), '9000000123')
 k('PASS Turkce isim -> ŞİRİN, dosya yazilir', rc == 0 and r['isim1'] == 'ŞİRİN')
 

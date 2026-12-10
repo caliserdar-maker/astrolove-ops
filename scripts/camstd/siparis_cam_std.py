@@ -193,9 +193,9 @@ def kapilar(urun, ilan_cift, alanlar):
     mesaj = gorunmez_sil(re.sub(r'\s+', ' ', unicodedata.normalize('NFC', mesaj))).strip()
     while mesaj and unicodedata.category(mesaj[0]).startswith('M'):   # basta tabansiz birlestirici isaret (U+0301 tek basina) cizilmez
         mesaj = mesaj[1:].strip()
-    varsayilan = False
+    varsayilan = False   # #123 2. tur ORTA-1: mesaj zorunlu; temizlik sonrasi bos mesaj varsayilan tagline'a DUSMEZ, FAIL (elle bakim)
     if not mesaj:
-        mesaj = varsayilan_mesaj(b1, b2); varsayilan = True
+        raise Kapi('G2 mesaj bos (gorunmez / isaret karakterleri silinince bos kaldi; mesaj kutusu zorunlu)')
     if len(mesaj) > s['mesaj']: raise Kapi(f'G3 mesaj {len(mesaj)} karakter > {s["mesaj"]}')
     e = eksik_harf(mesaj, FONT_MESAJ)
     if e: raise Kapi(f'G4 mesaj yazi tipinde olmayan karakter: {e}')

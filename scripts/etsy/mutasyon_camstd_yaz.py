@@ -134,6 +134,11 @@ M = [
      '{"question_text": "Your message", "instruction": MESSAGE_INSTRUCTION, "question_type": "text", "required": True,',
      '{"question_text": "Your message", "instruction": MESSAGE_INSTRUCTION, "question_type": "text", "required": False,', T_TAS),
     # --- siparis kalibi
+    ("KT21 aciklamada optional kontrolu kaldir (2. tur YUKSEK-1)", TAS, r'if re.search(r"\boptional\b", d, re.I):', 'if False:', T_TAS),
+    ("KT22 aciklamada tekil kutu kontrolu kaldir (2. tur YUKSEK-1)", TAS, r'if re.search(r"\bpersonali[sz]ation\s+box\b", d, re.I):', 'if False:', T_TAS),
+    ("KS16 temizlik sonrasi bos mesaj varsayilana duser (2. tur ORTA-1)", SIP,
+     "        raise Kapi('G2 mesaj bos (gorunmez / isaret karakterleri silinince bos kaldi; mesaj kutusu zorunlu)')\n",
+     "        mesaj = varsayilan_mesaj(b1, b2); varsayilan = True\n", T_SIP),
     ("KS1 cam mesaj siniri 32", SIP, "SINIR = {'cam': dict(isim=11, mesaj=35),", "SINIR = {'cam': dict(isim=11, mesaj=32),", T_SIP),
     ("KS2 sol/sag isim ters", SIP, "return b_a, b_b, etiket['sol'], etiket['sag'], etiket['mesaj']",
      "return b_a, b_b, etiket['sag'], etiket['sol'], etiket['mesaj']", T_SIP),

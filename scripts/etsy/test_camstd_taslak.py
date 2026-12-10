@@ -443,6 +443,15 @@ def main():
                                                                 "each, printed in capitals) and a message (up to 35 characters). Latin script only, accents OK."), "sol/sag")
         fail("A22b FAIL talimat mesaji istege bagli diyor (mesaj zorunlu)",
              dict(pil, talimat=pil["talimat"].replace("and a message (up to", "and an optional message (up to")), "istege bagli")
+        # #123 2. tur YUKSEK-1: aciklama da mesaji zorunlu der; eski tek kutu cumlesi FAIL (v4 aciklamasinin adim 1'i birebir)
+        fail("A22c FAIL aciklamada eski adim 1 (optional message + tekil personalization box)",
+             dict(pil, aciklama=pil["aciklama"] + "\n1. Type the two names and an optional message in the personalization box."), "istege bagli")
+        fail("A22d FAIL aciklamada yalniz 'optional'", dict(pil, aciklama=pil["aciklama"] + " Message is Optional."), "istege bagli")
+        fail("A22e FAIL aciklamada tekil 'personalisation box'",
+             dict(pil, aciklama=pil["aciklama"] + " Type the names in the personalisation  box."), "tek kisisellestirme kutusu")
+        k("A22f PASS aciklamada v5 adim 1 (uc zorunlu kutu)", not C.metin_kontrol(dict(pil, aciklama=pil["aciklama"] + "\n1. Fill in all three required boxes: "
+                                                                                   'a name in each "Name Under" box (one per zodiac sign; Left and Right if both signs are the same) '
+                                                                                   'and your message in "Your message".')), "")
         fail("A23 FAIL talimat isim siniri 12", dict(pil, talimat=pil["talimat"].replace("up to 11 letters each", "up to 12 letters each")), "isim siniri")
         fail("A24 FAIL talimatta mesaj siniri yok (isim siniri mesaj sanilmaz)",
              dict(pil, talimat=pil["talimat"].replace("a message (up to 35 characters, including spaces)", "a message")), "mesaj siniri")

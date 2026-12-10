@@ -102,15 +102,18 @@ beklenen_fail('G4 isimde izinsiz isaret', lambda: S.kapilar('cam', 'CANCER_LIBRA
 beklenen_pass('G3 isim J.R. (nokta icinde)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'J.R.'})), lambda r: r['isim1'] == 'J.R.')
 beklenen_fail('G3 isim yalniz U+200B', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': '\u200b'})), 'G3')
 beklenen_pass('G3 isim icinde U+200B silinir', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'Em\u200bily'})), lambda r: r['isim1'] == 'EMILY')
-beklenen_pass('G3 mesaj yalniz U+200B -> varsayilan mesaj (cokme yok)', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Your message': '\u200b'})),
-              lambda r: r['varsayilan_mesaj'] is True and r['mesaj'] == S.varsayilan_mesaj('CANCER', 'LIBRA'))
-beklenen_pass('G3 mesaj yalniz U+0301 (tabansiz birlestirici) -> varsayilan mesaj', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Your message': '\u0301'})),
-              lambda r: r['varsayilan_mesaj'] is True and r['mesaj'] == S.varsayilan_mesaj('CANCER', 'LIBRA'))
+# #123 2. tur ORTA-1: mesaj zorunlu; temizlik sonrasi bos kalan mesaj varsayilan tagline'a dusmez, G2 FAIL
+beklenen_fail('G2 mesaj yalniz U+200B -> bos, FAIL (varsayilan yok)', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Your message': '\u200b'})), 'G2 mesaj bos')
+beklenen_fail('G2 mesaj yalniz U+0301 (tabansiz birlestirici) -> bos, FAIL', lambda: S.kapilar('standee', 'CANCER_LIBRA', dict(G, **{'Your message': '\u0301'})), 'G2 mesaj bos')
+beklenen_fail('G2 mesaj yalniz U+FEFF -> bos, FAIL', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': '\ufeff'})), 'G2 mesaj bos')
+beklenen_fail('G2 mesaj yalniz U+200D -> bos, FAIL', lambda: S.kapilar('cam', 'LEO_LEO', {'Name Under Leo (Left)': 'Ava', 'Name Under Leo (Right)': 'Noah', 'Your message': '\u200d'}), 'G2 mesaj bos')
 beklenen_pass('G3 mesaj basinda U+0301 U+0308 -> isaretler atilir, metin kalir', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': '\u0301\u0308 Hi'})),
               lambda r: r['mesaj'] == 'Hi' and r['varsayilan_mesaj'] is False)
 beklenen_pass('G3 mesaj Cafe + U+0301 (tabanli) -> NFC Caf\u00e9, dokunulmaz', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': 'Cafe\u0301'})),
               lambda r: r['mesaj'] == 'Caf\u00e9')
-beklenen_pass('G3 mesaj U+200B + U+FEFF + bosluk -> varsayilan', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': ' \u200b\ufeff '})), lambda r: r['varsayilan_mesaj'])
+beklenen_fail('G2 mesaj U+200B + U+FEFF + bosluk -> bos, FAIL', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': ' \u200b\ufeff '})), 'G2 mesaj bos')
+beklenen_pass('G3 mesaj icinde U+200B silinir, metin kalir (varsayilan degil)', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Your message': 'H\u200bi'})),
+              lambda r: r['mesaj'] == 'Hi' and r['varsayilan_mesaj'] is False)
 beklenen_fail('G4 murekkepsiz metin yaz() cokmez, Kapi verir', lambda: S.yaz('\u200b', S.FONT_MESAJ, 400, 100), 'G4')
 beklenen_pass('G3 Turkce: sirin -> ŞİRİN', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'şirin'})), lambda r: r['isim1'] == 'ŞİRİN')
 beklenen_pass('G3 Turkce: Işıl -> IŞIL', lambda: S.kapilar('cam', 'CANCER_LIBRA', dict(G, **{'Name Under Cancer': 'Işıl'})), lambda r: r['isim1'] == 'IŞIL')
