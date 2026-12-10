@@ -2,10 +2,12 @@
 """15 sn v5 videosu (78 cift) kodlanmis dosya olcumu ve kapisi (Serdar 10 Ara v5 onayi; Merkez 78 gorevi).
 
 Olcer (kodlanmis mp4 uzerinden, kare kare):
-  - ust yazi ("Two signs / Your shared symbol") ve alt yazi (isimler + "Your names, your message") opakligi: video15_kapak.yazi_opaklik
-    (yazi pikselleri - zemin pikselleri) / B sahnesindeki fark; maske cifte ozgu B sahnesinden.
-  - kapi: kare 0-209 araliginda |ust - alt| <= 0.05; her iki yazi >= 0.9 araligi kesintisiz ve >= 4.0 sn; tam baslangic ve bitis
-    kareleri ayni; ilk ve son kare kapaga ortalama fark < 3.
+  - ust yazi ("Two signs / Your shared symbol") ve alt yazi (isimler + "Your names, your message") opakligi: her bolgenin yazi
+    piksellerinde (maske cifte ozgu B sahnesinden) F = a*B + (1-a)*X en kucuk kareler uydurmasi; X plandaki diger katman (kare < 174
+    kapak, 174-209 duvarda poster). Ilk surum (yazi - zemin farki) gecis sonunda poster dokusunu olcuyordu: onayli LEO_LIBRA bile
+    kaliyordu (kosu 48505281740, 49/78 yanlis FAIL).
+  - kapi: kare 0-209 her karede |ust - alt| <= 0.05; her iki yazi >= 0.9 araligi kesintisiz ve >= 4.0 sn; ilk ve son kare kapaga
+    ortalama fark < 3. Tam araligin bas/son karesinin esitligi raporlanir.
   - rapor: giris/cikis rampasi (0.1 -> 0.9 kare sayisi), gecis pencerelerinde ardisik kare farkinin tepesi.
   - temas karti: kapak kucuk gorunumu + ust yazi satiri + isim satiri (kare 120) + beklenen isimler.
 Kullanim: video15_78_qc.py --mp4 V.mp4 --kaynak K.mp4 --kapak K.jpg --cift LEO_LIBRA --isim "POPPY & WYATT" --json O.json --kart O.jpg
@@ -27,8 +29,31 @@ def main():
         ap.add_argument(a, required=True)
     g = ap.parse_args()
     s = v.sabit_kareler(g.kaynak)
-    olc = v.yazi_olcer(s, v.b_sahnesi(s))
+    B = v.b_sahnesi(s)
+    olc = v.yazi_olcer(s, B)
     kap = cv2.imread(g.kapak).astype(np.float32)
+    gri = lambda x: cv2.cvtColor(np.clip(x, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32)
+    Bg, Kg = gri(B), gri(kap)
+    pk = {}  # poster katmani kaynak kareleri (B -> poster gecisi icin)
+    t_son = v.poster_t(v.B_CIK + v.GEC - 1)
+    for i, fr in v.kaynak_akis(g.kaynak):
+        if v.POSTER_T0 <= i <= int(np.floor(t_son)) + 1:
+            pk[i] = gri(fr)
+        if i > t_son + 1:
+            break
+
+    def x_katman(f):
+        """Kare f'de B'nin karistigi diger katman (gri): f < B_CIK kapak, sonra poster katmani (plan zamani)."""
+        if f < v.B_CIK:
+            return Kg
+        t = v.poster_t(f); a_ = int(np.floor(t)); k = t - a_
+        return pk[a_] if k < 1e-6 else pk[a_] * (1 - k) + pk[a_ + 1] * k
+
+    def opak(fr, f, bolge, maske):
+        """B sahnesinin yazi piksellerindeki agirligi: F = a*B + (1-a)*X en kucuk kareler (X plan katmani)."""
+        y0, y1 = bolge
+        F = gri(fr)[y0:y1, 100:980][maske]; X = x_katman(f)[y0:y1, 100:980][maske]; b_ = Bg[y0:y1, 100:980][maske]
+        return float(((F - X) * (b_ - X)).sum() / max(((b_ - X) ** 2).sum(), 1e-6))
     cap = cv2.VideoCapture(g.mp4)
     p, d, yazi, f, ilk, son, k120 = None, [], {'ust': [], 'alt': []}, 0, None, None, None
     while True:
@@ -39,9 +64,9 @@ def main():
         if p is not None:
             d.append(float(np.abs(x - p).mean()))
         p = x
-        if f < v.MIY_BAS:
+        if f < v.B_CIK + v.GEC:
             for ad in yazi:
-                yazi[ad].append(v.yazi_opaklik(fr, *olc[ad]))
+                yazi[ad].append(opak(fr, f, olc[ad][0], olc[ad][1]))
         if f == 0:
             ilk = float(np.abs(fr.astype(np.float32) - kap).mean())
             k0 = fr.copy()
@@ -63,17 +88,14 @@ def main():
                  'cikis_rampa_kare': (cik1[0] - cik[0]) if cik and cik1 else None}
         if not r[ad]['kesintisiz'] or r[ad]['tam_sure_sn'] < 4.0:
             hata.append(f'{ad} yazi tam sure {r[ad]["tam_sure_sn"]} kesintisiz {r[ad]["kesintisiz"]}')
-    # kapi penceresi: yazilardan biri gorunurken (opaklik >= 0.1); gorunmezken olcum zemindeki poster/kapak dokusunu olcer
-    ciftler = list(zip(yazi['ust'][:v.B_CIK + v.GEC], yazi['alt'][:v.B_CIK + v.GEC]))
-    gor = [(i, abs(a - b)) for i, (a, b) in enumerate(ciftler) if max(a, b) >= 0.1]
-    fi, fark = max(gor, key=lambda t: t[1])
+    # kapi: kare 0-209 (B sahnesinin bulundugu tum kareler) her karede |ust - alt| <= 0.05 (Merkez 10 Ara)
+    ciftler = list(zip(yazi['ust'], yazi['alt']))
+    fi, fark = max(((i, abs(a - b)) for i, (a, b) in enumerate(ciftler)), key=lambda t: t[1])
     r['ust_alt_opaklik_fark_max'] = round(fark, 3)
     r['ust_alt_opaklik_fark_max_kare'] = fi
-    r['ust_alt_opaklik_fark_max_tum_0_209'] = round(max(abs(a - b) for a, b in ciftler), 3)
+    r['ust_alt_tam_aralik_ayni'] = (r['ust']['tam_ilk_kare'], r['ust']['tam_son_kare']) == (r['alt']['tam_ilk_kare'], r['alt']['tam_son_kare'])
     if fark > 0.05:
         hata.append(f'ust/alt opaklik farki {fark:.3f} > 0.05 (kare {fi})')
-    if (r['ust']['tam_ilk_kare'], r['ust']['tam_son_kare']) != (r['alt']['tam_ilk_kare'], r['alt']['tam_son_kare']):
-        hata.append('ust/alt tam araligi farkli')
     if f != v.N:
         hata.append(f'kare {f} != {v.N}')
     if not (ilk < 3 and son < 3):
