@@ -209,8 +209,8 @@ jobs:
           CI_PARCA_DOSYA: ${{ runner.temp }}/parca-kayit-${{ matrix.parca }}.json
         run: |
           set -euo pipefail
-          for t in scripts/galeri_yeni_altin/test_galeri_api.py scripts/galeri_yeni_altin/test_galeri_api_akis.py; do
-            [ "$t" = "scripts/galeri_yeni_altin/test_galeri_api_akis.py" ] && [ "${{ matrix.parca }}" != "0" ] && continue   # akis testi yalniz parca 0
+          for t in scripts/galeri_yeni_altin/test_galeri_api.py scripts/galeri_yeni_altin/test_galeri_api_akis.py scripts/galeri_yeni_altin/test_galeri_api9.py; do
+            [ "$t" != "scripts/galeri_yeni_altin/test_galeri_api.py" ] && [ "${{ matrix.parca }}" != "0" ] && continue   # akis ve duzen 9 testi yalniz parca 0
             echo "== $t"; python3 "$t" > _t.log 2>&1 || { grep -E '^FAIL' _t.log | head -40; tail -20 _t.log; exit 1; }; tail -1 _t.log
           done
       - uses: actions/upload-artifact@v4

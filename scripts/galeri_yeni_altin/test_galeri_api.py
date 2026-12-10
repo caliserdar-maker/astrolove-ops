@@ -1338,7 +1338,7 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("url yenileme", [("        return next((x.get(\"url_fullxfull\") for x in G.galeri(api, lid) if x.get(\"listing_image_id\") == iid), None)",
                        "        return ilk")]),
     ("sira rank 1..11 sarti", [("        if not rank_tamam(g) or ids(g) != hid:\n            s.append(f\"sira", "        if ids(g) != hid:\n            s.append(f\"sira")]),
-    ("kapaga rank yazimi yalniz gerekirse", [("        if g and g[0].get(\"rank\") != 1:", "        if True:")]),
+    ("kapaga rank yazimi yalniz gerekirse", [("        if g and (g[0].get(\"rank\") != 1 or Y.alt_norm(g[0].get(\"alt_text\")) != halt[0]):", "        if True:")]),
     ("eski durum baglari (yedek + rank)", [("if b_imza(c[\"baglar\"]) != b_imza(yedek.get(\"baglar\")):\n        s.append", "if False:\n        s.append"),
                                           ("        if n not in RENK_RANK or x.get(\"image_id\") != rid.get(RENK_RANK[n]):", "        if False:")]),
     ("son dogrulama state", [("        if c[\"state\"] != \"active\":\n            s.append(f\"son okuma state", "        if False:\n            s.append(f\"son okuma state")]),

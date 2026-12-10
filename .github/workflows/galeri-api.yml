@@ -15,6 +15,10 @@ name: galeri-api
 # gdrive:OFIS/GALERI_YENI_ALTIN/API/<run_id>[_d<deneme>]/. Sabit kayitlar (kilitten sonra okunur, always adiminda yazilir):
 # API/BITTI/<ilan>.json (PASS; sonraki kosularda yalniz birebir kimlik esitliginde ZATEN) ve API/YARIM/<ilan>.json (kesinti;
 # varsa ilan HATA, elle bakilip silinir). Etsy kilidi (CLAUDE.md): token indirmeden ve ilk Etsy isteginden hemen ONCE.
+# DUZEN 9 (galeri duzeltme, Merkez 11 Ara karar 5): duzen=9 -> bugunku 9'lu galeri; kaynak data/galeri_duzeltme/galeri9_kaynak.csv
+# (kartlar gdrive:OFIS/GALERI_DUZELTME_<tarih>/kart/<C>_<Wxx>.jpg), alt metin hedefi data/galeri_duzeltme/alt_hedef9.csv
+# (rank 1..9, plan_damga kapsar), cikti + BITTI / YARIM ayri klasorde gdrive:OFIS/GALERI_DUZELTME_20261211/API (11'li asamanin BITTI
+# kayitlari bu isi etkilemez). yedek_damga 10 Ara okumasi 20261210_205601 verilir.
 
 permissions:
   actions: read
@@ -32,10 +36,12 @@ on:
       yedek_damga: {description: "beklenen eski durum: TEMP/POSTER_GALERI_V11_YEDEK/<damga>", required: false, default: "20261129_070727"}
       pilot_kosu: {description: "birden fazla ilanli yazim: tek ilanlik PASS pilot yazim kosusunun run_id'si", required: false, default: ""}
       pilot_onay: {description: "Serdar PILOT onayi: canli sayfaya bakildiktan sonra pilot_kosu ile ayni deger", required: false, default: ""}
+      duzen: {description: "galeri duzeni: 11 (yeni altin, varsayilan) | 9 (galeri duzeltme 11 Ara)", required: false, default: "11"}
 
 env:
   T: "gdrive:ASTROLOVE/TEMP"
-  O: "gdrive:OFIS/GALERI_YENI_ALTIN/API"
+  O: ${{ inputs.duzen == '9' && 'gdrive:OFIS/GALERI_DUZELTME_20261211/API' || 'gdrive:OFIS/GALERI_YENI_ALTIN/API' }}
+  KAYNAK: ${{ inputs.duzen == '9' && 'data/galeri_duzeltme/galeri9_kaynak.csv' || 'data/galeri_yeni_altin/galeri_api_kaynak.csv' }}
   # cikti klasoru: run_id (yeniden deneme: run_id_d<deneme>; onceki denemenin kaydi ezilmez)
   K: ${{ github.run_id }}${{ github.run_attempt != '1' && format('_d{0}', github.run_attempt) || '' }}
 
@@ -55,8 +61,11 @@ jobs:
           YD: ${{ inputs.yedek_damga }}
           PK: ${{ inputs.pilot_kosu }}
           PO: ${{ inputs.pilot_onay }}
+          DZ: ${{ inputs.duzen }}
         run: |
           set -euo pipefail
+          [[ "$DZ" =~ ^(9|11)$ ]] || { echo "::error::duzen 9 ya da 11"; exit 1; }
+          if [ "$DZ" = 9 ]; then [ "$YD" != 20261129_070727 ] || { echo "::error::duzen 9: yedek_damga 10 Ara okumasi (20261210_205601)"; exit 1; }; fi
           [[ "$IL" =~ ^[0-9]{6,12}(,[0-9]{6,12})*$ ]] || { echo "::error::ilanlar (virgullu listing_id)"; exit 1; }
           [[ "$TK" =~ ^([0-9]{6,12})?$ && "$YD" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::girdi (tek_ilan / yedek_damga)"; exit 1; }
           [[ "$KURU" =~ ^(true|false)$ && "$AI" =~ ^[0-9]{1,2}$ ]] || { echo "::error::girdi (kuru / azami_ilan)"; exit 1; }
@@ -100,7 +109,7 @@ jobs:
           python3 - <<'PY'
           import csv, os
           il = set(os.environ["IL"].split(","))
-          R = [r for r in csv.DictReader(open("data/galeri_yeni_altin/galeri_api_kaynak.csv")) if r["ilan_no"] in il]
+          R = [r for r in csv.DictReader(open(os.environ["KAYNAK"])) if r["ilan_no"] in il]
           bulunan = {r["ilan_no"] for r in R}
           if bulunan != il:
               raise SystemExit(f"kaynakta olmayan ilan: {sorted(il - bulunan)}")
@@ -109,7 +118,7 @@ jobs:
           print(f"kapsam: {len(bulunan)} ilan, {len(R)} kart dosyasi")
           PY
           rclone copy gdrive: _in/dosya --files-from _work/dosya.txt --transfers 8 -q
-          N=$(find _in/dosya -name '*_YENI_TUM_ALTIN.jpg' | wc -l)
+          N=$(find _in/dosya -type f -name '*.jpg' | wc -l)
           [ "$N" = "$(wc -l < _work/dosya.txt)" ] || { echo "::error::indirilen kart $N != liste $(wc -l < _work/dosya.txt)"; exit 1; }
           echo "indirilen yeni kart: $N"
       - name: Etsy kilidi (sira bekle, iptal yok)
@@ -126,6 +135,7 @@ jobs:
           YD: ${{ inputs.yedek_damga }}
           TK: ${{ inputs.tek_ilan }}
           PK: ${{ inputs.pilot_kosu }}
+          DZ_EK: ${{ inputs.duzen == '9' && ' duzen9' || '' }}
         run: |
           set -euo pipefail
           umask 077
@@ -135,12 +145,12 @@ jobs:
           mkdir -p _in/durum/BITTI _in/durum/YARIM   # bos Drive klasoru kopyasi hedef klasor olusturmaz
           for D in BITTI YARIM; do rclone mkdir "$O/$D"; rclone copy "$O/$D" "_in/durum/$D" -q; done
           echo "durum: BITTI $(find _in/durum/BITTI -name '*.json' | wc -l), YARIM $(find _in/durum/YARIM -name '*.json' | wc -l)"
-          echo "$IL $YD" > _out/GIRDI.txt
+          echo "$IL $YD${DZ_EK}" > _out/GIRDI.txt
           if [ "$KURU" = false ]; then
             rclone copyto "$O/${PD%%_*}/PLAN_GALERI_API.json" _work/PLAN_GALERI_API.json || { echo "::error::PLAN_GALERI_API.json yok (API/${PD%%_*})"; exit 1; }
             K1=$(rclone cat "$O/${PD%%_*}/GIRDI.txt" 2>/dev/null || true)
             [ -n "$K1" ] || { echo "::error::kuru kosunun GIRDI.txt dosyasi yok; yazim yok"; exit 1; }
-            [ "$K1" = "$IL $YD" ] || { echo "::error::kuru plan girdileri ($K1) bu kosuyla ($IL $YD) ayni degil; yazim yok"; exit 1; }
+            [ "$K1" = "$IL $YD${DZ_EK}" ] || { echo "::error::kuru plan girdileri ($K1) bu kosuyla ($IL $YD${DZ_EK}) ayni degil; yazim yok"; exit 1; }
             if [ -n "$PK" ]; then
               rclone copyto "$O/$PK/RAPOR.json" _work/PILOT_RAPOR.json || { echo "::error::pilot RAPOR.json yok (API/$PK)"; exit 1; }
             fi
@@ -158,9 +168,11 @@ jobs:
           TK: ${{ inputs.tek_ilan }}
           AI: ${{ inputs.azami_ilan }}
           PO: ${{ inputs.pilot_onay }}
+          DZ: ${{ inputs.duzen }}
         run: |
           set +e -o pipefail
-          args=(--yedek-dir _in/yedek --dosya-dir _in/dosya --ilanlar "$IL" --out _out --durum-dir _in/durum --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60)
+          args=(--kaynak "$KAYNAK" --yedek-dir _in/yedek --dosya-dir _in/dosya --ilanlar "$IL" --out _out --durum-dir _in/durum --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60)
+          [ "$DZ" = 9 ] && args+=(--duzen 9 --alt-hedef data/galeri_duzeltme/alt_hedef9.csv)
           [ -n "$TK" ] && args+=(--tek "$TK")
           [ -f _work/PILOT_RAPOR.json ] && args+=(--pilot-rapor _work/PILOT_RAPOR.json --pilot-onay "$PO")
           if [ "$KURU" = true ]; then args+=(--kuru)
@@ -183,7 +195,7 @@ jobs:
           [ -f _work/kosu.log ] && python3 scripts/guvenlik/log_suz.py < _work/kosu.log > "_out/kosu_$(date -u +%Y%m%d_%H%M).txt"
           if ls _out/* >/dev/null 2>&1; then
             python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir; Drive'a yazilmadi"; exit 1; }
-            rclone copy _out "$O/$K" -q && echo "Cikti: OFIS/GALERI_YENI_ALTIN/API/$K" | tee -a "$GITHUB_STEP_SUMMARY" || OUT_RC=1
+            rclone copy _out "$O/$K" -q && echo "Cikti: ${O#gdrive:}/$K" | tee -a "$GITHUB_STEP_SUMMARY" || OUT_RC=1
             for D in BITTI YARIM; do   # sabit kayitlar: sonraki kosular okur (BITTI -> ZATEN, YARIM -> HATA, elle silinir)
               if [ -d "_out/$D" ]; then rclone copy "_out/$D" "$O/$D" -q && echo "$D: $(ls "_out/$D" | wc -l) kayit -> API/$D" || OUT_RC=1; fi
             done
