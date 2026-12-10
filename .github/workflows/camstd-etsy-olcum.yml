@@ -1,0 +1,70 @@
+name: camstd-etsy-olcum
+# SALT OKUMA (Etsy yazma YOK; yalniz GET): cam odul + standee KARAR taslagi v3 olcumu (Merkez 10 Ara). scripts/etsy/camstd_etsy_olcum.py:
+# taxonomy 74 / 69 nitelikleri TAM (Material "Glass" value_id, karar deger id'leri), taxonomy 69 / 1799 ilan sayisi (bilgi), uretim ortagi
+# olusturma ucu var mi (Etsy OpenAPI statik belgesi). Testler: ai-beyan-test.yml v2-test. Cikti: Drive TEMP/CAM_STD_20261209/ETSY_OLCUM_<run_id>_<deneme>/ (yeniden denemede ilk cikti ezilmez).
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (rclone sabit surum + SHA256)
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2 pyyaml==6.0.2   # test_camstd_etsy_olcum.py yaml okur (2. tur YUKSEK-1)
+          bash scripts/rclone_kur.sh
+      - name: Test (ag yok; FAIL = kosu yok)
+        run: python3 scripts/etsy/test_camstd_etsy_olcum.py
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+            [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true
+          fi
+      - name: Token (okuma hatasi = DUR)
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _work _out
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+      - name: Calistir
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: python3 scripts/etsy/camstd_etsy_olcum.py --out _out
+      - name: Token geri yaz + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          if [ -f _work/ETSY_TOKEN.json.updated ]; then
+            rclone copyto _work/ETSY_TOKEN.json "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" && echo "token geri yazildi" \
+              || { echo "::error::yenilenen token Drive'a geri yazilamadi"; exit 1; }
+          fi
+          if ls _out/* >/dev/null 2>&1; then
+            python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; exit 1; }
+            [ -n "${GITHUB_RUN_ID:-}" ] && [ -n "${GITHUB_RUN_ATTEMPT:-}" ] || { echo "::error::GITHUB_RUN_ID / GITHUB_RUN_ATTEMPT bos"; exit 1; }
+            A="ETSY_OLCUM_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+            H="gdrive:ASTROLOVE/TEMP/CAM_STD_20261209/$A"
+            rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEMP/CAM_STD_20261209/$A" \
+              || { echo "::error::Drive yazimi"; exit 1; }
+          fi
+      - if: always()
+        run: rm -rf _work ~/.config/rclone
