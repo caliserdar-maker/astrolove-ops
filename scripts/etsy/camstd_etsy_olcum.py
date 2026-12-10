@@ -34,15 +34,20 @@ def kota(api):
 
 
 def get(api, yol, params=None, ok404=False):
+    """Her istekten SONRA kota kontrolu (kalan < 10 DUR). ok404=True ve 404: None doner (bos liste ile karismaz)."""
     d = api.get(yol, params=params, ok404=ok404)
     kota(api)
+    if d is None and ok404:
+        return None
     return d or {}
 
 
 def tam_sonuc(d, yol):
     """Sayfalamasiz uc: count ile sonuc sayisi farkliysa DUR (kesik okuma)."""
     r = d.get("results") or []
-    if d.get("count") is not None and d["count"] != len(r):
+    if not isinstance(d.get("count"), int):                 # count yoksa kesiklik olculemez: "YOK" denmez, DUR (inceleme DUSUK 6)
+        raise SystemExit(f"DUR: {yol} yanitinda count yok (kesik okuma denetlenemez)")
+    if d["count"] != len(r):
         raise SystemExit(f"DUR: {yol} kesik okuma: {len(r)} / {d['count']}")
     return r
 
@@ -94,7 +99,8 @@ def oas_ortak(oas):
     return dict(uclar=uc, olusturma_ucu=olustur, olusturma_var=bool(olustur), yol_sayisi=len(oas.get("paths") or {}))
 
 
-def calis(api, shop, out, oas_yukle=oas_oku):
+def calis(api, shop, out, oas_yukle=None):
+    oas_yukle = oas_yukle or oas_oku                        # cagri aninda cozulur (test main() yolunda oas_oku'yu taklit eder)
     out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)
     S = dict(kota_bas=None)
     # 1) agac: 74/69/1799 yolu ve yaprak mi
@@ -121,13 +127,19 @@ def calis(api, shop, out, oas_yukle=oas_oku):
     for t in BILGI_TAKSONOMI:
         d0 = get(api, "/listings/active", params={"taxonomy_id": t, "limit": 1})
         d1 = get(api, "/listings/active", params={"taxonomy_id": t, "keywords": ANAHTAR, "limit": 25})
+        for d in (d0, d1):
+            if not isinstance(d.get("count"), int):
+                raise SystemExit(f"DUR: /listings/active taxonomy {t} yanitinda count yok")
         S["ilan_sayisi"][str(t)] = dict(toplam=d0.get("count"), anahtar=ANAHTAR, anahtar_sayi=d1.get("count"),
                                         ornek_baslik=[str(x.get("title") or "")[:140] for x in d1.get("results") or []])
     # 4) uretim ortagi
     yol = f"/shops/{shop}/production-partners"
-    ortak = tam_sonuc(get(api, yol, ok404=True), yol)
-    S["magaza_ortak"] = [dict(production_partner_id=o.get("production_partner_id"), partner_name=str(o.get("partner_name") or ""),
-                              location=str(o.get("location") or "")) for o in ortak]
+    d = get(api, yol, ok404=True)
+    if d is None:                                           # 404: bilinmiyor; bos liste DENMEZ (inceleme ORTA 3); cikti yazilir, sonra DUR
+        S["magaza_ortak"] = None
+    else:
+        S["magaza_ortak"] = [dict(production_partner_id=o.get("production_partner_id"), partner_name=str(o.get("partner_name") or ""),
+                                  location=str(o.get("location") or "")) for o in tam_sonuc(d, yol)]
     try:
         S["oas"] = dict(oas_ortak(oas_yukle()), kaynak=OAS, okundu=True)
     except SystemExit:
@@ -151,28 +163,28 @@ def calis(api, shop, out, oas_yukle=oas_oku):
     o = S["oas"]
     md.append(f"- OAS okundu: {o['okundu']}; production-partner uclari: {o.get('uclar')}; olusturma ucu: "
               + (str(o.get('olusturma_ucu')) if o["okundu"] else "BILINMIYOR (" + str(o.get("hata")) + ")"))
-    md.append(f"- magaza ortaklari: {[(x['production_partner_id'], x['partner_name']) for x in S['magaza_ortak']]}")
+    mo = S["magaza_ortak"]
+    md.append("- magaza ortaklari: " + ("BILINMIYOR (production-partners 404)" if mo is None
+                                        else str([(x['production_partner_id'], x['partner_name']) for x in mo])))
     md.append(f"- kota: {S['kota']}")
     (out / "OZET.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("OZET", json.dumps(dict(glass=S["malzeme"]["cam"]["bulunan"], acrylic=S["malzeme"]["standee"]["bulunan"],
                                   karar_ad_uyar={u: [k["ad_uyar"] for k in S["karar_deger"][u]] for u in TAKSONOMI},
                                   ilan={t: (v["toplam"], v["anahtar_sayi"]) for t, v in S["ilan_sayisi"].items()},
-                                  oas_okundu=o["okundu"], olusturma_var=o.get("olusturma_var"), kota=S["kota"]), ensure_ascii=False))
+                                  oas_okundu=o["okundu"], olusturma_var=o.get("olusturma_var"),
+                                  magaza_ortak="BILINMIYOR" if mo is None else len(mo), kota=S["kota"]), ensure_ascii=False))
     if not o["okundu"]:
         raise SystemExit("DUR: OpenAPI belgesi okunamadi; uretim ortagi olusturma ucu BILINMIYOR (cikti yazildi)")
+    if mo is None:
+        raise SystemExit("DUR: production-partners 404; magaza ortaklari BILINMIYOR (cikti yazildi)")
     return S
 
 
 def main():
-    from etsy_common import Etsy, TokenStore, mask
-
-    class SaltOkur(Etsy):
-        """GET disi her cagri programi durdurur (salt okuma)."""
-        def _call(self, method, path, **kw):
-            if method != "GET":
-                raise SystemExit(f"YASAK (salt okuma): {method} {path}")
-            return super()._call(method, path, **kw)
-
+    import etsy_common as ec
+    from salt_okur_bekci import salt_okur_kur
+    SaltOkur = salt_okur_kur(ec)                            # GET disi her yol DUR: _call, post_file ve requests katmani (inceleme ORTA 1)
+    TokenStore, mask = ec.TokenStore, ec.mask
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="_out")
     a = ap.parse_args()

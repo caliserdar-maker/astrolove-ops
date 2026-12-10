@@ -1,7 +1,7 @@
 name: camstd-etsy-olcum
 # SALT OKUMA (Etsy yazma YOK; yalniz GET): cam odul + standee KARAR taslagi v3 olcumu (Merkez 10 Ara). scripts/etsy/camstd_etsy_olcum.py:
 # taxonomy 74 / 69 nitelikleri TAM (Material "Glass" value_id, karar deger id'leri), taxonomy 69 / 1799 ilan sayisi (bilgi), uretim ortagi
-# olusturma ucu var mi (Etsy OpenAPI statik belgesi). Testler: ai-beyan-test.yml v2-test. Cikti: Drive TEMP/CAM_STD_20261209/ETSY_OLCUM_<run_id>/.
+# olusturma ucu var mi (Etsy OpenAPI statik belgesi). Testler: ai-beyan-test.yml v2-test. Cikti: Drive TEMP/CAM_STD_20261209/ETSY_OLCUM_<run_id>_<deneme>/ (yeniden denemede ilk cikti ezilmez).
 permissions:
   actions: read
   contents: read
@@ -60,8 +60,10 @@ jobs:
           fi
           if ls _out/* >/dev/null 2>&1; then
             python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; exit 1; }
-            H="gdrive:ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_OLCUM_${GITHUB_RUN_ID}"
-            rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEMP/CAM_STD_20261209/ETSY_OLCUM_${GITHUB_RUN_ID}" \
+            [ -n "${GITHUB_RUN_ID:-}" ] && [ -n "${GITHUB_RUN_ATTEMPT:-}" ] || { echo "::error::GITHUB_RUN_ID / GITHUB_RUN_ATTEMPT bos"; exit 1; }
+            A="ETSY_OLCUM_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+            H="gdrive:ASTROLOVE/TEMP/CAM_STD_20261209/$A"
+            rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEMP/CAM_STD_20261209/$A" \
               || { echo "::error::Drive yazimi"; exit 1; }
           fi
       - if: always()
