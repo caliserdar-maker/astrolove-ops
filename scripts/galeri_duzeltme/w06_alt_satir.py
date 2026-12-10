@@ -76,7 +76,7 @@ def bant_ciz(zemin, metin):
     z = tuple(int(round(v)) for v in zemin)
     im = Image.new("RGB", (W, BANT[1] - BANT[0]), z)
     d = ImageDraw.Draw(im)
-    f = ImageFont.truetype(str(FONT), BOY); f.set_variation_by_axes([AGIRLIK])
+    f = ImageFont.truetype(str(FONT), BOY, layout_engine=ImageFont.Layout.BASIC); f.set_variation_by_axes([AGIRLIK])
     tw = f.getlength(metin)
     if tw > W - 2 * 0.07 * W:
         raise SystemExit(f"DUR: metin sigmiyor ({tw:.0f} px)")

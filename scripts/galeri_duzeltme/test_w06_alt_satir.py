@@ -28,7 +28,7 @@ def kart(eski=True, komsu=False, boyut=(3000, 2250), metin=M.ESKI_METIN):
     im = Image.new("RGB", boyut, ZEMIN); d = ImageDraw.Draw(im)
     d.rectangle([600, 400, 2400, 1800], fill=(20, 20, 60))           # ust icerik
     if eski:
-        f = ImageFont.truetype(str(M.FONT), 58); f.set_variation_by_axes([400])
+        f = ImageFont.truetype(str(M.FONT), 58, layout_engine=ImageFont.Layout.BASIC); f.set_variation_by_axes([400])
         w = f.getlength(metin)
         ink = f.getbbox("Hg"); yy = M.NOT_Y + (58 - (ink[3] - ink[1])) / 2 - ink[1]
         d.text((1500 - w / 2, yy), metin, font=f, fill=M.MUREKKEP)
@@ -78,7 +78,7 @@ def bant_font(f_al, renk=M.MUREKKEP, dolgu=0):
 
 def manrope(boy=58, agirlik=400):
     def f():
-        x = ImageFont.truetype(str(M.FONT), boy); x.set_variation_by_axes([agirlik]); return x
+        x = ImageFont.truetype(str(M.FONT), boy, layout_engine=ImageFont.Layout.BASIC); x.set_variation_by_axes([agirlik]); return x
     return f
 
 
