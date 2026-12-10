@@ -134,12 +134,16 @@ def calis(api, shop, out, oas_yukle=None):
                                         ornek_baslik=[str(x.get("title") or "")[:140] for x in d1.get("results") or []])
     # 4) uretim ortagi
     yol = f"/shops/{shop}/production-partners"
-    d = get(api, yol, ok404=True)
-    if d is None:                                           # 404: bilinmiyor; bos liste DENMEZ (inceleme ORTA 3); cikti yazilir, sonra DUR
-        S["magaza_ortak"] = None
-    else:
-        S["magaza_ortak"] = [dict(production_partner_id=o.get("production_partner_id"), partner_name=str(o.get("partner_name") or ""),
-                                  location=str(o.get("location") or "")) for o in tam_sonuc(d, yol)]
+    S["magaza_ortak_neden"] = None
+    try:
+        d = get(api, yol, ok404=True)
+        if d is None:                                       # 404: bilinmiyor; bos liste DENMEZ (inceleme ORTA 3); cikti yazilir, sonra DUR
+            S["magaza_ortak"], S["magaza_ortak_neden"] = None, "production-partners 404"
+        else:
+            S["magaza_ortak"] = [dict(production_partner_id=o.get("production_partner_id"), partner_name=str(o.get("partner_name") or ""),
+                                      location=str(o.get("location") or "")) for o in tam_sonuc(d, yol)]
+    except SystemExit as e:                                 # 403 / kesik okuma / kota (2. tur DUSUK-4): o ana kadar olculenler yazilir, sonra DUR
+        S["magaza_ortak"], S["magaza_ortak_neden"] = None, f"production-partners: {str(e)[:200]}"
     try:
         S["oas"] = dict(oas_ortak(oas_yukle()), kaynak=OAS, okundu=True)
     except SystemExit:
@@ -164,7 +168,7 @@ def calis(api, shop, out, oas_yukle=None):
     md.append(f"- OAS okundu: {o['okundu']}; production-partner uclari: {o.get('uclar')}; olusturma ucu: "
               + (str(o.get('olusturma_ucu')) if o["okundu"] else "BILINMIYOR (" + str(o.get("hata")) + ")"))
     mo = S["magaza_ortak"]
-    md.append("- magaza ortaklari: " + ("BILINMIYOR (production-partners 404)" if mo is None
+    md.append("- magaza ortaklari: " + (f"BILINMIYOR ({S['magaza_ortak_neden']})" if mo is None
                                         else str([(x['production_partner_id'], x['partner_name']) for x in mo])))
     md.append(f"- kota: {S['kota']}")
     (out / "OZET.md").write_text("\n".join(md) + "\n", encoding="utf-8")
@@ -176,7 +180,7 @@ def calis(api, shop, out, oas_yukle=None):
     if not o["okundu"]:
         raise SystemExit("DUR: OpenAPI belgesi okunamadi; uretim ortagi olusturma ucu BILINMIYOR (cikti yazildi)")
     if mo is None:
-        raise SystemExit("DUR: production-partners 404; magaza ortaklari BILINMIYOR (cikti yazildi)")
+        raise SystemExit(f"DUR: magaza ortaklari BILINMIYOR ({S['magaza_ortak_neden']}) (cikti yazildi)")
     return S
 
 

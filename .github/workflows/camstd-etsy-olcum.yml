@@ -19,7 +19,7 @@ jobs:
       - name: Kurulum (rclone sabit surum + SHA256)
         run: |
           set -euo pipefail
-          pip install -q requests==2.34.2
+          pip install -q requests==2.34.2 pyyaml==6.0.2   # test_camstd_etsy_olcum.py yaml okur (2. tur YUKSEK-1)
           bash scripts/rclone_kur.sh
       - name: Test (ag yok; FAIL = kosu yok)
         run: python3 scripts/etsy/test_camstd_etsy_olcum.py

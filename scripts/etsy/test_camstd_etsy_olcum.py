@@ -15,6 +15,9 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+import requests.adapters as RA
+import requests.models as RM
+
 HERE = Path(__file__).resolve().parent
 KOK = HERE.parents[1]
 sys.path.insert(0, str(HERE))
@@ -68,7 +71,8 @@ def kopya(o):
 
 
 def yanit_ver(yol, params, props, kesik=False, ortak="var", sayisiz=None):
-    """Sahte Etsy yaniti (yol API kokune goreli). ortak: var | bos | 404 (None). sayisiz: props | ilan -> count alani yok."""
+    """Sahte Etsy yaniti (yol API kokune goreli). ortak: var | bos | 404 (None) | kesik (count 2, 1 sonuc) | 403 (Etsy 403).
+    sayisiz: props | ilan -> count alani yok."""
     if yol == "/seller-taxonomy/nodes":
         return {"count": 1, "results": AGAC}
     m = re.fullmatch(r"/seller-taxonomy/nodes/(\d+)/properties", yol)
@@ -76,13 +80,17 @@ def yanit_ver(yol, params, props, kesik=False, ortak="var", sayisiz=None):
         r = props[int(m.group(1))]
         return {"results": r} if sayisiz == "props" else {"count": len(r) + (1 if kesik else 0), "results": r}
     if yol == "/listings/active":
-        t = int(params["taxonomy_id"])
-        n = {69: 5000, 1799: 800}[t] // (1 if "keywords" not in params else 10)
+        t = params.get("taxonomy_id")                      # 2. tur DUSUK-5: filtre yoksa cokme degil, A10 acik FAIL verir
+        n = {69: 5000, 1799: 800}.get(t, 123456) // (1 if "keywords" not in params else 10)
         d = {"count": n, "results": [{"title": f"T{t}-{i}"} for i in range(min(int(params["limit"]), n))]}
         if sayisiz == "ilan":
             d.pop("count")
         return d
     if yol == "/shops/1/production-partners":
+        if ortak == "403":
+            return "403"
+        if ortak == "kesik":
+            return {"count": 2, "results": ORTAK}
         return None if ortak == "404" else {"count": 0 if ortak == "bos" else 1, "results": [] if ortak == "bos" else ORTAK}
     raise AssertionError(yol)
 
@@ -97,6 +105,8 @@ class Sahte:
         if self.kalan_dizi:
             self.remaining = self.kalan_dizi[min(self.calls, len(self.kalan_dizi)) - 1]
         d = yanit_ver(yol, params, self.props, self.kesik, self.ortak, self.sayisiz)
+        if d == "403":                                      # etsy_common._call'in 403 mesaji (HATA: GET ... -> 403: ...)
+            raise SystemExit(f"HATA: GET {yol} -> 403: forbidden")
         if d is None and not ok404:
             raise SystemExit(f"HATA: GET {yol} -> 404")
         return d
@@ -185,6 +195,14 @@ k("C2 404 -> JSON magaza_ortak null, OZET 'BILINMIYOR (production-partners 404)'
 hata, oz, js = kos_dizin(Sahte(ortak="bos"))
 k("C3 gercek bos liste -> [] ve DUR yok (404'ten ayirt edilir)", hata is None and js["magaza_ortak"] == [] and "magaza ortaklari: []" in oz,
   str(hata))
+# 2. tur DUSUK-4 (R05): production-partners kesik okuma / 403 -> o ana kadar olculenler dosyaya yazilir, sonra DUR (fail-closed)
+for tur, iz in (("kesik", "kesik okuma"), ("403", "-> 403")):
+    hata, oz, js = kos_dizin(Sahte(ortak=tur))
+    k(f"C4 {tur}: DUR (BILINMIYOR + neden), kosu gecmez", hata is not None and "BILINMIYOR" in hata and iz in hata, str(hata))
+    k(f"C5 {tur}: cikti DUR'dan ONCE yazildi (ilan sayisi + nitelik + OAS dosyada)", js is not None and js.get("ilan_sayisi", {}).get("69", {})
+      and js.get("malzeme", {}).get("cam", {}).get("bulunan") and js.get("oas", {}).get("okundu") is True, str(js)[:120])
+    k(f"C6 {tur}: magaza_ortak null (bos liste DEGIL), OZET nedeni yazar", js is not None and js.get("magaza_ortak") is None
+      and iz in oz and "magaza ortaklari: BILINMIYOR (production-partners: " in oz, oz[-200:])
 
 # --- bilinen FAIL
 dur("F1 kota < 10 DUR", lambda: kos(Sahte(kalan=5)), "kota")
@@ -246,6 +264,8 @@ class SahteIletim:
         if str(method).upper() != "GET":
             return Yanit(201, {})
         d = yanit_ver(yol, params or {}, PROPS, ortak=self.ortak)
+        if d == "403":
+            return Yanit(403, {"error": "forbidden"})
         return Yanit(404, {"error": "yok"}) if d is None else Yanit(200, d)
 
     def get(self, url, *a, **kw):
@@ -313,11 +333,72 @@ for ad, f in [("request POST", lambda: B.request("POST", ec.API + "/x")), ("requ
 B.get(ec.API + "/seller-taxonomy/nodes"); B.request("GET", ec.API + "/seller-taxonomy/nodes"); B.post(ec.TOKEN_URL)
 k("G2 katman 2: GET ve token yenileme POST'u gecer, baska istek ULASMADI",
   il.kayit == [("GET", ec.API + "/seller-taxonomy/nodes")] * 2 + [("POST", ec.TOKEN_URL)], str(il.kayit))
+# 2. tur DUSUK-3 (R08): token adresi TAM esitlik (onek / sorgu / yol eki gecmez)
+TOKEN_BENZER = [ec.TOKEN_URL + "?x", ec.TOKEN_URL + "/..", ec.TOKEN_URL + "x", ec.TOKEN_URL.rsplit("/", 1)[0] + "/users"]
+for u in TOKEN_BENZER:
+    k(f"G2 katman 2 POST {u[len(ec.TOKEN_URL) - 12:]} -> YASAK (tam esitlik)", yasak(lambda: B.post(u)))
+k("G2 benzer token adreslerinden iletime istek ULASMADI", len(il.kayit) == 3, str(il.kayit[3:]))
+
+
+# G7: katman 3 (HTTPAdapter.send bekcisi) TEK BASINA (2. tur DUSUK-2): requests'in her gonderim yolu (Session, requests.api,
+# baska moduldeki requests) adaptorden gecer. Once kaydeden sahte send takilir (aga cikmaz), bekci onun ustune kurulur.
+class AdaptorKayit:
+    def __init__(self):
+        self.kayit = []
+
+    def send(self_, adaptor, request, *a, **kw):   # noqa: N805 (HTTPAdapter.send yerine)
+        AK.kayit.append((str(request.method).upper(), request.url))
+        r = RM.Response(); r.status_code, r.url, r.request, r._content = 200, request.url, request, b"{}"
+        return r
+
+
+def adaptor_sahte_kur():
+    """HTTPAdapter.send'i kaydeden sahteyle degistirir; eskisini dondurur (geri yuklemek icin)."""
+    eski = RA.HTTPAdapter.send
+
+    def send(adaptor, request, *a, **kw):
+        return AdaptorKayit.send(None, adaptor, request, *a, **kw)
+    RA.HTTPAdapter.send = send
+    return eski
+
+
+AK = AdaptorKayit()
+_eski_send = adaptor_sahte_kur()
+try:
+    import requests as RQ
+    _ham = {"get": RQ.Session().get}           # bekci kurulmadan: sahte send kaydeder (bilinen PASS: sahte calisiyor)
+    RQ.Session().post(ec.API + "/shops/1/listings", data={"x": 1})
+    k("G7 on kosul: bekcisiz POST sahte send'e ULASIR (sahte gercekten kaydediyor)", AK.kayit == [("POST", ec.API + "/shops/1/listings")], str(AK.kayit))
+    AK.kayit.clear()
+    SO.adaptor_bekci_kur(ec.TOKEN_URL)
+    k("G7 bekci kuruldu (HTTPAdapter.send isaretli)", getattr(RA.HTTPAdapter.send, "_salt_okur", False) is True)
+    ADAPTOR_SALDIRI = [("Session.post API", lambda: RQ.Session().post(ec.API + "/shops/1/listings", data={"x": 1})),
+                       ("Session.put", lambda: RQ.Session().put(ec.API + "/listings/5")),
+                       ("Session.patch", lambda: RQ.Session().patch(ec.API + "/shops/1/listings/5")),
+                       ("Session.delete", lambda: RQ.Session().delete(ec.API + "/listings/5")),
+                       ("Session.head", lambda: RQ.Session().head(ec.API + "/listings/5")),
+                       ("Session.request OPTIONS", lambda: RQ.Session().request("OPTIONS", ec.API + "/x")),
+                       ("requests.api.request PUT", lambda: RQ.api.request("PUT", ec.API + "/listings/5")),
+                       ("requests.sessions.Session.post", lambda: RQ.sessions.Session().post(ec.API + "/x"))]
+    ADAPTOR_SALDIRI += [(f"Session.post {u[len(ec.TOKEN_URL) - 12:]}", lambda u=u: RQ.Session().post(u)) for u in TOKEN_BENZER]
+    for ad, f in ADAPTOR_SALDIRI:
+        k(f"G7 katman 3 (HTTPAdapter) {ad} -> YASAK", yasak(f))
+    k("G7 katman 3: yasak isteklerden hicbiri sahte send'e ULASMADI", AK.kayit == [], str(AK.kayit))
+    RQ.Session().get(ec.API + "/seller-taxonomy/nodes"); RQ.api.request("GET", ec.API + "/seller-taxonomy/nodes")
+    RQ.Session().post(ec.TOKEN_URL, data={"grant_type": "refresh_token"})
+    k("G7 katman 3: GET ve TOKEN_URL'ye POST gecer", AK.kayit == [("GET", ec.API + "/seller-taxonomy/nodes")] * 2 + [("POST", ec.TOKEN_URL)],
+      str(AK.kayit))
+    SO.adaptor_bekci_kur(ec.TOKEN_URL)
+    k("G7 ikinci kurulum ust uste sarmaz (tek katman)", RA.HTTPAdapter.send.__closure__ is not None and not getattr(
+        [c.cell_contents for c in RA.HTTPAdapter.send.__closure__ if callable(c.cell_contents)][0], "_salt_okur", False))
+finally:
+    RA.HTTPAdapter.send = _eski_send
 
 
 # G3-G6: main() GERCEK kosusu (sahte iletim + sahte token dosyasi + sahte OAS)
 def main_kos(saldiri=None, taze=True, ortak="var"):
     il = SahteIletim(ortak); ec.requests = il
+    AK.kayit.clear(); eski_send = adaptor_sahte_kur()       # main() bekci kurmazsa dogrudan requests istekleri sahte send'e ulasir
     eski_argv, eski_calis, eski_oas, eski_env = sys.argv, M.calis, M.oas_oku, dict(os.environ)
     d = tempfile.mkdtemp()
     sonuc_ = dict(hata=None, saldiri={}, api=None)
@@ -339,12 +420,14 @@ def main_kos(saldiri=None, taze=True, ortak="var"):
             sonuc_["hata"] = str(e)
         sonuc_["cikti"] = (Path(d) / "_out" / "CAMSTD_OLCUM.json").exists()
         sonuc_["bekci"] = isinstance(ec.requests, SO.SaltOkurIstek)
+        sonuc_["adaptor"] = getattr(RA.HTTPAdapter.send, "_salt_okur", False) is True
     finally:
+        RA.HTTPAdapter.send = eski_send
         sys.argv, M.calis, M.oas_oku = eski_argv, eski_calis, eski_oas
         os.environ.clear(); os.environ.update(eski_env)
         shutil.rmtree(d, ignore_errors=True)
         ec.requests = GERCEK_REQUESTS
-    sonuc_["kayit"] = il.kayit
+    sonuc_["kayit"], sonuc_["adaptor_kayit"] = il.kayit, list(AK.kayit)
     return sonuc_
 
 
@@ -353,19 +436,27 @@ k("G3 main() gercek kosu: cikti yazildi, DUR yok", r["hata"] is None and r["cikt
 k("G3 main() iletimde yalniz Etsy API GET (8 istek)", len(r["kayit"]) == 8 and all(m == "GET" and u.startswith(ec.API) for m, u in r["kayit"]),
   str(r["kayit"][:3]))
 k("G3 main() bekciyi takti (etsy_common.requests = SaltOkurIstek)", r["bekci"])
+k("G3 main() adaptor bekcisini takti (HTTPAdapter.send)", r["adaptor"])
 DOGRUDAN = [("requests.post API", lambda a: ec.requests.post(ec.API + "/shops/1/listings", data={})),
             ("requests.request PUT", lambda a: ec.requests.request("PUT", ec.API + "/listings/5")),
             ("requests.delete", lambda a: ec.requests.delete(ec.API + "/listings/5")),
-            ("requests.Session", lambda a: ec.requests.Session())]
+            ("requests.Session", lambda a: ec.requests.Session()),
+            # etsy_common.requests disindan (katman 2'yi atlar): yalniz katman 3 yakalar
+            ("dis requests.Session().post", lambda a: __import__("requests").Session().post(ec.API + "/shops/1/listings", data={})),
+            ("dis requests.api.request DELETE", lambda a: __import__("requests").api.request("DELETE", ec.API + "/listings/5"))]
 r = main_kos(saldiri=SALDIRI + DOGRUDAN)
 for ad, _ in SALDIRI + DOGRUDAN:
     k(f"G4 main() icinde {ad} -> YASAK", r["saldiri"].get(ad) is True, str(r["saldiri"].get(ad)))
 k("G4 main() saldiri kosusunda iletime GET disi istek ULASMADI", [m for m, _ in r["kayit"]] == ["GET"], str(r["kayit"]))
+k("G4 main() saldiri kosusunda adaptore istek ULASMADI", r["adaptor_kayit"] == [], str(r["adaptor_kayit"]))
 r = main_kos(taze=False)
 k("G5 main() suresi dolmus token: yenileme POST'u (TOKEN_URL) gecer, kosu biter", r["hata"] is None and r["cikti"]
   and r["kayit"][0] == ("POST", ec.TOKEN_URL) and all(m == "GET" for m, _ in r["kayit"][1:]), str(r["kayit"][:2]))
 r = main_kos(ortak="404")
 k("G6 main() production-partners 404 -> cikti yazilir, DUR BILINMIYOR", r["cikti"] and "BILINMIYOR" in str(r["hata"]), str(r["hata"]))
+r = main_kos(ortak="403")
+k("G8 main() production-partners 403 (gercek Etsy._call) -> cikti yazilir, sonra DUR", r["cikti"] and "BILINMIYOR" in str(r["hata"])
+  and "-> 403" in str(r["hata"]), str(r["hata"]))
 
 # --- statik: betikte yazma yok
 kod = (HERE / "camstd_etsy_olcum.py").read_text(encoding="utf-8")
@@ -404,20 +495,29 @@ k("W6 concurrency kullanilmaz (bekleyen kosuyu iptal eder)", "concurrency" not i
 son = adim_bul(lambda a: "ETSY_OLCUM_" in str(a.get("run") or ""))
 
 
-def son_adim_kos(run_id, deneme):
-    """Son adimin kabugunu sahte rclone + sahte python3 ile kosar (bash -e, is akisi varsayilani). -> (rc, rclone cagrilari)."""
+def son_adim_kos(run_id, deneme, token_yeni=False, sir_rc=0, check_rc=0, copy_rc=0, plog=None, copyto_rc=0):
+    """Son adimin kabugunu sahte rclone + sahte python3 ile kosar (bash -e, is akisi varsayilani). -> (rc, rclone cagrilari).
+    Sahte rclone argumanlari kaydeder; 'check' icin SAHTE_CHECK_RC, 'copy' icin SAHTE_COPY_RC, 'copyto' (token) icin SAHTE_COPYTO_RC doner.
+    Sahte python3 argumanlari PLOG'a yazar ve SAHTE_SIR_RC doner (sir taramasi her zaman 0 donmez: R03)."""
     with tempfile.TemporaryDirectory() as d:
         b = Path(d) / "bin"; b.mkdir()
-        (b / "rclone").write_text('#!/bin/bash\necho "$@" >> "$RLOG"\n', encoding="utf-8", newline="\n")
-        (b / "python3").write_text("#!/bin/bash\nexit 0\n", encoding="utf-8", newline="\n")
+        (b / "rclone").write_text('#!/bin/bash\necho "$@" >> "$RLOG"\ncase "$1" in check) exit "$SAHTE_CHECK_RC";; '
+                                  'copy) exit "$SAHTE_COPY_RC";; copyto) exit "$SAHTE_COPYTO_RC";; esac\nexit 0\n', encoding="utf-8", newline="\n")
+        (b / "python3").write_text('#!/bin/bash\necho "$@" >> "$PLOG"\nexit "$SAHTE_SIR_RC"\n', encoding="utf-8", newline="\n")
         for f in b.iterdir():
             f.chmod(0o755)
         (Path(d) / "_out").mkdir(); (Path(d) / "_out" / "OZET.md").write_text("x", encoding="utf-8")
+        (Path(d) / "_work").mkdir(); (Path(d) / "_work" / "ETSY_TOKEN.json").write_text("{}", encoding="utf-8")
+        if token_yeni:
+            (Path(d) / "_work" / "ETSY_TOKEN.json.updated").write_text("1", encoding="utf-8")
         sb = str(b) if os.name != "nt" else "/" + str(b)[0].lower() + str(b)[2:].replace("\\", "/")   # Git Bash yolu
-        env = dict(os.environ, SAHTE_BIN=sb, RLOG=str(Path(d) / "rlog"), GITHUB_RUN_ID=run_id, GITHUB_RUN_ATTEMPT=deneme)
+        env = dict(os.environ, SAHTE_BIN=sb, RLOG=str(Path(d) / "rlog"), PLOG=str(Path(d) / "plog"), GITHUB_RUN_ID=run_id,
+                   GITHUB_RUN_ATTEMPT=deneme, SAHTE_SIR_RC=str(sir_rc), SAHTE_CHECK_RC=str(check_rc), SAHTE_COPY_RC=str(copy_rc), SAHTE_COPYTO_RC=str(copyto_rc))
         p = subprocess.run([shutil.which("bash") or "bash", "-e", "-c", 'export PATH="$SAHTE_BIN:$PATH"\n' + adimlar[son[0]]["run"]],
                            cwd=d, env=env, capture_output=True, text=True)
         rl = (Path(d) / "rlog").read_text(encoding="utf-8").splitlines() if (Path(d) / "rlog").exists() else []
+        if plog is not None:
+            plog.extend((Path(d) / "plog").read_text(encoding="utf-8").splitlines() if (Path(d) / "plog").exists() else [])
         return p.returncode, rl
 
 
@@ -429,6 +529,76 @@ if len(son) == 1:
     k("W8 deneme 1 ve 2 farkli klasor", rc2 == 0 and any("ETSY_OLCUM_123_1 " in x for x in rl2) and not any("ETSY_OLCUM_123_1" in x for x in rl))
     rc3, rl3 = son_adim_kos("123", "")
     k("W9 bos GITHUB_RUN_ATTEMPT -> DUR, Drive'a yazim yok", rc3 != 0 and not any(x.startswith("copy ") for x in rl3), f"rc {rc3} {rl3}")
+    # 2. tur DUSUK-3 (R01): yenilenen token Drive'a geri yazilir; yenilenmediyse yazilmaz; geri yazim hatasi adimi FAIL eder
+    TOKEN_GERI = "copyto _work/ETSY_TOKEN.json gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json"
+    rc, rl = son_adim_kos("123", "1", token_yeni=True)
+    k("W10 token yenilendi (.updated) -> Drive'a geri yazilir", rc == 0 and TOKEN_GERI in rl, f"rc {rc} {rl}")
+    k("W11 token yenilenmedi -> geri yazim yok", TOKEN_GERI not in rl2, str(rl2))
+    rc, rl = son_adim_kos("123", "1", token_yeni=True, copyto_rc=1)   # yalniz token yazimi hata verir; cikti kopyasi basarili olurdu
+    k("W12 token geri yazim hatasi -> adim HEMEN FAIL (cikti kopyasina gecmez)", rc != 0 and TOKEN_GERI in rl
+      and not any(x.startswith("copy ") for x in rl), f"rc {rc} {rl}")
+    # R03: sir taramasi gercekten kosar, bulgu (rc 1) -> adim FAIL, Drive'a cikti yazilmaz
+    pl = []
+    rc, rl = son_adim_kos("123", "1", plog=pl)
+    k("W13 sir taramasi kosar (sir_koru.py tara --sir-json token _out)", rc == 0 and any(
+        x == "scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out" for x in pl), str(pl))
+    rc, rl = son_adim_kos("123", "1", sir_rc=1)
+    k("W14 sir taramasi bulgu (rc 1) -> adim FAIL, ciktiyi Drive'a yazmaz", rc != 0 and not any(x.startswith("copy ") for x in rl),
+      f"rc {rc} {rl}")
+    # R04: yazim sonrasi rclone check (tek yonlu) kosar; check FAIL -> adim FAIL
+    rc, rl = son_adim_kos("123", "1")
+    k("W15 yazim sonrasi rclone check --one-way kosar", rc == 0 and "check _out gdrive:ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_OLCUM_123_1 --one-way -q"
+      in rl, str(rl))
+    rc, rl = son_adim_kos("123", "1", check_rc=1)
+    k("W16 rclone check FAIL -> adim FAIL", rc != 0, f"rc {rc} {rl}")
 else:
     k("W7 son adim bulunamadi", False, str(son))
+
+# R02: son adim ve temizlik her durumda kosar (Etsy kosusu FAIL olsa da token geri yazilir, sir dosyalari silinir)
+k("W17 son adim if: always()", len(son) == 1 and re.fullmatch(r"\$\{\{\s*always\(\)\s*\}\}|always\(\)", str(adimlar[son[0]].get("if") or "").strip())
+  is not None, str(adimlar[son[0]].get("if") if son else None))
+temiz = adim_bul(lambda a: re.search(r"rm -rf _work ~/\.config/rclone", str(a.get("run") or "")) is not None)
+k("W18 temizlik adimi son adim ve always()", temiz == [len(adimlar) - 1] and str(adimlar[-1].get("if") or "").strip() in ("always()", "${{ always() }}"),
+  str(temiz))
+# R09: izinler TAM olarak {actions: read, contents: read} (yazma izni yok)
+k("W19 permissions tam {actions: read, contents: read}", wf.get("permissions") == {"actions": "read", "contents": "read"}
+  and "permissions" not in wf["jobs"]["olc"], str(wf.get("permissions")))
+
+
+# 2. tur YUKSEK-1: kurulum adimi testin (ve test ettigi yerel modullerin) import ettigi her ucuncu taraf paketi sabit surumle kurar
+def ucuncu_taraf(dosya, gorulen=None):
+    import ast
+    gorulen = set() if gorulen is None else gorulen
+    if dosya in gorulen:
+        return set()
+    gorulen.add(dosya)
+    paket = set()
+    for n in ast.walk(ast.parse(dosya.read_text(encoding="utf-8"))):
+        adlar = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module] if isinstance(n, ast.ImportFrom) and n.module and not n.level else []
+        for ad in adlar:
+            kok = ad.split(".")[0]
+            if (HERE / f"{kok}.py").exists():
+                paket |= ucuncu_taraf(HERE / f"{kok}.py", gorulen)
+            elif kok not in sys.stdlib_module_names:
+                paket.add(kok)
+    return paket
+
+
+PIP_AD = {"yaml": "pyyaml", "PIL": "pillow"}
+
+
+def eksik_paket(kurulum_run):
+    pip = " ".join(x for x in str(kurulum_run).splitlines() if re.match(r"\s*(python3? -m )?pip3? install", x)).split("#")[0]
+    kurulu = {m.group(1).lower() for m in re.finditer(r"([A-Za-z0-9_.\-]+)==\d", pip)}
+    return sorted(PIP_AD.get(p, p).lower() for p in ucuncu_taraf(Path(__file__).resolve()) if PIP_AD.get(p, p).lower() not in kurulu)
+
+
+kur = adim_bul(lambda a: "pip install" in str(a.get("run") or ""))
+test_adim = adim_bul(lambda a: str(a.get("run") or "").strip() == "python3 scripts/etsy/test_camstd_etsy_olcum.py")
+k("W20 testin import ettigi ucuncu taraf paketler bulundu (requests, yaml)", {"requests", "yaml"} <= ucuncu_taraf(Path(__file__).resolve()),
+  str(ucuncu_taraf(Path(__file__).resolve())))
+k("W21 kurulum adimi (testten ONCE) her paketi sabit surumle kurar", len(kur) == 1 and len(test_adim) == 1 and kur[0] < test_adim[0]
+  and eksik_paket(adimlar[kur[0]]["run"]) == [], str(eksik_paket(adimlar[kur[0]]["run"]) if kur else kur))
+k("W22 bilinen FAIL: pyyaml'siz kurulum satiri yakalanir", eksik_paket("pip install -q requests==2.34.2") == ["pyyaml"])
+k("W23 bilinen FAIL: surumsuz paket kurulu sayilmaz", eksik_paket("pip install -q requests pyyaml") == ["pyyaml", "requests"])
 print(f"\n{sum(sonuc)}/{len(sonuc)} PASS"); sys.exit(0 if all(sonuc) else 1)

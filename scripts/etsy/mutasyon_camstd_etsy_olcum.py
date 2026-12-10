@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """camstd_etsy_olcum mutasyon denemesi: her mutasyonda bir dosya (betik, salt_okur.py ya da is akisi) gecici bozulur,
 test_camstd_etsy_olcum.py TEK BASINA kosar (cikis != 0 = YAKALANDI), dosya geri yuklenir (sha256 dogrulanir).
-10 Ara inceleme ORTA 1-4 + DUSUK 5-8 mutasyonlari dahil (M14-M33).
+10 Ara inceleme ORTA 1-4 + DUSUK 5-8 mutasyonlari dahil (M14-M34); 2. tur YUKSEK-1 + DUSUK 2-5 (R01-R09): M35-M49.
 Calistir: python3 scripts/etsy/mutasyon_camstd_etsy_olcum.py [ad onekleri, virgulle; or. "M14,M20"]  (cikis 0 = hepsi yakalandi)"""
 import hashlib
 import subprocess
@@ -41,8 +41,9 @@ MUT = [
     ("M20 salt_okur_kur requests katmanini takmaz", SO, "        ec.requests = SaltOkurIstek(ec.requests, ec.TOKEN_URL)", "        pass"),
     # --- ORTA 3: 404
     ("M21 404 bos sozluge doner (eski d or {})", B, "    if d is None and ok404:\n        return None\n", ""),
-    ("M22 404 -> magaza_ortak bos liste (eski davranis)", B, '        S["magaza_ortak"] = None', '        S["magaza_ortak"] = []'),
-    ("M23 404 DUR yok", B, '    if mo is None:\n        raise SystemExit("DUR: production-partners 404', '    if False:\n        raise SystemExit("DUR: production-partners 404'),
+    ("M22 404 -> magaza_ortak bos liste (eski davranis)", B, 'S["magaza_ortak"], S["magaza_ortak_neden"] = None, "production-partners 404"',
+     'S["magaza_ortak"], S["magaza_ortak_neden"] = [], "production-partners 404"'),
+    ("M23 BILINMIYOR DUR yok", B, '    if mo is None:\n        raise SystemExit(f"DUR: magaza ortaklari', '    if False:\n        raise SystemExit(f"DUR: magaza ortaklari'),
     # --- ORTA 4: value_id
     ("M24 deger_bul value_id karsilastirmasi yok", B, "\n            if v.get(\"value_id\") == value_id]", "]"),
     # --- DUSUK 6: count yok
@@ -66,6 +67,25 @@ MUT = [
     ("M33 Drive klasorunde deneme no yok", Y, 'A="ETSY_OLCUM_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"', 'A="ETSY_OLCUM_${GITHUB_RUN_ID}"'),
     ("M34 bos RUN_ATTEMPT kontrolu yok", Y,
      '[ -n "${GITHUB_RUN_ID:-}" ] && [ -n "${GITHUB_RUN_ATTEMPT:-}" ] || { echo "::error::GITHUB_RUN_ID / GITHUB_RUN_ATTEMPT bos"; exit 1; }', "true"),
+    # --- 2. tur DUSUK-2: katman 3 (HTTPAdapter.send)
+    ("M35 adaptor bekcisi her istegi gecirir", SO, 'if m == "GET" or (m == "POST" and request.url == token_url):', "if True:"),
+    ("M36 adaptor token adresi onek eslesmesi (R08)", SO, "request.url == token_url", "request.url.startswith(token_url)"),
+    ("M37 requests bekcisi token adresi onek eslesmesi (R08)", SO, "if url != self._token_url:", "if not url.startswith(self._token_url):"),
+    ("M38 salt_okur_kur adaptor bekcisini takmaz", SO, "    adaptor_bekci_kur(ec.TOKEN_URL)\n", ""),
+    ("M39 adaptor ust uste sarilir (tek kurulum korumasi yok)", SO, '    if getattr(ra.HTTPAdapter.send, "_salt_okur", False):\n        return\n', ""),
+    # --- 2. tur DUSUK-4 (R05): production-partners kesik / 403
+    ("M40 partners 403/kesik yakalanmaz (cikti yazilmadan DUR)", B, "    except SystemExit as e:", "    except KeyError as e:"),
+    ("M41 partners kesik okuma kontrolu yok (tam_sonuc yerine results)", B,
+     'location=str(o.get("location") or "")) for o in tam_sonuc(d, yol)]', 'location=str(o.get("location") or "")) for o in d.get("results") or []]'),
+    # --- 2. tur DUSUK-3: is akisi son adim (R01-R04, R09) + YUKSEK-1
+    ("M42 token geri yazma yapilmaz (R01)", Y, 'rclone copyto _work/ETSY_TOKEN.json "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" && echo', "true && echo"),
+    ("M43 token geri yazma hatasi yutulur (R01)", Y, "|| { echo \"::error::yenilenen token Drive'a geri yazilamadi\"; exit 1; }", "|| true"),
+    ("M44 son adim always() yok (R02)", Y, "        if: ${{ always() }}\n", ""),
+    ("M45 sir taramasi sonucu yutulur (R03)", Y, '_out || { echo "::error::ciktida sir"; exit 1; }', "_out || true"),
+    ("M46 rclone check yok (R04)", Y, ' && rclone check _out "$H" --one-way -q', ""),
+    ("M47 contents: write (R09)", Y, "  contents: read\n", "  contents: write\n"),
+    ("M48 kurulumda pyyaml yok (YUKSEK-1)", Y, "pip install -q requests==2.34.2 pyyaml==6.0.2", "pip install -q requests==2.34.2"),
+    ("M49 temizlik adimi always() degil", Y, "      - if: always()\n        run: rm -rf", "      - run: rm -rf"),
 ]
 
 
