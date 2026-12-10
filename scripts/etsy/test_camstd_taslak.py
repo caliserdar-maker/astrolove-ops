@@ -1,0 +1,976 @@
+#!/usr/bin/env python3
+"""camstd_taslak.py testi (cam odul + standee 156 Etsy taslagi). AG KAPALI (TEST AGI kurali, emsal scripts/sosyal/test_metricool_yedek.py:19-25):
+gercek Etsy yok; ortak istemcinin (etsy_common.Etsy) requests.request / requests.post cagrilari bellekteki sahte Etsy'ye gider, yani
+gercek kapilar (html_coz, AI beyan, metin yasak, kota tabani) kosar. Her kapi bilinen PASS + bilinen FAIL. Calistir: python -I test_camstd_taslak.py
+Mutasyon denemesi icin CAMSTD_MODUL_DIR = bozulmus kopyanin klasoru (bu test o klasordeki camstd_taslak.py'yi yukler).
+Istege bagli: CAMSTD_GERCEK_METIN = yeni_urun_plan/ilan_metni klasoru (gercek 156 satir metin kapisindan gecer; yoksa ATLANDI)."""
+import socket
+import urllib.request
+
+
+def _ag_yok(*a, **k):
+    raise AssertionError("gercek ag acilmaya calisildi")
+
+
+socket.socket = _ag_yok
+socket.create_connection = _ag_yok
+urllib.request.urlopen = _ag_yok
+
+import csv  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import re  # noqa: E402
+import shutil  # noqa: E402
+import struct  # noqa: E402
+import sys  # noqa: E402
+import tempfile  # noqa: E402
+import time  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+MOD_DIR = Path(os.environ.get("CAMSTD_MODUL_DIR") or Path(__file__).resolve().parent)
+sys.path.insert(0, str(MOD_DIR))
+import requests  # noqa: E402
+import etsy_common as EC  # noqa: E402
+import camstd_taslak as C  # noqa: E402
+
+time.sleep = lambda *_: None          # Etsy tempo (0.25 sn) ve 404 beklemeleri testte beklenmez
+SHOP = "39729443"
+os.environ["ETSY_SHOP_ID"] = SHOP
+os.environ.pop(C.ONAY, None)
+SONUC = []
+
+
+def k(ad, kosul, ayr=""):
+    SONUC.append(bool(kosul))
+    print(("PASS " if kosul else "FAIL ") + ad + ("" if kosul else f" | {str(ayr)[:300]}"), flush=True)
+
+
+def hata_ver(f):
+    """f() -> (SystemExit mesaji | None, kod)."""
+    try:
+        f()
+        return None, None
+    except SystemExit as e:
+        return str(e.code), e.code
+
+
+# ------------------------------------------------------------------ sahte Etsy
+class Yanit:
+    def __init__(self, kod, js, kalan):
+        self.status_code, self._js = kod, js
+        self.headers = {"x-remaining-today": str(kalan)}
+        self.text = json.dumps(js)[:300]
+
+    def json(self):
+        return self._js
+
+
+class SahteEtsy:
+    def __init__(self, kalan=5000):
+        self.kalan, self.istekler, self.L, self.n = kalan, [], {}, 7000000000
+        self.aktif_et, self.hata = None, {}     # aktif_et: bu yazimdan sonra ilan active olur; hata: {yol_rx: [kod, kalan_sayi]}
+        self.kop = {}                           # {yol_rx: sayi}: istek ISLENIR, sonra baglanti kopar (zaman asimi taklidi)
+        self.video_gorunmez = False             # video yuklendi ama GET videos bos (isleniyor)
+        self.tuket = None                       # (yol_rx, kalan): eslesen GET'te kota disaridan bu degere duser (tek sefer)
+        self.get_sonra = {}                     # {yol_rx: fn}: eslesen GET yanitlandiktan SONRA fn() bir kez (okuma arasi degisiklik taklidi)
+        self.durum_deger = "active"             # aktif_et adiminda ilanin alacagi state
+        self.bolum, self.profil, self.hazirlik = [], {}, [dict(readiness_state_id=1530862376601, readiness_state="made_to_order",
+                                                                min_processing_time=3, max_processing_time=5, processing_time_unit="days")]
+        self.ortak = [dict(production_partner_id=i, partner_name="Printing and Fulfillment Partner", location=y)
+                      for i, y in ((5914871, "Riga, Latvia"), (5914869, "Charlotte, NC"), (5817638, "United States"))]
+        self.iade = [dict(return_policy_id=C.IADE_ID, accepts_returns=False, accepts_exchanges=False)]
+        self.agac = [dict(id=1, name="Home & Living", children=[dict(id=2001, name="Awards", children=[]),
+                                                                dict(id=2002, name="Standees", children=[]),
+                                                                dict(id=2003, name="Lamps", children=[])])]
+        self.ozellik = {2001: [dict(property_id=500, name="Primary color", is_required=False, possible_values=[dict(value_id=1, name="Clear")])],
+                        2002: [dict(property_id=501, name="Occasion", is_required=True, possible_values=[dict(value_id=7, name="Anniversary")])]}
+
+    def kur_kayitlar(self):
+        for u, U in C.URUN.items():
+            self.hazirlik.append(dict(readiness_state_id=len(self.hazirlik) + 900, readiness_state="made_to_order",
+                                      min_processing_time=U["hazirlik"][0], max_processing_time=U["hazirlik"][1], processing_time_unit="days"))
+            self.bolum.append(dict(shop_section_id=len(self.bolum) + 61000000, title=U["bolum"]))
+            pid = 320000000000 + len(self.profil)
+            self.profil[pid] = dict(shipping_profile_id=pid, title=U["profil"], origin_country_iso="US",
+                                    shipping_profile_destinations=[dict(destination_country_iso="US", primary_cost=dict(amount=990, divisor=100),
+                                                                        secondary_cost=dict(amount=490, divisor=100))])
+
+    def aktif_ilan(self, lid=4100000001, boyut=True):
+        """Magazada var olan active ilan (kuru olcumu geri okuma GET'lerini bunda sayar)."""
+        im = [dict(rank=i, listing_image_id=810000 + i, **(dict(full_width=3000, full_height=2250) if boyut else {})) for i in (1, 2)]
+        self.L[lid] = dict(listing_id=lid, state="active", title="Var olan ilan", _inv=dict(products=[]), _ims=im, _vids=[], _per=[], _props={})
+
+    def yaz(self):
+        return [x for x in self.istekler if x[0] != "GET"]
+
+    def _sayfa(self, liste, params):
+        o, n = int((params or {}).get("offset", 0)), int((params or {}).get("limit", 100))
+        return dict(count=len(liste), results=liste[o:o + n])
+
+    def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
+        assert url.startswith(EC.API), url
+        p = url[len(EC.API):]
+        self.istekler.append((method, p, params, data, json))
+        if self.tuket and method == "GET" and re.search(self.tuket[0], p):
+            self.kalan, self.tuket = self.tuket[1], None
+        self.kalan -= 1
+        for rx, h in list(self.hata.items()):
+            if re.search(rx, p) and method != "GET" and h[1] > 0:
+                h[1] -= 1
+                return Yanit(h[0], {"error": "sahte"}, self.kalan)
+        js = self._yol(method, p, params, data, json)
+        if method == "GET":
+            for rx in [rx for rx in self.get_sonra if re.search(rx, p)]:
+                self.get_sonra.pop(rx)()
+        self._kop(method, p)
+        if js is None:
+            return Yanit(404, {"error": "yok"}, self.kalan)
+        return Yanit(201 if method == "POST" else 200, js, self.kalan)
+
+    def post(self, url, files=None, data=None, headers=None, timeout=None):
+        assert url.startswith(EC.API), f"token yenileme / dis adres beklenmiyor: {url}"
+        p = url[len(EC.API):]
+        self.istekler.append(("POST", p, None, data, "dosya"))
+        self.kalan -= 1
+        for rx, h in list(self.hata.items()):
+            if re.search(rx, p) and h[1] > 0:
+                h[1] -= 1
+                return Yanit(h[0], {"error": "sahte"}, self.kalan)
+        m = re.match(rf"^/shops/{SHOP}/listings/(\d+)/(images|videos)$", p)
+        L = self.L[int(m.group(1))]
+        if m.group(2) == "images":
+            L["_ims"].append(dict(rank=int(data["rank"]), listing_image_id=800000 + len(L["_ims"]), full_width=3000, full_height=2250,
+                                  alt_text=data.get("alt_text")))
+            self._kop("POST", p)
+            return Yanit(201, L["_ims"][-1], self.kalan)
+        L["_vids"].append(dict(video_id=900001 + len(L["_vids"]), video_state="active"))
+        self._kop("POST", p)
+        return Yanit(201, L["_vids"][-1], self.kalan)
+
+    def _kop(self, method, p):
+        for rx, n in list(self.kop.items()):
+            if method != "GET" and n > 0 and re.search(rx, p):
+                self.kop[rx] = n - 1
+                raise requests.exceptions.ConnectionError("sahte kopma (istek islendi, yanit gelmedi)")
+
+    def _aktif(self, L, ne):
+        if self.aktif_et == ne:
+            L["state"] = self.durum_deger
+
+    def _yol(self, m, p, params, data, js):  # noqa: C901
+        S = SHOP
+        if m == "GET":
+            if p == f"/shops/{S}":
+                return {}
+            if p == "/seller-taxonomy/nodes":
+                return dict(results=self.agac)
+            r = re.match(r"^/seller-taxonomy/nodes/(\d+)/properties$", p)
+            if r:
+                return dict(results=self.ozellik.get(int(r.group(1)), []))
+            if p == f"/shops/{S}/shipping-profiles":
+                return self._sayfa([dict(shipping_profile_id=i, title=x["title"]) for i, x in self.profil.items()], params)
+            r = re.match(rf"^/shops/{S}/shipping-profiles/(\d+)$", p)
+            if r:
+                return self.profil.get(int(r.group(1)))
+            if p == f"/shops/{S}/sections":
+                return self._sayfa(self.bolum, params)
+            if p == f"/shops/{S}/readiness-state-definitions":
+                return self._sayfa(self.hazirlik, params)
+            if p == f"/shops/{S}/production-partners":
+                return dict(count=len(self.ortak), results=self.ortak)
+            if p == f"/shops/{S}/policies/return":
+                return dict(count=len(self.iade), results=self.iade)
+            if p == f"/shops/{S}/listings":
+                st = (params or {}).get("state")
+                return self._sayfa([dict(listing_id=i, title=L["title"], state=L["state"]) for i, L in sorted(self.L.items()) if L["state"] == st], params)
+            r = re.match(r"^/listings/(\d+)(/inventory|/images|/videos|/personalization)?$", p)
+            if r:
+                L = self.L.get(int(r.group(1)))
+                if L is None:
+                    return None
+                return {None: lambda: {a: v for a, v in L.items() if not a.startswith("_")}, "/inventory": lambda: L["_inv"],
+                        "/images": lambda: dict(results=L["_ims"]), "/videos": lambda: dict(results=[] if self.video_gorunmez else L["_vids"]),
+                        "/personalization": lambda: dict(personalization_questions=L["_per"])}[r.group(2)]()
+            r = re.match(rf"^/shops/{S}/listings/(\d+)/properties$", p)
+            if r:
+                return dict(results=list(self.L[int(r.group(1))]["_props"].values()))
+            raise AssertionError(f"sahte Etsy: taklit edilmeyen GET {p}")
+        if m == "POST" and p == f"/shops/{S}/listings":
+            self.n += 1
+            d = data
+            self.L[self.n] = dict(listing_id=self.n, state="draft", title=d["title"], description=d["description"], tags=d["tags"].split(","),
+                                  materials=d["materials"].split(","), who_made=d["who_made"], when_made=d["when_made"], listing_type=d["type"],
+                                  taxonomy_id=int(d["taxonomy_id"]), shipping_profile_id=int(d["shipping_profile_id"]),
+                                  return_policy_id=int(d["return_policy_id"]), shop_section_id=int(d["shop_section_id"]),
+                                  production_partners=[dict(production_partner_id=int(d["production_partner_ids"]))],
+                                  _inv=dict(products=[]), _ims=[], _vids=[], _per=[], _props={})
+            return dict(listing_id=self.n)
+        if m == "POST" and p == f"/shops/{S}/readiness-state-definitions":
+            x = dict(readiness_state_id=950 + len(self.hazirlik), readiness_state=data["readiness_state"],
+                     min_processing_time=data["min_processing_time"], max_processing_time=data["max_processing_time"],
+                     processing_time_unit=data["processing_time_unit"])
+            self.hazirlik.append(x); return x
+        if m == "POST" and p == f"/shops/{S}/sections":
+            x = dict(shop_section_id=62000000 + len(self.bolum), title=data["title"]); self.bolum.append(x); return x
+        if m == "POST" and p == f"/shops/{S}/shipping-profiles":
+            pid = 321000000000 + len(self.profil)
+            self.profil[pid] = dict(shipping_profile_id=pid, title=data["title"], origin_country_iso=data["origin_country_iso"],
+                                    shipping_profile_destinations=[dict(destination_country_iso=data["destination_country_iso"],
+                                                                        primary_cost=dict(amount=round(data["primary_cost"] * 100), divisor=100),
+                                                                        secondary_cost=dict(amount=round(data["secondary_cost"] * 100), divisor=100))])
+            return self.profil[pid]
+        r = re.match(rf"^/(?:shops/{S}/)?listings/(\d+)(/inventory|/personalization|/properties/(\d+))?$", p)
+        if r:
+            L = self.L[int(r.group(1))]
+            if m == "PUT" and r.group(2) == "/inventory":
+                L["_inv"] = dict(products=[dict(sku=x["sku"], property_values=[], offerings=[dict(o, price=dict(amount=round(o["price"] * 100), divisor=100))
+                                                                                                for o in x["offerings"]]) for x in js["products"]])
+                self._aktif(L, "inventory"); return L["_inv"]
+            if m == "POST" and r.group(2) == "/personalization":
+                L["_per"] = js["personalization_questions"]; self._aktif(L, "personalization"); return js
+            if m == "PUT" and r.group(3):
+                pid = int(r.group(3))
+                L["_props"][pid] = dict(property_id=pid, value_ids=[int(v) for v in data["value_ids"].split(",")], values=data["values"].split(","))
+                return L["_props"][pid]
+            if m == "PATCH" and r.group(2) is None:
+                L["state"] = data["state"]; return {a: v for a, v in L.items() if not a.startswith("_")}
+        raise AssertionError(f"sahte Etsy: taklit edilmeyen {m} {p}")
+
+
+def sahte_kur(f):
+    requests.request = f.request
+    requests.post = f.post
+    EC.requests.request, EC.requests.post = f.request, f.post
+
+
+# ------------------------------------------------------------------ fixture
+ORTAK = ["zodiac couple gift", "astrology gift", "anniversary gift", "personalized gift", "couple names gift", "gift for girlfriend",
+         "gift for wife", "tag one", "tag two", "tag three", "tag four", "tag five", "tag six"]
+
+
+GORSELLI = ["CANCER_LIBRA", "AQUARIUS_AQUARIUS", "AQUARIUS_ARIES", "AQUARIUS_CANCER"]   # pilot 2 + parti5 (5 ilan) gorselli
+
+
+def talimat(urun, cift):
+    a, b = (x.capitalize() for x in cift.split("_"))
+    alan = "the name for the left side and the name for the right side" if a == b else f"the name that goes under {a} and the name that goes under {b}"
+    return (f"Enter {alan} (up to 11 letters each) and, if you like, a short message (up to {C.URUN[urun]['mesaj']} characters). "
+            "We email a preview within 12 hours; nothing is made until you approve it.")
+
+
+def jpeg(yol, w, h, tuz):
+    yol.parent.mkdir(parents=True, exist_ok=True)
+    yol.write_bytes(b"\xff\xd8\xff\xe0" + struct.pack(">H", 4) + b"JF" + b"\xff\xc0" + struct.pack(">H", 17) + b"\x08"
+                    + struct.pack(">HH", h, w) + b"\x03" + b"\x00" * 9 + b"\xff\xd9" + tuz.encode())
+
+
+def fixture(d):
+    with open(d / "metin.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["sku", "urun", "cift", "baslik", "baslik_uzunluk", "etiketler(13, ;)", "kisisellestirme_talimati"])
+        for u, U in C.URUN.items():
+            for c in C.CIFTLER:
+                t = f"{C.cift_ad(c)} {U['baslik_urun']}, Personalized Names Gift"
+                w.writerow([f"{U['onek']}-{c}", u, c, t, len(t), ";".join(ORTAK), talimat(u, c)])
+    (d / "cam.txt").write_text("Personalized zodiac couple glass award with your two names.\n\n" + EC.ARTWORK_NOTE_CAM["en"] + "\n", encoding="utf-8")
+    (d / "std.txt").write_text("Personalized zodiac couple acrylic standee with your two names.\n\n" + EC.ARTWORK_NOTE_CAM["en"] + "\n", encoding="utf-8")
+    satir = []
+    for cf in GORSELLI:
+        for sku, pre in ((f"CAM-{cf}", "cam"), (f"STD-{cf}", "std")):
+            for s in (1, 2, 3):
+                p = d / "galeri" / cf / f"{pre}_g{s}.jpg"
+                jpeg(p, 3000, 2250, f"{sku}{s}")
+                satir.append([sku, s, "gorsel", f"{cf}/{pre}_g{s}.jpg", C.sha256(p), f"{pre} view {s}"])
+            v = d / "galeri" / cf / f"{pre}_video.mp4"
+            v.write_bytes(b"\x00\x00\x00\x18ftypmp42" + sku.encode())
+            satir.append([sku, 0, "video", f"{cf}/{pre}_video.mp4", C.sha256(v), ""])
+    gorsel_liste_yaz(d / "gorsel.csv", satir)
+    karar = {"cam": {"taxonomy_id": 2001, "production_partner_id": 5914869,
+                     "nitelikler": [{"property_id": 500, "value_ids": [1], "values": ["Clear"]}],
+                     "kargo": {"origin_postal_code": "71203", "min_delivery_days": 2, "max_delivery_days": 6}},
+             "standee": {"taxonomy_id": 2002, "production_partner_id": 5817638,
+                         "nitelikler": [{"property_id": 501, "value_ids": [7], "values": ["Anniversary"]}],
+                         "kargo": {"origin_postal_code": "10001", "min_delivery_days": 2, "max_delivery_days": 6}},
+             "kisisel_onay": True}
+    (d / "karar.json").write_text(json.dumps(karar), encoding="utf-8")
+    tok = d / "token.json"
+    tok.write_text(json.dumps(dict(keystring="k", shared_secret="s", refresh_token="r", access_token="a", expires_in=3600,
+                                   obtained_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))), encoding="utf-8")
+    return dict(metin=str(d / "metin.csv"), aciklama_cam=str(d / "cam.txt"), aciklama_standee=str(d / "std.txt"),
+                gorsel_liste=str(d / "gorsel.csv"), gorsel_kok=str(d / "galeri"), karar=str(d / "karar.json"))
+
+
+def gorsel_liste_yaz(p, satir):
+    with open(p, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["sku", "sira", "tur", "yol", "sha256", "alt_metin"])
+        w.writerows(satir)
+
+
+def argv(gi, out, *mod):
+    return list(mod) + ["--metin", gi["metin"], "--aciklama-cam", gi["aciklama_cam"], "--aciklama-standee", gi["aciklama_standee"],
+                        "--gorsel-liste", gi["gorsel_liste"], "--gorsel-kok", gi["gorsel_kok"], "--karar", gi["karar"], "--out", str(out)]
+
+
+def istemci(sinif, tok):
+    s = EC.TokenStore(str(tok), "k", "s")
+    return sinif(s)
+
+
+# ------------------------------------------------------------------ testler
+def main():
+    kok = Path(tempfile.mkdtemp(prefix="camstd_"))
+    try:
+        gi = fixture(kok)
+        tok = kok / "token.json"
+        os.environ["TOKEN_FILE"] = str(tok)
+        il, yapi = C.ilanlar_yukle(gi["metin"], gi["aciklama_cam"], gi["aciklama_standee"])
+        k("girdi yapisi 156 satir PASS + yazim sirasi pilot ilk", not yapi and len(il) == 156 and il[0]["sku"] == C.PILOT
+          and il[1]["sku"] == "STD-CANCER_LIBRA", yapi)
+        I = {x["sku"]: x for x in il}
+        rows = list(csv.reader(open(gi["metin"], encoding="utf-8")))
+        rows[2][3] = rows[1][3]
+        with open(kok / "metin_cift.csv", "w", newline="", encoding="utf-8") as f_:
+            csv.writer(f_).writerows(rows)
+        _, y2 = C.ilanlar_yukle(str(kok / "metin_cift.csv"), gi["aciklama_cam"], gi["aciklama_standee"])
+        k("girdi yapisi FAIL: iki ilanda ayni baslik (cift ilan korumasi baslik eslesmesine dayanir)", any("tekrarli baslik" in x for x in y2), y2)
+        pil = I[C.PILOT]
+
+        # --- A metin kapilari (bilinen PASS + bilinen FAIL)
+        k("A1 PASS cam CANCER_LIBRA", C.metin_kontrol(pil) == [], C.metin_kontrol(pil))
+        k("A2 PASS standee LEO_LEO (ayni burc)", C.metin_kontrol(I["STD-LEO_LEO"]) == [], C.metin_kontrol(I["STD-LEO_LEO"]))
+
+        def fail(ad, ilan, parca):
+            h = C.metin_kontrol(ilan)
+            k(ad, any(parca in x for x in h), h)
+        fail("A3 FAIL beyansiz aciklama", dict(pil, aciklama="Personalized glass award."), "beyan")
+        fail("A4 FAIL eski 'AI tools' cumlesi (yeni not olsa da)", dict(pil, aciklama=pil["aciklama"] + "\n" + EC.AI_BEYAN["en"] + "."), "eski AI")
+        fail("A5 FAIL 14 etiket", dict(pil, etiketler=ORTAK + ["tag seven"]), "etiket sayisi")
+        fail("A6 FAIL 21 karakterli etiket", dict(pil, etiketler=ORTAK[:12] + ["x" * 21]), "20 karakteri")
+        fail("A7 FAIL 141 karakter baslik", dict(pil, baslik=pil["baslik"] + "x" * (141 - len(pil["baslik"]))), "baslik 141")
+        k("A7b PASS 140 karakter baslik", C.metin_kontrol(dict(pil, baslik=pil["baslik"] + "x" * (140 - len(pil["baslik"])))) == [])
+        fail("A8 FAIL 'poster' baslikta", dict(pil, baslik=pil["baslik"] + " Poster"), "poster")
+        fail("A9 FAIL camda 'crystal'", dict(pil, aciklama=pil["aciklama"] + " Crystal clear."), "crystal")
+        fail("A10 FAIL standee'de 'wooden'", dict(I["STD-CANCER_LIBRA"], aciklama=I["STD-CANCER_LIBRA"]["aciklama"] + " wooden base"), "wooden")
+        fail("A11 FAIL orta tire", dict(pil, baslik=pil["baslik"].replace(",", " –", 1)), "tire")
+        fail("A12 FAIL cam talimatinda mesaj siniri 35", dict(pil, talimat=pil["talimat"].replace("32", "35")), "mesaj siniri")
+        fail("A13 FAIL baslik baska cift (satir kaymasi)", dict(pil, baslik=I["CAM-LEO_LEO"]["baslik"]), "baslik cift")
+        fail("A14 FAIL poster ARTWORK NOTE'u (frame)", dict(pil, aciklama=pil["aciklama"] + "\n" + EC.ARTWORK_NOTE["en"]), "poster ARTWORK")
+        fail("A15 FAIL 'premium'", dict(pil, aciklama=pil["aciklama"] + " premium glass"), "premium")
+        gk = os.environ.get("CAMSTD_GERCEK_METIN")
+        if gk and Path(gk, "ILAN_METIN_156.csv").exists():
+            g_il, g_y = C.ilanlar_yukle(str(Path(gk, "ILAN_METIN_156.csv")), str(Path(gk, "ACIKLAMA_CAM.txt")), str(Path(gk, "ACIKLAMA_STANDEE.txt")))
+            kotu = [(x["sku"], C.metin_kontrol(x)) for x in g_il if C.metin_kontrol(x)]
+            k("A16 gercek ILAN_METIN_156.csv: yapi PASS + 156/156 metin kapisi PASS", not g_y and len(g_il) == 156 and not kotu, (g_y, kotu[:3]))
+        else:
+            print("ATLANDI A16 gercek metin (CAMSTD_GERCEK_METIN yok)")
+
+        # --- B gorsel kapilari
+        G = C.gorsel_liste_yukle(gi["gorsel_liste"])
+        g, v, h = C.gorsel_kontrol(pil, G[C.PILOT], gi["gorsel_kok"])
+        k("B1 PASS pilot 3 gorsel + video, sha tutuyor", not h and len(g) == 3 and v is not None, h)
+        sat = [dict(r) for r in G[C.PILOT]]
+        k("B2 FAIL eksik gorsel", any("eksik dosya" in x for x in C.gorsel_kontrol(pil, [dict(sat[0], yol="CANCER_LIBRA/yok.jpg")] + sat[1:], gi["gorsel_kok"])[2]))
+        k("B3 FAIL sha uyusmazligi", any("sha uyusmazligi" in x for x in C.gorsel_kontrol(pil, [dict(sat[0], sha256="0" * 64)] + sat[1:], gi["gorsel_kok"])[2]))
+        k("B4 FAIL sira boslugu (1,3)", any("1..N" in x for x in C.gorsel_kontrol(pil, [sat[0], sat[2], sat[3]], gi["gorsel_kok"])[2]))
+        kucuk = kok / "galeri" / "CANCER_LIBRA" / "cam_kucuk.jpg"; jpeg(kucuk, 1500, 1500, "k")
+        k("B5 FAIL kisa kenar 1500 < 2000", any("kisa kenar" in x for x in C.gorsel_kontrol(
+            pil, [dict(sat[0], yol="CANCER_LIBRA/cam_kucuk.jpg", sha256=C.sha256(kucuk))] + sat[1:], gi["gorsel_kok"])[2]))
+        ssat = [dict(r) for r in G["STD-CANCER_LIBRA"]]
+        k("B6 FAIL cam ilaninda std_ gorseli", any("baska urunun" in x for x in C.gorsel_kontrol(pil, [sat[0], ssat[1], sat[2]], gi["gorsel_kok"])[2]))
+        k("B7 FAIL listede ilan yok", C.gorsel_kontrol(pil, None, gi["gorsel_kok"])[2] != [])
+
+        # --- C onay degiskeni
+        f = SahteEtsy(); sahte_kur(f)
+        out = kok / "out"
+        m1, _ = hata_ver(lambda: C.main(argv(gi, out, "--yaz", "pilot")))
+        os.environ[C.ONAY] = "parti5"
+        m2, _ = hata_ver(lambda: C.main(argv(gi, out, "--yaz", "pilot")))
+        os.environ.pop(C.ONAY, None)
+        m3, _ = hata_ver(lambda: C.main(argv(gi, out, "--profil-olustur")))
+        k("C1 onay degiskeni yok / yanlis -> --yaz ve --profil-olustur calismaz, tek istek yok",
+          all(m and C.ONAY in m for m in (m1, m2, m3)) and f.istekler == [], (m1, m2, m3, len(f.istekler)))
+
+        # --- D profil-olustur (onayli): 2 hazirlik + 2 bolum + 2 profil; ikinci kosu idempotent
+        os.environ[C.ONAY] = "profil-olustur"
+        R = C.main(argv(gi, out, "--profil-olustur"))
+        y1 = [x[1] for x in f.yaz()]
+        R2 = C.main(argv(gi, out, "--profil-olustur"))
+        y2 = [x[1] for x in f.yaz()]
+        os.environ.pop(C.ONAY, None)
+        k("D1 profil-olustur: 6 POST (hazirlik, bolum, profil x 2), yalniz izinli uclar, profil US 9.9/4.9",
+          len(y1) == 6 and all(re.search(r"/(readiness-state-definitions|sections|shipping-profiles)$", p) for p in y1)
+          and R["cam"]["hedef"] == [("US", 9.9, 4.9)] and R["standee"]["hedef"] == [("US", 9.9, 4.9)], (y1, R))
+        k("D2 profil-olustur ikinci kosu yeni kayit acmaz", len(y2) == 6 and R2["olaylar"] and all(" var " in x for x in R2["olaylar"]), R2)
+
+        # --- E kuru (salt okuma): tum istekler GET, 156 yuk, Merkez karari / olusturulacak raporlanir
+        f = SahteEtsy(); sahte_kur(f)
+        gk_ = dict(gi, karar="")
+        Rk = C.kuru(istemci(C.SaltOkur, tok), SHOP, gk_, kok / "kuru1")
+        k("E1 kuru: Etsy'ye yazma cagrisi yok (tum istekler GET)", f.yaz() == [] and len(f.istekler) > 5, f.yaz()[:3])
+        k("E2 kuru: 156 ilan yuku + KURU_RAPOR.json + KURU_OZET.md", len(Rk["ilanlar"]) == 156 and (kok / "kuru1" / "KURU_RAPOR.json").exists()
+          and (kok / "kuru1" / "KURU_OZET.md").exists() and Rk["ilanlar"][0]["yuk"]["olustur"]["title"] == pil["baslik"], len(Rk["ilanlar"]))
+        k("E3 kuru: kayit yokken 6 'olusturulacak' + Merkez karari (taxonomy, ortak, kisisel) + taxonomy adaylari okundu",
+          len(Rk["olusturulacak"]) == 6 and any("taxonomy" in x for x in Rk["merkez_karari"]) and any("uretim ortagi" in x for x in Rk["merkez_karari"])
+          and any("kisisellestirme" in x for x in Rk["merkez_karari"]) and [a for a, _ in Rk["taksonomi_adaylari"]["cam"]] == [2001]
+          and [a for a, _ in Rk["taksonomi_adaylari"]["standee"]] == [2002], (Rk["olusturulacak"], Rk["merkez_karari"][:4]))
+        f.kur_kayitlar(); f.aktif_ilan()
+        n0 = len(f.istekler)
+        Rk2 = C.kuru(istemci(C.SaltOkur, tok), SHOP, gi, kok / "kuru2")
+        p0 = Rk2["ilanlar"][0]
+        k("E4 kuru (karar + kayitlar tam): pilot PASS, gorselsiz ilan FAIL, Merkez karari yok, yazma yok",
+          p0["sku"] == C.PILOT and p0["sonuc"] == "PASS" and Rk2["ilanlar"][8]["sonuc"] == "FAIL" and not Rk2["merkez_karari"]
+          and not Rk2["olusturulacak"] and f.yaz() == [] and len(f.istekler) > n0, (p0["kapilar"], Rk2["merkez_karari"]))
+        k("E5 kuru: pilot yuku (fiyat 89.9, SKU, 3 kutu, nitelik) ve istek tahmini = kod sayimi",
+          p0["yuk"]["olustur"]["price"] == 89.9 and p0["yuk"]["envanter"]["products"][0]["sku"] == C.PILOT
+          and [q["question_text"] for q in p0["yuk"]["kisisellestirme"]] == ["Name under Cancer", "Name under Libra", "Short message"]
+          and p0["istek_tahmini"] == C.istek_ilan(3, True, 1), p0["istek_tahmini"])
+        # yazma dedektoru: kuru koduna yazma eklenirse (a) SaltOkur durdurur, (b) istemci bypass edilse de istek kaydi yakalar
+        eski = C.magaza_oku
+
+        def yazan(api, shop, K):
+            api.post(f"/shops/{shop}/sections", {"title": "x"})
+            return eski(api, shop, K)
+        C.magaza_oku = yazan
+        f3 = SahteEtsy(); sahte_kur(f3)
+        m, _ = hata_ver(lambda: C.kuru(istemci(C.SaltOkur, tok), SHOP, gi, kok / "kuru3"))
+        cagri = C.SaltOkur._call
+        C.SaltOkur._call = EC.Etsy._call
+        try:
+            hata_ver(lambda: C.kuru(istemci(C.SaltOkur, tok), SHOP, gi, kok / "kuru4"))
+        except Exception:  # noqa: BLE001
+            pass
+        C.SaltOkur._call, C.magaza_oku = cagri, eski
+        k("E6 kuru yazma dedektoru: SaltOkur yazmayi durdurur; bypass edilirse istek kaydinda POST gorulur (E1 FAIL verirdi)",
+          m and "YASAK (kuru" in m and any(x[0] == "POST" for x in f3.istekler), (m, f3.yaz()[:2]))
+
+        # --- O kuru olcumu (Merkez 10 Ara 2-4): olculen | kodda yan yana; uyusmazlik / olculemedi -> Merkez karari
+        O2 = Rk2["olcum"]
+        k("O1 kuru olcum: hazirlik birimi alani + days, geri okuma 6 GET + gorsel boyut alanlari, ortak gorsel yok: hepsi UYUMLU; OZET'te tablo",
+          all(v["uyum"] is True for v in O2.values()) and O2["geri_okuma"]["olculen"]["get_tur"] == C.GERI_OKUMA_GET == 6
+          and O2["hazirlik_birim"]["olculen"]["degerler"] == ["days"] and O2["ortak_gorsel"]["olculen"] == {}
+          and "## Olcum (olculen | kodda)" in (kok / "kuru2" / "KURU_OZET.md").read_text(encoding="utf-8"), O2)
+
+        def kuru_olc(ad, hazir_bozan=None, aktif=True, boyut=True):
+            f_ = SahteEtsy(); f_.kur_kayitlar()
+            if aktif:
+                f_.aktif_ilan(boyut=boyut)
+            if hazir_bozan:
+                for x in f_.hazirlik:
+                    hazir_bozan(x)
+            sahte_kur(f_)
+            return C.kuru(istemci(C.SaltOkur, tok), SHOP, gi, kok / ad)
+        Ra = kuru_olc("kuruo2", hazir_bozan=lambda x: x.pop("processing_time_unit"))
+        Rb = kuru_olc("kuruo3", hazir_bozan=lambda x: x.update(processing_time_unit="business_days"))
+        Rc = kuru_olc("kuruo4", boyut=False)
+        Rd = kuru_olc("kuruo5", aktif=False)
+        eski_g = C.GERI_OKUMA_GET; C.GERI_OKUMA_GET = 7                          # kodda 7, olculen 6 -> uyusmuyor
+        Re = kuru_olc("kuruo6")
+        C.GERI_OKUMA_GET = eski_g
+        mk_ = lambda R_, a: [x for x in R_["merkez_karari"] if x.startswith(f"OLCUM {a}")]   # noqa: E731
+        k("O2 olcum bilinen FAIL: birim alani yok / birim business_days (hazirlik), gorsel boyut alani yok (geri okuma), active ilan yok, kodda GET sayisi 7 "
+          "-> Merkez karari OLCUM (uyusmuyor / olculemedi)",
+          Ra["olcum"]["hazirlik_birim"]["uyum"] is False and mk_(Ra, "hazirlik_birim") and Rb["olcum"]["hazirlik_birim"]["uyum"] is False
+          and mk_(Rb, "hazirlik_birim") and Rc["olcum"]["geri_okuma"]["uyum"] is False and mk_(Rc, "geri_okuma")
+          and Rd["olcum"]["geri_okuma"]["uyum"] is None and "olculemedi" in (mk_(Rd, "geri_okuma") or [""])[0]
+          and Re["olcum"]["geri_okuma"]["uyum"] is False and Re["olcum"]["geri_okuma"]["olculen"]["get_tur"] == 6 and mk_(Re, "geri_okuma"),
+          (Ra["olcum"]["hazirlik_birim"], Rc["olcum"]["geri_okuma"], mk_(Rd, "geri_okuma")))
+        # ortak gorsel: 78 cam ciftinin HEPSINDE ayni sha -> olculur; ORTAK_GORSEL'e sabitlenmemisse uyusmuyor; sabitlenirse uyumlu
+        ortk = kok / "galeri" / "ortak" / "cam_g6_olcu.jpg"; jpeg(ortk, 3000, 2250, "olcu")
+        sh_o = C.sha256(ortk)
+        camlar = [x for x in il if x["urun"] == "cam"]
+        Go = {x["sku"]: [dict(yol=f"{x['cift']}/cam_g1.jpg", sha256=f"{n_:064x}"), dict(yol="ortak/cam_g6_olcu.jpg", sha256=sh_o)]
+              for n_, x in enumerate(camlar)}
+        M0 = dict(hazirlik=[], basliklar={})
+        o_a = C.olcum(None, SHOP, M0, Go, il)["ortak_gorsel"]
+        Go77 = dict(Go); Go77[camlar[5]["sku"]] = [Go[camlar[5]["sku"]][0]]        # 77 ciftte var, birinde yok
+        o_b = C.olcum(None, SHOP, M0, Go77, il)["ortak_gorsel"]
+        eski_o = C.ORTAK_GORSEL; C.ORTAK_GORSEL = {"cam_g6_olcu.jpg": sh_o}
+        o_c = C.olcum(None, SHOP, M0, Go, il)["ortak_gorsel"]
+        sat = [dict(r) for r in G[C.PILOT]]
+        g_ok = C.gorsel_kontrol(pil, sat[:2] + [dict(sat[2], yol="ortak/cam_g6_olcu.jpg", sha256=sh_o)] + sat[3:], gi["gorsel_kok"])[2]
+        C.ORTAK_GORSEL = {"cam_g6_olcu.jpg": "0" * 64}
+        g_kotu = C.gorsel_kontrol(pil, sat[:2] + [dict(sat[2], yol="ortak/cam_g6_olcu.jpg", sha256=sh_o)] + sat[3:], gi["gorsel_kok"])[2]
+        C.ORTAK_GORSEL = eski_o
+        k("O3 ortak gorsel: 78 ciftte ayni sha -> olculur, sabitlenmemis UYUSMUYOR; 77'de ayni -> ortak degil; sabitlenince UYUMLU ve PASS; "
+          "sabitlenen sha farkli -> FAIL",
+          o_a["olculen"] == {"cam_g6_olcu.jpg": sh_o} and o_a["uyum"] is False and o_b["olculen"] == {} and o_b["uyum"] is True
+          and o_c["uyum"] is True and g_ok == [] and any("ortak kart sha" in x for x in g_kotu), (o_a, o_b, o_c, g_ok, g_kotu))
+
+        # --- F pilot yazim (onayli), istek sayimi, tam geri okuma
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        os.environ[C.ONAY] = "pilot"
+        outp = kok / "outp"
+        C.main(argv(gi, outp, "--yaz", "pilot"))
+        os.environ.pop(C.ONAY, None)
+        D = json.load(open(outp / "DURUM.json"))
+        Rp = json.load(open(outp / f"CAMSTD_TASLAK_{C.PILOT}.json"))
+        Rs = json.load(open(outp / "CAMSTD_TASLAK_STD-CANCER_LIBRA.json"))
+        lid = D["ilanlar"][C.PILOT]["listing_id"]
+        lids = {str(D["ilanlar"][x]["listing_id"]) for x in C.PILOTLAR}
+        yz = f.yaz()
+        k("F1 pilot = iki ilan (CAM + STD CANCER_LIBRA): tamam, draft, 12/12 geri okuma (gorsel icerigi dahil) PASS, yalniz o iki taslaga yazim, PATCH/DELETE yok",
+          D["tamam"] == C.PILOTLAR and all(f.L[int(x)]["state"] == "draft" for x in lids) and all(Rp["kontrol"].values()) and len(Rp["kontrol"]) == 12
+          and all(Rs["kontrol"].values()) and len([1 for m_, p, *_ in yz if p == f"/shops/{SHOP}/listings"]) == 2
+          and all(any(x in p for x in lids) or p == f"/shops/{SHOP}/listings" for _, p, *_ in yz) and not any(m_ in ("PATCH", "DELETE") for m_, *_ in yz),
+          (Rp.get("kontrol"), D.get("tamam"), yz[:3]))
+        L = f.L[lid]
+        k("F2 pilot govde: fiyat/SKU/stok, bolum+profil+hazirlik+ortak+iade, 3 gorsel sirali + alt metin, video, 3 kutu, nitelik",
+          L["shop_section_id"] == f.bolum[0]["shop_section_id"] and L["production_partners"] == [dict(production_partner_id=5914869)]
+          and L["_inv"]["products"][0]["sku"] == C.PILOT and L["_inv"]["products"][0]["offerings"][0]["price"] == dict(amount=8990, divisor=100)
+          and [x["rank"] for x in L["_ims"]] == [1, 2, 3] and L["_ims"][0]["alt_text"] == "cam view 1" and len(L["_vids"]) == 1
+          and len(L["_per"]) == 3 and L["_per"][2]["required"] is False and list(L["_props"]) == [500], L)
+        # istek sayimi: yaz_ilan dogrudan (yeni ilan) = istek_ilan(3, video, 1)
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        K = C.karar_yukle(gi["karar"])
+        api = istemci(C.Kilitli, tok)
+        M = C.magaza_oku(api, SHOP, K)
+        n0 = len(f.istekler)
+        (kok / "outs").mkdir()
+        C.yaz_ilan(api, SHOP, kok / "outs", pil, M, K, G, gi["gorsel_kok"], {})
+        k("F3 ilan basi istek (kod sayimi) = istek_ilan(3 gorsel, video, 1 nitelik) = 24",
+          len(f.istekler) - n0 == C.istek_ilan(3, True, 1) == 24, (len(f.istekler) - n0, C.istek_ilan(3, True, 1)))
+
+        # --- G parti pilotsuz calismaz
+        os.environ[C.ONAY] = "parti5"
+        m, _ = hata_ver(lambda: C.main(argv(gi, kok / "outq", "--yaz", "parti5")))
+        os.environ.pop(C.ONAY, None)
+        k("G1 parti5 pilot tamamlanmadan DUR", m and "once pilot" in m, m)
+
+        # --- H ayni baslikli taslak / active ilan
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        f.L[7100000001] = dict(listing_id=7100000001, state="draft", title=pil["baslik"], description="x", tags=[], materials=[], taxonomy_id=2001,
+                               _inv=dict(products=[]), _ims=[], _vids=[], _per=[], _props={})
+        api = istemci(C.Kilitli, tok); M = C.magaza_oku(api, SHOP, K)
+        (kok / "outh").mkdir()
+        m, _ = hata_ver(lambda: C.yaz_ilan(api, SHOP, kok / "outh", pil, M, K, G, gi["gorsel_kok"], {}))
+        k("H1 DURUM'da kaydi olmayan ayni baslikli taslak -> DUR, yeni ilan acmaz, o taslaga da yazmaz",
+          m and "kaydi olmayan" in m and f.yaz() == [], (m, f.yaz()[:3]))
+        f.L[7100000001].update(state="draft", who_made="i_did")
+        (kok / "outh3").mkdir()
+        hata_ver(lambda: C.yaz_ilan(api, SHOP, kok / "outh3", pil, M, K, G, gi["gorsel_kok"], {"ilanlar": {C.PILOT: {"listing_id": 7100000001}}}))
+        k("H3 DURUM kaydi olan ayni baslikli taslak: onu kullanir, yeni ilan acmaz", not any(p == f"/shops/{SHOP}/listings" and m_ == "POST" for m_, p, *_ in f.istekler)
+          and any("7100000001" in p for m_, p, *_ in f.yaz()), f.yaz()[:3])
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        f.L[7100000002] = dict(listing_id=7100000002, state="active", title=pil["baslik"], _inv={}, _ims=[], _vids=[], _per=[], _props={})
+        api = istemci(C.Kilitli, tok); M = C.magaza_oku(api, SHOP, K)
+        (kok / "outh2").mkdir()
+        m, _ = hata_ver(lambda: C.yaz_ilan(api, SHOP, kok / "outh2", pil, M, K, G, gi["gorsel_kok"], {}))
+        k("H2 ayni baslikli ilan active -> DUR, hicbir yazma yok", m and "draft degil" in m and f.yaz() == [], (m, f.yaz()[:2]))
+
+        # --- I active gorulurse aninda inactive + DUR
+        f = SahteEtsy(); f.kur_kayitlar(); f.aktif_et = "inventory"; sahte_kur(f)
+        api = istemci(C.Kilitli, tok); M = C.magaza_oku(api, SHOP, K)
+        (kok / "outi").mkdir()
+        m, kod = hata_ver(lambda: C.yaz_ilan(api, SHOP, kok / "outi", pil, M, K, G, gi["gorsel_kok"], {}))
+        yz = [(m_, p) for m_, p, *_ in f.yaz()]
+        lid = max(f.L)
+        k("I1 envanter sonrasi active -> PATCH state=inactive, cikis 2, sonra gorsel yuklenmez",
+          kod == 2 and f.L[lid]["state"] == "inactive" and yz[-1][0] == "PATCH" and not any("/images" in p for _, p in yz), (kod, yz))
+
+        # --- J kota dusuk -> baslamadan DUR
+        f = SahteEtsy(kalan=40); f.kur_kayitlar(); sahte_kur(f)
+        os.environ[C.ONAY] = "pilot"
+        m, _ = hata_ver(lambda: C.main(argv(gi, kok / "outj", "--yaz", "pilot")))
+        os.environ.pop(C.ONAY, None)
+        k("J1 kota (kalan < ilan x istek + 10) -> DUR, hicbir yazma yok", m and "KOTA YETMEZ" in m and f.yaz() == [], (m, f.kalan))
+        f = SahteEtsy(kalan=80); f.kur_kayitlar(); sahte_kur(f)        # magaza okumasindan sonra ~64: 1 ilan (34 + 10) sigar, 2 sigmaz
+        os.environ[C.ONAY] = "pilot"
+        m, _ = hata_ver(lambda: C.main(argv(gi, kok / "outj2", "--yaz", "pilot")))
+        os.environ.pop(C.ONAY, None)
+        k("J1b kota yetmezse mesaj bu kotayla kac ilan sigdigini ve modu yazar (1 ilan, oneri yok)",
+          m and "KOTA YETMEZ" in m and "Bu kotayla 1 ilan sigar; oneri: yok" in m and f.yaz() == [], (m, f.kalan))
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        api = istemci(C.Kilitli, tok); api.remaining = "9"
+        m, _ = hata_ver(lambda: api.kota())
+        k("J2 kota tabani 10: kalan 9 -> DUR", m and "kota" in m.lower(), m)
+
+        # --- K kaldigi yerden devam: kisisellestirme 500 -> DUR; ikinci kosu yeni ilan / gorsel acmaz, tamamlar
+        f = SahteEtsy(); f.kur_kayitlar(); f.hata = {r"/personalization$": [500, 3]}; sahte_kur(f)
+        os.environ[C.ONAY] = "pilot"
+        outk = kok / "outk"
+        m, _ = hata_ver(lambda: C.main(argv(gi, outk, "--yaz", "pilot")))
+        D1 = json.load(open(outk / "DURUM.json"))
+        n_ilan, n_g = len([1 for m_, p, *_ in f.yaz() if p == f"/shops/{SHOP}/listings"]), len([1 for m_, p, *_ in f.yaz() if p.endswith("/images")])
+        C.main(argv(gi, outk, "--yaz", "pilot"))
+        os.environ.pop(C.ONAY, None)
+        D2 = json.load(open(outk / "DURUM.json"))
+        k("K1 yarim ilan: ikinci kosu ayni taslakta devam (CAM 1 ilan 3 gorsel; sonra STD), iki pilot tamam",
+          m and D1["ilanlar"][C.PILOT]["asama"] == "video" and n_ilan == 1 and n_g == 3 and D2["tamam"] == C.PILOTLAR
+          and len([1 for m_, p, *_ in f.yaz() if p == f"/shops/{SHOP}/listings"]) == 2
+          and len([1 for m_, p, *_ in f.yaz() if p.endswith("/images")]) == 6, (m, D1, D2))
+
+        # --- L sha uyusmazliginda yazim yok
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        bozuk = kok / "gorsel_bozuk.csv"
+        rows = list(csv.reader(open(gi["gorsel_liste"], encoding="utf-8")))
+        rows[1][4] = "f" * 64
+        gorsel_liste_yaz(bozuk, rows[1:])
+        os.environ[C.ONAY] = "pilot"
+        m, _ = hata_ver(lambda: C.main(argv(dict(gi, gorsel_liste=str(bozuk)), kok / "outl", "--yaz", "pilot")))
+        os.environ.pop(C.ONAY, None)
+        k("L1 sha uyusmazligi -> DUR-ON, Etsy'ye tek istek yok", m and "sha uyusmazligi" in m and f.istekler == [], (m, len(f.istekler)))
+
+        # --- M karar eksikse yaz calismaz
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        kd = json.loads(Path(gi["karar"]).read_text()); kd["cam"]["taxonomy_id"] = None
+        (kok / "karar2.json").write_text(json.dumps(kd))
+        os.environ[C.ONAY] = "pilot"
+        m, _ = hata_ver(lambda: C.main(argv(dict(gi, karar=str(kok / "karar2.json")), kok / "outm", "--yaz", "pilot")))
+        os.environ.pop(C.ONAY, None)
+        k("M1 Merkez karari eksik (taxonomy) -> --yaz DUR-ON, istek yok", m and "Merkez karari" in m and f.istekler == [], m)
+        k("M2 nitelik kapisi: bu kategoride olmayan nitelik + zorunlu nitelik secilmedi FAIL; dogru secim PASS",
+          C.nitelik_kontrol("cam", SahteEtsy().ozellik[2002], [{"property_id": 500, "value_ids": [1], "values": ["Clear"]}]) != []
+          and C.nitelik_kontrol("standee", SahteEtsy().ozellik[2002], K["standee"]["nitelikler"]) == [])
+
+        def kos(gi_, out_, mod, ek=None):
+            """main --yaz mod; -> (SystemExit mesaji | istisna adi | None)."""
+            os.environ[C.ONAY] = mod
+            if ek:
+                os.environ.update(ek)
+            try:
+                C.main(argv(gi_, out_, "--yaz", mod))
+                return None
+            except SystemExit as e:
+                return str(e.code)
+            except requests.exceptions.ConnectionError as e:
+                return f"KOPMA {e}"
+            finally:
+                os.environ.pop(C.ONAY, None)
+                for a_ in (ek or {}):
+                    os.environ.pop(a_, None)
+
+        def olustur_say(f_, baslik=None):
+            return len([1 for m_, p, *r_ in f_.yaz() if p == f"/shops/{SHOP}/listings" and (baslik is None or (r_[1] or {}).get("title") == baslik)])
+
+        # --- N1 createDraftListing 5xx: TEK gonderim (yeniden gonderilmez); ikinci kosu ikinci ilan acmaz
+        f = SahteEtsy(); f.kur_kayitlar(); f.hata = {rf"^/shops/{SHOP}/listings$": [500, 1]}; sahte_kur(f)
+        on = kok / "outn1"
+        m1 = kos(gi, on, "pilot")
+        D1 = json.load(open(on / "DURUM.json"))
+        n1 = olustur_say(f)
+        m2 = kos(gi, on, "pilot")
+        k("N1 createDraftListing 5xx -> tek POST, DURUM BELIRSIZ; ikinci kosu ayni baslik yoksa DUR, ikinci POST yok",
+          m1 and "500" in m1 and n1 == 1 and D1["ilanlar"][C.PILOT]["listing_id"] == "BELIRSIZ" and m2 and "BELIRSIZ" in m2 and olustur_say(f) == 1,
+          (m1, n1, D1.get("ilanlar"), m2, olustur_say(f)))
+
+        # --- N2 createDraftListing islendi, yanit gelmedi (zaman asimi): ikinci kosu AYNI taslakta devam, ilan basina tek taslak
+        f = SahteEtsy(); f.kur_kayitlar(); f.kop = {rf"^/shops/{SHOP}/listings$": 1}; sahte_kur(f)
+        on = kok / "outn2"
+        m1 = kos(gi, on, "pilot")
+        D1 = json.load(open(on / "DURUM.json"))
+        m2 = kos(gi, on, "pilot")
+        D2 = json.load(open(on / "DURUM.json"))
+        k("N2 createDraftListing kopma -> BELIRSIZ; ikinci kosu basliktan bulur, devam eder; CAM ve STD birer taslak, iki pilot tamam",
+          m1 and "KOPMA" in m1 and D1["ilanlar"][C.PILOT]["listing_id"] == "BELIRSIZ" and m2 is None and D2["tamam"] == C.PILOTLAR
+          and olustur_say(f, I[C.PILOT]["baslik"]) == 1 and len([1 for L_ in f.L.values() if L_["title"] == I[C.PILOT]["baslik"]]) == 1
+          and len(f.L) == 2, (m1, m2, D1.get("ilanlar"), D2.get("tamam"), len(f.L)))
+
+        # --- N3 video POST islendi, yanit gelmedi; video henuz gorunmuyor: ikinci kosu ikinci video YUKLEMEZ (DUR)
+        f = SahteEtsy(); f.kur_kayitlar(); f.kop = {r"/videos$": 1}; f.video_gorunmez = True; sahte_kur(f)
+        on = kok / "outn3"
+        m1 = kos(gi, on, "pilot")
+        m2 = kos(gi, on, "pilot")
+        vpost = lambda: len([1 for m_, p, *_ in f.yaz() if p.endswith("/videos")])   # noqa: E731
+        v2 = vpost()
+        f.video_gorunmez = False
+        m3 = kos(gi, on, "pilot")
+        D3 = json.load(open(on / "DURUM.json"))
+        lidc = D3["ilanlar"][C.PILOT]["listing_id"]
+        k("N3 video kopma + gorunmuyor -> ikinci kosu DUR, ikinci video yok; video gorununce tamamlanir, CAM'de tek video",
+          m1 and "KOPMA" in m1 and m2 and "ikinci video" in m2 and v2 == 1 and m3 is None and D3["tamam"] == C.PILOTLAR
+          and len(f.L[lidc]["_vids"]) == 1, (m1, m2, v2, m3, D3.get("tamam")))
+
+        # --- N4 DURUM'daki taslagin kategorisi farkli -> DUR, yazma yok
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        f.L[7100000005] = dict(listing_id=7100000005, state="draft", title=pil["baslik"], taxonomy_id=9999, _inv=dict(products=[]), _ims=[], _vids=[],
+                               _per=[], _props={})
+        api = istemci(C.Kilitli, tok); M = C.magaza_oku(api, SHOP, K)
+        (kok / "outn4").mkdir()
+        m, _ = hata_ver(lambda: C.yaz_ilan(api, SHOP, kok / "outn4", pil, M, K, G, gi["gorsel_kok"], {"ilanlar": {C.PILOT: {"listing_id": 7100000005}}}))
+        k("N4 var olan taslak baska kategoride -> DUR, hicbir yazma yok", m and "kategori" in m and f.yaz() == [], (m, f.yaz()[:2]))
+
+        # --- N5 parti: YALNIZ pilot onayi (CAMSTD_ONAYLI_TAMAM = iki pilot sku); partiler arasi onay yok + ilan basi kota kapisi
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        on = kok / "outn5"
+        kos(gi, on, "pilot")
+        n0 = len(f.istekler)
+        ma = kos(gi, on, "parti5")
+        mb = kos(gi, on, "parti5", {C.PARTI_ONAY: "2"})
+        k("N5a parti5: pilot onayi yok / yanlis ('2', eski tamam sayisi bicimi) -> DUR-ON, tek istek yok",
+          C.PILOT_ONAY_DEGER == "CAM-CANCER_LIBRA,STD-CANCER_LIBRA" and ma and C.PARTI_ONAY in ma and mb and C.PARTI_ONAY in mb
+          and len(f.istekler) == n0, (ma, mb, len(f.istekler) - n0))
+        f.tuket = (rf"^/shops/{SHOP}/listings/\d+/properties$", 30)    # 1. ilanin son okumasinda kota disaridan 30'a duser
+        mc = kos(gi, on, "parti5", {C.PARTI_ONAY: C.PILOT_ONAY_DEGER})
+        Dn = json.load(open(on / "DURUM.json"))
+        k("N5b ilan basi kota kapisi: 1. ilandan sonra kalan < (ilan istegi + pay + 10) -> 2. ilana baslamadan DUR (yarim ilan yok)",
+          mc and "kota" in mc.lower() and len(Dn["tamam"]) == 3 and olustur_say(f) == 3, (mc, Dn.get("tamam"), olustur_say(f)))
+        f.kalan = 5000
+        md_ = kos(gi, on, "parti5", {C.PARTI_ONAY: C.PILOT_ONAY_DEGER})          # ayni pilot onayi; parti basina yeni onay YOK
+        Dn2 = json.load(open(on / "DURUM.json"))
+        k("N5c partiler arasi onay yok: ayni pilot onayiyla sonraki parti kaldigi yerden devam eder (tamam 3 -> 8)",
+          md_ is None and len(Dn2["tamam"]) == 8 and Dn2["tamam"][:3] == Dn["tamam"], (md_, Dn2.get("tamam")))
+
+        # --- N6 Kilitli._izin: izinsiz yazmalar istek gitmeden durur (bilinen FAIL) + izinli acil PATCH gecer (bilinen PASS)
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        f.L[7100000006] = dict(listing_id=7100000006, state="draft", title="x", _inv=dict(products=[]), _ims=[], _vids=[], _per=[], _props={})
+        api = istemci(C.Kilitli, tok); api.lid = 7100000006
+        yasak = [("DELETE ilan", lambda: api._call("DELETE", f"/shops/{SHOP}/listings/7100000006")),
+                 ("PATCH state=active", lambda: api._call("PATCH", f"/shops/{SHOP}/listings/7100000006", data={"state": "active"})),
+                 ("PATCH inactive + baslik", lambda: api._call("PATCH", f"/shops/{SHOP}/listings/7100000006", data={"state": "inactive", "title": "y"})),
+                 ("PATCH inactive + json", lambda: api._call("PATCH", f"/shops/{SHOP}/listings/7100000006", data={"state": "inactive"}, json_body={"a": 1})),
+                 ("PUT updateListing", lambda: api._call("PUT", f"/shops/{SHOP}/listings/7100000006", data={"title": "y"})),
+                 ("POST baska ilanin gorseli", lambda: api._call("POST", f"/shops/{SHOP}/listings/7100000007/images", data={})),
+                 ("PUT baska ilanin envanteri", lambda: api._call("PUT", "/listings/7100000007/inventory", json_body={})),
+                 ("createDraftListing taslak_olustur disinda", lambda: api._call("POST", f"/shops/{SHOP}/listings", data={"title": "y"})),
+                 ("dosya baska ilana", lambda: api.post_file(f"/shops/{SHOP}/listings/7100000007/videos", files={})),
+                 ("DELETE gorsel", lambda: api._call("DELETE", f"/shops/{SHOP}/listings/7100000006/images/1"))]
+        sonuc_ = [(ad, hata_ver(fn)[0]) for ad, fn in yasak]
+        k("N6a Kilitli: DELETE, PATCH (inactive disi / ek alan), updateListing, baska ilan, olustur disi POST -> YASAK, istek yok",
+          all(m_ and "YASAK" in m_ for _, m_ in sonuc_) and f.istekler == [], [x for x in sonuc_ if not (x[1] and "YASAK" in x[1])] or len(f.istekler))
+        api._call("PATCH", f"/shops/{SHOP}/listings/7100000006", data={"state": "inactive"})
+        k("N6b Kilitli: acil PATCH {state: inactive} gecer (bilinen PASS)", f.L[7100000006]["state"] == "inactive" and len(f.yaz()) == 1, f.yaz())
+
+        # --- N7 cift adi her gorsel ve video yolunda (ortak kart istisnasi yalniz ORTAK_GORSEL)
+        ortak = kok / "galeri" / "ortak" / "cam_bilgi.jpg"; jpeg(ortak, 3000, 2250, "ortak")
+        vb = kok / "galeri" / "ortak" / "cam_video.mp4"; vb.write_bytes(b"video-ortak")
+        sat = [dict(r) for r in G[C.PILOT]]
+        g7 = C.gorsel_kontrol(pil, sat[:2] + [dict(sat[2], yol="ortak/cam_bilgi.jpg", sha256=C.sha256(ortak))] + sat[3:], gi["gorsel_kok"])[2]
+        v7 = C.gorsel_kontrol(pil, sat[:3] + [dict(sat[3], yol="ortak/cam_video.mp4", sha256=C.sha256(vb))], gi["gorsel_kok"])[2]
+        bas = kok / "galeri" / "CANCER_LIBRAX" / "cam_g9.jpg"; jpeg(bas, 3000, 2250, "x")
+        b7 = C.gorsel_kontrol(pil, sat[:2] + [dict(sat[2], yol="CANCER_LIBRAX/cam_g9.jpg", sha256=C.sha256(bas))] + sat[3:], gi["gorsel_kok"])[2]
+        eski_o = C.ORTAK_GORSEL; C.ORTAK_GORSEL = {"cam_bilgi.jpg": C.sha256(ortak)}
+        o7 = C.gorsel_kontrol(pil, sat[:2] + [dict(sat[2], yol="ortak/cam_bilgi.jpg", sha256=C.sha256(ortak))] + sat[3:], gi["gorsel_kok"])[2]
+        C.ORTAK_GORSEL = eski_o
+        k("N7 cift adi: 3. gorsel / video yolunda cift yok -> FAIL; CANCER_LIBRAX eslesmez; ORTAK_GORSEL'deki kart PASS",
+          any("yolda cift" in x for x in g7) and any("yolda cift" in x for x in v7) and any("yolda cift" in x for x in b7) and o7 == [], (g7, v7, b7, o7))
+
+        # --- N8 gorsel icerigi: kopmadan sonra ayni sirada BASKA dosya -> DUR (atlama sha'ya bakar); ayni dosya -> devam, cift yukleme yok
+        def gorsel_degistir(gi_, sku, sira, tuz, ad):
+            rows_ = list(csv.reader(open(gi_["gorsel_liste"], encoding="utf-8")))
+            for r_ in rows_[1:]:
+                if r_[0] == sku and r_[1] == str(sira):
+                    p_ = Path(gi_["gorsel_kok"]) / r_[3]
+                    yeni_p = p_.with_name(p_.stem + "_v2.jpg"); jpeg(yeni_p, 3000, 2250, tuz)
+                    r_[3] = str(Path(r_[3]).with_name(yeni_p.name)).replace("\\", "/"); r_[4] = C.sha256(yeni_p)
+            gorsel_liste_yaz(kok / ad, rows_[1:])
+            return dict(gi_, gorsel_liste=str(kok / ad))
+        f = SahteEtsy(); f.kur_kayitlar(); f.kop = {r"/images$": 2}; sahte_kur(f)        # 2. gorselin yaniti gelmez (1. kopma 1. gorselde)
+        f.kop = {}
+        on = kok / "outn8"
+        say_ = {"n": 0}
+        eski_post = f.post
+
+        def post_2de_kop(url, **kw):
+            y_ = eski_post(url, **kw)
+            if url.endswith("/images"):
+                say_["n"] += 1
+                if say_["n"] == 2:
+                    raise requests.exceptions.ConnectionError("sahte kopma 2. gorsel")
+            return y_
+        requests.post = EC.requests.post = post_2de_kop
+        m1 = kos(gi, on, "pilot")
+        sahte_kur(f)
+        gi8 = gorsel_degistir(gi, C.PILOT, 2, "degisti", "gorsel_n8.csv")
+        img0 = len([1 for m_, p, *_ in f.yaz() if p.endswith("/images")])
+        m2 = kos(gi8, on, "pilot")
+        img1 = len([1 for m_, p, *_ in f.yaz() if p.endswith("/images")])
+        m3 = kos(gi, on, "pilot")                    # ayni dosyalar: 2. sira BELIRSIZ kaydi Etsy id'siyle cozulur, yeniden yuklenmez
+        D8 = json.load(open(on / "DURUM.json"))
+        lid8 = D8["ilanlar"][C.PILOT]["listing_id"]
+        k("N8a kopma sonrasi ayni sirada baska dosya -> DUR (kayit sha uyusmuyor), yukleme yok",
+          m1 and "KOPMA" in m1 and m2 and "kayitla/icerikle" in m2 and img1 == img0 == 2, (m1, m2, img0, img1))
+        k("N8b ayni dosyalarla devam: 2. sira yeniden yuklenmez, CAM'de 3 gorsel, iki pilot tamam",
+          m3 is None and len(f.L[lid8]["_ims"]) == 3 and D8["tamam"] == C.PILOTLAR and D8["gorsel"][C.PILOT]["2"]["id"] == f.L[lid8]["_ims"][1]["listing_image_id"],
+          (m3, len(f.L[lid8]["_ims"]), D8.get("gorsel", {}).get(C.PILOT)))
+        # geri okuma icerige bakar: tamamlanmis ilanda gorsel listesi degisirse kontrol FAIL
+        Dg = json.load(open(on / "DURUM.json")); Dg["tamam"] = []; Dg["ilanlar"][C.PILOT]["asama"] = "nitelik"
+        json.dump(Dg, open(on / "DURUM.json", "w"))
+        m4 = kos(gi8, on, "pilot")
+        k("N8c geri okuma: Etsy'deki 2. gorsel kayitli sha ile yeni liste sha'si farkli -> FAIL kontrol 'gorsel icerigi'",
+          m4 and "FAIL kontrol" in m4 and "gorsel icerigi" in m4, m4)
+
+        # --- N9 hazirlik birimi: days PASS; weeks eslesmez (yeni tanim gerekir); birim yoksa DUR (cift tanim acilmaz)
+        U_ = C.URUN["cam"]
+        h_ = dict(readiness_state="made_to_order", min_processing_time=U_["hazirlik"][0], max_processing_time=U_["hazirlik"][1])
+        k("N9a hazirlik_eslesir: days True, weeks False, birim yok None",
+          C.hazirlik_eslesir(dict(h_, processing_time_unit="days"), U_) is True and C.hazirlik_eslesir(dict(h_, processing_time_unit="weeks"), U_) is False
+          and C.hazirlik_eslesir(h_, U_) is None)
+        f = SahteEtsy(); f.kur_kayitlar()
+        for x in f.hazirlik:
+            x["processing_time_unit"] = "weeks"
+        sahte_kur(f)
+        M9 = C.magaza_oku(istemci(C.SaltOkur, tok), SHOP, K)
+        f2_ = SahteEtsy()
+        for x in f2_.hazirlik:
+            x.pop("processing_time_unit", None)
+        f2_.hazirlik.append(dict(h_, readiness_state_id=77))
+        sahte_kur(f2_)
+        os.environ[C.ONAY] = "profil-olustur"
+        m9, _ = hata_ver(lambda: C.main(argv(gi, kok / "outn9", "--profil-olustur")))
+        os.environ.pop(C.ONAY, None)
+        k("N9b haftalik tanim eslesmez (hazirlik None); birimi okunamayan tanim varken profil-olustur DUR, POST yok",
+          M9["kayit"]["cam"]["hazirlik"] is None and m9 and "birimi okunamadi" in m9 and f2_.yaz() == [], (M9["kayit"]["cam"], m9, f2_.yaz()[:2]))
+
+        # --- N10 karar dosyasi token yenilemeden ONCE: suresi dolmus token + eksik karar -> DUR-ON, token istegi yok
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        tj = json.loads(tok.read_text()); eski_tok = tok.read_text()
+        tj["obtained_at"] = "2020-01-01 00:00:00"; tok.write_text(json.dumps(tj))
+        kd = json.loads(Path(gi["karar"]).read_text()); kd["cam"]["kargo"]["origin_postal_code"] = ""
+        (kok / "karar_n10.json").write_text(json.dumps(kd))
+        try:
+            ma = kos(dict(gi, karar=str(kok / "karar_n10.json")), kok / "outn10", "pilot")
+            os.environ[C.ONAY] = "profil-olustur"
+            mb, _ = hata_ver(lambda: C.main(argv(dict(gi, karar=str(kok / "karar_n10.json")), kok / "outn10b", "--profil-olustur")))
+        except AssertionError as e:                  # sahte Etsy token adresini gorurse AssertionError (yenileme denendi)
+            ma, mb = f"TOKEN YENILENDI {e}", None
+        finally:
+            os.environ.pop(C.ONAY, None)
+            tok.write_text(eski_tok)
+        k("N10 eksik karar + suresi dolmus token: --yaz ve --profil-olustur token yenilemeden DUR-ON, hicbir istek yok",
+          ma and "Merkez karari" in ma and mb and "kargo karari" in mb and f.istekler == [], (ma, mb, len(f.istekler)))
+
+        # --- P 2. tur inceleme: her mutasyona bilinen FAIL (M15 M33 M9 M11 M41-M44 M38 M39 M46 M47 M22)
+        def kos_h(*a_, **kw_):                       # kos + beklenmeyen istisna da mesaj olur (test cokmesin, FAIL versin)
+            try:
+                return kos(*a_, **kw_)
+            except Exception as e:  # noqa: BLE001
+                return f"ISTISNA {type(e).__name__}: {e}"
+
+        # P1 (M15) yalniz CAM pilotu tamam: parti DUR, Etsy'ye tek istek yok
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        on = kok / "outo1"; on.mkdir()
+        json.dump({"tamam": [C.PILOT]}, open(on / "DURUM.json", "w"))
+        m_ = kos_h(gi, on, "parti5", {C.PARTI_ONAY: C.PILOT_ONAY_DEGER})
+        m2_, _ = hata_ver(lambda: C.secim("parti5", il, {"tamam": [C.PILOT]}))
+        k("P1 yalniz CAM pilotu tamam -> parti DUR (STD pilotu da sart), istek yok", m_ and "once pilot" in m_ and m2_ and "once pilot" in m2_
+          and f.istekler == [], (m_, m2_, len(f.istekler)))
+
+        # P2 (M33) iki pilot tamam: --yaz pilot hicbir sey yazmaz, ikinci taslak yok
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        on_o = kok / "outo2"
+        m1_ = kos_h(gi, on_o, "pilot")
+        n0 = len(f.yaz())
+        m2_ = kos_h(gi, on_o, "pilot")
+        k("P2 iki pilot tamamken --yaz pilot: secim bos, yazma yok, ilan basina tek taslak",
+          m1_ is None and C.secim("pilot", il, {"tamam": C.PILOTLAR}) == [] and len(f.yaz()) == n0 and olustur_say(f) == 2 and len(f.L) == 2,
+          (m1_, m2_, len(f.yaz()) - n0, olustur_say(f)))
+        lid_o = json.load(open(on_o / "DURUM.json"))["ilanlar"][C.PILOT]["listing_id"]
+
+        def geri_oku(boz, okuma_arasi=False):
+            """Tamamlanmis CAM pilotunu yeniden geri okur; boz(L) sahte Etsy'deki ilani bozar (okuma_arasi: ilk L okumasindan sonra,
+            geri okumanin videos GET'inden hemen sonra). -> (mesaj, yazma sayisi). Ilan sonra geri yuklenir."""
+            Dg = json.load(open(on_o / "DURUM.json")); Dg["tamam"] = []; Dg["ilanlar"][C.PILOT]["asama"] = "nitelik"
+            json.dump(Dg, open(on_o / "DURUM.json", "w"))
+            yedek = json.loads(json.dumps(f.L[lid_o]))
+            if okuma_arasi:
+                f.get_sonra = {rf"^/listings/{lid_o}/videos$": lambda: boz(f.L[lid_o])}
+            else:
+                boz(f.L[lid_o])
+            n0_ = len(f.yaz())
+            m_ = kos_h(gi, on_o, "pilot")
+            f.L[lid_o], f.get_sonra = yedek, {}
+            return m_, len(f.yaz()) - n0_
+
+        def ayarla(**d):
+            return lambda L: L.update(d)
+
+        m_, y_ = geri_oku(lambda L: None)
+        k("P3 geri okuma bilinen PASS: bozulmamis pilot yeniden dogrulanir, yazma yok", m_ is None and y_ == 0, (m_, y_))
+        bozuklar = [
+            ("P4 (M9) gorsel listing_image_id farkli", lambda L: L["_ims"][1].update(listing_image_id=L["_ims"][1]["listing_image_id"] + 1), "gorsel icerigi"),
+            ("P5 (M11) gorsel genislik 2999", lambda L: L["_ims"][1].update(full_width=2999), "gorsel icerigi"),
+            ("P6 (M11) gorsel yukseklik 2249", lambda L: L["_ims"][2].update(full_height=2249), "gorsel icerigi"),
+            ("P7 (M41) kargo profili farkli", lambda L: L.update(shipping_profile_id=L["shipping_profile_id"] + 1), "kargo iade bolum ortak"),
+            ("P8 (M41) iade politikasi farkli", lambda L: L.update(return_policy_id=L["return_policy_id"] + 1), "kargo iade bolum ortak"),
+            ("P9 (M41) bolum farkli", lambda L: L.update(shop_section_id=L["shop_section_id"] + 1), "kargo iade bolum ortak"),
+            ("P10 (M41) uretim ortagi farkli", ayarla(production_partners=[dict(production_partner_id=1234567)]), "kargo iade bolum ortak"),
+            ("P11 (M41) uretim ortagi fazla", lambda L: L["production_partners"].append(dict(production_partner_id=1234567)), "kargo iade bolum ortak"),
+            ("P12 (M42) nitelik deger id farkli", lambda L: [v.update(value_ids=[999]) for v in L["_props"].values()], "nitelikler"),
+            ("P13 (M42) nitelik yok", ayarla(_props={}), "nitelikler"),
+            ("P14 (M43) 3. kutu talimati farkli", lambda L: L["_per"][2].update(instructions=L["_per"][2]["instructions"] + " x"), "3 kutu"),
+            ("P15 (M43) kutu eksik", lambda L: L.update(_per=L["_per"][:2]), "3 kutu"),
+            ("P16 (M43) kutu zorunluluk farkli", lambda L: L["_per"][0].update(required=not L["_per"][0]["required"]), "3 kutu"),
+        ]
+        for ad_, boz_, anahtar in bozuklar:
+            m_, y_ = geri_oku(boz_)
+            k(f"{ad_} -> FAIL kontrol '{anahtar}', yazma yok", m_ and "FAIL kontrol" in m_ and anahtar in m_ and y_ == 0, (m_, y_))
+        m_, y_ = geri_oku(ayarla(state="inactive"), okuma_arasi=True)
+        k("P17 (M44) geri okumada state inactive (ilk okuma draft) -> HATA son state, yazma yok", m_ and "son state inactive" in m_ and y_ == 0, (m_, y_))
+        m_, y_ = geri_oku(lambda L: None)
+        k("P18 geri yuklenince yine PASS (bozma testleri birbirini etkilemez)", m_ is None and y_ == 0, (m_, y_))
+
+        # P19 (M38) yazim adimindan sonra state draft degil (inactive): DUR, sonraki adima gecilmez
+        f = SahteEtsy(); f.kur_kayitlar(); f.aktif_et = "inventory"; f.durum_deger = "inactive"; sahte_kur(f)
+        m_ = kos_h(gi, kok / "outo19", "pilot")
+        y_ = [p for _, p, *__ in f.yaz()]
+        k("P19 (M38) envanterden sonra state inactive -> DUR 'beklenmeyen state', gorsel / video / kutu yazimi yok",
+          m_ and "beklenmeyen state inactive" in m_ and not any(re.search(r"/(images|videos|personalization)$", p) for p in y_), (m_, y_))
+
+        # P20 (M39) gorsel POST 500: tek gonderim, yeniden yukleme yok (cift gorsel riski)
+        f = SahteEtsy(); f.kur_kayitlar(); f.hata = {r"/images$": [500, 1]}; sahte_kur(f)
+        m_ = kos_h(gi, kok / "outo20", "pilot")
+        n_img = len([1 for _, p, *__ in f.yaz() if p.endswith("/images")])
+        k("P20 (M39) gorsel POST 500 -> tek POST, DUR, yeniden gonderim yok", m_ and "500" in m_ and n_img == 1, (m_, n_img))
+
+        # P21-O24 (M46) kargo profili: cikis ulkesi / hedef / ucret / fazla hedef farkliysa magaza kaydi FAIL, --yaz DUR, yazma yok
+        def profil_boz(fn):
+            f_ = SahteEtsy(); f_.kur_kayitlar(); fn(list(f_.profil.values())[0]); sahte_kur(f_)
+            M_ = C.magaza_oku(istemci(C.SaltOkur, tok), SHOP, K)
+            m_ = kos_h(gi, Path(tempfile.mkdtemp(dir=kok)), "pilot")
+            return M_["kayit_hata"], m_, f_.yaz()
+        dst = lambda sp: sp["shipping_profile_destinations"][0]   # noqa: E731
+        for ad_, fn in (("P21 cikis ulkesi CA", lambda sp: sp.update(origin_country_iso="CA")),
+                        ("P22 hedef DE", lambda sp: dst(sp).update(destination_country_iso="DE")),
+                        ("P23 ilk urun ucreti 12.00", lambda sp: dst(sp).update(primary_cost=dict(amount=1200, divisor=100))),
+                        ("P24 ek urun ucreti 5.90", lambda sp: dst(sp).update(secondary_cost=dict(amount=590, divisor=100))),
+                        ("P25 fazla hedef GB", lambda sp: sp["shipping_profile_destinations"].append(dict(dst(sp), destination_country_iso="GB")))):
+            kh_, m_, y_ = profil_boz(fn)
+            k(f"{ad_} (M46) -> kayit hatasi 'hedefleri', --yaz DUR, yazma yok", any("hedefleri" in x for x in kh_) and m_ and "magaza kaydi" in m_
+              and y_ == [], (kh_, m_, y_[:2]))
+
+        # P26-O28 (M47) iade politikasi: iade ya da degisim kabul ediyor / politika yok -> kayit hatasi, --yaz DUR
+        for ad_, iade_ in (("P26 iade kabul ediyor", [dict(return_policy_id=C.IADE_ID, accepts_returns=True, accepts_exchanges=False)]),
+                           ("P27 degisim kabul ediyor", [dict(return_policy_id=C.IADE_ID, accepts_returns=False, accepts_exchanges=True)]),
+                           ("P28 politika yok (baska id)", [dict(return_policy_id=C.IADE_ID + 1, accepts_returns=False, accepts_exchanges=False)])):
+            f = SahteEtsy(); f.kur_kayitlar(); f.iade = iade_; sahte_kur(f)
+            kh_ = C.magaza_oku(istemci(C.SaltOkur, tok), SHOP, K)["kayit_hata"]
+            m_ = kos_h(gi, Path(tempfile.mkdtemp(dir=kok)), "pilot")
+            k(f"{ad_} (M47) -> kayit hatasi 'iade politikasi', --yaz DUR, yazma yok", any("iade politikasi" in x for x in kh_) and m_
+              and "magaza kaydi" in m_ and f.yaz() == [], (kh_, m_))
+
+        # P29-O30 (M22) ayni baslikli iki taslak: DUR (DURUM kaydi olsa da), yazma yok
+        for ad_, D_ in (("P29 DURUM'da kayit yok", None), ("P30 DURUM kaydi ikisinden birini gosteriyor", {"ilanlar": {C.PILOT: {"listing_id": 7100000101}}})):
+            f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+            for lid_ in (7100000101, 7100000102):
+                f.L[lid_] = dict(listing_id=lid_, state="draft", title=pil["baslik"], taxonomy_id=K["cam"]["taxonomy_id"], _inv=dict(products=[]),
+                                 _ims=[], _vids=[], _per=[], _props={})
+            on = Path(tempfile.mkdtemp(dir=kok))
+            if D_:
+                json.dump(D_, open(on / "DURUM.json", "w"))
+            m_ = kos_h(gi, on, "pilot")
+            k(f"{ad_} (M22) -> DUR 'ayni baslikli 2 ilan', yazma yok", m_ and "ayni baslikli 2 ilan" in m_ and f.yaz() == [], (m_, f.yaz()[:2]))
+
+        # --- N11 kota yetmezse kac ilan sigdigi ve parti onerisi
+        k("N11 kota_oneri: 3 ilan x 34 + 10 = 112; kalan 80 -> 2 ilan, oneri yok; kalan 1000 / 5 ilan -> parti5",
+          C.kota_oneri(80, [34, 34, 34]) == (2, "yok (kota yenilenince)") and C.kota_oneri(1000, [34] * 5) == (5, "parti5"))
+    finally:
+        shutil.rmtree(kok, ignore_errors=True)
+        EC.BEYAN_HATA.clear()
+    n = sum(SONUC)
+    print(f"{n}/{len(SONUC)}")
+    return 0 if n == len(SONUC) else 1
+
+
+if __name__ == "__main__":
+    try:
+        rc = main()
+    except BaseException as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print(f"FAIL beklenmeyen hata {type(e).__name__}: {e}")
+        rc = 1
+    EC.BEYAN_HATA.clear()
+    sys.stdout.flush()
+    os._exit(rc)
