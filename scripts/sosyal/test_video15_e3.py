@@ -9,7 +9,7 @@ Bilinen PASS + bilinen FAIL:
   S5 kesit muzik disinda -> FAIL
   P1 v5e3 plani: ilk ve son kare kapak, agirliklar toplami 1, 486 kare
   P2 esles: devir (8 kare) boyunca sembol DURUR (e=0); buyume devirden sonra; ozgun B ile buyuyen sembol ayni karede yok
-  P3 mutasyon: DEVIR=0 iken P2 FAIL vermeli (cift kontur kosulu yakalanir)
+  P3 mutasyon: devir sirasinda buyume (11 Ara oncesi cift kontur hatasi) geri getirilince P2 FAIL vermeli
   E1 ses egrisi kapisi hedef sure parametresi: 16.2 sn PASS, 15.0 hedefle FAIL
 Kullanim: python3 -I scripts/sosyal/test_video15_e3.py"""
 import importlib, json, os, socket, subprocess, sys, tempfile
@@ -71,9 +71,18 @@ def ses_testleri(t):
 V5E3 = ['--kes', '15', '--kaydir', '2', '--bgir_kaydir', '2', '--s335', '2', '--son_kaydir', '16', '--esles', '1', '--toplam', '486']
 
 
-def plan_yukle(devir=None):
+def plan_yukle(devir=None, mutasyon=False):
     sys.argv = ['x'] + V5E3
     sys.modules.pop('video15_e3', None)
+    if mutasyon:
+        # 11 Ara oncesi hata: devir ile buyume ust uste (cift kontur, cikti 131-135). Kaynak metni degistirilerek yuklenir.
+        import types
+        src = open(os.path.join(S, 'video15_e3.py'), encoding='utf8').read()
+        eski = "return [('B', 1 - g), (('Bs', 0.0), g)]"
+        assert src.count(eski) == 1, 'mutasyon noktasi bulunamadi'
+        src = src.replace(eski, "return [('B', 1 - g), (('Bs', ease((j + 1) / (ITME + DEVIR + 1))), g)]")
+        v = types.ModuleType('video15_e3'); v.__file__ = os.path.join(S, 'video15_e3.py'); exec(compile(src, v.__file__, 'exec'), v.__dict__)
+        return v
     v = importlib.import_module('video15_e3')
     if devir is not None:
         v.DEVIR = devir
@@ -102,9 +111,8 @@ def plan_testleri():
     kontrol('P1 esles poster katmani kaynak 204den', v.POSTER_T0 == 204.0)
     h = esles_denetim(v)
     kontrol('P2 devir + buyume ayrik (cift kontur kosulu yok)', not h, '; '.join(h[:3]))
-    vm = plan_yukle(devir=0)
-    hm = esles_denetim(vm)
-    kontrol('P3 mutasyon DEVIR=0 yakalanir', bool(hm), '; '.join(hm[:2]))
+    hm = esles_denetim(plan_yukle(mutasyon=True))
+    kontrol('P3 mutasyon (devir sirasinda buyume, 11 Ara oncesi hata) yakalanir', any('ust uste' in x for x in hm), '; '.join(hm[:2]))
 
 
 def egri_testi(t):

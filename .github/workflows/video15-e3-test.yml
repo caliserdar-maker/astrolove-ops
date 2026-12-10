@@ -12,7 +12,7 @@ on:
       - 'scripts/sosyal/video15_e3*.py'
       - 'scripts/sosyal/video15_esles_*.py'
       - 'scripts/sosyal/video15_ses_egrisi.py'
-      - 'scripts/sosyal/test_video15_e3.py'
+      - 'scripts/sosyal/test_video15_e3*.py'
   pull_request:
     paths:
       - '.github/workflows/video-15sn-ornek.yml'
@@ -20,7 +20,7 @@ on:
       - 'scripts/sosyal/video15_e3*.py'
       - 'scripts/sosyal/video15_esles_*.py'
       - 'scripts/sosyal/video15_ses_egrisi.py'
-      - 'scripts/sosyal/test_video15_e3.py'
+      - 'scripts/sosyal/test_video15_e3*.py'
   workflow_dispatch: {}
 jobs:
   test:
@@ -28,11 +28,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Kurulum
         run: |
           set -euo pipefail
           sudo apt-get -qq update >/dev/null
           sudo apt-get install -y -qq ffmpeg >/dev/null
-          pip install -q numpy==2.1.3 opencv-python-headless==4.10.0.84 scipy==1.14.1
-      - name: Test
+          pip install -q numpy==2.1.3 opencv-python-headless==4.10.0.84 scipy==1.14.1 pyyaml==6.0.2
+      - name: Betik testi
         run: python3 -I scripts/sosyal/test_video15_e3.py
+      - name: Kabuk testi (yml e3 bloklari, sahte rclone)
+        run: python3 -I scripts/sosyal/test_video15_e3_kabuk.py

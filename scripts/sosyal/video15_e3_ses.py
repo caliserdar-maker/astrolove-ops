@@ -124,10 +124,11 @@ def main():
             if k.returncode != 0:
                 sys.exit(f'DUR: AAC kodlama: {k.stderr[-300:]}')
             I, tp = olc(ff, g.cikti)
+            gk_kullanilan = gk
             if abs(I - HEDEF_LUFS) <= 0.15 and tp <= TEPE_KAPI:
                 break
             gk += HEDEF_LUFS - I
-    r.update({'kesit_lufs': I0, 'kazanc_dB': round(gk, 2), 'sinirlayici_azalma_dB': az, 'sinirlayici_esik_dBFS': ESIK_DBFS, 'deneme': deneme + 1,
+    r.update({'kesit_lufs': I0, 'kazanc_dB': round(gk_kullanilan, 2), 'sinirlayici_azalma_dB': az, 'sinirlayici_esik_dBFS': ESIK_DBFS, 'deneme': deneme + 1,
               'ses_lufs': I, 'ses_tepe_dBTP': tp})
     if abs(I - HEDEF_LUFS) > 0.5: hata.append(f'LUFS {I} (-16 +-0.5)')
     if not tp <= TEPE_KAPI: hata.append(f'gercek tepe {tp} dBTP (en cok {TEPE_KAPI})')

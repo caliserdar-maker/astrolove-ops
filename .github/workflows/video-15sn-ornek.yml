@@ -513,8 +513,13 @@ jobs:
             scripts/sosyal/video15_e3_ses.py
             scripts/sosyal/video15_ses_egrisi.py
             scripts/sosyal/test_video15_e3.py
+            scripts/sosyal/test_video15_e3_kabuk.py
+            .github/workflows/video-15sn-ornek.yml
             data/pod/pod78_ids.csv
           sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Girdi denetimi
         run: |
           set -euo pipefail
@@ -529,12 +534,15 @@ jobs:
           set -euo pipefail
           sudo apt-get -qq update >/dev/null
           sudo apt-get install -y -qq ffmpeg >/dev/null
-          pip install -q numpy==2.1.3 opencv-python-headless==4.10.0.84 scipy==1.14.1
+          pip install -q numpy==2.1.3 opencv-python-headless==4.10.0.84 scipy==1.14.1 pyyaml==6.0.2
           for d in 1 2 3; do curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1; command -v rclone >/dev/null && break; sleep $((d * 10)); done
           command -v rclone >/dev/null
           ffmpeg -version | head -1
-      - name: Test (ag kapali, sentetik muzik)
-        run: python3 -I scripts/sosyal/test_video15_e3.py
+      - name: Test (ag kapali, sentetik muzik; betik + kabuk)
+        run: |
+          set -euo pipefail
+          python3 -I scripts/sosyal/test_video15_e3.py
+          python3 -I scripts/sosyal/test_video15_e3_kabuk.py
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -658,7 +666,7 @@ jobs:
                'tepe_kapisi': tk, 'tepe_dBTP': sayi(tp), 'esles_kapisi': ek, 'kapak_kapisi': kp, 'crf': crf, 'onizleme_crf': ocrf, 'hata': h.strip()}
           r['ses_katmani'] = json.load(open('_a/ses_katmani.json'))
           r['sonuc'] = 'PASS' if not r['hata'] and qc == ses == lk == tk == ek == kp == 'PASS' else 'FAIL'
-          for k, f in (('yayin', 'yayin.mp4'), ('onizleme', 'onizleme.mp4'), ('sessiz', 'sessiz.mp4')):
+          for k, f in (('yayin', 'yayin.mp4'), ('onizleme', 'onizleme.mp4'), ('sessiz', 'sessiz.mp4'), ('kaynak', 'k.mp4'), ('kapak', 'kapak.jpg')):
               p = os.path.join(w, f)
               if os.path.exists(p):
                   r[k + '_bayt'] = os.path.getsize(p); r[k + '_sha256'] = hashlib.sha256(open(p, 'rb').read()).hexdigest()
