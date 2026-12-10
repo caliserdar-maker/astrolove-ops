@@ -732,6 +732,28 @@ jobs:
               [ "$TP" != - ] && python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) <= -1.1 else 1)" "$TP" && TK=PASS
               [ "$TK" = PASS ] || H="$H gercek tepe kapisi ($TP dBTP)"
               python3 "$S/video15_esles_kapi.py" "$W/yayin.mp4" "$PWD/_a/$C/esles" "$W/k.mp4" $ZAMAN > "_a/$C/esles_kapi.txt" 2>&1 && EK=PASS
+              # kapak kapisi kodlanmis mp4'te (11 Ara inceleme DUSUK 6): ilk ve son kare kapaktan ortalama mutlak fark <= 4.0
+              # (olcum LEO_LIBRA 48665843465: yayin 1.91 / 1.90, onizleme 1.98 / 1.97; yanlis kare (60) 10.3)
+              for F in "$W/yayin.mp4" "$W/onizleme.mp4"; do
+                python3 - "$F" "$W/kapak.jpg" "_a/$C/kapak_mp4_$(basename "$F" .mp4).json" <<'PY' || H="$H mp4 kapak kapisi ($(basename "$F"))"
+          import json, sys
+          import cv2, numpy as np
+          f, kp, o = sys.argv[1:]
+          k = cv2.imread(kp).astype(np.float32); c = cv2.VideoCapture(f); ilk = son = None; n = 0
+          while True:
+              ok, x = c.read()
+              if not ok:
+                  break
+              if ilk is None:
+                  ilk = x
+              son = x; n += 1
+          d = lambda x: round(float(np.abs(x.astype(np.float32) - k).mean()), 2) if x is not None and x.shape == k.shape else 999.0
+          r = {'kare': n, 'ilk_ortalama_fark': d(ilk), 'son_ortalama_fark': d(son), 'esik': 4.0}
+          r['kapi'] = 'PASS' if r['ilk_ortalama_fark'] <= 4.0 and r['son_ortalama_fark'] <= 4.0 else 'FAIL'
+          json.dump(r, open(o, 'w')); print(r)
+          sys.exit(0 if r['kapi'] == 'PASS' else 1)
+          PY
+              done
               [ "$EK" = PASS ] || H="$H eslesen gecis kapisi ($(head -c 300 "_a/$C/esles_kapi.txt" | tr '\n' ' '))"
             fi
             python3 - "$C" "$SLUG" "$QC" "$SES" "$LK" "$LU" "$TK" "$TP" "$EK" "$KP" "$CRF" "$OCRF" "$H" "$W" <<'PY' > "_a/$C/olcum.json"
@@ -746,7 +768,7 @@ jobs:
               p = os.path.join(w, f)
               if os.path.exists(p):
                   r[k + '_bayt'] = os.path.getsize(p); r[k + '_sha256'] = hashlib.sha256(open(p, 'rb').read()).hexdigest()
-          for k, f in (('ses_egrisi', 'ses_egrisi.json'), ('esles', 'esles/esles_kapi.json')):
+          for k, f in (('ses_egrisi', 'ses_egrisi.json'), ('esles', 'esles/esles_kapi.json'), ('kapak_mp4_yayin', 'kapak_mp4_yayin.json'), ('kapak_mp4_onizleme', 'kapak_mp4_onizleme.json')):
               p = os.path.join('_a', c, f)
               if os.path.exists(p):
                   o = json.load(open(p)); r[k] = o.get('ozet', o) if k == 'esles' else {x: y for x, y in o.items() if x != 'egri_100ms_dBFS'}
@@ -760,8 +782,10 @@ jobs:
                 { echo "::error::$C Drive yazimi"; GENEL=1; }
             else
               GENEL=1; echo "::error::$C FAIL: $H"
-              for f in yayin.mp4 sessiz.mp4 onizleme.mp4; do [ -f "$W/$f" ] && rclone copyto "$W/$f" "$D/FAIL/$SLUG/$f" -q; done
-              rclone copyto "_a/$C/olcum.json" "$D/FAIL/$SLUG/olcum.json" -q
+              for f in yayin.mp4 sessiz.mp4 onizleme.mp4; do
+                if [ -f "$W/$f" ]; then rclone copyto "$W/$f" "$D/FAIL/$SLUG/$f" -q || echo "::error::$C FAIL/$f Drive yazimi"; fi
+              done
+              rclone copyto "_a/$C/olcum.json" "$D/FAIL/$SLUG/olcum.json" -q || echo "::error::$C FAIL olcum Drive yazimi"
             fi
             G=$(( $(date +%s) - T0 )); echo "[$i/$N] $C $SON crf=$CRF onizleme=$OCRF gecen ${G}s kalan ~$(( G / i * (N - i) ))s"
           done
