@@ -218,8 +218,12 @@ if __name__ == '__main__':
     import sys
     if len(sys.argv) != 2:
         sys.exit('Kullanim: python -I pilotyol.py <cikti_klasoru>   (pilot/ disinda; onayli pilot/dortgenler.json degismez)')
-    hedef = os.path.abspath(sys.argv[1])
-    if os.path.commonpath([hedef, os.path.abspath(D + 'pilot')]) == os.path.abspath(D + 'pilot'):
+    hedef, pk = (os.path.normcase(os.path.realpath(p)) for p in (sys.argv[1], D + 'pilot'))
+    try:
+        alt = os.path.commonpath([hedef, pk]) == pk
+    except ValueError:  # farkli surucu
+        alt = False
+    if alt:
         sys.exit('DUR: cikti pilot/ altinda olamaz (onayli pilot kaydinin uzerine yazilmaz)')
     os.makedirs(hedef, exist_ok=True)
     kose = json.load(open(D + 'pilot/kose_cam.json'))

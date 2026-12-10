@@ -69,7 +69,7 @@
     }
    }
   },
-  "K4_tanim": "geometri anahtarlari pilot/dortgenler.json ile birebir; cam icerik oranlari (en_boy_sapma_yuzde,duzleme_geri_en_boy_sapma_yuzde) pilot yolunun ayni (siparis yolu) tasarimla olcumuyle birebir (_arac/k4ref/K4_icerik_ref.json); tasarim_disari_px 0",
+  "K4_tanim": "geometri anahtarlari pilot/dortgenler.json ile birebir; cam icerik oranlari (en_boy_sapma_yuzde,duzleme_geri_en_boy_sapma_yuzde) pilot yolunun ayni (siparis yolu) tasarimla olcumuyle birebir (_arac/k4ref/K4_icerik_ref.json); tasarim_disari_px 0. FAIL kosullari (fail-closed): olcum bos ya da sozluk degil; sahne kumesi pilot ile farkli (eksik ya da fazla sahne); sahne kaydi sozluk degil (None dahil); sahnenin anahtar kumesi farkli (eksik ya da fazla anahtar); urun farkli; geometri anahtari farkli; tasarim_disari_px != 0; cikti klasorunde sahne jpg yok, 0 bayt, acilamiyor, kesik ya da JPEG degil (galeri78.jpg_saglam: Image.open + load + format JPEG)",
   "K4_bilinen_fail": {
    "eski_D1_referansi": true,
    "ref_0_01_kaydirma": true,
@@ -82,7 +82,11 @@
    "fazla_anahtar": true,
    "eksik_gorsel": true,
    "fazla_sahne": true,
-   "sahne_kaydi_bos": true
+   "sahne_kaydi_bos": true,
+   "gorsel_0_bayt": true,
+   "gorsel_acilamiyor": true,
+   "gorsel_kesik_jpeg": true,
+   "gorsel_png": true
   },
   "K2_bilinen": {
    "pilot_PASS": true,
@@ -6360,5 +6364,15 @@
    "cam_g9_komodin"
   ],
   "sure_s": 3496
+ },
+ "kod_sha256": {
+  "galeri78.py": {
+   "yerel": "b7d3f38e3f5df5f823b2ceaee9d8a2303bbb6e83d88ec0d7f22502f53fe837bd",
+   "depo_kopyasi": "9e0dfb9c4bdb01e5f6ef18cee53695f8ebad178550019e1b90d8975e1f031252"
+  },
+  "k4_yeniden.py": {
+   "yerel": "fb2fb83ec54c8c7594ee4768dd23997de0f63288d4327b4e3a74e3c17e53e0bf",
+   "depo_kopyasi": "967ca17df50133ef46a88428190c186e5aea70257a7c55ef25f7c8b1cbfd1adc"
+  }
  }
 }

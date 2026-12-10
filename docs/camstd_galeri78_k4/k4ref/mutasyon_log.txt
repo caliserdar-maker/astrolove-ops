@@ -1,11 +1,15 @@
-YAKALANDI 1 | bos olcum kontrolu + sahne kumesi kaldir | K4 bilinen FAIL yakalanan 11/12; cift_sonuc 6/6
-YAKALANDI 1 | olcum yok -> atla | K4 bilinen FAIL yakalanan 11/12; cift_sonuc 6/6
+YAKALANDI 1 | bos olcum kontrolu + sahne kumesi kaldir | K4 bilinen FAIL yakalanan 15/16; cift_sonuc 6/6
+YAKALANDI 1 | olcum yok -> atla | K4 bilinen FAIL yakalanan 15/16; cift_sonuc 6/6
 YAKALANDI 1 | anahtar kumesi kaldir | 
-YAKALANDI 1 | tasarim_disari kaldir | K4 bilinen FAIL yakalanan 11/12; cift_sonuc 6/6
-YAKALANDI 1 | jpg kontrolu kaldir | K4 bilinen FAIL yakalanan 11/12; cift_sonuc 6/6
-YAKALANDI 1 | geometri esitligi kaldir | K4 bilinen FAIL yakalanan 8/12; cift_sonuc 6/6
-YAKALANDI 1 | cift_sonuc K4 kaldir | K4 bilinen FAIL yakalanan 12/12; cift_sonuc 4/6
-YAKALANDI 1 | cift_sonuc K3 sahne kumesi kaldir | K4 bilinen FAIL yakalanan 12/12; cift_sonuc 4/6
-YAKALANDI 1 | cift_sonuc K3 PASS kaldir | K4 bilinen FAIL yakalanan 12/12; cift_sonuc 5/6
-YAKALANDI 1 | K2 esik 19 | K4 bilinen FAIL yakalanan 12/12; cift_sonuc 6/6
-OZET 10/10 yakalandi; kacan []
+YAKALANDI 1 | tasarim_disari kaldir | K4 bilinen FAIL yakalanan 15/16; cift_sonuc 6/6
+YAKALANDI 1 | jpg kontrolu kaldir | K4 bilinen FAIL yakalanan 11/16; cift_sonuc 6/6
+YAKALANDI 1 | jpg yalniz varlik (eski) | K4 bilinen FAIL yakalanan 12/16; cift_sonuc 6/6
+YAKALANDI 1 | jpg load kaldir | K4 bilinen FAIL yakalanan 15/16; cift_sonuc 6/6
+YAKALANDI 1 | jpg format kaldir | K4 bilinen FAIL yakalanan 15/16; cift_sonuc 6/6
+YAKALANDI 1 | jpg istisna -> True | K4 bilinen FAIL yakalanan 12/16; cift_sonuc 6/6
+YAKALANDI 1 | geometri esitligi kaldir | K4 bilinen FAIL yakalanan 12/16; cift_sonuc 6/6
+YAKALANDI 1 | cift_sonuc K4 kaldir | K4 bilinen FAIL yakalanan 16/16; cift_sonuc 4/6
+YAKALANDI 1 | cift_sonuc K3 sahne kumesi kaldir | K4 bilinen FAIL yakalanan 16/16; cift_sonuc 4/6
+YAKALANDI 1 | cift_sonuc K3 PASS kaldir | K4 bilinen FAIL yakalanan 16/16; cift_sonuc 5/6
+YAKALANDI 1 | K2 esik 19 | K4 bilinen FAIL yakalanan 16/16; cift_sonuc 6/6
+OZET 14/14 yakalandi; kacan []

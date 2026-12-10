@@ -138,10 +138,20 @@ def k2_kontrol(pay):
     return 'PASS' if isinstance(pay, dict) and set(pay) == {'sol', 'sag', 'ust', 'alt'} and min(pay.values()) >= K2_MIN else f'FAIL {pay}'
 
 
+def jpg_saglam(yol):
+    """Sahne gorseli kapisi: dosya var, JPEG ve tam cozulur (load). Yok, 0 bayt, bozuk, kesik ya da JPEG olmayan dosya False."""
+    try:
+        with Image.open(yol) as im:
+            im.load()
+            return im.format == 'JPEG'
+    except Exception:
+        return False
+
+
 def k4_kontrol(olc, icerik_ref, pilot_olc, klasor=None):
     """K4 geometri (fail-closed): sahne kumesi ve her sahnenin anahtar kumesi pilot/dortgenler.json ile birebir; urun ayni;
     geometri anahtarlari birebir; cam icerik oranlari (ICERIK) pilot yolunun ayni tasarimla olcumuyle (K4_ICERIK_REF) birebir;
-    tasarim_disari_px 0; klasor verilirse her sahnenin jpg'si var. Bos / eksik olcum FAIL. -> 'PASS' ya da hata listesi."""
+    tasarim_disari_px 0; klasor verilirse her sahnenin jpg'si var, JPEG ve tam acilir (jpg_saglam). Bos / eksik olcum FAIL. -> 'PASS' ya da hata listesi."""
     if not isinstance(olc, dict) or not olc:
         return ['olcum bos ya da sozluk degil']
     hata = []
@@ -159,7 +169,7 @@ def k4_kontrol(olc, icerik_ref, pilot_olc, klasor=None):
             ref = icerik_ref[ad][key] if (P['urun'] == 'cam' and key in ICERIK) else P[key]
             if v[key] != ref: hata.append(f'{ad}.{key}')
         if v['tasarim_disari_px'] != 0: hata.append(f'{ad}.tasarim_disari_px={v["tasarim_disari_px"]}')
-        if klasor is not None and not os.path.isfile(klasor + ad + '.jpg'): hata.append(f'{ad}.jpg yok')
+        if klasor is not None and not jpg_saglam(klasor + ad + '.jpg'): hata.append(f'{ad}.jpg yok, bos ya da acilamiyor')
     return hata or 'PASS'
 
 

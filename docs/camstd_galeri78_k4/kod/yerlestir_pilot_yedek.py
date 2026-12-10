@@ -214,10 +214,21 @@ def std(ad):
 
 
 if __name__ == '__main__':
-    os.makedirs(D + 'pilot', exist_ok=True)
+    # pilot/ onayli kayittir: dogrudan calistirma oraya YAZMAZ (inceleme #113 2. tur). Cikti yalniz verilen ayri klasore; pilot/ altindaysa DUR.
+    import sys
+    if len(sys.argv) != 2:
+        sys.exit('Kullanim: python -I yerlestir_pilot_yedek.py <cikti_klasoru>   (pilot/ disinda; onayli pilot/dortgenler.json degismez)')
+    hedef, pk = (os.path.normcase(os.path.realpath(p)) for p in (sys.argv[1], D + 'pilot'))
+    try:
+        alt = os.path.commonpath([hedef, pk]) == pk
+    except ValueError:  # farkli surucu
+        alt = False
+    if alt:
+        sys.exit('DUR: cikti pilot/ altinda olamaz (onayli pilot kaydinin uzerine yazilmaz)')
+    os.makedirs(hedef, exist_ok=True)
     kose = json.load(open(D + 'pilot/kose_cam.json'))
     sonuc = {ad: cam(ad, kose[ad]) for ad in CAM}
     sonuc.update({ad: std(ad) for ad in STD})
-    json.dump(sonuc, open(D + 'pilot/dortgenler.json', 'w'), indent=1)
+    json.dump(sonuc, open(os.path.join(hedef, 'dortgenler.json'), 'w'), indent=1)
     for k, v in sonuc.items():
         print(k, {a: b for a, b in v.items() if 'TL' not in a})
