@@ -527,6 +527,82 @@ jobs:
           [ "$TUM_RC" = "0" ] || { echo "::error::kapi FAIL"; exit 1; }
       - if: always()
         run: rm -rf /tmp/is /tmp/isr /tmp/pl /tmp/k /tmp/ref /tmp/g /tmp/out /tmp/yuk ~/.config/rclone
+  amp_tani:
+    # TANI DALI (10 Ara 2026, #108 yeniden tasarim; main'e GIRMEZ): SAHTE isimli uretim (MB siparis_uret + halka_yama; DB/PW db_pw_uret),
+    # & icin bindirme ONCESI ve SONRASI kesit + uretim alfasi / yuzeyi / Lab kaydirmasi (amp_tani_dump.py) -> hedef (OFIS gecici klasor). Etsy YOK.
+    if: ${{ inputs.mod == 'amp_tani' && inputs.senaryo == '' && inputs.kusur == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        hucre: [uzun, kisa]
+        yol: [MB, DBPW]
+    env: {YOL: "${{ matrix.yol }}", HUCRE: "${{ matrix.hucre }}", OLCU: "8x10", TESLIM_TUR: "baski"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: "ed3c7dfe795223847943ae089b51ce9d199b6575", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+      - name: rclone (motor SISTEM python3 ile)
+        run: |
+          set -euo pipefail
+          echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
+          bash scripts/rclone_kur.sh
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Hucre (SAHTE isim / mesaj)
+        run: |
+          set -euo pipefail
+          if [ "$HUCRE" = uzun ]; then echo "CIFT=LEO_SAGITTARIUS" >> "$GITHUB_ENV"; echo "I1=LENA" >> "$GITHUB_ENV"; echo "I2=SERDAR" >> "$GITHUB_ENV"
+            echo "M=$(printf %s 'FOREVER AND ALWAYS, MY LOVE & LIGHT' | base64 -w0)" >> "$GITHUB_ENV"
+          else echo "CIFT=CAPRICORN_SCORPIO" >> "$GITHUB_ENV"; echo "I1=ANNE" >> "$GITHUB_ENV"; echo "I2=BJORN" >> "$GITHUB_ENV"
+            echo "M=$(printf %s 'You & Me' | base64 -w0)" >> "$GITHUB_ENV"; fi
+      - name: Kaynak + motor ortami
+        run: |
+          set -euo pipefail
+          K="gdrive,root_folder_id=1ZQGR0fI0HQNq1D2Lbmr2qlkNVbD8jRyD:"; P="gdrive,root_folder_id=1E-vvy7BVE2C2VEuRDoVUf6g9PZpvh5-H:"
+          mkdir -p /tmp/k /tmp/ref /tmp/pl
+          rclone copy "$K" /tmp/k --include "${CIFT}_ana.png" --include "${CIFT}_ana.png.json" --include "${CIFT}_std_alfa.npz" --include "ek/**"
+          rclone copy "$P" /tmp/ref --include "${CIFT}_7200x10800.jpg"
+          if [ "$YOL" = DBPW ]; then for e in BLACK PURE_WHITE; do for b in 24x36 16x20; do rclone copy "gdrive:ASTROLOVE/TEMP/SIPARIS_ISIM/PLATES/${e}_$b.png" /tmp/pl; done; done; ls -la /tmp/pl; fi
+          [ -s "/tmp/k/${CIFT}_ana.png" ] || { echo "::error::kaynak eksik"; exit 1; }
+          sudo mkdir -p /home/claude/ao/KANIT /home/claude/motor_klon/motor && sudo chown -R "$USER" /home/claude
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt" /home/claude/blender
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/font" /home/claude/motor_klon/motor/font
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/ref" /home/claude/ref
+          "$SYS_PY" -m venv /home/claude/blender/venv
+          /home/claude/blender/venv/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
+          ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
+          if [ "$YOL" = MB ]; then bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt; echo "HALKA_DUZELT=1" >> "$GITHUB_ENV"; fi
+      - name: Uret + kapi + dokum
+        env: {T: "${{ inputs.hedef }}"}
+        run: |
+          set -uo pipefail
+          [[ "$T" =~ ^[A-Za-z0-9_-]{20,}$ ]] || { echo "::error::hedef id"; exit 1; }
+          RC=0; PY=/home/claude/blender/venv/bin/python
+          if [ "$YOL" = MB ]; then
+            $PY /home/claude/blender/siparis_uret.py "$CIFT" "$I1" "$I2" "$M" "/tmp/k/${CIFT}_ana.png" /tmp/is > /tmp/uret.log 2>&1 || { tail -30 /tmp/uret.log; RC=1; }
+            REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz $PY /home/claude/blender/siparis_kapi.py /tmp/is /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/is/KAPI.json > /tmp/kapi.log 2>&1; echo "kapi rc $?"
+          else
+            RENKLER="DEEP_BLACK,PURE_WHITE" SIPARIS_OLCU="$OLCU" $PY /home/claude/blender/db_pw_uret.py "$CIFT" "$I1" "$I2" "$M" "/tmp/k/${CIFT}_ana.png" /tmp/pl /tmp/is > /tmp/uret.log 2>&1 || { tail -30 /tmp/uret.log; RC=1; }
+            KAPI_OLCULER="$OLCU" $PY /home/claude/blender/kapi_db_pw.py /tmp/is --json /tmp/is/KAPI.json > /tmp/kapi.log 2>&1; echo "kapi rc $?"
+          fi
+          mkdir -p /tmp/o
+          $PY -I scripts/siparis_onizle/amp_tani_dump.py /tmp/is /tmp/o "${YOL}_${HUCRE}" || RC=1
+          cp /tmp/is/KAPI.json "/tmp/o/KAPI_${YOL}_${HUCRE}.json" 2>/dev/null || true
+          find /tmp/is -name "*.json" -path "*son*" | head -20
+          rclone copy /tmp/o "gdrive,root_folder_id=$T:" -q || RC=1
+          exit $RC
+      - if: always()
+        run: rm -rf /tmp/is /tmp/k /tmp/ref /tmp/o /tmp/pl ~/.config/rclone
   dijital_olcum:
     # SAHTE ISIMLI dijital kodlama olcumu (21 Kas, GOREV_CEO_DENETIM_SIPARIS_HATTI_DIJITAL madde 1): ed3c7dfe + halka_yama (HALKA_DUZELT=1),
     # OLCU_HEPSI ile matristeki olculerin kodlama oncesi kaynaklari (_REF.png), sonra dijital_kodlama_olc.py: her olcude 20 MB altina giren ilk
