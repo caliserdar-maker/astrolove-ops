@@ -65,10 +65,14 @@ def isim_etiketi_kanonik(ad, cift):
 
 def alan_tekrarli(kalem):
     """10 Ara: kalemde ayni (kanonik) alan adi iki kez var mi (or. ayni burclu ilanda iki ozdes "Name Under Leo": sol / sag belirsiz;
-    kanonik_varyasyon sozlugu birini sessizce ezerdi). True = FAIL."""
+    kanonik_varyasyon sozlugu birini sessizce ezerdi) YA DA eski ve yeni isim etiketi karisik mi (or. "Name Under Leo (Left)" +
+    "Right name"; #126 inceleme madde 7: karisik bicim her durumda FAIL; bir ilan tek bicim sorar). True = FAIL."""
     cift = ilan_cifti(kalem.get("listing_id"))
+    hamlar = [re.sub(r"\s+", " ", str(x.get("ad") or "")).strip() for x in kalem.get("varyasyon") or []]
     adlar = [isim_etiketi_kanonik(x.get("ad"), cift) for x in kalem.get("varyasyon") or []]
-    return len(adlar) != len(set(adlar))
+    eski = any(h.casefold() in ("left name", "right name") for h in hamlar)
+    yeni = any((m := _ISIM_ETIKET.fullmatch(h)) and m.group(2) for h in hamlar)
+    return len(adlar) != len(set(adlar)) or (eski and yeni)
 
 
 def isim_alanlari(b1, b2):
