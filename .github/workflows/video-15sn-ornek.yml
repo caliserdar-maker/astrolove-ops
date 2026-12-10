@@ -17,6 +17,12 @@ name: video-15sn-ornek
 permissions:
   contents: read
 
+# Kilit (Merkez 10 Ara): ayni cikti klasorune iki kosu ayni anda girmez (her mod); calisan kosu iptal edilmez, sonraki bekler.
+# klasor bossa (tek) kosu kendi grubunda. GitHub kurali: ayni grupta en cok bir BEKLEYEN kosu tutulur, daha yenisi gelirse eski bekleyen iptal olur.
+concurrency:
+  group: video-15sn-ornek-${{ inputs.klasor || github.run_id }}
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
     inputs:
@@ -487,9 +493,9 @@ jobs:
     # Ses: toplu ile ayni egri (15 sn, 1.2 sn hsin giris, 12.5-15.0 sn hsin sonme); dogrusal kazancla -16 LUFS'e getirilir.
     # Kapilar toplu ile ayni ve gevsemez: QC (450 kare, 1080x1920, 30/1, aac, ses 15.0 +-0.05), ses kapisi (video15_ses_egrisi.py),
     # yayin < 10 MB, onizleme < 6.5 MB; ek olarak cift basina LUFS -16 +-1.0 (sosyal/video_v9/muzik_ekle.py:41 ile ayni hedef ve tolerans)
-    # ve gercek tepe <= -1.0 dBTP (ses katmaninda da). OLCUM json'una muzik yolu, muzik_bas, muzik ve SES dosyasi sha256 yazilir.
+    # ve gercek tepe: ebur128'in yazdigi tek ondalikli deger <= -1.1 dBTP (fiili <= -1.05; ses katmaninda da). OLCUM json'una muzik yolu, muzik_bas, muzik ve SES dosyasi sha256 yazilir.
     # Cikti klasoru bir toplu klasoru olamaz (SESSIZ/ varsa FAIL); var_olan=devam'da SES/muzik-15sn.m4a baska muzikse FAIL.
-    # Ozet OZET_SES_<kosu no>.txt (onceki ozetin uzerine yazilmaz).
+    # Ozet OZET_SES_<kosu no>_<deneme no>.txt (onceki ozetin uzerine yazilmaz).
     # Cikti OFIS/<klasor>/ YAYIN, ONIZLEME, SES, OLCUM, FAIL. Test: scripts/sosyal/test_video15_ses_modu.py (sahte araclar, ag kapali).
     if: inputs.mod == 'ses'
     runs-on: ubuntu-latest
@@ -578,9 +584,9 @@ jobs:
           KAZANC=$(python3 -c "import sys; print(round(-16.0 - float(sys.argv[1]), 2))" "$I0")
           ffmpeg -v error -y -i _s/kesit.wav -af "volume=${KAZANC}dB" -ac 2 -ar 48000 -c:a aac -b:a 192k _s/ses.m4a
           read -r I1 TP1 <<< "$(olc _s/ses.m4a)"
-          # gercek tepe kapisi (Merkez 10 Ara, sikilastirma): ses katmani <= -1.0 dBTP
-          python3 -c "import sys; sys.exit(0 if sys.argv[1] != '-' and float(sys.argv[1]) <= -1.0 else 1)" "$TP1" || \
-            { echo "::error::ses katmani gercek tepe $TP1 dBTP (en cok -1.0)"; exit 1; }
+          # gercek tepe kapisi (Merkez 10 Ara, sikilastirma): ebur128 tek ondalik yazar; yazilan deger <= -1.1 dBTP (fiili <= -1.05)
+          python3 -c "import sys; sys.exit(0 if sys.argv[1] != '-' and float(sys.argv[1]) <= -1.1 else 1)" "$TP1" || \
+            { echo "::error::ses katmani gercek tepe $TP1 dBTP (en cok -1.1)"; exit 1; }
           MSHA=$(sha256sum "_s/muzik.$EXT" | cut -d' ' -f1); SSHA=$(sha256sum _s/ses.m4a | cut -d' ' -f1)
           # var_olan=devam: klasordeki SES/muzik-15sn.m4a baska bir muzikse dur (karisik muzikli klasor olmasin)
           if [ "$ES" != 0 ]; then
@@ -678,8 +684,8 @@ jobs:
               # muzik_ekle.py:41 ile ayni hedef ve tolerans: -16 LUFS +-1.0
               [ "$LU" != - ] && python3 -c "import sys; sys.exit(0 if abs(float(sys.argv[1]) + 16) <= 1.0 else 1)" "$LU" && LK=PASS
               [ "$LK" = PASS ] || H="$H LUFS kapisi ($LU)"
-              # gercek tepe <= -1.0 dBTP (Merkez 10 Ara, sikilastirma)
-              [ "$TP" != - ] && python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) <= -1.0 else 1)" "$TP" && TK=PASS
+              # gercek tepe: yazilan deger <= -1.1 dBTP (fiili <= -1.05; Merkez 10 Ara, sikilastirma)
+              [ "$TP" != - ] && python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) <= -1.1 else 1)" "$TP" && TK=PASS
               [ "$TK" = PASS ] || H="$H gercek tepe kapisi ($TP dBTP)"
             fi
             python3 - "$C" "$SLUG" "$QC" "$SES" "$LK" "$LU" "$TK" "$TP" "$H" "$W" "$GA" "$GB" "$GC" "$GD" <<'PY' > "_a/$C.json"
@@ -714,7 +720,7 @@ jobs:
             fi
             G=$(( $(date +%s) - T0 )); echo "[$i/$N] $C $SON gecen ${G}s kalan ~$(( G / i * (N - i) ))s"
           done
-          OZ="OZET_SES_${GITHUB_RUN_ID}.txt"
+          OZ="OZET_SES_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}.txt"
           python3 - <<'PY' > "_a/$OZ"
           import glob, json
           r = [json.load(open(f)) for f in sorted(glob.glob('_a/*.json'))]
