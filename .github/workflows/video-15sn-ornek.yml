@@ -13,7 +13,6 @@ name: video-15sn-ornek
 #   (gecici muzik: ses yeniden kodlamasiz degistirilebilsin), ONIZLEME/<slug>-15sn-onizleme.mp4, OLCUM/<slug>.json,
 #   FAIL/<slug>/ (kapisi FAIL olan ciftin dosyalari), TEMAS_78.jpg, OLCUM_78.csv. Metricool / platform yazimi YOK.
 # mod=ses (Merkez 10 Ara): yeni muzik; goruntu yeniden kodlanmaz (SESSIZ + yeni ses -c copy), ayni QC ve ses kapisi. Bkz. ses isi.
-# mod=cop (Merkez 10 Ara): eski VIDEO15_78_*_TASLAK* klasorunu Drive copune tasir (kalici silme yok).
 
 permissions:
   contents: read
@@ -40,13 +39,15 @@ on:
         description: 'onizleme kopyasi CRF degerleri (bos = onizleme yok)'
         default: '23 24 25 26'
       mod:
-        description: 'tek (LEO_LIBRA ornegi) | toplu (78 cift, Drive) | ses (yalniz ses degisir, goruntu kopya) | cop (eski taslak klasoru Drive copune)'
+        description: 'tek (LEO_LIBRA ornegi) | toplu (78 cift, Drive) | ses (yalniz ses degisir, goruntu kopya)'
+        type: choice
+        options: [tek, toplu, ses]
         default: 'tek'
       ciftler:
         description: 'toplu: HEPSI ya da virgulle cift anahtarlari (or. LEO_LIBRA)'
         default: 'HEPSI'
       klasor:
-        description: 'toplu: OFIS altindaki cikti klasoru'
+        description: 'toplu ve ses: OFIS altindaki CIKTI klasoru (ses modunda kaynak_klasor ile ayni olamaz, yeni bir ad verin)'
         default: 'VIDEO15_78_20261210_TASLAK'
       var_olan:
         description: 'toplu: klasor doluysa dur | devam (yalniz secili ciftlerin dosyalari yazilir)'
@@ -479,9 +480,14 @@ jobs:
 
   ses:
     # mod=ses (Merkez 10 Ara karari 1): yeni muzik geldiginde GORUNTU YENIDEN KODLANMAZ. kaynak_klasor'deki SESSIZ/<slug>-15sn-sessiz.mp4
-    # ve ONIZLEME/<slug>-15sn-onizleme.mp4 goruntu akisi yeni sesle -c copy birlestirilir; goruntu akisinin sha256 akis ozeti
-    # (ffmpeg streamhash) kaynakla ayni olmali. Kapilar toplu ile ayni ve gevsemez: QC (450 kare, 1080x1920, 30/1, aac, ses 15.0 +-0.05),
-    # ses kapisi (video15_ses_egrisi.py), yayin < 10 MB, onizleme < 6.5 MB. Cikti OFIS/<klasor>/ YAYIN, ONIZLEME, SES, OLCUM, FAIL.
+    # ve ONIZLEME/<slug>-15sn-onizleme.mp4 goruntu akisi yeni sesle -c copy birlestirilir.
+    # Kaynak kaniti: kaynak_klasor/OLCUM/<slug>.json (toplu kosunun olcumu) sonuc=PASS ve yazi_kapak_kapisi=PASS olmali; indirilen sessiz ve
+    # onizleme dosyalarinin sha256'si json'daki sessiz_sha256 / onizleme_sha256 ile ayni olmali (onayli goruntu). Biri yoksa FAIL.
+    # Birlestirmeden sonra goruntu akisinin sha256 akis ozeti (ffmpeg streamhash) kaynakla ayni olmali (yeniden kodlanmadi).
+    # Ses: toplu ile ayni egri (15 sn, 1.2 sn hsin giris, 12.5-15.0 sn hsin sonme); dogrusal kazancla -16 LUFS'e getirilir.
+    # Kapilar toplu ile ayni ve gevsemez: QC (450 kare, 1080x1920, 30/1, aac, ses 15.0 +-0.05), ses kapisi (video15_ses_egrisi.py),
+    # yayin < 10 MB, onizleme < 6.5 MB; ek olarak cift basina LUFS -16 +-1.0 (sosyal/video_v9/muzik_ekle.py:41 ile ayni hedef ve tolerans).
+    # Cikti OFIS/<klasor>/ YAYIN, ONIZLEME, SES, OLCUM, FAIL. Test: scripts/sosyal/test_video15_ses_modu.py (sahte araclar, ag kapali).
     if: inputs.mod == 'ses'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -519,16 +525,24 @@ jobs:
           for d in 1 2 3; do curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1; command -v rclone >/dev/null && break; sleep $((d * 10)); done
           command -v rclone >/dev/null
           ffmpeg -version | head -1
-      - name: rclone.conf + klasor + ses katmani
+      - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           set -euo pipefail
-          mkdir -p ~/.config/rclone _s; umask 077
+          mkdir -p ~/.config/rclone; umask 077
           printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
           if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
-            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" && export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" || true; fi
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Klasor + ses katmani
+        run: |
+          set -euo pipefail
+          mkdir -p _s
+          lufs() { ffmpeg -nostats -v info -i "$1" -vn -af ebur128 -f null - 2>&1 | python3 -c "
+          import re, sys
+          m = re.findall(r'^\s+I:\s+(-?[0-9.]+) LUFS', sys.stdin.read(), re.M)
+          print(m[-1] if m else '')"; }
           N=$(rclone lsf gdrive: --dirs-only | grep -cx 'OFIS/' || true)
           [ "$N" = 1 ] || { echo "::error::Drive kokunde $N adet OFIS"; exit 1; }
           KK=$(rclone lsf gdrive:OFIS --dirs-only | grep -cx "$KAYNAK_KLASOR/" || true)
@@ -545,11 +559,16 @@ jobs:
           SON=$(python3 -c "import sys; print(float(sys.argv[1]) + 15.0)" "$MUZIK_BAS")
           python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) >= float(sys.argv[2]) else 1)" "$MS" "$SON" || \
             { echo "::error::muzik $MS sn; muzik_bas + 15 = $SON sn gerekir"; exit 1; }
-          # toplu ile ayni ses egrisi: 1.2 sn yumusak giris, 12.5-15.0 sn yumusak sonme (hsin)
+          # toplu ile ayni ses egrisi: 1.2 sn yumusak giris, 12.5-15.0 sn yumusak sonme (hsin); kayipsiz ara dosya
           ffmpeg -v error -y -i "_s/muzik.$EXT" -vn -af "atrim=start=$MUZIK_BAS:end=$SON,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2:curve=hsin,afade=t=out:st=12.5:d=2.5:curve=hsin" \
-            -ac 2 -ar 48000 -c:a aac -b:a 192k _s/ses.m4a
-          ffmpeg -v info -i _s/ses.m4a -af ebur128 -f null - 2>&1 | grep -E "^\s+(I|LRA):" | head -2 | tee _s/loudness.txt
-          sha256sum "_s/muzik.$EXT" _s/ses.m4a | tee _s/ses_sha.txt
+            -ac 2 -ar 48000 -c:a pcm_f32le _s/kesit.wav
+          I0=$(lufs _s/kesit.wav)
+          [ -n "$I0" ] || { echo "::error::kesit LUFS olculemedi"; exit 1; }
+          KAZANC=$(python3 -c "import sys; print(round(-16.0 - float(sys.argv[1]), 2))" "$I0")
+          ffmpeg -v error -y -i _s/kesit.wav -af "volume=${KAZANC}dB" -ac 2 -ar 48000 -c:a aac -b:a 192k _s/ses.m4a
+          I1=$(lufs _s/ses.m4a)
+          echo "muzik=$MUZIK muzik_bas=$MUZIK_BAS kesit_lufs=$I0 kazanc_dB=$KAZANC ses_lufs=$I1" | tee _s/ses_bilgi.txt
+          sha256sum "_s/muzik.$EXT" _s/ses.m4a | tee -a _s/ses_bilgi.txt
           rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" -q
       - name: Birlestirme + QC (cift cift, goruntu yeniden kodlanmaz)
         run: |
@@ -569,22 +588,45 @@ jobs:
           [ -n "$SEC" ] || { echo "::error::bos cift listesi"; exit 1; }
           akis() { ffmpeg -v error -i "$1" -map 0:v -c copy -f streamhash -hash sha256 - | cut -d= -f2; }
           birlestir() { ffmpeg -v error -y -i "$1" -i _s/ses.m4a -map 0:v -map 1:a -c copy -movflags +faststart "$2"; }
+          lufs() { ffmpeg -nostats -v info -i "$1" -vn -af ebur128 -f null - 2>&1 | python3 -c "
+          import re, sys
+          m = re.findall(r'^\s+I:\s+(-?[0-9.]+) LUFS', sys.stdin.read(), re.M)
+          print(m[-1] if m else '')"; }
           N=$(echo $SEC | wc -w); i=0
           for C in $SEC; do
             i=$((i + 1)); H=""; W="$RUNNER_TEMP/w"; rm -rf "$W"; mkdir -p "$W"
             SLUG=$(python3 -c "import sys; a, b = sys.argv[1].lower().split('_'); print(f'{a}-and-{b}')" "$C")
             rclone copyto "$K/SESSIZ/$SLUG-15sn-sessiz.mp4" "$W/sessiz.mp4" -q || H="sessiz kaynak yok"
             [ -n "$H" ] || rclone copyto "$K/ONIZLEME/$SLUG-15sn-onizleme.mp4" "$W/on_eski.mp4" -q || H="onizleme kaynak yok"
+            [ -n "$H" ] || rclone copyto "$K/OLCUM/$SLUG.json" "$W/kaynak_olcum.json" -q || H="kaynak OLCUM yok"
+            if [ -z "$H" ]; then
+              H=$(python3 - "$W" <<'PY'
+          import hashlib, json, os, sys
+          w = sys.argv[1]
+          try:
+              o = json.load(open(os.path.join(w, 'kaynak_olcum.json')))
+          except Exception as e:
+              print(f'kaynak OLCUM okunamadi ({type(e).__name__})'); sys.exit(0)
+          sha = lambda f: hashlib.sha256(open(os.path.join(w, f), 'rb').read()).hexdigest()
+          h = []
+          if o.get('sonuc') != 'PASS': h.append(f"kaynak sonuc {o.get('sonuc')}")
+          if o.get('yazi_kapak_kapisi') != 'PASS': h.append(f"kaynak yazi_kapak_kapisi {o.get('yazi_kapak_kapisi')}")
+          if not o.get('sessiz_sha256') or o['sessiz_sha256'] != sha('sessiz.mp4'): h.append('sessiz sha256 kaynak OLCUM ile ayni degil')
+          if not o.get('onizleme_sha256') or o['onizleme_sha256'] != sha('on_eski.mp4'): h.append('onizleme sha256 kaynak OLCUM ile ayni degil')
+          print('; '.join(h))
+          PY
+              ) || H="kaynak OLCUM denetimi calismadi"
+            fi
             [ -n "$H" ] || birlestir "$W/sessiz.mp4" "$W/yayin.mp4" || H="yayin birlestirme"
             [ -n "$H" ] || birlestir "$W/on_eski.mp4" "$W/onizleme.mp4" || H="onizleme birlestirme"
-            GA=""; GB=""; GC=""; GD=""; QC=FAIL; SES=FAIL
+            GA=""; GB=""; GC=""; GD=""; QC=FAIL; SES=FAIL; LU=""; LK=FAIL
             if [ -z "$H" ]; then
               GA=$(akis "$W/sessiz.mp4"); GB=$(akis "$W/yayin.mp4"); GC=$(akis "$W/on_eski.mp4"); GD=$(akis "$W/onizleme.mp4")
               { [ -n "$GA" ] && [ "$GA" = "$GB" ]; } || H="$H yayin goruntu akisi degisti"
               { [ -n "$GC" ] && [ "$GC" = "$GD" ]; } || H="$H onizleme goruntu akisi degisti"
               [ "$(stat -c %s "$W/yayin.mp4")" -lt 10000000 ] || H="$H yayin 10 MB ustu"
               [ "$(stat -c %s "$W/onizleme.mp4")" -lt 6500000 ] || H="$H onizleme 6.5 MB ustu"
-              QCS=""
+              QCS=""; QH=""
               for F in "$W/yayin.mp4" "$W/onizleme.mp4"; do
                 NB=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$F")
                 WH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$F")
@@ -593,22 +635,26 @@ jobs:
                 AD_=$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 "$F")
                 QCS="$QCS $(basename "$F" .mp4): kare=$NB boyut=$WH fps=$R ses=$AC ses_sure=$AD_;"
                 if [ "$NB" = 450 ] && [ "$WH" = 1080x1920 ] && [ "$R" = 30/1 ] && [ "$AC" = aac ] && \
-                   python3 -c "import sys; sys.exit(0 if abs(float(sys.argv[1]) - 15.0) < 0.05 else 1)" "$AD_"; then :; else H="$H QC $(basename "$F")"; fi
+                   python3 -c "import sys; sys.exit(0 if abs(float(sys.argv[1]) - 15.0) < 0.05 else 1)" "$AD_"; then :; else QH="$QH QC $(basename "$F")"; fi
               done
               echo "$QCS" > "$W/qc.txt"
-              case "$H" in *QC*) ;; *) QC=PASS ;; esac
+              [ -n "$QH" ] && H="$H$QH" || QC=PASS
               ffmpeg -v error -i "$W/yayin.mp4" -vn -ac 1 -ar 48000 -f f32le "$W/ses.f32" && \
                 python3 "$S/video15_ses_egrisi.py" "$W/ses.f32" "$W/ses_egrisi.json" > "$W/ses_qc.txt" && SES=PASS
               rm -f "$W/ses.f32"
               [ "$SES" = PASS ] || H="$H ses kapisi"
+              LU=$(lufs "$W/yayin.mp4")
+              # muzik_ekle.py:41 ile ayni hedef ve tolerans: -16 LUFS +-1.0
+              [ -n "$LU" ] && python3 -c "import sys; sys.exit(0 if abs(float(sys.argv[1]) + 16) <= 1.0 else 1)" "$LU" && LK=PASS
+              [ "$LK" = PASS ] || H="$H LUFS kapisi ($LU)"
             fi
-            python3 - "$C" "$SLUG" "$QC" "$SES" "$H" "$W" "$GA" "$GB" "$GC" "$GD" <<'PY' > "_a/$C.json"
+            python3 - "$C" "$SLUG" "$QC" "$SES" "$LK" "$LU" "$H" "$W" "$GA" "$GB" "$GC" "$GD" <<'PY' > "_a/$C.json"
           import hashlib, json, os, sys
-          c, slug, qc, ses, h, w, ga, gb, gc, gd = sys.argv[1:]
-          r = {'cift': c, 'slug': slug, 'qc': qc, 'ses_kapisi': ses, 'hata': h.strip(),
+          c, slug, qc, ses, lk, lu, h, w, ga, gb, gc, gd = sys.argv[1:]
+          r = {'cift': c, 'slug': slug, 'qc': qc, 'ses_kapisi': ses, 'lufs_kapisi': lk, 'lufs': float(lu) if lu else None, 'hata': h.strip(),
                'yayin_goruntu_akisi_sha256': gb, 'sessiz_goruntu_akisi_sha256': ga, 'onizleme_goruntu_akisi_sha256': gd, 'onizleme_eski_goruntu_akisi_sha256': gc,
                'goruntu_ayni': bool(ga) and ga == gb and bool(gc) and gc == gd}
-          r['sonuc'] = 'PASS' if not r['hata'] and qc == ses == 'PASS' and r['goruntu_ayni'] else 'FAIL'
+          r['sonuc'] = 'PASS' if not r['hata'] and qc == ses == lk == 'PASS' and r['goruntu_ayni'] else 'FAIL'
           for k, f in (('yayin', 'yayin.mp4'), ('onizleme', 'onizleme.mp4')):
               p = os.path.join(w, f)
               if os.path.exists(p):
@@ -639,7 +685,7 @@ jobs:
               if x['sonuc'] != 'PASS':
                   print(x['cift'], x['hata'])
           PY
-          cat _s/loudness.txt _s/ses_sha.txt >> _a/OZET_SES.txt
+          cat _s/ses_bilgi.txt >> _a/OZET_SES.txt
           cat _a/OZET_SES.txt
           rclone copyto _a/OZET_SES.txt "$D/OZET_SES.txt" -q || GENEL=1
           rm -rf "$RUNNER_TEMP/w" ~/.config/rclone
@@ -651,34 +697,14 @@ jobs:
           path: _a/
           retention-days: 7
 
-  cop:
-    # mod=cop (Merkez 10 Ara karari 2): OFIS altindaki eski bir VIDEO15_78_* taslak klasorunu Drive COPUNE tasir (kalici silme yok:
-    # rclone purge + --drive-use-trash=true; Drive cop 30 gun tutar). Yalniz VIDEO15_78_<8 rakam>_TASLAK<rakam?> adlari.
-    if: inputs.mod == 'cop'
+  mod_denetim:
+    # bilinen modlar disindaki deger kosuyu FAIL eder (Merkez 10 Ara, PR #119 incelemesi)
+    if: inputs.mod != 'tek' && inputs.mod != 'toplu' && inputs.mod != 'ses'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      KLASOR: ${{ inputs.klasor }}
+    timeout-minutes: 2
     steps:
-      - name: Copa tasi
-        env:
-          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      - env:
+          MOD: ${{ inputs.mod }}
         run: |
-          set -euo pipefail
-          [[ "$KLASOR" =~ ^VIDEO15_78_[0-9]{8}_TASLAK[0-9]*$ ]] || { echo "::error::yalniz VIDEO15_78_<tarih>_TASLAK<n> klasorleri"; exit 1; }
-          for d in 1 2 3; do curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1; command -v rclone >/dev/null && break; sleep $((d * 10)); done
-          mkdir -p ~/.config/rclone; umask 077
-          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
-          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
-            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" || true; fi
-          N=$(rclone lsf gdrive: --dirs-only | grep -cx 'OFIS/' || true)
-          [ "$N" = 1 ] || { echo "::error::Drive kokunde $N adet OFIS"; exit 1; }
-          K=$(rclone lsf gdrive:OFIS --dirs-only | grep -cx "$KLASOR/" || true)
-          [ "$K" = 1 ] || { echo "::error::OFIS altinda $K adet $KLASOR (tam 1 olmali)"; exit 1; }
-          echo "copa gidecek: OFIS/$KLASOR"; rclone lsf "gdrive:OFIS/$KLASOR" -R --files-only | awk -F/ '{print $1}' | sort | uniq -c
-          rclone purge --drive-use-trash=true "gdrive:OFIS/$KLASOR"
-          K2=$(rclone lsf gdrive:OFIS --dirs-only | grep -cx "$KLASOR/" || true)
-          [ "$K2" = 0 ] || { echo "::error::klasor hala yerinde"; exit 1; }
-          echo "OFIS/$KLASOR Drive copune tasindi (kalici silme yok)"
-          rm -rf ~/.config/rclone
+          echo "::error::bilinmeyen mod: $MOD (tek | toplu | ses)"
+          exit 1

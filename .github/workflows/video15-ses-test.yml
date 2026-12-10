@@ -1,0 +1,30 @@
+name: video15-ses-test
+# video-15sn-ornek.yml mod=ses sahte testi (PR #119, Merkez 10 Ara). Ag kapali, sahte rclone/ffmpeg/ffprobe; Drive'a, Metricool'a dokunmaz.
+# Taban (gecerli + bilinen FAIL durumlari) ve yml mutasyonlari (M06 ses suresi toleransi, M19 kaynak_klasor denetimi, kaynak OLCUM,
+# LUFS, goruntu akisi, mod_denetim, cop) kosar; kacan mutasyon testi FAIL eder.
+permissions:
+  contents: read
+on:
+  push:
+    paths:
+      - '.github/workflows/video-15sn-ornek.yml'
+      - '.github/workflows/video15-ses-test.yml'
+      - 'scripts/sosyal/test_video15_ses_modu.py'
+  pull_request:
+    paths:
+      - '.github/workflows/video-15sn-ornek.yml'
+      - '.github/workflows/video15-ses-test.yml'
+      - 'scripts/sosyal/test_video15_ses_modu.py'
+  workflow_dispatch: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pyyaml==6.0.2
+      - name: Sahte test + mutasyonlar
+        run: python3 -I scripts/sosyal/test_video15_ses_modu.py
