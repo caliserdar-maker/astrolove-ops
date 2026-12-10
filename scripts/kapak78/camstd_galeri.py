@@ -11,7 +11,7 @@ Kartlar:
                                  standee: duz tasarim (tasarim_standee_1200x1800.png); KARAR 43/44 kutu talimatiyla ayni metin; mesaj zorunlu
   <URUN>_<CIFT>_06_OLCU.jpg    : yan_kart; cam: kisisel ile ayni kazimali cam; standee: Printify fotografi + ciftin tasarimi panel
                                  dortgenine perspektifle; Size / Material / What You Get (onayli aciklama v4)
-Video <URUN>_<CIFT>_VIDEO.mp4  : canli poster videosu (parcacik animasyonu) AYNEN + son GECIS sn urun g5 sahnesine capraz gecis + yavas
+Video <URUN>_<CIFT>_VIDEO.mp4  : canli poster videosu (parcacik animasyonu) AYNEN + son GECIS sn poster zemin rengi uzerinden urun sahnesine gecis (cift goruntu yok), burc adi yazisi kaldirilir + yavas
                                  yakinlasma 1.00 -> 1.03; ses izi yok; H.264 yuv420p. Cam: --ton buzlu (parcaciklarin altin
                                  tonu buzlu beyaza; camda altin yok). Sahne: cam g5_yakin, standee g4_hediye.
 Kapilar (biri tutmazsa dosya yazilmaz, SystemExit "DUR: ..."): kart_sablon yerlesim (ortalama <= 2 px, bloklar >= 40 px), metin (yasak
@@ -48,6 +48,7 @@ OLCU = dict(
 OLCU_NOT = dict(cam="The box is made to fit the award", std="Colors on screen can look a little different from the printed piece")
 KISISEL_NOT = "Both names and the message are required, please check your spelling"
 GECIS, URUN_SN, ZOOM = 0.8, 3.0, 0.03
+YAZI_BANT = (0.835, 0.915)    # poster videosunda burc adlari bandi (1280x960'da y 806-874, olculdu); camstd videosunda yazi yok
 CAM_PLAKA = [[565, 315], [1465, 322], [1452, 1510], [588, 1620]]   # cam_printify_front1.png plaka dis koseleri TL,TR,BR,BL (izgaradan)
 # Printify editor: plaka dis x380-672, y90-482; baski alani x414-637, y119-470 (galeri78 yerlestir.py ile ayni)
 U0, U1, V0, V1 = (414 - 380) / 292, (637 - 380) / 292, (119 - 90) / 392, (470 - 90) / 392
@@ -203,6 +204,19 @@ def buzlu(f):
     return np.clip(f * (1 - s) + g * s + 0.5, 0, 255).astype(np.uint8)
 
 
+def yazisiz(f):
+    """poster karesinden alttaki burc adi yazisini kaldirir (bant icinde parlak piksel -> cevreden doldurma)"""
+    import cv2
+    h = f.shape[0]; y0, y1 = int(h * YAZI_BANT[0]), int(h * YAZI_BANT[1])
+    b = f[y0 - 10:y1 + 10].copy()
+    m = (b.max(axis=2) > 14).astype(np.uint8); m[:10] = 0; m[-10:] = 0
+    m = cv2.dilate(m, np.ones((13, 13), np.uint8))
+    f = f.copy(); f[y0 - 10:y1 + 10] = cv2.inpaint(np.ascontiguousarray(b), m, 15, cv2.INPAINT_TELEA)
+    if f[y0:y1].max() > 60:
+        raise SystemExit(f"DUR: yazi bandi temizlenemedi (max {int(f[y0:y1].max())})")
+    return f
+
+
 def video(poster, sahne, out, ton="altin"):
     import cv2
     v = cv2.VideoCapture(str(poster)); fps = v.get(cv2.CAP_PROP_FPS); P = []
@@ -213,8 +227,11 @@ def video(poster, sahne, out, ton="altin"):
         P.append(cv2.cvtColor(f, cv2.COLOR_BGR2RGB))
     if not P or not fps:
         raise SystemExit(f"DUR: poster videosu okunamadi {poster}")
+    P = [yazisiz(f) for f in P]
     if ton == "buzlu":
         P = [buzlu(f) for f in P]
+    kose = np.concatenate([P[-1][:20, :20].reshape(-1, 3), P[-1][:20, -20:].reshape(-1, 3)])
+    lac = np.median(kose, axis=0).astype(np.float32)               # gecis rengi: poster zemini (cift goruntu yok)
     h, w = P[0].shape[:2]; sc = Image.open(sahne).convert("RGB"); W, H = sc.size
     ng, nu = round(GECIS * fps), round(URUN_SN * fps); i0 = len(P) - ng
     cmd = [_ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
@@ -227,8 +244,11 @@ def video(poster, sahne, out, ton="altin"):
             j = i - i0; z = 1 + ZOOM * j / max(1, nu - 1); cw, ch = W / z, H / z
             u = np.asarray(sc.resize((w, h), Image.LANCZOS, box=((W - cw) / 2, (H - ch) / 2, (W + cw) / 2, (H + ch) / 2))).astype(np.float32)
             if i < len(P):
-                a = (j + 1) / (ng + 1); a = a * a * (3 - 2 * a)
-                f = (P[i].astype(np.float32) * (1 - a) + u * a + 0.5).astype(np.uint8)
+                a = (j + 1) / (ng + 1)                                   # once poster zemine, sonra zeminden urune
+                if a < 0.5:
+                    b = 2 * a; b = b * b * (3 - 2 * b); f = (P[i].astype(np.float32) * (1 - b) + lac * b + 0.5).astype(np.uint8)
+                else:
+                    b = 2 * a - 1; b = b * b * (3 - 2 * b); f = (lac * (1 - b) + u * b + 0.5).astype(np.uint8)
             else:
                 f = (u + 0.5).astype(np.uint8)
         pr.stdin.write(np.ascontiguousarray(f).tobytes())

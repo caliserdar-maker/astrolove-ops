@@ -8,6 +8,11 @@ name: camstd-galeri-kart
 permissions:
   contents: read
 on:
+  # Dal pilotu (Merkez 11 Ara): workflow_dispatch yalniz main'deki is akisinda calisir; dalda pilot kosusu push ile
+  # (yalniz bu dal, yalniz bu dosyalar; varsayilan girdiler asagida: CANCER_LIBRA + CANCER_CANCER). [skip ci] commit'i kosmaz.
+  push:
+    branches: [camstd-galeri-kart]
+    paths: [".github/workflows/camstd-galeri-kart.yml", "scripts/kapak78/camstd_galeri.py", "scripts/kapak78/test_camstd_galeri.py"]
   workflow_dispatch:
     inputs:
       ciftler: {description: "virgullu cift anahtari ya da HEPSI (78)", required: true, default: "CANCER_LIBRA"}
@@ -24,13 +29,13 @@ jobs:
         parca: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - name: Girdi kapisi
-        env: {C: "${{ inputs.ciftler }}", T: "${{ inputs.tasarim_kok }}", Y: "${{ inputs.poster_yedek }}", V: "${{ inputs.video }}"}
+        env: {C: "${{ inputs.ciftler || 'CANCER_LIBRA,CANCER_CANCER' }}", T: "${{ inputs.tasarim_kok || 'ASTROLOVE/TEMP/CAMSTD_TASARIM_20261211' }}", Y: "${{ inputs.poster_yedek || 'ASTROLOVE/TEMP/POSTER_GALERI_V11_YEDEK/20261210_205601' }}", V: "${{ inputs.video || 'evet' }}"}
         run: |
           [[ "$C" =~ ^(HEPSI|[A-Z]+_[A-Z]+(,[A-Z]+_[A-Z]+)*)$ && "$T" =~ ^ASTROLOVE/[A-Za-z0-9_./-]+$ && "$Y" =~ ^ASTROLOVE/[A-Za-z0-9_./-]+$ \
              && "$V" =~ ^(evet|hayir)$ && "$T" != *..* && "$Y" != *..* ]] || { echo "::error::girdi"; exit 1; }
       - uses: actions/checkout@v4
       - name: Bu parcanin ciftleri
-        env: {C: "${{ inputs.ciftler }}", P: "${{ matrix.parca }}"}
+        env: {C: "${{ inputs.ciftler || 'CANCER_LIBRA,CANCER_CANCER' }}", P: "${{ matrix.parca }}"}
         run: |
           set -euo pipefail
           python3 - <<'EOF' > _ciftler.txt
@@ -60,6 +65,9 @@ jobs:
           ffmpeg -version | head -1
           sudo apt-get install -y -qq rclone >/dev/null 2>&1 || timeout 240 bash -c 'curl -fsSL --max-time 120 --retry 2 https://rclone.org/install.sh | sudo bash >/dev/null 2>&1'
           rclone version | head -1
+      - name: Testler (raqm'li; ag kapali)
+        if: matrix.parca == 0 && env.N != '0'
+        run: python3 scripts/kapak78/test_camstd_galeri.py
       - name: rclone.conf
         if: env.N != '0'
         env:
@@ -73,7 +81,7 @@ jobs:
             grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
       - name: Kartlar ve video
         if: env.N != '0'
-        env: {T: "${{ inputs.tasarim_kok }}", Y: "${{ inputs.poster_yedek }}", V: "${{ inputs.video }}", P: "${{ matrix.parca }}"}
+        env: {T: "${{ inputs.tasarim_kok || 'ASTROLOVE/TEMP/CAMSTD_TASARIM_20261211' }}", Y: "${{ inputs.poster_yedek || 'ASTROLOVE/TEMP/POSTER_GALERI_V11_YEDEK/20261210_205601' }}", V: "${{ inputs.video || 'evet' }}", P: "${{ matrix.parca }}"}
         run: |
           set -euo pipefail
           mkdir -p _t _v _out

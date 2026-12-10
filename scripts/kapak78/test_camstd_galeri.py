@@ -110,6 +110,22 @@ def t_buzlu():
     kontrol("buzlu ton", iyi, False)
 
 
+def t_yazi():
+    f = np.full((960, 1280, 3), (2, 6, 30), np.uint8)
+    f[700:770, 400:880] = (200, 160, 60)                     # sembol (bant disi, kalmali)
+    f[820:860, 300:500] = (210, 170, 70); f[820:860, 700:950] = (210, 170, 70)   # burc adi yazisi
+
+    def iyi():
+        o = C.yazisiz(f)
+        if o[805:880].max() > 40:
+            raise SystemExit(f"DUR(test): yazi kaldi {o[805:880].max()}")
+        if not np.array_equal(o[700:770, 400:880], f[700:770, 400:880]):
+            raise SystemExit("DUR(test): sembol bozuldu")
+    kontrol("yazi bandi temizlenir", iyi, False)
+    g = f.copy(); g[790:900] = (230, 230, 230)                # tum bant parlak: temizlenemez
+    kontrol("yazi bandi temizlenemez", lambda: C.yazisiz(g), True)
+
+
 def _poster(yol, hareket):
     import cv2
     v = cv2.VideoWriter(str(yol), cv2.VideoWriter_fourcc(*"mp4v"), 30, (320, 240))
@@ -124,6 +140,13 @@ def t_video(tmp):
     p1, p2 = tmp / "p1.mp4", tmp / "p2.mp4"; _poster(p1, True); _poster(p2, False)
     kontrol("video iyi", lambda: C.video(p1, sahne, tmp / "o1.mp4"), False)
     kontrol("video duragan baslangic", lambda: C.video(p2, sahne, tmp / "o2.mp4"), True)
+    def gecis():                                               # gecisin ortasi poster zemini: cift goruntu yok
+        import cv2
+        C.video(p1, sahne, tmp / "o5.mp4"); c = cv2.VideoCapture(str(tmp / "o5.mp4"))
+        c.set(cv2.CAP_PROP_POS_FRAMES, 60 - round(C.GECIS * 30) // 2); ok, fr = c.read(); c.release()
+        if not ok or fr.std() > 12:
+            raise SystemExit(f"DUR(test): gecis ortasi duz zemin degil (std {fr.std() if ok else None})")
+    kontrol("video gecis zemin", gecis, False)
     kontrol("video buzlu iyi", lambda: C.video(p1, sahne, tmp / "o4.mp4", "buzlu"), False)
     kontrol("video poster yok", lambda: C.video(tmp / "yok.mp4", sahne, tmp / "o3.mp4"), True)
 
@@ -146,7 +169,7 @@ def t_kart(tmp):
 if __name__ == "__main__":
     tmp = Path(tempfile.mkdtemp())
     try:
-        t_metin(); t_printify(tmp); t_panel(tmp); t_cam(tmp); t_buzlu(); t_video(tmp); t_kart(tmp)
+        t_metin(); t_printify(tmp); t_panel(tmp); t_cam(tmp); t_buzlu(); t_yazi(); t_video(tmp); t_kart(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"{sum(SONUC)}/{len(SONUC)} PASS")
