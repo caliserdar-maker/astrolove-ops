@@ -36,10 +36,9 @@ CAM_UCLAR = [('PISCES_SAGITTARIUS', 'WWWWWWWWWWW', 'MMMMMMMMMMM', 'Wherever You 
 
 
 def alanlar(c, i1, i2, m):
-    a, b = c.split('_')
-    d = {'Name on the left': i1, 'Name on the right': i2} if a == b else {f'Name under {a.title()}': i1, f'Name under {b.title()}': i2}
-    d['Short message'] = m
-    return d
+    a, b = c.split('_')                     # poster kutulari (Serdar 10 Ara): sol = alfabetik ilk burcun ismi; isim kendi burcuyla gider
+    sol, sag = (i1, i2) if a <= b else (i2, i1)
+    return {'Left name': sol, 'Right name': sag, 'Your message': m}
 
 
 def alfabetik(c):

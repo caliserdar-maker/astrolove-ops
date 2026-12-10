@@ -262,10 +262,11 @@ GORSELLI = ["CANCER_LIBRA", "AQUARIUS_AQUARIUS", "AQUARIUS_ARIES", "AQUARIUS_CAN
 
 
 def talimat(urun, cift):
+    """CSV talimat bicimi (Serdar 10 Ara poster kutulari; ETSY_GIRDI_V4 ile ayni kalip): sol = cift anahtarindaki ilk burc."""
     a, b = (x.capitalize() for x in cift.split("_"))
-    alan = "the name for the left side and the name for the right side" if a == b else f"the name that goes under {a} and the name that goes under {b}"
-    return (f"Enter {alan} (up to 11 letters each) and, if you like, a short message (up to {C.URUN[urun]['mesaj']} characters). "
-            "We email a preview within 12 hours; nothing is made until you approve it.")
+    bas = "Left name, right name" if a == b else f"Left name (under {a}), right name (under {b})"
+    return (f"{bas} (up to 11 letters each, printed in capitals) and an optional message (up to {C.URUN[urun]['mesaj']} characters, "
+            "including spaces). Latin script only, accents OK. We send a preview via Etsy Messages within 12 hours and make it only after you approve.")
 
 
 def jpeg(yol, w, h, tuz):
@@ -363,7 +364,31 @@ def main():
         fail("A9 FAIL camda 'crystal'", dict(pil, aciklama=pil["aciklama"] + " Crystal clear."), "crystal")
         fail("A10 FAIL standee'de 'wooden'", dict(I["STD-CANCER_LIBRA"], aciklama=I["STD-CANCER_LIBRA"]["aciklama"] + " wooden base"), "wooden")
         fail("A11 FAIL orta tire", dict(pil, baslik=pil["baslik"].replace(",", " –", 1)), "tire")
-        fail("A12 FAIL cam talimatinda mesaj siniri 35", dict(pil, talimat=pil["talimat"].replace("32", "35")), "mesaj siniri")
+        fail("A12 FAIL cam talimatinda eski mesaj siniri 32", dict(pil, talimat=pil["talimat"].replace("35 characters", "32 characters")), "mesaj siniri")
+        # --- A17-A24 kisisellestirme kutulari: canli poster ilanlariyla ayni (Serdar 10 Ara; KARAR_CAMSTD_TASLAK_v3 bolum 5)
+        POSTER = [("Left name", "Up to 11 letters. Printed in capitals.", True, 11),
+                  ("Right name", "Up to 11 letters. Printed in capitals.", True, 11),
+                  ("Your message", "Up to 35 characters, including spaces. Printed as you type it. No emoji.", False, 35)]
+        kutular = {(x["urun"], x["cift"]): [(q["question_text"], q["instructions"], q["required"], q["max_allowed_characters"])
+                                            for q in C.sorular(x)] for x in il}
+        k("A17 156 ilanin hepsinde (cam + standee, ayni ve farkli burc) 3 kutu poster kutusuyla birebir",
+          len(kutular) == 156 and all(v == POSTER for v in kutular.values()), [kv for kv in kutular.items() if kv[1] != POSTER][:2])
+        k("A18 ALAN_RX yalniz yeni etiketleri kabul eder; eski etiketler tanimsiz",
+          all(any(re.fullmatch(rx, e) for rx in C.ALAN_RX) for e, *_ in POSTER)
+          and not any(re.fullmatch(rx, e) for rx in C.ALAN_RX for e in ("Name under Cancer", "Name on the left", "Short message")))
+        sip = (Path(__file__).resolve().parents[1] / "camstd" / "siparis_cam_std.py").read_text(encoding="utf-8")
+        k("A19 siparis hatti (siparis_cam_std.py) ayni etiketleri ve ayni sinirlari tanir (kaynak metin)",
+          "ALAN_SOL, ALAN_SAG, ALAN_MESAJ = 'Left name', 'Right name', 'Your message'" in sip
+          and "SINIR = {'cam': dict(isim=11, mesaj=35), 'standee': dict(isim=11, mesaj=35)}" in sip
+          and (C.URUN["cam"]["mesaj"], C.URUN["standee"]["mesaj"], C.URUN["cam"]["isim"], C.URUN["standee"]["isim"]) == (35, 35, 11, 11))
+        fail("A20 FAIL talimatta sol/sag burclar ters (sol alfabetik ilk burc olmali)",
+             dict(pil, talimat=pil["talimat"].replace("(under Cancer), right name (under Libra)", "(under Libra), right name (under Cancer)")), "sol/sag")
+        fail("A21 FAIL ayni burc ciftinde burc adli talimat", dict(I["STD-LEO_LEO"], talimat=talimat("standee", "LEO_VIRGO")), "sol/sag")
+        fail("A22 FAIL eski CSV talimati (Name under ...)", dict(pil, talimat="Name under Cancer, name under Libra (up to 11 letters each) and an optional "
+                                                                "message (up to 35 characters). Latin script only, accents OK."), "sol/sag")
+        fail("A23 FAIL talimat isim siniri 12", dict(pil, talimat=pil["talimat"].replace("up to 11 letters each", "up to 12 letters each")), "isim siniri")
+        fail("A24 FAIL talimatta mesaj siniri yok (isim siniri mesaj sanilmaz)",
+             dict(pil, talimat=pil["talimat"].replace("an optional message (up to 35 characters, including spaces)", "an optional message")), "mesaj siniri")
         fail("A13 FAIL baslik baska cift (satir kaymasi)", dict(pil, baslik=I["CAM-LEO_LEO"]["baslik"]), "baslik cift")
         fail("A14 FAIL poster ARTWORK NOTE'u (frame)", dict(pil, aciklama=pil["aciklama"] + "\n" + EC.ARTWORK_NOTE["en"]), "poster ARTWORK")
         fail("A15 FAIL 'premium'", dict(pil, aciklama=pil["aciklama"] + " premium glass"), "premium")
@@ -465,7 +490,7 @@ def main():
           and not Rk2["olusturulacak"] and f.yaz() == [] and len(f.istekler) > n0, (p0["kapilar"], Rk2["merkez_karari"]))
         k("E5 kuru: pilot yuku (fiyat 89.9, SKU, 3 kutu, nitelik) ve istek tahmini = kod sayimi",
           p0["yuk"]["olustur"]["price"] == 89.9 and p0["yuk"]["envanter"]["products"][0]["sku"] == C.PILOT
-          and [q["question_text"] for q in p0["yuk"]["kisisellestirme"]] == ["Name under Cancer", "Name under Libra", "Short message"]
+          and [q["question_text"] for q in p0["yuk"]["kisisellestirme"]] == ["Left name", "Right name", "Your message"]
           and p0["istek_tahmini"] == C.istek_ilan(3, True, 1), p0["istek_tahmini"])
         # yazma dedektoru: kuru koduna yazma eklenirse (a) SaltOkur durdurur, (b) istemci bypass edilse de istek kaydi yakalar
         eski = C.magaza_oku

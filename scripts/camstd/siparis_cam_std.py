@@ -5,8 +5,8 @@
 #   python -I siparis_cam_std.py GIRDI.json CIKTI_KLASORU        (urun: "cam" ya da "standee")
 # girdi.json:
 #   {"receipt": "1234567890", "urun": "cam", "ilan_cift": "CANCER_LIBRA",
-#    "alanlar": {"Name under Cancer": "EMILY", "Name under Libra": "JAMES", "Short message": "It Began With a Kiss in the Rain"}}
-#   Ayni burc cifti: alan adlari "Name on the left" / "Name on the right".
+#    "alanlar": {"Left name": "EMILY", "Right name": "JAMES", "Your message": "It Began With a Kiss in the Rain"}}
+#   Kutular poster ilanlariyla ayni (Serdar 10 Ara). Sol isim = cift anahtarindaki ilk (alfabetik) burcun ismi, ayni burcta da ayni etiketler.
 #
 # CAM  : CAM_<receipt>.png (1425x2250, siyah + seffaf, RGBA), ONIZLEME_<receipt>.jpg (ayni maske, koyu zeminde acik gorunum), kapi_rapor.json.
 #        Yerlesim: onayli D1 (cam_odul/onizleme_10602_yap.py d1()): poster yerlesimi tek katsayiyla; yalniz isim/mesaj degisir.
@@ -41,7 +41,9 @@ KENAR, ISIM_PUNTO, TAG_ALT_SINIR = 700, 405, 200
 SATIR_SINIR = W - 2 * KENAR                       # 5800 px (motor olcegi)
 
 # Etsy alan sinirlari (PLAN v3 bolum 3). Cam isim siniri: ADAY (Printify onizlemesinde olculecek, plan adim 3).
-SINIR = {'cam': dict(isim=11, mesaj=32), 'standee': dict(isim=11, mesaj=35)}
+# Serdar 10 Ara: kutular poster ilanlariyla ayni, mesaj cam ve standee 35 (cam 35 olcumu: KARAR_CAMSTD_TASLAK_v3 bolum 5.2).
+SINIR = {'cam': dict(isim=11, mesaj=35), 'standee': dict(isim=11, mesaj=35)}
+ALAN_SOL, ALAN_SAG, ALAN_MESAJ = 'Left name', 'Right name', 'Your message'   # camstd_taslak.KUTU_ISIM / KUTU_MESAJ ile ayni
 
 # Cam D1 yerlesimi (cam_odul/onizleme_10602_yap.py d1()): poster 2000 olcegindeki kutu (209,429)-(1791,2606), baski alani 1425x2250, genislik %88
 CW, CH = 1425, 2250
@@ -111,30 +113,20 @@ def cift_coz(ilan_cift):
     return p[0], p[1]
 
 def alanlari_coz(ilan_cift, alanlar):
-    """Isimler burc etiketinden okunur (ilan ciftinin sirasindan degil). Donus: (burc1, burc2, isim1, isim2, mesaj) -- burc1<=burc2 alfabetik."""
-    b_a, b_b = cift_coz(ilan_cift)
+    """Kutular poster ilanlariyla ayni (Serdar 10 Ara): "Left name" / "Right name" / "Your message". Sol isim = alfabetik ilk burcun ismi
+    (ilan basligindaki ilk burc ve gorselde soldaki burc; dosya alfabetik ciftle uretilir, isim1 solda cizilir). Ilan cifti hangi sirayla
+    gelirse gelsin burclar alfabetik siralanir. Donus: (burc1, burc2, isim1, isim2, mesaj) -- burc1<=burc2 alfabetik."""
+    b_a, b_b = sorted(cift_coz(ilan_cift))
     etiket = {}
     for k, v in alanlar.items():
-        k2 = re.sub(r'\s+', ' ', str(k)).strip()
-        m = re.fullmatch(r'Name under ([A-Za-z]+)', k2, re.I)
-        if m: etiket[('burc', m.group(1).upper())] = v; continue
-        m = re.fullmatch(r'Name on the (left|right)', k2, re.I)
-        if m: etiket[('yon', m.group(1).lower())] = v; continue
-        if re.fullmatch(r'Short message', k2, re.I): etiket['mesaj'] = v; continue
-        raise Kapi(f'G2 tanimsiz alan adi: {k!r}')
-    mesaj = etiket.pop('mesaj', '')
-    if b_a == b_b:
-        if set(etiket) != {('yon', 'left'), ('yon', 'right')}:
-            raise Kapi(f'G2 ayni burc cifti ({b_a}) icin alanlar "Name on the left/right" olmali: {sorted(map(str, etiket))}')
-        i1, i2 = etiket[('yon', 'left')], etiket[('yon', 'right')]
-    else:
-        if set(etiket) != {('burc', b_a), ('burc', b_b)}:
-            raise Kapi(f'G2 alan burclari ilan ciftiyle ({b_a}, {b_b}) uyusmuyor: {sorted(map(str, etiket))}')
-        isim = {b: etiket[('burc', b)] for b in (b_a, b_b)}
-        s1, s2 = sorted([b_a, b_b])                  # dosya alfabetik ciftle uretilir (siparis_uret.py), isim kendi burcuyla gider
-        i1, i2 = isim[s1], isim[s2]
-        b_a, b_b = s1, s2
-    return b_a, b_b, i1, i2, mesaj
+        k2 = re.sub(r'\s+', ' ', str(k)).strip().lower()
+        ad = {ALAN_SOL.lower(): 'sol', ALAN_SAG.lower(): 'sag', ALAN_MESAJ.lower(): 'mesaj'}.get(k2)
+        if ad is None: raise Kapi(f'G2 tanimsiz alan adi: {k!r}')
+        if ad in etiket: raise Kapi(f'G2 ayni alan iki kez: {k!r}')
+        etiket[ad] = v
+    eksik = [a for a in ('sol', 'sag') if a not in etiket]
+    if eksik: raise Kapi(f'G2 isim alani eksik: {eksik} (beklenen "{ALAN_SOL}" ve "{ALAN_SAG}")')
+    return b_a, b_b, etiket['sol'], etiket['sag'], etiket.get('mesaj', '')
 
 def gorunmez_sil(s):
     """Bicim/kontrol karakterleri (Unicode Cf, Cc; U+200B, U+FEFF, U+200D vb.) silinir: yazi tipinde murekkep vermez,

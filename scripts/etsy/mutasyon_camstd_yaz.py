@@ -13,6 +13,8 @@ DKP = "scripts/etsy/camstd_durum_kapi.py"
 PG = "scripts/etsy/camstd_pilot_gorsel.py"
 T_TAS = "scripts/etsy/test_camstd_taslak.py"
 T_WF = "scripts/etsy/test_camstd_yaz_wf.py"
+SIP = "scripts/camstd/siparis_cam_std.py"            # CRLF dosya; desenler LF yazilir, kosucu satir sonunu korur
+T_SIP = "scripts/camstd/test_siparis_cam_std.py"     # MOTOR_KOK ortam degiskeni gerekir (camstd-test.yml ile ayni)
 
 M = [
     ("Y1 pilot onayi lid tipine bakmaz", TAS, 'if sku not in tamam or type(lid) is not int or lid <= 0:', 'if sku not in tamam:', T_TAS),
@@ -100,6 +102,29 @@ M = [
     ("W-u rclone install.sh ile", YML, 'bash scripts/rclone_kur.sh      #', 'curl -fsSL https://rclone.org/install.sh | sudo bash  #', T_WF),
     ("K8 durum kapisi ilanlarda bilinmeyen sku", DKP, 'if sku not in SKU or not isinstance(T, dict):', 'if not isinstance(T, dict):', T_WF),
     ("K7 pilot_girdi semasi kaldir", DKP, '            h.append("pilot_girdi gecersiz")', '            pass', T_WF),
+    # --- kisisellestirme kutulari poster ilanlariyla ayni (Serdar 10 Ara): Etsy kodu
+    ("KT1 sol kutu eski etiket", TAS, 'question_text=KUTU_ISIM[0]', 'question_text="Name on the left"', T_TAS),
+    ("KT2 isim talimati poster metni degil", TAS, 'TALIMAT_ISIM = "Up to {n} letters. Printed in capitals."', 'TALIMAT_ISIM = "Up to {n} letters."', T_TAS),
+    ("KT3 mesaj talimatinda No emoji yok", TAS, 'Printed as you type it. No emoji."', 'Printed as you type it."', T_TAS),
+    ("KT4 cam mesaj 32", TAS, 'hazirlik=(4, 6), isim=11, mesaj=35,', 'hazirlik=(4, 6), isim=11, mesaj=32,', T_TAS),
+    ("KT5 ALAN_RX eski etiket kabul", TAS, 'ALAN_RX = [r"Left name", r"Right name", r"Your message"]',
+     'ALAN_RX = [r"Left name", r"Right name", r"Your message", r"Name under ([A-Za-z]+)"]', T_TAS),
+    ("KT6 talimat sol/sag kontrolu kaldir", TAS, 'if not tal.startswith(bas):', 'if False:', T_TAS),
+    ("KT7 talimat sol/sag ters beklenir", TAS, 'f"Left name (under {a.capitalize()}), right name (under {b.capitalize()}) ("',
+     'f"Left name (under {b.capitalize()}), right name (under {a.capitalize()}) ("', T_TAS),
+    ("KT8 mesaj kutusu zorunlu", TAS, 'required=False, max_allowed_characters=U["mesaj"])]', 'required=True, max_allowed_characters=U["mesaj"])]', T_TAS),
+    ("KT9 mesaj kutusu isim siniri", TAS, 'required=False, max_allowed_characters=U["mesaj"])]', 'required=False, max_allowed_characters=U["isim"])]', T_TAS),
+    ("KT10 talimat mesaj siniri deseni isim sinirini alir", TAS, r're.search(r"message \(up to (\d+) characters\b", tal)',
+     r're.search(r"up to (\d+)", tal)', T_TAS),
+    # --- siparis kalibi
+    ("KS1 cam mesaj siniri 32", SIP, "SINIR = {'cam': dict(isim=11, mesaj=35),", "SINIR = {'cam': dict(isim=11, mesaj=32),", T_SIP),
+    ("KS2 sol/sag isim ters", SIP, "return b_a, b_b, etiket['sol'], etiket['sag'], etiket.get('mesaj', '')",
+     "return b_a, b_b, etiket['sag'], etiket['sol'], etiket.get('mesaj', '')", T_SIP),
+    ("KS3 burclar alfabetik siralanmaz", SIP, "b_a, b_b = sorted(cift_coz(ilan_cift))", "b_a, b_b = cift_coz(ilan_cift)", T_SIP),
+    ("KS4 eski etiket Short message kabul", SIP, "ALAN_MESAJ.lower(): 'mesaj'}.get(k2)", "ALAN_MESAJ.lower(): 'mesaj', 'short message': 'mesaj'}.get(k2)", T_SIP),
+    ("KS5 ayni alan iki kez kontrolu kaldir", SIP, "if ad in etiket: raise Kapi", "if False: raise Kapi", T_SIP),
+    ("KS6 eksik isim kontrolu kaldir", SIP, "if eksik: raise Kapi", "if False: raise Kapi", T_SIP),
+    ("KS7 etiket buyuk/kucuk harf duyarli", SIP, "k2 = re.sub(r'\\s+', ' ', str(k)).strip().lower()", "k2 = re.sub(r'\\s+', ' ', str(k)).strip()", T_SIP),
 ]
 
 
@@ -108,10 +133,13 @@ def main():
     for ad, dosya, a, b, test in sec:
         F = KOK / dosya
         ham = F.read_bytes(); h0 = hashlib.sha256(ham).hexdigest(); s0 = ham.decode("utf-8")
+        crlf = "\r\n" in s0
+        s0 = s0.replace("\r\n", "\n")
         n = s0.count(a)
         if n != 1:
             print(f"DESEN {n} KEZ: {ad}"); continue
-        F.write_bytes(s0.replace(a, b).encode("utf-8"))
+        s1 = s0.replace(a, b)
+        F.write_bytes((s1.replace("\n", "\r\n") if crlf else s1).encode("utf-8"))
         t0 = time.time()
         try:
             r = subprocess.run([sys.executable, test], cwd=str(KOK), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)

@@ -46,7 +46,7 @@ def main():
     i_, n_ = (int(x) for x in a.parca.split('/')); assert 1 <= i_ <= n_
     P = ciftler(a.hizli)[i_ - 1::n_]; sat, t0 = [], time.time()
     for n, (i1, i2) in enumerate(P, 1):
-        al = {'Name under Cancer': i1, 'Name under Libra': i2, 'Short message': TAG}
+        al = {'Left name': i1, 'Right name': i2, 'Your message': TAG}
         try:
             r = S.kapilar('standee', 'CANCER_LIBRA', al)
         except S.Kapi as e:
