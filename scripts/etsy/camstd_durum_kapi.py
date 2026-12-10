@@ -4,7 +4,7 @@
 Kullanim: python3 scripts/etsy/camstd_durum_kapi.py <ilk_DURUM.json | -> <yeni_DURUM.json>
   ilk = kilitten sonra Drive'dan inen DURUM (ilk kosu: "-"). Cikis 0 = yazilabilir, 1 = YAZMA (Drive'daki DURUM korunur).
 Kapilar:
-  sema: ust anahtarlar yalniz ilanlar / tamam / gorsel / video / pilot_girdi (5 girdi adi -> sha256 hex); tamam = sku listesi; ilanlar = {sku: {listing_id, asama}};
+  sema: ust anahtarlar yalniz ilanlar / tamam / gorsel / video / pilot_girdi (5 girdi adi + yuk ozeti -> sha256 hex); tamam = sku listesi; ilanlar = {sku: {listing_id, asama}};
         listing_id pozitif tamsayi ya da "BELIRSIZ"; sku bilinen 156 ilandan (CAM-/STD- + 78 cift).
   sir: token / secret / Bearer / refresh / access_token metni yok.
   geri gitme yok: ilk DURUM'daki her 'tamam' sku yeni DURUM'da da tamam; ilk DURUM'daki her tamsayi listing_id yeni DURUM'da ayni;
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from camstd_taslak import CIFTLER, PILOT_GIRDI  # noqa: E402
+from camstd_taslak import CIFTLER, PILOT_ANAHTAR  # noqa: E402
 
 ANAHTAR = {"ilanlar", "tamam", "gorsel", "video", "pilot_girdi"}
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -51,7 +51,7 @@ def sema(D):
             h.append(f"{a} gecersiz")
     if "pilot_girdi" in D:
         P = D["pilot_girdi"]
-        if not isinstance(P, dict) or set(P) != set(PILOT_GIRDI) or not all(isinstance(v, str) and HEX64.fullmatch(v) for v in P.values()):
+        if not isinstance(P, dict) or set(P) != set(PILOT_ANAHTAR) or not all(isinstance(v, str) and HEX64.fullmatch(v) for v in P.values()):
             h.append("pilot_girdi gecersiz")
     if SIR.search(json.dumps(D)):
         h.append("DURUM'da sir benzeri metin")

@@ -129,6 +129,9 @@ def main():
     k("W1a yalniz workflow_dispatch; izin actions: read + contents: read; concurrency / schedule yok",
       set(on) == {"workflow_dispatch"} and d.get("permissions") == {"actions": "read", "contents": "read"} and "concurrency" not in ham
       and "schedule" not in ham, (on, d.get("permissions")))
+    kur = adim(steps, "Kurulum")["run"]
+    k("W1d rclone depodaki sabit surumlu scripts/rclone_kur.sh ile kurulur (install.sh / apt yok; inceleme 10 Ara 2. tur DUSUK-2)",
+      "bash scripts/rclone_kur.sh" in kur and "install.sh" not in ham and "apt-get install" not in ham and "rclone.org/install" not in ham, kur)
     k("W1b Etsy kilit kumesinde (kilit_bekle.py kume taramasi)", ".github/workflows/camstd-taslak-yaz.yml" in kilit_bekle.kilit_kumesi(str(ROOT)))
     k("W1c sira: onay kapisi (checkout'tan once) < girdi (kilitsiz) < kilit < token + DURUM < Etsy; token tek adimda",
       i_kapi == 0 < i_ck < i_gir < i_kil < i_tok < i_ets and tok_adim == [i_tok] and "lsf \"$O\" --files-only --include DURUM.json" in steps[i_tok]["run"]
@@ -276,11 +279,12 @@ def main():
         D1 = json.dumps({"tamam": ["CAM-CANCER_LIBRA", "STD-CANCER_LIBRA"], "ilanlar": {
             "CAM-CANCER_LIBRA": {"listing_id": 7000000001, "asama": "tamam"}, "STD-CANCER_LIBRA": {"listing_id": 7000000002, "asama": "tamam"}}})
 
-        def kap_kos(ilk="-", yeni=D1, uzak=None, uzak_sonra=None, sir=False, yenilendi=False, mod="pilot", boz=""):
+        def kap_kos(ilk="-", yeni=D1, uzak=None, uzak_sonra=None, sir=False, yenilendi=False, mod="pilot", boz="", klasor="var"):
             for p in ("fake", "w/_work", "w/_out", "rlog"):
                 q = td / p
                 shutil.rmtree(q, ignore_errors=True) if q.is_dir() else (q.unlink() if q.exists() else None)
-            f = td / "fake/ASTROLOVE/TEMP/CAM_STD_20261209/TASLAK"; f.mkdir(parents=True)
+            f = td / "fake/ASTROLOVE/TEMP/CAM_STD_20261209/TASLAK"
+            (f if klasor == "var" else (f.parent if klasor == "taslak_yok" else td / "fake/ASTROLOVE/TEMP")).mkdir(parents=True)
             (w / "_work").mkdir(); (w / "_out").mkdir()
             (w / "_work/ETSY_TOKEN.json").write_text(json.dumps({"access_token": "abcdefghijklmnopqrstuvwx", "refresh_token": "rrrrrrrrrrrrrrrrrrrr"}))
             if yenilendi:
@@ -327,6 +331,15 @@ def main():
         k("W5i Drive yazimi basarisiz -> cikis 1", z["rc"] != 0, z)
         z = kap_kos(ilk=None, yeni=None, mod="profil-olustur")
         k("W5j profil-olustur: DURUM yok, cikti yazilir, cikis 0", z["rc"] == 0 and z["cikti"] and z["uzak"] is None, z)
+        # inceleme 10 Ara 2. tur ORTA-A: ilk gercek pilotta Drive'da TASLAK klasoru yok; kapanis DURUM'u yazmali (baslangictaki ayrim)
+        z = kap_kos(ilk="-", klasor="taslak_yok")
+        k("W5k ilk kosu + TASLAK klasoru yok (lsf 3, ust klasor okunur, TASLAK/ yok) -> DURUM yazilir, cikis 0",
+          z["rc"] == 0 and z["uzak"] == D1 and "TASLAK klasoru yok" in z["ci"], z)
+        for ad_, kw in (("ust klasor de yok", dict(klasor="ust_yok")), ("her lsf hata 3", dict(klasor="taslak_yok", boz="lsf3")),
+                        ("lsf hata 5 (okunamadi)", dict(boz="lsf")), ("klasor var ama lsf hata 3", dict(boz="lsf3ilk"))):
+            z = kap_kos(ilk="-", **kw)
+            k(f"W5l ilk kosu + {ad_} -> DURUM YAZILMAZ, cikis 1 (kapanis rclone hatasi yutulmaz)",
+              z["rc"] != 0 and z["uzak"] is None and "ustune yazilmadi" in z["ci"], z)
 
     # W6 camstd_durum_kapi birim
     with tempfile.TemporaryDirectory() as td:
@@ -351,16 +364,21 @@ def main():
                 ("lid 0", "-", dict(i1, ilanlar={"CAM-CANCER_LIBRA": {"listing_id": 0}})),
                 ("lid bool", "-", dict(i1, ilanlar={"CAM-CANCER_LIBRA": {"listing_id": True}})),
                 ("sir metni", "-", dict(i1, video={"CAM-CANCER_LIBRA": "Bearer abc"})), ("liste", "-", [1]), ("bozuk yeni", "-", "{x"),
-                ("bozuk ilk", "{x", i1), ("gorsel bilinmeyen sku", "-", dict(i1, gorsel={"X": {}})))
+                ("bozuk ilk", "{x", i1), ("gorsel bilinmeyen sku", "-", dict(i1, gorsel={"X": {}})),
+                ("ilanlar bilinmeyen sku", "-", dict(i1, ilanlar=dict(i1["ilanlar"], **{"CAM-X_Y": {"listing_id": 5}}))),
+                ("ilanlar kayit sozluk degil", "-", dict(i1, ilanlar=dict(i1["ilanlar"], **{"CAM-ARIES_ARIES": 5}))),
+                ("video bilinmeyen sku", "-", dict(i1, video={"STD-X_Y": 7000000001})))
         for ad_, a_, b_ in kotu:
             k(f"W6 FAIL {ad_}", dk(a_, b_) != [], dk(a_, b_))
         # pilot_girdi (inceleme 10 Ara ORTA-1): sema + geri gitme yok
-        PG = {x: c * 64 for x, c in zip(("metin", "aciklama_cam", "aciklama_standee", "karar", "gorsel_liste"), "abcde")}
+        PG = {x: c * 64 for x, c in zip(("metin", "aciklama_cam", "aciklama_standee", "karar", "gorsel_liste", "yuk"), "abcdef")}
         p0, p1 = dict(i0, pilot_girdi=PG), dict(i1, pilot_girdi=PG)
         k("W6b PASS pilot_girdi: ilk kosuda yazilir, sonraki kosuda ayni kalir; ilkte yoksa yenide ilk kez yazilabilir",
           dk("-", p1) == [] and dk(p0, p1) == [] and dk(i0, p1) == [], (dk("-", p1), dk(p0, p1), dk(i0, p1)))
         for ad_, a_, b_ in (("pilot_girdi degisti", p0, dict(p1, pilot_girdi=dict(PG, karar="f" * 64))), ("pilot_girdi silindi", p0, i1),
                             ("pilot_girdi eksik anahtar", "-", dict(i1, pilot_girdi={x: v for x, v in PG.items() if x != "karar"})),
+                            ("pilot_girdi yuk ozeti yok", "-", dict(i1, pilot_girdi={x: v for x, v in PG.items() if x != "yuk"})),
+                            ("pilot_girdi yuk degisti", p0, dict(p1, pilot_girdi=dict(PG, yuk="0" * 64))),
                             ("pilot_girdi hex degil", "-", dict(i1, pilot_girdi=dict(PG, metin="G" * 64))),
                             ("pilot_girdi fazla anahtar", "-", dict(i1, pilot_girdi=dict(PG, ek="a" * 64))),
                             ("pilot_girdi sozluk degil", "-", dict(i1, pilot_girdi="x"))):

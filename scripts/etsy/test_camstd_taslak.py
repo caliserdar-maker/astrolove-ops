@@ -211,6 +211,7 @@ class SahteEtsy:
                                   taxonomy_id=int(d["taxonomy_id"]), shipping_profile_id=int(d["shipping_profile_id"]),
                                   return_policy_id=int(d["return_policy_id"]), shop_section_id=int(d["shop_section_id"]),
                                   production_partners=[dict(production_partner_id=int(d["production_partner_ids"]))],
+                                  price=dict(amount=round(float(d["price"]) * 100), divisor=100, currency_code="USD"),
                                   _inv=dict(products=[]), _ims=[], _vids=[], _per=[], _props={})
             return dict(listing_id=self.n)
         if m == "POST" and p == f"/shops/{S}/readiness-state-definitions":
@@ -763,9 +764,12 @@ def main():
         k("N5c partiler arasi onay yok: ayni pilot onayiyla sonraki parti kaldigi yerden devam eder (tamam 3 -> 8)",
           md_ is None and len(Dn2["tamam"]) == 8 and Dn2["tamam"][:3] == Dn["tamam"], (md_, Dn2.get("tamam")))
         # --- R pilot girdisi (inceleme 10 Ara ORTA-1): pilot aninda 5 girdinin sha'si DURUM'a; parti girdisi farkliysa DUR-ON, istek yok
-        k("R1 pilot girdi sha'lari DURUM'da (metin, 2 aciklama, karar, gorsel listesi) ve bugunku girdiyle ayni",
-          Dp.get("pilot_girdi") == C.girdi_sha(gi) and set(Dp["pilot_girdi"]) == {"metin", "aciklama_cam", "aciklama_standee", "karar", "gorsel_liste"} == set(C.PILOT_GIRDI)
-          and all(isinstance(v, str) and len(v) == 64 for v in Dp["pilot_girdi"].values()), Dp.get("pilot_girdi"))
+        def pg_bek(g_=gi):
+            il_ = C.ilanlar_yukle(g_["metin"], g_["aciklama_cam"], g_["aciklama_standee"])[0]
+            return dict(C.girdi_sha(g_), yuk=C.yuk_ozet(il_, C.karar_yukle(g_["karar"])))
+        k("R1 pilot girdi sha'lari (metin, 2 aciklama, karar, gorsel listesi) + yazim yuku ozeti DURUM'da ve bugunku girdiyle ayni",
+          Dp.get("pilot_girdi") == pg_bek() and set(Dp["pilot_girdi"]) == {"metin", "aciklama_cam", "aciklama_standee", "karar", "gorsel_liste", "yuk"}
+          == set(C.PILOT_ANAHTAR) and all(isinstance(v, str) and len(v) == 64 for v in Dp["pilot_girdi"].values()), Dp.get("pilot_girdi"))
         for ad_ in C.PILOT_GIRDI:
             kp = kok / f"r2_{ad_}{Path(gi[ad_]).suffix}"
             kp.write_bytes(Path(gi[ad_]).read_bytes() + bytes([10]))
@@ -779,7 +783,44 @@ def main():
         mr = kos(gi, on, "parti5", {C.PARTI_ONAY: PO})
         k("R3 parti: DURUM'da pilot girdisi yok -> DUR-ON, tek istek yok", mr and "pilot onayindaki girdiden farkli" in mr and len(f.istekler) == n0,
           (mr, len(f.istekler) - n0))
-        Dx["pilot_girdi"] = dict(C.girdi_sha(gi)); json.dump(Dx, open(on / "DURUM.json", "w"))
+        Dx["pilot_girdi"] = pg_bek(); json.dump(Dx, open(on / "DURUM.json", "w"))
+        # R6 (inceleme 10 Ara 2. tur ORTA-B): koddaki yazim sabitleri pilot onayina bagli; pilotdan sonra degisirse parti DUR-ON
+        _so, _go = C.sorular, C.govde_olustur
+        _o = dict(fiyat=C.URUN["cam"]["fiyat"], stok=C.STOK, mesaj=C.URUN["standee"]["mesaj"], iade=C.IADE_ID, ek=C.KARGO["ek"])
+        for ad_, deg, geri in (("fiyat", lambda: C.URUN["cam"].__setitem__("fiyat", _o["fiyat"] - 10), lambda: C.URUN["cam"].__setitem__("fiyat", _o["fiyat"])),
+                               ("stok", lambda: setattr(C, "STOK", _o["stok"] - 1), lambda: setattr(C, "STOK", _o["stok"])),
+                               ("kutu siniri", lambda: C.URUN["standee"].__setitem__("mesaj", _o["mesaj"] - 5), lambda: C.URUN["standee"].__setitem__("mesaj", _o["mesaj"])),
+                               ("iade politikasi", lambda: setattr(C, "IADE_ID", 1), lambda: setattr(C, "IADE_ID", _o["iade"])),
+                               ("kargo", lambda: C.KARGO.__setitem__("ek", _o["ek"] - 1), lambda: C.KARGO.__setitem__("ek", _o["ek"])),
+                               ("kutu metni (sorular kodu)", lambda: setattr(C, "sorular", lambda il_: [dict(q_, instructions="x") for q_ in _so(il_)]),
+                                lambda: setattr(C, "sorular", _so)),
+                               ("olusturma govdesi kodu", lambda: setattr(C, "govde_olustur", lambda *a_: dict(_go(*a_), is_personalizable="false")),
+                                lambda: setattr(C, "govde_olustur", _go))):
+            n0 = len(f.istekler)
+            deg()
+            try:
+                mr = kos(gi, on, "parti5", {C.PARTI_ONAY: PO})
+            finally:
+                geri()
+            k(f"R6 parti: kod sabiti ({ad_}) pilot onayindan sonra degisti -> DUR-ON (fark 'yuk'), tek istek yok",
+              mr and "DUR-ON" in mr and "'yuk'" in mr and len(f.istekler) == n0, (mr, len(f.istekler) - n0))
+        k("R6 sonrasi sabitler ve fonksiyonlar geri yuklendi", C.sorular is _so and C.govde_olustur is _go and C.STOK == _o["stok"] and C.IADE_ID == _o["iade"]
+          and C.URUN["cam"]["fiyat"] == _o["fiyat"] and C.URUN["standee"]["mesaj"] == _o["mesaj"] and C.KARGO["ek"] == _o["ek"], "")
+        # R7: ayni boyutlu girdi degisikligi (sha, boyut degil): bir bayt degisir, boyut ayni
+        for ad_ in ("metin", "karar"):
+            # metin: son satirdaki son 'a' -> 'b' (gecerli CSV); karar: ilk bosluk -> sekme (anlam ayni, JSON gecerli; yalniz sha yakalar)
+            b_ = bytearray(Path(gi[ad_]).read_bytes())
+            if ad_ == "metin":
+                i_ = b_.rfind(b"a"); b_[i_:i_ + 1] = b"b"
+            else:
+                i_ = b_.find(b" "); b_[i_:i_ + 1] = b"\t"
+            assert i_ > 0
+            kp = kok / f"r7_{ad_}{Path(gi[ad_]).suffix}"; kp.write_bytes(bytes(b_))
+            n0 = len(f.istekler)
+            mr = kos(dict(gi, **{ad_: str(kp)}), on, "parti5", {C.PARTI_ONAY: PO})
+            k(f"R7 parti: {ad_} ayni boyutta degisti ({len(b_)} bayt) -> DUR-ON (fark '{ad_}'), tek istek yok",
+              kp.stat().st_size == Path(gi[ad_]).stat().st_size and mr and "DUR-ON" in mr and f"'{ad_}'" in mr and len(f.istekler) == n0,
+              (mr, len(f.istekler) - n0))
         f.kalan = 5000
         mr = kos(gi, on, "parti5", {C.PARTI_ONAY: PO})
         k("R4 parti: ayni girdi (bilinen PASS) -> pilot girdi kapisi gecer, sonraki kapiya ulasir (test girdisinde 9. ilanin gorseli yok)",
@@ -1063,6 +1104,14 @@ def main():
         k("Q2 pilot lid degisti (eski onay) -> DUR-ON, Etsy'ye tek istek yok", m_ and "DUR-ON" in m_ and C.PARTI_ONAY in m_
           and len(f.istekler) == n0, (m_, len(f.istekler) - n0))
 
+        for ad_, po_ in (("STD lid yanlis, CAM dogru", f"CAM-CANCER_LIBRA:{lq},STD-CANCER_LIBRA:{lq2 + 1}"),
+                         ("sonuna ek rakam", POq + "5"), ("CAM lid yanlis, STD dogru", f"CAM-CANCER_LIBRA:{lq + 1},STD-CANCER_LIBRA:{lq2}"),
+                         ("sira ters", f"STD-CANCER_LIBRA:{lq2},CAM-CANCER_LIBRA:{lq}")):
+            n0 = len(f.istekler)
+            m_ = kos_h(gi, on_q, "parti5", {C.PARTI_ONAY: po_})
+            k(f"Q2b pilot onayi {ad_} -> DUR-ON, Etsy'ye tek istek yok", m_ and "DUR-ON" in m_ and C.PARTI_ONAY in m_ and len(f.istekler) == n0,
+              (m_, len(f.istekler) - n0))
+
         def pilot_boz(ad_, boz, lid_=lq):
             yedek = json.loads(json.dumps(f.L.get(lid_)))
             boz(f.L, lid_)
@@ -1078,12 +1127,47 @@ def main():
         pilot_boz("CAM baslik farkli", lambda L, i: L[i].update(title="Baska baslik"))
         pilot_boz("CAM kategori farkli", lambda L, i: L[i].update(taxonomy_id=2003))
         pilot_boz("STD active", lambda L, i: L[i].update(state="active"), lq2)
+        # ORTA-B (inceleme 10 Ara 2. tur): pilot ilan bugunku magaza kaydiyla ayni olmali
+        pilot_boz("CAM kargo profili farkli", lambda L, i: L[i].update(shipping_profile_id=L[i]["shipping_profile_id"] + 1))
+        pilot_boz("CAM bolum farkli", lambda L, i: L[i].update(shop_section_id=L[i]["shop_section_id"] + 1))
+        pilot_boz("CAM iade farkli", lambda L, i: L[i].update(return_policy_id=1))
+        pilot_boz("CAM uretim ortagi farkli", lambda L, i: L[i].update(production_partners=[dict(production_partner_id=1234567)]))
+        pilot_boz("CAM ilan fiyati farkli", lambda L, i: L[i].update(price=dict(amount=7990, divisor=100, currency_code="USD")))
+        pilot_boz("STD ilan fiyati yok", lambda L, i: L[i].pop("price"), lq2)
+
+        def inv_boz(**kw):
+            def b_(L, i):
+                o_ = L[i]["_inv"]["products"][0]["offerings"][0]
+                for a_, v_ in kw.items():
+                    if a_ == "sku":
+                        L[i]["_inv"]["products"][0]["sku"] = v_
+                    else:
+                        o_[a_] = v_
+            return b_
+        pilot_boz("CAM envanter fiyati farkli", inv_boz(price=dict(amount=8000, divisor=100)))
+        pilot_boz("CAM envanter stok farkli", inv_boz(quantity=5))
+        pilot_boz("CAM envanter hazirlik farkli", inv_boz(readiness_state_id=1))
+        pilot_boz("STD envanter sku farkli", inv_boz(sku="STD-ARIES_ARIES"), lq2)
+        pilot_boz("CAM envanter iki urun", lambda L, i: L[i]["_inv"]["products"].append(json.loads(json.dumps(L[i]["_inv"]["products"][0]))))
         n0, nw = len(f.istekler), len(f.yaz())
         m_ = kos_h(gi, on_q, "parti5", {C.PARTI_ONAY: POq})
         Dq2 = json.load(open(on_q / "DURUM.json"))
         k("Q4 bilinen PASS: pilotlar draft + baslik + kategori dogru -> parti5 yazar (tamam 2 -> 7), iki pilot GET'i parti oncesi",
           m_ is None and len(Dq2["tamam"]) == 7 and len(f.yaz()) > nw
           and {p_ for m2, p_, *_ in f.istekler[n0:n0 + 40] if m2 == "GET"} >= {f"/listings/{lq}", f"/listings/{lq2}"}, (m_, Dq2.get("tamam")))
+
+        # Q10 durum_ilanlari 3000 siniri (inceleme 10 Ara 2. tur DUSUK-1): count 3100 -> 31. sayfadan once DUR; 3000 tam -> PASS
+        class SayfaApi:
+            def __init__(s_, count): s_.count, s_.n = count, 0
+            def get(s_, p_, params=None):
+                s_.n += 1; off_ = params["offset"]
+                return dict(count=s_.count, results=[dict(listing_id=off_ + j_ + 1, title="t") for j_ in range(min(100, max(0, s_.count - off_)))])
+        a3 = SayfaApi(3001); m3, _ = hata_ver(lambda: C.durum_ilanlari(a3, SHOP, "draft"))
+        a31 = SayfaApi(3100); m31, _ = hata_ver(lambda: C.durum_ilanlari(a31, SHOP, "draft"))
+        a30 = SayfaApi(3000); L30, sf30 = C.durum_ilanlari(a30, SHOP, "draft")
+        k("Q10 durum_ilanlari: count 3001 / 3100 -> ilk sayfada DUR '3000 ustu'; tam 3000 -> 30 sayfa, 3000 ilan (PASS)",
+          m3 and "3000 ustu" in m3 and a3.n == 1 and m31 and "3000 ustu" in m31 and len(L30) == 3000 and sf30 == 30,
+          (m3, a3.n, m31, len(L30), sf30))
 
         # Q5-Q8 ayni baslik taramasi TUM taslaklari okur (100 siniri yok); sayfa GET'leri kota planinda
         def taslak_doldur(f_, n_, bas=1):
