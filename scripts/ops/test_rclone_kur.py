@@ -107,7 +107,7 @@ with tempfile.TemporaryDirectory() as td:
 # ---------- b) is akislari: kurulum noktalari ----------
 W = KOK / ".github" / "workflows"
 SIP = sorted(p for p in W.glob("*.yml") if "siparis" in p.name)
-kontrol(f"adinda 'siparis' gecen is akisi: {len(SIP)} (16 bekleniyor; 5 Ara +siparis-otomatik, +siparis-otomatik-tara)", len(SIP) == 16, [p.name for p in SIP])
+kontrol(f"adinda 'siparis' gecen is akisi: {len(SIP)} (17 bekleniyor; 5 Ara +siparis-otomatik, +siparis-otomatik-tara; 10 Ara +camstd-siparis)", len(SIP) == 17, [p.name for p in SIP])
 kalan = [p.name for p in SIP if re.search(r"rclone-current|rclone\.org/install\.sh|apt-get install[^\n]*rclone", p.read_text(encoding="utf-8"))]
 kontrol("siparis is akislarinda rclone-current / install.sh / apt rclone KALMADI", not kalan, kalan)
 ADIMLAR = []
@@ -132,8 +132,8 @@ for p in SIP:
                 else:
                     ok = False
                 ADIMLAR.append((p.name, jn, s.get("name") or "-", on, ok, s, j, y))
-kontrol(f"kurulum adimi sayisi 27 (siparis-*.yml 23 + by-siparis-ornek, etsy-siparis-ozet, kupa-siparis, olcek-tani-siparis; 5 Ara +2 otomatik, +1 siparis-giris eski istek modu)",
-        len(ADIMLAR) == 27 and sum(a[0].startswith("siparis-") for a in ADIMLAR) == 23, [(a[0], a[1]) for a in ADIMLAR])
+kontrol(f"kurulum adimi sayisi 28 (siparis-*.yml 23 + by-siparis-ornek, etsy-siparis-ozet, kupa-siparis, olcek-tani-siparis; 5 Ara +2 otomatik, +1 siparis-giris eski istek modu; 10 Ara +1 camstd-siparis)",
+        len(ADIMLAR) == 28 and sum(a[0].startswith("siparis-") for a in ADIMLAR) == 23, [(a[0], a[1]) for a in ADIMLAR])
 for a in ADIMLAR:
     kontrol(f"{a[0]} {a[1]} '{a[2]}': betik ({a[3] or 'kok'}scripts/rclone_kur.sh) daha once checkout edilen yolda", a[4])
 for f, rx in (("siparis-giris.yml", r"rclone_kur"), ("siparis-dijital.yml", r"rclone_kur")):
