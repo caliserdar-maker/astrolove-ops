@@ -41,6 +41,36 @@ NONAME_MESAJ = "Two Signs, One Story"                           # siparis_v2_gir
 LR_ALANLAR = ("Left name", "Right name")                        # 4 Ara envanter: ayni burclu 12 ilanin isim alanlari (pod_listing_create.py:232)
 
 
+_ISIM_ETIKET = re.compile(r"name under ([a-z]+)(?: \((left|right)\))?", re.I)
+
+
+def isim_etiketi_kanonik(ad, cift):
+    """10 Ara 2026 (KARARLAR_20261210 madde 43): Etsy isim kutusu etiketi -> hattin ic adi. Yeni canli etiketler galeri kart 03 ile ayni:
+    farkli burclu ciftte "Name Under <Burc>" -> "Name under <Burc>"; ayni burclu ciftte "Name Under <Burc> (Left)" / "(Right)" ->
+    "Left name" / "Right name". Eski etiketler ("Name under <Burc>", "Left name", "Right name") ayni ic ada iner. Karsilastirma
+    buyuk / kucuk harf ve bosluk duyarsiz. Burc ilanin ciftinde degilse, yan (Left / Right) farkli burclu ciftte verildiyse, ayni burclu
+    ciftte yan yoksa ya da cift bilinmiyorsa etiket AYNEN doner (sonraki kapilar FAIL verir: fail-closed)."""
+    n = re.sub(r"\s+", " ", str(ad or "")).strip()
+    if n.casefold() in ("left name", "right name"):
+        return LR_ALANLAR[0] if n.casefold() == "left name" else LR_ALANLAR[1]
+    m = _ISIM_ETIKET.fullmatch(n)
+    if not m or not cift or cift.count("_") != 1:
+        return ad
+    burc, yan = m.group(1).upper(), (m.group(2) or "").lower()
+    b1, b2 = cift.upper().split("_")
+    if yan:
+        return (LR_ALANLAR[0] if yan == "left" else LR_ALANLAR[1]) if b1 == b2 == burc else ad
+    return f"Name under {burc.capitalize()}" if b1 != b2 and burc in (b1, b2) else ad
+
+
+def alan_tekrarli(kalem):
+    """10 Ara: kalemde ayni (kanonik) alan adi iki kez var mi (or. ayni burclu ilanda iki ozdes "Name Under Leo": sol / sag belirsiz;
+    kanonik_varyasyon sozlugu birini sessizce ezerdi). True = FAIL."""
+    cift = ilan_cifti(kalem.get("listing_id"))
+    adlar = [isim_etiketi_kanonik(x.get("ad"), cift) for x in kalem.get("varyasyon") or []]
+    return len(adlar) != len(set(adlar))
+
+
 def isim_alanlari(b1, b2):
     """Etsy isim alan adlari (sol, sag): ayni burclu cift 'Left name' / 'Right name', degilse 'Name under <Burc>' (alfabetik sira)."""
     return LR_ALANLAR if b1.upper() == b2.upper() else (f"Name under {b1.capitalize()}", f"Name under {b2.capitalize()}")
@@ -94,8 +124,11 @@ def dijital_ilan_mi(lid):
 def kanonik_varyasyon(kalem):
     """KISISEL.json kalemi -> {ad: deger}, Format kanonik adla (9 Ara 2026 A1 / A2; tum okuyucular ayni fonksiyonu kullanir).
     Dijital ilanda (dijital78_ids.csv) Format alani YOKSA "Digital, Your Names"; dijital ilanda Format varsa dokunulmaz (beklenmeyen:
-    sonraki kapilar karar verir). Poster ilaninda Format "Printed" -> "Printed, Your Names". Baska her deger aynen (fail-closed korunur)."""
-    v = {x.get("ad"): (x.get("deger") or "") for x in kalem.get("varyasyon") or []}
+    sonraki kapilar karar verir). Poster ilaninda Format "Printed" -> "Printed, Your Names". Baska her deger aynen (fail-closed korunur).
+    10 Ara: isim kutusu etiketleri isim_etiketi_kanonik ile ic ada iner (yeni "Name Under <Burc>" ve eski adlar). Sozluk ayni adi ezer:
+    tekrar denetimi alan_tekrarli (siparis_v2_girdi alan_tekrar_yok)."""
+    cift = ilan_cifti(kalem.get("listing_id"))                   # 10 Ara: isim kutusu etiketi ilanin ciftine gore ic ada (isim_etiketi_kanonik)
+    v = {isim_etiketi_kanonik(x.get("ad"), cift): (x.get("deger") or "") for x in kalem.get("varyasyon") or []}
     if dijital_ilan_mi(kalem.get("listing_id")):
         if "Format" not in v:
             v["Format"] = DIJITAL_ILAN_FMT

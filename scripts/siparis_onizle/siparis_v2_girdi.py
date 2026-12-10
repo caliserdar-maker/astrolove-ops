@@ -29,6 +29,9 @@ disindaki her format); eski adlar ayni. Dispatch Format ile Etsy Format AYNEN es
 9 Ara 2026 (saglik testi; Merkez A1 / A2 / A4): Format kanonik ad (kesit_olcum.kanonik_varyasyon: dijital ilanda Format yoksa "Digital, Your Names",
 "Printed" -> "Printed, Your Names"); ilan cifti dijital78_ids.csv'yi de okur; farkli burclu ciftte Left name / Right name (isim1 / isim2) kabul,
 Name under ile karisik ya da tek alan FAIL (kesit_olcum.isim_degerleri); No Names dali DEGISMEDI. Dispatch Format kanonik adla verilir.
+10 Ara 2026 (KARARLAR_20261210 madde 43, kutu etiketi): canli isim kutulari galeri kart 03 ile ayni "Name Under <Burc>" olacak (ayni burclu
+ciftte "Name Under <Burc> (Left)" / "(Right)"); kesit_olcum.kanonik_varyasyon bunlari ic ada indirir (eski "Left name" / "Right name" /
+"Name under <Burc>" siparisleri aynen okunur). Ayni alan adi kalemde iki kez gelirse alan_tekrar_yok false, cikis 1 (iki dalda da).
 Kullanim: siparis_v2_girdi.py KISISEL.json CIFT OLCU RENK FORMAT ISTEK_JSON [--adet-zorunlu]"""
 import base64
 import json
@@ -37,7 +40,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kesit_olcum import LR_ALANLAR, ilan_cifti as _ilan_cifti, isim_alani_mi, isim_degerleri, kanonik_varyasyon, olcu_oku  # noqa: E402
+from kesit_olcum import LR_ALANLAR, alan_tekrarli, ilan_cifti as _ilan_cifti, isim_alani_mi, isim_degerleri, kanonik_varyasyon, olcu_oku  # noqa: E402
 from siparis_v2_on_denetim import FORMATLAR, renk_format_izinli  # noqa: E402   (5 Ara R-79-1: tek kaynak; on denetim ve sahte_ornek_girdi ayni fonksiyon)
 
 NONAME_FMT = "Digital, No Names"
@@ -105,7 +108,7 @@ def main(a):
                  bilinmeyen_alan_yok=all(ad in NONAME_ALANLAR or isim_alani_mi(ad, b1, b2) or ad == "Your message" for ad in v),
                  isim_alani_cift=(not isimler) if ayni else (set(isimler) <= {b1, b2} and not lr), ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}",
                  renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
-                 format_ayni=v.get("Format", "") == fmt)
+                 format_ayni=v.get("Format", "") == fmt, alan_tekrar_yok=bool(k) and not alan_tekrarli(k[0]))
         d["PASS"] = all(d.values())
         print("GIRDI", json.dumps(d))
         adet_hata(d)
@@ -121,7 +124,8 @@ def main(a):
              renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
              format_ayni=v.get("Format", "") == fmt, format_bilinen=fmt in FORMATLAR,   # 5 Ara: bilinmeyen format adi DUR (tek kaynak listesi)
              bilinmeyen_alan_yok=all(ad in PERS_ALANLAR or isim_alani_mi(ad, b1, b2) or ad in LR_ALANLAR or ad == "Your message" for ad in v),   # O3 D (plan K12); 9 Ara A4 Left / Right
-             ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}")   # 5 Ara R-O4-1: TUM ciftlerde (D2 YUKSEK 1 yalniz ayni burc)
+             ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}",   # 5 Ara R-O4-1: TUM ciftlerde (D2 YUKSEK 1 yalniz ayni burc)
+             alan_tekrar_yok=bool(k) and not alan_tekrarli(k[0]))                         # 10 Ara: ayni etiket iki kez (sozlukte ezilmesin)
     d["PASS"] = all(d.values())
     print("GIRDI", json.dumps(d))
     adet_hata(d)
