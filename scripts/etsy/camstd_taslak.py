@@ -18,7 +18,7 @@ Modlar:
                      STD-CANCER_LIBRA; parti5/parti20/hepsi iki pilot tamamlanmadan ve pilot onayi CAMSTD_ONAYLI_TAMAM=
                      "CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>" (DURUM'daki pilot listing_id'leri; Merkez pilotu gordu)
                      olmadan calismaz; pilot girdisinin (metin CSV, 2 aciklama, KARAR, GORSEL_LISTE) sha256'si ve yazim yuku ozeti
-                     (yuk_ozet: baslik / aciklama / etiket disi govde, envanter, kutular, nitelikler, urun sabitleri) ilk pilot yaziminda
+                     (yuk_ozet: tam govde, envanter, kutular, nitelikler, gorsel / video istekleri, urun sabitleri) ilk pilot yaziminda
                      DURUM pilot_girdi'ye yazilir, parti girdisi / yuku bundan farkliysa DUR-ON; parti oncesi iki pilot Etsy'de okunur
                      (draft + baslik + kategori + kargo / bolum / iade / ortak / fiyat / envanter magaza kaydiyla ayni, yoksa DUR);
                      partiler ARASI onay yok, her
@@ -308,6 +308,19 @@ def hazirlik_eslesir(x, U):
     return (a, b) == tuple(U["hazirlik"])
 
 
+def satir_coz(r, kok):
+    """GORSEL_LISTE satiri -> (tur, yol, sira, alt_metin). gorsel_kontrol ve yuk_ozet ayni ayristirmayi kullanir (#116 3. tur DUSUK 3)."""
+    tur = (r.get("tur") or "gorsel").strip().lower()
+    p = Path(r.get("yol") or "")
+    if not p.is_absolute():
+        p = Path(kok or ".") / p
+    try:
+        s = int(r.get("sira") or 0)
+    except ValueError:
+        s = 0
+    return tur, p, s, (r.get("alt_metin") or "").strip()
+
+
 def gorsel_kontrol(ilan, satirlar, kok):
     """-> (gorseller [(sira, yol, alt_metin, sha)], video (yol, sha) | None, hata). Eksik dosya / sha uyusmazligi / sira bosluklu -> hata."""
     h = []
@@ -315,10 +328,7 @@ def gorsel_kontrol(ilan, satirlar, kok):
         return [], None, ["gorsel listesinde bu ilan yok"]
     g, v = [], []
     for r in satirlar:
-        tur = (r.get("tur") or "gorsel").strip().lower()
-        p = Path(r.get("yol") or "")
-        if not p.is_absolute():
-            p = Path(kok or ".") / p
+        tur, p, s, alt = satir_coz(r, kok)
         bek = (r.get("sha256") or "").strip().lower()
         if tur not in ("gorsel", "video"):
             h.append(f"bilinmeyen tur {tur}"); continue
@@ -337,11 +347,6 @@ def gorsel_kontrol(ilan, satirlar, kok):
             if p.suffix.lower() != ".mp4" or p.stat().st_size >= VIDEO_MAX_BAYT:
                 h.append(f"video {p.name}: mp4 ve < 100 MB olmali")
             v.append((p, bek)); continue
-        try:
-            s = int(r.get("sira") or 0)
-        except ValueError:
-            s = 0
-        alt = (r.get("alt_metin") or "").strip()
         if p.suffix.lower() not in (".jpg", ".jpeg", ".png"):
             h.append(f"{p.name}: jpg/png degil")
         bo = boyut(p)
@@ -619,6 +624,19 @@ def govde_envanter(ilan, kayit):
                 price_on_property=[], quantity_on_property=[], sku_on_property=[], readiness_state_on_property=[])
 
 
+def gorsel_istek(s, p, alt):
+    """Gorsel yukleme istegi -> (dosya adi, mime, form verisi). yaz_ilan ve yuk_ozet ayni kod (#116 3. tur DUSUK 3)."""
+    d = {"rank": str(s)}
+    if alt:
+        d["alt_text"] = alt
+    return p.name, "image/png" if p.suffix.lower() == ".png" else "image/jpeg", d
+
+
+def video_istek(ilan):
+    """Video yukleme istegi -> (dosya adi, mime, form verisi). yaz_ilan ve yuk_ozet ayni kod (#116 3. tur DUSUK 3)."""
+    return "video.mp4", "video/mp4", {"name": f"AstroLoveArt_{ilan['cift']}_{ilan['urun']}_video.mp4"}
+
+
 def nitelik_govde(K, u):
     out = []
     for n in (K.get(u) or {}).get("nitelikler") or []:
@@ -778,12 +796,10 @@ def yaz_ilan(api, shop, out, ilan, M, K, G, gkok, D):
         for s, p, alt, h_ in gor:
             if s in have:
                 continue
-            d_ = {"rank": str(s)}
-            if alt:
-                d_["alt_text"] = alt
+            ad_, mime_, d_ = gorsel_istek(s, p, alt)
             GR[str(s)] = {"sha": h_, "id": "BELIRSIZ"}; kaydet()     # yuklemeden ONCE: kopmada yeniden kosu icerigi bilir
             with open(p, "rb") as fh:
-                yan = api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (p.name, fh, "image/png" if p.suffix.lower() == ".png" else "image/jpeg")}, data=d_) or {}
+                yan = api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (ad_, fh, mime_)}, data=d_) or {}
             GR[str(s)]["id"] = yan.get("listing_image_id") or "BELIRSIZ"; kaydet()
             g = time.time() - t0
             log(f"{sku} gorsel [{s}/{len(gor)}] | gecen {g:.0f} sn | kalan ~{g / s * (len(gor) - s):.0f} sn | %{100 * s // len(gor)}")
@@ -794,9 +810,9 @@ def yaz_ilan(api, shop, out, ilan, M, K, G, gkok, D):
             kaydet(); raise SystemExit(f"DUR: {sku} video onceki kosuda gonderildi ama gorunmuyor (ikinci video yuklenmedi)")
         if not vids:
             D.setdefault("video", {})[sku] = lid; kaydet()     # yuklemeden ONCE: kopma sonrasi ikinci video yok
+            ad_, mime_, d_ = video_istek(ilan)
             with open(vid[0], "rb") as fh:
-                api.post_file(f"/shops/{shop}/listings/{lid}/videos", files={"video": ("video.mp4", fh, "video/mp4")},
-                              data={"name": f"AstroLoveArt_{ilan['cift']}_{ilan['urun']}_video.mp4"})
+                api.post_file(f"/shops/{shop}/listings/{lid}/videos", files={"video": (ad_, fh, mime_)}, data=d_)
         state_oku("4 video"); ilerle("video")
     elif gec("video"):
         ilerle("video")
@@ -974,14 +990,18 @@ PILOT_GIRDI = ("metin", "aciklama_cam", "aciklama_standee", "karar", "gorsel_lis
 PILOT_ANAHTAR = PILOT_GIRDI + ("yuk",)       # + yazim yuku ozeti (inceleme 10 Ara 2. tur ORTA-B)
 
 
-def yuk_ozet(ilanlar, K):
-    """Yazim yukunun kod sabitlerine bagli kismi (inceleme 10 Ara 2. tur ORTA-B): 156 ilanin olusturma govdesi (baslik / aciklama /
-    etiket HARIC: onlar metin sha'sinda), envanter, 3 kutu, nitelikler, urun sabitleri (fiyat, profil / bolum adi, hazirlik gunu,
-    malzeme), kargo. Magaza kimlikleri yer tutucu (pilot_kontrol pilot ilani magaza kaydiyla ayrica karsilastirir). -> sha256 hex."""
+def yuk_ozet(ilanlar, K, G):
+    """Yazim yukunun kod sabitlerine bagli kismi (inceleme 10 Ara 2. tur ORTA-B): 156 ilanin tam olusturma govdesi (baslik, aciklama
+    ve etiket donusumu dahil; #116 3. tur DUSUK 3), envanter, 3 kutu, nitelikler, gorsel istekleri (sira, dosya adi, mime, alt metin)
+    ve video istegi (ad), urun sabitleri (fiyat, profil / bolum adi, hazirlik gunu, malzeme), kargo. G = gorsel_liste_yukle ciktisi.
+    Magaza kimlikleri yer tutucu (pilot_kontrol pilot ilani magaza kaydiyla ayrica karsilastirir). -> sha256 hex."""
     Y = {}
     for x in sorted(ilanlar, key=lambda i: i["sku"]):
-        g = {a: v for a, v in govde_olustur(x, None, K).items() if a not in ("title", "description", "tags")}
-        Y[x["sku"]] = dict(olustur=g, envanter=govde_envanter(x, None), kutular=sorular(x), nitelik=nitelik_govde(K, x["urun"]))
+        gv = []
+        for tur, p, s, alt in sorted((satir_coz(r, None) for r in (G or {}).get(x["sku"]) or []), key=lambda t: (t[0], t[2], t[1].name)):
+            gv.append(list(video_istek(x)) if tur == "video" else list(gorsel_istek(s, p, alt)))
+        Y[x["sku"]] = dict(olustur=govde_olustur(x, None, K), envanter=govde_envanter(x, None), kutular=sorular(x),
+                           nitelik=nitelik_govde(K, x["urun"]), gorsel=gv)
     Y["_urun"], Y["_kargo"], Y["_sabit"] = URUN, KARGO, [WHO, WHEN, TUR, STOK, IADE_ID]
     return hashlib.sha256(json.dumps(Y, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
 
@@ -1041,7 +1061,7 @@ def yaz_hazirla(girdi, out, mod):
         if os.environ.get(PARTI_ONAY, "") != bek:
             raise SystemExit(f"DUR-ON: {mod} icin pilot onayi {PARTI_ONAY}={bek} yok (Merkez iki pilotu gorup onaylar); hicbir istek gonderilmedi")
     S = girdi_sha(girdi)
-    S["yuk"] = yuk_ozet(ilanlar, K)
+    S["yuk"] = yuk_ozet(ilanlar, K, G)
     pilot_girdi_kapi(mod, D, S, sec)
     plan = []
     for il in sec:                                  # tum secim kapilardan gecmeden tek istek yok

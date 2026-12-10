@@ -50,12 +50,14 @@ def k(ad, kosul, d=""):
 # sahte rclone (davranis: rclone belgesi + ornament-taslak / camstd-taslak-kuru loglari): copyto indir/yukle, copy dizin,
 # lsf <yol> --files-only|--dirs-only --include <ad> (eslesen dosya adlari / "dizin/" satir satir; yol yoksa hata 3), copy --files-from
 # (yalniz listedeki goreli dosyalar). RBOZ: lsf (her lsf 5) | lsf3 (her lsf 3) | lsf3ilk (yalniz ilk lsf 3) | yukle
+# | durum (yalniz DURUM.json yuklemesi 5; obur yuklemeler basarili)
 SAHTE_RCLONE = r'''#!/bin/bash
 echo "$*" >> "$RLOG"
 uz() { local s="${1#gdrive:}"; printf '%s' "$FAKE/$s"; }
 case "$1" in
   copyto) if [ "${2#gdrive:}" != "$2" ]; then [ -f "$(uz "$2")" ] || exit 3; mkdir -p "$(dirname "$3")"; cp "$(uz "$2")" "$3"
-          else [ "$RBOZ" = yukle ] && exit 5; mkdir -p "$(dirname "$(uz "$3")")"; cp "$2" "$(uz "$3")"; fi ;;
+          else [ "$RBOZ" = yukle ] && exit 5; [ "$RBOZ" = durum ] && [ "${3##*/}" = DURUM.json ] && exit 5
+            mkdir -p "$(dirname "$(uz "$3")")"; cp "$2" "$(uz "$3")"; fi ;;
   copy) ff=""; for ((i = 1; i <= $#; i++)); do [ "${!i}" = --files-from ] && { j=$((i + 1)); ff="${!j}"; }; done
         if [ "${2#gdrive:}" != "$2" ]; then [ -d "$(uz "$2")" ] || exit 3; mkdir -p "$3"
           if [ -n "$ff" ]; then while IFS= read -r r; do [ -n "$r" ] || continue; [ -f "$(uz "$2")/$r" ] || continue
@@ -329,6 +331,10 @@ def main():
         k("W5h yenilenen token Drive'a geri yazilir", z["rc"] == 0 and z["token"], z)
         z = kap_kos(ilk=D0, uzak=D0, boz="yukle")
         k("W5i Drive yazimi basarisiz -> cikis 1", z["rc"] != 0, z)
+        # #116 3. tur DUSUK 2 (inceleme w05): YALNIZ DURUM yuklemesi basarisiz (cikti ve token yazilir) -> cikis 1, Drive DURUM korunur
+        z = kap_kos(ilk=D0, uzak=D0, boz="durum", yenilendi=True)
+        k("W5m yalniz DURUM.json yuklemesi basarisiz -> cikis 1, Drive'daki onceki DURUM korunur, cikti ve token yazildi, hata mesaji",
+          z["rc"] != 0 and z["uzak"] == D0 and z["cikti"] and z["token"] and "DURUM.json Drive'a yazilmadi" in z["ci"], z)
         z = kap_kos(ilk=None, yeni=None, mod="profil-olustur")
         k("W5j profil-olustur: DURUM yok, cikti yazilir, cikis 0", z["rc"] == 0 and z["cikti"] and z["uzak"] is None, z)
         # inceleme 10 Ara 2. tur ORTA-A: ilk gercek pilotta Drive'da TASLAK klasoru yok; kapanis DURUM'u yazmali (baslangictaki ayrim)
