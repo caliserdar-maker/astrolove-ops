@@ -26,7 +26,10 @@ docstring'indeki "~25 px" de alandir (motor metni bir sonraki motor degisikligin
 - **1 px genislikte cizgi silinmesi** (altta once), & en kalin noktasindan (`cizgi6.py` / `cizgi6.json`, 11 kesit, motor aed20f78, son kapi):
   - kisa kesitler (5): **yatay cizgi &'in tum kalinligini (36 piksel) kessede PASS** (kacar); dikey 40 piksel PASS, 50 piksel ve ustu FAIL.
   - uzun kesitler (6): yatay ve dikey 12 piksele kadar PASS, 16 piksel ve ustu FAIL.
-  - Olculen: silinen 1 px cizginin yalniz yaklasik yarisi tek D > 4 kumesine girer (kisa kesit yatay: 36 pikselde kume4 13 < sinir4 18).
+  - Olculen: silinen 1 px cizginin piksellerinin yalniz %36'si (13 / 36) tek D > 4 kumesine girer (kisa kesit yatay: kume4 13 < sinir4 18).
+  - Bagimsizlik: 11 kesitin sonuclari 7 bagimsiz sonuc verir (4 cift satir satir ayni: BEK_PW_kisa = DBPW_kisa_PURE_WHITE_1, BEK_DB_uzun =
+    DBPW_uzun_DEEP_BLACK_1, BEK_MB_halka_uzun = MB_uzun_MIDNIGHT_BLUE_1, DBPW_uzun_MIDNIGHT_BLUE_1 = DBPW_uzun_PURE_WHITE_1); PASS / FAIL deseni
+    yalniz 2 (kisa 5 kesit ayni, uzun 6 kesit ayni).
 
 Bu bantlar kapinin bugunku tasarim siniridir (sinir4 = 0.125 kal^2, kisa kesitte 18); gevsetme degildir. Kapatmak bir sikilastirmadir:
 once tipik ve en kotu veriyle olculur, onayli plan tanimini degistirirse Serdar'a sorulur (depo CLAUDE.md KALITE KURALLARI 4).

@@ -1,5 +1,6 @@
-"""#120 inceleme DUSUK-b: 1 px genislikte cizgi silinmesi (altta once) kor bandi. 3 test kesiti (depoda), motor aed20f78, son kapi
-(yeni siluet + leke + dE00 + beklenen) kacak5 ile ayni hesap. Cizgi &'in en kalin noktasindan gecer, yatay ve dikey, uzunluk 3-40 px."""
+"""#120 inceleme DUSUK-b: 1 px genislikte cizgi silinmesi (altta once) kor bandi. 11 kesit (3 test kesiti depoda + 8 gercek kesit
+CALISMA/gercek, sahte isim), motor aed20f78, son kapi (yeni siluet + leke + dE00 + beklenen) kacak5 ile ayni hesap. Cizgi &'in en kalin
+noktasindan gecer, yatay ve dikey, uzunluk 3-60 px (11 deger) -> 242 satir."""
 import sys, os, json, tempfile
 from pathlib import Path
 import numpy as np, cv2
