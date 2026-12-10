@@ -108,7 +108,8 @@ def main(a):
                  bilinmeyen_alan_yok=all(ad in NONAME_ALANLAR or isim_alani_mi(ad, b1, b2) or ad == "Your message" for ad in v),
                  isim_alani_cift=(not isimler) if ayni else (set(isimler) <= {b1, b2} and not lr), ilan_cift=bool(k) and ilan_cifti(k[0].get("listing_id")) == f"{b1}_{b2}",
                  renk_ayni=v.get("Color", "").strip().upper().replace(" ", "_") == renk, olcu_ayni=olcu_oku(v.get("Size", "")) == olcu,
-                 format_ayni=v.get("Format", "") == fmt, alan_tekrar_yok=bool(k) and not alan_tekrarli(k[0]))
+                 alan_tekrar_yok=bool(k) and not alan_tekrarli(k[0]),           # 10 Ara: ayni alan iki kez (sozlukte ezilmesin)
+                 format_ayni=v.get("Format", "") == fmt)
         d["PASS"] = all(d.values())
         print("GIRDI", json.dumps(d))
         adet_hata(d)
