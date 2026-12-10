@@ -14,12 +14,13 @@ GERCEK kod: motor amp_beklenen.py (git REF nesnesi). Veri: testdata_amp_beklenen
      Mutasyon turu ekleri: dis halka tam 12 px (kare, alfa > 0 sinirindan; a8 > 127 olcumu kacirir), yumusak tagline alfasi (rampa;
      0.003 < a < 0.5 pikselleri atlanirsa FAIL); tagline beklenen goruntusu testin kendi renk_uyum kopyasiyla (tag_kay) kurulur.
      5f) ESIK 8 kumesi ESIK 4 kumesince kapsanir: tum sonuclarda ESIK 8 FAIL iken ESIK 4 PASS yok (ESIK 8 kosulu tek basina yakalamaz).
-  5e2) #108 5. tur: ISIMSIZ siparis (isim_duzen, HALKA_DUZELT=1): GERCEK siparis_kapi basi z'yi dict yapar; f blogu cokmez, temiz PASS;
+  5e2) #108 5. tur: ISIMSIZ siparis (isim_duzen, HALKA_DUZELT=1): GERCEK siparis_kapi basi z'yi dict yapar (uctan uca degil: yalniz bas + f blogu); f blogu cokmez, temiz PASS;
      tagline alfasi yoksa FAIL (fail-closed); eski '.files' satiri dict'te coker (bilinen FAIL).
   5. tur mutasyon ekleri: sinir / sinir4 testte kal^2'den bagimsiz hesaplanir (kare kume boyu da); dis bolge alfa > 0 / > 127 farki kusuru.
   6) sinir testleri: yaygin %0.45 PASS / %0.55 FAIL (L-3.6), %0.8 L-2.2 PASS (YAYGIN_ESIK 3); ic esik bant 0.5-0.7 ve 0.5-0.58 FAIL / 0.3-0.5 ve 0.42-0.5 PASS (L-3.4), 0.1-0.5 L-6 FAIL (dis bolge ust siniri Aa < 0.5);
      beklenen sigma 0.5 (sentetik sigma 0.5 p99 <= 1, 0.45 / 0.55 dis p99 > 1.2); tagline tx / ty negatif ve pozitif (tasan alfa) PASS,
-     eksen degisimi ve 1 px kayma FAIL; 6d2 duz alfa: ilk sutun / satir kaydirilmamis sayfa FAIL; q100 yeniden kodlama PASS (pay >= 3 kat); q100 kodlama bagi kaynaktan (6f). DUSUK_PAY 0.125.
+     eksen degisimi ve 1 px kayma FAIL; 6d2 duz alfa: ilk sutun / satir kaydirilmamis sayfa FAIL; 6g ESIK_DUSUK 4 davranisi (D 4-5 kare kume FAIL); q100 yeniden kodlama PASS (pay >= 3 kat); q100 kodlama bagi kaynaktan (6f). DUSUK_PAY 0.125.
+  #108 takip: 3) alfa bos / ic bolge bos / yuzey boyutu kendi mesajiyla FAIL (cokme yok).
 Kullanim: python test_amp_beklenen.py   (git: REF nesnesi gerekir)"""
 import hashlib
 import json
@@ -40,7 +41,7 @@ def _ag_yok(*a, **k):
 
 
 socket.socket.connect = _ag_yok; socket.create_connection = _ag_yok
-KOK = Path(__file__).resolve().parents[2]; REF = "d05dccb0e83da6aecb6608a741a84c86ff200867"
+KOK = Path(__file__).resolve().parents[2]; REF = "aed20f78e8335a1bcb150e44903c2e2b94cf59bf"
 VERI = Path(__file__).resolve().parent / "testdata_amp_beklenen"
 HATA = []
 
@@ -161,6 +162,25 @@ fc("kaydirma yok", calis(g, kaydirma={}))
 fc("kaydirma NaN", calis(g, kaydirma={"amp1": [float("nan"), 0, 0]}))
 fc("& sayisi tutmaz (tagline 2, amp.json 1)", calis(g, beklenen=2))
 k2 = [list(g["konum"][0])]; k2[0][0] += 3; fc("konum siparis.json ile tutmaz", calis(g, konum=k2))
+
+
+def fc_mesaj(ad, deg, parca):
+    """#108 takip DUSUK-1 / 2: belirli sart kendi mesajiyla FAIL (sart kaldirilirsa baska hata ya da cokme -> bu kontrol FAIL)."""
+    try:
+        r = calis(g, **deg); hata_ = " | ".join(a.get("hata", "") for a in r["ampler"])
+    except Exception as e:                                          # noqa: BLE001  cokme = fail-closed degil
+        r, hata_ = {"PASS": None}, f"COKTU {type(e).__name__}: {e}"
+    kontrol(f"3) fail-closed: {ad} -> FAIL, hata '{parca}' ({hata_[:120]})", r["PASS"] is False and parca in hata_, hata_)
+
+
+Qj = json.load(open(d / "amp.json")); A8_ = np.load(Qj[0]["alfa"]); G8_ = np.load(Qj[0]["yuzey"])
+np.save(d / "a_bos.npy", np.minimum(A8_, 120).astype(np.uint8)); Qj[0]["alfa"] = str(d / "a_bos.npy"); json.dump(Qj, open(d / "a_bos.json", "w"))
+fc_mesaj("alfa > 127 pikseli yok (alfa en cok 120)", dict(amp_json=str(d / "a_bos.json")), "alfa bos")
+A8t = np.zeros_like(A8_); A8t[A8_.shape[0] // 2, A8_.shape[1] // 2] = 140; np.save(d / "a_tek.npy", A8t)   # Aa en cok ~0.35: ic bolge bos
+Qj[0]["alfa"] = str(d / "a_tek.npy"); json.dump(Qj, open(d / "a_tek.json", "w"))
+fc_mesaj("ic bolge bos (alfa tek piksel 140; percentile bos dizide cokmemeli)", dict(amp_json=str(d / "a_tek.json")), "olcum bolgesi bos")
+Qj = json.load(open(d / "amp.json")); np.save(d / "g_kisa.npy", G8_[:-1]); Qj[0]["yuzey"] = str(d / "g_kisa.npy"); json.dump(Qj, open(d / "g_kisa.json", "w"))
+fc_mesaj("yuzey boyutu alfadan farkli (1 satir eksik)", dict(amp_json=str(d / "g_kisa.json")), "yuzey")
 os.environ.pop("HALKA_DUZELT", None); a = AB.once_yolu("/is", "C_D")
 os.environ["HALKA_DUZELT"] = "1"; b = AB.once_yolu("/is", "C_D"); os.environ.pop("HALKA_DUZELT")
 kontrol("3) once_yolu: bayrak yok .jpg, HALKA_DUZELT=1 .png (renk_uyum kaynagi ile ayni)",
@@ -187,9 +207,9 @@ kontrol("4) 5. tur sabitleri: DUSUK_PAY 0.125 (sikilastirma), ESIK_DUSUK 4, YAYG
 kdb = git_bayt("motor_gpt/kapi_db_pw.py").decode("utf-8")
 kontrol("4) kapi_db_pw: D siparis.json amp_kapi (renk sayfasinin bindirme oncesi .jpg, IS amp.json)",
         "amp_kapi=dict(once=f'{TB}/{c}/{c}_GPT_7200x10800.jpg', amp_json=f'{IS}/amp.json')" in kdb)
-taban = (KOK / "scripts/siparis_onizle/halka_yama/TABAN_d05dccb0.sha256").read_text(encoding="utf-8")
+taban = (KOK / "scripts/siparis_onizle/halka_yama/TABAN_aed20f78.sha256").read_text(encoding="utf-8")
 for f in ("siparis_kapi.py", "amp_beklenen.py", "amp_siluet.py"):
-    kontrol(f"4) TABAN_d05dccb0 {f} SHA = motor {REF[:8]}", f"{hashlib.sha256(git_bayt('motor_gpt/' + f)).hexdigest()}  {f}" in taban)
+    kontrol(f"4) TABAN_aed20f78 {f} SHA = motor {REF[:8]}", f"{hashlib.sha256(git_bayt('motor_gpt/' + f)).hexdigest()}  {f}" in taban)
 
 # 5) 10 Ara aksam sikilastirmalari ve mutasyon yakalayan kusurlar
 for ad in KESIT:
@@ -325,8 +345,9 @@ kontrol(f"5e) mutasyon: once = son sayfa -> f FAIL ({[(q.get('ic_kume4'), q.get(
         rf2["PASS"] is False, json.dumps(rf2, default=str)[:400])
 
 # 5e2) ISIMSIZ siparis (isim_duzen A / B, HALKA_DUZELT=1): siparis_kapi basi z'yi dict yapar (z = dict(z)); f blogu dict'te cokmemeli
-#      (#108 5. tur YUKSEK-1: 'tagline' in z.files -> AttributeError, KAPI.json yazilmiyordu). GERCEK siparis_kapi basi (siparis.json okuma,
-#      alfa.npz + alfa_tam.npz, dict donusumu) + f blogu ayni exec'te, P = son sayfa (int16, gercek yol gibi).
+#      (#108 5. tur YUKSEK-1: 'tagline' in z.files -> AttributeError, KAPI.json yazilmiyordu). KAPSAM (uctan uca DEGIL): siparis_kapi.py'nin
+#      yalniz iki parcasi kosar: basi (siparis.json okuma, alfa.npz + alfa_tam.npz, isim_duzen dict donusumu) ve f blogu, ayni exec'te,
+#      P = son sayfa (int16). Oteki bloklar, KAPI.json yazimi ve betigin komut satiri kosmaz (#108 takip DUSUK-3).
 bas_a = YAMA_KAPI.index("s = json.load(open(f'{IS}/siparis.json'))"); bas_b = YAMA_KAPI.index("def kutu(", bas_a)
 BAS = YAMA_KAPI[bas_a:bas_b]
 kontrol("5e2) siparis_kapi basi isim_duzen'de z'yi dict yapar (test bu yolu kosar)", "z = dict(z); z['isim1'], z['isim2'] = zt_['isim1'], zt_['isim2']" in BAS)
@@ -340,7 +361,7 @@ try:
     rd = f_kos(FB, BAS, UC2); hata_ = None
 except Exception as e_:                                             # noqa: BLE001
     rd, hata_ = None, f"{type(e_).__name__}: {e_}"
-kontrol(f"5e2) isimsiz siparis (z dict) uctan uca: f blogu cokmez, temiz PASS, tagline alfasi verildi ({hata_ or rd['beklenen_goruntu']['PASS']})",
+kontrol(f"5e2) isimsiz siparis (z dict; siparis_kapi basi + f blogu): f blogu cokmez, temiz PASS, tagline alfasi verildi ({hata_ or rd['beklenen_goruntu']['PASS']})",
         hata_ is None and rd["PASS"] and rd["beklenen_goruntu"]["PASS"], json.dumps(rd, default=str)[:300] if rd else hata_)
 np.savez(UC2 / "C_D_alfa.npz", digeri=ta0, _konum=np.array([[0, 0]]), _ad=np.array(["tagline"]))   # tagline alfasi YOK (K'da var)
 try:
@@ -379,6 +400,14 @@ for ad in KESIT:
         b6 = (AaP >= lo) & (AaP < hi); r = calis(g, P=lab_kay(S, b6, (dL6, 0, 0))); q = r["ampler"][0]
         kontrol(f"6b) ic esik Aa >= 0.5: {ad} bant {lo}<=Aa<{hi} L{dL6} ({int(b6.sum())} px) -> {'PASS' if bek else 'FAIL'} (yaygin {q.get('yaygin')}, "
                 f"dusuk ic {q.get('ic_kume4')} dis {q.get('dis_kume4')} / {q.get('sinir4')})", r["PASS"] is bek, json.dumps(r))
+    mA6 = z["A8"] > 127; kal6 = float(np.median(cv2.distanceTransform(mA6.astype(np.uint8), cv2.DIST_L2, 5)[mA6])) * 2; s46 = int(0.125 * kal6 * kal6)
+    dti6 = np.zeros(S.shape[:2], np.float32); dti6[y:y + h, x:x + w] = cv2.distanceTransform(mA6.astype(np.uint8), cv2.DIST_L2, 5)
+    cy6, cx6 = np.unravel_index(np.argmax(dti6), dti6.shape); n6 = int(np.ceil(np.sqrt(1.6 * s46))); YY6, XX6 = np.ogrid[:S.shape[0], :S.shape[1]]
+    kare6 = (YY6 >= cy6 - n6 // 2) & (YY6 < cy6 - n6 // 2 + n6) & (XX6 >= cx6 - n6 // 2) & (XX6 < cx6 - n6 // 2 + n6) & ic6
+    r = calis(g, P=lab_kay(S, kare6, (-4.6, 0, 0))); q = r["ampler"][0]   # #108 takip DUSUK-2: ESIK_DUSUK davranisi (5 olursa D 4.6 kume gorulmez, PASS)
+    kontrol(f"6g) ESIK_DUSUK 4 davranis: {ad} ic kare {int(kare6.sum())} px (~1.6 x sinir4 {s46}) L-4.6 (D 4-5) -> FAIL yalniz dusuk esik kumesinden "
+            f"(dusuk ic {q.get('ic_kume4')} / {q.get('sinir4')}, ESIK 8 ic {q.get('ic_kume')}, yaygin {q.get('yaygin')})",
+            r["PASS"] is False and q.get("ic_kume4", 0) > s46 and q.get("ic_kume", 99) <= q.get("sinir", 0) and q.get("yaygin", 1) <= AB.YAYGIN_ORAN, json.dumps(r))
     p99 = {}
     for sg in (0.45, 0.5, 0.55):                                    # testin kendi bindir'i (renk_uyum formulu), yalniz alfa sigmasi degisir
         Ss = np.clip(np.round(bindir(z["once"], z["A8"], z["G8"], z["dk"], x, y) if sg == 0.5 else bindir_sg(z["once"], z["A8"], z["G8"], z["dk"], x, y, sg)), 0, 255).astype(np.uint8)
