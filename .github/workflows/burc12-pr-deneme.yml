@@ -1,0 +1,100 @@
+name: burc12-pr-deneme
+# PR #104 merge ONCESI gercek veriyle deneme (Merkez 10 Ara): 12 burc gercek 7200 + POSTER2000 ile kaynak_kes, temas sayfasi ve acik
+# zemin olcumu. Drive: YALNIZ OKUMA (burc12-kaynak.yml ile ayni kaynaklar). Drive'a, Etsy'ye, dala YAZIM YOK.
+# Depo HERKESE ACIK: tasarim dosyasi (PNG, temas, ana) artifact'e yalniz SIFRELI girer (rastgele AES-256 anahtari, anahtar depodaki
+# scripts/burc12/pr_deneme_acik.pem ile RSA-OAEP sifreli; ozel anahtar yalniz laptopta). Log'a ve ozete yalniz sayi ve kapi.
+# Yalniz claude/burc12-kaynak dalinda ve bu dosya / temas.py degisince kosar (her kod push'unda 1 GB indirme olmasin).
+permissions:
+  contents: read
+on:
+  push:
+    branches: [claude/burc12-kaynak]
+    paths: ['.github/workflows/burc12-pr-deneme.yml', 'scripts/burc12/temas.py', 'scripts/burc12/olcum/olc_gercek.py']
+jobs:
+  deneme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet pillow==12.3.0 numpy==2.5.3 opencv-python-headless==5.0.0.93 scipy==1.18.1
+      - name: rclone (v1.76.0 + SHA256, scripts/rclone_kur.sh)
+        run: |
+          set -euo pipefail
+          bash scripts/rclone_kur.sh
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          [ -n "${RCLONE_CONF_B64:-}" ] || { echo "DUR: RCLONE_CONF_B64 yok" >&2; exit 1; }
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+              echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Indir (yalniz okuma)
+        run: |
+          set -euo pipefail
+          A="gdrive:ASTROLOVE"
+          mkdir -p "$RUNNER_TEMP/p7200" "$RUNNER_TEMP/p2000" "$RUNNER_TEMP/ana"
+          CIFTLER=$(python3 -c "import sys; sys.path.insert(0, 'scripts/burc12'); import kaynak_kes as K; print(' '.join(sorted({c for c, _ in K.ISARET.values()})))")
+          [ -n "$CIFTLER" ] || { echo "DUR: cift listesi bos" >&2; exit 1; }
+          for C in $CIFTLER; do
+            rclone copyto "$A/POSTER78_CHATGPT_7200x10800_20261008/${C}_7200x10800.jpg" "$RUNNER_TEMP/p7200/${C}_7200x10800.jpg"
+            rclone copyto "$A/TEMP/PIN_V6_20261012/_POSTER2000/${C}.jpg" "$RUNNER_TEMP/p2000/${C}.jpg"
+          done
+          rclone copyto "$A/ANA_SEMBOL78_KATMAN_20261008/CANCER_LIBRA_ana.png" "$RUNNER_TEMP/ana/CANCER_LIBRA_ana.png"
+          echo "p7200 $(ls "$RUNNER_TEMP/p7200" | wc -l), p2000 $(ls "$RUNNER_TEMP/p2000" | wc -l), ana $(ls "$RUNNER_TEMP/ana" | wc -l)"
+          (cd "$RUNNER_TEMP" && sha256sum p7200/* p2000/* ana/*)
+      - name: Kes + olc (12 burc + ana)
+        run: |
+          set -uo pipefail
+          RC=0
+          python3 "$GITHUB_WORKSPACE/scripts/burc12/kaynak_kes.py" --p7200 "$RUNNER_TEMP/p7200" --p2000 "$RUNNER_TEMP/p2000" \
+            --ana "$RUNNER_TEMP/ana/CANCER_LIBRA_ana.png" --manifest_sha e86c2629629305fd90bbb66494238faef9b4ad1acb815eb7b3ed55e7f44fc2d2 \
+            --cikti "$RUNNER_TEMP/out" || RC=$?
+          echo "KES_RC=$RC" >> "$GITHUB_ENV"
+          [ -f "$RUNNER_TEMP/out/OLCUM.json" ] || { echo "DUR: OLCUM.json yok (RC $RC)" >&2; exit 1; }
+          python3 - "$RUNNER_TEMP/out/OLCUM.json" <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          print('| burc | kapi | poster IoU | katman IoU | dE2000 | kutu | kenar | altin payi | fazla leke | dusen |')
+          print('|---|---|---|---|---|---|---|---|---|---|')
+          for b, v in r['tek_isaret'].items():
+              d = ','.join(k for k, ok in v.get('kapilar', {}).items() if not ok) or v.get('hata', '-')
+              print(f"| {b} | {v['kapi']} | {v.get('iou')} | {v.get('iou_katman')} | {v.get('dE2000')} | {v.get('kutu_fark')} | {v.get('kenar_alfa')} | {v.get('altin_pay')} | {v.get('fazla_leke')} | {d} |")
+          print(f"\nana: {r.get('ana', {}).get('kapi')} {r.get('ana', {}).get('yazilan')}")
+          EOF
+      - name: Temas + acik zemin olcumu
+        run: |
+          set -euo pipefail
+          python3 scripts/burc12/temas.py --cikti "$RUNNER_TEMP/out" --hedef "$RUNNER_TEMP/out/temas"
+      - name: Kusur olcumu (temiz + gercekci kusurlar, 12 burc; yalniz sayi)
+        run: |
+          set -euo pipefail
+          python3 scripts/burc12/olcum/olc_gercek.py --p7200 "$RUNNER_TEMP/p7200" --p2000 "$RUNNER_TEMP/p2000" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Sifrele (tasarim dosyasi acik artifact'e girmez)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/paket"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/icerik.tgz" out
+          openssl rand -out "$RUNNER_TEMP/k.bin" 32
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$RUNNER_TEMP/icerik.tgz" -out "$RUNNER_TEMP/paket/icerik.tgz.enc" -pass "file:$RUNNER_TEMP/k.bin"
+          openssl pkeyutl -encrypt -pubin -inkey scripts/burc12/pr_deneme_acik.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 \
+            -in "$RUNNER_TEMP/k.bin" -out "$RUNNER_TEMP/paket/k.bin.enc"
+          shred -u "$RUNNER_TEMP/k.bin" "$RUNNER_TEMP/icerik.tgz"
+          (cd "$RUNNER_TEMP/paket" && sha256sum * | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: burc12-pr-deneme-sifreli
+          path: ${{ runner.temp }}/paket/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Sonuc
+        run: |
+          echo "kaynak_kes cikis: $KES_RC"
+          [ "$KES_RC" = "0" ] || { echo "DUR: en az bir kapi DUR (ozet tablo)" >&2; exit 1; }
