@@ -304,3 +304,17 @@ jobs:
           path: parca
       - name: Kapsam (tum mutasyonlar tam bir kez kostu mu)
         run: python3 scripts/ops/ci_parca.py parca format_adlari
+  camstd-mutasyon-kt:
+    # #123 2. tur (Merkez 11 Ara): yeni aciklama kapisi mutasyonlari CI'da (laptop yuku). Her mutasyon YAKALANDI olmali; KACTI / DESEN -> FAIL.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kurulum (v2-test ile ayni surumler)
+        run: pip install -q requests==2.34.2 numpy==2.1.3 pillow==11.0.0 pyyaml==6.0.2
+      - name: Mutasyonlar KT21, KT22
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/mutasyon_camstd_yaz.py "KT21,KT22" | tee _m.log
+          ! grep -qE "^(KACTI|DESEN|TABAN FAIL)" _m.log
+          [ "$(tail -1 _m.log)" = "2/2" ]
