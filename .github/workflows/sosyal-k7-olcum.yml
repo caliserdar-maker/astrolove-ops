@@ -1,8 +1,8 @@
 name: sosyal-k7-olcum
 
-# K7 kapak kimligi esik/pay OLCUMU (Merkez 10 Ara: esik kodun kendi yontemiyle 78 GERCEK sette olculur). SALT OKUMA (Drive'dan
-# indirme); platform / Etsy yok, sir loga yazilmaz. Girdi: config/sosyal_video_kaynak.json klasor (78 video) + kapak_klasor (78 kapak).
-# Cikti: artifact k7-olcum (K7_OLCUM.json + K7_OLCUM.csv) ve Drive ASTROLOVE/SOSYAL/OLCUM/. JSON depoya PR ile girer
+# K7 kapak kimligi esik/pay OLCUMU (Merkez 10 Ara: esik kodun kendi yontemiyle 78 GERCEK sette olculur). Drive'dan OKUR, sonucu
+# Drive'da koşu numarali yeni klasore YAZAR (eski sonucla karismaz); platform / Etsy yok, sir loga yazilmaz. Girdi: config/sosyal_video_kaynak.json klasor (78 video) + kapak_klasor (78 kapak).
+# Cikti: artifact k7-olcum (K7_OLCUM.json + K7_OLCUM.csv + LOG) ve Drive ASTROLOVE/SOSYAL/OLCUM/K7_<run_id>/. JSON depoya PR ile girer
 # (data/sosyal/olcum/K7_OLCUM.json); girmeden K7 kapali kalir (onayla video satirlarini onaylamaz).
 
 permissions:
@@ -52,7 +52,7 @@ jobs:
           echo "video $(ls _v | wc -l), kapak $(ls _k | wc -l)"
           RC=0
           python3 scripts/sosyal/yayin/k7_olc.py --kapak-dizin _k --video-dizin _v --json out/K7_OLCUM.json --tablo out/K7_OLCUM.csv | tee out/LOG.txt || RC=$?
-          rclone copy out "gdrive:ASTROLOVE/SOSYAL/OLCUM" -q
+          rclone copy out "gdrive:ASTROLOVE/SOSYAL/OLCUM/K7_${GITHUB_RUN_ID}" -q
           exit "$RC"
       - uses: actions/upload-artifact@v4
         if: always()

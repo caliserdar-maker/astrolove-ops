@@ -16,6 +16,8 @@ on:
       - "data/sosyal/pinterest/SIRA_78.csv"
       - "scripts/etsy/etsy_common.py"
       - ".github/workflows/sosyal-link-kontrol.yml"
+      - ".github/workflows/sosyal-k7-olcum.yml"
+      - "data/sosyal/olcum/**"
       - ".github/workflows/sosyal-yayin*.yml"
       - ".github/workflows/sosyal-izin.yml"
       - ".github/workflows/sosyal-token-yenile.yml"

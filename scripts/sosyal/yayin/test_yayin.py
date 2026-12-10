@@ -975,6 +975,12 @@ def senaryo_icerik_kapilari():
         kontrol("K FAIL: yt_kategori yoksa YouTube yuklemesi baslamaz", False)
     except ortak.Hata as e:
         kontrol("K FAIL: yt_kategori yoksa YouTube yuklemesi baslamaz", "yt_kategori" in str(e))
+    otr_y = Oturum([])
+    try:
+        _yt.yayinla(ortak.Http(otr_y), {"refresh_token": TOK["youtube"], "kanal_id": "UCabc"}, yt, [{"yerel": TMP / "x.mp4", "rol": "medya", "tip": "video"}])
+    except ortak.Hata:
+        pass
+    kontrol("K FAIL: yt_kategori yoksa token / yukleme istegi hic gitmez", otr_y.cagri == [])
     icerik_kapilari(True)
     kontrol("K PASS: yt_kategori 26 ile YouTube satiri gecerli", icerik.dogrula(yt) == [])
     kontrol("K FAIL: karusel satirinda kapak", any(x.startswith("K2 karusel satirinda kapak") for x in icerik.dogrula({**kar, "kapak": vid["kapak"]})))
@@ -1045,15 +1051,18 @@ def senaryo_kare_kapisi():
     beyaz = TMP / "beyaz.jpg"
     _ff("-f", "lavfi", "-i", "color=c=white:s=1080x1920", "-frames:v", "1", str(beyaz))
     st = {"CANCER_LEO": k1, "ARIES_LEO": k2}
-    O = olcum_sozluk(st, esik=4.0, pay=0.5)
+    O = olcum_sozluk(st, esik=4.0, pay=0.5, video=iyi)
     kontrol("K7 PASS: kendi cifti en yakin, < esik, ayrim >= pay", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=O, adet=2) == "")
     kontrol("K7 FAIL: olcum dosyasi yok -> kapali (esik elle yazilmaz)", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum={}, adet=2).startswith("K7 esik olculmedi"))
-    kontrol("K7 FAIL: depodaki ayarda olcum dosyasi henuz yok (78 gercek set olculmedi) -> kapali",
-            icerik.olcum_oku() is None and icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, adet=2).startswith("K7 esik olculmedi"))
+    if icerik.olcum_oku() is None:
+        kontrol("K7 FAIL: depodaki ayarda olcum dosyasi henuz yok (78 gercek set olculmedi) -> kapali",
+                icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, adet=2).startswith("K7 esik olculmedi"))
+    else:   # olcum depoya girdiyse: ic tutarlilik (k7_olc formulu, 78, sonlu sayilar, video + kapak sha)
+        kontrol("K7 depodaki olcum kaydi tutarli", icerik.olcum_hatasi(icerik.olcum_oku(), 78) == "")
     kontrol("K7 FAIL: yanlis cift videosu -> 'en cok CANCER_LEO kapagina benziyor'",
             icerik.kimlik_kapisi(iyi, "ARIES_LEO", st, olcum=O, adet=2).startswith("K7 video ilk karesi en cok CANCER_LEO"))
     for ad, cift, set_, olc in (("baska ciftin kapagi daha yakin (yanlis cift videosu)", "ARIES_LEO", st, O),
-                                ("set eksik", "CANCER_LEO", {"CANCER_LEO": k1}, olcum_sozluk({"CANCER_LEO": k1}, 4.0, 0.5)),
+                                ("set eksik", "CANCER_LEO", {"CANCER_LEO": k1}, olcum_sozluk({"CANCER_LEO": k1}, 4.0, 0.5, iyi)),
                                 ("kendi kapagi sette yok", "LEO_LEO", st, O),
                                 ("kapak seti olculen setten farkli (sha256)", "CANCER_LEO", {"CANCER_LEO": k1, "ARIES_LEO": beyaz}, O)):
         kontrol(f"K7 FAIL: {ad}", icerik.kimlik_kapisi(iyi, cift, set_, olcum=olc, adet=2).startswith("K7"))
@@ -1062,7 +1071,7 @@ def senaryo_kare_kapisi():
     ikiz.write_bytes(k1.read_bytes())
     s2 = {"ARIES_LEO": ikiz, "CANCER_LEO": k1}
     for c in ("ARIES_LEO", "CANCER_LEO"):
-        kontrol(f"K7 FAIL: esit benzerlik ({c}) -> ayrim payi yetersiz", icerik.kimlik_kapisi(iyi, c, s2, olcum=olcum_sozluk(s2, 4.0, 0.5), adet=2)
+        kontrol(f"K7 FAIL: esit benzerlik ({c}) -> ayrim payi yetersiz", icerik.kimlik_kapisi(iyi, c, s2, olcum=olcum_sozluk(s2, 4.0, 0.5, iyi), adet=2)
                 .startswith(("K7 ayrim payi", "K7 video ilk karesi")))
     # sinir: kendi fark 4-6 arasi (esik 4) -> FAIL
     sinir = TMP / "kapak1_sinir.jpg"   # kutu boyu ffmpeg surumune gore secilir: kendi fark 4-6 arasina dussun
@@ -1073,9 +1082,29 @@ def senaryo_kare_kapisi():
         if 4.2 < f3 < 5.8:
             break
     kontrol(f"K7 FAIL sinir: kendi fark {f3:.2f} (4-6 arasi) >= esik 4", 4 < f3 < 6
-            and icerik.kimlik_kapisi(iyi, "CANCER_LEO", s3, olcum=olcum_sozluk(s3, 4.0, 0.5), adet=2).startswith("K7 kendi CANCER_LEO farki"))
-    kontrol("K7 sinir PASS: ayni kapak esik 6 ile gecer (yalniz esik farki)",
-            icerik.kimlik_kapisi(iyi, "CANCER_LEO", s3, olcum=olcum_sozluk(s3, 6.0, 0.5), adet=2) == "")
+            and icerik.kimlik_kapisi(iyi, "CANCER_LEO", s3, olcum=olcum_sozluk(s3, 4.0, 0.5, iyi), adet=2).startswith("K7 kendi CANCER_LEO farki"))
+    kontrol("K7 FAIL gevsetme: olculen esik 6 olsa da tavan 4.0 (Serdar onayi olmadan gevsek esik yok)",
+            icerik.kimlik_kapisi(iyi, "CANCER_LEO", s3, olcum=olcum_sozluk(s3, 6.0, 0.5, iyi), adet=2).startswith("K7 kendi CANCER_LEO farki"))
+    ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "kapak_esik_ust_test": 1, "kapak_kimlik_esik_ust": 6.0}))
+    kontrol("K7 sinir PASS: tavan 6 olan ayarda ayni kapak esik 6 ile gecer (yalniz esik farki)",
+            icerik.kimlik_kapisi(iyi, "CANCER_LEO", s3, olcum=olcum_sozluk(s3, 6.0, 0.5, iyi), adet=2) == "")
+    icerik_kapilari(True)
+    # pay: 0 < (en yakin baska - kendi) < pay -> FAIL; pay kucukse PASS
+    yk = TMP / "kapak1_pay.jpg"
+    _ff("-i", str(k1), "-vf", "drawbox=x=100:y=1300:w=880:h=40:color=0xd4af37:t=fill", "-q:v", "2", str(yk))
+    s4 = {"CANCER_LEO": k1, "ARIES_LEO": yk}
+    f4 = icerik.fark_tablosu(iyi, s4)
+    ayr = f4["ARIES_LEO"] - f4["CANCER_LEO"]
+    kontrol(f"K7 FAIL pay: ayrim {ayr:.2f} (> 0) < pay {ayr + 0.5:.2f}", 0 < ayr and f4["CANCER_LEO"] < 3.0
+            and icerik.kimlik_kapisi(iyi, "CANCER_LEO", s4, olcum=olcum_sozluk(s4, 3.0 + ayr + 0.5, ayr + 0.5, iyi), adet=2).startswith("K7 ayrim payi"))
+    kontrol("K7 PASS pay: ayrim >= pay", icerik.kimlik_kapisi(iyi, "CANCER_LEO", s4, olcum=olcum_sozluk(s4, 3.0 + ayr / 2, ayr / 2, iyi), adet=2) == "")
+    for ad, bozuk in (("NaN esik/pay", {**O, "esik": float("nan"), "pay": float("nan")}), ("elle esik 99 (formulle tutarsiz)", {**O, "esik": 99}),
+                      ("adet 78 degil", {**O, "adet": 3}), ("video sha listesi yok", {k_: v for k_, v in O.items() if k_ != "video_sha256"}),
+                      ("min_komsu <= max_kendi", {**O, "min_komsu": 3.0, "max_kendi": 3.5}),
+                      ("sha listesinde fazladan cift", {**O, "kapak_sha256": {**O["kapak_sha256"], "LEO_LEO": "0" * 64}})):
+        kontrol(f"K7 FAIL olcum kaydi: {ad}", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=bozuk, adet=2).startswith("K7"))
+    kontrol("K7 FAIL: video olcumden sonra yeniden uretilmis (sha farkli)", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=olcum_sozluk(st, 4.0, 0.5, k1), adet=2)
+            .startswith("K7 CANCER_LEO videosu olculen videodan farkli"))
     O2 = {**O, "ffmpeg": "ffmpeg version 0.0-baska"}
     kontrol("K7 FAIL: olcum baska ffmpeg surumuyle yapilmis -> yeniden olcum", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=O2, adet=2).startswith("K7 ffmpeg surumu"))
     kontrol("K7 depodaki ayar: adet 78, olcum yolu data/sosyal/olcum/K7_OLCUM.json, elle esik yok",
@@ -1094,6 +1123,8 @@ def senaryo_kare_kapisi():
         rc = k7_olc.main(["--kapak-dizin", str(kd), "--video-dizin", str(vd), "--json", str(js), "--tablo", str(tb), "--adet", "3"])
     J = json.loads(js.read_text()) if js.exists() else {}
     kontrol("k7_olc: olcum JSON (esik = max kendi + yari aralik, pay = yari aralik, ffmpeg surumu) + tablo", rc == 0
+            and abs(J.get("pay", 0) - (J.get("min_komsu", 0) - J.get("max_kendi", 0)) / 2) < 0.002 and len(J.get("video_sha256", {})) == 3
+            and icerik.olcum_hatasi(J, 3) == ""
             and J.get("ffmpeg") == icerik.ffmpeg_surum() and J["ffmpeg"].startswith("ffmpeg version") and J.get("max_kendi", 9) < J.get("esik", 0) < J.get("min_komsu", 0)
             and abs(J["esik"] - J["max_kendi"] - J["pay"]) < 0.01 and len(J["kapak_sha256"]) == 3 and len(list(csv.DictReader(open(tb)))) == 3)
     kset = {"CANCER_LEO": kd / "cancer-and-leo-kapak.jpg", "ARIES_LEO": kd / "aries-and-leo-kapak.jpg", "LEO_LEO": kd / "leo-and-leo-kapak.jpg"}
@@ -1102,7 +1133,7 @@ def senaryo_kare_kapisi():
                 (("cancer-and-leo", "CANCER_LEO"), ("aries-and-leo", "ARIES_LEO"), ("leo-and-leo", "LEO_LEO")))
             and icerik.kimlik_kapisi(vd / "cancer-and-leo-pin-video.mp4", "ARIES_LEO", kset, olcum=J, adet=3).startswith("K7"))
     (kd / "leo-and-leo-kapak.jpg").write_bytes(k1.read_bytes())   # iki cift ayni kapak: ayrilamaz
-    js.unlink()
+    js.unlink(missing_ok=True)
     with contextlib.redirect_stdout(io.StringIO()) as o:
         rc = k7_olc.main(["--kapak-dizin", str(kd), "--video-dizin", str(vd), "--json", str(js), "--tablo", str(tb), "--adet", "3"])
     kontrol("FAIL k7_olc: ayrilamayan set -> DUR (1), JSON yazilmaz", rc == 1 and not js.exists() and "ayrilamiyor" in o.getvalue())
@@ -1113,10 +1144,13 @@ def senaryo_kare_kapisi():
     return k1, k2, iyi
 
 
-def olcum_sozluk(kapaklar, esik, pay):
-    """Test icin olcum kaydi (k7_olc.py ciktisi bicimi; esik/pay test degeri)."""
+def olcum_sozluk(kapaklar, esik, pay, video=None):
+    """Test icin olcum kaydi (k7_olc.py ciktisi bicimi ve formulu: max_kendi = esik - pay, min_komsu = max_kendi + 2 pay).
+    video: tum ciftlerin video sha256'i bu dosyanin (testte tek video)."""
     import icerik
-    return {"esik": esik, "pay": pay, "ffmpeg": icerik.ffmpeg_surum(), "kapak_sha256": {c: hashlib.sha256(Path(y).read_bytes()).hexdigest() for c, y in kapaklar.items()}}
+    vs = hashlib.sha256(Path(video).read_bytes()).hexdigest() if video else "0" * 64
+    return {"esik": esik, "pay": pay, "max_kendi": round(esik - pay, 6), "min_komsu": round(esik + pay, 6), "adet": len(kapaklar),
+            "ffmpeg": icerik.ffmpeg_surum(), "video_sha256": {c: vs for c in kapaklar}, "kapak_sha256": {c: hashlib.sha256(Path(y).read_bytes()).hexdigest() for c, y in kapaklar.items()}}
 
 
 def senaryo_yayin78():
@@ -1235,7 +1269,9 @@ def senaryo_onayla78():
     mk, plan = TMP / "media78", TMP / "plan78.json"
     os.environ["MEDIA_AGAC_BAYT"] = "687000000"
     OLC = TMP / "K7_OLCUM_test.json"   # testte set 2 cift (CANCER_LEO, ARIES_LEO); olcum kaydi test degeri
-    OLC.write_text(json.dumps({"esik": 4.0, "pay": 0.5, "ffmpeg": icerik.ffmpeg_surum(), "kapak_sha256": {"CANCER_LEO": hashlib.sha256(k1.read_bytes()).hexdigest(),
+    OLC.write_text(json.dumps({"esik": 4.0, "pay": 0.5, "max_kendi": 3.5, "min_komsu": 4.5, "adet": 2,
+                               "video_sha256": {c: hashlib.sha256(iyi.read_bytes()).hexdigest() for c in ("CANCER_LEO", "ARIES_LEO")},
+                               "ffmpeg": icerik.ffmpeg_surum(), "kapak_sha256": {"CANCER_LEO": hashlib.sha256(k1.read_bytes()).hexdigest(),
                                                                        "ARIES_LEO": hashlib.sha256(k2.read_bytes()).hexdigest()}}))
     ICT = {**GERCEK_ICERIK, "kapak_kimlik_adet": 2, "kapak_kimlik_olcum": str(OLC)}
     ICAYAR.write_text(json.dumps(ICT))
@@ -1260,7 +1296,7 @@ def senaryo_onayla78():
     ICAYAR.write_text(json.dumps({**ICT, "kapak_kimlik_adet": 78}))
     rc2, out2 = kos(Oturum([satir78(97, "instagram", "reel", onay=False)]), "onayla", "--satirlar", "97", "--onay", "SERDAR_20261210",
                     "--medya-kok", str(TMP / "m97"), "--asama", "hazirla", "--plan", str(TMP / "p97.json"), "--kuru")
-    kontrol("FAIL K7 onayla: kapak seti eksik (2/78) -> ONAYLANMADI", rc == 0 and rc2 == 1 and "K7 kapak seti eksik (2/78" in out2)
+    kontrol("FAIL K7 onayla: set/olcum 78 degil (2/78) -> ONAYLANMADI", rc == 0 and rc2 == 1 and "K7" in out2 and ("2/78" in out2 or "!= 78" in out2))
     ICAYAR.write_text(json.dumps(ICT))
     # Pages butcesi
     os.environ["MEDIA_AGAC_BAYT"] = str(949_990_000)   # yayin/ disi agac sinira 10 KB kala: video kopyasi siniri asar
