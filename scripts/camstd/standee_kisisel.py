@@ -283,15 +283,32 @@ def kalite_olc(rgb, A, Lsem, de00):
     ic = a > 0.9; cm = ic.astype(np.float32)
     bl = cv2.GaussianBlur(Lb * cm, (0, 0), 1.0) / np.maximum(cv2.GaussianBlur(cm, (0, 0), 1.0), 1e-3)
     art = (Lb - bl)[ic]; q3 = float(art.std()) if ic.sum() >= Q3_MIN_PX else None   # kucuk ogede tek basina guvenilmez: havuzda olculur
-    R = np.round(rgb[y0:y1, x0:x1] * 255).astype(np.int16); q4 = 0.0
+    R = np.round(rgb[y0:y1, x0:x1] * 255).astype(np.int16)
+    q4, q4e = q4_blok(R, a)
+    return dict(Q1_dE=round(q1, 3), Q2_kenar=round(q2, 4), Q3_doku=None if q3 is None else round(q3, 3), Q4_blok=round(float(q4), 4),
+                Q4_blok_eski=round(float(q4e), 4), ic_px=int(ic.sum())), art
+
+
+Q4_SUTUN_MIN = 2        # Q4: faz ortalamasina giren sutunda (dikeyde satirda) en az bu kadar oge ici komsu cift
+
+
+def q4_blok(R, a):
+    """Piksel tekrari (2x / 3x en yakin komsu buyutme): esit komsu oraninin faz (konum mod f) farki, yatay ve dikey, f = 2, 3.
+    Oran her sutun (dikey eksende her satir) icin ayri hesaplanir, fazin degeri o fazdaki sutun oranlarinin ortalamasi
+    (#115 kok neden 10 Ara: piksel havuzunda dar dikey sap, ornegin 'T', butun satirlarini tek sutun fazina yigiyordu; sap
+    piksel izgarasina oturunca 0.59, 1/6 px kayinca 0.33). Gercek tekrar her sutunda ayni fazda gorulur, etkisi degismez.
+    Donus: (yeni, eski havuz degeri)"""
+    q4 = q4e = 0.0
     for eks in (1, 0):
         if eks: eq = np.all(R[:, 1:] == R[:, :-1], 2); m = (a[:, :-1] > 0.5) & (a[:, 1:] > 0.5)
-        else: eq = np.all(R[1:] == R[:-1], 2); m = (a[:-1] > 0.5) & (a[1:] > 0.5)
+        else: eq = np.all(R[1:] == R[:-1], 2).T; m = ((a[:-1] > 0.5) & (a[1:] > 0.5)).T
+        e, n = (eq & m).sum(0), m.sum(0); ok = n >= Q4_SUTUN_MIN; poz = np.arange(len(n))
         for f in (2, 3):
-            r = [(eq & m)[:, p::f].sum() / max(m[:, p::f].sum(), 1) if eks else (eq & m)[p::f].sum() / max(m[p::f].sum(), 1) for p in range(f)]
+            r = [float((e[ok & (poz % f == p)] / n[ok & (poz % f == p)]).mean()) if (ok & (poz % f == p)).any() else 0.0 for p in range(f)]
             q4 = max(q4, max(r) - min(r))
-    return dict(Q1_dE=round(q1, 3), Q2_kenar=round(q2, 4), Q3_doku=None if q3 is None else round(q3, 3), Q4_blok=round(float(q4), 4),
-                ic_px=int(ic.sum())), art
+            rh = [e[p::f].sum() / max(n[p::f].sum(), 1) for p in range(f)]
+            q4e = max(q4e, max(rh) - min(rh))
+    return q4, q4e
 
 
 def kalite_kapisi(olc):

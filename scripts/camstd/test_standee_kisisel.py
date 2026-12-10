@@ -107,6 +107,29 @@ for q_, v_ in (('Q1_dE', 3.01), ('Q2_kenar', 0.0351), ('Q3_doku', 1.99), ('Q4_bl
     k(f'FAIL {q_}={v_} esik otesi', not K.kalite_kapisi(dict(iyi_q, **{q_: v_}))[q_.split('_')[0]])
 k('PASS Q3 kucuk ogede olculmez (None), havuzda olculur', K.kalite_kapisi(dict(iyi_q, Q3_doku=None))['Q3'])
 k('PASS esikler olcumle ayni (OLCUM_Q)', K.Q_ESIK == dict(Q1_dE=3.0, Q2_kenar=0.035, Q3_doku=2.0, Q4_blok=0.5))
+
+# ---- Q4 tanimi (#115 'T' kok nedeni): dar dikey sap tek sutun fazina yigilir; sutun basi oran bunu sulandirir, gercek tekrar dusmez
+_rq = np.random.default_rng(3)
+for _sh in range(3):                                   # sap 3 farkli sutun fazinda: sonuc fazdan bagimsiz
+    _R = _rq.integers(0, 255, (80, 48, 3)).astype(np.int16)
+    _a = np.zeros((80, 48)); _a[4:7, 4:44] = 1; _a[7:76, 18 + _sh:20 + _sh] = 1
+    _R[7:76, 18 + _sh:20 + _sh] = _R[7:76, 18 + _sh:19 + _sh]   # 2 px sap, satir icinde esit (izgaraya oturmus duz cizgi)
+    _q, _qe = K.q4_blok(_R, _a)
+    k(f'PASS Q4 dar sap (T) faz {_sh}: yeni < esik, eski havuz > esik (kok neden)', _q < 0.5 < _qe, (_q, _qe))
+for _f in (2, 3):                                      # gercek piksel tekrari: yeni tanim da dusurmeli
+    _s = _rq.integers(0, 255, (96 // _f, 96 // _f, 3)).astype(np.int16)
+    _q, _qe = K.q4_blok(np.repeat(np.repeat(_s, _f, 0), _f, 1), np.ones((96, 96)))
+    k(f'FAIL Q4 {_f}x en yakin komsu buyutme: yeni ve eski >= 0.9', _q >= 0.9 and _qe >= 0.9, (_q, _qe))
+for _eks, _ad in ((1, 'yatay'), (0, 'dikey')):        # tek eksende 2x tekrar: o eksen tek basina yakalamali
+    _s = _rq.integers(0, 255, (96, 48, 3) if _eks == 1 else (48, 96, 3)).astype(np.int16)   # eks 1: sutun tekrari (yatay komsu)
+    _q, _ = K.q4_blok(np.repeat(_s, 2, _eks), np.ones((96, 96)))
+    k(f'FAIL Q4 yalniz {_ad} 2x tekrar', _q >= 0.9, _q)
+_s = _rq.integers(0, 255, (48, 48, 3)).astype(np.int16)
+_ab = np.ones((96, 96)); _ab[:, 40:42] = 0             # oge icinde bosluk: sutun dislanir, tekrar yine yakalanir
+_q, _ = K.q4_blok(np.repeat(np.repeat(_s, 2, 0), 2, 1), _ab)
+k('FAIL Q4 2x tekrar, oge bosluklu', _q >= 0.9, _q)
+_q, _qe = K.q4_blok(_rq.integers(0, 255, (96, 96, 3)).astype(np.int16), np.ones((96, 96)))
+k('PASS Q4 tekrarsiz gurultu ~0', _q < 0.05 and _qe < 0.05, (_q, _qe))
 b_ = os.path.join(T, 'duz.png'); K.bozuk_kaydet(YOL_IYI, b_, AL, 'duz'); kb_, qb_ = K.dosya_kalitesi(b_, M, KAT, I1, I2, TAG, de00, AL=AL)
 k('FAIL duz renk: oge Q3 ve havuz Q3 ayri ayri dusmeli', not kb_['Q3_isim1'] and not kb_['Q3_isim2'] and not kb_['Q3_mesaj'] and not kb_['Q3_havuz'],
   json.dumps({x: qb_[x].get('Q3_doku') for x in qb_}))

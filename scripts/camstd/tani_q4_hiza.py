@@ -55,8 +55,9 @@ def main():
             finally:
                 K.yerlesim = gercek
             s = dict(eksen=eksen, kayma_motor=d, kayma_px=round(d / 6, 3), Q4={o: q[o]['Q4_blok'] for o in ('isim1', 'isim2', 'mesaj')},
+                     Q4_eski={o: q[o].get('Q4_blok_eski') for o in ('isim1', 'isim2', 'mesaj')},
                      Q4_PASS=all(v for kk, v in kap.items() if kk.startswith('Q4')), ayrinti=ay)
-            sat.append(s); print('SATIR', json.dumps(dict(eksen=eksen, kayma_px=s['kayma_px'], Q4=s['Q4'])), flush=True)
+            sat.append(s); print('SATIR', json.dumps(dict(eksen=eksen, kayma_px=s['kayma_px'], Q4=s['Q4'], Q4_eski=s['Q4_eski'])), flush=True)
     json.dump(dict(isim=[i1, i2], ortam=dict(python=platform.python_version(), raqm=features.version('raqm')), satirlar=sat),
               open(os.path.join(a.out, 'TANI_Q4.json'), 'w'), indent=1)
     print('TANI_Q4 ' + json.dumps([(s['eksen'], s['kayma_px'], s['Q4']['isim1'], s['Q4']['isim2']) for s in sat]), flush=True)

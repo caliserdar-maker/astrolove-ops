@@ -42,7 +42,8 @@ def main():
         y = os.path.join(T, '_o.png'); im.save(y, dpi=(K.DPI, K.DPI))
         kap, q = K.dosya_kalitesi(y, M, KAT, r['isim1'], r['isim2'], r['mesaj'], Yz.de00)
         q4 = {o: v.get('Q4_blok') for o, v in q.items() if isinstance(v, dict) and 'Q4_blok' in v}
-        sat.append(dict(isim=[i1, i2], q4=q4, q4_max=max((v for v in q4.values() if v is not None), default=None),
+        q4e = [v.get('Q4_blok_eski') for v in q.values() if isinstance(v, dict) and v.get('Q4_blok_eski') is not None]
+        sat.append(dict(isim=[i1, i2], q4=q4, q4_max=max((v for v in q4.values() if v is not None), default=None), q4_eski_max=max(q4e, default=None),
                         dusen=sorted(kk for kk, v in kap.items() if not v)))
         g = time.time() - t0
         print(f'ETA [{n}/{len(P)}] gecen {g:.0f} sn | kalan ~{g / n * (len(P) - n):.0f} sn | %{100 * n // len(P)}', flush=True)
@@ -51,7 +52,7 @@ def main():
     en = max(olc, key=lambda x: x['q4_max']) if olc else None
     dusen = [x for x in sat if x.get('dusen')]
     oz = dict(parca=a.parca, cift=len(P), esik=E, olculen=len(olc), kapi_oncesi_red=len(sat) - len(olc), q4_en_buyuk=en and en['q4_max'], en_buyuk_isim=en and en['isim'],
-              pay=en and round(E - en['q4_max'], 4), q4_ust5=sorted(((x['q4_max'], x['isim']) for x in olc), reverse=True)[:5],
+              pay=en and round(E - en['q4_max'], 4), q4_eski_en_buyuk=max((x['q4_eski_max'] for x in olc if x.get('q4_eski_max') is not None), default=None), q4_ust5=sorted(((x['q4_max'], x['isim']) for x in olc), reverse=True)[:5],
               kapi_fail=[(x['isim'], x['dusen']) for x in dusen],
               ortam=dict(python=platform.python_version(), raqm=features.version('raqm'), freetype=features.version('freetype2')))
     json.dump(dict(ozet=oz, satirlar=sat), open(os.path.join(a.out, 'OLCUM_KISA_ISIM.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
