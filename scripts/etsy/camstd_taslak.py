@@ -16,7 +16,8 @@ Modlar:
   --yaz pilot|parti5|parti20|hepsi
                      ETSY'YE YAZAR. Ortamda CAMSTD_YAZ_ONAY=<mod> yoksa HICBIR istek gitmeden durur. pilot = CAM-CANCER_LIBRA +
                      STD-CANCER_LIBRA; parti5/parti20/hepsi iki pilot tamamlanmadan ve pilot onayi CAMSTD_ONAYLI_TAMAM=
-                     "CAM-CANCER_LIBRA,STD-CANCER_LIBRA" (Merkez pilotu gordu) olmadan calismaz; partiler ARASI onay yok, her
+                     "CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>" (DURUM'daki pilot listing_id'leri; Merkez pilotu gordu)
+                     olmadan calismaz; parti oncesi iki pilot Etsy'de okunur (draft + baslik + kategori, yoksa DUR); partiler ARASI onay yok, her
                      parti ilk kapi FAIL'inde kendiliginden DUR. DURUM'da kaydi olmayan ayni baslikli taslak: DUR. Gorsel
                      atlama ve geri okuma DURUM gorsel kaydina (sha + listing_image_id) ve boyuta bakar. Sira: CAM-CANCER_LIBRA, STD-CANCER_LIBRA, sonra cift
                      alfabetik CAM-x, STD-x. Ilan basina: olustur (tek POST) -> envanter (SKU/fiyat/stok/hazirlik) -> gorseller sirali
@@ -78,7 +79,8 @@ PILOT = PILOTLAR[0]
 MODLAR = {"pilot": 2, "parti5": 5, "parti20": 20, "hepsi": None}
 ONAY = "CAMSTD_YAZ_ONAY"
 PARTI_ONAY = "CAMSTD_ONAYLI_TAMAM"           # Merkez 10 Ara: YALNIZ pilot onayi (Merkez iki pilotu gorup onaylar); partiler ARASI onay yok
-PILOT_ONAY_DEGER = ",".join(PILOTLAR)        # parti modlari CAMSTD_ONAYLI_TAMAM=<bu deger> ister; parti basina degismez
+# Pilot onayi pilot ilanlarin listing_id'lerine bagli (Merkez 10 Ara): CAMSTD_ONAYLI_TAMAM = "CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>"
+# (pilot_onay_deger(DURUM)); parti basina degismez. Pilot yeniden olusursa (yeni lid) eski onay gecmez.
 ISTEK_PAY = 10                               # geri okuma: gorsel/video hazir olana dek en cok 5 ek tur x 2 GET (yaz_ilan geri okuma)
 HAZIRLIK_BIRIM = "days"                      # hazirlik tanimi birimi (createShopReadinessStateDefinition processing_time_unit)
 ORTAK_GORSEL = {}                            # {dosya adi: sha256}: cift adi tasimayan ortak kart. Merkez 10 Ara: yalniz 78 ciftin HEPSINDE sha
@@ -483,25 +485,35 @@ def profil_hedef(sp):
                    para(d.get("secondary_cost"))) for d in sp.get("shipping_profile_destinations") or [])
 
 
-def baslik_haritasi(api, shop):
-    """draft + inactive + active ilan basliklari -> {baslik: [(listing_id, state)]} (html varliklari cozulur). Kesik okuma -> DUR."""
+def durum_ilanlari(api, shop, st):
+    """Bir state'teki TUM ilanlar (100'luk sayfalar, count'a kadar). Kesik okuma / count yok / 3000 ustu -> DUR. -> (liste, sayfa)."""
+    off, L, say, sayfa = 0, [], None, 0
+    while True:
+        r_ = api.get(f"/shops/{shop}/listings", params={"state": st, "limit": 100, "offset": off}) or {}
+        sayfa += 1
+        say = r_.get("count", say)
+        sonuc = r_.get("results") or []
+        L += sonuc
+        off += 100
+        if not sonuc or say is None or off >= say:
+            break
+        if off > 3000:
+            raise SystemExit(f"DUR: {st} ilan sayisi 3000 ustu (okuma siniri)")
+    if say is None or len(L) != say:
+        raise SystemExit(f"DUR: {st} ilan basliklari kesik okundu {len(L)} / {say}")
+    return L, sayfa
+
+
+def baslik_haritasi(api, shop, sayilar=None):
+    """draft + inactive + active ilan basliklari -> {baslik: [(listing_id, state)]} (html varliklari cozulur). Kesik okuma -> DUR.
+    sayilar (dict) verilirse state basina ilan sayisi yazilir (ayni baslik taramasinin sayfa plani icin)."""
     H = {}
     for st in ("draft", "inactive", "active"):
-        off, n, say = 0, 0, None
-        while True:
-            r_ = api.get(f"/shops/{shop}/listings", params={"state": st, "limit": 100, "offset": off}) or {}
-            say = r_.get("count", say)
-            sonuc = r_.get("results") or []
-            for x in sonuc:
-                H.setdefault(html.unescape(x.get("title") or ""), []).append((x.get("listing_id"), x.get("state") or st))
-            n += len(sonuc)
-            off += 100
-            if not sonuc or say is None or off >= say:
-                break
-            if off > 3000:
-                raise SystemExit(f"DUR: {st} ilan sayisi 3000 ustu (okuma siniri)")
-        if say is not None and n != say:
-            raise SystemExit(f"DUR: {st} ilan basliklari kesik okundu {n} / {say}")
+        L, _ = durum_ilanlari(api, shop, st)
+        for x in L:
+            H.setdefault(html.unescape(x.get("title") or ""), []).append((x.get("listing_id"), x.get("state") or st))
+        if sayilar is not None:
+            sayilar[st] = len(L)
     return H
 
 
@@ -547,7 +559,8 @@ def magaza_oku(api, shop, K):
     iade = [x for x in M["iade"] if x.get("return_policy_id") == IADE_ID]
     if not (iade and iade[0].get("accepts_returns") is False and iade[0].get("accepts_exchanges") is False):
         M["kayit_hata"].append(f"iade politikasi {IADE_ID} yok ya da iade/degisim kabul ediyor")
-    M["basliklar"] = baslik_haritasi(api, shop)
+    M["sayilar"] = {}
+    M["basliklar"] = baslik_haritasi(api, shop, M["sayilar"])
     return M
 
 
@@ -666,9 +679,8 @@ def yaz_ilan(api, shop, out, ilan, M, K, G, gkok, D):
         H = M["basliklar"]
         if taze:
             H = M["basliklar"] = baslik_haritasi(api, shop)
-        else:
-            r_ = api.get(f"/shops/{shop}/listings", params={"state": "draft", "limit": 100, "offset": 0}) or {}
-            for x in r_.get("results") or []:
+        else:                                    # TUM taslaklar (100 siniri yok): sayfa sayisi kota planinda (taslak_sayfa_ek)
+            for x in durum_ilanlari(api, shop, "draft")[0]:
                 e = (x.get("listing_id"), x.get("state") or "draft")
                 if e not in H.setdefault(html.unescape(x.get("title") or ""), []):
                     H[html.unescape(x.get("title") or "")].append(e)
@@ -895,6 +907,44 @@ def secim(mod, ilanlar, D):
     return kal if n is None else kal[:n]
 
 
+def pilot_onay_deger(D):
+    """DURUM'daki iki pilotun listing_id'leriyle beklenen pilot onay degeri; pilot tamam degil / lid tamsayi degil -> None."""
+    tamam, I = set(D.get("tamam") or []), D.get("ilanlar") or {}
+    p = []
+    for sku in PILOTLAR:
+        lid = (I.get(sku) or {}).get("listing_id")
+        if sku not in tamam or type(lid) is not int or lid <= 0:
+            return None
+        p.append(f"{sku}:{lid}")
+    return ",".join(p)
+
+
+def pilot_kontrol(api, D, K, ilanlar):
+    """Parti oncesi: iki pilot ilan Etsy'de okunur; draft + baslik (girdi metni) + kategori (karar) ayni olmali, yoksa DUR (yazma yok).
+    Bu GET'ler kota kapisindan ONCE gelir (api.remaining onlardan sonra okunur). -> okunan GET sayisi."""
+    n, bas = 0, {x["sku"]: x["baslik"] for x in ilanlar}
+    for sku in PILOTLAR:
+        lid = ((D.get("ilanlar") or {}).get(sku) or {}).get("listing_id")
+        L = api.get(f"/listings/{lid}", ok404=True)
+        n += 1
+        u = "cam" if sku.startswith("CAM-") else "standee"
+        if not L:
+            raise SystemExit(f"DUR: pilot {sku} {lid} Etsy'de yok (silinmis?); parti baslamadi")
+        if L.get("state") != "draft":
+            raise SystemExit(f"DUR: pilot {sku} {lid} state {L.get('state')} (draft degil); parti baslamadi")
+        if html.unescape(L.get("title") or "") != bas.get(sku):
+            raise SystemExit(f"DUR: pilot {sku} {lid} basligi girdi metninden farkli; parti baslamadi")
+        if L.get("taxonomy_id") != (K.get(u) or {}).get("taxonomy_id"):
+            raise SystemExit(f"DUR: pilot {sku} {lid} kategori {L.get('taxonomy_id')} karar ile farkli; parti baslamadi")
+    return n
+
+
+def taslak_sayfa_ek(taslak, n_sec):
+    """Ayni baslik taramasi TUM taslaklari okur: ilan basina ek sayfa GET'i (ISTEK_SABIT 1 sayfa sayar). Ust sinir: mevcut taslak +
+    bu kosuda acilacak her ilan."""
+    return max(0, -(-(taslak + n_sec) // 100) - 1)
+
+
 def yaz_hazirla(girdi, out, mod):
     """--yaz ag oncesi (token yenilemeden ONCE): girdi yapisi, Merkez karari, gorsel listesi, DURUM, secim, parti onayi, her secili
     ilanin metin + gorsel kapisi, ilan basi istek plani (+ geri okuma payi). -> (ilanlar, K, G, D, sec, plan); hata -> SystemExit."""
@@ -911,8 +961,12 @@ def yaz_hazirla(girdi, out, mod):
     durum_f = out / "DURUM.json"
     D = json.load(open(durum_f)) if durum_f.exists() else {}
     sec = secim(mod, ilanlar, D)
-    if mod != "pilot" and sec and os.environ.get(PARTI_ONAY, "") != PILOT_ONAY_DEGER:   # yalniz pilot onayi; parti basina onay yok
-        raise SystemExit(f"DUR-ON: {mod} icin pilot onayi {PARTI_ONAY}={PILOT_ONAY_DEGER} yok (Merkez iki pilotu gorup onaylar); hicbir istek gonderilmedi")
+    if mod != "pilot" and sec:                      # yalniz pilot onayi (pilot listing_id'lerine bagli); parti basina onay yok
+        bek = pilot_onay_deger(D)
+        if bek is None:
+            raise SystemExit(f"DUR-ON: {mod}: DURUM'da pilot listing_id'leri yok / gecersiz; pilot onayi kurulamaz; hicbir istek gonderilmedi")
+        if os.environ.get(PARTI_ONAY, "") != bek:
+            raise SystemExit(f"DUR-ON: {mod} icin pilot onayi {PARTI_ONAY}={bek} yok (Merkez iki pilotu gorup onaylar); hicbir istek gonderilmedi")
     plan = []
     for il in sec:                                  # tum secim kapilardan gecmeden tek istek yok
         h = metin_kontrol(il)
@@ -942,9 +996,13 @@ def yaz_calistir(api, shop, girdi, out, mod, sure_dk=60, hazir=None):
     M = magaza_oku(api, shop, K)
     if M["kayit_hata"]:
         raise SystemExit(f"DUR: magaza kaydi {M['kayit_hata'][:5]}")
+    if mod != "pilot":
+        pilot_kontrol(api, D, K, ilanlar)          # parti oncesi pilotlarin state'i (kota kapisindan once; kalan bundan sonra okunur)
+    ek = taslak_sayfa_ek((M.get("sayilar") or {}).get("draft", 0), len(sec))
+    plan = [n + ek for n in plan]
     rem = int(api.remaining) if str(api.remaining or "").isdigit() else 0
     gerek = sum(plan) + KOTA_MIN
-    log(f"::warning::KOTA kalan {rem}, gerek {gerek} ({len(sec)} ilan, ilan basi {plan[0]}.. (geri okuma payi {ISTEK_PAY} dahil) + {KOTA_MIN})")
+    log(f"::warning::KOTA kalan {rem}, gerek {gerek} ({len(sec)} ilan, ilan basi {plan[0]}.. (geri okuma payi {ISTEK_PAY} + taslak sayfa {ek} dahil) + {KOTA_MIN})")
     if rem < gerek:
         n_, oneri = kota_oneri(rem, plan)
         raise SystemExit(f"DUR: KOTA YETMEZ kalan {rem} < gerek {gerek}; baslanmadi. Bu kotayla {n_} ilan sigar; oneri: {oneri}")

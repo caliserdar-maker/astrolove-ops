@@ -75,6 +75,7 @@ class SahteEtsy:
         self.tuket = None                       # (yol_rx, kalan): eslesen GET'te kota disaridan bu degere duser (tek sefer)
         self.get_sonra = {}                     # {yol_rx: fn}: eslesen GET yanitlandiktan SONRA fn() bir kez (okuma arasi degisiklik taklidi)
         self.durum_deger = "active"             # aktif_et adiminda ilanin alacagi state
+        self.say_ek = 0                         # ilan listesi count'una eklenir (kesik okuma taklidi)
         self.bolum, self.profil, self.hazirlik = [], {}, [dict(readiness_state_id=1530862376601, readiness_state="made_to_order",
                                                                 min_processing_time=3, max_processing_time=5, processing_time_unit="days")]
         self.ortak = [dict(production_partner_id=i, partner_name="Printing and Fulfillment Partner", location=y)
@@ -106,7 +107,7 @@ class SahteEtsy:
 
     def _sayfa(self, liste, params):
         o, n = int((params or {}).get("offset", 0)), int((params or {}).get("limit", 100))
-        return dict(count=len(liste), results=liste[o:o + n])
+        return dict(count=len(liste) + self.say_ek, results=liste[o:o + n])
 
     def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
         assert url.startswith(EC.API), url
@@ -696,18 +697,21 @@ def main():
         on = kok / "outn5"
         kos(gi, on, "pilot")
         n0 = len(f.istekler)
+        Dp = json.load(open(on / "DURUM.json"))
+        PO = C.pilot_onay_deger(Dp)
         ma = kos(gi, on, "parti5")
         mb = kos(gi, on, "parti5", {C.PARTI_ONAY: "2"})
-        k("N5a parti5: pilot onayi yok / yanlis ('2', eski tamam sayisi bicimi) -> DUR-ON, tek istek yok",
-          C.PILOT_ONAY_DEGER == "CAM-CANCER_LIBRA,STD-CANCER_LIBRA" and ma and C.PARTI_ONAY in ma and mb and C.PARTI_ONAY in mb
-          and len(f.istekler) == n0, (ma, mb, len(f.istekler) - n0))
+        mb2 = kos(gi, on, "parti5", {C.PARTI_ONAY: "CAM-CANCER_LIBRA,STD-CANCER_LIBRA"})     # eski (lid'siz) bicim
+        k("N5a parti5: pilot onayi yok / yanlis ('2', eski lid'siz bicim) -> DUR-ON, tek istek yok; onay = sku:lid",
+          PO == f"CAM-CANCER_LIBRA:{Dp['ilanlar']['CAM-CANCER_LIBRA']['listing_id']},STD-CANCER_LIBRA:{Dp['ilanlar']['STD-CANCER_LIBRA']['listing_id']}"
+          and all(x and C.PARTI_ONAY in x for x in (ma, mb, mb2)) and len(f.istekler) == n0, (PO, ma, mb, mb2, len(f.istekler) - n0))
         f.tuket = (rf"^/shops/{SHOP}/listings/\d+/properties$", 30)    # 1. ilanin son okumasinda kota disaridan 30'a duser
-        mc = kos(gi, on, "parti5", {C.PARTI_ONAY: C.PILOT_ONAY_DEGER})
+        mc = kos(gi, on, "parti5", {C.PARTI_ONAY: PO})
         Dn = json.load(open(on / "DURUM.json"))
         k("N5b ilan basi kota kapisi: 1. ilandan sonra kalan < (ilan istegi + pay + 10) -> 2. ilana baslamadan DUR (yarim ilan yok)",
           mc and "kota" in mc.lower() and len(Dn["tamam"]) == 3 and olustur_say(f) == 3, (mc, Dn.get("tamam"), olustur_say(f)))
         f.kalan = 5000
-        md_ = kos(gi, on, "parti5", {C.PARTI_ONAY: C.PILOT_ONAY_DEGER})          # ayni pilot onayi; parti basina yeni onay YOK
+        md_ = kos(gi, on, "parti5", {C.PARTI_ONAY: PO})          # ayni pilot onayi; parti basina yeni onay YOK
         Dn2 = json.load(open(on / "DURUM.json"))
         k("N5c partiler arasi onay yok: ayni pilot onayiyla sonraki parti kaldigi yerden devam eder (tamam 3 -> 8)",
           md_ is None and len(Dn2["tamam"]) == 8 and Dn2["tamam"][:3] == Dn["tamam"], (md_, Dn2.get("tamam")))
@@ -842,7 +846,7 @@ def main():
         f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
         on = kok / "outo1"; on.mkdir()
         json.dump({"tamam": [C.PILOT]}, open(on / "DURUM.json", "w"))
-        m_ = kos_h(gi, on, "parti5", {C.PARTI_ONAY: C.PILOT_ONAY_DEGER})
+        m_ = kos_h(gi, on, "parti5", {C.PARTI_ONAY: "CAM-CANCER_LIBRA:1,STD-CANCER_LIBRA:2"})
         m2_, _ = hata_ver(lambda: C.secim("parti5", il, {"tamam": [C.PILOT]}))
         k("P1 yalniz CAM pilotu tamam -> parti DUR (STD pilotu da sart), istek yok", m_ and "once pilot" in m_ and m2_ and "once pilot" in m2_
           and f.istekler == [], (m_, m2_, len(f.istekler)))
@@ -951,6 +955,95 @@ def main():
                 json.dump(D_, open(on / "DURUM.json", "w"))
             m_ = kos_h(gi, on, "pilot")
             k(f"{ad_} (M22) -> DUR 'ayni baslikli 2 ilan', yazma yok", m_ and "ayni baslikli 2 ilan" in m_ and f.yaz() == [], (m_, f.yaz()[:2]))
+
+        # --- Q --yaz is akisi PR'i: pilot onayi listing_id'ye bagli, parti oncesi pilot state, 100 ustu taslakta ayni baslik
+        k("Q1 pilot_onay_deger: iki pilot tamam + tamsayi lid -> 'sku:lid,sku:lid'; eksik / BELIRSIZ / str / bool / 0 / tamam degil -> None",
+          C.pilot_onay_deger({"tamam": C.PILOTLAR, "ilanlar": {C.PILOTLAR[0]: {"listing_id": 11}, C.PILOTLAR[1]: {"listing_id": 12}}})
+          == "CAM-CANCER_LIBRA:11,STD-CANCER_LIBRA:12"
+          and all(C.pilot_onay_deger({"tamam": t_, "ilanlar": {C.PILOTLAR[0]: {"listing_id": 11}, C.PILOTLAR[1]: {"listing_id": v_}}}) is None
+                  for t_, v_ in ((C.PILOTLAR, None), (C.PILOTLAR, "BELIRSIZ"), (C.PILOTLAR, "12"), (C.PILOTLAR, True), (C.PILOTLAR, 0),
+                                 ([C.PILOT], 12))))
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        on_q = kok / "outq2"
+        kos(gi, on_q, "pilot")
+        Dq = json.load(open(on_q / "DURUM.json")); POq = C.pilot_onay_deger(Dq)
+        lq = Dq["ilanlar"][C.PILOT]["listing_id"]; lq2 = Dq["ilanlar"][C.PILOTLAR[1]]["listing_id"]
+        Dx = json.loads(json.dumps(Dq)); Dx["ilanlar"][C.PILOT]["listing_id"] = lq + 1000       # pilot yeniden olustu (yeni lid)
+        json.dump(Dx, open(on_q / "DURUM.json", "w"))
+        n0 = len(f.istekler)
+        m_ = kos_h(gi, on_q, "parti5", {C.PARTI_ONAY: POq})
+        json.dump(Dq, open(on_q / "DURUM.json", "w"))
+        k("Q2 pilot lid degisti (eski onay) -> DUR-ON, Etsy'ye tek istek yok", m_ and "DUR-ON" in m_ and C.PARTI_ONAY in m_
+          and len(f.istekler) == n0, (m_, len(f.istekler) - n0))
+
+        def pilot_boz(ad_, boz, lid_=lq):
+            yedek = json.loads(json.dumps(f.L.get(lid_)))
+            boz(f.L, lid_)
+            n0_, nw_ = len(f.istekler), len(f.yaz())
+            m_ = kos_h(gi, on_q, "parti5", {C.PARTI_ONAY: POq})
+            pil_get = [p_ for m2, p_, *_ in f.istekler[n0_:] if m2 == "GET" and p_ in (f"/listings/{lq}", f"/listings/{lq2}")]
+            f.L[lid_] = yedek
+            k(f"Q3 parti oncesi pilot {ad_} -> DUR 'pilot', yazma yok (pilot GET okundu)", m_ and "pilot" in m_ and "parti baslamadi" in m_
+              and len(f.yaz()) == nw_ and pil_get, (m_, len(f.yaz()) - nw_, pil_get))
+        pilot_boz("CAM active", lambda L, i: L[i].update(state="active"))
+        pilot_boz("CAM inactive", lambda L, i: L[i].update(state="inactive"))
+        pilot_boz("CAM silinmis", lambda L, i: L.pop(i))
+        pilot_boz("CAM baslik farkli", lambda L, i: L[i].update(title="Baska baslik"))
+        pilot_boz("CAM kategori farkli", lambda L, i: L[i].update(taxonomy_id=2003))
+        pilot_boz("STD active", lambda L, i: L[i].update(state="active"), lq2)
+        n0, nw = len(f.istekler), len(f.yaz())
+        m_ = kos_h(gi, on_q, "parti5", {C.PARTI_ONAY: POq})
+        Dq2 = json.load(open(on_q / "DURUM.json"))
+        k("Q4 bilinen PASS: pilotlar draft + baslik + kategori dogru -> parti5 yazar (tamam 2 -> 7), iki pilot GET'i parti oncesi",
+          m_ is None and len(Dq2["tamam"]) == 7 and len(f.yaz()) > nw
+          and {p_ for m2, p_, *_ in f.istekler[n0:n0 + 40] if m2 == "GET"} >= {f"/listings/{lq}", f"/listings/{lq2}"}, (m_, Dq2.get("tamam")))
+
+        # Q5-Q8 ayni baslik taramasi TUM taslaklari okur (100 siniri yok); sayfa GET'leri kota planinda
+        def taslak_doldur(f_, n_, bas=1):
+            for i_ in range(n_):
+                f_.L[7200000000 + bas + i_] = dict(listing_id=7200000000 + bas + i_, state="draft", title=f"Eski taslak {i_}", _inv=dict(products=[]),
+                                                   _ims=[], _vids=[], _per=[], _props={})
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f); taslak_doldur(f, 150)
+        api = istemci(C.Kilitli, tok); M = C.magaza_oku(api, SHOP, K)
+        f.L[7299999999] = dict(listing_id=7299999999, state="draft", title=pil["baslik"], taxonomy_id=K["cam"]["taxonomy_id"],
+                               _inv=dict(products=[]), _ims=[], _vids=[], _per=[], _props={})     # magaza okumasindan SONRA, 151. taslak
+        (kok / "outq5").mkdir()
+        m_, _ = hata_ver(lambda: C.yaz_ilan(api, SHOP, kok / "outq5", pil, M, K, G, gi["gorsel_kok"], {}))
+        k("Q5 ayni baslikli taslak 100'un otesinde (151.) -> DUR 'kaydi olmayan ayni baslikli', ikinci ilan acilmaz, yazma yok",
+          m_ and "kaydi olmayan ayni baslikli" in m_ and f.yaz() == [], (m_, f.yaz()[:2]))
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f); taslak_doldur(f, 150)
+        api = istemci(C.Kilitli, tok); M = C.magaza_oku(api, SHOP, K)
+        f.say_ek = 1                                                           # count 151, 150 donuyor
+        (kok / "outq6").mkdir()
+        m_, _ = hata_ver(lambda: C.yaz_ilan(api, SHOP, kok / "outq6", pil, M, K, G, gi["gorsel_kok"], {}))
+        k("Q6 ayni baslik taramasi kesik (150 / 151) -> DUR 'kesik', yazma yok", m_ and "kesik" in m_ and f.yaz() == [], (m_, f.yaz()[:2]))
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f); taslak_doldur(f, 150)
+        api = istemci(C.Kilitli, tok); M = C.magaza_oku(api, SHOP, K)
+        (kok / "outq7").mkdir(); n0 = len(f.istekler)
+        m_, _ = hata_ver(lambda: C.yaz_ilan(api, SHOP, kok / "outq7", pil, M, K, G, gi["gorsel_kok"], {}))
+        sy_ = [x for x in f.istekler[n0:] if x[0] == "GET" and x[1] == f"/shops/{SHOP}/listings"]
+        k("Q7 bilinen PASS 150 taslak: yazim tamam, ayni baslik 2 sayfa okur; ilan istegi = istek_ilan + taslak_sayfa_ek(150, 1) = 25",
+          m_ is None and len(sy_) == 2 and [x[2]["offset"] for x in sy_] == [0, 100] and C.taslak_sayfa_ek(150, 1) == 1
+          and len(f.istekler) - n0 == C.istek_ilan(3, True, 1) + C.taslak_sayfa_ek(150, 1) == 25, (m_, len(sy_), len(f.istekler) - n0))
+        k("Q8 taslak_sayfa_ek: 0/2 -> 0, 98/2 -> 0, 99/2 -> 1, 150/2 -> 1, 199/2 -> 2, 1000/156 -> 11",
+          [C.taslak_sayfa_ek(a_, b_) for a_, b_ in ((0, 2), (98, 2), (99, 2), (150, 2), (199, 2), (1000, 156))] == [0, 0, 1, 1, 2, 11])
+        # Q9 kota plani taslak sayfalarini sayar: kalan (plan + 10) ile (plan + sayfa + 10) arasinda -> KOTA YETMEZ, yazma yok
+        import contextlib, io
+
+        def kota_kos(v_):
+            f_ = SahteEtsy(); f_.kur_kayitlar(); sahte_kur(f_); taslak_doldur(f_, 150)
+            f_.tuket = (rf"^/shops/{SHOP}/listings$", v_)
+            b_ = io.StringIO()
+            with contextlib.redirect_stdout(b_):
+                m2 = kos_h(gi, Path(tempfile.mkdtemp(dir=kok)), "pilot")
+            return f_, m2, b_.getvalue()
+        fa, ma_, ca_ = kota_kos(4000)
+        r_ = re.search(r"KOTA kalan (\d+), gerek (\d+)", ca_)
+        ofs = 4000 - int(r_.group(1)) if r_ else None
+        fb, mb_, _ = kota_kos(80 - 1 + ofs) if ofs is not None else (None, None, "")
+        k("Q9 kota plani taslak sayfasi dahil: 150 taslak + 2 pilot -> gerek 2 x (34 + 1) + 10 = 80; kalan 79 -> KOTA YETMEZ, yazma yok",
+          ma_ is None and r_ and int(r_.group(2)) == 80 and "taslak sayfa 1" in ca_ and mb_ and "KOTA YETMEZ" in mb_ and fb.yaz() == [],
+          (ma_, r_ and r_.groups(), mb_))
 
         # --- N11 kota yetmezse kac ilan sigdigi ve parti onerisi
         k("N11 kota_oneri: 3 ilan x 34 + 10 = 112; kalan 80 -> 2 ilan, oneri yok; kalan 1000 / 5 ilan -> parti5",

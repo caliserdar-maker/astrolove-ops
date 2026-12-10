@@ -1,0 +1,158 @@
+name: camstd-taslak-yaz
+# CAM ODUL + STANDEE Etsy TASLAK YAZIMI (scripts/etsy/camstd_taslak.py --yaz / --profil-olustur). ETSY'YE YAZAR. YAYIN YOK, DELETE YOK.
+# Yalniz elle dispatch. onay girdisi mod ile AYNI olmali (ilk adimda, checkout'tan once); betik ayrica CAMSTD_YAZ_ONAY=<mod> ister.
+# Parti modlari (parti5 / parti20 / hepsi) pilot_onay = "CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>" ister (DURUM'daki pilot listing_id'leri;
+# Merkez iki pilotu canli gorup verir); betik parti oncesi iki pilotu Etsy'de okur (draft + baslik + kategori).
+# Girdi (Drive, Etsy disi, KILITTEN ONCE): <girdi>/ILAN_METIN_156.csv, ACIKLAMA_CAM.txt, ACIKLAMA_STANDEE.txt, KARAR_CAMSTD.json, GORSEL_LISTE.csv;
+# gorseller <gorsel_kok> altinda. DURUM.json kalici yer: Drive TEMP/CAM_STD_20261209/TASLAK/DURUM.json (kilitten SONRA iner, kapidan gecerse
+# geri yazilir: scripts/etsy/camstd_durum_kapi.py). Cikti: TEMP/CAM_STD_20261209/TASLAK/<mod>_<run_id>/.
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      mod: { description: "pilot | parti5 | parti20 | hepsi | profil-olustur", required: true, default: "pilot" }
+      onay: { description: "mod ile AYNI yazilir (Serdar/Merkez onayi); farkliysa hicbir sey yapilmaz", required: true, default: "" }
+      pilot_onay: { description: "yalniz parti modlari: CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>", required: false, default: "" }
+      girdi: { description: "Drive girdi klasoru (ASTROLOVE/... altinda)", required: false, default: "ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_GIRDI" }
+      gorsel_kok: { description: "Drive gorsel koku (ASTROLOVE/... altinda); yazim modlarinda zorunlu", required: false, default: "" }
+      sure_dk: { description: "yeni ilana baslama suresi siniri (dk, 1-90)", required: false, default: "60" }
+env:
+  O: "gdrive:ASTROLOVE/TEMP/CAM_STD_20261209/TASLAK"
+jobs:
+  yaz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Onay ve girdi kapisi (checkout oncesi)
+        env:
+          M: ${{ inputs.mod }}
+          ONAY: ${{ inputs.onay }}
+          PO: ${{ inputs.pilot_onay }}
+          GIRDI: ${{ inputs.girdi }}
+          GKOK: ${{ inputs.gorsel_kok }}
+          SURE: ${{ inputs.sure_dk }}
+        run: |
+          set -euo pipefail
+          [ -n "$M" ] && [[ "$M" =~ ^(pilot|parti5|parti20|hepsi|profil-olustur)$ ]] || { echo "::error::mod gecersiz"; exit 1; }
+          [ -n "$ONAY" ] && [ "$ONAY" = "$M" ] || { echo "::error::onay girdisi mod ile ayni degil; hicbir sey yapilmadi"; exit 1; }
+          yol_dogru() { [ -n "$1" ] && printf '%s' "$1" | grep -Eq '^ASTROLOVE/[A-Za-z0-9_./-]+$' && ! printf '%s' "$1" | grep -q '\.\.'; }
+          yol_dogru "$GIRDI" || { echo "::error::girdi yolu gecersiz"; exit 1; }
+          [ -n "$SURE" ] && [[ "$SURE" =~ ^[0-9]{1,2}$ ]] && [ "$SURE" -ge 1 ] && [ "$SURE" -le 90 ] || { echo "::error::sure_dk 1-90 olmali"; exit 1; }
+          case "$M" in
+            parti5|parti20|hepsi)
+              [ -n "$PO" ] && [[ "$PO" =~ ^CAM-CANCER_LIBRA:[1-9][0-9]{0,14},STD-CANCER_LIBRA:[1-9][0-9]{0,14}$ ]] \
+                || { echo "::error::pilot_onay bicimi (CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>)"; exit 1; };;
+            *) [ -z "$PO" ] || { echo "::error::pilot_onay yalniz parti modlarinda verilir"; exit 1; };;
+          esac
+          if [ "$M" != "profil-olustur" ]; then yol_dogru "$GKOK" || { echo "::error::gorsel_kok gerekli / gecersiz"; exit 1; }; fi
+          echo "onay ve girdi kapisi PASS ($M)"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          curl -fsSL --retry 3 https://rclone.org/install.sh | sudo bash >/dev/null || { echo "rclone.org erisilemedi, apt"; sudo apt-get install -y -qq rclone >/dev/null; }
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "::add-mask::$GOOGLE_CLIENT_SECRET"; echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi
+      - name: Girdi + gorsel indir (Etsy disi, KILITSIZ)
+        env:
+          M: ${{ inputs.mod }}
+          GIRDI: ${{ inputs.girdi }}
+          GKOK: ${{ inputs.gorsel_kok }}
+        run: |
+          set -euo pipefail
+          mkdir -p _girdi _gorsel
+          rclone copy "gdrive:$GIRDI" _girdi -q
+          [ -s _girdi/KARAR_CAMSTD.json ] || { echo "::error::girdi eksik: KARAR_CAMSTD.json"; exit 1; }
+          if [ "$M" != "profil-olustur" ]; then
+            for f in ILAN_METIN_156.csv ACIKLAMA_CAM.txt ACIKLAMA_STANDEE.txt GORSEL_LISTE.csv; do
+              [ -s "_girdi/$f" ] || { echo "::error::girdi eksik: $f"; exit 1; }
+            done
+            rclone copy "gdrive:$GKOK" _gorsel -q --transfers 8
+            echo "gorsel dosyasi: $(find _gorsel -type f | wc -l)"
+          fi
+          ls -la _girdi
+      - name: Etsy kilidi (sira bekle, iptal yok; token ve DURUM indirmeden ONCE)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: Token + DURUM (kilitten sonra)
+        env:
+          M: ${{ inputs.mod }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _work _out
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          if [ "$M" != "profil-olustur" ]; then
+            V=$(rclone lsf "$O" --files-only --include DURUM.json) || { echo "::error::Drive $O okunamadi (DURUM varligi bilinmiyor)"; exit 1; }
+            case "$V" in
+              "") echo "DURUM.json yok (ilk yazim kosusu)"; echo "DURUM_ILK=-" >> "$GITHUB_ENV";;
+              DURUM.json) rclone copyto "$O/DURUM.json" _out/DURUM.json || { echo "::error::DURUM.json var ama inmedi"; exit 1; }
+                python3 -c 'import json,sys; d=json.load(open("_out/DURUM.json")); sys.exit(0 if isinstance(d, dict) else 1)' \
+                  || { echo "::error::DURUM.json bozuk"; exit 1; }
+                cp _out/DURUM.json _work/DURUM_ILK.json; echo "DURUM_ILK=_work/DURUM_ILK.json" >> "$GITHUB_ENV";;
+              *) echo "::error::DURUM.json beklenmeyen liste (ayni adla birden fazla?): $V"; exit 1;;
+            esac
+          fi
+      - name: Etsy yazimi
+        timeout-minutes: 130
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+          CAMSTD_YAZ_ONAY: ${{ inputs.onay }}
+          CAMSTD_ONAYLI_TAMAM: ${{ inputs.pilot_onay }}
+          M: ${{ inputs.mod }}
+          SURE: ${{ inputs.sure_dk }}
+        run: |
+          set -euo pipefail
+          if [ "$M" = "profil-olustur" ]; then
+            python3 scripts/etsy/camstd_taslak.py --profil-olustur --karar _girdi/KARAR_CAMSTD.json --out _out
+          else
+            python3 scripts/etsy/camstd_taslak.py --yaz "$M" --metin _girdi/ILAN_METIN_156.csv --aciklama-cam _girdi/ACIKLAMA_CAM.txt \
+              --aciklama-standee _girdi/ACIKLAMA_STANDEE.txt --gorsel-liste _girdi/GORSEL_LISTE.csv --gorsel-kok "$PWD/_gorsel" \
+              --karar _girdi/KARAR_CAMSTD.json --out _out --sure-dk "$SURE"
+          fi
+      - name: Token geri yaz + DURUM + cikti Drive'a
+        if: ${{ always() }}
+        env:
+          M: ${{ inputs.mod }}
+        run: |
+          set +e
+          TOKEN_RC=0; OUT_RC=0; DURUM_RC=0
+          if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || TOKEN_RC=1; fi
+          # DURUM: yalniz kilitten sonra okunduysa (DURUM_ILK) ve kapidan gecerse; ilk kosuda Drive'da bu arada DURUM olusmussa ustune yazilmaz
+          if [ "$M" != "profil-olustur" ] && [ -f _out/DURUM.json ]; then
+            if [ -z "${DURUM_ILK:-}" ]; then echo "::error::DURUM Drive'dan okunmadan olustu; geri yazilmadi"; DURUM_RC=1
+            elif ! python3 scripts/etsy/camstd_durum_kapi.py "$DURUM_ILK" _out/DURUM.json; then DURUM_RC=1
+            else
+              if [ "$DURUM_ILK" = "-" ]; then
+                V=$(rclone lsf "$O" --files-only --include DURUM.json); R=$?
+                if [ "$R" != 0 ] || [ -n "$V" ]; then echo "::error::ilk kosu: Drive'da DURUM.json olustu / okunamadi; ustune yazilmadi"; DURUM_RC=1; fi
+              fi
+              if [ "$DURUM_RC" = 0 ]; then rclone copyto _out/DURUM.json "$O/DURUM.json" -q || DURUM_RC=1; fi
+            fi
+          fi
+          if ls _out/* >/dev/null 2>&1; then
+            SIR_OK=1
+            if [ -f _work/ETSY_TOKEN.json ]; then python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; SIR_OK=0; OUT_RC=1; }; fi
+            if [ "$SIR_OK" = 1 ]; then rclone copy _out "$O/${M}_${GITHUB_RUN_ID:?}" -q || OUT_RC=1
+              echo "Cikti: TEMP/CAM_STD_20261209/TASLAK/${M}_$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          fi
+          [ "$DURUM_RC" = 0 ] || echo "::error::DURUM.json Drive'a yazilmadi (Drive'daki onceki DURUM korundu; _out kopyasi ciktida)"
+          [ "$TOKEN_RC" = 0 ] && [ "$OUT_RC" = 0 ] && [ "$DURUM_RC" = 0 ] || exit 1
+      - if: always()
+        run: rm -rf _work _out _girdi _gorsel ~/.config/rclone
