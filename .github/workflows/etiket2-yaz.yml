@@ -3,8 +3,8 @@ name: etiket2-yaz
 # scripts/etsy/etiket2_yaz.py. Plan: kuru kosu PLAN_TAM.json, Drive TEMP/ETIKET2/PLAN_TAM.json; sha256 plan_sha girdisiyle birebir.
 # Modlar:
 #   oku   : SALT OKUMA. Magaza dilleri + ilan basina EN ve 9 ceviri; canli her alan plana gore ESKI / YENI / FARK. Yazim yok.
-#   pilot : plandaki pilot (tam 1 poster + 1 dijital; kodda sabit) yazilir. confirm ETIKET2_YAZ. Basarida PILOT_KAYIT_<alan>.json Drive'a.
-#   parti : plan sirasinda pilot disi ilanlar 10'arli (parti K, 1'den). confirm ETIKET2_YAZ; ayni alanin pilot kaydi Drive'da zorunlu
+#   pilot : plandaki pilot listesi (PLAN_TAM.json "pilot"; kod tam 1 poster78 + 1 dijital78 oldugunu denetler) yazilir. confirm ETIKET2_YAZ. Basarida PILOT_KAYIT_<alan>.json Drive'a.
+#   parti : plan sirasinda pilot disi ilanlar 10'arli (parti K, 1'den). confirm ETIKET2_PARTI (ayri onay); ayni alanin pilot kaydi Drive'da zorunlu
 #           ve pilot ilanlar canlida YENI olmali (Merkez 11 Ara, PR127 ORTA-4).
 # alan: etiket (yalniz EN etiket; RU onayindan once izinli tek alan) | tam (EN baslik + aciklama + etiket + 9 dilin HEPSI, RU dahil, tek gecis).
 # tam yalniz ru_onay = RU_ONAY_SABIT (Serdar + Lena onayi; etiket2_yaz.RU_ONAY_SABIT ile ayni, test 7d) ise. DUR: geri okuma farki, kota < 50, hata.
@@ -39,7 +39,7 @@ on:
         required: false
         default: ""
       confirm:
-        description: "pilot / parti icin tam olarak ETIKET2_YAZ"
+        description: "pilot icin tam olarak ETIKET2_YAZ, parti icin tam olarak ETIKET2_PARTI"
         required: false
         default: ""
       ru_onay:
@@ -71,7 +71,8 @@ jobs:
           case "$MOD" in
             oku) ;;
             pilot|parti)
-              [ -n "$CONFIRM" ] && [ "$CONFIRM" = "ETIKET2_YAZ" ] || { echo "::error::$MOD icin confirm tam olarak ETIKET2_YAZ. DUR."; exit 1; }
+              if [ "$MOD" = "parti" ]; then ONAY_BEK=ETIKET2_PARTI; else ONAY_BEK=ETIKET2_YAZ; fi
+              [ -n "$CONFIRM" ] && [ "$CONFIRM" = "$ONAY_BEK" ] || { echo "::error::$MOD icin confirm tam olarak $ONAY_BEK. DUR."; exit 1; }
               [ -z "$IDS" ] || { echo "::error::ids yalniz oku icin (pilot plandan gelir). DUR."; exit 1; }
               if [ "$ALAN" = "tam" ]; then
                 [ -n "$RU_ONAY" ] && [ "$RU_ONAY" = "$RU_ONAY_SABIT" ] || { echo "::error::tam icin ru_onay onayli RU_ONAY_SABIT olmali. DUR."; exit 1; }

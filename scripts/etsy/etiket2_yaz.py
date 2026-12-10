@@ -22,7 +22,7 @@ Kapilar (ilk FAIL'de DUR, sonraki ilan yazilmaz):
   - yazim ONCESI yedek (YEDEK.json, her yazimdan once diske); yazim sonrasi 3 denemeli birebir geri okuma; EN'de yazilmayan
     alanlar (fiyat, adet, kategori, nitelik disi alanlar, state ...) once / sonra ayni; sonda state active.
   - kota: ilan baslamadan kalan >= max(KOTA_DUR, en kotu istek + KOTA_SINIRI); etsy_common sert taban 10.
-Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE; yazimda ETIKET2_ONAY=ETIKET2_YAZ.
+Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE; pilot yaziminda ETIKET2_ONAY=ETIKET2_YAZ, partide ETIKET2_ONAY=ETIKET2_PARTI.
 Kullanim: etiket2_yaz.py --plan PLAN_TAM.json --plan-sha <sha> --out OUT (--oku [--ids ..] |
           --yaz --alan etiket|tam (--pilot-yaz | --parti K --pilot-kayit PILOT_KAYIT.json))"""
 import argparse
@@ -43,7 +43,8 @@ DILLER = ["de", "fr", "es", "it", "nl", "sv", "pl", "ja", "ru"]
 PARTI_BOYU = 10
 KOTA_DUR = 50                      # Merkez gorevi 10 Ara: kota < 50 -> DUR
 BEKLE_SN = 5
-ONAY = "ETIKET2_YAZ"
+ONAY = "ETIKET2_YAZ"                # pilot
+ONAY_PARTI = "ETIKET2_PARTI"        # parti (PR127 2. tur DUSUK: pilot onayi partiyi acmaz)
 # EN'de yazilmayan ve once / sonra ayni kalmasi gereken ilan alanlari
 SABIT = ("state", "price", "quantity", "taxonomy_id", "shop_section_id", "materials", "who_made", "when_made", "is_supply",
          "listing_type", "is_personalizable", "personalization_is_required", "personalization_char_count_max",
@@ -399,8 +400,9 @@ def main(argv=None):
         hedef = hedef_ids(plan, ids) if ids else [il["listing_id"] for il in plan["ilanlar"]]
         diller = []
     else:
-        if os.environ.get("ETIKET2_ONAY") != ONAY:
-            raise SystemExit(f"DUR: yazim onayi yok (ETIKET2_ONAY={ONAY} gerekli)")
+        beklenen = ONAY_PARTI if a.parti else ONAY
+        if os.environ.get("ETIKET2_ONAY") != beklenen:
+            raise SystemExit(f"DUR: yazim onayi yok (ETIKET2_ONAY={beklenen} gerekli)")
         if not a.alan:
             raise SystemExit("DUR: --alan gerekli")
         if ids or bool(a.pilot_yaz) == bool(a.parti):
