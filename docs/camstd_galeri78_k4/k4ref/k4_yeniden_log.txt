@@ -1,0 +1,7 @@
+K4 bilinen FAIL {'eski_D1_referansi': True, 'ref_0_01_kaydirma': True, 'cam_dortgen_1px': True, 'std_panel_alani_1px': True, 'tasarim_disari_1px': True, 'bos_olcum': True, 'eksik_sahne': True, 'eksik_anahtar': True, 'fazla_anahtar': True, 'eksik_gorsel': True, 'fazla_sahne': True, 'sahne_kaydi_bos': True, 'gorsel_0_bayt': True, 'gorsel_acilamiyor': True, 'gorsel_kesik_jpeg': True, 'gorsel_png': True}
+SONUC {"cift": 78, "PASS": 78, "FAIL": [], "k3_en_dusuk_kendi": [0.669, 0.5670000000000001, "AQUARIUS_AQUARIUS", "std_g5_yakin"], "k3_en_kucuk_fark": [0.772, 0.35800000000000004, "GEMINI_VIRGO", "cam_g9_komodin"], "sure_s": 3496}
+K2 bilinen {'pilot_PASS': True, 'kenar_19px_FAIL': True, 'pay_kaydi_yok_FAIL': True}
+K4 bilinen PASS {'pilot_klasorlu': True}
+cift_sonuc bilinen {'pilot_PASS': True, 'K4_FAIL': True, 'K4_yok': True, 'K3_bir_sahne_FAIL': True, 'K3_bos': True, 'K3_eksik_sahne': True}
+kod_sha256 {"galeri78.py": {"yerel": "b7d3f38e3f5df5f823b2ceaee9d8a2303bbb6e83d88ec0d7f22502f53fe837bd", "depo_kopyasi": "9e0dfb9c4bdb01e5f6ef18cee53695f8ebad178550019e1b90d8975e1f031252"}, "k4_yeniden.py": {"yerel": "fb2fb83ec54c8c7594ee4768dd23997de0f63288d4327b4e3a74e3c17e53e0bf", "depo_kopyasi": "967ca17df50133ef46a88428190c186e5aea70257a7c55ef25f7c8b1cbfd1adc"}}
+K4 bilinen FAIL yakalanan 16/16; cift_sonuc 6/6

@@ -1,0 +1,6378 @@
+{
+ "kosu_katman": "48387454075",
+ "ornek": {
+  "isim1": "EMILY",
+  "isim2": "JAMES",
+  "mesaj": "It Began With a Kiss in the Rain"
+ },
+ "kapilar": {
+  "K1": {
+   "pilot_piksel_esit": true,
+   "bilinen_fail_yakalandi": true
+  },
+  "K3_bilinen_fail": {
+   "yakalandi": true,
+   "ayrinti": {
+    "cam_g3_raf": {
+     "kendi": 0.018,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.826,
+     "sonuc": "FAIL"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.016,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.828,
+     "sonuc": "FAIL"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.016,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.836,
+     "sonuc": "FAIL"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.019,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.839,
+     "sonuc": "FAIL"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.016,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.801,
+     "sonuc": "FAIL"
+    },
+    "std_g3_masa": {
+     "kendi": -0.003,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.823,
+     "sonuc": "FAIL"
+    },
+    "std_g4_hediye": {
+     "kendi": -0.003,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.822,
+     "sonuc": "FAIL"
+    },
+    "std_g5_yakin": {
+     "kendi": -0.005,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.807,
+     "sonuc": "FAIL"
+    },
+    "std_g9_raf": {
+     "kendi": -0.003,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.824,
+     "sonuc": "FAIL"
+    }
+   }
+  },
+  "K4_tanim": "geometri anahtarlari pilot/dortgenler.json ile birebir; cam icerik oranlari (en_boy_sapma_yuzde,duzleme_geri_en_boy_sapma_yuzde) pilot yolunun ayni (siparis yolu) tasarimla olcumuyle birebir (_arac/k4ref/K4_icerik_ref.json); tasarim_disari_px 0. FAIL kosullari (fail-closed): olcum bos ya da sozluk degil; sahne kumesi pilot ile farkli (eksik ya da fazla sahne); sahne kaydi sozluk degil (None dahil); sahnenin anahtar kumesi farkli (eksik ya da fazla anahtar); urun farkli; geometri anahtari farkli; tasarim_disari_px != 0; cikti klasorunde sahne jpg yok, 0 bayt, acilamiyor, kesik ya da JPEG degil (galeri78.jpg_saglam: Image.open + load + format JPEG)",
+  "K4_bilinen_fail": {
+   "eski_D1_referansi": true,
+   "ref_0_01_kaydirma": true,
+   "cam_dortgen_1px": true,
+   "std_panel_alani_1px": true,
+   "tasarim_disari_1px": true,
+   "bos_olcum": true,
+   "eksik_sahne": true,
+   "eksik_anahtar": true,
+   "fazla_anahtar": true,
+   "eksik_gorsel": true,
+   "fazla_sahne": true,
+   "sahne_kaydi_bos": true,
+   "gorsel_0_bayt": true,
+   "gorsel_acilamiyor": true,
+   "gorsel_kesik_jpeg": true,
+   "gorsel_png": true
+  },
+  "K2_bilinen": {
+   "pilot_PASS": true,
+   "kenar_19px_FAIL": true,
+   "pay_kaydi_yok_FAIL": true
+  },
+  "K4_bilinen_pass": {
+   "pilot_klasorlu": true
+  },
+  "cift_sonuc_bilinen": {
+   "pilot_PASS": true,
+   "K4_FAIL": true,
+   "K4_yok": true,
+   "K3_bir_sahne_FAIL": true,
+   "K3_bos": true,
+   "K3_eksik_sahne": true
+  }
+ },
+ "ciftler": {
+  "AQUARIUS_AQUARIUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.716,
+     "en_iyi": "AQUARIUS_AQUARIUS",
+     "ikinci": 0.105,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.727,
+     "en_iyi": "AQUARIUS_AQUARIUS",
+     "ikinci": 0.104,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.746,
+     "en_iyi": "AQUARIUS_AQUARIUS",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.764,
+     "en_iyi": "AQUARIUS_AQUARIUS",
+     "ikinci": 0.117,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.698,
+     "en_iyi": "AQUARIUS_AQUARIUS",
+     "ikinci": 0.109,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.689,
+     "en_iyi": "AQUARIUS_AQUARIUS",
+     "ikinci": 0.108,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.689,
+     "en_iyi": "AQUARIUS_AQUARIUS",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.669,
+     "en_iyi": "AQUARIUS_AQUARIUS",
+     "ikinci": 0.102,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.698,
+     "en_iyi": "AQUARIUS_AQUARIUS",
+     "ikinci": 0.106,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "059eb7cbedfb9587cb934ac2d7280cd163e400cebe4e1b2649f48c5bbea5df3e",
+    "cam_g4_hediye.jpg": "0390f0c949605cf092bf4bfb8f0a18bf8a76c8dccb90e4b91e4d209c5f987b8d",
+    "cam_g5_yakin.jpg": "b941dd1b2d19846deb32007be0fe5a7daa01ce3e68d4d9640670d1e04975476d",
+    "cam_g8_kutu.jpg": "94e2a0122d4bdadbc3e969fd135bab98fbacc0c3ff857616e07eb69ddfddc0fb",
+    "cam_g9_komodin.jpg": "e5eea5a585a24531f1f08680b76da22797efa39b4226987ab40d85d3a119bb49",
+    "std_g3_masa.jpg": "a925145d027c185834707b5908c2a2862bf5f2b4a25fef6c125bedbc24099adf",
+    "std_g4_hediye.jpg": "87d6084b19a45fd24b4aa5be8f4a35e03f8623322d4802bc8ea97c76817ee4df",
+    "std_g5_yakin.jpg": "8ee57cfa5fd535ea6a5df2db17b60386ca2973cd718603a0e6da3e6d034a77c3",
+    "std_g9_raf.jpg": "9f1baa71680dbb38f99fee6aaaa5e9ebd3225acb5bb017ff5fbf1b8f89cbebd3",
+    "tasarim_cam_1425x2250.png": "a7f51455a5a7cc1c636cb8d2cc4e64b34b48971fa66824037f6d3fbfcf8f44b8",
+    "tasarim_standee_1200x1800.png": "dadb04e3b251b4ae113df047ba3c4c63e59b03293538f643fa1673ef05d64ef9"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_ARIES": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.8,
+     "en_iyi": "AQUARIUS_ARIES",
+     "ikinci": 0.125,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.807,
+     "en_iyi": "AQUARIUS_ARIES",
+     "ikinci": 0.123,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.818,
+     "en_iyi": "AQUARIUS_ARIES",
+     "ikinci": 0.124,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.83,
+     "en_iyi": "AQUARIUS_ARIES",
+     "ikinci": 0.133,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.786,
+     "en_iyi": "AQUARIUS_ARIES",
+     "ikinci": 0.123,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.779,
+     "en_iyi": "AQUARIUS_ARIES",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.778,
+     "en_iyi": "AQUARIUS_ARIES",
+     "ikinci": 0.136,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.76,
+     "en_iyi": "AQUARIUS_ARIES",
+     "ikinci": 0.139,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.783,
+     "en_iyi": "AQUARIUS_ARIES",
+     "ikinci": 0.138,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "b8d36f9253dfc81b53d08c79fde4ae884d56974fad22fcc5ab80408c912bd742",
+    "cam_g4_hediye.jpg": "3dbc56b5d44d0c5a5464643f39b50382b76022374ce45b35a20e38bf8a6c7878",
+    "cam_g5_yakin.jpg": "37e7a3ebfd896484de48edebfd69b63ace16c9c43ddf8e1d652669c86b9f302a",
+    "cam_g8_kutu.jpg": "18ef8a1913c695a30345ad63caa8843d7988b623882a99656349edacc0162e18",
+    "cam_g9_komodin.jpg": "603dfa1c59a4d7fc8c8b075245f1d8c39f4d9b67ef858648ce56e9137d3e9806",
+    "std_g3_masa.jpg": "31c51d7263733a1c252838150cd93fdb0fcea7a39003242ca92f985a2ae5753a",
+    "std_g4_hediye.jpg": "a4a1f6be0abb48adca60347a3c64ec3d7c45b036c7ddca72eb588e14c455fb5b",
+    "std_g5_yakin.jpg": "39ef317b20b5e559b02c17a789b4f9e202d2c0c1992f9b554482b7426e8089ad",
+    "std_g9_raf.jpg": "391fb1b99488b9fabd30f47b3d4d9466c172ee128fe015a58cba7903637434f8",
+    "tasarim_cam_1425x2250.png": "d1501e21f92e0d79def56db66d571478cbcc925ce9186de5811bf27b1f0b7315",
+    "tasarim_standee_1200x1800.png": "e4ed7aaf2b15e5d7658b42ff75932a3f9dedad560c338971605f9a20de784fc8"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_CANCER": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.847,
+     "en_iyi": "AQUARIUS_CANCER",
+     "ikinci": 0.095,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.855,
+     "en_iyi": "AQUARIUS_CANCER",
+     "ikinci": 0.096,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.866,
+     "en_iyi": "AQUARIUS_CANCER",
+     "ikinci": 0.097,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.874,
+     "en_iyi": "AQUARIUS_CANCER",
+     "ikinci": 0.103,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.832,
+     "en_iyi": "AQUARIUS_CANCER",
+     "ikinci": 0.094,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.832,
+     "en_iyi": "AQUARIUS_CANCER",
+     "ikinci": 0.142,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.832,
+     "en_iyi": "AQUARIUS_CANCER",
+     "ikinci": 0.143,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.818,
+     "en_iyi": "AQUARIUS_CANCER",
+     "ikinci": 0.139,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.836,
+     "en_iyi": "AQUARIUS_CANCER",
+     "ikinci": 0.142,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "237bdc8ca369ea3f4223fbe2765e2ea051012e05bd8a7d48f6138d463630c268",
+    "cam_g4_hediye.jpg": "49ae8e98ddda075a607d69391b26b9d422d3491921214ca42e6a6810a2044fc2",
+    "cam_g5_yakin.jpg": "b79a2571a963a5d6b79d09335eb14a41238f03b0255c17f629b0cbb4ccd0d1aa",
+    "cam_g8_kutu.jpg": "0172f074eb080ab534948fd1ec970a345c7c5976f072f8b7e48381cea670c1cc",
+    "cam_g9_komodin.jpg": "74138497b9bac44270c4fd11ec4d7925d9f9809716d5f6dbe2b066c21694db0c",
+    "std_g3_masa.jpg": "e562996791c6074b7447d10186aef682e0e8b716b3ae85db06298e42c3b32a1e",
+    "std_g4_hediye.jpg": "6e45ea429e1d2b02abd8e74a420aca7839414595234c660cabef0646a649dc03",
+    "std_g5_yakin.jpg": "31804dac432a28a1094872ca71fc4c7ea271920c10b97f9878d20835b8a31c48",
+    "std_g9_raf.jpg": "5bb09ee395db5217500ac107ce99b5ee97f4cd44099cdd0ecd77d866454be55c",
+    "tasarim_cam_1425x2250.png": "bb17c788824be97b02d263f27dfe7a9b091486a1b5f65341fdc5a14de2613f68",
+    "tasarim_standee_1200x1800.png": "79faddcf5b7eeca18ef590984fe25c21f60f22b07b9ad92484d956b5a9d49d42"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_CAPRICORN": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.801,
+     "en_iyi": "AQUARIUS_CAPRICORN",
+     "ikinci": 0.14,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.807,
+     "en_iyi": "AQUARIUS_CAPRICORN",
+     "ikinci": 0.14,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.818,
+     "en_iyi": "AQUARIUS_CAPRICORN",
+     "ikinci": 0.146,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.829,
+     "en_iyi": "AQUARIUS_CAPRICORN",
+     "ikinci": 0.157,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.786,
+     "en_iyi": "AQUARIUS_CAPRICORN",
+     "ikinci": 0.143,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.788,
+     "en_iyi": "AQUARIUS_CAPRICORN",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.787,
+     "en_iyi": "AQUARIUS_CAPRICORN",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.769,
+     "en_iyi": "AQUARIUS_CAPRICORN",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.791,
+     "en_iyi": "AQUARIUS_CAPRICORN",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "a51f295f38487911b9c7131b3ba0f752683a958952f1cefdc64968bc42b3cadd",
+    "cam_g4_hediye.jpg": "d3b44f6fbe92954e18c0da6e2ffe30f5df7b7a2499446cf9e6c529ccb1a45a96",
+    "cam_g5_yakin.jpg": "e9358d8be5d1049c7dba8a2f54f23cd5cdaa1ab55befad9eb400e6966cd0fdd6",
+    "cam_g8_kutu.jpg": "17f64edaf0cd5ae58b252bf14cdc2c535afd00e51a99546663186072c8e1d6bb",
+    "cam_g9_komodin.jpg": "cc6904a674b9bd9a8fd0765fe41f41f69d91356bc0eb2847a5ef37fc0b9bb1c6",
+    "std_g3_masa.jpg": "72be3d1f1242ad896dd6dfba8a5d53b1cc3767b1eadc9f4f53bcb1afceee5fa6",
+    "std_g4_hediye.jpg": "1ff5fa78bbb1e0fb78959d7c2232952a0b978c835213609db4661620e53b1aad",
+    "std_g5_yakin.jpg": "5f3b42746d5066038471ff7b88a29ae3d5865a74f32b82dcdd2043d39d140c70",
+    "std_g9_raf.jpg": "f554ae352b2119dcef7afde75eb609264f7eb0e248caffa9a3003dcd54360b8b",
+    "tasarim_cam_1425x2250.png": "6490ea7c37aaa622c03398fe6f203a2fd43cff05f33fa04c3f641cef0bf1cb32",
+    "tasarim_standee_1200x1800.png": "0815c5831f59e200161a149b16ecef2501ae5b729eeef6871062d08c0d875d53"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_GEMINI": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.772,
+     "en_iyi": "AQUARIUS_GEMINI",
+     "ikinci": 0.125,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.781,
+     "en_iyi": "AQUARIUS_GEMINI",
+     "ikinci": 0.13,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.794,
+     "en_iyi": "AQUARIUS_GEMINI",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.81,
+     "en_iyi": "AQUARIUS_GEMINI",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.763,
+     "en_iyi": "AQUARIUS_GEMINI",
+     "ikinci": 0.136,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.75,
+     "en_iyi": "AQUARIUS_GEMINI",
+     "ikinci": 0.127,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.748,
+     "en_iyi": "AQUARIUS_GEMINI",
+     "ikinci": 0.127,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.728,
+     "en_iyi": "AQUARIUS_GEMINI",
+     "ikinci": 0.124,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.753,
+     "en_iyi": "AQUARIUS_GEMINI",
+     "ikinci": 0.13,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "f594bb0e0e8d24cd1dd7d8b5f642d21a7354e73c06e9b3e8c79e689be265befc",
+    "cam_g4_hediye.jpg": "c83e8e532ab6d5206562a49936c5e3ef33bf3525cfd204d0e890e233455c2cdd",
+    "cam_g5_yakin.jpg": "a957359b2fdd03a2154f10e1d6d951e044e38c5ebb228df4379f68dd73dd067a",
+    "cam_g8_kutu.jpg": "b2a70addcf495f778ab45ee9b8ea535225bf1e8302b659acb362b63813386777",
+    "cam_g9_komodin.jpg": "a9baaf3d5064ea8e9990ccac9350276a8275868797dccb778a75b7bf2a87d6b4",
+    "std_g3_masa.jpg": "e5934cec00b8cfc234596f30933d4a091f9c8dfff77fd565dc8c1845f7be05af",
+    "std_g4_hediye.jpg": "857b322b607614bfaf6730da8b729f5e8b7c71a4fab62c696e5a9bd19ab80d6e",
+    "std_g5_yakin.jpg": "64fe137b6dfa8f2d40bd927f8368f57664e91ed26836e9091c48731498a5ff72",
+    "std_g9_raf.jpg": "33091e18b9f9f754986509078b5b632778845b7db3970985219e34c777bdb453",
+    "tasarim_cam_1425x2250.png": "97cc933cbe014eec72df7f7d4d4c75aad5cf2451e42b3eb3c47f637c0dd44577",
+    "tasarim_standee_1200x1800.png": "b02c294e6c24b86d86d9c609d5178ed715d271e99dfed3fa8b1c1b2d3b83644d"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_LEO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.805,
+     "en_iyi": "AQUARIUS_LEO",
+     "ikinci": 0.086,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.814,
+     "en_iyi": "AQUARIUS_LEO",
+     "ikinci": 0.087,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.827,
+     "en_iyi": "AQUARIUS_LEO",
+     "ikinci": 0.09,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.837,
+     "en_iyi": "AQUARIUS_LEO",
+     "ikinci": 0.094,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.79,
+     "en_iyi": "AQUARIUS_LEO",
+     "ikinci": 0.095,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.788,
+     "en_iyi": "AQUARIUS_LEO",
+     "ikinci": 0.086,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.786,
+     "en_iyi": "AQUARIUS_LEO",
+     "ikinci": 0.085,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.768,
+     "en_iyi": "AQUARIUS_LEO",
+     "ikinci": 0.084,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.791,
+     "en_iyi": "AQUARIUS_LEO",
+     "ikinci": 0.085,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "52467b70f29f6bf34cda3af0eca1237b3d919a0e505078379feaff3fa1a386f5",
+    "cam_g4_hediye.jpg": "1675c309c814d48cd64421773782b1aa295c867ebcdf9434ef0f6c75188d5440",
+    "cam_g5_yakin.jpg": "da05e916db0dbe97dce3baddb340f06ea8d38bb3e7ce904c16614085ccc1fcf4",
+    "cam_g8_kutu.jpg": "a8f820f6fb5a0b3132922ab5775455b6e40799defbfaa0e1f8e67489c9023070",
+    "cam_g9_komodin.jpg": "1b3e24569089a3a96ae7cb1830edb7b2632de6dde0353c838cd6f11536a8cc41",
+    "std_g3_masa.jpg": "9e9a8eeba965dc74ecf6668809692e01f41efdef03b3ca302c01cb217fc6dd47",
+    "std_g4_hediye.jpg": "21ba8079a51c24af80e856c6648e1005bbca597dce5244bf3e766759629a6d41",
+    "std_g5_yakin.jpg": "853fa41cbe5f16081cf2f10755e0c04753419b025806b4091202715509c27e0f",
+    "std_g9_raf.jpg": "5168d9d2f4224cfe28c5e129662286bdc36c7d920c1763df6cc8dc55e85f7422",
+    "tasarim_cam_1425x2250.png": "4d1cd7faea6aab271d72fe9177fc7e7536b30daf5eb11b48a32a2a97d9eb6a40",
+    "tasarim_standee_1200x1800.png": "6a4457dbcccd30d5f621585309788e372869a44364f806c18d5963fcd187e242"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_LIBRA": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.793,
+     "en_iyi": "AQUARIUS_LIBRA",
+     "ikinci": 0.157,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.799,
+     "en_iyi": "AQUARIUS_LIBRA",
+     "ikinci": 0.162,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.813,
+     "en_iyi": "AQUARIUS_LIBRA",
+     "ikinci": 0.169,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.826,
+     "en_iyi": "AQUARIUS_LIBRA",
+     "ikinci": 0.178,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.779,
+     "en_iyi": "AQUARIUS_LIBRA",
+     "ikinci": 0.159,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.769,
+     "en_iyi": "AQUARIUS_LIBRA",
+     "ikinci": 0.145,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.768,
+     "en_iyi": "AQUARIUS_LIBRA",
+     "ikinci": 0.147,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.749,
+     "en_iyi": "AQUARIUS_LIBRA",
+     "ikinci": 0.147,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.774,
+     "en_iyi": "AQUARIUS_LIBRA",
+     "ikinci": 0.155,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "4f0eb6ed319c8886cd13c3778b5274ea9c194373ce4feabd5126709670842039",
+    "cam_g4_hediye.jpg": "1322a9d3640b8182bb99db0f16f64c0873e14c69b9d4ecee4a6840ae0d86562e",
+    "cam_g5_yakin.jpg": "a27f62f1f23941f53d2048ccd2dae6ba285961da20d41ec217c60ae60422f116",
+    "cam_g8_kutu.jpg": "c6bde7ca85b1125aee26c826a188dc0fb94303c0d4cd6315925b16607d56995c",
+    "cam_g9_komodin.jpg": "d98384592c2ac33994b4f8595af3f8b883f20e5e99e4faaa48c2b0fb501e2553",
+    "std_g3_masa.jpg": "81b10d94a216ecc040290d10620e1edbf2f2d90b40d49c5b0266862b0423a9d6",
+    "std_g4_hediye.jpg": "847e93dbff26ddc7f595ac33e05c8eb66c6d8321c2207fe829b8baa64414a540",
+    "std_g5_yakin.jpg": "231fb38bdffced55c6e4b71b94d80062ff5f45244680833685197878d8910447",
+    "std_g9_raf.jpg": "2a077b554fdc433e399697da89826c35ca88a0164c4b01b51d948d3fe88e9674",
+    "tasarim_cam_1425x2250.png": "d945ea92410840e1ca8777d73609d1425e7ce17f063d6fd6c6bedfb493a0b377",
+    "tasarim_standee_1200x1800.png": "cc715a68ac397068a5e0976422aa760808b8d1747b6846b4a36b9d91bb03cb2c"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_PISCES": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.746,
+     "en_iyi": "AQUARIUS_PISCES",
+     "ikinci": 0.199,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.754,
+     "en_iyi": "AQUARIUS_PISCES",
+     "ikinci": 0.2,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.767,
+     "en_iyi": "AQUARIUS_PISCES",
+     "ikinci": 0.201,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.781,
+     "en_iyi": "AQUARIUS_PISCES",
+     "ikinci": 0.199,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.728,
+     "en_iyi": "AQUARIUS_PISCES",
+     "ikinci": 0.19,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.729,
+     "en_iyi": "AQUARIUS_PISCES",
+     "ikinci": 0.232,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.728,
+     "en_iyi": "AQUARIUS_PISCES",
+     "ikinci": 0.232,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.706,
+     "en_iyi": "AQUARIUS_PISCES",
+     "ikinci": 0.225,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.733,
+     "en_iyi": "AQUARIUS_PISCES",
+     "ikinci": 0.23,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "414423181f58e1d8da711ff31df1cde8cc365fa68e4d7a4bda8cd8031dc069b4",
+    "cam_g4_hediye.jpg": "521788d45eecbffa5cedcd12de2b0c4f4d6eb34dd72d0c1cdb961d937fd44ef7",
+    "cam_g5_yakin.jpg": "ce0d5b0c46302ecde8e1e34f60f56781f3df53c8c886e928d708ef7179ff05e4",
+    "cam_g8_kutu.jpg": "d34cc1e5ddb6021d59dd5e628edb9147a0587d0195145494914b69141a476e9a",
+    "cam_g9_komodin.jpg": "52a8fbb685799468867fa3bf0685253977b30bce962a4326c8ec18704a38f1e9",
+    "std_g3_masa.jpg": "dd05af6796d2d4dd5ed19f2414eb1ba46c7835805034b7c9013c9466558740af",
+    "std_g4_hediye.jpg": "b31d43fe138d7ffdd5773295584a312a3870cded6046d91071e7085ccbdb6674",
+    "std_g5_yakin.jpg": "3f9a107dd7a240a18db979cbf11babb8bff702982e585dc7e0c8d9547907dc07",
+    "std_g9_raf.jpg": "8ec0acb19e7d25a1d7e1a3eeb5c9c9f343a19b68f4d284aaa4eb3d210ea29239",
+    "tasarim_cam_1425x2250.png": "b7f8c2b25f890729de69f293cdcfdd570b644ac46dce690e703e99a17384ce33",
+    "tasarim_standee_1200x1800.png": "c626d82fd62949b6fd1c58a57c0dd656f2e4b2af152a6b6ca9a99e6efa2a7018"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_SAGITTARIUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.799,
+     "en_iyi": "AQUARIUS_SAGITTARIUS",
+     "ikinci": 0.195,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.804,
+     "en_iyi": "AQUARIUS_SAGITTARIUS",
+     "ikinci": 0.191,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.817,
+     "en_iyi": "AQUARIUS_SAGITTARIUS",
+     "ikinci": 0.194,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.829,
+     "en_iyi": "AQUARIUS_SAGITTARIUS",
+     "ikinci": 0.203,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.781,
+     "en_iyi": "AQUARIUS_SAGITTARIUS",
+     "ikinci": 0.196,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.793,
+     "en_iyi": "AQUARIUS_SAGITTARIUS",
+     "ikinci": 0.177,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.793,
+     "en_iyi": "AQUARIUS_SAGITTARIUS",
+     "ikinci": 0.178,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.776,
+     "en_iyi": "AQUARIUS_SAGITTARIUS",
+     "ikinci": 0.182,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.798,
+     "en_iyi": "AQUARIUS_SAGITTARIUS",
+     "ikinci": 0.179,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "0f7edb167d939b35ceda52fb5dd82b9b1fc3a3d8d58ef45800d892623316a977",
+    "cam_g4_hediye.jpg": "895de255df7fff91d2ce002da6193fd81e3d6348c082917c027a29ef2281a79a",
+    "cam_g5_yakin.jpg": "42baab62d8885609fe43669651d35727651cd450aecb7e4dda0801cec8076962",
+    "cam_g8_kutu.jpg": "f11977231c77a79e3aafb9d7317ce318adac9ea410b9f612bfd0be73b35f0efb",
+    "cam_g9_komodin.jpg": "324cdc18cec9ebcc02ba65528827f97017a4b3cd893511f0d39411fe09584e99",
+    "std_g3_masa.jpg": "f748fd015865cea8cb314636aba5bc99dc1c27420f220d8b6f90703965a221ca",
+    "std_g4_hediye.jpg": "a738fc2ceee2be218132228c0b8a629e24f9c6f887e0d8ea0a102c923040d596",
+    "std_g5_yakin.jpg": "b069b023b5176074de4aec6bb948b4f8a22aad06f23a1c5222e648cef5da039b",
+    "std_g9_raf.jpg": "4e41fb0893241eaf6e2c1e1331419968972102271754b2ef66fbbf2cd3f221cf",
+    "tasarim_cam_1425x2250.png": "efe142cc80ff9f07b01575a5760bb3b029b369e13990402bab9006c0b60b057f",
+    "tasarim_standee_1200x1800.png": "590a65fcfabdd3fa97c385cb13480ab23eadf3c15adc1ee6b7a2cb4a210c029e"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_SCORPIO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.83,
+     "en_iyi": "AQUARIUS_SCORPIO",
+     "ikinci": 0.128,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.834,
+     "en_iyi": "AQUARIUS_SCORPIO",
+     "ikinci": 0.137,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.843,
+     "en_iyi": "AQUARIUS_SCORPIO",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.848,
+     "en_iyi": "AQUARIUS_SCORPIO",
+     "ikinci": 0.137,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.811,
+     "en_iyi": "AQUARIUS_SCORPIO",
+     "ikinci": 0.13,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.82,
+     "en_iyi": "AQUARIUS_SCORPIO",
+     "ikinci": 0.179,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.82,
+     "en_iyi": "AQUARIUS_SCORPIO",
+     "ikinci": 0.178,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.805,
+     "en_iyi": "AQUARIUS_SCORPIO",
+     "ikinci": 0.172,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.823,
+     "en_iyi": "AQUARIUS_SCORPIO",
+     "ikinci": 0.183,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "146d666ac33f1c59eeb58ddae2fb24ec0ba3c73f0062e4adf7a66d943c6f9a20",
+    "cam_g4_hediye.jpg": "1b774156e9621f585accecb58b2fc18087d61cd09ffdd262df40c8970b4e81c0",
+    "cam_g5_yakin.jpg": "e10b6bf70ac07172267ecd7802088b932f82d1a8290f722dd9fdaf25a14f7930",
+    "cam_g8_kutu.jpg": "ed68a507e3d152290ba7ac206608b15b154b12b72ca889b7af272994d009b854",
+    "cam_g9_komodin.jpg": "6c5b39176a31407ecc9aa425bbf33cd14baf7ed78f14d84e7adff5584639784e",
+    "std_g3_masa.jpg": "73b7d6bde1acd02d9560b6ddcf6f79d8b9e4842bc67f055ae24e26eefad292ed",
+    "std_g4_hediye.jpg": "2e7a9d1fb07f3628edb0b7b52d6f9926e9b9ad18345a200623be7cd4a2bea3f4",
+    "std_g5_yakin.jpg": "e721e73cea7beabda9bc58f8a1e48b93455267cdd2eddbadb9c6cf6b5b4cc6ab",
+    "std_g9_raf.jpg": "cbae5c324314bdd1551ad2bd821efef159cdc1d1618ba2dd7437568d6d6b8b42",
+    "tasarim_cam_1425x2250.png": "645ce5941454f553ef9968d4d1cc9447f9bd86c7be9490e1374653e933a6b338",
+    "tasarim_standee_1200x1800.png": "bc41e95d7507778061ce10b60920f996a73318cd3dd203d90b7c41ab2a13aee1"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.765,
+     "en_iyi": "AQUARIUS_TAURUS",
+     "ikinci": 0.065,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.77,
+     "en_iyi": "AQUARIUS_TAURUS",
+     "ikinci": 0.066,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.783,
+     "en_iyi": "AQUARIUS_TAURUS",
+     "ikinci": 0.066,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.796,
+     "en_iyi": "AQUARIUS_TAURUS",
+     "ikinci": 0.067,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.744,
+     "en_iyi": "AQUARIUS_TAURUS",
+     "ikinci": 0.063,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.707,
+     "en_iyi": "AQUARIUS_TAURUS",
+     "ikinci": 0.096,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.706,
+     "en_iyi": "AQUARIUS_TAURUS",
+     "ikinci": 0.097,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.684,
+     "en_iyi": "AQUARIUS_TAURUS",
+     "ikinci": 0.094,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.711,
+     "en_iyi": "AQUARIUS_TAURUS",
+     "ikinci": 0.098,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "63a5c121513943013fe23817ac3edc53bca2888ac259fe1ab3accf4f68f023b7",
+    "cam_g4_hediye.jpg": "5fd4655ed9c25c382f681ce15a98b617a798b6d507a98058fac9234a6e91d255",
+    "cam_g5_yakin.jpg": "9801dd77031caf6b39921c97ad7d91698c554c765f07ca30c6ac0e68bf5b32d3",
+    "cam_g8_kutu.jpg": "bdbb57d6a4ca070332bb4c6a2ef2836c89510fafc496b89ee64044309e911100",
+    "cam_g9_komodin.jpg": "7511ad7c5eed0465d4603b5ccaa66ebf4147088be80855d2723ee265916799e0",
+    "std_g3_masa.jpg": "e1c8e53114c3178e7e4cc508913b70c99d9b6412afef4d0fb705a0e10662dd55",
+    "std_g4_hediye.jpg": "c4e842a2190c5081556798c8e9202cad91f0dd83671e5adca36c8836b747e8d2",
+    "std_g5_yakin.jpg": "1b9a46f64df5ac6cb0dc250ef41146a286372a096f06761026ee1af4c3df5699",
+    "std_g9_raf.jpg": "e337eaf9b53e62b6db5154eac4e2f696d01da82ebbe841c044d860add4931d64",
+    "tasarim_cam_1425x2250.png": "fbac74b0d4d9e31fc28b124c28aa9d460994b0f9eb0bf75f85b18e9a33b0c818",
+    "tasarim_standee_1200x1800.png": "1d7830d984424b48b19851e3eef1a1a14d8a62661031da258f826efe18eed4d3"
+   },
+   "K2": "PASS"
+  },
+  "AQUARIUS_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.83,
+     "en_iyi": "AQUARIUS_VIRGO",
+     "ikinci": 0.136,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.835,
+     "en_iyi": "AQUARIUS_VIRGO",
+     "ikinci": 0.131,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.845,
+     "en_iyi": "AQUARIUS_VIRGO",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.849,
+     "en_iyi": "AQUARIUS_VIRGO",
+     "ikinci": 0.148,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.812,
+     "en_iyi": "AQUARIUS_VIRGO",
+     "ikinci": 0.138,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.81,
+     "en_iyi": "AQUARIUS_VIRGO",
+     "ikinci": 0.127,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.809,
+     "en_iyi": "AQUARIUS_VIRGO",
+     "ikinci": 0.127,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.794,
+     "en_iyi": "AQUARIUS_VIRGO",
+     "ikinci": 0.119,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.813,
+     "en_iyi": "AQUARIUS_VIRGO",
+     "ikinci": 0.124,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "be204ee52b8d6c6e51c47b72100ced52bfb5ab1798d67bb6cc2ba3498ec83374",
+    "cam_g4_hediye.jpg": "7b0d5cf8cfb3ff1d964a1be677bc57b277e3863d00b9a51db8190ecf7afd5629",
+    "cam_g5_yakin.jpg": "85cb414c10be048f64fe9166aeb9004ffef8028d73489569ddd966f874d6cbe8",
+    "cam_g8_kutu.jpg": "f250230093cc465b7607de931ea33cbf9c8291fdaed5a5aa4f405ce7799cc1ff",
+    "cam_g9_komodin.jpg": "bf8816dffb04cfa4831f4f04b6c27a86f1b71337497960852f2fd76b4988ea6a",
+    "std_g3_masa.jpg": "949ef70107ea324b4be51390193d2442471c2f8894409c9bb5fc2c1ecebece17",
+    "std_g4_hediye.jpg": "c3cffe13dc82e47c664d3c6b66ec8c3cbe118fe88bf903d6802b4ea82f66e0cb",
+    "std_g5_yakin.jpg": "9851df8dd699edd24807f1d28b5c89ea533b746201a86a0f612b128a2780d94b",
+    "std_g9_raf.jpg": "71cc915c0f391908cf758240172f683092ea478e886dc2a416b2ae5125a5ba9c",
+    "tasarim_cam_1425x2250.png": "773779906348d7c3b804cf34d33b440134623176d3f759248173ae92f51d8687",
+    "tasarim_standee_1200x1800.png": "d02fa6b403fd4ae4f2333fa2ce7e20c9dc766a232cb69f4fb0f39521a7a6bbb0"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_ARIES": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.826,
+     "en_iyi": "ARIES_ARIES",
+     "ikinci": 0.189,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.831,
+     "en_iyi": "ARIES_ARIES",
+     "ikinci": 0.191,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.839,
+     "en_iyi": "ARIES_ARIES",
+     "ikinci": 0.2,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.843,
+     "en_iyi": "ARIES_ARIES",
+     "ikinci": 0.207,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.804,
+     "en_iyi": "ARIES_ARIES",
+     "ikinci": 0.203,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.801,
+     "en_iyi": "ARIES_ARIES",
+     "ikinci": 0.18,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.8,
+     "en_iyi": "ARIES_ARIES",
+     "ikinci": 0.178,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.784,
+     "en_iyi": "ARIES_ARIES",
+     "ikinci": 0.171,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.802,
+     "en_iyi": "ARIES_ARIES",
+     "ikinci": 0.181,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "e4514381fb88e710fdbdca8f8d08a5202c2be83a53a5b4dd2d7a51be17f1fd02",
+    "cam_g4_hediye.jpg": "50cfda70dae60d98ad3cbbacffc5e893af782883b6c01e73d9d92de7e53c83f4",
+    "cam_g5_yakin.jpg": "c0c978a9d60b65f8ffc5c83097577882b38abe21cc1dee536c9403a92f2d5eed",
+    "cam_g8_kutu.jpg": "4f0ba8e89bf784123347050010421fde68996b34a9beeb72a45326a8beb8dd2c",
+    "cam_g9_komodin.jpg": "ecc18bbff90dc22cc00ad5d2c13a0c9715143a7454f27fee297b51a1b67b279b",
+    "std_g3_masa.jpg": "aabecbba4a51dbe75743cf1be6e2363941ba91b642d5ed647167955d32581948",
+    "std_g4_hediye.jpg": "b0866489559ca926722880b6659619b72e5ea29803a04d71285be60d1266b473",
+    "std_g5_yakin.jpg": "7be518d8a1a35feb985cfe57bcdce08c2a3e6a82dea486dac7c9f1fdd2eb21d6",
+    "std_g9_raf.jpg": "0e198c651d9fac6ddef665de364e4365aecbfb698e82749355e896114df37b78",
+    "tasarim_cam_1425x2250.png": "c1a4aeefa70d299a05ca9811c0ba52aa695339ee3d0c624c6b2d58c66ee10a27",
+    "tasarim_standee_1200x1800.png": "1eaee0a067cc89a3b2c246e064ebdf90b7134b606f136e43ba3e5257168398a0"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_CANCER": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.862,
+     "en_iyi": "ARIES_CANCER",
+     "ikinci": 0.172,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.868,
+     "en_iyi": "ARIES_CANCER",
+     "ikinci": 0.172,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.876,
+     "en_iyi": "ARIES_CANCER",
+     "ikinci": 0.176,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.882,
+     "en_iyi": "ARIES_CANCER",
+     "ikinci": 0.174,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.847,
+     "en_iyi": "ARIES_CANCER",
+     "ikinci": 0.162,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.856,
+     "en_iyi": "ARIES_CANCER",
+     "ikinci": 0.185,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.856,
+     "en_iyi": "ARIES_CANCER",
+     "ikinci": 0.186,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.843,
+     "en_iyi": "ARIES_CANCER",
+     "ikinci": 0.184,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.858,
+     "en_iyi": "ARIES_CANCER",
+     "ikinci": 0.188,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "308a0b6a2ec7b2f561a624d6dd3d0b6311cc7c2ad7293cd82c834996266875c8",
+    "cam_g4_hediye.jpg": "2a8fe5584dfb7ae6e63139401714117089c06aa40b1d9ff2c4ac4b3dd63ffc1a",
+    "cam_g5_yakin.jpg": "8ee618119491188670214a1aa0db81052910c61ac0b04a2f0507c2c09b903ef4",
+    "cam_g8_kutu.jpg": "379bf999e0c27c0ff7888a6ea69d2b39a52565d265b52f91be93d4c85c7df620",
+    "cam_g9_komodin.jpg": "10229e905f593f48a56be7793b80057464358a684b3bfb2fd865b1925bb7ebdc",
+    "std_g3_masa.jpg": "41652b297b9281eb2ebbf73226288ef88e94dca605a3fed8ded92e47e7325dbe",
+    "std_g4_hediye.jpg": "2dc5aaccc39f07c1efc5caa49daf42da9fe98b0784080310139015b172f90680",
+    "std_g5_yakin.jpg": "5eaa5caef769f5bc17bca94b7acecf4a29aba043a78f1cae8a891d9159333f18",
+    "std_g9_raf.jpg": "2060d57c7d2a36e6a56d2a9fea86d4bb763ba3da35209be9aab7c49ae25e003e",
+    "tasarim_cam_1425x2250.png": "c4eb5c991cffaec62d801fc0a9cc5dc41e5ea47f19b14b8f77f8502491624364",
+    "tasarim_standee_1200x1800.png": "c39f357de6f77ed3d3b6c392fb5ca1e48a0dfbcbc43fdadb90833312ef49f8bd"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_CAPRICORN": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.821,
+     "en_iyi": "ARIES_CAPRICORN",
+     "ikinci": 0.115,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.83,
+     "en_iyi": "ARIES_CAPRICORN",
+     "ikinci": 0.117,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.84,
+     "en_iyi": "ARIES_CAPRICORN",
+     "ikinci": 0.117,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.844,
+     "en_iyi": "ARIES_CAPRICORN",
+     "ikinci": 0.123,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.807,
+     "en_iyi": "ARIES_CAPRICORN",
+     "ikinci": 0.12,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.806,
+     "en_iyi": "ARIES_CAPRICORN",
+     "ikinci": 0.117,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.804,
+     "en_iyi": "ARIES_CAPRICORN",
+     "ikinci": 0.117,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.787,
+     "en_iyi": "ARIES_CAPRICORN",
+     "ikinci": 0.113,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.807,
+     "en_iyi": "ARIES_CAPRICORN",
+     "ikinci": 0.116,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "e646e963f6c164af5b8262b2b8a532b136b0d2e4a4fd6b4a9bf47bb10c46ad0e",
+    "cam_g4_hediye.jpg": "51209c7e97ccb59b24151bcb1344e1e65d856f50c3ccb2d3233a2a335229c045",
+    "cam_g5_yakin.jpg": "5360053e40b6dda7069738b87082b3e9359dd0a8eaee6f369040881d459afdff",
+    "cam_g8_kutu.jpg": "147a8db8ed744d895622e0e5a265026e0910adf05102c76134432ff1899d0ef7",
+    "cam_g9_komodin.jpg": "4e44d4ef31c1a9e9d8c6de294397be3f165724a561756d72ae42e4fb781c6824",
+    "std_g3_masa.jpg": "57e4016733e90d1cd820858bf253ad0850ccbcba387ac3af6cb1abe65d71c83d",
+    "std_g4_hediye.jpg": "9d30e8ce640cffe05ae2b92ed45fee3009dfd4286a368ec3da26bd29f8c59111",
+    "std_g5_yakin.jpg": "8468bf83bf5a7fa74487d7017d8047649a1213b6c129b8090a3be1a4e9a886d0",
+    "std_g9_raf.jpg": "795eee4338ea9ccbbb3ea619c9d2c6c8b76c5b15cbfcf266f65ceab7673b0915",
+    "tasarim_cam_1425x2250.png": "977a71d07f0be7747ae57edf4d8db8f3b2823a9e683e296a84cd15831b0dde55",
+    "tasarim_standee_1200x1800.png": "e35dcb16b5a6f0d95937ac51d939944e2f9a037b8312ab901e2fa2c34eb3cdd4"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_GEMINI": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.789,
+     "en_iyi": "ARIES_GEMINI",
+     "ikinci": 0.142,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.799,
+     "en_iyi": "ARIES_GEMINI",
+     "ikinci": 0.138,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.808,
+     "en_iyi": "ARIES_GEMINI",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.819,
+     "en_iyi": "ARIES_GEMINI",
+     "ikinci": 0.147,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.774,
+     "en_iyi": "ARIES_GEMINI",
+     "ikinci": 0.132,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.765,
+     "en_iyi": "ARIES_GEMINI",
+     "ikinci": 0.142,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.763,
+     "en_iyi": "ARIES_GEMINI",
+     "ikinci": 0.142,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.744,
+     "en_iyi": "ARIES_GEMINI",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.767,
+     "en_iyi": "ARIES_GEMINI",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "0590bc1992f4d8605ea678d943926f6c6b794fa4e7b22faded08f826641c7e37",
+    "cam_g4_hediye.jpg": "16536ee133788536a2f68b9a1ebbc29cd2ae03cd81e465af192f3548ff89e88e",
+    "cam_g5_yakin.jpg": "8f5c2a4470eee30f27aa6bc25193a278d606e281d68660f59f29aa99148d3f04",
+    "cam_g8_kutu.jpg": "f6e3baf93e447a6510f5a24306f44eb8bd0b6d7e7832e32b6eaa4f94918bf408",
+    "cam_g9_komodin.jpg": "cbd3c09e192575c6b20b07d6403e6ad61196eca5f960f3b221f4514d99f7cedd",
+    "std_g3_masa.jpg": "1e7e3fca43f3fa66294763ecde52d73a93135ce26118a17ca36fcff577d7a607",
+    "std_g4_hediye.jpg": "b6026a2fc501774c99f391a6b0ed6219c185fa96641f72ded3cc412b98cbc548",
+    "std_g5_yakin.jpg": "fff59958346e6fcbca9c830b757623d5b7fbb681592742f0de4b047362ad4674",
+    "std_g9_raf.jpg": "5889345bb6e0f5d6c41cec835fd0b75237a7af0fa4fd906aabb5e32c9b52aef6",
+    "tasarim_cam_1425x2250.png": "0d2d40c7d286fec883537c10b83ae4d5916d78f7e3314e3a21439a6c53bd146b",
+    "tasarim_standee_1200x1800.png": "24b65a3e8c4dbd6bdfed612153cfd523f7f5d5eded5cb4f476cfc7c1091eeb5e"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_LEO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.787,
+     "en_iyi": "ARIES_LEO",
+     "ikinci": 0.056,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.795,
+     "en_iyi": "ARIES_LEO",
+     "ikinci": 0.056,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.806,
+     "en_iyi": "ARIES_LEO",
+     "ikinci": 0.056,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.814,
+     "en_iyi": "ARIES_LEO",
+     "ikinci": 0.056,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.766,
+     "en_iyi": "ARIES_LEO",
+     "ikinci": 0.053,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.743,
+     "en_iyi": "ARIES_LEO",
+     "ikinci": 0.076,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.742,
+     "en_iyi": "ARIES_LEO",
+     "ikinci": 0.075,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.721,
+     "en_iyi": "ARIES_LEO",
+     "ikinci": 0.071,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.745,
+     "en_iyi": "ARIES_LEO",
+     "ikinci": 0.075,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "bc863282bbc3a0af0e39a160e4f93744d81b8d96a224ff514b0caa6573783f3f",
+    "cam_g4_hediye.jpg": "6916e33b829e605095effce0506573f5dd0c1bb22e10b00cca49e57d4c2a4d23",
+    "cam_g5_yakin.jpg": "3a344fa713760b850bad52452211367134d25d10c67e0fcfc92a2c8aa4bdfc56",
+    "cam_g8_kutu.jpg": "236f55ee76c35637ae1fa0b6bc7b48d01fe456c9dffd976d830aa3655597a88b",
+    "cam_g9_komodin.jpg": "5047caaf0701b58623fa614dfef79126acf0e712ef52a0fdcb58648c4f4919d0",
+    "std_g3_masa.jpg": "20ead491413c9cff5eabd8ee202b05621e206c94c67dff1c74b79f0fce3aa7c3",
+    "std_g4_hediye.jpg": "32a201e395d1aa4d77eea9967ddd210e551a4f2dc13e1404027cb3820f1e1f35",
+    "std_g5_yakin.jpg": "32d5c9af0116734365f1d214c5ee6999b9a233c9c81fda03555eb6179354f3df",
+    "std_g9_raf.jpg": "b0c4502258e6ca75ebef2aad76d5b60e654ca3db5b15f914db7d0ab0338288c6",
+    "tasarim_cam_1425x2250.png": "39e2d56bff3f58f93eff1df23ad155c12945b4f4eff47bc8d91a00bb5a57594b",
+    "tasarim_standee_1200x1800.png": "302eaac753628243ec33a6001132a8c3206c51a7f85f6ae00892d6546b85d526"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_LIBRA": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.831,
+     "en_iyi": "ARIES_LIBRA",
+     "ikinci": 0.143,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.839,
+     "en_iyi": "ARIES_LIBRA",
+     "ikinci": 0.145,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.849,
+     "en_iyi": "ARIES_LIBRA",
+     "ikinci": 0.147,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.86,
+     "en_iyi": "ARIES_LIBRA",
+     "ikinci": 0.148,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.82,
+     "en_iyi": "ARIES_LIBRA",
+     "ikinci": 0.152,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.812,
+     "en_iyi": "ARIES_LIBRA",
+     "ikinci": 0.172,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.812,
+     "en_iyi": "ARIES_LIBRA",
+     "ikinci": 0.171,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.796,
+     "en_iyi": "ARIES_LIBRA",
+     "ikinci": 0.163,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.815,
+     "en_iyi": "ARIES_LIBRA",
+     "ikinci": 0.168,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "340290566f949cad6483dc35741207bb5eae7ffd6b0ca103773497d927f6553b",
+    "cam_g4_hediye.jpg": "8011d8cb403763c13f6ede1e65044570dc2b239af78ee2b5d0af908e14d634e1",
+    "cam_g5_yakin.jpg": "3f3ed3e93ef466099130597c3e3ad163883398991a346dc78fec0a8ee072e778",
+    "cam_g8_kutu.jpg": "8ade0044203db0f5563af64c2ac73ad94bd874587d5c449c4db711b61b59068c",
+    "cam_g9_komodin.jpg": "1c56c001039772ac792ab7a013943ffd2bb2429d7ae349263721db15bc78140e",
+    "std_g3_masa.jpg": "00cd7e9642275443caa19104864399514f6727f589ec3c5fe8f853113fc0001d",
+    "std_g4_hediye.jpg": "2ea16aa69a959160e411c10b17b9eeb609218b0dae09d9545a3ff43de982bece",
+    "std_g5_yakin.jpg": "9d24845b08bf5e4b244a0559d8af26a937e60f06f20476eeaa85b0dfba25b5c5",
+    "std_g9_raf.jpg": "9e497f5561d693bdeef5bc23d8f1a3cef96a3ff17ab058ea0088accc8c52dae5",
+    "tasarim_cam_1425x2250.png": "878ca5e8df87e39a6661add1b1fac1eeb434a8b3e215b45a1e95af87315d768e",
+    "tasarim_standee_1200x1800.png": "6d5103f06470a7f7a1cc15e4d8d7fe40e1af687d517cebd2122031b8d6a5925c"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_PISCES": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.777,
+     "en_iyi": "ARIES_PISCES",
+     "ikinci": 0.166,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.786,
+     "en_iyi": "ARIES_PISCES",
+     "ikinci": 0.167,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.797,
+     "en_iyi": "ARIES_PISCES",
+     "ikinci": 0.17,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.807,
+     "en_iyi": "ARIES_PISCES",
+     "ikinci": 0.172,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.759,
+     "en_iyi": "ARIES_PISCES",
+     "ikinci": 0.165,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.742,
+     "en_iyi": "ARIES_PISCES",
+     "ikinci": 0.17,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.741,
+     "en_iyi": "ARIES_PISCES",
+     "ikinci": 0.169,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.722,
+     "en_iyi": "ARIES_PISCES",
+     "ikinci": 0.164,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.745,
+     "en_iyi": "ARIES_PISCES",
+     "ikinci": 0.17,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "32cfa1044c1671bd1f77fd3fd1717fd16568b38a53eebfe839edf5a6e07a22d3",
+    "cam_g4_hediye.jpg": "c2c9691631ac010106a148e89b3810f88dd8eecfb017599198f82a527636d363",
+    "cam_g5_yakin.jpg": "14d78f9ce382f36d06233cc788afc023f8edc5e8282625b4425011118406ba80",
+    "cam_g8_kutu.jpg": "49449bc1f85a49e4d7ce706dbb4e0de0831b327062d4deebff9cb87422a81fad",
+    "cam_g9_komodin.jpg": "1db55cb4c664737dbc3eb080392eab26e6f6e5e28bb9b12bbee11200e6741be5",
+    "std_g3_masa.jpg": "20467711b9a1f8db7473f7bb08583e04ee30eedd8312dea0a696240bfd2755a8",
+    "std_g4_hediye.jpg": "4a9c8c1f488e454a149b3a5a3f39f63bc82f9e80cd469c3a7ad7df1c1fbf73c1",
+    "std_g5_yakin.jpg": "f5f9f0dc920201982502876a9f7565e96acac160a17384fe7c1c1c78e71f03b0",
+    "std_g9_raf.jpg": "dc7810995fc85883bd994a3482ce5ab461343dc274d368376987494528079296",
+    "tasarim_cam_1425x2250.png": "ceffe6d6230ecf24464459eeae36ec7b806864c6c66d364cb5e646327769be42",
+    "tasarim_standee_1200x1800.png": "8a9673bd68ff44bebef17b6c851608bba1bdc8c3b10f3dd668dca1cf471b49c1"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_SAGITTARIUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.773,
+     "en_iyi": "ARIES_SAGITTARIUS",
+     "ikinci": 0.127,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.781,
+     "en_iyi": "ARIES_SAGITTARIUS",
+     "ikinci": 0.129,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.792,
+     "en_iyi": "ARIES_SAGITTARIUS",
+     "ikinci": 0.132,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.807,
+     "en_iyi": "ARIES_SAGITTARIUS",
+     "ikinci": 0.138,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.759,
+     "en_iyi": "ARIES_SAGITTARIUS",
+     "ikinci": 0.132,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.762,
+     "en_iyi": "ARIES_SAGITTARIUS",
+     "ikinci": 0.156,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.761,
+     "en_iyi": "ARIES_SAGITTARIUS",
+     "ikinci": 0.156,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.741,
+     "en_iyi": "ARIES_SAGITTARIUS",
+     "ikinci": 0.154,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.765,
+     "en_iyi": "ARIES_SAGITTARIUS",
+     "ikinci": 0.155,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "7f8fb77452ba942da0ee57221caeb0c230a9cfff3bc861c2c01c6745d0d5be03",
+    "cam_g4_hediye.jpg": "e7400059afab512c4712af2b220de039831d03587707b9937245f926d4661068",
+    "cam_g5_yakin.jpg": "a8b7378a9fbb3a4754fd3dc4c04ae1dd0624b18447158cb48966fb53055a387e",
+    "cam_g8_kutu.jpg": "24afb019bd44ebdddd9df42d6c3a1154c3e2a87a7ed9f748a378faa59214d54e",
+    "cam_g9_komodin.jpg": "dcdac0893bd05e25a5b7f1c097f0d8400728d17cf73a6e4d935adc1ede82b5fc",
+    "std_g3_masa.jpg": "2f65c50626b75ae62b70113264f4857f59dfa7c8027b2070cdf791366631735b",
+    "std_g4_hediye.jpg": "0f9586a67835e80c4d285abc3669cb4575209bbbd9671b8cea4f58e23836531d",
+    "std_g5_yakin.jpg": "ef84c878104cb99b9a7e74b44d18a717643cf681c7411d6ed51b6b63e9a8a779",
+    "std_g9_raf.jpg": "c6037af719ded9956d62fe68c7623dead42e5ecb8bcaa4d815cb1caa3233809d",
+    "tasarim_cam_1425x2250.png": "d3bd23169478cbd728828e03bd71d2c09067c69c177001c298a524010499b377",
+    "tasarim_standee_1200x1800.png": "8606a8e731c39963963512244ade42966bfed9c7fad75341745fedc74ae19a69"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_SCORPIO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.819,
+     "en_iyi": "ARIES_SCORPIO",
+     "ikinci": 0.174,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.824,
+     "en_iyi": "ARIES_SCORPIO",
+     "ikinci": 0.18,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.833,
+     "en_iyi": "ARIES_SCORPIO",
+     "ikinci": 0.18,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.839,
+     "en_iyi": "ARIES_SCORPIO",
+     "ikinci": 0.18,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.802,
+     "en_iyi": "ARIES_SCORPIO",
+     "ikinci": 0.173,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.8,
+     "en_iyi": "ARIES_SCORPIO",
+     "ikinci": 0.17,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.799,
+     "en_iyi": "ARIES_SCORPIO",
+     "ikinci": 0.17,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.782,
+     "en_iyi": "ARIES_SCORPIO",
+     "ikinci": 0.169,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.802,
+     "en_iyi": "ARIES_SCORPIO",
+     "ikinci": 0.167,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "c229cf7fb9a2052c8f48f1fc5adb17348616bb649319235e2f5e4e5313f53655",
+    "cam_g4_hediye.jpg": "dd8976095bd6775be4cf5b387be4af2816066f5cfbf040ccf4f10f6461d3868c",
+    "cam_g5_yakin.jpg": "5c56eac7604520f4ea0ebf2e38ed416d5ec19b9061d3fba14d64594f7c782c3a",
+    "cam_g8_kutu.jpg": "d1d8e708febb53fc91af562c36af409f6f4fb5ccf341496f80cd1003e9024faa",
+    "cam_g9_komodin.jpg": "6c95f6983129dd1eb1b185cf9956332f8bead9ea84e379e2907244bbc22cd153",
+    "std_g3_masa.jpg": "de9c93ac35cc13c63e68577e5b65240ecf840586271e77d7a6ad9efc9c641343",
+    "std_g4_hediye.jpg": "ea8c04a517b2bef5deacad4c1f5e6a1f679865ab7cfafec6552c5629544c34ab",
+    "std_g5_yakin.jpg": "2d3d53e0d0c79a988b8100f1c3e41472bb2a6b469bb563b51a6602c1ebb38f8f",
+    "std_g9_raf.jpg": "96b15e078f19636664eeb069b7824cffa28db66ba8b62c5bd2650de969d361b8",
+    "tasarim_cam_1425x2250.png": "a547e240cd67456dd422d24947235111ccfcb06177b3931f79342542c4e897cd",
+    "tasarim_standee_1200x1800.png": "345ddbc5445b72897b64f942cc51a2fd6cbd4b0c721c5314ad66799e9282348c"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.808,
+     "en_iyi": "ARIES_TAURUS",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.814,
+     "en_iyi": "ARIES_TAURUS",
+     "ikinci": 0.143,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.823,
+     "en_iyi": "ARIES_TAURUS",
+     "ikinci": 0.143,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.832,
+     "en_iyi": "ARIES_TAURUS",
+     "ikinci": 0.144,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.791,
+     "en_iyi": "ARIES_TAURUS",
+     "ikinci": 0.138,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.805,
+     "en_iyi": "ARIES_TAURUS",
+     "ikinci": 0.132,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.804,
+     "en_iyi": "ARIES_TAURUS",
+     "ikinci": 0.132,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.786,
+     "en_iyi": "ARIES_TAURUS",
+     "ikinci": 0.133,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.807,
+     "en_iyi": "ARIES_TAURUS",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "09b06b26015247402077eebdd633159956a13000e889676e782969a60bb440d4",
+    "cam_g4_hediye.jpg": "a89bd8463a03ea1ef9ffc944a4656869149117157353788266de21d2c8a5daf2",
+    "cam_g5_yakin.jpg": "79bf7bd0a98c8decb87bc8561e0415caa5d680e0d2b9588d4da58f47e140cfb9",
+    "cam_g8_kutu.jpg": "e636394632963f2935840927dc577aa4c5be0e0df19ed59cce82deb002b52561",
+    "cam_g9_komodin.jpg": "69634947852d3e60a59e2d4b511d2fd2cd8942a9d054a152f73e15f45b0d854c",
+    "std_g3_masa.jpg": "a7b92d7a772dbe94aa5eb9aca719d837bd9591d28f8e0132dbcc3e37059250eb",
+    "std_g4_hediye.jpg": "1cc8e50a96ae06fba31da38cfb971bcea7ded1727853d61eab3620ef419d8045",
+    "std_g5_yakin.jpg": "03985737fb5edd660b794ef5003f34300b2d3b2893fa736100099803a9a0d1ba",
+    "std_g9_raf.jpg": "39c0b8eb3b0d82dfc427fa0281518d6ff790e734fd2aa2dba0df6c52fa54fe6b",
+    "tasarim_cam_1425x2250.png": "b7b02e699c7c2aed06c5393ea36796309634b346bf9bb3891360c66382581027",
+    "tasarim_standee_1200x1800.png": "364bf0da9e05d215311c151aa4e32a1fa28c96360e6bb25f4e0721e679321160"
+   },
+   "K2": "PASS"
+  },
+  "ARIES_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.821,
+     "en_iyi": "ARIES_VIRGO",
+     "ikinci": 0.16,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.823,
+     "en_iyi": "ARIES_VIRGO",
+     "ikinci": 0.161,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.831,
+     "en_iyi": "ARIES_VIRGO",
+     "ikinci": 0.162,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.833,
+     "en_iyi": "ARIES_VIRGO",
+     "ikinci": 0.162,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.795,
+     "en_iyi": "ARIES_VIRGO",
+     "ikinci": 0.154,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.812,
+     "en_iyi": "ARIES_VIRGO",
+     "ikinci": 0.171,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.812,
+     "en_iyi": "ARIES_VIRGO",
+     "ikinci": 0.172,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.797,
+     "en_iyi": "ARIES_VIRGO",
+     "ikinci": 0.173,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.813,
+     "en_iyi": "ARIES_VIRGO",
+     "ikinci": 0.174,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "9aa80fa6a682cf5664172f3000f7bdb76cfa99f2a58851c5c70fa153126eee9b",
+    "cam_g4_hediye.jpg": "d77fee30706824bba4506ed69e19bb66593b917772c0a38d500656ce85505d0b",
+    "cam_g5_yakin.jpg": "1d52180692bd2eea1390eb8cf14a67a663a36b9213b6797765b1db03cbe1693a",
+    "cam_g8_kutu.jpg": "82f2d17760c79ec213f6857f22b0f01c5e4dc454e1920337d18259a9ef3ee05f",
+    "cam_g9_komodin.jpg": "71b3e531d53f01689ba0ade936642f68cca669875347ba2c7756020b48edf240",
+    "std_g3_masa.jpg": "6a1c85f9932a2fd72a5cc71c98b473ed4c545cfcf8fb9b70f32c3e30080954e9",
+    "std_g4_hediye.jpg": "14e6dfc23fea519b1ed4ebe2dec2b4bd7271b7c21ccdbcb3d0c89e99a3c9763d",
+    "std_g5_yakin.jpg": "04215440cbd281071736bb3d00e06d7c2af30cf246e6f38913c1dfa2888c73e2",
+    "std_g9_raf.jpg": "345597a7621410cdc6a5e62de0bb606dc3d6744681a8b85503339bbac7b23b80",
+    "tasarim_cam_1425x2250.png": "6da598cd58823f7e672af80c306edc50b88c2a90a9ddea56b9db903ca4e709ac",
+    "tasarim_standee_1200x1800.png": "a6df117a4d8290e9d3f5cb5f98b5c1f783b3fe50a5fe4c6cfd50552041902119"
+   },
+   "K2": "PASS"
+  },
+  "CANCER_CANCER": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.845,
+     "en_iyi": "CANCER_CANCER",
+     "ikinci": 0.079,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.848,
+     "en_iyi": "CANCER_CANCER",
+     "ikinci": 0.083,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.858,
+     "en_iyi": "CANCER_CANCER",
+     "ikinci": 0.085,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.866,
+     "en_iyi": "CANCER_CANCER",
+     "ikinci": 0.084,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.824,
+     "en_iyi": "CANCER_CANCER",
+     "ikinci": 0.083,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.831,
+     "en_iyi": "CANCER_CANCER",
+     "ikinci": 0.087,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.831,
+     "en_iyi": "CANCER_CANCER",
+     "ikinci": 0.086,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.816,
+     "en_iyi": "CANCER_CANCER",
+     "ikinci": 0.081,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.835,
+     "en_iyi": "CANCER_CANCER",
+     "ikinci": 0.085,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "d9b5b9fdcc3f356a0780dcc092d5fafd3354352801efc92b045b327a28421a69",
+    "cam_g4_hediye.jpg": "c700f23ce05d593f883b4c88e9a6553cbc71f559eea9a8e8bafeb51cdfe0295b",
+    "cam_g5_yakin.jpg": "0457699bab0eda9e7a970755e2fd7efaf8f24ccb53dd0a17a17ac1f0b47d99d0",
+    "cam_g8_kutu.jpg": "25e5b2284ec2af9a67aeb23289b605494cd0f9f365e8b25e874762dd3bf4a999",
+    "cam_g9_komodin.jpg": "f764ac0a70f24f1fcbb72df5e118bfdef0750eb9e01cbed1f4fe07f3934e26b1",
+    "std_g3_masa.jpg": "8f5331489f478daf8e067e645f3b56302a82d07ee3b66798c57a762b64dffabe",
+    "std_g4_hediye.jpg": "0a71f145b3707ae5506afc1a189356ffe22c5bad46b3d06b558fe3e450c1a240",
+    "std_g5_yakin.jpg": "05743cee3c35dca18a18c6a4f8d6bd8097c7af5ca225331f6b35303d7b9e33c4",
+    "std_g9_raf.jpg": "8666b995da84c187a839c981ce2a26eea3f851e6f597e9503da558e3d23ea007",
+    "tasarim_cam_1425x2250.png": "e269d6cf2ad19be14c23cdc85ce2d51ba9f3192548c56bbb3726e0dc1d80d659",
+    "tasarim_standee_1200x1800.png": "abd2064fe9f44d44f56167585f1d5b4537d6829570d3df440c7d2a130f4ab38e"
+   },
+   "K2": "PASS"
+  },
+  "CANCER_CAPRICORN": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.814,
+     "en_iyi": "CANCER_CAPRICORN",
+     "ikinci": 0.095,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.819,
+     "en_iyi": "CANCER_CAPRICORN",
+     "ikinci": 0.088,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.831,
+     "en_iyi": "CANCER_CAPRICORN",
+     "ikinci": 0.092,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.838,
+     "en_iyi": "CANCER_CAPRICORN",
+     "ikinci": 0.101,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.798,
+     "en_iyi": "CANCER_CAPRICORN",
+     "ikinci": 0.088,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.797,
+     "en_iyi": "CANCER_CAPRICORN",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.796,
+     "en_iyi": "CANCER_CAPRICORN",
+     "ikinci": 0.108,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.778,
+     "en_iyi": "CANCER_CAPRICORN",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.799,
+     "en_iyi": "CANCER_CAPRICORN",
+     "ikinci": 0.11,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "93c907b1265f77add71981c2dc380beb7e370f6d82e81ccb3c8a7b96bd107770",
+    "cam_g4_hediye.jpg": "48a51675e7dd300e09e19e95d574793d45fc939c459b93240cb211ffbf09e514",
+    "cam_g5_yakin.jpg": "88284fbcbb1c28f8575fbb579c361615693dbcae45d4736995fd1ad26a073e78",
+    "cam_g8_kutu.jpg": "de79a7201a5bf060c7ea1751cea6f5ff6bd6e6c73417da572edefa4fa6dfc4fd",
+    "cam_g9_komodin.jpg": "db356851e19f7deaf7f79074b72d6d2b66e5c3cc40fde2febfdb11ff1a328773",
+    "std_g3_masa.jpg": "6545af9817aff78d4c311e6bd2aaabc4ed6a5233f04fe832dde2e6a20c62476d",
+    "std_g4_hediye.jpg": "79f57897f2562276c0a6e588128792d1a078396cf8c9b3c9ec7194af28e56d42",
+    "std_g5_yakin.jpg": "8377acd22d7680ec59efe9bcedb257da2f37af42a772055eca6d1bb37e2087cc",
+    "std_g9_raf.jpg": "b9af9faba5b8c9e0fafc9bc6cb435ee3de1dc630162752742673280f3a3112c8",
+    "tasarim_cam_1425x2250.png": "4079e948e9849052f579c4137479465470400cf5701ad444e6e7da9514b24dfd",
+    "tasarim_standee_1200x1800.png": "2666d0df3f0ff4178d0f035d241ce88e6ec0c0ae09774ef4e0a7235b4e0d9b7b"
+   },
+   "K2": "PASS"
+  },
+  "CANCER_GEMINI": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.785,
+     "en_iyi": "CANCER_GEMINI",
+     "ikinci": 0.201,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.793,
+     "en_iyi": "CANCER_GEMINI",
+     "ikinci": 0.206,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.805,
+     "en_iyi": "CANCER_GEMINI",
+     "ikinci": 0.212,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.818,
+     "en_iyi": "CANCER_GEMINI",
+     "ikinci": 0.21,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.768,
+     "en_iyi": "CANCER_GEMINI",
+     "ikinci": 0.203,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.765,
+     "en_iyi": "CANCER_GEMINI",
+     "ikinci": 0.24,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.764,
+     "en_iyi": "CANCER_GEMINI",
+     "ikinci": 0.24,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.744,
+     "en_iyi": "CANCER_GEMINI",
+     "ikinci": 0.234,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.769,
+     "en_iyi": "CANCER_GEMINI",
+     "ikinci": 0.244,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "308e9ddaf772f01bad35b72d3a49157791d08896b6aa2d5bc442df1038f80a11",
+    "cam_g4_hediye.jpg": "424d7dc8701f288b0e67fefeddd232f21c9b514c7246b7593a98073e2cf98fa4",
+    "cam_g5_yakin.jpg": "98ccb7c3d59dd66f50f86684599328964242fced87e11e0e0e9dce253174d76d",
+    "cam_g8_kutu.jpg": "9faf7398cb215d2c295324a5f497e626d5da57135a6ba043714639461257fc89",
+    "cam_g9_komodin.jpg": "73ca7030dd8e0cffc2465d4f97719b6faf6dc9c2a2e2a6f77b255d3476a53dc1",
+    "std_g3_masa.jpg": "4121fb1b203310da675b91548475ab01603137dcc72d4a0b55ba2738d87014e0",
+    "std_g4_hediye.jpg": "e19327028b4ca084a0a36cb6d7a68099edae4dcb4a78c9032be42badcead182b",
+    "std_g5_yakin.jpg": "ec88e169e10770661b07ebaf0b50826a60cb37c072ef14643fdf8c4b013cecac",
+    "std_g9_raf.jpg": "da83a03d574ec22f63587254d34331106c3bc32ee5a69e3b473c74a17082770d",
+    "tasarim_cam_1425x2250.png": "312d3c9aaab18af66a7353a9b58f338c6b76a0375d45b682da57a2a3900547ef",
+    "tasarim_standee_1200x1800.png": "f3076d451551fe0f1f808b34fb07c9205f665e0d849dd92e92b43daa038cd68b"
+   },
+   "K2": "PASS"
+  },
+  "CANCER_LEO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.831,
+     "en_iyi": "CANCER_LEO",
+     "ikinci": 0.151,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.837,
+     "en_iyi": "CANCER_LEO",
+     "ikinci": 0.149,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.846,
+     "en_iyi": "CANCER_LEO",
+     "ikinci": 0.154,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.85,
+     "en_iyi": "CANCER_LEO",
+     "ikinci": 0.163,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.812,
+     "en_iyi": "CANCER_LEO",
+     "ikinci": 0.149,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.808,
+     "en_iyi": "CANCER_LEO",
+     "ikinci": 0.148,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.807,
+     "en_iyi": "CANCER_LEO",
+     "ikinci": 0.147,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.792,
+     "en_iyi": "CANCER_LEO",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.81,
+     "en_iyi": "CANCER_LEO",
+     "ikinci": 0.149,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "8326adb8e96bcf64eddaef242dece3400d48c72820fbc259ffb3e8ea272d4a06",
+    "cam_g4_hediye.jpg": "e5c07592de73586d83b789d454e851e4850a0838179b6f3332b2838c438489de",
+    "cam_g5_yakin.jpg": "87f7f9ca1f374070966aeed7c5f1c80f99a9b41cd572234cb2c080eb7b57da5d",
+    "cam_g8_kutu.jpg": "9051a8e9721f70ac7998a1c304e8105c3a8d763bd188741e7724834b2e54641c",
+    "cam_g9_komodin.jpg": "64e02b394579172c2f7031d60d3a9e656fd1e82ba6dfe5c504a0835d347af41e",
+    "std_g3_masa.jpg": "1823ed47c2903ae83fab5b86b9b196d82051f91a5e07f7c7a9433a6ec831b096",
+    "std_g4_hediye.jpg": "3da6e0c99cc847c3da23eed08001e20ac1e02ef99afcf20893714d32844a3618",
+    "std_g5_yakin.jpg": "53aa70f0c2f625dafa25577f218f93f3f847a695d2322dfad43483a5550e693e",
+    "std_g9_raf.jpg": "5d39673f223e798d09e8a69d26ad9796f2f2b5054e01c851f1f58bd87ba5d7cd",
+    "tasarim_cam_1425x2250.png": "d6065af7fb8fae99a8d5462140fccf1e53f914d65cd7c313f7950203d9f2e8f4",
+    "tasarim_standee_1200x1800.png": "26d62485ed0b0fe43e5fc87bebc747dc5b953dede5b76556e816e8cfbb592c86"
+   },
+   "K2": "PASS"
+  },
+  "CANCER_LIBRA": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.846,
+     "en_iyi": "CANCER_LIBRA",
+     "ikinci": 0.154,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.853,
+     "en_iyi": "CANCER_LIBRA",
+     "ikinci": 0.151,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.863,
+     "en_iyi": "CANCER_LIBRA",
+     "ikinci": 0.152,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.871,
+     "en_iyi": "CANCER_LIBRA",
+     "ikinci": 0.153,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.83,
+     "en_iyi": "CANCER_LIBRA",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.818,
+     "en_iyi": "CANCER_LIBRA",
+     "ikinci": 0.192,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.818,
+     "en_iyi": "CANCER_LIBRA",
+     "ikinci": 0.194,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.803,
+     "en_iyi": "CANCER_LIBRA",
+     "ikinci": 0.196,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.823,
+     "en_iyi": "CANCER_LIBRA",
+     "ikinci": 0.196,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "f939b801dad1c14dc02b1666eb73c8c362ec8f7e04806b7b54ef583779800eac",
+    "cam_g4_hediye.jpg": "ef60d987c3c6e359e2b0ac85212fb8ea8970f58bbc51999714e4db3a618b354d",
+    "cam_g5_yakin.jpg": "057e7df0729625fa0b042bb007af25634111ccc031c336f2bd34543675dc4dce",
+    "cam_g8_kutu.jpg": "557b453ae090e2aa0fe340176c22a282454629f629875d0387ee4aa9bb196809",
+    "cam_g9_komodin.jpg": "8f1e37811337fe919af0e7fc5bbdb3e8d92ba33ea00c696c1d677a13c0582c3b",
+    "std_g3_masa.jpg": "bc9bea162c5b1273c2fa3ac98f36dee9c0b692011db2f85936d576f0e972eb59",
+    "std_g4_hediye.jpg": "e562bfd1e3218da3f1c25eaa72f3e3348cc3f3bcfb529bec61cd1f58c7580acf",
+    "std_g5_yakin.jpg": "cf79d19999581b16bbde612c26a5d5523ab596fa78ece80eaf53a1b2e89c401e",
+    "std_g9_raf.jpg": "16c63dec6cd0b21ee8d1a91eb457d8657fb8d4d1437bc3d9bf7b145fc165fd9d",
+    "tasarim_cam_1425x2250.png": "45c5c130b0ac4784190f6129573b288a41812a0e6c1036b6740f6941069cd4cd",
+    "tasarim_standee_1200x1800.png": "7dba9cc80b180d1bbc78946e2defe30e3a6d8854f6984e3b8e8158e6154b2a0c"
+   },
+   "K2": "PASS"
+  },
+  "CANCER_PISCES": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.813,
+     "en_iyi": "CANCER_PISCES",
+     "ikinci": 0.075,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.819,
+     "en_iyi": "CANCER_PISCES",
+     "ikinci": 0.072,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.83,
+     "en_iyi": "CANCER_PISCES",
+     "ikinci": 0.072,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.84,
+     "en_iyi": "CANCER_PISCES",
+     "ikinci": 0.077,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.795,
+     "en_iyi": "CANCER_PISCES",
+     "ikinci": 0.076,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.811,
+     "en_iyi": "CANCER_PISCES",
+     "ikinci": 0.094,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.811,
+     "en_iyi": "CANCER_PISCES",
+     "ikinci": 0.096,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.794,
+     "en_iyi": "CANCER_PISCES",
+     "ikinci": 0.095,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.814,
+     "en_iyi": "CANCER_PISCES",
+     "ikinci": 0.095,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "04a6bc4a42e60531ac0ced154da322eadcdd6bf1bd07dc1488bbb09cae93e74b",
+    "cam_g4_hediye.jpg": "20d0003a6db39364da6d09785ba8e3104627f73b4e6d675e488c7e75c4663fa4",
+    "cam_g5_yakin.jpg": "5095d76e0c0afa2290c4ad693cdc73cd2418b875b498203c187592a0558a5ca8",
+    "cam_g8_kutu.jpg": "835c45f770b6403ef13bb910dbb3466d1ba781049033452c95c6d09ceebd9f51",
+    "cam_g9_komodin.jpg": "e2fc75515863cae839381069f595494726ef03beb49af52748560b33c9641f11",
+    "std_g3_masa.jpg": "9e98acdc173e9ecdc80685415a2f903ad9706398e6d27ce2206612df9e4298c6",
+    "std_g4_hediye.jpg": "025b7643c88d60ee913b6a07caf47c73aa040bf8efa6df180b4ecae5ed3d45f1",
+    "std_g5_yakin.jpg": "a1353ac51c009c0ebd761f7235ac95080ab3590892d71e8131c01d45490fbe58",
+    "std_g9_raf.jpg": "a98cc55335b1c0e7c4bf5a45aa7b2bf161a410a47831eb0776a19e1395ea82f1",
+    "tasarim_cam_1425x2250.png": "d851d99feae1b61c024a4a6451fe3193e55fd8ccf3b07b4cffc08e09d2ab3d8c",
+    "tasarim_standee_1200x1800.png": "0ee62b24195e4a48cfc3783d6c9f91bdd44b8e94f24f2ef56e8e56c47b3b65c3"
+   },
+   "K2": "PASS"
+  },
+  "CANCER_SAGITTARIUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.862,
+     "en_iyi": "CANCER_SAGITTARIUS",
+     "ikinci": 0.138,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.867,
+     "en_iyi": "CANCER_SAGITTARIUS",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.875,
+     "en_iyi": "CANCER_SAGITTARIUS",
+     "ikinci": 0.138,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.884,
+     "en_iyi": "CANCER_SAGITTARIUS",
+     "ikinci": 0.148,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.847,
+     "en_iyi": "CANCER_SAGITTARIUS",
+     "ikinci": 0.132,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.863,
+     "en_iyi": "CANCER_SAGITTARIUS",
+     "ikinci": 0.152,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.863,
+     "en_iyi": "CANCER_SAGITTARIUS",
+     "ikinci": 0.151,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.852,
+     "en_iyi": "CANCER_SAGITTARIUS",
+     "ikinci": 0.143,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.866,
+     "en_iyi": "CANCER_SAGITTARIUS",
+     "ikinci": 0.15,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "f33ac52dbad36c0485dc4f7b10e076a64296322be1f8fcb1476e8131f4288397",
+    "cam_g4_hediye.jpg": "89cf303df0ddcf9fb0d1eb80a230758317238fac26009408897afbb1cbc98bf6",
+    "cam_g5_yakin.jpg": "d1f030314721659af19f0252d3980520577eeb662df60902955b823db91370d9",
+    "cam_g8_kutu.jpg": "7e1ed2772b212a9cd2747e75d727c702b81d28fa022ab448eebc01ef270f968a",
+    "cam_g9_komodin.jpg": "7a3f078d025417cd1ae139ed116117723a0a42dbf9761a8574181804f08ee22f",
+    "std_g3_masa.jpg": "744c4182cbcb7aa4498be0b186a7da6c0a4558151f8206ed47d6e2d411fec22c",
+    "std_g4_hediye.jpg": "dbcc5389127416d43f07cf9cc28e7be38a0f3675f4d9765e6ee7ded53f2fed0d",
+    "std_g5_yakin.jpg": "0cdbbf917514e6dee6a51853ea7379387c5d241a90c4ac36828f339f5ea6ed5c",
+    "std_g9_raf.jpg": "66253b1171bc9ee27a50ed5dabdc65794aeb94c0d6fed72f7f8d75fd78272d86",
+    "tasarim_cam_1425x2250.png": "4ad5aae1183d750b5750ccbe962c2648a8f364bb09354748b34043f354c1230c",
+    "tasarim_standee_1200x1800.png": "d7631521499e9c481fc62df541c9ae46226a4df688db6de8c760b8dfd8bc7712"
+   },
+   "K2": "PASS"
+  },
+  "CANCER_SCORPIO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.853,
+     "en_iyi": "CANCER_SCORPIO",
+     "ikinci": 0.245,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.858,
+     "en_iyi": "CANCER_SCORPIO",
+     "ikinci": 0.246,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.867,
+     "en_iyi": "CANCER_SCORPIO",
+     "ikinci": 0.249,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.873,
+     "en_iyi": "CANCER_SCORPIO",
+     "ikinci": 0.256,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.834,
+     "en_iyi": "CANCER_SCORPIO",
+     "ikinci": 0.254,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.853,
+     "en_iyi": "CANCER_SCORPIO",
+     "ikinci": 0.271,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.852,
+     "en_iyi": "CANCER_SCORPIO",
+     "ikinci": 0.269,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.839,
+     "en_iyi": "CANCER_SCORPIO",
+     "ikinci": 0.26,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.856,
+     "en_iyi": "CANCER_SCORPIO",
+     "ikinci": 0.264,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "bc18057460f8337a40c0e1d9922686fdeddb29e5de1ad379fec00b50ac74f6f6",
+    "cam_g4_hediye.jpg": "774ba3fc85a6bccbdcb7c50166f3c0bfac143c1c9b412dd752cb1a22a8d75b75",
+    "cam_g5_yakin.jpg": "e760c243edd7167ad72262ba2d2cc1f845187a22bcf0820833c3538bbd39d06a",
+    "cam_g8_kutu.jpg": "2616e018bb7c017de79f30105bb7efa07692be14ac0e377d2fa44007c2721515",
+    "cam_g9_komodin.jpg": "fec2c9ab7cdc631f8c4abce8c238547dddb37a34da029c87a012a7344bf538b9",
+    "std_g3_masa.jpg": "bbaacc5fccfa69dc701ac5d63f688cd68f4db6d6b0f59a7939a19140e2a82297",
+    "std_g4_hediye.jpg": "af503ab1fd5f4daa905f78b3800c0db23c3170fe75c4ef2c2b366e214fa656f9",
+    "std_g5_yakin.jpg": "bdadf827189c78cca595de41c38ec12b01d782b8e9c469360d0f168d22346bdc",
+    "std_g9_raf.jpg": "4dd81b70f7bc95132df4dafdc9360c5b6a91a8cb304afed7b95328921a86c7e9",
+    "tasarim_cam_1425x2250.png": "b145af0c0226feca4978a3d0f8e687b55dced820ca2b5a9df958c087197bc052",
+    "tasarim_standee_1200x1800.png": "e587ea98137af9808b6f6fbcbf951523737b4c1bbcb82092907aec9b52137a22"
+   },
+   "K2": "PASS"
+  },
+  "CANCER_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.815,
+     "en_iyi": "CANCER_TAURUS",
+     "ikinci": 0.217,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.821,
+     "en_iyi": "CANCER_TAURUS",
+     "ikinci": 0.219,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.832,
+     "en_iyi": "CANCER_TAURUS",
+     "ikinci": 0.221,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.845,
+     "en_iyi": "CANCER_TAURUS",
+     "ikinci": 0.223,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.798,
+     "en_iyi": "CANCER_TAURUS",
+     "ikinci": 0.207,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.788,
+     "en_iyi": "CANCER_TAURUS",
+     "ikinci": 0.212,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.787,
+     "en_iyi": "CANCER_TAURUS",
+     "ikinci": 0.212,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.768,
+     "en_iyi": "CANCER_TAURUS",
+     "ikinci": 0.203,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.792,
+     "en_iyi": "CANCER_TAURUS",
+     "ikinci": 0.213,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "901f2e23e9b4e74ded273c56eaabbf88e19781895fad3dc172275df090b00cd1",
+    "cam_g4_hediye.jpg": "ec5804d3f08aecf4e597c112efe50528b3538efa6bec8aa713230c8084bb0641",
+    "cam_g5_yakin.jpg": "0b8022b2a146ff408e4126dff95ad8d571b6ff87b722bd529af06db3e7e9a08f",
+    "cam_g8_kutu.jpg": "3ab47326e270e83db81d616e6cc172d9bd99fe0bb2430e2cbd81d6d10affebd7",
+    "cam_g9_komodin.jpg": "034fab6a7ee61309c2bf4cfc84ad73e68ff16ecf076b3cd7248e23f0b62a4a67",
+    "std_g3_masa.jpg": "f19e9b1c4bc5549f0447bb008dc01552b26a2ff37ef25f93ec09339e515040be",
+    "std_g4_hediye.jpg": "89c90d990bd95ad22ac537fa3ef26b4797891606de8c1a7d6ca953b14d96507f",
+    "std_g5_yakin.jpg": "591cbe53b3ff3cbd9b16cda7ddf493d64466e8757a21f185654e9acc6c2a8688",
+    "std_g9_raf.jpg": "ca9e752c80402546fe3af8f8ba236a0cd2e06fa7a4a65d9389a1c2df4903b99c",
+    "tasarim_cam_1425x2250.png": "85c95c02d53d7da172412fc22c19d927d8bbca339d6643bb5d9c78d890e37ddb",
+    "tasarim_standee_1200x1800.png": "48dda9080cc89ea86c0a7911a83093678699eacf344ceb9c9dce17afef8655df"
+   },
+   "K2": "PASS"
+  },
+  "CANCER_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.856,
+     "en_iyi": "CANCER_VIRGO",
+     "ikinci": 0.218,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.86,
+     "en_iyi": "CANCER_VIRGO",
+     "ikinci": 0.226,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.869,
+     "en_iyi": "CANCER_VIRGO",
+     "ikinci": 0.23,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.874,
+     "en_iyi": "CANCER_VIRGO",
+     "ikinci": 0.236,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.838,
+     "en_iyi": "CANCER_VIRGO",
+     "ikinci": 0.222,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.852,
+     "en_iyi": "CANCER_VIRGO",
+     "ikinci": 0.245,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.851,
+     "en_iyi": "CANCER_VIRGO",
+     "ikinci": 0.247,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.838,
+     "en_iyi": "CANCER_VIRGO",
+     "ikinci": 0.246,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.854,
+     "en_iyi": "CANCER_VIRGO",
+     "ikinci": 0.253,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "b975fab614139e463b5e086a702ca70ab13cfb67e549a4a6a4bd77a7ba70572a",
+    "cam_g4_hediye.jpg": "26f9aa8f2239ab157af4afae2813c1bff982161cae553e50df703eb60eb5a5c6",
+    "cam_g5_yakin.jpg": "79f9b10876f5b7ec3ad55af882ed3070996ad75c7963e1c9753268602a26b8a0",
+    "cam_g8_kutu.jpg": "b058b8d7212844adf4a8d25277190e468a19335317b14cadc49f1ad52280f4ad",
+    "cam_g9_komodin.jpg": "1c0f1ebf4c80378efac9d5c88510d288c633ea56fdc5eea5b7c484d0244c135e",
+    "std_g3_masa.jpg": "66bd97f62ca0c4a35a5361a2a21fc465c713d133cf4e965cf1bbd6619bf31f15",
+    "std_g4_hediye.jpg": "fafa3a5fcb45fb43dfd1e00cbf3c7b7da33667320154057b93e9cb18e7917cc2",
+    "std_g5_yakin.jpg": "97f581fcb2e6df90324357580a2a66457b911ebbf470d956a122dae3114dd0c1",
+    "std_g9_raf.jpg": "82d4ef5f296f6624871c0ec4f96b8ed1e04901821ac8971e3d7a4e0405ea58d7",
+    "tasarim_cam_1425x2250.png": "926d90949907a960b469a931ed014f18361d883de696df7d010a36d970732f05",
+    "tasarim_standee_1200x1800.png": "31d11568c6f27f6188db5f8234f370501c6f5356f74b554eaa137ff35160359d"
+   },
+   "K2": "PASS"
+  },
+  "CAPRICORN_CAPRICORN": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.851,
+     "en_iyi": "CAPRICORN_CAPRICORN",
+     "ikinci": 0.12,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.854,
+     "en_iyi": "CAPRICORN_CAPRICORN",
+     "ikinci": 0.117,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.862,
+     "en_iyi": "CAPRICORN_CAPRICORN",
+     "ikinci": 0.117,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.868,
+     "en_iyi": "CAPRICORN_CAPRICORN",
+     "ikinci": 0.113,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.831,
+     "en_iyi": "CAPRICORN_CAPRICORN",
+     "ikinci": 0.105,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.831,
+     "en_iyi": "CAPRICORN_CAPRICORN",
+     "ikinci": 0.131,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.83,
+     "en_iyi": "CAPRICORN_CAPRICORN",
+     "ikinci": 0.132,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.813,
+     "en_iyi": "CAPRICORN_CAPRICORN",
+     "ikinci": 0.132,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.832,
+     "en_iyi": "CAPRICORN_CAPRICORN",
+     "ikinci": 0.13,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "23d4ef8f84d1984bf58c21d63210403da9d69491370b5017a56e8b12006c1e2b",
+    "cam_g4_hediye.jpg": "c0ef1e88cd88b2d2d8847947a1ab6c8b4543322ae7a34cd071a0cbee0a5a2086",
+    "cam_g5_yakin.jpg": "fdfe306db5cfeb419d32072e9aa0c08ca215bcd705db9d4f734f5e371668d285",
+    "cam_g8_kutu.jpg": "d9bfc4d66b65c055822d99a5053402ce47ff404478d53f58aafc90a35cbb7af0",
+    "cam_g9_komodin.jpg": "89b457da7b7842d05687d36c666fbe2432c6e27703a9d08f95203a080b2f9526",
+    "std_g3_masa.jpg": "45ee4f2445ed9c7969077b9b80616ec29ca53a21e7b54257e5df84484439d9f2",
+    "std_g4_hediye.jpg": "2d6fe43f1328de7759cfbaf507f82c09e809e202492cec94ac500ace56bb5a7e",
+    "std_g5_yakin.jpg": "a54f2732a4176512af168cbc0dfd3f06dd136d1d2188e9e455635c8c716b121c",
+    "std_g9_raf.jpg": "077d4fe9306a40e318e920879a73fc641ab60bf326ef0da6786c2d8e704b50a7",
+    "tasarim_cam_1425x2250.png": "b1bb9b2f240c91e9b9adfead67ccbec55a49624e1d216e2adedbb954166affee",
+    "tasarim_standee_1200x1800.png": "d6161155731e1a34c00ec0233be39a4c4ce25116328fab1dc308a5b8d0ee0d1e"
+   },
+   "K2": "PASS"
+  },
+  "CAPRICORN_GEMINI": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.817,
+     "en_iyi": "CAPRICORN_GEMINI",
+     "ikinci": 0.152,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.824,
+     "en_iyi": "CAPRICORN_GEMINI",
+     "ikinci": 0.142,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.834,
+     "en_iyi": "CAPRICORN_GEMINI",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.843,
+     "en_iyi": "CAPRICORN_GEMINI",
+     "ikinci": 0.14,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.802,
+     "en_iyi": "CAPRICORN_GEMINI",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.794,
+     "en_iyi": "CAPRICORN_GEMINI",
+     "ikinci": 0.154,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.793,
+     "en_iyi": "CAPRICORN_GEMINI",
+     "ikinci": 0.153,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.777,
+     "en_iyi": "CAPRICORN_GEMINI",
+     "ikinci": 0.147,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.796,
+     "en_iyi": "CAPRICORN_GEMINI",
+     "ikinci": 0.155,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "7a4c066a6eb4f3289212ba8ca41736e9ee72d2e75431680f32e7ec33cbe1d269",
+    "cam_g4_hediye.jpg": "a7b96d7e4e37fc40f8fecec3f0f35a17bd73c61414a591c5fcf864fa95843d1e",
+    "cam_g5_yakin.jpg": "5e72d32c3324280b363a3fea0669f30df5f3bf9506ef0c0a678c7ae9074501c6",
+    "cam_g8_kutu.jpg": "a6b15cb4949e9b85fae603ae145d9d3a233b805a0dcb3847c0614e482cc58902",
+    "cam_g9_komodin.jpg": "6d02b2d67bfc9ccba723541ee8920e2d5d659eb9b56599791918450406478972",
+    "std_g3_masa.jpg": "0d205617bef1c67cab3b70b14a5dcfb1a35ad1a89b4acc10c5db44ed6acdc0de",
+    "std_g4_hediye.jpg": "03d18a81852aa3b24d4b9634048dffb8817a10a737713e1b7e1e22fa14947f20",
+    "std_g5_yakin.jpg": "0467f9dec8d6be3539c6b9b49fe15b2c6a1aadbc086d33ff2657932da93e796b",
+    "std_g9_raf.jpg": "779821a9ae0e91e15e7048099637113039f3ec1964d13a7a023f9b901f592d9f",
+    "tasarim_cam_1425x2250.png": "74f62728a0c69b62c671342a3c02f8674fefb009c2d366ba2ce4c2aaf50a1c28",
+    "tasarim_standee_1200x1800.png": "8b3875783ba5e50d2f0475ccca33824d20b3082541307379d0e67330c34eec20"
+   },
+   "K2": "PASS"
+  },
+  "CAPRICORN_LEO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.843,
+     "en_iyi": "CAPRICORN_LEO",
+     "ikinci": 0.118,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.846,
+     "en_iyi": "CAPRICORN_LEO",
+     "ikinci": 0.128,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.853,
+     "en_iyi": "CAPRICORN_LEO",
+     "ikinci": 0.13,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.858,
+     "en_iyi": "CAPRICORN_LEO",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.822,
+     "en_iyi": "CAPRICORN_LEO",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.829,
+     "en_iyi": "CAPRICORN_LEO",
+     "ikinci": 0.151,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.828,
+     "en_iyi": "CAPRICORN_LEO",
+     "ikinci": 0.151,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.814,
+     "en_iyi": "CAPRICORN_LEO",
+     "ikinci": 0.148,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.83,
+     "en_iyi": "CAPRICORN_LEO",
+     "ikinci": 0.152,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "7e36e0c53769f8a70553a61f932ff2e7a8b6df3f855dc491eb8c5acaa0f8ddb3",
+    "cam_g4_hediye.jpg": "39f8acce6e028275c9e3b477f33709cbd7b5cec5a833aed901d5f21dd2301fe7",
+    "cam_g5_yakin.jpg": "ed1ff50ffb1aaa2546d3c1302e4e12b50fb41eb6d35446ba22fd2e1fc4beac2b",
+    "cam_g8_kutu.jpg": "9b70e7031bfcb94e676517880d0c68a6588f07a13c18701184d2ef124e5a5977",
+    "cam_g9_komodin.jpg": "cb2fb512a4604d0b20d13c909d511c3931878dfd028271577d17dbc2c67bf2d9",
+    "std_g3_masa.jpg": "afed8d64464217857fb79e1334c9a607ff4d85340de0e8788a582fd5767948bd",
+    "std_g4_hediye.jpg": "d0e2fd8aa070e834427ee08ef41e20efb4eaeeb84de87b09fcd9f85e2eb46767",
+    "std_g5_yakin.jpg": "b396be0e0e2e643d5f411b37cc87500c8e618e9562ed4883daa90e55fe4ec4c2",
+    "std_g9_raf.jpg": "4d24334654fdccdaedadc2d7912265956e07f2fca2efd3d0637dae3abebdf33f",
+    "tasarim_cam_1425x2250.png": "fcb146ba17cd4161f650d1e41dd6dc596f360031a5a445c82bf5ceba642d40c0",
+    "tasarim_standee_1200x1800.png": "a6afe300bb38cdb488aa5c927c14baa8f0139d94a94a09ce1e0a47737b9c2a6c"
+   },
+   "K2": "PASS"
+  },
+  "CAPRICORN_LIBRA": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.828,
+     "en_iyi": "CAPRICORN_LIBRA",
+     "ikinci": 0.078,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.829,
+     "en_iyi": "CAPRICORN_LIBRA",
+     "ikinci": 0.086,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.84,
+     "en_iyi": "CAPRICORN_LIBRA",
+     "ikinci": 0.088,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.846,
+     "en_iyi": "CAPRICORN_LIBRA",
+     "ikinci": 0.086,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.806,
+     "en_iyi": "CAPRICORN_LIBRA",
+     "ikinci": 0.083,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.798,
+     "en_iyi": "CAPRICORN_LIBRA",
+     "ikinci": 0.082,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.798,
+     "en_iyi": "CAPRICORN_LIBRA",
+     "ikinci": 0.083,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.784,
+     "en_iyi": "CAPRICORN_LIBRA",
+     "ikinci": 0.085,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.802,
+     "en_iyi": "CAPRICORN_LIBRA",
+     "ikinci": 0.082,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "7cfc0be8f71313cd62371e808a54660c9ef8888598f30c10a0ec587bc5bfb2f0",
+    "cam_g4_hediye.jpg": "138e097fd4e3d9fdd34ea95299d211bbf135a16c69664e9206a5fb3ee01331fb",
+    "cam_g5_yakin.jpg": "e35b7deb31ac3be8b0b7915adf747ee271aa682c662e40410bafec943904f762",
+    "cam_g8_kutu.jpg": "b732cd7e39d4b1a6cf3aa2cacb287fa48be58a3d9d702f5133c52cac9088fdc4",
+    "cam_g9_komodin.jpg": "59ac3589acd398cdc74d90333a3769559d1c2ce6074a93dde382ccd44879ea0f",
+    "std_g3_masa.jpg": "43b0107a0b164e6b2d1f36995479db2ff369eaa6efb680c56af560fd3bfe0aa7",
+    "std_g4_hediye.jpg": "f05dd8ff745fad8cbe7ec6eb98c5d5c4766284be073516ec51e797f1a6e868f3",
+    "std_g5_yakin.jpg": "4916e305f2432975df36878f9ea155220a898e2a1008502961f71f84df27f156",
+    "std_g9_raf.jpg": "d68db7dfd8758f3c0324d2ff0e1359b7d325478394a4df28f45c909cca490486",
+    "tasarim_cam_1425x2250.png": "402eedf9bd188df467a058c40758112d3af1d5e8d2a1223ef99a00d576d4ca99",
+    "tasarim_standee_1200x1800.png": "5771614b0674f6d3a0b00c79fad0e162777d80c2418c46f773fd84852f18d544"
+   },
+   "K2": "PASS"
+  },
+  "CAPRICORN_PISCES": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.821,
+     "en_iyi": "CAPRICORN_PISCES",
+     "ikinci": 0.136,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.825,
+     "en_iyi": "CAPRICORN_PISCES",
+     "ikinci": 0.14,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.834,
+     "en_iyi": "CAPRICORN_PISCES",
+     "ikinci": 0.144,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.842,
+     "en_iyi": "CAPRICORN_PISCES",
+     "ikinci": 0.15,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.799,
+     "en_iyi": "CAPRICORN_PISCES",
+     "ikinci": 0.142,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.814,
+     "en_iyi": "CAPRICORN_PISCES",
+     "ikinci": 0.146,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.813,
+     "en_iyi": "CAPRICORN_PISCES",
+     "ikinci": 0.146,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.797,
+     "en_iyi": "CAPRICORN_PISCES",
+     "ikinci": 0.146,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.817,
+     "en_iyi": "CAPRICORN_PISCES",
+     "ikinci": 0.148,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "3d1d6aec908aceb489175c3f94668362bbd85199a56b3896d4f84e441ce9fe3b",
+    "cam_g4_hediye.jpg": "74f0ddcff28f195a10866749faf1ad4bb92dd896820eadbe810fd9b89d7ccabd",
+    "cam_g5_yakin.jpg": "5faa35e3ddfe7c8c99becee64b5efbe215150cfcf330da7aaab6e45d0e4c382e",
+    "cam_g8_kutu.jpg": "7d33ee77100b0c03cc0b00dbf691ab23b1bf356351d8ef7de57c1b91fb17bd5d",
+    "cam_g9_komodin.jpg": "aff05a917fa65c6a3b34cc9514da675c32994cc7d2aba17334db523783f2d17c",
+    "std_g3_masa.jpg": "75c43c940670334dd92d730fd8f379811c5b7a5562ed6c9987f5d756ab560408",
+    "std_g4_hediye.jpg": "25dfad4563fef9068931031ae5500fa6ffb753c67770acddfb7d51448418b964",
+    "std_g5_yakin.jpg": "f0a3d6e1168b343c2570cac6f5c0e33e28ad46b12ab6828a33513bd8d1dab46d",
+    "std_g9_raf.jpg": "cdbfa5f187d5bf700ec2685d24c0ec86dd3c9f6bb9a189efd545cae3800f5518",
+    "tasarim_cam_1425x2250.png": "c1b08c89ff6b7d598f696cf5312d3372a32807dd581351aa01ab417c156dd012",
+    "tasarim_standee_1200x1800.png": "91312496622b705e3c124d503477b48add2d345e15e5881c2c2988cc4f71155c"
+   },
+   "K2": "PASS"
+  },
+  "CAPRICORN_SAGITTARIUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.83,
+     "en_iyi": "CAPRICORN_SAGITTARIUS",
+     "ikinci": 0.121,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.838,
+     "en_iyi": "CAPRICORN_SAGITTARIUS",
+     "ikinci": 0.123,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.845,
+     "en_iyi": "CAPRICORN_SAGITTARIUS",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.852,
+     "en_iyi": "CAPRICORN_SAGITTARIUS",
+     "ikinci": 0.124,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.811,
+     "en_iyi": "CAPRICORN_SAGITTARIUS",
+     "ikinci": 0.12,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.837,
+     "en_iyi": "CAPRICORN_SAGITTARIUS",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.837,
+     "en_iyi": "CAPRICORN_SAGITTARIUS",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.823,
+     "en_iyi": "CAPRICORN_SAGITTARIUS",
+     "ikinci": 0.133,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.839,
+     "en_iyi": "CAPRICORN_SAGITTARIUS",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "6c0817970fa0de4945c63bb044b8d6da41e5f3cc6c98aace097d5437c7e3d53d",
+    "cam_g4_hediye.jpg": "05f87340ab82d3482df7b49e54c750fca1bc7396dfa661699e7a91fc05c1347c",
+    "cam_g5_yakin.jpg": "ebea25a6043b9c22f42a04e09a9e751e77df9970f6dab54f1c575d8fbf1274b8",
+    "cam_g8_kutu.jpg": "df8f01bb0e798caea3b9706b401764fd4e7d3b14e3c63528c2090597b306f36b",
+    "cam_g9_komodin.jpg": "49ae7d52062264b8922b0418b8b876f9101ab110461cfa11908c42c6258147fb",
+    "std_g3_masa.jpg": "201d9195e012c07df20bf741fd9aeedce328e04e216b0faf32c71d1c2d927aa9",
+    "std_g4_hediye.jpg": "686599fb3811883cb84d3e7e2af41d3838898a3d9d0799512d9a95d7600fcf9d",
+    "std_g5_yakin.jpg": "3f2ad9fe0e63ec59975836c584dbb9924a7a0b8193792988d64130fd82657cff",
+    "std_g9_raf.jpg": "99feb86e67663c665c80f44abe826a9b8895d02970159e0fae35962d78c9cb59",
+    "tasarim_cam_1425x2250.png": "12a67a8340254235779923ea50a5c69b8172db31d1a9fb67b65219979a0b938b",
+    "tasarim_standee_1200x1800.png": "3fa75866871f290dbe71f2f44ba030e199e4caedc02722f34e667aa2d10fa594"
+   },
+   "K2": "PASS"
+  },
+  "CAPRICORN_SCORPIO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.826,
+     "en_iyi": "CAPRICORN_SCORPIO",
+     "ikinci": 0.264,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.832,
+     "en_iyi": "CAPRICORN_SCORPIO",
+     "ikinci": 0.268,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.84,
+     "en_iyi": "CAPRICORN_SCORPIO",
+     "ikinci": 0.261,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.847,
+     "en_iyi": "CAPRICORN_SCORPIO",
+     "ikinci": 0.264,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.808,
+     "en_iyi": "CAPRICORN_SCORPIO",
+     "ikinci": 0.247,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.821,
+     "en_iyi": "CAPRICORN_SCORPIO",
+     "ikinci": 0.278,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.82,
+     "en_iyi": "CAPRICORN_SCORPIO",
+     "ikinci": 0.278,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.804,
+     "en_iyi": "CAPRICORN_SCORPIO",
+     "ikinci": 0.276,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.821,
+     "en_iyi": "CAPRICORN_SCORPIO",
+     "ikinci": 0.271,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "3a9ff9013d8452faf4abd24aff67ec3b0c00fc454e743405747802edeab81ee7",
+    "cam_g4_hediye.jpg": "2845cf360e1edc01f17467649001d00303401462456a8c88e15b10526d47dfa4",
+    "cam_g5_yakin.jpg": "4db1aa2be5e2c64427dae2b9475be8821a816b60b68ab17dbdb9be6bf4f04611",
+    "cam_g8_kutu.jpg": "907772ff376bcefe0405f24c3b45d56991216ddfe0f00884a8586965860487be",
+    "cam_g9_komodin.jpg": "35b6edfd7daabe4cd75994f32dc1c9a8d491508b4546d22ccb6defd68d083be1",
+    "std_g3_masa.jpg": "86b25a1b13f57596defba8078318ede8574fd496f0249cc627d45db75ac97438",
+    "std_g4_hediye.jpg": "c05ae53f3398741e2ec1362ef3c1e3136ba445d2097f09e6cdf632fc3ba377d9",
+    "std_g5_yakin.jpg": "b0d0d0d17ad54575abdfa77b2698ef65e870dcffa15dc5af04f8a4031df6ceaf",
+    "std_g9_raf.jpg": "4858c160df3d8e89a398782f1c855472fd4bfc452c29c59a9ff81b5280d5d906",
+    "tasarim_cam_1425x2250.png": "c1762d7e8731bebb907c24293f5dfcd5c5e57337120bbdbcd2b3d6e2f26ae344",
+    "tasarim_standee_1200x1800.png": "a31fc3d8fe292aa54703c8fc21dcf4cbafd2b2f244eb59d2c9702cd2df18c1d3"
+   },
+   "K2": "PASS"
+  },
+  "CAPRICORN_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.842,
+     "en_iyi": "CAPRICORN_TAURUS",
+     "ikinci": 0.123,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.848,
+     "en_iyi": "CAPRICORN_TAURUS",
+     "ikinci": 0.12,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.856,
+     "en_iyi": "CAPRICORN_TAURUS",
+     "ikinci": 0.124,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.861,
+     "en_iyi": "CAPRICORN_TAURUS",
+     "ikinci": 0.129,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.825,
+     "en_iyi": "CAPRICORN_TAURUS",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.831,
+     "en_iyi": "CAPRICORN_TAURUS",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.83,
+     "en_iyi": "CAPRICORN_TAURUS",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.816,
+     "en_iyi": "CAPRICORN_TAURUS",
+     "ikinci": 0.103,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.833,
+     "en_iyi": "CAPRICORN_TAURUS",
+     "ikinci": 0.105,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "6420605389984479fe634907ccfdf084358a8adfc09bec0ef4e55af73c0b8485",
+    "cam_g4_hediye.jpg": "54252ab8a86e71e6ad3b110200e3e546b19d5528004e758f8854e6ba921ee665",
+    "cam_g5_yakin.jpg": "eb8e6e2065b05c77f8aab1d958b3b2bbbfc63e7f52baf1d04d9a53f557e419d5",
+    "cam_g8_kutu.jpg": "f073af85f059f45500d13ee7d7bf303e3ffa30b5d6b2c699dee9c3c993ab90e7",
+    "cam_g9_komodin.jpg": "cc20eefe3971cc91981f7e03d6370bb4ad9837ef70be970edeafccbe52bcaa46",
+    "std_g3_masa.jpg": "dff90e3626fcc3a3bf1f3bde3ab19809cb92e672860d07a20d85126f93a856be",
+    "std_g4_hediye.jpg": "f0e986ab7fc37db9222a8a970a610e9e159a7bcee76668c6749f807e81134adf",
+    "std_g5_yakin.jpg": "3c8a7de1ba0ab47dace9acede58c2fbda534aa238e8920d7720a7702f3667f13",
+    "std_g9_raf.jpg": "61ba1c523c63125abd5f6ba2eec0e4e482a9e53c14cb2fbbad87353824ea5d4c",
+    "tasarim_cam_1425x2250.png": "0e922c3ae78e74be3848a1037aa08cf0b2b9750b5df8d99e117c4446f4e62b90",
+    "tasarim_standee_1200x1800.png": "61448d2cd2cbaa10994fb3521874a15a82be959e1babaf4b8cdf10914715930c"
+   },
+   "K2": "PASS"
+  },
+  "CAPRICORN_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.804,
+     "en_iyi": "CAPRICORN_VIRGO",
+     "ikinci": 0.288,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.81,
+     "en_iyi": "CAPRICORN_VIRGO",
+     "ikinci": 0.296,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.818,
+     "en_iyi": "CAPRICORN_VIRGO",
+     "ikinci": 0.312,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.822,
+     "en_iyi": "CAPRICORN_VIRGO",
+     "ikinci": 0.33,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.781,
+     "en_iyi": "CAPRICORN_VIRGO",
+     "ikinci": 0.301,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.803,
+     "en_iyi": "CAPRICORN_VIRGO",
+     "ikinci": 0.311,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.802,
+     "en_iyi": "CAPRICORN_VIRGO",
+     "ikinci": 0.309,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.786,
+     "en_iyi": "CAPRICORN_VIRGO",
+     "ikinci": 0.295,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.803,
+     "en_iyi": "CAPRICORN_VIRGO",
+     "ikinci": 0.317,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "5c5523cb71f5bd067593c68ab1c36633a77b22d8413714916d16bf818eccf09d",
+    "cam_g4_hediye.jpg": "b579d6213c877de4b60cc10ef90660f32307f73ef85b69d03e9154f3986de936",
+    "cam_g5_yakin.jpg": "c468c6b5b2694bdb5413e380254f7771957048f86f65dccf236dea35874c59b0",
+    "cam_g8_kutu.jpg": "9aed0a23e239c1003211f03ec0dceb7afc0c9dbb21e2f7641687df8c77b158ac",
+    "cam_g9_komodin.jpg": "a85b4d54be25fe21395159190bb217f40b8e99aca81e4609cc260661ace63370",
+    "std_g3_masa.jpg": "43f1f395cd2a5989f99cb7dee612ad3ffd6a92acf8d8bca39fba600777ecf055",
+    "std_g4_hediye.jpg": "a30a278f98a3790026924dd8f158b9009621f729597dde8d6b1a7e76ff17f55f",
+    "std_g5_yakin.jpg": "26bc4973185c9aa3f65575ffbb9cb89b8063b9c86946a2cc2165bcb4b0fc67b0",
+    "std_g9_raf.jpg": "9892990873f1ab55b6399ab4becb19367aa790748cf2174a3790c61d330ca3b5",
+    "tasarim_cam_1425x2250.png": "9bfdcd5f109f472b4dfcc3390c41795f34ec7c8972c2c1a9954952b61142c7be",
+    "tasarim_standee_1200x1800.png": "71111041ed80146faf2585ebfedb2c57808cc8d0feb555820e0728454a81b65b"
+   },
+   "K2": "PASS"
+  },
+  "GEMINI_GEMINI": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.799,
+     "en_iyi": "GEMINI_GEMINI",
+     "ikinci": 0.197,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.81,
+     "en_iyi": "GEMINI_GEMINI",
+     "ikinci": 0.194,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.822,
+     "en_iyi": "GEMINI_GEMINI",
+     "ikinci": 0.199,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.836,
+     "en_iyi": "GEMINI_GEMINI",
+     "ikinci": 0.201,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.792,
+     "en_iyi": "GEMINI_GEMINI",
+     "ikinci": 0.198,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.809,
+     "en_iyi": "GEMINI_GEMINI",
+     "ikinci": 0.213,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.809,
+     "en_iyi": "GEMINI_GEMINI",
+     "ikinci": 0.21,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.792,
+     "en_iyi": "GEMINI_GEMINI",
+     "ikinci": 0.198,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.812,
+     "en_iyi": "GEMINI_GEMINI",
+     "ikinci": 0.207,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "b1c8561f999fc18c1bc9c41c1a399ff27bcf983fad410c85d042c6ccf8208d87",
+    "cam_g4_hediye.jpg": "3e612a6dbbe0469866d69c0af5c8502bd92574af4c8565b9aa86ae14f97c22e1",
+    "cam_g5_yakin.jpg": "278bfd6e4b59b1b0b8923078bdfb4859aa073dc963db0f24bfb85c33ed592262",
+    "cam_g8_kutu.jpg": "81aa7cca13b8edfb6e3880cdca2e44d67e5db7500c93fa22fdf2b612641671c7",
+    "cam_g9_komodin.jpg": "20d6ac2d206f4a00cded3f01c9f7dbfaa66f474ebf7fe04e53ac0a253e4a3bde",
+    "std_g3_masa.jpg": "af7509363be8f2889004b1fc0caf4566044a16af9afc22f92e4992984c7b7026",
+    "std_g4_hediye.jpg": "414eefaccca024379e28c7295baadfdd3ca5e6cf775db13ca80714089d49b764",
+    "std_g5_yakin.jpg": "f754df1720e94e299f6ac8aa0722e42fb9833d3577b95b57bb7496f1cc2d20d9",
+    "std_g9_raf.jpg": "96a77b5a06e6a5901d7c0a734e325070d57bd2457ba32c4ad80e15ff55f97c3b",
+    "tasarim_cam_1425x2250.png": "22bf0682f6c4116e99483c88cd5f4b7124778c7b46aa28116dcbbf1c862a72d7",
+    "tasarim_standee_1200x1800.png": "dc2b1a16a4c9f031ec53eb425a861d60dff0429c348bb46ec6be4edbdc6f2ae0"
+   },
+   "K2": "PASS"
+  },
+  "GEMINI_LEO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.793,
+     "en_iyi": "GEMINI_LEO",
+     "ikinci": 0.131,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.798,
+     "en_iyi": "GEMINI_LEO",
+     "ikinci": 0.133,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.809,
+     "en_iyi": "GEMINI_LEO",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.821,
+     "en_iyi": "GEMINI_LEO",
+     "ikinci": 0.142,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.776,
+     "en_iyi": "GEMINI_LEO",
+     "ikinci": 0.131,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.776,
+     "en_iyi": "GEMINI_LEO",
+     "ikinci": 0.158,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.776,
+     "en_iyi": "GEMINI_LEO",
+     "ikinci": 0.158,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.758,
+     "en_iyi": "GEMINI_LEO",
+     "ikinci": 0.152,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.778,
+     "en_iyi": "GEMINI_LEO",
+     "ikinci": 0.156,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "865db96cdb98a073030ac368d33ef18f4db3908e5fae4f676f10b0e72b44e745",
+    "cam_g4_hediye.jpg": "61ead6bdc0446327c51dcb3725d94fc57e2251444b9651b5b9ce7c755dfb366e",
+    "cam_g5_yakin.jpg": "620f2d65a7b02e35bf7c1cc181151f4e6f8abe441436ad491187d508e45fa5be",
+    "cam_g8_kutu.jpg": "786d1ced03c7544c788e683da12c0a891e116d1e48183d95287b2361171cdc26",
+    "cam_g9_komodin.jpg": "426d048736afe7ec72417b58feb763d146b359973b26ff9ccb8e04a3d920ab28",
+    "std_g3_masa.jpg": "e3bbb91a518bbc5ea1d7c2ef4a88c7004f834152733c7d84d39391e5a7aa5dba",
+    "std_g4_hediye.jpg": "893534c5c6a54dec34a35aac24fcca0b0b202cc18a001308068c5ccc97d08ac0",
+    "std_g5_yakin.jpg": "3cba6488b182236d289621cc9dcd560f983c7fa5a54e99d41e308f5974f3564d",
+    "std_g9_raf.jpg": "db1f2ef33149caa447ec7fc3a4dd167d87a6541985c9176c9f2d16bf9c96729c",
+    "tasarim_cam_1425x2250.png": "d142a84f97aafdfcf3adc0338308bba9ab82723a0a84018a658c3262658ef477",
+    "tasarim_standee_1200x1800.png": "ab2ce254f0863dbfdaaa02c44e098a8d22cbe10ace725e9bc1841dd7cd15d870"
+   },
+   "K2": "PASS"
+  },
+  "GEMINI_LIBRA": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.793,
+     "en_iyi": "GEMINI_LIBRA",
+     "ikinci": 0.118,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.802,
+     "en_iyi": "GEMINI_LIBRA",
+     "ikinci": 0.116,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.814,
+     "en_iyi": "GEMINI_LIBRA",
+     "ikinci": 0.118,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.822,
+     "en_iyi": "GEMINI_LIBRA",
+     "ikinci": 0.124,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.776,
+     "en_iyi": "GEMINI_LIBRA",
+     "ikinci": 0.12,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.81,
+     "en_iyi": "GEMINI_LIBRA",
+     "ikinci": 0.128,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.81,
+     "en_iyi": "GEMINI_LIBRA",
+     "ikinci": 0.128,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.793,
+     "en_iyi": "GEMINI_LIBRA",
+     "ikinci": 0.125,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.813,
+     "en_iyi": "GEMINI_LIBRA",
+     "ikinci": 0.128,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "c207700ea4a85719f0d8e6e71c0a9a005d6e25573049c5306720ddad9e6fdf6e",
+    "cam_g4_hediye.jpg": "dfc653ec817bb450617764f4d3608eab5ac0f15de292fef564944a31f08f8b04",
+    "cam_g5_yakin.jpg": "1250d1bb6de0952ffb5eac323d320bb9d599accfa70ae5a65e9cf70088979497",
+    "cam_g8_kutu.jpg": "d6f0bc13edca2dd45840d1ae4878c1f680973aa23deba40f1fbbdbddf1fb409c",
+    "cam_g9_komodin.jpg": "60933403e7972e944fa4841f2740c491aa20c3d69ebacb999e23a3245287a835",
+    "std_g3_masa.jpg": "00e1e68ab26a9869e855839e1d9150aa4cff612d8f79e9b8d96135dada4b68b7",
+    "std_g4_hediye.jpg": "8c73572296f49fc2143b164a589c47867471cc52bf992cb4d21aafaab8c52e9b",
+    "std_g5_yakin.jpg": "67c58e8cd031c05444499e2dfbe29e1a1da9e8da3c680e255a063856c9423835",
+    "std_g9_raf.jpg": "09ab3b28fe186e413b5efc23e1c47c06112fa63efd8a0d13cbaffa6f9c54b183",
+    "tasarim_cam_1425x2250.png": "66d632f6406fb1a4e877d9b3a59449cf0718045f1882d604046b2339680c8958",
+    "tasarim_standee_1200x1800.png": "370983dcd37682ec9f4641f49158d32d872acb25275165014fb2a1c1c1d32006"
+   },
+   "K2": "PASS"
+  },
+  "GEMINI_PISCES": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.799,
+     "en_iyi": "GEMINI_PISCES",
+     "ikinci": 0.23,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.808,
+     "en_iyi": "GEMINI_PISCES",
+     "ikinci": 0.229,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.819,
+     "en_iyi": "GEMINI_PISCES",
+     "ikinci": 0.232,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.829,
+     "en_iyi": "GEMINI_PISCES",
+     "ikinci": 0.239,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.785,
+     "en_iyi": "GEMINI_PISCES",
+     "ikinci": 0.238,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.797,
+     "en_iyi": "GEMINI_PISCES",
+     "ikinci": 0.219,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.797,
+     "en_iyi": "GEMINI_PISCES",
+     "ikinci": 0.218,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.78,
+     "en_iyi": "GEMINI_PISCES",
+     "ikinci": 0.209,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.8,
+     "en_iyi": "GEMINI_PISCES",
+     "ikinci": 0.213,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "3813483e5aee3ab38926c212e00a13dd02c4fbfbda31d6140caf8c0c6f7d449c",
+    "cam_g4_hediye.jpg": "19f2b8a6da4a38dbba1cb44f54559e6a4fe091cd2ff2e9b2534dec939b85631d",
+    "cam_g5_yakin.jpg": "50d6cb51a4f1a5b05ef054e1bdc68bd79ae89ab44fd8869a8fa5bd0fd83d22cb",
+    "cam_g8_kutu.jpg": "ce3be784814fd01ec440c8254f56b38ae79c0d83df8605cc8a8660ff0bfa43dc",
+    "cam_g9_komodin.jpg": "7a44824634d132a24e75ff22650c7d878ff88319c35bf0010931bf6ddf402dcf",
+    "std_g3_masa.jpg": "211cf6e129b85865ecf2dbb2fb39aebade59a497c6ef762306f1837cfd0f2da0",
+    "std_g4_hediye.jpg": "25dc812b085cc6dd05940e3cf92e0450e0c2c882b5bc58590ea13185a46dc911",
+    "std_g5_yakin.jpg": "80a3c9a5a1ce03e91689e33b5747152403eab646e6c586041e31e8daf4cd32f2",
+    "std_g9_raf.jpg": "d4a802abd78e04d8a8d6310ea06c9bee636a8dbec31a0a9d9b746d7b2c51aa5c",
+    "tasarim_cam_1425x2250.png": "14a163f49ef365c3fb55810007933346ad69c396bd6901bd28024b059949a46c",
+    "tasarim_standee_1200x1800.png": "852c31757638de4b7b1af9650f75986bf1586b7e84a6fc5b06a0a7f7adcb6292"
+   },
+   "K2": "PASS"
+  },
+  "GEMINI_SAGITTARIUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.775,
+     "en_iyi": "GEMINI_SAGITTARIUS",
+     "ikinci": 0.171,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.781,
+     "en_iyi": "GEMINI_SAGITTARIUS",
+     "ikinci": 0.161,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.793,
+     "en_iyi": "GEMINI_SAGITTARIUS",
+     "ikinci": 0.17,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.805,
+     "en_iyi": "GEMINI_SAGITTARIUS",
+     "ikinci": 0.176,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.757,
+     "en_iyi": "GEMINI_SAGITTARIUS",
+     "ikinci": 0.169,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.797,
+     "en_iyi": "GEMINI_SAGITTARIUS",
+     "ikinci": 0.184,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.797,
+     "en_iyi": "GEMINI_SAGITTARIUS",
+     "ikinci": 0.183,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.782,
+     "en_iyi": "GEMINI_SAGITTARIUS",
+     "ikinci": 0.173,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.801,
+     "en_iyi": "GEMINI_SAGITTARIUS",
+     "ikinci": 0.184,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "741e4b25b074c695433515658c42b86847cc8a2ffdab2b90c54b9ab3e8b25004",
+    "cam_g4_hediye.jpg": "731546470bdc2031e82da30ae2fcb641e1ff5f86b9b38710b7b3b4ba94b95833",
+    "cam_g5_yakin.jpg": "e8d7373e9d87c1057607fb5a2688d256bf7f9dc5f84fde6400ab9b26f690757c",
+    "cam_g8_kutu.jpg": "a83eabd43124aa55f60f30ed0ae9448c4cffe63b6afdb9a920964bb3db622790",
+    "cam_g9_komodin.jpg": "3a9c9c98e45cac7503d153c9c8660e25b3f101885e4b88fc93dbe756437bfecb",
+    "std_g3_masa.jpg": "48fc86a0aa1dcdc2a9510d3ee9cad3b184994e351105aa0141e9215cc4f3fb15",
+    "std_g4_hediye.jpg": "6dcb4fdab863ef3557f6ddb50b0ced3e405d9a2fe8e6efa5c1bf23c428ba9eb2",
+    "std_g5_yakin.jpg": "1c7c017e471ed29002292bd58b2369b33c94d7a90bb6b6c156290a6fa1134584",
+    "std_g9_raf.jpg": "942e194c3caecf5fd8e1720b26b8a7795f0ce58e4bcec755b7f133122f6b8b06",
+    "tasarim_cam_1425x2250.png": "1beffe3f4f16f897b5293deaa78c58e72e545fbafde744703988cfffad27f307",
+    "tasarim_standee_1200x1800.png": "85849d62f2850a9f4f4b8ac625d88204866df18039378a782e3ba91e5492a8c7"
+   },
+   "K2": "PASS"
+  },
+  "GEMINI_SCORPIO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.825,
+     "en_iyi": "GEMINI_SCORPIO",
+     "ikinci": 0.404,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.83,
+     "en_iyi": "GEMINI_SCORPIO",
+     "ikinci": 0.409,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.838,
+     "en_iyi": "GEMINI_SCORPIO",
+     "ikinci": 0.409,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.846,
+     "en_iyi": "GEMINI_SCORPIO",
+     "ikinci": 0.413,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.804,
+     "en_iyi": "GEMINI_SCORPIO",
+     "ikinci": 0.387,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.797,
+     "en_iyi": "GEMINI_SCORPIO",
+     "ikinci": 0.275,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.796,
+     "en_iyi": "GEMINI_SCORPIO",
+     "ikinci": 0.271,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.778,
+     "en_iyi": "GEMINI_SCORPIO",
+     "ikinci": 0.253,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.798,
+     "en_iyi": "GEMINI_SCORPIO",
+     "ikinci": 0.274,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "65b33cad5ee7c6d10cfe314be79477acdb0e4fdad2150ec98c67e470ac06f3de",
+    "cam_g4_hediye.jpg": "25a2d6a4191d70f3dc8c8481d7b6b707702cb922e9deb91fff65e59646189ef4",
+    "cam_g5_yakin.jpg": "ab1f0808cfc98656447db3b3cb755967f4a473a81b9b3a0d01a4f88771e2eb0d",
+    "cam_g8_kutu.jpg": "45b989b8a89734f4d17fc00e41e86a2f8af6e5f0ad183eaa1c76bffb5a022e30",
+    "cam_g9_komodin.jpg": "74eb15eaee667163bffad109f8fc1d69e2a9b5c9a43089e428eadd5d4e186999",
+    "std_g3_masa.jpg": "55b6cd69097ae19b848f3b81a9aa2dd4beb8b1296786728c8fe2443aade6d992",
+    "std_g4_hediye.jpg": "8410c0aaf440db6b720c4ebefc1d5712a9c51460311f4c5709de883998c96aca",
+    "std_g5_yakin.jpg": "a30435560b538b1b901e770a23ea555230ed8c1ab6dc8dcc350d0919ccca3e41",
+    "std_g9_raf.jpg": "793ab33a3f62f19bf04bf0ea5cdba218729f179d5c4a6f72817ddf1761b3e698",
+    "tasarim_cam_1425x2250.png": "22ed794e7be562a0debf82b3f68c9653e2872d69518e6e0cd2301ea95b32de8d",
+    "tasarim_standee_1200x1800.png": "1c4c843fb16b6a82ef7ab538f9dc4f8a8ba23f9668525b35002df729f083f4aa"
+   },
+   "K2": "PASS"
+  },
+  "GEMINI_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.77,
+     "en_iyi": "GEMINI_TAURUS",
+     "ikinci": 0.224,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.778,
+     "en_iyi": "GEMINI_TAURUS",
+     "ikinci": 0.227,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.79,
+     "en_iyi": "GEMINI_TAURUS",
+     "ikinci": 0.233,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.802,
+     "en_iyi": "GEMINI_TAURUS",
+     "ikinci": 0.237,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.755,
+     "en_iyi": "GEMINI_TAURUS",
+     "ikinci": 0.226,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.762,
+     "en_iyi": "GEMINI_TAURUS",
+     "ikinci": 0.229,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.761,
+     "en_iyi": "GEMINI_TAURUS",
+     "ikinci": 0.228,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.741,
+     "en_iyi": "GEMINI_TAURUS",
+     "ikinci": 0.223,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.763,
+     "en_iyi": "GEMINI_TAURUS",
+     "ikinci": 0.233,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "eea6226eadf1bf0f09c3711edaa5ea2dba7519d53ac0821b79770b21128faee5",
+    "cam_g4_hediye.jpg": "7dea31b41e3d140326d4d0a0907d7ad75a0dbd8a36e336027d1b15c7e1eed110",
+    "cam_g5_yakin.jpg": "d29c15745e1d9465a33fd4c48fc96bc2ed31c48cf809e2df80f4a015765fa99e",
+    "cam_g8_kutu.jpg": "dc4cc463e88e948335b461bdca7d705d77da237f87cb6be0f98c093cee60e771",
+    "cam_g9_komodin.jpg": "67c022ff78b1d8703d451bf0eed01f33ea18a072adaf84e5e950350a1eec4a80",
+    "std_g3_masa.jpg": "0ba63f18b46b125b8bfc39bb7bd88c940d4353d27097a934b015b222dadbe991",
+    "std_g4_hediye.jpg": "b00dffa2bd3d7669b2a84971798d509791a560a9f4e407062e252cc52fe3ba74",
+    "std_g5_yakin.jpg": "f161537ee58aac01ba4cbf16cacfc5d343bba9d698b4a236257551fba2b0e145",
+    "std_g9_raf.jpg": "8cc6b53f5a8a8bdabddbf0d32d824cbd5f91a621a121154b74065103d9cd8a94",
+    "tasarim_cam_1425x2250.png": "72ca4cecc412dc920217b8a6ce8e97b914a0842f997778dd76e1c2a5c6223fc4",
+    "tasarim_standee_1200x1800.png": "2e9371b5ef67d3357567bd7e3db4db37d0f79c7c452478bf54f26a1b8999b950"
+   },
+   "K2": "PASS"
+  },
+  "GEMINI_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.793,
+     "en_iyi": "GEMINI_VIRGO",
+     "ikinci": 0.412,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.799,
+     "en_iyi": "GEMINI_VIRGO",
+     "ikinci": 0.421,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.809,
+     "en_iyi": "GEMINI_VIRGO",
+     "ikinci": 0.433,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.818,
+     "en_iyi": "GEMINI_VIRGO",
+     "ikinci": 0.446,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.772,
+     "en_iyi": "GEMINI_VIRGO",
+     "ikinci": 0.414,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.795,
+     "en_iyi": "GEMINI_VIRGO",
+     "ikinci": 0.254,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.795,
+     "en_iyi": "GEMINI_VIRGO",
+     "ikinci": 0.255,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.777,
+     "en_iyi": "GEMINI_VIRGO",
+     "ikinci": 0.255,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.798,
+     "en_iyi": "GEMINI_VIRGO",
+     "ikinci": 0.254,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "b1e88e7af5e8bd2741da87c8465b88165e2de15166586c91e5eb0f41476e4f9a",
+    "cam_g4_hediye.jpg": "4f4a93f50f472c49af6ffea5c24e8e4ccdd6742ecb5b1f27952d86cde1bf7377",
+    "cam_g5_yakin.jpg": "8be6cbd31a16b6fa031035029875e2121ead5c2dc7ec8ae70de0a4f8f8562b46",
+    "cam_g8_kutu.jpg": "c23a531bae8180c0365e892a5645c68aaa72a3e3ecf48e37c55137071caac2f0",
+    "cam_g9_komodin.jpg": "ca704fe5af5e57a4946159b59f77ad287b9335b4a8595a05917c4d32ad0d09e3",
+    "std_g3_masa.jpg": "1152797b4945a107053c12fca356f3b7c8a1531b227263d051f557942a37f979",
+    "std_g4_hediye.jpg": "352a406de86a85c00a3b2c7a59a58d07c29d077d1e2a6bba9fd544ff878d00cd",
+    "std_g5_yakin.jpg": "bf3c57811dc1201b99d522b3b489acc0aca7a245bdab605d6dd6e7a60c3e4784",
+    "std_g9_raf.jpg": "c7360334061838550e099e712ac4aa69f706604713cf15d87142d6f16282c822",
+    "tasarim_cam_1425x2250.png": "0f3dca97fe839f5b567d265225830c8f006855289017ca4afd9a856a7fb3699b",
+    "tasarim_standee_1200x1800.png": "1bc7048587737913f568479098e75803cfd6fbaa8a00991d771112addbb56a5d"
+   },
+   "K2": "PASS"
+  },
+  "LEO_LEO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.782,
+     "en_iyi": "LEO_LEO",
+     "ikinci": 0.065,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.791,
+     "en_iyi": "LEO_LEO",
+     "ikinci": 0.059,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.8,
+     "en_iyi": "LEO_LEO",
+     "ikinci": 0.066,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.807,
+     "en_iyi": "LEO_LEO",
+     "ikinci": 0.067,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.76,
+     "en_iyi": "LEO_LEO",
+     "ikinci": 0.062,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.768,
+     "en_iyi": "LEO_LEO",
+     "ikinci": 0.083,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.768,
+     "en_iyi": "LEO_LEO",
+     "ikinci": 0.083,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.75,
+     "en_iyi": "LEO_LEO",
+     "ikinci": 0.084,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.77,
+     "en_iyi": "LEO_LEO",
+     "ikinci": 0.084,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "5bf00b3191c2ae4c97151c6f44c3cd9e48e85c996e00f74b7c87e357b1509c4e",
+    "cam_g4_hediye.jpg": "5102a07381c316975d4a66993253d59f5dd9baba1d9b4493a366a7dc5e3b18d6",
+    "cam_g5_yakin.jpg": "da1104c20922e091093efc63babbe5a08e6c137f0dfb98bc4ec858f2b7a096e9",
+    "cam_g8_kutu.jpg": "fcbc8ee3a572df71fa09bd2bf8ae738779d5694ffa1975f4105be28ca47caea5",
+    "cam_g9_komodin.jpg": "e9418626c003d8f3664b1a871d26afa48ca074a9cdaeacc116447228f9085762",
+    "std_g3_masa.jpg": "142b57da315d7705bfd1405d1e5fc5e2497d606d23ab05d4a0d754643ce2bc7f",
+    "std_g4_hediye.jpg": "7fa94000ec05872bdef0e252adbd11b46c65cf8ef9a96ad527c4b96e25dde42b",
+    "std_g5_yakin.jpg": "c75d37ee2bb92b7dd7c2d22aa8f7ed9521cab1a06d98f11fa9184db9e6c71380",
+    "std_g9_raf.jpg": "43870831f06f030df1065b6023a8cabb97e9c75bfef31f5313d14004fcee265c",
+    "tasarim_cam_1425x2250.png": "cd0170e5166c81290de004c1b09642d5b9c416de838e866783326f1150a7200b",
+    "tasarim_standee_1200x1800.png": "fd06e843332a6cbc8e3552a5687cc8d95ea1439ddb44a1736d4b0a75d2486917"
+   },
+   "K2": "PASS"
+  },
+  "LEO_LIBRA": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.798,
+     "en_iyi": "LEO_LIBRA",
+     "ikinci": 0.059,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.803,
+     "en_iyi": "LEO_LIBRA",
+     "ikinci": 0.058,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.814,
+     "en_iyi": "LEO_LIBRA",
+     "ikinci": 0.06,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.823,
+     "en_iyi": "LEO_LIBRA",
+     "ikinci": 0.06,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.777,
+     "en_iyi": "LEO_LIBRA",
+     "ikinci": 0.058,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.778,
+     "en_iyi": "LEO_LIBRA",
+     "ikinci": 0.053,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.778,
+     "en_iyi": "LEO_LIBRA",
+     "ikinci": 0.053,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.761,
+     "en_iyi": "LEO_LIBRA",
+     "ikinci": 0.054,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.781,
+     "en_iyi": "LEO_LIBRA",
+     "ikinci": 0.054,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "f368654c57b82bc2fa71937b1c8b0543daae82b20920d0c8950b7bdb5e2eca1b",
+    "cam_g4_hediye.jpg": "37b47d5016912ced879aab6123a417757b9ea012f1a09fa2da66c6c1774f415f",
+    "cam_g5_yakin.jpg": "d5986c27f0b50adbc375a9e7bf63bffb2093700b8eca1d29f3152c3740faf57f",
+    "cam_g8_kutu.jpg": "e75e570f0f1a344bb91431fe863f1f2a34d27fa25d557e8ab1e7c390917b910a",
+    "cam_g9_komodin.jpg": "6d64a023f188b8b45c1aeb781b6e5146a77ca4e801c62b25d721f25a6affd686",
+    "std_g3_masa.jpg": "e7705534b82f9b8fee8cc34e7c2034a94aaf76a59a8155bde2efd41b76a6beaf",
+    "std_g4_hediye.jpg": "4e37a97e35876dbc8364dd31245864ecf995606f26a0d8fa1990d4cb06ecb64f",
+    "std_g5_yakin.jpg": "25011c22071f7500fdb6e53d76e3cbc6e9c7d2876bf4fb9f345a8b7f6f2219dd",
+    "std_g9_raf.jpg": "daf940b634c4b7feb3d7d8cad7481f6dcdfdb87e0501659fa3e8b4cc660d7b66",
+    "tasarim_cam_1425x2250.png": "5a532ca484b8a7e4813e0ddeebcf654f0c2bce8b1063c3c8e75bf72865f6e21d",
+    "tasarim_standee_1200x1800.png": "aa37678d5a89eec8dacce02b56965f608dbd53dbd7514755ed7ce7f65aa882f6"
+   },
+   "K2": "PASS"
+  },
+  "LEO_PISCES": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.823,
+     "en_iyi": "LEO_PISCES",
+     "ikinci": 0.084,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.828,
+     "en_iyi": "LEO_PISCES",
+     "ikinci": 0.084,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.839,
+     "en_iyi": "LEO_PISCES",
+     "ikinci": 0.088,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.846,
+     "en_iyi": "LEO_PISCES",
+     "ikinci": 0.094,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.803,
+     "en_iyi": "LEO_PISCES",
+     "ikinci": 0.078,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.823,
+     "en_iyi": "LEO_PISCES",
+     "ikinci": 0.096,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.822,
+     "en_iyi": "LEO_PISCES",
+     "ikinci": 0.096,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.805,
+     "en_iyi": "LEO_PISCES",
+     "ikinci": 0.096,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.825,
+     "en_iyi": "LEO_PISCES",
+     "ikinci": 0.095,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "8ac8c6f42db34767468f47440bfe4ad56919c55d6c0a566b13a6f19f3757a779",
+    "cam_g4_hediye.jpg": "4a0215ec4c0b48abccbd021dc5e4c806d0476b8796aa80e0a2ac5f690a8890d6",
+    "cam_g5_yakin.jpg": "7e33d6cf7501be265c0097979f4bede20c00616f7ecf98286ec70c2c58532491",
+    "cam_g8_kutu.jpg": "e32ae56a11a4579b3e85597f9dbd312758b7679ef0e46831e981d51ffc9fcb92",
+    "cam_g9_komodin.jpg": "da6de133f5e9b19804cfbc6b8194fe1bbc5a616db3a62ba74a57238b0258e33f",
+    "std_g3_masa.jpg": "ecba7271aaaab6539619f2e74b37d6feb1f1685a30701686dac3e0143730c7cf",
+    "std_g4_hediye.jpg": "214b34fefea47c0f9715ac76870221d663d5115698f92c91297c15ab38e629a6",
+    "std_g5_yakin.jpg": "8cd28632dee7196580a9f0dab32339d445ce62ff48509dd5eba10a6204fe3791",
+    "std_g9_raf.jpg": "aabb967155262ddd207f52e30e52fb7207f84b80041e62b52bc55e1959a2f175",
+    "tasarim_cam_1425x2250.png": "0172befdac281836a12af64374f7d86e890f5275cb977a90f24e99f1ac3b02d1",
+    "tasarim_standee_1200x1800.png": "f83b9566caba54b30b19130179732fc752ffba807786b2f0257d18c507c7ede6"
+   },
+   "K2": "PASS"
+  },
+  "LEO_SAGITTARIUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.816,
+     "en_iyi": "LEO_SAGITTARIUS",
+     "ikinci": 0.144,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.822,
+     "en_iyi": "LEO_SAGITTARIUS",
+     "ikinci": 0.15,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.832,
+     "en_iyi": "LEO_SAGITTARIUS",
+     "ikinci": 0.153,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.839,
+     "en_iyi": "LEO_SAGITTARIUS",
+     "ikinci": 0.163,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.797,
+     "en_iyi": "LEO_SAGITTARIUS",
+     "ikinci": 0.147,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.792,
+     "en_iyi": "LEO_SAGITTARIUS",
+     "ikinci": 0.101,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.791,
+     "en_iyi": "LEO_SAGITTARIUS",
+     "ikinci": 0.101,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.772,
+     "en_iyi": "LEO_SAGITTARIUS",
+     "ikinci": 0.097,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.794,
+     "en_iyi": "LEO_SAGITTARIUS",
+     "ikinci": 0.102,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "e4058d298259e0caedd707d6c3277fe1a281c67fab9e3b9bcc403f08b7e83743",
+    "cam_g4_hediye.jpg": "fbbf8e0d6e51c2559304978a53670f495433010b47e67cdd36f4ca641a39b143",
+    "cam_g5_yakin.jpg": "c7a57bae4045d6ba9e7d1ca7b0112120e068c8c81bc612b51f9ad4c85f355660",
+    "cam_g8_kutu.jpg": "80c2074901e63d202781e8211fd765df2be50f0bec3532a60fe956de1baf8489",
+    "cam_g9_komodin.jpg": "e14ef2d7dd3973d2663cbb33690383e2b326df17dfda4ea7b01fbe391735437d",
+    "std_g3_masa.jpg": "b21601af8db0863aa347cbdbeed9d5d4846c8ca640813c397f8f30de33f802b3",
+    "std_g4_hediye.jpg": "856e3e342b196de28ff31cdd056a14a3c5dc26c4b72d4b5dff718463506a273a",
+    "std_g5_yakin.jpg": "d52098d7b2573f0743d31cf1a29918cf317cd6500059522438ce9a67d80cc627",
+    "std_g9_raf.jpg": "b3e7e1da3bf3f36d4727d587b88835ede6753ec9bc4e874e6b40f27a0e99ca25",
+    "tasarim_cam_1425x2250.png": "3a1f6887b7b7c28fec1bdf4707c8b29d2516956dc29d776d59c5151f7df9a47e",
+    "tasarim_standee_1200x1800.png": "7846d476293e83a64d3938e819d983af9a1f9398f75945f03d3833a5d037ab98"
+   },
+   "K2": "PASS"
+  },
+  "LEO_SCORPIO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.836,
+     "en_iyi": "LEO_SCORPIO",
+     "ikinci": 0.133,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.841,
+     "en_iyi": "LEO_SCORPIO",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.848,
+     "en_iyi": "LEO_SCORPIO",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.85,
+     "en_iyi": "LEO_SCORPIO",
+     "ikinci": 0.133,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.814,
+     "en_iyi": "LEO_SCORPIO",
+     "ikinci": 0.128,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.824,
+     "en_iyi": "LEO_SCORPIO",
+     "ikinci": 0.127,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.824,
+     "en_iyi": "LEO_SCORPIO",
+     "ikinci": 0.127,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.808,
+     "en_iyi": "LEO_SCORPIO",
+     "ikinci": 0.129,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.825,
+     "en_iyi": "LEO_SCORPIO",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "3e86b4f472a3b2abd64ba624dbdfc1875b515f85b9e290bae4641c3c04d72aa5",
+    "cam_g4_hediye.jpg": "eb1415259a011ac9022c9bb478affd7b9d9e5ee9ffd54c4aef2ef256113dfadb",
+    "cam_g5_yakin.jpg": "ee3042460fef77c9525488ed6fdc02a5cb2918c09b136b6600103399ca163514",
+    "cam_g8_kutu.jpg": "3f21f3ef1368320447018441c0627bd7aba06813acbf5ba397d2a55a5cffc67f",
+    "cam_g9_komodin.jpg": "f2a0a855798e71f7788097b753e5e2588890357fba148a0ca8b466a1d28a2044",
+    "std_g3_masa.jpg": "ce768e0bd1838d5c35b9364e6a0afb0def3e12da271e248b865f83239557af30",
+    "std_g4_hediye.jpg": "fae4c8e840b1180c93257363e685f4f3ae2b6fc6f4899eb44addd2a515ec012b",
+    "std_g5_yakin.jpg": "396e954e27eb25a208932d4e7a0243fa260b159fb0987d9840e536da4fce4437",
+    "std_g9_raf.jpg": "e123e82470c1224c673491d2a486ea496ca463345165110844c835330b88ebc9",
+    "tasarim_cam_1425x2250.png": "db78136000b6ff566163fd2b7cb8a21861329803541a68ef0e52697a0da29e01",
+    "tasarim_standee_1200x1800.png": "afc18f670f1c0ac966a11d7f89b3cf33f6150249c1161b01308c2fc8b45e0caf"
+   },
+   "K2": "PASS"
+  },
+  "LEO_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.813,
+     "en_iyi": "LEO_TAURUS",
+     "ikinci": 0.112,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.818,
+     "en_iyi": "LEO_TAURUS",
+     "ikinci": 0.116,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.829,
+     "en_iyi": "LEO_TAURUS",
+     "ikinci": 0.117,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.838,
+     "en_iyi": "LEO_TAURUS",
+     "ikinci": 0.116,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.793,
+     "en_iyi": "LEO_TAURUS",
+     "ikinci": 0.106,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.787,
+     "en_iyi": "LEO_TAURUS",
+     "ikinci": 0.13,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.787,
+     "en_iyi": "LEO_TAURUS",
+     "ikinci": 0.131,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.767,
+     "en_iyi": "LEO_TAURUS",
+     "ikinci": 0.137,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.789,
+     "en_iyi": "LEO_TAURUS",
+     "ikinci": 0.129,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "bc88625db7dcd7dcc074d04d719a2c7afe9a816fca18a7ee46772fab6110b78c",
+    "cam_g4_hediye.jpg": "6ade3ca9a39175c53fba40b52d5163e4dd9d7116437b25951255c9ab40e6cb46",
+    "cam_g5_yakin.jpg": "6a0b36d2093260a29d264093b9fe5538956ffea949a61fbfc6c34033e61ba26e",
+    "cam_g8_kutu.jpg": "d625e1c135fbce2c431e412b00b4c072d02904c9bf3c7acf7e3ea433d9651142",
+    "cam_g9_komodin.jpg": "7943419a71939c3dd40e5f292e467eaf39b7fcc682f54c27e657d293911729f9",
+    "std_g3_masa.jpg": "be68f04bcd0e795d7876432b9f1e31e3c9b6b2c4cd490f46f98d3493e1551723",
+    "std_g4_hediye.jpg": "ed8959435ab78d3ed6f2833a099826bcd8c0c05dd0aeef26170b17c7e18d9e4d",
+    "std_g5_yakin.jpg": "b63d5ca2bb7344ef8c3dab8350d9aaf011cc327c5685e8e096e3d2e6c55d747c",
+    "std_g9_raf.jpg": "f942d735564f6e3ed5b61c5587394bc9f0bd567acdabd98bd9288400b82438b1",
+    "tasarim_cam_1425x2250.png": "07839169f2b60aac051dae55d6765bac173b7d1f87933c5c1952f31430a3ef2f",
+    "tasarim_standee_1200x1800.png": "4ca09458a44bc559db9a259ceb4d9876d097883499e5c99cfdf1f8eb47be8922"
+   },
+   "K2": "PASS"
+  },
+  "LEO_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.826,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.122,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.828,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.109,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.836,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.112,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.839,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.11,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.801,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.113,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.823,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.822,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.125,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.807,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.125,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.824,
+     "en_iyi": "LEO_VIRGO",
+     "ikinci": 0.127,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "26b9c0e210326ada3413ab958452f0024f17e63bc4ef0e3d03e6c74e43781c3d",
+    "cam_g4_hediye.jpg": "810c7a35726b71de034046a48ee1c6cbfd69eaea1917a1c110632921fb2c368e",
+    "cam_g5_yakin.jpg": "212cd81e192840be2ef8e3e52730bfdfb7cd9525f8ec7fc87e111fba5255e2e9",
+    "cam_g8_kutu.jpg": "984f04559241877f304d1688514218f9d9983aa209267ef04a79ab692ebd20ab",
+    "cam_g9_komodin.jpg": "6cf5b19dad887c7ee4e04188a7adb447657f068ba2a04c1be0ab0a0c2c308957",
+    "std_g3_masa.jpg": "4e3772cf4a8c849ca28ea5a0c3802189cd7f4405284ed1ad86355a9aa5d738f9",
+    "std_g4_hediye.jpg": "a662fad0f69b8d2257ae1eb2328c10067b5d7890d1a2bb487eec720c946f19e1",
+    "std_g5_yakin.jpg": "2d2fc7f2aaca05afbf910d6333ee3b3ba583a078d5e5d24a857728f1a04c22a3",
+    "std_g9_raf.jpg": "2847815835482388050e21d95a72232fbf71ae5005a81486ffb2a49c2f1a82d1",
+    "tasarim_cam_1425x2250.png": "7e87a726f964b74d558c462cd733bb75d86acdb241a40ce91dcac728ed867839",
+    "tasarim_standee_1200x1800.png": "d3f77c9ac630ee986054460648e3c7b7fdc51db14d4b556bfed3cdf3d076f6ce"
+   },
+   "K2": "PASS"
+  },
+  "LIBRA_LIBRA": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.828,
+     "en_iyi": "LIBRA_LIBRA",
+     "ikinci": 0.095,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.834,
+     "en_iyi": "LIBRA_LIBRA",
+     "ikinci": 0.093,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.845,
+     "en_iyi": "LIBRA_LIBRA",
+     "ikinci": 0.095,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.857,
+     "en_iyi": "LIBRA_LIBRA",
+     "ikinci": 0.098,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.814,
+     "en_iyi": "LIBRA_LIBRA",
+     "ikinci": 0.094,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.807,
+     "en_iyi": "LIBRA_LIBRA",
+     "ikinci": 0.106,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.806,
+     "en_iyi": "LIBRA_LIBRA",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.789,
+     "en_iyi": "LIBRA_LIBRA",
+     "ikinci": 0.104,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.811,
+     "en_iyi": "LIBRA_LIBRA",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "3b5b711ad92ed036a6b62485b67d7ff0b2d477f7f5b4db3076c68912b2a0f1e9",
+    "cam_g4_hediye.jpg": "1cb4e39623a254c6fdcd82e3751de410448dc77dfd853b1f0561e6f439ce575d",
+    "cam_g5_yakin.jpg": "dd5d4639e48c273fcecb84871fcb6a1bcc4d8a764493b5812699ca32d54a5b3a",
+    "cam_g8_kutu.jpg": "fc73cc963b8103fc9ecee4bad87384648a3c69854264260f9880ff54db309431",
+    "cam_g9_komodin.jpg": "9fd8e71ac42378d33e842c6a15e4d1ec0cb484f3149a89fce32fe9a5d4f4bd01",
+    "std_g3_masa.jpg": "95e8d88654e805ea3411fe265a9e4f58d1edd58182ec03a9bc1a7e465016c88a",
+    "std_g4_hediye.jpg": "5e5bb8a8a61901307573442b4f2ec2d5b7f73de650b75624a861bbf6e876429f",
+    "std_g5_yakin.jpg": "1e8cb52a0fe0424c001e8524d1fe52a34d98c73fe8f9a1785b610949a83d0f31",
+    "std_g9_raf.jpg": "072669f065d47aefcbc77fc1a89a71f5a0f1fec9b14eb0311ce8439b0a039caf",
+    "tasarim_cam_1425x2250.png": "50eafe39c67b6b81e647882f9d615819ba8caec12d06e4fd36d3752c3226015e",
+    "tasarim_standee_1200x1800.png": "ad0ea93becede217d767dee13639d628bc3764e1608f38bf2e6c71d0b3efee59"
+   },
+   "K2": "PASS"
+  },
+  "LIBRA_PISCES": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.812,
+     "en_iyi": "LIBRA_PISCES",
+     "ikinci": 0.121,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.818,
+     "en_iyi": "LIBRA_PISCES",
+     "ikinci": 0.124,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.83,
+     "en_iyi": "LIBRA_PISCES",
+     "ikinci": 0.128,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.839,
+     "en_iyi": "LIBRA_PISCES",
+     "ikinci": 0.132,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.795,
+     "en_iyi": "LIBRA_PISCES",
+     "ikinci": 0.133,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.797,
+     "en_iyi": "LIBRA_PISCES",
+     "ikinci": 0.135,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.796,
+     "en_iyi": "LIBRA_PISCES",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.78,
+     "en_iyi": "LIBRA_PISCES",
+     "ikinci": 0.125,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.8,
+     "en_iyi": "LIBRA_PISCES",
+     "ikinci": 0.136,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "55876796a3a03ce5ff2221455aa73fd54d3a5ac248a971d8b458db27636d2b65",
+    "cam_g4_hediye.jpg": "cf8bdc7f4052ddfed978ecca8d5c47d242b50d2d7f2ce4975541da6495cd95e6",
+    "cam_g5_yakin.jpg": "558b73e0445d78ea48d38da4a2e48298db17291223869f3d71670500cb1cdfb6",
+    "cam_g8_kutu.jpg": "569b49f709042ecf9c0d3d5548787dcad1f7cdf75512fcdfb184e1cd97c98646",
+    "cam_g9_komodin.jpg": "1210cde43f6b2a1ac16c04289ae61454803615c56c15e7bf3b265ec0289f2ccf",
+    "std_g3_masa.jpg": "3a4adcc0acc51c2921ce5b5adee82999549821331dda588c8281d86504a8bde9",
+    "std_g4_hediye.jpg": "96c75f0877e110d5183feb91a7d0fae06f8040d35828f31a1724a4dc293c0d82",
+    "std_g5_yakin.jpg": "4ff6f38b7dd94650311b5c44980808bf76a45283c9085cef1ba86a9de0a4b821",
+    "std_g9_raf.jpg": "655f5036c06dc6614e2abdc16422663d0bb9d2dd2806da3dd4e097649c0201fb",
+    "tasarim_cam_1425x2250.png": "ac94ff7c0a91153b7fc23b38d6a197009236871109b1bf1a1725da716cae2fce",
+    "tasarim_standee_1200x1800.png": "2d47f6a359a2593a9398c3be9c87873d237bf1652ba9cb323a93d02fdc549204"
+   },
+   "K2": "PASS"
+  },
+  "LIBRA_SAGITTARIUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.789,
+     "en_iyi": "LIBRA_SAGITTARIUS",
+     "ikinci": 0.124,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.795,
+     "en_iyi": "LIBRA_SAGITTARIUS",
+     "ikinci": 0.122,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.804,
+     "en_iyi": "LIBRA_SAGITTARIUS",
+     "ikinci": 0.124,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.814,
+     "en_iyi": "LIBRA_SAGITTARIUS",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.763,
+     "en_iyi": "LIBRA_SAGITTARIUS",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.79,
+     "en_iyi": "LIBRA_SAGITTARIUS",
+     "ikinci": 0.166,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.79,
+     "en_iyi": "LIBRA_SAGITTARIUS",
+     "ikinci": 0.166,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.774,
+     "en_iyi": "LIBRA_SAGITTARIUS",
+     "ikinci": 0.162,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.794,
+     "en_iyi": "LIBRA_SAGITTARIUS",
+     "ikinci": 0.164,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "5fb00647e41ce911a02fe080918cddc7424e41b9cb9e9212e6032f547dc231f4",
+    "cam_g4_hediye.jpg": "e029cc37076736a27529ce1edc450ba225ec0e7a4dab0440ce7cb603f75583b2",
+    "cam_g5_yakin.jpg": "91aa462f253d4290c776d0998ca0f85e9e66c933918451cba6c07cb3715157cb",
+    "cam_g8_kutu.jpg": "6bb75286ed3df71eb60b904621ff8f7fbeae78505379201d7b758baadd4df6ed",
+    "cam_g9_komodin.jpg": "d05c121313f27c20f636079cb9994af002affc91d5f7564660f1bb730162ad25",
+    "std_g3_masa.jpg": "a2624791ca493e1477fb1b1ea71ce07001c169b5525088e67c2bf5c8e896881a",
+    "std_g4_hediye.jpg": "9b44fccfc302cd14fabd6145529ed24b8d98e4100697f020e3980572975cd61d",
+    "std_g5_yakin.jpg": "145f95e4cac512803f890582908cab0cfa6f2c5cdd8aa04b5e5947a3899d3eaf",
+    "std_g9_raf.jpg": "c639d017c5a20820bf7301acc941984a41525ac5f7ec63799fe2471776fd83e7",
+    "tasarim_cam_1425x2250.png": "e091a40a2e2b5c76aacf0782d501e8fed34e7b89dc5a989fc15b945d61f457fa",
+    "tasarim_standee_1200x1800.png": "c6d7a292ec428d2a5ba5064ee41a21e7006effbe13d8df90ed18c7e1804a6c1b"
+   },
+   "K2": "PASS"
+  },
+  "LIBRA_SCORPIO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.799,
+     "en_iyi": "LIBRA_SCORPIO",
+     "ikinci": 0.083,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.8,
+     "en_iyi": "LIBRA_SCORPIO",
+     "ikinci": 0.084,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.81,
+     "en_iyi": "LIBRA_SCORPIO",
+     "ikinci": 0.085,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.82,
+     "en_iyi": "LIBRA_SCORPIO",
+     "ikinci": 0.09,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.772,
+     "en_iyi": "LIBRA_SCORPIO",
+     "ikinci": 0.085,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.799,
+     "en_iyi": "LIBRA_SCORPIO",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.798,
+     "en_iyi": "LIBRA_SCORPIO",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.782,
+     "en_iyi": "LIBRA_SCORPIO",
+     "ikinci": 0.11,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.803,
+     "en_iyi": "LIBRA_SCORPIO",
+     "ikinci": 0.104,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "b096c885874a32e253699aa0e88aac7e02337faa79669d63e54e06f6f0dc9f65",
+    "cam_g4_hediye.jpg": "bc0b8f63ede51d3e4dc23c0a2a3149aeab4b1dea005603b281e4b2303799d63f",
+    "cam_g5_yakin.jpg": "4e9842ef3d9ab62a9d8b5cacf044e02f76e8ad23116f029113ee14bb245bd108",
+    "cam_g8_kutu.jpg": "4cbe363e0038b7607a5849ff58e9bc71b5163b7f2d297e3b1696225e2e3a87fa",
+    "cam_g9_komodin.jpg": "21009438199a8b0584e3132e5e04dc310aac0b7ab01f00f530546ca2fb7c4028",
+    "std_g3_masa.jpg": "bbde6380c4ddcb750c6825d32937af894c9c2718fb0cea72b99685a8e782093a",
+    "std_g4_hediye.jpg": "84c22edc7bad73c2e87ee66932a24917b4775da1d305a8d6c882aedfc804bd1f",
+    "std_g5_yakin.jpg": "0ac5eb262e794302e747b6e038049557408fa547329be8d9f262e927be0976d6",
+    "std_g9_raf.jpg": "9a91595e7d240ba0cacf2692cfae75807603bb6f2fad22a3e238071ae3f882b1",
+    "tasarim_cam_1425x2250.png": "2d0ab292b9e55b7d332be4746ea1169a3092c7ea34fb286afc51b6bfadc566b5",
+    "tasarim_standee_1200x1800.png": "b27bec88ed4ed0179af3d028651683975cde2fb0b00a8089a8d16442d5be3f83"
+   },
+   "K2": "PASS"
+  },
+  "LIBRA_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.803,
+     "en_iyi": "LIBRA_TAURUS",
+     "ikinci": 0.243,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.809,
+     "en_iyi": "LIBRA_TAURUS",
+     "ikinci": 0.245,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.821,
+     "en_iyi": "LIBRA_TAURUS",
+     "ikinci": 0.252,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.836,
+     "en_iyi": "LIBRA_TAURUS",
+     "ikinci": 0.255,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.79,
+     "en_iyi": "LIBRA_TAURUS",
+     "ikinci": 0.235,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.791,
+     "en_iyi": "LIBRA_TAURUS",
+     "ikinci": 0.234,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.791,
+     "en_iyi": "LIBRA_TAURUS",
+     "ikinci": 0.232,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.772,
+     "en_iyi": "LIBRA_TAURUS",
+     "ikinci": 0.223,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.796,
+     "en_iyi": "LIBRA_TAURUS",
+     "ikinci": 0.233,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "63b2bf4c6808e8a54a17fef4be95da5b80e8167c4dcd032023d7354d4484129a",
+    "cam_g4_hediye.jpg": "9527a0f37efd0169e77f171a4895a79c6c5ad1df7d881a8f80f28f000bd083ad",
+    "cam_g5_yakin.jpg": "705f8d674c4d50c78219dc108db0161826c4a09b7f002e04c5ce1dfd9a4c2193",
+    "cam_g8_kutu.jpg": "835bd26f312893c9d481be53d25320c270cb67e892f5c77bfcc6ea954ed81804",
+    "cam_g9_komodin.jpg": "1e8bfe6cb58a44249fdd367052ee5cbc9419ef62a3a368e0eae766193a9ff439",
+    "std_g3_masa.jpg": "6c7f212f097cd173d007e534aa5a364470208977b6e01b21da876dba09d4f3d8",
+    "std_g4_hediye.jpg": "e60e8cfb4e0b6e9e3a96ec136008a6814c502fb0d323cbf25059ba659900f30a",
+    "std_g5_yakin.jpg": "a92d33b140f86334800d8e22fec78de47f6bf5a4795ddbd88ddc524fd6820706",
+    "std_g9_raf.jpg": "f9fc0547564e53a281d78fb58294dd4e939a52f2f77d65811f743a498bc929f7",
+    "tasarim_cam_1425x2250.png": "20b47b6df95b0237152e5204c6681264c2cebda622c86fa837943967a01eacc7",
+    "tasarim_standee_1200x1800.png": "502bc268a5afb46d2089fe35d22521db45cfcf58b6d613d92e1ba017dce01224"
+   },
+   "K2": "PASS"
+  },
+  "LIBRA_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.832,
+     "en_iyi": "LIBRA_VIRGO",
+     "ikinci": 0.102,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.834,
+     "en_iyi": "LIBRA_VIRGO",
+     "ikinci": 0.108,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.844,
+     "en_iyi": "LIBRA_VIRGO",
+     "ikinci": 0.114,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.847,
+     "en_iyi": "LIBRA_VIRGO",
+     "ikinci": 0.118,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.807,
+     "en_iyi": "LIBRA_VIRGO",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.831,
+     "en_iyi": "LIBRA_VIRGO",
+     "ikinci": 0.108,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.831,
+     "en_iyi": "LIBRA_VIRGO",
+     "ikinci": 0.108,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.819,
+     "en_iyi": "LIBRA_VIRGO",
+     "ikinci": 0.1,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.834,
+     "en_iyi": "LIBRA_VIRGO",
+     "ikinci": 0.11,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "23a2359e45c37671d691a63f5f135aa64d4636da1db2208e6204b67524523cf7",
+    "cam_g4_hediye.jpg": "bb3e48e241bd0ed0e0f7ec5bbdc0b29c2bdfc63ff3ab9bcdc4c81f5f9a2b5131",
+    "cam_g5_yakin.jpg": "4623bfb7643a446883bbe305ee2e2bdb6cfa86f318db43930b65b2e154c514a3",
+    "cam_g8_kutu.jpg": "edff09c205555ae1eed306bea01ec5a34800e62c2c40ef080c565f009e1df160",
+    "cam_g9_komodin.jpg": "7493084488bdddebb3c5c96046c9d874bd948b8a6d4177ea36105328e4f879c7",
+    "std_g3_masa.jpg": "d3d5eb68d3d6a50e9e57d6a37f3434e4166f141720a4483f83ccde3fb16b58e9",
+    "std_g4_hediye.jpg": "a8ecaca4ed469f958e9a8fa5ba08a6d4ad5e9434078e8f6967b0411ae7e6ee69",
+    "std_g5_yakin.jpg": "5472d850af83934e71fea40d9648ed174e683d443c687d46a0e1c5167441c85c",
+    "std_g9_raf.jpg": "03c06972e7b7508a63d78a4700e913f621eeea73de9f56374dedbec0f59f7340",
+    "tasarim_cam_1425x2250.png": "685af29376bbcedceb1ebd9a3f8f3fd14ecc4168b462caac87cec201955ab8ca",
+    "tasarim_standee_1200x1800.png": "cb062bea67458d1b82a50e8f0b3882997c39235fcf0967ff4c6f0d9763bbe074"
+   },
+   "K2": "PASS"
+  },
+  "PISCES_PISCES": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.777,
+     "en_iyi": "PISCES_PISCES",
+     "ikinci": 0.073,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.783,
+     "en_iyi": "PISCES_PISCES",
+     "ikinci": 0.073,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.793,
+     "en_iyi": "PISCES_PISCES",
+     "ikinci": 0.075,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.797,
+     "en_iyi": "PISCES_PISCES",
+     "ikinci": 0.076,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.753,
+     "en_iyi": "PISCES_PISCES",
+     "ikinci": 0.073,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.785,
+     "en_iyi": "PISCES_PISCES",
+     "ikinci": 0.087,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.785,
+     "en_iyi": "PISCES_PISCES",
+     "ikinci": 0.086,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.766,
+     "en_iyi": "PISCES_PISCES",
+     "ikinci": 0.088,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.785,
+     "en_iyi": "PISCES_PISCES",
+     "ikinci": 0.087,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "ecbd9969e86c80772de25a372b02e936e8d1b05e7aeef5aac8b197ea5f73f05b",
+    "cam_g4_hediye.jpg": "2be0c065427d3faf2997fadd8ddbd54ddf5137f9063ca006741dfaf028d0acd8",
+    "cam_g5_yakin.jpg": "885b8779b8b87a917bb7655066cd14f120e4bc86a2ef36ebc23308c222cd3e59",
+    "cam_g8_kutu.jpg": "bb34c409e1905e84dd51760968745e4e4b4cf0de6cb38de87cd1988a32706255",
+    "cam_g9_komodin.jpg": "17f1e76d7f7066523fb50fa0abd1c939826453a4c1ee2e7a928bbee4aa24c085",
+    "std_g3_masa.jpg": "988f93dc13c152c26789ec50d99d9260406a9c21f1aa69238eda8eefc8804833",
+    "std_g4_hediye.jpg": "108732fe4e109dd1841129d45616e44ee78145467a784c82c894961aa56d39fb",
+    "std_g5_yakin.jpg": "92ad3cfda633a6a9fc5f8b42f1a536f372004c2900be192302949a370f58b2ec",
+    "std_g9_raf.jpg": "94f79f540bd634a13fa1b2d147d75c19350bb96af8d231866a56cde97751a39f",
+    "tasarim_cam_1425x2250.png": "2adbe2edf4425dde9842b4edc7f8a0d9e9f8cd2a2dd9c12f6af5c03f3e479505",
+    "tasarim_standee_1200x1800.png": "a2a64b5d8794a1adb5df1295338d2d7c7b8b7819f8ff2155a3f1259c24ceb7ab"
+   },
+   "K2": "PASS"
+  },
+  "PISCES_SAGITTARIUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.771,
+     "en_iyi": "PISCES_SAGITTARIUS",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.778,
+     "en_iyi": "PISCES_SAGITTARIUS",
+     "ikinci": 0.143,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.789,
+     "en_iyi": "PISCES_SAGITTARIUS",
+     "ikinci": 0.148,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.801,
+     "en_iyi": "PISCES_SAGITTARIUS",
+     "ikinci": 0.15,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.754,
+     "en_iyi": "PISCES_SAGITTARIUS",
+     "ikinci": 0.14,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.742,
+     "en_iyi": "PISCES_SAGITTARIUS",
+     "ikinci": 0.169,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.74,
+     "en_iyi": "PISCES_SAGITTARIUS",
+     "ikinci": 0.17,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.72,
+     "en_iyi": "PISCES_SAGITTARIUS",
+     "ikinci": 0.162,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.744,
+     "en_iyi": "PISCES_SAGITTARIUS",
+     "ikinci": 0.174,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "181497bafbb2a21a2d808e02d36cd5c76f117ad03390d4fc7423e05629c105ae",
+    "cam_g4_hediye.jpg": "8de8f37bfd17348c86306af936021defb4052c017cb3283296dcf1cd90f1446d",
+    "cam_g5_yakin.jpg": "93ec42d89d767822a1829693eb56f113740184882fa8941c8aa620c5af5681cd",
+    "cam_g8_kutu.jpg": "5a547871d57932386c2465e8a39c42df847382e3be5792b77bfeb4dd947d6eb9",
+    "cam_g9_komodin.jpg": "e49d4bbd9da42e1d42b06666ea8b7f64f64a244b2f1826f9adf36f5a30e6fecb",
+    "std_g3_masa.jpg": "8185fd2279646ec23da2b25a1df8a582c76da56f1182a829ff12d2118bd2c2aa",
+    "std_g4_hediye.jpg": "acd45b3bfc43a09363442d9ef2dd5b3d548ff920e8bd98bac645d30331b0991d",
+    "std_g5_yakin.jpg": "1cedf51d352f401a3149a379b93e8d1d849625eddbbd41cb01a84f6434b0de9e",
+    "std_g9_raf.jpg": "d580d5354b16579f8c7f20a096ce30df4a61316fabd1d9bcdc84e6d524f89496",
+    "tasarim_cam_1425x2250.png": "98c88997f4e36eab2a6c58900743de5a9a97036cff30286ed1f50a110b03749c",
+    "tasarim_standee_1200x1800.png": "6dd9e54289391bbc892d152c55e67d47bbe76ee8b5a8a0158358b8f0f80c035d"
+   },
+   "K2": "PASS"
+  },
+  "PISCES_SCORPIO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.779,
+     "en_iyi": "PISCES_SCORPIO",
+     "ikinci": 0.233,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.781,
+     "en_iyi": "PISCES_SCORPIO",
+     "ikinci": 0.235,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.792,
+     "en_iyi": "PISCES_SCORPIO",
+     "ikinci": 0.237,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.802,
+     "en_iyi": "PISCES_SCORPIO",
+     "ikinci": 0.237,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.755,
+     "en_iyi": "PISCES_SCORPIO",
+     "ikinci": 0.228,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.761,
+     "en_iyi": "PISCES_SCORPIO",
+     "ikinci": 0.232,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.759,
+     "en_iyi": "PISCES_SCORPIO",
+     "ikinci": 0.23,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.739,
+     "en_iyi": "PISCES_SCORPIO",
+     "ikinci": 0.221,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.762,
+     "en_iyi": "PISCES_SCORPIO",
+     "ikinci": 0.23,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "e52ae9fd8d2e93f7413d51be9554df6265231514b61ccd1ec5ae9494d52f6b81",
+    "cam_g4_hediye.jpg": "5a73f02093e0fed45d324c00d45b14f36591419a2df83db3039aec94e0af156f",
+    "cam_g5_yakin.jpg": "198f602d8a3f47c986588c3848f4ca89123aef76ac71e27c13bcf206732d3291",
+    "cam_g8_kutu.jpg": "75e65132041c91c2082620153314bd02098236444458b3c754d91fad2be570e0",
+    "cam_g9_komodin.jpg": "53febd4b46f836f931e20912a1282c6c44938f47af249b9ac44fa8ec1f19c153",
+    "std_g3_masa.jpg": "05046238df8ad1c51415f6c41f738007617c0d165a54d4c80536d3316bb352f5",
+    "std_g4_hediye.jpg": "a8cb64ce72d913bcf87b88801e64ab1215083aca7083a4861c8cf612f55e3178",
+    "std_g5_yakin.jpg": "40174b408cc77ecb89984af88c155e241b7ad8faed11f0e39a6ab16820248aa9",
+    "std_g9_raf.jpg": "38c42c818d8fdef1583abeff9c0554dae74ee502db5b620bca3ce96bfa95041d",
+    "tasarim_cam_1425x2250.png": "0a19c713b99073b7ee9b2d5f2b67f0468f3d8812ecd23f7a8c375d06c4cace3d",
+    "tasarim_standee_1200x1800.png": "b63d902e8ac13daa3d6400ee41fcf2a07e0ae185bd2b0e1bea13d72c4dc9151c"
+   },
+   "K2": "PASS"
+  },
+  "PISCES_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.778,
+     "en_iyi": "PISCES_TAURUS",
+     "ikinci": 0.102,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.784,
+     "en_iyi": "PISCES_TAURUS",
+     "ikinci": 0.102,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.798,
+     "en_iyi": "PISCES_TAURUS",
+     "ikinci": 0.104,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.809,
+     "en_iyi": "PISCES_TAURUS",
+     "ikinci": 0.109,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.761,
+     "en_iyi": "PISCES_TAURUS",
+     "ikinci": 0.106,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.767,
+     "en_iyi": "PISCES_TAURUS",
+     "ikinci": 0.104,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.766,
+     "en_iyi": "PISCES_TAURUS",
+     "ikinci": 0.104,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.747,
+     "en_iyi": "PISCES_TAURUS",
+     "ikinci": 0.1,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.769,
+     "en_iyi": "PISCES_TAURUS",
+     "ikinci": 0.105,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "b287e32fd7df3d3c5169bdcae297d67da43310eb90a8d920a4f2005c11b6946e",
+    "cam_g4_hediye.jpg": "062843f4c332781cefb24fb71596d5c47217051d5733704e489b57ed98b7c8fa",
+    "cam_g5_yakin.jpg": "4dd3a86f073a4dbf428e6be0b158301fab460b5e941fbb7f94b71c9eaa5041a1",
+    "cam_g8_kutu.jpg": "7b1066c593f3a55f5e642398951cffe79a33c6fc5b47c43d5f62f4ba0c0fa87a",
+    "cam_g9_komodin.jpg": "36c9e2f55ad9f4319b6aa5712472a8c129644209b1b2930aba557f20e4f2c396",
+    "std_g3_masa.jpg": "c57a26007d6bb9292757f3ab04c366def28c15ee74392c7bc5fb38e7b2b11410",
+    "std_g4_hediye.jpg": "e3c6e65fab9d6c29f7ace9def795b6b6e0a82a30700d6408f04f72e4d106deeb",
+    "std_g5_yakin.jpg": "7b9ee74324cd0811c3ae1145b2b90c908bbba8123b14bad0a0c7179371c0dd7c",
+    "std_g9_raf.jpg": "0899dad5df80f1c982201bb562c2c03c0da412ea3cb83ca74c5dde65faeaa1e0",
+    "tasarim_cam_1425x2250.png": "887e4656fd4fe22f75227ca5cfecb7715a930ab8addfefcee77425e883fc0235",
+    "tasarim_standee_1200x1800.png": "62f9a09df4028102f00c9ee7c04acb39cc31ccc99fbe20220df07422d9d632a9"
+   },
+   "K2": "PASS"
+  },
+  "PISCES_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.799,
+     "en_iyi": "PISCES_VIRGO",
+     "ikinci": 0.152,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.803,
+     "en_iyi": "PISCES_VIRGO",
+     "ikinci": 0.148,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.813,
+     "en_iyi": "PISCES_VIRGO",
+     "ikinci": 0.149,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.818,
+     "en_iyi": "PISCES_VIRGO",
+     "ikinci": 0.151,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.776,
+     "en_iyi": "PISCES_VIRGO",
+     "ikinci": 0.137,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.787,
+     "en_iyi": "PISCES_VIRGO",
+     "ikinci": 0.163,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.786,
+     "en_iyi": "PISCES_VIRGO",
+     "ikinci": 0.163,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.769,
+     "en_iyi": "PISCES_VIRGO",
+     "ikinci": 0.157,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.789,
+     "en_iyi": "PISCES_VIRGO",
+     "ikinci": 0.161,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "2f98bd401b30ce4258aa40a242e23f8001cfbaf321b859e4baadafb8b78ccac7",
+    "cam_g4_hediye.jpg": "57a15e48bd2babdab688d2d0c93e24f5cc82e4f554bf986dc387baaf0b1bffd5",
+    "cam_g5_yakin.jpg": "d5fc7b34a6e4a85186f73edbcae4c9ae7b96fe4839c6a03982f3f0b7f5945524",
+    "cam_g8_kutu.jpg": "f10a7b532d8141c5ffc80e80c95d07441250f6f99719cec95354af8fc8715027",
+    "cam_g9_komodin.jpg": "1f55fc97a688d373b82c0f568f4b8cc28ede4ab58b76a081563dd81104175ba1",
+    "std_g3_masa.jpg": "791bccc82de25d3937995ac9cf1e23faf2bb02c183cf9c7363362229e1102ab0",
+    "std_g4_hediye.jpg": "62bb9714b453607904670fbfbeb6f31a5797d484bbc659e97cb1a473c05a6bba",
+    "std_g5_yakin.jpg": "62a90f682d9e60b9df17e401f0429ec56d035fb2647de8f6527d74da0fd60dc6",
+    "std_g9_raf.jpg": "e7d2d6a003dfd8e41fceca4de3b6fd68264bfd114924476786f53ee540adfab9",
+    "tasarim_cam_1425x2250.png": "c263ef80fca5e871ada322a3131efb466f97bf7ae83053dac95229377ee8bdc5",
+    "tasarim_standee_1200x1800.png": "95b8ece63a7d8df1a4ea41d79ded8c2fcba58c572d9a4dc3d15d3738e14732fa"
+   },
+   "K2": "PASS"
+  },
+  "SAGITTARIUS_SAGITTARIUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.789,
+     "en_iyi": "SAGITTARIUS_SAGITTARIUS",
+     "ikinci": 0.102,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.792,
+     "en_iyi": "SAGITTARIUS_SAGITTARIUS",
+     "ikinci": 0.102,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.806,
+     "en_iyi": "SAGITTARIUS_SAGITTARIUS",
+     "ikinci": 0.103,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.82,
+     "en_iyi": "SAGITTARIUS_SAGITTARIUS",
+     "ikinci": 0.109,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.767,
+     "en_iyi": "SAGITTARIUS_SAGITTARIUS",
+     "ikinci": 0.102,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.775,
+     "en_iyi": "SAGITTARIUS_SAGITTARIUS",
+     "ikinci": 0.123,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.775,
+     "en_iyi": "SAGITTARIUS_SAGITTARIUS",
+     "ikinci": 0.123,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.757,
+     "en_iyi": "SAGITTARIUS_SAGITTARIUS",
+     "ikinci": 0.12,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.779,
+     "en_iyi": "SAGITTARIUS_SAGITTARIUS",
+     "ikinci": 0.122,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "28f8b1f5d06310cdf31beed70b847187d91613760e7fdf8e60adcbe8491256e1",
+    "cam_g4_hediye.jpg": "d545ef24ace499ec8968740ecff9f71b867e0716aa1b0b1c3df68c39288c5cb0",
+    "cam_g5_yakin.jpg": "4c20436951509c64eb2c4f0b015fe3ee8f79a9b92baad134c253901ce6a7781e",
+    "cam_g8_kutu.jpg": "0c647a387745f4febc74f2cecb842a47281e1efd4384769fb9a23b02b303dd92",
+    "cam_g9_komodin.jpg": "ea262961b3f68f2305e895633898bf4d463f45fcebbee0b3edc6fca4b05241f0",
+    "std_g3_masa.jpg": "f38a890a52a9eb1875b89eeec27d28aed1e36537082a9960e7e247f329f79e75",
+    "std_g4_hediye.jpg": "1212943537aaaaf507c7cf1fb70396ed006f770b42e80bc645becdf20bc28942",
+    "std_g5_yakin.jpg": "3d66b02847f39f9554fdd4b18e177aeace27b8a5c34a3cfeec3d2dba6c03697c",
+    "std_g9_raf.jpg": "c1d6054b76b98969b551a1343350ddee8ecdf3210038bae1638a154fca279531",
+    "tasarim_cam_1425x2250.png": "e5835f85918e10626737228c8005ed4cb50eb93c27a4c2aca8c98be1cb1c6654",
+    "tasarim_standee_1200x1800.png": "f7e466919355b82ea2d490d6ad40f95f790209f208e93293b5694dcee54056f0"
+   },
+   "K2": "PASS"
+  },
+  "SAGITTARIUS_SCORPIO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.831,
+     "en_iyi": "SAGITTARIUS_SCORPIO",
+     "ikinci": 0.16,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.835,
+     "en_iyi": "SAGITTARIUS_SCORPIO",
+     "ikinci": 0.156,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.843,
+     "en_iyi": "SAGITTARIUS_SCORPIO",
+     "ikinci": 0.161,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.848,
+     "en_iyi": "SAGITTARIUS_SCORPIO",
+     "ikinci": 0.16,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.81,
+     "en_iyi": "SAGITTARIUS_SCORPIO",
+     "ikinci": 0.144,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.816,
+     "en_iyi": "SAGITTARIUS_SCORPIO",
+     "ikinci": 0.152,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.815,
+     "en_iyi": "SAGITTARIUS_SCORPIO",
+     "ikinci": 0.152,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.799,
+     "en_iyi": "SAGITTARIUS_SCORPIO",
+     "ikinci": 0.15,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.817,
+     "en_iyi": "SAGITTARIUS_SCORPIO",
+     "ikinci": 0.153,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "130b045978608b0ba527f0eaad79db7e40d6755bcc9ca8e32e4d9ed5a26dc1d1",
+    "cam_g4_hediye.jpg": "022d3ee09c54a388cac47669fcdb0b0ce9351a402699e4dbb9272eb7141aea26",
+    "cam_g5_yakin.jpg": "cd50f293541ad02e42b09e555ba4c40692b39d3448a9f5d37662b89e1dd763f5",
+    "cam_g8_kutu.jpg": "a4d7c639479d2477dd19aee08375c2c17e4ac6dc16f5fc2589bd52a1212f8184",
+    "cam_g9_komodin.jpg": "229947ee1fd355aaf1f5abe7891fa3d79902a0923dfcc4f038389b20112efd87",
+    "std_g3_masa.jpg": "22e83fd9d3a6b2bcdd1316854d51b4d323a54691c8f517f25a503958d14ef2bd",
+    "std_g4_hediye.jpg": "9023558bfb2ece998eb5cab4bf16e9a950e765627f365901be3ce9c19b1bcf83",
+    "std_g5_yakin.jpg": "f4770a5508903ef5af451b723f0e61724e981f05fa3810e9836730c3b55128e3",
+    "std_g9_raf.jpg": "b0c82d6e0f1914c5941d30308b531c63a4e7fc38658029751e2145009d3be9ee",
+    "tasarim_cam_1425x2250.png": "6a285877106123e3a65dfa19d2523e2e063e3bcb1e0c5366d6d634c0b768ca1d",
+    "tasarim_standee_1200x1800.png": "abdae91090c4389b8ed9761904f94506a08fbafd4ef238fbbe9f438bd6cfa393"
+   },
+   "K2": "PASS"
+  },
+  "SAGITTARIUS_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.79,
+     "en_iyi": "SAGITTARIUS_TAURUS",
+     "ikinci": 0.149,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.798,
+     "en_iyi": "SAGITTARIUS_TAURUS",
+     "ikinci": 0.151,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.81,
+     "en_iyi": "SAGITTARIUS_TAURUS",
+     "ikinci": 0.156,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.82,
+     "en_iyi": "SAGITTARIUS_TAURUS",
+     "ikinci": 0.161,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.774,
+     "en_iyi": "SAGITTARIUS_TAURUS",
+     "ikinci": 0.149,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.781,
+     "en_iyi": "SAGITTARIUS_TAURUS",
+     "ikinci": 0.15,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.781,
+     "en_iyi": "SAGITTARIUS_TAURUS",
+     "ikinci": 0.15,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.764,
+     "en_iyi": "SAGITTARIUS_TAURUS",
+     "ikinci": 0.151,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.784,
+     "en_iyi": "SAGITTARIUS_TAURUS",
+     "ikinci": 0.148,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "12fba99c0556f99f4190b08041e40c593a0aa853f7ba2b7582a5183e932898ad",
+    "cam_g4_hediye.jpg": "46b04442a553849de48b3378da1eba30b115f747e9f3a872e299a7da19381a62",
+    "cam_g5_yakin.jpg": "b5e15586b9a1ab1bdee92b230bd03ecfdf67104be668c242a584fd7ed1faad49",
+    "cam_g8_kutu.jpg": "3c593e7b2345ce849454a130af8f58eec0056c8eda3f1c2df9fe87c3edbb69d2",
+    "cam_g9_komodin.jpg": "437ace6b5e1636427ae4abbdb93acbbaf8caa54cb39d5d230b1e03b8d3545580",
+    "std_g3_masa.jpg": "178a536f2dd56740fdfe40ca1579dc7f49323fb45b3ba5075efd6a1461171d0c",
+    "std_g4_hediye.jpg": "e72b49341ba6d66270387d22fb2eefc7bd2bb3348db4ac6aa3a682257c3d071f",
+    "std_g5_yakin.jpg": "a50fe47ca115d642e33f98e798d60d84e463668872d72c2bec8b077a41fa554f",
+    "std_g9_raf.jpg": "3fc00b3a10768460c122c1d706dc0f9e597f4b1fa928e7b4b311c788668171ba",
+    "tasarim_cam_1425x2250.png": "85bdc74bfb493b9fd72ccd4ff0515bcc236bb0d9dd72d1fe442fd060ba0356d1",
+    "tasarim_standee_1200x1800.png": "f584ff6e9720a78681d960f294bf36e0eb194c3ef1065e544b4ea22ea0b3eba6"
+   },
+   "K2": "PASS"
+  },
+  "SAGITTARIUS_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.821,
+     "en_iyi": "SAGITTARIUS_VIRGO",
+     "ikinci": 0.109,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.827,
+     "en_iyi": "SAGITTARIUS_VIRGO",
+     "ikinci": 0.104,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.835,
+     "en_iyi": "SAGITTARIUS_VIRGO",
+     "ikinci": 0.107,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.839,
+     "en_iyi": "SAGITTARIUS_VIRGO",
+     "ikinci": 0.11,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.801,
+     "en_iyi": "SAGITTARIUS_VIRGO",
+     "ikinci": 0.109,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.823,
+     "en_iyi": "SAGITTARIUS_VIRGO",
+     "ikinci": 0.127,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.823,
+     "en_iyi": "SAGITTARIUS_VIRGO",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.809,
+     "en_iyi": "SAGITTARIUS_VIRGO",
+     "ikinci": 0.122,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.825,
+     "en_iyi": "SAGITTARIUS_VIRGO",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "fec3af1328c2b23c2abba373abf1aa066778f31b02c812fbe1f12caa369feebb",
+    "cam_g4_hediye.jpg": "b38cfd442d42a764632ecb35d3301dffa0ee083b14b1c0bac68fea1e25987199",
+    "cam_g5_yakin.jpg": "cbee28c7e69745995e09830440fa75eadfa6a984cd3a91570e0d4d08aa6b1e2b",
+    "cam_g8_kutu.jpg": "b38f977832a0aa1602419dccd02eef49965607a57dfb83b053d9ae457e532cc1",
+    "cam_g9_komodin.jpg": "c962f687cc93315fe259940ff1a57fc4060d4032d9d02994a7e0cd152fa04764",
+    "std_g3_masa.jpg": "1075f33425d43d7079c66d92c0bf6aff33f91e23e244e0011fca5c36f8daa633",
+    "std_g4_hediye.jpg": "cebdaa8d89230345f9b3072a51828c96f1067213d512a62276e06d2886a8ca2a",
+    "std_g5_yakin.jpg": "812a978a34b0d474ce8a391e066c07b88f42d8914307233b91c49ceb0090bc01",
+    "std_g9_raf.jpg": "f5c333b7ed1f32d5ae890721e11df6fe802c9d6c51e8e5b0bbeb217bff2cc522",
+    "tasarim_cam_1425x2250.png": "1d2575da7cbc7e7268f32632081f80dceb5eaf14c6115dcadda7dddd9ed07763",
+    "tasarim_standee_1200x1800.png": "5c291bab9e26e8dab0d0e515eeece61f7ec0690b66836e49bbc934b7d718f9ee"
+   },
+   "K2": "PASS"
+  },
+  "SCORPIO_SCORPIO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.828,
+     "en_iyi": "SCORPIO_SCORPIO",
+     "ikinci": 0.108,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.834,
+     "en_iyi": "SCORPIO_SCORPIO",
+     "ikinci": 0.113,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.842,
+     "en_iyi": "SCORPIO_SCORPIO",
+     "ikinci": 0.115,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.845,
+     "en_iyi": "SCORPIO_SCORPIO",
+     "ikinci": 0.114,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.808,
+     "en_iyi": "SCORPIO_SCORPIO",
+     "ikinci": 0.111,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.822,
+     "en_iyi": "SCORPIO_SCORPIO",
+     "ikinci": 0.095,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.822,
+     "en_iyi": "SCORPIO_SCORPIO",
+     "ikinci": 0.093,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.806,
+     "en_iyi": "SCORPIO_SCORPIO",
+     "ikinci": 0.088,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.824,
+     "en_iyi": "SCORPIO_SCORPIO",
+     "ikinci": 0.093,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "ab57e104e92f53336d8dd1ce2680955ad451cbf6e0c67a2d5043aa24ff0c2016",
+    "cam_g4_hediye.jpg": "3e11c167224b23edb84de141aba36fd77fd2422419b3275f411a7f42e18c453e",
+    "cam_g5_yakin.jpg": "c9a2e12d3db2eb30f1c81d826570262fc1b1c09a062dbb31ca84cd43236f72bc",
+    "cam_g8_kutu.jpg": "36bbe8bf3e7cc75bebf895b8a2572ada02820399cf92da094ad651a0028108d3",
+    "cam_g9_komodin.jpg": "20c6c40354ded775b03371b18eac446f468ebed1704867489299a9f96e5cd227",
+    "std_g3_masa.jpg": "5d3aae85f6b35cfe43e7fad33573e742f0b5a4d4015991c749169ba433eebeb9",
+    "std_g4_hediye.jpg": "96bed18b8ed87d67c66e35a4298df26557c7480fc3745e3f2025131ddbc0c3d6",
+    "std_g5_yakin.jpg": "a0df763f43e4018b5e3198228bb1612a49c946e48e8585c0d12595044777e812",
+    "std_g9_raf.jpg": "43adfcbd48fc7a87e0b57aa4f73aed5b9ca52fc4fa4eed5703919c4b52f7552d",
+    "tasarim_cam_1425x2250.png": "90f5cbae70113e162470ad0939abbe6508dad04bed42791a507f8f770d0048c8",
+    "tasarim_standee_1200x1800.png": "a312cb6b5de0a32fd2b06a09c11868b799e818547827edf3637891ff7c6b9f4a"
+   },
+   "K2": "PASS"
+  },
+  "SCORPIO_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.853,
+     "en_iyi": "SCORPIO_TAURUS",
+     "ikinci": 0.125,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.859,
+     "en_iyi": "SCORPIO_TAURUS",
+     "ikinci": 0.127,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.866,
+     "en_iyi": "SCORPIO_TAURUS",
+     "ikinci": 0.129,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.874,
+     "en_iyi": "SCORPIO_TAURUS",
+     "ikinci": 0.126,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.836,
+     "en_iyi": "SCORPIO_TAURUS",
+     "ikinci": 0.121,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.835,
+     "en_iyi": "SCORPIO_TAURUS",
+     "ikinci": 0.132,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.835,
+     "en_iyi": "SCORPIO_TAURUS",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.819,
+     "en_iyi": "SCORPIO_TAURUS",
+     "ikinci": 0.133,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.837,
+     "en_iyi": "SCORPIO_TAURUS",
+     "ikinci": 0.134,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "ca59c4a3a1027bc4a6a508267c71cb88e8a96995fbe685e3c4d3df952bc87275",
+    "cam_g4_hediye.jpg": "92304272c08b2e2d4d159fcabbf3c62090709424926de2bbc717e4a869070cff",
+    "cam_g5_yakin.jpg": "951f8741820cffbdb70839c43529046cd7a02d76759edfb1050bbcff20aa99fe",
+    "cam_g8_kutu.jpg": "1f0b04f5b7d1611ffb8152daac4c45ab7b9d6797c7daa1f655d16a2642cd77ee",
+    "cam_g9_komodin.jpg": "cb11e6176ba41f44707cc83afef37ee5240a73b8e720cb8c225093519afed6b7",
+    "std_g3_masa.jpg": "d228aa0b743270d6a32424fbc2bc3d223ae9e3a372ea39e59bdd62237d0575da",
+    "std_g4_hediye.jpg": "b2fd9a31cd4fb651d5f448a8613f367e2bea1d489c63ce9ea06670a84aa17780",
+    "std_g5_yakin.jpg": "56835ebe6d8ed0495655620d21256a865d5f3c368adbbd15e0ab218b00b1d0f0",
+    "std_g9_raf.jpg": "00a22cad130ac6021e39ac2691654a062c379a70b194d36ff08d216ed698c6b5",
+    "tasarim_cam_1425x2250.png": "9e2b62aa122b6708e8f8926dd810e3da24ad5c88056e5dbbce4adae5651e7581",
+    "tasarim_standee_1200x1800.png": "1148e2793169919ac224b903bac998e4701a6c79582c5201e7ded330198a5f58"
+   },
+   "K2": "PASS"
+  },
+  "SCORPIO_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.832,
+     "en_iyi": "SCORPIO_VIRGO",
+     "ikinci": 0.177,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.835,
+     "en_iyi": "SCORPIO_VIRGO",
+     "ikinci": 0.182,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.841,
+     "en_iyi": "SCORPIO_VIRGO",
+     "ikinci": 0.182,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.842,
+     "en_iyi": "SCORPIO_VIRGO",
+     "ikinci": 0.18,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.805,
+     "en_iyi": "SCORPIO_VIRGO",
+     "ikinci": 0.167,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.833,
+     "en_iyi": "SCORPIO_VIRGO",
+     "ikinci": 0.168,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.833,
+     "en_iyi": "SCORPIO_VIRGO",
+     "ikinci": 0.167,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.821,
+     "en_iyi": "SCORPIO_VIRGO",
+     "ikinci": 0.165,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.835,
+     "en_iyi": "SCORPIO_VIRGO",
+     "ikinci": 0.167,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "79f9082e5b43a13773df589c87caf1eb964a8e325402859a7ef0b0a2f17f05a3",
+    "cam_g4_hediye.jpg": "2e874d33435a608d815131cb0ea9527bda4a84cb17a3630618474f431d1fbe9f",
+    "cam_g5_yakin.jpg": "4079272104517a823b29fc8ee51525887bac9c0a33afea8a1e6842ce26070f7d",
+    "cam_g8_kutu.jpg": "2c1d4ecb25e8ba32102657c35bdc145cc5fe6e111f2bf78f1e19f65744bf02c3",
+    "cam_g9_komodin.jpg": "1a67455a808ca3ccb293cea9ec2c56b3af377d74b09215f4ffd56469517c26ac",
+    "std_g3_masa.jpg": "732d39c0bb58026343a19d0a7102c9560aaac0a973bd94f92aa1d57d737b8a76",
+    "std_g4_hediye.jpg": "ef3d08c1dd1341908c32ef17d445b7c38edd830909e659408a9f796d08a2536e",
+    "std_g5_yakin.jpg": "912c15b7546e266ad45455cf8c48081e64f9be878f5ef6fc997f6c8ddc86b7b9",
+    "std_g9_raf.jpg": "75ce8764b216d029a85305ea2805307e0d0190ef7e83605a7e734d33dbaf95d0",
+    "tasarim_cam_1425x2250.png": "a7df88b72643db15e0c363ef03fdfa86494bd9c116cf85022ac59fe72767754b",
+    "tasarim_standee_1200x1800.png": "a90be72ed7d1d02b8d67436700eee57fdf5c78a4c40a48e56adef7d8d9f09506"
+   },
+   "K2": "PASS"
+  },
+  "TAURUS_TAURUS": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.779,
+     "en_iyi": "TAURUS_TAURUS",
+     "ikinci": 0.09,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.785,
+     "en_iyi": "TAURUS_TAURUS",
+     "ikinci": 0.09,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.796,
+     "en_iyi": "TAURUS_TAURUS",
+     "ikinci": 0.093,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.808,
+     "en_iyi": "TAURUS_TAURUS",
+     "ikinci": 0.089,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.76,
+     "en_iyi": "TAURUS_TAURUS",
+     "ikinci": 0.091,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.777,
+     "en_iyi": "TAURUS_TAURUS",
+     "ikinci": 0.105,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.776,
+     "en_iyi": "TAURUS_TAURUS",
+     "ikinci": 0.106,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.758,
+     "en_iyi": "TAURUS_TAURUS",
+     "ikinci": 0.102,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.781,
+     "en_iyi": "TAURUS_TAURUS",
+     "ikinci": 0.106,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "e8e7b41a7a814bfffbad16bfa757ef9f0a17c37edfbd77c635c59d33483e9863",
+    "cam_g4_hediye.jpg": "802302cafcf6c50064a5f2861ec22c42f60799d5e347dfc3279573a3b22786aa",
+    "cam_g5_yakin.jpg": "63a77f2f7c203e16438fbe3a2b6df6e3596081e7a4f74d18a87f091bb35c943a",
+    "cam_g8_kutu.jpg": "fc36bee8df2faa1d009da3c00681e48d91900da7c1ef6cea153d640bb35d45b0",
+    "cam_g9_komodin.jpg": "4e33dc85b5f54549ea285bfb1a1dc028ab2b80b2c70b161551309976cc2e85e0",
+    "std_g3_masa.jpg": "8f35c97e2c54b81ac9ae47aa2072343b56927a797b8206238b4c7cdc0d6197a1",
+    "std_g4_hediye.jpg": "51b4e9708d682d29b4a1efb2e98dea6a01596bd5d26f0e7128f55e631eea16b6",
+    "std_g5_yakin.jpg": "c93dc85f1ff36945aac7d7fe7408293a77f25f6a203f92cda60eeb258a325ce3",
+    "std_g9_raf.jpg": "fc95435ab034a38b3cd539727324c05322f784f2051ef9bc46626197f7a54e79",
+    "tasarim_cam_1425x2250.png": "1c6bcc142e5c3355aee5f80012e03cbe64e156b3655885620bc837d671c1f47b",
+    "tasarim_standee_1200x1800.png": "25c796247912022c0fe7a080afb7b4369f53c5800f4e09c1b20d14ad598c3586"
+   },
+   "K2": "PASS"
+  },
+  "TAURUS_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.835,
+     "en_iyi": "TAURUS_VIRGO",
+     "ikinci": 0.154,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.84,
+     "en_iyi": "TAURUS_VIRGO",
+     "ikinci": 0.155,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.849,
+     "en_iyi": "TAURUS_VIRGO",
+     "ikinci": 0.159,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.854,
+     "en_iyi": "TAURUS_VIRGO",
+     "ikinci": 0.158,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.817,
+     "en_iyi": "TAURUS_VIRGO",
+     "ikinci": 0.153,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.822,
+     "en_iyi": "TAURUS_VIRGO",
+     "ikinci": 0.161,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.821,
+     "en_iyi": "TAURUS_VIRGO",
+     "ikinci": 0.16,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.806,
+     "en_iyi": "TAURUS_VIRGO",
+     "ikinci": 0.155,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.823,
+     "en_iyi": "TAURUS_VIRGO",
+     "ikinci": 0.161,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "5613925161b1e1d625a4dc539e1715ed8233b326ddc93d2633e207c40a51ff2a",
+    "cam_g4_hediye.jpg": "4a23cd0c42f420ce2c2b2fb2e5124dc6b20edac249e53ca3f43086f1f2a5ffa4",
+    "cam_g5_yakin.jpg": "71f82d01cfc655460dd8f52e073348e309b39bd6b8c407080300fa8e2bb9931f",
+    "cam_g8_kutu.jpg": "965b3e355849204fd5442cbec236f13d8b650c23ff94448547041dabaa03eccd",
+    "cam_g9_komodin.jpg": "0392b954310669658c4e707a86ecbb6c871aec3a8f5638cb53d776b63846328c",
+    "std_g3_masa.jpg": "419e32196dd810e7f209d3e98ee2f3acb7f96c7decbe380254c54aa9e57f51f2",
+    "std_g4_hediye.jpg": "03a8cf0820c2afe56a2bd04f8f9296f99e64f168386ccb305564ed42412b736a",
+    "std_g5_yakin.jpg": "305c1e06da603653936f133d2592752fa0136a4f3146071e8c060a9b00f07349",
+    "std_g9_raf.jpg": "62bb8c0fcf6426243cb17c7b1785fe5b715b92834a873ec07b5560e2e152556c",
+    "tasarim_cam_1425x2250.png": "c8a8b5490b2aed3c74499519419ec9903282b88158e07b657c2b764464702462",
+    "tasarim_standee_1200x1800.png": "07705aceac549c0adadb0612eb119abbd38e923ea415043b14fdb42dea15e906"
+   },
+   "K2": "PASS"
+  },
+  "VIRGO_VIRGO": {
+   "K2_cam_kenar_payi": {
+    "sol": 87,
+    "sag": 86,
+    "ust": 263,
+    "alt": 262
+   },
+   "K4": "PASS",
+   "K3": {
+    "cam_g3_raf": {
+     "kendi": 0.855,
+     "en_iyi": "VIRGO_VIRGO",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    },
+    "cam_g4_hediye": {
+     "kendi": 0.856,
+     "en_iyi": "VIRGO_VIRGO",
+     "ikinci": 0.142,
+     "sonuc": "PASS"
+    },
+    "cam_g5_yakin": {
+     "kendi": 0.863,
+     "en_iyi": "VIRGO_VIRGO",
+     "ikinci": 0.144,
+     "sonuc": "PASS"
+    },
+    "cam_g8_kutu": {
+     "kendi": 0.866,
+     "en_iyi": "VIRGO_VIRGO",
+     "ikinci": 0.147,
+     "sonuc": "PASS"
+    },
+    "cam_g9_komodin": {
+     "kendi": 0.831,
+     "en_iyi": "VIRGO_VIRGO",
+     "ikinci": 0.137,
+     "sonuc": "PASS"
+    },
+    "std_g3_masa": {
+     "kendi": 0.847,
+     "en_iyi": "VIRGO_VIRGO",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    },
+    "std_g4_hediye": {
+     "kendi": 0.847,
+     "en_iyi": "VIRGO_VIRGO",
+     "ikinci": 0.14,
+     "sonuc": "PASS"
+    },
+    "std_g5_yakin": {
+     "kendi": 0.833,
+     "en_iyi": "VIRGO_VIRGO",
+     "ikinci": 0.138,
+     "sonuc": "PASS"
+    },
+    "std_g9_raf": {
+     "kendi": 0.849,
+     "en_iyi": "VIRGO_VIRGO",
+     "ikinci": 0.141,
+     "sonuc": "PASS"
+    }
+   },
+   "sonuc": "PASS",
+   "dosya": {
+    "cam_g3_raf.jpg": "3ac6fa97d34f370d7ac6398c5c7567a396a6fed78c46fa17aa1642e79464c291",
+    "cam_g4_hediye.jpg": "0005855ac611d028c6afb2e1b570ee6b43ab41e76e387acc663a750740df4d99",
+    "cam_g5_yakin.jpg": "624351d8edded7e73b78cbc096e28b96c12ee2fd8fa53ae6eb889ebf10b6683b",
+    "cam_g8_kutu.jpg": "c29d6633de93d8611afb9950d07969153510221cbf0a330ebab74140cacb7b40",
+    "cam_g9_komodin.jpg": "1f63103040d79a43f62b525b8b7c5b91ac89f5ec05bc7c8b0d542c2df40ceac5",
+    "std_g3_masa.jpg": "23b7494b886832e00e24ac5a2417486bcff228e6148231804804d772c349598d",
+    "std_g4_hediye.jpg": "9eb406a46191053473df0d88b4562358f79ee64146e69903feea6fea2712dcf8",
+    "std_g5_yakin.jpg": "3cbc866fecd61b1214c67bc0315ace9f5e56d0a5756ee87f85bd8334ce9f1de2",
+    "std_g9_raf.jpg": "b5963a014eea72031787c9718246af011bda024d76cb56efae1c4fd110aa2b59",
+    "tasarim_cam_1425x2250.png": "872d96f1ce300e7f7f72da428bffab8c716ac893548e4e9d57dcadac32dc5854",
+    "tasarim_standee_1200x1800.png": "b3ebb6053c3d5bc1e49286b6a5fa13847aca48eb490245797f77302c2b7461b6"
+   },
+   "K2": "PASS"
+  }
+ },
+ "ozet": {
+  "cift": 78,
+  "PASS": 78,
+  "FAIL": [],
+  "k3_en_dusuk_kendi": [
+   0.669,
+   0.5670000000000001,
+   "AQUARIUS_AQUARIUS",
+   "std_g5_yakin"
+  ],
+  "k3_en_kucuk_fark": [
+   0.772,
+   0.35800000000000004,
+   "GEMINI_VIRGO",
+   "cam_g9_komodin"
+  ],
+  "sure_s": 3496
+ },
+ "kod_sha256": {
+  "galeri78.py": {
+   "yerel": "b7d3f38e3f5df5f823b2ceaee9d8a2303bbb6e83d88ec0d7f22502f53fe837bd",
+   "depo_kopyasi": "9e0dfb9c4bdb01e5f6ef18cee53695f8ebad178550019e1b90d8975e1f031252"
+  },
+  "k4_yeniden.py": {
+   "yerel": "fb2fb83ec54c8c7594ee4768dd23997de0f63288d4327b4e3a74e3c17e53e0bf",
+   "depo_kopyasi": "967ca17df50133ef46a88428190c186e5aea70257a7c55ef25f7c8b1cbfd1adc"
+  }
+ }
+}

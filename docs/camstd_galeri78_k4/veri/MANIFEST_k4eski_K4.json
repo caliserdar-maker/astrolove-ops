@@ -1,0 +1,726 @@
+{
+ "not": "ilk kosu (eski K4 tanimi): yalniz K4 alanlari",
+ "ozet": {
+  "cift": 78,
+  "PASS": 0,
+  "FAIL": [
+   "AQUARIUS_AQUARIUS",
+   "AQUARIUS_ARIES",
+   "AQUARIUS_CANCER",
+   "AQUARIUS_CAPRICORN",
+   "AQUARIUS_GEMINI",
+   "AQUARIUS_LEO",
+   "AQUARIUS_LIBRA",
+   "AQUARIUS_PISCES",
+   "AQUARIUS_SAGITTARIUS",
+   "AQUARIUS_SCORPIO",
+   "AQUARIUS_TAURUS",
+   "AQUARIUS_VIRGO",
+   "ARIES_ARIES",
+   "ARIES_CANCER",
+   "ARIES_CAPRICORN",
+   "ARIES_GEMINI",
+   "ARIES_LEO",
+   "ARIES_LIBRA",
+   "ARIES_PISCES",
+   "ARIES_SAGITTARIUS",
+   "ARIES_SCORPIO",
+   "ARIES_TAURUS",
+   "ARIES_VIRGO",
+   "CANCER_CANCER",
+   "CANCER_CAPRICORN",
+   "CANCER_GEMINI",
+   "CANCER_LEO",
+   "CANCER_LIBRA",
+   "CANCER_PISCES",
+   "CANCER_SAGITTARIUS",
+   "CANCER_SCORPIO",
+   "CANCER_TAURUS",
+   "CANCER_VIRGO",
+   "CAPRICORN_CAPRICORN",
+   "CAPRICORN_GEMINI",
+   "CAPRICORN_LEO",
+   "CAPRICORN_LIBRA",
+   "CAPRICORN_PISCES",
+   "CAPRICORN_SAGITTARIUS",
+   "CAPRICORN_SCORPIO",
+   "CAPRICORN_TAURUS",
+   "CAPRICORN_VIRGO",
+   "GEMINI_GEMINI",
+   "GEMINI_LEO",
+   "GEMINI_LIBRA",
+   "GEMINI_PISCES",
+   "GEMINI_SAGITTARIUS",
+   "GEMINI_SCORPIO",
+   "GEMINI_TAURUS",
+   "GEMINI_VIRGO",
+   "LEO_LEO",
+   "LEO_LIBRA",
+   "LEO_PISCES",
+   "LEO_SAGITTARIUS",
+   "LEO_SCORPIO",
+   "LEO_TAURUS",
+   "LEO_VIRGO",
+   "LIBRA_LIBRA",
+   "LIBRA_PISCES",
+   "LIBRA_SAGITTARIUS",
+   "LIBRA_SCORPIO",
+   "LIBRA_TAURUS",
+   "LIBRA_VIRGO",
+   "PISCES_PISCES",
+   "PISCES_SAGITTARIUS",
+   "PISCES_SCORPIO",
+   "PISCES_TAURUS",
+   "PISCES_VIRGO",
+   "SAGITTARIUS_SAGITTARIUS",
+   "SAGITTARIUS_SCORPIO",
+   "SAGITTARIUS_TAURUS",
+   "SAGITTARIUS_VIRGO",
+   "SCORPIO_SCORPIO",
+   "SCORPIO_TAURUS",
+   "SCORPIO_VIRGO",
+   "TAURUS_TAURUS",
+   "TAURUS_VIRGO",
+   "VIRGO_VIRGO"
+  ],
+  "k3_en_dusuk_kendi": [
+   0.669,
+   0.5670000000000001,
+   "AQUARIUS_AQUARIUS",
+   "std_g5_yakin"
+  ],
+  "k3_en_kucuk_fark": [
+   0.772,
+   0.35800000000000004,
+   "GEMINI_VIRGO",
+   "cam_g9_komodin"
+  ],
+  "sure_s": 3496
+ },
+ "K4": {
+  "AQUARIUS_AQUARIUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_ARIES": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_CANCER": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_CAPRICORN": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_GEMINI": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_LEO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_LIBRA": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_PISCES": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_SAGITTARIUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_SCORPIO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "AQUARIUS_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_ARIES": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_CANCER": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_CAPRICORN": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_GEMINI": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_LEO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_LIBRA": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_PISCES": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_SAGITTARIUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_SCORPIO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "ARIES_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CANCER_CANCER": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CANCER_CAPRICORN": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CANCER_GEMINI": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CANCER_LEO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CANCER_LIBRA": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CANCER_PISCES": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CANCER_SAGITTARIUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CANCER_SCORPIO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CANCER_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CANCER_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CAPRICORN_CAPRICORN": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CAPRICORN_GEMINI": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CAPRICORN_LEO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CAPRICORN_LIBRA": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CAPRICORN_PISCES": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CAPRICORN_SAGITTARIUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CAPRICORN_SCORPIO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CAPRICORN_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "CAPRICORN_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "GEMINI_GEMINI": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "GEMINI_LEO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "GEMINI_LIBRA": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "GEMINI_PISCES": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "GEMINI_SAGITTARIUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "GEMINI_SCORPIO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "GEMINI_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "GEMINI_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LEO_LEO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LEO_LIBRA": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LEO_PISCES": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LEO_SAGITTARIUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LEO_SCORPIO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LEO_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LEO_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LIBRA_LIBRA": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LIBRA_PISCES": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LIBRA_SAGITTARIUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LIBRA_SCORPIO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LIBRA_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "LIBRA_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "PISCES_PISCES": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "PISCES_SAGITTARIUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "PISCES_SCORPIO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "PISCES_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "PISCES_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "SAGITTARIUS_SAGITTARIUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "SAGITTARIUS_SCORPIO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "SAGITTARIUS_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "SAGITTARIUS_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "SCORPIO_SCORPIO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "SCORPIO_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "SCORPIO_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "TAURUS_TAURUS": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "TAURUS_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ],
+  "VIRGO_VIRGO": [
+   "cam_g3_raf.en_boy_sapma_yuzde",
+   "cam_g3_raf.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g5_yakin.en_boy_sapma_yuzde",
+   "cam_g8_kutu.en_boy_sapma_yuzde",
+   "cam_g8_kutu.duzleme_geri_en_boy_sapma_yuzde",
+   "cam_g9_komodin.duzleme_geri_en_boy_sapma_yuzde"
+  ]
+ }
+}
