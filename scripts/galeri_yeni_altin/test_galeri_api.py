@@ -1289,7 +1289,7 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("yerel kartlar farkli kapisi", [("if m < FARK:", "if False:")]),
     ("beklenen eski durum (yedek) kapisi", [("es = eski_durum_sorun(c, yedek)", "es = []")]),
     ("state active (eski durum)", [("if c[\"state\"] != \"active\":\n        s.append", "if False:\n        s.append")]),
-    ("kart seti kurali", [("if tuple(kartlar) != beklenen_set(cift):", "if False:")]),
+    ("kart seti kurali", [("    return tuple(kartlar) == beklenen_set(cift)", "    return True")]),
     ("canli = plan kapisi", [("or c[\"video\"] != gd[\"video\"] or c[\"state\"] != \"active\":", "and False:")]),
     ("dosya = plan (katman 1, calistir)", [("if gd[\"dosyalar\"] != dos or gd[\"kartlar\"] != kartlar:", "if False:")]),
     ("dosya = plan (katman 2, yuklemeden once tum dosyalar)", [("            if sha256_b((Path(dosya_dir) / gd[\"dosyalar\"][k][\"drive_yol\"]).read_bytes()) != gd[\"dosyalar\"][k][\"sha256\"]:",
