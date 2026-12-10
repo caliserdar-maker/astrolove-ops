@@ -12,7 +12,7 @@ on:
     inputs:
       ciftler: {description: "virgullu cift listesi (orn. ARIES_VIRGO) ya da HEPSI", required: true, default: "ARIES_VIRGO"}
       renkler: {description: "virgullu renkler", required: false, default: "MIDNIGHT_BLUE"}
-      renk_ref: {description: "siparis-baski-v1 commit (varsayilan b8c8c4b, siparis-giris ESKI_RENK_REF ile ayni; Serdar 22 Eki A2)", required: false, default: "b8c8c4b17478fd956167577fa69913d06b9eb955"}
+      renk_ref: {description: "siparis-baski-v1 commit (varsayilan 55d5cf4c = b8c8c4b + 10 Ara Karar 2 isim_kalinti duzeltmesi, siparis-giris ESKI_RENK_REF ile ayni; Serdar 22 Eki A2)", required: false, default: "55d5cf4ceb10cf627194038582e17d5e959ad8b4"}
       boylar: {description: "virgullu boylar (bos = hepsi)", required: false, default: "16x20,18x24,24x36,11x14,A2"}
 
 jobs:

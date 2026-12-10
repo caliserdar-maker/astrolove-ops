@@ -57,7 +57,7 @@ permissions:
   contents: read
 env:
   GPT_REF: ${{ vars.SIPARIS_GPT_REF || 'aed20f78e8335a1bcb150e44903c2e2b94cf59bf' }}   # 10 Ara: aed20f78 = d05dccb0 + amp_beklenen olcum adimi fail-closed (#108 takip); d05dccb0 = 98383b69 + isimsiz siparis (z dict) f blogu duzeltmesi + DUSUK_PAY 0.125 (#108 5. tur); 98383b69 = ed3c7dfe + amp_beklenen (#108 & kapisi beklenen goruntu kosulu, fail-closed); ed3c7dfe = d2b414ee + amp_siluet (& kapisi siluet beklenen altin dokusuna gore + 10 Ara renk sapmasi kosulu dik < 0.22, Merkez 9 Ara; Karar 1a dali 880bec9a KULLANILMAZ). 26 Eki B: 243c9a4 + yalniz olcu.py 5x7 (OLCU 1500x2100, AILE A). 6da763aa (dikis kapisi kirpik ortalama) GERI ALINDI: inceleme, satirlarin bir kisminda kalan buyuk dikisi gizledigini olctu (MB 5x7 yildizli zeminde kapi i yanlis FAIL verebilir; guvenli yon).; 22 Eki A3 kiyasi FAIL (39850555034): temiz 66ef5e04'e gecis geri alindi
-  ESKI_RENK_REF: ${{ vars.ESKI_RENK_REF || 'b8c8c4b17478fd956167577fa69913d06b9eb955' }}
+  ESKI_RENK_REF: ${{ vars.ESKI_RENK_REF || '55d5cf4ceb10cf627194038582e17d5e959ad8b4' }}   # 10 Ara Karar 2: b8c8c4b + isim_kalinti yerel zemin duzeltmesi (karar2-zemin-20261210)
   WP_REF: ${{ vars.SIPARIS_WP_REF || '360cbef947994c7d4b3c9ae95275f778a18af716' }}
 jobs:
   yonlendir:
