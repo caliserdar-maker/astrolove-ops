@@ -6,7 +6,8 @@ ffmpeg/ffprobe gercek; video15_e3_ses.py ve video15_ses_egrisi.py gercek; video1
 Durumlar (bilinen PASS + bilinen FAIL):
   K1 gecerli -> cikis 0, YAYIN/SESSIZ/ONIZLEME/OLCUM yazilir, OLCUM sonuc PASS, kare 486
   K2 eslesen gecis kapisi FAIL -> cikis 1, yalniz FAIL/<slug>/, YAYIN yok
-  K3 kare sayisi 480 (QC) -> cikis 1, hata QC
+  K3 kodlanan kare 480, uretim olcumu 486 (QC kapisi tek basina) -> cikis 1, hata QC
+  K3b uretim olcumu 480 kare -> kapak/kare kapisi FAIL (kodlamadan once)
   K4 muzik sha256 farkli -> ses adimi cikis 1, Drive'a yazim yok
   K5 cikti klasoru dolu -> ses adimi cikis 1
   K6 kapak kapisi FAIL (ilk kare kapak degil) -> cikis 1
@@ -62,7 +63,7 @@ if '--raw' in a:
     o.flush()
 else:
     d = a[a.index('--kareler') + 1]; os.makedirs(d, exist_ok=True)
-    json.dump({'kare': n, 'ilk_kare_kapak_max_fark': float(os.environ.get('SAHTE_KAPAK_FARK', '0')), 'son_kare_kapak_max_fark': 0.0},
+    json.dump({'kare': int(os.environ.get('SAHTE_KARE_OLCUM', '486')), 'ilk_kare_kapak_max_fark': float(os.environ.get('SAHTE_KAPAK_FARK', '0')), 'son_kare_kapak_max_fark': 0.0},
               open(os.path.join(d, 'olcum.json'), 'w'))
 '''
 
@@ -106,7 +107,7 @@ def kur(t, muzik_sha=None, dolu=False):
     return ws, bin_, dr, site, sha
 
 
-def kos(ad, muzik_sha=None, dolu=False, kare='486', esles='PASS', kapak_fark='0'):
+def kos(ad, muzik_sha=None, dolu=False, kare='486', esles='PASS', kapak_fark='0', kare_olcum='486'):
     jenv, ses_blok, uret_blok = bloklar()
     t = tempfile.mkdtemp()
     try:
@@ -114,7 +115,7 @@ def kos(ad, muzik_sha=None, dolu=False, kare='486', esles='PASS', kapak_fark='0'
         e = dict(os.environ)
         e.update({k: str(v) for k, v in jenv.items() if not str(v).startswith('${{')})
         e.update({'KLASOR': 'CIKTI_T', 'MUZIK': 'OFIS/MUZIK_T/e3.wav', 'MUZIK_SHA': sha, 'CIFTLER': 'LEO_LIBRA', 'GITHUB_WORKSPACE': ws,
-                  'RUNNER_TEMP': os.path.join(t, 'rt'), 'SAHTE_DRIVE': dr, 'SAHTE_KARE': kare, 'SAHTE_ESLES': esles, 'SAHTE_KAPAK_FARK': kapak_fark,
+                  'RUNNER_TEMP': os.path.join(t, 'rt'), 'SAHTE_DRIVE': dr, 'SAHTE_KARE': kare, 'SAHTE_ESLES': esles, 'SAHTE_KAPAK_FARK': kapak_fark, 'SAHTE_KARE_OLCUM': kare_olcum,
                   'PATH': bin_ + os.pathsep + os.path.dirname(sys.executable) + os.pathsep + e['PATH'], 'PYTHONPATH': site})
         os.makedirs(e['RUNNER_TEMP'])
         r1 = subprocess.run(['bash', '-e', '-c', ses_blok], cwd=ws, env=e, capture_output=True, text=True)
@@ -144,6 +145,8 @@ def main():
             and o.get('esles_kapisi') == 'FAIL', str(f))
     a, b, f, o, _ = kos('K3', kare='480')
     kontrol('K3 480 kare -> QC FAIL', b == 1 and o.get('qc') == 'FAIL' and 'QC' in o.get('hata', '') and not any(x.startswith('YAYIN/') for x in f), o.get('hata', '')[:120])
+    a, b, f, o, _ = kos('K3b', kare='480', kare_olcum='480')
+    kontrol('K3b uretim olcumu 480 kare -> kodlamadan once FAIL', b == 1 and o.get('kapak_kapisi') == 'FAIL' and not o.get('crf'), o.get('hata', '')[:120])
     a, b, f, o, m = kos('K4', muzik_sha='0' * 64)
     kontrol('K4 muzik sha farkli -> ses adimi FAIL, yazim yok', a == 1 and b is None and not f, m[-120:])
     a, b, f, o, m = kos('K5', dolu=True)
