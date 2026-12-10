@@ -45,6 +45,6 @@ jobs:
           RC=0
           for t in scripts/camstd/test_siparis_cam_std.py scripts/camstd/test_standee_kisisel.py scripts/camstd/test_standee_kalite.py; do
             echo "== $t"
-            if python3 "$t" > _t.log 2>&1; then tail -1 _t.log; else RC=1; echo "::error title=CAMSTD TEST FAIL::$t"; tail -60 _t.log; fi
+            if python3 "$t" > _t.log 2>&1; then grep -E "^OZET " _t.log || true; tail -1 _t.log; else RC=1; echo "::error title=CAMSTD TEST FAIL::$t"; tail -60 _t.log; fi
           done
           exit "$RC"

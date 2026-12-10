@@ -35,6 +35,7 @@ k('pay: Q3 doku bozulmalarinin en cogu < esik < temiz en az', max(oz['Q3_doku'][
   json.dumps({t: oz['Q3_doku'][t] for t in ['temiz', 'ic_bulanik1.5']}))
 k('pay: Q4 temiz en cok < esik < pixel2 en az', oz['Q4_blok']['temiz'][1] < E['Q4_blok'] < oz['Q4_blok']['pixel2'][0], json.dumps(oz['Q4_blok']['pixel2']))
 k('pay: Q1 temiz en cok < esik', oz['Q1_dE']['temiz'][1] < E['Q1_dE'], str(oz['Q1_dE']['temiz']))
+print('OZET ' + json.dumps(dict(esik=E, ozet=oz, ortam=r.get('ortam')), ensure_ascii=False), flush=True)  # CI'da uretim ortami rakamlari
 
 # kontrol modu (S4): CANCER_LIBRA katmani adiyla
 T = tempfile.mkdtemp(); KAT = os.path.join(T, 'CANCER_LIBRA'); shutil.copytree(V, KAT); out2 = tempfile.mkdtemp()
