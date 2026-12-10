@@ -41,15 +41,15 @@ def kimlik_dogrula(http, k):
 def yayinla(http, k, satir, medya, uyku=None):
     if satir["tur"] != "short":
         raise Hata(f"youtube tur desteklenmiyor: {satir['tur']}")
+    import icerik
+    kat = str(icerik.ayar().get("yt_kategori") or "").strip()
+    if not kat.isdigit():   # token / yukleme isteginden ONCE
+        raise Hata("yt_kategori ayarda yok (config/sosyal_icerik.json); varsayilan kategori kullanilmaz")
     t = erisim(http, k)
     metin = satir.get("metin", "")
     baslik = (metin.splitlines() or [""])[0][:100].strip()
     if not baslik:
         raise Hata("YouTube basligi bos (metnin ilk satiri)")
-    import icerik
-    kat = str(icerik.ayar().get("yt_kategori") or "").strip()
-    if not kat.isdigit():
-        raise Hata("yt_kategori ayarda yok (config/sosyal_icerik.json); varsayilan kategori kullanilmaz")
     etiket = [x.strip() for x in (satir.get("pano") or "").split(",") if x.strip()]   # YouTube'da pano = etiketler (virgulle)
     govde = {"snippet": {"title": baslik, "description": metin[:5000], "categoryId": kat,
                          **({"tags": etiket} if etiket else {}),

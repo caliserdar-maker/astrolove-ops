@@ -5,6 +5,8 @@
   kendi[c]  = video c ilk karesi - kapak c
   komsu[c]  = video c ilk karesi - en yakin BASKA kapak
   esik = max(kendi) + (min(komsu) - max(kendi)) / 2,  pay = (min(komsu) - max(kendi)) / 2
+Kapi esigi min(esik, config kapak_kimlik_esik_ust = 4.0) (gevsetme yasagi: daha gevsek esik Serdar onayi ister).
+Video sha256'lari da kaydedilir: video yeniden uretilirse K7 yeniden olcum ister.
 Ayrilamiyorsa (min komsu <= max kendi) DUR: JSON yazilmaz (K7 kapali kalir), tablo yine yazilir.
 Cikti: --json (data/sosyal/olcum/K7_OLCUM.json; kapak sha256'lari dahil) ve --tablo (CSV, cift basina satir).
 Kullanim: k7_olc.py --kapak-dizin K --video-dizin V --json data/sosyal/olcum/K7_OLCUM.json --tablo data/sosyal/olcum/K7_OLCUM.csv
@@ -93,6 +95,7 @@ def main(argv=None):
          "max_kendi": max_kendi, "min_komsu": min_komsu, "min_kapak_kapak": round(kk_min, 3),
          "esik": round(max_kendi + ara, 3), "pay": round(ara, 3),
          "kapak_sha256": {c: hashlib.sha256(Path(p).read_bytes()).hexdigest() for c, p in sorted(kap.items())},
+         "video_sha256": {c: hashlib.sha256(Path(p).read_bytes()).hexdigest() for c, p in sorted(vid.items())},
          "tablo": os.path.basename(x.tablo)}
     Path(x.json).parent.mkdir(parents=True, exist_ok=True)
     Path(x.json).write_text(json.dumps(j, ensure_ascii=False, indent=1, sort_keys=True) + "\n")

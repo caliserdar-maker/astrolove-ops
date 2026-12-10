@@ -19,6 +19,7 @@ Sinir: K1 cifti dosya adlarindan okur; kapak goruntusunun gercekten o cifti gost
 Saf fonksiyonlar; K6 yerel ffmpeg/ffprobe cagirir (ag yok)."""
 import csv
 import json
+import math
 import os
 import re
 import subprocess
@@ -206,6 +207,25 @@ def ffmpeg_surum():
     return _FFMPEG["s"]
 
 
+def olcum_hatasi(olcum, adet):
+    """K7 olcum kaydinin ic tutarliligi ('' = gecerli): sayilar sonlu ve pozitif, adet = ayar, esik = max_kendi + pay,
+    pay = (min_komsu - max_kendi) / 2 (k7_olc formulu), min_komsu > max_kendi, kapak ve video sha256'lari adet kadar."""
+    try:
+        s = {k: float(olcum[k]) for k in ("esik", "pay", "max_kendi", "min_komsu")}
+        n = int(olcum["adet"])
+        ks, vs = dict(olcum["kapak_sha256"]), dict(olcum["video_sha256"])
+    except (KeyError, TypeError, ValueError):
+        return "K7 olcum dosyasi bicim disi"
+    if not all(math.isfinite(v) for v in s.values()) or min(s.values()) <= 0:
+        return "K7 olcum dosyasinda sonlu olmayan ya da pozitif olmayan deger"
+    if n != adet or len(ks) != adet or set(ks) != set(vs):
+        return f"K7 olcum adedi {n} / kapak {len(ks)} / video {len(vs)} != {adet}"
+    if s["min_komsu"] <= s["max_kendi"] or abs(s["pay"] - (s["min_komsu"] - s["max_kendi"]) / 2) > 0.002 \
+            or abs(s["esik"] - (s["max_kendi"] + s["pay"])) > 0.002:
+        return "K7 olcum kaydi k7_olc formuluyle tutarsiz (elle yazilmis olabilir)"
+    return ""
+
+
 def olcum_oku(d=None):
     """K7 olcum dosyasi (k7_olc.py yazar). Yoksa / bozuksa None."""
     d = d or ayar()
@@ -246,13 +266,16 @@ def kimlik_kapisi(video, cift, kapaklar, olcum=None, adet=None):
     adet = int(adet if adet is not None else d.get("kapak_kimlik_adet") or 0)
     if not olcum:
         return "K7 esik olculmedi (data/sosyal/olcum/K7_OLCUM.json yok; k7_olc.py 78 gercek video + kapak setinde kosulur)"
-    try:
-        esik, pay = float(olcum["esik"]), float(olcum["pay"])
-        sha = dict(olcum["kapak_sha256"])
-    except (KeyError, TypeError, ValueError):
-        return "K7 olcum dosyasi bicim disi"
-    if esik <= 0 or pay <= 0 or adet <= 0:
-        return "K7 esik/pay/adet gecersiz"
+    oh = olcum_hatasi(olcum, adet)
+    if oh:
+        return oh
+    esik, pay = float(olcum["esik"]), float(olcum["pay"])
+    ust = float(d.get("kapak_kimlik_esik_ust") or 0)
+    if not math.isfinite(ust) or ust <= 0:
+        return "K7 esik ust siniri ayarda yok"
+    esik = min(esik, ust)   # kapi gevsetme yasagi: olcum Merkez dayanagindan (4.0) gevsek esik veremez
+    sha = dict(olcum["kapak_sha256"])
+    vsha = dict(olcum["video_sha256"])
     if not olcum.get("ffmpeg") or olcum.get("ffmpeg") != ffmpeg_surum():
         return f"K7 ffmpeg surumu olcumden farkli ({olcum.get('ffmpeg') or '-'} / simdi {ffmpeg_surum() or '-'}); ayni ortamda yeniden olcum"
     if len(kapaklar) != adet or cift not in kapaklar:
@@ -261,6 +284,8 @@ def kimlik_kapisi(video, cift, kapaklar, olcum=None, adet=None):
         farkli = sorted(c for c, y in kapaklar.items() if sha.get(c) != _sha(y))
         if farkli or set(sha) != set(kapaklar):
             return f"K7 kapak seti olculen setten farkli ({len(farkli)} kapak; yeniden olcum gerekir)"
+        if vsha.get(cift) != _sha(video):
+            return f"K7 {cift} videosu olculen videodan farkli (yeniden uretilmis; yeniden olcum gerekir)"
         fark = fark_tablosu(video, kapaklar)
     except (ValueError, OSError, subprocess.SubprocessError) as e:
         return f"K7 kare okunamadi: {e}"
