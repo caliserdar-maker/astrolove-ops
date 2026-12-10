@@ -3,7 +3,7 @@ name: camstd-galeri-kart
 # ETSY YOK, PRINTIFY YOK, ucretli uretim YOK. Kapak (1) ve standee ayak sahnesi (7) ucretli sahne + katman isi: bu is akisi URETMEZ.
 # Girdiler (yalniz okuma):
 #   tasarim_kok/<CIFT>/ tasarim_cam_1425x2250.png, tasarim_standee_1200x1800.png, cam_g5_yakin.jpg, std_g4_hediye.jpg (galeri78 ciktisi)
-#   poster_yedek/<listing_id>_<CIFT>/video_*.mp4 (canli poster videosu yedegi, galeri-v11-yedek-oku; listing_id data/pod/pod78_ids.csv)
+#   poster_yedek/<listing_id>_<CIFT>/GALERI.json (galeri-v11-yedek-oku; videolar[] tek aktif video_url -> etsystatic CDN'den indirilir, Etsy API yok)
 # Cikti: ASTROLOVE/TEMP/CAMSTD_GALERI/<run_id>/ (kartlar, videolar, KART_OZET_CAMSTD_<CIFT>.json, video json), --immutable.
 permissions:
   contents: read
@@ -59,6 +59,7 @@ jobs:
         timeout-minutes: 10
         run: |
           set -euo pipefail
+          sudo apt-get update -qq >/dev/null
           sudo apt-get install -y -qq libfribidi0 ffmpeg >/dev/null
           pip install -q pillow==11.0.0 numpy==2.1.3 opencv-python-headless==4.10.0.84
           python3 -c "from PIL import features, __version__; assert features.check('raqm'); print('pillow', __version__, 'raqm')"
@@ -93,9 +94,11 @@ jobs:
             python3 scripts/kapak78/camstd_galeri.py kart --cift "$CF" --a "$A" --b "$B" --tasarim "$PWD/_t/$CF" --out "$PWD/_out" \
               || { echo "::error::$CF kart FAIL"; F="$F $CF"; continue; }
             if [ "$V" = evet ]; then
-              rclone copy "gdrive:$Y/${LID}_${CF}" "_v/$CF" --include "video_*.mp4" --max-depth 1 -q || true
+              rclone copy "gdrive:$Y/${LID}_${CF}" "_v/$CF" --include "GALERI.json" --max-depth 1 -q || true
+              VU=$(python3 -c 'import json,sys; v=[x["video_url"] for x in json.load(open(sys.argv[1])).get("videolar",[]) if x.get("video_state")=="active"]; print(v[0] if len(v)==1 and v[0].startswith("https://v.etsystatic.com/") else "")' "_v/$CF/GALERI.json" 2>/dev/null || true)
+              if [ -n "$VU" ]; then curl -fsSL --max-time 120 --retry 2 -o "_v/$CF/video_1.mp4" "$VU" || rm -f "_v/$CF/video_1.mp4"; fi
               PV=$(ls "_v/$CF"/video_*.mp4 2>/dev/null | head -1 || true)
-              NV=$(ls "_v/$CF"/video_*.mp4 2>/dev/null | wc -l)
+              NV=$(ls "_v/$CF"/video_*.mp4 2>/dev/null | wc -l || true)
               if [ -z "$PV" ] || [ "$NV" != 1 ]; then echo "::error::$CF poster videosu $NV adet (1 beklenir)"; F="$F $CF"; continue; fi
               for U in cam std; do
                 UU=$(echo "$U" | tr a-z A-Z)
