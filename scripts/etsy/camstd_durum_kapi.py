@@ -4,10 +4,11 @@
 Kullanim: python3 scripts/etsy/camstd_durum_kapi.py <ilk_DURUM.json | -> <yeni_DURUM.json>
   ilk = kilitten sonra Drive'dan inen DURUM (ilk kosu: "-"). Cikis 0 = yazilabilir, 1 = YAZMA (Drive'daki DURUM korunur).
 Kapilar:
-  sema: ust anahtarlar yalniz ilanlar / tamam / gorsel / video; tamam = sku listesi; ilanlar = {sku: {listing_id, asama}};
+  sema: ust anahtarlar yalniz ilanlar / tamam / gorsel / video / pilot_girdi (5 girdi adi -> sha256 hex); tamam = sku listesi; ilanlar = {sku: {listing_id, asama}};
         listing_id pozitif tamsayi ya da "BELIRSIZ"; sku bilinen 156 ilandan (CAM-/STD- + 78 cift).
   sir: token / secret / Bearer / refresh / access_token metni yok.
-  geri gitme yok: ilk DURUM'daki her 'tamam' sku yeni DURUM'da da tamam; ilk DURUM'daki her tamsayi listing_id yeni DURUM'da ayni.
+  geri gitme yok: ilk DURUM'daki her 'tamam' sku yeni DURUM'da da tamam; ilk DURUM'daki her tamsayi listing_id yeni DURUM'da ayni;
+        ilk DURUM'da pilot_girdi varsa yeni DURUM'da birebir ayni (pilot onayinin girdisi degismez / silinmez).
 """
 import json
 import re
@@ -15,9 +16,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from camstd_taslak import CIFTLER  # noqa: E402
+from camstd_taslak import CIFTLER, PILOT_GIRDI  # noqa: E402
 
-ANAHTAR = {"ilanlar", "tamam", "gorsel", "video"}
+ANAHTAR = {"ilanlar", "tamam", "gorsel", "video", "pilot_girdi"}
+HEX64 = re.compile(r"[0-9a-f]{64}")
 SKU = {f"{u}-{c}" for u in ("CAM", "STD") for c in CIFTLER}
 SIR = re.compile(r"(token|secret|bearer|refresh|password)", re.I)
 
@@ -47,6 +49,10 @@ def sema(D):
     for a in ("gorsel", "video"):
         if not isinstance(D.get(a, {}), dict) or not set(D.get(a, {})) <= SKU:
             h.append(f"{a} gecersiz")
+    if "pilot_girdi" in D:
+        P = D["pilot_girdi"]
+        if not isinstance(P, dict) or set(P) != set(PILOT_GIRDI) or not all(isinstance(v, str) and HEX64.fullmatch(v) for v in P.values()):
+            h.append("pilot_girdi gecersiz")
     if SIR.search(json.dumps(D)):
         h.append("DURUM'da sir benzeri metin")
     return h
@@ -61,6 +67,8 @@ def geri_gitme(D0, D1):
         v = (T or {}).get("listing_id")
         if type(v) is int and ((D1.get("ilanlar") or {}).get(sku) or {}).get("listing_id") != v:
             h.append(f"{sku} listing_id {v} degisti / silindi")
+    if "pilot_girdi" in D0 and D1.get("pilot_girdi") != D0["pilot_girdi"]:
+        h.append("pilot_girdi degisti / silindi")
     return h
 
 

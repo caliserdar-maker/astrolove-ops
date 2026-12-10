@@ -1,0 +1,102 @@
+"""camstd --yaz is akisi mutasyon kosucusu (inceleme 10 Ara DUSUK 4): her mutasyonda bir dosya gecici bozulur, ilgili test TEK BASINA
+kosar (cikis kodu != 0 = YAKALANDI), dosya geri yuklenir (sha256 dogrulanir). Agir: her mutasyon tam test kosusu (~1-3 dk); CI'da kosmaz.
+Kullanim: python scripts/etsy/mutasyon_camstd_yaz.py [ad_onekleri, virgulle; or. "Y1,R-a"]   (depo kokunden ya da herhangi bir yerden)"""
+import hashlib, subprocess, sys, time
+from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8")
+KOK = Path(__file__).resolve().parents[2]
+SUZ = sys.argv[1] if len(sys.argv) > 1 else ""
+TAS = "scripts/etsy/camstd_taslak.py"
+YML = ".github/workflows/camstd-taslak-yaz.yml"
+DKP = "scripts/etsy/camstd_durum_kapi.py"
+PG = "scripts/etsy/camstd_pilot_gorsel.py"
+T_TAS = "scripts/etsy/test_camstd_taslak.py"
+T_WF = "scripts/etsy/test_camstd_yaz_wf.py"
+
+M = [
+    ("Y1 pilot onayi lid tipine bakmaz", TAS, 'if sku not in tamam or type(lid) is not int or lid <= 0:', 'if sku not in tamam:', T_TAS),
+    ("Y2 pilot onayi eski lid'siz sabit", TAS, 'if os.environ.get(PARTI_ONAY, "") != bek:', 'if os.environ.get(PARTI_ONAY, "") != ",".join(PILOTLAR):', T_TAS),
+    ("Y3 parti onayi kaldir", TAS, 'if mod != "pilot" and sec:                      #', 'if False:  #', T_TAS),
+    ("Y4 pilot_kontrol cagrisi kaldir", TAS, 'pilot_kontrol(api, D, K, ilanlar)          #', 'pass  #', T_TAS),
+    ("Y5 pilot state kontrolu kaldir", TAS, 'if L.get("state") != "draft":\n            raise SystemExit(f"DUR: pilot', 'if False:\n            raise SystemExit(f"DUR: pilot', T_TAS),
+    ("Y6 pilot baslik kontrolu kaldir", TAS, 'if html.unescape(L.get("title") or "") != bas.get(sku):', 'if False:', T_TAS),
+    ("Y7 pilot kategori kontrolu kaldir", TAS, 'if L.get("taxonomy_id") != (K.get(u) or {}).get("taxonomy_id"):', 'if False:', T_TAS),
+    ("Y8 pilot silinmis kontrolu kaldir", TAS, "if not L:\n            raise SystemExit(f\"DUR: pilot {sku} {lid} Etsy'de yok",
+     "if False:\n            raise SystemExit(f\"DUR: pilot {sku} {lid} Etsy'de yok", T_TAS),
+    ("Y9 ayni baslik tek sayfa (100 siniri)", TAS, 'for x in durum_ilanlari(api, shop, "draft")[0]:',
+     'for x in (api.get(f"/shops/{shop}/listings", params={"state": "draft", "limit": 100, "offset": 0}) or {}).get("results") or []:', T_TAS),
+    ("Y10 kesik okuma kontrolu kaldir", TAS, 'if say is None or len(L) != say:', 'if False:', T_TAS),
+    ("Y11 taslak sayfasi kota planinda yok", TAS, 'plan = [n + ek for n in plan]', 'pass', T_TAS),
+    ("Y12 taslak_sayfa_ek acilacak ilanlari saymaz", TAS, 'return max(0, -(-(taslak + n_sec) // 100) - 1)', 'return max(0, -(-taslak // 100) - 1)', T_TAS),
+    ("W-a onay == mod kapisi kaldir", YML, '[ -n "$ONAY" ] && [ "$ONAY" = "$M" ] ||', 'true ||', T_WF),
+    ("W-b pilot_onay bicimi gevsek", YML, '[[ "$PO" =~ ^CAM-CANCER_LIBRA:[1-9][0-9]{0,14},STD-CANCER_LIBRA:[1-9][0-9]{0,14}$ ]]', '[[ "$PO" =~ ^.+$ ]]', T_WF),
+    ("W-c DURUM kapisi atla", YML, 'elif ! python3 scripts/etsy/camstd_durum_kapi.py "$DURUM_ILK" _out/DURUM.json; then DURUM_RC=1', 'elif false; then DURUM_RC=1', T_WF),
+    ("W-d ilk kosu yeniden bakis kaldir", YML, 'if [ "$DURUM_ILK" = "-" ]; then\n', 'if false; then\n', T_WF),
+    ("W-e DURUM_ILK yok kontrolu kaldir", YML, 'if [ -z "${DURUM_ILK:-}" ]; then', 'if false; then', T_WF),
+    ("W-f coklu DURUM listesi ilk kosu sayilir", YML, '"") [ "$M" = pilot ]', '""|*DURUM.json*DURUM.json*) [ "$M" = pilot ]', T_WF),
+    ("W-g kilit adimi bos", YML, 'run: python3 scripts/etsy/kilit_bekle.py', 'run: "true"', T_WF),
+    ("W-h CAMSTD_YAZ_ONAY mod'dan", YML, 'CAMSTD_YAZ_ONAY: ${{ inputs.onay }}', 'CAMSTD_YAZ_ONAY: ${{ inputs.mod }}', T_WF),
+    ("W-i zamanlanmis tetik", YML, '  workflow_dispatch:\n', '  schedule: [{cron: "0 0 * * *"}]\n  workflow_dispatch:\n', T_WF),
+    ("W-j DURUM_RC cikisa yansimaz", YML, '[ "$TOKEN_RC" = 0 ] && [ "$OUT_RC" = 0 ] && [ "$DURUM_RC" = 0 ] || exit 1', '[ "$TOKEN_RC" = 0 ] && [ "$OUT_RC" = 0 ] || exit 1', T_WF),
+    ("W-k DURUM kilitten once (girdi adiminda) indir", YML, '          ls -la _girdi\n', '          rclone copyto "$O/DURUM.json" _girdi/DURUM.json || true\n          ls -la _girdi\n', T_WF),
+    ("K1 tamam geri gitme kontrolu kaldir", DKP, '    if eksik:\n', '    if False:\n', T_WF),
+    ("K2 lid degisimi kontrolu kaldir", DKP, 'if type(v) is int and ((D1', 'if False and type(v) is int and ((D1', T_WF),
+    ("K3 anahtar semasi kaldir", DKP, 'if not set(D) <= ANAHTAR:', 'if False:', T_WF),
+    ("K4 sir taramasi kaldir", DKP, 'if SIR.search(json.dumps(D)):', 'if False:', T_WF),
+    ("K5 lid her deger", DKP, 'return v == "BELIRSIZ" or (type(v) is int and v > 0)', 'return True', T_WF),
+    ("H1 gun alani yoksa None kaldir", TAS, 'if type(a) is not int or type(b) is not int:\n        return None', 'if False:\n        return None', T_TAS),
+    ("H2 birim weeks kontrolu kaldir", TAS, 'if "processing_time_unit" in x and x["processing_time_unit"] != HAZIRLIK_BIRIM:', 'if False:', T_TAS),
+    ("H3 gun araligi karsilastirmasi kaldir", TAS, 'return (a, b) == tuple(U["hazirlik"])', 'return True', T_TAS),
+    ("H4 olcum hazirlik hep uyumlu", TAS, 'uyum=None if not hz else all(type(x.get(a_)) is int for x in hz for a_ in HAZIRLIK_GUN)', 'uyum=True or all(type(x.get(a_)) is int for x in hz for a_ in HAZIRLIK_GUN)', T_TAS),
+    ("H5 eski alan adiyla eslesme (min_processing_time)", TAS, 'HAZIRLIK_GUN = ("min_processing_days", "max_processing_days")', 'HAZIRLIK_GUN = ("min_processing_time", "max_processing_time")', T_TAS),
+    # inceleme 10 Ara (PR #116 1. tur) duzeltmeleri
+    ("R-a pilot girdi kapisi cagrisi kaldir", TAS, 'pilot_girdi_kapi(mod, D, girdi_sha(girdi), sec)', 'pass', T_TAS),
+    ("R-b parti girdi karsilastirmasi kaldir", TAS, 'if not isinstance(P, dict) or P != S:', 'if not isinstance(P, dict):', T_TAS),
+    ("R-c pilot sirasinda girdi degisimi gecer", TAS, '        elif P != S:\n', '        elif False:\n', T_TAS),
+    ("R-d pilot tamam ama kayit yok gecer", TAS, 'if set(PILOTLAR) & set(D.get("tamam") or []):', 'if False:', T_TAS),
+    ("R-e karar sha'si pilot girdisinde yok", TAS, 'PILOT_GIRDI = ("metin", "aciklama_cam", "aciklama_standee", "karar", "gorsel_liste")',
+     'PILOT_GIRDI = ("metin", "aciklama_cam", "aciklama_standee", "gorsel_liste")', T_TAS),
+    ("R-f pilot girdisi DURUM'a yazilmaz", TAS, '            D["pilot_girdi"] = dict(S)\n', '            pass\n', T_TAS),
+    ("D-a profil POST 5xx'te yeniden gonderir", TAS, 'kw["tek"] = True', 'pass', T_TAS),
+    ("D-b profil POST hatasinda GET ile bulma yok", TAS, '            if len(var) == 1:\n                R["olaylar"]', '            if False:\n                R["olaylar"]', T_TAS),
+    ("D-c profil-olustur cift tanimda ilkini secer", TAS, '        if len(var) > 1:\n            raise SystemExit(f"DUR: ayni adla / tanimla', '        if False:\n            raise SystemExit(f"DUR: ayni adla / tanimla', T_TAS),
+    ("D-d magaza_oku cift hazirlik hatasi yok", TAS, ', ("hazirlik tanimi", haz)):', '):', T_TAS),
+    ("D-e magaza_oku cift hazirlikta ilkini secer", TAS, 'hazirlik=haz[0]["readiness_state_id"] if len(haz) == 1 else None', 'hazirlik=haz[0]["readiness_state_id"] if haz else None', T_TAS),
+    ("J-a kota basligi yoksa kapi acik", TAS, 'if not str(self.remaining if self.remaining is not None else "").isdigit():\n            raise',
+     'if self.remaining is None or not str(self.remaining).isdigit():\n            return\n        if False:\n            raise', T_TAS),
+    ("W-l hata 3 her zaman ilk kosu", YML, 'if [ "$urc" = 0 ] && [ -z "$U" ]; then', 'if true; then', T_WF),
+    ("W-m DURUM yok her modda gecer", YML, '[ "$M" = pilot ] || { echo "::error::DURUM.json yok ama mod', 'true || { echo "::error::DURUM.json yok ama mod', T_WF),
+    ("W-n hata 3 disi lsf hatasi yutulur", YML, '              echo "::error::Drive $O okunamadi (rclone $rc; DURUM varligi bilinmiyor)"; exit 1', '              V=""', T_WF),
+    ("W-o pilotta tum gorseller iner", YML, '--transfers 8 --files-from _pilot_gorsel.txt', '--transfers 8', T_WF),
+    ("W-p pilot gorsel yolu kontrolu kaldir", PG, 'if not y or p.is_absolute() or ".." in p.parts or ":" in y:', 'if not y:', T_WF),
+    ("W-q pilot satiri yoksa bos liste gecer", PG, '    if not yollar:\n        raise', '    if False:\n        raise', T_WF),
+    ("K6 pilot_girdi geri gitme kontrolu kaldir", DKP, 'if "pilot_girdi" in D0 and D1.get("pilot_girdi") != D0["pilot_girdi"]:', 'if False:', T_WF),
+    ("K7 pilot_girdi semasi kaldir", DKP, '            h.append("pilot_girdi gecersiz")', '            pass', T_WF),
+]
+
+
+def main():
+    ok = 0; sec = [m for m in M if not SUZ or any(m[0].startswith(x + ' ') for x in SUZ.split(','))]
+    for ad, dosya, a, b, test in sec:
+        F = KOK / dosya
+        ham = F.read_bytes(); h0 = hashlib.sha256(ham).hexdigest(); s0 = ham.decode("utf-8")
+        n = s0.count(a)
+        if n != 1:
+            print(f"DESEN {n} KEZ: {ad}"); continue
+        F.write_bytes(s0.replace(a, b).encode("utf-8"))
+        t0 = time.time()
+        try:
+            r = subprocess.run([sys.executable, test], cwd=str(KOK), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+            rc = r.returncode; son = (r.stdout.strip().splitlines() or [""])[-1]
+            fl = [x for x in r.stdout.splitlines() if x.startswith("FAIL")][:2]
+        finally:
+            F.write_bytes(ham)
+        assert hashlib.sha256(F.read_bytes()).hexdigest() == h0, "GERI YUKLEME HATASI"
+        yak = rc != 0
+        ok += yak
+        print(f"{'YAKALANDI' if yak else 'KACTI'} {ad} | rc {rc} {son} | {time.time() - t0:.0f} sn | {' / '.join(x[:110] for x in fl)}", flush=True)
+    print(f"{ok}/{len(sec)}")
+
+
+main()

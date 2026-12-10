@@ -70,6 +70,7 @@ class SahteEtsy:
     def __init__(self, kalan=5000):
         self.kalan, self.istekler, self.L, self.n = kalan, [], {}, 7000000000
         self.aktif_et, self.hata = None, {}     # aktif_et: bu yazimdan sonra ilan active olur; hata: {yol_rx: [kod, kalan_sayi]}
+        self.hata_sonra = {}                    # {yol_rx: [kod, kalan_sayi]}: istek ISLENIR, yanit hata kodu (5xx sonrasi kayit olusmus)
         self.kop = {}                           # {yol_rx: sayi}: istek ISLENIR, sonra baglanti kopar (zaman asimi taklidi)
         self.video_gorunmez = False             # video yuklendi ama GET videos bos (isleniyor)
         self.tuket = None                       # (yol_rx, kalan): eslesen GET'te kota disaridan bu degere duser (tek sefer)
@@ -122,6 +123,10 @@ class SahteEtsy:
                 h[1] -= 1
                 return Yanit(h[0], {"error": "sahte"}, self.kalan)
         js = self._yol(method, p, params, data, json)
+        for rx, h in list(self.hata_sonra.items()):
+            if re.search(rx, p) and method != "GET" and h[1] > 0:
+                h[1] -= 1
+                return Yanit(h[0], {"error": "sahte (islendi)"}, self.kalan)
         if method == "GET":
             for rx in [rx for rx in self.get_sonra if re.search(rx, p)]:
                 self.get_sonra.pop(rx)()
@@ -407,6 +412,38 @@ def main():
           and R["cam"]["hedef"] == [("US", 9.9, 4.9)] and R["standee"]["hedef"] == [("US", 9.9, 4.9)], (y1, R))
         k("D2 profil-olustur ikinci kosu yeni kayit acmaz", len(y2) == 6 and R2["olaylar"] and all(" var " in x for x in R2["olaylar"]), R2)
 
+        # --- D3-D6 profil-olustur 5xx / cift tanim (inceleme 10 Ara DUSUK 2): POST tek gonderim, sonra GET; cift tanimda secim yok
+        def prof_kos(f_):
+            sahte_kur(f_); os.environ[C.ONAY] = "profil-olustur"
+            try:
+                return hata_ver(lambda: C.main(argv(gi, kok / "outd", "--profil-olustur")))[0]
+            finally:
+                os.environ.pop(C.ONAY, None)
+
+        def post_say(f_, uc):
+            return len([1 for m_, p, *_ in f_.yaz() if p.endswith(uc)])
+        f = SahteEtsy(); f.hata = {r"/readiness-state-definitions$": [500, 3]}
+        m_ = prof_kos(f)
+        k("D3 hazirlik POST 500 (islenmedi) -> tek POST, GET'te kayit yok -> DUR, yeniden gonderim yok",
+          m_ and "yeniden gonderilmedi" in m_ and post_say(f, "/readiness-state-definitions") == 1 and f.hazirlik[1:] == [], (m_, f.yaz()))
+        f = SahteEtsy(); f.hata_sonra = {r"/sections$": [503, 1]}
+        m_ = prof_kos(f)
+        R3 = json.load(open(kok / "outd" / "PROFIL_OLUSTUR.json")) if m_ is None else {"olaylar": []}
+        k("D4 bolum POST 503 ama islendi -> tek POST, GET ile bulunur, ikinci bolum acilmaz; kosu tamamlanir",
+          m_ is None and post_say(f, "/sections") == 2 and len(f.bolum) == 2 and any("GET ile bulundu" in x for x in R3["olaylar"]), (m_, R3["olaylar"]))
+        f = SahteEtsy(); f.hata_sonra = {r"/shipping-profiles$": [500, 1]}; f.hata = {}
+        m_ = prof_kos(f)
+        k("D4b profil POST 500 islendi -> GET ile bulunur, cam icin tek profil POST (toplam 2)", m_ is None and post_say(f, "/shipping-profiles") == 2
+          and len(f.profil) == 2, (m_, post_say(f, "/shipping-profiles")))
+        f = SahteEtsy(); U_ = C.URUN["cam"]
+        f.hazirlik += [dict(readiness_state_id=990 + i, readiness_state="made_to_order", min_processing_days=U_["hazirlik"][0],
+                            max_processing_days=U_["hazirlik"][1]) for i in range(2)]
+        m_ = prof_kos(f)
+        k("D5 profil-olustur: ayni tanimla 2 hazirlik -> DUR (sessiz secim yok), tek POST yok", m_ and "ayni adla / tanimla 2" in m_ and f.yaz() == [], m_)
+        api = istemci(C.SaltOkur, tok); M_ = C.magaza_oku(api, SHOP, {})
+        k("D6 magaza_oku: ayni tanimla 2 hazirlik -> kayit hatasi, hazirlik secilmez",
+          any("2 hazirlik tanimi" in x for x in M_["kayit_hata"]) and M_["kayit"]["cam"]["hazirlik"] is None, M_["kayit_hata"])
+
         # --- E kuru (salt okuma): tum istekler GET, 156 yuk, Merkez karari / olusturulacak raporlanir
         f = SahteEtsy(); sahte_kur(f)
         gk_ = dict(gi, karar="")
@@ -589,6 +626,13 @@ def main():
         api = istemci(C.Kilitli, tok); api.remaining = "9"
         m, _ = hata_ver(lambda: api.kota())
         k("J2 kota tabani 10: kalan 9 -> DUR", m and "kota" in m.lower(), m)
+        api.remaining = "10"
+        m, _ = hata_ver(lambda: api.kota())
+        k("J2b kota tabani 10: kalan 10 -> gecer (bilinen PASS)", m is None, m)
+        for v_ in (None, "", "abc"):
+            api.remaining = v_
+            m, _ = hata_ver(lambda: api.kota())
+            k(f"J3 kota basligi yok / bicimsiz ({v_!r}) -> DUR (kapi kapali)", m and "okunamadi" in m, m)
 
         # --- K kaldigi yerden devam: kisisellestirme 500 -> DUR; ikinci kosu yeni ilan / gorsel acmaz, tamamlar
         f = SahteEtsy(); f.kur_kayitlar(); f.hata = {r"/personalization$": [500, 3]}; sahte_kur(f)
@@ -718,6 +762,34 @@ def main():
         Dn2 = json.load(open(on / "DURUM.json"))
         k("N5c partiler arasi onay yok: ayni pilot onayiyla sonraki parti kaldigi yerden devam eder (tamam 3 -> 8)",
           md_ is None and len(Dn2["tamam"]) == 8 and Dn2["tamam"][:3] == Dn["tamam"], (md_, Dn2.get("tamam")))
+        # --- R pilot girdisi (inceleme 10 Ara ORTA-1): pilot aninda 5 girdinin sha'si DURUM'a; parti girdisi farkliysa DUR-ON, istek yok
+        k("R1 pilot girdi sha'lari DURUM'da (metin, 2 aciklama, karar, gorsel listesi) ve bugunku girdiyle ayni",
+          Dp.get("pilot_girdi") == C.girdi_sha(gi) and set(Dp["pilot_girdi"]) == {"metin", "aciklama_cam", "aciklama_standee", "karar", "gorsel_liste"} == set(C.PILOT_GIRDI)
+          and all(isinstance(v, str) and len(v) == 64 for v in Dp["pilot_girdi"].values()), Dp.get("pilot_girdi"))
+        for ad_ in C.PILOT_GIRDI:
+            kp = kok / f"r2_{ad_}{Path(gi[ad_]).suffix}"
+            kp.write_bytes(Path(gi[ad_]).read_bytes() + bytes([10]))
+            n0 = len(f.istekler)
+            mr = kos(dict(gi, **{ad_: str(kp)}), on, "parti5", {C.PARTI_ONAY: PO})
+            k(f"R2 parti: {ad_} pilot onayindan sonra degisti -> DUR-ON (fark '{ad_}'), tek istek yok",
+              mr and "DUR-ON" in mr and "pilot onayindaki girdiden farkli" in mr and f"'{ad_}'" in mr and len(f.istekler) == n0,
+              (mr, len(f.istekler) - n0))
+        Dx = json.load(open(on / "DURUM.json")); Dx.pop("pilot_girdi"); json.dump(Dx, open(on / "DURUM.json", "w"))
+        n0 = len(f.istekler)
+        mr = kos(gi, on, "parti5", {C.PARTI_ONAY: PO})
+        k("R3 parti: DURUM'da pilot girdisi yok -> DUR-ON, tek istek yok", mr and "pilot onayindaki girdiden farkli" in mr and len(f.istekler) == n0,
+          (mr, len(f.istekler) - n0))
+        Dx["pilot_girdi"] = dict(C.girdi_sha(gi)); json.dump(Dx, open(on / "DURUM.json", "w"))
+        f.kalan = 5000
+        mr = kos(gi, on, "parti5", {C.PARTI_ONAY: PO})
+        k("R4 parti: ayni girdi (bilinen PASS) -> pilot girdi kapisi gecer, sonraki kapiya ulasir (test girdisinde 9. ilanin gorseli yok)",
+          mr and "pilot onayindaki girdiden farkli" not in mr and "gorsel listesinde bu ilan yok" in mr, mr)
+        Dy = {"tamam": [C.PILOT], "ilanlar": {C.PILOT: {"listing_id": 1, "asama": "tamam"}}}
+        oy = kok / "outr5"; oy.mkdir(); json.dump(Dy, open(oy / "DURUM.json", "w"))
+        n0 = len(f.istekler)
+        mr = kos(gi, oy, "pilot")
+        k("R5 pilot: bir pilot tamam ama pilot girdisi kaydi yok -> DUR-ON, tek istek yok",
+          mr and "pilot girdisi yok" in mr and len(f.istekler) == n0, (mr, len(f.istekler) - n0))
 
         # --- N6 Kilitli._izin: izinsiz yazmalar istek gitmeden durur (bilinen FAIL) + izinli acil PATCH gecer (bilinen PASS)
         f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
@@ -781,8 +853,17 @@ def main():
         sahte_kur(f)
         gi8 = gorsel_degistir(gi, C.PILOT, 2, "degisti", "gorsel_n8.csv")
         img0 = len([1 for m_, p, *_ in f.yaz() if p.endswith("/images")])
+        mdis = kos(gi8, on, "pilot")
+        k("N8d pilot sirasinda gorsel listesi degisti -> dis kapi (pilot girdisi) DUR-ON, yukleme yok",
+          mdis and "pilot sirasinda girdi degisti ['gorsel_liste']" in mdis
+          and len([1 for m_, p, *_ in f.yaz() if p.endswith("/images")]) == img0, mdis)
+
+        def pg_sil(o_):                              # ic kapilari (gorsel sha) ayrica sinamak icin dis kapi kaydi silinir
+            d_ = json.load(open(o_ / "DURUM.json")); d_.pop("pilot_girdi", None); json.dump(d_, open(o_ / "DURUM.json", "w"))
+        pg_sil(on)
         m2 = kos(gi8, on, "pilot")
         img1 = len([1 for m_, p, *_ in f.yaz() if p.endswith("/images")])
+        pg_sil(on)
         m3 = kos(gi, on, "pilot")                    # ayni dosyalar: 2. sira BELIRSIZ kaydi Etsy id'siyle cozulur, yeniden yuklenmez
         D8 = json.load(open(on / "DURUM.json"))
         lid8 = D8["ilanlar"][C.PILOT]["listing_id"]
@@ -792,7 +873,7 @@ def main():
           m3 is None and len(f.L[lid8]["_ims"]) == 3 and D8["tamam"] == C.PILOTLAR and D8["gorsel"][C.PILOT]["2"]["id"] == f.L[lid8]["_ims"][1]["listing_image_id"],
           (m3, len(f.L[lid8]["_ims"]), D8.get("gorsel", {}).get(C.PILOT)))
         # geri okuma icerige bakar: tamamlanmis ilanda gorsel listesi degisirse kontrol FAIL
-        Dg = json.load(open(on / "DURUM.json")); Dg["tamam"] = []; Dg["ilanlar"][C.PILOT]["asama"] = "nitelik"
+        Dg = json.load(open(on / "DURUM.json")); Dg["tamam"] = []; Dg["ilanlar"][C.PILOT]["asama"] = "nitelik"; Dg.pop("pilot_girdi", None)
         json.dump(Dg, open(on / "DURUM.json", "w"))
         m4 = kos(gi8, on, "pilot")
         k("N8c geri okuma: Etsy'deki 2. gorsel kayitli sha ile yeni liste sha'si farkli -> FAIL kontrol 'gorsel icerigi'",

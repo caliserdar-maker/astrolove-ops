@@ -48,18 +48,27 @@ def k(ad, kosul, d=""):
 
 
 # sahte rclone (davranis: rclone belgesi + ornament-taslak / camstd-taslak-kuru loglari): copyto indir/yukle, copy dizin,
-# lsf <yol> --files-only --include <ad> (eslesen dosya adlari, satir satir; yol yoksa hata 3). RBOZ: lsf | yukle
+# lsf <yol> --files-only|--dirs-only --include <ad> (eslesen dosya adlari / "dizin/" satir satir; yol yoksa hata 3), copy --files-from
+# (yalniz listedeki goreli dosyalar). RBOZ: lsf (her lsf 5) | lsf3 (her lsf 3) | lsf3ilk (yalniz ilk lsf 3) | yukle
 SAHTE_RCLONE = r'''#!/bin/bash
 echo "$*" >> "$RLOG"
 uz() { local s="${1#gdrive:}"; printf '%s' "$FAKE/$s"; }
 case "$1" in
   copyto) if [ "${2#gdrive:}" != "$2" ]; then [ -f "$(uz "$2")" ] || exit 3; mkdir -p "$(dirname "$3")"; cp "$(uz "$2")" "$3"
           else [ "$RBOZ" = yukle ] && exit 5; mkdir -p "$(dirname "$(uz "$3")")"; cp "$2" "$(uz "$3")"; fi ;;
-  copy) if [ "${2#gdrive:}" != "$2" ]; then [ -d "$(uz "$2")" ] || exit 3; mkdir -p "$3"; cp -r "$(uz "$2")/." "$3/"
+  copy) ff=""; for ((i = 1; i <= $#; i++)); do [ "${!i}" = --files-from ] && { j=$((i + 1)); ff="${!j}"; }; done
+        if [ "${2#gdrive:}" != "$2" ]; then [ -d "$(uz "$2")" ] || exit 3; mkdir -p "$3"
+          if [ -n "$ff" ]; then while IFS= read -r r; do [ -n "$r" ] || continue; [ -f "$(uz "$2")/$r" ] || continue
+              mkdir -p "$3/$(dirname "$r")"; cp "$(uz "$2")/$r" "$3/$r"; done < "$ff"
+          else cp -r "$(uz "$2")/." "$3/"; fi
         else [ "$RBOZ" = yukle ] && exit 5; mkdir -p "$(uz "$3")"; cp -r "$2/." "$(uz "$3")/"; fi ;;
-  lsf) [ "$RBOZ" = lsf ] && exit 5; d="$(uz "$2")"; [ -d "$d" ] || exit 3; inc=""
-       [ "$4" = --include ] && inc="$5"
-       for f in "$d"/*; do [ -f "$f" ] || continue; b="$(basename "$f")"; b="${b%.yedek2}"
+  lsf) [ "$RBOZ" = lsf ] && exit 5; [ "$RBOZ" = lsf3 ] && exit 3
+       if [ "$RBOZ" = lsf3ilk ] && [ ! -e "$FAKE/.lsf_ilk" ]; then : > "$FAKE/.lsf_ilk"; exit 3; fi
+       d="$(uz "$2")"; [ -d "$d" ] || exit 3; inc=""; tur=f
+       for ((i = 3; i <= $#; i++)); do a="${!i}"; case "$a" in --dirs-only) tur=d;; --files-only) tur=f;;
+         --include) j=$((i + 1)); inc="${!j}";; esac; done
+       for f in "$d"/*; do b="$(basename "$f")"
+         if [ "$tur" = d ]; then [ -d "$f" ] || continue; b="$b/"; else [ -f "$f" ] || continue; b="${b%.yedek2}"; fi
          if [ -z "$inc" ] || [ "$b" = "$inc" ]; then echo "$b"; fi; done ;;
   *) exit 3 ;;
 esac
@@ -161,11 +170,12 @@ def main():
         # W3 token + DURUM adimi
         tk = steps[i_tok]["run"]
 
-        def tok_kos(mod="pilot", durum=None, boz="", cift=False, token=True):
+        def tok_kos(mod="pilot", durum=None, boz="", cift=False, token=True, klasor="var"):
             for p in ("fake", "w/_work", "w/_out", "genv", "rlog"):
                 q = td / p
                 shutil.rmtree(q, ignore_errors=True) if q.is_dir() else (q.unlink() if q.exists() else None)
-            f = td / "fake/ASTROLOVE/TEMP/CAM_STD_20261209/TASLAK"; f.mkdir(parents=True)
+            f = td / "fake/ASTROLOVE/TEMP/CAM_STD_20261209/TASLAK"
+            (f if klasor == "var" else (f.parent if klasor == "taslak_yok" else td / "fake/ASTROLOVE/TEMP")).mkdir(parents=True)
             if token:
                 (td / "fake/ASTROLOVE/TEMP/ETSY_TOKEN.json").write_text("{}")
             if durum is not None:
@@ -187,8 +197,65 @@ def main():
                         ("token yok", dict(token=False))):
             rc, ci, genv, var, lg = tok_kos(**kw)
             k(f"W3 {ad_} -> FAIL (Etsy adimina gecilmez), DURUM_ILK yazilmaz", rc != 0 and "DURUM_ILK" not in genv, (rc, ci[-200:], genv))
+        # ORTA-2 (inceleme 10 Ara): TASLAK klasoru yok (rclone 3) ile okunamadi ayrimi
+        rc, ci, genv, var, lg = tok_kos(klasor="taslak_yok")
+        k("W3c pilot + TASLAK klasoru gercekten yok (ust klasor okunur, TASLAK/ yok) -> PASS, DURUM_ILK=-",
+          rc == 0 and "DURUM_ILK=-" in genv and not var and "--dirs-only" in lg, (rc, ci[-300:], genv, lg))
+        for ad_, kw in (("parti5 + TASLAK klasoru yok", dict(mod="parti5", klasor="taslak_yok")),
+                        ("parti5 + klasor var, DURUM yok", dict(mod="parti5")),
+                        ("pilot + ust klasor de yok", dict(klasor="ust_yok")),
+                        ("pilot + her lsf hata 3 (okunamadi)", dict(boz="lsf3", klasor="taslak_yok")),
+                        ("pilot + TASLAK var ama ilk lsf hata 3", dict(boz="lsf3ilk", durum=D0))):
+            rc, ci, genv, var, lg = tok_kos(**kw)
+            k(f"W3d {ad_} -> FAIL, DURUM_ILK yazilmaz", rc != 0 and "DURUM_ILK" not in genv, (rc, ci[-300:], genv))
         rc, ci, genv, var, lg = tok_kos(mod="profil-olustur", durum="{bozuk")
         k("W3 profil-olustur: DURUM'a bakmaz (lsf yok), token iner", rc == 0 and "lsf" not in lg and "DURUM_ILK" not in genv, (rc, lg))
+
+        # W7 girdi adimi (inceleme 10 Ara DUSUK 3): pilotta yalniz iki pilot ilanin gorselleri iner; partide hepsi
+        gir = steps[i_gir]["run"]
+
+        def gir_kos(mod, satirlar):
+            for p in ("fake", "w/_girdi", "w/_gorsel", "rlog", "w/_pilot_gorsel.txt"):
+                q = td / p
+                shutil.rmtree(q, ignore_errors=True) if q.is_dir() else (q.unlink() if q.exists() else None)
+            g = td / "fake/ASTROLOVE/G"; g.mkdir(parents=True)
+            for ad_ in ("KARAR_CAMSTD.json", "ILAN_METIN_156.csv", "ACIKLAMA_CAM.txt", "ACIKLAMA_STANDEE.txt"):
+                (g / ad_).write_text("x")
+            (g / "GORSEL_LISTE.csv").write_text("sku,sira,tur,yol,sha256,alt_metin\n" + "".join(f"{s_},1,gorsel,{y_},{'a' * 64},alt\n"
+                                                                                               for s_, y_ in satirlar))
+            for _, y_ in satirlar:
+                q = td / "fake/ASTROLOVE/K" / y_
+                if ".." not in y_ and not y_.startswith("/") and ":" not in y_:   # test agaci disina yazma yok
+                    q.parent.mkdir(parents=True, exist_ok=True); q.write_text(y_)
+            rc, ci = kos(td, w, gir, dict(M=mod, GIRDI="ASTROLOVE/G", GKOK="ASTROLOVE/K"))
+            inen = sorted(x.relative_to(w / "_gorsel").as_posix() for x in (w / "_gorsel").rglob("*") if x.is_file()) if (w / "_gorsel").exists() else []
+            return rc, ci, inen
+        S3 = [("CAM-CANCER_LIBRA", "CANCER_LIBRA/cam_g3.jpg"), ("STD-CANCER_LIBRA", "CANCER_LIBRA/std_g3.jpg"), ("CAM-ARIES_ARIES", "ARIES_ARIES/cam_g3.jpg")]
+        rc, ci, inen = gir_kos("pilot", S3)
+        k("W7a pilot: yalniz iki pilot ilanin gorseli iner (--files-from)", rc == 0 and inen == ["CANCER_LIBRA/cam_g3.jpg", "CANCER_LIBRA/std_g3.jpg"],
+          (rc, ci[-300:], inen))
+        rc, ci, inen = gir_kos("parti5", S3)
+        k("W7b parti5: tum gorseller iner", rc == 0 and len(inen) == 3, (rc, ci[-300:], inen))
+        for ad_, sat, msj in (("pilot satiri yok", S3[2:], "pilot satiri yok"),
+                              ("pilot yolu '..'", [("CAM-CANCER_LIBRA", "../x.jpg")], "pilot gorsel yolu gecersiz"),
+                              ("pilot yolu mutlak", [("CAM-CANCER_LIBRA", "/etc/x.jpg")], "pilot gorsel yolu gecersiz"),
+                              ("pilot yolu surucu", [("CAM-CANCER_LIBRA", "C:x.jpg")], "pilot gorsel yolu gecersiz")):
+            rc, ci, inen = gir_kos("pilot", sat)
+            # hangi kapinin durdurdugu: rclone'un dosya bulamamasi degil, yol kapisi (W-p mutasyonu kacti, 10 Ara)
+            k(f"W7c pilot {ad_} -> FAIL (kapi mesaji), gorsel inmez", rc != 0 and inen == [] and msj in ci, (rc, ci[-300:], inen))
+        # yol kapisi dogrudan: gecerli goreli yol PASS, gecersizler DUR
+        if str(ROOT / "scripts/etsy") not in sys.path:
+            sys.path.insert(0, str(ROOT / "scripts/etsy"))
+        import camstd_pilot_gorsel as PGM
+        gl = td / "gl.csv"
+        for y_, iyi in (("CANCER_LIBRA/cam_g3.jpg", True), ("../x.jpg", False), ("/etc/x.jpg", False), ("C:x.jpg", False),
+                        ("a/../../x.jpg", False), ("", False)):
+            gl.write_bytes(("sku,sira,tur,yol,sha256,alt_metin" + chr(10) + f"CAM-CANCER_LIBRA,1,gorsel,{y_},{'a' * 64},alt" + chr(10)).encode("utf-8"))
+            try:
+                sonuc = PGM.pilot_yollar(gl) == [y_]
+            except SystemExit as e:
+                sonuc = False if iyi else "gecersiz" in str(e)
+            k(f"W7d pilot_yollar {y_!r} -> {'PASS' if iyi else 'DUR'}", sonuc, y_)
 
         # W4 Etsy adimi argv (kaydedici python3)
         ets = steps[i_ets]["run"]
@@ -286,6 +353,17 @@ def main():
                 ("sir metni", "-", dict(i1, video={"CAM-CANCER_LIBRA": "Bearer abc"})), ("liste", "-", [1]), ("bozuk yeni", "-", "{x"),
                 ("bozuk ilk", "{x", i1), ("gorsel bilinmeyen sku", "-", dict(i1, gorsel={"X": {}})))
         for ad_, a_, b_ in kotu:
+            k(f"W6 FAIL {ad_}", dk(a_, b_) != [], dk(a_, b_))
+        # pilot_girdi (inceleme 10 Ara ORTA-1): sema + geri gitme yok
+        PG = {x: c * 64 for x, c in zip(("metin", "aciklama_cam", "aciklama_standee", "karar", "gorsel_liste"), "abcde")}
+        p0, p1 = dict(i0, pilot_girdi=PG), dict(i1, pilot_girdi=PG)
+        k("W6b PASS pilot_girdi: ilk kosuda yazilir, sonraki kosuda ayni kalir; ilkte yoksa yenide ilk kez yazilabilir",
+          dk("-", p1) == [] and dk(p0, p1) == [] and dk(i0, p1) == [], (dk("-", p1), dk(p0, p1), dk(i0, p1)))
+        for ad_, a_, b_ in (("pilot_girdi degisti", p0, dict(p1, pilot_girdi=dict(PG, karar="f" * 64))), ("pilot_girdi silindi", p0, i1),
+                            ("pilot_girdi eksik anahtar", "-", dict(i1, pilot_girdi={x: v for x, v in PG.items() if x != "karar"})),
+                            ("pilot_girdi hex degil", "-", dict(i1, pilot_girdi=dict(PG, metin="G" * 64))),
+                            ("pilot_girdi fazla anahtar", "-", dict(i1, pilot_girdi=dict(PG, ek="a" * 64))),
+                            ("pilot_girdi sozluk degil", "-", dict(i1, pilot_girdi="x"))):
             k(f"W6 FAIL {ad_}", dk(a_, b_) != [], dk(a_, b_))
     n = sum(SONUC)
     print(f"{n}/{len(SONUC)}")

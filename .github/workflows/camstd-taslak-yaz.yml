@@ -80,7 +80,13 @@ jobs:
             for f in ILAN_METIN_156.csv ACIKLAMA_CAM.txt ACIKLAMA_STANDEE.txt GORSEL_LISTE.csv; do
               [ -s "_girdi/$f" ] || { echo "::error::girdi eksik: $f"; exit 1; }
             done
-            rclone copy "gdrive:$GKOK" _gorsel -q --transfers 8
+            if [ "$M" = pilot ]; then   # pilotta yalniz iki pilot ilanin gorselleri (inceleme 10 Ara DUSUK 3)
+              python3 -I scripts/etsy/camstd_pilot_gorsel.py _girdi/GORSEL_LISTE.csv > _pilot_gorsel.txt
+              [ -s _pilot_gorsel.txt ] || { echo "::error::pilot gorsel listesi bos"; exit 1; }
+              rclone copy "gdrive:$GKOK" _gorsel -q --transfers 8 --files-from _pilot_gorsel.txt
+            else
+              rclone copy "gdrive:$GKOK" _gorsel -q --transfers 8
+            fi
             echo "gorsel dosyasi: $(find _gorsel -type f | wc -l)"
           fi
           ls -la _girdi
@@ -96,9 +102,22 @@ jobs:
           umask 077; mkdir -p _work _out
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
           if [ "$M" != "profil-olustur" ]; then
-            V=$(rclone lsf "$O" --files-only --include DURUM.json) || { echo "::error::Drive $O okunamadi (DURUM varligi bilinmiyor)"; exit 1; }
+            rc=0; V=$(rclone lsf "$O" --files-only --include DURUM.json) || rc=$?
+            if [ "$rc" = 3 ]; then
+              # TASLAK klasoru yok MU, okunamadi MI (inceleme 10 Ara ORTA-2): ust klasor okunur; yalniz klasor GERCEKTEN yoksa bos DURUM
+              # (bos DURUM yalniz pilotta gecer: asagidaki case)
+              urc=0; U=$(rclone lsf "${O%/*}" --dirs-only --include "${O##*/}/") || urc=$?
+              if [ "$urc" = 0 ] && [ -z "$U" ]; then
+                echo "TASLAK klasoru yok"; V=""
+              else
+                echo "::error::Drive $O okunamadi (rclone 3; ust klasor rc $urc, liste '$U', mod $M): DURUM varligi bilinmiyor"; exit 1
+              fi
+            elif [ "$rc" != 0 ]; then
+              echo "::error::Drive $O okunamadi (rclone $rc; DURUM varligi bilinmiyor)"; exit 1
+            fi
             case "$V" in
-              "") echo "DURUM.json yok (ilk yazim kosusu)"; echo "DURUM_ILK=-" >> "$GITHUB_ENV";;
+              "") [ "$M" = pilot ] || { echo "::error::DURUM.json yok ama mod $M (ilk kosu yalniz pilot)"; exit 1; }
+                  echo "DURUM.json yok (ilk yazim kosusu)"; echo "DURUM_ILK=-" >> "$GITHUB_ENV";;
               DURUM.json) rclone copyto "$O/DURUM.json" _out/DURUM.json || { echo "::error::DURUM.json var ama inmedi"; exit 1; }
                 python3 -c 'import json,sys; d=json.load(open("_out/DURUM.json")); sys.exit(0 if isinstance(d, dict) else 1)' \
                   || { echo "::error::DURUM.json bozuk"; exit 1; }
