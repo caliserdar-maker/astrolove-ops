@@ -78,7 +78,7 @@ def main():
     # ozet: her olcu icin temiz ve her bozulma min / max
     def deg(o, q): return [v[q] for e, v in o.items() if e != 'havuz' and v.get(q) is not None]
     ozet = {}
-    for q in ['Q1_dE', 'Q2_kenar', 'Q3_doku', 'Q4_blok']:
+    for q in ['Q1_dE', 'Q2_kenar', 'Q3_doku', 'Q4_blok', 'Q4_blok_eski']:
         t = [x for s in sonuc.values() for x in deg(s['temiz'], q)]; ozet[q] = {'temiz': [min(t), max(t)]}
         for tur in K.BOZULMALAR:
             b = [x for s in sonuc.values() for x in deg(s['bozulma'][tur]['olcum'], q)]; ozet[q][tur] = [min(b), max(b)]

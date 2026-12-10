@@ -244,10 +244,12 @@ def uret(M, Yz, katman, pilot, i1, i2, tag, renk_kay=None):
 Q_ESIK = dict(Q1_dE=DE_ESIK,      # renk: oge cekirdegi medyan Lab vs sembol; temiz en cok 0.30
               Q2_kenar=0.035,     # kenar hatasi (tahmini kaplama vs keskin alfa); temiz en cok 0.0243, bulanik/olcek/kayma en az 0.0545
               Q3_doku=2.0,        # harf ici ince doku (alfa>0.9, normallestirilmis 1 px yuksek geciren std); temiz en az 2.698, ic bulanik (1.5) en cok 1.470
-              Q4_blok=0.32)       # piksel tekrari (q4_blok); #115 10 Ara olcumu (deney_q4.py, yerel): 155 temiz kisa isim ciftinin 151'i
-                                  # PASS, temiz en cok 0.303 (Christopher-I). BILINEN TEMIZ FAIL: tek harf 'T' isimli 4 cift (Q4_TEMIZ_FAIL_BILINEN;
-                                  # 0.344-0.525; guvenli yon, elle bakilir). 1586 bozulmanin eski havuz tanimindan (0.5) yakaladigi her biri yakalanir
-                                  # (fark 0), 35'i ek. 12 siparis yolu ornegi ve 10 bozulma: olcum_q.py -> OLCUM_Q.json.
+              Q4_blok=0.36,       # piksel tekrari EK SART (q4_blok sutun ortalamasi, sutunda en az Q4_SUTUN_MIN cift). Merkez karari C4 (#115 10 Ara);
+                                  # uretim olcumu (CI raqm 0.11.0, kosu 48558224482, deney_q4.py): 155 temiz kisa isim ciftinde eski kapidan
+                                  # gecenlerin en buyugu 0.267 (I-Christopher; pay 0.093); 1586 bozulmada eskinin kacirdigi 11'ini yakalar.
+              Q4_blok_eski=0.5)   # piksel tekrari ESKI KAPI AYNEN (havuz: 2/3 adimli esit komsu orani farki). BILINEN TEMIZ FAIL: tek harf 'T'
+                                  # 3 cift (Q4_TEMIZ_FAIL_BILINEN; T,T 0.599, T-Christopher 0.592, T-Alexander 0.5005; guvenli yon, elle bakilir).
+                                  # Eski kapinin kendi paylari kirilgan (temiz PASS en cok 0.470, yakaladigi bozulmada en az 0.508): #115 kapsami disi.
 
 
 S3_SOL, S3_SAG = int(np.ceil(KENAR_PX - 1)), int(np.floor(W - KENAR_PX + 1))   # 116, 1084
@@ -292,9 +294,8 @@ def kalite_olc(rgb, A, Lsem, de00):
                 Q4_blok_eski=round(float(q4e), 4), ic_px=int(ic.sum())), art
 
 
-Q4_SUTUN_MIN = 4        # Q4: faz ortalamasina giren sutunda (dikeyde satirda) en az bu kadar oge ici komsu cift (#115 10 Ara: 2, 3, 4, 5, 6, 8
-                        # olculdu; eski tanimin yakaladigi her bozulmayi yakalayan en kucuk deger 4, Merkez karari B)
-Q4_TEMIZ_FAIL_BILINEN = {('T', 'T'), ('Christopher', 'T'), ('T', 'Christopher'), ('T', 'Alexander')}   # temizken Q4 FAIL (tek harf T); kucultulmez
+Q4_SUTUN_MIN = 2        # Q4 ek sart: faz ortalamasina giren sutunda (dikeyde satirda) en az bu kadar oge ici komsu cift (C4, 10 Ara)
+Q4_TEMIZ_FAIL_BILINEN = {('T', 'T'), ('T', 'Christopher'), ('T', 'Alexander')}   # uretimde temizken Q4 FAIL (tek harf T, eski kapi); kucultulmez
 
 
 def q4_blok(R, a):
@@ -302,7 +303,8 @@ def q4_blok(R, a):
     Oran her sutun (dikey eksende her satir) icin ayri hesaplanir, fazin degeri o fazdaki sutun oranlarinin ortalamasi
     (#115 kok neden 10 Ara: piksel havuzunda dar dikey sap, ornegin 'T', butun satirlarini tek sutun fazina yigiyordu; sap
     piksel izgarasina oturunca 0.59, 1/6 px kayinca 0.33). Gercek tekrar her sutunda ayni fazda gorulur, etkisi degismez.
-    Donus: (yeni, eski havuz degeri)"""
+    Donus: (sutun ortalamasi, havuz degeri). Kapi (Merkez karari C4) IKISINI de ister: havuz <= Q4_blok_eski (eski kapi aynen) VE
+    sutun ortalamasi <= Q4_blok (ek sart). Dar sap 'T' havuzda temizken FAIL kalir (Q4_TEMIZ_FAIL_BILINEN)."""
     q4 = q4e = 0.0
     for eks in (1, 0):
         if eks: eq = np.all(R[:, 1:] == R[:, :-1], 2); m = (a[:, :-1] > 0.5) & (a[:, 1:] > 0.5)
@@ -318,7 +320,7 @@ def q4_blok(R, a):
 
 def kalite_kapisi(olc):
     return dict(Q1=olc['Q1_dE'] <= Q_ESIK['Q1_dE'], Q2=olc['Q2_kenar'] <= Q_ESIK['Q2_kenar'],
-                Q3=olc['Q3_doku'] is None or olc['Q3_doku'] >= Q_ESIK['Q3_doku'], Q4=olc['Q4_blok'] <= Q_ESIK['Q4_blok'])
+                Q3=olc['Q3_doku'] is None or olc['Q3_doku'] >= Q_ESIK['Q3_doku'], Q4=olc['Q4_blok'] <= Q_ESIK['Q4_blok'] and olc['Q4_blok_eski'] <= Q_ESIK['Q4_blok_eski'])
 
 
 @lru_cache(maxsize=16)

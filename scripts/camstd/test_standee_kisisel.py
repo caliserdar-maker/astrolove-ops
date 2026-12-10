@@ -101,26 +101,34 @@ for ad_, arg_ in (('kapi FAIL', (dict(kap_, S1=False), s4a_, fail_, s4f_)),
     k(f'FAIL kontrol_sonuc: {ad_}', not K.kontrol_sonuc(*arg_))
 
 # ---- Q esik sinirlari (kalite_kapisi): esikte PASS, esigin otesinde FAIL; havuz ayri
-iyi_q = dict(Q1_dE=3.0, Q2_kenar=0.035, Q3_doku=2.0, Q4_blok=0.32)
+iyi_q = dict(Q1_dE=3.0, Q2_kenar=0.035, Q3_doku=2.0, Q4_blok=0.36, Q4_blok_eski=0.5)
 k('PASS Q1-Q4 tam esikte', all(K.kalite_kapisi(iyi_q).values()))
-for q_, v_ in (('Q1_dE', 3.01), ('Q2_kenar', 0.0351), ('Q3_doku', 1.99), ('Q4_blok', 0.3201)):
+for q_, v_ in (('Q1_dE', 3.01), ('Q2_kenar', 0.0351), ('Q3_doku', 1.99), ('Q4_blok', 0.3601), ('Q4_blok_eski', 0.5001)):
     k(f'FAIL {q_}={v_} esik otesi', not K.kalite_kapisi(dict(iyi_q, **{q_: v_}))[q_.split('_')[0]])
 k('PASS Q3 kucuk ogede olculmez (None), havuzda olculur', K.kalite_kapisi(dict(iyi_q, Q3_doku=None))['Q3'])
-k('PASS esikler olcumle ayni (OLCUM_Q)', K.Q_ESIK == dict(Q1_dE=3.0, Q2_kenar=0.035, Q3_doku=2.0, Q4_blok=0.32) and K.Q4_SUTUN_MIN == 4)
+k('PASS esikler olcumle ayni (OLCUM_Q)', K.Q_ESIK == dict(Q1_dE=3.0, Q2_kenar=0.035, Q3_doku=2.0, Q4_blok=0.36, Q4_blok_eski=0.5) and K.Q4_SUTUN_MIN == 2)
 
-# ---- Q4 tanimi (#115, Merkez karari B 10 Ara): sutun basi oran (en az Q4_SUTUN_MIN cift), esik 0.32
-# Altin degerler: gercek motor ciktisindan 5 kirpim (sentetik isimler; olcum_kayit/q4_altin.npz, deney_q4.py yerel). Tanimdaki her
-# degisiklik (sutun maskesi, ortalama yerine medyan, alfa esigi, sutun alti) en az bir degeri oynatir.
+# ---- Q4 tanimi (#115, Merkez karari C4 10 Ara): eski havuz kapisi (0.5) aynen + ek sart sutun ortalamasi (sutunda en az 2 cift) <= 0.36
+# Altin degerler: uretim ortaminda (CI raqm, kosu 48558224482) motor ciktisindan 7 kirpim (sentetik isimler; olcum_kayit/q4_altin.npz).
+# Tanimdaki her degisiklik (sutun maskesi, ortalama yerine medyan, alfa esigi, sutun alti, eksen, adim) en az bir degeri oynatir.
 _rq = np.random.default_rng(3)
 _Z = np.load(os.path.join(HERE, 'olcum_kayit', 'q4_altin.npz'))
-ALTIN = {'T_T__isim1': 0.5248, 'T_T__isim2': 0.3947, 'I_I__isim1': 0.1833, 'Ill_Li__isim1': 0.1925, 'I_Alexander__isim2__p2_tum': 0.9387}
+ALTIN = {'T_T__isim1': (0.1579, 0.5988), 'T_T__isim2': (0.1211, 0.5721), 'I_I__isim1': (0.1417, 0.3579), 'Ill_Li__isim1': (0.1317, 0.3053),
+         'I_Alexander__isim2__p2_tum': (0.93, 0.9704), 'Ill_Li__isim2__p3k_orta30_dikey': (0.4474, 0.3945), 'Ill_Li__isim2__p2_orta30_dikey': (0.3982, 0.3524)}
+def _kap4(ad):
+    q_, qe_ = K.q4_blok(_Z[ad + '__R'].astype(np.int16), _Z[ad + '__a'])
+    return (round(float(q_), 4), round(float(qe_), 4)), K.kalite_kapisi(dict(iyi_q, Q4_blok=float(q_), Q4_blok_eski=float(qe_)))['Q4']
 for _k, _v in ALTIN.items():
-    _q, _ = K.q4_blok(_Z[_k + '__R'].astype(np.int16), _Z[_k + '__a'])
-    k(f'ALTIN Q4 {_k} = {_v}', abs(_q - _v) < 1e-4, round(float(_q), 4))
-k('BILINEN FAIL Q4 temiz tek harf T (T,T her iki oge) > esik; temiz I, Ill < esik; 2x tekrar > esik',
-  ALTIN['T_T__isim1'] > K.Q_ESIK['Q4_blok'] and ALTIN['T_T__isim2'] > K.Q_ESIK['Q4_blok'] and ALTIN['I_I__isim1'] < K.Q_ESIK['Q4_blok']
-  and ALTIN['Ill_Li__isim1'] < K.Q_ESIK['Q4_blok'] and ALTIN['I_Alexander__isim2__p2_tum'] > K.Q_ESIK['Q4_blok'])
-k('BILINEN temiz FAIL listesi tam 4 tek harf T cifti (kucultulmez)', K.Q4_TEMIZ_FAIL_BILINEN == {('T', 'T'), ('Christopher', 'T'), ('T', 'Christopher'), ('T', 'Alexander')})
+    _d, _ = _kap4(_k)
+    k(f'ALTIN Q4 {_k} = (sutun, havuz) {_v}', abs(_d[0] - _v[0]) < 1e-4 and abs(_d[1] - _v[1]) < 1e-4, _d)
+for _k in ('I_I__isim1', 'Ill_Li__isim1'):
+    k(f'PASS Q4 temiz {_k}: iki sart da gecer', _kap4(_k)[1], _kap4(_k)[0])
+for _k in ('T_T__isim1', 'T_T__isim2'):
+    k(f'BILINEN FAIL Q4 temiz tek harf T {_k}: eski havuz kapisi duser (ek sart gecer)', not _kap4(_k)[1] and _kap4(_k)[0][0] <= K.Q_ESIK['Q4_blok'], _kap4(_k)[0])
+for _k in ('Ill_Li__isim2__p3k_orta30_dikey', 'Ill_Li__isim2__p2_orta30_dikey'):   # eskinin kacirdigi 11 bozulmadan: yalniz ek sart yakalar
+    k(f'FAIL Q4 kazanc {_k}: eski kapi gecer, ek sart dusurur', not _kap4(_k)[1] and _kap4(_k)[0][1] <= K.Q_ESIK['Q4_blok_eski'], _kap4(_k)[0])
+k('FAIL Q4 2x tekrar kirpimi (I-Alexander p2): iki sart da dusurur', not _kap4('I_Alexander__isim2__p2_tum')[1])
+k('BILINEN temiz FAIL listesi tam 3 tek harf T cifti (kucultulmez)', K.Q4_TEMIZ_FAIL_BILINEN == {('T', 'T'), ('T', 'Christopher'), ('T', 'Alexander')})
 import olcum_kisa_isim as OKI                         # CI kisa_isim_q4 isinin karar fonksiyonu: bilinen temiz FAIL sessizce kaybolamaz
 _bil = K.Q4_TEMIZ_FAIL_BILINEN
 _sat = [dict(isim=['T', 'T'], dusen=['Q4_isim1', 'Q4_isim2']), dict(isim=['I', 'I'], dusen=[]), dict(isim=['T', 'Alexander'], dusen=['Q4_isim1'])]
@@ -150,9 +158,11 @@ def _tuval(ad):                                        # siparis yolu olcumu (ka
     rgb_[200:200 + R_.shape[0], 300:300 + R_.shape[1]] = R_ / 255; A_[200:200 + a_.shape[0], 300:300 + a_.shape[1]] = a_
     return K.kalite_olc(rgb_, A_, np.zeros(3), de00)[0]
 _o = _tuval('I_I__isim1')
-k('PASS Q4 kalite_olc temiz I: Q4_blok altin deger, esik alti', abs(_o['Q4_blok'] - ALTIN['I_I__isim1']) < 1e-4 and K.kalite_kapisi(dict(iyi_q, Q4_blok=_o['Q4_blok']))['Q4'], _o)
+k('PASS Q4 kalite_olc temiz I: altin degerler, kapi gecer', (_o['Q4_blok'], _o['Q4_blok_eski']) == ALTIN['I_I__isim1'] and K.kalite_kapisi(dict(iyi_q, **{x: _o[x] for x in ('Q4_blok', 'Q4_blok_eski')}))['Q4'], _o)
 _o = _tuval('T_T__isim1')
-k('BILINEN FAIL Q4 kalite_olc temiz T: Q4_blok altin deger, esik ustu', abs(_o['Q4_blok'] - ALTIN['T_T__isim1']) < 1e-4 and not K.kalite_kapisi(dict(iyi_q, Q4_blok=_o['Q4_blok']))['Q4'], _o)
+k('BILINEN FAIL Q4 kalite_olc temiz T: altin degerler, eski kapi duser', (_o['Q4_blok'], _o['Q4_blok_eski']) == ALTIN['T_T__isim1'] and not K.kalite_kapisi(dict(iyi_q, **{x: _o[x] for x in ('Q4_blok', 'Q4_blok_eski')}))['Q4'], _o)
+_o = _tuval('Ill_Li__isim2__p3k_orta30_dikey')
+k('FAIL Q4 kalite_olc kazanc bozulmasi: siparis yolu ek sarti uygular', (_o['Q4_blok'], _o['Q4_blok_eski']) == ALTIN['Ill_Li__isim2__p3k_orta30_dikey'] and not K.kalite_kapisi(dict(iyi_q, **{x: _o[x] for x in ('Q4_blok', 'Q4_blok_eski')}))['Q4'], _o)
 _A = np.zeros((K.H, K.W), np.float32); _A[100:106, 100:140] = 1; _A[106:406, 118:120] = 1
 _s = _rq.random((K.H // 2, K.W // 2, 3)).astype(np.float32)
 _o, _ = K.kalite_olc(np.repeat(np.repeat(_s, 2, 0), 2, 1), _A, np.zeros(3), de00)
