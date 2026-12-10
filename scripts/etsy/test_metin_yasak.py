@@ -67,6 +67,11 @@ def main():
     DIJ = "4633961699"                                                   # data/pod/dijital78_ids.csv (CANCER_LEO)
     k("ilan grubu: dijital78", E.ilan_grubu(DIJ) == "dijital78")
     k("PASS: dijital aciklamasi 300 dpi (EN)", k_("one print ready 300 dpi JPG", f"/shops/1/listings/{DIJ}") == [])
+    k("PASS: dijital ceviri (JA) aciklamasi 300 dpi (kana sonrasi, izinli)",
+      k_("印刷用サイズで300 dpiのJPGファイル", f"/listings/{DIJ}/translations/ja") == [])
+    k("FAIL: kupa JA aciklamasi 300 dpi uyarir (kana sonrasi, PR127 DUSUK-4)",
+      any(x[1].startswith("300 dpi") for x in k_("印刷用サイズで300 dpiのJPG", f"/listings/{KUPA}/translations/ja")))
+    k("PASS: 1300 dpi / 300 dpix 300 dpi sayilmaz", not any(x[1].startswith("300 dpi") for x in k_("1300 dpi 300 dpix", f"/shops/1/listings/{KUPA}")))
     k("PASS: dijital ceviri (DE) aciklamasi 300 dpi", k_("eine druckfertige JPG-Datei mit 300 dpi", f"/listings/{DIJ}/translations/de") == [])
     k("FAIL: dijital baslik 300 dpi uyarir (yalniz aciklama)", any(x[1].startswith("300 dpi") for x in k_("300 dpi print", f"/shops/1/listings/{DIJ}", "title")))
     k("FAIL: dijital gorsel alt metni 300 dpi uyarir",

@@ -271,7 +271,8 @@ METIN_KESIN = [
 METIN_BAGLAM = [
     ("metallic foil (olumsuz cumle disinda)", r"(?<!not )(?<!no )(?<!without )\bmetallic\s+foil\b"),
     ("308 (kagit baglaminda)", r"\b308\s*(?:g\b|gsm|g/m|г/м)|\b308\b[^.\n]{0,40}\bpaper\b"),
-    ("300 dpi (yalniz kartta)", r"\b300\s*dpi\b"),
+    # PR127 DUSUK-4: \b kanadan sonra tutmuyordu (JA "サイズで300 dpi"); rakam / Latin harf sinirli
+    ("300 dpi (yalniz kartta)", r"(?<![0-9])300\s*dpi(?![A-Za-z0-9])"),
     ("free preview (kanit gerekir)", r"\bfree\s+preview\b|бесплатн\w*(?:\s+[^\s.]+){0,2}?\s+(?:предпросмотр|превью|макет)"),
     ("tracking (kanit gerekir)", r"\btracking\b|отслежива\w*"),
 ]
