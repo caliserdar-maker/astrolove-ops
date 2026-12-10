@@ -130,6 +130,13 @@ _q, _ = K.q4_blok(np.repeat(np.repeat(_s, 2, 0), 2, 1), _ab)
 k('FAIL Q4 2x tekrar, oge bosluklu', _q >= 0.9, _q)
 _q, _qe = K.q4_blok(_rq.integers(0, 255, (96, 96, 3)).astype(np.int16), np.ones((96, 96)))
 k('PASS Q4 tekrarsiz gurultu ~0', _q < 0.05 and _qe < 0.05, (_q, _qe))
+_A = np.zeros((K.H, K.W), np.float32); _A[100:106, 100:140] = 1; _A[106:406, 118:120] = 1      # siparis yolundaki olcum (kalite_olc) da yeni tanimi kullanir
+_rgb = _rq.random((K.H, K.W, 3)).astype(np.float32); _rgb[106:406, 119] = _rgb[106:406, 118]
+_o, _ = K.kalite_olc(_rgb, _A, np.zeros(3), de00)
+k('PASS Q4 kalite_olc dar sap (T): Q4_blok yeni tanim < esik, Q4_blok_eski > esik', _o['Q4_blok'] < 0.5 < _o['Q4_blok_eski'], _o)
+_s = _rq.random((K.H // 2, K.W // 2, 3)).astype(np.float32)
+_o, _ = K.kalite_olc(np.repeat(np.repeat(_s, 2, 0), 2, 1), _A, np.zeros(3), de00)
+k('FAIL Q4 kalite_olc 2x tekrar: Q4_blok >= 0.9', _o['Q4_blok'] >= 0.9, _o)
 b_ = os.path.join(T, 'duz.png'); K.bozuk_kaydet(YOL_IYI, b_, AL, 'duz'); kb_, qb_ = K.dosya_kalitesi(b_, M, KAT, I1, I2, TAG, de00, AL=AL)
 k('FAIL duz renk: oge Q3 ve havuz Q3 ayri ayri dusmeli', not kb_['Q3_isim1'] and not kb_['Q3_isim2'] and not kb_['Q3_mesaj'] and not kb_['Q3_havuz'],
   json.dumps({x: qb_[x].get('Q3_doku') for x in qb_}))
