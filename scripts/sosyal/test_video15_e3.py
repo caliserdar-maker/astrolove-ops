@@ -29,14 +29,14 @@ def kontrol(ad, kosul, ayrinti=''):
     SONUC.append((ad, bool(kosul))); print(('PASS ' if kosul else 'FAIL ') + ad + (f'  {ayrinti}' if ayrinti else ''))
 
 
-def sentetik(yol):
-    """0.5 sn sessizlik, 15.5 sn muzik (ton + sert vuruslar: tepe/LUFS orani yuksek), 0.6 sn sonme, 0.4 sn sessizlik."""
+def sentetik(yol, bas_sessiz=0.5):
+    """bas_sessiz (0.5) sn sessizlik, 15.5 sn muzik (ton + sert vuruslar: tepe/LUFS orani yuksek), 0.6 sn sonme, 0.4 sn sessizlik."""
     rng = np.random.default_rng(7); t = np.arange(int(15.5 * SR)) / SR
     m = 0.08 * np.sin(2 * np.pi * 220 * t) + 0.04 * np.sin(2 * np.pi * 330 * t)
     for v in np.arange(0.25, 15.3, 0.5):
         i = int(v * SR); n = int(0.03 * SR); m[i:i + n] += 0.9 * np.exp(-np.arange(n) / (0.004 * SR)) * rng.choice([-1, 1])
     son = m[-1] * 0 + m[-int(0.6 * SR):] * np.linspace(1, 0, int(0.6 * SR)) ** 3
-    x = np.concatenate([np.zeros(int(0.5 * SR)), m[:-int(0.6 * SR)], son, np.zeros(int(1.0 * SR))])
+    x = np.concatenate([np.zeros(int(bas_sessiz * SR)), m[:-int(0.6 * SR)], son, np.zeros(int(1.0 * SR))])
     x = np.stack([x, x], 1).astype('<f4')
     subprocess.run([FF, '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'pcm_f32le', yol], input=x.tobytes(), check=True)
     return len(x) / SR

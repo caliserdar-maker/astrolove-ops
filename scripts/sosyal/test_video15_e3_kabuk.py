@@ -96,7 +96,7 @@ def kur(t, muzik_sha=None, dolu=False):
     open(ws + '/scripts/sosyal/video15_esles_kapi.py', 'w').write(SAHTE_KAPI)
     shutil.copy(os.path.join(KOK, 'data/pod/pod78_ids.csv'), ws + '/data/pod/pod78_ids.csv')
     r = os.path.join(bin_, 'rclone'); open(r, 'w').write(RCLONE.replace('/usr/bin/env python3', sys.executable)); os.chmod(r, os.stat(r).st_mode | stat.S_IEXEC)
-    m = os.path.join(dr, 'OFIS/MUZIK_T'); os.makedirs(m); mz = os.path.join(m, 'e3.wav'); tv.sentetik(mz)
+    m = os.path.join(dr, 'OFIS/MUZIK_T'); os.makedirs(m); mz = os.path.join(m, 'e3.wav'); tv.sentetik(mz, bas_sessiz=0.6)  # kesit 0.5-16.7: muzik 0.6'da baslar, 16.1'de biter
     os.makedirs(os.path.join(dr, 'ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020')); os.makedirs(os.path.join(dr, 'ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK'))
     open(os.path.join(dr, 'ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020/leo-and-libra-astroloveart-reel.mp4'), 'wb').write(b'sahte kaynak')
     open(os.path.join(dr, 'ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK/leo-and-libra-astroloveart-kapak.jpg'), 'wb').write(b'sahte kapak')
@@ -125,6 +125,8 @@ def kos(ad, muzik_sha=None, dolu=False, kare='486', esles='PASS', kapak_fark='0'
         olcum = json.load(open(oj)) if os.path.exists(oj) else {}
         if os.environ.get('AYRINTI'):
             print(ad, r1.stdout[-500:], r1.stderr[-800:], r2 and r2.stdout[-800:], r2 and r2.stderr[-800:])
+        if r1.returncode != 0 or (r2 and r2.returncode != 0):
+            print(f'  [{ad}] ses adimi: {(r1.stdout + r1.stderr)[-400:]!r}' + (f' | uretim: {(r2.stdout + r2.stderr)[-600:]!r}' if r2 else ''))
         return r1.returncode, (r2.returncode if r2 else None), dosyalar, olcum, (r1.stderr + r1.stdout)[-300:]
     finally:
         shutil.rmtree(t, ignore_errors=True)
