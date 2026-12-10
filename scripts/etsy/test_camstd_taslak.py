@@ -77,7 +77,8 @@ class SahteEtsy:
         self.durum_deger = "active"             # aktif_et adiminda ilanin alacagi state
         self.say_ek = 0                         # ilan listesi count'una eklenir (kesik okuma taklidi)
         self.bolum, self.profil, self.hazirlik = [], {}, [dict(readiness_state_id=1530862376601, readiness_state="made_to_order",
-                                                                min_processing_time=3, max_processing_time=5, processing_time_unit="days")]
+                                                                min_processing_days=3, max_processing_days=5, shop_id=int(SHOP),
+                                                                processing_days_display_label="3-5 days")]   # kuru 48499949432 olculen bicim
         self.ortak = [dict(production_partner_id=i, partner_name="Printing and Fulfillment Partner", location=y)
                       for i, y in ((5914871, "Riga, Latvia"), (5914869, "Charlotte, NC"), (5817638, "United States"))]
         self.iade = [dict(return_policy_id=C.IADE_ID, accepts_returns=False, accepts_exchanges=False)]
@@ -90,7 +91,7 @@ class SahteEtsy:
     def kur_kayitlar(self):
         for u, U in C.URUN.items():
             self.hazirlik.append(dict(readiness_state_id=len(self.hazirlik) + 900, readiness_state="made_to_order",
-                                      min_processing_time=U["hazirlik"][0], max_processing_time=U["hazirlik"][1], processing_time_unit="days"))
+                                      min_processing_days=U["hazirlik"][0], max_processing_days=U["hazirlik"][1]))
             self.bolum.append(dict(shop_section_id=len(self.bolum) + 61000000, title=U["bolum"]))
             pid = 320000000000 + len(self.profil)
             self.profil[pid] = dict(shipping_profile_id=pid, title=U["profil"], origin_country_iso="US",
@@ -208,9 +209,10 @@ class SahteEtsy:
                                   _inv=dict(products=[]), _ims=[], _vids=[], _per=[], _props={})
             return dict(listing_id=self.n)
         if m == "POST" and p == f"/shops/{S}/readiness-state-definitions":
+            assert data["processing_time_unit"] in ("days", "weeks"), data   # Etsy enum (ornament_taslak.py:223; business_days 400)
+            c_ = 7 if data["processing_time_unit"] == "weeks" else 1          # yanit birim dondurmez, gun cinsinden
             x = dict(readiness_state_id=950 + len(self.hazirlik), readiness_state=data["readiness_state"],
-                     min_processing_time=data["min_processing_time"], max_processing_time=data["max_processing_time"],
-                     processing_time_unit=data["processing_time_unit"])
+                     min_processing_days=int(data["min_processing_time"]) * c_, max_processing_days=int(data["max_processing_time"]) * c_)
             self.hazirlik.append(x); return x
         if m == "POST" and p == f"/shops/{S}/sections":
             x = dict(shop_section_id=62000000 + len(self.bolum), title=data["title"]); self.bolum.append(x); return x
@@ -448,9 +450,10 @@ def main():
 
         # --- O kuru olcumu (Merkez 10 Ara 2-4): olculen | kodda yan yana; uyusmazlik / olculemedi -> Merkez karari
         O2 = Rk2["olcum"]
-        k("O1 kuru olcum: hazirlik birimi alani + days, geri okuma 6 GET + gorsel boyut alanlari, ortak gorsel yok: hepsi UYUMLU; OZET'te tablo",
+        k("O1 kuru olcum: hazirlik gun alanlari (birim yok), geri okuma 6 GET + gorsel boyut alanlari, ortak gorsel yok: hepsi UYUMLU; OZET'te tablo",
           all(v["uyum"] is True for v in O2.values()) and O2["geri_okuma"]["olculen"]["get_tur"] == C.GERI_OKUMA_GET == 6
-          and O2["hazirlik_birim"]["olculen"]["degerler"] == ["days"] and O2["ortak_gorsel"]["olculen"] == {}
+          and O2["hazirlik_birim"]["olculen"]["degerler"] == [] and set(C.HAZIRLIK_GUN) <= set(O2["hazirlik_birim"]["olculen"]["alanlar"])
+          and O2["ortak_gorsel"]["olculen"] == {}
           and "## Olcum (olculen | kodda)" in (kok / "kuru2" / "KURU_OZET.md").read_text(encoding="utf-8"), O2)
 
         def kuru_olc(ad, hazir_bozan=None, aktif=True, boyut=True):
@@ -462,15 +465,15 @@ def main():
                     hazir_bozan(x)
             sahte_kur(f_)
             return C.kuru(istemci(C.SaltOkur, tok), SHOP, gi, kok / ad)
-        Ra = kuru_olc("kuruo2", hazir_bozan=lambda x: x.pop("processing_time_unit"))
-        Rb = kuru_olc("kuruo3", hazir_bozan=lambda x: x.update(processing_time_unit="business_days"))
+        Ra = kuru_olc("kuruo2", hazir_bozan=lambda x: x.pop("min_processing_days"))
+        Rb = kuru_olc("kuruo3", hazir_bozan=lambda x: x.update(processing_time_unit="weeks"))
         Rc = kuru_olc("kuruo4", boyut=False)
         Rd = kuru_olc("kuruo5", aktif=False)
         eski_g = C.GERI_OKUMA_GET; C.GERI_OKUMA_GET = 7                          # kodda 7, olculen 6 -> uyusmuyor
         Re = kuru_olc("kuruo6")
         C.GERI_OKUMA_GET = eski_g
         mk_ = lambda R_, a: [x for x in R_["merkez_karari"] if x.startswith(f"OLCUM {a}")]   # noqa: E731
-        k("O2 olcum bilinen FAIL: birim alani yok / birim business_days (hazirlik), gorsel boyut alani yok (geri okuma), active ilan yok, kodda GET sayisi 7 "
+        k("O2 olcum bilinen FAIL: gun alani yok / birim weeks (hazirlik), gorsel boyut alani yok (geri okuma), active ilan yok, kodda GET sayisi 7 "
           "-> Merkez karari OLCUM (uyusmuyor / olculemedi)",
           Ra["olcum"]["hazirlik_birim"]["uyum"] is False and mk_(Ra, "hazirlik_birim") and Rb["olcum"]["hazirlik_birim"]["uyum"] is False
           and mk_(Rb, "hazirlik_birim") and Rc["olcum"]["geri_okuma"]["uyum"] is False and mk_(Rc, "geri_okuma")
@@ -795,27 +798,30 @@ def main():
         k("N8c geri okuma: Etsy'deki 2. gorsel kayitli sha ile yeni liste sha'si farkli -> FAIL kontrol 'gorsel icerigi'",
           m4 and "FAIL kontrol" in m4 and "gorsel icerigi" in m4, m4)
 
-        # --- N9 hazirlik birimi: days PASS; weeks eslesmez (yeni tanim gerekir); birim yoksa DUR (cift tanim acilmaz)
+        # --- N9 hazirlik: olculen gun alanlari (min/max_processing_days) ile eslesir; gun alani yoksa DUR (cift tanim acilmaz)
         U_ = C.URUN["cam"]
-        h_ = dict(readiness_state="made_to_order", min_processing_time=U_["hazirlik"][0], max_processing_time=U_["hazirlik"][1])
-        k("N9a hazirlik_eslesir: days True, weeks False, birim yok None",
-          C.hazirlik_eslesir(dict(h_, processing_time_unit="days"), U_) is True and C.hazirlik_eslesir(dict(h_, processing_time_unit="weeks"), U_) is False
-          and C.hazirlik_eslesir(h_, U_) is None)
+        h_ = dict(readiness_state="made_to_order", min_processing_days=U_["hazirlik"][0], max_processing_days=U_["hazirlik"][1])
+        h_eski = dict(readiness_state="made_to_order", min_processing_time=U_["hazirlik"][0], max_processing_time=U_["hazirlik"][1])
+        k("N9a hazirlik_eslesir: gun araligi ayni True (birimsiz, olculen bicim) / birim days True; weeks / farkli aralik / ready_to_ship False; "
+          "gun alani yok (yalniz *_time) / str gun None",
+          C.hazirlik_eslesir(h_, U_) is True and C.hazirlik_eslesir(dict(h_, processing_time_unit="days"), U_) is True
+          and C.hazirlik_eslesir(dict(h_, processing_time_unit="weeks"), U_) is False
+          and C.hazirlik_eslesir(dict(h_, max_processing_days=U_["hazirlik"][1] + 1), U_) is False
+          and C.hazirlik_eslesir(dict(h_, readiness_state="ready_to_ship"), U_) is False
+          and C.hazirlik_eslesir(h_eski, U_) is None and C.hazirlik_eslesir(dict(h_, min_processing_days="4"), U_) is None)
         f = SahteEtsy(); f.kur_kayitlar()
         for x in f.hazirlik:
             x["processing_time_unit"] = "weeks"
         sahte_kur(f)
         M9 = C.magaza_oku(istemci(C.SaltOkur, tok), SHOP, K)
         f2_ = SahteEtsy()
-        for x in f2_.hazirlik:
-            x.pop("processing_time_unit", None)
-        f2_.hazirlik.append(dict(h_, readiness_state_id=77))
+        f2_.hazirlik.append(dict(h_eski, readiness_state_id=77))
         sahte_kur(f2_)
         os.environ[C.ONAY] = "profil-olustur"
         m9, _ = hata_ver(lambda: C.main(argv(gi, kok / "outn9", "--profil-olustur")))
         os.environ.pop(C.ONAY, None)
-        k("N9b haftalik tanim eslesmez (hazirlik None); birimi okunamayan tanim varken profil-olustur DUR, POST yok",
-          M9["kayit"]["cam"]["hazirlik"] is None and m9 and "birimi okunamadi" in m9 and f2_.yaz() == [], (M9["kayit"]["cam"], m9, f2_.yaz()[:2]))
+        k("N9b haftalik tanim eslesmez (hazirlik None); gun araligi okunamayan tanim varken profil-olustur DUR, POST yok",
+          M9["kayit"]["cam"]["hazirlik"] is None and m9 and "gun araligi okunamadi" in m9 and f2_.yaz() == [], (M9["kayit"]["cam"], m9, f2_.yaz()[:2]))
 
         # --- N10 karar dosyasi token yenilemeden ONCE: suresi dolmus token + eksik karar -> DUR-ON, token istegi yok
         f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)

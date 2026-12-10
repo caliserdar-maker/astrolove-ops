@@ -82,7 +82,9 @@ PARTI_ONAY = "CAMSTD_ONAYLI_TAMAM"           # Merkez 10 Ara: YALNIZ pilot onayi
 # Pilot onayi pilot ilanlarin listing_id'lerine bagli (Merkez 10 Ara): CAMSTD_ONAYLI_TAMAM = "CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>"
 # (pilot_onay_deger(DURUM)); parti basina degismez. Pilot yeniden olusursa (yeni lid) eski onay gecmez.
 ISTEK_PAY = 10                               # geri okuma: gorsel/video hazir olana dek en cok 5 ek tur x 2 GET (yaz_ilan geri okuma)
-HAZIRLIK_BIRIM = "days"                      # hazirlik tanimi birimi (createShopReadinessStateDefinition processing_time_unit)
+HAZIRLIK_BIRIM = "days"                      # hazirlik tanimi OLUSTURMA birimi (createShopReadinessStateDefinition processing_time_unit; Etsy enum
+#                                              days / weeks, ornament_taslak.py:222-223). Okuma yaniti birim DONDURMEZ (kuru 48499949432, 10 Ara):
+HAZIRLIK_GUN = ("min_processing_days", "max_processing_days")   # tanim yanitindaki olculen gun alanlari; eslesme bunlarla (ornament_taslak.py:218)
 ORTAK_GORSEL = {}                            # {dosya adi: sha256}: cift adi tasimayan ortak kart. Merkez 10 Ara: yalniz 78 ciftin HEPSINDE sha
                                              # ayni olan gorsel (kuru kosu olcer, "olcum.ortak_gorsel"); sha uymazsa FAIL. 10 Ara olcumu: yok (bos)
 GERI_OKUMA_GET = 6                           # geri okuma tek tur GET sayisi (gorsel + video + ilan + envanter + kutular + nitelik); kuru olcer
@@ -289,13 +291,16 @@ def cift_yolda(cift, p):
 
 
 def hazirlik_eslesir(x, U):
-    """made_to_order + gun araligi ayni + birim 'days'. Birim alani yoksa None (okunamadi: DUR, yeni tanim acilmaz)."""
+    """made_to_order + olculen gun araligi (min/max_processing_days, tamsayi) ayni. Gun alanlari yok / tamsayi degil -> None (okunamadi:
+    DUR, yeni tanim acilmaz). Yanitta birim alani varsa (olculmedi) 'days' olmali, degilse eslesmez."""
     if x.get("readiness_state") != "made_to_order":
         return False
-    if (x.get("min_processing_time", x.get("min_processing_days")), x.get("max_processing_time", x.get("max_processing_days"))) != U["hazirlik"]:
+    a, b = (x.get(k) for k in HAZIRLIK_GUN)
+    if type(a) is not int or type(b) is not int:
+        return None
+    if "processing_time_unit" in x and x["processing_time_unit"] != HAZIRLIK_BIRIM:
         return False
-    birim = x.get("processing_time_unit")
-    return None if birim is None else birim == HAZIRLIK_BIRIM
+    return (a, b) == tuple(U["hazirlik"])
 
 
 def gorsel_kontrol(ilan, satirlar, kok):
@@ -533,7 +538,7 @@ def magaza_oku(api, shop, K):
         pro = [p for p in M["profiller"] if (p.get("title") or "").strip() == U["profil"]]
         haz = [x for x in M["hazirlik"] if hazirlik_eslesir(x, U) is True]
         if any(hazirlik_eslesir(x, U) is None for x in M["hazirlik"]):
-            M["kayit_hata"].append(f"{u}: hazirlik tanimi {U['hazirlik']} birimi (processing_time_unit) okunamadi")
+            M["kayit_hata"].append(f"{u}: hazirlik tanimi gun araligi ({'/'.join(HAZIRLIK_GUN)}) okunamadi")
         for ad, L in (("bolum", bol), ("profil", pro)):
             if len(L) > 1:
                 M["kayit_hata"].append(f"{u}: ayni adla {len(L)} {ad}")
@@ -863,8 +868,9 @@ def olcum(api, shop, M, G, ilanlar):
     hz = M["hazirlik"]
     alan = sorted({a for x in hz for a in x})
     deg = sorted({str(x.get("processing_time_unit")) for x in hz if "processing_time_unit" in x})
-    O["hazirlik_birim"] = dict(kodda=dict(alan="processing_time_unit", deger=HAZIRLIK_BIRIM), olculen=dict(tanim=len(hz), alanlar=alan, degerler=deg),
-                               uyum=None if not hz else (all("processing_time_unit" in x for x in hz) and HAZIRLIK_BIRIM in deg))
+    O["hazirlik_birim"] = dict(kodda=dict(alanlar=list(HAZIRLIK_GUN), olusturma_birim=HAZIRLIK_BIRIM), olculen=dict(tanim=len(hz), alanlar=alan, degerler=deg),
+                               uyum=None if not hz else all(type(x.get(a_)) is int for x in hz for a_ in HAZIRLIK_GUN)
+                               and all(x.get("processing_time_unit", HAZIRLIK_BIRIM) == HAZIRLIK_BIRIM for x in hz))
     aday = sorted((lid_, st) for v in M["basliklar"].values() for lid_, st in v if st == "active" and lid_)
     if aday:
         lid = aday[0][0]
@@ -1039,7 +1045,7 @@ def profil_olustur(api, shop, out, K):
     for u, U in URUN.items():
         haz, _ = OKU.liste(api, f"/shops/{shop}/readiness-state-definitions")
         if any(hazirlik_eslesir(x, U) is None for x in haz):
-            raise SystemExit(f"DUR: {u} hazirlik tanimi {U['hazirlik']} birimi okunamadi; yeni tanim acilmadi (cift tanim riski)")
+            raise SystemExit(f"DUR: {u} hazirlik tanimi {U['hazirlik']} gun araligi okunamadi; yeni tanim acilmadi (cift tanim riski)")
         var = [x for x in haz if hazirlik_eslesir(x, U) is True]
         if var:
             R["olaylar"].append(f"{u} hazirlik var {var[0]['readiness_state_id']}")
@@ -1130,8 +1136,8 @@ def kuru(api, shop, girdi, out):
                      profil_detay=M["profil_detay"],
                      ortaklar=[(o.get("production_partner_id"), o.get("partner_name"), o.get("location"), o.get("description")) for o in M["ortaklar"]],
                      ortaklar_ham=M["ortaklar"],
-                     hazirlik=[(x.get("readiness_state_id"), x.get("readiness_state"), x.get("min_processing_time", x.get("min_processing_days")),
-                                x.get("max_processing_time", x.get("max_processing_days")), x.get("processing_time_unit")) for x in M["hazirlik"]],
+                     hazirlik=[(x.get("readiness_state_id"), x.get("readiness_state"), x.get("min_processing_days"),
+                                x.get("max_processing_days"), x.get("processing_time_unit")) for x in M["hazirlik"]],
                      iade=[(x.get("return_policy_id"), x.get("accepts_returns"), x.get("accepts_exchanges")) for x in M["iade"]],
                      karar_nitelik={u: [(p.get("property_id"), p.get("name"), p.get("is_required")) for p in v] for u, v in M["nitelik"].items()})
     R["kayitlar"], R["kayit_hata"] = M["kayit"], M["kayit_hata"]
