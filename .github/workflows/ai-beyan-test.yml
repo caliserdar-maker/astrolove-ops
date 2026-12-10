@@ -51,6 +51,7 @@ jobs:
           python3 scripts/guvenlik/test_receipt_desen.py   # 4 Ara (KARARLAR_20261204_193): daha once hicbir CI'da yoktu
           python3 scripts/guvenlik/test_siparis_kod_anahtari.py   # 4 Ara (KARARLAR_20261204_193): daha once hicbir CI'da yoktu
           python3 scripts/guvenlik/test_kupa_orchard_maske.py   # 5 Ara (KARARLAR_20261205_77 madde 5): kupa-orchard78 isim / mesaj env'de yok, maske
+          python3 scripts/instagram/test_publish_sir.py   # 10 Ara: ig publish.py IG token loga / Sheet'e / hata izine yazilmaz (eski :256), ag kapali
   siparis-onizle-parca:
     # 19 Kas (GOREV HALKA_KALICI_2 E, inceleme G ORTA 8): Midnight Blue halka duzeltmesi + halka kapisi + siparis yardimcisi testleri. Motor
     # surumleri (siparis-giris yeni isi ile ayni). test_halka_yama aed20f78 motor_gpt'yi okur (main gecmisinde yok: SHA ile cekilir). Ag YOK.
