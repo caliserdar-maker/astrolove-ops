@@ -1,0 +1,49 @@
+{
+ "aciklama": "Standee/poster sembol kenar kapisi kabul listesi (scripts/common/sembol_alfa.py). Bu ciftlerin poster katmaninda sembol tasarim kutusundan kaymis; canli gorsel duzeltilmez, 'bilinen, kabul edildi' (Merkez 10 Ara). Kabul yalniz kayitli olcume (sol/ust/sag, KABUL_TOLERANS_PX icinde) uyan cift icindir; sapma ya da liste disi FAIL -> DUR.",
+ "kapsam": {
+  "urun": "standee",
+  "is_akisi": "standee-katman78 (78 mevcut katman)",
+  "kaynak_kosu": "48387454075",
+  "not": "Yeni urun girisinde bu liste otomatik uygulanmaz (sembol_alfa CLI varsayilani bos kabul)."
+ },
+ "karar": "Merkez 10 Ara (bagimsiz alfa/leke incelemesi 9 Ara: INCELEME_ALFA_LEKE_20261209.md, KONTROL_ALFA_LEKE_20261209.md)",
+ "olcum": "standee-katman78 kosusu 48387454075 KATMAN_BILGI.json sembol kutu_poster x 3.6 - motor 6da763 yerlesim78.json/cember.json tasarim kutusu (7200 px). Merkez incelemesi (7200 poster): ARIES_LEO sag -161, GEMINI_VIRGO sag -181, LEO_SCORPIO ust +164; fark <= 3 px (2000 olcek yuvarlamasi).",
+ "ciftler": {
+  "ARIES_LEO": {
+   "sol": -2.4,
+   "ust": 1.3,
+   "sag": -160.3,
+   "alt": -155.2,
+   "kutu_poster": [
+    593,
+    737,
+    721,
+    839
+   ]
+  },
+  "GEMINI_VIRGO": {
+   "sol": -20.4,
+   "ust": 8.4,
+   "sag": -179.5,
+   "alt": -106.9,
+   "kutu_poster": [
+    537,
+    780,
+    817,
+    788
+   ]
+  },
+  "LEO_SCORPIO": {
+   "sol": -2.2,
+   "ust": 162.4,
+   "sag": 2.4,
+   "alt": 209.0,
+   "kutu_poster": [
+    567,
+    751,
+    867,
+    956
+   ]
+  }
+ }
+}
