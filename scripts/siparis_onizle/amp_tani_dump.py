@@ -1,5 +1,5 @@
 """TANI (10 Ara 2026, #108 yeniden tasarim; yalniz tani dali, main'e girmez). Uretim is klasorunden (siparis_uret / db_pw_uret ciktisi)
-her & icin: bindirme ONCESI sayfa kesiti (<c>_GPT_7200x10800), SON sayfa kesiti (son/<c>/<c>_7200x10800.jpg), uretim alfasi ve yuzeyi
+her & icin: bindirme ONCESI sayfa kesiti (<c>_GPT_7200x10800), SON sayfa kesiti (son/ disina tasinan AstroLoveArt_*.jpg), uretim alfasi ve yuzeyi
 (amp.json'daki npy), renk_uyum Lab kaydirmasi (renk_olcum.json kaydirma.amp<i>), konum. Kesitler & kutusu + 40 px cevre. Sahte isimler.
 Kullanim: amp_tani_dump.py IS_KLASORU CIKTI_DIR ETIKET"""
 import glob
@@ -25,12 +25,18 @@ def main(IS, OUT, etiket):
     if not os.path.exists(aj):
         print("amp.json yok"); return 1
     Q = json.load(open(aj)); n = 0
-    for son in sorted(glob.glob(os.path.join(IS, "**", "son", "*", "*_7200x10800.jpg"), recursive=True)):
-        c = os.path.basename(os.path.dirname(son)); TB = os.path.dirname(os.path.dirname(os.path.dirname(son)))
+    for ro in sorted(glob.glob(os.path.join(IS, "**", "son", "*", "renk_olcum.json"), recursive=True)):
+        # uretim son sayfayi son/<c>/ disina tasir: MB (siparis_uret) {IS}/AstroLoveArt_<B1>_<B2>.jpg,
+        # db_pw_uret {IS}/<RENK>/AstroLoveArt_<B1>_<B2>_<Renk>.jpg (renk_olcum.json son/<c>/ altinda kalir)
+        c = os.path.basename(os.path.dirname(ro)); TB = os.path.dirname(os.path.dirname(os.path.dirname(ro)))
+        ad = "_".join(b.capitalize() for b in c.split("_"))
+        if os.path.normpath(TB) == os.path.normpath(IS):
+            son = os.path.join(TB, f"AstroLoveArt_{ad}.jpg")
+        else:
+            son = os.path.join(TB, f"AstroLoveArt_{ad}_{'_'.join(w.capitalize() for w in os.path.basename(TB).split('_'))}.jpg")
         on = [p for p in (os.path.join(TB, c, f"{c}_GPT_7200x10800.png"), os.path.join(TB, c, f"{c}_GPT_7200x10800.jpg")) if os.path.exists(p)]
-        ro = os.path.join(os.path.dirname(son), "renk_olcum.json")
-        if not on or not os.path.exists(ro):
-            print("eksik", son, on, os.path.exists(ro)); continue
+        if not on or not os.path.exists(son):
+            print("eksik", ro, son, os.path.exists(son), on); continue
         R = json.load(open(ro)); renk = os.path.basename(TB) if os.path.basename(TB) != os.path.basename(IS) else "MIDNIGHT_BLUE"
         for i, q in enumerate(Q, 1):
             A8 = np.load(q["alfa"]); G8 = np.load(q["yuzey"]); x, y = int(q["x"]), int(q["y"]); h, w = A8.shape
@@ -39,6 +45,9 @@ def main(IS, OUT, etiket):
                                 xy=np.array([x, y]), dk=np.array(R["kaydirma"].get(f"amp{i}", [np.nan] * 3), np.float32),
                                 once_dosya=os.path.basename(on[0]), renk_olcum=json.dumps(R))
             n += 1; print("yazildi", etiket, renk, i, A8.shape, "once", os.path.basename(on[0]))
+    if not n:
+        for k, _, fs in os.walk(IS):
+            if k.count(os.sep) - IS.count(os.sep) <= 3: print("LS", k, sorted(fs)[:30])
     return 0 if n else 1
 
 
