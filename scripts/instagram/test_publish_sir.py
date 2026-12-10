@@ -13,6 +13,7 @@ import json
 import os
 import socket
 import sys
+import tempfile
 from pathlib import Path
 from urllib.parse import quote, quote_plus
 
@@ -26,6 +27,12 @@ def _ag_yok(*a, **k):
 socket.socket = _ag_yok
 socket.create_connection = _ag_yok
 requests.adapters.HTTPAdapter.send = _ag_yok   # taklit disinda kalan her requests cagrisi testi kirar
+
+_SAHTE = Path(tempfile.mkdtemp(prefix="publish_sir_"))
+_IZ = _SAHTE / "rclone_cagrildi"
+(_SAHTE / "rclone").write_text(f"#!/bin/sh\necho x >> '{_IZ}'\nexit 1\n")
+(_SAHTE / "rclone").chmod(0o755)
+os.environ["PATH"] = f"{_SAHTE}{os.pathsep}{os.environ.get('PATH', '')}"   # gercek rclone yerine sahte (dis ag yok)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import publish as P  # noqa: E402
@@ -182,6 +189,7 @@ def vaka_5():
 # 6) yenileme basarili: yeni token da maskelenir; Drive'a geri yazilir (taklit)
 def vaka_6():
     sifirla(gh=True)
+    P.rclone_cat = lambda yol: json.dumps({"token": TOK, "ig_id": "1784"})
     yazilan = {}
     P.rclone_put = lambda yol, metin: yazilan.update(json.loads(metin))
     kur(Sahte(yanit(200, {"access_token": YENI, "expires_in": 5184000})))
@@ -235,7 +243,40 @@ def vaka_9():
     kontrol("9 _post hata metninde token yok", isinstance(h, RuntimeError) and TOK not in str(h))
 
 
-for _f in [vaka_0, vaka_1, vaka_2, vaka_3, vaka_4, vaka_5, vaka_6, vaka_7, vaka_7b, vaka_8, vaka_9]:
+# 10) Google katmani: client_secret / refresh_token / access_token maskelenir; hata govdesindeki sir temizlenir
+def vaka_10():
+    sifirla(gh=True)
+    gs, gr, ga = "GOCSPX-sahteSECRET0123456789", "1//sahteREFRESH0123456789abc", "ya29.sahteACCESS0123456789xyz"
+    conf = _SAHTE / "rclone.conf"
+    conf.write_text("[gdrive]\nclient_id = 123.apps.googleusercontent.com\nclient_secret = " + gs +
+                    "\ntoken = " + json.dumps({"refresh_token": gr}) + "\n")
+    P.RCLONE_CONF = conf
+    os.environ.pop("RCLONE_CONFIG_GDRIVE_CLIENT_SECRET", None)
+    kur(Sahte(yanit(200, {"access_token": ga})))
+    r, h, _, out, _ = yakala(P.google_access_token)
+    kontrol("10 Google token doner", h is None and r == ga)
+    kontrol("10 client_secret / refresh / access ::add-mask::",
+            all(f"::add-mask::{x}\n" in out for x in (gs, gr, ga)))
+    kur(Sahte(yanit(400, {"error": "invalid_grant", "yanki": f"refresh={gr} secret={gs}"})))
+    _, h, _, _, _ = yakala(P.google_access_token)
+    kontrol("10 Google hata govdesindeki sirlar temizlendi", isinstance(h, RuntimeError) and gr not in str(h) and gs not in str(h))
+
+
+# 11) IG yenileme 200 disi: yanit govdesi token yankilasa da hata metninde yok
+def vaka_11():
+    sifirla()
+    P.rclone_cat = lambda yol: json.dumps({"token": TOK, "ig_id": "1784"})
+    kur(Sahte(yanit(400, {"error": {"message": f"bad token {TOK}"}})))
+    _, h, _, _, _ = yakala(P.load_ig_identity, False)
+    kontrol("11 yenileme 400 govdesindeki token temizlendi", isinstance(h, RuntimeError) and TOK not in str(h))
+
+
+# 12) hicbir vaka gercek rclone'a / alt surece gitmedi
+def vaka_12():
+    kontrol("12 sahte rclone hic cagrilmadi", not _IZ.exists())
+
+
+for _f in [vaka_0, vaka_1, vaka_2, vaka_3, vaka_4, vaka_5, vaka_6, vaka_7, vaka_7b, vaka_8, vaka_9, vaka_10, vaka_11, vaka_12]:
     try:
         _f()
     except Exception as _e:  # noqa: BLE001  (orn. eski publish.py'de islev yok): vaka FAIL
