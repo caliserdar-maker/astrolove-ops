@@ -23,7 +23,8 @@ ISIM_AYIRICI = " -" + KESME
 RU_ULKE = {"RU", "BY", "KZ"}
 TR_ULKE = {"TR"}
 TR_ISARET = set("ıİşŞğĞ")        # Turkceye OZGU harfler (ç/ö/ü baska dillerde de var)
-SORU_RE = re.compile(r"^\s*(name under (?P<burc>[a-z]+)|(?P<yon>left|right) name|your message|personali[sz]ation)\s*$", re.I)
+# 10 Ara madde 43: ayni burclu poster kutusu "Name Under <Burc> (Left)" / "(Right)"; eski "Left name" / "Right name" de okunur.
+SORU_RE = re.compile(r"^\s*(name under (?P<burc>[a-z]+)(?:\s*\((?P<yan>left|right)\))?|(?P<yon>left|right) name|your message|personali[sz]ation)\s*$", re.I)
 KISISEL_PROPERTY = {54}          # Etsy eski tek alanli model: "Personalization" varyasyon property_id
 
 ED_AD = {"MIDNIGHT_BLUE": "Midnight Blue", "DEEP_BLACK": "Deep Black", "WARM_PARCHMENT": "Warm Parchment",
@@ -177,28 +178,42 @@ def cevaplar(receipt, parse_sku):
 
 
 def eslestir(kalem):
-    """Soru adlarindan isim1/isim2/mesaj. Isim1 = ciftin ILK burcu (SKU cifti sirasi)."""
+    """Soru adlarindan isim1/isim2/mesaj. Isim1 = ciftin ILK burcu (SKU cifti sirasi).
+    Isim etiketi bicimleri (10 Ara madde 43): farkli burc "Name under <Burc>"; ayni burc yeni "Name Under <Burc> (Left)/(Right)"
+    ya da eski "Left name"/"Right name". Kapali hata: tekrarli etiket, karisik bicim (eski + yeni), ciftle uymayan etiket ->
+    o isimler bos (eksik_soru) + eslesmeyen'e yazilir; sessizce ustune yazma yok."""
     a, b = kalem["pair"].split("_", 1)
-    isim = {}
-    mesaj, digeri = "", []
+    adaylar, mesaj, digeri = [], "", []
     for soru, cevap in kalem["alanlar"]:
         m = SORU_RE.match(soru or "")
         if not m:
             digeri.append((soru, cevap)); continue
         if m.group("burc"):
-            isim[m.group("burc").upper()] = (soru, cevap)
+            burc, yan = m.group("burc").upper(), (m.group("yan") or "").upper()
+            adaylar.append((("YENI_LR", yan, burc) if yan else ("BURC", burc), (soru, cevap)))
         elif m.group("yon"):
-            isim[m.group("yon").upper()] = (soru, cevap)
-        elif soru.lower().startswith("your message"):
+            adaylar.append((("ESKI_LR", m.group("yon").upper()), (soru, cevap)))
+        elif soru.strip().lower().startswith("your message"):
             mesaj = cevap
         else:
             digeri.append((soru, cevap))
     if a == b:
-        i1, i2 = isim.get("LEFT"), isim.get("RIGHT")
+        gecerli = ({("ESKI_LR", "LEFT"): 1, ("ESKI_LR", "RIGHT"): 2}, {("YENI_LR", "LEFT", a): 1, ("YENI_LR", "RIGHT", a): 2})
         yer1, yer2 = f"sol ({a.title()})", f"sag ({b.title()})"
     else:
-        i1, i2 = isim.get(a), isim.get(b)
+        gecerli = ({("BURC", a): 1, ("BURC", b): 2},)
         yer1, yer2 = f"{a.title()} altinda", f"{b.title()} altinda"
+    anahtarlar = [x for x, _ in adaylar]
+    kumeler = [g for g in gecerli if any(x in g for x in anahtarlar)]
+    i1 = i2 = None
+    if len(kumeler) == 1 and len(anahtarlar) == len(set(anahtarlar)) and all(x in kumeler[0] for x in anahtarlar):
+        for x, sc in adaylar:
+            if kumeler[0][x] == 1:
+                i1 = sc
+            else:
+                i2 = sc
+    else:
+        digeri += [sc for _, sc in adaylar]
     return {"isim1": (i1 or ("", ""))[1], "isim1_yer": yer1, "isim2": (i2 or ("", ""))[1], "isim2_yer": yer2,
             "mesaj": mesaj, "eslesmeyen": digeri, "eksik_soru": [x for x, v in (("isim1", i1), ("isim2", i2)) if not v]}
 

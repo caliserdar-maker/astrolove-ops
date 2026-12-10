@@ -285,9 +285,6 @@ with tempfile.TemporaryDirectory() as t:
     rc, so, ist = kos_v(td, AY + T2)
     kontrol("E43 bilinen PASS: ayni burc LEO_LEO 'Name Under Leo (Left)' / '(Right)' -> isim1 = Left (Milo)", rc == 0 and ist and ist["isim1"] == "Milo"
             and ist["isim2"] == "Harper" and sizinti(so, ["Milo", "Harper", "Forever"]), f"{rc} {girdi_json(so)}")
-    rc, so, ist = kos_v(td, [AY[0], dict(ad="Right name", deger="Harper"), AY[2]] + T2)
-    kontrol("E43 bilinen PASS (bilincli): ayni burc '(Left)' + eski 'Right name' -> yanlar belirsiz degil, isim1 = Milo", rc == 0 and ist and ist["isim1"] == "Milo",
-            f"{rc} {girdi_json(so)}")
     rc, so, ist = kos_v(td, [AY[1], AY[2], AY[0]] + T2)
     kontrol("E43 bilinen PASS: ayni burc, ters sira -> isim1 yine Left", rc == 0 and ist and ist["isim1"] == "Milo" and ist["isim2"] == "Harper", f"{rc} {girdi_json(so)}")
     for ad, var, kw, alan in (
@@ -295,6 +292,8 @@ with tempfile.TemporaryDirectory() as t:
             ("ayni burc tek 'Name Under Leo' + Right", [dict(ad="Name Under Leo", deger="Milo"), AY[1], AY[2]] + T2, {}, "bilinmeyen_alan_yok"),
             ("ayni burc iki kez '(Left)'", [AY[0], dict(ad="Name Under Leo (Left)", deger="Harper"), AY[2]] + T2, {}, "alan_tekrar_yok"),
             ("ayni burc '(Left)' + eski 'Left name' (ayni yan iki kez)", [AY[0], dict(ad="Left name", deger="Harper"), AY[2]] + T2, {}, "alan_tekrar_yok"),
+            ("ayni burc karisik bicim '(Left)' + eski 'Right name' (#126 inceleme 7)", [AY[0], dict(ad="Right name", deger="Harper"), AY[2]] + T2, {}, "alan_tekrar_yok"),
+            ("ayni burc karisik bicim eski 'Left name' + '(Right)' (#126 inceleme 7)", [dict(ad="Left name", deger="Milo"), AY[1], AY[2]] + T2, {}, "alan_tekrar_yok"),
             ("ayni burc etiketi baska burc (Name Under Aries (Left))", [dict(ad="Name Under Aries (Left)", deger="Milo"), AY[1], AY[2]] + T2, {}, "bilinmeyen_alan_yok"),
             ("farkli burc ciftte '(Left)' etiketi", [dict(ad="Name Under Gemini (Left)", deger="Milo"), YN[1], M_] + TP + [dict(ad="Format", deger="Printed")],
              dict(fmt="Printed, Your Names", **GT), "bilinmeyen_alan_yok"),
@@ -334,9 +333,12 @@ with tempfile.TemporaryDirectory() as t:
              ("LEFT NAME", ""), ("Name Under Gemini", ""), ("Your message", "LEO_LEO"), (None, "LEO_LEO"))]
             == ["Name under Gemini", "Name under Virgo", "Name Under Leo", "Left name", "Right name", "Name Under Leo", "Name Under Gemini (Left)",
                 "Left name", "Name Under Gemini", "Your message", None])
-    kontrol("E43 birim: alan_tekrarli (ozdes etiket, yeni + eski ayni yan; farkli yanlar tekrar degil)",
+    kontrol("E43 birim: alan_tekrarli (ozdes etiket, yeni + eski ayni yan, yeni + eski karisik; tek bicimde farkli yanlar tekrar degil)",
             ko.alan_tekrarli({"listing_id": 4570155945, "varyasyon": [dict(ad="Name Under Leo", deger="a"), dict(ad="Name Under Leo", deger="b")]})
             and ko.alan_tekrarli({"listing_id": 4570155945, "varyasyon": [dict(ad="Name Under Leo (Left)", deger="a"), dict(ad="left name", deger="b")]})
+            and ko.alan_tekrarli({"listing_id": 4570155945, "varyasyon": [dict(ad="Name Under Leo (Left)", deger="a"), dict(ad="Right name", deger="b")]})
+            and ko.alan_tekrarli({"listing_id": 4570155945, "varyasyon": [dict(ad=" LEFT  NAME ", deger="a"), dict(ad="name under leo (right)", deger="b")]})
+            and not ko.alan_tekrarli({"listing_id": 4570155945, "varyasyon": [dict(ad="Left name", deger="a"), dict(ad="Right name", deger="b")]})
             and not ko.alan_tekrarli({"listing_id": 4570155945, "varyasyon": [dict(ad="Name Under Leo (Left)", deger="a"), dict(ad="Name Under Leo (Right)", deger="b")]}))
 print("siparis_v2_girdi testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

@@ -28,6 +28,9 @@ REC = [
  rec(9005, "POD-ARI_LEO-MB-8x10", [], "US"),        # kontrol: kisisellestirmesiz
  rec(9006, "POD-PIS_VIR-CI-8x10", [("Name under Pisces", "Александрина"), ("Name under Virgo", "Oleg"), ("Your message", "Люблю ♥")], "KZ"),
  rec(9007, "POD-GEM_SAG-WP-A4", [("Name under Gemini", ""), ("Name under Sagittarius", "Tom"), ("Your message", "Us")], "US"),
+ # 10 Ara madde 43: ayni burclu yeni kutu etiketi (ters sirada gelse de Left -> isim1) ve karisik bicim (eski + yeni -> kapali hata)
+ rec(9008, "POD-LEO_LEO-MB-8x10", [("Name Under Leo (Right)", "Noah"), ("Name Under Leo (Left)", "Mia"), ("Your message", "Always")], "US"),
+ rec(9009, "POD-LEO_LEO-DB-8x10", [("Name Under Leo (Left)", "Mia"), ("Right name", "Noah"), ("Your message", "Always")], "US"),
 ]
 CAGRI = []
 class FP:
@@ -58,7 +61,7 @@ rc = run()
 st = {r["receipt_id"]: r for r in csv.DictReader(open(W / "state.csv", encoding="utf-8"))}
 sonuc = []
 def k(ad, kosul, d=""): sonuc.append(kosul); print(("PASS " if kosul else "FAIL ") + ad + (f" | {d}" if d else ""))
-KIS = ("9001", "9002", "9003", "9004", "9006", "9007")
+KIS = ("9001", "9002", "9003", "9004", "9006", "9007", "9008", "9009")
 for rid in KIS:
     k(f"{rid} ISIM_BEKLIYOR", st[rid]["stage"] == "ISIM_BEKLIYOR", st[rid]["note"][:120])
 k("Prodigi'ye siparis yok", not any(c[0] == "create" for c in CAGRI))
@@ -66,7 +69,7 @@ k("kisisel siparislerde teklif bile yok (yalniz kontrol 9005)", [c[1] for c in C
 k("kontrol 9005 eski akista (dryrun)", st["9005"]["stage"] == "dryrun", st["9005"]["stage"])
 k("kosu bildirim icin basarisiz", rc not in (0, None), rc)
 yeni = (W / "out/ISIM_YENI.txt").read_text().split()
-k("ISIM_YENI 6 siparis", sorted(yeni) == list(KIS), yeni)
+k("ISIM_YENI 8 siparis", sorted(yeni) == list(KIS), yeni)
 kart = {r: (W / f"out/SIPARIS_ISIM/{r}.md").read_text(encoding="utf-8") for r in yeni}
 def liste(r):
     return [int(x.split(" (")[0]) for x in kart[r].split("- Sablonlar: ")[1].split("\n")[0].split(" — ")[0].split(", ")]
@@ -90,7 +93,45 @@ k("9007 bos isim -> sablon 5", liste("9007") == [5, 1] and "Name under Gemini:" 
 k("her kartta sablon 6 tarih notu (+2 gun)", all("Sablon 6 (hatirlatma):" in kart[r] and "UTC tarihine kadar" in kart[r] for r in KIS))
 k("mesaj GONDERILMEDI ibaresi", all("GONDERILMEDI" in kart[r] for r in KIS))
 dk = (W / "out/DIKKAT.md").read_text(encoding="utf-8")
-k("DIKKAT.md 6 kart satiri", dk.count("ISIM_BEKLIYOR") >= 6)
+k("DIKKAT.md 8 kart satiri", dk.count("ISIM_BEKLIYOR") >= 8)
+k("9008 yeni etiket (Left)/(Right), ters sira -> sol MIA sag NOAH, TAMAM", "sol (Leo)" in kart["9008"]
+  and "`Mia` -> basilacak `MIA`" in kart["9008"].split("isim 1 (sol (Leo))")[1].splitlines()[0]
+  and "`Noah` -> basilacak `NOAH`" in kart["9008"].split("isim 2 (sag (Leo))")[1].splitlines()[0]
+  and "dogrulama TAMAM" in st["9008"]["note"], st["9008"]["note"][:160])
+k("9009 karisik bicim ((Left) + eski Right name) -> ELLE KONTROL, isimler bos", "ELLE KONTROL" in kart["9009"]
+  and "eksik soru cevabi: ['isim1', 'isim2']" in kart["9009"] and "taninmayan alan" in kart["9009"]
+  and "dogrulama TAMAM" not in st["9009"]["note"], st["9009"]["note"][:160])
+# eslestir birim: yeni etiket PASS, ters / eksik / tekrar / karisik / ciftle uymayan FAIL (kapali hata)
+def es(cift, alanlar):
+    return K.eslestir({"pair": cift, "alanlar": alanlar})
+e = es("LEO_LEO", [("Name Under Leo (Left)", "Mia"), ("Name Under Leo (Right)", "Noah")])
+k("birim: ayni burc yeni etiket PASS", (e["isim1"], e["isim2"], e["eksik_soru"], e["eslesmeyen"]) == ("Mia", "Noah", [], []), e)
+e = es("LEO_LEO", [("Left name", "Mia"), ("Right name", "Noah")])
+k("birim: ayni burc eski etiket PASS", (e["isim1"], e["isim2"], e["eksik_soru"]) == ("Mia", "Noah", []), e)
+e = es("GEMINI_VIRGO", [("Name Under Gemini", "Mia"), ("Name Under Virgo", "Noah")])
+k("birim: farkli burc yeni etiket (buyuk U) PASS", (e["isim1"], e["isim2"], e["eksik_soru"]) == ("Mia", "Noah", []), e)
+e = es("GEMINI_VIRGO", [("Name Under Virgo", "Noah"), ("Name Under Gemini", "Mia")])
+k("birim: farkli burc ters sira -> isim1 Gemini", (e["isim1"], e["isim2"]) == ("Mia", "Noah"), e)
+for ad, cift, alan in (
+        ("ayni burc (Right) eksik", "LEO_LEO", [("Name Under Leo (Left)", "Mia")]),
+        ("ayni burc iki (Left)", "LEO_LEO", [("Name Under Leo (Left)", "Mia"), ("Name Under Leo (Left)", "Noah")]),
+        ("ayni burc karisik (Left) + Right name", "LEO_LEO", [("Name Under Leo (Left)", "Mia"), ("Right name", "Noah")]),
+        ("ayni burc karisik Left name + (Right)", "LEO_LEO", [("Left name", "Mia"), ("Name Under Leo (Right)", "Noah")]),
+        ("ayni burc baska burc etiketi", "LEO_LEO", [("Name Under Virgo (Left)", "Mia"), ("Name Under Leo (Right)", "Noah")]),
+        ("ayni burc ekli olmayan iki Name under", "LEO_LEO", [("Name under Leo", "Mia"), ("Name under Leo", "Noah")]),
+        ("farkli burc (Left)/(Right) etiketi", "GEMINI_VIRGO", [("Name Under Gemini (Left)", "Mia"), ("Name Under Virgo (Right)", "Noah")]),
+        ("farkli burc Left name/Right name", "GEMINI_VIRGO", [("Left name", "Mia"), ("Right name", "Noah")]),
+        ("farkli burc ciftte olmayan burc", "GEMINI_VIRGO", [("Name Under Gemini", "Mia"), ("Name Under Leo", "Noah")]),
+        ("farkli burc ayni burc iki kez", "GEMINI_VIRGO", [("Name Under Gemini", "Mia"), ("Name Under Gemini", "Noah")]),
+        ("ayni burc uc kutu (Left) iki kez + (Right)", "LEO_LEO", [("Name Under Leo (Left)", "Mia"), ("Name Under Leo (Left)", "Ava"),
+                                                                  ("Name Under Leo (Right)", "Noah")]),
+        ("farkli burc uc kutu Gemini iki kez + Virgo", "GEMINI_VIRGO", [("Name Under Gemini", "Mia"), ("Name Under Gemini", "Ava"),
+                                                                       ("Name Under Virgo", "Noah")])):
+    e = es(cift, alan)
+    k(f"birim FAIL: {ad} -> eksik_soru", bool(e["eksik_soru"]), e)
+r8 = rec(9100, "POD-LEO_LEO-MB-8x10", [("Name Under Leo (Left)", "Mia"), ("Name Under Leo (Right)", "Noah")])
+k("cevaplar: yeni ayni burc etiketi kisisellestirme sayilir (router kisisellestirmesiz demez)",
+  len(K.cevaplar(r8, R.parse_sku)) == 1 and len(K.cevaplar(r8, R.parse_sku)[0]["alanlar"]) == 2)
 CAGRI.clear(); (W / "out/ISIM_YENI.txt").unlink()
 rc2 = run()
 k("ikinci kosu: tekrar kart/bildirim yok, ATLA", not (W / "out/ISIM_YENI.txt").exists() and not any(c[0] == "create" for c in CAGRI))

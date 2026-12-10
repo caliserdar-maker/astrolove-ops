@@ -34,7 +34,9 @@ jobs:
                    scripts/etsy/test_canli_yapi_olc.py scripts/etsy/test_ornament_metin_canli.py scripts/etsy/test_kupa_zam_1114.py \
                    scripts/etsy/test_ornament_metin.py scripts/etsy/test_magaza_parca_yaz.py \
                    scripts/etsy/test_hat_envanter_oku.py scripts/etsy/test_dijital77.py scripts/ops/test_ci_parca.py \
-                   scripts/etsy/test_camstd_taslak.py scripts/etsy/test_camstd_yaz_wf.py; do
+                   scripts/etsy/test_camstd_taslak.py scripts/etsy/test_camstd_yaz_wf.py \
+                   scripts/etsy/test_kutu_etiket_yaz.py scripts/etsy/test_kutu_etiket_oku.py scripts/guvenlik/test_musteri_tara.py \
+                   scripts/prodigi/test_kisisel.py; do   # 10 Ara #126 inceleme 5-6: kutu etiketi + tarayici + siparis okuyucu PR CI'da
             echo "== $t"; python3 "$t" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }; tail -1 _t.log
           done
       - name: etsy-kota olcum kilidi (madde 7) + workflow denetimi
