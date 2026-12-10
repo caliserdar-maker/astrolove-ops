@@ -75,6 +75,11 @@
    "ref_0_01_kaydirma": true,
    "cam_dortgen_1px": true,
    "std_panel_alani_1px": true
+  },
+  "K2_bilinen": {
+   "pilot_PASS": true,
+   "kenar_19px_FAIL": true,
+   "pay_kaydi_yok_FAIL": true
   }
  },
  "ciftler": {
@@ -155,7 +160,8 @@
     "std_g9_raf.jpg": "9f1baa71680dbb38f99fee6aaaa5e9ebd3225acb5bb017ff5fbf1b8f89cbebd3",
     "tasarim_cam_1425x2250.png": "a7f51455a5a7cc1c636cb8d2cc4e64b34b48971fa66824037f6d3fbfcf8f44b8",
     "tasarim_standee_1200x1800.png": "dadb04e3b251b4ae113df047ba3c4c63e59b03293538f643fa1673ef05d64ef9"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_ARIES": {
    "K2_cam_kenar_payi": {
@@ -234,7 +240,8 @@
     "std_g9_raf.jpg": "391fb1b99488b9fabd30f47b3d4d9466c172ee128fe015a58cba7903637434f8",
     "tasarim_cam_1425x2250.png": "d1501e21f92e0d79def56db66d571478cbcc925ce9186de5811bf27b1f0b7315",
     "tasarim_standee_1200x1800.png": "e4ed7aaf2b15e5d7658b42ff75932a3f9dedad560c338971605f9a20de784fc8"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_CANCER": {
    "K2_cam_kenar_payi": {
@@ -313,7 +320,8 @@
     "std_g9_raf.jpg": "5bb09ee395db5217500ac107ce99b5ee97f4cd44099cdd0ecd77d866454be55c",
     "tasarim_cam_1425x2250.png": "bb17c788824be97b02d263f27dfe7a9b091486a1b5f65341fdc5a14de2613f68",
     "tasarim_standee_1200x1800.png": "79faddcf5b7eeca18ef590984fe25c21f60f22b07b9ad92484d956b5a9d49d42"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_CAPRICORN": {
    "K2_cam_kenar_payi": {
@@ -392,7 +400,8 @@
     "std_g9_raf.jpg": "f554ae352b2119dcef7afde75eb609264f7eb0e248caffa9a3003dcd54360b8b",
     "tasarim_cam_1425x2250.png": "6490ea7c37aaa622c03398fe6f203a2fd43cff05f33fa04c3f641cef0bf1cb32",
     "tasarim_standee_1200x1800.png": "0815c5831f59e200161a149b16ecef2501ae5b729eeef6871062d08c0d875d53"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_GEMINI": {
    "K2_cam_kenar_payi": {
@@ -471,7 +480,8 @@
     "std_g9_raf.jpg": "33091e18b9f9f754986509078b5b632778845b7db3970985219e34c777bdb453",
     "tasarim_cam_1425x2250.png": "97cc933cbe014eec72df7f7d4d4c75aad5cf2451e42b3eb3c47f637c0dd44577",
     "tasarim_standee_1200x1800.png": "b02c294e6c24b86d86d9c609d5178ed715d271e99dfed3fa8b1c1b2d3b83644d"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_LEO": {
    "K2_cam_kenar_payi": {
@@ -550,7 +560,8 @@
     "std_g9_raf.jpg": "5168d9d2f4224cfe28c5e129662286bdc36c7d920c1763df6cc8dc55e85f7422",
     "tasarim_cam_1425x2250.png": "4d1cd7faea6aab271d72fe9177fc7e7536b30daf5eb11b48a32a2a97d9eb6a40",
     "tasarim_standee_1200x1800.png": "6a4457dbcccd30d5f621585309788e372869a44364f806c18d5963fcd187e242"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_LIBRA": {
    "K2_cam_kenar_payi": {
@@ -629,7 +640,8 @@
     "std_g9_raf.jpg": "2a077b554fdc433e399697da89826c35ca88a0164c4b01b51d948d3fe88e9674",
     "tasarim_cam_1425x2250.png": "d945ea92410840e1ca8777d73609d1425e7ce17f063d6fd6c6bedfb493a0b377",
     "tasarim_standee_1200x1800.png": "cc715a68ac397068a5e0976422aa760808b8d1747b6846b4a36b9d91bb03cb2c"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_PISCES": {
    "K2_cam_kenar_payi": {
@@ -708,7 +720,8 @@
     "std_g9_raf.jpg": "8ec0acb19e7d25a1d7e1a3eeb5c9c9f343a19b68f4d284aaa4eb3d210ea29239",
     "tasarim_cam_1425x2250.png": "b7f8c2b25f890729de69f293cdcfdd570b644ac46dce690e703e99a17384ce33",
     "tasarim_standee_1200x1800.png": "c626d82fd62949b6fd1c58a57c0dd656f2e4b2af152a6b6ca9a99e6efa2a7018"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_SAGITTARIUS": {
    "K2_cam_kenar_payi": {
@@ -787,7 +800,8 @@
     "std_g9_raf.jpg": "4e41fb0893241eaf6e2c1e1331419968972102271754b2ef66fbbf2cd3f221cf",
     "tasarim_cam_1425x2250.png": "efe142cc80ff9f07b01575a5760bb3b029b369e13990402bab9006c0b60b057f",
     "tasarim_standee_1200x1800.png": "590a65fcfabdd3fa97c385cb13480ab23eadf3c15adc1ee6b7a2cb4a210c029e"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_SCORPIO": {
    "K2_cam_kenar_payi": {
@@ -866,7 +880,8 @@
     "std_g9_raf.jpg": "cbae5c324314bdd1551ad2bd821efef159cdc1d1618ba2dd7437568d6d6b8b42",
     "tasarim_cam_1425x2250.png": "645ce5941454f553ef9968d4d1cc9447f9bd86c7be9490e1374653e933a6b338",
     "tasarim_standee_1200x1800.png": "bc41e95d7507778061ce10b60920f996a73318cd3dd203d90b7c41ab2a13aee1"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -945,7 +960,8 @@
     "std_g9_raf.jpg": "e337eaf9b53e62b6db5154eac4e2f696d01da82ebbe841c044d860add4931d64",
     "tasarim_cam_1425x2250.png": "fbac74b0d4d9e31fc28b124c28aa9d460994b0f9eb0bf75f85b18e9a33b0c818",
     "tasarim_standee_1200x1800.png": "1d7830d984424b48b19851e3eef1a1a14d8a62661031da258f826efe18eed4d3"
-   }
+   },
+   "K2": "PASS"
   },
   "AQUARIUS_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -1024,7 +1040,8 @@
     "std_g9_raf.jpg": "71cc915c0f391908cf758240172f683092ea478e886dc2a416b2ae5125a5ba9c",
     "tasarim_cam_1425x2250.png": "773779906348d7c3b804cf34d33b440134623176d3f759248173ae92f51d8687",
     "tasarim_standee_1200x1800.png": "d02fa6b403fd4ae4f2333fa2ce7e20c9dc766a232cb69f4fb0f39521a7a6bbb0"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_ARIES": {
    "K2_cam_kenar_payi": {
@@ -1103,7 +1120,8 @@
     "std_g9_raf.jpg": "0e198c651d9fac6ddef665de364e4365aecbfb698e82749355e896114df37b78",
     "tasarim_cam_1425x2250.png": "c1a4aeefa70d299a05ca9811c0ba52aa695339ee3d0c624c6b2d58c66ee10a27",
     "tasarim_standee_1200x1800.png": "1eaee0a067cc89a3b2c246e064ebdf90b7134b606f136e43ba3e5257168398a0"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_CANCER": {
    "K2_cam_kenar_payi": {
@@ -1182,7 +1200,8 @@
     "std_g9_raf.jpg": "2060d57c7d2a36e6a56d2a9fea86d4bb763ba3da35209be9aab7c49ae25e003e",
     "tasarim_cam_1425x2250.png": "c4eb5c991cffaec62d801fc0a9cc5dc41e5ea47f19b14b8f77f8502491624364",
     "tasarim_standee_1200x1800.png": "c39f357de6f77ed3d3b6c392fb5ca1e48a0dfbcbc43fdadb90833312ef49f8bd"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_CAPRICORN": {
    "K2_cam_kenar_payi": {
@@ -1261,7 +1280,8 @@
     "std_g9_raf.jpg": "795eee4338ea9ccbbb3ea619c9d2c6c8b76c5b15cbfcf266f65ceab7673b0915",
     "tasarim_cam_1425x2250.png": "977a71d07f0be7747ae57edf4d8db8f3b2823a9e683e296a84cd15831b0dde55",
     "tasarim_standee_1200x1800.png": "e35dcb16b5a6f0d95937ac51d939944e2f9a037b8312ab901e2fa2c34eb3cdd4"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_GEMINI": {
    "K2_cam_kenar_payi": {
@@ -1340,7 +1360,8 @@
     "std_g9_raf.jpg": "5889345bb6e0f5d6c41cec835fd0b75237a7af0fa4fd906aabb5e32c9b52aef6",
     "tasarim_cam_1425x2250.png": "0d2d40c7d286fec883537c10b83ae4d5916d78f7e3314e3a21439a6c53bd146b",
     "tasarim_standee_1200x1800.png": "24b65a3e8c4dbd6bdfed612153cfd523f7f5d5eded5cb4f476cfc7c1091eeb5e"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_LEO": {
    "K2_cam_kenar_payi": {
@@ -1419,7 +1440,8 @@
     "std_g9_raf.jpg": "b0c4502258e6ca75ebef2aad76d5b60e654ca3db5b15f914db7d0ab0338288c6",
     "tasarim_cam_1425x2250.png": "39e2d56bff3f58f93eff1df23ad155c12945b4f4eff47bc8d91a00bb5a57594b",
     "tasarim_standee_1200x1800.png": "302eaac753628243ec33a6001132a8c3206c51a7f85f6ae00892d6546b85d526"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_LIBRA": {
    "K2_cam_kenar_payi": {
@@ -1498,7 +1520,8 @@
     "std_g9_raf.jpg": "9e497f5561d693bdeef5bc23d8f1a3cef96a3ff17ab058ea0088accc8c52dae5",
     "tasarim_cam_1425x2250.png": "878ca5e8df87e39a6661add1b1fac1eeb434a8b3e215b45a1e95af87315d768e",
     "tasarim_standee_1200x1800.png": "6d5103f06470a7f7a1cc15e4d8d7fe40e1af687d517cebd2122031b8d6a5925c"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_PISCES": {
    "K2_cam_kenar_payi": {
@@ -1577,7 +1600,8 @@
     "std_g9_raf.jpg": "dc7810995fc85883bd994a3482ce5ab461343dc274d368376987494528079296",
     "tasarim_cam_1425x2250.png": "ceffe6d6230ecf24464459eeae36ec7b806864c6c66d364cb5e646327769be42",
     "tasarim_standee_1200x1800.png": "8a9673bd68ff44bebef17b6c851608bba1bdc8c3b10f3dd668dca1cf471b49c1"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_SAGITTARIUS": {
    "K2_cam_kenar_payi": {
@@ -1656,7 +1680,8 @@
     "std_g9_raf.jpg": "c6037af719ded9956d62fe68c7623dead42e5ecb8bcaa4d815cb1caa3233809d",
     "tasarim_cam_1425x2250.png": "d3bd23169478cbd728828e03bd71d2c09067c69c177001c298a524010499b377",
     "tasarim_standee_1200x1800.png": "8606a8e731c39963963512244ade42966bfed9c7fad75341745fedc74ae19a69"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_SCORPIO": {
    "K2_cam_kenar_payi": {
@@ -1735,7 +1760,8 @@
     "std_g9_raf.jpg": "96b15e078f19636664eeb069b7824cffa28db66ba8b62c5bd2650de969d361b8",
     "tasarim_cam_1425x2250.png": "a547e240cd67456dd422d24947235111ccfcb06177b3931f79342542c4e897cd",
     "tasarim_standee_1200x1800.png": "345ddbc5445b72897b64f942cc51a2fd6cbd4b0c721c5314ad66799e9282348c"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -1814,7 +1840,8 @@
     "std_g9_raf.jpg": "39c0b8eb3b0d82dfc427fa0281518d6ff790e734fd2aa2dba0df6c52fa54fe6b",
     "tasarim_cam_1425x2250.png": "b7b02e699c7c2aed06c5393ea36796309634b346bf9bb3891360c66382581027",
     "tasarim_standee_1200x1800.png": "364bf0da9e05d215311c151aa4e32a1fa28c96360e6bb25f4e0721e679321160"
-   }
+   },
+   "K2": "PASS"
   },
   "ARIES_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -1893,7 +1920,8 @@
     "std_g9_raf.jpg": "345597a7621410cdc6a5e62de0bb606dc3d6744681a8b85503339bbac7b23b80",
     "tasarim_cam_1425x2250.png": "6da598cd58823f7e672af80c306edc50b88c2a90a9ddea56b9db903ca4e709ac",
     "tasarim_standee_1200x1800.png": "a6df117a4d8290e9d3f5cb5f98b5c1f783b3fe50a5fe4c6cfd50552041902119"
-   }
+   },
+   "K2": "PASS"
   },
   "CANCER_CANCER": {
    "K2_cam_kenar_payi": {
@@ -1972,7 +2000,8 @@
     "std_g9_raf.jpg": "8666b995da84c187a839c981ce2a26eea3f851e6f597e9503da558e3d23ea007",
     "tasarim_cam_1425x2250.png": "e269d6cf2ad19be14c23cdc85ce2d51ba9f3192548c56bbb3726e0dc1d80d659",
     "tasarim_standee_1200x1800.png": "abd2064fe9f44d44f56167585f1d5b4537d6829570d3df440c7d2a130f4ab38e"
-   }
+   },
+   "K2": "PASS"
   },
   "CANCER_CAPRICORN": {
    "K2_cam_kenar_payi": {
@@ -2051,7 +2080,8 @@
     "std_g9_raf.jpg": "b9af9faba5b8c9e0fafc9bc6cb435ee3de1dc630162752742673280f3a3112c8",
     "tasarim_cam_1425x2250.png": "4079e948e9849052f579c4137479465470400cf5701ad444e6e7da9514b24dfd",
     "tasarim_standee_1200x1800.png": "2666d0df3f0ff4178d0f035d241ce88e6ec0c0ae09774ef4e0a7235b4e0d9b7b"
-   }
+   },
+   "K2": "PASS"
   },
   "CANCER_GEMINI": {
    "K2_cam_kenar_payi": {
@@ -2130,7 +2160,8 @@
     "std_g9_raf.jpg": "da83a03d574ec22f63587254d34331106c3bc32ee5a69e3b473c74a17082770d",
     "tasarim_cam_1425x2250.png": "312d3c9aaab18af66a7353a9b58f338c6b76a0375d45b682da57a2a3900547ef",
     "tasarim_standee_1200x1800.png": "f3076d451551fe0f1f808b34fb07c9205f665e0d849dd92e92b43daa038cd68b"
-   }
+   },
+   "K2": "PASS"
   },
   "CANCER_LEO": {
    "K2_cam_kenar_payi": {
@@ -2209,7 +2240,8 @@
     "std_g9_raf.jpg": "5d39673f223e798d09e8a69d26ad9796f2f2b5054e01c851f1f58bd87ba5d7cd",
     "tasarim_cam_1425x2250.png": "d6065af7fb8fae99a8d5462140fccf1e53f914d65cd7c313f7950203d9f2e8f4",
     "tasarim_standee_1200x1800.png": "26d62485ed0b0fe43e5fc87bebc747dc5b953dede5b76556e816e8cfbb592c86"
-   }
+   },
+   "K2": "PASS"
   },
   "CANCER_LIBRA": {
    "K2_cam_kenar_payi": {
@@ -2288,7 +2320,8 @@
     "std_g9_raf.jpg": "16c63dec6cd0b21ee8d1a91eb457d8657fb8d4d1437bc3d9bf7b145fc165fd9d",
     "tasarim_cam_1425x2250.png": "45c5c130b0ac4784190f6129573b288a41812a0e6c1036b6740f6941069cd4cd",
     "tasarim_standee_1200x1800.png": "7dba9cc80b180d1bbc78946e2defe30e3a6d8854f6984e3b8e8158e6154b2a0c"
-   }
+   },
+   "K2": "PASS"
   },
   "CANCER_PISCES": {
    "K2_cam_kenar_payi": {
@@ -2367,7 +2400,8 @@
     "std_g9_raf.jpg": "a98cc55335b1c0e7c4bf5a45aa7b2bf161a410a47831eb0776a19e1395ea82f1",
     "tasarim_cam_1425x2250.png": "d851d99feae1b61c024a4a6451fe3193e55fd8ccf3b07b4cffc08e09d2ab3d8c",
     "tasarim_standee_1200x1800.png": "0ee62b24195e4a48cfc3783d6c9f91bdd44b8e94f24f2ef56e8e56c47b3b65c3"
-   }
+   },
+   "K2": "PASS"
   },
   "CANCER_SAGITTARIUS": {
    "K2_cam_kenar_payi": {
@@ -2446,7 +2480,8 @@
     "std_g9_raf.jpg": "66253b1171bc9ee27a50ed5dabdc65794aeb94c0d6fed72f7f8d75fd78272d86",
     "tasarim_cam_1425x2250.png": "4ad5aae1183d750b5750ccbe962c2648a8f364bb09354748b34043f354c1230c",
     "tasarim_standee_1200x1800.png": "d7631521499e9c481fc62df541c9ae46226a4df688db6de8c760b8dfd8bc7712"
-   }
+   },
+   "K2": "PASS"
   },
   "CANCER_SCORPIO": {
    "K2_cam_kenar_payi": {
@@ -2525,7 +2560,8 @@
     "std_g9_raf.jpg": "4dd81b70f7bc95132df4dafdc9360c5b6a91a8cb304afed7b95328921a86c7e9",
     "tasarim_cam_1425x2250.png": "b145af0c0226feca4978a3d0f8e687b55dced820ca2b5a9df958c087197bc052",
     "tasarim_standee_1200x1800.png": "e587ea98137af9808b6f6fbcbf951523737b4c1bbcb82092907aec9b52137a22"
-   }
+   },
+   "K2": "PASS"
   },
   "CANCER_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -2604,7 +2640,8 @@
     "std_g9_raf.jpg": "ca9e752c80402546fe3af8f8ba236a0cd2e06fa7a4a65d9389a1c2df4903b99c",
     "tasarim_cam_1425x2250.png": "85c95c02d53d7da172412fc22c19d927d8bbca339d6643bb5d9c78d890e37ddb",
     "tasarim_standee_1200x1800.png": "48dda9080cc89ea86c0a7911a83093678699eacf344ceb9c9dce17afef8655df"
-   }
+   },
+   "K2": "PASS"
   },
   "CANCER_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -2683,7 +2720,8 @@
     "std_g9_raf.jpg": "82d4ef5f296f6624871c0ec4f96b8ed1e04901821ac8971e3d7a4e0405ea58d7",
     "tasarim_cam_1425x2250.png": "926d90949907a960b469a931ed014f18361d883de696df7d010a36d970732f05",
     "tasarim_standee_1200x1800.png": "31d11568c6f27f6188db5f8234f370501c6f5356f74b554eaa137ff35160359d"
-   }
+   },
+   "K2": "PASS"
   },
   "CAPRICORN_CAPRICORN": {
    "K2_cam_kenar_payi": {
@@ -2762,7 +2800,8 @@
     "std_g9_raf.jpg": "077d4fe9306a40e318e920879a73fc641ab60bf326ef0da6786c2d8e704b50a7",
     "tasarim_cam_1425x2250.png": "b1bb9b2f240c91e9b9adfead67ccbec55a49624e1d216e2adedbb954166affee",
     "tasarim_standee_1200x1800.png": "d6161155731e1a34c00ec0233be39a4c4ce25116328fab1dc308a5b8d0ee0d1e"
-   }
+   },
+   "K2": "PASS"
   },
   "CAPRICORN_GEMINI": {
    "K2_cam_kenar_payi": {
@@ -2841,7 +2880,8 @@
     "std_g9_raf.jpg": "779821a9ae0e91e15e7048099637113039f3ec1964d13a7a023f9b901f592d9f",
     "tasarim_cam_1425x2250.png": "74f62728a0c69b62c671342a3c02f8674fefb009c2d366ba2ce4c2aaf50a1c28",
     "tasarim_standee_1200x1800.png": "8b3875783ba5e50d2f0475ccca33824d20b3082541307379d0e67330c34eec20"
-   }
+   },
+   "K2": "PASS"
   },
   "CAPRICORN_LEO": {
    "K2_cam_kenar_payi": {
@@ -2920,7 +2960,8 @@
     "std_g9_raf.jpg": "4d24334654fdccdaedadc2d7912265956e07f2fca2efd3d0637dae3abebdf33f",
     "tasarim_cam_1425x2250.png": "fcb146ba17cd4161f650d1e41dd6dc596f360031a5a445c82bf5ceba642d40c0",
     "tasarim_standee_1200x1800.png": "a6afe300bb38cdb488aa5c927c14baa8f0139d94a94a09ce1e0a47737b9c2a6c"
-   }
+   },
+   "K2": "PASS"
   },
   "CAPRICORN_LIBRA": {
    "K2_cam_kenar_payi": {
@@ -2999,7 +3040,8 @@
     "std_g9_raf.jpg": "d68db7dfd8758f3c0324d2ff0e1359b7d325478394a4df28f45c909cca490486",
     "tasarim_cam_1425x2250.png": "402eedf9bd188df467a058c40758112d3af1d5e8d2a1223ef99a00d576d4ca99",
     "tasarim_standee_1200x1800.png": "5771614b0674f6d3a0b00c79fad0e162777d80c2418c46f773fd84852f18d544"
-   }
+   },
+   "K2": "PASS"
   },
   "CAPRICORN_PISCES": {
    "K2_cam_kenar_payi": {
@@ -3078,7 +3120,8 @@
     "std_g9_raf.jpg": "cdbfa5f187d5bf700ec2685d24c0ec86dd3c9f6bb9a189efd545cae3800f5518",
     "tasarim_cam_1425x2250.png": "c1b08c89ff6b7d598f696cf5312d3372a32807dd581351aa01ab417c156dd012",
     "tasarim_standee_1200x1800.png": "91312496622b705e3c124d503477b48add2d345e15e5881c2c2988cc4f71155c"
-   }
+   },
+   "K2": "PASS"
   },
   "CAPRICORN_SAGITTARIUS": {
    "K2_cam_kenar_payi": {
@@ -3157,7 +3200,8 @@
     "std_g9_raf.jpg": "99feb86e67663c665c80f44abe826a9b8895d02970159e0fae35962d78c9cb59",
     "tasarim_cam_1425x2250.png": "12a67a8340254235779923ea50a5c69b8172db31d1a9fb67b65219979a0b938b",
     "tasarim_standee_1200x1800.png": "3fa75866871f290dbe71f2f44ba030e199e4caedc02722f34e667aa2d10fa594"
-   }
+   },
+   "K2": "PASS"
   },
   "CAPRICORN_SCORPIO": {
    "K2_cam_kenar_payi": {
@@ -3236,7 +3280,8 @@
     "std_g9_raf.jpg": "4858c160df3d8e89a398782f1c855472fd4bfc452c29c59a9ff81b5280d5d906",
     "tasarim_cam_1425x2250.png": "c1762d7e8731bebb907c24293f5dfcd5c5e57337120bbdbcd2b3d6e2f26ae344",
     "tasarim_standee_1200x1800.png": "a31fc3d8fe292aa54703c8fc21dcf4cbafd2b2f244eb59d2c9702cd2df18c1d3"
-   }
+   },
+   "K2": "PASS"
   },
   "CAPRICORN_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -3315,7 +3360,8 @@
     "std_g9_raf.jpg": "61ba1c523c63125abd5f6ba2eec0e4e482a9e53c14cb2fbbad87353824ea5d4c",
     "tasarim_cam_1425x2250.png": "0e922c3ae78e74be3848a1037aa08cf0b2b9750b5df8d99e117c4446f4e62b90",
     "tasarim_standee_1200x1800.png": "61448d2cd2cbaa10994fb3521874a15a82be959e1babaf4b8cdf10914715930c"
-   }
+   },
+   "K2": "PASS"
   },
   "CAPRICORN_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -3394,7 +3440,8 @@
     "std_g9_raf.jpg": "9892990873f1ab55b6399ab4becb19367aa790748cf2174a3790c61d330ca3b5",
     "tasarim_cam_1425x2250.png": "9bfdcd5f109f472b4dfcc3390c41795f34ec7c8972c2c1a9954952b61142c7be",
     "tasarim_standee_1200x1800.png": "71111041ed80146faf2585ebfedb2c57808cc8d0feb555820e0728454a81b65b"
-   }
+   },
+   "K2": "PASS"
   },
   "GEMINI_GEMINI": {
    "K2_cam_kenar_payi": {
@@ -3473,7 +3520,8 @@
     "std_g9_raf.jpg": "96a77b5a06e6a5901d7c0a734e325070d57bd2457ba32c4ad80e15ff55f97c3b",
     "tasarim_cam_1425x2250.png": "22bf0682f6c4116e99483c88cd5f4b7124778c7b46aa28116dcbbf1c862a72d7",
     "tasarim_standee_1200x1800.png": "dc2b1a16a4c9f031ec53eb425a861d60dff0429c348bb46ec6be4edbdc6f2ae0"
-   }
+   },
+   "K2": "PASS"
   },
   "GEMINI_LEO": {
    "K2_cam_kenar_payi": {
@@ -3552,7 +3600,8 @@
     "std_g9_raf.jpg": "db1f2ef33149caa447ec7fc3a4dd167d87a6541985c9176c9f2d16bf9c96729c",
     "tasarim_cam_1425x2250.png": "d142a84f97aafdfcf3adc0338308bba9ab82723a0a84018a658c3262658ef477",
     "tasarim_standee_1200x1800.png": "ab2ce254f0863dbfdaaa02c44e098a8d22cbe10ace725e9bc1841dd7cd15d870"
-   }
+   },
+   "K2": "PASS"
   },
   "GEMINI_LIBRA": {
    "K2_cam_kenar_payi": {
@@ -3631,7 +3680,8 @@
     "std_g9_raf.jpg": "09ab3b28fe186e413b5efc23e1c47c06112fa63efd8a0d13cbaffa6f9c54b183",
     "tasarim_cam_1425x2250.png": "66d632f6406fb1a4e877d9b3a59449cf0718045f1882d604046b2339680c8958",
     "tasarim_standee_1200x1800.png": "370983dcd37682ec9f4641f49158d32d872acb25275165014fb2a1c1c1d32006"
-   }
+   },
+   "K2": "PASS"
   },
   "GEMINI_PISCES": {
    "K2_cam_kenar_payi": {
@@ -3710,7 +3760,8 @@
     "std_g9_raf.jpg": "d4a802abd78e04d8a8d6310ea06c9bee636a8dbec31a0a9d9b746d7b2c51aa5c",
     "tasarim_cam_1425x2250.png": "14a163f49ef365c3fb55810007933346ad69c396bd6901bd28024b059949a46c",
     "tasarim_standee_1200x1800.png": "852c31757638de4b7b1af9650f75986bf1586b7e84a6fc5b06a0a7f7adcb6292"
-   }
+   },
+   "K2": "PASS"
   },
   "GEMINI_SAGITTARIUS": {
    "K2_cam_kenar_payi": {
@@ -3789,7 +3840,8 @@
     "std_g9_raf.jpg": "942e194c3caecf5fd8e1720b26b8a7795f0ce58e4bcec755b7f133122f6b8b06",
     "tasarim_cam_1425x2250.png": "1beffe3f4f16f897b5293deaa78c58e72e545fbafde744703988cfffad27f307",
     "tasarim_standee_1200x1800.png": "85849d62f2850a9f4f4b8ac625d88204866df18039378a782e3ba91e5492a8c7"
-   }
+   },
+   "K2": "PASS"
   },
   "GEMINI_SCORPIO": {
    "K2_cam_kenar_payi": {
@@ -3868,7 +3920,8 @@
     "std_g9_raf.jpg": "793ab33a3f62f19bf04bf0ea5cdba218729f179d5c4a6f72817ddf1761b3e698",
     "tasarim_cam_1425x2250.png": "22ed794e7be562a0debf82b3f68c9653e2872d69518e6e0cd2301ea95b32de8d",
     "tasarim_standee_1200x1800.png": "1c4c843fb16b6a82ef7ab538f9dc4f8a8ba23f9668525b35002df729f083f4aa"
-   }
+   },
+   "K2": "PASS"
   },
   "GEMINI_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -3947,7 +4000,8 @@
     "std_g9_raf.jpg": "8cc6b53f5a8a8bdabddbf0d32d824cbd5f91a621a121154b74065103d9cd8a94",
     "tasarim_cam_1425x2250.png": "72ca4cecc412dc920217b8a6ce8e97b914a0842f997778dd76e1c2a5c6223fc4",
     "tasarim_standee_1200x1800.png": "2e9371b5ef67d3357567bd7e3db4db37d0f79c7c452478bf54f26a1b8999b950"
-   }
+   },
+   "K2": "PASS"
   },
   "GEMINI_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -4026,7 +4080,8 @@
     "std_g9_raf.jpg": "c7360334061838550e099e712ac4aa69f706604713cf15d87142d6f16282c822",
     "tasarim_cam_1425x2250.png": "0f3dca97fe839f5b567d265225830c8f006855289017ca4afd9a856a7fb3699b",
     "tasarim_standee_1200x1800.png": "1bc7048587737913f568479098e75803cfd6fbaa8a00991d771112addbb56a5d"
-   }
+   },
+   "K2": "PASS"
   },
   "LEO_LEO": {
    "K2_cam_kenar_payi": {
@@ -4105,7 +4160,8 @@
     "std_g9_raf.jpg": "43870831f06f030df1065b6023a8cabb97e9c75bfef31f5313d14004fcee265c",
     "tasarim_cam_1425x2250.png": "cd0170e5166c81290de004c1b09642d5b9c416de838e866783326f1150a7200b",
     "tasarim_standee_1200x1800.png": "fd06e843332a6cbc8e3552a5687cc8d95ea1439ddb44a1736d4b0a75d2486917"
-   }
+   },
+   "K2": "PASS"
   },
   "LEO_LIBRA": {
    "K2_cam_kenar_payi": {
@@ -4184,7 +4240,8 @@
     "std_g9_raf.jpg": "daf940b634c4b7feb3d7d8cad7481f6dcdfdb87e0501659fa3e8b4cc660d7b66",
     "tasarim_cam_1425x2250.png": "5a532ca484b8a7e4813e0ddeebcf654f0c2bce8b1063c3c8e75bf72865f6e21d",
     "tasarim_standee_1200x1800.png": "aa37678d5a89eec8dacce02b56965f608dbd53dbd7514755ed7ce7f65aa882f6"
-   }
+   },
+   "K2": "PASS"
   },
   "LEO_PISCES": {
    "K2_cam_kenar_payi": {
@@ -4263,7 +4320,8 @@
     "std_g9_raf.jpg": "aabb967155262ddd207f52e30e52fb7207f84b80041e62b52bc55e1959a2f175",
     "tasarim_cam_1425x2250.png": "0172befdac281836a12af64374f7d86e890f5275cb977a90f24e99f1ac3b02d1",
     "tasarim_standee_1200x1800.png": "f83b9566caba54b30b19130179732fc752ffba807786b2f0257d18c507c7ede6"
-   }
+   },
+   "K2": "PASS"
   },
   "LEO_SAGITTARIUS": {
    "K2_cam_kenar_payi": {
@@ -4342,7 +4400,8 @@
     "std_g9_raf.jpg": "b3e7e1da3bf3f36d4727d587b88835ede6753ec9bc4e874e6b40f27a0e99ca25",
     "tasarim_cam_1425x2250.png": "3a1f6887b7b7c28fec1bdf4707c8b29d2516956dc29d776d59c5151f7df9a47e",
     "tasarim_standee_1200x1800.png": "7846d476293e83a64d3938e819d983af9a1f9398f75945f03d3833a5d037ab98"
-   }
+   },
+   "K2": "PASS"
   },
   "LEO_SCORPIO": {
    "K2_cam_kenar_payi": {
@@ -4421,7 +4480,8 @@
     "std_g9_raf.jpg": "e123e82470c1224c673491d2a486ea496ca463345165110844c835330b88ebc9",
     "tasarim_cam_1425x2250.png": "db78136000b6ff566163fd2b7cb8a21861329803541a68ef0e52697a0da29e01",
     "tasarim_standee_1200x1800.png": "afc18f670f1c0ac966a11d7f89b3cf33f6150249c1161b01308c2fc8b45e0caf"
-   }
+   },
+   "K2": "PASS"
   },
   "LEO_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -4500,7 +4560,8 @@
     "std_g9_raf.jpg": "f942d735564f6e3ed5b61c5587394bc9f0bd567acdabd98bd9288400b82438b1",
     "tasarim_cam_1425x2250.png": "07839169f2b60aac051dae55d6765bac173b7d1f87933c5c1952f31430a3ef2f",
     "tasarim_standee_1200x1800.png": "4ca09458a44bc559db9a259ceb4d9876d097883499e5c99cfdf1f8eb47be8922"
-   }
+   },
+   "K2": "PASS"
   },
   "LEO_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -4579,7 +4640,8 @@
     "std_g9_raf.jpg": "2847815835482388050e21d95a72232fbf71ae5005a81486ffb2a49c2f1a82d1",
     "tasarim_cam_1425x2250.png": "7e87a726f964b74d558c462cd733bb75d86acdb241a40ce91dcac728ed867839",
     "tasarim_standee_1200x1800.png": "d3f77c9ac630ee986054460648e3c7b7fdc51db14d4b556bfed3cdf3d076f6ce"
-   }
+   },
+   "K2": "PASS"
   },
   "LIBRA_LIBRA": {
    "K2_cam_kenar_payi": {
@@ -4658,7 +4720,8 @@
     "std_g9_raf.jpg": "072669f065d47aefcbc77fc1a89a71f5a0f1fec9b14eb0311ce8439b0a039caf",
     "tasarim_cam_1425x2250.png": "50eafe39c67b6b81e647882f9d615819ba8caec12d06e4fd36d3752c3226015e",
     "tasarim_standee_1200x1800.png": "ad0ea93becede217d767dee13639d628bc3764e1608f38bf2e6c71d0b3efee59"
-   }
+   },
+   "K2": "PASS"
   },
   "LIBRA_PISCES": {
    "K2_cam_kenar_payi": {
@@ -4737,7 +4800,8 @@
     "std_g9_raf.jpg": "655f5036c06dc6614e2abdc16422663d0bb9d2dd2806da3dd4e097649c0201fb",
     "tasarim_cam_1425x2250.png": "ac94ff7c0a91153b7fc23b38d6a197009236871109b1bf1a1725da716cae2fce",
     "tasarim_standee_1200x1800.png": "2d47f6a359a2593a9398c3be9c87873d237bf1652ba9cb323a93d02fdc549204"
-   }
+   },
+   "K2": "PASS"
   },
   "LIBRA_SAGITTARIUS": {
    "K2_cam_kenar_payi": {
@@ -4816,7 +4880,8 @@
     "std_g9_raf.jpg": "c639d017c5a20820bf7301acc941984a41525ac5f7ec63799fe2471776fd83e7",
     "tasarim_cam_1425x2250.png": "e091a40a2e2b5c76aacf0782d501e8fed34e7b89dc5a989fc15b945d61f457fa",
     "tasarim_standee_1200x1800.png": "c6d7a292ec428d2a5ba5064ee41a21e7006effbe13d8df90ed18c7e1804a6c1b"
-   }
+   },
+   "K2": "PASS"
   },
   "LIBRA_SCORPIO": {
    "K2_cam_kenar_payi": {
@@ -4895,7 +4960,8 @@
     "std_g9_raf.jpg": "9a91595e7d240ba0cacf2692cfae75807603bb6f2fad22a3e238071ae3f882b1",
     "tasarim_cam_1425x2250.png": "2d0ab292b9e55b7d332be4746ea1169a3092c7ea34fb286afc51b6bfadc566b5",
     "tasarim_standee_1200x1800.png": "b27bec88ed4ed0179af3d028651683975cde2fb0b00a8089a8d16442d5be3f83"
-   }
+   },
+   "K2": "PASS"
   },
   "LIBRA_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -4974,7 +5040,8 @@
     "std_g9_raf.jpg": "f9fc0547564e53a281d78fb58294dd4e939a52f2f77d65811f743a498bc929f7",
     "tasarim_cam_1425x2250.png": "20b47b6df95b0237152e5204c6681264c2cebda622c86fa837943967a01eacc7",
     "tasarim_standee_1200x1800.png": "502bc268a5afb46d2089fe35d22521db45cfcf58b6d613d92e1ba017dce01224"
-   }
+   },
+   "K2": "PASS"
   },
   "LIBRA_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -5053,7 +5120,8 @@
     "std_g9_raf.jpg": "03c06972e7b7508a63d78a4700e913f621eeea73de9f56374dedbec0f59f7340",
     "tasarim_cam_1425x2250.png": "685af29376bbcedceb1ebd9a3f8f3fd14ecc4168b462caac87cec201955ab8ca",
     "tasarim_standee_1200x1800.png": "cb062bea67458d1b82a50e8f0b3882997c39235fcf0967ff4c6f0d9763bbe074"
-   }
+   },
+   "K2": "PASS"
   },
   "PISCES_PISCES": {
    "K2_cam_kenar_payi": {
@@ -5132,7 +5200,8 @@
     "std_g9_raf.jpg": "94f79f540bd634a13fa1b2d147d75c19350bb96af8d231866a56cde97751a39f",
     "tasarim_cam_1425x2250.png": "2adbe2edf4425dde9842b4edc7f8a0d9e9f8cd2a2dd9c12f6af5c03f3e479505",
     "tasarim_standee_1200x1800.png": "a2a64b5d8794a1adb5df1295338d2d7c7b8b7819f8ff2155a3f1259c24ceb7ab"
-   }
+   },
+   "K2": "PASS"
   },
   "PISCES_SAGITTARIUS": {
    "K2_cam_kenar_payi": {
@@ -5211,7 +5280,8 @@
     "std_g9_raf.jpg": "d580d5354b16579f8c7f20a096ce30df4a61316fabd1d9bcdc84e6d524f89496",
     "tasarim_cam_1425x2250.png": "98c88997f4e36eab2a6c58900743de5a9a97036cff30286ed1f50a110b03749c",
     "tasarim_standee_1200x1800.png": "6dd9e54289391bbc892d152c55e67d47bbe76ee8b5a8a0158358b8f0f80c035d"
-   }
+   },
+   "K2": "PASS"
   },
   "PISCES_SCORPIO": {
    "K2_cam_kenar_payi": {
@@ -5290,7 +5360,8 @@
     "std_g9_raf.jpg": "38c42c818d8fdef1583abeff9c0554dae74ee502db5b620bca3ce96bfa95041d",
     "tasarim_cam_1425x2250.png": "0a19c713b99073b7ee9b2d5f2b67f0468f3d8812ecd23f7a8c375d06c4cace3d",
     "tasarim_standee_1200x1800.png": "b63d902e8ac13daa3d6400ee41fcf2a07e0ae185bd2b0e1bea13d72c4dc9151c"
-   }
+   },
+   "K2": "PASS"
   },
   "PISCES_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -5369,7 +5440,8 @@
     "std_g9_raf.jpg": "0899dad5df80f1c982201bb562c2c03c0da412ea3cb83ca74c5dde65faeaa1e0",
     "tasarim_cam_1425x2250.png": "887e4656fd4fe22f75227ca5cfecb7715a930ab8addfefcee77425e883fc0235",
     "tasarim_standee_1200x1800.png": "62f9a09df4028102f00c9ee7c04acb39cc31ccc99fbe20220df07422d9d632a9"
-   }
+   },
+   "K2": "PASS"
   },
   "PISCES_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -5448,7 +5520,8 @@
     "std_g9_raf.jpg": "e7d2d6a003dfd8e41fceca4de3b6fd68264bfd114924476786f53ee540adfab9",
     "tasarim_cam_1425x2250.png": "c263ef80fca5e871ada322a3131efb466f97bf7ae83053dac95229377ee8bdc5",
     "tasarim_standee_1200x1800.png": "95b8ece63a7d8df1a4ea41d79ded8c2fcba58c572d9a4dc3d15d3738e14732fa"
-   }
+   },
+   "K2": "PASS"
   },
   "SAGITTARIUS_SAGITTARIUS": {
    "K2_cam_kenar_payi": {
@@ -5527,7 +5600,8 @@
     "std_g9_raf.jpg": "c1d6054b76b98969b551a1343350ddee8ecdf3210038bae1638a154fca279531",
     "tasarim_cam_1425x2250.png": "e5835f85918e10626737228c8005ed4cb50eb93c27a4c2aca8c98be1cb1c6654",
     "tasarim_standee_1200x1800.png": "f7e466919355b82ea2d490d6ad40f95f790209f208e93293b5694dcee54056f0"
-   }
+   },
+   "K2": "PASS"
   },
   "SAGITTARIUS_SCORPIO": {
    "K2_cam_kenar_payi": {
@@ -5606,7 +5680,8 @@
     "std_g9_raf.jpg": "b0c82d6e0f1914c5941d30308b531c63a4e7fc38658029751e2145009d3be9ee",
     "tasarim_cam_1425x2250.png": "6a285877106123e3a65dfa19d2523e2e063e3bcb1e0c5366d6d634c0b768ca1d",
     "tasarim_standee_1200x1800.png": "abdae91090c4389b8ed9761904f94506a08fbafd4ef238fbbe9f438bd6cfa393"
-   }
+   },
+   "K2": "PASS"
   },
   "SAGITTARIUS_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -5685,7 +5760,8 @@
     "std_g9_raf.jpg": "3fc00b3a10768460c122c1d706dc0f9e597f4b1fa928e7b4b311c788668171ba",
     "tasarim_cam_1425x2250.png": "85bdc74bfb493b9fd72ccd4ff0515bcc236bb0d9dd72d1fe442fd060ba0356d1",
     "tasarim_standee_1200x1800.png": "f584ff6e9720a78681d960f294bf36e0eb194c3ef1065e544b4ea22ea0b3eba6"
-   }
+   },
+   "K2": "PASS"
   },
   "SAGITTARIUS_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -5764,7 +5840,8 @@
     "std_g9_raf.jpg": "f5c333b7ed1f32d5ae890721e11df6fe802c9d6c51e8e5b0bbeb217bff2cc522",
     "tasarim_cam_1425x2250.png": "1d2575da7cbc7e7268f32632081f80dceb5eaf14c6115dcadda7dddd9ed07763",
     "tasarim_standee_1200x1800.png": "5c291bab9e26e8dab0d0e515eeece61f7ec0690b66836e49bbc934b7d718f9ee"
-   }
+   },
+   "K2": "PASS"
   },
   "SCORPIO_SCORPIO": {
    "K2_cam_kenar_payi": {
@@ -5843,7 +5920,8 @@
     "std_g9_raf.jpg": "43adfcbd48fc7a87e0b57aa4f73aed5b9ca52fc4fa4eed5703919c4b52f7552d",
     "tasarim_cam_1425x2250.png": "90f5cbae70113e162470ad0939abbe6508dad04bed42791a507f8f770d0048c8",
     "tasarim_standee_1200x1800.png": "a312cb6b5de0a32fd2b06a09c11868b799e818547827edf3637891ff7c6b9f4a"
-   }
+   },
+   "K2": "PASS"
   },
   "SCORPIO_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -5922,7 +6000,8 @@
     "std_g9_raf.jpg": "00a22cad130ac6021e39ac2691654a062c379a70b194d36ff08d216ed698c6b5",
     "tasarim_cam_1425x2250.png": "9e2b62aa122b6708e8f8926dd810e3da24ad5c88056e5dbbce4adae5651e7581",
     "tasarim_standee_1200x1800.png": "1148e2793169919ac224b903bac998e4701a6c79582c5201e7ded330198a5f58"
-   }
+   },
+   "K2": "PASS"
   },
   "SCORPIO_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -6001,7 +6080,8 @@
     "std_g9_raf.jpg": "75ce8764b216d029a85305ea2805307e0d0190ef7e83605a7e734d33dbaf95d0",
     "tasarim_cam_1425x2250.png": "a7df88b72643db15e0c363ef03fdfa86494bd9c116cf85022ac59fe72767754b",
     "tasarim_standee_1200x1800.png": "a90be72ed7d1d02b8d67436700eee57fdf5c78a4c40a48e56adef7d8d9f09506"
-   }
+   },
+   "K2": "PASS"
   },
   "TAURUS_TAURUS": {
    "K2_cam_kenar_payi": {
@@ -6080,7 +6160,8 @@
     "std_g9_raf.jpg": "fc95435ab034a38b3cd539727324c05322f784f2051ef9bc46626197f7a54e79",
     "tasarim_cam_1425x2250.png": "1c6bcc142e5c3355aee5f80012e03cbe64e156b3655885620bc837d671c1f47b",
     "tasarim_standee_1200x1800.png": "25c796247912022c0fe7a080afb7b4369f53c5800f4e09c1b20d14ad598c3586"
-   }
+   },
+   "K2": "PASS"
   },
   "TAURUS_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -6159,7 +6240,8 @@
     "std_g9_raf.jpg": "62bb8c0fcf6426243cb17c7b1785fe5b715b92834a873ec07b5560e2e152556c",
     "tasarim_cam_1425x2250.png": "c8a8b5490b2aed3c74499519419ec9903282b88158e07b657c2b764464702462",
     "tasarim_standee_1200x1800.png": "07705aceac549c0adadb0612eb119abbd38e923ea415043b14fdb42dea15e906"
-   }
+   },
+   "K2": "PASS"
   },
   "VIRGO_VIRGO": {
    "K2_cam_kenar_payi": {
@@ -6238,7 +6320,8 @@
     "std_g9_raf.jpg": "b5963a014eea72031787c9718246af011bda024d76cb56efae1c4fd110aa2b59",
     "tasarim_cam_1425x2250.png": "872d96f1ce300e7f7f72da428bffab8c716ac893548e4e9d57dcadac32dc5854",
     "tasarim_standee_1200x1800.png": "b3ebb6053c3d5bc1e49286b6a5fa13847aca48eb490245797f77302c2b7461b6"
-   }
+   },
+   "K2": "PASS"
   }
  },
  "ozet": {

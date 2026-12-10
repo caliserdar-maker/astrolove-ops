@@ -130,6 +130,32 @@ def kimlik(geri, beklenen, gecerli):
 
 
 # ------------------------------------------------------------------ is parcalari
+K2_MIN = 20  # siparis_cam_std.cam_kapilari C3 ile ayni (kenar payi >= 20 px)
+
+
+def k2_kontrol(pay):
+    """K2: cam baski kenar payi (sol/sag/ust/alt) her yonde >= K2_MIN; onbellekten (tasarim_tamam.json) gelen deger de denetlenir."""
+    return 'PASS' if isinstance(pay, dict) and set(pay) == {'sol', 'sag', 'ust', 'alt'} and min(pay.values()) >= K2_MIN else f'FAIL {pay}'
+
+
+def k4_kontrol(olc, icerik_ref, pilot_olc):
+    """K4 geometri: anahtarlar pilot/dortgenler.json ile birebir; cam icerik oranlari (ICERIK) pilot yolunun ayni tasarimla
+    olcumuyle (K4_ICERIK_REF) birebir; tasarim_disari_px 0. -> 'PASS' ya da hatali anahtar listesi."""
+    hata = []
+    for ad, v in olc.items():
+        for key in GEOM[v['urun']]:
+            ref = icerik_ref[ad][key] if (v['urun'] == 'cam' and key in ICERIK) else pilot_olc[ad][key]
+            if v[key] != ref: hata.append(f'{ad}.{key}')
+        if v['tasarim_disari_px'] != 0: hata.append(f'{ad}.tasarim_disari_px={v["tasarim_disari_px"]}')
+    return hata or 'PASS'
+
+
+def cift_sonuc(v):
+    """Cift sonucu: K2, K4 ve her gorselin K3'u PASS."""
+    v['K2'] = k2_kontrol(v.get('K2_cam_kenar_payi'))
+    return 'PASS' if v['K2'] == 'PASS' and v['K4'] == 'PASS' and all(x['sonuc'] == 'PASS' for x in v['K3'].values()) else 'FAIL'
+
+
 def tasarim_isi(c, yalniz_cam=False):
     d = OUT + c + '/'; os.makedirs(d, exist_ok=True)
     yc = d + 'tasarim_cam_1425x2250.png'
@@ -204,14 +230,7 @@ def main():
     pilot_olc = json.load(open(D + 'pilot/dortgenler.json'))
     icerik_ref = json.load(open(K4_ICERIK_REF))['olcum']
     for c in cl:
-        olc = json.load(open(OUT + c + '/olcum.json')); hata = []
-        for ad, v in olc.items():
-            for key in GEOM[v['urun']]:
-                # cam icerik oranlari tasarima baglidir: pilot yolunun AYNI tasarimla olctugu degerle esit olmali (K4_ICERIK_REF)
-                ref = icerik_ref[ad][key] if (v['urun'] == 'cam' and key in ICERIK) else pilot_olc[ad][key]
-                if v[key] != ref: hata.append(f'{ad}.{key}')
-            if v['tasarim_disari_px'] != 0: hata.append(f'{ad}.tasarim_disari_px={v["tasarim_disari_px"]}')
-        rapor['ciftler'].setdefault(c, {})['K4'] = hata or 'PASS'
+        rapor['ciftler'].setdefault(c, {})['K4'] = k4_kontrol(json.load(open(OUT + c + '/olcum.json')), icerik_ref, pilot_olc)
     # K3 kimlik
     bek_cam = {c: cam_beklenen(np.asarray(Image.open(OUT + c + '/tasarim_cam_1425x2250.png').convert('L')) < 128) for c in tum}
     bek_std = {c: std_beklenen(Image.open(OUT + c + '/tasarim_standee_1200x1800.png')) for c in tum}
@@ -236,7 +255,7 @@ def main():
     # sonuc
     for c in cl:
         v = rapor['ciftler'][c]
-        v['sonuc'] = 'PASS' if v['K4'] == 'PASS' and all(x['sonuc'] == 'PASS' for x in v['K3'].values()) else 'FAIL'
+        v['sonuc'] = cift_sonuc(v)
         v['dosya'] = {f: sha(OUT + c + '/' + f) for f in sorted(os.listdir(OUT + c)) if f.endswith(('.jpg', '.png'))}
     kalan = [c for c in cl if rapor['ciftler'][c]['sonuc'] != 'PASS']
     k3d = [(x['kendi'], x['kendi'] - x['ikinci'], c, ad) for c in cl for ad, x in rapor['ciftler'][c]['K3'].items()]

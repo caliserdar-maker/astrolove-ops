@@ -36,3 +36,16 @@ Bu klasor yalniz kanittir. Kodu depoda calistirilmaz; galeri uretimi laptop klas
 Bu degisiklik gevsetme mi? Iki taraf:
 - Esitlik korunuyor, yalniz referans dosyasi ayni tasarimin olcumuyle degisiyor.
 - Ama referans, galeriyi ureten kodun bir onceki surumuyle (pilot kodu) uretiliyor.
+
+## Inceleme sonrasi ekler (10 Ara)
+1. Pilot kodu eski D1 ile dortgenler.json'i birebir uretiyor (`k4ref/pilot_yeniden.py`, sonuc `k4ref/pilot_yeniden_sonuc.json`):
+   - `k4ref/pilotyol.py` = `kod/yerlestir_pilot_yedek.py`; tek fark iki gorsel kayit yolu (`pilot/` yerine `_arac/k4ref/`), pilot/ klasorune yazmaz.
+   - Eski D1 (`cam_odul/onizleme/D1_kazima_SB_1425x2250.png`) + O1_v18 ile: 9 gorselin dortgen olcumleri `pilot/dortgenler.json` ile birebir (fark yok).
+   - Uretilen 9 PNG, `pilot/` PNG'leriyle bayt bayt ayni (sha256).
+   - Kosu oncesi / sonrasi `pilot/` sha256 listesi ayni (`k4ref/pilot_sha.txt`): ezilme yok.
+   - Onay kaydi: pilot gorselleri Drive esitlemesindeki kopyalarla boyut ve degisiklik zamani ayni; PNG'ler TEMAS_PILOT (onaya sunulan, 21:30) oncesinde yazilmis ve sonra degismemis. Drive md5 karsilastirmasi bu araclarla yapilamadi.
+2. K2 sonuca giriyor: `galeri78.k2_kontrol` (kenar payi her yonde >= 20 px, onbellekten gelen deger dahil) `cift_sonuc` icinde. 78/78 K2 PASS (en kucuk pay 86 px).
+3. Bilinen FAIL testleri artik kopya fonksiyona degil `galeri78.py`'deki gercek kapilara (`k4_kontrol`, `cift_sonuc`) uygulanir. `kod/k4_yeniden.py` sonucu (`k4ref/k4_yeniden_log.txt`):
+   - K4 bilinen FAIL 5/5 (eklenen: tasarim_disari_px = 1).
+   - K2: pilot PASS, kenar 19 px FAIL, pay kaydi yok FAIL.
+4. Gercek koda mutasyon (galeri78.py gecici bozuldu, sonra geri yuklendi, sha ayni): 4/4 yakalandi (K4 karsilastirma kapali, K4 disari_px kapali, K2 esigi 19, K2 sonuca girmiyor).
