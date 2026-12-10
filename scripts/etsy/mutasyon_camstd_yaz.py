@@ -10,6 +10,7 @@ SUZ = sys.argv[1] if len(sys.argv) > 1 else ""
 TAS = "scripts/etsy/camstd_taslak.py"
 YML = ".github/workflows/camstd-taslak-yaz.yml"
 DKP = "scripts/etsy/camstd_durum_kapi.py"
+POD = "scripts/etsy/pod_listing_create.py"            # poster kutu kaynagi (A17 AST ile okur)
 PG = "scripts/etsy/camstd_pilot_gorsel.py"
 T_TAS = "scripts/etsy/test_camstd_taslak.py"
 T_WF = "scripts/etsy/test_camstd_yaz_wf.py"
@@ -116,6 +117,15 @@ M = [
     ("KT9 mesaj kutusu isim siniri", TAS, 'required=False, max_allowed_characters=U["mesaj"])]', 'required=False, max_allowed_characters=U["isim"])]', T_TAS),
     ("KT10 talimat mesaj siniri deseni isim sinirini alir", TAS, r're.search(r"message \(up to (\d+) characters\b", tal)',
      r're.search(r"up to (\d+)", tal)', T_TAS),
+    # --- #123 inceleme ORTA-1 / D2 (C9, C10)
+    ("KT11 talimat isim siniri deseni gevsek (C9)", TAS, r're.search(r"\(up to (\d+) letters each\b", tal)', r're.search(r"up to (\d+) letters", tal)', T_TAS),
+    ("KT12 sol kutu question_type yazim hatasi (C10)", TAS, 'dict(question_text=KUTU_ISIM[0], instructions=it, question_type="text_input"',
+     'dict(question_text=KUTU_ISIM[0], instructions=it, question_type="text_inpt"', T_TAS),
+    ("KT13 isim kutusu zorunlu degil (poster kaynagi zorunlu)", TAS,
+     'dict(question_text=KUTU_ISIM[1], instructions=it, question_type="text_input", required=True,',
+     'dict(question_text=KUTU_ISIM[1], instructions=it, question_type="text_input", required=False,', T_TAS),
+    ("KT14 poster kaynaginda isim talimati degisir (A17 kaynaktan okur)", POD, 'NAME_INSTRUCTION = "Up to 11 letters. Printed in capitals."',
+     'NAME_INSTRUCTION = "Up to 11 letters. Printed in CAPITALS."', T_TAS),
     # --- siparis kalibi
     ("KS1 cam mesaj siniri 32", SIP, "SINIR = {'cam': dict(isim=11, mesaj=35),", "SINIR = {'cam': dict(isim=11, mesaj=32),", T_SIP),
     ("KS2 sol/sag isim ters", SIP, "return b_a, b_b, etiket['sol'], etiket['sag'], etiket.get('mesaj', '')",
@@ -124,12 +134,24 @@ M = [
     ("KS4 eski etiket Short message kabul", SIP, "ALAN_MESAJ.lower(): 'mesaj'}.get(k2)", "ALAN_MESAJ.lower(): 'mesaj', 'short message': 'mesaj'}.get(k2)", T_SIP),
     ("KS5 ayni alan iki kez kontrolu kaldir", SIP, "if ad in etiket: raise Kapi", "if False: raise Kapi", T_SIP),
     ("KS6 eksik isim kontrolu kaldir", SIP, "if eksik: raise Kapi", "if False: raise Kapi", T_SIP),
+    ("KS8 mesaj satir sonu kapisi yok (D6)", SIP, "    satir_sonu_kapi(mesaj, 'mesaj')\n", "", T_SIP),
+    ("KS9 isim satir sonu kapisi yok (D6)", SIP, "    satir_sonu_kapi(s, ad)\n", "", T_SIP),
+    ("KS10 satir sonu deseninde yalniz LF (D6)", SIP, r"SATIR_SONU = re.compile('[\r\n\x0b\x0c\x85\u2028\u2029]')", r"SATIR_SONU = re.compile('[\n]')", T_SIP),
+    ("KS11 beklenen_fail Kapi disi istisnayi PASS sayar (D1)", T_SIP, "        SONUC.append((ad, 'HATA', f'Kapi beklenirken {type(e).__name__}: {e}'))",
+     "        SONUC.append((ad, 'PASS', f'Kapi beklenirken {type(e).__name__}: {e}'))", T_SIP),
     ("KS7 etiket buyuk/kucuk harf duyarli", SIP, "k2 = re.sub(r'\\s+', ' ', str(k)).strip().lower()", "k2 = re.sub(r'\\s+', ' ', str(k)).strip()", T_SIP),
 ]
 
 
 def main():
     ok = 0; sec = [m for m in M if not SUZ or any(m[0].startswith(x + ' ') for x in SUZ.split(','))]
+    # taban: secilen her test bozulmamis kodla PASS olmali; yoksa her mutasyon sahte "YAKALANDI" olur (10 Ara: MOTOR_KOK'suz KS kosusu)
+    for test in sorted({m[4] for m in sec}):
+        r = subprocess.run([sys.executable, test], cwd=str(KOK), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+        if r.returncode != 0:
+            print(f"TABAN FAIL {test} rc {r.returncode}: {(r.stdout.strip().splitlines() or [''])[-1][:200]} (T_SIP icin MOTOR_KOK gerekir)")
+            sys.exit(2)
+        print(f"TABAN PASS {test}", flush=True)
     for ad, dosya, a, b, test in sec:
         F = KOK / dosya
         ham = F.read_bytes(); h0 = hashlib.sha256(ham).hexdigest(); s0 = ham.decode("utf-8")

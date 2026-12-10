@@ -8,6 +8,23 @@ import socket
 import urllib.request
 
 
+def poster_kutulari(kaynak=None):
+    """Poster kutulari kaynak koddan: pod_listing_create.py'deki NAME_INSTRUCTION / MESSAGE_INSTRUCTION sabitleri ve
+    personalization_questions fonksiyonu AST ile ayiklanir (modul import edilmez: agir bagimliliklar), ayni burc cifti icin cagrilir.
+    -> [(question_text, instructions, required, max_allowed_characters)]"""
+    import ast
+    kaynak = kaynak if kaynak is not None else (Path(__file__).resolve().parent / "pod_listing_create.py").read_text(encoding="utf-8")
+    agac = ast.parse(kaynak)
+    sec = [n for n in agac.body if (isinstance(n, ast.Assign) and any(getattr(t, "id", "") in ("NAME_INSTRUCTION", "MESSAGE_INSTRUCTION")
+                                                                       for t in n.targets))
+           or (isinstance(n, ast.FunctionDef) and n.name == "personalization_questions")]
+    if len(sec) != 3:
+        raise SystemExit(f"DUR: pod_listing_create.py poster kutu kaynagi bulunamadi ({len(sec)}/3)")
+    ad = {}
+    exec(compile(ast.Module(body=sec, type_ignores=[]), "pod_listing_create.py", "exec"), ad)
+    return [(q["question_text"], q["instruction"], q["required"], q["max_allowed_characters"]) for q in ad["personalization_questions"]("LEO_LEO")]
+
+
 def _ag_yok(*a, **k):
     raise AssertionError("gercek ag acilmaya calisildi")
 
@@ -366,13 +383,27 @@ def main():
         fail("A11 FAIL orta tire", dict(pil, baslik=pil["baslik"].replace(",", " –", 1)), "tire")
         fail("A12 FAIL cam talimatinda eski mesaj siniri 32", dict(pil, talimat=pil["talimat"].replace("35 characters", "32 characters")), "mesaj siniri")
         # --- A17-A24 kisisellestirme kutulari: canli poster ilanlariyla ayni (Serdar 10 Ara; KARAR_CAMSTD_TASLAK_v3 bolum 5)
-        POSTER = [("Left name", "Up to 11 letters. Printed in capitals.", True, 11),
-                  ("Right name", "Up to 11 letters. Printed in capitals.", True, 11),
-                  ("Your message", "Up to 35 characters, including spaces. Printed as you type it. No emoji.", False, 35)]
+        # #123 inceleme ORTA-1: poster kutulari teste elle yazilmaz; poster kaynagindan (pod_listing_create.py personalization_questions,
+        # ayni burc cifti = Left/Right etiketleri) AST ile okunur. required: isimler kaynakla ayni (zorunlu); mesaj BILINCLI FARK:
+        # kaynak zorunlu der, canli poster 4570143815 salt okuma GET'i (10 Ara, yd-envanter-oku) required=false olctu; Serdar karari yok ->
+        # olculen canli deger (istege bagli). Merkez 10 Ara onayi.
+        POSTER = poster_kutulari()
+        POSTER = [(t, i, False if t == "Your message" else r, m) for t, i, r, m in POSTER]
         kutular = {(x["urun"], x["cift"]): [(q["question_text"], q["instructions"], q["required"], q["max_allowed_characters"])
                                             for q in C.sorular(x)] for x in il}
         k("A17 156 ilanin hepsinde (cam + standee, ayni ve farkli burc) 3 kutu poster kutusuyla birebir",
           len(kutular) == 156 and all(v == POSTER for v in kutular.values()), [kv for kv in kutular.items() if kv[1] != POSTER][:2])
+        PK = (Path(__file__).resolve().parent / "pod_listing_create.py").read_text(encoding="utf-8")
+        KAYNAK_TAS = (MOD_DIR / "camstd_taslak.py").read_text(encoding="utf-8")
+        k("A17b poster kaynagi okundu (3 kutu, Left/Right/Your message, talimat ve sinir kaynaktan)",
+          [t for t, *_ in POSTER] == ["Left name", "Right name", "Your message"] and [m for *_, m in POSTER] == [11, 11, 35], str(POSTER))
+        k("A17c bilinen FAIL: kaynakta isim talimati degisirse A17 karsilastirmasi tutmaz",
+          poster_kutulari(PK.replace('NAME_INSTRUCTION = "Up to 11 letters.', 'NAME_INSTRUCTION = "Up to 12 letters.'))[0][1] != POSTER[0][1])
+        try:
+            poster_kutulari(PK.replace("def personalization_questions(", "def personalization_q_eski(")); _a17d = False
+        except SystemExit as e:
+            _a17d = "kaynagi bulunamadi" in str(e)
+        k("A17d bilinen FAIL: kaynakta fonksiyon yoksa DUR (sessiz gecmez)", _a17d)
         k("A18 ALAN_RX yalniz yeni etiketleri kabul eder; eski etiketler tanimsiz",
           all(any(re.fullmatch(rx, e) for rx in C.ALAN_RX) for e, *_ in POSTER)
           and not any(re.fullmatch(rx, e) for rx in C.ALAN_RX for e in ("Name under Cancer", "Name on the left", "Short message")))
@@ -389,6 +420,18 @@ def main():
         fail("A23 FAIL talimat isim siniri 12", dict(pil, talimat=pil["talimat"].replace("up to 11 letters each", "up to 12 letters each")), "isim siniri")
         fail("A24 FAIL talimatta mesaj siniri yok (isim siniri mesaj sanilmaz)",
              dict(pil, talimat=pil["talimat"].replace("an optional message (up to 35 characters, including spaces)", "an optional message")), "mesaj siniri")
+        # #123 inceleme D2 / C9: talimat isim siniri deseni gevsetilmez ("(up to N letters each" bicimi aynen aranir)
+        fail("A25 FAIL talimatta isim siniri 'each' olmadan (bicim bozuk)",
+             dict(pil, talimat=pil["talimat"].replace("(up to 11 letters each,", "(up to 11 letters,")), "isim siniri")
+        fail("A26 FAIL talimatta isim siniri parantezsiz",
+             dict(pil, talimat=pil["talimat"].replace("(up to 11 letters each,", "up to 11 letters each,")), "isim siniri")
+        k("A27 PASS CSV bicimi (up to 11 letters each, ...) kabul", "(up to 11 letters each," in pil["talimat"] and C.metin_kontrol(pil) == [],
+          C.metin_kontrol(pil))
+        # #123 inceleme D2 / C10: question_type Etsy'nin canli degeri "text_input" (poster 4570143815 GET, 10 Ara); yazim hatasi FAIL
+        tipler = {q["question_type"] for x in il for q in C.sorular(x)}
+        k("A28 156 ilanin 3 kutusunda question_type yalniz 'text_input'", tipler == {"text_input"}, str(tipler))
+        k("A29 geri okuma karsilastirmasi question_type'i icerir (yazim hatasi geri okumada da FAIL)",
+          'q.get("question_type")) for q in per]' in KAYNAK_TAS and 'q["question_type"]) for q in Q]' in KAYNAK_TAS)
         fail("A13 FAIL baslik baska cift (satir kaymasi)", dict(pil, baslik=I["CAM-LEO_LEO"]["baslik"]), "baslik cift")
         fail("A14 FAIL poster ARTWORK NOTE'u (frame)", dict(pil, aciklama=pil["aciklama"] + "\n" + EC.ARTWORK_NOTE["en"]), "poster ARTWORK")
         fail("A15 FAIL 'premium'", dict(pil, aciklama=pil["aciklama"] + " premium glass"), "premium")

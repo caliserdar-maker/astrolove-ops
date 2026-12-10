@@ -137,13 +137,21 @@ TR_HARF = set('ıİğĞşŞ')                            # yalniz Turkcede olan 
 ISIM_IZINLI_NOKTALAMA = set(" -'.&’")         # harf/rakam disinda isimde izinli karakterler
 
 def buyuk_harf(t):
-    """Turkce harf iceren isimde i -> İ (inceleme 10 Ara bulgu 9); digerlerinde str.upper (EMILY)."""
+    """Turkce harf iceren isimde i -> İ (inceleme 10 Ara bulgu 9); digerlerinde str.upper (EMILY).
+    ß (#123 inceleme D5): str.upper 'SS' verir (Cinzel'de buyuk ẞ yok); karakter siniri BUYUK HARF sonrasi sayilir: 11 harflik
+    ß'li isim 12 olur ve G3 FAIL verir (sessiz kisaltma yok; siparis elle bakilir)."""
     if TR_HARF & set(t):
         t = t.replace('i', 'İ').replace('ı', 'I')
     return t.upper()
 
+SATIR_SONU = re.compile('[\r\n\x0b\x0c\x85\u2028\u2029]')   # #123 inceleme D6: satir sonu sessizce bosluga cevrilmez (poster gibi FAIL)
+
+def satir_sonu_kapi(s, ad):
+    if SATIR_SONU.search(s): raise Kapi(f'G4 {ad} satir sonu iceriyor (tek satir alan; Etsy kutusu tek satir)')
+
 def isim_temizle(s, ad):
     if not isinstance(s, str): raise Kapi(f'G3 {ad} metin degil')
+    satir_sonu_kapi(s, ad)
     t = gorunmez_sil(re.sub(r'\s+', ' ', unicodedata.normalize('NFC', s))).strip()
     if not t: raise Kapi(f'G3 {ad} bos')
     if not any(c.isalpha() for c in t): raise Kapi(f'G3 {ad} harf icermiyor: {t!r}')       # bulgu 7: "." ya da "-" tek basina
@@ -163,6 +171,7 @@ def kapilar(urun, ilan_cift, alanlar):
         e = eksik_harf(i, FONT_ISIM)
         if e: raise Kapi(f'G4 {ad} yazi tipinde olmayan karakter: {e}')
     if not isinstance(mesaj, str): raise Kapi('G3 mesaj metin degil')
+    satir_sonu_kapi(mesaj, 'mesaj')
     mesaj = gorunmez_sil(re.sub(r'\s+', ' ', unicodedata.normalize('NFC', mesaj))).strip()
     while mesaj and unicodedata.category(mesaj[0]).startswith('M'):   # basta tabansiz birlestirici isaret (U+0301 tek basina) cizilmez
         mesaj = mesaj[1:].strip()
