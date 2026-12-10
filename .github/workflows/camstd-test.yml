@@ -50,7 +50,7 @@ jobs:
           exit "$RC"
   kisa_isim_q4:
     # Merkez 10 Ara (inceleme #115 madde 3): Q4 kapisi degismez; az pikselli / kisa isimlerin temiz Q4 degeri uretim ortaminda
-    # (raqm) olculur. 155 cift 5 parcada. Temiz ciktida herhangi bir kapi FAIL (Q4 > 0.5 dahil) -> is FAIL.
+    # (raqm) olculur. 155 cift 5 parcada. Beklenmeyen kapi FAIL ya da bilinen temiz FAIL (tek harf T, yalniz Q4) ciftinin PASS vermesi -> is FAIL.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:

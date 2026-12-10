@@ -9,7 +9,7 @@ Kapilar (10 Ara, bagimsiz inceleme bulgulari 3-5, 8 sonrasi; hepsi KAYDEDILIP YE
   S3 kenar: isim ve mesaj satirlarinda zeminden farkli piksel yatayda 116..1084 disinda yok (motor KENAR 700 / 6, 1 px pay).
   Q1 renk: oge cekirdegi medyan Lab vs ciftin sembolu dE00 <= 3.0.   Q2 kenar: tahmini kaplama vs keskin font alfasi <= 0.035.
   Q3 doku: harf ici 1 px yuksek geciren std >= 2.0 (oge ve havuz).   Q4 blok: piksel tekrari orani farki <= 0.5.
-  Esikler: scripts/camstd/olcum_q.py (12 temiz siparis yolu ornegi + 10 bozulma), OLCUM_Q.md.
+  Esikler: scripts/camstd/olcum_q.py (12 temiz siparis yolu ornegi + 10 bozulma; cikti OLCUM_Q.json), ilk kesif scripts/camstd/olcum_kayit/.
   Siparis modu: receipt JSON'da zorunlu ve --receipt ile ayni; kapi FAIL'de STD_ dosyasi yazilmaz (FAIL_aday_ adiyla kalir).
   Kontrol modu (S4): motor yolu EMILY/JAMES + pilot mesaji -> Q kapilari PASS, onayli O1_v18 ile bolge rengi dE00 <= 3.0;
      bilinen FAIL: 10 bozulmanin her biri Q kapilarinda, renk kaydirmasi S4a'da yakalanmali.
@@ -240,11 +240,14 @@ def uret(M, Yz, katman, pilot, i1, i2, tag, renk_kay=None):
 
 # ---------------------------------------------------------------- Q: dosyadan kalite olcumu (siparis + kontrol modu)
 # Olcum dosyanin kendisinden (kaydedilip yeniden okunan PNG) yapilir; ogenin olmasi gereken yeri ref_alfa (golgesiz font alfasi) verir.
-# Esikler 10 Ara olcumu: 12 temiz siparis yolu ornegi (36 oge) + 8 bozulma (metrik_kesif.json, OLCUM_Q.md).
+# Esikler 10 Ara olcumu: 12 temiz siparis yolu ornegi (36 oge) + 8 bozulma (olcum_kayit/metrik_kesif.json; olcum_q.py -> OLCUM_Q.json).
 Q_ESIK = dict(Q1_dE=DE_ESIK,      # renk: oge cekirdegi medyan Lab vs sembol; temiz en cok 0.30
               Q2_kenar=0.035,     # kenar hatasi (tahmini kaplama vs keskin alfa); temiz en cok 0.0243, bulanik/olcek/kayma en az 0.0545
               Q3_doku=2.0,        # harf ici ince doku (alfa>0.9, normallestirilmis 1 px yuksek geciren std); temiz en az 2.698, ic bulanik (1.5) en cok 1.470
-              Q4_blok=0.5)        # piksel tekrari (2/3 adimli esit komsu orani farki); temiz en cok 0.207, 2x tekrar en az 0.962
+              Q4_blok=0.32)       # piksel tekrari (q4_blok); #115 10 Ara olcumu (deney_q4.py, yerel): 155 temiz kisa isim ciftinin 151'i
+                                  # PASS, temiz en cok 0.303 (Christopher-I). BILINEN TEMIZ FAIL: tek harf 'T' isimli 4 cift (Q4_TEMIZ_FAIL_BILINEN;
+                                  # 0.344-0.525; guvenli yon, elle bakilir). 1586 bozulmanin eski havuz tanimindan (0.5) yakaladigi her biri yakalanir
+                                  # (fark 0), 35'i ek. 12 siparis yolu ornegi ve 10 bozulma: olcum_q.py -> OLCUM_Q.json.
 
 
 S3_SOL, S3_SAG = int(np.ceil(KENAR_PX - 1)), int(np.floor(W - KENAR_PX + 1))   # 116, 1084
@@ -289,7 +292,9 @@ def kalite_olc(rgb, A, Lsem, de00):
                 Q4_blok_eski=round(float(q4e), 4), ic_px=int(ic.sum())), art
 
 
-Q4_SUTUN_MIN = 2        # Q4: faz ortalamasina giren sutunda (dikeyde satirda) en az bu kadar oge ici komsu cift
+Q4_SUTUN_MIN = 4        # Q4: faz ortalamasina giren sutunda (dikeyde satirda) en az bu kadar oge ici komsu cift (#115 10 Ara: 2, 3, 4, 5, 6, 8
+                        # olculdu; eski tanimin yakaladigi her bozulmayi yakalayan en kucuk deger 4, Merkez karari B)
+Q4_TEMIZ_FAIL_BILINEN = {('T', 'T'), ('Christopher', 'T'), ('T', 'Christopher'), ('T', 'Alexander')}   # temizken Q4 FAIL (tek harf T); kucultulmez
 
 
 def q4_blok(R, a):
@@ -374,6 +379,8 @@ def boz(rgb, AL, tur):
     r = rgb.copy(); Z = _zemin_np().astype(np.float32)[..., :3] / 255
     if tur.startswith('blur'): return cv2.GaussianBlur(r, (0, 0), float(tur[4:]))
     if tur == 'pixel2': return cv2.resize(cv2.resize(r, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), (W, H), interpolation=cv2.INTER_NEAREST)
+    if tur == 'dikey2':                                # yalniz dikey 2x en yakin komsu (satir tekrari; #115 inceleme 2. tur madde 3)
+        return cv2.resize(cv2.resize(r, (W, H // 2), interpolation=cv2.INTER_AREA), (W, H), interpolation=cv2.INTER_NEAREST)
     if tur == 'bilin2': return cv2.resize(cv2.resize(r, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), (W, H), interpolation=cv2.INTER_LINEAR)
     if tur == 'duz':                                   # dokusuz (duz renk) isim/mesaj, ayni kaplama
         for A in AL.values():

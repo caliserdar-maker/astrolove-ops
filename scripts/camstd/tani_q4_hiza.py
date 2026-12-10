@@ -2,7 +2,8 @@
 """Q4 kok neden tanisi (Merkez 10 Ara, #115 "T" yanlis FAIL): ayni isim ogesi alt piksel kaydirilinca (motor olcegi 1/6 px adim)
 Q4 nasil degisiyor; hangi eksen ve adim (f=2/3) baskin; oge icinde esit komsu sayisi. Kapi degismez; yalniz olcer.
 Kullanim: MOTOR_KOK=<motor_gpt> python3 tani_q4_hiza.py --out <klasor> [--isim T,T] [--kayma 0,1,2,3,4,5]"""
-import argparse, json, os, platform, shutil, sys, tempfile
+import argparse, json, os, platform, shutil, sys, tempfile, socket
+socket.socket = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('ag kapali'))   # ag kapali (CLAUDE.md TEST AGI; inceleme #115 2. tur)
 import numpy as np
 sys.stdout.reconfigure(encoding='utf-8')
 HERE = os.path.dirname(os.path.abspath(__file__)); KOK = os.path.abspath(os.path.join(HERE, '..', '..'))

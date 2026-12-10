@@ -101,21 +101,36 @@ for ad_, arg_ in (('kapi FAIL', (dict(kap_, S1=False), s4a_, fail_, s4f_)),
     k(f'FAIL kontrol_sonuc: {ad_}', not K.kontrol_sonuc(*arg_))
 
 # ---- Q esik sinirlari (kalite_kapisi): esikte PASS, esigin otesinde FAIL; havuz ayri
-iyi_q = dict(Q1_dE=3.0, Q2_kenar=0.035, Q3_doku=2.0, Q4_blok=0.5)
+iyi_q = dict(Q1_dE=3.0, Q2_kenar=0.035, Q3_doku=2.0, Q4_blok=0.32)
 k('PASS Q1-Q4 tam esikte', all(K.kalite_kapisi(iyi_q).values()))
-for q_, v_ in (('Q1_dE', 3.01), ('Q2_kenar', 0.0351), ('Q3_doku', 1.99), ('Q4_blok', 0.501)):
+for q_, v_ in (('Q1_dE', 3.01), ('Q2_kenar', 0.0351), ('Q3_doku', 1.99), ('Q4_blok', 0.3201)):
     k(f'FAIL {q_}={v_} esik otesi', not K.kalite_kapisi(dict(iyi_q, **{q_: v_}))[q_.split('_')[0]])
 k('PASS Q3 kucuk ogede olculmez (None), havuzda olculur', K.kalite_kapisi(dict(iyi_q, Q3_doku=None))['Q3'])
-k('PASS esikler olcumle ayni (OLCUM_Q)', K.Q_ESIK == dict(Q1_dE=3.0, Q2_kenar=0.035, Q3_doku=2.0, Q4_blok=0.5))
+k('PASS esikler olcumle ayni (OLCUM_Q)', K.Q_ESIK == dict(Q1_dE=3.0, Q2_kenar=0.035, Q3_doku=2.0, Q4_blok=0.32) and K.Q4_SUTUN_MIN == 4)
 
-# ---- Q4 tanimi (#115 'T' kok nedeni): dar dikey sap tek sutun fazina yigilir; sutun basi oran bunu sulandirir, gercek tekrar dusmez
+# ---- Q4 tanimi (#115, Merkez karari B 10 Ara): sutun basi oran (en az Q4_SUTUN_MIN cift), esik 0.32
+# Altin degerler: gercek motor ciktisindan 5 kirpim (sentetik isimler; olcum_kayit/q4_altin.npz, deney_q4.py yerel). Tanimdaki her
+# degisiklik (sutun maskesi, ortalama yerine medyan, alfa esigi, sutun alti) en az bir degeri oynatir.
 _rq = np.random.default_rng(3)
-for _sh in range(3):                                   # sap 3 farkli sutun fazinda: sonuc fazdan bagimsiz
-    _R = _rq.integers(0, 255, (80, 48, 3)).astype(np.int16)
-    _a = np.zeros((80, 48)); _a[4:7, 4:44] = 1; _a[7:76, 18 + _sh:20 + _sh] = 1
-    _R[7:76, 18 + _sh:20 + _sh] = _R[7:76, 18 + _sh:19 + _sh]   # 2 px sap, satir icinde esit (izgaraya oturmus duz cizgi)
-    _q, _qe = K.q4_blok(_R, _a)
-    k(f'PASS Q4 dar sap (T) faz {_sh}: yeni < esik, eski havuz > esik (kok neden)', _q < 0.5 < _qe, (_q, _qe))
+_Z = np.load(os.path.join(HERE, 'olcum_kayit', 'q4_altin.npz'))
+ALTIN = {'T_T__isim1': 0.5248, 'T_T__isim2': 0.3947, 'I_I__isim1': 0.1833, 'Ill_Li__isim1': 0.1925, 'I_Alexander__isim2__p2_tum': 0.9387}
+for _k, _v in ALTIN.items():
+    _q, _ = K.q4_blok(_Z[_k + '__R'].astype(np.int16), _Z[_k + '__a'])
+    k(f'ALTIN Q4 {_k} = {_v}', abs(_q - _v) < 1e-4, round(float(_q), 4))
+k('BILINEN FAIL Q4 temiz tek harf T (T,T her iki oge) > esik; temiz I, Ill < esik; 2x tekrar > esik',
+  ALTIN['T_T__isim1'] > K.Q_ESIK['Q4_blok'] and ALTIN['T_T__isim2'] > K.Q_ESIK['Q4_blok'] and ALTIN['I_I__isim1'] < K.Q_ESIK['Q4_blok']
+  and ALTIN['Ill_Li__isim1'] < K.Q_ESIK['Q4_blok'] and ALTIN['I_Alexander__isim2__p2_tum'] > K.Q_ESIK['Q4_blok'])
+k('BILINEN temiz FAIL listesi tam 4 tek harf T cifti (kucultulmez)', K.Q4_TEMIZ_FAIL_BILINEN == {('T', 'T'), ('Christopher', 'T'), ('T', 'Christopher'), ('T', 'Alexander')})
+import olcum_kisa_isim as OKI                         # CI kisa_isim_q4 isinin karar fonksiyonu: bilinen temiz FAIL sessizce kaybolamaz
+_bil = K.Q4_TEMIZ_FAIL_BILINEN
+_sat = [dict(isim=['T', 'T'], dusen=['Q4_isim1', 'Q4_isim2']), dict(isim=['I', 'I'], dusen=[]), dict(isim=['T', 'Alexander'], dusen=['Q4_isim1'])]
+k('PASS kisa isim karari: bilinen T ciftleri yalniz Q4 duser, digerleri gecer', OKI.bilinen_kontrol(_sat, _bil)[1:] == ([], []), OKI.bilinen_kontrol(_sat, _bil))
+for _ad, _s2 in (('bilinen cift PASS (kapi gevsedi)', [dict(isim=['T', 'T'], dusen=[])]),
+                 ('bilinen cift Q1 de duser', [dict(isim=['T', 'T'], dusen=['Q1_isim1', 'Q4_isim1'])]),
+                 ('bilinmeyen cift Q4 duser', [dict(isim=['I', 'I'], dusen=['Q4_isim1'])]),
+                 ('bilinen cift kapi oncesi red', [dict(isim=['T', 'T'], kapi_oncesi='G2')])):
+    _r = OKI.bilinen_kontrol(_s2, _bil)
+    k(f'FAIL kisa isim karari: {_ad}', bool(_r[1] or _r[2]), _r)
 for _f in (2, 3):                                      # gercek piksel tekrari: yeni tanim da dusurmeli
     _s = _rq.integers(0, 255, (96 // _f, 96 // _f, 3)).astype(np.int16)
     _q, _qe = K.q4_blok(np.repeat(np.repeat(_s, _f, 0), _f, 1), np.ones((96, 96)))
@@ -130,16 +145,37 @@ _q, _ = K.q4_blok(np.repeat(np.repeat(_s, 2, 0), 2, 1), _ab)
 k('FAIL Q4 2x tekrar, oge bosluklu', _q >= 0.9, _q)
 _q, _qe = K.q4_blok(_rq.integers(0, 255, (96, 96, 3)).astype(np.int16), np.ones((96, 96)))
 k('PASS Q4 tekrarsiz gurultu ~0', _q < 0.05 and _qe < 0.05, (_q, _qe))
-_A = np.zeros((K.H, K.W), np.float32); _A[100:106, 100:140] = 1; _A[106:406, 118:120] = 1      # siparis yolundaki olcum (kalite_olc) da yeni tanimi kullanir
-_rgb = _rq.random((K.H, K.W, 3)).astype(np.float32); _rgb[106:406, 119] = _rgb[106:406, 118]
-_o, _ = K.kalite_olc(_rgb, _A, np.zeros(3), de00)
-k('PASS Q4 kalite_olc dar sap (T): Q4_blok yeni tanim < esik, Q4_blok_eski > esik', _o['Q4_blok'] < 0.5 < _o['Q4_blok_eski'], _o)
+def _tuval(ad):                                        # siparis yolu olcumu (kalite_olc) ayni tanimi kullanir: kirpim tuvale yerlesir
+    R_, a_ = _Z[ad + '__R'], _Z[ad + '__a']; rgb_ = _rq.random((K.H, K.W, 3)).astype(np.float32); A_ = np.zeros((K.H, K.W), np.float32)
+    rgb_[200:200 + R_.shape[0], 300:300 + R_.shape[1]] = R_ / 255; A_[200:200 + a_.shape[0], 300:300 + a_.shape[1]] = a_
+    return K.kalite_olc(rgb_, A_, np.zeros(3), de00)[0]
+_o = _tuval('I_I__isim1')
+k('PASS Q4 kalite_olc temiz I: Q4_blok altin deger, esik alti', abs(_o['Q4_blok'] - ALTIN['I_I__isim1']) < 1e-4 and K.kalite_kapisi(dict(iyi_q, Q4_blok=_o['Q4_blok']))['Q4'], _o)
+_o = _tuval('T_T__isim1')
+k('BILINEN FAIL Q4 kalite_olc temiz T: Q4_blok altin deger, esik ustu', abs(_o['Q4_blok'] - ALTIN['T_T__isim1']) < 1e-4 and not K.kalite_kapisi(dict(iyi_q, Q4_blok=_o['Q4_blok']))['Q4'], _o)
+_A = np.zeros((K.H, K.W), np.float32); _A[100:106, 100:140] = 1; _A[106:406, 118:120] = 1
 _s = _rq.random((K.H // 2, K.W // 2, 3)).astype(np.float32)
 _o, _ = K.kalite_olc(np.repeat(np.repeat(_s, 2, 0), 2, 1), _A, np.zeros(3), de00)
 k('FAIL Q4 kalite_olc 2x tekrar: Q4_blok >= 0.9', _o['Q4_blok'] >= 0.9, _o)
 b_ = os.path.join(T, 'duz.png'); K.bozuk_kaydet(YOL_IYI, b_, AL, 'duz'); kb_, qb_ = K.dosya_kalitesi(b_, M, KAT, I1, I2, TAG, de00, AL=AL)
 k('FAIL duz renk: oge Q3 ve havuz Q3 ayri ayri dusmeli', not kb_['Q3_isim1'] and not kb_['Q3_isim2'] and not kb_['Q3_mesaj'] and not kb_['Q3_havuz'],
   json.dumps({x: qb_[x].get('Q3_doku') for x in qb_}))
+
+# ---- Q4 uctan uca (#115 inceleme 2. tur M8 + madde 3): kisa isimler uret -> PNG -> dosya_kalitesi
+def _kisa(i1, i2):
+    r_ = S.kapilar('standee', 'CANCER_LIBRA', {'Name under Cancer': i1, 'Name under Libra': i2, 'Short message': TAG})
+    im_, _ = K.uret(M, Yz, KAT, V, r_['isim1'], r_['isim2'], r_['mesaj']); y_ = os.path.join(T, f'kisa_{i1}_{i2}.png'); im_.save(y_, dpi=(K.DPI, K.DPI))
+    al_ = K.oge_alfalari(M, r_['isim1'], r_['isim2'], r_['mesaj'])
+    return y_, al_, K.dosya_kalitesi(y_, M, KAT, r_['isim1'], r_['isim2'], r_['mesaj'], de00, AL=al_), r_
+yII, alII, (kII, qII), rII = _kisa('I', 'I')
+k('PASS uctan uca I,I: tum kapilar (Q4 dahil) temiz dosyada gecer', all(kII.values()), json.dumps({o: v.get('Q4_blok') for o, v in qII.items() if isinstance(v, dict)}))
+b_ = os.path.join(T, 'II_dikey2.png'); K.bozuk_kaydet(yII, b_, alII, 'dikey2')
+kb_, qb_ = K.dosya_kalitesi(b_, M, KAT, rII['isim1'], rII['isim2'], rII['mesaj'], de00, AL=alII)
+k('FAIL uctan uca I,I yalniz dikey 2x tekrar (dosyanin tamami): Q4 dusurur', not all(v for x, v in kb_.items() if x.startswith('Q4_')),
+  json.dumps({o: v.get('Q4_blok') for o, v in qb_.items() if isinstance(v, dict)}))
+yTT, _, (kTT, qTT), _ = _kisa('T', 'T')
+k('BILINEN FAIL uctan uca T,T (tek harf T): yalniz Q4 duser, Q1-Q3 / S gecer', not all(kTT.values()) and all(v for x, v in kTT.items() if not x.startswith('Q4_')),
+  json.dumps({x: v for x, v in kTT.items() if not v}))
 
 # ---- bulgu 5: receipt eslesmesi
 rc, r, out, ls = siparis({x: v for x, v in G.items() if x != 'receipt'}, '9000000123')
