@@ -44,7 +44,7 @@ def main():
                 og = [(ad, al, x0 + (_d if _e == 'x' else 0), y0 + (_d if _e == 'y' else 0)) if ad.startswith('isim') else (ad, al, x0, y0)
                       for ad, al, x0, y0 in o[2]]
                 return (o[0], o[1], og) + tuple(o[3:])
-            K.yerlesim = kay; K.ref_alfa.cache_clear()
+            K.yerlesim = kay
             try:
                 im, _ = K.uret(M, Yz, KAT, V, r['isim1'], r['isim2'], r['mesaj'])
                 y = os.path.join(T, '_o.png'); im.save(y, dpi=(K.DPI, K.DPI))
@@ -53,7 +53,7 @@ def main():
                 rgb = np.asarray(Image.open(y).convert('RGB')).astype(np.float32) / 255
                 ay = {o: q4_ayrinti(rgb, AL[o], K.H, K.W) for o in ('isim1', 'isim2')}
             finally:
-                K.yerlesim = gercek; K.ref_alfa.cache_clear()
+                K.yerlesim = gercek
             s = dict(eksen=eksen, kayma_motor=d, kayma_px=round(d / 6, 3), Q4={o: q[o]['Q4_blok'] for o in ('isim1', 'isim2', 'mesaj')},
                      Q4_PASS=all(v for kk, v in kap.items() if kk.startswith('Q4')), ayrinti=ay)
             sat.append(s); print('SATIR', json.dumps(dict(eksen=eksen, kayma_px=s['kayma_px'], Q4=s['Q4'])), flush=True)
