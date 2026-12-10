@@ -63,6 +63,17 @@ def main():
     k("PASS: poster aciklamasi 300 dpi (EN)", k_("- High resolution: 300 dpi at the full size", f"/shops/1/listings/{POSTER}") == [])
     k("PASS: poster RU ceviri 300 dpi", k_("Высокое разрешение: 300 dpi", f"/listings/{POSTER}/translations/ru") == [])
     k("FAIL: kupa aciklamasi 300 dpi uyarir", any(x[1].startswith("300 dpi") for x in k_("300 dpi", f"/shops/1/listings/{KUPA}")))
+    # Serdar 10 Ara (KARARLAR_20261210_52): dijital 78 ilan aciklamasinda 300 dpi izinli; kapsam yalniz 300 dpi + description
+    DIJ = "4633961699"                                                   # data/pod/dijital78_ids.csv (CANCER_LEO)
+    k("ilan grubu: dijital78", E.ilan_grubu(DIJ) == "dijital78")
+    k("PASS: dijital aciklamasi 300 dpi (EN)", k_("one print ready 300 dpi JPG", f"/shops/1/listings/{DIJ}") == [])
+    k("PASS: dijital ceviri (DE) aciklamasi 300 dpi", k_("eine druckfertige JPG-Datei mit 300 dpi", f"/listings/{DIJ}/translations/de") == [])
+    k("FAIL: dijital baslik 300 dpi uyarir (yalniz aciklama)", any(x[1].startswith("300 dpi") for x in k_("300 dpi print", f"/shops/1/listings/{DIJ}", "title")))
+    k("FAIL: dijital gorsel alt metni 300 dpi uyarir",
+      any(x[1].startswith("300 dpi") for x in E.metin_yasak_kapisi("POST", f"/shops/1/listings/{DIJ}/images", data={"alt_text": "300 dpi"})))
+    k("FAIL: dijital aciklamasi free preview uyarir (izin yalniz 300 dpi)", any(x[1].startswith("free preview") for x in k_("Free preview before printing", f"/shops/1/listings/{DIJ}")))
+    k("FAIL: dijital aciklamasi premium KESIN kalir", any(x[0] == "KESIN" for x in k_("premium paper", f"/shops/1/listings/{DIJ}")))
+    k("FAIL: YD aciklamasi 300 dpi uyarir (izin yalniz poster78 + dijital78)", any(x[1].startswith("300 dpi") for x in k_("300 dpi", f"/shops/1/listings/{YD}")))
     k("FAIL: poster gorsel alt metni 300 dpi uyarir (kart yasagi surer)",
       any(x[1].startswith("300 dpi") for x in E.metin_yasak_kapisi("POST", f"/shops/1/listings/{POSTER}/images", data={"alt_text": "300 dpi"})))
     k("FAIL: poster baslik 300 dpi uyarir", any(x[1].startswith("300 dpi") for x in k_("300 dpi print", f"/shops/1/listings/{POSTER}", "title")))
