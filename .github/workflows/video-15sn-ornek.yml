@@ -12,7 +12,9 @@ name: video-15sn-ornek
 #   YAYIN/<slug>-15sn.mp4 (sessiz goruntu + ses katmani, kopya mux), SESSIZ/<slug>-15sn-sessiz.mp4, SES/<slug>-ses.m4a
 #   (gecici muzik: ses yeniden kodlamasiz degistirilebilsin), ONIZLEME/<slug>-15sn-onizleme.mp4, OLCUM/<slug>.json,
 #   FAIL/<slug>/ (kapisi FAIL olan ciftin dosyalari), TEMAS_78.jpg, OLCUM_78.csv. Metricool / platform yazimi YOK.
-# mod=ses (Merkez 10 Ara): yeni muzik; goruntu yeniden kodlanmaz (SESSIZ + yeni ses -c copy), ayni QC ve ses kapisi. Bkz. ses isi.
+# mod=ses KALDIRILDI (Merkez 11 Ara): v5 goruntusunu (450 kare) kopyaliyor, muzigi 15.0 sn'de kesip sonduruyor ve sinirlayicisi yoktu
+#   (kosu 48619382850: tepe -0.6 dBTP). Yerine mod=e3 (bkz. e3 isi): v5e3 zaman cizgisi + eslesen sembol gecisi, E3 muzigi kendi girisi
+#   ve dogal kapanisiyla (kesme/sondurme yok), gercek tepe sinirlayici. 78 toplu uretim YOK: e3 en cok 3 cift (once tek video Serdar'a).
 
 permissions:
   contents: read
@@ -45,28 +47,25 @@ on:
         description: 'onizleme kopyasi CRF degerleri (bos = onizleme yok)'
         default: '23 24 25 26'
       mod:
-        description: 'tek (LEO_LIBRA ornegi) | toplu (78 cift, Drive) | ses (yalniz ses degisir, goruntu kopya)'
+        description: 'tek (LEO_LIBRA ornegi) | toplu (78 cift, v5, Drive) | e3 (v5e3 + eslesen gecis + E3 muzigi; en cok 3 cift)'
         type: choice
-        options: [tek, toplu, ses]
+        options: [tek, toplu, e3]
         default: 'tek'
       ciftler:
         description: 'toplu: HEPSI ya da virgulle cift anahtarlari (or. LEO_LIBRA)'
         default: 'HEPSI'
       klasor:
-        description: 'toplu ve ses: OFIS altindaki CIKTI klasoru, zorunlu (ses modunda yeni bir ad: kaynak_klasor ya da bir toplu klasoru olamaz)'
+        description: 'toplu ve e3: OFIS altindaki CIKTI klasoru, zorunlu'
         default: ''
       var_olan:
         description: 'toplu: klasor doluysa dur | devam (yalniz secili ciftlerin dosyalari yazilir)'
         default: 'dur'
-      kaynak_klasor:
-        description: 'ses: SESSIZ/ ve ONIZLEME/ okunan OFIS klasoru'
-        default: 'VIDEO15_78_20261210_TASLAK2'
       muzik:
-        description: 'ses: Drive kokune gore muzik dosyasi yolu (or. OFIS/MUZIK/aday.m4a)'
-        default: ''
-      muzik_bas:
-        description: 'ses: muzigin kullanilacak baslangic saniyesi (15 sn alinir)'
-        default: '0'
+        description: 'e3: Drive kokune gore muzik dosyasi yolu (onayli E3)'
+        default: 'OFIS/MUZIK_ADAY_20261210_v2/E3_onayli_muzik_tam.mp3'
+      muzik_sha256:
+        description: 'e3: muzik dosyasinin beklenen sha256 degeri (onayli E3)'
+        default: 'f134ce00e3002b63c6c6dda0638b677e3827ee0de7304f049cdc368ace01c38f'
 
 jobs:
   kes:
@@ -484,56 +483,66 @@ jobs:
           path: ozet/
           retention-days: 7
 
-  ses:
-    # mod=ses (Merkez 10 Ara karari 1): yeni muzik geldiginde GORUNTU YENIDEN KODLANMAZ. kaynak_klasor'deki SESSIZ/<slug>-15sn-sessiz.mp4
-    # ve ONIZLEME/<slug>-15sn-onizleme.mp4 goruntu akisi yeni sesle -c copy birlestirilir.
-    # Kaynak kaniti: kaynak_klasor/OLCUM/<slug>.json (toplu kosunun olcumu) sonuc=PASS ve yazi_kapak_kapisi=PASS olmali; indirilen sessiz ve
-    # onizleme dosyalarinin sha256'si json'daki sessiz_sha256 / onizleme_sha256 ile ayni olmali (onayli goruntu). Biri yoksa FAIL.
-    # Birlestirmeden sonra goruntu akisinin sha256 akis ozeti (ffmpeg streamhash) kaynakla ayni olmali (yeniden kodlanmadi).
-    # Ses: toplu ile ayni egri (15 sn, 1.2 sn hsin giris, 12.5-15.0 sn hsin sonme); dogrusal kazancla -16 LUFS'e getirilir.
-    # Kapilar toplu ile ayni ve gevsemez: QC (450 kare, 1080x1920, 30/1, aac, ses 15.0 +-0.05), ses kapisi (video15_ses_egrisi.py),
-    # yayin < 10 MB, onizleme < 6.5 MB; ek olarak cift basina LUFS -16 +-1.0 (sosyal/video_v9/muzik_ekle.py:41 ile ayni hedef ve tolerans)
-    # ve gercek tepe: ebur128'in yazdigi tek ondalikli deger <= -1.1 dBTP (fiili <= -1.05; ses katmaninda da). OLCUM json'una muzik yolu, muzik_bas, muzik ve SES dosyasi sha256 yazilir.
-    # Cikti klasoru bir toplu klasoru olamaz (SESSIZ/ varsa FAIL); var_olan=devam'da SES/muzik-15sn.m4a baska muzikse FAIL.
-    # Ozet OZET_SES_<kosu no>_<deneme no>.txt (onceki ozetin uzerine yazilmaz).
-    # Cikti OFIS/<klasor>/ YAYIN, ONIZLEME, SES, OLCUM, FAIL. Test: scripts/sosyal/test_video15_ses_modu.py (sahte araclar, ag kapali).
-    if: inputs.mod == 'ses'
+  e3:
+    # mod=e3 (Merkez 11 Ara kararlari a, b, c): v5e3 zaman cizgisi (onayli LEO_LIBRA_v5e3_k15s2 ayari) + eslesen sembol gecisi (--esles 1,
+    # 8 kare durgun devir + 30 kare buyume) + onayli E3 muzigi. Goruntu: scripts/sosyal/video15_e3.py (yerel video_e3.py e1f0323fbb15b599 ile ayni).
+    # Ses: scripts/sosyal/video15_e3_ses.py: E3 0.5-16.7 sn (kendi girisi + dogal kapanisi; kesme/sondurme yok), -16 LUFS, gercek tepe
+    # sinirlayici (-1.6 dBFS), kapi <= -1.1 dBTP. Video 486 kare = 16.2 sn (muzigin dogal kapanisina gore).
+    # Kapilar: QC (486 kare, 1080x1920, 30/1, aac, ses 16.2 +-0.05), ses egrisi (16.2 hedefli, esikler ayni), LUFS -16 +-0.5 ve tepe <= -1.1
+    # (son mp4'te), ilk/son kare kapak (uretim olcumu, max fark <= 2), eslesen gecis kapisi (video15_esles_kapi.py: merkez <= 2 px, olcek <= %1),
+    # yayin < 10 MB, onizleme < 6.5 MB. Muzik sha256 onayli E3 ile ayni olmali. 78 toplu uretim YOK: en cok 3 cift, HEPSI reddedilir.
+    # Cikti: OFIS/<klasor>/ (bos ya da yeni olmali) YAYIN, ONIZLEME, SESSIZ, SES, OLCUM, FAIL + artifact video15-e3 (7 gun).
+    if: inputs.mod == 'e3'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       KLASOR: ${{ inputs.klasor }}
-      KAYNAK_KLASOR: ${{ inputs.kaynak_klasor }}
-      VAR_OLAN: ${{ inputs.var_olan }}
       MUZIK: ${{ inputs.muzik }}
-      MUZIK_BAS: ${{ inputs.muzik_bas }}
+      MUZIK_SHA: ${{ inputs.muzik_sha256 }}
       CIFTLER: ${{ inputs.ciftler }}
+      PVID: gdrive:ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020
+      KAPAKD: gdrive:ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK
+      ZAMAN: --kes 15 --kaydir 2 --bgir_kaydir 2 --s335 2 --son_kaydir 16 --esles 1 --toplam 486
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
+            scripts/sosyal/video15_e3.py
+            scripts/sosyal/video15_esles_kayit.py
+            scripts/sosyal/video15_esles_kapi.py
+            scripts/sosyal/video15_e3_ses.py
             scripts/sosyal/video15_ses_egrisi.py
+            scripts/sosyal/test_video15_e3.py
+            scripts/sosyal/test_video15_e3_kabuk.py
+            .github/workflows/video-15sn-ornek.yml
             data/pod/pod78_ids.csv
           sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Girdi denetimi
         run: |
           set -euo pipefail
-          case "$CIFTLER" in *[!A-Z_,]*|'') echo "::error::ciftler gecersiz"; exit 1 ;; esac
+          case "$CIFTLER" in *[!A-Z_,]*|''|HEPSI) echo "::error::ciftler gecersiz (HEPSI yok; en cok 3 cift)"; exit 1 ;; esac
+          [ "$(echo "$CIFTLER" | tr ',' '\n' | grep -c .)" -le 3 ] || { echo "::error::e3 en cok 3 cift (78 toplu uretim Serdar onayindan sonra)"; exit 1; }
           case "$KLASOR" in *[!A-Za-z0-9_]*|'') echo "::error::klasor gecersiz"; exit 1 ;; esac
-          case "$KAYNAK_KLASOR" in *[!A-Za-z0-9_]*|'') echo "::error::kaynak_klasor gecersiz"; exit 1 ;; esac
-          [ "$KLASOR" != "$KAYNAK_KLASOR" ] || { echo "::error::klasor kaynak_klasor ile ayni olamaz"; exit 1; }
-          case "$VAR_OLAN" in dur|devam) ;; *) echo "::error::var_olan dur|devam"; exit 1 ;; esac
           case "$MUZIK" in *..*|*[!A-Za-z0-9_./-]*|'') echo "::error::muzik yolu gecersiz"; exit 1 ;; esac
-          case "$MUZIK" in *.m4a|*.mp3|*.wav|*.aac|*.flac) ;; *) echo "::error::muzik uzantisi m4a/mp3/wav/aac/flac olmali"; exit 1 ;; esac
-          python3 -c "import sys; b = float(sys.argv[1]); sys.exit(0 if 0 <= b <= 600 else 1)" "$MUZIK_BAS" || { echo "::error::muzik_bas 0-600 sn"; exit 1; }
+          case "$MUZIK_SHA" in *[!0-9a-f]*|'') echo "::error::muzik_sha256 gecersiz"; exit 1 ;; esac
+          [ ${#MUZIK_SHA} = 64 ] || { echo "::error::muzik_sha256 64 karakter olmali"; exit 1; }
       - name: Kurulum
         run: |
           set -euo pipefail
           sudo apt-get -qq update >/dev/null
           sudo apt-get install -y -qq ffmpeg >/dev/null
-          pip install -q numpy==2.1.3
+          pip install -q numpy==2.1.3 opencv-python-headless==4.10.0.84 scipy==1.14.1 pyyaml==6.0.2
           for d in 1 2 3; do curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1; command -v rclone >/dev/null && break; sleep $((d * 10)); done
           command -v rclone >/dev/null
           ffmpeg -version | head -1
+      - name: Test (ag kapali, sentetik muzik; betik + kabuk)
+        run: |
+          set -euo pipefail
+          python3 -I scripts/sosyal/test_video15_e3.py
+          python3 -I scripts/sosyal/test_video15_e3_kabuk.py
       - name: rclone.conf
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
@@ -544,128 +553,86 @@ jobs:
           printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
           if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
             grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
-      - name: Klasor + ses katmani
+      - name: Klasor + muzik + ses katmani
         run: |
           set -euo pipefail
-          mkdir -p _s
-          # olc DOSYA -> "I TP": ebur128 entegre ses yuksekligi (LUFS) ve gercek tepe (dBTP); olculemeyen alan bos
-          olc() { ffmpeg -nostats -v info -i "$1" -vn -af ebur128=peak=true -f null - 2>&1 | python3 -c "
-          import re, sys
-          t = sys.stdin.read()
-          i = re.findall(r'^\s+I:\s+(-?[0-9.]+) LUFS', t, re.M)
-          p = re.findall(r'^\s+Peak:\s+(-?[0-9.]+|-inf) dBFS', t, re.M)
-          print(i[-1] if i else '-', p[-1] if p else '-')"; }
+          mkdir -p _s _a
           N=$(rclone lsf gdrive: --dirs-only | grep -cx 'OFIS/' || true)
           [ "$N" = 1 ] || { echo "::error::Drive kokunde $N adet OFIS"; exit 1; }
-          KK=$(rclone lsf gdrive:OFIS --dirs-only | grep -cx "$KAYNAK_KLASOR/" || true)
-          [ "$KK" = 1 ] || { echo "::error::OFIS altinda $KK adet $KAYNAK_KLASOR"; exit 1; }
           K=$(rclone lsf gdrive:OFIS --dirs-only | grep -cx "$KLASOR/" || true)
           [ "$K" -le 1 ] || { echo "::error::OFIS altinda $K adet $KLASOR"; exit 1; }
-          E=0; TS=0; ES=0
-          if [ "$K" = 1 ]; then
-            E=$(rclone lsf "gdrive:OFIS/$KLASOR" -R --files-only | wc -l)
-            TS=$(rclone lsf "gdrive:OFIS/$KLASOR" --dirs-only | grep -cx 'SESSIZ/' || true)
-            ES=$(rclone lsf "gdrive:OFIS/$KLASOR" -R --files-only | grep -cx 'SES/muzik-15sn.m4a' || true)
-          fi
-          # cikti klasoru bir toplu klasoru olamaz (SESSIZ/ yalniz toplu kosuda olusur)
-          [ "$TS" = 0 ] || { echo "::error::OFIS/$KLASOR bir toplu klasoru (SESSIZ/ var); ses modu icin yeni cikti klasoru verin"; exit 1; }
-          if [ "$E" != 0 ] && [ "$VAR_OLAN" != devam ]; then echo "::error::OFIS/$KLASOR dolu ($E dosya); var_olan=devam verilmedi"; exit 1; fi
+          E=0; [ "$K" = 0 ] || E=$(rclone lsf "gdrive:OFIS/$KLASOR" -R --files-only | wc -l)
+          [ "$E" = 0 ] || { echo "::error::OFIS/$KLASOR dolu ($E dosya); yeni cikti klasoru verin"; exit 1; }
           EXT="${MUZIK##*.}"
-          rclone copyto "gdrive:$MUZIK" "_s/muzik.$EXT" -q || { echo "::error::muzik Drive'dan indirilemedi: $MUZIK"; exit 1; }
-          MS=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "_s/muzik.$EXT")
-          SON=$(python3 -c "import sys; print(float(sys.argv[1]) + 15.0)" "$MUZIK_BAS")
-          python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) >= float(sys.argv[2]) else 1)" "$MS" "$SON" || \
-            { echo "::error::muzik $MS sn; muzik_bas + 15 = $SON sn gerekir"; exit 1; }
-          # toplu ile ayni ses egrisi: 1.2 sn yumusak giris, 12.5-15.0 sn yumusak sonme (hsin); kayipsiz ara dosya
-          ffmpeg -v error -y -i "_s/muzik.$EXT" -vn -af "atrim=start=$MUZIK_BAS:end=$SON,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2:curve=hsin,afade=t=out:st=12.5:d=2.5:curve=hsin" \
-            -ac 2 -ar 48000 -c:a pcm_f32le _s/kesit.wav
-          read -r I0 _ <<< "$(olc _s/kesit.wav)"
-          [ "$I0" != - ] || { echo "::error::kesit LUFS olculemedi"; exit 1; }
-          KAZANC=$(python3 -c "import sys; print(round(-16.0 - float(sys.argv[1]), 2))" "$I0")
-          ffmpeg -v error -y -i _s/kesit.wav -af "volume=${KAZANC}dB" -ac 2 -ar 48000 -c:a aac -b:a 192k _s/ses.m4a
-          read -r I1 TP1 <<< "$(olc _s/ses.m4a)"
-          # ses katmani LUFS kapisi: cift basina kapiyla ayni hedef ve tolerans (-16 +-1.0); sessiz ya da olculemeyen ses Drive'a yuklenmez
-          python3 -c "import sys; sys.exit(0 if sys.argv[1] != '-' and abs(float(sys.argv[1]) + 16) <= 1.0 else 1)" "$I1" || \
-            { echo "::error::ses katmani $I1 LUFS (-16 +-1.0 olmali)"; exit 1; }
-          # gercek tepe kapisi (Merkez 10 Ara, sikilastirma): ebur128 tek ondalik yazar; yazilan deger <= -1.1 dBTP (fiili <= -1.05)
-          python3 -c "import sys; sys.exit(0 if sys.argv[1] != '-' and float(sys.argv[1]) <= -1.1 else 1)" "$TP1" || \
-            { echo "::error::ses katmani gercek tepe $TP1 dBTP (en cok -1.1)"; exit 1; }
-          MSHA=$(sha256sum "_s/muzik.$EXT" | cut -d' ' -f1); SSHA=$(sha256sum _s/ses.m4a | cut -d' ' -f1)
-          # var_olan=devam: klasordeki SES/muzik-15sn.m4a baska bir muzikse dur (karisik muzikli klasor olmasin)
-          if [ "$ES" != 0 ]; then
-            rclone copyto "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" _s/eski_ses.m4a -q
-            [ "$(sha256sum _s/eski_ses.m4a | cut -d' ' -f1)" = "$SSHA" ] || \
-              { echo "::error::OFIS/$KLASOR/SES/muzik-15sn.m4a baska bir muzik; yeni cikti klasoru verin"; exit 1; }
-          fi
-          echo "muzik=$MUZIK muzik_bas=$MUZIK_BAS kesit_lufs=$I0 kazanc_dB=$KAZANC ses_lufs=$I1 ses_tepe_dBTP=$TP1" | tee _s/ses_bilgi.txt
-          echo "muzik_sha256=$MSHA ses_sha256=$SSHA" | tee -a _s/ses_bilgi.txt
-          python3 - "$MUZIK" "$MUZIK_BAS" "$MSHA" "$SSHA" "$I1" "$TP1" > _s/ses_bilgi.json <<'PY'
-          import json, sys
-          m, b, ms, ss, i1, tp = sys.argv[1:]
-          print(json.dumps({'muzik': m, 'muzik_bas': float(b), 'muzik_sha256': ms, 'ses_dosyasi': 'SES/muzik-15sn.m4a', 'ses_sha256': ss,
-                            'ses_lufs': float(i1), 'ses_tepe_dBTP': float(tp)}))
-          PY
-          for d in YAYIN ONIZLEME SES OLCUM FAIL; do rclone mkdir "gdrive:OFIS/$KLASOR/$d"; done
-          rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" -q
-      - name: Birlestirme + QC (cift cift, goruntu yeniden kodlanmaz)
+          rclone copyto "gdrive:$MUZIK" "_s/muzik.$EXT" -q || { echo "::error::muzik indirilemedi: $MUZIK"; exit 1; }
+          MS=$(sha256sum "_s/muzik.$EXT" | cut -d' ' -f1)
+          [ "$MS" = "$MUZIK_SHA" ] || { echo "::error::muzik sha256 $MS onayli degerle ayni degil"; exit 1; }
+          python3 "$GITHUB_WORKSPACE/scripts/sosyal/video15_e3_ses.py" --muzik "$PWD/_s/muzik.$EXT" --bas 0.5 --sure 16.2 \
+            --cikti "$PWD/_s/ses.m4a" --json "$PWD/_a/ses_katmani.json"
+          for d in YAYIN ONIZLEME SESSIZ SES OLCUM FAIL; do rclone mkdir "gdrive:OFIS/$KLASOR/$d"; done
+          rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/e3-ses-16.2sn.m4a" -q
+      - name: Uretim + kapilar (cift cift)
         run: |
           set +e -uo pipefail
-          S="$GITHUB_WORKSPACE/scripts/sosyal"; K="gdrive:OFIS/$KAYNAK_KLASOR"; D="gdrive:OFIS/$KLASOR"; GENEL=0; T0=$(date +%s); mkdir -p _a
+          S="$GITHUB_WORKSPACE/scripts/sosyal"; D="gdrive:OFIS/$KLASOR"; GENEL=0; T0=$(date +%s)
           SEC=$(python3 - <<'PY'
           import csv, os
           tum = [r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))]
           assert len(tum) == 78, len(tum)
-          c = os.environ['CIFTLER']
-          sec = tum if c == 'HEPSI' else list(dict.fromkeys(c.split(',')))
+          sec = list(dict.fromkeys(os.environ['CIFTLER'].split(',')))
           bad = [x for x in sec if x not in tum]
-          assert not bad, f'bilinmeyen cift {bad}'
+          assert not bad and 1 <= len(sec) <= 3, f'cift listesi {sec}'
           print(' '.join(sec))
           PY
           ) || { echo "::error::cift listesi"; exit 1; }
           [ -n "$SEC" ] || { echo "::error::bos cift listesi"; exit 1; }
-          akis() { ffmpeg -v error -i "$1" -map 0:v -c copy -f streamhash -hash sha256 - | cut -d= -f2; }
-          birlestir() { ffmpeg -v error -y -i "$1" -i _s/ses.m4a -map 0:v -map 1:a -c copy -movflags +faststart "$2"; }
-          # olc DOSYA -> "I TP": ebur128 entegre ses yuksekligi (LUFS) ve gercek tepe (dBTP); olculemeyen alan bos
           olc() { ffmpeg -nostats -v info -i "$1" -vn -af ebur128=peak=true -f null - 2>&1 | python3 -c "
           import re, sys
           t = sys.stdin.read()
           i = re.findall(r'^\s+I:\s+(-?[0-9.]+) LUFS', t, re.M)
           p = re.findall(r'^\s+Peak:\s+(-?[0-9.]+|-inf) dBFS', t, re.M)
           print(i[-1] if i else '-', p[-1] if p else '-')"; }
+          kodla() {  # $1 CRF, $2 sessiz cikti
+            python3 "$S/video15_e3.py" --kaynak "$W/k.mp4" --kapak "$W/kapak.jpg" --raw - $ZAMAN | \
+              ffmpeg -v error -y -f rawvideo -pix_fmt bgr24 -s 1080x1920 -r 30 -i - -an -r 30 -c:v libx264 -profile:v high -preset slow \
+              -crf "$1" -pix_fmt yuv420p -movflags +faststart "$2"
+          }
+          birlestir() { ffmpeg -v error -y -i "$1" -i _s/ses.m4a -map 0:v -map 1:a -c copy -t 16.2 -movflags +faststart "$2"; }
           N=$(echo $SEC | wc -w); i=0
           for C in $SEC; do
-            i=$((i + 1)); H=""; W="$RUNNER_TEMP/w"; rm -rf "$W"; mkdir -p "$W"
+            i=$((i + 1)); H=""; W="$RUNNER_TEMP/w"; rm -rf "$W"; mkdir -p "$W" "_a/$C"
             SLUG=$(python3 -c "import sys; a, b = sys.argv[1].lower().split('_'); print(f'{a}-and-{b}')" "$C")
-            rclone copyto "$K/SESSIZ/$SLUG-15sn-sessiz.mp4" "$W/sessiz.mp4" -q || H="sessiz kaynak yok"
-            [ -n "$H" ] || rclone copyto "$K/ONIZLEME/$SLUG-15sn-onizleme.mp4" "$W/on_eski.mp4" -q || H="onizleme kaynak yok"
-            [ -n "$H" ] || rclone copyto "$K/OLCUM/$SLUG.json" "$W/kaynak_olcum.json" -q || H="kaynak OLCUM yok"
+            rclone copyto "$PVID/$SLUG-astroloveart-reel.mp4" "$W/k.mp4" -q || H="kaynak indirilemedi"
+            [ -n "$H" ] || rclone copyto "$KAPAKD/$SLUG-astroloveart-kapak.jpg" "$W/kapak.jpg" -q || H="kapak indirilemedi"
+            # uretim olcumu: ilk/son kare kapak, yazi sureleri, ardisik fark (kareler + olcum.json)
+            [ -n "$H" ] || python3 "$S/video15_e3.py" --kaynak "$W/k.mp4" --kapak "$W/kapak.jpg" --kareler "$PWD/_a/$C/kareler" $ZAMAN > "_a/$C/uretim_olcum.txt" 2>&1 || H="uretim olcumu"
+            KP=FAIL
             if [ -z "$H" ]; then
-              H=$(python3 - "$W" <<'PY'
-          import hashlib, json, os, sys
-          w = sys.argv[1]
-          try:
-              o = json.load(open(os.path.join(w, 'kaynak_olcum.json')))
-          except Exception as e:
-              print(f'kaynak OLCUM okunamadi ({type(e).__name__})'); sys.exit(0)
-          sha = lambda f: hashlib.sha256(open(os.path.join(w, f), 'rb').read()).hexdigest()
-          h = []
-          if o.get('sonuc') != 'PASS': h.append(f"kaynak sonuc {o.get('sonuc')}")
-          if o.get('yazi_kapak_kapisi') != 'PASS': h.append(f"kaynak yazi_kapak_kapisi {o.get('yazi_kapak_kapisi')}")
-          if not o.get('sessiz_sha256') or o['sessiz_sha256'] != sha('sessiz.mp4'): h.append('sessiz sha256 kaynak OLCUM ile ayni degil')
-          if not o.get('onizleme_sha256') or o['onizleme_sha256'] != sha('on_eski.mp4'): h.append('onizleme sha256 kaynak OLCUM ile ayni degil')
-          print('; '.join(h))
-          PY
-              ) || H="kaynak OLCUM denetimi calismadi"
+              python3 -c "
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          sys.exit(0 if r['kare'] == 486 and r['ilk_kare_kapak_max_fark'] <= 2 and r['son_kare_kapak_max_fark'] <= 2 else 1)" "_a/$C/kareler/olcum.json" && KP=PASS
+              [ "$KP" = PASS ] || H="kapak kapisi (ilk/son kare)"
             fi
-            [ -n "$H" ] || birlestir "$W/sessiz.mp4" "$W/yayin.mp4" || H="yayin birlestirme"
-            [ -n "$H" ] || birlestir "$W/on_eski.mp4" "$W/onizleme.mp4" || H="onizleme birlestirme"
-            GA=""; GB=""; GC=""; GD=""; QC=FAIL; SES=FAIL; LU=""; LK=FAIL; TP=""; TK=FAIL
+            CRF=""; OCRF=""
             if [ -z "$H" ]; then
-              GA=$(akis "$W/sessiz.mp4"); GB=$(akis "$W/yayin.mp4"); GC=$(akis "$W/on_eski.mp4"); GD=$(akis "$W/onizleme.mp4")
-              { [ -n "$GA" ] && [ "$GA" = "$GB" ]; } || H="$H yayin goruntu akisi degisti"
-              { [ -n "$GC" ] && [ "$GC" = "$GD" ]; } || H="$H onizleme goruntu akisi degisti"
-              [ "$(stat -c %s "$W/yayin.mp4")" -lt 10000000 ] || H="$H yayin 10 MB ustu"
-              [ "$(stat -c %s "$W/onizleme.mp4")" -lt 6500000 ] || H="$H onizleme 6.5 MB ustu"
+              for x in 17 18 20 22; do
+                kodla "$x" "$W/sessiz.mp4" || { H="kodlama (CRF $x)"; break; }
+                birlestir "$W/sessiz.mp4" "$W/yayin.mp4" || { H="mux"; break; }
+                if [ "$(stat -c %s "$W/yayin.mp4")" -lt 10000000 ]; then CRF=$x; break; fi
+              done
+              [ -n "$H" ] || [ -n "$CRF" ] || H="yayin 10 MB alti olmadi"
+            fi
+            if [ -z "$H" ]; then
+              for x in 23 24 25 26; do
+                kodla "$x" "$W/on_sessiz.mp4" || { H="onizleme kodlama"; break; }
+                birlestir "$W/on_sessiz.mp4" "$W/onizleme.mp4" || { H="onizleme mux"; break; }
+                if [ "$(stat -c %s "$W/onizleme.mp4")" -lt 6500000 ]; then OCRF=$x; break; fi
+              done
+              [ -n "$H" ] || [ -n "$OCRF" ] || H="onizleme 6.5 MB alti olmadi"
+            fi
+            QC=FAIL; SES=FAIL; LK=FAIL; TK=FAIL; EK=FAIL; LU=""; TP=""
+            if [ -z "$H" ]; then
               QCS=""; QH=""
               for F in "$W/yayin.mp4" "$W/onizleme.mp4"; do
                 NB=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$F")
@@ -674,84 +641,71 @@ jobs:
                 AC=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$F")
                 AD_=$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 "$F")
                 QCS="$QCS $(basename "$F" .mp4): kare=$NB boyut=$WH fps=$R ses=$AC ses_sure=$AD_;"
-                if [ "$NB" = 450 ] && [ "$WH" = 1080x1920 ] && [ "$R" = 30/1 ] && [ "$AC" = aac ] && \
-                   python3 -c "import sys; sys.exit(0 if abs(float(sys.argv[1]) - 15.0) < 0.05 else 1)" "$AD_"; then :; else QH="$QH QC $(basename "$F")"; fi
+                if [ "$NB" = 486 ] && [ "$WH" = 1080x1920 ] && [ "$R" = 30/1 ] && [ "$AC" = aac ] && \
+                   python3 -c "import sys; sys.exit(0 if abs(float(sys.argv[1]) - 16.2) < 0.05 else 1)" "$AD_"; then :; else QH="$QH QC $(basename "$F")"; fi
               done
-              echo "$QCS" > "$W/qc.txt"
+              echo "$QCS" > "_a/$C/qc.txt"
               [ -n "$QH" ] && H="$H$QH" || QC=PASS
               ffmpeg -v error -i "$W/yayin.mp4" -vn -ac 1 -ar 48000 -f f32le "$W/ses.f32" && \
-                python3 "$S/video15_ses_egrisi.py" "$W/ses.f32" "$W/ses_egrisi.json" > "$W/ses_qc.txt" && SES=PASS
+                python3 "$S/video15_ses_egrisi.py" "$W/ses.f32" "_a/$C/ses_egrisi.json" 16.2 > "_a/$C/ses_qc.txt" && SES=PASS
               rm -f "$W/ses.f32"
-              [ "$SES" = PASS ] || H="$H ses kapisi"
+              [ "$SES" = PASS ] || H="$H ses egrisi kapisi"
               read -r LU TP <<< "$(olc "$W/yayin.mp4")"
-              # muzik_ekle.py:41 ile ayni hedef ve tolerans: -16 LUFS +-1.0
-              [ "$LU" != - ] && python3 -c "import sys; sys.exit(0 if abs(float(sys.argv[1]) + 16) <= 1.0 else 1)" "$LU" && LK=PASS
+              [ "$LU" != - ] && python3 -c "import sys; sys.exit(0 if abs(float(sys.argv[1]) + 16) <= 0.5 else 1)" "$LU" && LK=PASS
               [ "$LK" = PASS ] || H="$H LUFS kapisi ($LU)"
-              # gercek tepe: yazilan deger <= -1.1 dBTP (fiili <= -1.05; Merkez 10 Ara, sikilastirma)
               [ "$TP" != - ] && python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) <= -1.1 else 1)" "$TP" && TK=PASS
               [ "$TK" = PASS ] || H="$H gercek tepe kapisi ($TP dBTP)"
+              python3 "$S/video15_esles_kapi.py" "$W/yayin.mp4" "$PWD/_a/$C/esles" "$W/k.mp4" $ZAMAN > "_a/$C/esles_kapi.txt" 2>&1 && EK=PASS
+              [ "$EK" = PASS ] || H="$H eslesen gecis kapisi ($(head -c 300 "_a/$C/esles_kapi.txt" | tr '\n' ' '))"
             fi
-            python3 - "$C" "$SLUG" "$QC" "$SES" "$LK" "$LU" "$TK" "$TP" "$H" "$W" "$GA" "$GB" "$GC" "$GD" <<'PY' > "_a/$C.json"
+            python3 - "$C" "$SLUG" "$QC" "$SES" "$LK" "$LU" "$TK" "$TP" "$EK" "$KP" "$CRF" "$OCRF" "$H" "$W" <<'PY' > "_a/$C/olcum.json"
           import hashlib, json, os, sys
-          c, slug, qc, ses, lk, lu, tk, tp, h, w, ga, gb, gc, gd = sys.argv[1:]
+          c, slug, qc, ses, lk, lu, tk, tp, ek, kp, crf, ocrf, h, w = sys.argv[1:]
           sayi = lambda x: float(x) if x not in ('', '-') else None
-          r = {'cift': c, 'slug': slug, 'qc': qc, 'ses_kapisi': ses, 'lufs_kapisi': lk, 'lufs': sayi(lu), 'tepe_kapisi': tk, 'tepe_dBTP': sayi(tp),
-               'hata': h.strip(),
-               'yayin_goruntu_akisi_sha256': gb, 'sessiz_goruntu_akisi_sha256': ga, 'onizleme_goruntu_akisi_sha256': gd, 'onizleme_eski_goruntu_akisi_sha256': gc,
-               'goruntu_ayni': bool(ga) and ga == gb and bool(gc) and gc == gd}
-          r['muzik'] = json.load(open('_s/ses_bilgi.json'))
-          r['sonuc'] = 'PASS' if not r['hata'] and qc == ses == lk == tk == 'PASS' and r['goruntu_ayni'] else 'FAIL'
-          for k, f in (('yayin', 'yayin.mp4'), ('onizleme', 'onizleme.mp4')):
+          r = {'cift': c, 'slug': slug, 'zaman': os.environ['ZAMAN'], 'qc': qc, 'ses_egrisi_kapisi': ses, 'lufs_kapisi': lk, 'lufs': sayi(lu),
+               'tepe_kapisi': tk, 'tepe_dBTP': sayi(tp), 'esles_kapisi': ek, 'kapak_kapisi': kp, 'crf': crf, 'onizleme_crf': ocrf, 'hata': h.strip()}
+          r['ses_katmani'] = json.load(open('_a/ses_katmani.json'))
+          r['sonuc'] = 'PASS' if not r['hata'] and qc == ses == lk == tk == ek == kp == 'PASS' else 'FAIL'
+          for k, f in (('yayin', 'yayin.mp4'), ('onizleme', 'onizleme.mp4'), ('sessiz', 'sessiz.mp4'), ('kaynak', 'k.mp4'), ('kapak', 'kapak.jpg')):
               p = os.path.join(w, f)
               if os.path.exists(p):
                   r[k + '_bayt'] = os.path.getsize(p); r[k + '_sha256'] = hashlib.sha256(open(p, 'rb').read()).hexdigest()
-          p = os.path.join(w, 'ses_egrisi.json')
-          if os.path.exists(p):
-              r['ses_egrisi'] = json.load(open(p))
-          p = os.path.join(w, 'qc.txt')
-          r['qc_satir'] = open(p).read().strip() if os.path.exists(p) else ''
+          for k, f in (('ses_egrisi', 'ses_egrisi.json'), ('esles', 'esles/esles_kapi.json')):
+              p = os.path.join('_a', c, f)
+              if os.path.exists(p):
+                  o = json.load(open(p)); r[k] = o.get('ozet', o) if k == 'esles' else {x: y for x, y in o.items() if x != 'egri_100ms_dBFS'}
           print(json.dumps(r, ensure_ascii=False))
           PY
-            SON=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['sonuc'])" "_a/$C.json")
+            SON=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['sonuc'])" "_a/$C/olcum.json")
+            for f in yayin.mp4 onizleme.mp4; do [ -f "$W/$f" ] && cp "$W/$f" "_a/$C/$SLUG-$f"; done
             if [ "$SON" = PASS ]; then
-              rclone copyto "$W/yayin.mp4" "$D/YAYIN/$SLUG-15sn.mp4" -q && rclone copyto "$W/onizleme.mp4" "$D/ONIZLEME/$SLUG-15sn-onizleme.mp4" -q && \
-              rclone copyto "_a/$C.json" "$D/OLCUM/$SLUG.json" -q || { echo "::error::$C Drive yazimi"; GENEL=1; }
+              rclone copyto "$W/yayin.mp4" "$D/YAYIN/$SLUG-e3.mp4" -q && rclone copyto "$W/sessiz.mp4" "$D/SESSIZ/$SLUG-e3-sessiz.mp4" -q && \
+              rclone copyto "$W/onizleme.mp4" "$D/ONIZLEME/$SLUG-e3-onizleme.mp4" -q && rclone copyto "_a/$C/olcum.json" "$D/OLCUM/$SLUG.json" -q || \
+                { echo "::error::$C Drive yazimi"; GENEL=1; }
             else
               GENEL=1; echo "::error::$C FAIL: $H"
-              for f in yayin.mp4 onizleme.mp4; do [ -f "$W/$f" ] && rclone copyto "$W/$f" "$D/FAIL/$SLUG/$f" -q; done
-              rclone copyto "_a/$C.json" "$D/FAIL/$SLUG/olcum.json" -q
+              for f in yayin.mp4 sessiz.mp4 onizleme.mp4; do [ -f "$W/$f" ] && rclone copyto "$W/$f" "$D/FAIL/$SLUG/$f" -q; done
+              rclone copyto "_a/$C/olcum.json" "$D/FAIL/$SLUG/olcum.json" -q
             fi
-            G=$(( $(date +%s) - T0 )); echo "[$i/$N] $C $SON gecen ${G}s kalan ~$(( G / i * (N - i) ))s"
+            G=$(( $(date +%s) - T0 )); echo "[$i/$N] $C $SON crf=$CRF onizleme=$OCRF gecen ${G}s kalan ~$(( G / i * (N - i) ))s"
           done
-          OZ="OZET_SES_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}.txt"
-          python3 - <<'PY' > "_a/$OZ"
-          import glob, json
-          r = [json.load(open(f)) for f in sorted(glob.glob('_a/*.json'))]
-          print(f"{sum(x['sonuc'] == 'PASS' for x in r)}/{len(r)} PASS")
-          for x in r:
-              if x['sonuc'] != 'PASS':
-                  print(x['cift'], x['hata'])
-          PY
-          cat _s/ses_bilgi.txt >> "_a/$OZ"
-          cat "_a/$OZ"
-          rclone copyto "_a/$OZ" "$D/$OZ" -q || GENEL=1
           rm -rf "$RUNNER_TEMP/w" ~/.config/rclone
           exit $GENEL
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: video15-ses
+          name: video15-e3
           path: _a/
           retention-days: 7
 
   mod_denetim:
     # bilinen modlar disindaki deger kosuyu FAIL eder (Merkez 10 Ara, PR #119 incelemesi)
-    if: inputs.mod != 'tek' && inputs.mod != 'toplu' && inputs.mod != 'ses'
+    if: inputs.mod != 'tek' && inputs.mod != 'toplu' && inputs.mod != 'e3'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - env:
           MOD: ${{ inputs.mod }}
         run: |
-          echo "::error::bilinmeyen mod: $MOD (tek | toplu | ses)"
+          echo "::error::bilinmeyen mod: $MOD (tek | toplu | e3)"
           exit 1

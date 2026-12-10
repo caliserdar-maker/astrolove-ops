@@ -3,16 +3,17 @@
 
 Girdi: ham mono 48 kHz float32 (ffmpeg -ac 1 -ar 48000 -f f32le). Cikti: JSON (100 ms pencerede RMS dBFS egrisi).
 Kapi (PASS/FAIL, cikis kodu 0/1):
-  - sure 15.0 +- 0.05 sn
+  - sure hedef (varsayilan 15.0) +- 0.05 sn
   - ilk 50 ms RMS, govde (1.5-12.0 sn en yuksek pencere) seviyesinden en az 25 dB asagida (sert baslangic yok)
   - son 50 ms RMS, govdeden en az 35 dB asagida (kesik bitis yok, sessizlige iner)
   Bilgi (kapi degil; muzigin kendi vuruslari yukseltebilir): giris (0-1.2 sn) ve cikis (12.5-15.0 sn) egrisinde ters yonde en buyuk sicrama
-Kullanim: video15_ses_egrisi.py ses.f32 cikti.json
+Kullanim: video15_ses_egrisi.py ses.f32 cikti.json [hedef_sure_sn, varsayilan 15.0]
 """
 import json, sys
 import numpy as np
 
 SR = 48000
+HEDEF_SURE = float(sys.argv[3]) if len(sys.argv) > 3 else 15.0  # Merkez 11 Ara (karar b): video suresi muzigin dogal kapanisina gore; esikler degismedi
 
 
 def db(x):
@@ -32,7 +33,7 @@ def olc(a):
          'giris_ters_sicrama_dB': round(ters_giris, 1), 'cikis_ters_sicrama_dB': round(ters_cikis, 1),
          'egri_100ms_dBFS': egri}
     hata = []
-    if abs(r['sure_sn'] - 15.0) > 0.05: hata.append('sure')
+    if abs(r['sure_sn'] - HEDEF_SURE) > 0.05: hata.append('sure')
     if r['ilk_50ms_dBFS'] > govde - 25: hata.append('sert_baslangic')
     if r['son_50ms_dBFS'] > govde - 35: hata.append('kesik_bitis')
     r['kapi'] = 'PASS' if not hata else 'FAIL'
