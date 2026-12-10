@@ -31,6 +31,14 @@ ESIK = 8 dE (olcum 10 Ara, Actions 48437421820, sahte isim, motor ed3c7dfe; 8 ge
       PNG, degilse q100 JPEG. Ana kopya kodlamasi q100'den dusurulurse (ornegin dijital teslim tablolari ana kopyaya uygulanirsa) ESIK /
       DUSUK_PAY / YAYGIN_ORAN paylari GECERSIZ: yeniden olculmeden degistirilmez (test_amp_beklenen bu yazimi kaynaktan denetler).
 
+10 Ara 2026 (#108 takip, 5. tur inceleme DUSUK bulgulari; yalniz fail-closed, esik / pay AYNEN):
+  (7) olcum adimi da try icinde: ic (Aa >= 0.5) ya da dis bolge bossa (ornegin alfa yalniz tek tuk 128-200 pikselden olusur) ya da olcumde
+      beklenmeyen hata olursa o & icin PASS=False + hata (np.percentile bos dizide cokmez; siparis_kapi KAPI.json yazar).
+  BILINEN KOR BANT (olcum saglik_20261209/amp5/kacak5.py, 11 kesit, d05dccb0): kisa mesajli kesitlerde (PW / DB / MB kisa, kal^2 ~144,
+  sinir4 18) &'in en kalin noktasinda ~25 px'e kadar daire silinme (altta motorun & oncesi sayfasi) bu kosuldan kacar; 30 px ve uzeri
+  FAIL. Uzun kesitlerde 20 px FAIL. Koyu leke (x0.6) 20 px'ten itibaren her kesitte FAIL. Eski kapi (siluet + leke) daire silinmeyi
+  80 px'e kadar kacirir.
+
 FAIL-CLOSED: bindirme oncesi sayfa, amp.json, alfa / yuzey dosyasi ya da kaydirma okunamazsa, bozuksa, boyut / sayi / konum
 tutmazsa sonuc PASS=False ve 'hata' alani (sessiz PASS yok)."""
 import json
@@ -117,23 +125,27 @@ def kapi(P, once, amp_json, kaydirma, konum, beklenen, tagline=None):
             _sart((A8 > 127).any(), 'alfa bos')
         except Exception as e:                                # noqa: BLE001
             out.append(_hata(i, f'{type(e).__name__}: {e}')); continue
-        y0, x0 = max(y - PAD, 0), max(x - PAD, 0); y1, x1 = min(y + h + PAD, P.shape[0]), min(x + w + PAD, P.shape[1])
-        S = P[y0:y1, x0:x1].astype(np.float32); E = O[y0:y1, x0:x1].copy(); oy, ox = y - y0, x - x0
-        GL = cv2.cvtColor(G8 / 255, cv2.COLOR_RGB2Lab) + dk
-        Gn = np.clip(cv2.cvtColor(GL, cv2.COLOR_Lab2RGB), 0, 1) * 255
-        Aa = cv2.GaussianBlur(A8.astype(np.float32) / 255, (0, 0), 0.5)[..., None]
-        E[oy:oy + h, ox:ox + w] = Gn * Aa + E[oy:oy + h, ox:ox + w] * (1 - Aa)
-        AaP = np.zeros(S.shape[:2], np.float32); AaP[oy:oy + h, ox:ox + w] = Aa[..., 0]
-        a8P = np.zeros(S.shape[:2], np.uint8); a8P[oy:oy + h, ox:ox + w] = A8
-        D = np.sqrt(((_lab(S) - _lab(E)) ** 2).sum(2))
-        ic = AaP >= 0.5; dis = (AaP < 0.5) & (cv2.dilate((a8P > 0).astype(np.uint8), np.ones((2 * DIS_PX + 1, 2 * DIS_PX + 1), np.uint8)) > 0)
-        m = A8 > 127; kal = float(np.median(cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5)[m])) * 2; sinir = int(0.5 * kal * kal)
-        sinir4 = int(DUSUK_PAY * kal * kal)
-        ki, kd = _kume((D > ESIK) & ic), _kume((D > ESIK) & dis)
-        ki4, kd4 = _kume((D > ESIK_DUSUK) & ic), _kume((D > ESIK_DUSUK) & dis)
-        yay = float((D[ic] > YAYGIN_ESIK).mean())
-        out.append(dict(amp=i, ic_kume=ki, dis_kume=kd, sinir=sinir, esik=ESIK, ic_kume4=ki4, dis_kume4=kd4, sinir4=sinir4, esik4=ESIK_DUSUK,
-                        yaygin=round(yay, 5), yaygin_sinir=YAYGIN_ORAN, ic_p99=round(float(np.percentile(D[ic], 99)), 2),
-                        dis_p99=round(float(np.percentile(D[dis], 99)), 2),
-                        PASS=bool(ki <= sinir and kd <= sinir and ki4 <= sinir4 and kd4 <= sinir4 and yay <= YAYGIN_ORAN)))
+        try:                                                  # olcum de fail-closed (#108 takip DUSUK-1): bos ic / dis bolge ya da beklenmeyen hata -> FAIL
+            y0, x0 = max(y - PAD, 0), max(x - PAD, 0); y1, x1 = min(y + h + PAD, P.shape[0]), min(x + w + PAD, P.shape[1])
+            S = P[y0:y1, x0:x1].astype(np.float32); E = O[y0:y1, x0:x1].copy(); oy, ox = y - y0, x - x0
+            GL = cv2.cvtColor(G8 / 255, cv2.COLOR_RGB2Lab) + dk
+            Gn = np.clip(cv2.cvtColor(GL, cv2.COLOR_Lab2RGB), 0, 1) * 255
+            Aa = cv2.GaussianBlur(A8.astype(np.float32) / 255, (0, 0), 0.5)[..., None]
+            E[oy:oy + h, ox:ox + w] = Gn * Aa + E[oy:oy + h, ox:ox + w] * (1 - Aa)
+            AaP = np.zeros(S.shape[:2], np.float32); AaP[oy:oy + h, ox:ox + w] = Aa[..., 0]
+            a8P = np.zeros(S.shape[:2], np.uint8); a8P[oy:oy + h, ox:ox + w] = A8
+            D = np.sqrt(((_lab(S) - _lab(E)) ** 2).sum(2))
+            ic = AaP >= 0.5; dis = (AaP < 0.5) & (cv2.dilate((a8P > 0).astype(np.uint8), np.ones((2 * DIS_PX + 1, 2 * DIS_PX + 1), np.uint8)) > 0)
+            _sart(ic.any() and dis.any(), f'olcum bolgesi bos (ic {int(ic.sum())}, dis {int(dis.sum())} piksel)')
+            m = A8 > 127; kal = float(np.median(cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5)[m])) * 2; sinir = int(0.5 * kal * kal)
+            sinir4 = int(DUSUK_PAY * kal * kal)
+            ki, kd = _kume((D > ESIK) & ic), _kume((D > ESIK) & dis)
+            ki4, kd4 = _kume((D > ESIK_DUSUK) & ic), _kume((D > ESIK_DUSUK) & dis)
+            yay = float((D[ic] > YAYGIN_ESIK).mean())
+            out.append(dict(amp=i, ic_kume=ki, dis_kume=kd, sinir=sinir, esik=ESIK, ic_kume4=ki4, dis_kume4=kd4, sinir4=sinir4, esik4=ESIK_DUSUK,
+                            yaygin=round(yay, 5), yaygin_sinir=YAYGIN_ORAN, ic_p99=round(float(np.percentile(D[ic], 99)), 2),
+                            dis_p99=round(float(np.percentile(D[dis], 99)), 2),
+                            PASS=bool(ki <= sinir and kd <= sinir and ki4 <= sinir4 and kd4 <= sinir4 and yay <= YAYGIN_ORAN)))
+        except Exception as e:                                # noqa: BLE001
+            out.append(_hata(i, f'{type(e).__name__}: {e}'))
     return dict(ampler=out, PASS=bool(len(out) == beklenen and all(a['PASS'] for a in out)))
