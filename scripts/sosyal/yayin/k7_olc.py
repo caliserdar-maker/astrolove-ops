@@ -8,6 +8,7 @@
 Ayrilamiyorsa (min komsu <= max kendi) DUR: JSON yazilmaz (K7 kapali kalir), tablo yine yazilir.
 Cikti: --json (data/sosyal/olcum/K7_OLCUM.json; kapak sha256'lari dahil) ve --tablo (CSV, cift basina satir).
 Kullanim: k7_olc.py --kapak-dizin K --video-dizin V --json data/sosyal/olcum/K7_OLCUM.json --tablo data/sosyal/olcum/K7_OLCUM.csv
+ffmpeg surumu kaydedilir; K7 yalniz ayni surumde gecer (olcut surume bagli: ayni vaka yerel 6.1.1'de 5.01, runner'da 3.17).
 Not: numpy gerekir (78 x 78 kiyas); sir yok, ag yok, yazim yalniz verilen dosyalara."""
 import argparse
 import csv
@@ -88,7 +89,7 @@ def main(argv=None):
         return 1
     ara = (min_komsu - max_kendi) / 2
     j = {"olcum": datetime.now(timezone.utc).isoformat(timespec="seconds"), "adet": len(satir),
-         "yontem": "icerik._rgb: ffmpeg 150x200 rgb24 ilk kare, ortalama mutlak fark",
+         "yontem": "icerik._rgb: ffmpeg 150x200 rgb24 ilk kare, ortalama mutlak fark", "ffmpeg": icerik.ffmpeg_surum(),
          "max_kendi": max_kendi, "min_komsu": min_komsu, "min_kapak_kapak": round(kk_min, 3),
          "esik": round(max_kendi + ara, 3), "pay": round(ara, 3),
          "kapak_sha256": {c: hashlib.sha256(Path(p).read_bytes()).hexdigest() for c, p in sorted(kap.items())},
