@@ -10,11 +10,14 @@ Modlar:
                      kapilardan gecirir; Etsy'den taxonomy + nitelik, kargo profilleri, bolumler, uretim ortaklari, hazirlik tanimlari,
                      iade politikasi ve ayni baslikli ilanlari okur. Cikti OUT/KURU_RAPOR.json + OUT/KURU_OZET.md. Yazma cagrisi
                      SaltOkur istemcisinde durur (SystemExit). Secilemeyen deger (taxonomy, nitelik, uretim ortagi, kargo cikis posta
-                     kodu / teslim gunu, kisisellestirme metni) tahminle yazilmaz: KURU_OZET "Merkez karari".
+                     kodu / teslim gunu, kisisellestirme metni) tahminle yazilmaz: KURU_OZET "Merkez karari". Olcum (olculen | kodda):
+                     hazirlik birimi alani, geri okuma GET sayisi + gorsel boyut alanlari (var olan bir ilanda), 78 ciftte ortak
+                     gorsel; uyusmazlik "Merkez karari"na yazilir (yazimdan once kod duzeltilir).
   --yaz pilot|parti5|parti20|hepsi
                      ETSY'YE YAZAR. Ortamda CAMSTD_YAZ_ONAY=<mod> yoksa HICBIR istek gitmeden durur. pilot = CAM-CANCER_LIBRA +
-                     STD-CANCER_LIBRA; parti5/parti20/hepsi iki pilot tamamlanmadan ve CAMSTD_ONAYLI_TAMAM=<DURUM tamam sayisi>
-                     (Merkez onceki partiyi onayladi) olmadan calismaz. DURUM'da kaydi olmayan ayni baslikli taslak: DUR. Gorsel
+                     STD-CANCER_LIBRA; parti5/parti20/hepsi iki pilot tamamlanmadan ve pilot onayi CAMSTD_ONAYLI_TAMAM=
+                     "CAM-CANCER_LIBRA,STD-CANCER_LIBRA" (Merkez pilotu gordu) olmadan calismaz; partiler ARASI onay yok, her
+                     parti ilk kapi FAIL'inde kendiliginden DUR. DURUM'da kaydi olmayan ayni baslikli taslak: DUR. Gorsel
                      atlama ve geri okuma DURUM gorsel kaydina (sha + listing_image_id) ve boyuta bakar. Sira: CAM-CANCER_LIBRA, STD-CANCER_LIBRA, sonra cift
                      alfabetik CAM-x, STD-x. Ilan basina: olustur (tek POST) -> envanter (SKU/fiyat/stok/hazirlik) -> gorseller sirali
                      -> video -> kisisellestirme (3 kutu) -> nitelikler -> tam geri okuma. Bolum, kargo profili, hazirlik (islem suresi),
@@ -74,10 +77,13 @@ PILOTLAR = ["CAM-CANCER_LIBRA", "STD-CANCER_LIBRA"]   # Merkez 10 Ara (inceleme 
 PILOT = PILOTLAR[0]
 MODLAR = {"pilot": 2, "parti5": 5, "parti20": 20, "hepsi": None}
 ONAY = "CAMSTD_YAZ_ONAY"
-PARTI_ONAY = "CAMSTD_ONAYLI_TAMAM"           # Merkez 10 Ara (inceleme 4): parti kosusu, Merkez'in onayladigi tamam sayisini ister
+PARTI_ONAY = "CAMSTD_ONAYLI_TAMAM"           # Merkez 10 Ara: YALNIZ pilot onayi (Merkez iki pilotu gorup onaylar); partiler ARASI onay yok
+PILOT_ONAY_DEGER = ",".join(PILOTLAR)        # parti modlari CAMSTD_ONAYLI_TAMAM=<bu deger> ister; parti basina degismez
 ISTEK_PAY = 10                               # geri okuma: gorsel/video hazir olana dek en cok 5 ek tur x 2 GET (yaz_ilan geri okuma)
 HAZIRLIK_BIRIM = "days"                      # hazirlik tanimi birimi (createShopReadinessStateDefinition processing_time_unit)
-ORTAK_GORSEL = frozenset()                   # cift adi tasimayan ortak kart dosya adlari: YALNIZ Merkez karariyla eklenir (bos = hepsi ciftli)
+ORTAK_GORSEL = {}                            # {dosya adi: sha256}: cift adi tasimayan ortak kart. Merkez 10 Ara: yalniz 78 ciftin HEPSINDE sha
+                                             # ayni olan gorsel (kuru kosu olcer, "olcum.ortak_gorsel"); sha uymazsa FAIL. 10 Ara olcumu: yok (bos)
+GERI_OKUMA_GET = 6                           # geri okuma tek tur GET sayisi (gorsel + video + ilan + envanter + kutular + nitelik); kuru olcer
 ASAMA = ["olusturuldu", "envanter", "gorseller", "video", "kisisel", "nitelik", "tamam"]
 ISTEK_SABIT = 17                             # ilan basina sabit istek (yaz_ilan sayimi; test_camstd_taslak olcer): + gorsel + nitelik + 3 x video
 TAKSONOMI_ANAHTAR = {"cam": ("award", "awards", "plaque", "plaques", "trophy", "trophies"),
@@ -310,8 +316,11 @@ def gorsel_kontrol(ilan, satirlar, kok):
             h.append(f"eksik dosya {p.name}"); continue
         if sha256(p) != bek:
             h.append(f"sha uyusmazligi {p.name}"); continue
-        if p.name not in ORTAK_GORSEL and not cift_yolda(ilan["cift"], p):
-            h.append(f"{p.name}: yolda cift {ilan['cift']} yok (ortak kart ise ORTAK_GORSEL'e Merkez karariyla eklenir)")
+        if p.name in ORTAK_GORSEL:
+            if bek != ORTAK_GORSEL[p.name]:
+                h.append(f"{p.name}: ortak kart sha sabitlenen ORTAK_GORSEL degeriyle uyusmuyor")
+        elif not cift_yolda(ilan["cift"], p):
+            h.append(f"{p.name}: yolda cift {ilan['cift']} yok (ortak kart ise 78 ciftte sha olcumuyle ORTAK_GORSEL'e sabitlenir)")
         if tur == "video":
             if p.suffix.lower() != ".mp4" or p.stat().st_size >= VIDEO_MAX_BAYT:
                 h.append(f"video {p.name}: mp4 ve < 100 MB olmali")
@@ -774,16 +783,8 @@ def yaz_ilan(api, shop, out, ilan, M, K, G, gkok, D):
         state_oku("6 nitelikler"); ilerle("nitelik")
 
     # geri okuma (tam dogrulama)
-    for _ in range(6):
-        ims = sorted(((api.get(f"/listings/{lid}/images") or {}).get("results") or []), key=lambda x: x.get("rank") or 0)
-        vids = (api.get(f"/listings/{lid}/videos", ok404=True) or {}).get("results") or []
-        if all(x.get("full_width") for x in ims) and (vids or not vid):
-            break
-        time.sleep(10)
-    L = api.get(f"/listings/{lid}") or {}
-    inv = api.get(f"/listings/{lid}/inventory") or {}
-    per = (api.get(f"/listings/{lid}/personalization", ok404=True) or {}).get("personalization_questions") or []
-    props = (api.get(f"/shops/{shop}/listings/{lid}/properties") or {}).get("results") or []
+    ims, vids, L, inv, per, props, tur = geri_okuma_get(api, shop, lid, bool(vid))
+    R["geri_okuma_tur"] = tur                    # ek tur (tur - 1) x 2 GET: ISTEK_PAY olcumu (pilot raporu)
     pr = inv.get("products") or []
     o = ((pr[0].get("offerings") or [{}])[0]) if pr else {}
     soru = [(q.get("question_text"), q.get("instructions"), q.get("required"), q.get("max_allowed_characters"), q.get("question_type")) for q in per]
@@ -827,6 +828,62 @@ def yaz_ilan(api, shop, out, ilan, M, K, G, gkok, D):
     return R
 
 
+def geri_okuma_get(api, shop, lid, vid, en_cok=6, bekle=10):
+    """Geri okuma GET'leri (yaz_ilan ve kuru olcumu ayni kod). Gorsel boyutu / video hazir olana dek en cok en_cok tur
+    (tur basina 2 GET), sonra ilan, envanter, kutular, nitelik. -> (ims, vids, L, inv, per, props, tur)."""
+    for tur in range(1, en_cok + 1):
+        ims = sorted(((api.get(f"/listings/{lid}/images") or {}).get("results") or []), key=lambda x: x.get("rank") or 0)
+        vids = (api.get(f"/listings/{lid}/videos", ok404=True) or {}).get("results") or []
+        if all(x.get("full_width") for x in ims) and (vids or not vid):
+            break
+        if tur < en_cok:
+            time.sleep(bekle)
+    L = api.get(f"/listings/{lid}") or {}
+    inv = api.get(f"/listings/{lid}/inventory") or {}
+    per = (api.get(f"/listings/{lid}/personalization", ok404=True) or {}).get("personalization_questions") or []
+    props = (api.get(f"/shops/{shop}/listings/{lid}/properties") or {}).get("results") or []
+    return ims, vids, L, inv, per, props, tur
+
+
+def olcum(api, shop, M, G, ilanlar):
+    """Kuru kosu olcumu (Merkez 10 Ara, karar 3-4 ve 2): olculen deger koddaki degerle yan yana; uyum False / None -> Merkez karari."""
+    O = {}
+    hz = M["hazirlik"]
+    alan = sorted({a for x in hz for a in x})
+    deg = sorted({str(x.get("processing_time_unit")) for x in hz if "processing_time_unit" in x})
+    O["hazirlik_birim"] = dict(kodda=dict(alan="processing_time_unit", deger=HAZIRLIK_BIRIM), olculen=dict(tanim=len(hz), alanlar=alan, degerler=deg),
+                               uyum=None if not hz else (all("processing_time_unit" in x for x in hz) and HAZIRLIK_BIRIM in deg))
+    aday = sorted((lid_, st) for v in M["basliklar"].values() for lid_, st in v if st == "active" and lid_)
+    if aday:
+        lid = aday[0][0]
+        c0 = api.calls
+        ims, vids, L, inv, per, props, tur = geri_okuma_get(api, shop, lid, False, en_cok=1)
+        n = api.calls - c0
+        boy = bool(ims) and all("full_width" in i and "full_height" in i and "listing_image_id" in i and "rank" in i for i in ims)
+        O["geri_okuma"] = dict(kodda=dict(get_tur=GERI_OKUMA_GET, pay=ISTEK_PAY, gorsel_alanlari=["rank", "listing_image_id", "full_width", "full_height"]),
+                               olculen=dict(ilan=lid, get_tur=n, gorsel=len(ims), gorsel_alanlari=sorted({a for i in ims for a in i})[:40],
+                                            video=len(vids)),
+                               uyum=n == GERI_OKUMA_GET and boy,
+                               not_="ek tur (gorsel/video islenene dek) pilot yaziminda olculur: rapor geri_okuma_tur; pay = 5 ek tur x 2 GET")
+    else:
+        O["geri_okuma"] = dict(kodda=dict(get_tur=GERI_OKUMA_GET, pay=ISTEK_PAY), olculen=None, uyum=None, not_="magazada active ilan yok")
+    if G is None:
+        O["ortak_gorsel"] = dict(kodda=ORTAK_GORSEL, olculen=None, uyum=None, not_="gorsel listesi yok")
+    else:
+        ol = {}
+        for u in URUN:
+            ad_sha = {}
+            skular = [il["sku"] for il in ilanlar if il["urun"] == u]
+            for sku in skular:
+                for r in G.get(sku) or []:
+                    ad_sha.setdefault(Path(r.get("yol") or "").name, {})[sku] = (r.get("sha256") or "").strip().lower()
+            for ad, d in ad_sha.items():
+                if len(d) == len(skular) and len(set(d.values())) == 1:
+                    ol[ad] = next(iter(d.values()))
+        O["ortak_gorsel"] = dict(kodda=ORTAK_GORSEL, olculen=ol, uyum=ol == ORTAK_GORSEL)
+    return O
+
+
 def secim(mod, ilanlar, D):
     tamam = set(D.get("tamam") or [])
     if mod == "pilot":
@@ -854,8 +911,8 @@ def yaz_hazirla(girdi, out, mod):
     durum_f = out / "DURUM.json"
     D = json.load(open(durum_f)) if durum_f.exists() else {}
     sec = secim(mod, ilanlar, D)
-    if mod != "pilot" and sec and os.environ.get(PARTI_ONAY, "") != str(len(D.get("tamam") or [])):
-        raise SystemExit(f"DUR-ON: {mod} icin {PARTI_ONAY}={len(D.get('tamam') or [])} yok (Merkez onceki partiyi gorup onaylar); hicbir istek gonderilmedi")
+    if mod != "pilot" and sec and os.environ.get(PARTI_ONAY, "") != PILOT_ONAY_DEGER:   # yalniz pilot onayi; parti basina onay yok
+        raise SystemExit(f"DUR-ON: {mod} icin pilot onayi {PARTI_ONAY}={PILOT_ONAY_DEGER} yok (Merkez iki pilotu gorup onaylar); hicbir istek gonderilmedi")
     plan = []
     for il in sec:                                  # tum secim kapilardan gecmeden tek istek yok
         h = metin_kontrol(il)
@@ -1032,8 +1089,12 @@ def kuru(api, shop, girdi, out):
         if not k["profil"]:
             olus.append(dict(tur="kargo profili", urun=u, govde=profil_govde(u, (K.get(u) or {}).get("kargo") or {})))
     R["olusturulacak"] = olus
+    R["olcum"] = olcum(api, shop, M, G, ilanlar)
+    R["kota"]["son"], R["kota"]["istek"] = api.remaining, api.calls
     # 3) Merkez karari
     mk = karar_eksik(K) + [h for h in M["kayit_hata"]]
+    mk += [f"OLCUM {a}: olculen {v['olculen']} | kodda {v['kodda']} ({'uyusmuyor' if v['uyum'] is False else 'olculemedi'}; yazimdan once duzeltilir)"
+           for a, v in R["olcum"].items() if v["uyum"] is not True]
     for u in URUN:
         if not (K.get(u) or {}).get("production_partner_id"):
             mk.append(f"{u}: uretim ortagi adaylari {R['etsy']['ortaklar']} (hangisinin cam/standee tesisi oldugu belirsiz)")
@@ -1100,6 +1161,9 @@ def ozet_md(R):
     md += ["", "## Magaza kayitlari", f"- {json.dumps(R['kayitlar'], ensure_ascii=False)}",
            f"- Bolumler: {R['etsy']['bolumler']}", f"- Kargo profilleri: {R['etsy']['profiller']}",
            f"- Uretim ortaklari: {R['etsy']['ortaklar']}", f"- Hazirlik tanimlari: {R['etsy']['hazirlik']}",
+           "", "## Olcum (olculen | kodda)"] + [f"- {a}: {'UYUMLU' if v['uyum'] is True else ('UYUSMUYOR' if v['uyum'] is False else 'OLCULEMEDI')} | "
+                                               f"olculen {json.dumps(v['olculen'], ensure_ascii=False)} | kodda {json.dumps(v['kodda'], ensure_ascii=False)}"
+                                               + (f" | {v['not_']}" if v.get("not_") else "") for a, v in R["olcum"].items()] + [
            "", "## Taxonomy adaylari"]
     for u, a in R["taksonomi_adaylari"].items():
         md.append(f"- {u}: {a[:12] or 'aday yok (anahtar: ' + ', '.join(TAKSONOMI_ANAHTAR[u]) + ')'}")

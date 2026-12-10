@@ -94,6 +94,11 @@ class SahteEtsy:
                                     shipping_profile_destinations=[dict(destination_country_iso="US", primary_cost=dict(amount=990, divisor=100),
                                                                         secondary_cost=dict(amount=490, divisor=100))])
 
+    def aktif_ilan(self, lid=4100000001, boyut=True):
+        """Magazada var olan active ilan (kuru olcumu geri okuma GET'lerini bunda sayar)."""
+        im = [dict(rank=i, listing_image_id=810000 + i, **(dict(full_width=3000, full_height=2250) if boyut else {})) for i in (1, 2)]
+        self.L[lid] = dict(listing_id=lid, state="active", title="Var olan ilan", _inv=dict(products=[]), _ims=im, _vids=[], _per=[], _props={})
+
     def yaz(self):
         return [x for x in self.istekler if x[0] != "GET"]
 
@@ -401,7 +406,7 @@ def main():
           len(Rk["olusturulacak"]) == 6 and any("taxonomy" in x for x in Rk["merkez_karari"]) and any("uretim ortagi" in x for x in Rk["merkez_karari"])
           and any("kisisellestirme" in x for x in Rk["merkez_karari"]) and [a for a, _ in Rk["taksonomi_adaylari"]["cam"]] == [2001]
           and [a for a, _ in Rk["taksonomi_adaylari"]["standee"]] == [2002], (Rk["olusturulacak"], Rk["merkez_karari"][:4]))
-        f.kur_kayitlar()
+        f.kur_kayitlar(); f.aktif_ilan()
         n0 = len(f.istekler)
         Rk2 = C.kuru(istemci(C.SaltOkur, tok), SHOP, gi, kok / "kuru2")
         p0 = Rk2["ilanlar"][0]
@@ -430,6 +435,59 @@ def main():
         C.SaltOkur._call, C.magaza_oku = cagri, eski
         k("E6 kuru yazma dedektoru: SaltOkur yazmayi durdurur; bypass edilirse istek kaydinda POST gorulur (E1 FAIL verirdi)",
           m and "YASAK (kuru" in m and any(x[0] == "POST" for x in f3.istekler), (m, f3.yaz()[:2]))
+
+        # --- O kuru olcumu (Merkez 10 Ara 2-4): olculen | kodda yan yana; uyusmazlik / olculemedi -> Merkez karari
+        O2 = Rk2["olcum"]
+        k("O1 kuru olcum: hazirlik birimi alani + days, geri okuma 6 GET + gorsel boyut alanlari, ortak gorsel yok: hepsi UYUMLU; OZET'te tablo",
+          all(v["uyum"] is True for v in O2.values()) and O2["geri_okuma"]["olculen"]["get_tur"] == C.GERI_OKUMA_GET == 6
+          and O2["hazirlik_birim"]["olculen"]["degerler"] == ["days"] and O2["ortak_gorsel"]["olculen"] == {}
+          and "## Olcum (olculen | kodda)" in (kok / "kuru2" / "KURU_OZET.md").read_text(encoding="utf-8"), O2)
+
+        def kuru_olc(ad, hazir_bozan=None, aktif=True, boyut=True):
+            f_ = SahteEtsy(); f_.kur_kayitlar()
+            if aktif:
+                f_.aktif_ilan(boyut=boyut)
+            if hazir_bozan:
+                for x in f_.hazirlik:
+                    hazir_bozan(x)
+            sahte_kur(f_)
+            return C.kuru(istemci(C.SaltOkur, tok), SHOP, gi, kok / ad)
+        Ra = kuru_olc("kuruo2", hazir_bozan=lambda x: x.pop("processing_time_unit"))
+        Rb = kuru_olc("kuruo3", hazir_bozan=lambda x: x.update(processing_time_unit="business_days"))
+        Rc = kuru_olc("kuruo4", boyut=False)
+        Rd = kuru_olc("kuruo5", aktif=False)
+        eski_g = C.GERI_OKUMA_GET; C.GERI_OKUMA_GET = 7                          # kodda 7, olculen 6 -> uyusmuyor
+        Re = kuru_olc("kuruo6")
+        C.GERI_OKUMA_GET = eski_g
+        mk_ = lambda R_, a: [x for x in R_["merkez_karari"] if x.startswith(f"OLCUM {a}")]   # noqa: E731
+        k("O2 olcum bilinen FAIL: birim alani yok / birim business_days (hazirlik), gorsel boyut alani yok (geri okuma), active ilan yok, kodda GET sayisi 7 "
+          "-> Merkez karari OLCUM (uyusmuyor / olculemedi)",
+          Ra["olcum"]["hazirlik_birim"]["uyum"] is False and mk_(Ra, "hazirlik_birim") and Rb["olcum"]["hazirlik_birim"]["uyum"] is False
+          and mk_(Rb, "hazirlik_birim") and Rc["olcum"]["geri_okuma"]["uyum"] is False and mk_(Rc, "geri_okuma")
+          and Rd["olcum"]["geri_okuma"]["uyum"] is None and "olculemedi" in (mk_(Rd, "geri_okuma") or [""])[0]
+          and Re["olcum"]["geri_okuma"]["uyum"] is False and Re["olcum"]["geri_okuma"]["olculen"]["get_tur"] == 6 and mk_(Re, "geri_okuma"),
+          (Ra["olcum"]["hazirlik_birim"], Rc["olcum"]["geri_okuma"], mk_(Rd, "geri_okuma")))
+        # ortak gorsel: 78 cam ciftinin HEPSINDE ayni sha -> olculur; ORTAK_GORSEL'e sabitlenmemisse uyusmuyor; sabitlenirse uyumlu
+        ortk = kok / "galeri" / "ortak" / "cam_g6_olcu.jpg"; jpeg(ortk, 3000, 2250, "olcu")
+        sh_o = C.sha256(ortk)
+        camlar = [x for x in il if x["urun"] == "cam"]
+        Go = {x["sku"]: [dict(yol=f"{x['cift']}/cam_g1.jpg", sha256=f"{n_:064x}"), dict(yol="ortak/cam_g6_olcu.jpg", sha256=sh_o)]
+              for n_, x in enumerate(camlar)}
+        M0 = dict(hazirlik=[], basliklar={})
+        o_a = C.olcum(None, SHOP, M0, Go, il)["ortak_gorsel"]
+        Go77 = dict(Go); Go77[camlar[5]["sku"]] = [Go[camlar[5]["sku"]][0]]        # 77 ciftte var, birinde yok
+        o_b = C.olcum(None, SHOP, M0, Go77, il)["ortak_gorsel"]
+        eski_o = C.ORTAK_GORSEL; C.ORTAK_GORSEL = {"cam_g6_olcu.jpg": sh_o}
+        o_c = C.olcum(None, SHOP, M0, Go, il)["ortak_gorsel"]
+        sat = [dict(r) for r in G[C.PILOT]]
+        g_ok = C.gorsel_kontrol(pil, sat[:2] + [dict(sat[2], yol="ortak/cam_g6_olcu.jpg", sha256=sh_o)] + sat[3:], gi["gorsel_kok"])[2]
+        C.ORTAK_GORSEL = {"cam_g6_olcu.jpg": "0" * 64}
+        g_kotu = C.gorsel_kontrol(pil, sat[:2] + [dict(sat[2], yol="ortak/cam_g6_olcu.jpg", sha256=sh_o)] + sat[3:], gi["gorsel_kok"])[2]
+        C.ORTAK_GORSEL = eski_o
+        k("O3 ortak gorsel: 78 ciftte ayni sha -> olculur, sabitlenmemis UYUSMUYOR; 77'de ayni -> ortak degil; sabitlenince UYUMLU ve PASS; "
+          "sabitlenen sha farkli -> FAIL",
+          o_a["olculen"] == {"cam_g6_olcu.jpg": sh_o} and o_a["uyum"] is False and o_b["olculen"] == {} and o_b["uyum"] is True
+          and o_c["uyum"] is True and g_ok == [] and any("ortak kart sha" in x for x in g_kotu), (o_a, o_b, o_c, g_ok, g_kotu))
 
         # --- F pilot yazim (onayli), istek sayimi, tam geri okuma
         f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
@@ -624,20 +682,26 @@ def main():
         m, _ = hata_ver(lambda: C.yaz_ilan(api, SHOP, kok / "outn4", pil, M, K, G, gi["gorsel_kok"], {"ilanlar": {C.PILOT: {"listing_id": 7100000005}}}))
         k("N4 var olan taslak baska kategoride -> DUR, hicbir yazma yok", m and "kategori" in m and f.yaz() == [], (m, f.yaz()[:2]))
 
-        # --- N5 parti: partiler arasi Merkez onayi (CAMSTD_ONAYLI_TAMAM) + ilan basi kota kapisi
+        # --- N5 parti: YALNIZ pilot onayi (CAMSTD_ONAYLI_TAMAM = iki pilot sku); partiler arasi onay yok + ilan basi kota kapisi
         f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
         on = kok / "outn5"
         kos(gi, on, "pilot")
         n0 = len(f.istekler)
         ma = kos(gi, on, "parti5")
-        mb = kos(gi, on, "parti5", {C.PARTI_ONAY: "1"})
-        k("N5a parti5: CAMSTD_ONAYLI_TAMAM yok / yanlis (1 != 2) -> DUR-ON, tek istek yok",
-          ma and C.PARTI_ONAY in ma and mb and C.PARTI_ONAY in mb and len(f.istekler) == n0, (ma, mb, len(f.istekler) - n0))
+        mb = kos(gi, on, "parti5", {C.PARTI_ONAY: "2"})
+        k("N5a parti5: pilot onayi yok / yanlis ('2', eski tamam sayisi bicimi) -> DUR-ON, tek istek yok",
+          C.PILOT_ONAY_DEGER == "CAM-CANCER_LIBRA,STD-CANCER_LIBRA" and ma and C.PARTI_ONAY in ma and mb and C.PARTI_ONAY in mb
+          and len(f.istekler) == n0, (ma, mb, len(f.istekler) - n0))
         f.tuket = (rf"^/shops/{SHOP}/listings/\d+/properties$", 30)    # 1. ilanin son okumasinda kota disaridan 30'a duser
-        mc = kos(gi, on, "parti5", {C.PARTI_ONAY: "2"})
+        mc = kos(gi, on, "parti5", {C.PARTI_ONAY: C.PILOT_ONAY_DEGER})
         Dn = json.load(open(on / "DURUM.json"))
         k("N5b ilan basi kota kapisi: 1. ilandan sonra kalan < (ilan istegi + pay + 10) -> 2. ilana baslamadan DUR (yarim ilan yok)",
           mc and "kota" in mc.lower() and len(Dn["tamam"]) == 3 and olustur_say(f) == 3, (mc, Dn.get("tamam"), olustur_say(f)))
+        f.kalan = 5000
+        md_ = kos(gi, on, "parti5", {C.PARTI_ONAY: C.PILOT_ONAY_DEGER})          # ayni pilot onayi; parti basina yeni onay YOK
+        Dn2 = json.load(open(on / "DURUM.json"))
+        k("N5c partiler arasi onay yok: ayni pilot onayiyla sonraki parti kaldigi yerden devam eder (tamam 3 -> 8)",
+          md_ is None and len(Dn2["tamam"]) == 8 and Dn2["tamam"][:3] == Dn["tamam"], (md_, Dn2.get("tamam")))
 
         # --- N6 Kilitli._izin: izinsiz yazmalar istek gitmeden durur (bilinen FAIL) + izinli acil PATCH gecer (bilinen PASS)
         f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
@@ -667,7 +731,7 @@ def main():
         v7 = C.gorsel_kontrol(pil, sat[:3] + [dict(sat[3], yol="ortak/cam_video.mp4", sha256=C.sha256(vb))], gi["gorsel_kok"])[2]
         bas = kok / "galeri" / "CANCER_LIBRAX" / "cam_g9.jpg"; jpeg(bas, 3000, 2250, "x")
         b7 = C.gorsel_kontrol(pil, sat[:2] + [dict(sat[2], yol="CANCER_LIBRAX/cam_g9.jpg", sha256=C.sha256(bas))] + sat[3:], gi["gorsel_kok"])[2]
-        eski_o = C.ORTAK_GORSEL; C.ORTAK_GORSEL = frozenset({"cam_bilgi.jpg"})
+        eski_o = C.ORTAK_GORSEL; C.ORTAK_GORSEL = {"cam_bilgi.jpg": C.sha256(ortak)}
         o7 = C.gorsel_kontrol(pil, sat[:2] + [dict(sat[2], yol="ortak/cam_bilgi.jpg", sha256=C.sha256(ortak))] + sat[3:], gi["gorsel_kok"])[2]
         C.ORTAK_GORSEL = eski_o
         k("N7 cift adi: 3. gorsel / video yolunda cift yok -> FAIL; CANCER_LIBRAX eslesmez; ORTAK_GORSEL'deki kart PASS",
