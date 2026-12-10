@@ -192,6 +192,20 @@ def _rgb(yol, w=150, h=200):
 _KAPAK_ONBELLEK = {}
 
 
+_FFMPEG = {}
+
+
+def ffmpeg_surum():
+    """`ffmpeg -version` ilk satiri. K7 olcutu ffmpeg surumune bagli (10 Ara: ayni vaka yerel 6.1.1'de 5.01, Actions runner'inda 3.17)."""
+    if "s" not in _FFMPEG:
+        try:
+            r = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True, timeout=30)
+            _FFMPEG["s"] = (r.stdout.splitlines() or [""])[0].split(" Copyright")[0].strip() if r.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):
+            _FFMPEG["s"] = ""
+    return _FFMPEG["s"]
+
+
 def olcum_oku(d=None):
     """K7 olcum dosyasi (k7_olc.py yazar). Yoksa / bozuksa None."""
     d = d or ayar()
@@ -239,6 +253,8 @@ def kimlik_kapisi(video, cift, kapaklar, olcum=None, adet=None):
         return "K7 olcum dosyasi bicim disi"
     if esik <= 0 or pay <= 0 or adet <= 0:
         return "K7 esik/pay/adet gecersiz"
+    if not olcum.get("ffmpeg") or olcum.get("ffmpeg") != ffmpeg_surum():
+        return f"K7 ffmpeg surumu olcumden farkli ({olcum.get('ffmpeg') or '-'} / simdi {ffmpeg_surum() or '-'}); ayni ortamda yeniden olcum"
     if len(kapaklar) != adet or cift not in kapaklar:
         return f"K7 kapak seti eksik ({len(kapaklar)}/{adet}, {cift} {'var' if cift in kapaklar else 'yok'})"
     try:
