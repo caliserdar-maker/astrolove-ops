@@ -584,6 +584,9 @@ jobs:
           KAZANC=$(python3 -c "import sys; print(round(-16.0 - float(sys.argv[1]), 2))" "$I0")
           ffmpeg -v error -y -i _s/kesit.wav -af "volume=${KAZANC}dB" -ac 2 -ar 48000 -c:a aac -b:a 192k _s/ses.m4a
           read -r I1 TP1 <<< "$(olc _s/ses.m4a)"
+          # ses katmani LUFS kapisi: cift basina kapiyla ayni hedef ve tolerans (-16 +-1.0); sessiz ya da olculemeyen ses Drive'a yuklenmez
+          python3 -c "import sys; sys.exit(0 if sys.argv[1] != '-' and abs(float(sys.argv[1]) + 16) <= 1.0 else 1)" "$I1" || \
+            { echo "::error::ses katmani $I1 LUFS (-16 +-1.0 olmali)"; exit 1; }
           # gercek tepe kapisi (Merkez 10 Ara, sikilastirma): ebur128 tek ondalik yazar; yazilan deger <= -1.1 dBTP (fiili <= -1.05)
           python3 -c "import sys; sys.exit(0 if sys.argv[1] != '-' and float(sys.argv[1]) <= -1.1 else 1)" "$TP1" || \
             { echo "::error::ses katmani gercek tepe $TP1 dBTP (en cok -1.1)"; exit 1; }

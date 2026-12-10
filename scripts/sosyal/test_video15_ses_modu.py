@@ -5,6 +5,8 @@ Is akisinin ses isindeki GERCEK kabuk bloklari (yml'den okunur) bash -e ile kosa
 Sahte ffmpeg: -c copy olmadan birlestirme goruntu akisini degistirir (yeniden kodlama); atrim baslangici ses dosyasina islenir.
 Bilinen PASS ve bilinen FAIL durumlari asagida (durumlar()); sinir degerleri (ses suresi 15.049 / 15.051, LUFS -17.0 / -17.05,
 gercek tepe -1.1 / -1.0 dBTP) dahil; ozet adi OZET_SES_<kosu no>_<deneme no>.txt bicimiyle denetlenir.
+rclone taramasi (rclone_denetimi) KAZARA GERILEME KORUMASIDIR, TAM GUVENLIK DEGILDIR: bilerek gizleme (r""clone, base64 | bash,
+eval, printf ile komut kurma vb.) yakalanmaz; guvenlik siniri bagimsiz inceleme + izinli komut/bayrak listesidir.
 Mutasyon: yml'deki kapilar tek tek bozulur, her mutasyonda en az bir durum kirmiziya donmeli (test FAIL veremiyorsa zayif test).
 Kullanim: python3 -I scripts/sosyal/test_video15_ses_modu.py [--mutasyonsuz | --yalniz-mutasyon]"""
 import csv
@@ -99,6 +101,8 @@ if arac == 'rclone':
                         print(n + '/')
                     if E.get('FAKE_IKI_CIKTI') and n == E['KLASOR'] and yol.endswith('OFIS'):
                         print(n + '/')
+                    if E.get('FAKE_IKI_OFIS') and n == 'OFIS' and os.path.normpath(yol) == os.path.normpath(DRIVE):
+                        print(n + '/')
         elif '--files-only' in a and '-R' in a:
             for r, _, fs in os.walk(yol):
                 for f in fs:
@@ -113,6 +117,8 @@ if arac == 'rclone':
         d = dyol(d) if d.startswith('gdrive:') else d
         if not os.path.isfile(s):
             sys.exit(3)
+        if a[2].startswith('gdrive:') and E.get('FAKE_YAZIM_HATA') and E['FAKE_YAZIM_HATA'] in a[2]:
+            sys.exit(5)
         os.makedirs(os.path.dirname(os.path.abspath(d)), exist_ok=True)
         shutil.copyfile(s, d)
     else:
@@ -165,8 +171,13 @@ elif arac == 'ffmpeg':
     elif any(x.startswith('volume=') for x in a):
         f = oku(gir[0])
         g = float([x for x in a if x.startswith('volume=')][0][7:-2])
-        yaz(cik, {'lufs': round(f['lufs'] + g, 2), 'tp': float(E.get('FAKE_TP_SES', '-3.0')), 'ac': E.get('FAKE_SES_AC', 'aac'),
-                  'ad': float(E.get('FAKE_SES_AD', '15.0')), 'bas': f['bas'], 'son': f['son']})
+        d = {'lufs': round(f['lufs'] + g, 2), 'tp': float(E.get('FAKE_TP_SES', '-3.0')), 'ac': E.get('FAKE_SES_AC', 'aac'),
+             'ad': float(E.get('FAKE_SES_AD', '15.0')), 'bas': f['bas'], 'son': f['son']}
+        if E.get('FAKE_SES_LUFS'):
+            d['lufs'] = float(E['FAKE_SES_LUFS'])
+        if E.get('FAKE_SES_SESSIZ'):  # sessiz katman: ebur128 I -70.0 LUFS, tepe -inf
+            d.update(lufs=-70.0, tp=float('-inf'))
+        yaz(cik, d)
     elif '1:a' in a:
         v, s = oku(gir[0]), oku(gir[1])
         d = {k: v[k] for k in ('v', 'kare', 'wh', 'r')}
@@ -235,6 +246,7 @@ class Ortam:
             v = {'v': 'G' + c, 'kare': 450, 'wh': '1080x1920', 'r': '30/1', 'ac': 'aac', 'ad': 15.0, 'lufs': -16.0}
             v.update(bozuk.get('kaynak_ek', {}))
             o = dict(v, v='O' + c)
+            o.update(bozuk.get('onizleme_ek', {}))
             ps, po = kk / 'SESSIZ' / f'{slug}-15sn-sessiz.mp4', kk / 'ONIZLEME' / f'{slug}-15sn-onizleme.mp4'
             for p, d in ((ps, v), (po, o)):
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -289,12 +301,19 @@ def girdi_durumlari():
             ('girdi muzik uzantisi', {'MUZIK': 'OFIS/MUZIK/aday.txt'}, False),
             ('girdi muzik_bas -3', {'MUZIK_BAS': '-3'}, False),
             ('girdi var_olan', {'VAR_OLAN': 'sil'}, False),
-            ('girdi ciftler kucuk harf', {'CIFTLER': 'leo_libra'}, False)]
+            ('girdi ciftler kucuk harf', {'CIFTLER': 'leo_libra'}, False),
+            ('girdi kaynak_klasor yol iceriyor', {'KAYNAK_KLASOR': 'A/B'}, False),
+            ('girdi kaynak_klasor bos', {'KAYNAK_KLASOR': ''}, False),
+            ('girdi muzik_bas 600 PASS (sinir)', {'MUZIK_BAS': '600'}, True),
+            ('girdi muzik_bas 601', {'MUZIK_BAS': '601'}, False)]
 
 
-def D(ad, k=True, b=True, ciftler=('LEO_LIBRA',), bozuk=None, env=None, hazirlik=None):
-    """k: klasor adimi PASS mi; b: birlestirme PASS mi (None: kosulmaz)"""
-    return dict(ad=ad, k=k, b=b if k else None, ciftler=list(ciftler), bozuk=bozuk or {}, env=env or {}, hazirlik=hazirlik)
+def D(ad, k=True, b=True, ciftler=('LEO_LIBRA',), bozuk=None, env=None, hazirlik=None, b_rc=None, dosya=True, ozet=True,
+      json_adet=None):
+    """k: klasor adimi PASS mi; b: ciftlerin sonucu PASS mi (None: birlestirme kosulmaz); b_rc: birlestirme cikis kodu 0 mi
+    (verilmezse b); dosya / ozet: Drive dosya ve ozet denetimi yapilsin mi; json_adet: islenen cift sayisi"""
+    return dict(ad=ad, k=k, b=b if k else None, ciftler=list(ciftler), bozuk=bozuk or {}, env=env or {}, hazirlik=hazirlik,
+                b_rc=b if b_rc is None else b_rc, dosya=dosya, ozet=ozet, json_adet=json_adet)
 
 
 def durumlar():
@@ -337,6 +356,14 @@ def durumlar():
         D('ses katmani tepe -1.1 dBTP PASS (sinir)', env={'FAKE_TP_SES': '-1.1'}),
         D('ses katmani tepe -1.0 dBTP FAIL', k=False, env={'FAKE_TP_SES': '-1.0'}),
         D('muzik_bas 20 kullanilir', env={'MUZIK_BAS': '20'}),
+        D('B02 Drive kokunde 2 OFIS', k=False, env={'FAKE_IKI_OFIS': '1'}),
+        D('B13 yalniz onizleme QC kare 449', b=False, bozuk={'onizleme_ek': {'kare': 449}}),
+        D('B16 HEPSI 78 cift islenir', env={'CIFTLER': 'HEPSI'}, b_rc=False, json_adet=78),
+        D('B17 Drive yazim hatasi yutulmaz', env={'FAKE_YAZIM_HATA': 'YAYIN/'}, b_rc=False, dosya=False),
+        D('B18 OZET yazim hatasi yutulmaz', env={'FAKE_YAZIM_HATA': 'OZET_SES'}, b_rc=False, ozet=False),
+        D('B08 ses katmani sessiz (-inf tepe)', k=False, env={'FAKE_SES_SESSIZ': '1'}),
+        D('ses katmani LUFS -17.5 FAIL', k=False, env={'FAKE_SES_LUFS': '-17.5'}),
+        D('ses katmani LUFS -15.0 PASS (sinir)', env={'FAKE_SES_LUFS': '-15.0', 'FAKE_LUFS_YAYIN': '-15.0'}),
     ]
 
 
@@ -374,18 +401,22 @@ def durum_kos(yml_metin, d, ayrinti=False):
         if (rc == 0) != d['k']:
             sorun.append(f'klasor adimi rc={rc} beklenen {"0" if d["k"] else "!=0"}')
         cik = o.ofis / CIKTI
+        ses_lufs = float(env.get('FAKE_SES_LUFS', '-16.0'))
         if rc == 0 and d['k']:
             bilgi = json.loads((o.ws / '_s/ses_bilgi.json').read_text())
-            if bilgi.get('ses_lufs') != -16.0:
-                sorun.append(f"ses katmani -16 LUFS degil: {bilgi.get('ses_lufs')}")
+            if bilgi.get('ses_lufs') != ses_lufs:
+                sorun.append(f"ses katmani {ses_lufs} LUFS degil: {bilgi.get('ses_lufs')}")
         if rc == 0 and d['b'] is not None:
             rc2, log2 = o.kos(b_run, env)
             log += log2
-            if (rc2 == 0) != d['b']:
-                sorun.append(f'birlestirme rc={rc2} beklenen {"0" if d["b"] else "!=0"}')
+            if (rc2 == 0) != d['b_rc']:
+                sorun.append(f'birlestirme rc={rc2} beklenen {"0" if d["b_rc"] else "!=0"}')
             ozetler = sorted(x.name for x in cik.glob('OZET_SES*'))
-            if ozetler != [f'OZET_SES_{KOSU_NO}_{DENEME_NO}.txt'] or not re.fullmatch(r'OZET_SES_[0-9]+_[0-9]+\.txt', ozetler[0]):
+            if d['ozet'] and (ozetler != [f'OZET_SES_{KOSU_NO}_{DENEME_NO}.txt']
+                              or not re.fullmatch(r'OZET_SES_[0-9]+_[0-9]+\.txt', ozetler[0])):
                 sorun.append(f'ozet adi OZET_SES_<kosu no>_<deneme no>.txt degil: {ozetler}')
+            if d['json_adet'] is not None and len(list((o.ws / '_a').glob('*.json'))) != d['json_adet']:
+                sorun.append(f"islenen cift {len(list((o.ws / '_a').glob('*.json')))}, beklenen {d['json_adet']}")
             bas = float(env.get('MUZIK_BAS', '10'))
             for c in d['ciftler']:
                 slug = slug_of(c)
@@ -397,6 +428,8 @@ def durum_kos(yml_metin, d, ayrinti=False):
                     sorun.append(f"{c} sonuc {j['sonuc']} hata={j['hata']}")
                 yay = cik / 'YAYIN' / f'{slug}-15sn.mp4'
                 olc = cik / 'OLCUM' / f'{slug}.json'
+                if not d['dosya']:
+                    continue
                 if d['b']:
                     if not (yay.exists() and olc.exists()):
                         sorun.append(f'{c} PASS ama YAYIN/OLCUM yazilmadi'); continue
@@ -409,7 +442,7 @@ def durum_kos(yml_metin, d, ayrinti=False):
                             or m.get('ses_sha256') != sha(cik / 'SES/muzik-15sn.m4a')
                             or m.get('ses_dosyasi') != 'SES/muzik-15sn.m4a'
                             or m.get('ses_tepe_dBTP') != float(env.get('FAKE_TP_SES', '-3.0'))
-                            or m.get('ses_lufs') != -16.0):
+                            or m.get('ses_lufs') != ses_lufs):
                         sorun.append(f'{c} OLCUM muzik alanlari yanlis: {m}')
                     if not j['goruntu_ayni']:
                         sorun.append(f'{c} goruntu_ayni false')
@@ -439,6 +472,7 @@ def girdi_kos(yml_metin, d):
         o.temizle()
 
 
+KILIT_GRUBU = 'video-15sn-ornek-${{ inputs.klasor || github.run_id }}'
 IZINLI_RCLONE = {'copyto', 'copy', 'lsf', 'mkdir'}
 BEKLENEN_KOSUL = {
     'kes': "inputs.mod == 'tek'",
@@ -450,33 +484,69 @@ BEKLENEN_KOSUL = {
 }
 
 
+IZINLI_BAYRAK = {'-q', '-R', '--dirs-only', '--files-only'}
+IZINLI_RCLONE_ORTAM = {'RCLONE_CONF_B64', 'RCLONE_CONFIG_GDRIVE_CLIENT_SECRET'}
+# tarayicinin kendi bilinen PASS / FAIL ornekleri (statik() her kosuda dener)
+RCLONE_PASS_ORNEK = ['mkdir -p ~/.config/rclone; umask 077', 'rm -rf "$RUNNER_TEMP/w" ~/.config/rclone',
+                     'rm -rf ~/.config/rclone m.mp4 d.mp4', 'command -v rclone >/dev/null && break',
+                     'curl -fsSL https://rclone.org/install.sh | sudo bash', 'printf x > ~/.config/rclone/rclone.conf',
+                     'N=$(rclone lsf gdrive: --dirs-only | grep -cx x || true)', 'rclone copyto a "gdrive:b" -q || H=1',
+                     'E=$(rclone lsf "gdrive:OFIS/$K" -R --files-only | wc -l)']
+RCLONE_FAIL_ORNEK = ['/usr/bin/rclone delete gdrive:x', './rclone delete gdrive:x', '${RC:-rclone} delete gdrive:x',
+                     'shell: /usr/bin/rclone delete {0}', 'rclone -q delete gdrive:x', 'rclone ' + chr(92) + '\n  deletefile gdrive:x',
+                     'RC=rclone', 'RC=$(command -v rclone)', 'rc() { rclone "$@"; }', 'sh -c "rclone cleanup gdrive:"',
+                     'rclone copyto a gdrive:b --backup-dir gdrive:c', 'rclone copyto a gdrive:b -q --suffix .eski',
+                     'rclone copyto a gdrive:b --compare-dest=gdrive:c', 'X=1 RCLONE_BACKUP_DIR=gdrive:c true',
+                     'alias r=rclone', 'rclone moveto a gdrive:b']
+
+
 def rclone_denetimi(yml_metin):
-    """Drive'da tasima / silme / esitleme yok: is akisindaki HER rclone cagrisi izin listesinde olmali.
-    Satir devami birlestirilir; komuttan onceki bayraklar (ve degerleri) atlanir, ilk bayrak olmayan sozcuk alt komuttur
-    (bayrak degeri alt komut sanilirsa FAIL: guvenli taraf). rclone degiskene atanamaz, `command -v rclone` yalniz varlik denetimi.
-    Yorum satirlari (#) atlanir; rclone.org, rclone.conf, ~/.config/rclone gibi yol/ad gecisleri cagri sayilmaz."""
+    """Drive'da tasima / silme / esitleme / yan yazma yok: is akisindaki HER rclone gecisi bir cagri sayilir ve
+    (1) alt komut IZINLI_RCLONE icinde, (2) tum bayraklari IZINLI_BAYRAK icinde olmali (--backup-dir, --suffix, --compare-dest,
+    --delete-* vb. FAIL); (3) RCLONE_* ortam degiskeni yalniz IZINLI_RCLONE_ORTAM. Satir devami birlestirilir; yol onekli
+    (/usr/bin/rclone, ./rclone) ve ${X:-rclone} gecisleri de cagridir. Cagri sayilmayanlar: yorum satirlari, ~/.config/rclone
+    yapilandirma klasoru, rclone.org / rclone.conf adlari, `command -v rclone` varlik denetimi (yalniz $( ) disinda).
+    KAZARA GERILEME KORUMASIDIR, TAM GUVENLIK DEGILDIR: r""clone, base64 | bash, eval ile kurulan komut yakalanmaz."""
     s = []
+    for v in sorted(set(re.findall(r'RCLONE_[A-Z0-9_]+', yml_metin)) - IZINLI_RCLONE_ORTAM):
+        s.append(f'izinsiz rclone ortam degiskeni: {v}')
     metin = re.sub(r'\\[ \t]*\r?\n[ \t]*', ' ', yml_metin)
     for satir in metin.splitlines():
         if satir.strip().startswith('#'):
             continue
-        for m in re.finditer(r'(?<![\w./-])rclone(?![\w.-])', satir):
+        for m in re.finditer(r'(?<!\w)rclone(?![\w.-])', satir):
             once, sonra = satir[:m.start()], satir[m.end():]
+            if once.endswith('~/.config/'):
+                continue
             if re.search(r'command[ \t]+-v[ \t]+$', once) and not re.search(r'\$\([ \t]*command[ \t]+-v[ \t]+$', once) \
                     and re.match(r'[ \t]*(>|&&|\|\||;|$)', sonra):
                 continue
             if re.search(r'=[ \t]*["\']?$', once) or re.search(r'(which|type|alias)[ \t]+$', once):
                 s.append(f'rclone degiskene/takma ada atanmis: {satir.strip()[:120]}')
                 continue
+            parca = re.split(r'\|\||&&|[|;)>]', sonra, maxsplit=1)[0]
             alt = None
-            for tok in sonra.split():
-                tok = tok.strip('"\';')
+            for tok in parca.split():
+                tok = tok.strip('"\'')
                 if tok.startswith('-'):
+                    if tok.split('=')[0] not in IZINLI_BAYRAK:
+                        s.append(f'izinsiz rclone bayragi: {tok} ({satir.strip()[:120]})')
                     continue
-                alt = tok
-                break
+                if alt is None:
+                    alt = tok
             if alt not in IZINLI_RCLONE:
                 s.append(f'izinsiz rclone komutu: {alt} ({satir.strip()[:120]})')
+    return s
+
+
+def tarayici_oz_denetimi():
+    s = []
+    for x in RCLONE_PASS_ORNEK:
+        if rclone_denetimi(x):
+            s.append(f'tarayici yanlis FAIL: {x} -> {rclone_denetimi(x)}')
+    for x in RCLONE_FAIL_ORNEK:
+        if not rclone_denetimi(x):
+            s.append(f'tarayici kacirdi: {x}')
     return s
 
 
@@ -489,9 +559,9 @@ def statik(yml_metin):
     for ad, kosul in BEKLENEN_KOSUL.items():
         if str(jobs.get(ad, {}).get('if', '')).strip() != kosul:
             s.append(f'{ad} kosulu yanlis: {jobs.get(ad, {}).get("if")}')
-    s += rclone_denetimi(yml_metin)
+    s += rclone_denetimi(yml_metin) + tarayici_oz_denetimi()
     k = d.get('concurrency') or {}
-    if 'inputs.klasor' not in str(k.get('group', '')) or k.get('cancel-in-progress') is not False:
+    if k.get('group') != KILIT_GRUBU or k.get('cancel-in-progress') is not False:
         s.append(f'kilit (concurrency) klasore bagli ve cancel-in-progress false degil: {k}')
     for k in ('purge', '--drive-use-trash', 'mod=cop'):
         if k in yml_metin:
@@ -546,9 +616,9 @@ MUTASYONLAR = [
     ('K12 QC codec denetimi silindi', SES, [('[ "$AC" = aac ] && \\', '\\')], ['QC ses codec mp3']),
     ('K19 yayin 10 MB kapisi gevsetildi', SES, [('-lt 10000000 ]', '-lt 100000000 ]')], ['yayin 10 MB ustu']),
     ('K19 onizleme 6.5 MB kapisi gevsetildi', SES, [('-lt 6500000 ]', '-lt 65000000 ]')], ['onizleme 6.5 MB ustu']),
-    ('LUFS toleransi 1.0 -> 2.0', SES, [('+ 16) <= 1.0', '+ 16) <= 2.0')], ['LUFS -17.5 FAIL']),
-    ('K09 LUFS toleransi 1.0 -> 1.4', SES, [('+ 16) <= 1.0', '+ 16) <= 1.4')], ['LUFS -17.05 FAIL']),
-    ('K09 LUFS <= -> <', SES, [('+ 16) <= 1.0', '+ 16) < 1.0')], ['LUFS -17.0 PASS (sinir)']),
+    ('LUFS toleransi 1.0 -> 2.0', SES, [('+ 16) <= 1.0 else 1)" "$LU"', '+ 16) <= 2.0 else 1)" "$LU"')], ['LUFS -17.5 FAIL']),
+    ('K09 LUFS toleransi 1.0 -> 1.4', SES, [('+ 16) <= 1.0 else 1)" "$LU"', '+ 16) <= 1.4 else 1)" "$LU"')], ['LUFS -17.05 FAIL']),
+    ('K09 LUFS <= -> <', SES, [('+ 16) <= 1.0 else 1)" "$LU"', '+ 16) < 1.0 else 1)" "$LU"')], ['LUFS -17.0 PASS (sinir)']),
     ('tepe kapisi -1.1 -> -1.0 (cift)', SES, [('float(sys.argv[1]) <= -1.1 else 1)" "$TP"', 'float(sys.argv[1]) <= -1.0 else 1)" "$TP"')],
      ['tepe -1.0 dBTP FAIL']),
     ('tepe kapisi <= -> < (cift)', SES, [('float(sys.argv[1]) <= -1.1 else 1)" "$TP"', 'float(sys.argv[1]) < -1.1 else 1)" "$TP"')],
@@ -585,6 +655,40 @@ MUTASYONLAR = [
     ('rclone sarmalayici islev', SES, [('          mkdir -p _s\n', '          mkdir -p _s\n          rc() { rclone "$@"; }\n          rc rmdirs "gdrive:OFIS"\n')], []),
     ('rclone sh -c icinde', SES, [('          mkdir -p _s\n', '          mkdir -p _s\n          sh -c "rclone cleanup gdrive:"\n')], []),
     ('rclone bayrak degeri + move', SES, [('          mkdir -p _s\n', '          mkdir -p _s\n          rclone --retries 3 move a "gdrive:OFIS/x"\n')], []),
+    ('B08 ses katmani LUFS kapisi silindi', SES, [('+ 16) <= 1.0 else 1)" "$I1" ||', '+ 16) <= 99 else 1)" "$I1" ||')],
+     ['B08 ses katmani sessiz (-inf tepe)', 'ses katmani LUFS -17.5 FAIL']),
+    ('ses katmani LUFS toleransi 1.0 -> 2.0', SES, [('+ 16) <= 1.0 else 1)" "$I1" ||', '+ 16) <= 2.0 else 1)" "$I1" ||')],
+     ['ses katmani LUFS -17.5 FAIL']),
+    ('ses katmani LUFS <= -> <', SES, [('+ 16) <= 1.0 else 1)" "$I1" ||', '+ 16) < 1.0 else 1)" "$I1" ||')],
+     ['ses katmani LUFS -15.0 PASS (sinir)']),
+    ('B02 Drive kokunde OFIS adet denetimi silindi', SES,
+     [('          [ "$N" = 1 ] || { echo "::error::Drive kokunde $N adet OFIS"; exit 1; }\n', '')], ['B02 Drive kokunde 2 OFIS']),
+    ('B05 kaynak_klasor girdi denetimi silindi', SES,
+     [("          case \"$KAYNAK_KLASOR\" in *[!A-Za-z0-9_]*|'') echo \"::error::kaynak_klasor gecersiz\"; exit 1 ;; esac\n", '')],
+     ['girdi kaynak_klasor yol iceriyor', 'girdi kaynak_klasor bos']),
+    ('B13 QC yalniz yayina daraltildi', SES, [('for F in "$W/yayin.mp4" "$W/onizleme.mp4"; do', 'for F in "$W/yayin.mp4"; do')],
+     ['B13 yalniz onizleme QC kare 449']),
+    ('B16 HEPSI yerine ilk 6 cift', SES, [("sec = tum if c == 'HEPSI' else", "sec = tum[:6] if c == 'HEPSI' else")],
+     ['B16 HEPSI 78 cift islenir']),
+    ('B17 Drive yazim hatasi yutuldu', SES, [('Drive yazimi"; GENEL=1; }', 'Drive yazimi"; }')], ['B17 Drive yazim hatasi yutulmaz']),
+    ('B18 OZET yazim hatasi yutuldu', SES, [('rclone copyto "_a/$OZ" "$D/$OZ" -q || GENEL=1', 'rclone copyto "_a/$OZ" "$D/$OZ" -q || true')],
+     ['B18 OZET yazim hatasi yutulmaz']),
+    ('B19 muzik_bas ust siniri kaldirildi', SES, [('0 <= b <= 600 else 1)', '0 <= b else 1)')], ['girdi muzik_bas 601']),
+    ('B19 muzik_bas ust sinir <= -> <', SES, [('0 <= b <= 600 else 1)', '0 <= b < 600 else 1)')], ['girdi muzik_bas 600 PASS (sinir)']),
+    ('B09 kilit grubu sirasi ters (run_id once)', TUM, [('  group: video-15sn-ornek-${{ inputs.klasor || github.run_id }}\n',
+                                                        '  group: video-15sn-ornek-${{ github.run_id || inputs.klasor }}\n')], []),
+    ('ORTA-1 /usr/bin/rclone delete', SES, [('          mkdir -p _s\n', '          mkdir -p _s\n          /usr/bin/rclone delete "gdrive:OFIS/$KLASOR/x"\n')], []),
+    ('ORTA-1 ./rclone delete', SES, [('          mkdir -p _s\n', '          mkdir -p _s\n          ./rclone delete "gdrive:OFIS/$KLASOR/x"\n')], []),
+    ('ORTA-1 ${RC:-rclone} delete', SES, [('          mkdir -p _s\n', '          mkdir -p _s\n          ${RC:-rclone} delete "gdrive:OFIS/$KLASOR/x"\n')], []),
+    ('ORTA-1 shell: /usr/bin/rclone delete {0}', SES, [('      - name: Girdi denetimi\n        run: |\n',
+                                                       '      - name: Girdi denetimi\n        shell: /usr/bin/rclone delete {0}\n        run: |\n')], []),
+    ('ORTA-1 copyto --backup-dir', SES, [('          rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" -q\n',
+                                          '          rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" -q --backup-dir "gdrive:OFIS/YEDEK"\n')], []),
+    ('ORTA-1 copyto --suffix', SES, [('          rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" -q\n',
+                                      '          rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" -q --suffix .eski\n')], []),
+    ('ORTA-1 copyto --compare-dest=', SES, [('          rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" -q\n',
+                                             '          rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/muzik-15sn.m4a" -q --compare-dest=gdrive:OFIS/X\n')], []),
+    ('ORTA-1 ortam RCLONE_BACKUP_DIR', SES, [('      CIFTLER: ${{ inputs.ciftler }}\n', '      CIFTLER: ${{ inputs.ciftler }}\n      RCLONE_BACKUP_DIR: gdrive:OFIS/YEDEK\n')], []),
     ('klasor == kaynak_klasor denetimi silindi', SES,
      [('          [ "$KLASOR" != "$KAYNAK_KLASOR" ] || { echo "::error::klasor kaynak_klasor ile ayni olamaz"; exit 1; }\n', '')],
      ['girdi klasor == kaynak_klasor']),
