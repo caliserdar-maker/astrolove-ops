@@ -232,6 +232,14 @@ if '&' in s['tagline']:
                                 PASS=bool(io >= 0.90 and kume <= int(0.5 * kal * kal) and de <= 1.0)))
         f['ampler'][-1]['siluet'] = sil_yol                            # 'doku' | 'olculemedi' (olculemedi: bos siluet, IoU 0, FAIL)
     f['PASS'] = bool(len(f['ampler']) == f['beklenen'] and all(q['PASS'] for q in f['ampler']))
+    # 10 Ara 2026 (#108, Merkez): ek kosul, uretimin BEKLENEN & goruntusu (bindirme oncesi sayfa + AMP_JSON + renk_olcum kaydirmasi,
+    # renk_uyum ile ayni formul) ile son sayfa: dE76 > 8 kume (ic ve dis halka) <= 0.5*kal^2. Girdi okunamazsa FAIL (fail-closed).
+    import amp_beklenen
+    ak_ = s.get('amp_kapi') or {}
+    kay_ = s.get('renk', {}).get('kaydirma', {}) if isinstance(s.get('renk'), dict) else {}
+    f['beklenen_goruntu'] = amp_beklenen.kapi(P, ak_.get('once') or amp_beklenen.once_yolu(IS, c), ak_.get('amp_json') or f'{IS}/amp.json',
+                                              kay_, kon, f['beklenen'])
+    f['PASS'] = bool(f['PASS'] and f['beklenen_goruntu']['PASS'])
     sonuc['f'] = f
 # e) dikis: ana kutusu kenarlarinda (yalniz sembolun OLMADIGI zemin pikselleri) kenar adimi komsu adimla ayni olmali
 y0, y1, x0, x1 = kutu('ana'); Pf = P.astype(np.float32).mean(2); e = {}

@@ -2,7 +2,7 @@
 """Kapi a HALKA_DUZELT=1 yolu testi (4 Ara 2026, Kapi-A-3A; Serdar "Evet", KARARLAR_20261204_186 / _187). Ag kapali, sentetik goruntu (gercek
 poster / siparis verisi YOK). Gercek kod kosar:
   1) siparis_kapi.py kapi a blogu KAYNAKTAN ayiklanir (def kutu .. # b), test_halka_yama sk_kos deseni) ve 7200x10800 (siparis_kapi sabit)
-     sentetik isle exec edilir: bayrak kapali -> ed3c7dfe kapi a'si ile AYNI dict; bayrak acik temiz -> PASS, jpeg_a == bayrak kapali sonuc,
+     sentetik isle exec edilir: bayrak kapali -> 0121b844 kapi a'si ile AYNI dict; bayrak acik temiz -> PASS, jpeg_a == bayrak kapali sonuc,
      P (b-i'nin okudugu ana kopya JPEG) ayni nesne ve degismemis; PNG yok -> FAIL (sebep); PNG boyutu yanlis -> FAIL; JPEG'e +1 kanal kaymasi ->
      kodlayici FAIL (karo); JPEG'de sifir ortalamali yerel blok (kume_esik'ten buyuk) -> kodlayici FAIL.
      v2 (4 Ara, KARARLAR_20261204_216): kodlayici = karo_max <= 1.0 + ana_p999 <= 10 + p999 <= 10 + kume; tum goruntu kanal ortalamasi bilgi.
@@ -31,7 +31,7 @@ def _ag_yok(*a, **k):
 
 
 socket.socket.connect = _ag_yok; socket.create_connection = _ag_yok
-KOK = Path(__file__).resolve().parents[2]; YAMA = KOK / "scripts/siparis_onizle/halka_yama"; REF_C = "ed3c7dfe795223847943ae089b51ce9d199b6575"
+KOK = Path(__file__).resolve().parents[2]; YAMA = KOK / "scripts/siparis_onizle/halka_yama"; REF_C = "0121b844ef018c37d640a10fe3deb56a78af0197"
 sys.path.insert(0, str(YAMA))
 import cv2  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -206,14 +206,14 @@ def tam_boy():
                 str({k: ad_.get(k) for k in ("kod_karo_max", "kod_ana_p999", "kod_p999", "kod_kume_px", "a_png_PASS", "PASS")}))
         P, z, REF, F = tam_hazirla(IS, c, True)
         print(f"[{time.time() - T0:5.0f}s] tam boy dokulu sahne hazir", flush=True)
-        # bayrak kapali (bugunku yol) ve ed3c7dfe kapi a'si
+        # bayrak kapali (bugunku yol) ve 0121b844 kapi a'si
         ns0 = blok_kos(kod, P, IS, c, REF, z, False); a_off = ns0["sonuc"]["a"]
         r = subprocess.run(["git", "-C", str(KOK), "show", f"{REF_C}:motor_gpt/siparis_kapi.py"], capture_output=True)
         if r.returncode == 0:
             a_eski = blok_kos(blok(r.stdout.decode()), P, IS, c, REF, z, False)["sonuc"]["a"]
-            kontrol("bayrak KAPALI kapi a = ed3c7dfe kapi a'si (ayni dict)", a_off == a_eski, f"{a_off} != {a_eski}")
+            kontrol("bayrak KAPALI kapi a = 0121b844 kapi a'si (ayni dict)", a_off == a_eski, f"{a_off} != {a_eski}")
         else:
-            kontrol("ed3c7dfe okunamadi (git fetch ed3c7dfe gerekli)", False, r.stderr.decode()[-200:])
+            kontrol("0121b844 okunamadi (git fetch 0121b844 gerekli)", False, r.stderr.decode()[-200:])
         kontrol("bayrak KAPALI: kapi a alanlari bugunku gibi (kod_ / jpeg_a / kaynak YOK)", not any(k.startswith(("kod_", "jpeg_a", "kaynak")) for k in a_off), str(list(a_off)))
         del ns0                                                           # v3 inceleme 2. tur ORTA 3: blok ad alani (R, fark dizileri) bellekte kalmasin
         # bayrak acik temiz

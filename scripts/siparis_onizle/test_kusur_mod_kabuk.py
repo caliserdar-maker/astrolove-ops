@@ -94,15 +94,15 @@ kontrol("girdi senaryo ve kusur tanimli, varsayilan bos", GIR.get("senaryo", {})
 kontrol(f"girdi sayisi <= 25 ({len(GIR)})", len(GIR) <= 25, str(len(GIR)))
 
 # 0) siparis_v2 isinin O2 disi adimlari 27adc334 (PR #79 basi) ile ayni sirada ve eksiksiz (inceleme YUKSEK 1: motor checkout silinmisti)
-TABAN = [("actions/checkout@v4", None, None), ("actions/checkout@v4", "mg", "ed3c7dfe795223847943ae089b51ce9d199b6575"),
+TABAN = [("actions/checkout@v4", None, None), ("actions/checkout@v4", "mg", "0121b844ef018c37d640a10fe3deb56a78af0197"),
          "rclone (motor SISTEM python3 ile, uretimle ayni)", ("actions/setup-python@v5", None, None), "olcum ortami", "rclone.conf",
          "Girdi (KISISEL.json) + maske", "Kaynak + motor ortami (siparis-giris yeni isi ile ayni)",
          "Uret (MB HALKA_DUZELT=1; PW onayli db_pw yolu, HALKA_DUZELT kapali)", "Kapilar", "Gizli V2 klasorune yaz + dogrula", (None, None, None)]
 kimlik = [s.get("name") or (s.get("uses"), (s.get("with") or {}).get("path"), (s.get("with") or {}).get("ref")) for s in IS]
 kontrol("siparis_v2: O2 disi adimlar taban (27adc334) ile ayni sira ve eksiksiz",
         [k for k in kimlik if not (isinstance(k, str) and k.startswith("O2 "))] == TABAN, kimlik)
-kontrol("siparis_v2: motor checkout (ed3c7dfe, path mg) var", any(s.get("uses") == "actions/checkout@v4" and (s.get("with") or {}).get("path") == "mg"
-        and (s.get("with") or {}).get("ref", "").startswith("ed3c7dfe") for s in IS), "yok")
+kontrol("siparis_v2: motor checkout (0121b844, path mg) var", any(s.get("uses") == "actions/checkout@v4" and (s.get("with") or {}).get("path") == "mg"
+        and (s.get("with") or {}).get("ref", "").startswith("0121b844") for s in IS), "yok")
 kontrol("siparis_v2: O2 adimlari yalniz mod kapisi + kusur uygula", sorted(k for k in kimlik if isinstance(k, str) and k.startswith("O2 "))
         == sorted(["O2 senaryo / kusur mod kapisi (rclone, gizli anahtar ve Drive okumasindan ONCE)", "O2 kusur uygula (yalniz sahte_ornek; Uret ile Kapilar arasi)"]), kimlik)
 

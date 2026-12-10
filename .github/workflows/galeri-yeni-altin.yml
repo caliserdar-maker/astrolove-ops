@@ -403,7 +403,7 @@ jobs:
 
   noname:
     # KARARLAR_116 e: No Names ornek posteri (CANCER_LIBRA, isimler CANCER / LIBRA, mesaj "Two Signs, One Story"), MEVCUT siparis motoru
-    # (siparis-yardimci halka_ornek ile ayni adimlar: motor_gpt ed3c7dfe + halka_yama, HALKA_DUZELT=1, MB 11x14); ucretli uretim YOK.
+    # (siparis-yardimci halka_ornek ile ayni adimlar: motor_gpt 0121b844 + halka_yama, HALKA_DUZELT=1, MB 11x14); ucretli uretim YOK.
     # Uretim kapilari siparis_kapi b, d, h PASS degilse dosya yazilmaz (DUR). Cikti Drive OFIS/GALERI_YENI_ALTIN/KART_ORNEK/<kosu>/NONAME/.
     needs: plan
     if: ${{ inputs.mod == 'kart' }}
@@ -413,7 +413,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: "ed3c7dfe795223847943ae089b51ce9d199b6575", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+        with: { ref: "0121b844ef018c37d640a10fe3deb56a78af0197", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
       - name: rclone (motor SISTEM python3 ile)
         run: |
           echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
@@ -480,7 +480,7 @@ jobs:
 
   tani:
     # No Names kapi a tanisi (Serdar 29 Kas "Ok"; docs/standart499/PLAN_NONAME_TANI.md). Sentetik girdi (burc adlari / ornek isim), musteri
-    # verisi YOK. noname isiyle ayni motor (ed3c7dfe + halka_yama, MB 11x14). Poster Drive'a YAZILMAZ: yalniz KAPI.json + TANI.json + isi haritasi.
+    # verisi YOK. noname isiyle ayni motor (0121b844 + halka_yama, MB 11x14). Poster Drive'a YAZILMAZ: yalniz KAPI.json + TANI.json + isi haritasi.
     needs: plan
     if: ${{ inputs.mod == 'tani' }}
     runs-on: ubuntu-latest
@@ -499,7 +499,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: "ed3c7dfe795223847943ae089b51ce9d199b6575", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+        with: { ref: "0121b844ef018c37d640a10fe3deb56a78af0197", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
       - name: rclone (motor SISTEM python3 ile)
         run: |
           echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
