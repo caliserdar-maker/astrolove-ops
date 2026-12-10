@@ -42,6 +42,8 @@ import re
 import subprocess
 import sys
 import time
+import traceback
+import urllib.parse
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -72,8 +74,43 @@ KINDS = {
 }
 
 
+# ------------------------------------------------------------- sir koruma
+# 10 Ara 2026 (publish.py:256 riski, RAPOR_DENETIM_IG_TOKEN_LOG_20261122 madde 8): IG token Graph isteklerinde URL
+# sorgusunda gider; requests hata metinleri (HTTPError "for url: ...", ConnectionError "with url: ...") URL'yi
+# token ile birlikte tasir. Depo public, Actions loglari herkese acik. Uc katman: (1) her sir okunur okunmaz
+# ::add-mask:: (Actions), (2) log / Sheet / hata metni temizle()'den gecer, (3) yakalanmayan hata da temizlenir.
+_SIRLAR = set()
+_SORGU_SIR = re.compile(r"(?i)\b(access_token|client_secret|refresh_token|fb_exchange_token)(=|%3D)[^&\s'\"<>)]+")
+
+
+def gizle(deger):
+    """Degeri sir olarak kaydeder; Actions'ta ::add-mask:: basar (deger yalniz runner'a gider, maskeli gorunur)."""
+    if isinstance(deger, str) and len(deger) >= 8 and deger not in _SIRLAR:
+        _SIRLAR.add(deger)
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            sys.stdout.write(f"::add-mask::{deger}\n")
+            sys.stdout.flush()
+
+
+def temizle(metin):
+    """Kayitli sirlari (ham + URL kodlu) ve sorgudaki token/secret degerlerini '***' yapar."""
+    t = str(metin)
+    for s in sorted(_SIRLAR, key=len, reverse=True):
+        for v in {s, urllib.parse.quote(s, safe=""), urllib.parse.quote_plus(s, safe="")}:
+            t = t.replace(v, "***")
+    return _SORGU_SIR.sub(r"\1\2***", t)
+
+
+def _istek(yontem, url, **kw):
+    """requests cagrisi; baglanti hatasinin metni (URL + token) temizlenip RuntimeError olur."""
+    try:
+        return requests.request(yontem, url, **kw)
+    except requests.RequestException as e:
+        raise RuntimeError(f"{yontem} {type(e).__name__}: {temizle(e)}") from None
+
+
 def log(msg):
-    print(msg, flush=True)
+    print(temizle(msg), flush=True)
 
 
 def utcnow():
@@ -85,7 +122,7 @@ def now_ts():
 
 
 def short(reason, n=60):
-    return re.sub(r"\s+", "_", str(reason).strip())[:n]
+    return re.sub(r"\s+", "_", temizle(reason).strip())[:n]
 
 
 # ------------------------------------------------------------------ rclone
@@ -117,12 +154,16 @@ def google_access_token():
     tok = json.loads(sec.get("token", "{}"))
     if not (client_id and client_secret and tok.get("refresh_token")):
         raise RuntimeError("rclone.conf: client_id / client_secret / refresh_token eksik")
-    r = requests.post("https://oauth2.googleapis.com/token", timeout=HTTP_TIMEOUT, data={
+    gizle(client_secret)
+    gizle(tok["refresh_token"])
+    r = _istek("POST", "https://oauth2.googleapis.com/token", timeout=HTTP_TIMEOUT, data={
         "client_id": client_id, "client_secret": client_secret,
         "refresh_token": tok["refresh_token"], "grant_type": "refresh_token"})
     if r.status_code != 200:
-        raise RuntimeError(f"Google token yenileme basarisiz ({r.status_code}): {r.text[:200]}")
-    return r.json()["access_token"]
+        raise RuntimeError(f"Google token yenileme basarisiz ({r.status_code}): {temizle(r.text[:200])}")
+    at = r.json()["access_token"]
+    gizle(at)
+    return at
 
 
 class Sheet:
@@ -205,18 +246,20 @@ def load_ig_identity(dry):
     """
     obj = json.loads(rclone_cat(IG_TOKEN_PATH))
     token, uid = obj["token"], str(obj["ig_id"])
+    gizle(token)
     expiry = obj.get("expiry")
     info = f"expiry {expiry or 'YOK'}"
     if needs_refresh(expiry):
         if dry:
             return token, uid, info + " -> (dry) yenilenmedi"
-        r = requests.get(f"{GRAPH_BASE}/refresh_access_token", timeout=HTTP_TIMEOUT,
-                         params={"grant_type": "ig_refresh_token", "access_token": token})
+        r = _istek("GET", f"{GRAPH_BASE}/refresh_access_token", timeout=HTTP_TIMEOUT,
+                   params={"grant_type": "ig_refresh_token", "access_token": token})
         if r.status_code != 200:
-            raise RuntimeError(f"IG token yenilenemedi ({r.status_code}): {r.text[:200]} "
+            raise RuntimeError(f"IG token yenilenemedi ({r.status_code}): {temizle(r.text[:200])} "
                                "-- token suresi dolduysa yeniden yetkilendirme gerekir")
         j = r.json()
         token = j["access_token"]
+        gizle(token)
         new_exp = (utcnow() + dt.timedelta(seconds=int(j.get("expires_in", TOKEN_LIFETIME_DAYS * 86400))))
         obj.update({"token": token, "expiry": new_exp.strftime("%Y-%m-%dT%H:%M:%SZ"),
                     "refreshed": now_ts()})
@@ -228,13 +271,14 @@ def load_ig_identity(dry):
 # ------------------------------------------------------------ Instagram Graph
 class Graph:
     def __init__(self, token, user_id):
+        gizle(token)
         self.token, self.user = token, user_id
         self.base = f"{GRAPH_BASE}/{API_VER}"
 
     def _post(self, path, retry=3, **params):
         params["access_token"] = self.token
         for i in range(retry):
-            r = requests.post(f"{self.base}/{path}", data=params, timeout=HTTP_TIMEOUT)
+            r = _istek("POST", f"{self.base}/{path}", data=params, timeout=HTTP_TIMEOUT)
             if r.status_code < 500 and r.status_code != 429:
                 break
             time.sleep(2 ** i)
@@ -243,17 +287,19 @@ class Graph:
         except ValueError:
             j = {"error": {"message": r.text[:200]}}
         if r.status_code != 200 or "error" in j:
-            raise RuntimeError(j.get("error", {}).get("message", f"HTTP {r.status_code}"))
+            raise RuntimeError(temizle(j.get("error", {}).get("message", f"HTTP {r.status_code}")))
         return j
 
     def _get(self, path, **params):
         params["access_token"] = self.token
         for i in range(3):
-            r = requests.get(f"{self.base}/{path}", params=params, timeout=HTTP_TIMEOUT)
+            r = _istek("GET", f"{self.base}/{path}", params=params, timeout=HTTP_TIMEOUT)
             if r.status_code < 500 and r.status_code != 429:
                 break
             time.sleep(2 ** i)
-        r.raise_for_status()
+        # raise_for_status() KULLANILMAZ: metni "for url: ...?access_token=<token>" tasir (eski publish.py:256).
+        if r.status_code >= 400:
+            raise RuntimeError(f"GET {path}: HTTP {r.status_code}")
         return r.json()
 
     def create_container(self, **params):
@@ -273,10 +319,10 @@ class Graph:
     def publish(self, cid):
         # TEK deneme: yanit belirsizse ERR kalir, ikinci kez atilmaz.
         params = {"creation_id": cid, "access_token": self.token}
-        r = requests.post(f"{self.base}/{self.user}/media_publish", data=params, timeout=HTTP_TIMEOUT)
+        r = _istek("POST", f"{self.base}/{self.user}/media_publish", data=params, timeout=HTTP_TIMEOUT)
         j = r.json() if r.content else {}
         if r.status_code != 200 or "id" not in j:
-            raise RuntimeError(j.get("error", {}).get("message", f"publish HTTP {r.status_code}"))
+            raise RuntimeError(temizle(j.get("error", {}).get("message", f"publish HTTP {r.status_code}")))
         return j["id"]
 
 
@@ -434,5 +480,18 @@ def main():
         sys.exit(1)
 
 
+def ana():
+    """main(); yakalanmayan hatanin izi (traceback) de temizlenerek stderr'e yazilir (URL'de token olabilir)."""
+    try:
+        main()
+    except SystemExit:
+        raise
+    except BaseException:  # noqa: BLE001  (KeyboardInterrupt dahil: iz temizlenmeden basilmaz)
+        sys.stdout.flush()
+        sys.stderr.write(temizle(traceback.format_exc()))
+        sys.stderr.flush()
+        sys.exit(1)
+
+
 if __name__ == "__main__":
-    main()
+    ana()
