@@ -1103,6 +1103,26 @@ def senaryo_kare_kapisi():
                       ("min_komsu <= max_kendi", {**O, "min_komsu": 3.0, "max_kendi": 3.5}),
                       ("sha listesinde fazladan cift", {**O, "kapak_sha256": {**O["kapak_sha256"], "LEO_LEO": "0" * 64}})):
         kontrol(f"K7 FAIL olcum kaydi: {ad}", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=bozuk, adet=2).startswith("K7"))
+    # olcum kaydinda pozitiflik korumasi (M09): formulle tutarli ama sifir / negatif degerli kayit
+    for ad, kay in (("max_kendi negatif (formulle tutarli)", {**O, "max_kendi": -0.5, "min_komsu": 0.5, "pay": 0.5, "esik": 0.0}),
+                    ("pay sifir", {**O, "pay": 0.0, "esik": 3.5, "min_komsu": 3.5, "max_kendi": 3.5}),
+                    ("max_kendi tam sifir (formulle tutarli)", {**O, "max_kendi": 0.0, "min_komsu": 1.0, "pay": 0.5, "esik": 0.5})):
+        kontrol(f"K7 FAIL olcum kaydi: {ad} -> pozitif olmayan deger", icerik.olcum_hatasi(kay, 2) != ""
+                and icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=kay, adet=2).startswith("K7 olcum"))
+    kontrol("K7 FAIL olcum kaydi: max_kendi negatif -> tam olarak pozitiflik mesaji",
+            icerik.olcum_hatasi({**O, "max_kendi": -0.5, "min_komsu": 0.5, "pay": 0.5, "esik": 0.0}, 2).startswith("K7 olcum dosyasinda sonlu olmayan ya da pozitif olmayan"))
+    # tavan ayari (M22): yoksa / metinse / sifirsa kapi kapali, cokme yok
+    for ad, deg in (("yok", None), ("metin", "dort"), ("sifir", 0), ("NaN", float("nan"))):
+        ay = {k_: v for k_, v in GERCEK_ICERIK.items() if k_ != "kapak_kimlik_esik_ust"}
+        if deg is not None:
+            ay["kapak_kimlik_esik_ust"] = deg
+        ICAYAR.write_text(json.dumps(ay))
+        try:
+            m_ = icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=O, adet=2)
+        except Exception as e:
+            m_ = f"ISTISNA {type(e).__name__}"
+        kontrol(f"K7 FAIL tavan ayari {ad}: kapi kapali, cokme yok", m_.startswith("K7 esik ust siniri"))
+    icerik_kapilari(True)
     kontrol("K7 FAIL: video olcumden sonra yeniden uretilmis (sha farkli)", icerik.kimlik_kapisi(iyi, "CANCER_LEO", st, olcum=olcum_sozluk(st, 4.0, 0.5, k1), adet=2)
             .startswith("K7 CANCER_LEO videosu olculen videodan farkli"))
     O2 = {**O, "ffmpeg": "ffmpeg version 0.0-baska"}
@@ -1297,6 +1317,15 @@ def senaryo_onayla78():
     rc2, out2 = kos(Oturum([satir78(97, "instagram", "reel", onay=False)]), "onayla", "--satirlar", "97", "--onay", "SERDAR_20261210",
                     "--medya-kok", str(TMP / "m97"), "--asama", "hazirla", "--plan", str(TMP / "p97.json"), "--kuru")
     kontrol("FAIL K7 onayla: set/olcum 78 degil (2/78) -> ONAYLANMADI", rc == 0 and rc2 == 1 and "K7" in out2 and ("2/78" in out2 or "!= 78" in out2))
+    ICAYAR.write_text(json.dumps(ICT))
+    # tavan ayari metinse: video satiri ONAYLANMADI (K7), ayni kosudaki karusel satiri islenir (cokme yok)
+    ICAYAR.write_text(json.dumps({**ICT, "kapak_kimlik_esik_ust": "dort"}))
+    rc, out = kos(Oturum([satir78(98, "instagram", "reel", onay=False), satir78(99, "threads", "karusel", onay=False)]), "onayla",
+                  "--satirlar", "98,99", "--onay", "SERDAR_20261210", "--medya-kok", str(TMP / "m98"), "--asama", "hazirla",
+                  "--plan", str(TMP / "p98.json"))
+    p98 = json.loads((TMP / "p98.json").read_text())["satirlar"] if (TMP / "p98.json").exists() else {}
+    kontrol("FAIL K7 onayla: tavan ayari metin -> video satiri ONAYLANMADI, karusel satiri hazir (cokme yok)",
+            rc == 1 and "98" not in p98 and "99" in p98 and "K7 esik ust siniri" in out)
     ICAYAR.write_text(json.dumps(ICT))
     # Pages butcesi
     os.environ["MEDIA_AGAC_BAYT"] = str(949_990_000)   # yayin/ disi agac sinira 10 KB kala: video kopyasi siniri asar

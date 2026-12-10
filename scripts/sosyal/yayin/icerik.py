@@ -270,9 +270,12 @@ def kimlik_kapisi(video, cift, kapaklar, olcum=None, adet=None):
     if oh:
         return oh
     esik, pay = float(olcum["esik"]), float(olcum["pay"])
-    ust = float(d.get("kapak_kimlik_esik_ust") or 0)
+    try:   # metin / gecersiz deger cokertmez: yalniz bu satir FAIL (fail closed), diger satirlar islenir
+        ust = float(d.get("kapak_kimlik_esik_ust") or 0)
+    except (TypeError, ValueError):
+        ust = 0.0
     if not math.isfinite(ust) or ust <= 0:
-        return "K7 esik ust siniri ayarda yok"
+        return "K7 esik ust siniri ayarda yok ya da gecersiz"
     esik = min(esik, ust)   # kapi gevsetme yasagi: olcum Merkez dayanagindan (4.0) gevsek esik veremez
     sha = dict(olcum["kapak_sha256"])
     vsha = dict(olcum["video_sha256"])
