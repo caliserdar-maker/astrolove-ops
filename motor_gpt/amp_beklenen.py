@@ -15,13 +15,21 @@ ESIK = 8 dE (olcum 10 Ara, Actions 48437421820, sahte isim, motor ed3c7dfe; 8 ge
   (1) YAYGIN FARK: ic bolgede D > YAYGIN_ESIK (3) piksel orani <= YAYGIN_ORAN (%0.5). Kenar bulanikligi (sigma 0.4-0.5) ve kismi renk
       kaymasi (dE 6-7, &'in %30-45'i) kume olusturmadan yayilir; eski siluet formulu sigma 0.4 / 0.5'i PW'de yakaliyordu (IoU 0.898 / 0.882),
       9 Ara siluet formulu yakalamiyordu (0.958 / 0.953). Yerel olcum (3 gercek kesit): temiz %0.00; sigma 0.4 %1.8-2.9, 0.5 %10.8-20.7.
-  (2) DUSUK ESIK KUMESI: D > ESIK_DUSUK (4) en buyuk kume <= DUSUK_PAY * kal^2 (0.25; ic ve dis halka). Daire silinme (altta motorun kendi
+  (2) DUSUK ESIK KUMESI: D > ESIK_DUSUK (4) en buyuk kume <= DUSUK_PAY * kal^2 (0.25; 5. turda 0.125, bkz. (5); ic ve dis halka). Daire silinme (altta motorun kendi
       &'i) PW'de 113 px'e, MB / DB'de 49 px'e kadar ESIK 8 kumesinden kaciyordu. Yerel temiz en buyuk D > 4 kume 2 (MB dis).
   (3) DIS HALKA: dilate(A8 > 0) DIS_PX (12) px (eski 4 px; 5-12 px uzak halka kaciyordu). Yerel temiz D > 8 dis kume 0, D > 4 en cok 2.
   (4) TAGLINE KAYDIRMASI: renk_uyum tagline ogesini (alfasi & glifini de icerir) & bindirmesinden ONCE Lab kaydirir; beklenen goruntu ayni
       kaydirmayi (renk_uyum ile ayni formul: L += d * a, a > 0.003) bindirme oncesi sayfaya uygular. kaydirma'da tagline varsa tagline alfasi
       ve konumu ZORUNLU (yoksa FAIL).
   Butun girdi denetimleri assert degil acik FAIL dali (python -O ile de calisir).
+
+10 Ara 2026 gece (#108 5. tur inceleme, Merkez karari; yalniz sikilastirma):
+  (5) DUSUK_PAY 0.25 -> 0.125. Olcum (8 gercek kesit, sahte isim, Actions 48437421820 dokumu; temiz ve q100 4:4:4 yeniden kodlanmis):
+      yanlis FAIL 0 / 16; en buyuk D > 4 kume 4 (MB kisa q100 dis), sinir 12-18 -> en dar pay 4.5 kat (MB uzun temiz 2 / 12 = 6 kat).
+  (6) KODLAMA BAGIMLILIGI (q100): paylar son ana kopya (P) q100 4:4:4 JPEG iken olculdu: siparis_uret / renk_uyum ana kopyayi quality=100,
+      subsampling=0 yazar (HALKA_DUZELT=1: halka_kodla.ycc_kaydet qtables=None -> q100). Bindirme oncesi sayfa HALKA_DUZELT=1'de kayipsiz
+      PNG, degilse q100 JPEG. Ana kopya kodlamasi q100'den dusurulurse (ornegin dijital teslim tablolari ana kopyaya uygulanirsa) ESIK /
+      DUSUK_PAY / YAYGIN_ORAN paylari GECERSIZ: yeniden olculmeden degistirilmez (test_amp_beklenen bu yazimi kaynaktan denetler).
 
 FAIL-CLOSED: bindirme oncesi sayfa, amp.json, alfa / yuzey dosyasi ya da kaydirma okunamazsa, bozuksa, boyut / sayi / konum
 tutmazsa sonuc PASS=False ve 'hata' alani (sessiz PASS yok)."""
@@ -34,7 +42,7 @@ from PIL import Image
 
 ESIK = 8.0
 PAD = 40
-ESIK_DUSUK, DUSUK_PAY = 4.0, 0.25     # (2) dusuk esik kumesi <= 0.25 * kal^2
+ESIK_DUSUK, DUSUK_PAY = 4.0, 0.125    # (2) dusuk esik kumesi <= 0.125 * kal^2 (#108 5. tur: 0.25 -> 0.125 sikilastirma)
 YAYGIN_ESIK, YAYGIN_ORAN = 3.0, 0.005  # (1) ic bolgede D > 3 orani <= %0.5
 DIS_PX = 12                           # (3) dis halka genisligi (px)
 
