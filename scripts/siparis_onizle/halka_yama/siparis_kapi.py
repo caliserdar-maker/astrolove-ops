@@ -238,7 +238,7 @@ if '&' in s['tagline']:
     ak_ = s.get('amp_kapi') or {}
     kay_ = s.get('renk', {}).get('kaydirma', {}) if isinstance(s.get('renk'), dict) else {}
     # 10 Ara aksam (#108 4. tur): renk_uyum tagline ogesini (alfasi & glifini icerir) & bindirmesinden once kaydirir; beklenen ayni kaydirmayi alir
-    tag_ = (z['tagline'], K['tagline'][0], K['tagline'][1]) if 'tagline' in K and 'tagline' in z.files else None
+    tag_ = (z['tagline'], K['tagline'][0], K['tagline'][1]) if 'tagline' in K and 'tagline' in z else None   # 'in z': NpzFile ve isim_duzen'in dict'i (z = dict(z)) ikisinde de dogru (#108 5. tur; .files dict'te yok)
     f['beklenen_goruntu'] = amp_beklenen.kapi(P, ak_.get('once') or amp_beklenen.once_yolu(IS, c), ak_.get('amp_json') or f'{IS}/amp.json',
                                               kay_, kon, f['beklenen'], tagline=tag_)
     f['PASS'] = bool(f['PASS'] and f['beklenen_goruntu']['PASS'])

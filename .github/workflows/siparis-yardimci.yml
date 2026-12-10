@@ -1,12 +1,12 @@
 name: siparis-yardimci
 # SIPARIS YARDIMCISI (Midnight Blue halka duzeltmesi, 19 Kas 2026; GOREV_CEO_DENETIM_HALKA_KALICI / _2). Etsy istegi YOK.
-#   mod=siparis_v2: GERCEK siparis, MB baski VE dijital (21 Kas); 98383b69 + halka_yama (HALKA_DUZELT=1), uretim + kesit + halka kapilari;
+#   mod=siparis_v2: GERCEK siparis, MB baski VE dijital (21 Kas); d05dccb0 + halka_yama (HALKA_DUZELT=1), uretim + kesit + halka kapilari;
 #     siparisin gizli alt klasorune (V2_<kosu>) yalniz hepsi PASS ise. Girdi: receipt (maskeli; siparis-giris gecis kurali), tani=CIFT:OLCU,
 #     format=Print | Personalized Print | Printed, Your Names | Digital File | Digital, No Names | Personalized Digital | Digital, Your Names (4 Ara gece: dijital, B olcumu) (Etsy'deki ad AYNEN, okumasiyla ayni olmali; No Names 2 Ara: isim = burc adlari, cift ilandan; dijitalde TESLIM_TUR=dijital: 20 MB siniri + olcu basina kodlama, halka_kodla).
 #   5 Ara (Serdar KARARLAR_20261205_21): yeni Etsy Format adlari "Digital, Your Names" (= Personalized Digital) ve "Printed, Your Names" (= Personalized Print)
 #     ESKI adlarla birlikte kabul edilir (birebir ayni teslim turu ve kurallar; liste tek kaynak scripts/siparis_onizle/siparis_v2_on_denetim.py).
 #   4 Ara (Secenek A, Serdar "basla" Merkez uzerinden): siparis_v2 renk girdisi MIDNIGHT_BLUE | PURE_WHITE. PURE_WHITE yalniz baski (Print | Personalized Print | Printed, Your Names): onayli 9 Eki PW
-#     uretimi (motor 98383b69 db_pw_uret.py + kapi_db_pw.py, HALKA_DUZELT KAPALI) + pw_duzenle.py (siparis_v2 duzeni) + ayni kesit / kirmizi / onizleme.
+#     uretimi (motor d05dccb0 db_pw_uret.py + kapi_db_pw.py, HALKA_DUZELT KAPALI) + pw_duzenle.py (siparis_v2 duzeni) + ayni kesit / kirmizi / onizleme.
 #   mod=pw_ornek: siparis_v2 isinin AYNI adimlari, SAHTE girdi (pw_ornek_girdi.py; TESTA / TESTB; Etsy / receipt YOK) + beyaz zemin kapi olcumu
 #     (pw_ornek_fail.py); cikti gizli Drive ASTROLOVE/TEMP/TEST_PW_ORNEK_<kosu>/.
 #   mod=sahte_ornek (4 Ara 2026, Siparis-Hatti-Tamamlama F, KARARLAR_20261204_171): siparis_v2 isinin AYNI adimlari, SAHTE girdi GERCEK Etsy
@@ -34,7 +34,7 @@ on:
       sahte_kisisel: {description: "YALNIZ sahte_ornek (5 Ara, Siparis-Test-Kosusu C): base64(JSON {isim1, isim2, mesaj}) elle / rastgele SAHTE isim / mesaj (gercek siparis girdi kapisi aynen; No Names'te yok sayilir; olay dosyasindan okunur, maskelenir); baska modda, senaryo / kusur ile ya da gercek siparis girdisiyle verilirse Drive okumasindan ONCE exit 1", required: false, default: ""}
 jobs:
   halka_ornek:
-    # SAHTE ISIMLI ornek (19 Kas, GOREV HALKA_KALICI E; Serdar'in gozu icin): 98383b69 + halka_yama (bindir.sh, HALKA_DUZELT=1), CANCER_LEO MB
+    # SAHTE ISIMLI ornek (19 Kas, GOREV HALKA_KALICI E; Serdar'in gozu icin): d05dccb0 + halka_yama (bindir.sh, HALKA_DUZELT=1), CANCER_LEO MB
     # 11x14. Uretim kapilari (siparis_kapi) b, d, h ve halka kapisi (baski + onizleme, --kaynak) PASS olmali; degilse dosya yazilmaz (DUR).
     # Drive OFIS DENEME'ye: baski, onizleme, tam cozunurluklu ve onizleme olcekli mavi kontrol goruntusu, KAPI.json, HALKA_KAPI json. Etsy YOK.
     if: ${{ inputs.mod == 'halka_ornek' && inputs.senaryo == '' && inputs.kusur == '' }}
@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: "98383b697c615c97648218e650ab950a1ae33aad", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+        with: { ref: "d05dccb0e83da6aecb6608a741a84c86ff200867", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
       - name: rclone (motor SISTEM python3 ile)
         run: |
           set -euo pipefail
@@ -102,12 +102,12 @@ jobs:
           for f in /tmp/is/AstroLoveArt_*.jpg; do b=$(basename "$f" .jpg); r=${b#AstroLoveArt_Cancer_Leo}; mv "$f" "/tmp/is/AstroLoveArt_Cancer_Leo_Midnight_Blue${r}.jpg"; done
           for f in /tmp/o/KONTROL_*.jpg; do mv "$f" "${f/AstroLoveArt_Cancer_Leo_/AstroLoveArt_Cancer_Leo_Midnight_Blue_}"; done
           cp /tmp/is/AstroLoveArt_Cancer_Leo_Midnight_Blue_11x14.jpg /tmp/is/AstroLoveArt_Cancer_Leo_Midnight_Blue_11x14_Preview.jpg /tmp/o/
-          python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], halka_duzelt=1, gpt_ref='98383b69', yama_kaynak=os.environ['GITHUB_SHA']), open('/tmp/o/SURE.json','w'))"
+          python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], halka_duzelt=1, gpt_ref='d05dccb0', yama_kaynak=os.environ['GITHUB_SHA']), open('/tmp/o/SURE.json','w'))"
           ls /tmp/o; rclone copy /tmp/o "gdrive,root_folder_id=$T:" -q
       - if: always()
         run: rm -rf /tmp/is /tmp/k /tmp/ref /tmp/o ~/.config/rclone
   halka_olcum:
-    # SAHTE ISIMLI esik olcumu (19 Kas, GOREV_CEO_DENETIM_HALKA_KALICI C+D): 98383b69 + halka_yama (HALKA_DUZELT=1), 3 cift 11x14 ve bir
+    # SAHTE ISIMLI esik olcumu (19 Kas, GOREV_CEO_DENETIM_HALKA_KALICI C+D): d05dccb0 + halka_yama (HALKA_DUZELT=1), 3 cift 11x14 ve bir
     # tum-olculer provasi (OLCU_HEPSI). Her ciktida halka_kapi (baski, onizleme; --kaynak = kodlama oncesi _REF.png) + kaynagin mutlak bandi.
     # Drive'a (OFIS DENEME) yalniz sahte dosyalar ve sayi. Etsy / musteri verisi YOK.
     if: ${{ inputs.mod == 'halka_olcum' && inputs.senaryo == '' && inputs.kusur == '' }}
@@ -121,7 +121,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: "98383b697c615c97648218e650ab950a1ae33aad", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+        with: { ref: "d05dccb0e83da6aecb6608a741a84c86ff200867", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
       - name: rclone (motor SISTEM python3 ile)
         run: |
           set -euo pipefail
@@ -153,7 +153,7 @@ jobs:
           /home/claude/blender/venv/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
           /home/claude/blender/venv/bin/python -c "from PIL import features; print('libjpeg_turbo', features.check_feature('libjpeg_turbo'), features.version_feature('libjpeg_turbo'))"
           ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
-          if [ "$BAYRAK" = "1" ]; then bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt; else echo "bayrak KAPALI kontrol kosusu (98383b69 aynen)"; fi
+          if [ "$BAYRAK" = "1" ]; then bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt; else echo "bayrak KAPALI kontrol kosusu (d05dccb0 aynen)"; fi
       - name: Uret (SAHTE isimler, HALKA_DUZELT matristen)
         env: {HALKA_DUZELT: "${{ matrix.is.bayrak }}"}
         run: |
@@ -230,7 +230,7 @@ jobs:
           set -f; if [ -n "$SK_" ]; then printf %s "$SK_" | base64 -d 2>/dev/null | jq -r '(.isim1, .isim2, .mesaj) | strings' 2>/dev/null | while IFS= read -r v_; do [ -z "$v_" ] || { echo "::add-mask::$v_"; echo "::add-mask::${v_^^}"; for w_ in $v_; do [ "${#w_}" -lt 3 ] || { echo "::add-mask::$w_"; echo "::add-mask::${w_^^}"; }; done; }; done || true; fi; set +f   # #92 DUSUK: maske dongusunde glob YOK
           RC_="$RC_" SK="$SK_" python3 scripts/siparis_onizle/siparis_v2_on_denetim.py
   siparis_v2:
-    # GERCEK SIPARIS V2 (REAL GO V2, Merkez 19 Kas 00:36 TR, Serdar "1"): yalniz MB baski, 98383b69 motor_gpt + halka_yama (HALKA_DUZELT=1).
+    # GERCEK SIPARIS V2 (REAL GO V2, Merkez 19 Kas 00:36 TR, Serdar "1"): yalniz MB baski, d05dccb0 motor_gpt + halka_yama (HALKA_DUZELT=1).
     # Isim / mesaj dispatch girdisinde YOK: KISISEL.json gizli OKUMA klasorunden okunur, ilk is maskelenir (siparis_v2_girdi.py).
     # Kapilar: siparis_kapi (uretim) + kesit_olcum (Etsy okumasi == uretim girdisi, 1:1 kesit, kirmizi nokta, onizleme) + halka_kapi
     # (baski ve onizleme). Hepsi PASS ise dosyalar gizli V2 klasorune; FAIL ise yalniz olcum JSON'lari. Etsy istegi YOK.
@@ -268,7 +268,7 @@ jobs:
           fi
           echo "senaryo ${SEN:-yok}, kusur ${KUS:-yok}: denetim tamam (ortama Girdi adimi yazar; KARARLAR_20261204_242)"
       - uses: actions/checkout@v4
-        with: { ref: "98383b697c615c97648218e650ab950a1ae33aad", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+        with: { ref: "d05dccb0e83da6aecb6608a741a84c86ff200867", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
       - name: rclone (motor SISTEM python3 ile, uretimle ayni)
         run: |
           set -euo pipefail
@@ -404,7 +404,7 @@ jobs:
         env: {HALKA_KAPI_ATLA: "${{ vars.HALKA_KAPI_ATLA }}"}
         run: |
           set -uo pipefail
-          echo "::notice title=REPO DEGISKENLERI::motor ref 98383b69 HALKA_KAPI_ATLA=${HALKA_KAPI_ATLA:-TANIMSIZ}"   # O3 F (plan K10): yalniz depo degiskeni
+          echo "::notice title=REPO DEGISKENLERI::motor ref d05dccb0 HALKA_KAPI_ATLA=${HALKA_KAPI_ATLA:-TANIMSIZ}"   # O3 F (plan K10): yalniz depo degiskeni
           [ -n "${RENK:-}" ] || { echo "::error::RENK bos"; exit 1; }
           KRC=0
           if [ "$RENK" = "PURE_WHITE" ]; then                                   # 4 Ara: onayli PW kapisi (siparis-giris.yml ile ayni cagri) + siparis_v2 duzeni
@@ -419,7 +419,7 @@ jobs:
           B12=$(echo "$CIFT" | tr '_' '\n' | sed 's/.*/\L&/;s/^./\u&/' | paste -sd_)
           RN=$(echo "$RENK" | tr '_' '\n' | sed 's/.*/\L&/;s/^./\u&/' | paste -sd_)
           for f in /tmp/is/AstroLoveArt_*.jpg; do [ -e "$f" ] || continue; b=$(basename "$f" .jpg); case "$b" in AstroLoveArt_${B12}_${RN}*) continue;; esac; r=${b#AstroLoveArt_${B12}}; mv "$f" "/tmp/is/AstroLoveArt_${B12}_${RN}${r}.jpg"; done
-          HD=$HD python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], halka_duzelt=int(os.environ['HD']), renk=os.environ['RENK'], gpt_ref='98383b69', yama_kaynak=os.environ['GITHUB_SHA']), open('/tmp/is/SURE.json','w'))"
+          HD=$HD python3 -c "import json,os; json.dump(dict(kosu=os.environ['GITHUB_RUN_ID'], halka_duzelt=int(os.environ['HD']), renk=os.environ['RENK'], gpt_ref='d05dccb0', yama_kaynak=os.environ['GITHUB_SHA']), open('/tmp/is/SURE.json','w'))"
           mkdir -p /tmp/out
           ERC=0; BEKLENEN_FORMAT="$FMT" URETIM_KOSU="$GITHUB_RUN_ID" /tmp/vo/bin/python scripts/siparis_onizle/kesit_olcum.py /tmp/is /tmp/g/KISISEL.json /tmp/out > /tmp/g/kesit.log 2>&1 || ERC=$?
           echo "kesit/girdi/onizleme cikis $ERC"
@@ -528,7 +528,7 @@ jobs:
       - if: always()
         run: rm -rf /tmp/is /tmp/isr /tmp/pl /tmp/k /tmp/ref /tmp/g /tmp/out /tmp/yuk ~/.config/rclone
   dijital_olcum:
-    # SAHTE ISIMLI dijital kodlama olcumu (21 Kas, GOREV_CEO_DENETIM_SIPARIS_HATTI_DIJITAL madde 1): 98383b69 + halka_yama (HALKA_DUZELT=1),
+    # SAHTE ISIMLI dijital kodlama olcumu (21 Kas, GOREV_CEO_DENETIM_SIPARIS_HATTI_DIJITAL madde 1): d05dccb0 + halka_yama (HALKA_DUZELT=1),
     # OLCU_HEPSI ile matristeki olculerin kodlama oncesi kaynaklari (_REF.png), sonra dijital_kodlama_olc.py: her olcude 20 MB altina giren ilk
     # kodlama + halka_kapi (baski; kodlama bandi 0.020, tavan 0.10; GEVSETILMEZ). Drive'a (hedef: OFIS olcum klasoru) yalniz JSON. Etsy YOK.
     if: ${{ inputs.mod == 'dijital_olcum' && inputs.senaryo == '' && inputs.kusur == '' }}
@@ -543,7 +543,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: "98383b697c615c97648218e650ab950a1ae33aad", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+        with: { ref: "d05dccb0e83da6aecb6608a741a84c86ff200867", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
       - name: rclone (motor SISTEM python3 ile)
         run: |
           set -euo pipefail
@@ -638,7 +638,7 @@ jobs:
         run: rm -rf /tmp/t ~/.config/rclone
 
   kirmizi_kaynak:
-    # SALT OLCUM (22 Kas, Merkez 10:3x TR; kapi DEGISMEZ): SAHTE isimli BASKI uretimi (98383b69 + halka_yama, HALKA_DUZELT=1, TESLIM_TUR=baski)
+    # SALT OLCUM (22 Kas, Merkez 10:3x TR; kapi DEGISMEZ): SAHTE isimli BASKI uretimi (d05dccb0 + halka_yama, HALKA_DUZELT=1, TESLIM_TUR=baski)
     # ve kirmizi_teshis.py hem kodlama oncesi kaynakta (son/<CIFT>_teslim_REF.png) hem teslim JPG'de: ton < 8 kumeleri sanattan mi kodlamadan mi.
     # Cikti yalniz JSON (hedef: OFIS olcum klasoru). Etsy / musteri verisi / tedarikci YOK.
     if: ${{ inputs.mod == 'kirmizi_kaynak' && inputs.senaryo == '' && inputs.kusur == '' }}
@@ -652,7 +652,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: "98383b697c615c97648218e650ab950a1ae33aad", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+        with: { ref: "d05dccb0e83da6aecb6608a741a84c86ff200867", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
       - name: rclone (motor SISTEM python3 ile)
         run: |
           set -euo pipefail

@@ -1,5 +1,5 @@
 """& kapisi (siparis_kapi f) siluet olcumu testi (9 Ara 2026 saglik testi; Merkez karari: siluet beklenen altin dokusuna (AMP_YUZEY) gore,
-esik 0.90 AYNEN, olcum bolgesi AYNEN, tum zeminler). Ag kapali. GERCEK kod: motor 98383b69 amp_siluet.py + AMP_ALFA / AMP_YUZEY (git'ten; CI
+esik 0.90 AYNEN, olcum bolgesi AYNEN, tum zeminler). Ag kapali. GERCEK kod: motor d05dccb0 amp_siluet.py + AMP_ALFA / AMP_YUZEY (git'ten; CI
 fetch eder). GERCEK veri: testdata_amp/*.npz = uretimdeki & kesiti (siparis-giris tani kosulari 48381256983 PW uzun mesaj 8x10, 48381277300 PW kisa
 mesaj 11x14, 48381291166 DB uzun mesaj 8x10; Pc = kapinin olctugu kutu, a8 = beklenen maske, cevre = kutu + 40 px).
   Bilinen PASS : 3 gercek temiz &: IoU >= 0.90, yol 'doku'. Hatanin kaniti: eski formul (8 Eki) PW uzun mesajda < 0.90.
@@ -12,7 +12,7 @@ mesaj 11x14, 48381291166 DB uzun mesaj 8x10; Pc = kapinin olctugu kutu, a8 = bek
   Acik risk    : PW'de 1 px incelme PASS kalir (eski formul de PASS veriyordu); kenardan 1 px silme BILGI olarak yazilir (bulgu 4).
   Fail-closed  : maske ici yok / & zeminle ayni renk / zemin pikseli yok -> bos siluet (IoU 0, FAIL).
   Kod bagi     : motor siparis_kapi.py ve halka_yama/siparis_kapi.py f blogu AYNI metin; amp_siluet.siluet(fv, m, Gs, As); esik 0.90 aynen.
-Kullanim: python test_amp_siluet.py   (git: 98383b69 nesnesi gerekir)"""
+Kullanim: python test_amp_siluet.py   (git: d05dccb0 nesnesi gerekir)"""
 import hashlib
 import io
 import socket
@@ -31,7 +31,7 @@ def _ag_yok(*a, **k):
 
 
 socket.socket.connect = _ag_yok; socket.create_connection = _ag_yok
-KOK = Path(__file__).resolve().parents[2]; REF = "98383b697c615c97648218e650ab950a1ae33aad"
+KOK = Path(__file__).resolve().parents[2]; REF = "d05dccb0e83da6aecb6608a741a84c86ff200867"
 VERI = Path(__file__).resolve().parent / "testdata_amp"
 HATA = []
 
@@ -212,7 +212,7 @@ def f_blogu(src):
 
 
 fm, fy = f_blogu(MOTOR_KAPI), f_blogu(YAMA_KAPI)
-kontrol("motor 98383b69 ve halka_yama siparis_kapi f blogu AYNI metin", fm == fy)
+kontrol("motor d05dccb0 ve halka_yama siparis_kapi f blogu AYNI metin", fm == fy)
 kontrol("f blogu amp_siluet.siluet(fv, m, Gs, As) cagirir", "sil, sil_yol = amp_siluet.siluet(fv, m, Gs, As)" in fm)
 kontrol("f blogu Gs / As testtekiyle ayni", "As = cv2.resize(AA, (w, h), interpolation=cv2.INTER_AREA); Gs = cv2.resize(G_ * AA[..., None], (w, h), "
         "interpolation=cv2.INTER_AREA) / np.maximum(As, 1e-4)[..., None]" in fm)
@@ -222,10 +222,10 @@ kontrol("f blogu IoU formulu testtekiyle ayni", "io = float((sil & m).sum() / ma
 kontrol("f blogu eski formulu kullanmaz (eski_siluet cagrisi yok)", "eski_siluet" not in fm and "sari = fv" not in fm)
 kontrol("amp_siluet PAY 0.5 (eski formuldeki etkin %50)", AS.PAY == 0.5)
 kontrol("amp_siluet DIK 0.22 (10 Ara olcumu)", AS.DIK == 0.22)
-taban = (KOK / "scripts/siparis_onizle/halka_yama/TABAN_98383b69.sha256").read_text(encoding="utf-8")
-kontrol("TABAN_98383b69 siparis_kapi.py SHA = motor 98383b69 siparis_kapi.py",
+taban = (KOK / "scripts/siparis_onizle/halka_yama/TABAN_d05dccb0.sha256").read_text(encoding="utf-8")
+kontrol("TABAN_d05dccb0 siparis_kapi.py SHA = motor d05dccb0 siparis_kapi.py",
         f"{hashlib.sha256(MOTOR_KAPI.encode('utf-8')).hexdigest()}  siparis_kapi.py" in taban)
-kontrol("TABAN_98383b69 amp_siluet.py SHA = motor 98383b69 amp_siluet.py (bulgu 5)",
+kontrol("TABAN_d05dccb0 amp_siluet.py SHA = motor d05dccb0 amp_siluet.py (bulgu 5)",
         f"{hashlib.sha256(git_bayt('motor_gpt/amp_siluet.py')).hexdigest()}  amp_siluet.py" in taban)
 
 print(f"\n{'FAIL' if HATA else 'PASS'}: {len(HATA)} FAIL")
