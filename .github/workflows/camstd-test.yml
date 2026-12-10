@@ -1,0 +1,151 @@
+name: camstd-test
+# Cam + standee kisisel siparis dosyasi testleri (10 Ara bagimsiz inceleme bulgusu 6: testler CI'da). Etsy / Drive / sir YOK;
+# testler agi kapatir. Motor: 6da763 motor_gpt (camstd-siparis ile ayni). Surumler camstd-siparis ile ayni (uretim ortami: Pillow raqm).
+# Her test tek basina, cikis kodu ayri (RC toplanir, maske yok).
+permissions:
+  contents: read
+on:
+  push:
+    paths:
+      - "scripts/camstd/**"
+      - "standee_varlik/**"
+      - "cam_varlik/**"
+      - ".github/workflows/camstd-*.yml"
+  pull_request:
+    paths:
+      - "scripts/camstd/**"
+      - "standee_varlik/**"
+      - "cam_varlik/**"
+      - ".github/workflows/camstd-*.yml"
+  workflow_dispatch: {}
+jobs:
+  testler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (camstd-siparis ile ayni surumler)
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+          python3 -c "import sys; from PIL import features; r = features.version('raqm'); print('pillow raqm', r, 'freetype', features.version('freetype2')); sys.exit(0 if r else 'DUR: Pillow raqm yok; yerlesim uretim ortami degil (#115 DUSUK-3)')"
+      - name: camstd testleri (her biri tek basina, cikis kodu ayri)
+        env:
+          MOTOR_KOK: ${{ github.workspace }}/_sg/motor_gpt
+        run: |
+          set +e -uo pipefail
+          RC=0
+          for t in scripts/camstd/test_siparis_cam_std.py scripts/camstd/test_standee_kisisel.py scripts/camstd/test_standee_kalite.py; do
+            echo "== $t"
+            if python3 "$t" > _t.log 2>&1; then grep -E "^OZET " _t.log || true; tail -1 _t.log; else RC=1; echo "::error title=CAMSTD TEST FAIL::$t"; tail -60 _t.log; fi
+          done
+          exit "$RC"
+  kisa_isim_q4:
+    # Merkez 10 Ara (inceleme #115 madde 3): Q4 kapisi C4 (havuz <= 0.5 VE sutun ortalamasi <= 0.36); az pikselli / kisa isimlerin temiz Q4 degeri uretim ortaminda
+    # (raqm) olculur. 155 cift 5 parcada. Beklenmeyen kapi FAIL ya da bilinen temiz FAIL (tek harf T, yalniz Q4) ciftinin PASS vermesi -> is FAIL.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (camstd-siparis ile ayni surumler)
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+      - name: Kisa isim Q4 olcumu
+        env:
+          MOTOR_KOK: ${{ github.workspace }}/_sg/motor_gpt
+        run: |
+          set +e -uo pipefail
+          python3 scripts/camstd/olcum_kisa_isim.py --out _okis --parca "${{ matrix.parca }}/5" > _o.log 2>&1; RC=$?
+          grep -E "^OZET_Q4 " _o.log || tail -40 _o.log
+          exit "$RC"
+  q4_tani:
+    # Merkez 10 Ara (#115 "T" yanlis FAIL, kok neden): ayni isim alt piksel kaydirilinca Q4 (eksen / adim / faz ayrintisi). Yalniz olcer.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        isim: ["T,T", "T,Christopher", "I,Alexander"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (camstd-siparis ile ayni surumler)
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+      - name: Q4 alt piksel tanisi
+        env:
+          MOTOR_KOK: ${{ github.workspace }}/_sg/motor_gpt
+        run: |
+          set -euo pipefail
+          python3 scripts/camstd/tani_q4_hiza.py --out _tani --isim "${{ matrix.isim }}" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }
+          grep -E "^(SATIR|TANI_Q4) " _t.log
+          python3 -c "import json; d=json.load(open('_tani/TANI_Q4.json')); [print('AYRINTI', s['eksen'], s['kayma_px'], json.dumps(s['ayrinti'])) for s in d['satirlar']]"
+  q4_deney:
+    # Merkez 10 Ara (#115 Q4 deneyi; karar B sonra C4 ile degisti): deney_q4 uretim ortaminda (raqm). Yerel (raqm'siz) olcum CI'da tutmadi (kosu 48556993723).
+    # Yalniz olcer; cikti artifact (DENEY_Q4_*.json + .npz). Is FAIL yalniz betik hatasinda.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        is: ["bozulma 1/6", "bozulma 2/6", "bozulma 3/6", "bozulma 4/6", "bozulma 5/6", "bozulma 6/6",
+             "temiz 1/5", "temiz 2/5", "temiz 3/5", "temiz 4/5", "temiz 5/5"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (camstd-siparis ile ayni surumler)
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+      - name: Q4 deney
+        env:
+          MOTOR_KOK: ${{ github.workspace }}/_sg/motor_gpt
+          IS: ${{ matrix.is }}
+        run: |
+          set -euo pipefail
+          KUME="${IS%% *}"; PARCA="${IS##* }"
+          [ -n "$KUME" ] && [ -n "$PARCA" ] || { echo "::error::bos matris"; exit 1; }
+          python3 scripts/camstd/deney_q4.py --kume "$KUME" --parca "$PARCA" --out _deney > _d.log 2>&1 || { tail -40 _d.log; exit 1; }
+          tail -2 _d.log
+          echo "AD=q4-deney-${KUME}-${PARCA%%/*}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.AD }}
+          path: _deney/
+          retention-days: 7
