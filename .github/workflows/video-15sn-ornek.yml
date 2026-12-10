@@ -14,7 +14,7 @@ name: video-15sn-ornek
 #   FAIL/<slug>/ (kapisi FAIL olan ciftin dosyalari), TEMAS_78.jpg, OLCUM_78.csv. Metricool / platform yazimi YOK.
 # mod=ses KALDIRILDI (Merkez 11 Ara): v5 goruntusunu (450 kare) kopyaliyor, muzigi 15.0 sn'de kesip sonduruyor ve sinirlayicisi yoktu
 #   (kosu 48619382850: tepe -0.6 dBTP). Yerine mod=e3 (bkz. e3 isi): v5e3 zaman cizgisi + eslesen sembol gecisi, E3 muzigi kendi girisi
-#   ve dogal kapanisiyla (kesme/sondurme yok), gercek tepe sinirlayici. 78 toplu uretim YOK: e3 en cok 3 cift (once tek video Serdar'a).
+#   ve dogal kapanisiyla (kesme/sondurme yok), gercek tepe sinirlayici. Toplu: HEPSI ya da liste, 6li parca matrisi (Merkez 11 Ara, KARARLAR 64).
 
 permissions:
   contents: read
@@ -771,9 +771,20 @@ jobs:
         if: always()
         with:
           name: e3-kart-${{ strategy.job-index }}
+          overwrite: true
           path: |
             _a/
             !_a/ses_katmani.json
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          # ses_katmani.json ortak koku _a/ tutar (tek ciftli parcada da _k/<CIFT>/olcum.json)
+          name: e3-olcum-${{ strategy.job-index }}
+          overwrite: true
+          path: |
+            _a/*/olcum.json
+            _a/ses_katmani.json
           retention-days: 7
 
   e3_topla:
@@ -792,7 +803,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
-          pattern: e3-kart-*
+          pattern: e3-olcum-*
           path: _k
           merge-multiple: true
       - name: Kurulum
