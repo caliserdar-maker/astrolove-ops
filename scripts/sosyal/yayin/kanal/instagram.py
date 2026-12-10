@@ -3,6 +3,7 @@ media_publish ASLA yeniden denenmez (Http POST tek deneme). Kimlik: {"token", "i
 import os
 import time
 
+import medya as M
 from ortak import Hata
 
 BASE = os.environ.get("IG_GRAPH_BASE", "https://graph.instagram.com").rstrip("/") + "/" + os.environ.get("IG_API_VERSION", "v21.0")
@@ -40,26 +41,37 @@ def _hazir(http, k, cid, uyku):
 
 def yayinla(http, k, satir, medya, uyku=time.sleep):
     tur, metin = satir["tur"], satir.get("metin", "")
-    if any(not m.get("url") for m in medya):
+    kp, medya = M.kapak(medya), M.ana(medya)
+    # AI isareti (resmi IG changelog 22 Haz 2026): is_ai_generated=true kapsayicida; karuselde YALNIZ ust kapsayici
+    ai = {"is_ai_generated": "true"} if (satir.get("yz_beyani") or "").strip() == "evet" else {}
+    if any(not m.get("url") for m in medya) or (kp and not kp.get("url")):
         raise Hata("Instagram herkese acik medya adresi ister")
     if tur == "reel":
-        cid = _kap(http, k, uyku, media_type="REELS", video_url=medya[0]["url"], caption=metin)
+        alan = {"media_type": "REELS", "video_url": medya[0]["url"], "caption": metin, **ai}
+        if kp:   # resmi IG User Media: cover_url (Reels kapagi); cift kapagi (Serdar 10 Ara)
+            alan["cover_url"] = kp["url"]
+        cid = _kap(http, k, uyku, **alan)
     elif tur == "hikaye":
         m = medya[0]
-        alan = {"media_type": "STORIES", ("video_url" if m["tip"] == "video" else "image_url"): m["url"]}
+        alan = {"media_type": "STORIES", ("video_url" if m["tip"] == "video" else "image_url"): m["url"], **ai}
         cid = _kap(http, k, uyku, **alan)
     elif tur == "gorsel":
-        cid = _kap(http, k, uyku, image_url=medya[0]["url"], caption=metin)
+        alan = {"image_url": medya[0]["url"], "caption": metin, **ai}
+        if (satir.get("alt_metin") or "").strip():  # resmi: alt_text yalniz gorsel (Mart 2025), en cok 1000
+            alan["alt_text"] = satir["alt_metin"].strip()
+        cid = _kap(http, k, uyku, **alan)
     elif tur == "karusel":
         cocuk = []
-        for m in medya:
+        for i, m in enumerate(medya):
             alan = {"is_carousel_item": "true", ("video_url" if m["tip"] == "video" else "image_url"): m["url"]}
             if m["tip"] == "video":
                 alan["media_type"] = "VIDEO"
+            elif M.alt_metin(satir, i, len(medya)):
+                alan["alt_text"] = M.alt_metin(satir, i, len(medya))
             c = _kap(http, k, uyku, **alan)
             _hazir(http, k, c, uyku)
             cocuk.append(c)
-        cid = _kap(http, k, uyku, media_type="CAROUSEL", children=",".join(cocuk), caption=metin)
+        cid = _kap(http, k, uyku, media_type="CAROUSEL", children=",".join(cocuk), caption=metin, **ai)
     else:
         raise Hata(f"instagram tur desteklenmiyor: {tur}")
     _hazir(http, k, cid, uyku)
