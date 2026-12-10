@@ -766,7 +766,7 @@ def main():
         # --- R pilot girdisi (inceleme 10 Ara ORTA-1): pilot aninda 5 girdinin sha'si DURUM'a; parti girdisi farkliysa DUR-ON, istek yok
         def pg_bek(g_=gi):
             il_ = C.ilanlar_yukle(g_["metin"], g_["aciklama_cam"], g_["aciklama_standee"])[0]
-            return dict(C.girdi_sha(g_), yuk=C.yuk_ozet(il_, C.karar_yukle(g_["karar"])))
+            return dict(C.girdi_sha(g_), yuk=C.yuk_ozet(il_, C.karar_yukle(g_["karar"]), C.gorsel_liste_yukle(g_["gorsel_liste"])))
         k("R1 pilot girdi sha'lari (metin, 2 aciklama, karar, gorsel listesi) + yazim yuku ozeti DURUM'da ve bugunku girdiyle ayni",
           Dp.get("pilot_girdi") == pg_bek() and set(Dp["pilot_girdi"]) == {"metin", "aciklama_cam", "aciklama_standee", "karar", "gorsel_liste", "yuk"}
           == set(C.PILOT_ANAHTAR) and all(isinstance(v, str) and len(v) == 64 for v in Dp["pilot_girdi"].values()), Dp.get("pilot_girdi"))
@@ -785,7 +785,7 @@ def main():
           (mr, len(f.istekler) - n0))
         Dx["pilot_girdi"] = pg_bek(); json.dump(Dx, open(on / "DURUM.json", "w"))
         # R6 (inceleme 10 Ara 2. tur ORTA-B): koddaki yazim sabitleri pilot onayina bagli; pilotdan sonra degisirse parti DUR-ON
-        _so, _go = C.sorular, C.govde_olustur
+        _so, _go, _ge, _ng, _gi, _vi = C.sorular, C.govde_olustur, C.govde_envanter, C.nitelik_govde, C.gorsel_istek, C.video_istek
         _o = dict(fiyat=C.URUN["cam"]["fiyat"], stok=C.STOK, mesaj=C.URUN["standee"]["mesaj"], iade=C.IADE_ID, ek=C.KARGO["ek"])
         for ad_, deg, geri in (("fiyat", lambda: C.URUN["cam"].__setitem__("fiyat", _o["fiyat"] - 10), lambda: C.URUN["cam"].__setitem__("fiyat", _o["fiyat"])),
                                ("stok", lambda: setattr(C, "STOK", _o["stok"] - 1), lambda: setattr(C, "STOK", _o["stok"])),
@@ -795,7 +795,29 @@ def main():
                                ("kutu metni (sorular kodu)", lambda: setattr(C, "sorular", lambda il_: [dict(q_, instructions="x") for q_ in _so(il_)]),
                                 lambda: setattr(C, "sorular", _so)),
                                ("olusturma govdesi kodu", lambda: setattr(C, "govde_olustur", lambda *a_: dict(_go(*a_), is_personalizable="false")),
-                                lambda: setattr(C, "govde_olustur", _go))):
+                                lambda: setattr(C, "govde_olustur", _go)),
+                               # #116 3. tur DUSUK 1 (inceleme m01, m03, m06 bilinen-FAIL): envanter kodu, nitelik kodu, yalniz Double ciftte kutu yolu
+                               ("envanter kodu (m01)", lambda: setattr(C, "govde_envanter", lambda *a_: dict(_ge(*a_), price_on_property=[513])),
+                                lambda: setattr(C, "govde_envanter", _ge)),
+                               ("nitelik kodu (m03)", lambda: setattr(C, "nitelik_govde", lambda K_, u_: [(p_, dict(b_, values=b_["values"].upper()))
+                                                                                                        for p_, b_ in _ng(K_, u_)] + [(-1, {})]),
+                                lambda: setattr(C, "nitelik_govde", _ng)),
+                               ("yalniz Double ciftlerde kutu yolu (m06)", lambda: setattr(C, "sorular", lambda il_: [dict(q_, required=False) for q_ in _so(il_)]
+                                                                                       if len(set(il_["cift"].split("_"))) == 1 else _so(il_)),
+                                lambda: setattr(C, "sorular", _so)),
+                               # #116 3. tur DUSUK 3: baslik / aciklama / etiket donusumu, gorsel sirasi / alt metni, video adi
+                               ("baslik donusumu", lambda: setattr(C, "govde_olustur", lambda *a_: dict(_go(*a_), title=_go(*a_)["title"].upper())),
+                                lambda: setattr(C, "govde_olustur", _go)),
+                               ("aciklama donusumu", lambda: setattr(C, "govde_olustur", lambda *a_: dict(_go(*a_), description=_go(*a_)["description"].strip() + " ")),
+                                lambda: setattr(C, "govde_olustur", _go)),
+                               ("etiket donusumu", lambda: setattr(C, "govde_olustur", lambda *a_: dict(_go(*a_), tags=_go(*a_)["tags"].replace(",", ", "))),
+                                lambda: setattr(C, "govde_olustur", _go)),
+                               ("gorsel sirasi", lambda: setattr(C, "gorsel_istek", lambda s_, p_, alt_: _gi(s_ + 1, p_, alt_)),
+                                lambda: setattr(C, "gorsel_istek", _gi)),
+                               ("gorsel alt metni", lambda: setattr(C, "gorsel_istek", lambda s_, p_, alt_: _gi(s_, p_, "")),
+                                lambda: setattr(C, "gorsel_istek", _gi)),
+                               ("video adi", lambda: setattr(C, "video_istek", lambda il_: (*_vi(il_)[:2], {"name": "video.mp4"})),
+                                lambda: setattr(C, "video_istek", _vi))):
             n0 = len(f.istekler)
             deg()
             try:
@@ -804,7 +826,8 @@ def main():
                 geri()
             k(f"R6 parti: kod sabiti ({ad_}) pilot onayindan sonra degisti -> DUR-ON (fark 'yuk'), tek istek yok",
               mr and "DUR-ON" in mr and "'yuk'" in mr and len(f.istekler) == n0, (mr, len(f.istekler) - n0))
-        k("R6 sonrasi sabitler ve fonksiyonlar geri yuklendi", C.sorular is _so and C.govde_olustur is _go and C.STOK == _o["stok"] and C.IADE_ID == _o["iade"]
+        k("R6 sonrasi sabitler ve fonksiyonlar geri yuklendi", C.sorular is _so and C.govde_olustur is _go and C.govde_envanter is _ge
+          and C.nitelik_govde is _ng and C.gorsel_istek is _gi and C.video_istek is _vi and C.STOK == _o["stok"] and C.IADE_ID == _o["iade"]
           and C.URUN["cam"]["fiyat"] == _o["fiyat"] and C.URUN["standee"]["mesaj"] == _o["mesaj"] and C.KARGO["ek"] == _o["ek"], "")
         # R7: ayni boyutlu girdi degisikligi (sha, boyut degil): bir bayt degisir, boyut ayni
         for ad_ in ("metin", "karar"):
@@ -896,7 +919,7 @@ def main():
         img0 = len([1 for m_, p, *_ in f.yaz() if p.endswith("/images")])
         mdis = kos(gi8, on, "pilot")
         k("N8d pilot sirasinda gorsel listesi degisti -> dis kapi (pilot girdisi) DUR-ON, yukleme yok",
-          mdis and "pilot sirasinda girdi degisti ['gorsel_liste']" in mdis
+          mdis and "pilot sirasinda girdi degisti ['gorsel_liste', 'yuk']" in mdis     # yuk gorsel isteklerini de kapsar (#116 3. tur DUSUK 3)
           and len([1 for m_, p, *_ in f.yaz() if p.endswith("/images")]) == img0, mdis)
 
         def pg_sil(o_):                              # ic kapilari (gorsel sha) ayrica sinamak icin dis kapi kaydi silinir
