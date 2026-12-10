@@ -3,7 +3,7 @@ name: hat-o2-test
 # enjeksiyonu testleri. ETSY YOK, Drive YOK, sir YOK, ag YOK (testler soket / urllib / denetim kancasi ile kapatir; rclone / curl / gh sahte).
 # ai-beyan-test.yml'ye DOKUNULMADI (#75, #78-#81 ile cakisma, plan 1.5). Yol filtresi YOK (Serdar 14 Kas 2026: CI testleri her push'ta).
 #   hizli: (a) test_sahte_senaryo, (b-kucuk) test_kusur_mantik (<= 60 sn), (c) test_kusur_mod_kabuk; siparis-yardimci olcum ortami (/tmp/vo).
-#   tam  : (b-tam) test_kusur_kapi: is akisinin GERCEK adimlari + motor 0121b844 + halka_yama, tam cozunurluk; sentetik kaynak (Drive yok).
+#   tam  : (b-tam) test_kusur_kapi: is akisinin GERCEK adimlari + motor 98383b69 + halka_yama, tam cozunurluk; sentetik kaynak (Drive yok).
 permissions:
   contents: read
 on:
@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: "0121b844ef018c37d640a10fe3deb56a78af0197", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+        with: { ref: "98383b697c615c97648218e650ab950a1ae33aad", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
       - name: motor SISTEM python3 (siparis-yardimci ile ayni)
         run: echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
