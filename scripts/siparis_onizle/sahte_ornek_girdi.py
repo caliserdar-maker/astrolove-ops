@@ -38,7 +38,7 @@ NONAME_FMT = "Digital, No Names"
 BURCLAR = ("AQUARIUS", "ARIES", "CANCER", "CAPRICORN", "GEMINI", "LEO", "LIBRA", "PISCES", "SAGITTARIUS", "SCORPIO", "TAURUS", "VIRGO")
 KIMLIK = re.compile(r"^[A-Z][A-Z0-9]{1,5}[a-z]?$")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kesit_olcum import isim_alanlari, olcu_oku  # noqa: E402
+from kesit_olcum import isim_alanlari, isim_etiketi_kanonik, olcu_oku  # noqa: E402
 from siparis_v2_girdi import renk_format_izinli  # noqa: E402   (5 Ara R-79-1: gercek girdi yoluyla AYNI renk / format kurali)
 
 
@@ -142,7 +142,8 @@ def main(a, veri_yol=VERI, senaryo=None, senaryo_yol=SENARYOLAR, sahte_kisisel=N
     if u is None:
         print(f"sahte_ornek_girdi: Etsy'de ({fmt!r}, {renk}, {olcu}) yok (etsy_varyasyon_adlari.json)", file=sys.stderr)
         return 1
-    alanlar = set((veri["aileler"]["poster"].get("cift_alanlar") or {}).get(f"{b1}_{b2}") or [])
+    alanlar = {isim_etiketi_kanonik(a, f"{b1}_{b2}")                     # 10 Ara: yeni "Name Under <Burc>" etiketleri ic ada (kesit_olcum)
+               for a in (veri["aileler"]["poster"].get("cift_alanlar") or {}).get(f"{b1}_{b2}") or []}
     adlar = (*isim_alanlari(b1, b2), "Your message")
     if alanlar != set(adlar):
         print(f"sahte_ornek_girdi: {b1}_{b2} alan adlari veride {sorted(alanlar)}, hat {sorted(adlar)}", file=sys.stderr)

@@ -227,9 +227,12 @@ def build_listing(pair, desc_tpl, links=None):
 
 
 def personalization_questions(pair):
-    """Onayli uc zorunlu metin alanini uret; burc sirasi secenegi yoktur."""
+    """Onayli uc zorunlu metin alanini uret; burc sirasi secenegi yoktur.
+    10 Ara 2026 (KARARLAR_20261210 madde 43): isim etiketi galeri kart 03 ile ayni "Name Under <Burc>" (alfabetik sira, sol = ilk burc);
+    ayni burclu ciftte kart iki kutuda ayni metni yazdigi icin "Name Under <Burc> (Left)" / "(Right)" (siparis hatti sol / sagi etiketten
+    ayirir: scripts/siparis_onizle/kesit_olcum.isim_etiketi_kanonik)."""
     s1, s2 = (part.capitalize() for part in pair.split("_", 1))
-    labels = ("Left name", "Right name") if s1 == s2 else (f"Name under {s1}", f"Name under {s2}")
+    labels = (f"Name Under {s1} (Left)", f"Name Under {s2} (Right)") if s1 == s2 else (f"Name Under {s1}", f"Name Under {s2}")
     return [
         {"question_text": labels[0], "instruction": NAME_INSTRUCTION, "question_type": "text", "required": True,
          "max_allowed_characters": 11},
@@ -250,8 +253,10 @@ def validate_personalization(questions):
             for i, q in enumerate(questions)):
         raise SystemExit("HATA: onayli 3 zorunlu kisisellestirme alani eksik; ilan olusturulmadi")
     names = [q.get("question_text") for q in questions]
-    distinct_names = all(isinstance(name, str) and name.startswith("Name under ") for name in names[:2])
-    if names[2] != "Your message" or not (distinct_names or names[:2] == ["Left name", "Right name"]):
+    ok = (isinstance(names[0], str) and isinstance(names[1], str) and names[0] != names[1]
+          and re.fullmatch(r"Name Under [A-Z][a-z]+( \(Left\))?", names[0]) and re.fullmatch(r"Name Under [A-Z][a-z]+( \(Right\))?", names[1])
+          and names[0].endswith(" (Left)") == names[1].endswith(" (Right)"))
+    if names[2] != "Your message" or not ok:
         raise SystemExit("HATA: onayli kisisellestirme soru metinleri eksik; ilan olusturulmadi")
     return questions
 

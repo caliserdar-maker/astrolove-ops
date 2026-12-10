@@ -25,7 +25,7 @@ class PodSablonTest(unittest.TestCase):
 
     def test_three_required_personalization_fields(self):
         questions = create.personalization_questions("ARIES_LEO")
-        self.assertEqual([q["question_text"] for q in questions], ["Name under Aries", "Name under Leo", "Your message"])
+        self.assertEqual([q["question_text"] for q in questions], ["Name Under Aries", "Name Under Leo", "Your message"])   # 10 Ara madde 43: kart 03 ile ayni
         self.assertEqual([q["instruction"] for q in questions], [create.NAME_INSTRUCTION, create.NAME_INSTRUCTION, create.MESSAGE_INSTRUCTION])
         self.assertEqual([q["max_allowed_characters"] for q in questions], [11, 11, 35])
         self.assertTrue(all(q["required"] and q["question_type"] == "text" for q in questions))
@@ -33,7 +33,17 @@ class PodSablonTest(unittest.TestCase):
 
     def test_same_sign_uses_left_and_right(self):
         questions = create.personalization_questions("LEO_LEO")
-        self.assertEqual([q["question_text"] for q in questions[:2]], ["Left name", "Right name"])
+        self.assertEqual([q["question_text"] for q in questions[:2]], ["Name Under Leo (Left)", "Name Under Leo (Right)"])
+        self.assertEqual(create.validate_personalization(questions), questions)
+
+    def test_old_or_ambiguous_labels_fail_closed(self):
+        # 10 Ara madde 43: eski etiket, ozdes iki etiket, yanlis yan ya da kucuk u kabul edilmez (bilinen FAIL)
+        for bad in (["Left name", "Right name"], ["Name under Aries", "Name under Leo"], ["Name Under Leo", "Name Under Leo"],
+                    ["Name Under Leo (Right)", "Name Under Leo (Left)"], ["Name Under Leo (Left)", "Name Under Leo"]):
+            q = create.personalization_questions("ARIES_LEO")
+            q[0]["question_text"], q[1]["question_text"] = bad
+            with self.assertRaisesRegex(SystemExit, "ilan olusturulmadi"):
+                create.validate_personalization(q)
 
     def test_missing_personalization_fails_closed(self):
         with self.assertRaisesRegex(SystemExit, "ilan olusturulmadi"):
