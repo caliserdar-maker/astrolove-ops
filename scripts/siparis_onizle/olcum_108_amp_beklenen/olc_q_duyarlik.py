@@ -9,7 +9,10 @@ def qk(S, q):
     b = io.BytesIO(); Image.fromarray(S).save(b, "JPEG", quality=q, subsampling=0); return np.asarray(Image.open(io.BytesIO(b.getvalue())).convert("RGB"))
 def q100(S):
     b = io.BytesIO(); Image.fromarray(S).save(b, "JPEG", quality=100, subsampling=0); return np.asarray(Image.open(io.BytesIO(b.getvalue())).convert("RGB"))
-for f in sorted(glob.glob("gercek/AMP_*.npz")):
+KES = sorted(glob.glob("gercek/AMP_*.npz"))
+if len(KES) != 8:   # #120 inceleme DUSUK-c: eksik girdide sonuc json'u ezilmez
+    raise SystemExit(f"FAIL: 8 kesit bekleniyordu, {len(KES)} bulundu (gercek/ eksik); olc_q_duyarlik.json YAZILMADI")
+for f in KES:
     z = np.load(f); d = tempfile.mkdtemp()
     ky, kx = (int(v) for v in z["kose"]); x, y = int(z["xy"][0]) - kx, int(z["xy"][1]) - ky; h, w = z["A8"].shape
     Image.fromarray(z["once"]).save(f"{d}/once.png"); np.save(f"{d}/a.npy", z["A8"]); np.save(f"{d}/g.npy", z["G8"])

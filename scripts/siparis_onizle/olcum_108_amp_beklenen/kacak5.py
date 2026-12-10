@@ -12,6 +12,8 @@ assert AB.DUSUK_PAY == 0.125
 RU = open(MOT / "motor_gpt/renk_uyum.py", encoding="utf-8").read(); ns = {}; exec("import numpy as np\n" + RU[RU.index("def de00"):RU.index("lab = lambda")], ns); de00 = ns["de00"]
 KES = [(a, OPS / f"scripts/siparis_onizle/testdata_amp_beklenen/{a}.npz") for a in ("BEK_PW_kisa", "BEK_DB_uzun", "BEK_MB_halka_uzun")]
 KES += [(os.path.basename(f)[4:-4], Path(f)) for f in sorted(glob.glob("gercek/AMP_*.npz"))]
+if len(KES) != 11 or not all(Path(p).exists() for _, p in KES):   # #120 inceleme DUSUK-c: eksik girdide kacak5.json ezilmez
+    raise SystemExit(f"FAIL: 11 kesit bekleniyordu, {len(KES)} bulundu (CALISMA/gercek ya da testdata eksik); kacak5.json YAZILMADI")
 def lab_kay(Q, mask, dlab):
     L = cv2.cvtColor(Q / 255, cv2.COLOR_RGB2Lab); L[mask] += np.array(dlab, np.float32); return np.clip(cv2.cvtColor(L, cv2.COLOR_Lab2RGB) * 255, 0, 255)
 def ic_lab(S8, x, y, h, w, A8):
