@@ -27,6 +27,7 @@ on:
       isle: {description: "uret: yalniz bu ekler (virgullu, or. W03_KISISEL,W10_WP,W11_CI); bos = hepsi (W03, W06-W11)", required: false, default: ""}
       w06_w09_isim: {description: "uret: W06-W09 isim / mesaj kaynagi: cift (_POSTER2000) | emily_james (Serdar 29 Kas B: CL isim + mesaj katmani)", type: choice, options: [cift, emily_james], default: cift}
       yedek_damga: {description: "uret / kart78: canli galeri yedegi TEMP/POSTER_GALERI_V11_YEDEK/<damga> (yedek-oku + yedek-indir); daha yeni okuma varsa DUR", required: false, default: ""}
+      duzen: {description: "uret: canli galeri duzeni (11 | 9; 9 yalniz yedek_damga 20261210_205601, hazirla canli eslesmesi 9'lu siradan)", type: choice, options: ["11", "9"], default: "11"}
 defaults:
   run:
     shell: bash
@@ -41,8 +42,10 @@ jobs:
       tani: ${{ steps.p.outputs.tani }}
     steps:
       - name: Girdi kapisi
-        env: {MOD: "${{ inputs.mod }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", PR: "${{ inputs.paralel }}", DK: "${{ inputs.d_kosu }}", WK: "${{ inputs.w03_kosu }}", YD: "${{ inputs.yedek_damga }}", IS: "${{ inputs.isle }}"}
+        env: {MOD: "${{ inputs.mod }}", G: "${{ inputs.galeri_damga }}", W: "${{ inputs.kart_kosu }}", PR: "${{ inputs.paralel }}", DK: "${{ inputs.d_kosu }}", WK: "${{ inputs.w03_kosu }}", YD: "${{ inputs.yedek_damga }}", IS: "${{ inputs.isle }}", DZ: "${{ inputs.duzen }}"}
         run: |
+          [[ "$DZ" =~ ^(9|11)$ ]] || { echo "::error::duzen 9 | 11"; exit 1; }
+          if [ "$DZ" = 9 ]; then [ "$MOD" = uret ] || { echo "::error::duzen 9 yalniz mod uret"; exit 1; }; [ "$YD" = 20261210_205601 ] || { echo "::error::duzen 9: yedek_damga yalniz 10 Ara okumasi 20261210_205601"; exit 1; }; fi
           [[ "$IS" =~ ^((W03_KISISEL|W06_GENEL|W07_MB|W08_DB|W09_PW|W10_WP|W11_CI)(,(W03_KISISEL|W06_GENEL|W07_MB|W08_DB|W09_PW|W10_WP|W11_CI))*)?$ ]] || { echo "::error::isle"; exit 1; }
           [[ "$MOD" =~ ^(liste|uret|kart|kart78|tani|olc|w06olc|w06zaten)$ ]] || { echo "::error::mod"; exit 1; }
           if [ "$MOD" = olc ] && ! [[ "$WK" =~ ^[0-9]+(_[0-9]+)?$ ]]; then echo "::error::olc: w03_kosu = olculecek kosu <kosu>[_<deneme>]"; exit 1; fi
@@ -161,14 +164,14 @@ jobs:
           [ "$RC" = 0 ] || echo "::warning::girdi eksik (hazirla kapisi DUR verecek)"
       - name: Uret (hazirla + metin + katman + degistir + cikti + pafta)
         if: ${{ inputs.mod == 'uret' }}
-        env: {C: "${{ matrix.cift }}", IS: "${{ inputs.isle }}", EJ: "${{ inputs.w06_w09_isim }}"}
+        env: {C: "${{ matrix.cift }}", IS: "${{ inputs.isle }}", EJ: "${{ inputs.w06_w09_isim }}", DZ: "${{ inputs.duzen }}"}
         run: |
           [ ! -f _o/DUR ] || exit 0
           dur(){ N=$(python3 -c "import json,sys; print((json.load(open(sys.argv[1])).get('hata') or [''])[0])" "$2" 2>/dev/null || true)
                  [ -n "$N" ] || N=$(grep -v '^\s*$' _o/HATA.txt 2>/dev/null | tail -1 || true)
                  echo "DUR $1: $(printf '%s' "$N" | cut -c1-200)" > _o/DUR; echo "::error::$1 DUR"; exit 0; }
           S=scripts/galeri_yeni_altin
-          python3 $S/hazirla.py --girdi _g --cift "$C" --manifest _m --canli _c --sadece "$IS" --is-cikti _o/IS.json --rapor _o/HAZIRLA.json 2>>_o/HATA.txt || dur hazirla _o/HAZIRLA.json
+          python3 $S/hazirla.py --girdi _g --cift "$C" --manifest _m --canli _c --sadece "$IS" --duzen "$DZ" --is-cikti _o/IS.json --rapor _o/HAZIRLA.json 2>>_o/HATA.txt || dur hazirla _o/HAZIRLA.json
           CSV=data/sosyal/instagram/IG_78_ORNEK_ISIM_TAGLINE.csv
           if [ "$EJ" != emily_james ]; then
             python3 $S/metin_kapi.py --girdi _g --is _o/IS.json --poster "_k/POSTER2000_$C.jpg" --cift "$C" \
