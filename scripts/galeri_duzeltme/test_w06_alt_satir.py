@@ -24,8 +24,10 @@ socket.create_connection = _ag_yok
 ZEMIN = (0xF4, 0xEF, 0xE9)
 
 
-def kart(eski=True, komsu=False, boyut=(3000, 2250), metin=M.ESKI_METIN):
+def kart(eski=True, komsu=False, boyut=(3000, 2250), metin=M.ESKI_METIN, alt_kayma=0):
     im = Image.new("RGB", boyut, ZEMIN); d = ImageDraw.Draw(im)
+    if alt_kayma:   # alt komsu (zemin olcusu) ust komsudan farkli renk: dolgu alt komsuya uyar, y 2000'de dikis
+        d.rectangle([0, M.BANT[1], boyut[0], boyut[1]], fill=tuple(v + alt_kayma for v in ZEMIN))
     d.rectangle([600, 400, 2400, 1800], fill=(20, 20, 60))           # ust icerik
     if eski:
         f = ImageFont.truetype(str(M.FONT), 58, layout_engine=ImageFont.Layout.BASIC); f.set_variation_by_axes([400])
@@ -137,6 +139,10 @@ def main():
     for dl in (-10, -30):
         s, _ = bozuk("", lambda: kos(kart()), ciz=ciz_ile(bant_font(manrope(), dolgu=dl))); t(f"k7 dolgu zeminden {dl} FAIL", s, ("DUR k7",))
     s, _ = bozuk("", lambda: kos(kart()), ciz=ciz_ile(bant_font(manrope(), dolgu=-2))); t("k7 dolgu zeminden -2 FAIL", s, ("DUR k7",))
+    # k8 dolgu ~ ust komsu (ORTA-1, 2. tur)
+    for ak in (6, -6):
+        s, _ = kos(kart(alt_kayma=ak)); t(f"k8 zemin {ak:+d} birim kaymis (alt komsu) FAIL", s, ("DUR k8",))
+    s, r = kos(kart(alt_kayma=1)); t("k8 bilinen PASS (alt komsu +1, olcum payi icinde)", s if (r and r["ust_fark"] <= M.UST_PAY) else str(s), "PASS")
     # k6
     def kaydet_dusuk(im):
         import io
@@ -153,6 +159,20 @@ def main():
         o = Path(td) / "o"
         rc = M.main([str(p), "--out", str(o)])
         t("main bilinen PASS (cikti + OZET)", "PASS" if rc == 0 and (o / "X.jpg").is_file() and (o / "W06_ALT_SATIR_OZET.csv").is_file() else "x", "PASS")
+    # DUSUK-1: toplu iste bir kart DUR -> OZET yine yazilir (DUR satiri + neden), DUR kartin ciktisi yok, cikis 1
+    import csv
+    with tempfile.TemporaryDirectory() as td:
+        pa, pb = Path(td) / "A.jpg", Path(td) / "B.jpg"
+        kart().save(pa, "JPEG", quality=95); kart(komsu=True).save(pb, "JPEG", quality=95)
+        o = Path(td) / "o"
+        rc = M.main([str(pb), str(pa), "--out", str(o)])
+        oz = o / "W06_ALT_SATIR_OZET.csv"
+        rows = list(csv.DictReader(open(oz, encoding="utf-8"))) if oz.is_file() else []
+        d = {x["ad"]: x for x in rows}
+        ok = (rc == 1 and len(rows) == 2 and d.get("B.jpg", {}).get("durum") == "DUR" and d["B.jpg"]["neden"].startswith("DUR k2")
+              and d["B.jpg"]["cikti_sha256"] == "" and d.get("A.jpg", {}).get("durum") == "PASS" and len(d["A.jpg"]["cikti_sha256"]) == 64
+              and (o / "A.jpg").is_file() and not (o / "B.jpg").exists())
+        t("toplu: DUR kart OZET'te (durum + neden), PASS kart cikti, rc 1", "PASS" if ok else f"rc {rc} rows {rows}", "PASS")
     # gercek kartlar (istege bagli)
     g = os.environ.get("W06_GERCEK")
     if g:

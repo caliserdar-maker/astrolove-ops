@@ -19,10 +19,15 @@ Kapilar (biri tutmazsa DUR, cikti yazilmaz; PR #128 inceleme 1. tur sonrasi):
      beklenen cizimin kutusuyla +- KUTU_PAY;
   k6 JPEG kaydindan sonra bant disi fark p99.9 <= 12 ve max <= 45 (CLAUDE.md GALERI kurali, eski78_gorsel_uret.py esigi);
   k7 JPEG kaydindan sonra bant ~ beklenen bant (bant_ciz(zemin, metin)): p99.9 <= 12 ve max <= 45 (k6 ile ayni JPEG payi) VE
-     murekkepsiz bant pikselleri ortalamasi zeminden kanal basina <= ZEMIN_PAY (dolgu kaymasi).
+     murekkepsiz bant pikselleri ortalamasi zeminden kanal basina <= ZEMIN_PAY (dolgu kaymasi);
+  k8 dolgu ~ ust komsu (PR #128 inceleme 2. tur ORTA-1): zemin alt komsudan (y 2140-2250) olculur; JPEG sonrasi murekkepsiz bant
+     pikselleri ortalamasi, giristeki ust komsunun (y 1925-2000) murekkepsiz ortalamasindan kanal basina <= UST_PAY (alt ve ust
+     komsu farkli renkteyse y 2000'de dikis gorunur). Olcum 11 Ara: 78 cikti kartta ust komsu ~ dolgu farki max kanal
+     min 0,054 / medyan 0,054 / max 0,065; UST_PAY = ZEMIN_PAY = 1,5 (6 birimlik zemin kaymasi FAIL).
 Metinde rakam yok, raqm gerekmez.
-Cikti: <out>/<ad>.jpg (q95, 4:4:4) + <out>/W06_ALT_SATIR_OZET.csv (ad, giris_sha256, cikti_sha256, kapilar). --out girdi
-klasorlerinden biri olamaz.
+Cikti: <out>/<ad>.jpg (q95, 4:4:4) + <out>/W06_ALT_SATIR_OZET.csv (ad, durum, neden, giris_sha256, cikti_sha256, kapilar). --out
+girdi klasorlerinden biri olamaz. Toplu iste bir kart DUR verirse o kartin ciktisi yazilmaz, OZET satirinda durum DUR + neden olur,
+oteki kartlar islenir, OZET yine yazilir ve cikis kodu 1 olur.
 """
 import argparse, csv, hashlib, io, re, sys
 from pathlib import Path
@@ -59,6 +64,8 @@ ESKI_KELIME = ((1039, 1180), (1195, 1326), (1341, 1398), (1415, 1441), (1461, 15
 ESKI_DIKEY = (2036, 2093)
 KUTU_PAY = 2
 ZEMIN_PAY = 1.5
+UST = (1925, 2000)           # k8 ust komsu
+UST_PAY = 1.5                # k8: 78 kart olcumu max 0,065 (11 Ara); 6 birimlik kayma FAIL
 JPEG_P999, JPEG_MAX = 12, 45
 
 
@@ -184,7 +191,14 @@ def isle(giris, metin):
     kayma = np.abs(c[BANT[0]:BANT[1]][bos].astype(float).mean(axis=0) - np.asarray(zemin, float)).max()
     if bp > JPEG_P999 or bm > JPEG_MAX or kayma > ZEMIN_PAY:
         raise SystemExit(f"DUR k7: {giris.name} bant beklenen cizimden farkli (p99.9 {bp:.1f} max {bm}, zemin kaymasi {kayma:.2f})")
-    return jb, dict(dis_p999=round(p999, 1), dis_max=mx, bant_p999=round(bp, 1), bant_max=bm, zemin_kayma=round(float(kayma), 2),
+    ust = a[UST[0]:UST[1], 40:W - 40]
+    ust_ort = ust[~murekkep(ust, zemin)].astype(float).mean(axis=0)
+    dolgu_ort = c[BANT[0]:BANT[1]][bos].astype(float).mean(axis=0)
+    ust_fark = float(np.abs(dolgu_ort - ust_ort).max())
+    if not ust_fark <= UST_PAY:
+        raise SystemExit(f"DUR k8: {giris.name} dolgu ust komsudan farkli (max kanal {ust_fark:.2f} > {UST_PAY}; ust "
+                         f"{np.round(ust_ort, 1).tolist()}, dolgu {np.round(dolgu_ort, 1).tolist()})")
+    return jb, dict(dis_p999=round(p999, 1), dis_max=mx, bant_p999=round(bp, 1), bant_max=bm, zemin_kayma=round(float(kayma), 2), ust_fark=round(ust_fark, 3),
                     eski_kutu=[eski[0], eski[1] + BANT[0], eski[2], eski[3] + BANT[0]],
                     yeni_kutu=[k[0], k[1] + BANT[0], k[2], k[3] + BANT[0]], merkez=round(merkez, 1), dy=round(dy, 1),
                     zemin=[int(round(v)) for v in zemin])
@@ -200,16 +214,28 @@ def main(argv=None):
     if any(Path(g).resolve().parent == out for g in a.girdiler):
         raise SystemExit("DUR: --out girdi klasorlerinden biri (girdi ezilir)")
     out.mkdir(parents=True, exist_ok=True)
-    sat = []
+    sat, dur = [], 0
     for g in map(Path, a.girdiler):
-        b, r = isle(g, a.metin)
+        gs = hashlib.sha256(g.read_bytes()).hexdigest() if g.is_file() else ""
+        try:
+            b, r = isle(g, a.metin)
+        except SystemExit as e:   # DUSUK-1: DUR olan kart OZET'e yazilir, cikti yok, cikis 1
+            dur += 1
+            sat.append(dict(ad=g.name, durum="DUR", neden=str(e.code)[:300], giris_sha256=gs, cikti_sha256="", metin=a.metin))
+            print(f"DUR {g.name}: {str(e.code)[:200]}")
+            continue
         (out / g.name).write_bytes(b)
-        sat.append(dict(ad=g.name, giris_sha256=hashlib.sha256(g.read_bytes()).hexdigest(), cikti_sha256=hashlib.sha256(b).hexdigest(),
+        sat.append(dict(ad=g.name, durum="PASS", neden="", giris_sha256=gs, cikti_sha256=hashlib.sha256(b).hexdigest(),
                         metin=a.metin, **{k: str(v) for k, v in r.items()}))
-        print(f"PASS {g.name} merkez {r['merkez']} dy {r['dy']} bant {r['bant_p999']}/{r['bant_max']}")
+        print(f"PASS {g.name} merkez {r['merkez']} dy {r['dy']} bant {r['bant_p999']}/{r['bant_max']} ust {r['ust_fark']}")
+    alan = []
+    for x in sat:
+        alan += [k for k in x if k not in alan]
     with open(out / "W06_ALT_SATIR_OZET.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(sat[0])); w.writeheader(); w.writerows(sat)
-    return 0
+        w = csv.DictWriter(f, fieldnames=alan, restval=""); w.writeheader(); w.writerows(sat)
+    if dur:
+        print(f"DUR: {dur}/{len(sat)} kart (OZET'te durum DUR)")
+    return 1 if dur else 0
 
 
 if __name__ == "__main__":
