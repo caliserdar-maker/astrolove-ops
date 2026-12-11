@@ -29,8 +29,8 @@ Modlar:
                      iade ve uretim ortagi createDraftListing govdesindedir (sonradan updateListing YOK). Her asamadan sonra state
                      okunur; "active" -> aninda inactive + DUR (cikis 2). Ilk FAIL'de DUR (CLAUDE.md Etsy toplu yazim 3).
   --profil-olustur   CAMSTD_YAZ_ONAY=profil-olustur ister. Yalniz hazirlik tanimi (made_to_order cam 4-6, standee 5-7), bolum
-                     ("Zodiac Glass Awards", "Zodiac Acrylic Standees") ve kargo profili ("Cam odul US", "Standee US"; yalniz ABD,
-                     9,90 / 4,90 $) olusturur; ada gore idempotent; ilan yazmaz. POST tek gonderim (5xx'te yeniden gonderilmez; GET ile
+                     ("Zodiac Glass Awards", "Zodiac Acrylic Standees") ve kargo profili ("Cam odul US", "Standee US"; ABD +
+                     everywhere else, ikisi de 9,90 / 9,90 $; Serdar 11 Ara: tum dunya) olusturur; ada gore idempotent; ilan yazmaz. POST tek gonderim (5xx'te yeniden gonderilmez; GET ile
                      bakilir: tam 1 kayit -> o, yoksa DUR); ayni ad / tanimla birden fazla kayit -> DUR (sessiz secim yok).
 Girdi: --metin ILAN_METIN_156.csv, --aciklama-cam ACIKLAMA_CAM.txt, --aciklama-standee ACIKLAMA_STANDEE.txt, --gorsel-liste
        GORSEL_LISTE.csv (sku,sira,tur,yol,sha256,alt_metin; tur gorsel|video; yol --gorsel-kok'e gore ya da mutlak), --karar
@@ -64,11 +64,21 @@ URUN = {   # PLAN.md bolum 6 (fiyat, kargo, islem suresi, bolum, profil adi) ve 
     "cam": dict(onek="CAM", fiyat=89.90, profil="Cam odul US", bolum="Zodiac Glass Awards", hazirlik=(4, 6), isim=11, mesaj=35,
                 malzeme=["Glass"], baslik_urun="Zodiac Couple Glass Award",
                 yasak=[("crystal (camda yasak)", r"\bcrystals?\b"), ("gold (camda yasak)", r"\bgold(?:en)?\b")]),
-    "standee": dict(onek="STD", fiyat=39.90, profil="Standee US", bolum="Zodiac Acrylic Standees", hazirlik=(5, 7), isim=11, mesaj=35,
+    "standee": dict(onek="STD", fiyat=59.90, profil="Standee US", bolum="Zodiac Acrylic Standees", hazirlik=(5, 7), isim=11, mesaj=35,
                     malzeme=["Acrylic"], baslik_urun="Zodiac Couple Acrylic Standee",
                     yasak=[("wooden (standee'de yasak)", r"\bwooden\b")]),
 }
-KARGO = dict(ulke="US", ilk=9.90, ek=4.90)   # PLAN.md bolum 6: yalniz ABD, ilk urun 9,90 $, ek urun 4,90 $
+# Fiyat ve kargo: Serdar 11 Ara 2026 (nihai): cam 89.90, standee 59.90, kargo 9.90, TUM DUNYA (onceki "yalniz ABD" ve 99.90 / 49.90 gecersiz).
+# Profil: cikis ABD; hedef ABD (teslim gunu KARAR kargo alanindan) + everywhere else (destination_region "none", teslim DUNYA_TESLIM).
+# Ek urun ucreti de 9,90 $ (Serdar 11 Ara: her urun icin ayri 9,90; 4,90 yok), ABD ve dunya.
+KARGO = dict(ulke="US", ilk=9.90, ek=9.90)
+DUNYA = "NONE"                               # profil_hedef anahtari: everywhere else (destination_region "none")
+DUNYA_TESLIM = (7, 21)                       # everywhere else teslim gunu (depo kurali: by78 "everywhere else 7-21", 6 Eyl Mo)
+
+
+def kargo_hedef():
+    """Profilde beklenen hedefler (profil_hedef bicimi, sirali): ABD ve everywhere else, ikisi de ilk / ek ucret KARGO'dan."""
+    return sorted([(KARGO["ulke"], KARGO["ilk"], KARGO["ek"]), (DUNYA, KARGO["ilk"], KARGO["ek"])])
 IADE_ID = 1513990287785                      # magazadaki tek iade politikasi: iade yok, degisim yok (ETSY_OKU_48341387942)
 WHO, WHEN, TUR, STOK = "i_did", "made_to_order", "physical", 999
 ORTAK_YASAK = [("poster", r"\bposters?\b"), ("premium", r"\bpremium\b"), ("exclusive", r"\bexclusive\b"),
@@ -508,12 +518,13 @@ class Kilitli(SaltOkur):
 
 
 class ProfilIzin(SaltOkur):
-    """--profil-olustur: yalniz hazirlik tanimi, kargo profili, bolum olusturma (POST). Baska her yazma DUR."""
+    """--profil-olustur: yalniz hazirlik tanimi, kargo profili (+ everywhere else hedefi), bolum olusturma (POST). Baska her yazma DUR."""
 
     def _call(self, method, path, **kw):
         m = str(method).upper()
         if m != "GET":
-            ok = [r"^/shops/\d+/readiness-state-definitions$", r"^/shops/\d+/shipping-profiles$", r"^/shops/\d+/sections$"]
+            ok = [r"^/shops/\d+/readiness-state-definitions$", r"^/shops/\d+/shipping-profiles$", r"^/shops/\d+/sections$",
+                  r"^/shops/\d+/shipping-profiles/\d+/destinations$"]
             if m != "POST" or not any(re.match(p, path) for p in ok):
                 raise SystemExit(f"YASAK (profil-olustur): {method} {path}")
             metin_yasak_kapisi(m, path, html_coz(kw.get("data")), mod="ENGEL")
@@ -594,8 +605,8 @@ def magaza_oku(api, shop, K):
             sp = api.get(f"/shops/{shop}/shipping-profiles/{k['profil']}") or {}
             hed = profil_hedef(sp)
             M["profil_detay"][u] = dict(cikis=sp.get("origin_country_iso"), hedef=hed)
-            if sp.get("origin_country_iso") != KARGO["ulke"] or hed != [(KARGO["ulke"], KARGO["ilk"], KARGO["ek"])]:
-                M["kayit_hata"].append(f"{u}: profil '{U['profil']}' hedefleri {hed} (beklenen yalniz US 9.9 / 4.9)")
+            if sp.get("origin_country_iso") != KARGO["ulke"] or hed != kargo_hedef():
+                M["kayit_hata"].append(f"{u}: profil '{U['profil']}' hedefleri {hed} (beklenen {kargo_hedef()})")
         ortak = (K.get(u) or {}).get("production_partner_id")
         k["ortak"] = ortak if ortak in [o.get("production_partner_id") for o in M["ortaklar"]] else None
         if ortak and not k["ortak"]:
@@ -1223,11 +1234,19 @@ def profil_olustur(api, shop, out, K):
                           lambda: pro_oku(U))
             R["olaylar"].append(f"{u} profil olusturuldu {pid}")
         sp = api.get(f"/shops/{shop}/shipping-profiles/{pid}") or {}
+        if not any(h[0] == DUNYA for h in profil_hedef(sp)):     # everywhere else hedefi yoksa tek POST (tum dunya, Serdar 11 Ara)
+            yol = f"/shops/{shop}/shipping-profiles/{pid}/destinations"
+            try:
+                api.post(yol, dunya_govde())
+                R["olaylar"].append(f"{u} profil {pid} everywhere else hedefi eklendi")
+            except SystemExit as e:                  # yeniden GONDERILMEZ; asagidaki geri okuma karar verir
+                R["olaylar"].append(f"{u} profil {pid} everywhere else POST hatasi ({str(e)[:80]}); geri okumaya bakilir")
+            sp = api.get(f"/shops/{shop}/shipping-profiles/{pid}") or {}
         hed = profil_hedef(sp)
         R[u] = dict(profil=pid, hedef=hed, cikis=sp.get("origin_country_iso"))
-        if hed != [(KARGO["ulke"], KARGO["ilk"], KARGO["ek"])] or sp.get("origin_country_iso") != KARGO["ulke"]:
+        if hed != kargo_hedef() or sp.get("origin_country_iso") != KARGO["ulke"]:
             json.dump(R, open(out / "PROFIL_OLUSTUR.json", "w"), indent=1, ensure_ascii=False, default=str)
-            raise SystemExit(f"DUR: {u} profil hedefleri {hed} (beklenen yalniz US 9.9 / 4.9)")
+            raise SystemExit(f"DUR: {u} profil hedefleri {hed} (beklenen {kargo_hedef()})")
     json.dump(R, open(out / "PROFIL_OLUSTUR.json", "w"), indent=1, ensure_ascii=False, default=str)
     log(f"::warning::PROFIL {R['olaylar']}")
     return R
@@ -1239,6 +1258,12 @@ def profil_govde(u, kg):
             "primary_cost": KARGO["ilk"], "secondary_cost": KARGO["ek"], "min_processing_time": U["hazirlik"][0],
             "max_processing_time": U["hazirlik"][1], "processing_time_unit": "business_days", "destination_country_iso": KARGO["ulke"],
             "min_delivery_days": kg.get("min_delivery_days") or "<MERKEZ KARARI>", "max_delivery_days": kg.get("max_delivery_days") or "<MERKEZ KARARI>"}
+
+
+def dunya_govde():
+    """everywhere else hedefi (destination_region "none"; depo deseni by78_kargo_sku_aciklama.py)."""
+    return {"destination_region": "none", "primary_cost": KARGO["ilk"], "secondary_cost": KARGO["ek"],
+            "min_delivery_days": DUNYA_TESLIM[0], "max_delivery_days": DUNYA_TESLIM[1]}
 
 
 # ------------------------------------------------------------------ kuru
