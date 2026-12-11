@@ -116,10 +116,10 @@ class SahteEtsy:
             pid = 320000000000 + len(self.profil)
             self.profil[pid] = dict(shipping_profile_id=pid, title=U["profil"], origin_country_iso="US",
                                     shipping_profile_destinations=[dict(destination_country_iso="US", primary_cost=dict(amount=990, divisor=100),
-                                                                        secondary_cost=dict(amount=490, divisor=100)),
+                                                                        secondary_cost=dict(amount=990, divisor=100)),
                                                                    dict(destination_country_iso=None, destination_region="none",
                                                                         primary_cost=dict(amount=990, divisor=100),
-                                                                        secondary_cost=dict(amount=490, divisor=100))])
+                                                                        secondary_cost=dict(amount=990, divisor=100))])
 
     def aktif_ilan(self, lid=4100000001, boyut=True):
         """Magazada var olan active ilan (kuru olcumu geri okuma GET'lerini bunda sayar)."""
@@ -541,17 +541,17 @@ def main():
         R2 = C.main(argv(gi, out, "--profil-olustur"))
         y2 = [x[1] for x in f.yaz()]
         os.environ.pop(C.ONAY, None)
-        _hd = [("NONE", 9.9, 4.9), ("US", 9.9, 4.9)]
+        _hd = [("NONE", 9.9, 9.9), ("US", 9.9, 9.9)]
         _dg = [x[3] for x in f.yaz() if x[1].endswith("/destinations")]
-        # sabit beklenen (Serdar 11 Ara: kargo 9.90 / 4.90; Merkez 11 Ara: dunya teslim 7-21 gun); koddan turetilmez
-        _dunya_bek = {"destination_region": "none", "primary_cost": 9.90, "secondary_cost": 4.90, "min_delivery_days": 7, "max_delivery_days": 21}
-        k("D1 profil-olustur: 8 POST (hazirlik, bolum, profil, everywhere else hedefi x 2), yalniz izinli uclar, profil US + dunya 9.9/4.9",
+        # sabit beklenen (Serdar 11 Ara: kargo 9.90, ek urun de 9.90; Merkez 11 Ara: dunya teslim 7-21 gun); koddan turetilmez
+        _dunya_bek = {"destination_region": "none", "primary_cost": 9.90, "secondary_cost": 9.90, "min_delivery_days": 7, "max_delivery_days": 21}
+        k("D1 profil-olustur: 8 POST (hazirlik, bolum, profil, everywhere else hedefi x 2), yalniz izinli uclar, profil US + dunya 9.9/9.9",
           len(y1) == 8 and all(re.search(r"/(readiness-state-definitions|sections|shipping-profiles|shipping-profiles/\d+/destinations)$", p) for p in y1)
           and R["cam"]["hedef"] == _hd and R["standee"]["hedef"] == _hd
           and len(_dg) == 2 and all(d == _dunya_bek for d in _dg), (y1, R, _dg))
         k("D2 profil-olustur ikinci kosu yeni kayit acmaz", len(y2) == 8 and R2["olaylar"] and all(" var " in x for x in R2["olaylar"]), R2)
-        k("D3 fiyat ve kargo (Serdar 11 Ara): cam 89.90, standee 59.90, kargo 9.90 / 4.90, hedef ABD + dunya",
-          C.URUN["cam"]["fiyat"] == 89.90 and C.URUN["standee"]["fiyat"] == 59.90 and (C.KARGO["ilk"], C.KARGO["ek"]) == (9.90, 4.90)
+        k("D3 fiyat ve kargo (Serdar 11 Ara): cam 89.90, standee 59.90, kargo 9.90, ek urun de 9.90 (4.90 yok), hedef ABD + dunya",
+          C.URUN["cam"]["fiyat"] == 89.90 and C.URUN["standee"]["fiyat"] == 59.90 and (C.KARGO["ilk"], C.KARGO["ek"]) == (9.90, 9.90)
           and C.kargo_hedef() == _hd, (C.URUN, C.KARGO))
 
         # --- D3-D6 profil-olustur 5xx / cift tanim (inceleme 10 Ara DUSUK 2): POST tek gonderim, sonra GET; cift tanimda secim yok

@@ -30,7 +30,7 @@ Modlar:
                      okunur; "active" -> aninda inactive + DUR (cikis 2). Ilk FAIL'de DUR (CLAUDE.md Etsy toplu yazim 3).
   --profil-olustur   CAMSTD_YAZ_ONAY=profil-olustur ister. Yalniz hazirlik tanimi (made_to_order cam 4-6, standee 5-7), bolum
                      ("Zodiac Glass Awards", "Zodiac Acrylic Standees") ve kargo profili ("Cam odul US", "Standee US"; ABD +
-                     everywhere else, ikisi de 9,90 / 4,90 $; Serdar 11 Ara: tum dunya) olusturur; ada gore idempotent; ilan yazmaz. POST tek gonderim (5xx'te yeniden gonderilmez; GET ile
+                     everywhere else, ikisi de 9,90 / 9,90 $; Serdar 11 Ara: tum dunya) olusturur; ada gore idempotent; ilan yazmaz. POST tek gonderim (5xx'te yeniden gonderilmez; GET ile
                      bakilir: tam 1 kayit -> o, yoksa DUR); ayni ad / tanimla birden fazla kayit -> DUR (sessiz secim yok).
 Girdi: --metin ILAN_METIN_156.csv, --aciklama-cam ACIKLAMA_CAM.txt, --aciklama-standee ACIKLAMA_STANDEE.txt, --gorsel-liste
        GORSEL_LISTE.csv (sku,sira,tur,yol,sha256,alt_metin; tur gorsel|video; yol --gorsel-kok'e gore ya da mutlak), --karar
@@ -70,8 +70,8 @@ URUN = {   # PLAN.md bolum 6 (fiyat, kargo, islem suresi, bolum, profil adi) ve 
 }
 # Fiyat ve kargo: Serdar 11 Ara 2026 (nihai): cam 89.90, standee 59.90, kargo 9.90, TUM DUNYA (onceki "yalniz ABD" ve 99.90 / 49.90 gecersiz).
 # Profil: cikis ABD; hedef ABD (teslim gunu KARAR kargo alanindan) + everywhere else (destination_region "none", teslim DUNYA_TESLIM).
-# Ek urun ucreti 4,90 $ (karar degistirmedi, PLAN.md bolum 6).
-KARGO = dict(ulke="US", ilk=9.90, ek=4.90)
+# Ek urun ucreti de 9,90 $ (Serdar 11 Ara: her urun icin ayri 9,90; 4,90 yok), ABD ve dunya.
+KARGO = dict(ulke="US", ilk=9.90, ek=9.90)
 DUNYA = "NONE"                               # profil_hedef anahtari: everywhere else (destination_region "none")
 DUNYA_TESLIM = (7, 21)                       # everywhere else teslim gunu (depo kurali: by78 "everywhere else 7-21", 6 Eyl Mo)
 
