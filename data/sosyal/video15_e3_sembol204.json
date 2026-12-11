@@ -1,0 +1,269 @@
+{
+ "_aciklama": "video15 e3 kaynak 204 karesi sembol imzasi: kutu y 520-1000, x 250-830 altin (R-B > 40) bilesenleri (9 px elips birlestirme) piksel sayilari, buyukten kucuge. Olcum: Actions kosusu 48697759925 (12 Ara); yerel OpenCV 5.1 ile 5 cift birebir ayni. Kaynak degisirse yeniden olculur.",
+ "BIL_R": 9,
+ "kutu": [
+  520,
+  1000,
+  250,
+  830
+ ],
+ "cift": {
+  "AQUARIUS_AQUARIUS": [
+   11483
+  ],
+  "AQUARIUS_ARIES": [
+   12898,
+   4700
+  ],
+  "AQUARIUS_CANCER": [
+   12915,
+   10140,
+   2702
+  ],
+  "AQUARIUS_CAPRICORN": [
+   13236,
+   4889
+  ],
+  "AQUARIUS_GEMINI": [
+   14997
+  ],
+  "AQUARIUS_LEO": [
+   14387,
+   4464
+  ],
+  "AQUARIUS_LIBRA": [
+   16769
+  ],
+  "AQUARIUS_PISCES": [
+   7189,
+   6521
+  ],
+  "AQUARIUS_SAGITTARIUS": [
+   18303
+  ],
+  "AQUARIUS_SCORPIO": [
+   15942,
+   6025
+  ],
+  "AQUARIUS_TAURUS": [
+   9698,
+   4675
+  ],
+  "AQUARIUS_VIRGO": [
+   20734
+  ],
+  "ARIES_ARIES": [
+   21187
+  ],
+  "ARIES_CANCER": [
+   28031
+  ],
+  "ARIES_CAPRICORN": [
+   20945
+  ],
+  "ARIES_GEMINI": [
+   16678
+  ],
+  "ARIES_LEO": [
+   14674
+  ],
+  "ARIES_LIBRA": [
+   18163,
+   4088
+  ],
+  "ARIES_PISCES": [
+   15880
+  ],
+  "ARIES_SAGITTARIUS": [
+   15317
+  ],
+  "ARIES_SCORPIO": [
+   19722
+  ],
+  "ARIES_TAURUS": [
+   19031
+  ],
+  "ARIES_VIRGO": [
+   20252
+  ],
+  "CANCER_CANCER": [
+   23747
+  ],
+  "CANCER_CAPRICORN": [
+   19657
+  ],
+  "CANCER_GEMINI": [
+   16571
+  ],
+  "CANCER_LEO": [
+   15280,
+   6012
+  ],
+  "CANCER_LIBRA": [
+   9264,
+   8302,
+   8170
+  ],
+  "CANCER_PISCES": [
+   19377
+  ],
+  "CANCER_SAGITTARIUS": [
+   28764
+  ],
+  "CANCER_SCORPIO": [
+   25654
+  ],
+  "CANCER_TAURUS": [
+   12563,
+   6984
+  ],
+  "CANCER_VIRGO": [
+   25929
+  ],
+  "CAPRICORN_CAPRICORN": [
+   24079
+  ],
+  "CAPRICORN_GEMINI": [
+   19328
+  ],
+  "CAPRICORN_LEO": [
+   22809
+  ],
+  "CAPRICORN_LIBRA": [
+   12916,
+   8720
+  ],
+  "CAPRICORN_PISCES": [
+   20340
+  ],
+  "CAPRICORN_SAGITTARIUS": [
+   21431
+  ],
+  "CAPRICORN_SCORPIO": [
+   20180
+  ],
+  "CAPRICORN_TAURUS": [
+   22468
+  ],
+  "CAPRICORN_VIRGO": [
+   17777
+  ],
+  "GEMINI_GEMINI": [
+   18999
+  ],
+  "GEMINI_LEO": [
+   16850
+  ],
+  "GEMINI_LIBRA": [
+   18049
+  ],
+  "GEMINI_PISCES": [
+   18359
+  ],
+  "GEMINI_SAGITTARIUS": [
+   15415
+  ],
+  "GEMINI_SCORPIO": [
+   20582
+  ],
+  "GEMINI_TAURUS": [
+   15140
+  ],
+  "GEMINI_VIRGO": [
+   15579
+  ],
+  "LEO_LEO": [
+   17033
+  ],
+  "LEO_LIBRA": [
+   14305,
+   3359
+  ],
+  "LEO_PISCES": [
+   21356
+  ],
+  "LEO_SAGITTARIUS": [
+   20562
+  ],
+  "LEO_SCORPIO": [
+   22918
+  ],
+  "LEO_TAURUS": [
+   19624
+  ],
+  "LEO_VIRGO": [
+   20491
+  ],
+  "LIBRA_LIBRA": [
+   7853,
+   7288,
+   6163
+  ],
+  "LIBRA_PISCES": [
+   9251,
+   5261,
+   5204
+  ],
+  "LIBRA_SAGITTARIUS": [
+   10795,
+   5331
+  ],
+  "LIBRA_SCORPIO": [
+   14207,
+   3189
+  ],
+  "LIBRA_TAURUS": [
+   14997,
+   4300
+  ],
+  "LIBRA_VIRGO": [
+   19461,
+   2925
+  ],
+  "PISCES_PISCES": [
+   16863
+  ],
+  "PISCES_SAGITTARIUS": [
+   14984
+  ],
+  "PISCES_SCORPIO": [
+   15251
+  ],
+  "PISCES_TAURUS": [
+   15442
+  ],
+  "PISCES_VIRGO": [
+   17816
+  ],
+  "SAGITTARIUS_SAGITTARIUS": [
+   17863
+  ],
+  "SAGITTARIUS_SCORPIO": [
+   21735
+  ],
+  "SAGITTARIUS_TAURUS": [
+   16810
+  ],
+  "SAGITTARIUS_VIRGO": [
+   20356
+  ],
+  "SCORPIO_SCORPIO": [
+   21726
+  ],
+  "SCORPIO_TAURUS": [
+   25591
+  ],
+  "SCORPIO_VIRGO": [
+   21712
+  ],
+  "TAURUS_TAURUS": [
+   16473
+  ],
+  "TAURUS_VIRGO": [
+   22122
+  ],
+  "VIRGO_VIRGO": [
+   25439
+  ]
+ }
+}

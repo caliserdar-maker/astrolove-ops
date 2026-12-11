@@ -36,7 +36,9 @@ import numpy as np, cv2
 _ap = argparse.ArgumentParser(add_help=False)
 _ap.add_argument('--kes', type=int, default=0); _ap.add_argument('--kaydir', type=int, default=0); _ap.add_argument('--toplam', type=int, default=450)
 _ap.add_argument('--bgir_kaydir', type=int, default=0); _ap.add_argument('--s335', type=int, default=0); _ap.add_argument('--son_kaydir', type=int, default=0); _ap.add_argument('--esles', type=int, default=0)
+_ap.add_argument('--cift')
 _g, _ = _ap.parse_known_args()
+CIFT = _g.cift   # esles: kaynak 204 sembol imzasi tablosunun anahtari (data/sosyal/video15_e3_sembol204.json)
 KES, KAYDIR, BGK, S335, SONK, ESLES = _g.kes, _g.kaydir, _g.bgir_kaydir, _g.s335, _g.son_kaydir, _g.esles
 #   --bgir_kaydir B: kapak->yazi gecisi B kare erken (hareket 1. kareden)
 #   --s335 1: poster->lacivert gecis hedefi kaynak 335 (poster tam sonmus); v5'teki S330 'dur-kalk' kusurunu giderir
@@ -48,6 +50,13 @@ KES, KAYDIR, BGK, S335, SONK, ESLES = _g.kes, _g.kaydir, _g.bgir_kaydir, _g.s335
 N, GEC = _g.toplam + KES, 36
 B_GIR, B_CIK, P_CIK, MIY_BAS, SON_GEC_BAS, SON_KAPAK = 18 - BGK, 174, 270 - KAYDIR, 306 - KAYDIR, 399 + SONK, 435 + SONK
 POSTER_T0, POSTER_T1 = (204.0 if ESLES else 228.0), 310.0
+ZEMIN_DISI_ESIK, SEMBOL_OLCUM = 0, {}   # olcum: LEO_LIBRA, VIRGO_VIRGO, AQUARIUS_PISCES (12 Ara, tani)
+ARTIK_ESIK = 0     # sembol artigi kapisi (12 Ara inceleme ORTA, Merkez KARARLAR 66); 78 olcumu kosu 48687066122: 78/78 artik 0, zemin disi 0
+BIL_R, KUCUK_ORAN = 9, 0.10   # maske kaynagi denetimi (12 Ara delta inceleme ORTA-2): 9 px elipsle birlesen bilesenler; en buyugun
+#                               %10'undan kucuk bilesen = sembol disi altin (harf, isaret) -> DUR. Sembol 2 buyuk parcali olabilir (LEO_LIBRA %23).
+G204_KUTU = (520, 1000, 250, 830)   # y0, y1, x0, x1: kaynak 204 sembol kutusu (maske kaynagi; ek.hmaske_yap ayni kutu)
+SEMBOL204 = None   # None: data/sosyal/video15_e3_sembol204.json okunur (testler sozluk verir)
+SEMBOL_JSON = None  # --kareler verilince <kareler>/sembol.json: kapi kararindan ONCE yazilir (DUR olsa da deger kalir)
 ITME, DEVIR = 30, 8                            # esles: sembol buyume suresi ve ondan onceki durgun devir (kare)           # poster katmani kaynak zamani, cikti B_CIK..MIY_BAS-1 boyunca dogrusal
 UST_SATIR, ALT_SATIR = (240, 420), (1100, 1320)  # yazi olcum bolgeleri
 DIKIS = (1080, 1100)                           # B dikis bandi
@@ -141,6 +150,47 @@ def b_sahnesi(s):
     return a * (1 - w) + b * w
 
 
+def kart_maske_kaynagi(B, g204, W):
+    """Kartta silinecek altinin kaynagi (maske = bunun 25 px elips genisletmesi): kaynak 204 sembolu W ile karta tasinir.
+    (12 Ara oncesi: B'de renk + sabit kutu 560-940 x 330-740; uzun burc adinin harfini de aliyordu.)"""
+    return (cv2.warpAffine(g204.astype(np.float32), W, (1080, 1920), flags=cv2.INTER_LINEAR) > 0.5).astype(np.uint8)
+
+
+def maske_kaynak_denetim(g):
+    """Maskeden bagimsiz: maske kaynagindaki altin bilesenleri (BIL_R ile birlestirilmis). Doner: (kucuk bilesen piksel listesi, buyuk bilesen listesi).
+    Kucuk = en buyugun KUCUK_ORAN'indan az altin pikseli = sembol disi (harf/isaret); varsa maske onu da siler."""
+    n, et = cv2.connectedComponents(cv2.dilate(g, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (BIL_R, BIL_R))), connectivity=8)
+    say = np.bincount(et[g > 0].ravel(), minlength=n)[1:]
+    say = sorted((int(x) for x in say if x > 0), reverse=True)
+    if not say:
+        return [], []
+    return [x for x in say if x < KUCUK_ORAN * say[0]], [x for x in say if x >= KUCUK_ORAN * say[0]]
+
+
+def sembol204_tablo():
+    if SEMBOL204 is not None:
+        return SEMBOL204
+    return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'sosyal', 'video15_e3_sembol204.json'), encoding='utf8'))['cift']
+
+
+def harf_mesafeleri(aB, gBs):
+    """Bilgi (delta inceleme 3. tur ORTA-A olcumu): kartta sembol disi altin bilesenleri (>= 4 px; harf/isaret) arasi en kucuk
+    uzaklik ve sembole (gBs) en kucuk uzaklik, px. Doner: (harf_sembol_min, harf_arasi listesi)."""
+    n, et, st, _ = cv2.connectedComponentsWithStats(aB, connectivity=8)
+    sem = set(int(x) for x in np.unique(et[cv2.dilate(gBs, np.ones((5, 5), np.uint8)) > 0])) - {0}
+    harf = [i for i in range(1, n) if i not in sem and st[i, 4] >= 4]
+    dts = cv2.distanceTransform((1 - gBs).astype(np.uint8), cv2.DIST_L2, 5)
+    hs = round(float(min(dts[et == i].min() for i in harf)), 1) if harf else None
+    hk = set(harf); ara = []
+    for i in harf:
+        x, y, w, h = st[i, :4]; x0, y0 = max(x - 30, 0), max(y - 30, 0)
+        e = et[y0:y + h + 30, x0:x + w + 30]
+        o = (e > 0) & (e != i) & np.isin(e, list(hk))
+        if o.any():
+            d = cv2.distanceTransform((e != i).astype(np.uint8), cv2.DIST_L2, 5); ara.append(round(float(d[o].min()), 1))
+    return hs, ara
+
+
 def sembol_katmanlari(B, s204):
     """Kart (B) sabit kalir, ozgun sembol yerinde buyur (kaynagin 172-204 dili). Doner: W (204 -> B sembol afini),
     kart_zemin (B, sembolu silinmis), D (kaynak 204 sembol farki = 204 - 204 zemini; 204 koordinatinda)."""
@@ -151,12 +201,55 @@ def sembol_katmanlari(B, s204):
     W, cc = ek.kayit(u8(s204), u8(B), ilk)   # x_B = A x_204 + b
     if cc < 0.98:
         sys.exit(f'DUR: kart-tablo sembol kaydi zayif cc={cc:.4f}')
-    def maske(fr, kutu):
-        y0, y1, x0, x1 = kutu
-        f = fr.astype(np.float32); g = (f[..., 2] - f[..., 0]) > 40
-        m = np.zeros(fr.shape[:2], np.uint8); m[y0:y1, x0:x1] = g[y0:y1, x0:x1]
-        return cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))  # golge dahil
-    mB = maske(B, (560, 940, 330, 740)); m204 = maske(s204, (520, 1000, 250, 830))
+    # 12 Ara duzeltmesi (78 kosusu 48675102647, AQUARIUS_PISCES): kart maskesi B'de renk + sabit kutuyla aliniyordu; uzun burc adinda
+    # (AQUARIUS) harf kutuya girip siliniyordu. Simdi kart maskesi kaynak 204 sembolunun W ile karta tasinmis halidir (yalniz sembol).
+    altin = lambda fr: ((fr.astype(np.float32)[..., 2] - fr.astype(np.float32)[..., 0]) > 40).astype(np.uint8)
+    gen = lambda m, r: cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r)))
+    y0, y1, x0, x1 = G204_KUTU
+    g204 = np.zeros((1920, 1080), np.uint8); g204[y0:y1, x0:x1] = altin(s204)[y0:y1, x0:x1]
+    gBs = kart_maske_kaynagi(B, g204, W)
+    mB = gen(gBs, 25); m204 = gen(g204, 25)  # golge dahil
+    # maskeden bagimsiz kapi (delta inceleme ORTA-2): maske kaynaklari (kart: gBs, tablo: g204) yalniz sembol bilesenleri icermeli.
+    # Kaynak bir harfi icine alirsa asagidaki iki olcum (maskeye gore) 0 cikar; bu denetim yakalar (eski maske AQUARIUS_PISCES, LEO_SAGITTARIUS: DUR).
+    kk_B, bb_B = maske_kaynak_denetim(gBs); kk_204, bb_204 = maske_kaynak_denetim(g204)
+    # 3. tur ORTA-A: goreli boyut kurali birlesen harfleri (bitisik iki harf, sembole bitisik harf) kacirir. Cift basina olculmus sabit
+    # imza (78 kosusu 48697759925; bilesen piksel sayilari birebir) ile karsilastirilir: tek piksel fark DUR.
+    imza = sorted(kk_204 + bb_204, reverse=True); bek = sembol204_tablo().get(CIFT) if CIFT else None
+    # kart maske kaynagi, kaynak 204 sembolunun W ile tasinmis halinin 5 px cevresinde kalmali (kaynak fonksiyonundan bagimsiz yeniden hesap)
+    ref = (cv2.warpAffine(g204.astype(np.float32), W, (1080, 1920), flags=cv2.INTER_LINEAR) > 0.5).astype(np.uint8)
+    kart_kaynak_disi = int((gBs & (1 - gen(ref, 11))).sum())
+    # kapi: kart zemininde sembol DISI altin (yazi, burc isareti) silinmez. Sembolden 7 px'ten uzak olup mB icinde kalan B altin pikseli
+    aB = altin(B)
+    disi = int((aB & mB & (1 - gen(gBs, 15))).sum())
+    # ters yon (sembol artigi): kartta maskenin DISINDA kalip maske kenarina degen altin bilesen = silinmeyen sembol parcasi
+    # (204'te olmayan ince kol vb.). Maskeden ayri duran yazi/isaret degmez, sayilmaz.
+    n, et = cv2.connectedComponents(aB & (1 - mB), connectivity=8)
+    kenar = np.unique(et[(gen(mB, 3) > 0) & (mB == 0)]); kenar = kenar[kenar > 0]
+    artik = int(np.isin(et, kenar).sum())
+    SEMBOL_OLCUM.update(zemin_disi_altin_px=disi, zemin_disi_esik=ZEMIN_DISI_ESIK, sembol_artigi_px=artik, sembol_artigi_esik=ARTIK_ESIK,
+                        sembol_artigi_bilesen=int(len(kenar)), kayit_cc=round(float(cc), 4),
+                        maske_kaynagi_kart_kucuk_bilesen=kk_B, maske_kaynagi_kart_buyuk_bilesen=bb_B,
+                        maske_kaynagi_204_kucuk_bilesen=kk_204, maske_kaynagi_204_buyuk_bilesen=bb_204, kucuk_oran=KUCUK_ORAN, bil_r=BIL_R,
+                        cift=CIFT, sembol204_imza=imza, sembol204_beklenen=bek, kart_kaynak_204_disi_px=kart_kaynak_disi)
+    hs, ara = harf_mesafeleri(aB, gBs)
+    SEMBOL_OLCUM.update(harf_sembol_min_px=hs, harf_arasi_min_px=min(ara) if ara else None, harf_arasi=sorted(ara))
+    if SEMBOL_JSON:
+        json.dump(SEMBOL_OLCUM, open(SEMBOL_JSON, 'w'), indent=1)
+    hata = []
+    if disi > ZEMIN_DISI_ESIK:
+        hata.append(f'kart maskesi sembol disi altini siliyor ({disi} piksel > {ZEMIN_DISI_ESIK})')
+    if bek is None:
+        hata.append(f'kaynak 204 sembol imzasi tabloda yok (cift {CIFT}; --cift verilmeli)')
+    elif imza != bek:
+        hata.append(f'kaynak 204 sembol imzasi tabloyla ayni degil ({imza} != {bek}): kutuda sembol disi altin ya da kaynak degismis')
+    if kart_kaynak_disi:
+        hata.append(f'kart maske kaynagi kaynak 204 sembolunun disina tasiyor ({kart_kaynak_disi} piksel)')
+    if kk_B or kk_204:
+        hata.append(f'maske kaynaginda sembol disi altin bileseni (kart {kk_B}, 204 {kk_204})')
+    if artik > ARTIK_ESIK:
+        hata.append(f'kartta sembol artigi kaliyor ({artik} piksel > {ARTIK_ESIK})')
+    if hata:
+        sys.exit('DUR: ' + '; '.join(hata))
     zB = cv2.inpaint(u8(B), mB * 255, 7, cv2.INPAINT_TELEA).astype(np.float32)
     z204 = cv2.inpaint(u8(s204), m204 * 255, 7, cv2.INPAINT_TELEA).astype(np.float32)
     D = (s204 - z204) * cv2.GaussianBlur(m204.astype(np.float32), (0, 0), 3)[..., None]
@@ -247,7 +340,7 @@ def main():
     ap.add_argument('--kes', type=int, default=0); ap.add_argument('--kaydir', type=int, default=0); ap.add_argument('--toplam', type=int, default=450)
     ap.add_argument('--bgir_kaydir', type=int, default=0); ap.add_argument('--s335', type=int, default=0); ap.add_argument('--son_kaydir', type=int, default=0); ap.add_argument('--esles', type=int, default=0)
     ap.add_argument('--kaynak', required=True); ap.add_argument('--kapak', required=True)
-    ap.add_argument('--raw'); ap.add_argument('--kareler')
+    ap.add_argument('--raw'); ap.add_argument('--kareler'); ap.add_argument('--cift')
     g = ap.parse_args()
     kap = cv2.imread(g.kapak)
     if kap is None:
@@ -260,6 +353,9 @@ def main():
             out.write(fr.tobytes())
         out.flush()
         return
+    os.makedirs(g.kareler, exist_ok=True)
+    global SEMBOL_JSON
+    SEMBOL_JSON = os.path.join(g.kareler, 'sembol.json')
     s = sabit_kareler(g.kaynak)
     olc = yazi_olcer(s, b_sahnesi(s))
     kapf = kap.astype(np.float32)
@@ -281,7 +377,7 @@ def main():
             son = float(np.abs(fr.astype(np.float32) - kapf).max())
     r = {'kare': len(fark) + 1, 'ilk_kare_kapak_max_fark': ilk, 'son_kare_kapak_max_fark': son, 'cikti_ardisik_fark_max': max(fark),
          'cikti_ardisik_fark_max_kare': int(np.argmax(fark)) + 1,
-         'sn7_9_ardisik_fark_max': max(fark[209:269]), 'ardisik_fark': [round(v, 3) for v in fark]}
+         'sn7_9_ardisik_fark_max': max(fark[209:269]), 'sembol': dict(SEMBOL_OLCUM), 'ardisik_fark': [round(v, 3) for v in fark]}
     for ad, o in yazi.items():
         bit = MIY_BAS - KES  # poster/lacivert sonrasi yazi olcumu degil
         tam = [f for f in range(bit) if o[f] >= 0.9]; gor = [f for f in range(bit) if o[f] >= 0.1]

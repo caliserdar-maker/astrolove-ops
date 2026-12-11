@@ -67,6 +67,7 @@ else:
     d = a[a.index('--kareler') + 1]; os.makedirs(d, exist_ok=True)
     json.dump({'kare': int(os.environ.get('SAHTE_KARE_OLCUM', '486')), 'ilk_kare_kapak_max_fark': float(os.environ.get('SAHTE_KAPAK_FARK', '0')), 'son_kare_kapak_max_fark': 0.0},
               open(os.path.join(d, 'olcum.json'), 'w'))
+    json.dump({'zemin_disi_altin_px': 0, 'sembol_artigi_px': 0}, open(os.path.join(d, 'sembol.json'), 'w'))
 '''
 
 SAHTE_KAPI = r'''#!/usr/bin/env python3
@@ -155,6 +156,7 @@ def kos(ad, muzik_sha=None, dolu=False, kare='486', esles='PASS', kapak_fark='0'
 def main():
     a, b, f, o, _ = kos('K1')
     kontrol('K1 gecerli: cikis 0/0', (a, b) == (0, 0), f'{a} {b} {o.get("hata")}')
+    kontrol('K1 OLCUM json kart sembol olcumunu tasir (zemin_disi_altin_px, sembol_artigi_px)', o.get('sembol', {}).get('zemin_disi_altin_px') == 0 and 'sembol_artigi_px' in o.get('sembol', {}), str(o.get('sembol')))
     kontrol('K1 YAYIN/SESSIZ/ONIZLEME/OLCUM/SES yazildi', {'YAYIN/leo-and-libra-e3.mp4', 'SESSIZ/leo-and-libra-e3-sessiz.mp4', 'ONIZLEME/leo-and-libra-e3-onizleme.mp4',
                                                        'OLCUM/leo-and-libra.json', 'SES/e3-ses-16.2sn.m4a'} <= set(f), str(f))
     kontrol('K1 OLCUM sonuc PASS, tepe <= -1.1, LUFS -16 +-0.5, mp4 kapak PASS', o.get('sonuc') == 'PASS' and o.get('kapak_mp4_yayin', {}).get('kapi') == 'PASS' and o['tepe_dBTP'] <= -1.1 and abs(o['lufs'] + 16) <= 0.5,
