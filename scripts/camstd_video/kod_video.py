@@ -13,7 +13,8 @@ Cikis 0 = tum kapilar PASS; 1 = kapi FAIL (mp4 yazilmaz) ya da girdi hatasi.
 Kapilar: sahne 4:3 (+-%0.5) ve son karede kaynak kirpimi >= 960 px (buyutme yok); tasarim boyutu urune uygun; sembol bulundu;
 dortgen disbukey, saat yonunde TL-TR-BR-BL ve TL sol ustte (ters / kaydirilmis kose sirasi DUR); dortgen sahne icinde; her karede
 kadraj (dikey kirpim cikti oranindan: H*w0/(W*z)) sahne icinde (kenar tekrari yok); 1. karede hareket ve ilk adim >= ortalama adim
-(yavas baslangic yok); hedefe (son kare merkezi) uzaklik hicbir karede artmaz (yon donusu / sallanma yok); her ardisik karede olcek artisi >= OLCEK_ADIM_MIN (durmaz, neredeyse durma da yok); kare basi olcek artisi
+(yavas baslangic yok); hedefe (son kare merkezi) uzaklik hicbir karede artmaz (yon donusu / sallanma yok); her ardisik karede olcek artisi >= OLCEK_ADIM_MIN (durmaz, neredeyse durma da yok); olcek adimi kare kare artmaz (ortada
+yavaslayip yeniden hizlanma yok, tolerans ADIM_ARTIS_TOL); kare basi olcek artisi
 <= %1.2 ve kaydirma <= PAN_MAX cikti px/kare, kaydirma hizi degisimi <= PAN_IVME_MAX px/kare^2 (cok hizli / sicrama yok);
 son karede sembol kutusu kadraj icinde, her kenara >= %4 pay; 180 kare; mp4 geri okuma 180 kare 960x720, tek video akisi, ses akisi yok."""
 import argparse
@@ -32,14 +33,21 @@ HIZ_MAX, PAY_MIN, ORAN_PAY = 0.012, 0.04, 0.005
 ILK_HIZ_MIN = 1.0
 # Onayli egriden (kareler(), 11 Ara) olculen sinirlar; olcum 11 Ara, bu dosyanin egri()/kareler() ile, sahne 3000x2250 / 4000x3000 ve
 # ORAN_PAY icindeki en yuksek sahneler 3000x2261 / 4000x3015 (h0 < 0.75*w0 olan sahne 1. karede dikey tasar, tasma kapisi FAIL);
-# bagimsiz inceleme (11 Ara) w0 2496-12000 taramasi: en kotu 4.1209 px/kare (2522x1901), 0.23902 px/kare^2. Olcek artisi hedeften bagimsizdir (yalniz egri): onayli en kucuk 3.906e-4 (kare 178->179).
+# w0 2496-12000 taramasi (1 px adim, her w0 icin ORAN_PAY icindeki en yuksek h0, 4 kose hedefi, tas 0.4999 px; olcum 11 Ara): en kotu
+# 4.1226 px/kare (4.12260, 2522x1901; 2526x1904 4.12258), 0.23912 px/kare^2 (ayni sahne); 9505 sahnenin hicbirinde kapi FAIL yok. Olcek artisi hedeften bagimsizdir (yalniz egri): onayli en kucuk 3.906e-4 (kare 178->179).
 # Kaydirma (cikti px, kare i olceginde) hedefe baglidir: en kotu kabul edilebilir hedef = son karede kadraj sahne kosesine degen hedef
-# (tasma kapisinin izin verdigi en uzak nokta, tas = 0.5 px); onayli en buyuk 4.1209 px/kare (kare 80, 2522x1901), hiz degisimi
-# en buyuk 0.23902 px/kare^2 (kare 177). PAN_MAX / PAN_IVME_MAX olculen en kotunun 2 ondalik YUKARI yuvarlamasi (pay 0.009 px ve 0.001;
+# (tasma kapisinin izin verdigi en uzak nokta, tas = 0.5 px); onayli en buyuk 4.1226 px/kare (2522x1901), hiz degisimi
+# en buyuk 0.23912 px/kare^2. PAN_MAX / PAN_IVME_MAX olculen en kotunun 2 ondalik YUKARI yuvarlamasi (pay 0.0074 px ve 0.0009;
 # 4.12 secilseydi onayli egri sinir hedefte FAIL verirdi); OLCEK_ADIM_MIN olculenin 2 anlamli basamak ASAGI yuvarlamasi.
 OLCEK_ADIM_MIN = 3.9e-4
 PAN_MAX = 4.13
 PAN_IVME_MAX = 0.24
+# Olcek adimi (z[i+1]/z[i] - 1) onayli egride her karede kesin azalir (yalniz egriye bagli, hedef ve sahneden bagimsiz). Olcum 11 Ara,
+# mpmath 60 basamak ile tam deger: ardisik adim azalisi en az 2.8067e-05 (ilk iki adim arasi), en cok 2.3774e-04; float64 (numpy 2.5.5) hata:
+# adim 3.3e-16, adim farki 5.6e-16 (sahne 2526x1904 / 3000x2250 / 4000x3015 / 12000x9000 ayni). ADIM_ARTIS_TOL = 1e-12: olculen
+# kayan nokta gurultusunun ~1800 kati (yanlis FAIL yok), onayli en kucuk azalisin 28000'de biri (gercek artis kacmaz). Sabit adim
+# (fark 0) gecer.
+ADIM_ARTIS_TOL = 1e-12
 # Tasarim: boyut; sembol bolgesi ust ALT_SINIR orani (alttaki kucuk burc isaretleri, isimler, mesaj disarida). Olcum 11 Ara, galeri78
 # tasarimlari 78 cift x 2 urun (olcum_tasarim.py, acilmis maske): sembol alti cam en cok 0.563, standee en cok 0.568; kucuk isaretler
 # en erken cam 0.624, standee 0.623. BOS_BANT: bu bantta acilmis murekkep varsa sembol sinira degiyor / isaret yukari kaymis -> DUR.
@@ -142,6 +150,10 @@ def kapilar(w0, h0, K, kutu_sahne, q):
     olc_adim = [K[i + 1][0] / K[i][0] - 1 for i in range(len(K) - 1)]
     if min(olc_adim) < OLCEK_ADIM_MIN:
         h.append(f"hareket duruyor / neredeyse duruyor: kare basi olcek artisi en az {min(olc_adim):.2e} (< {OLCEK_ADIM_MIN})")
+    adim_fark = np.diff(olc_adim) if len(olc_adim) > 1 else np.zeros(1)
+    if adim_fark.max() > ADIM_ARTIS_TOL:                  # onayli egri: adim kesin azalan (en az azalis 2.8e-05)
+        h.append(f"yavaslayip yeniden hizlaniyor: olcek adimi kare {int(adim_fark.argmax()) + 1}->{int(adim_fark.argmax()) + 2} "
+                 f"+{adim_fark.max():.2e} artiyor (> {ADIM_ARTIS_TOL})")
     pv = np.array([[(K[i + 1][1] - K[i][1]) * W * K[i][0] / w0, (K[i + 1][2] - K[i][2]) * W * K[i][0] / w0] for i in range(len(K) - 1)])
     pan = np.hypot(pv[:, 0], pv[:, 1])
     ivme = np.hypot(*np.diff(pv, axis=0).T) if len(pv) > 1 else np.zeros(1)
@@ -166,6 +178,7 @@ def kapilar(w0, h0, K, kutu_sahne, q):
     if pay < PAY_MIN:
         h.append(f"son karede sembol kenara {pay:.1%} (< %4)")
     return h, dict(kadraj_tasma_px=tas, ilk_hareket=har[0], min_hareket=min(har), max_olcek_artisi=hiz, min_olcek_artisi=min(olc_adim),
+                max_olcek_adim_artisi=float(adim_fark.max()),
                 max_kaydirma_px=float(pan.max()), max_kaydirma_ivme=float(ivme.max()), son_sembol_kutu=[x0, y0, x1, y1], son_pay=pay)
 
 

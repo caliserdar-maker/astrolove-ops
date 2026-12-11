@@ -90,6 +90,19 @@ def homografi(src, dst):
     return np.linalg.svd(np.array(A, float))[2][-1].reshape(3, 3)
 
 
+def yavasla(w0, h0, hedef, bas, uz, taban, r=12):
+    """Onayli egride kare bas'tan itibaren olcek adimi r karelik kosinus rampayla tabana (kare basi olcek artisi) iner, uz kare orada
+    kalir, r karede eski hizina doner (ortada yavaslayip yeniden hizlanma). Diger adimlar toplam log olcek log(Z1) kalacak sekilde
+    olceklenir (son kare ayni); merkez yolu kareler() gibi e = log z / log Z1 ile. Bagimsiz inceleme (11 Ara) bulgusu: 23-31 kare
+    %0.046-0.05 adim eski kapilarin hepsinden geciyordu."""
+    z = np.array([k_[0] for k_ in K.kareler(w0, h0, hedef)]); s = np.diff(np.log(z))
+    rp = 0.5 - 0.5 * np.cos(np.pi * np.arange(1, r + 1) / (r + 1))
+    ww = np.zeros(len(s)); ww[bas:bas + 2 * r + uz] = np.concatenate([rp, np.ones(uz), rp[::-1]]); L = np.log1p(taban)
+    s2 = (np.log(K.Z1) - (ww * L).sum()) / (s * (1 - ww)).sum() * s * (1 - ww) + L * ww
+    e = np.concatenate([[0], np.cumsum(s2)]) / np.log(K.Z1)
+    return [(float(np.exp(np.log(K.Z1) * x)), w0 / 2 + (hedef[0] - w0 / 2) * x, h0 / 2 + (hedef[1] - h0 / 2) * x) for x in e]
+
+
 def main():
     t = Path(tempfile.mkdtemp())
     sahne_yaz(t / "sahne.jpg"); geo_yaz(t / "geo.json")
@@ -197,6 +210,26 @@ def main():
                 qq = np.float32([[0, 0], [w0, 0], [w0, h0], [0, h0]])
                 gecen.append((w0, h0, sx, sy, K.kapilar(w0, h0, K.kareler(w0, h0, hd), kb, qq)[0]))
     k("D12 onayli egri en kotu hedeflerde (4 kose x 4 sahne) tum kapilardan gecer", all(not x[-1] for x in gecen), [x for x in gecen if x[-1]])
+    # olcek adimi artisi: onayli egride en buyuk ardisik adim farki olculen -2.8067e-05 (adim kesin azalan); 16 en kotu hedef + D9
+    olc_ = [K.kapilar(w0, h0, K.kareler(w0, h0, hd), [[0, 0], [1, 0], [1, 1], [0, 1]], np.float32([[0, 0], [w0, 0], [w0, h0], [0, h0]]))[1]
+            for w0, h0, hd in [(3000, 2250, (1500, 800)), (2526, 1904, (1263, 952)), (12000, 9000, (6000, 4500))]]
+    olc_.append(K.kapilar(3000, 2250, K.kareler(3000, 2250, (1500, 800)), kutu, q)[1])
+    k("D21 onayli egride olcek adimi her karede azalir (en buyuk fark <= -2.8e-05, olculen -2.8067e-05)",
+      all(-2.81e-05 <= o_["max_olcek_adim_artisi"] <= -2.8e-05 for o_ in olc_), [o_["max_olcek_adim_artisi"] for o_ in olc_])
+    for bas, uz, taban in [(60, 27, 4.7e-4), (70, 23, 4.6e-4), (60, 31, 5e-4)]:
+        Kd = yavasla(3000, 2250, (1500, 800), bas, uz, taban)
+        a_ = [Kd[i + 1][0] / Kd[i][0] - 1 for i in range(179)]
+        hk = K.kapilar(3000, 2250, Kd, kutu, q)[0]
+        k(f"D22 FAIL ortada yavaslayip yeniden hizlanma ({uz} kare %{taban * 100:.3f}, en az adim {min(a_):.2e} >= OLCEK_ADIM_MIN): yalniz"
+          " adim artisi kapisi yakalar", min(a_) >= K.OLCEK_ADIM_MIN and sum(x <= taban * 1.0001 for x in a_) == uz and abs(Kd[-1][0] - K.Z1) < 1e-9
+          and len(hk) == 1 and "yeniden hizlaniyor" in hk[0], (min(a_), hk))
+    z_ = [K.kareler(3000, 2250, (1500, 800))[0][0]]; a_ = [K.kareler(3000, 2250, (1500, 800))[i + 1][0] / K.kareler(3000, 2250, (1500, 800))[i][0] - 1 for i in range(179)]
+    a_[100] = a_[99] + 1e-9                                               # tek karede 1e-9 adim artisi (tolerans 1e-12'nin 1000 kati)
+    for x in a_:
+        z_.append(z_[-1] * (1 + x))
+    Kd = [(z_[i], cx, cy) for i, (_, cx, cy) in enumerate(K.kareler(3000, 2250, (1500, 800)))]
+    hk = K.kapilar(3000, 2250, Kd, kutu, q)[0]
+    k("D23 FAIL tek karede +1e-9 olcek adimi artisi (tolerans siniri) -> yalniz adim artisi kapisi", len(hk) == 1 and "yeniden hizlaniyor" in hk[0], hk)
     Kd = K.kareler(3000, 2250, (1500, 800))
     for i in range(60, 90):
         Kd[i + 1] = (Kd[i][0] * 1.00002, Kd[i + 1][1], Kd[i + 1][2])   # 1 sn boyunca kare basi %0.002 yakinlasma
