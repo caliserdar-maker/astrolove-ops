@@ -65,6 +65,10 @@ YAZI_PAY = 8              # bant = kume +- 8 satir
 #    yukseklik YAZI_H disinda.
 #  - kayan / baska yerde kalan yazi: son karedeki yazinin sablonu her temizlenmis karede (0,3 h .. h, 1/4 olcek) aranir; NCC > YAZI_NCC_MAX
 #    ise DUR. Olcum: temiz karelerde en cok 0,345; yazili ham karede en az 0,896.
+#  KAPSAM (Merkez delta incelemesi DUSUK-2): iki satir kapisi yalniz son karede bandin hemen ustundeki kumeye (k[-2]) bakar; tam, yazi
+#    yuksekliginde ve >= 6 bilesenli ikinci satiri yakalar. 6 bilesenden kisa ikinci satir, aramanin basina degen kume ve daha
+#    yukaridaki kumeler kapsam disidir. NCC kapisi yalniz son karedeki yaziyla ayni olcekte ve 0,3 h altinda kalan yaziyi yakalar;
+#    olcegi degisen ya da 0,3 h ustune cikan yazi kapsam disidir (o bolge R/G kapisiyla da korunmaz: R/G kapisi y0..h araligindadir).
 #  (Kare kare "0,55 h .. y0 parlak kumeleri son kareyle ayni" kurali olculdu, uygulanamaz: 78 posterin 77'sinde parcacik animasyonu sembol
 #   satirinin disinda 65-105 parlak satir uretir.)
 YAZI_SATIR_BILESEN = 6
