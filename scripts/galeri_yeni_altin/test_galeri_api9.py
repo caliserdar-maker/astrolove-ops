@@ -587,7 +587,7 @@ def senaryolar(M, rapor=True):
 
 MUTASYONLAR9 = [
     ("ORTA-4 kapak DUR kosu durur", [("dur = f\"ilan {lid} {R['sorun'][0][:60]}; kosu durdu (elle bakilmali)\"", "pass")]),
-    ("ORTA-1 (2. tur) kapak tam boy sha", [("return dict(id=iid, sha=sha256_b(tam), kucuk_sha=sha256_b(kb))", "return dict(id=iid, sha=\"x\", kucuk_sha=sha256_b(kb))")]),
+    ("ORTA-1 (2. tur) kapak tam boy sha", [("meta=kapak_meta(x), sha=sha[\"url_fullxfull\"], ", "meta=kapak_meta(x), sha=\"x\", ")]),
     ("D1 kapak okunamadi DUR", [("        except (Geri, SystemExit) as e:   # inceleme D1", "        except ZeroDivisionError as e:   # inceleme D1")]),
     ("3. tur D1 SystemExit kapak", [("        except (Geri, SystemExit) as e:   # inceleme D1", "        except Geri as e:   # inceleme D1")]),
     ("3. tur D3 kapak drive_kayit", [("drive_kayit(uzak, ilan_dir, ad)   # 3. tur D3: kapak okunamadi kaydi", "pass   # 3. tur D3")]),
@@ -610,8 +610,8 @@ MUTASYONLAR9 = [
     ("#138 DUSUK-1 dongu kapi DUR", [('if yazim and m.startswith("DUR:"):   # #138', 'if False:   # #138')]),
     ("#138 DUSUK-2 kapak kaydi try", [("            except Exception as e3:   # noqa: BLE001", "            except ZeroDivisionError as e3:   # noqa: BLE001")]),
     ("ORTA-1 eski kart CDN yedek dosyasi", [("            (yd / f\"r{x['rank']:02d}_{x['listing_image_id']}.jpg\").write_bytes(b)\n", "            pass\n")]),
-    ("ORTA-4 kapak once = sonra (yazim)", [("        if k1 != k0:   # geri alma", "        if False:   # geri alma")]),
-    ("ORTA-4 pilot raporu kapak", [("    if not (ko.get(\"id\") and ko.get(\"sha\") and ko.get(\"kucuk_sha\")) or ko != ks:   # ORTA-4", "    if False:")]),
+    ("ORTA-4 kapak once = sonra (yazim)", [("        if not kapak_esit(k1, k0):   # geri alma", "        if False:   # geri alma")]),
+    ("ORTA-4 pilot raporu kapak", [("    if not (ko.get(\"id\") and ko.get(\"sha\") and ko.get(\"kucuk_sha\")) or not kapak_esit(ko, ks):   # ORTA-4", "    if False:")]),
     ("ORTA-3 pilot tek ilan", [("or len(il) != 1 or", "or")]),
     ("ORTA-2 plan sha", [("or plan_sha(p.get(\"girdiler\") or {})[:12] != damga.split(\"_\", 1)[1]", "or False")]),
     ("DUSUK-3 geri alma alt metin", [("        if [Y.alt_norm(x.get(\"alt_text\")) for x in c[\"galeri\"]] != oalt:", "        if False:")]),
