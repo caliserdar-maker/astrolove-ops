@@ -318,7 +318,49 @@ def senaryolar(M, rapor=True):
     kk("2. tur D1: yazim sonrasi kapak okunamadi -> HATA 'kapak okunamadi, ilan hedef durumda', ilan hedefte, BITTI yok, DUR",
        rc == 1 and T.dur_of(R, lid)["durum"] == "HATA" and "kapak okunamadi, ilan hedef durumda" in nd and not h
        and d1["durum"] == "KALAN" and "kosu durdu" in str(d1["neden"]) and not (D.out / "BITTI" / f"{lid}.json").exists()
+       and "kapak okunamadi, ilan hedef durumda" in str(d1["neden"])   # 3. tur D2: DUR mesaji metni
        and "kapak okunamadi" in (D.out / "RAPOR.md").read_text(encoding="utf-8"), (T.dur_of(R, lid), d1, h))
+    # 3. tur D1: kapak okunurken SystemExit (or. Etsy GET kota DUR) -> ayni rapor "kapak okunamadi", DUR; KAPAK.json + Drive kaydi (D3)
+    D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]; n_ = [0]
+    def kucuk_dur(b, n_=n_):
+        n_[0] += 1
+        if n_[0] > 1:
+            raise SystemExit("DUR: sahte kota tabani (kapak okumasi)")
+        return b"570:" + hashlib.sha256(b).digest()
+    D.api.kucuk_ayar[f"cdn://{kid}/570"] = kucuk_dur
+    rclone = []
+    asil_run = M.subprocess.run
+    def sahte_run(argv, *a_, **k_):
+        if argv and argv[0] == "rclone":
+            kj = Path(argv[2]) / "KAPAK.json"
+            rclone.append((argv[2], kj.exists() and "hata" in json.loads(kj.read_text(encoding="utf-8"))))
+            class _R:
+                returncode, stderr = 0, ""
+            return _R()
+        return asil_run(argv, *a_, **k_)
+    M.subprocess.run = sahte_run
+    try:
+        rc, R = D.yaz(ids2, ek=["--pilot-rapor", str(D.d / "PILOT.json"), "--pilot-onay", "222", "--kayit-uzak", "gdrive:SAHTE/G9/1"])
+    finally:
+        M.subprocess.run = asil_run
+    d1 = T.dur_of(R, ILAN9[1][0]); nd = str(T.dur_of(R, lid)["neden"]); h = hedef9(D, lid, c)
+    kjl = sorted((D.out / "ilanlar").glob(f"{lid}_*/KAPAK.json"))   # yalniz bu ilanin kaydi (pilot ilaninin KAPAK.json'u da var; rglob sirasi isletim sistemine bagli)
+    kj = json.loads(kjl[0].read_text(encoding="utf-8")) if len(kjl) == 1 else {}
+    kk("3. tur D1: kapak okunurken SystemExit -> HATA 'kapak okunamadi, ilan hedef durumda' + SystemExit metni, BITTI yok, DUR metni",
+       rc == 1 and T.dur_of(R, lid)["durum"] == "HATA" and "kapak okunamadi, ilan hedef durumda" in nd and "sahte kota tabani" in nd
+       and not h and d1["durum"] == "KALAN" and "kapak okunamadi, ilan hedef durumda" in str(d1["neden"])
+       and "kosu durdu" in str(d1["neden"]) and not (D.out / "BITTI" / f"{lid}.json").exists()
+       and "sahte kota tabani" in str(kj.get("hata")), (T.dur_of(R, lid), d1, h, kj))
+    kk("3. tur D3: kapak okunamadi dalinda KAPAK.json (hata) yazildiktan sonra Drive kaydi (rclone copy) cagrildi",
+       any(v for _, v in rclone), rclone[-3:])
+    # 3. tur D3: istek tahmininde kapak terimi (kapak_imza once + sonra: 2 x 2 x (C - 1)) en kotu toplamda
+    asil_c = M.CDN_TEKRAR
+    try:
+        t1 = M.istek_tahmini(7); M.CDN_TEKRAR = asil_c + 1; t2 = M.istek_tahmini(7)
+    finally:
+        M.CDN_TEKRAR = asil_c
+    kk("3. tur D3: istek tahmini kapak = 4 x (CDN_TEKRAR - 1) ve en kotu toplama girer (C+1 farki = 2k + 4)",
+       t1["kapak"] == 4 * (asil_c - 1) and t2["yaz_en_kotu"] - t1["yaz_en_kotu"] == 2 * 7 + 4, (t1, t2))
     # DUSUK-1: W06 bant kapisinin iki alt sarti ayri ayri
     yb, eb_ = w06(c, "yeni"), w06(c, "eski")
     def kaydir(b, d):
@@ -357,7 +399,10 @@ def senaryolar(M, rapor=True):
 MUTASYONLAR9 = [
     ("ORTA-4 kapak DUR kosu durur", [("dur = f\"ilan {lid} {R['sorun'][0][:60]}; kosu durdu (elle bakilmali)\"", "pass")]),
     ("ORTA-1 (2. tur) kapak tam boy sha", [("return dict(id=iid, sha=sha256_b(tam), kucuk_sha=sha256_b(kb))", "return dict(id=iid, sha=\"x\", kucuk_sha=sha256_b(kb))")]),
-    ("D1 kapak okunamadi DUR", [("        except Geri as e:   # inceleme D1", "        except ZeroDivisionError as e:   # inceleme D1")]),
+    ("D1 kapak okunamadi DUR", [("        except (Geri, SystemExit) as e:   # inceleme D1", "        except ZeroDivisionError as e:   # inceleme D1")]),
+    ("3. tur D1 SystemExit kapak", [("        except (Geri, SystemExit) as e:   # inceleme D1", "        except Geri as e:   # inceleme D1")]),
+    ("3. tur D3 kapak drive_kayit", [("drive_kayit(uzak, ilan_dir, ad)   # 3. tur D3: kapak okunamadi kaydi", "pass   # 3. tur D3")]),
+    ("3. tur D3 tahmin kapak terimi", [("son_bag + son + kapak", "son_bag + son")]),
     ("ORTA-1 eski kart CDN yedek dosyasi", [("            (yd / f\"r{x['rank']:02d}_{x['listing_image_id']}.jpg\").write_bytes(b)\n", "            pass\n")]),
     ("ORTA-4 kapak once = sonra (yazim)", [("        if k1 != k0:   # geri alma", "        if False:   # geri alma")]),
     ("ORTA-4 pilot raporu kapak", [("    if not (ko.get(\"id\") and ko.get(\"sha\") and ko.get(\"kucuk_sha\")) or ko != ks:   # ORTA-4", "    if False:")]),

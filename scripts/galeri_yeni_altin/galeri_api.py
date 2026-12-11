@@ -530,7 +530,7 @@ def istek_tahmini(k=7):
     basari = on + yukle + icerik + bag + sil + sira + son_bag + son + kapak
     geri = 1 + k * 3 + P + 1 + 3 + O + k * 3 + O + SIRA_GECIS * (N * 3 + P) + 1 + 3 + O + okuma
     ileri = O + O + SIRA_GECIS * (N * 3 + P) + 1 + 3 + O + okuma
-    return dict(kuru=okuma + k * C, yaz_en_az=on + k + 2 + k + 1 + 1 + O + k + 2 + 1 + 1 + okuma,
+    return dict(kuru=okuma + k * C, kapak=kapak, yaz_en_az=on + k + 2 + k + 1 + 1 + O + k + 2 + 1 + 1 + okuma,
                 yaz_en_kotu=basari + max(geri, ileri), geri=max(geri, ileri), okuma_tekrar=O)
 
 
@@ -885,11 +885,12 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
             raise Geri("; ".join(s)[:300])
         try:   # ORTA-4: kapak yazimdan sonra ayni (kimlik, gorunum, kucuk resim)
             k1 = kapak_imza(api, lid, c["galeri"][0])
-        except Geri as e:   # inceleme D1: ilan hedef durumda (son dogrulama gecti); geri alma / ileri yok, BITTI yok, kosu DUR
+        except (Geri, SystemExit) as e:   # inceleme D1 (+ 3. tur D1: SystemExit, or. Etsy GET DUR): ilan hedef durumda (son dogrulama gecti); geri alma / ileri yok, BITTI yok, kosu DUR
             iz["kapak"]["sonra"] = None
-            yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], hata=str(e)[:200], ts_utc=simdi()))
-            drive_kayit(uzak, ilan_dir, ad)
-            return dict(sonuc="HATA", sorun=[f"kapak okunamadi, ilan hedef durumda ({str(e)[:120]}); BITTI yok, elle bakilmali"],
+            em = str(getattr(e, "code", None) or e)
+            yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], hata=em[:200], ts_utc=simdi()))
+            drive_kayit(uzak, ilan_dir, ad)   # 3. tur D3: kapak okunamadi kaydi
+            return dict(sonuc="HATA", sorun=[f"kapak okunamadi, ilan hedef durumda ({em[:120]}); BITTI yok, elle bakilmali"],
                         yeni=yuklenen, yazildi=True, kapak_dur=True, kapak=iz["kapak"])
         iz["kapak"]["sonra"] = k1
         yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], ts_utc=simdi()))
