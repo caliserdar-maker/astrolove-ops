@@ -66,7 +66,7 @@ case "$1" in
         else [ "$RBOZ" = yukle ] && exit 5; mkdir -p "$(uz "$3")"; cp -r "$2/." "$(uz "$3")/"; fi ;;
   lsf) [ "$RBOZ" = lsf ] && exit 5; [ "$RBOZ" = lsf3 ] && exit 3
        if [ "$RBOZ" = lsf3ilk ] && [ ! -e "$FAKE/.lsf_ilk" ]; then : > "$FAKE/.lsf_ilk"; exit 3; fi
-       d="$(uz "$2")"; [ -d "$d" ] || exit 3; inc=""; tur=f
+       d="$(uz "$2")"; [ -e "$d" ] && [ ! -d "$d" ] && exit 1; [ -d "$d" ] || exit 3; inc=""; tur=f   # dosya yolu: gercek rclone 1 (11 Ara olcum, test_rclone_lsf_filtre)
        for ((i = 3; i <= $#; i++)); do a="${!i}"; case "$a" in --dirs-only) tur=d;; --files-only) tur=f;;
          --include) j=$((i + 1)); inc="${!j}";; esac; done
        for f in "$d"/*; do b="$(basename "$f")"
@@ -180,7 +180,9 @@ def main():
                 q = td / p
                 shutil.rmtree(q, ignore_errors=True) if q.is_dir() else (q.unlink() if q.exists() else None)
             f = td / "fake/ASTROLOVE/TEMP/CAM_STD_20261209/TASLAK"
-            (f if klasor == "var" else (f.parent if klasor == "taslak_yok" else td / "fake/ASTROLOVE/TEMP")).mkdir(parents=True)
+            (f if klasor == "var" else (f.parent if klasor in ("taslak_yok", "taslak_dosya") else td / "fake/ASTROLOVE/TEMP")).mkdir(parents=True)
+            if klasor == "taslak_dosya":                 # TASLAK adinda DOSYA: gercek rclone lsf cikis 1 (11 Ara olcum, rclone-filtre)
+                f.write_text("x")
             if token:
                 (td / "fake/ASTROLOVE/TEMP/ETSY_TOKEN.json").write_text("{}")
             if durum is not None:
@@ -210,7 +212,8 @@ def main():
                         ("parti5 + klasor var, DURUM yok", dict(mod="parti5")),
                         ("pilot + ust klasor de yok", dict(klasor="ust_yok")),
                         ("pilot + her lsf hata 3 (okunamadi)", dict(boz="lsf3", klasor="taslak_yok")),
-                        ("pilot + TASLAK var ama ilk lsf hata 3", dict(boz="lsf3ilk", durum=D0))):
+                        ("pilot + TASLAK var ama ilk lsf hata 3", dict(boz="lsf3ilk", durum=D0)),
+                        ("pilot + TASLAK klasor degil dosya (lsf cikis 1)", dict(klasor="taslak_dosya"))):
             rc, ci, genv, var, lg = tok_kos(**kw)
             k(f"W3d {ad_} -> FAIL, DURUM_ILK yazilmaz", rc != 0 and "DURUM_ILK" not in genv, (rc, ci[-300:], genv))
         rc, ci, genv, var, lg = tok_kos(mod="profil-olustur", durum="{bozuk")

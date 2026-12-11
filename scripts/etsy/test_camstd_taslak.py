@@ -43,6 +43,7 @@ import struct  # noqa: E402
 import sys  # noqa: E402
 import tempfile  # noqa: E402
 import time  # noqa: E402
+import zlib  # noqa: E402
 from datetime import datetime, timezone  # noqa: E402
 from pathlib import Path  # noqa: E402
 
@@ -164,6 +165,9 @@ class SahteEtsy:
                 return Yanit(h[0], {"error": "sahte"}, self.kalan)
         m = re.match(rf"^/shops/{SHOP}/listings/(\d+)/(images|videos)$", p)
         L = self.L[int(m.group(1))]
+        # gonderilen dosya adi / mime / form verisi ayri kaydedilir (yuk ozetiyle karsilastirma, #124 inceleme DUSUK-1)
+        ad_, _, mime_ = (files or {}).get("image" if m.group(2) == "images" else "video") or (None, None, None)
+        L.setdefault("_gonder", []).append((m.group(2), ad_, mime_, dict(data or {})))
         if m.group(2) == "images":
             L["_ims"].append(dict(rank=int(data["rank"]), listing_image_id=800000 + len(L["_ims"]), full_width=3000, full_height=2250,
                                   alt_text=data.get("alt_text")))
@@ -293,6 +297,12 @@ def jpeg(yol, w, h, tuz):
                     + struct.pack(">HH", h, w) + b"\x03" + b"\x00" * 9 + b"\xff\xd9" + tuz.encode())
 
 
+def png(yol, w, h, tuz):
+    yol.parent.mkdir(parents=True, exist_ok=True)
+    ihdr = b"IHDR" + struct.pack(">II", w, h) + bytes([8, 2, 0, 0, 0])
+    yol.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + ihdr + struct.pack(">I", zlib.crc32(ihdr)) + tuz.encode())
+
+
 def fixture(d):
     with open(d / "metin.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -307,12 +317,19 @@ def fixture(d):
     for cf in GORSELLI:
         for sku, pre in ((f"CAM-{cf}", "cam"), (f"STD-{cf}", "std")):
             for s in (1, 2, 3):
-                p = d / "galeri" / cf / f"{pre}_g{s}.jpg"
-                jpeg(p, 3000, 2250, f"{sku}{s}")
-                satir.append([sku, s, "gorsel", f"{cf}/{pre}_g{s}.jpg", C.sha256(p), f"{pre} view {s}"])
+                # #124 inceleme DUSUK-3: STD pilotun 3. gorseli png (mime image/png), CAM pilotun 2. alt metni bas/son bosluklu (yazimda kirpilir)
+                uz = "png" if (sku, s) == (f"STD-{GORSELLI[0]}", 3) else "jpg"
+                p = d / "galeri" / cf / f"{pre}_g{s}.{uz}"
+                (png if uz == "png" else jpeg)(p, 3000, 2250, f"{sku}{s}")
+                alt = f"  {pre} view {s} " if (sku, s) == (f"CAM-{GORSELLI[0]}", 2) else f"{pre} view {s}"
+                satir.append([sku, s, "gorsel", f"{cf}/{pre}_g{s}.{uz}", C.sha256(p), alt])
             v = d / "galeri" / cf / f"{pre}_video.mp4"
             v.write_bytes(b"\x00\x00\x00\x18ftypmp42" + sku.encode())
             satir.append([sku, 0, "video", f"{cf}/{pre}_video.mp4", C.sha256(v), ""])
+    # bozuk sira satiri (#124 inceleme DUSUK-3): gorselsiz bir ilanda sira sayi degil -> o ilanin gorsel kapisi FAIL, liste okumasi cokmez
+    bz = d / "galeri" / "ARIES_ARIES" / "cam_g1.jpg"
+    jpeg(bz, 3000, 2250, "bozuk_sira")
+    satir.append(["CAM-ARIES_ARIES", "1x", "gorsel", "ARIES_ARIES/cam_g1.jpg", C.sha256(bz), "cam view 1"])
     gorsel_liste_yaz(d / "gorsel.csv", satir)
     karar = {"cam": {"taxonomy_id": 2001, "production_partner_id": 5914869,
                      "nitelikler": [{"property_id": 500, "value_ids": [1], "values": ["Clear"]}],
@@ -666,6 +683,32 @@ def main():
           and L["_inv"]["products"][0]["sku"] == C.PILOT and L["_inv"]["products"][0]["offerings"][0]["price"] == dict(amount=8990, divisor=100)
           and [x["rank"] for x in L["_ims"]] == [1, 2, 3] and L["_ims"][0]["alt_text"] == "cam view 1" and len(L["_vids"]) == 1
           and len(L["_per"]) == 3 and [q["required"] for q in L["_per"]] == [True, True, True] and list(L["_props"]) == [500], L)
+        # F2b (#124 inceleme DUSUK-1): telden giden gorsel / video istegi (dosya adi, mime, form verisi; video "name" dahil) yuk ozetinin
+        # gordugu istekle birebir ayni (yazim yolu yuk ozetinden saparsa FAIL) + kaynaktan bagimsiz sabit beklenti (png, kirpilmis alt metin)
+        def gonderilen(x_):
+            return [[ad_, mime_, d_] for _, ad_, mime_, d_ in f.L[int(D["ilanlar"][x_]["listing_id"])].get("_gonder", [])]
+
+        def yuk_gorur(x_):
+            sat_ = sorted((C.satir_coz(r_, None) for r_ in G[x_]), key=lambda t_: (t_[0], t_[2], t_[1].name))
+            return [list(C.video_istek(I[x_])) if t_ == "video" else list(C.gorsel_istek(s_, p_, a_)) for t_, p_, s_, a_ in sat_]
+        cl_ = GORSELLI[0]
+        bek_ = {f"CAM-{cl_}": [["cam_g1.jpg", "image/jpeg", {"rank": "1", "alt_text": "cam view 1"}],
+                               ["cam_g2.jpg", "image/jpeg", {"rank": "2", "alt_text": "cam view 2"}],
+                               ["cam_g3.jpg", "image/jpeg", {"rank": "3", "alt_text": "cam view 3"}],
+                               ["video.mp4", "video/mp4", {"name": f"AstroLoveArt_{cl_}_cam_video.mp4"}]],
+                f"STD-{cl_}": [["std_g1.jpg", "image/jpeg", {"rank": "1", "alt_text": "std view 1"}],
+                               ["std_g2.jpg", "image/jpeg", {"rank": "2", "alt_text": "std view 2"}],
+                               ["std_g3.png", "image/png", {"rank": "3", "alt_text": "std view 3"}],
+                               ["video.mp4", "video/mp4", {"name": f"AstroLoveArt_{cl_}_standee_video.mp4"}]]}
+        k("F2b pilot gorsel/video istekleri (dosya adi, mime, rank, alt metin, video name) = yuk_ozet ile ayni yoldan (satir_coz + gorsel_istek / video_istek) kurulan istekler = sabit beklenti",
+          sorted(bek_) == sorted(C.PILOTLAR) and all(gonderilen(x_) == yuk_gorur(x_) == bek_[x_] for x_ in C.PILOTLAR),
+          {x_: (gonderilen(x_), yuk_gorur(x_)) for x_ in C.PILOTLAR})
+        bz_ = "CAM-ARIES_ARIES"                      # fixture'daki bozuk sira satiri ('1x')
+        gk_kotu = C.gorsel_kontrol(I[bz_], G[bz_], gi["gorsel_kok"])[2]
+        gk_iyi = C.gorsel_kontrol(I[bz_], [dict(G[bz_][0], sira="1")], gi["gorsel_kok"])[2]
+        k("F2c bozuk sira satiri ('1x') -> satir_coz sira 0, gorsel kapisi FAIL 'gorsel sirasi'; ayni satir sira 1 ile PASS",
+          len(G[bz_]) == 1 and C.satir_coz(G[bz_][0], None)[2] == 0 and any("gorsel sirasi 1..N degil [0]" in x for x in gk_kotu) and gk_iyi == [],
+          (gk_kotu, gk_iyi))
         # istek sayimi: yaz_ilan dogrudan (yeni ilan) = istek_ilan(3, video, 1)
         f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
         K = C.karar_yukle(gi["karar"])
@@ -932,6 +975,37 @@ def main():
         k("R6 sonrasi sabitler ve fonksiyonlar geri yuklendi", C.sorular is _so and C.govde_olustur is _go and C.govde_envanter is _ge
           and C.nitelik_govde is _ng and C.gorsel_istek is _gi and C.video_istek is _vi and C.STOK == _o["stok"] and C.IADE_ID == _o["iade"]
           and C.URUN["cam"]["fiyat"] == _o["fiyat"] and C.URUN["standee"]["mesaj"] == _o["mesaj"] and C.KARGO["ek"] == _o["ek"], "")
+        # R6p (#124 inceleme DUSUK-2, pilot_girdi_kapi 'elif P != S'): pilot SIRASINDA (pilot girdisi kayitli, pilot tamam degil) kod sabiti
+        # degisirse pilot yeniden kosusu DUR-ON ('yuk'), tek istek yok; sabit geri alininca ayni pilot kaldigi yerden tamamlanir (bilinen PASS)
+        fq = SahteEtsy(); fq.kur_kayitlar(); sahte_kur(fq)          # ayri sahte Etsy; R7 icin f geri kurulur
+        op = kok / "outr6p"
+        m0 = kos(gi, op, "pilot")
+        Dq = json.load(open(op / "DURUM.json"))
+        pg0 = dict(Dq.get("pilot_girdi") or {})
+        Dq["tamam"] = []; Dq["ilanlar"][C.PILOT]["asama"] = "nitelik"
+        json.dump(Dq, open(op / "DURUM.json", "w"))
+        r6p = []
+        for ad_, deg, geri in (("fiyat", lambda: C.URUN["cam"].__setitem__("fiyat", _o["fiyat"] - 10), lambda: C.URUN["cam"].__setitem__("fiyat", _o["fiyat"])),
+                               ("video adi", lambda: setattr(C, "video_istek", lambda il_: (*_vi(il_)[:2], {"name": "video.mp4"})),
+                                lambda: setattr(C, "video_istek", _vi))):
+            n0 = len(fq.istekler)
+            deg()
+            try:
+                mr = kos(gi, op, "pilot")
+            finally:
+                geri()
+            r6p.append((ad_, mr, len(fq.istekler) - n0))
+        Dr = json.load(open(op / "DURUM.json"))
+        ms = kos(gi, op, "pilot")
+        Ds = json.load(open(op / "DURUM.json"))
+        k("R6p pilot sirasinda kod sabiti (fiyat, video adi) degisti -> pilot DUR-ON 'pilot sirasinda girdi degisti ['yuk']', tek istek yok, "
+          "kayitli pilot girdisi degismez; geri alininca pilot tamamlanir",
+          m0 is None and len(pg0) == len(C.PILOT_ANAHTAR) and Dr.get("pilot_girdi") == pg0 and Dr.get("tamam") == []
+          and all(mr and "DUR-ON" in mr and "pilot sirasinda girdi degisti ['yuk']" in mr and n_ == 0 for _, mr, n_ in r6p)
+          and ms is None and Ds.get("tamam") == C.PILOTLAR and Ds.get("pilot_girdi") == pg0,
+          (m0, r6p, ms, Ds.get("tamam")))
+        sahte_kur(f)
+        k("R6p sonrasi sabitler geri yuklendi", C.video_istek is _vi and C.URUN["cam"]["fiyat"] == _o["fiyat"], "")
         # R7: ayni boyutlu girdi degisikligi (sha, boyut degil): bir bayt degisir, boyut ayni
         for ad_ in ("metin", "karar"):
             # metin: son satirdaki son 'a' -> 'b' (gecerli CSV); karar: ilk bosluk -> sekme (anlam ayni, JSON gecerli; yalniz sha yakalar)
