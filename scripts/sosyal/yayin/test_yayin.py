@@ -1570,6 +1570,129 @@ def senaryo_plan78_yeni():
     icerik_kapilari(False)
 
 
+def senaryo_plan78_156():
+    """--duzen 156 (Serdar 11 Ara, KARARLAR 64): hafta sonu dahil 156 ardisik gun; karusel ve video ayri gun; eski duzen varsayilan."""
+    import plan78
+    import video_kaynak
+    from zoneinfo import ZoneInfo as _Z
+    from datetime import date
+    icerik_kapilari(True)
+    gv = json.loads((KOK.parents[2] / "config/sosyal_video_kaynak.json").read_text())
+    eski = video_kaynak.AYAR
+    gercek_v = TMP / "gercek_v156.json"
+    gercek_v.write_text(json.dumps({**gv, "onay": "SERDAR_20261210"}))
+    video_kaynak.AYAR = gercek_v
+    try:
+        out = TMP / "plan156.csv"
+        arg = ["--baslangic", "2026-12-14", "--cikti", str(out), "--ilk-no", "101", "--mevcut-en-buyuk", "2"]
+        with contextlib.redirect_stdout(io.StringIO()) as o:
+            rc = plan78.main(arg + ["--duzen", "156"])
+        r = list(csv.DictReader(open(out))) if out.exists() else []
+        kontrol("plan78 156: cikis 0, 546 satir, KAPI PASS", rc == 0 and len(r) == 546 and "KAPI PASS" in o.getvalue())
+        tz = _Z("Europe/Istanbul"), _Z("America/New_York")
+        et = lambda x: datetime.strptime(x["tarih_saat_TR"], "%Y-%m-%d %H:%M").replace(tzinfo=tz[0]).astimezone(tz[1])
+        gunler_ = sorted({et(x).date() for x in r})
+        kontrol("plan78 156: 156 ardisik gun, 2026-12-14 -> 2027-05-18", len(gunler_) == 156 and str(gunler_[0]) == "2026-12-14"
+                and str(gunler_[-1]) == "2027-05-18" and (gunler_[-1] - gunler_[0]).days == 155)
+        kontrol("plan78 156: hafta sonu gunleri var, saat 10:00-12:00 ET", any(g.weekday() >= 5 for g in gunler_)
+                and all(10 <= et(x).hour < 12 for x in r))
+        pg = Counter((et(x).date(), x["platform"]) for x in r)
+        kontrol("plan78 156: IG/FB/Threads her gun tam 1 gonderi", all(pg[(g, p)] == 1 for g in gunler_ for p in ("instagram", "facebook", "threads")))
+        tur = {}
+        for x in r:
+            tur.setdefault(et(x).date(), set()).add("k" if x["tur"] == "karusel" else "v")
+        kontrol("plan78 156: her gun tek tur; 78 karusel + 78 video gunu", all(len(v) == 1 for v in tur.values())
+                and Counter(min(v) for v in tur.values()) == Counter({"k": 78, "v": 78}))
+        kontrol("plan78 156: YouTube yalniz video gunlerinde 1 (78)", sum(pg[(g, "youtube")] for g in gunler_) == 78
+                and all(pg[(g, "youtube")] == (1 if tur[g] == {"v"} else 0) for g in gunler_))
+        leo = [x for x in r if " CANCER_LEO " in x["not"] + " "]
+        gk = {et(x).date() for x in leo if x["tur"] == "karusel"}
+        gv_ = {et(x).date() for x in leo if x["tur"] != "karusel"}
+        kontrol("plan78 156: ilk cift CANCER_LEO karusel 14 Ara, video 15 Ara", [str(g) for g in gk] == ["2026-12-14"] and [str(g) for g in gv_] == ["2026-12-15"])
+        kontrol("plan78 156: satir_no 101..646 ardisik", [int(x["satir_no"]) for x in r] == list(range(101, 647)))
+        # eski duzen varsayilan kalir (ayni girdi, --duzen yok): hafta ici, ~109 gun
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc0 = plan78.main(arg)
+        r0 = list(csv.DictReader(open(out))) if out.exists() else []
+        g0 = {et(x).date() for x in r0}
+        kontrol("plan78 156: --duzen verilmezse eski duzen (hafta ici, 78 gun)", rc0 == 0 and len(r0) == 546 and len(g0) == 78
+                and all(g.weekday() < 5 for g in g0))
+        with contextlib.redirect_stdout(io.StringIO()) as o:
+            rc = plan78.main(arg + ["--duzen", "156", "--gunluk", "2"])
+        kontrol("FAIL plan78 156: --gunluk 2 DUR", rc == 2 and "yalniz --gunluk 1" in o.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                plan78.main(arg + ["--duzen", "200"])
+                bilinmeyen = False
+            except SystemExit as e:
+                bilinmeyen = e.code == 2
+        kontrol("FAIL plan78: bilinmeyen --duzen reddedilir", bilinmeyen)
+        # bilinen FAIL: kapi156 bozuk planlari yakalar
+        tam = plan78.plan(date(2026, 12, 14), 1, 101, duzen="156")
+        h, _ = plan78.kapilar(tam, 1, "156")
+        kontrol("plan78 156: kapilar(plan) temiz", h == [])
+        bozuk = [dict(x) for x in tam]
+        ilk_v = next(x for x in bozuk if x["_cift"] == "CANCER_LEO" and x["_ic"] == "v" and x["platform"] == "instagram")
+        ilk_v["tarih_saat_TR"] = next(x for x in bozuk if x["_cift"] == "CANCER_LEO" and x["_ic"] == "k")["tarih_saat_TR"][:10] + ilk_v["tarih_saat_TR"][10:]
+        h, _ = plan78.kapilar(bozuk, 1, "156")
+        kontrol("FAIL plan78 156: video karusel gunune kayarsa kapi FAIL", any("ayni gunde" in e for e in h) and any("instagram 2 gonderi" in e for e in h))
+        eski_plan = plan78.plan(date(2026, 12, 14), 1, 101)
+        h, _ = plan78.kapilar(eski_plan, 1, "156")
+        kontrol("FAIL plan78 156: eski duzen plani 156 kapisindan gecmez", any("ardisik 156 gun degil" in e for e in h))
+        h, _ = plan78.kapilar(tam, 1, "eski")
+        kontrol("FAIL plan78: 156 plani eski duzen kapisinda hafta sonu FAIL", any("hafta ici" in e for e in h))
+        # bilinen FAIL: kapi156'nin her dali icin tek bozukluk (inceleme ORTA 2)
+        def _kaydir(rows, kosul, gun):
+            out = [dict(x) for x in rows]
+            for x in out:
+                if kosul(x):
+                    d = date.fromisoformat(x["tarih_saat_TR"][:10]) + timedelta(days=gun)
+                    x["tarih_saat_TR"] = d.isoformat() + x["tarih_saat_TR"][10:]
+            return out
+        son = tam[-1]["_cift"]
+        bozuklar = {
+            "youtube karusel gununde": (_kaydir(tam, lambda x: x["_cift"] == "CANCER_LEO" and x["platform"] == "youtube", -1), "youtube 1 (yalniz video"),
+            "bir gun threads 0": ([x for x in tam if not (x["_cift"] == "CANCER_LEO" and x["platform"] == "threads" and x["_ic"] == "v")], "threads 0 gonderi"),
+            "arada bos gun": (_kaydir(tam, lambda x: x["_cift"] == son, 1), "ardisik 156 gun degil"),
+            "video karuselden once": (_kaydir(_kaydir(tam, lambda x: x["_cift"] == "CANCER_LEO" and x["_ic"] == "k", 1),
+                                              lambda x: x["_cift"] == "CANCER_LEO" and x["_ic"] == "v", -1), "CANCER_LEO karusel/video gunleri ardisik degil"),
+        }
+        for ad, (rows, desen) in bozuklar.items():
+            h, _ = plan78.kapilar(rows, 1, "156")
+            kontrol(f"FAIL plan78 156: {ad} -> kapi FAIL", any(desen in e for e in h))
+        # gercek kod mutasyonu: plan78 kaynagi bozulup ayri modul olarak yuklenir; ilgili bozuk plan artik yakalanmamali
+        import importlib.util
+        kaynak = Path(plan78.__file__).read_text(encoding="utf-8")
+        mutasyonlar = [
+            ("gun-platform 'tam 1' -> '> 1'", "if pg[(g, p)] != 1:", "if pg[(g, p)] > 1:", "bir gun threads 0"),
+            ("ardisik cift kontrolu silindi", "(min(v) - min(k)).days != 1:", "False:", "video karuselden once"),
+            ("youtube yalniz video gunu silindi", "if pg[(g, \"youtube\")] != (1 if turler == {\"v\"} else 0):", "if False:", "youtube karusel gununde"),
+        ]
+        for ad, eski_s, yeni_s, hedef in mutasyonlar:
+            if kaynak.count(eski_s) != 1:
+                kontrol(f"mutasyon plan78 156: {ad} (kaynakta bulunamadi)", False)
+                continue
+            spec = importlib.util.spec_from_loader("plan78_mut", loader=None)
+            mm = importlib.util.module_from_spec(spec)
+            mm.__file__ = plan78.__file__
+            exec(compile(kaynak.replace(eski_s, yeni_s), plan78.__file__, "exec"), mm.__dict__)
+            rows, desen = bozuklar[hedef]
+            h, _ = mm.kapilar(rows, 1, "156")
+            kontrol(f"mutasyon plan78 156: {ad} -> '{hedef}' artik yakalanmaz (test FAIL verirdi)", not any(desen in e for e in h))
+        # mutasyon: gunler() hafta sonunu atlarsa (eski davranis) 156 plani 156 gune ulasmaz
+        gercek_g = plan78.gunler
+        plan78.gunler = lambda bas, hafta_sonu=False: gercek_g(bas, False)
+        try:
+            m = plan78.plan(date(2026, 12, 14), 1, 101, duzen="156")
+        finally:
+            plan78.gunler = gercek_g
+        h, _ = plan78.kapilar(m, 1, "156")
+        kontrol("mutasyon plan78 156: hafta sonu atlanirsa kapi FAIL", any("ardisik 156 gun degil" in e for e in h))
+    finally:
+        video_kaynak.AYAR = eski
+        icerik_kapilari(False)
+
+
 def _lid_url(cift):
     return f"https://astroloveart.etsy.com/listing/{_lid(cift)}"
 
@@ -1653,7 +1776,7 @@ if __name__ == "__main__":
     try:
         for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_son_an,
                   senaryo_onayla, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
-                  senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni,
+                  senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156,
                   senaryo_token_ortam, senaryo_yml78, mutasyon, mutasyon78):
             try:
                 f()
