@@ -277,6 +277,8 @@ def senaryolar(M, rapor=True):
     pilot_dene(dict(PR, ilanlar=[dict(il0, kapak=dict(il0["kapak"], sonra=dict(il0["kapak"]["sonra"], kucuk_sha="0" * 64)))]),
                "kapak kucuk resmi degismis (ORTA-4)")
     pilot_dene(dict(PR, ilanlar=[dict(il0, kapak=dict(il0["kapak"], sonra=dict(il0["kapak"]["sonra"], id=1)))]), "kapak kimligi degismis (ORTA-4)")
+    pilot_dene(dict(PR, ilanlar=[dict(il0, kapak=dict(il0["kapak"], sonra=dict(il0["kapak"]["sonra"], sha="0" * 64)))]),
+               "kapak tam boy gorunumu degismis (2. tur ORTA-1a)")
     rc, R = D.yaz(ids2, ek=["--pilot-rapor", str(D.d / "PILOT.json"), "--pilot-onay", str(PR.get("kosu"))])
     kk("pilot (kapak dogru) sonra toplu: ZATEN + PASS", [x["durum"] for x in R["ilanlar"]] == ["ZATEN", "PASS"], [x["durum"] for x in R["ilanlar"]])
     def iki_pilotlu():   # 2 ilan: pilot ILAN9[1] (--tek, PASS), sonra toplu yazimda ILAN9[0] once, ILAN9[1] ZATEN / DUR sonrasi KALAN
@@ -293,8 +295,30 @@ def senaryolar(M, rapor=True):
     rc, R = toplu(); d1 = T.dur_of(R, ILAN9[1][0])
     kk("ORTA-4 FAIL: yazimda kapak kucuk resmi degisti -> HATA, BITTI yok, kosu DUR (sonraki ilan KALAN: kapak)", rc == 1
        and T.dur_of(R, lid)["durum"] == "HATA" and "kapak degisti" in str(T.dur_of(R, lid)["neden"])
-       and d1["durum"] == "KALAN" and "kapak degisti; kosu durdu" in str(d1["neden"]) and not (D.out / "BITTI" / f"{lid}.json").exists(),
+       and d1["durum"] == "KALAN" and "kapak degisti" in str(d1["neden"]) and "kosu durdu" in str(d1["neden"])
+       and not (D.out / "BITTI" / f"{lid}.json").exists(),
        (T.dur_of(R, lid), d1))
+    # 2. tur ORTA-1b: yazim sirasinda tam boy kapak degisti (kucuk resim sabit) -> HATA, BITTI yok, kosu DUR
+    D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]
+    D.api.kucuk_ayar[f"cdn://{kid}/570"] = lambda b: b"570:sabit"
+    D.api.cdn_ayar[yol] = lambda b, D=D, kid=kid: (D.api.cdn.__setitem__(f"cdn://{kid}", b"tam boy degisti"), T.yeniden_kodla(b))[1]
+    rc, R = toplu(); d1 = T.dur_of(R, ILAN9[1][0]); nd = str(T.dur_of(R, lid)["neden"])
+    kk("2. tur ORTA-1b FAIL: yazimda tam boy kapak degisti -> HATA, BITTI yok, kosu DUR", rc == 1 and T.dur_of(R, lid)["durum"] == "HATA"
+       and "kapak degisti" in nd and d1["durum"] == "KALAN" and "kosu durdu" in str(d1["neden"])
+       and not (D.out / "BITTI" / f"{lid}.json").exists(), (T.dur_of(R, lid), d1))
+    # 2. tur D1: yazim sonrasi kapak okunamiyor (CDN) -> ilan hedef durumda kalir, HATA "kapak okunamadi, ilan hedef durumda", DUR
+    D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]; n_ = [0]
+    def kucuk_hata(b, n_=n_):
+        n_[0] += 1
+        if n_[0] > 1:
+            raise OSError("sahte CDN 503 (kapak kucuk resim)")
+        return b"570:" + hashlib.sha256(b).digest()
+    D.api.kucuk_ayar[f"cdn://{kid}/570"] = kucuk_hata
+    rc, R = toplu(); d1 = T.dur_of(R, ILAN9[1][0]); nd = str(T.dur_of(R, lid)["neden"]); h = hedef9(D, lid, c)
+    kk("2. tur D1: yazim sonrasi kapak okunamadi -> HATA 'kapak okunamadi, ilan hedef durumda', ilan hedefte, BITTI yok, DUR",
+       rc == 1 and T.dur_of(R, lid)["durum"] == "HATA" and "kapak okunamadi, ilan hedef durumda" in nd and not h
+       and d1["durum"] == "KALAN" and "kosu durdu" in str(d1["neden"]) and not (D.out / "BITTI" / f"{lid}.json").exists()
+       and "kapak okunamadi" in (D.out / "RAPOR.md").read_text(encoding="utf-8"), (T.dur_of(R, lid), d1, h))
     # DUSUK-1: W06 bant kapisinin iki alt sarti ayri ayri
     yb, eb_ = w06(c, "yeni"), w06(c, "eski")
     def kaydir(b, d):
@@ -331,7 +355,9 @@ def senaryolar(M, rapor=True):
 
 
 MUTASYONLAR9 = [
-    ("ORTA-4 kapak DUR kosu durur", [("dur = f\"ilan {lid} kapak degisti; kosu durdu (elle bakilmali)\"", "pass")]),
+    ("ORTA-4 kapak DUR kosu durur", [("dur = f\"ilan {lid} {R['sorun'][0][:60]}; kosu durdu (elle bakilmali)\"", "pass")]),
+    ("ORTA-1 (2. tur) kapak tam boy sha", [("return dict(id=iid, sha=sha256_b(tam), kucuk_sha=sha256_b(kb))", "return dict(id=iid, sha=\"x\", kucuk_sha=sha256_b(kb))")]),
+    ("D1 kapak okunamadi DUR", [("        except Geri as e:   # inceleme D1", "        except ZeroDivisionError as e:   # inceleme D1")]),
     ("ORTA-1 eski kart CDN yedek dosyasi", [("            (yd / f\"r{x['rank']:02d}_{x['listing_image_id']}.jpg\").write_bytes(b)\n", "            pass\n")]),
     ("ORTA-4 kapak once = sonra (yazim)", [("        if k1 != k0:   # geri alma", "        if False:   # geri alma")]),
     ("ORTA-4 pilot raporu kapak", [("    if not (ko.get(\"id\") and ko.get(\"sha\") and ko.get(\"kucuk_sha\")) or ko != ks:   # ORTA-4", "    if False:")]),

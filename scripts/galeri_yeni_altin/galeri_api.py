@@ -526,7 +526,8 @@ def istek_tahmini(k=7):
     sira = O + SIRA_GECIS * (N * 3 + P)
     son_bag = 1 + 3 + O
     son = okuma
-    basari = on + yukle + icerik + bag + sil + sira + son_bag + son
+    kapak = 2 * 2 * (C - 1)                                   # kapak_imza (once + sonra): tam boy + kucuk resim url yenileme okumalari
+    basari = on + yukle + icerik + bag + sil + sira + son_bag + son + kapak
     geri = 1 + k * 3 + P + 1 + 3 + O + k * 3 + O + SIRA_GECIS * (N * 3 + P) + 1 + 3 + O + okuma
     ileri = O + O + SIRA_GECIS * (N * 3 + P) + 1 + 3 + O + okuma
     return dict(kuru=okuma + k * C, yaz_en_az=on + k + 2 + k + 1 + 1 + O + k + 2 + 1 + 1 + okuma,
@@ -882,7 +883,14 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
             s.append(f"son okuma state {c['state']}")
         if s:
             raise Geri("; ".join(s)[:300])
-        k1 = kapak_imza(api, lid, c["galeri"][0])   # ORTA-4: kapak yazimdan sonra ayni (kimlik, gorunum, kucuk resim)
+        try:   # ORTA-4: kapak yazimdan sonra ayni (kimlik, gorunum, kucuk resim)
+            k1 = kapak_imza(api, lid, c["galeri"][0])
+        except Geri as e:   # inceleme D1: ilan hedef durumda (son dogrulama gecti); geri alma / ileri yok, BITTI yok, kosu DUR
+            iz["kapak"]["sonra"] = None
+            yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], hata=str(e)[:200], ts_utc=simdi()))
+            drive_kayit(uzak, ilan_dir, ad)
+            return dict(sonuc="HATA", sorun=[f"kapak okunamadi, ilan hedef durumda ({str(e)[:120]}); BITTI yok, elle bakilmali"],
+                        yeni=yuklenen, yazildi=True, kapak_dur=True, kapak=iz["kapak"])
         iz["kapak"]["sonra"] = k1
         yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], ts_utc=simdi()))
         if k1 != k0:   # geri alma kapagi geri getirmez: BITTI yok, kosu DUR, elle bakilir
@@ -1144,7 +1152,7 @@ def calistir(api, shop, a):
             if R.get("kapak"):
                 s["kapak"] = R["kapak"]
             if R.get("kapak_dur"):
-                dur = f"ilan {lid} kapak degisti; kosu durdu (elle bakilmali)"
+                dur = f"ilan {lid} {R['sorun'][0][:60]}; kosu durdu (elle bakilmali)"
             elif R.get("dur"):
                 dur = f"ilan {lid} yazim oncesi kapi (yazim yok): {R['sorun'][0][:80]}; kosu durdu"
             elif R["sonuc"] == "DUR":
