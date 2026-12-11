@@ -1040,7 +1040,7 @@ def dogrula_ilan(api, shop, lid, cift, d, gd, AH, dos, kartlar, kd, ilan_dir, a)
     KAPAK.json 'once' ile birebir ayni. Hepsi gecerse BITTI kaydini KOD yazar. -> sorun listesi (bos = BITTI yazildi)"""
     if gd is None:
         return ["ilan kuru planda yok; dogrulama yok"]
-    if gd["dosyalar"] != dos or gd["kartlar"] != kartlar:
+    if gd["kartlar"] != kartlar or gd["dosyalar"] != dos:
         return ["dosya sha256 / kart seti kuru plandan farkli; dogrulama yok"]
     if gd.get("halt") != (AH[lid] if AH is not None else None):
         return ["alt metin hedefi kuru plandan farkli; dogrulama yok"]
@@ -1065,7 +1065,7 @@ def dogrula_ilan(api, shop, lid, cift, d, gd, AH, dos, kartlar, kd, ilan_dir, a)
         s.append("canli baglar hedef degil")
     if c["video"] != gd["video"]:
         s.append(f"canli video {c['video']} != ONCE {gd['video']}")
-    if c["state"] != "active":
+    if c["state"] not in ("active",):
         s.append(f"canli state {c['state']}")
     if hid[0] != k0["id"]:
         s.append(f"kapak kimligi {hid[0]} != KAPAK.json once {k0['id']}")
@@ -1383,9 +1383,11 @@ def arg(argv=None):
     ap.add_argument("--dogrula-kapak", default="", help="YALNIZ DOGRULAMA (yazim yok): onceki yazim kosusunun ilanlar/ klasoru (KAPAK.json, ARA.json); "
                     "kapak bekle + 2 bagimsiz okumada once ile birebir ayniysa BITTI kaydini kod yazar")
     a = ap.parse_args(argv)
-    if a.dogrula_kapak and (a.kuru or a.confirm or not a.plan or not a.plan_damga or a.duzen != "9" or not a.alt_hedef):
-        raise SystemExit("DUR: --dogrula-kapak yalniz --duzen 9 + --alt-hedef + --plan + --plan-damga ile; --kuru / --confirm yok (yazim degil)")
-    if not a.kuru and not a.dogrula_kapak and (a.confirm != ONAY or not a.plan or not a.plan_damga):
+    if a.dogrula_kapak:   # yalniz dogrulama: yazim degil (--confirm yok), kuru degil; bu dal onay kapisinin yerine gecmez (asagida)
+        if a.kuru or a.confirm or not a.plan or not a.plan_damga or a.duzen != "9" or not a.alt_hedef:
+            raise SystemExit("DUR: --dogrula-kapak yalniz --duzen 9 + --alt-hedef + --plan + --plan-damga ile; --kuru / --confirm yok (yazim degil)")
+        return a
+    if not a.kuru and (a.confirm != ONAY or not a.plan or not a.plan_damga):
         raise SystemExit(f"DUR: yazim icin --confirm {ONAY} + --plan + --plan-damga (ya da --kuru)")
     if a.kuru and a.confirm:
         raise SystemExit("DUR: --kuru ile --confirm birlikte verilmez")

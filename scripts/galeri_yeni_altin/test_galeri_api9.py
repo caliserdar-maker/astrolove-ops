@@ -420,6 +420,8 @@ def senaryolar(M, rapor=True):
             M.time.sleep = lambda x=0, *_: self.say.append(x); return self
         def __exit__(self, *_):
             M.time.sleep = self.asil
+    def bk(u):   # kapak beklemeleri (>= KAPAK_BEKLE sn); CDN yeniden deneme uykulari (0) sayilmaz
+        return [x for x in u.say if x >= 60]
     def sayacli(hangi_bozuk):
         """kucuk resim okumalari: n. okuma hangi_bozuk icindeyse bozuk, degilse normal (1. = once, 2. = sonra, 3-4 = tekrar)"""
         n_ = [0]
@@ -436,7 +438,7 @@ def senaryolar(M, rapor=True):
     kk("12 Ara (3) PASS: ilk sonra okumasi farkli, 2 bagimsiz tekrar once ile birebir ayni -> PASS, BITTI var, 2 x >= 60 sn bekleme",
        rc == 0 and T.dur_of(R, lid)["durum"] == "PASS" and (D.out / "BITTI" / f"{lid}.json").exists() and not h
        and len(kj.get("tekrar", [])) == 2 and kj["sonra"] == kj["once"] and kj["ilk_sonra"] != kj["once"]
-       and len(u.say) == 2 and all(x >= 60 for x in u.say), (T.dur_of(R, lid), kj, u.say, h))
+       and len(bk(u)) == 2, (T.dur_of(R, lid), kj, u.say, h))
     # FAIL: 2. tekrar okuma farkli -> HATA, BITTI yok, kosu DUR
     D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]
     D.api.kucuk_ayar[f"cdn://{kid}/570"] = sayacli({2, 4})
@@ -458,7 +460,7 @@ def senaryolar(M, rapor=True):
         r3 = M.kapak_tekrar(D.api, lid, real, dict(real, sha="x"))
     kk("12 Ara (3) FAIL: kimlik farkli -> tekrar okuma yok (istek ve bekleme yok); tekrar okumada kimlik farkli -> HATA; ayni kimlik + ayni deger -> tamam",
        r1[0] is False and r1[1] == [] and "kimligi degisti" in r1[2] and r2[0] is False and "1. tekrar" in r2[2]
-       and r3[0] is True and len(r3[1]) == 2 and r3[1][0] == real and len(u.say) == 4, (r1, r2, r3, u.say))
+       and r3[0] is True and len(r3[1]) == 2 and r3[1][0] == real and len(bk(u)) == 3, (r1, r2, r3, u.say))
     # ---- YALNIZ DOGRULAMA (--dogrula-kapak): kapak kapisinda HATA verip hedef durumda kalmis ilan; kod BITTI yazar
     def dogrula_hazirla(kalici):
         D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]
@@ -480,7 +482,7 @@ def senaryolar(M, rapor=True):
     bp = D.out / "BITTI" / f"{lid}.json"
     kk("dogrula PASS: hedef durum + kapak bekle + 2 bagimsiz okuma once ile ayni -> PASS, BITTI kaydini KOD yazdi, Etsy'ye yazim yok, mod dogrula",
        rc == 0 and T.dur_of(R, lid)["durum"] == "PASS" and bp.exists() and len(D.api.yazimlar) == ny and R["mod"] == "dogrula"
-       and len(u.say) == 2 and all(x >= 60 for x in u.say) and json.loads(bp.read_text()).get("dogrulama", {}).get("mod") == "kapak_tekrar",
+       and len(bk(u)) == 2 and json.loads(bp.read_text()).get("dogrulama", {}).get("mod") == "kapak_tekrar",
        (T.dur_of(R, lid), len(D.api.yazimlar), ny, u.say))
     (D.durum / "BITTI").mkdir(parents=True, exist_ok=True); shutil.copy(bp, D.durum / "BITTI" / f"{lid}.json")
     D.out = D.d / "out3"; rc, R = D.yaz(lid)
@@ -561,7 +563,7 @@ MUTASYONLAR9 = [
     ("12 Ara dogrula alt metin", [("s.append(\"canli alt metinler hedeften farkli\")", "pass")]),
     ("12 Ara dogrula ARA adimi", [(" or not str(ara.get(\"adim\", \"\")).startswith(\"sil \"):", ":")]),
     ("12 Ara dogrula BITTI var", [("            if a.durum_dir and ((Path(a.durum_dir) / \"BITTI\"", "            if False and ((Path(a.durum_dir) / \"BITTI\"")]),
-    ("12 Ara dogrula arg kapisi", [("    if a.dogrula_kapak and (a.kuru or a.confirm", "    if False and (a.kuru or a.confirm")]),
+    ("12 Ara dogrula arg kapisi", [("        if a.kuru or a.confirm or not a.plan or not a.plan_damga or a.duzen != \"9\" or not a.alt_hedef:", "        if False:")]),
     ("3. tur D3 tahmin kapak terimi", [("son_bag + son + kapak", "son_bag + son")]),
     ("#138 DUSUK-1 yaz_ilan kapi DUR", [('dur=d == "HATA" and m.startswith("DUR:"))', 'dur=False)')]),
     ("#138 DUSUK-1 dongu kapi DUR", [('if yazim and m.startswith("DUR:"):   # #138', 'if False:   # #138')]),
