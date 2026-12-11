@@ -161,6 +161,12 @@ M = [
      "return f'Name Under {b}', f'Name Under {a}', ALAN_MESAJ", T_TAS),
     ("KS11 beklenen_fail Kapi disi istisnayi PASS sayar (D1)", T_SIP, "        SONUC.append((ad, 'HATA', f'Kapi beklenirken {type(e).__name__}: {e}'))",
      "        SONUC.append((ad, 'PASS', f'Kapi beklenirken {type(e).__name__}: {e}'))", T_SIP),
+    # #124 inceleme DUSUK 1-3 (m5, m6, m1, m12, m13; m15 = R-c): yazim yolu yuk ozetinden sapar / png mime / alt metin kirpma / bozuk sira / pilot sirasi
+    ("DT-a yaz_ilan video istegini kendisi kurar (m5)", TAS, '            ad_, mime_, d_ = video_istek(ilan)', '            ad_, mime_, d_ = "video.mp4", "video/mp4", {"name": "video.mp4"}', T_TAS),
+    ("DT-b yaz_ilan gorsel dosya adini kendisi kurar (m6)", TAS, '            ad_, mime_, d_ = gorsel_istek(s, p, alt)', '            ad_, mime_, d_ = gorsel_istek(s, p, alt); ad_ = "image.jpg"', T_TAS),
+    ("DT-c png icin jpeg mime (m1)", TAS, '"image/png" if p.suffix.lower() == ".png" else "image/jpeg"', '"image/jpeg"', T_TAS),
+    ("DT-d alt metin kirpilmaz (m12)", TAS, '(r.get("alt_metin") or "").strip()', '(r.get("alt_metin") or "")', T_TAS),
+    ("DT-e bozuk sira 1 sayilir (m13)", TAS, '    except ValueError:\n        s = 0', '    except ValueError:\n        s = 1', T_TAS),
 ]
 
 

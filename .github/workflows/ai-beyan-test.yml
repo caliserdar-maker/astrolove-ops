@@ -321,3 +321,31 @@ jobs:
           python3 scripts/etsy/mutasyon_camstd_yaz.py "KT21,KT22" | tee _m.log
           if grep -qE "^(KACTI|DESEN|TABAN FAIL)" _m.log; then exit 1; fi
           [ "$(tail -1 _m.log)" = "2/2" ]
+
+  rclone-filtre:
+    # #116 3. tur DUSUK-5 (11 Ara): camstd-taslak-yaz.yml'in rclone lsf filtreleri (--dirs-only --include "TASLAK/",
+    # --files-only --include DURUM.json) GERCEK rclone ile yerel klasorlerde olculur, sahte rclone ile birebir karsilastirilir.
+    # Ag yalniz rclone kurulumu icin; test yerel klasorde kosar, uzak yok, sir yok.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: rclone kurulumu (gercek arac; is akislariyla ayni sabit surum + SHA256)
+        run: bash scripts/rclone_kur.sh
+      - name: Gercek rclone = sahte rclone (lsf filtreleri)
+        run: python3 scripts/etsy/test_rclone_lsf_filtre.py
+
+  camstd-mutasyon-dt:
+    # #124 inceleme DUSUK 1-3 (Merkez 11 Ara): DT-a..DT-e + R-c (m15) mutasyonlari CI'da (laptop yuku). Her mutasyon YAKALANDI olmali; KACTI / DESEN -> FAIL.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kurulum (v2-test ile ayni surumler)
+        run: pip install -q requests==2.34.2 numpy==2.1.3 pillow==11.0.0 pyyaml==6.0.2
+      - name: Mutasyonlar DT-a..DT-e ve R-c (m15)
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/mutasyon_camstd_yaz.py "DT-a,DT-b,DT-c,DT-d,DT-e,R-c" | tee _m.log
+          if grep -qE "^(KACTI|DESEN|TABAN FAIL)" _m.log; then exit 1; fi
+          [ "$(tail -1 _m.log)" = "6/6" ]
