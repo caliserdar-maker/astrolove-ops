@@ -15,6 +15,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -409,8 +410,108 @@ def senaryolar(M, rapor=True):
         t1 = M.istek_tahmini(7); M.CDN_TEKRAR = asil_c + 1; t2 = M.istek_tahmini(7)
     finally:
         M.CDN_TEKRAR = asil_c
-    kk("3. tur D3: istek tahmini kapak = 4 x (CDN_TEKRAR - 1) ve en kotu toplama girer (C+1 farki = 2k + 4)",
-       t1["kapak"] == 4 * (asil_c - 1) and t2["yaz_en_kotu"] - t1["yaz_en_kotu"] == 2 * 7 + 4, (t1, t2))
+    kk("3. tur D3: istek tahmini kapak = 8 x (CDN_TEKRAR - 1) + 2 (once + sonra + 2 tekrar okuma) ve en kotu toplama girer (C+1 farki = 2k + 8)",
+       t1["kapak"] == 8 * (asil_c - 1) + 2 and t2["yaz_en_kotu"] - t1["yaz_en_kotu"] == 2 * 7 + 8, (t1, t2))
+    # ---- 12 Ara (3): kapak uyusmazliginda bekle (>= 60 sn) + 2 bagimsiz okuma; ikisi de once ile birebir ayni olmali
+    class Uyku:
+        def __init__(self):
+            self.say, self.asil = [], M.time.sleep
+        def __enter__(self):
+            M.time.sleep = lambda x=0, *_: self.say.append(x); return self
+        def __exit__(self, *_):
+            M.time.sleep = self.asil
+    def sayacli(hangi_bozuk):
+        """kucuk resim okumalari: n. okuma hangi_bozuk icindeyse bozuk, degilse normal (1. = once, 2. = sonra, 3-4 = tekrar)"""
+        n_ = [0]
+        def f(b, n_=n_):
+            n_[0] += 1
+            return b"570:degisti" if n_[0] in hangi_bozuk else b"570:" + hashlib.sha256(b).digest()
+        return f
+    # PASS: ilk sonra okumasi farkli, 2 tekrar okuma once ile ayni -> PASS, BITTI var, sonra = dogrulanan, bekleme >= 60 x 2
+    D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]
+    D.api.kucuk_ayar[f"cdn://{kid}/570"] = sayacli({2})
+    with Uyku() as u:
+        rc, R = toplu()
+    kj = json.loads((D.out / "ilanlar" / f"{lid}_{c}" / "KAPAK.json").read_text()); h = hedef9(D, lid, c)
+    kk("12 Ara (3) PASS: ilk sonra okumasi farkli, 2 bagimsiz tekrar once ile birebir ayni -> PASS, BITTI var, 2 x >= 60 sn bekleme",
+       rc == 0 and T.dur_of(R, lid)["durum"] == "PASS" and (D.out / "BITTI" / f"{lid}.json").exists() and not h
+       and len(kj.get("tekrar", [])) == 2 and kj["sonra"] == kj["once"] and kj["ilk_sonra"] != kj["once"]
+       and len(u.say) == 2 and all(x >= 60 for x in u.say), (T.dur_of(R, lid), kj, u.say, h))
+    # FAIL: 2. tekrar okuma farkli -> HATA, BITTI yok, kosu DUR
+    D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]
+    D.api.kucuk_ayar[f"cdn://{kid}/570"] = sayacli({2, 4})
+    rc, R = toplu(); d1 = T.dur_of(R, ILAN9[1][0]); nd = str(T.dur_of(R, lid)["neden"])
+    kk("12 Ara (3) FAIL: 2. tekrar okuma once ile ayni degil -> HATA, BITTI yok, kosu DUR",
+       rc == 1 and T.dur_of(R, lid)["durum"] == "HATA" and "2. tekrar okuma da once ile ayni degil" in nd and d1["durum"] == "KALAN"
+       and not (D.out / "BITTI" / f"{lid}.json").exists(), (T.dur_of(R, lid), d1))
+    # FAIL: 1. tekrar okuma farkli
+    D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]
+    D.api.kucuk_ayar[f"cdn://{kid}/570"] = sayacli({2, 3})
+    rc, R = toplu(); nd = str(T.dur_of(R, lid)["neden"])
+    kk("12 Ara (3) FAIL: 1. tekrar okuma once ile ayni degil -> HATA, BITTI yok", rc == 1 and "1. tekrar okuma da once ile ayni degil" in nd
+       and not (D.out / "BITTI" / f"{lid}.json").exists(), nd)
+    # kimlik farkli -> tekrar yok (birim); tekrar okumada kimlik farkli -> HATA; tekrar okuma okunamaz -> HATA
+    D = Duzen9(M, [ILAN9[0]]); real = M.kapak_taze(D.api, lid); n0 = D.api.calls
+    with Uyku() as u:
+        r1 = M.kapak_tekrar(D.api, lid, real, dict(real, id=real["id"] + 1))
+        r2 = M.kapak_tekrar(D.api, lid, dict(real, id=real["id"] + 1), dict(real, id=real["id"] + 1))
+        r3 = M.kapak_tekrar(D.api, lid, real, dict(real, sha="x"))
+    kk("12 Ara (3) FAIL: kimlik farkli -> tekrar okuma yok (istek ve bekleme yok); tekrar okumada kimlik farkli -> HATA; ayni kimlik + ayni deger -> tamam",
+       r1[0] is False and r1[1] == [] and "kimligi degisti" in r1[2] and r2[0] is False and "1. tekrar" in r2[2]
+       and r3[0] is True and len(r3[1]) == 2 and r3[1][0] == real and len(u.say) == 4, (r1, r2, r3, u.say))
+    # ---- YALNIZ DOGRULAMA (--dogrula-kapak): kapak kapisinda HATA verip hedef durumda kalmis ilan; kod BITTI yazar
+    def dogrula_hazirla(kalici):
+        D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]
+        D.api.kucuk_ayar[f"cdn://{kid}/570"] = sayacli({2, 3, 4})   # kalici uyusmazlik: HATA, ilan hedef durumda
+        rc, R = toplu(); assert T.dur_of(R, lid)["durum"] == "HATA" and "kapak degisti" in str(T.dur_of(R, lid)["neden"]), T.dur_of(R, lid)
+        onceki = D.d / "onceki"; shutil.copytree(D.out / "ilanlar", onceki)
+        D.out = D.d / "out2"; D.api.kucuk_ayar.pop(f"cdn://{kid}/570", None)
+        if kalici:
+            D.api.kucuk_ayar[f"cdn://{kid}/570"] = lambda b: b"570:hep-farkli"
+        return D, onceki, kid
+    def dogrula(D, onceki, ek=()):
+        a = D.arg(["--ilanlar", lid, "--plan", str(D.d / "PLAN.json"), "--plan-damga", D.damga, "--kosu", "333",
+                   "--dogrula-kapak", str(onceki)] + list(ek))
+        rc = D.M.sonlandir(D.api, T.SHOP, a); D.esitle()
+        return rc, json.loads((D.out / "RAPOR.json").read_text())
+    D, onceki, kid = dogrula_hazirla(False); ny = len(D.api.yazimlar)
+    with Uyku() as u:
+        rc, R = dogrula(D, onceki)
+    bp = D.out / "BITTI" / f"{lid}.json"
+    kk("dogrula PASS: hedef durum + kapak bekle + 2 bagimsiz okuma once ile ayni -> PASS, BITTI kaydini KOD yazdi, Etsy'ye yazim yok, mod dogrula",
+       rc == 0 and T.dur_of(R, lid)["durum"] == "PASS" and bp.exists() and len(D.api.yazimlar) == ny and R["mod"] == "dogrula"
+       and len(u.say) == 2 and all(x >= 60 for x in u.say) and json.loads(bp.read_text()).get("dogrulama", {}).get("mod") == "kapak_tekrar",
+       (T.dur_of(R, lid), len(D.api.yazimlar), ny, u.say))
+    (D.durum / "BITTI").mkdir(parents=True, exist_ok=True); shutil.copy(bp, D.durum / "BITTI" / f"{lid}.json")
+    D.out = D.d / "out3"; rc, R = D.yaz(lid)
+    kk("dogrula PASS: kodun yazdigi BITTI kaydi sonraki yazim kosusunda ZATEN (birebir) verir", rc == 0 and T.dur_of(R, lid)["durum"] == "ZATEN",
+       T.dur_of(R, lid))
+    D, onceki, kid = dogrula_hazirla(True)
+    rc, R = dogrula(D, onceki)
+    kk("dogrula FAIL: kapak uyusmazligi suruyor -> HATA, BITTI yok", rc == 1 and T.dur_of(R, lid)["durum"] == "HATA"
+       and not (D.out / "BITTI" / f"{lid}.json").exists() and "kapak dogrulanamadi" in str(T.dur_of(R, lid)["neden"]), T.dur_of(R, lid))
+    D, onceki, kid = dogrula_hazirla(False); D.api.L[lid]["images"][4]["alt"] = "baska alt"
+    rc, R = dogrula(D, onceki)
+    kk("dogrula FAIL: canli alt metin hedeften farkli -> HATA, BITTI yok", rc == 1 and "canli alt metinler hedeften farkli" in str(T.dur_of(R, lid)["neden"])
+       and not (D.out / "BITTI" / f"{lid}.json").exists(), T.dur_of(R, lid))
+    D, onceki, kid = dogrula_hazirla(False)
+    aj = onceki / f"{lid}_{c}" / "ARA.json"; aa = json.loads(aj.read_text()); aa["adim"] = "bag"; aj.write_text(json.dumps(aa))
+    rc, R = dogrula(D, onceki)
+    kk("dogrula FAIL: ARA.json yazimin bittigini gostermiyor (adim 'bag') -> HATA, BITTI yok", rc == 1 and "ARA.json yazimin bittigini" in str(T.dur_of(R, lid)["neden"])
+       and not (D.out / "BITTI" / f"{lid}.json").exists(), T.dur_of(R, lid))
+    D, onceki, kid = dogrula_hazirla(False); (onceki / f"{lid}_{c}" / "KAPAK.json").unlink()
+    rc, R = dogrula(D, onceki)
+    kk("dogrula FAIL: onceki kosu KAPAK.json yok -> HATA, BITTI yok", rc == 1 and "onceki kosu kaydi yok" in str(T.dur_of(R, lid)["neden"])
+       and not (D.out / "BITTI" / f"{lid}.json").exists(), T.dur_of(R, lid))
+    D, onceki, kid = dogrula_hazirla(False)
+    (D.durum / "BITTI").mkdir(parents=True, exist_ok=True); (D.durum / "BITTI" / f"{lid}.json").write_text("{}")
+    rc, R = dogrula(D, onceki)
+    kk("dogrula FAIL: BITTI kaydi zaten var -> HATA (uzerine yazilmaz)", rc == 1 and "zaten var" in str(T.dur_of(R, lid)["neden"])
+       and not (D.out / "BITTI" / f"{lid}.json").exists(), T.dur_of(R, lid))
+    D, onceki, kid = dogrula_hazirla(False)
+    for ek in (["--confirm", "GALERI_API"], ["--kuru"]):
+        g = dene(lambda ek=ek: dogrula(D, onceki, ek))
+        kk(f"dogrula FAIL: --dogrula-kapak ile {ek[0]} verilemez (yazim / kuru degil)", isinstance(g, tuple) and g[0] == "DUR", g)
     # DUSUK-1: W06 bant kapisinin iki alt sarti ayri ayri
     yb, eb_ = w06(c, "yeni"), w06(c, "eski")
     def kaydir(b, d):
@@ -452,6 +553,15 @@ MUTASYONLAR9 = [
     ("D1 kapak okunamadi DUR", [("        except (Geri, SystemExit) as e:   # inceleme D1", "        except ZeroDivisionError as e:   # inceleme D1")]),
     ("3. tur D1 SystemExit kapak", [("        except (Geri, SystemExit) as e:   # inceleme D1", "        except Geri as e:   # inceleme D1")]),
     ("3. tur D3 kapak drive_kayit", [("drive_kayit(uzak, ilan_dir, ad)   # 3. tur D3: kapak okunamadi kaydi", "pass   # 3. tur D3")]),
+    ("12 Ara tekrar okuma", [("tamam, tekrar, tm = kapak_tekrar(api, lid, k0, k1)", "tamam, tekrar, tm = False, [], \"x\"")]),
+    ("12 Ara tekrar kimlik", [("    if k1.get(\"id\") != k0.get(\"id\"):\n        return False, [], \"kapak kimligi degisti; tekrar okuma yok\"", "    if False:\n        return False, [], \"x\"")]),
+    ("12 Ara tekrar karsilastirma", [("        if kx != k0:\n", "        if False:\n")]),
+    ("12 Ara tekrar bekleme", [("        time.sleep(KAPAK_BEKLE)\n", "        pass\n")]),
+    ("12 Ara dogrula kapak okumasi", [("tamam, okumalar, tm = kapak_iki_okuma(api, lid, k0)", "tamam, okumalar, tm = True, [], \"\"")]),
+    ("12 Ara dogrula alt metin", [("s.append(\"canli alt metinler hedeften farkli\")", "pass")]),
+    ("12 Ara dogrula ARA adimi", [(" or not str(ara.get(\"adim\", \"\")).startswith(\"sil \"):", ":")]),
+    ("12 Ara dogrula BITTI var", [("            if a.durum_dir and ((Path(a.durum_dir) / \"BITTI\"", "            if False and ((Path(a.durum_dir) / \"BITTI\"")]),
+    ("12 Ara dogrula arg kapisi", [("    if a.dogrula_kapak and (a.kuru or a.confirm", "    if False and (a.kuru or a.confirm")]),
     ("3. tur D3 tahmin kapak terimi", [("son_bag + son + kapak", "son_bag + son")]),
     ("#138 DUSUK-1 yaz_ilan kapi DUR", [('dur=d == "HATA" and m.startswith("DUR:"))', 'dur=False)')]),
     ("#138 DUSUK-1 dongu kapi DUR", [('if yazim and m.startswith("DUR:"):   # #138', 'if False:   # #138')]),

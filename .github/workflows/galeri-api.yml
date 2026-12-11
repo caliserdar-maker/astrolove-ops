@@ -8,7 +8,7 @@ name: galeri-api
 # baglar, son dogrulama; tutmazsa geri alma. Baslik / fiyat / etiket / aciklama / varyasyon degerleri / kapak / video degismez;
 # updateListing YOK. Pilot: tek_ilan=<listing_id> (ilanlar listesinde olmali); birden fazla ilanli yazim pilot_kosu ister (ayni
 # plan_damga ile tek ilanlik PASS yazim kosusu; CLAUDE.md toplu yazim madde 2) ve pilot_onay (= pilot_kosu; Serdar canli sayfaya
-# bakip PILOT onayi verdikten sonra yazilir). Sure: kilit anindan en fazla 60 dk ilan baslatilir (ilan payi 25 dk; kilit <= ~85 dk).
+# bakip PILOT onayi verdikten sonra yazilir). Sure: kilit anindan en fazla 60 dk ilan baslatilir (ilan payi 28 dk; kilit <= ~88 dk).
 # Girdiler (Drive): yeni kartlar gdrive:<drive_yol> (data/galeri_yeni_altin/galeri_api_kaynak.csv; Etsy disi girdi, kilitten ONCE),
 # 29 Kas canli galeri yedegi ASTROLOVE/TEMP/POSTER_GALERI_V11_YEDEK/<yedek_damga>/<ilan>_<CIFT>/GALERI.json ve yazimda kuru plan
 # (Etsy kosularinin yazdigi Drive durumu: kilitten SONRA). Cikti (ilan kayitlari ONCE / ARA / SONRA her adimda):
@@ -37,6 +37,7 @@ on:
       pilot_kosu: {description: "birden fazla ilanli yazim: tek ilanlik PASS pilot yazim kosusunun run_id'si", required: false, default: ""}
       pilot_onay: {description: "Serdar PILOT onayi: canli sayfaya bakildiktan sonra pilot_kosu ile ayni deger", required: false, default: ""}
       duzen: {description: "galeri duzeni: 11 (yeni altin, varsayilan) | 9 (galeri duzeltme 11 Ara)", required: false, default: "11"}
+      dogrula_kosu: {description: "YALNIZ DOGRULAMA (Etsy'ye yazim yok; Merkez 12 Ara): kapak kapisinda HATA verip hedef durumda kalmis ilanin yazim kosusu (run_id); tek_ilan + kuru=false + confirm + plan_damga ister. Kapak bekle + 2 bagimsiz okuma once ile ayniysa BITTI kaydini kod yazar", required: false, default: ""}
 
 env:
   T: "gdrive:ASTROLOVE/TEMP"
@@ -62,6 +63,7 @@ jobs:
           PK: ${{ inputs.pilot_kosu }}
           PO: ${{ inputs.pilot_onay }}
           DZ: ${{ inputs.duzen }}
+          DK: ${{ inputs.dogrula_kosu }}
         run: |
           set -euo pipefail
           [[ "$DZ" =~ ^(9|11)$ ]] || { echo "::error::duzen 9 ya da 11"; exit 1; }
@@ -70,6 +72,9 @@ jobs:
           [[ "$TK" =~ ^([0-9]{6,12})?$ && "$YD" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::girdi (tek_ilan / yedek_damga)"; exit 1; }
           [[ "$KURU" =~ ^(true|false)$ && "$AI" =~ ^[0-9]{1,2}$ ]] || { echo "::error::girdi (kuru / azami_ilan)"; exit 1; }
           if [ -n "$TK" ]; then [[ ",$IL," == *",$TK,"* ]] || { echo "::error::tek_ilan ilanlar listesinde degil"; exit 1; }; fi
+          if [ -n "${DK:-}" ]; then   # yalniz dogrulama: tek ilan, duzen 9, yazim girdileri (confirm + plan_damga), onceki yazim kosusu
+            [[ "$DK" =~ ^[0-9]+(_d[0-9]+)?$ && -n "$TK" && "$DZ" = 9 && "$KURU" = false ]] || { echo "::error::dogrula_kosu: tek_ilan + duzen 9 + kuru=false gerekir"; exit 1; }
+          fi
           if [ "$KURU" = false ]; then
             [ "$ONAY" = GALERI_API ] || { echo "::error::yazim icin confirm GALERI_API"; exit 1; }
             [[ "$PD" =~ ^[0-9]+_[0-9a-f]{12}$ ]] || { echo "::error::yazim icin plan_damga (<kosu>_<sha12>)"; exit 1; }
@@ -135,6 +140,7 @@ jobs:
           YD: ${{ inputs.yedek_damga }}
           TK: ${{ inputs.tek_ilan }}
           PK: ${{ inputs.pilot_kosu }}
+          DK: ${{ inputs.dogrula_kosu }}
           DZ_EK: ${{ inputs.duzen == '9' && ' duzen9' || '' }}
         run: |
           set -euo pipefail
@@ -154,6 +160,11 @@ jobs:
             if [ -n "$PK" ]; then
               rclone copyto "$O/$PK/RAPOR.json" _work/PILOT_RAPOR.json || { echo "::error::pilot RAPOR.json yok (API/$PK)"; exit 1; }
             fi
+            if [ -n "${DK:-}" ]; then   # yalniz dogrulama: onceki yazim kosusunun ilan kayitlari (KAPAK.json, ARA.json)
+              mkdir -p _in/kapak
+              rclone copy "$O/$DK/ilanlar" _in/kapak -q || { echo "::error::dogrula_kosu ilan kayitlari yok (API/$DK/ilanlar)"; exit 1; }
+              echo "dogrula: $(find _in/kapak -name KAPAK.json | wc -l) KAPAK.json"
+            fi
           fi
           rclone copyto "$T/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
       - name: Galeri yeni altin (API)
@@ -169,6 +180,7 @@ jobs:
           AI: ${{ inputs.azami_ilan }}
           PO: ${{ inputs.pilot_onay }}
           DZ: ${{ inputs.duzen }}
+          DK: ${{ inputs.dogrula_kosu }}
         run: |
           set +e -o pipefail
           args=(--kaynak "$KAYNAK" --yedek-dir _in/yedek --dosya-dir _in/dosya --ilanlar "$IL" --out _out --durum-dir _in/durum --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60)
@@ -176,6 +188,7 @@ jobs:
           [ -n "$TK" ] && args+=(--tek "$TK")
           [ -f _work/PILOT_RAPOR.json ] && args+=(--pilot-rapor _work/PILOT_RAPOR.json --pilot-onay "$PO")
           if [ "$KURU" = true ]; then args+=(--kuru)
+          elif [ -n "${DK:-}" ]; then args+=(--plan _work/PLAN_GALERI_API.json --plan-damga "$PD" --dogrula-kapak _in/kapak)   # yalniz dogrulama: yazim yok, --confirm verilmez
           else args+=(--confirm GALERI_API --plan _work/PLAN_GALERI_API.json --plan-damga "$PD" --azami-ilan "${AI:-0}"); fi
           # Iptal (DUSUK-4): sinyal adim kabuguna gelir; bash on plandaki cocuga iletmez. Betik arka planda, kabuk SIGINT / SIGTERM'i
           # betige SIGTERM olarak iletir (arka plan isi SIGINT'i yok sayar) ve betigin bitmesini bekler (betik YARIM kaydini yazip cikar).

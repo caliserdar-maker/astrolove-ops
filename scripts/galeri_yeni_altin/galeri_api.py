@@ -116,7 +116,8 @@ ARDISIK_HATA_DUR = 3
 SIRA_GECIS = 2
 BEKLE_CARPAN = 3                           # silme / rank sonrasi oturma penceresi: OKUMA_TEKRAR x 3 (cl_galeri_degistir.py:212, 30 Eyl)
 CDN_TEKRAR, CDN_BEKLE = 6, 5               # yeni yuklenen gorsel CDN'de gecikmeli (Etsy belge: asenkron isleme)
-ILAN_DK = 25                               # sure butcesi: bir ilanin en kotu suresi (dk); kod okumasi: ileri yol uyku toplami ~942 sn
+KAPAK_BEKLE = 60                           # kapak uyusmazliginda her bagimsiz tekrar okumadan once bekleme (sn; Merkez 12 Ara >= 60)
+ILAN_DK = 28                               # sure butcesi: bir ilanin en kotu suresi (dk); kod okumasi: ileri yol uyku toplami ~942 sn
                                            # + geri alma ~6,5 dk = ~22 dk (inceleme 2. tur O-B), HTTP suresi icin pay
 ILAN_DK_KURU = 4                           # kuru: okuma 28 sn + 7 x CDN 25 sn = ~3,4 dk (inceleme 2. tur D6)
 DRIVE_AD = re.compile(r"^OFIS/GALERI_YENI_ALTIN/(?P<c>[A-Z]+_[A-Z]+)/\d+_\d+/yeni/(?P=c)_(?P<k>W\d\d_[A-Z]+)_YENI_TUM_ALTIN\.jpg$")
@@ -421,6 +422,39 @@ def kapak_imza(api, lid, x):
     return dict(id=iid, sha=sha256_b(tam), kucuk_sha=sha256_b(kb))
 
 
+def kapak_taze(api, lid):
+    """bagimsiz kapak okumasi: galeri yeniden okunur (rank 1), url'ler o okumadan"""
+    x = next((y for y in G.galeri(api, lid) if y.get("rank") == 1), None)
+    if x is None:
+        raise Geri("kapak (rank 1) galeride yok")
+    return kapak_imza(api, lid, x)
+
+
+def kapak_tekrar(api, lid, k0, k1):
+    """Merkez 12 Ara (3): yazim sonrasi kapak okumasi k1 != k0 (once) ise: kimlik farkliysa tekrar yok (HATA); ayni kimlikte her tekrardan
+    once >= KAPAK_BEKLE sn bekle + 2 bagimsiz okuma; ikisi de (kimlik, tam boy sha, kucuk sha) once ile BIREBIR ayni olmali.
+    -> (tamam, tekrar okumalar, mesaj)"""
+    if k1.get("id") != k0.get("id"):
+        return False, [], "kapak kimligi degisti; tekrar okuma yok"
+    return kapak_iki_okuma(api, lid, k0)
+
+
+def kapak_iki_okuma(api, lid, k0):
+    """her okumadan once KAPAK_BEKLE sn bekle, 2 bagimsiz taze okuma; ikisi de k0 ile birebir ayni olmali -> (tamam, okumalar, mesaj)"""
+    tekrar = []
+    for i in (1, 2):
+        time.sleep(KAPAK_BEKLE)
+        try:
+            kx = kapak_taze(api, lid)
+        except (Geri, SystemExit) as e:   # noqa: BLE001
+            tekrar.append(dict(hata=str(getattr(e, "code", None) or e)[:160]))
+            return False, tekrar, f"{i}. tekrar okuma yapilamadi ({tekrar[-1]['hata'][:100]})"
+        tekrar.append(kx)
+        if kx != k0:
+            return False, tekrar, f"{i}. tekrar okuma da once ile ayni degil"
+    return True, tekrar, ""
+
+
 # ---------------------------------------------------------------- canli okuma ve imzalar
 def oku(api, shop, lid):
     L = api.get(f"/listings/{lid}") or {}
@@ -526,7 +560,7 @@ def istek_tahmini(k=7):
     sira = O + SIRA_GECIS * (N * 3 + P)
     son_bag = 1 + 3 + O
     son = okuma
-    kapak = 2 * 2 * (C - 1)                                   # kapak_imza (once + sonra): tam boy + kucuk resim url yenileme okumalari
+    kapak = 4 * 2 * (C - 1) + 2                               # kapak_imza (once + sonra + 2 tekrar): tam boy + kucuk resim url yenileme okumalari; tekrar basina taze galeri okumasi
     basari = on + yukle + icerik + bag + sil + sira + son_bag + son + kapak
     geri = 1 + k * 3 + P + 1 + 3 + O + k * 3 + O + SIRA_GECIS * (N * 3 + P) + 1 + 3 + O + okuma
     ileri = O + O + SIRA_GECIS * (N * 3 + P) + 1 + 3 + O + okuma
@@ -898,8 +932,15 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
         iz["kapak"]["sonra"] = k1
         yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], ts_utc=simdi()))
         if k1 != k0:   # geri alma kapagi geri getirmez: BITTI yok, kosu DUR, elle bakilir
+            tamam, tekrar, tm = kapak_tekrar(api, lid, k0, k1)   # Merkez 12 Ara (3): CDN gecici tutarsizligi icin bekle + 2 bagimsiz okuma
+            iz["kapak"]["tekrar"] = tekrar
+            if tamam:
+                iz["kapak"].update(ilk_sonra=k1, sonra=tekrar[-1])
+                log(f"    kapak ilk okuma farkliydi; {len(tekrar)} bagimsiz tekrar okuma once ile birebir ayni")
+            yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], ts_utc=simdi()))
+        if k1 != k0 and not tamam:
             drive_kayit(uzak, ilan_dir, ad)
-            return dict(sonuc="HATA", sorun=[f"kapak degisti (once {k0}, sonra {k1}); BITTI yok, elle bakilmali"], yeni=yuklenen,
+            return dict(sonuc="HATA", sorun=[f"kapak degisti (once {k0}, sonra {k1}; {tm}); BITTI yok, elle bakilmali"], yeni=yuklenen,
                         yazildi=True, kapak_dur=True, kapak=iz["kapak"])
         yaz_json(ilan_dir / "SONRA.json", dict(galeri=[[x.get("rank"), x.get("listing_image_id"), x.get("url_fullxfull")]
                                                       for x in c["galeri"]], baglar=b_imza(c["baglar"]), video=c["video"],
@@ -992,6 +1033,85 @@ def pilot_kapisi(yol, damga, L, onay=""):
         raise SystemExit("DUR: --pilot-onay pilot kosusunun numarasi olmali (Serdar PILOT onayi, canli sayfa)")
 
 
+def dogrula_ilan(api, shop, lid, cift, d, gd, AH, dos, kartlar, kd, ilan_dir, a):
+    """YALNIZ DOGRULAMA (Merkez 12 Ara (3); Etsy'ye yazim YOK): onceki yazim kosusunda kapak kapisinda HATA verip ilan hedef durumda kalmis ilan.
+    Girdi kd = o kosunun ilanlar/<ilan>_<cift>/ klasoru (KAPAK.json once, ARA.json yuklenen). Kosullar (hepsi): canli galeri / alt metin / baglar /
+    video / state hedefle birebir (yazimin son dogrulamasi ile ayni) VE kapak (kimlik, tam boy sha, kucuk sha) bekle + 2 bagimsiz okumada
+    KAPAK.json 'once' ile birebir ayni. Hepsi gecerse BITTI kaydini KOD yazar. -> sorun listesi (bos = BITTI yazildi)"""
+    if gd is None:
+        return ["ilan kuru planda yok; dogrulama yok"]
+    if gd["dosyalar"] != dos or gd["kartlar"] != kartlar:
+        return ["dosya sha256 / kart seti kuru plandan farkli; dogrulama yok"]
+    if gd.get("halt") != (AH[lid] if AH is not None else None):
+        return ["alt metin hedefi kuru plandan farkli; dogrulama yok"]
+    kp, ap = Path(kd) / "KAPAK.json", Path(kd) / "ARA.json"
+    if not kp.is_file() or not ap.is_file():
+        return [f"onceki kosu kaydi yok ({kd}: KAPAK.json / ARA.json)"]
+    k0 = json.loads(kp.read_text(encoding="utf-8")).get("once") or {}
+    ara = json.loads(ap.read_text(encoding="utf-8"))
+    yuklenen = ara.get("yuklenen") or {}
+    if not (k0.get("id") and k0.get("sha") and k0.get("kucuk_sha")):
+        return ["KAPAK.json once eksik (kimlik / tam boy sha / kucuk sha)"]
+    if set(yuklenen) != set(kartlar) or not str(ara.get("adim", "")).startswith("sil "):
+        return [f"ARA.json yazimin bittigini gostermiyor (adim {ara.get('adim')}, yuklenen {sorted(yuklenen)})"]
+    hid, halt, hb = hedef_kur(gd, yuklenen)
+    c = oku(api, shop, lid)
+    s = []
+    if ids(c["galeri"]) != hid or not rank_tamam(c["galeri"]):
+        s.append(f"canli sira {g_imza(c['galeri'])} != hedef {hid}")
+    if [Y.alt_norm(x.get("alt_text")) for x in c["galeri"]] != halt:
+        s.append("canli alt metinler hedeften farkli")
+    if b_imza(c["baglar"]) != b_imza(hb):
+        s.append("canli baglar hedef degil")
+    if c["video"] != gd["video"]:
+        s.append(f"canli video {c['video']} != ONCE {gd['video']}")
+    if c["state"] != "active":
+        s.append(f"canli state {c['state']}")
+    if hid[0] != k0["id"]:
+        s.append(f"kapak kimligi {hid[0]} != KAPAK.json once {k0['id']}")
+    if s:
+        return s
+    tamam, okumalar, tm = kapak_iki_okuma(api, lid, k0)
+    yaz_json(ilan_dir / "KAPAK_DOGRULA.json", dict(once=k0, okumalar=okumalar, tamam=tamam, mesaj=tm, ts_utc=simdi()))
+    if not tamam:
+        return [f"kapak dogrulanamadi ({tm}); BITTI yok"]
+    bd = Path(a.out) / "BITTI"; bd.mkdir(exist_ok=True)
+    yaz_json(bd / f"{lid}.json", dict(bitti_kaydi(lid, cift, c, a.plan_damga, a.kosu, gd["dosyalar"]),
+                                      dogrulama=dict(mod="kapak_tekrar", once=k0, okumalar=okumalar)))
+    return []
+
+
+def dogrula_calistir(api, shop, a, K, L, plan, kaynak_sha, AH):
+    out = Path(a.out)
+    satir = []
+    for n, (lid, cift) in enumerate(L, 1):
+        kartlar = kartlar_sirali(K[cift])
+        s = dict(ilan=lid, cift=cift, durum="HATA", neden=[], kart=len(kartlar), istek=None, yeni="")
+        satir.append(s)
+        c0 = api.calls
+        ilan_dir = out / "ilanlar" / f"{lid}_{cift}"; ilan_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            if a.durum_dir and ((Path(a.durum_dir) / "BITTI" / f"{lid}.json").is_file() or (Path(a.durum_dir) / "YARIM" / f"{lid}.json").is_file()):
+                s["neden"] = ["BITTI ya da YARIM kaydi zaten var; dogrulama yok"]; continue
+            ds, dos, _ = dosya_kapisi(K[cift], a.dosya_dir)
+            if ds:
+                s["neden"] = ds; continue
+            api.kota_kapisi(f"ilan {lid}")
+            s["neden"] = dogrula_ilan(api, shop, lid, cift, K[cift], (plan.get("girdiler") or {}).get(lid), AH, dos, kartlar,
+                                      Path(a.dogrula_kapak) / f"{lid}_{cift}", ilan_dir, a)
+            if not s["neden"]:
+                s["durum"] = "PASS"
+        except (Y.Dur, SystemExit, Exception) as e:   # noqa: BLE001
+            m = str(getattr(e, "code", None) or e)[:300]
+            s.update(durum="KALAN" if m.startswith("DUR: kota") else "HATA", neden=[m])
+        finally:
+            s["istek"] = api.calls - c0
+            yaz_json(ilan_dir / "SONUC.json", s)
+            log(f"{lid} {cift} DOGRULA {s['durum']} | istek {s['istek']}" + (f" | {s['neden'][0][:160]}" if s["neden"] else "")
+                + f" | kota {api.remaining}")
+    return satir, {}, kaynak_sha
+
+
 def dosya_kapisi(d, dosya_dir):
     """-> (sorun, dosyalar {kart: {drive_yol, sha256}}, yerel dizi)"""
     from PIL import Image
@@ -1054,6 +1174,8 @@ def calistir(api, shop, a):
     plan = plan_yukle(a.plan, a.plan_damga) if yazim else None
     if yazim and plan.get("kaynak_sha256") != kaynak_sha:
         raise SystemExit("DUR: kaynak CSV kuru plandakinden farkli; yazim yok")
+    if a.dogrula_kapak:   # YALNIZ DOGRULAMA: Etsy'ye yazim yok; pilot kapisi yok (yazim degil)
+        return dogrula_calistir(api, shop, a, K, L, plan, kaynak_sha, AH)
     if yazim and len(L) > 1:   # tek ilanlik yazim pilotun kendisidir
         pilot_kapisi(a.pilot_rapor, a.plan_damga, L, a.pilot_onay)
     t0 = a.t0 or time.time()
@@ -1211,7 +1333,7 @@ def rapor(satir, girdiler, kaynak_sha, a, api, out):
     say = {}
     for s in satir:
         say[s["durum"]] = say.get(s["durum"], 0) + 1
-    R = dict(mod="kuru" if a.kuru else "yazim", kosu=a.kosu, duzen=DUZEN["ad"], sayilar=say, istek=api.calls, kalan_kota=api.remaining,
+    R = dict(mod="kuru" if a.kuru else ("dogrula" if a.dogrula_kapak else "yazim"), kosu=a.kosu, duzen=DUZEN["ad"], sayilar=say, istek=api.calls, kalan_kota=api.remaining,
              istek_tahmini_7=istek_tahmini(7), esikler=dict(ESIK_MSE=ESIK_MSE, KAT=KAT, FARK=FARK, OLCU=OLCU, ESKI_MSE_UST=ESKI_MSE_UST,
                                                             ESKI_KAT=ESKI_KAT, ESKI_FARK=ESKI_FARK,
                                                             BANT_YENI_UST=BANT_YENI_UST, BANT_ESKI_ALT=BANT_ESKI_ALT), ilanlar=satir)
@@ -1258,8 +1380,12 @@ def arg(argv=None):
     ap.add_argument("--kosu", default=os.environ.get("GITHUB_RUN_ID", "0"))
     ap.add_argument("--duzen", default="11", choices=["9", "11"], help="galeri duzeni: 11 (eski, varsayilan) | 9 (bugunku canli; galeri duzeltme)")
     ap.add_argument("--alt-hedef", default="", help="duzen 9: alt metin hedefi CSV (ilan, rank, alt_text; rank 1..9 tam)")
+    ap.add_argument("--dogrula-kapak", default="", help="YALNIZ DOGRULAMA (yazim yok): onceki yazim kosusunun ilanlar/ klasoru (KAPAK.json, ARA.json); "
+                    "kapak bekle + 2 bagimsiz okumada once ile birebir ayniysa BITTI kaydini kod yazar")
     a = ap.parse_args(argv)
-    if not a.kuru and (a.confirm != ONAY or not a.plan or not a.plan_damga):
+    if a.dogrula_kapak and (a.kuru or a.confirm or not a.plan or not a.plan_damga or a.duzen != "9" or not a.alt_hedef):
+        raise SystemExit("DUR: --dogrula-kapak yalniz --duzen 9 + --alt-hedef + --plan + --plan-damga ile; --kuru / --confirm yok (yazim degil)")
+    if not a.kuru and not a.dogrula_kapak and (a.confirm != ONAY or not a.plan or not a.plan_damga):
         raise SystemExit(f"DUR: yazim icin --confirm {ONAY} + --plan + --plan-damga (ya da --kuru)")
     if a.kuru and a.confirm:
         raise SystemExit("DUR: --kuru ile --confirm birlikte verilmez")
@@ -1285,7 +1411,7 @@ def main(argv=None):
     if st.needs_refresh():
         st.refresh()
     api = Etsy(st); shop = os.environ["ETSY_SHOP_ID"]
-    if a.kuru:   # kuru: yazma yontemleri kapali
+    if a.kuru or a.dogrula_kapak:   # kuru / yalniz dogrulama: yazma yontemleri kapali
         from yd_envanter_oku import salt_okur
         salt_okur(api)
     return sonlandir(api, shop, a)
