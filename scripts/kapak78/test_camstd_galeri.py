@@ -353,9 +353,9 @@ def t_kart(tmp):
             bek = [f"Name Under {a} (Left)", f"Name Under {b} (Right)"] if a == b else [f"Name Under {a}", f"Name Under {b}"]
             if not all(x in sat for x in bek) or (a != b and any("(Left)" in x or "(Right)" in x for x in sat)):
                 raise SystemExit(f"DUR(test): {u} isim etiketleri {bek} yok: {sat}")
-            if not any(x in oz[f"{u}_{cift}_06_OLCU.jpg"]["satirlar"] for x in ("Clear glass with beveled front edges, frosted white laser engraving in one tone",
-                                                                               "100% cast acrylic with UV printing on a deep navy background")):
-                raise SystemExit(f"DUR(test): {u} olcu karti malzeme satiri yok")
+            olcu = " ".join(" ".join(oz[f"{u}_{cift}_06_OLCU.jpg"]["satirlar"]).split())     # kart satirlari sarilabilir
+            if ("frosted white laser engraving" if u == "CAM" else "cast acrylic with UV printing") not in olcu:
+                raise SystemExit(f"DUR(test): {u} olcu karti malzeme satiri yok: {olcu[:120]}")
     kontrol("kart iyi", lambda: dogrula("CANCER_LIBRA", "Cancer", "Libra", tmp / "k"), False)
     kontrol("kart ayni burc", lambda: dogrula("CANCER_CANCER", "Cancer", "Cancer", tmp / "k"), False)
     eski = C.KISISEL_NOT; C.KISISEL_NOT = "Both names are required."
