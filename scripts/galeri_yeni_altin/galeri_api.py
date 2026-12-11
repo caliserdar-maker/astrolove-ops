@@ -888,8 +888,11 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
         except (Geri, SystemExit) as e:   # inceleme D1 (+ 3. tur D1: SystemExit, or. Etsy GET DUR): ilan hedef durumda (son dogrulama gecti); geri alma / ileri yok, BITTI yok, kosu DUR
             iz["kapak"]["sonra"] = None
             em = str(getattr(e, "code", None) or e)
-            yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], hata=em[:200], ts_utc=simdi()))
-            drive_kayit(uzak, ilan_dir, ad)   # 3. tur D3: kapak okunamadi kaydi
+            try:   # #138 inceleme DUSUK-2: kayit hatasi bu dali (ilan hedefte, geri alma yok) dis yakalamaya dusurmez
+                yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], hata=em[:200], ts_utc=simdi()))
+                drive_kayit(uzak, ilan_dir, ad)   # 3. tur D3: kapak okunamadi kaydi
+            except Exception as e3:   # noqa: BLE001
+                log(f"    UYARI: KAPAK kaydi yazilamadi ({lid}): {str(e3)[:120]}")
             return dict(sonuc="HATA", sorun=[f"kapak okunamadi, ilan hedef durumda ({em[:120]}); BITTI yok, elle bakilmali"],
                         yeni=yuklenen, yazildi=True, kapak_dur=True, kapak=iz["kapak"])
         iz["kapak"]["sonra"] = k1
@@ -909,7 +912,8 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
         m = str(getattr(e, "code", None) or e)[:300]
         if not yazildi and not yuklenen:
             d = "KALAN" if m.startswith("DUR: kota") else "HATA"
-            return dict(sonuc=d, sorun=[m + " (yazim yok, ilan degismedi)"], yeni={}, yazildi=False)
+            return dict(sonuc=d, sorun=[m + " (yazim yok, ilan degismedi)"], yeni={}, yazildi=False,
+                        dur=d == "HATA" and m.startswith("DUR:"))   # #138 inceleme DUSUK-1: kapi DUR'u kosuyu durdurur (3 ardisik HATA beklenmez)
         gt = istek_tahmini(len(kartlar))["geri"] + KOTA_SINIRI
         if api.remaining is not None and int(api.remaining) < gt:   # inceleme 2. tur O-A: yarim geri alma ilani daha kotu birakabilir
             onarim = 1 + 3 + G.OKUMA_TEKRAR + KOTA_SINIRI           # ek inceleme D-1: yalniz bag onarimi (okuma + POST + kararli okuma)
@@ -1184,6 +1188,8 @@ def calistir(api, shop, a):
                 s.update(durum="KALAN", neden=[m]); dur = f"ilan {lid} kota; kosu durdu"
             else:
                 s.update(durum="HATA", neden=[m])
+                if yazim and m.startswith("DUR:"):   # #138 inceleme DUSUK-1: kapi DUR'u (kota disi) kosuyu durdurur
+                    dur = f"ilan {lid} yazim oncesi DUR (yazim yok): {m[:80]}; kosu durdu"
         finally:
             if s["istek"] is None:
                 s["istek"] = api.calls - c0
