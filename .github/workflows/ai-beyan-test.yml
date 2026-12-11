@@ -316,5 +316,5 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/etsy/mutasyon_camstd_yaz.py "KT21,KT22" | tee _m.log
-          ! grep -qE "^(KACTI|DESEN|TABAN FAIL)" _m.log
+          if grep -qE "^(KACTI|DESEN|TABAN FAIL)" _m.log; then exit 1; fi
           [ "$(tail -1 _m.log)" = "2/2" ]

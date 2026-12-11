@@ -70,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/etsy/mutasyon_camstd_yaz.py "KS16" | tee _m.log
-          ! grep -qE "^(KACTI|DESEN|TABAN FAIL)" _m.log
+          if grep -qE "^(KACTI|DESEN|TABAN FAIL)" _m.log; then exit 1; fi
           [ "$(tail -1 _m.log)" = "1/1" ]
   kisa_isim_q4:
     # Merkez 10 Ara (inceleme #115 madde 3): Q4 kapisi C4 (havuz <= 0.5 VE sutun ortalamasi <= 0.36); az pikselli / kisa isimlerin temiz Q4 degeri uretim ortaminda
