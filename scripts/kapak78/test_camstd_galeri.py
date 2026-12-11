@@ -353,6 +353,10 @@ def t_kart(tmp):
             bek = [f"Name Under {a} (Left)", f"Name Under {b} (Right)"] if a == b else [f"Name Under {a}", f"Name Under {b}"]
             if not all(x in sat for x in bek) or (a != b and any("(Left)" in x or "(Right)" in x for x in sat)):
                 raise SystemExit(f"DUR(test): {u} isim etiketleri {bek} yok: {sat}")
+            im = np.asarray(Image.open(k / f"{u}_{cift}_06_OLCU.jpg").convert("RGB")).astype(int)
+            lac = float((np.abs(im - (10, 20, 90)).max(axis=2) <= 14).mean())     # standee tasarimi lacivert; camda lacivert yok
+            if (u == "STD" and lac < 0.03) or (u == "CAM" and lac > 0.005):
+                raise SystemExit(f"DUR(test): {u} olcu karti urun gorseli yanlis (lacivert orani {lac:.4f})")
             olcu = " ".join(" ".join(oz[f"{u}_{cift}_06_OLCU.jpg"]["satirlar"]).split())     # kart satirlari sarilabilir
             if ("frosted white laser engraving" if u == "CAM" else "cast acrylic with UV printing") not in olcu:
                 raise SystemExit(f"DUR(test): {u} olcu karti malzeme satiri yok: {olcu[:120]}")
