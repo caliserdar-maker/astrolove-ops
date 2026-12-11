@@ -11,7 +11,7 @@ Cikti: KLASOR/VIDEO_<AD>.mp4, KLASOR/VIDEO_<AD>.json (olcum + kapilar), kare_000
 Cikis 0 = tum kapilar PASS; 1 = kapi FAIL (mp4 yazilmaz) ya da girdi hatasi.
 
 Kapilar: sahne 4:3 (+-%0.5) ve son karede kaynak kirpimi >= 960 px (buyutme yok); tasarim boyutu urune uygun; sembol bulundu;
-dortgen sahne icinde; her karede kadraj sahne icinde (kenar tekrari yok); 1. karede hareket; her ardisik karede hareket (durmaz); kare basi olcek artisi <= %1.2 (cok hizli degil);
+dortgen sahne icinde; her karede kadraj sahne icinde (kenar tekrari yok); 1. karede hareket ve ilk adim >= ortalama adim (yavas baslangic yok); her ardisik karede hareket (durmaz); kare basi olcek artisi <= %1.2 (cok hizli degil);
 son karede sembol kutusu kadraj icinde, her kenara >= %4 pay; 180 kare; mp4 geri okuma 180 kare 960x720."""
 import argparse
 import json
@@ -24,6 +24,7 @@ import numpy as np
 
 W, H, FPS, SN, Z1 = 960, 720, 30, 6.0, 2.6         # onayli kod videosu (Merkez 11 Ara) ile ayni
 HIZ_MAX, PAY_MIN, ORAN_PAY = 0.012, 0.04, 0.005
+ILK_HIZ_MIN = 1.0
 # Tasarim: boyut; sembol bolgesi ust ALT_SINIR orani (alttaki kucuk burc isaretleri, isimler, mesaj disarida). Olcum 11 Ara, galeri78
 # tasarimlari 78 cift x 2 urun (olcum_tasarim.py, acilmis maske): sembol alti cam en cok 0.563, standee en cok 0.568; kucuk isaretler
 # en erken cam 0.624, standee 0.623. BOS_BANT: bu bantta acilmis murekkep varsa sembol sinira degiyor / isaret yukari kaymis -> DUR.
@@ -114,6 +115,8 @@ def kapilar(w0, h0, K, kutu_sahne, q):
     har = [abs(K[i + 1][0] / K[i][0] - 1) + np.hypot(K[i + 1][1] - K[i][1], K[i + 1][2] - K[i][2]) / w0 for i in range(len(K) - 1)]
     if har[0] <= 1e-5:
         h.append("1. karede hareket yok")
+    elif har[0] < ILK_HIZ_MIN * float(np.mean(har)):          # onayli egri: ilk adim / ortalama = 1.58 (olcum 11 Ara); yavas baslangic yok
+        h.append(f"yavas baslangic: ilk adim ortalamanin {har[0] / np.mean(har):.2f} kati (< {ILK_HIZ_MIN})")
     if min(har) <= 1e-5:
         h.append(f"hareket duruyor (min {min(har):.2e})")
     tas = max(max(w0 / z / 2 - cx, cx + w0 / z / 2 - w0, h0 / z / 2 - cy, cy + h0 / z / 2 - h0) for z, cx, cy in K)

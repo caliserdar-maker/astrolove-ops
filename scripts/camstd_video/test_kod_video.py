@@ -62,6 +62,7 @@ def tasarim_yaz(yol, urun="cam", sembol=(560, 520, 860, 1100), cember=True, isar
         cv2.rectangle(g, (int(w * 0.2), int(h * 0.72)), (int(w * 0.8), int(h * 0.74)), ink, -1)
     if urun == "standee":
         a = np.full((h, w), 255, np.uint8); a[:30] = 0                # seffaf kenar
+        g[100:400, 100:400] = 255; a[100:400, 100:400] = 0             # seffaf alanin altinda parlak RGB: alfa ile yok sayilmali
         cv2.imwrite(str(yol), cv2.merge([g, g, g, a]))
     else:
         cv2.imwrite(str(yol), g)
@@ -166,6 +167,8 @@ def main():
     k("D5 FAIL kamera bir karede duruyor", any("duruyor" in x for x in K.kapilar(3000, 2250, Kd, kutu, q)[0]))
     Kd = K.kareler(3000, 2250, (1500, 800)); Kd[0] = Kd[1]
     k("D6 FAIL 1. karede hareket yok", any("1. karede" in x for x in K.kapilar(3000, 2250, Kd, kutu, q)[0]))
+    t_ = np.linspace(0, 1, 180); Kd = [(float(np.exp(np.log(K.Z1) * e)), 1500 + 0 * e, 1125 - 325 * e) for e in t_ ** 2]
+    k("D6b FAIL yavas baslangic (ease-in, ilk adim kucuk)", any("yavas baslangic" in x for x in K.kapilar(3000, 2250, Kd, kutu, q)[0]))
     Kd = [(z ** 2, cx, cy) for z, cx, cy in K.kareler(3000, 2250, (1500, 800))]
     k("D7 FAIL cok hizli yakinlasma", any("cok hizli" in x for x in K.kapilar(3000, 2250, Kd, kutu, q)[0]))
     k("D8 FAIL kare sayisi 179", any("kare 179" in x for x in K.kapilar(3000, 2250, K.kareler(3000, 2250, (1500, 800), n=179), kutu, q)[0]))
