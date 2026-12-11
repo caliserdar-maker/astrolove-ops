@@ -65,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$DZ" =~ ^(9|11)$ ]] || { echo "::error::duzen 9 ya da 11"; exit 1; }
-          if [ "$DZ" = 9 ]; then [ "$YD" != 20261129_070727 ] || { echo "::error::duzen 9: yedek_damga 10 Ara okumasi (20261210_205601)"; exit 1; }; fi
+          if [ "$DZ" = 9 ]; then [ "$YD" = 20261210_205601 ] || { echo "::error::duzen 9: yedek_damga yalniz 10 Ara okumasi 20261210_205601"; exit 1; }; fi
           [[ "$IL" =~ ^[0-9]{6,12}(,[0-9]{6,12})*$ ]] || { echo "::error::ilanlar (virgullu listing_id)"; exit 1; }
           [[ "$TK" =~ ^([0-9]{6,12})?$ && "$YD" =~ ^[0-9]{8}_[0-9]{6}$ ]] || { echo "::error::girdi (tek_ilan / yedek_damga)"; exit 1; }
           [[ "$KURU" =~ ^(true|false)$ && "$AI" =~ ^[0-9]{1,2}$ ]] || { echo "::error::girdi (kuru / azami_ilan)"; exit 1; }

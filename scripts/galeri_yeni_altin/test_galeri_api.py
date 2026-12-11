@@ -143,7 +143,7 @@ class Sahte:
         self._id, self._seq = 9_000_000_000, 0
         self.yukleme = "ekleme"; self.sira = "tasi"; self.sikistir = True; self.bag_sil_sira = True; self.bag_dus = False
         self.bagli_sil_red = False   # depo kaniti: API bagli gorseli siler, bag duser (cl_galeri_degistir.py:171, GOREV 0024)
-        self.yukle_hata = set(); self.cdn_ayar = {}; self.bag_post_yok = False; self.sil_red = set(); self.sira_yok = False
+        self.yukle_hata = set(); self.cdn_ayar = {}; self.kucuk_ayar = {}; self.bag_post_yok = False; self.sil_red = set(); self.sira_yok = False
         self.video_degis = False; self.geri_bozuk = False; self.sira_yok_geri = False
         self.yukleme_bas = False      # yukleme rank'i yok sayilir, gorsel rank 1'e girer (beklenmeyen Etsy davranisi)
         self.bag_sira_boz = 0         # N. variation-images POST'u rank 4 ve 5'i yer degistirir (beklenmeyen)
@@ -236,7 +236,8 @@ class Sahte:
                 u = f"cdn://{x['id']}"
                 if self._url_bek.get(x["id"]):
                     self._url_bek[x["id"]] -= 1; u = None
-                r.append(dict(listing_image_id=x["id"], rank=x["rank"] + (1 if self._kayik else 0), alt_text=x["alt"], url_fullxfull=u))
+                r.append(dict(listing_image_id=x["id"], rank=x["rank"] + (1 if self._kayik else 0), alt_text=x["alt"], url_fullxfull=u,
+                              url_570xN=f"cdn://{x['id']}/570"))
             return {"results": r}
         if path.endswith("/variation-images"):
             return {"results": copy.deepcopy(L["var"])}
@@ -354,6 +355,9 @@ class Sahte:
         self._cdn_say[url] = self._cdn_say.get(url, 0) + 1
         if self._cdn_say[url] <= self.cdn_hata:
             raise OSError("sahte CDN 503")
+        if url.endswith("/570"):   # kucuk resim (url_570xN): tam boydan turetilir; kucuk_ayar ile ayri bozulabilir
+            b = self.cdn[url[:-4]]
+            return self.kucuk_ayar.get(url, lambda b: b"570:" + hashlib.sha256(b).digest())(b)
         return self.cdn[url]
 
     def durum(self, lid):
@@ -466,7 +470,9 @@ def tutarli(D, lid):
 
 def sahte_pilot(D, lid):
     p = D.d / "PILOT_RAPOR.json"
-    p.write_text(json.dumps(dict(mod="yazim", kosu="333", plan_damga=D.damga, ilanlar=[dict(ilan=lid, durum="PASS")])))
+    x = D.api.L[lid]["images"][0]; tam = D.api.cdn[f"cdn://{x['id']}"]   # kapak kaydi (ORTA-4): pilot ilaninin gercek kapagi
+    kp = dict(id=x["id"], sha=hashlib.sha256(tam).hexdigest(), kucuk_sha=hashlib.sha256(b"570:" + hashlib.sha256(tam).digest()).hexdigest())
+    p.write_text(json.dumps(dict(mod="yazim", kosu="333", plan_damga=D.damga, ilanlar=[dict(ilan=lid, durum="PASS", kapak=dict(once=kp, sonra=kp))])))
     return ["--pilot-rapor", str(p), "--pilot-onay", "333"]
 
 
@@ -876,9 +882,10 @@ def senaryolar(M, rapor=True):
     rc, R = D.yaz(ids2, ek=["--pilot-rapor", str(D.d / "PILOT.json"), "--pilot-onay", "222"])
     kk("pilot PASS sonra toplu: pilot ilani ZATEN, digeri PASS", [s["durum"] for s in R["ilanlar"]] == ["ZATEN", "PASS"],
        [s["durum"] for s in R["ilanlar"]])
-    for ad, pr in (("baska plan_damga", dict(mod="yazim", plan_damga="1_000000000000", ilanlar=[dict(ilan=ILAN[0][0], durum="PASS")])),
-                   ("pilot HATA", dict(mod="yazim", plan_damga=D.damga, ilanlar=[dict(ilan=ILAN[0][0], durum="HATA")])),
-                   ("pilot ilani listede degil", dict(mod="yazim", plan_damga=D.damga, ilanlar=[dict(ilan="9299999999", durum="PASS")]))):
+    PK = json.loads((D.d / "PILOT.json").read_text())["ilanlar"][0]["kapak"]   # gecerli kapak kaydi: DUR yalniz sinanan nedenden
+    for ad, pr in (("baska plan_damga", dict(mod="yazim", plan_damga="1_000000000000", ilanlar=[dict(ilan=ILAN[0][0], durum="PASS", kapak=PK)])),
+                   ("pilot HATA", dict(mod="yazim", plan_damga=D.damga, ilanlar=[dict(ilan=ILAN[0][0], durum="HATA", kapak=PK)])),
+                   ("pilot ilani listede degil", dict(mod="yazim", plan_damga=D.damga, ilanlar=[dict(ilan="9299999999", durum="PASS", kapak=PK)]))):
         (D.d / "P2.json").write_text(json.dumps(dict(pr, kosu="333"))); n0 = len(D.api.yazimlar)
         try:
             D.yaz(ids2, ek=["--pilot-rapor", str(D.d / "P2.json"), "--pilot-onay", "333"]); r = "gecti"
@@ -1241,7 +1248,7 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("eski icerik: pay 40", [("ESKI_MSE_UST, ESKI_KAT, ESKI_FARK = 60.0, 5.0, 40.0", "ESKI_MSE_UST, ESKI_KAT, ESKI_FARK = 60.0, 5.0, 0.0")]),
     ("eski icerik: kuru kapisi", [("                elif es_s:\n", "                elif False:\n")]),
     ("eski icerik: yazim oncesi kapisi", [("        if es_s:\n            drive_kayit", "        if False:\n            drive_kayit")]),
-    ("eski icerik: kosu DUR", [("            if R.get(\"dur\"):\n", "            if False:\n")]),
+    ("eski icerik: kosu DUR", [("            elif R.get(\"dur\"):\n", "            elif False:\n")]),
     ("eski icerik: plana olcum", [("                    girdiler[lid][\"eski_olcum\"] = es_a\n", "")]),
     ("ileri: baglar hedefe dogrulanmadan eski silinmez (ORTA-2)", [("    elif bag_hedef():", "    elif True:")]),
     ("sira_kur kapak korumasi (DUSUK-1)", [("    if not g or g[0].get(\"listing_image_id\") != hid[0]:", "    if False:")]),
@@ -1335,7 +1342,7 @@ MUTASYONLAR = [   # (kural, [(eski, yeni), ...]) eski metin kaynakta TAM BIR kez
     ("silme belirsizligi (ok404 + galeri okuma)", [("images/{oid}\", ok404=True)", "images/{oid}\")"),
                                                    ("if oid in ids(G.galeri(api, lid)):   # silme olmadi: ret", "if True:")]),
     ("CDN_TEKRAR", [("CDN_TEKRAR, CDN_BEKLE = 6, 5", "CDN_TEKRAR, CDN_BEKLE = 1, 5")]),
-    ("url yenileme", [("        return next((x.get(\"url_fullxfull\") for x in G.galeri(api, lid) if x.get(\"listing_image_id\") == iid), None)",
+    ("url yenileme", [("        return next((x.get(alan) for x in G.galeri(api, lid) if x.get(\"listing_image_id\") == iid), None)",
                        "        return ilk")]),
     ("sira rank 1..11 sarti", [("        if not rank_tamam(g) or ids(g) != hid:\n            s.append(f\"sira", "        if ids(g) != hid:\n            s.append(f\"sira")]),
     ("kapaga rank yazimi yalniz gerekirse", [("        if g and (g[0].get(\"rank\") != 1 or Y.alt_norm(g[0].get(\"alt_text\")) != halt[0]):", "        if True:")]),

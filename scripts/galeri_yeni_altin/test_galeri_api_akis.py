@@ -185,6 +185,7 @@ def main():
         ("azami ilan 3 hane", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="100", YD="20261129_070727", PK="", PO=""), 1),
         ("duzen 9 + 10 Ara yedegi", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ="9"), 0),
         ("duzen 9 + 29 Kas yedegi", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK="", PO="", DZ="9"), 1),
+        ("duzen 9 + baska yedek damgasi (DUSUK-6)", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261211_010203", PK="", PO="", DZ="9"), 1),
         ("duzen 7", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ="7"), 1),
         ("duzen bos", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ=""), 1),
     ):

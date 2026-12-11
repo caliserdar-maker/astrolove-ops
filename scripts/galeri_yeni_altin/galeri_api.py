@@ -401,7 +401,7 @@ def cdn_dizi(url_al):
     return kucuk(cdn_bayt(url_al))
 
 
-def url_galeriden(api, lid, iid, ilk=None):
+def url_galeriden(api, lid, iid, ilk=None, alan="url_fullxfull"):
     """ilk deneme verilen url, sonrakiler galeriden yeniden okunur"""
     durum = {"n": 0}
 
@@ -409,8 +409,16 @@ def url_galeriden(api, lid, iid, ilk=None):
         durum["n"] += 1
         if durum["n"] == 1 and ilk:
             return ilk
-        return next((x.get("url_fullxfull") for x in G.galeri(api, lid) if x.get("listing_image_id") == iid), None)
+        return next((x.get(alan) for x in G.galeri(api, lid) if x.get("listing_image_id") == iid), None)
     return al
+
+
+def kapak_imza(api, lid, x):
+    """kapak (rank 1): kimlik + tam boy gorunum ve kucuk resim (url_570xN) CDN sha256 (Merkez 11 Ara ORTA-4: yazim oncesi = sonrasi)"""
+    iid = x.get("listing_image_id")
+    tam = cdn_bayt(url_galeriden(api, lid, iid, x.get("url_fullxfull")))
+    kb = cdn_bayt(url_galeriden(api, lid, iid, x.get("url_570xN"), "url_570xN"))
+    return dict(id=iid, sha=sha256_b(tam), kucuk_sha=sha256_b(kb))
 
 
 # ---------------------------------------------------------------- canli okuma ve imzalar
@@ -769,6 +777,8 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
         yaz_json(ilan_dir / "ONCE.json", dict(gd, ts_utc=simdi()))
         once_ids = [i for _, i, _ in gd["once"]]
         alt0 = {r: a for r, _, a in gd["once"]}
+        k0 = kapak_imza(api, lid, c["galeri"][0])   # ORTA-4: kapak kimligi + gorunum / kucuk resim sha (yazimdan once)
+        iz["kapak"] = dict(once=k0)
         yd = ilan_dir / "YEDEK_CDN"; yd.mkdir(exist_ok=True)
         rid = {x.get("rank"): x for x in c["galeri"]}
         eski, eski_b = {}, {}
@@ -872,13 +882,20 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
             s.append(f"son okuma state {c['state']}")
         if s:
             raise Geri("; ".join(s)[:300])
+        k1 = kapak_imza(api, lid, c["galeri"][0])   # ORTA-4: kapak yazimdan sonra ayni (kimlik, gorunum, kucuk resim)
+        iz["kapak"]["sonra"] = k1
+        yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], ts_utc=simdi()))
+        if k1 != k0:   # geri alma kapagi geri getirmez: BITTI yok, kosu DUR, elle bakilir
+            drive_kayit(uzak, ilan_dir, ad)
+            return dict(sonuc="HATA", sorun=[f"kapak degisti (once {k0}, sonra {k1}); BITTI yok, elle bakilmali"], yeni=yuklenen,
+                        yazildi=True, kapak_dur=True, kapak=iz["kapak"])
         yaz_json(ilan_dir / "SONRA.json", dict(galeri=[[x.get("rank"), x.get("listing_image_id"), x.get("url_fullxfull")]
                                                       for x in c["galeri"]], baglar=b_imza(c["baglar"]), video=c["video"],
                                               yuklenen=yuklenen, state=c["state"], ts_utc=simdi()))
         bd = ilan_dir.parent.parent / "BITTI"; bd.mkdir(exist_ok=True)   # sonraki kosularda ZATEN kaniti (kimlik, MSE degil)
         yaz_json(bd / f"{lid}.json", bitti_kaydi(lid, gd["cift"], c, plan_damga, kosu, gd["dosyalar"]))
         drive_kayit(uzak, ilan_dir, ad)
-        return dict(sonuc="PASS", sorun=[], yeni=yuklenen, yazildi=True)
+        return dict(sonuc="PASS", sorun=[], yeni=yuklenen, yazildi=True, kapak=iz["kapak"])
     except (Geri, Y.Dur, SystemExit, Exception) as e:   # noqa: BLE001
         m = str(getattr(e, "code", None) or e)[:300]
         if not yazildi and not yuklenen:
@@ -954,6 +971,10 @@ def pilot_kapisi(yol, damga, L, onay=""):
         raise SystemExit("DUR: pilot raporu gecersiz (yazim, ayni plan_damga, tek ilan, PASS olmali)")
     if il[0].get("ilan") not in [x for x, _ in L]:
         raise SystemExit("DUR: pilot ilani bu kosunun listesinde degil")
+    kp = il[0].get("kapak") or {}
+    ko, ks = kp.get("once") or {}, kp.get("sonra") or {}
+    if not (ko.get("id") and ko.get("sha") and ko.get("kucuk_sha")) or ko != ks:   # ORTA-4
+        raise SystemExit("DUR: pilot raporunda kapak kontrolu yok ya da kapak degisti (rank 1 kimlik / gorunum sha / kucuk resim sha)")
     if not onay or str(onay) != str(R.get("kosu")):   # ek inceleme D-3: Serdar PILOT onayi pilot kosusunun numarasiyla
         raise SystemExit("DUR: --pilot-onay pilot kosusunun numarasi olmali (Serdar PILOT onayi, canli sayfa)")
 
@@ -1120,7 +1141,11 @@ def calistir(api, shop, a):
             baslayan += 1
             R = yaz_ilan(api, shop, lid, gd, a.dosya_dir, ilan_dir, a.kayit_uzak, a.plan_damga, a.kosu)
             s.update(durum=R["sonuc"], neden=R["sorun"], yeni=" ".join(f"{k}={v}" for k, v in R["yeni"].items()), yazildi=R["yazildi"])
-            if R.get("dur"):
+            if R.get("kapak"):
+                s["kapak"] = R["kapak"]
+            if R.get("kapak_dur"):
+                dur = f"ilan {lid} kapak degisti; kosu durdu (elle bakilmali)"
+            elif R.get("dur"):
                 dur = f"ilan {lid} yazim oncesi kapi (yazim yok): {R['sorun'][0][:80]}; kosu durdu"
             elif R["sonuc"] == "DUR":
                 dur = f"ilan {lid} geri alma tutmadi; kosu durdu (elle bakilmali)"

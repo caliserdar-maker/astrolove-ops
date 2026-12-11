@@ -231,10 +231,114 @@ def senaryolar(M, rapor=True):
     rc, R = D.kuru(lid)
     kk("FAIL 11'li canli galeri duzen 9'da: HATA (eski durum)", rc == 1 and T.dur_of(R, lid)["durum"] == "HATA"
        and "9 ve 1..9" in str(T.dur_of(R, lid)["neden"]), T.dur_of(R, lid))
+    # --- Merkez 11 Ara inceleme (#132) ek testleri
+    ilan_d = lambda D, l_=lid, c_=c: D.out / "ilanlar" / f"{l_}_{c_}"   # noqa: E731
+    # ORTA-1: eski kartin CDN yedek dosyasi (yazimdan once) yaziliyor ve canli eski bayt; yazilamazsa yazim yok
+    D = Duzen9(M, [ILAN9[0]]); oid4 = D.api.L[lid]["images"][3]["id"]; eb = D.api.cdn[f"cdn://{oid4}"]
+    D.kuru(lid); rc, R = D.yaz(lid); yf = ilan_d(D) / "YEDEK_CDN" / f"r04_{oid4}.jpg"
+    kk("ORTA-1 PASS: eski W06 CDN yedegi YEDEK_CDN/r04_<id>.jpg = canli eski bayt", rc == 0 and yf.is_file() and yf.read_bytes() == eb,
+       (T.dur_of(R, lid), yf.is_file()))
+    D = Duzen9(M, [ILAN9[0]]); D.kuru(lid)
+    asil_wb = M.Path.write_bytes
+    def wb_yok(self, b, _a=asil_wb):   # YEDEK_CDN dosyasi yazilamiyor (disk / izin)
+        if self.parent.name == "YEDEK_CDN":
+            raise OSError("sahte: yedek yazilamadi")
+        return _a(self, b)
+    M.Path.write_bytes = wb_yok
+    try:
+        rc, R = D.yaz(lid)
+    finally:
+        M.Path.write_bytes = asil_wb
+    kk("ORTA-1 FAIL: eski kart CDN yedegi yazilamiyor -> HATA, yazim yok", rc == 1 and T.dur_of(R, lid)["durum"] == "HATA"
+       and not D.api.yazimlar, (T.dur_of(R, lid), D.api.yazimlar[:2]))
+    # ORTA-2: plan_damga ayni, plan icerigi degismis -> sha uyusmaz, DUR, istek yok
+    D = Duzen9(M, [ILAN9[0]]); D.kuru(lid)
+    P = json.loads((D.d / "PLAN.json").read_text()); P["girdiler"][lid]["halt"][1] = "Degistirilmis alt metin"
+    (D.d / "PLAN.json").write_text(json.dumps(P)); n0 = D.api.calls
+    r = dene(lambda: D.yaz(lid))
+    kk("ORTA-2 FAIL: plan_damga ayni, plan icerigi degismis -> DUR (sha), istek yok", r[0] == "DUR" and "sha256" in r[1]
+       and D.api.calls == n0 and not D.api.yazimlar, r)
+    # ORTA-3 / ORTA-4: pilot raporu (tek ilan sarti, kapak kontrolu)
+    D = Duzen9(M); ids2 = f"{ILAN9[0][0]},{ILAN9[1][0]}"; D.kuru(ids2)
+    rc, R = D.yaz(ids2, ek=["--tek", lid]); PR = json.loads((D.out / "RAPOR.json").read_text())
+    kp = (PR["ilanlar"][0] if PR.get("ilanlar") else {}).get("kapak") or {}
+    kk("ORTA-4 PASS: pilot raporunda kapak once = sonra (kimlik, gorunum sha, kucuk resim sha)", rc == 0 and kp.get("once")
+       and kp["once"] == kp.get("sonra") and all(kp["once"].get(x) for x in ("id", "sha", "kucuk_sha"))
+       and kp["once"]["id"] == D.api.L[lid]["images"][0]["id"] and (ilan_d(D) / "KAPAK.json").is_file(), kp)
+    (D.d / "PILOT.json").write_text(json.dumps(PR))
+    def pilot_dene(pr, ad):
+        (D.d / "P9.json").write_text(json.dumps(pr)); n0 = len(D.api.yazimlar)
+        r = dene(lambda: D.yaz(ids2, ek=["--pilot-rapor", str(D.d / "P9.json"), "--pilot-onay", str(pr.get("kosu"))]))
+        kk(f"FAIL pilot raporu {ad} -> DUR, yazim yok", isinstance(r, tuple) and r[0] == "DUR" and "pilot" in r[1]
+           and len(D.api.yazimlar) == n0, r)
+    il0 = PR["ilanlar"][0]
+    pilot_dene(dict(PR, ilanlar=[il0, dict(il0, ilan=ILAN9[1][0])]), "iki ilan (ORTA-3 tek ilan sarti)")
+    pilot_dene(dict(PR, ilanlar=[{k_: v_ for k_, v_ in il0.items() if k_ != "kapak"}]), "kapak kaydi yok (ORTA-4)")
+    pilot_dene(dict(PR, ilanlar=[dict(il0, kapak=dict(il0["kapak"], sonra=dict(il0["kapak"]["sonra"], kucuk_sha="0" * 64)))]),
+               "kapak kucuk resmi degismis (ORTA-4)")
+    pilot_dene(dict(PR, ilanlar=[dict(il0, kapak=dict(il0["kapak"], sonra=dict(il0["kapak"]["sonra"], id=1)))]), "kapak kimligi degismis (ORTA-4)")
+    rc, R = D.yaz(ids2, ek=["--pilot-rapor", str(D.d / "PILOT.json"), "--pilot-onay", str(PR.get("kosu"))])
+    kk("pilot (kapak dogru) sonra toplu: ZATEN + PASS", [x["durum"] for x in R["ilanlar"]] == ["ZATEN", "PASS"], [x["durum"] for x in R["ilanlar"]])
+    def iki_pilotlu():   # 2 ilan: pilot ILAN9[1] (--tek, PASS), sonra toplu yazimda ILAN9[0] once, ILAN9[1] ZATEN / DUR sonrasi KALAN
+        D = Duzen9(M); D.kuru(ids2); D.yaz(ids2, ek=["--tek", ILAN9[1][0]])
+        (D.d / "PILOT.json").write_text((D.out / "RAPOR.json").read_text())
+        return D, (lambda: D.yaz(ids2, ek=["--pilot-rapor", str(D.d / "PILOT.json"), "--pilot-onay", "222"]))
+    # ORTA-4: yazim sirasinda kapak kucuk resmi degisti -> HATA, BITTI yok, kosu DUR (sonraki ilan KALAN)
+    D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]
+    say = [0]
+    def kucuk_boz(b, say=say):
+        say[0] += 1
+        return b"570:" + hashlib.sha256(b).digest() if say[0] == 1 else b"570:degisti"
+    D.api.kucuk_ayar[f"cdn://{kid}/570"] = kucuk_boz
+    rc, R = toplu(); d1 = T.dur_of(R, ILAN9[1][0])
+    kk("ORTA-4 FAIL: yazimda kapak kucuk resmi degisti -> HATA, BITTI yok, kosu DUR (sonraki ilan KALAN: kapak)", rc == 1
+       and T.dur_of(R, lid)["durum"] == "HATA" and "kapak degisti" in str(T.dur_of(R, lid)["neden"])
+       and d1["durum"] == "KALAN" and "kapak degisti; kosu durdu" in str(d1["neden"]) and not (D.out / "BITTI" / f"{lid}.json").exists(),
+       (T.dur_of(R, lid), d1))
+    # DUSUK-1: W06 bant kapisinin iki alt sarti ayri ayri
+    yb, eb_ = w06(c, "yeni"), w06(c, "eski")
+    def kaydir(b, d):
+        im = Image.open(io.BytesIO(b)).convert("RGB"); bant = im.crop((0, 2000, 3000, 2140))
+        bant = Image.eval(bant, lambda v: max(0, min(255, v + d))); im.paste(bant, (0, 2000))
+        o = io.BytesIO(); im.save(o, "PNG"); return o.getvalue()
+    s1, o1 = M.bant_kapisi(kaydir(yb, 12), yb, eb_)
+    kk("DUSUK-1 FAIL yalniz 'yeni <= 50' (bant +12 ton; eski sarti saglaniyor)", len(s1) == 1 and "yuklenen ~ yeni" in s1[0]
+       and o1["eski_mse"] >= M.BANT_ESKI_ALT and o1["oran"] >= 5, (s1, o1))
+    s2, o2 = M.bant_kapisi(yb, yb, kaydir(yb, 8))
+    kk("DUSUK-1 FAIL yalniz eski sarti (eski canli kart yeniye yakin, MSE < 500; yeni sarti saglaniyor)", len(s2) == 1
+       and "yuklenen ~ eski" in s2[0] and o2["yeni_mse"] <= M.BANT_YENI_UST, (s2, o2))
+    s3, o3 = M.bant_kapisi(yb, yb, eb_)
+    kk("DUSUK-1 PASS: yeni = yuklenen, eski uzak", not s3, (s3, o3))
+    # DUSUK-2: yazim aninda canli W06 zaten yeni (kuru sonrasi degisti) -> eski bant kapisi HATA, yazim yok, kosu DUR
+    D, toplu = iki_pilotlu()
+    D.api.cdn[f"cdn://{D.api.L[lid]['images'][3]['id']}"] = T.yeniden_kodla(w06(c, "yeni")); n0 = len(D.api.yazimlar)
+    rc, R = toplu(); d1 = T.dur_of(R, ILAN9[1][0])
+    kk("DUSUK-2 FAIL: yazim aninda eski W06 bandi yeni -> HATA, yazim yok, kosu DUR (sonraki ilan KALAN)", rc == 1
+       and T.dur_of(R, lid)["durum"] == "HATA" and "eski W06 bant" in str(T.dur_of(R, lid)["neden"]) and len(D.api.yazimlar) == n0
+       and d1["durum"] == "KALAN" and "kosu durdu" in str(d1["neden"]), (T.dur_of(R, lid), d1))
+    # DUSUK-3: geri alma sonrasi alt metin kontrolu (geri almanin son bag yazimi alt metinleri siliyor)
+    D = Duzen9(M, [ILAN9[0]]); D.kuru(lid)
+    D.api.cdn_ayar[yol] = lambda b: T.yeniden_kodla(w06(c, "eski")); D.api.rank_kayik = True; D.api.bag_alt_sil = 1
+    rc, R = D.yaz(lid)
+    kk("DUSUK-3 FAIL: geri alma sonrasi alt metinler ONCE degil -> DUR, sorun yazili", rc == 1 and T.dur_of(R, lid)["durum"] == "DUR"
+       and "geri alma sonrasi alt metinler ONCE degil" in str(T.dur_of(R, lid)["neden"]), T.dur_of(R, lid))
+    # DUSUK-4: ilan basi kota kapisi (duzen 9)
+    D = Duzen9(M, [ILAN9[0]], kalan=200); D.kuru(lid); D.api.remaining = 200
+    rc, R = D.yaz(lid)
+    kk("DUSUK-4 FAIL: kota kalan < en kotu tahmin + 10 -> KALAN, yazim yok", T.dur_of(R, lid)["durum"] == "KALAN" and not D.api.yazimlar,
+       T.dur_of(R, lid))
     return sonuc
 
 
 MUTASYONLAR9 = [
+    ("ORTA-4 kapak DUR kosu durur", [("dur = f\"ilan {lid} kapak degisti; kosu durdu (elle bakilmali)\"", "pass")]),
+    ("ORTA-1 eski kart CDN yedek dosyasi", [("            (yd / f\"r{x['rank']:02d}_{x['listing_image_id']}.jpg\").write_bytes(b)\n", "            pass\n")]),
+    ("ORTA-4 kapak once = sonra (yazim)", [("        if k1 != k0:   # geri alma", "        if False:   # geri alma")]),
+    ("ORTA-4 pilot raporu kapak", [("    if not (ko.get(\"id\") and ko.get(\"sha\") and ko.get(\"kucuk_sha\")) or ko != ks:   # ORTA-4", "    if False:")]),
+    ("ORTA-3 pilot tek ilan", [("or len(il) != 1 or", "or")]),
+    ("ORTA-2 plan sha", [("or plan_sha(p.get(\"girdiler\") or {})[:12] != damga.split(\"_\", 1)[1]", "or False")]),
+    ("DUSUK-3 geri alma alt metin", [("        if [Y.alt_norm(x.get(\"alt_text\")) for x in c[\"galeri\"]] != oalt:", "        if False:")]),
+    ("DUSUK-1 bant yeni sarti", [("my > BANT_YENI_UST", "False")]),
     ("kapak alt metni hedefe", [("        if g and (g[0].get(\"rank\") != 1 or Y.alt_norm(g[0].get(\"alt_text\")) != halt[0]):",
                                  "        if g and g[0].get(\"rank\") != 1:")]),
     ("hedef alt metin plandan", [("    if gd.get(\"halt\") is not None:   # duzen 9", "    if False:   # duzen 9")]),
