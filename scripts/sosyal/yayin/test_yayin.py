@@ -1641,14 +1641,44 @@ def senaryo_plan78_156():
         kontrol("FAIL plan78 156: eski duzen plani 156 kapisindan gecmez", any("ardisik 156 gun degil" in e for e in h))
         h, _ = plan78.kapilar(tam, 1, "eski")
         kontrol("FAIL plan78: 156 plani eski duzen kapisinda hafta sonu FAIL", any("hafta ici" in e for e in h))
-        # mutasyon: kapi156 bos donerse bozuk plan yakalanmamali -> test bunu ayirt eder
-        gercek = plan78.kapi156
-        plan78.kapi156 = lambda s: []
-        try:
-            h, _ = plan78.kapilar(bozuk, 1, "156")
-        finally:
-            plan78.kapi156 = gercek
-        kontrol("mutasyon plan78 156: kapi156 devre disiyken gun-ici tur karisimi kacar (test kapiya bagli)", not any("ayni gunde" in e for e in h))
+        # bilinen FAIL: kapi156'nin her dali icin tek bozukluk (inceleme ORTA 2)
+        def _kaydir(rows, kosul, gun):
+            out = [dict(x) for x in rows]
+            for x in out:
+                if kosul(x):
+                    d = date.fromisoformat(x["tarih_saat_TR"][:10]) + timedelta(days=gun)
+                    x["tarih_saat_TR"] = d.isoformat() + x["tarih_saat_TR"][10:]
+            return out
+        son = tam[-1]["_cift"]
+        bozuklar = {
+            "youtube karusel gununde": (_kaydir(tam, lambda x: x["_cift"] == "CANCER_LEO" and x["platform"] == "youtube", -1), "youtube 1 (yalniz video"),
+            "bir gun threads 0": ([x for x in tam if not (x["_cift"] == "CANCER_LEO" and x["platform"] == "threads" and x["_ic"] == "v")], "threads 0 gonderi"),
+            "arada bos gun": (_kaydir(tam, lambda x: x["_cift"] == son, 1), "ardisik 156 gun degil"),
+            "video karuselden once": (_kaydir(_kaydir(tam, lambda x: x["_cift"] == "CANCER_LEO" and x["_ic"] == "k", 1),
+                                              lambda x: x["_cift"] == "CANCER_LEO" and x["_ic"] == "v", -1), "CANCER_LEO karusel/video gunleri ardisik degil"),
+        }
+        for ad, (rows, desen) in bozuklar.items():
+            h, _ = plan78.kapilar(rows, 1, "156")
+            kontrol(f"FAIL plan78 156: {ad} -> kapi FAIL", any(desen in e for e in h))
+        # gercek kod mutasyonu: plan78 kaynagi bozulup ayri modul olarak yuklenir; ilgili bozuk plan artik yakalanmamali
+        import importlib.util
+        kaynak = Path(plan78.__file__).read_text(encoding="utf-8")
+        mutasyonlar = [
+            ("gun-platform 'tam 1' -> '> 1'", "if pg[(g, p)] != 1:", "if pg[(g, p)] > 1:", "bir gun threads 0"),
+            ("ardisik cift kontrolu silindi", "(min(v) - min(k)).days != 1:", "False:", "video karuselden once"),
+            ("youtube yalniz video gunu silindi", "if pg[(g, \"youtube\")] != (1 if turler == {\"v\"} else 0):", "if False:", "youtube karusel gununde"),
+        ]
+        for ad, eski_s, yeni_s, hedef in mutasyonlar:
+            if kaynak.count(eski_s) != 1:
+                kontrol(f"mutasyon plan78 156: {ad} (kaynakta bulunamadi)", False)
+                continue
+            spec = importlib.util.spec_from_loader("plan78_mut", loader=None)
+            mm = importlib.util.module_from_spec(spec)
+            mm.__file__ = plan78.__file__
+            exec(compile(kaynak.replace(eski_s, yeni_s), plan78.__file__, "exec"), mm.__dict__)
+            rows, desen = bozuklar[hedef]
+            h, _ = mm.kapilar(rows, 1, "156")
+            kontrol(f"mutasyon plan78 156: {ad} -> '{hedef}' artik yakalanmaz (test FAIL verirdi)", not any(desen in e for e in h))
         # mutasyon: gunler() hafta sonunu atlarsa (eski davranis) 156 plani 156 gune ulasmaz
         gercek_g = plan78.gunler
         plan78.gunler = lambda bas, hafta_sonu=False: gercek_g(bas, False)

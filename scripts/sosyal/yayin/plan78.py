@@ -253,7 +253,7 @@ def kapi156(satirlar):
     """156 gunluk duzen: 156 ardisik gun (bosluk yok), IG/FB/Threads her gun tam 1 gonderi, bir gunde tek icerik turu
     (karusel ya da video), YouTube yalniz video gunlerinde tam 1, her ciftin karusel gunu + 1 = video gunu."""
     h = []
-    gun = lambda s: date.fromisoformat(s["tarih_saat_TR"][:10])   # 10-12 ET = 17-19 TR: TR gunu ET gunu ile ayni
+    gun = lambda s: date.fromisoformat(s["tarih_saat_TR"][:10])   # 10-12 ET = 17-19 TR (EDT) / 18-20 TR (EST): TR gunu ET gunu ile ayni
     gs = sorted({gun(s) for s in satirlar})
     if len(gs) != 156 or (gs and (gs[-1] - gs[0]).days != 155):
         h.append(f"156 duzen: {len(gs)} farkli gun, ardisik 156 gun degil")
