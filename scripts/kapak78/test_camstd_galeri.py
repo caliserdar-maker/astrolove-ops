@@ -120,8 +120,7 @@ def t_cam(tmp):
         except SystemExit as e:
             if "kazima cekirdegi" in str(e):
                 raise
-            raise RuntimeError(f"yanlis DUR nedeni: {e}") from None
-        raise RuntimeError("kazimasiz camda DUR yok")
+            print("  yanlis DUR nedeni:", str(e)[:80])              # DUR yok sayilir -> kontrol FAIL (HATA degil: mutasyon sayar)
     kontrol("cam kazimasiz kontrast DUR", kazimasiz, True)
     kontrol("kontrast kapisi nan DUR", lambda: C.kontrast_kapisi(dict(kazima=float("nan"), kenar=float("nan"))), True)
     kontrol("kontrast kapisi eksik alan DUR", lambda: C.kontrast_kapisi(dict(kazima=9.0)), True)
