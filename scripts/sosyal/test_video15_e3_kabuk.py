@@ -11,6 +11,7 @@ Durumlar (bilinen PASS + bilinen FAIL):
   K4 muzik sha256 farkli -> ses adimi cikis 1, Drive'a yazim yok
   K5 cikti klasoru dolu -> ses adimi cikis 1
   K6 kapak kapisi FAIL (ilk kare kapak degil) -> cikis 1
+  K8 kodlanmis mp4'te ilk/son kare kapaktan farkli -> mp4 kapak kapisi FAIL (K1'de PASS)
   K7 parca hesabi (e3_hazirla girdi blogu): HEPSI 13 x <= 6, tekrar tekillesir, bilinmeyen/gecersiz FAIL
 Kullanim: python3 -I scripts/sosyal/test_video15_e3_kabuk.py (gercek ffmpeg PATH'te ya da FF/FFPROBE ortam degiskeni)"""
 import hashlib, json, os, shutil, socket, stat, subprocess, sys, tempfile
@@ -103,7 +104,7 @@ def parca_kos(ciftler):
         shutil.rmtree(t, ignore_errors=True)
 
 
-def kur(t, muzik_sha=None, dolu=False):
+def kur(t, muzik_sha=None, dolu=False, kapak_renk=60):
     ws = os.path.join(t, 'ws'); bin_ = os.path.join(t, 'bin'); dr = os.path.join(t, 'drive'); site = os.path.join(t, 'site')
     for d in (ws + '/scripts/sosyal', ws + '/data/pod', bin_, dr, site):
         os.makedirs(d, exist_ok=True)
@@ -117,18 +118,19 @@ def kur(t, muzik_sha=None, dolu=False):
     m = os.path.join(dr, 'OFIS/MUZIK_T'); os.makedirs(m); mz = os.path.join(m, 'e3.wav'); tv.sentetik(mz, bas_sessiz=0.6)  # kesit 0.5-16.7: muzik 0.6'da baslar, 16.1'de biter
     os.makedirs(os.path.join(dr, 'ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020')); os.makedirs(os.path.join(dr, 'ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK'))
     open(os.path.join(dr, 'ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020/leo-and-libra-astroloveart-reel.mp4'), 'wb').write(b'sahte kaynak')
-    open(os.path.join(dr, 'ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK/leo-and-libra-astroloveart-kapak.jpg'), 'wb').write(b'sahte kapak')
+    import cv2, numpy as np  # kapak: sahte karelerle ayni duz renk (60); kapak_renk farkliysa mp4 kapak kapisi FAIL olmali
+    cv2.imwrite(os.path.join(dr, 'ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK/leo-and-libra-astroloveart-kapak.jpg'), np.full((1920, 1080, 3), kapak_renk, np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 95])
     if dolu:
         os.makedirs(os.path.join(dr, 'OFIS/CIKTI_T/YAYIN')); open(os.path.join(dr, 'OFIS/CIKTI_T/YAYIN/eski.mp4'), 'w').write('x')
     sha = muzik_sha or hashlib.sha256(open(mz, 'rb').read()).hexdigest()
     return ws, bin_, dr, site, sha
 
 
-def kos(ad, muzik_sha=None, dolu=False, kare='486', esles='PASS', kapak_fark='0', kare_olcum='486'):
+def kos(ad, muzik_sha=None, dolu=False, kare='486', esles='PASS', kapak_fark='0', kare_olcum='486', kapak_renk=60):
     jenv, ses_blok, uret_blok = bloklar()
     t = tempfile.mkdtemp()
     try:
-        ws, bin_, dr, site, sha = kur(t, muzik_sha, dolu)
+        ws, bin_, dr, site, sha = kur(t, muzik_sha, dolu, kapak_renk)
         e = dict(os.environ)
         e.update({k: str(v) for k, v in jenv.items() if not str(v).startswith('${{')})
         e.update({'KLASOR': 'CIKTI_T', 'MUZIK': 'OFIS/MUZIK_T/e3.wav', 'MUZIK_SHA': sha, 'CIFTLER': 'LEO_LIBRA', 'GITHUB_WORKSPACE': ws,
@@ -155,7 +157,7 @@ def main():
     kontrol('K1 gecerli: cikis 0/0', (a, b) == (0, 0), f'{a} {b} {o.get("hata")}')
     kontrol('K1 YAYIN/SESSIZ/ONIZLEME/OLCUM/SES yazildi', {'YAYIN/leo-and-libra-e3.mp4', 'SESSIZ/leo-and-libra-e3-sessiz.mp4', 'ONIZLEME/leo-and-libra-e3-onizleme.mp4',
                                                        'OLCUM/leo-and-libra.json', 'SES/e3-ses-16.2sn.m4a'} <= set(f), str(f))
-    kontrol('K1 OLCUM sonuc PASS, tepe <= -1.1, LUFS -16 +-0.5', o.get('sonuc') == 'PASS' and o['tepe_dBTP'] <= -1.1 and abs(o['lufs'] + 16) <= 0.5,
+    kontrol('K1 OLCUM sonuc PASS, tepe <= -1.1, LUFS -16 +-0.5, mp4 kapak PASS', o.get('sonuc') == 'PASS' and o.get('kapak_mp4_yayin', {}).get('kapi') == 'PASS' and o['tepe_dBTP'] <= -1.1 and abs(o['lufs'] + 16) <= 0.5,
             str({k: o.get(k) for k in ('sonuc', 'tepe_dBTP', 'lufs', 'qc', 'ses_egrisi_kapisi')}))
     a, b, f, o, _ = kos('K2', esles='FAIL')
     kontrol('K2 eslesen gecis FAIL -> cikis 1, YAYIN yok, FAIL/ var', b == 1 and not any(x.startswith('YAYIN/') for x in f) and any(x.startswith('FAIL/leo-and-libra/') for x in f)
@@ -170,6 +172,8 @@ def main():
     kontrol('K5 cikti klasoru dolu -> ses adimi FAIL', a == 1 and b is None and f == ['YAYIN/eski.mp4'], m[-120:])
     a, b, f, o, _ = kos('K6', kapak_fark='40')
     kontrol('K6 kapak kapisi FAIL', b == 1 and o.get('kapak_kapisi') == 'FAIL' and not any(x.startswith('YAYIN/') for x in f), o.get('hata', '')[:120])
+    a, b, f, o, _ = kos('K8', kapak_renk=120)
+    kontrol('K8 mp4 ilk/son kare kapak degil -> mp4 kapak kapisi FAIL', b == 1 and 'mp4 kapak kapisi' in o.get('hata', '') and not any(x.startswith('YAYIN/') for x in f), o.get('hata', '')[:120])
     rc, pr = parca_kos('HEPSI')
     kontrol('K7 HEPSI -> 13 parca, 78 cift, her parca <= 6', rc == 0 and pr and len(pr) == 13 and sum(len(x.split(',')) for x in pr) == 78
             and max(len(x.split(',')) for x in pr) <= 6, str(pr and len(pr)))
