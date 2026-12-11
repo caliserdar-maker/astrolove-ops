@@ -125,9 +125,74 @@ def egri_testi(t):
     kontrol('E1 varsayilan 15.0 hedefle FAIL (sure)', k() == 1)
 
 
+# --- 12 Ara (Merkez KARARLAR 65): maskeli esles olcumu ve kart zemini kapisi, sentetik kareler ---
+LAC, ALTIN = (90, 20, 10), (40, 150, 220)   # BGR
+
+
+def sentetik_sembol(olcek=1.0, kay=(0.0, 0.0), merkez=(542.5, 751.0), yan=False):
+    """Lacivert zemin + altin sembol (elips + iki yay + capraz cizgi), merkez etrafinda olcek/kayma; yan=True: KIRP icinde yan yazi."""
+    import cv2
+    S = 4; im = np.zeros((1920 * 1, 1080 * 1, 3), np.uint8); im[:] = LAC
+    k = np.zeros((480 * S, 580 * S, 3), np.uint8); k[:] = LAC   # 204 cevresi (250..830 x 520..1000) yuksek cozunurlukte cizim
+    c = (int((542.5 - 250) * S), int((751.0 - 520) * S))
+    cv2.ellipse(k, c, (110 * S, 70 * S), 0, 0, 360, ALTIN, 9 * S, cv2.LINE_AA)
+    cv2.ellipse(k, (c[0] - 40 * S, c[1] + 60 * S), (90 * S, 120 * S), 20, 200, 340, ALTIN, 7 * S, cv2.LINE_AA)
+    cv2.line(k, (c[0] - 60 * S, c[1] - 140 * S), (c[0] + 80 * S, c[1] + 150 * S), ALTIN, 6 * S, cv2.LINE_AA)
+    k = cv2.resize(k, (580, 480), interpolation=cv2.INTER_AREA); im[520:1000, 250:830] = k
+    M = cv2.getRotationMatrix2D((542.5, 751.0), 0, olcek); M[:, 2] += np.array(merkez) - np.array([542.5, 751.0]) + np.array(kay)
+    im = cv2.warpAffine(im, M, (1080, 1920), flags=cv2.INTER_LINEAR, borderValue=LAC)
+    if yan:
+        cv2.rectangle(im, (262, 640), (345, 900), ALTIN, -1); cv2.rectangle(im, (745, 560), (828, 760), ALTIN, -1)
+    return im
+
+
+def esles_olcum_testleri():
+    import cv2
+    import video15_esles_kayit as ek
+    s204 = sentetik_sembol()
+    hm = ek.hmaske_yap(s204)
+    kontrol('M1 GENISLET sabit 41', ek.GENISLET == 41, str(ek.GENISLET))
+    g = (((s204[..., 2].astype(int) - s204[..., 0]) > 40)).astype(np.uint8)
+    dist = cv2.distanceTransform(1 - g, cv2.DIST_L2, 5)
+    kontrol('M1 maske sembolden 18 px icinde tam, 23 px disinda yok', hm[(dist > 0) & (dist <= 18)].min() == 1 and hm[dist >= 23].max() == 0)
+    ref = ek.sembol_olc(s204, s204, hm)
+    for ad, kw, gec in [('olcek %1.2', dict(olcek=1.012), False), ('olcek %1.5', dict(olcek=1.015), False), ('kayma 2.5 px', dict(kay=(2.5, 0.0)), False),
+                        ('kayma 2.5 px dikey', dict(kay=(0.0, 2.5)), False), ('olcek %0.5', dict(olcek=1.005), True), ('kayma 1 px', dict(kay=(1.0, 0.0)), True)]:
+        r = ek.sembol_olc(s204, sentetik_sembol(**kw), hm)
+        mf, of = ek.fark(r, ref)
+        kontrol(f"M2 maskeli {ad} -> {'PASS' if gec else 'FAIL'}", ek.kapi_gecer(mf, of) == gec, f'{mf:.2f} px, %{of:.2f}')
+    fr = sentetik_sembol(olcek=1.012)
+    a = ek.sembol_olc(s204, fr, hm); b = ek.sembol_olc(s204, fr, None)
+    kontrol('M3 yan oge yok: maskeli - maskesiz olcek farki < 0.1 puan', abs(100 * (a['olcek'] - b['olcek'])) < 0.1, f"{100 * (a['olcek'] - b['olcek']):.3f}")
+    fr = sentetik_sembol(olcek=1.0, yan=True)
+    a = ek.sembol_olc(s204, fr, hm); b = ek.sembol_olc(s204, fr, None)
+    kontrol('M4 yan oge var: maskeli olcum dogru (%0.1 icinde), maskesiz kayar ya da yakinsamaz', a is not None and abs(a['olcek'] - 1) < 0.001 and (b is None or abs(b['olcek'] - 1) >= 0.003),
+            f"maskeli {a and a['olcek']}, maskesiz {b and b['olcek']}")
+
+
+def zemin_kapisi_testleri():
+    import cv2
+    v = plan_yukle()
+    s204 = sentetik_sembol().astype(np.float32)
+    B0 = sentetik_sembol(olcek=0.6743, merkez=(542.0, 756.7))
+    g = ((B0[..., 2].astype(int) - B0[..., 0]) > 40); ys, xs = np.where(g); xm, yc = int(xs.max()), int(ys.mean())
+    def harfli(ara):  # sembolun sag kenarindan ara px uzakta 7x13 px altin harf
+        B = B0.copy(); cv2.rectangle(B, (xm + ara, yc - 6), (xm + ara + 6, yc + 6), ALTIN, -1); return B.astype(np.float32)
+    try:
+        v.sembol_katmanlari(harfli(60), s204); uzak = v.SEMBOL_OLCUM.get('zemin_disi_altin_px')
+    except SystemExit as e:
+        uzak = str(e)
+    kontrol('Z1 sembolden uzak harf korunur (zemin disi 0)', uzak == 0, str(uzak))
+    try:
+        v.sembol_katmanlari(harfli(10), s204); yakin = 'DUR yok'
+    except SystemExit as e:
+        yakin = str(e)
+    kontrol('Z2 sembole 10 px yakin harf -> DUR (sembol disi altin silinir)', 'sembol disi altini siliyor' in str(yakin), str(yakin)[:90])
+
+
 def main():
     with tempfile.TemporaryDirectory() as t:
-        ses_testleri(t); plan_testleri(); egri_testi(t)
+        ses_testleri(t); plan_testleri(); egri_testi(t); esles_olcum_testleri(); zemin_kapisi_testleri()
     bas = sum(1 for _, o in SONUC if not o)
     print(f'{len(SONUC) - bas}/{len(SONUC)} PASS')
     sys.exit(1 if bas else 0)

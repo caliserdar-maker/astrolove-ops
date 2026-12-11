@@ -48,6 +48,7 @@ KES, KAYDIR, BGK, S335, SONK, ESLES = _g.kes, _g.kaydir, _g.bgir_kaydir, _g.s335
 N, GEC = _g.toplam + KES, 36
 B_GIR, B_CIK, P_CIK, MIY_BAS, SON_GEC_BAS, SON_KAPAK = 18 - BGK, 174, 270 - KAYDIR, 306 - KAYDIR, 399 + SONK, 435 + SONK
 POSTER_T0, POSTER_T1 = (204.0 if ESLES else 228.0), 310.0
+ZEMIN_DISI_ESIK, SEMBOL_OLCUM = 0, {}   # olcum: LEO_LIBRA, VIRGO_VIRGO, AQUARIUS_PISCES (12 Ara, tani)
 ITME, DEVIR = 30, 8                            # esles: sembol buyume suresi ve ondan onceki durgun devir (kare)           # poster katmani kaynak zamani, cikti B_CIK..MIY_BAS-1 boyunca dogrusal
 UST_SATIR, ALT_SATIR = (240, 420), (1100, 1320)  # yazi olcum bolgeleri
 DIKIS = (1080, 1100)                           # B dikis bandi
@@ -151,12 +152,18 @@ def sembol_katmanlari(B, s204):
     W, cc = ek.kayit(u8(s204), u8(B), ilk)   # x_B = A x_204 + b
     if cc < 0.98:
         sys.exit(f'DUR: kart-tablo sembol kaydi zayif cc={cc:.4f}')
-    def maske(fr, kutu):
-        y0, y1, x0, x1 = kutu
-        f = fr.astype(np.float32); g = (f[..., 2] - f[..., 0]) > 40
-        m = np.zeros(fr.shape[:2], np.uint8); m[y0:y1, x0:x1] = g[y0:y1, x0:x1]
-        return cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))  # golge dahil
-    mB = maske(B, (560, 940, 330, 740)); m204 = maske(s204, (520, 1000, 250, 830))
+    # 12 Ara duzeltmesi (78 kosusu 48675102647, AQUARIUS_PISCES): kart maskesi B'de renk + sabit kutuyla aliniyordu; uzun burc adinda
+    # (AQUARIUS) harf kutuya girip siliniyordu. Simdi kart maskesi kaynak 204 sembolunun W ile karta tasinmis halidir (yalniz sembol).
+    altin = lambda fr: ((fr.astype(np.float32)[..., 2] - fr.astype(np.float32)[..., 0]) > 40).astype(np.uint8)
+    gen = lambda m, r: cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r)))
+    g204 = np.zeros((1920, 1080), np.uint8); g204[520:1000, 250:830] = altin(s204)[520:1000, 250:830]
+    gBs = (cv2.warpAffine(g204.astype(np.float32), W, (1080, 1920), flags=cv2.INTER_LINEAR) > 0.5).astype(np.uint8)
+    mB = gen(gBs, 25); m204 = gen(g204, 25)  # golge dahil
+    # kapi: kart zemininde sembol DISI altin (yazi, burc isareti) silinmez. Sembolden 7 px'ten uzak olup mB icinde kalan B altin pikseli
+    disi = int((altin(B) & mB & (1 - gen(gBs, 15))).sum())
+    if disi > ZEMIN_DISI_ESIK:
+        sys.exit(f'DUR: kart maskesi sembol disi altini siliyor ({disi} piksel > {ZEMIN_DISI_ESIK})')
+    SEMBOL_OLCUM['zemin_disi_altin_px'] = disi
     zB = cv2.inpaint(u8(B), mB * 255, 7, cv2.INPAINT_TELEA).astype(np.float32)
     z204 = cv2.inpaint(u8(s204), m204 * 255, 7, cv2.INPAINT_TELEA).astype(np.float32)
     D = (s204 - z204) * cv2.GaussianBlur(m204.astype(np.float32), (0, 0), 3)[..., None]
