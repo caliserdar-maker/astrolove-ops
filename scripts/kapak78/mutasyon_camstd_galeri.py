@@ -13,7 +13,7 @@ from PIL import features
 D = Path(__file__).resolve().parent
 KAYNAK = (D / "camstd_galeri.py").read_text(encoding="utf-8")
 M = [  # (ad, eski, yeni, raqm_gerekir)
-    ("M4_video_yazisiz_yok", "return [yazisiz(f, yazi_bekle=(i == len(P) - 1)) for i, f in enumerate(P)], fps", "return P, fps", False),
+    ("M4_video_yazisiz_yok", "return [yazisiz(f, bant, dolgu) for f in P], fps", "return P, fps", False),
     ("M5_cam_ton_islemi_yok", 'if ton == "buzlu":\n        P = [buzlu(f) for f in P]', "if False:\n        pass", False),
     ("M5b_cam_ton_altin", 'cam=("cam_g5_yakin.jpg", "buzlu")', 'cam=("cam_g5_yakin.jpg", "altin")', False),
     ("M7_zoom_yok", "z = 1 + ZOOM * j / max(1, nu - 1)", "z = 1", False),
@@ -33,8 +33,11 @@ M = [  # (ad, eski, yeni, raqm_gerekir)
     ("M18b_json_yok", 'Path(out).with_suffix(".json").write_text(json.dumps(q, indent=1), encoding="utf-8")', "pass", False),
     ("M19_gecis_siyah", "return np.median(kose, axis=0).astype(np.float32)", "return np.zeros(3, np.float32)", False),
     ("M19b_capraz_gecis", "f = (P[i].astype(np.float32) * (1 - b) + lac * b + 0.5)", "f = (P[i].astype(np.float32) * (1 - b) + u * b + 0.5)", False),
-    ("M20_yazi_yeri_kapisi_yok", "if yazi_bekle and b[10:-10].max() <= 60:", "if False:", False),
-    ("M21_bant_alti_olculmez", "if f[y0:].max() > 60:", "if f[y0:y1].max() > 60:", False),
+    ("M20_yazi_bicim_kapisi_yok", "if y0 < YAZI_UST_MIN * h or not YAZI_H[0] <= yuk <= YAZI_H[1]:", "if False:", False),
+    ("M20b_yazi_yok_kapisi_yok", 'raise SystemExit("DUR: poster videosunda yazi bulunamadi (alt yarida parlak satir yok)")', "k = [[int(h * 0.8), int(h * 0.85)]]", False),
+    ("M27_dolgu_yok", "f = f.copy(); f[y0:y1] = yazi_dolgusu(f, bant) if dolgu is None else dolgu", "f = f.copy()", False),
+    ("M26_sabit_bant", "bant = yazi_bandi(P[-1]); dolgu", "bant = (int(len(P[0]) * 0.835), int(len(P[0]) * 0.915)); dolgu", False),
+    ("M21_bant_alti_olculmez", "if f[y0:, :, :2].max() > 60:", "if f[y0:y1, :, :2].max() > 60:", False),
     ("M22_g5_dis_sahne_yok", "a[y, x] = bos[y, x]                                               # dis",
      "a[y, x] = a[y, x]                                               # dis", False),
     ("M23_g5_ust_cizgi_yok", "* 0.25          # koyulugun", "* 1.0          # koyulugun", False),

@@ -127,21 +127,37 @@ def t_buzlu():
 
 def t_yazi():
     f = np.full((960, 1280, 3), (2, 6, 30), np.uint8)
-    f[700:770, 400:880] = (200, 160, 60)                     # sembol (bant disi, kalmali)
-    f[820:860, 300:500] = (210, 170, 70); f[820:860, 700:950] = (210, 170, 70)   # burc adi yazisi
+    f[700:770, 400:880] = (200, 160, 60)                     # kucuk semboller (yazinin ustunde, kalmali)
+    f[820:860, 300:500] = (210, 170, 70); f[820:860, 700:950] = (210, 170, 70)   # burc adi yazisi (CANCER_LIBRA yeri)
 
     def iyi():
-        o = C.yazisiz(f, yazi_bekle=True)
-        if o[802:].max() > 40:
-            raise SystemExit(f"DUR(test): yazi kaldi {o[802:].max()}")
+        bt = C.yazi_bandi(f)
+        if not (bt[0] <= 820 and bt[1] >= 860):
+            raise SystemExit(f"DUR(test): bant yanlis {bt}")
+        o = C.yazisiz(f, bt)
+        if o[790:].max() > 40:
+            raise SystemExit(f"DUR(test): yazi kaldi {o[790:].max()}")
         if not np.array_equal(o[700:770, 400:880], f[700:770, 400:880]):
             raise SystemExit("DUR(test): sembol bozuldu")
     kontrol("yazi bandi temizlenir", iyi, False)
-    g = f.copy(); g[790:900] = (230, 230, 230)                # tum bant parlak: temizlenemez
-    kontrol("yazi bandi temizlenemez", lambda: C.yazisiz(g), True)
-    k = np.full((960, 1280, 3), (2, 6, 30), np.uint8); k[900:940, 300:500] = (210, 170, 70)   # yazi bandin altinda
-    kontrol("yazi bant disinda (alt)", lambda: C.yazisiz(k), True)
-    kontrol("yazi bantta yok", lambda: C.yazisiz(np.full((960, 1280, 3), (2, 6, 30), np.uint8), yazi_bekle=True), True)
+    c = np.full((960, 1280, 3), (2, 6, 30), np.uint8)
+    c[576:690, 380:900] = (200, 160, 60); c[724:776, 270:1010] = (210, 170, 70)  # CANCER_CANCER yeri (yazi daha yukarida)
+
+    def yukari():
+        o = C.yazisiz(c, C.yazi_bandi(c))
+        if o[700:].max() > 40 or not np.array_equal(o[576:690], c[576:690]):
+            raise SystemExit(f"DUR(test): yukaridaki yazi temizlenmedi ya da sembol bozuldu ({o[700:].max()})")
+    kontrol("yazi bandi yeri posterden okunur", yukari, False)
+    g = f.copy(); g[790:900] = (230, 230, 230)                # bant ve cevresi parlak: temizlenemez
+    kontrol("yazi bandi temizlenemez", lambda: C.yazisiz(g, (812, 868)), True)
+    k = f.copy(); k[900:940, 300:500] = (210, 170, 70)       # verilen bandin altinda yazi
+    kontrol("yazi bant disinda (alt)", lambda: C.yazisiz(k, (812, 868)), True)
+    bos = np.full((960, 1280, 3), (2, 6, 30), np.uint8)
+    kontrol("yazi yok", lambda: C.yazi_bandi(bos), True)
+    u = bos.copy(); u[560:900, 300:900] = (200, 160, 60)
+    kontrol("yazi bandi cok yuksek", lambda: C.yazi_bandi(u), True)
+    y = bos.copy(); y[570:610, 300:900] = (200, 160, 60)
+    kontrol("yazi bandi cok yukarida", lambda: C.yazi_bandi(y), True)
 
 
 ZEMIN = (8, 14, 50)        # test posterinin lacivert zemini (siyah degil: gecis rengi hatasi ayirt edilir; yazi kapisi <= 60)
@@ -160,7 +176,7 @@ def _poster(yol, hareket, ses=True, n=60):
         f = np.zeros((240, 320, 3), np.uint8); f[:] = ZEMIN
         x = 40 + (i * 4) % 200 if hareket else 50
         f[60:100, x:x + 24] = ALTIN                                      # parcacik
-        f[204:215, 90:150] = ALTIN; f[204:215, 180:240] = ALTIN           # burc adi yazisi (bant 200-219)
+        f[182:194, 90:150] = ALTIN; f[182:194, 180:240] = ALTIN           # burc adi yazisi (0,76 h: sabit 0,835 bandinin ustunde)
         pr.stdin.write(f.tobytes())
     pr.stdin.close()
     if pr.wait():
@@ -221,7 +237,7 @@ def t_video(tmp):
 
     def yazi():
         for u, fr in V.items():
-            m = max(float(f[200:].max()) for f in fr[:i0])
+            m = max(float(f[170:].max()) for f in fr[:i0])
             if m > 70:
                 raise SystemExit(f"DUR(test): {u} videoda yazi bandi temizlenmedi (max {m})")
     olc("video yazisiz", yazi)

@@ -51,7 +51,13 @@ OLCU = dict(
 OLCU_NOT = dict(cam="The box is made to fit the award", std="Colors on screen can look a little different from the printed piece")
 KISISEL_NOT = "Both names and the message are required, please check your spelling"
 GECIS, URUN_SN, ZOOM = 0.8, 3.0, 0.03
-YAZI_BANT = (0.835, 0.915)    # poster videosunda burc adlari bandi (1280x960'da y 806-874, olculdu); camstd videosunda yazi yok
+# Poster videosunda burc adlari yazisi: yeri posterden postere degisir (CANCER_LIBRA y 818-864, CANCER_CANCER 724-775, AQUARIUS_AQUARIUS
+# 640-701 / 960). Yazi son karede bulunur: y >= 0,55 h'deki parlak (R ya da G > 80) satir kumelerinin (arasi <= 8 satir) EN ALTTAKI. 78 poster
+# olculdu (11 Ara): ust 0,667-0,853 h, yukseklik 0,034-0,065 h, ustteki kumeyle bosluk >= 0,043 h (41 satir; pay 8 satir).
+# Kapilar: kume ust siniri >= YAZI_UST_MIN h, yukseklik YAZI_H araliginda. camstd videosunda yazi yok.
+YAZI_UST_MIN = 0.65
+YAZI_H = (0.03, 0.08)
+YAZI_PAY = 8              # bant = kume +- 8 satir
 CAM_PLAKA = [[565, 315], [1465, 322], [1452, 1510], [588, 1620]]   # cam_printify_front1.png plaka dis koseleri TL,TR,BR,BL (izgaradan)
 # Printify editor: plaka dis x380-672, y90-482; baski alani x414-637, y119-470 (galeri78 yerlestir.py ile ayni)
 U0, U1, V0, V1 = (414 - 380) / 292, (637 - 380) / 292, (119 - 90) / 392, (470 - 90) / 392
@@ -207,20 +213,40 @@ def buzlu(f):
     return np.clip(f * (1 - s) + g * s + 0.5, 0, 255).astype(np.uint8)
 
 
-def yazisiz(f, yazi_bekle=False):
-    """poster karesinden alttaki burc adi yazisini kaldirir (bant icinde parlak piksel -> cevreden doldurma).
-    Kapilar: temizlik sonrasi bant VE bandin alti (y0..h) max <= 60; yazi_bekle=True ise bantta once yazi bulunmali
-    (yerlesim farkli videoda yazi bant disinda kalirsa DUR)."""
+def yazi_bandi(f):
+    """son poster karesinden burc adi yazisinin satir araligi (y0, y1), piksel"""
+    h = f.shape[0]; prof = f[..., :2].max(axis=(1, 2)) > 80; k = []    # R, G: altin yazi; lacivert zemin isiltisi (B) sayilmaz
+    for y in range(int(h * 0.55), h):
+        if prof[y]:
+            if k and y - k[-1][1] <= 8:
+                k[-1][1] = y
+            else:
+                k.append([y, y])
+    if not k:
+        raise SystemExit("DUR: poster videosunda yazi bulunamadi (alt yarida parlak satir yok)")
+    y0, y1 = k[-1]; yuk = (y1 - y0 + 1) / h
+    if y0 < YAZI_UST_MIN * h or not YAZI_H[0] <= yuk <= YAZI_H[1]:
+        raise SystemExit(f"DUR: poster yazi bandi beklenen bicimde degil (ust {y0 / h:.3f} h, yukseklik {yuk:.3f} h; kumeler {k})")
+    return max(0, y0 - YAZI_PAY), min(h - 10, y1 + 1 + YAZI_PAY)
+
+
+def yazi_dolgusu(f, bant):
+    """bandi dolduracak zemin: sutun basina bandin ustundeki ve altindaki 8 satirin ortalamasi arasinda dikey dogrusal gecis, yatay
+    hafif yumusatma. Son (duragan) kareden bir kez hesaplanir; poster zemini kareler arasi sabit (78 posterde ust bant farki medyan 0)."""
     import cv2
-    h = f.shape[0]; y0, y1 = int(h * YAZI_BANT[0]), int(h * YAZI_BANT[1])
-    b = f[y0 - 10:y1 + 10].copy()
-    if yazi_bekle and b[10:-10].max() <= 60:
-        raise SystemExit("DUR: poster videosunda yazi bandi yerinde degil (bantta yazi yok)")
-    m = (b.max(axis=2) > 14).astype(np.uint8); m[:10] = 0; m[-10:] = 0
-    m = cv2.dilate(m, np.ones((13, 13), np.uint8))
-    f = f.copy(); f[y0 - 10:y1 + 10] = cv2.inpaint(np.ascontiguousarray(b), m, 15, cv2.INPAINT_TELEA)
-    if f[y0:].max() > 60:
-        raise SystemExit(f"DUR: yazi bandi temizlenemedi (bant ve alti max {int(f[y0:].max())})")
+    y0, y1 = bant; f = f.astype(np.float32)
+    ust, alt = f[y0 - 8:y0].mean(axis=0), f[y1:y1 + 8].mean(axis=0)
+    t = ((np.arange(y1 - y0) + 0.5) / (y1 - y0))[:, None, None]
+    return np.clip(cv2.GaussianBlur(ust * (1 - t) + alt * t, (0, 0), sigmaX=6, sigmaY=0.1) + 0.5, 0, 255).astype(np.uint8)
+
+
+def yazisiz(f, bant, dolgu=None):
+    """poster karesinden burc adi yazisini kaldirir: bant satirlari zemin dolgusuyla degisir (inpaint lacivert isiltide iz birakiyordu,
+    AQUARIUS_AQUARIUS). Kapi: sonra bant VE bandin alti (y0..h) R ve G max <= 60 (altin yazi kalintisi yok)."""
+    y0, y1 = bant
+    f = f.copy(); f[y0:y1] = yazi_dolgusu(f, bant) if dolgu is None else dolgu
+    if f[y0:, :, :2].max() > 60:                                    # R, G: altin yazi kalintisi (zemin B 70'e cikabilir)
+        raise SystemExit(f"DUR: yazi bandi temizlenemedi (bant ve alti R/G max {int(f[y0:, :, :2].max())})")
     return f
 
 
@@ -241,7 +267,8 @@ def poster_oku(poster):
     v.release()
     if not P or not fps:
         raise SystemExit(f"DUR: poster videosu okunamadi {poster}")
-    return [yazisiz(f, yazi_bekle=(i == len(P) - 1)) for i, f in enumerate(P)], fps
+    bant = yazi_bandi(P[-1]); dolgu = yazi_dolgusu(P[-1], bant)
+    return [yazisiz(f, bant, dolgu) for f in P], fps
 
 
 def gecis_rengi(f):
