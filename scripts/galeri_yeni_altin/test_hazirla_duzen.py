@@ -48,10 +48,21 @@ def kur(d, canli_sira, eslesme):
         (gir[ek] if ek else gorsel(100 + r)).save(c / f"r{r}_{1000 + r}.jpg", quality=85)
 
 
+def tablo(kaynak, ad):
+    """kaynak metindeki modul duzeyi sozluk (SIRA / SIRA9) ya da galeri_api DUZEN9['KART_RANK'] (ast; ithal etmeden)"""
+    import ast
+    for n in ast.parse(kaynak).body:
+        if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == ad:
+            if isinstance(n.value, ast.Call):   # DUZEN9 = dict(..., KART_RANK={...}, ...)
+                return ast.literal_eval(next(k.value for k in n.value.keywords if k.arg == "KART_RANK"))
+            return ast.literal_eval(n.value)
+    return None
+
+
 def kos(kaynak, d, duzen):
     t = d / "hazirla.py"; t.write_text(kaynak, encoding="utf-8")
     p = subprocess.run([sys.executable, str(t), "--girdi", str(d / "g"), "--cift", C, "--manifest", str(d / "m"), "--canli", str(d / "c"),
-                        "--sadece", "W09_PW,W10_WP", "--duzen", str(duzen), "--is-cikti", str(d / "IS.json"), "--rapor", str(d / "R.json")],
+                        "--sadece", "W09_PW,W10_WP"] + ([] if duzen is None else ["--duzen", str(duzen)]) + ["--is-cikti", str(d / "IS.json"), "--rapor", str(d / "R.json")],
                        capture_output=True, text=True, timeout=300)
     R = json.loads((d / "R.json").read_text()) if (d / "R.json").exists() else {}
     IS = json.loads((d / "IS.json").read_text()) if (d / "IS.json").exists() else {}
@@ -62,6 +73,11 @@ def takim(kaynak):
     S = []
     def kk(ad, ok, bilgi=""):
         S.append((ad, bool(ok), str(bilgi)[:300]))
+    # inceleme ORTA-1: 7 ekin hepsi (W03, W06-W11) yazicinin (galeri_api DUZEN9) sirasiyla birebir; 11'li tablo degismedi
+    g9 = tablo((HERE / "galeri_api.py").read_text(encoding="utf-8"), "DUZEN9")
+    kk("SIRA9 == galeri_api DUZEN9 KART_RANK (7 ek)", tablo(kaynak, "SIRA9") == g9 and g9 and len(g9) == 7, (tablo(kaynak, "SIRA9"), g9))
+    kk("SIRA (11) degismedi", tablo(kaynak, "SIRA") == {"W03_KISISEL": 3, "W06_GENEL": 6, "W07_MB": 7, "W08_DB": 8, "W09_PW": 9,
+                                                         "W10_WP": 10, "W11_CI": 11}, tablo(kaynak, "SIRA"))
     with tempfile.TemporaryDirectory() as td:
         d = Path(td) / "a"; kur(d, range(1, 10), {"W09_PW": 7, "W10_WP": 8})
         rc, R, IS, o = kos(kaynak, d, 9)
@@ -78,7 +94,14 @@ def takim(kaynak):
         rc, R, IS, o = kos(kaynak, d, 9)
         kk("FAIL duzen 9, yedekte r1..r11 (11'lik okuma): DUR", rc != 0 and R.get("durum") == "DUR"
            and any("r1..r9" in x for x in R.get("hata") or []), (rc, R.get("durum"), R.get("hata")))
+        d = Path(td) / "f"; kur(d, list(range(1, 9)) + [10], {"W09_PW": 7, "W10_WP": 8})
+        rc, R, IS, o = kos(kaynak, d, 9)
+        kk("FAIL duzen 9, yedekte r1..r8 + r10 (eksik / kaymis sira): DUR (inceleme DUSUK-1)", rc != 0 and R.get("durum") == "DUR"
+           and any("r1..r9" in x for x in R.get("hata") or []), (rc, R.get("durum"), R.get("hata")))
         d = Path(td) / "e"; kur(d, range(1, 12), {"W09_PW": 9, "W10_WP": 10})
+        rc, R, IS, o = kos(kaynak, d, None)
+        kk("PASS --duzen verilmeden (varsayilan 11): W09 r9, W10 r10 (inceleme DUSUK-2)", rc == 0 and R.get("durum") == "PASS"
+           and R.get("duzen") == 11 and sorted(IS) == [f"{C}_W09_PW.jpg", f"{C}_W10_WP.jpg"], (rc, R.get("durum"), R.get("hata")))
         rc, R, IS, o = kos(kaynak, d, 11)
         kk("PASS duzen 11 (varsayilan davranis degismedi): W09 r9, W10 r10", rc == 0 and R.get("durum") == "PASS"
            and sorted(IS) == [f"{C}_W09_PW.jpg", f"{C}_W10_WP.jpg"], (rc, R.get("durum"), R.get("hata"), R.get("islenmeyen")))
@@ -90,6 +113,12 @@ MUTASYONLAR = [
     ("duzen 9 -> SIRA", [("DUZEN_SIRA = {11: SIRA, 9: SIRA9}", "DUZEN_SIRA = {11: SIRA, 9: SIRA}")]),
     ("sira yerine SIRA", [("        c = canli.get(sira[ek])", "        c = canli.get(SIRA[ek])")]),
     ("9'lu yedek sira kapisi", [("    if a.duzen == 9 and canli and sorted(canli) != list(range(1, 10)):", "    if False:")]),
+    ("9'lu yedek kapisi len > 9 gevsetmesi", [("    if a.duzen == 9 and canli and sorted(canli) != list(range(1, 10)):", "    if a.duzen == 9 and canli and len(canli) > 9:")]),
+    ("SIRA9 W06 r6", [("SIRA9 = {'W03_KISISEL': 3, 'W06_GENEL': 4,", "SIRA9 = {'W03_KISISEL': 3, 'W06_GENEL': 6,")]),
+    ("SIRA9 W11 r11", [("'W10_WP': 8, 'W11_CI': 9}", "'W10_WP': 8, 'W11_CI': 11}")]),
+    ("SIRA9 W03 r2", [("SIRA9 = {'W03_KISISEL': 3,", "SIRA9 = {'W03_KISISEL': 2,")]),
+    ("SIRA9 W07 / W08 yer degistirir", [("'W07_MB': 5, 'W08_DB': 6, 'W09_PW': 7, 'W10_WP': 8, 'W11_CI': 9}", "'W07_MB': 6, 'W08_DB': 5, 'W09_PW': 7, 'W10_WP': 8, 'W11_CI': 9}")]),
+    ("--duzen varsayilan 9", [("ap.add_argument('--duzen', type=int, default=11,", "ap.add_argument('--duzen', type=int, default=9,")]),
 ]
 
 
