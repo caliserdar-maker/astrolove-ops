@@ -132,7 +132,7 @@ def egri_testi(t):
 
 # --- 12 Ara (Merkez KARARLAR 65): maskeli esles olcumu ve kart zemini kapisi, sentetik kareler ---
 LAC, ALTIN = (90, 20, 10), (40, 150, 220)   # BGR
-ARTIK_BEKLENEN = 0   # video15_e3.ARTIK_ESIK (78 olcumuyle belirlenir; degisirse burada da degisir)
+ARTIK_BEKLENEN = 0   # video15_e3.ARTIK_ESIK (78 olcumu 48687066122: 78/78 artik 0; degisirse burada da degisir)
 
 
 def sentetik_sembol(olcek=1.0, kay=(0.0, 0.0), merkez=(542.5, 751.0), yan=False):
