@@ -51,6 +51,11 @@ M = [  # (ad, eski, yeni, raqm_gerekir)
     ("M23_g5_ust_cizgi_yok", "* 0.25          # koyulugun", "* 1.0          # koyulugun", False),
     ("M24_g5_konum_kapisi_yok", "if sap > 3:", "if False:", False),
     ("M25_g5_bos_sha_yok", "if sha(bos_yol) != G5_BOS_SHA:", "if False:", False),
+    ("M36_cam_krem_zemin", 'def cam_kazimali(tasarim, zemin="lacivert", olc=True):', 'def cam_kazimali(tasarim, zemin="krem", olc=True):', False),
+    ("M37_kontrast_kapisi_yok", "    if dus:", "    if False:", False),
+    ("M38_kazima_olcumu_yok", "if k.sum() < 500:", "if False:", False),
+    ("M39_kontrast_ozette_yok", '            o["kontrast"] = kon', "            pass", True),
+    ("M40_cam_panel_kirpimi_krem", "g, k, q = camg.crop(camk), camk, camq", "g, k = urun_kirp(zemine(printify(\"cam\"))); q = camq", True),
 ]
 
 

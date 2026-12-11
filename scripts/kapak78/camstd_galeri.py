@@ -74,6 +74,15 @@ YAZI_PAY = 8              # bant = kume +- 8 satir
 YAZI_SATIR_BILESEN = 6
 YAZI_NCC_MAX = 0.6
 CAM_PLAKA = [[565, 315], [1465, 322], [1452, 1510], [588, 1620]]   # cam_printify_front1.png plaka dis koseleri TL,TR,BR,BL (izgaradan)
+# CAM KOYU ZEMIN (Serdar 11 Ara: "Cam galerisi acik renk arka plan ile anlasilmiyor"): cam urun gorseli krem yerine Midnight Blue poster
+# zemininde (radyal gradyan; poster galerisi P03 lacivert paneli olculdu: merkez (1,9,45)-(1,14,59), kenar (1,3,16)). Kart tuvali, baslik ve
+# yazilar krem kalir (P03 ile ayni duzen: krem kart + lacivert urun paneli). STD degismez.
+CAM_ZEMIN_IC, CAM_ZEMIN_DIS = (2, 14, 60), (1, 4, 18)
+CAM_PANEL_PAY = 0.08          # lacivert panelin cam kutusundan payi (panel kisa kenarina gore, her yon)
+# Kontrast kapisi (WCAG goreli parlaklik orani, cam_kontrast): kazima / arkasindaki cam ve cam kenari / zemin. Esikler WCAG 2.1 alt
+# sinirlari (metin 4,5; grafik nesne 3,0). CANCER_LIBRA olcumu (11 Ara, yerel): krem eski kazima 1,26, kenar 2,15 (kapida DUR);
+# lacivert yeni kazima 10,03, kenar 7,97. Altinda DUR.
+KONTRAST_MIN = dict(kazima=4.5, kenar=3.0)
 # Printify editor: plaka dis x380-672, y90-482; baski alani x414-637, y119-470 (galeri78 yerlestir.py ile ayni)
 U0, U1, V0, V1 = (414 - 380) / 292, (637 - 380) / 292, (119 - 90) / 392, (470 - 90) / 392
 
@@ -120,10 +129,57 @@ def printify(urun):
     return Image.open(yol)
 
 
-def cam_kazimali(tasarim):
-    """Printify cam (zeminde) + buzlu kazima; galeri78 yerlestir.cam ile ayni isleme (golge, cevre, beyaz mat gren)"""
+def _parlaklik(a):
+    """WCAG goreli parlaklik (sRGB 0-255 -> 0-1)"""
+    c = np.asarray(a, np.float64) / 255
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
+
+
+def _oran(l1, l2):
+    a, b = max(l1, l2), min(l1, l2)
+    return (a + 0.05) / (b + 0.05)
+
+
+def lacivert_zemin(w, h, merkez):
+    """Midnight Blue radyal gradyan (merkez -> kose), 8 bit bantlasmaya karsi sabit tohumlu titresim"""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    r = np.hypot(xx - merkez[0], yy - merkez[1]); r = r / r.max()
+    t = (r * r * (3 - 2 * r))[..., None]
+    a = np.float32(CAM_ZEMIN_IC) * (1 - t) + np.float32(CAM_ZEMIN_DIS) * t
+    return a + np.random.default_rng(11).uniform(-0.5, 0.5, a.shape).astype(np.float32)
+
+
+def cam_kontrast(out, m, al):
+    """out: kazimali cam (float HxWx3), m: kazima maskesi, al: Printify alfa (0-1). Iki oran:
+    kazima = kazima cekirdegi (m > 0,8) / kazimanin 6-20 px cevresindeki cam (m < 0,02, alfa > 0,2);
+    kenar = cam kenari (alfa >= 0,95, kazimasiz) / camin 10-40 px disindaki zemin (alfa == 0). Medyan parlaklik."""
     import cv2
-    s = np.asarray(zemine(printify("cam"))).astype(np.float32); h, w = s.shape[:2]; P = np.float32(CAM_PLAKA)
+    L = _parlaklik(np.clip(out, 0, 255)); k = (m > 0.8).astype(np.uint8)
+    if k.sum() < 500:
+        raise SystemExit("DUR: kontrast: kazima cekirdegi bulunamadi")
+    hal = (cv2.dilate(k, np.ones((41, 41), np.uint8)) > 0) & ~(cv2.dilate(k, np.ones((13, 13), np.uint8)) > 0) & (m < 0.02) & (al > 0.2)
+    cam = (al > 0).astype(np.uint8)
+    dis = (cv2.dilate(cam, np.ones((81, 81), np.uint8)) > 0) & ~(cv2.dilate(cam, np.ones((21, 21), np.uint8)) > 0)
+    kn = (al >= 0.95) & (m < 0.02)
+    if hal.sum() < 500 or dis.sum() < 500 or kn.sum() < 500:
+        raise SystemExit(f"DUR: kontrast: olcum bolgesi kucuk (hal {hal.sum()}, dis {dis.sum()}, kenar {kn.sum()})")
+    md = lambda b: float(np.median(L[b]))
+    return dict(kazima=round(_oran(md(m > 0.8), md(hal)), 2), kenar=round(_oran(md(kn), md(dis)), 2),
+                L=dict(kazima=round(md(m > 0.8), 4), cam=round(md(hal), 4), kenar=round(md(kn), 4), zemin=round(md(dis), 4)))
+
+
+def cam_kazimali(tasarim, zemin="lacivert", olc=True):
+    """Printify cam (lacivert gradyan zeminde; zemin="krem" eski krem) + buzlu kazima; galeri78 yerlestir.cam ile ayni isleme (golge,
+    cevre, beyaz mat gren). Doner: gorsel, kazima dortgeni, panel kutusu (alfa kutusu + CAM_PANEL_PAY), kontrast olcumu."""
+    import cv2
+    pr = printify("cam"); h, w = pr.height, pr.width; P = np.float32(CAM_PLAKA)
+    if zemin == "krem":
+        s = np.asarray(zemine(pr)).astype(np.float32)
+    else:
+        ra = np.asarray(pr.convert("RGBA")).astype(np.float32); a_ = ra[..., 3:] / 255
+        s = ra[..., :3] * a_ + lacivert_zemin(w, h, P.mean(axis=0)) * (1 - a_)
+    al = np.asarray(pr.convert("RGBA"))[..., 3].astype(np.float32) / 255
     M = cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), P)
     kn = lambda a, b: float(np.hypot(*(a - b)))
     PW, PH = (kn(P[0], P[1]) + kn(P[3], P[2])) / 2, (kn(P[0], P[3]) + kn(P[1], P[2])) / 2
@@ -133,10 +189,10 @@ def cam_kazimali(tasarim):
     uc, vc = (U0 + U1) / 2, (V0 + V1) / 2
     q = cv2.perspectiveTransform(np.float32([[[uc - du / 2, vc - dv / 2], [uc + du / 2, vc - dv / 2], [uc + du / 2, vc + dv / 2],
                                               [uc - du / 2, vc + dv / 2]]]), M)[0]
-    al = 1 - np.asarray(Image.open(tasarim).convert("L")).astype(np.float32) / 255
-    if al.shape != (2250, 1425):
-        raise SystemExit(f"DUR: cam tasarim boyutu {al.shape[::-1]} != 1425x2250")
-    a8 = cv2.copyMakeBorder(al, 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=0)
+    al_t = 1 - np.asarray(Image.open(tasarim).convert("L")).astype(np.float32) / 255
+    if al_t.shape != (2250, 1425):
+        raise SystemExit(f"DUR: cam tasarim boyutu {al_t.shape[::-1]} != 1425x2250")
+    a8 = cv2.copyMakeBorder(al_t, 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=0)
     Mt = cv2.getPerspectiveTransform(np.float32([[8, 8], [1433, 8], [1433, 2258], [8, 2258]]), q * 2)
     m = cv2.resize(cv2.warpPerspective(a8, Mt, (w * 2, h * 2), flags=cv2.INTER_LINEAR), (w, h), interpolation=cv2.INTER_AREA)
     pm = np.zeros((h, w), np.uint8); cv2.fillPoly(pm, [np.int32(np.round(P))], 1)
@@ -148,7 +204,17 @@ def cam_kazimali(tasarim):
     gren = cv2.GaussianBlur(np.random.default_rng(7).normal(0, 9, (h, w)).astype(np.float32), (0, 0), 0.7)
     k = (m * 0.93)[..., None]
     out = out * (1 - k) + np.dstack([249 + gren, 251 + gren, 249 + gren]) * k
-    return Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8)), np.round(q).astype(int).tolist()
+    ys, xs = np.nonzero(al > 0)
+    pay = round(CAM_PANEL_PAY * min(xs.max() - xs.min(), ys.max() - ys.min()))
+    kutu = [max(0, int(xs.min()) - pay), max(0, int(ys.min()) - pay), min(w, int(xs.max()) + pay + 1), min(h, int(ys.max()) + pay + 1)]
+    kon = cam_kontrast(out, m, al) if olc else None
+    return Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8)), np.round(q).astype(int).tolist(), kutu, kon
+
+
+def kontrast_kapisi(kon):
+    dus = {k: kon[k] for k, v in KONTRAST_MIN.items() if kon[k] < v}
+    if dus:
+        raise SystemExit(f"DUR: cam kontrast kapisi {dus} < {KONTRAST_MIN}")
 
 
 def std_tasarimli(tasarim):
@@ -193,16 +259,18 @@ def kartlar(cift, a, b, td, out):
     for urun in ("cam", "std"):
         # 03 kisisel
         if urun == "cam":
-            camg, camq = cam_kazimali(td / "tasarim_cam_1425x2250.png"); g = urun_kirp(camg)[0]
+            camg, camq, camk, kon = cam_kazimali(td / "tasarim_cam_1425x2250.png"); kontrast_kapisi(kon); g = camg.crop(camk)
         else:
             g = zemine(Image.open(td / "tasarim_standee_1200x1800.png").convert("RGBA"))
         n0 = len(K.SATIRLAR)
         im, o, _ = S.yan_kart("Your Names, Your Message", [g], bl, KISISEL_NOT)
         metin_kapisi(f"{urun} kisisel", K.SATIRLAR[n0:]); o["satirlar"] = [s for _, s in K.SATIRLAR[n0:]]
+        if urun == "cam":
+            o["kontrast"] = kon
         d = f"{urun.upper()}_{cift}_03_KISISEL.jpg"; im.save(out / d, quality=92); rap[d] = o
         # 06 olcu
         if urun == "cam":
-            g, k = urun_kirp(camg); q = camq                                    # zaten zeminde
+            g, k, q = camg.crop(camk), camk, camq                              # lacivert panel (03 ile ayni)
         else:
             u, q = std_tasarimli(td / "tasarim_standee_1200x1800.png"); g, k = urun_kirp(zemine(u))
         n0 = len(K.SATIRLAR)

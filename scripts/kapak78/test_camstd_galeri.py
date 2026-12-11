@@ -86,9 +86,11 @@ def t_panel(tmp):
 def t_cam(tmp):
     t = tmp / "cam.png"; m = Image.new("L", (1425, 2250), 255); m.paste(0, (300, 300, 1100, 1100)); m.save(t)
 
+    bos = tmp / "cam_bos.png"; Image.new("L", (1425, 2250), 255).save(bos)                  # kazimasiz: ayni zemin, ayni cam
+
     def iyi():
-        im, q = C.cam_kazimali(t)
-        a = np.asarray(im).astype(int); b = np.asarray(C.zemine(C.printify("cam"))).astype(int)
+        im, q, _, _ = C.cam_kazimali(t)
+        a = np.asarray(im).astype(int); b = np.asarray(C.cam_kazimali(bos, olc=False)[0]).astype(int)
         qx, qy = np.mean([p[0] for p in q]), np.mean([p[1] for p in q])
         x0 = int(q[0][0] + (q[1][0] - q[0][0]) * 700 / 1425); y0 = int(q[0][1] + (q[3][1] - q[0][1]) * 700 / 2250)
         if not a[y0, x0].mean() > b[y0, x0].mean() + 10:
@@ -96,6 +98,23 @@ def t_cam(tmp):
         if np.abs(a[50:150, 50:150] - b[50:150, 50:150]).max() > 0:
             raise SystemExit("DUR(test): plaka disi degisti")
     kontrol("cam kazima iyi", iyi, False)
+
+    def lacivert():                                                    # Serdar 11 Ara: cam koyu zeminde; plaka disi Midnight Blue
+        im, q, kutu, kon = C.cam_kazimali(t)
+        a = np.asarray(im.crop(kutu)).astype(int)
+        for y, x in ((5, 5), (5, -5), (-5, 5), (-5, -5)):
+            r, g, b = a[y, x]
+            if not (b <= 70 and b >= r + 10 and b >= g + 10):
+                raise SystemExit(f"DUR(test): panel kosesi lacivert degil {a[y, x]}")
+        if not (kon["kazima"] >= C.KONTRAST_MIN["kazima"] and kon["kenar"] >= C.KONTRAST_MIN["kenar"]):
+            raise SystemExit(f"DUR(test): lacivert kontrast dusuk {kon}")
+        C.kontrast_kapisi(kon)
+    kontrol("cam lacivert zemin + kontrast", lacivert, False)
+
+    def krem_dus():                                                    # bilinen FAIL: eski krem zemin kontrast kapisinda DUR vermeli
+        C.kontrast_kapisi(C.cam_kazimali(t, zemin="krem")[3])
+    kontrol("cam krem zemin kontrast DUR", krem_dus, True)
+    kontrol("cam kazimasiz kontrast DUR", lambda: C.cam_kazimali(bos), True)
     yanlis = tmp / "yanlis.png"; Image.new("L", (1200, 1800), 0).save(yanlis)
     kontrol("cam tasarim boyutu yanlis", lambda: C.cam_kazimali(yanlis), True)
     eski = C.CAM_PLAKA; C.CAM_PLAKA = [[565, 315], [700, 322], [690, 600], [588, 620]]   # kucuk plaka: tam alan kazima tasar
@@ -432,9 +451,18 @@ def t_kart(tmp):
             if not all(x in sat for x in bek) or (a != b and any("(Left)" in x or "(Right)" in x for x in sat)):
                 raise SystemExit(f"DUR(test): {u} isim etiketleri {bek} yok: {sat}")
             im = np.asarray(Image.open(k / f"{u}_{cift}_06_OLCU.jpg").convert("RGB")).astype(int)
-            lac = float((np.abs(im - (10, 20, 90)).max(axis=2) <= 14).mean())     # standee tasarimi lacivert; camda lacivert yok
+            lac = float((np.abs(im - (10, 20, 90)).max(axis=2) <= 14).mean())     # standee tasarimi lacivert; camda tasarim lacivert yok
             if (u == "STD" and lac < 0.03) or (u == "CAM" and lac > 0.005):
                 raise SystemExit(f"DUR(test): {u} olcu karti urun gorseli yanlis (lacivert orani {lac:.4f})")
+            if u == "CAM":                                                   # Serdar 11 Ara: cam 03 ve 06 urun paneli Midnight Blue
+                for n in ("03_KISISEL", "06_OLCU"):
+                    c = np.asarray(Image.open(k / f"CAM_{cift}_{n}.jpg").convert("RGB")).astype(int)
+                    mb = float(((c[..., 2] <= 75) & (c[..., 2] >= c[..., 0] + 8) & (c[..., 2] >= c[..., 1] + 5)).mean())
+                    if mb < 0.10:
+                        raise SystemExit(f"DUR(test): CAM {n} lacivert panel yok (oran {mb:.3f})")
+                kon = oz[f"CAM_{cift}_03_KISISEL.jpg"].get("kontrast") or {}
+                if not (kon.get("kazima", 0) >= C.KONTRAST_MIN["kazima"] and kon.get("kenar", 0) >= C.KONTRAST_MIN["kenar"]):
+                    raise SystemExit(f"DUR(test): CAM kontrast ozette yok ya da dusuk {kon}")
             olcu = " ".join(" ".join(oz[f"{u}_{cift}_06_OLCU.jpg"]["satirlar"]).split())     # kart satirlari sarilabilir
             if ("frosted white laser engraving" if u == "CAM" else "cast acrylic with UV printing") not in olcu:
                 raise SystemExit(f"DUR(test): {u} olcu karti malzeme satiri yok: {olcu[:120]}")
