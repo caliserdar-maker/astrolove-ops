@@ -353,6 +353,56 @@ def senaryolar(M, rapor=True):
        and "sahte kota tabani" in str(kj.get("hata")), (T.dur_of(R, lid), d1, h, kj))
     kk("3. tur D3: kapak okunamadi dalinda KAPAK.json (hata) yazildiktan sonra Drive kaydi (rclone copy) cagrildi",
        any(v for _, v in rclone), rclone[-3:])
+    # #138 DUSUK-1: yazim oncesi kota disi "DUR:" SystemExit -> HATA, yazim yok, kosu hemen durur (3 ardisik HATA beklenmez)
+    D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]; ny = len(D.api.yazimlar)
+    def kucuk_kapi(b):
+        raise SystemExit("DUR: sahte metin kapisi (yazim oncesi)")
+    D.api.kucuk_ayar[f"cdn://{kid}/570"] = kucuk_kapi
+    rc, R = toplu(); d1 = T.dur_of(R, ILAN9[1][0]); d0 = T.dur_of(R, lid)
+    kk("#138 DUSUK-1 FAIL: yazim oncesi 'DUR:' SystemExit -> HATA, yazim yok, sonraki ilan KALAN (kosu durdu)",
+       rc == 1 and d0["durum"] == "HATA" and "sahte metin kapisi" in str(d0["neden"]) and len(D.api.yazimlar) == ny
+       and d1["durum"] == "KALAN" and "kosu durdu" in str(d1["neden"]), (d0, d1))
+    D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]; ny = len(D.api.yazimlar)
+    def kucuk_http(b):
+        raise SystemExit("HATA: GET sahte -> 404: yok")
+    D.api.kucuk_ayar[f"cdn://{kid}/570"] = kucuk_http
+    rc, R = toplu(); d1 = T.dur_of(R, ILAN9[1][0]); d0 = T.dur_of(R, lid)
+    kk("#138 DUSUK-1 kapsam: 'HATA:' SystemExit (istek hatasi) -> HATA, yazim yok, kosu surer (sonraki ilan ZATEN; ardisik sayaci)",
+       d0["durum"] == "HATA" and len(D.api.yazimlar) == ny and d1["durum"] == "ZATEN", (d0, d1))
+    D, toplu = iki_pilotlu(); ny = len(D.api.yazimlar); asil_kk = D.api.kota_kapisi; n_ = [0]
+    def kapi_dur(ne="is", n_=n_):
+        n_[0] += 1
+        if n_[0] == 1:
+            raise SystemExit("DUR: sahte kapi (dongu, ilan basi)")
+        return asil_kk(ne)
+    D.api.kota_kapisi = kapi_dur
+    rc, R = toplu(); d1 = T.dur_of(R, ILAN9[1][0]); d0 = T.dur_of(R, lid)
+    kk("#138 DUSUK-1 FAIL: dongude (ilan basi) 'DUR:' SystemExit -> HATA, yazim yok, sonraki ilan KALAN (kosu durdu)",
+       rc == 1 and d0["durum"] == "HATA" and "sahte kapi" in str(d0["neden"]) and len(D.api.yazimlar) == ny
+       and d1["durum"] == "KALAN" and "kosu durdu" in str(d1["neden"]), (d0, d1))
+    # #138 DUSUK-2: kapak okunamadi dalinda KAPAK.json yazilamiyor -> yine HATA 'kapak okunamadi', geri alma yok (ilan hedefte), DUR
+    D, toplu = iki_pilotlu(); kid = D.api.L[lid]["images"][0]["id"]; n_ = [0]
+    def kucuk_hata2(b, n_=n_):
+        n_[0] += 1
+        if n_[0] > 1:
+            raise OSError("sahte CDN 503 (kapak kucuk resim)")
+        return b"570:" + hashlib.sha256(b).digest()
+    D.api.kucuk_ayar[f"cdn://{kid}/570"] = kucuk_hata2
+    asil_yj = M.yaz_json
+    def yj_boz(yol, v, *a_, **k_):
+        if Path(yol).name == "KAPAK.json" and isinstance(v, dict) and "hata" in v:
+            raise OSError("sahte disk dolu (KAPAK.json)")
+        return asil_yj(yol, v, *a_, **k_)
+    M.yaz_json = yj_boz
+    try:
+        rc, R = toplu()
+    finally:
+        M.yaz_json = asil_yj
+    d1 = T.dur_of(R, ILAN9[1][0]); nd = str(T.dur_of(R, lid)["neden"]); h = hedef9(D, lid, c)
+    kk("#138 DUSUK-2 FAIL: kapak okunamadi + KAPAK.json yazilamiyor -> HATA 'kapak okunamadi', geri alma yok (ilan hedefte), DUR",
+       rc == 1 and T.dur_of(R, lid)["durum"] == "HATA" and "kapak okunamadi, ilan hedef durumda" in nd and "GERI ALINDI" not in nd
+       and not h and d1["durum"] == "KALAN" and "kosu durdu" in str(d1["neden"]) and not (D.out / "BITTI" / f"{lid}.json").exists(),
+       (T.dur_of(R, lid), d1, h))
     # 3. tur D3: istek tahmininde kapak terimi (kapak_imza once + sonra: 2 x 2 x (C - 1)) en kotu toplamda
     asil_c = M.CDN_TEKRAR
     try:
@@ -403,6 +453,9 @@ MUTASYONLAR9 = [
     ("3. tur D1 SystemExit kapak", [("        except (Geri, SystemExit) as e:   # inceleme D1", "        except Geri as e:   # inceleme D1")]),
     ("3. tur D3 kapak drive_kayit", [("drive_kayit(uzak, ilan_dir, ad)   # 3. tur D3: kapak okunamadi kaydi", "pass   # 3. tur D3")]),
     ("3. tur D3 tahmin kapak terimi", [("son_bag + son + kapak", "son_bag + son")]),
+    ("#138 DUSUK-1 yaz_ilan kapi DUR", [('dur=d == "HATA" and m.startswith("DUR:"))', 'dur=False)')]),
+    ("#138 DUSUK-1 dongu kapi DUR", [('if yazim and m.startswith("DUR:"):   # #138', 'if False:   # #138')]),
+    ("#138 DUSUK-2 kapak kaydi try", [("            except Exception as e3:   # noqa: BLE001", "            except ZeroDivisionError as e3:   # noqa: BLE001")]),
     ("ORTA-1 eski kart CDN yedek dosyasi", [("            (yd / f\"r{x['rank']:02d}_{x['listing_image_id']}.jpg\").write_bytes(b)\n", "            pass\n")]),
     ("ORTA-4 kapak once = sonra (yazim)", [("        if k1 != k0:   # geri alma", "        if False:   # geri alma")]),
     ("ORTA-4 pilot raporu kapak", [("    if not (ko.get(\"id\") and ko.get(\"sha\") and ko.get(\"kucuk_sha\")) or ko != ks:   # ORTA-4", "    if False:")]),
