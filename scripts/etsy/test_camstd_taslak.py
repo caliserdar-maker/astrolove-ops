@@ -8,6 +8,23 @@ import socket
 import urllib.request
 
 
+def poster_kutulari(kaynak=None, cift="LEO_LEO"):
+    """Poster kutulari kaynak koddan: pod_listing_create.py'deki NAME_INSTRUCTION / MESSAGE_INSTRUCTION sabitleri ve
+    personalization_questions fonksiyonu AST ile ayiklanir (modul import edilmez: agir bagimliliklar), verilen cift icin cagrilir.
+    -> [(question_text, instructions, required, max_allowed_characters)]"""
+    import ast
+    kaynak = kaynak if kaynak is not None else (Path(__file__).resolve().parent / "pod_listing_create.py").read_text(encoding="utf-8")
+    agac = ast.parse(kaynak)
+    sec = [n for n in agac.body if (isinstance(n, ast.Assign) and any(getattr(t, "id", "") in ("NAME_INSTRUCTION", "MESSAGE_INSTRUCTION")
+                                                                       for t in n.targets))
+           or (isinstance(n, ast.FunctionDef) and n.name == "personalization_questions")]
+    if len(sec) != 3:
+        raise SystemExit(f"DUR: pod_listing_create.py poster kutu kaynagi bulunamadi ({len(sec)}/3)")
+    ad = {}
+    exec(compile(ast.Module(body=sec, type_ignores=[]), "pod_listing_create.py", "exec"), ad)
+    return [(q["question_text"], q["instruction"], q["required"], q["max_allowed_characters"]) for q in ad["personalization_questions"](cift)]
+
+
 def _ag_yok(*a, **k):
     raise AssertionError("gercek ag acilmaya calisildi")
 
@@ -16,6 +33,7 @@ socket.socket = _ag_yok
 socket.create_connection = _ag_yok
 urllib.request.urlopen = _ag_yok
 
+import ast  # noqa: E402
 import csv  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
@@ -262,10 +280,11 @@ GORSELLI = ["CANCER_LIBRA", "AQUARIUS_AQUARIUS", "AQUARIUS_ARIES", "AQUARIUS_CAN
 
 
 def talimat(urun, cift):
+    """CSV talimat bicimi (Serdar 10 Ara, madde 43/44: kutu etiketleriyle ayni sira, mesaj zorunlu): sol = cift anahtarindaki ilk burc."""
     a, b = (x.capitalize() for x in cift.split("_"))
-    alan = "the name for the left side and the name for the right side" if a == b else f"the name that goes under {a} and the name that goes under {b}"
-    return (f"Enter {alan} (up to 11 letters each) and, if you like, a short message (up to {C.URUN[urun]['mesaj']} characters). "
-            "We email a preview within 12 hours; nothing is made until you approve it.")
+    bas = f"Name under {a} (left), name under {a} (right)" if a == b else f"Name under {a}, name under {b}"
+    return (f"{bas} (up to 11 letters each, printed in capitals) and a message (up to {C.URUN[urun]['mesaj']} characters, "
+            "including spaces). Latin script only, accents OK. We send a preview via Etsy Messages within 12 hours and make it only after you approve.")
 
 
 def jpeg(yol, w, h, tuz):
@@ -350,8 +369,15 @@ def main():
         k("A1 PASS cam CANCER_LIBRA", C.metin_kontrol(pil) == [], C.metin_kontrol(pil))
         k("A2 PASS standee LEO_LEO (ayni burc)", C.metin_kontrol(I["STD-LEO_LEO"]) == [], C.metin_kontrol(I["STD-LEO_LEO"]))
 
-        def fail(ad, ilan, parca):
-            h = C.metin_kontrol(ilan)
+        _SO = C.sorular
+
+        def fail(ad, ilan, parca, sorular=None):
+            if sorular:
+                C.sorular = sorular                  # kutu kodu bozulmus gibi (metin_kontrol kutulari sorular()'dan alir); hemen geri
+            try:
+                h = C.metin_kontrol(ilan)
+            finally:
+                C.sorular = _SO
             k(ad, any(parca in x for x in h), h)
         fail("A3 FAIL beyansiz aciklama", dict(pil, aciklama="Personalized glass award."), "beyan")
         fail("A4 FAIL eski 'AI tools' cumlesi (yeni not olsa da)", dict(pil, aciklama=pil["aciklama"] + "\n" + EC.AI_BEYAN["en"] + "."), "eski AI")
@@ -363,7 +389,84 @@ def main():
         fail("A9 FAIL camda 'crystal'", dict(pil, aciklama=pil["aciklama"] + " Crystal clear."), "crystal")
         fail("A10 FAIL standee'de 'wooden'", dict(I["STD-CANCER_LIBRA"], aciklama=I["STD-CANCER_LIBRA"]["aciklama"] + " wooden base"), "wooden")
         fail("A11 FAIL orta tire", dict(pil, baslik=pil["baslik"].replace(",", " –", 1)), "tire")
-        fail("A12 FAIL cam talimatinda mesaj siniri 35", dict(pil, talimat=pil["talimat"].replace("32", "35")), "mesaj siniri")
+        fail("A12 FAIL cam talimatinda eski mesaj siniri 32", dict(pil, talimat=pil["talimat"].replace("35 characters", "32 characters")), "mesaj siniri")
+        # --- A17-A24 kisisellestirme kutulari: poster ilanlariyla birebir (Serdar 10 Ara; KARARLAR_20261210 madde 43/44: ucu de ZORUNLU,
+        # isim etiketleri ilana ozel "Name Under <Burc>", ayni burcta "(Left)" / "(Right)"). #123 inceleme ORTA-1: poster kutulari teste elle
+        # yazilmaz; poster kaynagindan (pod_listing_create.py personalization_questions) AST ile, ilanin KENDI cifti icin okunur (78 cift).
+        PK = (Path(__file__).resolve().parent / "pod_listing_create.py").read_text(encoding="utf-8")
+        KAYNAK_TAS = (MOD_DIR / "camstd_taslak.py").read_text(encoding="utf-8")
+        POSTER_C = {c: poster_kutulari(PK, c) for c in C.CIFTLER}
+        kutular = {(x["urun"], x["cift"]): [(q["question_text"], q["instructions"], q["required"], q["max_allowed_characters"])
+                                            for q in C.sorular(x)] for x in il}
+        k("A17 156 ilanin hepsinde (cam + standee, ayni ve farkli burc) 3 kutu kendi ciftinin poster kutusuyla birebir",
+          len(kutular) == 156 and all(v == POSTER_C[c] for (u, c), v in kutular.items()),
+          [(kv, POSTER_C[kv[0][1]]) for kv in kutular.items() if kv[1] != POSTER_C[kv[0][1]]][:2])
+        POSTER = POSTER_C["CANCER_LIBRA"]
+        k("A17b poster kaynagi okundu (CANCER_LIBRA: Name Under Cancer / Name Under Libra / Your message, ucu zorunlu, sinir 11/11/35; "
+          "LEO_LEO: (Left) / (Right))",
+          [t for t, *_ in POSTER] == ["Name Under Cancer", "Name Under Libra", "Your message"] and [m for *_, m in POSTER] == [11, 11, 35]
+          and [r for _, _, r, _ in POSTER] == [True, True, True]
+          and [t for t, *_ in POSTER_C["LEO_LEO"]][:2] == ["Name Under Leo (Left)", "Name Under Leo (Right)"], (POSTER, POSTER_C["LEO_LEO"]))
+        k("A17c bilinen FAIL: kaynakta isim talimati degisirse A17 karsilastirmasi tutmaz",
+          poster_kutulari(PK.replace('NAME_INSTRUCTION = "Up to 11 letters.', 'NAME_INSTRUCTION = "Up to 12 letters.'), "CANCER_LIBRA")[0][1] != POSTER[0][1])
+        k("A17e bilinen FAIL: kaynakta mesaj kutusu istege bagli olursa A17 karsilastirmasi tutmaz (mesaj zorunlu)",
+          poster_kutulari(PK.replace('"question_text": "Your message", "instruction": MESSAGE_INSTRUCTION, "question_type": "text", "required": True',
+                                     '"question_text": "Your message", "instruction": MESSAGE_INSTRUCTION, "question_type": "text", "required": False'),
+                          "CANCER_LIBRA")[2] != POSTER[2])
+        try:
+            poster_kutulari(PK.replace("def personalization_questions(", "def personalization_q_eski(")); _a17d = False
+        except SystemExit as e:
+            _a17d = "kaynagi bulunamadi" in str(e)
+        k("A17d bilinen FAIL: kaynakta fonksiyon yoksa DUR (sessiz gecmez)", _a17d)
+        k("A18 kutu etiketleri: farkli burc 'Name Under <Burc>' (sol = alfabetik ilk), ayni burc '(Left)' / '(Right)', mesaj 'Your message'",
+          C.kutu_etiketleri("LIBRA_CANCER") == ("Name Under Cancer", "Name Under Libra", "Your message")
+          and C.kutu_etiketleri("LEO_LEO") == ("Name Under Leo (Left)", "Name Under Leo (Right)", "Your message"), C.kutu_etiketleri("LEO_LEO"))
+        fail("A18b FAIL eski etiket (Left name) kutuda", dict(pil), "siparis hattinda tanimsiz",
+             sorular=lambda il_: [dict(q_, question_text=e_) for q_, e_ in zip(_SO(il_), ("Left name", "Right name", "Your message"))])
+        fail("A18c FAIL mesaj kutusu istege bagli", dict(pil), "uc kutu da zorunlu",
+             sorular=lambda il_: _SO(il_)[:2] + [dict(_SO(il_)[2], required=False)])
+        sip = (Path(__file__).resolve().parents[1] / "camstd" / "siparis_cam_std.py").read_text(encoding="utf-8")
+        _ss = {}
+        _ka = ast.parse(sip); exec(compile(ast.Module(body=[n for n in _ka.body if (isinstance(n, ast.FunctionDef) and n.name == "kutu_etiketleri")
+                                                         or (isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "ALAN_MESAJ" for t in n.targets))],
+                                           type_ignores=[]), "siparis_cam_std.py", "exec"), _ss)
+        k("A19 siparis hatti (siparis_cam_std.kutu_etiketleri) 78 ciftte ayni etiketleri bekler; sinirlar ayni (kaynak metin)",
+          all(_ss["kutu_etiketleri"](*sorted(c.split("_"))) == C.kutu_etiketleri(c) for c in C.CIFTLER)
+          and "SINIR = {'cam': dict(isim=11, mesaj=35), 'standee': dict(isim=11, mesaj=35)}" in sip
+          and (C.URUN["cam"]["mesaj"], C.URUN["standee"]["mesaj"], C.URUN["cam"]["isim"], C.URUN["standee"]["isim"]) == (35, 35, 11, 11))
+        fail("A20 FAIL talimatta sol/sag burclar ters (sol alfabetik ilk burc olmali)",
+             dict(pil, talimat=pil["talimat"].replace("Name under Cancer, name under Libra", "Name under Libra, name under Cancer")), "sol/sag")
+        fail("A20b FAIL talimatta sol/sag burclar ters (ayni burc ciftinde (left)/(right) eksik)",
+             dict(I["STD-LEO_LEO"], talimat=I["STD-LEO_LEO"]["talimat"].replace(" (left), name under Leo (right)", ", name under Leo")), "sol/sag")
+        fail("A21 FAIL ayni burc ciftinde baska ciftin talimati", dict(I["STD-LEO_LEO"], talimat=talimat("standee", "LEO_VIRGO")), "sol/sag")
+        fail("A22 FAIL eski CSV talimati (Left name (under ...))", dict(pil, talimat="Left name (under Cancer), right name (under Libra) (up to 11 letters "
+                                                                "each, printed in capitals) and a message (up to 35 characters). Latin script only, accents OK."), "sol/sag")
+        fail("A22b FAIL talimat mesaji istege bagli diyor (mesaj zorunlu)",
+             dict(pil, talimat=pil["talimat"].replace("and a message (up to", "and an optional message (up to")), "istege bagli")
+        # #123 2. tur YUKSEK-1: aciklama da mesaji zorunlu der; eski tek kutu cumlesi FAIL (v4 aciklamasinin adim 1'i birebir)
+        fail("A22c FAIL aciklamada eski adim 1 (optional message + tekil personalization box)",
+             dict(pil, aciklama=pil["aciklama"] + "\n1. Type the two names and an optional message in the personalization box."), "istege bagli")
+        fail("A22d FAIL aciklamada yalniz 'optional'", dict(pil, aciklama=pil["aciklama"] + " Message is Optional."), "istege bagli")
+        fail("A22e FAIL aciklamada tekil 'personalisation box'",
+             dict(pil, aciklama=pil["aciklama"] + " Type the names in the personalisation  box."), "tek kisisellestirme kutusu")
+        k("A22f PASS aciklamada v5 adim 1 (uc zorunlu kutu)", not C.metin_kontrol(dict(pil, aciklama=pil["aciklama"] + "\n1. Fill in all three required boxes: "
+                                                                                   'a name in each "Name Under" box (one per zodiac sign; Left and Right if both signs are the same) '
+                                                                                   'and your message in "Your message".')), "")
+        fail("A23 FAIL talimat isim siniri 12", dict(pil, talimat=pil["talimat"].replace("up to 11 letters each", "up to 12 letters each")), "isim siniri")
+        fail("A24 FAIL talimatta mesaj siniri yok (isim siniri mesaj sanilmaz)",
+             dict(pil, talimat=pil["talimat"].replace("a message (up to 35 characters, including spaces)", "a message")), "mesaj siniri")
+        # #123 inceleme D2 / C9: talimat isim siniri deseni gevsetilmez ("(up to N letters each" bicimi aynen aranir)
+        fail("A25 FAIL talimatta isim siniri 'each' olmadan (bicim bozuk)",
+             dict(pil, talimat=pil["talimat"].replace("(up to 11 letters each,", "(up to 11 letters,")), "isim siniri")
+        fail("A26 FAIL talimatta isim siniri parantezsiz",
+             dict(pil, talimat=pil["talimat"].replace("(up to 11 letters each,", "up to 11 letters each,")), "isim siniri")
+        k("A27 PASS CSV bicimi (up to 11 letters each, ...) kabul", "(up to 11 letters each," in pil["talimat"] and C.metin_kontrol(pil) == [],
+          C.metin_kontrol(pil))
+        # #123 inceleme D2 / C10: question_type Etsy'nin canli degeri "text_input" (poster 4570143815 GET, 10 Ara); yazim hatasi FAIL
+        tipler = {q["question_type"] for x in il for q in C.sorular(x)}
+        k("A28 156 ilanin 3 kutusunda question_type yalniz 'text_input'", tipler == {"text_input"}, str(tipler))
+        k("A29 geri okuma karsilastirmasi question_type'i icerir (yazim hatasi geri okumada da FAIL)",
+          'q.get("question_type")) for q in per]' in KAYNAK_TAS and 'q["question_type"]) for q in Q]' in KAYNAK_TAS)
         fail("A13 FAIL baslik baska cift (satir kaymasi)", dict(pil, baslik=I["CAM-LEO_LEO"]["baslik"]), "baslik cift")
         fail("A14 FAIL poster ARTWORK NOTE'u (frame)", dict(pil, aciklama=pil["aciklama"] + "\n" + EC.ARTWORK_NOTE["en"]), "poster ARTWORK")
         fail("A15 FAIL 'premium'", dict(pil, aciklama=pil["aciklama"] + " premium glass"), "premium")
@@ -465,7 +568,7 @@ def main():
           and not Rk2["olusturulacak"] and f.yaz() == [] and len(f.istekler) > n0, (p0["kapilar"], Rk2["merkez_karari"]))
         k("E5 kuru: pilot yuku (fiyat 89.9, SKU, 3 kutu, nitelik) ve istek tahmini = kod sayimi",
           p0["yuk"]["olustur"]["price"] == 89.9 and p0["yuk"]["envanter"]["products"][0]["sku"] == C.PILOT
-          and [q["question_text"] for q in p0["yuk"]["kisisellestirme"]] == ["Name under Cancer", "Name under Libra", "Short message"]
+          and [q["question_text"] for q in p0["yuk"]["kisisellestirme"]] == ["Name Under Cancer", "Name Under Libra", "Your message"]
           and p0["istek_tahmini"] == C.istek_ilan(3, True, 1), p0["istek_tahmini"])
         # yazma dedektoru: kuru koduna yazma eklenirse (a) SaltOkur durdurur, (b) istemci bypass edilse de istek kaydi yakalar
         eski = C.magaza_oku
@@ -562,7 +665,7 @@ def main():
           L["shop_section_id"] == f.bolum[0]["shop_section_id"] and L["production_partners"] == [dict(production_partner_id=5914869)]
           and L["_inv"]["products"][0]["sku"] == C.PILOT and L["_inv"]["products"][0]["offerings"][0]["price"] == dict(amount=8990, divisor=100)
           and [x["rank"] for x in L["_ims"]] == [1, 2, 3] and L["_ims"][0]["alt_text"] == "cam view 1" and len(L["_vids"]) == 1
-          and len(L["_per"]) == 3 and L["_per"][2]["required"] is False and list(L["_props"]) == [500], L)
+          and len(L["_per"]) == 3 and [q["required"] for q in L["_per"]] == [True, True, True] and list(L["_props"]) == [500], L)
         # istek sayimi: yaz_ilan dogrudan (yeni ilan) = istek_ilan(3, video, 1)
         f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
         K = C.karar_yukle(gi["karar"])

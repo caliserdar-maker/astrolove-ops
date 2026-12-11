@@ -10,9 +10,12 @@ SUZ = sys.argv[1] if len(sys.argv) > 1 else ""
 TAS = "scripts/etsy/camstd_taslak.py"
 YML = ".github/workflows/camstd-taslak-yaz.yml"
 DKP = "scripts/etsy/camstd_durum_kapi.py"
+POD = "scripts/etsy/pod_listing_create.py"            # poster kutu kaynagi (A17 AST ile okur)
 PG = "scripts/etsy/camstd_pilot_gorsel.py"
 T_TAS = "scripts/etsy/test_camstd_taslak.py"
 T_WF = "scripts/etsy/test_camstd_yaz_wf.py"
+SIP = "scripts/camstd/siparis_cam_std.py"            # CRLF dosya; desenler LF yazilir, kosucu satir sonunu korur
+T_SIP = "scripts/camstd/test_siparis_cam_std.py"     # MOTOR_KOK ortam degiskeni gerekir (camstd-test.yml ile ayni)
 
 M = [
     ("Y1 pilot onayi lid tipine bakmaz", TAS, 'if sku not in tamam or type(lid) is not int or lid <= 0:', 'if sku not in tamam:', T_TAS),
@@ -100,18 +103,86 @@ M = [
     ("W-u rclone install.sh ile", YML, 'bash scripts/rclone_kur.sh      #', 'curl -fsSL https://rclone.org/install.sh | sudo bash  #', T_WF),
     ("K8 durum kapisi ilanlarda bilinmeyen sku", DKP, 'if sku not in SKU or not isinstance(T, dict):', 'if not isinstance(T, dict):', T_WF),
     ("K7 pilot_girdi semasi kaldir", DKP, '            h.append("pilot_girdi gecersiz")', '            pass', T_WF),
+    # --- kisisellestirme kutulari poster ilanlariyla ayni (Serdar 10 Ara): Etsy kodu
+    ("KT1 sol kutu eski etiket", TAS, 'dict(question_text=e1, instructions=it,', 'dict(question_text="Left name", instructions=it,', T_TAS),
+    ("KT2 isim talimati poster metni degil", TAS, 'TALIMAT_ISIM = "Up to {n} letters. Printed in capitals."', 'TALIMAT_ISIM = "Up to {n} letters."', T_TAS),
+    ("KT3 mesaj talimatinda No emoji yok", TAS, 'Printed as you type it. No emoji."', 'Printed as you type it."', T_TAS),
+    ("KT4 cam mesaj 32", TAS, 'hazirlik=(4, 6), isim=11, mesaj=35,', 'hazirlik=(4, 6), isim=11, mesaj=32,', T_TAS),
+    ("KT5 kutu etiketi kontrolu kaldir", TAS, 'if [q["question_text"] for q in Q] != list(kutu_etiketleri(ilan["cift"])):', 'if False:', T_TAS),
+    ("KT6 talimat sol/sag kontrolu kaldir", TAS, 'if not tal.startswith(bas):', 'if False:', T_TAS),
+    ("KT7 talimat sol/sag ters beklenir", TAS, 'else f"Name under {A_}, name under {B_} ("', 'else f"Name under {B_}, name under {A_} ("', T_TAS),
+    ("KT8 mesaj kutusu istege bagli", TAS, 'required=True, max_allowed_characters=U["mesaj"])]', 'required=False, max_allowed_characters=U["mesaj"])]', T_TAS),
+    ("KT9 mesaj kutusu isim siniri", TAS, 'required=True, max_allowed_characters=U["mesaj"])]', 'required=True, max_allowed_characters=U["isim"])]', T_TAS),
+    ("KT10 talimat mesaj siniri deseni isim sinirini alir", TAS, r're.search(r"message \(up to (\d+) characters\b", tal)',
+     r're.search(r"up to (\d+)", tal)', T_TAS),
+    ("KT11 talimat isim siniri deseni gevsek (C9)", TAS, r're.search(r"\(up to (\d+) letters each\b", tal)', r're.search(r"up to (\d+) letters", tal)', T_TAS),
+    ("KT12 sol kutu question_type yazim hatasi (C10)", TAS, 'dict(question_text=e1, instructions=it, question_type="text_input"',
+     'dict(question_text=e1, instructions=it, question_type="text_inpt"', T_TAS),
+    ("KT13 isim kutusu zorunlu degil", TAS, 'dict(question_text=e2, instructions=it, question_type="text_input", required=True,',
+     'dict(question_text=e2, instructions=it, question_type="text_input", required=False,', T_TAS),
+    ("KT14 poster kaynaginda isim talimati degisir (A17 kaynaktan okur)", POD, 'NAME_INSTRUCTION = "Up to 11 letters. Printed in capitals."',
+     'NAME_INSTRUCTION = "Up to 11 letters. Printed in CAPITALS."', T_TAS),
+    # --- Serdar 10 Ara (madde 43/44): Name Under <Burc>, ayni burcta (Left)/(Right), uc kutu zorunlu
+    ("KT15 isim etiketi sol/sag ters", TAS, 'return KUTU_ISIM.format(burc=a), KUTU_ISIM.format(burc=b), KUTU_MESAJ',
+     'return KUTU_ISIM.format(burc=b), KUTU_ISIM.format(burc=a), KUTU_MESAJ', T_TAS),
+    ("KT16 ayni burcta (Left)/(Right) eki yok", TAS, 'KUTU_ISIM_AYNI = ("Name Under {burc} (Left)", "Name Under {burc} (Right)")',
+     'KUTU_ISIM_AYNI = ("Name Under {burc}", "Name Under {burc}")', T_TAS),
+    ("KT17 etiket kucuk harf under (poster kaynagi Name Under)", TAS, 'KUTU_ISIM = "Name Under {burc}"', 'KUTU_ISIM = "Name under {burc}"', T_TAS),
+    ("KT18 talimatta optional kontrolu kaldir", TAS, r'if re.search(r"\boptional\b", tal, re.I):', 'if False:', T_TAS),
+    ("KT19 kutu zorunluluk kontrolu kaldir", TAS, 'if [q.get("required") for q in Q] != [True, True, True]:', 'if False:', T_TAS),
+    ("KT20 poster kaynaginda mesaj istege bagli (A17 kaynaktan okur)", POD,
+     '{"question_text": "Your message", "instruction": MESSAGE_INSTRUCTION, "question_type": "text", "required": True,',
+     '{"question_text": "Your message", "instruction": MESSAGE_INSTRUCTION, "question_type": "text", "required": False,', T_TAS),
+    # --- siparis kalibi
+    ("KT21 aciklamada optional kontrolu kaldir (2. tur YUKSEK-1)", TAS, r'if re.search(r"\boptional\b", d, re.I):', 'if False:', T_TAS),
+    ("KT22 aciklamada tekil kutu kontrolu kaldir (2. tur YUKSEK-1)", TAS, r'if re.search(r"\bpersonali[sz]ation\s+box\b", d, re.I):', 'if False:', T_TAS),
+    ("KS16 temizlik sonrasi bos mesaj varsayilana duser (2. tur ORTA-1)", SIP,
+     "        raise Kapi('G2 mesaj bos (gorunmez / isaret karakterleri silinince bos kaldi; mesaj kutusu zorunlu)')\n",
+     "        mesaj = varsayilan_mesaj(b1, b2); varsayilan = True\n", T_SIP),
+    ("KS1 cam mesaj siniri 32", SIP, "SINIR = {'cam': dict(isim=11, mesaj=35),", "SINIR = {'cam': dict(isim=11, mesaj=32),", T_SIP),
+    ("KS2 sol/sag isim ters", SIP, "return b_a, b_b, etiket['sol'], etiket['sag'], etiket['mesaj']",
+     "return b_a, b_b, etiket['sag'], etiket['sol'], etiket['mesaj']", T_SIP),
+    ("KS3 burclar alfabetik siralanmaz", SIP, "b_a, b_b = sorted(cift_coz(ilan_cift))", "b_a, b_b = cift_coz(ilan_cift)", T_SIP),
+    ("KS4 eski etiket Left name kabul", SIP, "harita = {norm(E[0]): 'sol', norm(E[1]): 'sag', norm(E[2]): 'mesaj'}",
+     "harita = {norm(E[0]): 'sol', norm(E[1]): 'sag', norm(E[2]): 'mesaj', 'left name': 'sol', 'right name': 'sag'}", T_SIP),
+    ("KS5 ayni alan iki kez kontrolu kaldir", SIP, "if ad in etiket: raise Kapi", "if False: raise Kapi", T_SIP),
+    ("KS6 eksik alan kontrolu kaldir", SIP, "if eksik: raise Kapi", "if False: raise Kapi", T_SIP),
+    ("KS7 etiket buyuk/kucuk harf duyarli", SIP, "norm = lambda x: re.sub(r'\\s+', ' ', str(x)).strip().lower()",
+     "norm = lambda x: re.sub(r'\\s+', ' ', str(x)).strip()", T_SIP),
+    ("KS8 mesaj satir sonu kapisi yok (D6)", SIP, "    satir_sonu_kapi(mesaj, 'mesaj')\n", "", T_SIP),
+    ("KS9 isim satir sonu kapisi yok (D6)", SIP, "    satir_sonu_kapi(s, ad)\n", "", T_SIP),
+    ("KS10 satir sonu deseninde yalniz LF (D6)", SIP, r"SATIR_SONU = re.compile('[\r\n\x0b\x0c\x85\u2028\u2029]')", r"SATIR_SONU = re.compile('[\n]')", T_SIP),
+    ("KS12 mesaj eksik kabul (mesaj zorunlu)", SIP, "eksik = [a for a in ('sol', 'sag', 'mesaj') if a not in etiket]",
+     "eksik = [a for a in ('sol', 'sag') if a not in etiket]", T_SIP),
+    ("KS13 bos mesaj kontrolu kaldir", SIP, "if isinstance(etiket['mesaj'], str) and not etiket['mesaj'].strip():", "if False:", T_SIP),
+    ("KS14 ayni burcta (Left)/(Right) eki yok", SIP, "return f'Name Under {a} (Left)', f'Name Under {a} (Right)', ALAN_MESAJ",
+     "return f'Name Under {a}', f'Name Under {a} (Right)', ALAN_MESAJ", T_SIP),
+    ("KS15 siparis etiketi sol/sag ters (taslakla uyusmaz)", SIP, "return f'Name Under {a}', f'Name Under {b}', ALAN_MESAJ",
+     "return f'Name Under {b}', f'Name Under {a}', ALAN_MESAJ", T_TAS),
+    ("KS11 beklenen_fail Kapi disi istisnayi PASS sayar (D1)", T_SIP, "        SONUC.append((ad, 'HATA', f'Kapi beklenirken {type(e).__name__}: {e}'))",
+     "        SONUC.append((ad, 'PASS', f'Kapi beklenirken {type(e).__name__}: {e}'))", T_SIP),
 ]
 
 
 def main():
     ok = 0; sec = [m for m in M if not SUZ or any(m[0].startswith(x + ' ') for x in SUZ.split(','))]
+    # taban: secilen her test bozulmamis kodla PASS olmali; yoksa her mutasyon sahte "YAKALANDI" olur (10 Ara: MOTOR_KOK'suz KS kosusu)
+    for test in sorted({m[4] for m in sec}):
+        r = subprocess.run([sys.executable, test], cwd=str(KOK), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+        if r.returncode != 0:
+            print(f"TABAN FAIL {test} rc {r.returncode}: {(r.stdout.strip().splitlines() or [''])[-1][:200]} (T_SIP icin MOTOR_KOK gerekir)")
+            sys.exit(2)
+        print(f"TABAN PASS {test}", flush=True)
     for ad, dosya, a, b, test in sec:
         F = KOK / dosya
         ham = F.read_bytes(); h0 = hashlib.sha256(ham).hexdigest(); s0 = ham.decode("utf-8")
+        crlf = "\r\n" in s0
+        s0 = s0.replace("\r\n", "\n")
         n = s0.count(a)
         if n != 1:
             print(f"DESEN {n} KEZ: {ad}"); continue
-        F.write_bytes(s0.replace(a, b).encode("utf-8"))
+        s1 = s0.replace(a, b)
+        F.write_bytes((s1.replace("\n", "\r\n") if crlf else s1).encode("utf-8"))
         t0 = time.time()
         try:
             r = subprocess.run([sys.executable, test], cwd=str(KOK), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)

@@ -15,7 +15,7 @@ import argparse, json, os, sys
 ORNEKLER = [('CANCER_LIBRA', 'Emily', 'James', 'It Began With a Kiss in the Rain'),
             ('AQUARIUS_ARIES', 'Al', 'Bo', 'Love'),
             ('GEMINI_VIRGO', 'Maximiliano', 'Alexandrina', 'Forever and Always, My Dearest Love'),
-            ('LEO_LEO', 'Ana', 'Noah', ''),
+            ('LEO_LEO', 'Ana', 'Noah', None),   # None = ciftin tagline'i acikca yazilir (mesaj zorunlu; #123 2. tur ORTA-1: gorunmez mesaj artik FAIL); cizim eskisiyle ayni
             ('SCORPIO_TAURUS', 'Çağlayangül', 'şirin', 'Seni Seviyorum, Bir Ömür Boyu'),
             ('PISCES_SAGITTARIUS', 'WWWWWWWWWWW', 'MMMMMMMMMMM', 'Wherever You Go, I Will Follow You!'),
             ('CAPRICORN_LIBRA', "O'Neil", 'Mary-Ann', 'Two Hearts, One Home'),
@@ -36,10 +36,10 @@ CAM_UCLAR = [('PISCES_SAGITTARIUS', 'WWWWWWWWWWW', 'MMMMMMMMMMM', 'Wherever You 
 
 
 def alanlar(c, i1, i2, m):
+    import siparis_cam_std as S             # poster kutulari (Serdar 10 Ara, madde 43/44): etiket ilana ozel; sol = alfabetik ilk burcun ismi
     a, b = c.split('_')
-    d = {'Name on the left': i1, 'Name on the right': i2} if a == b else {f'Name under {a.title()}': i1, f'Name under {b.title()}': i2}
-    d['Short message'] = m
-    return d
+    sol, sag = (i1, i2) if a <= b else (i2, i1)
+    return dict(zip(S.kutu_etiketleri(*sorted((a, b))), (sol, sag, m)))
 
 
 def alfabetik(c):
@@ -61,6 +61,8 @@ def main():
     M = K.Motor(a.motor); Yz = K.Yuzey(a.motor); os.makedirs(a.out, exist_ok=True)
     sonuc = {}
     for n, (c, i1, i2, m) in enumerate(ORNEKLER, 1):
+        if m is None:
+            m = S.varsayilan_mesaj(*sorted(c.split('_')))
         r = S.kapilar('standee', c, alanlar(c, i1, i2, m)); kc = r['burc1'] + '_' + r['burc2']
         kat = a.tek_katman or os.path.join(a.katman_kok, kc)
         ad = f'{n:02d}_{kc}'; y = os.path.join(a.out, ad + '.png')

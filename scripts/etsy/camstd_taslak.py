@@ -59,8 +59,9 @@ import cam_std_etsy_oku as OKU  # noqa: E402  (olculmus salt okuma uclari: liste
 KOTA_MIN = KOTA_SINIRI                       # 10 (Serdar 15 ve 24 Eki); degistirilmez
 BURCLAR = ["ARIES", "TAURUS", "GEMINI", "CANCER", "LEO", "VIRGO", "LIBRA", "SCORPIO", "SAGITTARIUS", "CAPRICORN", "AQUARIUS", "PISCES"]
 CIFTLER = sorted("_".join(sorted(p)) for p in itertools.combinations_with_replacement(BURCLAR, 2))   # 78, alfabetik anahtar
-URUN = {   # PLAN.md bolum 6 (fiyat, kargo, islem suresi, bolum, profil adi) ve bolum 3 / siparis_cam_std.SINIR (isim / mesaj)
-    "cam": dict(onek="CAM", fiyat=89.90, profil="Cam odul US", bolum="Zodiac Glass Awards", hazirlik=(4, 6), isim=11, mesaj=32,
+URUN = {   # PLAN.md bolum 6 (fiyat, kargo, islem suresi, bolum, profil adi) ve bolum 3 / siparis_cam_std.SINIR (isim / mesaj;
+           # Serdar 10 Ara: kutular poster ilanlariyla ayni, mesaj cam ve standee 35)
+    "cam": dict(onek="CAM", fiyat=89.90, profil="Cam odul US", bolum="Zodiac Glass Awards", hazirlik=(4, 6), isim=11, mesaj=35,
                 malzeme=["Glass"], baslik_urun="Zodiac Couple Glass Award",
                 yasak=[("crystal (camda yasak)", r"\bcrystals?\b"), ("gold (camda yasak)", r"\bgold(?:en)?\b")]),
     "standee": dict(onek="STD", fiyat=39.90, profil="Standee US", bolum="Zodiac Acrylic Standees", hazirlik=(5, 7), isim=11, mesaj=35,
@@ -98,7 +99,22 @@ ISTEK_SABIT = 17                             # ilan basina sabit istek (yaz_ilan
 TAKSONOMI_ANAHTAR = {"cam": ("award", "awards", "plaque", "plaques", "trophy", "trophies"),
                      "standee": ("standee", "standees", "figurine", "figurines", "cutout", "cutouts", "cut out", "cut outs")}
 # Siparis hatti alan adlari (yeni_urun_plan/siparis/siparis_cam_std.py alanlari_coz): kutu etiketleri bunlara uymali
-ALAN_RX = [r"Name under ([A-Za-z]+)", r"Name on the (left|right)", r"Short message"]
+# Serdar 10 Ara (KARAR_CAMSTD_TASLAK_v3 bolum 5; KARARLAR_20261210 madde 43/44): kutular poster ilanlariyla birebir, ucu de ZORUNLU.
+# Isim etiketleri ilana ozel "Name Under <Burc>" (galeri karti 03 ile ayni); ayni burc ciftinde "(Left)" / "(Right)" eki.
+KUTU_ISIM = "Name Under {burc}"
+KUTU_ISIM_AYNI = ("Name Under {burc} (Left)", "Name Under {burc} (Right)")
+KUTU_MESAJ = "Your message"
+TALIMAT_ISIM = "Up to {n} letters. Printed in capitals."
+TALIMAT_MESAJ = "Up to {n} characters, including spaces. Printed as you type it. No emoji."
+
+
+def kutu_etiketleri(cift):
+    """Cift anahtari -> (sol isim etiketi, sag isim etiketi, mesaj etiketi). Sol = alfabetik ilk burc (siparis_cam_std.kutu_etiketleri
+    ile ayni; test_camstd_taslak A19 78 ciftte karsilastirir)."""
+    a, b = sorted(x.capitalize() for x in cift.split("_"))
+    if a == b:
+        return KUTU_ISIM_AYNI[0].format(burc=a), KUTU_ISIM_AYNI[1].format(burc=a), KUTU_MESAJ
+    return KUTU_ISIM.format(burc=a), KUTU_ISIM.format(burc=b), KUTU_MESAJ
 KARAR_SEMA = {   # KARAR_CAMSTD.json: Merkez kararlari (bos / eksik alan = Merkez karari bekliyor; yaz ve profil-olustur DURUR)
     "cam": {"taxonomy_id": int, "production_partner_id": int, "nitelikler": list,
             "kargo": {"origin_postal_code": str, "min_delivery_days": int, "max_delivery_days": int}},
@@ -164,15 +180,16 @@ def sira(il):
 
 
 def sorular(ilan):
-    """3 kutu (PLAN.md bolum 3; siparis hatti alan adlari). Talimat sinirlari CSV talimatindan okunur (kapida dogrulanir)."""
+    """3 kutu, poster ilanlariyla birebir (Serdar 10 Ara, madde 43/44): Name Under <sol burc> / Name Under <sag burc> / Your message,
+    ucu de zorunlu. Sol = cift anahtarindaki ilk (alfabetik) burc (siparis_cam_std.alanlari_coz). Talimat sinirlari CSV talimatindan
+    okunur (kapida dogrulanir)."""
     U = URUN[ilan["urun"]]
-    a, b = ilan["cift"].split("_")
-    l1, l2 = ("Name on the left", "Name on the right") if a == b else (f"Name under {a.capitalize()}", f"Name under {b.capitalize()}")
-    it = f"Up to {U['isim']} letters."
-    return [dict(question_text=l1, instructions=it, question_type="text_input", required=True, max_allowed_characters=U["isim"]),
-            dict(question_text=l2, instructions=it, question_type="text_input", required=True, max_allowed_characters=U["isim"]),
-            dict(question_text="Short message", instructions=f"Optional, up to {U['mesaj']} characters.", question_type="text_input",
-                 required=False, max_allowed_characters=U["mesaj"])]
+    it = TALIMAT_ISIM.format(n=U["isim"])
+    e1, e2, em = kutu_etiketleri(ilan["cift"])
+    return [dict(question_text=e1, instructions=it, question_type="text_input", required=True, max_allowed_characters=U["isim"]),
+            dict(question_text=e2, instructions=it, question_type="text_input", required=True, max_allowed_characters=U["isim"]),
+            dict(question_text=em, instructions=TALIMAT_MESAJ.format(n=U["mesaj"]), question_type="text_input",
+                 required=True, max_allowed_characters=U["mesaj"])]
 
 
 def metin_kontrol(ilan):
@@ -215,17 +232,31 @@ def metin_kontrol(ilan):
     if EC._beyan_norm(ARTWORK_NOTE["en"]) in EC._beyan_norm(d) or re.search(r"\bframe\b", d, re.I):
         h.append("aciklamada poster ARTWORK NOTE'u / 'frame' (cam/standee notu degil)")
     # kisisellestirme: CSV talimatindaki sinirlar kod sinirlariyla ayni; kutu etiketleri siparis hattiyla uyumlu
-    mi, mm = re.search(r"up to (\d+) letters", tal), re.search(r"up to (\d+) characters", tal)
+    # CSV talimat bicimi (Serdar 10 Ara, madde 43/44; kutu etiketleriyle ayni sira): "Name under A, name under B (up to 11 letters each,
+    # printed in capitals) and a message (up to 35 characters, including spaces). ..." (ayni burc: "Name under A (left), name under A
+    # (right) (up to ..."); A = cift anahtarindaki ilk burc. Mesaj zorunlu: talimatta "optional" FAIL.
+    mi, mm = re.search(r"\(up to (\d+) letters each\b", tal), re.search(r"message \(up to (\d+) characters\b", tal)
     if not mi or int(mi.group(1)) != U["isim"]:
         h.append(f"talimat isim siniri {mi.group(1) if mi else '-'} != {U['isim']}")
     if not mm or int(mm.group(1)) != U["mesaj"]:
         h.append(f"talimat mesaj siniri {mm.group(1) if mm else '-'} != {U['mesaj']}")
     a, b = ilan["cift"].split("_")
-    if a != b and not (f"under {a.capitalize()}" in tal and f"under {b.capitalize()}" in tal):
-        h.append("talimat burclari ciftle uyusmuyor")
+    A_, B_ = a.capitalize(), b.capitalize()
+    bas = f"Name under {A_} (left), name under {A_} (right) (" if a == b else f"Name under {A_}, name under {B_} ("
+    if not tal.startswith(bas):
+        h.append("talimat sol/sag burclari ciftle uyusmuyor (sol = cift anahtarindaki ilk burc)")
+    if re.search(r"\boptional\b", tal, re.I):
+        h.append("talimat mesaji istege bagli diyor (mesaj kutusu zorunlu)")
+    # #123 2. tur YUKSEK-1: aciklama da mesaji zorunlu der; eski tek kutu ifadesi ("personalization box", tekil) FAIL (kutu artik 3)
+    if re.search(r"\boptional\b", d, re.I):
+        h.append("aciklama mesaji istege bagli diyor (mesaj kutusu zorunlu)")
+    if re.search(r"\bpersonali[sz]ation\s+box\b", d, re.I):
+        h.append("aciklama tek kisisellestirme kutusu diyor (kutu artik 3)")
+    if [q["question_text"] for q in Q] != list(kutu_etiketleri(ilan["cift"])):
+        h.append(f"kutu etiketi siparis hattinda tanimsiz: {[q['question_text'] for q in Q]} (beklenen {list(kutu_etiketleri(ilan['cift']))})")
+    if [q.get("required") for q in Q] != [True, True, True]:
+        h.append("kutu zorunlulugu: uc kutu da zorunlu olmali")
     for q in Q:
-        if not any(re.fullmatch(rx, q["question_text"]) for rx in ALAN_RX):
-            h.append(f"kutu etiketi siparis hattinda tanimsiz: {q['question_text']}")
         if len(q["instructions"]) > TALIMAT_MAX:
             h.append(f"kutu talimati {len(q['instructions'])} > {TALIMAT_MAX}")
     if len(ilan["sku"]) > SKU_MAX:

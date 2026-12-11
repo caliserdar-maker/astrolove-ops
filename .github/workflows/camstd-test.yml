@@ -48,6 +48,30 @@ jobs:
             if python3 "$t" > _t.log 2>&1; then grep -E "^OZET " _t.log || true; tail -1 _t.log; else RC=1; echo "::error title=CAMSTD TEST FAIL::$t"; tail -60 _t.log; fi
           done
           exit "$RC"
+  mutasyon_ks16:
+    # #123 2. tur ORTA-1 (Merkez 11 Ara): gorunmez mesaj FAIL kapisinin mutasyonu CI'da (laptop yuku). YAKALANDI olmali.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da763aa5b9820027420f73264fc69d30e120a33
+          path: _sg
+          sparse-checkout: motor_gpt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum (testler isiyle ayni surumler)
+        run: pip install -q numpy==2.5.5 pillow==13.0.0 scipy==1.18.1 opencv-python-headless==5.1.0.95 fonttools==4.69.1 scikit-image==0.26.0
+      - name: Mutasyon KS16
+        env:
+          MOTOR_KOK: ${{ github.workspace }}/_sg/motor_gpt
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/mutasyon_camstd_yaz.py "KS16" | tee _m.log
+          if grep -qE "^(KACTI|DESEN|TABAN FAIL)" _m.log; then exit 1; fi
+          [ "$(tail -1 _m.log)" = "1/1" ]
   kisa_isim_q4:
     # Merkez 10 Ara (inceleme #115 madde 3): Q4 kapisi C4 (havuz <= 0.5 VE sutun ortalamasi <= 0.36); az pikselli / kisa isimlerin temiz Q4 degeri uretim ortaminda
     # (raqm) olculur. 155 cift 5 parcada. Beklenmeyen kapi FAIL ya da bilinen temiz FAIL (tek harf T, yalniz Q4) ciftinin PASS vermesi -> is FAIL.

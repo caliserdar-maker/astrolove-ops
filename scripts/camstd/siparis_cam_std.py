@@ -5,8 +5,9 @@
 #   python -I siparis_cam_std.py GIRDI.json CIKTI_KLASORU        (urun: "cam" ya da "standee")
 # girdi.json:
 #   {"receipt": "1234567890", "urun": "cam", "ilan_cift": "CANCER_LIBRA",
-#    "alanlar": {"Name under Cancer": "EMILY", "Name under Libra": "JAMES", "Short message": "It Began With a Kiss in the Rain"}}
-#   Ayni burc cifti: alan adlari "Name on the left" / "Name on the right".
+#    "alanlar": {"Name Under Cancer": "EMILY", "Name Under Libra": "JAMES", "Your message": "It Began With a Kiss in the Rain"}}
+#   Kutular poster ilanlariyla birebir, ucu de zorunlu (Serdar 10 Ara, madde 43/44). Etiket ilana ozel (kutu_etiketleri); sol isim =
+#   alfabetik ilk burcun ismi; ayni burcta "Name Under Leo (Left)" / "Name Under Leo (Right)".
 #
 # CAM  : CAM_<receipt>.png (1425x2250, siyah + seffaf, RGBA), ONIZLEME_<receipt>.jpg (ayni maske, koyu zeminde acik gorunum), kapi_rapor.json.
 #        Yerlesim: onayli D1 (cam_odul/onizleme_10602_yap.py d1()): poster yerlesimi tek katsayiyla; yalniz isim/mesaj degisir.
@@ -41,7 +42,19 @@ KENAR, ISIM_PUNTO, TAG_ALT_SINIR = 700, 405, 200
 SATIR_SINIR = W - 2 * KENAR                       # 5800 px (motor olcegi)
 
 # Etsy alan sinirlari (PLAN v3 bolum 3). Cam isim siniri: ADAY (Printify onizlemesinde olculecek, plan adim 3).
-SINIR = {'cam': dict(isim=11, mesaj=32), 'standee': dict(isim=11, mesaj=35)}
+# Serdar 10 Ara: kutular poster ilanlariyla ayni, mesaj cam ve standee 35 (cam 35 olcumu: KARAR_CAMSTD_TASLAK_v3 bolum 5.2).
+SINIR = {'cam': dict(isim=11, mesaj=35), 'standee': dict(isim=11, mesaj=35)}
+# Serdar 10 Ara (KARARLAR_20261210 madde 43/44): kutular poster ilanlariyla birebir, ucu de ZORUNLU. Isim etiketleri ilana ozel
+# "Name Under <Burc>" (galeri karti 03 ile ayni); ayni burc ciftinde "(Left)" / "(Right)" eki (poster kutu oturumu onerisi: iki ozdes etiket
+# Etsy siparis alanlarinda cakisir). camstd_taslak.kutu_etiketleri ile ayni (test_camstd_taslak A19 78 ciftte karsilastirir).
+ALAN_MESAJ = 'Your message'
+
+def kutu_etiketleri(burc_a, burc_b):
+    """Alfabetik sirali iki burc -> (sol isim etiketi, sag isim etiketi, mesaj etiketi)."""
+    a, b = burc_a.capitalize(), burc_b.capitalize()
+    if a == b:
+        return f'Name Under {a} (Left)', f'Name Under {a} (Right)', ALAN_MESAJ
+    return f'Name Under {a}', f'Name Under {b}', ALAN_MESAJ
 
 # Cam D1 yerlesimi (cam_odul/onizleme_10602_yap.py d1()): poster 2000 olcegindeki kutu (209,429)-(1791,2606), baski alani 1425x2250, genislik %88
 CW, CH = 1425, 2250
@@ -111,30 +124,27 @@ def cift_coz(ilan_cift):
     return p[0], p[1]
 
 def alanlari_coz(ilan_cift, alanlar):
-    """Isimler burc etiketinden okunur (ilan ciftinin sirasindan degil). Donus: (burc1, burc2, isim1, isim2, mesaj) -- burc1<=burc2 alfabetik."""
-    b_a, b_b = cift_coz(ilan_cift)
+    """Kutular poster ilanlariyla birebir (Serdar 10 Ara, KARARLAR_20261210 madde 43/44): "Name Under <Burc>" x 2 + "Your message", ucu
+    de zorunlu. Sol isim = alfabetik ilk burcun ismi (ilan basligindaki ilk burc ve gorselde soldaki burc; dosya alfabetik ciftle uretilir,
+    isim1 solda cizilir). Etiket burc adiyla eslenir (ilan cifti hangi sirayla gelirse gelsin); ayni burcta yalniz "(Left)" = isim1,
+    "(Right)" = isim2. Ciftin burcu olmayan etiket, eski etiket (Left name, Short message, Name on the left), ayni
+    burcta eksiz "Name Under Leo" (belirsiz) ya da eksik / bos alan G2 FAIL.
+    Etiket karsilastirmasi buyuk/kucuk harf ve bosluk duyarsiz. Donus: (burc1, burc2, isim1, isim2, mesaj) -- burc1<=burc2 alfabetik."""
+    b_a, b_b = sorted(cift_coz(ilan_cift))
+    E = kutu_etiketleri(b_a, b_b)
+    norm = lambda x: re.sub(r'\s+', ' ', str(x)).strip().lower()
+    harita = {norm(E[0]): 'sol', norm(E[1]): 'sag', norm(E[2]): 'mesaj'}
     etiket = {}
     for k, v in alanlar.items():
-        k2 = re.sub(r'\s+', ' ', str(k)).strip()
-        m = re.fullmatch(r'Name under ([A-Za-z]+)', k2, re.I)
-        if m: etiket[('burc', m.group(1).upper())] = v; continue
-        m = re.fullmatch(r'Name on the (left|right)', k2, re.I)
-        if m: etiket[('yon', m.group(1).lower())] = v; continue
-        if re.fullmatch(r'Short message', k2, re.I): etiket['mesaj'] = v; continue
-        raise Kapi(f'G2 tanimsiz alan adi: {k!r}')
-    mesaj = etiket.pop('mesaj', '')
-    if b_a == b_b:
-        if set(etiket) != {('yon', 'left'), ('yon', 'right')}:
-            raise Kapi(f'G2 ayni burc cifti ({b_a}) icin alanlar "Name on the left/right" olmali: {sorted(map(str, etiket))}')
-        i1, i2 = etiket[('yon', 'left')], etiket[('yon', 'right')]
-    else:
-        if set(etiket) != {('burc', b_a), ('burc', b_b)}:
-            raise Kapi(f'G2 alan burclari ilan ciftiyle ({b_a}, {b_b}) uyusmuyor: {sorted(map(str, etiket))}')
-        isim = {b: etiket[('burc', b)] for b in (b_a, b_b)}
-        s1, s2 = sorted([b_a, b_b])                  # dosya alfabetik ciftle uretilir (siparis_uret.py), isim kendi burcuyla gider
-        i1, i2 = isim[s1], isim[s2]
-        b_a, b_b = s1, s2
-    return b_a, b_b, i1, i2, mesaj
+        ad = harita.get(norm(k))
+        if ad is None: raise Kapi(f'G2 tanimsiz alan adi: {k!r} (bu ilanda beklenen {list(E)})')
+        if ad in etiket: raise Kapi(f'G2 ayni alan iki kez: {k!r}')
+        etiket[ad] = v
+    eksik = [a for a in ('sol', 'sag', 'mesaj') if a not in etiket]
+    if eksik: raise Kapi(f'G2 alan eksik: {eksik} (beklenen {list(E)}; uc kutu da zorunlu)')
+    if isinstance(etiket['mesaj'], str) and not etiket['mesaj'].strip():     # metin olmayan mesaj G3'te ('metin degil') duser
+        raise Kapi('G2 mesaj bos (mesaj kutusu zorunlu)')
+    return b_a, b_b, etiket['sol'], etiket['sag'], etiket['mesaj']
 
 def gorunmez_sil(s):
     """Bicim/kontrol karakterleri (Unicode Cf, Cc; U+200B, U+FEFF, U+200D vb.) silinir: yazi tipinde murekkep vermez,
@@ -145,13 +155,21 @@ TR_HARF = set('ıİğĞşŞ')                            # yalniz Turkcede olan 
 ISIM_IZINLI_NOKTALAMA = set(" -'.&’")         # harf/rakam disinda isimde izinli karakterler
 
 def buyuk_harf(t):
-    """Turkce harf iceren isimde i -> İ (inceleme 10 Ara bulgu 9); digerlerinde str.upper (EMILY)."""
+    """Turkce harf iceren isimde i -> İ (inceleme 10 Ara bulgu 9); digerlerinde str.upper (EMILY).
+    ß (#123 inceleme D5): str.upper 'SS' verir (Cinzel'de buyuk ẞ yok); karakter siniri BUYUK HARF sonrasi sayilir: 11 harflik
+    ß'li isim 12 olur ve G3 FAIL verir (sessiz kisaltma yok; siparis elle bakilir)."""
     if TR_HARF & set(t):
         t = t.replace('i', 'İ').replace('ı', 'I')
     return t.upper()
 
+SATIR_SONU = re.compile('[\r\n\x0b\x0c\x85\u2028\u2029]')   # #123 inceleme D6: satir sonu sessizce bosluga cevrilmez (poster gibi FAIL)
+
+def satir_sonu_kapi(s, ad):
+    if SATIR_SONU.search(s): raise Kapi(f'G4 {ad} satir sonu iceriyor (tek satir alan; Etsy kutusu tek satir)')
+
 def isim_temizle(s, ad):
     if not isinstance(s, str): raise Kapi(f'G3 {ad} metin degil')
+    satir_sonu_kapi(s, ad)
     t = gorunmez_sil(re.sub(r'\s+', ' ', unicodedata.normalize('NFC', s))).strip()
     if not t: raise Kapi(f'G3 {ad} bos')
     if not any(c.isalpha() for c in t): raise Kapi(f'G3 {ad} harf icermiyor: {t!r}')       # bulgu 7: "." ya da "-" tek basina
@@ -171,12 +189,13 @@ def kapilar(urun, ilan_cift, alanlar):
         e = eksik_harf(i, FONT_ISIM)
         if e: raise Kapi(f'G4 {ad} yazi tipinde olmayan karakter: {e}')
     if not isinstance(mesaj, str): raise Kapi('G3 mesaj metin degil')
+    satir_sonu_kapi(mesaj, 'mesaj')
     mesaj = gorunmez_sil(re.sub(r'\s+', ' ', unicodedata.normalize('NFC', mesaj))).strip()
     while mesaj and unicodedata.category(mesaj[0]).startswith('M'):   # basta tabansiz birlestirici isaret (U+0301 tek basina) cizilmez
         mesaj = mesaj[1:].strip()
-    varsayilan = False
+    varsayilan = False   # #123 2. tur ORTA-1: mesaj zorunlu; temizlik sonrasi bos mesaj varsayilan tagline'a DUSMEZ, FAIL (elle bakim)
     if not mesaj:
-        mesaj = varsayilan_mesaj(b1, b2); varsayilan = True
+        raise Kapi('G2 mesaj bos (gorunmez / isaret karakterleri silinince bos kaldi; mesaj kutusu zorunlu)')
     if len(mesaj) > s['mesaj']: raise Kapi(f'G3 mesaj {len(mesaj)} karakter > {s["mesaj"]}')
     e = eksik_harf(mesaj, FONT_MESAJ)
     if e: raise Kapi(f'G4 mesaj yazi tipinde olmayan karakter: {e}')
