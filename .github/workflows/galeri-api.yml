@@ -8,7 +8,7 @@ name: galeri-api
 # baglar, son dogrulama; tutmazsa geri alma. Baslik / fiyat / etiket / aciklama / varyasyon degerleri / kapak / video degismez;
 # updateListing YOK. Pilot: tek_ilan=<listing_id> (ilanlar listesinde olmali); birden fazla ilanli yazim pilot_kosu ister (ayni
 # plan_damga ile tek ilanlik PASS yazim kosusu; CLAUDE.md toplu yazim madde 2) ve pilot_onay (= pilot_kosu; Serdar canli sayfaya
-# bakip PILOT onayi verdikten sonra yazilir). Sure: kilit anindan en fazla 60 dk ilan baslatilir (ilan payi 28 dk; kilit <= ~88 dk).
+# bakip PILOT onayi verdikten sonra yazilir). Sure: kilit anindan en fazla 60 dk ilan baslatilir (ilan payi 36 dk; kilit <= ~96 dk).
 # Girdiler (Drive): yeni kartlar gdrive:<drive_yol> (data/galeri_yeni_altin/galeri_api_kaynak.csv; Etsy disi girdi, kilitten ONCE),
 # 29 Kas canli galeri yedegi ASTROLOVE/TEMP/POSTER_GALERI_V11_YEDEK/<yedek_damga>/<ilan>_<CIFT>/GALERI.json ve yazimda kuru plan
 # (Etsy kosularinin yazdigi Drive durumu: kilitten SONRA). Cikti (ilan kayitlari ONCE / ARA / SONRA her adimda):

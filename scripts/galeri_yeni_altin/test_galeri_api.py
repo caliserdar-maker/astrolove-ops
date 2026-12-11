@@ -236,8 +236,10 @@ class Sahte:
                 u = f"cdn://{x['id']}"
                 if self._url_bek.get(x["id"]):
                     self._url_bek[x["id"]] -= 1; u = None
-                r.append(dict(listing_image_id=x["id"], rank=x["rank"] + (1 if self._kayik else 0), alt_text=x["alt"], url_fullxfull=u,
-                              url_570xN=f"cdn://{x['id']}/570"))
+                e = dict(listing_image_id=x["id"], rank=x["rank"] + (1 if self._kayik else 0), alt_text=x["alt"], url_fullxfull=u,
+                         url_570xN=f"cdn://{x['id']}/570", created_timestamp=1700000000 + x["id"], full_width=3000, full_height=2250)
+                e.update(getattr(self, "meta_ek", {}).get(x["id"], {}))
+                r.append(e)
             return {"results": r}
         if path.endswith("/variation-images"):
             return {"results": copy.deepcopy(L["var"])}
