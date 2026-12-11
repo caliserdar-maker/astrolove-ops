@@ -14,7 +14,7 @@ name: video-15sn-ornek
 #   FAIL/<slug>/ (kapisi FAIL olan ciftin dosyalari), TEMAS_78.jpg, OLCUM_78.csv. Metricool / platform yazimi YOK.
 # mod=ses KALDIRILDI (Merkez 11 Ara): v5 goruntusunu (450 kare) kopyaliyor, muzigi 15.0 sn'de kesip sonduruyor ve sinirlayicisi yoktu
 #   (kosu 48619382850: tepe -0.6 dBTP). Yerine mod=e3 (bkz. e3 isi): v5e3 zaman cizgisi + eslesen sembol gecisi, E3 muzigi kendi girisi
-#   ve dogal kapanisiyla (kesme/sondurme yok), gercek tepe sinirlayici. 78 toplu uretim YOK: e3 en cok 3 cift (once tek video Serdar'a).
+#   ve dogal kapanisiyla (kesme/sondurme yok), gercek tepe sinirlayici. Toplu: HEPSI ya da liste, 6li parca matrisi (Merkez 11 Ara, KARARLAR 64).
 
 permissions:
   contents: read
@@ -47,12 +47,12 @@ on:
         description: 'onizleme kopyasi CRF degerleri (bos = onizleme yok)'
         default: '23 24 25 26'
       mod:
-        description: 'tek (LEO_LIBRA ornegi) | toplu (78 cift, v5, Drive) | e3 (v5e3 + eslesen gecis + E3 muzigi; en cok 3 cift)'
+        description: 'tek (LEO_LIBRA ornegi) | toplu (78 cift, v5, Drive) | e3 (v5e3 + eslesen gecis + E3 muzigi; HEPSI ya da liste, 6li parcalar)'
         type: choice
         options: [tek, toplu, e3]
         default: 'tek'
       ciftler:
-        description: 'toplu: HEPSI ya da virgulle cift anahtarlari (or. LEO_LIBRA)'
+        description: 'toplu ve e3: HEPSI ya da virgulle cift anahtarlari (or. LEO_LIBRA)'
         default: 'HEPSI'
       klasor:
         description: 'toplu ve e3: OFIS altindaki CIKTI klasoru, zorunlu'
@@ -483,26 +483,29 @@ jobs:
           path: ozet/
           retention-days: 7
 
-  e3:
+  e3_hazirla:
     # mod=e3 (Merkez 11 Ara kararlari a, b, c): v5e3 zaman cizgisi (onayli LEO_LIBRA_v5e3_k15s2 ayari) + eslesen sembol gecisi (--esles 1,
     # 8 kare durgun devir + 30 kare buyume) + onayli E3 muzigi. Goruntu: scripts/sosyal/video15_e3.py (yerel video_e3.py e1f0323fbb15b599 ile ayni).
     # Ses: scripts/sosyal/video15_e3_ses.py: E3 0.5-16.7 sn (kendi girisi + dogal kapanisi; kesme/sondurme yok), -16 LUFS, gercek tepe
     # sinirlayici (-1.6 dBFS), kapi <= -1.1 dBTP. Video 486 kare = 16.2 sn (muzigin dogal kapanisina gore).
     # Kapilar: QC (486 kare, 1080x1920, 30/1, aac, ses 16.2 +-0.05), ses egrisi (16.2 hedefli, esikler ayni), LUFS -16 +-0.5 ve tepe <= -1.1
     # (son mp4'te), ilk/son kare kapak (uretim olcumu, max fark <= 2), eslesen gecis kapisi (video15_esles_kapi.py: merkez <= 2 px, olcek <= %1),
-    # yayin < 10 MB, onizleme < 6.5 MB. Muzik sha256 onayli E3 ile ayni olmali. 78 toplu uretim YOK: en cok 3 cift, HEPSI reddedilir.
-    # Cikti: OFIS/<klasor>/ (bos ya da yeni olmali) YAYIN, ONIZLEME, SESSIZ, SES, OLCUM, FAIL + artifact video15-e3 (7 gun).
+    # yayin < 10 MB, onizleme < 6.5 MB. Muzik sha256 onayli E3 ile ayni olmali. Toplu (Merkez 11 Ara, KARARLAR 64): HEPSI ya da liste, 6'li parcalar paralel; yayin/kuyruk YOK.
+    # Cikti: OFIS/<klasor>/ (bos ya da yeni olmali) YAYIN, ONIZLEME, SESSIZ, SES, OLCUM, FAIL, OZET_E3_<kosu>_<deneme>.txt + artifact e3-kart-* (7 gun).
+    # Isler: e3_hazirla (girdi, test, klasor, muzik sha, ses katmani bir kez; Drive SES) -> e3 (parca matrisi, uretim + kapilar) -> e3_topla (ozet).
     if: inputs.mod == 'e3'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 30
+    outputs:
+      parcalar: ${{ steps.p.outputs.parcalar }}
     env:
       KLASOR: ${{ inputs.klasor }}
-      MUZIK: ${{ inputs.muzik }}
-      MUZIK_SHA: ${{ inputs.muzik_sha256 }}
-      CIFTLER: ${{ inputs.ciftler }}
       PVID: gdrive:ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020
       KAPAKD: gdrive:ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK
       ZAMAN: --kes 15 --kaydir 2 --bgir_kaydir 2 --s335 2 --son_kaydir 16 --esles 1 --toplam 486
+      MUZIK: ${{ inputs.muzik }}
+      MUZIK_SHA: ${{ inputs.muzik_sha256 }}
+      CIFTLER: ${{ inputs.ciftler }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -520,15 +523,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Girdi denetimi
+      - name: Girdi denetimi + parcalar
+        id: p
         run: |
           set -euo pipefail
-          case "$CIFTLER" in *[!A-Z_,]*|''|HEPSI) echo "::error::ciftler gecersiz (HEPSI yok; en cok 3 cift)"; exit 1 ;; esac
-          [ "$(echo "$CIFTLER" | tr ',' '\n' | grep -c .)" -le 3 ] || { echo "::error::e3 en cok 3 cift (78 toplu uretim Serdar onayindan sonra)"; exit 1; }
+          case "$CIFTLER" in *[!A-Z_,]*|'') echo "::error::ciftler gecersiz"; exit 1 ;; esac
           case "$KLASOR" in *[!A-Za-z0-9_]*|'') echo "::error::klasor gecersiz"; exit 1 ;; esac
           case "$MUZIK" in *..*|*[!A-Za-z0-9_./-]*|'') echo "::error::muzik yolu gecersiz"; exit 1 ;; esac
           case "$MUZIK_SHA" in *[!0-9a-f]*|'') echo "::error::muzik_sha256 gecersiz"; exit 1 ;; esac
           [ ${#MUZIK_SHA} = 64 ] || { echo "::error::muzik_sha256 64 karakter olmali"; exit 1; }
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import csv, json, os
+          tum = [r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))]
+          assert len(tum) == 78, len(tum)
+          c = os.environ['CIFTLER']
+          sec = tum if c == 'HEPSI' else list(dict.fromkeys(x for x in c.split(',') if x))
+          bad = [x for x in sec if x not in tum]
+          assert sec and not bad, f'bilinmeyen ya da bos cift {bad}'
+          print('parcalar=' + json.dumps([','.join(sec[i:i + 6]) for i in range(0, len(sec), 6)]))
+          PY
       - name: Kurulum
         run: |
           set -euo pipefail
@@ -571,6 +584,69 @@ jobs:
             --cikti "$PWD/_s/ses.m4a" --json "$PWD/_a/ses_katmani.json"
           for d in YAYIN ONIZLEME SESSIZ SES OLCUM FAIL; do rclone mkdir "gdrive:OFIS/$KLASOR/$d"; done
           rclone copyto _s/ses.m4a "gdrive:OFIS/$KLASOR/SES/e3-ses-16.2sn.m4a" -q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e3-ses
+          path: |
+            _s/ses.m4a
+            _a/ses_katmani.json
+          retention-days: 7
+
+  e3:
+    needs: e3_hazirla
+    if: inputs.mod == 'e3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: ${{ fromJSON(needs.e3_hazirla.outputs.parcalar) }}
+    env:
+      KLASOR: ${{ inputs.klasor }}
+      PVID: gdrive:ASTROLOVE/TEMP/SOSYAL_VIDEO_P_78_20261020
+      KAPAKD: gdrive:ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK
+      ZAMAN: --kes 15 --kaydir 2 --bgir_kaydir 2 --s335 2 --son_kaydir 16 --esles 1 --toplam 486
+      CIFTLER: ${{ matrix.parca }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/sosyal/video15_e3.py
+            scripts/sosyal/video15_esles_kayit.py
+            scripts/sosyal/video15_esles_kapi.py
+            scripts/sosyal/video15_e3_ses.py
+            scripts/sosyal/video15_ses_egrisi.py
+            scripts/sosyal/test_video15_e3.py
+            scripts/sosyal/test_video15_e3_kabuk.py
+            .github/workflows/video-15sn-ornek.yml
+            data/pod/pod78_ids.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update >/dev/null
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q numpy==2.1.3 opencv-python-headless==4.10.0.84 scipy==1.14.1 pyyaml==6.0.2
+          for d in 1 2 3; do curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1; command -v rclone >/dev/null && break; sleep $((d * 10)); done
+          command -v rclone >/dev/null
+          ffmpeg -version | head -1
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: e3-ses
+          path: .
       - name: Uretim + kapilar (cift cift)
         run: |
           set +e -uo pipefail
@@ -581,7 +657,7 @@ jobs:
           assert len(tum) == 78, len(tum)
           sec = list(dict.fromkeys(os.environ['CIFTLER'].split(',')))
           bad = [x for x in sec if x not in tum]
-          assert not bad and 1 <= len(sec) <= 3, f'cift listesi {sec}'
+          assert not bad and 1 <= len(sec) <= 6, f'cift listesi {sec}'
           print(' '.join(sec))
           PY
           ) || { echo "::error::cift listesi"; exit 1; }
@@ -694,9 +770,82 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: video15-e3
-          path: _a/
+          name: e3-kart-${{ strategy.job-index }}
+          overwrite: true
+          path: |
+            _a/
+            !_a/ses_katmani.json
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          # ses_katmani.json ortak koku _a/ tutar (tek ciftli parcada da _k/<CIFT>/olcum.json)
+          name: e3-olcum-${{ strategy.job-index }}
+          overwrite: true
+          path: |
+            _a/*/olcum.json
+            _a/ses_katmani.json
+          retention-days: 7
+
+  e3_topla:
+    needs: e3
+    if: always() && inputs.mod == 'e3' && needs.e3.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      KLASOR: ${{ inputs.klasor }}
+      CIFTLER: ${{ inputs.ciftler }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            data/pod/pod78_ids.csv
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e3-olcum-*
+          path: _k
+          merge-multiple: true
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          for d in 1 2 3; do curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1; command -v rclone >/dev/null && break; sleep $((d * 10)); done
+          command -v rclone >/dev/null
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Ozet (beklenen her cift icin olcum; olcumu olmayan FAIL sayilir)
+        run: |
+          set -euo pipefail
+          OZ="OZET_E3_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}.txt"
+          python3 - "$OZ" <<'PY'
+          import csv, json, os, sys
+          tum = [r['cift'] for r in csv.DictReader(open('data/pod/pod78_ids.csv'))]
+          c = os.environ['CIFTLER']
+          sec = tum if c == 'HEPSI' else list(dict.fromkeys(x for x in c.split(',') if x))
+          sat, gec = [], 0
+          for x in sec:
+              p = f'_k/{x}/olcum.json'
+              if not os.path.exists(p):
+                  sat.append(f'{x} FAIL olcum yok'); continue
+              r = json.load(open(p))
+              if r.get('sonuc') == 'PASS':
+                  gec += 1
+              else:
+                  sat.append(f"{x} FAIL {r.get('hata', '')[:300]}")
+          o = [f'{gec}/{len(sec)} PASS'] + sat
+          open(sys.argv[1], 'w').write('\n'.join(o) + '\n'); print('\n'.join(o))
+          PY
+          rclone copyto "$OZ" "gdrive:OFIS/$KLASOR/$OZ" -q
+          rm -rf ~/.config/rclone
+          head -1 "$OZ" | grep -q "^\([0-9]*\)/\1 PASS$"
 
   mod_denetim:
     # bilinen modlar disindaki deger kosuyu FAIL eder (Merkez 10 Ara, PR #119 incelemesi)

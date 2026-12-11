@@ -11,6 +11,7 @@ Durumlar (bilinen PASS + bilinen FAIL):
   K4 muzik sha256 farkli -> ses adimi cikis 1, Drive'a yazim yok
   K5 cikti klasoru dolu -> ses adimi cikis 1
   K6 kapak kapisi FAIL (ilk kare kapak degil) -> cikis 1
+  K7 parca hesabi (e3_hazirla girdi blogu): HEPSI 13 x <= 6, tekrar tekillesir, bilinmeyen/gecersiz FAIL
 Kullanim: python3 -I scripts/sosyal/test_video15_e3_kabuk.py (gercek ffmpeg PATH'te ya da FF/FFPROBE ortam degiskeni)"""
 import hashlib, json, os, shutil, socket, stat, subprocess, sys, tempfile
 
@@ -82,8 +83,24 @@ def kontrol(ad, kosul, ayrinti=''):
 
 def bloklar():
     y = yaml.safe_load(open(YML, encoding='utf8'))
+    h = {s.get('name'): s for s in y['jobs']['e3_hazirla']['steps']}
     st = {s.get('name'): s for s in y['jobs']['e3']['steps']}
-    return y['jobs']['e3']['env'], st['Klasor + muzik + ses katmani']['run'], st['Uretim + kapilar (cift cift)']['run']
+    return y['jobs']['e3']['env'], h['Klasor + muzik + ses katmani']['run'], st['Uretim + kapilar (cift cift)']['run']
+
+
+def parca_kos(ciftler):
+    y = yaml.safe_load(open(YML, encoding='utf8'))
+    b = {s.get('name'): s for s in y['jobs']['e3_hazirla']['steps']}['Girdi denetimi + parcalar']['run']
+    t = tempfile.mkdtemp()
+    try:
+        os.makedirs(os.path.join(t, 'data/pod')); shutil.copy(os.path.join(KOK, 'data/pod/pod78_ids.csv'), os.path.join(t, 'data/pod/pod78_ids.csv'))
+        go = os.path.join(t, 'out'); open(go, 'w').close()
+        e = dict(os.environ, CIFTLER=ciftler, KLASOR='CIKTI_T', MUZIK='OFIS/M/e3.mp3', MUZIK_SHA='a' * 64, GITHUB_OUTPUT=go)
+        r = subprocess.run(['bash', '-e', '-c', b], cwd=t, env=e, capture_output=True, text=True)
+        o = open(go).read()
+        return r.returncode, (json.loads(o.split('parcalar=', 1)[1]) if 'parcalar=' in o else None)
+    finally:
+        shutil.rmtree(t, ignore_errors=True)
 
 
 def kur(t, muzik_sha=None, dolu=False):
@@ -153,6 +170,15 @@ def main():
     kontrol('K5 cikti klasoru dolu -> ses adimi FAIL', a == 1 and b is None and f == ['YAYIN/eski.mp4'], m[-120:])
     a, b, f, o, _ = kos('K6', kapak_fark='40')
     kontrol('K6 kapak kapisi FAIL', b == 1 and o.get('kapak_kapisi') == 'FAIL' and not any(x.startswith('YAYIN/') for x in f), o.get('hata', '')[:120])
+    rc, pr = parca_kos('HEPSI')
+    kontrol('K7 HEPSI -> 13 parca, 78 cift, her parca <= 6', rc == 0 and pr and len(pr) == 13 and sum(len(x.split(',')) for x in pr) == 78
+            and max(len(x.split(',')) for x in pr) <= 6, str(pr and len(pr)))
+    rc, pr = parca_kos('LEO_LIBRA,LEO_LIBRA')
+    kontrol('K7 tekrar eden cift tekillesir', rc == 0 and pr == ['LEO_LIBRA'], str(pr))
+    rc, pr = parca_kos('LEO_LIBRA,LIBRA_LEO')
+    kontrol('K7 bilinmeyen cift (ters sira) FAIL', rc != 0, str(rc))
+    rc, pr = parca_kos('leo_libra')
+    kontrol('K7 gecersiz karakter FAIL', rc != 0, str(rc))
     print(f'{sum(SONUC)}/{len(SONUC)} PASS')
     sys.exit(0 if all(SONUC) else 1)
 
