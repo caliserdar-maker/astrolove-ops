@@ -519,6 +519,7 @@ jobs:
             scripts/sosyal/test_video15_e3_kabuk.py
             .github/workflows/video-15sn-ornek.yml
             data/pod/pod78_ids.csv
+            data/sosyal/video15_e3_sembol204.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
@@ -620,6 +621,7 @@ jobs:
             scripts/sosyal/test_video15_e3_kabuk.py
             .github/workflows/video-15sn-ornek.yml
             data/pod/pod78_ids.csv
+            data/sosyal/video15_e3_sembol204.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
@@ -669,7 +671,7 @@ jobs:
           p = re.findall(r'^\s+Peak:\s+(-?[0-9.]+|-inf) dBFS', t, re.M)
           print(i[-1] if i else '-', p[-1] if p else '-')"; }
           kodla() {  # $1 CRF, $2 sessiz cikti
-            python3 "$S/video15_e3.py" --kaynak "$W/k.mp4" --kapak "$W/kapak.jpg" --raw - $ZAMAN | \
+            python3 "$S/video15_e3.py" --kaynak "$W/k.mp4" --kapak "$W/kapak.jpg" --raw - $ZAMAN --cift "$C" | \
               ffmpeg -v error -y -f rawvideo -pix_fmt bgr24 -s 1080x1920 -r 30 -i - -an -r 30 -c:v libx264 -profile:v high -preset slow \
               -crf "$1" -pix_fmt yuv420p -movflags +faststart "$2"
           }
@@ -681,7 +683,7 @@ jobs:
             rclone copyto "$PVID/$SLUG-astroloveart-reel.mp4" "$W/k.mp4" -q || H="kaynak indirilemedi"
             [ -n "$H" ] || rclone copyto "$KAPAKD/$SLUG-astroloveart-kapak.jpg" "$W/kapak.jpg" -q || H="kapak indirilemedi"
             # uretim olcumu: ilk/son kare kapak, yazi sureleri, ardisik fark (kareler + olcum.json)
-            [ -n "$H" ] || python3 "$S/video15_e3.py" --kaynak "$W/k.mp4" --kapak "$W/kapak.jpg" --kareler "$PWD/_a/$C/kareler" $ZAMAN > "_a/$C/uretim_olcum.txt" 2>&1 || H="uretim olcumu"
+            [ -n "$H" ] || python3 "$S/video15_e3.py" --kaynak "$W/k.mp4" --kapak "$W/kapak.jpg" --kareler "$PWD/_a/$C/kareler" $ZAMAN --cift "$C" > "_a/$C/uretim_olcum.txt" 2>&1 || H="uretim olcumu"
             KP=FAIL
             if [ -z "$H" ]; then
               python3 -c "
@@ -731,7 +733,7 @@ jobs:
               [ "$LK" = PASS ] || H="$H LUFS kapisi ($LU)"
               [ "$TP" != - ] && python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) <= -1.1 else 1)" "$TP" && TK=PASS
               [ "$TK" = PASS ] || H="$H gercek tepe kapisi ($TP dBTP)"
-              python3 "$S/video15_esles_kapi.py" "$W/yayin.mp4" "$PWD/_a/$C/esles" "$W/k.mp4" $ZAMAN > "_a/$C/esles_kapi.txt" 2>&1 && EK=PASS
+              python3 "$S/video15_esles_kapi.py" "$W/yayin.mp4" "$PWD/_a/$C/esles" "$W/k.mp4" $ZAMAN --cift "$C" > "_a/$C/esles_kapi.txt" 2>&1 && EK=PASS
               # kapak kapisi kodlanmis mp4'te (11 Ara inceleme DUSUK 6): ilk ve son kare kapaktan ortalama mutlak fark <= 4.0
               # (olcum LEO_LIBRA 48665843465: yayin 1.91 / 1.90, onizleme 1.98 / 1.97; yanlis kare (60) 10.3)
               for F in "$W/yayin.mp4" "$W/onizleme.mp4"; do

@@ -18,6 +18,7 @@ Bilinen PASS + bilinen FAIL:
   O1 ek.olcer yeniden deneme: ilk deneme yakinsamazsa onceki W ile ikinci deneme; ikisi de olmazsa None
   Z0-Z5 kart zemini: uzak harf korunur, yakin harf/1 piksel DUR (esik 0; esik 1 ve 5 mutasyonu yakalanir), sembol artigi (ince kol) DUR, sembol.json;
   Z6 maske kaynagi denetimi (maskeden bagimsiz): eski maske kaynagi geri konunca DUR
+  Z7-Z12 cift basina sabit kaynak 204 imzasi: bitisik iki harf, sembole bitisik harf, tek harf (204 kolu), cift yok DUR; kutu ve tablo sabit
 Kullanim: python3 -I scripts/sosyal/test_video15_e3.py"""
 import importlib, json, os, re, socket, subprocess, sys, tempfile
 
@@ -184,6 +185,10 @@ def zemin_kapisi_testleri():
     s204 = sentetik_sembol().astype(np.float32)
     B0 = sentetik_sembol(olcek=0.6743, merkez=(542.0, 756.7))
     g = ((B0[..., 2].astype(int) - B0[..., 0]) > 40); ys, xs = np.where(g); xm, yc = int(xs.max()), int(ys.mean())
+    # cift imza tablosu: sentetik kaynak 204 sembolunun imzasi (gercek tablo: data/sosyal/video15_e3_sembol204.json)
+    g204t = np.zeros((1920, 1080), np.uint8); g204t[520:1000, 250:830] = ((s204[..., 2] - s204[..., 0]) > 40)[520:1000, 250:830]
+    kk0, bb0 = v.maske_kaynak_denetim(g204t); IMZA = sorted(kk0 + bb0, reverse=True)
+    v.CIFT, v.SEMBOL204 = 'TEST_TEST', {'TEST_TEST': IMZA}
     def harfli(ara):  # sembolun sag kenarindan ara px uzakta 7x13 px altin harf
         B = B0.copy(); cv2.rectangle(B, (xm + ara, yc - 6), (xm + ara + 6, yc + 6), ALTIN, -1); return B.astype(np.float32)
     try:
@@ -235,7 +240,8 @@ def zemin_kapisi_testleri():
         r = dene(Bh); oz6 = dict(v.SEMBOL_OLCUM)
     finally:
         v.kart_maske_kaynagi = yeni_kaynak
-    kontrol('Z6b eski maske kaynagi geri konunca -> DUR maske kaynagi (zemin disi 0 olsa da)', 'maske kaynaginda sembol disi' in r and oz6['zemin_disi_altin_px'] == 0,
+    kontrol('Z6b eski maske kaynagi geri konunca -> DUR maske kaynagi ve kart kaynagi 204 disi (zemin disi 0 olsa da)',
+            'maske kaynaginda sembol disi' in r and 'kart maske kaynagi kaynak 204 sembolunun disina' in r and oz6['zemin_disi_altin_px'] == 0,
             f"{r[:100]} zemin_disi={oz6['zemin_disi_altin_px']}")
     kontrol('Z6c sabitler: BIL_R 9, KUCUK_ORAN 0.10', v.BIL_R == 9 and v.KUCUK_ORAN == 0.10)
     g2 = np.zeros((200, 400), np.uint8); g2[50:150, 20:120] = 1; g2[80:110, 250:280] = 1   # iki buyuk parca (%9 -> kucuk sayilir) ve %23
@@ -243,6 +249,56 @@ def zemin_kapisi_testleri():
     kontrol('Z6d iki parcali sembol: parca en buyugun %9u -> kucuk; %23u -> buyuk (LEO_LIBRA gibi)', kk == [900] and bb == [10000], f'{kk} {bb}')
     g2[80:128, 250:298] = 1; kk, bb = v.maske_kaynak_denetim(g2)
     kontrol('Z6e iki buyuk parca gecer', kk == [] and bb == [10000, 2304], f'{kk} {bb}')
+    # --- 3. tur (ORTA-A, DUSUK-A, DUSUK-B): cift basina sabit imza; birlesen harfler ---
+    gs = (s204[..., 2] - s204[..., 0]) > 40; ys2, xs2 = np.where(gs); xm2, yc2 = int(xs2.max()), int(ys2.mean())
+    alan = max(IMZA) * 0.055; hw = int(round(np.sqrt(alan)))   # ~%5.5'lik kare harf (iki bitisik = %11 > KUCUK_ORAN: goreli kural kacirir)
+    def s204_harf(*xler):  # harf kaynak 204'te ve kartta (B, ayni sahne olcegi 0.6743) birlikte: kayit bozulmaz
+        x = s204.copy(); Bx = B0.copy(); k = 0.6743
+        bp = lambda px, py: (int(round(k * (px - 542.5) + 542.0)), int(round(k * (py - 751.0) + 756.7)))
+        for x0 in xler:
+            y0 = yc2 - hw // 2
+            cv2.rectangle(x, (x0, y0), (x0 + hw - 1, y0 + hw - 1), ALTIN, -1)
+            cv2.rectangle(Bx, bp(x0, y0), bp(x0 + hw - 1, y0 + hw - 1), ALTIN, -1)
+        return x, Bx.astype(np.float32)
+    def dene2(s_, B=None):
+        if isinstance(s_, tuple):
+            s_, B = s_
+        try:
+            v.sembol_katmanlari(B0.astype(np.float32) if B is None else B, s_); return 'DUR yok'
+        except SystemExit as e:
+            return str(e)
+    x0 = xm2 + 70
+    r = dene2(s204_harf(x0, x0 + hw + 6)); o7 = dict(v.SEMBOL_OLCUM)
+    kontrol('Z7 kaynak 204 kutusunda 6 px aralikli iki bitisik ~%5.5 harf: goreli kural kacirir (kucuk yok), imza -> DUR', 'imzasi tabloyla ayni degil' in r and o7.get('maske_kaynagi_204_kucuk_bilesen') == [],
+            f"{r[:110]} kucuk={o7.get('maske_kaynagi_204_kucuk_bilesen')}")
+    r = dene2(s204_harf(xm2 + 5)); o8 = dict(v.SEMBOL_OLCUM)
+    kontrol('Z8 sembole 5 px bitisik harf (sembolle birlesir) -> DUR imza', 'imzasi tabloyla ayni degil' in r, f"{r[:110]} zemin_disi={o8.get('zemin_disi_altin_px')}")
+    r = dene2(s204_harf(x0)); o9 = dict(v.SEMBOL_OLCUM)
+    kontrol('Z9 kaynak 204 kutusunda tek ayri harf -> 204 kolu (kk_204) DUR', 'maske kaynaginda sembol disi' in r and o9.get('maske_kaynagi_204_kucuk_bilesen'),
+            f"{r[:150]} kk_204={o9.get('maske_kaynagi_204_kucuk_bilesen')}")
+    # Z9b 204 kolu tek basina: kart kaynagi temiz sembol (kk_B bos), kaynak 204'te ayri harf (kk_204 dolu) -> 'maske kaynagi' DUR (if kk_B: mutasyonu yakalanir)
+    yk = v.kart_maske_kaynagi
+    v.kart_maske_kaynagi = lambda B, g204, W: yk(B, g204t, W)
+    try:
+        r = dene2(s204_harf(x0)); o9b = dict(v.SEMBOL_OLCUM)
+    finally:
+        v.kart_maske_kaynagi = yk
+    kontrol('Z9b yalniz 204 kolunda kucuk bilesen -> DUR maske kaynagi', 'maske kaynaginda sembol disi' in r and o9b.get('maske_kaynagi_kart_kucuk_bilesen') == [] and o9b.get('maske_kaynagi_204_kucuk_bilesen'),
+            f"{r[:80]} kk_B={o9b.get('maske_kaynagi_kart_kucuk_bilesen')} kk_204={o9b.get('maske_kaynagi_204_kucuk_bilesen')}")
+    eski_cift = v.CIFT; v.CIFT = None
+    try:
+        r = dene2(s204)
+    finally:
+        v.CIFT = eski_cift
+    kontrol('Z10 cift verilmezse -> DUR (imza tabloda yok)', 'tabloda yok' in r, r[:90])
+    kontrol('Z10b temiz kaynak + cift imzasi -> gecer', dene2(s204) == 'DUR yok')
+    import video15_esles_kayit as ek_
+    kontrol('Z11 G204_KUTU sabit (520, 1000, 250, 830), iki modulde ayni', v.G204_KUTU == ek_.G204_KUTU == (520, 1000, 250, 830))
+    tb = json.load(open(os.path.join(S, '..', '..', 'data', 'sosyal', 'video15_e3_sembol204.json'), encoding='utf8'))
+    import csv
+    tum = [x['cift'] for x in csv.DictReader(open(os.path.join(S, '..', '..', 'data', 'pod', 'pod78_ids.csv')))]
+    kontrol('Z12 imza tablosu: 78 cift (pod78_ids ile ayni), BIL_R ve kutu kodla ayni, her imza bos degil',
+            sorted(tb['cift']) == sorted(tum) and len(tum) == 78 and tb['BIL_R'] == v.BIL_R and tuple(tb['kutu']) == v.G204_KUTU and all(tb['cift'].values()))
     import tempfile as _tf
     with _tf.TemporaryDirectory() as d:
         v.SEMBOL_JSON = os.path.join(d, 'sembol.json')

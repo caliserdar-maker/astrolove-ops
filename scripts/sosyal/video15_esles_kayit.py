@@ -28,6 +28,7 @@ def nokta(W, p):
 
 # --- 12 Ara (Merkez KARARLAR 65): kapi olcumu hedefte yalniz sembol bolgesinde ---
 GENISLET = 41                      # sembol maskesi genisletme (px, elips); sabit, testte denetlenir
+G204_KUTU = (520, 1000, 250, 830)  # video15_e3.G204_KUTU ile ayni (testte denetlenir)
 C204 = (542.5, 751.0)              # kaynak 204 sembol merkezi (olcum referansi)
 ESIK_PX, ESIK_YUZDE = 2.0, 1.0     # kapi esikleri (degismedi)
 
@@ -36,7 +37,7 @@ def hmaske_yap(s204):
     """Kaynak 204 altin sembolu (R-B > 40; kutu y 520-1000, x 250-830: kart maskesiyle (video15_e3.sembol_katmanlari g204) ayni kutu,
     KIRP'tan solda 10 px genis), GENISLET px elipsle genisletilmis float maske."""
     f = s204.astype(np.float32); g = ((f[..., 2] - f[..., 0]) > 40).astype(np.uint8)
-    m = np.zeros_like(g); y0, y1, x0, x1 = 520, 1000, 250, 830; m[y0:y1, x0:x1] = g[y0:y1, x0:x1]
+    m = np.zeros_like(g); y0, y1, x0, x1 = G204_KUTU; m[y0:y1, x0:x1] = g[y0:y1, x0:x1]
     return cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (GENISLET, GENISLET))).astype(np.float32)
 
 
