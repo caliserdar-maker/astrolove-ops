@@ -1,35 +1,26 @@
-name: medya-url-prob
-
-# Salt okur: verilen herkese acik medya URL'lerini yonlendirme izlemeden yoklar (HTTP kodu, content-type,
-# yonlendirme hedefi, boyut). Metricool/Pinterest "dogrudan dosya URL'si" kosulunun kaniti. Etsy YOK, yazma YOK.
-
+name: kapak-baslik
 permissions:
   contents: read
-
 on:
   workflow_dispatch:
     inputs:
-      urls:
-        description: "bosluklu URL listesi"
-        required: true
-
+      urller: {description: "url", required: true, default: ""}
+      tur: {description: "tur", required: false, default: "10"}
+      aralik: {description: "sn", required: false, default: "30"}
 jobs:
-  prob:
+  olc:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 40
     steps:
-      - name: Prob
+      - uses: actions/checkout@v4
+      - name: Olc
         env:
-          URLS: ${{ inputs.urls }}
+          URLLER: ${{ inputs.urller }}
+          TUR: ${{ inputs.tur }}
+          ARALIK: ${{ inputs.aralik }}
         run: |
-          hata=0
-          echo "| URL | HTTP | content-type | yonlendirme | bayt |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
-          for u in $URLS; do
-            r=$(curl -sS -o /dev/null -m 30 -w '%{http_code}|%{content_type}|%{redirect_url}|%{size_download}' "$u") || r="ERR|||0"
-            IFS='|' read -r kod tip yon bayt <<< "$r"
-            echo "PROB $u -> $kod | $tip | ${yon:--} | $bayt"
-            echo "| $u | $kod | $tip | ${yon:--} | $bayt |" >> "$GITHUB_STEP_SUMMARY"
-            [ "$kod" = "200" ] && [ -z "$yon" ] || hata=1
-          done
-          [ $hata -eq 0 ] && echo "GENEL PASS" || { echo "GENEL FAIL"; exit 1; }
+          mkdir -p cikti
+          python3 scripts/galeri_yeni_altin/kapak_baslik.py cikti
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with: {name: kapak-baslik, path: cikti}
