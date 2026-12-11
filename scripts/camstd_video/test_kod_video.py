@@ -185,4 +185,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        rc = main()
+    except BaseException as e:                          # beklenmeyen DUR / istisna: test cokmez, FAIL satiri verir
+        k(f"beklenmeyen hata {type(e).__name__}: {e}", False)
+        rc = 1
+    sys.exit(rc)
