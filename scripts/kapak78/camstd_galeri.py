@@ -58,6 +58,17 @@ GECIS, URUN_SN, ZOOM = 0.8, 3.0, 0.03
 YAZI_UST_MIN = 0.65
 YAZI_H = (0.03, 0.08)
 YAZI_PAY = 8              # bant = kume +- 8 satir
+# Kor bant kapilari (Merkez delta incelemesi ORTA-A, 11 Ara). 78 poster olculdu (camstd_galeri_20261211/kabuk_test/olc3.json):
+#  - iki satir: yazi bandinin hemen ustundeki kume yazi satiri gibiyse (0,55 h aramasinin basina degmeyen tam kume, yukseklik YAZI_H
+#    icinde VE >= YAZI_SATIR_BILESEN harf bileseni) DUR. Olcum: yazi satiri 6 (LEO_LEO) - 22 bilesen; ustteki kume yalniz
+#    AQUARIUS_AQUARIUS'ta yazi yuksekliginde (0,054 h, 8 bilesen) ama aramanin basina degiyor (sembolun kesik alt kismi); oteki 77'de
+#    yukseklik YAZI_H disinda.
+#  - kayan / baska yerde kalan yazi: son karedeki yazinin sablonu her temizlenmis karede (0,3 h .. h, 1/4 olcek) aranir; NCC > YAZI_NCC_MAX
+#    ise DUR. Olcum: temiz karelerde en cok 0,345; yazili ham karede en az 0,896.
+#  (Kare kare "0,55 h .. y0 parlak kumeleri son kareyle ayni" kurali olculdu, uygulanamaz: 78 posterin 77'sinde parcacik animasyonu sembol
+#   satirinin disinda 65-105 parlak satir uretir.)
+YAZI_SATIR_BILESEN = 6
+YAZI_NCC_MAX = 0.6
 CAM_PLAKA = [[565, 315], [1465, 322], [1452, 1510], [588, 1620]]   # cam_printify_front1.png plaka dis koseleri TL,TR,BR,BL (izgaradan)
 # Printify editor: plaka dis x380-672, y90-482; baski alani x414-637, y119-470 (galeri78 yerlestir.py ile ayni)
 U0, U1, V0, V1 = (414 - 380) / 292, (637 - 380) / 292, (119 - 90) / 392, (470 - 90) / 392
@@ -227,7 +238,41 @@ def yazi_bandi(f):
     y0, y1 = k[-1]; yuk = (y1 - y0 + 1) / h
     if y0 < YAZI_UST_MIN * h or not YAZI_H[0] <= yuk <= YAZI_H[1]:
         raise SystemExit(f"DUR: poster yazi bandi beklenen bicimde degil (ust {y0 / h:.3f} h, yukseklik {yuk:.3f} h; kumeler {k})")
+    if len(k) > 1 and k[-2][0] > int(h * 0.55):                  # aramanin basina degen kume kesiktir (sembolun alt kismi)
+        u0, u1 = k[-2]
+        if YAZI_H[0] <= (u1 - u0 + 1) / h <= YAZI_H[1] and harf_bileseni(f, u0, u1 + 1) >= YAZI_SATIR_BILESEN:
+            raise SystemExit(f"DUR: poster yazisi iki satir gibi (ustteki kume y {u0}-{u1}, {harf_bileseni(f, u0, u1 + 1)} bilesen)")
     return max(0, y0 - YAZI_PAY), min(h - 10, y1 + 1 + YAZI_PAY)
+
+
+def harf_bileseni(f, a, b):
+    """a..b satirlarinda harf boyutunda parlak (R/G > 80) bilesen sayisi (alan >= 30 px, yukseklik >= 0,015 h)"""
+    import cv2
+    m = cv2.dilate((f[a:b, :, :2].max(axis=2) > 80).astype(np.uint8), np.ones((3, 3), np.uint8))
+    st = cv2.connectedComponentsWithStats(m)[2][1:]
+    return int(((st[:, 4] >= 30) & (st[:, 3] >= 0.015 * f.shape[0])).sum())
+
+
+def _kucuk(f):
+    import cv2
+    return cv2.resize(f[..., :2].max(axis=2), None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA).astype(np.float32)
+
+
+def yazi_sablonu(f, bant):
+    """son karedeki yazinin 1/4 olcekli R/G sablonu (yazinin yatay sinirlarina kirpilir)"""
+    s = _kucuk(f[bant[0]:bant[1]]); xs = np.nonzero(s.max(axis=0) > 40)[0]
+    if not len(xs) or s.std() < 5:
+        raise SystemExit("DUR: yazi sablonu cikarilamadi")
+    return s[:, xs.min():xs.max() + 1]
+
+
+def yazi_kalinti_ncc(f, sablon):
+    import cv2
+    g = _kucuk(f[int(f.shape[0] * 0.3):])
+    if g.shape[0] < sablon.shape[0] or g.shape[1] < sablon.shape[1]:
+        return 0.0
+    r = cv2.matchTemplate(g, sablon, cv2.TM_CCOEFF_NORMED)
+    return float(np.nan_to_num(r, nan=0.0, posinf=0.0, neginf=0.0).max())
 
 
 def yazi_dolgusu(f, bant):
@@ -240,19 +285,31 @@ def yazi_dolgusu(f, bant):
     return np.clip(cv2.GaussianBlur(ust * (1 - t) + alt * t, (0, 0), sigmaX=6, sigmaY=0.1) + 0.5, 0, 255).astype(np.uint8)
 
 
-def yazisiz(f, bant, dolgu=None):
+YAZI_B_PAY = 30           # kare - temiz son kare, B kanali, y0..h: 78 posterde en cok 13 olculdu (lacivert zemin B 68'e kadar)
+
+
+def yazisiz(f, bant, dolgu=None, ref=None):
     """poster karesinden burc adi yazisini kaldirir: bant satirlari zemin dolgusuyla degisir (inpaint lacivert isiltide iz birakiyordu,
-    AQUARIUS_AQUARIUS). Kapi: sonra bant VE bandin alti (y0..h) R ve G max <= 60 (altin yazi kalintisi yok)."""
+    AQUARIUS_AQUARIUS). Kapilar (y0..h): R ve G max <= 60 (altin yazi kalintisi yok); ref (temiz son kare) verilirse B kanali
+    ref'i en cok YAZI_B_PAY asar (lacivert zeminin kendi B degeri gorelidir, mavi/gumus kalinti da yakalanir)."""
     y0, y1 = bant
     f = f.copy(); f[y0:y1] = yazi_dolgusu(f, bant) if dolgu is None else dolgu
-    if f[y0:, :, :2].max() > 60:                                    # R, G: altin yazi kalintisi (zemin B 70'e cikabilir)
+    if f[y0:, :, :2].max() > 60:
         raise SystemExit(f"DUR: yazi bandi temizlenemedi (bant ve alti R/G max {int(f[y0:, :, :2].max())})")
+    if ref is not None:
+        bf = int((f[y0:, :, 2].astype(np.int16) - ref[y0:, :, 2].astype(np.int16)).max())
+        if bf > YAZI_B_PAY:
+            raise SystemExit(f"DUR: yazi bandi temizlenemedi (bant ve alti B, temiz son kareden {bf} fazla > {YAZI_B_PAY})")
     return f
 
 
 # urun -> (sahne dosyasi tasarim_kok/<CIFT>/ icinde, ton). altin: poster tonu AYNEN (poster zaten altin; islem yok).
 VIDEO_URUN = dict(cam=("cam_g5_yakin.jpg", "buzlu"), std=("std_g4_hediye.jpg", "altin"))
 HAREKET_ESIK = 0.05      # ilk iki kare ortalama mutlak farki (canli posterlerde 0,28 olculdu; duragan ~0)
+# cam videosu buzlu ton kapisi: poster kareleri (gecisten once, her 3. kare), max kanal > 60 olan pikseller (soluk + kenar dahil), R-B
+# yuzdelik 99,9. Olcum (11 Ara, CI cam videolari): CANCER_LIBRA 19-20, CANCER_CANCER 19-20 (p99 16-17, max 36); std (altin) p99,9 177-187;
+# buzlu katsayisi 4 -> 2,5 / 1,6 / 1,0 iken ham karede 26 / 40 / 64. Esik Merkez kararina sunuldu.
+CAM_RB_P999 = 24
 
 
 def poster_oku(poster):
@@ -267,8 +324,19 @@ def poster_oku(poster):
     v.release()
     if not P or not fps:
         raise SystemExit(f"DUR: poster videosu okunamadi {poster}")
-    bant = yazi_bandi(P[-1]); dolgu = yazi_dolgusu(P[-1], bant)
-    return [yazisiz(f, bant, dolgu) for f in P], fps
+    return yazilari_sil(P), fps
+
+
+def yazilari_sil(P):
+    """tum karelerden burc adi yazisini siler; kapilar: yazisiz (R/G, B) + her karede yazi sablonu kalintisi (NCC)"""
+    bant = yazi_bandi(P[-1]); dolgu = yazi_dolgusu(P[-1], bant); ref = yazisiz(P[-1], bant, dolgu); sab = yazi_sablonu(P[-1], bant)
+    Q = []
+    for i, f in enumerate(P):
+        o = yazisiz(f, bant, dolgu, ref); n = yazi_kalinti_ncc(o, sab)
+        if n > YAZI_NCC_MAX:
+            raise SystemExit(f"DUR: kare {i}: yazi bant disinda kaldi (sablon NCC {n:.2f} > {YAZI_NCC_MAX})")
+        Q.append(o)
+    return Q
 
 
 def gecis_rengi(f):
@@ -276,7 +344,7 @@ def gecis_rengi(f):
     return np.median(kose, axis=0).astype(np.float32)               # poster zemini (cift goruntu yok)
 
 
-def video_kapisi(out, w, h, n_bek, fps):
+def video_kapisi(out, w, h, n_bek, fps, n_poster=None):
     import cv2
     c = cv2.VideoCapture(str(out)); n = int(c.get(cv2.CAP_PROP_FRAME_COUNT)); ok0, f0 = c.read(); ok1, f1 = c.read()
     cw_, ch_ = int(c.get(3)), int(c.get(4)); c.release()
@@ -287,6 +355,19 @@ def video_kapisi(out, w, h, n_bek, fps):
              ilk_iki_kare_fark=round(float(np.abs(f0.astype(np.int16) - f1.astype(np.int16)).mean()), 3))
     hata = [k for k, ok in (("boyut", q["boyut"] == [w, h]), ("ses", not q["ses_izi"]), ("hareket", q["ilk_iki_kare_fark"] >= HAREKET_ESIK),
                             ("sure", abs(n - n_bek) <= 1)) if not ok]
+    if n_poster:                                                    # cam: buzlu ton kapisi (bkz. CAM_RB_P999)
+        c = cv2.VideoCapture(str(out)); rb = []
+        for i in range(n_poster):
+            ok, fr = c.read()
+            if not ok:
+                break
+            if i % 3 == 0:
+                a = fr.reshape(-1, 3).astype(np.int16); a = a[a.max(axis=1) > 60]   # BGR
+                rb.append(a[:, 2] - a[:, 0])
+        c.release()
+        q["cam_rb_p999"] = round(float(np.percentile(np.concatenate(rb), 99.9)), 1) if rb and sum(map(len, rb)) else None
+        if q["cam_rb_p999"] is None or q["cam_rb_p999"] > CAM_RB_P999:
+            hata.append("cam_ton")
     if hata:
         Path(out).unlink(missing_ok=True)
         raise SystemExit(f"DUR: video kapisi {hata} {q}")
@@ -322,7 +403,7 @@ def video_yaz(P, fps, sahne, out, ton="altin"):
     pr.stdin.close()
     if pr.wait():
         raise SystemExit("DUR: ffmpeg hata")
-    q = video_kapisi(out, w, h, n_bek, fps)
+    q = video_kapisi(out, w, h, n_bek, fps, n_poster=i0 if ton == "buzlu" else None)
     q.update(poster_kare=len(P), ton=ton, sahne=Path(sahne).name, gecis_rengi=[round(float(x), 1) for x in lac])
     Path(out).with_suffix(".json").write_text(json.dumps(q, indent=1), encoding="utf-8")
     print(Path(out).name, json.dumps(q))

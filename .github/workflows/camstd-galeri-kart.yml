@@ -110,6 +110,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _t _v _out _sahne
+          # dongu disindaki set -e cikisinda da FAIL listesi yazilsin (Drive'a yaz adimi always ile kosar)
+          trap 'rc=$?; if [ "$rc" != 0 ] && [ ! -s "_out/FAIL_PARCA_${P}.txt" ]; then mkdir -p _out; for x in ${F:-} "ADIM_HATASI_rc$rc"; do echo "$x"; done > "_out/FAIL_PARCA_${P}.txt"; fi' EXIT
           i=0; n=$N; t0=$(date +%s); F=""
           rclone copy "gdrive:$T/_SAHNE" _sahne --include "std_g5_yakin_bos.png" --max-depth 1 -q || true
           while read -r CF LID A B; do

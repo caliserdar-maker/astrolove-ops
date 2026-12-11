@@ -125,17 +125,55 @@ def t_buzlu():
     kontrol("buzlu ton", iyi, False)
 
 
+def _harfler(f, y0, y1, x0, n=12, renk=(210, 170, 70)):
+    """harf benzeri ayri bloklar (degisken yukseklik ve genislik): sablon eslesmesi ve bilesen sayimi icin"""
+    r = np.random.default_rng(x0)                                                 # ayni metin: konumdan bagimsiz
+    x = x0
+    for _ in range(n):
+        w = int(r.integers(18, 34)); hh = int(r.integers(int((y1 - y0) * 0.7), y1 - y0 + 1))
+        f[y1 - hh:y1, x:x + w] = renk; f[y1 - hh + 4:y1 - 4, x + 5:x + w - 5] = (2, 6, 30)   # ici bos harf
+        x += w + 14
+    return f
+
+
+def t_yazi_kor_bant():
+    def kare(dy=0):
+        f = np.full((960, 1280, 3), (2, 6, 30), np.uint8)
+        for x0 in (380, 600, 790):
+            f[600:700, x0:x0 + 110] = (200, 160, 60)                              # 3 kucuk sembol
+        return _harfler(f, 790 + dy, 840 + dy, 300)
+    son = kare()
+
+    def iyi():
+        Q = C.yazilari_sil([kare()] * 4)
+        if max(float(q[760:, :, :2].max()) for q in Q) > 60:
+            raise SystemExit("DUR(test): yazi kaldi")
+    kontrol("kor bant: tek satir yazi silinir", iyi, False)
+    kontrol("kor bant: onceki karede yazi yukarida", lambda: C.yazilari_sil([kare(-70)] * 3 + [son] * 3), True)
+    iki = np.full((960, 1280, 3), (2, 6, 30), np.uint8)
+    for x0 in (380, 600, 790):
+        iki[560:640, x0:x0 + 110] = (200, 160, 60)
+    _harfler(iki, 700, 745, 300); _harfler(iki, 790, 840, 300)
+    kontrol("kor bant: iki satir yazi", lambda: C.yazi_bandi(iki), True)
+    aa = np.full((960, 1280, 3), (2, 6, 30), np.uint8)
+    _harfler(aa, 524, 580, 320, n=10, renk=(200, 160, 60))             # sembolun kesik alt kismi (AQUARIUS): 0,55 h aramasinin basina degiyor
+    _harfler(aa, 640, 700, 300)
+    kontrol("kor bant: aramanin basina degen kume iki satir sayilmaz", lambda: C.yazi_bandi(aa), False)
+    kontrol("kor bant: harf bileseni sayimi", lambda: (_ for _ in ()).throw(SystemExit("DUR(test): bilesen")) if C.harf_bileseni(son, 790, 841) < 10 or C.harf_bileseni(son, 600, 701) != 3 else None, False)
+
+
 def t_yazi():
     f = np.full((960, 1280, 3), (2, 6, 30), np.uint8)
     f[700:770, 400:880] = (200, 160, 60)                     # kucuk semboller (yazinin ustunde, kalmali)
     f[820:860, 300:500] = (210, 170, 70); f[820:860, 700:950] = (210, 170, 70)   # burc adi yazisi (CANCER_LIBRA yeri)
+    f[816:820, 300:950] = (75, 62, 25); f[860:864, 300:950] = (75, 62, 25)          # yumusak kenar (60-80): bant payi icinde silinmeli
 
     def iyi():
         bt = C.yazi_bandi(f)
         if not (bt[0] <= 820 and bt[1] >= 860):
             raise SystemExit(f"DUR(test): bant yanlis {bt}")
         o = C.yazisiz(f, bt)
-        if o[790:].max() > 40:
+        if o[790:].max() > 40:                                  # yumusak kenar dahil
             raise SystemExit(f"DUR(test): yazi kaldi {o[790:].max()}")
         if not np.array_equal(o[700:770, 400:880], f[700:770, 400:880]):
             raise SystemExit("DUR(test): sembol bozuldu")
@@ -150,6 +188,10 @@ def t_yazi():
     kontrol("yazi bandi yeri posterden okunur", yukari, False)
     g = f.copy(); g[790:900] = (230, 230, 230)                # bant ve cevresi parlak: temizlenemez
     kontrol("yazi bandi temizlenemez", lambda: C.yazisiz(g, (812, 868)), True)
+    bt = C.yazi_bandi(f); ref = C.yazisiz(f, bt)
+    kontrol("yazi B kapisi iyi", lambda: C.yazisiz(f, bt, ref=ref), False)
+    m = f.copy(); m[900:930, 400:700] = (20, 40, 200)                  # bandin altinda mavi/gumus kalinti (R, G <= 60)
+    kontrol("yazi B kalintisi", lambda: C.yazisiz(m, bt, ref=ref), True)
     k = f.copy(); k[900:940, 300:500] = (210, 170, 70)       # verilen bandin altinda yazi
     kontrol("yazi bant disinda (alt)", lambda: C.yazisiz(k, (812, 868)), True)
     bos = np.full((960, 1280, 3), (2, 6, 30), np.uint8)
@@ -162,9 +204,10 @@ def t_yazi():
 
 ZEMIN = (8, 14, 50)        # test posterinin lacivert zemini (siyah degil: gecis rengi hatasi ayirt edilir; yazi kapisi <= 60)
 ALTIN = (220, 170, 60)
+HALE = (100, 80, 45)       # soluk altin kenar: R-B 55, max 100 (> 60): kismi buzlulasma burada sicak kalir
 
 
-def _poster(yol, hareket, ses=True, n=60):
+def _poster(yol, hareket, ses=True, n=60, parcacik=ALTIN, hale=HALE, yazi=ALTIN, kenar=(75, 62, 25)):
     """320x240 30 fps; lacivert zemin, hareketli altin parcacik, bantta altin burc yazisi, istenirse ses izi"""
     import subprocess
     cmd = [C._ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "320x240", "-r", "30", "-i", "-"]
@@ -175,8 +218,9 @@ def _poster(yol, hareket, ses=True, n=60):
     for i in range(n):
         f = np.zeros((240, 320, 3), np.uint8); f[:] = ZEMIN
         x = 40 + (i * 4) % 200 if hareket else 50
-        f[60:100, x:x + 24] = ALTIN                                      # parcacik
-        f[182:194, 90:150] = ALTIN; f[182:194, 180:240] = ALTIN           # burc adi yazisi (0,76 h: sabit 0,835 bandinin ustunde)
+        f[56:104, x - 4:x + 28] = hale; f[60:100, x:x + 24] = parcacik    # parcacik + soluk sicak hale (buzlu kapisi icin)
+        f[180:196, 88:242] = kenar                                        # yazi yumusak kenari (60-80)
+        f[182:194, 90:150] = yazi; f[182:194, 180:240] = yazi           # burc adi yazisi (0,76 h: sabit 0,835 bandinin ustunde)
         pr.stdin.write(f.tobytes())
     pr.stdin.close()
     if pr.wait():
@@ -250,6 +294,10 @@ def t_video(tmp):
         rb_c = float(np.median(pc[:, 0] - pc[:, 2])); rb_s = float(np.median(ps[:, 0] - ps[:, 2]))
         if rb_c > 15 or rb_s < 100:
             raise SystemExit(f"DUR(test): ton yanlis cam R-B {rb_c} (buzlu <= 15), std R-B {rb_s} (altin >= 100)")
+        a = np.stack(V["CAM"][:i0]).reshape(-1, 3); a = a[a.max(axis=1) > 60]           # soluk ve kenar pikseller dahil
+        p = float(np.percentile(a[:, 0] - a[:, 2], 99.9))
+        if p > C.CAM_RB_P999:
+            raise SystemExit(f"DUR(test): cam videosunda sicak (altin) kalinti R-B p99.9 {p:.1f} > {C.CAM_RB_P999}")
     olc("video ton cam buzlu, std altin", ton)
 
     def gecis():
@@ -276,7 +324,10 @@ def t_video(tmp):
 
     def jsn():
         for u, sh, tn in (("CAM", "cam_g5_yakin.jpg", "buzlu"), ("STD", "std_g4_hediye.jpg", "altin")):
-            j = json.loads((out / f"{u}_T_T_VIDEO.json").read_text(encoding="utf-8"))
+            jy = out / f"{u}_T_T_VIDEO.json"
+            if not jy.exists():
+                raise SystemExit(f"DUR(test): {u} video json yazilmadi")
+            j = json.loads(jy.read_text(encoding="utf-8"))
             bek = dict(boyut=[320, 240], kare=n_bek, ses_izi=False, poster_kare=60, ton=tn, sahne=sh)
             fark = {k: (j.get(k), v) for k, v in bek.items() if j.get(k) != v}
             if fark or np.abs(np.array(j.get("gecis_rengi", [0, 0, 0])) - ZEMIN).max() > 4:
@@ -293,17 +344,26 @@ def t_video(tmp):
     kontrol("video kapisi boyut", lambda: C.video_kapisi(sessiz3, 640, 480, 60, 30.0), True)
     sessiz4 = tmp / "sessiz4.mp4"; _poster(sessiz4, False, ses=False)
     kontrol("video kapisi hareket", lambda: C.video_kapisi(sessiz4, 320, 240, 60, 30.0), True)
+    notr = tmp / "notr.mp4"; _poster(notr, True, ses=False, parcacik=(200, 200, 200), hale=(90, 90, 90), yazi=(200, 200, 200), kenar=(70, 70, 70))
+    kontrol("video kapisi cam ton notr", lambda: C.video_kapisi(notr, 320, 240, 60, 30.0, n_poster=60), False)
+    sicak = tmp / "sicak.mp4"; _poster(sicak, True, ses=False)
+    kontrol("video kapisi cam ton altin", lambda: C.video_kapisi(sicak, 320, 240, 60, 30.0, n_poster=60), True)
+    soluk = tmp / "soluk.mp4"; _poster(soluk, True, ses=False, parcacik=(200, 200, 200), yazi=(200, 200, 200), kenar=(70, 70, 70))   # yalniz soluk hale sicak
+    kontrol("video kapisi cam ton soluk kenar", lambda: C.video_kapisi(soluk, 320, 240, 60, 30.0, n_poster=60), True)
     kontrol("video ton bilinmeyen", lambda: C.video_yaz([np.zeros((240, 320, 3), np.uint8)] * 30, 30.0, td / "cam_g5_yakin.jpg",
                                                          tmp / "x.mp4", "gumus"), True)
 
 
 def _g5_sentetik():
-    """3000x2250: bos sahne (duvar 230, akrilik/duvar 180) + lacivert panel; sag kenar x = 2325.75 - 0.0626 y"""
-    bos = np.full((2250, 3000, 3), 180, np.float32); bos[:88] = 230
-    a = bos.copy(); y = np.arange(2250)[:, None]; x = np.arange(3000)[None, :]
+    """3000x2250: bos sahne (duvar 230, akrilik/duvar 180) + lacivert panel; sag kenar x = 2325.75 - 0.0626 y. Gurultulu: girdi ve bos
+    sahne bagimsiz gurultu tasir (sigma 3), dikdortgen disina tasan yazim farkedilir."""
+    r = np.random.default_rng(5)
+    bos = np.full((2250, 3000, 3), 180, np.float32); bos[:88] = 230; bos += r.normal(0, 3, bos.shape).astype(np.float32)
+    a = np.full((2250, 3000, 3), 180, np.float32); a[:88] = 230; a += r.normal(0, 3, a.shape).astype(np.float32)
+    y = np.arange(2250)[:, None]; x = np.arange(3000)[None, :]
     e = 2325.75 - 0.0626 * y
     pan = (x >= 1500) & (x < e) & (y >= 120) & (y < 2100)
-    a[pan] = (10, 20, 60)
+    a[pan] = np.float32((10, 20, 60)) + r.normal(0, 3, (int(pan.sum()), 3)).astype(np.float32)
     a[95:101, 1600:2140:3] = 150                                                  # ust kenar koyu noktali cizgi
     return a, bos, e[:, 0]
 
@@ -320,12 +380,14 @@ def t_g5(tmp):
             raise SystemExit(f"DUR(test): kenar egimi {p}")
         for yy in (1450, 1500, 1550):
             xe = int(e[yy])
-            if np.abs(o[yy, xe + 4] - 180).max() > 2 or np.abs(o[yy, xe - 4] - (10, 20, 60)).max() > 2:
+            if np.abs(o[yy, xe + 4] - bos[yy, xe + 4]).max() > 0.01 or np.abs(o[yy, xe - 4] - (10, 20, 60)).max() > 12:
                 raise SystemExit(f"DUR(test): basamak kalkmadi y{yy} {o[yy, xe + 4]} {o[yy, xe - 4]}")
-        if abs(float(o[97, 1600, 0]) - (230 - 80 * 0.25)) > 1:
+        duvar = np.median(b[60:85, 1600], axis=0)
+        if np.abs(o[97, 1600] - (duvar - (duvar - b[97, 1600]) * 0.25)).max() > 0.5:
             raise SystemExit(f"DUR(test): ust cizgi soluklasmadi {o[97, 1600]}")
-        if not np.array_equal(o[:, :1500], b[:, :1500]):
-            raise SystemExit("DUR(test): rotus disi degisti")
+        dis = np.ones(b.shape[:2], bool); dis[90:150, 1580:2160] = False; dis[1200:1760, 2150:2320] = False
+        if not np.array_equal(o[dis], b[dis]):
+            raise SystemExit("DUR(test): rotus dikdortgen disini degistirdi")
     kontrol("g5 rotus iyi", iyi, False)
     kontrol("g5 boyut yanlis", lambda: C.g5_rotus(b[:2000], bos[:2000]), True)
     c = b.copy()
@@ -388,7 +450,7 @@ def t_kart(tmp):
 if __name__ == "__main__":
     tmp = Path(tempfile.mkdtemp())
     try:
-        t_metin(); t_printify(tmp); t_panel(tmp); t_cam(tmp); t_buzlu(); t_yazi(); t_video(tmp); t_g5(tmp); t_kart(tmp)
+        t_metin(); t_printify(tmp); t_panel(tmp); t_cam(tmp); t_buzlu(); t_yazi(); t_yazi_kor_bant(); t_video(tmp); t_g5(tmp); t_kart(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"{sum(SONUC)}/{len(SONUC)} PASS")
