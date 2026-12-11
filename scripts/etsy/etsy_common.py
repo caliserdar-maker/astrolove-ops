@@ -271,7 +271,8 @@ METIN_KESIN = [
 METIN_BAGLAM = [
     ("metallic foil (olumsuz cumle disinda)", r"(?<!not )(?<!no )(?<!without )\bmetallic\s+foil\b"),
     ("308 (kagit baglaminda)", r"\b308\s*(?:g\b|gsm|g/m|г/м)|\b308\b[^.\n]{0,40}\bpaper\b"),
-    ("300 dpi (yalniz kartta)", r"\b300\s*dpi\b"),
+    # PR127 DUSUK-4: \b kanadan sonra tutmuyordu (JA "サイズで300 dpi"); rakam / Latin harf sinirli
+    ("300 dpi (yalniz kartta)", r"(?<![0-9])300\s*dpi(?![A-Za-z0-9])"),
     ("free preview (kanit gerekir)", r"\bfree\s+preview\b|бесплатн\w*(?:\s+[^\s.]+){0,2}?\s+(?:предпросмотр|превью|макет)"),
     ("tracking (kanit gerekir)", r"\btracking\b|отслежива\w*"),
 ]
@@ -281,19 +282,23 @@ METIN_UYARI = []          # [(yontem, yol, sinif, ad, eslesen)] bu surecteki esl
 # Baglam izinleri (Serdar 3 Kas, kuru kosu cevaplari 2 ve 5): (BAGLAM kural adi basi, ilan grubu, alanlar). Eslesme bu ilan grubunun bu
 # alanindaysa uyari verilmez. "300 dpi": poster78 aciklamasinda (dijital dosya satiri + SSS, EN + RU) izinli; galeri kartinda yasak surer.
 # "free preview": yd78 aciklama ve gorsel alt metninde izinli (surec karti); poster78 aciklamasinda uyari verir (Soru 11).
-METIN_IZIN = [("300 dpi", "poster78", ("description",)), ("free preview", "yd78", ("description", "alt_text", "pinterest"))]
+# Serdar 10 Ara (KARARLAR_20261210_52): "300 dpi" dijital 78 ilanin (data/pod/dijital78_ids.csv) aciklamasinda da KALIR (dijital dosya
+# satiri, EN + ceviriler). Kapsam yalniz "300 dpi" + yalniz bu 156 ilanin (poster78 + dijital78) description alani; baska ifade/urun yok.
+METIN_IZIN = [("300 dpi", "poster78", ("description",)), ("300 dpi", "dijital78", ("description",)),
+              ("free preview", "yd78", ("description", "alt_text", "pinterest"))]
 # Serdar 4 Kas karar 2: YD Pinterest metninde (pin basligi / aciklama / alt metin; Metricool) "free preview" KALIR -> alan "pinterest".
 _IZIN_YOL = re.compile(r"/listings/0*(\d+)(?:/|$)")
 _ILAN_GRUP = None
 
 
 def ilan_grubu(lid):
-    """data/pod/pod78_ids.csv -> poster78, data/pod/yd78_ids.csv -> yd78, diger -> '' (bir kez okunur)."""
+    """data/pod/pod78_ids.csv -> poster78, data/pod/yd78_ids.csv -> yd78, data/pod/dijital78_ids.csv -> dijital78 (10 Ara),
+    diger -> '' (bir kez okunur)."""
     global _ILAN_GRUP
     if _ILAN_GRUP is None:
         _ILAN_GRUP = {}
         kok = Path(__file__).resolve().parents[2] / "data" / "pod"
-        for ad, grup in (("pod78_ids.csv", "poster78"), ("yd78_ids.csv", "yd78")):
+        for ad, grup in (("pod78_ids.csv", "poster78"), ("yd78_ids.csv", "yd78"), ("dijital78_ids.csv", "dijital78")):
             try:
                 with open(kok / ad, encoding="utf-8-sig") as f:
                     for r in csv.DictReader(f):

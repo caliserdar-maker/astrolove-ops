@@ -4,6 +4,8 @@ name: envanter-oku
 # mod=hat (4 Ara 2026, Siparis-Hatti-Tamamlama B, KARARLAR_20261204_171): TUM aktif ilanlarin Format / Color / Size + kisisellestirme alan adlari
 #   (scripts/etsy/hat_envanter_oku.py; ilan basina kota_kapisi, 50 ilanlik partiler, receipt YOK, log'a tablo YOK). ids yok sayilir.
 #   Cikti: gizli Drive TEMP/HAT_TAMAMLAMA_<hedef_tarih | TR gunu>/envanter_<kosu>/ENVANTER.csv + ENVANTER_OZET.json (yarim kosu: ENVANTER_YARIM.csv).
+# mod=kutu (10 Ara 2026, KARARLAR_20261210 madde 43): 78 poster + 78 dijital ilanin kisisellestirme kutulari tam yedek + kuru kosu (yalniz GET;
+#   scripts/etsy/kutu_etiket_oku.py). ids yok sayilir. Cikti: Drive OFIS/KUTU_ETIKET_20261210/oku_<kosu>/.
 permissions:
   actions: read
   contents: read
@@ -11,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       ids: {description: "virgullu listing_id", required: true, default: "4595350971,4595373902,4595421558"}
-      mod: {description: "ilan (verilen ids) | hat (tum aktif ilanlar, siparis hatti envanteri)", type: choice, options: [ilan, hat], default: ilan}
+      mod: {description: "ilan (verilen ids) | hat (tum aktif ilanlar, siparis hatti envanteri)", type: choice, options: [ilan, hat, kutu], default: ilan}
       hedef_tarih: {description: "mod=hat: Drive TEMP/HAT_TAMAMLAMA_<YYYYMMDD>; bos = bugun (Europe/Istanbul)", required: false, default: ""}
 jobs:
   oku:
@@ -59,6 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$MOD" = "hat" ]; then python3 scripts/etsy/hat_envanter_oku.py --out _out --parti 50
+          elif [ "$MOD" = "kutu" ]; then python3 scripts/etsy/kutu_etiket_oku.py --out _out
           else python3 scripts/etsy/envanter_oku.py --ids "$IDS" --out _out; fi
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
@@ -70,7 +73,9 @@ jobs:
           fi
           if ls _out/* >/dev/null 2>&1; then
             python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; exit 1; }
-            if [ "$MOD" = "hat" ]; then [ -n "${HT:-}" ] || HT=$(TZ=Europe/Istanbul date +%Y%m%d)
+            if [ "$MOD" = "kutu" ]; then H="gdrive:OFIS/KUTU_ETIKET_20261210/oku_${GITHUB_RUN_ID}"
+              rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: OFIS/KUTU_ETIKET_20261210/oku_${GITHUB_RUN_ID}"                 || { echo "::error::Drive yazimi"; exit 1; }
+            elif [ "$MOD" = "hat" ]; then [ -n "${HT:-}" ] || HT=$(TZ=Europe/Istanbul date +%Y%m%d)
               H="gdrive:ASTROLOVE/TEMP/HAT_TAMAMLAMA_${HT}/envanter_${GITHUB_RUN_ID}"
               rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEMP/HAT_TAMAMLAMA_${HT}/envanter_${GITHUB_RUN_ID}"                 || { echo "::error::Drive yazimi"; exit 1; }
             else rclone copy _out "gdrive:ASTROLOVE/TEMP/BURC_GIFT_20261022/envanter_oku_${GITHUB_RUN_ID}" -q && echo "Cikti: envanter_oku_${GITHUB_RUN_ID}"; fi

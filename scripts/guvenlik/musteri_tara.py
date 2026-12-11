@@ -31,7 +31,8 @@ ORNEK_ALAN = re.compile(r"(^|\.)(example\.(com|org|net)|[a-z0-9-]+\.(test|exampl
 IZINLI_EPOSTA_EK = set()         # main(): --izin JSON "epostalar" (kucuk harf)
 DOSYA_UZANTI = re.compile(r"\.(png|jpe?g|gif|svg|webp|js|css|py|json|txt|md|csv|ya?ml|zip|pdf|ttf|woff2?)$", re.I)
 TEST_RECEIPT = re.compile(r"^(9000000\d{3}|999001|900000000\d)$")
-SORU = r"(?:Personali[sz]ation|Name under [A-Za-z]+|(?:Left|Right) name|Your message)"
+# 10 Ara madde 43 (#126 inceleme 6): ayni burclu poster kutusu "Name Under <Burc> (Left)" / "(Right)" de soru (kisisel_siparis.SORU_RE ile ayni)
+SORU = r"(?:Personali[sz]ation|Name under [A-Za-z]+(?:\s*\((?:Left|Right)\))?|(?:Left|Right) name|Your message)"
 KALIP = {
     "eposta": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
     "receipt_no": re.compile(r"receipt(?:_id|Id| id|\b)[^0-9\n]{0,25}?(\d{6,12})", re.I),

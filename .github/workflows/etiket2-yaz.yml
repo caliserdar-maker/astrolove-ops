@@ -1,0 +1,182 @@
+name: etiket2-yaz
+# ETIKET CALISMASI 2 + BASLIK + ACIKLAMA ILK PARAGRAFI, 156 ilan (78 poster + 78 dijital), EN + 9 dil (KARARLAR_20261210 madde 45-50).
+# scripts/etsy/etiket2_yaz.py. Plan: kuru kosu PLAN_TAM.json, Drive TEMP/ETIKET2/PLAN_TAM.json; sha256 plan_sha girdisiyle birebir.
+# Modlar:
+#   oku   : SALT OKUMA. Magaza dilleri + ilan basina EN ve 9 ceviri; canli her alan plana gore ESKI / YENI / FARK. Yazim yok.
+#   pilot : plandaki pilot (tam 1 poster + 1 dijital; kodda sabit) yazilir. confirm ETIKET2_YAZ. Basarida PILOT_KAYIT_<alan>.json Drive'a.
+#   parti : plan sirasinda pilot disi ilanlar 10'arli (parti K, 1'den). confirm ETIKET2_YAZ; ayni alanin pilot kaydi Drive'da zorunlu
+#           ve pilot ilanlar canlida YENI olmali (Merkez 11 Ara, PR127 ORTA-4).
+# alan: etiket (yalniz EN etiket; RU onayindan once izinli tek alan) | tam (EN baslik + aciklama + etiket + 9 dilin HEPSI, RU dahil, tek gecis).
+# tam yalniz ru_onay = RU_ONAY_SABIT (Serdar + Lena onayi; etiket2_yaz.RU_ONAY_SABIT ile ayni, test 7d) ise. DUR: geri okuma farki, kota < 50, hata.
+# Kilit izin listesi: PATCH listing (yalniz alan anahtarlari), PUT translations/<dil>; baska her yazma istegi gonderilmeden DUR.
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "oku (salt okuma) | pilot (plan pilotu: 1 poster + 1 dijital) | parti (pilot disi 10'arli)"
+        required: true
+        type: choice
+        options: [oku, pilot, parti]
+        default: oku
+      alan:
+        description: "etiket (yalniz EN etiket) | tam (EN baslik + aciklama + etiket + 9 dil, RU onayi zorunlu)"
+        required: true
+        type: choice
+        options: [etiket, tam]
+        default: tam
+      plan_sha:
+        description: "PLAN_TAM.json sha256 (zorunlu)"
+        required: true
+      ids:
+        description: "yalniz oku: ilan no, virgullu; bos = tum plan"
+        required: false
+        default: ""
+      parti:
+        description: "parti no (1'den)"
+        required: false
+        default: ""
+      confirm:
+        description: "pilot / parti icin tam olarak ETIKET2_YAZ"
+        required: false
+        default: ""
+      ru_onay:
+        description: "tam icin onayli RU sha (RU_ONAY_SABIT ile ayni olmali)"
+        required: false
+        default: ""
+
+jobs:
+  etiket2-yaz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200     # kilit_bekle en fazla 120 dk + 10 ilan x (EN + 9 dil)
+    env:
+      MOD: ${{ inputs.mod }}
+      ALAN: ${{ inputs.alan }}
+      PLAN_SHA: ${{ inputs.plan_sha }}
+      IDS: ${{ inputs.ids }}
+      PARTI: ${{ inputs.parti }}
+      CONFIRM: ${{ inputs.confirm }}
+      RU_ONAY: ${{ inputs.ru_onay }}
+      # Serdar + Lena RU onayi (Merkez 11 Ara, PR127 ORTA-3); etiket2_yaz.RU_ONAY_SABIT ile ayni (test 7d)
+      RU_ONAY_SABIT: "53bc8572cd0d259c8279c90cb460b911b6542143bf998163f01db77931041896"
+    steps:
+      - name: Girdi + onay kapisi
+        run: |
+          set -euo pipefail
+          [ -n "$MOD" ] || { echo "::error::mod bos. DUR."; exit 1; }
+          [ -n "$PLAN_SHA" ] && printf '%s' "$PLAN_SHA" | grep -qE '^[0-9a-f]{64}$' || { echo "::error::plan_sha 64 hane hex olmali. DUR."; exit 1; }
+          [ -z "$IDS" ] || printf '%s' "$IDS" | grep -qE '^[0-9]+(,[0-9]+)*$' || { echo "::error::ilan listesi yalniz rakam ve virgul. DUR."; exit 1; }
+          case "$MOD" in
+            oku) ;;
+            pilot|parti)
+              [ -n "$CONFIRM" ] && [ "$CONFIRM" = "ETIKET2_YAZ" ] || { echo "::error::$MOD icin confirm tam olarak ETIKET2_YAZ. DUR."; exit 1; }
+              [ -z "$IDS" ] || { echo "::error::ids yalniz oku icin (pilot plandan gelir). DUR."; exit 1; }
+              if [ "$ALAN" = "tam" ]; then
+                [ -n "$RU_ONAY" ] && [ "$RU_ONAY" = "$RU_ONAY_SABIT" ] || { echo "::error::tam icin ru_onay onayli RU_ONAY_SABIT olmali. DUR."; exit 1; }
+              fi
+              if [ "$MOD" = "parti" ]; then
+                [ -n "$PARTI" ] && printf '%s' "$PARTI" | grep -qE '^[1-9][0-9]*$' || { echo "::error::parti 1'den buyuk tam sayi. DUR."; exit 1; }
+              else
+                [ -z "$PARTI" ] || { echo "::error::pilot modunda parti bos olmali. DUR."; exit 1; }
+              fi ;;
+            *) echo "::error::gecersiz mod. DUR."; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum + oz-test (sahte Etsy, ag yok)
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          python3 scripts/etsy/test_etiket2_yaz.py > _t.log 2>&1 || { tail -40 _t.log; exit 1; }
+          tail -1 _t.log
+      - name: rclone kurulumu (Etsy disi, kilitten ONCE)
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          # ozel client_id varsa ve secret tanimliysa rclone'a verilir; secret yoksa bu satir atlanir (hata yutulmaz, PR127 DUSUK-3)
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
+          fi
+      - name: Token + plan (sha kapisi)
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _work _out
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETIKET2/PLAN_TAM.json" _work/PLAN_TAM.json
+          GERCEK=$(sha256sum _work/PLAN_TAM.json | cut -d' ' -f1)
+          [ -n "$GERCEK" ] && [ "$GERCEK" = "$PLAN_SHA" ] || { echo "::error::plan sha $GERCEK != girdi. DUR."; exit 1; }
+          echo "plan sha256 $GERCEK"
+          if [ "$MOD" = "parti" ]; then
+            # pilot geri okuma kaydi (Etsy kosusunun yazdigi Drive durumu: kilitten SONRA); yoksa rclone hata verir -> DUR
+            rclone copyto "gdrive:ASTROLOVE/TEMP/ETIKET2/PILOT_KAYIT_${ALAN}.json" _work/PILOT_KAYIT.json \
+              || { echo "::error::pilot kaydi (PILOT_KAYIT_${ALAN}.json) yok; parti baslamaz. DUR."; exit 1; }
+          fi
+      - name: oku (SALT OKUMA)
+        if: ${{ inputs.mod == 'oku' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/etiket2_yaz.py --oku --plan _work/PLAN_TAM.json --plan-sha "$PLAN_SHA" --out _out \
+            ${IDS:+--ids "$IDS"} 2>&1 \
+            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: "pilot / parti (ETSY'YE YAZAR)"
+        if: ${{ inputs.mod == 'pilot' || inputs.mod == 'parti' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+          ETIKET2_ONAY: ${{ inputs.confirm }}
+          ETIKET2_RU_ONAY: ${{ inputs.ru_onay }}
+          RU_BEYANSIZ_CSV: _out/RU_BEYANSIZ.csv
+        run: |
+          set -euo pipefail
+          if [ "$MOD" = "pilot" ]; then HEDEF=(--pilot-yaz); else HEDEF=(--parti "$PARTI" --pilot-kayit _work/PILOT_KAYIT.json); fi
+          echo "::warning::etiket2-yaz $MOD ($ALAN): ilanlar yazilir"
+          python3 scripts/etsy/etiket2_yaz.py --yaz --alan "$ALAN" --plan _work/PLAN_TAM.json --plan-sha "$PLAN_SHA" --out _out \
+            "${HEDEF[@]}" 2>&1 \
+            | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: Token geri yaz + sir taramasi + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          TOKEN_RC=0; bash scripts/etsy/token_geri_yaz.sh || TOKEN_RC=1
+          RC=0
+          if [ -d _out ] && ls _out/* >/dev/null 2>&1; then
+            python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; RC=1; rm -rf _out; }
+            if [ "$RC" = 0 ]; then
+              hedef="gdrive:ASTROLOVE/TEMP/ETIKET2/${GITHUB_RUN_ID}_${MOD}"
+              rclone copy _out "$hedef" -q && echo "Cikti: ${hedef#gdrive:ASTROLOVE/}/" || RC=1
+              # pilot kaydi yalniz basarili pilotta yazilir (etiket2_yaz); parti onu buradan okur
+              if [ "$MOD" = "pilot" ] && [ -f _out/PILOT_KAYIT.json ]; then
+                rclone copyto _out/PILOT_KAYIT.json "gdrive:ASTROLOVE/TEMP/ETIKET2/PILOT_KAYIT_${ALAN}.json" -q || RC=1
+              fi
+            fi
+          fi
+          rm -rf _work ~/.config/rclone
+          [ "$TOKEN_RC" = 0 ] && [ "$RC" = 0 ]
+      - name: Artifact (yalniz ilan metni ve durum, sir taramasindan gecti)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: etiket2-yaz-${{ inputs.mod }}
+          path: _out
+          if-no-files-found: ignore
