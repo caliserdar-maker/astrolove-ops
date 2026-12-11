@@ -116,8 +116,10 @@ ARDISIK_HATA_DUR = 3
 SIRA_GECIS = 2
 BEKLE_CARPAN = 3                           # silme / rank sonrasi oturma penceresi: OKUMA_TEKRAR x 3 (cl_galeri_degistir.py:212, 30 Eyl)
 CDN_TEKRAR, CDN_BEKLE = 6, 5               # yeni yuklenen gorsel CDN'de gecikmeli (Etsy belge: asenkron isleme)
-KAPAK_BEKLE = 60                           # kapak uyusmazliginda her bagimsiz tekrar okumadan once bekleme (sn; Merkez 12 Ara >= 60)
-ILAN_DK = 28                               # sure butcesi: bir ilanin en kotu suresi (dk); kod okumasi: ileri yol uyku toplami ~942 sn
+KAPAK_BEKLE = 60                           # kapakta koken (ETag + Last-Modified) yanit aranirken ek okumalar arasi bekleme (sn; Merkez 12 Ara)
+KAPAK_EK_OKUMA = 3                         # koken yanit gelmezse en cok 3 ek okuma (Merkez 12 Ara kapak kapisi karari)
+KAPAK_META = ("creation_tsz", "created_timestamp", "full_width", "full_height", "hex_code", "rank")   # API gorsel ust verisi (varsa)
+ILAN_DK = 36                               # sure butcesi: bir ilanin en kotu suresi (dk); kod okumasi: ileri yol uyku toplami ~942 sn
                                            # + geri alma ~6,5 dk = ~22 dk (inceleme 2. tur O-B), HTTP suresi icin pay
 ILAN_DK_KURU = 4                           # kuru: okuma 28 sn + 7 x CDN 25 sn = ~3,4 dk (inceleme 2. tur D6)
 DRIVE_AD = re.compile(r"^OFIS/GALERI_YENI_ALTIN/(?P<c>[A-Z]+_[A-Z]+)/\d+_\d+/yeni/(?P=c)_(?P<k>W\d\d_[A-Z]+)_YENI_TUM_ALTIN\.jpg$")
@@ -382,8 +384,31 @@ def eski_eslesme(eski, yerel):
     return sorun, ayr
 
 
-def cdn_bayt(url_al):
-    """url_al(): o anki url_fullxfull (her denemede yeniden; asenkron islemede ilk okumada bos olabilir). CDN_TEKRAR deneme."""
+CDNH = None   # test: (url) -> (bayt, baslik sozlugu, kucuk harf anahtar); None = gercek CDN (CDN gercekse) ya da baslik taklidi
+
+
+def cdn_h(url):
+    """gercek CDN: (bayt, baslik); ETag + Last-Modified = koken yanit, yoksa CDN turevi (12 Ara olcum: Akamai ~5 dk sonra basliksiz yeniden kodlanmis surum)"""
+    import urllib.request
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
+        return r.read(), {k.lower(): v for k, v in r.headers.items()}
+
+
+def _cdn_h(u):
+    if CDNH is not None:
+        return CDNH(u)
+    if CDN is Y.cdn_indir:
+        return cdn_h(u)
+    return CDN(u), {"etag": "sahte", "last-modified": "sahte"}   # yalniz test: bayt donduren CDN taklidi (baslik yok) koken sayilir
+
+
+def kokenmi(h):
+    return bool((h or {}).get("etag") and (h or {}).get("last-modified"))
+
+
+def cdn_bayt(url_al, baslik=False):
+    """url_al(): o anki url_fullxfull (her denemede yeniden; asenkron islemede ilk okumada bos olabilir). CDN_TEKRAR deneme.
+    baslik=True: (bayt, yanit basliklari) doner (kapak kapisi)"""
     son = ""
     for i in range(CDN_TEKRAR):
         if i:
@@ -392,7 +417,7 @@ def cdn_bayt(url_al):
             u = url_al()
             if not u:
                 son = "url_fullxfull bos"; continue
-            return CDN(u)
+            return _cdn_h(u) if baslik else CDN(u)
         except Exception as e:   # noqa: BLE001
             son = str(e)[:120]
     raise Geri(f"CDN indirilemedi ({son})")
@@ -414,45 +439,44 @@ def url_galeriden(api, lid, iid, ilk=None, alan="url_fullxfull"):
     return al
 
 
+def kapak_meta(x):
+    return {k: x.get(k) for k in KAPAK_META if x.get(k) is not None}
+
+
+def kapak_esit(a, b):
+    """kapak kapisi (Merkez 12 Ara): kimlik + API gorsel ust verisi + tam boy sha + kucuk sha, hepsi birebir (tolerans / piksel esigi YOK)"""
+    return all(a.get(k) == b.get(k) for k in ("id", "meta", "sha", "kucuk_sha"))
+
+
 def kapak_imza(api, lid, x):
-    """kapak (rank 1): kimlik + tam boy gorunum ve kucuk resim (url_570xN) CDN sha256 (Merkez 11 Ara ORTA-4: yazim oncesi = sonrasi)"""
+    """kapak (rank 1): kimlik + API gorsel ust verisi + tam boy ve kucuk resim (url_570xN) sha256, YALNIZ koken yanitlardan (ETag + Last-Modified;
+    Merkez 12 Ara: basliksiz yanit CDN turevidir, karsilastirmaya girmez). Koken yanit gelmezse en cok KAPAK_EK_OKUMA ek okuma
+    (KAPAK_BEKLE sn arayla, galeriden taze url); yine yoksa Geri (-> HATA). Okuma kaydi 'iz' (karsilastirmaya girmez)."""
     iid = x.get("listing_image_id")
-    tam = cdn_bayt(url_galeriden(api, lid, iid, x.get("url_fullxfull")))
-    kb = cdn_bayt(url_galeriden(api, lid, iid, x.get("url_570xN"), "url_570xN"))
-    return dict(id=iid, sha=sha256_b(tam), kucuk_sha=sha256_b(kb))
+    sha, iz = {"url_fullxfull": None, "url_570xN": None}, []
+    for t in range(1 + KAPAK_EK_OKUMA):
+        if not [a for a, v in sha.items() if v is None]:
+            break
+        if t:
+            time.sleep(KAPAK_BEKLE)
+        for alan in [a for a, v in sha.items() if v is None]:
+            b, h = cdn_bayt(url_galeriden(api, lid, iid, x.get(alan) if t == 0 else None, alan), baslik=True)
+            koken = kokenmi(h)
+            iz.append(dict(alan=alan, okuma=t, koken=koken, sha12=sha256_b(b)[:12]))
+            if koken:
+                sha[alan] = sha256_b(b)
+    eksik = [a for a, v in sha.items() if v is None]
+    if eksik:
+        raise Geri(f"kapak: koken (ETag + Last-Modified) yanit gelmedi ({eksik}; {1 + KAPAK_EK_OKUMA} okuma, hepsi CDN turevi)")
+    return dict(id=iid, meta=kapak_meta(x), sha=sha["url_fullxfull"], kucuk_sha=sha["url_570xN"], iz=iz)
 
 
 def kapak_taze(api, lid):
-    """bagimsiz kapak okumasi: galeri yeniden okunur (rank 1), url'ler o okumadan"""
+    """bagimsiz kapak okumasi: galeri yeniden okunur (rank 1)"""
     x = next((y for y in G.galeri(api, lid) if y.get("rank") == 1), None)
     if x is None:
         raise Geri("kapak (rank 1) galeride yok")
     return kapak_imza(api, lid, x)
-
-
-def kapak_tekrar(api, lid, k0, k1):
-    """Merkez 12 Ara (3): yazim sonrasi kapak okumasi k1 != k0 (once) ise: kimlik farkliysa tekrar yok (HATA); ayni kimlikte her tekrardan
-    once >= KAPAK_BEKLE sn bekle + 2 bagimsiz okuma; ikisi de (kimlik, tam boy sha, kucuk sha) once ile BIREBIR ayni olmali.
-    -> (tamam, tekrar okumalar, mesaj)"""
-    if k1.get("id") != k0.get("id"):
-        return False, [], "kapak kimligi degisti; tekrar okuma yok"
-    return kapak_iki_okuma(api, lid, k0)
-
-
-def kapak_iki_okuma(api, lid, k0):
-    """her okumadan once KAPAK_BEKLE sn bekle, 2 bagimsiz taze okuma; ikisi de k0 ile birebir ayni olmali -> (tamam, okumalar, mesaj)"""
-    tekrar = []
-    for i in (1, 2):
-        time.sleep(KAPAK_BEKLE)
-        try:
-            kx = kapak_taze(api, lid)
-        except (Geri, SystemExit) as e:   # noqa: BLE001
-            tekrar.append(dict(hata=str(getattr(e, "code", None) or e)[:160]))
-            return False, tekrar, f"{i}. tekrar okuma yapilamadi ({tekrar[-1]['hata'][:100]})"
-        tekrar.append(kx)
-        if kx != k0:
-            return False, tekrar, f"{i}. tekrar okuma da once ile ayni degil"
-    return True, tekrar, ""
 
 
 # ---------------------------------------------------------------- canli okuma ve imzalar
@@ -560,7 +584,7 @@ def istek_tahmini(k=7):
     sira = O + SIRA_GECIS * (N * 3 + P)
     son_bag = 1 + 3 + O
     son = okuma
-    kapak = 4 * 2 * (C - 1) + 2                               # kapak_imza (once + sonra + 2 tekrar): tam boy + kucuk resim url yenileme okumalari; tekrar basina taze galeri okumasi
+    kapak = 2 * 2 * (1 + KAPAK_EK_OKUMA) * C                  # kapak_imza (once + sonra) x (tam boy + kucuk) x (1 + ek okuma) x (taze url + CDN_TEKRAR)
     basari = on + yukle + icerik + bag + sil + sira + son_bag + son + kapak
     geri = 1 + k * 3 + P + 1 + 3 + O + k * 3 + O + SIRA_GECIS * (N * 3 + P) + 1 + 3 + O + okuma
     ileri = O + O + SIRA_GECIS * (N * 3 + P) + 1 + 3 + O + okuma
@@ -931,16 +955,9 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
                         yeni=yuklenen, yazildi=True, kapak_dur=True, kapak=iz["kapak"])
         iz["kapak"]["sonra"] = k1
         yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], ts_utc=simdi()))
-        if k1 != k0:   # geri alma kapagi geri getirmez: BITTI yok, kosu DUR, elle bakilir
-            tamam, tekrar, tm = kapak_tekrar(api, lid, k0, k1)   # Merkez 12 Ara (3): CDN gecici tutarsizligi icin bekle + 2 bagimsiz okuma
-            iz["kapak"]["tekrar"] = tekrar
-            if tamam:
-                iz["kapak"].update(ilk_sonra=k1, sonra=tekrar[-1])
-                log(f"    kapak ilk okuma farkliydi; {len(tekrar)} bagimsiz tekrar okuma once ile birebir ayni")
-            yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], ts_utc=simdi()))
-        if k1 != k0 and not tamam:
+        if not kapak_esit(k1, k0):   # geri alma kapagi geri getirmez: BITTI yok, kosu DUR, elle bakilir
             drive_kayit(uzak, ilan_dir, ad)
-            return dict(sonuc="HATA", sorun=[f"kapak degisti (once {k0}, sonra {k1}; {tm}); BITTI yok, elle bakilmali"], yeni=yuklenen,
+            return dict(sonuc="HATA", sorun=[f"kapak degisti (once {k0}, sonra {k1}); BITTI yok, elle bakilmali"], yeni=yuklenen,
                         yazildi=True, kapak_dur=True, kapak=iz["kapak"])
         yaz_json(ilan_dir / "SONRA.json", dict(galeri=[[x.get("rank"), x.get("listing_image_id"), x.get("url_fullxfull")]
                                                       for x in c["galeri"]], baglar=b_imza(c["baglar"]), video=c["video"],
@@ -1027,7 +1044,7 @@ def pilot_kapisi(yol, damga, L, onay=""):
         raise SystemExit("DUR: pilot ilani bu kosunun listesinde degil")
     kp = il[0].get("kapak") or {}
     ko, ks = kp.get("once") or {}, kp.get("sonra") or {}
-    if not (ko.get("id") and ko.get("sha") and ko.get("kucuk_sha")) or ko != ks:   # ORTA-4
+    if not (ko.get("id") and ko.get("sha") and ko.get("kucuk_sha")) or not kapak_esit(ko, ks):   # ORTA-4
         raise SystemExit("DUR: pilot raporunda kapak kontrolu yok ya da kapak degisti (rank 1 kimlik / gorunum sha / kucuk resim sha)")
     if not onay or str(onay) != str(R.get("kosu")):   # ek inceleme D-3: Serdar PILOT onayi pilot kosusunun numarasiyla
         raise SystemExit("DUR: --pilot-onay pilot kosusunun numarasi olmali (Serdar PILOT onayi, canli sayfa)")
@@ -1071,13 +1088,26 @@ def dogrula_ilan(api, shop, lid, cift, d, gd, AH, dos, kartlar, kd, ilan_dir, a)
         s.append(f"kapak kimligi {hid[0]} != KAPAK.json once {k0['id']}")
     if s:
         return s
-    tamam, okumalar, tm = kapak_iki_okuma(api, lid, k0)
-    yaz_json(ilan_dir / "KAPAK_DOGRULA.json", dict(once=k0, okumalar=okumalar, tamam=tamam, mesaj=tm, ts_utc=simdi()))
+    try:   # kapak: yalniz koken yanitlar (ETag + Last-Modified), en cok KAPAK_EK_OKUMA ek okuma; hic koken yanit yoksa HATA
+        k = kapak_taze(api, lid)
+    except (Geri, SystemExit) as e:   # noqa: BLE001
+        m = str(getattr(e, "code", None) or e)[:200]
+        yaz_json(ilan_dir / "KAPAK_DOGRULA.json", dict(once=k0, tamam=False, mesaj=m, ts_utc=simdi()))
+        return [f"kapak dogrulanamadi ({m}); BITTI yok"]
+    ref = k0.get("meta")
+    if ref is None:   # eski kayit bicimi (ust veri yok): yedekten (10 Ara okumasi) rank 1 boyutu; tam ust veri karsilastirmasi yeni kayitlarda
+        yg = json.loads((Path(a.yedek_dir) / f"{lid}_{cift}" / "GALERI.json").read_text(encoding="utf-8")).get("gorseller") or [{}]
+        ref = {kk: yg[0][kk] for kk in ("full_width", "full_height", "rank") if yg[0].get(kk) is not None}
+        meta_ok = {kk: k["meta"].get(kk) for kk in ref} == ref
+    else:
+        meta_ok = k["meta"] == ref
+    tamam = k["id"] == k0["id"] and k["sha"] == k0["sha"] and k["kucuk_sha"] == k0["kucuk_sha"] and meta_ok
+    yaz_json(ilan_dir / "KAPAK_DOGRULA.json", dict(once=k0, okuma=k, ust_veri_ref=ref, tamam=tamam, ts_utc=simdi()))
     if not tamam:
-        return [f"kapak dogrulanamadi ({tm}); BITTI yok"]
+        return [f"kapak dogrulanamadi (once {k0}, canli {k}, ust veri esit {meta_ok}); BITTI yok"]
     bd = Path(a.out) / "BITTI"; bd.mkdir(exist_ok=True)
     yaz_json(bd / f"{lid}.json", dict(bitti_kaydi(lid, cift, c, a.plan_damga, a.kosu, gd["dosyalar"]),
-                                      dogrulama=dict(mod="kapak_tekrar", once=k0, okumalar=okumalar)))
+                                      dogrulama=dict(mod="kapak_koken", once=k0, okuma=k)))
     return []
 
 
