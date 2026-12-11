@@ -458,7 +458,7 @@ def t_kart(tmp):
                 for n in ("03_KISISEL", "06_OLCU"):
                     c = np.asarray(Image.open(k / f"CAM_{cift}_{n}.jpg").convert("RGB")).astype(int)
                     mb = float(((c[..., 2] <= 75) & (c[..., 2] >= c[..., 0] + 8) & (c[..., 2] >= c[..., 1] + 5)).mean())
-                    if mb < 0.10:
+                    if mb < 0.05:                                    # olcum (Actions 48738451613): lacivert 0,097; krem kartta 0
                         raise SystemExit(f"DUR(test): CAM {n} lacivert panel yok (oran {mb:.3f})")
                 kon = oz[f"CAM_{cift}_03_KISISEL.jpg"].get("kontrast") or {}
                 if not (kon.get("kazima", 0) >= C.KONTRAST_MIN["kazima"] and kon.get("kenar", 0) >= C.KONTRAST_MIN["kenar"]):
