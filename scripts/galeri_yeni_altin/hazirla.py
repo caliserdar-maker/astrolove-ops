@@ -12,7 +12,9 @@ KAPILAR (inceleme 1. tur bulgu 2 ve 5 sonrasi; DUR = cikis 1):
      p99.9 <= 25 ve max <= 60; tam cozunurluk farki yalniz bilgi (onceki 12 / 45 esigi gercek veride 30/30 yanlis DUR verdi, kosu
      46172902806). Eslesmeyen dosya ISLENMEZ (KISMI); canli kopya hic yoksa DUR.
   --sadece (Merkez 29 Kas: Karar 2 Serdar'da; W06-W09'a dokunma): yalniz verilen ekler (or. W03_KISISEL,W10_WP,W11_CI) denetlenir ve islenir.
-Kullanim: python hazirla.py --girdi DIR --cift C --manifest DIR --canli DIR [--sadece EK,EK] --is-cikti is.json --rapor HAZIRLA.json
+  --duzen 11 | 9 (varsayilan 11): canli eslesme sirasi SIRA (11'li) ya da SIRA9 (9'lu galeri, 10 Ara yedegi); duzen 9'da yedek r1..r9 tam
+     degilse DUR (yanlis karta bakmasin).
+Kullanim: python hazirla.py --girdi DIR --cift C --manifest DIR --canli DIR [--sadece EK,EK] [--duzen 11|9] --is-cikti is.json --rapor HAZIRLA.json
 """
 import argparse, csv, glob, hashlib, json, os, re, sys
 import numpy as np
@@ -28,6 +30,10 @@ KUTU = {
     'W11_CI': [],
 }
 SIRA = {'W03_KISISEL': 3, 'W06_GENEL': 6, 'W07_MB': 7, 'W08_DB': 8, 'W09_PW': 9, 'W10_WP': 10, 'W11_CI': 11}
+# 9'lu galeri (10 Ara okumasi 20261210_205601; galeri_api.DUZEN9['KART_RANK'] ile ayni, test_hazirla_duzen esitligi denetler): r2 sembol
+# karti ve r3 W03 yerinde; 11'li galerinin r4 / r5 kartlari kaldirildi, W06-W11 iki sira yukari (r4-r9)
+SIRA9 = {'W03_KISISEL': 3, 'W06_GENEL': 4, 'W07_MB': 5, 'W08_DB': 6, 'W09_PW': 7, 'W10_WP': 8, 'W11_CI': 9}
+DUZEN_SIRA = {11: SIRA, 9: SIRA9}
 # Serdar 29 Kas "Ok" (RAPOR_D6 B): r10 = W10_WP (POSTER_GALERI_V11/20261029_103607), r11 = W11_CI (WA_CI_KART/20261030_190059); yalniz baslik
 ISLENEN = ('W03_KISISEL', 'W06_GENEL', 'W07_MB', 'W08_DB', 'W09_PW', 'W10_WP', 'W11_CI')
 MANIFEST_AD = {'W03_KISISEL', 'W06_GENEL'}
@@ -92,7 +98,9 @@ def main():
     ap.add_argument('--manifest', required=True); ap.add_argument('--canli', required=True)
     ap.add_argument('--is-cikti', required=True); ap.add_argument('--rapor', required=True)
     ap.add_argument('--sadece', default='', help='virgullu ek listesi (bos = hepsi)')
+    ap.add_argument('--duzen', type=int, default=11, choices=sorted(DUZEN_SIRA), help='canli galeri duzeni (11 | 9); canli eslesme bu siradan')
     a = ap.parse_args()
+    sira = DUZEN_SIRA[a.duzen]
     sadece = [x for x in a.sadece.split(',') if x]
     bil = [x for x in sadece if x not in KUTU]
     if bil:
@@ -102,6 +110,9 @@ def main():
     msha = manifest_sha(a.manifest, a.cift)
     canli = canli_kopya(a.canli)
     rap['canli_sira'] = sorted(canli)
+    rap['duzen'] = a.duzen
+    if a.duzen == 9 and canli and sorted(canli) != list(range(1, 10)):   # canli yedekteki gorsel sayisi duzenle ayni olmali (yanlis karta bakmasin)
+        hata.append(f'canli yedek siralari {sorted(canli)} != r1..r9 (duzen 9)')
     if not canli:
         hata.append('canli kopya yok (galeri yedegi)')
     rap['sadece'] = sadece
@@ -129,12 +140,12 @@ def main():
             r['manifest_sha256'] = msha.get(ek)
             if msha.get(ek) != r['sha256']:
                 hata.append(f'MANIFEST {f}: sha256 {r["sha256"][:12]} != manifest {str(msha.get(ek))[:12]}')
-        c = canli.get(SIRA[ek])
+        c = canli.get(sira[ek])
         r['canli'] = canli_fark(im, c) if c else dict(dosya=None, gecti=False)
         rap['dosyalar'][f] = r
         if not r['canli']['gecti']:
             if canli:
-                atla.append(f"{f}: canli r{SIRA[ek]} " + (f"yumusak p99.9 {r['canli']['yumusak_p999']} max {r['canli']['yumusak_max']}" if c else 'yok'))
+                atla.append(f"{f}: canli r{sira[ek]} " + (f"yumusak p99.9 {r['canli']['yumusak_p999']} max {r['canli']['yumusak_max']}" if c else 'yok'))
             continue
         IS[f] = kutular
     if not IS and not hata:

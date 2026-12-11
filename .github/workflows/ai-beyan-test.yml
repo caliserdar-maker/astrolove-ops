@@ -135,7 +135,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ad: diger, parca: "0/1", testler: "scripts/galeri_yeni_altin/test_kapi_a_olcum.py scripts/galeri_yeni_altin/test_esleme.py scripts/galeri_yeni_altin/test_baslik_kapi.py scripts/galeri_yeni_altin/test_cikti_kapi_istisna.py scripts/galeri_yeni_altin/test_w06_sablon.py" }
+          - { ad: diger, parca: "0/1", testler: "scripts/galeri_yeni_altin/test_kapi_a_olcum.py scripts/galeri_yeni_altin/test_esleme.py scripts/galeri_yeni_altin/test_baslik_kapi.py scripts/galeri_yeni_altin/test_cikti_kapi_istisna.py scripts/galeri_yeni_altin/test_w06_sablon.py scripts/galeri_yeni_altin/test_hazirla_duzen.py" }
           - { ad: denetim0, parca: "0/3", testler: "scripts/galeri_yeni_altin/test_denetim.py" }
           - { ad: denetim1, parca: "1/3", testler: "scripts/galeri_yeni_altin/test_denetim.py" }
           - { ad: denetim2, parca: "2/3", testler: "scripts/galeri_yeni_altin/test_denetim.py" }
@@ -186,7 +186,7 @@ jobs:
         run: |
           set -euo pipefail
           cat parca/calisan-*.txt | sort -u > kosan.txt
-          printf '%s\n' scripts/galeri_yeni_altin/test_baslik_kapi.py scripts/galeri_yeni_altin/test_cikti_kapi_istisna.py scripts/galeri_yeni_altin/test_denetim.py scripts/galeri_yeni_altin/test_esleme.py scripts/galeri_yeni_altin/test_kapi_a_olcum.py scripts/galeri_yeni_altin/test_w06_sablon.py | sort > beklenen.txt
+          printf '%s\n' scripts/galeri_yeni_altin/test_baslik_kapi.py scripts/galeri_yeni_altin/test_cikti_kapi_istisna.py scripts/galeri_yeni_altin/test_denetim.py scripts/galeri_yeni_altin/test_esleme.py scripts/galeri_yeni_altin/test_kapi_a_olcum.py scripts/galeri_yeni_altin/test_w06_sablon.py scripts/galeri_yeni_altin/test_hazirla_duzen.py | sort > beklenen.txt
           diff beklenen.txt kosan.txt
   galeri-api-parca:
     # 4 Ara (KARARLAR_20261204_236, galeri yeni altin API): galeri_api.py sahte Etsy testleri (basari, yukleme hatasi, icerik eslesmeme,
