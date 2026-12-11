@@ -49,6 +49,8 @@ N, GEC = _g.toplam + KES, 36
 B_GIR, B_CIK, P_CIK, MIY_BAS, SON_GEC_BAS, SON_KAPAK = 18 - BGK, 174, 270 - KAYDIR, 306 - KAYDIR, 399 + SONK, 435 + SONK
 POSTER_T0, POSTER_T1 = (204.0 if ESLES else 228.0), 310.0
 ZEMIN_DISI_ESIK, SEMBOL_OLCUM = 0, {}   # olcum: LEO_LIBRA, VIRGO_VIRGO, AQUARIUS_PISCES (12 Ara, tani)
+ARTIK_ESIK = 0     # sembol artigi kapisi (12 Ara inceleme ORTA, Merkez KARARLAR 66); esik 78 olcumuyle belirlenir
+SEMBOL_JSON = None  # --kareler verilince <kareler>/sembol.json: kapi kararindan ONCE yazilir (DUR olsa da deger kalir)
 ITME, DEVIR = 30, 8                            # esles: sembol buyume suresi ve ondan onceki durgun devir (kare)           # poster katmani kaynak zamani, cikti B_CIK..MIY_BAS-1 boyunca dogrusal
 UST_SATIR, ALT_SATIR = (240, 420), (1100, 1320)  # yazi olcum bolgeleri
 DIKIS = (1080, 1100)                           # B dikis bandi
@@ -160,10 +162,24 @@ def sembol_katmanlari(B, s204):
     gBs = (cv2.warpAffine(g204.astype(np.float32), W, (1080, 1920), flags=cv2.INTER_LINEAR) > 0.5).astype(np.uint8)
     mB = gen(gBs, 25); m204 = gen(g204, 25)  # golge dahil
     # kapi: kart zemininde sembol DISI altin (yazi, burc isareti) silinmez. Sembolden 7 px'ten uzak olup mB icinde kalan B altin pikseli
-    disi = int((altin(B) & mB & (1 - gen(gBs, 15))).sum())
+    aB = altin(B)
+    disi = int((aB & mB & (1 - gen(gBs, 15))).sum())
+    # ters yon (sembol artigi): kartta maskenin DISINDA kalip maske kenarina degen altin bilesen = silinmeyen sembol parcasi
+    # (204'te olmayan ince kol vb.). Maskeden ayri duran yazi/isaret degmez, sayilmaz.
+    n, et = cv2.connectedComponents(aB & (1 - mB), connectivity=8)
+    kenar = np.unique(et[(gen(mB, 3) > 0) & (mB == 0)]); kenar = kenar[kenar > 0]
+    artik = int(np.isin(et, kenar).sum())
+    SEMBOL_OLCUM.update(zemin_disi_altin_px=disi, zemin_disi_esik=ZEMIN_DISI_ESIK, sembol_artigi_px=artik, sembol_artigi_esik=ARTIK_ESIK,
+                        sembol_artigi_bilesen=int(len(kenar)), kayit_cc=round(float(cc), 4))
+    if SEMBOL_JSON:
+        json.dump(SEMBOL_OLCUM, open(SEMBOL_JSON, 'w'), indent=1)
+    hata = []
     if disi > ZEMIN_DISI_ESIK:
-        sys.exit(f'DUR: kart maskesi sembol disi altini siliyor ({disi} piksel > {ZEMIN_DISI_ESIK})')
-    SEMBOL_OLCUM['zemin_disi_altin_px'] = disi
+        hata.append(f'kart maskesi sembol disi altini siliyor ({disi} piksel > {ZEMIN_DISI_ESIK})')
+    if artik > ARTIK_ESIK:
+        hata.append(f'kartta sembol artigi kaliyor ({artik} piksel > {ARTIK_ESIK})')
+    if hata:
+        sys.exit('DUR: ' + '; '.join(hata))
     zB = cv2.inpaint(u8(B), mB * 255, 7, cv2.INPAINT_TELEA).astype(np.float32)
     z204 = cv2.inpaint(u8(s204), m204 * 255, 7, cv2.INPAINT_TELEA).astype(np.float32)
     D = (s204 - z204) * cv2.GaussianBlur(m204.astype(np.float32), (0, 0), 3)[..., None]
@@ -267,6 +283,9 @@ def main():
             out.write(fr.tobytes())
         out.flush()
         return
+    os.makedirs(g.kareler, exist_ok=True)
+    global SEMBOL_JSON
+    SEMBOL_JSON = os.path.join(g.kareler, 'sembol.json')
     s = sabit_kareler(g.kaynak)
     olc = yazi_olcer(s, b_sahnesi(s))
     kapf = kap.astype(np.float32)
@@ -288,7 +307,7 @@ def main():
             son = float(np.abs(fr.astype(np.float32) - kapf).max())
     r = {'kare': len(fark) + 1, 'ilk_kare_kapak_max_fark': ilk, 'son_kare_kapak_max_fark': son, 'cikti_ardisik_fark_max': max(fark),
          'cikti_ardisik_fark_max_kare': int(np.argmax(fark)) + 1,
-         'sn7_9_ardisik_fark_max': max(fark[209:269]), 'ardisik_fark': [round(v, 3) for v in fark]}
+         'sn7_9_ardisik_fark_max': max(fark[209:269]), 'sembol': dict(SEMBOL_OLCUM), 'ardisik_fark': [round(v, 3) for v in fark]}
     for ad, o in yazi.items():
         bit = MIY_BAS - KES  # poster/lacivert sonrasi yazi olcumu degil
         tam = [f for f in range(bit) if o[f] >= 0.9]; gor = [f for f in range(bit) if o[f] >= 0.1]

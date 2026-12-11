@@ -11,8 +11,13 @@ Bilinen PASS + bilinen FAIL:
   P2 esles: devir (8 kare) boyunca sembol DURUR (e=0); buyume devirden sonra; ozgun B ile buyuyen sembol ayni karede yok
   P3 mutasyon: devir sirasinda buyume (11 Ara oncesi cift kontur hatasi) geri getirilince P2 FAIL vermeli
   E1 ses egrisi kapisi hedef sure parametresi: 16.2 sn PASS, 15.0 hedefle FAIL
+  M1-M4 maskeli esles olcumu (GENISLET 41; %1.2/%1.5 olcek ve 2.5 px kayma FAIL; yan oge)
+  G1-G8 esles kapi karari (ek.kapi_karar, sentetik satirlar): pencerede None FAIL, pencere disi None PASS + json'da, maskesiz besleme FAIL,
+        esik asimi FAIL, karar maskesiz alani kullanmaz, gecis yok FAIL, dusuk cc isaretlenir; video15_esles_kapi.py karari ek.kapi_karar'dan alir
+  O1 ek.olcer yeniden deneme: ilk deneme yakinsamazsa onceki W ile ikinci deneme; ikisi de olmazsa None
+  Z0-Z5 kart zemini: uzak harf korunur, yakin harf/1 piksel DUR (esik 0; esik 1 ve 5 mutasyonu yakalanir), sembol artigi (ince kol) DUR, sembol.json
 Kullanim: python3 -I scripts/sosyal/test_video15_e3.py"""
-import importlib, json, os, socket, subprocess, sys, tempfile
+import importlib, json, os, re, socket, subprocess, sys, tempfile
 
 def _ag_yok(*a, **k):
     raise AssertionError('gercek ag acilmaya calisildi')
@@ -127,6 +132,7 @@ def egri_testi(t):
 
 # --- 12 Ara (Merkez KARARLAR 65): maskeli esles olcumu ve kart zemini kapisi, sentetik kareler ---
 LAC, ALTIN = (90, 20, 10), (40, 150, 220)   # BGR
+ARTIK_BEKLENEN = 0   # video15_e3.ARTIK_ESIK (78 olcumuyle belirlenir; degisirse burada da degisir)
 
 
 def sentetik_sembol(olcek=1.0, kay=(0.0, 0.0), merkez=(542.5, 751.0), yan=False):
@@ -188,11 +194,112 @@ def zemin_kapisi_testleri():
     except SystemExit as e:
         yakin = str(e)
     kontrol('Z2 sembole 10 px yakin harf -> DUR (sembol disi altin silinir)', 'sembol disi altini siliyor' in str(yakin), str(yakin)[:90])
+    kontrol('Z0 esikler sabit: ZEMIN_DISI_ESIK 0, ARTIK_ESIK sabit', v.ZEMIN_DISI_ESIK == 0 and v.ARTIK_ESIK == ARTIK_BEKLENEN, f'{v.ZEMIN_DISI_ESIK} {v.ARTIK_ESIK}')
+    def nokta(ara, n=1):  # sembolun sag kenarindan ara px uzakta n piksellik altin nokta
+        B = B0.copy(); B[yc:yc + n, xm + ara] = ALTIN; return B.astype(np.float32)
+    def dene(B, esik=None):
+        eski = v.ZEMIN_DISI_ESIK
+        if esik is not None:
+            v.ZEMIN_DISI_ESIK = esik
+        try:
+            v.sembol_katmanlari(B, s204); return 'DUR yok'
+        except SystemExit as e:
+            return str(e)
+        finally:
+            v.ZEMIN_DISI_ESIK = eski
+    for n in (1, 2):
+        r = dene(nokta(10, n))
+        kontrol(f'Z3 sembole 10 px yakin {n} piksel altin -> DUR', 'sembol disi altini siliyor' in r and v.SEMBOL_OLCUM['zemin_disi_altin_px'] == n, r[:90])
+    for es in (1, 5):
+        r = dene(nokta(10, 1), es)
+        kontrol(f'Z3m mutasyon: esik {es} olunca Z3 DUR vermez (test bu mutasyonu yakalar)', 'sembol disi' not in r, r[:60])
+    # Z4 sembol artigi: kartta 204'te olmayan ince kol (2 px, sembol kenarindan 24 px disari) -> silinmez, kalir -> DUR
+    B = B0.copy(); cv2.line(B, (xm - 2, yc), (xm + 24, yc), ALTIN, 2); B = B.astype(np.float32)
+    r = dene(B)
+    kontrol('Z4 kartta ince sembol kolu (204te yok) -> DUR sembol artigi', 'sembol artigi' in r and v.SEMBOL_OLCUM['sembol_artigi_px'] > 0,
+            f"{r[:110]} artik={v.SEMBOL_OLCUM.get('sembol_artigi_px')}")
+    r = dene(harfli(60))
+    kontrol('Z4b uzak harf sembol artigi sayilmaz (artik 0)', r == 'DUR yok' and v.SEMBOL_OLCUM['sembol_artigi_px'] == 0, f"{r[:60]} {v.SEMBOL_OLCUM.get('sembol_artigi_px')}")
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        v.SEMBOL_JSON = os.path.join(d, 'sembol.json')
+        try:
+            r = dene(harfli(10))
+            j = json.load(open(v.SEMBOL_JSON))
+        finally:
+            v.SEMBOL_JSON = None
+    kontrol('Z5 DUR olsa da sembol.json yazilir (zemin_disi_altin_px, sembol_artigi_px)', j['zemin_disi_altin_px'] > 0 and 'sembol_artigi_px' in j, str(j))
+
+
+def kapi_karar_testleri():
+    import video15_esles_kayit as ek
+    e = lambda cx=540.0, cy=750.0, olcek=1.0, cc=0.99, m=True: dict(cx=cx, cy=cy, olcek=olcek, aci=0.0, cc=cc, maskeli=m)
+    def satirlar(deg=None):
+        sat = []
+        for o in range(10, 30):
+            r = {'cikti_kare': o, 'ekran': e(), 'ekran_maskesiz': e()}
+            if 14 <= o < 20:
+                r['kart'] = e(); r['tablo'] = e(); r['katman_merkez_fark_px'] = 0.3; r['katman_olcek_fark_yuzde'] = 0.1
+            sat.append(r)
+        for (o, a), x in (deg or {}).items():
+            sat[o - 10][a] = x
+        return sat
+    K = lambda sat: ek.kapi_karar(sat, 15, 25)
+    oz = K(satirlar())
+    kontrol('G1 temel satirlar -> PASS', oz['kapi'] == 'PASS', str(oz.get('neden')))
+    oz = K(satirlar({(18, 'ekran'): None}))
+    kontrol('G2 pencere icinde olculemeyen ekran -> FAIL', oz['kapi'] == 'FAIL' and oz.get('olculemeyen_kare') == [18], str(oz.get('neden')))
+    oz = K(satirlar({(16, 'kart'): None}))
+    kontrol('G2b pencere icinde olculemeyen kart -> FAIL', oz['kapi'] == 'FAIL' and 16 in oz.get('olculemeyen_kare', []))
+    oz = K(satirlar({(12, 'ekran'): None, (27, 'ekran'): None}))
+    kontrol('G3 pencere disinda olculemeyen -> PASS ve json listesinde', oz['kapi'] == 'PASS' and oz['olculemeyen_kare_pencere_disi']['ekran'] == [12, 27],
+            str(oz['olculemeyen_kare_pencere_disi']))
+    oz = K(satirlar({(o, 'ekran'): e(m=False) for o in range(10, 30)}))
+    kontrol('G4 kapiya maskesiz olcum beslenirse -> FAIL', oz['kapi'] == 'FAIL' and any('maskesiz' in n for n in oz['neden']), str(oz.get('neden')))
+    oz = K(satirlar({(15, 'kart'): e(m=False)}))
+    kontrol('G4b katman olcumu maskesizse -> FAIL', oz['kapi'] == 'FAIL')
+    sat = satirlar({(21, 'ekran'): e(cx=542.5)})
+    kontrol('G5 ekranda 2.5 px kayma -> FAIL', K(sat)['kapi'] == 'FAIL')
+    sat = satirlar({(22, 'ekran'): e(olcek=1.012)})
+    kontrol('G5b ekranda %1.2 olcek -> FAIL', K(sat)['kapi'] == 'FAIL')
+    sat = satirlar(); sat[5]['katman_olcek_fark_yuzde'] = 1.2
+    kontrol('G5c katman olcek farki %1.2 -> FAIL', K(sat)['kapi'] == 'FAIL')
+    sat = satirlar({(o, 'ekran_maskesiz'): e(cx=546.0, olcek=1.02) for o in range(10, 30)})
+    kontrol('G6 karar maskesiz alani kullanmaz: maskesiz kotu, maskeli iyi -> PASS', K(sat)['kapi'] == 'PASS')
+    sat = satirlar({(21, 'ekran'): e(cx=543.0), (21, 'ekran_maskesiz'): e()})
+    kontrol('G6b maskeli kotu, maskesiz iyi -> FAIL', K(sat)['kapi'] == 'FAIL')
+    sat = [r for r in satirlar() if 'katman_merkez_fark_px' not in r]
+    kontrol('G7 gecis karesi yok -> FAIL', K(sat)['kapi'] == 'FAIL')
+    oz = K(satirlar({(23, 'ekran'): e(cc=0.85)}))
+    kontrol('G8 pencerede dusuk cc isaretlenir', oz['ekran_cc_guvenilmez_kare'] == [23] and oz['cc_taban'] == ek.CC_TABAN, str(oz.get('ekran_cc_guvenilmez_kare')))
+    src = open(os.path.join(S, 'video15_esles_kapi.py'), encoding='utf8').read()
+    kontrol('G8b video15_esles_kapi.py karari ek.kapi_karar ve ek.olcer ile verir (kendi karar kodu yok)',
+            src.count('ek.kapi_karar(sat,') == 1 and src.count('ek.olcer(') == 1 and 'kapi_gecer' not in src and not re.search(r"\[.kapi.\]\s*=[^=]", src))
+
+
+def olcer_testi():
+    import video15_esles_kayit as ek
+    asil = ek.sembol_olc; cagri = []
+    def sahte(s204, fr, hmaske=None, ilk=None):
+        cagri.append(ilk)
+        if fr == 'iyi':
+            return dict(cx=1.0, cy=1.0, olcek=1.0, aci=0.0, cc=0.99, W='W1', maskeli=hmaske is not None)
+        if fr == 'zor' and ilk is not None:
+            return dict(cx=2.0, cy=2.0, olcek=1.0, aci=0.0, cc=0.95, W='W2', maskeli=hmaske is not None)
+        return None
+    ek.sembol_olc = sahte
+    try:
+        o = ek.olcer(None, 'HM')
+        a = o('iyi', 'ekran'); b = o('zor', 'ekran'); c = o('bos', 'ekran'); d = o('zor', 'baska')
+    finally:
+        ek.sembol_olc = asil
+    kontrol('O1 olcer: yakinsamazsa onceki W ile yeniden dener; olmazsa None; anahtarlar ayri',
+            a and a['maskeli'] and 'W' not in a and b and b['cx'] == 2.0 and cagri[2] == 'W1' and c is None and d is None, str(cagri))
 
 
 def main():
     with tempfile.TemporaryDirectory() as t:
-        ses_testleri(t); plan_testleri(); egri_testi(t); esles_olcum_testleri(); zemin_kapisi_testleri()
+        ses_testleri(t); plan_testleri(); egri_testi(t); esles_olcum_testleri(); zemin_kapisi_testleri(); kapi_karar_testleri(); olcer_testi()
     bas = sum(1 for _, o in SONUC if not o)
     print(f'{len(SONUC) - bas}/{len(SONUC)} PASS')
     sys.exit(1 if bas else 0)

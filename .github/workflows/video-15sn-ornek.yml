@@ -768,7 +768,7 @@ jobs:
               p = os.path.join(w, f)
               if os.path.exists(p):
                   r[k + '_bayt'] = os.path.getsize(p); r[k + '_sha256'] = hashlib.sha256(open(p, 'rb').read()).hexdigest()
-          for k, f in (('ses_egrisi', 'ses_egrisi.json'), ('esles', 'esles/esles_kapi.json'), ('kapak_mp4_yayin', 'kapak_mp4_yayin.json'), ('kapak_mp4_onizleme', 'kapak_mp4_onizleme.json')):
+          for k, f in (('ses_egrisi', 'ses_egrisi.json'), ('esles', 'esles/esles_kapi.json'), ('kapak_mp4_yayin', 'kapak_mp4_yayin.json'), ('kapak_mp4_onizleme', 'kapak_mp4_onizleme.json'), ('sembol', 'kareler/sembol.json')):
               p = os.path.join('_a', c, f)
               if os.path.exists(p):
                   o = json.load(open(p)); r[k] = o.get('ozet', o) if k == 'esles' else {x: y for x, y in o.items() if x != 'egri_100ms_dBFS'}

@@ -23,18 +23,7 @@ def poster(t):
 # ek.GENISLET = 41 px). 78 kosusu 48675102647: AQUARIUS_PISCES'te kartin yan isaret/yazisi pencereye girip olcegi %1.08 kaydirdi
 # (maskeli %0.07). Eski maskesiz olcum 'ekran_maskesiz' alaninda bilgi olarak kalir. Esikler degismedi (ek.ESIK_PX, ek.ESIK_YUZDE).
 HMASKE = ek.hmaske_yap(s[204])
-_onceki = {}
-def olc(fr, anahtar='x', maskeli=True):
-    # ECC yakinsamazsa onceki karenin sonucuyla yeniden dene (VIRGO_VIRGO, buyume evresi); yine olmazsa None.
-    # Kapi penceresinde None -> FAIL (asagida).
-    k = anahtar + ('m' if maskeli else '')
-    r = ek.sembol_olc(s[204], fr, HMASKE if maskeli else None)
-    if r is None and k in _onceki:
-        r = ek.sembol_olc(s[204], fr, HMASKE if maskeli else None, ilk=_onceki[k])
-    if r is None:
-        return None
-    _onceki[k] = r.pop('W')
-    return r
+olc = ek.olcer(s[204], HMASKE)   # ECC yakinsamazsa onceki karenin W'si ile yeniden dener; yine olmazsa None (ek.olcer)
 # cikti kareleri
 cap = cv2.VideoCapture(mp4); cik = {}; i = 0
 bas, son = v.B_CIK - v.ITME - v.KES, v.B_CIK + v.GEC + 8 - v.KES
@@ -56,27 +45,12 @@ for o in range(bas - 2, son + 1):
         mf, of = ek.fark(r['kart'], r['tablo']); r['katman_merkez_fark_px'] = round(mf, 2); r['katman_olcek_fark_yuzde'] = round(of, 3)
     r['ekran'] = olc(cik[o], 'ekran'); r['ekran_maskesiz'] = olc(cik[o], 'ekran', maskeli=False)
     sat.append(r)
-pencere = [r for r in sat if v.B_CIK - v.KES <= r['cikti_kare'] < v.B_CIK + v.GEC - v.KES]
-eksik = [r['cikti_kare'] for r in pencere if r['ekran'] is None or ('kart' in r and r['kart'] is None) or ('tablo' in r and r['tablo'] is None)]
-if eksik:  # kapi penceresinde olculemeyen kare -> FAIL (gevsetme yok)
-    json.dump({'ozet': {'kapi': 'FAIL', 'olculemeyen_kare': eksik}, 'satirlar': sat}, open(os.path.join(kl, 'esles_kapi.json'), 'w'), indent=1)
-    print(json.dumps({'kapi': 'FAIL', 'olculemeyen_kare': eksik})); sys.exit(1)
+ozet = ek.kapi_karar(sat, v.B_CIK - v.KES, v.B_CIK + v.GEC - v.KES)   # karar ek.kapi_karar'da (testli: test_video15_e3.py G1-G8, O1)
 gec = [r for r in sat if 'katman_merkez_fark_px' in r]
-ek_ = [r['ekran'] for r in pencere]
-ref = ek_[0]
-ard = [(a['ekran'], b['ekran']) for a, b in zip(sat, sat[1:]) if a['ekran'] and b['ekran']]
-ozet = {'gecis_kare': len(gec),
-        'katman_merkez_fark_max_px': max(r['katman_merkez_fark_px'] for r in gec),
-        'katman_olcek_fark_max_yuzde': max(r['katman_olcek_fark_yuzde'] for r in gec),
-        'ekran_merkez_kayma_max_px': round(max(float(np.hypot(x['cx'] - ref['cx'], x['cy'] - ref['cy'])) for x in ek_), 2),
-        'ekran_olcek_fark_max_yuzde': round(max(100 * abs(x['olcek'] / ref['olcek'] - 1) for x in ek_), 3),
-        'ekran_ardisik_kayma_max_px': round(max(float(np.hypot(b['cx'] - a['cx'], b['cy'] - a['cy'])) for a, b in ard), 2),
-        'olculemeyen_kare_pencere_disi': [r['cikti_kare'] for r in sat if r['ekran'] is None],
-        'olcum': 'hedefte sembol bolgesi maskeli (12 Ara); maskesiz deger satirlarda ekran_maskesiz',
-        'ekran_cc_min_gecis': min(x['cc'] for x in ek_)}
-ozet['kapi'] = 'PASS' if ek.kapi_gecer(ozet['katman_merkez_fark_max_px'], ozet['katman_olcek_fark_max_yuzde']) and ek.kapi_gecer(ozet['ekran_merkez_kayma_max_px'], ozet['ekran_olcek_fark_max_yuzde']) else 'FAIL'
 json.dump({'ozet': ozet, 'satirlar': sat}, open(os.path.join(kl, 'esles_kapi.json'), 'w'), indent=1)
 print(json.dumps(ozet))
+if 'neden' in ozet and ozet['neden'] != ['esik asimi']:   # olculemeyen / maskesiz / gecis yok: gorsel uretilemez
+    sys.exit(1)
 for r in sat:
     print(r['cikti_kare'], r['sn'], r.get('katman_merkez_fark_px', '-'), r.get('katman_olcek_fark_yuzde', '-'), r['ekran'], 'maskesiz', r['ekran_maskesiz'])
 # gorsel: gecis kareleri buyutulmus (sembol cevresi 2x) + katman ust uste (kirmizi kart, yesil tablo)
