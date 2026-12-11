@@ -1,0 +1,122 @@
+name: camstd-kod-video
+# Cam odul / akrilik standee kod videosu (Merkez 11 Ara; scripts/camstd_video/kod_video.py). ETSY YOK, ucretli uretim YOK, AI YOK.
+# Sahne gorseli PARAMETRE: girdi_kok/<CIFT>/ altinda sahne.jpg (4:3), geo.json (tasarim_dortgeni_TL_TR_BR_BL, sahne pikseli) ve
+# tasarim_cam_1425x2250.png | tasarim_standee_1200x1800.png. Stüdyo 05 sahnesi Serdar 11 Ara'da reddedildi; yeni sahne (Blender) gelince
+# girdi_kok o sahneyle doldurulur. Bu is akisi kendisi sahne URETMEZ.
+# test isi: push (bu dal) / pull_request ile her degisiklikte (testler + mutasyon). video isi: yalniz workflow_dispatch (main), test'e bagli.
+# Cikti: ASTROLOVE/TEMP/CAMSTD_KOD_VIDEO/<run_id>/a<run_attempt>/ (--immutable), mp4 + json + 4 kontrol karesi; FAIL_PARCA_<P>.txt.
+permissions:
+  contents: read
+on:
+  push:
+    branches: [camstd-kod-video]
+    paths: ["scripts/camstd_video/**", ".github/workflows/camstd-kod-video.yml"]
+  pull_request:
+    paths: ["scripts/camstd_video/**", ".github/workflows/camstd-kod-video.yml"]
+  workflow_dispatch:
+    inputs:
+      urun: {description: "cam | standee", required: true, default: "cam"}
+      girdi_kok: {description: "Drive ASTROLOVE/... (<CIFT>/sahne.jpg, geo.json, tasarim png)", required: true}
+      ciftler: {description: "virgullu cift anahtari ya da HEPSI (78)", required: true, default: "CANCER_LIBRA"}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum
+        run: pip install -q numpy==2.5.5 opencv-python-headless==5.1.0.95 imageio-ffmpeg==0.8.2
+      - name: Testler (ag kapali, sentetik girdi)
+        run: python3 scripts/camstd_video/test_kod_video.py
+      - name: Mutasyon denemesi (her bozulma test FAIL vermeli)
+        run: python3 scripts/camstd_video/mutasyon_kod_video.py
+  video:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [0, 1, 2, 3]
+    steps:
+      - name: Girdi kapisi
+        env: {U: "${{ inputs.urun }}", T: "${{ inputs.girdi_kok }}", C: "${{ inputs.ciftler }}"}
+        run: |
+          [ -n "$U" ] && [ -n "$T" ] && [ -n "$C" ] || { echo "::error::bos girdi"; exit 1; }
+          [[ "$U" =~ ^(cam|standee)$ && "$T" =~ ^ASTROLOVE/[A-Za-z0-9_./-]+$ && "$T" != *..* \
+             && "$C" =~ ^(HEPSI|[A-Z]+_[A-Z]+(,[A-Z]+_[A-Z]+)*)$ ]] || { echo "::error::girdi"; exit 1; }
+      - uses: actions/checkout@v4
+      - name: Bu parcanin ciftleri
+        env: {C: "${{ inputs.ciftler }}", P: "${{ matrix.parca }}"}
+        run: |
+          set -euo pipefail
+          python3 - <<'EOF' > _ciftler.txt
+          import csv, os
+          t = [r["cift"] for r in csv.DictReader(open("data/pod/pod78_ids.csv"))]
+          c = t if os.environ["C"] == "HEPSI" else os.environ["C"].split(",")
+          bil = [x for x in c if x not in t]
+          if bil:
+              raise SystemExit(f"bilinmeyen cift: {bil}")
+          if len(set(c)) != len(c):
+              raise SystemExit("yinelenen cift")
+          for i, x in enumerate(c):
+              if i % 4 == int(os.environ["P"]):
+                  print(x)
+          EOF
+          echo "N=$(grep -c . _ciftler.txt || true)" >> "$GITHUB_ENV"; cat _ciftler.txt
+      - uses: actions/setup-python@v5
+        if: env.N != '0'
+        with:
+          python-version: "3.12"
+      - name: Ortam (opencv, imageio-ffmpeg, rclone)
+        if: env.N != '0'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.5.5 opencv-python-headless==5.1.0.95 imageio-ffmpeg==0.8.2
+          sudo apt-get update -qq >/dev/null
+          sudo apt-get install -y -qq rclone >/dev/null 2>&1 || timeout 240 bash -c 'curl -fsSL --max-time 120 --retry 2 https://rclone.org/install.sh | sudo bash >/dev/null 2>&1'
+          rclone version | head -1
+      - name: rclone.conf
+        if: env.N != '0'
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Videolar
+        if: env.N != '0'
+        env: {U: "${{ inputs.urun }}", T: "${{ inputs.girdi_kok }}", P: "${{ matrix.parca }}"}
+        run: |
+          set +e -uo pipefail
+          mkdir -p _g _out; F=""; i=0; n=$N; t0=$(date +%s)
+          [ "$U" = cam ] && TAS=tasarim_cam_1425x2250.png || TAS=tasarim_standee_1200x1800.png
+          while read -r CF; do
+            [ -n "$CF" ] || continue
+            i=$((i+1))
+            rclone copy "gdrive:$T/$CF" "_g/$CF" --include "sahne.jpg" --include "geo.json" --include "$TAS" --max-depth 1 -q
+            if [ ! -s "_g/$CF/sahne.jpg" ] || [ ! -s "_g/$CF/geo.json" ] || [ ! -s "_g/$CF/$TAS" ]; then
+              echo "::error::$CF girdi eksik"; F="$F $CF"; continue; fi
+            python3 "$PWD/scripts/camstd_video/kod_video.py" --urun "$U" --sahne "$PWD/_g/$CF/sahne.jpg" --geo "$PWD/_g/$CF/geo.json" \
+              --tasarim "$PWD/_g/$CF/$TAS" --cikti "$PWD/_out/$CF" --ad "${U^^}_$CF" || { echo "::error::$CF video FAIL"; F="$F $CF"; }
+            e=$(( $(date +%s) - t0 )); echo "ETA parca $P: $i/$n, gecen ${e}s, kalan $(( e * (n - i) / i ))s, %$(( 100 * i / n ))"
+          done < _ciftler.txt
+          if [ -n "$F" ]; then echo "$F" | tr ' ' '\n' | grep . > "_out/FAIL_PARCA_${P}.txt"; echo "FAIL ciftler:$F" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
+      - name: Drive'a yaz
+        if: always() && env.N != '0'
+        env: {P: "${{ matrix.parca }}"}
+        run: |
+          set -euo pipefail
+          [ -d _out ] || exit 0
+          rclone copy _out "gdrive:ASTROLOVE/TEMP/CAMSTD_KOD_VIDEO/${GITHUB_RUN_ID}/a${GITHUB_RUN_ATTEMPT}" --immutable -q
+          echo "Cikti: TEMP/CAMSTD_KOD_VIDEO/${GITHUB_RUN_ID}/a${GITHUB_RUN_ATTEMPT} parca $P ($(find _out -name '*.mp4' | wc -l) mp4)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: rm -rf _g _out ~/.config/rclone
