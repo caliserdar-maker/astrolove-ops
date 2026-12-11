@@ -543,10 +543,12 @@ def main():
         os.environ.pop(C.ONAY, None)
         _hd = [("NONE", 9.9, 4.9), ("US", 9.9, 4.9)]
         _dg = [x[3] for x in f.yaz() if x[1].endswith("/destinations")]
+        # sabit beklenen (Serdar 11 Ara: kargo 9.90 / 4.90; Merkez 11 Ara: dunya teslim 7-21 gun); koddan turetilmez
+        _dunya_bek = {"destination_region": "none", "primary_cost": 9.90, "secondary_cost": 4.90, "min_delivery_days": 7, "max_delivery_days": 21}
         k("D1 profil-olustur: 8 POST (hazirlik, bolum, profil, everywhere else hedefi x 2), yalniz izinli uclar, profil US + dunya 9.9/4.9",
           len(y1) == 8 and all(re.search(r"/(readiness-state-definitions|sections|shipping-profiles|shipping-profiles/\d+/destinations)$", p) for p in y1)
           and R["cam"]["hedef"] == _hd and R["standee"]["hedef"] == _hd
-          and len(_dg) == 2 and all(d == C.dunya_govde() and d["destination_region"] == "none" for d in _dg), (y1, R, _dg))
+          and len(_dg) == 2 and all(d == _dunya_bek for d in _dg), (y1, R, _dg))
         k("D2 profil-olustur ikinci kosu yeni kayit acmaz", len(y2) == 8 and R2["olaylar"] and all(" var " in x for x in R2["olaylar"]), R2)
         k("D3 fiyat ve kargo (Serdar 11 Ara): cam 89.90, standee 59.90, kargo 9.90 / 4.90, hedef ABD + dunya",
           C.URUN["cam"]["fiyat"] == 89.90 and C.URUN["standee"]["fiyat"] == 59.90 and (C.KARGO["ilk"], C.KARGO["ek"]) == (9.90, 4.90)
@@ -575,6 +577,17 @@ def main():
         m_ = prof_kos(f)
         k("D4b profil POST 500 islendi -> GET ile bulunur, cam icin tek profil POST (toplam 2)", m_ is None and post_say(f, "/shipping-profiles") == 2
           and len(f.profil) == 2, (m_, post_say(f, "/shipping-profiles")))
+        # --- D7-D8 everywhere else POST hatasi yutulur (:try/except); geri okuma kapisi karar verir, yeniden gonderim yok
+        f = SahteEtsy(); f.hata = {r"/shipping-profiles/\d+/destinations$": [500, 9]}
+        m_ = prof_kos(f)
+        k("D7 bilinen-FAIL: dunya hedefi POST 500 (islenmedi) -> hata yutulur, geri okumada hedef eksik -> DUR, tek POST, yeniden gonderim yok",
+          bool(m_) and "profil hedefleri" in m_ and post_say(f, "/destinations") == 1
+          and len(f.profil) >= 1 and all(not any(d.get("destination_region") == "none" for d in sp["shipping_profile_destinations"])
+                                         for sp in f.profil.values()), (m_, post_say(f, "/destinations")))
+        f = SahteEtsy(); f.hata_sonra = {r"/shipping-profiles/\d+/destinations$": [500, 9]}
+        m_ = prof_kos(f)
+        k("D8 dunya hedefi POST 500 ama islendi -> geri okuma hedefi gorur, kosu tamamlanir, urun basina tek POST",
+          m_ is None and post_say(f, "/destinations") == 2, (m_, post_say(f, "/destinations")))
         f = SahteEtsy(); U_ = C.URUN["cam"]
         f.hazirlik += [dict(readiness_state_id=990 + i, readiness_state="made_to_order", min_processing_days=U_["hazirlik"][0],
                             max_processing_days=U_["hazirlik"][1]) for i in range(2)]
