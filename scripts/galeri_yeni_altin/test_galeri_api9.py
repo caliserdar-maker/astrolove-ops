@@ -478,6 +478,35 @@ def senaryolar(M, rapor=True):
     kk("kapak_esit: id / ust veri / tam boy sha / kucuk sha farki -> False; yalniz iz farki -> True",
        M.kapak_esit(k0_, dict(k0_, iz=[2, 3])) and not M.kapak_esit(k0_, dict(k0_, id=6)) and not M.kapak_esit(k0_, dict(k0_, meta=dict(created_timestamp=8, full_width=3000)))
        and not M.kapak_esit(k0_, dict(k0_, sha="x")) and not M.kapak_esit(k0_, dict(k0_, kucuk_sha="x")), k0_)
+    # koken olcutu: yalniz ETag / yalniz Last-Modified / ikisi / yok -> turev sayilir; gercek CDN yanit basliklari buyuk-kucuk harf fark etmez
+    import urllib.request as _ur
+    class _Y:
+        headers = {"ETag": '"a"', "Last-Modified": "Sat, 28 Nov 2026 17:13:25 GMT"}
+        def __enter__(self): return self
+        def __exit__(self, *_): return False
+        def read(self): return b"x"
+    _asil = _ur.urlopen
+    _ur.urlopen = lambda *a, **k_: _Y()
+    try:
+        _b, _h = M.cdn_h("http://sahte/x.jpg")
+    finally:
+        _ur.urlopen = _asil
+    kk("koken: yalniz ETag / yalniz Last-Modified / yok / None -> turev; ikisi birlikte -> koken; gercek yanit basliklari (ETag, Last-Modified) kucuk harfe cevrilir",
+       not M.kokenmi({"etag": "a"}) and not M.kokenmi({"last-modified": "x"}) and not M.kokenmi({}) and not M.kokenmi(None)
+       and M.kokenmi({"etag": "a", "last-modified": "x"}) and M.kokenmi(_h) and set(_h) == {"etag", "last-modified"}, _h)
+    # kapak_imza: ETag / Last-Modified degerleri iz'e yazilir; API ust verisi bos -> HATA (kapi sessizce zayiflamaz)
+    D = Duzen9(M, [ILAN9[0]]); x0 = D.api.L[lid]["images"][0]; g0 = M.G.galeri(D.api, lid)[0]
+    ki = M.kapak_imza(D.api, lid, g0)
+    kk("kapak_imza: iz'de etag + son_degisim (Last-Modified) degerleri", all(z.get("etag") == '"e"' and z.get("son_degisim", "").startswith("Sat") for z in ki["iz"]), ki["iz"])
+    try:
+        M.kapak_imza(D.api, lid, dict(listing_image_id=x0["id"], url_fullxfull=g0["url_fullxfull"], url_570xN=g0["url_570xN"]))
+        bos = "HATA verilmedi"
+    except M.Geri as e_:
+        bos = str(e_)
+    kk("kapak_imza FAIL: API gorsel ust verisi bos -> HATA", "ust verisi bos" in bos, bos)
+    D, toplu = iki_pilotlu(); tu, ku, kid = kapak_url(D); D.api.meta_ek[kid] = dict(created_timestamp=None, full_width=None, full_height=None); ny = len(D.api.yazimlar)
+    rc, R = toplu()
+    kk("kapak FAIL: yazim oncesi okumada ust veri bos -> HATA, yazim yok", rc == 1 and "ust verisi bos" in str(T.dur_of(R, lid)["neden"]) and len(D.api.yazimlar) == ny, T.dur_of(R, lid))
     # ---- YALNIZ DOGRULAMA (--dogrula-kapak): kapak kapisinda HATA verip hedef durumda kalmis ilan; kod BITTI yazar
     def dogrula_hazirla():
         D, toplu = iki_pilotlu(); tu, ku, kid = kapak_url(D)
@@ -514,6 +543,18 @@ def senaryolar(M, rapor=True):
     rc, R = dogrula(D, onceki)
     kk("dogrula FAIL: koken yanit once'tan farkli (kucuk) -> HATA, BITTI yok", rc == 1 and T.dur_of(R, lid)["durum"] == "HATA"
        and not (D.out / "BITTI" / f"{lid}.json").exists() and "kapak dogrulanamadi" in str(T.dur_of(R, lid)["neden"]), T.dur_of(R, lid))
+    D, onceki, kid = dogrula_hazirla(); D.api.kucuk_ayar[f"cdn://{kid}/570"] = lambda b, o=D.api.cdn[f"cdn://{kid}"]: b"570:" + hashlib.sha256(o).digest()
+    D.api.cdn[f"cdn://{kid}"] = b"tam boy yalniz bu degisti"
+    rc, R = dogrula(D, onceki)
+    kk("dogrula FAIL: yalniz tam boy sha farkli (kucuk, kimlik, ust veri ayni) -> HATA, BITTI yok", rc == 1 and "kapak dogrulanamadi" in str(T.dur_of(R, lid)["neden"])
+       and not (D.out / "BITTI" / f"{lid}.json").exists(), T.dur_of(R, lid))
+    D, onceki, kid = dogrula_hazirla()   # eski kayit + yedekte gorseller rank sirasinda degil: rank 1 secilir (dosya sirasina guvenilmez)
+    kj_ = onceki / f"{lid}_{c}" / "KAPAK.json"; kd_ = json.loads(kj_.read_text()); kd_["once"].pop("meta"); kd_["once"].pop("iz"); kj_.write_text(json.dumps(kd_))
+    yj = D.yedek / f"{lid}_{c}" / "GALERI.json"; yd_ = json.loads(yj.read_text())
+    yd_["gorseller"] = [dict(rank=2, listing_image_id=1, full_width=1, full_height=1), dict(rank=1, listing_image_id=kid, full_width=3000, full_height=2250)]
+    yj.write_text(json.dumps(yd_))
+    rc, R = dogrula(D, onceki)
+    kk("dogrula PASS: eski kayit, yedekte gorseller rank sirasinda degil -> rank 1 boyutlariyla karsilastirma", rc == 0 and T.dur_of(R, lid)["durum"] == "PASS", T.dur_of(R, lid))
     D, onceki, kid = dogrula_hazirla(); D.api.turev[f"cdn://{kid}"] = "hep"
     with Uyku() as u:
         rc, R = dogrula(D, onceki)
@@ -587,7 +628,7 @@ def senaryolar(M, rapor=True):
 
 MUTASYONLAR9 = [
     ("ORTA-4 kapak DUR kosu durur", [("dur = f\"ilan {lid} {R['sorun'][0][:60]}; kosu durdu (elle bakilmali)\"", "pass")]),
-    ("ORTA-1 (2. tur) kapak tam boy sha", [("meta=kapak_meta(x), sha=sha[\"url_fullxfull\"], ", "meta=kapak_meta(x), sha=\"x\", ")]),
+    ("ORTA-1 (2. tur) kapak tam boy sha", [("meta=meta, sha=sha[\"url_fullxfull\"], ", "meta=meta, sha=\"x\", ")]),
     ("D1 kapak okunamadi DUR", [("        except (Geri, SystemExit) as e:   # inceleme D1", "        except ZeroDivisionError as e:   # inceleme D1")]),
     ("3. tur D1 SystemExit kapak", [("        except (Geri, SystemExit) as e:   # inceleme D1", "        except Geri as e:   # inceleme D1")]),
     ("3. tur D3 kapak drive_kayit", [("drive_kayit(uzak, ilan_dir, ad)   # 3. tur D3: kapak okunamadi kaydi", "pass   # 3. tur D3")]),
@@ -600,6 +641,12 @@ MUTASYONLAR9 = [
     ("12 Ara kapak esit tam boy", [("for k in (\"id\", \"meta\", \"sha\", \"kucuk_sha\")", "for k in (\"id\", \"meta\", \"kucuk_sha\")")]),
     ("12 Ara kapak eksik koken HATA", [("    if eksik:\n        raise Geri(", "    if False:\n        raise Geri(")]),
     ("12 Ara dogrula kapak karsilastirma", [("    tamam = k[\"id\"] == k0[\"id\"] and k[\"sha\"] == k0[\"sha\"] and k[\"kucuk_sha\"] == k0[\"kucuk_sha\"] and meta_ok", "    tamam = True")]),
+    ("takip koken: ikisi birlikte", [("    return bool((h or {}).get(\"etag\") and (h or {}).get(\"last-modified\"))", "    return bool((h or {}).get(\"etag\") or (h or {}).get(\"last-modified\"))")]),
+    ("takip baslik kucuk harf", [("{k.lower(): v for k, v in r.headers.items()}", "{k: v for k, v in r.headers.items()}")]),
+    ("takip iz etag", [("etag=h.get(\"etag\"), ", "")]),
+    ("takip ust veri bos", [("    if not (meta.get(\"created_timestamp\")", "    if False and not (meta.get(\"created_timestamp\")")]),
+    ("takip yedek rank sirasi", [("key=lambda g: g.get(\"rank\") or 0)", "key=lambda g: 0)")]),
+    ("takip dogrula tam boy sha", [("k[\"id\"] == k0[\"id\"] and k[\"sha\"] == k0[\"sha\"] and ", "k[\"id\"] == k0[\"id\"] and ")]),
     ("12 Ara dogrula ust veri", [("        meta_ok = k[\"meta\"] == ref\n", "        meta_ok = True\n")]),
     ("12 Ara dogrula alt metin", [("s.append(\"canli alt metinler hedeften farkli\")", "pass")]),
     ("12 Ara dogrula ARA adimi", [(" or not str(ara.get(\"adim\", \"\")).startswith(\"sil \"):", ":")]),

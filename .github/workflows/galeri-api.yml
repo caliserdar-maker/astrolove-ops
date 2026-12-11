@@ -37,7 +37,7 @@ on:
       pilot_kosu: {description: "birden fazla ilanli yazim: tek ilanlik PASS pilot yazim kosusunun run_id'si", required: false, default: ""}
       pilot_onay: {description: "Serdar PILOT onayi: canli sayfaya bakildiktan sonra pilot_kosu ile ayni deger", required: false, default: ""}
       duzen: {description: "galeri duzeni: 11 (yeni altin, varsayilan) | 9 (galeri duzeltme 11 Ara)", required: false, default: "11"}
-      dogrula_kosu: {description: "YALNIZ DOGRULAMA (Etsy'ye yazim yok; Merkez 12 Ara): kapak kapisinda HATA verip hedef durumda kalmis ilanin yazim kosusu (run_id); tek_ilan + kuru=false + confirm + plan_damga ister. Kapak bekle + 2 bagimsiz okuma once ile ayniysa BITTI kaydini kod yazar", required: false, default: ""}
+      dogrula_kosu: {description: "YALNIZ DOGRULAMA (Etsy'ye yazim yok; Merkez 12 Ara): kapak kapisinda HATA verip hedef durumda kalmis ilanin yazim kosusu (run_id); tek_ilan + kuru=false + confirm + plan_damga ister. Kapak yalniz koken (ETag + Last-Modified) yanitlarla once ile (kimlik, ust veri, sha'lar) birebir ayniysa BITTI kaydini kod yazar", required: false, default: ""}
 
 env:
   T: "gdrive:ASTROLOVE/TEMP"

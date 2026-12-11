@@ -453,6 +453,9 @@ def kapak_imza(api, lid, x):
     Merkez 12 Ara: basliksiz yanit CDN turevidir, karsilastirmaya girmez). Koken yanit gelmezse en cok KAPAK_EK_OKUMA ek okuma
     (KAPAK_BEKLE sn arayla, galeriden taze url); yine yoksa Geri (-> HATA). Okuma kaydi 'iz' (karsilastirmaya girmez)."""
     iid = x.get("listing_image_id")
+    meta = kapak_meta(x)
+    if not (meta.get("created_timestamp") or meta.get("creation_tsz") or meta.get("full_width")):   # ust veri bossa (kapi sessizce zayiflar) HATA
+        raise Geri(f"kapak: API gorsel ust verisi bos ({sorted(meta)}); en az created_timestamp / creation_tsz / full_width gerekir")
     sha, iz = {"url_fullxfull": None, "url_570xN": None}, []
     for t in range(1 + KAPAK_EK_OKUMA):
         if not [a for a, v in sha.items() if v is None]:
@@ -462,13 +465,13 @@ def kapak_imza(api, lid, x):
         for alan in [a for a, v in sha.items() if v is None]:
             b, h = cdn_bayt(url_galeriden(api, lid, iid, x.get(alan) if t == 0 else None, alan), baslik=True)
             koken = kokenmi(h)
-            iz.append(dict(alan=alan, okuma=t, koken=koken, sha12=sha256_b(b)[:12]))
+            iz.append(dict(alan=alan, okuma=t, koken=koken, sha12=sha256_b(b)[:12], etag=h.get("etag"), son_degisim=h.get("last-modified")))
             if koken:
                 sha[alan] = sha256_b(b)
     eksik = [a for a, v in sha.items() if v is None]
     if eksik:
         raise Geri(f"kapak: koken (ETag + Last-Modified) yanit gelmedi ({eksik}; {1 + KAPAK_EK_OKUMA} okuma, hepsi CDN turevi)")
-    return dict(id=iid, meta=kapak_meta(x), sha=sha["url_fullxfull"], kucuk_sha=sha["url_570xN"], iz=iz)
+    return dict(id=iid, meta=meta, sha=sha["url_fullxfull"], kucuk_sha=sha["url_570xN"], iz=iz)
 
 
 def kapak_taze(api, lid):
@@ -1053,7 +1056,7 @@ def pilot_kapisi(yol, damga, L, onay=""):
 def dogrula_ilan(api, shop, lid, cift, d, gd, AH, dos, kartlar, kd, ilan_dir, a):
     """YALNIZ DOGRULAMA (Merkez 12 Ara (3); Etsy'ye yazim YOK): onceki yazim kosusunda kapak kapisinda HATA verip ilan hedef durumda kalmis ilan.
     Girdi kd = o kosunun ilanlar/<ilan>_<cift>/ klasoru (KAPAK.json once, ARA.json yuklenen). Kosullar (hepsi): canli galeri / alt metin / baglar /
-    video / state hedefle birebir (yazimin son dogrulamasi ile ayni) VE kapak (kimlik, tam boy sha, kucuk sha) bekle + 2 bagimsiz okumada
+    video / state hedefle birebir (yazimin son dogrulamasi ile ayni) VE kapak (kimlik, API ust verisi, tam boy sha, kucuk sha; yalniz koken ETag + Last-Modified'li yanitlar, en cok 3 ek okuma)
     KAPAK.json 'once' ile birebir ayni. Hepsi gecerse BITTI kaydini KOD yazar. -> sorun listesi (bos = BITTI yazildi)"""
     if gd is None:
         return ["ilan kuru planda yok; dogrulama yok"]
@@ -1096,7 +1099,8 @@ def dogrula_ilan(api, shop, lid, cift, d, gd, AH, dos, kartlar, kd, ilan_dir, a)
         return [f"kapak dogrulanamadi ({m}); BITTI yok"]
     ref = k0.get("meta")
     if ref is None:   # eski kayit bicimi (ust veri yok): yedekten (10 Ara okumasi) rank 1 boyutu; tam ust veri karsilastirmasi yeni kayitlarda
-        yg = json.loads((Path(a.yedek_dir) / f"{lid}_{cift}" / "GALERI.json").read_text(encoding="utf-8")).get("gorseller") or [{}]
+        yg = sorted(json.loads((Path(a.yedek_dir) / f"{lid}_{cift}" / "GALERI.json").read_text(encoding="utf-8")).get("gorseller") or [{}],
+                    key=lambda g: g.get("rank") or 0)   # rank'a gore (dosya sirasina guvenilmez)
         ref = {kk: yg[0][kk] for kk in ("full_width", "full_height", "rank") if yg[0].get(kk) is not None}
         meta_ok = {kk: k["meta"].get(kk) for kk in ref} == ref
     else:
@@ -1411,7 +1415,7 @@ def arg(argv=None):
     ap.add_argument("--duzen", default="11", choices=["9", "11"], help="galeri duzeni: 11 (eski, varsayilan) | 9 (bugunku canli; galeri duzeltme)")
     ap.add_argument("--alt-hedef", default="", help="duzen 9: alt metin hedefi CSV (ilan, rank, alt_text; rank 1..9 tam)")
     ap.add_argument("--dogrula-kapak", default="", help="YALNIZ DOGRULAMA (yazim yok): onceki yazim kosusunun ilanlar/ klasoru (KAPAK.json, ARA.json); "
-                    "kapak bekle + 2 bagimsiz okumada once ile birebir ayniysa BITTI kaydini kod yazar")
+                    "kapak yalniz koken (ETag + Last-Modified) yanitlarla once ile birebir ayniysa BITTI kaydini kod yazar")
     a = ap.parse_args(argv)
     if a.dogrula_kapak:   # yalniz dogrulama: yazim degil (--confirm yok), kuru degil; bu dal onay kapisinin yerine gecmez (asagida)
         if a.kuru or a.confirm or not a.plan or not a.plan_damga or a.duzen != "9" or not a.alt_hedef:
