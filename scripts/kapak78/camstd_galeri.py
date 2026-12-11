@@ -11,15 +11,18 @@ Kartlar:
                                  standee: duz tasarim (tasarim_standee_1200x1800.png); KARAR 43/44 kutu talimatiyla ayni metin; mesaj zorunlu
   <URUN>_<CIFT>_06_OLCU.jpg    : yan_kart; cam: kisisel ile ayni kazimali cam; standee: Printify fotografi + ciftin tasarimi panel
                                  dortgenine perspektifle; Size / Material / What You Get (onayli aciklama v4)
-Video <URUN>_<CIFT>_VIDEO.mp4  : canli poster videosu (parcacik animasyonu) AYNEN + son GECIS sn poster zemin rengi uzerinden urun sahnesine gecis (cift goruntu yok), burc adi yazisi kaldirilir + yavas
-                                 yakinlasma 1.00 -> 1.03; ses izi yok; H.264 yuv420p. Cam: --ton buzlu (parcaciklarin altin
-                                 tonu buzlu beyaza; camda altin yok). Sahne: cam g5_yakin, standee g4_hediye.
+Video <URUN>_<CIFT>_VIDEO.mp4  : canli poster videosu (parcacik animasyonu) AYNEN + son GECIS sn poster zemin rengi uzerinden urun sahnesine
+                                 gecis (cift goruntu yok), burc adi yazisi kaldirilir, yavas yakinlasma 1.00 -> 1.03; ses izi yok; H.264
+                                 yuv420p. Urun -> sahne ve ton VIDEO_URUN'da: cam g5_yakin + buzlu (altin parcaciklar notr buzlu beyaza,
+                                 gumus gorunumlu; camda altin yok), standee g4_hediye + altin (poster tonu aynen, islem yok).
+STD_<CIFT>_05_YAKIN.jpg        : galeri78 std_g5_yakin.jpg + iki birlestirme izi rotusu (g5_rotus; bos sahne sha kilitli).
 Kapilar (biri tutmazsa dosya yazilmaz, SystemExit "DUR: ..."): kart_sablon yerlesim (ortalama <= 2 px, bloklar >= 40 px), metin (yasak
 karakter: ondalik disi nokta, +, =, uzun / orta tire; baslik / etiket Title Case), Printify kaynak sha256, video (boyut = poster videosu,
 ses izi yok, ilk iki kare farkli, sure).
 Kullanim:
   camstd_galeri.py kart  --cift C --a A --b B --tasarim <dir: tasarim_cam_1425x2250.png, tasarim_standee_1200x1800.png> --out DIR
-  camstd_galeri.py video --poster video.mp4 --sahne g5_yakin.jpg|g4_hediye.jpg --out X.mp4 [--ton buzlu]"""
+  camstd_galeri.py video --cift C --poster video.mp4 --tasarim <dir: cam_g5_yakin.jpg, std_g4_hediye.jpg> --out DIR
+  camstd_galeri.py g5    --cift C --tasarim <dir: std_g5_yakin.jpg> --bos std_g5_yakin_bos.png --out DIR"""
 import argparse
 import hashlib
 import json
@@ -198,26 +201,36 @@ def _ffmpeg():
 
 
 def buzlu(f):
-    """cam videosu: poster parcaciklarinin altin tonu -> buzlu beyaz (lacivert zemin korunur)"""
+    """cam videosu: poster parcaciklarinin altin tonu -> buzlu beyaz (notr, gumus gorunumlu; lacivert zemin korunur)"""
     f = f.astype(np.float32); s = np.clip((f[..., 0] - f[..., 2]) / 255 * 4, 0, 1)[..., None]
     g = np.clip((0.3 * f[..., 0] + 0.59 * f[..., 1] + 0.11 * f[..., 2]) * 1.15, 0, 255)[..., None]
     return np.clip(f * (1 - s) + g * s + 0.5, 0, 255).astype(np.uint8)
 
 
-def yazisiz(f):
-    """poster karesinden alttaki burc adi yazisini kaldirir (bant icinde parlak piksel -> cevreden doldurma)"""
+def yazisiz(f, yazi_bekle=False):
+    """poster karesinden alttaki burc adi yazisini kaldirir (bant icinde parlak piksel -> cevreden doldurma).
+    Kapilar: temizlik sonrasi bant VE bandin alti (y0..h) max <= 60; yazi_bekle=True ise bantta once yazi bulunmali
+    (yerlesim farkli videoda yazi bant disinda kalirsa DUR)."""
     import cv2
     h = f.shape[0]; y0, y1 = int(h * YAZI_BANT[0]), int(h * YAZI_BANT[1])
     b = f[y0 - 10:y1 + 10].copy()
+    if yazi_bekle and b[10:-10].max() <= 60:
+        raise SystemExit("DUR: poster videosunda yazi bandi yerinde degil (bantta yazi yok)")
     m = (b.max(axis=2) > 14).astype(np.uint8); m[:10] = 0; m[-10:] = 0
     m = cv2.dilate(m, np.ones((13, 13), np.uint8))
     f = f.copy(); f[y0 - 10:y1 + 10] = cv2.inpaint(np.ascontiguousarray(b), m, 15, cv2.INPAINT_TELEA)
-    if f[y0:y1].max() > 60:
-        raise SystemExit(f"DUR: yazi bandi temizlenemedi (max {int(f[y0:y1].max())})")
+    if f[y0:].max() > 60:
+        raise SystemExit(f"DUR: yazi bandi temizlenemedi (bant ve alti max {int(f[y0:].max())})")
     return f
 
 
-def video(poster, sahne, out, ton="altin"):
+# urun -> (sahne dosyasi tasarim_kok/<CIFT>/ icinde, ton). altin: poster tonu AYNEN (poster zaten altin; islem yok).
+VIDEO_URUN = dict(cam=("cam_g5_yakin.jpg", "buzlu"), std=("std_g4_hediye.jpg", "altin"))
+HAREKET_ESIK = 0.05      # ilk iki kare ortalama mutlak farki (canli posterlerde 0,28 olculdu; duragan ~0)
+
+
+def poster_oku(poster):
+    """poster videosu -> yazisiz kareler (bir kez; cam ve std ayni kareleri kullanir), fps"""
     import cv2
     v = cv2.VideoCapture(str(poster)); fps = v.get(cv2.CAP_PROP_FPS); P = []
     while True:
@@ -225,19 +238,46 @@ def video(poster, sahne, out, ton="altin"):
         if not ok:
             break
         P.append(cv2.cvtColor(f, cv2.COLOR_BGR2RGB))
+    v.release()
     if not P or not fps:
         raise SystemExit(f"DUR: poster videosu okunamadi {poster}")
-    P = [yazisiz(f) for f in P]
+    return [yazisiz(f, yazi_bekle=(i == len(P) - 1)) for i, f in enumerate(P)], fps
+
+
+def gecis_rengi(f):
+    kose = np.concatenate([f[:20, :20].reshape(-1, 3), f[:20, -20:].reshape(-1, 3)])
+    return np.median(kose, axis=0).astype(np.float32)               # poster zemini (cift goruntu yok)
+
+
+def video_kapisi(out, w, h, n_bek, fps):
+    import cv2
+    c = cv2.VideoCapture(str(out)); n = int(c.get(cv2.CAP_PROP_FRAME_COUNT)); ok0, f0 = c.read(); ok1, f1 = c.read()
+    cw_, ch_ = int(c.get(3)), int(c.get(4)); c.release()
+    if not (ok0 and ok1):
+        Path(out).unlink(missing_ok=True); raise SystemExit(f"DUR: video kapisi okunamadi {out}")
+    probe = subprocess.run([_ffmpeg(), "-hide_banner", "-i", str(out)], capture_output=True, text=True).stderr
+    q = dict(boyut=[cw_, ch_], fps=fps, kare=n, sure_sn=round(n / fps, 2), ses_izi="Audio:" in probe,
+             ilk_iki_kare_fark=round(float(np.abs(f0.astype(np.int16) - f1.astype(np.int16)).mean()), 3))
+    hata = [k for k, ok in (("boyut", q["boyut"] == [w, h]), ("ses", not q["ses_izi"]), ("hareket", q["ilk_iki_kare_fark"] >= HAREKET_ESIK),
+                            ("sure", abs(n - n_bek) <= 1)) if not ok]
+    if hata:
+        Path(out).unlink(missing_ok=True)
+        raise SystemExit(f"DUR: video kapisi {hata} {q}")
+    return q
+
+
+def video_yaz(P, fps, sahne, out, ton="altin"):
+    if ton not in ("altin", "buzlu"):
+        raise SystemExit(f"DUR: ton {ton}")
     if ton == "buzlu":
         P = [buzlu(f) for f in P]
-    kose = np.concatenate([P[-1][:20, :20].reshape(-1, 3), P[-1][:20, -20:].reshape(-1, 3)])
-    lac = np.median(kose, axis=0).astype(np.float32)               # gecis rengi: poster zemini (cift goruntu yok)
+    lac = gecis_rengi(P[-1])
     h, w = P[0].shape[:2]; sc = Image.open(sahne).convert("RGB"); W, H = sc.size
-    ng, nu = round(GECIS * fps), round(URUN_SN * fps); i0 = len(P) - ng
+    ng, nu = round(GECIS * fps), round(URUN_SN * fps); i0 = len(P) - ng; n_bek = len(P) + nu - ng
     cmd = [_ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
            "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-movflags", "+faststart", str(out)]
     pr = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    for i in range(len(P) + nu - ng):
+    for i in range(n_bek):
         if i < i0:
             f = P[i]
         else:
@@ -255,30 +295,96 @@ def video(poster, sahne, out, ton="altin"):
     pr.stdin.close()
     if pr.wait():
         raise SystemExit("DUR: ffmpeg hata")
-    c = cv2.VideoCapture(str(out)); n = int(c.get(cv2.CAP_PROP_FRAME_COUNT)); _, f0 = c.read(); _, f1 = c.read()
-    cw_, ch_ = int(c.get(3)), int(c.get(4)); c.release()
-    probe = subprocess.run([_ffmpeg(), "-i", str(out)], capture_output=True, text=True).stderr
-    q = dict(boyut=[cw_, ch_], fps=fps, kare=n, sure_sn=round(n / fps, 2), ses_izi="Audio:" in probe,
-             ilk_iki_kare_fark=round(float(np.abs(f0.astype(np.int16) - f1.astype(np.int16)).mean()), 3), poster_kare=len(P))
-    hata = [k for k, ok in (("boyut", q["boyut"] == [w, h]), ("ses", not q["ses_izi"]), ("hareket", q["ilk_iki_kare_fark"] > 0),
-                            ("sure", abs(n - (len(P) + nu - ng)) <= 1)) if not ok]
-    if hata:
-        Path(out).unlink(missing_ok=True)
-        raise SystemExit(f"DUR: video kapisi {hata} {q}")
+    q = video_kapisi(out, w, h, n_bek, fps)
+    q.update(poster_kare=len(P), ton=ton, sahne=Path(sahne).name, gecis_rengi=[round(float(x), 1) for x in lac])
     Path(out).with_suffix(".json").write_text(json.dumps(q, indent=1), encoding="utf-8")
     print(Path(out).name, json.dumps(q))
+    return q
+
+
+def videolar(poster, cift, td, out):
+    """bir cift icin CAM ve STD videosu; poster kareleri bir kez okunur ve yazisi bir kez silinir"""
+    P, fps = poster_oku(poster); td, out = Path(td), Path(out); out.mkdir(parents=True, exist_ok=True)
+    for urun, (sahne, ton) in VIDEO_URUN.items():
+        video_yaz(P, fps, td / sahne, out / f"{urun.upper()}_{cift}_VIDEO.mp4", ton)
+
+
+G5_BOYUT = (3000, 2250)
+G5_BOS_SHA = "00e6b86baac01825eea65d84f02b07e33da008d5f8f77881bcd62ebf974f77b5"   # bos sahne buyutme/sahne_3000/std_g5_yakin.png
+G5_UST = (1580, 2160, 90, 150)          # x0, x1, y0, y1: akrilik ust kenarindaki koyu noktali cizgi
+G5_SAG = (2150, 2320, 1200, 1760)       # x0, x1, y0, y1: panel sag kenari basamagi
+G5_KENAR = (-0.0626, 2325.7545)         # sag kenar dogrusu x = a*y + b (CANCER_LIBRA'da olculdu; 78 cift ayni sahne geometrisi)
+
+
+def g5_rotus(a, bos):
+    """std_g5_yakin iki birlestirme izi rotusu (2. bagimsiz goz kontrolu, 11 Ara): a) ust kenar koyu noktali cizgi -> soluk
+    kenar; b) panel sag kenari basamagi -> kenar ust/alt satirlardan dogru, ic lacivert, dis bos sahne. a, bos: float32 HxWx3.
+    Kapilar: boyut, sag kenar dogru artigi <= 2 px, degisiklik yalniz iki dikdortgende."""
+    if a.shape[:2] != G5_BOYUT[::-1] or bos.shape != a.shape:
+        raise SystemExit(f"DUR: g5 boyut {a.shape} / bos {bos.shape} != {G5_BOYUT}")
+    a0 = a.copy(); a = a.copy(); g = a.mean(axis=2)
+    x0, x1, y0, y1 = G5_UST
+    for x in range(x0, x1):
+        col = g[y0:y1, x]
+        pt = next((i for i, v in enumerate(col) if v < 100), len(col))          # panel ust kenari
+        duvar = np.median(a[60:85, x], axis=0)
+        for i in range(0, max(0, pt - 3)):
+            if 110 < col[i] < 205:
+                a[y0 + i, x] = duvar - (duvar - a[y0 + i, x]) * 0.25          # koyulugun %25'i kalir (soldaki soluk kenar)
+    X0, X1, Y0, Y1 = G5_SAG
+    ref = []
+    for y in list(range(Y0 - 50, Y0, 5)) + list(range(Y1, Y1 + 50, 5)):
+        r = g[y, X0:X1] > 100
+        if not r.any():
+            raise SystemExit(f"DUR: g5 sag kenar bulunamadi (satir {y})")
+        ref.append((y, X0 + int(np.argmax(r))))
+    ys, xs = np.array(ref).T; p = np.polyfit(ys, xs, 1)
+    art = float(np.abs(np.polyval(p, ys) - xs).max())
+    if art > 2:
+        raise SystemExit(f"DUR: g5 sag kenar dogru degil (artik {art:.1f} px)")
+    sap = float(np.abs(np.polyval(p, [Y0, Y1]) - np.polyval(G5_KENAR, [Y0, Y1])).max())
+    if sap > 3:
+        raise SystemExit(f"DUR: g5 sag kenar beklenen yerde degil (sapma {sap:.1f} px)")
+    orj = a[Y0:Y1, X0:X1].copy()
+    for y in range(Y0, Y1):
+        xe = np.polyval(p, y); ic = a[y, int(xe) - 25].copy()
+        for x in range(X0, X1):
+            if x < xe - 0.5:
+                a[y, x] = ic                                                      # ic: ayni satirin lacivert payi
+            elif x > xe + 0.5:
+                a[y, x] = bos[y, x]                                               # dis: bos sahne (akrilik kenar + duvar)
+            else:
+                f = xe + 0.5 - x; a[y, x] = ic * f + bos[y, x] * (1 - f)
+    wt = np.clip(np.minimum(np.arange(Y1 - Y0), np.arange(Y1 - Y0)[::-1]) / 40.0, 0, 1)[:, None, None]   # uclarda 40 satir yumusak gecis
+    a[Y0:Y1, X0:X1] = orj * (1 - wt) + a[Y0:Y1, X0:X1] * wt
+    dis = np.ones(a.shape[:2], bool); dis[y0:y1, x0:x1] = False; dis[Y0:Y1, X0:X1] = False
+    if np.abs(a - a0)[dis].max() > 0:
+        raise SystemExit("DUR: g5 rotus dikdortgen disini degistirdi")
+    return a, [round(float(v), 4) for v in p]
+
+
+def g5_dosya(gir, bos_yol, cikti):
+    if sha(bos_yol) != G5_BOS_SHA:
+        raise SystemExit(f"DUR: g5 bos sahne sha farkli {bos_yol}")
+    a = np.asarray(Image.open(gir).convert("RGB")).astype(np.float32)
+    bos = np.asarray(Image.open(bos_yol).convert("RGB")).astype(np.float32)
+    a, p = g5_rotus(a, bos)
+    Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8)).save(cikti, quality=95, subsampling=0)
+    print(Path(cikti).name, "sag kenar dogrusu", p)
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("is_", choices=("kart", "video"))
-    for x in ("--cift", "--a", "--b", "--tasarim", "--out", "--poster", "--sahne"):
+    ap = argparse.ArgumentParser(); ap.add_argument("is_", choices=("kart", "video", "g5"))
+    for x in ("--cift", "--a", "--b", "--tasarim", "--out", "--poster", "--bos"):
         ap.add_argument(x)
-    ap.add_argument("--ton", choices=("altin", "buzlu"), default="altin")
     r = ap.parse_args(argv)
     if r.is_ == "kart":
         kartlar(r.cift, r.a, r.b, r.tasarim, r.out)
+    elif r.is_ == "video":
+        videolar(r.poster, r.cift, r.tasarim, r.out)
     else:
-        video(r.poster, r.sahne, r.out, r.ton)
+        Path(r.out).mkdir(parents=True, exist_ok=True)
+        g5_dosya(Path(r.tasarim) / "std_g5_yakin.jpg", r.bos, Path(r.out) / f"STD_{r.cift}_05_YAKIN.jpg")
 
 
 if __name__ == "__main__":

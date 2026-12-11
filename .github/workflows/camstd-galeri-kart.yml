@@ -2,9 +2,12 @@ name: camstd-galeri-kart
 # Cam odul + akrilik standee galeri kartlari (03 KISISEL, 06 OLCU) ve video, 78 cift (Merkez 11 Ara; scripts/kapak78/camstd_galeri.py).
 # ETSY YOK, PRINTIFY YOK, ucretli uretim YOK. Kapak (1) ve standee ayak sahnesi (7) ucretli sahne + katman isi: bu is akisi URETMEZ.
 # Girdiler (yalniz okuma):
-#   tasarim_kok/<CIFT>/ tasarim_cam_1425x2250.png, tasarim_standee_1200x1800.png, cam_g5_yakin.jpg, std_g4_hediye.jpg (galeri78 ciktisi)
+#   tasarim_kok/<CIFT>/ tasarim_cam_1425x2250.png, tasarim_standee_1200x1800.png, cam_g5_yakin.jpg, std_g4_hediye.jpg, std_g5_yakin.jpg (galeri78)
+#   tasarim_kok/_SAHNE/std_g5_yakin_bos.png (g5 rotusu bos sahnesi; sha camstd_galeri.G5_BOS_SHA ile kilitli)
 #   poster_yedek/<listing_id>_<CIFT>/GALERI.json (galeri-v11-yedek-oku; videolar[] tek aktif video_url -> etsystatic CDN'den indirilir, Etsy API yok)
-# Cikti: ASTROLOVE/TEMP/CAMSTD_GALERI/<run_id>/ (kartlar, videolar, KART_OZET_CAMSTD_<CIFT>.json, video json), --immutable.
+# Cikti: ASTROLOVE/TEMP/CAMSTD_GALERI/<run_id>/a<run_attempt>/ (kartlar 03/06, STD 05 YAKIN rotuslu, videolar, json, FAIL_PARCA_<P>.txt),
+#   --immutable (yeniden deneme ayri a<N> klasorune yazar: cakisma yok).
+# Testler ayri `test` isinde (tum testler + mutasyon denemesi); kart isi ona bagli (needs: test).
 permissions:
   contents: read
 on:
@@ -12,7 +15,8 @@ on:
   # (yalniz bu dal, yalniz bu dosyalar; varsayilan girdiler asagida: CANCER_LIBRA + CANCER_CANCER). [skip ci] commit'i kosmaz.
   push:
     branches: [camstd-galeri-kart]
-    paths: [".github/workflows/camstd-galeri-kart.yml", "scripts/kapak78/camstd_galeri.py", "scripts/kapak78/test_camstd_galeri.py"]
+    paths: [".github/workflows/camstd-galeri-kart.yml", "scripts/kapak78/camstd_galeri.py", "scripts/kapak78/test_camstd_galeri.py",
+            "scripts/kapak78/mutasyon_camstd_galeri.py"]
   workflow_dispatch:
     inputs:
       ciftler: {description: "virgullu cift anahtari ya da HEPSI (78)", required: true, default: "CANCER_LIBRA"}
@@ -20,7 +24,28 @@ on:
       poster_yedek: {description: "Drive poster galeri yedegi", required: true, default: "ASTROLOVE/TEMP/POSTER_GALERI_V11_YEDEK/20261210_205601"}
       video: {description: "video uret (evet|hayir)", required: true, default: "evet"}
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ortam (Pillow 11.0.0 + raqm, opencv, ffmpeg)
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq >/dev/null
+          sudo apt-get install -y -qq libfribidi0 ffmpeg >/dev/null
+          pip install -q pillow==11.0.0 numpy==2.1.3 opencv-python-headless==4.10.0.84
+          python3 -c "from PIL import features, __version__; assert features.check('raqm'); print('pillow', __version__, 'raqm')"
+      - name: Testler (raqm'li; ag kapali)
+        run: python3 scripts/kapak78/test_camstd_galeri.py
+      - name: Mutasyon denemesi (her bozulma test FAIL vermeli)
+        run: python3 scripts/kapak78/mutasyon_camstd_galeri.py
   kart:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -45,6 +70,8 @@ jobs:
           bil = [x for x in c if x not in t]
           if bil:
               raise SystemExit(f"bilinmeyen cift: {bil}")
+          if len(set(c)) != len(c):
+              raise SystemExit(f"yinelenen cift: {sorted({x for x in c if c.count(x) > 1})}")
           for i, x in enumerate(c):
               if i % 8 == int(os.environ["P"]):
                   print(x, t[x]["listing_id"], t[x]["a"], t[x]["b"])
@@ -66,9 +93,6 @@ jobs:
           ffmpeg -version | head -1
           sudo apt-get install -y -qq rclone >/dev/null 2>&1 || timeout 240 bash -c 'curl -fsSL --max-time 120 --retry 2 https://rclone.org/install.sh | sudo bash >/dev/null 2>&1'
           rclone version | head -1
-      - name: Testler (raqm'li; ag kapali)
-        if: matrix.parca == 0 && env.N != '0'
-        run: python3 scripts/kapak78/test_camstd_galeri.py
       - name: rclone.conf
         if: env.N != '0'
         env:
@@ -85,14 +109,17 @@ jobs:
         env: {T: "${{ inputs.tasarim_kok || 'ASTROLOVE/TEMP/CAMSTD_TASARIM_20261211' }}", Y: "${{ inputs.poster_yedek || 'ASTROLOVE/TEMP/POSTER_GALERI_V11_YEDEK/20261210_205601' }}", V: "${{ inputs.video || 'evet' }}", P: "${{ matrix.parca }}"}
         run: |
           set -euo pipefail
-          mkdir -p _t _v _out
+          mkdir -p _t _v _out _sahne
           i=0; n=$N; t0=$(date +%s); F=""
+          rclone copy "gdrive:$T/_SAHNE" _sahne --include "std_g5_yakin_bos.png" --max-depth 1 -q || true
           while read -r CF LID A B; do
             [ -n "$CF" ] || continue
             i=$((i+1))
-            rclone copy "gdrive:$T/$CF" "_t/$CF" --include "tasarim_*.png" --include "cam_g5_yakin.jpg" --include "std_g4_hediye.jpg" --max-depth 1 -q || true
+            rclone copy "gdrive:$T/$CF" "_t/$CF" --include "tasarim_*.png" --include "cam_g5_yakin.jpg" --include "std_g4_hediye.jpg" --include "std_g5_yakin.jpg" --max-depth 1 -q || true
             python3 scripts/kapak78/camstd_galeri.py kart --cift "$CF" --a "$A" --b "$B" --tasarim "$PWD/_t/$CF" --out "$PWD/_out" \
               || { echo "::error::$CF kart FAIL"; F="$F $CF"; continue; }
+            python3 scripts/kapak78/camstd_galeri.py g5 --cift "$CF" --tasarim "$PWD/_t/$CF" --bos "$PWD/_sahne/std_g5_yakin_bos.png" --out "$PWD/_out" \
+              || { echo "::error::$CF g5 rotus FAIL"; F="$F $CF"; continue; }
             if [ "$V" = evet ]; then
               rclone copy "gdrive:$Y/${LID}_${CF}" "_v/$CF" --include "GALERI.json" --max-depth 1 -q || true
               VU=$(python3 -c 'import json,sys; v=[x["video_url"] for x in json.load(open(sys.argv[1])).get("videolar",[]) if x.get("video_state")=="active"]; print(v[0] if len(v)==1 and v[0].startswith("https://v.etsystatic.com/") else "")' "_v/$CF/GALERI.json" 2>/dev/null || true)
@@ -100,23 +127,19 @@ jobs:
               PV=$(ls "_v/$CF"/video_*.mp4 2>/dev/null | head -1 || true)
               NV=$(ls "_v/$CF"/video_*.mp4 2>/dev/null | wc -l || true)
               if [ -z "$PV" ] || [ "$NV" != 1 ]; then echo "::error::$CF poster videosu $NV adet (1 beklenir)"; F="$F $CF"; continue; fi
-              for U in cam std; do
-                UU=$(echo "$U" | tr a-z A-Z)
-                if [ "$U" = cam ]; then SH=cam_g5_yakin; TON=buzlu; else SH=std_g4_hediye; TON=altin; fi
-                python3 scripts/kapak78/camstd_galeri.py video --poster "$PWD/$PV" --sahne "$PWD/_t/$CF/${SH}.jpg" --ton "$TON" \
-                  --out "$PWD/_out/${UU}_${CF}_VIDEO.mp4" || { echo "::error::$CF $U video FAIL"; F="$F $CF"; }
-              done
+              python3 scripts/kapak78/camstd_galeri.py video --cift "$CF" --poster "$PWD/$PV" --tasarim "$PWD/_t/$CF" --out "$PWD/_out" \
+                || { echo "::error::$CF video FAIL"; F="$F $CF"; }
             fi
             e=$(( $(date +%s) - t0 )); echo "ETA parca $P: $i/$n, gecen ${e}s, kalan $(( e * (n - i) / i ))s, %$(( 100 * i / n ))"
           done < _ciftler.txt
-          [ -z "$F" ] || { echo "FAIL ciftler:$F" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          [ -z "$F" ] || { echo "FAIL ciftler:$F" | tee -a "$GITHUB_STEP_SUMMARY"; echo "$F" | tr ' ' '\n' | grep . > "_out/FAIL_PARCA_${P}.txt"; exit 1; }
       - name: Drive'a yaz
         if: always() && env.N != '0'
         env: {P: "${{ matrix.parca }}"}
         run: |
           set -euo pipefail
           [ -d _out ] || exit 0
-          rclone copy _out "gdrive:ASTROLOVE/TEMP/CAMSTD_GALERI/${GITHUB_RUN_ID}" --immutable -q
-          echo "Cikti: TEMP/CAMSTD_GALERI/${GITHUB_RUN_ID} parca $P ($(ls _out/*.jpg 2>/dev/null | wc -l) jpg, $(ls _out/*.mp4 2>/dev/null | wc -l) mp4)" | tee -a "$GITHUB_STEP_SUMMARY"
+          rclone copy _out "gdrive:ASTROLOVE/TEMP/CAMSTD_GALERI/${GITHUB_RUN_ID}/a${GITHUB_RUN_ATTEMPT}" --immutable -q
+          echo "Cikti: TEMP/CAMSTD_GALERI/${GITHUB_RUN_ID}/a${GITHUB_RUN_ATTEMPT} parca $P ($(ls _out/*.jpg 2>/dev/null | wc -l) jpg, $(ls _out/*.mp4 2>/dev/null | wc -l) mp4)" | tee -a "$GITHUB_STEP_SUMMARY"
       - if: always()
-        run: rm -rf _t _v _out ~/.config/rclone
+        run: rm -rf _t _v _out _sahne ~/.config/rclone

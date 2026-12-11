@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""camstd_galeri.py mutasyon denemesi (Merkez 11 Ara, PR #130 incelemesi ORTA-2): her mutasyon kodu bilerek bozar; test_camstd_galeri.py
+FAIL vermeli. Bozuk kopya ayni klasore _mut_<ad>.py olarak yazilir (KOK yolu degismesin), test CAMSTD_MODUL ile onu yukler, sonra silinir.
+Kart mutasyonlari (raqm ister) raqm yoksa ATLANIR. Yakalama = test cikisi 1 VE en az bir 'FAIL ' satiri (cokme sayilmaz). Cikis 1: hayatta kalan mutasyon ya da bulunamayan hedef metin."""
+import os
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from PIL import features
+
+D = Path(__file__).resolve().parent
+KAYNAK = (D / "camstd_galeri.py").read_text(encoding="utf-8")
+M = [  # (ad, eski, yeni, raqm_gerekir)
+    ("M4_video_yazisiz_yok", "return [yazisiz(f, yazi_bekle=(i == len(P) - 1)) for i, f in enumerate(P)], fps", "return P, fps", False),
+    ("M5_cam_ton_islemi_yok", 'if ton == "buzlu":\n        P = [buzlu(f) for f in P]', "if False:\n        pass", False),
+    ("M5b_cam_ton_altin", 'cam=("cam_g5_yakin.jpg", "buzlu")', 'cam=("cam_g5_yakin.jpg", "altin")', False),
+    ("M7_zoom_yok", "z = 1 + ZOOM * j / max(1, nu - 1)", "z = 1", False),
+    ("M8_ses_kapisi_yok", '("ses", not q["ses_izi"])', '("ses", True)', False),
+    ("M9_sure_kapisi_yok", '("sure", abs(n - n_bek) <= 1)', '("sure", True)', False),
+    ("M9b_urun_suresi", "round(GECIS * fps), round(URUN_SN * fps)", "round(GECIS * fps), round(2.0 * fps)", False),
+    ("M10_std_cam_sahnesi", "video_yaz(P, fps, td / sahne,", 'video_yaz(P, fps, td / "cam_g5_yakin.jpg",', False),
+    ("M11_lacivert_dolgu_yok", "o = a.astype(np.float32) * (1 - pm2) + lac * pm2", "o = a.astype(np.float32)", False),
+    ("M12_olcu_kaydi_yok", 'd = f"{urun.upper()}_{cift}_06_OLCU.jpg"; im.save(out / d, quality=92); rap[d] = o',
+     'd = f"{urun.upper()}_{cift}_06_OLCU.jpg"; im.save(out / d, quality=92)', True),
+    ("M12b_std_olcu_cam_gorseli", "u, q = std_tasarimli(td / \"tasarim_standee_1200x1800.png\"); g, k = urun_kirp(zemine(u))",
+     "u, q = std_tasarimli(td / \"tasarim_standee_1200x1800.png\"); g, k = urun_kirp(camg)", True),
+    ("M16_ayni_burc_left_right_yok", 'else (f"Name Under {a} (Left)", f"Name Under {b} (Right)")', 'else (f"Name Under {a}", f"Name Under {b}")', True),
+    ("M17_ters_sahne", 'cam=("cam_g5_yakin.jpg", "buzlu"), std=("std_g4_hediye.jpg", "altin")',
+     'cam=("std_g4_hediye.jpg", "buzlu"), std=("cam_g5_yakin.jpg", "altin")', False),
+    ("M18_json_ton", "q.update(poster_kare=len(P), ton=ton,", 'q.update(poster_kare=len(P), ton="altin",', False),
+    ("M18b_json_yok", 'Path(out).with_suffix(".json").write_text(json.dumps(q, indent=1), encoding="utf-8")', "pass", False),
+    ("M19_gecis_siyah", "return np.median(kose, axis=0).astype(np.float32)", "return np.zeros(3, np.float32)", False),
+    ("M19b_capraz_gecis", "f = (P[i].astype(np.float32) * (1 - b) + lac * b + 0.5)", "f = (P[i].astype(np.float32) * (1 - b) + u * b + 0.5)", False),
+    ("M20_yazi_yeri_kapisi_yok", "if yazi_bekle and b[10:-10].max() <= 60:", "if False:", False),
+    ("M21_bant_alti_olculmez", "if f[y0:].max() > 60:", "if f[y0:y1].max() > 60:", False),
+    ("M22_g5_dis_sahne_yok", "a[y, x] = bos[y, x]                                               # dis",
+     "a[y, x] = a[y, x]                                               # dis", False),
+    ("M23_g5_ust_cizgi_yok", "* 0.25          # koyulugun", "* 1.0          # koyulugun", False),
+    ("M24_g5_konum_kapisi_yok", "if sap > 3:", "if False:", False),
+    ("M25_g5_bos_sha_yok", "if sha(bos_yol) != G5_BOS_SHA:", "if False:", False),
+]
+
+
+def kos(m):
+    ad, eski, yeni, rq = m
+    if KAYNAK.count(eski) != 1:
+        return ad, f"HEDEF {KAYNAK.count(eski)} kez bulundu (1 beklenir)", False
+    if rq and not features.check("raqm"):
+        return ad, "ATLANDI (raqm yok)", True
+    f = D / f"_mut_{ad}.py"; f.write_text(KAYNAK.replace(eski, yeni), encoding="utf-8")
+    try:
+        r = subprocess.run([sys.executable, "-I", str(D / "test_camstd_galeri.py")], capture_output=True, text=True, timeout=900,
+                           env=dict(os.environ, CAMSTD_MODUL=f.stem, PYTHONIOENCODING="utf-8"), encoding="utf-8", errors="replace")
+    finally:
+        f.unlink(missing_ok=True)
+    yak = [x for x in r.stdout.splitlines() if x.startswith("FAIL ")]
+    if r.returncode and yak:                                  # yalniz testin kendi FAIL satiri sayilir; cokme yakalama degildir
+        return ad, f"YAKALANDI ({yak[0][:80]})", True
+    return ad, ("HAYATTA KALDI" if not r.returncode else f"TEST COKTU: {(r.stderr or '').strip().splitlines()[-1:]}"), False
+
+
+if __name__ == "__main__":
+    with ThreadPoolExecutor(int(os.environ.get("MUT_PARALEL", "4"))) as ex:
+        S = list(ex.map(kos, M))
+    for ad, n, ok in S:
+        print("PASS" if ok else "FAIL", ad, "|", n)
+    print(f"{sum(ok for *_, ok in S)}/{len(S)} mutasyon yakalandi ya da atlandi")
+    sys.exit(0 if all(ok for *_, ok in S) else 1)

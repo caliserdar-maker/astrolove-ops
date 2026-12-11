@@ -18,7 +18,10 @@ def _ag_kapali(*a, **k):
 socket.socket.connect = _ag_kapali
 socket.create_connection = _ag_kapali
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import camstd_galeri as C  # noqa: E402
+import importlib  # noqa: E402
+import os  # noqa: E402
+
+C = importlib.import_module(os.environ.get("CAMSTD_MODUL", "camstd_galeri"))   # mutasyon denemesi: ayni klasordeki bozuk kopya
 
 SONUC = []
 
@@ -28,6 +31,8 @@ def kontrol(ad, fn, dur_bekle):
         fn(); ok = not dur_bekle; neden = "DUR yok"
     except SystemExit as e:
         ok = dur_bekle and str(e).startswith("DUR"); neden = str(e)[:90]
+    except Exception as e:                                     # beklenmeyen hata (dosya yok vb.) her zaman FAIL
+        ok = False; neden = f"HATA {type(e).__name__}: {str(e)[:80]}"
     SONUC.append(ok); print(("PASS" if ok else "FAIL"), ad, "|", neden)
 
 
@@ -50,22 +55,32 @@ def t_printify(tmp):
 
 
 def t_panel(tmp):
-    t = tmp / "tasarim.png"; Image.new("RGBA", (1200, 1800), (10, 20, 90, 255)).save(t)
+    t = tmp / "tasarim.png"; Image.new("RGBA", (1200, 1800), (200, 30, 30, 255)).save(t)       # opak kirmizi tasarim
+    hal = tmp / "halka.png"; h = Image.new("RGBA", (1200, 1800), (10, 20, 90, 255))
+    h.paste((0, 0, 0, 0), (20, 20, 1180, 1780)); h.save(hal)                                    # 20 px lacivert halka, ici saydam
+
+    def orta(im, q):
+        a = np.asarray(im).astype(int); return a[int(np.mean([p[1] for p in q])), int(np.mean([p[0] for p in q]))]
 
     def iyi():
         im, q = C.std_tasarimli(t)
-        a = np.asarray(im).astype(int); cx, cy = int(np.mean([p[0] for p in q])), int(np.mean([p[1] for p in q]))
-        if not (a[cy, cx, 2] > 70 and a[cy, cx, 0] < 40):
-            raise SystemExit(f"DUR(test): panel ortasi lacivert degil {a[cy, cx]}")
-        if any(isinstance(x, str) for x in q):
-            raise SystemExit("DUR(test)")
-    kontrol("standee panel iyi", iyi, False)
+        if len(q) != 4 or np.abs(orta(im, q) - (200, 30, 30)).max() > 3:
+            raise SystemExit(f"DUR(test): tasarim panele yerlesmedi {orta(im, q)}")
+    kontrol("standee panel tasarim", iyi, False)
+
+    def dolgu():                                                       # saydam ic: panel tasarim kenarindaki lacivertle dolu olmali
+        im, q = C.std_tasarimli(hal)
+        if np.abs(orta(im, q) - (10, 20, 90)).max() > 3:
+            raise SystemExit(f"DUR(test): panel lacivert dolgu yok {orta(im, q)}")
+    kontrol("standee lacivert dolgu", dolgu, False)
     beyaz = tmp / "beyaz.png"; Image.new("RGB", (2048, 2048), "white").save(beyaz)
     eski = C.PRINTIFY["std"]; C.PRINTIFY["std"] = (beyaz, C.sha(beyaz))
     try:
         kontrol("standee panel yok", lambda: C.std_tasarimli(t), True)
     finally:
         C.PRINTIFY["std"] = eski
+    sayd = tmp / "saydam.png"; Image.new("RGBA", (1200, 1800), (0, 0, 0, 0)).save(sayd)
+    kontrol("standee kenar saydam", lambda: C.std_tasarimli(sayd), True)
 
 
 def t_cam(tmp):
@@ -116,49 +131,233 @@ def t_yazi():
     f[820:860, 300:500] = (210, 170, 70); f[820:860, 700:950] = (210, 170, 70)   # burc adi yazisi
 
     def iyi():
-        o = C.yazisiz(f)
-        if o[805:880].max() > 40:
-            raise SystemExit(f"DUR(test): yazi kaldi {o[805:880].max()}")
+        o = C.yazisiz(f, yazi_bekle=True)
+        if o[802:].max() > 40:
+            raise SystemExit(f"DUR(test): yazi kaldi {o[802:].max()}")
         if not np.array_equal(o[700:770, 400:880], f[700:770, 400:880]):
             raise SystemExit("DUR(test): sembol bozuldu")
     kontrol("yazi bandi temizlenir", iyi, False)
     g = f.copy(); g[790:900] = (230, 230, 230)                # tum bant parlak: temizlenemez
     kontrol("yazi bandi temizlenemez", lambda: C.yazisiz(g), True)
+    k = np.full((960, 1280, 3), (2, 6, 30), np.uint8); k[900:940, 300:500] = (210, 170, 70)   # yazi bandin altinda
+    kontrol("yazi bant disinda (alt)", lambda: C.yazisiz(k), True)
+    kontrol("yazi bantta yok", lambda: C.yazisiz(np.full((960, 1280, 3), (2, 6, 30), np.uint8), yazi_bekle=True), True)
 
 
-def _poster(yol, hareket):
+ZEMIN = (8, 14, 50)        # test posterinin lacivert zemini (siyah degil: gecis rengi hatasi ayirt edilir; yazi kapisi <= 60)
+ALTIN = (220, 170, 60)
+
+
+def _poster(yol, hareket, ses=True, n=60):
+    """320x240 30 fps; lacivert zemin, hareketli altin parcacik, bantta altin burc yazisi, istenirse ses izi"""
+    import subprocess
+    cmd = [C._ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "320x240", "-r", "30", "-i", "-"]
+    if ses:
+        cmd += ["-f", "lavfi", "-i", "sine=frequency=440:duration=2", "-c:a", "aac", "-shortest"]
+    cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "12", str(yol)]
+    pr = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for i in range(n):
+        f = np.zeros((240, 320, 3), np.uint8); f[:] = ZEMIN
+        x = 40 + (i * 4) % 200 if hareket else 50
+        f[60:100, x:x + 24] = ALTIN                                      # parcacik
+        f[204:215, 90:150] = ALTIN; f[204:215, 180:240] = ALTIN           # burc adi yazisi (bant 200-219)
+        pr.stdin.write(f.tobytes())
+    pr.stdin.close()
+    if pr.wait():
+        raise RuntimeError("test posteri yazilamadi")
+
+
+def _sahne(yol, renk):
+    y, x = np.mgrid[0:600, 0:800]; a = np.zeros((600, 800, 3), np.float32); a[:] = renk
+    a *= (0.6 + 0.4 * x / 800)[..., None]; a[(x % 16 < 2) | (y % 16 < 2)] = 255      # izgara: yakinlasma olculur
+    Image.fromarray(a.astype(np.uint8)).save(yol, quality=95)
+
+
+def _kareler(yol):
     import cv2
-    v = cv2.VideoWriter(str(yol), cv2.VideoWriter_fourcc(*"mp4v"), 30, (320, 240))
-    for i in range(60):
-        f = np.zeros((240, 320, 3), np.uint8); x = (i * 4) % 300 if hareket else 50
-        f[100:140, x:x + 20] = 200; v.write(f)
-    v.release()
+    v = cv2.VideoCapture(str(yol)); fr = []
+    while True:
+        ok, f = v.read()
+        if not ok:
+            break
+        fr.append(cv2.cvtColor(f, cv2.COLOR_BGR2RGB).astype(np.float32))
+    v.release(); return fr
+
+
+def _beklenen_urun(sahne, z):
+    sc = Image.open(sahne).convert("RGB"); W, H = sc.size; cw, ch = W / z, H / z
+    return np.asarray(sc.resize((320, 240), Image.LANCZOS, box=((W - cw) / 2, (H - ch) / 2, (W + cw) / 2, (H + ch) / 2))).astype(np.float32)
+
+
+def _ses_var(yol):
+    import subprocess
+    return "Audio:" in subprocess.run([C._ffmpeg(), "-hide_banner", "-i", str(yol)], capture_output=True, text=True).stderr
 
 
 def t_video(tmp):
-    sahne = tmp / "sahne.jpg"; Image.fromarray(np.random.default_rng(1).integers(0, 255, (600, 800, 3), np.uint8)).save(sahne)
+    import json
+    td = tmp / "vt"; td.mkdir()
+    _sahne(td / "cam_g5_yakin.jpg", (200, 40, 40)); _sahne(td / "std_g4_hediye.jpg", (40, 200, 40))
     p1, p2 = tmp / "p1.mp4", tmp / "p2.mp4"; _poster(p1, True); _poster(p2, False)
-    kontrol("video iyi", lambda: C.video(p1, sahne, tmp / "o1.mp4"), False)
-    kontrol("video duragan baslangic", lambda: C.video(p2, sahne, tmp / "o2.mp4"), True)
-    def gecis():                                               # gecisin ortasi poster zemini: cift goruntu yok
-        import cv2
-        C.video(p1, sahne, tmp / "o5.mp4"); c = cv2.VideoCapture(str(tmp / "o5.mp4"))
-        c.set(cv2.CAP_PROP_POS_FRAMES, 60 - round(C.GECIS * 30) // 2); ok, fr = c.read(); c.release()
-        if not ok or fr.std() > 12:
-            raise SystemExit(f"DUR(test): gecis ortasi duz zemin degil (std {fr.std() if ok else None})")
-    kontrol("video gecis zemin", gecis, False)
-    kontrol("video buzlu iyi", lambda: C.video(p1, sahne, tmp / "o4.mp4", "buzlu"), False)
-    kontrol("video poster yok", lambda: C.video(tmp / "yok.mp4", sahne, tmp / "o3.mp4"), True)
+    out = tmp / "vo"
+    kontrol("video iyi (cam + std)", lambda: C.videolar(p1, "T_T", td, out), False)
+    ng, nu = round(C.GECIS * 30), round(C.URUN_SN * 30); i0 = 60 - ng; n_bek = 60 + nu - ng
+    V = {u: _kareler(out / f"{u}_T_T_VIDEO.mp4") for u in ("CAM", "STD")} if (out / "STD_T_T_VIDEO.mp4").exists() else {}
+
+    def olc(ad, fn):
+        def g():
+            if not V:
+                raise SystemExit("DUR(test): video yok")
+            fn()
+        kontrol(ad, g, False)
+
+    def kare_sayisi():
+        for u, fr in V.items():
+            if len(fr) != n_bek:
+                raise SystemExit(f"DUR(test): {u} kare {len(fr)} != {n_bek}")
+            if _ses_var(out / f"{u}_T_T_VIDEO.mp4"):
+                raise SystemExit(f"DUR(test): {u} ses izi var")
+    olc("video kare sayisi ve sessiz", kare_sayisi)
+
+    def yazi():
+        for u, fr in V.items():
+            m = max(float(f[200:].max()) for f in fr[:i0])
+            if m > 70:
+                raise SystemExit(f"DUR(test): {u} videoda yazi bandi temizlenmedi (max {m})")
+    olc("video yazisiz", yazi)
+
+    def ton():
+        c = V["CAM"][10][62:98]; s = V["STD"][10][62:98]
+        pc = c[c.max(axis=2) > 120]; ps = s[s.max(axis=2) > 120]
+        if not len(pc) or not len(ps):
+            raise SystemExit("DUR(test): parcacik bulunamadi")
+        rb_c = float(np.median(pc[:, 0] - pc[:, 2])); rb_s = float(np.median(ps[:, 0] - ps[:, 2]))
+        if rb_c > 15 or rb_s < 100:
+            raise SystemExit(f"DUR(test): ton yanlis cam R-B {rb_c} (buzlu <= 15), std R-B {rb_s} (altin >= 100)")
+    olc("video ton cam buzlu, std altin", ton)
+
+    def gecis():
+        for u, fr in V.items():
+            for j in range(ng // 2):                               # ilk yari: yalniz poster -> zemin (sahne gorunmez, cift goruntu yok)
+                bos = fr[i0 + j][120:195, 10:310]                  # posterin bos zemin bolgesi (parcacik 60-100, yazi 200+)
+                dj = float(np.abs(bos - ZEMIN).mean(axis=(0, 1)).max())
+                if dj > 6:
+                    raise SystemExit(f"DUR(test): {u} gecis ilk yarisinda sahne gorunuyor (kare {i0 + j}, fark {dj:.1f})")
+            f = fr[i0 + ng // 2]; d = float(np.abs(f.reshape(-1, 3).mean(axis=0) - ZEMIN).max())
+            if d > 4 or f.std(axis=(0, 1)).max() > 5:
+                raise SystemExit(f"DUR(test): {u} gecis ortasi poster zemini degil (renk farki {d:.1f}, std {f.std(axis=(0, 1)).max():.1f})")
+    olc("video gecis poster zemini", gecis)
+
+    def sahne_zoom():
+        for u, sh in (("CAM", "cam_g5_yakin.jpg"), ("STD", "std_g4_hediye.jpg")):
+            fr = V[u]
+            for k, z in ((60, 1 + C.ZOOM * ng / (nu - 1)), (n_bek - 1, 1 + C.ZOOM)):
+                d = float(np.abs(fr[k] - _beklenen_urun(td / sh, z)).mean())
+                d0 = float(np.abs(fr[k] - _beklenen_urun(td / sh, 1.0)).mean())      # izgara: eslesme ~12, 0,3 % kayma >= 20
+                if d > 16 or d0 < d + 20:
+                    raise SystemExit(f"DUR(test): {u} kare {k} sahne/yakinlasma farkli (fark {d:.1f}, zoomsuz {d0:.1f})")
+    olc("video sahne ve yakinlasma", sahne_zoom)
+
+    def jsn():
+        for u, sh, tn in (("CAM", "cam_g5_yakin.jpg", "buzlu"), ("STD", "std_g4_hediye.jpg", "altin")):
+            j = json.loads((out / f"{u}_T_T_VIDEO.json").read_text(encoding="utf-8"))
+            bek = dict(boyut=[320, 240], kare=n_bek, ses_izi=False, poster_kare=60, ton=tn, sahne=sh)
+            fark = {k: (j.get(k), v) for k, v in bek.items() if j.get(k) != v}
+            if fark or np.abs(np.array(j.get("gecis_rengi", [0, 0, 0])) - ZEMIN).max() > 4:
+                raise SystemExit(f"DUR(test): {u} json {fark} {j.get('gecis_rengi')}")
+    olc("video json", jsn)
+    kontrol("video duragan baslangic", lambda: C.videolar(p2, "T_D", td, tmp / "vd"), True)
+    kontrol("video poster yok", lambda: C.videolar(tmp / "yok.mp4", "T_Y", td, tmp / "vy"), True)
+    sessiz = tmp / "sessiz.mp4"; _poster(sessiz, True, ses=False)
+    kontrol("video kapisi iyi", lambda: C.video_kapisi(sessiz, 320, 240, 60, 30.0), False)
+    kontrol("video kapisi ses", lambda: C.video_kapisi(p1, 320, 240, 60, 30.0), True)
+    sessiz2 = tmp / "sessiz2.mp4"; _poster(sessiz2, True, ses=False)
+    kontrol("video kapisi sure", lambda: C.video_kapisi(sessiz2, 320, 240, 70, 30.0), True)
+    sessiz3 = tmp / "sessiz3.mp4"; _poster(sessiz3, True, ses=False)
+    kontrol("video kapisi boyut", lambda: C.video_kapisi(sessiz3, 640, 480, 60, 30.0), True)
+    sessiz4 = tmp / "sessiz4.mp4"; _poster(sessiz4, False, ses=False)
+    kontrol("video kapisi hareket", lambda: C.video_kapisi(sessiz4, 320, 240, 60, 30.0), True)
+    kontrol("video ton bilinmeyen", lambda: C.video_yaz([np.zeros((240, 320, 3), np.uint8)] * 30, 30.0, td / "cam_g5_yakin.jpg",
+                                                         tmp / "x.mp4", "gumus"), True)
+
+
+def _g5_sentetik():
+    """3000x2250: bos sahne (duvar 230, akrilik/duvar 180) + lacivert panel; sag kenar x = 2325.75 - 0.0626 y"""
+    bos = np.full((2250, 3000, 3), 180, np.float32); bos[:88] = 230
+    a = bos.copy(); y = np.arange(2250)[:, None]; x = np.arange(3000)[None, :]
+    e = 2325.75 - 0.0626 * y
+    pan = (x >= 1500) & (x < e) & (y >= 120) & (y < 2100)
+    a[pan] = (10, 20, 60)
+    a[95:101, 1600:2140:3] = 150                                                  # ust kenar koyu noktali cizgi
+    return a, bos, e[:, 0]
+
+
+def t_g5(tmp):
+    a, bos, e = _g5_sentetik()
+    b = a.copy()
+    for yy in range(1400, 1560):                                                  # sag kenar basamagi (+8 px)
+        b[yy, int(e[yy]) + 1:int(e[yy]) + 9] = (10, 20, 60)
+
+    def iyi():
+        o, p = C.g5_rotus(b, bos)
+        if abs(p[0] + 0.0626) > 0.002:
+            raise SystemExit(f"DUR(test): kenar egimi {p}")
+        for yy in (1450, 1500, 1550):
+            xe = int(e[yy])
+            if np.abs(o[yy, xe + 4] - 180).max() > 2 or np.abs(o[yy, xe - 4] - (10, 20, 60)).max() > 2:
+                raise SystemExit(f"DUR(test): basamak kalkmadi y{yy} {o[yy, xe + 4]} {o[yy, xe - 4]}")
+        if abs(float(o[97, 1600, 0]) - (230 - 80 * 0.25)) > 1:
+            raise SystemExit(f"DUR(test): ust cizgi soluklasmadi {o[97, 1600]}")
+        if not np.array_equal(o[:, :1500], b[:, :1500]):
+            raise SystemExit("DUR(test): rotus disi degisti")
+    kontrol("g5 rotus iyi", iyi, False)
+    kontrol("g5 boyut yanlis", lambda: C.g5_rotus(b[:2000], bos[:2000]), True)
+    c = b.copy()
+    for yy in range(1760, 1810):                                                  # alt referans kenar kayik: dogru degil
+        c[yy, int(e[yy]) + 1:int(e[yy]) + 12] = (10, 20, 60)
+    kontrol("g5 kenar beklenen yerde degil", lambda: C.g5_rotus(c, bos), True)
+    d = b.copy()
+    for yy in range(1150, 1200, 10):                                              # ust referans satirlarindan biri bozuk: dogru degil
+        d[yy, int(e[yy]) + 1:int(e[yy]) + 12] = (10, 20, 60)
+    kontrol("g5 kenar dogru degil", lambda: C.g5_rotus(d, bos), True)
+    yb = tmp / "bos.png"; Image.fromarray(bos.astype(np.uint8)).save(yb)
+    yg = tmp / "g5.jpg"; Image.fromarray(b.astype(np.uint8)).save(yg)
+    kontrol("g5 bos sahne sha", lambda: C.g5_dosya(yg, yb, tmp / "g5o.jpg"), True)
 
 
 def t_kart(tmp):
+    import hashlib
+    import json
     if not features.check("raqm"):
         print("ATLANDI kart (raqm yok; CI'da kosar)"); return
     td = tmp / "td"; td.mkdir()
     m = Image.new("L", (1425, 2250), 255); m.paste(0, (300, 300, 1100, 1100)); m.save(td / "tasarim_cam_1425x2250.png")
     Image.new("RGBA", (1200, 1800), (10, 20, 90, 255)).save(td / "tasarim_standee_1200x1800.png")
-    kontrol("kart iyi", lambda: C.kartlar("CANCER_LIBRA", "Cancer", "Libra", td, tmp / "k"), False)
-    kontrol("kart ayni burc", lambda: C.kartlar("CANCER_CANCER", "Cancer", "Cancer", td, tmp / "k"), False)
+
+    def dogrula(cift, a, b, k):
+        C.kartlar(cift, a, b, td, k)
+        ad = [f"{u}_{cift}_{n}.jpg" for u in ("CAM", "STD") for n in ("03_KISISEL", "06_OLCU")]
+        oz = json.loads((k / f"KART_OZET_CAMSTD_{cift}.json").read_text(encoding="utf-8"))
+        if sorted(oz) != sorted(ad):
+            raise SystemExit(f"DUR(test): OZET anahtarlari {sorted(oz)}")
+        hs = {hashlib.sha256((k / d).read_bytes()).hexdigest() for d in ad}
+        if len(hs) != 4:
+            raise SystemExit("DUR(test): 4 kart birbirinden farkli degil")
+        for d in ad:
+            if not oz[d].get("satirlar"):
+                raise SystemExit(f"DUR(test): {d} satirlar yok")
+            if "06_OLCU" in d and len(oz[d].get("panel_dortgeni") or []) != 4:
+                raise SystemExit(f"DUR(test): {d} panel dortgeni yok")
+        for u in ("CAM", "STD"):
+            sat = oz[f"{u}_{cift}_03_KISISEL.jpg"]["satirlar"]
+            bek = [f"Name Under {a} (Left)", f"Name Under {b} (Right)"] if a == b else [f"Name Under {a}", f"Name Under {b}"]
+            if not all(x in sat for x in bek) or (a != b and any("(Left)" in x or "(Right)" in x for x in sat)):
+                raise SystemExit(f"DUR(test): {u} isim etiketleri {bek} yok: {sat}")
+            if not any(x in oz[f"{u}_{cift}_06_OLCU.jpg"]["satirlar"] for x in ("Clear glass with beveled front edges, frosted white laser engraving in one tone",
+                                                                               "100% cast acrylic with UV printing on a deep navy background")):
+                raise SystemExit(f"DUR(test): {u} olcu karti malzeme satiri yok")
+    kontrol("kart iyi", lambda: dogrula("CANCER_LIBRA", "Cancer", "Libra", tmp / "k"), False)
+    kontrol("kart ayni burc", lambda: dogrula("CANCER_CANCER", "Cancer", "Cancer", tmp / "k"), False)
     eski = C.KISISEL_NOT; C.KISISEL_NOT = "Both names are required."
     try:
         kontrol("kart yasak nokta", lambda: C.kartlar("CANCER_LIBRA", "Cancer", "Libra", td, tmp / "k2"), True)
@@ -169,7 +368,7 @@ def t_kart(tmp):
 if __name__ == "__main__":
     tmp = Path(tempfile.mkdtemp())
     try:
-        t_metin(); t_printify(tmp); t_panel(tmp); t_cam(tmp); t_buzlu(); t_yazi(); t_video(tmp); t_kart(tmp)
+        t_metin(); t_printify(tmp); t_panel(tmp); t_cam(tmp); t_buzlu(); t_yazi(); t_video(tmp); t_g5(tmp); t_kart(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"{sum(SONUC)}/{len(SONUC)} PASS")
