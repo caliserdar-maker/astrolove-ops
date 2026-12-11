@@ -11,10 +11,15 @@ Cikti: KLASOR/VIDEO_<AD>.mp4, KLASOR/VIDEO_<AD>.json (olcum + kapilar), kare_000
 Cikis 0 = tum kapilar PASS; 1 = kapi FAIL (mp4 yazilmaz) ya da girdi hatasi.
 
 Kapilar: sahne 4:3 (+-%0.5) ve son karede kaynak kirpimi >= 960 px (buyutme yok); tasarim boyutu urune uygun; sembol bulundu;
-dortgen sahne icinde; her karede kadraj sahne icinde (kenar tekrari yok); 1. karede hareket ve ilk adim >= ortalama adim (yavas baslangic yok); her ardisik karede hareket (durmaz); kare basi olcek artisi <= %1.2 (cok hizli degil);
-son karede sembol kutusu kadraj icinde, her kenara >= %4 pay; 180 kare; mp4 geri okuma 180 kare 960x720."""
+dortgen disbukey, saat yonunde TL-TR-BR-BL ve TL sol ustte (ters / kaydirilmis kose sirasi DUR); dortgen sahne icinde; her karede
+kadraj (dikey kirpim cikti oranindan: H*w0/(W*z)) sahne icinde (kenar tekrari yok); 1. karede hareket ve ilk adim >= ortalama adim
+(yavas baslangic yok); her ardisik karede olcek artisi >= OLCEK_ADIM_MIN (durmaz, neredeyse durma da yok); kare basi olcek artisi
+<= %1.2 ve kaydirma <= PAN_MAX cikti px/kare, kaydirma hizi degisimi <= PAN_IVME_MAX px/kare^2 (cok hizli / sicrama yok);
+son karede sembol kutusu kadraj icinde, her kenara >= %4 pay; 180 kare; mp4 geri okuma 180 kare 960x720, tek video akisi, ses akisi yok."""
 import argparse
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -25,6 +30,16 @@ import numpy as np
 W, H, FPS, SN, Z1 = 960, 720, 30, 6.0, 2.6         # onayli kod videosu (Merkez 11 Ara) ile ayni
 HIZ_MAX, PAY_MIN, ORAN_PAY = 0.012, 0.04, 0.005
 ILK_HIZ_MIN = 1.0
+# Onayli egriden (kareler(), 11 Ara) olculen sinirlar; olcum 11 Ara, bu dosyanin egri()/kareler() ile, sahne 3000x2250 / 4000x3000 ve
+# ORAN_PAY icindeki en yuksek sahneler 3000x2261 / 4000x3015 (h0 < 0.75*w0 olan sahne 1. karede dikey tasar, tasma kapisi FAIL);
+# bagimsiz inceleme (11 Ara) w0 2496-12000 taramasi: en kotu 4.1209 px/kare (2522x1901), 0.23902 px/kare^2. Olcek artisi hedeften bagimsizdir (yalniz egri): onayli en kucuk 3.906e-4 (kare 178->179).
+# Kaydirma (cikti px, kare i olceginde) hedefe baglidir: en kotu kabul edilebilir hedef = son karede kadraj sahne kosesine degen hedef
+# (tasma kapisinin izin verdigi en uzak nokta, tas <= 0.5 px); onayli en buyuk ~4.12 px/kare (kare 80), hiz degisimi en buyuk
+# 0.2390 px/kare^2 (kare 177). PAN_MAX / PAN_IVME_MAX olculen en kotunun 2 ondalik YUKARI yuvarlamasi (pay 0.009 px ve 0.001;
+# 4.12 secilseydi onayli egri sinir hedefte FAIL verirdi); OLCEK_ADIM_MIN olculenin 2 anlamli basamak ASAGI yuvarlamasi.
+OLCEK_ADIM_MIN = 3.9e-4
+PAN_MAX = 4.13
+PAN_IVME_MAX = 0.24
 # Tasarim: boyut; sembol bolgesi ust ALT_SINIR orani (alttaki kucuk burc isaretleri, isimler, mesaj disarida). Olcum 11 Ara, galeri78
 # tasarimlari 78 cift x 2 urun (olcum_tasarim.py, acilmis maske): sembol alti cam en cok 0.563, standee en cok 0.568; kucuk isaretler
 # en erken cam 0.624, standee 0.623. BOS_BANT: bu bantta acilmis murekkep varsa sembol sinira degiyor / isaret yukari kaymis -> DUR.
@@ -99,6 +114,13 @@ def dortgen_oku(yol):
     q = np.float32(d[A])
     if q.shape != (4, 2):
         raise SystemExit(f"DUR: dortgen bicimi {q.shape}")
+    kenar = np.roll(q, -1, axis=0) - q
+    capraz = [float(kenar[i, 0] * kenar[(i + 1) % 4, 1] - kenar[i, 1] * kenar[(i + 1) % 4, 0]) for i in range(4)]
+    if min(capraz) <= 0:                                  # goruntu ekseni (y asagi): saat yonu = tum capraz carpimlar > 0
+        raise SystemExit(f"DUR: dortgen disbukey degil ya da saat yonunde TL-TR-BR-BL degil (capraz {capraz})")
+    t = q.sum(axis=1)
+    if int(np.argmin(t)) != 0 or int(np.argmax(t)) != 2 or not (q[0, 0] < q[1, 0] and q[0, 1] < q[3, 1]):
+        raise SystemExit("DUR: dortgen kose sirasi: TL sol ustte degil (TL-TR-BR-BL beklenir)")
     return q
 
 
@@ -117,9 +139,17 @@ def kapilar(w0, h0, K, kutu_sahne, q):
         h.append("1. karede hareket yok")
     elif har[0] < ILK_HIZ_MIN * float(np.mean(har)):          # onayli egri: ilk adim / ortalama = 1.58 (olcum 11 Ara); yavas baslangic yok
         h.append(f"yavas baslangic: ilk adim ortalamanin {har[0] / np.mean(har):.2f} kati (< {ILK_HIZ_MIN})")
-    if min(har) <= 1e-5:
-        h.append(f"hareket duruyor (min {min(har):.2e})")
-    tas = max(max(w0 / z / 2 - cx, cx + w0 / z / 2 - w0, h0 / z / 2 - cy, cy + h0 / z / 2 - h0) for z, cx, cy in K)
+    olc_adim = [K[i + 1][0] / K[i][0] - 1 for i in range(len(K) - 1)]
+    if min(olc_adim) < OLCEK_ADIM_MIN:
+        h.append(f"hareket duruyor / neredeyse duruyor: kare basi olcek artisi en az {min(olc_adim):.2e} (< {OLCEK_ADIM_MIN})")
+    pv = np.array([[(K[i + 1][1] - K[i][1]) * W * K[i][0] / w0, (K[i + 1][2] - K[i][2]) * W * K[i][0] / w0] for i in range(len(K) - 1)])
+    pan = np.hypot(pv[:, 0], pv[:, 1])
+    ivme = np.hypot(*np.diff(pv, axis=0).T) if len(pv) > 1 else np.zeros(1)
+    if pan.max() > PAN_MAX:
+        h.append(f"cok hizli kaydirma: {pan.max():.2f} cikti px/kare (kare {int(pan.argmax())}; > {PAN_MAX})")
+    if ivme.max() > PAN_IVME_MAX:
+        h.append(f"kaydirma sicramasi: hiz degisimi {ivme.max():.2f} px/kare^2 (kare {int(ivme.argmax())}; > {PAN_IVME_MAX})")
+    tas = max(max(w0 / z / 2 - cx, cx + w0 / z / 2 - w0, H * w0 / (W * z) / 2 - cy, cy + H * w0 / (W * z) / 2 - h0) for z, cx, cy in K)
     if tas > 0.5:
         h.append(f"kadraj sahne disina tasiyor ({tas:.0f} px; kenar tekrari gorunur)")
     hiz = max(K[i + 1][0] / K[i][0] - 1 for i in range(len(K) - 1))
@@ -131,13 +161,25 @@ def kapilar(w0, h0, K, kutu_sahne, q):
     pay = min(x0 / W, y0 / H, (W - x1) / W, (H - y1) / H)
     if pay < PAY_MIN:
         h.append(f"son karede sembol kenara {pay:.1%} (< %4)")
-    return h, dict(kadraj_tasma_px=tas, ilk_hareket=har[0], min_hareket=min(har), max_olcek_artisi=hiz, son_sembol_kutu=[x0, y0, x1, y1], son_pay=pay)
+    return h, dict(kadraj_tasma_px=tas, ilk_hareket=har[0], min_hareket=min(har), max_olcek_artisi=hiz, min_olcek_artisi=min(olc_adim),
+                max_kaydirma_px=float(pan.max()), max_kaydirma_ivme=float(ivme.max()), son_sembol_kutu=[x0, y0, x1, y1], son_pay=pay)
+
+
+def akislar(yol):
+    """ffmpeg -i ciktisindan (video, ses) akis sayisi. Video akisi bulunamazsa ayristirma bozuk sayilir -> DUR."""
+    e = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-i", str(yol)], capture_output=True, text=True).stderr
+    v = len(re.findall(r"Stream #\d+:\d+.*?: Video:", e))
+    a = len(re.findall(r"Stream #\d+:\d+.*?: Audio:", e))
+    if v == 0:
+        raise SystemExit(f"DUR: {yol} akis listesi okunamadi")
+    return v, a
 
 
 def mp4_oku(yol):
     r = imageio_ffmpeg.read_frames(str(yol)); meta = next(r)
     n = sum(1 for _ in r)
-    return n, tuple(meta["size"])
+    v, a = akislar(yol)
+    return n, tuple(meta["size"]), v, a
 
 
 def uret(urun, sahne, geo, tasarim, cikti, ad):
@@ -169,10 +211,19 @@ def uret(urun, sahne, geo, tasarim, cikti, ad):
             if i in sec:
                 cv2.imwrite(str(cikti / f"{ad}_kare_{i:03d}_{sec[i]}.png"), f)
         yaz.close()
-        n, boy = mp4_oku(mp4)
-        R.update(mp4_kare=n, mp4_boyut=list(boy))
-        if n != len(K) or boy != (W, H):
-            hata.append(f"mp4 geri okuma {n} kare {boy}")
+        geri = []
+        try:
+            n, boy, nv, na = mp4_oku(mp4)
+        except SystemExit as e:                           # akis listesi okunamadi: mp4 kalmaz, json yazilir
+            geri.append(f"mp4 geri okuma: {e}")
+        else:
+            R.update(mp4_kare=n, mp4_boyut=list(boy), mp4_video_akis=nv, mp4_ses_akis=na)
+            if n != len(K) or boy != (W, H):
+                geri.append(f"mp4 geri okuma {n} kare {boy}")
+            if na != 0 or nv != 1:
+                geri.append(f"mp4 akislari: {nv} video, {na} ses (1 video, 0 ses beklenir)")
+        if geri:
+            hata += geri
             mp4.unlink()
     R.update(kapi="PASS" if not hata else "FAIL", hata=hata)
     json.dump(R, open(cikti / f"VIDEO_{ad}.json", "w", encoding="utf-8"), indent=1, default=float)

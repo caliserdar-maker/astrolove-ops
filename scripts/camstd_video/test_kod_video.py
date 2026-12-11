@@ -120,6 +120,18 @@ def main():
     k("B4 FAIL geo.json'da dortgen yok -> DUR", m and "tasarim_dortgeni" in m, m)
     geo_yaz(t / "geo_ust.json", ic=False)
     k("B5 geo.json ust duzey ve alt sozluk ikisi de okunur", np.allclose(K.dortgen_oku(t / "geo_ust.json"), K.dortgen_oku(t / "geo.json")))
+    TL, TR, BR, BL = QUAD
+    for ad, qq, bek_m in [("B6 FAIL ters kose sirasi (BL-BR-TR-TL)", [BL, BR, TR, TL], "saat yonunde"),
+                          ("B7 FAIL ayna sira (TL-BL-BR-TR, saat yonu tersi)", [TL, BL, BR, TR], "saat yonunde"),
+                          ("B8 FAIL kaydirilmis sira (TR-BR-BL-TL, TL sol ustte degil)", [TR, BR, BL, TL], "TL sol ustte"),
+                          ("B9 FAIL capraz (kelebek) dortgen TL-TR-BL-BR", [TL, TR, BL, BR], "disbukey"),
+                          ("B10 FAIL ters sira (BR-BL-TL-TR, 180 derece)", [BR, BL, TL, TR], "TL sol ustte")]:
+        geo_yaz(t / "geo_ters.json", qq)
+        m = dur(lambda: K.dortgen_oku(t / "geo_ters.json"))
+        k(ad + " -> DUR", m and bek_m in m, m)
+    geo_yaz(t / "geo_ters.json", [BL, BR, TR, TL])
+    m = dur(lambda: K.uret("cam", t / "sahne.jpg", t / "geo_ters.json", t / "cam.png", t / "out_ters", "TERS"))
+    k("B11 FAIL ters kose uretimde DUR, mp4 yok", m and not (t / "out_ters" / "VIDEO_TERS.mp4").exists(), m)
 
     # --- C uretim (bilinen PASS) + bagimsiz hedef kontrolu
     o = t / "out"
@@ -173,12 +185,78 @@ def main():
     k("D7 FAIL cok hizli yakinlasma", any("cok hizli" in x for x in K.kapilar(3000, 2250, Kd, kutu, q)[0]))
     k("D8 FAIL kare sayisi 179", any("kare 179" in x for x in K.kapilar(3000, 2250, K.kareler(3000, 2250, (1500, 800), n=179), kutu, q)[0]))
     k("D9 bilinen PASS ayni kapilarla bos hata", K.kapilar(3000, 2250, K.kareler(3000, 2250, (1500, 800)), kutu, q)[0] == [])
-    eski = K.mp4_oku; K.mp4_oku = lambda y: (179, (960, 720))
+    # onayli egri, en kotu kabul edilebilir hedefler (son karede kadraj sahne kosesine degiyor) ve ORAN_PAY uclari: tum kapilar PASS
+    gecen = []
+    # 3000x2239 (oran -%0.49) burada yok: dikey kirpim cikti oranindan (2250/z) sahneden yuksek, 1. karede kenar tekrari -> D16b FAIL
+    for w0, h0 in [(3000, 2250), (3000, 2261), (4000, 3000), (4000, 3015)]:
+        ex, ey = w0 / 2 - w0 / (2 * K.Z1) + 0.45, h0 / 2 - K.H * w0 / (K.W * K.Z1) / 2 + 0.45   # tasma siniri (0.5 px) icinde, en uzak
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                hd = (w0 / 2 + sx * ex, h0 / 2 + sy * ey)
+                kb = [[hd[0] - 50, hd[1] - 50], [hd[0] + 50, hd[1] - 50], [hd[0] + 50, hd[1] + 50], [hd[0] - 50, hd[1] + 50]]
+                qq = np.float32([[0, 0], [w0, 0], [w0, h0], [0, h0]])
+                gecen.append((w0, h0, sx, sy, K.kapilar(w0, h0, K.kareler(w0, h0, hd), kb, qq)[0]))
+    k("D12 onayli egri en kotu hedeflerde (4 kose x 4 sahne) tum kapilardan gecer", all(not x[-1] for x in gecen), [x for x in gecen if x[-1]])
+    Kd = K.kareler(3000, 2250, (1500, 800))
+    for i in range(60, 90):
+        Kd[i + 1] = (Kd[i][0] * 1.00002, Kd[i + 1][1], Kd[i + 1][2])   # 1 sn boyunca kare basi %0.002 yakinlasma
+    for i in range(91, 180):
+        Kd[i] = (Kd[i][0] * Kd[90][0] / K.kareler(3000, 2250, (1500, 800))[90][0], Kd[i][1], Kd[i][2])
+    k("D13 FAIL neredeyse durma (1 sn, kare basi %0.002 olcek)", any("neredeyse" in x for x in K.kapilar(3000, 2250, Kd, kutu, q)[0]),
+      K.kapilar(3000, 2250, Kd, kutu, q)[0])
+    for ad, birim in [("cikti", 3000 / (960 * 1.0)), ("sahne", 1.0)]:
+        Kd = K.kareler(3000, 2250, (1500, 1125))
+        for j in range(50, 180):
+            d = min(j - 49, 10) * 12 * birim * (K.kareler(3000, 2250, (1500, 1125))[50][0] if ad == "sahne" else 1) / (1 if ad == "sahne" else K.kareler(3000, 2250, (1500, 1125))[50][0])
+            Kd[j] = (Kd[j][0], Kd[j][1] + d, Kd[j][2])
+        hk = K.kapilar(3000, 2250, Kd, kutu, q)[0]
+        k(f"D14 FAIL 10 karede 120 {ad} px (sahne: x z50) kaydirma sicramasi", any("kaydirma" in x for x in hk), hk)
+    Kd = K.kareler(3000, 2250, (1500, 1125))
+    for j in range(50, 180):
+        Kd[j] = (Kd[j][0], Kd[j][1] + min(j - 49, 10) * 3 * 3000 / (960 * Kd[49][0]), Kd[j][2])
+    hk = K.kapilar(3000, 2250, Kd, kutu, q)[0]
+    k("D14b FAIL ani 3 cikti px/kare kaydirma (hiz sinirinin altinda, sicrama) -> kaydirma sicramasi",
+      any("sicramasi" in x for x in hk) and not any("cok hizli kaydirma" in x for x in hk), hk)
+    Kd = K.kareler(3000, 2250, (1500, 1125))
+    Kd = [(z, cx + 4.5 * 3000 / (960 * z) * i, cy) for i, (z, cx, cy) in enumerate(Kd)]
+    hk = K.kapilar(3000, 2250, Kd, kutu, q)[0]
+    k("D15 FAIL surekli hizli kaydirma (+4.5 cikti px/kare eklenir; olculen 4.19-4.46, sicramasiz) -> cok hizli kaydirma", any("cok hizli kaydirma" in x for x in hk), hk)
+    hy = 2239 / 2 - 2250 / (2 * K.Z1) + 1.7                              # eski h0/z formulunde icerde, cikti oranina gore 0.4 px+ disarida
+    Kd = K.kareler(3000, 2239, (1500, 2239 - hy))
+    hk = K.kapilar(3000, 2239, Kd, kutu, q)[0]
+    k("D16 FAIL dikey kirpim cikti oranindan (3000x2239, alt kenara tasma)", any("tasiyor" in x for x in hk), hk)
+    hk = K.kapilar(3000, 2239, K.kareler(3000, 2239, (1500, 1119.5)), kutu, q)[0]
+    k("D16b FAIL sahne 3000x2239 (4:3'ten kisa): 1. karede kirpim 2250 px > 2239 -> tasma", any("tasiyor" in x for x in hk), hk)
+    eski = K.mp4_oku; K.mp4_oku = lambda y: (179, (960, 720), 1, 0)
     try:
         R = K.uret("cam", t / "sahne.jpg", t / "geo.json", t / "cam.png", o, "GERI")
     finally:
         K.mp4_oku = eski
     k("D10 FAIL mp4 geri okuma 179 kare -> FAIL, mp4 silinir", R["kapi"] == "FAIL" and not (o / "VIDEO_GERI.mp4").exists(), R["hata"])
+    K.mp4_oku = lambda y: (180, (960, 720), 1, 1)
+    try:
+        R = K.uret("cam", t / "sahne.jpg", t / "geo.json", t / "cam.png", o, "SESLI")
+    finally:
+        K.mp4_oku = eski
+    k("D17 FAIL mp4'te ses akisi -> FAIL, mp4 silinir", R["kapi"] == "FAIL" and any("ses" in x for x in R["hata"])
+      and not (o / "VIDEO_SESLI.mp4").exists(), R["hata"])
+    def _okunamaz(y):
+        raise SystemExit("DUR: test akis listesi okunamadi")
+    K.mp4_oku = _okunamaz
+    try:
+        R = K.uret("cam", t / "sahne.jpg", t / "geo.json", t / "cam.png", o, "AKISSIZ")
+    finally:
+        K.mp4_oku = eski
+    k("D17b FAIL akis listesi okunamaz -> FAIL, mp4 silinir, json yazilir", R["kapi"] == "FAIL" and any("okunamadi" in x for x in R["hata"])
+      and not (o / "VIDEO_AKISSIZ.mp4").exists() and (o / "VIDEO_AKISSIZ.json").exists(), R["hata"])
+    import imageio_ffmpeg
+    import subprocess
+    sesli = t / "sesli.mp4"
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=320x240:d=1", "-f", "lavfi",
+                    "-i", "anullsrc=r=44100:cl=mono", "-t", "1", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+                    str(sesli)], check=True)
+    k("D18 FAIL gercek sesli mp4: geri okuma ses akisini gorur (1 video, 1 ses)", K.mp4_oku(sesli)[2:] == (1, 1), K.mp4_oku(sesli))
+    k("D19 uretilen mp4: 1 video, 0 ses akisi (json)", js.get("mp4_video_akis") == 1 and js.get("mp4_ses_akis") == 0, js)
     k("D11 CLI FAIL -> cikis 1", K.main(["--urun", "cam", "--sahne", str(t / "s_genis.jpg"), "--geo", str(t / "geo.json"), "--tasarim",
                                          str(t / "cam.png"), "--cikti", str(o), "--ad", "CLI2"]) == 1)
 
