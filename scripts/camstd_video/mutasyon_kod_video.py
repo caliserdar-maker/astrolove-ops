@@ -30,6 +30,7 @@ M = [
     ("M27_dikey_kirpim_sahne_oranindan", "H * w0 / (W * z) / 2 - cy, cy + H * w0 / (W * z) / 2 - h0", "h0 / z / 2 - cy, cy + h0 / z / 2 - h0"),
     ("M28_ses_kapisi_yok", "if na != 0 or nv != 1:", "if False:"),
     ("M30_akis_dur_mp4_kalir", "        except SystemExit as e:                           # akis listesi okunamadi: mp4 kalmaz, json yazilir\n            geri.append(f\"mp4 geri okuma: {e}\")\n", "        except ZeroDivisionError:\n            pass\n"),
+    ("M31_yon_donusu_kapisi_yok", "if art > 1e-6:", "if False:"),
     ("M29_ses_ayristirma_bozuk", 'a = len(re.findall(r"Stream #\\d+:\\d+.*?: Audio:", e))', "a = 0"),
     ("M10_ilk_kare_kapisi_yok", "if har[0] <= 1e-5:", "if False:"),
     ("M11_hiz_kapisi_yok", "if hiz > HIZ_MAX:", "if False:"),

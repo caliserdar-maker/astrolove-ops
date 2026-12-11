@@ -13,7 +13,7 @@ Cikis 0 = tum kapilar PASS; 1 = kapi FAIL (mp4 yazilmaz) ya da girdi hatasi.
 Kapilar: sahne 4:3 (+-%0.5) ve son karede kaynak kirpimi >= 960 px (buyutme yok); tasarim boyutu urune uygun; sembol bulundu;
 dortgen disbukey, saat yonunde TL-TR-BR-BL ve TL sol ustte (ters / kaydirilmis kose sirasi DUR); dortgen sahne icinde; her karede
 kadraj (dikey kirpim cikti oranindan: H*w0/(W*z)) sahne icinde (kenar tekrari yok); 1. karede hareket ve ilk adim >= ortalama adim
-(yavas baslangic yok); her ardisik karede olcek artisi >= OLCEK_ADIM_MIN (durmaz, neredeyse durma da yok); kare basi olcek artisi
+(yavas baslangic yok); hedefe (son kare merkezi) uzaklik hicbir karede artmaz (yon donusu / sallanma yok); her ardisik karede olcek artisi >= OLCEK_ADIM_MIN (durmaz, neredeyse durma da yok); kare basi olcek artisi
 <= %1.2 ve kaydirma <= PAN_MAX cikti px/kare, kaydirma hizi degisimi <= PAN_IVME_MAX px/kare^2 (cok hizli / sicrama yok);
 son karede sembol kutusu kadraj icinde, her kenara >= %4 pay; 180 kare; mp4 geri okuma 180 kare 960x720, tek video akisi, ses akisi yok."""
 import argparse
@@ -34,8 +34,8 @@ ILK_HIZ_MIN = 1.0
 # ORAN_PAY icindeki en yuksek sahneler 3000x2261 / 4000x3015 (h0 < 0.75*w0 olan sahne 1. karede dikey tasar, tasma kapisi FAIL);
 # bagimsiz inceleme (11 Ara) w0 2496-12000 taramasi: en kotu 4.1209 px/kare (2522x1901), 0.23902 px/kare^2. Olcek artisi hedeften bagimsizdir (yalniz egri): onayli en kucuk 3.906e-4 (kare 178->179).
 # Kaydirma (cikti px, kare i olceginde) hedefe baglidir: en kotu kabul edilebilir hedef = son karede kadraj sahne kosesine degen hedef
-# (tasma kapisinin izin verdigi en uzak nokta, tas <= 0.5 px); onayli en buyuk ~4.12 px/kare (kare 80), hiz degisimi en buyuk
-# 0.2390 px/kare^2 (kare 177). PAN_MAX / PAN_IVME_MAX olculen en kotunun 2 ondalik YUKARI yuvarlamasi (pay 0.009 px ve 0.001;
+# (tasma kapisinin izin verdigi en uzak nokta, tas = 0.5 px); onayli en buyuk 4.1209 px/kare (kare 80, 2522x1901), hiz degisimi
+# en buyuk 0.23902 px/kare^2 (kare 177). PAN_MAX / PAN_IVME_MAX olculen en kotunun 2 ondalik YUKARI yuvarlamasi (pay 0.009 px ve 0.001;
 # 4.12 secilseydi onayli egri sinir hedefte FAIL verirdi); OLCEK_ADIM_MIN olculenin 2 anlamli basamak ASAGI yuvarlamasi.
 OLCEK_ADIM_MIN = 3.9e-4
 PAN_MAX = 4.13
@@ -145,6 +145,10 @@ def kapilar(w0, h0, K, kutu_sahne, q):
     pv = np.array([[(K[i + 1][1] - K[i][1]) * W * K[i][0] / w0, (K[i + 1][2] - K[i][2]) * W * K[i][0] / w0] for i in range(len(K) - 1)])
     pan = np.hypot(pv[:, 0], pv[:, 1])
     ivme = np.hypot(*np.diff(pv, axis=0).T) if len(pv) > 1 else np.zeros(1)
+    uz = [float(np.hypot(cx - K[-1][1], cy - K[-1][2])) for _, cx, cy in K]
+    art = max(uz[i + 1] - uz[i] for i in range(len(uz) - 1))
+    if art > 1e-6:                                        # onayli egri: e kesin artan -> uzaklik kesin azalan (hedef merkezdeyse 0)
+        h.append(f"yon donusu: hedefe uzaklik bir karede +{art:.3f} sahne px artiyor")
     if pan.max() > PAN_MAX:
         h.append(f"cok hizli kaydirma: {pan.max():.2f} cikti px/kare (kare {int(pan.argmax())}; > {PAN_MAX})")
     if ivme.max() > PAN_IVME_MAX:

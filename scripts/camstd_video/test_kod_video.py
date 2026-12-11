@@ -189,7 +189,7 @@ def main():
     gecen = []
     # 3000x2239 (oran -%0.49) burada yok: dikey kirpim cikti oranindan (2250/z) sahneden yuksek, 1. karede kenar tekrari -> D16b FAIL
     for w0, h0 in [(3000, 2250), (3000, 2261), (4000, 3000), (4000, 3015)]:
-        ex, ey = w0 / 2 - w0 / (2 * K.Z1) + 0.45, h0 / 2 - K.H * w0 / (K.W * K.Z1) / 2 + 0.45   # tasma siniri (0.5 px) icinde, en uzak
+        ex, ey = w0 / 2 - w0 / (2 * K.Z1) + 0.4999, h0 / 2 - K.H * w0 / (K.W * K.Z1) / 2 + 0.4999   # tasma siniri 0.5 px (tam 0.5 float yuvarlamasiyla 0.5000001 olur)
         for sx in (-1, 1):
             for sy in (-1, 1):
                 hd = (w0 / 2 + sx * ex, h0 / 2 + sy * ey)
@@ -217,6 +217,10 @@ def main():
     hk = K.kapilar(3000, 2250, Kd, kutu, q)[0]
     k("D14b FAIL ani 3 cikti px/kare kaydirma (hiz sinirinin altinda, sicrama) -> kaydirma sicramasi",
       any("sicramasi" in x for x in hk) and not any("cok hizli kaydirma" in x for x in hk), hk)
+    Kd = K.kareler(3000, 2250, (1500, 800))
+    Kd = [(z, cx + 20 * np.sin(2 * np.pi * 3 * i / 179) * 3000 / (960 * z), cy) for i, (z, cx, cy) in enumerate(Kd)]
+    hk = K.kapilar(3000, 2250, Kd, kutu, q)[0]
+    k("D20 FAIL +-20 cikti px yana sallanma (3 salinim) -> yon donusu", any("yon donusu" in x for x in hk), hk)
     Kd = K.kareler(3000, 2250, (1500, 1125))
     Kd = [(z, cx + 4.5 * 3000 / (960 * z) * i, cy) for i, (z, cx, cy) in enumerate(Kd)]
     hk = K.kapilar(3000, 2250, Kd, kutu, q)[0]
