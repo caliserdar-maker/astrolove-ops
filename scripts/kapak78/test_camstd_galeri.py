@@ -114,7 +114,17 @@ def t_cam(tmp):
     def krem_dus():                                                    # bilinen FAIL: eski krem zemin kontrast kapisinda DUR vermeli
         C.kontrast_kapisi(C.cam_kazimali(t, zemin="krem")[3])
     kontrol("cam krem zemin kontrast DUR", krem_dus, True)
-    kontrol("cam kazimasiz kontrast DUR", lambda: C.cam_kazimali(bos), True)
+    def kazimasiz():                                                   # olcum bolgesi bos: DUR mesaji olcumden gelmeli (nan gecmez)
+        try:
+            C.cam_kazimali(bos)
+        except SystemExit as e:
+            if "kazima cekirdegi" in str(e):
+                raise
+            raise RuntimeError(f"yanlis DUR nedeni: {e}") from None
+        raise RuntimeError("kazimasiz camda DUR yok")
+    kontrol("cam kazimasiz kontrast DUR", kazimasiz, True)
+    kontrol("kontrast kapisi nan DUR", lambda: C.kontrast_kapisi(dict(kazima=float("nan"), kenar=float("nan"))), True)
+    kontrol("kontrast kapisi eksik alan DUR", lambda: C.kontrast_kapisi(dict(kazima=9.0)), True)
     yanlis = tmp / "yanlis.png"; Image.new("L", (1200, 1800), 0).save(yanlis)
     kontrol("cam tasarim boyutu yanlis", lambda: C.cam_kazimali(yanlis), True)
     eski = C.CAM_PLAKA; C.CAM_PLAKA = [[565, 315], [700, 322], [690, 600], [588, 620]]   # kucuk plaka: tam alan kazima tasar

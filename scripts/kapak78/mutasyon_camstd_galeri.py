@@ -54,6 +54,7 @@ M = [  # (ad, eski, yeni, raqm_gerekir)
     ("M36_cam_krem_zemin", 'def cam_kazimali(tasarim, zemin="lacivert", olc=True):', 'def cam_kazimali(tasarim, zemin="krem", olc=True):', False),
     ("M37_kontrast_kapisi_yok", "    if dus:", "    if False:", False),
     ("M38_kazima_olcumu_yok", "if k.sum() < 500:", "if False:", False),
+    ("M41_kontrast_nan_gecer", "if not (isinstance(kon.get(k), (int, float)) and np.isfinite(kon[k]) and kon[k] >= v)}", "if kon.get(k, 0) < v}", False),
     ("M39_kontrast_ozette_yok", '            o["kontrast"] = kon', "            pass", True),
     ("M40_cam_panel_kirpimi_krem", "g, k, q = camg.crop(camk), camk, camq", "g, k = urun_kirp(zemine(printify(\"cam\"))); q = camq", True),
 ]

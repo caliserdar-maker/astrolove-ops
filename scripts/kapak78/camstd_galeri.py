@@ -212,7 +212,7 @@ def cam_kazimali(tasarim, zemin="lacivert", olc=True):
 
 
 def kontrast_kapisi(kon):
-    dus = {k: kon[k] for k, v in KONTRAST_MIN.items() if kon[k] < v}
+    dus = {k: kon.get(k) for k, v in KONTRAST_MIN.items() if not (isinstance(kon.get(k), (int, float)) and np.isfinite(kon[k]) and kon[k] >= v)}
     if dus:
         raise SystemExit(f"DUR: cam kontrast kapisi {dus} < {KONTRAST_MIN}")
 
