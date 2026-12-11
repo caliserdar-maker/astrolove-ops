@@ -344,7 +344,8 @@ def senaryolar(M, rapor=True):
     finally:
         M.subprocess.run = asil_run
     d1 = T.dur_of(R, ILAN9[1][0]); nd = str(T.dur_of(R, lid)["neden"]); h = hedef9(D, lid, c)
-    kj = json.loads(next((D.out / "ilanlar").rglob("KAPAK.json")).read_text(encoding="utf-8")) if list((D.out / "ilanlar").rglob("KAPAK.json")) else {}
+    kjl = sorted((D.out / "ilanlar").glob(f"{lid}_*/KAPAK.json"))   # yalniz bu ilanin kaydi (pilot ilaninin KAPAK.json'u da var; rglob sirasi isletim sistemine bagli)
+    kj = json.loads(kjl[0].read_text(encoding="utf-8")) if len(kjl) == 1 else {}
     kk("3. tur D1: kapak okunurken SystemExit -> HATA 'kapak okunamadi, ilan hedef durumda' + SystemExit metni, BITTI yok, DUR metni",
        rc == 1 and T.dur_of(R, lid)["durum"] == "HATA" and "kapak okunamadi, ilan hedef durumda" in nd and "sahte kota tabani" in nd
        and not h and d1["durum"] == "KALAN" and "kapak okunamadi, ilan hedef durumda" in str(d1["neden"])
