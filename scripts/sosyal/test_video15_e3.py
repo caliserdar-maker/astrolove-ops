@@ -14,8 +14,10 @@ Bilinen PASS + bilinen FAIL:
   M1-M4 maskeli esles olcumu (GENISLET 41; %1.2/%1.5 olcek ve 2.5 px kayma FAIL; yan oge)
   G1-G8 esles kapi karari (ek.kapi_karar, sentetik satirlar): pencerede None FAIL, pencere disi None PASS + json'da, maskesiz besleme FAIL,
         esik asimi FAIL, karar maskesiz alani kullanmaz, gecis yok FAIL, dusuk cc isaretlenir; video15_esles_kapi.py karari ek.kapi_karar'dan alir
+  G9 esik sabitleri ve sinirlar (2.1 px, %1.05 FAIL); B1 video15_esles_kapi.py butun kosu cikis kodu (sahte girdilerle)
   O1 ek.olcer yeniden deneme: ilk deneme yakinsamazsa onceki W ile ikinci deneme; ikisi de olmazsa None
-  Z0-Z5 kart zemini: uzak harf korunur, yakin harf/1 piksel DUR (esik 0; esik 1 ve 5 mutasyonu yakalanir), sembol artigi (ince kol) DUR, sembol.json
+  Z0-Z5 kart zemini: uzak harf korunur, yakin harf/1 piksel DUR (esik 0; esik 1 ve 5 mutasyonu yakalanir), sembol artigi (ince kol) DUR, sembol.json;
+  Z6 maske kaynagi denetimi (maskeden bagimsiz): eski maske kaynagi geri konunca DUR
 Kullanim: python3 -I scripts/sosyal/test_video15_e3.py"""
 import importlib, json, os, re, socket, subprocess, sys, tempfile
 
@@ -220,6 +222,27 @@ def zemin_kapisi_testleri():
             f"{r[:110]} artik={v.SEMBOL_OLCUM.get('sembol_artigi_px')}")
     r = dene(harfli(60))
     kontrol('Z4b uzak harf sembol artigi sayilmaz (artik 0)', r == 'DUR yok' and v.SEMBOL_OLCUM['sembol_artigi_px'] == 0, f"{r[:60]} {v.SEMBOL_OLCUM.get('sembol_artigi_px')}")
+    # Z6 maske kaynagi denetimi (maskeden bagimsiz): eski maske kaynagi (B renk + kutu) geri konunca kutudaki harf maskeye girer,
+    # zemin/artik olcumu 0 cikar ama denetim DUR verir. Yeni kaynakla ayni kart gecer. (Gercek kaynak kaniti: PR, AQUARIUS_PISCES/LEO_SAGITTARIUS.)
+    yeni_kaynak = v.kart_maske_kaynagi
+    def eski_kaynak(B, g204, W):
+        f = B.astype(np.float32); gg = (f[..., 2] - f[..., 0]) > 40
+        m = np.zeros(B.shape[:2], np.uint8); m[560:940, 330:740] = gg[560:940, 330:740]; return m
+    Bh = B0.copy(); cv2.rectangle(Bh, (xm + 30, yc - 6), (xm + 36, yc + 6), ALTIN, -1); Bh = Bh.astype(np.float32)
+    kontrol('Z6 kutuda harf (sembolden 30 px): yeni maske kaynagi gecer', dene(Bh) == 'DUR yok' and v.SEMBOL_OLCUM['maske_kaynagi_kart_kucuk_bilesen'] == [])
+    v.kart_maske_kaynagi = eski_kaynak
+    try:
+        r = dene(Bh); oz6 = dict(v.SEMBOL_OLCUM)
+    finally:
+        v.kart_maske_kaynagi = yeni_kaynak
+    kontrol('Z6b eski maske kaynagi geri konunca -> DUR maske kaynagi (zemin disi 0 olsa da)', 'maske kaynaginda sembol disi' in r and oz6['zemin_disi_altin_px'] == 0,
+            f"{r[:100]} zemin_disi={oz6['zemin_disi_altin_px']}")
+    kontrol('Z6c sabitler: BIL_R 9, KUCUK_ORAN 0.10', v.BIL_R == 9 and v.KUCUK_ORAN == 0.10)
+    g2 = np.zeros((200, 400), np.uint8); g2[50:150, 20:120] = 1; g2[80:110, 250:280] = 1   # iki buyuk parca (%9 -> kucuk sayilir) ve %23
+    kk, bb = v.maske_kaynak_denetim(g2)
+    kontrol('Z6d iki parcali sembol: parca en buyugun %9u -> kucuk; %23u -> buyuk (LEO_LIBRA gibi)', kk == [900] and bb == [10000], f'{kk} {bb}')
+    g2[80:128, 250:298] = 1; kk, bb = v.maske_kaynak_denetim(g2)
+    kontrol('Z6e iki buyuk parca gecer', kk == [] and bb == [10000, 2304], f'{kk} {bb}')
     import tempfile as _tf
     with _tf.TemporaryDirectory() as d:
         v.SEMBOL_JSON = os.path.join(d, 'sembol.json')
@@ -270,11 +293,79 @@ def kapi_karar_testleri():
     kontrol('G6b maskeli kotu, maskesiz iyi -> FAIL', K(sat)['kapi'] == 'FAIL')
     sat = [r for r in satirlar() if 'katman_merkez_fark_px' not in r]
     kontrol('G7 gecis karesi yok -> FAIL', K(sat)['kapi'] == 'FAIL')
+    kontrol('G9 esikler sabit: ESIK_PX 2.0, ESIK_YUZDE 1.0', ek.ESIK_PX == 2.0 and ek.ESIK_YUZDE == 1.0, f'{ek.ESIK_PX} {ek.ESIK_YUZDE}')
+    kontrol('G9b sinir: 2.0 px ve %1.0 PASS; 2.1 px ve %1.05 FAIL', ek.kapi_gecer(2.0, 1.0) and not ek.kapi_gecer(2.1, 0.0) and not ek.kapi_gecer(0.0, 1.05))
+    kontrol('G9c kapi_karar sinir: ekranda 2.1 px kayma FAIL', K(satirlar({(21, 'ekran'): e(cx=542.1)}))['kapi'] == 'FAIL')
+    kontrol('G9d kapi_karar sinir: ekranda %1.05 olcek FAIL', K(satirlar({(22, 'ekran'): e(olcek=1.0105)}))['kapi'] == 'FAIL')
+    sat = satirlar(); sat[5]['katman_merkez_fark_px'] = 2.1
+    kontrol('G9e kapi_karar sinir: katman merkez 2.1 px FAIL', K(sat)['kapi'] == 'FAIL')
+    sat = satirlar(); sat[5]['katman_olcek_fark_yuzde'] = 1.05
+    kontrol('G9f kapi_karar sinir: katman olcek %1.05 FAIL', K(sat)['kapi'] == 'FAIL')
     oz = K(satirlar({(23, 'ekran'): e(cc=0.85)}))
     kontrol('G8 pencerede dusuk cc isaretlenir', oz['ekran_cc_guvenilmez_kare'] == [23] and oz['cc_taban'] == ek.CC_TABAN, str(oz.get('ekran_cc_guvenilmez_kare')))
     src = open(os.path.join(S, 'video15_esles_kapi.py'), encoding='utf8').read()
     kontrol('G8b video15_esles_kapi.py karari ek.kapi_karar ve ek.olcer ile verir (kendi karar kodu yok)',
             src.count('ek.kapi_karar(sat,') == 1 and src.count('ek.olcer(') == 1 and 'kapi_gecer' not in src and not re.search(r"\[.kapi.\]\s*=[^=]", src))
+
+
+def kapi_betik_cikis_testi():
+    """video15_esles_kapi.py butun olarak (runpy) sahte video15_e3, sahte VideoCapture ve sahte sembol_olc ile kosar; son cikis kodu denetlenir."""
+    import runpy, types, cv2
+    import video15_esles_kayit as ek
+    KES, B_CIK, ITME, GEC = 15, 174, 8, 30
+    son = B_CIK + GEC + 8 - KES
+    sahte = types.ModuleType('video15_e3')
+    sahte.KES, sahte.B_CIK, sahte.ITME, sahte.GEC = KES, B_CIK, ITME, GEC
+    kare = lambda: np.zeros((960, 770, 3), np.uint8)
+    sahte.sabit_kareler = lambda k: {204: np.zeros((1920, 1080, 3), np.float32)}
+    sahte.b_sahnesi = lambda s_: np.zeros((960, 770, 3), np.float32)
+    sahte.sembol_katmanlari = lambda B, s204: (np.eye(2, 3), B, B)
+    sahte.kart_sembol = lambda kat, e_: np.zeros((960, 770, 3), np.float32)
+    def plan(f):
+        o = f - KES
+        if B_CIK - KES - 4 <= o < B_CIK - KES + GEC:
+            return [(('Bs', 0.5), 0.5), (200.25, 0.5)]
+        return [('B', 1.0)]
+    sahte.plan = plan
+    durum = {}
+    class Cap:
+        def __init__(self, yol):
+            self.yol, self.i = yol, 0
+        def read(self):
+            i = self.i; self.i += 1
+            if self.yol.endswith('k.mp4'):
+                if i > 201:
+                    return False, None
+                return True, (kare() if i >= 200 else np.zeros((1, 1, 3), np.uint8))
+            if i > son:
+                return False, None
+            f = kare(); f[0, 0, 0] = durum.get('kayma', {}).get(i, 0); return True, f
+    def olc_sahte(s204, fr, hmaske=None, ilk=None):
+        return dict(cx=540.0 + float(np.asarray(fr)[0, 0, 0]) / 10, cy=750.0, olcek=1.0, aci=0.0, cc=0.99, W=np.eye(2, 3), maskeli=hmaske is not None)
+    eski = (sys.modules.get('video15_e3'), cv2.VideoCapture, ek.sembol_olc, ek.hmaske_yap, sys.argv)
+    sonuc = {}
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            sys.modules['video15_e3'] = sahte; cv2.VideoCapture = Cap; ek.sembol_olc = olc_sahte; ek.hmaske_yap = lambda s204: np.ones((1920, 1080), np.float32)
+            for ad, kay in (('iyi', {}), ('kotu', {B_CIK - KES + 10: 25})):
+                durum['kayma'] = kay
+                sys.argv = ['video15_esles_kapi.py', os.path.join(d, 'y.mp4'), os.path.join(d, ad), os.path.join(d, 'k.mp4')]
+                try:
+                    import contextlib, io
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        runpy.run_path(os.path.join(S, 'video15_esles_kapi.py'), run_name='__main__')
+                    sonuc[ad] = 'cikis yok'
+                except SystemExit as e:
+                    sonuc[ad] = e.code
+                sonuc[ad + '_json'] = json.load(open(os.path.join(d, ad, 'esles_kapi.json')))['ozet'].get('kapi') if os.path.exists(os.path.join(d, ad, 'esles_kapi.json')) else None
+        finally:
+            m, cv2.VideoCapture, ek.sembol_olc, ek.hmaske_yap, sys.argv = eski
+            if m is None:
+                sys.modules.pop('video15_e3', None)
+            else:
+                sys.modules['video15_e3'] = m
+    kontrol('B1 kapi betigi butun: iyi -> cikis 0 ve json PASS; 2.5 px kayma -> cikis 1 ve json FAIL (esik asimi yolu, son satir)',
+            sonuc.get('iyi') == 0 and sonuc.get('iyi_json') == 'PASS' and sonuc.get('kotu') == 1 and sonuc.get('kotu_json') == 'FAIL', str(sonuc))
 
 
 def olcer_testi():
@@ -299,7 +390,7 @@ def olcer_testi():
 
 def main():
     with tempfile.TemporaryDirectory() as t:
-        ses_testleri(t); plan_testleri(); egri_testi(t); esles_olcum_testleri(); zemin_kapisi_testleri(); kapi_karar_testleri(); olcer_testi()
+        ses_testleri(t); plan_testleri(); egri_testi(t); esles_olcum_testleri(); zemin_kapisi_testleri(); kapi_karar_testleri(); olcer_testi(); kapi_betik_cikis_testi()
     bas = sum(1 for _, o in SONUC if not o)
     print(f'{len(SONUC) - bas}/{len(SONUC)} PASS')
     sys.exit(1 if bas else 0)

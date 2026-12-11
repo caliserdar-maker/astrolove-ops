@@ -50,6 +50,8 @@ B_GIR, B_CIK, P_CIK, MIY_BAS, SON_GEC_BAS, SON_KAPAK = 18 - BGK, 174, 270 - KAYD
 POSTER_T0, POSTER_T1 = (204.0 if ESLES else 228.0), 310.0
 ZEMIN_DISI_ESIK, SEMBOL_OLCUM = 0, {}   # olcum: LEO_LIBRA, VIRGO_VIRGO, AQUARIUS_PISCES (12 Ara, tani)
 ARTIK_ESIK = 0     # sembol artigi kapisi (12 Ara inceleme ORTA, Merkez KARARLAR 66); 78 olcumu kosu 48687066122: 78/78 artik 0, zemin disi 0
+BIL_R, KUCUK_ORAN = 9, 0.10   # maske kaynagi denetimi (12 Ara delta inceleme ORTA-2): 9 px elipsle birlesen bilesenler; en buyugun
+#                               %10'undan kucuk bilesen = sembol disi altin (harf, isaret) -> DUR. Sembol 2 buyuk parcali olabilir (LEO_LIBRA %23).
 SEMBOL_JSON = None  # --kareler verilince <kareler>/sembol.json: kapi kararindan ONCE yazilir (DUR olsa da deger kalir)
 ITME, DEVIR = 30, 8                            # esles: sembol buyume suresi ve ondan onceki durgun devir (kare)           # poster katmani kaynak zamani, cikti B_CIK..MIY_BAS-1 boyunca dogrusal
 UST_SATIR, ALT_SATIR = (240, 420), (1100, 1320)  # yazi olcum bolgeleri
@@ -144,6 +146,23 @@ def b_sahnesi(s):
     return a * (1 - w) + b * w
 
 
+def kart_maske_kaynagi(B, g204, W):
+    """Kartta silinecek altinin kaynagi (maske = bunun 25 px elips genisletmesi): kaynak 204 sembolu W ile karta tasinir.
+    (12 Ara oncesi: B'de renk + sabit kutu 560-940 x 330-740; uzun burc adinin harfini de aliyordu.)"""
+    return (cv2.warpAffine(g204.astype(np.float32), W, (1080, 1920), flags=cv2.INTER_LINEAR) > 0.5).astype(np.uint8)
+
+
+def maske_kaynak_denetim(g):
+    """Maskeden bagimsiz: maske kaynagindaki altin bilesenleri (BIL_R ile birlestirilmis). Doner: (kucuk bilesen piksel listesi, buyuk bilesen listesi).
+    Kucuk = en buyugun KUCUK_ORAN'indan az altin pikseli = sembol disi (harf/isaret); varsa maske onu da siler."""
+    n, et = cv2.connectedComponents(cv2.dilate(g, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (BIL_R, BIL_R))), connectivity=8)
+    say = np.bincount(et[g > 0].ravel(), minlength=n)[1:]
+    say = sorted((int(x) for x in say if x > 0), reverse=True)
+    if not say:
+        return [], []
+    return [x for x in say if x < KUCUK_ORAN * say[0]], [x for x in say if x >= KUCUK_ORAN * say[0]]
+
+
 def sembol_katmanlari(B, s204):
     """Kart (B) sabit kalir, ozgun sembol yerinde buyur (kaynagin 172-204 dili). Doner: W (204 -> B sembol afini),
     kart_zemin (B, sembolu silinmis), D (kaynak 204 sembol farki = 204 - 204 zemini; 204 koordinatinda)."""
@@ -159,8 +178,11 @@ def sembol_katmanlari(B, s204):
     altin = lambda fr: ((fr.astype(np.float32)[..., 2] - fr.astype(np.float32)[..., 0]) > 40).astype(np.uint8)
     gen = lambda m, r: cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r)))
     g204 = np.zeros((1920, 1080), np.uint8); g204[520:1000, 250:830] = altin(s204)[520:1000, 250:830]
-    gBs = (cv2.warpAffine(g204.astype(np.float32), W, (1080, 1920), flags=cv2.INTER_LINEAR) > 0.5).astype(np.uint8)
+    gBs = kart_maske_kaynagi(B, g204, W)
     mB = gen(gBs, 25); m204 = gen(g204, 25)  # golge dahil
+    # maskeden bagimsiz kapi (delta inceleme ORTA-2): maske kaynaklari (kart: gBs, tablo: g204) yalniz sembol bilesenleri icermeli.
+    # Kaynak bir harfi icine alirsa asagidaki iki olcum (maskeye gore) 0 cikar; bu denetim yakalar (eski maske AQUARIUS_PISCES, LEO_SAGITTARIUS: DUR).
+    kk_B, bb_B = maske_kaynak_denetim(gBs); kk_204, bb_204 = maske_kaynak_denetim(g204)
     # kapi: kart zemininde sembol DISI altin (yazi, burc isareti) silinmez. Sembolden 7 px'ten uzak olup mB icinde kalan B altin pikseli
     aB = altin(B)
     disi = int((aB & mB & (1 - gen(gBs, 15))).sum())
@@ -170,12 +192,16 @@ def sembol_katmanlari(B, s204):
     kenar = np.unique(et[(gen(mB, 3) > 0) & (mB == 0)]); kenar = kenar[kenar > 0]
     artik = int(np.isin(et, kenar).sum())
     SEMBOL_OLCUM.update(zemin_disi_altin_px=disi, zemin_disi_esik=ZEMIN_DISI_ESIK, sembol_artigi_px=artik, sembol_artigi_esik=ARTIK_ESIK,
-                        sembol_artigi_bilesen=int(len(kenar)), kayit_cc=round(float(cc), 4))
+                        sembol_artigi_bilesen=int(len(kenar)), kayit_cc=round(float(cc), 4),
+                        maske_kaynagi_kart_kucuk_bilesen=kk_B, maske_kaynagi_kart_buyuk_bilesen=bb_B,
+                        maske_kaynagi_204_kucuk_bilesen=kk_204, maske_kaynagi_204_buyuk_bilesen=bb_204, kucuk_oran=KUCUK_ORAN, bil_r=BIL_R)
     if SEMBOL_JSON:
         json.dump(SEMBOL_OLCUM, open(SEMBOL_JSON, 'w'), indent=1)
     hata = []
     if disi > ZEMIN_DISI_ESIK:
         hata.append(f'kart maskesi sembol disi altini siliyor ({disi} piksel > {ZEMIN_DISI_ESIK})')
+    if kk_B or kk_204:
+        hata.append(f'maske kaynaginda sembol disi altin bileseni (kart {kk_B}, 204 {kk_204})')
     if artik > ARTIK_ESIK:
         hata.append(f'kartta sembol artigi kaliyor ({artik} piksel > {ARTIK_ESIK})')
     if hata:
