@@ -157,7 +157,10 @@ def main():
     k("D3 FAIL dortgen sahne disinda -> FAIL", R["kapi"] == "FAIL" and any("sahne disinda" in x for x in R["hata"]), R["hata"])
     geo_yaz(t / "geo_kenar.json", [[2400, 0], [3000, 0], [3000, 900], [2400, 900]])
     R = K.uret("cam", t / "sahne.jpg", t / "geo_kenar.json", t / "cam.png", o, "KENAR")
-    k("D4 FAIL sembol kosede -> son karede sembol kadraj disi/kenarda -> FAIL", R["kapi"] == "FAIL" and any("kenara" in x for x in R["hata"]), R["hata"])
+    k("D4 FAIL sembol sahne kosesinde -> kadraj sahne disina tasar -> FAIL", R["kapi"] == "FAIL" and any("tasiyor" in x for x in R["hata"]), R["hata"])
+    geo_yaz(t / "geo_tam.json", [[0, 0], [3000, 0], [3000, 2250], [0, 2250]])
+    R = K.uret("cam", t / "sahne.jpg", t / "geo_tam.json", t / "cam_yuksek.png", o, "BUYUK")
+    k("D4b FAIL sembol son kareye sigmiyor (kenara pay < %4) -> FAIL", R["kapi"] == "FAIL" and any("kenara" in x for x in R["hata"]), R["hata"])
     kutu = [[1300, 600], [1700, 600], [1700, 1000], [1300, 1000]]; q = np.float32(QUAD)
     Kd = K.kareler(3000, 2250, (1500, 800)); Kd[100] = Kd[99]
     k("D5 FAIL kamera bir karede duruyor", any("duruyor" in x for x in K.kapilar(3000, 2250, Kd, kutu, q)[0]))

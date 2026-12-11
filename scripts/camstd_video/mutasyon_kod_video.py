@@ -29,6 +29,7 @@ M = [
     ("M15_fail_mp4_yazar", "    if not hata:\n        yaz = ", "    if True:\n        yaz = "),
     ("M16_egri_duragan_baslangic", "return 1 - (1 - t) ** 1.6", "return t ** 2"),
     ("M17_alfa_yok", "        im = (im[..., :3].astype(np.float32) * a).astype(np.uint8)\n", ""),
+    ("M19_tasma_kapisi_yok", "if tas > 0.5:", "if False:"),
     ("M18_cli_hep_0", 'return 0 if R["kapi"] == "PASS" else 1', "return 0"),
 ]
 

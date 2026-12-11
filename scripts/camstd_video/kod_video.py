@@ -11,7 +11,7 @@ Cikti: KLASOR/VIDEO_<AD>.mp4, KLASOR/VIDEO_<AD>.json (olcum + kapilar), kare_000
 Cikis 0 = tum kapilar PASS; 1 = kapi FAIL (mp4 yazilmaz) ya da girdi hatasi.
 
 Kapilar: sahne 4:3 (+-%0.5) ve son karede kaynak kirpimi >= 960 px (buyutme yok); tasarim boyutu urune uygun; sembol bulundu;
-dortgen sahne icinde; 1. karede hareket; her ardisik karede hareket (durmaz); kare basi olcek artisi <= %1.2 (cok hizli degil);
+dortgen sahne icinde; her karede kadraj sahne icinde (kenar tekrari yok); 1. karede hareket; her ardisik karede hareket (durmaz); kare basi olcek artisi <= %1.2 (cok hizli degil);
 son karede sembol kutusu kadraj icinde, her kenara >= %4 pay; 180 kare; mp4 geri okuma 180 kare 960x720."""
 import argparse
 import json
@@ -116,6 +116,9 @@ def kapilar(w0, h0, K, kutu_sahne, q):
         h.append("1. karede hareket yok")
     if min(har) <= 1e-5:
         h.append(f"hareket duruyor (min {min(har):.2e})")
+    tas = max(max(w0 / z / 2 - cx, cx + w0 / z / 2 - w0, h0 / z / 2 - cy, cy + h0 / z / 2 - h0) for z, cx, cy in K)
+    if tas > 0.5:
+        h.append(f"kadraj sahne disina tasiyor ({tas:.0f} px; kenar tekrari gorunur)")
     hiz = max(K[i + 1][0] / K[i][0] - 1 for i in range(len(K) - 1))
     if hiz > HIZ_MAX:
         h.append(f"cok hizli: kare basi olcek +{hiz:.3%}")
@@ -125,7 +128,7 @@ def kapilar(w0, h0, K, kutu_sahne, q):
     pay = min(x0 / W, y0 / H, (W - x1) / W, (H - y1) / H)
     if pay < PAY_MIN:
         h.append(f"son karede sembol kenara {pay:.1%} (< %4)")
-    return h, dict(ilk_hareket=har[0], min_hareket=min(har), max_olcek_artisi=hiz, son_sembol_kutu=[x0, y0, x1, y1], son_pay=pay)
+    return h, dict(kadraj_tasma_px=tas, ilk_hareket=har[0], min_hareket=min(har), max_olcek_artisi=hiz, son_sembol_kutu=[x0, y0, x1, y1], son_pay=pay)
 
 
 def mp4_oku(yol):
