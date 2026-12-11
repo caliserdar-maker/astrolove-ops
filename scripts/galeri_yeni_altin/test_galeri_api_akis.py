@@ -104,6 +104,8 @@ def kur(tmp):
             p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b"jpg " + kart.encode())
         y = d / f"ASTROLOVE/TEMP/POSTER_GALERI_V11_YEDEK/20261129_070727/{lid}_{c}/GALERI.json"
         y.parent.mkdir(parents=True, exist_ok=True); y.write_text("{}")
+        p = d / f"OFIS/GALERI_DUZELTME_20261211/kart/{c}_W06_GENEL.jpg"   # duzen 9 (galeri duzeltme): duz klasor
+        p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b"jpg W06 duzen9")
     (d / "ASTROLOVE/TEMP/ETSY_TOKEN.json").write_text(json.dumps({"access_token": "SAHTE-ERISIM-0123456789abcdef"}))
     return b
 
@@ -118,6 +120,10 @@ def calisma(tmp):
         for kart, r in (("W03_KISISEL", 3), ("W06_GENEL", 6), ("W07_MB", 7), ("W08_DB", 8), ("W09_PW", 9), ("W10_WP", 10), ("W11_CI", 11)):
             rows.append(f"{c_},{lid},{kart},{r},OFIS/GALERI_YENI_ALTIN/{c_}/46243503818_1/yeni/{c_}_{kart}_YENI_TUM_ALTIN.jpg,,test")
     (c / "data" / "galeri_yeni_altin" / "galeri_api_kaynak.csv").write_text("\n".join(rows) + "\n")
+    (c / "data" / "galeri_duzeltme").mkdir(parents=True)
+    (c / "data" / "galeri_duzeltme" / "galeri9_kaynak.csv").write_text("cift,ilan_no,kart,rank,drive_yol,sha256,kaynak\n" + "".join(
+        f"{c_},{lid},W06_GENEL,4,OFIS/GALERI_DUZELTME_20261211/kart/{c_}_W06_GENEL.jpg,,test\n"
+        for c_, lid in (("ARIES_LEO", "9200000001"), ("CANCER_VIRGO", "9200000002"))))
     return c
 
 
@@ -125,7 +131,8 @@ def kos(metin, tmp, cwd, env_ek, bas="-e"):
     ge = tmp / "github_env"; ge.touch()
     env = {"PATH": f"{tmp / 'bin'}:{os.environ['PATH']}", "HOME": str(tmp / "home"), "GITHUB_ENV": str(ge),
            "GITHUB_STEP_SUMMARY": str(tmp / "ozet.md"), "GITHUB_RUN_ID": "555", "RCLONE_IZ": str(tmp / "iz.txt"),
-           "SAHTE_DRIVE": str(tmp / "drive"), "T": "gdrive:ASTROLOVE/TEMP", "O": "gdrive:OFIS/GALERI_YENI_ALTIN/API", "K": "555"}
+           "SAHTE_DRIVE": str(tmp / "drive"), "T": "gdrive:ASTROLOVE/TEMP", "O": "gdrive:OFIS/GALERI_YENI_ALTIN/API", "K": "555",
+           "KAYNAK": "data/galeri_yeni_altin/galeri_api_kaynak.csv", "DZ": "11", "DZ_EK": ""}   # is akisi duzeyi env (duzen 11 varsayilan)
     for x in ge.read_text().splitlines():
         if "=" in x:
             k, v = x.split("=", 1); env[k] = v
@@ -176,6 +183,11 @@ def main():
         ("kuru + confirm", dict(IL=IL, TK="", KURU="true", ONAY="GALERI_API", PD="", AI="0", YD="20261129_070727", PK="", PO=""), 1),
         ("yedek damga bozuk", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="../x", PK="", PO=""), 1),
         ("azami ilan 3 hane", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="100", YD="20261129_070727", PK="", PO=""), 1),
+        ("duzen 9 + 10 Ara yedegi", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ="9"), 0),
+        ("duzen 9 + 29 Kas yedegi", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261129_070727", PK="", PO="", DZ="9"), 1),
+        ("duzen 9 + baska yedek damgasi (DUSUK-6)", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261211_010203", PK="", PO="", DZ="9"), 1),
+        ("duzen 7", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ="7"), 1),
+        ("duzen bos", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ=""), 1),
     ):
         tmp = Path(tempfile.mkdtemp(prefix="gak_")); kur(tmp)
         r = kos(A["Girdi kapisi"], tmp, tmp, env)
@@ -192,6 +204,14 @@ def main():
     n = len(list((c / "_in" / "dosya").rglob("*_YENI_TUM_ALTIN.jpg")))
     kontrol("yeni kartlar: 14 dosya indirildi, yedek listesi 2", r.returncode == 0 and n == 14
             and len((c / "_work" / "yedek.txt").read_text().splitlines()) == 2, (r.returncode, n, r.stderr[-300:]))
+    tmp9 = Path(tempfile.mkdtemp(prefix="gak_")); kur(tmp9); c9 = calisma(tmp9)
+    r9 = kos(A["Yeni kartlar (Drive, Etsy disi girdi; kilitten once)"], tmp9, c9, {"IL": IL, "KAYNAK": "data/galeri_duzeltme/galeri9_kaynak.csv"})
+    kontrol("yeni kartlar duzen 9: 2 W06 dosyasi (duz klasor) indirildi", r9.returncode == 0
+            and len(list((c9 / "_in" / "dosya").rglob("*.jpg"))) == 2 and "kapsam: 2 ilan, 2 kart" in r9.stdout, (r9.returncode, r9.stderr[-300:]))
+    kontrol("yapi duzen 9: O ve KAYNAK duzene gore, ayri cikti klasoru",
+            "O: ${{ inputs.duzen == '9' && 'gdrive:OFIS/GALERI_DUZELTME_20261211/API' || 'gdrive:OFIS/GALERI_YENI_ALTIN/API' }}" in yml
+            and "KAYNAK: ${{ inputs.duzen == '9' && 'data/galeri_duzeltme/galeri9_kaynak.csv' || 'data/galeri_yeni_altin/galeri_api_kaynak.csv' }}" in yml
+            and "DZ_EK: ${{ inputs.duzen == '9' && ' duzen9' || '' }}" in yml)
     _, _, r = kart_adimi("9200000001,9299999999")
     kontrol("yeni kartlar: kaynakta olmayan ilan -> FAIL", r.returncode != 0, r.stdout[-200:])
     _, _, r = kart_adimi(IL, sil="OFIS/GALERI_YENI_ALTIN/CANCER_VIRGO/46243503818_1/yeni/CANCER_VIRGO_W10_WP_YENI_TUM_ALTIN.jpg")
@@ -279,6 +299,9 @@ def main():
           "--pilot-rapor", "_work/PILOT_RAPOR.json", "--pilot-onay", "333"]),
         ("yazim tek ilan", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="9200000002", AI="0", KILIT_T0="1700000000"), 0,
          ["--tek", "9200000002", "--confirm"]),
+        ("kuru duzen 9", dict(KURU="true", PD="", IL=IL, TK="", AI="0", KILIT_T0="1700000000", DZ="9",
+                              KAYNAK="data/galeri_duzeltme/galeri9_kaynak.csv"), 0,
+         ["--duzen", "9", "--alt-hedef", "data/galeri_duzeltme/alt_hedef9.csv", "--kaynak", "data/galeri_duzeltme/galeri9_kaynak.csv", "--kuru"]),
     ):
         tmp = Path(tempfile.mkdtemp(prefix="gak_")); kur(tmp); c = calisma(tmp)
         (c / "_out").mkdir(); (c / "_work").mkdir()
@@ -298,6 +321,7 @@ def main():
         kontrol(f"betik {ad}: argumanlar + KOD={kod} GITHUB_ENV", r.returncode == 0 and all(x in argv for x in bek_arg)
                 and " ".join(bek_arg[:2]) in s and f"KOD={kod}" in (tmp / "github_env").read_text()
                 and ("--tek" in argv) == bool(env["TK"]) and "--kayit-uzak gdrive:OFIS/GALERI_YENI_ALTIN/API/555" in s
+                and ("--duzen 9 --alt-hedef data/galeri_duzeltme/alt_hedef9.csv" in s) == (env.get("DZ") == "9")
                 and "--durum-dir _in/durum" in s
                 and ("--pilot-rapor" in argv) == ("pilotlu" in ad),
                 (r.returncode, argv, r.stderr[-200:]))
