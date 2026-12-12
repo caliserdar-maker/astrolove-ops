@@ -11,6 +11,7 @@ Kullanim: python3 scripts/galeri_yeni_altin/test_galeri_api9.py -> SONUC n/n PAS
 import contextlib
 import copy
 import csv
+import email.utils
 import hashlib
 import importlib.util
 import io
@@ -60,7 +61,7 @@ class Sahte9(T.Sahte):
     """cdn_h: (bayt, baslik). turev[url] = 'hep' | {cagri no}: o cagrilarda CDN turevi (basliksiz, farkli bayt); kanca[url] = f(n): her cagride"""
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
-        self.turev, self.kanca, self.meta_ek, self._hn, self.pinler, self.etag_fn = {}, {}, {}, {}, {}, {}
+        self.turev, self.kanca, self.meta_ek, self._hn, self.pinler, self.etag_fn, self.lm_fn = {}, {}, {}, {}, {}, {}, {}
 
     def cdn_h(self, url, pin=None):
         self._hn[url] = n = self._hn.get(url, 0) + 1
@@ -71,7 +72,7 @@ class Sahte9(T.Sahte):
         t = self.turev.get(url)
         if t == "hep" or (t and n in t):
             return b"turev:" + b, {"content-type": "image/jpeg"}
-        return b, {"etag": self.etag_fn[url](n) if url in self.etag_fn else '"e"', "last-modified": "Sat, 28 Nov 2026 17:13:25 GMT"}
+        return b, {"etag": self.etag_fn[url](n) if url in self.etag_fn else '"e"', "last-modified": self.lm_fn[url](n) if url in self.lm_fn else "Sat, 28 Nov 2026 17:13:25 GMT"}
 
     def ilan_ekle(self, lid, cift, state="active"):
         im = []
@@ -710,6 +711,67 @@ def senaryolar(M, rapor=True):
         M.ON_ZORUNLU = False
     kk("betik: duzen 9 yazim --kapak-on-kayit olmadan DUR; kayitla ve --kuru ile kapi gecer", isinstance(z[0], tuple) and z[0][0] == "DUR" and "kapak-on-kayit zorunlu" in z[0][1]
        and not isinstance(z[1], tuple) and not isinstance(z2, tuple), (z, z2))
+    # ---- Merkez 12 Ara: kucuk resim turev yenilemesi istisnasi (dar kural; 4570152820)
+    T0 = 1797100000
+    lm_at = lambda t: email.utils.formatdate(t, usegmt=True)   # noqa: E731
+    class Sabit:
+        def __init__(self, t): self.t = t
+        def __enter__(self): self.asil = M.time.time; M.time.time = lambda: self.t; return self
+        def __exit__(self, *_): M.time.time = self.asil
+    def yenilen(lm_dt, etag_ayni=True, tam_boz=False):
+        D, toplu = iki_pilotlu(); tu, ku, kid = kapak_url(D)
+        D.api.kucuk_ayar[ku] = sayacli({2})
+        D.api.lm_fn[ku] = lambda n: lm_at(T0 - 3600) if n == 1 else lm_at(T0 + lm_dt)
+        if not etag_ayni:
+            D.api.etag_fn[ku] = lambda n: '"e"' if n == 1 else '"f"'
+        if tam_boz:
+            D.api.kanca[tu] = lambda n, D=D, kid=kid: D.api.cdn.__setitem__(f"cdn://{kid}", b"tam boy degisti") if n == 2 else None
+        with Sabit(T0):
+            rc, R = toplu()
+        return D, rc, R
+    D, rc, R = yenilen(-1); kj = json.loads((D.out / "ilanlar" / f"{lid}_{c}" / "KAPAK.json").read_text())
+    kk("kucuk turev yenilendi PASS: kucuk sha farkli, kimlik + ust veri + tam boy sha/ETag/LM ayni, kucuk ETag ayni, yeni LM yazim basindan 1 sn ONCE -> PASS, bilgi kucuk_turev_yenilendi, BITTI var",
+       rc == 0 and T.dur_of(R, lid)["durum"] == "PASS" and (D.out / "BITTI" / f"{lid}.json").exists() and kj["once"]["kucuk_sha"] != kj["sonra"]["kucuk_sha"]
+       and "kucuk_turev_yenilendi" in kj.get("bilgi", {}) and kj["basla"] == T0, (T.dur_of(R, lid), kj.get("bilgi")))
+    D, rc, R = yenilen(0)
+    kk("kucuk turev: yeni LM = yazim basi (pay yok) -> HATA 'kapak degisti', BITTI yok", rc == 1 and "kapak degisti" in str(T.dur_of(R, lid)["neden"])
+       and not (D.out / "BITTI" / f"{lid}.json").exists(), T.dur_of(R, lid))
+    D, rc, R = yenilen(5)
+    kk("kucuk turev: yeni LM yazim basindan SONRA -> HATA", rc == 1 and "kapak degisti" in str(T.dur_of(R, lid)["neden"]), T.dur_of(R, lid))
+    D, rc, R = yenilen(-1, etag_ayni=False)
+    kk("kucuk turev: kucuk ETag farkli -> HATA", rc == 1 and "kapak degisti" in str(T.dur_of(R, lid)["neden"]), T.dur_of(R, lid))
+    D, rc, R = yenilen(-1, tam_boz=True)
+    kk("kucuk turev yenilendi AMA tam boy farkli -> HATA (tam boy icin gevseme yok)", rc == 1 and "kapak degisti" in str(T.dur_of(R, lid)["neden"]), T.dur_of(R, lid))
+    kk("kapak_karar birim: kucuk sha ayni + LM farkli (sha farki yok) -> False; basla yok -> False; sha farkli + LM ayni -> False",
+       not M.kapak_karar(dict(id=1, meta={}, sha="a", kucuk_sha="b", basliklar={"url_fullxfull": ["e", "x"], "url_570xN": ["e", lm_at(T0 - 5)]}),
+                         dict(id=1, meta={}, sha="a", kucuk_sha="b", basliklar={"url_fullxfull": ["e", "x"], "url_570xN": ["e", lm_at(T0 - 9)]}), T0)[0]
+       and not M.kapak_karar(dict(id=1, meta={}, sha="a", kucuk_sha="c", basliklar={"url_fullxfull": ["e", "x"], "url_570xN": ["e", lm_at(T0 - 5)]}),
+                             dict(id=1, meta={}, sha="a", kucuk_sha="b", basliklar={"url_fullxfull": ["e", "x"], "url_570xN": ["e", lm_at(T0 - 9)]}), None)[0]
+       and not M.kapak_karar(dict(id=1, meta={}, sha="a", kucuk_sha="c", basliklar={"url_fullxfull": ["e", "x"], "url_570xN": ["e", lm_at(T0 - 5)]}),
+                             dict(id=1, meta={}, sha="a", kucuk_sha="b", basliklar={"url_fullxfull": ["e", "x"], "url_570xN": ["e", lm_at(T0 - 5)]}), T0)[0])
+    # dogrula: ayni kural (basla: KAPAK.json 'basla'; eski kayitta ONCE.json ts_utc)
+    def dogrula_turev(ayar):
+        D, toplu = iki_pilotlu(); tu, ku, kid = kapak_url(D)
+        D.api.kucuk_ayar[ku] = sayacli({2}); D.api.lm_fn[ku] = lambda n: lm_at(T0 - 3600) if n == 1 else lm_at(T0)   # yazimda LM = basla -> HATA
+        with Sabit(T0):
+            rc, R = toplu()
+        assert T.dur_of(R, lid)["durum"] == "HATA", T.dur_of(R, lid)
+        onceki = D.d / "onceki"; shutil.copytree(D.out / "ilanlar", onceki)
+        D.out = D.d / "out2"; D.api.kucuk_ayar[ku] = lambda b: b"570:yeni"   # canli kucuk resim kalici olarak yeni baytlar
+        kp_ = onceki / f"{lid}_{c}" / "KAPAK.json"; kd_ = json.loads(kp_.read_text()); op_ = onceki / f"{lid}_{c}" / "ONCE.json"; od_ = json.loads(op_.read_text())
+        ayar(kd_, od_); kp_.write_text(json.dumps(kd_)); op_.write_text(json.dumps(od_))
+        return D, onceki
+    def zaman(t): return time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(t))
+    D, onceki = dogrula_turev(lambda kd_, od_: kd_.update(basla=T0 + 10)); rc, R = dogrula(D, onceki)
+    bj = json.loads((D.out / "BITTI" / f"{lid}.json").read_text()) if (D.out / "BITTI" / f"{lid}.json").exists() else {}
+    kk("dogrula PASS: kucuk turev yenilendi (yeni LM yazim basindan once), tam boy ayni -> PASS, bilgi kayitta", rc == 0 and T.dur_of(R, lid)["durum"] == "PASS"
+       and "kucuk_turev_yenilendi" in (bj.get("dogrulama", {}).get("bilgi") or {}), (T.dur_of(R, lid), bj))
+    D, onceki = dogrula_turev(lambda kd_, od_: kd_.update(basla=T0)); rc, R = dogrula(D, onceki)
+    kk("dogrula FAIL: yeni LM = yazim basi -> HATA, BITTI yok", rc == 1 and not (D.out / "BITTI" / f"{lid}.json").exists(), T.dur_of(R, lid))
+    D, onceki = dogrula_turev(lambda kd_, od_: (kd_.pop("basla", None), od_.update(ts_utc=zaman(T0 + 10)))); rc, R = dogrula(D, onceki)
+    kk("dogrula PASS: eski kayit (basla yok) -> ONCE.json ts_utc yazim basi sayilir, yeni LM ondan once -> PASS", rc == 0 and T.dur_of(R, lid)["durum"] == "PASS", T.dur_of(R, lid))
+    D, onceki = dogrula_turev(lambda kd_, od_: (kd_.pop("basla", None), od_.update(ts_utc=zaman(T0 - 10)))); rc, R = dogrula(D, onceki)
+    kk("dogrula FAIL: eski kayit, yeni LM ts_utc'den sonra -> HATA", rc == 1 and not (D.out / "BITTI" / f"{lid}.json").exists(), T.dur_of(R, lid))
     D, onceki, kid = dogrula_hazirla()
     aj = onceki / f"{lid}_{c}" / "ARA.json"; aa = json.loads(aj.read_text()); aa["adim"] = "bag"; aj.write_text(json.dumps(aa))
     rc, R = dogrula(D, onceki)
@@ -793,6 +855,14 @@ MUTASYONLAR9 = [
     ("takip on kosu sure ilan", [("            if gecen() > a.azami_dk:", "            if False:")]),
     ("takip on kosu sure bekleme", [("            if gecen() + a.on_aralik / 60 > a.azami_dk:", "            if False:")]),
     ("takip betikte on kayit zorunlu", [("not a.kapak_on_kayit and ON_ZORUNLU:", "not a.kapak_on_kayit and False:")]),
+    ("kucuk turev LM < basla", [("or lm is None or not lm < basla:", "or lm is None or not lm <= basla:")]),
+    ("kucuk turev ETag ayni", [("    if kc1[0] != kc0[0] or kc1[1] == kc0[1] or lm is None", "    if kc1[1] == kc0[1] or lm is None")]),
+    ("kucuk turev LM degismeli", [("    if kc1[0] != kc0[0] or kc1[1] == kc0[1] or lm is None", "    if kc1[0] != kc0[0] or lm is None")]),
+    ("kucuk turev tam boy esit", [("    if not kapak_esit(dict(k1, kucuk_sha=k0.get(\"kucuk_sha\"), basliklar=dict(b1, url_570xN=kc0)), k0):", "    if False:")]),
+    ("kucuk turev basla", [("    BASLA[\"ts\"] = time.time()", "    BASLA[\"ts\"] = None")]),
+    ("kucuk turev basla kaydi", [("        iz[\"kapak\"][\"basla\"] = BASLA[\"ts\"]", "        pass")]),
+    ("kucuk turev dogrula", [("        tamam, kbilgi = kapak_karar(k, dict(k0, meta=ref, basliklar=bas0), basla)", "        tamam, kbilgi = False, None")]),
+    ("kucuk turev dogrula basla ONCE", [("or ts_utc_epoch((json.loads((Path(kd) / \"ONCE.json\").read_text(encoding=\"utf-8\"))).get(\"ts_utc\"))", "or None")]),
     ("12 Ara on kayit omru", [("not 0 <= time.time() - ts <= ON_OMUR", "not 0 <= time.time() - ts")]),
     ("12 Ara on kayit zorunlu", [("        raise Geri(f\"kapak on kaydi yok", "        return kapak_imza(api, lid, x)\n        raise Geri(f\"kapak on kaydi yok")]),
     ("12 Ara on kayit kimlik / ust veri", [("    if iid != k[\"id\"] or kapak_meta(x) != k.get(\"meta\"):", "    if False:")]),
@@ -814,7 +884,7 @@ MUTASYONLAR9 = [
     ("#138 DUSUK-1 dongu kapi DUR", [('if yazim and m.startswith("DUR:"):   # #138', 'if False:   # #138')]),
     ("#138 DUSUK-2 kapak kaydi try", [("            except Exception as e3:   # noqa: BLE001", "            except ZeroDivisionError as e3:   # noqa: BLE001")]),
     ("ORTA-1 eski kart CDN yedek dosyasi", [("            (yd / f\"r{x['rank']:02d}_{x['listing_image_id']}.jpg\").write_bytes(b)\n", "            pass\n")]),
-    ("ORTA-4 kapak once = sonra (yazim)", [("        if not kapak_esit(k1, k0):   # geri alma", "        if False:   # geri alma")]),
+    ("ORTA-4 kapak once = sonra (yazim)", [("        if not kok:   # geri alma", "        if False:   # geri alma")]),
     ("ORTA-4 pilot raporu kapak", [("    if not (ko.get(\"id\") and ko.get(\"sha\") and ko.get(\"kucuk_sha\")) or not kapak_esit(ko, ks):   # ORTA-4", "    if False:")]),
     ("ORTA-3 pilot tek ilan", [("or len(il) != 1 or", "or")]),
     ("ORTA-2 plan sha", [("or plan_sha(p.get(\"girdiler\") or {})[:12] != damga.split(\"_\", 1)[1]", "or False")]),
