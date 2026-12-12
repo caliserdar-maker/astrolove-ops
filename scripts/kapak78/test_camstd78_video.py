@@ -139,6 +139,34 @@ def main():
                           ('V7_DOLGU=nk,V7_DOLGU=telea', 1), ('V7_HALKASIZ=0,V7_HALKASIZ=1', 1), ('V7_DOLGU=telea,V7_DOLGU=telea', 1),
                           ('PATH=/x', 1), ('V7_DOLGU=x', 1), ('V7_DOLGU=telea,', 1)):
         ok &= t('girdi kapisi motor_env %r -> %s' % (me_, 'kabul' if beklenen == 0 else 'RET'), (kapi_rc(me_) == 0) == (beklenen == 0))
+    # --- Drive yazim adimi: motor_env doluyken yalniz _ADAY, bos iken eski yol (sahte rclone) ---
+    yaz_run = [s_ for s_ in wf['jobs']['video']['steps'] if str(s_.get('name', '')).startswith("Drive'a yaz")][0]['run']
+    import stat
+    def yaz_kos(me, gecti):
+        with tempfile.TemporaryDirectory() as td:
+            bd = os.path.join(td, 'bin'); os.makedirs(bd)
+            log = os.path.join(td, 'rclone.log')
+            fr = os.path.join(bd, 'rclone')
+            open(fr, 'w', newline=chr(10)).write('#!/bin/bash' + chr(10) + 'echo "$@" >> "' + log.replace(chr(92), '/') + '"' + chr(10) + 'exit 0' + chr(10))
+            os.chmod(fr, os.stat(fr).st_mode | stat.S_IEXEC)
+            fp = os.path.join(bd, 'python3')  # python3 yoksa (Windows) ayni yorumlayiciya yonlendir
+            open(fp, 'w', newline=chr(10)).write('#!/bin/bash' + chr(10) + 'exec "' + sys.executable.replace(chr(92), '/') + '" "$@"' + chr(10))
+            os.chmod(fp, os.stat(fp).st_mode | stat.S_IEXEC)
+            dd = os.path.join(td, 'cikti', 'AQUARIUS_AQUARIUS', 'CAM_STD'); os.makedirs(os.path.join(dd, 'qc'))
+            for n_ in ('AQUARIUS_AQUARIUS_NB3_VIDEO_CAM_STD.mp4', 'qc.txt'):
+                open(os.path.join(dd, n_), 'w').write('x')
+            open(os.path.join(dd, 'qc', 'KONTAK.jpg'), 'w').write('x')
+            open(os.path.join(dd, 'KAPI.json'), 'w').write('{"gecti": %s}' % ('true' if gecti else 'false'))
+            open(os.path.join(td, '_isler.txt'), 'w', newline=chr(10)).write('AQUARIUS_AQUARIUS CAM_STD' + chr(10))
+            e_ = dict(os.environ, G='OFIS/X', CAMSTD78_MOTOR_ENV=me, PATH=bd + os.pathsep + os.environ.get('PATH', ''))
+            r_ = sp_.run(['bash', '-c', yaz_run], cwd=td, env=e_, capture_output=True)
+            return r_.returncode, (open(log).read() if os.path.exists(log) else '')
+    rc0, lg0 = yaz_kos('', True)
+    ok &= t('yazim: motor_env bos + gecen = ana klasor, _ADAY yok', rc0 == 0 and 'gdrive:OFIS/X/AQUARIUS_AQUARIUS/CAM_STD/' in lg0 and '_ADAY' not in lg0 and 'KONTAK' not in lg0)
+    rc1, lg1 = yaz_kos('V7_DOLGU=telea', True)
+    ok &= t('yazim: motor_env dolu + gecen = yalniz _ADAY (ana klasor yok), KONTAK da gider', rc1 == 0 and 'gdrive:OFIS/X/_ADAY/AQUARIUS_AQUARIUS/CAM_STD/' in lg1 and 'gdrive:OFIS/X/AQUARIUS_AQUARIUS/' not in lg1 and 'KONTAK.jpg' in lg1)
+    rc2, lg2 = yaz_kos('V7_DOLGU=telea', False)
+    ok &= t('yazim: motor_env dolu + dusen = _HATA, _ADAY ve ana klasor yok', rc2 == 0 and '_HATA' in lg2 and '_ADAY' not in lg2 and 'gdrive:OFIS/X/AQUARIUS_AQUARIUS/' not in lg2)
     src = open(os.path.join(V.PV, 'poster_video_v7.py'), encoding='utf-8').read()
     import camstd78_motor as M
     ok &= t('motor satirlari tek (motor degismedi)', src.count(M.A1) == 1 and src.count(M.A2) == 1)

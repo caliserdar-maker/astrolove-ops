@@ -226,15 +226,18 @@ jobs:
           set -uo pipefail
           ERR=0
           yukle() {
-            local U="$1" CF="$2" d f gecti h x
+            local U="$1" CF="$2" d f gecti h x B
             d="cikti/$U/$CF"; f="${U}_NB3_VIDEO_${CF}.mp4"
+            # motor_env doluysa gecen video ana klasore DEGIL _ADAY'a yazilir (Merkez goz kontrolu sonrasi tasinir)
+            if [ -n "$CAMSTD78_MOTOR_ENV" ]; then B="$G/_ADAY/$U/$CF"; else B="$G/$U/$CF"; fi
             [ -f "$d/KAPI.json" ] || { echo "::error::KAPI.json yok $U $CF"; return 1; }
             gecti=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("gecti") is True)' "$d/KAPI.json") || return 1
             if [ "$gecti" = True ] && [ -f "$d/$f" ]; then
-              rclone copyto "$d/$f" "gdrive:$G/$U/$CF/$f" -q || return 1
-              rclone copyto "$d/qc.txt" "gdrive:$G/$U/$CF/video_kapi/qc.txt" -q || return 1
-              rclone copyto "$d/KAPI.json" "gdrive:$G/$U/$CF/video_kapi/KAPI.json" -q || return 1
-              rclone check "$d" "gdrive:$G/$U/$CF" --one-way --include "/$f" -q || return 1
+              rclone copyto "$d/$f" "gdrive:$B/$f" -q || return 1
+              rclone copyto "$d/qc.txt" "gdrive:$B/video_kapi/qc.txt" -q || return 1
+              rclone copyto "$d/KAPI.json" "gdrive:$B/video_kapi/KAPI.json" -q || return 1
+              if [ -n "$CAMSTD78_MOTOR_ENV" ] && [ -f "$d/qc/KONTAK.jpg" ]; then rclone copyto "$d/qc/KONTAK.jpg" "gdrive:$B/video_kapi/KONTAK.jpg" -q || return 1; fi
+              rclone check "$d" "gdrive:$B" --one-way --include "/$f" -q || return 1
             else
               h="$G/_HATA/$U/$CF"
               if [ -f "$d/$f" ]; then rclone copyto "$d/$f" "gdrive:$h/${U}_NB3_VIDEO_${CF}_HATA.mp4" -q || return 1; fi
