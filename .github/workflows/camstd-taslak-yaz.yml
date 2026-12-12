@@ -12,12 +12,14 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: { description: "pilot | parti5 | parti20 | hepsi | profil-olustur", required: true, default: "pilot" }
+      mod: { description: "pilot | parti5 | parti20 | hepsi | profil-olustur | gorsel-yenile", required: true, default: "pilot" }
       onay: { description: "mod ile AYNI yazilir (Serdar/Merkez onayi); farkliysa hicbir sey yapilmaz", required: true, default: "" }
       pilot_onay: { description: "yalniz parti modlari: CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>", required: false, default: "" }
       girdi: { description: "Drive girdi klasoru (ASTROLOVE/... altinda)", required: false, default: "ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_GIRDI" }
       gorsel_kok: { description: "Drive gorsel koku (ASTROLOVE/... altinda); yazim modlarinda zorunlu", required: false, default: "" }
       sure_dk: { description: "yeni ilana baslama suresi siniri (dk, 1-90)", required: false, default: "60" }
+      gorsel_sku: { description: "yalniz gorsel-yenile: tamamlanmamis (nitelik) taslagin SKU'su", required: false, default: "" }
+      siralar: { description: "yalniz gorsel-yenile: yenilenecek gorsel siralari (en cok 3), ornek 1,5", required: false, default: "" }
       haric: { description: "yalniz parti modlari: atlanacak SKU listesi (virgullu), bos = yok", required: false, default: "" }
       urun: { description: "yalniz parti modlari: cam | standee (bos = ikisi)", required: false, default: "" }
 env:
@@ -36,17 +38,27 @@ jobs:
           GKOK: ${{ inputs.gorsel_kok }}
           SURE: ${{ inputs.sure_dk }}
           HARIC: ${{ inputs.haric }}
+          GSKU: ${{ inputs.gorsel_sku }}
+          SIRALAR: ${{ inputs.siralar }}
+          URUN: ${{ inputs.urun }}
         run: |
           set -euo pipefail
-          [ -n "$M" ] && [[ "$M" =~ ^(pilot|parti5|parti20|hepsi|profil-olustur)$ ]] || { echo "::error::mod gecersiz"; exit 1; }
+          [ -n "$M" ] && [[ "$M" =~ ^(pilot|parti5|parti20|hepsi|profil-olustur|gorsel-yenile)$ ]] || { echo "::error::mod gecersiz"; exit 1; }
           [ -n "$ONAY" ] && [ "$ONAY" = "$M" ] || { echo "::error::onay girdisi mod ile ayni degil; hicbir sey yapilmadi"; exit 1; }
           yol_dogru() { [ -n "$1" ] && printf '%s' "$1" | grep -Eq '^ASTROLOVE/[A-Za-z0-9_./-]+$' && ! printf '%s' "$1" | grep -q '\.\.'; }
           yol_dogru "$GIRDI" || { echo "::error::girdi yolu gecersiz"; exit 1; }
           [ -n "$SURE" ] && [[ "$SURE" =~ ^[0-9]{1,2}$ ]] && [ "$SURE" -ge 1 ] && [ "$SURE" -le 90 ] || { echo "::error::sure_dk 1-90 olmali"; exit 1; }
           [ -z "$HARIC" ] || { [[ "$HARIC" =~ ^(CAM|STD)-[A-Z]+_[A-Z]+(,(CAM|STD)-[A-Z]+_[A-Z]+)*$ ]] && [[ "$M" =~ ^(parti5|parti20|hepsi)$ ]]; } \
             || { echo "::error::haric bicimi (SKU,SKU) ve yalniz parti modlarinda"; exit 1; }
+          if [ "$M" = "gorsel-yenile" ]; then
+            [[ "$GSKU" =~ ^(CAM|STD)-[A-Z]+_[A-Z]+$ ]] || { echo "::error::gorsel_sku bicimi"; exit 1; }
+            [[ "$SIRALAR" =~ ^[1-9](,[1-9]){0,2}$ ]] || { echo "::error::siralar bicimi (en cok 3 sira, ornek 1,5)"; exit 1; }
+            [ -z "$HARIC" ] && [ -z "$URUN" ] || { echo "::error::haric / urun gorsel-yenile ile verilmez"; exit 1; }
+          else
+            [ -z "$GSKU" ] && [ -z "$SIRALAR" ] || { echo "::error::gorsel_sku / siralar yalniz gorsel-yenile modunda"; exit 1; }
+          fi
           case "$M" in
-            parti5|parti20|hepsi)
+            parti5|parti20|hepsi|gorsel-yenile)
               [ -n "$PO" ] && [[ "$PO" =~ ^CAM-CANCER_LIBRA:[1-9][0-9]{0,14},STD-CANCER_LIBRA:[1-9][0-9]{0,14}$ ]] \
                 || { echo "::error::pilot_onay bicimi (CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>)"; exit 1; };;
             *) [ -z "$PO" ] || { echo "::error::pilot_onay yalniz parti modlarinda verilir"; exit 1; };;
@@ -143,14 +155,17 @@ jobs:
           SURE: ${{ inputs.sure_dk }}
           URUN: ${{ inputs.urun }}
           HARIC: ${{ inputs.haric }}
+          GSKU: ${{ inputs.gorsel_sku }}
+          SIRALAR: ${{ inputs.siralar }}
         run: |
           set -euo pipefail
           UK=(); [ -z "$URUN" ] || UK=(--urun "$URUN")
           [ -z "$HARIC" ] || UK+=(--haric "$HARIC")
+          if [ "$M" = "gorsel-yenile" ]; then UK=(--siralar "$SIRALAR"); YA=(--gorsel-yenile "$GSKU"); else YA=(--yaz "$M"); fi
           if [ "$M" = "profil-olustur" ]; then
             python3 scripts/etsy/camstd_taslak.py --profil-olustur --karar _girdi/KARAR_CAMSTD.json --out _out
           else
-            python3 scripts/etsy/camstd_taslak.py --yaz "$M" --metin _girdi/ILAN_METIN_156.csv --aciklama-cam _girdi/ACIKLAMA_CAM.txt \
+            python3 scripts/etsy/camstd_taslak.py "${YA[@]}" --metin _girdi/ILAN_METIN_156.csv --aciklama-cam _girdi/ACIKLAMA_CAM.txt \
               --aciklama-standee _girdi/ACIKLAMA_STANDEE.txt --gorsel-liste _girdi/GORSEL_LISTE.csv --gorsel-kok "$PWD/_gorsel" \
               --karar _girdi/KARAR_CAMSTD.json --out _out --sure-dk "$SURE" "${UK[@]}"
           fi

@@ -153,7 +153,7 @@ def main():
 
     kapi = steps[i_kapi]["run"]
     iyi = dict(M="pilot", ONAY="pilot", PO="", GIRDI="ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_GIRDI", GKOK="ASTROLOVE/TEMP/CAM_STD_20261209/GORSEL",
-               SURE="60", HARIC="")
+               SURE="60", HARIC="", GSKU="", SIRALAR="", URUN="")
     with tempfile.TemporaryDirectory() as td:
         td = Path(td); w = ortam(td)
         for ad_, ek, bek in (("pilot", {}, 0), ("parti5 + pilot onayi", dict(M="parti5", ONAY="parti5", PO=PO), 0),
@@ -168,6 +168,19 @@ def main():
                              ("parti5 lid 0 ile baslar", dict(M="parti5", ONAY="parti5", PO="CAM-CANCER_LIBRA:01,STD-CANCER_LIBRA:2"), 1),
                              ("pilot'ta pilot onayi", dict(PO=PO), 1), ("sure 0", dict(SURE="0"), 1), ("sure 91", dict(SURE="91"), 1),
                              ("sure harf", dict(SURE="6a"), 1),
+                             ("gorsel-yenile gecerli", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO=PO, GSKU="CAM-AQUARIUS_TAURUS", SIRALAR="1,5"), 0),
+                             ("gorsel-yenile tek sira", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO=PO, GSKU="CAM-AQUARIUS_TAURUS", SIRALAR="1"), 0),
+                             ("gorsel-yenile 4 sira", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO=PO, GSKU="CAM-AQUARIUS_TAURUS", SIRALAR="1,2,3,4"), 1),
+                             ("gorsel-yenile sira 0", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO=PO, GSKU="CAM-AQUARIUS_TAURUS", SIRALAR="0"), 1),
+                             ("gorsel-yenile sira bos", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO=PO, GSKU="CAM-AQUARIUS_TAURUS", SIRALAR=""), 1),
+                             ("gorsel-yenile sira enjeksiyon", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO=PO, GSKU="CAM-AQUARIUS_TAURUS", SIRALAR="1;rm"), 1),
+                             ("gorsel-yenile sku bos", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO=PO, GSKU="", SIRALAR="1,5"), 1),
+                             ("gorsel-yenile sku kucuk harf", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO=PO, GSKU="cam-x_y", SIRALAR="1,5"), 1),
+                             ("gorsel-yenile pilot onayi yok", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO="", GSKU="CAM-AQUARIUS_TAURUS", SIRALAR="1,5"), 1),
+                             ("gorsel-yenile + haric", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO=PO, GSKU="CAM-AQUARIUS_TAURUS", SIRALAR="1,5", HARIC="CAM-AQUARIUS_ARIES"), 1),
+                             ("gorsel-yenile + urun", dict(M="gorsel-yenile", ONAY="gorsel-yenile", PO=PO, GSKU="CAM-AQUARIUS_TAURUS", SIRALAR="1,5", URUN="cam"), 1),
+                             ("parti20 + gorsel_sku", dict(M="parti20", ONAY="parti20", PO=PO, GSKU="CAM-AQUARIUS_TAURUS"), 1),
+                             ("pilot + siralar", dict(SIRALAR="1"), 1),
                              ("parti20 haric gecerli", dict(M="parti20", ONAY="parti20", PO=PO, HARIC="CAM-AQUARIUS_TAURUS"), 0),
                              ("parti20 haric iki sku", dict(M="parti20", ONAY="parti20", PO=PO, HARIC="CAM-AQUARIUS_TAURUS,STD-ARIES_LEO"), 0),
                              ("pilot modunda haric", dict(HARIC="CAM-AQUARIUS_TAURUS"), 1),
@@ -274,7 +287,7 @@ def main():
         ets = steps[i_ets]["run"]
         for mod, po in (("pilot", ""), ("parti20", PO), ("profil-olustur", "")):
             pk = td / "pyk"; pk.unlink() if pk.exists() else None
-            rc, ci = kos(td, w, ets, dict(M=mod, SURE="45", URUN="", HARIC="", PYKAYIT=str(pk), CAMSTD_YAZ_ONAY=mod, CAMSTD_ONAYLI_TAMAM=po),
+            rc, ci = kos(td, w, ets, dict(M=mod, SURE="45", URUN="", HARIC="", GSKU="", SIRALAR="", PYKAYIT=str(pk), CAMSTD_YAZ_ONAY=mod, CAMSTD_ONAYLI_TAMAM=po),
                          kabuk=("bash", "-e", "-c"))
             av = pk.read_text().splitlines() if pk.exists() else []
             if mod == "profil-olustur":
@@ -287,7 +300,7 @@ def main():
         # W4u --urun: URUN=cam -> argv'de '--urun cam'; URUN bos -> argv'de --urun yok (bilinen PASS + FAIL)
         for urun_, bek in (('cam', True), ('', False)):
             pk = td / 'pyk'; pk.unlink() if pk.exists() else None
-            rc, ci = kos(td, w, ets, dict(M='parti20', SURE='45', URUN=urun_, HARIC='', PYKAYIT=str(pk), CAMSTD_YAZ_ONAY='parti20', CAMSTD_ONAYLI_TAMAM=PO),
+            rc, ci = kos(td, w, ets, dict(M='parti20', SURE='45', URUN=urun_, HARIC='', GSKU='', SIRALAR='', PYKAYIT=str(pk), CAMSTD_YAZ_ONAY='parti20', CAMSTD_ONAYLI_TAMAM=PO),
                          kabuk=('bash', '-e', '-c'))
             av = pk.read_text().splitlines() if pk.exists() else []
             iv = ('--urun' in av and av[av.index('--urun') + 1] == 'cam') if bek else ('--urun' not in av)
@@ -295,11 +308,20 @@ def main():
 
         # W4h --haric: HARIC verilince argv'de '--haric <sku>' (bilinen PASS); bos -> yok
         pk = td / 'pyk'; pk.unlink() if pk.exists() else None
-        rc, ci = kos(td, w, ets, dict(M='parti20', SURE='45', URUN='cam', HARIC='CAM-AQUARIUS_TAURUS', PYKAYIT=str(pk), CAMSTD_YAZ_ONAY='parti20', CAMSTD_ONAYLI_TAMAM=PO),
+        rc, ci = kos(td, w, ets, dict(M='parti20', SURE='45', URUN='cam', HARIC='CAM-AQUARIUS_TAURUS', GSKU='', SIRALAR='', PYKAYIT=str(pk), CAMSTD_YAZ_ONAY='parti20', CAMSTD_ONAYLI_TAMAM=PO),
                      kabuk=('bash', '-e', '-c'))
         av = pk.read_text().splitlines() if pk.exists() else []
         k('W4h HARIC verilince --haric argv + --urun birlikte', rc == 0 and '--haric' in av and av[av.index('--haric') + 1] == 'CAM-AQUARIUS_TAURUS'
           and av[av.index('--urun') + 1] == 'cam', (rc, av))
+
+        # W4g gorsel-yenile: argv '--gorsel-yenile <sku> --siralar <s>' ve '--yaz' yok
+        pk = td / 'pyk'; pk.unlink() if pk.exists() else None
+        rc, ci = kos(td, w, ets, dict(M='gorsel-yenile', SURE='45', URUN='', HARIC='', GSKU='CAM-AQUARIUS_TAURUS', SIRALAR='1,5', PYKAYIT=str(pk),
+                                      CAMSTD_YAZ_ONAY='gorsel-yenile', CAMSTD_ONAYLI_TAMAM=PO), kabuk=('bash', '-e', '-c'))
+        av = pk.read_text().splitlines() if pk.exists() else []
+        k('W4g gorsel-yenile argv: --gorsel-yenile SKU --siralar 1,5, --yaz yok, onay ortami', rc == 0 and av[:2] == ['scripts/etsy/camstd_taslak.py', '--gorsel-yenile']
+          and av[2] == 'CAM-AQUARIUS_TAURUS' and av[av.index('--siralar') + 1] == '1,5' and '--yaz' not in av and '--urun' not in av and '--haric' not in av
+          and av[-1] == f'ONAY=gorsel-yenile TAMAM={PO}', (rc, av))
 
         # W5 kapanis adimi
         kp = adim(steps, "Token geri yaz + DURUM")["run"]

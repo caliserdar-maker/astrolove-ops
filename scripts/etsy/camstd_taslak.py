@@ -99,6 +99,7 @@ KISA_KENAR_MIN = 2000                        # etsy_aktif_denetim.py:22 (kenar <
 VIDEO_MAX_BAYT = 100 * 1024 * 1024           # video_yukle_78.py:29-31 (< 100 MB; 5-15 sn uretim MANIFEST'inde)
 PILOTLAR = ["CAM-CANCER_LIBRA", "STD-CANCER_LIBRA"]   # Merkez 10 Ara (inceleme 4): pilot iki ilan, iki urun
 PILOT = PILOTLAR[0]
+YENILE_EN_COK, YENILE_DENEME = 3, 2          # --gorsel-yenile: en cok 3 sira, en cok 2 deneme
 MODLAR = {"pilot": 2, "parti5": 5, "parti20": 20, "hepsi": None}
 ONAY = "CAMSTD_YAZ_ONAY"
 PARTI_ONAY = "CAMSTD_ONAYLI_TAMAM"           # Merkez 10 Ara: YALNIZ pilot onayi (Merkez iki pilotu gorup onaylar); partiler ARASI onay yok
@@ -503,9 +504,12 @@ class Kilitli(SaltOkur):
     artwork_kabul_cam baglaminda (AI beyan kapisi ARTWORK_NOTE_CAM'i beyan sayar)."""
     lid = None
     _olustur = False
+    _silme = None                                # gorsel_sil icinde: silinecek TEK listing_image_id (baska DELETE yok)
 
     def _izin(self, method, path):
         ok = [("POST", r"^/shops/\d+/listings$")] if self._olustur else []
+        if self.lid and isinstance(self._silme, int):
+            ok += [("DELETE", rf"^/shops/\d+/listings/{self.lid}/images/{self._silme}$")]
         if self.lid:
             L = self.lid
             ok += [("PUT", rf"^/listings/{L}/inventory$"), ("POST", rf"^/shops/\d+/listings/{L}/images$"),
@@ -534,6 +538,16 @@ class Kilitli(SaltOkur):
             r = Etsy.post_file(self, path, files, data, tekrar=1)   # tekrar yok: hata yanitinda cift yukleme riski
         self.kota()
         return r
+
+    def gorsel_sil(self, shop, image_id):
+        """Yalniz --gorsel-yenile: o an islenen taslagin TEK gorselini siler (DELETE .../images/<id>); baska DELETE yolu yoktur."""
+        if not isinstance(image_id, int) or isinstance(image_id, bool) or not self.lid:
+            raise SystemExit(f"YASAK: gorsel_sil image_id/lid gecersiz {image_id!r}/{self.lid!r}")
+        self._silme = image_id
+        try:
+            return self._call("DELETE", f"/shops/{shop}/listings/{self.lid}/images/{image_id}")
+        finally:
+            self._silme = None
 
     def taslak_olustur(self, shop, body):
         """createDraftListing: TEK gonderim (tek=True: 5xx'te yeniden gonderilmez), tum kapilar Etsy._call icinde."""
@@ -1192,6 +1206,105 @@ def yaz_calistir(api, shop, girdi, out, mod, sure_dk=60, hazir=None):
     return D
 
 
+def yenile_hazirla(girdi, out, sku, siralar):
+    """--gorsel-yenile ag oncesi: girdi/karar/gorsel kapilari, DURUM'da o ilan (asama nitelik, tamam degil, listing_id tamsayi),
+    pilot onayi (parti ile ayni), girdi sha pilotla ayni, sira kapsami. -> (ilanlar, K, G, D, ilan)."""
+    ilanlar, yapi = ilanlar_yukle(girdi["metin"], girdi["aciklama_cam"], girdi["aciklama_standee"])
+    if yapi:
+        raise SystemExit(f"DUR-ON: girdi yapisi {yapi[:5]}")
+    K = karar_yukle(girdi.get("karar"))
+    eksik = karar_eksik(K)
+    if eksik:
+        raise SystemExit(f"DUR-ON: Merkez karari bekleyen madde {eksik}")
+    G = gorsel_liste_yukle(girdi.get("gorsel_liste"))
+    if G is None:
+        raise SystemExit("DUR-ON: gorsel listesi yok")
+    il = next((x for x in ilanlar if x["sku"] == sku), None)
+    if il is None:
+        raise SystemExit(f"DUR-ON: --gorsel-yenile {sku} ilan listesinde yok")
+    durum_f = out / "DURUM.json"
+    D = json.load(open(durum_f)) if durum_f.exists() else {}
+    T = (D.get("ilanlar") or {}).get(sku) or {}
+    if not (isinstance(T.get("listing_id"), int) and not isinstance(T.get("listing_id"), bool) and T.get("asama") == "nitelik") or sku in (D.get("tamam") or []):
+        raise SystemExit(f"DUR-ON: {sku} DURUM'da 'nitelik' asamasinda tamamlanmamis ilan degil {T}; gorsel yenilenmez")
+    if not set(PILOTLAR) <= set(D.get("tamam") or []):
+        raise SystemExit("DUR-ON: gorsel-yenile icin once iki pilot tamam olmali")
+    bek = pilot_onay_deger(D)
+    if bek is None or os.environ.get(PARTI_ONAY, "") != bek:
+        raise SystemExit(f"DUR-ON: gorsel-yenile icin pilot onayi {PARTI_ONAY}={bek} yok; hicbir istek gonderilmedi")
+    S = girdi_sha(girdi)
+    S["yuk"] = yuk_ozet(ilanlar, K, G)
+    pilot_girdi_kapi("parti20", D, S, [il])
+    h = metin_kontrol(il)
+    g, v, gh = gorsel_kontrol(il, G.get(sku), girdi.get("gorsel_kok"))
+    if h or gh:
+        raise SystemExit(f"DUR-ON: {sku} kapi {(h + gh)[:6]}")
+    if not (isinstance(siralar, list) and 1 <= len(siralar) <= YENILE_EN_COK and len(set(siralar)) == len(siralar)
+            and all(isinstance(x, int) and not isinstance(x, bool) and 1 <= x <= len(g) for x in siralar)):
+        raise SystemExit(f"DUR-ON: --siralar gecersiz {siralar} (1..{len(g)} arasi, en cok {YENILE_EN_COK}, tekrarsiz)")
+    return ilanlar, K, G, D, il
+
+
+def gorsel_yenile(api, shop, out, girdi, hazir, siralar):
+    """Belirtilen TASLAK ilanin belirtilen gorsel siralarini siler -> ayni dosyayi yukler -> yaz_ilan'in AYNI geri okuma kapisi.
+    Kapi gevsetilmez: ayni kapi FAIL verirse en cok YENILE_DENEME (2) deneme, sonra DUR. Ilan draft kalir; yeni POST / baska DELETE yok."""
+    ilanlar, K, G, D, il = hazir
+    sku = il["sku"]
+    M = magaza_oku(api, shop, K)
+    if M["kayit_hata"]:
+        raise SystemExit(f"DUR: magaza kaydi {M['kayit_hata'][:5]}")
+    pilot_kontrol(api, D, K, ilanlar, M)
+    lid = D["ilanlar"][sku]["listing_id"]
+    gor, vid, gh = gorsel_kontrol(il, G.get(sku), girdi.get("gorsel_kok"))
+    GR = D.setdefault("gorsel", {}).setdefault(sku, {})
+    durum_f = out / "DURUM.json"
+    siralar = sorted(siralar)
+    son_hata = None
+    for deneme in range(1, YENILE_DENEME + 1):
+        api.kota(len(siralar) * 4 + 30 + KOTA_MIN)
+        api.lid = lid
+        L0 = api.get(f"/listings/{lid}", ok404=True)
+        if not L0 or L0.get("state") != "draft" or html.unescape(L0.get("title") or "") != il["baslik"]:
+            raise SystemExit(f"DUR: {lid} draft/baslik uyusmuyor; dokunulmadi")
+        ims = (api.get(f"/listings/{lid}/images") or {}).get("results") or []
+        var = {i.get("listing_image_id"): i.get("rank") for i in ims}
+        for s_ in siralar:                                  # silinecek id KAYITTAN ve ilandaki sirayla birlikte dogrulanir
+            rec = GR.get(str(s_)) or {}
+            iid = rec.get("id")
+            if iid == "BELIRSIZ":
+                raise SystemExit(f"DUR: {sku} {s_}. gorsel kaydi BELIRSIZ; elle kontrol (dokunulmadi)")
+            if iid in var and var[iid] != s_ and deneme == 1:
+                raise SystemExit(f"DUR: {sku} kayitli {s_}. gorsel id {iid} ilanda {var[iid]}. sirada; dokunulmadi")
+        silinecek = [(s_, (GR.get(str(s_)) or {}).get("id")) for s_ in siralar]
+        for s_, iid in silinecek:
+            if iid in var:                                  # yukleme yarida kaldiysa (id yok) silinecek bir sey yok
+                api.gorsel_sil(shop, iid)
+                var.pop(iid)
+                GR[str(s_)] = {"sha": [h for x, _, _, h in gor if x == s_][0], "id": "BELIRSIZ"}
+                json.dump(D, open(durum_f, "w"), indent=1)
+        for s_ in siralar:                                  # artan sirayla: Etsy rank'e ekler, sonraki siralar kayar
+            _, p, alt, h_ = next(x for x in gor if x[0] == s_)
+            ad_, mime_, d_ = gorsel_istek(s_, p, alt)
+            GR[str(s_)] = {"sha": h_, "id": "BELIRSIZ"}
+            json.dump(D, open(durum_f, "w"), indent=1)
+            with open(p, "rb") as fh:
+                yan = api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (ad_, fh, mime_)}, data=d_) or {}
+            GR[str(s_)]["id"] = yan.get("listing_image_id") or "BELIRSIZ"
+            json.dump(D, open(durum_f, "w"), indent=1)
+            log(f"{sku} gorsel yenile deneme {deneme}/{YENILE_DENEME} sira {s_} yuklendi")
+        try:
+            return yaz_ilan(api, shop, out, il, M, K, G, girdi.get("gorsel_kok"), D)
+        except SystemExit as e:
+            son_hata = str(e.code)
+            if "gorsel icerigi" in son_hata and deneme < YENILE_DENEME:
+                log(f"::warning::{sku} deneme {deneme}: ayni geri okuma kapisi FAIL ({son_hata[:160]}); bir kez daha")
+                D = json.load(open(durum_f))                 # yaz_ilan FAIL'de kaydetti; guncel kayit
+                GR = D["gorsel"][sku]
+                continue
+            raise
+    raise SystemExit(f"DUR: {sku} gorsel yenileme {YENILE_DENEME} denemede kapidan gecmedi: {son_hata}")
+
+
 def liste_yaz(out, ilanlar, D):
     with open(out / "CAMSTD_TASLAK_LISTE.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
@@ -1455,6 +1568,8 @@ def main(argv=None):
     g.add_argument("--kuru", action="store_true")
     g.add_argument("--yaz", choices=sorted(MODLAR))
     g.add_argument("--profil-olustur", action="store_true")
+    g.add_argument("--gorsel-yenile", metavar="SKU", help="yalniz tamamlanmamis (nitelik) taslagin --siralar ile verilen gorsellerini sil + yeniden yukle + ayni geri okuma kapisi")
+    ap.add_argument("--siralar", default="", help="--gorsel-yenile: virgullu gorsel siralari (en cok 3), ornek 1,5")
     ap.add_argument("--urun", choices=sorted(URUN), default=None, help="yalniz parti modlarinda: yalniz bu urunun ilanlari (cam | standee)")
     ap.add_argument("--haric", default="", help="yalniz parti modlari: virgullu SKU listesi; bu ilanlar secilmez (DURUM tamam degil, dokunulmaz)")
     ap.add_argument("--metin", default=os.environ.get("METIN_CSV", ""))
@@ -1466,7 +1581,7 @@ def main(argv=None):
     ap.add_argument("--out", default=os.environ.get("OUT", "_out"))
     ap.add_argument("--sure-dk", type=int, default=60)
     a = ap.parse_args(argv)
-    mod = "kuru" if a.kuru else ("profil-olustur" if a.profil_olustur else a.yaz)
+    mod = "kuru" if a.kuru else ("profil-olustur" if a.profil_olustur else ("gorsel-yenile" if a.gorsel_yenile else a.yaz))
     if mod != "kuru" and os.environ.get(ONAY, "") != mod:           # onay yoksa token / istemci / istek YOK
         raise SystemExit(f"DUR: {mod} icin ortamda {ONAY}={mod} yok (Serdar/Merkez onayi); hicbir istek gonderilmedi")
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -1482,6 +1597,13 @@ def main(argv=None):
             raise SystemExit(f"DUR-ON: kargo karari eksik {eksik}")
         return profil_olustur(istemci(ProfilIzin), shop, out, K)
     haric = [x for x in a.haric.split(",") if x]
+    if mod == "gorsel-yenile":
+        try:
+            sir = [int(x) for x in a.siralar.split(",") if x]
+        except ValueError:
+            raise SystemExit(f"DUR-ON: --siralar sayi listesi degil {a.siralar!r}")
+        hz = yenile_hazirla(girdi, out, a.gorsel_yenile, sir)       # token yenilemeden ONCE
+        return gorsel_yenile(istemci(Kilitli), shop, out, girdi, hz, sir)
     hazir = yaz_hazirla(girdi, out, mod, a.urun, haric)        # girdi, karar, secim, parti onayi, kapilar: token yenilemeden ONCE
     return yaz_calistir(istemci(Kilitli), shop, girdi, out, mod, a.sure_dk, hazir=hazir)
 

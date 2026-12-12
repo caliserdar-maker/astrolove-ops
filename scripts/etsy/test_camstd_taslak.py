@@ -91,6 +91,8 @@ class SahteEtsy:
         self.aktif_et, self.hata = None, {}     # aktif_et: bu yazimdan sonra ilan active olur; hata: {yol_rx: [kod, kalan_sayi]}
         self.hata_sonra = {}                    # {yol_rx: [kod, kalan_sayi]}: istek ISLENIR, yanit hata kodu (5xx sonrasi kayit olusmus)
         self.kop = {}                           # {yol_rx: sayi}: istek ISLENIR, sonra baglanti kopar (zaman asimi taklidi)
+        self.kucult = {}                        # {rank: sayi}: o siraya yuklenen sonraki N gorselin Etsy boyutu kucuk doner (3000 -> 2999)
+        self._imn = 800000                      # benzersiz listing_image_id sayaci (silme + yeniden yukleme)
         self.video_gorunmez = False             # video yuklendi ama GET videos bos (isleniyor)
         self.tuket = None                       # (yol_rx, kalan): eslesen GET'te kota disaridan bu degere duser (tek sefer)
         self.get_sonra = {}                     # {yol_rx: fn}: eslesen GET yanitlandiktan SONRA fn() bir kez (okuma arasi degisiklik taklidi)
@@ -172,7 +174,15 @@ class SahteEtsy:
         ad_, _, mime_ = (files or {}).get("image" if m.group(2) == "images" else "video") or (None, None, None)
         L.setdefault("_gonder", []).append((m.group(2), ad_, mime_, dict(data or {})))
         if m.group(2) == "images":
-            L["_ims"].append(dict(rank=int(data["rank"]), listing_image_id=800000 + len(L["_ims"]), full_width=3000, full_height=2250,
+            rk = int(data["rank"])
+            for x_ in L["_ims"]:
+                if x_["rank"] >= rk:                    # Etsy: rank'e ekleme sonraki siralari kaydirir
+                    x_["rank"] += 1
+            self._imn += 1
+            kc = self.kucult.get(rk, 0)
+            if kc > 0:
+                self.kucult[rk] = kc - 1
+            L["_ims"].append(dict(rank=rk, listing_image_id=self._imn, full_width=2999 if kc > 0 else 3000, full_height=2250,
                                   alt_text=data.get("alt_text")))
             self._kop("POST", p)
             return Yanit(201, L["_ims"][-1], self.kalan)
@@ -192,6 +202,17 @@ class SahteEtsy:
 
     def _yol(self, m, p, params, data, js):  # noqa: C901
         S = SHOP
+        rd = re.match(rf"^/shops/{S}/listings/(\d+)/images/(\d+)$", p)
+        if m == "DELETE" and rd:
+            L = self.L[int(rd.group(1))]
+            sil = [x_ for x_ in L["_ims"] if x_["listing_image_id"] == int(rd.group(2))]
+            if not sil:
+                return None
+            L["_ims"].remove(sil[0])
+            for x_ in L["_ims"]:
+                if x_["rank"] > sil[0]["rank"]:
+                    x_["rank"] -= 1
+            return {}
         if m == "GET":
             if p == f"/shops/{S}":
                 return {}
@@ -1089,6 +1110,19 @@ def main():
         api._call("PATCH", f"/shops/{SHOP}/listings/7100000006", data={"state": "inactive"})
         k("N6b Kilitli: acil PATCH {state: inactive} gecer (bilinen PASS)", f.L[7100000006]["state"] == "inactive" and len(f.yaz()) == 1, f.yaz())
 
+        # Y5 Kilitli.gorsel_sil: yalniz o ilanin TEK tamsayi image_id'si; baska id / metin / bool / lid yok -> YASAK, istek yok; gecerli id silinir
+        f.L[7100000006]["_ims"] = [dict(rank=1, listing_image_id=555, full_width=1, full_height=1)]
+        y0 = len(f.istekler)
+        yy = [hata_ver(lambda: api.gorsel_sil(SHOP, "555"))[0], hata_ver(lambda: api.gorsel_sil(SHOP, True))[0], hata_ver(lambda: api.gorsel_sil(SHOP, None))[0]]
+        api.lid = None
+        yy.append(hata_ver(lambda: api.gorsel_sil(SHOP, 555))[0]); api.lid = 7100000006
+        yy.append(hata_ver(lambda: api._call("DELETE", f"/shops/{SHOP}/listings/7100000006/images/555"))[0])      # gorsel_sil disindan DELETE
+        k("Y5a gorsel_sil: metin / bool / None id, lid yok, gorsel_sil disindan DELETE -> YASAK, istek yok", all(x and "YASAK" in x for x in yy) and len(f.istekler) == y0, (yy, len(f.istekler) - y0))
+        api.gorsel_sil(SHOP, 555)
+        k("Y5b gorsel_sil gecerli tamsayi id: yalniz o gorsel silinir (tek DELETE), sonra DELETE yine kapali",
+          f.L[7100000006]["_ims"] == [] and [(m_, p_) for m_, p_, *_ in f.yaz() if m_ == "DELETE"] == [("DELETE", f"/shops/{SHOP}/listings/7100000006/images/555")]
+          and hata_ver(lambda: api._call("DELETE", f"/shops/{SHOP}/listings/7100000006/images/555"))[0] is not None, f.yaz())
+
         # --- N7 cift adi her gorsel ve video yolunda (ortak kart istisnasi yalniz ORTAK_GORSEL)
         ortak = kok / "galeri" / "ortak" / "cam_bilgi.jpg"; jpeg(ortak, 3000, 2250, "ortak")
         vb = kok / "galeri" / "ortak" / "cam_video.mp4"; vb.write_bytes(b"video-ortak")
@@ -1226,6 +1260,65 @@ def main():
           m1_ is None and C.secim("pilot", il, {"tamam": C.PILOTLAR}) == [] and len(f.yaz()) == n0 and olustur_say(f) == 2 and len(f.L) == 2,
           (m1_, m2_, len(f.yaz()) - n0, olustur_say(f)))
         lid_o = json.load(open(on_o / "DURUM.json"))["ilanlar"][C.PILOT]["listing_id"]
+        # --- Y --gorsel-yenile: parti ilanda Etsy 1. gorseli kucuk dondurur (FAIL); yenile: sil -> yukle -> ayni kapi, en cok 2 deneme
+        def kos_y(gi_, out_, sku_, siralar_, ek=None):
+            os.environ[C.ONAY] = "gorsel-yenile"
+            if ek:
+                os.environ.update(ek)
+            try:
+                C.main(argv(gi_, out_, "--gorsel-yenile", sku_, "--siralar", siralar_))
+                return None
+            except SystemExit as e:
+                return str(e.code)
+            finally:
+                os.environ.pop(C.ONAY, None)
+                for a_ in (ek or {}):
+                    os.environ.pop(a_, None)
+
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        oy = kok / "outy"
+        kos(gi, oy, "pilot")
+        POy = C.pilot_onay_deger(json.load(open(oy / "DURUM.json")))
+        f.kucult = {1: 1}                                        # parti5'in 1. ilaninin 1. gorseli: Etsy 2999 dondurur
+        my0 = kos(gi, oy, "parti5", {C.PARTI_ONAY: POy})
+        Dy = json.load(open(oy / "DURUM.json"))
+        sku_y = [x for x in Dy["ilanlar"] if x not in C.PILOTLAR][0]
+        lid_y = Dy["ilanlar"][sku_y]["listing_id"]
+        k("Y0 on kosul: parti ilanda gorsel icerigi FAIL, ilan draft + nitelik asamasi + tamam degil",
+          my0 and "gorsel icerigi" in my0 and Dy["ilanlar"][sku_y]["asama"] == "nitelik" and sku_y not in Dy["tamam"] and f.L[lid_y]["state"] == "draft", (my0, Dy["ilanlar"][sku_y]))
+        # negatifler: tek istek yok
+        n0 = len(f.istekler)
+        yn = [kos_y(gi, oy, C.PILOT, "1", {C.PARTI_ONAY: POy}), kos_y(gi, oy, sku_y, "1,2,3,4", {C.PARTI_ONAY: POy}), kos_y(gi, oy, sku_y, "1,1", {C.PARTI_ONAY: POy}),
+              kos_y(gi, oy, sku_y, "0", {C.PARTI_ONAY: POy}), kos_y(gi, oy, sku_y, "10", {C.PARTI_ONAY: POy}), kos_y(gi, oy, sku_y, "", {C.PARTI_ONAY: POy}),
+              kos_y(gi, oy, sku_y, "1"), kos_y(gi, oy, "CAM-YOK_YOK", "1", {C.PARTI_ONAY: POy}), kos_y(gi, oy, sku_y, "a", {C.PARTI_ONAY: POy})]
+        k("Y1 gecersiz istekler DUR-ON, tek istek yok (pilot sku / 4 sira / tekrar / 0 / 10 / bos / onaysiz / yok sku / harf)",
+          all(x and "DUR-ON" in x for x in yn) and len(f.istekler) == n0, (yn, len(f.istekler) - n0))
+        # ayni kucultme 2 denemede de olursa: kapi gevsemez, 2 deneme sonra DUR; ilan draft, tamam degil
+        f.kucult = {1: 5}
+        n0 = len(f.yaz())
+        my1 = kos_y(gi, oy, sku_y, "1", {C.PARTI_ONAY: POy})
+        yz = f.yaz()[n0:]
+        Dy1 = json.load(open(oy / "DURUM.json"))
+        k("Y2 Etsy iki denemede de kucultur -> 2 sil + 2 yukle, sonra DUR (kapi gevsemez), ilan draft, tamam degil",
+          my1 and "gorsel icerigi" in my1 and len([1 for m_, p_, *_ in yz if m_ == "DELETE"]) == 2 and len([1 for m_, p_, *_ in yz if p_.endswith("/images")]) == 2
+          and Dy1["ilanlar"][sku_y]["asama"] == "nitelik" and sku_y not in Dy1["tamam"] and f.L[lid_y]["state"] == "draft"
+          and all(m_ in ("DELETE", "POST") for m_, *_ in yz), (my1, [(m_, p_[-30:]) for m_, p_, *_ in yz]))
+        # 1. deneme kucuk, 2. deneme duzgun: PASS
+        f.kucult = {1: 1}
+        n0 = len(f.yaz()); nl0 = olustur_say(f)
+        my2 = kos_y(gi, oy, sku_y, "1", {C.PARTI_ONAY: POy})
+        yz = f.yaz()[n0:]
+        Dy2 = json.load(open(oy / "DURUM.json"))
+        ims = sorted(f.L[lid_y]["_ims"], key=lambda x_: x_["rank"])
+        k("Y3 1. deneme kucuk, 2. deneme duzgun -> PASS: tamam, 9 gorsel sirali, yeni ilan POST yok, ilan draft, DELETE yalniz 'images/<id>'",
+          my2 is None and sku_y in Dy2["tamam"] and [x_["rank"] for x_ in ims] == list(range(1, len(ims) + 1)) and len(ims) >= 3 and olustur_say(f) == nl0 and f.L[lid_y]["state"] == "draft"
+          and all(re.match(rf"^/shops/{SHOP}/listings/{lid_y}/images/\d+$", p_) for m_, p_, *_ in yz if m_ == "DELETE") and len([1 for m_, *_ in yz if m_ == "DELETE"]) == 2,
+          (my2, [x_["rank"] for x_ in ims], olustur_say(f) - nl0, Dy2["tamam"][-2:]))
+        # tamamlanmis ilan tekrar yenilenmez
+        n0 = len(f.istekler)
+        my3 = kos_y(gi, oy, sku_y, "1", {C.PARTI_ONAY: POy})
+        k("Y4 tamam ilanda --gorsel-yenile DUR-ON, tek istek yok", my3 and "DUR-ON" in my3 and len(f.istekler) == n0, (my3, len(f.istekler) - n0))
+        # Kilitli: gorsel_sil disinda DELETE yok, baska ilanin gorseli / gecersiz id yok
         # U1 --urun cam: parti secimi yalniz CAM (STD yok); U2 --urun standee yalniz STD; U3 varsayilan degismez; U4 gecersiz deger reddedilir
         Dt = {"tamam": list(C.PILOTLAR)}
         s_all = C.secim("parti5", il, Dt)
