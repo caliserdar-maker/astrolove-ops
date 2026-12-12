@@ -367,6 +367,10 @@ def gorsel_liste_yaz(p, satir):
         w.writerows(satir)
 
 
+def il_by(il, sku):
+    return next(x for x in il if x["sku"] == sku)
+
+
 def argv(gi, out, *mod):
     return list(mod) + ["--metin", gi["metin"], "--aciklama-cam", gi["aciklama_cam"], "--aciklama-standee", gi["aciklama_standee"],
                         "--gorsel-liste", gi["gorsel_liste"], "--gorsel-kok", gi["gorsel_kok"], "--karar", gi["karar"], "--out", str(out)]
@@ -1230,7 +1234,6 @@ def main():
         k("U1-U3 --urun filtresi: cam=yalniz CAM 5, standee=yalniz STD 5, filtresiz karisik (bilinen PASS + FAIL)",
           len(s_cam) == 5 and all(x["urun"] == "cam" for x in s_cam) and len(s_std) == 5 and all(x["urun"] == "standee" for x in s_std)
           and any(x["urun"] == "standee" for x in s_all) and not any(x["urun"] == "standee" for x in s_cam), (len(s_cam), len(s_std), len(s_all)))
-        s_h = C.secim("parti5", il, Dt, "cam", ["CAM-AQUARIUS_TAURUS"]) if any(x["sku"] == "CAM-AQUARIUS_TAURUS" for x in il) else None
         h_sku = s_cam[0]["sku"]
         s_hc = C.secim("hepsi", il, Dt, "cam")
         s_h = C.secim("hepsi", il, Dt, "cam", [h_sku])
@@ -1240,6 +1243,32 @@ def main():
         k("H1-H4 --haric: verilen SKU secilmez (digerleri kalir); listede olmayan / pilot / pilot modu DUR; haricsiz hepsi",
           s_h is not None and h_sku not in [x["sku"] for x in s_h] and len(s_h) == len(s_hc) - 1 and [x["sku"] for x in s_h] == [x["sku"] for x in s_hc[1:]]
           and h_sku in [x["sku"] for x in s_hc] and m_hb and "gecersiz" in m_hb and m_hp and "gecersiz" in m_hp and m_hm and "pilot modunda" in m_hm, (h_sku, m_hb, m_hp, m_hm))
+        # H5-H6 uctan uca (main -> yaz_hazirla -> yaz): --haric SKU yazim kumesinde (sec) ve Etsy'de YOK; parti5 hala 5 ilan yazar (filtre dilimden ONCE)
+        f = SahteEtsy(); f.kur_kayitlar(); sahte_kur(f)
+        oh = kok / "outh"
+        kos(gi, oh, "pilot")
+        POh = C.pilot_onay_deger(json.load(open(oh / "DURUM.json")))
+        Dh = json.load(open(oh / "DURUM.json"))
+        h1 = C.secim("parti5", il, Dh)[0]["sku"]                      # haric olmasaydi ilk yazilacak ilan
+        os.environ[C.PARTI_ONAY] = POh
+        try:
+            sec_h = C.yaz_hazirla(gi, oh, "parti5", None, [h1])[4]
+        finally:
+            os.environ.pop(C.PARTI_ONAY, None)
+        k("H5 yaz_hazirla: haric SKU yazim kumesinde (sec) yok, kume tam 5 ilan (filtre dilimden once: 5 dolu)",
+          h1 not in [x["sku"] for x in sec_h] and len(sec_h) == 5 and [x["sku"] for x in sec_h] == [x["sku"] for x in C.secim("hepsi", il, Dh, None, [h1])[:5]], (h1, [x["sku"] for x in sec_h]))
+        os.environ[C.ONAY] = "parti5"; os.environ[C.PARTI_ONAY] = POh
+        try:
+            C.main(argv(gi, oh, "--yaz", "parti5") + ["--haric", h1]); mh = None
+        except SystemExit as e:
+            mh = str(e.code)
+        finally:
+            os.environ.pop(C.ONAY, None); os.environ.pop(C.PARTI_ONAY, None)
+        Dh2 = json.load(open(oh / "DURUM.json"))
+        yazilan = [x for x in Dh2["tamam"] if x not in C.PILOTLAR]
+        basliklar = {L_["title"] for L_ in f.L.values()}
+        k("H6 main --haric uctan uca: parti5 5 ilan yazar, haric SKU ne DURUM'da ne Etsy'de (baslik) var, 2 pilot + 5 = 7 taslak",
+          mh is None and len(yazilan) == 5 and h1 not in Dh2["tamam"] and h1 not in Dh2["ilanlar"] and il_by(il, h1)["baslik"] not in basliklar and len(f.L) == 7, (mh, yazilan, h1, len(f.L)))
         try:
             C.main(["--yaz", "parti5", "--urun", "glass"]); u4 = None
         except SystemExit as e:
