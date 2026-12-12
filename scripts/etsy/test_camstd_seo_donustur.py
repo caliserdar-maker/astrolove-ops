@@ -42,12 +42,19 @@ def main():
                               ("nagroda", cam, "nagroda", "award / standee"), ("RU nagrada", std, "награда", "award / standee"),
                               ("JA awado", cam, "アワード", "award / standee"), ("cam printed", cam, "printed", "print"),
                               ("cam UV print", cam, "UV print", "print"), ("cam printing", cam, "printing", "print"),
-                              ("akrilik engraved", std, "engraved", "engrave"), ("akrilik engraving", std, "engraving", "engrave")]:
+                              ("akrilik engraved", std, "engraved", "engrave"), ("akrilik engraving", std, "engraving", "engrave"),
+                              ("trophy", cam, "trophy", "award / standee"), ("trophies", std, "trophies", "award / standee"),
+                              ("troféu", cam, "troféu", "award / standee"), ("RU nagradnoy", std, "наградной", "award / standee"),
+                              ("cam printable", cam, "printable", "print")]:
             for alan in ("aciklama", "baslik"):
                 ok.append(k(f"yasak {ad} {alan} FAIL", any(rx in e for e in var(i, alan, ek)), var(i, alan, ek)))
         ok.append(k("yasak etikette FAIL", any("print" in e for e in var(cam, "etiketler", "uv print")) and any("award" in e for e in var(std, "etiketler", "award"))))
         ok.append(k("cam gravur, akrilik print PASS", not [e for e in var(cam, "aciklama", "engraved") if "yasak" in e] and not [e for e in var(std, "aciklama", "printed") if "yasak" in e]))
         ok.append(k("kutu talimati 'Printed in capitals' camda yasak degil", not [e for e in C.metin_kontrol(cam) if "kutu" in e], C.metin_kontrol(cam)))
+        ok.append(k("cam kutu/talimat 'Engraved in capitals' PASS, akrilik 'Printed'", "Engraved in capitals" in C.sorular(cam)[0]["instructions"]
+                    and "Printed in capitals" in C.sorular(std)[0]["instructions"] and "Engraved as you type" in C.sorular(cam)[2]["instructions"]))
+        ok.append(k("cam talimatinda printed FAIL", any("yasak" in e for e in C.metin_kontrol(dict(cam, talimat=cam["talimat"].replace("engraved in", "printed in"))))))
+        ok.append(k("akrilik talimatinda engraved FAIL", any("yasak" in e for e in C.metin_kontrol(dict(std, talimat=std["talimat"].replace("printed in", "engraved in"))))))
         ok.append(k("156 baslik kaliba uyar (Cancer dahil)", all(C.baslik_beklenen(i) == i["baslik"] for i in il)))
         ok.append(k("beklenen baslik cam", C.baslik_beklenen(cam) == "Aries and Libra Glass Plaque, Custom Personalized Engraved Zodiac Gift, Aries Gifts, Libra Gifts", C.baslik_beklenen(cam)))
         ok.append(k("beklenen baslik akrilik", C.baslik_beklenen(std) == "Aries and Libra Acrylic Plaque, Custom Personalized Printed Zodiac Gift, Aries Gifts, Libra Gifts"))

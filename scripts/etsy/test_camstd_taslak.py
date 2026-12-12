@@ -300,7 +300,8 @@ def talimat(urun, cift):
     """CSV talimat bicimi (Serdar 10 Ara, madde 43/44: kutu etiketleriyle ayni sira, mesaj zorunlu): sol = cift anahtarindaki ilk burc."""
     a, b = (x.capitalize() for x in cift.split("_"))
     bas = f"Name under {a} (left), name under {a} (right)" if a == b else f"Name under {a}, name under {b}"
-    return (f"{bas} (up to 11 letters each, printed in capitals) and a message (up to {C.URUN[urun]['mesaj']} characters, "
+    fiil = "engraved" if urun == "cam" else "printed"
+    return (f"{bas} (up to 11 letters each, {fiil} in capitals) and a message (up to {C.URUN[urun]['mesaj']} characters, "
             "including spaces). Latin script only, accents OK. We send a preview via Etsy Messages within 12 hours and make it only after you approve.")
 
 
@@ -429,7 +430,7 @@ def main():
         kutular = {(x["urun"], x["cift"]): [(q["question_text"], q["instructions"], q["required"], q["max_allowed_characters"])
                                             for q in C.sorular(x)] for x in il}
         k("A17 156 ilanin hepsinde (cam + standee, ayni ve farkli burc) 3 kutu kendi ciftinin poster kutusuyla birebir",
-          len(kutular) == 156 and all(v == POSTER_C[c] for (u, c), v in kutular.items()),
+          len(kutular) == 156 and all(v == (POSTER_C[c] if u == "standee" else [(a, b_.replace("Printed", "Engraved"), r, m) for a, b_, r, m in POSTER_C[c]]) for (u, c), v in kutular.items()),
           [(kv, POSTER_C[kv[0][1]]) for kv in kutular.items() if kv[1] != POSTER_C[kv[0][1]]][:2])
         POSTER = POSTER_C["CANCER_LIBRA"]
         k("A17b poster kaynagi okundu (CANCER_LIBRA: Name Under Cancer / Name Under Libra / Your message, ucu zorunlu, sinir 11/11/35; "

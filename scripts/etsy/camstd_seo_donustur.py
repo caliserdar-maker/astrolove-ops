@@ -13,10 +13,11 @@ SUT = ["sku", "urun", "cift", "baslik", "etiketler(13, ;)", "kisisellestirme_tal
 URUNLER = (("CAM_SEO.csv", "cam", "CAM-", "CAM-"), ("AKR_SEO.csv", "standee", "AKR-", "STD-"))
 
 
-def talimat(cift):
+def talimat(cift, urun):
     a, b = (x.capitalize() for x in cift.split("_"))
     bas = f"Name under {a} (left), name under {a} (right)" if a == b else f"Name under {a}, name under {b}"
-    return f"{bas} (up to 11 letters each, printed in capitals) and a message (up to 35 characters, including spaces). We send you a preview within 12 hours."
+    fiil = "engraved" if urun == "cam" else "printed"   # cam gravur, akrilik baski (12 Ara Merkez)
+    return f"{bas} (up to 11 letters each, {fiil} in capitals) and a message (up to 35 characters, including spaces). We send you a preview within 12 hours."
 
 
 def donustur(seo, cikti):
@@ -27,7 +28,7 @@ def donustur(seo, cikti):
             if not sku.startswith(eski):
                 raise SystemExit(f"{ad}: beklenmeyen SKU {sku}")
             cift = r["cift"].strip()
-            satir.append([yeni + sku[len(eski):], urun, cift, r["en_baslik"].strip(), r["en_etiketler"].strip(), talimat(cift), r["en_aciklama"].strip()])
+            satir.append([yeni + sku[len(eski):], urun, cift, r["en_baslik"].strip(), r["en_etiketler"].strip(), talimat(cift, urun), r["en_aciklama"].strip()])
             acik.setdefault(urun, r["en_aciklama"].strip())
     Path(cikti).mkdir(parents=True, exist_ok=True)
     with open(Path(cikti) / "ILAN_METIN_156.csv", "w", encoding="utf-8", newline="") as f:

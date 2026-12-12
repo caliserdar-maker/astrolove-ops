@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CAM ODUL (CAM) + AKRILIK STANDEE (STD): 78 burc cifti x 2 = 156 Etsy TASLAK ilani (Merkez 9 Ara 2026; yeni_urun_plan/PLAN.md
+"""CAM PLAQUE (CAM) + AKRILIK PLAQUE (STD; eski adlar: cam odul / standee): 78 burc cifti x 2 = 156 Etsy TASLAK ilani (Merkez 9 Ara 2026; yeni_urun_plan/PLAN.md
 bolum 2, 4.2, 4.4, 5, 6, 7; PLAN_ETSY_CAMSTD.md). YAYIN YOK, DELETE YOK, updateListing YOK (CLAUDE.md 7 Eyl: taslagi yayina alir);
 PATCH yalniz acil {"state": "inactive"}. Desen: by78_taslak.py (asamalar, kaldigi yerden devam), kupa_taslak.py / ornament_taslak.py
 (Kilitli istemci, tek POST, BELIRSIZ isareti, geri okuma). Tum istekler ortak istemciden (etsy_common.Etsy._call / post_file) gecer:
@@ -64,11 +64,13 @@ URUN = {   # PLAN.md bolum 6 (fiyat, kargo, islem suresi, bolum, profil adi) ve 
     "cam": dict(onek="CAM", fiyat=89.90, profil="Glass Plaque US", bolum="Zodiac Glass Plaques", hazirlik=(4, 6), isim=11, mesaj=35,
                 malzeme=["Glass"], baslik_urun="Glass Plaque",
                 yasak=[("crystal (camda yasak)", r"\bcrystals?\b"), ("gold (camda yasak)", r"\bgold(?:en)?\b")],
-                yasak_metin=[("print (camda baski yok, gravur)", r"\bprint(?:ed|ing|s)?\b|\buv[\s-]+print")], baslik_sonek="Custom Personalized Engraved Zodiac Gift"),
+                yasak_metin=[("print (camda baski yok, gravur)", r"\bprint(?:ed|ing|s|able)?\b|\buv[\s-]+print")], baslik_sonek="Custom Personalized Engraved Zodiac Gift", fiil="Engraved",
+                yasak_kutu=[("print (camda kutu/talimat 'Engraved in capitals')", r"\bprint(?:ed|ing|s|able)?\b")]),
     "standee": dict(onek="STD", fiyat=59.90, profil="Acrylic Plaque US", bolum="Zodiac Acrylic Plaques", hazirlik=(5, 7), isim=11, mesaj=35,
                     malzeme=["Acrylic"], baslik_urun="Acrylic Plaque",
                     yasak=[("wooden (standee'de yasak)", r"\bwooden\b")],
-                    yasak_metin=[("engrave (akrilikte gravur yok, baski)", r"\bengrav\w*")], baslik_sonek="Custom Personalized Printed Zodiac Gift"),
+                    yasak_metin=[("engrave (akrilikte gravur yok, baski)", r"\bengrav\w*")], baslik_sonek="Custom Personalized Printed Zodiac Gift", fiil="Printed",
+                    yasak_kutu=[("engrave (akrilikte kutu/talimat 'Printed in capitals')", r"\bengrav\w*")]),
 }
 # Fiyat ve kargo: Serdar 11 Ara 2026 (nihai): cam 89.90, standee 59.90, kargo 9.90, TUM DUNYA (onceki "yalniz ABD" ve 99.90 / 49.90 gecersiz).
 # Profil: cikis ABD; hedef ABD (teslim gunu KARAR kargo alanindan) + everywhere else (destination_region "none", teslim DUNYA_TESLIM).
@@ -87,8 +89,8 @@ ORTAK_YASAK = [("poster", r"\bposters?\b"), ("premium", r"\bpremium\b"), ("exclu
                ("one of a kind", r"\bone[\s-]+of[\s-]+a[\s-]+kind\b"), ("eski AI cumlesi", re.escape(AI_BEYAN["en"])),
                ("AI ifadesi", r"\bAI\b|artificial\s+intelligence"),
                # 12 Ara SEO nihai (Serdar: urun adi plaque; award / standee kullanilmaz): 10 dilde eski adlar (G5 taramasi), PR #151 inceleme YUKSEK
-               ("award / standee ve cevirileri", r"\bawards?\b|\bstandees?\b|\btroph[ée]e?s?\b|\btrofe[oi]s?\b|\btrofeum\b|\btrofee[ns]?\b|\bAufsteller\w*|\bAuszeichnung\w*|"
-                r"\butm[äa]rkelse\w*|\bnagrod\w*|награда|награды|アワード")]
+               ("award / standee ve cevirileri", r"\bawards?\b|\bstandees?\b|\btrophy\b|\btrophies\b|\btroph[ée]e?s?\b|\btrof[ée]us?\b|\btrofe[oi]s?\b|\btrofeum\b|\btrofee[ns]?\b|\bAufsteller\w*|\bAuszeichnung\w*|"
+                r"\butm[äa]rkelse\w*|\bnagrod\w*|наград|アワード")]
 TIRE = re.compile("[‒–—―−]")
 BASLIK_MAX, ETIKET_SAY, ETIKET_MAX, SKU_MAX, ALT_MAX = 140, 13, 20, 32, 250
 TALIMAT_MAX = 120                            # Etsy "Custom options" paneli talimat siniri (kupa_taslak.py:266, 19 Eki olcum)
@@ -119,8 +121,8 @@ TAKSONOMI_ANAHTAR = {"cam": ("award", "awards", "plaque", "plaques", "trophy", "
 KUTU_ISIM = "Name Under {burc}"
 KUTU_ISIM_AYNI = ("Name Under {burc} (Left)", "Name Under {burc} (Right)")
 KUTU_MESAJ = "Your message"
-TALIMAT_ISIM = "Up to {n} letters. Printed in capitals."
-TALIMAT_MESAJ = "Up to {n} characters, including spaces. Printed as you type it. No emoji."
+TALIMAT_ISIM = "Up to {n} letters. {fiil} in capitals."   # cam: Engraved (gravur), akrilik: Printed (baski); 12 Ara Merkez (musteriye gorunur)
+TALIMAT_MESAJ = "Up to {n} characters, including spaces. {fiil} as you type it. No emoji."
 
 
 def kutu_etiketleri(cift):
@@ -209,11 +211,11 @@ def sorular(ilan):
     ucu de zorunlu. Sol = cift anahtarindaki ilk (alfabetik) burc (siparis_cam_std.alanlari_coz). Talimat sinirlari CSV talimatindan
     okunur (kapida dogrulanir)."""
     U = URUN[ilan["urun"]]
-    it = TALIMAT_ISIM.format(n=U["isim"])
+    it = TALIMAT_ISIM.format(n=U["isim"], fiil=U["fiil"])
     e1, e2, em = kutu_etiketleri(ilan["cift"])
     return [dict(question_text=e1, instructions=it, question_type="text_input", required=True, max_allowed_characters=U["isim"]),
             dict(question_text=e2, instructions=it, question_type="text_input", required=True, max_allowed_characters=U["isim"]),
-            dict(question_text=em, instructions=TALIMAT_MESAJ.format(n=U["mesaj"]), question_type="text_input",
+            dict(question_text=em, instructions=TALIMAT_MESAJ.format(n=U["mesaj"], fiil=U["fiil"]), question_type="text_input",
                  required=True, max_allowed_characters=U["mesaj"])]
 
 
@@ -235,6 +237,10 @@ def metin_kontrol(ilan):
                 h.append(f"{ad}: yasak '{yad}'")
         if ad != "kutu" and ("{" in m or "}" in m):
             h.append(f"{ad}: yer tutucu")
+    for ad, m in dict(talimat=tal, kutu=json.dumps(Q)).items():   # urune ozel: kutu / talimatta fiil (cam engraved, akrilik printed)
+        for yad, rx in U.get("yasak_kutu", []):
+            if re.search(rx, m, re.I):
+                h.append(f"{ad}: yasak '{yad}'")
     for ad, m in dict(baslik=t, aciklama=d, etiket=" | ".join(tags)).items():   # urune ozel yasak: yalniz ilan metni (kutu talimati "Printed in capitals" yasak degil)
         for yad, rx in U.get("yasak_metin", []):
             if re.search(rx, m, re.I):

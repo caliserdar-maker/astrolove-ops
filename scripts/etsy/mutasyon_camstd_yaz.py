@@ -105,8 +105,8 @@ M = [
     ("K7 pilot_girdi semasi kaldir", DKP, '            h.append("pilot_girdi gecersiz")', '            pass', T_WF),
     # --- kisisellestirme kutulari poster ilanlariyla ayni (Serdar 10 Ara): Etsy kodu
     ("KT1 sol kutu eski etiket", TAS, 'dict(question_text=e1, instructions=it,', 'dict(question_text="Left name", instructions=it,', T_TAS),
-    ("KT2 isim talimati poster metni degil", TAS, 'TALIMAT_ISIM = "Up to {n} letters. Printed in capitals."', 'TALIMAT_ISIM = "Up to {n} letters."', T_TAS),
-    ("KT3 mesaj talimatinda No emoji yok", TAS, 'Printed as you type it. No emoji."', 'Printed as you type it."', T_TAS),
+    ("KT2 isim talimati poster metni degil", TAS, 'TALIMAT_ISIM = "Up to {n} letters. {fiil} in capitals."', 'TALIMAT_ISIM = "Up to {n} letters."', T_TAS),
+    ("KT3 mesaj talimatinda No emoji yok", TAS, '{fiil} as you type it. No emoji."', '{fiil} as you type it."', T_TAS),
     ("KT4 cam mesaj 32", TAS, 'hazirlik=(4, 6), isim=11, mesaj=35,', 'hazirlik=(4, 6), isim=11, mesaj=32,', T_TAS),
     ("KT5 kutu etiketi kontrolu kaldir", TAS, 'if [q["question_text"] for q in Q] != list(kutu_etiketleri(ilan["cift"])):', 'if False:', T_TAS),
     ("KT6 talimat sol/sag kontrolu kaldir", TAS, 'if not tal.startswith(bas):', 'if False:', T_TAS),
