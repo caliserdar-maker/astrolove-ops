@@ -123,7 +123,8 @@ KAPAK_DAMGA = ("creation_tsz", "created_timestamp", "updated_timestamp")   # zam
 ON_OMUR = 24 * 3600                        # kapak on kaydi (salt okuma on kosusu) en cok 24 saat gecerli
 ON_DENEME = 6                              # on kosu: ilan basina en cok 6 deneme (Merkez 12 Ara (b))
 ON_ARALIK = 600                            # on kosu: denemeler arasi sn (10-15 dk)
-ON_KAYIT = {"dir": None}                   # yazim kosusu: on kayit klasoru (--kapak-on-kayit); None = eski yol (kayitsiz, yazimdan once okuma)
+ON_ZORUNLU = True                          # duzen 9 yazim betikte de on kayit ister (--kapak-on-kayit); yalniz testler False yapar
+ON_KAYIT = {"dir": None, "plan_damga": ""}                   # yazim kosusu: on kayit klasoru (--kapak-on-kayit); None = eski yol (kayitsiz, yazimdan once okuma)
 ILAN_DK = 36                               # sure butcesi: bir ilanin en kotu suresi (dk); kod okumasi: ileri yol uyku toplami ~942 sn
                                            # + geri alma ~6,5 dk = ~22 dk (inceleme 2. tur O-B), HTTP suresi icin pay
 ILAN_DK_KURU = 4                           # kuru: okuma 28 sn + 7 x CDN 25 sn = ~3,4 dk (inceleme 2. tur D6)
@@ -527,7 +528,7 @@ def kapak_imza(api, lid, x):
     return dict(id=iid, meta=meta, sha=sha["url_fullxfull"], kucuk_sha=sha["url_570xN"], basliklar=bas, damga=damga, iz=iz)
 
 
-def kapak_once(api, lid, x):
+def kapak_once(api, lid, x, cift=""):
     """yazimdan once kapak imzasi. On kayit klasoru yoksa (eski yol) o anki okuma. Varsa (Merkez 12 Ara (b)): salt okuma on kosusunun
     KAPAK_ON/<ilan>.json kaydi (koken imza, damgali, en cok ON_OMUR) KULLANILIR; yazimdan hemen once kimlik + API ust verisi kayitla ayni ve
     tam boy / kucuk resmin tek okumasi koken yanitsa ETag + Last-Modified + sha kayitla ayni olmali; turev yanit karsilastirilmaz. Kayit yok / eski /
@@ -542,6 +543,8 @@ def kapak_once(api, lid, x):
     k, ts = r.get("once") or {}, r.get("ts")
     if not isinstance(ts, (int, float)) or not 0 <= time.time() - ts <= ON_OMUR:
         raise Geri(f"kapak on kaydi eski ya da damgasiz (en cok {ON_OMUR // 3600} saat; ts {ts}); yazim yok")
+    if r.get("plan_damga") != ON_KAYIT["plan_damga"] or r.get("cift") != cift:
+        raise Geri(f"kapak on kaydi baska plan / cift icin (kayit {r.get('plan_damga')} {r.get('cift')}; bu kosu {ON_KAYIT['plan_damga']} {cift}); yazim yok")
     if not (k.get("id") and k.get("sha") and k.get("kucuk_sha") and k.get("basliklar")):
         raise Geri("kapak on kaydi eksik (kimlik / sha / kucuk sha / ETag + Last-Modified); yazim yok")
     iid = x.get("listing_image_id")
@@ -922,7 +925,7 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
         yaz_json(ilan_dir / "ONCE.json", dict(gd, ts_utc=simdi()))
         once_ids = [i for _, i, _ in gd["once"]]
         alt0 = {r: a for r, _, a in gd["once"]}
-        k0 = kapak_once(api, lid, c["galeri"][0])   # ORTA-4: kapak kimligi + gorunum / kucuk resim sha (yazimdan once)
+        k0 = kapak_once(api, lid, c["galeri"][0], gd["cift"])   # ORTA-4: kapak kimligi + gorunum / kucuk resim sha (yazimdan once)
         iz["kapak"] = dict(once=k0)
         yd = ilan_dir / "YEDEK_CDN"; yd.mkdir(exist_ok=True)
         rid = {x.get("rank"): x for x in c["galeri"]}
@@ -1239,6 +1242,8 @@ def kapak_on_calistir(api, shop, a, K, L, plan, kaynak_sha, AH):
     <out>/KAPAK_ON/<ilan>.json olarak damgalar (ts = epoch). Ilan canli olarak kuru planla ayni olmali (yazim kosusunun ilk kapisi). Koken yanit gelmezse
     ON_ARALIK sn arayla en cok ON_DENEME deneme (her deneme kapak_imza: KAPAK_EK_OKUMA ek okuma). Yazim kosusu bu kaydi kapak_once ile kullanir."""
     out = Path(a.out); kd = out / "KAPAK_ON"; kd.mkdir(parents=True, exist_ok=True)
+    t0 = a.t0 or time.time()
+    gecen = lambda: (time.time() - t0) / 60   # noqa: E731
     satir, bekleyen = {}, []
     for lid, cift in L:
         satir[lid] = dict(ilan=lid, cift=cift, durum="HATA", neden=[], kart=len(kartlar_sirali(K[cift])), istek=None, yeni="")
@@ -1247,10 +1252,16 @@ def kapak_on_calistir(api, shop, a, K, L, plan, kaynak_sha, AH):
         if not bekleyen:
             break
         if deneme > 1:
+            if gecen() + a.on_aralik / 60 > a.azami_dk:   # sure butcesi: bekleme sigmiyorsa kalan ilanlar KALAN
+                for lid, _ in bekleyen:
+                    satir[lid].update(durum="KALAN", neden=satir[lid]["neden"] + [f"sure: kilitten bu yana {gecen():.0f} dk + bekleme > {a.azami_dk}; deneme yok"])
+                break
             time.sleep(a.on_aralik)
         kalan = []
         for lid, cift in bekleyen:
             s_ = satir[lid]; c0 = api.calls
+            if gecen() > a.azami_dk:
+                s_.update(durum="KALAN", neden=s_["neden"] + [f"sure: kilitten bu yana {gecen():.0f} dk > {a.azami_dk}; ilan baslamadi"]); continue
             try:
                 api.kota_kapisi(f"ilan {lid}")
                 g = (plan.get("girdiler") or {}).get(lid)
@@ -1343,6 +1354,7 @@ def calistir(api, shop, a):
     if yazim and plan.get("kaynak_sha256") != kaynak_sha:
         raise SystemExit("DUR: kaynak CSV kuru plandakinden farkli; yazim yok")
     ON_KAYIT["dir"] = a.kapak_on_kayit or None
+    ON_KAYIT["plan_damga"] = a.plan_damga
     if a.kapak_on_al:   # SALT OKUMA ON KOSUSU (yazim yok): kapak koken imzasi KAPAK_ON/<ilan>.json
         return kapak_on_calistir(api, shop, a, K, L, plan, kaynak_sha, AH)
     if a.dogrula_kapak:   # YALNIZ DOGRULAMA: Etsy'ye yazim yok; pilot kapisi yok (yazim degil)
@@ -1563,6 +1575,8 @@ def arg(argv=None):
         return a
     if a.kapak_on_kayit and (a.kuru or a.dogrula_kapak):
         raise SystemExit("DUR: --kapak-on-kayit yalniz yazim kosusunda")
+    if a.duzen == "9" and not a.kuru and not a.dogrula_kapak and not a.kapak_on_kayit and ON_ZORUNLU:   # duzen 9 yazim kapak on kaydi olmadan baslamaz
+        raise SystemExit("DUR: --duzen 9 yazim icin --kapak-on-kayit zorunlu (once --kapak-on-al on kosusu)")
     if a.dogrula_kapak:   # yalniz dogrulama: yazim degil (--confirm yok), kuru degil; bu dal onay kapisinin yerine gecmez (asagida)
         if a.kuru or a.confirm or not a.plan or not a.plan_damga or a.duzen != "9" or not a.alt_hedef:
             raise SystemExit("DUR: --dogrula-kapak yalniz --duzen 9 + --alt-hedef + --plan + --plan-damga ile; --kuru / --confirm yok (yazim degil)")
