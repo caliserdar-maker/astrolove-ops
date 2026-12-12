@@ -516,18 +516,21 @@ def b_env(**k):
     return e
 
 
-def b_kos(env, kosular=None, tum_bitti=(False, False, False, False)):
+def b_kos(env, kosular=None, tum_bitti=(False, False, False, False), saat=None):
+    """saat: SahteZaman verilirse bekle.py'nin time modulu onunla degisir (gercek bekleme ve gercek zaman yarisi yok; kararsizlik giderme, 12 Ara)."""
     import bekle as BK
     BK.GH_ISTEK["n"] = 0
-    asil_gh, asil_hb = BK.gh, BK.hepsi_bitti
+    asil_gh, asil_hb, asil_time = BK.gh, BK.hepsi_bitti, BK.time
     BK.gh = lambda yol: (kosular or {}).get(yol.rsplit("/", 1)[-1], {})
     BK.hepsi_bitti = lambda d, t0: tum_bitti
+    if saat is not None:
+        BK.time = saat
     os.environ.update(GITHUB_REPOSITORY=env["GITHUB_REPOSITORY"], GITHUB_RUN_ID=env["GITHUB_RUN_ID"])   # bekle.py modul fonksiyonlari ortamdan okur
     try:
         with yakala() as o:
             rc = BK.bekle(env)
     finally:
-        BK.gh, BK.hepsi_bitti = asil_gh, asil_hb
+        BK.gh, BK.hepsi_bitti, BK.time = asil_gh, asil_hb, asil_time
     return rc, o.getvalue()
 
 
@@ -629,17 +632,18 @@ def b_eski_testleri():
     env = b_env(YOL="giris", ALT="eski", RENK="WARM_PARCHMENT", OLCU="24x30", TESLIM="dijital", AZAMI_DK="0.06", ARALIK_SN="0.4")
 
     def senaryo(jpg_bayt=None, gecikme=None):
+        # SAHTE SAAT (12 Ara kararsizlik duzeltmesi): onceki surum gercek threading.Timer(1.2 sn) + gercek 3,6 sn butce kullaniyordu; yavas
+        # kosucuda JPG butce icinde dusemeyince B15 aralikli FAIL veriyordu. Simdi sleep() saati ilerletir, JPG sahte saatin t0+gecikme anindadir.
         drive_sifirla()
         yaz(e_ / "OZET.json", oz)
-        th = None
-        if jpg_bayt is not None:
-            if gecikme:
-                th = threading.Timer(gecikme, lambda: yaz(e_ / ad, b"x" * jpg_bayt)); th.start()
-            else:
+        t0_ = time.time()
+        if jpg_bayt is not None and not gecikme:
+            yaz(e_ / ad, b"x" * jpg_bayt)
+
+        def kanca(tt):
+            if jpg_bayt is not None and gecikme and tt - t0_ >= gecikme and not (e_ / ad).exists():
                 yaz(e_ / ad, b"x" * jpg_bayt)
-        rc, o = b_kos(dict(env, T0=str(time.time())), {}, (True, True, True, True))
-        if th:
-            th.join()
+        rc, o = b_kos(dict(env, T0=str(t0_)), {}, (True, True, True, True), saat=SahteZaman(t0_, kanca))
         du = json.loads((DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/{ortak.iz('9000777201')}.json").read_text())
         return rc, du, csv_oku("OFIS/SIPARIS_LINKLER.csv")
     rc, du, li = senaryo(20000, gecikme=1.2)
@@ -667,7 +671,7 @@ def s_yaris_testleri():
     def iki_kos(betik):
         drive_sifirla()
         (DRIVE / "ASTROLOVE/SIPARIS/OTOMATIK_DURUM").mkdir()
-        e = dict(os.environ, SAHIP_BEKLE_SN="1.5", GITHUB_REPOSITORY="sahte/depo")
+        e = dict(os.environ, SAHIP_BEKLE_SN="4", GITHUB_REPOSITORY="sahte/depo")   # 12 Ara: 1,5 -> 4 sn; yavas kosucuda 2. surec gec baslayinca ikisi de devralabiliyordu (yaris penceresi genisletildi)
         ps = [subprocess.Popen([sys.executable, str(betik), "etsy", iz_], env=dict(e, GITHUB_RUN_ID=str(BENIM + k)), stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True) for k in (1, 2)]
         return [p.wait(timeout=60) for p in ps]
@@ -1550,6 +1554,11 @@ def main():
     for ad, ok, ek in SONUC:
         print(("PASS " if ok else "FAIL ") + ad + ("" if ok else f"  [{ek}]"))
     gec = sum(1 for _, ok, _ in SONUC if ok)
+    dusen = [(ad, ek) for ad, ok, ek in SONUC if not ok]
+    if dusen:   # CI logu son 40 satiri gosterir: dusen maddelerin adi SONUC satirindan hemen once yeniden yazilir
+        print("DUSEN MADDELER:")
+        for ad, ek in dusen:
+            print("  FAIL " + ad + (f"  [{ek}]" if ek else ""))
     print(f"SONUC: {gec}/{len(SONUC)} PASS")
     return 0 if gec == len(SONUC) else 1
 
