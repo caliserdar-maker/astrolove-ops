@@ -1,6 +1,7 @@
 name: camstd-taslak-yaz
 # CAM ODUL + STANDEE Etsy TASLAK YAZIMI (scripts/etsy/camstd_taslak.py --yaz / --profil-olustur). ETSY'YE YAZAR. YAYIN YOK, DELETE YOK.
 # Yalniz elle dispatch. onay girdisi mod ile AYNI olmali (ilk adimda, checkout'tan once); betik ayrica CAMSTD_YAZ_ONAY=<mod> ister.
+# Yalniz-video modlari (video1 / video20 / video): yazilmis taslaga EKSIK video eklenir, baska hicbir alan yazilmaz; pilot_onay parti ile ayni.
 # Parti modlari (parti5 / parti20 / hepsi) pilot_onay = "CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>" ister (DURUM'daki pilot listing_id'leri;
 # Merkez iki pilotu canli gorup verir); betik parti oncesi iki pilotu Etsy'de okur (draft + baslik + kategori).
 # Girdi (Drive, Etsy disi, KILITTEN ONCE): <girdi>/ILAN_METIN_156.csv, ACIKLAMA_CAM.txt, ACIKLAMA_STANDEE.txt, KARAR_CAMSTD.json, GORSEL_LISTE.csv;
@@ -12,13 +13,14 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: { description: "pilot | parti5 | parti20 | hepsi | profil-olustur", required: true, default: "pilot" }
+      mod: { description: "pilot | parti5 | parti20 | hepsi | video1 | video20 | video | profil-olustur", required: true, default: "pilot" }
       onay: { description: "mod ile AYNI yazilir (Serdar/Merkez onayi); farkliysa hicbir sey yapilmaz", required: true, default: "" }
-      pilot_onay: { description: "yalniz parti modlari: CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>", required: false, default: "" }
+      pilot_onay: { description: "yalniz parti ve video modlari: CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>", required: false, default: "" }
       girdi: { description: "Drive girdi klasoru (ASTROLOVE/... altinda)", required: false, default: "ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_GIRDI" }
       gorsel_kok: { description: "Drive gorsel koku (ASTROLOVE/... altinda); yazim modlarinda zorunlu", required: false, default: "" }
       sure_dk: { description: "yeni ilana baslama suresi siniri (dk, 1-90)", required: false, default: "60" }
       haric: { description: "yalniz parti modlari: atlanacak SKU listesi (virgullu), bos = yok", required: false, default: "" }
+      yalniz: { description: "yalniz video modlari: video eklenecek SKU listesi (virgullu), bos = uygun hepsi (mod sinirina kadar)", required: false, default: "" }
       urun: { description: "yalniz parti modlari: cam | standee (bos = ikisi)", required: false, default: "" }
 env:
   O: "gdrive:ASTROLOVE/TEMP/CAM_STD_20261209/TASLAK"
@@ -36,20 +38,23 @@ jobs:
           GKOK: ${{ inputs.gorsel_kok }}
           SURE: ${{ inputs.sure_dk }}
           HARIC: ${{ inputs.haric }}
+          YALNIZ: ${{ inputs.yalniz }}
         run: |
           set -euo pipefail
-          [ -n "$M" ] && [[ "$M" =~ ^(pilot|parti5|parti20|hepsi|profil-olustur)$ ]] || { echo "::error::mod gecersiz"; exit 1; }
+          [ -n "$M" ] && [[ "$M" =~ ^(pilot|parti5|parti20|hepsi|video1|video20|video|profil-olustur)$ ]] || { echo "::error::mod gecersiz"; exit 1; }
           [ -n "$ONAY" ] && [ "$ONAY" = "$M" ] || { echo "::error::onay girdisi mod ile ayni degil; hicbir sey yapilmadi"; exit 1; }
           yol_dogru() { [ -n "$1" ] && printf '%s' "$1" | grep -Eq '^ASTROLOVE/[A-Za-z0-9_./-]+$' && ! printf '%s' "$1" | grep -q '\.\.'; }
           yol_dogru "$GIRDI" || { echo "::error::girdi yolu gecersiz"; exit 1; }
           [ -n "$SURE" ] && [[ "$SURE" =~ ^[0-9]{1,2}$ ]] && [ "$SURE" -ge 1 ] && [ "$SURE" -le 90 ] || { echo "::error::sure_dk 1-90 olmali"; exit 1; }
-          [ -z "$HARIC" ] || { [[ "$HARIC" =~ ^(CAM|STD)-[A-Z]+_[A-Z]+(,(CAM|STD)-[A-Z]+_[A-Z]+)*$ ]] && [[ "$M" =~ ^(parti5|parti20|hepsi)$ ]]; } \
-            || { echo "::error::haric bicimi (SKU,SKU) ve yalniz parti modlarinda"; exit 1; }
+          [ -z "$HARIC" ] || { [[ "$HARIC" =~ ^(CAM|STD)-[A-Z]+_[A-Z]+(,(CAM|STD)-[A-Z]+_[A-Z]+)*$ ]] && [[ "$M" =~ ^(parti5|parti20|hepsi|video1|video20|video)$ ]]; } \
+            || { echo "::error::haric bicimi (SKU,SKU) ve yalniz parti / video modlarinda"; exit 1; }
+          [ -z "${YALNIZ:-}" ] || { [[ "$YALNIZ" =~ ^(CAM|STD)-[A-Z]+_[A-Z]+(,(CAM|STD)-[A-Z]+_[A-Z]+)*$ ]] && [[ "$M" =~ ^(video1|video20|video)$ ]]; } \
+            || { echo "::error::yalniz bicimi (SKU,SKU) ve yalniz video modlarinda"; exit 1; }
           case "$M" in
-            parti5|parti20|hepsi)
+            parti5|parti20|hepsi|video1|video20|video)
               [ -n "$PO" ] && [[ "$PO" =~ ^CAM-CANCER_LIBRA:[1-9][0-9]{0,14},STD-CANCER_LIBRA:[1-9][0-9]{0,14}$ ]] \
                 || { echo "::error::pilot_onay bicimi (CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>)"; exit 1; };;
-            *) [ -z "$PO" ] || { echo "::error::pilot_onay yalniz parti modlarinda verilir"; exit 1; };;
+            *) [ -z "$PO" ] || { echo "::error::pilot_onay yalniz parti / video modlarinda verilir"; exit 1; };;
           esac
           if [ "$M" != "profil-olustur" ]; then yol_dogru "$GKOK" || { echo "::error::gorsel_kok gerekli / gecersiz"; exit 1; }; fi
           echo "onay ve girdi kapisi PASS ($M)"
@@ -143,10 +148,12 @@ jobs:
           SURE: ${{ inputs.sure_dk }}
           URUN: ${{ inputs.urun }}
           HARIC: ${{ inputs.haric }}
+          YALNIZ: ${{ inputs.yalniz }}
         run: |
           set -euo pipefail
           UK=(); [ -z "$URUN" ] || UK=(--urun "$URUN")
           [ -z "$HARIC" ] || UK+=(--haric "$HARIC")
+          [ -z "${YALNIZ:-}" ] || UK+=(--yalniz "$YALNIZ")
           if [ "$M" = "profil-olustur" ]; then
             python3 scripts/etsy/camstd_taslak.py --profil-olustur --karar _girdi/KARAR_CAMSTD.json --out _out
           else

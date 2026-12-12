@@ -100,6 +100,8 @@ VIDEO_MAX_BAYT = 100 * 1024 * 1024           # video_yukle_78.py:29-31 (< 100 MB
 PILOTLAR = ["CAM-CANCER_LIBRA", "STD-CANCER_LIBRA"]   # Merkez 10 Ara (inceleme 4): pilot iki ilan, iki urun
 PILOT = PILOTLAR[0]
 MODLAR = {"pilot": 2, "parti5": 5, "parti20": 20, "hepsi": None}
+VIDEO_MODLAR = {"video1": 1, "video20": 20, "video": None}   # 12 Ara Merkez: yalniz-video (yazilmis taslaga eksik videoyu ekler; baska hicbir sey yazmaz)
+VIDEO_ISTEK = 12                             # ilan basi en cok: GET ilan 1 + GET video 1 + POST 1 + geri okuma <= 6 GET + son GET ilan 1 (+ acil PATCH/GET 2)
 ONAY = "CAMSTD_YAZ_ONAY"
 PARTI_ONAY = "CAMSTD_ONAYLI_TAMAM"           # Merkez 10 Ara: YALNIZ pilot onayi (Merkez iki pilotu gorup onaylar); partiler ARASI onay yok
 # Pilot onayi pilot ilanlarin listing_id'lerine bagli (Merkez 10 Ara): CAMSTD_ONAYLI_TAMAM = "CAM-CANCER_LIBRA:<lid>,STD-CANCER_LIBRA:<lid>"
@@ -542,6 +544,19 @@ class Kilitli(SaltOkur):
             return self._call("POST", f"/shops/{shop}/listings", data=body, tek=True)
         finally:
             self._olustur = False
+
+
+class VideoKilit(Kilitli):
+    """--yaz video1 / video20 / video: izin kumesi YALNIZ o ilanin video POST'u + acil PATCH {state: inactive} (inceleme 12 Ara ORTA-2);
+    inventory / gorsel / kisisellestirme / nitelik yazimi ve ilan olusturma bu sinifta YASAK."""
+
+    def _izin(self, method, path):
+        ok = []
+        if self.lid:
+            L = self.lid
+            ok = [("POST", rf"^/shops/\d+/listings/{L}/videos$"), ("PATCH", rf"^/shops/\d+/listings/{L}$")]
+        if not any(m == str(method).upper() and re.match(p, path) for m, p in ok):
+            raise SystemExit(f"YASAK yazma (video modu): {method} {path}")
 
 
 class ProfilIzin(SaltOkur):
@@ -1192,6 +1207,178 @@ def yaz_calistir(api, shop, girdi, out, mod, sure_dk=60, hazir=None):
     return D
 
 
+# ------------------------------------------------------------------ yalniz-video
+def video_secim(mod, ilanlar, D, G, haric=(), yalniz=(), urun=None):
+    """Yalniz-video secimi: DURUM'da tamam, tamsayi listing_id, asama tamam, pilot degil, GORSEL_LISTE'de video satiri olan ve
+    videosu BU zincirce daha once gonderilmemis (D['video'] kaydi yok) ilanlar. haric / yalniz gecersiz -> DUR-ON.
+    yalniz verilen SKU uygun degilse DUR-ON (sessizce atlanmaz)."""
+    haric, yalniz = set(haric or ()), list(yalniz or ())
+    sku_hepsi = {x["sku"] for x in ilanlar}
+    bil = sorted((haric | set(yalniz)) - sku_hepsi)
+    if bil or (haric | set(yalniz)) & set(PILOTLAR):
+        raise SystemExit(f"DUR-ON: --haric / --yalniz gecersiz (listede yok {bil} / pilot {sorted((haric | set(yalniz)) & set(PILOTLAR))})")
+    if haric & set(yalniz):
+        raise SystemExit(f"DUR-ON: --haric ve --yalniz kesisiyor {sorted(haric & set(yalniz))}")
+    if urun and yalniz:
+        ters = [x["sku"] for x in ilanlar if x["sku"] in set(yalniz) and x["urun"] != urun]
+        if ters:
+            raise SystemExit(f"DUR-ON: --urun {urun} ile celisen --yalniz SKU {ters}")
+    tamam, I, V = set(D.get("tamam") or []), D.get("ilanlar") or {}, D.get("video") or {}
+    if not set(PILOTLAR) <= tamam:
+        raise SystemExit(f"DUR: {mod} icin once pilot ({', '.join(PILOTLAR)}) tamamlanmali")
+
+    def uygun(x):
+        sku, T = x["sku"], I.get(x["sku"]) or {}
+        lid = T.get("listing_id")
+        return (sku in tamam and type(lid) is int and lid > 0 and T.get("asama") == "tamam" and sku not in PILOTLAR and sku not in V
+                and any(satir_coz(r, None)[0] == "video" for r in (G or {}).get(sku) or []))
+    if yalniz:
+        olmayan = [k_ for k_ in yalniz if not uygun(next(x for x in ilanlar if x["sku"] == k_))]
+        if olmayan:
+            raise SystemExit(f"DUR-ON: --yalniz ilan(lar) video icin uygun degil {olmayan} (tamam degil / lid yok / pilot / videosu gonderilmis / video satiri yok)")
+        kal = [x for x in ilanlar if x["sku"] in set(yalniz)]
+    else:
+        kal = [x for x in ilanlar if uygun(x) and x["sku"] not in haric and (urun is None or x["urun"] == urun)]
+    n = VIDEO_MODLAR[mod]
+    return kal if n is None else kal[:n]
+
+
+def video_hazirla(girdi, out, mod, urun=None, haric=(), yalniz=()):
+    """Yalniz-video ag oncesi: yaz_hazirla ile ayni kapilar (girdi yapisi, karar, gorsel listesi, pilot onayi, pilot girdi sha + yuk,
+    ilan basi metin + gorsel/video kapisi). -> (ilanlar, K, G, D, sec, plan)."""
+    ilanlar, yapi = ilanlar_yukle(girdi["metin"], girdi["aciklama_cam"], girdi["aciklama_standee"])
+    if yapi:
+        raise SystemExit(f"DUR-ON: girdi yapisi {yapi[:5]}")
+    K = karar_yukle(girdi.get("karar"))
+    eksik = karar_eksik(K)
+    if eksik:
+        raise SystemExit(f"DUR-ON: Merkez karari bekleyen madde {eksik}")
+    G = gorsel_liste_yukle(girdi.get("gorsel_liste"))
+    if G is None:
+        raise SystemExit("DUR-ON: gorsel listesi yok")
+    durum_f = out / "DURUM.json"
+    D = json.load(open(durum_f)) if durum_f.exists() else {}
+    sec = video_secim(mod, ilanlar, D, G, haric, yalniz, urun)
+    if sec:
+        bek = pilot_onay_deger(D)
+        if bek is None:
+            raise SystemExit(f"DUR-ON: {mod}: DURUM'da pilot listing_id'leri yok / gecersiz; pilot onayi kurulamaz; hicbir istek gonderilmedi")
+        if os.environ.get(PARTI_ONAY, "") != bek:
+            raise SystemExit(f"DUR-ON: {mod} icin pilot onayi {PARTI_ONAY}={bek} yok; hicbir istek gonderilmedi")
+    S = girdi_sha(girdi)
+    S["yuk"] = yuk_ozet(ilanlar, K, G)
+    pilot_girdi_kapi(mod, D, S, sec)
+    plan = []
+    for il in sec:
+        h = metin_kontrol(il)
+        g, v, gh = gorsel_kontrol(il, G.get(il["sku"]), girdi.get("gorsel_kok"))
+        if h or gh or not v:
+            raise SystemExit(f"DUR-ON: {il['sku']} kapi {(h + gh)[:6] or ['video dosyasi yok']}")
+        plan.append(VIDEO_ISTEK)
+    return ilanlar, K, G, D, sec, plan
+
+
+def video_ilan(api, shop, out, ilan, K, G, gkok, D):
+    """Tek ilana video ekler (baska hicbir alan yazilmaz). Taslak degilse / baslik / kategori uyusmuyorsa dokunulmaz. Video zaten
+    varsa yuklenmez (kayda alinir). Gonderildi ama gorunmuyorsa ikinci video yuklenmez (DUR). -> rapor."""
+    sku = ilan["sku"]
+    R = {"sku": sku, "mod": "yalniz-video", "adimlar": []}
+    durum_f, rapor_f = out / "DURUM.json", out / f"CAMSTD_VIDEO_{sku}.json"
+    T = (D.get("ilanlar") or {}).get(sku) or {}
+    lid = T.get("listing_id")
+
+    def kaydet():
+        json.dump(D, open(durum_f, "w"), indent=1)
+        json.dump(R, open(rapor_f, "w"), indent=1, ensure_ascii=False, default=str)
+
+    hata = metin_kontrol(ilan)
+    gor, vid, gh = gorsel_kontrol(ilan, (G or {}).get(sku), gkok)
+    if hata or gh or not vid:
+        R["kapi"] = hata + gh; kaydet()
+        raise SystemExit(f"DUR-ON: {sku} kapi {(hata + gh)[:6] or ['video dosyasi yok']}")
+    if type(lid) is not int or T.get("asama") != "tamam":
+        kaydet(); raise SystemExit(f"DUR-ON: {sku} DURUM'da tamam + tamsayi listing_id yok {T}")
+    api.lid = lid
+    c0 = api.calls
+    L0 = api.get(f"/listings/{lid}", ok404=True)
+    if not L0 or L0.get("state") != "draft" or html.unescape(L0.get("title") or "") != ilan["baslik"] \
+            or L0.get("taxonomy_id") != K[ilan["urun"]]["taxonomy_id"]:
+        kaydet(); raise SystemExit(f"DUR: {sku} {lid} draft/baslik/kategori uyusmuyor; dokunulmadi")
+    vids = (api.get(f"/listings/{lid}/videos", ok404=True) or {}).get("results") or []
+    V = D.setdefault("video", {})
+    if vids:
+        R["video"] = "ilanda zaten var; yuklenmedi"
+        V[sku] = lid; kaydet()
+    else:
+        if V.get(sku) == lid:
+            kaydet(); raise SystemExit(f"DUR: {sku} video onceki kosuda gonderildi ama gorunmuyor (ikinci video yuklenmedi)")
+        V[sku] = lid; kaydet()                     # yuklemeden ONCE: kopma sonrasi ikinci video yok
+        ad_, mime_, d_ = video_istek(ilan)
+        with open(vid[0], "rb") as fh:
+            api.post_file(f"/shops/{shop}/listings/{lid}/videos", files={"video": (ad_, fh, mime_)}, data=d_)
+        R["video"] = "yuklendi (tek POST)"
+        for tur in range(1, 7):                    # isleme: gorunene dek en cok 6 GET (10 sn arayla)
+            vids = (api.get(f"/listings/{lid}/videos", ok404=True) or {}).get("results") or []
+            if vids:
+                break
+            if tur < 6:
+                time.sleep(10)
+    L = api.get(f"/listings/{lid}") or {}
+    st = L.get("state")
+    R["adimlar"].append(("video sonrasi", st, api.remaining))
+    if st == "active":
+        st2 = "?"
+        try:
+            api.patch(f"/shops/{shop}/listings/{lid}", {"state": "inactive"})
+            st2 = (api.get(f"/listings/{lid}") or {}).get("state")
+        except BaseException as e:  # noqa: BLE001
+            st2 = f"hata {type(e).__name__}: {str(e)[:200]}"
+        finally:
+            R["adimlar"].append(("ACIL inactive", st2, api.remaining)); kaydet()
+            print(f"::error::ACIL: {sku} video sonrasi active -> inactive (simdi {st2}). TUM IS DURDU.", flush=True)
+            if st2 != "inactive":
+                print(f"::error::ACIL BASARISIZ: {sku} listing {lid} hala {st2}; Etsy panelinden elle inactive yapilmali.", flush=True)
+        raise SystemExit(2)
+    R["istek"] = api.calls - c0
+    R["son"] = dict(listing_id=lid, state=st, video=[(v.get("video_id"), v.get("video_state")) for v in vids])
+    kotu = [a for a, v in {"state draft": st == "draft", "video 1 adet": len(vids) == 1,
+                           "video_state basarisiz degil": not any(str(v.get("video_state") or "").lower() in ("failed", "deleted", "error") for v in vids)}.items() if not v]
+    log(f"::warning::{sku} VIDEO {lid} state={st} | video {len(vids)} | FAIL {kotu} | istek {R['istek']} | kota {api.remaining}")
+    kaydet()
+    if kotu:
+        raise SystemExit(f"FAIL video {sku}: {kotu}")
+    return R
+
+
+def video_calistir(api, shop, girdi, out, mod, sure_dk=60, hazir=None):
+    ilanlar, K, G, D, sec, plan = hazir
+    if not sec:
+        log(f"::warning::{mod}: video eklenecek ilan yok"); return D
+    M = magaza_oku(api, shop, K)
+    if M["kayit_hata"]:
+        raise SystemExit(f"DUR: magaza kaydi {M['kayit_hata'][:5]}")
+    pilot_kontrol(api, D, K, ilanlar, M)
+    rem = int(api.remaining) if str(api.remaining or "").isdigit() else 0
+    gerek = sum(plan) + KOTA_MIN
+    log(f"::warning::KOTA kalan {rem}, gerek {gerek} ({len(sec)} ilan x {VIDEO_ISTEK} + {KOTA_MIN})")
+    if rem < gerek:
+        n_ = max(0, (rem - KOTA_MIN) // VIDEO_ISTEK)
+        raise SystemExit(f"DUR: KOTA YETMEZ kalan {rem} < gerek {gerek}; baslanmadi. Bu kotayla {n_} ilan sigar")
+    t0 = time.time()
+    for i, (il, n) in enumerate(zip(sec, plan), 1):
+        if (time.time() - t0) / 60 > sure_dk:
+            log(f"::warning::sure {sure_dk} dk doldu; {il['sku']} ve sonrasi sonraki kosuda"); break
+        api.kota(n + KOTA_MIN)
+        api.lid = None
+        try:
+            video_ilan(api, shop, out, il, K, G, girdi.get("gorsel_kok"), D)
+        finally:
+            liste_yaz(out, ilanlar, D)
+        g = time.time() - t0
+        log(f"ETA [{i}/{len(sec)}] {il['sku']} | gecen {g / 60:.1f} dk | kalan ~{g / i * (len(sec) - i) / 60:.1f} dk | kota {api.remaining}")
+    return D
+
+
 def liste_yaz(out, ilanlar, D):
     with open(out / "CAMSTD_TASLAK_LISTE.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
@@ -1453,10 +1640,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--kuru", action="store_true")
-    g.add_argument("--yaz", choices=sorted(MODLAR))
+    g.add_argument("--yaz", choices=sorted(MODLAR) + sorted(VIDEO_MODLAR))
     g.add_argument("--profil-olustur", action="store_true")
     ap.add_argument("--urun", choices=sorted(URUN), default=None, help="yalniz parti modlarinda: yalniz bu urunun ilanlari (cam | standee)")
     ap.add_argument("--haric", default="", help="yalniz parti modlari: virgullu SKU listesi; bu ilanlar secilmez (DURUM tamam degil, dokunulmaz)")
+    ap.add_argument("--yalniz", default="", help="yalniz video modlari: virgullu SKU listesi; yalniz bu ilanlara video eklenir")
     ap.add_argument("--metin", default=os.environ.get("METIN_CSV", ""))
     ap.add_argument("--aciklama-cam", default=os.environ.get("ACIKLAMA_CAM", ""))
     ap.add_argument("--aciklama-standee", default=os.environ.get("ACIKLAMA_STANDEE", ""))
@@ -1482,6 +1670,12 @@ def main(argv=None):
             raise SystemExit(f"DUR-ON: kargo karari eksik {eksik}")
         return profil_olustur(istemci(ProfilIzin), shop, out, K)
     haric = [x for x in a.haric.split(",") if x]
+    yalniz = [x for x in a.yalniz.split(",") if x]
+    if mod in VIDEO_MODLAR:
+        hazir = video_hazirla(girdi, out, mod, a.urun, haric, yalniz)
+        return video_calistir(istemci(VideoKilit), shop, girdi, out, mod, a.sure_dk, hazir=hazir)
+    if yalniz:
+        raise SystemExit("DUR-ON: --yalniz yalniz video modlarinda kullanilir")
     hazir = yaz_hazirla(girdi, out, mod, a.urun, haric)        # girdi, karar, secim, parti onayi, kapilar: token yenilemeden ONCE
     return yaz_calistir(istemci(Kilitli), shop, girdi, out, mod, a.sure_dk, hazir=hazir)
 
