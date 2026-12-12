@@ -30,6 +30,8 @@ def kapi_karari(qc_metni):
             continue
         st, ad, js = m.groups()
         gorulen.append(ad)
+        if re.search(r'(?<![A-Za-z])(NaN|-?Infinity)(?![A-Za-z])', js):   # NaN/inf olcum = kapi okunamadi
+            gecti = False; notlar.append('nan_inf_' + ad); continue
         if st == 'PASS' or ad in KABUL_FAIL:
             continue
         if ad == 'b_ilk_son_kare':

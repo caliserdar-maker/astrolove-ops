@@ -5,6 +5,10 @@ piksel/oge sayaclarinda %0,2); (3) kare sayisi esit ve her 10. karenin PSNR'i >=
 Kullanim: camstd78_esdeger.py <laptop.mp4> <laptop_qc.txt> <actions.mp4> <actions_qc.txt>  -> cikis 0 = esdeger, 1 = degil/eksik."""
 import json, math, os, re, sys
 
+
+def _sonlu_degil(c):
+    raise ValueError('NaN/inf degeri: %s' % c)
+
 KAPI_MUTLAK = 0.05
 KAPI_GORECE = 0.002
 PSNR_ESIK = 40.0
@@ -23,7 +27,7 @@ def kapilar(yol):
         m = re.match(r'(PASS|FAIL) (\w+) (\{.*)', ln)
         if m:
             try:
-                d[m.group(2)] = (m.group(1), json.loads(m.group(3)))
+                d[m.group(2)] = (m.group(1), json.loads(m.group(3), parse_constant=_sonlu_degil))   # NaN/Infinity -> None -> HAYIR
             except Exception:
                 d[m.group(2)] = (m.group(1), None)
     return d
@@ -46,6 +50,8 @@ def duzlestir(v, yol=''):
 
 
 def alan_tamam(a, b):
+    if not (math.isfinite(a) and math.isfinite(b)):
+        return False
     return abs(a - b) <= max(KAPI_MUTLAK, KAPI_GORECE * max(abs(a), abs(b)))
 
 
@@ -92,7 +98,8 @@ def kapi_karsilastir(ka, kb):
 def b_asim(k):
     try:
         j = k['b_ilk_son_kare'][1]
-        return max(j['ilk'], j['son']) - j['esik']
+        v = max(j['ilk'], j['son']) - j['esik']
+        return v if math.isfinite(v) else None
     except Exception:
         return None
 
