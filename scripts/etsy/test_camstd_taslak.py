@@ -1645,6 +1645,23 @@ def main():
         mv = vkos(gi, on, "video1", ("--yalniz", sk[0]), {C.PARTI_ONAY: PO})
         rp = json.load(open(on / f"CAMSTD_VIDEO_{sk[0]}.json"))
         k("V13b ilan basi istek sayisi <= VIDEO_ISTEK (rapor); basarili kosuda state draft", mv is None and 0 < rp["istek"] <= C.VIDEO_ISTEK, (mv, rp.get("istek")))
+        import camstd_durum_kapi as DK13
+        D13 = json.load(open(on / "DURUM.json"))
+        k("V13d gercek video_ilan DURUM'u durum kapisindan gecer (ilk kosu ve onceki DURUM'a gore)", DK13.kapi("-", on / "DURUM.json") == []
+          and DK13.kapi(on / "DURUM.json", on / "DURUM.json") == [] and D13["video"][sk[0]] == l1, (DK13.kapi("-", on / "DURUM.json"),))
+        f, on14, Dv, PO, sk = vkur("outv14")
+        l1 = Dv["ilanlar"][sk[0]]["listing_id"]
+        eski_vp = requests.post
+
+        def post_failed(url, **kw):
+            y_ = eski_vp(url, **kw)
+            if url.endswith(f"/{l1}/videos"):
+                f.L[l1]["_vids"][-1]["video_state"] = "failed"
+            return y_
+        requests.post = EC.requests.post = post_failed
+        mv = vkos(gi, on14, "video1", ("--yalniz", sk[0]), {C.PARTI_ONAY: PO})
+        requests.post = EC.requests.post = eski_vp
+        k("V13e video_state failed -> FAIL video", mv and "FAIL video" in mv and "basarisiz" in mv, mv)
         u_ = "standee" if sk[0].startswith("CAM-") else "cam"
         mu = vkos(gi, on, "video1", ("--yalniz", sk[0], "--urun", u_), {C.PARTI_ONAY: PO})
         k("V13c --urun ile celisen --yalniz SKU -> DUR-ON, yazma yok", mu and "celisen" in mu, mu)
