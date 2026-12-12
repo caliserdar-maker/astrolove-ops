@@ -79,9 +79,7 @@ jobs:
         working-directory: rt
         run: |
           set -euo pipefail
-          printf 'CAM YOK_CIFT
-CAM CAPRICORN_SAGITTARIUS
-' > isler2.txt
+          { echo 'CAM YOK_CIFT'; echo 'CAM CAPRICORN_SAGITTARIUS'; } > isler2.txt
           rc=0; python3 -I "$GITHUB_WORKSPACE/scripts/kapak78/camstd78_video.py" isler2.txt giris tasarim cikti_rt2 || rc=$?
           [ "$rc" = 1 ] || { echo "::error::beklenen cikis kodu 1, gelen $rc"; exit 1; }
           grep -q ',HAYIR,girdi_yok_kapak' cikti_rt2/KAPI_PARCA.csv
