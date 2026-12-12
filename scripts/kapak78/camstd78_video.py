@@ -4,7 +4,7 @@ Girdi (yerel klasor, rclone ile indirilmis): giris/<URUN>/<CIFT>/<URUN>_NB3_01_K
 Her cift icin: POSTER_SRC uret -> v7 motoru (uretim + TOZSUZ=1) -> v7_qc + v7_mesaj_qc kapilari (camstd78_qc) -> kapi karari.
 Kapi karari (Merkez kabulu): a_bicim ve d_kutu_orani poster biçimine ozel (FAIL kabul); b_ilk_son_kare esik asimi <= 0,1 kabul; digerleri PASS.
 Cikis: cikti/<URUN>/<CIFT>/ (mp4, tozsuz mp4, qc.txt, KAPI.json). Hata olan cift listelenir, hepsi bitince cikis kodu 1."""
-import csv, json, os, re, subprocess, sys, time
+import csv, hashlib, json, os, re, subprocess, sys, time
 import numpy as np, cv2
 from PIL import Image
 
@@ -49,6 +49,20 @@ def kapi_karari(qc_metni):
         gecti = False
         notlar.append('kapi_adi_hatasi_eksik_%s_fazla_%s' % ('+'.join(eksik) or '-', '+'.join(fazla) or '-'))
     return gecti, notlar
+
+
+def sha256(yol):
+    h = hashlib.sha256()
+    with open(yol, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def girdi_izi(kapak, ts):
+    """KAPI.json'a yazilan girdi parmak izi + kod commit sha'si (atlama yalniz hepsi eslesirse)."""
+    return {'sha_kapak': sha256(kapak) if os.path.isfile(kapak) else '', 'sha_tasarim': sha256(ts) if os.path.isfile(ts) else '',
+            'kod': os.environ.get('GITHUB_SHA', '')}
 
 
 def surum_bilgisi(mp4=None):
@@ -113,7 +127,7 @@ def calistir(urun, cift, giris, tasarim, cikti):
     kapak = os.path.join(giris, urun, cift, '%s_NB3_01_KAPAK_%s.jpg' % (urun, cift))
     ts = os.path.join(tasarim, cift, 'tasarim_cam_1425x2250.png' if urun == 'CAM' else 'tasarim_standee_1200x1800.png')
     if not os.path.isfile(kapak) or not os.path.isfile(ts):
-        return _hata(d, urun, cift, ['girdi_yok_' + ('kapak' if not os.path.isfile(kapak) else 'tasarim')])
+        return _hata(d, urun, cift, ['girdi_yok_' + ('kapak' if not os.path.isfile(kapak) else 'tasarim')], **girdi_izi(kapak, ts))
     ps = os.path.join(d, 'POSTER_SRC.png')
     ek = poster_src_cam(ts, kapak, ps) if urun == 'CAM' else poster_src_akr(ts, ps)
     kutu = kutu_json(urun, os.path.join(d, 'kutu.json'))
@@ -128,7 +142,7 @@ def calistir(urun, cift, giris, tasarim, cikti):
         open(os.path.join(d, etiket + '.log'), 'w', encoding='utf-8').write(r.stdout + r.stderr)
         sure[etiket] = round(time.time() - t0)
         if r.returncode != 0 or not os.path.isfile(out):
-            return _hata(d, urun, cift, ['motor_rc_%s_%d' % (etiket, r.returncode)], sure)
+            return _hata(d, urun, cift, ['motor_rc_%s_%d' % (etiket, r.returncode)], sure, **girdi_izi(kapak, ts))
     qd = os.path.join(d, 'qc')
     r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'camstd78_qc.py'), mp4, kapak, os.path.join(d, 'uretim.log'), qd],
                        env=e, capture_output=True, text=True)
@@ -136,6 +150,7 @@ def calistir(urun, cift, giris, tasarim, cikti):
     open(os.path.join(d, 'qc.txt'), 'w', encoding='utf-8').write(qc_metni)
     gecti, notlar = kapi_karari(qc_metni)
     res = {'urun': urun, 'cift': cift, 'gecti': gecti, 'notlar': notlar, 'sure': sure, 'renk': ek, 'surum': surum_bilgisi(mp4)}
+    res.update(girdi_izi(kapak, ts))
     json.dump(res, open(os.path.join(d, 'KAPI.json'), 'w'), ensure_ascii=False)
     return res
 

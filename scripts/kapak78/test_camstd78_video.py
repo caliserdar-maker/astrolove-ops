@@ -40,6 +40,20 @@ def main():
         V.poster_src_akr(ts2, os.path.join(d, 'q.png'))
         with Image.open(os.path.join(d, 'q.png')) as q:
             ok &= t('POSTER_SRC akr 1168x1658', q.size == (1168, 1658))
+    import camstd78_atla as A
+    with tempfile.TemporaryDirectory() as d:
+        kp, tp = os.path.join(d, 'k.jpg'), os.path.join(d, 't.png')
+        open(kp, 'wb').write(b'kapak'); open(tp, 'wb').write(b'tasarim')
+        iz = V.girdi_izi(kp, tp); iz['kod'] = 'abc'
+        kj = dict(iz, gecti=True)
+        ok &= t('atla: her sey ayni', A.atla_mi(kj, kp, tp, 'abc'))
+        ok &= t('atla: gecti false = yeniden', not A.atla_mi(dict(kj, gecti=False), kp, tp, 'abc'))
+        ok &= t('atla: kod sha farkli = yeniden', not A.atla_mi(kj, kp, tp, 'xyz'))
+        ok &= t('atla: kod sha bos = yeniden', not A.atla_mi(dict(kj, kod=''), kp, tp, ''))
+        open(kp, 'wb').write(b'kapak2')
+        ok &= t('atla: kapak degisti = yeniden', not A.atla_mi(kj, kp, tp, 'abc'))
+        ok &= t('atla: KAPI.json sha yok (eski) = yeniden', not A.atla_mi({'gecti': True}, kp, tp, 'abc'))
+        ok &= t('atla: girdi yok = yeniden', not A.atla_mi(kj, os.path.join(d, 'yok'), tp, 'abc'))
     src = open(os.path.join(V.PV, 'poster_video_v7.py'), encoding='utf-8').read()
     import camstd78_motor as M
     ok &= t('motor satirlari tek (motor degismedi)', src.count(M.A1) == 1 and src.count(M.A2) == 1)

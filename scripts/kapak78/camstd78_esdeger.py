@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Pilot esdegerlik: laptop referans mp4 (+qc.txt) ile Actions mp4 (+qc.txt) karsilastirilir.
-Kapi degerleri: her kapinin sayisal alanlarinda en buyuk mutlak fark. Kare PSNR: her 10. kare, esik >= 40 dB (en kotu kare).
-Kullanim: camstd78_esdeger.py <laptop.mp4> <laptop_qc.txt> <actions.mp4> <actions_qc.txt>  -> stdout tablo; cikis 0 = esdeger, 1 = degil."""
-import json, math, re, sys
-import cv2
-import numpy as np
+"""Pilot esdegerlik KAPISI: laptop referans mp4 (+qc.txt) ile Actions mp4 (+qc.txt).
+Kapi: (1) ayni kapi adlari ve PASS/FAIL birebir; (2) her sayisal alanda |fark| <= max(0,05; 0,2% x buyuk deger) (kucuk olcumlerde mutlak 0,05;
+piksel/oge sayaclarinda %0,2); (3) kare sayisi esit ve her 10. karenin PSNR'i >= 40 dB (en kotu kare). Referans/mp4/qc yoksa HATA.
+Kullanim: camstd78_esdeger.py <laptop.mp4> <laptop_qc.txt> <actions.mp4> <actions_qc.txt>  -> cikis 0 = esdeger, 1 = degil/eksik."""
+import json, math, os, re, sys
 
+KAPI_MUTLAK = 0.05
+KAPI_GORECE = 0.002
 PSNR_ESIK = 40.0
 
 
@@ -17,15 +18,64 @@ def kapilar(yol):
             try:
                 d[m.group(2)] = (m.group(1), json.loads(m.group(3)))
             except Exception:
-                d[m.group(2)] = (m.group(1), {})
+                d[m.group(2)] = (m.group(1), None)
     return d
 
 
-def sayilar(j):
-    return {k: float(v) for k, v in j.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
+def duzlestir(v, yol=''):
+    """JSON degerini {yol: sayi} sozlugune acar (ic ice sozluk ve listeler dahil; bool ve metin sayilmaz)."""
+    out = {}
+    if isinstance(v, bool) or v is None:
+        return out
+    if isinstance(v, (int, float)):
+        out[yol] = float(v)
+    elif isinstance(v, dict):
+        for k, x in v.items():
+            out.update(duzlestir(x, yol + '/' + str(k)))
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            out.update(duzlestir(x, yol + '[%d]' % i))
+    return out
+
+
+def alan_tamam(a, b):
+    return abs(a - b) <= max(KAPI_MUTLAK, KAPI_GORECE * max(abs(a), abs(b)))
+
+
+def kapi_karsilastir(ka, kb):
+    """(tamam, satirlar). ka, kb: kapilar() ciktisi."""
+    tamam, satirlar = True, []
+    for ad in sorted(set(ka) | set(kb)):
+        if ad not in ka or ad not in kb:
+            satirlar.append((ad, ka.get(ad, ('-',))[0], kb.get(ad, ('-',))[0], 'EKSIK')); tamam = False; continue
+        if ka[ad][1] is None or kb[ad][1] is None:
+            satirlar.append((ad, ka[ad][0], kb[ad][0], 'JSON_OKUNAMADI')); tamam = False; continue
+        sa, sb = duzlestir(ka[ad][1]), duzlestir(kb[ad][1])
+        yollar = set(sa) | set(sb)
+        eksik = [y for y in yollar if y not in sa or y not in sb]
+        fark = max([abs(sa[y] - sb[y]) for y in yollar if y in sa and y in sb] or [0.0])
+        kotu = [y for y in yollar if y in sa and y in sb and not alan_tamam(sa[y], sb[y])]
+        durum = 'tamam'
+        if ka[ad][0] != kb[ad][0]:
+            durum = 'PASS/FAIL FARKLI'; tamam = False
+        elif eksik:
+            durum = 'ALAN_FARKI %s' % ','.join(sorted(eksik)[:3]); tamam = False
+        elif kotu:
+            durum = 'ESIK_USTU %s' % ','.join(sorted(kotu)[:3]); tamam = False
+        satirlar.append((ad, ka[ad][0], kb[ad][0], '%.4g %s' % (fark, durum)))
+    return tamam, satirlar
+
+
+def b_asim(k):
+    try:
+        j = k['b_ilk_son_kare'][1]
+        return max(j['ilk'], j['son']) - j['esik']
+    except Exception:
+        return None
 
 
 def psnr_listesi(a, b, adim=10):
+    import cv2, numpy as np
     ca, cb = cv2.VideoCapture(a), cv2.VideoCapture(b)
     na, nb = int(ca.get(cv2.CAP_PROP_FRAME_COUNT)), int(cb.get(cv2.CAP_PROP_FRAME_COUNT))
     out, i = [], 0
@@ -41,21 +91,22 @@ def psnr_listesi(a, b, adim=10):
 
 
 def main(argv):
+    if len(argv) != 5:
+        print('ESDEGER: HAYIR (kullanim)'); return 1
     lm, lq, am, aq = argv[1:5]
-    ok = True
+    eksik = [x for x in (lm, lq, am, aq) if not os.path.isfile(x)]
+    if eksik:
+        print('ESDEGER: HAYIR (dosya yok: %s)' % ', '.join(eksik)); return 1
     ka, kb = kapilar(lq), kapilar(aq)
-    print('| kapi | laptop | actions | en buyuk sayisal fark |\n|---|---|---|---|')
-    for ad in sorted(set(ka) | set(kb)):
-        if ad not in ka or ad not in kb:
-            print('| %s | %s | %s | EKSIK |' % (ad, ka.get(ad, ('-',))[0], kb.get(ad, ('-',))[0])); ok = False; continue
-        sa, sb = sayilar(ka[ad][1]), sayilar(kb[ad][1])
-        fark = max([abs(sa[k] - sb[k]) for k in sa if k in sb] or [0.0])
-        print('| %s | %s | %s | %.4g |' % (ad, ka[ad][0], kb[ad][0], fark))
-        if ka[ad][0] != kb[ad][0]:
-            ok = False
+    ok, satirlar = kapi_karsilastir(ka, kb)
+    print('| kapi | laptop | actions | en buyuk fark / durum |\n|---|---|---|---|')
+    for s in satirlar:
+        print('| %s | %s | %s | %s |' % s)
+    print('\nb_ilk_son_kare esik asimi: laptop %s, actions %s' % (b_asim(ka), b_asim(kb)))
+    import numpy as np
     na, nb, ps = psnr_listesi(lm, am)
     en_kotu = min(ps) if ps else 0.0
-    print('\nkare sayisi laptop %d, actions %d; PSNR (her 10. kare, %d ornek): en kotu %.2f dB, ortalama %.2f dB (esik >= %.0f)'
+    print('kare sayisi laptop %d, actions %d; PSNR (her 10. kare, %d ornek): en kotu %.2f dB, ortalama %.2f dB (esik >= %.0f)'
           % (na, nb, len(ps), en_kotu, float(np.mean(ps)) if ps else 0.0, PSNR_ESIK))
     if na != nb or not ps or en_kotu < PSNR_ESIK:
         ok = False
