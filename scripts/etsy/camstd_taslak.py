@@ -996,13 +996,13 @@ def olcum(api, shop, M, G, ilanlar):
     return O
 
 
-def secim(mod, ilanlar, D):
+def secim(mod, ilanlar, D, urun=None):
     tamam = set(D.get("tamam") or [])
     if mod == "pilot":
         return [x for x in ilanlar if x["sku"] in PILOTLAR and x["sku"] not in tamam]
     if not set(PILOTLAR) <= tamam:
         raise SystemExit(f"DUR: {mod} icin once pilot ({', '.join(PILOTLAR)}) tamamlanmali ve Serdar canli sayfada bakmali")
-    kal = [x for x in ilanlar if x["sku"] not in tamam]
+    kal = [x for x in ilanlar if x["sku"] not in tamam and (urun is None or x["urun"] == urun)]   # --urun cam|standee: yalniz o urun (12 Ara: STD gorsel hatasi, CAM devam)
     n = MODLAR[mod]
     return kal if n is None else kal[:n]
 
@@ -1107,7 +1107,7 @@ def taslak_sayfa_ek(taslak, n_sec):
     return max(0, -(-(taslak + n_sec) // 100) - 1)
 
 
-def yaz_hazirla(girdi, out, mod):
+def yaz_hazirla(girdi, out, mod, urun=None):
     """--yaz ag oncesi (token yenilemeden ONCE): girdi yapisi, Merkez karari, gorsel listesi, DURUM, secim, parti onayi, her secili
     ilanin metin + gorsel kapisi, ilan basi istek plani (+ geri okuma payi). -> (ilanlar, K, G, D, sec, plan); hata -> SystemExit."""
     ilanlar, yapi = ilanlar_yukle(girdi["metin"], girdi["aciklama_cam"], girdi["aciklama_standee"])
@@ -1122,7 +1122,7 @@ def yaz_hazirla(girdi, out, mod):
         raise SystemExit("DUR-ON: gorsel listesi yok")
     durum_f = out / "DURUM.json"
     D = json.load(open(durum_f)) if durum_f.exists() else {}
-    sec = secim(mod, ilanlar, D)
+    sec = secim(mod, ilanlar, D, urun)
     if mod != "pilot" and sec:                      # yalniz pilot onayi (pilot listing_id'lerine bagli); parti basina onay yok
         bek = pilot_onay_deger(D)
         if bek is None:
@@ -1449,6 +1449,7 @@ def main(argv=None):
     g.add_argument("--kuru", action="store_true")
     g.add_argument("--yaz", choices=sorted(MODLAR))
     g.add_argument("--profil-olustur", action="store_true")
+    ap.add_argument("--urun", choices=sorted(URUN), default=None, help="yalniz parti modlarinda: yalniz bu urunun ilanlari (cam | standee)")
     ap.add_argument("--metin", default=os.environ.get("METIN_CSV", ""))
     ap.add_argument("--aciklama-cam", default=os.environ.get("ACIKLAMA_CAM", ""))
     ap.add_argument("--aciklama-standee", default=os.environ.get("ACIKLAMA_STANDEE", ""))
@@ -1473,7 +1474,7 @@ def main(argv=None):
         if eksik:
             raise SystemExit(f"DUR-ON: kargo karari eksik {eksik}")
         return profil_olustur(istemci(ProfilIzin), shop, out, K)
-    hazir = yaz_hazirla(girdi, out, mod)        # girdi, karar, secim, parti onayi, kapilar: token yenilemeden ONCE
+    hazir = yaz_hazirla(girdi, out, mod, a.urun)        # girdi, karar, secim, parti onayi, kapilar: token yenilemeden ONCE
     return yaz_calistir(istemci(Kilitli), shop, girdi, out, mod, a.sure_dk, hazir=hazir)
 
 

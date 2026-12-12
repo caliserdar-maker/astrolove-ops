@@ -1222,6 +1222,19 @@ def main():
           m1_ is None and C.secim("pilot", il, {"tamam": C.PILOTLAR}) == [] and len(f.yaz()) == n0 and olustur_say(f) == 2 and len(f.L) == 2,
           (m1_, m2_, len(f.yaz()) - n0, olustur_say(f)))
         lid_o = json.load(open(on_o / "DURUM.json"))["ilanlar"][C.PILOT]["listing_id"]
+        # U1 --urun cam: parti secimi yalniz CAM (STD yok); U2 --urun standee yalniz STD; U3 varsayilan degismez; U4 gecersiz deger reddedilir
+        Dt = {"tamam": list(C.PILOTLAR)}
+        s_all = C.secim("parti5", il, Dt)
+        s_cam = C.secim("parti5", il, Dt, "cam")
+        s_std = C.secim("parti5", il, Dt, "standee")
+        k("U1-U3 --urun filtresi: cam=yalniz CAM 5, standee=yalniz STD 5, filtresiz karisik (bilinen PASS + FAIL)",
+          len(s_cam) == 5 and all(x["urun"] == "cam" for x in s_cam) and len(s_std) == 5 and all(x["urun"] == "standee" for x in s_std)
+          and any(x["urun"] == "standee" for x in s_all) and not any(x["urun"] == "standee" for x in s_cam), (len(s_cam), len(s_std), len(s_all)))
+        try:
+            C.main(["--yaz", "parti5", "--urun", "glass"]); u4 = None
+        except SystemExit as e:
+            u4 = e.code
+        k("U4 gecersiz --urun degeri reddedilir", u4 not in (None, 0), u4)
 
         def geri_oku(boz, okuma_arasi=False):
             """Tamamlanmis CAM pilotunu yeniden geri okur; boz(L) sahte Etsy'deki ilani bozar (okuma_arasi: ilk L okumasindan sonra,
