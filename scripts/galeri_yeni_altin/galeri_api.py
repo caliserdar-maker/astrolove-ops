@@ -68,7 +68,9 @@ Kullanim: galeri_api.py --kaynak K.csv --yedek-dir Y --dosya-dir D --ilanlar 1,2
           galeri_api.py ... --confirm GALERI_API --plan PLAN.json --plan-damga <kosu>_<sha12> (--tek ID | --pilot-rapor R.json)
           [--azami-ilan N] [--t0 EPOCH --azami-dk DK]"""
 import argparse
+import calendar
 import csv
+import email.utils
 import hashlib
 import io
 import json
@@ -123,6 +125,7 @@ KAPAK_DAMGA = ("creation_tsz", "created_timestamp", "updated_timestamp")   # zam
 ON_OMUR = 24 * 3600                        # kapak on kaydi (salt okuma on kosusu) en cok 24 saat gecerli
 ON_DENEME = 6                              # on kosu: ilan basina en cok 6 deneme (Merkez 12 Ara (b))
 ON_ARALIK = 600                            # on kosu: denemeler arasi sn (10-15 dk)
+BASLA = {"ts": None}                       # yazim kosusunun baslangic ani (epoch; calistir basinda); kucuk resim turev yenilemesi kurali (kapak_karar)
 ON_ZORUNLU = True                          # duzen 9 yazim betikte de on kayit ister (--kapak-on-kayit); yalniz testler False yapar
 ON_KAYIT = {"dir": None, "plan_damga": ""}                   # yazim kosusu: on kayit klasoru (--kapak-on-kayit); None = eski yol (kayitsiz, yazimdan once okuma)
 ILAN_DK = 36                               # sure butcesi: bir ilanin en kotu suresi (dk); kod okumasi: ileri yol uyku toplami ~942 sn
@@ -239,6 +242,14 @@ def jdump(x):
 
 def sha256_b(b):
     return hashlib.sha256(b).hexdigest()
+
+
+def ts_utc_epoch(t):
+    """'YYYY-MM-DD HH:MM:SS' (UTC, simdi()) -> epoch sn; ayristirilamazsa None"""
+    try:
+        return calendar.timegm(time.strptime(t, "%Y-%m-%d %H:%M:%S"))
+    except (TypeError, ValueError):
+        return None
 
 
 def simdi():
@@ -488,6 +499,33 @@ def kapak_esit(a, b):
     """kapak kapisi (Merkez 12 Ara): kimlik + API gorsel ust verisi (zaman damgasi HARIC: KAPAK_DAMGA) + koken tam boy sha + koken kucuk sha
     + koken ETag / Last-Modified, hepsi birebir (tolerans / piksel esigi YOK)"""
     return all(a.get(k) == b.get(k) for k in ("id", "meta", "sha", "kucuk_sha", "basliklar"))
+
+
+def lm_epoch(m):
+    """Last-Modified (RFC 7231 GMT) -> epoch sn; ayristirilamazsa None"""
+    try:
+        return email.utils.parsedate_to_datetime(m).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def kapak_karar(k1, k0, basla):
+    """-> (tamam, bilgi). Esitlik kapak_esit. TEK istisna (Merkez 12 Ara, 4570152820): kucuk resim sha'si YALNIZ su hepsi birlikteyse farkli olabilir:
+    kimlik + ust veri ayni, TAM BOY koken sha + ETag + Last-Modified ayni, kucuk resmin 'sonra' yaniti koken, ETag'i 'once' ile ayni, Last-Modified'i 'once'tan FARKLI ve yeni
+    Last-Modified'i yazim kosusunun BASLANGIC aninden (basla) KESIN once (pay yok: esit ya da sonra = HATA). Etsy goruntu servisi turevi yeniden uretmistir:
+    bilgi = kucuk_turev_yenilendi. Baska her fark HATA; tam boy icin gevseme yok."""
+    if kapak_esit(k1, k0):
+        return True, None
+    b0, b1 = k0.get("basliklar") or {}, k1.get("basliklar") or {}
+    kc0, kc1 = b0.get("url_570xN"), b1.get("url_570xN")
+    if basla is None or not kc0 or not kc1 or k1.get("kucuk_sha") == k0.get("kucuk_sha"):
+        return False, None
+    if not kapak_esit(dict(k1, kucuk_sha=k0.get("kucuk_sha"), basliklar=dict(b1, url_570xN=kc0)), k0):
+        return False, None
+    lm = lm_epoch(kc1[1])
+    if kc1[0] != kc0[0] or kc1[1] == kc0[1] or lm is None or not lm < basla:
+        return False, None
+    return True, dict(kucuk_turev_yenilendi=dict(etag=kc1[0], once_lm=kc0[1], sonra_lm=kc1[1], once_sha=k0.get("kucuk_sha"), sonra_sha=k1.get("kucuk_sha"), basla=basla))
 
 
 def kapak_basliklar(x):
@@ -1043,8 +1081,12 @@ def _yaz_ilan(api, shop, lid, gd, dosya_dir, ilan_dir, uzak, plan_damga, kosu, i
             return dict(sonuc="HATA", sorun=[f"kapak okunamadi, ilan hedef durumda ({em[:120]}); BITTI yok, elle bakilmali"],
                         yeni=yuklenen, yazildi=True, kapak_dur=True, kapak=iz["kapak"])
         iz["kapak"]["sonra"] = k1
+        kok, kbilgi = kapak_karar(k1, k0, BASLA["ts"])
+        iz["kapak"]["basla"] = BASLA["ts"]
+        if kbilgi:
+            iz["kapak"]["bilgi"] = kbilgi
         yaz_json(ilan_dir / "KAPAK.json", dict(iz["kapak"], ts_utc=simdi()))
-        if not kapak_esit(k1, k0):   # geri alma kapagi geri getirmez: BITTI yok, kosu DUR, elle bakilir
+        if not kok:   # geri alma kapagi geri getirmez: BITTI yok, kosu DUR, elle bakilir
             drive_kayit(uzak, ilan_dir, ad)
             return dict(sonuc="HATA", sorun=[f"kapak degisti (once {k0}, sonra {k1}); BITTI yok, elle bakilmali"], yeni=yuklenen,
                         yazildi=True, kapak_dur=True, kapak=iz["kapak"])
@@ -1196,13 +1238,20 @@ def dogrula_ilan(api, shop, lid, cift, d, gd, AH, dos, kartlar, kd, ilan_dir, a)
     bas0 = kapak_basliklar(k0)   # eski kayitta ETag / Last-Modified yoksa (iz yok) bu madde atlanir; yeni kayitlarda her zaman var
     bas_ok = bas0 is None or k["basliklar"] == bas0
     tamam = k["id"] == k0["id"] and k["sha"] == k0["sha"] and k["kucuk_sha"] == k0["kucuk_sha"] and meta_ok and bas_ok
+    kbilgi = None
+    if not tamam and meta_ok and bas0 is not None and k0.get("meta") is not None:   # tek istisna: kucuk resim turevi yenilendi (kapak_karar); basla = yazim kosusu basi
+        try:
+            basla = json.loads(kp.read_text(encoding="utf-8")).get("basla") or ts_utc_epoch((json.loads((Path(kd) / "ONCE.json").read_text(encoding="utf-8"))).get("ts_utc"))
+        except (OSError, ValueError):
+            basla = None
+        tamam, kbilgi = kapak_karar(k, dict(k0, meta=ref, basliklar=bas0), basla)
     damga_fark = {kk: [(k0.get("meta") or {}).get(kk, (k0.get("damga") or {}).get(kk)), v] for kk, v in (k.get("damga") or {}).items()}
-    yaz_json(ilan_dir / "KAPAK_DOGRULA.json", dict(once=k0, okuma=k, ust_veri_ref=ref, bas_ok=bas_ok, damga_fark=damga_fark, tamam=tamam, ts_utc=simdi()))
+    yaz_json(ilan_dir / "KAPAK_DOGRULA.json", dict(once=k0, okuma=k, ust_veri_ref=ref, bas_ok=bas_ok, damga_fark=damga_fark, bilgi=kbilgi, tamam=tamam, ts_utc=simdi()))
     if not tamam:
         return [f"kapak dogrulanamadi (once {k0}, canli {k}, ust veri esit {meta_ok}, ETag/LM esit {bas_ok}); BITTI yok"]
     bd = Path(a.out) / "BITTI"; bd.mkdir(exist_ok=True)
     yaz_json(bd / f"{lid}.json", dict(bitti_kaydi(lid, cift, c, a.plan_damga, a.kosu, gd["dosyalar"]),
-                                      dogrulama=dict(mod="kapak_koken", once=k0, okuma=k, damga_fark=damga_fark)))
+                                      dogrulama=dict(mod="kapak_koken", once=k0, okuma=k, damga_fark=damga_fark, bilgi=kbilgi)))
     return []
 
 
@@ -1339,6 +1388,7 @@ def ilan_listesi(a, K):
 
 
 def calistir(api, shop, a):
+    BASLA["ts"] = time.time()
     out = Path(a.out); (out / "ilanlar").mkdir(parents=True, exist_ok=True)
     yazim = not a.kuru
     duzen_kur(getattr(a, "duzen", 11))
