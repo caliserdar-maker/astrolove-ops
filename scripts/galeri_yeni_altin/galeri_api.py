@@ -116,8 +116,8 @@ ARDISIK_HATA_DUR = 3
 SIRA_GECIS = 2
 BEKLE_CARPAN = 3                           # silme / rank sonrasi oturma penceresi: OKUMA_TEKRAR x 3 (cl_galeri_degistir.py:212, 30 Eyl)
 CDN_TEKRAR, CDN_BEKLE = 6, 5               # yeni yuklenen gorsel CDN'de gecikmeli (Etsy belge: asenkron isleme)
-KAPAK_BEKLE = 60                           # kapakta koken (ETag + Last-Modified) yanit aranirken ek okumalar arasi bekleme (sn; Merkez 12 Ara)
-KAPAK_EK_OKUMA = 3                         # koken yanit gelmezse en cok 3 ek okuma (Merkez 12 Ara kapak kapisi karari)
+KAPAK_BEKLE = 20                           # kapakta koken (ETag + Last-Modified) yanit aranirken ek okumalar arasi bekleme (sn); her okuma baska ad cozumleme (PIN_SIRA)
+KAPAK_EK_OKUMA = 7                         # koken yanit gelmezse en cok 7 ek okuma (Merkez 12 Ara: 6-8 okuma; sabitleme olcumu: 12 Ara ad cozumleme ~%50 Akamai)
 KAPAK_META = ("creation_tsz", "created_timestamp", "full_width", "full_height", "hex_code", "rank")   # API gorsel ust verisi (varsa)
 ILAN_DK = 36                               # sure butcesi: bir ilanin en kotu suresi (dk); kod okumasi: ileri yol uyku toplami ~942 sn
                                            # + geri alma ~6,5 dk = ~22 dk (inceleme 2. tur O-B), HTTP suresi icin pay
@@ -387,8 +387,9 @@ def eski_eslesme(eski, yerel):
 CDNH = None   # test: (url) -> (bayt, baslik sozlugu, kucuk harf anahtar); None = gercek CDN (CDN gercekse) ya da baslik taklidi
 
 
-CDN_PIN = {"i.etsystatic.com": "zone2.i.etsystatic.com"}   # Etsy cok-CDN (DNS yonlendirme; 12 Ara olcum): zone2 = Akamai Image Manager (koken: ETag + Last-Modified),
-#                                                             zone1 = Fastly (turev: ETag'li, Last-Modified'siz, ~%10 daha buyuk yeniden kodlanmis). DNS zamanla ikisi arasinda gecer.
+PIN_SIRA = (None, "zone1.i.etsystatic.com", "zone2.i.etsystatic.com")   # Etsy cok-CDN (DNS yonlendirme; 12 Ara olcum): her ad cozumleme Akamai Image Manager (koken:
+#   ETag + Last-Modified) ya da Fastly (turev: ETag'li, Last-Modified'siz, yeniden kodlanmis) verebilir; zone<N> adlarinin hangi CDN'e gittigi SABIT DEGIL
+#   (zone2 laptopta Akamai, koşucuda Fastly). Her okuma sirayla farkli adla baglanir (SNI + Host i.etsystatic.com kalir), onbellek cesitlenir; koken kapisi degismez.
 
 
 def _il_al(url, pin=None):
@@ -416,12 +417,11 @@ def _il_al(url, pin=None):
         c.close()
 
 
-def cdn_h(url):
-    """gercek CDN: (bayt, baslik). Etsy gorsel ana adi koken CDN'ine (Akamai, CDN_PIN) sabitlenir; sabitleme basarisizsa normal yol (koken kapisi
-    ETag + Last-Modified ile yine ayirir). ETag + Last-Modified = koken yanit, yoksa CDN turevi (Fastly)."""
+def cdn_h(url, pin=None):
+    """gercek CDN: (bayt, baslik). pin: Etsy gorsel ana adi icin baglanti adi (PIN_SIRA); sabitleme basarisizsa normal yol (koken kapisi yine ayirir).
+    ETag + Last-Modified = koken yanit, yoksa CDN turevi (Fastly)."""
     import urllib.parse as up
-    pin = CDN_PIN.get(up.urlsplit(url).hostname)
-    if pin:
+    if pin and up.urlsplit(url).hostname == "i.etsystatic.com":
         try:
             return _il_al(url, pin)
         except Exception:   # noqa: BLE001
@@ -429,11 +429,11 @@ def cdn_h(url):
     return _il_al(url, None)
 
 
-def _cdn_h(u):
+def _cdn_h(u, pin=None):
     if CDNH is not None:
-        return CDNH(u)
+        return CDNH(u, pin)
     if CDN is Y.cdn_indir:
-        return cdn_h(u)
+        return cdn_h(u, pin)
     return CDN(u), {"etag": "sahte", "last-modified": "sahte"}   # yalniz test: bayt donduren CDN taklidi (baslik yok) koken sayilir
 
 
@@ -441,7 +441,7 @@ def kokenmi(h):
     return bool((h or {}).get("etag") and (h or {}).get("last-modified"))
 
 
-def cdn_bayt(url_al, baslik=False):
+def cdn_bayt(url_al, baslik=False, pin=None):
     """url_al(): o anki url_fullxfull (her denemede yeniden; asenkron islemede ilk okumada bos olabilir). CDN_TEKRAR deneme.
     baslik=True: (bayt, yanit basliklari) doner (kapak kapisi)"""
     son = ""
@@ -452,7 +452,7 @@ def cdn_bayt(url_al, baslik=False):
             u = url_al()
             if not u:
                 son = "url_fullxfull bos"; continue
-            return _cdn_h(u) if baslik else CDN(u)
+            return _cdn_h(u, pin) if baslik else CDN(u)
         except Exception as e:   # noqa: BLE001
             son = str(e)[:120]
     raise Geri(f"CDN indirilemedi ({son})")
@@ -486,7 +486,7 @@ def kapak_esit(a, b):
 def kapak_imza(api, lid, x):
     """kapak (rank 1): kimlik + API gorsel ust verisi + tam boy ve kucuk resim (url_570xN) sha256, YALNIZ koken yanitlardan (ETag + Last-Modified;
     Merkez 12 Ara: basliksiz yanit CDN turevidir, karsilastirmaya girmez). Koken yanit gelmezse en cok KAPAK_EK_OKUMA ek okuma
-    (KAPAK_BEKLE sn arayla, galeriden taze url); yine yoksa Geri (-> HATA). Okuma kaydi 'iz' (karsilastirmaya girmez)."""
+    (KAPAK_BEKLE sn arayla, galeriden taze url, her okuma PIN_SIRA'daki sonraki baglanti adiyla); yine yoksa Geri (-> HATA). Okuma kaydi 'iz' (karsilastirmaya girmez)."""
     iid = x.get("listing_image_id")
     meta = kapak_meta(x)
     if not (meta.get("created_timestamp") or meta.get("creation_tsz") or meta.get("full_width")):   # ust veri bossa (kapi sessizce zayiflar) HATA
@@ -498,7 +498,7 @@ def kapak_imza(api, lid, x):
         if t:
             time.sleep(KAPAK_BEKLE)
         for alan in [a for a, v in sha.items() if v is None]:
-            b, h = cdn_bayt(url_galeriden(api, lid, iid, x.get(alan) if t == 0 else None, alan), baslik=True)
+            b, h = cdn_bayt(url_galeriden(api, lid, iid, x.get(alan) if t == 0 else None, alan), baslik=True, pin=PIN_SIRA[t % len(PIN_SIRA)])
             koken = kokenmi(h)
             iz.append(dict(alan=alan, okuma=t, koken=koken, sha12=sha256_b(b)[:12], etag=h.get("etag"), son_degisim=h.get("last-modified")))
             if koken:
