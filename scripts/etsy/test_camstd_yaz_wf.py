@@ -153,7 +153,7 @@ def main():
 
     kapi = steps[i_kapi]["run"]
     iyi = dict(M="pilot", ONAY="pilot", PO="", GIRDI="ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_GIRDI", GKOK="ASTROLOVE/TEMP/CAM_STD_20261209/GORSEL",
-               SURE="60", HARIC="")
+               SURE="60", HARIC="", YALNIZ="")
     with tempfile.TemporaryDirectory() as td:
         td = Path(td); w = ortam(td)
         for ad_, ek, bek in (("pilot", {}, 0), ("parti5 + pilot onayi", dict(M="parti5", ONAY="parti5", PO=PO), 0),
@@ -173,6 +173,16 @@ def main():
                              ("pilot modunda haric", dict(HARIC="CAM-AQUARIUS_TAURUS"), 1),
                              ("haric kabuk enjeksiyonu", dict(M="parti20", ONAY="parti20", PO=PO, HARIC="CAM-A_B;rm -rf x"), 1),
                              ("haric kucuk harf", dict(M="parti20", ONAY="parti20", PO=PO, HARIC="cam-aquarius_taurus"), 1), ("sure bos", dict(SURE=""), 1), ("girdi ..", dict(GIRDI="ASTROLOVE/../x"), 1),
+                             ("video1 + pilot onayi", dict(M="video1", ONAY="video1", PO=PO), 0),
+                             ("video20 + pilot onayi + haric", dict(M="video20", ONAY="video20", PO=PO, HARIC="CAM-AQUARIUS_TAURUS"), 0),
+                             ("video + yalniz iki sku", dict(M="video", ONAY="video", PO=PO, YALNIZ="CAM-ARIES_LEO,STD-ARIES_LEO"), 0),
+                             ("video1 pilot onayi yok", dict(M="video1", ONAY="video1"), 1),
+                             ("video1 onay farkli (parti5)", dict(M="video1", ONAY="parti5", PO=PO), 1),
+                             ("yalniz parti modunda", dict(M="parti5", ONAY="parti5", PO=PO, YALNIZ="CAM-ARIES_LEO"), 1),
+                             ("yalniz pilot modunda", dict(YALNIZ="CAM-ARIES_LEO"), 1),
+                             ("yalniz kabuk enjeksiyonu", dict(M="video1", ONAY="video1", PO=PO, YALNIZ="CAM-A_B;rm -rf x"), 1),
+                             ("yalniz kucuk harf", dict(M="video1", ONAY="video1", PO=PO, YALNIZ="cam-aries_leo"), 1),
+                             ("video1 gorsel_kok bos", dict(M="video1", ONAY="video1", PO=PO, GKOK=""), 1),
                              ("girdi ASTROLOVE disi", dict(GIRDI="TEMP/x"), 1), ("pilot gorsel_kok bos", dict(GKOK=""), 1)):
             rc, ci = kos(td, w, kapi, dict(iyi, **ek), kabuk=("bash", "-e", "-c"))
             k(f"W2 onay/girdi kapisi {ad_} -> {'PASS' if bek == 0 else 'FAIL'}", (rc == 0) == (bek == 0) and not (td / "rlog").exists(), (rc, ci[-200:]))
@@ -283,6 +293,15 @@ def main():
                 ok = av[:3] == ["scripts/etsy/camstd_taslak.py", "--yaz", mod] and av[av.index("--sure-dk") + 1] == "45" \
                     and av[av.index("--karar") + 1] == "_girdi/KARAR_CAMSTD.json" and av[av.index("--out") + 1] == "_out"
             k(f"W4 Etsy adimi {mod}: argv + onay ortami", rc == 0 and ok and av[-1] == f"ONAY={mod} TAMAM={po or 'YOK'}", (rc, av))
+
+        # W4v video modu + --yalniz: argv'de '--yaz video1' ve '--yalniz <sku>' (bilinen PASS); YALNIZ bos -> yok (bilinen FAIL yonu)
+        for yal_, bek in (("CAM-ARIES_LEO", True), ("", False)):
+            pk = td / 'pyk'; pk.unlink() if pk.exists() else None
+            rc, ci = kos(td, w, ets, dict(M='video1', SURE='45', URUN='', HARIC='', YALNIZ=yal_, PYKAYIT=str(pk), CAMSTD_YAZ_ONAY='video1', CAMSTD_ONAYLI_TAMAM=PO),
+                         kabuk=('bash', '-e', '-c'))
+            av = pk.read_text().splitlines() if pk.exists() else []
+            iv = ('--yalniz' in av and av[av.index('--yalniz') + 1] == 'CAM-ARIES_LEO') if bek else ('--yalniz' not in av)
+            k(f'W4v video1 YALNIZ={yal_!r}: --yalniz argv', rc == 0 and iv and av[:3] == ['scripts/etsy/camstd_taslak.py', '--yaz', 'video1'], (rc, av))
 
         # W4u --urun: URUN=cam -> argv'de '--urun cam'; URUN bos -> argv'de --urun yok (bilinen PASS + FAIL)
         for urun_, bek in (('cam', True), ('', False)):

@@ -1504,6 +1504,134 @@ def main():
         # --- N11 kota yetmezse kac ilan sigdigi ve parti onerisi
         k("N11 kota_oneri: 3 ilan x 34 + 10 = 112; kalan 80 -> 2 ilan, oneri yok; kalan 1000 / 5 ilan -> parti5",
           C.kota_oneri(80, [34, 34, 34]) == (2, "yok (kota yenilenince)") and C.kota_oneri(1000, [34] * 5) == (5, "parti5"))
+
+        # --- V yalniz-video modu: yazilmis taslaga eksik video; baska hicbir sey yazilmaz
+        def vkos(gi_, out_, mod, ekarg=(), ek=None):
+            os.environ[C.ONAY] = mod
+            if ek:
+                os.environ.update(ek)
+            try:
+                C.main(argv(gi_, out_, "--yaz", mod, *ekarg))
+                return None
+            except SystemExit as e:
+                return str(e.code)
+            except requests.exceptions.ConnectionError as e:
+                return f"KOPMA {e}"
+            except Exception as e:  # noqa: BLE001
+                return f"ISTISNA {type(e).__name__}: {e}"
+            finally:
+                os.environ.pop(C.ONAY, None)
+                for a_ in (ek or {}):
+                    os.environ.pop(a_, None)
+
+        def vkur(ad):
+            """pilot + parti5 yazilmis (8 tamam); parti5'in 2 ilaninin videosu Etsy'den ve DURUM'dan silinir (video-siz taslak)."""
+            f_ = SahteEtsy(); f_.kur_kayitlar(); sahte_kur(f_)
+            on_ = kok / ad
+            kos(gi, on_, "pilot")
+            D_ = json.load(open(on_ / "DURUM.json"))
+            po_ = C.pilot_onay_deger(D_)
+            kos(gi, on_, "parti5", {C.PARTI_ONAY: po_})
+            D_ = json.load(open(on_ / "DURUM.json"))
+            sk_ = [x for x in D_["tamam"] if x not in C.PILOTLAR]
+            for x in sk_[:2]:
+                f_.L[D_["ilanlar"][x]["listing_id"]]["_vids"] = []
+                D_["video"].pop(x)
+            json.dump(D_, open(on_ / "DURUM.json", "w"), indent=1)
+            return f_, on_, D_, po_, sk_
+
+        def vpostlar(f_):
+            return [(m_, p_) for m_, p_, *_ in f_.yaz()]
+
+        f, on, Dv, PO, sk = vkur("outv1")
+        x1, x2 = sk[0], sk[1]
+        l1, l2 = Dv["ilanlar"][x1]["listing_id"], Dv["ilanlar"][x2]["listing_id"]
+        n0 = len(f.yaz())
+        mv0 = vkos(gi, on, "video1")                                   # pilot onayi yok
+        k("V1 video1: pilot onayi yok -> DUR-ON, tek istek yok (bilinen FAIL)", mv0 and "DUR-ON" in mv0 and len(f.yaz()) == n0, mv0)
+        mv1 = vkos(gi, on, "video1", ek={C.PARTI_ONAY: PO})
+        D1v = json.load(open(on / "DURUM.json"))
+        yz = f.yaz()[n0:]
+        k("V2 video1 (bilinen PASS): 1 ilana TEK video POST, baska yazma yok, state draft, DURUM video kaydi + tamam ayni, 2. ilan dokunulmadi",
+          mv1 is None and [(m_, p_) for m_, p_, *_ in yz] == [("POST", f"/shops/{SHOP}/listings/{l1}/videos")]
+          and len(f.L[l1]["_vids"]) == 1 and f.L[l1]["state"] == "draft" and D1v["video"][x1] == l1 and x2 not in D1v["video"]
+          and D1v["tamam"] == Dv["tamam"] and f.L[l2]["_vids"] == [], (mv1, yz, D1v.get("video")))
+        mv2 = vkos(gi, on, "video1", ek={C.PARTI_ONAY: PO})
+        yz2 = f.yaz()[n0:]
+        k("V3 video1 ikinci kosu: sirada x2 -> yalniz x2'ye video; x1'e ikinci video yok", mv2 is None and len(f.L[l1]["_vids"]) == 1 and len(f.L[l2]["_vids"]) == 1
+          and len(yz2) == 2, (mv2, yz2))
+        n1 = len(f.yaz())
+        mv3 = vkos(gi, on, "video", ek={C.PARTI_ONAY: PO})
+        k("V4 video: uygun ilan kalmadi -> yazma yok (cift yukleme yok)", mv3 is None and len(f.yaz()) == n1, (mv3, len(f.yaz()) - n1))
+
+        # V5 --yalniz uygun degil (pilot / videosu gonderilmis / listede yok) -> DUR-ON, yazma yok
+        n1 = len(f.yaz())
+        r5 = [vkos(gi, on, "video1", ("--yalniz", y_), {C.PARTI_ONAY: PO}) for y_ in (C.PILOT, x1, "CAM-XXXX_YYYY")]
+        k("V5 --yalniz pilot / videosu kayitli / listede olmayan -> DUR-ON, yazma yok (bilinen FAIL)",
+          all(m_ and "DUR-ON" in m_ for m_ in r5) and len(f.yaz()) == n1, r5)
+
+        # V6 Etsy'de video var ama DURUM'da kayit yok -> yuklenmez, kayda alinir
+        f, on, Dv, PO, sk = vkur("outv6")
+        l1 = Dv["ilanlar"][sk[0]]["listing_id"]
+        f.L[l1]["_vids"] = [dict(video_id=1, video_state="active")]
+        n0 = len(f.yaz())
+        mv = vkos(gi, on, "video1", ("--yalniz", sk[0]), {C.PARTI_ONAY: PO})
+        Dv6 = json.load(open(on / "DURUM.json"))
+        k("V6 video Etsy'de zaten var -> POST yok, DURUM'a kaydedilir", mv is None and len(f.yaz()) == n0 and Dv6["video"][sk[0]] == l1 and len(f.L[l1]["_vids"]) == 1, (mv, Dv6.get("video")))
+
+        # V7 video POST kopar + gorunmuyor -> ikinci kosu ikinci video YUKLEMEZ
+        f, on, Dv, PO, sk = vkur("outv7")
+        l1 = Dv["ilanlar"][sk[0]]["listing_id"]
+        f.kop = {r"/videos$": 1}; f.video_gorunmez = True
+        n0 = len(f.yaz())
+        m1 = vkos(gi, on, "video1", ("--yalniz", sk[0]), {C.PARTI_ONAY: PO})
+        m2 = vkos(gi, on, "video1", ("--yalniz", sk[0]), {C.PARTI_ONAY: PO})
+        k("V7 video kopma + gorunmuyor: --yalniz sku, ikinci kosu UYGUN DEGIL DUR-ON, ikinci POST yok", m1 and "KOPMA" in m1 and m2 and "DUR-ON" in m2
+          and len(f.yaz()) - n0 == 1, (m1, m2, len(f.yaz()) - n0))
+        m3 = vkos(gi, on, "video1", ek={C.PARTI_ONAY: PO})
+        k("V7b ayni durumda --yalniz'siz kosu da o ilana tekrar video yuklemez (kayit var)", len([1 for m_, p_, *_ in f.yaz()[n0:] if f"/{l1}/videos" in p_]) == 1, (m3,))
+
+        # V8 taslak degil (active) -> dokunulmaz, istek yok
+        f, on, Dv, PO, sk = vkur("outv8")
+        l1 = Dv["ilanlar"][sk[0]]["listing_id"]
+        f.L[l1]["state"] = "active"
+        n0 = len(f.yaz())
+        mv = vkos(gi, on, "video1", ("--yalniz", sk[0]), {C.PARTI_ONAY: PO})
+        k("V8 ilan active -> 'draft/baslik/kategori uyusmuyor' DUR, yazma yok", mv and "uyusmuyor" in mv and len(f.yaz()) == n0, mv)
+
+        # V9 video POST sonrasi ilan active olursa acil inactive
+        f, on, Dv, PO, sk = vkur("outv9")
+        l1 = Dv["ilanlar"][sk[0]]["listing_id"]
+        eski_post_v = requests.post
+
+        def post_aktif(url, **kw):
+            y_ = eski_post_v(url, **kw)
+            if url.endswith(f"/{l1}/videos"):
+                f.L[l1]["state"] = "active"
+            return y_
+        requests.post = EC.requests.post = post_aktif
+        mv = vkos(gi, on, "video1", ("--yalniz", sk[0]), {C.PARTI_ONAY: PO})
+        requests.post = EC.requests.post = eski_post_v
+        k("V9 video sonrasi active -> acil PATCH inactive, DUR (cikis 2)", mv is not None and f.L[l1]["state"] == "inactive", (mv, f.L[l1]["state"]))
+
+        # V10 kota yetmez -> baslanmadi
+        f, on, Dv, PO, sk = vkur("outv10")
+        n0 = len(f.yaz())
+        f.tuket = (r"/inventory$|/properties$|/listings$", 30)
+        f.kalan = 25
+        mv = vkos(gi, on, "video1", ek={C.PARTI_ONAY: PO})
+        k("V10 kota yetmez (kalan 25 < 12 + 10) -> DUR KOTA YETMEZ, yazma yok", mv and "KOTA YETMEZ" in mv and len(f.yaz()) == n0, mv)
+
+        # V11 girdi pilot onayindan sonra degisti -> DUR-ON
+        f, on, Dv, PO, sk = vkur("outv11")
+        kp = kok / "v11_metin.csv"; kp.write_bytes(Path(gi["metin"]).read_bytes() + bytes([10]))
+        n0 = len(f.istekler)
+        mv = vkos(dict(gi, metin=str(kp)), on, "video1", ek={C.PARTI_ONAY: PO})
+        k("V11 girdi degisti -> DUR-ON pilot onayindaki girdiden farkli, tek istek yok", mv and "pilot onayindaki girdiden farkli" in mv and len(f.istekler) == n0, mv)
+
+        # V12 --yalniz yaz modlarinda reddedilir
+        mv = vkos(gi, on, "parti5", ("--yalniz", sk[0]), {C.PARTI_ONAY: PO})
+        k("V12 --yalniz yaz modunda -> DUR-ON, yazma yok", mv and "yalniz video" in mv, mv)
     finally:
         shutil.rmtree(kok, ignore_errors=True)
         EC.BEYAN_HATA.clear()
