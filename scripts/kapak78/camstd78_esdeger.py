@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pilot esdegerlik KAPISI: laptop referans mp4 (+qc.txt) ile Actions mp4 (+qc.txt).
-Kapi: (1) ayni kapi adlari ve PASS/FAIL birebir; (2) her sayisal alanda |fark| <= max(0,05; 0,2% x buyuk deger) (kucuk olcumlerde mutlak 0,05;
+Kapi: (1) ayni kapi adlari ve PASS/FAIL birebir (b_ilk_son_kare haric: durum cevirmesi kabul, iki tarafta asim <= 0,1 ve |fark| <= 0,05); (2) her sayisal alanda |fark| <= max(0,05; 0,2% x buyuk deger) (kucuk olcumlerde mutlak 0,05;
 piksel/oge sayaclarinda %0,2); (3) kare sayisi esit ve her 10. karenin PSNR'i >= 40 dB (en kotu kare). Referans/mp4/qc yoksa HATA.
 Kullanim: camstd78_esdeger.py <laptop.mp4> <laptop_qc.txt> <actions.mp4> <actions_qc.txt>  -> cikis 0 = esdeger, 1 = degil/eksik."""
 import json, math, os, re, sys
@@ -9,10 +9,12 @@ KAPI_MUTLAK = 0.05
 KAPI_GORECE = 0.002
 PSNR_ESIK = 40.0
 B_ASIM_FARK = 0.05
+B_ASIM_KABUL = 0.1   # urun kabul siniri (Merkez 12 Ara): iki tarafta da esik asimi <= 0,1
 # Kodlayici (ffmpeg/x264 surumu) duyarli olcumler: mutlak degerler laptop (ffmpeg 8.1 / x264 core 165) ile Actions (Ubuntu ffmpeg 8.0.1) arasinda
 # kayar (12 Ara 2026 olcumu: b taban 1,957 -> 1,841; esik/ilk/son ayni oranda -0,12..-0,16; mesaj_isim sicrama_ort 0,083 -> 0,236). Bu iki kapi
-# alan alan degil KARAR ile karsilastirilir: PASS/FAIL birebir + b esik asimi farki <= 0,05. Ote kapilar alan alan sikidir.
-KODLAYICI_DUYARLI = ('b_ilk_son_kare', 'mesaj_isim')
+# alan alan degil KARAR ile karsilastirilir (silme_artik zemin_max 1 deger kaymasi dahil: PASS/FAIL birebir, deger yalniz bilgi).
+# b_ilk_son_kare: durum cevirmesi kabul, iki tarafta asim <= 0,1 VE |asim farki| <= 0,05. Ote kapilar alan alan sikidir.
+KODLAYICI_DUYARLI = ('b_ilk_son_kare', 'mesaj_isim', 'silme_artik')
 
 
 def kapilar(yol):
@@ -57,14 +59,19 @@ def kapi_karsilastir(ka, kb):
             satirlar.append((ad, ka[ad][0], kb[ad][0], 'JSON_OKUNAMADI')); tamam = False; continue
         if ad in KODLAYICI_DUYARLI:
             durum = 'tamam (karar)'
-            if ka[ad][0] != kb[ad][0]:
-                durum = 'PASS/FAIL FARKLI'; tamam = False
-            elif ad == 'b_ilk_son_kare':
+            if ad == 'b_ilk_son_kare':
+                # durum cevirmesi (FAIL<->PASS) kabul; sart: iki tarafta da asim <= 0,1 VE |asim farki| <= 0,05
                 x, y = b_asim(ka), b_asim(kb)
-                if x is None or y is None or abs(x - y) > B_ASIM_FARK:
-                    durum = 'B_ASIM_FARKI_USTU'; tamam = False
+                if x is None or y is None:
+                    durum = 'B_ASIM_OKUNAMADI'; tamam = False
+                elif round(x, 6) > B_ASIM_KABUL or round(y, 6) > B_ASIM_KABUL:
+                    durum = 'B_ASIM_0.1_USTU laptop %.4f actions %.4f' % (x, y); tamam = False
+                elif round(abs(x - y), 6) > B_ASIM_FARK:
+                    durum = 'B_ASIM_FARKI_USTU %.4f' % abs(x - y); tamam = False
                 else:
                     durum = 'tamam (asim farki %.3f)' % abs(x - y)
+            elif ka[ad][0] != kb[ad][0]:
+                durum = 'PASS/FAIL FARKLI'; tamam = False
             satirlar.append((ad, ka[ad][0], kb[ad][0], durum)); continue
         sa, sb = duzlestir(ka[ad][1]), duzlestir(kb[ad][1])
         yollar = set(sa) | set(sb)
