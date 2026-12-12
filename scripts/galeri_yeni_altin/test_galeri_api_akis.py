@@ -191,6 +191,16 @@ def main():
         ("dogrula duzen 11", dict(IL=IL, TK="9200000001", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK="", PO="", DZ="11", DK="48866844279"), 1),
         ("dogrula kuru=true", dict(IL=IL, TK="9200000001", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ="9", DK="48866844279"), 1),
         ("dogrula kosu bozuk", dict(IL=IL, TK="9200000001", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261210_205601", PK="", PO="", DZ="9", DK="../x"), 1),
+        ('on kosu 2 ilan duzen 9 (12 Ara b)', dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261210_205601", PK="", PO="", DZ="9", KO="true"), 0),
+        ('on kosu duzen 11', dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK="", PO="", DZ="11", KO="true"), 1),
+        ('on kosu kuru=true', dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ="9", KO="true"), 1),
+        ('on kosu + dogrula', dict(IL=IL, TK="9200000001", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261210_205601", PK="", PO="", DZ="9", KO="true", DK="333"), 1),
+        ('on kosu + on_kayit', dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261210_205601", PK="", PO="", DZ="9", KO="true", ONK="true"), 1),
+        ('on kosu bozuk deger', dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261210_205601", PK="", PO="", DZ="9", KO="evet"), 1),
+        ('duzen 9 yazim on_kayit yok', dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261210_205601", PK="444", PO="444", DZ="9"), 1),
+        ('duzen 9 yazim on_kayit true', dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261210_205601", PK="444", PO="444", DZ="9", ONK="true"), 0),
+        ('on_kayit kuru', dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ="9", ONK="true"), 1),
+        ('on_kayit duzen 11', dict(IL=IL, TK="", KURU="false", ONAY="GALERI_API", PD="555_0123456789ab", AI="0", YD="20261129_070727", PK="444", PO="444", DZ="11", ONK="true"), 1),
         ("duzen 7", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ="7"), 1),
         ("duzen bos", dict(IL=IL, TK="", KURU="true", ONAY="", PD="", AI="0", YD="20261210_205601", PK="", PO="", DZ=""), 1),
     ):
@@ -275,6 +285,16 @@ def main():
         r = kos(A["Yedek, plan, token (kilitten sonra)"], tmp, c, dict(KURU="false", PD="444_0123456789ab", IL=IL, YD="20261129_070727", TK="9200000001", PK="", DK="333"))
         kontrol(f"yedek: dogrula_kosu, onceki kosu ilan kayitlari {ad_}", (r.returncode == 0) == var_ and ((c / "_in/kapak/9200000001_ARIES_LEO/KAPAK.json").is_file() == var_),
                 (r.returncode, r.stdout[-200:], r.stderr[-200:]))
+    # yazim + on_kayit: Drive API/KAPAK_ON -> _in/kapak_on; yoksa FAIL
+    for ad_, var_ in (("var", True), ("yok", False)):
+        tmp, c, r0 = kart_adimi(IL)
+        o = tmp / "drive" / "OFIS/GALERI_YENI_ALTIN/API/444"; o.mkdir(parents=True)
+        (o / "PLAN_GALERI_API.json").write_text("{}"); (o / "GIRDI.txt").write_text(f"{IL} 20261129_070727\n")
+        if var_:
+            q = tmp / "drive" / "OFIS/GALERI_YENI_ALTIN/API/KAPAK_ON"; q.mkdir(parents=True); (q / "9200000001.json").write_text("{}")
+        r = kos(A["Yedek, plan, token (kilitten sonra)"], tmp, c, dict(KURU="false", PD="444_0123456789ab", IL=IL, YD="20261129_070727", TK="", PK="", ONK="true"))
+        kontrol(f"yedek: on_kayit, KAPAK_ON kayitlari {ad_}", (r.returncode == 0) == var_ and ((c / "_in/kapak_on/9200000001.json").is_file() == var_),
+                (r.returncode, r.stdout[-200:], r.stderr[-200:]))
     # --- betik adimi (sahte betik) + cikti adimi
     kos_metin = A["Galeri yeni altin (API)"]
     kontrol("betik adimi: set +e, betik arka planda, sinyal iletimi (trap), KOD = betik cikisi", kos_metin.startswith("set +e")
@@ -318,6 +338,13 @@ def main():
                                   KAYNAK="data/galeri_duzeltme/galeri9_kaynak.csv"), 0,
          ["--plan", "_work/PLAN_GALERI_API.json", "--plan-damga", "444_0123456789ab", "--dogrula-kapak", "_in/kapak", "--tek", "9200000001",
           "--duzen", "9", "--alt-hedef", "data/galeri_duzeltme/alt_hedef9.csv"]),
+        ("on kosu (12 Ara b)", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="", AI="0", KILIT_T0="1700000000", DZ="9", KO="true",
+                                    KAYNAK="data/galeri_duzeltme/galeri9_kaynak.csv"), 0,
+         ["--plan", "_work/PLAN_GALERI_API.json", "--plan-damga", "444_0123456789ab", "--kapak-on-al",
+          "--duzen", "9", "--alt-hedef", "data/galeri_duzeltme/alt_hedef9.csv"]),
+        ("yazim on kayit (12 Ara b)", dict(KURU="false", PD="444_0123456789ab", IL=IL, TK="9200000002", AI="0", KILIT_T0="1700000000", DZ="9", ONK="true",
+                                           KAYNAK="data/galeri_duzeltme/galeri9_kaynak.csv"), 0,
+         ["--tek", "9200000002", "--confirm", "--kapak-on-kayit", "_in/kapak_on", "--duzen", "9"]),
         ("kuru duzen 9", dict(KURU="true", PD="", IL=IL, TK="", AI="0", KILIT_T0="1700000000", DZ="9",
                               KAYNAK="data/galeri_duzeltme/galeri9_kaynak.csv"), 0,
          ["--duzen", "9", "--alt-hedef", "data/galeri_duzeltme/alt_hedef9.csv", "--kaynak", "data/galeri_duzeltme/galeri9_kaynak.csv", "--kuru"]),
@@ -343,7 +370,8 @@ def main():
                 and ("--duzen 9 --alt-hedef data/galeri_duzeltme/alt_hedef9.csv" in s) == (env.get("DZ") == "9")
                 and "--durum-dir _in/durum" in s
                 and ("--pilot-rapor" in argv) == ("pilotlu" in ad)
-                and ("--confirm" in argv) == ("--confirm" in bek_arg) and ("--dogrula-kapak" in argv) == ("dogrula" in ad),
+                and ("--confirm" in argv) == ("--confirm" in bek_arg) and ("--dogrula-kapak" in argv) == ("dogrula" in ad)
+                and ("--kapak-on-al" in argv) == ("on kosu" in ad) and ("--kapak-on-kayit" in argv) == ("on kayit" in ad),
                 (r.returncode, argv, r.stderr[-200:]))
         r2 = kos(A["Token geri yaz + cikti Drive'a"], tmp, c, {}, bas="-e")
         dr = tmp / "drive" / "OFIS/GALERI_YENI_ALTIN/API/555"

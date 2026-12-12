@@ -37,6 +37,8 @@ on:
       pilot_kosu: {description: "birden fazla ilanli yazim: tek ilanlik PASS pilot yazim kosusunun run_id'si", required: false, default: ""}
       pilot_onay: {description: "Serdar PILOT onayi: canli sayfaya bakildiktan sonra pilot_kosu ile ayni deger", required: false, default: ""}
       duzen: {description: "galeri duzeni: 11 (yeni altin, varsayilan) | 9 (galeri duzeltme 11 Ara)", required: false, default: "11"}
+      kapak_on_kosu: {description: "SALT OKUMA ON KOSUSU (Etsy'ye yazim yok; Merkez 12 Ara (b)): ilan basina kapak koken imzasi API/KAPAK_ON/<ilan>.json (damgali; koken yanit gelene kadar 10 dk arayla en cok 6 deneme); true; duzen 9 + kuru=false + confirm + plan_damga ister", required: false, default: ""}
+      on_kayit: {description: "yazim (duzen 9): kapak 'once' imzasi API/KAPAK_ON kaydindan (en cok 24 saat) + yazimdan once dogrulama; duzen 9 yazimda zorunlu (true); kayit yoksa yazim yok", required: false, default: ""}
       dogrula_kosu: {description: "YALNIZ DOGRULAMA (Etsy'ye yazim yok; Merkez 12 Ara): kapak kapisinda HATA verip hedef durumda kalmis ilanin yazim kosusu (run_id); tek_ilan + kuru=false + confirm + plan_damga ister. Kapak yalniz koken (ETag + Last-Modified) yanitlarla once ile (kimlik, ust veri, sha'lar) birebir ayniysa BITTI kaydini kod yazar", required: false, default: ""}
 
 env:
@@ -64,6 +66,8 @@ jobs:
           PO: ${{ inputs.pilot_onay }}
           DZ: ${{ inputs.duzen }}
           DK: ${{ inputs.dogrula_kosu }}
+          KO: ${{ inputs.kapak_on_kosu }}
+          ONK: ${{ inputs.on_kayit }}
         run: |
           set -euo pipefail
           [[ "$DZ" =~ ^(9|11)$ ]] || { echo "::error::duzen 9 ya da 11"; exit 1; }
@@ -75,10 +79,20 @@ jobs:
           if [ -n "${DK:-}" ]; then   # yalniz dogrulama: tek ilan, duzen 9, yazim girdileri (confirm + plan_damga), onceki yazim kosusu
             [[ "$DK" =~ ^[0-9]+(_d[0-9]+)?$ && -n "$TK" && "$DZ" = 9 && "$KURU" = false ]] || { echo "::error::dogrula_kosu: tek_ilan + duzen 9 + kuru=false gerekir"; exit 1; }
           fi
+          [[ "${KO:-}" =~ ^(true)?$ && "${ONK:-}" =~ ^(true)?$ ]] || { echo "::error::kapak_on_kosu / on_kayit: true ya da bos"; exit 1; }
+          if [ -n "${KO:-}" ]; then   # salt okuma on kosusu: yazim degil; duzen 9, yazim girdileri, dogrulama ve on_kayit ile birlikte degil
+            [ "$KURU" = false ] && [ "$DZ" = 9 ] && [ -z "${DK:-}" ] && [ -z "${ONK:-}" ] || { echo "::error::kapak_on_kosu: duzen 9 + kuru=false gerekir; dogrula_kosu / on_kayit yok"; exit 1; }
+          fi
+          if [ -n "${ONK:-}" ]; then
+            [ "$KURU" = false ] && [ "$DZ" = 9 ] && [ -z "${DK:-}" ] || { echo "::error::on_kayit: duzen 9 yazim gerekir (kuru degil, dogrula_kosu yok)"; exit 1; }
+          fi
+          if [ "$KURU" = false ] && [ "$DZ" = 9 ] && [ -z "${DK:-}" ] && [ -z "${KO:-}" ]; then
+            [ "${ONK:-}" = true ] || { echo "::error::duzen 9 yazim icin on_kayit=true (kapak on kosusu kaydi zorunlu; Merkez 12 Ara)"; exit 1; }
+          fi
           if [ "$KURU" = false ]; then
             [ "$ONAY" = GALERI_API ] || { echo "::error::yazim icin confirm GALERI_API"; exit 1; }
             [[ "$PD" =~ ^[0-9]+_[0-9a-f]{12}$ ]] || { echo "::error::yazim icin plan_damga (<kosu>_<sha12>)"; exit 1; }
-            if [[ -z "$TK" && "$IL" == *,* ]]; then
+            if [[ -z "$TK" && "$IL" == *,* && -z "${KO:-}" ]]; then
               [[ "$PK" =~ ^[0-9]+$ ]] || { echo "::error::birden fazla ilanli yazim icin pilot_kosu (tek ilanlik PASS yazim kosusu)"; exit 1; }
               [ "$PO" = "$PK" ] || { echo "::error::pilot_onay = pilot_kosu olmali (Serdar PILOT onayi, canli sayfa)"; exit 1; }
             fi
@@ -141,6 +155,7 @@ jobs:
           TK: ${{ inputs.tek_ilan }}
           PK: ${{ inputs.pilot_kosu }}
           DK: ${{ inputs.dogrula_kosu }}
+          ONK: ${{ inputs.on_kayit }}
           DZ_EK: ${{ inputs.duzen == '9' && ' duzen9' || '' }}
         run: |
           set -euo pipefail
@@ -159,6 +174,11 @@ jobs:
             [ "$K1" = "$IL $YD${DZ_EK}" ] || { echo "::error::kuru plan girdileri ($K1) bu kosuyla ($IL $YD${DZ_EK}) ayni degil; yazim yok"; exit 1; }
             if [ -n "$PK" ]; then
               rclone copyto "$O/$PK/RAPOR.json" _work/PILOT_RAPOR.json || { echo "::error::pilot RAPOR.json yok (API/$PK)"; exit 1; }
+            fi
+            if [ "${ONK:-}" = true ]; then   # yazim: kapak on kayitlari (salt okuma on kosusu; Etsy kosularinin yazdigi Drive durumu: kilitten sonra)
+              mkdir -p _in/kapak_on
+              rclone copy "$O/KAPAK_ON" _in/kapak_on -q || { echo "::error::kapak on kayitlari yok (API/KAPAK_ON); once kapak_on_kosu"; exit 1; }
+              echo "on kayit: $(find _in/kapak_on -name '*.json' | wc -l) kayit"
             fi
             if [ -n "${DK:-}" ]; then   # yalniz dogrulama: onceki yazim kosusunun ilan kayitlari (KAPAK.json, ARA.json)
               mkdir -p _in/kapak
@@ -181,6 +201,8 @@ jobs:
           PO: ${{ inputs.pilot_onay }}
           DZ: ${{ inputs.duzen }}
           DK: ${{ inputs.dogrula_kosu }}
+          KO: ${{ inputs.kapak_on_kosu }}
+          ONK: ${{ inputs.on_kayit }}
         run: |
           set +e -o pipefail
           args=(--kaynak "$KAYNAK" --yedek-dir _in/yedek --dosya-dir _in/dosya --ilanlar "$IL" --out _out --durum-dir _in/durum --kayit-uzak "$O/$K" --t0 "${KILIT_T0:-0}" --azami-dk 60)
@@ -188,8 +210,10 @@ jobs:
           [ -n "$TK" ] && args+=(--tek "$TK")
           [ -f _work/PILOT_RAPOR.json ] && args+=(--pilot-rapor _work/PILOT_RAPOR.json --pilot-onay "$PO")
           if [ "$KURU" = true ]; then args+=(--kuru)
+          elif [ -n "${KO:-}" ]; then args+=(--plan _work/PLAN_GALERI_API.json --plan-damga "$PD" --kapak-on-al)   # salt okuma on kosusu: yazim yok, --confirm verilmez
           elif [ -n "${DK:-}" ]; then args+=(--plan _work/PLAN_GALERI_API.json --plan-damga "$PD" --dogrula-kapak _in/kapak)   # yalniz dogrulama: yazim yok, --confirm verilmez
-          else args+=(--confirm GALERI_API --plan _work/PLAN_GALERI_API.json --plan-damga "$PD" --azami-ilan "${AI:-0}"); fi
+          else args+=(--confirm GALERI_API --plan _work/PLAN_GALERI_API.json --plan-damga "$PD" --azami-ilan "${AI:-0}")
+            [ "${ONK:-}" = true ] && args+=(--kapak-on-kayit _in/kapak_on); fi
           # Iptal (DUSUK-4): sinyal adim kabuguna gelir; bash on plandaki cocuga iletmez. Betik arka planda, kabuk SIGINT / SIGTERM'i
           # betige SIGTERM olarak iletir (arka plan isi SIGINT'i yok sayar) ve betigin bitmesini bekler (betik YARIM kaydini yazip cikar).
           python3 scripts/galeri_yeni_altin/galeri_api.py "${args[@]}" > _work/kosu.log 2>&1 &
@@ -209,7 +233,7 @@ jobs:
           if ls _out/* >/dev/null 2>&1; then
             python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir; Drive'a yazilmadi"; exit 1; }
             rclone copy _out "$O/$K" -q && echo "Cikti: ${O#gdrive:}/$K" | tee -a "$GITHUB_STEP_SUMMARY" || OUT_RC=1
-            for D in BITTI YARIM; do   # sabit kayitlar: sonraki kosular okur (BITTI -> ZATEN, YARIM -> HATA, elle silinir)
+            for D in BITTI YARIM KAPAK_ON; do   # sabit kayitlar (KAPAK_ON: kapak on kosusu kaydi, yazim kosusu okur): sonraki kosular okur (BITTI -> ZATEN, YARIM -> HATA, elle silinir)
               if [ -d "_out/$D" ]; then rclone copy "_out/$D" "$O/$D" -q && echo "$D: $(ls "_out/$D" | wc -l) kayit -> API/$D" || OUT_RC=1; fi
             done
             [ -f _out/RAPOR.md ] && head -60 _out/RAPOR.md >> "$GITHUB_STEP_SUMMARY" || true
