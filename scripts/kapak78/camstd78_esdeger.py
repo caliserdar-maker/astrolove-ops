@@ -8,6 +8,11 @@ import json, math, os, re, sys
 KAPI_MUTLAK = 0.05
 KAPI_GORECE = 0.002
 PSNR_ESIK = 40.0
+B_ASIM_FARK = 0.05
+# Kodlayici (ffmpeg/x264 surumu) duyarli olcumler: mutlak degerler laptop (ffmpeg 8.1 / x264 core 165) ile Actions (Ubuntu ffmpeg 8.0.1) arasinda
+# kayar (12 Ara 2026 olcumu: b taban 1,957 -> 1,841; esik/ilk/son ayni oranda -0,12..-0,16; mesaj_isim sicrama_ort 0,083 -> 0,236). Bu iki kapi
+# alan alan degil KARAR ile karsilastirilir: PASS/FAIL birebir + b esik asimi farki <= 0,05. Ote kapilar alan alan sikidir.
+KODLAYICI_DUYARLI = ('b_ilk_son_kare', 'mesaj_isim')
 
 
 def kapilar(yol):
@@ -50,6 +55,17 @@ def kapi_karsilastir(ka, kb):
             satirlar.append((ad, ka.get(ad, ('-',))[0], kb.get(ad, ('-',))[0], 'EKSIK')); tamam = False; continue
         if ka[ad][1] is None or kb[ad][1] is None:
             satirlar.append((ad, ka[ad][0], kb[ad][0], 'JSON_OKUNAMADI')); tamam = False; continue
+        if ad in KODLAYICI_DUYARLI:
+            durum = 'tamam (karar)'
+            if ka[ad][0] != kb[ad][0]:
+                durum = 'PASS/FAIL FARKLI'; tamam = False
+            elif ad == 'b_ilk_son_kare':
+                x, y = b_asim(ka), b_asim(kb)
+                if x is None or y is None or abs(x - y) > B_ASIM_FARK:
+                    durum = 'B_ASIM_FARKI_USTU'; tamam = False
+                else:
+                    durum = 'tamam (asim farki %.3f)' % abs(x - y)
+            satirlar.append((ad, ka[ad][0], kb[ad][0], durum)); continue
         sa, sb = duzlestir(ka[ad][1]), duzlestir(kb[ad][1])
         yollar = set(sa) | set(sb)
         eksik = [y for y in yollar if y not in sa or y not in sb]

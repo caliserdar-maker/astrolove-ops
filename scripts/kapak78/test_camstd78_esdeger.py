@@ -6,7 +6,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import camstd78_esdeger as E  # noqa: E402
 
 QC = ('FAIL b_ilk_son_kare {"esik": 2.157, "ilk": 2.23, "son": 2.136}\nPASS c_ihlal {"ihlal_en_buyuk": 0.0, "kare_sayisi": 149}\n'
-      'PASS silinme_hayalet {"maske_px": 8299, "fark_R_B": 0.059, "sn": [0, 0.5]}\n')
+      'PASS silinme_hayalet {"maske_px": 8299, "fark_R_B": 0.059, "sn": [0, 0.5]}\n'
+      'PASS mesaj_isim {"b": {"en_buyuk": 24, "sicrama_ort": 0.083}}\n')
 
 
 def t(ad, k):
@@ -38,8 +39,11 @@ def main():
         lq = yaz('l.txt', QC)
         ka = E.kapilar(lq)
         ok &= t('ayni qc tamam', E.kapi_karsilastir(ka, E.kapilar(lq))[0])
-        ok &= t('mutlak fark 0,04 tamam', E.kapi_karsilastir(ka, E.kapilar(yaz('a.txt', kapi(QC, **{'"ilk": 2.23': '"ilk": 2.27'}))))[0])
-        ok &= t('mutlak fark 0,06 ESIK_USTU', not E.kapi_karsilastir(ka, E.kapilar(yaz('b.txt', kapi(QC, **{'"ilk": 2.23': '"ilk": 2.29'}))))[0])
+        ok &= t('b: mutlak degerler kayar ama asim farki 0,017 tamam (gercek 12 Ara olcumu)', E.kapi_karsilastir(ka, E.kapilar(yaz('a.txt', kapi(QC, **{'"esik": 2.157, "ilk": 2.23, "son": 2.136': '"esik": 2.041, "ilk": 2.097, "son": 1.979'}))))[0])
+        ok &= t('b: asim farki 0,06 HAYIR', not E.kapi_karsilastir(ka, E.kapilar(yaz('b.txt', kapi(QC, **{'"ilk": 2.23': '"ilk": 2.29'}))))[0])
+        ok &= t('mesaj_isim alt olcum kaymasi karar degismedikce tamam', E.kapi_karsilastir(ka, E.kapilar(yaz('m.txt', kapi(QC, **{'"sicrama_ort": 0.083': '"sicrama_ort": 0.236'}))))[0])
+        ok &= t('mesaj_isim PASS/FAIL farki HAYIR', not E.kapi_karsilastir(ka, E.kapilar(yaz('m2.txt', kapi(QC, **{'PASS mesaj_isim': 'FAIL mesaj_isim'}))))[0])
+        ok &= t('kodlayici-duyarsiz kapida 0,06 fark HAYIR (fark_R_B)', not E.kapi_karsilastir(ka, E.kapilar(yaz('d.txt', kapi(QC, **{'"fark_R_B": 0.059': '"fark_R_B": 0.2'}))))[0])
         ok &= t('sayac %0,2 icinde (8299 -> 8310) tamam', E.kapi_karsilastir(ka, E.kapilar(yaz('c.txt', kapi(QC, **{'8299': '8310'}))))[0])
         ok &= t('sayac %0,2 disinda (8299 -> 8400) HAYIR', not E.kapi_karsilastir(ka, E.kapilar(yaz('e.txt', kapi(QC, **{'8299': '8400'}))))[0])
         ok &= t('PASS/FAIL farki HAYIR', not E.kapi_karsilastir(ka, E.kapilar(yaz('f.txt', kapi(QC, **{'PASS c_ihlal': 'FAIL c_ihlal'}))))[0])
