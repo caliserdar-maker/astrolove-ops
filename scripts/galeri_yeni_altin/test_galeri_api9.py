@@ -113,6 +113,7 @@ class Duzen9(T.Duzen):
         with open(self.alt, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=["ilan", "rank", "alt_text"]); w.writeheader(); w.writerows(ah)
         M.CDN = self.api.cdn_al; M.CDNH = self.api.cdn_h
+        M.ON_ZORUNLU = False   # eski testler on kayitsiz yazar; zorunluluk ayri testte True
 
     def arg(self, ek):
         return self.M.arg(["--kaynak", str(self.kaynak), "--yedek-dir", str(self.yedek), "--dosya-dir", str(self.dosya),
@@ -684,6 +685,31 @@ def senaryolar(M, rapor=True):
     rc, R = yaz_on(D, ids2, on)
     kk("yazim + on kayit PASS: yazimdan hemen onceki okuma CDN turevi (ETag'siz) -> yalniz kimlik + API ust verisi karsilastirilir, PASS (yazim sonrasi koken okuma kapisi sürer)",
        rc == 0 and T.dur_of(R, lid)["durum"] == "PASS", T.dur_of(R, lid))
+    # takip (Merkez 12 Ara): on kayit ts gelecekte / baska plan_damga / baska cift -> yazim yok; on kosu sure butcesi; betikte on kayit zorunlulugu
+    def kayit_boz(ad, f, beklenen, aciklama):
+        D, ids2, on, tu, ku = kayitli(); yj_ = on / f"{lid}.json"; rj_ = json.loads(yj_.read_text()); f(rj_); yj_.write_text(json.dumps(rj_)); ny = len(D.api.yazimlar)
+        rc, R = yaz_on(D, ids2, on)
+        kk(ad, rc == 1 and beklenen in str(T.dur_of(R, lid)["neden"]) and len(D.api.yazimlar) == ny, T.dur_of(R, lid))
+    kayit_boz("yazim + on kayit FAIL: kayit ts'si gelecekte -> HATA, yazim yok", lambda r_: r_.update(ts=int(time.time()) + 3600), "eski ya da damgasiz", "")
+    kayit_boz("yazim + on kayit FAIL: kayit baska plan_damga icin -> HATA, yazim yok", lambda r_: r_.update(plan_damga="1_aaaaaaaaaaaa"), "baska plan / cift", "")
+    kayit_boz("yazim + on kayit FAIL: kayit baska cift icin -> HATA, yazim yok", lambda r_: r_.update(cift="ARIES_ARIES"), "baska plan / cift", "")
+    D = Duzen9(M); D.kuru(lid)
+    with Uyku() as u:
+        rc, R = on_calis(D, lid, ek=["--t0", str(time.time() - 7200)])
+    kk("on kosu: sure butcesi asildi (kilitten 120 dk, azami 60) -> ilan baslamaz, KALAN, kayit yok", rc == 1 and T.dur_of(R, lid)["durum"] == "KALAN" and not (D.out / "KAPAK_ON" / f"{lid}.json").exists(), T.dur_of(R, lid))
+    D = Duzen9(M); D.kuru(lid); tu, ku, kid = kapak_url(D); D.api.turev[tu] = "hep"
+    with Uyku() as u:
+        rc, R = on_calis(D, lid, ek=["--azami-dk", "5"])
+    kk("on kosu: bekleme sure butcesine sigmiyorsa (azami_dk 5 dk, aralik 20 dk) tekrar denenmez, KALAN, aralik beklemesi yok",
+       rc == 1 and T.dur_of(R, lid)["durum"] == "KALAN" and u.say.count(1234.0) == 0, (T.dur_of(R, lid), u.say.count(1234.0)))
+    D = Duzen9(M); D.kuru(lid); M.ON_ZORUNLU = True
+    try:
+        z = [dene(lambda ek=ek: D.arg(["--ilanlar", lid, "--confirm", "GALERI_API", "--plan", "p", "--plan-damga", "1_a"] + ek)) for ek in ([], ["--kapak-on-kayit", "x"])]
+        z2 = dene(lambda: D.arg(["--ilanlar", lid, "--kuru"]))
+    finally:
+        M.ON_ZORUNLU = False
+    kk("betik: duzen 9 yazim --kapak-on-kayit olmadan DUR; kayitla ve --kuru ile kapi gecer", isinstance(z[0], tuple) and z[0][0] == "DUR" and "kapak-on-kayit zorunlu" in z[0][1]
+       and not isinstance(z[1], tuple) and not isinstance(z2, tuple), (z, z2))
     D, onceki, kid = dogrula_hazirla()
     aj = onceki / f"{lid}_{c}" / "ARA.json"; aa = json.loads(aj.read_text()); aa["adim"] = "bag"; aj.write_text(json.dumps(aa))
     rc, R = dogrula(D, onceki)
@@ -762,6 +788,11 @@ MUTASYONLAR9 = [
     ("12 Ara damga karsilastirilir", [("KAPAK_META = (\"full_width\",", "KAPAK_META = (\"created_timestamp\", \"full_width\",")]),
     ("12 Ara ETag/LM karsilastirilir", [("(\"id\", \"meta\", \"sha\", \"kucuk_sha\", \"basliklar\"))", "(\"id\", \"meta\", \"sha\", \"kucuk_sha\"))")]),
     ("12 Ara dogrula ETag/LM", [("    bas_ok = bas0 is None or k[\"basliklar\"] == bas0", "    bas_ok = True")]),
+    ("takip on kayit plan_damga + cift", [("    if r.get(\"plan_damga\") != ON_KAYIT[\"plan_damga\"] or r.get(\"cift\") != cift:", "    if False:")]),
+    ("takip on kayit ts gelecek", [("not 0 <= time.time() - ts <= ON_OMUR", "not time.time() - ts <= ON_OMUR")]),
+    ("takip on kosu sure ilan", [("            if gecen() > a.azami_dk:", "            if False:")]),
+    ("takip on kosu sure bekleme", [("            if gecen() + a.on_aralik / 60 > a.azami_dk:", "            if False:")]),
+    ("takip betikte on kayit zorunlu", [("not a.kapak_on_kayit and ON_ZORUNLU:", "not a.kapak_on_kayit and False:")]),
     ("12 Ara on kayit omru", [("not 0 <= time.time() - ts <= ON_OMUR", "not 0 <= time.time() - ts")]),
     ("12 Ara on kayit zorunlu", [("        raise Geri(f\"kapak on kaydi yok", "        return kapak_imza(api, lid, x)\n        raise Geri(f\"kapak on kaydi yok")]),
     ("12 Ara on kayit kimlik / ust veri", [("    if iid != k[\"id\"] or kapak_meta(x) != k.get(\"meta\"):", "    if False:")]),
