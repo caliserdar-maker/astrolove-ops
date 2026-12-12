@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SALT OKUMA (Etsy'ye yazma YOK): cam odul + standee ilanlari icin Etsy ayarlari (yeni_urun_plan/PLAN.md bolum 6, adim 9).
 GET: shipping-profiles, sections, production-partners, readiness-state-definitions (islem suresi profilleri), policies/return.
-Amac: (1) mevcut profil/bolum adlari "Zodiac Glass Awards", "Zodiac Acrylic Standees", cam/standee kargo profili ile cakisiyor mu;
+Amac: (1) mevcut profil/bolum adlari "Zodiac Glass Plaques", "Zodiac Acrylic Plaques" (eski: Awards / Standees), cam/akrilik kargo profili ile cakisiyor mu;
 (2) hangi uretim ortagi kayitli (Printify / Fulfill Engine / Chill var mi; by78 PARTNER 5817638 kim); (3) islem suresi profilleri; (4) iade politikasi.
 Kota tabani 10 (CLAUDE.md). Cikti: <out>/CAM_STD_ETSY_AYAR.json + OZET.md. Sir/kimlik yazilmaz.
 Kullanim: cam_std_etsy_oku.py --out OUT"""
@@ -15,8 +15,8 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 KOTA_TABAN = 10
-HEDEF_BOLUM = ("Zodiac Glass Awards", "Zodiac Acrylic Standees")
-HEDEF_PROFIL = ("Cam odul US", "Standee US", "Glass Award US", "Acrylic Standee US")   # aday adlar (plan bolum 6: "Cam odul US", "Standee US")
+HEDEF_BOLUM = ("Zodiac Glass Plaques", "Zodiac Acrylic Plaques", "Zodiac Glass Awards", "Zodiac Acrylic Standees")   # eski adlar da cakisma sayilir
+HEDEF_PROFIL = ("Glass Plaque US", "Acrylic Plaque US", "Cam odul US", "Standee US", "Glass Award US", "Acrylic Standee US")   # aday adlar (plan bolum 6: "Cam odul US", "Standee US")
 ANAHTAR_ORTAK = ("printify", "fulfill", "chill")
 
 

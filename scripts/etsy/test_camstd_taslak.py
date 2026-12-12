@@ -300,7 +300,8 @@ def talimat(urun, cift):
     """CSV talimat bicimi (Serdar 10 Ara, madde 43/44: kutu etiketleriyle ayni sira, mesaj zorunlu): sol = cift anahtarindaki ilk burc."""
     a, b = (x.capitalize() for x in cift.split("_"))
     bas = f"Name under {a} (left), name under {a} (right)" if a == b else f"Name under {a}, name under {b}"
-    return (f"{bas} (up to 11 letters each, printed in capitals) and a message (up to {C.URUN[urun]['mesaj']} characters, "
+    fiil = "engraved" if urun == "cam" else "printed"
+    return (f"{bas} (up to 11 letters each, {fiil} in capitals) and a message (up to {C.URUN[urun]['mesaj']} characters, "
             "including spaces). Latin script only, accents OK. We send a preview via Etsy Messages within 12 hours and make it only after you approve.")
 
 
@@ -322,10 +323,10 @@ def fixture(d):
         w.writerow(["sku", "urun", "cift", "baslik", "baslik_uzunluk", "etiketler(13, ;)", "kisisellestirme_talimati"])
         for u, U in C.URUN.items():
             for c in C.CIFTLER:
-                t = f"{C.cift_ad(c)} {U['baslik_urun']}, Personalized Names Gift"
+                t = C.baslik_beklenen({"urun": u, "cift": c})
                 w.writerow([f"{U['onek']}-{c}", u, c, t, len(t), ";".join(ORTAK), talimat(u, c)])
-    (d / "cam.txt").write_text("Personalized zodiac couple glass award with your two names.\n\n" + EC.ARTWORK_NOTE_CAM["en"] + "\n", encoding="utf-8")
-    (d / "std.txt").write_text("Personalized zodiac couple acrylic standee with your two names.\n\n" + EC.ARTWORK_NOTE_CAM["en"] + "\n", encoding="utf-8")
+    (d / "cam.txt").write_text("Personalized zodiac couple glass plaque with your two names, engraved.\n\n" + EC.ARTWORK_NOTE_CAM["en"] + "\n", encoding="utf-8")
+    (d / "std.txt").write_text("Personalized zodiac couple acrylic plaque with your two names, printed.\n\n" + EC.ARTWORK_NOTE_CAM["en"] + "\n", encoding="utf-8")
     satir = []
     for cf in GORSELLI:
         for sku, pre in ((f"CAM-{cf}", "cam"), (f"STD-{cf}", "std")):
@@ -409,12 +410,12 @@ def main():
             finally:
                 C.sorular = _SO
             k(ad, any(parca in x for x in h), h)
-        fail("A3 FAIL beyansiz aciklama", dict(pil, aciklama="Personalized glass award."), "beyan")
+        fail("A3 FAIL beyansiz aciklama", dict(pil, aciklama="Personalized glass plaque."), "beyan")
         fail("A4 FAIL eski 'AI tools' cumlesi (yeni not olsa da)", dict(pil, aciklama=pil["aciklama"] + "\n" + EC.AI_BEYAN["en"] + "."), "eski AI")
         fail("A5 FAIL 14 etiket", dict(pil, etiketler=ORTAK + ["tag seven"]), "etiket sayisi")
         fail("A6 FAIL 21 karakterli etiket", dict(pil, etiketler=ORTAK[:12] + ["x" * 21]), "20 karakteri")
         fail("A7 FAIL 141 karakter baslik", dict(pil, baslik=pil["baslik"] + "x" * (141 - len(pil["baslik"]))), "baslik 141")
-        k("A7b PASS 140 karakter baslik", C.metin_kontrol(dict(pil, baslik=pil["baslik"] + "x" * (140 - len(pil["baslik"])))) == [])
+        k("A7b 140 karakter baslik uzunluk kapisini gecer (kalip kapisi ayri FAIL)", [e for e in C.metin_kontrol(dict(pil, baslik=pil["baslik"] + "x" * (140 - len(pil["baslik"])))) if "baslik" in e and "kalibi" not in e] == [])
         fail("A8 FAIL 'poster' baslikta", dict(pil, baslik=pil["baslik"] + " Poster"), "poster")
         fail("A9 FAIL camda 'crystal'", dict(pil, aciklama=pil["aciklama"] + " Crystal clear."), "crystal")
         fail("A10 FAIL standee'de 'wooden'", dict(I["STD-CANCER_LIBRA"], aciklama=I["STD-CANCER_LIBRA"]["aciklama"] + " wooden base"), "wooden")
@@ -429,7 +430,7 @@ def main():
         kutular = {(x["urun"], x["cift"]): [(q["question_text"], q["instructions"], q["required"], q["max_allowed_characters"])
                                             for q in C.sorular(x)] for x in il}
         k("A17 156 ilanin hepsinde (cam + standee, ayni ve farkli burc) 3 kutu kendi ciftinin poster kutusuyla birebir",
-          len(kutular) == 156 and all(v == POSTER_C[c] for (u, c), v in kutular.items()),
+          len(kutular) == 156 and all(v == (POSTER_C[c] if u == "standee" else [(a, b_.replace("Printed", "Engraved"), r, m) for a, b_, r, m in POSTER_C[c]]) for (u, c), v in kutular.items()),
           [(kv, POSTER_C[kv[0][1]]) for kv in kutular.items() if kv[1] != POSTER_C[kv[0][1]]][:2])
         POSTER = POSTER_C["CANCER_LIBRA"]
         k("A17b poster kaynagi okundu (CANCER_LIBRA: Name Under Cancer / Name Under Libra / Your message, ucu zorunlu, sinir 11/11/35; "
