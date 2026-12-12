@@ -70,6 +70,22 @@ def main():
         ok &= t('silme_artik: PASS/PASS deger farki 1 -> tamam (yalniz bilgi)', E.kapi_karsilastir(E.kapilar(yaz('s1.txt', sa('PASS', 7))), E.kapilar(yaz('s2.txt', sa('PASS', 8))))[0])
         ok &= t('silme_artik: PASS/FAIL farki HAYIR', not E.kapi_karsilastir(E.kapilar(yaz('s3.txt', sa('PASS', 7))), E.kapilar(yaz('s4.txt', sa('FAIL', 20))))[0])
         ok &= t('c_ihlal sikiligi korunur (deger farki 0,2 HAYIR)', not E.kapi_karsilastir(E.kapilar(yaz('c1.txt', 'PASS c_ihlal {"ihlal_en_buyuk": 0.0}\n')), E.kapilar(yaz('c2.txt', 'PASS c_ihlal {"ihlal_en_buyuk": 0.2}\n')))[0])
+        # --- NaN / inf = HAYIR (Merkez 12 Ara takip) ---
+        nq = lambda ad, js: E.kapilar(yaz('n_%s.txt' % abs(hash(js)), 'PASS %s %s' % (ad, js) + chr(10)))
+        for ad, js, ad_ok in (('c_ihlal', '{"ihlal_en_buyuk": NaN}', 'c NaN'), ('c_ihlal', '{"ihlal_en_buyuk": Infinity}', 'c Infinity'),
+                              ('c_ihlal', '{"ihlal_en_buyuk": -Infinity}', 'c -Infinity'), ('c_ihlal', '{"ihlal_en_buyuk": 1e999}', 'c 1e999'),
+                              ('mesaj_isim', '{"b": {"en_buyuk": NaN}}', 'mesaj_isim NaN (karar bazli kapi)'), ('silme_artik', '{"zemin_max": NaN}', 'silme_artik NaN')):
+            norm = {'c_ihlal': '{"ihlal_en_buyuk": 0.0}', 'mesaj_isim': '{"b": {"en_buyuk": 24}}', 'silme_artik': '{"zemin_max": 7}'}[ad]
+            ok &= t('NaN/inf: %s -> HAYIR' % ad_ok, not E.kapi_karsilastir(nq(ad, norm), nq(ad, js))[0])
+            ok &= t('NaN/inf: %s laptop tarafinda -> HAYIR' % ad_ok, not E.kapi_karsilastir(nq(ad, js), nq(ad, norm))[0])
+        bn = lambda v: E.kapilar(yaz('bn.txt', 'FAIL b_ilk_son_kare {"esik": 2.0, "ilk": %s, "son": 1.0}' % v + chr(10)))
+        ok &= t('NaN: b ilk NaN -> HAYIR', not E.kapi_karsilastir(bn('2.05'), bn('NaN'))[0])
+        ok &= t('NaN: b esik inf (1e999) -> HAYIR', not E.kapi_karsilastir(bn('2.05'), E.kapilar(yaz('bi.txt', 'FAIL b_ilk_son_kare {"esik": 1e999, "ilk": 2.0, "son": 1.0}' + chr(10))))[0])
+        ok &= t('NaN: normal degerler hala tamam (bilinen PASS)', E.kapi_karsilastir(nq('c_ihlal', '{"ihlal_en_buyuk": 0.0}'), nq('c_ihlal', '{"ihlal_en_buyuk": 0.0}'))[0])
+        sakla = E._sonlu_degil
+        E._sonlu_degil = lambda c: float('nan')
+        ok &= t('mutasyon: NaN reddi kaldirilirsa karar bazli kapida NaN gecerdi (test bunu yakalar)', E.kapi_karsilastir(nq('mesaj_isim', '{"b": {"en_buyuk": 24}}'), nq('mesaj_isim', '{"b": {"en_buyuk": NaN}}'))[0])
+        E._sonlu_degil = sakla
         v1, v2, v3 = (os.path.join(d, n) for n in ('v1.mp4', 'v2.mp4', 'v3.mp4'))
         video(v1); video(v2); video(v3, gurultu=25.0)
         run = lambda *a: subprocess.run([sys.executable, '-I', os.path.join(HERE, 'camstd78_esdeger.py')] + list(a), capture_output=True, text=True)

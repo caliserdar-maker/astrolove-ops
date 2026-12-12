@@ -4,7 +4,7 @@ Girdi (yerel klasor, rclone ile indirilmis): giris/<URUN>/<CIFT>/<URUN>_NB3_01_K
 Her cift icin: POSTER_SRC uret -> v7 motoru (uretim + TOZSUZ=1) -> v7_qc + v7_mesaj_qc kapilari (camstd78_qc) -> kapi karari.
 Kapi karari (Merkez kabulu): a_bicim ve d_kutu_orani poster biçimine ozel (FAIL kabul); b_ilk_son_kare esik asimi <= 0,1 kabul; digerleri PASS.
 Cikis: cikti/<URUN>/<CIFT>/ (mp4, tozsuz mp4, qc.txt, KAPI.json). Hata olan cift listelenir, hepsi bitince cikis kodu 1."""
-import csv, hashlib, json, os, re, subprocess, sys, time
+import csv, hashlib, json, math, os, re, subprocess, sys, time
 import numpy as np, cv2
 from PIL import Image
 
@@ -21,6 +21,23 @@ B_PAY = 0.1
 KAPI_ADLARI = ('a_bicim', 'b_ilk_son_kare', 'c_ihlal', 'd_kutu_orani', 'silinme_hayalet', 'silme_artik', 'silme_halka_ici', 'mesaj_isim', 'e_kontak')
 
 
+def _sonlu_degil(c):
+    raise ValueError('NaN/inf: %s' % c)
+
+
+def _sayilar_sonlu(v):
+    """JSON degerindeki her sayi (bool ve dize haric) sonlu mu; ic ice sozluk/liste dahil."""
+    if isinstance(v, bool):
+        return True
+    if isinstance(v, (int, float)):
+        return math.isfinite(v)
+    if isinstance(v, dict):
+        return all(_sayilar_sonlu(x) for x in v.values())
+    if isinstance(v, list):
+        return all(_sayilar_sonlu(x) for x in v)
+    return True
+
+
 def kapi_karari(qc_metni):
     """qc.txt metni -> (gecti, notlar). Tam 9 kapi adi sart (eksik/fazla/tekrar = HAYIR). a ve d FAIL kabul; b asimi <= 0,1 kabul; ote PASS."""
     notlar, gecti, gorulen = [], True, []
@@ -30,11 +47,16 @@ def kapi_karari(qc_metni):
             continue
         st, ad, js = m.groups()
         gorulen.append(ad)
+        try:
+            j = json.loads(js, parse_constant=_sonlu_degil)   # NaN/Infinity/-Infinity sabiti -> hata
+        except Exception:
+            gecti = False; notlar.append('json_okunamadi_' + ad); continue
+        if not _sayilar_sonlu(j):   # tasan sayi (1e999 -> inf) dahil; yalniz SAYISAL degerler, dize degerlere bakilmaz
+            gecti = False; notlar.append('nan_inf_' + ad); continue
         if st == 'PASS' or ad in KABUL_FAIL:
             continue
         if ad == 'b_ilk_son_kare':
             try:
-                j = json.loads(js)
                 asim = max(j['ilk'], j['son']) - j['esik']
             except Exception:
                 asim = 9.9
