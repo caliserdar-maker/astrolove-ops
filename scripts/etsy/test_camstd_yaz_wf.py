@@ -153,7 +153,7 @@ def main():
 
     kapi = steps[i_kapi]["run"]
     iyi = dict(M="pilot", ONAY="pilot", PO="", GIRDI="ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_GIRDI", GKOK="ASTROLOVE/TEMP/CAM_STD_20261209/GORSEL",
-               SURE="60")
+               SURE="60", HARIC="")
     with tempfile.TemporaryDirectory() as td:
         td = Path(td); w = ortam(td)
         for ad_, ek, bek in (("pilot", {}, 0), ("parti5 + pilot onayi", dict(M="parti5", ONAY="parti5", PO=PO), 0),
@@ -167,7 +167,12 @@ def main():
                              ("parti5 onay sirasi ters", dict(M="parti5", ONAY="parti5", PO="STD-CANCER_LIBRA:2,CAM-CANCER_LIBRA:1"), 1),
                              ("parti5 lid 0 ile baslar", dict(M="parti5", ONAY="parti5", PO="CAM-CANCER_LIBRA:01,STD-CANCER_LIBRA:2"), 1),
                              ("pilot'ta pilot onayi", dict(PO=PO), 1), ("sure 0", dict(SURE="0"), 1), ("sure 91", dict(SURE="91"), 1),
-                             ("sure harf", dict(SURE="6a"), 1), ("sure bos", dict(SURE=""), 1), ("girdi ..", dict(GIRDI="ASTROLOVE/../x"), 1),
+                             ("sure harf", dict(SURE="6a"), 1),
+                             ("parti20 haric gecerli", dict(M="parti20", ONAY="parti20", PO=PO, HARIC="CAM-AQUARIUS_TAURUS"), 0),
+                             ("parti20 haric iki sku", dict(M="parti20", ONAY="parti20", PO=PO, HARIC="CAM-AQUARIUS_TAURUS,STD-ARIES_LEO"), 0),
+                             ("pilot modunda haric", dict(HARIC="CAM-AQUARIUS_TAURUS"), 1),
+                             ("haric kabuk enjeksiyonu", dict(M="parti20", ONAY="parti20", PO=PO, HARIC="CAM-A_B;rm -rf x"), 1),
+                             ("haric kucuk harf", dict(M="parti20", ONAY="parti20", PO=PO, HARIC="cam-aquarius_taurus"), 1), ("sure bos", dict(SURE=""), 1), ("girdi ..", dict(GIRDI="ASTROLOVE/../x"), 1),
                              ("girdi ASTROLOVE disi", dict(GIRDI="TEMP/x"), 1), ("pilot gorsel_kok bos", dict(GKOK=""), 1)):
             rc, ci = kos(td, w, kapi, dict(iyi, **ek), kabuk=("bash", "-e", "-c"))
             k(f"W2 onay/girdi kapisi {ad_} -> {'PASS' if bek == 0 else 'FAIL'}", (rc == 0) == (bek == 0) and not (td / "rlog").exists(), (rc, ci[-200:]))
@@ -269,7 +274,7 @@ def main():
         ets = steps[i_ets]["run"]
         for mod, po in (("pilot", ""), ("parti20", PO), ("profil-olustur", "")):
             pk = td / "pyk"; pk.unlink() if pk.exists() else None
-            rc, ci = kos(td, w, ets, dict(M=mod, SURE="45", URUN="", PYKAYIT=str(pk), CAMSTD_YAZ_ONAY=mod, CAMSTD_ONAYLI_TAMAM=po),
+            rc, ci = kos(td, w, ets, dict(M=mod, SURE="45", URUN="", HARIC="", PYKAYIT=str(pk), CAMSTD_YAZ_ONAY=mod, CAMSTD_ONAYLI_TAMAM=po),
                          kabuk=("bash", "-e", "-c"))
             av = pk.read_text().splitlines() if pk.exists() else []
             if mod == "profil-olustur":
@@ -282,11 +287,19 @@ def main():
         # W4u --urun: URUN=cam -> argv'de '--urun cam'; URUN bos -> argv'de --urun yok (bilinen PASS + FAIL)
         for urun_, bek in (('cam', True), ('', False)):
             pk = td / 'pyk'; pk.unlink() if pk.exists() else None
-            rc, ci = kos(td, w, ets, dict(M='parti20', SURE='45', URUN=urun_, PYKAYIT=str(pk), CAMSTD_YAZ_ONAY='parti20', CAMSTD_ONAYLI_TAMAM=PO),
+            rc, ci = kos(td, w, ets, dict(M='parti20', SURE='45', URUN=urun_, HARIC='', PYKAYIT=str(pk), CAMSTD_YAZ_ONAY='parti20', CAMSTD_ONAYLI_TAMAM=PO),
                          kabuk=('bash', '-e', '-c'))
             av = pk.read_text().splitlines() if pk.exists() else []
             iv = ('--urun' in av and av[av.index('--urun') + 1] == 'cam') if bek else ('--urun' not in av)
             k(f'W4u URUN={urun_!r}: --urun argv', rc == 0 and iv and av[:3] == ['scripts/etsy/camstd_taslak.py', '--yaz', 'parti20'], (rc, av))
+
+        # W4h --haric: HARIC verilince argv'de '--haric <sku>' (bilinen PASS); bos -> yok
+        pk = td / 'pyk'; pk.unlink() if pk.exists() else None
+        rc, ci = kos(td, w, ets, dict(M='parti20', SURE='45', URUN='cam', HARIC='CAM-AQUARIUS_TAURUS', PYKAYIT=str(pk), CAMSTD_YAZ_ONAY='parti20', CAMSTD_ONAYLI_TAMAM=PO),
+                     kabuk=('bash', '-e', '-c'))
+        av = pk.read_text().splitlines() if pk.exists() else []
+        k('W4h HARIC verilince --haric argv + --urun birlikte', rc == 0 and '--haric' in av and av[av.index('--haric') + 1] == 'CAM-AQUARIUS_TAURUS'
+          and av[av.index('--urun') + 1] == 'cam', (rc, av))
 
         # W5 kapanis adimi
         kp = adim(steps, "Token geri yaz + DURUM")["run"]

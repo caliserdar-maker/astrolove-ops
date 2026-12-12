@@ -1230,6 +1230,16 @@ def main():
         k("U1-U3 --urun filtresi: cam=yalniz CAM 5, standee=yalniz STD 5, filtresiz karisik (bilinen PASS + FAIL)",
           len(s_cam) == 5 and all(x["urun"] == "cam" for x in s_cam) and len(s_std) == 5 and all(x["urun"] == "standee" for x in s_std)
           and any(x["urun"] == "standee" for x in s_all) and not any(x["urun"] == "standee" for x in s_cam), (len(s_cam), len(s_std), len(s_all)))
+        s_h = C.secim("parti5", il, Dt, "cam", ["CAM-AQUARIUS_TAURUS"]) if any(x["sku"] == "CAM-AQUARIUS_TAURUS" for x in il) else None
+        h_sku = s_cam[0]["sku"]
+        s_hc = C.secim("hepsi", il, Dt, "cam")
+        s_h = C.secim("hepsi", il, Dt, "cam", [h_sku])
+        m_hb, _ = hata_ver(lambda: C.secim("parti5", il, Dt, "cam", ["CAM-YOK_YOK"]))
+        m_hp, _ = hata_ver(lambda: C.secim("parti5", il, Dt, "cam", [C.PILOT]))
+        m_hm, _ = hata_ver(lambda: C.secim("pilot", il, {"tamam": []}, None, [h_sku]))
+        k("H1-H4 --haric: verilen SKU secilmez (digerleri kalir); listede olmayan / pilot / pilot modu DUR; haricsiz hepsi",
+          s_h is not None and h_sku not in [x["sku"] for x in s_h] and len(s_h) == len(s_hc) - 1 and [x["sku"] for x in s_h] == [x["sku"] for x in s_hc[1:]]
+          and h_sku in [x["sku"] for x in s_hc] and m_hb and "gecersiz" in m_hb and m_hp and "gecersiz" in m_hp and m_hm and "pilot modunda" in m_hm, (h_sku, m_hb, m_hp, m_hm))
         try:
             C.main(["--yaz", "parti5", "--urun", "glass"]); u4 = None
         except SystemExit as e:
