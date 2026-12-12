@@ -387,11 +387,46 @@ def eski_eslesme(eski, yerel):
 CDNH = None   # test: (url) -> (bayt, baslik sozlugu, kucuk harf anahtar); None = gercek CDN (CDN gercekse) ya da baslik taklidi
 
 
+CDN_PIN = {"i.etsystatic.com": "zone2.i.etsystatic.com"}   # Etsy cok-CDN (DNS yonlendirme; 12 Ara olcum): zone2 = Akamai Image Manager (koken: ETag + Last-Modified),
+#                                                             zone1 = Fastly (turev: ETag'li, Last-Modified'siz, ~%10 daha buyuk yeniden kodlanmis). DNS zamanla ikisi arasinda gecer.
+
+
+def _il_al(url, pin=None):
+    """(bayt, kucuk harfli basliklar). pin: baglanti bu ana (SNI + Host asil ad kalir; sertifika asil ada gore dogrulanir)"""
+    import urllib.parse as up
+    if pin is None:
+        import urllib.request
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
+            return r.read(), {k.lower(): v for k, v in r.headers.items()}
+    import http.client, socket, ssl
+    u = up.urlsplit(url)
+
+    class _Pin(http.client.HTTPSConnection):
+        def connect(self):
+            sock = socket.create_connection((pin, 443), timeout=60)
+            self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+    c = _Pin(u.hostname, 443, timeout=60, context=ssl.create_default_context())
+    try:
+        c.request("GET", u.path + (f"?{u.query}" if u.query else ""), headers={"User-Agent": "Mozilla/5.0", "Host": u.hostname})
+        r = c.getresponse(); b = r.read()
+        if r.status != 200:
+            raise OSError(f"HTTP {r.status}")
+        return b, {k.lower(): v for k, v in r.getheaders()}
+    finally:
+        c.close()
+
+
 def cdn_h(url):
-    """gercek CDN: (bayt, baslik); ETag + Last-Modified = koken yanit, yoksa CDN turevi (12 Ara olcum: Akamai ~5 dk sonra basliksiz yeniden kodlanmis surum)"""
-    import urllib.request
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
-        return r.read(), {k.lower(): v for k, v in r.headers.items()}
+    """gercek CDN: (bayt, baslik). Etsy gorsel ana adi koken CDN'ine (Akamai, CDN_PIN) sabitlenir; sabitleme basarisizsa normal yol (koken kapisi
+    ETag + Last-Modified ile yine ayirir). ETag + Last-Modified = koken yanit, yoksa CDN turevi (Fastly)."""
+    import urllib.parse as up
+    pin = CDN_PIN.get(up.urlsplit(url).hostname)
+    if pin:
+        try:
+            return _il_al(url, pin)
+        except Exception:   # noqa: BLE001
+            pass
+    return _il_al(url, None)
 
 
 def _cdn_h(u):
