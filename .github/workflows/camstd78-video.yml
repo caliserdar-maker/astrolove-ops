@@ -19,6 +19,7 @@ on:
       tasarim_kok: {description: "Drive galeri78 tasarim koku", required: true, default: "ASTROLOVE/TEMP/CAMSTD_TASARIM_20261211"}
       parca: {description: "paralel is sayisi (1-12)", required: true, default: "12"}
       yeniden: {description: "true: Drive'da gecmis videolari da yeniden uret", required: true, default: "false"}
+      motor_env: {description: "bos = eski davranis. Izinli: V7_DOLGU=nk|telea ve/veya V7_HALKASIZ=0|1 (virgulle). Kapi ve esik ayni", required: false, default: ""}
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -119,11 +120,12 @@ jobs:
       NP: ${{ inputs.parca }}
       P: ${{ matrix.parca }}
       YENIDEN: ${{ inputs.yeniden }}
+      CAMSTD78_MOTOR_ENV: ${{ inputs.motor_env }}
     steps:
       - name: Girdi kapisi
         run: |
           [[ "$C" =~ ^(HEPSI|[A-Z]+_[A-Z]+(,[A-Z]+_[A-Z]+)*)$ && "$G" =~ ^[A-Za-z0-9_./-]+$ && "$T" =~ ^ASTROLOVE/[A-Za-z0-9_./-]+$ \
-             && "$NP" =~ ^([1-9]|1[0-2])$ && "$G" != *..* && "$T" != *..* && "$YENIDEN" =~ ^(true|false)$ ]] || { echo "::error::girdi (yeniden yalniz true/false)"; exit 1; }
+             && "$NP" =~ ^([1-9]|1[0-2])$ && "$G" != *..* && "$T" != *..* && "$YENIDEN" =~ ^(true|false)$              && ( -z "$CAMSTD78_MOTOR_ENV" || "$CAMSTD78_MOTOR_ENV" =~ ^(V7_DOLGU=(nk|telea)|V7_HALKASIZ=[01])(,(V7_DOLGU=(nk|telea)|V7_HALKASIZ=[01]))?$ ) ]] || { echo "::error::girdi (yeniden true/false; motor_env izin listesi)"; exit 1; }
       - uses: actions/checkout@v4
       - name: Bu parcanin isleri
         run: |

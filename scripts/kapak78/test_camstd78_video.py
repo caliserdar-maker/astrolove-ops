@@ -65,6 +65,25 @@ def main():
         ok &= t('atla: kapak degisti = yeniden', not A.atla_mi(kj, kp, tp, 'abc'))
         ok &= t('atla: KAPI.json sha yok (eski) = yeniden', not A.atla_mi({'gecti': True}, kp, tp, 'abc'))
         ok &= t('atla: girdi yok = yeniden', not A.atla_mi(kj, os.path.join(d, 'yok'), tp, 'abc'))
+    # --- motor_env (12 Ara): izin listesi + varsayilan bos = eski davranis ---
+    e0 = V.ortam('/x/p.png')
+    ok &= t('motor_env bos: ortam eski davranisla ayni (V7_DOLGU=nk, V7_HALKASIZ=1)', e0['V7_DOLGU'] == 'nk' and e0['V7_HALKASIZ'] == '1' and V.ortam('/x/p.png', '') == e0)
+    ok &= t('motor_env telea: V7_DOLGU kalkar, V7_HALKASIZ ayni', 'V7_DOLGU' not in V.ortam('/x/p.png', 'V7_DOLGU=telea') and V.ortam('/x/p.png', 'V7_DOLGU=telea')['V7_HALKASIZ'] == '1')
+    ok &= t('motor_env HALKASIZ=0 uygulanir', V.ortam('/x/p.png', 'V7_HALKASIZ=0')['V7_HALKASIZ'] == '0' and V.ortam('/x/p.png', 'V7_HALKASIZ=0')['V7_DOLGU'] == 'nk')
+    for kotu in ('PATH=/x', 'V7_DOLGU=x', 'V7_DOLGU', 'V7_DOLGU=nk,V7_DOLGU=telea', 'V7_SILME=tam', 'V7_HALKASIZ=2', 'V6_C=/etc/passwd'):
+        try:
+            V.motor_env_ayristir(kotu); gec = True
+        except ValueError:
+            gec = False
+        ok &= t('motor_env izin disi reddedilir: %s' % kotu, not gec)
+    ok &= t('motor_env iki izinli anahtar birlikte', V.motor_env_ayristir('V7_DOLGU=telea,V7_HALKASIZ=0') == {'V7_DOLGU': 'telea', 'V7_HALKASIZ': '0'})
+    with tempfile.TemporaryDirectory() as d2:
+        k2, t2 = os.path.join(d2, 'k.jpg'), os.path.join(d2, 't.png'); open(k2, 'wb').write(b'k'); open(t2, 'wb').write(b't')
+        kj2 = dict(V.girdi_izi(k2, t2), kod='abc', gecti=True)
+        ok &= t('atla: motor_env bos/bos = atlar', A.atla_mi(dict(kj2, motor_env=''), k2, t2, 'abc', ''))
+        ok &= t('atla: eski KAPI.json (motor_env alani yok) + bos env = atlar', A.atla_mi(kj2, k2, t2, 'abc', ''))
+        ok &= t('atla: motor_env farkli = yeniden uretir', not A.atla_mi(dict(kj2, motor_env=''), k2, t2, 'abc', 'V7_DOLGU=telea'))
+        ok &= t('atla: ayni motor_env = atlar', A.atla_mi(dict(kj2, motor_env='V7_DOLGU=telea'), k2, t2, 'abc', 'V7_DOLGU=telea'))
     src = open(os.path.join(V.PV, 'poster_video_v7.py'), encoding='utf-8').read()
     import camstd78_motor as M
     ok &= t('motor satirlari tek (motor degismedi)', src.count(M.A1) == 1 and src.count(M.A2) == 1)

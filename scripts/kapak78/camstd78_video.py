@@ -123,10 +123,32 @@ def poster_src_akr(tasarim, out):
     Image.open(tasarim).crop((16, 0, 16 + 1168, 1658)).save(out)
 
 
-def ortam(poster_src):
+MOTOR_ENV_IZIN = {'V7_DOLGU': ('nk', 'telea'), 'V7_HALKASIZ': ('0', '1')}   # yalniz bu 2 anahtar; 'telea' = V7_DOLGU ayarsiz (motorun Telea dolgusu)
+
+
+def motor_env_ayristir(metin):
+    """'ANAHTAR=DEGER,ANAHTAR=DEGER' -> {anahtar: deger}; bos metin -> {} (davranis birebir eski). Izin listesi disi anahtar/deger/tekrar = ValueError."""
+    metin = (metin or '').strip()
+    if not metin:
+        return {}
+    out = {}
+    for parca in metin.split(','):
+        k, sep, v = parca.partition('=')
+        if not sep or k not in MOTOR_ENV_IZIN or v not in MOTOR_ENV_IZIN[k] or k in out:
+            raise ValueError('motor_env izinli degil: %r' % parca)
+        out[k] = v
+    return out
+
+
+def ortam(poster_src, motor_env=''):
     e = dict(os.environ)
     e.update(V7_DOLGU='nk', V7_HALKASIZ='1', V6_C=os.path.join(PV, 'v6_c_egri.json'), V6_N='58000',
              V6_BOLGE_REF='44274', V6_N_REF='58000', POSTER_SRC=poster_src)
+    for k, v in motor_env_ayristir(motor_env).items():
+        if k == 'V7_DOLGU' and v == 'telea':
+            e.pop('V7_DOLGU', None)
+        else:
+            e[k] = v
     return e
 
 
@@ -154,7 +176,8 @@ def calistir(urun, cift, giris, tasarim, cikti):
     ek = poster_src_cam(ts, kapak, ps) if urun == 'CAM' else poster_src_akr(ts, ps)
     kutu = kutu_json(urun, os.path.join(d, 'kutu.json'))
     mp4 = os.path.join(d, '%s_NB3_VIDEO_%s.mp4' % (urun, cift))
-    e = ortam(ps)
+    me = os.environ.get('CAMSTD78_MOTOR_ENV', '')
+    e = ortam(ps, me)
     sure = {}
     for etiket, ekenv, out in (('uretim', {}, mp4), ('tozsuz', {'TOZSUZ': '1'}, mp4 + '.tozsuz.mp4')):
         e2 = dict(e); e2.update(ekenv)
@@ -171,7 +194,7 @@ def calistir(urun, cift, giris, tasarim, cikti):
     qc_metni = r.stdout + r.stderr
     open(os.path.join(d, 'qc.txt'), 'w', encoding='utf-8').write(qc_metni)
     gecti, notlar = kapi_karari(qc_metni)
-    res = {'urun': urun, 'cift': cift, 'gecti': gecti, 'notlar': notlar, 'sure': sure, 'renk': ek, 'surum': surum_bilgisi(mp4)}
+    res = {'urun': urun, 'cift': cift, 'gecti': gecti, 'notlar': notlar, 'sure': sure, 'renk': ek, 'surum': surum_bilgisi(mp4), 'motor_env': me}
     res.update(girdi_izi(kapak, ts))
     json.dump(res, open(os.path.join(d, 'KAPI.json'), 'w'), ensure_ascii=False)
     return res
