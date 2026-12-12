@@ -50,6 +50,26 @@ def main():
         ok &= t('eksik kapi HAYIR', not E.kapi_karsilastir(ka, E.kapilar(yaz('g.txt', kapi(QC, **{'PASS c_ihlal {"ihlal_en_buyuk": 0.0, "kare_sayisi": 149}\n': ''}))))[0])
         ok &= t('liste (sn) farki HAYIR', not E.kapi_karsilastir(ka, E.kapilar(yaz('h.txt', kapi(QC, **{'[0, 0.5]': '[0, 0.9]'}))))[0])
         ok &= t('b asim 0,073', abs(E.b_asim(ka) - 0.073) < 1e-9)
+        # --- 12 Ara Merkez sinirlari: b durum cevirmesi kabul; sart iki tarafta asim <= 0,1 VE |fark| <= 0,05; silme_artik karar bazli ---
+        def bq(durum, asim):
+            return '%s b_ilk_son_kare {"taban_420": 1.8, "esik": 2.0, "ilk": %r, "son": 1.0}\n' % (durum, round(2.0 + asim, 4))
+        def bk(a, b):
+            return E.kapi_karsilastir(E.kapilar(yaz('x1.txt', bq('FAIL' if a > 0 else 'PASS', a))), E.kapilar(yaz('x2.txt', bq('FAIL' if b > 0 else 'PASS', b))))[0]
+        ok &= t('b: durum cevirmesi (laptop FAIL +0,022 / actions PASS -0,011) tamam (gercek AKR pilot)', bk(0.022, -0.011))
+        ok &= t('b: sinir asim 0,1 ve fark 0,05 (0,05 / 0,1) tamam', bk(0.05, 0.1))
+        ok &= t('b: asim 0,1001 HAYIR (fark 0,0401)', not bk(0.06, 0.1001))
+        ok &= t('b: laptop tarafi 0,1001 HAYIR', not bk(0.1001, 0.06))
+        ok &= t('b: fark 0,0501 HAYIR', not bk(0.0, 0.0501))
+        ok &= t('b: fark 0,05 tamam', bk(0.0, 0.05))
+        ok &= t('b: durum ayni ama fark 0,06 HAYIR', not bk(-0.2, -0.14))
+        E0 = (E.B_ASIM_KABUL, E.B_ASIM_FARK)
+        E.B_ASIM_KABUL, E.B_ASIM_FARK = 1.0, 1.0
+        ok &= t('mutasyon: esikler gevsetilince sinir testleri kirmizi olurdu (0,1001 gecer)', bk(0.06, 0.1001) and bk(0.0, 0.0501))
+        E.B_ASIM_KABUL, E.B_ASIM_FARK = E0
+        sa = lambda st, z: '%s silme_artik {"artik": 0, "zemin_max": %s, "esik": 15.0}\n' % (st, z)
+        ok &= t('silme_artik: PASS/PASS deger farki 1 -> tamam (yalniz bilgi)', E.kapi_karsilastir(E.kapilar(yaz('s1.txt', sa('PASS', 7))), E.kapilar(yaz('s2.txt', sa('PASS', 8))))[0])
+        ok &= t('silme_artik: PASS/FAIL farki HAYIR', not E.kapi_karsilastir(E.kapilar(yaz('s3.txt', sa('PASS', 7))), E.kapilar(yaz('s4.txt', sa('FAIL', 20))))[0])
+        ok &= t('c_ihlal sikiligi korunur (deger farki 0,2 HAYIR)', not E.kapi_karsilastir(E.kapilar(yaz('c1.txt', 'PASS c_ihlal {"ihlal_en_buyuk": 0.0}\n')), E.kapilar(yaz('c2.txt', 'PASS c_ihlal {"ihlal_en_buyuk": 0.2}\n')))[0])
         v1, v2, v3 = (os.path.join(d, n) for n in ('v1.mp4', 'v2.mp4', 'v3.mp4'))
         video(v1); video(v2); video(v3, gurultu=25.0)
         run = lambda *a: subprocess.run([sys.executable, '-I', os.path.join(HERE, 'camstd78_esdeger.py')] + list(a), capture_output=True, text=True)
