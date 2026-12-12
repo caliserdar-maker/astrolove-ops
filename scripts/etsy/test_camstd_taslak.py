@@ -322,10 +322,10 @@ def fixture(d):
         w.writerow(["sku", "urun", "cift", "baslik", "baslik_uzunluk", "etiketler(13, ;)", "kisisellestirme_talimati"])
         for u, U in C.URUN.items():
             for c in C.CIFTLER:
-                t = f"{C.cift_ad(c)} {U['baslik_urun']}, Personalized Names Gift"
+                t = C.baslik_beklenen({"urun": u, "cift": c})
                 w.writerow([f"{U['onek']}-{c}", u, c, t, len(t), ";".join(ORTAK), talimat(u, c)])
-    (d / "cam.txt").write_text("Personalized zodiac couple glass award with your two names.\n\n" + EC.ARTWORK_NOTE_CAM["en"] + "\n", encoding="utf-8")
-    (d / "std.txt").write_text("Personalized zodiac couple acrylic standee with your two names.\n\n" + EC.ARTWORK_NOTE_CAM["en"] + "\n", encoding="utf-8")
+    (d / "cam.txt").write_text("Personalized zodiac couple glass plaque with your two names, engraved.\n\n" + EC.ARTWORK_NOTE_CAM["en"] + "\n", encoding="utf-8")
+    (d / "std.txt").write_text("Personalized zodiac couple acrylic plaque with your two names, printed.\n\n" + EC.ARTWORK_NOTE_CAM["en"] + "\n", encoding="utf-8")
     satir = []
     for cf in GORSELLI:
         for sku, pre in ((f"CAM-{cf}", "cam"), (f"STD-{cf}", "std")):
@@ -409,12 +409,12 @@ def main():
             finally:
                 C.sorular = _SO
             k(ad, any(parca in x for x in h), h)
-        fail("A3 FAIL beyansiz aciklama", dict(pil, aciklama="Personalized glass award."), "beyan")
+        fail("A3 FAIL beyansiz aciklama", dict(pil, aciklama="Personalized glass plaque."), "beyan")
         fail("A4 FAIL eski 'AI tools' cumlesi (yeni not olsa da)", dict(pil, aciklama=pil["aciklama"] + "\n" + EC.AI_BEYAN["en"] + "."), "eski AI")
         fail("A5 FAIL 14 etiket", dict(pil, etiketler=ORTAK + ["tag seven"]), "etiket sayisi")
         fail("A6 FAIL 21 karakterli etiket", dict(pil, etiketler=ORTAK[:12] + ["x" * 21]), "20 karakteri")
         fail("A7 FAIL 141 karakter baslik", dict(pil, baslik=pil["baslik"] + "x" * (141 - len(pil["baslik"]))), "baslik 141")
-        k("A7b PASS 140 karakter baslik", C.metin_kontrol(dict(pil, baslik=pil["baslik"] + "x" * (140 - len(pil["baslik"])))) == [])
+        k("A7b 140 karakter baslik uzunluk kapisini gecer (kalip kapisi ayri FAIL)", [e for e in C.metin_kontrol(dict(pil, baslik=pil["baslik"] + "x" * (140 - len(pil["baslik"])))) if "baslik" in e and "kalibi" not in e] == [])
         fail("A8 FAIL 'poster' baslikta", dict(pil, baslik=pil["baslik"] + " Poster"), "poster")
         fail("A9 FAIL camda 'crystal'", dict(pil, aciklama=pil["aciklama"] + " Crystal clear."), "crystal")
         fail("A10 FAIL standee'de 'wooden'", dict(I["STD-CANCER_LIBRA"], aciklama=I["STD-CANCER_LIBRA"]["aciklama"] + " wooden base"), "wooden")

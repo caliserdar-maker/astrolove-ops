@@ -29,7 +29,7 @@ Modlar:
                      iade ve uretim ortagi createDraftListing govdesindedir (sonradan updateListing YOK). Her asamadan sonra state
                      okunur; "active" -> aninda inactive + DUR (cikis 2). Ilk FAIL'de DUR (CLAUDE.md Etsy toplu yazim 3).
   --profil-olustur   CAMSTD_YAZ_ONAY=profil-olustur ister. Yalniz hazirlik tanimi (made_to_order cam 4-6, standee 5-7), bolum
-                     ("Zodiac Glass Awards", "Zodiac Acrylic Standees") ve kargo profili ("Cam odul US", "Standee US"; ABD +
+                     ("Zodiac Glass Plaques", "Zodiac Acrylic Plaques") ve kargo profili ("Glass Plaque US", "Acrylic Plaque US"; ABD +
                      everywhere else, ikisi de 9,90 / 9,90 $; Serdar 11 Ara: tum dunya) olusturur; ada gore idempotent; ilan yazmaz. POST tek gonderim (5xx'te yeniden gonderilmez; GET ile
                      bakilir: tam 1 kayit -> o, yoksa DUR); ayni ad / tanimla birden fazla kayit -> DUR (sessiz secim yok).
 Girdi: --metin ILAN_METIN_156.csv, --aciklama-cam ACIKLAMA_CAM.txt, --aciklama-standee ACIKLAMA_STANDEE.txt, --gorsel-liste
@@ -61,12 +61,14 @@ BURCLAR = ["ARIES", "TAURUS", "GEMINI", "CANCER", "LEO", "VIRGO", "LIBRA", "SCOR
 CIFTLER = sorted("_".join(sorted(p)) for p in itertools.combinations_with_replacement(BURCLAR, 2))   # 78, alfabetik anahtar
 URUN = {   # PLAN.md bolum 6 (fiyat, kargo, islem suresi, bolum, profil adi) ve bolum 3 / siparis_cam_std.SINIR (isim / mesaj;
            # Serdar 10 Ara: kutular poster ilanlariyla ayni, mesaj cam ve standee 35)
-    "cam": dict(onek="CAM", fiyat=89.90, profil="Cam odul US", bolum="Zodiac Glass Plaques", hazirlik=(4, 6), isim=11, mesaj=35,
+    "cam": dict(onek="CAM", fiyat=89.90, profil="Glass Plaque US", bolum="Zodiac Glass Plaques", hazirlik=(4, 6), isim=11, mesaj=35,
                 malzeme=["Glass"], baslik_urun="Glass Plaque",
-                yasak=[("crystal (camda yasak)", r"\bcrystals?\b"), ("gold (camda yasak)", r"\bgold(?:en)?\b")]),
-    "standee": dict(onek="STD", fiyat=59.90, profil="Standee US", bolum="Zodiac Acrylic Plaques", hazirlik=(5, 7), isim=11, mesaj=35,
+                yasak=[("crystal (camda yasak)", r"\bcrystals?\b"), ("gold (camda yasak)", r"\bgold(?:en)?\b")],
+                yasak_metin=[("print (camda baski yok, gravur)", r"\bprint(?:ed|ing|s)?\b|\buv[\s-]+print")], baslik_sonek="Custom Personalized Engraved Zodiac Gift"),
+    "standee": dict(onek="STD", fiyat=59.90, profil="Acrylic Plaque US", bolum="Zodiac Acrylic Plaques", hazirlik=(5, 7), isim=11, mesaj=35,
                     malzeme=["Acrylic"], baslik_urun="Acrylic Plaque",
-                    yasak=[("wooden (standee'de yasak)", r"\bwooden\b")]),
+                    yasak=[("wooden (standee'de yasak)", r"\bwooden\b")],
+                    yasak_metin=[("engrave (akrilikte gravur yok, baski)", r"\bengrav\w*")], baslik_sonek="Custom Personalized Printed Zodiac Gift"),
 }
 # Fiyat ve kargo: Serdar 11 Ara 2026 (nihai): cam 89.90, standee 59.90, kargo 9.90, TUM DUNYA (onceki "yalniz ABD" ve 99.90 / 49.90 gecersiz).
 # Profil: cikis ABD; hedef ABD (teslim gunu KARAR kargo alanindan) + everywhere else (destination_region "none", teslim DUNYA_TESLIM).
@@ -83,7 +85,10 @@ IADE_ID = 1513990287785                      # magazadaki tek iade politikasi: i
 WHO, WHEN, TUR, STOK = "i_did", "made_to_order", "physical", 999
 ORTAK_YASAK = [("poster", r"\bposters?\b"), ("premium", r"\bpremium\b"), ("exclusive", r"\bexclusive\b"),
                ("one of a kind", r"\bone[\s-]+of[\s-]+a[\s-]+kind\b"), ("eski AI cumlesi", re.escape(AI_BEYAN["en"])),
-               ("AI ifadesi", r"\bAI\b|artificial\s+intelligence")]
+               ("AI ifadesi", r"\bAI\b|artificial\s+intelligence"),
+               # 12 Ara SEO nihai (Serdar: urun adi plaque; award / standee kullanilmaz): 10 dilde eski adlar (G5 taramasi), PR #151 inceleme YUKSEK
+               ("award / standee ve cevirileri", r"\bawards?\b|\bstandees?\b|\btroph[ée]e?s?\b|\btrofe[oi]s?\b|\btrofeum\b|\btrofee[ns]?\b|\bAufsteller\w*|\bAuszeichnung\w*|"
+                r"\butm[äa]rkelse\w*|\bnagrod\w*|награда|награды|アワード")]
 TIRE = re.compile("[‒–—―−]")
 BASLIK_MAX, ETIKET_SAY, ETIKET_MAX, SKU_MAX, ALT_MAX = 140, 13, 20, 32, 250
 TALIMAT_MAX = 120                            # Etsy "Custom options" paneli talimat siniri (kupa_taslak.py:266, 19 Eki olcum)
@@ -182,6 +187,16 @@ def ilanlar_yukle(metin, acik_cam, acik_std):
     return sira(il), hata
 
 
+def baslik_beklenen(ilan):
+    """12 Ara SEO nihai tam kalip: '<A> and <B> Glass Plaque, Custom Personalized Engraved Zodiac Gift, <A> Gifts, <B> Gifts' (akrilik:
+    'Acrylic Plaque, ... Printed ...'); ayni burcta tek '<A> Gifts'. A, B = cift anahtarindaki sirali burclar (PR #151 inceleme ORTA)."""
+    U = URUN[ilan["urun"]]
+    a, b = (x.capitalize() for x in ilan["cift"].split("_"))
+    h = f"{a} Gifts" if a == b else f"{a} Gifts, {b} Gifts"
+    sonek = U["baslik_sonek"].replace("Zodiac Gift", "Cancer Zodiac Gift") if "CANCER" in ilan["cift"] else U["baslik_sonek"]   # SEO nihai: Cancer'li 24 ilan "Cancer Zodiac Gift" (hastalik anlami ayrimi)
+    return f"{a} and {b} {U['baslik_urun']}, {sonek}, {h}"
+
+
 def sira(il):
     """Yazim sirasi: CAM-CANCER_LIBRA (pilot), STD-CANCER_LIBRA, sonra cift alfabetik CAM-x, STD-x (5'lik parti iki urunden)."""
     def k(x):
@@ -220,6 +235,12 @@ def metin_kontrol(ilan):
                 h.append(f"{ad}: yasak '{yad}'")
         if ad != "kutu" and ("{" in m or "}" in m):
             h.append(f"{ad}: yer tutucu")
+    for ad, m in dict(baslik=t, aciklama=d, etiket=" | ".join(tags)).items():   # urune ozel yasak: yalniz ilan metni (kutu talimati "Printed in capitals" yasak degil)
+        for yad, rx in U.get("yasak_metin", []):
+            if re.search(rx, m, re.I):
+                h.append(f"{ad}: yasak '{yad}'")
+    if t != baslik_beklenen(ilan):
+        h.append(f"baslik kalibi uyusmuyor (beklenen '{baslik_beklenen(ilan)}')")
     if len(t) > BASLIK_MAX:
         h.append(f"baslik {len(t)} > {BASLIK_MAX}")
     if not t.startswith(cift_ad(ilan["cift"]) + " " + U["baslik_urun"]):
