@@ -1629,6 +1629,26 @@ def main():
         mv = vkos(dict(gi, metin=str(kp)), on, "video1", ek={C.PARTI_ONAY: PO})
         k("V11 girdi degisti -> DUR-ON pilot onayindaki girdiden farkli, tek istek yok", mv and "pilot onayindaki girdiden farkli" in mv and len(f.istekler) == n0, mv)
 
+        # V13 VideoKilit: video modunda video POST + acil PATCH disi her yazma YASAK; ilan istegi VIDEO_ISTEK'i asmaz; --urun ile celisen --yalniz DUR-ON
+        f, on, Dv, PO, sk = vkur("outv13")
+        l1 = Dv["ilanlar"][sk[0]]["listing_id"]
+        api = istemci(C.VideoKilit, tok); api.lid = l1; n13 = len(f.yaz())
+        yas = [(ad_, hata_ver(fn)[0]) for ad_, fn in (
+            ("PUT inventory", lambda: api._call("PUT", f"/listings/{l1}/inventory", data={})),
+            ("POST images", lambda: api._call("POST", f"/shops/{SHOP}/listings/{l1}/images", data={})),
+            ("POST personalization", lambda: api._call("POST", f"/shops/{SHOP}/listings/{l1}/personalization", data={})),
+            ("PUT properties", lambda: api._call("PUT", f"/shops/{SHOP}/listings/{l1}/properties/1", data={})),
+            ("baska ilana video", lambda: api._call("POST", f"/shops/{SHOP}/listings/{l1 + 1}/videos", data={})),
+            ("PATCH active", lambda: api._call("PATCH", f"/shops/{SHOP}/listings/{l1}", data={"state": "active"})))]
+        k("V13a VideoKilit: inventory / gorsel / kisisellestirme / nitelik / baska ilan / PATCH active -> YASAK, istek yok",
+          all(m_ and "YASAK" in m_ for _, m_ in yas) and len(f.yaz()) == n13, yas)
+        mv = vkos(gi, on, "video1", ("--yalniz", sk[0]), {C.PARTI_ONAY: PO})
+        rp = json.load(open(on / f"CAMSTD_VIDEO_{sk[0]}.json"))
+        k("V13b ilan basi istek sayisi <= VIDEO_ISTEK (rapor); basarili kosuda state draft", mv is None and 0 < rp["istek"] <= C.VIDEO_ISTEK, (mv, rp.get("istek")))
+        u_ = "standee" if sk[0].startswith("CAM-") else "cam"
+        mu = vkos(gi, on, "video1", ("--yalniz", sk[0], "--urun", u_), {C.PARTI_ONAY: PO})
+        k("V13c --urun ile celisen --yalniz SKU -> DUR-ON, yazma yok", mu and "celisen" in mu, mu)
+
         # V12 --yalniz yaz modlarinda reddedilir
         mv = vkos(gi, on, "parti5", ("--yalniz", sk[0]), {C.PARTI_ONAY: PO})
         k("V12 --yalniz yaz modunda -> DUR-ON, yazma yok", mv and "yalniz video" in mv, mv)

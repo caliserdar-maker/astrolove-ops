@@ -546,6 +546,19 @@ class Kilitli(SaltOkur):
             self._olustur = False
 
 
+class VideoKilit(Kilitli):
+    """--yaz video1 / video20 / video: izin kumesi YALNIZ o ilanin video POST'u + acil PATCH {state: inactive} (inceleme 12 Ara ORTA-2);
+    inventory / gorsel / kisisellestirme / nitelik yazimi ve ilan olusturma bu sinifta YASAK."""
+
+    def _izin(self, method, path):
+        ok = []
+        if self.lid:
+            L = self.lid
+            ok = [("POST", rf"^/shops/\d+/listings/{L}/videos$"), ("PATCH", rf"^/shops/\d+/listings/{L}$")]
+        if not any(m == str(method).upper() and re.match(p, path) for m, p in ok):
+            raise SystemExit(f"YASAK yazma (video modu): {method} {path}")
+
+
 class ProfilIzin(SaltOkur):
     """--profil-olustur: yalniz hazirlik tanimi, kargo profili (+ everywhere else hedefi), bolum olusturma (POST). Baska her yazma DUR."""
 
@@ -1206,6 +1219,10 @@ def video_secim(mod, ilanlar, D, G, haric=(), yalniz=(), urun=None):
         raise SystemExit(f"DUR-ON: --haric / --yalniz gecersiz (listede yok {bil} / pilot {sorted((haric | set(yalniz)) & set(PILOTLAR))})")
     if haric & set(yalniz):
         raise SystemExit(f"DUR-ON: --haric ve --yalniz kesisiyor {sorted(haric & set(yalniz))}")
+    if urun and yalniz:
+        ters = [x["sku"] for x in ilanlar if x["sku"] in set(yalniz) and x["urun"] != urun]
+        if ters:
+            raise SystemExit(f"DUR-ON: --urun {urun} ile celisen --yalniz SKU {ters}")
     tamam, I, V = set(D.get("tamam") or []), D.get("ilanlar") or {}, D.get("video") or {}
     if not set(PILOTLAR) <= tamam:
         raise SystemExit(f"DUR: {mod} icin once pilot ({', '.join(PILOTLAR)}) tamamlanmali")
@@ -1324,7 +1341,8 @@ def video_ilan(api, shop, out, ilan, K, G, gkok, D):
         raise SystemExit(2)
     R["istek"] = api.calls - c0
     R["son"] = dict(listing_id=lid, state=st, video=[(v.get("video_id"), v.get("video_state")) for v in vids])
-    kotu = [a for a, v in {"state draft": st == "draft", "video 1 adet": len(vids) == 1}.items() if not v]
+    kotu = [a for a, v in {"state draft": st == "draft", "video 1 adet": len(vids) == 1,
+                           "video_state basarisiz degil": not any(str(v.get("video_state") or "").lower() in ("failed", "deleted", "error") for v in vids)}.items() if not v]
     log(f"::warning::{sku} VIDEO {lid} state={st} | video {len(vids)} | FAIL {kotu} | istek {R['istek']} | kota {api.remaining}")
     kaydet()
     if kotu:
@@ -1655,7 +1673,7 @@ def main(argv=None):
     yalniz = [x for x in a.yalniz.split(",") if x]
     if mod in VIDEO_MODLAR:
         hazir = video_hazirla(girdi, out, mod, a.urun, haric, yalniz)
-        return video_calistir(istemci(Kilitli), shop, girdi, out, mod, a.sure_dk, hazir=hazir)
+        return video_calistir(istemci(VideoKilit), shop, girdi, out, mod, a.sure_dk, hazir=hazir)
     if yalniz:
         raise SystemExit("DUR-ON: --yalniz yalniz video modlarinda kullanilir")
     hazir = yaz_hazirla(girdi, out, mod, a.urun, haric)        # girdi, karar, secim, parti onayi, kapilar: token yenilemeden ONCE

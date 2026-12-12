@@ -433,6 +433,18 @@ def main():
                             ("pilot_girdi fazla anahtar", "-", dict(i1, pilot_girdi=dict(PG, ek="a" * 64))),
                             ("pilot_girdi sozluk degil", "-", dict(i1, pilot_girdi="x"))):
             k(f"W6 FAIL {ad_}", dk(a_, b_) != [], dk(a_, b_))
+        # video kaydi / asama geri gitmez (inceleme 12 Ara ORTA-1): bilinen PASS + FAIL
+        vl = i1["ilanlar"]["CAM-CANCER_LIBRA"]["listing_id"]
+        v0 = dict(i1, video={"CAM-CANCER_LIBRA": vl})
+        k("W6c PASS video kaydi ayni kalir / yeni kayit eklenir", dk(v0, v0) == [] and dk(i0, v0) == [] and dk(v0, dict(v0, video=dict(v0["video"], **{"STD-CANCER_LIBRA": i1["ilanlar"]["STD-CANCER_LIBRA"]["listing_id"]}))) == [])
+        for ad_, a_, b_ in (("video kaydi silindi", v0, dict(i1, video={})), ("video anahtari silindi", v0, {x: y for x, y in i1.items() if x != "video"}),
+                            ("video kaydi degisti", v0, dict(i1, video={"CAM-CANCER_LIBRA": vl + 1})),
+                            ("video degeri listing_id'ye esit degil", "-", dict(i1, video={"CAM-CANCER_LIBRA": vl + 1})),
+                            ("video degeri str", "-", dict(i1, video={"CAM-CANCER_LIBRA": "junk"})),
+                            ("video var ilan kaydi yok", "-", dict(i1, ilanlar={}, video={"CAM-CANCER_LIBRA": vl})),
+                            ("asama tamam'dan geri", dict(i1, ilanlar={"CAM-CANCER_LIBRA": {"listing_id": vl, "asama": "tamam"}}),
+                             dict(i1, ilanlar={"CAM-CANCER_LIBRA": {"listing_id": vl, "asama": "olusturuldu"}}))):
+            k(f"W6 FAIL {ad_}", dk(a_, b_) != [], dk(a_, b_))
     n = sum(SONUC)
     print(f"{n}/{len(SONUC)}")
     return 0 if n == len(SONUC) else 1

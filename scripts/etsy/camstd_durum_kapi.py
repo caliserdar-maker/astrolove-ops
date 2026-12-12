@@ -49,6 +49,10 @@ def sema(D):
     for a in ("gorsel", "video"):
         if not isinstance(D.get(a, {}), dict) or not set(D.get(a, {})) <= SKU:
             h.append(f"{a} gecersiz")
+    if isinstance(D.get("video"), dict) and isinstance(I, dict):      # video[sku] = o ilanin listing_id'si (video_ilan / yaz_ilan kaydi)
+        for sku, v in D["video"].items():
+            if not (type(v) is int and v > 0 and ((I.get(sku) or {}).get("listing_id") == v)):
+                h.append(f"{sku} video kaydi ilanin listing_id'sine esit degil")
     if "pilot_girdi" in D:
         P = D["pilot_girdi"]
         if not isinstance(P, dict) or set(P) != set(PILOT_ANAHTAR) or not all(isinstance(v, str) and HEX64.fullmatch(v) for v in P.values()):
@@ -67,6 +71,13 @@ def geri_gitme(D0, D1):
         v = (T or {}).get("listing_id")
         if type(v) is int and ((D1.get("ilanlar") or {}).get(sku) or {}).get("listing_id") != v:
             h.append(f"{sku} listing_id {v} degisti / silindi")
+    for sku, v in (D0.get("video") or {}).items():          # video kaydi geri gitmez: silinirse ikinci video yuklenebilir (inceleme 12 Ara ORTA-1)
+        if (D1.get("video") or {}).get(sku) != v:
+            h.append(f"{sku} video kaydi {v} degisti / silindi")
+    for sku, T in (D0.get("ilanlar") or {}).items():
+        a0, a1 = (T or {}).get("asama"), (((D1.get("ilanlar") or {}).get(sku)) or {}).get("asama")
+        if a0 == "tamam" and a1 != "tamam":
+            h.append(f"{sku} asama tamam'dan geri gitti ({a1})")
     if "pilot_girdi" in D0 and D1.get("pilot_girdi") != D0["pilot_girdi"]:
         h.append("pilot_girdi degisti / silindi")
     return h
