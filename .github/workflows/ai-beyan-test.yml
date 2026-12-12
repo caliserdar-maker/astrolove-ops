@@ -34,7 +34,7 @@ jobs:
                    scripts/etsy/test_canli_yapi_olc.py scripts/etsy/test_ornament_metin_canli.py scripts/etsy/test_kupa_zam_1114.py \
                    scripts/etsy/test_ornament_metin.py scripts/etsy/test_magaza_parca_yaz.py \
                    scripts/etsy/test_hat_envanter_oku.py scripts/etsy/test_dijital77.py scripts/ops/test_ci_parca.py \
-                   scripts/etsy/test_camstd_taslak.py scripts/etsy/test_camstd_yaz_wf.py scripts/etsy/test_camstd_seo_donustur.py scripts/etsy/test_cam_std_etsy_oku.py \
+                   scripts/etsy/test_camstd_taslak.py scripts/etsy/test_camstd_yaz_wf.py scripts/etsy/test_camstd_seo_donustur.py scripts/etsy/test_cam_std_etsy_oku.py scripts/etsy/test_camstd_ceviri.py \
                    scripts/etsy/test_kutu_etiket_yaz.py scripts/etsy/test_kutu_etiket_oku.py scripts/guvenlik/test_musteri_tara.py \
                    scripts/prodigi/test_kisisel.py scripts/galeri_duzeltme/test_w06_alt_satir.py; do   # 10 Ara #126 inceleme 5-6: kutu etiketi + tarayici + siparis okuyucu PR CI'da; 11 Ara W06 alt satir (#128)
             echo "== $t"; python3 "$t" > _t.log 2>&1 || { tail -40 _t.log; exit 1; }; tail -1 _t.log
