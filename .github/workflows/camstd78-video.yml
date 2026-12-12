@@ -19,6 +19,7 @@ on:
       tasarim_kok: {description: "Drive galeri78 tasarim koku", required: true, default: "ASTROLOVE/TEMP/CAMSTD_TASARIM_20261211"}
       parca: {description: "paralel is sayisi (1-12)", required: true, default: "12"}
       yeniden: {description: "true: Drive'da gecmis videolari da yeniden uret", required: true, default: "false"}
+      motor_env: {description: "bos = eski davranis. Izinli: V7_DOLGU=nk|telea ve/veya V7_HALKASIZ=0|1 (virgulle). Kapi ve esik ayni", required: false, default: ""}
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -29,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Ortam (laptop surumleri)
-        run: pip install -q pillow==13.0.0 numpy==2.5.5 opencv-python-headless==5.1.0.95 scipy==1.18.1
+        run: pip install -q pillow==13.0.0 numpy==2.5.5 opencv-python-headless==5.1.0.95 scipy==1.18.1 pyyaml
       - name: Birim testleri (ag kapali, render yok)
         run: |
           set -euo pipefail
@@ -119,11 +120,12 @@ jobs:
       NP: ${{ inputs.parca }}
       P: ${{ matrix.parca }}
       YENIDEN: ${{ inputs.yeniden }}
+      CAMSTD78_MOTOR_ENV: ${{ inputs.motor_env }}
     steps:
       - name: Girdi kapisi
         run: |
           [[ "$C" =~ ^(HEPSI|[A-Z]+_[A-Z]+(,[A-Z]+_[A-Z]+)*)$ && "$G" =~ ^[A-Za-z0-9_./-]+$ && "$T" =~ ^ASTROLOVE/[A-Za-z0-9_./-]+$ \
-             && "$NP" =~ ^([1-9]|1[0-2])$ && "$G" != *..* && "$T" != *..* && "$YENIDEN" =~ ^(true|false)$ ]] || { echo "::error::girdi (yeniden yalniz true/false)"; exit 1; }
+             && "$NP" =~ ^([1-9]|1[0-2])$ && "$G" != *..* && "$T" != *..* && "$YENIDEN" =~ ^(true|false)$              && ( -z "$CAMSTD78_MOTOR_ENV" || "$CAMSTD78_MOTOR_ENV" =~ ^(V7_DOLGU=(nk|telea)(,V7_HALKASIZ=[01])?|V7_HALKASIZ=[01](,V7_DOLGU=(nk|telea))?)$ ) ]] || { echo "::error::girdi (yeniden true/false; motor_env izin listesi)"; exit 1; }
       - uses: actions/checkout@v4
       - name: Bu parcanin isleri
         run: |
@@ -224,15 +226,18 @@ jobs:
           set -uo pipefail
           ERR=0
           yukle() {
-            local U="$1" CF="$2" d f gecti h x
+            local U="$1" CF="$2" d f gecti h x B
             d="cikti/$U/$CF"; f="${U}_NB3_VIDEO_${CF}.mp4"
+            # motor_env doluysa gecen video ana klasore DEGIL _ADAY'a yazilir (Merkez goz kontrolu sonrasi tasinir)
+            if [ -n "$CAMSTD78_MOTOR_ENV" ]; then B="$G/_ADAY/$U/$CF"; else B="$G/$U/$CF"; fi
             [ -f "$d/KAPI.json" ] || { echo "::error::KAPI.json yok $U $CF"; return 1; }
             gecti=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("gecti") is True)' "$d/KAPI.json") || return 1
             if [ "$gecti" = True ] && [ -f "$d/$f" ]; then
-              rclone copyto "$d/$f" "gdrive:$G/$U/$CF/$f" -q || return 1
-              rclone copyto "$d/qc.txt" "gdrive:$G/$U/$CF/video_kapi/qc.txt" -q || return 1
-              rclone copyto "$d/KAPI.json" "gdrive:$G/$U/$CF/video_kapi/KAPI.json" -q || return 1
-              rclone check "$d" "gdrive:$G/$U/$CF" --one-way --include "/$f" -q || return 1
+              rclone copyto "$d/$f" "gdrive:$B/$f" -q || return 1
+              rclone copyto "$d/qc.txt" "gdrive:$B/video_kapi/qc.txt" -q || return 1
+              rclone copyto "$d/KAPI.json" "gdrive:$B/video_kapi/KAPI.json" -q || return 1
+              if [ -n "$CAMSTD78_MOTOR_ENV" ] && [ -f "$d/qc/KONTAK.jpg" ]; then rclone copyto "$d/qc/KONTAK.jpg" "gdrive:$B/video_kapi/KONTAK.jpg" -q || return 1; fi
+              rclone check "$d" "gdrive:$B" --one-way --include "/$f" -q || return 1
             else
               h="$G/_HATA/$U/$CF"
               if [ -f "$d/$f" ]; then rclone copyto "$d/$f" "gdrive:$h/${U}_NB3_VIDEO_${CF}_HATA.mp4" -q || return 1; fi
