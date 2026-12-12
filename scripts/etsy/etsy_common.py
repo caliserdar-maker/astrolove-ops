@@ -411,8 +411,19 @@ ARTWORK_NOTE = {"en": "Every fusion symbol is an original AstroLoveArt design, d
 _ARTWORK_KABUL = [0]
 # CAM ODUL + KESIMLI AKRILIK STANDEE (Merkez 9 Ara, KARARLAR_20261206_97 uzantisi): poster ARTWORK_NOTE'u ("room and FRAME photos") bu iki urune
 # uymaz; ayri cumle, YALNIZ artwork_kabul_cam() icinde gecerli ve o blokta poster ARTWORK_NOTE'u kabul EDILMEZ ("frame" iceren cam metni FAIL).
-# Poster akisi (artwork_kabul, ARTWORK_NOTE) degismez. Su an yalniz EN; 8 dil karsiligi ceviri isinde buraya eklenir.
-ARTWORK_NOTE_CAM = {"en": "Each zodiac symbol in this design is drawn by hand. The room and scene photos are digital mockups."}
+# Poster akisi (artwork_kabul, ARTWORK_NOTE) degismez. EN + 9 dil (12 Ara SEO nihai ARTWORK_NOTE_CAM_9DIL.json; camstd_ceviri.py).
+ARTWORK_NOTE_CAM = {
+    "en": "Each zodiac symbol in this design is drawn by hand. The room and scene photos are digital mockups.",
+    "de": "Jedes Sternzeichen-Symbol in diesem Design ist von Hand gezeichnet. Die Raum- und Szenenfotos sind digitale Mockups.",
+    "fr": "Chaque symbole du zodiaque de ce design est dessiné à la main. Les photos de pièces et de mises en scène sont des maquettes numériques.",
+    "es": "Cada símbolo del zodiaco de este diseño está dibujado a mano. Las fotos de ambientes y escenas son maquetas digitales.",
+    "it": "Ogni simbolo zodiacale di questo design è disegnato a mano. Le foto degli ambienti e delle scene sono mockup digitali.",
+    "nl": "Elk sterrenbeeldsymbool in dit ontwerp is met de hand getekend. De kamer- en sfeerfoto's zijn digitale mockups.",
+    "sv": "Varje stjärntecken-symbol i den här designen är handritad. Rums- och miljöbilderna är digitala mockups.",
+    "pl": "Każdy symbol zodiaku w tym projekcie jest rysowany ręcznie. Zdjęcia wnętrz i scen to cyfrowe wizualizacje.",
+    "ja": "このデザインの星座シンボルはすべて手描きです。お部屋やシーンの写真はデジタルのモックアップです。",
+    "ru": "Каждый символ знака зодиака в этом дизайне нарисован от руки. Фотографии интерьеров и сцен являются цифровыми макетами.",
+}
 _ARTWORK_CAM = [0]
 
 
