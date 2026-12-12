@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Ortam (laptop surumleri)
-        run: pip install -q pillow==13.0.0 numpy==2.5.5 opencv-python-headless==5.1.0.95 scipy==1.18.1
+        run: pip install -q pillow==13.0.0 numpy==2.5.5 opencv-python-headless==5.1.0.95 scipy==1.18.1 pyyaml
       - name: Birim testleri (ag kapali, render yok)
         run: |
           set -euo pipefail
@@ -125,7 +125,7 @@ jobs:
       - name: Girdi kapisi
         run: |
           [[ "$C" =~ ^(HEPSI|[A-Z]+_[A-Z]+(,[A-Z]+_[A-Z]+)*)$ && "$G" =~ ^[A-Za-z0-9_./-]+$ && "$T" =~ ^ASTROLOVE/[A-Za-z0-9_./-]+$ \
-             && "$NP" =~ ^([1-9]|1[0-2])$ && "$G" != *..* && "$T" != *..* && "$YENIDEN" =~ ^(true|false)$              && ( -z "$CAMSTD78_MOTOR_ENV" || "$CAMSTD78_MOTOR_ENV" =~ ^(V7_DOLGU=(nk|telea)|V7_HALKASIZ=[01])(,(V7_DOLGU=(nk|telea)|V7_HALKASIZ=[01]))?$ ) ]] || { echo "::error::girdi (yeniden true/false; motor_env izin listesi)"; exit 1; }
+             && "$NP" =~ ^([1-9]|1[0-2])$ && "$G" != *..* && "$T" != *..* && "$YENIDEN" =~ ^(true|false)$              && ( -z "$CAMSTD78_MOTOR_ENV" || "$CAMSTD78_MOTOR_ENV" =~ ^(V7_DOLGU=(nk|telea)(,V7_HALKASIZ=[01])?|V7_HALKASIZ=[01](,V7_DOLGU=(nk|telea))?)$ ) ]] || { echo "::error::girdi (yeniden true/false; motor_env izin listesi)"; exit 1; }
       - uses: actions/checkout@v4
       - name: Bu parcanin isleri
         run: |
