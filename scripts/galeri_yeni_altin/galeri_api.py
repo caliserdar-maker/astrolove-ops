@@ -116,8 +116,8 @@ ARDISIK_HATA_DUR = 3
 SIRA_GECIS = 2
 BEKLE_CARPAN = 3                           # silme / rank sonrasi oturma penceresi: OKUMA_TEKRAR x 3 (cl_galeri_degistir.py:212, 30 Eyl)
 CDN_TEKRAR, CDN_BEKLE = 6, 5               # yeni yuklenen gorsel CDN'de gecikmeli (Etsy belge: asenkron isleme)
-KAPAK_BEKLE = 60                           # kapakta koken (ETag + Last-Modified) yanit aranirken ek okumalar arasi bekleme (sn; Merkez 12 Ara)
-KAPAK_EK_OKUMA = 3                         # koken yanit gelmezse en cok 3 ek okuma (Merkez 12 Ara kapak kapisi karari)
+KAPAK_BEKLE = 20                           # kapakta koken (ETag + Last-Modified) yanit aranirken ek okumalar arasi bekleme (sn); her okuma baska ad cozumleme (PIN_SIRA)
+KAPAK_EK_OKUMA = 7                         # koken yanit gelmezse en cok 7 ek okuma (Merkez 12 Ara: 6-8 okuma; sabitleme olcumu: 12 Ara ad cozumleme ~%50 Akamai)
 KAPAK_META = ("creation_tsz", "created_timestamp", "full_width", "full_height", "hex_code", "rank")   # API gorsel ust verisi (varsa)
 ILAN_DK = 36                               # sure butcesi: bir ilanin en kotu suresi (dk); kod okumasi: ileri yol uyku toplami ~942 sn
                                            # + geri alma ~6,5 dk = ~22 dk (inceleme 2. tur O-B), HTTP suresi icin pay
@@ -387,18 +387,53 @@ def eski_eslesme(eski, yerel):
 CDNH = None   # test: (url) -> (bayt, baslik sozlugu, kucuk harf anahtar); None = gercek CDN (CDN gercekse) ya da baslik taklidi
 
 
-def cdn_h(url):
-    """gercek CDN: (bayt, baslik); ETag + Last-Modified = koken yanit, yoksa CDN turevi (12 Ara olcum: Akamai ~5 dk sonra basliksiz yeniden kodlanmis surum)"""
-    import urllib.request
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
-        return r.read(), {k.lower(): v for k, v in r.headers.items()}
+PIN_SIRA = (None, "zone1.i.etsystatic.com", "zone2.i.etsystatic.com")   # Etsy cok-CDN (DNS yonlendirme; 12 Ara olcum): her ad cozumleme Akamai Image Manager (koken:
+#   ETag + Last-Modified) ya da Fastly (turev: ETag'li, Last-Modified'siz, yeniden kodlanmis) verebilir; zone<N> adlarinin hangi CDN'e gittigi SABIT DEGIL
+#   (zone2 laptopta Akamai, koşucuda Fastly). Her okuma sirayla farkli adla baglanir (SNI + Host i.etsystatic.com kalir), onbellek cesitlenir; koken kapisi degismez.
 
 
-def _cdn_h(u):
+def _il_al(url, pin=None):
+    """(bayt, kucuk harfli basliklar). pin: baglanti bu ana (SNI + Host asil ad kalir; sertifika asil ada gore dogrulanir)"""
+    import urllib.parse as up
+    if pin is None:
+        import urllib.request
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
+            return r.read(), {k.lower(): v for k, v in r.headers.items()}
+    import http.client, socket, ssl
+    u = up.urlsplit(url)
+
+    class _Pin(http.client.HTTPSConnection):
+        def connect(self):
+            sock = socket.create_connection((pin, 443), timeout=60)
+            self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+    c = _Pin(u.hostname, 443, timeout=60, context=ssl.create_default_context())
+    try:
+        c.request("GET", u.path + (f"?{u.query}" if u.query else ""), headers={"User-Agent": "Mozilla/5.0", "Host": u.hostname})
+        r = c.getresponse(); b = r.read()
+        if r.status != 200:
+            raise OSError(f"HTTP {r.status}")
+        return b, {k.lower(): v for k, v in r.getheaders()}
+    finally:
+        c.close()
+
+
+def cdn_h(url, pin=None):
+    """gercek CDN: (bayt, baslik). pin: Etsy gorsel ana adi icin baglanti adi (PIN_SIRA); sabitleme basarisizsa normal yol (koken kapisi yine ayirir).
+    ETag + Last-Modified = koken yanit, yoksa CDN turevi (Fastly)."""
+    import urllib.parse as up
+    if pin and up.urlsplit(url).hostname == "i.etsystatic.com":
+        try:
+            return _il_al(url, pin)
+        except Exception:   # noqa: BLE001
+            pass
+    return _il_al(url, None)
+
+
+def _cdn_h(u, pin=None):
     if CDNH is not None:
-        return CDNH(u)
+        return CDNH(u, pin)
     if CDN is Y.cdn_indir:
-        return cdn_h(u)
+        return cdn_h(u, pin)
     return CDN(u), {"etag": "sahte", "last-modified": "sahte"}   # yalniz test: bayt donduren CDN taklidi (baslik yok) koken sayilir
 
 
@@ -406,7 +441,7 @@ def kokenmi(h):
     return bool((h or {}).get("etag") and (h or {}).get("last-modified"))
 
 
-def cdn_bayt(url_al, baslik=False):
+def cdn_bayt(url_al, baslik=False, pin=None):
     """url_al(): o anki url_fullxfull (her denemede yeniden; asenkron islemede ilk okumada bos olabilir). CDN_TEKRAR deneme.
     baslik=True: (bayt, yanit basliklari) doner (kapak kapisi)"""
     son = ""
@@ -417,7 +452,7 @@ def cdn_bayt(url_al, baslik=False):
             u = url_al()
             if not u:
                 son = "url_fullxfull bos"; continue
-            return _cdn_h(u) if baslik else CDN(u)
+            return _cdn_h(u, pin) if baslik else CDN(u)
         except Exception as e:   # noqa: BLE001
             son = str(e)[:120]
     raise Geri(f"CDN indirilemedi ({son})")
@@ -451,8 +486,11 @@ def kapak_esit(a, b):
 def kapak_imza(api, lid, x):
     """kapak (rank 1): kimlik + API gorsel ust verisi + tam boy ve kucuk resim (url_570xN) sha256, YALNIZ koken yanitlardan (ETag + Last-Modified;
     Merkez 12 Ara: basliksiz yanit CDN turevidir, karsilastirmaya girmez). Koken yanit gelmezse en cok KAPAK_EK_OKUMA ek okuma
-    (KAPAK_BEKLE sn arayla, galeriden taze url); yine yoksa Geri (-> HATA). Okuma kaydi 'iz' (karsilastirmaya girmez)."""
+    (KAPAK_BEKLE sn arayla, galeriden taze url, her okuma PIN_SIRA'daki sonraki baglanti adiyla); yine yoksa Geri (-> HATA). Okuma kaydi 'iz' (karsilastirmaya girmez)."""
     iid = x.get("listing_image_id")
+    meta = kapak_meta(x)
+    if not (meta.get("created_timestamp") or meta.get("creation_tsz") or meta.get("full_width")):   # ust veri bossa (kapi sessizce zayiflar) HATA
+        raise Geri(f"kapak: API gorsel ust verisi bos ({sorted(meta)}); en az created_timestamp / creation_tsz / full_width gerekir")
     sha, iz = {"url_fullxfull": None, "url_570xN": None}, []
     for t in range(1 + KAPAK_EK_OKUMA):
         if not [a for a, v in sha.items() if v is None]:
@@ -460,15 +498,15 @@ def kapak_imza(api, lid, x):
         if t:
             time.sleep(KAPAK_BEKLE)
         for alan in [a for a, v in sha.items() if v is None]:
-            b, h = cdn_bayt(url_galeriden(api, lid, iid, x.get(alan) if t == 0 else None, alan), baslik=True)
+            b, h = cdn_bayt(url_galeriden(api, lid, iid, x.get(alan) if t == 0 else None, alan), baslik=True, pin=PIN_SIRA[t % len(PIN_SIRA)])
             koken = kokenmi(h)
-            iz.append(dict(alan=alan, okuma=t, koken=koken, sha12=sha256_b(b)[:12]))
+            iz.append(dict(alan=alan, okuma=t, koken=koken, sha12=sha256_b(b)[:12], etag=h.get("etag"), son_degisim=h.get("last-modified")))
             if koken:
                 sha[alan] = sha256_b(b)
     eksik = [a for a, v in sha.items() if v is None]
     if eksik:
         raise Geri(f"kapak: koken (ETag + Last-Modified) yanit gelmedi ({eksik}; {1 + KAPAK_EK_OKUMA} okuma, hepsi CDN turevi)")
-    return dict(id=iid, meta=kapak_meta(x), sha=sha["url_fullxfull"], kucuk_sha=sha["url_570xN"], iz=iz)
+    return dict(id=iid, meta=meta, sha=sha["url_fullxfull"], kucuk_sha=sha["url_570xN"], iz=iz)
 
 
 def kapak_taze(api, lid):
@@ -1053,7 +1091,7 @@ def pilot_kapisi(yol, damga, L, onay=""):
 def dogrula_ilan(api, shop, lid, cift, d, gd, AH, dos, kartlar, kd, ilan_dir, a):
     """YALNIZ DOGRULAMA (Merkez 12 Ara (3); Etsy'ye yazim YOK): onceki yazim kosusunda kapak kapisinda HATA verip ilan hedef durumda kalmis ilan.
     Girdi kd = o kosunun ilanlar/<ilan>_<cift>/ klasoru (KAPAK.json once, ARA.json yuklenen). Kosullar (hepsi): canli galeri / alt metin / baglar /
-    video / state hedefle birebir (yazimin son dogrulamasi ile ayni) VE kapak (kimlik, tam boy sha, kucuk sha) bekle + 2 bagimsiz okumada
+    video / state hedefle birebir (yazimin son dogrulamasi ile ayni) VE kapak (kimlik, API ust verisi, tam boy sha, kucuk sha; yalniz koken ETag + Last-Modified'li yanitlar, en cok 3 ek okuma)
     KAPAK.json 'once' ile birebir ayni. Hepsi gecerse BITTI kaydini KOD yazar. -> sorun listesi (bos = BITTI yazildi)"""
     if gd is None:
         return ["ilan kuru planda yok; dogrulama yok"]
@@ -1096,7 +1134,8 @@ def dogrula_ilan(api, shop, lid, cift, d, gd, AH, dos, kartlar, kd, ilan_dir, a)
         return [f"kapak dogrulanamadi ({m}); BITTI yok"]
     ref = k0.get("meta")
     if ref is None:   # eski kayit bicimi (ust veri yok): yedekten (10 Ara okumasi) rank 1 boyutu; tam ust veri karsilastirmasi yeni kayitlarda
-        yg = json.loads((Path(a.yedek_dir) / f"{lid}_{cift}" / "GALERI.json").read_text(encoding="utf-8")).get("gorseller") or [{}]
+        yg = sorted(json.loads((Path(a.yedek_dir) / f"{lid}_{cift}" / "GALERI.json").read_text(encoding="utf-8")).get("gorseller") or [{}],
+                    key=lambda g: g.get("rank") or 0)   # rank'a gore (dosya sirasina guvenilmez)
         ref = {kk: yg[0][kk] for kk in ("full_width", "full_height", "rank") if yg[0].get(kk) is not None}
         meta_ok = {kk: k["meta"].get(kk) for kk in ref} == ref
     else:
@@ -1411,7 +1450,7 @@ def arg(argv=None):
     ap.add_argument("--duzen", default="11", choices=["9", "11"], help="galeri duzeni: 11 (eski, varsayilan) | 9 (bugunku canli; galeri duzeltme)")
     ap.add_argument("--alt-hedef", default="", help="duzen 9: alt metin hedefi CSV (ilan, rank, alt_text; rank 1..9 tam)")
     ap.add_argument("--dogrula-kapak", default="", help="YALNIZ DOGRULAMA (yazim yok): onceki yazim kosusunun ilanlar/ klasoru (KAPAK.json, ARA.json); "
-                    "kapak bekle + 2 bagimsiz okumada once ile birebir ayniysa BITTI kaydini kod yazar")
+                    "kapak yalniz koken (ETag + Last-Modified) yanitlarla once ile birebir ayniysa BITTI kaydini kod yazar")
     a = ap.parse_args(argv)
     if a.dogrula_kapak:   # yalniz dogrulama: yazim degil (--confirm yok), kuru degil; bu dal onay kapisinin yerine gecmez (asagida)
         if a.kuru or a.confirm or not a.plan or not a.plan_damga or a.duzen != "9" or not a.alt_hedef:
