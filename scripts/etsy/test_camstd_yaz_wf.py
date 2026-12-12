@@ -269,7 +269,7 @@ def main():
         ets = steps[i_ets]["run"]
         for mod, po in (("pilot", ""), ("parti20", PO), ("profil-olustur", "")):
             pk = td / "pyk"; pk.unlink() if pk.exists() else None
-            rc, ci = kos(td, w, ets, dict(M=mod, SURE="45", PYKAYIT=str(pk), CAMSTD_YAZ_ONAY=mod, CAMSTD_ONAYLI_TAMAM=po),
+            rc, ci = kos(td, w, ets, dict(M=mod, SURE="45", URUN="", PYKAYIT=str(pk), CAMSTD_YAZ_ONAY=mod, CAMSTD_ONAYLI_TAMAM=po),
                          kabuk=("bash", "-e", "-c"))
             av = pk.read_text().splitlines() if pk.exists() else []
             if mod == "profil-olustur":
@@ -278,6 +278,15 @@ def main():
                 ok = av[:3] == ["scripts/etsy/camstd_taslak.py", "--yaz", mod] and av[av.index("--sure-dk") + 1] == "45" \
                     and av[av.index("--karar") + 1] == "_girdi/KARAR_CAMSTD.json" and av[av.index("--out") + 1] == "_out"
             k(f"W4 Etsy adimi {mod}: argv + onay ortami", rc == 0 and ok and av[-1] == f"ONAY={mod} TAMAM={po or 'YOK'}", (rc, av))
+
+        # W4u --urun: URUN=cam -> argv'de '--urun cam'; URUN bos -> argv'de --urun yok (bilinen PASS + FAIL)
+        for urun_, bek in (('cam', True), ('', False)):
+            pk = td / 'pyk'; pk.unlink() if pk.exists() else None
+            rc, ci = kos(td, w, ets, dict(M='parti20', SURE='45', URUN=urun_, PYKAYIT=str(pk), CAMSTD_YAZ_ONAY='parti20', CAMSTD_ONAYLI_TAMAM=PO),
+                         kabuk=('bash', '-e', '-c'))
+            av = pk.read_text().splitlines() if pk.exists() else []
+            iv = ('--urun' in av and av[av.index('--urun') + 1] == 'cam') if bek else ('--urun' not in av)
+            k(f'W4u URUN={urun_!r}: --urun argv', rc == 0 and iv and av[:3] == ['scripts/etsy/camstd_taslak.py', '--yaz', 'parti20'], (rc, av))
 
         # W5 kapanis adimi
         kp = adim(steps, "Token geri yaz + DURUM")["run"]

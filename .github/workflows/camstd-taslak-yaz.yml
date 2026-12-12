@@ -18,6 +18,7 @@ on:
       girdi: { description: "Drive girdi klasoru (ASTROLOVE/... altinda)", required: false, default: "ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_GIRDI" }
       gorsel_kok: { description: "Drive gorsel koku (ASTROLOVE/... altinda); yazim modlarinda zorunlu", required: false, default: "" }
       sure_dk: { description: "yeni ilana baslama suresi siniri (dk, 1-90)", required: false, default: "60" }
+      urun: { description: "yalniz parti modlari: cam | standee (bos = ikisi)", required: false, default: "" }
 env:
   O: "gdrive:ASTROLOVE/TEMP/CAM_STD_20261209/TASLAK"
 jobs:
@@ -136,14 +137,16 @@ jobs:
           CAMSTD_ONAYLI_TAMAM: ${{ inputs.pilot_onay }}
           M: ${{ inputs.mod }}
           SURE: ${{ inputs.sure_dk }}
+          URUN: ${{ inputs.urun }}
         run: |
           set -euo pipefail
+          UK=(); [ -z "$URUN" ] || UK=(--urun "$URUN")
           if [ "$M" = "profil-olustur" ]; then
             python3 scripts/etsy/camstd_taslak.py --profil-olustur --karar _girdi/KARAR_CAMSTD.json --out _out
           else
             python3 scripts/etsy/camstd_taslak.py --yaz "$M" --metin _girdi/ILAN_METIN_156.csv --aciklama-cam _girdi/ACIKLAMA_CAM.txt \
               --aciklama-standee _girdi/ACIKLAMA_STANDEE.txt --gorsel-liste _girdi/GORSEL_LISTE.csv --gorsel-kok "$PWD/_gorsel" \
-              --karar _girdi/KARAR_CAMSTD.json --out _out --sure-dk "$SURE"
+              --karar _girdi/KARAR_CAMSTD.json --out _out --sure-dk "$SURE" "${UK[@]}"
           fi
       - name: Token geri yaz + DURUM + cikti Drive'a
         if: ${{ always() }}
