@@ -18,29 +18,52 @@ KABUL_FAIL = ('a_bicim', 'd_kutu_orani')
 B_PAY = 0.1
 
 
+KAPI_ADLARI = ('a_bicim', 'b_ilk_son_kare', 'c_ihlal', 'd_kutu_orani', 'silinme_hayalet', 'silme_artik', 'silme_halka_ici', 'mesaj_isim', 'e_kontak')
+
+
 def kapi_karari(qc_metni):
-    """qc.txt metni -> (gecti, notlar). Merkez kabulu: a ve d FAIL kabul; b asimi <= 0,1 kabul; ote PASS."""
-    notlar, gecti, n = [], True, 0
+    """qc.txt metni -> (gecti, notlar). Tam 9 kapi adi sart (eksik/fazla/tekrar = HAYIR). a ve d FAIL kabul; b asimi <= 0,1 kabul; ote PASS."""
+    notlar, gecti, gorulen = [], True, []
     for ln in qc_metni.splitlines():
         m = re.match(r'(PASS|FAIL) (\w+) (\{.*)', ln)
         if not m:
             continue
-        n += 1
         st, ad, js = m.groups()
+        gorulen.append(ad)
         if st == 'PASS' or ad in KABUL_FAIL:
             continue
         if ad == 'b_ilk_son_kare':
-            j = json.loads(js)
-            asim = max(j['ilk'], j['son']) - j['esik']
+            try:
+                j = json.loads(js)
+                asim = max(j['ilk'], j['son']) - j['esik']
+            except Exception:
+                asim = 9.9
             if asim <= B_PAY:
                 notlar.append('b_asim_%.3f' % asim)
                 continue
         gecti = False
         notlar.append('FAIL_' + ad)
-    if n < 8:
+    eksik = [x for x in KAPI_ADLARI if x not in gorulen]
+    fazla = sorted(set(x for x in gorulen if x not in KAPI_ADLARI) | set(x for x in gorulen if gorulen.count(x) > 1))
+    if eksik or fazla:
         gecti = False
-        notlar.append('kapi_satiri_eksik_%d' % n)
+        notlar.append('kapi_adi_hatasi_eksik_%s_fazla_%s' % ('+'.join(eksik) or '-', '+'.join(fazla) or '-'))
     return gecti, notlar
+
+
+def surum_bilgisi(mp4=None):
+    """ffmpeg ilk satir + (varsa) mp4 icindeki x264 'core' dizgisi; virgulsuz tek satir."""
+    try:
+        ff = subprocess.run(['ffmpeg', '-version'], capture_output=True, text=True).stdout.splitlines()[0]
+    except Exception:
+        ff = 'ffmpeg_yok'
+    x = ''
+    if mp4 and os.path.exists(mp4):
+        with open(mp4, 'rb') as f:
+            veri = f.read(200000)
+        m = re.search(rb'x264 - core (\d+)', veri)
+        x = 'x264_core_' + m.group(1).decode() if m else 'x264_bulunamadi'
+    return (ff + ' ' + x).replace(',', ';').strip()
 
 
 def poster_src_cam(tasarim, kapak_jpg, out):
@@ -76,11 +99,21 @@ def kutu_json(urun, yol):
     return yol
 
 
+def _hata(d, urun, cift, notlar, sure=None, **ek):
+    res = {'urun': urun, 'cift': cift, 'gecti': False, 'notlar': notlar, 'sure': sure or {}}
+    res.update(ek)
+    json.dump(res, open(os.path.join(d, 'KAPI.json'), 'w'), ensure_ascii=False)
+    return res
+
+
 def calistir(urun, cift, giris, tasarim, cikti):
+    giris, tasarim, cikti = (os.path.abspath(x) for x in (giris, tasarim, cikti))   # motor chdir eder: hepsi mutlak
     d = os.path.join(cikti, urun, cift)
     os.makedirs(d, exist_ok=True)
     kapak = os.path.join(giris, urun, cift, '%s_NB3_01_KAPAK_%s.jpg' % (urun, cift))
     ts = os.path.join(tasarim, cift, 'tasarim_cam_1425x2250.png' if urun == 'CAM' else 'tasarim_standee_1200x1800.png')
+    if not os.path.isfile(kapak) or not os.path.isfile(ts):
+        return _hata(d, urun, cift, ['girdi_yok_' + ('kapak' if not os.path.isfile(kapak) else 'tasarim')])
     ps = os.path.join(d, 'POSTER_SRC.png')
     ek = poster_src_cam(ts, kapak, ps) if urun == 'CAM' else poster_src_akr(ts, ps)
     kutu = kutu_json(urun, os.path.join(d, 'kutu.json'))
@@ -94,21 +127,22 @@ def calistir(urun, cift, giris, tasarim, cikti):
                            capture_output=True, text=True)
         open(os.path.join(d, etiket + '.log'), 'w', encoding='utf-8').write(r.stdout + r.stderr)
         sure[etiket] = round(time.time() - t0)
-        if r.returncode != 0:
-            return {'urun': urun, 'cift': cift, 'gecti': False, 'notlar': ['motor_rc_%s_%d' % (etiket, r.returncode)], 'sure': sure}
+        if r.returncode != 0 or not os.path.isfile(out):
+            return _hata(d, urun, cift, ['motor_rc_%s_%d' % (etiket, r.returncode)], sure)
     qd = os.path.join(d, 'qc')
     r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'camstd78_qc.py'), mp4, kapak, os.path.join(d, 'uretim.log'), qd],
                        env=e, capture_output=True, text=True)
     qc_metni = r.stdout + r.stderr
     open(os.path.join(d, 'qc.txt'), 'w', encoding='utf-8').write(qc_metni)
     gecti, notlar = kapi_karari(qc_metni)
-    res = {'urun': urun, 'cift': cift, 'gecti': gecti, 'notlar': notlar, 'sure': sure, 'renk': ek}
+    res = {'urun': urun, 'cift': cift, 'gecti': gecti, 'notlar': notlar, 'sure': sure, 'renk': ek, 'surum': surum_bilgisi(mp4)}
     json.dump(res, open(os.path.join(d, 'KAPI.json'), 'w'), ensure_ascii=False)
     return res
 
 
 def main(argv):
-    liste, giris, tasarim, cikti = argv[1:5]
+    liste, giris, tasarim, cikti = (os.path.abspath(x) for x in argv[1:5])
+    os.makedirs(cikti, exist_ok=True)
     isler = [ln.split() for ln in open(liste) if ln.strip()]
     bad = 0
     with open(os.path.join(cikti, 'KAPI_PARCA.csv'), 'a', newline='', encoding='utf-8') as f:
@@ -117,8 +151,9 @@ def main(argv):
             try:
                 r = calistir(urun, cift, giris, tasarim, cikti)
             except Exception as ex:  # tek cift tum parcayi dusurmesin
-                r = {'urun': urun, 'cift': cift, 'gecti': False, 'notlar': ['istisna_%s' % type(ex).__name__], 'sure': {}}
-            w.writerow([urun, cift, 'EVET' if r['gecti'] else 'HAYIR', ' '.join(r['notlar']), json.dumps(r['sure'])]); f.flush()
+                dd = os.path.join(cikti, urun, cift); os.makedirs(dd, exist_ok=True)
+                r = _hata(dd, urun, cift, ['istisna_%s' % type(ex).__name__])
+            w.writerow([urun, cift, 'EVET' if r['gecti'] else 'HAYIR', ' '.join(r['notlar']), json.dumps(r['sure']).replace(',', ';'), r.get('surum', '')]); f.flush()
             print(urun, cift, 'EVET' if r['gecti'] else 'HAYIR', r['notlar'], r['sure'], flush=True)
             bad += 0 if r['gecti'] else 1
     return 1 if bad else 0

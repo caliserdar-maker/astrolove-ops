@@ -25,6 +25,10 @@ def main():
     ok &= t('mesaj_isim FAIL dusurur', not V.kapi_karari(OK.replace('PASS mesaj_isim', 'FAIL mesaj_isim'))[0])
     ok &= t('eksik kapi satiri FAIL', not V.kapi_karari('PASS c_ihlal {}\n')[0])
     ok &= t('bos qc FAIL', not V.kapi_karari('')[0])
+    ok &= t('8 kapi (e_kontak yok) FAIL', not V.kapi_karari(OK.replace('PASS e_kontak {}'+chr(10), ''))[0])
+    ok &= t('fazla kapi adi FAIL', not V.kapi_karari(OK + 'PASS yeni_kapi {}'+chr(10))[0])
+    ok &= t('tekrar eden kapi FAIL', not V.kapi_karari(OK + 'PASS c_ihlal {}'+chr(10))[0])
+    ok &= t('kapi adlari tam 9', len(V.KAPI_ADLARI) == 9 and all(('PASS %s' % a in OK or 'FAIL %s' % a in OK) for a in V.KAPI_ADLARI))
     with tempfile.TemporaryDirectory() as d:
         ts = os.path.join(d, 't.png'); a = np.full((2250, 1425), 255, np.uint8); a[1000:1100, 500:900] = 0; Image.fromarray(a).save(ts)
         kj = os.path.join(d, 'k.jpg'); k = np.full((3072, 3072, 3), 20, np.uint8); Image.fromarray(k).save(kj)
