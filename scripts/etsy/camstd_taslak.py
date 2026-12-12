@@ -61,11 +61,11 @@ BURCLAR = ["ARIES", "TAURUS", "GEMINI", "CANCER", "LEO", "VIRGO", "LIBRA", "SCOR
 CIFTLER = sorted("_".join(sorted(p)) for p in itertools.combinations_with_replacement(BURCLAR, 2))   # 78, alfabetik anahtar
 URUN = {   # PLAN.md bolum 6 (fiyat, kargo, islem suresi, bolum, profil adi) ve bolum 3 / siparis_cam_std.SINIR (isim / mesaj;
            # Serdar 10 Ara: kutular poster ilanlariyla ayni, mesaj cam ve standee 35)
-    "cam": dict(onek="CAM", fiyat=89.90, profil="Cam odul US", bolum="Zodiac Glass Awards", hazirlik=(4, 6), isim=11, mesaj=35,
-                malzeme=["Glass"], baslik_urun="Zodiac Couple Glass Award",
+    "cam": dict(onek="CAM", fiyat=89.90, profil="Cam odul US", bolum="Zodiac Glass Plaques", hazirlik=(4, 6), isim=11, mesaj=35,
+                malzeme=["Glass"], baslik_urun="Glass Plaque",
                 yasak=[("crystal (camda yasak)", r"\bcrystals?\b"), ("gold (camda yasak)", r"\bgold(?:en)?\b")]),
-    "standee": dict(onek="STD", fiyat=59.90, profil="Standee US", bolum="Zodiac Acrylic Standees", hazirlik=(5, 7), isim=11, mesaj=35,
-                    malzeme=["Acrylic"], baslik_urun="Zodiac Couple Acrylic Standee",
+    "standee": dict(onek="STD", fiyat=59.90, profil="Standee US", bolum="Zodiac Acrylic Plaques", hazirlik=(5, 7), isim=11, mesaj=35,
+                    malzeme=["Acrylic"], baslik_urun="Acrylic Plaque",
                     yasak=[("wooden (standee'de yasak)", r"\bwooden\b")]),
 }
 # Fiyat ve kargo: Serdar 11 Ara 2026 (nihai): cam 89.90, standee 59.90, kargo 9.90, TUM DUNYA (onceki "yalniz ABD" ve 99.90 / 49.90 gecersiz).
@@ -145,7 +145,7 @@ def log(m):
 # ------------------------------------------------------------------ girdi
 def cift_ad(pair):
     a, b = (x.capitalize() for x in pair.split("_"))
-    return f"Double {a}" if a == b else f"{a} {b}"
+    return f"{a} and {b}"   # 12 Ara SEO nihai: "Aries and Libra Glass Plaque"; esit burcta "Aquarius and Aquarius"
 
 
 def ilanlar_yukle(metin, acik_cam, acik_std):
@@ -160,7 +160,7 @@ def ilanlar_yukle(metin, acik_cam, acik_std):
     for r in satir:
         il.append(dict(sku=r["sku"].strip(), urun=r["urun"].strip(), cift=r["cift"].strip(), baslik=r["baslik"],
                        etiketler=[t.strip() for t in r["etiketler(13, ;)"].split(";")], talimat=r["kisisellestirme_talimati"],
-                       aciklama=acik.get(r["urun"].strip(), "")))
+                       aciklama=(r.get("aciklama") or "").strip() or acik.get(r["urun"].strip(), "")))   # ilana ozel aciklama (12 Ara SEO) varsa o
     if len(il) != 156:
         hata.append(f"satir sayisi {len(il)} (156 olmali)")
     for u in URUN:
