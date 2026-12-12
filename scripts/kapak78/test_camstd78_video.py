@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""camstd78_video.py birim testleri (ag yok, render yok): kapi karari + POSTER_SRC uretimi + motor/QC sarmalayicilarinin motor satirlarina baglanmasi."""
+import json, os, socket, sys, tempfile
+socket.socket = None  # ag kapali: dis cagri FAIL verir
+import numpy as np
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import camstd78_video as V  # noqa: E402
+
+OK = ('FAIL a_bicim {"olcu": "1080x1080"}\nFAIL b_ilk_son_kare {"taban_420": 1.957, "esik": 2.157, "ilk": 2.23, "son": 2.136}\n'
+      'PASS c_ihlal {}\nFAIL d_kutu_orani {}\nPASS silinme_hayalet {}\nPASS silme_artik {}\nPASS silme_halka_ici {}\nPASS mesaj_isim {}\nPASS e_kontak {}\nQC FAIL\n')
+
+
+def t(ad, kosul):
+    print(('OK  ' if kosul else 'FAIL'), ad)
+    return kosul
+
+
+def main():
+    ok = True
+    g, n = V.kapi_karari(OK); ok &= t('laptop CAPRICORN kapilari gecer (b +0,073)', g and n == ['b_asim_0.073'])
+    ok &= t('b 0,1 ustu FAIL', not V.kapi_karari(OK.replace('"ilk": 2.23', '"ilk": 2.30'))[0])
+    ok &= t('c FAIL dusurur', not V.kapi_karari(OK.replace('PASS c_ihlal', 'FAIL c_ihlal'))[0])
+    ok &= t('silme_artik FAIL dusurur', not V.kapi_karari(OK.replace('PASS silme_artik', 'FAIL silme_artik'))[0])
+    ok &= t('mesaj_isim FAIL dusurur', not V.kapi_karari(OK.replace('PASS mesaj_isim', 'FAIL mesaj_isim'))[0])
+    ok &= t('eksik kapi satiri FAIL', not V.kapi_karari('PASS c_ihlal {}\n')[0])
+    ok &= t('bos qc FAIL', not V.kapi_karari('')[0])
+    with tempfile.TemporaryDirectory() as d:
+        ts = os.path.join(d, 't.png'); a = np.full((2250, 1425), 255, np.uint8); a[1000:1100, 500:900] = 0; Image.fromarray(a).save(ts)
+        kj = os.path.join(d, 'k.jpg'); k = np.full((3072, 3072, 3), 20, np.uint8); Image.fromarray(k).save(kj)
+        k[300:2000, 900:2200] = (225, 178, 131); Image.fromarray(k).save(kj, quality=95)
+        renk, px = V.poster_src_cam(ts, kj, os.path.join(d, 'p.png'))
+        with Image.open(os.path.join(d, 'p.png')) as ps:
+            ok &= t('POSTER_SRC cam 2000x3158', ps.size == (2000, 3158) and px > 0)
+        sa = np.full((1800, 1200, 4), 255, np.uint8); ts2 = os.path.join(d, 's.png'); Image.fromarray(sa).save(ts2)
+        V.poster_src_akr(ts2, os.path.join(d, 'q.png'))
+        with Image.open(os.path.join(d, 'q.png')) as q:
+            ok &= t('POSTER_SRC akr 1168x1658', q.size == (1168, 1658))
+    src = open(os.path.join(V.PV, 'poster_video_v7.py'), encoding='utf-8').read()
+    import camstd78_motor as M
+    ok &= t('motor satirlari tek (motor degismedi)', src.count(M.A1) == 1 and src.count(M.A2) == 1)
+    ok &= t('kutu sabitleri', V.CAM_KUTU == [840, 236, 1367, 2158] and V.AKR_KUTU == [625, 83, 1786, 2535])
+    return 0 if ok else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

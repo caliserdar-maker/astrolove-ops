@@ -1,0 +1,151 @@
+name: camstd78-video
+# Cam odul (CAM) + akrilik standee (AKR) ilan videosu, 78 cift = 156 video (Merkez 12 Ara 2026, Serdar 11 Ara gece tam yetki).
+# Motor sosyal/poster_video/poster_video_v7.py DEGISTIRILMEDEN (scripts/kapak78/camstd78_motor.py bellekte yalniz iki satir uyarlar: 1080x1080 + bilinen tasarim kutusu);
+# kapilar v7_qc.py + v7_mesaj_qc.py (camstd78_qc.py). Kapi karari: a_bicim ve d_kutu_orani poster biciminde FAIL kabul, b_ilk_son_kare asimi <= 0,1 kabul, digerleri PASS.
+# ETSY YOK, PRINTIFY YOK, ucretli uretim YOK. Girdi (yalniz okuma): Drive <giris>/<CAM|AKR>/<CIFT>/<URUN>_NB3_01_KAPAK_<CIFT>.jpg + <tasarim_kok>/<CIFT>/tasarim_*.png.
+# Cikti: Drive <giris>/<CAM|AKR>/<CIFT>/<URUN>_NB3_VIDEO_<CIFT>.mp4 + video_kapi/{qc.txt,KAPI.json}; birlesik tablo <giris>/KAPI_VIDEO.csv.
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      ciftler: {description: "virgullu cift anahtari ya da HEPSI (78)", required: true, default: "CAPRICORN_SAGITTARIUS"}
+      giris: {description: "Drive kapak ve cikti koku (my drive'a gore)", required: true, default: "OFIS/CAMSTD_78_20261211"}
+      tasarim_kok: {description: "Drive galeri78 tasarim koku", required: true, default: "ASTROLOVE/TEMP/CAMSTD_TASARIM_20261211"}
+      parca: {description: "paralel is sayisi (1-12)", required: true, default: "12"}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ortam (laptop surumleri)
+        run: pip install -q pillow==13.0.0 numpy==2.5.5 opencv-python-headless==5.1.0.95 scipy==1.18.1
+      - name: Birim testleri (ag kapali, render yok)
+        run: python3 scripts/kapak78/test_camstd78_video.py
+  video:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      C: ${{ inputs.ciftler }}
+      G: ${{ inputs.giris }}
+      T: ${{ inputs.tasarim_kok }}
+      NP: ${{ inputs.parca }}
+      P: ${{ matrix.parca }}
+    steps:
+      - name: Girdi kapisi
+        run: |
+          [[ "$C" =~ ^(HEPSI|[A-Z]+_[A-Z]+(,[A-Z]+_[A-Z]+)*)$ && "$G" =~ ^[A-Za-z0-9_./-]+$ && "$T" =~ ^ASTROLOVE/[A-Za-z0-9_./-]+$ \
+             && "$NP" =~ ^([1-9]|1[0-2])$ && "$G" != *..* && "$T" != *..* ]] || { echo "::error::girdi"; exit 1; }
+      - uses: actions/checkout@v4
+      - name: Bu parcanin isleri
+        run: |
+          set -euo pipefail
+          python3 - <<'EOF' > _isler.txt
+          import csv, os
+          t = [r["cift"] for r in csv.DictReader(open("data/pod/pod78_ids.csv"))]
+          c = t if os.environ["C"] == "HEPSI" else os.environ["C"].split(",")
+          bil = [x for x in c if x not in t]
+          if bil or len(set(c)) != len(c):
+              raise SystemExit(f"cift listesi hatali: bilinmeyen {bil}")
+          isler = [(u, x) for x in c for u in ("CAM", "AKR")]
+          for i, (u, x) in enumerate(isler):
+              if i % int(os.environ["NP"]) == int(os.environ["P"]):
+                  print(u, x)
+          EOF
+          echo "N=$(grep -c . _isler.txt || true)" >> "$GITHUB_ENV"; cat _isler.txt
+      - uses: actions/setup-python@v5
+        if: env.N != '0'
+        with:
+          python-version: "3.12"
+      - name: "Ortam (laptop surumleri; Pillow 13.0.0, numpy 2.5.5, opencv 5.1.0.95, scipy 1.18.1, ffmpeg)"
+        if: env.N != '0'
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq >/dev/null
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q pillow==13.0.0 numpy==2.5.5 opencv-python-headless==5.1.0.95 scipy==1.18.1
+          python3 -c "import PIL, cv2, numpy, scipy; from PIL import features; print('pillow', PIL.__version__, 'cv2', cv2.__version__, 'numpy', numpy.__version__, 'scipy', scipy.__version__, 'raqm', features.check('raqm'))"
+          ffmpeg -version | head -1
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+          rclone version | head -1
+      - name: rclone.conf
+        if: env.N != '0'
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: "Girdileri indir (kapak + tasarim, salt okuma)"
+        if: env.N != '0'
+        run: |
+          set -euo pipefail
+          mkdir -p giris tasarim cikti
+          while read -r U CF; do
+            [ -n "$U" ] || continue
+            rclone copyto "gdrive:$G/$U/$CF/${U}_NB3_01_KAPAK_${CF}.jpg" "giris/$U/$CF/${U}_NB3_01_KAPAK_${CF}.jpg" -q
+            if [ "$U" = CAM ]; then D=tasarim_cam_1425x2250.png; else D=tasarim_standee_1200x1800.png; fi
+            rclone copyto "gdrive:$T/$CF/$D" "tasarim/$CF/$D" -q
+          done < _isler.txt
+          test "$(find giris -name '*.jpg' | wc -l)" = "$N"
+      - name: Video + kapilar
+        if: env.N != '0'
+        run: python3 -I scripts/kapak78/camstd78_video.py _isler.txt giris tasarim cikti
+        continue-on-error: true
+      - name: "Drive'a yaz (yalniz mp4 + kapi dosyalari) ve dogrula"
+        if: ${{ always() && env.N != '0' }}
+        run: |
+          set -euo pipefail
+          while read -r U CF; do
+            [ -n "$U" ] || continue
+            d="cikti/$U/$CF"; f="${U}_NB3_VIDEO_${CF}.mp4"
+            [ -f "$d/$f" ] || { echo "::warning::video yok $U $CF"; continue; }
+            rclone copyto "$d/$f" "gdrive:$G/$U/$CF/$f" -q
+            rclone copyto "$d/qc.txt" "gdrive:$G/$U/$CF/video_kapi/qc.txt" -q || true
+            rclone copyto "$d/KAPI.json" "gdrive:$G/$U/$CF/video_kapi/KAPI.json" -q || true
+            rclone check "$d" "gdrive:$G/$U/$CF" --one-way --include "/$f" -q
+          done < _isler.txt
+      - name: Parca tablosu
+        if: ${{ always() && env.N != '0' }}
+        run: cp cikti/KAPI_PARCA.csv "KAPI_PARCA_${P}.csv" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "kapi_${{ matrix.parca }}", path: "KAPI_PARCA_*.csv", retention-days: 7, if-no-files-found: ignore }
+      - name: Kapi sonucu (HAYIR varsa is kirmizi)
+        if: ${{ always() && env.N != '0' }}
+        run: |
+          test -f cikti/KAPI_PARCA.csv || { echo "::error::kapi tablosu yok"; exit 1; }
+          [ "$(grep -c . cikti/KAPI_PARCA.csv)" = "$N" ] || { echo "::error::kapi satiri $N degil"; exit 1; }
+          ! grep -q ',HAYIR,' cikti/KAPI_PARCA.csv || { grep ',HAYIR,' cikti/KAPI_PARCA.csv; echo "::error::kapi dusen video var"; exit 1; }
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone
+  ozet:
+    needs: video
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "kapi_*", merge-multiple: true, path: kapi }
+      - name: Birlesik kapi tablosu
+        run: |
+          set -euo pipefail
+          { echo "urun,cift,gecti,notlar,sure"; cat kapi/KAPI_PARCA_*.csv | sort; } > KAPI_VIDEO.csv
+          echo "toplam $(($(wc -l < KAPI_VIDEO.csv)-1)), gecen $(grep -c ',EVET,' KAPI_VIDEO.csv || true)"
+          cat KAPI_VIDEO.csv | head -200
+      - uses: actions/upload-artifact@v4
+        with: { name: KAPI_VIDEO, path: KAPI_VIDEO.csv, retention-days: 30 }
