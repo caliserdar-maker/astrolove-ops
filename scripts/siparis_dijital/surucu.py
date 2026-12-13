@@ -764,8 +764,11 @@ def tek_asamasi(a, g, sd, kok):
             Image.MAX_IMAGE_PIXELS = None
             ciz = getattr(pilot12.ciz_cap, 'eski', pilot12.ciz_cap)
             rgb = np.asarray(Image.open(hedef).convert('RGB'))
+            with Image.open(sayfa) as _s:                 # 10 Ara (oncelik 1): beklenen satir aile olceginde cizilip kucultulur
+                kaynak_W = _s.size[0]
             tek['amp'] = amp_eski.kapi_amp(rgb, g['mesaj'], ciz, pilot12.FONT_DIR / pilot12.TAG_FONT, pilot12.TAG_W,
-                                           y_bant=(0.70, 0.97), kesit=kok / 'inceleme' / f'AMP_KESIT_{renk}_{olcu}.jpg')
+                                           y_bant=(0.70, 0.97), kesit=kok / 'inceleme' / f'AMP_KESIT_{renk}_{olcu}.jpg',
+                                           kaynak_W=kaynak_W)
             if KERNING_MOD:                               # 5 Kas: RAPOR (kapi degil) - kelime ici harf araliklari, son JPG
                 import tag_kerning
                 try:

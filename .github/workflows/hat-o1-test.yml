@@ -34,6 +34,17 @@ jobs:
         run: python scripts/siparis_dijital/test_sira.py
       - name: siparis_dijital test_tag_kerning (KISISEL_KOK yok -> origin kisisel-v1 git fetch, CLAUDE.md istisnasi)
         run: python scripts/siparis_dijital/test_tag_kerning.py
+      - name: kisisel-v1 font + pilot12 (test_amp_kaynak_olcek girdisi; testin kendisi ag acmaz)
+        run: |
+          set -euo pipefail
+          git fetch -q --depth 1 origin kisisel-v1
+          mkdir -p "$RUNNER_TEMP/kisisel"
+          git archive FETCH_HEAD scripts/kisisel assets | tar -x -C "$RUNNER_TEMP/kisisel"
+          test -f "$RUNNER_TEMP/kisisel/scripts/kisisel/pilot12.py"
+      - name: siparis_dijital test_amp_kaynak_olcek (10 Ara oncelik 1, tek JPG kucultmede & kapisi)
+        env:
+          KISISEL_KOK: ${{ runner.temp }}/kisisel
+        run: python scripts/siparis_dijital/test_amp_kaynak_olcek.py
       - name: siparis_dijital test_a_renk_istisna
         run: python scripts/siparis_dijital/test_a_renk_istisna.py
       - name: siparis_onizle test_kirmizi_teshis

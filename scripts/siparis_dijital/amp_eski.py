@@ -166,11 +166,28 @@ def _murekkep(L, beklenen_bolge):
     return bg - L
 
 
-def kapi_amp(rgb, metin, eski_ciz, fp, wght, A=None, y_bant=(0.76, 0.96), kesit=None, glif=False):
+def kapi_amp(rgb, metin, eski_ciz, fp, wght, A=None, y_bant=(0.76, 0.96), kesit=None, glif=False, kaynak_W=None):
     """rgb: son sayfa (H, W, 3) uint8. Doner rapor dict (f, d, renk, leke, PASS). glif=True: beklenen = fontun & glifi
-    (yalniz karsilastirma / eski sayfada & yeri; kapi karari icin KULLANILMAZ)."""
+    (yalniz karsilastirma / eski sayfada & yeri; kapi karari icin KULLANILMAZ).
+    kaynak_W (10 Ara, oncelik 1): sayfa daha genis bir aile sayfasindan INTER_AREA ile kucultulduyse (tek JPG, or. A2 -> A4)
+    o aile sayfasinin genisligi. Beklenen satir uretimdeki gibi aile olceginde cizilir ve AYNI INTER_AREA ile kucultulur
+    (kucuk puntoda yeniden cizim harf ilerlemelerini yuvarlayip satir boyunca kayma birikiyordu). Arama penceresi, esikler
+    ve olcum bolgesi DEGISMEZ. None ya da kaynak_W <= W: eski davranis (sayfa olceginde cizim)."""
     A = amp_alfa() if A is None else A
     H, W = rgb.shape[:2]
+    fk_ = float(kaynak_W) / W if kaynak_W and kaynak_W > W else 1.0     # aile olcegi / sayfa olcegi
+
+    def beklenen(cap_px):
+        E_, el_, b_ = _beklenen(eski_ciz, fp, wght, metin, cap_px * fk_, A, glif)
+        if fk_ == 1.0:
+            return E_, el_, b_
+        w_, h_ = max(1, int(round(E_.shape[1] / fk_))), max(1, int(round(E_.shape[0] / fk_)))
+        E_ = cv2.resize(E_, (w_, h_), interpolation=cv2.INTER_AREA)
+        el_ = [(t_, a_ / fk_, b2_ / fk_) for t_, a_, b2_ in el_]
+        b_ = dict(b_)
+        if b_.get('buyuk_harf_yuksekligi_px'):
+            b_['buyuk_harf_yuksekligi_px'] = b_['buyuk_harf_yuksekligi_px'] / fk_
+        return E_, el_, b_
     ya, yb = int(H * y_bant[0]), int(H * y_bant[1])
     R = rgb[ya:yb].astype(np.float32)
     L = _lab(R).reshape(R.shape[:2] + (3,))[..., 0]
@@ -179,7 +196,7 @@ def kapi_amp(rgb, metin, eski_ciz, fp, wght, A=None, y_bant=(0.76, 0.96), kesit=
     f4 = 4.0
     K4 = cv2.resize(np.clip(koyu, 0, 40), None, fx=1 / f4, fy=1 / f4, interpolation=cv2.INTER_AREA)
     cap0 = 71.0 * W / 2400
-    E0, _, _ = _beklenen(eski_ciz, fp, wght, metin, cap0, A, glif)
+    E0, _, _ = beklenen(cap0)
     en_iyi = None
     for s in np.arange(0.70, 1.31, 0.02):
         e = cv2.resize(E0, None, fx=s / f4, fy=s / f4, interpolation=cv2.INTER_AREA)
@@ -195,7 +212,7 @@ def kapi_amp(rgb, metin, eski_ciz, fp, wght, A=None, y_bant=(0.76, 0.96), kesit=
     v0, s0, loc = en_iyi
     en = None
     for ds in np.arange(-0.02, 0.0201, 0.005):
-        E, el, bilgi = _beklenen(eski_ciz, fp, wght, metin, cap0 * (s0 + ds), A, glif)
+        E, el, bilgi = beklenen(cap0 * (s0 + ds))
         x0, y0 = int(loc[0] * f4), int(loc[1] * f4)
         xa, xb, ya2, yb2 = max(0, x0 - 24), min(W, x0 + E.shape[1] + 24), max(0, y0 - 24), min(yb - ya, y0 + E.shape[0] + 24)
         r = cv2.matchTemplate(np.clip(koyu[ya2:yb2, xa:xb], 0, 40), E, cv2.TM_CCOEFF_NORMED)
@@ -215,20 +232,22 @@ def kapi_amp(rgb, metin, eski_ciz, fp, wght, A=None, y_bant=(0.76, 0.96), kesit=
     Bm = Eb > 0.5
     rap = {'eslesme': round(float(v), 3), 'kaba_eslesme': round(float(v0), 3), 'olcek': round(float(s0), 3),
            'konum_px': [int(ex), int(ya + ey)], 'murekkep_derinligi': round(d_cek, 2), 'punto': bilgi.get('punto'),
+           'kaynak_olcek': round(fk_, 4),
            'f': [], 'd': [], 'renk': [], 'leke': []}
     cap = bilgi.get('buyuk_harf_yuksekligi_px') or h
     t = max(2, int(round(0.04 * cap)))
     # elemanlar: her & ve her KELIME ayri (tek harf hatasi kelime IoU'sunu dusurur); kelime araligi onek cizimiyle
     p_ = bilgi.get('punto')
     metinler = [q for q in ([x.strip() for x in metin.split('&')] if '&' in metin and not glif else [metin]) if q]
-    gen = lambda q: eski_ciz(fp, wght, p_, q)[0].width
+    gen = lambda q: eski_ciz(fp, wght, p_, q)[0].width / fk_          # punto aile olceginde; genislik sayfa olcegine
     el2, mi = [], 0
     for tur, a, b in el:
         if tur == 'amp':
-            el2.append(('amp', '&', a, b)); continue
+            el2.append(('amp', '&', int(round(a)), int(round(b)))); continue
         ks = metinler[mi].split(); mi += 1
         for i, kw in enumerate(ks):
-            sag = gen(' '.join(ks[:i + 1])); el2.append(('amp' if kw == '&' else 'metin', kw, a + sag - gen(kw), a + sag))
+            sag = gen(' '.join(ks[:i + 1]))
+            el2.append(('amp' if kw == '&' else 'metin', kw, int(round(a + sag - gen(kw))), int(round(a + sag))))
     harf = np.zeros_like(Bm)
     for tur, ad, a, b in el2:
         if tur == 'metin':
