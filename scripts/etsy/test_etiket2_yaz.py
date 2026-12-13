@@ -166,9 +166,11 @@ def kos(plan, sahte, argv, env=None):
 
 
 YAZ = {"ETIKET2_ONAY": "ETIKET2_YAZ"}
+PARTI_ONAY = {"ETIKET2_ONAY": "ETIKET2_PARTI"}
 plan = plan_kur()
 Y.RU_ONAY_SABIT = Y.ru_onay_sha(plan)            # test plani "onayli" kabul edilir (gercek sabit ayrica 7c'de)
 TAM = dict(YAZ, ETIKET2_RU_ONAY=Y.RU_ONAY_SABIT)
+PTAM = dict(PARTI_ONAY, ETIKET2_RU_ONAY=Y.RU_ONAY_SABIT)
 PIL = ["--yaz", "--alan", "tam", "--pilot-yaz"]
 
 
@@ -233,6 +235,8 @@ ok(dur(kod, "RU_ONAY_SABIT") and s.kalan == 4000, "tam RU yanlis sha -> DUR")
 p2 = copy.deepcopy(plan); p2["ilanlar"][0]["ceviri"]["ru"]["yeni"]["title"] = "Onaysiz RU baslik"
 kod, _ = kos(p2, SahteEtsy(p2), PIL, dict(YAZ, ETIKET2_RU_ONAY=Y.ru_onay_sha(p2)))
 ok(dur(kod, "RU_ONAY_SABIT"), "RU metni degisti: girdi = hesaplanan sha olsa da sabit degil -> DUR (G4)")
+kod, _ = kos(p2, SahteEtsy(p2), PIL, dict(YAZ, ETIKET2_RU_ONAY=Y.RU_ONAY_SABIT))
+ok(dur(kod, "RU_ONAY_SABIT"), "RU metni degisti: girdi = onayli sabit olsa da plan RU sha'si farkli -> DUR (plan denetimi)")
 src = pathlib.Path(Y.__file__).read_text(encoding="utf-8")
 import re as _re
 ok(len(_re.findall(r'^RU_ONAY_SABIT = "[0-9a-f]{64}"$', src, _re.M)) == 1, "7c: kodda tek RU_ONAY_SABIT (64 hex)")
@@ -324,7 +328,7 @@ ok(Y.hedef_ids(plan, parti=1) == [POSTER2], "parti 1 plan pilotunu disarida bira
 s = SahteEtsy(plan)
 kod, _ = kos(plan, s, ["--yaz", "--alan", "etiket", "--ids", ",".join([POSTER, DIJ, POSTER2])], YAZ)
 ok(dur(kod, "--pilot-yaz") and not s.yazimlar, "yazimda --ids -> DUR (pilot siniri, G1)")
-kod, _ = kos(plan, s, ["--yaz", "--alan", "etiket", "--pilot-yaz", "--parti", "1"], YAZ)
+kod, _ = kos(plan, s, ["--yaz", "--alan", "etiket", "--pilot-yaz", "--parti", "1"], PARTI_ONAY)
 ok(dur(kod, "--pilot-yaz") and not s.yazimlar, "--pilot-yaz + --parti -> DUR")
 for ad, pl in [("3 ilan", [POSTER, DIJ, POSTER2]), ("iki poster", [POSTER, POSTER2]), ("grup yanlis", [DIJ, POSTER])]:
     p2 = copy.deepcopy(plan); p2["pilot"] = pl
@@ -333,22 +337,29 @@ for ad, pl in [("3 ilan", [POSTER, DIJ, POSTER2]), ("iki poster", [POSTER, POSTE
     kod, _ = kos(p2, SahteEtsy(p2), ["--oku"])
     ok(dur(kod, "pilot listesi"), f"plan pilot {ad} -> DUR")
 s = SahteEtsy(plan)
-kod, _ = kos(plan, s, ["--yaz", "--alan", "etiket", "--parti", "1"], YAZ)
+kod, _ = kos(plan, s, ["--yaz", "--alan", "etiket", "--parti", "1"], PARTI_ONAY)
 ok(dur(kod, "pilot kaydi okunamadi") and not s.yazimlar, "parti pilot kaydisiz -> DUR")
-kod, _ = kos(plan, s, ["--yaz", "--alan", "etiket", "--parti", "1", "--pilot-kayit", str(PILOT_TAM)], YAZ)
+kod, _ = kos(plan, s, ["--yaz", "--alan", "etiket", "--parti", "1", "--pilot-kayit", str(PILOT_TAM)], PARTI_ONAY)
 ok(dur(kod, "pilot kaydi bu plan") and not s.yazimlar, "parti etiket + tam pilot kaydi (alan/sha farkli) -> DUR")
 # dogru kayit: pilot tam kosusunun kaydi ayni plan sha ile (kos ayni plan dosyasi icerigi -> ayni sha)
 s = copy.deepcopy(s_pilot_sonra); s.yazimlar.clear(); s.kalan = 4000
-kod, out = kos(plan, s, ["--yaz", "--alan", "tam", "--parti", "1", "--pilot-kayit", str(PILOT_TAM)], TAM)
+kod, out = kos(plan, s, ["--yaz", "--alan", "tam", "--parti", "1", "--pilot-kayit", str(PILOT_TAM)], PTAM)
 ok(kod == 0 and {w[1].split("/")[4] for w in s.yazimlar} == {POSTER2} and oz(out)["pass_"] == 10, "parti tam: kayitli pilottan sonra yalniz pilot disi ilan")
 s = SahteEtsy(plan)                         # pilot canlida eski (kayit var ama canli yeni degil)
-kod, _ = kos(plan, s, ["--yaz", "--alan", "tam", "--parti", "1", "--pilot-kayit", str(PILOT_TAM)], TAM)
+kod, _ = kos(plan, s, ["--yaz", "--alan", "tam", "--parti", "1", "--pilot-kayit", str(PILOT_TAM)], PTAM)
 ok(dur(kod, "pilot", "canli EN yeni degil") and not s.yazimlar, "parti: pilot canlida yeni degil -> DUR")
 k2 = json.loads(PILOT_TAM.read_text(encoding="utf-8")); k2["satir"] = [r for r in k2["satir"] if r["dil"] != "ru"]
 y2 = pathlib.Path(tempfile.mkdtemp(), "K.json"); y2.write_text(json.dumps(k2), encoding="utf-8")
 s = copy.deepcopy(s_pilot_sonra); s.yazimlar.clear(); s.kalan = 4000
-kod, _ = kos(plan, s, ["--yaz", "--alan", "tam", "--parti", "1", "--pilot-kayit", str(y2)], TAM)
+kod, _ = kos(plan, s, ["--yaz", "--alan", "tam", "--parti", "1", "--pilot-kayit", str(y2)], PTAM)
 ok(dur(kod, "basarili geri okuma eksik") and not s.yazimlar, "parti: pilot kaydinda RU satiri eksik -> DUR")
+
+# 15b. ayri parti onayi (PR127 2. tur DUSUK): pilot onayi partiyi acmaz, parti onayi pilotu acmaz
+s = SahteEtsy(plan)
+kod, _ = kos(plan, s, ["--yaz", "--alan", "etiket", "--parti", "1", "--pilot-kayit", str(PILOT_ETIKET)], YAZ)
+ok(dur(kod, "ETIKET2_PARTI") and s.kalan == 4000, "parti ETIKET2_YAZ ile -> DUR, istek yok")
+kod, _ = kos(plan, s, ["--yaz", "--alan", "etiket", "--pilot-yaz"], PARTI_ONAY)
+ok(dur(kod, "ETIKET2_YAZ") and s.kalan == 4000, "pilot ETIKET2_PARTI ile -> DUR, istek yok")
 
 # 16. plan kurali
 p2 = copy.deepcopy(plan); p2["ilanlar"][0]["ceviri"]["de"]["yeni"]["tags"].append("a" * 21)
