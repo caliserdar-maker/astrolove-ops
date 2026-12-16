@@ -2031,12 +2031,16 @@ def senaryo_ig_surum():
                       satir(83, "instagram", "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg")])
         rc, out = kos(otr, "yayin")
         ig = [c[1] for c in otr.cagri if "graph.instagram.com" in c[1]]
-        kontrol("IG surum: tum IG yayin istekleri /v27.0/ (reel+gorsel+karusel: /me, /media, media_publish, status_code), v21 yok", rc == 0 and ig
+        kontrol("IG surum: tum IG yayin istekleri /v27.0/ (reel+gorsel+karusel: /media, media_publish, status_code), v21 yok", rc == 0 and ig
                 and all(u.startswith("https://graph.instagram.com/v27.0/") for u in ig) and not any("v21" in u for u in ig)
-                and sum(u.endswith("/media_publish") for u in ig) == 3 and any(u.endswith("/me") for u in ig)
+                and sum(u.endswith("/media_publish") for u in ig) == 3 and any(u.endswith("/media") for u in ig)
+                and sum(u.endswith("/media") for u in ig) == 5
                 and all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in (81, 82, 83)))
-        if not (rc == 0 and all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in (81, 82, 83))):
-            print("  tani:", rc, [satir_al(otr, n)["DURUM"][:80] for n in (81, 82, 83)])
+        if not (ig and all(u.startswith("https://graph.instagram.com/v27.0/") for u in ig) and sum(u.endswith("/media") for u in ig) == 5):
+            print("  tani IG surum:", rc, sorted({u.rsplit("/", 1)[-1] if "/v27.0/" in u else u for u in ig}))
+        otr = Oturum([])
+        I.kimlik_dogrula(ortak.Http(otr), {"token": TOK["instagram"], "ig_id": "1784"})
+        kontrol("IG surum: kimlik_dogrula /me -> https://graph.instagram.com/v27.0/me", [c[1] for c in otr.cagri] == ["https://graph.instagram.com/v27.0/me"])
         sifirla()
         os.environ["OAUTH_KOD_IG"] = "KODSAHTE123456#_"
         otr = Oturum([])
