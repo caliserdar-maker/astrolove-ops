@@ -11,7 +11,8 @@ finish adiminda boolean is_ai_generated ("disclose that the reel was created or 
 ise reel finish'e is_ai_generated=true gider (IG/Threads gibi). Bu alanla finish hata verirse alan atilarak YENIDEN DENENMEZ: satir
 HATA (isaretsiz yayin yok). Geri okuma: belgede alani okuyan GET alani yok, bu yuzden yayindan sonra dogrulama yapilmaz.
 /photos ve /feed (gorsel, karusel) olusturmada belgelenmis AI alani yok: gonderilmez. (Graph v27: mevcut gonderi POST /{post-id}
-is_ai_generated ile duzenlenebilir; burada kullanilmaz.) 16 Ara'dan beri metinde AI cumlesi yok (Serdar karari, K3)."""
+is_ai_generated ile duzenlenebilir; burada kullanilmaz.) Serdar 16 Ara (KARARLAR_20261216_56): gorsel/karusel AI isareti
+TASIMAZ, yalniz reel. 16 Ara'dan beri metinde AI cumlesi yok (Serdar karari, K3)."""
 import json
 import os
 import time

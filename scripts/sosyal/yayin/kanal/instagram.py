@@ -42,7 +42,8 @@ def _hazir(http, k, cid, uyku):
 def yayinla(http, k, satir, medya, uyku=time.sleep):
     tur, metin = satir["tur"], satir.get("metin", "")
     kp, medya = M.kapak(medya), M.ana(medya)
-    # AI isareti (resmi IG changelog 22 Haz 2026): is_ai_generated=true kapsayicida; karuselde YALNIZ ust kapsayici
+    # AI isareti (resmi IG changelog 22 Haz 2026): is_ai_generated=true kapsayicida. Serdar 16 Ara (KARARLAR_20261216_56):
+    # YALNIZ video (reel, video hikaye) yz_beyani=evet ise isaretlenir; gorsel, gorsel hikaye ve karusel (ust + cocuk) HIC isaret tasimaz
     ai = {"is_ai_generated": "true"} if (satir.get("yz_beyani") or "").strip() == "evet" else {}
     if any(not m.get("url") for m in medya) or (kp and not kp.get("url")):
         raise Hata("Instagram herkese acik medya adresi ister")
@@ -53,10 +54,10 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
         cid = _kap(http, k, uyku, **alan)
     elif tur == "hikaye":
         m = medya[0]
-        alan = {"media_type": "STORIES", ("video_url" if m["tip"] == "video" else "image_url"): m["url"], **ai}
+        alan = {"media_type": "STORIES", ("video_url" if m["tip"] == "video" else "image_url"): m["url"], **(ai if m["tip"] == "video" else {})}
         cid = _kap(http, k, uyku, **alan)
     elif tur == "gorsel":
-        alan = {"image_url": medya[0]["url"], "caption": metin, **ai}
+        alan = {"image_url": medya[0]["url"], "caption": metin}
         if (satir.get("alt_metin") or "").strip():  # resmi: alt_text yalniz gorsel (Mart 2025), en cok 1000
             alan["alt_text"] = satir["alt_metin"].strip()
         cid = _kap(http, k, uyku, **alan)
@@ -71,7 +72,7 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
             c = _kap(http, k, uyku, **alan)
             _hazir(http, k, c, uyku)
             cocuk.append(c)
-        cid = _kap(http, k, uyku, media_type="CAROUSEL", children=",".join(cocuk), caption=metin, **ai)
+        cid = _kap(http, k, uyku, media_type="CAROUSEL", children=",".join(cocuk), caption=metin)
     else:
         raise Hata(f"instagram tur desteklenmiyor: {tur}")
     _hazir(http, k, cid, uyku)

@@ -750,6 +750,63 @@ def senaryo_fb_ai():
             and not any("ai" in k_.lower() for c in otr.cagri if c[1].endswith(("/photos", "/feed")) for k_ in c[3]))
 
 
+class _KanalKayit:
+    """Kanal modullerini dogrudan cagirmak icin kayitci sahte http (ag yok): her POST'un data'si kaydedilir."""
+    def __init__(self):
+        self.post, self.n = [], 0
+
+    def iste(self, yontem, url, token=None, params=None, data=None, **_):
+        if yontem == "POST":
+            self.post.append((url, dict(data or {})))
+            self.n += 1
+            return {"id": f"C{self.n}"}, None
+        return {"status_code": "FINISHED", "status": "FINISHED"}, None
+
+
+def senaryo_ai_yalniz_video():
+    """Serdar 16 Ara (KARARLAR_20261216_56): gorsel gonderiler (karusel, foto; IG, FB, Threads) AI isareti TASIMAZ; video/reel
+    yz_beyani=evet ise tasir. Kanal katmaninda: yz_beyani satirda 'evet' kalir (K3 + ONAY_OZET degismez)."""
+    from kanal import instagram as IG, threads as TH
+    g = [{"tip": "gorsel", "url": f"https://m.example/{i}.jpg"} for i in range(4)]
+    v = [{"tip": "video", "url": "https://m.example/v.mp4"}]
+    k_ig, k_th = {"token": "t", "ig_id": "1"}, {"token": "t", "th_id": "2"}
+
+    def ig(tur, medya, yz="evet"):
+        h = _KanalKayit()
+        IG.yayinla(h, k_ig, {"tur": tur, "metin": "m", "yz_beyani": yz}, medya, uyku=lambda *_: None)
+        return [d for u, d in h.post if u.endswith("/media")]
+
+    def th(tur, medya, yz="evet"):
+        h = _KanalKayit()
+        TH.yayinla(h, k_th, {"tur": tur, "metin": "m", "yz_beyani": yz}, medya, uyku=lambda *_: None)
+        return [d for u, d in h.post if u.endswith("/threads")]
+
+    c = ig("karusel", g)
+    kontrol("AI yalniz video: IG karusel (ust + 4 cocuk) yz_beyani=evet iken is_ai_generated YOK",
+            len(c) == 5 and c[-1].get("media_type") == "CAROUSEL" and not any("is_ai_generated" in d for d in c))
+    c = ig("gorsel", g[:1])
+    kontrol("AI yalniz video: IG gorsel yz_beyani=evet iken is_ai_generated YOK", len(c) == 1 and "is_ai_generated" not in c[0])
+    c = ig("hikaye", g[:1])
+    kontrol("AI yalniz video: IG gorsel hikaye is_ai_generated YOK", len(c) == 1 and "is_ai_generated" not in c[0])
+    c = ig("hikaye", v)
+    kontrol("AI yalniz video: IG video hikaye yz_beyani=evet -> is_ai_generated true", c[0].get("is_ai_generated") == "true")
+    c = ig("reel", v)
+    kontrol("AI yalniz video: IG reel yz_beyani=evet -> is_ai_generated true", c[0].get("media_type") == "REELS" and c[0].get("is_ai_generated") == "true")
+    c = ig("reel", v, yz="hayir")
+    kontrol("AI yalniz video: IG reel yz_beyani=hayir -> alan yok", "is_ai_generated" not in c[0])
+    c = th("karusel", g)
+    kontrol("AI yalniz video: Threads karusel (ust + 4 cocuk) yz_beyani=evet iken is_made_with_ai YOK",
+            len(c) == 5 and c[-1].get("media_type") == "CAROUSEL" and not any("is_made_with_ai" in d for d in c))
+    c = th("gorsel", g[:1])
+    kontrol("AI yalniz video: Threads gorsel is_made_with_ai YOK", c[0].get("media_type") == "IMAGE" and "is_made_with_ai" not in c[0])
+    c = th("metin", [])
+    kontrol("AI yalniz video: Threads metin is_made_with_ai YOK", c[0].get("media_type") == "TEXT" and "is_made_with_ai" not in c[0])
+    c = th("video", v)
+    kontrol("AI yalniz video: Threads video yz_beyani=evet -> is_made_with_ai true", c[0].get("media_type") == "VIDEO" and c[0].get("is_made_with_ai") == "true")
+    c = th("video", v, yz="hayir")
+    kontrol("AI yalniz video: Threads video yz_beyani=hayir -> alan yok", "is_made_with_ai" not in c[0])
+
+
 def senaryo_fb_surum():
     """FB Graph API surumu (Merkez 16 Ara): varsayilan v27.0; graph + rupload adresleri /v27.0/; FB_API_VERSION ortam degiskeni gecerli;
     sosyal-yayin.yml yayin isinde FB_API_VERSION=v27.0 acik yazili."""
@@ -1365,11 +1422,13 @@ def senaryo_yayin78():
     kontrol("YT: kapak thumbnails.set", any("thumbnails/set" in c[1] for c in otr.cagri))
     kontrol("YT: etiketler (pano) + kategori 26 + selfDeclaredMadeForKids false", yt[0][5]["snippet"].get("tags") == [x.strip() for x in rows[-1]["pano"].split(",")] and len(rows[-1]["pano"].split(",")) == 5
             and yt[0][5]["snippet"]["categoryId"] == "26" and yt[0][5]["status"]["selfDeclaredMadeForKids"] is False)
-    kontrol("AI isareti IG: is_ai_generated yalniz ust kapsayicida (karusel cocugunda yok), reelde var",
-            all("is_ai_generated" not in c[3] for c in cocuk) and any(c[3].get("media_type") == "CAROUSEL" and c[3].get("is_ai_generated") == "true" for c in igm)
+    kontrol("AI isareti IG (KARARLAR_20261216_56): karusel ust + cocuk is_ai_generated YOK, reelde true",
+            all("is_ai_generated" not in c[3] for c in cocuk) and any(c[3].get("media_type") == "CAROUSEL" for c in igm)
+            and not any("is_ai_generated" in c[3] for c in igm if c[3].get("media_type") != "REELS")
             and reel[0][3].get("is_ai_generated") == "true")
-    kontrol("AI isareti Threads: is_made_with_ai yalniz ust kapsayicida", all("is_made_with_ai" not in c[3] for c in th if c[3].get("is_carousel_item"))
-            and all(c[3].get("is_made_with_ai") == "true" for c in th if c[3].get("media_type") in ("CAROUSEL", "VIDEO")))
+    kontrol("AI isareti Threads (KARARLAR_20261216_56): karusel ust + cocuk is_made_with_ai YOK, video true",
+            not any("is_made_with_ai" in c[3] for c in th if c[3].get("media_type") in ("CAROUSEL", "IMAGE"))
+            and [c[3].get("is_made_with_ai") for c in th if c[3].get("media_type") == "VIDEO"] == ["true"])
     kontrol("AI isareti FB: foto/feed'de API alani yok (gonderilmez), reel finish is_ai_generated=true, metinde AI cumlesi YOK (16 Ara)",
             not any("ai" in k_.lower() for c in ph + fd for k_ in c[3]) and AI not in fd[0][3]["message"]
             and [c[3].get("is_ai_generated") for c in otr.cagri if c[1].endswith("/video_reels") and c[3].get("upload_phase") == "finish"] == ["true"])
@@ -2613,7 +2672,7 @@ def mutasyon():
 
 if __name__ == "__main__":
     try:
-        for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_fb_surum, senaryo_son_an,
+        for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_ai_yalniz_video, senaryo_fb_surum, senaryo_son_an,
                   senaryo_onayla, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
                   senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78, senaryo_metin_seti78,
                   senaryo_token_ortam, senaryo_ig_surum, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
