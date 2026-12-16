@@ -244,8 +244,6 @@ class Oturum:
             return Y(j={"id": "CMT1"})
         if "graph.facebook.com" in url:
             if url.endswith("/video_reels"):
-                if data["upload_phase"] == "finish" and getattr(self, "fb_ai_hata", None) and "is_ai_generated" in data:
-                    return Y(*self.fb_ai_hata)
                 return Y(j={"video_id": "FBV1"} if data["upload_phase"] == "start" else {"success": True})
             if url.endswith("/photos"):
                 assert files and "source" in files
@@ -862,9 +860,9 @@ def senaryo_abd():
     ig = [c for c in otr.cagri if c[1].endswith("/media") and c[0] == "POST"]
     kontrol("IG gorsel: alt_text gonderildi", ig and ig[0][3].get("alt_text") == "Gold symbol on navy")
     yt = [c for c in otr.cagri if "upload/youtube" in c[1] and c[0] == "POST"]
-    kontrol("YT: defaultLanguage en, defaultAudioLanguage zxx, containsSyntheticMedia false",
+    kontrol("YT: defaultLanguage en, defaultAudioLanguage zxx, containsSyntheticMedia ACIKCA False (KARARLAR_20261216_58)",
             yt and yt[0][5]["snippet"]["defaultLanguage"] == "en" and yt[0][5]["snippet"]["defaultAudioLanguage"] == "zxx"
-            and yt[0][5]["status"]["containsSyntheticMedia"] is False)
+            and yt[0][5]["status"].get("containsSyntheticMedia", "YOK") is False)
     th = [c for c in otr.cagri if c[1].endswith("/threads") and c[0] == "POST"]
     kontrol("Threads: topic_tag gonderildi", th and th[0][3].get("topic_tag") == "zodiac art")
     sifirla()
@@ -909,48 +907,79 @@ def senaryo_abd2():
 
 
 def senaryo_fb_ai():
-    """FB reel AI isareti (16 Ara; resmi Reels Publishing API finish: is_ai_generated). yz_beyani=evet -> finish'te true;
-    hayir -> alan yok; alanla finish hatasi -> HATA, alansiz yeniden deneme yok; /photos ve /feed degismez."""
+    """FB AI isareti YOK (Serdar 16 Ara, KARARLAR_20261216_58: "hicbir yerde AI etiketi yok"): yz_beyani=evet olsa da reel start/finish,
+    /photos ve /feed'de is_ai_generated (ya da baska AI alani) gonderilmez; yayin normal TAMAM."""
     def _s(no, tur, medya, yz):
         s = satir(no, "facebook", tur, medya)
         s["yz_beyani"] = yz
         s["ONAY_OZET"] = secim.ozet(s, [hashlib.md5((DRIVE / m).read_bytes()).hexdigest() for m in medya.split(";") if m])
         return s
 
-    def _fin(otr):
-        return [c[3] for c in otr.cagri if c[1].endswith("/video_reels") and c[3].get("upload_phase") == "finish"]
+    def _ai_yok(otr):
+        return not any("ai" in k_.lower() for c in otr.cagri if "graph.facebook.com" in c[1] for k_ in (c[3] or {}))
 
     V = "SOSYAL/cancer-and-libra-pin-video.mp4"
     sifirla()
     acik()
     otr = Oturum([_s(90, "reel", V, "evet"), _s(91, "gorsel", "SOSYAL/a.jpg", "evet"), _s(92, "reel", V, "hayir")])
     rc, out = kos(otr, "yayin")
-    fin = _fin(otr)
-    kontrol("FB AI: yz_beyani=evet reel finish is_ai_generated=true, start'ta yok", rc == 0 and len(fin) == 2
-            and fin[0].get("is_ai_generated") == "true" and satir_al(otr, 90)["DURUM"].startswith("TAMAM")
-            and not any("is_ai_generated" in c[3] for c in otr.cagri if c[1].endswith("/video_reels") and c[3].get("upload_phase") == "start"))
-    kontrol("FB AI: yz_beyani=hayir reel finish'te alan yok", "is_ai_generated" not in fin[1] and satir_al(otr, 92)["DURUM"].startswith("TAMAM"))
+    fin = [c[3] for c in otr.cagri if c[1].endswith("/video_reels") and c[3].get("upload_phase") == "finish"]
+    kontrol("FB AI yok: yz_beyani=evet ve hayir reel finish'te is_ai_generated YOK, satirlar TAMAM", rc == 0 and len(fin) == 2
+            and not any("is_ai_generated" in f for f in fin) and all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in (90, 91, 92)))
     ph = [c for c in otr.cagri if c[1].endswith("/photos")]
-    kontrol("FB AI: /photos (evet olsa da) AI alani yok, alanlar degismedi", len(ph) == 1 and set(ph[0][3]) == {"caption", "published"})
-    for ad, yanit, belirsiz in (("400 is_ai_generated hatasi", (400, {"error": {"message": "(#100) Invalid parameter is_ai_generated"}}), False),
-                                ("500 hatasi", (500, {"error": {"message": "backend"}}), True)):
-        sifirla()
-        otr = Oturum([_s(93, "reel", V, "evet")])
-        otr.fb_ai_hata = yanit
-        rc, out = kos(otr, "yayin")
-        d = satir_al(otr, 93)
-        fin = _fin(otr)
-        kontrol(f"FB AI FAIL {ad}: satir HATA, tek finish (alansiz yeniden deneme yok), kapak/yorum yok", rc == 1 and d["DURUM"].startswith("HATA")
-                and len(fin) == 1 and fin[0].get("is_ai_generated") == "true" and "is_ai_generated" in d["not"]
-                and d["not"].startswith("BELIRSIZ") == belirsiz
-                and not any(c[1].endswith(("/thumbnails", "/comments")) for c in otr.cagri) and sizinti_yok(out, json.dumps(otr.satirlar)))
-    # karusel (/photos published=false + /feed): AI alani gonderilmez
+    kontrol("FB AI yok: /photos (evet) alanlar yalniz caption + published; hicbir FB cagrisinda AI alani yok",
+            len(ph) == 1 and set(ph[0][3]) == {"caption", "published"} and _ai_yok(otr))
     sifirla()
     otr = Oturum([_s(94, "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg", "evet")])
     rc, out = kos(otr, "yayin")
     fd = [c for c in otr.cagri if c[1].endswith("/feed")]
-    kontrol("FB AI: karusel /photos + /feed AI alani yok", rc == 0 and len(fd) == 1
-            and not any("ai" in k_.lower() for c in otr.cagri if c[1].endswith(("/photos", "/feed")) for k_ in c[3]))
+    kontrol("FB AI yok: karusel /photos + /feed (evet) AI alani yok", rc == 0 and len(fd) == 1 and _ai_yok(otr))
+    senaryo_ai_hic()   # IG + Threads kanal duzeyi (senaryo listesine ayri eklenmedi: acik #174 ile ayni satir cakismasin)
+
+
+class _KanalKayit:
+    """Kanal modullerini dogrudan cagirmak icin kayitci sahte http (ag yok): her POST'un data'si kaydedilir."""
+    def __init__(self):
+        self.post, self.n = [], 0
+
+    def iste(self, yontem, url, token=None, params=None, data=None, **_):
+        if yontem == "POST":
+            self.post.append((url, dict(data or {})))
+            self.n += 1
+            return {"id": f"C{self.n}"}, None
+        return {"status_code": "FINISHED", "status": "FINISHED"}, None
+
+
+def senaryo_ai_hic():
+    """Serdar 16 Ara (KARARLAR_20261216_58): "hicbir yerde AI etiketi yok". IG ve Threads hicbir turde (reel, hikaye, gorsel,
+    karusel ust + cocuk, metin, video) AI alani gondermez; yz_beyani=evet olsa da (yz_beyani K3 + ONAY_OZET sutunu olarak kalir)."""
+    from kanal import instagram as IG, threads as TH
+    g = [{"tip": "gorsel", "url": f"https://m.example/{i}.jpg"} for i in range(4)]
+    v = [{"tip": "video", "url": "https://m.example/v.mp4"}]
+    k_ig, k_th = {"token": "t", "ig_id": "1"}, {"token": "t", "th_id": "2"}
+
+    def ig(tur, medya):
+        h = _KanalKayit()
+        IG.yayinla(h, k_ig, {"tur": tur, "metin": "m", "yz_beyani": "evet"}, medya, uyku=lambda *_: None)
+        return [d for u, d in h.post if u.endswith("/media")]
+
+    def th(tur, medya):
+        h = _KanalKayit()
+        TH.yayinla(h, k_th, {"tur": tur, "metin": "m", "yz_beyani": "evet"}, medya, uyku=lambda *_: None)
+        return [d for u, d in h.post if u.endswith("/threads")]
+
+    def ai_yok(c):
+        return not any("ai" in k_.lower().split("_") for d in c for k_ in d)
+
+    for tur, medya, n, tip in (("karusel", g, 5, "CAROUSEL"), ("gorsel", g[:1], 1, None), ("hikaye", g[:1], 1, "STORIES"),
+                               ("hikaye", v, 1, "STORIES"), ("reel", v, 1, "REELS")):
+        c = ig(tur, medya)
+        kontrol(f"AI yok: IG {tur} ({medya[0]['tip']}) yz_beyani=evet iken is_ai_generated gonderilmez",
+                len(c) == n and (tip is None or c[-1].get("media_type") == tip) and ai_yok(c) and not any("is_ai_generated" in d for d in c))
+    for tur, medya, n, tip in (("karusel", g, 5, "CAROUSEL"), ("gorsel", g[:1], 1, "IMAGE"), ("metin", [], 1, "TEXT"), ("video", v, 1, "VIDEO")):
+        c = th(tur, medya)
+        kontrol(f"AI yok: Threads {tur} yz_beyani=evet iken is_made_with_ai gonderilmez",
+                len(c) == n and c[-1].get("media_type") == tip and ai_yok(c) and not any("is_made_with_ai" in d for d in c))
 
 
 def senaryo_fb_surum():
@@ -1592,20 +1621,19 @@ def senaryo_yayin78():
     kontrol("Threads: karusel 4 cocuk + CAROUSEL, video VIDEO", sum(1 for c in th if c[3].get("is_carousel_item") == "true") == 4
             and any(c[3].get("media_type") == "CAROUSEL" for c in th) and any(c[3].get("media_type") == "VIDEO" for c in th))
     yt = [c for c in otr.cagri if "upload/youtube/v3/videos" in c[1] and c[0] == "POST"]
-    kontrol("YT: hasPaidProductPlacement ACIKCA false + part, containsSyntheticMedia true",
+    kontrol("YT: hasPaidProductPlacement ACIKCA false + part, containsSyntheticMedia ACIKCA False (yz_beyani=evet satirda)",
             yt and yt[0][5]["paidProductPlacementDetails"] == {"hasPaidProductPlacement": False}
-            and "paidProductPlacementDetails" in yt[0][2]["part"].split(",") and yt[0][5]["status"]["containsSyntheticMedia"] is True)
+            and "paidProductPlacementDetails" in yt[0][2]["part"].split(",") and yt[0][5]["status"].get("containsSyntheticMedia", "YOK") is False and rows[-1]["yz_beyani"] == "evet")
     kontrol("YT: kapak thumbnails.set", any("thumbnails/set" in c[1] for c in otr.cagri))
     kontrol("YT: etiketler (pano) + kategori 26 + selfDeclaredMadeForKids false", yt[0][5]["snippet"].get("tags") == [x.strip() for x in rows[-1]["pano"].split(",")] and len(rows[-1]["pano"].split(",")) == 5
             and yt[0][5]["snippet"]["categoryId"] == "26" and yt[0][5]["status"]["selfDeclaredMadeForKids"] is False)
-    kontrol("AI isareti IG: is_ai_generated yalniz ust kapsayicida (karusel cocugunda yok), reelde var",
-            all("is_ai_generated" not in c[3] for c in cocuk) and any(c[3].get("media_type") == "CAROUSEL" and c[3].get("is_ai_generated") == "true" for c in igm)
-            and reel[0][3].get("is_ai_generated") == "true")
-    kontrol("AI isareti Threads: is_made_with_ai yalniz ust kapsayicida", all("is_made_with_ai" not in c[3] for c in th if c[3].get("is_carousel_item"))
-            and all(c[3].get("is_made_with_ai") == "true" for c in th if c[3].get("media_type") in ("CAROUSEL", "VIDEO")))
-    kontrol("AI isareti FB: foto/feed'de API alani yok (gonderilmez), reel finish is_ai_generated=true, metinde AI cumlesi YOK (16 Ara)",
+    kontrol("AI isareti IG (KARARLAR_20261216_58): karusel ust + cocuk ve reelde is_ai_generated YOK",
+            igm and reel and not any("is_ai_generated" in c[3] for c in igm))
+    kontrol("AI isareti Threads (KARARLAR_20261216_58): karusel ust + cocuk ve videoda is_made_with_ai YOK",
+            th and not any("is_made_with_ai" in c[3] for c in th))
+    kontrol("AI isareti FB (KARARLAR_20261216_58): foto/feed ve reel start/finish'te AI alani YOK, metinde AI cumlesi YOK",
             not any("ai" in k_.lower() for c in ph + fd for k_ in c[3]) and AI not in fd[0][3]["message"]
-            and [c[3].get("is_ai_generated") for c in otr.cagri if c[1].endswith("/video_reels") and c[3].get("upload_phase") == "finish"] == ["true"])
+            and not any("is_ai_generated" in c[3] for c in otr.cagri if c[1].endswith("/video_reels")))
     # FB karusel taslak (gizli test): hicbir cagri herkese acik degil
     sifirla78()
     os.environ["SOSYAL_YAYIN_ACIK"] = ""
