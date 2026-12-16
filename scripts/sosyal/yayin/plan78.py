@@ -13,6 +13,15 @@ Sira: pin78_takvim.ONCELIK + data/sosyal/pinterest/SIRA_78.csv. Gunde --gunluk (
   hafta sonu dahil her gun, cift basina 2 ardisik gun: 1. gun karusel (IG/FB/Threads), 2. gun video (IG/FB reel, Threads video,
   YouTube Short). IG/FB/Threads her gun 1 gonderi; YouTube yalniz video gunlerinde (78). 78 x 2 = 156 ardisik gun, 546 satir.
   --gunluk yalniz 1. Saatler eski duzenin 1. cift saatleri (10:00-12:00 ET).
+--duzen 78 (Serdar 16 Ara 2026, KARARLAR_20261216_17; onayli set VIDEO15_E3_78_20261211_v2; hedef kitle ABD, saatler ET):
+  hafta sonu dahil HER gun tam 1 cift, ciftin 7 satiri AYNI gun; 78 ardisik gun, 78 x 7 = 546 satir. --gunluk yalniz 1.
+  Karusel (IG/FB/Threads) 10:00/10:05/10:10 ET; video (IG reel, FB reel, Threads video) 19:00/19:05/19:10 ET; YouTube Short
+  19:15 ET. Saat penceresi kapisi: karusel 10:00-10:59 ET, video 19:00-19:59 ET (19:xx ET = ertesi gun 01:xx/02:xx TR; gun ET'ye gore).
+  Saat gerekcesi: Buffer 2026 calismasi (https://buffer.com/resources/best-time-to-post-social-media/): Instagram hafta ici
+  09:00, Facebook 08:00-12:00, Threads 07:00-12:00 -> karusel sabah 10:00 ET; aksam Reels/Shorts icin guclu (Buffer: YouTube
+  Shorts hafta ici aksam, TikTok 18:00-23:00; ContentStudio https://contentstudio.io/blog/best-time-to-post-on-social-media :
+  Instagram ikinci pencere 18:00-20:00) -> video 19:00 ET. Kapi78: 78 ardisik gun (bosluk yok), her gun IG/FB/Threads tam
+  1 karusel + 1 video, YouTube tam 1, gunun 7 satiri ayni cift, her cift tam 1 gun, gun-platform toplami <= SINIR.
 Kapilar (PASS/FAIL): satir sayisi + cift basina 7 tur, secim.dogrula (icerik K1-K4 dahil) her satirda, yasak/sezon/uzun tire,
 "AstroLove" yalniz yok, hashtag/link kurallari, uzunluk sinirlari, saat penceresi, gunluk sinir, YouTube baslik cesitliligi.
 Video seti onaysizsa (config onay bos) video satirlarinin kaynak hatalari 'EKSIK' sayilir (plan yazilir, takvime yazilmaz).
@@ -131,7 +140,8 @@ def metin_kur(platform, tur, m, cift, i, link, ai):
     return "\n".join([baslik] + ["\n\n".join(_hashtagsiz(r["aciklama"]) + [YT_LINK, ai, " ".join(etiketler(cift, platform))])])
 
 
-DUZENLER = ("eski", "156")
+DUZENLER = ("eski", "156", "78")
+SAAT78 = ["10:00", "10:05", "10:10", "19:00", "19:05", "19:10", "19:15"]   # SIRA7 sirasiyla (duzen 78), ET
 
 
 def gunler(bas, hafta_sonu=False):
@@ -146,15 +156,15 @@ def gunler(bas, hafta_sonu=False):
 def plan(bas, gunluk, ilk_no=1, metin_kok=METIN, duzen="eski"):
     if duzen not in DUZENLER:
         raise ValueError(f"duzen {duzen!r} desteklenmiyor {DUZENLER}")
-    if duzen == "156" and gunluk != 1:
-        raise ValueError("duzen 156 yalniz --gunluk 1")
+    if duzen in ("156", "78") and gunluk != 1:
+        raise ValueError(f"duzen {duzen} yalniz --gunluk 1")
     ayar = icerik.ayar()
     ai = ayar.get("ai_cumlesi") or ""
     mt = metinler(metin_kok)
     ids = {c: lid for lid, c in icerik.poster78().items()}
     ciftler = sira()
     satirlar = []
-    gg = gunler(bas, hafta_sonu=(duzen == "156"))
+    gg = gunler(bas, hafta_sonu=(duzen in ("156", "78")))
     for k, c in enumerate(ciftler):
         if k % gunluk == 0:
             gun = next(gg)
@@ -167,7 +177,7 @@ def plan(bas, gunluk, ilk_no=1, metin_kok=METIN, duzen="eski"):
         except ValueError:
             vid = kap = ""
         alt = " || ".join(mt[("IG_KARUSEL_78", c)][f"alt_metin_{x}"].strip() for x in range(1, 5))
-        for (platform, tur, ic), hh in zip(SIRA7, SAAT[j]):
+        for (platform, tur, ic), hh in zip(SIRA7, SAAT78 if duzen == "78" else SAAT[j]):
             t = datetime.combine(gun_v if ic == "v" else gun, datetime.strptime(hh, "%H:%M").time(), tzinfo=ET).astimezone(TR)
             satirlar.append({"tarih_saat_TR": t.strftime("%Y-%m-%d %H:%M"), "platform": platform, "tur": tur,
                              "medya": ";".join(kar) if ic == "k" else vid, "kapak": "" if ic == "k" else kap,
@@ -184,6 +194,7 @@ def plan(bas, gunluk, ilk_no=1, metin_kok=METIN, duzen="eski"):
     return satirlar
 
 
+DUZEN_AD = {"eski": "hafta ici", "156": "156 gun hafta sonu dahil", "78": "78 gun hafta sonu dahil (10:00/19:00 ET)"}
 EKSIK_RX = re.compile(r"kaynagi onayli degil \(Serdar onayi")   # yalniz onay eksigi; klasor/kalip/cift hatalari FAIL
 
 
@@ -194,13 +205,15 @@ def kapilar(satirlar, gunluk, duzen="eski"):
         return [f"duzen {duzen!r} desteklenmiyor"], eksik
     if duzen == "156":
         h += kapi156(satirlar)
+    if duzen == "78":
+        h += kapi78(satirlar)
     v_onay = bool(video_kaynak.ONAY_RX.match((video_kaynak.ayar().get("onay") or "").strip()))
     if len(satirlar) != 78 * 7:
         h.append(f"satir sayisi {len(satirlar)} != 546")
     say = Counter((s["_cift"], s["platform"], s["tur"]) for s in satirlar)
     if any(v != 1 for v in say.values()) or len(say) != 78 * 7 or len({s["_cift"] for s in satirlar}) != 78:
         h.append("cift/platform/tur tekrar ya da eksik (cift basina 7)")
-    gunp = Counter((s["tarih_saat_TR"][:10], s["platform"], s["tur"]) for s in satirlar)
+    gunp = Counter((et_zaman(s).date().isoformat(), s["platform"], s["tur"]) for s in satirlar)   # gun ET'ye gore (78: 19:xx ET = TR ertesi gun)
     for (g, p, tr), v in gunp.items():
         if v > min(gunluk, SINIR[p]):
             h.append(f"{g} {p}/{tr}: {v} gonderi > {gunluk}")
@@ -241,12 +254,60 @@ def kapilar(satirlar, gunluk, duzen="eski"):
                 h.append(f"satir {n}: YouTube kanal sayfasi cumlesi yok")
         if p == "instagram" and s["tur"] == "karusel" and len(secim.alt_parcalari(s)) != 4:
             h.append(f"satir {n}: Instagram karuselinde 4 alt metin yok")
-        et = datetime.strptime(s["tarih_saat_TR"], "%Y-%m-%d %H:%M").replace(tzinfo=TR).astimezone(ET)
-        if (et.weekday() >= 5 and duzen != "156") or not (10 <= et.hour < 12):
+        et = et_zaman(s)
+        if duzen == "78":
+            pass   # saat penceresi kapi78'de (karusel 10:xx, video 19:xx ET)
+        elif (et.weekday() >= 5 and duzen != "156") or not (10 <= et.hour < 12):
             h.append(f"satir {n}: saat {'hafta ici ' if duzen != '156' else ''}10:00-12:00 ET disinda ({et:%a %H:%M} ET)")
     if len({re.sub(r"\b(?:" + "|".join(video_kaynak.BURCLAR) + r")\b", "", x, flags=re.I) for x in yt}) < min(4, len(yt)):
         h.append("YouTube basliklarinda 4'ten az farkli kalip")
     return h, eksik
+
+
+def et_zaman(s):
+    return datetime.strptime(s["tarih_saat_TR"], "%Y-%m-%d %H:%M").replace(tzinfo=TR).astimezone(ET)
+
+
+def kapi78(satirlar):
+    """78 gunluk duzen (KARARLAR_20261216_17): 78 ardisik ET gunu (bosluk yok), her gun IG/FB/Threads tam 1 karusel + 1 video,
+    YouTube tam 1 (short), gunun 7 satiri ayni cift, her cift tam 1 gunde, gun-platform toplami <= SINIR; saat penceresi
+    karusel 10:00-10:59 ET, video 19:00-19:59 ET."""
+    h = []
+    gun = lambda s: et_zaman(s).date()
+    gs = sorted({gun(s) for s in satirlar})
+    if len(gs) != 78 or (gs and (gs[-1] - gs[0]).days != 77):
+        h.append(f"78 duzen: {len(gs)} farkli gun, ardisik 78 gun degil")
+    pt = Counter((gun(s), s["platform"], "k" if s["tur"] == "karusel" else "v") for s in satirlar)
+    pg = Counter((gun(s), s["platform"]) for s in satirlar)
+    gc = {}
+    for s in satirlar:
+        gc.setdefault(gun(s), set()).add(s["_cift"])
+    for g in gs:
+        for p in ("instagram", "facebook", "threads"):
+            for ic in ("k", "v"):
+                if pt[(g, p, ic)] != 1:
+                    h.append(f"78 duzen: {g} {p} {'karusel' if ic == 'k' else 'video'} {pt[(g, p, ic)]} (her gun tam 1)")
+        if pt[(g, "youtube", "v")] != 1 or pt[(g, "youtube", "k")] != 0:
+            h.append(f"78 duzen: {g} youtube {pg[(g, 'youtube')]} (her gun tam 1 short)")
+        for p, sinir in SINIR.items():
+            if pg[(g, p)] > sinir:
+                h.append(f"78 duzen: {g} {p} {pg[(g, p)]} > gunluk sinir {sinir}")
+        if len(gc[g]) != 1:
+            h.append(f"78 duzen: {g} gunde birden cok cift ({', '.join(sorted(gc[g]))})")
+    cg = {}
+    for s in satirlar:
+        cg.setdefault(s["_cift"], set()).add(gun(s))
+    for c, v in sorted(cg.items()):
+        if len(v) != 1:
+            h.append(f"78 duzen: {c} {len(v)} farkli gunde (tam 1 gun)")
+    if len(cg) != 78:
+        h.append(f"78 duzen: {len(cg)} farkli cift != 78")
+    for s in satirlar:
+        t, kar = et_zaman(s), s["tur"] == "karusel"
+        if t.hour != (10 if kar else 19):
+            h.append(f"78 duzen: satir {s.get('satir_no', '?')} {s['platform']}/{s['tur']} {t:%H:%M} ET "
+                     f"{'10:00-10:59' if kar else '19:00-19:59'} ET disinda")
+    return h
 
 
 def kapi156(satirlar):
@@ -284,12 +345,13 @@ def main(argv=None):
     ap.add_argument("--gunluk", type=int, default=1, help="gunde kac cift (1-2)")
     ap.add_argument("--metin-kok", default=METIN)
     ap.add_argument("--duzen", choices=DUZENLER, default="eski",
-                    help="eski: hafta ici, cift basina 1 gun (varsayilan); 156: hafta sonu dahil, karusel ve video ayri gun")
+                    help="eski: hafta ici, cift basina 1 gun (varsayilan); 156: hafta sonu dahil, karusel ve video ayri gun; "
+                         "78: hafta sonu dahil her gun 1 cift (karusel 10:00 ET, video 19:00 ET)")
     ap.add_argument("--ilk-no", type=int, required=True, help="takvimdeki en buyuk satir_no'dan buyuk olmali")
     ap.add_argument("--mevcut-en-buyuk", type=int, required=True, help="takvimdeki en buyuk satir_no (cakisma kapisi)")
     x = ap.parse_args(argv)
-    if x.duzen == "156" and x.gunluk != 1:
-        print("DUR: --duzen 156 yalniz --gunluk 1")
+    if x.duzen in ("156", "78") and x.gunluk != 1:
+        print(f"DUR: --duzen {x.duzen} yalniz --gunluk 1")
         return 2
     if not 1 <= x.gunluk <= len(SAAT):
         print(f"DUR: gunluk {x.gunluk} desteklenmiyor (1-{len(SAAT)})")
@@ -310,7 +372,7 @@ def main(argv=None):
         w.writeheader()
         w.writerows(satirlar)
     son = max(s["tarih_saat_TR"] for s in satirlar)
-    print(f"PLAN78 satir {len(satirlar)} | {x.gunluk} cift/gun, {'156 gun hafta sonu dahil' if x.duzen == '156' else 'hafta ici'} | {satirlar[0]['tarih_saat_TR'][:10]} -> {son[:10]}")
+    print(f"PLAN78 satir {len(satirlar)} | {x.gunluk} cift/gun, {DUZEN_AD[x.duzen]} | {satirlar[0]['tarih_saat_TR'][:10]} -> {son[:10]}")
     es = {e.split(" ", 2)[1] for e in eksik}
     print(f"PLAN78 eksik: {len(es)} satir (video seti onayi yok: video satirlari); ornek: {eksik[0] if eksik else '-'}")
     for e in h[:20]:

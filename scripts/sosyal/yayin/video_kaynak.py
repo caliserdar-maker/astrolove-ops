@@ -2,7 +2,7 @@
 """Video ve video kapagi kaynagi kapisi.
 Karar (Serdar 9-10 Ara 2026, KARARLAR_20261209_280): tum kanallarda video = 15 sn dikey video, ilk ve son kare cift kapagi
 (lacivert, buyuk altin sembol, burc isaretleri ve adlari); krem acilis yok. 25 Kas "Pinterest videosu" karari bunun yerine gecti.
-Yapilandirma: config/sosyal_video_kaynak.json {"klasor", "ad_kalibi", "kapak_klasor", "kapak_kalibi", "onay": "SERDAR_YYYYMMDD"}.
+Yapilandirma: config/sosyal_video_kaynak.json {"klasor", "ad_kalibi", "kapak_klasor", "kapak_kalibi", "onay": "SERDAR_YYYYMMDD[ (KARARLAR_YYYYMMDD_N)]"}.
 klasor ya da onay bossa HICBIR .mp4 medya gecerli degildir (onayla da yayin da GECERSIZ). Kapak ayni kurallarla (kapak klasoru +
 kalip; onay ayni). Cift alfabetik (kucuk harf), ayni burc cifti dahil 78.
 Kullanim: video_kaynak.py yol CANCER_LIBRA | kapak CANCER_LIBRA  -> takvime yazilacak Drive yolu."""
@@ -16,7 +16,8 @@ KOK = Path(__file__).resolve().parents[3]
 AYAR = Path(os.environ.get("SOSYAL_VIDEO_KAYNAK", KOK / "config/sosyal_video_kaynak.json"))
 BURCLAR = ["aquarius", "aries", "cancer", "capricorn", "gemini", "leo", "libra", "pisces", "sagittarius", "scorpio",
            "taurus", "virgo"]
-ONAY_RX = re.compile(r"^SERDAR_20\d{6}$")
+# onay kaydi: SERDAR_YYYYMMDD, istege bagli tek karar notu " (KARARLAR_YYYYMMDD_N)" (16 Ara); baska ek / bicim kabul edilmez
+ONAY_RX = re.compile(r"^SERDAR_20\d{6}(?: \(KARARLAR_20\d{6}_\d+\))?$")
 
 
 def ayar():
