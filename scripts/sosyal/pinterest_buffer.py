@@ -34,6 +34,7 @@ import re
 import sys
 import tempfile
 import time
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -317,6 +318,28 @@ def ai_metaveri(yol, tur):
     return out
 
 
+# ---------------------------------------------------------------- API anahtari
+# Pilot 49890215200 (16 Ara): anahtarli ilk istek UnicodeEncodeError ile gitmedi; secret degerinde latin-1 disi gorunmez karakter
+# (BOM / sifir genislikli) oldugu cikarimi. HTTP basligi ASCII olmali; gorunmez karakterler atilir, kalan ASCII disi DUR.
+GORUNMEZ = "\ufeff\u200b\u200c\u200d\u2060\u00a0"
+
+
+def anahtar_temizle(anahtar):
+    """Bas/son bosluk ve gorunmez karakterler (BOM, sifir genislikli, NBSP) atilir. ASCII disi ya da bosluk/kontrol karakteri
+    kalirsa DUR; hata metninde DEGER YOK, yalniz konum ve Unicode kategorisi. Bos -> ''."""
+    if not anahtar:
+        return ""
+    ortak.gizle(anahtar)
+    a = "".join(c for c in anahtar if c not in GORUNMEZ).strip()
+    kotu = [(i, unicodedata.category(c)) for i, c in enumerate(a) if not (c.isascii() and c.isprintable() and not c.isspace())]
+    if kotu:
+        raise Hata(f"BUFFER_API_KEY gecersiz karakter iceriyor (uzunluk {len(a)}; konum/kategori {kotu[:3]}); secret yeniden kaydedilmeli")
+    if a != anahtar:
+        ortak.log(f"BUFFER_API_KEY: {len(anahtar) - len(a)} gorunmez/bosluk karakteri atildi (deger yazilmaz)")
+    ortak.gizle(a)
+    return a
+
+
 # ---------------------------------------------------------------- Buffer istemcisi
 class Buffer:
     TIP = "kind name ofType{kind name ofType{kind name ofType{kind name ofType{kind name}}}}"
@@ -360,6 +383,8 @@ class Buffer:
             bas = self._h(**bas)
         try:
             r = self.http.post(API, json={"query": sorgu, "variables": degisken or {}}, headers=bas, timeout=ortak.HTTP_TIMEOUT)
+        except UnicodeEncodeError:
+            raise Hata("Buffer API istegi gonderilemedi: basliklarda ASCII disi karakter (istek gitmedi)") from None
         except Exception as e:  # noqa: BLE001
             raise Hata(f"Buffer API istegi basarisiz ({type(e).__name__})", belirsiz=yazim) from None
         if r.status_code == 429:
@@ -532,6 +557,7 @@ def calis(cift, pilot, http, anahtar, simdi=None, bekle=time.sleep, izle_sn=300,
     Anahtarsiz kuru: kapilar + canli okuma/girdi semasi denetimi (kimliksiz introspection); hesap, kanal, pano, tekrar ve
     gunluk sayi pilot isinde yazimdan ONCE okunur. Pilot anahtarsiz calismaz."""
     simdi = simdi or datetime.now(timezone.utc)
+    anahtar = anahtar_temizle(anahtar)
     pl = pinler(cift)
     h = kapilar(pl)
     if h:
