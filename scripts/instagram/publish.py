@@ -53,7 +53,7 @@ import requests
 SHEET_ID = os.environ.get("IG_PLAN_SHEET_ID", "1Cg--wybFqdCON9XCE-xF3F9FTiE5n6gIDnzJcpFdYhY")
 MEDIA_BASE = os.environ.get("MEDIA_BASE", "https://caliserdar-maker.github.io/astrolove-media").rstrip("/")
 GRAPH_BASE = os.environ.get("IG_GRAPH_BASE", "https://graph.instagram.com").rstrip("/")
-API_VER = os.environ.get("IG_API_VERSION", "v21.0")
+API_VER = os.environ.get("IG_API_VERSION", "v27.0")   # 16 Ara: v21.0 -> v27.0 (FB #170 ile ayni surum)
 TZ = ZoneInfo("Europe/Istanbul")
 RCLONE_CONF = Path(os.environ.get("RCLONE_CONFIG", Path.home() / ".config/rclone/rclone.conf"))
 RCLONE_REMOTE = os.environ.get("RCLONE_REMOTE", "gdrive")

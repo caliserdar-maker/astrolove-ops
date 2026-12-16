@@ -1,6 +1,7 @@
 """Facebook Sayfasi (graph.facebook.com). Reel: video_reels start -> rupload -> finish PUBLISHED (plan R4);
 gorunurluk=taslak: reel video_state=DRAFT, gorsel/karusel published=false (gizli test; herkese acik degil);
-gorsel: /{page}/photos (yerel dosya yuklenir).
+gorsel: /{page}/photos (yerel dosya yuklenir). Metin alani "caption" (16 Ara; resmi Graph API Reference v27.0 Page Photos, Creating >
+Parameters: caption "The description of the photo"; message "Deprecated. Please use the caption param instead."). /feed'te "message" surer.
 karusel (coklu foto, Serdar 10 Ara: IG'deki 4 gorselin hepsi): her foto /{page}/photos published=false ile yuklenir (resmi Page Photos:
 "upload without publishing"), sonra /{page}/feed attached_media[i]={"media_fbid": id} ile TEK gonderi (resmi Pages API Posts).
 Reel kapagi: finish'ten sonra /{video}/thumbnails (source, is_preferred=true); hata gonderiyi HATA yapmaz, uyari (videonun ilk
@@ -90,7 +91,7 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
     if tur == "gorsel":
         with open(m["yerel"], "rb") as f:
             j, _ = http.iste("POST", f"{BASE}/{k['page_id']}/photos", token=k["token"],
-                             data={"message": metin, "published": "false" if taslak else "true"}, dosyalar={"source": f})
+                             data={"caption": metin, "published": "false" if taslak else "true"}, dosyalar={"source": f})
         no = j.get("post_id") or j.get("id")
         if not no:
             raise Hata("photos no donmedi", belirsiz=True)

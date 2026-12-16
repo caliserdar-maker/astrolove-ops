@@ -81,7 +81,7 @@ class LinkDurum:
 
 def set78_hatasi(s):
     """78 plan satiri (not "PLAN78 <CIFT> <k|v>") onayli metin setiyle bayt bayt ayni degilse hata metni; degilse ''.
-    plan78.satir_kapi78 = plan78.kapi78_set ile ayni karsilastirma. 78 plan satiri olmayan satir (eski test) etkilenmez."""
+    plan78.satir_kapi78 = plan78.kapi78_set ile ayni karsilastirma. 78 plan satiri olmayan, poster78 linksiz satir (eski test) etkilenmez; poster78 linkli her satir notlu olmali (D1)."""
     import plan78
     try:
         h = plan78.satir_kapi78(s)
