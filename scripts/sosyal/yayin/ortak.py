@@ -3,6 +3,7 @@
 Kurallar (plan 4.5): token URL'de gitmez (Authorization basligi ya da form govdesi); zorunlu olarak sorguda
 giden uclar (token yenileme / degisim) icin `sorgu_sirri=True` verilir, hata metninden adres ve sir silinir.
 Yazan (POST) istekler ASLA otomatik yeniden denenmez (cift paylasim riski); yalniz GET 5xx/429'da 2 kez.
+Tek istisna takvim.Takvim.toplu_yaz: Sheets hucre DEGERI yazimi (idempotent, paylasim degil) 429/503'te bekleyip ayni partiyi yeniden dener.
 Hicbir hata metni ham istisna olarak disari cikmaz: Hata(temiz metin)."""
 import hashlib
 import json
@@ -54,6 +55,7 @@ class Hata(Exception):
         super().__init__(temizle(metin)[:300])
         self.belirsiz = belirsiz
         self.kod = kod
+        self.retry_after = None
 
 
 class Http:
@@ -103,8 +105,10 @@ class Http:
                 msg = msg.get("message") or msg.get("error_user_msg") or json.dumps(msg)[:200]
             if not isinstance(msg, str):  # ham govde hata metnine girmez (bilinmeyen alanlarda sir olabilir)
                 msg = "govde gizlendi"
-            raise Hata(f"{yontem} {url}: HTTP {r.status_code} {msg}", belirsiz=(yontem != "GET" and r.status_code >= 500),
-                       kod=r.status_code)
+            h = Hata(f"{yontem} {url}: HTTP {r.status_code} {msg}", belirsiz=(yontem != "GET" and r.status_code >= 500),
+                     kod=r.status_code)
+            h.retry_after = (getattr(r, "headers", None) or {}).get("Retry-After")   # yalniz bekleme suresi (sir degil)
+            raise h
         return j, r
 
 

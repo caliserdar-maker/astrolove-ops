@@ -266,6 +266,65 @@ def _kayit_oku(var_mi=False):
     return (d, True) if var_mi else d
 
 
+def _zaten_islenmis(s, onay):
+    """Ayni onayla daha once ONAY'lanmis ve yayin kosusunca paylasilmis / paylasiliyor (DURUM TAMAM ya da BEKLIYOR) satir.
+    Hazirla'da TUM kapilardan gecer ve icerik ozeti kayitli ONAY_OZET ile ayniysa atlanir (hata degil, hicbir sey yazilmaz;
+    plan "atlanan"); kapi hatasi ya da ozet farki -> ONAYLANMADI. HATA / KACTI satiri eskisi gibi ONAYLANMADI (elle bakilir)."""
+    return s.get("ONAY") == onay and (s.get("DURUM") or "").strip().split(" ")[0] in ("TAMAM", "BEKLIYOR")
+
+
+def _atlandi_log(n, s, onay):
+    if (s.get("DURUM") or "").strip().startswith("BEKLIYOR"):
+        log(f"satir {n}: UYARI zaten ONAY {onay}, DURUM BEKLIYOR: yarim kosu, elle bak (paylasildigi bilinmiyor); yeniden onaylanmadi")
+    else:
+        log(f"satir {n}: zaten ONAY {onay} ve paylasilmis (DURUM TAMAM); kapilar ve ozet ayni, atlandi")
+
+
+def _onay_toplu_yaz(tk, plan, gecen, onay):
+    """ONAY + ONAY_OZET toplu yazim (429 olayi 16 Ara: satir basina istek dakikalik yazim kotasini asti).
+    - Hucresi zaten AYNI deger olan satir (yarim kalan onceki kosu) yeniden yazilmaz; geri okumada yine dogrulanir.
+    - Partiler (takvim.YAZ_PARTI satir) tek values:batchUpdate; her denemeden once sayfa tazeden okunur: satir_no konumu,
+      icerik ozeti (plan md5) ve bos DURUM ayni degilse DUR (hicbir parti yazilmaz / kalan partiler yazilmaz).
+    - Yazimdan sonra sayfa yeniden okunur; ONAY ve ONAY_OZET hucreleri amaclanan metinle BAYT BAYT ayni olmali, degilse FARK -> 1."""
+    isler = []
+    for n, s, oz in gecen:
+        if s.get("ONAY") == onay and s.get("ONAY_OZET") == oz:
+            log(f"satir {n}: zaten ONAY {onay} ozet={oz} (onceki kosu); yeniden yazilmaz")
+            continue
+        if (s.get("ONAY") or "").strip():
+            log(f"satir {n}: onceki ONAY {(s.get('ONAY') or '').strip()} bu onayla degisir")
+        isler.append((s, {"ONAY": onay, "ONAY_OZET": oz}))
+
+    def kapi(rows, grup):
+        for s, al in grup:
+            d = tk.konumda(rows, s)
+            n = s["satir_no"].strip()
+            if str(d.get("satir_no") or "").strip() != n:
+                raise Hata(f"takvim satiri kaydi (Sheet satir {s['_sheet_satir']}: satir_no {n} degil); yazim durdu")
+            p = plan["satirlar"][n]
+            if secim.ozet(d, p["md5"]) != p["ozet"] or str(d.get("DURUM") or "").strip():
+                raise Hata(f"satir {n}: yazimdan hemen once takvimde degisti (icerik ya da DURUM); yazim durdu")
+
+    istek = tk.toplu_yaz(isler, kapi=kapi) if isler else 0
+    for s, al in isler:
+        log(f"satir {s['satir_no'].strip()}: ONAY {al['ONAY']} ozet={al['ONAY_OZET']}")
+    rows = tk.ham("UNFORMATTED_VALUE")
+    fark = []
+    for n, s, oz in gecen:
+        d = tk.konumda(rows, s)
+        if str(d.get("satir_no") or "").strip() != n:
+            fark.append(f"satir {n}: Sheet satir {s['_sheet_satir']} satir_no {str(d.get('satir_no'))[:20]!r}")
+            continue
+        for k, v in (("ONAY", onay), ("ONAY_OZET", oz)):
+            if d.get(k) != v:
+                fark.append(f"satir {n}: {k} beklenen {v!r} okunan {str(d.get(k))[:40]!r}")
+    for f in fark:
+        log(f"FARK {f}")
+    log(f"ONAY toplu yazim: {len(isler)} satir yazildi ({istek} istek), {len(gecen) - len(isler)} satir zaten ayniydi; "
+        f"geri okuma {len(gecen)} satir, FARK {len(fark)}")
+    return 1 if fark else 0
+
+
 def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None):
     """Iki asama (inceleme bulgusu: ONAY, medya yayina girmeden yazilmaz).
     hazirla: satir dogrulanir, medya indirilir, IG/Threads medyasi --medya-kok altina konur, plan JSON yazilir (takvime yazim yok).
@@ -284,6 +343,14 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
         kayit = _kayit_oku()
         gecen = []
         for n in nolar:
+            if n in plan.get("atlanan", {}):
+                s = satirlar[n]
+                if _zaten_islenmis(s, onay) and s.get("ONAY_OZET") == plan["atlanan"][n]:
+                    _atlandi_log(n, s, onay)
+                    continue
+                log(f"satir {n}: ONAYLANMADI (hazirlikta atlanan satir sonradan degisti)")
+                hata = 1
+                continue
             if n not in plan["satirlar"]:
                 log(f"satir {n}: ONAYLANMADI (hazirla asamasinda gecmedi)")
                 hata = 1
@@ -302,10 +369,7 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
         # kayit ONAY'dan ONCE yazilir: temizle onayli bir satirin medyasini hicbir an kayitsiz gormez
         if any(plan["satirlar"][n].get("genel") for n, _, _ in gecen):
             drive_yaz(MEDYA_KAYIT, json.dumps(kayit, ensure_ascii=False, sort_keys=True))
-        for n, s, oz in gecen:
-            tk.yaz(s, ONAY=onay, ONAY_OZET=oz)
-            log(f"satir {n}: ONAY {onay} ozet={oz}")
-        return hata
+        return max(hata, _onay_toplu_yaz(tk, plan, gecen, onay))
     plan = {"onay": onay, "satirlar": {}}
     simdi = simdi or datetime.now(secim.TZ)
     ld = LinkDurum()
@@ -319,7 +383,8 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
             sh = set78_hatasi(s)   # K8: 78 plan satiri onayli setle bayt bayt degilse ONAY yok
             if sh:
                 h.append(sh)
-            if (s.get("DURUM") or "").strip():
+            islenmis = _zaten_islenmis(s, onay)
+            if (s.get("DURUM") or "").strip() and not islenmis:
                 h.append("DURUM bos degil")
             if h:
                 log(f"satir {n}: ONAYLANMADI {'; '.join(h)}")
@@ -352,6 +417,15 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
                 hata = 1
                 continue
             oz = secim.ozet(s, [m["md5"] for m in md])
+            if islenmis:
+                if oz != s.get("ONAY_OZET"):
+                    log(f"satir {n}: ONAYLANMADI ayni onayla ONAY'li ve DURUM {(s.get('DURUM') or '').split(' ')[0]}, "
+                        f"ama icerik ozeti kayitli ONAY_OZET'ten farkli (icerik sonradan degisti); elle bakin")
+                    hata = 1
+                    continue
+                _atlandi_log(n, s, onay)
+                plan.setdefault("atlanan", {})[n] = oz
+                continue
             if kuru:
                 log(f"satir {n}: KURU onaylanirdi ozet={oz}")
                 continue
