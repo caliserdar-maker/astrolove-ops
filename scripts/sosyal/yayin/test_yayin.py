@@ -601,9 +601,29 @@ def senaryo_video_kaynak():
     kontrol("FAIL ayar onaysizken onayla video satirini hazirlamaz", rc == 1 and "31" not in json.loads((TMP / "p31.json").read_text())["satirlar"])
     VAYAR.write_text(eski)
     gercek = json.loads((KOK.parents[2] / "config/sosyal_video_kaynak.json").read_text())
-    kontrol("depodaki ayar: 15 sn set klasoru/kalibi tanimli, onay BOS (78 set + Serdar onayina kadar video yayini yok)",
-            gercek.get("klasor") == "ASTROLOVE/SOSYAL/VIDEO15_78" and gercek.get("onay") == ""
-            and gercek.get("ad_kalibi") == "{a}-and-{b}-astroloveart-15s.mp4" and gercek.get("kapak_kalibi") == "{a}-and-{b}-astroloveart-kapak.jpg")
+    kontrol("depodaki ayar: onayli E3 v2 seti (YAYIN alt klasoru, -e3.mp4), kapak klasoru, onay KARARLAR_20261216_17",
+            gercek.get("klasor") == "OFIS/VIDEO15_E3_78_20261211_v2/YAYIN" and gercek.get("onay") == "SERDAR_20261216 (KARARLAR_20261216_17)"
+            and gercek.get("ad_kalibi") == "{a}-and-{b}-e3.mp4" and gercek.get("kapak_klasor") == "ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK"
+            and gercek.get("kapak_kalibi") == "{a}-and-{b}-astroloveart-kapak.jpg" and V.ONAY_RX.match(gercek["onay"]))
+    # depodaki ayarla kalip kapisi: e3 yayin dosyasi gecer; -sessiz / -onizleme / baska klasor / eski 15s adi reddedilir
+    VAYAR.write_text(json.dumps(gercek))
+    try:
+        D = "OFIS/VIDEO15_E3_78_20261211_v2"
+        kontrol("gercek ayar: YAYIN/cancer-and-leo-e3.mp4 gecer, yol/kapak yardimcilari", V.medya_hatasi(f"{D}/YAYIN/cancer-and-leo-e3.mp4") == ""
+                and V.yol("CANCER_LEO") == f"{D}/YAYIN/cancer-and-leo-e3.mp4" and V.video_cifti(f"{D}/YAYIN/leo-and-leo-e3.mp4") == ("leo", "leo")
+                and V.kapak_yol("CANCER_LEO") == "ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK/cancer-and-leo-astroloveart-kapak.jpg"
+                and V.kapak_hatasi(V.kapak_yol("CANCER_LEO")) == "")
+        for yol, ad in ((f"{D}/YAYIN/cancer-and-leo-e3-sessiz.mp4", "-sessiz"), (f"{D}/SESSIZ/cancer-and-leo-e3-sessiz.mp4", "SESSIZ klasoru"),
+                        (f"{D}/YAYIN/cancer-and-leo-e3-onizleme.mp4", "-onizleme"), (f"{D}/ONIZLEME/cancer-and-leo-e3-onizleme.mp4", "ONIZLEME klasoru"),
+                        (f"{D}/cancer-and-leo-e3.mp4", "ust klasor"), (f"{D}/YAYIN/cancer-and-leo-astroloveart-15s.mp4", "eski 15s adi"),
+                        (f"{D}/YAYIN/leo-and-cancer-e3.mp4", "alfabetik degil")):
+            kontrol(f"FAIL gercek ayar video kalibi: {ad} reddedilir", V.medya_hatasi(yol) != "" and V.video_cifti(yol) is None)
+        for onay in ("SERDAR_20261216 (KARARLAR_20261216_17) x", "SERDAR_20261216 KARARLAR_20261216_17", "SERDAR_20261216 ()",
+                     "serdar_20261216 (KARARLAR_20261216_17)", "(KARARLAR_20261216_17)"):
+            VAYAR.write_text(json.dumps({**gercek, "onay": onay}))
+            kontrol(f"FAIL onay bicimi reddedilir: {onay!r}", V.medya_hatasi(f"{D}/YAYIN/cancer-and-leo-e3.mp4") != "")
+    finally:
+        VAYAR.write_text(eski)
 
 
 def senaryo_abd():
@@ -1508,7 +1528,7 @@ def senaryo_plan78_yeni():
     gv = json.loads((KOK.parents[2] / "config/sosyal_video_kaynak.json").read_text())
     eski = video_kaynak.AYAR
     gercek_v = TMP / "gercek_v.json"
-    gercek_v.write_text(json.dumps(gv))
+    gercek_v.write_text(json.dumps({**gv, "onay": ""}))   # onaysiz ayar davranisi (depodaki ayar 16 Ara'dan beri onayli)
     video_kaynak.AYAR = gercek_v
     out = TMP / "plan.csv"
     arg = ["--baslangic", "2026-12-14", "--cikti", str(out), "--ilk-no", "101", "--mevcut-en-buyuk", "2"]
@@ -1568,6 +1588,145 @@ def senaryo_plan78_yeni():
     kontrol("plan78 yasak: Valentina adi, AstroLoveArt ve ilan no serbest", plan78.yasak_bul("Valentina by AstroLoveArt https://astroloveart.etsy.com/listing/4570143387") == "")
     video_kaynak.AYAR = eski
     icerik_kapilari(False)
+
+
+def senaryo_plan78_78():
+    """--duzen 78 (Serdar 16 Ara, KARARLAR_20261216_17): her gun 1 cift, 7 satir ayni gun; karusel 10:00 ET, video 19:00 ET,
+    78 ardisik gun (hafta sonu dahil). Depodaki gercek video ayariyla (onayli)."""
+    import plan78
+    import video_kaynak
+    from zoneinfo import ZoneInfo as _Z
+    from datetime import date
+    icerik_kapilari(True)
+    eski = video_kaynak.AYAR
+    gercek_v = TMP / "gercek_v78.json"
+    gercek_v.write_text((KOK.parents[2] / "config/sosyal_video_kaynak.json").read_text())
+    video_kaynak.AYAR = gercek_v
+    try:
+        out = TMP / "plan78d.csv"
+        arg = ["--baslangic", "2026-12-17", "--cikti", str(out), "--ilk-no", "101", "--mevcut-en-buyuk", "2"]
+        with contextlib.redirect_stdout(io.StringIO()) as o:
+            rc = plan78.main(arg + ["--duzen", "78"])
+        r = list(csv.DictReader(open(out, encoding="utf-8"))) if out.exists() else []
+        kontrol("plan78 78: cikis 0, 546 satir, KAPI PASS, HAZIRLIK TAMAM (gercek onayli ayar)", rc == 0 and len(r) == 546
+                and "KAPI PASS" in o.getvalue() and "HAZIRLIK TAMAM" in o.getvalue())
+        tz = _Z("Europe/Istanbul"), _Z("America/New_York")
+        et = lambda x: datetime.strptime(x["tarih_saat_TR"], "%Y-%m-%d %H:%M").replace(tzinfo=tz[0]).astimezone(tz[1])
+        gunler_ = sorted({et(x).date() for x in r})
+        kontrol("plan78 78: 78 ardisik ET gunu 2026-12-17 -> 2027-03-04, hafta sonu dahil", len(gunler_) == 78 and str(gunler_[0]) == "2026-12-17"
+                and str(gunler_[-1]) == "2027-03-04" and any(g.weekday() >= 5 for g in gunler_))
+        saat = {(x["platform"], x["tur"]): f"{et(x):%H:%M}" for x in r if " CANCER_LEO " in x["not"] + " "}
+        kontrol("plan78 78: saatler karusel 10:00/10:05/10:10, video 19:00/19:05/19:10, YT 19:15 ET",
+                saat == {("instagram", "karusel"): "10:00", ("facebook", "karusel"): "10:05", ("threads", "karusel"): "10:10",
+                         ("instagram", "reel"): "19:00", ("facebook", "reel"): "19:05", ("threads", "video"): "19:10", ("youtube", "short"): "19:15"}
+                and all(set(f"{et(x):%H}" for x in r if (x["tur"] == "karusel") == k) == {h} for k, h in ((True, "10"), (False, "19"))))
+        gc = {}
+        for x in r:
+            gc.setdefault(et(x).date(), []).append(x)
+        kontrol("plan78 78: her gun 7 satir, tek cift, IG/FB/Threads 1 karusel + 1 video, YT 1",
+                all(len(v) == 7 and len({y["not"].split()[1] for y in v}) == 1
+                    and Counter((y["platform"], y["tur"]) for y in v) == Counter([(p, t) for p, t, _ in plan78.SIRA7]) for v in gc.values()))
+        kontrol("plan78 78: video satirlari onayli E3 yayin dosyasi + kapak", all(x["medya"].startswith("OFIS/VIDEO15_E3_78_20261211_v2/YAYIN/")
+                and x["medya"].endswith("-e3.mp4") and x["kapak"].startswith("ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK/") for x in r if x["tur"] != "karusel"))
+        kontrol("plan78 78: satir_no 101..646 ardisik", [int(x["satir_no"]) for x in r] == list(range(101, 647)))
+        with contextlib.redirect_stdout(io.StringIO()) as o:
+            rc = plan78.main(arg + ["--duzen", "78", "--gunluk", "2"])
+        kontrol("FAIL plan78 78: --gunluk 2 DUR", rc == 2 and "yalniz --gunluk 1" in o.getvalue())
+        # kapilar: temiz plan PASS; her bozukluk FAIL
+        tam = plan78.plan(date(2026, 12, 17), 1, 101, duzen="78")
+        h, eks = plan78.kapilar(tam, 1, "78")
+        kontrol("plan78 78: kapilar(plan) temiz, eksik yok", h == [] and eks == [])
+        h, _ = plan78.kapilar(tam, 1, "eski")
+        kontrol("FAIL plan78 78: 78 plani eski duzen kapisinda FAIL (hafta sonu / 19:00)", any("10:00-12:00 ET disinda" in e for e in h))
+        h, _ = plan78.kapilar(tam, 1, "156")
+        kontrol("FAIL plan78 78: 78 plani 156 kapisinda FAIL", any("ardisik 156 gun degil" in e for e in h))
+        h, _ = plan78.kapilar(plan78.plan(date(2026, 12, 17), 1, 101, duzen="156"), 1, "78")
+        kontrol("FAIL plan78 78: 156 plani 78 kapisinda FAIL", any("ardisik 78 gun degil" in e for e in h))
+
+        def _kopya(rows):
+            return [dict(x) for x in rows]
+
+        def _tr(x, gun=0, saat=None):
+            t = et(x) + timedelta(days=gun)
+            if saat:
+                t = t.replace(hour=int(saat[:2]), minute=int(saat[3:]))
+            x["tarih_saat_TR"] = t.astimezone(tz[0]).strftime("%Y-%m-%d %H:%M")
+
+        ciftler = [x["_cift"] for x in tam if x["platform"] == "youtube"]
+        # 1) bir gun dusurulur (2. gunun ciftinin 7 satiri silinir)
+        gun_dus = [x for x in tam if x["_cift"] != ciftler[1]]
+        # 2) bir satirin cifti degistirilir
+        degis = _kopya(tam)
+        hedef = next(x for x in degis if x["_cift"] == ciftler[0] and x["platform"] == "facebook" and x["_ic"] == "v")
+        hedef["_cift"] = ciftler[5]
+        # 3) karusel satiri pencere disina (11:00 ET)
+        pencere = _kopya(tam)
+        _tr(next(x for x in pencere if x["_cift"] == ciftler[3] and x["platform"] == "instagram" and x["_ic"] == "k"), saat="11:00")
+        # 3b) video satiri 20:00 ET
+        pencere_v = _kopya(tam)
+        _tr(next(x for x in pencere_v if x["_cift"] == ciftler[3] and x["platform"] == "youtube"), saat="20:00")
+        # 4) bir cift iki kez: son gunun cifti yerine 1. cift (ayni saatlerle)
+        tekrar = _kopya(tam)
+        for x in tekrar:
+            if x["_cift"] == ciftler[-1]:
+                x["_cift"] = ciftler[0]
+        # 5) arada bos gun: son cift bir gun ileri
+        bosluk = _kopya(tam)
+        for x in bosluk:
+            if x["_cift"] == ciftler[-1]:
+                _tr(x, gun=1)
+        # 6) video ertesi gune kayar (karusel ve video ayri gun)
+        ayri = _kopya(tam)
+        for x in ayri:
+            if x["_cift"] == ciftler[10] and x["_ic"] == "v":
+                _tr(x, gun=1)
+        # 7) YouTube bir gun eksik
+        yt_yok = [x for x in tam if not (x["_cift"] == ciftler[7] and x["platform"] == "youtube")]
+        bozuklar = {
+            "bir gun dusuruldu": (gun_dus, "ardisik 78 gun degil"),
+            "bir satirin cifti degisti": (degis, "gunde birden cok cift"),
+            "karusel 11:00 ET (pencere disi)": (pencere, "10:00-10:59 ET disinda"),
+            "YouTube 20:00 ET (pencere disi)": (pencere_v, "19:00-19:59 ET disinda"),
+            "bir cift iki kez": (tekrar, "2 farkli gunde"),
+            "arada bos gun": (bosluk, "ardisik 78 gun degil"),
+            "video ertesi gune kaydi": (ayri, "gunde birden cok cift"),
+            "YouTube bir gun yok": (yt_yok, "youtube 0 (her gun tam 1 short)"),
+        }
+        for ad, (rows, desen) in bozuklar.items():
+            h, _ = plan78.kapilar(rows, 1, "78")
+            kontrol(f"FAIL plan78 78: {ad} -> kapi FAIL ({desen})", any(desen in e for e in h))
+        # gun-platform SINIR: sinir 1'e indirilince (IG gunde 2) FAIL
+        eski_s = dict(plan78.SINIR)
+        plan78.SINIR["instagram"] = 1
+        try:
+            h, _ = plan78.kapilar(tam, 1, "78")
+        finally:
+            plan78.SINIR.clear()
+            plan78.SINIR.update(eski_s)
+        kontrol("FAIL plan78 78: gun-platform toplami SINIR'i asarsa FAIL", any("> gunluk sinir 1" in e for e in h))
+        # gercek kod mutasyonu: kapi78 dallari bozulunca ilgili bozuk plan artik yakalanmamali
+        import importlib.util
+        kaynak = Path(plan78.__file__).read_text(encoding="utf-8")
+        mutasyonlar = [
+            ("ardisik gun kontrolu silindi", "if len(gs) != 78 or (gs and (gs[-1] - gs[0]).days != 77):", "if False:", "bir gun dusuruldu"),
+            ("tek cift kontrolu silindi", "if len(gc[g]) != 1:", "if False:", "bir satirin cifti degisti"),
+            ("saat penceresi silindi", "if t.hour != (10 if kar else 19):", "if False:", "karusel 11:00 ET (pencere disi)"),
+            ("cift tek gun kontrolu silindi", "if len(v) != 1:", "if False:", "bir cift iki kez"),
+        ]
+        for ad, eski_k, yeni_k, hedef_ad in mutasyonlar:
+            if kaynak.count(eski_k) != 1:
+                kontrol(f"mutasyon plan78 78: {ad} (kaynakta bulunamadi)", False)
+                continue
+            spec = importlib.util.spec_from_loader("plan78_mut78", loader=None)
+            mm = importlib.util.module_from_spec(spec)
+            mm.__file__ = plan78.__file__
+            exec(compile(kaynak.replace(eski_k, yeni_k), plan78.__file__, "exec"), mm.__dict__)
+            rows, desen = bozuklar[hedef_ad]
+            h, _ = mm.kapilar(rows, 1, "78")
+            kontrol(f"mutasyon plan78 78: {ad} -> '{hedef_ad}' artik yakalanmaz (test FAIL verirdi)", not any(desen in e for e in h))
+    finally:
+        video_kaynak.AYAR = eski
+        icerik_kapilari(False)
 
 
 def senaryo_plan78_156():
@@ -1776,7 +1935,7 @@ if __name__ == "__main__":
     try:
         for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_son_an,
                   senaryo_onayla, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
-                  senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156,
+                  senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78,
                   senaryo_token_ortam, senaryo_yml78, mutasyon, mutasyon78):
             try:
                 f()
