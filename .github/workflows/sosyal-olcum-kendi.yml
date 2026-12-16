@@ -25,6 +25,10 @@ jobs:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
     steps:
+      - name: Takvim kimligini maskele
+        run: |
+          # SOSYAL_TAKVIM_ID (repo degiskeni) sonraki adim loglarinda gizlenir; bos deger maskelenmez
+          if [ -n "${SOSYAL_TAKVIM_ID:-}" ]; then echo "::add-mask::$SOSYAL_TAKVIM_ID"; fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

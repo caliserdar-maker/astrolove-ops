@@ -12,7 +12,7 @@ on:
   workflow_dispatch: {}
 
 # Runner imaji ve ffmpeg SABIT (K7 olcutu surume bagli; K7_OLCUM.json "ffmpeg version 8.0.1-3ubuntu2", ubuntu-26.04 resolute
-# Release cebi 7:8.0.1-3ubuntu2). sosyal-k7-olcum, sosyal-yayin (yayin + onayla) ve sosyal-yayin-test ayni imaj + ayni ffmpeg.
+# Release cebi 7:8.0.1-3ubuntu2). sosyal-k7-olcum ve sosyal-yayin (yayin + onayla) ayni imaj + ayni ffmpeg.
 env:
   FFMPEG_APT: "7:8.0.1-3ubuntu2"
 

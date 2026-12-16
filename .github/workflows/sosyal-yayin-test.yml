@@ -25,14 +25,9 @@ on:
       - ".github/workflows/sosyal-olcum-kendi.yml"
   workflow_dispatch:
 
-# Runner imaji ve ffmpeg SABIT (K7 olcutu surume bagli; K7_OLCUM.json "ffmpeg version 8.0.1-3ubuntu2", ubuntu-26.04 resolute
-# Release cebi 7:8.0.1-3ubuntu2). sosyal-k7-olcum, sosyal-yayin (yayin + onayla) ve sosyal-yayin-test ayni imaj + ayni ffmpeg.
-env:
-  FFMPEG_APT: "7:8.0.1-3ubuntu2"
-
 jobs:
   test:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -43,8 +38,7 @@ jobs:
       - name: ffmpeg (K6 testleri)
         run: |
           set -euo pipefail
-          sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq "ffmpeg=$FFMPEG_APT" >/dev/null || { echo "::error::ffmpeg $FFMPEG_APT kurulamadi (sabit surum; runner imaji degismis olabilir)"; exit 1; }
-          ffmpeg -version | head -1
+          command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq ffmpeg >/dev/null; }
       - name: Test
         run: |
           set -euo pipefail

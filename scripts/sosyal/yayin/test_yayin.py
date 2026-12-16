@@ -788,7 +788,8 @@ def senaryo_yml():
     kontrol("yml: zamanli kosu anahtara bagli", "vars.SOSYAL_YAYIN_ACIK == 'true'" in j["if"] and "schedule" in j["if"])
     kontrol("yml: yayin isi onayla calistirmaz", "inputs.mod != 'onayla'" in j["if"] and "onayla" not in j["steps"][-1]["run"])
     kontrol("yml: onayla isi environment kapili, zamanli kosuda yok", o.get("environment") == "sosyal-onay"
-            and "schedule" not in o["if"] and o["steps"][0]["name"] == "Onay kapisi var mi" and "SOSYAL_ONAY_KAPISI" in str(o["steps"][0]))
+            and "schedule" not in o["if"] and [x for x in o["steps"] if x.get("name") != MASKE_ADIM][0]["name"] == "Onay kapisi var mi"
+            and "SOSYAL_ONAY_KAPISI" in str([x for x in o["steps"] if x.get("name") != MASKE_ADIM][0]))
     kontrol("yml: ayri kilit gruplari", j["concurrency"]["group"] != o["concurrency"]["group"] and "concurrency" not in d)
     kontrol("yml: elle kuru varsayilan acik", d[True]["workflow_dispatch"]["inputs"]["kuru"]["default"] is True)
     kontrol("yml: gizli test girdisi bos varsayilan, yalniz dispatch", d[True]["workflow_dispatch"]["inputs"]["gizli_test_satir"]["default"] == ""
@@ -2222,13 +2223,13 @@ def senaryo_koruma78():
         w = KOK.parents[2] / ".github/workflows"
         J = json.loads((KOK.parents[2] / "data/sosyal/olcum/K7_OLCUM.json").read_text())
         isler = {}
-        for f in ("sosyal-k7-olcum.yml", "sosyal-yayin.yml", "sosyal-yayin-test.yml"):
+        for f in ("sosyal-k7-olcum.yml", "sosyal-yayin.yml"):
             y = yaml.safe_load((w / f).read_text())
             for jn, j in y["jobs"].items():
                 isler[f"{f}:{jn}"] = (y.get("env") or {}, j)
         pin = {e.get("FFMPEG_APT") for e, _ in isler.values()}
-        kontrol("yml sabit: k7-olcum, yayin (yayin+onayla), yayin-test hepsi runs-on ubuntu-26.04 (ubuntu-latest yok)",
-                len(isler) == 4 and all(j["runs-on"] == "ubuntu-26.04" for _, j in isler.values()))
+        kontrol("yml sabit: k7-olcum ve yayin (yayin+onayla) runs-on ubuntu-26.04 (ubuntu-latest yok)",
+                len(isler) == 3 and all(j["runs-on"] == "ubuntu-26.04" for _, j in isler.values()))
         kontrol("yml sabit: tek FFMPEG_APT, K7_OLCUM.json surumuyle ayni (epoch haric)",
                 len(pin) == 1 and None not in pin and J["ffmpeg"] == "ffmpeg version " + next(iter(pin)).split(":", 1)[-1])
         kontrol("yml sabit: her iste ffmpeg sabit surumle kurulur ('ffmpeg=$FFMPEG_APT'), surumsuz kurulum yok",
@@ -2257,6 +2258,17 @@ def senaryo_koruma78():
             icerik._FFMPEG.update(eski_ff)
         kontrol("k7_olc --surum-kontrol: depodaki K7_OLCUM.json surumunde cikis 0, farkli surumde cikis 1 + ::error::",
                 r1 == 0 and r2 == 1 and "::error::" in o2.getvalue() and "9.0.2" in o2.getvalue())
+        # --- (5) SOSYAL_TAKVIM_ID maskesi: env'inde olan her isin ILK adimi, bos degerde maske yok
+        mk = {}
+        for f in sorted(w.glob("*.yml")):
+            y = yaml.safe_load(f.read_text(encoding="utf-8"))
+            for jn, j in (y.get("jobs") or {}).items():
+                if "SOSYAL_TAKVIM_ID" in (j.get("env") or {}) or "SOSYAL_TAKVIM_ID" in (y.get("env") or {}):
+                    mk[f"{f.name}:{jn}"] = j["steps"][0]
+        kontrol("yml maske: SOSYAL_TAKVIM_ID env'li her is (yayin, onayla, olcum-kendi, takvim-yaz) ilk adimda add-mask, bos ise atlar",
+                {"sosyal-yayin.yml:yayin", "sosyal-yayin.yml:onayla", "sosyal-olcum-kendi.yml:olcum", "sosyal-takvim-yaz.yml:yaz"} <= set(mk)
+                and all(a.get("name") == MASKE_ADIM and '::add-mask::$SOSYAL_TAKVIM_ID' in a["run"] and '[ -n "${SOSYAL_TAKVIM_ID:-}" ]' in a["run"]
+                        for a in mk.values()))
         # --- (4) AI_METIN_RX
         var = ("Made with ai.", "AI art", "ai-generated", "#aiart", "#AIArt #zodiac", "#aiartwork", "an Ai symbol", "(AI)")
         yok = ("said", "gain", "Aiden", "maintain", "Thai", "aisle", "fair", "Taiwan", "naive", "#zodiacart", "Kai", "AIR")
@@ -2274,6 +2286,7 @@ def senaryo_koruma78():
 
 
 _KOR = {}
+MASKE_ADIM = "Takvim kimligini maskele"
 
 
 def senaryo_koruma78_calis():

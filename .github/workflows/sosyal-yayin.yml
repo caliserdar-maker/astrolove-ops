@@ -39,7 +39,7 @@ on:
     - cron: "7,37 * * * *"
 
 # Runner imaji ve ffmpeg SABIT (K7 olcutu surume bagli; K7_OLCUM.json "ffmpeg version 8.0.1-3ubuntu2", ubuntu-26.04 resolute
-# Release cebi 7:8.0.1-3ubuntu2). sosyal-k7-olcum, sosyal-yayin (yayin + onayla) ve sosyal-yayin-test ayni imaj + ayni ffmpeg.
+# Release cebi 7:8.0.1-3ubuntu2). sosyal-k7-olcum ve sosyal-yayin (yayin + onayla) ayni imaj + ayni ffmpeg.
 env:
   FFMPEG_APT: "7:8.0.1-3ubuntu2"
 
@@ -62,6 +62,10 @@ jobs:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
     steps:
+      - name: Takvim kimligini maskele
+        run: |
+          # SOSYAL_TAKVIM_ID (repo degiskeni) sonraki adim loglarinda gizlenir; bos deger maskelenmez
+          if [ -n "${SOSYAL_TAKVIM_ID:-}" ]; then echo "::add-mask::$SOSYAL_TAKVIM_ID"; fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -128,6 +132,10 @@ jobs:
     env:
       SOSYAL_TAKVIM_ID: ${{ vars.SOSYAL_TAKVIM_ID }}
     steps:
+      - name: Takvim kimligini maskele
+        run: |
+          # SOSYAL_TAKVIM_ID (repo degiskeni) sonraki adim loglarinda gizlenir; bos deger maskelenmez
+          if [ -n "${SOSYAL_TAKVIM_ID:-}" ]; then echo "::add-mask::$SOSYAL_TAKVIM_ID"; fi
       - name: Onay kapisi var mi
         env:
           KAPI: ${{ vars.SOSYAL_ONAY_KAPISI }}
