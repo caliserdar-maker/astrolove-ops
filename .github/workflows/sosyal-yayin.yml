@@ -54,6 +54,8 @@ jobs:
       YAYIN_FB: ${{ vars.YAYIN_FB }}
       YAYIN_THREADS: ${{ vars.YAYIN_THREADS }}
       YAYIN_YT: ${{ vars.YAYIN_YT }}
+      # Facebook Graph API surumu (Merkez 16 Ara: v21.0 -> v27.0); kodda varsayilan da v27.0. IG ayri degisken (IG_API_VERSION).
+      FB_API_VERSION: v27.0
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
     steps:

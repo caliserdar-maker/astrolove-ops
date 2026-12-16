@@ -18,7 +18,7 @@ import kimlik  # noqa: E402
 DONUS = "https://caliserdar-maker.github.io/astrolove-media/app/oauth.html"
 KISA = {"instagram": "IG", "facebook": "FB", "threads": "THREADS", "youtube": "YT"}
 IG_G = os.environ.get("IG_GRAPH_BASE", "https://graph.instagram.com").rstrip("/")
-FB_G = os.environ.get("FB_GRAPH_BASE", "https://graph.facebook.com").rstrip("/") + "/" + os.environ.get("FB_API_VERSION", "v21.0")
+FB_G = os.environ.get("FB_GRAPH_BASE", "https://graph.facebook.com").rstrip("/") + "/" + os.environ.get("FB_API_VERSION", "v27.0")
 TH_G = os.environ.get("TH_GRAPH_BASE", "https://graph.threads.net").rstrip("/")
 IG_OAUTH = os.environ.get("IG_OAUTH_BASE", "https://api.instagram.com").rstrip("/")
 GOOGLE_TOKEN = os.environ.get("YT_TOKEN_URL", "https://oauth2.googleapis.com/token")
@@ -52,7 +52,7 @@ def link(p, simdi=None):
         u = "https://www.instagram.com/oauth/authorize"
         q["scope"] = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights"
     elif p == "facebook":
-        u = "https://www.facebook.com/" + os.environ.get("FB_API_VERSION", "v21.0") + "/dialog/oauth"
+        u = "https://www.facebook.com/" + os.environ.get("FB_API_VERSION", "v27.0") + "/dialog/oauth"
         cfg = os.environ.get("FB_CONFIG_ID", "").strip()
         if cfg:  # Facebook Login for Business: yapilandirma kimligi scope'un yerine gecer (izinler yapilandirmada)
             q["config_id"] = cfg

@@ -744,6 +744,46 @@ def senaryo_fb_ai():
             and not any("ai" in k_.lower() for c in otr.cagri if c[1].endswith(("/photos", "/feed")) for k_ in c[3]))
 
 
+def senaryo_fb_surum():
+    """FB Graph API surumu (Merkez 16 Ara): varsayilan v27.0; graph + rupload adresleri /v27.0/; FB_API_VERSION ortam degiskeni gecerli;
+    sosyal-yayin.yml yayin isinde FB_API_VERSION=v27.0 acik yazili."""
+    import importlib
+    import yaml
+    from kanal import facebook as F
+    eski = os.environ.pop("FB_API_VERSION", None)
+    try:
+        importlib.reload(F)
+        importlib.reload(izin)
+        kontrol("FB surum: kod varsayilani v27.0 (facebook + izin)", F.VER == "v27.0" and F.BASE.endswith("/v27.0")
+                and F.RUPLOAD.endswith("/video-upload/v27.0") and izin.FB_G.endswith("/v27.0"))
+        sifirla()
+        acik()
+        L = "https://astroloveart.etsy.com/listing/1"
+        otr = Oturum([satir(96, "facebook", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4", link=L), satir(97, "facebook", "gorsel", "SOSYAL/a.jpg", link=L),
+                      satir(98, "facebook", "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg")])
+        rc, out = kos(otr, "yayin")
+        fb = [c[1] for c in otr.cagri if "facebook.com" in c[1]]
+        ucl = {u.rsplit("/", 1)[1] for u in fb}
+        kontrol("FB surum: tum FB istekleri /v27.0/ (graph + rupload), v21 yok", rc == 0 and fb and all("/v27.0/" in u for u in fb)
+                and not any("v21" in u for u in fb) and {"video_reels", "photos", "feed", "comments"} <= ucl
+                and any(u.startswith("https://rupload.facebook.com/video-upload/v27.0/") for u in fb))
+        os.environ["FB_API_VERSION"] = "v99.0"
+        importlib.reload(F)
+        sifirla()
+        acik()
+        otr = Oturum([satir(99, "facebook", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4")])
+        rc, out = kos(otr, "yayin")
+        fb = [c[1] for c in otr.cagri if "facebook.com" in c[1]]
+        kontrol("FB surum: FB_API_VERSION ortam degiskeni gecerli (v99.0)", rc == 0 and fb and all("/v99.0/" in u for u in fb))
+    finally:
+        os.environ.pop("FB_API_VERSION", None)
+        if eski is not None:
+            os.environ["FB_API_VERSION"] = eski
+        importlib.reload(F)
+        importlib.reload(izin)
+    y = yaml.safe_load((KOK.parents[2] / ".github/workflows/sosyal-yayin.yml").read_text())
+    kontrol("yml: yayin isinde FB_API_VERSION=v27.0", y["jobs"]["yayin"]["env"].get("FB_API_VERSION") == "v27.0")
+
 def senaryo_boyut():
     import medya as M
     f = TMP / "olc.jpg"
@@ -2170,7 +2210,7 @@ def mutasyon():
 
 if __name__ == "__main__":
     try:
-        for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_son_an,
+        for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_fb_surum, senaryo_son_an,
                   senaryo_onayla, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
                   senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78, senaryo_metin_seti78,
                   senaryo_token_ortam, senaryo_yml78, mutasyon, mutasyon78):
