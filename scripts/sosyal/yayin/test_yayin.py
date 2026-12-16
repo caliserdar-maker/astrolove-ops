@@ -472,6 +472,20 @@ def senaryo_onayla():
     rc2, _ = kos(otr, "onayla", "--satirlar", "2", "--onay", "serdar")
     kontrol("FAIL onayla: onay bicimi", rc2 == 2)
 
+    # DUSUK-3 (Merkez incelemesi ORTA): medyali TAMAM satir -> atlanan kaydi medya md5'lerini tasir, yaz bu md5'lerle ozeti
+    # yeniden hesaplar (md5 saklama / yeniden kullanim mutasyonlari bu testte FAIL olur)
+    otr3 = Oturum([satir(2, "instagram", "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg", durum="TAMAM 2026-12-08 09:00")])
+    plan3 = TMP / "plan_atla_md5.json"
+    rc, out = kos(otr3, "onayla", "--satirlar", "2", "--onay", "SERDAR_20261207", "--medya-kok", str(mk),
+                  "--asama", "hazirla", "--plan", str(plan3))
+    pl3 = json.loads(plan3.read_text())
+    kontrol("onayla hazirla: medyali TAMAM satir atlanir, atlanan kaydi medya md5'lerini tasir",
+            rc == 0 and pl3.get("atlanan", {}).get("2") == {"ozet": satir_al(otr3, 2)["ONAY_OZET"], "md5": md5}
+            and "2" not in pl3["satirlar"])
+    rc, out = kos(otr3, "onayla", "--satirlar", "2", "--onay", "SERDAR_20261207", "--asama", "yaz", "--plan", str(plan3))
+    kontrol("onayla yaz: medyali atlanan satir saklanan md5'lerle yeniden hesaplanan ozet ayni -> atlandi, cikis 0",
+            rc == 0 and "satir 2: zaten ONAY SERDAR_20261207 ve paylasilmis" in out and "ONAYLANMADI" not in out)
+
 
 def senaryo_onay_toplu():
     """16 Ara 429 olayi: ONAY + ONAY_OZET toplu (parti) yazim, 429/503 bekle-yeniden dene, geri okuma, yarim kalan onceki kosu."""
