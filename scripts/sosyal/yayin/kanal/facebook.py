@@ -5,8 +5,12 @@ karusel (coklu foto, Serdar 10 Ara: IG'deki 4 gorselin hepsi): her foto /{page}/
 "upload without publishing"), sonra /{page}/feed attached_media[i]={"media_fbid": id} ile TEK gonderi (resmi Pages API Posts).
 Reel kapagi: finish'ten sonra /{video}/thumbnails (source, is_preferred=true); hata gonderiyi HATA yapmaz, uyari (videonun ilk
 karesi zaten kapak). Kimlik: {"token" (Sayfa token'i), "page_id"}.
-AI isareti: Facebook Graph API'de (photos / feed / video_reels) AI etiketi alani bulunamadi (10 Ara 2026 arama; IG is_ai_generated ve
-Threads is_made_with_ai var). FB'de beyan YALNIZ metinde (K3: her metinde ayni AI cumlesi)."""
+AI isareti (16 Ara 2026): resmi Reels Publishing API (developers.facebook.com/documentation/video-api/guides/reels-publishing.md)
+finish adiminda boolean is_ai_generated ("disclose that the reel was created or edited using AI", varsayilan false). yz_beyani=evet
+ise reel finish'e is_ai_generated=true gider (IG/Threads gibi). Bu alanla finish hata verirse alan atilarak YENIDEN DENENMEZ: satir
+HATA (isaretsiz yayin yok). Geri okuma: belgede alani okuyan GET alani yok, bu yuzden yayindan sonra dogrulama yapilmaz.
+/photos ve /feed (gorsel, karusel) olusturmada belgelenmis AI alani yok: gonderilmez. (Graph v27: mevcut gonderi POST /{post-id}
+is_ai_generated ile duzenlenebilir; burada kullanilmaz.) 16 Ara'dan beri metinde AI cumlesi yok (Serdar karari, K3)."""
 import json
 import os
 import time
@@ -65,9 +69,18 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
                          basliklar={"offset": "0", "file_size": str(len(veri))})
         if not j.get("success"):
             raise Hata("rupload basarisiz")
-        j, _ = http.iste("POST", f"{BASE}/{k['page_id']}/video_reels", token=k["token"],
-                         data={"upload_phase": "finish", "video_id": vid, "video_state": "DRAFT" if taslak else "PUBLISHED",
-                               "description": metin})
+        bitir = {"upload_phase": "finish", "video_id": vid, "video_state": "DRAFT" if taslak else "PUBLISHED", "description": metin}
+        ai = (satir.get("yz_beyani") or "").strip() == "evet"
+        if ai:
+            bitir["is_ai_generated"] = "true"
+        try:
+            j, _ = http.iste("POST", f"{BASE}/{k['page_id']}/video_reels", token=k["token"], data=bitir)
+        except Hata as e:
+            if not ai:
+                raise
+            # alan atilarak yeniden deneme YOK: AI isaretsiz reel yayinlanmaz
+            raise Hata(f"reel finish is_ai_generated=true ile reddedildi (AI isaretsiz yeniden deneme yok): {e}",
+                       belirsiz=e.belirsiz, kod=e.kod)
         if not j.get("success"):
             raise Hata("reel finish basarisiz", belirsiz=True)
         if uyku:
