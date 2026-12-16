@@ -1049,7 +1049,7 @@ def ffmpeg_hazir():
     _ff("-f", "lavfi", "-i", "color=c=0x14213d:s=1080x1920", "-vf", "drawbox=x=290:y=660:w=500:h=500:color=0xd4af37:t=fill", "-frames:v", "1", "-q:v", "2", str(k1))
     _ff("-f", "lavfi", "-i", "color=c=0x14213d:s=1080x1920", "-vf", "drawbox=x=100:y=200:w=300:h=900:color=0xd4af37:t=fill", "-frames:v", "1", "-q:v", "2", str(k2))
 
-    def vid(ad, bas, son, sure=15, olcu="1080x1920"):
+    def vid(ad, bas, son, sure=16.2, olcu="1080x1920"):   # onayli set VIDEO15_E3_78_20261211_v2 = 16.2 sn
         f = TMP / ad
         w, h = olcu.split("x")
         sc = f"scale={w}:{h},fps=30,format=yuv420p"
@@ -1067,7 +1067,26 @@ def senaryo_kare_kapisi():
     icerik_kapilari(True)
     k1, k2, vid = ffmpeg_hazir()
     iyi = vid("iyi.mp4", k1, k1)
-    kontrol("K6 PASS: ilk/son kare = kapak, 1080x1920, 15 sn", icerik.kare_kapisi(iyi, k1) == "")
+    kontrol("K6 PASS: ilk/son kare = kapak, 1080x1920, 16.2 sn (onayli set)", icerik.kare_kapisi(iyi, k1) == "")
+    kontrol("K6 FAIL: gercek 15.0 sn video (eski Etsy siniri)", icerik.kare_kapisi(vid("on5.mp4", k1, k1, sure=15), k1).startswith("K6 video 15.00 sn (15.9-16.5"))
+    # sure siniri (config video_sure_min/max = 15.9/16.5): olcum taklidi, kareler gercek iyi videodan
+    gercek_olcu = icerik.video_olcu
+    try:
+        for x, bek in ((16.2, True), (15.9, True), (16.5, True), (15.0, False), (15.8, False), (16.6, False), (17.0, False)):
+            icerik.video_olcu = lambda _y, x=x: (1080, 1920, x)
+            r = icerik.kare_kapisi(iyi, k1)
+            kontrol(f"K6 sure {x} sn -> {'PASS' if bek else 'FAIL'}", (r == "") if bek else r.startswith(f"K6 video {x:.2f} sn (15.9-16.5 sn olmali)"))
+    finally:
+        icerik.video_olcu = gercek_olcu
+    # ayar yok / bozuk -> FAIL (fail closed, varsayilan yok)
+    for ad, deg in (("video_sure_min yok", {"video_sure_min": None}), ("video_sure_max yok", {"video_sure_max": None}),
+                    ("ikisi de yok", {"video_sure_min": None, "video_sure_max": None}), ("bozuk deger", {"video_sure_min": "x"}),
+                    ("min > max", {"video_sure_min": 16.5, "video_sure_max": 15.9})):
+        A = {**GERCEK_ICERIK, "kapilar": "acik", **deg}
+        A = {k: v for k, v in A.items() if v is not None}
+        ICAYAR.write_text(json.dumps(A))
+        kontrol(f"K6 FAIL: ayarda sure araligi {ad}", icerik.kare_kapisi(iyi, k1).startswith("K6 video sure araligi ayarda"))
+    icerik_kapilari(True)
     for ad, v_, k_ in (("baska ciftin kapagi", iyi, k2), ("son kare kapak degil", vid("son.mp4", k1, k2), k1),
                        ("ilk kare kapak degil (krem acilis gibi)", vid("ilk.mp4", k2, k1), k1),
                        ("10 sn video", vid("kisa.mp4", k1, k1, sure=10), k1),

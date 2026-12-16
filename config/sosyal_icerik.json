@@ -21,5 +21,8 @@
   "yt_kategori": "26",
   "kapak_kimlik_olcum": "data/sosyal/olcum/K7_OLCUM.json",
   "yt_kategori_not": "26 = Howto & Style (data/sosyal/metin/YOUTUBE_SHORTS_78.csv kategori HOWTO_STYLE). Yoksa YouTube satiri GECERSIZ (varsayilan yok).",
-  "kapak_kimlik_esik_ust": 4.0
+  "kapak_kimlik_esik_ust": 4.0,
+  "video_sure_min": 15.9,
+  "video_sure_max": 16.5,
+  "video_sure_not": "K6 video suresi (sn), video_sure_min <= sure <= video_sure_max. Merkez karari 16 Ara 2026: hedef onayli setin kendisi (VIDEO15_E3_78_20261211_v2, Serdar onayi 16 Ara 2026 KARARLAR_20261216_17) = 16.2 sn, +- 0.3. Eski 14.5-15.5 sn siniri yuzunden onay kosusu 49772207292'de 312 video satirinin hepsi K6'dan kaldi. 15 sn siniri Etsy ilan videosu yuklemesinden geliyordu (Etsy 5-15 sn); Etsy video yuklemesi iptal edildi, sinir yalniz sosyal yayina uygulaniyordu. Anahtar yoksa ya da bozuksa K6 FAIL (varsayilan yok)."
 }
