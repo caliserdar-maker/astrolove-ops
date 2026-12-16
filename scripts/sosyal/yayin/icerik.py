@@ -86,9 +86,14 @@ def karusel_yollari(cift, d=None):
 # DALL E, dalle) ve Stable Diffusion.
 AI_METIN_RX = re.compile(r"(?i:\bai\b(?![\s-]*wei[\s-]?wei\b)|#ai\w*|\ba\.\s?i\.?(?!\w)|artificial intelligence"
                          r"|\bai[\s-]+(?:generated|assisted|tools?|art)\b"
-                         r"|\byapay\s+zek[a\u00e2]['\u2019]?\w*|\bmidjourney\b|\bchat\s?gpt\b"
+                         r"|\byapay[\s-]*zek(?:a\u0302?|\u00e2)['\u2019]?\w*|\bmidjourney\b|\bchat\s?gpt\b"
                          r"|\bdall[\s\-\u00b7\u2027\u2022]?e\b|\bstable[\s-]?diffusion\b)"
-                         r"|\bYZ\s+(?:ile|destekli|yard\u0131m\u0131yla|taraf\u0131ndan)\b")
+                         # YZ / Yz (cumle basi) yalniz; tamamen kucuk "yz ile" yakalanmaz. re.IGNORECASE I/i <-> \u0130/\u0131
+                         # eslemedigi icin buyuk harf bicimler (noktali \u0130 ve ASCII I) acikca yazili. Kesme ekleri: YZ'yle, YZ'den ...
+                         r"|\bY[Zz](?:\s+(?:ile|destekli|yard\u0131m\u0131yla|taraf\u0131ndan"
+                         r"|[\u0130I]le|Destekl[\u0130Ii]|Yard\u0131m\u0131yla|Taraf\u0131ndan"
+                         r"|[\u0130I]LE|DESTEKL[\u0130I]|YARDIMIYLA|TARAFINDAN)"
+                         r"|['\u2019](?:yle|yla|den|dan|nin|n\u0131n|de|da|ye|ya))\b")
 
 
 def ai_cumlesi_bul(t, d=None):

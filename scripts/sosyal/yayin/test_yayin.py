@@ -2501,12 +2501,20 @@ def senaryo_koruma78():
                "yapay zekayla", "yapay zekâyla", "yapay zekadan", "yapay zekanın", "YAPAY ZEKAYLA", "yapay zeka'yla",
                "yapay zekâ’dan", "Yapay Zekaya", "YZ ile", "YZ destekli", "YZ yardımıyla", "YZ tarafından",
                "DALL-E", "DALL·E 3", "dalle", "Dall E", "DALL-E 2 art", "Stable Diffusion", "stable-diffusion", "StableDiffusion",
-               "Ai Weiwei and AI art")
+               "Ai Weiwei and AI art",
+               # ek (16 Ara, inceleme): buyuk harf YZ bicimleri, yapay[\s-]*zek, #yapayzeka
+               "YZ İLE", "YZ DESTEKLİ", "YZ YARDIMIYLA", "YZ TARAFINDAN", "YZ ILE", "YZ DESTEKLI", "YZ İle",
+               "yapayzeka", "yapay-zeka", "yapay  zekâ", "YAPAY ZEKA", "YAPAY-ZEKÂ", "Yapay\tZeka", "yapay zekâ",
+               "#yapayzeka", "#yapayzekâ", "#YapayZeka", "#YAPAYZEKA", "#yapayzekasanat",
+               # ek 2: kesme ekli YZ, cumle basi Yz
+               "YZ'yle", "YZ’yla", "YZ'den", "YZ'dan", "YZ'nin", "YZ'nın", "YZ'de", "YZ'da", "YZ'ye", "YZ'ya",
+               "Yz ile", "Yz destekli", "Yz'yle", "Bu görsel YZ'yle yapıldı")
         yok = ("said", "gain", "Aiden", "maintain", "Thai", "aisle", "fair", "Taiwan", "naive", "#zodiacart", "Kai", "AIR", "Hawaii",
                "Mumbai", "bonsai", "Dubai", "#thaiart", "#samuraiart", "#haiku", "Maia.", "I.A.",
                # D2: sanatci Ai Weiwei, tek basina / kucuk harf YZ, Dallas, diffusion tek basina
                "Ai Weiwei", "AI WEIWEI", "Ai-Weiwei", "ai wei wei", "Ai Weiwei's sunflower seeds", "YZ", "yz ile", "XYZ ile", "Dallas",
-               "dally", "light diffusion", "stable base")
+               "dally", "light diffusion", "stable base", "yz destekli", "yz yardımıyla", "XYZ İLE",
+               "yapay çiçek", "#yapaycicek", "XYZ'den", "AYZ'ye", "yz'yle", "yz'den", "Yz", "YZ'ler")
         kacan = [t for t in var if not icerik.AI_METIN_RX.search(t)]
         yanlis = [t for t in yok if icerik.AI_METIN_RX.search(t)]
         kontrol(f"K3 AI_METIN_RX: ai, #ai*, A.I., yapay zeka/zek\u00e2 (+ ekli bicimler), YZ ile, Midjourney, ChatGPT, DALL-E, Stable Diffusion yakalanir (kacan {kacan})", not kacan)
