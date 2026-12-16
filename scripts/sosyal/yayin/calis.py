@@ -79,6 +79,17 @@ class LinkDurum:
         return self._d
 
 
+def set78_hatasi(s):
+    """78 plan satiri (not "PLAN78 <CIFT> <k|v>") onayli metin setiyle bayt bayt ayni degilse hata metni; degilse ''.
+    plan78.satir_kapi78 = plan78.kapi78_set ile ayni karsilastirma. 78 plan satiri olmayan satir (eski test) etkilenmez."""
+    import plan78
+    try:
+        h = plan78.satir_kapi78(s)
+    except Exception as e:   # set/ayar okunamazsa fail closed: satir reddedilir
+        return f"K8 onayli set kontrolu yapilamadi ({type(e).__name__} {temizle(e)})"
+    return ("K8 onayli setten farkli: " + "; ".join(h)) if h else ""
+
+
 def acik_platformlar():
     if os.environ.get("SOSYAL_YAYIN_ACIK") != "true":
         return set()
@@ -154,6 +165,10 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
                         M.genel_dogrula(http, md)
                 except Hata as e:
                     kod, neden = "MEDYA", str(e)
+            if kod == "YAYINLA":   # K8: 78 plan satiri yayin aninda da onayli setle bayt bayt (onaydan sonra set/satir degistiyse yayin yok)
+                sh = set78_hatasi(s)
+                if sh:
+                    kod, neden = "GECERSIZ", sh
             if kod == "YAYINLA":
                 lh = icerik.link_durum_kapisi(s, ld.al(), simdi)   # K5: ilan aktif mi (DURUM yazilmaz; sonraki kosu yeniden dener)
                 if lh:
@@ -300,6 +315,9 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
         for n in nolar:
             s = satirlar[n]
             h = secim.dogrula(s)
+            sh = set78_hatasi(s)   # K8: 78 plan satiri onayli setle bayt bayt degilse ONAY yok
+            if sh:
+                h.append(sh)
             if (s.get("DURUM") or "").strip():
                 h.append("DURUM bos degil")
             if h:

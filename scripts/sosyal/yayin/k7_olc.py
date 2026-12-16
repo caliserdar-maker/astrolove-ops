@@ -11,6 +11,7 @@ Ayrilamiyorsa (min komsu <= max kendi) DUR: JSON yazilmaz (K7 kapali kalir), tab
 Cikti: --json (data/sosyal/olcum/K7_OLCUM.json; kapak sha256'lari dahil) ve --tablo (CSV, cift basina satir).
 Kullanim: k7_olc.py --kapak-dizin K --video-dizin V --json data/sosyal/olcum/K7_OLCUM.json --tablo data/sosyal/olcum/K7_OLCUM.csv
 ffmpeg surumu kaydedilir; K7 yalniz ayni surumde gecer (olcut surume bagli: ayni vaka yerel 6.1.1'de 5.01, runner'da 3.17).
+Surum kapisi: k7_olc.py --surum-kontrol (sosyal-yayin isleri; ffmpeg K7_OLCUM.json ile ayni degilse cikis 1).
 Not: numpy gerekir (78 x 78 kiyas); sir yok, ag yok, yazim yalniz verilen dosyalara."""
 import argparse
 import csv
@@ -62,6 +63,11 @@ def olc(kapaklar, videolar):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv == ["--surum-kontrol"]:   # sosyal-yayin: runner ffmpeg = K7_OLCUM.json ffmpeg (degilse cikis 1)
+        h = icerik.ffmpeg_surum_kapisi()
+        print(f"::error::{h}" if h else f"ffmpeg surumu K7 olcumuyle ayni: {icerik.ffmpeg_surum()}")
+        return 1 if h else 0
     ap = argparse.ArgumentParser()
     ap.add_argument("--kapak-dizin", required=True)
     ap.add_argument("--video-dizin", required=True)

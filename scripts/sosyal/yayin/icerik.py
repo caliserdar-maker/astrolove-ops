@@ -76,7 +76,8 @@ def karusel_yollari(cift, d=None):
     return [f"{kok}/{kalip.format(CIFT=cift, a=a, b=b, i=i)}" for i in range(1, n + 1)]
 
 
-AI_METIN_RX = re.compile(r"\bAI\b|(?i:artificial intelligence|\bai[\s-]+(?:generated|assisted|tools?|art)\b)")
+# Tek basina "ai" kelimesi (buyuk/kucuk harf fark etmez; "said", "gain", "Aiden" icinde DEGIL) ve "#aiart" (#aiartwork dahil).
+AI_METIN_RX = re.compile(r"(?i:\bai\b|#aiart|artificial intelligence|\bai[\s-]+(?:generated|assisted|tools?|art)\b)")
 
 
 def ai_cumlesi_bul(t, d=None):
@@ -225,6 +226,19 @@ def ffmpeg_surum():
         except (OSError, subprocess.SubprocessError):
             _FFMPEG["s"] = ""
     return _FFMPEG["s"]
+
+
+def ffmpeg_surum_kapisi(olcum=None):
+    """sosyal-yayin (yayin + onayla isleri): runner ffmpeg surumu K7_OLCUM.json'daki surumle ayni olmali ('' = ayni).
+    K7 olcutu surume bagli; farkli surumde DUR (is akisi acik hata verir)."""
+    olcum = olcum if olcum is not None else olcum_oku()
+    bek = (olcum or {}).get("ffmpeg") or ""
+    if not bek:
+        return "K7_OLCUM.json yok ya da ffmpeg surumu kayitli degil"
+    simdi = ffmpeg_surum()
+    if simdi != bek:
+        return f"ffmpeg surumu '{simdi or '-'}' != K7_OLCUM.json '{bek}' (runner imaji / ffmpeg sabitlemesi bozuk); DUR"
+    return ""
 
 
 def olcum_hatasi(olcum, adet):

@@ -11,9 +11,14 @@ permissions:
 on:
   workflow_dispatch: {}
 
+# Runner imaji ve ffmpeg SABIT (K7 olcutu surume bagli; K7_OLCUM.json "ffmpeg version 8.0.1-3ubuntu2", ubuntu-26.04 resolute
+# Release cebi 7:8.0.1-3ubuntu2). sosyal-k7-olcum, sosyal-yayin (yayin + onayla) ve sosyal-yayin-test ayni imaj + ayni ffmpeg.
+env:
+  FFMPEG_APT: "7:8.0.1-3ubuntu2"
+
 jobs:
   olc:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +29,8 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q numpy==2.1.3
-          command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq "ffmpeg=$FFMPEG_APT" >/dev/null || { echo "::error::ffmpeg $FFMPEG_APT kurulamadi (sabit surum; runner imaji degismis olabilir)"; exit 1; }
+          ffmpeg -version | head -1
           curl -fsSL --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
       - name: rclone.conf olustur
         env:

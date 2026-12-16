@@ -38,6 +38,7 @@ Cikis: 0 kapi PASS + eksik yok; 3 kapi PASS ama EKSIK; 1 kapi FAIL; 2 DUR.
 Kullanim: plan78.py --baslangic 2026-12-14 --cikti PLAN.csv --ilk-no 101 --mevcut-en-buyuk 2 [--gunluk 1]"""
 import argparse
 import csv
+import hashlib
 import os
 import re
 import sys
@@ -366,6 +367,33 @@ def kapi78_set(satirlar, yol=None):
     return h
 
 
+NOT78_RX = re.compile(r"^PLAN78 ([A-Z]+_[A-Z]+) ([kv])(?:\s|$)")   # plan() satir notu: "PLAN78 {cift} {k|v}" (+ sonradan ekler)
+
+
+def satir_kapi78(s, yol=None):
+    """calis.py onayla (hazirla) ve yayin: takvim satiri 78 plan satiriysa kapi78_set ile AYNI karsilastirma (metin + pano onayli
+    setle bayt bayt, muzik satiri ayarla, YouTube basligi onayli kalip) + link = ciftin poster78 ilani + tur notla uyumlu.
+    78 plan satiri = not "PLAN78 <CIFT> <k|v>" (plan() yazar; _cift buradan). Degilse (eski test satirlari) None: dokunulmaz.
+    Donus: hata listesi (bos = onayli setle ayni)."""
+    m = NOT78_RX.match((s.get("not") or "").strip())
+    if not m:
+        return None
+    c, ic = m.groups()
+    p, tur = (s.get("platform") or "").strip(), (s.get("tur") or "").strip()
+    h = []
+    if (p, tur) not in [(x, y) for x, y, _ in SIRA7]:
+        return [f"78 plan satiri {p}/{tur} plan turlerinden degil"]
+    if ic != ("k" if tur == "karusel" else "v"):
+        h.append(f"78 plan satiri notu ({ic}) tur {tur} ile uyusmuyor")
+    ids = {cc: lid for lid, cc in icerik.poster78().items()}
+    if c not in ids:
+        return h + [f"78 plan satiri cifti {c} poster78'de yok"]
+    if (s.get("link") or "").strip() != f"https://astroloveart.etsy.com/listing/{ids[c]}":
+        h.append(f"78 plan satiri linki {c} poster78 ilani degil")
+    t = dict(s, _cift=c, platform=p, tur=tur, link=(s.get("link") or "").strip())
+    return h + [e.split(": ", 1)[-1] if e.startswith("satir ") else e for e in kapi78_set([t], yol)]
+
+
 def et_zaman(s):
     return datetime.strptime(s["tarih_saat_TR"], "%Y-%m-%d %H:%M").replace(tzinfo=TR).astimezone(ET)
 
@@ -476,6 +504,14 @@ def main(argv=None):
     if x.ilk_no <= x.mevcut_en_buyuk:
         print(f"DUR: --ilk-no {x.ilk_no} takvimdeki en buyuk satir_no {x.mevcut_en_buyuk} ile cakisir")
         return 2
+    if x.duzen == "78":   # onayli set butunlugu: depodaki set Drive onayli setiyle (muzik_atif=hepsi bicimi) bayt bayt degilse DUR
+        try:
+            hs = hashlib.sha256(metin_seti.tam_set("hepsi")).hexdigest()
+        except (ValueError, KeyError, OSError) as e:
+            hs = f"okunamadi ({type(e).__name__} {e})"
+        if hs != metin_seti.DRIVE_SHA256:
+            print(f"DUR: onayli metin seti sha256 {hs} != DRIVE_SHA256 {metin_seti.DRIVE_SHA256}; hicbir sey yazilmadi")
+            return 2
     try:
         satirlar = plan(date.fromisoformat(x.baslangic), x.gunluk, x.ilk_no, x.metin_kok, x.duzen, sona_al)
     except (ValueError, KeyError, OSError) as e:
