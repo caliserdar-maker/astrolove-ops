@@ -18,7 +18,7 @@ import time
 import medya as M
 from ortak import Hata
 
-VER = os.environ.get("FB_API_VERSION", "v21.0")
+VER = os.environ.get("FB_API_VERSION", "v27.0")
 BASE = os.environ.get("FB_GRAPH_BASE", "https://graph.facebook.com").rstrip("/") + "/" + VER
 REEL_YORUM_BEKLE = 15   # sn; reel islenirken yorum reddedilebilir (inceleme, dogrulanmadi)
 RUPLOAD = os.environ.get("FB_RUPLOAD_BASE", "https://rupload.facebook.com").rstrip("/") + "/video-upload/" + VER
