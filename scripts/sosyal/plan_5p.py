@@ -7,6 +7,8 @@ kullanimindan bu yana gecen gun en cok olan once, esitlikte alfabetik).
 Saat: dateTime Europe/Istanbul olarak acikca yazilir; utc ve Europe/Madrid karsiligi da verilir. Madrid yerel saati
 belirsiz/yok olan (yaz saati gecisi) satirlar 5 dk ONCEYE alinir ve 'dst_notu' ile isaretlenir (25 Eki 2026 03:00 -> 02:55).
 Metinler data/sosyal/metin/*_78.csv'den AYNEN; referans_hashtag gonderilmez.
+AI etiketi YOK (Serdar 16 Ara, KARARLAR_20261216_58): instagramData.isAiGenerated, tiktokData.isAigc ve youtubeData.isAiGeneratedContent
+sabit false; YOUTUBE_SHORTS_78.csv sentetik_icerik sutunu artik okunmaz.
 Kullanim: plan_5p.py --metin-dir D --karusel KARUSEL.json --video VIDEO.json --url-kok URL --baslangic 2026-10-14
                       [--yt-kategori HOWTO_STYLE (bos: YOUTUBE_SHORTS_78.csv kategori sutunu)] --cikti PLAN_5_PLATFORM.csv"""
 import argparse, csv, json, re, sys
@@ -122,7 +124,7 @@ def main():
                 out[-1].update(kapak_dosya=kd if video else '', kapak_drive_id=kap.get(kd, 'KAPAK_YOK') if video else '')
         k, f, th, tt, yt = IGK[c], FB[c], TH[c], TT[c], YT[c]
         satir('20:00', gun, 'instagram', 'KARUSEL', k['caption'], urls, [k[f'alt_metin_{i}'] for i in (1, 2, 3, 4)],
-              ek={'instagramData': {'type': 'POST', 'autoPublish': True}})
+              ek={'instagramData': {'type': 'POST', 'autoPublish': True, 'isAiGenerated': False}})
         satir('20:00', gun, 'facebook', 'GONDERI_3_GORSEL', f['gonderi_metni'], urls[1:4], [f[f'alt_metin_{i}'] for i in (2, 3, 4)],
               ek={'facebookData': {'type': 'POST'}})
         satir('21:00', gun, 'threads', 'KARUSEL', th['metin'], urls, [th[f'alt_metin_{i}'] for i in (1, 2, 3, 4)],
@@ -131,17 +133,17 @@ def main():
         g2 = gun + timedelta(days=1)
         vurl = ['VIDEO:' + vdosya]
         satir('03:00', g2, 'instagram', 'REEL', IGR[c]['caption'], vurl, [], video=True,
-              ek={'instagramData': {'type': 'REEL', 'showReelOnFeed': True, 'autoPublish': True}})
+              ek={'instagramData': {'type': 'REEL', 'showReelOnFeed': True, 'autoPublish': True, 'isAiGenerated': False}})
         satir('03:00', g2, 'facebook', 'REEL', f['reel_caption'], vurl, [], baslik=f'{A} & {B}', video=True,
               ek={'facebookData': {'type': 'REEL', 'title': f'{A} & {B}'}})
         satir('03:00', g2, 'tiktok', 'VIDEO', tt['caption'], vurl, [], video=True,
-              ek={'tiktokData': {'disableComment': False, 'disableDuet': False, 'disableStitch': False, 'isAigc': True,
+              ek={'tiktokData': {'disableComment': False, 'disableDuet': False, 'disableStitch': False, 'isAigc': False,
                                  'commercialContentOwnBrand': True, 'commercialContentThirdParty': False},
                   'kapak_yazisi': tt['kapak_yazisi'], 'NOT': 'API metin ustu yazi desteklemez; kapak videodan/thumbnail'})
         satir('03:00', g2, 'youtube', 'SHORT', yt['aciklama'], vurl, [], baslik=yt['baslik'], video=True,
               ek={'youtubeData': {'title': yt['baslik'], 'type': 'SHORT', 'privacy': 'PUBLIC', 'category': a.yt_kategori or yt['kategori'],
                                   'madeForKids': yt['made_for_kids'].lower() == 'true',
-                                  'isAiGeneratedContent': yt['sentetik_icerik'].lower() == 'true', 'notifySubscribers': True,
+                                  'isAiGeneratedContent': False, 'notifySubscribers': True,
                                   'tags': [x.strip() for x in yt['etiketler'].split(',') if x.strip()]}})
     # kontroller
     hata = []

@@ -1,7 +1,7 @@
 """YouTube Shorts (YouTube Data API v3, videos.insert resumable; plan R8). Ayri Google projesi (Merkez 22 Kas karari).
 Kimlik: {"refresh_token", "kanal_id"}; istemci YT_CLIENT_ID / YT_CLIENT_SECRET (GitHub Secrets).
-Gorunurluk satirdan (public / private / unlisted); status.containsSyntheticMedia GONDERILMEZ (Serdar 16 Ara, KARARLAR_20261216_58: "hicbir yerde AI etiketi yok"; resmi
-videos kaynaginda istege bagli boolean, zorunlu degil; videos.insert yeni video oldugu icin onceki deger yok).
+Gorunurluk satirdan (public / private / unlisted); status.containsSyntheticMedia ACIKCA false (Serdar 16 Ara, KARARLAR_20261216_58: "hicbir yerde AI etiketi yok";
+Merkez karari: alan atlanmaz, yz_beyani ne olursa olsun false gonderilir).
 Ucretli urun yerlestirme: paidProductPlacementDetails.hasPaidProductPlacement ACIKCA false (resmi revizyon notu: alan artik
 varsayilan false degil; part=paidProductPlacementDetails; kaynak: 3. taraf arama ozeti (Google revizyon notu), canli dogrulanmadi:
 ilk gizli (private) testte bakilir). Kapak: yuklemeden sonra thumbnails.set (cift kapagi); hata videoyu HATA
@@ -55,7 +55,8 @@ def yayinla(http, k, satir, medya, uyku=None):
     govde = {"snippet": {"title": baslik, "description": metin[:5000], "categoryId": kat,
                          **({"tags": etiket} if etiket else {}),
                          "defaultLanguage": "en", "defaultAudioLanguage": "zxx"},  # ABD denetimi: dil en, ses yalniz muzik
-             "status": {"privacyStatus": satir["gorunurluk"].strip(), "selfDeclaredMadeForKids": False}}
+             "status": {"privacyStatus": satir["gorunurluk"].strip(), "selfDeclaredMadeForKids": False,
+                        "containsSyntheticMedia": False}}
     govde["paidProductPlacementDetails"] = {"hasPaidProductPlacement": False}
     kp, medya = M.kapak(medya), M.ana(medya)
     veri = medya[0]["yerel"].read_bytes()

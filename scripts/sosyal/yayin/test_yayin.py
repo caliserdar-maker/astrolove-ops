@@ -657,9 +657,9 @@ def senaryo_abd():
     ig = [c for c in otr.cagri if c[1].endswith("/media") and c[0] == "POST"]
     kontrol("IG gorsel: alt_text gonderildi", ig and ig[0][3].get("alt_text") == "Gold symbol on navy")
     yt = [c for c in otr.cagri if "upload/youtube" in c[1] and c[0] == "POST"]
-    kontrol("YT: defaultLanguage en, defaultAudioLanguage zxx, containsSyntheticMedia GONDERILMEZ (KARARLAR_20261216_58)",
+    kontrol("YT: defaultLanguage en, defaultAudioLanguage zxx, containsSyntheticMedia ACIKCA False (KARARLAR_20261216_58)",
             yt and yt[0][5]["snippet"]["defaultLanguage"] == "en" and yt[0][5]["snippet"]["defaultAudioLanguage"] == "zxx"
-            and "containsSyntheticMedia" not in yt[0][5]["status"])
+            and yt[0][5]["status"].get("containsSyntheticMedia", "YOK") is False)
     th = [c for c in otr.cagri if c[1].endswith("/threads") and c[0] == "POST"]
     kontrol("Threads: topic_tag gonderildi", th and th[0][3].get("topic_tag") == "zodiac art")
     sifirla()
@@ -1387,9 +1387,9 @@ def senaryo_yayin78():
     kontrol("Threads: karusel 4 cocuk + CAROUSEL, video VIDEO", sum(1 for c in th if c[3].get("is_carousel_item") == "true") == 4
             and any(c[3].get("media_type") == "CAROUSEL" for c in th) and any(c[3].get("media_type") == "VIDEO" for c in th))
     yt = [c for c in otr.cagri if "upload/youtube/v3/videos" in c[1] and c[0] == "POST"]
-    kontrol("YT: hasPaidProductPlacement ACIKCA false + part, containsSyntheticMedia GONDERILMEZ (yz_beyani=evet olsa da)",
+    kontrol("YT: hasPaidProductPlacement ACIKCA false + part, containsSyntheticMedia ACIKCA False (yz_beyani=evet satirda)",
             yt and yt[0][5]["paidProductPlacementDetails"] == {"hasPaidProductPlacement": False}
-            and "paidProductPlacementDetails" in yt[0][2]["part"].split(",") and "containsSyntheticMedia" not in yt[0][5]["status"] and rows[-1]["yz_beyani"] == "evet")
+            and "paidProductPlacementDetails" in yt[0][2]["part"].split(",") and yt[0][5]["status"].get("containsSyntheticMedia", "YOK") is False and rows[-1]["yz_beyani"] == "evet")
     kontrol("YT: kapak thumbnails.set", any("thumbnails/set" in c[1] for c in otr.cagri))
     kontrol("YT: etiketler (pano) + kategori 26 + selfDeclaredMadeForKids false", yt[0][5]["snippet"].get("tags") == [x.strip() for x in rows[-1]["pano"].split(",")] and len(rows[-1]["pano"].split(",")) == 5
             and yt[0][5]["snippet"]["categoryId"] == "26" and yt[0][5]["status"]["selfDeclaredMadeForKids"] is False)
