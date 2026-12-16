@@ -344,12 +344,23 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
         gecen = []
         for n in nolar:
             if n in plan.get("atlanan", {}):
-                s = satirlar[n]
-                if _zaten_islenmis(s, onay) and s.get("ONAY_OZET") == plan["atlanan"][n]:
-                    _atlandi_log(n, s, onay)
+                s, a = satirlar[n], plan["atlanan"][n]
+                if not (isinstance(a, dict) and isinstance(a.get("ozet"), str) and isinstance(a.get("md5"), list)):
+                    log(f"satir {n}: ONAYLANMADI (plan 'atlanan' kaydi eski/bozuk bicim; hazirla yeniden kosulmali)")
+                    hata = 1
                     continue
-                log(f"satir {n}: ONAYLANMADI (hazirlikta atlanan satir sonradan degisti)")
-                hata = 1
+                if not (_zaten_islenmis(s, onay) and s.get("ONAY_OZET") == a["ozet"]):
+                    log(f"satir {n}: ONAYLANMADI (hazirlikta atlanan satir sonradan degisti)")
+                    hata = 1
+                    continue
+                # DUSUK-3: kayitli ONAY_OZET'e guvenilmez; ozet tazeden okunan satirdan (hazirla md5'leriyle) yeniden hesaplanir
+                yeni = secim.ozet(s, a["md5"])
+                if yeni != a["ozet"]:
+                    log(f"satir {n}: ONAYLANMADI (hazirlikta atlanan satirin icerigi degisti: yeniden hesaplanan ozet {yeni} "
+                        f"kayitli ONAY_OZET {a['ozet']} ile ayni degil); elle bakin")
+                    hata = 1
+                    continue
+                _atlandi_log(n, s, onay)
                 continue
             if n not in plan["satirlar"]:
                 log(f"satir {n}: ONAYLANMADI (hazirla asamasinda gecmedi)")
@@ -424,7 +435,7 @@ def onayla(http, tk, nolar, onay, medya_kok, kuru, plan_yolu, asama, simdi=None)
                     hata = 1
                     continue
                 _atlandi_log(n, s, onay)
-                plan.setdefault("atlanan", {})[n] = oz
+                plan.setdefault("atlanan", {})[n] = {"ozet": oz, "md5": [m["md5"] for m in md]}
                 continue
             if kuru:
                 log(f"satir {n}: KURU onaylanirdi ozet={oz}")

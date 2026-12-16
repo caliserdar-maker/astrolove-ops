@@ -470,6 +470,20 @@ def senaryo_onayla():
     rc2, _ = kos(otr, "onayla", "--satirlar", "2", "--onay", "serdar")
     kontrol("FAIL onayla: onay bicimi", rc2 == 2)
 
+    # DUSUK-3 (Merkez incelemesi ORTA): medyali TAMAM satir -> atlanan kaydi medya md5'lerini tasir, yaz bu md5'lerle ozeti
+    # yeniden hesaplar (md5 saklama / yeniden kullanim mutasyonlari bu testte FAIL olur)
+    otr3 = Oturum([satir(2, "instagram", "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg", durum="TAMAM 2026-12-08 09:00")])
+    plan3 = TMP / "plan_atla_md5.json"
+    rc, out = kos(otr3, "onayla", "--satirlar", "2", "--onay", "SERDAR_20261207", "--medya-kok", str(mk),
+                  "--asama", "hazirla", "--plan", str(plan3))
+    pl3 = json.loads(plan3.read_text())
+    kontrol("onayla hazirla: medyali TAMAM satir atlanir, atlanan kaydi medya md5'lerini tasir",
+            rc == 0 and pl3.get("atlanan", {}).get("2") == {"ozet": satir_al(otr3, 2)["ONAY_OZET"], "md5": md5}
+            and "2" not in pl3["satirlar"])
+    rc, out = kos(otr3, "onayla", "--satirlar", "2", "--onay", "SERDAR_20261207", "--asama", "yaz", "--plan", str(plan3))
+    kontrol("onayla yaz: medyali atlanan satir saklanan md5'lerle yeniden hesaplanan ozet ayni -> atlandi, cikis 0",
+            rc == 0 and "satir 2: zaten ONAY SERDAR_20261207 ve paylasilmis" in out and "ONAYLANMADI" not in out)
+
 
 def senaryo_onay_toplu():
     """16 Ara 429 olayi: ONAY + ONAY_OZET toplu (parti) yazim, 429/503 bekle-yeniden dene, geri okuma, yarim kalan onceki kosu."""
@@ -626,12 +640,37 @@ def senaryo_onay_toplu():
     otr, rc, out, pl = islenmis_kur("BEKLIYOR 2026-12-16 15:00")
     kontrol("onay toplu hazirla: BEKLIYOR satir (kapilar + ozet ayni) atlanir, UYARI 'yarim kosu, elle bak', paylasildi denmez",
             rc == 0 and "yarim kosu, elle bak" in out and "satir 3: zaten ONAY SERDAR_20261216 ve paylasilmis" not in out
-            and pl.get("atlanan", {}).get("3") == satir_al(otr, 3)["ONAY_OZET"])
+            and pl.get("atlanan", {}).get("3") == {"ozet": satir_al(otr, 3)["ONAY_OZET"], "md5": []})
     otr.satirlar[0][otr.baslik.index("metin")] = "yaz oncesi degisti"
     otr.satirlar[0][otr.baslik.index("ONAY_OZET")] = "0000000000000000"
     rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--asama", "yaz", "--plan", str(TMP / "p_toplu_i.json"))
     kontrol("FAIL onay toplu yaz: hazirlikta atlanan satir sonradan degisti -> ONAYLANMADI, cikis 1",
             rc == 1 and "hazirlikta atlanan satir sonradan degisti" in out)
+
+    # DUSUK-3: hazirlikta atlanan satir, yaz'dan once HATA oldu -> atlandi sayilmaz, ONAYLANMADI, cikis 1
+    otr, rc0, _, pl = islenmis_kur("TAMAM 2026-12-16 15:00")
+    oz0 = satir_al(otr, 3)["ONAY_OZET"]
+    otr.satirlar[0][otr.baslik.index("DURUM")] = "HATA 2026-12-16 16:00"
+    rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--asama", "yaz", "--plan", str(TMP / "p_toplu_i.json"))
+    kontrol("FAIL onay toplu yaz: hazirlikta atlanan (TAMAM) satir yaz oncesi HATA oldu -> atlandi sayilmaz, ONAYLANMADI, cikis 1",
+            rc0 == 0 and "3" in pl.get("atlanan", {}) and rc == 1 and "satir 3: ONAYLANMADI (hazirlikta atlanan satir sonradan degisti)" in out
+            and "satir 3: zaten ONAY" not in out and satir_al(otr, 3)["ONAY_OZET"] == oz0
+            and satir_al(otr, 3)["DURUM"].startswith("HATA") and satir_al(otr, 4)["ONAY"] == ONAY)
+    # DUSUK-3: icerik degisti ama kayitli ONAY_OZET ayni kaldi -> yeniden hesaplanan ozet farkli, ONAYLANMADI, cikis 1
+    otr, rc0, _, pl = islenmis_kur("TAMAM 2026-12-16 15:00")
+    oz0 = satir_al(otr, 3)["ONAY_OZET"]
+    otr.satirlar[0][otr.baslik.index("metin")] = "yaz oncesi degisti, ozet hucresi eski"
+    rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--asama", "yaz", "--plan", str(TMP / "p_toplu_i.json"))
+    kontrol("FAIL onay toplu yaz: atlanan satirin icerigi degisti, ONAY_OZET ayni -> yeniden hesaplanan ozet farki, ONAYLANMADI, cikis 1",
+            rc0 == 0 and rc == 1 and "yeniden hesaplanan ozet" in out and "satir 3: zaten ONAY" not in out
+            and satir_al(otr, 3)["ONAY_OZET"] == oz0 and secim.ozet(satir_al(otr, 3), []) != oz0)
+    # eski bicim plan (atlanan = duz ozet metni) -> yeniden hesaplanamaz, ONAYLANMADI
+    otr, rc0, _, pl = islenmis_kur("TAMAM 2026-12-16 15:00")
+    pl["atlanan"]["3"] = pl["atlanan"]["3"]["ozet"]
+    (TMP / "p_toplu_e.json").write_text(json.dumps(pl))
+    rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--asama", "yaz", "--plan", str(TMP / "p_toplu_e.json"))
+    kontrol("FAIL onay toplu yaz: plan 'atlanan' eski bicim (md5 yok) -> ONAYLANMADI, cikis 1",
+            rc == 1 and "eski/bozuk bicim" in out)
 
     otr, rows, plan = kur(2)
     otr.satirlar[0][otr.baslik.index("ONAY")] = ONAY
