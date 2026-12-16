@@ -66,14 +66,21 @@ def var_fiyat(L):
     return (min(fy), max(fy)) if fy else (None, None)
 
 
-def detay(api, L, ham):
-    """getListing includes=Shipping,Inventory (batch bu iki include'u kabul etmiyor; 16 Ara olcumu 400)."""
+def detay(api, L, ham, shop=None):
+    """Envanter: GET /listings/{id}/inventory. Kargo: yalniz kendi magazamiz (GET /shops/{shop}/shipping-profiles/{pid}); getListing /
+    batch 'Shipping' include'unu kabul etmiyor (16 Ara olcumu 400); rakip kargo profili API'de okunamaz."""
+    prof = {}
     for x in L:
-        d = api.get(f"/listings/{x['listing_id']}", params={"includes": "Shipping,Inventory"}, ok404=True) or {}
-        x["shipping_profile"] = d.get("shipping_profile")
-        x["inventory"] = d.get("inventory")
-        if len(ham) < 3:
-            ham.append(d)
+        x["inventory"] = api.get(f"/listings/{x['listing_id']}/inventory", ok404=True) or {}
+        pid = x.get("shipping_profile_id")
+        if shop and pid and str(x.get("shop_id")) == str(shop):
+            if pid not in prof:
+                prof[pid] = api.get(f"/shops/{shop}/shipping-profiles/{pid}", ok404=True) or {}
+                if len(ham) < 4:
+                    ham.append(prof[pid])
+            x["shipping_profile"] = prof[pid]
+        if len(ham) < 2:
+            ham.append(x["inventory"])
 
 
 def bp(L):
@@ -133,7 +140,7 @@ def faz_biz(api, shop, out):
             break
     L = batch(api, ids, "buyerprice")
     ham = [L[0]] if L else []
-    detay(api, L, ham)
+    detay(api, L, ham, shop)
     (out / "HAM_BIZ.json").write_text(json.dumps(ham, indent=1)[:200000], encoding="utf-8")
     rows = []
     for x in L:
