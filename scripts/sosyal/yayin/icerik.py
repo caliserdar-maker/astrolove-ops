@@ -6,7 +6,7 @@ urun (kupa, YD78) yok; link = ayni ciftin aktif poster ilani.
 Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
   K1 cift / kapak eslesmesi : link ilani, medya ve kapak AYNI cifte ait (dosya adlarindan + data/pod/pod78_ids.csv)
   K2 medya sayisi            : karusel tam 4 gorsel (ig-1..ig-4 sirayla, onayli IG v6 seti); video satiri tam 1 MP4 + 1 kapak
-  K3 AI beyani               : yz_beyani = ayardaki deger (platform AI isaretleri, aynen); metinde AI cumlesi YOK (Serdar 16 Ara:
+  K3 AI beyani               : yz_beyani = ayardaki deger (platform AI isareti yok, KARARLAR_20261216_58); metinde AI cumlesi YOK (Serdar 16 Ara:
                                semboller elle cizildi, AI yalniz mockup; eski "her metinde ayni AI cumlesi" kurali kaldirildi)
   K4 satilmayan urun yok     : metin / alt metin / konu etiketinde kupa ve yildonumu (YD78) ifadesi yok; link yalniz poster78 ilani
   K5 link aktif              : yayin ve onay aninda LINK_DURUM.json (sosyal-link-kontrol, Etsy salt okuma) taze ve ilan 'active'
@@ -18,8 +18,8 @@ Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
                                video_sure_min..video_sure_max (onayli set 16.2 sn +- 0.3; config video_sure_not)
   K7 kapak kimligi           : (onayla) video ilk karesi 150x200 RGB ile 78 cift kapagina kiyaslanir; en yakin kendi cifti, < esik ve
                                en yakin baska ciftle arasinda >= pay; esik/pay 78 gercek setten olculur (k7_olc.py; config kapak_kimlik_not)
-AI isareti (K3'un platform alani): IG is_ai_generated, Threads is_made_with_ai, YT containsSyntheticMedia; Facebook Graph API'de
-alan bulunamadi (10 Ara arama); 16 Ara'dan beri FB metninde de AI cumlesi yok (Serdar karari).
+AI isareti (Serdar 16 Ara, KARARLAR_20261216_58: "hicbir yerde AI etiketi yok"): hicbir kanalda gonderilmez (YT
+containsSyntheticMedia acikca false); yz_beyani yalniz K3 + ONAY_OZET sutunu. Metinde AI cumlesi yasagi (AI_METIN_RX) surer.
 Sinir: K1 cifti dosya adlarindan okur; kapak goruntusunun gercekten o cifti gosterdigi (OCR) olculmez, kapak uretim QC'sinde.
 Saf fonksiyonlar; K6 yerel ffmpeg/ffprobe cagirir (ag yok)."""
 import csv
@@ -98,7 +98,7 @@ AI_METIN_RX = re.compile(r"(?i:\bai\b(?![\s-]*wei[\s-]?wei\b)|#ai\w*|\ba\.\s?i\.
 
 def ai_cumlesi_bul(t, d=None):
     """K3 (Serdar 16 Ara 2026): metinde AI cumlesi YOK. Semboller elle cizildi, AI yalniz mockup; platform AI isaretleri
-    (IG is_ai_generated, Threads is_made_with_ai, YT containsSyntheticMedia) yz_beyani ile aynen surer.
+    hicbir kanalda gonderilmez (KARARLAR_20261216_58; YT containsSyntheticMedia acikca false).
     Kaldirilan cumle (ayar ai_cumlesi_kaldirildi) ve genel AI ifadeleri aranir; bulunan ifade ya da ''."""
     d = ayar() if d is None else d
     eski = (d.get("ai_cumlesi_kaldirildi") or "").strip()
