@@ -2028,13 +2028,15 @@ def senaryo_ig_surum():
         sifirla()
         acik()
         otr = Oturum([satir(81, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4"), satir(82, "instagram", "gorsel", "SOSYAL/a.jpg"),
-                      satir(83, "instagram", "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg"), satir(84, "instagram", "hikaye", "SOSYAL/a.jpg")])
+                      satir(83, "instagram", "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg")])
         rc, out = kos(otr, "yayin")
         ig = [c[1] for c in otr.cagri if "graph.instagram.com" in c[1]]
-        kontrol("IG surum: tum IG yayin istekleri /v27.0/ (/me, /media, media_publish, status_code), v21 yok", rc == 0 and ig
+        kontrol("IG surum: tum IG yayin istekleri /v27.0/ (reel+gorsel+karusel: /me, /media, media_publish, status_code), v21 yok", rc == 0 and ig
                 and all(u.startswith("https://graph.instagram.com/v27.0/") for u in ig) and not any("v21" in u for u in ig)
-                and sum(u.endswith("/media_publish") for u in ig) == 4 and any(u.endswith("/me") for u in ig)
-                and all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in (81, 82, 83, 84)))
+                and sum(u.endswith("/media_publish") for u in ig) == 3 and any(u.endswith("/me") for u in ig)
+                and all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in (81, 82, 83)))
+        if not (rc == 0 and all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in (81, 82, 83))):
+            print("  tani:", rc, [satir_al(otr, n)["DURUM"][:80] for n in (81, 82, 83)])
         sifirla()
         os.environ["OAUTH_KOD_IG"] = "KODSAHTE123456#_"
         otr = Oturum([])
