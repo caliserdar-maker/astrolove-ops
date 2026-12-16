@@ -603,7 +603,7 @@ def senaryo_video_kaynak():
     gercek = json.loads((KOK.parents[2] / "config/sosyal_video_kaynak.json").read_text())
     kontrol("depodaki ayar: onayli E3 v2 seti (YAYIN alt klasoru, -e3.mp4), kapak klasoru, onay KARARLAR_20261216_17",
             gercek.get("klasor") == "OFIS/VIDEO15_E3_78_20261211_v2/YAYIN" and gercek.get("onay") == "SERDAR_20261216 (KARARLAR_20261216_17)"
-            and gercek.get("ad_kalibi") == "{a}-and-{b}-e3.mp4" and gercek.get("kapak_klasor") == "ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK"
+            and gercek.get("ad_kalibi") == "{a}-and-{b}-e3.mp4" and gercek.get("kapak_klasor") == "OFIS/SOSYAL_KAPAK_78_20261216"
             and gercek.get("kapak_kalibi") == "{a}-and-{b}-astroloveart-kapak.jpg" and V.ONAY_RX.match(gercek["onay"]))
     # depodaki ayarla kalip kapisi: e3 yayin dosyasi gecer; -sessiz / -onizleme / baska klasor / eski 15s adi reddedilir
     VAYAR.write_text(json.dumps(gercek))
@@ -611,7 +611,7 @@ def senaryo_video_kaynak():
         D = "OFIS/VIDEO15_E3_78_20261211_v2"
         kontrol("gercek ayar: YAYIN/cancer-and-leo-e3.mp4 gecer, yol/kapak yardimcilari", V.medya_hatasi(f"{D}/YAYIN/cancer-and-leo-e3.mp4") == ""
                 and V.yol("CANCER_LEO") == f"{D}/YAYIN/cancer-and-leo-e3.mp4" and V.video_cifti(f"{D}/YAYIN/leo-and-leo-e3.mp4") == ("leo", "leo")
-                and V.kapak_yol("CANCER_LEO") == "ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK/cancer-and-leo-astroloveart-kapak.jpg"
+                and V.kapak_yol("CANCER_LEO") == "OFIS/SOSYAL_KAPAK_78_20261216/cancer-and-leo-astroloveart-kapak.jpg"
                 and V.kapak_hatasi(V.kapak_yol("CANCER_LEO")) == "")
         for yol, ad in ((f"{D}/YAYIN/cancer-and-leo-e3-sessiz.mp4", "-sessiz"), (f"{D}/SESSIZ/cancer-and-leo-e3-sessiz.mp4", "SESSIZ klasoru"),
                         (f"{D}/YAYIN/cancer-and-leo-e3-onizleme.mp4", "-onizleme"), (f"{D}/ONIZLEME/cancer-and-leo-e3-onizleme.mp4", "ONIZLEME klasoru"),
@@ -622,6 +622,16 @@ def senaryo_video_kaynak():
                      "serdar_20261216 (KARARLAR_20261216_17)", "(KARARLAR_20261216_17)"):
             VAYAR.write_text(json.dumps({**gercek, "onay": onay}))
             kontrol(f"FAIL onay bicimi reddedilir: {onay!r}", V.medya_hatasi(f"{D}/YAYIN/cancer-and-leo-e3.mp4") != "")
+        # O2: yalniz ASCII rakam ([0-9]) ve \Z (sonda "\n" kabul edilmez)
+        for onay, ad in (("SERDAR_20261216 (KARARLAR_20261216_17)\n", "sonda satir sonu"), ("SERDAR_2026121٦", "Arapca-Hint rakami"),
+                         ("SERDAR_20261216 (KARARLAR_20261216_１７)", "tam genislik rakam"), ("SERDAR_20261216\n", "kisa bicim + satir sonu")):
+            kontrol(f"FAIL O2 ONAY_RX reddeder: {ad}", V.ONAY_RX.match(onay) is None)
+        kontrol("O2 ONAY_RX: iki gecerli bicim gecer", bool(V.ONAY_RX.match("SERDAR_20261216")) and bool(V.ONAY_RX.match("SERDAR_20261216 (KARARLAR_20261216_17)")))
+        VAYAR.write_text(json.dumps({**gercek, "onay": "SERDAR_2026121٦"}))
+        kontrol("FAIL O2 ayarda Unicode rakamli onay: video gecmez", V.medya_hatasi(f"{D}/YAYIN/cancer-and-leo-e3.mp4") != "")
+        VAYAR.write_text(json.dumps(gercek))
+        kontrol("FAIL D2 eski gecici kapak klasoru reddedilir",
+                V.kapak_hatasi("ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK/cancer-and-leo-astroloveart-kapak.jpg") != "")
     finally:
         VAYAR.write_text(eski)
 
@@ -894,7 +904,7 @@ def senaryo_istatistik_kontrol():
 
 
 # ---------------------------------------------------------------- 78 icerik kapilari (KARARLAR_280; 9-10 Ara)
-AI = GERCEK_ICERIK["ai_cumlesi"]
+AI = GERCEK_ICERIK["ai_cumlesi_kaldirildi"]   # 16 Ara: metinlerde YASAK (K3), platform AI isaretleri surer
 IMG = {i: jpeg(1080, 1350, f"IG{i}".encode()) for i in range(1, 5)}
 KAPAK_JPG = jpeg(1080, 1920, b"KAPAK")
 MB = "https://caliserdar-maker.github.io/astrolove-media/"
@@ -930,7 +940,7 @@ def satir78(no, platform, tur, cift="CANCER_LEO", saat=-1, onay=True, gorunurluk
     k = tur == "karusel"
     s = {"satir_no": str(no), "tarih_saat_TR": (SIMDI + timedelta(hours=saat)).strftime("%Y-%m-%d %H:%M"),
          "platform": platform, "tur": tur, "medya": ";".join(icerik.karusel_yollari(cift)) if k else f"SOSYAL/{a}-and-{b}-pin-video.mp4",
-         "kapak": "" if k else f"SOSYAL/KAPAK/{a}-and-{b}-kapak.jpg", "metin": f"{A} and {B} as one symbol\\n\\n{AI}",
+         "kapak": "" if k else f"SOSYAL/KAPAK/{a}-and-{b}-kapak.jpg", "metin": f"{A} and {B} as one symbol\\n\\nTwo signs, one gold symbol.",
          "link": f"https://astroloveart.etsy.com/listing/{_lid(cift)}", "pano": "", "yz_beyani": "evet",
          "gorunurluk": gorunurluk or ("private" if platform == "youtube" else ""), "DURUM": "", "sonuc_no": "", "not": "",
          "alt_metin": "s1 || s2 || s3 || s4" if (k and platform == "instagram") else ""}
@@ -950,9 +960,10 @@ def senaryo_icerik_kapilari():
     import icerik
     icerik_kapilari(True)
     sifirla78()
-    kontrol("K PASS: depodaki ayar kapilar acik, yz evet, AI cumlesi = etsy_common AI_BEYAN",
-            GERCEK_ICERIK["kapilar"] == "acik" and GERCEK_ICERIK["yz_beyani"] == "evet"
-            and GERCEK_ICERIK["ai_cumlesi"].startswith("We use AI tools to help create the artwork"))
+    kontrol("K PASS: depodaki ayar kapilar acik, yz evet (platform AI isaretleri), ai_cumlesi YOK, kaldirilan cumle kayitli, muzik_atif hepsi",
+            GERCEK_ICERIK["kapilar"] == "acik" and GERCEK_ICERIK["yz_beyani"] == "evet" and "ai_cumlesi" not in GERCEK_ICERIK
+            and GERCEK_ICERIK["ai_cumlesi_kaldirildi"] == "We use AI tools to help create the artwork."
+            and GERCEK_ICERIK.get("muzik_atif") == "hepsi")
     for p_, t_ in (("instagram", "karusel"), ("facebook", "karusel"), ("threads", "karusel"), ("instagram", "reel"),
                    ("facebook", "reel"), ("threads", "video"), ("youtube", "short")):
         kontrol(f"K PASS: gecerli {p_}/{t_}", icerik.dogrula(satir78(1, p_, t_)) == [] and secim.dogrula(satir78(1, p_, t_)) == [])
@@ -967,8 +978,13 @@ def senaryo_icerik_kapilari():
         ("K4 link poster78 disi (kupa ilani gibi)", dict(link="https://astroloveart.etsy.com/listing/1234567890"), "K4 link 1234567890"),
         ("K4 link bicimi (etsy.com/listing)", dict(link="https://www.etsy.com/listing/4570143387"), "K4 link aktif"),
         ("K3 yz_beyani hayir", dict(yz_beyani="hayir"), "K3 yz_beyani"),
-        ("K3 AI cumlesi yok", dict(metin="Cancer and Leo"), "K3 metinde"),
-        ("K4 kupa ifadesi", dict(metin=f"Cancer and Leo mug. {AI}"), "K4 satilmayan"),
+        ("K3 kaldirilan AI cumlesi metinde", dict(metin=f"Cancer and Leo\n\n{AI}"), "K3 metinde"),
+        ("K3 kaldirilan AI cumlesi kucuk harf", dict(metin="Cancer and Leo. we use ai tools to help create the artwork."), "K3 metinde"),
+        ("K3 'AI' kelimesi", dict(metin="Cancer and Leo, designed with AI."), "K3 metinde"),
+        ("K3 'ai-generated'", dict(metin="Cancer and Leo ai-generated art"), "K3 metinde"),
+        ("K3 'artificial intelligence'", dict(metin="Cancer and Leo by Artificial Intelligence"), "K3 metinde"),
+        ("K3 AI ifadesi alt metinde", dict(alt_metin="AI art of Cancer || 2 || 3 || 4"), "K3 metinde"),
+        ("K4 kupa ifadesi", dict(metin="Cancer and Leo mug."), "K4 satilmayan"),
         ("K4 yildonumu (YD78) ifadesi alt metinde", dict(alt_metin="Our 1st anniversary print || 2 || 3 || 4"), "K4 satilmayan"),
         ("K2 tek gorsel turu planda yok", dict(tur="gorsel", medya=m4[0], alt_metin=""), "K2 instagram/gorsel"),
     ]
@@ -1233,7 +1249,7 @@ def senaryo_yayin78():
             and reel[0][3].get("is_ai_generated") == "true")
     kontrol("AI isareti Threads: is_made_with_ai yalniz ust kapsayicida", all("is_made_with_ai" not in c[3] for c in th if c[3].get("is_carousel_item"))
             and all(c[3].get("is_made_with_ai") == "true" for c in th if c[3].get("media_type") in ("CAROUSEL", "VIDEO")))
-    kontrol("AI isareti FB: API alani yok (gonderilmez), beyan metinde", not any("ai" in k_.lower() for c in ph + fd for k_ in c[3]) and AI in fd[0][3]["message"])
+    kontrol("AI isareti FB: API alani yok (gonderilmez), metinde AI cumlesi YOK (16 Ara)", not any("ai" in k_.lower() for c in ph + fd for k_ in c[3]) and AI not in fd[0][3]["message"])
     # FB karusel taslak (gizli test): hicbir cagri herkese acik degil
     sifirla78()
     os.environ["SOSYAL_YAYIN_ACIK"] = ""
@@ -1552,7 +1568,9 @@ def senaryo_plan78_yeni():
     vid = [x for x in leo if x["tur"] != "karusel"]
     kontrol("plan78: ayni 4 gorsel 3 platformda, ayni video + kapak 4 platformda", len({x["medya"] for x in kar}) == 1 and len(kar[0]["medya"].split(";")) == 4
             and len({(x["medya"], x["kapak"]) for x in vid}) == 1 and vid[0]["kapak"].endswith("cancer-and-leo-astroloveart-kapak.jpg"))
-    kontrol("plan78: her satirda ayni AI cumlesi ve yz evet", all(AI in x["metin"] and x["yz_beyani"] == "evet" for x in r))
+    import icerik
+    kontrol("plan78: hicbir satirda AI cumlesi/ifadesi yok, yz evet (platform isareti)", all(AI not in x["metin"] and not icerik.ai_cumlesi_bul(x["metin"])
+            and x["yz_beyani"] == "evet" for x in r))
     kontrol("plan78: YouTube etiketleri pano'da (CSV etiketler)", [x["pano"] for x in leo if x["platform"] == "youtube"][0].startswith("cancer and leo compatibility"))
     th = [x["metin"] for x in leo if x["platform"] == "threads"][0]
     kontrol("plan78: Threads metninde ilan linki, digerlerinde adres yok", th.endswith(_lid_url("CANCER_LEO"))
@@ -1627,7 +1645,7 @@ def senaryo_plan78_78():
                 all(len(v) == 7 and len({y["not"].split()[1] for y in v}) == 1
                     and Counter((y["platform"], y["tur"]) for y in v) == Counter([(p, t) for p, t, _ in plan78.SIRA7]) for v in gc.values()))
         kontrol("plan78 78: video satirlari onayli E3 yayin dosyasi + kapak", all(x["medya"].startswith("OFIS/VIDEO15_E3_78_20261211_v2/YAYIN/")
-                and x["medya"].endswith("-e3.mp4") and x["kapak"].startswith("ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK/") for x in r if x["tur"] != "karusel"))
+                and x["medya"].endswith("-e3.mp4") and x["kapak"].startswith("OFIS/SOSYAL_KAPAK_78_20261216/") for x in r if x["tur"] != "karusel"))
         kontrol("plan78 78: satir_no 101..646 ardisik", [int(x["satir_no"]) for x in r] == list(range(101, 647)))
         with contextlib.redirect_stdout(io.StringIO()) as o:
             rc = plan78.main(arg + ["--duzen", "78", "--gunluk", "2"])
@@ -1915,6 +1933,157 @@ def mutasyon78():
     kontrol("mutasyon78: bozuk icerik kapisi (K1) test tarafindan yakalanir", satir_al(otr, 95)["DURUM"] != "")
 
 
+DRIVE_SET_SHA256 = "265d34522479b52d6d88e298418793c87b39cd13dd8ba457f42d023e9fb41c9c"   # Drive OFIS/SOSYAL_YAYIN_20261216/SOSYAL_METIN_SETI_78_20261216.csv
+MUZIK_SATIRI = "Music: ElevenLabs (Eleven Music)"
+
+
+def senaryo_metin_seti78():
+    """Onayli metin seti (Merkez 16 Ara): depodaki set muzik_atif=hepsi ile Drive dosyasini bayt bayt uretir; plan78 --duzen 78
+    546 metni bu setle ayni; muzik_atif 3 deger; ISTISNA78 kurallari bilinen PASS + FAIL; kapi78_set mutasyonu."""
+    import plan78
+    import metin_seti
+    import video_kaynak
+    import icerik
+    from datetime import date
+    eski_v = video_kaynak.AYAR
+    gercek_v = TMP / "gercek_v_ms.json"
+    gercek_v.write_text((KOK.parents[2] / "config/sosyal_video_kaynak.json").read_text())
+    video_kaynak.AYAR = gercek_v
+    try:
+        icerik_kapilari(True)
+        kontrol("metin seti: sabit Drive sha256 modulle ayni", metin_seti.DRIVE_SHA256 == DRIVE_SET_SHA256 and metin_seti.MUZIK == MUZIK_SATIRI)
+        b = {m: metin_seti.tam_set(m) for m in ("hepsi", "youtube", "yok")}
+        kontrol("metin seti: muzik_atif=hepsi -> Drive SOSYAL_METIN_SETI_78_20261216.csv ile bayt bayt ayni (sha256)",
+                hashlib.sha256(b["hepsi"]).hexdigest() == DRIVE_SET_SHA256)
+        dr = {m: list(csv.DictReader(io.StringIO(b[m].decode("utf-8"), newline=""))) for m in b}
+        vid = {"instagram_reel", "facebook_reel", "threads_video", "tiktok_video", "youtube_aciklama", "pinterest_video_aciklama"}
+        say = {m: Counter(k for r_ in dr[m] for k, v in r_.items() if MUZIK_SATIRI in v) for m in dr}
+        kontrol("metin seti hepsi: muzik satiri her video metninde (6 sutun x 78), gorsel/karusel/pin metninde yok",
+                say["hepsi"] == Counter({k: 78 for k in vid}))
+        kontrol("metin seti youtube: muzik satiri yalniz YouTube aciklamasinda (78)", say["youtube"] == Counter({"youtube_aciklama": 78}))
+        kontrol("metin seti yok: muzik satiri hicbir metinde yok", not say["yok"] and len(dr["yok"]) == 78)
+        kontrol("metin seti: muziksiz metin = muzikli metnin oneki (yalniz ek fark)",
+                all(dr["hepsi"][i][k].startswith(dr["yok"][i][k].rsplit(" https://", 1)[0]) for i in range(78) for k in vid))
+        kontrol("metin seti: hicbir metinde AI cumlesi/ifadesi yok", not any(icerik.ai_cumlesi_bul(v) for r_ in dr["hepsi"] for k, v in r_.items()
+                                                                          if k not in ("cift", "etsy_link")))
+        # depodaki dosya muzik satiri saklayamaz; sutun degisikligi DUR
+        bozuk = TMP / "ms_bozuk.csv"
+        ham = Path(metin_seti.DOSYA).read_text(encoding="utf-8")
+        bozuk.write_text(ham.replace("link in bio.", "link in bio. " + MUZIK_SATIRI, 1), encoding="utf-8")
+        try:
+            metin_seti.oku(str(bozuk))
+            kontrol("FAIL metin seti: muzik satiri saklanmis dosya reddedilir", False)
+        except ValueError:
+            kontrol("FAIL metin seti: muzik satiri saklanmis dosya reddedilir", True)
+        bozuk.write_text(ham.replace("cift_anahtari,", "cift,", 1), encoding="utf-8")
+        try:
+            metin_seti.oku(str(bozuk))
+            kontrol("FAIL metin seti: sutun adi degisirse DUR", False)
+        except ValueError:
+            kontrol("FAIL metin seti: sutun adi degisirse DUR", True)
+        kol = {("instagram", "karusel"): "instagram_karusel", ("instagram", "reel"): "instagram_reel", ("facebook", "karusel"): "facebook_foto",
+               ("facebook", "reel"): "facebook_reel", ("threads", "karusel"): "threads_karusel", ("threads", "video"): "threads_video"}
+        for m in ("hepsi", "youtube", "yok"):
+            ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "kapilar": "acik", "muzik_atif": m}))
+            tam = plan78.plan(date(2026, 12, 17), 1, 101, duzen="78")
+            h, eks = plan78.kapilar(tam, 1, "78")
+            kontrol(f"plan78 78 muzik_atif={m}: kapilar PASS, eksik yok", h == [] and eks == [])
+            ds = {r_["cift"]: r_ for r_ in dr[m]}
+            esit = sum(1 for x in tam if x["metin"] == (ds[x["_cift"]]["youtube_baslik"] + "\n" + ds[x["_cift"]]["youtube_aciklama"]
+                                                         if x["platform"] == "youtube" else ds[x["_cift"]][kol[(x["platform"], x["tur"])]])
+                       and x["pano"] == (ds[x["_cift"]]["threads_konu"] if x["platform"] == "threads" else
+                                         ds[x["_cift"]]["youtube_etiket"] if x["platform"] == "youtube" else "")
+                       and x["link"] == ds[x["_cift"]]["etsy_link"])
+            kontrol(f"plan78 78 muzik_atif={m}: 546 metin + pano + link Drive bicimindeki setle bayt bayt ayni", esit == 546 and len(tam) == 546)
+            mz = Counter((x["platform"], x["tur"]) for x in tam if MUZIK_SATIRI in x["metin"])
+            bek = ({("instagram", "reel"): 78, ("facebook", "reel"): 78, ("threads", "video"): 78, ("youtube", "short"): 78} if m == "hepsi"
+                   else {("youtube", "short"): 78} if m == "youtube" else {})
+            kontrol(f"plan78 78 muzik_atif={m}: muzik satiri yalniz beklenen video satirlarinda, karuselde hic yok", mz == Counter(bek))
+            if m != "hepsi":
+                ICAYAR.write_text(json.dumps({**GERCEK_ICERIK, "kapilar": "acik", "muzik_atif": "hepsi"}))
+                h, _ = plan78.kapilar(tam, 1, "78")
+                kontrol(f"FAIL plan78 78: muzik_atif={m} plani, ayar hepsi iken kapida FAIL", any("onayli setle ayni degil" in e for e in h)
+                        and any("muzik satiri ayarla" in e for e in h))
+        for bozuk_deger in ("", "evet", None, "Hepsi"):
+            ayar_ = {**GERCEK_ICERIK, "kapilar": "acik", "muzik_atif": bozuk_deger}
+            if bozuk_deger is None:
+                ayar_.pop("muzik_atif")
+            ICAYAR.write_text(json.dumps(ayar_))
+            out = TMP / "plan78m.csv"
+            with contextlib.redirect_stdout(io.StringIO()) as o:
+                rc = plan78.main(["--baslangic", "2026-12-17", "--cikti", str(out), "--ilk-no", "101", "--mevcut-en-buyuk", "2", "--duzen", "78"])
+            kontrol(f"FAIL plan78 78: muzik_atif {bozuk_deger!r} -> DUR (sessiz varsayilan yok)", rc == 2 and "muzik_atif" in o.getvalue())
+        icerik_kapilari(True)
+        tam = plan78.plan(date(2026, 12, 17), 1, 101, duzen="78")
+        kontrol("plan78 78: temel plan kapida PASS (hepsi)", plan78.kapilar(tam, 1, "78")[0] == [])
+
+        def bozuk_plan(platform, tur, f):
+            rows = [dict(x) for x in tam]
+            x = next(y for y in rows if y["_cift"] == "CANCER_LEO" and y["platform"] == platform and y["tur"] == tur)
+            f(x)
+            return rows
+
+        def _m(eski_, yeni_):
+            def f(x):
+                assert eski_ in x["metin"], eski_
+                x["metin"] = x["metin"].replace(eski_, yeni_, 1)
+            return f
+        ai = GERCEK_ICERIK["ai_cumlesi_kaldirildi"]
+        vakalar = [
+            ("IG karusel tek harf degisti", ("instagram", "karusel", _m("Swipe", "swipe")), "metin onayli setle ayni degil"),
+            ("IG 6 hashtag", ("instagram", "karusel", _m("#couplegift", "#couplegift #extra")), "hashtag kurali (instagram <= 5"),
+            ("IG link in bio silindi", ("instagram", "reel", _m("link in bio", "on Etsy")), "Instagram metninde 'link in bio' yok"),
+            ("IG metninde adres", ("instagram", "karusel", _m("link in bio.", "link in bio. https://astroloveart.etsy.com")), "metinde adres var"),
+            ("FB 4 hashtag", ("facebook", "karusel", _m("#personalizedgift", "#personalizedgift #extra")), "facebook hashtag kurali"),
+            ("FB hashtag govdede", ("facebook", "karusel", _m("A personal gift", "A #personal gift")), "facebook hashtag kurali"),
+            ("FB onayli Etsy arama cumlesi yok", ("facebook", "karusel", _m("Make it yours: search AstroLoveArt on Etsy.", "Make it yours.")),
+             "Facebook metninde onayli Etsy arama cumlesi yok"),
+            ("FB reel arama cumlesi yok", ("facebook", "reel", _m("Find it on Etsy: search AstroLoveArt.", "Find it on Etsy.")),
+             "Facebook metninde onayli Etsy arama cumlesi yok"),
+            ("FB 'link in bio'", ("facebook", "karusel", _m("Make it yours:", "Link in bio. Make it yours:")), "'link in bio' yalniz Instagram'da"),
+            ("Threads hashtag", ("threads", "karusel", _m("as one?", "as one? #zodiac")), "threads metninde hashtag"),
+            ("Threads link yok", ("threads", "karusel", _m(" https://", " ")), "Threads metninde yalniz ilan linki"),
+            ("YT 4 hashtag", ("youtube", "short", _m("#zodiacart", "#zodiacart #extra")), "hashtag kurali (youtube <= 3"),
+            ("YT onayli Etsy arama cumlesi yok", ("youtube", "short", _m("Make it yours: search AstroLoveArt on Etsy.", "Make it yours.")),
+             "YouTube metninde onayli Etsy arama cumlesi yok"),
+            ("YT baslik kalibi degisti", ("youtube", "short", _m("Compatibility Art, Two", "Compatibility Art: Two")), "YouTube basligi onayli kalip degil"),
+            ("karusel metnine muzik satiri", ("instagram", "karusel", _m("link in bio.", "link in bio.\n\n" + MUZIK_SATIRI)), "muzik satiri ayarla"),
+            ("reel muzik satiri silindi", ("instagram", "reel", _m("\n\n" + MUZIK_SATIRI, "")), "muzik satiri ayarla"),
+            ("YT muzik satiri silindi", ("youtube", "short", _m("\n" + MUZIK_SATIRI, "")), "muzik satiri ayarla"),
+            ("AI cumlesi eklendi", ("facebook", "reel", _m("Find it on Etsy", ai + " Find it on Etsy")), "K3 metinde AI"),
+            ("uzun tire", ("instagram", "karusel", _m("Cancer and Leo, as one?", "Cancer and Leo — as one?")), "uzun/orta tire"),
+            ("Threads pano degisti", ("threads", "video", lambda x: x.update(pano="Zodiac")), "pano onayli setle ayni degil"),
+            ("YT etiket degisti", ("youtube", "short", lambda x: x.update(pano=x["pano"] + ",extra")), "pano onayli setle ayni degil"),
+        ]
+        for ad, (p_, t_, f), desen in vakalar:
+            h, _ = plan78.kapilar(bozuk_plan(p_, t_, f), 1, "78")
+            kontrol(f"FAIL plan78 78 metin: {ad} -> kapi FAIL ({desen})", any(desen in e for e in h))
+        # eski kurallar eski duzende aynen: 78 setinin FB/YT/IG metni eski kapida FAIL (gevsetme yalniz --duzen 78)
+        h, _ = plan78.kapilar(tam, 1, "eski")
+        kontrol("FAIL eski duzen kapisi: 78 setinin FB hashtag / ilk yorum, YT kanal cumlesi, burc hashtag kurallari aynen",
+                any("facebook metninde hashtag" in e for e in h) and any("ilk yorum cumlesiyle bitmiyor" in e for e in h)
+                and any("YouTube kanal sayfasi cumlesi yok" in e for e in h) and any("burc adlari" in e for e in h)
+                and any("4'ten az farkli kalip" in e for e in h))
+        # mutasyon: kapi78_set cagrisi silinirse tek harf degisikligi yakalanmaz
+        import importlib.util
+        kaynak = Path(plan78.__file__).read_text(encoding="utf-8")
+        for ad, eski_k, yeni_k, vaka in (("kapi78_set cagrisi silindi", "h += kapi78_set(satirlar)", "pass", 0),
+                                          ("FB CTA kontrolu silindi", "if not any(c in t for c in FB78_CTA):", "if False:", 6),
+                                          ("FB hashtag siniri silindi", "if len(etk) > FB78_HASHTAG or", "if False and", 4)):
+            if kaynak.count(eski_k) != 1:
+                kontrol(f"mutasyon metin78: {ad} (kaynakta bulunamadi)", False)
+                continue
+            mm = importlib.util.module_from_spec(importlib.util.spec_from_loader("plan78_mutms", loader=None))
+            mm.__file__ = plan78.__file__
+            exec(compile(kaynak.replace(eski_k, yeni_k), plan78.__file__, "exec"), mm.__dict__)
+            ad_v, (p_, t_, f), desen = vakalar[vaka]
+            h, _ = mm.kapilar(bozuk_plan(p_, t_, f), 1, "78")
+            kontrol(f"mutasyon metin78: {ad} -> '{ad_v}' artik yakalanmaz (test FAIL verirdi)", not any(desen in e for e in h))
+    finally:
+        video_kaynak.AYAR = eski_v
+        icerik_kapilari(False)
+
+
 def mutasyon():
     """Onay kapisi bozulunca (ONAY_RX her seyi kabul) 'onaysiz yayinlanmadi' kontrolu FAIL vermeli."""
     import re
@@ -1935,7 +2104,7 @@ if __name__ == "__main__":
     try:
         for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_son_an,
                   senaryo_onayla, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
-                  senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78,
+                  senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78, senaryo_metin_seti78,
                   senaryo_token_ortam, senaryo_yml78, mutasyon, mutasyon78):
             try:
                 f()

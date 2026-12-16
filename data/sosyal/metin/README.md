@@ -18,3 +18,13 @@ ChatGPT arastirmasiyla karsilastirildiktan sonra kesinlesecek. Yayin yok.
 - Uret ve denetle: `python3 data/sosyal/metin/metin_78_uret.py` (PASS/FAIL; 78 satir, uzun/orta tire ve "+" yok, yasak ifade ve ornek isim yok, hashtag <= 5, caption <= 2200, iki burc dogru ve alfabetik).
 
 - YouTube ve Threads: `python3 data/sosyal/metin/metin_yt_threads_uret.py` (raporlar: YOUTUBE_SHORTS_CLAUDE.md, THREADS_CLAUDE.md).
+
+## SOSYAL_METIN_78.csv (ONAYLI set, Merkez 16 Ara 2026; plan78 --duzen 78 bunu kullanir)
+
+- Kaynak: Drive OFIS/SOSYAL_YAYIN_20261216/SOSYAL_METIN_SETI_78_20261216.csv (sha256 265d3452...1c9c). `scripts/sosyal/yayin/metin_seti.py`
+  bu dosyadan Drive setini bayt bayt yeniden uretir (`--muzik hepsi`; test_yayin senaryo_metin_seti78 sha256 ile denetler).
+- Muzik satiri ("Music: ElevenLabs (Eleven Music)") dosyada SAKLANMAZ; config/sosyal_icerik.json `muzik_atif` (hepsi | youtube | yok) ile
+  yalniz video metinlerine eklenir. Threads metni linksiz saklanir (link poster78 ilanindan). AI cumlesi hicbir metinde yok (K3).
+- Sutunlar: cift_anahtari, instagram_karusel, instagram_reel, facebook_foto, facebook_reel, threads_metin, threads_konu, tiktok_video,
+  tiktok_foto, youtube_baslik, youtube_aciklama, youtube_etiket, pinterest_baslik, pinterest_aciklama, pinterest_video_aciklama, pinterest_pano.
+- Degisiklik yalniz yeni onayli setle (PR + inceleme); elle duzeltme plan78 kapi78_set ile Drive setinden ayrilir.

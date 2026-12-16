@@ -17,7 +17,8 @@ AYAR = Path(os.environ.get("SOSYAL_VIDEO_KAYNAK", KOK / "config/sosyal_video_kay
 BURCLAR = ["aquarius", "aries", "cancer", "capricorn", "gemini", "leo", "libra", "pisces", "sagittarius", "scorpio",
            "taurus", "virgo"]
 # onay kaydi: SERDAR_YYYYMMDD, istege bagli tek karar notu " (KARARLAR_YYYYMMDD_N)" (16 Ara); baska ek / bicim kabul edilmez
-ONAY_RX = re.compile(r"^SERDAR_20\d{6}(?: \(KARARLAR_20\d{6}_\d+\))?$")
+# [0-9] (\d Unicode rakam kabul eder) ve \Z ($ sondaki "\n"i kabul eder): yalniz ASCII rakam, satir sonu eki yok
+ONAY_RX = re.compile(r"^SERDAR_20[0-9]{6}(?: \(KARARLAR_20[0-9]{6}_[0-9]+\))?\Z")
 
 
 def ayar():
