@@ -21,14 +21,10 @@ jobs:
     timeout-minutes: 20
     if: ${{ github.event_name != 'schedule' || vars.SOSYAL_YAYIN_ACIK == 'true' }}
     env:
-      SOSYAL_TAKVIM_ID: ${{ vars.SOSYAL_TAKVIM_ID }}
+      SOSYAL_TAKVIM_ID: ${{ secrets.SOSYAL_TAKVIM_ID }}   # sir: loglarda otomatik *** (16 Ara, repo degiskeninden tasindi)
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
     steps:
-      - name: Takvim kimligini maskele
-        run: |
-          # SOSYAL_TAKVIM_ID (repo degiskeni) sonraki adim loglarinda gizlenir; bos deger maskelenmez
-          if [ -n "${SOSYAL_TAKVIM_ID:-}" ]; then echo "::add-mask::$SOSYAL_TAKVIM_ID"; fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

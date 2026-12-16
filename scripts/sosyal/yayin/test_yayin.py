@@ -788,8 +788,7 @@ def senaryo_yml():
     kontrol("yml: zamanli kosu anahtara bagli", "vars.SOSYAL_YAYIN_ACIK == 'true'" in j["if"] and "schedule" in j["if"])
     kontrol("yml: yayin isi onayla calistirmaz", "inputs.mod != 'onayla'" in j["if"] and "onayla" not in j["steps"][-1]["run"])
     kontrol("yml: onayla isi environment kapili, zamanli kosuda yok", o.get("environment") == "sosyal-onay"
-            and "schedule" not in o["if"] and [x for x in o["steps"] if x.get("name") != MASKE_ADIM][0]["name"] == "Onay kapisi var mi"
-            and "SOSYAL_ONAY_KAPISI" in str([x for x in o["steps"] if x.get("name") != MASKE_ADIM][0]))
+            and "schedule" not in o["if"] and o["steps"][0]["name"] == "Onay kapisi var mi" and "SOSYAL_ONAY_KAPISI" in str(o["steps"][0]))
     kontrol("yml: ayri kilit gruplari", j["concurrency"]["group"] != o["concurrency"]["group"] and "concurrency" not in d)
     kontrol("yml: elle kuru varsayilan acik", d[True]["workflow_dispatch"]["inputs"]["kuru"]["default"] is True)
     kontrol("yml: gizli test girdisi bos varsayilan, yalniz dispatch", d[True]["workflow_dispatch"]["inputs"]["gizli_test_satir"]["default"] == ""
@@ -993,6 +992,17 @@ def satir78(no, platform, tur, cift="CANCER_LEO", saat=-1, onay=True, gorunurluk
          "gorunurluk": gorunurluk or ("private" if platform == "youtube" else ""), "DURUM": "", "sonuc_no": "", "not": "",
          "alt_metin": "s1 || s2 || s3 || s4" if (k and platform == "instagram") else ""}
     s["metin"] = s["metin"].replace("\\\\n", "\\n")
+    import plan78
+    import metin_seti
+    if (platform, tur) in [(x, y) for x, y, _ in plan78.SIRA7]:   # gercek 78 plan satiri: onayli set metni + PLAN78 notu (K8)
+        st = metin_seti.oku()[cift]
+        try:
+            mz = metin_seti.mod()
+        except ValueError:   # ayari bilerek bozan senaryolar
+            mz = "hepsi"
+        s["metin"] = plan78.metin_kur78(platform, tur, st, s["link"], mz)
+        s["pano"] = st["threads_konu"] if platform == "threads" else st["youtube_etiket"] if platform == "youtube" else ""
+        s["not"] = f"PLAN78 {cift} {'k' if k else 'v'}"
     s.update(deg)
     if onay:
         md5 = []
@@ -1282,8 +1292,6 @@ def senaryo_yayin78():
     acik()
     rows = [satir78(n, p_, t_) for n, (p_, t_) in enumerate((("instagram", "karusel"), ("facebook", "karusel"), ("threads", "karusel"),
             ("instagram", "reel"), ("facebook", "reel"), ("threads", "video"), ("youtube", "short")), start=70)]
-    rows[-1]["pano"] = "cancer and leo, zodiac couple art"
-    rows[-1]["ONAY_OZET"] = secim.ozet(rows[-1], [hashlib.md5(b"VIDEO_CANCER_LEO").hexdigest(), hashlib.md5(KAPAK_JPG + b"CANCER_LEO").hexdigest()])
     otr = Oturum(rows)
     rc, out = kos(otr, "yayin")
     kontrol("78 uctan uca: 7 satir TAMAM (ayni cift, tum platformlar)", rc == 0 and all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in range(70, 77)))
@@ -1309,7 +1317,7 @@ def senaryo_yayin78():
             yt and yt[0][5]["paidProductPlacementDetails"] == {"hasPaidProductPlacement": False}
             and "paidProductPlacementDetails" in yt[0][2]["part"].split(",") and yt[0][5]["status"]["containsSyntheticMedia"] is True)
     kontrol("YT: kapak thumbnails.set", any("thumbnails/set" in c[1] for c in otr.cagri))
-    kontrol("YT: etiketler (pano) + kategori 26 + selfDeclaredMadeForKids false", yt[0][5]["snippet"].get("tags") == ["cancer and leo", "zodiac couple art"]
+    kontrol("YT: etiketler (pano) + kategori 26 + selfDeclaredMadeForKids false", yt[0][5]["snippet"].get("tags") == [x.strip() for x in rows[-1]["pano"].split(",")] and len(rows[-1]["pano"].split(",")) == 5
             and yt[0][5]["snippet"]["categoryId"] == "26" and yt[0][5]["status"]["selfDeclaredMadeForKids"] is False)
     kontrol("AI isareti IG: is_ai_generated yalniz ust kapsayicida (karusel cocugunda yok), reelde var",
             all("is_ai_generated" not in c[3] for c in cocuk) and any(c[3].get("media_type") == "CAROUSEL" and c[3].get("is_ai_generated") == "true" for c in igm)
@@ -2181,8 +2189,16 @@ def senaryo_koruma78():
         ornek = {(x["platform"], x["tur"]): x for x in r if x["not"].startswith("PLAN78 CANCER_LEO ")}
         kontrol("K8 satir_kapi78: not sonuna ek (UYARILDI) taninmayi bozmaz",
                 plan78.satir_kapi78({**ornek[("instagram", "karusel")], "not": ornek[("instagram", "karusel")]["not"] + " UYARILDI"}) == [])
-        kontrol("K8 satir_kapi78: PLAN78 notu olmayan satir (eski test satiri) etkilenmez (None)",
-                plan78.satir_kapi78({**ornek[("instagram", "karusel")], "not": "", "metin": "Hello stars"}) is None)
+        kontrol("K8 satir_kapi78: PLAN78 notsuz, linki poster78 disi satir (eski test satiri) etkilenmez (None)",
+                plan78.satir_kapi78({**ornek[("instagram", "karusel")], "not": "", "metin": "Hello stars",
+                                     "link": "https://astroloveart.etsy.com/listing/1"}) is None
+                and plan78.satir_kapi78({**ornek[("instagram", "karusel")], "not": "", "tur": "gorsel"}) is None)
+        h0 = plan78.satir_kapi78({**ornek[("instagram", "karusel")], "not": ""}) or []
+        h1 = plan78.satir_kapi78({**ornek[("youtube", "short")], "not": "PLAN78 CANCER_LEO poster"}) or []
+        kontrol("FAIL K8 fail closed: not silinmis / bicim disi ama link poster78 + plan turu -> hata (kapi atlanamaz)",
+                any("notu yok" in e for e in h0) and any("notu yok" in e for e in h1))
+        kontrol("K8 satir_kapi78: not buyuk/kucuk harf fark etmez ('plan78 cancer_leo k')",
+                plan78.satir_kapi78({**ornek[("instagram", "karusel")], "not": "plan78 cancer_leo k"}) == [])
         bozuk = (("IG karusel metni tek harf", ("instagram", "karusel"), lambda x: x.update(metin=x["metin"].replace("Cancer", "Cancar", 1)), "metin onayli setle ayni degil"),
                  ("FB reel muzik satiri silindi", ("facebook", "reel"), lambda x: x.update(metin=x["metin"].replace("\n\n" + MUZIK_SATIRI, "")), "metin onayli setle ayni degil"),
                  ("Threads pano", ("threads", "video"), lambda x: x.update(pano="Zodiac"), "pano onayli setle ayni degil"),
@@ -2197,6 +2213,7 @@ def senaryo_koruma78():
             kontrol(f"FAIL K8 satir_kapi78: {ad} -> hata ({desen})", any(desen in e for e in h))
         _KOR["ornek"] = ornek
         bozuk_set = TMP / "SOSYAL_METIN_78_bozuk.csv"
+        bozuk_ba = TMP / "SOSYAL_METIN_78_baska_cift.csv"
         with open(metin_seti.DOSYA, encoding="utf-8", newline="") as f_:
             rr = list(csv.DictReader(f_))
         for x in rr:   # yalniz CANCER_LEO Threads metninde tek harf
@@ -2207,9 +2224,25 @@ def senaryo_koruma78():
             w_.writeheader()
             w_.writerows(rr)
         kontrol("K8 test hazirligi: bozuk set kopyasi gercekten farkli", bozuk_set.read_bytes() != Path(metin_seti.DOSYA).read_bytes())
+        # ORTA-3: set DRIVE_SHA256 ile ayni degilse HER 78 satiri hata (baska ciftin metni degisse bile)
+        for x in rr:
+            x["threads_metin"] = x["threads_metin"].replace("Cancar", "Cancer", 1)
+            if x["cift_anahtari"] == "ARIES_LEO":
+                x["instagram_karusel"] = x["instagram_karusel"] + " "
+        with open(bozuk_ba, "w", encoding="utf-8", newline="") as f_:
+            w_ = csv.DictWriter(f_, fieldnames=metin_seti.KOLONLAR)
+            w_.writeheader()
+            w_.writerows(rr)
+        metin_seti.DOSYA = str(bozuk_ba)
+        hh = {k_: plan78.satir_kapi78(v_) for k_, v_ in ornek.items()}
+        metin_seti.DOSYA = eski_def[2]
+        kontrol("FAIL K8 set butunlugu: depodaki set DRIVE_SHA256 degil (ARIES_LEO metni degisti) -> CANCER_LEO'nun 7 satiri da hata",
+                len(hh) == 7 and all(v_ and "DRIVE_SHA256" in v_[0] for v_ in hh.values())
+                and plan78.satir_kapi78(ornek[("instagram", "karusel")]) == [])
         # --- (2) plan78 --duzen 78: set sha256 DRIVE_SHA256 degilse DUR, hicbir dosya yazilmaz
         for ad, kur in (("set dosyasi tek harf degisti", lambda: (setattr(metin_seti.oku, "__defaults__", (str(bozuk_set),)),
-                                                              setattr(metin_seti.tam_set, "__defaults__", (str(bozuk_set),)))),
+                                                              setattr(metin_seti.tam_set, "__defaults__", (str(bozuk_set),)),
+                                                              setattr(metin_seti, "DOSYA", str(bozuk_set)))),
                         ("DRIVE_SHA256 farkli", lambda: setattr(metin_seti, "DRIVE_SHA256", "0" * 64))):
             kur()
             out2 = TMP / f"plan78_dur_{len(ad)}.csv"
@@ -2217,8 +2250,8 @@ def senaryo_koruma78():
                 rc = plan78.main(["--baslangic", "2026-12-17", "--cikti", str(out2), "--ilk-no", "1001", "--mevcut-en-buyuk", "1000", "--duzen", "78"])
             yazilan = list(TMP.glob(f"plan78_dur_{len(ad)}*"))
             kontrol(f"FAIL plan78 78 sha256: {ad} -> cikis 2 DUR, hicbir dosya yazilmadi",
-                    rc == 2 and o.getvalue().startswith("DUR: onayli metin seti sha256") and not yazilan)
-            metin_seti.oku.__defaults__, metin_seti.tam_set.__defaults__, _, metin_seti.DRIVE_SHA256 = eski_def
+                    rc == 2 and o.getvalue().startswith("DUR: onayli metin seti sha256") and "DRIVE_SHA256" in o.getvalue() and not yazilan)
+            metin_seti.oku.__defaults__, metin_seti.tam_set.__defaults__, metin_seti.DOSYA, metin_seti.DRIVE_SHA256 = eski_def
         # --- (3) runner imaji + ffmpeg sabit, surum kapisi
         w = KOK.parents[2] / ".github/workflows"
         J = json.loads((KOK.parents[2] / "data/sosyal/olcum/K7_OLCUM.json").read_text())
@@ -2233,8 +2266,29 @@ def senaryo_koruma78():
         kontrol("yml sabit: tek FFMPEG_APT, K7_OLCUM.json surumuyle ayni (epoch haric)",
                 len(pin) == 1 and None not in pin and J["ffmpeg"] == "ffmpeg version " + next(iter(pin)).split(":", 1)[-1])
         kontrol("yml sabit: her iste ffmpeg sabit surumle kurulur ('ffmpeg=$FFMPEG_APT'), surumsuz kurulum yok",
-                all(any('"ffmpeg=$FFMPEG_APT"' in (x.get("run") or "") for x in j["steps"])
+                all(any('for p in $FFMPEG_PAKETLER; do P+=("$p=$FFMPEG_APT"); done' in (x.get("run") or "")
+                        and 'apt-get install -y -qq "${P[@]}"' in (x.get("run") or "") for x in j["steps"])
                     and not any("install -y -qq ffmpeg " in (x.get("run") or "") for x in j["steps"]) for _, j in isler.values()))
+        pk = {(e.get("FFMPEG_PAKETLER") or "") for e, _ in isler.values()}
+        kontrol("yml sabit: FFMPEG_PAKETLER (ffmpeg + libav*/libsw*) tek liste ve icerik.FFMPEG_PAKETLER ile ayni",
+                len(pk) == 1 and tuple(next(iter(pk)).split()) == icerik.FFMPEG_PAKETLER
+                and {"libavutil60", "libavcodec62", "libavformat62", "libavfilter11", "libavdevice62", "libswscale9", "libswresample6"}
+                <= set(icerik.FFMPEG_PAKETLER))
+        APT = next(iter(pin))
+        LIB = "\n".join(["ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers", "  built with gcc 15",
+                         "libavutil      60.  8.100 / 60.  8.100", "libavcodec     62. 11.100 / 62. 11.100",
+                         "libavformat    62.  3.100 / 62.  3.100", "libavdevice    62.  1.100 / 62.  1.100",
+                         "libavfilter    11.  4.100 / 11.  4.100", "libswscale      9.  1.100 /  9.  1.100",
+                         "libswresample   6.  1.100 /  6.  1.100"])
+        tam = lambda pk_: APT
+        kontrol("ffmpeg_kurulum_kapisi: tum paketler FFMPEG_APT + lib satirlari derleme = calisma -> ''",
+                icerik.ffmpeg_kurulum_kapisi(APT, LIB, tam) == "")
+        for ad, arg, desen in (("libavcodec62 baska surum", (APT, LIB, lambda pk_: "7:8.0.1-3ubuntu2.1" if pk_ == "libavcodec62" else APT), "libavcodec62 7:8.0.1-3ubuntu2.1"),
+                               ("libswscale9 kurulu degil", (APT, LIB, lambda pk_: "" if pk_ == "libswscale9" else APT), "libswscale9 yok"),
+                               ("lib derleme != calisma", (APT, LIB.replace("62. 11.100 / 62. 11.100", "62. 11.100 / 62. 12.100"), tam), "libavcodec derleme"),
+                               ("lib satiri eksik", (APT, "\n".join(x for x in LIB.split("\n") if "libswresample" not in x), tam), "libswresample satiri yok"),
+                               ("FFMPEG_APT tanimsiz", ("", LIB, tam), "FFMPEG_APT tanimsiz")):
+            kontrol(f"FAIL ffmpeg_kurulum_kapisi: {ad}", desen in icerik.ffmpeg_kurulum_kapisi(*arg))
         kontrol("yml yayin + onayla: ffmpeg surum kapisi (k7_olc.py --surum-kontrol) her iki iste, Calistir/Hazirla adimindan once",
                 all((lambda st: any("--surum-kontrol" in (x.get("run") or "") for x in st)
                      and [i for i, x in enumerate(st) if "--surum-kontrol" in (x.get("run") or "")][0]
@@ -2245,7 +2299,8 @@ def senaryo_koruma78():
         kontrol("FAIL ffmpeg_surum_kapisi: farkli surum / kayit yok -> hata",
                 "!= K7_OLCUM.json" in icerik.ffmpeg_surum_kapisi({"ffmpeg": "ffmpeg version 6.1.1-3ubuntu5"})
                 and "kayitli degil" in icerik.ffmpeg_surum_kapisi({}))
-        eski_ff = dict(icerik._FFMPEG)
+        eski_ff, eski_kk = dict(icerik._FFMPEG), icerik.ffmpeg_kurulum_kapisi
+        icerik.ffmpeg_kurulum_kapisi = lambda apt, *a, **k: ""   # dpkg yok (test); kurulum kapisi yukarida ayrica
         try:
             icerik._FFMPEG["s"] = J["ffmpeg"]
             with contextlib.redirect_stdout(io.StringIO()) as o1:
@@ -2253,27 +2308,41 @@ def senaryo_koruma78():
             icerik._FFMPEG["s"] = "ffmpeg version 9.0.2-6ubuntu2"
             with contextlib.redirect_stdout(io.StringIO()) as o2:
                 r2 = k7_olc.main(["--surum-kontrol"])
+            icerik.ffmpeg_kurulum_kapisi = lambda apt, *a, **k: "ffmpeg kurulumu sabit derleme degil: libavcodec62 yok"
+            icerik._FFMPEG["s"] = J["ffmpeg"]
+            with contextlib.redirect_stdout(io.StringIO()) as o3:
+                r3 = k7_olc.main(["--surum-kontrol"])
         finally:
             icerik._FFMPEG.clear()
             icerik._FFMPEG.update(eski_ff)
+            icerik.ffmpeg_kurulum_kapisi = eski_kk
         kontrol("k7_olc --surum-kontrol: depodaki K7_OLCUM.json surumunde cikis 0, farkli surumde cikis 1 + ::error::",
                 r1 == 0 and r2 == 1 and "::error::" in o2.getvalue() and "9.0.2" in o2.getvalue())
-        # --- (5) SOSYAL_TAKVIM_ID maskesi: env'inde olan her isin ILK adimi, bos degerde maske yok
-        mk = {}
+        kontrol("FAIL k7_olc --surum-kontrol: surum ayni ama kurulum kapisi FAIL (lib paketi) -> cikis 1", r3 == 1 and "libavcodec62" in o3.getvalue())
+        # --- (5) SOSYAL_TAKVIM_ID sir (secret): job env basliginda degisken degeri acik yaziliyordu (add-mask o adimi koruyamaz)
+        tk_ = {}
         for f in sorted(w.glob("*.yml")):
-            y = yaml.safe_load(f.read_text(encoding="utf-8"))
+            metin_ = f.read_text(encoding="utf-8")
+            kontrol(f"yml {f.name}: vars.SOSYAL_TAKVIM_ID kullanilmaz (yalniz secrets)", "vars.SOSYAL_TAKVIM_ID" not in metin_) if "SOSYAL_TAKVIM_ID" in metin_ else None
+            y = yaml.safe_load(metin_)
             for jn, j in (y.get("jobs") or {}).items():
-                if "SOSYAL_TAKVIM_ID" in (j.get("env") or {}) or "SOSYAL_TAKVIM_ID" in (y.get("env") or {}):
-                    mk[f"{f.name}:{jn}"] = j["steps"][0]
-        kontrol("yml maske: SOSYAL_TAKVIM_ID env'li her is (yayin, onayla, olcum-kendi, takvim-yaz) ilk adimda add-mask, bos ise atlar",
-                {"sosyal-yayin.yml:yayin", "sosyal-yayin.yml:onayla", "sosyal-olcum-kendi.yml:olcum", "sosyal-takvim-yaz.yml:yaz"} <= set(mk)
-                and all(a.get("name") == MASKE_ADIM and '::add-mask::$SOSYAL_TAKVIM_ID' in a["run"] and '[ -n "${SOSYAL_TAKVIM_ID:-}" ]' in a["run"]
-                        for a in mk.values()))
+                for kapsam in ((y.get("env") or {}), (j.get("env") or {}), *[(x.get("env") or {}) for x in j.get("steps") or []]):
+                    if "SOSYAL_TAKVIM_ID" in kapsam:
+                        tk_[f"{f.name}:{jn}"] = str(kapsam["SOSYAL_TAKVIM_ID"])
+        kontrol("yml sir: SOSYAL_TAKVIM_ID yayin, onayla, olcum-kendi, takvim-yaz islerinde ${{ secrets.SOSYAL_TAKVIM_ID }}",
+                {"sosyal-yayin.yml:yayin", "sosyal-yayin.yml:onayla", "sosyal-olcum-kendi.yml:olcum", "sosyal-takvim-yaz.yml:yaz"} <= set(tk_)
+                and all(v_.strip() == "${{ secrets.SOSYAL_TAKVIM_ID }}" for v_ in tk_.values()))
         # --- (4) AI_METIN_RX
-        var = ("Made with ai.", "AI art", "ai-generated", "#aiart", "#AIArt #zodiac", "#aiartwork", "an Ai symbol", "(AI)")
-        yok = ("said", "gain", "Aiden", "maintain", "Thai", "aisle", "fair", "Taiwan", "naive", "#zodiacart", "Kai", "AIR")
-        kontrol("K3 AI_METIN_RX: tek basina 'ai' (buyuk/kucuk) ve #aiart yakalanir", all(icerik.AI_METIN_RX.search(t) for t in var))
-        kontrol("K3 AI_METIN_RX: kelime icindeki 'ai' yakalanmaz (said, gain, Aiden, maintain, Thai...)", not any(icerik.AI_METIN_RX.search(t) for t in yok))
+        var = ("Made with ai.", "AI art", "ai-generated", "#aiart", "#AIArt #zodiac", "#aiartwork", "#ai", "#AIgenerated", "an Ai symbol",
+               "(AI)", "made by A.I.", "a.i. art", "A. I.", "Yapay zeka ile", "yapay zek\u00e2", "YAPAY ZEKA", "Midjourney render", "ChatGPT",
+               "chat gpt")
+        yok = ("said", "gain", "Aiden", "maintain", "Thai", "aisle", "fair", "Taiwan", "naive", "#zodiacart", "Kai", "AIR", "Hawaii",
+               "Mumbai", "bonsai", "Dubai", "#thaiart", "#samuraiart", "#haiku", "Maia.", "I.A.")
+        kacan = [t for t in var if not icerik.AI_METIN_RX.search(t)]
+        yanlis = [t for t in yok if icerik.AI_METIN_RX.search(t)]
+        kontrol(f"K3 AI_METIN_RX: ai, #ai*, A.I., yapay zeka/zek\u00e2, Midjourney, ChatGPT yakalanir (kacan {kacan})", not kacan)
+        kontrol(f"K3 AI_METIN_RX: said, gain, Aiden, Thai, Hawaii, Mumbai, bonsai, Dubai, Kai, naive, #thaiart, #samuraiart, #haiku yakalanmaz (yanlis {yanlis})",
+                not yanlis)
         hepsi_ = list(csv.DictReader(io.StringIO(metin_seti.tam_set("hepsi").decode("utf-8"), newline="")))
         kontrol("K3 AI_METIN_RX: onayli setin tum metinleri (78 x 16 sutun) ve plan78 546 satir (metin+alt+pano) temiz",
                 len(hepsi_) == 78 and not any(icerik.AI_METIN_RX.search(v) for x in hepsi_ for v in x.values())
@@ -2286,7 +2355,6 @@ def senaryo_koruma78():
 
 
 _KOR = {}
-MASKE_ADIM = "Takvim kimligini maskele"
 
 
 def senaryo_koruma78_calis():
@@ -2302,11 +2370,12 @@ def senaryo_koruma78_calis():
             return satir78(no, "threads", "karusel", **{"metin": th["metin"], "pano": th["pano"], "not": th["not"], **deg})
         sifirla78()
         acik()
-        otr = Oturum([s78(60), s78(61, metin=th["metin"].replace("Cancer", "Cancar", 1)), satir78(62, "threads", "karusel")])
+        otr = Oturum([s78(60), s78(61, metin=th["metin"].replace("Cancer", "Cancar", 1)), satir78(62, "threads", "karusel", **{"not": ""})])
         rc, out_ = kos(otr, "yayin")
         posts = [c for c in otr.cagri if c[0] == "POST" and c[1].endswith("/threads")]
-        kontrol("K8 yayin: onayli setle ayni 78 satiri TAMAM; PLAN78 notsuz eski test satiri etkilenmez (TAMAM)",
-                satir_al(otr, 60)["DURUM"].startswith("TAMAM") and satir_al(otr, 62)["DURUM"].startswith("TAMAM"))
+        kontrol("K8 yayin: onayli setle ayni 78 satiri TAMAM", satir_al(otr, 60)["DURUM"].startswith("TAMAM"))
+        kontrol("FAIL K8 yayin fail closed: PLAN78 notu silinmis (link poster78, plan turu) -> GECERSIZ, yayin yok",
+                "notu yok" in out_ and satir_al(otr, 62)["DURUM"] == "")
         kontrol("FAIL K8 yayin: onayli (ONAY+OZET gecerli) ama setten farkli 78 satiri -> GECERSIZ K8, yayin yok, DURUM bos",
                 rc == 1 and "K8 onayli setten farkli" in out_ and satir_al(otr, 61)["DURUM"] == ""
                 and not any("Cancar" in json.dumps(c[3]) for c in posts))
@@ -2321,17 +2390,34 @@ def senaryo_koruma78_calis():
         metin_seti.DOSYA = eski_dosya
         sifirla78()
         os.environ["MEDIA_AGAC_BAYT"] = "687000000"
-        otr = Oturum([s78(64, onay=False), s78(65, onay=False, pano="Zodiac"), satir78(66, "threads", "karusel", onay=False)])
+        otr = Oturum([s78(64, onay=False), s78(65, onay=False, pano="Zodiac"), satir78(66, "threads", "karusel", onay=False, **{"not": ""})])
         pl = TMP / "p_kor.json"
         rc, out_ = kos(otr, "onayla", "--satirlar", "64,65,66", "--onay", "SERDAR_20261216", "--medya-kok", str(TMP / "m_kor"),
                        "--asama", "hazirla", "--plan", str(pl))
         p_ = json.loads(pl.read_text())["satirlar"] if pl.exists() else {}
-        kontrol("K8 onayla hazirla: setle ayni 78 satiri hazir, notsuz eski satir etkilenmez", "64" in p_ and "66" in p_)
+        kontrol("K8 onayla hazirla: setle ayni 78 satiri hazir", "64" in p_)
+        kontrol("FAIL K8 onayla fail closed: PLAN78 notu silinmis 78 satiri -> ONAYLANMADI", "66" not in p_ and "notu yok" in out_)
         kontrol("FAIL K8 onayla hazirla: pano setten farkli -> ONAYLANMADI (plana girmez, ONAY yazilmaz)",
                 rc == 1 and "65" not in p_ and "K8 onayli setten farkli" in out_ and "pano onayli setle ayni degil" in out_)
         rc, out_ = kos(otr, "onayla", "--satirlar", "64,65,66", "--onay", "SERDAR_20261216", "--asama", "yaz", "--plan", str(pl))
         kontrol("K8 onayla yaz: yalniz gecen satirlara ONAY", satir_al(otr, 64)["ONAY"] == "SERDAR_20261216" and satir_al(otr, 65)["ONAY"] == "")
         os.environ["MEDIA_AGAC_BAYT"] = ""
+        # PLAN78 notsuz + poster78 linksiz eski test satiri (icerik kapilari kapali, eski sistem davranisi) etkilenmez
+        icerik_kapilari(False)
+        sifirla()
+        acik()
+        otr = Oturum([satir(69, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4")])
+        kos(otr, "yayin")
+        kontrol("K8: poster78 linksiz, notsuz eski test satiri etkilenmez (TAMAM)", satir_al(otr, 69)["DURUM"].startswith("TAMAM"))
+        icerik_kapilari(True)
+        # ORTA-2: yayin HATA'sinda not ezilmez (PLAN78 izi korunur -> sonraki yeniden onayda K8 yine calisir)
+        sifirla78()
+        otr = Oturum([satir78(68, "instagram", "reel")])
+        otr.publish_500 = True
+        kos(otr, "yayin")
+        d68 = satir_al(otr, 68)
+        kontrol("K8 _hata_yaz: HATA notu PLAN78 izinin SONUNA eklenir (PLAN78 CANCER_LEO v ... BELIRSIZ)",
+                d68["DURUM"].startswith("HATA") and d68["not"].startswith("PLAN78 CANCER_LEO v ") and "BELIRSIZ" in d68["not"])
         # mutasyon: calis K8 cagrisi etkisizse farkli satir yayinlanir (test bunu yakalar)
         gercek = calis.set78_hatasi
         calis.set78_hatasi = lambda s: ""

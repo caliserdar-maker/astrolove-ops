@@ -42,6 +42,8 @@ on:
 # Release cebi 7:8.0.1-3ubuntu2). sosyal-k7-olcum ve sosyal-yayin (yayin + onayla) ayni imaj + ayni ffmpeg.
 env:
   FFMPEG_APT: "7:8.0.1-3ubuntu2"
+  # ffmpeg + kullandigi kutuphaneler ayni derleme (icerik.FFMPEG_PAKETLER ile ayni liste; test kontrol eder)
+  FFMPEG_PAKETLER: "ffmpeg libavutil60 libavcodec62 libavformat62 libavfilter11 libavdevice62 libswscale9 libswresample6"
 
 jobs:
   yayin:
@@ -53,7 +55,7 @@ jobs:
       group: sosyal-yayin-yayin
       cancel-in-progress: false
     env:
-      SOSYAL_TAKVIM_ID: ${{ vars.SOSYAL_TAKVIM_ID }}
+      SOSYAL_TAKVIM_ID: ${{ secrets.SOSYAL_TAKVIM_ID }}   # sir: loglarda otomatik *** (16 Ara, repo degiskeninden tasindi)
       SOSYAL_YAYIN_ACIK: ${{ vars.SOSYAL_YAYIN_ACIK }}
       YAYIN_IG: ${{ vars.YAYIN_IG }}
       YAYIN_FB: ${{ vars.YAYIN_FB }}
@@ -62,10 +64,6 @@ jobs:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
     steps:
-      - name: Takvim kimligini maskele
-        run: |
-          # SOSYAL_TAKVIM_ID (repo degiskeni) sonraki adim loglarinda gizlenir; bos deger maskelenmez
-          if [ -n "${SOSYAL_TAKVIM_ID:-}" ]; then echo "::add-mask::$SOSYAL_TAKVIM_ID"; fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -80,8 +78,10 @@ jobs:
       - name: ffmpeg (sabit surum, K7_OLCUM.json ile ayni)
         run: |
           set -euo pipefail
-          sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq "ffmpeg=$FFMPEG_APT" >/dev/null || { echo "::error::ffmpeg $FFMPEG_APT kurulamadi (sabit surum; runner imaji degismis olabilir)"; exit 1; }
-          ffmpeg -version | head -1
+          P=(); for p in $FFMPEG_PAKETLER; do P+=("$p=$FFMPEG_APT"); done
+          sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq "${P[@]}" >/dev/null || { echo "::error::ffmpeg $FFMPEG_APT (ffmpeg + libav*/libsw*) kurulamadi (sabit surum; runner imaji degismis olabilir)"; exit 1; }
+          dpkg-query -W $FFMPEG_PAKETLER
+          ffmpeg -version | grep -E '^(ffmpeg version|lib)'
           python3 scripts/sosyal/yayin/k7_olc.py --surum-kontrol
 
       - name: rclone.conf olustur
@@ -130,12 +130,8 @@ jobs:
       group: sosyal-yayin-onayla
       cancel-in-progress: false
     env:
-      SOSYAL_TAKVIM_ID: ${{ vars.SOSYAL_TAKVIM_ID }}
+      SOSYAL_TAKVIM_ID: ${{ secrets.SOSYAL_TAKVIM_ID }}   # sir: loglarda otomatik *** (16 Ara, repo degiskeninden tasindi)
     steps:
-      - name: Takvim kimligini maskele
-        run: |
-          # SOSYAL_TAKVIM_ID (repo degiskeni) sonraki adim loglarinda gizlenir; bos deger maskelenmez
-          if [ -n "${SOSYAL_TAKVIM_ID:-}" ]; then echo "::add-mask::$SOSYAL_TAKVIM_ID"; fi
       - name: Onay kapisi var mi
         env:
           KAPI: ${{ vars.SOSYAL_ONAY_KAPISI }}
@@ -156,8 +152,10 @@ jobs:
       - name: ffmpeg (sabit surum, K7_OLCUM.json ile ayni)
         run: |
           set -euo pipefail
-          sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq "ffmpeg=$FFMPEG_APT" >/dev/null || { echo "::error::ffmpeg $FFMPEG_APT kurulamadi (sabit surum; runner imaji degismis olabilir)"; exit 1; }
-          ffmpeg -version | head -1
+          P=(); for p in $FFMPEG_PAKETLER; do P+=("$p=$FFMPEG_APT"); done
+          sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq "${P[@]}" >/dev/null || { echo "::error::ffmpeg $FFMPEG_APT (ffmpeg + libav*/libsw*) kurulamadi (sabit surum; runner imaji degismis olabilir)"; exit 1; }
+          dpkg-query -W $FFMPEG_PAKETLER
+          ffmpeg -version | grep -E '^(ffmpeg version|lib)'
           python3 scripts/sosyal/yayin/k7_olc.py --surum-kontrol
 
       - name: rclone.conf olustur

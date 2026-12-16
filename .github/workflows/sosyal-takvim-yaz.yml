@@ -43,12 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      SOSYAL_TAKVIM_ID: ${{ vars.SOSYAL_TAKVIM_ID }}
+      SOSYAL_TAKVIM_ID: ${{ secrets.SOSYAL_TAKVIM_ID }}   # sir: loglarda otomatik *** (16 Ara, repo degiskeninden tasindi)
     steps:
-      - name: Takvim kimligini maskele
-        run: |
-          # SOSYAL_TAKVIM_ID (repo degiskeni) sonraki adim loglarinda gizlenir; bos deger maskelenmez
-          if [ -n "${SOSYAL_TAKVIM_ID:-}" ]; then echo "::add-mask::$SOSYAL_TAKVIM_ID"; fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

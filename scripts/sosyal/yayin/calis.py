@@ -245,7 +245,8 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
 
 def _hata_yaz(tk, s, simdi, notu, uyari):
     try:
-        tk.yaz(s, DURUM=f"HATA {ts(simdi)}", **{"not": notu})
+        # not ezilmez: PLAN78 izi (K8 kimligi) korunur, hata notu sona eklenir
+        tk.yaz(s, DURUM=f"HATA {ts(simdi)}", **{"not": f"{(s.get('not') or '').strip()} {notu}".strip()[:300]})
     except Exception as e:
         uyari.append(f"satir {s.get('satir_no')}: HATA takvime yazilamadi ({temizle(e)}); DURUM BEKLIYOR kaldi")
 

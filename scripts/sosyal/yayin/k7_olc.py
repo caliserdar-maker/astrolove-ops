@@ -65,8 +65,12 @@ def olc(kapaklar, videolar):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv == ["--surum-kontrol"]:   # sosyal-yayin: runner ffmpeg = K7_OLCUM.json ffmpeg (degilse cikis 1)
-        h = icerik.ffmpeg_surum_kapisi()
-        print(f"::error::{h}" if h else f"ffmpeg surumu K7 olcumuyle ayni: {icerik.ffmpeg_surum()}")
+        h = [x for x in (icerik.ffmpeg_surum_kapisi(), icerik.ffmpeg_kurulum_kapisi(os.environ.get("FFMPEG_APT", ""))) if x]
+        for x in h:
+            print(f"::error::{x}")
+        if not h:
+            print(f"ffmpeg surumu K7 olcumuyle ayni: {icerik.ffmpeg_surum()}; {len(icerik.FFMPEG_PAKETLER)} paket "
+                  f"{os.environ.get('FFMPEG_APT')}; lib satirlari derleme = calisma")
         return 1 if h else 0
     ap = argparse.ArgumentParser()
     ap.add_argument("--kapak-dizin", required=True)

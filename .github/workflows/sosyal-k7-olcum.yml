@@ -15,6 +15,8 @@ on:
 # Release cebi 7:8.0.1-3ubuntu2). sosyal-k7-olcum ve sosyal-yayin (yayin + onayla) ayni imaj + ayni ffmpeg.
 env:
   FFMPEG_APT: "7:8.0.1-3ubuntu2"
+  # ffmpeg + kullandigi kutuphaneler ayni derleme (icerik.FFMPEG_PAKETLER ile ayni liste; test kontrol eder)
+  FFMPEG_PAKETLER: "ffmpeg libavutil60 libavcodec62 libavformat62 libavfilter11 libavdevice62 libswscale9 libswresample6"
 
 jobs:
   olc:
@@ -29,8 +31,10 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q numpy==2.1.3
-          sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq "ffmpeg=$FFMPEG_APT" >/dev/null || { echo "::error::ffmpeg $FFMPEG_APT kurulamadi (sabit surum; runner imaji degismis olabilir)"; exit 1; }
-          ffmpeg -version | head -1
+          P=(); for p in $FFMPEG_PAKETLER; do P+=("$p=$FFMPEG_APT"); done
+          sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq "${P[@]}" >/dev/null || { echo "::error::ffmpeg $FFMPEG_APT (ffmpeg + libav*/libsw*) kurulamadi (sabit surum; runner imaji degismis olabilir)"; exit 1; }
+          dpkg-query -W $FFMPEG_PAKETLER
+          ffmpeg -version | grep -E '^(ffmpeg version|lib)'
           curl -fsSL --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
       - name: rclone.conf olustur
         env:
