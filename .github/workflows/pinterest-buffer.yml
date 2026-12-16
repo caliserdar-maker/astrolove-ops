@@ -1,0 +1,106 @@
+name: pinterest-buffer
+
+# Pinterest pilotu Buffer uzerinden (KARARLAR_20261216_68).
+# kip=kuru (is: kuru): ANAHTARSIZ; kapilar + canli kimliksiz introspection (okuma ve CreatePostInput semasi). Buffer'a istek
+#   yalniz __type sorgusu; hesap/kanal/pano/tekrar/gunluk sayi okunmaz (pilot isinde yazimdan once okunur).
+# kip=pilot (is: pilot, environment sosyal-onay: onaysiz baslamaz, yalniz main): 1 gorsel + 1 video pini (shareNow); ayni
+#   ilana giden ayni turde pin Buffer'da varsa o pin atlanir. Gunluk ust sinir 10 betikte.
+# Anahtar: secrets.BUFFER_API_KEY yalniz pilot isine verilir (maskeli; sonuc dosyasinda bulunursa FAIL).
+# Video Drive'dan (rclone), gorsel astrolove-media'dan; ikisi de sha / AI metaverisi kapisindan gecer.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pinterest-buffer
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      kip:
+        description: "kuru (anahtarsiz) | pilot (onayli, Buffer'a yazar)"
+        type: choice
+        options: [kuru, pilot]
+        default: kuru
+      cift:
+        description: "cift anahtari (alfabetik, or. LEO_LIBRA)"
+        default: "LEO_LIBRA"
+
+jobs:
+  kuru:
+    if: inputs.kip == 'kuru'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests==2.34.2
+      - name: Girdi
+        env:
+          CIFT: ${{ inputs.cift }}
+        run: |
+          set -euo pipefail
+          [[ "$CIFT" =~ ^[A-Z]+_[A-Z]+$ ]] || { echo "::error::cift bicimi"; exit 1; }
+      - name: Test
+        run: python3 -I scripts/sosyal/test_pinterest_buffer.py
+      - name: Kuru (anahtarsiz)
+        env:
+          CIFT: ${{ inputs.cift }}
+        run: |
+          set +e -uo pipefail
+          mkdir -p _out
+          python3 scripts/sosyal/pinterest_buffer.py --cift "$CIFT" --cikti _out/SONUC.json
+          rc=$?
+          if [ -f _out/SONUC.json ]; then { echo '```json'; cat _out/SONUC.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
+          exit $rc
+
+  pilot:
+    if: inputs.kip == 'pilot'
+    environment: sosyal-onay
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests==2.34.2
+      - name: Girdi
+        env:
+          CIFT: ${{ inputs.cift }}
+        run: |
+          set -euo pipefail
+          [[ "$CIFT" =~ ^[A-Z]+_[A-Z]+$ ]] || { echo "::error::cift bicimi"; exit 1; }
+      - name: Test
+        run: python3 -I scripts/sosyal/test_pinterest_buffer.py
+      - name: rclone (video indirme)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi
+      - name: Pinterest (Buffer)
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          CIFT: ${{ inputs.cift }}
+        run: |
+          set +e -uo pipefail
+          [ -n "$BUFFER_API_KEY" ] || { echo "::error::BUFFER_API_KEY yok"; exit 1; }
+          mkdir -p _out
+          python3 scripts/sosyal/pinterest_buffer.py --cift "$CIFT" --pilot --cikti _out/SONUC.json
+          rc=$?
+          if [ -f _out/SONUC.json ]; then
+            if grep -qF -- "$BUFFER_API_KEY" _out/SONUC.json; then echo "::error::sonucta sir"; exit 1; fi
+            { echo '```json'; cat _out/SONUC.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $rc
+      - if: always()
+        run: rm -rf ~/.config/rclone _out
