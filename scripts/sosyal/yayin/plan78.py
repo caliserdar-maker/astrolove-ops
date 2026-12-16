@@ -38,6 +38,7 @@ Cikis: 0 kapi PASS + eksik yok; 3 kapi PASS ama EKSIK; 1 kapi FAIL; 2 DUR.
 Kullanim: plan78.py --baslangic 2026-12-14 --cikti PLAN.csv --ilk-no 101 --mevcut-en-buyuk 2 [--gunluk 1]"""
 import argparse
 import csv
+import hashlib
 import os
 import re
 import sys
@@ -366,6 +367,54 @@ def kapi78_set(satirlar, yol=None):
     return h
 
 
+NOT78_RX = re.compile(r"(?i)^PLAN78 ([A-Z]+_[A-Z]+) ([kv])(?:\s|$)")   # plan() satir notu: "PLAN78 {cift} {k|v}" (+ sonradan ekler)
+
+
+def set_butunluk(yol=None):
+    """Depodaki onayli set (muzik_atif=hepsi bicimi) Drive onayli setiyle bayt bayt mi: '' ya da hata metni."""
+    try:
+        hs = hashlib.sha256(metin_seti.tam_set("hepsi", yol or metin_seti.DOSYA)).hexdigest()
+    except (ValueError, KeyError, OSError) as e:
+        return f"onayli metin seti okunamadi ({type(e).__name__} {e})"
+    return "" if hs == metin_seti.DRIVE_SHA256 else f"onayli metin seti sha256 {hs[:12]} != DRIVE_SHA256 {metin_seti.DRIVE_SHA256[:12]}"
+
+
+def satir_kapi78(s, yol=None):
+    """calis.py onayla (hazirla) ve yayin: takvim satiri 78 plan satiriysa kapi78_set ile AYNI karsilastirma (metin + pano onayli
+    setle bayt bayt, muzik satiri ayarla, YouTube basligi onayli kalip) + link = ciftin poster78 ilani + tur notla uyumlu; once
+    depodaki set DRIVE_SHA256 ile ayni olmali (degilse her 78 satiri hata).
+    78 plan satiri = not "PLAN78 <CIFT> <k|v>" (buyuk/kucuk harf fark etmez; plan() yazar; _cift buradan).
+    FAIL CLOSED: notu yok (ya da bicim disi) ama linki bir 78 ciftinin poster78 ilani ve platform/tur plan78 turu olan satir da hata (not silinerek
+    kapi atlanamaz). Linki poster78 disi ya da turu plan disi satir (eski test satirlari) None: dokunulmaz.
+    Donus: hata listesi (bos = onayli setle ayni)."""
+    p, tur = (s.get("platform") or "").strip(), (s.get("tur") or "").strip()
+    nt = (s.get("not") or "").strip()
+    m = NOT78_RX.match(nt)
+    if not m:
+        _, lc = icerik.link_cifti(s.get("link"))
+        if lc and (p, tur) in [(x, y) for x, y, _ in SIRA7]:
+            return [f"78 plan satiri notu yok (link {lc} poster78 ilani, {p}/{tur} plan turu; not 'PLAN78 {lc} "
+                    f"{'k' if tur == 'karusel' else 'v'}' olmali)"]
+        return None
+    bh = set_butunluk(yol)
+    if bh:
+        return [bh]
+    c, ic = m.group(1).upper(), m.group(2).lower()
+    p, tur = (s.get("platform") or "").strip(), (s.get("tur") or "").strip()
+    h = []
+    if (p, tur) not in [(x, y) for x, y, _ in SIRA7]:
+        return [f"78 plan satiri {p}/{tur} plan turlerinden degil"]
+    if ic != ("k" if tur == "karusel" else "v"):
+        h.append(f"78 plan satiri notu ({ic}) tur {tur} ile uyusmuyor")
+    ids = {cc: lid for lid, cc in icerik.poster78().items()}
+    if c not in ids:
+        return h + [f"78 plan satiri cifti {c} poster78'de yok"]
+    if (s.get("link") or "").strip() != f"https://astroloveart.etsy.com/listing/{ids[c]}":
+        h.append(f"78 plan satiri linki {c} poster78 ilani degil")
+    t = dict(s, _cift=c, platform=p, tur=tur, link=(s.get("link") or "").strip())
+    return h + [e.split(": ", 1)[-1] if e.startswith("satir ") else e for e in kapi78_set([t], yol)]
+
+
 def et_zaman(s):
     return datetime.strptime(s["tarih_saat_TR"], "%Y-%m-%d %H:%M").replace(tzinfo=TR).astimezone(ET)
 
@@ -476,6 +525,11 @@ def main(argv=None):
     if x.ilk_no <= x.mevcut_en_buyuk:
         print(f"DUR: --ilk-no {x.ilk_no} takvimdeki en buyuk satir_no {x.mevcut_en_buyuk} ile cakisir")
         return 2
+    if x.duzen == "78":   # onayli set butunlugu: depodaki set Drive onayli setiyle (muzik_atif=hepsi bicimi) bayt bayt degilse DUR
+        bh = set_butunluk()
+        if bh:
+            print(f"DUR: {bh}; hicbir sey yazilmadi")
+            return 2
     try:
         satirlar = plan(date.fromisoformat(x.baslangic), x.gunluk, x.ilk_no, x.metin_kok, x.duzen, sona_al)
     except (ValueError, KeyError, OSError) as e:

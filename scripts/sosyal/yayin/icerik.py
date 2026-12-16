@@ -76,7 +76,10 @@ def karusel_yollari(cift, d=None):
     return [f"{kok}/{kalip.format(CIFT=cift, a=a, b=b, i=i)}" for i in range(1, n + 1)]
 
 
-AI_METIN_RX = re.compile(r"\bAI\b|(?i:artificial intelligence|\bai[\s-]+(?:generated|assisted|tools?|art)\b)")
+# Tek basina "ai" kelimesi (buyuk/kucuk harf fark etmez; "said", "gain", "Aiden", "Hawaii" icinde DEGIL), "#ai..." etiketleri (#aiart,
+# #ai, #aigenerated; "#thaiart", "#haiku" DEGIL), "A.I.", "yapay zeka/zeka", arac adlari Midjourney ve ChatGPT.
+AI_METIN_RX = re.compile(r"(?i:\bai\b|#ai\w*|\ba\.\s?i\.?(?!\w)|artificial intelligence|\bai[\s-]+(?:generated|assisted|tools?|art)\b"
+                         r"|\byapay\s+zek[a\u00e2]\b|\bmidjourney\b|\bchat\s?gpt\b)")
 
 
 def ai_cumlesi_bul(t, d=None):
@@ -225,6 +228,53 @@ def ffmpeg_surum():
         except (OSError, subprocess.SubprocessError):
             _FFMPEG["s"] = ""
     return _FFMPEG["s"]
+
+
+def ffmpeg_surum_kapisi(olcum=None):
+    """sosyal-yayin (yayin + onayla isleri): runner ffmpeg surumu K7_OLCUM.json'daki surumle ayni olmali ('' = ayni).
+    K7 olcutu surume bagli; farkli surumde DUR (is akisi acik hata verir)."""
+    olcum = olcum if olcum is not None else olcum_oku()
+    bek = (olcum or {}).get("ffmpeg") or ""
+    if not bek:
+        return "K7_OLCUM.json yok ya da ffmpeg surumu kayitli degil"
+    simdi = ffmpeg_surum()
+    if simdi != bek:
+        return f"ffmpeg surumu '{simdi or '-'}' != K7_OLCUM.json '{bek}' (runner imaji / ffmpeg sabitlemesi bozuk); DUR"
+    return ""
+
+
+# Sabit ffmpeg kurulumu (sosyal-yayin + sosyal-k7-olcum, apt "<paket>=$FFMPEG_APT"): ffmpeg ve kullandigi kutuphane paketleri AYNI
+# derleme (ubuntu-26.04 resolute Release 7:8.0.1-3ubuntu2). K7_OLCUM.json yalniz "ffmpeg version" satirini kaydeder; kutuphane
+# satirlari icin: paket surumleri = FFMPEG_APT (dpkg) ve `ffmpeg -version` lib satirlarinda derleme = calisma surumu.
+FFMPEG_PAKETLER = ("ffmpeg", "libavutil60", "libavcodec62", "libavformat62", "libavfilter11", "libavdevice62", "libswscale9",
+                   "libswresample6")
+FFMPEG_KUTUPHANE = ("libavutil", "libavcodec", "libavformat", "libavdevice", "libavfilter", "libswscale", "libswresample")
+_LIB_RX = re.compile(r"^(lib[a-z]+)\s+([0-9][0-9.\s]*?)\s*/\s*([0-9][0-9.\s]*?)\s*$")
+
+
+def ffmpeg_kurulum_kapisi(apt, cikti=None, sorgu=None):
+    """'' = kurulum sabit derleme. apt: FFMPEG_APT (or. 7:8.0.1-3ubuntu2). cikti: `ffmpeg -version` metni; sorgu(paket) -> dpkg surumu
+    (testte enjekte). Kontrol: her FFMPEG_PAKETLER paketi apt surumunde; her FFMPEG_KUTUPHANE lib satiri var ve derleme = calisma."""
+    if not apt:
+        return "FFMPEG_APT tanimsiz (is akisi env'i); kurulum dogrulanamadi"
+    if sorgu is None:
+        def sorgu(pk):
+            r = subprocess.run(["dpkg-query", "-W", "-f=${Version}", pk], capture_output=True, text=True, timeout=30)
+            return r.stdout.strip() if r.returncode == 0 else ""
+    if cikti is None:
+        try:
+            cikti = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True, timeout=30).stdout
+        except (OSError, subprocess.SubprocessError):
+            cikti = ""
+    h = [f"{pk} {sorgu(pk) or 'yok'} != {apt}" for pk in FFMPEG_PAKETLER if sorgu(pk) != apt]
+    lib = {}
+    for sat in (cikti or "").splitlines():
+        m = _LIB_RX.match(sat.strip())
+        if m:
+            lib[m.group(1)] = (re.sub(r"\s", "", m.group(2)), re.sub(r"\s", "", m.group(3)))
+    h += [f"{k} satiri yok" for k in FFMPEG_KUTUPHANE if k not in lib]
+    h += [f"{k} derleme {v[0]} != calisma {v[1]}" for k, v in sorted(lib.items()) if v[0] != v[1]]
+    return ("ffmpeg kurulumu sabit derleme degil: " + "; ".join(h)) if h else ""
 
 
 def olcum_hatasi(olcum, adet):

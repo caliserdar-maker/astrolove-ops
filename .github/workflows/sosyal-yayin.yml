@@ -38,9 +38,16 @@ on:
   schedule:
     - cron: "7,37 * * * *"
 
+# Runner imaji ve ffmpeg SABIT (K7 olcutu surume bagli; K7_OLCUM.json "ffmpeg version 8.0.1-3ubuntu2", ubuntu-26.04 resolute
+# Release cebi 7:8.0.1-3ubuntu2). sosyal-k7-olcum ve sosyal-yayin (yayin + onayla) ayni imaj + ayni ffmpeg.
+env:
+  FFMPEG_APT: "7:8.0.1-3ubuntu2"
+  # ffmpeg + kullandigi kutuphaneler ayni derleme (icerik.FFMPEG_PAKETLER ile ayni liste; test kontrol eder)
+  FFMPEG_PAKETLER: "ffmpeg libavutil60 libavcodec62 libavformat62 libavfilter11 libavdevice62 libswscale9 libswresample6"
+
 jobs:
   yayin:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 90
     if: ${{ (github.event_name == 'schedule' && vars.SOSYAL_YAYIN_ACIK == 'true') || (github.event_name == 'workflow_dispatch' && inputs.mod != 'onayla') }}
     # Is duzeyinde kilit. Bekleyen bir zamanli kosunun yerini yenisi alabilir: ayni isi yapar, satir kaybi olmaz (DURUM korumasi).
@@ -48,7 +55,7 @@ jobs:
       group: sosyal-yayin-yayin
       cancel-in-progress: false
     env:
-      SOSYAL_TAKVIM_ID: ${{ vars.SOSYAL_TAKVIM_ID }}
+      SOSYAL_TAKVIM_ID: ${{ secrets.SOSYAL_TAKVIM_ID }}   # sir: loglarda otomatik *** (16 Ara, repo degiskeninden tasindi)
       SOSYAL_YAYIN_ACIK: ${{ vars.SOSYAL_YAYIN_ACIK }}
       YAYIN_IG: ${{ vars.YAYIN_IG }}
       YAYIN_FB: ${{ vars.YAYIN_FB }}
@@ -70,6 +77,14 @@ jobs:
           set -euo pipefail
           curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
           rclone version | head -1
+      - name: ffmpeg (sabit surum, K7_OLCUM.json ile ayni)
+        run: |
+          set -euo pipefail
+          P=(); for p in $FFMPEG_PAKETLER; do P+=("$p=$FFMPEG_APT"); done
+          sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq "${P[@]}" >/dev/null || { echo "::error::ffmpeg $FFMPEG_APT (ffmpeg + libav*/libsw*) kurulamadi (sabit surum; runner imaji degismis olabilir)"; exit 1; }
+          dpkg-query -W $FFMPEG_PAKETLER
+          ffmpeg -version | grep -E '^(ffmpeg version|lib)'
+          python3 scripts/sosyal/yayin/k7_olc.py --surum-kontrol
 
       - name: rclone.conf olustur
         env:
@@ -109,7 +124,7 @@ jobs:
     # Serdar onay kapisi (Merkez 22 Kas: EVET): GitHub environment "sosyal-onay", Required reviewer yalniz caliserdar-maker.
     # Environment yoksa GitHub onu korumasiz olusturur; bu yuzden ilk adim environment degiskeni SOSYAL_ONAY_KAPISI=serdar
     # (yalniz environment'ta tanimli) yoksa DUR verir.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.mod == 'onayla' }}
     environment: sosyal-onay
@@ -117,7 +132,7 @@ jobs:
       group: sosyal-yayin-onayla
       cancel-in-progress: false
     env:
-      SOSYAL_TAKVIM_ID: ${{ vars.SOSYAL_TAKVIM_ID }}
+      SOSYAL_TAKVIM_ID: ${{ secrets.SOSYAL_TAKVIM_ID }}   # sir: loglarda otomatik *** (16 Ara, repo degiskeninden tasindi)
     steps:
       - name: Onay kapisi var mi
         env:
@@ -136,11 +151,14 @@ jobs:
           set -euo pipefail
           curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
           rclone version | head -1
-      - name: ffmpeg (K6 kapak karesi kapisi)
+      - name: ffmpeg (sabit surum, K7_OLCUM.json ile ayni)
         run: |
           set -euo pipefail
-          command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq ffmpeg >/dev/null; }
-          ffmpeg -version | head -1
+          P=(); for p in $FFMPEG_PAKETLER; do P+=("$p=$FFMPEG_APT"); done
+          sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq "${P[@]}" >/dev/null || { echo "::error::ffmpeg $FFMPEG_APT (ffmpeg + libav*/libsw*) kurulamadi (sabit surum; runner imaji degismis olabilir)"; exit 1; }
+          dpkg-query -W $FFMPEG_PAKETLER
+          ffmpeg -version | grep -E '^(ffmpeg version|lib)'
+          python3 scripts/sosyal/yayin/k7_olc.py --surum-kontrol
 
       - name: rclone.conf olustur
         env:
