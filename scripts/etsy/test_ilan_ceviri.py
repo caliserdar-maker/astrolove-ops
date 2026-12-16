@@ -108,7 +108,6 @@ def veri_kur(kok, cev=CEV):
         (kok / f"CEVIRI_{d}.json").write_text(json.dumps(js, ensure_ascii=False), encoding="utf-8")
         man["dosya"][f"CEVIRI_{d}.json"] = C.kanonik_sha(js)
     (kok / "MANIFEST.json").write_text(json.dumps(man), encoding="utf-8")
-    C.RU_ONAY_KANONIK = man["dosya"].get("CEVIRI_ru.json", C.RU_ONAY_KANONIK)   # test verisi; gercek sabit ayrica sinanir
 
 
 class Yanit:
@@ -303,17 +302,16 @@ with tempfile.TemporaryDirectory() as d:
     s8 = Sunucu()
     r, _ = kos(s8, kok8, d / "o8", diller=("de",))
     ok(r.startswith("DUR:") and "manifest" in r and not s8.log, "Y8 CEVIRI sha != manifest -> DUR")
-    # Y9 RU onayli surum degil -> DUR (manifest guncellense bile)
+    # Y9 (KARARLAR_20261216_14) RU Lena sha kapisi yok: RU de manifest sha kapisindan gecer; RU dosyasi manifestten farkliysa DUR
     kok9 = d / "v9"
     veri_kur(kok9)
-    onay = C.RU_ONAY_KANONIK
     ru2 = json.loads((kok9 / "CEVIRI_ru.json").read_text(encoding="utf-8"))
     ru2[1]["title"] += " x"
-    veri_kur(kok9, {"de": CEV["de"], "ru": ru2})
-    C.RU_ONAY_KANONIK = onay
+    (kok9 / "CEVIRI_ru.json").write_text(json.dumps(ru2, ensure_ascii=False), encoding="utf-8")
     s9 = Sunucu()
     r, _ = kos(s9, kok9, d / "o9")
-    ok(r.startswith("DUR:") and "onayli" in r and not s9.log, "Y9 RU onaysiz surum -> DUR")
+    ok(r.startswith("DUR:") and "CEVIRI_ru.json" in r and "manifest" in r and not s9.log, "Y9 RU sha != manifest -> DUR (RU dahil)")
+    ok(not hasattr(C, "RU_ONAY_KANONIK"), "Y9b RU Lena onay sabiti kaldirildi (KARARLAR_20261216_14)")
     # Y10 ARTWORK NOTE'suz ceviri -> AI beyan kapisi (ortak istemci) PUT'u gondermez
     kok10 = d / "v10"
     de2 = [dict(x, description=x["description"].replace(NOT["de"], "")) for x in CEV["de"]]
@@ -349,13 +347,12 @@ with tempfile.TemporaryDirectory() as d:
     sys.argv = eski_argv
     os.environ.pop("ILAN_CEVIRI_ONAY", None)
     # Y13 gercek veri: 9 dil sha kapisi gecer, RU onayli sabit, 9 dilin hepsinde ARTWORK NOTE, pilotlar manifestte
-    C.RU_ONAY_KANONIK = "a1cb9aa7085238bd56a668dc1d1dfcc4fa4cab8fa6be4e1ebb84d0124ebdb7d4"
     man, veri = C.veri_yukle(C.DILLER)
     ok(len(man["en"]) == 156 and all(len(veri[x]) == 156 for x in C.DILLER), "Y13 gercek veri 156 x 9, sha kapisi gecer")
     with E.artwork_kabul():
         ok(all(E.beyan_var(v["description"], x) for x in C.DILLER for v in veri[x].values()), "Y13 9 dilde ARTWORK NOTE var")
     ok(not E.beyan_var(veri["de"][POSTER]["description"], "de"), "Y13 baglam disinda DE beyan sayilmaz (kapi gevsemedi)")
-    ok(all(p in man["en"] for p in C.PILOT), "Y13 pilotlar manifestte")
+    ok(all(p in man["en"] for p in C.PILOT) and len(C.PILOT) == 1, "Y13 tek pilot ilan, manifestte")
     # Y14 O3 (KARARLAR_20261206_141 m5): RU ARTWORK NOTE yalniz artwork_kabul icinde beyan; disinda RU kapisi eski (AI cumlesi)
     ru_not = "metin.\n\n" + E.ARTWORK_NOTE["ru"]
     ok(not E.beyan_var(ru_not, "ru"), "Y14 RU + ARTWORK NOTE baglam disi -> beyan degil")
@@ -386,7 +383,6 @@ with tempfile.TemporaryDirectory() as d:
         mk = type(sys)("ilan_ceviri_mut")
         mk.__dict__["__file__"] = C.__file__
         exec(compile(kaynak.replace(eski, yeni_), "mut", "exec"), mk.__dict__)
-        mk.RU_ONAY_KANONIK = C.RU_ONAY_KANONIK
         return mk
     veri_kur(kok)
     m1 = mutant('raise SystemExit(f"DUR: ilan {lid} canli EN metni', 'print(f"DUR: ilan {lid} canli EN metni')

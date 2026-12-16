@@ -163,8 +163,10 @@ def denetim(api, shop, out, en_fazla=None):
 
 # ------------------------------------------------------------------ YAZIM (E asamasi; Serdar onayi oturumda, KARARLAR_20261206_137/141/143)
 VERI = pathlib.Path(__file__).resolve().parents[2] / "data" / "ilan_ceviri"
-PILOT = ("4570140539", "4633685425")          # 1 fiziksel (Aries/Taurus) + 1 dijital (Aries/Taurus pilot)
-RU_ONAY_KANONIK = "a1cb9aa7085238bd56a668dc1d1dfcc4fa4cab8fa6be4e1ebb84d0124ebdb7d4"   # CEVIRI_ru.json (Lena + Serdar, KARARLAR_20261206_143)
+# 16 Ara 2026 ceviri yenileme (Serdar 12 Ara kurali: once TEK ilan pilot): 1 fiziksel poster (Pisces/Scorpio, pod78; RU poster kapisini da sinar)
+PILOT = ("4570205473",)
+# KARARLAR_20261216_14 (Serdar 16 Ara): RU dahil hicbir dilde Lena onayi beklenmez; RU dosyasi da yalniz MANIFEST sha kapisindan gecer
+# (eski RU_ONAY_KANONIK sabiti kaldirildi). RU_YASAK + ru_yazim_kapisi (ortak istemci) aynen surer.
 def ilan_istek(n_dil):
     """Ilan basina EN KOTU istek: ilan GET + son state GET + dil basina (yedek GET + PUT en cok 3 gonderim (5xx) + 3 geri okuma GET).
     Ilan baslamadan kalan >= bu + 10 olmali (kota bitince ilan yarida kalmaz; inceleme O2)."""
@@ -199,7 +201,7 @@ def ozet(t):
 
 
 def veri_yukle(diller, kok=None):
-    """MANIFEST + CEVIRI_<dil>.json; her dosyanin kanonik sha'si manifestle (RU ayrica onay sha'siyla) ayni olmali, degilse DUR."""
+    """MANIFEST + CEVIRI_<dil>.json; her dosyanin kanonik sha'si manifestle ayni olmali, degilse DUR (RU dahil; KARARLAR_20261216_14)."""
     kok = pathlib.Path(kok or VERI)
     man = json.loads((kok / "MANIFEST.json").read_text(encoding="utf-8"))
     out = {}
@@ -210,8 +212,6 @@ def veri_yukle(diller, kok=None):
         s = kanonik_sha(js)
         if s != man["dosya"].get(f"CEVIRI_{dil}.json"):
             raise SystemExit(f"DUR: CEVIRI_{dil}.json sha manifestle ayni degil")
-        if dil == "ru" and s != RU_ONAY_KANONIK:
-            raise SystemExit("DUR: CEVIRI_ru.json Lena + Serdar onayli surum degil")
         out[dil] = {x["listing_id"]: x for x in js}
     return man, out
 
@@ -253,7 +253,7 @@ def ilan_yaz(api, shop, lid, diller, veri, man, bekle=10, yedekler=None, satirla
             satir.append({"listing_id": lid, "dil": dil, "durum": "ATLA (zaten ayni)"})
             continue
         if dil == "ru" and lid in {str(int(x)) for x in E.poster_idler()}:
-            E.RU_POSTER_IZIN[lid] = E.ozet(h["description"])     # onayli RU dosyasi (veri_yukle sha kapisi) -> RU kapisi izni
+            E.RU_POSTER_IZIN[lid] = E.ozet(h["description"])     # manifest sha'li RU dosyasi (veri_yukle kapisi) -> RU kapisi izni
         with E.artwork_kabul():
             api.put(yol, {"title": h["title"], "description": h["description"], "tags": ",".join(h["tags"])})
         ok, son = False, None

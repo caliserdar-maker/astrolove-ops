@@ -1,11 +1,12 @@
 name: ilan-ceviri
 # ILAN CEVIRILERI (Serdar 7 Ara 2026, KARARLAR_20261206_137). Bu surumde yalniz:
 #   denetim : SALT OKUMA. Tum aktif ilanlar x 9 dil (de fr es it nl sv pl ja ru) ceviri GET; Etsy'ye yazim YOK.
-#   pilot   : ETSY'YE YAZAR. 2 ilan (1 fiziksel + 1 dijital) x secilen diller; yalniz ceviri PUT'u (ortak istemci + izin listesi).
+#   pilot   : ETSY'YE YAZAR. TEK ilan (ilan_ceviri.PILOT, 16 Ara: 1 fiziksel poster) x secilen diller; yalniz ceviri PUT'u (ortak istemci + izin listesi).
 #   hepsi   : ETSY'YE YAZAR. Manifestteki 156 ilan (en_fazla ile parti). durum_run ZORUNLU: ilk partide pilot kosusunun, sonra
-#             onceki hepsi kosusunun run id'si (durum.json: iki pilot PASS ve ayni diller sart; degilse DUR).
+#             onceki hepsi kosusunun run id'si (durum.json: pilot PASS ve ayni diller sart; degilse DUR).
 # Yazim yalniz Serdar'in ceviri oturumuna KENDI yazdigi onaydan sonra; onay girdisi ILAN_CEVIRI_PILOT / ILAN_CEVIRI_HEPSI olmali.
-# RU yalniz Lena + Serdar onayli CEVIRI_ru.json (sha kapisi). Emsal: dijital77.yml (kilit, rclone, token geri yazim).
+# RU: KARARLAR_20261216_14 (Serdar 16 Ara) ile Lena onayi beklenmez; RU de diger diller gibi MANIFEST sha kapisi + RU_YASAK / ru_yazim_kapisi.
+# Emsal: dijital77.yml (kilit, rclone, token geri yazim).
 # Cikti yalniz herkese acik ilan meta verisi (musteri verisi yok): artifact + Drive TEMP/ILAN_CEVIRI/.
 permissions:
   actions: read
