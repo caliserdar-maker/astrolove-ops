@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """pinterest_buffer sahte testi. AG KAPALI: socket bastan engellenir; Buffer API, yukleme, medya indirme ve Drive (ortak.drive_indir)
 taklit. Gercek veri: onayli metin seti, poster78, config (salt okuma).
-Bilinen PASS: kuru (yazim yok), pilot (2 yukleme + 2 createPost, aiAssisted yok, Pinterest title/url/boardServiceId, shareNow, sent +
-pin linki), anahtar ciktida yok, gun baslangici Istanbul gece yarisi.
+Bilinen PASS: kuru (yazim yok), anahtarsiz kuru (yalniz kimliksiz introspection), pilot (2 yukleme + 2 createPost, aiAssisted yok,
+Pinterest title/url/boardServiceId, shareNow, sent + pin linki), kismi yeniden kosu (var olan atlanir, eksik gider), anahtar ciktida
+yok, gun baslangici Istanbul gece yarisi, temiz JPEG/MP4 (mdat / SOS sonrasi desen yanlis pozitif vermez).
+Sema: data/sosyal/buffer/SEMA_CREATEPOST_20261216.json + SEMA_OKUMA_20261216.json (gercek introspection olcumu, 16 Ara).
 Bilinen FAIL: AI ifadesi (baslik ve aciklama), satilmayan urun ifadesi, ayni baslik, ayni aciklama, uzun baslik, baska ciftin linki,
 yanlis gorsel, baska ciftin videosu, pano yok, gunluk sinir, 2 Pinterest kanali, kopuk kanal, 2 organizasyon, anahtar yok, createPost
-hatasi, MP4 olmayan video, JPEG olmayan gorsel, GraphQL errors."""
+hatasi, MP4 olmayan video, JPEG olmayan gorsel, GraphQL errors, ikinci pilot (iki pin de var), tekrar eslesmesi (IMAGE, sonda /, utm, www.etsy.com +
+slug, buyuk harf alan adi, dil yolu), bilinmeyen varlik turu, okunamayan alan, okuma semasi eksikleri, anahtarsiz pilot, medya AI
+metaverisi (APP11, XMP, DigitalSourceType, OpenAI izi, C2PA/XMP uuid, c2pa kutusu, kesik dosya), tus yaniti (bos govde + Location,
+id yok), Hata disi istisna."""
 import copy
 import json
 import socket
@@ -25,11 +30,41 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pinterest_buffer as P  # noqa: E402
 
 ANAHTAR = "SAHTEBUFFERANAHTARI_0123456789"
-JPEG = b"\xff\xd8\xff\xe0" + b"0" * 100
-MP4 = b"\x00\x00\x00\x18ftypmp42" + b"0" * 100
+
+
+def seg(m, govde):
+    return bytes([0xFF, m]) + (len(govde) + 2).to_bytes(2, "big") + govde
+
+
+def jpeg(*ek):
+    """Gecerli segment yapili kucuk JPEG: SOI, APP0 JFIF, [ek segmentler], SOS (goruntu verisinde AI desenleri: taranmaz)."""
+    return b"\xff\xd8" + seg(0xE0, b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00") + b"".join(ek) + \
+        seg(0xDA, b"\x00" * 10) + b"veri c2pa jumb xmpmeta veri" + b"\xff\xd9"
+
+
+def kutu(tip, govde):
+    return (len(govde) + 8).to_bytes(4, "big") + tip + govde
+
+
+def mp4(*ek, mdat=b"x c2pa DigitalSourceType jumb x"):
+    """ftyp + moov (Lavf) + [ek kutular] + mdat (icinde AI desenleri: mdat taranmaz, yanlis pozitif olmamali)."""
+    return kutu(b"ftyp", b"mp42\x00\x00\x00\x00isommp42") + kutu(b"moov", kutu(b"udta", b"\xa9tooLavf60.16.100")) + \
+        b"".join(ek) + kutu(b"mdat", mdat)
+
+
+JPEG = jpeg()
+MP4 = mp4()
 import hashlib  # noqa: E402
 MP4_SHA = hashlib.sha256(MP4).hexdigest()
-SEMA = json.loads((Path(__file__).resolve().parents[2] / "data/sosyal/buffer/SEMA_CREATEPOST_20261216.json").read_text())["turler"]
+_K = Path(__file__).resolve().parents[2] / "data/sosyal/buffer"
+SEMA = {**json.loads((_K / "SEMA_CREATEPOST_20261216.json").read_text())["turler"],
+        **json.loads((_K / "SEMA_OKUMA_20261216.json").read_text())["turler"]}
+LINK = "https://astroloveart.etsy.com/listing/4570198669"
+
+
+def eski(tur="image", url=LINK, status="sent", pid="eski1", **ek):
+    return dict({"id": pid, "status": status, "assets": [{"type": tur}],
+                 "metadata": {"__typename": "PinterestPostMetadata", "url": url}}, **ek)
 SONUC = []
 
 
@@ -47,9 +82,9 @@ class Yanit:
 class SahteHttp:
     def __init__(self, **ayar):
         self.a = dict(org=1, kanallar=None, bugun=0, gonder_hata=None, gorsel=JPEG, gql_hata=None, sema=SEMA, mevcut=(),
-                      yukleme_yanit=None, gonder_hata_sira=None)
+                      yukleme_yanit=None, gonder_hata_sira=None, gonder_yanit=None)
         self.a.update(ayar)
-        self.yukleme, self.gonderi, self.sorgular, self.posts_girdi = [], [], [], None
+        self.yukleme, self.gonderi, self.sorgular, self.posts_girdi, self.kimliksiz = [], [], [], None, []
 
     def _kanallar(self):
         if self.a["kanallar"] is not None:
@@ -65,7 +100,11 @@ class SahteHttp:
         return Yanit(200, icerik=self.a["gorsel"])
 
     def post(self, url, json=None, data=None, headers=None, timeout=None):
-        assert headers["Authorization"] == f"Bearer {ANAHTAR}"
+        if "Authorization" not in headers:
+            assert url == P.API and "__type(" in json["query"], "kimliksiz istek yalniz introspection olabilir"
+            self.kimliksiz.append(json["variables"]["n"])
+        else:
+            assert headers["Authorization"] == f"Bearer {ANAHTAR}"
         if url == P.YUKLEME:
             govde = data.read()
             assert headers["Upload-Length"] == str(len(govde))
@@ -94,6 +133,8 @@ class SahteHttp:
                                                             for i in range(self.a["bugun"])], "pageInfo": {"hasNextPage": False}}}})
         if "createPost" in q:
             self.gonderi.append(v["i"])
+            if self.a["gonder_yanit"] is not None:
+                return Yanit(200, {"data": {"createPost": self.a["gonder_yanit"]}})
             if self.a["gonder_hata"] and (self.a["gonder_hata_sira"] in (None, len(self.gonderi))):
                 return Yanit(200, {"data": {"createPost": {"__typename": "InvalidInputError", "message": self.a["gonder_hata"]}}})
             return Yanit(200, {"data": {"createPost": {"__typename": "PostActionSuccess",
@@ -243,7 +284,6 @@ dur("2 Pinterest kanali", "Pinterest kanali", http=SahteHttp(kanallar=k + [dict(
 k[1]["isDisconnected"] = True
 dur("kopuk kanal", "kopuk", http=SahteHttp(kanallar=k))
 dur("2 organizasyon", "organizasyon", http=SahteHttp(org=2))
-dur("anahtar yok", "BUFFER_API_KEY", anahtar="")
 dur("GraphQL errors", "Buffer API hatasi", http=SahteHttp(gql_hata="Unauthorized"))
 hx = SahteHttp(gonder_hata="board not found")
 dur("createPost hatasi", "createPost InvalidInputError", http=hx, pilot=True)
@@ -255,21 +295,132 @@ kontrol("medya hatasinda hic yukleme ve pin yok", not hm.yukleme and not hm.gond
 sifirla()
 dur("JPEG olmayan gorsel", "JPEG degil", http=SahteHttp(gorsel=b"<html>"), pilot=True)
 
-# tekrar korumasi
-mev = [{"id": "eski1", "status": "sent", "assets": [{"type": "image"}],
-        "metadata": {"url": "https://astroloveart.etsy.com/listing/4570198669"}}]
-dur("ikinci pilot (gorsel pin zaten var)", "zaten var", http=SahteHttp(mevcut=mev), pilot=True)
-mev2 = [dict(mev[0], assets=[{"type": "video"}], status="error")]
-dur("ikinci pilot (video pin hata durumunda bile var)", "zaten var", http=SahteHttp(mevcut=mev2), pilot=True)
-mev3 = [dict(mev[0], metadata={"url": "https://astroloveart.etsy.com/listing/4570143815"})]
-calis(http=SahteHttp(mevcut=mev3), pilot=True)
-kontrol("baska linkli eski pin engellemez", True)
-hs = SahteHttp(mevcut=mev)
-try:
-    calis(http=hs, pilot=True)
-except P.Hata:
-    pass
-kontrol("tekrar DUR'unda yukleme ve gonderi yok", not hs.yukleme and not hs.gonderi)
+# tekrar korumasi (2. tur B1: listing id eslesmesi, harf / sondaki / / utm / www farki, tum durumlar, bilinmeyen tur DUR)
+h1 = SahteHttp(mevcut=[eski("image")])
+_, s1 = calis(http=h1, pilot=True)
+kontrol("kismi yeniden kosu: gorsel var -> yalniz video gider", len(h1.gonderi) == 1 and "video" in h1.gonderi[0]["assets"][0]
+        and "atlandi" in s1["pinler"][0] and s1["pinler"][1]["durum"] == "sent" and len(h1.yukleme) == 1)
+h2 = SahteHttp(mevcut=[eski("video", status="error")])
+calis(http=h2, pilot=True)
+kontrol("video error durumunda bile var sayilir -> yalniz gorsel gider", len(h2.gonderi) == 1 and "image" in h2.gonderi[0]["assets"][0])
+dur("iki pin de var -> DUR", "iki pin de", http=SahteHttp(mevcut=[eski("image"), eski("video", pid="eski2")]), pilot=True)
+for ad, node in [("tur IMAGE (buyuk harf)", eski("IMAGE")), ("url sonda /", eski(url=LINK + "/")),
+                 ("url utm", eski(url=LINK + "?utm_source=pinterest&utm_medium=social")),
+                 ("www.etsy.com + slug", eski(url="https://www.etsy.com/listing/4570198669/leo-and-libra-zodiac-art")),
+                 ("buyuk harf alan adi", eski(url="HTTPS://AstroLoveArt.Etsy.com/listing/4570198669#x")),
+                 ("dil yolu", eski(url="https://www.etsy.com/de/listing/4570198669"))]:
+    hm = SahteHttp(mevcut=[node, eski("video", pid="eski2")])
+    dur(f"tekrar: {ad} + video var", "iki pin de", http=hm, pilot=True)
+    kontrol(f"tekrar: {ad}: yukleme ve gonderi yok", not hm.yukleme and not hm.gonderi)
+hb = SahteHttp(mevcut=[eski(url="https://www.etsy.com/listing/45701986690"), eski(url="https://astroloveart.etsy.com/listing/4570143815")])
+calis(http=hb, pilot=True)
+kontrol("baska ilan (ek rakamli id dahil) engellemez", len(hb.gonderi) == 2)
+dur("ayni ilanda bilinmeyen tur (document) -> DUR", "turu bilinmiyor", http=SahteHttp(mevcut=[eski("document")]))
+dur("ayni ilanda varliksiz gonderi -> DUR", "turu bilinmiyor", http=SahteHttp(mevcut=[eski(assets=[])]))
+dur("okunamayan alan (metadata yok) -> DUR", "okunamadi",
+    http=SahteHttp(mevcut=[{"id": "x", "status": "sent", "assets": [{"type": "image"}]}]))
+hd = SahteHttp()
+calis(http=hd)
+kontrol("tekrar sorgusu tum PostStatus degerlerini acikca ister",
+        hd.mevcut_girdi["i"]["filter"]["status"] == sorted(e["name"] for e in SEMA["PostStatus"]["enumValues"])
+        and hd.mevcut_girdi["i"]["filter"]["channelIds"] == ["pk1"])
+_, sk = calis(http=SahteHttp(mevcut=[eski(url="https://x.example/a")] * 3))
+kontrol("kuru sonucta okunan_gonderi ve eslesen", sk["okunan_gonderi"] == 3 and sk["eslesen"] == {"image": [], "video": []})
+kontrol("listing_id: tam eslesme", P.listing_id("https://www.etsy.com/listing/4570198669/") == "4570198669"
+        and P.listing_id("https://etsy.example.com/listing/4570198669") is None and P.listing_id("") is None)
+
+# okuma semasi (canli introspection; eksikse DUR)
+for ad, deg in [("Post.metadata alani yok", ("Post", "fields", "metadata")),
+                ("PinterestPostMetadata.url yok", ("PinterestPostMetadata", "fields", "url")),
+                ("PostsFiltersInput.status yok", ("PostsFiltersInput", "inputFields", "status")),
+                ("AssetType image yok", ("AssetType", "enumValues", "image")),
+                ("PaginationPageInfo.endCursor yok", ("PaginationPageInfo", "fields", "endCursor")),
+                ("PostMetadata uyesi PinterestPostMetadata yok", ("PostMetadata", "possibleTypes", "PinterestPostMetadata"))]:
+    sm = copy.deepcopy(SEMA)
+    sm[deg[0]][deg[1]] = [x for x in sm[deg[0]][deg[1]] if x["name"] != deg[2]]
+    hs = SahteHttp(sema=sm)
+    dur(f"okuma semasi: {ad}", "okuma semasi", http=hs, pilot=True)
+    kontrol(f"okuma semasi: {ad}: hesap okunmadi, yazim yok", not hs.yukleme and not hs.gonderi
+            and not any("account{" in q for q in hs.sorgular))
+sm = copy.deepcopy(SEMA)
+del sm["PinterestPostMetadata"]
+dur("okuma semasi: tur tamamen yok", "PinterestPostMetadata semada yok", http=SahteHttp(sema=sm))
+
+# anahtarsiz kuru (2. tur B4) ve anahtarsiz pilot
+ha = SahteHttp()
+_, sa = calis(http=ha, anahtar="")
+kontrol("anahtarsiz kuru: yalniz kimliksiz introspection, hesap okunmaz", ha.kimliksiz and not any(
+    "account{" in q or "posts(" in q or "channels(" in q for q in ha.sorgular) and "atlandi" in sa["hesap_okuma"])
+dur("anahtarsiz pilot", "BUFFER_API_KEY yok", anahtar="", pilot=True)
+sm = copy.deepcopy(SEMA)
+sm["ShareMode"]["enumValues"] = [{"name": "addToQueue"}]
+dur("anahtarsiz kuru da semayi denetler", "ShareMode degeri degil", http=SahteHttp(sema=sm), anahtar="")
+
+# medya AI metaverisi (2. tur B2)
+import tempfile as _tf  # noqa: E402
+C2PA_UUID = bytes.fromhex("d8fec3d61b0e483c92975828877ec481")
+XMP_UUID = bytes.fromhex("be7acfcb97a942e89c71999491e3afac")
+ornek = [("gorsel", "temiz JPEG (SOS sonrasi desen sayilmaz)", JPEG, False),
+         ("gorsel", "APP11 JUMBF/C2PA", jpeg(seg(0xEB, b"JP\x00\x01jumbc2pa")), True),
+         ("gorsel", "APP1 XMP", jpeg(seg(0xE1, b"http://ns.adobe.com/xap/1.0/\x00<x:xmpmeta/>")), True),
+         ("gorsel", "Exif icinde DigitalSourceType", jpeg(seg(0xE1, b"Exif\x00\x00 Iptc4xmpExt:DigitalSourceType=trainedAlgorithmicMedia")), True),
+         ("gorsel", "COM icinde OpenAI izi", jpeg(seg(0xFE, b"Created by OpenAI")), True),
+         ("gorsel", "kesik JPEG", b"\xff\xd8\xff\xe0\x00", True),
+         ("video", "temiz MP4 (mdat icindeki desen sayilmaz)", MP4, False),
+         ("video", "C2PA uuid kutusu", mp4(kutu(b"uuid", C2PA_UUID + b"manifest")), True),
+         ("video", "XMP uuid kutusu", mp4(kutu(b"uuid", XMP_UUID + b"<x:xmpmeta/>")), True),
+         ("video", "c2pa kutusu", mp4(kutu(b"c2pa", b"\x00" * 8)), True),
+         ("video", "moov/udta icinde DigitalSourceType", kutu(b"ftyp", b"isom\x00\x00\x00\x00") + kutu(b"moov", kutu(b"udta", b"DigitalSourceType trainedAlgorithmicMedia")) + kutu(b"mdat", b"x"), True),
+         ("video", "kesik kutu", MP4[:-3], True)]
+with _tf.TemporaryDirectory() as dz:
+    for tur, ad, veri, kirli in ornek:
+        y = Path(dz) / "m.bin"
+        y.write_bytes(veri)
+        bulunan = P.ai_metaveri(y, tur)
+        kontrol(f"metaveri {tur}: {ad} -> {'DUR' if kirli else 'temiz'} ({bulunan[:2]})", bool(bulunan) == kirli)
+hx = SahteHttp(gorsel=jpeg(seg(0xEB, b"JP\x00\x01jumbc2pa")))
+dur("pilot: gorselde C2PA -> DUR", "AI/kaynak metaverisi", http=hx, pilot=True)
+kontrol("metaveri DUR'unda yukleme ve gonderi yok", not hx.yukleme and not hx.gonderi)
+kirli_mp4 = mp4(kutu(b"uuid", C2PA_UUID + b"m"))
+P.ortak.drive_indir = drive_sahte(kirli_mp4)
+_vs = P.video_sha
+P.video_sha = lambda c: hashlib.sha256(kirli_mp4).hexdigest()
+hx = SahteHttp()
+dur("pilot: videoda C2PA (sha esit olsa bile) -> DUR", "AI/kaynak metaverisi", http=hx, pilot=True)
+kontrol("video metaveri DUR'unda gorsel de yuklenmez", not hx.yukleme and not hx.gonderi)
+P.video_sha = _vs
+sifirla()
+_, sp = calis(pilot=True)
+kontrol("pilot sonucunda medya sha256 ve ai_metaveri=yok", all(p["ai_metaveri"] == "yok" and len(p["medya_sha256"]) == 64
+                                                              for p in sp["pinler"]))
+
+# tus yukleme yaniti (2. tur B3)
+dur("yukleme 201 bos govde + Location", "Location basligi var",
+    http=SahteHttp(yukleme_yanit=Yanit(201, headers={"Location": "https://uploads.buffer.com/uploads/abc"})), pilot=True)
+dur("yukleme 201 JSON ama id yok + Location", "id'si icermiyor",
+    http=SahteHttp(yukleme_yanit=Yanit(201, {"status": "ready"}, headers={"Location": "https://uploads.buffer.com/uploads/abc"})),
+    pilot=True)
+hp = SahteHttp(yukleme_yanit=Yanit(201, {"id": "asP", "status": "ready", "type": "image"}, headers={"Location": "u"}))
+calis(http=hp, pilot=True)
+kontrol("belgedeki 201 + asset JSON (Location olsa da) id govdeden alinir", all(
+    (g["assets"][0].get("image") or g["assets"][0].get("video"))["id"] == "asP" for g in hp.gonderi))
+
+# main: Hata disi istisna (createPost basarili ama post alani yok -> KeyError)
+import os as _os2, types as _ty2  # noqa: E401,E402
+_os2.environ["BUFFER_API_KEY"] = ANAHTAR
+sys.modules["requests"] = _ty2.SimpleNamespace(Session=lambda: SahteHttp(gonder_yanit={"__typename": "PostActionSuccess"}))
+with _tf.TemporaryDirectory() as dz:
+    yol = Path(dz) / "SONUC.json"
+    rc = P.main(["--cift", "LEO_LIBRA", "--pilot", "--cikti", str(yol)])
+    ic = yol.read_text(encoding="utf-8") if yol.exists() else ""
+kontrol("main: Hata disi istisnada da hata alani yazilir (KeyError), rc 1", rc == 1 and '"hata": "KeyError' in ic)
+sys.modules["requests"] = _ty2.SimpleNamespace(Session=lambda: SahteHttp(mevcut=[eski("image")]))
+with _tf.TemporaryDirectory() as dz:
+    yol = Path(dz) / "SONUC.json"
+    rc = P.main(["--cift", "LEO_LIBRA", "--pilot", "--cikti", str(yol)])
+    ic = json.loads(yol.read_text(encoding="utf-8"))
+kontrol("main: kismi yeniden kosu rc 0 (atlanan gorsel, giden video sent)", rc == 0 and "atlandi" in ic["pinler"][0]
+        and ic["pinler"][1]["durum"] == "sent")
 
 # sema
 import copy as _c  # noqa: E402

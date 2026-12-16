@@ -1,0 +1,2558 @@
+{
+ "kaynak": "api.buffer.com introspection (salt okuma, kimliksiz), 16 Ara 2026; pinterest_buffer.py okuma sorgularinin turleri",
+ "turler": {
+  "Query": {
+   "kind": "OBJECT",
+   "name": "Query",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "account",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "Account",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "assets",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "AssetsConnection",
+       "ofType": null
+      }
+     },
+     "args": [
+      {
+       "name": "input",
+       "type": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "INPUT_OBJECT",
+         "name": "AssetsInput",
+         "ofType": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "channels",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "OBJECT",
+         "name": "Channel",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": [
+      {
+       "name": "input",
+       "type": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "INPUT_OBJECT",
+         "name": "ChannelsInput",
+         "ofType": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "post",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "Post",
+       "ofType": null
+      }
+     },
+     "args": [
+      {
+       "name": "input",
+       "type": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "INPUT_OBJECT",
+         "name": "PostInput",
+         "ofType": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "posts",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "PostsResults",
+       "ofType": null
+      }
+     },
+     "args": [
+      {
+       "name": "after",
+       "type": {
+        "kind": "SCALAR",
+        "name": "String",
+        "ofType": null
+       }
+      },
+      {
+       "name": "first",
+       "type": {
+        "kind": "SCALAR",
+        "name": "Int",
+        "ofType": null
+       }
+      },
+      {
+       "name": "input",
+       "type": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "INPUT_OBJECT",
+         "name": "PostsInput",
+         "ofType": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "Mutation": {
+   "kind": "OBJECT",
+   "name": "Mutation",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "createPost",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "UNION",
+       "name": "PostActionPayload",
+       "ofType": null
+      }
+     },
+     "args": [
+      {
+       "name": "input",
+       "type": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "INPUT_OBJECT",
+         "name": "CreatePostInput",
+         "ofType": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "Account": {
+   "kind": "OBJECT",
+   "name": "Account",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "id",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "ID",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "email",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "backupEmail",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "avatar",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "createdAt",
+     "type": {
+      "kind": "SCALAR",
+      "name": "DateTime",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "organizations",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "OBJECT",
+         "name": "Organization",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": [
+      {
+       "name": "filter",
+       "type": {
+        "kind": "INPUT_OBJECT",
+        "name": "OrganizationFilterInput",
+        "ofType": null
+       }
+      }
+     ]
+    },
+    {
+     "name": "timezone",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "name",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "preferences",
+     "type": {
+      "kind": "OBJECT",
+      "name": "Preferences",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "connectedApps",
+     "type": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "OBJECT",
+        "name": "ConnectedApp",
+        "ofType": null
+       }
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "Organization": {
+   "kind": "OBJECT",
+   "name": "Organization",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "id",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "OrganizationId",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "channelCount",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Int",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "entitlements",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "ENUM",
+         "name": "Entitlement",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "limits",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "OrganizationLimits",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "members",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "MemberConnection",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "name",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "ownerEmail",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "shouldEnforce2FASetup",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "ChannelsInput": {
+   "kind": "INPUT_OBJECT",
+   "name": "ChannelsInput",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": [
+    {
+     "name": "filter",
+     "type": {
+      "kind": "INPUT_OBJECT",
+      "name": "ChannelsFiltersInput",
+      "ofType": null
+     }
+    },
+    {
+     "name": "organizationId",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "OrganizationId",
+       "ofType": null
+      }
+     }
+    }
+   ],
+   "fields": null
+  },
+  "Channel": {
+   "kind": "OBJECT",
+   "name": "Channel",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "id",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "ChannelId",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "allowedActions",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "ENUM",
+         "name": "ChannelAction",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "avatar",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "descriptor",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "displayName",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "externalLink",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "hasActiveMemberDevice",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "isDisconnected",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "isLocked",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "isNew",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "isQueuePaused",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "linkShortening",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "ChannelLinkShortening",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "metadata",
+     "type": {
+      "kind": "UNION",
+      "name": "ChannelMetadata",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "name",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "organizationId",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "OrganizationId",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "postingGoal",
+     "type": {
+      "kind": "OBJECT",
+      "name": "PostingGoal",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "postingSchedule",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "OBJECT",
+         "name": "ScheduleV2",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "products",
+     "type": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "ENUM",
+        "name": "Product",
+        "ofType": null
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "scopes",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "SCALAR",
+        "name": "String",
+        "ofType": null
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "service",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "Service",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "serviceId",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "showTrendingTopicSuggestions",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "timezone",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "type",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "ChannelType",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "createdAt",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "DateTime",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "updatedAt",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "DateTime",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "PinterestMetadata": {
+   "kind": "OBJECT",
+   "name": "PinterestMetadata",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "boards",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "OBJECT",
+         "name": "PinterestBoard",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "PinterestBoard": {
+   "kind": "OBJECT",
+   "name": "PinterestBoard",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "id",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "avatar",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "description",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "isShared",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "name",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "serviceId",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "url",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "PostsInput": {
+   "kind": "INPUT_OBJECT",
+   "name": "PostsInput",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": [
+    {
+     "name": "filter",
+     "type": {
+      "kind": "INPUT_OBJECT",
+      "name": "PostsFiltersInput",
+      "ofType": null
+     }
+    },
+    {
+     "name": "organizationId",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "OrganizationId",
+       "ofType": null
+      }
+     }
+    },
+    {
+     "name": "sort",
+     "type": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "INPUT_OBJECT",
+        "name": "PostSortInput",
+        "ofType": null
+       }
+      }
+     }
+    }
+   ],
+   "fields": null
+  },
+  "PostsFiltersInput": {
+   "kind": "INPUT_OBJECT",
+   "name": "PostsFiltersInput",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": [
+    {
+     "name": "channelIds",
+     "type": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "SCALAR",
+        "name": "ChannelId",
+        "ofType": null
+       }
+      }
+     }
+    },
+    {
+     "name": "dueAt",
+     "type": {
+      "kind": "INPUT_OBJECT",
+      "name": "DateTimeComparator",
+      "ofType": null
+     }
+    },
+    {
+     "name": "dueAtPresence",
+     "type": {
+      "kind": "ENUM",
+      "name": "DateTimePresence",
+      "ofType": null
+     }
+    },
+    {
+     "name": "postTypes",
+     "type": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "ENUM",
+        "name": "PostType",
+        "ofType": null
+       }
+      }
+     }
+    },
+    {
+     "name": "status",
+     "type": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "ENUM",
+        "name": "PostStatus",
+        "ofType": null
+       }
+      }
+     }
+    },
+    {
+     "name": "tags",
+     "type": {
+      "kind": "INPUT_OBJECT",
+      "name": "TagComparator",
+      "ofType": null
+     }
+    },
+    {
+     "name": "createdAt",
+     "type": {
+      "kind": "INPUT_OBJECT",
+      "name": "DateTimeComparator",
+      "ofType": null
+     }
+    }
+   ],
+   "fields": null
+  },
+  "DateTimeComparator": {
+   "kind": "INPUT_OBJECT",
+   "name": "DateTimeComparator",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": [
+    {
+     "name": "end",
+     "type": {
+      "kind": "SCALAR",
+      "name": "DateTime",
+      "ofType": null
+     }
+    },
+    {
+     "name": "start",
+     "type": {
+      "kind": "SCALAR",
+      "name": "DateTime",
+      "ofType": null
+     }
+    }
+   ],
+   "fields": null
+  },
+  "PostStatus": {
+   "kind": "ENUM",
+   "name": "PostStatus",
+   "enumValues": [
+    {
+     "name": "draft"
+    },
+    {
+     "name": "error"
+    },
+    {
+     "name": "needs_approval"
+    },
+    {
+     "name": "scheduled"
+    },
+    {
+     "name": "sending"
+    },
+    {
+     "name": "sent"
+    }
+   ],
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": null,
+   "fields": null
+  },
+  "PostsResults": {
+   "kind": "OBJECT",
+   "name": "PostsResults",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "edges",
+     "type": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "OBJECT",
+        "name": "PostsEdge",
+        "ofType": null
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "pageInfo",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "PaginationPageInfo",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "PostsEdge": {
+   "kind": "OBJECT",
+   "name": "PostsEdge",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "cursor",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "node",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "Post",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "PaginationPageInfo": {
+   "kind": "OBJECT",
+   "name": "PaginationPageInfo",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "endCursor",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "hasNextPage",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "hasPreviousPage",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "startCursor",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    }
+   ]
+  },
+  "Post": {
+   "kind": "OBJECT",
+   "name": "Post",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "id",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "PostId",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "allowedActions",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "ENUM",
+         "name": "PostAction",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "assets",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "INTERFACE",
+         "name": "Asset",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "author",
+     "type": {
+      "kind": "OBJECT",
+      "name": "Author",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "channel",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "Channel",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "channelId",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "ChannelId",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "channelService",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "Service",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "contentItemId",
+     "type": {
+      "kind": "SCALAR",
+      "name": "ContentItemId",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "dueAt",
+     "type": {
+      "kind": "SCALAR",
+      "name": "DateTime",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "error",
+     "type": {
+      "kind": "OBJECT",
+      "name": "PostPublishingError",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "externalLink",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "ideaId",
+     "type": {
+      "kind": "SCALAR",
+      "name": "IdeaId",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "isCustomScheduled",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "metadata",
+     "type": {
+      "kind": "UNION",
+      "name": "PostMetadata",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "metrics",
+     "type": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "OBJECT",
+        "name": "PostMetric",
+        "ofType": null
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "metricsUpdatedAt",
+     "type": {
+      "kind": "SCALAR",
+      "name": "DateTime",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "notificationStatus",
+     "type": {
+      "kind": "ENUM",
+      "name": "NotificationStatus",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "schedulingType",
+     "type": {
+      "kind": "ENUM",
+      "name": "SchedulingType",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "sentAt",
+     "type": {
+      "kind": "SCALAR",
+      "name": "DateTime",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "sharedNow",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "Boolean",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "shareMode",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "ShareMode",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "status",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "PostStatus",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "tags",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "OBJECT",
+         "name": "Tag",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "text",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "via",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "PostVia",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "createdAt",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "DateTime",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "updatedAt",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "DateTime",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "Asset": {
+   "kind": "INTERFACE",
+   "name": "Asset",
+   "enumValues": null,
+   "possibleTypes": [
+    {
+     "name": "ImageAsset"
+    },
+    {
+     "name": "VideoAsset"
+    },
+    {
+     "name": "DocumentAsset"
+    }
+   ],
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "id",
+     "type": {
+      "kind": "SCALAR",
+      "name": "ID",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "mimeType",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "source",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "status",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "AssetStatus",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "thumbnail",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "type",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "AssetType",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "AssetType": {
+   "kind": "ENUM",
+   "name": "AssetType",
+   "enumValues": [
+    {
+     "name": "document"
+    },
+    {
+     "name": "image"
+    },
+    {
+     "name": "video"
+    }
+   ],
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": null,
+   "fields": null
+  },
+  "AssetStatus": {
+   "kind": "ENUM",
+   "name": "AssetStatus",
+   "enumValues": [
+    {
+     "name": "failed"
+    },
+    {
+     "name": "processing"
+    },
+    {
+     "name": "ready"
+    }
+   ],
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": null,
+   "fields": null
+  },
+  "ImageAsset": {
+   "kind": "OBJECT",
+   "name": "ImageAsset",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [
+    {
+     "name": "Asset"
+    }
+   ],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "id",
+     "type": {
+      "kind": "SCALAR",
+      "name": "ID",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "image",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "ImageMetadata",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "mimeType",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "source",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "status",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "AssetStatus",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "thumbnail",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "type",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "AssetType",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "VideoAsset": {
+   "kind": "OBJECT",
+   "name": "VideoAsset",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [
+    {
+     "name": "Asset"
+    }
+   ],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "id",
+     "type": {
+      "kind": "SCALAR",
+      "name": "ID",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "mimeType",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "source",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "status",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "AssetStatus",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "thumbnail",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "type",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "AssetType",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "video",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "VideoMetadata",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "PostMetadata": {
+   "kind": "UNION",
+   "name": "PostMetadata",
+   "enumValues": null,
+   "possibleTypes": [
+    {
+     "name": "InstagramPostMetadata"
+    },
+    {
+     "name": "FacebookPostMetadata"
+    },
+    {
+     "name": "LinkedInPostMetadata"
+    },
+    {
+     "name": "TwitterPostMetadata"
+    },
+    {
+     "name": "PinterestPostMetadata"
+    },
+    {
+     "name": "GoogleBusinessPostMetadata"
+    },
+    {
+     "name": "YoutubePostMetadata"
+    },
+    {
+     "name": "MastodonPostMetadata"
+    },
+    {
+     "name": "TiktokPostMetadata"
+    },
+    {
+     "name": "ThreadsPostMetadata"
+    },
+    {
+     "name": "BlueskyPostMetadata"
+    },
+    {
+     "name": "SubstackPostMetadata"
+    }
+   ],
+   "interfaces": null,
+   "inputFields": null,
+   "fields": null
+  },
+  "PinterestPostMetadata": {
+   "kind": "OBJECT",
+   "name": "PinterestPostMetadata",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [
+    {
+     "name": "CommonPostMetadata"
+    }
+   ],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "annotations",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "OBJECT",
+         "name": "Annotation",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "board",
+     "type": {
+      "kind": "OBJECT",
+      "name": "PinterestBoard",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "title",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "type",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "ENUM",
+       "name": "PostType",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "url",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    }
+   ]
+  },
+  "PostInput": {
+   "kind": "INPUT_OBJECT",
+   "name": "PostInput",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": [
+    {
+     "name": "id",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "PostId",
+       "ofType": null
+      }
+     }
+    }
+   ],
+   "fields": null
+  },
+  "PostPublishingError": {
+   "kind": "OBJECT",
+   "name": "PostPublishingError",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "message",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "rawError",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    },
+    {
+     "name": "supportUrl",
+     "type": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     },
+     "args": []
+    }
+   ]
+  },
+  "AssetsInput": {
+   "kind": "INPUT_OBJECT",
+   "name": "AssetsInput",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": [
+    {
+     "name": "ids",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "SCALAR",
+         "name": "AssetId",
+         "ofType": null
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "organizationId",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "OrganizationId",
+       "ofType": null
+      }
+     }
+    }
+   ],
+   "fields": null
+  },
+  "AssetsConnection": {
+   "kind": "OBJECT",
+   "name": "AssetsConnection",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "edges",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "LIST",
+       "name": null,
+       "ofType": {
+        "kind": "NON_NULL",
+        "name": null,
+        "ofType": {
+         "kind": "OBJECT",
+         "name": "AssetsEdge",
+         "ofType": null
+        }
+       }
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "pageInfo",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "PaginationPageInfo",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "AssetsEdge": {
+   "kind": "OBJECT",
+   "name": "AssetsEdge",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "cursor",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    },
+    {
+     "name": "node",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "INTERFACE",
+       "name": "Asset",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "PostActionPayload": {
+   "kind": "UNION",
+   "name": "PostActionPayload",
+   "enumValues": null,
+   "possibleTypes": [
+    {
+     "name": "PostActionSuccess"
+    },
+    {
+     "name": "NotFoundError"
+    },
+    {
+     "name": "UnauthorizedError"
+    },
+    {
+     "name": "UnexpectedError"
+    },
+    {
+     "name": "RestProxyError"
+    },
+    {
+     "name": "LimitReachedError"
+    },
+    {
+     "name": "InvalidInputError"
+    }
+   ],
+   "interfaces": null,
+   "inputFields": null,
+   "fields": null
+  },
+  "PostActionSuccess": {
+   "kind": "OBJECT",
+   "name": "PostActionSuccess",
+   "enumValues": null,
+   "possibleTypes": null,
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "post",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "OBJECT",
+       "name": "Post",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "MutationError": {
+   "kind": "INTERFACE",
+   "name": "MutationError",
+   "enumValues": null,
+   "possibleTypes": [
+    {
+     "name": "VoidMutationError"
+    },
+    {
+     "name": "InvalidInputError"
+    },
+    {
+     "name": "NotFoundError"
+    },
+    {
+     "name": "UnauthorizedError"
+    },
+    {
+     "name": "UnexpectedError"
+    },
+    {
+     "name": "LimitReachedError"
+    },
+    {
+     "name": "DuplicateError"
+    },
+    {
+     "name": "ChannelRefreshRequired"
+    },
+    {
+     "name": "RestProxyError"
+    },
+    {
+     "name": "CollaborationNoteThreadClosedError"
+    },
+    {
+     "name": "CreateContentItemVariantInvalidInputError"
+    },
+    {
+     "name": "CreateContentItemVariantLimitReachedError"
+    },
+    {
+     "name": "CreateContentItemVariantNotFoundError"
+    },
+    {
+     "name": "CreateContentItemFailure"
+    },
+    {
+     "name": "CreateContentItemDraftFailure"
+    },
+    {
+     "name": "UpdateContentItemFailure"
+    },
+    {
+     "name": "ContentItemStateError"
+    },
+    {
+     "name": "UpdateContentItemDraftFailure"
+    },
+    {
+     "name": "PostChannelNotFoundError"
+    },
+    {
+     "name": "PostInvalidInputError"
+    },
+    {
+     "name": "PostLimitReachedError"
+    },
+    {
+     "name": "PromoteContentItemDraftToPostsFailure"
+    },
+    {
+     "name": "PostNotDeletableError"
+    },
+    {
+     "name": "DeleteContentItemFailure"
+    }
+   ],
+   "interfaces": [],
+   "inputFields": null,
+   "fields": [
+    {
+     "name": "message",
+     "type": {
+      "kind": "NON_NULL",
+      "name": null,
+      "ofType": {
+       "kind": "SCALAR",
+       "name": "String",
+       "ofType": null
+      }
+     },
+     "args": []
+    }
+   ]
+  },
+  "ChannelMetadata": {
+   "kind": "UNION",
+   "name": "ChannelMetadata",
+   "enumValues": null,
+   "possibleTypes": [
+    {
+     "name": "InstagramMetadata"
+    },
+    {
+     "name": "TiktokMetadata"
+    },
+    {
+     "name": "YoutubeMetadata"
+    },
+    {
+     "name": "PinterestMetadata"
+    },
+    {
+     "name": "MastodonMetadata"
+    },
+    {
+     "name": "BlueskyMetadata"
+    },
+    {
+     "name": "GoogleBusinessMetadata"
+    },
+    {
+     "name": "FacebookMetadata"
+    },
+    {
+     "name": "TwitterMetadata"
+    },
+    {
+     "name": "LinkedInMetadata"
+    },
+    {
+     "name": "WhatsAppMetadata"
+    }
+   ],
+   "interfaces": null,
+   "inputFields": null,
+   "fields": null
+  },
+  "Service": {
+   "kind": "ENUM",
+   "name": "Service",
+   "enumValues": [
+    {
+     "name": "bluesky"
+    },
+    {
+     "name": "facebook"
+    },
+    {
+     "name": "googlebusiness"
+    },
+    {
+     "name": "instagram"
+    },
+    {
+     "name": "linkedin"
+    },
+    {
+     "name": "mastodon"
+    },
+    {
+     "name": "pinterest"
+    },
+    {
+     "name": "startPage"
+    },
+    {
+     "name": "substack"
+    },
+    {
+     "name": "threads"
+    },
+    {
+     "name": "tiktok"
+    },
+    {
+     "name": "twitter"
+    },
+    {
+     "name": "whatsapp"
+    },
+    {
+     "name": "youtube"
+    }
+   ],
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": null,
+   "fields": null
+  },
+  "PostType": {
+   "kind": "ENUM",
+   "name": "PostType",
+   "enumValues": [
+    {
+     "name": "carousel"
+    },
+    {
+     "name": "event"
+    },
+    {
+     "name": "ghost_post"
+    },
+    {
+     "name": "offer"
+    },
+    {
+     "name": "post"
+    },
+    {
+     "name": "reel"
+    },
+    {
+     "name": "regularVideo"
+    },
+    {
+     "name": "short"
+    },
+    {
+     "name": "story"
+    },
+    {
+     "name": "thread"
+    },
+    {
+     "name": "whats_new"
+    }
+   ],
+   "possibleTypes": null,
+   "interfaces": null,
+   "inputFields": null,
+   "fields": null
+  }
+ }
+}

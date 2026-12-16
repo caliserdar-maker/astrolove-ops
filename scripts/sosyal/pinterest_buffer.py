@@ -12,13 +12,16 @@ Kapilar (her biri test_pinterest_buffer.py'de PASS + FAIL):
   - AI / sentetik etiketi GONDERILMEZ (KARARLAR_58): createPost'ta aiAssisted alani hic yok; girdide AI/sentetik adli anahtar DUR
   - girdi semasi: gonderilecek her alan salt okuma introspection'a (CreatePostInput agaci) karsi denetlenir (kuru kipte de);
     iki girdi de gonderimden ONCE denetlenir (yarim gonderi yok)
-  - tekrar yok: kanalda ayni linkli ayni turde (image/video) gonderi varsa (durum ne olursa olsun) DUR
+  - tekrar yok: kanaldaki TUM durumlardaki gonderilerden ayni Etsy ilanina (listing id; alan adi/www/slug/sorgu/sondaki
+    / farki onemsiz) giden ayni turde (image/video, harf farki onemsiz) pin varsa o pin ATLANIR, eksik olan gonderilir; ikisi de
+    varsa DUR; bilinmeyen varlik turu ya da okunamayan alan DUR. Okuma alanlari canli introspection ile denetlenir (OKUMA_GEREK)
+  - medya AI metaverisi (C2PA / JUMBF / XMP / IPTC DigitalSourceType / arac izi) varsa DUR (ai_metaveri)
   - video sha256 = data/sosyal/olcum/K7_OLCUM.json video_sha256[cift]; MP4 marka isom/mp41/mp42/avc1
   - baslik <= 100, aciklama <= 500 karakter; iki pinin basligi ve aciklamasi farkli
   - link poster78 ilani; gorsel = ciftin onayli IG v6 ig-1'i; video = onayli setten ve ayni cift (video_kaynak)
   - gunluk ust sinir 10: Istanbul gece yarisindan beri bu Pinterest kanalinda olusturulan gonderi + yeni pin <= 10
   - tek organizasyon, tek bagli (kilitsiz) Pinterest kanali
-Kipler: --kuru (varsayilan): yalniz okuma (hesap, kanal, pano, gunluk sayi) + plan; medya yukleme ve gonderi YOK.
+Kipler: --kuru (varsayilan): yalniz okuma + plan; medya yukleme ve gonderi YOK. Anahtarsiz kuru: kapilar + canli sema.
         --pilot: medya Buffer'a yuklenir (tek istekte dosya, tus), gonderiler shareNow ile olusturulur, sonuc izlenir.
 Anahtar: ortam BUFFER_API_KEY (GitHub secret); hicbir cikti, dosya ya da hata metnine yazilmaz (ortak.gizle + temizle).
 Kullanim: pinterest_buffer.py --cift LEO_LIBRA [--pilot] [--cikti SONUC.json]"""
@@ -201,23 +204,142 @@ def sema_hatalari(deger, tip, turu_al, yol="input"):
     return [f"{yol}: girdi turu degil ({t['kind']})"]
 
 
+# ---------------------------------------------------------------- okuma semasi (tekrar korumasi ve izleme bu alanlara dayanir)
+# Olculen sema: data/sosyal/buffer/SEMA_OKUMA_20261216.json (salt okuma introspection). Kosuda CANLI introspection ile denetlenir;
+# eksik tur / alan / arguman / enum degeri / birlesim uyesi -> DUR (sessiz varsayim yok).
+OKUMA_GEREK = {
+    "Query": {"alan": ["account", "channels", "posts", "post", "assets"], "arg": {"posts": ["first", "after", "input"]}},
+    "Account": {"alan": ["organizations"]}, "Organization": {"alan": ["id"]},
+    "Channel": {"alan": ["id", "service", "name", "isDisconnected", "isLocked", "metadata"]},
+    "ChannelMetadata": {"olasi": ["PinterestMetadata"]}, "PinterestMetadata": {"alan": ["boards"]},
+    "PinterestBoard": {"alan": ["serviceId", "name"]}, "Service": {"deger": ["pinterest"]},
+    "PostsInput": {"girdi": ["organizationId", "filter"]},
+    "PostsFiltersInput": {"girdi": ["channelIds", "status", "createdAt"]}, "DateTimeComparator": {"girdi": ["start"]},
+    "PostStatus": {"deger": ["sent", "error"]},
+    "PostsResults": {"alan": ["edges", "pageInfo"]}, "PostsEdge": {"alan": ["node"]},
+    "PaginationPageInfo": {"alan": ["hasNextPage", "endCursor"]},
+    "Post": {"alan": ["id", "status", "assets", "metadata", "externalLink", "error"]},
+    "Asset": {"alan": ["type", "id", "status"]}, "AssetType": {"deger": ["image", "video"]},
+    "PostMetadata": {"olasi": ["PinterestPostMetadata"]}, "PinterestPostMetadata": {"alan": ["url"]},
+    "PostPublishingError": {"alan": ["message"]}, "PostInput": {"girdi": ["id"]},
+    "AssetsInput": {"girdi": ["organizationId", "ids"]}, "AssetsConnection": {"alan": ["edges"]},
+    "AssetsEdge": {"alan": ["node"]}, "AssetStatus": {"deger": ["ready", "failed"]},
+    "Mutation": {"alan": ["createPost"]}, "PostActionPayload": {"olasi": ["PostActionSuccess"]},
+    "PostActionSuccess": {"alan": ["post"]}, "MutationError": {"alan": ["message"]},
+}
+LISTING_RX = re.compile(r"(?i)^https?://(?:[a-z0-9-]+\.)*etsy\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?listing/([0-9]+)(?:[/?#].*)?$")
+TUR_ESLE = {"gorsel": "image", "video": "video"}
+
+
+def listing_id(url):
+    """Etsy ilan no (alan adi, www, magaza alt alani, buyuk/kucuk harf, dil yolu, slug, sondaki /, sorgu ve #'ten bagimsiz)."""
+    m = LISTING_RX.match((url or "").strip())
+    return m.group(1) if m else None
+
+
+def okuma_hatalari(turu_al):
+    h = []
+    for ad, g in OKUMA_GEREK.items():
+        t = turu_al(ad)
+        if not t:
+            h.append(f"{ad} semada yok")
+            continue
+        alan = {f["name"]: f for f in t.get("fields") or []}
+        girdi = {f["name"] for f in t.get("inputFields") or []}
+        h += [f"{ad}.{a} yok" for a in g.get("alan", []) if a not in alan]
+        h += [f"{ad}.{a} (girdi) yok" for a in g.get("girdi", []) if a not in girdi]
+        deger = {e["name"] for e in t.get("enumValues") or []}
+        h += [f"{ad} degeri {d} yok" for d in g.get("deger", []) if d not in deger]
+        olasi = {x["name"] for x in t.get("possibleTypes") or []}
+        h += [f"{ad} uyesi {o} yok" for o in g.get("olasi", []) if o not in olasi]
+        for a, argler in g.get("arg", {}).items():
+            var = {x["name"] for x in (alan.get(a) or {}).get("args") or []}
+            h += [f"{ad}.{a}({x}) yok" for x in argler if x not in var]
+    return h
+
+
+# ---------------------------------------------------------------- medya AI metaverisi (Serdar: hicbir gonderide AI etiketi yok)
+# Pinterest C2PA / IPTC DigitalSourceType gorunce kendiliginden "AI modified" etiketi koyar. Gorselde SOS oncesi basliklar, MP4'te
+# mdat disindaki tum kutular taranir; bulunursa DUR (metaveri soyulmaz, onayli dosya degismez).
+AI_META_DESEN = [b"c2pa", b"jumb", b"digitalsourcetype", b"trainedalgorithmicmedia", b"xmpmeta", b"ns.adobe.com/xap",
+                 b"cai.manifest", b"contentcredentials", b"synthid", b"openai", b"midjourney", b"dall-e", b"dall\xc2\xb7e",
+                 b"stable diffusion", b"stablediffusion", b"firefly", b"made with ai", b"ai generated", b"ai-generated"]
+MP4_UUID_AI = {bytes.fromhex("d8fec3d61b0e483c92975828877ec481"): "C2PA uuid", bytes.fromhex("be7acfcb97a942e89c71999491e3afac"): "XMP uuid"}
+
+
+def _desen(b):
+    k = b.lower()
+    return [d.decode("utf-8", "replace") for d in AI_META_DESEN if d in k]
+
+
+def ai_metaveri(yol, tur):
+    """Bulunan AI / kaynak metaverisi isaretleri (bos = temiz). Okunamayan yapi da isaret sayilir (fail closed)."""
+    v = Path(yol).read_bytes()
+    out = []
+    if tur == "gorsel":
+        i = 2
+        while True:
+            if i + 4 > len(v) or v[i] != 0xFF:
+                return out + ["JPEG basligi okunamadi"]
+            m = v[i + 1]
+            if m == 0xDA:                                   # SOS: goruntu verisi basliyor
+                return out
+            if m in (0x01,) or 0xD0 <= m <= 0xD7:
+                i += 2
+                continue
+            n = int.from_bytes(v[i + 2:i + 4], "big")
+            seg = v[i + 4:i + 2 + n]
+            if m == 0xEB:
+                out.append("APP11 (JUMBF/C2PA)")
+            if m == 0xE1 and seg.startswith(b"http://ns.adobe.com/xap/1.0/"):
+                out.append("XMP (APP1)")
+            out += [f"{d} (segment 0x{m:02X})" for d in _desen(seg)]
+            i += 2 + n
+    i = 0
+    while i < len(v):
+        if i + 8 > len(v):
+            return out + ["MP4 kutu yapisi okunamadi"]
+        n, tip = int.from_bytes(v[i:i + 4], "big"), v[i + 4:i + 8]
+        bas = 8
+        if n == 1:
+            n, bas = int.from_bytes(v[i + 8:i + 16], "big"), 16
+        elif n == 0:
+            n = len(v) - i
+        if n < bas or i + n > len(v):
+            return out + ["MP4 kutu yapisi okunamadi"]
+        if tip in (b"c2pa", b"jumb", b"XMP_"):
+            out.append(f"{tip.decode('latin-1')} kutusu")
+        if tip == b"uuid" and v[i + bas:i + bas + 16] in MP4_UUID_AI:
+            out.append(MP4_UUID_AI[v[i + bas:i + bas + 16]])
+        if tip != b"mdat":
+            out += [f"{d} ({tip.decode('latin-1')} kutusu)" for d in _desen(v[i + bas:i + n])]
+        i += n
+    return out
+
+
 # ---------------------------------------------------------------- Buffer istemcisi
 class Buffer:
-    def __init__(self, http, anahtar):
-        if not anahtar:
-            raise Hata("BUFFER_API_KEY yok")
-        ortak.gizle(anahtar)
+    TIP = "kind name ofType{kind name ofType{kind name ofType{kind name ofType{kind name}}}}"
+
+    def __init__(self, http, anahtar=None):
+        """anahtar None: yalniz kimliksiz salt okuma introspection (anahtarsiz kuru is)."""
+        if anahtar:
+            ortak.gizle(anahtar)
         self.http, self._a = http, anahtar
         self._tur = {}
-
-    TIP = "kind name ofType{kind name ofType{kind name ofType{kind name ofType{kind name}}}}"
 
     def tur(self, ad):
         """Salt okuma introspection (__type), onbellekli."""
         if ad not in self._tur:
-            q = "query($n:String!){__type(name:$n){kind name enumValues{name} inputFields{name type{%s}}}}" % self.TIP
-            self._tur[ad] = self.gql(q, {"n": ad})["__type"]
+            q = ("query($n:String!){__type(name:$n){kind name enumValues{name} possibleTypes{name} inputFields{name type{%s}} "
+                 "fields{name args{name}}}}" % self.TIP)
+            self._tur[ad] = self.gql(q, {"n": ad}, kimlik=False)["__type"]
         return self._tur[ad]
+
+    def okuma_dogrula(self):
+        h = okuma_hatalari(self.tur)
+        if h:
+            raise Hata("okuma semasi: " + " | ".join(h[:10]))
 
     def sema_dogrula(self, girdiler):
         h = []
@@ -227,29 +349,17 @@ class Buffer:
         if h:
             raise Hata("sema: " + " | ".join(h[:10]))
 
-    def mevcut_pinler(self, org, kanal_id, link):
-        """Kanaldaki tum gonderilerden ayni linkli olanlar: [(post_id, varlik turu, durum)] (tekrar korumasi)."""
-        q = ("query($i:PostsInput!,$a:String){posts(first:100,after:$a,input:$i){edges{node{id status assets{type} "
-             "metadata{... on PinterestPostMetadata{url}}}}pageInfo{hasNextPage endCursor}}}")
-        out, imlec = [], None
-        for _ in range(50):
-            d = self.gql(q, {"i": {"organizationId": org, "filter": {"channelIds": [kanal_id]}}, "a": imlec})["posts"]
-            for e in d["edges"]:
-                n = e["node"]
-                if ((n.get("metadata") or {}).get("url") or "").strip() == link:
-                    out += [(n["id"], a.get("type"), n["status"]) for a in (n.get("assets") or [])] or [(n["id"], None, n["status"])]
-            if not d["pageInfo"]["hasNextPage"]:
-                return out
-            imlec = d["pageInfo"]["endCursor"]
-        raise Hata("kanal gonderileri 5000'den fazla, tekrar korumasi okunamadi")
-
     def _h(self, **ek):
+        if not self._a:
+            raise Hata("BUFFER_API_KEY yok")
         return {"Authorization": f"Bearer {self._a}", **ek}
 
-    def gql(self, sorgu, degisken=None, yazim=False):
+    def gql(self, sorgu, degisken=None, yazim=False, kimlik=True):
+        bas = {"Content-Type": "application/json"}
+        if kimlik or self._a:
+            bas = self._h(**bas)
         try:
-            r = self.http.post(API, json={"query": sorgu, "variables": degisken or {}},
-                               headers=self._h(**{"Content-Type": "application/json"}), timeout=ortak.HTTP_TIMEOUT)
+            r = self.http.post(API, json={"query": sorgu, "variables": degisken or {}}, headers=bas, timeout=ortak.HTTP_TIMEOUT)
         except Exception as e:  # noqa: BLE001
             raise Hata(f"Buffer API istegi basarisiz ({type(e).__name__})", belirsiz=yazim) from None
         if r.status_code == 429:
@@ -258,6 +368,8 @@ class Buffer:
             j = r.json()
         except ValueError:
             raise Hata(f"Buffer API HTTP {r.status_code}, JSON degil", belirsiz=yazim) from None
+        if not isinstance(j, dict):
+            raise Hata(f"Buffer API HTTP {r.status_code}, beklenmeyen yanit", belirsiz=yazim)
         if j.get("errors"):
             raise Hata("Buffer API hatasi: " + "; ".join(str(e.get("message"))[:200] for e in j["errors"]))
         if r.status_code != 200 or not isinstance(j.get("data"), dict):
@@ -280,16 +392,53 @@ class Buffer:
             raise Hata("Pinterest kanali kopuk ya da kilitli")
         return k[0]
 
+    def _durumlar(self):
+        return sorted(e["name"] for e in self.tur("PostStatus")["enumValues"])
+
+    def mevcut_pinler(self, org, kanal_id, lid):
+        """Kanaldaki TUM durumlardaki (PostStatus enumunun hepsi acikca istenir) gonderilerden ayni Etsy ilanina gidenler:
+        ({"image"|"video": [(post_id, durum)]}, okunan gonderi sayisi). Okunamayan alan ya da bilinmeyen varlik turu -> DUR."""
+        q = ("query($i:PostsInput!,$a:String){posts(first:100,after:$a,input:$i){edges{node{id status assets{type} "
+             "metadata{__typename ... on PinterestPostMetadata{url}}}}pageInfo{hasNextPage endCursor}}}")
+        filtre = {"channelIds": [kanal_id], "status": self._durumlar()}
+        out, imlec, sayi = {"image": [], "video": []}, None, 0
+        for _ in range(50):
+            d = self.gql(q, {"i": {"organizationId": org, "filter": filtre}, "a": imlec})["posts"]
+            for e in d["edges"]:
+                n = e.get("node") or {}
+                sayi += 1
+                if not all(k in n for k in ("id", "status", "assets", "metadata")):
+                    raise Hata(f"gonderi alanlari okunamadi ({n.get('id')}); tekrar korumasi kurulamadi")
+                url = (n["metadata"] or {}).get("url")
+                if listing_id(url) != lid:
+                    continue
+                turler = [str((a or {}).get("type") or "").strip().lower() for a in n["assets"] or []]
+                if not turler or any(t not in out for t in turler):
+                    raise Hata(f"ayni ilana giden gonderi {n['id']} varlik turu bilinmiyor ({turler}); DUR")
+                for t in set(turler):
+                    out[t].append((n["id"], n["status"]))
+            if not d["pageInfo"]["hasNextPage"]:
+                return out, sayi
+            imlec = d["pageInfo"]["endCursor"]
+            if not imlec:
+                raise Hata("sayfa imleci yok; tekrar korumasi okunamadi")
+        raise Hata("kanal gonderileri 5000'den fazla, tekrar korumasi okunamadi")
+
     def bugun_sayisi(self, org, kanal_id, simdi):
         bas = simdi.astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
         q = ("query($i:PostsInput!){posts(first:100,input:$i){edges{node{id status}}pageInfo{hasNextPage}}}")
-        d = self.gql(q, {"i": {"organizationId": org, "filter": {"channelIds": [kanal_id],
+        d = self.gql(q, {"i": {"organizationId": org, "filter": {"channelIds": [kanal_id], "status": self._durumlar(),
                                                                 "createdAt": {"start": bas.isoformat().replace("+00:00", "Z")}}}})
         if d["posts"]["pageInfo"]["hasNextPage"]:
             raise Hata("bugunku gonderi sayisi 100'den fazla")
         return len(d["posts"]["edges"])
 
     def yukle(self, org, yol, ad):
+        """Tek istekte tus yuklemesi. Yanit bicimi resmi belgeden (https://developers.buffer.com/guides/hosting-media.md,
+        "Upload a file in one request", 16 Ara 2026 okundu): "When every byte arrives, the upload is finished and the reply is
+        201 Created with the asset" (govde JSON: id, type, mimeType, size, status, source, thumbnail); Location basligi tus
+        adresidir, varlik id'si degildir ("keep the asset id instead"). Govde JSON degilse ya da id yoksa DUR (Location
+        varsa metinde belirtilir: yukleme bitmis, varlik id'si okunamamis olabilir)."""
         boy = Path(yol).stat().st_size
         meta = ",".join(f"{k} {base64.b64encode(v.encode()).decode()}" for k, v in (("filename", ad), ("organizationId", org)))
         try:
@@ -299,16 +448,19 @@ class Buffer:
                     "Upload-Length": str(boy), "Upload-Metadata": meta}))
         except Exception as e:  # noqa: BLE001
             raise Hata(f"yukleme istegi basarisiz ({type(e).__name__})") from None
+        bas = getattr(r, "headers", None) or {}
         if r.status_code == 429:
-            raise Hata(f"yukleme hiz siniri (429, Retry-After {(getattr(r, 'headers', None) or {}).get('Retry-After', '?')})")
+            raise Hata(f"yukleme hiz siniri (429, Retry-After {bas.get('Retry-After', '?')})")
         if r.status_code not in (200, 201):
             raise Hata(f"yukleme HTTP {r.status_code}: {r.text[:200]}")
+        konum = " (Location basligi var: yukleme bitmis, varlik id'si okunamadi; Buffer'da sahipsiz varlik kalabilir)" \
+            if bas.get("Location") else ""
         try:
             a = r.json()
         except ValueError:
-            raise Hata(f"yukleme yaniti JSON degil (HTTP {r.status_code})") from None
+            raise Hata(f"yukleme yaniti JSON degil (HTTP {r.status_code}){konum}") from None
         if not isinstance(a, dict) or not a.get("id"):
-            raise Hata("yukleme yaniti varlik id'si icermiyor")
+            raise Hata(f"yukleme yaniti varlik id'si icermiyor{konum}")
         bek = 5
         for _ in range(8):
             if a.get("status") == "ready":
@@ -326,12 +478,12 @@ class Buffer:
         q = ("mutation($i:CreatePostInput!){createPost(input:$i){__typename ... on PostActionSuccess{post{id status}} "
              "... on MutationError{message}}}")
         d = self.gql(q, {"i": girdi}, yazim=True)["createPost"]
-        if d.get("__typename") != "PostActionSuccess":
-            raise Hata(f"createPost {d.get('__typename')}: {d.get('message')}")
+        if not isinstance(d, dict) or d.get("__typename") != "PostActionSuccess":
+            raise Hata(f"createPost {(d or {}).get('__typename')}: {(d or {}).get('message')}")
         return d["post"]["id"]
 
     def durum(self, pid):
-        q = "query($i:PostInput!){post(input:$i){id status externalLink sentAt error{message}}}"
+        q = "query($i:PostInput!){post(input:$i){id status externalLink error{message}}}"
         return self.gql(q, {"i": {"id": pid}})["post"]
 
 
@@ -357,6 +509,9 @@ def medya_indir(http, p, dizin):
         bek = video_sha(p["cift"])
         if hashlib.sha256(hedef.read_bytes()).hexdigest() != bek:
             raise Hata("video sha256 onayli setin olcum kaydindan (K7_OLCUM video_sha256) farkli")
+    am = ai_metaveri(hedef, p["tur"])
+    if am:
+        raise Hata(f"{p['tur']} medyasinda AI/kaynak metaverisi: {sorted(set(am))[:5]} (Pinterest AI etiketi koyar)")
     return hedef
 
 
@@ -369,59 +524,84 @@ def video_sha(cift):
 
 
 # ---------------------------------------------------------------- akis
+YER_TUTUCU = "0" * 24
+
+
 def calis(cift, pilot, http, anahtar, simdi=None, bekle=time.sleep, izle_sn=300, kaydet=lambda s: None):
-    """kaydet(sonuc): her createPost'tan hemen sonra ve sonda cagrilir (kismi sonuc kaybolmaz)."""
+    """kaydet(sonuc): plan hazir olunca, her createPost'tan hemen sonra ve sonda cagrilir (kismi sonuc kaybolmaz).
+    Anahtarsiz kuru: kapilar + canli okuma/girdi semasi denetimi (kimliksiz introspection); hesap, kanal, pano, tekrar ve
+    gunluk sayi pilot isinde yazimdan ONCE okunur. Pilot anahtarsiz calismaz."""
     simdi = simdi or datetime.now(timezone.utc)
     pl = pinler(cift)
     h = kapilar(pl)
     if h:
         raise Hata("kapi: " + " | ".join(h))
-    b = Buffer(http, anahtar)
+    b = Buffer(http, anahtar or None)
+    b.okuma_dogrula()
+    sonuc = {"cift": cift, "kip": "pilot" if pilot else "kuru",
+             "pinler": [{k: p[k] for k in ("tur", "baslik", "aciklama", "link", "medya")} for p in pl]}
+
+    def denetle(kanal_id, pano_sid, idler):
+        girdi = [gonderi_girdisi(p, kanal_id, pano_sid, i) for p, i in zip(pl, idler)]
+        b.sema_dogrula(girdi)
+        ai = [k for g in girdi for k in ai_anahtarlari(g)]
+        if ai:
+            raise Hata(f"girdide AI/sentetik isaretli alan var: {ai}")
+        return girdi
+
+    if not anahtar:
+        if pilot:
+            raise Hata("BUFFER_API_KEY yok (pilot anahtar ister)")
+        denetle(YER_TUTUCU, YER_TUTUCU, [YER_TUTUCU] * len(pl))
+        sonuc["hesap_okuma"] = "atlandi: anahtarsiz kuru (kanal, pano, tekrar, gunluk sayi pilot isinde yazimdan once)"
+        kaydet(sonuc)
+        return sonuc
     org = b.org()
     kanal = b.pinterest_kanali(org)
     panolar = [x for x in ((kanal.get("metadata") or {}).get("boards") or [])
                if x["name"].strip().casefold() == pl[0]["pano"].casefold()]
     if len(panolar) != 1:
         raise Hata(f"pano '{pl[0]['pano']}' Pinterest'te {len(panolar)} adet (tam 1 olmali; pano olusturulmaz)")
-    var = b.mevcut_pinler(org, kanal["id"], pl[0]["link"])
-    for p in pl:
-        tur = "image" if p["tur"] == "gorsel" else "video"
-        ayni = [x for x in var if x[1] in (tur, None)]
+    lid = listing_id(pl[0]["link"])
+    var, okunan = b.mevcut_pinler(org, kanal["id"], lid)
+    gidecek = []
+    for p, s in zip(pl, sonuc["pinler"]):
+        ayni = var[TUR_ESLE[p["tur"]]]
         if ayni:
-            raise Hata(f"{p['tur']} pin bu link icin Buffer'da zaten var ({ayni[0][0]}, {ayni[0][2]}); tekrar gonderilmez")
+            s["atlandi"] = f"bu ilan icin {TUR_ESLE[p['tur']]} pin Buffer'da zaten var: {ayni[0][0]} ({ayni[0][1]})"
+        else:
+            gidecek.append((p, s))
+    sonuc.update(kanal=kanal["name"], pano=panolar[0]["name"], okunan_gonderi=okunan,
+                 eslesen={k: [x[0] for x in v] for k, v in var.items()})
+    if not gidecek:
+        kaydet(sonuc)
+        raise Hata("iki pin de bu ilan icin Buffer'da zaten var; gonderilecek pin yok")
     sayi = b.bugun_sayisi(org, kanal["id"], simdi)
-    if sayi + len(pl) > GUNLUK_SINIR:
-        raise Hata(f"gunluk ust sinir: bugun {sayi} + {len(pl)} > {GUNLUK_SINIR}")
-    sonuc = {"cift": cift, "kip": "pilot" if pilot else "kuru", "kanal": kanal["name"], "pano": panolar[0]["name"],
-             "bugun_onceki": sayi, "pinler": []}
-    for p in pl:
-        sonuc["pinler"].append({k: p[k] for k in ("tur", "baslik", "aciklama", "link", "medya")})
-    girdi = [gonderi_girdisi(p, kanal["id"], panolar[0]["serviceId"], "0" * 24) for p in pl]
-    b.sema_dogrula(girdi)                      # kuru kipte de: gonderilecek her alan semada mi
-    ai = [k for g in girdi for k in ai_anahtarlari(g)]
-    if ai:
-        raise Hata(f"girdide AI/sentetik isaretli alan var: {ai}")
+    sonuc["bugun_onceki"] = sayi
+    if sayi + len(gidecek) > GUNLUK_SINIR:
+        raise Hata(f"gunluk ust sinir: bugun {sayi} + {len(gidecek)} > {GUNLUK_SINIR}")
+    denetle(kanal["id"], panolar[0]["serviceId"], [YER_TUTUCU] * len(pl))   # kuru kipte de; yuklemeden ONCE
     kaydet(sonuc)
     if not pilot:
         return sonuc
     with tempfile.TemporaryDirectory() as dz:
-        yerel = [medya_indir(http, p, dz) for p in pl]          # once iki medya da indirilip denetlenir
-        varlik = [b.yukle(org, y, y.name) for y in yerel]       # sonra ikisi de yuklenir; hata olursa hic pin yok
-        # ayni girdi agaci yuklemeden ONCE (yukarida, yer tutucu id ile) semaya ve AI anahtar taramasina karsi denetlendi:
-        # iki pin de gecmeden hicbir medya yuklenmez, hicbir gonderi gitmez (yarim gonderi yok)
-        girdi = [gonderi_girdisi(p, kanal["id"], panolar[0]["serviceId"], vid) for p, vid in zip(pl, varlik)]
-        for p, s, g in zip(pl, sonuc["pinler"], girdi):
-            s["post_id"] = b.gonder(g)
+        yerel = [medya_indir(http, p, dz) for p, _ in gidecek]   # once medya indirilip denetlenir (sha, AI metaverisi)
+        for (p, s), y in zip(gidecek, yerel):
+            s["medya_sha256"] = hashlib.sha256(y.read_bytes()).hexdigest()
+            s["ai_metaveri"] = "yok"
+        varlik = [b.yukle(org, y, y.name) for y in yerel]         # sonra hepsi yuklenir; hata olursa hic pin yok
+        for (p, s), vid in zip(gidecek, varlik):
+            s["post_id"] = b.gonder(gonderi_girdisi(p, kanal["id"], panolar[0]["serviceId"], vid))
             ortak.log(f"{p['tur']} pin olusturuldu: {s['post_id']}")
             kaydet(sonuc)
     son = time.monotonic() + izle_sn
     while True:
-        for s in sonuc["pinler"]:
+        for _, s in gidecek:
             if s.get("durum") in ("sent", "error"):
                 continue
             d = b.durum(s["post_id"])
             s.update(durum=d["status"], pin_link=d.get("externalLink"), hata=(d.get("error") or {}).get("message"))
-        if all(s.get("durum") in ("sent", "error") for s in sonuc["pinler"]) or time.monotonic() > son:
+        if all(s.get("durum") in ("sent", "error") for _, s in gidecek) or time.monotonic() > son:
             break
         bekle(15)
     kaydet(sonuc)
@@ -444,16 +624,17 @@ def main(argv=None):
 
     try:
         s = calis(a.cift, a.pilot, requests.Session(), os.environ.get("BUFFER_API_KEY", ""), kaydet=kaydet)
-    except Hata as e:
-        ortak.log(f"DUR: {e}")
-        if "s" in son:                          # kismi sonuc (or. ilk pin gitti, ikincisi hata) kaybolmaz
-            son["s"]["hata"] = str(e)
-            kaydet(son["s"])
-            ortak.log(json.dumps(son["s"], ensure_ascii=False, indent=2))
+    except Exception as e:  # noqa: BLE001 - Hata disi istisnada da kismi sonuc + hata yazilir
+        metin = str(e) if isinstance(e, Hata) else f"{type(e).__name__}: {ortak.temizle(str(e))[:200]}"
+        ortak.log(f"DUR: {metin}")
+        s = son.get("s") or {"cift": a.cift, "kip": "pilot" if a.pilot else "kuru"}
+        s["hata"] = metin
+        kaydet(s)
+        ortak.log(json.dumps(s, ensure_ascii=False, indent=2))
         return 1
     ortak.log(json.dumps(s, ensure_ascii=False, indent=2))
-    if a.pilot and not all(p.get("durum") == "sent" for p in s["pinler"]):
-        ortak.log("UYARI: pinlerin hepsi 'sent' degil")
+    if a.pilot and not all(p.get("durum") == "sent" for p in s["pinler"] if "atlandi" not in p):
+        ortak.log("UYARI: gonderilen pinlerin hepsi 'sent' degil")
         return 2
     return 0
 
