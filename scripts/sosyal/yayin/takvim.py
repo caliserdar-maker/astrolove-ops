@@ -4,10 +4,14 @@ import configparser
 import os
 from pathlib import Path
 
-from ortak import Hata, gizle
+from ortak import Hata, gizle, log
 from secim import OPSIYONEL, SUTUNLAR
 
 API = "https://sheets.googleapis.com/v4/spreadsheets"
+YAZ_PARTI = 100            # toplu yazimda bir values:batchUpdate istegindeki en cok satir
+TEKRAR_KOD = (429, 503)    # yalniz kota (429) ve gecici servis yok (503): istek reddedildi, hucre degerleri idempotent
+BEKLE = (30, 60, 120)      # 2., 3., 4. deneme oncesi en az bekleme (sn); toplam en cok 4 deneme
+RETRY_AFTER_TAVAN = 300
 
 
 def google_token(http, conf=None, remote=None):
@@ -101,3 +105,50 @@ class Takvim:
         self.http.iste("POST", f"{API}/{self.id}/values:batchUpdate", token=self.token,
                        json_govde={"valueInputOption": "RAW", "data": veri})
         satir.update(alanlar)
+
+    def ham(self, bicim=None):
+        """Sayfanin tamamini tazeden okur (ham satir listesi, 0 = baslik). Baslik kaydiysa Hata (hucre adresleri gecersiz)."""
+        p = {"valueRenderOption": bicim} if bicim else None
+        j, _ = self.http.iste("GET", f"{API}/{self.id}/values/{self.sayfa}", token=self.token, params=p)
+        rows = j.get("values", [])
+        if not rows or [str(c).strip() for c in rows[0]] != self.baslik:
+            raise Hata("takvim basligi degisti (sutun kaymasi); yazim durdu")
+        return rows
+
+    def konumda(self, rows, satir):
+        """Satirin kayitli Sheet konumundaki guncel degerler {sutun: deger} (rows: ham())."""
+        i = satir["_sheet_satir"] - 1
+        r = rows[i] if i < len(rows) else []
+        return {c: (r[k] if k < len(r) else "") for k, c in enumerate(self.baslik)}
+
+    def toplu_yaz(self, isler, kapi=None, parti=None):
+        """isler: [(satir, {sutun: deger})]. En cok `parti` satirlik tek values:batchUpdate istekleri (RAW).
+        Her denemeden once kapi(ham(), parti_isleri) cagrilir (satir kaydi / icerik degisti -> Hata, yazim yok).
+        HTTP 429/503: Retry-After (varsa, en az BEKLE[i]) kadar beklenir, AYNI parti yeniden denenir (en cok 4 deneme);
+        baska her hata ya da 4. deneme de basarisizsa Hata (DUR). Doner: gonderilen basarili istek sayisi."""
+        parti = parti or YAZ_PARTI
+        istek = 0
+        for b in range(0, len(isler), parti):
+            grup = isler[b:b + parti]
+            veri = [{"range": self.hucre(s, k), "values": [[v]]} for s, al in grup for k, v in al.items()]
+            for deneme in range(len(BEKLE) + 1):
+                if kapi:
+                    kapi(self.ham(), grup)
+                try:
+                    self.http.iste("POST", f"{API}/{self.id}/values:batchUpdate", token=self.token,
+                                   json_govde={"valueInputOption": "RAW", "data": veri})
+                    break
+                except Hata as e:
+                    if e.kod not in TEKRAR_KOD or deneme >= len(BEKLE):
+                        raise Hata(f"parti {b // parti + 1} ({len(grup)} satir) yazilamadi, deneme {deneme + 1}: {e}")
+                    sn = BEKLE[deneme]
+                    try:
+                        sn = max(sn, min(int(float(str(e.retry_after).strip())), RETRY_AFTER_TAVAN))
+                    except (TypeError, ValueError):
+                        pass
+                    log(f"parti {b // parti + 1}: HTTP {e.kod}; {sn} sn beklenip ayni parti yeniden denenecek (deneme {deneme + 2}/{len(BEKLE) + 1})")
+                    self.http.uyku(sn)
+            istek += 1
+            for s, al in grup:
+                s.update(al)
+        return istek
