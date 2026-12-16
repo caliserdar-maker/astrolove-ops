@@ -19,6 +19,7 @@ on:
       - ".github/workflows/sosyal-k7-olcum.yml"
       - "data/sosyal/olcum/**"
       - ".github/workflows/sosyal-yayin*.yml"
+      - ".github/workflows/sosyal-takvim-yaz.yml"
       - ".github/workflows/sosyal-izin.yml"
       - ".github/workflows/sosyal-token-yenile.yml"
       - ".github/workflows/sosyal-olcum-kendi.yml"
@@ -42,3 +43,4 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I scripts/sosyal/yayin/test_yayin.py
+          python3 -I scripts/sosyal/yayin/test_takvim_yaz.py

@@ -32,6 +32,9 @@ Kapilar (PASS/FAIL): satir sayisi + cift basina 7 tur, secim.dogrula (icerik K1-
 "AstroLove" yalniz yok, hashtag/link kurallari, uzunluk sinirlari, saat penceresi, gunluk sinir, YouTube baslik cesitliligi.
 Video seti onaysizsa (config onay bos) video satirlarinin kaynak hatalari 'EKSIK' sayilir (plan yazilir, takvime yazilmaz).
 Cikis: 0 kapi PASS + eksik yok; 3 kapi PASS ama EKSIK; 1 kapi FAIL; 2 DUR.
+--sona-al CIFT (yalniz --duzen 78; tekrarlanabilir ya da virgullu liste; Merkez 16 Ara): adi verilen cift(ler) son gun(ler)e
+  tasinir (verilis sirasiyla), diger ciftler sirasini koruyarak birer gun one kayar; yine 78 ardisik gun, gunde 7 satir, ayni
+  saatler, ayni kapilar. Bilinmeyen / tekrarli cift adi DUR (2). Bayrak yoksa cikti eskisiyle bayt bayt ayni.
 Kullanim: plan78.py --baslangic 2026-12-14 --cikti PLAN.csv --ilk-no 101 --mevcut-en-buyuk 2 [--gunluk 1]"""
 import argparse
 import csv
@@ -185,7 +188,20 @@ def gunler(bas, hafta_sonu=False):
         g += timedelta(days=1)
 
 
-def plan(bas, gunluk, ilk_no=1, metin_kok=METIN, duzen="eski"):
+def sona_al_sirala(ciftler, sona_al):
+    """sona_al ciftlerini (verilis sirasiyla) listenin sonuna tasir; digerlerinin sirasi korunur. Bilinmeyen/tekrar: ValueError."""
+    sona_al = list(sona_al or ())
+    if not sona_al:
+        return list(ciftler)
+    bilinmeyen = [c for c in sona_al if c not in ciftler]
+    if bilinmeyen:
+        raise ValueError(f"--sona-al bilinmeyen cift: {', '.join(bilinmeyen)}")
+    if len(set(sona_al)) != len(sona_al):
+        raise ValueError("--sona-al ayni cift birden cok kez")
+    return [c for c in ciftler if c not in sona_al] + sona_al
+
+
+def plan(bas, gunluk, ilk_no=1, metin_kok=METIN, duzen="eski", sona_al=()):
     if duzen not in DUZENLER:
         raise ValueError(f"duzen {duzen!r} desteklenmiyor {DUZENLER}")
     if duzen in ("156", "78") and gunluk != 1:
@@ -196,7 +212,9 @@ def plan(bas, gunluk, ilk_no=1, metin_kok=METIN, duzen="eski"):
     if duzen == "78" and set(ms) != set(sira()):
         raise ValueError(f"onayli metin seti ciftleri sira ile ayni degil ({len(ms)})")
     ids = {c: lid for lid, c in icerik.poster78().items()}
-    ciftler = sira()
+    if sona_al and duzen != "78":
+        raise ValueError("--sona-al yalniz --duzen 78")
+    ciftler = sona_al_sirala(sira(), sona_al)
     satirlar = []
     gg = gunler(bas, hafta_sonu=(duzen in ("156", "78")))
     for k, c in enumerate(ciftler):
@@ -433,7 +451,22 @@ def main(argv=None):
                          "78: hafta sonu dahil her gun 1 cift (karusel 10:00 ET, video 19:00 ET)")
     ap.add_argument("--ilk-no", type=int, required=True, help="takvimdeki en buyuk satir_no'dan buyuk olmali")
     ap.add_argument("--mevcut-en-buyuk", type=int, required=True, help="takvimdeki en buyuk satir_no (cakisma kapisi)")
+    ap.add_argument("--sona-al", action="append", default=[], metavar="CIFT",
+                    help="yalniz --duzen 78: bu cift(ler) son gun(ler)e; tekrarlanabilir ya da virgullu (or. CANCER_LEO)")
     x = ap.parse_args(argv)
+    sona_al = [c.strip() for v in x.sona_al for c in v.split(",") if c.strip()]
+    if x.sona_al and not sona_al:
+        print("DUR: --sona-al bos")
+        return 2
+    if sona_al and x.duzen != "78":
+        print("DUR: --sona-al yalniz --duzen 78")
+        return 2
+    if sona_al:
+        try:
+            sona_al_sirala(sira(), sona_al)
+        except ValueError as e:
+            print(f"DUR: {e}")
+            return 2
     if x.duzen in ("156", "78") and x.gunluk != 1:
         print(f"DUR: --duzen {x.duzen} yalniz --gunluk 1")
         return 2
@@ -444,7 +477,7 @@ def main(argv=None):
         print(f"DUR: --ilk-no {x.ilk_no} takvimdeki en buyuk satir_no {x.mevcut_en_buyuk} ile cakisir")
         return 2
     try:
-        satirlar = plan(date.fromisoformat(x.baslangic), x.gunluk, x.ilk_no, x.metin_kok, x.duzen)
+        satirlar = plan(date.fromisoformat(x.baslangic), x.gunluk, x.ilk_no, x.metin_kok, x.duzen, sona_al)
     except (ValueError, KeyError, OSError) as e:
         print(f"DUR: {type(e).__name__} {e}")
         return 2
@@ -457,6 +490,8 @@ def main(argv=None):
         w.writerows(satirlar)
     son = max(s["tarih_saat_TR"] for s in satirlar)
     print(f"PLAN78 satir {len(satirlar)} | {x.gunluk} cift/gun, {DUZEN_AD[x.duzen]} | {satirlar[0]['tarih_saat_TR'][:10]} -> {son[:10]}")
+    if sona_al:
+        print(f"PLAN78 sona alinan: {', '.join(sona_al)} | ilk gun {satirlar[0]['_cift']} | son gun {satirlar[-1]['_cift']}")
     es = {e.split(" ", 2)[1] for e in eksik}
     print(f"PLAN78 eksik: {len(es)} satir (video seti onayi yok: video satirlari); ornek: {eksik[0] if eksik else '-'}")
     for e in h[:20]:
