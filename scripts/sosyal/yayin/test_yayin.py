@@ -731,6 +731,7 @@ def senaryo_fb_ai():
     rc, out = kos(otr, "yayin")
     fd = [c for c in otr.cagri if c[1].endswith("/feed")]
     kontrol("FB AI yok: karusel /photos + /feed (evet) AI alani yok", rc == 0 and len(fd) == 1 and _ai_yok(otr))
+    senaryo_ai_hic()   # IG + Threads kanal duzeyi (senaryo listesine ayri eklenmedi: acik #174 ile ayni satir cakismasin)
 
 
 class _KanalKayit:
@@ -2640,7 +2641,7 @@ def mutasyon():
 
 if __name__ == "__main__":
     try:
-        for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_ai_hic, senaryo_fb_surum, senaryo_son_an,
+        for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_fb_surum, senaryo_son_an,
                   senaryo_onayla, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
                   senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78, senaryo_metin_seti78,
                   senaryo_token_ortam, senaryo_ig_surum, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
