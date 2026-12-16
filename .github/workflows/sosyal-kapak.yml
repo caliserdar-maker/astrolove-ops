@@ -108,7 +108,7 @@ jobs:
               t = json.load(open('_work/ig.json'))['token']
               for yol in ('me?fields=id,name', 'me/permissions'):
                   try:
-                      with urllib.request.urlopen(f'https://graph.facebook.com/v21.0/{yol}&access_token={urllib.parse.quote(t)}'.replace('permissions&', 'permissions?'), timeout=30) as r:
+                      with urllib.request.urlopen(f'https://graph.facebook.com/v27.0/{yol}&access_token={urllib.parse.quote(t)}'.replace('permissions&', 'permissions?'), timeout=30) as r:
                           print('GRAPH', yol, r.read()[:600].decode())
                   except Exception as e:
                       print('GRAPH', yol, 'HATA', getattr(e, 'code', ''), (e.read()[:300].decode() if hasattr(e, 'read') else str(e))[:300])

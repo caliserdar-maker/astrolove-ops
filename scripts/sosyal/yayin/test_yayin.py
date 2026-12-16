@@ -844,7 +844,7 @@ def senaryo_yml():
 def senaryo_http_kurali():
     h = ortak.Http(Oturum([]))
     try:
-        h.iste("GET", "https://graph.instagram.com/v21.0/me", params={"access_token": "x" * 10})
+        h.iste("GET", "https://graph.instagram.com/v27.0/me", params={"access_token": "x" * 10})
         kontrol("FAIL sir sorguda reddedilir", False)
     except ortak.Hata:
         kontrol("FAIL sir sorguda reddedilir", True)
@@ -2015,6 +2015,75 @@ def senaryo_token_ortam():
             and any("youtube/v3/channels" in c[1] for c in otr.cagri))
 
 
+def senaryo_ig_surum():
+    """IG API surumu (Merkez 16 Ara, graph.instagram.com): varsayilan v27.0 (kanal/instagram + izin /me); tum IG yayin istekleri /v27.0/;
+    IG_API_VERSION ortam degiskeni gecerli; refresh_access_token surumsuz kalir; sosyal-yayin.yml yayin isinde IG_API_VERSION=v27.0."""
+    import importlib
+    import yaml
+    from kanal import instagram as I
+    eski = os.environ.pop("IG_API_VERSION", None)
+    try:
+        importlib.reload(I)
+        kontrol("IG surum: kod varsayilani v27.0 (kanal/instagram)", I.BASE == "https://graph.instagram.com/v27.0")
+        sifirla()
+        acik()
+        otr = Oturum([satir(81, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4"), satir(82, "instagram", "gorsel", "SOSYAL/a.jpg"),
+                      satir(83, "instagram", "karusel", "SOSYAL/a.jpg;SOSYAL/b.jpg")])
+        rc, out = kos(otr, "yayin")
+        ig = [c[1] for c in otr.cagri if "graph.instagram.com" in c[1]]
+        kontrol("IG surum: tum IG yayin istekleri /v27.0/ (reel+gorsel+karusel: /media, media_publish, status_code), v21 yok", rc == 0 and ig
+                and all(u.startswith("https://graph.instagram.com/v27.0/") for u in ig) and not any("v21" in u for u in ig)
+                and sum(u.endswith("/media_publish") for u in ig) == 3 and any(u.endswith("/media") for u in ig)
+                and sum(u.endswith("/media") for u in ig) == 5
+                and all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in (81, 82, 83)))
+        if not (ig and all(u.startswith("https://graph.instagram.com/v27.0/") for u in ig) and sum(u.endswith("/media") for u in ig) == 5):
+            print("  tani IG surum:", rc, sorted({u.rsplit("/", 1)[-1] if "/v27.0/" in u else u for u in ig}))
+        otr = Oturum([])
+        I.kimlik_dogrula(ortak.Http(otr), {"token": TOK["instagram"], "ig_id": "1784"})
+        kontrol("IG surum: kimlik_dogrula /me -> https://graph.instagram.com/v27.0/me", [c[1] for c in otr.cagri] == ["https://graph.instagram.com/v27.0/me"])
+        sifirla()
+        os.environ["OAUTH_KOD_IG"] = "KODSAHTE123456#_"
+        otr = Oturum([])
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = izin.main(["cevir", "instagram"], http=ortak.Http(otr))
+        os.environ.pop("OAUTH_KOD_IG", None)
+        kontrol("IG surum: izin cevir /me -> /v27.0/me, access_token surumsuz", rc == 0
+                and any(c[1] == "https://graph.instagram.com/v27.0/me" for c in otr.cagri)
+                and any(c[1] == "https://graph.instagram.com/access_token" for c in otr.cagri))
+        sifirla()
+        os.environ["SOSYAL_TOKEN_PLATFORMLAR"] = "instagram"
+        otr = Oturum([])
+        with contextlib.redirect_stdout(io.StringIO()):
+            token_yenile.main([], http=ortak.Http(otr))
+        os.environ["SOSYAL_TOKEN_PLATFORMLAR"] = ""
+        kontrol("IG surum: refresh_access_token surumsuz (graph.instagram.com/refresh_access_token)",
+                any(c[1] == "https://graph.instagram.com/refresh_access_token" for c in otr.cagri))
+        os.environ["IG_API_VERSION"] = "v99.0"
+        importlib.reload(I)
+        sifirla()
+        acik()
+        otr = Oturum([satir(85, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4")])
+        rc, out = kos(otr, "yayin")
+        ig = [c[1] for c in otr.cagri if "graph.instagram.com" in c[1]]
+        kontrol("IG surum: IG_API_VERSION ortam degiskeni gecerli (v99.0)", rc == 0 and ig and all("/v99.0/" in u for u in ig))
+        sifirla()
+        os.environ["OAUTH_KOD_IG"] = "KODSAHTE123456#_"
+        otr = Oturum([])
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = izin.main(["cevir", "instagram"], http=ortak.Http(otr))
+        os.environ.pop("OAUTH_KOD_IG", None)
+        kontrol("IG surum: izin /me IG_API_VERSION ortam degiskenini izler (v99.0)", rc == 0
+                and any(c[1] == "https://graph.instagram.com/v99.0/me" for c in otr.cagri))
+    finally:
+        os.environ.pop("IG_API_VERSION", None)
+        os.environ.pop("OAUTH_KOD_IG", None)
+        if eski is not None:
+            os.environ["IG_API_VERSION"] = eski
+        importlib.reload(I)
+    y = yaml.safe_load((KOK.parents[2] / ".github/workflows/sosyal-yayin.yml").read_text())
+    kontrol("yml: yayin isinde IG_API_VERSION=v27.0", y["jobs"]["yayin"]["env"].get("IG_API_VERSION") == "v27.0")
+
+
 def senaryo_yml78():
     import yaml
     w = KOK.parents[2] / ".github/workflows"
@@ -2494,7 +2563,7 @@ if __name__ == "__main__":
         for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_fb_surum, senaryo_son_an,
                   senaryo_onayla, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
                   senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78, senaryo_metin_seti78,
-                  senaryo_token_ortam, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
+                  senaryo_token_ortam, senaryo_ig_surum, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
             try:
                 f()
             except Exception as e:

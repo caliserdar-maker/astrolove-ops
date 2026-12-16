@@ -6,7 +6,7 @@ import time
 import medya as M
 from ortak import Hata
 
-BASE = os.environ.get("IG_GRAPH_BASE", "https://graph.instagram.com").rstrip("/") + "/" + os.environ.get("IG_API_VERSION", "v21.0")
+BASE = os.environ.get("IG_GRAPH_BASE", "https://graph.instagram.com").rstrip("/") + "/" + os.environ.get("IG_API_VERSION", "v27.0")
 BEKLE_ADIM, BEKLE_EN_COK = 5, 300
 
 
