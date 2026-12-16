@@ -42,19 +42,18 @@ def _hazir(http, k, cid, uyku):
 def yayinla(http, k, satir, medya, uyku=time.sleep):
     tur, metin = satir["tur"], satir.get("metin", "")
     kp, medya = M.kapak(medya), M.ana(medya)
-    # AI isareti (resmi IG changelog 22 Haz 2026): is_ai_generated=true kapsayicida. Serdar 16 Ara (KARARLAR_20261216_56):
-    # YALNIZ video (reel, video hikaye) yz_beyani=evet ise isaretlenir; gorsel, gorsel hikaye ve karusel (ust + cocuk) HIC isaret tasimaz
-    ai = {"is_ai_generated": "true"} if (satir.get("yz_beyani") or "").strip() == "evet" else {}
+    # AI isareti YOK (Serdar 16 Ara, KARARLAR_20261216_58: "hicbir yerde AI etiketi yok"): is_ai_generated hicbir turde
+    # (reel, hikaye, gorsel, karusel ust/cocuk) gonderilmez; yz_beyani yalniz K3/ONAY_OZET sutunu olarak kalir
     if any(not m.get("url") for m in medya) or (kp and not kp.get("url")):
         raise Hata("Instagram herkese acik medya adresi ister")
     if tur == "reel":
-        alan = {"media_type": "REELS", "video_url": medya[0]["url"], "caption": metin, **ai}
+        alan = {"media_type": "REELS", "video_url": medya[0]["url"], "caption": metin}
         if kp:   # resmi IG User Media: cover_url (Reels kapagi); cift kapagi (Serdar 10 Ara)
             alan["cover_url"] = kp["url"]
         cid = _kap(http, k, uyku, **alan)
     elif tur == "hikaye":
         m = medya[0]
-        alan = {"media_type": "STORIES", ("video_url" if m["tip"] == "video" else "image_url"): m["url"], **(ai if m["tip"] == "video" else {})}
+        alan = {"media_type": "STORIES", ("video_url" if m["tip"] == "video" else "image_url"): m["url"]}
         cid = _kap(http, k, uyku, **alan)
     elif tur == "gorsel":
         alan = {"image_url": medya[0]["url"], "caption": metin}

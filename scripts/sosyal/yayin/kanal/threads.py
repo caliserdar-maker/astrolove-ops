@@ -43,9 +43,7 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
     tur, metin = satir["tur"], satir.get("metin", "")
     etiket = (satir.get("pano") or "").strip()  # konu etiketi (topic_tag, gonderi basina 1; resmi Threads Posts)
     medya = M.ana(medya)   # Threads videoda kapak alani yok: ilk kare cift kapagi (K6, onayla)
-    # AI isareti (resmi Threads changelog 18 Agu 2026): is_made_with_ai=true kapsayicida. Serdar 16 Ara (KARARLAR_20261216_56):
-    # YALNIZ VIDEO kapsayicisi yz_beyani=evet ise isaretlenir; metin, gorsel ve karusel (ust + cocuk) HIC isaret tasimaz
-    ai = {"is_made_with_ai": "true"} if (satir.get("yz_beyani") or "").strip() == "evet" else {}
+    # AI isareti YOK (Serdar 16 Ara, KARARLAR_20261216_58): is_made_with_ai hicbir turde (metin, gorsel, video, karusel) gonderilmez
     if any(not m.get("url") for m in medya):
         raise Hata("Threads herkese acik medya adresi ister")
     if tur == "metin":
@@ -53,7 +51,7 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
     elif tur in ("gorsel", "video"):
         m = medya[0]
         tip = "VIDEO" if m["tip"] == "video" else "IMAGE"
-        cid = _kap(http, k, media_type=tip, text=metin, topic_tag=etiket, **(ai if tip == "VIDEO" else {}), **{("video_url" if tip == "VIDEO" else "image_url"): m["url"]})
+        cid = _kap(http, k, media_type=tip, text=metin, topic_tag=etiket, **{("video_url" if tip == "VIDEO" else "image_url"): m["url"]})
     elif tur == "karusel":
         cocuk = []
         for m in medya:

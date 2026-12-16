@@ -8,8 +8,8 @@ Metin: data/sosyal/metin/*_78.csv (platform basina), ABD denetimi kurallari (Ser
 "link in bio"; FB hashtag yok + "Link in the first comment." (link ilk yorumda); YouTube kanca baslik (5 kalip) + <= 3 hashtag +
 kanal sayfasi cumlesi; metinde adres yok (Threads haric: Threads metninde link gorunur, 500 karakter). AI cumlesi HICBIR metinde
 yok (Serdar 16 Ara: semboller elle cizildi, AI yalniz mockup; icerik K3 yasaklar); yz_beyani her satirda ayar degeri (K3, ONAY_OZET
-icinde), ama platform AI isareti YALNIZ videoda (KARARLAR_20261216_56; kanal katmani: IG reel is_ai_generated, FB reel is_ai_generated,
-Threads video is_made_with_ai, YouTube containsSyntheticMedia=true); karusel/gorsel isaretsiz. Link: ayni ciftin poster78 ilani.
+icinde), ama platform AI isareti HICBIR kanalda ve turde gonderilmez (KARARLAR_20261216_58; kanal katmani: IG is_ai_generated, FB
+is_ai_generated, Threads is_made_with_ai, YouTube containsSyntheticMedia yok). Link: ayni ciftin poster78 ilani.
 --duzen 78 METNI: onayli set data/sosyal/metin/SOSYAL_METIN_78.csv (metin_seti.py; Drive SOSYAL_METIN_SETI_78_20261216 ile bayt
 bayt, muzik satiri config muzik_atif ile eklenir); eski kurallarla celisen 6 nokta ISTISNA78 (IG_LINK_RX altinda), karsiliginda
 kapi78_set her satiri onayli setle bayt bayt karsilastirir.
