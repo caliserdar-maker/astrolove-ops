@@ -514,7 +514,7 @@ def senaryo_onay_toplu():
     p = postlar(otr)
     kontrol("onay toplu: 7 satir TEK values:batchUpdate (14 hucre, RAW), hepsi ONAY'li, FARK 0",
             rc == 0 and len(p) == 1 and len(p[0][5]["data"]) == 14 and p[0][5]["valueInputOption"] == "RAW"
-            and hepsi_onayli(otr, rows) and "FARK 0" in out)
+            and hepsi_onayli(otr, rows) and "FARK 0" in out and "parti 1: 7 satir yazildi: 3,4,5,6,7,8,9" in out)
     kontrol("onay toplu: geri okuma yazimdan SONRA tam sayfa okumasi (UNFORMATTED_VALUE)",
             any(c[0] == "GET" and c[2].get("valueRenderOption") == "UNFORMATTED_VALUE" for c in otr.cagri[otr.cagri.index(p[0]):]))
 
@@ -549,6 +549,11 @@ def senaryo_onay_toplu():
     kontrol("FAIL onay toplu: 429 dort kez -> DUR (cikis 2), 4 deneme, bekleme 30/60/120, ONAY yazilmadi",
             rc == 2 and "DUR:" in out and len(postlar(otr)) == 4 and uy == [30, 60, 120]
             and all(satir_al(otr, r["satir_no"])["ONAY"] == "" for r in rows))
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [503, 503, 503, 503]
+    rc, out = yaz(otr, nolar, plan, [])
+    kontrol("FAIL onay toplu: 503 dort kez -> DUR, mesaj 'yazim durumu belirsiz, geri okuyun'",
+            rc == 2 and len(postlar(otr)) == 4 and "yazim durumu belirsiz, geri okuyun" in out)
     otr, rows, plan = kur()
     otr.yaz_kodlari = [400]
     uy = []
@@ -598,6 +603,38 @@ def senaryo_onay_toplu():
     rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--asama", "yaz", "--plan", str(TMP / "p_toplu_h.json"))
     kontrol("onay toplu yaz: TAMAM satir dokunulmadi, 4-5 ONAY'li, cikis 0",
             rc == 0 and satir_al(otr, 3)["DURUM"].startswith("TAMAM") and satir_al(otr, 4)["ONAY"] == ONAY and satir_al(otr, 5)["ONAY"] == ONAY)
+
+    def islenmis_kur(durum, bozuk=None):
+        otr, rows, _ = kur(3)
+        otr.satirlar[0][otr.baslik.index("ONAY")] = ONAY
+        otr.satirlar[0][otr.baslik.index("ONAY_OZET")] = secim.ozet(rows[0], [])
+        otr.satirlar[0][otr.baslik.index("DURUM")] = durum
+        if bozuk:
+            otr.satirlar[0][otr.baslik.index(bozuk[0])] = bozuk[1]
+        rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--medya-kok", str(TMP / "m_toplu"),
+                      "--asama", "hazirla", "--plan", str(TMP / "p_toplu_i.json"))
+        pl = json.loads((TMP / "p_toplu_i.json").read_text())
+        return otr, rc, out, pl
+
+    otr, rc, out, pl = islenmis_kur("TAMAM 2026-12-16 15:00", ("metin", "sonradan degisti"))
+    kontrol("FAIL onay toplu hazirla: TAMAM satirin icerigi degisti (ozet farki) -> ONAYLANMADI, cikis 1, atlanmadi",
+            rc == 1 and "satir 3: ONAYLANMADI" in out and "3" not in pl["satirlar"] and "3" not in pl.get("atlanan", {}))
+    rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--asama", "yaz", "--plan", str(TMP / "p_toplu_i.json"))
+    kontrol("FAIL onay toplu yaz: icerigi degisen TAMAM satir -> ONAYLANMADI (cikis 1), ONAY/ozet dokunulmadi",
+            rc == 1 and "satir 3: ONAYLANMADI" in out and satir_al(otr, 3)["ONAY_OZET"] != secim.ozet(satir_al(otr, 3), []))
+    otr, rc, out, pl = islenmis_kur("BEKLIYOR 2026-12-16 15:00", ("platform", "myspace"))
+    kontrol("FAIL onay toplu hazirla: BEKLIYOR satirda kapi hatasi (platform gecersiz) -> ONAYLANMADI, cikis 1",
+            rc == 1 and "satir 3: ONAYLANMADI" in out and "platform gecersiz" in out and "3" not in pl.get("atlanan", {}))
+    otr, rc, out, pl = islenmis_kur("BEKLIYOR 2026-12-16 15:00")
+    kontrol("onay toplu hazirla: BEKLIYOR satir (kapilar + ozet ayni) atlanir, UYARI 'yarim kosu, elle bak', paylasildi denmez",
+            rc == 0 and "yarim kosu, elle bak" in out and "satir 3: zaten ONAY SERDAR_20261216 ve paylasilmis" not in out
+            and pl.get("atlanan", {}).get("3") == satir_al(otr, 3)["ONAY_OZET"])
+    otr.satirlar[0][otr.baslik.index("metin")] = "yaz oncesi degisti"
+    otr.satirlar[0][otr.baslik.index("ONAY_OZET")] = "0000000000000000"
+    rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--asama", "yaz", "--plan", str(TMP / "p_toplu_i.json"))
+    kontrol("FAIL onay toplu yaz: hazirlikta atlanan satir sonradan degisti -> ONAYLANMADI, cikis 1",
+            rc == 1 and "hazirlikta atlanan satir sonradan degisti" in out)
+
     otr, rows, plan = kur(2)
     otr.satirlar[0][otr.baslik.index("ONAY")] = ONAY
     otr.satirlar[0][otr.baslik.index("DURUM")] = "HATA 2026-12-16 15:00"
@@ -611,6 +648,12 @@ def senaryo_onay_toplu():
     rc, out = yaz(otr, nolar, plan, olay=lambda: otr.satirlar[4].__setitem__(otr.baslik.index("metin"), "elle degisti"))
     kontrol("FAIL onay toplu: 429 beklemesinde satir icerigi degisti -> yeniden denemeden once DUR, ONAY yok",
             rc == 2 and "yazimdan hemen once" in out and len(postlar(otr)) == 1 and all(satir_al(otr, r["satir_no"])["ONAY"] == "" for r in rows))
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [429]
+    rc, out = yaz(otr, nolar, plan, olay=lambda: otr.satirlar[2].__setitem__(otr.baslik.index("DURUM"), "BEKLIYOR 2026-12-16 15:01"))
+    kontrol("FAIL onay toplu: 429 beklemesinde DURUM BEKLIYOR oldu -> yeniden denemeden once DUR (cikis 2), ONAY yok",
+            rc == 2 and "satir 5: yazimdan hemen once" in out and len(postlar(otr)) == 1
+            and all(satir_al(otr, r["satir_no"])["ONAY"] == "" for r in rows))
     otr, rows, plan = kur()
     otr.yaz_kodlari = [429]
     rc, out = yaz(otr, nolar, plan, olay=lambda: otr.satirlar.insert(0, ["2"] + [""] * (len(otr.baslik) - 1)))

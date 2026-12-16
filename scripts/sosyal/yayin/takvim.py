@@ -140,7 +140,8 @@ class Takvim:
                     break
                 except Hata as e:
                     if e.kod not in TEKRAR_KOD or deneme >= len(BEKLE):
-                        raise Hata(f"parti {b // parti + 1} ({len(grup)} satir) yazilamadi, deneme {deneme + 1}: {e}")
+                        ek = "; yazim durumu belirsiz, geri okuyun" if (e.kod == 503 or e.belirsiz) else ""
+                        raise Hata(f"parti {b // parti + 1} ({len(grup)} satir) yazilamadi, deneme {deneme + 1}{ek}: {e}")
                     sn = BEKLE[deneme]
                     try:
                         sn = max(sn, min(int(float(str(e.retry_after).strip())), RETRY_AFTER_TAVAN))
@@ -151,4 +152,5 @@ class Takvim:
             istek += 1
             for s, al in grup:
                 s.update(al)
+            log(f"parti {b // parti + 1}: {len(grup)} satir yazildi: {','.join(str(s.get('satir_no', '')).strip() for s, _ in grup)}")
         return istek
