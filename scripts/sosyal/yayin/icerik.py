@@ -11,7 +11,8 @@ Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
   K4 satilmayan urun yok     : metin / alt metin / konu etiketinde kupa ve yildonumu (YD78) ifadesi yok; link yalniz poster78 ilani
   K5 link aktif              : yayin ve onay aninda LINK_DURUM.json (sosyal-link-kontrol, Etsy salt okuma) taze ve ilan 'active'
   K6 kapak karesi            : (onayla) videonun ilk 15 ve son 12 karesi cift kapagiyla ayni (15x15 blok farkinin en buyugu < esik;
-                               esik onayli kapakla olculdu, config kapak_kare_not), video 1080x1920 ~15 sn
+                               esik onayli kapakla olculdu, config kapak_kare_not), video 1080x1920, sure config
+                               video_sure_min..video_sure_max (onayli set 16.2 sn +- 0.3; config video_sure_not)
   K7 kapak kimligi           : (onayla) video ilk karesi 150x200 RGB ile 78 cift kapagina kiyaslanir; en yakin kendi cifti, < esik ve
                                en yakin baska ciftle arasinda >= pay; esik/pay 78 gercek setten olculur (k7_olc.py; config kapak_kimlik_not)
 AI isareti (K3'un platform alani): IG is_ai_generated, Threads is_made_with_ai, YT containsSyntheticMedia; Facebook Graph API'de
@@ -346,18 +347,26 @@ def video_olcu(yol):
 
 
 def kare_kapisi(video, kapak, esik=None):
-    """K6: hata metni ya da ''. Video 1080x1920, 14.5-15.5 sn; ilk 15 ve son 12 karenin HER BIRI kapakla blok farki < esik
-    (esik config kapak_kare_esik; olcum notu orada). Krem acilis ya da kapaksiz bitis ilk/son karelerde yakalanir."""
+    """K6: hata metni ya da ''. Video 1080x1920; sure config video_sure_min <= sure <= video_sure_max (onayli set
+    VIDEO15_E3_78_20261211_v2 = 16.2 sn, +- 0.3; dayanak config video_sure_not); ayar yok ya da bozuksa FAIL (varsayilan yok).
+    Ilk 15 ve son 12 karenin HER BIRI kapakla blok farki < esik (esik config kapak_kare_esik; olcum notu orada).
+    Krem acilis ya da kapaksiz bitis ilk/son karelerde yakalanir."""
     d = ayar()
     esik = float(esik if esik is not None else d.get("kapak_kare_esik") or 0)
     if esik <= 0:
         return "K6 esik ayarda yok"
     try:
+        smin, smax = float(d["video_sure_min"]), float(d["video_sure_max"])
+    except (KeyError, TypeError, ValueError):
+        return "K6 video sure araligi ayarda yok (config video_sure_min / video_sure_max)"
+    if not (math.isfinite(smin) and math.isfinite(smax) and 0 < smin <= smax):
+        return f"K6 video sure araligi ayarda gecersiz ({smin}-{smax})"
+    try:
         w, h, sure = video_olcu(video)
         if (w, h) != (1080, 1920):
             return f"K6 video {w}x{h} (1080x1920 olmali)"
-        if not 14.5 <= sure <= 15.5:
-            return f"K6 video {sure:.2f} sn (15 sn olmali)"
+        if not smin <= sure <= smax:
+            return f"K6 video {sure:.2f} sn ({smin:g}-{smax:g} sn olmali)"
         k = _gri(kapak)
         v = _gri(video, tum=True)
     except (ValueError, OSError, subprocess.SubprocessError) as e:
