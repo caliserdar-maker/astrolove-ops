@@ -6,8 +6,12 @@ Serdar kararlari: her cift icin AYNI icerik tum platformlarda. Cift basina 7 sat
   YouTube Short; kapak sutunu = cift kapagi (IG cover_url, FB /thumbnails, YT thumbnails.set).
 Metin: data/sosyal/metin/*_78.csv (platform basina), ABD denetimi kurallari (Serdar 25 Kas): IG <= 5 hashtag (iki burc dahil) +
 "link in bio"; FB hashtag yok + "Link in the first comment." (link ilk yorumda); YouTube kanca baslik (5 kalip) + <= 3 hashtag +
-kanal sayfasi cumlesi; metinde adres yok (Threads haric: Threads metninde link gorunur, 500 karakter). Her metinde ayni AI beyani
-(config/sosyal_icerik.json ai_cumlesi; yz_beyani=evet, YouTube containsSyntheticMedia=true). Link: ayni ciftin poster78 ilani.
+kanal sayfasi cumlesi; metinde adres yok (Threads haric: Threads metninde link gorunur, 500 karakter). AI cumlesi HICBIR metinde
+yok (Serdar 16 Ara: semboller elle cizildi, AI yalniz mockup; icerik K3 yasaklar); platform AI isaretleri aynen (yz_beyani=evet:
+IG is_ai_generated, Threads is_made_with_ai, YouTube containsSyntheticMedia=true). Link: ayni ciftin poster78 ilani.
+--duzen 78 METNI: onayli set data/sosyal/metin/SOSYAL_METIN_78.csv (metin_seti.py; Drive SOSYAL_METIN_SETI_78_20261216 ile bayt
+bayt, muzik satiri config muzik_atif ile eklenir); eski kurallarla celisen 6 nokta ISTISNA78 (IG_LINK_RX altinda), karsiliginda
+kapi78_set her satiri onayli setle bayt bayt karsilastirir.
 Sira: pin78_takvim.ONCELIK + data/sosyal/pinterest/SIRA_78.csv. Gunde --gunluk (1-2) cift, yalniz hafta ici (ET), 10:00-12:00 ET.
 --duzen 156 (Serdar 11 Ara, KARARLAR 64; KARARLAR_280'in "yalniz hafta ici" kuralinin yerine gecer; varsayilan eski duzen):
   hafta sonu dahil her gun, cift basina 2 ardisik gun: 1. gun karusel (IG/FB/Threads), 2. gun video (IG/FB reel, Threads video,
@@ -16,7 +20,9 @@ Sira: pin78_takvim.ONCELIK + data/sosyal/pinterest/SIRA_78.csv. Gunde --gunluk (
 --duzen 78 (Serdar 16 Ara 2026, KARARLAR_20261216_17; onayli set VIDEO15_E3_78_20261211_v2; hedef kitle ABD, saatler ET):
   hafta sonu dahil HER gun tam 1 cift, ciftin 7 satiri AYNI gun; 78 ardisik gun, 78 x 7 = 546 satir. --gunluk yalniz 1.
   Karusel (IG/FB/Threads) 10:00/10:05/10:10 ET; video (IG reel, FB reel, Threads video) 19:00/19:05/19:10 ET; YouTube Short
-  19:15 ET. Saat penceresi kapisi: karusel 10:00-10:59 ET, video 19:00-19:59 ET (19:xx ET = ertesi gun 01:xx/02:xx TR; gun ET'ye gore).
+  19:15 ET. Saat penceresi kapisi: karusel 10:00-10:59 ET, video 19:00-19:59 ET (gun ET'ye gore).
+  TR SAATI: 19:xx ET = ertesi gun 03:xx TR (EST, UTC-5; Kasim-Mart, 17 Ara - 5 Mar plani tamamen EST'de); EDT'de (Mart-Kasim)
+  02:xx TR. 10:xx ET = ayni gun 18:xx TR (EST) / 17:xx TR (EDT). Takvimdeki tarih_saat_TR bu yuzden video satirlarinda ertesi gundur.
   Saat gerekcesi: Buffer 2026 calismasi (https://buffer.com/resources/best-time-to-post-social-media/): Instagram hafta ici
   09:00, Facebook 08:00-12:00, Threads 07:00-12:00 -> karusel sabah 10:00 ET; aksam Reels/Shorts icin guclu (Buffer: YouTube
   Shorts hafta ici aksam, TikTok 18:00-23:00; ContentStudio https://contentstudio.io/blog/best-time-to-post-on-social-media :
@@ -38,6 +44,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import icerik  # noqa: E402
+import metin_seti  # noqa: E402
 import secim  # noqa: E402
 import video_kaynak  # noqa: E402
 
@@ -59,6 +66,20 @@ YT_KALIP = ["{A} + {B} as One Symbol? Zodiac Couple Gift Idea",
 FB_LINK = "Link in the first comment."
 YT_LINK = "Shop link is on our channel page."
 IG_LINK_RX = re.compile(r"(?i)link in (?:the |our )?bio")
+# ISTISNA78: --duzen 78 onayli metin seti (Drive SOSYAL_METIN_SETI_78_20261216) eski kurallarla 6 noktada celisir. Merkez karari
+# bekleyen ACIK degisiklikler (PR govdesinde listelenir); YALNIZ --duzen 78'de; karsiliginda her satirin metni + pano'su onayli
+# setle bayt bayt esit olmali (kapi78_set). Diger kurallar (IG <= 5 / YT <= 3 hashtag, IG link in bio, metinde adres yok,
+# Threads yalniz ilan linki + 500 karakter, yasak/sezon/uzun tire, AI cumlesi yok) aynen surer.
+#  ig_hashtag_burc : IG iki burc hashtag'i sarti yok (set: genel 5 hashtag, or. #zodiacart #zodiaccouple)
+#  fb_hashtag      : FB hashtag yasagi yerine <= 3 hashtag, tek ve yalniz hashtag iceren paragrafta (set: 3 hashtag)
+#  fb_cta          : "Link in the first comment." yerine FB78_CTA (link yine ilk yorumda yazilir: kanal/facebook.py)
+#  yt_hashtag_burc : YT burc hashtag'i sarti yok (set: #zodiaccompatibility #zodiaccouple #zodiacart)
+#  yt_cta          : kanal sayfasi cumlesi (YT_LINK) yerine YT78_CTA
+#  yt_baslik_kalip : "en az 4 farkli baslik kalibi" yerine tek onayli kalip YT78_KALIP
+FB78_HASHTAG = 3
+FB78_CTA = ("Make it yours: search AstroLoveArt on Etsy.", "Find it on Etsy: search AstroLoveArt.")
+YT78_CTA = "Make it yours: search AstroLoveArt on Etsy."
+YT78_KALIP = "{A} and {B} Compatibility Art, Two Zodiac Signs as One Symbol"
 
 
 def _etsy_yasak():
@@ -124,20 +145,31 @@ def _hashtagsiz(t):
     return [p for p in _paragraflar(t) if not all(w.startswith("#") for w in p.split())]
 
 
-def metin_kur(platform, tur, m, cift, i, link, ai):
+def metin_kur78(platform, tur, s, link, muzik):
+    """--duzen 78: onayli metin seti (metin_seti; Drive SOSYAL_METIN_SETI_78_20261216), muzik satiri config muzik_atif ile.
+    YouTube satiri: ilk satir baslik, sonra aciklama (pano = etiketler)."""
+    if platform == "youtube":
+        return s["youtube_baslik"] + "\n" + metin_seti.metin(s, "youtube_aciklama", muzik)
+    kolon = {("instagram", "karusel"): "instagram_karusel", ("instagram", "reel"): "instagram_reel",
+             ("facebook", "karusel"): "facebook_foto", ("facebook", "reel"): "facebook_reel",
+             ("threads", "karusel"): "threads_karusel", ("threads", "video"): "threads_video"}[(platform, tur)]
+    return metin_seti.metin(s, kolon, muzik, link)
+
+
+def metin_kur(platform, tur, m, cift, i, link):
     A, B = [x.capitalize() for x in cift.split("_", 1)]
     if platform == "instagram":
         p = _hashtagsiz(m[("IG_KARUSEL_78" if tur == "karusel" else "IG_REEL_78", cift)]["caption"])
-        return "\n\n".join(p + [ai, " ".join(etiketler(cift, platform))])
+        return "\n\n".join(p + [" ".join(etiketler(cift, platform))])
     if platform == "facebook":
         r = m[("FACEBOOK_78", cift)]
         p = _hashtagsiz(r["gonderi_metni"] if tur == "karusel" else r["reel_caption"])
-        return "\n\n".join(p + [ai, FB_LINK])
+        return "\n\n".join(p + [FB_LINK])
     if platform == "threads":
-        return "\n\n".join([m[("THREADS_78", cift)]["metin"].strip(), ai, link])
+        return "\n\n".join([m[("THREADS_78", cift)]["metin"].strip(), link])
     r = m[("YOUTUBE_SHORTS_78", cift)]
     baslik = YT_KALIP[i % len(YT_KALIP)].format(A=A, B=B)
-    return "\n".join([baslik] + ["\n\n".join(_hashtagsiz(r["aciklama"]) + [YT_LINK, ai, " ".join(etiketler(cift, platform))])])
+    return "\n".join([baslik] + ["\n\n".join(_hashtagsiz(r["aciklama"]) + [YT_LINK, " ".join(etiketler(cift, platform))])])
 
 
 DUZENLER = ("eski", "156", "78")
@@ -159,8 +191,10 @@ def plan(bas, gunluk, ilk_no=1, metin_kok=METIN, duzen="eski"):
     if duzen in ("156", "78") and gunluk != 1:
         raise ValueError(f"duzen {duzen} yalniz --gunluk 1")
     ayar = icerik.ayar()
-    ai = ayar.get("ai_cumlesi") or ""
     mt = metinler(metin_kok)
+    ms, muzik = (metin_seti.oku(), metin_seti.mod(ayar)) if duzen == "78" else ({}, "")
+    if duzen == "78" and set(ms) != set(sira()):
+        raise ValueError(f"onayli metin seti ciftleri sira ile ayni degil ({len(ms)})")
     ids = {c: lid for lid, c in icerik.poster78().items()}
     ciftler = sira()
     satirlar = []
@@ -181,9 +215,12 @@ def plan(bas, gunluk, ilk_no=1, metin_kok=METIN, duzen="eski"):
             t = datetime.combine(gun_v if ic == "v" else gun, datetime.strptime(hh, "%H:%M").time(), tzinfo=ET).astimezone(TR)
             satirlar.append({"tarih_saat_TR": t.strftime("%Y-%m-%d %H:%M"), "platform": platform, "tur": tur,
                              "medya": ";".join(kar) if ic == "k" else vid, "kapak": "" if ic == "k" else kap,
-                             "metin": metin_kur(platform, tur, mt, c, k, link, ai), "link": link,
-                             "pano": (mt[("THREADS_78", c)]["konu_etiketi"].strip() if platform == "threads" else
-                                      mt[("YOUTUBE_SHORTS_78", c)]["etiketler"].strip() if platform == "youtube" else ""),
+                             "metin": (metin_kur78(platform, tur, ms[c], link, muzik) if duzen == "78" else
+                                       metin_kur(platform, tur, mt, c, k, link)), "link": link,
+                             "pano": ((ms[c]["threads_konu"] if duzen == "78" else mt[("THREADS_78", c)]["konu_etiketi"].strip())
+                                     if platform == "threads" else
+                                     (ms[c]["youtube_etiket"] if duzen == "78" else mt[("YOUTUBE_SHORTS_78", c)]["etiketler"].strip())
+                                     if platform == "youtube" else ""),
                              "yz_beyani": ayar.get("yz_beyani") or "", "gorunurluk": "public" if platform == "youtube" else "",
                              "alt_metin": alt if (ic == "k" and platform == "instagram") else "",
                              "ONAY": "", "ONAY_OZET": "", "DURUM": "", "sonuc_no": "", "not": f"PLAN78 {c} {ic}",
@@ -218,6 +255,7 @@ def kapilar(satirlar, gunluk, duzen="eski"):
         if v > min(gunluk, SINIR[p]):
             h.append(f"{g} {p}/{tr}: {v} gonderi > {gunluk}")
     yt = []
+    o78 = duzen == "78"   # onayli metin seti kurallari (ISTISNA78, IG_LINK_RX altinda acikca)
     for s in satirlar:
         n, t, p = s["satir_no"], s["metin"], s["platform"]
         for e in secim.dogrula(s):
@@ -239,18 +277,29 @@ def kapilar(satirlar, gunluk, duzen="eski"):
         a_, b_ = [x.lower() for x in s["_cift"].split("_", 1)]
         if p in ("instagram", "youtube"):
             sinir = 5 if p == "instagram" else 3
-            if len(etk) > sinir or f"#{a_}" not in etk or f"#{b_}" not in etk:
-                h.append(f"satir {n}: hashtag kurali ({p} <= {sinir}, burc adlari)")
-        if p in ("facebook", "threads") and etk:
+            if len(etk) > sinir or (not o78 and (f"#{a_}" not in etk or f"#{b_}" not in etk)):   # ISTISNA78 *_hashtag_burc
+                h.append(f"satir {n}: hashtag kurali ({p} <= {sinir}{'' if o78 else ', burc adlari'})")
+        if p == "threads" and etk:
             h.append(f"satir {n}: {p} metninde hashtag")
-        if p == "facebook" and not t.rstrip().endswith(FB_LINK):
-            h.append(f"satir {n}: Facebook metni ilk yorum cumlesiyle bitmiyor")
+        if p == "facebook" and o78:   # ISTISNA78 fb_hashtag + fb_cta: <= 3 hashtag, tek ve yalniz hashtag'li paragrafta; onayli CTA
+            hp = [x for x in _paragraflar(t) if "#" in x]
+            if len(etk) > FB78_HASHTAG or (etk and not (len(hp) == 1 and all(w.startswith("#") for w in hp[0].split()))):
+                h.append(f"satir {n}: facebook hashtag kurali (<= {FB78_HASHTAG}, tek hashtag paragrafinda)")
+            if not any(c in t for c in FB78_CTA):
+                h.append(f"satir {n}: Facebook metninde onayli Etsy arama cumlesi yok")
+        elif p == "facebook":
+            if etk:
+                h.append(f"satir {n}: {p} metninde hashtag")
+            if not t.rstrip().endswith(FB_LINK):
+                h.append(f"satir {n}: Facebook metni ilk yorum cumlesiyle bitmiyor")
         if p == "youtube":
             ilk = t.splitlines()[0]
             yt.append(ilk)
             if re.search(r"[<>]", ilk) or len(ilk) > 100:
                 h.append(f"satir {n}: YouTube basligi < > ya da > 100")
-            if YT_LINK not in t:
+            if o78 and YT78_CTA not in t:   # ISTISNA78 yt_cta
+                h.append(f"satir {n}: YouTube metninde onayli Etsy arama cumlesi yok")
+            elif not o78 and YT_LINK not in t:
                 h.append(f"satir {n}: YouTube kanal sayfasi cumlesi yok")
         if p == "instagram" and s["tur"] == "karusel" and len(secim.alt_parcalari(s)) != 4:
             h.append(f"satir {n}: Instagram karuselinde 4 alt metin yok")
@@ -259,9 +308,44 @@ def kapilar(satirlar, gunluk, duzen="eski"):
             pass   # saat penceresi kapi78'de (karusel 10:xx, video 19:xx ET)
         elif (et.weekday() >= 5 and duzen != "156") or not (10 <= et.hour < 12):
             h.append(f"satir {n}: saat {'hafta ici ' if duzen != '156' else ''}10:00-12:00 ET disinda ({et:%a %H:%M} ET)")
-    if len({re.sub(r"\b(?:" + "|".join(video_kaynak.BURCLAR) + r")\b", "", x, flags=re.I) for x in yt}) < min(4, len(yt)):
+    if o78:   # ISTISNA78 yt_baslik_kalip: tek onayli kalip; yerine her satir onayli setle bayt bayt (kapi78_set)
+        h += kapi78_set(satirlar)
+    elif len({re.sub(r"\b(?:" + "|".join(video_kaynak.BURCLAR) + r")\b", "", x, flags=re.I) for x in yt}) < min(4, len(yt)):
         h.append("YouTube basliklarinda 4'ten az farkli kalip")
     return h, eksik
+
+
+def kapi78_set(satirlar, yol=None):
+    """--duzen 78: her satirin metni ve pano'su onayli setle (metin_seti + config muzik_atif) BAYT BAYT ayni; muzik satiri yalniz
+    ayarin istedigi video metinlerinde (karusel metninde hicbir ayarda yok); YouTube basligi YT78_KALIP."""
+    h = []
+    try:
+        ms, m = metin_seti.oku(yol or metin_seti.DOSYA), metin_seti.mod()
+    except (ValueError, OSError) as e:
+        return [f"onayli metin seti okunamadi: {e}"]
+    for s in satirlar:
+        n, p, c = s.get("satir_no", "?"), s["platform"], s["_cift"]
+        if c not in ms:
+            h.append(f"satir {n}: {c} onayli sette yok")
+            continue
+        try:
+            bek = metin_kur78(p, s["tur"], ms[c], s["link"], m)
+        except (KeyError, ValueError) as e:
+            h.append(f"satir {n}: onayli set metni kurulamadi ({e})")
+            continue
+        if s["metin"] != bek:
+            h.append(f"satir {n} {p}/{s['tur']}: metin onayli setle ayni degil")
+        pano = ms[c]["threads_konu"] if p == "threads" else ms[c]["youtube_etiket"] if p == "youtube" else ""
+        if (s.get("pano") or "") != pano:
+            h.append(f"satir {n} {p}: pano onayli setle ayni degil")
+        kolon = "youtube_aciklama" if p == "youtube" else f"{p}_{s['tur']}"
+        if (metin_seti.MUZIK in s["metin"]) != metin_seti.muzik_var(kolon, m):
+            h.append(f"satir {n} {p}/{s['tur']}: muzik satiri ayarla (muzik_atif={m}) uyusmuyor")
+        if p == "youtube":
+            A, B = [x.capitalize() for x in c.split("_", 1)]
+            if s["metin"].splitlines()[0] != YT78_KALIP.format(A=A, B=B):
+                h.append(f"satir {n}: YouTube basligi onayli kalip degil")
+    return h
 
 
 def et_zaman(s):

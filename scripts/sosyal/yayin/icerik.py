@@ -6,7 +6,8 @@ urun (kupa, YD78) yok; link = ayni ciftin aktif poster ilani.
 Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
   K1 cift / kapak eslesmesi : link ilani, medya ve kapak AYNI cifte ait (dosya adlarindan + data/pod/pod78_ids.csv)
   K2 medya sayisi            : karusel tam 4 gorsel (ig-1..ig-4 sirayla, onayli IG v6 seti); video satiri tam 1 MP4 + 1 kapak
-  K3 AI beyani               : yz_beyani = ayardaki deger; 'evet' ise metinde ayni AI cumlesi (tum platformlarda ayni)
+  K3 AI beyani               : yz_beyani = ayardaki deger (platform AI isaretleri, aynen); metinde AI cumlesi YOK (Serdar 16 Ara:
+                               semboller elle cizildi, AI yalniz mockup; eski "her metinde ayni AI cumlesi" kurali kaldirildi)
   K4 satilmayan urun yok     : metin / alt metin / konu etiketinde kupa ve yildonumu (YD78) ifadesi yok; link yalniz poster78 ilani
   K5 link aktif              : yayin ve onay aninda LINK_DURUM.json (sosyal-link-kontrol, Etsy salt okuma) taze ve ilan 'active'
   K6 kapak karesi            : (onayla) videonun ilk 15 ve son 12 karesi cift kapagiyla ayni (15x15 blok farkinin en buyugu < esik;
@@ -14,7 +15,7 @@ Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
   K7 kapak kimligi           : (onayla) video ilk karesi 150x200 RGB ile 78 cift kapagina kiyaslanir; en yakin kendi cifti, < esik ve
                                en yakin baska ciftle arasinda >= pay; esik/pay 78 gercek setten olculur (k7_olc.py; config kapak_kimlik_not)
 AI isareti (K3'un platform alani): IG is_ai_generated, Threads is_made_with_ai, YT containsSyntheticMedia; Facebook Graph API'de
-alan bulunamadi (10 Ara arama): FB'de beyan yalniz metinde.
+alan bulunamadi (10 Ara arama); 16 Ara'dan beri FB metninde de AI cumlesi yok (Serdar karari).
 Sinir: K1 cifti dosya adlarindan okur; kapak goruntusunun gercekten o cifti gosterdigi (OCR) olculmez, kapak uretim QC'sinde.
 Saf fonksiyonlar; K6 yerel ffmpeg/ffprobe cagirir (ag yok)."""
 import csv
@@ -74,6 +75,21 @@ def karusel_yollari(cift, d=None):
     return [f"{kok}/{kalip.format(CIFT=cift, a=a, b=b, i=i)}" for i in range(1, n + 1)]
 
 
+AI_METIN_RX = re.compile(r"\bAI\b|(?i:artificial intelligence|\bai[\s-]+(?:generated|assisted|tools?|art)\b)")
+
+
+def ai_cumlesi_bul(t, d=None):
+    """K3 (Serdar 16 Ara 2026): metinde AI cumlesi YOK. Semboller elle cizildi, AI yalniz mockup; platform AI isaretleri
+    (IG is_ai_generated, Threads is_made_with_ai, YT containsSyntheticMedia) yz_beyani ile aynen surer.
+    Kaldirilan cumle (ayar ai_cumlesi_kaldirildi) ve genel AI ifadeleri aranir; bulunan ifade ya da ''."""
+    d = ayar() if d is None else d
+    eski = (d.get("ai_cumlesi_kaldirildi") or "").strip()
+    if eski and eski.lower() in (t or "").lower():
+        return eski
+    m = AI_METIN_RX.search(t or "")
+    return m.group(0) if m else ""
+
+
 def metin_alanlari(s):
     return "\n".join((s.get(k) or "") for k in ("metin", "alt_metin", "pano"))
 
@@ -127,8 +143,11 @@ def dogrula(s, ids=None):
     yz = (s.get("yz_beyani") or "").strip()
     if yz != d.get("yz_beyani"):
         h.append(f"K3 yz_beyani '{yz}' != ayar '{d.get('yz_beyani')}' (tum platformlarda ayni olmali)")
-    elif yz == "evet" and (d.get("ai_cumlesi") or "\0") not in (s.get("metin") or ""):
-        h.append("K3 metinde AI beyani cumlesi yok")
+    if d.get("ai_cumlesi"):
+        h.append("K3 ayarda ai_cumlesi var: AI cumlesi metinlere eklenmez (Serdar karari 16 Ara; ai_cumlesi_kaldirildi)")
+    ai = ai_cumlesi_bul(metin_alanlari(s), d)
+    if ai:
+        h.append(f"K3 metinde AI cumlesi/ifadesi var: '{ai}' (beyan yalniz platform alaninda)")
     rx = d.get("satilmayan_rx") or ""
     try:
         m = re.search(rx, metin_alanlari(s)) if rx else None

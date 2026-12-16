@@ -1,8 +1,8 @@
 {
-  "aciklama": "Video kaynagi (Serdar 9-10 Ara 2026, KARARLAR_280: 15 sn dikey, ilk ve son kare cift kapagi, krem acilis yok). Onayli set (Serdar 16 Ara 2026, KARARLAR_20261216_17): VIDEO15_E3_78_20261211_v2 (Actions kosusu 48718770656, video15-e3, PR #137), yayin dosyalari YAYIN alt klasorunde (78 x {a}-and-{b}-e3.mp4); SESSIZ/ONIZLEME alt klasorleri (-sessiz, -onizleme) yayinlanmaz. Kapak klasoru = bu setin uretiminde ilk/son kare icin kullanilan kapaklar (workflow video-15sn-ornek e3 isi KAPAKD; 78 x {a}-and-{b}-astroloveart-kapak.jpg). Yollar rclone gdrive: kokune gore.",
+  "aciklama": "Video kaynagi (Serdar 9-10 Ara 2026, KARARLAR_280: 15 sn dikey, ilk ve son kare cift kapagi, krem acilis yok). Onayli set (Serdar 16 Ara 2026, KARARLAR_20261216_17): VIDEO15_E3_78_20261211_v2 (Actions kosusu 48718770656, video15-e3, PR #137), yayin dosyalari YAYIN alt klasorunde (78 x {a}-and-{b}-e3.mp4); SESSIZ/ONIZLEME alt klasorleri (-sessiz, -onizleme) yayinlanmaz. Kapak klasoru = bu setin uretiminde ilk/son kare icin kullanilan kapaklar (workflow video-15sn-ornek e3 isi KAPAKD; 78 x {a}-and-{b}-astroloveart-kapak.jpg); 16 Ara 2026 kalici klasore KOPYALANDI: ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK -> OFIS/SOSYAL_KAPAK_78_20261216 (78/78, sha256 esit; kaynak silinmedi). Yollar rclone gdrive: kokune gore.",
   "klasor": "OFIS/VIDEO15_E3_78_20261211_v2/YAYIN",
   "ad_kalibi": "{a}-and-{b}-e3.mp4",
-  "kapak_klasor": "ASTROLOVE/TEMP/VIDEO_V9_20261012/KAPAK",
+  "kapak_klasor": "OFIS/SOSYAL_KAPAK_78_20261216",
   "kapak_kalibi": "{a}-and-{b}-astroloveart-kapak.jpg",
   "onay": "SERDAR_20261216 (KARARLAR_20261216_17)"
 }
