@@ -87,7 +87,7 @@ def batch(api, ids, includes):
     out = []
     for i in range(0, len(ids), 100):
         parca = ids[i:i + 100]
-        r = api.get("/listings/batch", params={"listing_ids": ",".join(map(str, parca)), "includes": includes}) or {}
+        r = api.get("/listings/batch", params={"listing_ids": ",".join(map(str, parca)), "includes": includes, "buyer_country": "US"}) or {}
         out.extend(r.get("results") or [])
     return out
 
