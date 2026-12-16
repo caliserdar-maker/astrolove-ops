@@ -1,4 +1,5 @@
 name: cam-std-etsy-oku
+# DAL KOSUSU (claude/seo-takip-oku-20261216): SEO takip 16 Ara ONCE okumasi, seo_takip_oku.py (yalniz GET).
 # SALT OKUMA (Etsy yazma YOK): cam odul + standee icin kargo profili, bolum, uretim ortagi, hazirlik suresi ve iade politikasi okuma (Merkez 9 Ara).
 # scripts/etsy/cam_std_etsy_oku.py. Cikti: Drive TEMP/CAM_STD_20261209/ETSY_OKU_<run_id>/ (sahip-yalniz).
 permissions:
@@ -46,7 +47,7 @@ jobs:
           ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
           ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
           TOKEN_FILE: _work/ETSY_TOKEN.json
-        run: python3 scripts/etsy/cam_std_etsy_oku.py --out _out
+        run: python3 scripts/etsy/seo_takip_oku.py --out _out --azami-istek 20
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |
@@ -55,8 +56,14 @@ jobs:
           fi
           if ls _out/* >/dev/null 2>&1; then
             python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; exit 1; }
-            H="gdrive:ASTROLOVE/TEMP/CAM_STD_20261209/ETSY_OKU_${GITHUB_RUN_ID}"
+            H="gdrive:OFIS/SEO_TAKIP_20261216/API_${GITHUB_RUN_ID}"
             rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEMP/CAM_STD_20261209/ETSY_OKU_${GITHUB_RUN_ID}"               || { echo "::error::Drive yazimi"; exit 1; }
           fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: seo-takip-once
+          path: _out
+          retention-days: 7
       - if: always()
         run: rm -rf _work ~/.config/rclone
