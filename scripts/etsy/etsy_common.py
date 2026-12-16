@@ -181,7 +181,7 @@ def kota_esigi(rol=None, dosya=None):
 # (2) 78 poster ilaninda (data/pod/pod78_ids.csv) aciklama ru_poster'in onayladigi metinle birebir degilse -> yazim yok.
 RU_YASAK = re.compile(r"Hahnem|Ханем|Photo\s*Rag|Prodigi|хлоп(?:к|ок)|cotton|музе|museum|ISO\s*9706|жикле|gicl|"
                       r"\d{3}\s*(?:г/м|g/m|gsm)|\bOBA\b|bright\s*white|12[\s-]*colou?r|\d+\s*(?:years|лет)|AstroLove(?!Art)", re.I)
-RU_POSTER_IZIN = {}   # listing_id -> sha256(aciklama); ru_poster.izin_ver() ve ilan_ceviri.ilan_yaz (onay sha'li CEVIRI_ru.json) doldurur
+RU_POSTER_IZIN = {}   # listing_id -> sha256(aciklama); ru_poster.izin_ver() ve ilan_ceviri.ilan_yaz (Merkez onayli sha'li CEVIRI_ru.json, KARARLAR_20261216_14) doldurur
 POSTER_IDS_YOL = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"
 _RU_YOL = re.compile(r"/listings/0*(\d+)/translations/ru(?:[-_][a-z]{2})?$")   # kanonik (kucuk harf) yol uzerinde
 

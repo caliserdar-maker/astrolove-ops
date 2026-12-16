@@ -78,7 +78,8 @@ bolumu okunmadan baslanmaz.
   (surec karti); poster78 aciklamasinda yok (Soru 11: "We send a preview ...").
 - RU YAZIM KAPISI (Serdar 23 Eki madde 4): her RU ceviri yazimi `etsy_common.ru_yazim_kapisi`'ndan gecer; yasak ifade
   (RU_YASAK) varsa istek gonderilmez. 78 poster ilaninda (data/pod/pod78_ids.csv) RU aciklama yalniz `ru_poster.kur` + kontrol
-  PASS + `ru_poster.izin_ver` ile yazilir. metin_78, yayilim_78 yaz/metin2 ve pod_ru_tags --apply KAPALI (eski poster metni).
+  PASS + `ru_poster.izin_ver` ile yazilir. ISTISNA (KARARLAR_20261216_14, Serdar 16 Ara: Lena onayi beklenmez): ilan_ceviri.py yazim modu
+  RU aciklamayi yalniz Merkez onayli CEVIRI_ru.json'dan (RU_ONAY_KANONIK sha + manifest + PUT oncesi ceviri_kapi) yazar. metin_78, yayilim_78 yaz/metin2 ve pod_ru_tags --apply KAPALI (eski poster metni).
 - Yasak: OBA-free, bright white, omur yili (orn. 100-200 years), "12-colour".
   Ingilizce metinde uzun/orta tire yok.
 - Tek kaynak (Serdar 3 Kas A): `etsy_common.METIN_KESIN` + `METIN_BAGLAM`; `metin_yasak_kapisi` Etsy._call ve post_file icinde tum istek

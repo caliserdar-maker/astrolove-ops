@@ -6,8 +6,8 @@ Modlar:
               x 9 dil GET /shops/{shop}/listings/{id}/translations/{dil} (404 = ceviri yok). Cikti: <out>/DENETIM.json (EN + ceviri
               metinleri; yalniz herkese acik ilan meta verisi), <out>/DENETIM.csv (ilan x dil bulgulari), <out>/OZET.json.
   --yaz pilot|hepsi  ETSY'YE YAZAR (yalniz PUT /shops/{shop}/listings/{id}/translations/{dil}); ortam ILAN_CEVIRI_ONAY=ILAN_CEVIRI_<MOD>.
-              Veri data/ilan_ceviri/CEVIRI_<dil>.json (MANIFEST kanonik sha; RU ayrica onay sha'si). Ilan basina: canli EN manifestle birebir
-              (degilse DUR), dil basina yedek GET + PUT (artwork_kabul icinde; ortak istemci kapilari) + birebir geri okuma, sonda state active.
+              Veri data/ilan_ceviri/CEVIRI_<dil>.json (MANIFEST kanonik sha; RU ayrica Merkez onayli sha, KARARLAR_20261216_14). Ilan basina: canli EN manifestle birebir
+              (degilse DUR), PUT'tan ONCE tum diller ceviri_kapi (16 Ara inceleme O2/O3), dil basina yedek GET + PUT (artwork_kabul icinde; ortak istemci kapilari) + birebir geri okuma, sonda state active.
               Ilk FAIL'de DUR; durum.json ile kaldigi yerden.
 Kota: kalan < KOTA_TABAN (10) ya da tahmini kalan istek + 10'dan azsa DUR. Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE.
 Kullanim: ilan_ceviri.py --denetim --out OUT [--en-fazla N] | --yaz pilot|hepsi --out OUT [--diller de,fr] [--durum durum.json] [--en-fazla N]"""
@@ -40,6 +40,25 @@ FIZIKSEL_IZ = {
     "nl": [r"poster", r"verzend", r"verzonden", r"papier"], "sv": [r"poster", r"affisch", r"frakt", r"skickas", r"papper"],
     "pl": [r"plakat", r"wysy[łl]k", r"papier"], "ja": [r"ポスター", r"発送", r"配送", r"用紙"],
     "ru": [r"постер", r"плакат", r"доставк", r"отправ", r"бумаг"],
+}
+# Onayli (7 Ara + 16 Ara) degismeyen govdede, urunle CELISMEYEN ama iz desenine takilan TAM cumleler (16 Ara inceleme D3): yalniz bu
+# cumleler birebir gecerse iz aramasindan cikarilir (olumsuz cumle "nothing is shipped", ARTWORK NOTE "digital mockups", nl formaat = boyut).
+ONAYLI_IZ_CUMLE = {
+    ("de", "dijital"): ["⭐ Es wird nichts verschickt."],
+    ("de", "fiziksel"): ["Die Raum- und Rahmenfotos sind digitale Mockups zur Präsentation."],
+    ("fr", "dijital"): ["APERÇU ET LIVRAISON", "Les fichiers numériques ne peuvent pas être retournés une fois livrés.", "⭐ Rien n'est expédié."],
+    ("fr", "fiziksel"): ["Les photos d'intérieur et de cadre sont des maquettes numériques pour la présentation."],
+    ("es", "fiziksel"): ["Las fotos de la habitación y del marco son maquetas digitales para mostrar el diseño."],
+    ("it", "dijital"): ["⭐ Non viene spedito nulla."],
+    ("it", "fiziksel"): ["Le foto dell'ambiente e della cornice sono mockup digitali a scopo illustrativo."],
+    ("nl", "fiziksel"): ["De foto's van de kamer en de lijst zijn digitale mockups ter presentatie.", "⭐ Kies een kleur en een formaat."],
+    ("sv", "dijital"): ["⭐ Inget skickas med post."],
+    ("sv", "fiziksel"): ["Bilderna på rum och ramar är digitala mockups för visning."],
+    ("pl", "fiziksel"): ["Zdjęcia wnętrz i ram to cyfrowe wizualizacje (mockupy) służące do prezentacji."],
+    ("ja", "dijital"): ["⭐ 配送はありません。"],
+    ("ja", "fiziksel"): ["お部屋や額縁の写真は、展示用のデジタルモックアップです。"],
+    ("ru", "dijital"): ["Мы отправим вам предпросмотр в Etsy Messages в течение 12 часов.", "⭐ Ничего не отправляется по почте."],
+    ("ru", "fiziksel"): ["Фото интерьера и рам это цифровые макеты для демонстрации."],
 }
 SAYI = re.compile(r"(?<![\d.,])\d{1,3}(?![\d])")
 
@@ -85,12 +104,15 @@ def degerlendir(ilan, dil, tr):
         b.append("etiket yok")
     if len(t_tags) > 13 or any(len(x) > 20 for x in t_tags):
         b.append("etiket sinir disi")
+    t_iz = t_desc
+    for c in ONAYLI_IZ_CUMLE.get((dil, ilan["tur"]), []):
+        t_iz = t_iz.replace(c, "")
     if ilan["tur"] == "fiziksel":
-        iz = bul(DIJITAL_IZ.get(dil, []), t_desc + "\n" + t_title)
+        iz = bul(DIJITAL_IZ.get(dil, []), t_iz + "\n" + t_title + "\n" + " | ".join(t_tags))
         if iz:
             b.append("fizikselde dijital/format izi: " + " | ".join(iz))
     else:
-        iz = bul(FIZIKSEL_IZ.get(dil, []), t_desc + "\n" + t_title)
+        iz = bul(FIZIKSEL_IZ.get(dil, []), t_iz + "\n" + t_title + "\n" + " | ".join(t_tags))
         if iz:
             b.append("dijitalde poster/kargo izi: " + " | ".join(iz))
     en_s, tr_s = sayilar(ilan["description"]), sayilar(t_desc)
@@ -165,8 +187,51 @@ def denetim(api, shop, out, en_fazla=None):
 VERI = pathlib.Path(__file__).resolve().parents[2] / "data" / "ilan_ceviri"
 # 16 Ara 2026 ceviri yenileme (Serdar 12 Ara kurali: once TEK ilan pilot): 1 fiziksel poster (Pisces/Scorpio, pod78; RU poster kapisini da sinar)
 PILOT = ("4570205473",)
-# KARARLAR_20261216_14 (Serdar 16 Ara): RU dahil hicbir dilde Lena onayi beklenmez; RU dosyasi da yalniz MANIFEST sha kapisindan gecer
-# (eski RU_ONAY_KANONIK sabiti kaldirildi). RU_YASAK + ru_yazim_kapisi (ortak istemci) aynen surer.
+# KARARLAR_20261216_14 (Serdar 16 Ara): RU dahil hicbir dilde Lena onayi beklenmez. 16 Ara inceleme O1: RU icerigi yine sabitlenir;
+# sabit = PR #162'de bagimsiz incelemeden (PASS) gecen CEVIRI_ru.json kanonik sha'si (Merkez onayli). RU dosyasi degisirse bu sabit
+# ancak yeni bagimsiz inceleme + Merkez onayiyla degisir. RU_YASAK + ru_yazim_kapisi (ortak istemci) aynen surer.
+RU_ONAY_KANONIK = "0fe5312f6179ecd65a5b0b99e7a5a524c319d39e429295a69257ce384c22b42d"   # CEVIRI_ru.json (PR #162, Merkez 16 Ara)
+# 16 Ara inceleme O2: yazim aninda tum dillerde kalite kapilari (uretecteki kapilarin depodaki karsiligi; METIN_KESIN UYARI modundan bagimsiz DUR)
+YASAK_CEVIRI = re.compile(r"premium|long[- ]?lasting|hahnem|gicl[ée]e|museum|copyright|trademark|exclusive|one of a kind|\bKI\b|\bIA\b|"
+                          r"\bAI\b|\bИИ\b|intelligen|人工知能|sztuczn|artificia|künstlich|[\u2014\u2013]|преми|стойк|долговеч|"
+                          r"\bawards?\b|\bstandees?\b|\bplaques?\b|\btroph|\btrofe|\bAufsteller|\bAuszeichnung|\butm[äa]rkelse|\bnagrod|наград|アワード", re.I)
+ETIKET_KAR = re.compile(r"^[\w\s\-'™©®]+$")
+
+
+def ceviri_kapi(dil, tur, h, en_L):
+    """Tek ceviri satiri (h: title/description/tags) + canli EN ilan (en_L) -> hata listesi (bos = PASS). Ag yok.
+    Baslik 1..140; etiket sayisi = canli EN etiket sayisi, her biri <=20, izinli karakter, tekrar yok; yer tutucu yok; YASAK_CEVIRI;
+    etsy_common.METIN_KESIN (KESIN sinif); RU'da RU_YASAK; ARTWORK NOTE beyani (artwork_kabul baglami); degerlendir: sayi, paragraf,
+    cevrilmemis, fiziksel/dijital izi (onayli tam cumleler haric)."""
+    import etsy_common as E
+    e = []
+    t, d, tg = h.get("title") or "", h.get("description") or "", list(h.get("tags") or [])
+    en_tags = list(en_L.get("tags") or [])
+    if not t.strip() or len(t) > 140:
+        e.append(f"baslik uzunlugu {len(t)}")
+    if len(tg) != len(en_tags) or len(set(tg)) != len(tg) or any(len(x) > 20 or not ETIKET_KAR.match(x) for x in tg):
+        e.append(f"etiket {len(tg)}/{len(en_tags)} (tekrar / >20 / karakter)")
+    hepsi = "\n".join([t, d, " | ".join(tg)])
+    if re.search(r"\{[A-Za-z]+\}", hepsi):
+        e.append("yer tutucu")
+    m = YASAK_CEVIRI.search(hepsi)
+    if m:
+        e.append(f"yasak ifade {m.group(0)!r}")
+    for ad, sinif, rx in E._METIN_RX:
+        m = rx.search(hepsi)
+        if sinif == "KESIN" and m:
+            e.append(f"METIN_KESIN {ad}: {m.group(0)!r}")
+    if dil == "ru" and E.RU_YASAK.search(hepsi):
+        e.append(f"RU_YASAK {E.RU_YASAK.search(hepsi).group(0)!r}")
+    with E.artwork_kabul():
+        if not E.beyan_var(d, dil):
+            e.append("ARTWORK NOTE beyani yok")
+    dg = degerlendir({"tur": tur, "description": norm(en_L.get("description"))}, dil, {"title": t, "description": d, "tags": tg})
+    if dg["durum"] != "UYUMLU_GORUNUYOR":
+        e.append(dg["bulgu"])
+    return e
+
+
 def ilan_istek(n_dil):
     """Ilan basina EN KOTU istek: ilan GET + son state GET + dil basina (yedek GET + PUT en cok 3 gonderim (5xx) + 3 geri okuma GET).
     Ilan baslamadan kalan >= bu + 10 olmali (kota bitince ilan yarida kalmaz; inceleme O2)."""
@@ -212,6 +277,8 @@ def veri_yukle(diller, kok=None):
         s = kanonik_sha(js)
         if s != man["dosya"].get(f"CEVIRI_{dil}.json"):
             raise SystemExit(f"DUR: CEVIRI_{dil}.json sha manifestle ayni degil")
+        if dil == "ru" and s != RU_ONAY_KANONIK:
+            raise SystemExit("DUR: CEVIRI_ru.json Merkez onayli (incelenmis) surum degil (RU_ONAY_KANONIK)")
         out[dil] = {x["listing_id"]: x for x in js}
     return man, out
 
@@ -237,6 +304,15 @@ def ilan_yaz(api, shop, lid, diller, veri, man, bekle=10, yedekler=None, satirla
     if (ozet(norm(L.get("title"))) != en["title"] or ozet(norm(L.get("description"))) != en["description"]
             or ozet(",".join(L.get("tags") or [])) != en["tags"]):
         raise SystemExit(f"DUR: ilan {lid} canli EN metni taslagin dayandigi EN'den farkli (son okuma farki); yazim yok")
+    # 16 Ara inceleme O2/O3: HIC PUT gondermeden once tum dillerin kapisi; biri FAIL ise ilan yarim kalmaz, yazim yok
+    hata = []
+    for dil in diller:
+        h = veri[dil].get(lid)
+        if not h:
+            raise SystemExit(f"DUR: ilan {lid} {dil} ceviri yok")
+        hata += [f"{dil}: {x}" for x in ceviri_kapi(dil, ilan_turu(L), h, L)]
+    if hata:
+        raise SystemExit(f"DUR: ilan {lid} ceviri kapisi (PUT oncesi, hic yazim yok): " + " | ".join(hata[:6]))
     satir = satirlar if satirlar is not None else []
     yedekler = yedekler if yedekler is not None else {}
     yedek = yedekler.setdefault(lid, {})
@@ -288,7 +364,7 @@ def yaz(api, shop, out, ids, diller, veri_kok=None, durum_yol=None, bekle=10, en
     else:
         durum = {"diller": list(diller), "tamam": []}
     if pilot_sart and not all(p in durum["tamam"] for p in PILOT):   # inceleme D3: hepsi yalniz pilot PASS'ten sonra
-        raise SystemExit("DUR: hepsi modu icin pilot kosusunun durum.json'unda iki pilot ilan PASS olmali (--durum)")
+        raise SystemExit("DUR: hepsi modu icin pilot kosusunun durum.json'unda pilot ilan PASS olmali (--durum)")
     sonuc, yedekler, t0 = [], {}, __import__("time").time()
     hedef = [i for i in ids if i not in durum["tamam"]]
     hedef = hedef[:en_fazla] if en_fazla else hedef          # parti: tamamlananlar cikarildiktan SONRA (sonraki parti ilerler)

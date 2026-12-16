@@ -93,8 +93,8 @@ import etsy_common as E  # noqa: E402
 
 POSTER = "4570140539"                       # pod78 poster listesinde (RU poster kapisi devrede)
 DIJ_ID = "4633685425"
-EN = {POSTER: {"title": "Aries and Taurus Poster", "description": "Poster EN.\n\nShips in 7 days.", "tags": ["aries", "taurus"]},
-      DIJ_ID: {"title": "Aries and Taurus Digital", "description": "Digital EN.\n\nReady in 12 hours.", "tags": ["aries gift"]}}
+EN = {POSTER: {"title": "Aries and Taurus Poster", "description": "Poster EN.\n\nShips soon.", "tags": ["aries", "taurus"], "listing_type": "physical"},
+      DIJ_ID: {"title": "Aries and Taurus Digital", "description": "Digital EN.\n\nReady soon.", "tags": ["aries gift", "taurus gift"], "listing_type": "download"}}
 NOT = {d: E.ARTWORK_NOTE[d] for d in ("de", "ru")}
 CEV = {d: [{"listing_id": lid, "tur": "fiziksel" if lid == POSTER else "dijital", "title": f"{d} titel {lid}",
             "description": f"{d} text {lid}.\n\n{NOT[d]}", "tags": [f"{d} tag", "zwei"]} for lid in EN] for d in ("de", "ru")}
@@ -108,6 +108,7 @@ def veri_kur(kok, cev=CEV):
         (kok / f"CEVIRI_{d}.json").write_text(json.dumps(js, ensure_ascii=False), encoding="utf-8")
         man["dosya"][f"CEVIRI_{d}.json"] = C.kanonik_sha(js)
     (kok / "MANIFEST.json").write_text(json.dumps(man), encoding="utf-8")
+    C.RU_ONAY_KANONIK = man["dosya"].get("CEVIRI_ru.json", C.RU_ONAY_KANONIK)   # test verisi; gercek sabit Y13'te sinanir
 
 
 class Yanit:
@@ -311,14 +312,20 @@ with tempfile.TemporaryDirectory() as d:
     s9 = Sunucu()
     r, _ = kos(s9, kok9, d / "o9")
     ok(r.startswith("DUR:") and "CEVIRI_ru.json" in r and "manifest" in r and not s9.log, "Y9 RU sha != manifest -> DUR (RU dahil)")
-    ok(not hasattr(C, "RU_ONAY_KANONIK"), "Y9b RU Lena onay sabiti kaldirildi (KARARLAR_20261216_14)")
+    # Y9b (16 Ara inceleme O1): manifest de guncellense RU Merkez onayli sha degilse DUR
+    onay = C.RU_ONAY_KANONIK
+    veri_kur(kok9, {"de": CEV["de"], "ru": ru2})
+    C.RU_ONAY_KANONIK = onay
+    s9b = Sunucu()
+    r, _ = kos(s9b, kok9, d / "o9b")
+    ok(r.startswith("DUR:") and "RU_ONAY_KANONIK" in r and not s9b.log, "Y9b RU manifest guncel ama onayli sha degil -> DUR (O1)")
     # Y10 ARTWORK NOTE'suz ceviri -> AI beyan kapisi (ortak istemci) PUT'u gondermez
     kok10 = d / "v10"
     de2 = [dict(x, description=x["description"].replace(NOT["de"], "")) for x in CEV["de"]]
     veri_kur(kok10, {"de": de2})
     s10 = Sunucu()
     r, _ = kos(s10, kok10, d / "o10", diller=("de",))
-    ok("AI beyan kapisi" in r and not yazmalar(s10), "Y10 ARTWORK NOTE yok -> beyan kapisi, yazma yok")
+    ok(r.startswith("DUR:") and "ARTWORK NOTE beyani yok" in r and not yazmalar(s10), "Y10 ARTWORK NOTE yok -> PUT oncesi ceviri kapisi, yazma yok")
     E.BEYAN_HATA.clear()   # beklenen engel; atexit cikis kodunu bozmasin
     veri_kur(kok)
     # Y11 izin listesi: ceviri disi yazma ve denetim istemcisinde her yazma gonderilmeden DUR
@@ -347,6 +354,7 @@ with tempfile.TemporaryDirectory() as d:
     sys.argv = eski_argv
     os.environ.pop("ILAN_CEVIRI_ONAY", None)
     # Y13 gercek veri: 9 dil sha kapisi gecer, RU onayli sabit, 9 dilin hepsinde ARTWORK NOTE, pilotlar manifestte
+    C.RU_ONAY_KANONIK = "0fe5312f6179ecd65a5b0b99e7a5a524c319d39e429295a69257ce384c22b42d"
     man, veri = C.veri_yukle(C.DILLER)
     ok(len(man["en"]) == 156 and all(len(veri[x]) == 156 for x in C.DILLER), "Y13 gercek veri 156 x 9, sha kapisi gecer")
     with E.artwork_kabul():
@@ -375,6 +383,38 @@ with tempfile.TemporaryDirectory() as d:
     E.RU_BEYANSIZ.clear()
     os.environ.pop("RU_BEYANSIZ_CSV", None)
 
+    # Y16 (16 Ara inceleme O2/O3): yazim aninda kalite kapilari; biri FAIL -> HIC PUT yok (ilan yarim kalmaz)
+    def kapi_dene(ad, de_degis=None, ru_degis=None, ids=(POSTER,)):
+        kk = d / ("v16_" + ad)
+        de_ = [dict(x, **(de_degis(x) if de_degis else {})) for x in CEV["de"]]
+        ru_ = [dict(x, **(ru_degis(x) if ru_degis else {})) for x in CEV["ru"]]
+        veri_kur(kk, {"de": de_, "ru": ru_})
+        sv = Sunucu()
+        rr, _ = kos(sv, kk, d / ("o16_" + ad), ids=ids)
+        ok(rr.startswith("DUR:") and "ceviri kapisi" in rr and not yazmalar(sv), f"Y16 {ad} -> PUT oncesi DUR, hic yazma yok")
+    kapi_dene("ru_premium_de_temiz", ru_degis=lambda x: {"title": x["title"] + " premium"})
+    kapi_dene("etiket_25", de_degis=lambda x: {"tags": ["a" * 25, "zwei"]})
+    kapi_dene("etiket_fazla", de_degis=lambda x: {"tags": x["tags"] + ["drei"]})
+    kapi_dene("etiket_tekrar", de_degis=lambda x: {"tags": ["zwei", "zwei"]})
+    kapi_dene("baslik_141", de_degis=lambda x: {"title": "x" * 141})
+    kapi_dene("award", de_degis=lambda x: {"title": x["title"] + " Award Plaque"})
+    kapi_dene("KI", de_degis=lambda x: {"description": "Mit KI erstellt.\n\n" + NOT["de"]})
+    kapi_dene("hahnemuhle", de_degis=lambda x: {"description": "Hahnemühle Papier.\n\n" + NOT["de"]})
+    kapi_dene("sayi_fazla", de_degis=lambda x: {"description": "In 9 Tagen.\n\n" + NOT["de"]})
+    kapi_dene("paragraf", de_degis=lambda x: {"description": "a\n\nb\n\nc\n\nd\n\n" + NOT["de"]})
+    kapi_dene("yer_tutucu", de_degis=lambda x: {"title": "{A} titel"})
+    kapi_dene("dijitalde_poster", de_degis=lambda x: {"title": x["title"] + " Poster wird versendet"}, ids=(DIJ_ID,))
+    kapi_dene("fizikselde_download", de_degis=lambda x: {"title": x["title"] + " Download"})
+    veri_kur(kok)
+    # Y17 (16 Ara inceleme D3): onayli tam cumle denetim izinden cikar; ayni kelime baska cumlede yine bulgu
+    il_d = {"tur": "dijital", "description": "x"}
+    ok(C.degerlendir(il_d, "de", {"title": "t", "description": "x\n\n⭐ Es wird nichts verschickt.", "tags": ["a"]})["durum"] == "UYUMLU_GORUNUYOR",
+       "Y17 onayli olumsuz cumle (de dijital) bulgu vermez")
+    ok(C.degerlendir(il_d, "de", {"title": "t", "description": "x\n\nDas Poster wird verschickt.", "tags": ["a"]})["durum"] == "UYUMSUZ",
+       "Y17 baska cumlede 'verschickt' yine bulgu")
+    ok(C.degerlendir(il_d, "de", {"title": "t", "description": "x\n\ny", "tags": ["poster deko"]})["durum"] == "UYUMSUZ",
+       "Y17 etikette fiziksel izi de aranir")
+
     # M mutasyonlar: kontrol kaldirilinca ilgili test KIRILMALI
     kaynak = (pathlib.Path(__file__).resolve().parent / "ilan_ceviri.py").read_text(encoding="utf-8")
 
@@ -383,6 +423,7 @@ with tempfile.TemporaryDirectory() as d:
         mk = type(sys)("ilan_ceviri_mut")
         mk.__dict__["__file__"] = C.__file__
         exec(compile(kaynak.replace(eski, yeni_), "mut", "exec"), mk.__dict__)
+        mk.RU_ONAY_KANONIK = C.RU_ONAY_KANONIK
         return mk
     veri_kur(kok)
     m1 = mutant('raise SystemExit(f"DUR: ilan {lid} canli EN metni', 'print(f"DUR: ilan {lid} canli EN metni')
@@ -411,6 +452,14 @@ with tempfile.TemporaryDirectory() as d:
     s7m.istek = izle7
     kos(s7m, kok, d / "m7b", ids=(POSTER,), diller=("de",), mod=m7)
     ok(gor7 == [False], "M7 PUT oncesi yedek yazimi kaldirilinca Y5b kirilir (O1)")
+    # M10 (16 Ara O2/O3): PUT oncesi ceviri kapisi kaldirilinca Y16 kirilir (ru yasak ifadesine kadar de yazilir)
+    m10 = mutant("    if hata:\n        raise SystemExit(f\"DUR: ilan {lid} ceviri kapisi", "    if False:\n        raise SystemExit(f\"DUR: ilan {lid} ceviri kapisi")
+    kok10m = d / "v10m"
+    veri_kur(kok10m, {"de": CEV["de"], "ru": [dict(x, title=x["title"] + " premium") for x in CEV["ru"]]})
+    m10.RU_ONAY_KANONIK = C.RU_ONAY_KANONIK
+    s = Sunucu(); r, _ = kos(s, kok10m, d / "m10", ids=(POSTER,), mod=m10)
+    ok(bool(yazmalar(s)), "M10 PUT oncesi tum dil kapisi kaldirilinca Y16 kirilir (de yazilir, ilan yarim)")
+    veri_kur(kok)
     m8 = mutant('        if durum.get("diller") != list(diller):', '        if False:')
     r, _ = kos(Sunucu(), kok, d / "m8", diller=("de",), durum=d / "o1" / "durum.json", mod=m8)
     ok(not r.startswith("DUR:"), "M8 dil kontrolu kaldirilinca Y7d kirilir (O4)")
