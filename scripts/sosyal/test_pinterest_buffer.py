@@ -480,6 +480,28 @@ with _t.TemporaryDirectory() as dz:
 kontrol("main: hata yolunda kismi sonuc yazilir (post1 + hata), rc 1",
         rc == 1 and '"post1"' in icerik_ and "video rejected" in icerik_ and ANAHTAR not in icerik_)
 
+# API anahtari temizligi (pilot 49890215200: UnicodeEncodeError)
+for ad, ham in [("BOM", "\ufeff" + ANAHTAR), ("sonda satir sonu", ANAHTAR + "\r\n"), ("sifir genislikli", ANAHTAR[:5] + "\u200b" + ANAHTAR[5:]),
+                ("NBSP + bosluk", " \u00a0" + ANAHTAR + " ")]:
+    hk = SahteHttp()
+    _, sk = calis(http=hk, anahtar=ham)
+    kontrol(f"anahtar temizlenir ({ad}): istekler temiz anahtarla", "okunan_gonderi" in sk and any("account{" in q for q in hk.sorgular))
+for ad, ham in [("Turkce harf", ANAHTAR[:5] + "\u0131" + ANAHTAR[5:]), ("ortada bosluk", ANAHTAR[:5] + " " + ANAHTAR[5:]),
+                ("ortada sekme", ANAHTAR[:5] + "\t" + ANAHTAR[5:])]:
+    try:
+        P.anahtar_temizle(ham)
+        kontrol(f"anahtar gecersiz ({ad}) -> DUR bekleniyordu", False)
+    except P.Hata as e:
+        kontrol(f"anahtar gecersiz ({ad}) -> DUR, deger metinde yok", "gecersiz karakter" in str(e) and ANAHTAR[:5] not in str(e))
+
+
+class _Kodlamaz(SahteHttp):
+    def post(self, *a, **k):
+        raise UnicodeEncodeError("latin-1", "x", 0, 1, "ordinal not in range(256)")
+
+
+dur("istek basliginda ASCII disi -> acik mesaj", "ASCII disi karakter", http=_Kodlamaz())
+
 bas = sum(1 for _, k in SONUC if not k)
 print(f"\n{len(SONUC) - bas}/{len(SONUC)} PASS")
 sys.exit(1 if bas else 0)
