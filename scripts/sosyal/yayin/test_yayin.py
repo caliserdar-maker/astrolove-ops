@@ -1153,14 +1153,16 @@ def ffmpeg_hazir():
     _ff("-f", "lavfi", "-i", "color=c=0x14213d:s=1080x1920", "-vf", "drawbox=x=290:y=660:w=500:h=500:color=0xd4af37:t=fill", "-frames:v", "1", "-q:v", "2", str(k1))
     _ff("-f", "lavfi", "-i", "color=c=0x14213d:s=1080x1920", "-vf", "drawbox=x=100:y=200:w=300:h=900:color=0xd4af37:t=fill", "-frames:v", "1", "-q:v", "2", str(k2))
 
-    def vid(ad, bas, son, sure=16.2, olcu="1080x1920"):   # onayli set VIDEO15_E3_78_20261211_v2 = 16.2 sn
+    def vid(ad, bas, son, sure=16.2, olcu="1080x1920", gecis=False):   # onayli set VIDEO15_E3_78_20261211_v2 = 16.2 sn
+        """gecis=True: onayli tasarim gibi kare 0-3 kapak, 4. kareden (0.13 sn) 0.5 sn crossfade ile sonraki sahne."""
         f = TMP / ad
         w, h = olcu.split("x")
         sc = f"scale={w}:{h},fps=30,format=yuv420p"
-        orta = sure - 1.2
+        orta = sure - 1.2 + (0.5 if gecis else 0)
+        bir = "[a][b]xfade=transition=fade:duration=0.5:offset=0.13[ab];[ab][c]concat=n=2:v=1[v]" if gecis else "[a][b][c]concat=n=3:v=1[v]"
         _ff("-loop", "1", "-t", "0.6", "-i", str(bas), "-f", "lavfi", "-t", f"{orta}", "-i", f"color=c=0x802020:s={olcu}:r=30",
             "-loop", "1", "-t", "0.6", "-i", str(son), "-filter_complex",
-            f"[0:v]{sc}[a];[1:v]{sc}[b];[2:v]{sc}[c];[a][b][c]concat=n=3:v=1[v]", "-map", "[v]", "-c:v", "libx264",
+            f"[0:v]{sc}[a];[1:v]{sc}[b];[2:v]{sc}[c];{bir}", "-map", "[v]", "-c:v", "libx264",
             "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p", str(f))
         return f
     return k1, k2, vid
@@ -1191,8 +1193,14 @@ def senaryo_kare_kapisi():
         ICAYAR.write_text(json.dumps(A))
         kontrol(f"K6 FAIL: ayarda sure araligi {ad}", icerik.kare_kapisi(iyi, k1).startswith("K6 video sure araligi ayarda"))
     icerik_kapilari(True)
+    # Merkez karari 16 Ara 2026: ilk kareler olculmez (onayli tasarim kare 4'ten sonraki sahneye gecer; onay kosusu 49813777861)
+    gv = vid("gecis.mp4", k1, k1, gecis=True)
+    kontrol("K6 PASS: kare 0-3 kapak, sonra crossfade ile sonraki sahne, son kareler kapak (onayli tasarim)", icerik.kare_kapisi(gv, k1) == "")
+    kontrol("K6 PASS: ilk kareler tamamen farkli, son kareler kapak (ilk kare K7'de)", icerik.kare_kapisi(vid("ilk.mp4", k2, k1), k1) == "")
+    r = icerik.kare_kapisi(vid("gecis_son.mp4", k1, k2, gecis=True), k1)
+    kontrol("K6 FAIL: crossfade'li video, son kareler kapak degil -> 'K6 son kareler kapaktan farkli (son X, esik 8.0)'",
+            r.startswith("K6 son kareler kapaktan farkli (son ") and r.endswith(", esik 8.0)") and "ilk" not in r)
     for ad, v_, k_ in (("baska ciftin kapagi", iyi, k2), ("son kare kapak degil", vid("son.mp4", k1, k2), k1),
-                       ("ilk kare kapak degil (krem acilis gibi)", vid("ilk.mp4", k2, k1), k1),
                        ("10 sn video", vid("kisa.mp4", k1, k1, sure=10), k1),
                        ("720x1280 video", vid("kucuk.mp4", k1, k1, olcu="720x1280"), k1),
                        ("bozuk video", TMP / "kapak1.jpg", k1)):
@@ -1204,8 +1212,30 @@ def senaryo_kare_kapisi():
     vo = vid("onayli.mp4", onayli, onayli)
     kontrol("K6 PASS: onayli kapak (Gemini Leo) ile video", icerik.kare_kapisi(vo, onayli) == "")
     kontrol("K6 FAIL: yalniz sag burc adi farkli kapak (eski ortalama olcutu 0.95 ile gecirirdi)", icerik.kare_kapisi(vo, sag).startswith("K6"))
-    kontrol("K6 FAIL: yalniz ilk kareler yerel farkli (acilista yanlis ad, bitis dogru)", icerik.kare_kapisi(vid("ilk_ad.mp4", sag, onayli), onayli).startswith("K6"))
+    kontrol("K6 PASS: yalniz ilk kareler yerel farkli, bitis dogru (ilk kareler olculmez; 16 Ara karari)", icerik.kare_kapisi(vid("ilk_ad.mp4", sag, onayli), onayli) == "")
     kontrol("K6 FAIL: yalniz son kareler yerel farkli", icerik.kare_kapisi(vid("son_ad.mp4", onayli, sag), onayli).startswith("K6"))
+    # Gerilim testi: onay kosusu 49813777861 (312 video satiri K6 "ilk 22-40, son ~1.1" ile reddedildi) icin 16 Ara laptop
+    # olcumunun kare kare degerleri (_kare_kontrol/sonuc.json, onayli set VIDEO15_E3_78_20261211_v2, 486 kare). Kareler ve
+    # blok_fark taklit edilir; kare_kapisi'nin kare secimi ve esik karsilastirmasi gercek.
+    OLCULEN = {"CANCER_LEO": ("1.1 1.1 1.1 1.1 1.4 2.1 3.5 4.4 6.0 7.9 10.3 12.9 15.7 19.0 22.4", "1.1 " * 12),
+               "SCORPIO_TAURUS": ("1.2 1.2 1.2 1.1 1.7 2.8 4.0 6.2 8.9 11.3 14.1 18.0 21.9 26.3 31.2", "1.1 " * 12),
+               "SAGITTARIUS_SCORPIO": ("1.1 1.1 1.1 1.1 1.9 3.4 5.5 8.5 11.1 14.2 18.0 22.9 28.2 33.9 40.0", "1.1 " * 12),
+               "LEO_SAGITTARIUS": ("1.1 1.1 1.1 1.1 1.5 2.3 3.1 4.6 6.5 8.2 10.4 13.0 15.9 19.2 22.6", "1.1 " * 12)}
+    eski = (icerik._gri, icerik.video_olcu, icerik.blok_fark)
+    try:
+        icerik.video_olcu = lambda _y: (1080, 1920, 16.2)
+        icerik._gri = lambda y, tum=False: b"".join(i.to_bytes(2, "big") for i in range(486)) if tum else bytes((255, 255))
+        for c, (ilk_s, son_s) in OLCULEN.items():
+            for son_ek, bek in ((None, True), (8.0, False), (7.9, True)):
+                dz = [float(x) for x in ilk_s.split()] + [30.0] * (486 - 27) + [float(x) for x in son_s.split()]
+                if son_ek is not None:
+                    dz[-1] = son_ek
+                icerik.blok_fark = lambda f, _k, dz=dz: dz[int.from_bytes(f, "big")]
+                r = icerik.kare_kapisi("v.mp4", "k.jpg", esik=8.0)
+                ad = f"K6 olculen {c} (ilk {max(float(x) for x in ilk_s.split()):.1f}, son kare {son_ek or 1.1})"
+                kontrol(f"{ad} -> {'PASS' if bek else 'FAIL'}", (r == "") if bek else r == f"K6 son kareler kapaktan farkli (son {son_ek:.1f}, esik 8.0)")
+    finally:
+        icerik._gri, icerik.video_olcu, icerik.blok_fark = eski
     # K7 kapak kimligi: esik/pay olcum dosyasindan (k7_olc.py); dosya yoksa FAIL
     beyaz = TMP / "beyaz.jpg"
     _ff("-f", "lavfi", "-i", "color=c=white:s=1080x1920", "-frames:v", "1", str(beyaz))
@@ -1461,7 +1491,7 @@ def senaryo_onayla78():
     kontrol("onayla 78: video + kapak icerik adresli genel kopya, karusel kopyalanmaz (media:)",
             "90" in pl and sorted(pl["90"]["genel"]) == sorted([f"yayin/{vmd5}.mp4", f"yayin/{kmd5}.jpg"]) and (mk / f"yayin/{vmd5}.mp4").exists()
             and "91" in pl and pl["91"]["genel"] == [] and not (mk / "instagram").exists())
-    kontrol("K6 FAIL onayla: ilk/son kare kapaktan farkli -> ONAYLANMADI", "92" not in pl and "K6" in out and rc == 1)
+    kontrol("K6 FAIL onayla: son kareler kapaktan farkli -> ONAYLANMADI", "92" not in pl and "K6" in out and rc == 1)
     rc, out = kos(otr, "onayla", "--satirlar", "90,91,92", "--onay", "SERDAR_20261210", "--asama", "yaz", "--plan", str(plan))
     kay = json.loads((DRIVE / "ASTROLOVE/SOSYAL/YAYIN_MEDYA.json").read_text())
     kontrol("onayla yaz 78: ONAY + medya kaydi (yol -> satir)", satir_al(otr, 90)["ONAY"] == "SERDAR_20261210" and kay.get(f"yayin/{vmd5}.mp4") == ["90"]
