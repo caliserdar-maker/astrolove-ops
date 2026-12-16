@@ -9,7 +9,11 @@ Metinler onayli sosyal metin setinden (data/sosyal/metin/SOSYAL_METIN_78.csv, me
   link   : ayni ciftin poster78 ilani https://astroloveart.etsy.com/listing/<id>
 Kapilar (her biri test_pinterest_buffer.py'de PASS + FAIL):
   - metinde AI cumlesi / ifadesi yok (icerik.ai_cumlesi_bul = AI_METIN_RX + kaldirilan cumle), satilmayan urun ifadesi yok
-  - AI / sentetik etiketi GONDERILMEZ (KARARLAR_58): createPost'ta aiAssisted alani hic yok
+  - AI / sentetik etiketi GONDERILMEZ (KARARLAR_58): createPost'ta aiAssisted alani hic yok; girdide AI/sentetik adli anahtar DUR
+  - girdi semasi: gonderilecek her alan salt okuma introspection'a (CreatePostInput agaci) karsi denetlenir (kuru kipte de);
+    iki girdi de gonderimden ONCE denetlenir (yarim gonderi yok)
+  - tekrar yok: kanalda ayni linkli ayni turde (image/video) gonderi varsa (durum ne olursa olsun) DUR
+  - video sha256 = data/sosyal/olcum/K7_OLCUM.json video_sha256[cift]; MP4 marka isom/mp41/mp42/avc1
   - baslik <= 100, aciklama <= 500 karakter; iki pinin basligi ve aciklamasi farkli
   - link poster78 ilani; gorsel = ciftin onayli IG v6 ig-1'i; video = onayli setten ve ayni cift (video_kaynak)
   - gunluk ust sinir 10: Istanbul gece yarisindan beri bu Pinterest kanalinda olusturulan gonderi + yeni pin <= 10
@@ -20,6 +24,7 @@ Anahtar: ortam BUFFER_API_KEY (GitHub secret); hicbir cikti, dosya ya da hata me
 Kullanim: pinterest_buffer.py --cift LEO_LIBRA [--pilot] [--cikti SONUC.json]"""
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -45,6 +50,7 @@ BASLIK_MAX, ACIKLAMA_MAX = 100, 500
 GORSEL_MAX, VIDEO_MAX = 10 * 1024 * 1024, 100 * 1024 * 1024   # Buffer gorsel 10 MB; tek istek siniri 100 MB
 IST = ZoneInfo("Europe/Istanbul")
 MEDYA_ONEK = "media:"
+MP4_MARKA = {b"isom", b"mp41", b"mp42", b"avc1"}
 CIFT_RX = re.compile(r"^[A-Z]+_[A-Z]+$")
 
 
@@ -120,14 +126,79 @@ def kapilar(pl):
 
 
 def gonderi_girdisi(p, kanal_id, pano_sid, varlik_id):
-    """createPost girdisi. aiAssisted ALANI YOK (AI/sentetik etiketi gonderilmez, KARARLAR_58)."""
+    """createPost girdisi. aiAssisted ALANI YOK (AI/sentetik etiketi gonderilmez, KARARLAR_58). Yalniz belgedeki alanlar:
+    image {id}; video {id, metadata {thumbnailOffset}} (developers.buffer.com/examples/create-video-post); mode shareNow ve
+    needsApproval semada (ShareMode enum; needsApproval NON_NULL zorunlu). Gonderilmeden once sema_dogrula ile denetlenir."""
     if p["tur"] == "gorsel":
-        varlik = {"image": {"id": varlik_id, "metadata": {"altText": p["baslik"]}}}
+        varlik = {"image": {"id": varlik_id}}
     else:
-        varlik = {"video": {"id": varlik_id, "metadata": {"thumbnailOffset": 0, "title": p["baslik"]}}}
+        varlik = {"video": {"id": varlik_id, "metadata": {"thumbnailOffset": 0}}}
     return {"text": p["aciklama"], "channelId": kanal_id, "schedulingType": "automatic", "mode": "shareNow",
             "needsApproval": False, "assets": [varlik],
             "metadata": {"pinterest": {"title": p["baslik"], "url": p["link"], "boardServiceId": pano_sid}}}
+
+
+AI_SOZCUK = {"ai", "synthetic", "generated", "artificial", "genai"}
+SOZCUK_RX = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+")
+
+
+def _ai_anahtar(k):
+    """camelCase / snake_case anahtar sozcuklere bolunur (isAiGenerated, ai_assisted, containsSyntheticMedia yakalanir;
+    thumbnailOffset, email, details yakalanmaz)."""
+    return any(t.lower() in AI_SOZCUK for t in SOZCUK_RX.findall(k))
+
+
+def ai_anahtarlari(girdi):
+    """Girdi agacindaki AI/sentetik isaretli anahtar adlari (bos = temiz)."""
+    out = []
+    if isinstance(girdi, dict):
+        for k, v in girdi.items():
+            if _ai_anahtar(k):
+                out.append(k)
+            out += ai_anahtarlari(v)
+    elif isinstance(girdi, list):
+        for v in girdi:
+            out += ai_anahtarlari(v)
+    return out
+
+
+SKALER = {"Boolean": bool, "Int": int, "Float": (int, float)}
+
+
+def sema_hatalari(deger, tip, turu_al, yol="input"):
+    """Salt okuma introspection'a karsi girdi denetimi. tip: {kind, name, ofType}; turu_al(ad) -> __type kaydi."""
+    if tip["kind"] == "NON_NULL":
+        if deger is None:
+            return [f"{yol}: zorunlu alan bos"]
+        return sema_hatalari(deger, tip["ofType"], turu_al, yol)
+    if deger is None:
+        return []
+    if tip["kind"] == "LIST":
+        if not isinstance(deger, list):
+            return [f"{yol}: liste degil"]
+        return [h for i, v in enumerate(deger) for h in sema_hatalari(v, tip["ofType"], turu_al, f"{yol}[{i}]")]
+    t = turu_al(tip["name"])
+    if not t:
+        return [f"{yol}: tur {tip['name']} semada yok"]
+    if t["kind"] == "INPUT_OBJECT":
+        if not isinstance(deger, dict):
+            return [f"{yol}: nesne degil"]
+        alan = {f["name"]: f["type"] for f in t.get("inputFields") or []}
+        h = [f"{yol}.{k}: semada yok ({tip['name']})" for k in deger if k not in alan]
+        h += [f"{yol}.{k}: zorunlu alan eksik" for k, ft in alan.items() if ft["kind"] == "NON_NULL" and k not in deger]
+        for k, v in deger.items():
+            if k in alan:
+                h += sema_hatalari(v, alan[k], turu_al, f"{yol}.{k}")
+        return h
+    if t["kind"] == "ENUM":
+        ok = {e["name"] for e in t.get("enumValues") or []}
+        return [] if deger in ok else [f"{yol}: {deger!r} {tip['name']} degeri degil"]
+    if t["kind"] == "SCALAR":
+        bek = SKALER.get(tip["name"], str)
+        if isinstance(deger, bool) and bek is not bool:
+            return [f"{yol}: {tip['name']} bekleniyor"]
+        return [] if isinstance(deger, bek) else [f"{yol}: {tip['name']} bekleniyor"]
+    return [f"{yol}: girdi turu degil ({t['kind']})"]
 
 
 # ---------------------------------------------------------------- Buffer istemcisi
@@ -137,6 +208,40 @@ class Buffer:
             raise Hata("BUFFER_API_KEY yok")
         ortak.gizle(anahtar)
         self.http, self._a = http, anahtar
+        self._tur = {}
+
+    TIP = "kind name ofType{kind name ofType{kind name ofType{kind name ofType{kind name}}}}"
+
+    def tur(self, ad):
+        """Salt okuma introspection (__type), onbellekli."""
+        if ad not in self._tur:
+            q = "query($n:String!){__type(name:$n){kind name enumValues{name} inputFields{name type{%s}}}}" % self.TIP
+            self._tur[ad] = self.gql(q, {"n": ad})["__type"]
+        return self._tur[ad]
+
+    def sema_dogrula(self, girdiler):
+        h = []
+        for i, g in enumerate(girdiler):
+            h += sema_hatalari(g, {"kind": "NON_NULL", "ofType": {"kind": "INPUT_OBJECT", "name": "CreatePostInput"}},
+                               self.tur, f"pin{i + 1}")
+        if h:
+            raise Hata("sema: " + " | ".join(h[:10]))
+
+    def mevcut_pinler(self, org, kanal_id, link):
+        """Kanaldaki tum gonderilerden ayni linkli olanlar: [(post_id, varlik turu, durum)] (tekrar korumasi)."""
+        q = ("query($i:PostsInput!,$a:String){posts(first:100,after:$a,input:$i){edges{node{id status assets{type} "
+             "metadata{... on PinterestPostMetadata{url}}}}pageInfo{hasNextPage endCursor}}}")
+        out, imlec = [], None
+        for _ in range(50):
+            d = self.gql(q, {"i": {"organizationId": org, "filter": {"channelIds": [kanal_id]}}, "a": imlec})["posts"]
+            for e in d["edges"]:
+                n = e["node"]
+                if ((n.get("metadata") or {}).get("url") or "").strip() == link:
+                    out += [(n["id"], a.get("type"), n["status"]) for a in (n.get("assets") or [])] or [(n["id"], None, n["status"])]
+            if not d["pageInfo"]["hasNextPage"]:
+                return out
+            imlec = d["pageInfo"]["endCursor"]
+        raise Hata("kanal gonderileri 5000'den fazla, tekrar korumasi okunamadi")
 
     def _h(self, **ek):
         return {"Authorization": f"Bearer {self._a}", **ek}
@@ -194,10 +299,15 @@ class Buffer:
                     "Upload-Length": str(boy), "Upload-Metadata": meta}))
         except Exception as e:  # noqa: BLE001
             raise Hata(f"yukleme istegi basarisiz ({type(e).__name__})") from None
+        if r.status_code == 429:
+            raise Hata(f"yukleme hiz siniri (429, Retry-After {(getattr(r, 'headers', None) or {}).get('Retry-After', '?')})")
         if r.status_code not in (200, 201):
             raise Hata(f"yukleme HTTP {r.status_code}: {r.text[:200]}")
-        a = r.json()
-        if not a.get("id"):
+        try:
+            a = r.json()
+        except ValueError:
+            raise Hata(f"yukleme yaniti JSON degil (HTTP {r.status_code})") from None
+        if not isinstance(a, dict) or not a.get("id"):
             raise Hata("yukleme yaniti varlik id'si icermiyor")
         bek = 5
         for _ in range(8):
@@ -241,13 +351,26 @@ def medya_indir(http, p, dizin):
     boy = hedef.stat().st_size
     if p["tur"] == "gorsel" and (not b.startswith(b"\xff\xd8\xff") or boy > GORSEL_MAX):
         raise Hata(f"gorsel JPEG degil ya da {GORSEL_MAX} bayttan buyuk")
-    if p["tur"] == "video" and (b[4:8] != b"ftyp" or boy > VIDEO_MAX):
-        raise Hata(f"video MP4 degil ya da {VIDEO_MAX} bayttan buyuk")
+    if p["tur"] == "video":
+        if b[4:8] != b"ftyp" or b[8:12] not in MP4_MARKA or boy > VIDEO_MAX:
+            raise Hata(f"video MP4 degil ya da {VIDEO_MAX} bayttan buyuk")
+        bek = video_sha(p["cift"])
+        if hashlib.sha256(hedef.read_bytes()).hexdigest() != bek:
+            raise Hata("video sha256 onayli setin olcum kaydindan (K7_OLCUM video_sha256) farkli")
     return hedef
 
 
+def video_sha(cift):
+    try:
+        d = json.loads((icerik.KOK / "data/sosyal/olcum/K7_OLCUM.json").read_text())
+        return d["video_sha256"][cift]
+    except (OSError, ValueError, KeyError, TypeError):
+        raise Hata(f"onayli video sha256 kaydi okunamadi ({cift})") from None
+
+
 # ---------------------------------------------------------------- akis
-def calis(cift, pilot, http, anahtar, simdi=None, bekle=time.sleep, izle_sn=300):
+def calis(cift, pilot, http, anahtar, simdi=None, bekle=time.sleep, izle_sn=300, kaydet=lambda s: None):
+    """kaydet(sonuc): her createPost'tan hemen sonra ve sonda cagrilir (kismi sonuc kaybolmaz)."""
     simdi = simdi or datetime.now(timezone.utc)
     pl = pinler(cift)
     h = kapilar(pl)
@@ -260,6 +383,12 @@ def calis(cift, pilot, http, anahtar, simdi=None, bekle=time.sleep, izle_sn=300)
                if x["name"].strip().casefold() == pl[0]["pano"].casefold()]
     if len(panolar) != 1:
         raise Hata(f"pano '{pl[0]['pano']}' Pinterest'te {len(panolar)} adet (tam 1 olmali; pano olusturulmaz)")
+    var = b.mevcut_pinler(org, kanal["id"], pl[0]["link"])
+    for p in pl:
+        tur = "image" if p["tur"] == "gorsel" else "video"
+        ayni = [x for x in var if x[1] in (tur, None)]
+        if ayni:
+            raise Hata(f"{p['tur']} pin bu link icin Buffer'da zaten var ({ayni[0][0]}, {ayni[0][2]}); tekrar gonderilmez")
     sayi = b.bugun_sayisi(org, kanal["id"], simdi)
     if sayi + len(pl) > GUNLUK_SINIR:
         raise Hata(f"gunluk ust sinir: bugun {sayi} + {len(pl)} > {GUNLUK_SINIR}")
@@ -267,14 +396,24 @@ def calis(cift, pilot, http, anahtar, simdi=None, bekle=time.sleep, izle_sn=300)
              "bugun_onceki": sayi, "pinler": []}
     for p in pl:
         sonuc["pinler"].append({k: p[k] for k in ("tur", "baslik", "aciklama", "link", "medya")})
+    girdi = [gonderi_girdisi(p, kanal["id"], panolar[0]["serviceId"], "0" * 24) for p in pl]
+    b.sema_dogrula(girdi)                      # kuru kipte de: gonderilecek her alan semada mi
+    ai = [k for g in girdi for k in ai_anahtarlari(g)]
+    if ai:
+        raise Hata(f"girdide AI/sentetik isaretli alan var: {ai}")
+    kaydet(sonuc)
     if not pilot:
         return sonuc
     with tempfile.TemporaryDirectory() as dz:
         yerel = [medya_indir(http, p, dz) for p in pl]          # once iki medya da indirilip denetlenir
         varlik = [b.yukle(org, y, y.name) for y in yerel]       # sonra ikisi de yuklenir; hata olursa hic pin yok
-        for p, s, vid in zip(pl, sonuc["pinler"], varlik):
-            s["post_id"] = b.gonder(gonderi_girdisi(p, kanal["id"], panolar[0]["serviceId"], vid))
+        # ayni girdi agaci yuklemeden ONCE (yukarida, yer tutucu id ile) semaya ve AI anahtar taramasina karsi denetlendi:
+        # iki pin de gecmeden hicbir medya yuklenmez, hicbir gonderi gitmez (yarim gonderi yok)
+        girdi = [gonderi_girdisi(p, kanal["id"], panolar[0]["serviceId"], vid) for p, vid in zip(pl, varlik)]
+        for p, s, g in zip(pl, sonuc["pinler"], girdi):
+            s["post_id"] = b.gonder(g)
             ortak.log(f"{p['tur']} pin olusturuldu: {s['post_id']}")
+            kaydet(sonuc)
     son = time.monotonic() + izle_sn
     while True:
         for s in sonuc["pinler"]:
@@ -285,6 +424,7 @@ def calis(cift, pilot, http, anahtar, simdi=None, bekle=time.sleep, izle_sn=300)
         if all(s.get("durum") in ("sent", "error") for s in sonuc["pinler"]) or time.monotonic() > son:
             break
         bekle(15)
+    kaydet(sonuc)
     return sonuc
 
 
@@ -295,15 +435,23 @@ def main(argv=None):
     ap.add_argument("--cikti")
     a = ap.parse_args(argv)
     import requests
+    son = {}
+
+    def kaydet(s):
+        son["s"] = s
+        if a.cikti:
+            Path(a.cikti).write_text(ortak.temizle(json.dumps(s, ensure_ascii=False, indent=2)), encoding="utf-8")
+
     try:
-        s = calis(a.cift, a.pilot, requests.Session(), os.environ.get("BUFFER_API_KEY", ""))
+        s = calis(a.cift, a.pilot, requests.Session(), os.environ.get("BUFFER_API_KEY", ""), kaydet=kaydet)
     except Hata as e:
         ortak.log(f"DUR: {e}")
+        if "s" in son:                          # kismi sonuc (or. ilk pin gitti, ikincisi hata) kaybolmaz
+            son["s"]["hata"] = str(e)
+            kaydet(son["s"])
+            ortak.log(json.dumps(son["s"], ensure_ascii=False, indent=2))
         return 1
-    metin = json.dumps(s, ensure_ascii=False, indent=2)
-    ortak.log(metin)
-    if a.cikti:
-        Path(a.cikti).write_text(ortak.temizle(metin), encoding="utf-8")
+    ortak.log(json.dumps(s, ensure_ascii=False, indent=2))
     if a.pilot and not all(p.get("durum") == "sent" for p in s["pinler"]):
         ortak.log("UYARI: pinlerin hepsi 'sent' degil")
         return 2

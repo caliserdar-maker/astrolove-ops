@@ -26,6 +26,7 @@ on:
       - "scripts/sosyal/pinterest_buffer.py"
       - "scripts/sosyal/test_pinterest_buffer.py"
       - ".github/workflows/pinterest-buffer.yml"
+      - "data/sosyal/buffer/**"
   workflow_dispatch:
 
 jobs:
