@@ -55,6 +55,8 @@ jobs:
       group: sosyal-yayin-yayin
       cancel-in-progress: false
     env:
+      # Instagram API (graph.instagram.com) surumu (Merkez 16 Ara: v21.0 -> v27.0); kodda varsayilan da v27.0. FB ayri degisken (FB_API_VERSION).
+      IG_API_VERSION: v27.0
       SOSYAL_TAKVIM_ID: ${{ secrets.SOSYAL_TAKVIM_ID }}   # sir: loglarda otomatik *** (16 Ara, repo degiskeninden tasindi)
       SOSYAL_YAYIN_ACIK: ${{ vars.SOSYAL_YAYIN_ACIK }}
       YAYIN_IG: ${{ vars.YAYIN_IG }}

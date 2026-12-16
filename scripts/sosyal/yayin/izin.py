@@ -148,7 +148,7 @@ def cevir(p, http, simdi=None):
                          params={"grant_type": "ig_exchange_token", "client_secret": csec, "access_token": kisa})
         tok = u.get("access_token") or ""
         gizle(tok)
-        me, _ = http.iste("GET", f"{IG_G}/" + os.environ.get("IG_API_VERSION", "v21.0") + "/me", token=tok,
+        me, _ = http.iste("GET", f"{IG_G}/" + os.environ.get("IG_API_VERSION", "v27.0") + "/me", token=tok,
                           params={"fields": "user_id,username"})
         k = {"token": tok, "ig_id": str(me.get("user_id") or ""), "hesap": me.get("username", ""),
              "bitis": _bitis(u.get("expires_in"), simdi)}
