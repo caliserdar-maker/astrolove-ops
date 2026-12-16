@@ -66,6 +66,23 @@ def var_fiyat(L):
     return (min(fy), max(fy)) if fy else (None, None)
 
 
+def detay(api, L, ham):
+    """getListing includes=Shipping,Inventory (batch bu iki include'u kabul etmiyor; 16 Ara olcumu 400)."""
+    for x in L:
+        d = api.get(f"/listings/{x['listing_id']}", params={"includes": "Shipping,Inventory"}, ok404=True) or {}
+        x["shipping_profile"] = d.get("shipping_profile")
+        x["inventory"] = d.get("inventory")
+        if len(ham) < 3:
+            ham.append(d)
+
+
+def bp(L):
+    b = L.get("buyer_price") or L.get("buyerprice") or L.get("buyer_prices")
+    if isinstance(b, dict) and "amount" in b:
+        return para(b)
+    return json.dumps(b)[:200] if b else None
+
+
 def batch(api, ids, includes):
     out = []
     for i in range(0, len(ids), 100):
@@ -86,6 +103,7 @@ def satir(L, shop=None):
         "fiyat": para(L.get("price")), "para": (L.get("price") or {}).get("currency_code"),
         "var_min": vmin, "var_max": vmax, "has_var": L.get("has_variations"),
         "kisisel": L.get("is_personalizable"), "abd_kargo": k1, "abd_kargo_ek": k2, "kargo_kaynak": kk,
+        "buyer_price": bp(L),
         "favori": L.get("num_favorers"), "views": L.get("views"), "taxonomy_id": L.get("taxonomy_id"),
         "shop_id": L.get("shop_id"), "shop_ad": s.get("shop_name"), "shop_satis": s.get("transaction_sold_count"),
         "shop_yorum": s.get("review_count"), "shop_puan": s.get("review_average"),
@@ -113,7 +131,10 @@ def faz_biz(api, shop, out):
         off += 100
         if not res or off >= (r.get("count") or 0):
             break
-    L = batch(api, ids, "Shipping,Inventory")
+    L = batch(api, ids, "buyerprice")
+    ham = [L[0]] if L else []
+    detay(api, L, ham)
+    (out / "HAM_BIZ.json").write_text(json.dumps(ham, indent=1)[:200000], encoding="utf-8")
     rows = []
     for x in L:
         d = satir(x)
@@ -156,7 +177,11 @@ def faz_rakip(api, ifadeler, out, sayfa):
                     tum[x["listing_id"]]["sira"] = min(tum[x["listing_id"]]["sira"], p * 100 + (r["results"].index(x)))
     ids = list(tum)
     E.log(f"rakip: {len(ids)} tekil ilan")
-    L = batch(api, ids, "Shipping,Inventory,Shop")
+    L = batch(api, ids, "Shop,buyerprice")
+    if os.environ.get("RAKIP_DETAY", "1") == "1":
+        ham = [L[0]] if L else []
+        detay(api, L, ham)
+        (out / "HAM_RAKIP.json").write_text(json.dumps(ham, indent=1)[:200000], encoding="utf-8")
     rows = []
     for x in L:
         d = satir(x)
