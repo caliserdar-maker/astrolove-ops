@@ -128,6 +128,9 @@ class Oturum:
         self.yorum_hata = False
         self.kapak_hata = False
         self.tamam_yaz_hata = False
+        self.yaz_kodlari = []      # values:batchUpdate POST'lari icin sirayla donecek hata kodlari (429/503/400...)
+        self.yaz_baslik = {}       # o hata yanitlarinin basliklari (Retry-After)
+        self.yaz_donustur = None   # (sutun, deger) -> Sheet'e gercekte giden deger (geri okuma FARK testi)
 
     def _hucre(self, rng):
         a1 = rng.split("!")[1]
@@ -167,9 +170,13 @@ class Oturum:
                 return Y(j={"values": [[v]]} if v else {})
             if self.tamam_yaz_hata and any(str(d["values"][0][0]).startswith("TAMAM") for d in json["data"]):
                 return Y(500, {"error": {"message": "backend"}})
+            if self.yaz_kodlari:
+                return Y(self.yaz_kodlari.pop(0), {"error": {"message": "Quota exceeded for quota metric 'Write requests'"}},
+                         basliklar=self.yaz_baslik)
             for d in json["data"]:
                 r, c = self._hucre(d["range"])
-                self.satirlar[r][c] = d["values"][0][0]
+                v = d["values"][0][0]
+                self.satirlar[r][c] = self.yaz_donustur(self.baslik[c], v) if self.yaz_donustur else v
             return Y(j={"totalUpdatedCells": len(json["data"])})
         if url in MEDIA:
             return Y(icerik=MEDIA[url])
@@ -462,6 +469,202 @@ def senaryo_onayla():
     kontrol("FAIL onayla yaz: hazirliktan sonra degisen satir onaylanmadi", satir_al(otr2, 2)["ONAY"] == "" and rc == 1)
     rc2, _ = kos(otr, "onayla", "--satirlar", "2", "--onay", "serdar")
     kontrol("FAIL onayla: onay bicimi", rc2 == 2)
+
+
+def senaryo_onay_toplu():
+    """16 Ara 429 olayi: ONAY + ONAY_OZET toplu (parti) yazim, 429/503 bekle-yeniden dene, geri okuma, yarim kalan onceki kosu."""
+    import takvim as T
+    ONAY = "SERDAR_20261216"
+
+    def kur(n=7, ilk=3):
+        sifirla()
+        rows = [satir(i, "threads", "metin", metin=f"Hello stars {i}", onay=False) for i in range(ilk, ilk + n)]
+        otr = Oturum(rows)
+        plan = TMP / "p_toplu.json"
+        plan.write_text(json.dumps({"onay": ONAY, "satirlar": {r["satir_no"]: {"ozet": secim.ozet(r, []), "md5": [], "genel": []}
+                                                               for r in rows}}))
+        return otr, rows, plan
+
+    def yaz(otr, nolar, plan, uykular=None, olay=None):
+        """uykular: Takvim'in bekledigi saniyeler; olay: bekleme sirasinda takvimi degistiren islev."""
+        out = io.StringIO()
+
+        def uy(s):
+            if uykular is not None:
+                uykular.append(s)
+            if olay:
+                olay()
+        with contextlib.redirect_stdout(out):
+            rc = calis.main(["onayla", "--satirlar", ",".join(nolar), "--onay", ONAY, "--asama", "yaz", "--plan", str(plan)],
+                            http=ortak.Http(otr, uyku=uy), simdi=SIMDI, uyku=lambda *_: None)
+        return rc, out.getvalue()
+
+    def postlar(otr):
+        return [c for c in otr.cagri if c[0] == "POST" and c[1].endswith("/values:batchUpdate")]
+
+    def hepsi_onayli(otr, rows):
+        return all(satir_al(otr, r["satir_no"])["ONAY"] == ONAY and satir_al(otr, r["satir_no"])["ONAY_OZET"] == secim.ozet(r, [])
+                   for r in rows)
+
+    nolar = [str(i) for i in range(3, 10)]
+    otr, rows, plan = kur()
+    rc, out = yaz(otr, nolar, plan)
+    p = postlar(otr)
+    kontrol("onay toplu: 7 satir TEK values:batchUpdate (14 hucre, RAW), hepsi ONAY'li, FARK 0",
+            rc == 0 and len(p) == 1 and len(p[0][5]["data"]) == 14 and p[0][5]["valueInputOption"] == "RAW"
+            and hepsi_onayli(otr, rows) and "FARK 0" in out and "parti 1: 7 satir yazildi: 3,4,5,6,7,8,9" in out)
+    kontrol("onay toplu: geri okuma yazimdan SONRA tam sayfa okumasi (UNFORMATTED_VALUE)",
+            any(c[0] == "GET" and c[2].get("valueRenderOption") == "UNFORMATTED_VALUE" for c in otr.cagri[otr.cagri.index(p[0]):]))
+
+    eski = T.YAZ_PARTI
+    T.YAZ_PARTI = 3
+    try:
+        otr, rows, plan = kur()
+        rc, out = yaz(otr, nolar, plan)
+        kontrol("onay toplu: parti siniri 3 -> 3+3+1 satir, 3 istek", rc == 0 and [len(c[5]["data"]) for c in postlar(otr)] == [6, 6, 2]
+                and hepsi_onayli(otr, rows))
+    finally:
+        T.YAZ_PARTI = eski
+
+    otr, rows, plan = kur()
+    otr.yaz_kodlari, otr.yaz_baslik = [429], {"Retry-After": "45"}
+    uy = []
+    rc, out = yaz(otr, nolar, plan, uy)
+    p = postlar(otr)
+    kontrol("onay toplu: 429 + Retry-After 45 -> 45 sn bekle, AYNI parti yeniden, basari",
+            rc == 0 and len(p) == 2 and p[0][5] == p[1][5] and uy == [45] and hepsi_onayli(otr, rows) and "FARK 0" in out)
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [503, 429]
+    uy = []
+    rc, out = yaz(otr, nolar, plan, uy)
+    kontrol("onay toplu: 503 sonra 429 (Retry-After yok) -> 30, 60 sn bekle, 3. denemede basari", rc == 0 and uy == [30, 60]
+            and len(postlar(otr)) == 3 and hepsi_onayli(otr, rows))
+
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [429, 429, 429, 429]
+    uy = []
+    rc, out = yaz(otr, nolar, plan, uy)
+    kontrol("FAIL onay toplu: 429 dort kez -> DUR (cikis 2), 4 deneme, bekleme 30/60/120, ONAY yazilmadi",
+            rc == 2 and "DUR:" in out and len(postlar(otr)) == 4 and uy == [30, 60, 120]
+            and all(satir_al(otr, r["satir_no"])["ONAY"] == "" for r in rows))
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [503, 503, 503, 503]
+    rc, out = yaz(otr, nolar, plan, [])
+    kontrol("FAIL onay toplu: 503 dort kez -> DUR, mesaj 'yazim durumu belirsiz, geri okuyun'",
+            rc == 2 and len(postlar(otr)) == 4 and "yazim durumu belirsiz, geri okuyun" in out)
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [400]
+    uy = []
+    rc, out = yaz(otr, nolar, plan, uy)
+    kontrol("FAIL onay toplu: 400 (429/503 disi) -> yeniden deneme yok, DUR", rc == 2 and len(postlar(otr)) == 1 and uy == []
+            and all(satir_al(otr, r["satir_no"])["ONAY"] == "" for r in rows))
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [500]
+    rc, out = yaz(otr, nolar, plan, [])
+    kontrol("FAIL onay toplu: 500 (belirsiz) -> yeniden deneme yok, DUR", rc == 2 and len(postlar(otr)) == 1)
+
+    otr, rows, plan = kur()
+    hedef = secim.ozet(rows[2], [])
+    otr.yaz_donustur = lambda k, v: (v[:-1] + ("1" if v[-1] == "0" else "0")) if k == "ONAY_OZET" and v == hedef else v
+    rc, out = yaz(otr, nolar, plan)
+    kontrol("FAIL onay toplu: geri okumada ONAY_OZET bir satirda farkli -> FARK listesi, cikis 1",
+            rc == 1 and f"FARK satir {rows[2]['satir_no']}: ONAY_OZET" in out and "FARK 1" in out)
+    otr, rows, plan = kur()
+    otr.yaz_donustur = lambda k, v: v + " " if k == "ONAY" else v
+    rc, out = yaz(otr, nolar, plan)
+    kontrol("FAIL onay toplu: geri okuma bayt bayt (sondaki bosluk da FARK)", rc == 1 and "FARK 7" in out)
+
+    # yarim kalan onceki kosu (49813777861: 64 satir yazildi, 429 DUR): ilk 3 satir zaten ayni ONAY + ozet
+    otr, rows, plan = kur()
+    rc0, _ = yaz(otr, nolar[:3], plan)
+    otr.cagri.clear()
+    rc, out = yaz(otr, nolar, plan)
+    p = postlar(otr)
+    yazilan = {otr._hucre(d["range"])[0] for d in p[0][5]["data"]} if p else set()
+    kontrol("onay toplu: yarim kalan kosu yeniden -> zaten ayni 3 satir yeniden yazilmaz, kalan 4 tek istekte, 7 satir geri okumada ayni",
+            rc0 == 0 and rc == 0 and len(p) == 1 and len(p[0][5]["data"]) == 8 and yazilan == {3, 4, 5, 6}
+            and out.count("yeniden yazilmaz") == 3 and hepsi_onayli(otr, rows) and "geri okuma 7 satir, FARK 0" in out)
+    otr.cagri.clear()
+    rc, out = yaz(otr, nolar, plan)
+    kontrol("onay toplu: hepsi zaten ayniysa yazim istegi yok, geri okuma FARK 0", rc == 0 and not postlar(otr) and "FARK 0" in out)
+
+    # ayni onayla paylasilmis (TAMAM) satir: hazirla + yaz atlar, hata degil; HATA satiri eskisi gibi ONAYLANMADI
+    otr, rows, plan = kur(3)
+    otr.satirlar[0][otr.baslik.index("ONAY")] = ONAY
+    otr.satirlar[0][otr.baslik.index("ONAY_OZET")] = secim.ozet(rows[0], [])
+    otr.satirlar[0][otr.baslik.index("DURUM")] = "TAMAM 2026-12-16 15:00"
+    rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--medya-kok", str(TMP / "m_toplu"),
+                  "--asama", "hazirla", "--plan", str(TMP / "p_toplu_h.json"))
+    ph = json.loads((TMP / "p_toplu_h.json").read_text())["satirlar"]
+    kontrol("onay toplu hazirla: ayni onayla TAMAM satir atlandi (hata degil), digerleri hazir",
+            rc == 0 and "3" not in ph and {"4", "5"} <= set(ph) and "satir 3: zaten ONAY" in out)
+    rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--asama", "yaz", "--plan", str(TMP / "p_toplu_h.json"))
+    kontrol("onay toplu yaz: TAMAM satir dokunulmadi, 4-5 ONAY'li, cikis 0",
+            rc == 0 and satir_al(otr, 3)["DURUM"].startswith("TAMAM") and satir_al(otr, 4)["ONAY"] == ONAY and satir_al(otr, 5)["ONAY"] == ONAY)
+
+    def islenmis_kur(durum, bozuk=None):
+        otr, rows, _ = kur(3)
+        otr.satirlar[0][otr.baslik.index("ONAY")] = ONAY
+        otr.satirlar[0][otr.baslik.index("ONAY_OZET")] = secim.ozet(rows[0], [])
+        otr.satirlar[0][otr.baslik.index("DURUM")] = durum
+        if bozuk:
+            otr.satirlar[0][otr.baslik.index(bozuk[0])] = bozuk[1]
+        rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--medya-kok", str(TMP / "m_toplu"),
+                      "--asama", "hazirla", "--plan", str(TMP / "p_toplu_i.json"))
+        pl = json.loads((TMP / "p_toplu_i.json").read_text())
+        return otr, rc, out, pl
+
+    otr, rc, out, pl = islenmis_kur("TAMAM 2026-12-16 15:00", ("metin", "sonradan degisti"))
+    kontrol("FAIL onay toplu hazirla: TAMAM satirin icerigi degisti (ozet farki) -> ONAYLANMADI, cikis 1, atlanmadi",
+            rc == 1 and "satir 3: ONAYLANMADI" in out and "3" not in pl["satirlar"] and "3" not in pl.get("atlanan", {}))
+    rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--asama", "yaz", "--plan", str(TMP / "p_toplu_i.json"))
+    kontrol("FAIL onay toplu yaz: icerigi degisen TAMAM satir -> ONAYLANMADI (cikis 1), ONAY/ozet dokunulmadi",
+            rc == 1 and "satir 3: ONAYLANMADI" in out and satir_al(otr, 3)["ONAY_OZET"] != secim.ozet(satir_al(otr, 3), []))
+    otr, rc, out, pl = islenmis_kur("BEKLIYOR 2026-12-16 15:00", ("platform", "myspace"))
+    kontrol("FAIL onay toplu hazirla: BEKLIYOR satirda kapi hatasi (platform gecersiz) -> ONAYLANMADI, cikis 1",
+            rc == 1 and "satir 3: ONAYLANMADI" in out and "platform gecersiz" in out and "3" not in pl.get("atlanan", {}))
+    otr, rc, out, pl = islenmis_kur("BEKLIYOR 2026-12-16 15:00")
+    kontrol("onay toplu hazirla: BEKLIYOR satir (kapilar + ozet ayni) atlanir, UYARI 'yarim kosu, elle bak', paylasildi denmez",
+            rc == 0 and "yarim kosu, elle bak" in out and "satir 3: zaten ONAY SERDAR_20261216 ve paylasilmis" not in out
+            and pl.get("atlanan", {}).get("3") == satir_al(otr, 3)["ONAY_OZET"])
+    otr.satirlar[0][otr.baslik.index("metin")] = "yaz oncesi degisti"
+    otr.satirlar[0][otr.baslik.index("ONAY_OZET")] = "0000000000000000"
+    rc, out = kos(otr, "onayla", "--satirlar", "3,4,5", "--onay", ONAY, "--asama", "yaz", "--plan", str(TMP / "p_toplu_i.json"))
+    kontrol("FAIL onay toplu yaz: hazirlikta atlanan satir sonradan degisti -> ONAYLANMADI, cikis 1",
+            rc == 1 and "hazirlikta atlanan satir sonradan degisti" in out)
+
+    otr, rows, plan = kur(2)
+    otr.satirlar[0][otr.baslik.index("ONAY")] = ONAY
+    otr.satirlar[0][otr.baslik.index("DURUM")] = "HATA 2026-12-16 15:00"
+    rc, out = yaz(otr, ["3", "4"], plan)
+    kontrol("FAIL onay toplu: ayni onayla HATA satiri atlanmaz, ONAYLANMADI (cikis 1), digeri yazilir",
+            rc == 1 and "satir 3: ONAYLANMADI" in out and satir_al(otr, 4)["ONAY"] == ONAY)
+
+    # bekleme sirasinda takvim degisti: icerik -> DUR, kayma (satir eklendi) -> DUR; ONAY yazilmaz
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [429]
+    rc, out = yaz(otr, nolar, plan, olay=lambda: otr.satirlar[4].__setitem__(otr.baslik.index("metin"), "elle degisti"))
+    kontrol("FAIL onay toplu: 429 beklemesinde satir icerigi degisti -> yeniden denemeden once DUR, ONAY yok",
+            rc == 2 and "yazimdan hemen once" in out and len(postlar(otr)) == 1 and all(satir_al(otr, r["satir_no"])["ONAY"] == "" for r in rows))
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [429]
+    rc, out = yaz(otr, nolar, plan, olay=lambda: otr.satirlar[2].__setitem__(otr.baslik.index("DURUM"), "BEKLIYOR 2026-12-16 15:01"))
+    kontrol("FAIL onay toplu: 429 beklemesinde DURUM BEKLIYOR oldu -> yeniden denemeden once DUR (cikis 2), ONAY yok",
+            rc == 2 and "satir 5: yazimdan hemen once" in out and len(postlar(otr)) == 1
+            and all(satir_al(otr, r["satir_no"])["ONAY"] == "" for r in rows))
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [429]
+    rc, out = yaz(otr, nolar, plan, olay=lambda: otr.satirlar.insert(0, ["2"] + [""] * (len(otr.baslik) - 1)))
+    kontrol("FAIL onay toplu: 429 beklemesinde satir eklendi (kayma) -> DUR, ONAY yok",
+            rc == 2 and "kaydi" in out and len(postlar(otr)) == 1 and not any(r[otr.baslik.index("ONAY")] for r in otr.satirlar))
+    otr, rows, plan = kur()
+    otr.yaz_kodlari = [429]
+
+    def sutun_ekle():
+        otr.baslik = ["yeni_sutun"] + list(otr.baslik)
+    rc, out = yaz(otr, nolar, plan, olay=sutun_ekle)
+    kontrol("FAIL onay toplu: 429 beklemesinde sutun eklendi (baslik kaydi) -> DUR, yeniden deneme yok",
+            rc == 2 and "basligi degisti" in out and len(postlar(otr)) == 1)
 
 
 def senaryo_inceleme_bulgulari():
@@ -1182,14 +1385,16 @@ def ffmpeg_hazir():
     _ff("-f", "lavfi", "-i", "color=c=0x14213d:s=1080x1920", "-vf", "drawbox=x=290:y=660:w=500:h=500:color=0xd4af37:t=fill", "-frames:v", "1", "-q:v", "2", str(k1))
     _ff("-f", "lavfi", "-i", "color=c=0x14213d:s=1080x1920", "-vf", "drawbox=x=100:y=200:w=300:h=900:color=0xd4af37:t=fill", "-frames:v", "1", "-q:v", "2", str(k2))
 
-    def vid(ad, bas, son, sure=16.2, olcu="1080x1920"):   # onayli set VIDEO15_E3_78_20261211_v2 = 16.2 sn
+    def vid(ad, bas, son, sure=16.2, olcu="1080x1920", gecis=False):   # onayli set VIDEO15_E3_78_20261211_v2 = 16.2 sn
+        """gecis=True: onayli tasarim gibi kare 0-3 kapak, 4. kareden (0.13 sn) 0.5 sn crossfade ile sonraki sahne."""
         f = TMP / ad
         w, h = olcu.split("x")
         sc = f"scale={w}:{h},fps=30,format=yuv420p"
-        orta = sure - 1.2
+        orta = sure - 1.2 + (0.5 if gecis else 0)
+        bir = "[a][b]xfade=transition=fade:duration=0.5:offset=0.13[ab];[ab][c]concat=n=2:v=1[v]" if gecis else "[a][b][c]concat=n=3:v=1[v]"
         _ff("-loop", "1", "-t", "0.6", "-i", str(bas), "-f", "lavfi", "-t", f"{orta}", "-i", f"color=c=0x802020:s={olcu}:r=30",
             "-loop", "1", "-t", "0.6", "-i", str(son), "-filter_complex",
-            f"[0:v]{sc}[a];[1:v]{sc}[b];[2:v]{sc}[c];[a][b][c]concat=n=3:v=1[v]", "-map", "[v]", "-c:v", "libx264",
+            f"[0:v]{sc}[a];[1:v]{sc}[b];[2:v]{sc}[c];{bir}", "-map", "[v]", "-c:v", "libx264",
             "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p", str(f))
         return f
     return k1, k2, vid
@@ -1220,8 +1425,14 @@ def senaryo_kare_kapisi():
         ICAYAR.write_text(json.dumps(A))
         kontrol(f"K6 FAIL: ayarda sure araligi {ad}", icerik.kare_kapisi(iyi, k1).startswith("K6 video sure araligi ayarda"))
     icerik_kapilari(True)
+    # Merkez karari 16 Ara 2026: ilk kareler olculmez (onayli tasarim kare 4'ten sonraki sahneye gecer; onay kosusu 49813777861)
+    gv = vid("gecis.mp4", k1, k1, gecis=True)
+    kontrol("K6 PASS: kare 0-3 kapak, sonra crossfade ile sonraki sahne, son kareler kapak (onayli tasarim)", icerik.kare_kapisi(gv, k1) == "")
+    kontrol("K6 PASS: ilk kareler tamamen farkli, son kareler kapak (ilk kare K7'de)", icerik.kare_kapisi(vid("ilk.mp4", k2, k1), k1) == "")
+    r = icerik.kare_kapisi(vid("gecis_son.mp4", k1, k2, gecis=True), k1)
+    kontrol("K6 FAIL: crossfade'li video, son kareler kapak degil -> 'K6 son kareler kapaktan farkli (son X, esik 8.0)'",
+            r.startswith("K6 son kareler kapaktan farkli (son ") and r.endswith(", esik 8.0)") and "ilk" not in r)
     for ad, v_, k_ in (("baska ciftin kapagi", iyi, k2), ("son kare kapak degil", vid("son.mp4", k1, k2), k1),
-                       ("ilk kare kapak degil (krem acilis gibi)", vid("ilk.mp4", k2, k1), k1),
                        ("10 sn video", vid("kisa.mp4", k1, k1, sure=10), k1),
                        ("720x1280 video", vid("kucuk.mp4", k1, k1, olcu="720x1280"), k1),
                        ("bozuk video", TMP / "kapak1.jpg", k1)):
@@ -1233,8 +1444,30 @@ def senaryo_kare_kapisi():
     vo = vid("onayli.mp4", onayli, onayli)
     kontrol("K6 PASS: onayli kapak (Gemini Leo) ile video", icerik.kare_kapisi(vo, onayli) == "")
     kontrol("K6 FAIL: yalniz sag burc adi farkli kapak (eski ortalama olcutu 0.95 ile gecirirdi)", icerik.kare_kapisi(vo, sag).startswith("K6"))
-    kontrol("K6 FAIL: yalniz ilk kareler yerel farkli (acilista yanlis ad, bitis dogru)", icerik.kare_kapisi(vid("ilk_ad.mp4", sag, onayli), onayli).startswith("K6"))
+    kontrol("K6 PASS: yalniz ilk kareler yerel farkli, bitis dogru (ilk kareler olculmez; 16 Ara karari)", icerik.kare_kapisi(vid("ilk_ad.mp4", sag, onayli), onayli) == "")
     kontrol("K6 FAIL: yalniz son kareler yerel farkli", icerik.kare_kapisi(vid("son_ad.mp4", onayli, sag), onayli).startswith("K6"))
+    # Gerilim testi: onay kosusu 49813777861 (312 video satiri K6 "ilk 22-40, son ~1.1" ile reddedildi) icin 16 Ara laptop
+    # olcumunun kare kare degerleri (_kare_kontrol/sonuc.json, onayli set VIDEO15_E3_78_20261211_v2, 486 kare). Kareler ve
+    # blok_fark taklit edilir; kare_kapisi'nin kare secimi ve esik karsilastirmasi gercek.
+    OLCULEN = {"CANCER_LEO": ("1.1 1.1 1.1 1.1 1.4 2.1 3.5 4.4 6.0 7.9 10.3 12.9 15.7 19.0 22.4", "1.1 " * 12),
+               "SCORPIO_TAURUS": ("1.2 1.2 1.2 1.1 1.7 2.8 4.0 6.2 8.9 11.3 14.1 18.0 21.9 26.3 31.2", "1.1 " * 12),
+               "SAGITTARIUS_SCORPIO": ("1.1 1.1 1.1 1.1 1.9 3.4 5.5 8.5 11.1 14.2 18.0 22.9 28.2 33.9 40.0", "1.1 " * 12),
+               "LEO_SAGITTARIUS": ("1.1 1.1 1.1 1.1 1.5 2.3 3.1 4.6 6.5 8.2 10.4 13.0 15.9 19.2 22.6", "1.1 " * 12)}
+    eski = (icerik._gri, icerik.video_olcu, icerik.blok_fark)
+    try:
+        icerik.video_olcu = lambda _y: (1080, 1920, 16.2)
+        icerik._gri = lambda y, tum=False: b"".join(i.to_bytes(2, "big") for i in range(486)) if tum else bytes((255, 255))
+        for c, (ilk_s, son_s) in OLCULEN.items():
+            for son_ek, bek in ((None, True), (8.0, False), (7.9, True)):
+                dz = [float(x) for x in ilk_s.split()] + [30.0] * (486 - 27) + [float(x) for x in son_s.split()]
+                if son_ek is not None:
+                    dz[-1] = son_ek
+                icerik.blok_fark = lambda f, _k, dz=dz: dz[int.from_bytes(f, "big")]
+                r = icerik.kare_kapisi("v.mp4", "k.jpg", esik=8.0)
+                ad = f"K6 olculen {c} (ilk {max(float(x) for x in ilk_s.split()):.1f}, son kare {son_ek or 1.1})"
+                kontrol(f"{ad} -> {'PASS' if bek else 'FAIL'}", (r == "") if bek else r == f"K6 son kareler kapaktan farkli (son {son_ek:.1f}, esik 8.0)")
+    finally:
+        icerik._gri, icerik.video_olcu, icerik.blok_fark = eski
     # K7 kapak kimligi: esik/pay olcum dosyasindan (k7_olc.py); dosya yoksa FAIL
     beyaz = TMP / "beyaz.jpg"
     _ff("-f", "lavfi", "-i", "color=c=white:s=1080x1920", "-frames:v", "1", str(beyaz))
@@ -1489,7 +1722,7 @@ def senaryo_onayla78():
     kontrol("onayla 78: video + kapak icerik adresli genel kopya, karusel kopyalanmaz (media:)",
             "90" in pl and sorted(pl["90"]["genel"]) == sorted([f"yayin/{vmd5}.mp4", f"yayin/{kmd5}.jpg"]) and (mk / f"yayin/{vmd5}.mp4").exists()
             and "91" in pl and pl["91"]["genel"] == [] and not (mk / "instagram").exists())
-    kontrol("K6 FAIL onayla: ilk/son kare kapaktan farkli -> ONAYLANMADI", "92" not in pl and "K6" in out and rc == 1)
+    kontrol("K6 FAIL onayla: son kareler kapaktan farkli -> ONAYLANMADI", "92" not in pl and "K6" in out and rc == 1)
     rc, out = kos(otr, "onayla", "--satirlar", "90,91,92", "--onay", "SERDAR_20261210", "--asama", "yaz", "--plan", str(plan))
     kay = json.loads((DRIVE / "ASTROLOVE/SOSYAL/YAYIN_MEDYA.json").read_text())
     kontrol("onayla yaz 78: ONAY + medya kaydi (yol -> satir)", satir_al(otr, 90)["ONAY"] == "SERDAR_20261210" and kay.get(f"yayin/{vmd5}.mp4") == ["90"]
@@ -2499,12 +2732,20 @@ def senaryo_koruma78():
                "yapay zekayla", "yapay zekâyla", "yapay zekadan", "yapay zekanın", "YAPAY ZEKAYLA", "yapay zeka'yla",
                "yapay zekâ’dan", "Yapay Zekaya", "YZ ile", "YZ destekli", "YZ yardımıyla", "YZ tarafından",
                "DALL-E", "DALL·E 3", "dalle", "Dall E", "DALL-E 2 art", "Stable Diffusion", "stable-diffusion", "StableDiffusion",
-               "Ai Weiwei and AI art")
+               "Ai Weiwei and AI art",
+               # ek (16 Ara, inceleme): buyuk harf YZ bicimleri, yapay[\s-]*zek, #yapayzeka
+               "YZ İLE", "YZ DESTEKLİ", "YZ YARDIMIYLA", "YZ TARAFINDAN", "YZ ILE", "YZ DESTEKLI", "YZ İle",
+               "yapayzeka", "yapay-zeka", "yapay  zekâ", "YAPAY ZEKA", "YAPAY-ZEKÂ", "Yapay\tZeka", "yapay zekâ",
+               "#yapayzeka", "#yapayzekâ", "#YapayZeka", "#YAPAYZEKA", "#yapayzekasanat",
+               # ek 2: kesme ekli YZ, cumle basi Yz
+               "YZ'yle", "YZ’yla", "YZ'den", "YZ'dan", "YZ'nin", "YZ'nın", "YZ'de", "YZ'da", "YZ'ye", "YZ'ya",
+               "Yz ile", "Yz destekli", "Yz'yle", "Bu görsel YZ'yle yapıldı")
         yok = ("said", "gain", "Aiden", "maintain", "Thai", "aisle", "fair", "Taiwan", "naive", "#zodiacart", "Kai", "AIR", "Hawaii",
                "Mumbai", "bonsai", "Dubai", "#thaiart", "#samuraiart", "#haiku", "Maia.", "I.A.",
                # D2: sanatci Ai Weiwei, tek basina / kucuk harf YZ, Dallas, diffusion tek basina
                "Ai Weiwei", "AI WEIWEI", "Ai-Weiwei", "ai wei wei", "Ai Weiwei's sunflower seeds", "YZ", "yz ile", "XYZ ile", "Dallas",
-               "dally", "light diffusion", "stable base")
+               "dally", "light diffusion", "stable base", "yz destekli", "yz yardımıyla", "XYZ İLE",
+               "yapay çiçek", "#yapaycicek", "XYZ'den", "AYZ'ye", "yz'yle", "yz'den", "Yz", "YZ'ler")
         kacan = [t for t in var if not icerik.AI_METIN_RX.search(t)]
         yanlis = [t for t in yok if icerik.AI_METIN_RX.search(t)]
         kontrol(f"K3 AI_METIN_RX: ai, #ai*, A.I., yapay zeka/zek\u00e2 (+ ekli bicimler), YZ ile, Midjourney, ChatGPT, DALL-E, Stable Diffusion yakalanir (kacan {kacan})", not kacan)
@@ -2642,7 +2883,7 @@ def mutasyon():
 if __name__ == "__main__":
     try:
         for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_fb_surum, senaryo_son_an,
-                  senaryo_onayla, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
+                  senaryo_onayla, senaryo_onay_toplu, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
                   senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78, senaryo_metin_seti78,
                   senaryo_token_ortam, senaryo_ig_surum, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
             try:

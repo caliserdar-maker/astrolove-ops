@@ -1,6 +1,6 @@
 """Icerik kapilari (KARARLAR_20261209_280; Merkez gorevi 9-10 Ara 2026). Ayar: config/sosyal_icerik.json (kapilar=acik).
 Serdar kararlari: her cift icin ayni icerik tum platformlarda; gorsel = IG v6 4'lu karusel (ig-1..ig-4, 1080x1350); video = 15 sn
-dikey, ilk ve son kare cift kapagi; video kapagi her platformda cift kapagi; AI beyani her platformda dogru ve tutarli; satilmayan
+dikey, son kareler cift kapagi (K6); video kapagi her platformda cift kapagi; AI beyani her platformda dogru ve tutarli; satilmayan
 urun (kupa, YD78) yok; link = ayni ciftin aktif poster ilani.
 
 Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
@@ -10,8 +10,11 @@ Kapilar (her biri bilinen PASS + FAIL testli, test_yayin.py senaryo_icerik*):
                                semboller elle cizildi, AI yalniz mockup; eski "her metinde ayni AI cumlesi" kurali kaldirildi)
   K4 satilmayan urun yok     : metin / alt metin / konu etiketinde kupa ve yildonumu (YD78) ifadesi yok; link yalniz poster78 ilani
   K5 link aktif              : yayin ve onay aninda LINK_DURUM.json (sosyal-link-kontrol, Etsy salt okuma) taze ve ilan 'active'
-  K6 kapak karesi            : (onayla) videonun ilk 15 ve son 12 karesi cift kapagiyla ayni (15x15 blok farkinin en buyugu < esik;
-                               esik onayli kapakla olculdu, config kapak_kare_not), video 1080x1920, sure config
+  K6 kapak karesi            : (onayla) videonun son 12 karesi cift kapagiyla ayni (15x15 blok farkinin en buyugu < esik;
+                               esik onayli kapakla olculdu, config kapak_kare_not). Ilk kareler OLCULMEZ (Merkez karari 16 Ara
+                               2026): onayli tasarimda kare 0-3 kapak, ~4. kareden sonraki sahneye gecis var; videonun onayli
+                               set oldugu K1 (klasor/ad) ve K7 (video sha256 = olculen onayli video; ilk kare kendi cifti) ile,
+                               metin K8 ile bayt bayt korunur. Video 1080x1920, sure config
                                video_sure_min..video_sure_max (onayli set 16.2 sn +- 0.3; config video_sure_not)
   K7 kapak kimligi           : (onayla) video ilk karesi 150x200 RGB ile 78 cift kapagina kiyaslanir; en yakin kendi cifti, < esik ve
                                en yakin baska ciftle arasinda >= pay; esik/pay 78 gercek setten olculur (k7_olc.py; config kapak_kimlik_not)
@@ -83,9 +86,14 @@ def karusel_yollari(cift, d=None):
 # DALL E, dalle) ve Stable Diffusion.
 AI_METIN_RX = re.compile(r"(?i:\bai\b(?![\s-]*wei[\s-]?wei\b)|#ai\w*|\ba\.\s?i\.?(?!\w)|artificial intelligence"
                          r"|\bai[\s-]+(?:generated|assisted|tools?|art)\b"
-                         r"|\byapay\s+zek[a\u00e2]['\u2019]?\w*|\bmidjourney\b|\bchat\s?gpt\b"
+                         r"|\byapay[\s-]*zek(?:a\u0302?|\u00e2)['\u2019]?\w*|\bmidjourney\b|\bchat\s?gpt\b"
                          r"|\bdall[\s\-\u00b7\u2027\u2022]?e\b|\bstable[\s-]?diffusion\b)"
-                         r"|\bYZ\s+(?:ile|destekli|yard\u0131m\u0131yla|taraf\u0131ndan)\b")
+                         # YZ / Yz (cumle basi) yalniz; tamamen kucuk "yz ile" yakalanmaz. re.IGNORECASE I/i <-> \u0130/\u0131
+                         # eslemedigi icin buyuk harf bicimler (noktali \u0130 ve ASCII I) acikca yazili. Kesme ekleri: YZ'yle, YZ'den ...
+                         r"|\bY[Zz](?:\s+(?:ile|destekli|yard\u0131m\u0131yla|taraf\u0131ndan"
+                         r"|[\u0130I]le|Destekl[\u0130Ii]|Yard\u0131m\u0131yla|Taraf\u0131ndan"
+                         r"|[\u0130I]LE|DESTEKL[\u0130I]|YARDIMIYLA|TARAFINDAN)"
+                         r"|['\u2019](?:yle|yla|den|dan|nin|n\u0131n|de|da|ye|ya))\b")
 
 
 def ai_cumlesi_bul(t, d=None):
@@ -197,7 +205,9 @@ def link_durum_kapisi(s, durum, simdi):
 
 
 W, H, BLOK = 270, 480, 15
-BAS_KARE, SON_KARE = 15, 12   # video15_kapak.py: kare 0-17 ve 435-449 saf kapak; pay birakilarak 15 + 12 kare
+SON_KARE = 12   # son 12 kare saf kapak (onayli set VIDEO15_E3_78_20261211_v2, 16 Ara olcumu: 4 ciftte son 12 kare 1.1).
+# Ilk kareler K6'da olculmez: onayli sette yalniz kare 0-3 kapak (1.1), ~4. kareden sonraki sahneye gecis (kare 14: 22-40);
+# eski "kare 0-17 saf kapak" notu yanlisti, onay kosusu 49813777861'de 312 video satirinin hepsi bu yuzden K6'dan kaldi.
 
 
 def _gri(yol, tum=False):
@@ -405,8 +415,10 @@ def video_olcu(yol):
 def kare_kapisi(video, kapak, esik=None):
     """K6: hata metni ya da ''. Video 1080x1920; sure config video_sure_min <= sure <= video_sure_max (onayli set
     VIDEO15_E3_78_20261211_v2 = 16.2 sn, +- 0.3; dayanak config video_sure_not); ayar yok ya da bozuksa FAIL (varsayilan yok).
-    Ilk 15 ve son 12 karenin HER BIRI kapakla blok farki < esik (esik config kapak_kare_esik; olcum notu orada).
-    Krem acilis ya da kapaksiz bitis ilk/son karelerde yakalanir."""
+    Son 12 karenin HER BIRI kapakla blok farki < esik (esik config kapak_kare_esik; olcum notu orada); kapaksiz bitis
+    burada yakalanir. Ilk kareler olculmez (Merkez karari 16 Ara 2026): onayli tasarim ~4. kareden sonraki sahneye gecer;
+    videonun onayli setin kendisi oldugu K1 (klasor/ad) ve K7 (video sha256 = olculen onayli video, ilk kare kendi cifti)
+    ile korunur."""
     d = ayar()
     esik = float(esik if esik is not None else d.get("kapak_kare_esik") or 0)
     if esik <= 0:
@@ -429,10 +441,9 @@ def kare_kapisi(video, kapak, esik=None):
         return f"K6 kare okunamadi: {e}"
     n = len(k)
     kareler = [v[i:i + n] for i in range(0, len(v), n)]
-    if len(kareler) < BAS_KARE + SON_KARE:
+    if len(kareler) < SON_KARE:
         return f"K6 kare sayisi az ({len(kareler)})"
-    ilk = max(blok_fark(f, k) for f in kareler[:BAS_KARE])
     son = max(blok_fark(f, k) for f in kareler[-SON_KARE:])
-    if ilk >= esik or son >= esik:
-        return f"K6 ilk/son kareler kapaktan farkli (ilk {ilk:.1f}, son {son:.1f}, esik {esik})"
+    if son >= esik:
+        return f"K6 son kareler kapaktan farkli (son {son:.1f}, esik {esik})"
     return ""
