@@ -384,17 +384,21 @@ def satir_kapi78(s, yol=None):
     setle bayt bayt, muzik satiri ayarla, YouTube basligi onayli kalip) + link = ciftin poster78 ilani + tur notla uyumlu; once
     depodaki set DRIVE_SHA256 ile ayni olmali (degilse her 78 satiri hata).
     78 plan satiri = not "PLAN78 <CIFT> <k|v>" (buyuk/kucuk harf fark etmez; plan() yazar; _cift buradan).
-    FAIL CLOSED: notu yok (ya da bicim disi) ama linki bir 78 ciftinin poster78 ilani ve platform/tur plan78 turu olan satir da hata (not silinerek
-    kapi atlanamaz). Linki poster78 disi ya da turu plan disi satir (eski test satirlari) None: dokunulmaz.
+    FAIL CLOSED (D1, 16 Ara): linki bir 78 ciftinin poster78 ilani olan HER satir (platform/tur ne olursa olsun) gecerli PLAN78 notu
+    tasimali; notu yok ya da bicim disiyse hata (not silinerek ya da tur degistirilerek kapi atlanamaz). Plan turu disi poster78 satiri
+    notlu olsa da hata ("plan turlerinden degil"). Linki poster78 disi, notsuz satir (eski test satirlari) None: dokunulmaz.
     Donus: hata listesi (bos = onayli setle ayni)."""
     p, tur = (s.get("platform") or "").strip(), (s.get("tur") or "").strip()
     nt = (s.get("not") or "").strip()
     m = NOT78_RX.match(nt)
     if not m:
         _, lc = icerik.link_cifti(s.get("link"))
-        if lc and (p, tur) in [(x, y) for x, y, _ in SIRA7]:
-            return [f"78 plan satiri notu yok (link {lc} poster78 ilani, {p}/{tur} plan turu; not 'PLAN78 {lc} "
-                    f"{'k' if tur == 'karusel' else 'v'}' olmali)"]
+        if lc:
+            if (p, tur) in [(x, y) for x, y, _ in SIRA7]:
+                return [f"78 plan satiri notu yok (link {lc} poster78 ilani, {p}/{tur} plan turu; not 'PLAN78 {lc} "
+                        f"{'k' if tur == 'karusel' else 'v'}' olmali)"]
+            return [f"78 plan satiri notu yok (link {lc} poster78 ilani; {p}/{tur} plan turlerinden degil, poster78 linki yalniz "
+                    f"PLAN78 notlu plan satirinda)"]
         return None
     bh = set_butunluk(yol)
     if bh:

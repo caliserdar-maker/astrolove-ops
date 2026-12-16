@@ -242,6 +242,7 @@ class Oturum:
                 return Y(j={"video_id": "FBV1"} if data["upload_phase"] == "start" else {"success": True})
             if url.endswith("/photos"):
                 assert files and "source" in files
+                assert set(data) <= {"caption", "published"}, f"/photos alanlari {sorted(data)}"   # 16 Ara: message degil caption (resmi v27.0)
                 n = sum(1 for c in self.cagri if c[1].endswith("/photos"))
                 return Y(j={"id": "PH1" if n == 1 else f"PH{n}", "post_id": "9001_55"})
             if url.endswith("/feed"):
@@ -641,7 +642,9 @@ def senaryo_video_kaynak():
 def senaryo_abd():
     sifirla()
     acik()
-    L = "https://astroloveart.etsy.com/listing/4570143387"
+    # D1 (16 Ara): poster78 ilani (or. 4570143387 CANCER_LEO) linkli her satir PLAN78 notu ister; bu eski senaryo satirlari
+    # (gorsel/reel, notsuz) poster78 disi ilan linkiyle kurulur (ilk yorum davranisi ayni)
+    L = "https://astroloveart.etsy.com/listing/1"
     genel(41, 1, ".jpg", JPG_A)
     genel(43, 1, ".jpg", JPG_A)
     otr = Oturum([satir(40, "facebook", "gorsel", "SOSYAL/a.jpg", link=L), satir(41, "instagram", "gorsel", "SOSYAL/a.jpg", alt="Gold symbol on navy"),
@@ -650,6 +653,9 @@ def senaryo_abd():
     rc, out = kos(otr, "yayin")
     yrm = [c for c in otr.cagri if c[1].endswith("/comments")]
     kontrol("FB: Etsy linki ilk yorum (gonderi no uzerine)", rc == 0 and len(yrm) == 1 and yrm[0][3]["message"] == L and "9001_55/comments" in yrm[0][1])
+    fph = [c for c in otr.cagri if c[0] == "POST" and c[1].endswith("/photos")]
+    kontrol("FB gorsel /photos: metin 'caption' alaninda (resmi v27.0), 'message' gonderilmez",
+            len(fph) == 1 and fph[0][3].get("caption") == "Hello stars" and "message" not in fph[0][3])
     ig = [c for c in otr.cagri if c[1].endswith("/media") and c[0] == "POST"]
     kontrol("IG gorsel: alt_text gonderildi", ig and ig[0][3].get("alt_text") == "Gold symbol on navy")
     yt = [c for c in otr.cagri if "upload/youtube" in c[1] and c[0] == "POST"]
@@ -722,7 +728,7 @@ def senaryo_fb_ai():
             and not any("is_ai_generated" in c[3] for c in otr.cagri if c[1].endswith("/video_reels") and c[3].get("upload_phase") == "start"))
     kontrol("FB AI: yz_beyani=hayir reel finish'te alan yok", "is_ai_generated" not in fin[1] and satir_al(otr, 92)["DURUM"].startswith("TAMAM"))
     ph = [c for c in otr.cagri if c[1].endswith("/photos")]
-    kontrol("FB AI: /photos (evet olsa da) AI alani yok, alanlar degismedi", len(ph) == 1 and set(ph[0][3]) == {"message", "published"})
+    kontrol("FB AI: /photos (evet olsa da) AI alani yok, alanlar degismedi", len(ph) == 1 and set(ph[0][3]) == {"caption", "published"})
     for ad, yanit, belirsiz in (("400 is_ai_generated hatasi", (400, {"error": {"message": "(#100) Invalid parameter is_ai_generated"}}), False),
                                 ("500 hatasi", (500, {"error": {"message": "backend"}}), True)):
         sifirla()
@@ -2301,7 +2307,23 @@ def senaryo_koruma78():
         kontrol("K8 satir_kapi78: PLAN78 notsuz, linki poster78 disi satir (eski test satiri) etkilenmez (None)",
                 plan78.satir_kapi78({**ornek[("instagram", "karusel")], "not": "", "metin": "Hello stars",
                                      "link": "https://astroloveart.etsy.com/listing/1"}) is None
-                and plan78.satir_kapi78({**ornek[("instagram", "karusel")], "not": "", "tur": "gorsel"}) is None)
+                and plan78.satir_kapi78({**ornek[("instagram", "karusel")], "not": "", "tur": "gorsel",
+                                         "link": "https://astroloveart.etsy.com/listing/1"}) is None
+                and plan78.satir_kapi78({"platform": "tiktok", "tur": "video", "not": "", "metin": "x", "link": ""}) is None)
+        # D1 (16 Ara): poster78 linkli HER satir (platform/tur ne olursa olsun) gecerli PLAN78 notu ister
+        d1 = {("instagram", "gorsel"): ornek[("instagram", "karusel")], ("facebook", "gorsel"): ornek[("facebook", "karusel")],
+              ("threads", "metin"): ornek[("threads", "karusel")], ("tiktok", "video"): ornek[("instagram", "reel")],
+              ("pinterest", "pin"): ornek[("instagram", "reel")], ("youtube", "video"): ornek[("youtube", "short")]}
+        h_notsuz = {k_: plan78.satir_kapi78({**v_, "platform": k_[0], "tur": k_[1], "not": ""}) or [] for k_, v_ in d1.items()}
+        kontrol("FAIL K8 D1: poster78 linkli, plan turu DISI satir (IG/FB gorsel, Threads metin, TikTok, Pinterest, YT video) notsuz -> hata",
+                all(any("notu yok" in e and "plan turlerinden degil" in e for e in h_) for h_ in h_notsuz.values()))
+        h_bicim = plan78.satir_kapi78({**ornek[("instagram", "karusel")], "tur": "gorsel", "not": "PLAN78 CANCER_LEO poster"}) or []
+        h_notlu = {k_: plan78.satir_kapi78({**v_, "platform": k_[0], "tur": k_[1]}) or [] for k_, v_ in d1.items()}
+        kontrol("FAIL K8 D1: poster78 linkli plan disi satir bicim disi notla da, gecerli PLAN78 notuyla da hata (plan turu degil)",
+                any("notu yok" in e for e in h_bicim)
+                and all(any("plan turlerinden degil" in e for e in h_) for h_ in h_notlu.values()))
+        kontrol("K8 D1: poster78 linkli plan turu satiri gecerli PLAN78 notuyla gecer (7 tur, 0 hata)",
+                all(plan78.satir_kapi78(v_) == [] for v_ in ornek.values()) and len(ornek) == 7)
         h0 = plan78.satir_kapi78({**ornek[("instagram", "karusel")], "not": ""}) or []
         h1 = plan78.satir_kapi78({**ornek[("youtube", "short")], "not": "PLAN78 CANCER_LEO poster"}) or []
         kontrol("FAIL K8 fail closed: not silinmis / bicim disi ama link poster78 + plan turu -> hata (kapi atlanamaz)",
@@ -2444,13 +2466,21 @@ def senaryo_koruma78():
         # --- (4) AI_METIN_RX
         var = ("Made with ai.", "AI art", "ai-generated", "#aiart", "#AIArt #zodiac", "#aiartwork", "#ai", "#AIgenerated", "an Ai symbol",
                "(AI)", "made by A.I.", "a.i. art", "A. I.", "Yapay zeka ile", "yapay zek\u00e2", "YAPAY ZEKA", "Midjourney render", "ChatGPT",
-               "chat gpt")
+               "chat gpt",
+               # D2 (16 Ara): Turkce ekli bicimler, YZ ile, DALL-E, Stable Diffusion
+               "yapay zekayla", "yapay zekâyla", "yapay zekadan", "yapay zekanın", "YAPAY ZEKAYLA", "yapay zeka'yla",
+               "yapay zekâ’dan", "Yapay Zekaya", "YZ ile", "YZ destekli", "YZ yardımıyla", "YZ tarafından",
+               "DALL-E", "DALL·E 3", "dalle", "Dall E", "DALL-E 2 art", "Stable Diffusion", "stable-diffusion", "StableDiffusion",
+               "Ai Weiwei and AI art")
         yok = ("said", "gain", "Aiden", "maintain", "Thai", "aisle", "fair", "Taiwan", "naive", "#zodiacart", "Kai", "AIR", "Hawaii",
-               "Mumbai", "bonsai", "Dubai", "#thaiart", "#samuraiart", "#haiku", "Maia.", "I.A.")
+               "Mumbai", "bonsai", "Dubai", "#thaiart", "#samuraiart", "#haiku", "Maia.", "I.A.",
+               # D2: sanatci Ai Weiwei, tek basina / kucuk harf YZ, Dallas, diffusion tek basina
+               "Ai Weiwei", "AI WEIWEI", "Ai-Weiwei", "ai wei wei", "Ai Weiwei's sunflower seeds", "YZ", "yz ile", "XYZ ile", "Dallas",
+               "dally", "light diffusion", "stable base")
         kacan = [t for t in var if not icerik.AI_METIN_RX.search(t)]
         yanlis = [t for t in yok if icerik.AI_METIN_RX.search(t)]
-        kontrol(f"K3 AI_METIN_RX: ai, #ai*, A.I., yapay zeka/zek\u00e2, Midjourney, ChatGPT yakalanir (kacan {kacan})", not kacan)
-        kontrol(f"K3 AI_METIN_RX: said, gain, Aiden, Thai, Hawaii, Mumbai, bonsai, Dubai, Kai, naive, #thaiart, #samuraiart, #haiku yakalanmaz (yanlis {yanlis})",
+        kontrol(f"K3 AI_METIN_RX: ai, #ai*, A.I., yapay zeka/zek\u00e2 (+ ekli bicimler), YZ ile, Midjourney, ChatGPT, DALL-E, Stable Diffusion yakalanir (kacan {kacan})", not kacan)
+        kontrol(f"K3 AI_METIN_RX: said, gain, Aiden, Thai, Hawaii, Mumbai, bonsai, Dubai, Kai, naive, #thaiart, #samuraiart, #haiku, Maia., I.A., Ai Weiwei, YZ, Dallas yakalanmaz (yanlis {yanlis})",
                 not yanlis)
         hepsi_ = list(csv.DictReader(io.StringIO(metin_seti.tam_set("hepsi").decode("utf-8"), newline="")))
         kontrol("K3 AI_METIN_RX: onayli setin tum metinleri (78 x 16 sutun) ve plan78 546 satir (metin+alt+pano) temiz",
@@ -2518,6 +2548,29 @@ def senaryo_koruma78_calis():
         otr = Oturum([satir(69, "instagram", "reel", "SOSYAL/cancer-and-libra-pin-video.mp4")])
         kos(otr, "yayin")
         kontrol("K8: poster78 linksiz, notsuz eski test satiri etkilenmez (TAMAM)", satir_al(otr, 69)["DURUM"].startswith("TAMAM"))
+        # D1 (16 Ara): poster78 linkli, plan turu DISI (facebook/gorsel), notsuz satir -> yayin GECERSIZ, onayla ONAYLANMADI;
+        # ayni satir poster78 disi linkle etkilenmez (kapilar kapali: yalniz K8 farki olculur)
+        p78 = _lid_url("CANCER_LEO")
+        sifirla()
+        acik()
+        genel(80, 1, ".jpg", JPG_A)
+        otr = Oturum([satir(80, "facebook", "gorsel", "SOSYAL/a.jpg", link=p78), satir(81, "facebook", "gorsel", "SOSYAL/a.jpg",
+                                                                                     link="https://astroloveart.etsy.com/listing/1")])
+        rc, out_ = kos(otr, "yayin")
+        ph = [c for c in otr.cagri if c[0] == "POST" and c[1].endswith("/photos")]
+        kontrol("FAIL K8 D1 yayin: poster78 linkli facebook/gorsel notsuz -> GECERSIZ (notu yok), yayin yok, DURUM bos",
+                rc == 1 and "notu yok" in out_ and "plan turlerinden degil" in out_ and satir_al(otr, 80)["DURUM"] == "" and len(ph) == 1)
+        kontrol("K8 D1 yayin: ayni satir poster78 disi linkle etkilenmez (TAMAM)", satir_al(otr, 81)["DURUM"].startswith("TAMAM"))
+        sifirla()
+        otr = Oturum([satir(82, "facebook", "gorsel", "SOSYAL/a.jpg", link=p78, onay=False),
+                      satir(83, "facebook", "gorsel", "SOSYAL/a.jpg", link="https://astroloveart.etsy.com/listing/1", onay=False)])
+        pl = TMP / "p_d1.json"
+        rc, out_ = kos(otr, "onayla", "--satirlar", "82,83", "--onay", "SERDAR_20261216", "--medya-kok", str(TMP / "m_d1"),
+                       "--asama", "hazirla", "--plan", str(pl))
+        p_ = json.loads(pl.read_text())["satirlar"] if pl.exists() else {}
+        kontrol("FAIL K8 D1 onayla: poster78 linkli facebook/gorsel notsuz -> ONAYLANMADI (plana girmez)",
+                rc == 1 and "82" not in p_ and "notu yok" in out_)
+        kontrol("K8 D1 onayla: ayni satir poster78 disi linkle hazirlanir", "83" in p_)
         icerik_kapilari(True)
         # ORTA-2: yayin HATA'sinda not ezilmez (PLAN78 izi korunur -> sonraki yeniden onayda K8 yine calisir)
         sifirla78()

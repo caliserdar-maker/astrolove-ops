@@ -76,10 +76,16 @@ def karusel_yollari(cift, d=None):
     return [f"{kok}/{kalip.format(CIFT=cift, a=a, b=b, i=i)}" for i in range(1, n + 1)]
 
 
-# Tek basina "ai" kelimesi (buyuk/kucuk harf fark etmez; "said", "gain", "Aiden", "Hawaii" icinde DEGIL), "#ai..." etiketleri (#aiart,
-# #ai, #aigenerated; "#thaiart", "#haiku" DEGIL), "A.I.", "yapay zeka/zeka", arac adlari Midjourney ve ChatGPT.
-AI_METIN_RX = re.compile(r"(?i:\bai\b|#ai\w*|\ba\.\s?i\.?(?!\w)|artificial intelligence|\bai[\s-]+(?:generated|assisted|tools?|art)\b"
-                         r"|\byapay\s+zek[a\u00e2]\b|\bmidjourney\b|\bchat\s?gpt\b)")
+# Tek basina "ai" kelimesi (buyuk/kucuk harf fark etmez; "said", "gain", "Aiden", "Hawaii" icinde DEGIL; sanatci adi "Ai Weiwei" DEGIL),
+# "#ai..." etiketleri (#aiart, #ai, #aigenerated; "#thaiart", "#haiku" DEGIL), "A.I.", "yapay zeka/zeka" ve Turkce ekli bicimleri
+# (zekayla, zekadan, zekanin, zeka'yla), "YZ ile/destekli/yardimiyla/tarafindan" (yalniz BUYUK harf YZ + bu sozcuklerden biri: tek
+# basina "YZ" bas harf, kod ya da baska kisaltma olabilir, yakalanmaz), arac adlari Midjourney, ChatGPT, DALL-E (DALL-E, DALL·E,
+# DALL E, dalle) ve Stable Diffusion.
+AI_METIN_RX = re.compile(r"(?i:\bai\b(?![\s-]*wei[\s-]?wei\b)|#ai\w*|\ba\.\s?i\.?(?!\w)|artificial intelligence"
+                         r"|\bai[\s-]+(?:generated|assisted|tools?|art)\b"
+                         r"|\byapay\s+zek[a\u00e2]['\u2019]?\w*|\bmidjourney\b|\bchat\s?gpt\b"
+                         r"|\bdall[\s\-\u00b7\u2027\u2022]?e\b|\bstable[\s-]?diffusion\b)"
+                         r"|\bYZ\s+(?:ile|destekli|yard\u0131m\u0131yla|taraf\u0131ndan)\b")
 
 
 def ai_cumlesi_bul(t, d=None):

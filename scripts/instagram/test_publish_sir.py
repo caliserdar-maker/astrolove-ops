@@ -276,7 +276,17 @@ def vaka_12():
     kontrol("12 sahte rclone hic cagrilmadi", not _IZ.exists())
 
 
-for _f in [vaka_0, vaka_1, vaka_2, vaka_3, vaka_4, vaka_5, vaka_6, vaka_7, vaka_7b, vaka_8, vaka_9, vaka_10, vaka_11, vaka_12]:
+# 13) Graph API surumu (16 Ara): IG_API_VERSION varsayilani v27.0 (v21.0 degil); ortam degiskeni verilmezse kullanilan surum
+def vaka_13():
+    import re
+    kaynak = (Path(__file__).resolve().parent / "publish.py").read_text(encoding="utf-8")
+    m = re.search(r'os\.environ\.get\("IG_API_VERSION", "(v[0-9.]+)"\)', kaynak)
+    kontrol("13 IG_API_VERSION varsayilani v27.0 (kaynak) ve ortam yoksa API_VER v27.0",
+            m is not None and m.group(1) == "v27.0"
+            and ("IG_API_VERSION" in os.environ or P.API_VER == "v27.0"))
+
+
+for _f in [vaka_0, vaka_1, vaka_2, vaka_3, vaka_4, vaka_5, vaka_6, vaka_7, vaka_7b, vaka_8, vaka_9, vaka_10, vaka_11, vaka_12, vaka_13]:
     try:
         _f()
     except Exception as _e:  # noqa: BLE001  (orn. eski publish.py'de islev yok): vaka FAIL
