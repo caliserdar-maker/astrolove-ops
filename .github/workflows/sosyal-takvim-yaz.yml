@@ -11,6 +11,9 @@ permissions:
   contents: read
 
 on:
+  push:   # GECICI: yalniz bu dalda kuru kanit kosusu (sonraki commit'te geri alinir)
+    branches: [sosyal/plan78-sona-al-takvim-yaz]
+    paths: [".github/workflows/sosyal-takvim-yaz.yml"]
   workflow_dispatch:
     inputs:
       baslangic:
@@ -74,11 +77,11 @@ jobs:
 
       - name: Plan + takvim yaz (kuruda yalniz kapilar)
         env:
-          BASLANGIC: ${{ inputs.baslangic }}
-          SONA_AL: ${{ inputs.sona_al }}
-          ILK_NO: ${{ inputs.ilk_no }}
-          MEVCUT: ${{ inputs.mevcut_en_buyuk }}
-          KURU: ${{ inputs.kuru }}
+          BASLANGIC: ${{ inputs.baslangic || '2026-12-17' }}
+          SONA_AL: ${{ github.event_name == 'push' && 'CANCER_LEO' || inputs.sona_al }}
+          ILK_NO: ${{ inputs.ilk_no || '3' }}
+          MEVCUT: ${{ inputs.mevcut_en_buyuk || '2' }}
+          KURU: ${{ github.event_name == 'push' && 'true' || inputs.kuru }}
         run: |
           set -euo pipefail
           [ -n "$KURU" ] || { echo "::error::KURU bos"; exit 1; }
@@ -101,7 +104,7 @@ jobs:
       - name: Drive'a kopyala (OFIS/SOSYAL_YAYIN_20261216)
         if: always()
         env:
-          KURU: ${{ inputs.kuru }}
+          KURU: ${{ github.event_name == 'push' && 'true' || inputs.kuru }}
         run: |
           set -euo pipefail
           [ -d out ] || { echo "out yok"; exit 0; }
