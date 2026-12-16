@@ -23,6 +23,9 @@ on:
       - ".github/workflows/sosyal-izin.yml"
       - ".github/workflows/sosyal-token-yenile.yml"
       - ".github/workflows/sosyal-olcum-kendi.yml"
+      - "scripts/sosyal/pinterest_buffer.py"
+      - "scripts/sosyal/test_pinterest_buffer.py"
+      - ".github/workflows/pinterest-buffer.yml"
   workflow_dispatch:
 
 jobs:
@@ -44,3 +47,4 @@ jobs:
           set -euo pipefail
           python3 -I scripts/sosyal/yayin/test_yayin.py
           python3 -I scripts/sosyal/yayin/test_takvim_yaz.py
+          python3 -I scripts/sosyal/test_pinterest_buffer.py
