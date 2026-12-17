@@ -664,6 +664,7 @@ def calis(cift, pilot, http, anahtar, simdi=None, bekle=time.sleep, izle_sn=300,
 # ---------------------------------------------------------------- takvim (KARARLAR_20261216_78)
 TAKVIM_ALAN = ["sira", "tarih", "saat", "cift", "tur"]
 PILOT_CIFT = "LEO_LIBRA"          # pilot (run 49899073067) iki pini zaten gonderdi; takvimde yok
+TAKVIM_HARIC = {("CANCER_LEO", "gorsel")}   # Merkez 17 Ara: ilanda 16-17 Ara'da acilmis 2 "Combined Zodiac Symbol" pini var
 TAKVIM_ADET_MAX = 4               # kosu basina ust sinir (yetisme dahil)
 PIN_ARASI_SN = 90                 # ardisik shareNow pinleri arasi bekleme (inceleme DUSUK-2)
 TARIH_RX, SAAT_RX = re.compile(r"^2[0-9]{3}-[01][0-9]-[0-3][0-9]$"), re.compile(r"^[0-2][0-9]:[0-5][0-9]$")
@@ -671,7 +672,7 @@ TARIH_RX, SAAT_RX = re.compile(r"^2[0-9]{3}-[01][0-9]-[0-3][0-9]$"), re.compile(
 
 def takvim_oku(yol):
     """Takvim satirlari (sira, zaman (UTC), cift, tur). Kapilar: baslik, bicim, sira 1..N artan, zaman artan ve tekrarsiz,
-    her poster78 cifti (pilot haric) tam bir gorsel + bir video satiri, pilot cifti yok. Hata -> DUR."""
+    her poster78 cifti (pilot haric) tam bir gorsel + bir video satiri (TAKVIM_HARIC disinda), pilot cifti yok. Hata -> DUR."""
     with open(yol, encoding="utf-8", newline="") as f:
         r = csv.DictReader(f)
         if r.fieldnames != TAKVIM_ALAN:
@@ -699,7 +700,7 @@ def takvim_oku(yol):
         gorulen.add((x["cift"], x["tur"]))
         out.append({"sira": n, "zaman": z, "tarih": x["tarih"], "saat": x["saat"], "cift": x["cift"], "tur": x["tur"]})
     ciftler = set(icerik.poster78().values()) - {PILOT_CIFT}
-    bek = {(c, t) for c in ciftler for t in ("gorsel", "video")}
+    bek = {(c, t) for c in ciftler for t in ("gorsel", "video")} - TAKVIM_HARIC
     if gorulen - bek:
         h.append(f"takvimde fazla/yanlis satir: {sorted(gorulen - bek)[:3]}")
     if bek - gorulen:

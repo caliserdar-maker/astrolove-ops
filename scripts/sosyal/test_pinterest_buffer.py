@@ -511,8 +511,10 @@ dur("istek basliginda ASCII disi -> acik mesaj", "ASCII disi karakter", http=_Ko
 import csv as _csv  # noqa: E402
 TAKVIM = P.icerik.KOK / "data/sosyal/pinterest/BUFFER_TAKVIM.csv"
 SATIR = P.takvim_oku(TAKVIM)
-kontrol("takvim: depodaki CSV kapidan gecer (154 satir, 77 cift x gorsel+video, pilot yok)",
-        len(SATIR) == 154 and "LEO_LIBRA" not in {x["cift"] for x in SATIR})
+kontrol("takvim: depodaki CSV kapidan gecer (153 satir, 77 cift x gorsel+video - CANCER_LEO gorsel, pilot yok)",
+        len(SATIR) == 153 and "LEO_LIBRA" not in {x["cift"] for x in SATIR}
+        and ("CANCER_LEO", "gorsel") not in {(x["cift"], x["tur"]) for x in SATIR}
+        and ("CANCER_LEO", "video") in {(x["cift"], x["tur"]) for x in SATIR})
 kontrol("takvim: gunde en cok 4 pin (gunluk ust sinir 10'un altinda)",
         max(sum(1 for x in SATIR if x["tarih"] == t) for t in {x["tarih"] for x in SATIR}) <= 4)
 IDS = {c: lid for lid, c in P.icerik.poster78().items()}
@@ -633,8 +635,10 @@ def bozuk(ad, beklenen, satirlar):
 
 
 bozuk("eksik satir", "eksik satir", ham[:-1])
-bozuk("tekrar satir", "tekrar", ham + [f"155,2027-01-26,10:00,{SATIR[0]['cift']},gorsel"])
-bozuk("pilot cifti", "fazla/yanlis", ham + ["155,2027-01-26,10:00,LEO_LIBRA,gorsel"])
+bozuk("tekrar satir", "tekrar", ham + [f"154,2027-01-26,10:00,{SATIR[0]['cift']},gorsel"])
+bozuk("pilot cifti", "fazla/yanlis", ham + ["154,2027-01-26,10:00,LEO_LIBRA,gorsel"])
+bozuk("haric CANCER_LEO gorsel", "fazla/yanlis", ham + ["154,2027-01-26,10:00,CANCER_LEO,gorsel"])
+bozuk("CANCER_LEO video eksik", "eksik satir", [r for r in ham if not r.endswith("CANCER_LEO,video")])
 bozuk("zaman artan degil", "zaman artan degil", [ham[0], ham[2], ham[1]] + ham[3:])
 bozuk("baslik", "basligi", ["sira,tarih,saat,cift"] + [",".join(r.split(",")[:4]) for r in ham[1:]])
 bozuk("tur", "tur", ham[:-1] + [ham[-1].replace("video", "reel")])
