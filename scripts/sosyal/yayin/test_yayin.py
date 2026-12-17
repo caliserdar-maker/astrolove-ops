@@ -899,8 +899,8 @@ def senaryo_abd():
     ig = [c for c in otr.cagri if c[1].endswith("/media") and c[0] == "POST"]
     kontrol("IG gorsel: alt_text gonderildi", ig and ig[0][3].get("alt_text") == "Gold symbol on navy")
     yt = [c for c in otr.cagri if "upload/youtube" in c[1] and c[0] == "POST"]
-    kontrol("YT: defaultLanguage en, defaultAudioLanguage zxx, containsSyntheticMedia ACIKCA False (KARARLAR_20261216_58)",
-            yt and yt[0][5]["snippet"]["defaultLanguage"] == "en" and yt[0][5]["snippet"]["defaultAudioLanguage"] == "zxx"
+    kontrol("YT: defaultLanguage en, defaultAudioLanguage YOK (17 Ara tani: zxx 400), containsSyntheticMedia ACIKCA False (KARARLAR_20261216_58)",
+            yt and yt[0][5]["snippet"]["defaultLanguage"] == "en" and "defaultAudioLanguage" not in yt[0][5]["snippet"]
             and yt[0][5]["status"].get("containsSyntheticMedia", "YOK") is False)
     th = [c for c in otr.cagri if c[1].endswith("/threads") and c[0] == "POST"]
     kontrol("Threads: topic_tag gonderildi", th and th[0][3].get("topic_tag") == "zodiac art")
@@ -2984,6 +2984,55 @@ def senaryo_ilk_yorum():
             and "yayin|kontrol|ilk_yorum" in run and '--satirlar "$SATIRLAR"' in run)
 
 
+
+def senaryo_yt_tani():
+    """yt_tani (17 Ara): yalniz baslangic istegi, PUT yok; varyant sonuclari dogru; ayrinti yalniz reason/location."""
+    import icerik
+    from ortak import Hata
+    import importlib
+    YT = importlib.import_module("kanal.youtube")
+    istekler = []
+
+    class SahteHttp:
+        def iste(self, yontem, url, **kw):
+            istekler.append((yontem, url, kw))
+            g = kw.get("json_govde") or {}
+            if "defaultAudioLanguage" in g.get("snippet", {}):
+                h = Hata(f"{yontem} {url}: HTTP 400 Request contains an invalid argument.", kod=400)
+                h.ayrinti = "INVALID_REQUEST_METADATA@None"
+                raise h
+
+            class R:
+                headers = {"Location": "https://upload.example/oturum"}
+            return {}, R()
+
+    eski_erisim, eski_ayar = YT.erisim, icerik.ayar
+    YT.erisim = lambda http, k: "sahte-token"
+    icerik.ayar = lambda d=None: {"yt_kategori": "22"}
+    try:
+        s = {"satir_no": "9", "platform": "youtube", "tur": "short", "metin": "Baslik" + chr(10) + "Aciklama", "pano": "a,b", "gorunurluk": "public"}
+        g, _ = YT.govde_kur(s, "22")
+        kontrol("yt_tani: yayin govdesinde defaultAudioLanguage yok (duzeltilmis govde)", "defaultAudioLanguage" not in g["snippet"])
+        g["snippet"]["defaultAudioLanguage"] = "zxx"   # bilinen FAIL ornegi: eski govde
+        YT.govde_kur, eski_kur = (lambda satir_, kat: (g, "snippet,status,paidProductPlacementDetails")), YT.govde_kur
+        try:
+            out = dict(YT.tani(SahteHttp(), {}, s, 1234))
+        finally:
+            YT.govde_kur = eski_kur
+        kontrol("yt_tani: eski govde (zxx) tam FAIL, yalniz defaultAudioLanguage cikinca PASS",
+                out["tam"].startswith("FAIL") and "INVALID_REQUEST_METADATA" in out["tam"] and out["defaultAudioLanguage"] == "PASS"
+                and all(v.startswith("FAIL") for k, v in out.items() if k not in ("defaultAudioLanguage",)))
+        kontrol("yt_tani: PUT (video baytlari) hic gonderilmez, her istek resumable baslangic",
+                istekler and all(y == "POST" and kw["params"]["uploadType"] == "resumable" and "govde" not in kw for y, u, kw in istekler)
+                and len(istekler) == len(YT.TANI_VARYANT))
+        kontrol("yt_tani: paidProductPlacementDetails varyanti part'tan da cikar",
+                any(kw["params"]["part"] == "snippet,status" and "paidProductPlacementDetails" not in kw["json_govde"] for _, _, kw in istekler))
+        istekler.clear()
+        out = dict(YT.tani(SahteHttp(), {}, s, 1234))
+        kontrol("yt_tani: duzeltilmis govdede tum varyantlar PASS", all(v == "PASS" for v in out.values()))
+    finally:
+        YT.erisim, icerik.ayar = eski_erisim, eski_ayar
+
 def senaryo_nabiz():
     """nabiz.sh (17 Ara): sahte gh ile; ag yok, sleep 0."""
     import subprocess
@@ -3048,7 +3097,7 @@ if __name__ == "__main__":
         for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_fb_surum, senaryo_son_an,
                   senaryo_onayla, senaryo_onay_toplu, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
                   senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78, senaryo_metin_seti78,
-                  senaryo_token_ortam, senaryo_ig_surum, senaryo_ilk_yorum, senaryo_nabiz, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
+                  senaryo_token_ortam, senaryo_ig_surum, senaryo_ilk_yorum, senaryo_nabiz, senaryo_yt_tani, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
             try:
                 f()
             except Exception as e:
