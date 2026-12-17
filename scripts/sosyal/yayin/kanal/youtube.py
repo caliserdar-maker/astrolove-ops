@@ -82,7 +82,9 @@ def govde_kur(satir, kat):
     etiket = [x.strip() for x in (satir.get("pano") or "").split(",") if x.strip()]   # YouTube'da pano = etiketler (virgulle)
     govde = {"snippet": {"title": baslik, "description": metin[:5000], "categoryId": kat,
                          **({"tags": etiket} if etiket else {}),
-                         "defaultLanguage": "en", "defaultAudioLanguage": "zxx"},  # ABD denetimi: dil en, ses yalniz muzik
+                         "defaultLanguage": "en"},  # ABD denetimi: dil en
+             # defaultAudioLanguage GONDERILMEZ: "zxx" (ses yalniz muzik) 17 Ara canli tanida (yt_tani, kosu 50117846103)
+             # videos.insert'i HTTP 400 INVALID_REQUEST_METADATA ile durdurdu; yalniz bu alan cikinca istek gecti.
              "status": {"privacyStatus": satir["gorunurluk"].strip(), "selfDeclaredMadeForKids": False,
                         "containsSyntheticMedia": False}}
     govde["paidProductPlacementDetails"] = {"hasPaidProductPlacement": False}
