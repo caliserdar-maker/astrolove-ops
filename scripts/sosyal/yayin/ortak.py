@@ -117,8 +117,11 @@ class Http:
         return j, r
 
 
-def rclone(*arg, girdi=None):
-    r = subprocess.run(["rclone", *arg], input=girdi, capture_output=True, text=True)
+def rclone(*arg, girdi=None, timeout=None):
+    try:
+        r = subprocess.run(["rclone", *arg], input=girdi, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise Hata(f"rclone {arg[0]}: {timeout} sn zaman asimi")
     if r.returncode != 0:
         raise Hata(f"rclone {arg[0]}: {r.stderr.strip()[:200]}")
     return r.stdout
@@ -132,8 +135,8 @@ def drive_yaz(yol, metin):
     rclone("rcat", f"{RCLONE_REMOTE}:{yol}", girdi=metin)
 
 
-def drive_indir(yol, hedef):
-    rclone("copyto", f"{RCLONE_REMOTE}:{yol}", str(hedef))
+def drive_indir(yol, hedef, timeout=None):
+    rclone("copyto", f"{RCLONE_REMOTE}:{yol}", str(hedef), timeout=timeout)
 
 
 def md5_dosya(yol):

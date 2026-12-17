@@ -3096,14 +3096,18 @@ exit 0
 
 
 def senaryo_platform_kapak():
-    """17 Ara: FB reel + YT short'a giden kapak lacivert 9:16 (Drive platform_kapak_klasor); IG cover_url, takvim ve ozet degismez.
-    Bilinen FAIL: lacivert dosya yok / 1080x1920 degil -> onayli kapak gonderilir + uyari; ayar yok -> uyarisiz onayli kapak."""
+    """17 Ara: FB reel + YT short'a giden kapak lacivert 9:16, yalniz Merkez onayli sha256 manifestiyle ayniysa (Merkez inceleme #184).
+    IG cover_url, takvim kapak sutunu ve ozet degismez. Bilinen FAIL: sha farkli / dosya yok / olcu yanlis -> onayli kapak + uyari;
+    manifest ya da ayar yok -> sessizce onayli kapak (uyari yok). TAMAM notuna kapak: lacivert | kapak: onayli (yedek)."""
+    import hashlib as H
     import video_kaynak as V
     icerik_kapilari(True)
     eski = VAYAR.read_text()
     taban = json.loads(eski)
     LAC = jpeg(1080, 1920, b"LACIVERT")
     ESKI = KAPAK_JPG + b"CANCER_LEO"
+    MAN = TMP / "manifest_916.json"
+    MAN.write_text(json.dumps({"cancer-and-leo-lacivert-916.jpg": H.sha256(LAC).hexdigest()}))
 
     def kos3(ayar, lac):
         VAYAR.write_text(json.dumps(ayar))
@@ -3119,35 +3123,57 @@ def senaryo_platform_kapak():
         yt = [b for u, b in kb if "thumbnails/set" in u]
         reel = [c for c in otr.cagri if c[1].endswith("/media") and c[0] == "POST" and c[3].get("media_type") == "REELS"]
         tamam = all(satir_al(otr, n)["DURUM"].startswith("TAMAM") for n in range(70, 73))
-        return rc, out, fb, yt, reel, tamam
+        notlar = [satir_al(otr, n)["not"] for n in range(70, 73)]
+        return rc, out, fb, yt, reel, tamam, notlar
 
     try:
-        ayar = {**taban, "platform_kapak_klasor": "SOSYAL/LACIVERT/916", "platform_kapak_kalibi": "{a}-and-{b}-lacivert-916.jpg"}
-        rc, out, fb, yt, reel, tamam = kos3(ayar, LAC)
-        kontrol("platform kapagi: FB reel /thumbnails ve YT thumbnails.set lacivert dosyayi gonderir, 3 satir TAMAM, uyari yok",
+        ayar = {**taban, "platform_kapak_klasor": "SOSYAL/LACIVERT/916", "platform_kapak_kalibi": "{a}-and-{b}-lacivert-916.jpg",
+                "platform_kapak_manifest": str(MAN)}
+        rc, out, fb, yt, reel, tamam, nt = kos3(ayar, LAC)
+        kontrol("platform kapagi: manifestle ayni lacivert FB /thumbnails ve YT thumbnails.set'e gider, 3 satir TAMAM, uyari yok",
                 rc == 0 and tamam and fb == [LAC] and yt == [LAC])
+        kontrol("platform kapagi: gonderilen sha256 loglanir; FB/YT notu 'kapak: lacivert' (PLAN78 izi basta), IG notunda kapak yok",
+                H.sha256(LAC).hexdigest() in out and nt[1].startswith("PLAN78 CANCER_LEO v") and nt[1].endswith("kapak: lacivert")
+                and nt[2].endswith("kapak: lacivert") and "kapak:" not in nt[0])
         kontrol("platform kapagi: IG reel cover_url degismez (onayli kapagin genel kopyasi)", reel and reel[0][3].get("cover_url") == genel_url(ESKI, ".jpg"))
-        rc, out, fb, yt, reel, tamam = kos3(ayar, None)
+        rc, out, fb, yt, reel, tamam, nt = kos3(ayar, jpeg(1080, 1920, b"BASKA"))
+        kontrol("FAIL platform kapagi: Drive'daki dosya manifest sha'siyla ayni degil -> onayli kapak + uyari, not 'kapak: onayli (yedek)'",
+                rc == 1 and tamam and fb == [ESKI] and yt == [ESKI] and "sha256 onayli manifestle ayni degil" in out
+                and nt[1].endswith("kapak: onayli (yedek)"))
+        rc, out, fb, yt, reel, tamam, nt = kos3(ayar, None)
         kontrol("FAIL platform kapagi: lacivert dosya yok -> onayli kapak gider, satirlar TAMAM, uyari (cikis 1)",
                 rc == 1 and tamam and fb == [ESKI] and yt == [ESKI] and "lacivert kapak kullanilamadi" in out)
-        rc, out, fb, yt, reel, tamam = kos3(ayar, jpeg(1080, 1350, b"LACIVERT"))
+        rc, out, fb, yt, reel, tamam, nt = kos3(ayar, jpeg(1080, 1350, b"LACIVERT"))
         kontrol("FAIL platform kapagi: lacivert 1080x1920 degil -> onayli kapak gider + uyari", rc == 1 and tamam and fb == [ESKI] and yt == [ESKI])
-        rc, out, fb, yt, reel, tamam = kos3(taban, LAC)
-        kontrol("platform kapagi ayari yok -> onayli kapak, uyarisiz (eski davranis)", rc == 0 and tamam and fb == [ESKI] and yt == [ESKI])
+        rc, out, fb, yt, reel, tamam, nt = kos3({**ayar, "platform_kapak_manifest": str(TMP / "yok.json")}, LAC)
+        kontrol("platform kapagi: manifest yok -> sessizce onayli kapak (uyari yok, cikis 0), not 'kapak: onayli (yedek)'",
+                rc == 0 and tamam and fb == [ESKI] and yt == [ESKI] and nt[1].endswith("kapak: onayli (yedek)"))
+        rc, out, fb, yt, reel, tamam, nt = kos3(taban, LAC)
+        kontrol("platform kapagi ayari yok -> onayli kapak, uyarisiz", rc == 0 and tamam and fb == [ESKI] and yt == [ESKI])
         VAYAR.write_text(json.dumps({**ayar, "platform_kapak_kalibi": "lacivert.jpg"}))
         kontrol("FAIL platform kapagi: kalipta {a}/{b} yok -> None", V.platform_kapak_yol("SOSYAL/KAPAK/cancer-and-leo-kapak.jpg") is None)
         kontrol("FAIL platform kapagi: onayli kapak klasoru disi -> None", V.platform_kapak_yol("BASKA/cancer-and-leo-kapak.jpg") is None)
+        MAN.write_text(json.dumps({"cancer-and-leo-lacivert-916.jpg": "XYZ"}))
+        kontrol("FAIL manifest: sha bicimi bozuk -> None", V.platform_kapak_sha("SOSYAL/LACIVERT/916/cancer-and-leo-lacivert-916.jpg") is None)
         gv = json.loads((KOK.parents[2] / "config/sosyal_video_kaynak.json").read_text())
         VAYAR.write_text(json.dumps(gv))
-        kontrol("depodaki ayar: lacivert 916 yolu (video-kapak-lacivert.yml hepsi ciktisi)",
+        kontrol("depodaki ayar: lacivert 916 yolu (_v1 klasoru, video-kapak-lacivert.yml hepsi ciktisi) + manifest yolu",
                 V.platform_kapak_yol("OFIS/SOSYAL_KAPAK_78_20261216/scorpio-and-taurus-astroloveart-kapak.jpg")
-                == "OFIS/VIDEO_KAPAK_LACIVERT_78_20261217/916/scorpio-and-taurus-astroloveart-kapak-916.jpg")
+                == "OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1/916/scorpio-and-taurus-astroloveart-kapak-916.jpg"
+                and gv.get("platform_kapak_manifest") == "config/sosyal_platform_kapak_916.json")
+        mp = KOK.parents[2] / "config/sosyal_platform_kapak_916.json"
+        if mp.exists():
+            mj = json.loads(mp.read_text())
+            kontrol("depodaki manifest: 78 girdi, ad kalibi, 64 hex", len(mj) == 78 and all(re.fullmatch(r"[a-z]+-and-[a-z]+-astroloveart-kapak-916\.jpg", k)
+                    and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in mj.items()))
         y = (KOK.parents[2] / ".github/workflows/video-kapak-lacivert.yml").read_text()
-        kontrol("yml lacivert: hepsi ciktisi depodaki platform_kapak_klasor ile ayni yer", "OFIS/VIDEO_KAPAK_LACIVERT_78_20261217" in y
-                and gv["platform_kapak_klasor"].startswith("OFIS/VIDEO_KAPAK_LACIVERT_78_20261217/"))
+        kontrol("yml lacivert: hepsi ciktisi platform_kapak_klasor ile ayni yer, --immutable, sync yok, rclone surumu sabit",
+                "OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1" in y and gv["platform_kapak_klasor"].startswith("OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1/")
+                and "--immutable" in y and "rclone sync" not in y and "install.sh" not in y)
     finally:
         VAYAR.write_text(eski)
         icerik_kapilari(False)
+
 
 if __name__ == "__main__":
     try:

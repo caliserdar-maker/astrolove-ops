@@ -4,7 +4,7 @@ name: video-kapak-lacivert
 # tasarimi, her boy icin yeniden yerlesim, kirpma yok). Uretici sosyal/ig_v6/kapak_uret.py, toplu + QC sosyal/ig_v6/kapak_toplu.py.
 # Poster kaynagi ig-v6 / pin-v6 ile ayni: Drive TEMP/PIN_V6_20261012/_POSTER2000 (78 olmali, 2000x3000).
 # Boylar: 916 = 1080x1920 (FB Reels, YT Shorts, TikTok), 23 = 1000x1500 (Pinterest video pini), 169 = 1280x720 (YT normal video).
-# mod ornek: girdi `ciftler` -> OFIS/VIDEO_KAPAK_LACIVERT_78_20261217/ORNEK/<boy>/ ; mod hepsi: 78 x 3 -> .../<boy>/ (sync).
+# mod ornek: girdi `ciftler` -> OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1/ORNEK/<boy>/ ; mod hepsi: 78 x 3 -> .../<boy>/ (copy --immutable, MANIFEST_<boy>.json).
 # Yayin yok, sosyal hesaplara dokunmaz. Kutuphane surumleri ig-v6 ile ayni (CLAUDE.md PILLOW kurali). Sir loga yazilmaz.
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      D: gdrive:OFIS/VIDEO_KAPAK_LACIVERT_78_20261217
+      D: gdrive:OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1
       P: gdrive:ASTROLOVE/TEMP/PIN_V6_20261012/_POSTER2000
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +32,12 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q numpy==2.1.3 pillow==11.0.0 scipy==1.14.1 opencv-python-headless==4.10.0.84
-          curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null 2>&1
+          # rclone sabit surum (Merkez inceleme #184 madde 7): resmi indirme + SHA256SUMS dogrulamasi
+          RV=v1.68.2; Z=rclone-$RV-linux-amd64.zip
+          curl -fsSL --connect-timeout 20 --max-time 300 -o "$Z" "https://downloads.rclone.org/$RV/$Z"
+          curl -fsSL --connect-timeout 20 --max-time 60 -o SUMS "https://downloads.rclone.org/$RV/SHA256SUMS"
+          grep " $Z\$" SUMS | sha256sum -c - >/dev/null || { echo "::error::rclone zip sha256 tutmadi"; exit 1; }
+          unzip -q "$Z" && sudo install -m 0755 "rclone-$RV-linux-amd64/rclone" /usr/local/bin/rclone
           rclone version | sed -n 1p
       - name: rclone.conf
         env:
@@ -75,8 +80,9 @@ jobs:
           [ "${RC:-1}" = "0" ] || { echo "::error::QC FAIL, Drive'a yazilmadi"; exit 1; }
           rm -rf _o/_tmp
           if [ "$MOD" = "hepsi" ]; then
-            for b in 916 23 169; do rclone sync "_o/$b" "$D/$b" -q --transfers 16; done
-            rclone copy _o "$D" -q --max-depth 1 --include "QC.json" --include "FAIL.txt" --include "KONTAK_*.jpg"
+            # --immutable: var olan dosya degisemez (yayindaki onayli kapak sessizce degismez); farkli icerik -> hata
+            for b in 916 23 169; do rclone copy "_o/$b" "$D/$b" -q --transfers 16 --immutable; done
+            rclone copy _o "$D" -q --max-depth 1 --immutable --include "QC.json" --include "FAIL.txt" --include "KONTAK_*.jpg" --include "MANIFEST_*.json"
             for b in 916 23 169; do N=$(rclone lsf --files-only "$D/$b" | grep -c '\.jpg$' || true); echo "DRIVE $b $N"; [ "$N" = 78 ] || { echo "::error::Drive $b $N/78"; exit 1; }; done
           else
             rclone copy _o "$D/ORNEK" -q

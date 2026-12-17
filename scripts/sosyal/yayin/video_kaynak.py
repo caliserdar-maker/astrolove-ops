@@ -127,6 +127,21 @@ def platform_kapak_yol(kapak_yolu):
     return f"{klasor}/{kalip.format(a=c[0], b=c[1])}"
 
 
+def platform_kapak_sha(platform_yolu):
+    """Merkez onayli manifest (config platform_kapak_manifest, depo kokune gore; {dosya adi: sha256}) icinde bu lacivert kapagin
+    sha256'si; manifest / girdi yoksa None (platform kapagi kullanilmaz)."""
+    d = ayar()
+    m = (d.get("platform_kapak_manifest") or "").strip()
+    if not m or not platform_yolu:
+        return None
+    try:
+        j = json.loads((KOK / m).read_text())
+    except (OSError, ValueError):
+        return None
+    v = j.get(platform_yolu.rsplit("/", 1)[-1]) if isinstance(j, dict) else None
+    return v if isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) else None
+
+
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] in ("yol", "kapak"):
         try:

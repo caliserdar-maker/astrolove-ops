@@ -9,9 +9,12 @@ QC per file (all must hold):
               (side = short edge) with a margin of >= 3 % of that side, so a square / 4:5 / 3:4 centre crop keeps the title,
               both signs, their labels and the question mark; and no gold pixel within 30 px of any frame edge
   q_icerik  : the gold area is not empty and spans >= 70 % of the square width (title + orbit present)
-Writes QC.json, FAIL.txt and KONTAK_<boy>.jpg (all pairs of that size, small).
+  q_boyut   : file <= 2 MB (YouTube thumbnails.set limit 2 MB; FB /thumbnails well under its limit)
+Poster gate: every source poster must be exactly 2000x3000, else that pair FAILs (no cover).
+Writes QC.json (QC + sha256 per file), MANIFEST_<boy>.json ({file name: sha256}, only when all PASS), FAIL.txt and
+KONTAK_<boy>.jpg (all pairs of that size, small).
 """
-import argparse, json, os, sys, traceback
+import argparse, hashlib, json, os, sys, traceback
 import numpy as np
 from PIL import Image
 
@@ -39,7 +42,8 @@ def altin_bbox(im):
 def qc(path, boy):
     im = Image.open(path)
     W, H = KU.BOYLAR[boy]
-    r = {'q_olcu': im.size == (W, H)}
+    r = {'q_olcu': im.size == (W, H), 'q_boyut': os.path.getsize(path) <= 2 * 1024 * 1024,
+         'sha256': hashlib.sha256(open(path, 'rb').read()).hexdigest()}
     bb = altin_bbox(im)
     S = min(W, H)
     x0, y0 = (W - S) / 2, (H - S) / 2
@@ -72,6 +76,10 @@ def main():
         a, b = c.split('_')
         A, B = a.capitalize(), b.capitalize()
         try:
+            pp = os.path.join(g.posters, f'{c}.jpg')
+            with Image.open(pp) as pim:
+                if pim.size != (2000, 3000):
+                    raise ValueError(f'poster 2000x3000 degil: {pim.size}')
             out = KU.build(os.path.join(g.posters, f'{c}.jpg'), A, B, tmp, boylar)
             for k, p in out.items():
                 hedef_dir = os.path.join(g.out, k)
@@ -100,6 +108,11 @@ def main():
             kon.paste(Image.open(os.path.join(d, f)).convert('RGB').resize((tw, th)), ((j % n) * tw, (j // n) * th))
         kon.save(os.path.join(g.out, f'KONTAK_{k}.jpg'), quality=85)
     dosya = sum(1 for k in sonuc)
+    if not fail and dosya == len(ciftler) * len(boylar):
+        for k in boylar:
+            m = {os.path.basename(f): sonuc[f'{c}/{k}']['sha256'] for c in ciftler
+                 for f in [f'{c.split("_")[0].lower()}-and-{c.split("_")[1].lower()}-astroloveart-kapak-{k}.jpg']}
+            json.dump(m, open(os.path.join(g.out, f'MANIFEST_{k}.json'), 'w'), indent=1, sort_keys=True)
     print(f'OZET cift={len(ciftler)} dosya={dosya} FAIL={len(fail)}')
     sys.exit(1 if fail or dosya != len(ciftler) * len(boylar) else 0)
 
