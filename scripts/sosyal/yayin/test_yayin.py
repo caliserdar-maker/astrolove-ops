@@ -2924,7 +2924,7 @@ def senaryo_ilk_yorum():
     sifirla()
     L = "https://astroloveart.etsy.com/listing/1"
 
-    def fb(no, durum="TAMAM 2026-12-17T18:12+0300", sonuc="9001_77", notu="PLAN78 X k UYARI ilk yorum yazilamadi: 403", platform="facebook", link=L):
+    def fb(no, durum="TAMAM 2026-12-17T18:12+0300", sonuc="9001_77", notu="PLAN78 X k UYARI ilk yorum yazilamadi: HTTP 403 (#200) x", platform="facebook", link=L):
         d = satir(no, platform, "gorsel", link=link, onay=False, durum=durum)
         d.update(sonuc_no=sonuc, **{"not": notu})
         return d
@@ -2944,6 +2944,27 @@ def senaryo_ilk_yorum():
         n0 = len([c for c in otr.cagri if c[1].endswith("/comments")])
         rc, out = kos(otr, "ilk_yorum", "--satirlar", str(no))
         kontrol(f"FAIL ilk_yorum {ad}: yorum yok, cikis 1", rc == 1 and len([c for c in otr.cagri if c[1].endswith("/comments")]) == n0)
+    for no, notu, ad in ((67, "PLAN78 X k UYARI ilk yorum yazilamadi: HTTP 500 sunucu", "izin hatasi yok (500)"),
+                         (68, "PLAN78 X k UYARI ilk yorum yazilamadi: zaman asimi", "izin hatasi yok (zaman asimi)")):
+        o = Oturum([fb(no, notu=notu)])
+        rc, out = kos(o, "ilk_yorum", "--satirlar", str(no))
+        kontrol(f"FAIL ilk_yorum {ad}: yorum yok, cikis 1", rc == 1 and not any(c[1].endswith("/comments") for c in o.cagri))
+    o = Oturum([fb(69, notu="PLAN78 X k UYARI ilk yorum yazilamadi: (#200) izin")])
+    rc, out = kos(o, "ilk_yorum", "--satirlar", "69")
+    kontrol("ilk_yorum: yalniz (#200) yazan not da gecer", rc == 0 and satir_al(o, 69)["not"].endswith("ILK_YORUM_TAMAM CMT1"))
+    from kanal import facebook as FBK
+    o = Oturum([fb(70)])
+    asil = FBK.yorum_yaz
+
+    def araya_giren(*a, **k):   # yorum sirasinda baska kosu notu degistirir
+        o.satirlar[0][o.baslik.index("not")] = "YENI NOT"
+        return asil(*a, **k)
+    FBK.yorum_yaz = araya_giren
+    try:
+        rc, out = kos(o, "ilk_yorum", "--satirlar", "70")
+    finally:
+        FBK.yorum_yaz = asil
+    kontrol("ilk_yorum: not yazimindan once tazelenir (arada degisen not korunur)", rc == 0 and satir_al(o, 70)["not"] == "YENI NOT ILK_YORUM_TAMAM CMT1")
     otr2 = Oturum([fb(66)])
     otr2.yorum_hata = True
     rc, out = kos(otr2, "ilk_yorum", "--satirlar", "66")
@@ -2963,12 +2984,71 @@ def senaryo_ilk_yorum():
             and "yayin|kontrol|ilk_yorum" in run and '--satirlar "$SATIRLAR"' in run)
 
 
+def senaryo_nabiz():
+    """nabiz.sh (17 Ara): sahte gh ile; ag yok, sleep 0."""
+    import subprocess
+    betik = KOK / "nabiz.sh"
+    d = Path(tempfile.mkdtemp(dir=TMP))
+    (d / "gh").write_text("""#!/usr/bin/env bash
+echo "$*" >> "$NABIZ_LOG"
+if [ "$1" = variable ]; then
+  n=$(cat "$NABIZ_SAY" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$NABIZ_SAY"
+  v=$(sed -n "${n}p" "$NABIZ_DEGER"); [ -n "$v" ] || v=$(tail -1 "$NABIZ_DEGER")
+  [ "$v" = HATA ] && exit 1
+  echo "$v"; exit 0
+fi
+if [ "$1" = workflow ] && [ -f "$NABIZ_TETIK_HATA" ]; then exit 1; fi
+exit 0
+""")
+    (d / "gh").chmod(0o755)
+
+    def kos_nabiz(degerler, tur="3", tetik_hata=False, ortam=None):
+        for f in ("log", "say", "deger", "th"):
+            (d / f).unlink(missing_ok=True)
+        (d / "deger").write_text("".join(x + chr(10) for x in degerler))
+        if tetik_hata:
+            (d / "th").write_text("1")
+        env = {**os.environ, "PATH": f"{d}{os.pathsep}{os.environ['PATH']}", "NABIZ_LOG": str(d / "log"), "NABIZ_SAY": str(d / "say"),
+               "NABIZ_DEGER": str(d / "deger"), "NABIZ_TETIK_HATA": str(d / "th"), "GH_REPO": "o/r", "OKU_TOKEN": "x",
+               "TUR": tur, "ARA_SN": "0", "REF": "main", **(ortam or {})}
+        p = subprocess.run(["bash", str(betik)], env=env, capture_output=True, text=True, timeout=60)
+        log = (d / "log").read_text().splitlines() if (d / "log").exists() else []
+        return p.returncode, p.stdout + p.stderr, log
+    yay = lambda log: [x for x in log if x.startswith("workflow run sosyal-yayin.yml")]
+    zin = lambda log: [x for x in log if x.startswith("workflow run sosyal-yayin-nabiz.yml")]
+    rc, out, log = kos_nabiz(["true"])
+    kontrol("nabiz: anahtar acik -> TUR kez yayin (mod=yayin kuru=false) + 1 zincir", rc == 0 and len(yay(log)) == 3 and len(zin(log)) == 1
+            and all("-f mod=yayin -f kuru=false" in x and "--ref main" in x for x in yay(log)))
+    rc, out, log = kos_nabiz(["false"])
+    kontrol("nabiz: anahtar kapali -> tetikleme yok, zincir yok, cikis 0", rc == 0 and not yay(log) and not zin(log))
+    rc, out, log = kos_nabiz(["true", "false"])
+    kontrol("nabiz: turda anahtar kapanir -> durur, zincir yok", rc == 0 and len(yay(log)) == 1 and not zin(log))
+    rc, out, log = kos_nabiz(["true", "true", "true", "false"])
+    kontrol("nabiz: son kontrolde kapali -> zincir yok", rc == 0 and len(yay(log)) == 3 and not zin(log))
+    rc, out, log = kos_nabiz(["HATA"])
+    kontrol("FAIL nabiz: anahtar okunamaz -> cikis 1, tetikleme yok", rc == 1 and not yay(log) and not zin(log))
+    rc, out, log = kos_nabiz(["true"], tetik_hata=True)
+    kontrol("FAIL nabiz: tetikleme hatasi -> uyari, turlar surer, zincir kurulamaz -> cikis 1", rc == 1 and len(yay(log)) == 3 and "tetiklenemedi" in out)
+    rc, out, log = kos_nabiz(["true"], ortam={"OKU_TOKEN": ""})
+    kontrol("FAIL nabiz: OKU_TOKEN bos -> cikis 1", rc == 1 and not log)
+    rc, out, log = kos_nabiz(["true"], tur="0")
+    kontrol("FAIL nabiz: TUR 0 -> cikis 1", rc == 1 and not log)
+    import yaml
+    y = yaml.safe_load((KOK.parents[2] / ".github/workflows/sosyal-yayin-nabiz.yml").read_text())
+    j = y["jobs"]["nabiz"]
+    kontrol("yml nabiz: actions write, tek kilit, iptal yok, sure TUR*ARA icinde", y["permissions"].get("actions") == "write"
+            and y["concurrency"]["group"] == "sosyal-yayin-nabiz" and y["concurrency"]["cancel-in-progress"] is False
+            and j["timeout-minutes"] * 60 > (int(j["steps"][-1]["env"]["TUR"]) - 1) * int(j["steps"][-1]["env"]["ARA_SN"]) + 600)
+    s = (KOK.parents[2] / ".github/workflows/sosyal-yayin.yml").read_text()
+    kontrol("yml: rclone surum satiri head kullanmaz (pipefail 141)", "rclone version | head" not in s and s.count("rclone version | sed -n 1p") == 2)
+
+
 if __name__ == "__main__":
     try:
         for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_fb_surum, senaryo_son_an,
                   senaryo_onayla, senaryo_onay_toplu, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
                   senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78, senaryo_metin_seti78,
-                  senaryo_token_ortam, senaryo_ig_surum, senaryo_ilk_yorum, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
+                  senaryo_token_ortam, senaryo_ig_surum, senaryo_ilk_yorum, senaryo_nabiz, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
             try:
                 f()
             except Exception as e:

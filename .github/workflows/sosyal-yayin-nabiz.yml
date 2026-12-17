@@ -1,0 +1,40 @@
+name: sosyal-yayin-nabiz
+
+# Zamanli paylasim icin nabiz zinciri (scripts/sosyal/yayin/nabiz.sh). Olcum (17 Ara): sosyal-yayin'in "7,37 * * * *" cron'u
+# 26 Kas-17 Ara arasinda 41 kez tetiklendi (gunde 2-4; 7-16 Ara hic); siparis-otomatik-tara'nin 10 dk'lik cron'u da gunde ~3.
+# Bu yuzden zaman cizelgesi GitHub cron'una birakilmaz: bu is ~5,5 saat boyunca 30 dk'da bir sosyal-yayin'i (mod=yayin,
+# kuru=false) tetikler, sonra kendini yeniden tetikler. Cron yalniz zincir koparsa yeniden baslatmak icindir.
+# Durdurma: SOSYAL_YAYIN_ACIK=false (zincir en gec 30 dk icinde biter; tetiklenen yayin kosusu anahtari kendisi de okur).
+# Herkese acik depo: standart runner dakikasi ucretsiz.
+
+permissions:
+  contents: read
+  actions: write
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 */3 * * *"
+
+concurrency:
+  group: sosyal-yayin-nabiz
+  cancel-in-progress: false
+
+jobs:
+  nabiz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/sosyal/yayin/nabiz.sh
+          sparse-checkout-cone-mode: false
+      - name: Nabiz
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OKU_TOKEN: ${{ secrets.OPS_ADMIN_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+          TUR: "11"
+          ARA_SN: "1800"
+        run: bash scripts/sosyal/yayin/nabiz.sh
