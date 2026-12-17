@@ -6,9 +6,10 @@ Modlar:
           Drive'a yazar (yazim yok).
   pilot : --video ID; yalniz plandaki eslesmis TEK reel'e kapak.
   hepsi : plandaki tum eslesmis reel'lere kapak (her biri ayri; hata digerlerini durdurmaz, cikis 1).
-Kapak dosyasi: config/sosyal_video_kaynak.json platform_kapak_klasor/kalibi (video-kapak-lacivert.yml ciktisi), 1080x1920 JPEG
-degilse o reel atlanir. Aciklamasinda "test" gecen reel (gizli test) ve cift bulunamayan reel atlanir, raporda yazilir."""
+Kapak dosyasi: config/sosyal_video_kaynak.json platform_kapak_klasor/kalibi (video-kapak-lacivert.yml ciktisi); yalniz Merkez
+onayli sha256 manifestiyle (platform_kapak_manifest) bayt bayt ayni ve 1080x1920 ise gonderilir, degilse o reel atlanir (HATA). Aciklamasinda "test" gecen reel (gizli test) ve cift bulunamayan reel atlanir, raporda yazilir."""
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -77,11 +78,18 @@ def plan_kur(liste):
 
 def kapak_yaz(http, k, kayit, dizin):
     hedef = Path(dizin) / f"{kayit['cift']}.jpg"
+    yol = kapak_yolu(kayit["cift"])
+    beklenen = V.platform_kapak_sha(yol)
+    if not beklenen:
+        raise Hata("onayli manifestte bu kapak yok (platform_kapak_manifest)")
     if not hedef.exists():
-        drive_indir(kapak_yolu(kayit["cift"]), hedef)
+        drive_indir(yol, hedef, timeout=120)
     olcu = M.jpeg_boyut(hedef)
     if olcu != M.KAPAK_BOYUT:
         raise Hata(f"lacivert kapak 1080x1920 degil ({olcu})")
+    sha = hashlib.sha256(hedef.read_bytes()).hexdigest()
+    if sha != beklenen:
+        raise Hata(f"lacivert kapak sha256 manifestle ayni degil ({sha[:12]})")
     ek = F._kapak_koy(http, k, kayit["id"], {"yerel": hedef})
     if ek:
         raise Hata(ek)

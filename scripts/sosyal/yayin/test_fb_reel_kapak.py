@@ -3,6 +3,7 @@
 Bilinen PASS: kuru yazim yok + plan; pilot tek reel; hepsi tum eslesenler, lacivert bayt gider.
 Bilinen FAIL: test reel / cifti olmayan reel atlanir; pilot plan disi -> 2; kapak 1080x1920 degil -> HATA, cikis 1;
 thumbnails 400 -> HATA, digerleri surer; ayar yok -> yazim yok. Mutasyon: test filtresi kalkinca test FAIL."""
+import hashlib
 import json
 import os
 import socket
@@ -23,7 +24,8 @@ TMP = Path(tempfile.mkdtemp(prefix="fbkapak_test_"))
 VAYAR = TMP / "v.json"
 os.environ["SOSYAL_VIDEO_KAYNAK"] = str(VAYAR)
 AYAR = {"klasor": "SOSYAL", "ad_kalibi": "{a}-and-{b}.mp4", "kapak_klasor": "SOSYAL/KAPAK", "kapak_kalibi": "{a}-and-{b}-kapak.jpg",
-        "onay": "SERDAR_20261126", "platform_kapak_klasor": "LAC/916", "platform_kapak_kalibi": "{a}-and-{b}-k-916.jpg"}
+        "onay": "SERDAR_20261126", "platform_kapak_klasor": "LAC/916", "platform_kapak_kalibi": "{a}-and-{b}-k-916.jpg",
+        "platform_kapak_manifest": str(TMP / "man.json")}
 VAYAR.write_text(json.dumps(AYAR))
 
 import ortak  # noqa: E402
@@ -36,7 +38,7 @@ def jpeg(w, h, ek=b""):
 
 
 DRIVE, YAZILAN = {}, {}
-R.drive_indir = lambda yol, hedef: Path(hedef).write_bytes(DRIVE[yol]) if yol in DRIVE else (_ for _ in ()).throw(ortak.Hata("not found"))
+R.drive_indir = lambda yol, hedef, timeout=None: Path(hedef).write_bytes(DRIVE[yol]) if yol in DRIVE else (_ for _ in ()).throw(ortak.Hata("not found"))
 R.drive_yaz = lambda yol, metin: YAZILAN.__setitem__(yol, metin)
 R.kimlik.oku = lambda p: {"token": "FBTOKEN_SAHTE_0123456789", "page_id": "9001"}
 
@@ -99,6 +101,10 @@ LAC_ST = jpeg(1080, 1920, b"ST")
 LAC_CL = jpeg(1080, 1920, b"CL")
 
 
+MAN = {"scorpio-and-taurus-k-916.jpg": hashlib.sha256(LAC_ST).hexdigest(), "cancer-and-leo-k-916.jpg": hashlib.sha256(LAC_CL).hexdigest()}
+(TMP / "man.json").write_text(json.dumps(MAN))
+
+
 def sifirla(st=LAC_ST, cl=LAC_CL):
     DRIVE.clear()
     YAZILAN.clear()
@@ -135,6 +141,16 @@ def main():
     otr = Oturum()
     rc = kos(otr, "hepsi")
     kontrol("FAIL hepsi: kapak 1080x1920 degil -> o reel HATA (gonderilmez), digeri TAMAM, cikis 1", rc == 1 and thumbs(otr) == [("12", LAC_CL)])
+    sifirla(st=jpeg(1080, 1920, b"BASKA"))
+    otr = Oturum()
+    rc = kos(otr, "hepsi")
+    kontrol("FAIL hepsi: Drive'daki kapak manifest sha'siyla ayni degil -> o reel'e yazim yok, cikis 1", rc == 1 and thumbs(otr) == [("12", LAC_CL)])
+    (TMP / "man.json").write_text(json.dumps({"cancer-and-leo-k-916.jpg": MAN["cancer-and-leo-k-916.jpg"]}))
+    sifirla()
+    otr = Oturum()
+    rc = kos(otr, "hepsi")
+    kontrol("FAIL hepsi: manifestte olmayan cift -> yazim yok, digeri TAMAM, cikis 1", rc == 1 and thumbs(otr) == [("12", LAC_CL)])
+    (TMP / "man.json").write_text(json.dumps(MAN))
     sifirla()
     otr = Oturum(hata_id="11")
     rc = kos(otr, "hepsi")
