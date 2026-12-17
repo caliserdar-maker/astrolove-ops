@@ -57,7 +57,8 @@ def link(p, simdi=None):
         if cfg:  # Facebook Login for Business: yapilandirma kimligi scope'un yerine gecer (izinler yapilandirmada)
             q["config_id"] = cfg
         else:
-            q["scope"] = "pages_show_list,pages_read_engagement,pages_manage_posts,read_insights"
+            # pages_manage_engagement: Etsy linki gonderinin ilk yorumu (Serdar 17 Ara, KARARLAR_20261217_26; 17 Ara (#200) izin hatasi)
+            q["scope"] = "pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,read_insights"
             # business_management isletme portfoyunun tum varliklarina yetki verir: yalniz Serdar karariyla (repo degiskeni)
             if os.environ.get("FB_ISLETME_IZNI", "").strip() == "true":
                 q["scope"] += ",business_management"

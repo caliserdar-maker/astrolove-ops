@@ -2919,12 +2919,56 @@ def mutasyon():
     kontrol("mutasyon: bozuk onay kapisi test tarafindan yakalanir", yakalandi)
 
 
+def senaryo_ilk_yorum():
+    """Tek seferlik ilk yorum modu (Serdar 17 Ara, KARARLAR_20261217_26) + FB izin kapsami pages_manage_engagement."""
+    sifirla()
+    L = "https://astroloveart.etsy.com/listing/1"
+
+    def fb(no, durum="TAMAM 2026-12-17T18:12+0300", sonuc="9001_77", notu="PLAN78 X k UYARI ilk yorum yazilamadi: 403", platform="facebook", link=L):
+        d = satir(no, platform, "gorsel", link=link, onay=False, durum=durum)
+        d.update(sonuc_no=sonuc, **{"not": notu})
+        return d
+    otr = Oturum([fb(60), fb(61, notu="PLAN78 X k"), fb(62, durum=""), fb(63, platform="threads"),
+                  fb(64, notu="UYARI ilk yorum x ILK_YORUM_TAMAM CMT0"), fb(65, link="")])
+    rc, out = kos(otr, "ilk_yorum", "--satirlar", "60", "--kuru")
+    kontrol("ilk_yorum kuru: yorum istegi yok, takvim degismez", rc == 0 and not any(c[1].endswith("/comments") for c in otr.cagri)
+            and "ILK_YORUM_TAMAM" not in satir_al(otr, 60)["not"])
+    rc, out = kos(otr, "ilk_yorum", "--satirlar", "60")
+    yrm = [c for c in otr.cagri if c[1].endswith("/comments")]
+    kontrol("ilk_yorum: link gonderi no uzerine tek yorum, nota iz", rc == 0 and len(yrm) == 1 and "/9001_77/comments" in yrm[0][1]
+            and yrm[0][3]["message"] == L and satir_al(otr, 60)["not"].endswith("ILK_YORUM_TAMAM CMT1")
+            and satir_al(otr, 60)["DURUM"].startswith("TAMAM"))
+    rc, out = kos(otr, "ilk_yorum", "--satirlar", "60")
+    kontrol("FAIL ilk_yorum ikinci kez: tekrar yorum yok", rc == 1 and len([c for c in otr.cagri if c[1].endswith("/comments")]) == 1)
+    for no, ad in ((61, "uyari yok"), (62, "DURUM bos"), (63, "threads"), (64, "zaten yazilmis"), (65, "link bos"), (99, "takvimde yok")):
+        n0 = len([c for c in otr.cagri if c[1].endswith("/comments")])
+        rc, out = kos(otr, "ilk_yorum", "--satirlar", str(no))
+        kontrol(f"FAIL ilk_yorum {ad}: yorum yok, cikis 1", rc == 1 and len([c for c in otr.cagri if c[1].endswith("/comments")]) == n0)
+    otr2 = Oturum([fb(66)])
+    otr2.yorum_hata = True
+    rc, out = kos(otr2, "ilk_yorum", "--satirlar", "66")
+    kontrol("FAIL ilk_yorum API hatasi: cikis 1, not degismez, sir yok", rc == 1 and "ILK_YORUM_TAMAM" not in satir_al(otr2, 66)["not"]
+            and sizinti_yok(out))
+    rc, out = kos(otr2, "ilk_yorum", "--satirlar", "x")
+    kontrol("FAIL ilk_yorum satirlar sayi degil: DUR", rc == 2)
+    os.environ["FB_CONFIG_ID"] = ""
+    with contextlib.redirect_stdout(io.StringIO()):
+        izin.main(["link", "facebook"])
+    lk = (DRIVE / "ASTROLOVE/TEMP/SOSYAL_IZIN_LINK_FACEBOOK.txt").read_text()
+    kontrol("FB link: scope pages_manage_engagement iceriyor (ilk yorum izni)", "pages_manage_engagement" in lk.replace("%2C", ","))
+    import yaml
+    d = yaml.safe_load((KOK.parents[2] / ".github/workflows/sosyal-yayin.yml").read_text())
+    run = d["jobs"]["yayin"]["steps"][-1]["run"]
+    kontrol("yml: ilk_yorum secenegi + satirlar bicim kapisi", "ilk_yorum" in d[True]["workflow_dispatch"]["inputs"]["mod"]["options"]
+            and "yayin|kontrol|ilk_yorum" in run and '--satirlar "$SATIRLAR"' in run)
+
+
 if __name__ == "__main__":
     try:
         for f in (senaryo_ana, senaryo_kuru, senaryo_kapali, senaryo_medya_farkli, senaryo_publish_500, senaryo_fb_ai, senaryo_fb_surum, senaryo_son_an,
                   senaryo_onayla, senaryo_onay_toplu, senaryo_inceleme_bulgulari, senaryo_gizli_test, senaryo_video_kaynak, senaryo_abd, senaryo_abd2, senaryo_boyut, senaryo_yml, senaryo_http_kurali, senaryo_izin, senaryo_fb_cevir, senaryo_yenile, senaryo_istatistik_kontrol, senaryo_icerik_kapilari, senaryo_kare_kapisi,
                   senaryo_yayin78, senaryo_onayla78, senaryo_temizle, senaryo_link_kontrol, senaryo_kontrol_yt, senaryo_plan78_yeni, senaryo_plan78_156, senaryo_plan78_78, senaryo_metin_seti78,
-                  senaryo_token_ortam, senaryo_ig_surum, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
+                  senaryo_token_ortam, senaryo_ig_surum, senaryo_ilk_yorum, senaryo_yml78, senaryo_koruma78, senaryo_koruma78_calis, mutasyon, mutasyon78):
             try:
                 f()
             except Exception as e:
