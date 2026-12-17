@@ -9,6 +9,7 @@ Modlar:
   kontrol                              acik platformlarin kimligini salt okuma ile dogrular (yazim yok); YouTube izin ekraninin
                                        "In production" oldugu (Testing'de refresh token 7 gunde biter: token 7 gunden eski ve
                                        calisiyorsa PASS), icerik kapilari ve video onayi durumu
+  yt_tani --satirlar 9                  TANI (17 Ara): YouTube videos.insert baslangic istegi alan alan (PUT yok, video olusmaz, takvime yazim yok)
   ilk_yorum --satirlar 4 [--kuru]     TEK SEFERLIK (Serdar 17 Ara, KARARLAR_20261217_26): yayinlanmis (DURUM TAMAM) FB satirinin
                                        Etsy linkini gonderinin ilk yorumu olarak yazar; yalniz notunda "UYARI ilk yorum" ve izin hatasi
                                        ("HTTP 403" ya da "(#200)") olup
@@ -582,9 +583,22 @@ def medya_temizle(tk, medya_kok, kuru):
     return 0
 
 
+def yt_tani(http, tk, no):
+    """TANI (17 Ara: satir 9 videos.insert HTTP 400). Takvime yazmaz, video yuklemez (youtube.tani: yalniz baslangic istegi)."""
+    s = next((x for x in tk.oku() if (x.get("satir_no") or "").strip() == no), None)
+    if s is None or (s.get("platform") or "").strip() != "youtube":
+        raise Hata(f"yt_tani: satir {no} takvimde youtube satiri degil")
+    with tempfile.TemporaryDirectory() as td:
+        md = M.ana(M.indir(s, Path(td), http))
+        boyut = md[0]["yerel"].stat().st_size
+    for ad, sonuc in youtube.tani(http, kimlik.oku("youtube"), s, boyut):
+        log(f"YT_TANI satir {no} {ad}: {temizle(sonuc)}")
+    return 0
+
+
 def main(argv=None, http=None, simdi=None, uyku=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mod", choices=["yayin", "onayla", "kontrol", "temizle", "ilk_yorum"])
+    ap.add_argument("mod", choices=["yayin", "onayla", "kontrol", "temizle", "ilk_yorum", "yt_tani"])
     ap.add_argument("--kuru", action="store_true")
     ap.add_argument("--satirlar", default="")
     ap.add_argument("--onay", default="")
@@ -606,6 +620,11 @@ def main(argv=None, http=None, simdi=None, uyku=None):
             if not nolar or not all(x.isdigit() for x in nolar):
                 raise Hata("--satirlar bos ya da sayi degil")
             return ilk_yorum(http, tk, nolar, a.kuru)
+        if a.mod == "yt_tani":
+            nolar = [x.strip() for x in a.satirlar.split(",") if x.strip()]
+            if len(nolar) != 1 or not nolar[0].isdigit():
+                raise Hata("yt_tani: --satirlar tek satir_no olmali")
+            return yt_tani(http, tk, nolar[0])
         if a.mod == "yayin":
             if a.gizli_test and not a.gizli_test.isdigit():
                 raise Hata("--gizli-test sayi olmali")

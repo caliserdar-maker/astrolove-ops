@@ -101,6 +101,10 @@ class Http:
             j = {"_metin": (getattr(r, "text", "") or "")[:200]}
         if r.status_code not in beklenen or (isinstance(j, dict) and "error" in j):
             msg = j.get("error") if isinstance(j, dict) else None
+            ayrinti = ""
+            if isinstance(msg, dict) and isinstance(msg.get("errors"), list):   # Google: yalniz reason / location (sir icermez)
+                ayrinti = "; ".join(f"{str(x.get('reason'))[:40]}@{str(x.get('location'))[:60]}"
+                                    for x in msg["errors"][:5] if isinstance(x, dict))
             if isinstance(msg, dict):
                 msg = msg.get("message") or msg.get("error_user_msg") or json.dumps(msg)[:200]
             if not isinstance(msg, str):  # ham govde hata metnine girmez (bilinmeyen alanlarda sir olabilir)
@@ -108,6 +112,7 @@ class Http:
             h = Hata(f"{yontem} {url}: HTTP {r.status_code} {msg}", belirsiz=(yontem != "GET" and r.status_code >= 500),
                      kod=r.status_code)
             h.retry_after = (getattr(r, "headers", None) or {}).get("Retry-After")   # yalniz bekleme suresi (sir degil)
+            h.ayrinti = ayrinti
             raise h
         return j, r
 

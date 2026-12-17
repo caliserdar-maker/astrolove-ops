@@ -46,22 +46,12 @@ def yayinla(http, k, satir, medya, uyku=None):
     kat = str(icerik.ayar().get("yt_kategori") or "").strip()
     if not kat.isdigit():   # token / yukleme isteginden ONCE
         raise Hata("yt_kategori ayarda yok (config/sosyal_icerik.json); varsayilan kategori kullanilmaz")
+    govde, part = govde_kur(satir, kat)
     t = erisim(http, k)
-    metin = satir.get("metin", "")
-    baslik = (metin.splitlines() or [""])[0][:100].strip()
-    if not baslik:
-        raise Hata("YouTube basligi bos (metnin ilk satiri)")
-    etiket = [x.strip() for x in (satir.get("pano") or "").split(",") if x.strip()]   # YouTube'da pano = etiketler (virgulle)
-    govde = {"snippet": {"title": baslik, "description": metin[:5000], "categoryId": kat,
-                         **({"tags": etiket} if etiket else {}),
-                         "defaultLanguage": "en", "defaultAudioLanguage": "zxx"},  # ABD denetimi: dil en, ses yalniz muzik
-             "status": {"privacyStatus": satir["gorunurluk"].strip(), "selfDeclaredMadeForKids": False,
-                        "containsSyntheticMedia": False}}
-    govde["paidProductPlacementDetails"] = {"hasPaidProductPlacement": False}
     kp, medya = M.kapak(medya), M.ana(medya)
     veri = medya[0]["yerel"].read_bytes()
     _, r = http.iste("POST", f"{API}/upload/youtube/v3/videos", token=t,
-                     params={"uploadType": "resumable", "part": "snippet,status,paidProductPlacementDetails"}, json_govde=govde,
+                     params={"uploadType": "resumable", "part": part}, json_govde=govde,
                      basliklar={"X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(len(veri))})
     yer = r.headers.get("Location") or r.headers.get("location")
     if not yer:
@@ -81,3 +71,68 @@ def yayinla(http, k, satir, medya, uyku=None):
     except Exception as e:
         return j["id"], f"YouTube kapagi yazilamadi: {type(e).__name__}"
     return j["id"]
+
+
+def govde_kur(satir, kat):
+    """videos.insert govdesi ve part listesi (yayinla ve tani ayni govdeyi kullanir)."""
+    metin = satir.get("metin", "")
+    baslik = (metin.splitlines() or [""])[0][:100].strip()
+    if not baslik:
+        raise Hata("YouTube basligi bos (metnin ilk satiri)")
+    etiket = [x.strip() for x in (satir.get("pano") or "").split(",") if x.strip()]   # YouTube'da pano = etiketler (virgulle)
+    govde = {"snippet": {"title": baslik, "description": metin[:5000], "categoryId": kat,
+                         **({"tags": etiket} if etiket else {}),
+                         "defaultLanguage": "en", "defaultAudioLanguage": "zxx"},  # ABD denetimi: dil en, ses yalniz muzik
+             "status": {"privacyStatus": satir["gorunurluk"].strip(), "selfDeclaredMadeForKids": False,
+                        "containsSyntheticMedia": False}}
+    govde["paidProductPlacementDetails"] = {"hasPaidProductPlacement": False}
+    return govde, "snippet,status,paidProductPlacementDetails"
+
+
+def _cikar(govde, part, ad):
+    """Tani varyanti: govdenin bir alanini (ya da part'i) cikarilmis kopyasi."""
+    import copy
+    g, p = copy.deepcopy(govde), part
+    if ad == "defaultAudioLanguage":
+        g["snippet"].pop("defaultAudioLanguage", None)
+    elif ad == "defaultLanguage":
+        g["snippet"].pop("defaultLanguage", None)
+    elif ad == "tags":
+        g["snippet"].pop("tags", None)
+    elif ad == "containsSyntheticMedia":
+        g["status"].pop("containsSyntheticMedia", None)
+    elif ad == "paidProductPlacementDetails":
+        g.pop("paidProductPlacementDetails", None)
+        p = "snippet,status"
+    elif ad == "selfDeclaredMadeForKids":
+        g["status"].pop("selfDeclaredMadeForKids", None)
+    elif ad != "tam":
+        raise Hata(f"tani varyanti bilinmiyor: {ad}")
+    return g, p
+
+
+TANI_VARYANT = ["tam", "defaultAudioLanguage", "paidProductPlacementDetails", "containsSyntheticMedia", "tags",
+                "defaultLanguage", "selfDeclaredMadeForKids"]
+
+
+def tani(http, k, satir, boyut):
+    """TANI (17 Ara, satir 9 HTTP 400): yalniz resumable BASLANGIC istegi gonderilir; PUT (video baytlari) YOK, video
+    olusmaz (oturum adresi kullanilmadan birakilir). Varyant basina bir istek: "tam" = yayinla'nin govdesi, digerleri o alan
+    cikarilmis. Donus [(varyant, "PASS" | "FAIL <hata>")]. Hata ayrintisi yalniz Google'in error.errors[].reason/location alanlari."""
+    kat = str(__import__("icerik").ayar().get("yt_kategori") or "").strip()
+    if not kat.isdigit():
+        raise Hata("yt_kategori ayarda yok")
+    govde, part = govde_kur(satir, kat)
+    t = erisim(http, k)
+    out = []
+    for ad in TANI_VARYANT:
+        g, p = _cikar(govde, part, ad)
+        try:
+            _, r = http.iste("POST", f"{API}/upload/youtube/v3/videos", token=t,
+                             params={"uploadType": "resumable", "part": p}, json_govde=g,
+                             basliklar={"X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(int(boyut))})
+            yer = r.headers.get("Location") or r.headers.get("location")
+            out.append((ad, "PASS" if yer else "FAIL yukleme adresi yok"))
+        except Hata as e:
+            out.append((ad, f"FAIL {e} {getattr(e, 'ayrinti', '')}".strip()))
+    return out

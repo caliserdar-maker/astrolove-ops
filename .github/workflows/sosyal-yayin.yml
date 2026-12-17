@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       mod:
-        description: "yayin | onayla | kontrol | ilk_yorum (tek seferlik FB ilk yorum, satirlar ile)"
+        description: "yayin | onayla | kontrol | ilk_yorum (tek seferlik FB ilk yorum, satirlar ile) | yt_tani (YouTube baslangic istegi tanisi, PUT yok)"
         type: choice
-        options: [yayin, onayla, kontrol, ilk_yorum]
+        options: [yayin, onayla, kontrol, ilk_yorum, yt_tani]
         default: yayin
       kuru:
         description: "Kuru kosu (hicbir sey yazmaz)"
@@ -113,10 +113,10 @@ jobs:
           set -euo pipefail
           [ -n "$MOD" ] || { echo "::error::MOD bos"; exit 1; }
           [ -n "$KURU" ] || { echo "::error::KURU bos"; exit 1; }
-          case "$MOD" in yayin|kontrol|ilk_yorum) ;; *) echo "::error::bu iste mod: $MOD"; exit 1;; esac
+          case "$MOD" in yayin|kontrol|ilk_yorum|yt_tani) ;; *) echo "::error::bu iste mod: $MOD"; exit 1;; esac
           args=("$MOD")
-          if [ "$MOD" = "ilk_yorum" ]; then
-            [ -n "${SATIRLAR:-}" ] || { echo "::error::ilk_yorum icin satirlar bos"; exit 1; }
+          if [ "$MOD" = "ilk_yorum" ] || [ "$MOD" = "yt_tani" ]; then
+            [ -n "${SATIRLAR:-}" ] || { echo "::error::$MOD icin satirlar bos"; exit 1; }
             [[ "$SATIRLAR" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo "::error::satirlar bicimi"; exit 1; }
             args+=(--satirlar "$SATIRLAR")
           fi
