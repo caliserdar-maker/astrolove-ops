@@ -4,7 +4,8 @@ Bilinen PASS: kuru yazim yok + plan (iki sayfa playlistItems); pilot tek Short; 
 Bilinen FAIL: test / gizli / islenmemis / uzun (Short degil) / ciftsiz / belirsiz / videos.list'te olmayan atlanir; pilot plan
 disi -> 2; pilot id bicimi -> 2; kapak 1080x1920 degil ya da sha farkli -> HATA; thumbnails 400 -> HATA, digerleri surer;
 403 (kota) -> DUR, kalanlar yapilmaz; onceki AYNI kapakla TAMAM atlanir; onceki sonuc bozuksa yazim yok.
-Mutasyon: gorunurluk filtresi / sure filtresi / test filtresi kalkinca test FAIL."""
+Takip: baslik once (aciklamadan eslesme isaretli), P0D atlanir, Drive klasoru yoksa bos, SONUC her yazimdan sonra, pilot onceki
+kaydi korur. Mutasyon: gorunurluk / sure / test filtresi / baslik onceligi kalkinca test FAIL."""
 import hashlib
 import json
 import os
@@ -76,18 +77,22 @@ VIDS = {
     "AAAAAAAAAA2": vid("AAAAAAAAAA2", "Leo & Cancer, as one?", "Cancer and Leo forever."),
     "AAAAAAAAAA3": vid("AAAAAAAAAA3", "Cancer and Libra test upload"),
     "AAAAAAAAAA4": vid("AAAAAAAAAA4", "Gold symbol art"),
-    "AAAAAAAAAA5": vid("AAAAAAAAAA5", "Aries & Leo, as one?", "Also Virgo and Pisces."),
+    "AAAAAAAAAA5": vid("AAAAAAAAAA5", "Aries & Leo, Virgo and Pisces", "x"),
+    "AAAAAAAAAB1": vid("AAAAAAAAAB1", "Gold zodiac couple art", "Perfect gift for Scorpio and Taurus couples"),   # cift yalniz aciklamada
+    "AAAAAAAAAB2": vid("AAAAAAAAAB2", "Leo & Cancer, as one?", "Also Virgo and Pisces."),       # baslik tek cift, aciklama baska
+    "AAAAAAAAAB3": vid("AAAAAAAAAB3", "Cancer & Leo zero", sure="P0D"),
     "AAAAAAAAAA6": vid("AAAAAAAAAA6", "Cancer & Leo private", gizlilik="private"),
     "AAAAAAAAAA7": vid("AAAAAAAAAA7", "Cancer & Leo processing", yukleme="uploaded"),
     "AAAAAAAAAA8": vid("AAAAAAAAAA8", "Cancer & Leo long video", sure="PT4M10S"),
 }
 SAYFA1 = ["AAAAAAAAAA1", "AAAAAAAAAA2", "AAAAAAAAAA3", "AAAAAAAAAA4"]
-SAYFA2 = ["AAAAAAAAAA5", "AAAAAAAAAA6", "AAAAAAAAAA7", "AAAAAAAAAA8", "AAAAAAAAAA9", "AAAAAAAAAA1"]   # 9 videos.list'te yok, 1 tekrar
+SAYFA2 = ["AAAAAAAAAA5", "AAAAAAAAAA6", "AAAAAAAAAA7", "AAAAAAAAAA8", "AAAAAAAAAA9", "AAAAAAAAAA1"]
+EK = ["AAAAAAAAAB1", "AAAAAAAAAB2", "AAAAAAAAAB3"]   # takip PR'i: baslik once, P0D   # 9 videos.list'te yok, 1 tekrar
 
 
 class Oturum:
-    def __init__(self, hata_id=None, kod=400):
-        self.cagri, self.hata_id, self.kod = [], hata_id, kod
+    def __init__(self, hata_id=None, kod=400, ek=False):
+        self.cagri, self.hata_id, self.kod, self.ek = [], hata_id, kod, ek
 
     def request(self, m, url, params=None, data=None, json=None, files=None, headers=None, timeout=None):
         self.cagri.append((m, url, dict(params or {}), data))
@@ -104,7 +109,7 @@ class Oturum:
         if url.endswith("/youtube/v3/playlistItems"):
             assert params["playlistId"] == "UUkanal"
             if params.get("pageToken") == "P2":
-                return Y(j={"items": [{"contentDetails": {"videoId": v}} for v in SAYFA2]})
+                return Y(j={"items": [{"contentDetails": {"videoId": v}} for v in SAYFA2 + (EK if self.ek else [])]})
             return Y(j={"items": [{"contentDetails": {"videoId": v}} for v in SAYFA1], "nextPageToken": "P2"})
         if url.endswith("/youtube/v3/videos") and m == "GET":
             ids = params["id"].split(",")
@@ -168,7 +173,7 @@ def main():
     at = {x["id"]: x["neden"] for x in plan.get("atlanan", [])}
     kontrol("FAIL kuru: test(3), ciftsiz(4), belirsiz(5), gizli(6), islenmemis(7), uzun(8), listede yok(9) atlanir",
             at.get("AAAAAAAAAA3") == "test video" and at.get("AAAAAAAAAA4") == "baslik/aciklamada cift yok"
-            and at.get("AAAAAAAAAA5", "").startswith("belirsiz: ARIES_LEO,PISCES_VIRGO")
+            and at.get("AAAAAAAAAA5", "") == "belirsiz (baslik): ARIES_LEO,PISCES_VIRGO"
             and at.get("AAAAAAAAAA6", "").startswith("herkese acik degil") and at.get("AAAAAAAAAA7", "").startswith("islenmedi")
             and at.get("AAAAAAAAAA8") == "short degil (sure=250)" and at.get("AAAAAAAAAA9") == "videos.list donmedi"
             and len(plan["atlanan"]) == 7)
@@ -225,16 +230,96 @@ def main():
     (TMP / "man.json").write_text(json.dumps(MAN))
     kontrol("sure_sn: PT15S=15, PT1M5S=65, PT4M10S=250, bos/P=None", R.sure_sn("PT15S") == 15 and R.sure_sn("PT1M5S") == 65
             and R.sure_sn("PT4M10S") == 250 and R.sure_sn("") is None and R.sure_sn("P") is None and R.sure_sn("xx") is None)
+    sifirla()
+    otr = Oturum(ek=True)
+    kos(otr, "kuru")
+    plan = plan_oku()
+    es = {x["id"]: (x["cift"], x["cift_kaynak"]) for x in plan.get("eslesen", [])}
+    at = {x["id"]: x["neden"] for x in plan.get("atlanan", [])}
+    kontrol("kuru: baslikta tek cift (B2 Leo & Cancer) aciklamadaki baska cifte ragmen eslesir, kaynak baslik",
+            es.get("AAAAAAAAAB2") == ("CANCER_LEO", "baslik") and es.get("AAAAAAAAAA1") == ("SCORPIO_TAURUS", "baslik"))
+    kontrol("kuru: baslikta cift yoksa aciklamadan eslesir, kaynak 'aciklama' olarak isaretlenir (B1)",
+            es.get("AAAAAAAAAB1") == ("SCORPIO_TAURUS", "aciklama"))
+    kontrol("FAIL kuru: sure P0D (0 sn) Short sayilmaz, atlanir (B3)", at.get("AAAAAAAAAB3") == "short degil (sure=0)")
+    sifirla()
+    otr = Oturum(ek=True)
+    rc = kos(otr, "hepsi")
+    s = json.loads(YAZILAN.get(f"{R.DRIVE_KLASOR}/SONUC_hepsi.json", "{}"))
+    durum = {x["id"]: x["sonuc"] for x in s.get("sonuc", [])}
+    kontrol("FAIL hepsi (inceleme 1): cifti yalniz aciklamadan bulunan B1'e YAZILMAZ, SONUC'ta ATLANDI_ACIKLAMA; baslikli B2 yazilir",
+            rc == 0 and "AAAAAAAAAB1" not in [v for v, _ in thumbs(otr)] and durum.get("AAAAAAAAAB1") == "ATLANDI_ACIKLAMA"
+            and durum.get("AAAAAAAAAB2") == "TAMAM" and len(thumbs(otr)) == 3)
+    sifirla()
+    otr = Oturum(ek=True)
+    kontrol("FAIL pilot (inceleme 1): aciklamadan eslesen B1 pilotta da yazilmaz", kos(otr, "pilot", "--video", "AAAAAAAAAB1") == 0
+            and not thumbs(otr))
+    # inceleme 2: SONUC Drive'a yazilamazsa ayni video hem TAMAM hem HATA olmaz, DUR, istisna disari cikmaz
+    sifirla()
+    eski_yaz = R.drive_yaz
+    R.drive_yaz = lambda yol, metin: (_ for _ in ()).throw(ortak.Hata("rclone rcat: 503"))
+    try:
+        otr = Oturum()
+        try:
+            rc = kos(otr, "hepsi")
+            disari = False
+        except Exception:
+            rc, disari = None, True
+    finally:
+        R.drive_yaz = eski_yaz
+    kontrol("FAIL hepsi (inceleme 2): Drive yazilamaz -> ilk TAMAM'dan sonra DUR, 2. video denenmez, istisna yok, cikis 1",
+            not disari and rc == 1 and thumbs(otr) == [("AAAAAAAAAA1", K_ST)])
+    # klasor yoksa (ilk kosu) bos kume; baska rclone hatasi DUR
+    eski_rc = R.rclone
+    try:
+        R.rclone = lambda *a, **k: (_ for _ in ()).throw(ortak.Hata("rclone lsf: error listing: directory not found"))
+        sifirla()
+        otr = Oturum()
+        kontrol("hepsi: Drive klasoru yoksa onceki sonuc bos sayilir, iki yazim", kos(otr, "hepsi") == 0 and len(thumbs(otr)) == 2)
+        R.rclone = lambda *a, **k: (_ for _ in ()).throw(ortak.Hata("rclone lsf: couldn't connect"))
+        sifirla()
+        otr = Oturum()
+        kontrol("FAIL hepsi: baska rclone hatasi -> DUR, yazim yok", kos(otr, "hepsi") == 1 and not thumbs(otr))
+    finally:
+        R.rclone = eski_rc
+    # SONUC her yazimdan sonra: ikinci yazimda DUR olsa da ilk TAMAM kaydi Drive'da
+    sifirla()
+    yazimlar = []
+    eski_yaz = R.drive_yaz
+    R.drive_yaz = lambda yol, metin: (yazimlar.append((yol, json.loads(metin))), YAZILAN.__setitem__(yol, metin))
+    try:
+        otr = Oturum(hata_id="AAAAAAAAAA2", kod=429)
+        kos(otr, "hepsi")
+    finally:
+        R.drive_yaz = eski_yaz
+    ara = [j for y, j in yazimlar if y.endswith("SONUC_hepsi.json")]
+    kontrol("hepsi: SONUC her TAMAM'dan sonra yazilir (ilk ara kayit yalniz 1 TAMAM), son kayitta 429 DUR + zaman",
+            len(ara) == 2 and [x["sonuc"] for x in ara[0]["sonuc"]] == ["TAMAM"] and ara[1]["dur"] == "HTTP 429"
+            and ara[1]["zaman"].endswith("Z"))
+    # pilot onceki pilot kayitlarini korur
+    sifirla()
+    ONCEKI[f"{R.DRIVE_KLASOR}/SONUC_pilot.json"] = json.dumps({"sonuc": [{"id": "AAAAAAAAAA1", "sonuc": "TAMAM",
+                                                                       "kapak_sha": MAN["scorpio-and-taurus-k-916.jpg"]}]})
+    otr = Oturum()
+    kos(otr, "pilot", "--video", "AAAAAAAAAA2")
+    s = json.loads(YAZILAN.get(f"{R.DRIVE_KLASOR}/SONUC_pilot.json", "{}"))
+    kontrol("pilot: onceki pilot kaydi (1) korunur, yeni (2) eklenir", sorted(x["id"] for x in s.get("sonuc", [])) == ["AAAAAAAAAA1", "AAAAAAAAAA2"])
+    ONCEKI[f"{R.DRIVE_KLASOR}/SONUC_pilot.json"] = "{bozuk"
+    otr = Oturum()
+    kontrol("FAIL pilot: onceki pilot kaydi bozuk -> DUR, yazim yok", kos(otr, "pilot", "--video", "AAAAAAAAAA2") == 1 and not thumbs(otr))
     kaynak = Path(R.__file__).read_text()
     for ad, eski_m, yeni_m, vid_id in [
+        ("baslik onceligi kalkinca B2 belirsiz olur (eslesmez)", 'c, kaynak = FR.cift_bul(baslik), "baslik"',
+         'c, kaynak = None, "baslik"', "-B2"),
         ("gorunurluk filtresi kalkinca gizli 6 eslesir", 'if st.get("privacyStatus") != "public":', "if False:", "AAAAAAAAAA6"),
-        ("sure filtresi kalkinca uzun 8 eslesir", "if s is None or s > SHORT_AZAMI_SN:", "if False:", "AAAAAAAAAA8"),
+        ("sure filtresi kalkinca uzun 8 eslesir", "if not s or s > SHORT_AZAMI_SN:", "if False:", "AAAAAAAAAA8"),
         ("test filtresi kalkinca 3 eslesir", 'if re.search(r"(?i)\\btest\\b", baslik + "\\n" + acik):', "if False:", "AAAAAAAAAA3"),
     ]:
         assert kaynak.count(eski_m) == 1, ad
         n = {"__name__": "mut", "__file__": R.__file__}
         exec(compile(kaynak.replace(eski_m, yeni_m), "mut", "exec"), n)
-        kontrol(f"mutasyon: {ad} (yukaridaki kontrol FAIL verirdi)", any(x["id"] == vid_id for x in n["plan_kur"](list(VIDS.values()))["eslesen"]))
+        ids = [x["id"] for x in n["plan_kur"](list(VIDS.values()))["eslesen"]]
+        ok = ("AAAAAAAAAB2" not in ids) if vid_id == "-B2" else (vid_id in ids)
+        kontrol(f"mutasyon: {ad} (yukaridaki kontrol FAIL verirdi)", ok)
     bad = [a for a, ok in SONUC if not ok]
     print(f"\n{len(SONUC) - len(bad)}/{len(SONUC)} PASS")
     return 1 if bad else 0

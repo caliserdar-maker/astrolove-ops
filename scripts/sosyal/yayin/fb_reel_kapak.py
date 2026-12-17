@@ -14,6 +14,7 @@ Kapak dosyasi: config/sosyal_video_kaynak.json platform_kapak_klasor/kalibi (vid
 onayli sha256 manifestiyle (platform_kapak_manifest) bayt bayt ayni ve 1080x1920 ise gonderilir, degilse o reel atlanir (HATA). Aciklamasinda "test" gecen reel (gizli test), yayinda olmayan reel (published degil ya da status hazir/yayinda degil: taslak, gizli,
 isleniyor) ve cift bulunamayan reel atlanir, raporda yazilir."""
 import argparse
+import datetime
 import hashlib
 import json
 import re
@@ -135,22 +136,46 @@ def plan_kur(liste):
     return plan
 
 
-def onceki_tamam():
-    """Onceki kosularda TAMAM olan reel'ler: {id: kapak_sha} (kayitta yoksa ''). Dosya yoksa bos; var ama okunamiyor/bozuksa
-    Hata (DUR)."""
-    var = set(rclone("lsf", f"{RCLONE_REMOTE}:{DRIVE_KLASOR}", "--files-only").split())
+def klasor_dosyalari():
+    """Drive klasorundeki dosya adlari; klasor henuz yoksa bos kume (ilk kosu). Baska rclone hatasi Hata (DUR)."""
+    try:
+        return set(rclone("lsf", f"{RCLONE_REMOTE}:{DRIVE_KLASOR}", "--files-only").split())
+    except Hata as e:
+        if "directory not found" in str(e):
+            return set()
+        raise
+
+
+def onceki_kayitlar(ad, var):
+    """SONUC_<mod>.json kayitlari (liste); dosya yoksa []. Okunamiyor / bozuksa Hata (DUR, yazim yok)."""
+    if ad not in var:
+        return []
+    try:
+        j = json.loads(drive_oku(f"{DRIVE_KLASOR}/{ad}"))
+        if not isinstance(j["sonuc"], list) or not all(isinstance(x, dict) and "id" in x for x in j["sonuc"]):
+            raise TypeError("sonuc listesi bozuk")
+        return j["sonuc"]
+    except (ValueError, KeyError, TypeError) as e:
+        raise Hata(f"onceki sonuc okunamadi ({ad}): {type(e).__name__}")
+
+
+def onceki_tamam(var=None):
+    var = klasor_dosyalari() if var is None else var
     ids = {}
     for ad in ("SONUC_hepsi.json", "SONUC_pilot.json"):
-        if ad not in var:
-            continue
-        try:
-            j = json.loads(drive_oku(f"{DRIVE_KLASOR}/{ad}"))
-            for x in j["sonuc"]:
-                if x.get("sonuc") in ("TAMAM", "ONCEKI_TAMAM") and x.get("kapak_sha"):
-                    ids[str(x["id"])] = x["kapak_sha"]
-        except (ValueError, KeyError, TypeError) as e:
-            raise Hata(f"onceki sonuc okunamadi ({ad}): {type(e).__name__}")
+        for x in onceki_kayitlar(ad, var):
+            if x.get("sonuc") in ("TAMAM", "ONCEKI_TAMAM") and x.get("kapak_sha"):
+                ids[str(x["id"])] = x["kapak_sha"]
     return ids
+
+
+def sonuc_yaz(mod, sonuc, atlanan, dur, eski=()):
+    """SONUC_<mod>.json: bu kosunun kayitlari + (pilot) onceki kayitlarin bu kosuda olmayanlari; her video sonrasi yazilir."""
+    ids = {x["id"] for x in sonuc}
+    tum = [x for x in eski if str(x["id"]) not in ids] + list(sonuc)
+    drive_yaz(f"{DRIVE_KLASOR}/SONUC_{mod}.json", json.dumps(
+        {"sonuc": tum, "atlanan": atlanan, "dur": dur,
+         "zaman": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}, ensure_ascii=False, indent=1))
 
 
 def kapak_yaz(http, k, kayit, dizin):
@@ -202,19 +227,22 @@ def main(argv=None, http=None, uyku=time.sleep):
         if not hedefler:
             log(f"DUR: {a.video} planda eslesen reel degil")
             return 2
-    sonuc, hata, dur = [], 0, ""
+    sonuc, hata, dur, eski = [], 0, "", []
+    try:
+        var = klasor_dosyalari()
+        once = onceki_tamam(var) if a.mod == "hepsi" else {}
+        if a.mod == "pilot":
+            eski = onceki_kayitlar("SONUC_pilot.json", var)
+    except Exception as e:
+        log(f"DUR: onceki sonuc okunamadi, yazim yok: {temizle(e)[:200]}")
+        return 1
     if a.mod == "hepsi":
-        try:
-            once = onceki_tamam()
-        except Exception as e:
-            log(f"DUR: onceki sonuc okunamadi, yazim yok: {temizle(e)[:200]}")
-            return 1
         def ayni(x):
             try:
                 return bool(once.get(x["id"])) and once[x["id"]] == V.platform_kapak_sha(kapak_yolu(x["cift"]))
             except Hata:
                 return False
-        sonuc = [{**x, "sonuc": "ONCEKI_TAMAM", "kapak_sha": once[x["id"]]} for x in hedefler if ayni(x)]
+        sonuc += [{**x, "sonuc": "ONCEKI_TAMAM", "kapak_sha": once[x["id"]]} for x in hedefler if ayni(x)]
         hedefler = [x for x in hedefler if not ayni(x)]
         log(f"onceki kosularda TAMAM, atlanan: {len(sonuc)} | yazilacak: {len(hedefler)}")
     with tempfile.TemporaryDirectory() as td:
@@ -228,8 +256,6 @@ def main(argv=None, http=None, uyku=time.sleep):
             try:
                 yazim += 1
                 sha = kapak_yaz(http, k, x, td)
-                sonuc.append({**x, "sonuc": "TAMAM", "kapak_sha": sha})
-                log(f"[{i}/{len(hedefler)}] TAMAM {x['id']} {x['cift']}")
             except Exception as e:
                 hata += 1
                 sonuc.append({**x, "sonuc": f"HATA {temizle(e)[:200]}"})
@@ -237,8 +263,19 @@ def main(argv=None, http=None, uyku=time.sleep):
                 if getattr(e, "api_kod", None) in DUR_KODLARI:
                     dur = f"Graph kodu {e.api_kod}"
                     log(f"DUR: {dur}; kalan reel'ler denenmeyecek")
-    drive_yaz(f"{DRIVE_KLASOR}/SONUC_{a.mod}.json", json.dumps({"sonuc": sonuc, "atlanan": plan["atlanan"], "dur": dur},
-                                                               ensure_ascii=False, indent=1))
+                continue
+            sonuc.append({**x, "sonuc": "TAMAM", "kapak_sha": sha})
+            log(f"[{i}/{len(hedefler)}] TAMAM {x['id']} {x['cift']}")
+            try:   # yarida kalan kosuda TAMAM kaydi kaybolmaz; Drive yazilamazsa DUR (thumbnails try'indan ayri)
+                sonuc_yaz(a.mod, sonuc, plan["atlanan"], dur, eski)
+            except Exception as e:
+                dur = "Drive yazilamadi"
+                log(f"DUR: SONUC Drive'a yazilamadi ({temizle(e)[:200]}); kalan reel'ler denenmeyecek")
+    try:
+        sonuc_yaz(a.mod, sonuc, plan["atlanan"], dur, eski)
+    except Exception as e:
+        log(f"DUR: SONUC Drive'a yazilamadi: {temizle(e)[:200]}")
+        dur = dur or "Drive yazilamadi"
     tamam = sum(1 for x in sonuc if x["sonuc"] == "TAMAM")
     log(f"OZET mod={a.mod} tamam={tamam} onceki_tamam={sum(1 for x in sonuc if x['sonuc'] == 'ONCEKI_TAMAM')} hata={hata}"
         f" yapilmadi={sum(1 for x in sonuc if x['sonuc'].startswith('YAPILMADI'))} dur={dur or '-'}")

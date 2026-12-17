@@ -253,6 +253,34 @@ def main():
     kontrol("FAIL cift_bul: ust uste binen 'Aries and Leo & Virgo' -> BELIRSIZ (lookahead)", R.cift_bul("Aries and Leo & Virgo") == R.BELIRSIZ
             and R.ciftler("Aries and Leo & Virgo") == ["ARIES_LEO", "LEO_VIRGO"])
     kontrol("DUR_KODLARI: 4, 17, 32, 613, 80001, 368, 190", R.DUR_KODLARI == {4, 17, 32, 613, 80001, 368, 190})
+    sifirla()
+    ONCEKI[f"{R.DRIVE_KLASOR}/SONUC_pilot.json"] = json.dumps({"sonuc": [{"id": "11", "sonuc": "TAMAM", "kapak_sha": MAN["scorpio-and-taurus-k-916.jpg"]}]})
+    kos(Oturum(), "pilot", "--video", "12")
+    s = json.loads(YAZILAN.get(f"{R.DRIVE_KLASOR}/SONUC_pilot.json", "{}"))
+    kontrol("pilot: onceki pilot kaydi (11) korunur, yeni (12) eklenir, zaman damgasi var",
+            sorted(x["id"] for x in s.get("sonuc", [])) == ["11", "12"] and s.get("zaman", "").endswith("Z"))
+    sifirla()
+    eski_yaz = R.drive_yaz
+    R.drive_yaz = lambda yol, metin: (_ for _ in ()).throw(ortak.Hata("rclone rcat: 503"))
+    try:
+        otr = Oturum()
+        try:
+            rc = kos(otr, "hepsi")
+            disari = False
+        except Exception:
+            rc, disari = None, True
+    finally:
+        R.drive_yaz = eski_yaz
+    kontrol("FAIL hepsi (inceleme 2): Drive yazilamaz -> ilk TAMAM'dan sonra DUR, 12 denenmez, istisna yok, cikis 1",
+            not disari and rc == 1 and thumbs(otr) == [("11", LAC_ST)])
+    eski_rc = R.rclone
+    try:
+        R.rclone = lambda *a, **k: (_ for _ in ()).throw(ortak.Hata("rclone lsf: error listing: directory not found"))
+        sifirla()
+        otr = Oturum()
+        kontrol("hepsi: Drive klasoru yoksa (ilk kosu) onceki sonuc bos, iki yazim", kos(otr, "hepsi") == 0 and len(thumbs(otr)) == 2)
+    finally:
+        R.rclone = eski_rc
     # mutasyon: test filtresi kalkinca test reel eslesir
     eski = R.plan_kur
     src = Path(R.__file__).read_text().replace('re.search(r"(?i)\\btest\\b", d)', "False")

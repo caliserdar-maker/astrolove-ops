@@ -220,7 +220,7 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
                 if s["platform"] not in kimlikler:
                     kimlikler[s["platform"]] = kimlik.oku(s["platform"])
                 arg = {} if uyku is None else {"uyku": uyku}
-                md_p, kapak_notu = platform_kapak(s, md, Path(td) / s["satir_no"], uyari, etiket)   # FB reel / YT short: lacivert kapak
+                md_p, kapak_notu = platform_kapak(s, md, Path(td) / s["satir_no"], uyari, etiket)   # FB reel / YT short: platform kapagi (TikTok kapagi, 9:16)
                 no = MODUL[s["platform"]].yayinla(http, kimlikler[s["platform"]], s, md_p, **arg)
             except Hata as e:
                 _hata_yaz(tk, s, simdi, ("BELIRSIZ " if e.belirsiz else "") + str(e)[:200], uyari)
@@ -252,12 +252,13 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
 
 
 PLATFORM_KAPAK = ("facebook", "youtube")   # Serdar 17 Ara 2026; Instagram degismez (cover_url genel onayli kapak)
+YT_TANI_KAPALI = True   # 17 Ara aksam: yt_tani baslangic istegi kanalda yer tutucu video olusturdu (8 adet); acilmaz
 
 
 def platform_kapak(s, md, dizin, uyari, etiket):
-    """Platforma giden kapak dosyasini ayni ciftin lacivert 9:16 kapagiyla degistirir (yalniz yerel dosya; kaynak, md5, takvim,
-    ONAY_OZET ve kapilar degismez). Donus (medya listesi, not): not "kapak: lacivert" / "kapak: onayli (yedek)" / "" (kapaksiz ya
-    da baska platform). Lacivert dosya yalniz Merkez onayli sha256 manifestiyle (config platform_kapak_manifest) bayt bayt
+    """Platforma giden kapak dosyasini ayni ciftin platform kapagiyla (TikTok kapagi, 9:16) degistirir (yalniz yerel dosya; kaynak, md5, takvim,
+    ONAY_OZET ve kapilar degismez). Donus (medya listesi, not): not "kapak: platform" / "kapak: onayli (yedek)" / "" (kapaksiz ya
+    da baska platform). Platform kapagi yalniz Merkez onayli sha256 manifestiyle (config platform_kapak_manifest) bayt bayt
     ayniysa gider. Manifest / ayar yoksa sessizce onayli kapak (uyari yok). Manifest varken indirilemeyen, olcusu ya da sha'si
     tutmayan dosyada onayli kapak + uyari. Hicbir hata yayini durdurmaz."""
     try:
@@ -275,15 +276,15 @@ def platform_kapak(s, md, dizin, uyari, etiket):
         drive_indir(yol, hedef, timeout=120)
         olcu = M.jpeg_boyut(hedef)
         if olcu != M.KAPAK_BOYUT:
-            raise Hata(f"lacivert kapak {M.KAPAK_BOYUT[0]}x{M.KAPAK_BOYUT[1]} JPEG degil ({olcu})")
+            raise Hata(f"platform kapagi {M.KAPAK_BOYUT[0]}x{M.KAPAK_BOYUT[1]} JPEG degil ({olcu})")
         sha = hashlib.sha256(hedef.read_bytes()).hexdigest()
         if sha != beklenen:
-            raise Hata(f"lacivert kapak sha256 onayli manifestle ayni degil ({sha[:12]} != {beklenen[:12]})")
-        log(f"{etiket}: lacivert kapak {yol.rsplit('/', 1)[-1]} sha256 {sha}")
-        return [dict(m, yerel=hedef) if m is kp else m for m in md], "kapak: lacivert"
+            raise Hata(f"platform kapagi sha256 onayli manifestle ayni degil ({sha[:12]} != {beklenen[:12]})")
+        log(f"{etiket}: platform kapagi {yol.rsplit('/', 1)[-1]} sha256 {sha}")
+        return [dict(m, yerel=hedef) if m is kp else m for m in md], "kapak: platform"
     except Exception as e:
-        uyari.append(f"{etiket}: lacivert kapak kullanilamadi ({temizle(e)}); onayli kapak gonderildi")
-        log(f"{etiket}: lacivert kapak kullanilamadi ({temizle(e)}); onayli kapak")
+        uyari.append(f"{etiket}: platform kapagi kullanilamadi ({temizle(e)}); onayli kapak gonderildi")
+        log(f"{etiket}: platform kapagi kullanilamadi ({temizle(e)}); onayli kapak")
         return md, "kapak: onayli (yedek)"
 
 
@@ -623,7 +624,11 @@ def medya_temizle(tk, medya_kok, kuru):
 
 
 def yt_tani(http, tk, no):
-    """TANI (17 Ara: satir 9 videos.insert HTTP 400). Takvime yazmaz, video yuklemez (youtube.tani: yalniz baslangic istegi)."""
+    """TANI (17 Ara: satir 9 videos.insert HTTP 400). KAPALI (17 Ara aksam, Merkez karari): "PUT yok, video olusmaz" varsayimi
+    YANLIS cikti; basarili her resumable baslangic istegi kanalda herkese acik govdeli, islenmemis yer tutucu video olusturdu
+    (8 adet, yt_short_kapak kuru 50142818928: uploadStatus=uploaded). Hicbir istek gonderilmeden durur."""
+    if YT_TANI_KAPALI:
+        raise Hata("yt_tani KAPALI: baslangic istegi kanalda yer tutucu video olusturuyor (17 Ara); istek gonderilmedi")
     s = next((x for x in tk.oku() if (x.get("satir_no") or "").strip() == no), None)
     if s is None or (s.get("platform") or "").strip() != "youtube":
         raise Hata(f"yt_tani: satir {no} takvimde youtube satiri degil")
@@ -651,6 +656,8 @@ def main(argv=None, http=None, simdi=None, uyku=None):
     try:
         if a.mod == "kontrol":
             return kontrol(http, simdi)
+        if a.mod == "yt_tani" and YT_TANI_KAPALI:   # Google token / takvim isteginden ONCE (inceleme 17 Ara)
+            raise Hata("yt_tani KAPALI: baslangic istegi kanalda yer tutucu video olusturuyor (17 Ara); istek gonderilmedi")
         tk = T.Takvim(http, T.google_token(http))
         if a.mod == "temizle":
             return medya_temizle(tk, a.medya_kok, a.kuru)

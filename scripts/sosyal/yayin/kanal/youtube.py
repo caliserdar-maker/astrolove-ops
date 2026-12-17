@@ -117,10 +117,15 @@ TANI_VARYANT = ["tam", "defaultAudioLanguage", "paidProductPlacementDetails", "c
                 "defaultLanguage", "selfDeclaredMadeForKids"]
 
 
+TANI_KAPALI = True   # 17 Ara: basarili baslangic istegi kanalda yer tutucu video olusturdu (8 adet); yalniz test acar
+
+
 def tani(http, k, satir, boyut):
-    """TANI (17 Ara, satir 9 HTTP 400): yalniz resumable BASLANGIC istegi gonderilir; PUT (video baytlari) YOK, video
-    olusmaz (oturum adresi kullanilmadan birakilir). Varyant basina bir istek: "tam" = yayinla'nin govdesi, digerleri o alan
+    """TANI (17 Ara, satir 9 HTTP 400): KAPALI (TANI_KAPALI). Yalniz resumable BASLANGIC istegi; PUT YOK, ANCAK basarili
+    istek kanalda yer tutucu video olusturur (17 Ara olcumu, 8 adet). Varyant basina bir istek: "tam" = yayinla'nin govdesi, digerleri o alan
     cikarilmis. Donus [(varyant, "PASS" | "FAIL <hata>")]. Hata ayrintisi yalniz Google'in error.errors[].reason/location alanlari."""
+    if TANI_KAPALI:
+        raise Hata("youtube.tani KAPALI (17 Ara: yer tutucu video olusturuyor); istek gonderilmedi")
     kat = str(__import__("icerik").ayar().get("yt_kategori") or "").strip()
     if not kat.isdigit():
         raise Hata("yt_kategori ayarda yok")

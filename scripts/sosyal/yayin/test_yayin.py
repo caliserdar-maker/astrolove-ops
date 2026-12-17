@@ -3011,7 +3011,16 @@ def senaryo_yt_tani():
     eski_erisim, eski_ayar = YT.erisim, icerik.ayar
     YT.erisim = lambda http, k: "sahte-token"
     icerik.ayar = lambda d=None: {"yt_kategori": "22"}
+    eski_kilit = YT.TANI_KAPALI
     try:
+        try:
+            YT.tani(SahteHttp(), {}, {"satir_no": "9"}, 1)
+            tani_kapali = False
+        except Hata as e:
+            tani_kapali = "KAPALI" in str(e)
+        kontrol("FAIL youtube.tani KAPALI (inceleme 17 Ara): varsayilan kilit acik degil, hicbir istek gonderilmez",
+                YT.TANI_KAPALI is True and tani_kapali and not istekler)
+        YT.TANI_KAPALI = False   # asagidaki govde/varyant kontrolleri icin yalniz bu testte acilir
         s = {"satir_no": "9", "platform": "youtube", "tur": "short", "metin": "Baslik" + chr(10) + "Aciklama", "pano": "a,b", "gorunurluk": "public"}
         g, _ = YT.govde_kur(s, "22")
         kontrol("yt_tani: yayin govdesinde defaultAudioLanguage yok (duzeltilmis govde)", "defaultAudioLanguage" not in g["snippet"])
@@ -3032,8 +3041,32 @@ def senaryo_yt_tani():
         istekler.clear()
         out = dict(YT.tani(SahteHttp(), {}, s, 1234))
         kontrol("yt_tani: duzeltilmis govdede tum varyantlar PASS", all(v == "PASS" for v in out.values()))
+
+        class Yasak:   # 17 Ara: yt_tani KAPALI; takvim okumasi ya da HTTP istegi olursa test FAIL
+            def oku(self):
+                raise AssertionError("yt_tani kapaliyken takvim okundu")
+
+            def __getattr__(self, ad):
+                raise AssertionError(f"yt_tani kapaliyken istek: {ad}")
+        try:
+            calis.yt_tani(Yasak(), Yasak(), "9")
+            kapali = False
+        except calis.Hata as e:
+            kapali = "KAPALI" in str(e)
+        kontrol("FAIL yt_tani KAPALI (17 Ara yer tutucu videolar): hicbir istek ve takvim okumasi olmadan Hata",
+                kapali and calis.YT_TANI_KAPALI is True)
+        eski_gt = calis.T.google_token
+        calis.T.google_token = lambda *a, **k: (_ for _ in ()).throw(AssertionError("yt_tani kapaliyken Google token istendi"))
+        try:
+            rc = calis.main(["yt_tani", "--satirlar", "9"], http=Yasak())
+            main_ok = rc != 0
+        except AssertionError:
+            main_ok = False
+        finally:
+            calis.T.google_token = eski_gt
+        kontrol("FAIL yt_tani main yolu (inceleme 17 Ara): Google token / takvim isteginden ONCE durur, cikis 0 degil", main_ok)
     finally:
-        YT.erisim, icerik.ayar = eski_erisim, eski_ayar
+        YT.erisim, icerik.ayar, YT.TANI_KAPALI = eski_erisim, eski_ayar, eski_kilit
 
 def senaryo_nabiz():
     """nabiz.sh (17 Ara): sahte gh ile; ag yok, sleep 0."""
@@ -3132,9 +3165,9 @@ def senaryo_platform_kapak():
         rc, out, fb, yt, reel, tamam, nt = kos3(ayar, LAC)
         kontrol("platform kapagi: manifestle ayni lacivert FB /thumbnails ve YT thumbnails.set'e gider, 3 satir TAMAM, uyari yok",
                 rc == 0 and tamam and fb == [LAC] and yt == [LAC])
-        kontrol("platform kapagi: gonderilen sha256 loglanir; FB/YT notu 'kapak: lacivert' (PLAN78 izi basta), IG notunda kapak yok",
-                H.sha256(LAC).hexdigest() in out and nt[1].startswith("PLAN78 CANCER_LEO v") and nt[1].endswith("kapak: lacivert")
-                and nt[2].endswith("kapak: lacivert") and "kapak:" not in nt[0])
+        kontrol("platform kapagi: gonderilen sha256 loglanir; FB/YT notu 'kapak: platform' (PLAN78 izi basta), IG notunda kapak yok",
+                H.sha256(LAC).hexdigest() in out and nt[1].startswith("PLAN78 CANCER_LEO v") and nt[1].endswith("kapak: platform")
+                and nt[2].endswith("kapak: platform") and "kapak:" not in nt[0])
         kontrol("platform kapagi: IG reel cover_url degismez (onayli kapagin genel kopyasi)", reel and reel[0][3].get("cover_url") == genel_url(ESKI, ".jpg"))
         rc, out, fb, yt, reel, tamam, nt = kos3(ayar, jpeg(1080, 1920, b"BASKA"))
         kontrol("FAIL platform kapagi: Drive'daki dosya manifest sha'siyla ayni degil -> onayli kapak + uyari, not 'kapak: onayli (yedek)'",
@@ -3142,7 +3175,7 @@ def senaryo_platform_kapak():
                 and nt[1].endswith("kapak: onayli (yedek)"))
         rc, out, fb, yt, reel, tamam, nt = kos3(ayar, None)
         kontrol("FAIL platform kapagi: lacivert dosya yok -> onayli kapak gider, satirlar TAMAM, uyari (cikis 1)",
-                rc == 1 and tamam and fb == [ESKI] and yt == [ESKI] and "lacivert kapak kullanilamadi" in out)
+                rc == 1 and tamam and fb == [ESKI] and yt == [ESKI] and "platform kapagi kullanilamadi" in out)
         rc, out, fb, yt, reel, tamam, nt = kos3(ayar, jpeg(1080, 1350, b"LACIVERT"))
         kontrol("FAIL platform kapagi: lacivert 1080x1920 degil -> onayli kapak gider + uyari", rc == 1 and tamam and fb == [ESKI] and yt == [ESKI])
         rc, out, fb, yt, reel, tamam, nt = kos3({**ayar, "platform_kapak_manifest": str(TMP / "yok.json")}, LAC)
