@@ -283,7 +283,7 @@ def platform_kapak(s, md, dizin, uyari, etiket):
         return [dict(m, yerel=hedef) if m is kp else m for m in md], "kapak: lacivert"
     except Exception as e:
         uyari.append(f"{etiket}: lacivert kapak kullanilamadi ({temizle(e)}); onayli kapak gonderildi")
-        log(f"{etiket}: lacivert kapak kullanilamadi; onayli kapak")
+        log(f"{etiket}: lacivert kapak kullanilamadi ({temizle(e)}); onayli kapak")
         return md, "kapak: onayli (yedek)"
 
 
