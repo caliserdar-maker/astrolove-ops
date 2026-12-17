@@ -1,0 +1,100 @@
+name: sira-okuma
+
+# Subat plani v3 §4.5: kol olcumu icin sorgu sirasi okumasi (baz 1/2, 7. ve 14. gun).
+# SALT OKUR: yalniz API anahtari ile GET (findAllListingsActive, listings/batch). Ilan, Ads ya da ayar degistirmez.
+
+permissions:
+  actions: read
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      tur:
+        description: "poster | dijital | hepsi (genel sorgu kumesi; cift sorgulari her zaman 156 ilan)"
+        default: "hepsi"
+      etiket:
+        description: "Drive klasor etiketi (or. poster_baz1)"
+        required: true
+      kota_alt:
+        description: "kalan kota bunun altina inmez (plan kurali 2000, KARARLAR_20261216_14)"
+        default: "2000"
+      genel:
+        description: "';' ile genel sorgular (bos = tura gore varsayilan)"
+        default: ""
+
+jobs:
+  oku:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum ve girdi kontrolu
+        env:
+          ETIKET: ${{ inputs.etiket }}
+          KOTA_ALT: ${{ inputs.kota_alt }}
+          TUR: ${{ inputs.tur }}
+        run: |
+          set -euo pipefail
+          [ -n "$ETIKET" ] || { echo "::error::etiket bos"; exit 1; }
+          printf '%s' "$ETIKET" | grep -Eq '^[A-Za-z0-9_]{1,40}$' || { echo "::error::etiket gecersiz"; exit 1; }
+          printf '%s' "$KOTA_ALT" | grep -Eq '^[0-9]{1,5}$' || { echo "::error::kota_alt gecersiz"; exit 1; }
+          case "$TUR" in poster|dijital|hepsi) ;; *) echo "::error::tur gecersiz"; exit 1;; esac
+          pip install -q requests==2.34.2
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          echo "STAMP=$(date -u +%Y%m%d_%H%M)" >> "$GITHUB_ENV"
+      - name: Guvenlik testi
+        run: |
+          set -euo pipefail
+          python -m unittest scripts/etsy/test_sira_okuma.py
+          if grep -nE "api\.(patch|put|post|delete)|\.(post_json|put_json|post_file)\(" scripts/etsy/sira_okuma.py; then
+            echo "::error::Salt-okur betikte yazma metodu bulundu"; exit 1
+          fi
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+            [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true
+          fi
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: Sira okumasi (yalniz GET)
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          TUR: ${{ inputs.tur }}
+          KOTA_ALT: ${{ inputs.kota_alt }}
+          GENEL: ${{ inputs.genel }}
+        run: |
+          set +e
+          python scripts/etsy/sira_okuma.py --out _out --tur "$TUR" --kota-alt "$KOTA_ALT" --genel "$GENEL"
+          RC=$?
+          echo "RC=$RC" >> "$GITHUB_ENV"
+          exit 0
+      - name: Cikti Drive'a
+        if: ${{ always() }}
+        env:
+          ETIKET: ${{ inputs.etiket }}
+        run: |
+          set -euo pipefail
+          [ -d _out ] || { echo "::error::cikti yok"; exit 1; }
+          if grep -rqE 'x-api-key|access_token|refresh_token' _out/; then echo "::error::Ciktida sir"; exit 1; fi
+          rclone copy _out "gdrive:ASTROLOVE/TEMP/SIRA_OKUMA/${STAMP}_${ETIKET}" -q
+          echo "Cikti: ASTROLOVE/TEMP/SIRA_OKUMA/${STAMP}_${ETIKET}/"
+      - name: Sonuc
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          rm -rf ~/.config/rclone
+          [ "${RC:-1}" = "0" ] || { echo "::error::sira_okuma cikis $RC (3 = kota DUR)"; exit 1; }
