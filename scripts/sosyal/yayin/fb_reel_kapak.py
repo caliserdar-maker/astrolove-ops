@@ -8,7 +8,8 @@ Modlar:
   pilot : --video ID; yalniz plandaki eslesmis TEK reel'e kapak.
   hepsi : plandaki tum eslesmis reel'lere kapak (her biri ayri; hata digerlerini durdurmaz, cikis 1). Yazimlar arasi YAZIM_ARASI sn;
           Graph hiz/izin kodu (DUR_KODLARI: 4/17/32/613) gelirse kalanlar yapilmadan DUR. Onceki kosularda (SONUC_hepsi /
-          SONUC_pilot) TAMAM olan reel'ler atlanir (ONCEKI_TAMAM); onceki sonuc okunamazsa yazim yok, DUR.
+          SONUC_pilot) AYNI kapakla (kapak_sha = bugunku manifest sha'si) TAMAM olan reel'ler atlanir (ONCEKI_TAMAM); kapak
+          degistiyse (ya da eski kayitta kapak_sha yoksa) yeniden yazilir. Onceki sonuc okunamazsa yazim yok, DUR.
 Kapak dosyasi: config/sosyal_video_kaynak.json platform_kapak_klasor/kalibi (video-kapak-lacivert.yml ciktisi); yalniz Merkez
 onayli sha256 manifestiyle (platform_kapak_manifest) bayt bayt ayni ve 1080x1920 ise gonderilir, degilse o reel atlanir (HATA). Aciklamasinda "test" gecen reel (gizli test), yayinda olmayan reel (published degil ya da status hazir/yayinda degil: taslak, gizli,
 isleniyor) ve cift bulunamayan reel atlanir, raporda yazilir."""
@@ -134,15 +135,18 @@ def plan_kur(liste):
 
 
 def onceki_tamam():
-    """Onceki kosularda TAMAM olan reel id'leri. Dosya yoksa bos; var ama okunamiyor/bozuksa Hata (DUR)."""
+    """Onceki kosularda TAMAM olan reel'ler: {id: kapak_sha} (kayitta yoksa ''). Dosya yoksa bos; var ama okunamiyor/bozuksa
+    Hata (DUR)."""
     var = set(rclone("lsf", f"{RCLONE_REMOTE}:{DRIVE_KLASOR}", "--files-only").split())
-    ids = set()
+    ids = {}
     for ad in ("SONUC_hepsi.json", "SONUC_pilot.json"):
         if ad not in var:
             continue
         try:
             j = json.loads(drive_oku(f"{DRIVE_KLASOR}/{ad}"))
-            ids |= {str(x["id"]) for x in j["sonuc"] if x.get("sonuc") in ("TAMAM", "ONCEKI_TAMAM")}
+            for x in j["sonuc"]:
+                if x.get("sonuc") in ("TAMAM", "ONCEKI_TAMAM") and x.get("kapak_sha"):
+                    ids[str(x["id"])] = x["kapak_sha"]
         except (ValueError, KeyError, TypeError) as e:
             raise Hata(f"onceki sonuc okunamadi ({ad}): {type(e).__name__}")
     return ids
@@ -167,6 +171,7 @@ def kapak_yaz(http, k, kayit, dizin):
                          dosyalar={"source": f})
     if not (isinstance(j, dict) and (j.get("success") or j.get("id"))):
         raise Hata("reel kapagi yanit vermedi")
+    return sha
 
 
 def main(argv=None, http=None, uyku=time.sleep):
@@ -203,8 +208,13 @@ def main(argv=None, http=None, uyku=time.sleep):
         except Exception as e:
             log(f"DUR: onceki sonuc okunamadi, yazim yok: {temizle(e)[:200]}")
             return 1
-        sonuc = [{**x, "sonuc": "ONCEKI_TAMAM"} for x in hedefler if x["id"] in once]
-        hedefler = [x for x in hedefler if x["id"] not in once]
+        def ayni(x):
+            try:
+                return bool(once.get(x["id"])) and once[x["id"]] == V.platform_kapak_sha(kapak_yolu(x["cift"]))
+            except Hata:
+                return False
+        sonuc = [{**x, "sonuc": "ONCEKI_TAMAM", "kapak_sha": once[x["id"]]} for x in hedefler if ayni(x)]
+        hedefler = [x for x in hedefler if not ayni(x)]
         log(f"onceki kosularda TAMAM, atlanan: {len(sonuc)} | yazilacak: {len(hedefler)}")
     with tempfile.TemporaryDirectory() as td:
         yazim = 0
@@ -216,8 +226,8 @@ def main(argv=None, http=None, uyku=time.sleep):
                 uyku(YAZIM_ARASI)
             try:
                 yazim += 1
-                kapak_yaz(http, k, x, td)
-                sonuc.append({**x, "sonuc": "TAMAM"})
+                sha = kapak_yaz(http, k, x, td)
+                sonuc.append({**x, "sonuc": "TAMAM", "kapak_sha": sha})
                 log(f"[{i}/{len(hedefler)}] TAMAM {x['id']} {x['cift']}")
             except Exception as e:
                 hata += 1

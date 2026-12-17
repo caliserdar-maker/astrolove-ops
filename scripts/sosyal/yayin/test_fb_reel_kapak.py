@@ -3,8 +3,8 @@
 Bilinen PASS: kuru yazim yok + plan; pilot tek reel; hepsi tum eslesenler, lacivert bayt gider.
 Bilinen FAIL: test reel / cifti olmayan reel atlanir; pilot plan disi -> 2; kapak 1080x1920 degil -> HATA, cikis 1;
 thumbnails 400 -> HATA, digerleri surer; ayar yok -> yazim yok; birden cok farkli cift -> belirsiz atlanir; yayinda olmayan
-(published False / status hazir degil) atlanir; ayni id bir kez; Graph 613 -> DUR, kalanlar yapilmaz; onceki TAMAM atlanir,
-onceki sonuc bozuksa yazim yok. Mutasyon: test filtresi / yayin filtresi / finditer kalkinca test FAIL."""
+(published False / status hazir degil) atlanir; ayni id bir kez; Graph 613 -> DUR, kalanlar yapilmaz; onceki AYNI kapakla TAMAM atlanir (kapak
+degistiyse yeniden), onceki sonuc bozuksa yazim yok. Mutasyon: test filtresi / yayin filtresi / finditer kalkinca test FAIL."""
 import hashlib
 import json
 import os
@@ -185,12 +185,21 @@ def main():
             and [x["sonuc"] for x in s["sonuc"]] == ["TAMAM", "TAMAM"])
     kontrol("hepsi: iki yazim arasinda bir bekleme (1-2 sn)", UYKU == [R.YAZIM_ARASI] and 1 <= R.YAZIM_ARASI <= 2)
     sifirla()
-    ONCEKI[f"{R.DRIVE_KLASOR}/SONUC_pilot.json"] = json.dumps({"sonuc": [{"id": "12", "sonuc": "TAMAM"}]})
+    ONCEKI[f"{R.DRIVE_KLASOR}/SONUC_pilot.json"] = json.dumps({"sonuc": [{"id": "12", "sonuc": "TAMAM"}, {"id": "11", "sonuc": "TAMAM"}]})
+    otr = Oturum()
+    kontrol("FAIL hepsi: onceki TAMAM ama kayitta kapak_sha yok (eski kapak) -> ikisi de yeniden yazilir", kos(otr, "hepsi") == 0
+            and sorted(thumbs(otr)) == [("11", LAC_ST), ("12", LAC_CL)])
+    sifirla()
+    ONCEKI[f"{R.DRIVE_KLASOR}/SONUC_pilot.json"] = json.dumps({"sonuc": [{"id": "12", "sonuc": "TAMAM", "kapak_sha": MAN["cancer-and-leo-k-916.jpg"]},
+                                                                       {"id": "11", "sonuc": "TAMAM", "kapak_sha": "0" * 64}]})
     otr = Oturum()
     rc = kos(otr, "hepsi")
     s = json.loads(YAZILAN.get(f"{R.DRIVE_KLASOR}/SONUC_hepsi.json", "{}"))
-    kontrol("hepsi: onceki kosuda TAMAM olan 12 atlanir (ONCEKI_TAMAM), yalniz 11 yazilir", rc == 0 and thumbs(otr) == [("11", LAC_ST)]
-            and sorted((x["id"], x["sonuc"]) for x in s["sonuc"]) == [("11", "TAMAM"), ("12", "ONCEKI_TAMAM")])
+    kontrol("hepsi: ayni kapakla TAMAM olan 12 atlanir (ONCEKI_TAMAM); 11 farkli kapakla TAMAM -> yeniden yazilir",
+            rc == 0 and thumbs(otr) == [("11", LAC_ST)]
+            and sorted((x["id"], x["sonuc"]) for x in s["sonuc"]) == [("11", "TAMAM"), ("12", "ONCEKI_TAMAM")]
+            and all(x.get("kapak_sha") == MAN[n] for x, n in zip(sorted(s["sonuc"], key=lambda y: y["id"]),
+                                                                ("scorpio-and-taurus-k-916.jpg", "cancer-and-leo-k-916.jpg"))))
     ONCEKI.clear()
     ONCEKI[f"{R.DRIVE_KLASOR}/SONUC_hepsi.json"] = json.dumps(s)
     otr = Oturum()
