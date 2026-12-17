@@ -14,7 +14,7 @@ permissions:
 on:
   workflow_dispatch:
   schedule:
-    - cron: "23 */3 * * *"
+    - cron: "*/10 * * * *"   # yedek: zincir koparsa en gec ~10 dk (GitHub zamanlamasi gecikebilir); calisan zincir varken kuyrukta 1 bekleyen kalir
 
 concurrency:
   group: sosyal-yayin-nabiz
@@ -23,6 +23,8 @@ concurrency:
 jobs:
   nabiz:
     runs-on: ubuntu-latest
+    # yalniz main ve yalniz herkese acik depo (ozel depoda runner dakikasi ucretli; 17 Ara takip PR'i a, e)
+    if: ${{ github.ref == 'refs/heads/main' && !github.event.repository.private }}
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OKU_TOKEN: ${{ secrets.OPS_ADMIN_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          REF: ${{ github.ref_name }}
+          REF: main
           TUR: "11"
           ARA_SN: "1800"
         run: bash scripts/sosyal/yayin/nabiz.sh

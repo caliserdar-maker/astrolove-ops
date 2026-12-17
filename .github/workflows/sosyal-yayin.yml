@@ -20,7 +20,7 @@ on:
         options: [yayin, onayla, kontrol, ilk_yorum, yt_tani]
         default: yayin
       kuru:
-        description: "Kuru kosu (hicbir sey yazmaz)"
+        description: "Kuru kosu (hicbir sey yazmaz; yt_tani'yi etkilemez, tani zaten video yuklemez)"
         type: boolean
         default: true
       satirlar:

@@ -536,38 +536,62 @@ ILK_YORUM_IZ = "ILK_YORUM_TAMAM"
 IZIN_HATASI_RX = re.compile(r"HTTP 403|\(#200\)")
 
 
+def _ilk_yorum_neden(s):
+    """Ilk yorum kapilari; gecerse None, gecmezse neden."""
+    if s is None:
+        return "takvimde yok"
+    if (s.get("platform") or "").strip() != "facebook":
+        return "platform facebook degil"
+    if not (s.get("DURUM") or "").strip().startswith("TAMAM"):
+        return "DURUM TAMAM degil"
+    if not (s.get("sonuc_no") or "").strip() or not (s.get("link") or "").strip():
+        return "sonuc_no ya da link bos"
+    if ILK_YORUM_IZ in (s.get("not") or ""):
+        return "ilk yorum zaten yazilmis"
+    if "UYARI ilk yorum" not in (s.get("not") or ""):
+        return "notta ilk yorum uyarisi yok (yayinda yorum yazilmis olabilir)"
+    if not IZIN_HATASI_RX.search(s.get("not") or ""):
+        return "notta izin hatasi (403 / (#200)) yok; yalniz izin eksikligiyle yazilamamis yorum tamamlanir"
+    return None
+
+
+def ilk_yorum_notu(guncel, yid):
+    """Not 300 karakterle sinirli: iz (ILK_YORUM_TAMAM <yorum no>) her zaman sonda ve tam kalir; kesilen eski nottur (17 Ara takip b)."""
+    iz = f"{ILK_YORUM_IZ} {yid}"
+    guncel = (guncel or "").strip()
+    return f"{guncel[:300 - len(iz) - 1].rstrip()} {iz}" if guncel else iz
+
+
 def ilk_yorum(http, tk, nolar, kuru):
     """Tek seferlik: ilk yorumu yazilamamis (izin eksikligi, 17 Ara) yayindaki FB satirina Etsy linkini ilk yorum yazar.
     Kapilar: platform facebook, DURUM TAMAM, sonuc_no ve link dolu, notta 'UYARI ilk yorum' var, ILK_YORUM_TAMAM yok.
-    Gecmeyen satir yazilmaz (cikis 1). Kuru: yalniz rapor."""
+    Yorumdan hemen once satir tazeden okunur ve kapilar yeniden denetlenir (17 Ara takip c). Gecmeyen satir yazilmaz (cikis 1).
+    Kuru: yalniz rapor."""
     satirlar = {(s.get("satir_no") or "").strip(): s for s in tk.oku()}
     k = None
     hata = 0
     for n in nolar:
         s = satirlar.get(n)
-        neden = None
-        if s is None:
-            neden = "takvimde yok"
-        elif (s.get("platform") or "").strip() != "facebook":
-            neden = "platform facebook degil"
-        elif not (s.get("DURUM") or "").strip().startswith("TAMAM"):
-            neden = "DURUM TAMAM degil"
-        elif not (s.get("sonuc_no") or "").strip() or not (s.get("link") or "").strip():
-            neden = "sonuc_no ya da link bos"
-        elif ILK_YORUM_IZ in (s.get("not") or ""):
-            neden = "ilk yorum zaten yazilmis"
-        elif "UYARI ilk yorum" not in (s.get("not") or ""):
-            neden = "notta ilk yorum uyarisi yok (yayinda yorum yazilmis olabilir)"
-        elif not IZIN_HATASI_RX.search(s.get("not") or ""):
-            neden = "notta izin hatasi (403 / (#200)) yok; yalniz izin eksikligiyle yazilamamis yorum tamamlanir"
+        neden = _ilk_yorum_neden(s)
         if neden:
             log(f"satir {n}: ilk yorum ATLA ({neden})")
             hata = 1
             continue
-        no, link = s["sonuc_no"].strip(), s["link"].strip()
         if kuru:
-            log(f"satir {n}: KURU ilk yorum yazilirdi (gonderi {no})")
+            log(f"satir {n}: KURU ilk yorum yazilirdi (gonderi {s['sonuc_no'].strip()})")
             continue
+        try:
+            taze = tk.tazele(s)   # okuma ile yorum arasinda baska kosu satiri degistirdiyse (yorum yazildi, DURUM degisti) yazilmaz
+        except Exception as e:
+            log(f"satir {n}: ilk yorum ATLA (tazeden okunamadi: {temizle(e)})")
+            hata = 1
+            continue
+        neden = _ilk_yorum_neden(taze)
+        if neden:
+            log(f"satir {n}: ilk yorum ATLA (tazeden okumada: {neden})")
+            hata = 1
+            continue
+        no, link = taze["sonuc_no"].strip(), taze["link"].strip()
         try:
             if k is None:
                 k = kimlik.oku("facebook")
@@ -579,8 +603,8 @@ def ilk_yorum(http, tk, nolar, kuru):
         log(f"satir {n}: ilk yorum TAMAM {yid}")
         try:
             # not yaziminden once satir tazeden okunur: arada baska kosu notu degistirdiyse uzerine eski not yazilmaz
-            guncel = (tk.tazele(s).get("not") or "").strip()
-            tk.yaz(s, **{"not": f"{guncel} {ILK_YORUM_IZ} {yid}".strip()[:300]})
+            guncel = tk.tazele(s).get("not") or ""
+            tk.yaz(s, **{"not": ilk_yorum_notu(guncel, yid)})
         except Exception as e:
             log(f"satir {n}: yorum yazildi ama not yazilamadi ({temizle(e)}); TEKRAR KOSMAYIN")
             hata = 1

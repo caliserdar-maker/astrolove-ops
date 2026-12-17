@@ -24,8 +24,8 @@ jobs:
       D: gdrive:OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1
       P: gdrive:ASTROLOVE/TEMP/PIN_V6_20261012/_POSTER2000
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4 (17 Ara, SHA sabit)
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5 (17 Ara, SHA sabit)
         with:
           python-version: "3.12"
       - name: Kurulum
@@ -85,7 +85,7 @@ jobs:
             rclone copy _o "$D" -q --max-depth 1 --immutable --include "QC.json" --include "FAIL.txt" --include "KONTAK_*.jpg" --include "MANIFEST_*.json"
             for b in 916 23 169; do N=$(rclone lsf --files-only "$D/$b" | grep -c '\.jpg$' || true); echo "DRIVE $b $N"; [ "$N" = 78 ] || { echo "::error::Drive $b $N/78"; exit 1; }; done
           else
-            rclone copy _o "$D/ORNEK" -q
+            rclone copy _o "$D/ORNEK" -q --immutable
           fi
       - name: Temizle
         if: ${{ always() }}

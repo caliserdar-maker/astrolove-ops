@@ -1110,6 +1110,10 @@ def senaryo_yml():
             and "schedule" not in o["if"] and o["steps"][0]["name"] == "Onay kapisi var mi" and "SOSYAL_ONAY_KAPISI" in str(o["steps"][0]))
     kontrol("yml: ayri kilit gruplari", j["concurrency"]["group"] != o["concurrency"]["group"] and "concurrency" not in d)
     kontrol("yml: elle kuru varsayilan acik", d[True]["workflow_dispatch"]["inputs"]["kuru"]["default"] is True)
+    kontrol("yml: kuru aciklamasi yt_tani'yi etkilemez diyor", "yt_tani'yi etkilemez" in d[True]["workflow_dispatch"]["inputs"]["kuru"]["description"])
+    run = j["steps"][-1]["run"]
+    kontrol("yml: yt_tani satir kapisi (satirlar zorunlu, rakam bicimi, --satirlar)", "yayin|kontrol|ilk_yorum|yt_tani)" in run
+            and '[ "$MOD" = "yt_tani" ]' in run and '[[ "$SATIRLAR" =~ ^[0-9]+(,[0-9]+)*$ ]]' in run and '--satirlar "$SATIRLAR"' in run)
     kontrol("yml: gizli test girdisi bos varsayilan, yalniz dispatch", d[True]["workflow_dispatch"]["inputs"]["gizli_test_satir"]["default"] == ""
             and "workflow_dispatch" in str(j["steps"][-1]["env"]["GIZLI"]))
     adim = [x.get("name") for x in o["steps"]]
@@ -2967,6 +2971,28 @@ def senaryo_ilk_yorum():
     finally:
         FBK.yorum_yaz = asil
     kontrol("ilk_yorum: not yazimindan once tazelenir (arada degisen not korunur)", rc == 0 and satir_al(o, 70)["not"] == "YENI NOT ILK_YORUM_TAMAM CMT1")
+    uzun = "PLAN78 X k UYARI ilk yorum yazilamadi: HTTP 403 (#200) " + "y" * 280
+    o = Oturum([fb(71, notu=uzun)])
+    rc, out = kos(o, "ilk_yorum", "--satirlar", "71")
+    nt = satir_al(o, 71)["not"]
+    kontrol("ilk_yorum b: uzun notta iz kesilmez (sonda tam ILK_YORUM_TAMAM CMT1, en cok 300, PLAN78 basta)",
+            rc == 0 and nt.endswith(" ILK_YORUM_TAMAM CMT1") and len(nt) <= 300 and nt.startswith("PLAN78 X k"))
+    kontrol("ilk_yorum b: kisa not ve bos not", calis.ilk_yorum_notu("A", "C9") == "A ILK_YORUM_TAMAM C9"
+            and calis.ilk_yorum_notu("", "C9") == "ILK_YORUM_TAMAM C9")
+    o = Oturum([fb(72)])
+    from takvim import Takvim as TK
+    asil_tazele = TK.tazele
+
+    def tazele_baska_yazdi(self, satir):   # okuma ile yorum arasinda baska kosu yorumu yazmis
+        o.satirlar[0][o.baslik.index("not")] = "PLAN78 X k UYARI ilk yorum yazilamadi: HTTP 403 (#200) x ILK_YORUM_TAMAM CMT0"
+        return asil_tazele(self, satir)
+    TK.tazele = tazele_baska_yazdi
+    try:
+        rc, out = kos(o, "ilk_yorum", "--satirlar", "72")
+    finally:
+        TK.tazele = asil_tazele
+    kontrol("FAIL ilk_yorum c: tazeden okumada yorum zaten yazilmis -> yorum yok, cikis 1", rc == 1
+            and not any(c[1].endswith("/comments") for c in o.cagri) and "tazeden okumada" in out)
     otr2 = Oturum([fb(66)])
     otr2.yorum_hata = True
     rc, out = kos(otr2, "ilk_yorum", "--satirlar", "66")
@@ -3049,19 +3075,24 @@ if [ "$1" = variable ]; then
   echo "$v"; exit 0
 fi
 if [ "$1" = workflow ] && [ -f "$NABIZ_TETIK_HATA" ]; then exit 1; fi
+if [ "$1" = workflow ] && [ "$3" = sosyal-yayin-nabiz.yml ] && [ -f "$NABIZ_ZH" ]; then
+  z=$(cat "$NABIZ_ZH"); if [ "$z" -gt 0 ]; then echo $((z-1)) > "$NABIZ_ZH"; exit 1; fi
+fi
 exit 0
 """)
     (d / "gh").chmod(0o755)
 
-    def kos_nabiz(degerler, tur="3", tetik_hata=False, ortam=None):
-        for f in ("log", "say", "deger", "th"):
+    def kos_nabiz(degerler, tur="3", tetik_hata=False, ortam=None, zincir_hata=0):
+        for f in ("log", "say", "deger", "th", "zh"):
             (d / f).unlink(missing_ok=True)
         (d / "deger").write_text("".join(x + chr(10) for x in degerler))
         if tetik_hata:
             (d / "th").write_text("1")
+        if zincir_hata:
+            (d / "zh").write_text(str(zincir_hata))
         env = {**os.environ, "PATH": f"{d}{os.pathsep}{os.environ['PATH']}", "NABIZ_LOG": str(d / "log"), "NABIZ_SAY": str(d / "say"),
                "NABIZ_DEGER": str(d / "deger"), "NABIZ_TETIK_HATA": str(d / "th"), "GH_REPO": "o/r", "OKU_TOKEN": "x",
-               "TUR": tur, "ARA_SN": "0", "REF": "main", **(ortam or {})}
+               "TUR": tur, "ARA_SN": "0", "REF": "main", "DENEME_SN": "0 0", "NABIZ_ZH": str(d / "zh"), **(ortam or {})}
         p = subprocess.run(["bash", str(betik)], env=env, capture_output=True, text=True, timeout=60)
         log = (d / "log").read_text().splitlines() if (d / "log").exists() else []
         return p.returncode, p.stdout + p.stderr, log
@@ -3080,6 +3111,20 @@ exit 0
     kontrol("FAIL nabiz: anahtar okunamaz -> cikis 1, tetikleme yok", rc == 1 and not yay(log) and not zin(log))
     rc, out, log = kos_nabiz(["true"], tetik_hata=True)
     kontrol("FAIL nabiz: tetikleme hatasi -> uyari, turlar surer, zincir kurulamaz -> cikis 1", rc == 1 and len(yay(log)) == 3 and "tetiklenemedi" in out)
+    lk = lambda log: [x for x in log if x.startswith("workflow run sosyal-link-kontrol.yml")]
+    rc, out, log = kos_nabiz(["true"])
+    kontrol("nabiz K5: zincir basina tam 1 sosyal-link-kontrol (ilk turda, --ref main)", len(lk(log)) == 1 and "--ref main" in lk(log)[0]
+            and log.index(lk(log)[0]) < log.index(yay(log)[0]))
+    rc, out, log = kos_nabiz(["HATA", "true"])
+    kontrol("nabiz d: anahtar 1 kez okunamaz -> yeniden dener, zincir surer", rc == 0 and len(yay(log)) == 3 and len(zin(log)) == 1)
+    rc, out, log = kos_nabiz(["HATA", "HATA", "HATA", "true"])
+    kontrol("FAIL nabiz d: anahtar 3 kez okunamaz -> cikis 1, tetikleme yok", rc == 1 and not yay(log) and not zin(log))
+    rc, out, log = kos_nabiz(["true"], zincir_hata=2)
+    kontrol("nabiz d: zincir tetiklemesi 2 kez hata -> 3. denemede kurulur, cikis 0", rc == 0 and len(zin(log)) == 3)
+    rc, out, log = kos_nabiz(["true"], zincir_hata=3)
+    kontrol("FAIL nabiz d: zincir 3 denemede de kurulamaz -> cikis 1", rc == 1 and len(zin(log)) == 3 and "3 deneme" in out)
+    rc, out, log = kos_nabiz(["true"], ortam={"DENEME_SN": "x"})
+    kontrol("FAIL nabiz: DENEME_SN bicimi -> cikis 1", rc == 1 and not log)
     rc, out, log = kos_nabiz(["true"], ortam={"OKU_TOKEN": ""})
     kontrol("FAIL nabiz: OKU_TOKEN bos -> cikis 1", rc == 1 and not log)
     rc, out, log = kos_nabiz(["true"], tur="0")
@@ -3087,6 +3132,9 @@ exit 0
     import yaml
     y = yaml.safe_load((KOK.parents[2] / ".github/workflows/sosyal-yayin-nabiz.yml").read_text())
     j = y["jobs"]["nabiz"]
+    kontrol("yml nabiz a/e: REF sabit main, is yalniz main ve herkese acik depoda, yedek cron */10",
+            j["steps"][-1]["env"]["REF"] == "main" and "github.ref == 'refs/heads/main'" in j["if"]
+            and "!github.event.repository.private" in j["if"] and y[True]["schedule"][0]["cron"] == "*/10 * * * *")
     kontrol("yml nabiz: actions write, tek kilit, iptal yok, sure TUR*ARA icinde", y["permissions"].get("actions") == "write"
             and y["concurrency"]["group"] == "sosyal-yayin-nabiz" and y["concurrency"]["cancel-in-progress"] is False
             and j["timeout-minutes"] * 60 > (int(j["steps"][-1]["env"]["TUR"]) - 1) * int(j["steps"][-1]["env"]["ARA_SN"]) + 600)
@@ -3170,6 +3218,9 @@ def senaryo_platform_kapak():
         kontrol("yml lacivert: hepsi ciktisi platform_kapak_klasor ile ayni yer, --immutable, sync yok, rclone surumu sabit",
                 "OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1" in y and gv["platform_kapak_klasor"].startswith("OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1/")
                 and "--immutable" in y and "rclone sync" not in y and "install.sh" not in y)
+        kontrol("yml lacivert: her uses 40 hex SHA'ya sabit, ORNEK kopyasi da --immutable",
+                all(re.fullmatch(r"[0-9a-f]{40}", u.split("@", 1)[1].split()[0]) for u in re.findall(r"uses: (\S+@\S+)", y))
+                and re.search(r'rclone copy _o "\$D/ORNEK" -q --immutable', y))
     finally:
         VAYAR.write_text(eski)
         icerik_kapilari(False)
