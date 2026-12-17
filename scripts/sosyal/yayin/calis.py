@@ -28,7 +28,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ortak import Hata, Http, drive_oku, drive_yaz, log, rclone, temizle, RCLONE_REMOTE  # noqa: E402
+from ortak import Hata, Http, drive_indir, drive_oku, drive_yaz, log, rclone, temizle, RCLONE_REMOTE  # noqa: E402
 import icerik  # noqa: E402
 import kimlik  # noqa: E402
 import medya as M  # noqa: E402
@@ -219,7 +219,8 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
                 if s["platform"] not in kimlikler:
                     kimlikler[s["platform"]] = kimlik.oku(s["platform"])
                 arg = {} if uyku is None else {"uyku": uyku}
-                no = MODUL[s["platform"]].yayinla(http, kimlikler[s["platform"]], s, md, **arg)
+                md_p = platform_kapak(s, md, Path(td) / s["satir_no"], uyari, etiket)   # FB reel / YT short: lacivert kapak
+                no = MODUL[s["platform"]].yayinla(http, kimlikler[s["platform"]], s, md_p, **arg)
             except Hata as e:
                 _hata_yaz(tk, s, simdi, ("BELIRSIZ " if e.belirsiz else "") + str(e)[:200], uyari)
                 uyari.append(f"{etiket}: HATA {'(belirsiz: platformda elle bak) ' if e.belirsiz else ''}{e}")
@@ -246,6 +247,35 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
     if not kuru:
         uyari_yaz(uyari, simdi)
     return 1 if uyari else 0
+
+
+PLATFORM_KAPAK = ("facebook", "youtube")   # Serdar 17 Ara 2026; Instagram degismez (cover_url genel onayli kapak)
+
+
+def platform_kapak(s, md, dizin, uyari, etiket):
+    """Platforma giden kapak dosyasini ayni ciftin lacivert 9:16 kapagiyla degistirir (yalniz yerel dosya; kaynak, md5, takvim,
+    ONAY_OZET ve kapilar degismez). Tanimsiz / indirilemez / 1080x1920 JPEG degilse onayli kapak kalir, uyari yazilir."""
+    if s.get("platform") not in PLATFORM_KAPAK:
+        return md
+    kp = M.kapak(md)
+    if not kp:
+        return md
+    import video_kaynak
+    yol = video_kaynak.platform_kapak_yol(kp["kaynak"])
+    if not yol:
+        return md
+    hedef = Path(dizin) / "platform_kapak.jpg"
+    try:
+        drive_indir(yol, hedef)
+        olcu = M.jpeg_boyut(hedef)
+        if olcu != M.KAPAK_BOYUT:
+            raise Hata(f"lacivert kapak {M.KAPAK_BOYUT[0]}x{M.KAPAK_BOYUT[1]} JPEG degil ({olcu})")
+    except Exception as e:
+        uyari.append(f"{etiket}: lacivert kapak kullanilamadi ({temizle(e)}); onayli kapak gonderildi")
+        log(f"{etiket}: lacivert kapak kullanilamadi; onayli kapak")
+        return md
+    log(f"{etiket}: lacivert kapak {yol.rsplit('/', 1)[-1]}")
+    return [dict(m, yerel=hedef) if m is kp else m for m in md]
 
 
 def _hata_yaz(tk, s, simdi, notu, uyari):

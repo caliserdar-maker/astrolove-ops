@@ -1,0 +1,86 @@
+name: video-kapak-lacivert
+
+# Lacivert video kapagi (Serdar 17 Ara 2026: FB Reels, YouTube Shorts, TikTok, Pinterest video pini ayni tasarim; IG karusel 1. slayt
+# tasarimi, her boy icin yeniden yerlesim, kirpma yok). Uretici sosyal/ig_v6/kapak_uret.py, toplu + QC sosyal/ig_v6/kapak_toplu.py.
+# Poster kaynagi ig-v6 / pin-v6 ile ayni: Drive TEMP/PIN_V6_20261012/_POSTER2000 (78 olmali, 2000x3000).
+# Boylar: 916 = 1080x1920 (FB Reels, YT Shorts, TikTok), 23 = 1000x1500 (Pinterest video pini), 169 = 1280x720 (YT normal video).
+# mod ornek: girdi `ciftler` -> OFIS/VIDEO_KAPAK_LACIVERT_78_20261217/ORNEK/<boy>/ ; mod hepsi: 78 x 3 -> .../<boy>/ (sync).
+# Yayin yok, sosyal hesaplara dokunmaz. Kutuphane surumleri ig-v6 ile ayni (CLAUDE.md PILLOW kurali). Sir loga yazilmaz.
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      mod: {description: "ornek | hepsi", required: true, type: choice, options: [ornek, hepsi]}
+      ciftler: {description: "ornek: cift anahtarlari (virgulle)", required: false, default: "SCORPIO_TAURUS"}
+
+jobs:
+  is:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      D: gdrive:OFIS/VIDEO_KAPAK_LACIVERT_78_20261217
+      P: gdrive:ASTROLOVE/TEMP/PIN_V6_20261012/_POSTER2000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          pip install -q numpy==2.1.3 pillow==11.0.0 scipy==1.14.1 opencv-python-headless==4.10.0.84
+          curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null 2>&1
+          rclone version | sed -n 1p
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Posterler (78 olmali)
+        run: |
+          set -euo pipefail
+          mkdir -p _w/P2000
+          rclone copy "$P" _w/P2000 -q --transfers 8 --include "*.jpg" --max-depth 1
+          N=$(ls _w/P2000/*.jpg | wc -l); echo "POSTER2000 $N"
+          [ "$N" = 78 ] || { echo "::error::78 poster yok ($N)"; exit 1; }
+      - name: Uret + QC
+        env:
+          MOD: ${{ inputs.mod }}
+          CIFTLER: ${{ inputs.ciftler }}
+        run: |
+          set -euo pipefail
+          case "$MOD" in ornek|hepsi) ;; *) echo "::error::mod $MOD"; exit 1;; esac
+          ARG=(--posters _w/P2000 --out _o)
+          if [ "$MOD" = "ornek" ]; then
+            [ -n "${CIFTLER:-}" ] || { echo "::error::ciftler bos"; exit 1; }
+            [[ "$CIFTLER" =~ ^[A-Z]+_[A-Z]+(,[A-Z]+_[A-Z]+)*$ ]] || { echo "::error::ciftler bicimi"; exit 1; }
+            ARG+=(--pairs "$CIFTLER")
+          fi
+          RC=0; python3 sosyal/ig_v6/kapak_toplu.py "${ARG[@]}" || RC=$?
+          cat _o/FAIL.txt
+          echo "RC=$RC" >> "$GITHUB_ENV"
+      - name: Drive
+        env:
+          MOD: ${{ inputs.mod }}
+        run: |
+          set -euo pipefail
+          [ "${RC:-1}" = "0" ] || { echo "::error::QC FAIL, Drive'a yazilmadi"; exit 1; }
+          rm -rf _o/_tmp
+          if [ "$MOD" = "hepsi" ]; then
+            for b in 916 23 169; do rclone sync "_o/$b" "$D/$b" -q --transfers 16; done
+            rclone copy _o "$D" -q --max-depth 1 --include "QC.json" --include "FAIL.txt" --include "KONTAK_*.jpg"
+            for b in 916 23 169; do N=$(rclone lsf --files-only "$D/$b" | grep -c '\.jpg$' || true); echo "DRIVE $b $N"; [ "$N" = 78 ] || { echo "::error::Drive $b $N/78"; exit 1; }; done
+          else
+            rclone copy _o "$D/ORNEK" -q
+          fi
+      - name: Temizle
+        if: ${{ always() }}
+        run: rm -rf ~/.config/rclone
