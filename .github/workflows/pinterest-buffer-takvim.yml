@@ -1,0 +1,97 @@
+name: pinterest-buffer-takvim
+
+# Pinterest takvimi Buffer uzerinden (KARARLAR_20261216_78 madde 3: pilot 49899073067 temiz -> tum takvim Buffer + Actions).
+# Takvim: data/sosyal/pinterest/BUFFER_TAKVIM.csv (77 cift x gorsel + video = 154 pin, Istanbul saati, gunde en cok 4).
+# Gorsel pin = Pinterest v6 p2 sembol cercevesi (karusel kapagi degil). Video = onayli 15 sn set. AI etiketi yok (KARARLAR_58).
+# Zamanli kosu (saatte bir, :17) YALNIZ repo degiskeni YAYIN_PINTEREST=true ise calisir: vadesi gelen ve Buffer'da ayni
+#   ilan + turde pini olmayan satirlar sirayla, kosu basina en cok 4 pin (yetisme dahil), shareNow. Gunluk ust sinir 10 betikte.
+#   Buffer kuyrugu (ucretsiz plan zamanli gonderi siniri) kullanilmaz; zamanlama bu is akisindadir.
+#   Olcum (17 Ara, sosyal-yayin zamanli kosulari 26 Kas - 17 Ara): GitHub saatlik cron'u 5-10 saat arayla, bazen ~24 saatte bir
+#   tetikliyor. Kosu basina 4 = plandaki gunluk 4 pin; gunde tek kosu gelse de birikme olmaz, gec kalan pinler sonraki kosuda
+#   sirayla gider (gunluk 10 siniri asilmaz). Pin saati bu yuzden planlanandan saatler sonra olabilir.
+# Elle: kip=kuru (anahtarla salt okuma: kanal, pano, mevcut pinler, sinirlar; yazim yok) | kip=gonder (adet, erken).
+#   Ilk gercek pin: kip=gonder adet=1 erken=true (takvimin 1. satiri), canlida dogrulanir, sonra YAYIN_PINTEREST=true.
+# Anahtar: secrets.BUFFER_API_KEY (maskeli; sonuc dosyasinda bulunursa FAIL).
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pinterest-buffer
+  cancel-in-progress: false
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      kip:
+        description: "kuru (salt okuma) | gonder (Buffer'a yazar)"
+        type: choice
+        options: [kuru, gonder]
+        default: kuru
+      adet:
+        description: "kosu basina en cok pin (1-4)"
+        type: choice
+        options: ["1", "2", "3", "4"]
+        default: "2"
+      erken:
+        description: "vadesi gelmemis siradaki satir(lar) da gonderilsin (ilk gercek pin icin)"
+        type: boolean
+        default: false
+
+jobs:
+  takvim:
+    if: ${{ (github.event_name == 'schedule' && vars.YAYIN_PINTEREST == 'true') || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KIP: ${{ github.event_name == 'schedule' && 'gonder' || inputs.kip }}
+      ADET: ${{ github.event_name == 'schedule' && '4' || inputs.adet }}
+      ERKEN: ${{ github.event_name == 'workflow_dispatch' && inputs.erken && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests==2.34.2
+      - name: Girdi
+        run: |
+          set -euo pipefail
+          [ -n "$KIP" ] && [ -n "$ADET" ] && [ -n "$ERKEN" ] || { echo "::error::girdi bos"; exit 1; }
+          case "$KIP" in kuru|gonder) ;; *) echo "::error::kip $KIP"; exit 1;; esac
+          [[ "$ADET" =~ ^[1-4]$ ]] || { echo "::error::adet $ADET"; exit 1; }
+          case "$ERKEN" in true|false) ;; *) echo "::error::erken $ERKEN"; exit 1;; esac
+      - name: Test
+        run: python3 -I scripts/sosyal/test_pinterest_buffer.py
+      - name: rclone (video indirme)
+        if: env.KIP == 'gonder'
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi
+      - name: Pinterest takvimi (Buffer)
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: |
+          set +e -uo pipefail
+          [ -n "$BUFFER_API_KEY" ] || { echo "::error::BUFFER_API_KEY yok"; exit 1; }
+          mkdir -p _out
+          ARG=(--takvim data/sosyal/pinterest/BUFFER_TAKVIM.csv --adet "$ADET" --cikti _out/SONUC.json)
+          [ "$KIP" = "kuru" ] && ARG+=(--kuru)
+          [ "$ERKEN" = "true" ] && ARG+=(--erken)
+          python3 scripts/sosyal/pinterest_buffer.py "${ARG[@]}"
+          rc=$?
+          if [ -f _out/SONUC.json ]; then
+            if grep -qF -- "$BUFFER_API_KEY" _out/SONUC.json; then echo "::error::sonucta sir"; exit 1; fi
+            { echo '```json'; cat _out/SONUC.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $rc
+      - if: always()
+        run: rm -rf ~/.config/rclone _out

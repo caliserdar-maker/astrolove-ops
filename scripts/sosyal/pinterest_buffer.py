@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Pinterest pilotu, Buffer GraphQL API uzerinden (KARARLAR_20261216_68; Serdar 16 Ara 2026 "Evet yap").
 
-Bir cift icin iki pin: 1 gorsel pin (IG v6 karusel kapagi ig-1) + 1 video pini (onayli 15 sn video, ilk kare cift kapagi).
+Bir cift icin iki pin: 1 gorsel pin (Pinterest v6 sembol cercevesi p2, 1000x1500; Merkez 17 Ara: karusel kapagi DEGIL, "?" ve
+"Swipe to reveal" Pinterest'te anlamsiz) + 1 video pini (onayli 15 sn video, ilk kare cift kapagi).
 Metinler onayli sosyal metin setinden (data/sosyal/metin/SOSYAL_METIN_78.csv, metin_seti):
   gorsel : baslik = pinterest_baslik, aciklama = pinterest_aciklama
   video  : baslik = youtube_baslik (gorselden FARKLI), aciklama = pinterest_video_aciklama (+ muzik atfi, ayara gore)
@@ -18,13 +19,18 @@ Kapilar (her biri test_pinterest_buffer.py'de PASS + FAIL):
   - medya AI metaverisi (C2PA / JUMBF / XMP / IPTC DigitalSourceType / arac izi) varsa DUR (ai_metaveri)
   - video sha256 = data/sosyal/olcum/K7_OLCUM.json video_sha256[cift]; MP4 marka isom/mp41/mp42/avc1
   - baslik <= 100, aciklama <= 500 karakter; iki pinin basligi ve aciklamasi farkli
-  - link poster78 ilani; gorsel = ciftin onayli IG v6 ig-1'i; video = onayli setten ve ayni cift (video_kaynak)
+  - link poster78 ilani; gorsel = ciftin Pinterest v6 p2 sembol cercevesi (PIN_GORSEL_KALIP); video = onayli setten ve ayni cift (video_kaynak)
   - gunluk ust sinir 10: Istanbul gece yarisindan beri bu Pinterest kanalinda olusturulan gonderi + yeni pin <= 10
   - tek organizasyon, tek bagli (kilitsiz) Pinterest kanali
 Kipler: --kuru (varsayilan): yalniz okuma + plan; medya yukleme ve gonderi YOK. Anahtarsiz kuru: kapilar + canli sema.
         --pilot: medya Buffer'a yuklenir (tek istekte dosya, tus), gonderiler shareNow ile olusturulur, sonuc izlenir.
 Anahtar: ortam BUFFER_API_KEY (GitHub secret); hicbir cikti, dosya ya da hata metnine yazilmaz (ortak.gizle + temizle).
+Takvim (KARARLAR_20261216_78): --takvim data/sosyal/pinterest/BUFFER_TAKVIM.csv [--kuru] [--adet 2] [--erken]
+        vadesi gelen (Istanbul saati) ve Buffer'da henuz olmayan satirlari (ilan + tur) sirayla, kosu basina en cok --adet pin
+        shareNow ile gonderir. Buffer kuyrugu (ucretsiz plan zamanli gonderi siniri) KULLANILMAZ; zamanlama Actions'tadir.
+        --kuru: anahtarla salt okuma (kanal, pano, mevcut pinler, sinirlar), yazim yok. --erken: vadesi gelmemis siradaki satir.
 Kullanim: pinterest_buffer.py --cift LEO_LIBRA [--pilot] [--cikti SONUC.json]"""
+import csv
 import argparse
 import base64
 import hashlib
@@ -56,6 +62,12 @@ IST = ZoneInfo("Europe/Istanbul")
 MEDYA_ONEK = "media:"
 MP4_MARKA = {b"isom", b"mp41", b"mp42", b"avc1"}
 CIFT_RX = re.compile(r"^[A-Z]+_[A-Z]+$")
+PIN_GORSEL_KALIP = "media:pinterest/v6/{a}-and-{b}-zodiac-wall-art-astroloveart-p2.jpg"
+
+
+def pin_gorseli(cift):
+    a, b = cift.lower().split("_", 1)
+    return PIN_GORSEL_KALIP.format(a=a, b=b)
 
 
 # ---------------------------------------------------------------- plan + kapilar (saf)
@@ -70,13 +82,10 @@ def pinler(cift):
         raise Hata(f"{cift} onayli metin setinde yok")
     s, m = setler[cift], metin_seti.mod()
     link = f"https://astroloveart.etsy.com/listing/{ids[cift]}"
-    kar = icerik.karusel_yollari(cift)
-    if not kar:
-        raise Hata("karusel ayari eksik (config/sosyal_icerik.json)")
     return [
         {"tur": "gorsel", "cift": cift, "baslik": s["pinterest_baslik"].strip(),
          "aciklama": metin_seti.metin(s, "pinterest_aciklama", m).strip(), "pano": s["pinterest_pano"].strip(),
-         "link": link, "medya": kar[0]},
+         "link": link, "medya": pin_gorseli(cift)},
         {"tur": "video", "cift": cift, "baslik": s["youtube_baslik"].strip(),
          "aciklama": metin_seti.metin(s, "pinterest_video_aciklama", m).strip(), "pano": s["pinterest_pano"].strip(),
          "link": link, "medya": video_kaynak.yol(cift)},
@@ -112,9 +121,8 @@ def kapilar(pl):
         if not lid or lc != p["cift"]:
             h.append(f"{ad}: link ayni ciftin poster78 ilani degil")
         if ad == "gorsel":
-            kar = icerik.karusel_yollari(p["cift"], d)
-            if not kar or p["medya"] != kar[0] or not p["medya"].startswith(MEDYA_ONEK):
-                h.append("gorsel: medya ciftin onayli IG v6 ig-1 gorseli degil")
+            if p["medya"] != pin_gorseli(p["cift"]) or not p["medya"].startswith(MEDYA_ONEK):
+                h.append("gorsel: medya ciftin Pinterest v6 p2 sembol cercevesi degil")
         elif ad == "video":
             vc = video_kaynak.video_cifti(p["medya"])
             if vc is None or "_".join(vc).upper() != p["cift"]:
@@ -420,13 +428,14 @@ class Buffer:
     def _durumlar(self):
         return sorted(e["name"] for e in self.tur("PostStatus")["enumValues"])
 
-    def mevcut_pinler(self, org, kanal_id, lid):
-        """Kanaldaki TUM durumlardaki (PostStatus enumunun hepsi acikca istenir) gonderilerden ayni Etsy ilanina gidenler:
-        ({"image"|"video": [(post_id, durum)]}, okunan gonderi sayisi). Okunamayan alan ya da bilinmeyen varlik turu -> DUR."""
+    def kanal_pinleri(self, org, kanal_id):
+        """Kanaldaki TUM durumlardaki (PostStatus enumunun hepsi acikca istenir) gonderiler, Etsy ilan no'suna gore:
+        ({lid: {"image": [(post_id, durum)], "video": [...], "bilinmeyen": [post_id]}}, okunan gonderi sayisi).
+        Okunamayan alan -> DUR. Etsy ilanina gitmeyen gonderi yok sayilir."""
         q = ("query($i:PostsInput!,$a:String){posts(first:100,after:$a,input:$i){edges{node{id status assets{type} "
              "metadata{__typename ... on PinterestPostMetadata{url}}}}pageInfo{hasNextPage endCursor}}}")
         filtre = {"channelIds": [kanal_id], "status": self._durumlar()}
-        out, imlec, sayi = {"image": [], "video": []}, None, 0
+        out, imlec, sayi = {}, None, 0
         for _ in range(50):
             d = self.gql(q, {"i": {"organizationId": org, "filter": filtre}, "a": imlec})["posts"]
             for e in d["edges"]:
@@ -434,20 +443,38 @@ class Buffer:
                 sayi += 1
                 if not all(k in n for k in ("id", "status", "assets", "metadata")):
                     raise Hata(f"gonderi alanlari okunamadi ({n.get('id')}); tekrar korumasi kurulamadi")
-                url = (n["metadata"] or {}).get("url")
-                if listing_id(url) != lid:
+                lid = listing_id((n["metadata"] or {}).get("url"))
+                if not lid:
                     continue
+                kayit = out.setdefault(lid, {"image": [], "video": [], "bilinmeyen": []})
                 turler = [str((a or {}).get("type") or "").strip().lower() for a in n["assets"] or []]
-                if not turler or any(t not in out for t in turler):
-                    raise Hata(f"ayni ilana giden gonderi {n['id']} varlik turu bilinmiyor ({turler}); DUR")
+                if not turler or any(t not in ("image", "video") for t in turler):
+                    kayit["bilinmeyen"].append(n["id"])
+                    continue
                 for t in set(turler):
-                    out[t].append((n["id"], n["status"]))
+                    kayit[t].append((n["id"], n["status"]))
             if not d["pageInfo"]["hasNextPage"]:
                 return out, sayi
             imlec = d["pageInfo"]["endCursor"]
             if not imlec:
                 raise Hata("sayfa imleci yok; tekrar korumasi okunamadi")
         raise Hata("kanal gonderileri 5000'den fazla, tekrar korumasi okunamadi")
+
+    def mevcut_pinler(self, org, kanal_id, lid):
+        """Ayni Etsy ilanina giden gonderiler ({"image"|"video": [(post_id, durum)]}, okunan sayi). Bilinmeyen varlik turu DUR."""
+        hepsi, sayi = self.kanal_pinleri(org, kanal_id)
+        k = hepsi.get(lid) or {"image": [], "video": [], "bilinmeyen": []}
+        if k["bilinmeyen"]:
+            raise Hata(f"ayni ilana giden gonderi {k['bilinmeyen'][0]} varlik turu bilinmiyor; DUR")
+        return {"image": k["image"], "video": k["video"]}, sayi
+
+    def sinirlar(self):
+        """Organizasyon plan sinirlari (bilgi; okunamazsa None). Takvim Buffer kuyrugunu kullanmaz (shareNow)."""
+        try:
+            o = self.gql("query{account{organizations{id limits{scheduledPosts channels}}}}")["account"]["organizations"]
+            return o[0].get("limits") if len(o) == 1 else None
+        except Hata:
+            return None
 
     def bugun_sayisi(self, org, kanal_id, simdi):
         bas = simdi.astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
@@ -634,12 +661,157 @@ def calis(cift, pilot, http, anahtar, simdi=None, bekle=time.sleep, izle_sn=300,
     return sonuc
 
 
+# ---------------------------------------------------------------- takvim (KARARLAR_20261216_78)
+TAKVIM_ALAN = ["sira", "tarih", "saat", "cift", "tur"]
+PILOT_CIFT = "LEO_LIBRA"          # pilot (run 49899073067) iki pini zaten gonderdi; takvimde yok
+TAKVIM_HARIC = {("CANCER_LEO", "gorsel")}   # Merkez 17 Ara: ilanda 16-17 Ara'da acilmis 2 "Combined Zodiac Symbol" pini var
+TAKVIM_ADET_MAX = 4               # kosu basina ust sinir (yetisme dahil)
+PIN_ARASI_SN = 90                 # ardisik shareNow pinleri arasi bekleme (inceleme DUSUK-2)
+TARIH_RX, SAAT_RX = re.compile(r"^2[0-9]{3}-[01][0-9]-[0-3][0-9]$"), re.compile(r"^[0-2][0-9]:[0-5][0-9]$")
+
+
+def takvim_oku(yol):
+    """Takvim satirlari (sira, zaman (UTC), cift, tur). Kapilar: baslik, bicim, sira 1..N artan, zaman artan ve tekrarsiz,
+    her poster78 cifti (pilot haric) tam bir gorsel + bir video satiri (TAKVIM_HARIC disinda), pilot cifti yok. Hata -> DUR."""
+    with open(yol, encoding="utf-8", newline="") as f:
+        r = csv.DictReader(f)
+        if r.fieldnames != TAKVIM_ALAN:
+            raise Hata(f"takvim basligi {r.fieldnames} (beklenen {TAKVIM_ALAN})")
+        satir = list(r)
+    out, h, gorulen, onceki = [], [], set(), None
+    for n, x in enumerate(satir, 1):
+        if x["sira"] != str(n):
+            h.append(f"satir {n}: sira {x['sira']!r}")
+        if not TARIH_RX.match(x["tarih"] or "") or not SAAT_RX.match(x["saat"] or ""):
+            h.append(f"satir {n}: tarih/saat bicimi")
+            continue
+        try:
+            z = datetime.strptime(f"{x['tarih']} {x['saat']}", "%Y-%m-%d %H:%M").replace(tzinfo=IST).astimezone(timezone.utc)
+        except ValueError:
+            h.append(f"satir {n}: gecersiz tarih/saat")
+            continue
+        if onceki and z <= onceki:
+            h.append(f"satir {n}: zaman artan degil")
+        onceki = z
+        if x["tur"] not in ("gorsel", "video"):
+            h.append(f"satir {n}: tur {x['tur']!r}")
+        if (x["cift"], x["tur"]) in gorulen:
+            h.append(f"satir {n}: {x['cift']} {x['tur']} tekrar")
+        gorulen.add((x["cift"], x["tur"]))
+        out.append({"sira": n, "zaman": z, "tarih": x["tarih"], "saat": x["saat"], "cift": x["cift"], "tur": x["tur"]})
+    ciftler = set(icerik.poster78().values()) - {PILOT_CIFT}
+    bek = {(c, t) for c in ciftler for t in ("gorsel", "video")} - TAKVIM_HARIC
+    if gorulen - bek:
+        h.append(f"takvimde fazla/yanlis satir: {sorted(gorulen - bek)[:3]}")
+    if bek - gorulen:
+        h.append(f"takvimde eksik satir: {sorted(bek - gorulen)[:3]} (toplam {len(bek - gorulen)})")
+    if h:
+        raise Hata("takvim: " + " | ".join(h[:8]))
+    return out
+
+
+def takvim_calis(yol, kuru, http, anahtar, adet=2, erken=False, simdi=None, bekle=time.sleep, izle_sn=300,
+                 kaydet=lambda s: None):
+    """Vadesi gelen (erken: siradaki) ve Buffer'da ayni ilan + turde pini olmayan satirlar sirayla, en cok `adet` pin.
+    Her pin oncesi ciftin iki pini birlikte kapilardan gecer (pilotla ayni kapilar). Gunluk ust sinir 10 aynen."""
+    simdi = simdi or datetime.now(timezone.utc)
+    if not 1 <= adet <= TAKVIM_ADET_MAX:
+        raise Hata(f"adet 1..{TAKVIM_ADET_MAX} olmali")
+    anahtar = anahtar_temizle(anahtar)
+    if not anahtar:
+        raise Hata("BUFFER_API_KEY yok (takvim anahtar ister)")
+    satirlar = takvim_oku(yol)
+    b = Buffer(http, anahtar)
+    b.okuma_dogrula()
+    org = b.org()
+    kanal = b.pinterest_kanali(org)
+    pano_adi = {pinler(x["cift"])[0]["pano"].casefold() for x in satirlar}
+    if len(pano_adi) != 1:
+        raise Hata(f"takvim tek panoya gitmeli, metin setinde {len(pano_adi)} pano")
+    panolar = [x for x in ((kanal.get("metadata") or {}).get("boards") or []) if x["name"].strip().casefold() in pano_adi]
+    if len(panolar) != 1:
+        raise Hata(f"pano Pinterest'te {len(panolar)} adet (tam 1 olmali; pano olusturulmaz)")
+    var, okunan = b.kanal_pinleri(org, kanal["id"])
+    ids = {c: lid for lid, c in icerik.poster78().items()}
+    bekleyen, gonderilmis, vadeli, hatali = [], 0, 0, []
+    for x in satirlar:
+        k = var.get(ids[x["cift"]]) or {"image": [], "video": [], "bilinmeyen": []}
+        if k["bilinmeyen"]:
+            raise Hata(f"{x['cift']} ilanina giden gonderi {k['bilinmeyen'][0]} varlik turu bilinmiyor; DUR")
+        if x["zaman"] <= simdi:
+            vadeli += 1
+        if k[TUR_ESLE[x["tur"]]]:
+            gonderilmis += 1
+            # hata durumundaki pin yeniden denenmez (tekrar riski); her kosunun sonucunda ayrica listelenir (inceleme ORTA-2)
+            hatali += [f"{x['sira']} {x['cift']} {x['tur']} {pid}" for pid, d in k[TUR_ESLE[x["tur"]]] if d == "error"]
+            continue
+        if x["zaman"] <= simdi or erken:
+            bekleyen.append(x)
+    sayi = b.bugun_sayisi(org, kanal["id"], simdi)
+    kalan_gun = max(0, GUNLUK_SINIR - sayi)
+    secilen = bekleyen[:min(adet, kalan_gun)]
+    sonuc = {"kip": "takvim-kuru" if kuru else "takvim", "simdi_utc": simdi.isoformat(), "kanal": kanal["name"],
+             "pano": panolar[0]["name"], "satir": len(satirlar), "vadesi_gelen": vadeli, "buffer_da_olan": gonderilmis,
+             "bekleyen_vadeli": len([x for x in bekleyen if x["zaman"] <= simdi]), "okunan_gonderi": okunan,
+             "bugun_onceki": sayi, "sinirlar": b.sinirlar(), "buffer_hata": hatali,
+             "siradaki": [f"{x['sira']} {x['tarih']} {x['saat']} {x['cift']} {x['tur']}" for x in satirlar
+                          if x["zaman"] > simdi and not (var.get(ids[x["cift"]]) or {}).get(TUR_ESLE[x["tur"]])][:4],
+             "pinler": []}
+    if bekleyen and not kalan_gun:
+        sonuc["not"] = f"gunluk ust sinir {GUNLUK_SINIR} doldu; bekleyenler yarin"
+    for x in secilen:
+        pl = pinler(x["cift"])
+        h = kapilar(pl)
+        if h:
+            raise Hata(f"{x['cift']} kapi: " + " | ".join(h))
+        p = next(q for q in pl if q["tur"] == x["tur"])
+        girdi = gonderi_girdisi(p, kanal["id"], panolar[0]["serviceId"], YER_TUTUCU)
+        b.sema_dogrula([girdi])
+        if ai_anahtarlari(girdi):
+            raise Hata(f"girdide AI/sentetik isaretli alan var: {ai_anahtarlari(girdi)}")
+        sonuc["pinler"].append({"sira": x["sira"], "cift": x["cift"], "plan": f"{x['tarih']} {x['saat']}",
+                                **{k: p[k] for k in ("tur", "baslik", "link", "medya")}})
+    kaydet(sonuc)
+    if kuru or not secilen:
+        return sonuc
+    with tempfile.TemporaryDirectory() as dz:
+        for n, (x, s) in enumerate(zip(secilen, sonuc["pinler"])):
+            if n:
+                bekle(PIN_ARASI_SN)
+            p = next(q for q in pinler(x["cift"]) if q["tur"] == x["tur"])
+            y = medya_indir(http, p, dz)
+            s["medya_sha256"] = hashlib.sha256(y.read_bytes()).hexdigest()
+            s["ai_metaveri"] = "yok"
+            vid = b.yukle(org, y, y.name)
+            s["post_id"] = b.gonder(gonderi_girdisi(p, kanal["id"], panolar[0]["serviceId"], vid))
+            ortak.log(f"{x['sira']} {x['cift']} {x['tur']} pin olusturuldu: {s['post_id']}")
+            kaydet(sonuc)
+    son = time.monotonic() + izle_sn
+    while True:
+        for s in sonuc["pinler"]:
+            if s.get("durum") in ("sent", "error"):
+                continue
+            d = b.durum(s["post_id"])
+            s.update(durum=d["status"], pin_link=d.get("externalLink"), hata=(d.get("error") or {}).get("message"))
+        if all(s.get("durum") in ("sent", "error") for s in sonuc["pinler"]) or time.monotonic() > son:
+            break
+        bekle(15)
+    kaydet(sonuc)
+    return sonuc
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cift", required=True)
+    ap.add_argument("--cift")
     ap.add_argument("--pilot", action="store_true", help="medya yukle + gonder (yoksa kuru)")
+    ap.add_argument("--takvim", help="takvim CSV (data/sosyal/pinterest/BUFFER_TAKVIM.csv)")
+    ap.add_argument("--kuru", action="store_true", help="takvim: salt okuma, yazim yok")
+    ap.add_argument("--adet", type=int, default=2)
+    ap.add_argument("--erken", action="store_true", help="takvim: vadesi gelmemis siradaki satir(lar)")
     ap.add_argument("--cikti")
     a = ap.parse_args(argv)
+    if bool(a.cift) == bool(a.takvim):
+        ap.error("--cift ya da --takvim (biri)")
     import requests
     son = {}
 
@@ -649,17 +821,21 @@ def main(argv=None):
             Path(a.cikti).write_text(ortak.temizle(json.dumps(s, ensure_ascii=False, indent=2)), encoding="utf-8")
 
     try:
-        s = calis(a.cift, a.pilot, requests.Session(), os.environ.get("BUFFER_API_KEY", ""), kaydet=kaydet)
+        if a.takvim:
+            s = takvim_calis(a.takvim, a.kuru, requests.Session(), os.environ.get("BUFFER_API_KEY", ""), adet=a.adet,
+                             erken=a.erken, kaydet=kaydet)
+        else:
+            s = calis(a.cift, a.pilot, requests.Session(), os.environ.get("BUFFER_API_KEY", ""), kaydet=kaydet)
     except Exception as e:  # noqa: BLE001 - Hata disi istisnada da kismi sonuc + hata yazilir
         metin = str(e) if isinstance(e, Hata) else f"{type(e).__name__}: {ortak.temizle(str(e))[:200]}"
         ortak.log(f"DUR: {metin}")
-        s = son.get("s") or {"cift": a.cift, "kip": "pilot" if a.pilot else "kuru"}
+        s = son.get("s") or ({"kip": "takvim"} if a.takvim else {"cift": a.cift, "kip": "pilot" if a.pilot else "kuru"})
         s["hata"] = metin
         kaydet(s)
         ortak.log(json.dumps(s, ensure_ascii=False, indent=2))
         return 1
     ortak.log(json.dumps(s, ensure_ascii=False, indent=2))
-    if a.pilot and not all(p.get("durum") == "sent" for p in s["pinler"] if "atlandi" not in p):
+    if (a.pilot or (a.takvim and not a.kuru)) and not all(p.get("durum") == "sent" for p in s["pinler"] if "atlandi" not in p):
         ortak.log("UYARI: gonderilen pinlerin hepsi 'sent' degil")
         return 2
     return 0

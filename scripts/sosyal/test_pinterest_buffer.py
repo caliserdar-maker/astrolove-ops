@@ -82,7 +82,8 @@ class Yanit:
 class SahteHttp:
     def __init__(self, **ayar):
         self.a = dict(org=1, kanallar=None, bugun=0, gonder_hata=None, gorsel=JPEG, gql_hata=None, sema=SEMA, mevcut=(),
-                      yukleme_yanit=None, gonder_hata_sira=None, gonder_yanit=None)
+                      yukleme_yanit=None, gonder_hata_sira=None, gonder_yanit=None,
+                      gorsel_yol="pinterest/v6/leo-and-libra-zodiac-wall-art-astroloveart-p2.jpg")
         self.a.update(ayar)
         self.yukleme, self.gonderi, self.sorgular, self.posts_girdi, self.kimliksiz = [], [], [], None, []
 
@@ -96,7 +97,7 @@ class SahteHttp:
                                          {"serviceId": "B123", "name": "Zodiac Compatibility Art"}]}}]
 
     def get(self, url, timeout=None):
-        assert url.startswith(P.MEDIA_BASE + "/instagram/v6/"), url
+        assert url == P.MEDIA_BASE + "/" + self.a["gorsel_yol"], url
         return Yanit(200, icerik=self.a["gorsel"])
 
     def post(self, url, json=None, data=None, headers=None, timeout=None):
@@ -214,8 +215,8 @@ kontrol("kuru: basliklar ve aciklamalar farkli",
         s["pinler"][0]["baslik"] != s["pinler"][1]["baslik"] and s["pinler"][0]["aciklama"] != s["pinler"][1]["aciklama"])
 kontrol("kuru: link LEO_LIBRA poster78 ilani", all(p["link"] == "https://astroloveart.etsy.com/listing/4570198669" for p in s["pinler"]))
 kontrol("kuru: pano Zodiac Compatibility Art", s["pano"] == "Zodiac Compatibility Art")
-kontrol("kuru: gorsel ig-1, video onayli set",
-        s["pinler"][0]["medya"] == "media:instagram/v6/LEO_LIBRA/leo-and-libra-astroloveart-ig-1.jpg"
+kontrol("kuru: gorsel Pinterest v6 p2 sembol cercevesi, video onayli set",
+        s["pinler"][0]["medya"] == "media:pinterest/v6/leo-and-libra-zodiac-wall-art-astroloveart-p2.jpg"
         and s["pinler"][1]["medya"] == "OFIS/VIDEO15_E3_78_20261211_v2/YAYIN/leo-and-libra-e3.mp4")
 kontrol("gun baslangici Istanbul gece yarisi (21:00Z onceki gun)",
         h.posts_girdi["filter"]["createdAt"]["start"] == "2026-12-15T21:00:00Z" and h.posts_girdi["filter"]["channelIds"] == ["pk1"])
@@ -267,8 +268,12 @@ dur("101 karakter baslik", "baslik bos ya da")
 sifirla()
 pin_degistir(0, link="https://astroloveart.etsy.com/listing/4570143815")
 dur("baska ciftin linki", "link ayni ciftin")
-pin_degistir(0, medya="media:instagram/v6/LEO_LIBRA/leo-and-libra-astroloveart-ig-2.jpg")
-dur("ig-2 gorsel", "ig-1")
+pin_degistir(0, medya="media:instagram/v6/LEO_LIBRA/leo-and-libra-astroloveart-ig-1.jpg")
+dur("karusel kapagi ig-1 gorsel", "sembol cercevesi")
+pin_degistir(0, medya="media:pinterest/v6/leo-and-libra-zodiac-wall-art-astroloveart-p1.jpg")
+dur("p1 gorsel", "sembol cercevesi")
+pin_degistir(0, medya="media:pinterest/v6/aries-and-leo-zodiac-wall-art-astroloveart-p2.jpg")
+dur("baska ciftin p2 gorseli", "sembol cercevesi")
 pin_degistir(1, medya="OFIS/VIDEO15_E3_78_20261211_v2/YAYIN/aries-and-leo-e3.mp4")
 dur("baska ciftin videosu", "video:")
 sifirla()
@@ -501,6 +506,152 @@ class _Kodlamaz(SahteHttp):
 
 
 dur("istek basliginda ASCII disi -> acik mesaj", "ASCII disi karakter", http=_Kodlamaz())
+
+# ================================================================ TAKVIM (KARARLAR_20261216_78)
+import csv as _csv  # noqa: E402
+TAKVIM = P.icerik.KOK / "data/sosyal/pinterest/BUFFER_TAKVIM.csv"
+SATIR = P.takvim_oku(TAKVIM)
+kontrol("takvim: depodaki CSV kapidan gecer (153 satir, 77 cift x gorsel+video - CANCER_LEO gorsel, pilot yok)",
+        len(SATIR) == 153 and "LEO_LIBRA" not in {x["cift"] for x in SATIR}
+        and ("CANCER_LEO", "gorsel") not in {(x["cift"], x["tur"]) for x in SATIR}
+        and ("CANCER_LEO", "video") in {(x["cift"], x["tur"]) for x in SATIR})
+kontrol("takvim: gunde en cok 4 pin (gunluk ust sinir 10'un altinda)",
+        max(sum(1 for x in SATIR if x["tarih"] == t) for t in {x["tarih"] for x in SATIR}) <= 4)
+IDS = {c: lid for lid, c in P.icerik.poster78().items()}
+
+
+class TakvimHttp(SahteHttp):
+    def get(self, url, timeout=None):
+        assert url.startswith(P.MEDIA_BASE + "/pinterest/v6/") and url.endswith("-p2.jpg"), url
+        self.indirilen = getattr(self, "indirilen", []) + [url]
+        return Yanit(200, icerik=self.a["gorsel"])
+
+
+def plink(cift):
+    return f"https://astroloveart.etsy.com/listing/{IDS[cift]}"
+
+
+P.video_sha = lambda cift: MP4_SHA
+P.ortak.drive_indir = drive_sahte()
+T_SIMDI = datetime(2026, 12, 18, 14, 0, tzinfo=timezone.utc)   # 17:00 TR: 1. ve 2. satir vadeli (12:30, 16:30)
+
+
+def tk(http=None, kuru=False, yol=TAKVIM, **kw):
+    http = http or TakvimHttp()
+    kw.setdefault("simdi", T_SIMDI)
+    return http, P.takvim_calis(yol, kuru, http, kw.pop("anahtar", ANAHTAR), bekle=lambda *_: None, izle_sn=1, **kw)
+
+
+def tdur(ad, beklenen, **kw):
+    try:
+        tk(**kw)
+    except P.Hata as e:
+        kontrol(f"{ad} -> DUR ({str(e)[:90]})", beklenen in str(e))
+        return
+    kontrol(f"{ad} -> DUR bekleniyordu, gecti", False)
+
+
+h, s = tk(kuru=True)
+kontrol("takvim kuru: yazim yok", not h.yukleme and not h.gonderi)
+kontrol("takvim kuru: 2 vadeli satir planlanir (1 ve 2), sira ve tur dogru",
+        [(p["sira"], p["cift"], p["tur"]) for p in s["pinler"]] == [(1, SATIR[0]["cift"], "gorsel"), (2, SATIR[1]["cift"], "gorsel")])
+kontrol("takvim kuru: gorsel = ciftin p2 sembol cercevesi, link ciftin ilani",
+        all(p["medya"] == P.pin_gorseli(p["cift"]) and p["link"] == plink(p["cift"]) for p in s["pinler"]))
+kontrol("takvim kuru: sayaclar (vadesi gelen 2, Buffer'da 0)", s["vadesi_gelen"] == 2 and s["buffer_da_olan"] == 0)
+
+h, s = tk()
+kontrol("takvim: 2 yukleme + 2 createPost, shareNow, pano B123", len(h.yukleme) == 2 and len(h.gonderi) == 2 and all(
+    g["mode"] == "shareNow" and g["metadata"]["pinterest"]["boardServiceId"] == "B123" for g in h.gonderi))
+kontrol("takvim: gorsel varlik image, link ve baslik satirin ciftinden",
+        all(g["assets"][0].keys() == {"image"} for g in h.gonderi)
+        and [g["metadata"]["pinterest"]["url"] for g in h.gonderi] == [plink(SATIR[0]["cift"]), plink(SATIR[1]["cift"])]
+        and h.gonderi[0]["metadata"]["pinterest"]["title"] == P.pinler(SATIR[0]["cift"])[0]["baslik"])
+kontrol("takvim: indirilen gorseller p2", [u.rsplit("/", 1)[1] for u in h.indirilen] == [
+    Path(P.pin_gorseli(SATIR[0]["cift"])).name, Path(P.pin_gorseli(SATIR[1]["cift"])).name])
+kontrol("takvim: girdide AI anahtari yok", not any(P.ai_anahtarlari(g) for g in h.gonderi))
+kontrol("takvim: sent + pin linki", all(p["durum"] == "sent" and p["pin_link"] for p in s["pinler"]))
+
+# tekrar korumasi: 1. satir Buffer'da var -> yalniz 2. gider; sonraki kosu hic gondermez
+h, s = tk(http=TakvimHttp(mevcut=[eski("image", url=plink(SATIR[0]["cift"]))]))
+kontrol("takvim: Buffer'da olan satir atlanir, eksik gider", [g["metadata"]["pinterest"]["url"] for g in h.gonderi] == [plink(SATIR[1]["cift"])])
+h, s = tk(http=TakvimHttp(mevcut=[eski("image", url=plink(SATIR[0]["cift"]), pid="a"),
+                                    eski("image", url=plink(SATIR[1]["cift"]) + "?utm=x", pid="b", status="error")]))
+kontrol("takvim: hepsi Buffer'da (hata durumu dahil) -> gonderi yok, yeniden deneme yok", not h.gonderi and not s["pinler"])
+h, s = tk(http=TakvimHttp(mevcut=[eski("video", url=plink(SATIR[0]["cift"]))]))
+kontrol("takvim: ayni ilanin VIDEOSU gorsel satirini engellemez", len(h.gonderi) == 2)
+h, s = tk(http=TakvimHttp(mevcut=[eski("image", url=plink(SATIR[0]["cift"]), pid="hp1", status="error"),
+                                    eski("video", url=plink(SATIR[100]["cift"]), pid="hp2", status="sent")]))
+kontrol("takvim: Buffer'da error durumundaki pin sonucta listelenir, yeniden denenmez",
+        s["buffer_hata"] == [f"1 {SATIR[0]['cift']} gorsel hp1"] and [p["sira"] for p in s["pinler"]] == [2])
+h, s = tk()
+kontrol("takvim: hata yoksa buffer_hata bos", s["buffer_hata"] == [])
+_bek = []
+P.takvim_calis(TAKVIM, False, TakvimHttp(), ANAHTAR, adet=3, simdi=datetime(2026, 12, 20, 10, 0, tzinfo=timezone.utc),
+               bekle=_bek.append, izle_sn=0)
+kontrol("takvim: ardisik pinler arasi 90 sn (3 pin -> 2 bekleme, ilk pinden once yok)", _bek[:2] == [90, 90] and _bek.count(90) == 2)
+
+# adet / erken / yetisme / gunluk sinir
+h, s = tk(adet=1)
+kontrol("takvim: adet 1 -> yalniz 1. satir", len(h.gonderi) == 1 and s["pinler"][0]["sira"] == 1)
+h, s = tk(adet=1, erken=True, simdi=datetime(2026, 12, 17, 12, 0, tzinfo=timezone.utc))
+kontrol("takvim: erken + adet 1 -> vadesi gelmemis 1. satir", len(h.gonderi) == 1 and s["pinler"][0]["sira"] == 1)
+h, s = tk(simdi=datetime(2026, 12, 17, 12, 0, tzinfo=timezone.utc))
+kontrol("takvim: vadesi gelmeyen satir gonderilmez", not h.gonderi and s["vadesi_gelen"] == 0)
+h, s = tk(adet=4, simdi=datetime(2026, 12, 20, 10, 0, tzinfo=timezone.utc))
+kontrol("takvim: yetisme sirayla, kosu basina adet kadar (4)", [p["sira"] for p in s["pinler"]] == [1, 2, 3, 4])
+h, s = tk(http=TakvimHttp(bugun=9), adet=2)
+kontrol("takvim: gunluk sinir 9 -> yalniz 1 pin", len(h.gonderi) == 1)
+h, s = tk(http=TakvimHttp(bugun=10))
+kontrol("takvim: gunluk sinir dolu -> gonderi yok, not", not h.gonderi and "gunluk ust sinir" in s.get("not", ""))
+tdur("takvim: adet 5", "adet 1..", adet=5)
+tdur("takvim: anahtar yok", "BUFFER_API_KEY yok", anahtar="")
+tdur("takvim: bilinmeyen varlik turu", "varlik turu bilinmiyor",
+     http=TakvimHttp(mevcut=[eski("document", url=plink(SATIR[5]["cift"]))]))
+k = SahteHttp()._kanallar()
+k[1]["metadata"]["boards"] = [{"serviceId": "B999", "name": "Other Board"}]
+tdur("takvim: pano yok", "pano olusturulmaz", http=TakvimHttp(kanallar=k))
+hx = TakvimHttp(gonder_hata="board not found", gonder_hata_sira=2)
+tdur("takvim: 2. createPost hatasi", "board not found", http=hx)
+kontrol("takvim: hata oncesi 1. pin gitmis, 2. denenmis", len(hx.gonderi) == 2)
+P.ortak.drive_indir = drive_sahte()
+tdur("takvim: JPEG olmayan gorsel", "JPEG degil", http=TakvimHttp(gorsel=b"<html>"))
+orj_pinler = P.pinler
+P.pinler = lambda c: [dict(x, medya="media:instagram/v6/X/x-ig-1.jpg") if x["tur"] == "gorsel" else x for x in orj_pinler(c)]
+hx = TakvimHttp()
+tdur("takvim: karusel kapagi gorseli", "sembol cercevesi", http=hx)
+kontrol("takvim: kapi DUR'unda gonderi yok", not hx.gonderi)
+P.pinler = orj_pinler
+
+# takvim CSV kapilari
+import tempfile as _tf  # noqa: E402
+ham = TAKVIM.read_text(encoding="utf-8").splitlines()
+
+
+def bozuk(ad, beklenen, satirlar):
+    with _tf.TemporaryDirectory() as dz:
+        y = Path(dz) / "T.csv"
+        y.write_text("\n".join(satirlar) + "\n", encoding="utf-8")
+        tdur(f"takvim CSV: {ad}", beklenen, yol=y)
+
+
+bozuk("eksik satir", "eksik satir", ham[:-1])
+bozuk("tekrar satir", "tekrar", ham + [f"154,2027-01-26,10:00,{SATIR[0]['cift']},gorsel"])
+bozuk("pilot cifti", "fazla/yanlis", ham + ["154,2027-01-26,10:00,LEO_LIBRA,gorsel"])
+bozuk("haric CANCER_LEO gorsel", "fazla/yanlis", ham + ["154,2027-01-26,10:00,CANCER_LEO,gorsel"])
+bozuk("CANCER_LEO video eksik", "eksik satir", [r for r in ham if not r.endswith("CANCER_LEO,video")])
+bozuk("zaman artan degil", "zaman artan degil", [ham[0], ham[2], ham[1]] + ham[3:])
+bozuk("baslik", "basligi", ["sira,tarih,saat,cift"] + [",".join(r.split(",")[:4]) for r in ham[1:]])
+bozuk("tur", "tur", ham[:-1] + [ham[-1].replace("video", "reel")])
+bozuk("saat bicimi", "bicimi", ham[:1] + [ham[1].replace("12:30", "12.30")] + ham[2:])
+
+# main --takvim
+_os.environ["BUFFER_API_KEY"] = ANAHTAR
+sys.modules["requests"] = _ty.SimpleNamespace(Session=lambda: TakvimHttp())
+with _tf.TemporaryDirectory() as dz:
+    yol = Path(dz) / "S.json"
+    rc = P.main(["--takvim", str(TAKVIM), "--kuru", "--cikti", str(yol)])
+    j = json.loads(yol.read_text(encoding="utf-8"))
+kontrol("main --takvim --kuru: rc 0, kip takvim-kuru, anahtar yok", rc == 0 and j["kip"] == "takvim-kuru" and ANAHTAR not in json.dumps(j))
 
 bas = sum(1 for _, k in SONUC if not k)
 print(f"\n{len(SONUC) - bas}/{len(SONUC)} PASS")
