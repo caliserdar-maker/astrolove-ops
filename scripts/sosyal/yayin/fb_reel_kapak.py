@@ -7,7 +7,7 @@ Modlar:
           kapak_hazir (onayli manifestte bu ciftin kapagi var mi).
   pilot : --video ID; yalniz plandaki eslesmis TEK reel'e kapak.
   hepsi : plandaki tum eslesmis reel'lere kapak (her biri ayri; hata digerlerini durdurmaz, cikis 1). Yazimlar arasi YAZIM_ARASI sn;
-          Graph hiz/izin kodu (DUR_KODLARI: 4/17/32/613) gelirse kalanlar yapilmadan DUR. Onceki kosularda (SONUC_hepsi /
+          Graph hiz/engel/token kodu (DUR_KODLARI: 4/17/32/613/80001/368/190) gelirse kalanlar yapilmadan DUR. Onceki kosularda (SONUC_hepsi /
           SONUC_pilot) AYNI kapakla (kapak_sha = bugunku manifest sha'si) TAMAM olan reel'ler atlanir (ONCEKI_TAMAM); kapak
           degistiyse (ya da eski kayitta kapak_sha yoksa) yeniden yazilir. Onceki sonuc okunamazsa yazim yok, DUR.
 Kapak dosyasi: config/sosyal_video_kaynak.json platform_kapak_klasor/kalibi (video-kapak-lacivert.yml ciktisi); yalniz Merkez
@@ -32,10 +32,11 @@ from kanal import facebook as F  # noqa: E402
 DRIVE_KLASOR = "OFIS/FB_REEL_KAPAK_20261217"
 SAYFA_SINIRI = 40   # 40 x 25 = 1000 reel; asilirsa DUR (sonsuz sayfalama yok)
 YAZIM_ARASI = 1.5   # sn, hepsi modunda iki thumbnails yazimi arasi
-DUR_KODLARI = {4, 17, 32, 613}   # Graph: uygulama/kullanici/sayfa hiz siniri; gelirse kalan reel'ler denenmez
+DUR_KODLARI = {4, 17, 32, 613, 80001, 368, 190}   # Graph: hiz siniri (4/17/32/613/80001), engel (368), token (190)
 BELIRSIZ = "BELIRSIZ"
-BURC_RX = re.compile(r"\b(" + "|".join(b.capitalize() for b in V.BURCLAR) + r")\s+(?:and|&)\s+(" +
-                     "|".join(b.capitalize() for b in V.BURCLAR) + r")\b")
+# Lookahead: eslesmeler ust uste binebilir ("Aries and Leo & Virgo" -> ARIES_LEO ve LEO_VIRGO -> belirsiz)
+_BURC = "|".join(b.capitalize() for b in V.BURCLAR)
+BURC_RX = re.compile(r"(?=\b(" + _BURC + r")\s+(?:and|&)\s+(" + _BURC + r")\b)")
 
 
 def ciftler(metin):

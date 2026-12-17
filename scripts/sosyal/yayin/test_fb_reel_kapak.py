@@ -209,6 +209,9 @@ def main():
     otr = Oturum()
     kontrol("FAIL hepsi: onceki sonuc bozuk -> DUR, hicbir yazim yok, cikis 1", kos(otr, "hepsi") == 1 and not thumbs(otr))
     sifirla()
+    otr = Oturum(hata_id="11", kod=80001)
+    kontrol("FAIL hepsi: Graph 80001 -> DUR, 12 denenmez", kos(otr, "hepsi") == 1 and len(thumbs(otr)) == 1)
+    sifirla()
     otr = Oturum(hata_id="11", kod=613)
     rc = kos(otr, "hepsi")
     s = json.loads(YAZILAN.get(f"{R.DRIVE_KLASOR}/SONUC_hepsi.json", "{}"))
@@ -247,6 +250,9 @@ def main():
             and R.cift_bul("Aquarius and Aries") == "AQUARIUS_ARIES")
     kontrol("FAIL cift_bul: iki farkli cift -> BELIRSIZ; ters sirali ayni cift -> tek", R.cift_bul("Aries and Leo, Leo & Virgo") == R.BELIRSIZ
             and R.cift_bul("Leo and Aries. Aries & Leo") == "ARIES_LEO")
+    kontrol("FAIL cift_bul: ust uste binen 'Aries and Leo & Virgo' -> BELIRSIZ (lookahead)", R.cift_bul("Aries and Leo & Virgo") == R.BELIRSIZ
+            and R.ciftler("Aries and Leo & Virgo") == ["ARIES_LEO", "LEO_VIRGO"])
+    kontrol("DUR_KODLARI: 4, 17, 32, 613, 80001, 368, 190", R.DUR_KODLARI == {4, 17, 32, 613, 80001, 368, 190})
     # mutasyon: test filtresi kalkinca test reel eslesir
     eski = R.plan_kur
     src = Path(R.__file__).read_text().replace('re.search(r"(?i)\\btest\\b", d)', "False")
