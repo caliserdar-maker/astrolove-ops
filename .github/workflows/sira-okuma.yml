@@ -92,9 +92,17 @@ jobs:
           if grep -rqE 'x-api-key|access_token|refresh_token' _out/; then echo "::error::Ciktida sir"; exit 1; fi
           rclone copy _out "gdrive:ASTROLOVE/TEMP/SIRA_OKUMA/${STAMP}_${ETIKET}" -q
           echo "Cikti: ASTROLOVE/TEMP/SIRA_OKUMA/${STAMP}_${ETIKET}/"
+      - name: Cikti yedegi (artifact)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: sira-okuma-${{ inputs.etiket }}
+          path: _out
+          if-no-files-found: warn
+          retention-days: 1
       - name: Sonuc
         if: ${{ always() }}
         run: |
           set -euo pipefail
           rm -rf ~/.config/rclone
-          [ "${RC:-1}" = "0" ] || { echo "::error::sira_okuma cikis $RC (3 = kota DUR)"; exit 1; }
+          [ "${RC:-1}" = "0" ] || { echo "::error::sira_okuma cikis ${RC:-yok} (3 = kota DUR, 1 = Etsy hatasi; kismi cikti Drive ve artifact)"; exit 1; }

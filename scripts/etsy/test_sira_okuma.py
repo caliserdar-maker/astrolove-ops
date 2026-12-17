@@ -37,14 +37,20 @@ def ilanlar():
 class SahteApi:
     """sonuclar: sorgu -> tam listing_id listesi (siralı). remaining her istekte 1 azalir."""
 
-    def __init__(self, sonuclar, remaining=5000):
+    def __init__(self, sonuclar, remaining=5000, hata_sorgu=None):
         self.sonuclar = sonuclar
-        self.remaining = remaining
+        self.remaining = remaining   # None = ilk yanittan once (gercek istemci gibi bilinmez)
+        self.hata_sorgu = hata_sorgu
         self.cagri = []
+        self._sonraki = remaining if remaining is not None else 5000
 
     def get(self, path, params=None, ok404=False):
         self.cagri.append((path, dict(params or {})))
-        self.remaining -= 1
+        if self.hata_sorgu and (params or {}).get("keywords") == self.hata_sorgu:
+            # etsy_common._call: 3. kez 5xx / uzun 429 / 400 -> SystemExit
+            raise SystemExit("Etsy GET /listings/active 503 (3. deneme)")
+        self._sonraki -= 1
+        self.remaining = self._sonraki
         if path == "/listings/active":
             assert params["sort_on"] == "score" and params["limit"] == 100
             tum = self.sonuclar.get(params["keywords"], [])
@@ -106,6 +112,41 @@ class Test(unittest.TestCase):
         self.assertTrue(oz["durum"].startswith("kota"))
         self.assertGreaterEqual(api.remaining, 2000)
         self.assertLessEqual(len(api.cagri), 4)
+
+    def test_ilk_sira_korunur(self):
+        # ayni ilan sayfalar arasinda iki kez donerse (sira kaymasi) ilk sira yazilir
+        api = SahteApi({"aries and leo": dolgu(2) + ["11"] + dolgu(97) + ["11"] + dolgu(10, 800000) + ["21"]})
+        kod, rows, _ = self.kos(api)
+        self.assertEqual(self.sira(rows, "aries and leo", "11"), [3])
+        self.assertEqual(self.sira(rows, "aries and leo", "21"), [112])
+
+    def test_ilan_istat(self):
+        api = SahteApi({})
+        d = tempfile.mkdtemp()
+        self.assertEqual(S.calis(d, api, "hepsi", [], 10, ilanlar=ilanlar()), 0)
+        with open(Path(d) / "ILAN_ISTAT.csv", encoding="utf-8") as f:
+            ist = list(csv.DictReader(f))
+        self.assertEqual(sorted(r["listing_id"] for r in ist), ["11", "12", "21", "22"])
+        self.assertTrue(all(r["views"] == "7" and r["num_favorers"] == "1" for r in ist))
+        self.assertEqual({r["urun"] for r in ist}, {"poster", "dijital"})
+
+    def test_remaining_none_baslangic(self):
+        # kalan ilk yanittan once bilinmez: ilk istek gider, sonra kapi devreye girer
+        api = SahteApi({"aries and leo": dolgu(1000)}, remaining=None)
+        api._sonraki = 2002
+        kod, rows, oz = self.kos(api, kota_alt=2000)
+        self.assertEqual(kod, 3)
+        self.assertGreaterEqual(api.remaining, 2000)
+        self.assertEqual(len(api.cagri), 2)
+
+    def test_etsy_hatasi_kismi_cikti(self):
+        api = SahteApi({"aries and leo": dolgu(3) + ["11", "21"]}, hata_sorgu="leo and virgo")
+        kod, rows, oz = self.kos(api)
+        self.assertEqual(kod, 1)
+        self.assertTrue(oz["durum"].startswith("hata"))
+        self.assertEqual(self.sira(rows, "aries and leo", "11"), [4])
+        self.assertEqual(self.sira(rows, "leo and virgo", "12"), [])
+        self.assertEqual(oz["istat_satiri"], 0)
 
     def test_yalniz_get(self):
         src = Path(S.__file__).read_text(encoding="utf-8")

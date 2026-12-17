@@ -8,9 +8,11 @@ Ne okur:
   3) Ilan istatistigi: /listings/batch (100'luk) -> views, num_favorers (ikinci gosterge).
 Sinir: API sort_on=score sirasi Etsy arama sayfasindaki kisisellestirilmis siraya birebir esit degildir; kol karsilastirmasi
 icin ayni olcum yontemi her okumada ayni kalir (plan §4.5-1).
-Kota: kosu basinda ve her istekten once kalan < --kota-alt ise temiz DUR (cikis 3); varsayilan etsy_common.KOTA_SINIRI (10).
+Kota: her istekten once kalan - 1 < --kota-alt ise temiz DUR (cikis 3); varsayilan etsy_common.KOTA_SINIRI (10). Kalan ilk
+yanittan once bilinmez: ilk istek her durumda gider (en cok 1 istek).
 Plan kurali (KARARLAR_20261216_14) "kalan 2.000'in altina inmez" kosu girdisi olarak verilir.
 Cikti (--out): SIRA.csv (sorgu x ilan), ILAN_ISTAT.csv, OZET.json. Log: yalniz sayilar (KimlikSuz).
+Etsy istemcisinin SystemExit'i (3. kez 5xx, uzun 429, 400, kota basligi yok) yakalanir: o ana kadarki kismi cikti yazilir, cikis 1.
 Cikis: 0 temiz, 3 kota, 1 hata."""
 import argparse
 import csv
@@ -147,6 +149,8 @@ def calis(out, api, tur, genel, kota_alt, ilanlar=None, cift_sec=None):
                                   "num_favorers": L.get("num_favorers"), "state": L.get("state")})
     except KotaDur as e:
         durum = f"kota: {e}"
+    except SystemExit as e:   # Etsy istemcisi (etsy_common._call): kismi cikti yazilir, cikis 1
+        durum = f"hata: {str(e)[:300]}"
     for ad, alan, rows in (("SIRA.csv", SIRA_ALAN, satir), ("ILAN_ISTAT.csv", ISTAT_ALAN, istat)):
         with open(out / ad, "w", encoding="utf-8", newline="") as f:
             w = csv.DictWriter(f, fieldnames=alan)
@@ -159,8 +163,10 @@ def calis(out, api, tur, genel, kota_alt, ilanlar=None, cift_sec=None):
             "yontem": "findAllListingsActive sort_on=score, ilk 500, bulunamayan 501"}
     (out / "OZET.json").write_text(json.dumps(ozet, ensure_ascii=False, indent=1), encoding="utf-8")
     log(f"istek {ok.istek}, kalan {api.remaining}, sira satiri {len(satir)}, cift bulunan {bulunan}, durum "
-        f"{'bitti' if durum == 'bitti' else 'kota'}")
-    return 0 if durum == "bitti" else 3
+        f"{durum.split(':')[0]}")
+    if durum == "bitti":
+        return 0
+    return 3 if durum.startswith("kota") else 1
 
 
 def main():
