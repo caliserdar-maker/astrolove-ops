@@ -3157,19 +3157,21 @@ def senaryo_platform_kapak():
         kontrol("FAIL manifest: sha bicimi bozuk -> None", V.platform_kapak_sha("SOSYAL/LACIVERT/916/cancer-and-leo-lacivert-916.jpg") is None)
         gv = json.loads((KOK.parents[2] / "config/sosyal_video_kaynak.json").read_text())
         VAYAR.write_text(json.dumps(gv))
-        kontrol("depodaki ayar: lacivert 916 yolu (_v1 klasoru, video-kapak-lacivert.yml hepsi ciktisi) + manifest yolu",
+        kontrol("depodaki ayar: 9:16 platform kapagi = TikTok kapagi (onayli kapak klasoru, ayni dosya) + manifest yolu",
                 V.platform_kapak_yol("OFIS/SOSYAL_KAPAK_78_20261216/scorpio-and-taurus-astroloveart-kapak.jpg")
-                == "OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1/916/scorpio-and-taurus-astroloveart-kapak-916.jpg"
-                and gv.get("platform_kapak_manifest") == "config/sosyal_platform_kapak_916.json")
+                == "OFIS/SOSYAL_KAPAK_78_20261216/scorpio-and-taurus-astroloveart-kapak.jpg"
+                and gv["platform_kapak_klasor"] == gv["kapak_klasor"] and gv["platform_kapak_kalibi"] == gv["kapak_kalibi"]
+                and gv.get("platform_kapak_manifest") == "config/sosyal_platform_kapak_916.json"
+                and "VIDEO_KAPAK_LACIVERT" not in gv["platform_kapak_klasor"])
         mp = KOK.parents[2] / "config/sosyal_platform_kapak_916.json"
-        if mp.exists():
-            mj = json.loads(mp.read_text())
-            kontrol("depodaki manifest: 78 girdi, ad kalibi, 64 hex", len(mj) == 78 and all(re.fullmatch(r"[a-z]+-and-[a-z]+-astroloveart-kapak-916\.jpg", k)
-                    and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in mj.items()))
+        mj = json.loads(mp.read_text())
+        burc = sorted(V.BURCLAR)
+        beklenen_ad = {f"{a}-and-{b}-astroloveart-kapak.jpg" for i, a in enumerate(burc) for b in burc[i:]}
+        kontrol("depodaki manifest: 78 girdi, her cift bir kez (TikTok kapak adi), 64 hex", len(mj) == 78 and set(mj) == beklenen_ad
+                and all(re.fullmatch(r"[0-9a-f]{64}", v) for v in mj.values()) and len(set(mj.values())) == 78)
         y = (KOK.parents[2] / ".github/workflows/video-kapak-lacivert.yml").read_text()
-        kontrol("yml lacivert: hepsi ciktisi platform_kapak_klasor ile ayni yer, --immutable, sync yok, rclone surumu sabit",
-                "OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1" in y and gv["platform_kapak_klasor"].startswith("OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1/")
-                and "--immutable" in y and "rclone sync" not in y and "install.sh" not in y)
+        kontrol("yml lacivert: --immutable, sync yok, rclone surumu sabit (cikti klasoru artik video kapagi degil)",
+                "--immutable" in y and "rclone sync" not in y and "install.sh" not in y)
     finally:
         VAYAR.write_text(eski)
         icerik_kapilari(False)
