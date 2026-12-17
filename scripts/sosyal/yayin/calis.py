@@ -656,6 +656,8 @@ def main(argv=None, http=None, simdi=None, uyku=None):
     try:
         if a.mod == "kontrol":
             return kontrol(http, simdi)
+        if a.mod == "yt_tani" and YT_TANI_KAPALI:   # Google token / takvim isteginden ONCE (inceleme 17 Ara)
+            raise Hata("yt_tani KAPALI: baslangic istegi kanalda yer tutucu video olusturuyor (17 Ara); istek gonderilmedi")
         tk = T.Takvim(http, T.google_token(http))
         if a.mod == "temizle":
             return medya_temizle(tk, a.medya_kok, a.kuru)

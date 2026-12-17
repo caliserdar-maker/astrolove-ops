@@ -242,7 +242,7 @@ def main(argv=None, http=None, uyku=time.sleep):
                 return bool(once.get(x["id"])) and once[x["id"]] == V.platform_kapak_sha(kapak_yolu(x["cift"]))
             except Hata:
                 return False
-        sonuc = [{**x, "sonuc": "ONCEKI_TAMAM", "kapak_sha": once[x["id"]]} for x in hedefler if ayni(x)]
+        sonuc += [{**x, "sonuc": "ONCEKI_TAMAM", "kapak_sha": once[x["id"]]} for x in hedefler if ayni(x)]
         hedefler = [x for x in hedefler if not ayni(x)]
         log(f"onceki kosularda TAMAM, atlanan: {len(sonuc)} | yazilacak: {len(hedefler)}")
     with tempfile.TemporaryDirectory() as td:
@@ -256,9 +256,6 @@ def main(argv=None, http=None, uyku=time.sleep):
             try:
                 yazim += 1
                 sha = kapak_yaz(http, k, x, td)
-                sonuc.append({**x, "sonuc": "TAMAM", "kapak_sha": sha})
-                log(f"[{i}/{len(hedefler)}] TAMAM {x['id']} {x['cift']}")
-                sonuc_yaz(a.mod, sonuc, plan["atlanan"], dur, eski)   # yarida kalan kosuda TAMAM kaydi kaybolmaz
             except Exception as e:
                 hata += 1
                 sonuc.append({**x, "sonuc": f"HATA {temizle(e)[:200]}"})
@@ -266,7 +263,19 @@ def main(argv=None, http=None, uyku=time.sleep):
                 if getattr(e, "api_kod", None) in DUR_KODLARI:
                     dur = f"Graph kodu {e.api_kod}"
                     log(f"DUR: {dur}; kalan reel'ler denenmeyecek")
-    sonuc_yaz(a.mod, sonuc, plan["atlanan"], dur, eski)
+                continue
+            sonuc.append({**x, "sonuc": "TAMAM", "kapak_sha": sha})
+            log(f"[{i}/{len(hedefler)}] TAMAM {x['id']} {x['cift']}")
+            try:   # yarida kalan kosuda TAMAM kaydi kaybolmaz; Drive yazilamazsa DUR (thumbnails try'indan ayri)
+                sonuc_yaz(a.mod, sonuc, plan["atlanan"], dur, eski)
+            except Exception as e:
+                dur = "Drive yazilamadi"
+                log(f"DUR: SONUC Drive'a yazilamadi ({temizle(e)[:200]}); kalan reel'ler denenmeyecek")
+    try:
+        sonuc_yaz(a.mod, sonuc, plan["atlanan"], dur, eski)
+    except Exception as e:
+        log(f"DUR: SONUC Drive'a yazilamadi: {temizle(e)[:200]}")
+        dur = dur or "Drive yazilamadi"
     tamam = sum(1 for x in sonuc if x["sonuc"] == "TAMAM")
     log(f"OZET mod={a.mod} tamam={tamam} onceki_tamam={sum(1 for x in sonuc if x['sonuc'] == 'ONCEKI_TAMAM')} hata={hata}"
         f" yapilmadi={sum(1 for x in sonuc if x['sonuc'].startswith('YAPILMADI'))} dur={dur or '-'}")

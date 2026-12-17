@@ -3011,7 +3011,16 @@ def senaryo_yt_tani():
     eski_erisim, eski_ayar = YT.erisim, icerik.ayar
     YT.erisim = lambda http, k: "sahte-token"
     icerik.ayar = lambda d=None: {"yt_kategori": "22"}
+    eski_kilit = YT.TANI_KAPALI
     try:
+        try:
+            YT.tani(SahteHttp(), {}, {"satir_no": "9"}, 1)
+            tani_kapali = False
+        except Hata as e:
+            tani_kapali = "KAPALI" in str(e)
+        kontrol("FAIL youtube.tani KAPALI (inceleme 17 Ara): varsayilan kilit acik degil, hicbir istek gonderilmez",
+                YT.TANI_KAPALI is True and tani_kapali and not istekler)
+        YT.TANI_KAPALI = False   # asagidaki govde/varyant kontrolleri icin yalniz bu testte acilir
         s = {"satir_no": "9", "platform": "youtube", "tur": "short", "metin": "Baslik" + chr(10) + "Aciklama", "pano": "a,b", "gorunurluk": "public"}
         g, _ = YT.govde_kur(s, "22")
         kontrol("yt_tani: yayin govdesinde defaultAudioLanguage yok (duzeltilmis govde)", "defaultAudioLanguage" not in g["snippet"])
@@ -3046,8 +3055,18 @@ def senaryo_yt_tani():
             kapali = "KAPALI" in str(e)
         kontrol("FAIL yt_tani KAPALI (17 Ara yer tutucu videolar): hicbir istek ve takvim okumasi olmadan Hata",
                 kapali and calis.YT_TANI_KAPALI is True)
+        eski_gt = calis.T.google_token
+        calis.T.google_token = lambda *a, **k: (_ for _ in ()).throw(AssertionError("yt_tani kapaliyken Google token istendi"))
+        try:
+            rc = calis.main(["yt_tani", "--satirlar", "9"], http=Yasak())
+            main_ok = rc != 0
+        except AssertionError:
+            main_ok = False
+        finally:
+            calis.T.google_token = eski_gt
+        kontrol("FAIL yt_tani main yolu (inceleme 17 Ara): Google token / takvim isteginden ONCE durur, cikis 0 degil", main_ok)
     finally:
-        YT.erisim, icerik.ayar = eski_erisim, eski_ayar
+        YT.erisim, icerik.ayar, YT.TANI_KAPALI = eski_erisim, eski_ayar, eski_kilit
 
 def senaryo_nabiz():
     """nabiz.sh (17 Ara): sahte gh ile; ag yok, sleep 0."""

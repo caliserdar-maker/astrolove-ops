@@ -205,6 +205,7 @@ def main(argv=None, http=None, uyku=time.sleep):
     if a.mod == "kuru":
         for x in plan["eslesen"]:
             log(f"PLAN {x['id']} {x['cift']} {x['yayin']} kapak_hazir={x['kapak_hazir']}")
+        log(f"cift_kaynak=aciklama (yazilmaz): {sum(1 for x in plan['eslesen'] if x.get('cift_kaynak') != 'baslik')}")
         log(f"kapak_hazir: {sum(1 for x in plan['eslesen'] if x['kapak_hazir'])}/{len(plan['eslesen'])}"
             f" | tahmini kota: {len(plan['eslesen']) * KOTA_BIRIM} birim (thumbnails.set)")
         drive_yaz(f"{DRIVE_KLASOR}/PLAN.json", json.dumps(plan, ensure_ascii=False, indent=1))
@@ -216,6 +217,11 @@ def main(argv=None, http=None, uyku=time.sleep):
             log(f"DUR: {a.video} planda eslesen Short degil")
             return 2
     sonuc, hata, dur, eski = [], 0, "", []
+    # Inceleme 17 Ara: cifti yalniz aciklamadan bulunan video yazilmaz (or. "Gold zodiac couple art" + "gift for Scorpio and Taurus")
+    for x in [x for x in hedefler if x.get("cift_kaynak") != "baslik"]:
+        sonuc.append({**x, "sonuc": "ATLANDI_ACIKLAMA"})
+        log(f"ATLANDI_ACIKLAMA {x['id']} {x['cift']} (cift basliktan degil)")
+    hedefler = [x for x in hedefler if x.get("cift_kaynak") == "baslik"]
     try:
         var = klasor_dosyalari()
         once = onceki_tamam(var) if a.mod == "hepsi" else {}
@@ -231,9 +237,9 @@ def main(argv=None, http=None, uyku=time.sleep):
                 return bool(once.get(x["id"])) and once[x["id"]] == V.platform_kapak_sha(FR.kapak_yolu(x["cift"]))
             except Hata:
                 return False
-        sonuc = [{**x, "sonuc": "ONCEKI_TAMAM", "kapak_sha": once[x["id"]]} for x in hedefler if ayni(x)]
+        sonuc += [{**x, "sonuc": "ONCEKI_TAMAM", "kapak_sha": once[x["id"]]} for x in hedefler if ayni(x)]
         hedefler = [x for x in hedefler if not ayni(x)]
-        log(f"onceki kosularda TAMAM, atlanan: {len(sonuc)} | yazilacak: {len(hedefler)}")
+        log(f"onceki kosularda TAMAM, atlanan: {sum(1 for x in sonuc if x['sonuc'] == 'ONCEKI_TAMAM')} | yazilacak: {len(hedefler)}")
     with tempfile.TemporaryDirectory() as td:
         yazim = 0
         for i, x in enumerate(hedefler, 1):
@@ -245,9 +251,6 @@ def main(argv=None, http=None, uyku=time.sleep):
             try:
                 yazim += 1
                 sha = kapak_yaz(http, t, x, td)
-                sonuc.append({**x, "sonuc": "TAMAM", "kapak_sha": sha})
-                log(f"[{i}/{len(hedefler)}] TAMAM {x['id']} {x['cift']}")
-                sonuc_yaz(a.mod, sonuc, plan["atlanan"], dur, eski)   # yarida kalan kosuda TAMAM kaydi kaybolmaz
             except Exception as e:
                 hata += 1
                 sonuc.append({**x, "sonuc": f"HATA {temizle(e)[:200]}"})
@@ -255,7 +258,19 @@ def main(argv=None, http=None, uyku=time.sleep):
                 if getattr(e, "kod", None) in DUR_HTTP:
                     dur = f"HTTP {e.kod}"
                     log(f"DUR: {dur}; kalan videolar denenmeyecek")
-    sonuc_yaz(a.mod, sonuc, plan["atlanan"], dur, eski)
+                continue
+            sonuc.append({**x, "sonuc": "TAMAM", "kapak_sha": sha})
+            log(f"[{i}/{len(hedefler)}] TAMAM {x['id']} {x['cift']}")
+            try:   # yarida kalan kosuda TAMAM kaydi kaybolmaz; Drive yazilamazsa DUR (thumbnails try'indan ayri)
+                sonuc_yaz(a.mod, sonuc, plan["atlanan"], dur, eski)
+            except Exception as e:
+                dur = "Drive yazilamadi"
+                log(f"DUR: SONUC Drive'a yazilamadi ({temizle(e)[:200]}); kalan videolar denenmeyecek")
+    try:
+        sonuc_yaz(a.mod, sonuc, plan["atlanan"], dur, eski)
+    except Exception as e:
+        log(f"DUR: SONUC Drive'a yazilamadi: {temizle(e)[:200]}")
+        dur = dur or "Drive yazilamadi"
     tamam = sum(1 for x in sonuc if x["sonuc"] == "TAMAM")
     log(f"OZET mod={a.mod} tamam={tamam} onceki_tamam={sum(1 for x in sonuc if x['sonuc'] == 'ONCEKI_TAMAM')} hata={hata}"
         f" yapilmadi={sum(1 for x in sonuc if x['sonuc'].startswith('YAPILMADI'))} dur={dur or '-'}")

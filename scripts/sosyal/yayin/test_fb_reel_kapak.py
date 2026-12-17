@@ -259,6 +259,20 @@ def main():
     s = json.loads(YAZILAN.get(f"{R.DRIVE_KLASOR}/SONUC_pilot.json", "{}"))
     kontrol("pilot: onceki pilot kaydi (11) korunur, yeni (12) eklenir, zaman damgasi var",
             sorted(x["id"] for x in s.get("sonuc", [])) == ["11", "12"] and s.get("zaman", "").endswith("Z"))
+    sifirla()
+    eski_yaz = R.drive_yaz
+    R.drive_yaz = lambda yol, metin: (_ for _ in ()).throw(ortak.Hata("rclone rcat: 503"))
+    try:
+        otr = Oturum()
+        try:
+            rc = kos(otr, "hepsi")
+            disari = False
+        except Exception:
+            rc, disari = None, True
+    finally:
+        R.drive_yaz = eski_yaz
+    kontrol("FAIL hepsi (inceleme 2): Drive yazilamaz -> ilk TAMAM'dan sonra DUR, 12 denenmez, istisna yok, cikis 1",
+            not disari and rc == 1 and thumbs(otr) == [("11", LAC_ST)])
     eski_rc = R.rclone
     try:
         R.rclone = lambda *a, **k: (_ for _ in ()).throw(ortak.Hata("rclone lsf: error listing: directory not found"))

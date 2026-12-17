@@ -78,7 +78,7 @@ VIDS = {
     "AAAAAAAAAA3": vid("AAAAAAAAAA3", "Cancer and Libra test upload"),
     "AAAAAAAAAA4": vid("AAAAAAAAAA4", "Gold symbol art"),
     "AAAAAAAAAA5": vid("AAAAAAAAAA5", "Aries & Leo, Virgo and Pisces", "x"),
-    "AAAAAAAAAB1": vid("AAAAAAAAAB1", "Gold symbol couple art", "Scorpio and Taurus forever."),   # cift yalniz aciklamada
+    "AAAAAAAAAB1": vid("AAAAAAAAAB1", "Gold zodiac couple art", "Perfect gift for Scorpio and Taurus couples"),   # cift yalniz aciklamada
     "AAAAAAAAAB2": vid("AAAAAAAAAB2", "Leo & Cancer, as one?", "Also Virgo and Pisces."),       # baslik tek cift, aciklama baska
     "AAAAAAAAAB3": vid("AAAAAAAAAB3", "Cancer & Leo zero", sure="P0D"),
     "AAAAAAAAAA6": vid("AAAAAAAAAA6", "Cancer & Leo private", gizlilik="private"),
@@ -241,6 +241,33 @@ def main():
     kontrol("kuru: baslikta cift yoksa aciklamadan eslesir, kaynak 'aciklama' olarak isaretlenir (B1)",
             es.get("AAAAAAAAAB1") == ("SCORPIO_TAURUS", "aciklama"))
     kontrol("FAIL kuru: sure P0D (0 sn) Short sayilmaz, atlanir (B3)", at.get("AAAAAAAAAB3") == "short degil (sure=0)")
+    sifirla()
+    otr = Oturum(ek=True)
+    rc = kos(otr, "hepsi")
+    s = json.loads(YAZILAN.get(f"{R.DRIVE_KLASOR}/SONUC_hepsi.json", "{}"))
+    durum = {x["id"]: x["sonuc"] for x in s.get("sonuc", [])}
+    kontrol("FAIL hepsi (inceleme 1): cifti yalniz aciklamadan bulunan B1'e YAZILMAZ, SONUC'ta ATLANDI_ACIKLAMA; baslikli B2 yazilir",
+            rc == 0 and "AAAAAAAAAB1" not in [v for v, _ in thumbs(otr)] and durum.get("AAAAAAAAAB1") == "ATLANDI_ACIKLAMA"
+            and durum.get("AAAAAAAAAB2") == "TAMAM" and len(thumbs(otr)) == 3)
+    sifirla()
+    otr = Oturum(ek=True)
+    kontrol("FAIL pilot (inceleme 1): aciklamadan eslesen B1 pilotta da yazilmaz", kos(otr, "pilot", "--video", "AAAAAAAAAB1") == 0
+            and not thumbs(otr))
+    # inceleme 2: SONUC Drive'a yazilamazsa ayni video hem TAMAM hem HATA olmaz, DUR, istisna disari cikmaz
+    sifirla()
+    eski_yaz = R.drive_yaz
+    R.drive_yaz = lambda yol, metin: (_ for _ in ()).throw(ortak.Hata("rclone rcat: 503"))
+    try:
+        otr = Oturum()
+        try:
+            rc = kos(otr, "hepsi")
+            disari = False
+        except Exception:
+            rc, disari = None, True
+    finally:
+        R.drive_yaz = eski_yaz
+    kontrol("FAIL hepsi (inceleme 2): Drive yazilamaz -> ilk TAMAM'dan sonra DUR, 2. video denenmez, istisna yok, cikis 1",
+            not disari and rc == 1 and thumbs(otr) == [("AAAAAAAAAA1", K_ST)])
     # klasor yoksa (ilk kosu) bos kume; baska rclone hatasi DUR
     eski_rc = R.rclone
     try:
