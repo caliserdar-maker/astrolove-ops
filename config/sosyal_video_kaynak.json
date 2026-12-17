@@ -5,8 +5,8 @@
   "kapak_klasor": "OFIS/SOSYAL_KAPAK_78_20261216",
   "kapak_kalibi": "{a}-and-{b}-astroloveart-kapak.jpg",
   "onay": "SERDAR_20261216 (KARARLAR_20261216_17)",
-  "platform_kapak_klasor": "OFIS/VIDEO_KAPAK_LACIVERT_78_20261217_v1/916",
-  "platform_kapak_kalibi": "{a}-and-{b}-astroloveart-kapak-916.jpg",
-  "platform_kapak_not": "Serdar 17 Ara 2026: Facebook reel ve YouTube short'a giden kapak lacivert 9:16 (video-kapak-lacivert.yml uretir, QC PASS). Yalniz Merkez goz kontrolunden sonra commit edilen sha256 manifestiyle bayt bayt ayni dosya gider; manifest yoksa ya da dosya tutmazsa takvimdeki onayli kapak. Instagram ve takvim kapak sutunu degismez.",
+  "platform_kapak_klasor": "OFIS/SOSYAL_KAPAK_78_20261216",
+  "platform_kapak_kalibi": "{a}-and-{b}-astroloveart-kapak.jpg",
+  "platform_kapak_not": "Serdar 17 Ara 2026 aksam (Merkez karari): tum sosyal medya video kapaklari TikTok kapagi (lacivert zemin, buyuk birlesik altin sembol, altta isaret sonsuz isaret + iki burc adi) = kapak_klasor OFIS/SOSYAL_KAPAK_78_20261216, 1080x1920. 9:16 platformlar (FB reel, YT short) bu dosyalari AYNEN alir; manifest 78 girdi, sha256 Drive dosyalarindan olculdu (78/78 1080x1920 JPEG, <= 2 MB). 'as one?' lacivert seti (VIDEO_KAPAK_LACIVERT_78_20261217_v1) video kapagi olarak KULLANILMAZ. Instagram ve takvim kapak sutunu degismez.",
   "platform_kapak_manifest": "config/sosyal_platform_kapak_916.json"
 }
