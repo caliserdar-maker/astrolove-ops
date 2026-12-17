@@ -15,16 +15,16 @@ on:
   workflow_dispatch:
     inputs:
       mod:
-        description: "yayin | onayla | kontrol"
+        description: "yayin | onayla | kontrol | ilk_yorum (tek seferlik FB ilk yorum, satirlar ile)"
         type: choice
-        options: [yayin, onayla, kontrol]
+        options: [yayin, onayla, kontrol, ilk_yorum]
         default: yayin
       kuru:
         description: "Kuru kosu (hicbir sey yazmaz)"
         type: boolean
         default: true
       satirlar:
-        description: "onayla icin satir_no listesi, or. 3,4,5"
+        description: "onayla / ilk_yorum icin satir_no listesi, or. 3,4,5"
         required: false
         default: ""
       onay:
@@ -108,12 +108,18 @@ jobs:
           MOD: ${{ github.event_name == 'schedule' && 'yayin' || inputs.mod }}
           KURU: ${{ github.event_name == 'schedule' && 'false' || inputs.kuru }}
           GIZLI: ${{ github.event_name == 'workflow_dispatch' && inputs.gizli_test_satir || '' }}
+          SATIRLAR: ${{ github.event_name == 'workflow_dispatch' && inputs.satirlar || '' }}
         run: |
           set -euo pipefail
           [ -n "$MOD" ] || { echo "::error::MOD bos"; exit 1; }
           [ -n "$KURU" ] || { echo "::error::KURU bos"; exit 1; }
-          case "$MOD" in yayin|kontrol) ;; *) echo "::error::bu iste mod: $MOD"; exit 1;; esac
+          case "$MOD" in yayin|kontrol|ilk_yorum) ;; *) echo "::error::bu iste mod: $MOD"; exit 1;; esac
           args=("$MOD")
+          if [ "$MOD" = "ilk_yorum" ]; then
+            [ -n "${SATIRLAR:-}" ] || { echo "::error::ilk_yorum icin satirlar bos"; exit 1; }
+            [[ "$SATIRLAR" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo "::error::satirlar bicimi"; exit 1; }
+            args+=(--satirlar "$SATIRLAR")
+          fi
           [ "$KURU" = "true" ] && args+=(--kuru)
           if [ -n "${GIZLI:-}" ]; then
             [[ "$GIZLI" =~ ^[0-9]+$ ]] || { echo "::error::gizli_test_satir sayi degil"; exit 1; }

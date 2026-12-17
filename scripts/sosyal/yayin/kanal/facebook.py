@@ -103,6 +103,14 @@ def yayinla(http, k, satir, medya, uyku=time.sleep):
     raise Hata(f"facebook tur desteklenmiyor: {tur}")
 
 
+def yorum_yaz(http, k, no, mesaj):
+    """Tek yorum (calis ilk_yorum modu): yorum no dondurur; hata Hata firlatir."""
+    j, _ = http.iste("POST", f"{BASE}/{no}/comments", token=k["token"], data={"message": mesaj})
+    if not isinstance(j, dict) or not j.get("id"):
+        raise Hata("yorum no donmedi")
+    return str(j["id"])
+
+
 def _ilk_yorum(http, k, no, satir, taslak, uyku=None, bekle=0):
     """ABD denetimi (Serdar 25 Kas): Etsy linki gonderinin ilk yorumu. Gonderi YAYINLANDI; yorum hatasi gonderiyi HATA yapmaz,
     (no, uyari) dondurulur (calis TAMAM yazar + uyari). Taslakta yorum yok."""

@@ -9,6 +9,9 @@ Modlar:
   kontrol                              acik platformlarin kimligini salt okuma ile dogrular (yazim yok); YouTube izin ekraninin
                                        "In production" oldugu (Testing'de refresh token 7 gunde biter: token 7 gunden eski ve
                                        calisiyorsa PASS), icerik kapilari ve video onayi durumu
+  ilk_yorum --satirlar 4 [--kuru]     TEK SEFERLIK (Serdar 17 Ara, KARARLAR_20261217_26): yayinlanmis (DURUM TAMAM) FB satirinin
+                                       Etsy linkini gonderinin ilk yorumu olarak yazar; yalniz notunda "UYARI ilk yorum" olup
+                                       "ILK_YORUM_TAMAM" olmayan satir. Basarida nota ILK_YORUM_TAMAM <yorum no> eklenir (tekrar yok).
   temizle --medya-kok M [--kuru]       yayinlanmis (tum satirlari TAMAM/HATA/KACTI) onay medyasini astrolove-media yayin/'dan siler
                                        (Pages butcesi; kayit Drive YAYIN_MEDYA.json)
 Anahtarlar: SOSYAL_YAYIN_ACIK=true ve YAYIN_IG / YAYIN_FB / YAYIN_THREADS / YAYIN_YT = true (yoksa o platform KAPALI).
@@ -488,6 +491,56 @@ def kontrol(http, simdi=None):
     return hata
 
 
+ILK_YORUM_IZ = "ILK_YORUM_TAMAM"
+
+
+def ilk_yorum(http, tk, nolar, kuru):
+    """Tek seferlik: ilk yorumu yazilamamis (izin eksikligi, 17 Ara) yayindaki FB satirina Etsy linkini ilk yorum yazar.
+    Kapilar: platform facebook, DURUM TAMAM, sonuc_no ve link dolu, notta 'UYARI ilk yorum' var, ILK_YORUM_TAMAM yok.
+    Gecmeyen satir yazilmaz (cikis 1). Kuru: yalniz rapor."""
+    satirlar = {(s.get("satir_no") or "").strip(): s for s in tk.oku()}
+    k = None
+    hata = 0
+    for n in nolar:
+        s = satirlar.get(n)
+        neden = None
+        if s is None:
+            neden = "takvimde yok"
+        elif (s.get("platform") or "").strip() != "facebook":
+            neden = "platform facebook degil"
+        elif not (s.get("DURUM") or "").strip().startswith("TAMAM"):
+            neden = "DURUM TAMAM degil"
+        elif not (s.get("sonuc_no") or "").strip() or not (s.get("link") or "").strip():
+            neden = "sonuc_no ya da link bos"
+        elif ILK_YORUM_IZ in (s.get("not") or ""):
+            neden = "ilk yorum zaten yazilmis"
+        elif "UYARI ilk yorum" not in (s.get("not") or ""):
+            neden = "notta ilk yorum uyarisi yok (yayinda yorum yazilmis olabilir)"
+        if neden:
+            log(f"satir {n}: ilk yorum ATLA ({neden})")
+            hata = 1
+            continue
+        no, link = s["sonuc_no"].strip(), s["link"].strip()
+        if kuru:
+            log(f"satir {n}: KURU ilk yorum yazilirdi (gonderi {no})")
+            continue
+        try:
+            if k is None:
+                k = kimlik.oku("facebook")
+            yid = facebook.yorum_yaz(http, k, no, link)
+        except Hata as e:
+            log(f"satir {n}: ilk yorum HATA {e}")
+            hata = 1
+            continue
+        log(f"satir {n}: ilk yorum TAMAM {yid}")
+        try:
+            tk.yaz(s, **{"not": f"{(s.get('not') or '').strip()} {ILK_YORUM_IZ} {yid}".strip()[:300]})
+        except Exception as e:
+            log(f"satir {n}: yorum yazildi ama not yazilamadi ({temizle(e)}); TEKRAR KOSMAYIN")
+            hata = 1
+    return hata
+
+
 def medya_temizle(tk, medya_kok, kuru):
     """Kayittaki her genel yol: bagli tum satirlar son durumda (TAMAM/HATA/KACTI) ya da takvimde yoksa checkout'tan silinir.
     Kayit (Drive) push'tan once DEGISTIRILMEZ: bir yol kayittan ancak dosya artik checkout'ta yoksa (onceki silme push edilmis)
@@ -525,7 +578,7 @@ def medya_temizle(tk, medya_kok, kuru):
 
 def main(argv=None, http=None, simdi=None, uyku=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("mod", choices=["yayin", "onayla", "kontrol", "temizle"])
+    ap.add_argument("mod", choices=["yayin", "onayla", "kontrol", "temizle", "ilk_yorum"])
     ap.add_argument("--kuru", action="store_true")
     ap.add_argument("--satirlar", default="")
     ap.add_argument("--onay", default="")
@@ -542,6 +595,11 @@ def main(argv=None, http=None, simdi=None, uyku=None):
         tk = T.Takvim(http, T.google_token(http))
         if a.mod == "temizle":
             return medya_temizle(tk, a.medya_kok, a.kuru)
+        if a.mod == "ilk_yorum":
+            nolar = [x.strip() for x in a.satirlar.split(",") if x.strip()]
+            if not nolar or not all(x.isdigit() for x in nolar):
+                raise Hata("--satirlar bos ya da sayi degil")
+            return ilk_yorum(http, tk, nolar, a.kuru)
         if a.mod == "yayin":
             if a.gizli_test and not a.gizli_test.isdigit():
                 raise Hata("--gizli-test sayi olmali")
