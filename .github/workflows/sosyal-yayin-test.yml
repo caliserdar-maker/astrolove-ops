@@ -49,4 +49,5 @@ jobs:
           python3 -I scripts/sosyal/yayin/test_yayin.py
           python3 -I scripts/sosyal/yayin/test_takvim_yaz.py
           python3 -I scripts/sosyal/yayin/test_fb_reel_kapak.py
+          python3 -I scripts/sosyal/yayin/test_yt_short_kapak.py
           python3 -I scripts/sosyal/test_pinterest_buffer.py
