@@ -78,7 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
-          rclone version | head -1
+          rclone version | sed -n 1p   # head boruyu erken kapatir, pipefail ile 141 (17 Ara kosu 50110762324)
       - name: ffmpeg (sabit surum, K7_OLCUM.json ile ayni)
         run: |
           set -euo pipefail
@@ -158,7 +158,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
-          rclone version | head -1
+          rclone version | sed -n 1p   # head boruyu erken kapatir, pipefail ile 141 (17 Ara kosu 50110762324)
       - name: ffmpeg (sabit surum, K7_OLCUM.json ile ayni)
         run: |
           set -euo pipefail

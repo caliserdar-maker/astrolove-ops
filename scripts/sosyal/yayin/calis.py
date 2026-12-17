@@ -10,7 +10,8 @@ Modlar:
                                        "In production" oldugu (Testing'de refresh token 7 gunde biter: token 7 gunden eski ve
                                        calisiyorsa PASS), icerik kapilari ve video onayi durumu
   ilk_yorum --satirlar 4 [--kuru]     TEK SEFERLIK (Serdar 17 Ara, KARARLAR_20261217_26): yayinlanmis (DURUM TAMAM) FB satirinin
-                                       Etsy linkini gonderinin ilk yorumu olarak yazar; yalniz notunda "UYARI ilk yorum" olup
+                                       Etsy linkini gonderinin ilk yorumu olarak yazar; yalniz notunda "UYARI ilk yorum" ve izin hatasi
+                                       ("HTTP 403" ya da "(#200)") olup
                                        "ILK_YORUM_TAMAM" olmayan satir. Basarida nota ILK_YORUM_TAMAM <yorum no> eklenir (tekrar yok).
   temizle --medya-kok M [--kuru]       yayinlanmis (tum satirlari TAMAM/HATA/KACTI) onay medyasini astrolove-media yayin/'dan siler
                                        (Pages butcesi; kayit Drive YAYIN_MEDYA.json)
@@ -492,6 +493,7 @@ def kontrol(http, simdi=None):
 
 
 ILK_YORUM_IZ = "ILK_YORUM_TAMAM"
+IZIN_HATASI_RX = re.compile(r"HTTP 403|\(#200\)")
 
 
 def ilk_yorum(http, tk, nolar, kuru):
@@ -516,6 +518,8 @@ def ilk_yorum(http, tk, nolar, kuru):
             neden = "ilk yorum zaten yazilmis"
         elif "UYARI ilk yorum" not in (s.get("not") or ""):
             neden = "notta ilk yorum uyarisi yok (yayinda yorum yazilmis olabilir)"
+        elif not IZIN_HATASI_RX.search(s.get("not") or ""):
+            neden = "notta izin hatasi (403 / (#200)) yok; yalniz izin eksikligiyle yazilamamis yorum tamamlanir"
         if neden:
             log(f"satir {n}: ilk yorum ATLA ({neden})")
             hata = 1
@@ -534,7 +538,9 @@ def ilk_yorum(http, tk, nolar, kuru):
             continue
         log(f"satir {n}: ilk yorum TAMAM {yid}")
         try:
-            tk.yaz(s, **{"not": f"{(s.get('not') or '').strip()} {ILK_YORUM_IZ} {yid}".strip()[:300]})
+            # not yaziminden once satir tazeden okunur: arada baska kosu notu degistirdiyse uzerine eski not yazilmaz
+            guncel = (tk.tazele(s).get("not") or "").strip()
+            tk.yaz(s, **{"not": f"{guncel} {ILK_YORUM_IZ} {yid}".strip()[:300]})
         except Exception as e:
             log(f"satir {n}: yorum yazildi ama not yazilamadi ({temizle(e)}); TEKRAR KOSMAYIN")
             hata = 1
