@@ -4,8 +4,11 @@ name: pinterest-buffer-takvim
 # Takvim: data/sosyal/pinterest/BUFFER_TAKVIM.csv (77 cift x gorsel + video = 154 pin, Istanbul saati, gunde en cok 4).
 # Gorsel pin = Pinterest v6 p2 sembol cercevesi (karusel kapagi degil). Video = onayli 15 sn set. AI etiketi yok (KARARLAR_58).
 # Zamanli kosu (saatte bir, :17) YALNIZ repo degiskeni YAYIN_PINTEREST=true ise calisir: vadesi gelen ve Buffer'da ayni
-#   ilan + turde pini olmayan satirlar sirayla, kosu basina en cok 2 pin (yetisme dahil), shareNow. Gunluk ust sinir 10 betikte.
+#   ilan + turde pini olmayan satirlar sirayla, kosu basina en cok 4 pin (yetisme dahil), shareNow. Gunluk ust sinir 10 betikte.
 #   Buffer kuyrugu (ucretsiz plan zamanli gonderi siniri) kullanilmaz; zamanlama bu is akisindadir.
+#   Olcum (17 Ara, sosyal-yayin zamanli kosulari 26 Kas - 17 Ara): GitHub saatlik cron'u 5-10 saat arayla, bazen ~24 saatte bir
+#   tetikliyor. Kosu basina 4 = plandaki gunluk 4 pin; gunde tek kosu gelse de birikme olmaz, gec kalan pinler sonraki kosuda
+#   sirayla gider (gunluk 10 siniri asilmaz). Pin saati bu yuzden planlanandan saatler sonra olabilir.
 # Elle: kip=kuru (anahtarla salt okuma: kanal, pano, mevcut pinler, sinirlar; yazim yok) | kip=gonder (adet, erken).
 #   Ilk gercek pin: kip=gonder adet=1 erken=true (takvimin 1. satiri), canlida dogrulanir, sonra YAYIN_PINTEREST=true.
 # Anahtar: secrets.BUFFER_API_KEY (maskeli; sonuc dosyasinda bulunursa FAIL).
@@ -44,7 +47,7 @@ jobs:
     timeout-minutes: 25
     env:
       KIP: ${{ github.event_name == 'schedule' && 'gonder' || inputs.kip }}
-      ADET: ${{ github.event_name == 'schedule' && '2' || inputs.adet }}
+      ADET: ${{ github.event_name == 'schedule' && '4' || inputs.adet }}
       ERKEN: ${{ github.event_name == 'workflow_dispatch' && inputs.erken && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
