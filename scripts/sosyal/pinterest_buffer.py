@@ -665,6 +665,7 @@ def calis(cift, pilot, http, anahtar, simdi=None, bekle=time.sleep, izle_sn=300,
 TAKVIM_ALAN = ["sira", "tarih", "saat", "cift", "tur"]
 PILOT_CIFT = "LEO_LIBRA"          # pilot (run 49899073067) iki pini zaten gonderdi; takvimde yok
 TAKVIM_ADET_MAX = 4               # kosu basina ust sinir (yetisme dahil)
+PIN_ARASI_SN = 90                 # ardisik shareNow pinleri arasi bekleme (inceleme DUSUK-2)
 TARIH_RX, SAAT_RX = re.compile(r"^2[0-9]{3}-[01][0-9]-[0-3][0-9]$"), re.compile(r"^[0-2][0-9]:[0-5][0-9]$")
 
 
@@ -731,7 +732,7 @@ def takvim_calis(yol, kuru, http, anahtar, adet=2, erken=False, simdi=None, bekl
         raise Hata(f"pano Pinterest'te {len(panolar)} adet (tam 1 olmali; pano olusturulmaz)")
     var, okunan = b.kanal_pinleri(org, kanal["id"])
     ids = {c: lid for lid, c in icerik.poster78().items()}
-    bekleyen, gonderilmis, vadeli = [], 0, 0
+    bekleyen, gonderilmis, vadeli, hatali = [], 0, 0, []
     for x in satirlar:
         k = var.get(ids[x["cift"]]) or {"image": [], "video": [], "bilinmeyen": []}
         if k["bilinmeyen"]:
@@ -740,6 +741,8 @@ def takvim_calis(yol, kuru, http, anahtar, adet=2, erken=False, simdi=None, bekl
             vadeli += 1
         if k[TUR_ESLE[x["tur"]]]:
             gonderilmis += 1
+            # hata durumundaki pin yeniden denenmez (tekrar riski); her kosunun sonucunda ayrica listelenir (inceleme ORTA-2)
+            hatali += [f"{x['sira']} {x['cift']} {x['tur']} {pid}" for pid, d in k[TUR_ESLE[x["tur"]]] if d == "error"]
             continue
         if x["zaman"] <= simdi or erken:
             bekleyen.append(x)
@@ -749,7 +752,7 @@ def takvim_calis(yol, kuru, http, anahtar, adet=2, erken=False, simdi=None, bekl
     sonuc = {"kip": "takvim-kuru" if kuru else "takvim", "simdi_utc": simdi.isoformat(), "kanal": kanal["name"],
              "pano": panolar[0]["name"], "satir": len(satirlar), "vadesi_gelen": vadeli, "buffer_da_olan": gonderilmis,
              "bekleyen_vadeli": len([x for x in bekleyen if x["zaman"] <= simdi]), "okunan_gonderi": okunan,
-             "bugun_onceki": sayi, "sinirlar": b.sinirlar(),
+             "bugun_onceki": sayi, "sinirlar": b.sinirlar(), "buffer_hata": hatali,
              "siradaki": [f"{x['sira']} {x['tarih']} {x['saat']} {x['cift']} {x['tur']}" for x in satirlar
                           if x["zaman"] > simdi and not (var.get(ids[x["cift"]]) or {}).get(TUR_ESLE[x["tur"]])][:4],
              "pinler": []}
@@ -771,7 +774,9 @@ def takvim_calis(yol, kuru, http, anahtar, adet=2, erken=False, simdi=None, bekl
     if kuru or not secilen:
         return sonuc
     with tempfile.TemporaryDirectory() as dz:
-        for x, s in zip(secilen, sonuc["pinler"]):
+        for n, (x, s) in enumerate(zip(secilen, sonuc["pinler"])):
+            if n:
+                bekle(PIN_ARASI_SN)
             p = next(q for q in pinler(x["cift"]) if q["tur"] == x["tur"])
             y = medya_indir(http, p, dz)
             s["medya_sha256"] = hashlib.sha256(y.read_bytes()).hexdigest()

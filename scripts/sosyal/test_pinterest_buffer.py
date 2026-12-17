@@ -577,6 +577,16 @@ h, s = tk(http=TakvimHttp(mevcut=[eski("image", url=plink(SATIR[0]["cift"]), pid
 kontrol("takvim: hepsi Buffer'da (hata durumu dahil) -> gonderi yok, yeniden deneme yok", not h.gonderi and not s["pinler"])
 h, s = tk(http=TakvimHttp(mevcut=[eski("video", url=plink(SATIR[0]["cift"]))]))
 kontrol("takvim: ayni ilanin VIDEOSU gorsel satirini engellemez", len(h.gonderi) == 2)
+h, s = tk(http=TakvimHttp(mevcut=[eski("image", url=plink(SATIR[0]["cift"]), pid="hp1", status="error"),
+                                    eski("video", url=plink(SATIR[100]["cift"]), pid="hp2", status="sent")]))
+kontrol("takvim: Buffer'da error durumundaki pin sonucta listelenir, yeniden denenmez",
+        s["buffer_hata"] == [f"1 {SATIR[0]['cift']} gorsel hp1"] and [p["sira"] for p in s["pinler"]] == [2])
+h, s = tk()
+kontrol("takvim: hata yoksa buffer_hata bos", s["buffer_hata"] == [])
+_bek = []
+P.takvim_calis(TAKVIM, False, TakvimHttp(), ANAHTAR, adet=3, simdi=datetime(2026, 12, 20, 10, 0, tzinfo=timezone.utc),
+               bekle=_bek.append, izle_sn=0)
+kontrol("takvim: ardisik pinler arasi 90 sn (3 pin -> 2 bekleme, ilk pinden once yok)", _bek[:2] == [90, 90] and _bek.count(90) == 2)
 
 # adet / erken / yetisme / gunluk sinir
 h, s = tk(adet=1)
