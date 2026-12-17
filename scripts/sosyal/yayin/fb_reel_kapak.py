@@ -2,22 +2,28 @@
 """Gecmis Facebook reel'lerine lacivert 9:16 kapak (Serdar 17 Ara 2026: tum video platformlarinda "<A> & <B>, as one?" kapak;
 gecmis icerik de duzeltilir). Silme / yeniden yukleme YOK: yalniz POST /{video}/thumbnails (source, is_preferred=true).
 Modlar:
-  kuru  : Sayfa reel'lerini okur (GET /{page}/video_reels), aciklamadaki ilk "<Burc> and|& <Burc>" ile cifte esler, plani
-          Drive'a yazar (yazim yok).
+  kuru  : Sayfa reel'lerini okur (GET /{page}/video_reels; ayni id bir kez), aciklamadaki "<Burc> and|& <Burc>" ile cifte esler
+          (birden cok FARKLI cift = belirsiz, atlanir; tahmin yok), plani Drive'a yazar (yazim yok). Plan kaydi: aciklama[:160],
+          kapak_hazir (onayli manifestte bu ciftin kapagi var mi).
   pilot : --video ID; yalniz plandaki eslesmis TEK reel'e kapak.
-  hepsi : plandaki tum eslesmis reel'lere kapak (her biri ayri; hata digerlerini durdurmaz, cikis 1).
+  hepsi : plandaki tum eslesmis reel'lere kapak (her biri ayri; hata digerlerini durdurmaz, cikis 1). Yazimlar arasi YAZIM_ARASI sn;
+          Graph hiz/engel/token kodu (DUR_KODLARI: 4/17/32/613/80001/368/190) gelirse kalanlar yapilmadan DUR. Onceki kosularda (SONUC_hepsi /
+          SONUC_pilot) AYNI kapakla (kapak_sha = bugunku manifest sha'si) TAMAM olan reel'ler atlanir (ONCEKI_TAMAM); kapak
+          degistiyse (ya da eski kayitta kapak_sha yoksa) yeniden yazilir. Onceki sonuc okunamazsa yazim yok, DUR.
 Kapak dosyasi: config/sosyal_video_kaynak.json platform_kapak_klasor/kalibi (video-kapak-lacivert.yml ciktisi); yalniz Merkez
-onayli sha256 manifestiyle (platform_kapak_manifest) bayt bayt ayni ve 1080x1920 ise gonderilir, degilse o reel atlanir (HATA). Aciklamasinda "test" gecen reel (gizli test) ve cift bulunamayan reel atlanir, raporda yazilir."""
+onayli sha256 manifestiyle (platform_kapak_manifest) bayt bayt ayni ve 1080x1920 ise gonderilir, degilse o reel atlanir (HATA). Aciklamasinda "test" gecen reel (gizli test), yayinda olmayan reel (published degil ya da status hazir/yayinda degil: taslak, gizli,
+isleniyor) ve cift bulunamayan reel atlanir, raporda yazilir."""
 import argparse
 import hashlib
 import json
 import re
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ortak import Hata, Http, drive_indir, drive_yaz, log, temizle  # noqa: E402
+from ortak import Hata, Http, RCLONE_REMOTE, drive_indir, drive_oku, drive_yaz, log, rclone, temizle  # noqa: E402
 import kimlik  # noqa: E402
 import medya as M  # noqa: E402
 import video_kaynak as V  # noqa: E402
@@ -25,16 +31,29 @@ from kanal import facebook as F  # noqa: E402
 
 DRIVE_KLASOR = "OFIS/FB_REEL_KAPAK_20261217"
 SAYFA_SINIRI = 40   # 40 x 25 = 1000 reel; asilirsa DUR (sonsuz sayfalama yok)
-BURC_RX = re.compile(r"\b(" + "|".join(b.capitalize() for b in V.BURCLAR) + r")\s+(?:and|&)\s+(" +
-                     "|".join(b.capitalize() for b in V.BURCLAR) + r")\b")
+YAZIM_ARASI = 1.5   # sn, hepsi modunda iki thumbnails yazimi arasi
+DUR_KODLARI = {4, 17, 32, 613, 80001, 368, 190}   # Graph: hiz siniri (4/17/32/613/80001), engel (368), token (190)
+BELIRSIZ = "BELIRSIZ"
+# Lookahead: eslesmeler ust uste binebilir ("Aries and Leo & Virgo" -> ARIES_LEO ve LEO_VIRGO -> belirsiz)
+_BURC = "|".join(b.capitalize() for b in V.BURCLAR)
+BURC_RX = re.compile(r"(?=\b(" + _BURC + r")\s+(?:and|&)\s+(" + _BURC + r")\b)")
+
+
+def ciftler(metin):
+    """Aciklamadaki tum farkli ciftler (alfabetik anahtar, sirali)."""
+    out = set()
+    for m in BURC_RX.finditer(metin or ""):
+        a, b = sorted((m.group(1).lower(), m.group(2).lower()))
+        out.add(f"{a.upper()}_{b.upper()}")
+    return sorted(out)
 
 
 def cift_bul(metin):
-    m = BURC_RX.search(metin or "")
-    if not m:
+    """Tek cift -> anahtar; cift yok -> None; birden cok FARKLI cift -> BELIRSIZ (tahmin yok)."""
+    c = ciftler(metin)
+    if not c:
         return None
-    a, b = sorted((m.group(1).lower(), m.group(2).lower()))
-    return f"{a.upper()}_{b.upper()}"
+    return c[0] if len(c) == 1 else BELIRSIZ
 
 
 def kapak_yolu(cift):
@@ -49,31 +68,89 @@ def kapak_yolu(cift):
 def reeller(http, k):
     out, after = [], None
     for _ in range(SAYFA_SINIRI):
-        p = {"fields": "id,description,created_time,permalink_url", "limit": "25"}
+        p = {"fields": "id,description,created_time,permalink_url,published,status", "limit": "25"}
         if after:
             p["after"] = after
         j, _ = http.iste("GET", f"{F.BASE}/{k['page_id']}/video_reels", token=k["token"], params=p)
-        out += [x for x in (j.get("data") or []) if isinstance(x, dict) and x.get("id")]
+        for x in j.get("data") or []:
+            if isinstance(x, dict) and x.get("id") and str(x["id"]) not in {str(y["id"]) for y in out}:
+                out.append(x)
         after = ((j.get("paging") or {}).get("cursors") or {}).get("after")
         if not (j.get("paging") or {}).get("next") or not after:
             return out
     raise Hata(f"reel listesi {SAYFA_SINIRI} sayfayi asti (DUR)")
 
 
+def yayin_engeli(r):
+    """Yayinda olmayan reel icin neden; yayindaysa ''. published True olmali; status varsa video_status 'ready' ve
+    publishing_phase.publish_status (varsa) 'published' olmali."""
+    if r.get("published") is not True:
+        return f"yayinda degil (published={r.get('published')!r})"
+    st = r.get("status")
+    if st is None:
+        return ""
+    if not isinstance(st, dict):
+        return "status okunamadi"
+    vs = st.get("video_status")
+    if vs is not None and vs != "ready":
+        return f"yayinda degil (video_status={vs})"
+    ps = (st.get("publishing_phase") or {}).get("publish_status") if isinstance(st.get("publishing_phase"), dict) else None
+    if ps is not None and ps != "published":
+        return f"yayinda degil (publish_status={ps})"
+    return ""
+
+
+def kapak_hazir(cift):
+    try:
+        return bool(V.platform_kapak_sha(kapak_yolu(cift)))
+    except Hata:
+        return False
+
+
 def plan_kur(liste):
     plan = {"eslesen": [], "atlanan": []}
+    gorulen = set()
     for r in liste:
         d = r.get("description") or ""
-        kayit = {"id": str(r["id"]), "created_time": r.get("created_time", ""), "permalink_url": r.get("permalink_url", "")}
+        kayit = {"id": str(r["id"]), "created_time": r.get("created_time", ""), "permalink_url": r.get("permalink_url", ""),
+                 "aciklama": d[:160]}
+        if kayit["id"] in gorulen:
+            continue
+        gorulen.add(kayit["id"])
         if re.search(r"(?i)\btest\b", d):
             plan["atlanan"].append({**kayit, "neden": "test reel"})
+            continue
+        engel = yayin_engeli(r)
+        if engel:
+            plan["atlanan"].append({**kayit, "neden": engel})
             continue
         c = cift_bul(d)
         if not c:
             plan["atlanan"].append({**kayit, "neden": "aciklamada cift yok"})
             continue
-        plan["eslesen"].append({**kayit, "cift": c})
+        if c == BELIRSIZ:
+            plan["atlanan"].append({**kayit, "neden": "belirsiz: " + ",".join(ciftler(d))})
+            continue
+        plan["eslesen"].append({**kayit, "cift": c, "kapak_hazir": kapak_hazir(c)})
     return plan
+
+
+def onceki_tamam():
+    """Onceki kosularda TAMAM olan reel'ler: {id: kapak_sha} (kayitta yoksa ''). Dosya yoksa bos; var ama okunamiyor/bozuksa
+    Hata (DUR)."""
+    var = set(rclone("lsf", f"{RCLONE_REMOTE}:{DRIVE_KLASOR}", "--files-only").split())
+    ids = {}
+    for ad in ("SONUC_hepsi.json", "SONUC_pilot.json"):
+        if ad not in var:
+            continue
+        try:
+            j = json.loads(drive_oku(f"{DRIVE_KLASOR}/{ad}"))
+            for x in j["sonuc"]:
+                if x.get("sonuc") in ("TAMAM", "ONCEKI_TAMAM") and x.get("kapak_sha"):
+                    ids[str(x["id"])] = x["kapak_sha"]
+        except (ValueError, KeyError, TypeError) as e:
+            raise Hata(f"onceki sonuc okunamadi ({ad}): {type(e).__name__}")
+    return ids
 
 
 def kapak_yaz(http, k, kayit, dizin):
@@ -90,12 +167,15 @@ def kapak_yaz(http, k, kayit, dizin):
     sha = hashlib.sha256(hedef.read_bytes()).hexdigest()
     if sha != beklenen:
         raise Hata(f"lacivert kapak sha256 manifestle ayni degil ({sha[:12]})")
-    ek = F._kapak_koy(http, k, kayit["id"], {"yerel": hedef})
-    if ek:
-        raise Hata(ek)
+    with open(hedef, "rb") as f:   # F._kapak_koy hatayi yutar; burada Graph hata kodu (DUR_KODLARI) gerekli
+        j, _ = http.iste("POST", f"{F.BASE}/{kayit['id']}/thumbnails", token=k["token"], data={"is_preferred": "true"},
+                         dosyalar={"source": f})
+    if not (isinstance(j, dict) and (j.get("success") or j.get("id"))):
+        raise Hata("reel kapagi yanit vermedi")
+    return sha
 
 
-def main(argv=None, http=None):
+def main(argv=None, http=None, uyku=time.sleep):
     ap = argparse.ArgumentParser()
     ap.add_argument("mod", choices=["kuru", "pilot", "hepsi"])
     ap.add_argument("--video", default="")
@@ -112,7 +192,8 @@ def main(argv=None, http=None):
         log(f"ATLA {x['id']} {x['neden']}")
     if a.mod == "kuru":
         for x in plan["eslesen"]:
-            log(f"PLAN {x['id']} {x['cift']} {x['created_time']}")
+            log(f"PLAN {x['id']} {x['cift']} {x['created_time']} kapak_hazir={x['kapak_hazir']}")
+        log(f"kapak_hazir: {sum(1 for x in plan['eslesen'] if x['kapak_hazir'])}/{len(plan['eslesen'])}")
         drive_yaz(f"{DRIVE_KLASOR}/PLAN.json", json.dumps(plan, ensure_ascii=False, indent=1))
         return 0
     hedefler = plan["eslesen"]
@@ -121,20 +202,47 @@ def main(argv=None, http=None):
         if not hedefler:
             log(f"DUR: {a.video} planda eslesen reel degil")
             return 2
-    sonuc, hata = [], 0
-    with tempfile.TemporaryDirectory() as td:
-        for i, x in enumerate(hedefler, 1):
+    sonuc, hata, dur = [], 0, ""
+    if a.mod == "hepsi":
+        try:
+            once = onceki_tamam()
+        except Exception as e:
+            log(f"DUR: onceki sonuc okunamadi, yazim yok: {temizle(e)[:200]}")
+            return 1
+        def ayni(x):
             try:
-                kapak_yaz(http, k, x, td)
-                sonuc.append({**x, "sonuc": "TAMAM"})
+                return bool(once.get(x["id"])) and once[x["id"]] == V.platform_kapak_sha(kapak_yolu(x["cift"]))
+            except Hata:
+                return False
+        sonuc = [{**x, "sonuc": "ONCEKI_TAMAM", "kapak_sha": once[x["id"]]} for x in hedefler if ayni(x)]
+        hedefler = [x for x in hedefler if not ayni(x)]
+        log(f"onceki kosularda TAMAM, atlanan: {len(sonuc)} | yazilacak: {len(hedefler)}")
+    with tempfile.TemporaryDirectory() as td:
+        yazim = 0
+        for i, x in enumerate(hedefler, 1):
+            if dur:
+                sonuc.append({**x, "sonuc": "YAPILMADI (DUR)"})
+                continue
+            if yazim:
+                uyku(YAZIM_ARASI)
+            try:
+                yazim += 1
+                sha = kapak_yaz(http, k, x, td)
+                sonuc.append({**x, "sonuc": "TAMAM", "kapak_sha": sha})
                 log(f"[{i}/{len(hedefler)}] TAMAM {x['id']} {x['cift']}")
             except Exception as e:
                 hata += 1
                 sonuc.append({**x, "sonuc": f"HATA {temizle(e)[:200]}"})
                 log(f"[{i}/{len(hedefler)}] HATA {x['id']} {x['cift']}: {temizle(e)[:200]}")
-    drive_yaz(f"{DRIVE_KLASOR}/SONUC_{a.mod}.json", json.dumps({"sonuc": sonuc, "atlanan": plan["atlanan"]}, ensure_ascii=False, indent=1))
-    log(f"OZET mod={a.mod} tamam={len(sonuc) - hata} hata={hata}")
-    return 1 if hata else 0
+                if getattr(e, "api_kod", None) in DUR_KODLARI:
+                    dur = f"Graph kodu {e.api_kod}"
+                    log(f"DUR: {dur}; kalan reel'ler denenmeyecek")
+    drive_yaz(f"{DRIVE_KLASOR}/SONUC_{a.mod}.json", json.dumps({"sonuc": sonuc, "atlanan": plan["atlanan"], "dur": dur},
+                                                               ensure_ascii=False, indent=1))
+    tamam = sum(1 for x in sonuc if x["sonuc"] == "TAMAM")
+    log(f"OZET mod={a.mod} tamam={tamam} onceki_tamam={sum(1 for x in sonuc if x['sonuc'] == 'ONCEKI_TAMAM')} hata={hata}"
+        f" yapilmadi={sum(1 for x in sonuc if x['sonuc'].startswith('YAPILMADI'))} dur={dur or '-'}")
+    return 1 if hata or dur else 0
 
 
 if __name__ == "__main__":
