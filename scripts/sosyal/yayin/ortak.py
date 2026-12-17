@@ -55,6 +55,7 @@ class Hata(Exception):
         super().__init__(temizle(metin)[:300])
         self.belirsiz = belirsiz
         self.kod = kod
+        self.api_kod = None
         self.retry_after = None
 
 
@@ -113,6 +114,8 @@ class Http:
                      kod=r.status_code)
             h.retry_after = (getattr(r, "headers", None) or {}).get("Retry-After")   # yalniz bekleme suresi (sir degil)
             h.ayrinti = ayrinti
+            hata_j = j.get("error") if isinstance(j, dict) else None   # Graph/Google hata kodu (sayi; sir degil)
+            h.api_kod = hata_j.get("code") if isinstance(hata_j, dict) and isinstance(hata_j.get("code"), int) else None
             raise h
         return j, r
 
