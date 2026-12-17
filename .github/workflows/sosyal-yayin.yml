@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       mod:
-        description: "yayin | onayla | kontrol | ilk_yorum (tek seferlik FB ilk yorum, satirlar ile) | yt_tani (YouTube baslangic istegi tanisi, PUT yok)"
+        description: "yayin | onayla | kontrol | ilk_yorum (tek seferlik FB ilk yorum, satirlar ile) | yt_tani (KAPALI 17 Ara: kanalda yer tutucu video olusturuyordu)"
         type: choice
         options: [yayin, onayla, kontrol, ilk_yorum, yt_tani]
         default: yayin
