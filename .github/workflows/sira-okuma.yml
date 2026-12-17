@@ -82,18 +82,30 @@ jobs:
           RC=$?
           echo "RC=$RC" >> "$GITHUB_ENV"
           exit 0
-      - name: Cikti Drive'a
+      - name: Sir taramasi
+        id: sir
         if: ${{ always() }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+        run: |
+          set -euo pipefail
+          [ -d _out ] || { echo "::error::cikti yok"; exit 1; }
+          if grep -rqiE 'x-api-key|access_token|refresh_token|keystring|authorization' _out/; then echo "::error::Ciktida sir"; exit 1; fi
+          for v in "${ETSY_API_KEY:-}" "${ETSY_SHARED_SECRET:-}"; do
+            if [ -n "$v" ] && grep -rqF -- "$v" _out/; then echo "::error::Ciktida sir degeri"; exit 1; fi
+          done
+          echo "sir taramasi temiz"
+      - name: Cikti Drive'a
+        if: ${{ always() && steps.sir.outcome == 'success' }}
         env:
           ETIKET: ${{ inputs.etiket }}
         run: |
           set -euo pipefail
-          [ -d _out ] || { echo "::error::cikti yok"; exit 1; }
-          if grep -rqE 'x-api-key|access_token|refresh_token' _out/; then echo "::error::Ciktida sir"; exit 1; fi
           rclone copy _out "gdrive:ASTROLOVE/TEMP/SIRA_OKUMA/${STAMP}_${ETIKET}" -q
           echo "Cikti: ASTROLOVE/TEMP/SIRA_OKUMA/${STAMP}_${ETIKET}/"
       - name: Cikti yedegi (artifact)
-        if: ${{ always() }}
+        if: ${{ always() && steps.sir.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: sira-okuma-${{ inputs.etiket }}

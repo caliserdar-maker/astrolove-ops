@@ -2,7 +2,10 @@
 """sira_okuma testleri. Ag kapali (socket taklit); Etsy istemcisi sahte."""
 import csv
 import json
+import os
+import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import types
@@ -147,6 +150,38 @@ class Test(unittest.TestCase):
         self.assertEqual(self.sira(rows, "aries and leo", "11"), [4])
         self.assertEqual(self.sira(rows, "leo and virgo", "12"), [])
         self.assertEqual(oz["istat_satiri"], 0)
+
+    def test_sir_taramasi_yayindan_once(self):
+        # PR #190 Z2: sir taramasi id'li ayri adim; Drive ve artifact yalniz tarama basariliysa calisir
+        yml = (Path(S.__file__).resolve().parents[2] / ".github/workflows/sira-okuma.yml").read_text(encoding="utf-8")
+        adim = {}
+        for blok in yml.split("\n      - ")[1:]:
+            ad = blok.split("\n")[0].replace("name:", "").strip()
+            adim[ad] = blok
+        sira = list(adim)
+        self.assertIn("id: sir", adim["Sir taramasi"])
+        for ad in ("Cikti Drive'a", "Cikti yedegi (artifact)"):
+            self.assertIn("if: ${{ always() && steps.sir.outcome == 'success' }}", adim[ad])
+            self.assertLess(sira.index("Sir taramasi"), sira.index(ad))
+        self.assertNotIn("rclone copy", adim["Sir taramasi"])
+        # taramanin kabugu: temiz -> 0, sir kalibi -> 1, sir degeri -> 1, _out yok -> 1
+        govde = adim["Sir taramasi"].split("run: |\n", 1)[1]
+        betik = "\n".join(x[10:] for x in govde.split("\n"))
+        bash = shutil.which("bash")
+        self.assertIsNotNone(bash)
+
+        def kos(icerik, anahtar="GERCEKANAHTAR123", olustur=True):
+            d = Path(tempfile.mkdtemp())
+            if olustur:
+                (d / "_out").mkdir()
+                (d / "_out" / "OZET.json").write_text(icerik, encoding="utf-8")
+            env = dict(os.environ, ETSY_API_KEY=anahtar, ETSY_SHARED_SECRET="")
+            return subprocess.run([bash, "-c", betik], cwd=d, env=env, capture_output=True).returncode
+
+        self.assertEqual(kos('{"durum": "bitti"}'), 0)
+        self.assertEqual(kos('{"durum": "hata: 403 x-api-key gecersiz"}'), 1)
+        self.assertEqual(kos('{"durum": "hata: GERCEKANAHTAR123"}'), 1)
+        self.assertEqual(kos("", olustur=False), 1)
 
     def test_yalniz_get(self):
         src = Path(S.__file__).read_text(encoding="utf-8")
