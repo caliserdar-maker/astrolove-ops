@@ -19,6 +19,7 @@ Modlar:
 Anahtarlar: SOSYAL_YAYIN_ACIK=true ve YAYIN_IG / YAYIN_FB / YAYIN_THREADS / YAYIN_YT = true (yoksa o platform KAPALI).
 Hata ya da KACTI: Drive <SOSYAL_UYARI_KLASOR>/SOSYAL_HATA_<YYYYMMDD>.md (token yok). Cikis 1 = en az bir HATA/KACTI."""
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -28,7 +29,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ortak import Hata, Http, drive_oku, drive_yaz, log, rclone, temizle, RCLONE_REMOTE  # noqa: E402
+from ortak import Hata, Http, drive_indir, drive_oku, drive_yaz, log, rclone, temizle, RCLONE_REMOTE  # noqa: E402
 import icerik  # noqa: E402
 import kimlik  # noqa: E402
 import medya as M  # noqa: E402
@@ -219,7 +220,8 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
                 if s["platform"] not in kimlikler:
                     kimlikler[s["platform"]] = kimlik.oku(s["platform"])
                 arg = {} if uyku is None else {"uyku": uyku}
-                no = MODUL[s["platform"]].yayinla(http, kimlikler[s["platform"]], s, md, **arg)
+                md_p, kapak_notu = platform_kapak(s, md, Path(td) / s["satir_no"], uyari, etiket)   # FB reel / YT short: lacivert kapak
+                no = MODUL[s["platform"]].yayinla(http, kimlikler[s["platform"]], s, md_p, **arg)
             except Hata as e:
                 _hata_yaz(tk, s, simdi, ("BELIRSIZ " if e.belirsiz else "") + str(e)[:200], uyari)
                 uyari.append(f"{etiket}: HATA {'(belirsiz: platformda elle bak) ' if e.belirsiz else ''}{e}")
@@ -236,7 +238,8 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
                 uyari.append(f"{etiket}: YAYINLANDI no={no}; {ek}")
             try:
                 tk.tazele(s)
-                tk.yaz(s, DURUM=f"TAMAM {ts(simdi)}", sonuc_no=str(no), **({"not": f"{(s.get('not') or '').strip()} UYARI {ek}".strip()[:300]} if ek else {}))
+                notu = " ".join(x for x in ((s.get("not") or "").strip(), f"UYARI {ek}" if ek else "", kapak_notu) if x)
+                tk.yaz(s, DURUM=f"TAMAM {ts(simdi)}", sonuc_no=str(no), **({"not": notu[:300]} if (ek or kapak_notu) else {}))
                 log(f"{etiket}: TAMAM {no}")
             except Exception as e:
                 uyari.append(f"{etiket}: YAYINLANDI no={no} ama takvime TAMAM yazilamadi ({temizle(e)}); satiri elle TAMAM {no} yapin")
@@ -246,6 +249,42 @@ def yayin(http, tk, simdi, kuru, uyku=None, gizli_test=""):
     if not kuru:
         uyari_yaz(uyari, simdi)
     return 1 if uyari else 0
+
+
+PLATFORM_KAPAK = ("facebook", "youtube")   # Serdar 17 Ara 2026; Instagram degismez (cover_url genel onayli kapak)
+
+
+def platform_kapak(s, md, dizin, uyari, etiket):
+    """Platforma giden kapak dosyasini ayni ciftin lacivert 9:16 kapagiyla degistirir (yalniz yerel dosya; kaynak, md5, takvim,
+    ONAY_OZET ve kapilar degismez). Donus (medya listesi, not): not "kapak: lacivert" / "kapak: onayli (yedek)" / "" (kapaksiz ya
+    da baska platform). Lacivert dosya yalniz Merkez onayli sha256 manifestiyle (config platform_kapak_manifest) bayt bayt
+    ayniysa gider. Manifest / ayar yoksa sessizce onayli kapak (uyari yok). Manifest varken indirilemeyen, olcusu ya da sha'si
+    tutmayan dosyada onayli kapak + uyari. Hicbir hata yayini durdurmaz."""
+    try:
+        if s.get("platform") not in PLATFORM_KAPAK:
+            return md, ""
+        kp = M.kapak(md)
+        if not kp:
+            return md, ""
+        import video_kaynak
+        yol = video_kaynak.platform_kapak_yol(kp["kaynak"])
+        beklenen = video_kaynak.platform_kapak_sha(yol) if yol else None
+        if not yol or not beklenen:
+            return md, "kapak: onayli (yedek)"
+        hedef = Path(dizin) / "platform_kapak.jpg"
+        drive_indir(yol, hedef, timeout=120)
+        olcu = M.jpeg_boyut(hedef)
+        if olcu != M.KAPAK_BOYUT:
+            raise Hata(f"lacivert kapak {M.KAPAK_BOYUT[0]}x{M.KAPAK_BOYUT[1]} JPEG degil ({olcu})")
+        sha = hashlib.sha256(hedef.read_bytes()).hexdigest()
+        if sha != beklenen:
+            raise Hata(f"lacivert kapak sha256 onayli manifestle ayni degil ({sha[:12]} != {beklenen[:12]})")
+        log(f"{etiket}: lacivert kapak {yol.rsplit('/', 1)[-1]} sha256 {sha}")
+        return [dict(m, yerel=hedef) if m is kp else m for m in md], "kapak: lacivert"
+    except Exception as e:
+        uyari.append(f"{etiket}: lacivert kapak kullanilamadi ({temizle(e)}); onayli kapak gonderildi")
+        log(f"{etiket}: lacivert kapak kullanilamadi ({temizle(e)}); onayli kapak")
+        return md, "kapak: onayli (yedek)"
 
 
 def _hata_yaz(tk, s, simdi, notu, uyari):
