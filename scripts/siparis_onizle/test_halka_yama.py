@@ -306,7 +306,63 @@ def beklenen_testi():
             kontrol(f"beklenen sayfa: 10 L* leke {ad} ({int(hedef)} px) FAIL (kume {m_['cember']['kume_px']} > {esik})", m_.get("PASS") is False, m_)
 
 
+def f1_f2_testi():
+    """Merkez 18 Ara F1 + F2 (+ kaydirma formul kapisi). F2: doku_esle.yerel_sinirla sonrasi en buyuk E(D_son - D_once) <= YEREL_MUTLAK_PAY x
+    YEREL_MUTLAK (X adimi kapatilinca FAIL: mutasyon). F1: girdi_beklenen renk_uyum.py oge kaydirmasini (kaynak kod parcasi AYNEN kosulur) birebir
+    verir. Kaydirma kapisi (esik siparis_kapi.py'den): formul kaydirmali sayfa PASS; +2 / -2 L* ve kaydirmasiz (yanlis oge) sayfa FAIL."""
+    import cv2
+    sys.path.insert(0, str(YAMA)); import doku_esle as de
+    H, W = 360, 600; yy, xx = np.mgrid[0:H, 0:W]; rng = np.random.default_rng(5)
+    a = np.zeros((H, W), np.uint8); cv2.ellipse(a, (300, 180), (220, 120), 0, 0, 360, 255, 60); a = cv2.GaussianBlur(a, (0, 0), 1.0)
+    dt = cv2.distanceTransform((a > 128).astype(np.uint8), cv2.DIST_L2, 5)
+    L = (60 + 12 * np.clip(dt / 30, 0, 1) + 4.5 * cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), 1.0)
+         + 16 * cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), 8)).astype(np.float32)
+    se = de.YEREL['se'][0]; m = de.cekirdek(a); mf = m.astype(np.float32)
+    def edmax(Ls_, L0_):
+        return float(de._enerji(de._yerel_DL(Ls_, a)[0] - de._yerel_DL(L0_, a)[0], mf, se)[m].max())
+    Lb = L; Ls = float(np.median(L[m])) + 2.0 * (L - float(np.median(L[m])))     # guclu germe: oran adimi tek basina X'i asar (olculdu 0,677)
+    sinir = de.YEREL_MUTLAK_PAY * de.YEREL_MUTLAK
+    e1 = edmax(Ls - de.yerel_sinirla(Ls, Lb, a, de.YEREL_SINIR), Lb)
+    t0 = de.YEREL_MUTLAK_TUR; de.YEREL_MUTLAK_TUR = 0
+    try: e0 = edmax(Ls - de.yerel_sinirla(Ls, Lb, a, de.YEREL_SINIR), Lb)
+    finally: de.YEREL_MUTLAK_TUR = t0
+    kontrol(f"F2: esleme ici en buyuk E(D_son - D_once) {e1:.3f} <= {sinir:.3f} (X adimi kapali mutasyon {e0:.3f} > sinir)", e1 <= sinir + 1e-3 and e0 > sinir, (e1, e0))
+    # F1: kucuk sentetik sayfa (ana + 2 oge), renk_uyum.py kaydirma parcasi kaynaktan AYNEN kosulur
+    Hp, Wp = 700, 900; P = np.full((Hp, Wp, 3), 20, np.float32); z = {}; K = {}
+    def oge(ad, x, y, Lk, ak, bk):
+        al = np.zeros((300, 400), np.uint8); cv2.ellipse(al, (200, 150), (150, 100), 0, 0, 360, 255, 40); al = cv2.GaussianBlur(al, (0, 0), 1.2)
+        Lr = Lk + 3 * cv2.GaussianBlur(rng.standard_normal(al.shape).astype(np.float32), (0, 0), 2)
+        lab = np.stack([Lr, np.full_like(Lr, ak), np.full_like(Lr, bk)], -1).astype(np.float32)
+        c = np.clip(cv2.cvtColor(lab, cv2.COLOR_Lab2RGB) * 255, 0, 255); A = (al.astype(np.float32) / 255)[..., None]
+        P[y:y + 300, x:x + 400] = c * A + P[y:y + 300, x:x + 400] * (1 - A); z[ad] = al; K[ad] = (x, y)
+    oge('ana', 20, 20, 70, 8, 45); oge('isim1', 460, 20, 58, 6, 38); oge('cember', 240, 380, 66, 9, 47)
+    z['_konum'] = np.array([K[k] for k in ('ana', 'isim1', 'cember')]); z['_ad'] = np.array(['ana', 'isim1', 'cember'])
+    src = (YAMA / "renk_uyum.py").read_text(encoding="utf-8"); i, j = src.index("def ic(ad):"), src.index("sonra = {ad: round")
+    Pr = P.copy(); gl = dict(np=np, cv2=cv2, P=Pr, z=z, K=K, OGELER=de.OGELER_RU, log=lambda *a_: None, SADECE_OLC=False, de00=lambda *a_: 0.0,
+                            lab=lambda x: cv2.cvtColor((x.reshape(-1, 1, 3) / 255).astype(np.float32), cv2.COLOR_RGB2Lab).reshape(-1, 3))
+    exec(src[i:j], gl)
+    Ib, d = de.girdi_beklenen(P, z, K); fk = float(np.abs(Ib - Pr).max())
+    kontrol(f"F1: girdi_beklenen = renk_uyum.py oge kaydirmasi (en buyuk fark {fk:.5f}; d isim1 {np.round(d['isim1'], 2).tolist()})", fk < 1e-3 and abs(float(d['isim1'][0])) > 5, fk)
+    m_ = re.search(r"DOKU_KAYF_C, DOKU_KAYF_K = ([0-9.]+), ([0-9.]+)", (YAMA / "siparis_kapi.py").read_text(encoding="utf-8"))
+    kontrol("kaydirma formul kapisi: esik siparis_kapi.py'de", m_ is not None)
+    if m_ is None: return
+    ec, ek = float(m_.group(1)), float(m_.group(2))
+    def kk(F, ad):
+        x, y = K[ad]; return de.kaydirma_kontrol(F[y:y + 300, x:x + 400], P[y:y + 300, x:x + 400], z[ad], d[ad])
+    def boz(F, ad, dd):
+        F = F.copy(); x, y = K[ad]; al = z[ad].astype(np.float32) / 255; sec = al > 0.003; reg = F[y:y + 300, x:x + 400]
+        Lr = de.lab(reg[sec]) + np.asarray(dd, np.float32)[None] * al[sec][:, None]; reg[sec] = de.rgb(Lr); return F
+    for ad, F, bek in (("formul kaydirmali sayfa", Pr, True), ("+2 L*", boz(Pr, 'isim1', [2, 0, 0]), False), ("-2 L*", boz(Pr, 'isim1', [-2, 0, 0]), False),
+                       ("kaydirmasiz (yanlis oge)", boz(Pr, 'isim1', -d['isim1']), False)):
+        r = kk(np.round(F), 'isim1'); ok = r['cekirdek'] <= ec and (r['kenar'] is None or r['kenar'] <= ek)
+        kontrol(f"kaydirma formul kapisi ({'PASS' if bek else 'FAIL'} beklenir) {ad}: cekirdek {r['cekirdek']} kenar {r['kenar']} (esik {ec} / {ek})", ok is bek, r)
+    ks = (YAMA / "siparis_kapi.py").read_text(encoding="utf-8")
+    kontrol("kapi j: farkd6 / uc3 referansi girdi_beklenen (F1) ve kaydirma_formul ENGEL", "_de.girdi_beklenen(_O, z, K)" in ks and "once=_O, girdi=_Ig" in ks
+            and "'kaydirma_formul: '" in ks)
+
+
 yerel_leke_testi()
 beklenen_testi()
+f1_f2_testi()
 print("halka_yama testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)
