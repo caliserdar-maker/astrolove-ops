@@ -1,0 +1,99 @@
+name: altin-doku-deneme
+# GECICI DENEME (19 Ara 2026, Merkez duzeltme gorevi): doku esleme (DOKU_ESLE) once / sonra, 6 cift x MB / PW, SAHTE isimler.
+# Etsy YOK. Drive: kaynak OKUMA + yalniz OFIS/ALTIN_DOKU_DENETIM_20261218 klasorune PISCES_SCORPIO once / sonra yazilir.
+on:
+  push:
+    branches: [denetim/altin-doku-20261218]
+    paths: [".github/workflows/altin-doku-deneme.yml", "scripts/altin_doku_denetim/olc2.py", "scripts/altin_doku_denetim/doku_cikti.py", "scripts/altin_doku_denetim/yanyana.py"]
+permissions: {contents: read}
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        cift: [PISCES_SCORPIO, ARIES_LEO, CANCER_TAURUS, GEMINI_LIBRA, AQUARIUS_CAPRICORN, SAGITTARIUS_VIRGO]
+        renk: [MIDNIGHT_BLUE, PURE_WHITE]
+    env: {CIFT: "${{ matrix.cift }}", RENK: "${{ matrix.renk }}", OLCU: "12x18", YAMA_DAL: "u/doku-esle-20261218"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: "aed20f78e8335a1bcb150e44903c2e2b94cf59bf", fetch-depth: 1, sparse-checkout: "motor_gpt", path: mg }
+      - name: PR dalinin siparis_onizle betikleri
+        run: |
+          git fetch --depth 1 origin "$YAMA_DAL" && git checkout FETCH_HEAD -- scripts/siparis_onizle scripts/rclone_kur.sh
+          git log -1 --format=%H FETCH_HEAD
+      - name: rclone
+        run: |
+          echo "SYS_PY=$(command -v python3)" >> "$GITHUB_ENV"
+          bash scripts/rclone_kur.sh
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Kaynak + motor ortami + halka_yama (PR dali)
+        run: |
+          set -euo pipefail
+          K="gdrive,root_folder_id=1ZQGR0fI0HQNq1D2Lbmr2qlkNVbD8jRyD:"; P="gdrive,root_folder_id=1E-vvy7BVE2C2VEuRDoVUf6g9PZpvh5-H:"
+          mkdir -p /tmp/k /tmp/ref /tmp/pl
+          rclone copy "$K" /tmp/k --include "${CIFT}_ana.png" --include "${CIFT}_ana.png.json" --include "${CIFT}_std_alfa.npz" --include "ek/**"
+          rclone copy "$P" /tmp/ref --include "${CIFT}_7200x10800.jpg"
+          [ -s "/tmp/k/${CIFT}_ana.png" ] && [ -s "/tmp/ref/${CIFT}_7200x10800.jpg" ] || { echo "::error::kaynak eksik"; exit 1; }
+          if [ "$RENK" = "PURE_WHITE" ]; then rclone copy "gdrive:ASTROLOVE/TEMP/SIPARIS_ISIM/PLATES/PURE_WHITE_24x36.png" /tmp/pl; [ -s /tmp/pl/PURE_WHITE_24x36.png ]; fi
+          sudo mkdir -p /home/claude/ao/KANIT /home/claude/motor_klon/motor && sudo chown -R "$USER" /home/claude
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt" /home/claude/blender
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/font" /home/claude/motor_klon/motor/font
+          ln -s "$GITHUB_WORKSPACE/mg/motor_gpt/ref" /home/claude/ref
+          "$SYS_PY" -m venv /home/claude/blender/venv
+          /home/claude/blender/venv/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
+          ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
+          bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
+          ls mg/motor_gpt/doku_esle.py
+      - name: Uret once (DOKU_ESLE yok) ve sonra (DOKU_ESLE=1)
+        run: |
+          set -euo pipefail
+          M=$(printf %s 'It Began With a Kiss in the Rain' | base64 -w0); V=/home/claude/blender/venv/bin/python
+          for d in 0 1; do
+            if [ "$d" = "1" ]; then export DOKU_ESLE=1; else unset DOKU_ESLE || true; fi
+            if [ "$RENK" = "PURE_WHITE" ]; then
+              env -u HALKA_DUZELT RENKLER=PURE_WHITE SIPARIS_OLCU="$OLCU" $V /home/claude/blender/db_pw_uret.py "$CIFT" EMILY JAMES "$M" "/tmp/k/${CIFT}_ana.png" /tmp/pl /tmp/is$d > /tmp/uret$d.log 2>&1 || { tail -30 /tmp/uret$d.log; exit 1; }
+            else
+              HALKA_DUZELT=1 $V /home/claude/blender/siparis_uret.py "$CIFT" EMILY JAMES "$M" "/tmp/k/${CIFT}_ana.png" /tmp/is$d > /tmp/uret$d.log 2>&1 || { tail -30 /tmp/uret$d.log; exit 1; }
+            fi
+            grep -i "doku\|dE00" /tmp/uret$d.log | cut -c1-900 || true
+          done
+          find /tmp/is0 /tmp/is1 -name "*.jpg" -size +1M | sort; find /tmp/is1 -name doku_olcum.json
+      - name: Kapilar (MB) + olcum
+        run: |
+          set -uo pipefail
+          V=/home/claude/blender/venv/bin/python; mkdir -p /tmp/o; export DE_YOL=$GITHUB_WORKSPACE/scripts/siparis_onizle/halka_yama
+          for d in 0 1; do
+            if [ "$RENK" = "PURE_WHITE" ]; then B=/tmp/is$d/PURE_WHITE; else B=/tmp/is$d; fi; G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1)
+            echo "goruntu $d: $G"; cp "$B/${CIFT}_alfa.npz" /tmp/o/alfa$d.npz
+            $V scripts/altin_doku_denetim/doku_cikti.py "$G" "$B/${CIFT}_alfa.npz" /tmp/o/kapi_olcu_$d.json || echo "doku_cikti FAIL $d"
+            $V scripts/altin_doku_denetim/olc2.py "$G" /tmp/o/bagimsiz_$d.json || echo "olc2 FAIL $d"
+            find /tmp/is$d -name doku_olcum.json -exec cp {} /tmp/o/doku_olcum_$d.json \; ; find /tmp/is$d -name renk_olcum.json -exec cp {} /tmp/o/renk_olcum_$d.json \;
+            if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
+              DOKU_ESLE=1 HALKA_DUZELT=1 REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz $V /home/claude/blender/siparis_kapi.py /tmp/is$d /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/o/KAPI_$d.json > /tmp/o/kapi_$d.log 2>&1 || true
+              python3 -c "import json;k=json.load(open('/tmp/o/KAPI_$d.json'));print('KAPI $d', {a:(v.get('PASS') if isinstance(v,dict) else v) for a,v in k.items()}, 'b', k['b'].get('en_kotu'), 'j', json.dumps(k.get('j'))[:1500])" || tail -5 /tmp/o/kapi_$d.log
+            fi
+            ln -sf "$G" /tmp/o/goruntu_$d.jpg
+          done
+          if [ "$CIFT" = "PISCES_SCORPIO" ]; then
+            $V scripts/altin_doku_denetim/yanyana.py /tmp/o/goruntu_0.jpg /tmp/o/goruntu_1.jpg /tmp/o/alfa1.npz /tmp/dr "${CIFT}_${RENK}" || echo "yanyana FAIL"
+            cp -L /tmp/o/goruntu_0.jpg "/tmp/dr/${CIFT}_${RENK}_TAM_BASKI_ONCE.jpg"; cp -L /tmp/o/goruntu_1.jpg "/tmp/dr/${CIFT}_${RENK}_TAM_BASKI_SONRA.jpg"
+            ls -la /tmp/dr
+            rclone copy /tmp/dr "gdrive,root_folder_id=1k5LAHk229-E17NUvzqpqstHzyQPIVGcP:ONCE_SONRA_DOKU_ESLE_20261219" -q && echo "Drive tamam"
+          fi
+          rm -f /tmp/o/goruntu_*.jpg /tmp/o/alfa*.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: "doku-${{ matrix.cift }}-${{ matrix.renk }}", path: /tmp/o, retention-days: 5}
+      - if: always()
+        run: rm -rf ~/.config/rclone
