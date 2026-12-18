@@ -9,6 +9,8 @@ Uretim modulu dizini: ANY_SIGN_URETIM_DIR ortam degiskeni (yoksa <depo>/scripts/
   1) uret(cift, cikti_dir) -> list[path]   (varsayilan arayuz)
   2) calistir(cift, sadece_pdf=True) -> (pdf, ...)   (U2 pilot kodu; PDF'ler cikti_dir'e kopyalanir)
 Donen her dosya var, bos degil, .pdf olmali; yoksa UretimHatasi (cagiran URETMEZ, Serdar'a UYARI yazar).
+Alt surece ortam SUZULUR (yalniz IZINLI_ORTAM + PYTHON* + ANY_SIGN_* + LC_*): TOKEN_FILE, ETSY_*, GH_TOKEN, RCLONE_* gibi sirler gecmez.
+Donusten sonra cikti_dir'de yalniz donen PDF'ler kalir (uretim kodunun ara dosyalari silinir; yuklenen klasore karismaz).
 """
 import json
 import os
@@ -21,6 +23,11 @@ KOK = Path(__file__).resolve().parents[2]
 MODUL = {"G1": "uret_g1", "G2": "uret_g2"}
 URUN_AD = {"G1": "Open When mektup seti", "G2": "Ask kuponu kitapcigi"}
 SURE_SN = 900
+# Alt surece gecen ortam degiskenleri (buyuk harfle karsilastirilir). Sir tasiyan hicbir ad burada yok.
+IZINLI_ORTAM = {"PATH", "PATHEXT", "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC",
+                "TEMP", "TMP", "TMPDIR", "LANG", "LANGUAGE", "TZ", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "PROGRAMFILES",
+                "FONTCONFIG_PATH", "FONTCONFIG_FILE", "VIRTUAL_ENV", "LD_LIBRARY_PATH", "NUMBER_OF_PROCESSORS"}
+IZINLI_ONEK = ("PYTHON", "ANY_SIGN_", "LC_")
 
 _ALT = r"""
 import json, os, shutil, sys
@@ -46,6 +53,25 @@ class UretimHatasi(RuntimeError):
     pass
 
 
+def suzulmus_ortam(kaynak=None):
+    kaynak = os.environ if kaynak is None else kaynak
+    env = {k: v for k, v in kaynak.items() if k.upper() in IZINLI_ORTAM or k.upper().startswith(IZINLI_ONEK)}
+    env["PYTHONIOENCODING"] = "utf-8"
+    return env
+
+
+def yalniz_bunlar(klasor, dosyalar):
+    """klasor altinda dosyalar disindaki her dosya / bos kalan alt klasor silinir (uretim ara dosyalari yuklenmez)."""
+    klasor = Path(klasor)
+    tut = {Path(d).resolve() for d in dosyalar}
+    for p in sorted(klasor.rglob("*"), key=lambda x: -len(x.parts)):
+        if p.is_symlink() or p.is_file():
+            if p.resolve() not in tut:
+                p.unlink()
+        elif p.is_dir() and not any(p.iterdir()):
+            p.rmdir()
+
+
 def uretim_dizini():
     return Path(os.environ.get("ANY_SIGN_URETIM_DIR") or (KOK / "scripts" / "dijital_g1g2"))
 
@@ -60,7 +86,7 @@ def uret(urun, cift, cikti_dir, dizin=None, python=None):
     out.mkdir(parents=True, exist_ok=True)
     try:
         r = subprocess.run([python or sys.executable, "-c", _ALT, str(d), MODUL[urun], cift, str(out.resolve())],
-                           capture_output=True, text=True, timeout=SURE_SN, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                           capture_output=True, text=True, timeout=SURE_SN, env=suzulmus_ortam())
     except subprocess.TimeoutExpired:
         raise UretimHatasi(f"uretim {SURE_SN} sn'de bitmedi")
     if r.returncode != 0:
@@ -78,4 +104,8 @@ def uret(urun, cift, cikti_dir, dizin=None, python=None):
         if p.parent.resolve() != out.resolve():
             h = out / p.name
             shutil.copy2(p, h)
-    return [out / p.name for p in yollar]
+    sonuc = [out / p.name for p in yollar]
+    if len({p.name for p in sonuc}) != len(sonuc):
+        raise UretimHatasi("uretim ayni adli iki dosya verdi")
+    yalniz_bunlar(out, sonuc)
+    return sonuc

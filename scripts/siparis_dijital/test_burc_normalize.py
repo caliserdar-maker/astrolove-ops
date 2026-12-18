@@ -60,9 +60,9 @@ DOGRU = [
     (["Scorpius", "Pices"], "PISCES_SCORPIO"),
     (["Aquarious + Gemeni"], "AQUARIUS_GEMINI"),
     (["Virgio, Libra"], "LIBRA_VIRGO"),
-    (["Capricon", "Taurus"], "CAPRICORN_TAURUS"),                       # bulanik (sozlukte yok -> difflib)
+    (["Capricon", "Taurus"], "CAPRICORN_TAURUS"),                       # sozlukteki bilinen yazim hatasi
     (["Sagittarious", "Aquaris"], "AQUARIUS_SAGITTARIUS"),
-    (["Scorpioo & Piscess"], "PISCES_SCORPIO"),                         # bulanik
+    (["Aquaries", "Acquaries"], "AQUARIUS_AQUARIUS"),                   # sozlukteki bilinen yazim hatasi (#191 inceleme)
     # diger diller
     (["Escorpio y Piscis"], "PISCES_SCORPIO"),
     (["Widder und Löwe"], "ARIES_LEO"),
@@ -73,14 +73,18 @@ DOGRU = [
     (["Scorpio ♏ & Pisces ♓"], "PISCES_SCORPIO"),                      # ad + sembol tek grup
     (["Leo ♌ & Leo ♌"], "LEO_LEO"),
     (["Scorpio ♏", "Pisces"], "PISCES_SCORPIO"),
-    # tarihler
-    (["11/15", "02/25"], "PISCES_SCORPIO"),                             # 15 > 12: ay/gun acik
-    (["15/11", "25/02"], "PISCES_SCORPIO"),                             # gun/ay acik
-    (["1990-11-05", "Pisces"], "PISCES_SCORPIO"),                       # ISO
-    (["Nov 5 and 2 March"], "PISCES_SCORPIO"),                          # ay adi
-    (["5 Kasım", "3 Mart"], "PISCES_SCORPIO"),                          # Turkce ay adi
+    # tarihler: yalniz ayni gruptaki ad / sembolle dogrulaninca
     (["Scorpio (11/15)", "Pisces"], "PISCES_SCORPIO"),                  # ad + ayni burc tarihi tek grup
-    (["07/30", "Leo"], "LEO_LEO"),
+    (["Scorpio ♏ (11/15)", "Pisces 02/25"], "PISCES_SCORPIO"),
+    (["Leo (07/30)", "Leo"], "LEO_LEO"),
+    (["Scorpio Nov 15", "Pisces"], "PISCES_SCORPIO"),
+    # zayif karsilik: Turkce / Almanca ad temiz alanda ve tek dilli sipariste gecer; sembol dogrularsa gecer
+    (["Your sign: Koç", "Partner's sign: Aslan"], "ARIES_LEO"),
+    (["Kova", "Balık"], "AQUARIUS_PISCES"),
+    (["Kova ♒", "Scorpio"], "AQUARIUS_SCORPIO"),                        # sembol dogruluyor
+    (["Scorpio", "Lion ♌"], "LEO_SCORPIO"),
+    # secenek / hitap olmayan normal Ingilizce metin
+    (["Boyfriend's sign: Leo", "My sign: Virgo"], "LEO_VIRGO"),
 ]
 
 # (alanlar, uyarida gecmesi gereken parca) -- FAIL (uretim yok) vakalari
@@ -103,6 +107,49 @@ UYARI = [
     (["02/30", "Leo"], "gecersiz tarih"),
     (["Scorpio (11/30)", "Pisces"], "ikiden fazla"),                    # tarih ile ad celisiyor (11/30 = Sagittarius)
     (["cancel scorpio"], "tek burc"),                                   # 'cancel' burc sayilmaz
+    # 1) DURAK sozlukten once; zayif karsilik (#191 inceleme)
+    (["For Leon: Pisces"], "tek burc"),                                 # Leon kisi adi, Leo degil
+    (["Scorpio", "his name is Leon"], "tek burc"),
+    (["Arias & Pisces"], "tek burc"),
+    (["Libre", "Pisces"], "tek burc"),
+    (["Scorpio, yay!"], "zayif"),                                       # 'yay!' unlem, Sagittarius degil
+    (["Başak (name): Pisces"], "zayif"),                                # Basak kisi adi
+    (["Scorpio", "Kova"], "zayif"),                                     # karisik dil: kova sozcuk olabilir
+    (["Aslan & Leo"], "zayif"),
+    (["Ram & Lion"], "zayif"),                                          # Ingilizce gunluk sozcuk: hep UYARI
+    (["Scorpio", "Fish"], "zayif"),
+    (["Twins", "Archer"], "zayif"),
+    (["Scorpio", "Balance"], "zayif"),
+    (["Scorpio", "Ares"], "zayif"),
+    (["Buenos Aires", "Leo"], "zayif"),
+    (["Benim adim Aslan, burcum Akrep"], "zayif"),                      # alan temiz degil
+    # 2) bulanik esleme her zaman UYARI
+    (["Aqueries", "Leo"], "bulanik"),
+    (["Cancorn", "Leo"], "bulanik"),
+    (["Aslanim", "Akrep"], "bulanik"),                                  # Turkce hitap eki
+    (["Aslanım", "Akrep"], "bulanik"),
+    (["Yengecim", "Akrep"], "bulanik"),
+    (["Scorpioo & Piscess"], "bulanik"),
+    (["Capricornn", "Leo"], "bulanik"),
+    # 3) ad / sembolle dogrulanmayan tarih
+    (["Our wedding 10/10, I'm Leo"], "tarihten"),
+    (["Anniversary June 5th - Leo"], "tarihten"),
+    (["Leo, may 5"], "tarihten"),
+    (["Scorpio", "Mar 3"], "tarihten"),
+    (["11/15", "02/25"], "tarihten"),
+    (["15/11", "25/02"], "tarihten"),
+    (["1990-11-05", "Pisces"], "tarihten"),
+    (["Nov 5 and 2 March"], "tarihten"),
+    (["5 Kasım", "3 Mart"], "tarihten"),
+    (["07/30", "Leo"], "tarihten"),
+    # 5) gunes / ay / yukselen
+    (["Scorpio sun Pisces moon"], "yukselen"),
+    (["Scorpio", "Pisces rising"], "yukselen"),
+    (["Scorpio ascendant & Pisces"], "yukselen"),
+    (["Akrep", "Yükselen Balık"], "yukselen"),
+    (["Akrep, ay burcu Balık"], "yukselen"),
+    # 8) ad listesi en cok 6 + "+N"
+    (["Aries & Taurus & Gemini & Cancer & Leo & Virgo & Libra & Scorpio"], "+2"),
 ]
 
 
@@ -147,7 +194,7 @@ def test_tarih_tablosu():
 
 def test_bulanik_belirsizlik_kapisi():
     """iki burca esit yakin sozcuk tahminle secilmez: esik dusurulunce 'Scorpisces' Scorpio ve Pisces'e yakin -> belirsiz UYARI;
-    varsayilan esikte hic eslesmez (tek burc UYARI). Duzeltilen yazim Serdar notuna gider."""
+    varsayilan esikte hic eslesmez (tek burc UYARI). Tek adayli bulanik esleme de UYARI (#191): tahmin edilen burc metinde yazar."""
     eski = BN.BULANIK_ESIK
     try:
         BN.BULANIK_ESIK = 0.6
@@ -157,13 +204,33 @@ def test_bulanik_belirsizlik_kapisi():
         BN.BULANIK_ESIK = eski
     assert not BN.normalize(["Scorpisces", "Leo"]).ok
     r = BN.normalize(["Capricornn", "Leo"])
-    assert r.cift == "CAPRICORN_LEO" and any("yazim duzeltildi" in n for n in r.notlar), r.notlar
+    assert r.cift is None and r.burclar == ("CAPRICORN", "LEO"), r
+    assert any("bulanik" in u and "Capricorn" in u for u in r.uyarilar), r.uyarilar
+
+
+def test_ay_adi_sozcuk_siniri():
+    """'may' / 'mar' baska sozcugun parcasiyken tarih sayilmaz."""
+    for metin in ("dismay 5", "5 marching", "summary 5", "mayday 3", "5 maryland", "5mart"):
+        assert BN._tarih_bul(BN.sade(metin), [], [])[0] == [], metin
+    assert [b.burc for b in BN._tarih_bul("may 25", [], [])[0]] == ["GEMINI"]
+    assert [b.burc for b in BN._tarih_bul("3 mart", [], [])[0]] == ["PISCES"]
+
+
+def test_durak_sozlukte_yok():
+    for a in ("leon", "arias", "libre"):
+        assert a not in BN.SOZLUK and a in BN.DURAK
+    assert not (set(BN.SOZLUK) & BN.DURAK)
+
+
+def test_liste_kisaltma():
+    assert BN.liste("abcdefgh") == "a, b, c, d, e, f +2"
+    assert BN.liste("abc") == "a, b, c"
 
 
 def test_sozluk_cakismasiz_ve_tam():
     for b in BN.BURCLAR:
         assert BN.SOZLUK[b.lower()] == b
-    assert len(DOGRU) + len(UYARI) >= 40
+    assert len(DOGRU) + len(UYARI) >= 100
 
 
 if __name__ == "__main__":

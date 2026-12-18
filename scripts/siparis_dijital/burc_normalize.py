@@ -5,7 +5,10 @@ Girdi: Etsy kisisellestirme degerleri (iki alan: "Your sign: Scorpio" / "Partner
 Tanir: 12 burcun Ingilizce / Turkce (+ Ispanyolca, Fransizca, Almanca) adlari, buyuk / kucuk harf, aksan ve Turkce karakter (i/ı, s/ş ...),
 yaygin yazim hatalari (sozluk + difflib bulanik esleme), burc sembolleri (♈..♓), dogum tarihi (MM/DD, YYYY-MM-DD, "Nov 5", "5 Kasim").
 FAIL-CLOSED: tek anlamli sonuc yoksa (belirsiz bulanik esleme, cusp tarihi, MM/DD - DD/MM cakismasi, eksik / fazla burc) cift None ve
-uyarilar dolu; cagiran URETMEZ, Serdar'a UYARI yazar. Cift anahtari depodaki 78 cift adlandirmasi (data/pod/pod78_ids.csv `cift`) sirasidir;
+uyarilar dolu;
+Inceleme #191 (18 Ara): supheli her eslesme de UYARI: bulanik (sozlukte olmayan) yazim; ad ya da gunluk sozcuk olabilen "zayif" karsilik
+(yay, aslan, ram, lion ...; Turkce / Almanca ad yalniz temiz alanda ve tek dilli sipariste gecer); ad / sembolle dogrulanmayan tarih;
+sun / moon / rising / yukselen / ay burcu ifadesi. DURAK sozcukleri sozlukten ONCE elenir. cagiran URETMEZ, Serdar'a UYARI yazar. Cift anahtari depodaki 78 cift adlandirmasi (data/pod/pod78_ids.csv `cift`) sirasidir;
 iki sira da ayni urune gider.
 Kullanim (elle deneme): burc_normalize.py "Scorpio" "Pisces"   |   burc_normalize.py "Akrep & Balik"
 """
@@ -25,29 +28,48 @@ GORUNEN = {b: b.capitalize() for b in BURCLAR}
 
 # Ad sozlugu (normalize edilmis bicim: kucuk harf, aksansiz, Turkce harfler ASCII). Her burc: EN, TR, ES, FR, DE + yaygin yazim hatalari.
 _ADLAR = {
-    "ARIES": "aries koc ram aryes aires arias ares aeries aries's belier widder koç".split(),
+    "ARIES": "aries koc ram aryes aires ares aeries aries's belier widder koç".split(),
     "TAURUS": "taurus boga bull tauro taureau stier toros taurous tarus taurius tauros".split(),
     "GEMINI": "gemini ikizler ikizlar twins geminis gemeaux zwillinge gemeni gemmini gemany gemenie geminie gemini's jemini".split(),
     "CANCER": "cancer yengec crab cancer's krebs canser cancor cancere kanser".split(),
-    "LEO": "leo aslan lion leon lowe loewe leo's".split(),
+    "LEO": "leo aslan lion lowe loewe leo's".split(),
     "VIRGO": "virgo basak virgio vergo virgos virgoe vierge jungfrau virgo's virgeo".split(),
-    "LIBRA": "libra terazi libras balance waage lybra librah libre libra's".split(),
+    "LIBRA": "libra terazi libras balance scales waage lybra librah libra's".split(),
     "SCORPIO": ("scorpio akrep scorpion scorpius escorpio skorpion skorpio scorpios scorpioe scorpia scorpi0 scorpeo scorpo"
                 " skorpiyon scorpio's").split(),
     "SAGITTARIUS": ("sagittarius yay archer sagitario sagittaire schutze schuetze saggitarius sagitarius sagittarious saggitarious"
                     " sagitarious sagittaruis sagittarus  sagittarius's sagg").split(),
     "CAPRICORN": ("capricorn oglak goat capricornio capricorne steinbock capricorne capricon capricorm capicorn capracorn"
                   " capricornus capricorns capricorn's").split(),
-    "AQUARIUS": "aquarius kova acuario verseau wassermann aquarious aquaris aquarus acquarius aqaurius aquarius's".split(),
+    "AQUARIUS": "aquarius kova acuario verseau wassermann aquarious aquaris aquarus acquarius aqaurius aquaries acquaries aquarius's".split(),
     "PISCES": "pisces balik baliklar fish piscis poissons fische pices pisses pisce piscies pisceses pises pisces's".split(),
 }
 
 SEMBOL = {chr(0x2648 + i): b for i, b in enumerate(BURCLAR)}       # ♈ U+2648 .. ♓ U+2653
 
-# Bulanik eslemede sozluge girmeyecek, burc adina benzeyen yaygin sozcukler (yanlis pozitif kalkani).
+# Burc adina benzeyen yaygin sozcuk / kisi adlari: sozluk ve bulanik eslemeden ONCE elenir, hic burc sayilmaz (yanlis pozitif kalkani).
 DURAK = {"liberal", "library", "cancel", "canceled", "cancelled", "series", "areas", "arias", "leon", "virgin", "pieces", "piece",
          "scorpions", "arise", "taurine", "gemma", "sagging", "lions", "libre", "leone", "carries", "caprice"}
-_DURAK_KESIN = {"pieces", "piece", "virgin", "series", "liberal", "library", "cancel"}   # tam eslemede bile burc sayilmaz
+
+# Turkce / Almanca burc adlari (dil tutarliligi icin). Diger diller ayrica izlenmez.
+DIL = {**{a: "tr" for a in "koc boga ikizler ikizlar yengec aslan basak terazi akrep skorpiyon yay oglak kova balik baliklar kanser".split()},
+       **{a: "de" for a in "widder stier zwillinge krebs lowe loewe jungfrau waage skorpion schutze schuetze steinbock wassermann fische".split()}}
+# ZAYIF karsilik: burc adi ama ayni zamanda kisi adi ya da gunluk sozcuk (yay = Turkce yay / Ingilizce "yay!", Aslan / Basak / Koc kisi adi,
+# kova = kova, balik = balik; ram / lion / fish / goat / bull / crab / twins / archer / balance / scales hayvan ve esya adi; ares tanri adi,
+# aires "Buenos Aires", lowe / loewe soyadi ve marka, toros dag adi, sagg argo). Zayif eslesme UYARI verir; ISTISNA: ayni grupta sembol ya da
+# tarih dogrularsa, ya da (yalniz DIL'de olan Turkce / Almanca ad icin) alan temizse (yalniz burc adi + ayirici + etiket sozcugu) ve
+# siparisteki tum burc adlari ayni dildeyse ("Akrep & Balik", "Boga / Kova", "Widder und Lowe").
+ZAYIF = {"yay", "aslan", "basak", "koc", "kova", "balik", "baliklar",
+         "ram", "lion", "fish", "goat", "bull", "crab", "twins", "archer", "balance", "scales", "ares", "aires", "lowe", "loewe",
+         "toros", "sagg"}
+# Temiz alan: burc adlari disinda yalniz bu etiket sozcukleri, ayirici sozcukler ve TEMIZ_NOKTALAMA kalabilir.
+ETIKET_SOZ = {"your", "my", "me", "him", "her", "his", "partner", "partner's", "partners", "sign", "signs", "zodiac", "star", "first",
+              "second", "person", "burc", "burcu", "burcum", "burclar", "benim", "ben", "esim", "esimin", "esiminki", "sevgilim",
+              "sevgilimin", "onun", "o"}
+TEMIZ_NOKTALAMA = set("&/,+|;:-.")
+# Gunes / ay / yukselen burcu: alici dogum haritasindan birden cok burc yazmis olabilir; hangi burcun cifte girecegi belirsiz -> UYARI.
+HARITA_RE = re.compile(r"(?<![a-z])(sun|moon|rising|ascendant|ascendent|yukselen|ay\s+burcu|ay\s+burcum)(?![a-z])")
+LISTE_EN_COK = 6           # UYARI metninde ad listesi en cok 6 + "+N"
 
 BULANIK_ESIK = 0.82        # difflib ratio alt siniri (yalniz >= 5 harfli sozcukler)
 BULANIK_FARK = 0.05        # en iyi iki farkli burc skoru bu kadar yakinsa belirsiz
@@ -125,6 +147,8 @@ class Bulgu:
     son: int
     tur: str                 # ad | bulanik | sembol | tarih
     kaynak: str = ""
+    zayif: bool = False      # ZAYIF sozlugunden (ad ya da gunluk sozcuk olabilir)
+    dil: str = ""            # "tr" | "de" | ""
 
 
 @dataclass
@@ -137,6 +161,13 @@ class Sonuc:
     @property
     def ok(self):
         return bool(self.cift) and not self.uyarilar
+
+
+def liste(adlar, en_cok=LISTE_EN_COK):
+    """ad listesi -> 'A, B, ... (+N)' (UYARI metni kisa kalir)."""
+    adlar = list(adlar)
+    s = ", ".join(adlar[:en_cok])
+    return s + (f" +{len(adlar) - en_cok}" if len(adlar) > en_cok else "")
 
 
 def _tarih_bul(m, uyarilar, notlar):
@@ -183,7 +214,9 @@ def _tarih_bul(m, uyarilar, notlar):
         kapat(x.start(), x.end())
     m3 = "".join(maske)
     ay_re = "|".join(sorted(AYLAR, key=len, reverse=True))
-    for x in re.finditer(rf"\b({ay_re})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b|\b(\d{{1,2}})(?:st|nd|rd|th)?\.?\s+(?:of\s+)?({ay_re})\b", m3):
+    # ay adi sozcuk sinirli: "may" / "mar" baska sozcugun parcasi olamaz (dismay 5, mart1 ...)
+    for x in re.finditer(rf"(?<![a-z0-9])({ay_re})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?![a-z0-9])"
+                         rf"|(?<![a-z0-9])(\d{{1,2}})(?:st|nd|rd|th)?\.?\s+(?:of\s+)?({ay_re})(?![a-z0-9])", m3):
         if x.group(1):
             ay, gun = AYLAR[x.group(1)], int(x.group(2))
         else:
@@ -198,12 +231,12 @@ def _soz_bul(m, uyarilar, notlar):
     for x in re.finditer(r"[a-z]+(?:'[a-z]+)?", m):
         ham = x.group(0)
         t = ham[:-2] if ham.endswith("'s") else ham.replace("'", "")
-        if t in _DURAK_KESIN:
+        if t in DURAK:                                    # once DURAK: 'Leon', 'arias', 'libre' hic burc sayilmaz
             continue
         if t in SOZLUK:
-            bulgular.append(Bulgu(SOZLUK[t], x.start(), x.end(), "ad", ham))
+            bulgular.append(Bulgu(SOZLUK[t], x.start(), x.end(), "ad", ham, zayif=t in ZAYIF, dil=DIL.get(t, "")))
             continue
-        if len(t) < 5 or t in DURAK or t in AYLAR:
+        if len(t) < 5 or t in AYLAR:
             continue
         skor = {}
         for aday in difflib.get_close_matches(t, _BULANIK_HAVUZ, n=8, cutoff=BULANIK_ESIK):
@@ -216,20 +249,37 @@ def _soz_bul(m, uyarilar, notlar):
         if len(sira) > 1 and sira[0][1] - sira[1][1] < BULANIK_FARK:
             uyarilar.append(f"bulanik esleme belirsiz: '{ham}' -> {GORUNEN[sira[0][0]]} / {GORUNEN[sira[1][0]]}")
             continue
-        notlar.append(f"yazim duzeltildi: '{ham}' -> {GORUNEN[sira[0][0]]} ({sira[0][1]:.2f})")
+        # sozlukte olmayan her yazim (Turkce hitap eki 'Aslanim', 'Yengecim' dahil) tahmindir: UYARI, Serdar elle bakar
+        uyarilar.append(f"yazim tahmini (bulanik esleme, dogrulanmali): '{ham}' -> {GORUNEN[sira[0][0]]}? ({sira[0][1]:.2f})")
         bulgular.append(Bulgu(sira[0][0], x.start(), x.end(), "bulanik", ham))
     return bulgular
 
 
-def alan_bulgulari(metin):
-    """Tek alan -> (gruplar, uyarilar, notlar). Grup = ayni burcun bitisik ad + sembol / tarih yazimi (ornek 'Scorpio ♏ (11/05)').
-    Iki ad yan yana ayni burcsa ('Leo Leo') birlesmez: ayni burc cifti olabilir."""
+def _temiz_mi(kalan):
+    """burc / tarih / sembol cikarildiktan sonra kalan metin yalniz etiket + ayirici sozcuk + TEMIZ_NOKTALAMA mi."""
+    soz_re = r"[a-z0-9]+(?:'[a-z]+)?"
+    if any(w not in ETIKET_SOZ and w not in AYIRICI_SOZ for w in re.findall(soz_re, kalan)):
+        return False
+    return all(c.isspace() or c in TEMIZ_NOKTALAMA for c in re.sub(soz_re, "", kalan))
+
+
+def alan_bulgulari(metin, temiz_don=False):
+    """Tek alan -> (gruplar, uyarilar, notlar) [+ temiz]. Grup = ayni burcun bitisik ad + sembol / tarih yazimi (ornek 'Scorpio ♏ (11/05)').
+    Iki ad yan yana ayni burcsa ('Leo Leo') birlesmez: ayni burc cifti olabilir. temiz: alanda burc disinda yalniz etiket / ayirici var."""
     uyarilar, notlar = [], []
     m = sade(metin)
+    if HARITA_RE.search(m):
+        uyarilar.append("metinde gunes / ay / yukselen burcu ifadesi var (sun / moon / rising / yukselen / ay burcu): "
+                        "cifte hangi burcun girecegi belirsiz")
     tarihler, m_maskeli = _tarih_bul(m, uyarilar, notlar)
     semboller = [Bulgu(SEMBOL[ch], i, i + 1, "sembol", ch) for i, ch in enumerate(m) if ch in SEMBOL]
     sozler = _soz_bul(m_maskeli, uyarilar, notlar)
     hepsi = sorted(tarihler + semboller + sozler, key=lambda b: b.bas)
+    kalan = list(m)
+    for b in hepsi:
+        for i in range(b.bas, b.son):
+            kalan[i] = " "
+    temiz = _temiz_mi("".join(kalan))
     gruplar = []
     for b in hepsi:
         if gruplar:
@@ -242,6 +292,15 @@ def alan_bulgulari(metin):
                 gruplar[-1].append(b)
                 continue
         gruplar.append([b])
+    # tarih yalniz ayni gruptaki ad / sembolle dogrulanirsa gecer ('Scorpio (11/15)'); tek basina tarih tahmindir
+    # ('Our wedding 10/10, I'm Leo' dugun tarihi, 'Leo, may 5' baska kisinin dogum gunu olabilir)
+    for g in gruplar:
+        if any(b.tur == "tarih" for b in g) and not any(b.tur in ("ad", "sembol") for b in g):
+            t = next(b for b in g if b.tur == "tarih")
+            uyarilar.append(f"tarihten burc tahmini, ad / sembolle dogrulanmadi: {t.kaynak} -> {GORUNEN[t.burc]}? "
+                            "(dogum gunu olmayabilir)")
+    if temiz_don:
+        return gruplar, uyarilar, notlar, temiz
     return gruplar, uyarilar, notlar
 
 
@@ -277,10 +336,22 @@ def normalize(alanlar):
     if not alanlar:
         s.uyarilar.append("kisisellestirme bos: burc yazilmamis")
         return s
-    analiz = [alan_bulgulari(a) for a in alanlar]
+    analiz4 = [alan_bulgulari(a, temiz_don=True) for a in alanlar]
+    analiz = [x[:3] for x in analiz4]
     for _, u, n in analiz:
         s.uyarilar.extend(u)
         s.notlar.extend(n)
+    # zayif karsilik: grupta sembol / tarih dogrulamasi yoksa yalniz temiz alanda ve tek dilli sipariste gecer
+    diller = {b.dil for gr, _, _, _ in analiz4 for g in gr for b in g if b.tur == "ad"}
+    for gr, _, _, temiz in analiz4:
+        for g in gr:
+            adlar = [b for b in g if b.tur == "ad"]
+            if not adlar or not all(b.zayif for b in adlar) or any(b.tur in ("sembol", "tarih") for b in g):
+                continue
+            z = adlar[0]
+            if z.dil and temiz and diller == {z.dil}:
+                continue
+            s.uyarilar.append(f"zayif eslesme: '{z.kaynak}' burc adi ({GORUNEN[z.burc]}) ama kisi adi / gunluk sozcuk da olabilir")
     burclar = None
     if len(alanlar) == 2 and all(len({b.burc for g in gr for b in g}) == 1 for gr, _, _ in analiz) \
             and all(len(gr) >= 1 for gr, _, _ in analiz):
@@ -294,7 +365,7 @@ def normalize(alanlar):
         elif len(gruplar) == 1:
             s.uyarilar.append(f"yalniz tek burc bulundu ({GORUNEN[gruplar[0][0].burc]}); ikinci burc yok")
         else:
-            s.uyarilar.append("ikiden fazla burc bulundu: " + ", ".join(GORUNEN[g[0].burc] for g in gruplar))
+            s.uyarilar.append("ikiden fazla burc bulundu: " + liste(GORUNEN[g[0].burc] for g in gruplar))
     if burclar:
         s.burclar = burclar
         try:

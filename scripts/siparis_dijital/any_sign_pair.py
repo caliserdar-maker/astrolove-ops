@@ -8,7 +8,10 @@ Belirsiz / eksik burc, uretim hatasi, Etsy dosya siniri (en cok 5 dosya, her bir
 UYARI_SERDAR.txt yazilir.
 MUSTERIYE HICBIR SEY GONDERILMEZ, ETSY'YE YAZIM YOK (Etsy'de siparise dosya yukleyen public API yok: teslim Serdar'in
 "Orders & Shipping > Complete order > Upload" adimidir; depo CLAUDE.md "MUSTERIYE DOKUNAN HER EYLEM").
-Cift islem: hedefte <receipt>/ klasoru varsa receipt ATLANIR (yeniden uretim icin klasor elle silinir).
+Cift islem: hedefte <receipt>/ klasoru TAMAM isaretiyle (_TAMAM.txt, yukleme + geri okuma bittikten SONRA yazilir) varsa receipt ATLANIR
+(yeniden uretim icin klasor elle silinir). Isaretsiz (yarim yuklenmis) klasor ATLANMAZ, uzerine de yazilmaz: receipt HATA olur ve
+<hedef>/_HATA/<receipt>_UYARI_SERDAR.txt yazilir (Serdar elle bakar, klasoru silip yeniden kosar).
+Receipt duzeyindeki hata loga yalniz hata turu + maskeli receipt no ile basilir (deger / token yok).
 Musteri verisi: alici adi / adres / e-posta / tutar okunmaz (siparis_kisisel.ozet); loga yalniz sayilar basilir; kisisellestirme
 metni yalniz gizli Drive notuna yazilir.
 
@@ -20,6 +23,7 @@ Kullanim:
 Cikis: 0 (uyari / hata yok), 1 (en az bir UYARI ya da hata; ayrinti Drive notunda), 2 (yapilandirma hatasi).
 """
 import argparse
+import html
 import json
 import os
 import re
@@ -44,8 +48,11 @@ ETSY_DOSYA_SAYI = 5
 ETSY_DOSYA_MB = 20_000_000                  # ortak.BOYUT_SINIRI["dijital"] ile ayni (Etsy 20 MB)
 NOT_DOSYA = "NOT_SERDAR.txt"
 UYARI_DOSYA = "UYARI_SERDAR.txt"
-# Kisisellestirme olmayan varyasyonlar (bicim / boy / renk); kalan her deger burc metni sayilir
-SECENEK_RE = re.compile(r"size|format|paper|colou?r|renk|boy|olcu|quantity|style|option", re.I)
+TAMAM_DOSYA = "_TAMAM.txt"                  # son adimda yazilir; yalniz bu dosyasi olan klasor "var" sayilir
+HATA_KLASOR = "_HATA"
+# Kisisellestirme olmayan varyasyonlar (bicim / boy / renk); kalan her deger burc metni sayilir. Sozcuk sinirli
+# ("Boyfriend's sign" boy degil); ad BN.sade ile (kucuk harf, Turkce harf ASCII) karsilastirilir.
+SECENEK_RE = re.compile(r"(?<![a-z])(sizes?|formats?|papers?|colou?rs?|renk|renkler|boy|boyut|olcu|quantity|styles?|options?)(?![a-z])")
 BOS_DEGER_RE = re.compile(r"^\s*(not requested on this item\.?|n/?a|none|-)\s*$", re.I)
 
 
@@ -74,11 +81,20 @@ def kisisel_degerler(kalem):
     """kalem varyasyonlarindan kisisellestirme degerleri (secenek alanlari ve 'Not requested' haric), Etsy sirasiyla."""
     out = []
     for v in kalem.get("varyasyon") or []:
-        ad, deger = str(v.get("ad") or ""), v.get("deger")
-        if deger is None or SECENEK_RE.search(ad) or BOS_DEGER_RE.match(str(deger)):
+        ad, deger = html.unescape(str(v.get("ad") or "")), v.get("deger")
+        if deger is None:
             continue
-        out.append(str(deger))
+        deger = html.unescape(str(deger))                     # Etsy formatted_value HTML kodlu gelir (&amp; &#39; ...)
+        if SECENEK_RE.search(BN.sade(ad)) or BOS_DEGER_RE.match(deger):
+            continue
+        out.append(deger)
     return out
+
+
+def maskele(receipt):
+    """log icin receipt no: yalniz son 3 hane."""
+    r = str(receipt or "")
+    return ("*" * max(len(r) - 3, 3)) + r[-3:] if r.isdigit() else "(gecersiz)"
 
 
 # ---------------------------------------------------------------- hedef (Drive)
@@ -86,42 +102,86 @@ def _yerel_mi(h):
     return re.match(r"^[A-Za-z]:[\\/]", h) is not None or ":" not in h
 
 
+class HedefHatasi(RuntimeError):
+    """Drive hatasi; mesaji deger / token icermez (loga ve UYARI dosyasina yazilabilir)."""
+
+
 class Hedef:
-    """Drive hedefi: yerel yol (G:/My Drive/... esitlenen klasor ya da test dizini) ya da rclone uzagi (gdrive:...)."""
+    """Drive hedefi: yerel yol (G:/My Drive/... esitlenen klasor ya da test dizini) ya da rclone uzagi (gdrive:...).
+    Yukleme: dosyalar -> geri okuma (ad listesi birebir) -> SON ADIM _TAMAM.txt -> TAMAM geri okuma. Yarida kalan yukleme TAMAM'siz kalir."""
 
     def __init__(self, kok):
         self.kok = str(kok).rstrip("/\\")
         self.yerel = _yerel_mi(self.kok)
 
-    def var_mi(self, ad):
-        """True / False; okunamazsa RuntimeError (bos varsayilanla devam YOK: cift uretim riski)."""
+    def _rc(self, arg):
+        return subprocess.run(["rclone", *arg], capture_output=True, text=True)
+
+    def durum(self, ad):
+        """'yok' | 'tamam' | 'yarim' (klasor var, TAMAM isareti yok). Okunamazsa HedefHatasi (bos varsayilanla devam YOK)."""
         if self.yerel:
-            return (Path(self.kok) / ad).exists()
-        r = subprocess.run(["rclone", "lsf", self.kok, "--dirs-only"], capture_output=True, text=True)
+            k = Path(self.kok) / ad
+            if not k.exists():
+                return "yok"
+            return "tamam" if (k / TAMAM_DOSYA).is_file() else "yarim"
+        r = self._rc(["lsf", self.kok, "--dirs-only"])
         if r.returncode != 0:
             if "directory not found" in (r.stderr or "").lower():
-                return False
-            raise RuntimeError("Drive hedefi okunamadi")
-        return f"{ad}/" in r.stdout.splitlines()
+                return "yok"
+            raise HedefHatasi("Drive hedefi okunamadi")
+        if f"{ad}/" not in r.stdout.splitlines():
+            return "yok"
+        r = self._rc(["lsf", f"{self.kok}/{ad}", "--files-only"])
+        if r.returncode != 0:
+            raise HedefHatasi("Drive receipt klasoru okunamadi")
+        return "tamam" if TAMAM_DOSYA in r.stdout.splitlines() else "yarim"
 
-    def yukle(self, yerel_klasor, ad):
-        """klasoru hedef/<ad>/ altina kopyalar ve dosya adlarini geri okuyarak dogrular."""
-        beklenen = sorted(str(p.relative_to(yerel_klasor)).replace("\\", "/") for p in Path(yerel_klasor).rglob("*") if p.is_file())
+    def var_mi(self, ad):
+        """yalniz TAMAM isaretli klasor True. Isaretsiz (yarim) klasor HedefHatasi: atlanmaz, uzerine yazilmaz."""
+        d = self.durum(ad)
+        if d == "yarim":
+            raise HedefHatasi("hedefte yarim yukleme var (TAMAM isareti yok): klasor elle kontrol edilip silinmeli")
+        return d == "tamam"
+
+    def _listele(self, ad):
         if self.yerel:
             h = Path(self.kok) / ad
-            shutil.copytree(yerel_klasor, h, dirs_exist_ok=False)
-            geri = sorted(str(p.relative_to(h)).replace("\\", "/") for p in h.rglob("*") if p.is_file())
-        else:
-            u = f"{self.kok}/{ad}"
-            if subprocess.run(["rclone", "copy", str(yerel_klasor), u], capture_output=True, text=True).returncode != 0:
-                raise RuntimeError("Drive yuklemesi FAIL")
-            r = subprocess.run(["rclone", "lsf", u, "-R", "--files-only"], capture_output=True, text=True)
-            if r.returncode != 0:
-                raise RuntimeError("Drive geri okuma FAIL")
-            geri = sorted(s for s in r.stdout.splitlines() if s)
-        if geri != beklenen:
-            raise RuntimeError("Drive geri okuma farkli")
-        return geri
+            return sorted(str(p.relative_to(h)).replace("\\", "/") for p in h.rglob("*") if p.is_file())
+        r = self._rc(["lsf", f"{self.kok}/{ad}", "-R", "--files-only"])
+        if r.returncode != 0:
+            raise HedefHatasi("Drive geri okuma FAIL")
+        return sorted(s for s in r.stdout.splitlines() if s)
+
+    def yukle(self, yerel_klasor, ad, simdi=None):
+        """klasoru hedef/<ad>/ altina kopyalar, dosya adlarini geri okuyarak dogrular, SONRA TAMAM isaretini yazar ve onu da dogrular."""
+        yerel_klasor = Path(yerel_klasor)
+        if (yerel_klasor / TAMAM_DOSYA).exists():
+            raise HedefHatasi("yerel klasorde TAMAM isareti olmamali")
+        beklenen = sorted(str(p.relative_to(yerel_klasor)).replace("\\", "/") for p in yerel_klasor.rglob("*") if p.is_file())
+        if self.yerel:
+            shutil.copytree(yerel_klasor, Path(self.kok) / ad, dirs_exist_ok=False)
+        elif self._rc(["copy", str(yerel_klasor), f"{self.kok}/{ad}"]).returncode != 0:
+            raise HedefHatasi("Drive yuklemesi FAIL")
+        if self._listele(ad) != beklenen:
+            raise HedefHatasi("Drive geri okuma farkli")
+        isaret = f"yukleme tamam {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(simdi or time.time()))}\n"
+        self.dosya_yaz(f"{ad}/{TAMAM_DOSYA}", isaret)
+        if self._listele(ad) != sorted(beklenen + [TAMAM_DOSYA]):
+            raise HedefHatasi("TAMAM isareti geri okunamadi")
+        return beklenen
+
+    def dosya_yaz(self, goreli, metin):
+        """tek metin dosyasi hedef/<goreli> (UYARI / TAMAM)."""
+        if self.yerel:
+            y = Path(self.kok) / goreli
+            y.parent.mkdir(parents=True, exist_ok=True)
+            y.write_text(metin, encoding="utf-8")
+            return
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td) / Path(goreli).name
+            t.write_text(metin, encoding="utf-8")
+            if self._rc(["copyto", str(t), f"{self.kok}/{goreli}"]).returncode != 0:
+                raise HedefHatasi("Drive dosya yazimi FAIL")
 
 
 # ---------------------------------------------------------------- notlar
@@ -167,6 +227,17 @@ def uyari_metni(receipt, sorunlar, simdi):
     return "\n".join(s) + "\n"
 
 
+def hata_metni(receipt, hata, simdi):
+    """receipt duzeyindeki hata (Drive / girdi): hata turu + (yalniz HedefHatasi / UretimHatasi icin) degersiz mesaj; musteri metni / token yok."""
+    s = [f"ANY SIGN PAIR SIPARISI #{receipt}: HATA, URETIM / YUKLEME TAMAMLANMADI  ({time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(simdi))})",
+         "", f"Hata turu: {type(hata).__name__}"]
+    if isinstance(hata, (HedefHatasi, AU.UretimHatasi)):
+        s.append(f"Ayrinti: {str(hata)[:200]}")
+    s += ["", "Musteriye otomatik hicbir sey gitmedi. SIPARIS_DIJITAL/<receipt>/ klasoru varsa (TAMAM isareti yoksa yarimdir) elle",
+          "kontrol edilir; silinip betik yeniden kosulur."]
+    return "\n".join(s) + "\n"
+
+
 # ---------------------------------------------------------------- akis
 def receipt_isle(rc, ilanlar, hedef, simdi, uretici=None, tmp=None, kuru=False):
     """-> 'ilan_disi' | 'atla' | 'hazir' | 'uyari' (kuru: 'kuru_hazir' | 'kuru_uyari')."""
@@ -178,7 +249,7 @@ def receipt_isle(rc, ilanlar, hedef, simdi, uretici=None, tmp=None, kuru=False):
     kalemler = [k for k in o.get("kalemler") or [] if str(k.get("listing_id")) in ilanlar]
     if not kalemler:
         return "ilan_disi"
-    if not kuru and hedef.var_mi(r):
+    if not kuru and hedef.var_mi(r):                   # yarim (TAMAM'siz) klasor HedefHatasi -> receipt HATA, atlanmaz
         return "atla"
     islenen, sorunlar = [], []
     for k in kalemler:
@@ -194,14 +265,20 @@ def receipt_isle(rc, ilanlar, hedef, simdi, uretici=None, tmp=None, kuru=False):
         kok = Path(td) / r
         kok.mkdir()
         if not sorunlar:
+            izinli = []
             for i, k in enumerate(islenen, 1):
                 alt = kok if len(islenen) == 1 else kok / f"kalem{i}_{k['urun']}_{k['cift']}"
                 try:
-                    dosyalar = uretici(k["urun"], k["cift"], alt)
+                    dosyalar = [Path(d) for d in uretici(k["urun"], k["cift"], alt)]
                 except Exception as e:   # noqa: BLE001  (uretim hatasi -> UYARI, kosu surer)
                     k["uyarilar"].append(f"uretim hatasi: {str(e)[:200]}")
                     sorunlar.append(k)
                     continue
+                if any(not d.is_file() or d.resolve().parent != Path(alt).resolve() for d in dosyalar):
+                    k["uyarilar"].append("uretim dosyasi cikti klasorunun disinda ya da yok")
+                    sorunlar.append(k)
+                    continue
+                izinli += dosyalar
                 if len(dosyalar) > ETSY_DOSYA_SAYI:
                     k["uyarilar"].append(f"Etsy siniri: {len(dosyalar)} dosya > {ETSY_DOSYA_SAYI}")
                 for d in dosyalar:
@@ -215,14 +292,16 @@ def receipt_isle(rc, ilanlar, hedef, simdi, uretici=None, tmp=None, kuru=False):
                 for k in islenen:
                     k["uyarilar"].append(f"Etsy siniri: siparis toplam {toplam} dosya > {ETSY_DOSYA_SAYI} (ZIP ya da bolme karari Merkez'de)")
                 sorunlar = list(islenen)
+            if not sorunlar:
+                AU.yalniz_bunlar(kok, izinli)               # yuklemeden once klasorde yalniz donen dosyalar (+ sonra NOT) kalir
         if sorunlar:
             for p in list(kok.iterdir()):                          # yarim / kurala aykiri uretim yuklenmez
                 shutil.rmtree(p) if p.is_dir() else p.unlink()
             (kok / UYARI_DOSYA).write_text(uyari_metni(r, sorunlar, simdi), encoding="utf-8")
-            hedef.yukle(kok, r)
+            hedef.yukle(kok, r, simdi)
             return "uyari"
         (kok / NOT_DOSYA).write_text(not_metni(r, islenen, simdi), encoding="utf-8")
-        hedef.yukle(kok, r)
+        hedef.yukle(kok, r, simdi)
         return "hazir"
 
 
@@ -232,8 +311,16 @@ def isle(receiptler, ilanlar, hedef, simdi=None, uretici=None, tmp=None, kuru=Fa
     for rc in receiptler:
         try:
             say[receipt_isle(rc, ilanlar, hedef, simdi, uretici=uretici, tmp=tmp, kuru=kuru)] += 1
-        except Exception:   # noqa: BLE001  (Drive / girdi hatasi: bu receipt hata, digerleri surer; deger basilmaz)
+        except Exception as e:   # noqa: BLE001  (Drive / girdi hatasi: bu receipt hata, digerleri surer)
             say["hata"] += 1
+            r = str((rc or {}).get("receipt_id") or "") if isinstance(rc, dict) else ""
+            print(f"HATA receipt {maskele(r)}: {type(e).__name__}", flush=True)       # yalniz tur + maskeli no; deger / token yok
+            if kuru or not r.isdigit():
+                continue
+            try:                                                                  # mumkunse Serdar'a Drive'da UYARI
+                hedef.dosya_yaz(f"{HATA_KLASOR}/{r}_{UYARI_DOSYA}", hata_metni(r, e, simdi))
+            except Exception as e2:   # noqa: BLE001
+                print(f"HATA receipt {maskele(r)}: UYARI dosyasi da yazilamadi ({type(e2).__name__})", flush=True)
     return say
 
 
