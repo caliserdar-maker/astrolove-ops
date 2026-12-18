@@ -122,7 +122,8 @@ for b in tum[:20]:
     print("   ", b)
 
 IKINCI_OKUMA = {("siparis-kisisel-oku.yml", "- name: Token geri yaz + gizli klasore yaz"),
-                ("by-siparis-ornek.yml", "- name: Uret + kontrol (PASS/FAIL)")}   # ilk maske onayli Python adiminda
+                ("by-siparis-ornek.yml", "- name: Uret + kontrol (PASS/FAIL)"),
+                ("any-sign-pair.yml", "- name: Etsy okuma (yalniz GET receipts) + token geri yazimi")}   # ilk maske onayli Python / jq adiminda (any-sign-pair: ayni isin ILK adimi "Girdi kapisi + maske"; 18 Ara #198)
 # --- 3) mutasyon: her maske satirinda yalniz '::add-mask::' bozulunca (okuma kalir) FAIL
 mut = 0
 for p in sorted(glob.glob(os.path.join(KOK, ".github", "workflows", "*.yml"))):
