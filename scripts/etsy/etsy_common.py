@@ -425,6 +425,22 @@ ARTWORK_NOTE_CAM = {
     "ru": "Каждый символ знака зодиака в этом дизайне нарисован от руки. Фотографии интерьеров и сцен являются цифровыми макетами.",
 }
 _ARTWORK_CAM = [0]
+# U2 DIJITAL URUN (Merkez karari 18 Ara 2026, yalniz taslak / pilot icin onayli): dijital U2 ilanlarinda aciklamadaki beyan notu YALNIZ bu kesin
+# cumle. YALNIZ artwork_kabul_dijital() icinde gecerli; o blokta poster ARTWORK_NOTE'u, ARTWORK_NOTE_CAM ve AI cumlesi beyan SAYILMAZ ve
+# aciklamada "AI" sozcugu varsa beyan yok sayilir (AI sozcugu yasak). Yalniz "en". Poster / cam akislari degismez.
+ARTWORK_NOTE_DIJITAL = {"en": "Every couple symbol is an original AstroLoveArt design, drawn by hand. The preview images show the printable pages."}
+_ARTWORK_DIJITAL = [0]
+_AI_SOZCUK = re.compile(r"\bAI\b|artificial\s+intelligence", re.I)
+
+
+class artwork_kabul_dijital:
+    """with artwork_kabul_dijital(): ... -> U2 dijital yazimi; aciklamada YALNIZ ARTWORK_NOTE_DIJITAL beyan sayilir (poster / cam notu ve AI
+    cumlesi sayilmaz; aciklamada AI sozcugu -> beyan yok)."""
+    def __enter__(self):
+        _ARTWORK_DIJITAL[0] += 1
+
+    def __exit__(self, *a):
+        _ARTWORK_DIJITAL[0] -= 1
 
 
 class artwork_kabul_cam:
@@ -437,7 +453,9 @@ class artwork_kabul_cam:
 
 
 def _artwork_notu(dil):
-    """Bu baglamda gecerli ARTWORK NOTE (yoksa None): cam baglami > poster baglami > yok."""
+    """Bu baglamda gecerli ARTWORK NOTE (yoksa None): U2 dijital baglami > cam baglami > poster baglami > yok."""
+    if _ARTWORK_DIJITAL[0] > 0:
+        return ARTWORK_NOTE_DIJITAL.get(dil)
     if _ARTWORK_CAM[0] > 0:
         return ARTWORK_NOTE_CAM.get(dil)
     if _ARTWORK_KABUL[0] > 0:
@@ -471,6 +489,9 @@ def _beyan_norm(t):
 def beyan_var(metin, dil):
     """Son aciklama metninde o dilin beyan cumlesi var mi (bosluk / satir sonu ve HTML varligi normalize)."""
     n = _beyan_norm(metin)
+    if _ARTWORK_DIJITAL[0] > 0:   # U2 dijital baglami: yalniz ARTWORK_NOTE_DIJITAL; AI sozcugu yasak (AI cumlesi de sayilmaz)
+        d = ARTWORK_NOTE_DIJITAL.get(dil)
+        return bool(d) and _beyan_norm(d) in n and not _AI_SOZCUK.search(n)
     c = AI_BEYAN.get(dil)
     if c and _beyan_norm(c) in n:
         return True

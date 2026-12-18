@@ -1,0 +1,134 @@
+name: any-sign-pair
+# ANY SIGN PAIR made-to-order dijital siparis (U2, 18 Ara 2026; #191 akis + #193 G1/G2 uretim). YALNIZ elle (workflow_dispatch); zamanlama YOK.
+# Akis: girdi kapisi (yalniz env, bash [[ =~ ]], satir sonu reddi, receipt ILK is maskelenir) -> checkout + kurulum (kilitten once, Etsy disi:
+#   requests, ayri venv dijital_g1g2/requirements.txt = ANY_SIGN_PYTHON, rclone v1.76.0 sha256) -> config kapisi (config/any_sign_pair_ilanlar.json
+#   BOSSA "ilan yok", kosu TEMIZ biter: kilit / token / Etsy / Drive yok) -> kilit_bekle.py -> rclone.conf + Etsy token (kilitten SONRA) ->
+#   Etsy OKUMA (yalniz GET /shops/{shop}/receipts; any_sign_pair.py --etsy --ozet-yaz, musteri kimliksiz ozet) -> token geri yazimi (hemen) ->
+#   [kuru=false] sembol onbellegi yalniz siparisteki cift(ler) icin (sembol_onbellek.py; Drive ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008 SALT OKUMA)
+#   -> PDF uretimi + sir taramasi (sir_koru.py, her receipt klasoru yuklenmeden once) -> Drive ASTROLOVE/SIPARIS_DIJITAL/<receipt>/ (+ _TAMAM.txt)
+#   [kuru=true, VARSAYILAN] yalniz karar sayimi; uretim / Drive yazimi YOK.
+# ETSY'YE YAZMA YOK, MUSTERIYE GONDERIM YOK (teslim Serdar'in "Complete order > Upload" adimi; depo CLAUDE.md MUSTERIYE DOKUNAN HER EYLEM).
+#   Kanit: scripts/siparis_dijital/test_any_sign_pair_wf.py (sahte Etsy istemcisi: GET disi her cagri FAIL; yml'de Etsy yazim cagrisi yok).
+# Kilit: tum kosu Etsy kilit kumesindedir (kilit_bekle.py; GitHub concurrency KULLANILMAZ). Kilitten sonraki Etsy disi is kisa: siparisteki cift
+#   basina sembol indirme + G1/G2 PDF (~1-2 sn / cift, 18 Ara olcumu 78 cift G1 73 sn) + Drive yuklemesi (CLAUDE.md KILIT SURESI).
+# timeout: kilit beklemesi en cok 120 dk + kosu 30 dk.
+on:
+  workflow_dispatch:
+    inputs:
+      receipt_id: {description: "tara = son 14 gunun acik siparisleri | siparis no (yalniz rakam) = yalniz o siparis", required: true, default: "tara"}
+      kuru: {description: "true = yalniz karar sayimi (uretim / Drive yazimi yok)", required: true, type: boolean, default: true}
+permissions:
+  contents: read
+  actions: read          # kilit_bekle.py (kosu listesi okuma)
+jobs:
+  any-sign-pair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Girdi kapisi + maske (ILK adim; checkout ve Drive'dan ONCE)
+        # receipt_id env'e KONMAZ (adim env'i loga duser; #195 inceleme O1): olay dosyasindan okunur, once tam eslesme (python re.fullmatch:
+        # satir sonu / bosluk / harf reddi, deger basilmaz), sonra ::add-mask::, sonra bash [[ =~ ]] ile ikinci kontrol. GITHUB_ENV'e yazilmaz.
+        env:
+          GIRDI_KURU: ${{ inputs.kuru }}
+        run: |
+          set -euo pipefail
+          [[ "$GIRDI_KURU" =~ ^(true|false)$ ]] || { echo "::error title=GIRDI::kuru true | false"; exit 1; }   # once dogrula, sonra GITHUB_ENV
+          R=$(python3 -c 'import json, os, re, sys
+          v = (json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8")).get("inputs") or {}).get("receipt_id")
+          v = "" if v is None else str(v)
+          sys.exit(1) if not re.fullmatch(r"[0-9]{1,12}|tara", v) else print(v)') || { echo "::error title=GIRDI::receipt_id 'tara' ya da yalniz rakam (en cok 12 hane, tek satir) olmali (deger basilmadi)"; exit 1; }
+          [ "$R" = "tara" ] || echo "::add-mask::$R"
+          case "$R" in *$'\n'*|*$'\r'*) echo "::error title=GIRDI::receipt_id tek satir olmali"; exit 1;; esac
+          if [[ "$R" =~ ^[0-9]{1,12}$ ]]; then echo "MOD=tek" >> "$GITHUB_ENV"
+          elif [[ "$R" == "tara" ]]; then echo "MOD=tara" >> "$GITHUB_ENV"
+          else echo "::error title=GIRDI::receipt_id bicimi (deger basilmadi)"; exit 1; fi
+          echo "KURU=$GIRDI_KURU" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Config kapisi (bos = ilan yok, kosu temiz biter)
+        id: config
+        run: |
+          set -euo pipefail
+          N=$(python3 -c 'import sys; sys.path.insert(0, "scripts/siparis_dijital"); import any_sign_pair as A; print(len(A.ilanlari_oku()))')
+          [[ "$N" =~ ^[0-9]+$ ]] || { echo "::error title=CONFIG::ilan sayisi okunamadi"; exit 1; }
+          if [ "$N" = "0" ]; then
+            echo "::notice title=ANY SIGN PAIR::config/any_sign_pair_ilanlar.json bos: ilan yok, islenecek siparis yok (Etsy / Drive'a dokunulmadi)"
+            echo "bos=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ilan sayisi: $N"
+            echo "bos=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Kurulum (kilitten once, Etsy disi; ayri venv = ANY_SIGN_PYTHON)
+        if: ${{ steps.config.outputs.bos == 'false' }}
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          python3 -m venv /tmp/vd
+          /tmp/vd/bin/pip install -q -r scripts/siparis_dijital/dijital_g1g2/requirements.txt
+          bash scripts/rclone_kur.sh   # rclone v1.76.0 + SHA256 dogrulama
+      - name: Etsy kilidi (sirada bekler, iptal yok)
+        if: ${{ steps.config.outputs.bos == 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/kilit_bekle.py
+      - name: rclone.conf + Etsy token (kilitten SONRA)
+        if: ${{ steps.config.outputs.bos == 'false' }}
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+          mkdir -p _work
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+      - name: Etsy okuma (yalniz GET receipts) + token geri yazimi
+        if: ${{ steps.config.outputs.bos == 'false' }}
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set +e
+          umask 077
+          R=$(python3 -c 'import json, os, re, sys
+          v = (json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8")).get("inputs") or {}).get("receipt_id")
+          v = "" if v is None else str(v)
+          sys.exit(1) if not re.fullmatch(r"[0-9]{1,12}|tara", v) else print(v)') || { echo "::error title=GIRDI::(Etsy adimi) receipt_id 'tara' ya da yalniz rakam (en cok 12 hane, tek satir) olmali (deger basilmadi)"; exit 1; }
+          [ "$R" = "tara" ] || echo "::add-mask::$R"
+          TEK=()
+          if [ "$MOD" = "tek" ]; then [[ "$R" =~ ^[0-9]{1,12}$ ]] || { echo "::error::tek mod ama receipt rakam degil: DUR"; exit 1; }; TEK=(--receipt-id "$R")
+          elif [ "$MOD" = "tara" ]; then [ "$R" = "tara" ] || { echo "::error::mod / girdi uyusmuyor: DUR"; exit 1; }
+          else echo "::error::MOD bos: DUR"; exit 1; fi
+          python3 scripts/siparis_dijital/any_sign_pair.py --etsy --since-days 14 "${TEK[@]}" --ozet-yaz _work/ozet.json --ciftler-yaz _work/ciftler.txt; RC=$?
+          TOKEN_RC=0; bash scripts/etsy/token_geri_yaz.sh || TOKEN_RC=1
+          [ "$TOKEN_RC" = "0" ] || exit 1
+          [ "$RC" = "0" ] || { echo "::error title=ETSY OKUMA::any_sign_pair --etsy cikis $RC"; exit 1; }
+          [ -s _work/ozet.json ] || { echo "::error::ozet yazilmadi: DUR"; exit 1; }
+      - name: Sembol onbellegi (yalniz siparisteki ciftler; Drive salt okuma)
+        if: ${{ steps.config.outputs.bos == 'false' && env.KURU == 'false' }}
+        run: |
+          set -euo pipefail
+          read -r -a CIFT < _work/ciftler.txt || true
+          if [ "${#CIFT[@]}" -eq 0 ]; then echo "gereken cift yok (ilgili siparis yok ya da hepsi UYARI)"; exit 0; fi
+          for c in "${CIFT[@]}"; do [[ "$c" =~ ^[A-Z]+_[A-Z]+$ ]] || { echo "::error::cift anahtari bicimi: DUR"; exit 1; }; done
+          /tmp/vd/bin/python scripts/siparis_dijital/dijital_g1g2/sembol_onbellek.py --onbellek /tmp/sembol_onbellek --cift "${CIFT[@]}"
+      - name: PDF uretimi + sir taramasi + Drive SIPARIS_DIJITAL (kuru=true ise yalniz karar sayimi)
+        if: ${{ steps.config.outputs.bos == 'false' }}
+        env:
+          ANY_SIGN_PYTHON: /tmp/vd/bin/python
+          ANY_SIGN_SEMBOL_ONBELLEK: /tmp/sembol_onbellek
+        run: |
+          set -euo pipefail
+          KU=(); if [ "$KURU" != "false" ]; then KU=(--kuru); fi
+          python3 scripts/siparis_dijital/any_sign_pair.py --receipt-json _work/ozet.json --hedef gdrive:ASTROLOVE/SIPARIS_DIJITAL --sir-json _work/ETSY_TOKEN.json "${KU[@]}"
+      - name: Temizlik
+        if: ${{ always() }}
+        run: rm -rf _work ~/.config/rclone /tmp/sembol_onbellek

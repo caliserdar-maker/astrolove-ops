@@ -44,6 +44,9 @@ jobs:
             scripts/burc12/test_kaynak_kes.py                 # 7 Ara burc12-kaynak (PR #104): 8 isaret kapisi (9-10 Ara: altin payi, fazla leke, renk orani) + ana kayipsiz, sentetik (ag kapali)
             scripts/siparis_onizle/test_taban_ref_bagi.py     # 10 Ara #120 incelemesi DUSUK-d: siparis-giris GPT_REF = halka_yama TABAN_<sha> = bindir.sh = siparis-yardimci motor ref'leri
             scripts/siparis_onizle/test_isim_zemin_ref.py     # 10 Ara #111 incelemesi: ESKI_RENK_REF'in test_isim_zemin.py'si ag kapali (A-E + bilinen FAIL mutasyonu)
+            scripts/siparis_dijital/test_burc_normalize.py    # 18 Ara U2 Any Sign Pair: burc normalizasyonu (134 vaka; #191 inceleme: zayif / bulanik / tarih / yukselen UYARI, ag kapali)
+            scripts/siparis_dijital/test_any_sign_pair.py     # 18 Ara U2 Any Sign Pair: sahte receipt akisi + TAMAM isareti / yarim yukleme (sahte rclone) + uretim adaptoru (ortam suzme, alt surec ag kapali)
+            scripts/siparis_dijital/test_any_sign_pair_wf.py  # 18 Ara U2 any-sign-pair.yml: yml yapisi, Etsy'ye yazma yok (sahte istemci yalniz GET), kabuk adimlari sahte araclarla, sir taramasi
           )
           for t in "${TESTLER[@]}"; do
             echo "== $t"
@@ -57,6 +60,13 @@ jobs:
           python3 -m venv /tmp/vy
           /tmp/vy/bin/pip install -q -r scripts/yildiz/requirements.txt
           /tmp/vy/bin/python scripts/yildiz/test_yildiz.py   # 18 Ara U2: girdi kapisi (23 ornek), yer / UTC, izdusum, TG boylari, surum kapisi, sahte gokyuzu poster, efemeris sha256
+      - name: G1/G2 dijital PDF uretimi (O3 adimi FAIL olsa da kosar; ayri venv, dijital_g1g2/requirements.txt pinleri; ag kapali, sahte sembol + sahte rclone)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/vd
+          /tmp/vd/bin/pip install -q -r scripts/siparis_dijital/dijital_g1g2/requirements.txt
+          /tmp/vd/bin/python scripts/siparis_dijital/test_dijital_g1g2.py   # 18 Ara U2: onbellek kapisi, G1 7 / G2 8 sayfa, Letter / A4, sha256 determinizm, adaptor + any_sign_pair uctan uca
   yildiz-dogruluk:
     # Ag istisnasi (yalniz 'indir' adimi): de421.bsp (NASA JPL) + ybsc5.gz indirilir, efemeris.py sha256 dogrular; dogruluk testi agsiz kosar.
     # push'ta yalniz scripts/yildiz/** ya da data/yildiz/** degisince kosar (#194 inceleme k6); workflow_dispatch'te her zaman.
