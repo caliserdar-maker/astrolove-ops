@@ -296,7 +296,14 @@ if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 
     # isim 2-11 harf, 6 soz): eslemesiz 0.98-1.03; deneme 3 yontemi (main, lekeyi buyuten, bilinen FAIL) is basina en kotu oge 1.615-2.65
     # (10 / 10 is); 18 Ara yontemi is basina en kotu 1.16-1.51 (kisa isim JO 1.51; ton eslemesi kontrasti acar, artisin bu payi kacinilmaz:
     # egim sinirlaninca kapi L / ton bozuldu) -> DOKU_LEKE 1.55 (iki kumenin ortasi). Kusur denemesi: 6 px Gauss leke 2 L* -> 2.0-4.1 (FAIL).
+    # 18 Ara (PR #200 inceleme 1-3; Merkez: yerel leke ENGEL): YEREL leke = cizgi boyu yerel artik (L* agirliksiz) enerjisinin son / once orani,
+    # oge cekirdeginde EN BUYUK (doku_esle.leke_yerel max6). Ortanca leke orani tek yerel lekeyi gormuyordu (12 px 16 L* -> 1.01). Kalibrasyon
+    # (altin-doku-b 50325875109, 12 is MB + PW): eslemesiz 1.06-1.86; yerel sinirsiz yontem 4.8-9.5 ve main yontemi 6.3-9.2 (bilinen FAIL:
+    # yansima gecisi bant oldu); yerel sinirli (YEREL_SINIR 2) yontem ve kusur denemesi (12 px 8 / 16 / 32 L*) dogrulama kosusunda -> esik.
+    # Asim kapi_sinif'ta ENGEL ('engel' alani). Esleme kaydirmasi (oge ortanca Lab -> ana; renk_uyum doku_olcum.json) b kapisinin olcusunu
+    # sifirlar: buyuklugu b esigini (1.0 dE00) asarsa UYARI (b'nin gorecegi sapma); kalibrasyonda 84 ogede en cok 0.79.
     DOKU_L, DOKU_TON, DOKU_INCE, DOKU_INCE_INCE, DOKU_LEKE = 4.0, 3.0, 3.0, 4.5, 1.55
+    YEREL_OLCU, DOKU_YEREL, DOKU_KAYDIRMA = 'max6', 3.0, 1.0
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import doku_esle as _de
     _og = [a_ for a_ in ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember') if a_ in K and not (s.get('isim_duzen') and a_ in ('isim1', 'isim2'))]
     # Olculemeyen j (oge yok, ana / oge cekirdegi < 50 piksel, kaynak sayfa yok / boyu farkli, olcu cokmesi) 'sebep' alani tasir: kapi_sinif bunu
@@ -310,13 +317,28 @@ if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 
         _dk = _de.olc(P.astype(np.float32), z, K, _og, once=_O); del _O
     except Exception as _e:
         _dk = dict(ogeler={}, hata=f'{type(_e).__name__}: {_e}'[:200])
+    _ky = {}                                                          # esleme kaydirmasi (renk_uyum doku_olcum.json, ayni is klasoru)
+    try:
+        import glob as _gl
+        _dy = [f'{IS}/son/{c}/doku_olcum.json'] if os.path.exists(f'{IS}/son/{c}/doku_olcum.json') else sorted(
+            p_ for p_ in _gl.glob(f'{IS}/**/doku_olcum.json', recursive=True) if os.path.basename(os.path.dirname(p_)) == c)
+        if len(_dy) == 1: _ky = {a_: v_.get('kaydirma_dE00') for a_, v_ in json.load(open(_dy[0]))['esleme'].items() if isinstance(v_, dict)}
+    except Exception:
+        _ky = {}
+    for a_, v_ in _dk['ogeler'].items():
+        if not v_.get('olculemedi'): v_['kaydirma_dE00'] = _ky.get(a_)
+    _yh = {a_: (v_.get('yerel') or {}).get(YEREL_OLCU) for a_, v_ in _dk['ogeler'].items() if not v_.get('olculemedi')}
     _ih = {a_: [k_ for k_ in ('dP10', 'dP50', 'dP90') if abs(v_[k_]) > DOKU_L] + [k_ for k_ in ('parlama_dE00', 'golge_dE00') if v_[k_] > DOKU_TON] + (['ince_orani'] if v_['ince_orani'] > (DOKU_INCE_INCE if a_ in ('tagline', 'cember') else DOKU_INCE) else [])
-           + (['leke_orani'] if v_['leke_orani'] > DOKU_LEKE else [])
+           + (['leke_orani'] if v_['leke_orani'] > DOKU_LEKE else []) + (['yerel_leke'] if (_yh.get(a_) is None or _yh[a_] > DOKU_YEREL) else [])
+           + (['kaydirma'] if (v_.get('kaydirma_dE00') is None or v_['kaydirma_dE00'] > DOKU_KAYDIRMA) else [])
            for a_, v_ in _dk['ogeler'].items() if not v_.get('olculemedi')}
     _sb = ('olcu hatasi: ' + _dk['hata']) if _dk.get('hata') else ('olculecek oge yok' if not _og else (
         'olculemedi: ' + ','.join(sorted(a_ for a_, v_ in _dk['ogeler'].items() if v_.get('olculemedi')))
         if any(v_.get('olculemedi') for v_ in _dk['ogeler'].values()) else None))
-    sonuc['j'] = dict(**_dk, esik=dict(L=DOKU_L, ton=DOKU_TON, ince=DOKU_INCE, ince_ince=DOKU_INCE_INCE, leke=DOKU_LEKE), asim={a_: v_ for a_, v_ in _ih.items() if v_},
+    _en = sorted(a_ for a_, v_ in _ih.items() if 'yerel_leke' in v_)  # yerel leke asimi ENGEL (Merkez 18 Ara); diger asimlar UYARI
+    sonuc['j'] = dict(**_dk, esik=dict(L=DOKU_L, ton=DOKU_TON, ince=DOKU_INCE, ince_ince=DOKU_INCE_INCE, leke=DOKU_LEKE, yerel=DOKU_YEREL,
+                                       yerel_olcu=YEREL_OLCU, kaydirma=DOKU_KAYDIRMA), asim={a_: v_ for a_, v_ in _ih.items() if v_},
+                      **({'engel': ['yerel_leke: ' + ','.join(_en)]} if _en else {}),
                       **({'sebep': _sb} if _sb else {}), PASS=bool(_sb is None and not any(_ih.values())))
 sonuc['PASS'] = bool(all(v['PASS'] for k, v in sonuc.items() if isinstance(v, dict)))
 print(json.dumps(sonuc, ensure_ascii=False))

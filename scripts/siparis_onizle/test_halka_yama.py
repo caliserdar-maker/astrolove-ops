@@ -225,5 +225,50 @@ for ad, bay, tur, bayt, bek in (("baski 25 MB", 1, "baski", 25_000_000, True), (
                                 ("bayrak KAPALI baski 25 MB (eski 20 MB)", 0, "baski", 25_000_000, False), ("bayrak KAPALI 19 MB", 0, None, 19_000_000, True)):
     a1 = kapi_g_kos(bay, tur, bayt); a2 = sk_kos(bay, tur, bayt)
     kontrol(f"boyut kapisi ({'PASS' if bek else 'FAIL'} beklenir) {ad}: olcu.kapi_g ve siparis_kapi g", a1 is bek and a2 is bek, f"kapi_g {a1} siparis_kapi {a2}")
+
+
+def yerel_leke_testi():
+    """Kapi j yerel leke (PR #200 inceleme 1-3; Merkez 18 Ara): sentetik dokulu halka cizgi. Bilinen PASS: ayni sayfa, genel germe 1.5x / 2x,
+    tona bagli germe (ton eslemesinin olagan etkisi). Bilinen FAIL: tek yerel leke (Gauss sigma 4 px, ~12 px) 8 / 16 / 32 L*. Esik ve olcu
+    adi siparis_kapi.py'den okunur (kapi ile ayni sayi). Eski ortanca leke orani yerel lekeyi GORMEZ (belgelenir)."""
+    import cv2
+    sys.path.insert(0, str(YAMA)); import doku_esle as de
+    src = (YAMA / "siparis_kapi.py").read_text()
+    m_ = re.search(r"YEREL_OLCU, DOKU_YEREL, DOKU_KAYDIRMA = '(\w+)', ([0-9.]+), ([0-9.]+)", src)
+    kontrol("yerel leke: esik siparis_kapi.py'de", m_ is not None)
+    if m_ is None: return
+    olcu, esik = m_.group(1), float(m_.group(2))
+    H, W = 360, 600; yy, xx = np.mgrid[0:H, 0:W]; rng = np.random.default_rng(1)
+    a = np.zeros((H, W), np.uint8); cv2.ellipse(a, (300, 180), (220, 120), 0, 0, 360, 255, 60); a = cv2.GaussianBlur(a, (0, 0), 1.0)
+    dt = cv2.distanceTransform((a > 128).astype(np.uint8), cv2.DIST_L2, 5)
+    L = (60 + 12 * np.clip(dt / 30, 0, 1) + 4.5 * cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), 1.0)
+         + 16 * cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), 8)).astype(np.float32)
+
+    def rgb(L_):
+        Lab = np.stack([L_, np.full_like(L_, 10), np.full_like(L_, 50)], -1).astype(np.float32)
+        return np.clip(cv2.cvtColor(Lab, cv2.COLOR_Lab2RGB) * 255, 0, 255).astype(np.float32)
+
+    def leke_ekle(L_, A):
+        L_ = L_.copy(); ys, xs = np.nonzero(dt >= 10); k = len(ys) // 3
+        return L_ - A * np.exp(-((yy - ys[k]) ** 2 + (xx - xs[k]) ** 2) / 32.0).astype(np.float32)
+    once = rgb(L); med = float(np.median(L[a > 242]))
+    for ad, L_, bek in (("ayni", L, True), ("genel germe 1.5x", med + 1.5 * (L - med), True), ("genel germe 2x", med + 2 * (L - med), True),
+                        ("tona bagli germe", L + 0.8 * np.clip(L - med, 0, None), True),
+                        ("yerel leke 8 L*", leke_ekle(L, 8), False), ("yerel leke 16 L*", leke_ekle(L, 16), False), ("yerel leke 32 L*", leke_ekle(L, 32), False)):
+        r = de.leke_yerel(rgb(L_), once, a)[olcu]
+        kontrol(f"yerel leke ({'PASS' if bek else 'FAIL'} beklenir) {ad}: {olcu} {r} esik {esik}", (r <= esik) is bek, r)
+    r_ = de.leke(rgb(leke_ekle(L, 16)), a) / de.leke(once, a)
+    kontrol(f"eski ortanca leke orani yerel 16 L* lekeyi gormez ({r_:.3f} < 1.55; yerel olcu gerekcesi)", r_ < 1.55, r_)
+    # esle yerel siniri (doku_esle.yerel_sinirla): kaynakta 3 L* yerel gecis eslemede 6x (18 L*) olmus -> sinir sonrasi olcu esik altina iner;
+    # genel germe 1.5x (sinirin altinda) neredeyse hic degismez. Bozuk sinir (duzeltme 0) bu testte FAIL verir.
+    Lb = L - 3 * np.exp(-((yy - 60) ** 2 + (xx - 300) ** 2) / 50.0).astype(np.float32); Ls = Lb - 15 * np.exp(-((yy - 60) ** 2 + (xx - 300) ** 2) / 50.0).astype(np.float32)
+    r0 = de.leke_yerel(rgb(Ls), rgb(Lb), a)[olcu]
+    dz = de.yerel_sinirla(Ls, Lb, a, de.YEREL_SINIR); r1 = de.leke_yerel(rgb(Ls - dz), rgb(Lb), a)[olcu]
+    kontrol(f"esle yerel siniri: 6x gerilmis yerel gecis {r0} > esik {esik}, sinir sonrasi {r1} <= esik", r0 > esik and r1 <= esik, (r0, r1))
+    Lg = med + 1.5 * (L - med); dzg = de.yerel_sinirla(Lg, L, a, de.YEREL_SINIR)
+    kontrol(f"esle yerel siniri: genel germe 1.5x degismez (en buyuk duzeltme {float(np.abs(dzg).max()):.3f} L* < 0.5)", float(np.abs(dzg).max()) < 0.5)
+
+
+yerel_leke_testi()
 print("halka_yama testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

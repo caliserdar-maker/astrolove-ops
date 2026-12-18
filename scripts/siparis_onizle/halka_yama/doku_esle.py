@@ -7,10 +7,15 @@
 # deneme 3 (bilateral taban, uzay 8 px) kumlanmayi giderdi ama tabanda kalan 8-40 px lekeler germeyle buyudu (PR #196 inceleme madde 5:
 # Akrep govdesi, E harfi, EMILY / JAMES'te cizgi boyunca lekeli seritler).
 # 18 Ara (B1) yontemi: L* = taban + R (cizgi boyu kisa olcekli degisim) + orta bant (8-24 px) + ince ayrinti (gren). Yuzdelik eslemesi YALNIZ
-# tabana (kalin ogelerde cizgi boyunca yumusatilmis; bizotaj kenari korunur) uygulanir; R kazanc 1 ile (hic buyutulmez), orta bant ve ince
+# tabana (kalin ogelerde cizgi boyunca yumusatilmis; bizotaj kenari korunur) uygulanir; R kazanc 1 ile eklenir (ama tabanda kalan keskin gecisler
+# germeyle buyuyebilir: asagida 18 Ara inceleme duzeltmesi), orta bant ve ince
 # ayrinti sembolun duzeyine KISILIR (hic buyutulmez). a*b* tablodan esli TABAN L*'ye gore okunur (renk tanesi olusmaz).
+# 18 Ara (PR #200 inceleme 1-3 + kalibrasyon kosusu 50325875109): yuzdelik germesi kaynaktaki yansima gecislerini keskin banda / tek lekeye
+# ceviriyordu (cizgi boyu yerel enerji orani son / once 4.8-9.5; main yontemi 6.3-9.2; eslemesiz 1.06-1.86). yerel_sinirla(): esleme sonrasi
+# cizgi boyu yerel artik (L* agirliksiz) enerjisi esleme oncesinin en cok YEREL_SINIR katina kisilir (2 tur); taban tonu ve ana eslemesi degismez.
+# Son adim: oge ortanca Lab = ana (sabit kaydirma; buyuklugu rap kaydirma_dE00, kapi j UYARI).
 # olc(): kapi j (siparis_kapi.py) ve doku_olcum.json icin oge basina doku olcusu; leke(): cizgi boyu leke duzeyi (kapi j leke orani:
-# son / once, once = renk_uyum'un okudugu kaynak sayfa). Esikler siparis_kapi.py'de, gerekce orada.
+# son / once, once = renk_uyum'un okudugu kaynak sayfa); leke_yerel(): yerel leke (kapi j ENGEL). Esikler siparis_kapi.py'de, gerekce orada.
 import numpy as np, cv2
 
 Q = np.linspace(0, 100, 101)
@@ -19,6 +24,8 @@ SIG_OLC = 1.0                                               # ince doku olcusu: 
 KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')   # cizgi boyu yumusatma (tagline haric: kucuk harfte ton 3.17'ye cikti)
 PAR = dict(sr=8.0, s_kucuk=8.0, s_buyuk_yarim=12.0, d_buyuk_yarim=25, akis_N=8, akis_adim=3.0, akis_sr=8.0)
 LEKE = dict(N=8, adim=3.0, sr=8.0, s0=2.0)                  # leke olcusu (kapi j): Gauss 2 px (gren disarida), cizgi boyu +-24 px
+YEREL_SINIR, YEREL_SINIR_TUR = 2.0, 2                       # esle: cizgi boyu yerel artik enerjisi esleme oncesinin en cok 2 kati (2 tur)
+YEREL = dict(N=8, adim=3.0, s0=2.0, se=(6.0,), taban=0.5)   # yerel leke (kapi j, PR #200 inceleme 1-3): L* agirliksiz cizgi boyu artik, yerel enerji sigma 6 px
 
 
 def lab(x):
@@ -101,6 +108,50 @@ def leke(reg, a8):
     return float(np.median(np.abs(G - akis_yumusat(G, _alfa01(a8), LEKE['N'], LEKE['adim'], LEKE['sr']))[m]))
 
 
+def _yerel_DL(L, a8):
+    """L* agirliksiz cizgi boyu artik: D = G - S, G = Gauss YEREL['s0'] (L*), S = G'nin cizgi boyunca (alfa uzaklik tegeti, +-N*adim px) DUZ
+    (L* farkiyla agirliksiz) ortalamasi. leke()'den farki: guclu leke sr agirligiyla yumusatmadan kacip S'de kalmaz (inceleme 2-3)."""
+    G = cv2.GaussianBlur(np.ascontiguousarray(L, np.float32), (0, 0), YEREL['s0'])
+    return G - akis_yumusat(G, _alfa01(a8), YEREL['N'], YEREL['adim'], 1e6), G
+
+
+def _yerel_D(reg, a8):
+    return _yerel_DL(_Lharita(reg)[..., 0], a8)
+
+
+def yerel_sinirla(Ls, L0, a8, c):
+    """Esleme sonrasi L* (Ls) cizgi boyu yerel artigini, esleme oncesi (L0) yerel enerjinin en cok c katina indirir (tek leke / keskin bant
+    olusmaz; PR #200 kalibrasyonu: yansima gecisleri germeyle bant oluyordu). Doner: Ls'den cikarilacak duzeltme (H, W)."""
+    m = cekirdek(a8); mf = m.astype(np.float32)
+    if m.sum() < 50: return np.zeros_like(Ls)
+    D0, _ = _yerel_DL(L0, a8); se = YEREL['se'][0]; E0 = _enerji(D0, mf, se); t = YEREL['taban'] * float(np.median(E0[m])); del D0
+    hedef = c * np.maximum(E0, t); del E0; dz = np.zeros_like(Ls)
+    for _ in range(YEREL_SINIR_TUR):                        # her tur: artik yeniden olculur, asan yerde kisilir (tek tur yetmiyor: 4.84 -> 3.69)
+        D1, _ = _yerel_DL(Ls - dz, a8); E1 = _enerji(D1, mf, se)
+        f = np.clip(hedef / np.maximum(E1, 1e-6), 0.0, 1.0) ** 2       # karesi + komsuluk en kucugu: enerji penceresindeki tum katkilar kisilir
+        f = cv2.erode(f, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(se) + 1, 2 * int(se) + 1)))
+        dz += (1.0 - f) * D1
+    return dz
+
+
+def _enerji(D, mf, se):
+    """Cekirdek icinde (normalize Gauss, sigma se) yerel RMS: E = sqrt(Gauss(D^2 m) / Gauss(m)); kenar disi piksel ortalamaya girmez."""
+    return np.sqrt(cv2.GaussianBlur(D * D * mf, (0, 0), se) / np.maximum(cv2.GaussianBlur(mf, (0, 0), se), 1e-6))
+
+
+def leke_yerel(reg, reg_once, a8):
+    """Yerel leke (kapi j, ENGEL): r = E_son / max(E_once, taban * ortanca E_once) cekirdekte (E = _enerji(_yerel_D), sigma se); doner en buyuk
+    r (max6: kapi), P99.9 ve en buyuk mutlak artis E_son - E_once (L*; bilgi). Ortanca degil UST uc: tek yerel leke de gorunur (inceleme 1).
+    Tona gore bolunmus oran (18 Ara kalibrasyon 2) eslemesiz sayfada 2.3-4.2 gurultu verdi: kullanilmaz."""
+    m = cekirdek(a8)
+    if m.sum() < 50: return None
+    mf = m.astype(np.float32); D1, _ = _yerel_D(reg, a8); D0, _ = _yerel_D(reg_once, a8); se = YEREL['se'][0]
+    E1 = _enerji(D1, mf, se)[m]; E0 = _enerji(D0, mf, se)[m]; k = str(int(se))
+    r = E1 / np.maximum(E0, YEREL['taban'] * float(np.median(E0)))
+    return {'max' + k: round(float(r.max()), 3), 'p999_' + k: round(float(np.percentile(r, 99.9)), 3), 'fark' + k: round(float((E1 - E0).max()), 3),
+            'E0_' + k: round(float(np.median(E0)), 3)}
+
+
 def ana_tablo(P, z, K):
     """Ana sembol cekirdeginden: TABAN L* yuzdelikleri (101) + taban L*'ye gore ortanca a*, b* (NB kutu) + ince doku ve orta bant duzeyi."""
     reg, a8 = _bolge(P, z, K, 'ana'); m = cekirdek(a8); Lr = _Lharita(reg)
@@ -143,12 +194,16 @@ def esle(P, z, K, ogeler, T=None):
         an = np.interp(Bn, T['tL'], T['ta']); bn = np.interp(Bn, T['tL'], T['tb'])
         X = Lr[sec].copy(); al = a[sec]
         X[:, 0] += al * (Ln - X[:, 0]); X[:, 1] += al * (an - X[:, 1]); X[:, 2] += al * (bn - X[:, 2])
-        X += al[:, None] * (T['med'] - np.median(X[m[sec]], 0))[None]     # sabit kaydirma: oge ortanca Lab = ana (doku / leke degismez; kapi b)
+        if YEREL_SINIR:                                     # yerel artik siniri (germe tek tek bant / leke yapmasin)
+            Ls = Lr[..., 0].copy(); Ls[sec] = X[:, 0]; X[:, 0] -= yerel_sinirla(Ls, Lr[..., 0], a8, YEREL_SINIR)[sec]; del Ls
+        kay = T['med'] - np.median(X[m[sec]], 0)            # sabit kaydirma: oge ortanca Lab = ana (doku / leke degismez; kapi b)
+        X += al[:, None] * kay[None]
         reg[sec] = rgb(X)
         rap[ad] = dict(L_once=np.round(np.percentile(Lc, [10, 50, 90]), 2).tolist(),
                        L_sonra=np.round(np.percentile(lab(reg[m])[:, 0], [10, 50, 90]), 2).tolist(),
                        ince_once=round(hf0, 3), ince_ana=round(T['hf'], 3), ayrinti_carpani=round(k, 3),
-                       orta_once=round(o0, 3), orta_ana=round(T['orta'], 3), orta_carpani=round(g, 3), cizgi_boyu=ad in KALIN)
+                       orta_once=round(o0, 3), orta_ana=round(T['orta'], 3), orta_carpani=round(g, 3), cizgi_boyu=ad in KALIN,
+                       kaydirma_Lab=np.round(kay, 3).tolist(), kaydirma_dE00=round(_de00(T['med'] - kay, T['med']), 3))   # kapi j (UYARI): kaydirma buyuklugu
     return rap
 
 
@@ -186,4 +241,7 @@ def olc(P, z, K, ogeler, once=None):
             ls, lo = leke(reg, a8), leke(_bolge(once, z, K, ad)[0], a8)
             if ls is None or lo is None: R[ad] = dict(olculemedi=True); continue
             R[ad].update(leke=round(ls, 4), leke_once=round(lo, 4), leke_orani=round(ls / max(lo, 1e-6), 3), leke_ana=round(ls / max(la or 0, 1e-6), 3))
+            yr = leke_yerel(reg, _bolge(once, z, K, ad)[0], a8)
+            if yr is None: R[ad] = dict(olculemedi=True); continue
+            R[ad]['yerel'] = yr
     return dict(ana=dict(L=[A['P10'], A['P50'], A['P90']], egim=A['egim'], ince=round(A['ince'], 3), leke=None if la is None else round(la, 4)), ogeler=R)

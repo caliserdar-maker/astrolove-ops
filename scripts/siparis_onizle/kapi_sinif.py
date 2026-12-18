@@ -7,6 +7,7 @@ OLCUM KODU VE ESIKLER DEGISMEZ: bu betik olcmez, yalniz mevcut kapi JSON'larini 
         (JSON yok, bozuk, 'hata' alani, cikis kodu JSON ile celisiyor), onizleme dosyasi yok / boyu / orani yanlis.
         Siniflamaya uymayan her kapi (or. f & kapisi, PW L leke, PW K kesik uc, bilinmeyen anahtar) ve olculemeyen UYARI kapisi
         (kapi a / j 'sebep', g halka olcusu yok, halka JSON 'hata') temkinli tarafta ENGEL.
+        Kapi j 'engel' alani (yerel leke, DOKU_ESLE=1; 18 Ara Merkez) ENGEL.
   UYARI (dosya normal yazilir, klasore Turkce UYARI.txt): kirmizi_nokta, kapi a, kapi b, kapi e, kapi i, kapi j, kapi g'nin halka kismi,
         halka_kapi (baski / onizleme; HALKA_KAPI_ATLA=1 ise hic sayilmaz, bugunku istisna), onizleme icerik farki.
 Kullanim:
@@ -129,6 +130,8 @@ def sinifla(kapi, kesit=None, halkalar=None, halka_bekle=False, halka_atla=False
         if ad in UYARI_KAPI:
             if ad in ("a", "j") and v.get("sebep") is not None:      # j: doku olculemedi (19 Ara, inceleme D1) -> a gibi ENGEL
                 engel.append(f"kapi {ad} olculemedi (sebep)")
+            elif ad == "j" and v.get("engel"):                       # j yerel leke (18 Ara, Merkez: ENGEL duzeyi; PR #200 inceleme 1-3)
+                engel.append("kapi j yerel leke")
             else:
                 uyari.append(f"kapi {ad}"); metin.append(METIN[ad])
         elif ad in ENGEL_KAPI:
