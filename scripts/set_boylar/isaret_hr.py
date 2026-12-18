@@ -38,6 +38,7 @@ BILATERAL_RENK = float(os.environ.get('BILATERAL_RENK', 3.0))  # L* birimi
 BILATERAL_TUR = int(os.environ.get('BILATERAL_TUR', 2))
 KENAR_UZUNLUK = float(os.environ.get('KENAR_UZUNLUK', 3.0))  # eski px; kenar seridinde kontur boyunca yari uzunluk
 HALE_BANT = float(os.environ.get('HALE_BANT', 2.0))  # eski px
+KOSE_SONDUR = float(os.environ.get('KOSE_SONDUR', 0.2))  # ic kose tepesinde izdusum sondurme esigi (arka plan orani); 0 = kapali
 KENAR_DERIN = float(os.environ.get('KENAR_DERIN', 3.5))  # eski px
 TEGET_UZUNLUK = float(os.environ.get('TEGET_UZUNLUK', 4.0))  # eski px; sirt boyunca yari uzunluk
 VEKTOR_SIGMA = float(os.environ.get('VEKTOR_SIGMA', 0.0))  # eski px; >0 ise yon vektoru cekirdek icinde yumusatilir
@@ -285,6 +286,25 @@ for ad in burclar:
         tx, ty = -ny, nx
         Lp = teget_ortala(np.where(core1, Lp, 0).astype(np.float32), tx, ty, KENAR_UZUNLUK * S)
         wb = np.clip((Deff - d1) / (0.5 * S), 0, 1).astype(np.float32)
+        # ic kose tepesi: arka plan kamasinin ucunda normaller tek noktadan isinsal acilir ve izdusum diski tek
+        # halkadan doldurup "boncuk" yapar. En yakin arka plan noktasinin cevresindeki arka plan orani dusukse
+        # (duz kenarda ~0,5, dar kama ucunda ~0,1) izdusum sondurulur.
+        if KOSE_SONDUR > 0:
+            bg = (~core1).astype(np.float32)
+            rr = int(D) | 1
+            fb = cv2.blur(bg, (2 * rr + 1, 2 * rr + 1))
+            del bg
+            _, lbl = cv2.distanceTransformWithLabels(core1.astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+            by, bx = np.nonzero(~core1)
+            fbz = np.concatenate([[0.5], fb[by, bx]]).astype(np.float32)
+            del by, bx, fb
+            fbn = fbz[lbl]
+            del lbl, fbz
+            ks = np.clip((fbn - KOSE_SONDUR) / 0.15, 0, 1).astype(np.float32)
+            del fbn
+            ks = cv2.GaussianBlur(ks, (0, 0), 0.5 * S)
+            wb = wb * ks
+            del ks
         L1 = np.where(core1, L1 * (1 - wb) + Lp * wb, 0).astype(np.float32)
         del tx, ty, nx, ny, Lp, wb, d1, Deff
     # ---- 3. doku: yuzdelik esleme + gren ----
