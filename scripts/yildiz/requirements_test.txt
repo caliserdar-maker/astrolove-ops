@@ -1,0 +1,3 @@
+# Yalniz test_dogruluk.py (bagimsiz hesap; uretimde kullanilmaz).
+-r requirements.txt
+astropy==8.0.3
