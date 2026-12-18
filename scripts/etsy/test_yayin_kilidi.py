@@ -43,20 +43,24 @@ import u2_env_koruma as EK  # noqa: E402
 
 WF = KOK / ".github" / "workflows"
 # dosya -> (yazan job, yazim modu W)
-KAPILI = {"wp-listing-activate.yml": ("activate", "inputs.apply"),
-          "dijital77.yml": ("dijital77", "inputs.mod == 'etkinlestir-hepsi'"),
+CANLI = "inputs.apply && inputs.confirm == 'CANLI'"     # I4 5: confirm=CANLI degilse onay sorulmaz (kapi atlanir, girdi kapisi DUR)
+KAPILI = {"wp-listing-activate.yml": ("activate", CANLI),
+          "dijital77.yml": ("dijital77", "inputs.mod == 'etkinlestir-hepsi' && inputs.confirm == 'DIJITAL77_YAYIN'"),
           "pod-night.yml": ("night", "!inputs.dry_run"),
           "pod-desc-update.yml": ("desc", "!inputs.dry_run"),
           "pod-listing-update.yml": ("update", "!inputs.dry_run"),
           "etsy-listing-update.yml": ("update", "!inputs.dry_run"),
-          "pod-crosslink.yml": ("crosslink", "inputs.apply"),
+          "pod-crosslink.yml": ("crosslink", CANLI),
           "pod-inventory-update.yml": ("update", "!inputs.dry_run"),
           "pod-listing-create.yml": ("create", "!inputs.dry_run"),
           "pod-night2.yml": ("night", "!inputs.dry_run"),
-          "pod-xsell.yml": ("xsell", "inputs.apply")}
+          "pod-xsell.yml": ("xsell", CANLI),
+          "pod-desc-set.yml": ("desc", CANLI),      # I4 4: pod_desc_set.py --allow-draft taslaga yazar
+          "seo51.yml": ("is", "inputs.mod == 'geri' && inputs.onay == 'GERIAL'")}   # I4 4: seo51_yaz geri yolu korumasiz
 BEKLENEN = {"dijital77": "aktif", "pod_publish": "aktif", "u2_ilan_yazici": "aktif", "wp_ilan_yayinla": "aktif",
             "pod_crosslink": "taslak", "pod_desc_update": "taslak", "pod_inventory_update": "taslak", "pod_listing_create": "taslak",
-            "pod_listing_update": "taslak", "wp_listing_update": "taslak", "xsell_links": "taslak"}
+            "pod_listing_update": "taslak", "wp_listing_update": "taslak", "xsell_links": "taslak", "pod_desc_set": "taslak",
+            "seo51_yaz": "taslak"}
 SINIF = EK.korunacak_betikler(str(KOK))
 
 
@@ -113,6 +117,9 @@ def _mutasyonlar(ad):
         "onay sonucu YAZIM farkli": t.replace("          YAZIM: ${{ " + w + " }}\n", "          YAZIM: ${{ false }}\n", 1),
         "onay sonucu success kontrolu yok": t.replace('[ "$ONAY" = "success" ]', '[ "$ONAY" != "x" ]', 1),
         "onay sonucu deneme kontrolu yok": t.replace('[ "$ONAY_DENEME" = "$KOSU_DENEME" ]', "true", 1),
+        "onay sonucu main ref kontrolu yok (I4)": t.replace('[ "$REF" = "refs/heads/main" ]', "true", 1),
+        "onay sonucu REF sabit (I4)": t.replace("          REF: ${{ github.ref }}\n", "          REF: refs/heads/main\n", 1),
+        "kapida dal politikasi okunmuyor (I4)": t.replace(' --politika "$PF"', "", 1),
         "onay sonucu ikinci adim": t.replace(EK.onay_sonucu_metni(w), "      - run: echo once\n" + EK.onay_sonucu_metni(w), 1),
         "kapi job'u liste": t.replace("  serdar-onay:\n    # YAYIN KILIDI", "  serdar-onay: []\n  eski-kapi:\n    # YAYIN KILIDI", 1),
         "kapisiz ikinci job": t.rstrip("\n") + "\n  kacak:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: python3 scripts/etsy/"
@@ -137,7 +144,8 @@ def test_b_bilinen_fail():
         assert len(h) == 1 and "korumasi OLMADAN" in h[0], h
         print(f"  bilinen FAIL ({ad}): {h[0]}")
     assert not kotu, f"FAIL vermesi gereken hal PASS: {kotu}"
-    assert n >= 11 * 18, n
+    assert n >= len(KAPILI) * 21, n
+    assert len(KAPILI) == 13
     yeni = "on: workflow_dispatch\njobs:\n  x:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: python3 scripts/etsy/pod_publish.py --apply\n"
     assert _denetle("yeni.yml", yeni)
     yeni_t = yeni.replace("pod_publish.py --apply", "xsell_links.py --mode digital --apply")
@@ -195,6 +203,10 @@ GUVENLI_ORNEK = {
 TASLAK_ORNEK = {
     "korumasiz updateListing": 'def f(api):\n    api.patch(f"/shops/{s}/listings/{l}", {"description": "d"})\n',
     "cok satirli korumasiz": 'def f(api):\n    api.patch(\n        f"/shops/{s}/listings/{l}",\n        {"tags": "a,b"})\n',
+    "bayrakla atlatilabilir koruma (I4)": 'def f(api, L, a):\n    if L["state"] != "active" and not a.allow_draft:\n'
+                                          '        return\n    api.patch(f"/shops/{s}/listings/{l}", {"description": "d"})\n',
+    "koruma PATCH'ten sonra": 'def f(api, L):\n    api.patch(f"/shops/{s}/listings/{l}", {"description": "d"})\n'
+                              '    if L["state"] != "active":\n        return\n',
     "taslak hedefi (korumali olsa da)": 'def f(api, L):\n    r = api.get(f"/shops/{s}/listings", params={"state": "draft"})\n'
                                        '    if L["state"] != "active":\n        pass\n    api.patch(f"/shops/{s}/listings/{l}", {"tags": "a"})\n',
 }
@@ -241,6 +253,11 @@ def test_c_betik_siniflama():
         assert s == {"yayinla": "aktif", "cagiran": "aktif", "zincir": "aktif", "modul": "aktif", "cok_satir": "aktif"}, s
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    # I4 4: pod_desc_set.py (koruma "and not a.allow_draft" ile atlatilabilir) taslak; pod-desc-set kapisizken FAIL (test B)
+    assert SINIF["pod_desc_set"][0] == "taslak", SINIF.get("pod_desc_set")
+    # seo51_yaz: yaz yolu PATCH'ten once state denetler (korumali); geri yolu yedekten korumasiz yazar -> taslak (eski modul yedegi
+    # ayni fonksiyondaki SONRAKI korumayi sayiyordu, I4 4 ile kapandi)
+    assert SINIF["seo51_yaz"][0] == "taslak", SINIF.get("seo51_yaz")
     assert "pod_audit" not in SINIF   # pod_audit yalniz sabit (pod_publish) ve okuyucu (pod_inventory_update.sections) ithal eder
 
 
@@ -261,13 +278,26 @@ def test_d_anlam():
         if w == "!inputs.dry_run":   # yazim: dry_run true degilse --apply
             assert re.search(r'(\$DRY_RUN|\$\{\{ inputs\.dry_run \}\})"? = "true"', r), ad
             assert "--apply" in r or 'mode=--apply' in r, ad
-        elif w == "inputs.apply":
+        elif w == CANLI:
             yaz = [a for a in j["steps"] if "--apply" in str(a.get("run") or "")]
             assert yaz and all("inputs.apply" in str(a.get("if") or "") or 'if [ "${{ inputs.apply }}" = "true" ]' in str(a.get("run"))
                                for a in yaz), ad
+            # confirm=CANLI denetimi ilk yazimdan ONCE (apply=true + confirm yanlis: kapi atlanir, bu adim DUR verir)
+            ilk = min(i for i, a in enumerate(j["steps"]) if "--apply" in str(a.get("run") or ""))
+            assert any("confirm tam olarak 'CANLI'" in str(a.get("run") or "") for a in j["steps"][1:ilk]), ad
+            girdi = (d.get(True) or d.get("on"))["workflow_dispatch"]["inputs"]
+            assert girdi["apply"]["default"] is False and girdi["confirm"]["default"] == "", ad
+        r_tum = "\n".join(str(a.get("run") or "") for a in j["steps"][:1])
+        assert '[ "$REF" = "refs/heads/main" ]' in r_tum and j["steps"][0]["env"]["REF"] == "${{ github.ref }}", ad
     _, j, _ = _job("dijital77.yml")
     et = [a for a in j["steps"] if "--etkinlestir-hepsi" in str(a.get("run"))]
     assert len(et) == 1 and et[0]["if"] == "${{ inputs.mod == 'etkinlestir-hepsi' }}"
+    assert 'DIJITAL77_YAYIN" ] ||' in "\n".join(str(a.get("run") or "") for a in j["steps"])
+    # u2 yayin: girdi kapisi yayin modunu yalniz main ref'te gecirir (I4 1)
+    u2 = yaml.safe_load(_oku("u2-ilan-yazici.yml"))["jobs"]
+    for jb in ("ilan", "yayin"):
+        k = [a for a in u2[jb]["steps"] if a.get("name") == "Onay ve girdi kapisi (checkout oncesi)"][0]
+        assert k["env"]["REF"] == "${{ github.ref }}" and '"$REF" = "refs/heads/main"' in k["run"], jb
     # DRY_RUN kaynagi: dry_run false (ya da bos) -> yazim; W = !inputs.dry_run bu durumda true
     for ad in ("pod-night.yml", "pod-night2.yml"):
         assert _job(ad)[1]["env"]["DRY_RUN"] == "${{ inputs.dry_run || 'false' }}", ad
@@ -318,9 +348,17 @@ def test_e_kabuk():
                 ("true", "skipped", "", "1", 1), ("true", "failure", "1", "1", 1), ("true", "cancelled", "1", "1", 1),
                 ("true", "", "1", "1", 1), ("false", "skipped", "", "1", 0), ("false", "skipped", "", "2", 0),
                 ("false", "success", "1", "1", 0), ("", "success", "1", "1", 1), ("evet", "success", "1", "1", 1)):
-            r = _kos(adim, YAZIM=yazim, ONAY=onay, ONAY_DENEME=od, KOSU_DENEME=kd)
+            r = _kos(adim, YAZIM=yazim, ONAY=onay, ONAY_DENEME=od, KOSU_DENEME=kd, REF="refs/heads/main")
             if (r.returncode == 0) != (bek == 0):
                 kotu.append((ad, yazim, onay, od, kd, r.returncode, r.stdout[-200:]))
+        # I4 1: yazim modu yalniz main ref'ten (eski dallardan tetiklenen main yml'leri icin savunma)
+        for yazim, onay, od, ref, bek in (
+                ("true", "success", "1", "refs/heads/eski-dal", 1), ("true", "success", "1", "", 1),
+                ("true", "success", "1", "refs/tags/main", 1), ("true", "success", "1", "refs/heads/main-x", 1),
+                ("false", "skipped", "", "refs/heads/eski-dal", 0), ("false", "skipped", "", "", 0)):
+            r = _kos(adim, YAZIM=yazim, ONAY=onay, ONAY_DENEME=od, KOSU_DENEME="1", REF=ref)
+            if (r.returncode == 0) != (bek == 0):
+                kotu.append((ad, "REF", yazim, ref, r.returncode, r.stdout[-200:]))
     assert not kotu, kotu
 
 

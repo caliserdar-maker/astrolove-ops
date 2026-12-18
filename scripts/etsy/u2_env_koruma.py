@@ -31,8 +31,14 @@ import sys
 ENV_AD = "serdar-yayin"
 
 
-def dogrula(metin, sahip):
-    """-> (ok, neden)."""
+DAL_POLITIKASI = {"protected_branches": False, "custom_branch_policies": True}
+
+
+def dogrula(metin, sahip, politika_metni=None):
+    """-> (ok, neden). metin: GET environments/serdar-yayin; politika_metni: GET .../deployment-branch-policies (zorunlu; None = FAIL).
+    PASS yalniz: ad serdar-yayin, required_reviewers'da YALNIZ depo sahibi (User), can_admins_bypass false (alan yoksa FAIL),
+    deployment_branch_policy = ozel dal politikasi (korumali dal secenegi kapali) ve dal politikasi listesi tam olarak tek "main" (branch).
+    (inceleme I4 madde 2: admin atlatmasi ya da dal politikasi gevserse yayin yok.)"""
     if not str(sahip or "").strip():
         return False, "sahip (depo sahibi login) bos"
     try:
@@ -47,12 +53,28 @@ def dogrula(metin, sahip):
     rr = [k for k in kurallar if isinstance(k, dict) and k.get("type") == "required_reviewers"]
     if not rr:
         return False, "required_reviewers koruma kurali yok"
-    for k in rr:
-        for x in k.get("reviewers") or []:
-            if isinstance(x, dict) and x.get("type") == "User" and \
-                    str(((x.get("reviewer") or {}).get("login")) or "").lower() == str(sahip).strip().lower():
-                return True, f"required_reviewers: {sahip}"
-    return False, f"required_reviewers kuralinda {sahip} (kullanici) yok"
+    onaylayicilar = [x for k in rr for x in (k.get("reviewers") or [])]
+    sahip_l = str(sahip).strip().lower()
+    serdar = [x for x in onaylayicilar if isinstance(x, dict) and x.get("type") == "User"
+              and str(((x.get("reviewer") or {}).get("login")) or "").lower() == sahip_l]
+    if not serdar:
+        return False, f"required_reviewers kuralinda {sahip} (kullanici) yok"
+    if len(serdar) != len(onaylayicilar):
+        return False, f"required_reviewers'da {sahip} disinda onaylayici var (yalniz Serdar onaylar)"
+    if d.get("can_admins_bypass") is not False:
+        return False, f"can_admins_bypass false degil ({d.get('can_admins_bypass')!r}); yonetici atlatmasi kapali olmali"
+    if d.get("deployment_branch_policy") != DAL_POLITIKASI:
+        return False, f"deployment_branch_policy ozel dal politikasi degil ({d.get('deployment_branch_policy')!r})"
+    if politika_metni is None:
+        return False, "dal politikasi listesi verilmedi"
+    try:
+        pol = json.loads(politika_metni)
+    except (TypeError, ValueError):
+        return False, "dal politikasi yaniti JSON degil / bos"
+    bp = pol.get("branch_policies") if isinstance(pol, dict) else None
+    if not isinstance(bp, list) or [(x.get("name"), x.get("type")) if isinstance(x, dict) else x for x in bp] != [("main", "branch")]:
+        return False, f"dal politikasi tam olarak tek 'main' (branch) degil ({bp!r})"
+    return True, f"required_reviewers: yalniz {sahip}; admin atlatmasi kapali; dal politikasi main"
 
 
 # ------------------------------------------------------------------ yayin kilidi: is akisi statik denetimi
@@ -203,6 +225,64 @@ def _riskli_kapanis(fonk, cekirdek):
         riskli |= yeni
 
 
+def _sabitler(n):
+    """Karsilastirma tarafindaki sabit metinler (tek sabit ya da tuple / list / set icindekiler)."""
+    if isinstance(n, ast.Constant) and isinstance(n.value, str):
+        return {n.value.lower()}
+    if isinstance(n, (ast.Tuple, ast.List, ast.Set)):
+        return {e.value.lower() for e in n.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)}
+    return set()
+
+
+def _koruma_testi(test):
+    """if testi canli state korumasi mi (taslak / active olmayan ilanda dalina girer)? `!= "active"`, `!= "inactive"` (yalniz inactive
+    ilana yazan), `not in ("active", ...)`, `in {"draft", ...}`, `== "draft"`; `or` ile birlesim gecerli. `and` ile birlesim (or. `and not
+    args.allow_draft`) korumayi bir bayrakla atlatabilir: GECERSIZ."""
+    if isinstance(test, ast.BoolOp):
+        return isinstance(test.op, ast.Or) and any(_koruma_testi(v) for v in test.values)
+    if not isinstance(test, ast.Compare) or len(test.ops) != 1:
+        return False
+    op, s = test.ops[0], _sabitler(test.left) | _sabitler(test.comparators[0])
+    return (isinstance(op, ast.NotEq) and bool(s & {"active", "inactive"})) or (isinstance(op, ast.NotIn) and "active" in s) \
+        or (isinstance(op, (ast.In, ast.Eq)) and "draft" in s)
+
+
+def _active_testi(test):
+    """`== "active"` / `in ("active",)`: yazim bu dalin ICINDE ise korumali."""
+    if isinstance(test, ast.BoolOp):
+        return isinstance(test.op, ast.And) and any(_active_testi(v) for v in test.values)
+    return isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], (ast.Eq, ast.In)) \
+        and (_sabitler(test.left) | _sabitler(test.comparators[0])) == {"active"}
+
+
+def _fonksiyon_korumali(agac, c):
+    """Yazim cagrisi c, AYNI fonksiyonda (en icteki def; yoksa modul) kendisinden ONCE gelen bir state korumasi ile mi korunuyor?
+    Koruma: c'den once biten `if <koruma_testi>:` (c o dalin icinde degil) ya da c'yi iceren `if <active_testi>:`."""
+    kap = agac
+    for n in ast.walk(agac):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.lineno <= c.lineno <= (n.end_lineno or n.lineno):
+            if kap is agac or n.lineno >= kap.lineno:
+                kap = n
+    for g in ast.walk(kap):
+        if not isinstance(g, ast.If) or g is kap:
+            continue
+        icinde = any(x is c for x in ast.walk(g))
+        govde_icinde = any(x is c for b in g.body for x in ast.walk(b))
+        if not icinde and g.lineno < c.lineno and _koruma_testi(g.test):
+            return True
+        if govde_icinde and _active_testi(g.test):
+            return True
+    # Yedek: koruma cagiran / yardimci fonksiyonda (or. fiyat_490 kapilar(), pod_5x7_yaz kayma()): modulde herhangi bir koruma testi.
+    # Ayni fonksiyon sarti tek basina 6 korumali betigi (beyan_marka_yaz, fiyat_490, format_adlari, pod_5x7_yaz, poster_metin_yaz,
+    # seo51_yaz) yanlis FAIL ediyordu; cagri grafigi analizi yok. Bayrakla atlatilabilen (`and`) koruma burada da GECERSIZ.
+    # Yedek yalniz c'yi iceren fonksiyonun DISINDAKI korumayi sayar: ayni fonksiyonda PATCH'ten SONRA gelen koruma koruma degildir (I4 4).
+    ic = set() if kap is agac else {id(x) for x in ast.walk(kap)}
+    for g in ast.walk(agac):
+        if isinstance(g, ast.If) and id(g) not in ic and not any(x is c for x in ast.walk(g)) and _koruma_testi(g.test):
+            return True
+    return False
+
+
 def betik_analizi(metin):
     """Betik metni -> (sinif, neden, riskli_fonksiyonlar): sinif 'aktif' (state=active yazabilir), 'taslak' (updateListing yazar; state
     korumasi yok ya da taslak hedefler: taslagi yayina alir, CLAUDE.md 7 Eyl) ya da None. Ayristirilamayan betik: duz metin aramasi."""
@@ -235,10 +315,11 @@ def betik_analizi(metin):
     if aktif:
         c, m = aktif[0]
         return "aktif", f"satir {c.lineno}: {m} state active olabilir", _riskli_kapanis(fonk, _sahipler(aktif))
-    if taslak and (_TASLAK_HEDEF.search(metin) or not _STATE_KORUMA.search(metin)):
-        c, m = taslak[0]
+    korumasiz = [(c, m) for c, m in taslak if not _fonksiyon_korumali(agac, c)]
+    if taslak and (_TASLAK_HEDEF.search(metin) or korumasiz):
+        c, m = (korumasiz or taslak)[0]
         return "taslak", f"satir {c.lineno}: updateListing yazimi, " + \
-            ("taslak hedefliyor" if _TASLAK_HEDEF.search(metin) else "canli state active korumasi yok"), \
+            ("taslak hedefliyor" if _TASLAK_HEDEF.search(metin) else "canli state korumasi yok ya da bayrakla atlatilabilir"), \
             _riskli_kapanis(fonk, _sahipler(taslak))
     return None, "", set()
 
@@ -342,7 +423,11 @@ KAPI_SABLONU = """  serdar-onay:
           J=$(gh api "$U" 2>/dev/null) || J=""   # GITHUB_TOKEN (actions: read); olmazsa public depo icin kimliksiz okuma
           if [ -z "$J" ]; then J=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U" 2>/dev/null) || J=""; fi
           [ -n "$J" ] || {{ echo "::error::serdar-yayin environment okunamadi / yok; yayin yok"; exit 1; }}
-          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP"
+          P=$(gh api "$U/deployment-branch-policies" 2>/dev/null) || P=""
+          if [ -z "$P" ]; then P=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U/deployment-branch-policies" 2>/dev/null) || P=""; fi
+          [ -n "$P" ] || {{ echo "::error::serdar-yayin dal politikasi okunamadi; yayin yok"; exit 1; }}
+          PF=$(mktemp); printf '%s' "$P" > "$PF"
+          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP" --politika "$PF"
       - name: Onay denemesi (yeniden kosu korumasi)
         id: onay
         env:
@@ -361,6 +446,7 @@ ONAY_SONUC_SABLONU = """      - name: Serdar onay sonucu (yazim modunda zorunlu)
           ONAY: ${{{{ needs.serdar-onay.result }}}}
           ONAY_DENEME: ${{{{ needs.serdar-onay.outputs.deneme }}}}
           KOSU_DENEME: ${{{{ github.run_attempt }}}}
+          REF: ${{{{ github.ref }}}}
         run: |
           set -euo pipefail
           [ -n "$YAZIM" ] && [[ "$YAZIM" =~ ^(true|false)$ ]] || {{ echo "::error::yazim modu okunamadi ('$YAZIM'). DUR."; exit 1; }}
@@ -368,7 +454,9 @@ ONAY_SONUC_SABLONU = """      - name: Serdar onay sonucu (yazim modunda zorunlu)
             [ -n "$ONAY" ] && [ "$ONAY" = "success" ] || {{ echo "::error::yazim modu Serdar onayi (serdar-yayin) olmadan calismaz (kapi: '$ONAY'). DUR."; exit 1; }}
             # Re-run failed jobs / tek job yeniden kosusu onceki denemenin onayini kullanir: onay bu denemede verilmis olmali
             [ -n "$ONAY_DENEME" ] && [ -n "$KOSU_DENEME" ] && [ "$ONAY_DENEME" = "$KOSU_DENEME" ] || {{ echo "::error::Serdar onayi bu denemeye ait degil (onay denemesi '$ONAY_DENEME', kosu denemesi '$KOSU_DENEME'); eski onay kullanilmaz, 'Re-run all jobs' yeni onay ister. DUR."; exit 1; }}
-            echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME)"
+            # Etsy yazim modu yalniz main'den (docs/YAYIN_KILIDI.md): baska daldaki is akisi kopyasi kapiyi tasimayabilir
+            [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || {{ echo "::error::yazim modu yalniz main'den calisir (ref '$REF'). DUR."; exit 1; }}
+            echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME, $REF)"
           else
             echo "Yazim modu degil: Serdar onayi gerekmez"
           fi
@@ -494,6 +582,7 @@ def main(argv=None):
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--sahip")
     g.add_argument("--is-akisi-kok", help="statik yayin kilidi denetimi: depo koku")
+    ap.add_argument("--politika", help="--sahip ile zorunlu: GET .../deployment-branch-policies yaniti dosyasi")
     a = ap.parse_args(argv)
     if a.is_akisi_kok:
         aktifler, n, hatalar = depo_denetle(a.is_akisi_kok)
@@ -506,7 +595,13 @@ def main(argv=None):
               f"{', '.join(f'{m} ({s})' for m, (s, _) in sorted(aktifler.items()))}, hata {len(hatalar)} -> "
               f"{'FAIL' if hatalar else 'PASS'}", flush=True)
         return 1 if hatalar else 0
-    ok, neden = dogrula(sys.stdin.read(), a.sahip)
+    pol = None
+    if a.politika:
+        try:
+            pol = open(a.politika, encoding="utf-8").read()
+        except OSError:
+            pol = None
+    ok, neden = dogrula(sys.stdin.read(), a.sahip, pol)
     if not ok:
         print(f"::error::{ENV_AD} environment korumasi yok ({neden}); yayin yok, token / Etsy istegi yok", flush=True)
         return 1

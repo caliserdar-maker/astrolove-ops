@@ -19,8 +19,9 @@ uzerinden veya lokalde elle calistirilabilir.
 
 ## Yayin kilidi
 
-Ilani yayina alabilen is akislari Serdar'in GitHub onayina (`serdar-yayin` environment) baglidir. Isletim kurallari
-(yazim modu yalniz onaya hazirken tetiklenir, onay gecikirse Reject, onayi yalniz Serdar verir): `docs/YAYIN_KILIDI.md`.
+main'deki is akislarinda ilani yayina alabilen her job Serdar'in GitHub onayina (`serdar-yayin` environment) baglidir.
+Isletim kurallari (Etsy yazim modu yalniz main'den ve yalniz onaya hazirken tetiklenir, onay gecikirse Reject, onayi yalniz
+Serdar verir) ve bilinen sinir (eski dallardaki kapisiz kopyalar): `docs/YAYIN_KILIDI.md`.
 
 ## Kurulum
 
