@@ -107,8 +107,8 @@ jobs:
           cmp /tmp/de_yeni.py /home/claude/blender/doku_esle.py || { echo "::error::kapi olcusu yama_dal doku_esle degil"; exit 1; }
           for d in 0 1 2; do
             if [ "$RENK" = "PURE_WHITE" ]; then B=/tmp/is$d/PURE_WHITE; else B=/tmp/is$d; fi; G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1)
-            echo "goruntu $d: $G"; cp "$B/${CIFT}_alfa.npz" /tmp/o/alfa$d.npz
-            $V scripts/altin_doku_denetim/doku_cikti.py "$G" "$B/${CIFT}_alfa.npz" /tmp/o/kapi_olcu_$d.json > /dev/null || echo "doku_cikti FAIL $d"
+            AZ=$(find /tmp/is$d -name "${CIFT}_alfa.npz" | head -1); echo "goruntu $d: $G alfa: $AZ"; [ -n "$AZ" ] || { echo "::error::alfa yok $d"; continue; }; cp "$AZ" /tmp/o/alfa$d.npz
+            $V scripts/altin_doku_denetim/doku_cikti.py "$G" "$AZ" /tmp/o/kapi_olcu_$d.json > /dev/null || echo "doku_cikti FAIL $d"
             find /tmp/is$d -name doku_olcum.json -exec cp {} /tmp/o/doku_olcum_$d.json \; ; find /tmp/is$d -name renk_olcum.json -exec cp {} /tmp/o/renk_olcum_$d.json \;
             if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
               DOKU_ESLE=1 HALKA_DUZELT=1 REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz $V /home/claude/blender/siparis_kapi.py /tmp/is$d /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/o/KAPI_$d.json > /tmp/o/kapi_$d.log 2>&1 || true
@@ -137,7 +137,7 @@ jobs:
           G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1); [ -n "$G" ] || { echo "::error::sayfa yok"; exit 1; }
           for k in taban kum_4 kum_2 leke_2 leke_4 leke_8; do
             rm -rf /tmp/isk; cp -r /tmp/is1 /tmp/isk; GK=${G/\/tmp\/is1/\/tmp\/isk}; BK=${B/\/tmp\/is1/\/tmp\/isk}
-            if [ "$k" != "taban" ]; then $V scripts/altin_doku_denetim/kusur_ekle.py /tmp/isk "$GK" "$BK/${CIFT}_alfa.npz" "${k%_*}" "${k#*_}" /tmp/o/KUSUR_$k.json || { echo "kusur_ekle FAIL $k"; continue; }; fi
+            if [ "$k" != "taban" ]; then $V scripts/altin_doku_denetim/kusur_ekle.py /tmp/isk "$GK" "$(find /tmp/isk -name "${CIFT}_alfa.npz" | head -1)" "${k%_*}" "${k#*_}" /tmp/o/KUSUR_$k.json || { echo "kusur_ekle FAIL $k"; continue; }; fi
             if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
               DOKU_ESLE=1 HALKA_DUZELT=1 REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz $V /home/claude/blender/siparis_kapi.py /tmp/isk /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/o/KAPI_K_$k.json > /tmp/o/kapi_k_$k.log 2>&1 || true
             else
