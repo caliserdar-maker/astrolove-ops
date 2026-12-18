@@ -71,7 +71,7 @@ jobs:
           /home/claude/blender/venv/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
           ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
           bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
-          if [ "$MOD" = "son" ]; then
+          if [ "$MOD" != "veri" ]; then
             git fetch --depth 1 origin e54572bc3d7b14fa48e0d93513f634852164b2ea && git show FETCH_HEAD:scripts/siparis_onizle/halka_yama/doku_esle.py > /tmp/de_mevcut.py
             cp mg/motor_gpt/doku_esle.py /tmp/de_yeni.py; sha256sum /tmp/de_mevcut.py /tmp/de_yeni.py
           fi
@@ -83,7 +83,7 @@ jobs:
         run: |
           set -euo pipefail
           M=$(printf %s "$SOZ" | base64 -w0); V=/home/claude/blender/venv/bin/python
-          if [ "$MOD" = "veri" ]; then DL="1"; else DL="0 1 2"; fi
+          if [ "$MOD" = "veri" ] || [ "$MOD" = "kusur" ]; then DL="1"; else DL="0 1 2"; fi
           for d in $DL; do
             T0=$(date +%s)
             if [ "$d" = "0" ]; then unset DOKU_ESLE || true; else export DOKU_ESLE=1; fi
@@ -97,7 +97,7 @@ jobs:
             echo "uretim $d sure $(( $(date +%s) - T0 )) sn"
             grep -i "doku\|DOKU_DOKUM" /tmp/uret$d.log | cut -c1-600 || true
           done
-          if [ "$MOD" = "son" ]; then cp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py; cmp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py; fi
+          if [ "$MOD" != "veri" ]; then cp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py; cmp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py; fi
           ls -la /tmp/o
       - name: Kapilar + olcum (son modu)
         if: ${{ env.MOD == 'son' }}
@@ -127,6 +127,27 @@ jobs:
             rclone copy /tmp/dr "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/${CIFT}_${RENK}" -q && echo "Drive tamam"
           fi
           rm -f /tmp/o/goruntu_*.jpg /tmp/o/alfa*.npz
+      - name: Kusur denemesi (kusur modu; kapi j bilinen FAIL)
+        if: ${{ env.MOD == 'kusur' }}
+        run: |
+          set -uo pipefail
+          V=/home/claude/blender/venv/bin/python; export DE_YOL=$GITHUB_WORKSPACE/scripts/siparis_onizle/halka_yama
+          cmp /tmp/de_yeni.py /home/claude/blender/doku_esle.py || { echo "::error::kapi olcusu yama_dal doku_esle degil"; exit 1; }
+          if [ "$RENK" = "PURE_WHITE" ]; then B=/tmp/is1/PURE_WHITE; else B=/tmp/is1; fi
+          G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1); [ -n "$G" ] || { echo "::error::sayfa yok"; exit 1; }
+          for k in taban kum_4 kum_2 leke_2 leke_4 leke_8; do
+            rm -rf /tmp/isk; cp -r /tmp/is1 /tmp/isk; GK=${G/\/tmp\/is1/\/tmp\/isk}; BK=${B/\/tmp\/is1/\/tmp\/isk}
+            if [ "$k" != "taban" ]; then $V scripts/altin_doku_denetim/kusur_ekle.py /tmp/isk "$GK" "$BK/${CIFT}_alfa.npz" "${k%_*}" "${k#*_}" /tmp/o/KUSUR_$k.json || { echo "kusur_ekle FAIL $k"; continue; }; fi
+            if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
+              DOKU_ESLE=1 HALKA_DUZELT=1 REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz $V /home/claude/blender/siparis_kapi.py /tmp/isk /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/o/KAPI_K_$k.json > /tmp/o/kapi_k_$k.log 2>&1 || true
+            else
+              DOKU_ESLE=1 env -u HALKA_DUZELT KAPI_OLCULER="$OLCU" $V /home/claude/blender/kapi_db_pw.py /tmp/isk --json /tmp/o/KAPI_DBPW_K_$k.json > /tmp/o/kapi_k_$k.log 2>&1 || true
+              python3 -c "import json;k=json.load(open('/tmp/o/KAPI_DBPW_K_$k.json'));json.dump(k['PURE_WHITE']['$OLCU'],open('/tmp/o/KAPI_K_$k.json','w'),indent=1)" || tail -5 /tmp/o/kapi_k_$k.log
+              python3 scripts/siparis_onizle/kapi_sinif.py --kapi /tmp/o/KAPI_DBPW_K_$k.json --bicim dbpw --renk PURE_WHITE --olcu "$OLCU" --rc kapi=0 > /dev/null 2>&1; echo "kapi_sinif dbpw $k cikis $?"
+            fi
+            python3 -c "import json;j=json.load(open('/tmp/o/KAPI_K_$k.json')).get('j') or {};print('KUSUR $k j PASS', j.get('PASS'), 'asim', j.get('asim'), 'sebep', j.get('sebep'));print('  ', {a:(v.get('leke_orani'), v.get('ince_orani')) for a,v in (j.get('ogeler') or {}).items()})" || tail -5 /tmp/o/kapi_k_$k.log
+          done
+          rm -rf /tmp/isk
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with: {name: "b-${{ matrix.is.cift }}-${{ matrix.is.renk }}-${{ matrix.is.i1 }}", path: /tmp/o, retention-days: 5}
