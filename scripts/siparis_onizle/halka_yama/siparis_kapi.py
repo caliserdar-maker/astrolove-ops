@@ -293,11 +293,18 @@ if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 
     DOKU_L, DOKU_TON, DOKU_INCE, DOKU_INCE_INCE = 4.0, 3.0, 3.0, 4.5
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import doku_esle as _de
     _og = [a_ for a_ in ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember') if a_ in K and not (s.get('isim_duzen') and a_ in ('isim1', 'isim2'))]
-    _dk = _de.olc(P.astype(np.float32), z, K, _og)
+    # Olculemeyen j (oge yok, ana / oge cekirdegi < 50 piksel, olcu cokmesi) 'sebep' alani tasir: kapi_sinif bunu ENGEL sayar (a gibi; inceleme D1).
+    try:
+        _dk = _de.olc(P.astype(np.float32), z, K, _og)
+    except Exception as _e:
+        _dk = dict(ogeler={}, hata=f'{type(_e).__name__}: {_e}'[:200])
     _ih = {a_: [k_ for k_ in ('dP10', 'dP50', 'dP90') if abs(v_[k_]) > DOKU_L] + [k_ for k_ in ('parlama_dE00', 'golge_dE00') if v_[k_] > DOKU_TON] + (['ince_orani'] if v_['ince_orani'] > (DOKU_INCE_INCE if a_ in ('tagline', 'cember') else DOKU_INCE) else [])
            for a_, v_ in _dk['ogeler'].items() if not v_.get('olculemedi')}
+    _sb = ('olcu hatasi: ' + _dk['hata']) if _dk.get('hata') else ('olculecek oge yok' if not _og else (
+        'olculemedi: ' + ','.join(sorted(a_ for a_, v_ in _dk['ogeler'].items() if v_.get('olculemedi')))
+        if any(v_.get('olculemedi') for v_ in _dk['ogeler'].values()) else None))
     sonuc['j'] = dict(**_dk, esik=dict(L=DOKU_L, ton=DOKU_TON, ince=DOKU_INCE, ince_ince=DOKU_INCE_INCE), asim={a_: v_ for a_, v_ in _ih.items() if v_},
-                      PASS=bool(_og and not any(v_.get('olculemedi') for v_ in _dk['ogeler'].values()) and not any(_ih.values())))
+                      **({'sebep': _sb} if _sb else {}), PASS=bool(_sb is None and not any(_ih.values())))
 sonuc['PASS'] = bool(all(v['PASS'] for k, v in sonuc.items() if isinstance(v, dict)))
 print(json.dumps(sonuc, ensure_ascii=False))
 if JS: json.dump(sonuc, open(JS, 'w'), indent=1, ensure_ascii=False)
