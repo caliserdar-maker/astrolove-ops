@@ -4,13 +4,15 @@
 #   MOD leke : kalin ogelerde (kucuk1/2, sonsuz, isim1/2) 6 px Gauss leke alani; PARAM = genlik (L* birimi, std)
 #   MOD La / Lb: PW L kapisi kolu (a: esleme oncesi sayfa, b: esleme sonrasi sayfa) icin kucuk1, isim1, cember'de oge ici (alfa > 127) duz 10 L* leke;
 #                PARAM = kucuk (alan 1.2 x L esigi 0.5*kalinlik^2) | orta (4 x esik) | buyuk (oge ici alanin %20'si); merkez = alfa uzaklik en buyuk nokta
+#   MOD tek  : (Merkez 18 Ara 1a) kalin ogeler + tagline + cemberde oge basina TEK leke (isaret ogeden ogeye -/+); PARAM = GENLIK_BOY (orn. 8_kucuk):
+#              kucuk = Gauss sigma 4, orta = Gauss sigma kalinlik/2, buyuk = oge ici alanin %20'si duz (2 px yumusak kenar); merkez = alfa uzaklik en buyuk nokta
 #   MOD yerel: kalin ogeler + cember cekirdeginde oge basina 3 tek leke (Gauss sigma 4 px, ~12 px cap; 2 koyu + 1 acik); PARAM = tepe genlik (L*)
 # Sayfa yerinde yazilir (IS klasoru kopyadir). Kusur yalniz alfa > 0.5 icinde; JPEG kaynagin niceleme tablolariyla, 4:4:4.
 import sys, os, json, numpy as np, cv2
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 sys.path.insert(0, os.environ['DE_YOL']); import doku_esle as de
-IS, sayfa, alfa, mod, par, cikti = sys.argv[1:7]; par = par if mod in ('La', 'Lb') else float(par)
+IS, sayfa, alfa, mod, par, cikti = sys.argv[1:7]; par = par if mod in ('La', 'Lb', 'tek') else float(par)
 z = np.load(alfa); K = {str(n): (int(x), int(y)) for (x, y), n in zip(z['_konum'], z['_ad'])}
 P = np.asarray(Image.open(sayfa).convert('RGB')).astype(np.float32)
 rng = np.random.default_rng(20261218); rap = {}
@@ -20,7 +22,7 @@ def Lince(reg, a):
     Lr = de._Lharita(reg); return de.ince(Lr, de.cekirdek(a))
 
 
-ogeler = ('kucuk1', 'isim1', 'cember') if mod in ('La', 'Lb') else ('tagline', 'cember') if mod == 'kum' else ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2') + (('cember',) if mod == 'yerel' else ())
+ogeler = ('kucuk1', 'isim1', 'cember') if mod in ('La', 'Lb') else ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember') if mod == 'tek' else ('tagline', 'cember') if mod == 'kum' else ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2') + (('cember',) if mod == 'yerel' else ())
 for ad in ogeler:
     if ad not in K: continue
     x, y = K[ad]; a = np.asarray(z[ad]); h, w = a.shape; reg = P[y:y + h, x:x + w].copy(); m = (de._alfa01(a) > 0.5).astype(np.float32)
@@ -38,6 +40,18 @@ for ad in ogeler:
         Lr = de._Lharita(reg); Lr[..., 0] = np.clip(Lr[..., 0] + 10.0 * ((d2 <= rr * rr) & mm), 0, 100)
         reg = np.clip(cv2.cvtColor(Lr, cv2.COLOR_Lab2RGB) * 255, 0, 255)
         rap[ad] = dict(boy=par, alan_px=int(((d2 <= rr * rr) & ic).sum()), esik_px=int(esik), merkez=[int(cx), int(cy)], yaricap=rr)
+    elif mod == 'tek':                                                 # Merkez 18 Ara (1a): esleme ciktisina oge basina TEK leke; PARAM = genlik_boy
+        A_, boy = par.split('_'); A_ = float(A_); sg = -1.0 if ogeler.index(ad) % 2 == 0 else 1.0   # isaret ogeden ogeye degisir (koyu / acik)
+        mm = np.asarray(a) > 127; dt = cv2.distanceTransform(mm.astype(np.uint8), cv2.DIST_L2, 5); kal = float(np.median(dt[mm])) * 2
+        cy, cx = np.unravel_index(np.argmax(dt), dt.shape); yy, xx = np.mgrid[0:h, 0:w]; d2 = ((yy - cy) ** 2 + (xx - cx) ** 2).astype(np.float32)
+        if boy == 'kucuk': g = np.exp(-d2 / (2 * 4.0 ** 2)); rr = 4.0                       # ~12 px Gauss (sigma 4)
+        elif boy == 'orta': rr = max(kal / 2, 4.0); g = np.exp(-d2 / (2 * rr ** 2))         # cizgi kalinligi olcegi (sigma = kalinlik / 2)
+        else:                                                                                 # buyuk: oge ici alanin %20'si, 2 px yumusak kenarli duz leke
+            ic = dt > 3; rr = 1.0
+            while ((d2 <= rr * rr) & ic).sum() < 0.2 * ic.sum() and rr < max(h, w): rr += 1
+            g = cv2.GaussianBlur((d2 <= rr * rr).astype(np.float32), (0, 0), 2.0)
+        Lr = de._Lharita(reg); Lr[..., 0] = np.clip(Lr[..., 0] + sg * A_ * g.astype(np.float32) * m, 0, 100)
+        reg = np.clip(cv2.cvtColor(Lr, cv2.COLOR_Lab2RGB) * 255, 0, 255); rap[ad] = dict(genlik_L=A_ * sg, boy=boy, merkez=[int(cx), int(cy)], olcek=round(float(rr), 1), kalinlik=round(kal, 1))
     elif mod == 'yerel':
         Lr = de._Lharita(reg); dt = cv2.distanceTransform((de._alfa01(a) > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
         ys, xs = np.nonzero(de.cekirdek(a) & (dt >= 8)); yy, xx = np.mgrid[0:h, 0:w]; yer = []

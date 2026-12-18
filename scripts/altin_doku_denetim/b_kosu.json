@@ -137,5 +137,5 @@
    "mod": "kusur"
   }
  ],
- "not": "18 Ara dogrulama 2: yerel sinir 1,5x 3 tur; PW L iki kol + L kusur (La/Lb x kucuk/orta/buyuk); esik bu kosudan; Drive 3 cift (59b1e413)"
+ "not": "18 Ara dogrulama 3: yerel sinir 1,2x 4 tur (esik 3,0 sabit); PW L once + beklenen sayfa; kusur tek leke 8/16/32 x 3 boy + L kollari; artifact adi moda gore (814faa78)"
 }

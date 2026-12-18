@@ -121,7 +121,7 @@ jobs:
               DOKU_ESLE=1 env -u HALKA_DUZELT KAPI_OLCULER="$OLCU" $V /home/claude/blender/kapi_db_pw.py /tmp/is$d --json /tmp/o/KAPI_DBPW_$d.json > /tmp/o/kapi_$d.log 2>&1 || true
               python3 -c "import json;k=json.load(open('/tmp/o/KAPI_DBPW_$d.json'));r=k['PURE_WHITE']['$OLCU'];json.dump(r,open('/tmp/o/KAPI_$d.json','w'),indent=1)" || tail -5 /tmp/o/kapi_$d.log
               python3 scripts/siparis_onizle/kapi_sinif.py --kapi /tmp/o/KAPI_DBPW_$d.json --bicim dbpw --renk PURE_WHITE --olcu "$OLCU" --rc kapi=0 --json /tmp/o/SINIF_$d.json > /dev/null 2>&1; echo "kapi_sinif dbpw $d cikis $?"
-              python3 -c "import json;L=json.load(open('/tmp/o/KAPI_DBPW_$d.json'))['PURE_WHITE']['L'];E=L.get('esleme') or {};print('L $d PASS',L.get('PASS'),'once',(L.get('once') or {}).get('PASS'),'esleme',E.get('PASS'),{a:(v.get('kume_px'),v.get('esik_px'),v.get('kutu_px_min'),v.get('egim_max'),v.get('kimlik_sapma')) for a,v in E.items() if isinstance(v,dict)})" || true
+              python3 -c "import json;L=json.load(open('/tmp/o/KAPI_DBPW_$d.json'))['PURE_WHITE']['L'];E=L.get('beklenen') or {};print('L $d PASS',L.get('PASS'),'once',(L.get('once') or {}).get('PASS'),'beklenen',E.get('PASS'),'bayt_ayni',E.get('bayt_ayni'),'hata',E.get('hata'),{a:(v.get('kume_px'),v.get('esik_px'),v.get('kalan_std')) for a,v in E.items() if isinstance(v,dict)})" || true
               if [ "$d" = "0" ]; then   # eslemesiz sayfa, bayrak KAPALI: eski L kapisi PASS korunmali (Merkez 18 Ara A madde 2)
                 env -u DOKU_ESLE -u HALKA_DUZELT KAPI_OLCULER="$OLCU" $V /home/claude/blender/kapi_db_pw.py /tmp/is0 --json /tmp/o/KAPI_DBPW_0_bayraksiz.json > /tmp/o/kapi_0_bayraksiz.log 2>&1 || true
                 python3 -c "import json;L=json.load(open('/tmp/o/KAPI_DBPW_0_bayraksiz.json'))['PURE_WHITE']['L'];print('L 0 bayraksiz PASS',L.get('PASS'))" || tail -5 /tmp/o/kapi_0_bayraksiz.log
@@ -145,9 +145,9 @@ jobs:
           cmp /tmp/de_yeni.py /home/claude/blender/doku_esle.py || { echo "::error::kapi olcusu yama_dal doku_esle degil"; exit 1; }
           if [ "$RENK" = "PURE_WHITE" ]; then B=/tmp/is1/PURE_WHITE; else B=/tmp/is1; fi
           G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1); [ -n "$G" ] || { echo "::error::sayfa yok"; exit 1; }
-          for k in taban yerel_8 yerel_16 yerel_32 leke_2 kum_4; do
+          for k in taban tek_8_kucuk tek_8_orta tek_8_buyuk tek_16_kucuk tek_16_orta tek_16_buyuk tek_32_kucuk tek_32_orta tek_32_buyuk yerel_8 leke_2 kum_4; do
             rm -rf /tmp/isk; cp -r /tmp/is1 /tmp/isk; GK=${G/\/tmp\/is1/\/tmp\/isk}; BK=${B/\/tmp\/is1/\/tmp\/isk}
-            if [ "$k" != "taban" ]; then $V scripts/altin_doku_denetim/kusur_ekle.py /tmp/isk "$GK" "$(find /tmp/isk -name "${CIFT}_alfa.npz" | head -1)" "${k%_*}" "${k#*_}" /tmp/o/KUSUR_$k.json || { echo "kusur_ekle FAIL $k"; continue; }; fi
+            if [ "$k" != "taban" ]; then $V scripts/altin_doku_denetim/kusur_ekle.py /tmp/isk "$GK" "$(find /tmp/isk -name "${CIFT}_alfa.npz" | head -1)" "${k%%_*}" "${k#*_}" /tmp/o/KUSUR_$k.json || { echo "kusur_ekle FAIL $k"; continue; }; fi
             if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
               DOKU_ESLE=1 HALKA_DUZELT=1 REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz $V /home/claude/blender/siparis_kapi.py /tmp/isk /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/o/KAPI_K_$k.json > /tmp/o/kapi_k_$k.log 2>&1 || true
             else
@@ -157,28 +157,28 @@ jobs:
             fi
             python3 -c "import json;j=json.load(open('/tmp/o/KAPI_K_$k.json')).get('j') or {};print('KUSUR $k j PASS', j.get('PASS'), 'asim', j.get('asim'), 'sebep', j.get('sebep'));print('  ', {a:(v.get('leke_orani'), v.get('ince_orani'), (v.get('yerel') or {}).get('max6'), v.get('kaydirma')) for a,v in (j.get('ogeler') or {}).items()})" || tail -5 /tmp/o/kapi_k_$k.log
           done
-          if [ "$RENK" = "PURE_WHITE" ]; then       # PW L kapisi iki kol (Merkez 18 Ara A / b'): kol basina 3 boy 10 L* leke -> FAIL; tam yol (kapi_db_pw + kapi_sinif) orta boyda
+          if [ "$RENK" = "PURE_WHITE" ]; then       # PW L kapisi iki kol (Merkez 18 Ara A + beklenen sayfa): kol basina 3 boy 10 L* leke -> FAIL; Lb ve La_orta tam yol (kapi_db_pw + kapi_sinif)
             AZ=$(find /tmp/is1 -maxdepth 1 -name "${CIFT}_alfa.npz" | head -1); MBO=/tmp/is1/MIDNIGHT_BLUE/$CIFT/${CIFT}_GPT_7200x10800.jpg; PWO=/tmp/is1/PURE_WHITE/$CIFT/${CIFT}_GPT_7200x10800.jpg
             ls -la "$MBO" "$PWO" "$AZ" || echo "::error::L girdisi yok"
-            for k in La_kucuk La_orta La_buyuk Lb_kucuk Lb_orta Lb_buyuk; do
-              if [ "${k%_*}" = "La" ]; then cp "$PWO" /tmp/Lk.jpg; else cp "$G" /tmp/Lk.jpg; fi
+            for k in La_kucuk La_orta La_buyuk; do   # kol (a): esleme oncesi PW sayfasina leke, MB esleme oncesi ile (Lb = beklenen kol: tam yol, asagida)
+              cp "$PWO" /tmp/Lk.jpg
               $V scripts/altin_doku_denetim/kusur_ekle.py /tmp/is1 /tmp/Lk.jpg "$AZ" "${k%_*}" "${k#*_}" /tmp/o/KUSUR_$k.json || { echo "kusur_ekle FAIL $k"; continue; }
-              if [ "${k%_*}" = "La" ]; then $V /home/claude/blender/leke_kontrol.py "$MBO" /tmp/Lk.jpg "$AZ" --json /tmp/o/L_$k.json > /dev/null; else $V /home/claude/blender/leke_esleme.py "$PWO" /tmp/Lk.jpg "$AZ" --json /tmp/o/L_$k.json > /dev/null; fi
+              $V /home/claude/blender/leke_kontrol.py "$MBO" /tmp/Lk.jpg "$AZ" --json /tmp/o/L_$k.json > /dev/null
               echo "L kusur $k cikis $?"
               python3 -c "import json;k=json.load(open('/tmp/o/L_$k.json'));print('  PASS',k['PASS'],{a:(v.get('kume_px'),v.get('esik_px'),v.get('egim_max')) for a,v in k.items() if isinstance(v,dict) and a in ('kucuk1','isim1','cember')})" || true
             done
-            for k in La_orta Lb_orta; do
+            for k in La_orta Lb_kucuk Lb_orta Lb_buyuk; do
               rm -rf /tmp/isk; cp -r /tmp/is1 /tmp/isk; AZK=${AZ/\/tmp\/is1/\/tmp\/isk}
               if [ "${k%_*}" = "La" ]; then T=${PWO/\/tmp\/is1/\/tmp\/isk}; else T=${G/\/tmp\/is1/\/tmp\/isk}; fi
               $V scripts/altin_doku_denetim/kusur_ekle.py /tmp/isk "$T" "$AZK" "${k%_*}" "${k#*_}" /tmp/o/KUSUR_TAM_$k.json || { echo "kusur_ekle FAIL $k"; continue; }
               DOKU_ESLE=1 env -u HALKA_DUZELT KAPI_OLCULER="$OLCU" $V /home/claude/blender/kapi_db_pw.py /tmp/isk --json /tmp/o/KAPI_DBPW_TAM_$k.json > /tmp/o/kapi_tam_$k.log 2>&1 || true
               python3 scripts/siparis_onizle/kapi_sinif.py --kapi /tmp/o/KAPI_DBPW_TAM_$k.json --bicim dbpw --renk PURE_WHITE --olcu "$OLCU" --rc kapi=0 --json /tmp/o/SINIF_TAM_$k.json > /dev/null 2>&1; echo "TAM $k kapi_sinif cikis $?"
-              python3 -c "import json;L=json.load(open('/tmp/o/KAPI_DBPW_TAM_$k.json'))['PURE_WHITE']['L'];print('  L PASS',L.get('PASS'),'once',(L.get('once') or {}).get('PASS'),'esleme',(L.get('esleme') or {}).get('PASS'))" || true
+              python3 -c "import json;L=json.load(open('/tmp/o/KAPI_DBPW_TAM_$k.json'))['PURE_WHITE']['L'];B_=L.get('beklenen') or {};print('  L PASS',L.get('PASS'),'once',(L.get('once') or {}).get('PASS'),'beklenen',B_.get('PASS'),'bayt_ayni',B_.get('bayt_ayni'),'hata',B_.get('hata'),{a:(v.get('kume_px'),v.get('esik_px')) for a,v in B_.items() if isinstance(v,dict)})" || true
             done
           fi
           rm -rf /tmp/isk
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
-        with: {name: "b-${{ matrix.is.cift }}-${{ matrix.is.renk }}-${{ matrix.is.i1 }}", path: /tmp/o, retention-days: 5}
+        with: {name: "b-${{ matrix.is.cift }}-${{ matrix.is.renk }}-${{ matrix.is.i1 }}-${{ matrix.is.mod || needs.liste.outputs.mod }}", path: /tmp/o, retention-days: 5}
       - if: always()
         run: rm -rf ~/.config/rclone
