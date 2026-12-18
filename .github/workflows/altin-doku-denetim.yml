@@ -51,6 +51,6 @@ jobs:
               Image.fromarray(np.clip(a[...,:3]*al+bg*(1-al),0,255).astype(np.uint8)).save('/tmp/in/K0_ana_katman.png')
           PY
       - name: Olc
-        run: /tmp/v/bin/python scripts/altin_doku_denetim/kos.py /tmp/in /tmp/out | tee /tmp/out/OZET.txt
+        run: mkdir -p /tmp/out && /tmp/v/bin/python scripts/altin_doku_denetim/kos.py /tmp/in /tmp/out > /tmp/OZET.txt && cp /tmp/OZET.txt /tmp/out/
       - uses: actions/upload-artifact@v4
         with: {name: altin-doku-olcum, path: /tmp/out, retention-days: 3}

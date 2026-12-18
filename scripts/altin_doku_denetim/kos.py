@@ -16,6 +16,6 @@ for f in sorted(os.listdir(giris)):
         b = f'{cik}/{os.path.splitext(f)[0]}_{ol}'
         json.dump(S, open(b + '.json', 'w'), indent=1)
         olc.pafta(a, R, b + '_kirpim.jpg', boy=360 if ol == 'yarim' else 200)
-        print(f, ol, json.dumps({k: {kk: v.get(kk) for kk in ('n', 'lab', 'dE00_sembol', 'L_yayilim', 'doku_orani')} for k, v in S['ogeler'].items()}), flush=True)
+        print(f, ol, json.dumps({k: {kk: v.get(kk) for kk in ('n', 'lab', 'dE00_sembol', 'yon_aci_sembol', 'L_yayilim', 'doku_orani')} for k, v in S['ogeler'].items()}), flush=True)
     if W > 4000:
         im.resize((1400, round(H * 1400 / W)), Image.LANCZOS).save(f'{cik}/{os.path.splitext(f)[0]}_1400.jpg', quality=92)
