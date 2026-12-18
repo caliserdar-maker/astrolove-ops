@@ -7,23 +7,26 @@
 #   MOD tek  : (Merkez 18 Ara 1a) kalin ogeler + tagline + cemberde oge basina TEK leke (isaret ogeden ogeye -/+); PARAM = GENLIK_BOY_YER (orn. 8_kucuk_eksen; yer eksen | sirt | kenar):
 #              kucuk = Gauss sigma 4, orta = Gauss sigma kalinlik/2, buyuk = oge ici alanin %20'si duz (2 px yumusak kenar); eksen = alfa uzaklik en buyuk nokta,
 #              sirt = cizgi ortasinda ondan en uzak nokta, kenar = sirta en yakin cekirdek kenari
+#   MOD kay  : (Merkez 18 Ara F1 sarti) kaydirma formul kapisi bilinen FAIL: 7 ogeye alfa agirlikli L* kaydirma bozulmasi; PARAM = +2 | -2 (L*) |
+#              yok (renk_uyum kaydirmasi geri alinir: -a * d, d = doku_esle.girdi_beklenen(KUSUR_ONCE kaynak sayfa) formul kaydirmasi)
 #   MOD yerel: kalin ogeler + cember cekirdeginde oge basina 3 tek leke (Gauss sigma 4 px, ~12 px cap; 2 koyu + 1 acik); PARAM = tepe genlik (L*)
 # Sayfa yerinde yazilir (IS klasoru kopyadir). Kusur yalniz alfa > 0.5 icinde; JPEG kaynagin niceleme tablolariyla, 4:4:4.
 import sys, os, json, numpy as np, cv2
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 sys.path.insert(0, os.environ['DE_YOL']); import doku_esle as de
-IS, sayfa, alfa, mod, par, cikti = sys.argv[1:7]; par = par if mod in ('La', 'Lb', 'tek') else float(par)
+IS, sayfa, alfa, mod, par, cikti = sys.argv[1:7]; par = par if mod in ('La', 'Lb', 'tek', 'kay') else float(par)
 z = np.load(alfa); K = {str(n): (int(x), int(y)) for (x, y), n in zip(z['_konum'], z['_ad'])}
 P = np.asarray(Image.open(sayfa).convert('RGB')).astype(np.float32)
 rng = np.random.default_rng(20261218); rap = {}
+if mod == 'kay' and par == 'yok': _dk = de.girdi_beklenen(np.asarray(Image.open(os.environ['KUSUR_ONCE']).convert('RGB')), z, K)[1]
 
 
 def Lince(reg, a):
     Lr = de._Lharita(reg); return de.ince(Lr, de.cekirdek(a))
 
 
-ogeler = ('kucuk1', 'isim1', 'cember') if mod in ('La', 'Lb') else ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember') if mod == 'tek' else ('tagline', 'cember') if mod == 'kum' else ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2') + (('cember',) if mod == 'yerel' else ())
+ogeler = ('kucuk1', 'isim1', 'cember') if mod in ('La', 'Lb') else ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember') if mod in ('tek', 'kay') else ('tagline', 'cember') if mod == 'kum' else ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2') + (('cember',) if mod == 'yerel' else ())
 for ad in ogeler:
     if ad not in K: continue
     x, y = K[ad]; a = np.asarray(z[ad]); h, w = a.shape; reg = P[y:y + h, x:x + w].copy(); m = (de._alfa01(a) > 0.5).astype(np.float32)
@@ -63,6 +66,11 @@ for ad in ogeler:
             g = cv2.GaussianBlur((d2 <= rr * rr).astype(np.float32), (0, 0), 2.0)
         Lr = de._Lharita(reg); Lr[..., 0] = np.clip(Lr[..., 0] + sg * A_ * g.astype(np.float32) * m, 0, 100)
         reg = np.clip(cv2.cvtColor(Lr, cv2.COLOR_Lab2RGB) * 255, 0, 255); rap[ad] = dict(genlik_L=A_ * sg, boy=boy, yer=nerede, uzaklik=round(float(dt[cy, cx]), 1), merkez=[int(cx), int(cy)], olcek=round(float(rr), 1), kalinlik=round(kal, 1))
+    elif mod == 'kay':                                                 # kaydirma bozulmasi (alfa agirlikli, renk_uyum ile ayni sec = a > 0.003)
+        al = de._alfa01(a); sec = al > 0.003; Lr = de.lab(reg[sec])
+        dd = -np.asarray(_dk[ad], np.float32) if par == 'yok' else np.array([float(par), 0, 0], np.float32)
+        if par == 'yok' and ad not in _dk: rap[ad] = dict(atlandi='d yok'); continue
+        Lr += dd[None] * al[sec][:, None]; reg[sec] = de.rgb(Lr); rap[ad] = dict(kaydirma_Lab=np.round(dd, 3).tolist())
     elif mod == 'yerel':
         Lr = de._Lharita(reg); dt = cv2.distanceTransform((de._alfa01(a) > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
         ys, xs = np.nonzero(de.cekirdek(a) & (dt >= 8)); yy, xx = np.mgrid[0:h, 0:w]; yer = []

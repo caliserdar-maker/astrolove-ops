@@ -73,7 +73,7 @@ jobs:
           ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
           bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
           if [ "$MOD" != "veri" ]; then
-            git fetch --depth 1 origin 814faa78597e8c2e09d630e92968d53ba0bc355e && git show FETCH_HEAD:scripts/siparis_onizle/halka_yama/doku_esle.py > /tmp/de_mevcut.py   # v2 = mutlak tavan ONCESI (sinir 1,2x); v3 = X 0,8 (b_kosu varyant); v1 = X 0,6 (Merkez C3)
+            git fetch --depth 1 origin 042facfc7b78f1a0e27d900d9551bae719c0ce24 && git show FETCH_HEAD:scripts/siparis_onizle/halka_yama/doku_esle.py > /tmp/de_mevcut.py   # v2 = F2 ONCESI (X 0,6, 4 tur karisik; Merkez 18 Ara F1 + F2 once / sonra)
             cp mg/motor_gpt/doku_esle.py /tmp/de_yeni.py
             python3 -c "import json,sys;[print(k+chr(9)+';'.join(v)) for k,v in json.load(open('scripts/altin_doku_denetim/b_kosu.json')).get('varyantlar',{}).items()]" > /tmp/varyant.tsv
             while IFS=$'\t' read -r k e; do [ -n "$k" ] && [ -n "$e" ] || { echo "::error::varyant satiri bos"; exit 1; }; sed "$e" /tmp/de_yeni.py > /tmp/de_v$k.py; cmp -s /tmp/de_yeni.py /tmp/de_v$k.py && { echo "::error::varyant $k sed eslesmedi"; exit 1; }; grep -n "^KALIN\|^PAR = " /tmp/de_v$k.py; done < /tmp/varyant.tsv
@@ -142,9 +142,8 @@ jobs:
             rclone copy /tmp/dr "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/${CIFT}_${RENK}" -q && echo "Drive tamam"
           fi
           # once / sonra pano (Merkez C3: X 0,6 temiz ciktida gorsel kayip yok): v2 (tavan oncesi) ve v3 (X 0,8) SOLDA, v1 (X 0,6) SAGDA; her son isi
-          $V scripts/altin_doku_denetim/yanyana.py /tmp/o/goruntu_2.jpg /tmp/o/goruntu_1.jpg /tmp/o/alfa1.npz /tmp/dr2 "${CIFT}_${RENK}_TAVANSIZ_X06" "SOL: tavan oncesi (sinir 1,2x)   SAG: X 0,6" > /dev/null || echo "pano FAIL 2"
-          $V scripts/altin_doku_denetim/yanyana.py /tmp/o/goruntu_3.jpg /tmp/o/goruntu_1.jpg /tmp/o/alfa1.npz /tmp/dr2 "${CIFT}_${RENK}_X08_X06" "SOL: X 0,8   SAG: X 0,6" > /dev/null || echo "pano FAIL 3"
-          rclone copy /tmp/dr2 "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/MUTLAK_TAVAN_X06/${CIFT}_${RENK}" -q && echo "pano Drive tamam" || echo "pano Drive FAIL"
+          $V scripts/altin_doku_denetim/yanyana.py /tmp/o/goruntu_2.jpg /tmp/o/goruntu_1.jpg /tmp/o/alfa1.npz /tmp/dr2 "${CIFT}_${RENK}_F2" "SOL: F2 oncesi (X 0,6, 4 tur)   SAG: F2 (X 0,6 yakinsama)" > /dev/null || echo "pano FAIL 2"
+          rclone copy /tmp/dr2 "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/MUTLAK_TAVAN_F2/${CIFT}_${RENK}" -q && echo "pano Drive tamam" || echo "pano Drive FAIL"
           ls /tmp/dr2 > /tmp/o/pano_${CIFT}_${RENK}.txt 2>/dev/null || true
           rm -f /tmp/o/goruntu_*.jpg /tmp/o/alfa*.npz
       - name: Teshis (teshis modu; Merkez 18 Ara (a) AQ cember farkd6 tabani)
@@ -178,7 +177,8 @@ jobs:
             DOKU_ESLE=1 env -u HALKA_DUZELT KAPI_OLCULER="$OLCU" $V /home/claude/blender/kapi_db_pw.py /tmp/isk --json /tmp/o/KAPI_DBPW_K_taban.json > /tmp/o/kapi_k_taban_tam.log 2>&1 || true
             D=/tmp/isk/PURE_WHITE/kapi_$OLCU; [ -f "$D/siparis.json" ] || echo "::error::kapi klasoru yok"
           fi
-          KL="taban"; for A in 8 16 32; do for b in kucuk orta buyuk; do for y in eksen sirt kenar; do KL="$KL tek_${A}_${b}_${y}"; done; done; done; KL="$KL leke_2 kum_4"
+          KL="taban"; for A in 8 16 32; do for b in kucuk orta buyuk; do for y in eksen sirt kenar; do KL="$KL tek_${A}_${b}_${y}"; done; done; done; KL="$KL leke_2 kum_4 kay_+2 kay_-2 kay_yok"
+          if [ "$RENK" = "PURE_WHITE" ]; then export KUSUR_ONCE=/tmp/isk/PURE_WHITE/$CIFT/${CIFT}_GPT_7200x10800.jpg; else export KUSUR_ONCE=/tmp/isk/$CIFT/${CIFT}_GPT_7200x10800.png; fi; ls -la "$KUSUR_ONCE"
           N=0; T0=$(date +%s); TOP=$(echo $KL | wc -w)
           for k in $KL; do
             cp /tmp/G_temiz.jpg "$GK"
@@ -192,7 +192,7 @@ jobs:
             case "$k" in tek_8_kucuk_sirt|tek_8_kucuk_kenar|tek_8_orta_sirt|tek_8_orta_kenar|tek_16_kucuk_sirt|tek_16_kucuk_kenar|tek_16_orta_sirt|tek_16_orta_kenar|tek_32_kucuk_kenar)
               $V scripts/altin_doku_denetim/gorunurluk.py /tmp/G_temiz.jpg "$GK" "$AZK" /tmp/o/KUSUR_$k.json /tmp/o/KAPI_K_$k.json /tmp/o/gor "${CIFT}_${RENK}_$k" > /dev/null || echo "gorunurluk FAIL $k";;   # Merkez C3 madde 2
             esac
-            python3 -c "import json;j=json.load(open('/tmp/o/KAPI_K_$k.json')).get('j') or {};a=j.get('asim') or {};print('KUSUR $k [$N/$TOP, ${G_} sn] j', j.get('PASS'), {o:(round((v.get('yerel') or {}).get('max6') or 0,2), (v.get('yerel') or {}).get('farkd6'), a.get(o)) for o,v in (j.get('ogeler') or {}).items()})" || tail -5 /tmp/o/kapi_k_$k.log
+            python3 -c "import json;j=json.load(open('/tmp/o/KAPI_K_$k.json')).get('j') or {};a=j.get('asim') or {};print('KUSUR $k [$N/$TOP, ${G_} sn] j', j.get('PASS'), j.get('engel'), {o:(round((v.get('yerel') or {}).get('max6') or 0,2), (v.get('yerel') or {}).get('farkd6'), (v.get('yerel') or {}).get('uc3'), (v.get('kaydirma_formul') or {}).get('cekirdek'), (v.get('kaydirma_formul') or {}).get('kenar'), a.get(o)) for o,v in (j.get('ogeler') or {}).items()})" || tail -5 /tmp/o/kapi_k_$k.log
           done
           cp /tmp/G_temiz.jpg "$GK"
           rclone copy /tmp/o/gor "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/GORUNURLUK/${CIFT}_${RENK}" -q && echo "gorunurluk Drive tamam" || echo "gorunurluk Drive FAIL"
