@@ -5,9 +5,11 @@ Uygulama: Merkez KARARLAR_20261218_75, PR #201 (inceleme I3, I4).
 
 ## Ne korunur
 
-- GitHub environment `serdar-yayin`: gerekli onaylayici yalniz depo sahibi (Serdar), `prevent_self_review` false, bekleme 0,
-  dagitim dali yalniz `main`, yonetici atlatmasi kapali (`can_admins_bypass` false). Kapi adimi (`u2_env_koruma.dogrula`) bu
-  dort sarti her kosuda canli okur; biri gevserse (baska onaylayici, admin atlatmasi, dal politikasi) yazim yok.
+- GitHub environment `serdar-yayin`: gerekli onaylayici yalniz depo sahibi (Serdar), dagitim dali yalniz `main`, yonetici
+  atlatmasi kapali (`can_admins_bypass` false). Kapi adimi (`u2_env_koruma.dogrula`) her kosuda canli okur ve su uc sarti denetler:
+  (1) required_reviewers'da yalniz depo sahibi (User), (2) `can_admins_bypass` false, (3) dal politikasi custom ve listesi yalniz
+  `main` (branch). Biri gevserse yazim yok. Ayarda ayrica `prevent_self_review` false ve bekleme 0; bu ikisi dogrula'da
+  denetlenmez (guvenligi etkilemez: onaylayici zaten yalniz Serdar).
 - **main'deki** is akisi dosyalarinda ilani yayina alabilen her job bu ortama baglidir:
   - u2-ilan-yazici.yml: `yayin` job'u ortamin kendisinde; girdi kapisi yayin modunu yalniz `refs/heads/main`'de gecirir.
   - Kapi job'u (`serdar-onay`) ile 13 is akisi: dijital77 (etkinlestir-hepsi + DIJITAL77_YAYIN), pod-night, pod-night2,
@@ -17,11 +19,45 @@ Uygulama: Merkez KARARLAR_20261218_75, PR #201 (inceleme I3, I4).
     onay sorulmaz, is akisinin girdi kapisi DUR verir. pod-crosslink ve pod-xsell'de apply varsayilani false.
   - Yazan job'un ilk adimi yazim modunda uc sey ister: kapi success, kapinin deneme no'su = kosunun deneme no'su, ref = refs/heads/main.
 - Neden taslaga yazan akislar da: Etsy updateListing bir TASLAGI yayina alir (7 Eyl 2026 olcumu, 72 taslak). Canli state
-  korumasi olmadan updateListing yazan betik taslagi yayina alabilir. Koruma sayilan: ayni fonksiyonda yazimdan ONCE gelen state
-  denetimi (ya da yazimi iceren `state == "active"` dali) veya cagiran / yardimci fonksiyondaki denetim. Bayrakla atlatilabilen
-  koruma (`and not <bayrak>`, or. pod_desc_set `--allow-draft`) ve ayni fonksiyonda yazimdan SONRA gelen denetim koruma sayilmaz.
+  korumasi olmadan updateListing yazan betik taslagi yayina alabilir.
+
+### Betik tarayicisi (sezgisel, `u2_env_koruma.betik_analizi`)
+
+- Sinif `aktif`: yazim govdesinde `state` active olabilir (sabit, degisken, `x["state"] = ...`, `dict(state=...)`, `{**x}`, kosullu,
+  yardimci fonksiyondan donen govde). Sinif `taslak`: updateListing yolu (sabit, f-string, `+`, `.format()`, degiskendeki yol)
+  state yazmadan yaziliyor ve korumasiz, ya da betik taslak hedefliyor.
+- Koruma sayilan (hepsi yazimin ATASI olan blokta, yazimdan ONCE, ust duzey deyim):
+  - `if <state koruma testi>: return / raise / continue / break / exit()` (`!= "active"`, `!= "inactive"`, `not in (...)`,
+    `== "draft"`; `or` ile birlesim gecerli);
+  - yazimi iceren `if state == "active":` dali ya da `if <koruma testi>:`'in else dali;
+  - yukselten yerel yardimci cagrisi (yardimcinin ust duzeyinde `if <koruma>: raise / exit`); try icindeyse her except
+    sonlandirmali;
+  - hata listesi: `if <koruma>: h.append(...)` (ayni fonksiyonda ya da h'yi donduren yerel yardimcida) ve sonra `if h: <sonlandir>`
+    ya da yazim `if h:`'in else dalinda;
+  - on kontrol dongusu: onceki `for` / `while` govdesinin ust duzeyinde `if <koruma>: raise / exit / return`;
+  - ayni fonksiyonda koruma yoksa: fonksiyonun BUTUN cagri yerleri (derinlik 4) korumali olmali.
+- Koruma SAYILMAYAN (bilinen FAIL testleri, test_yayin_kilidi C): bayrakla birlesim (`and not <bayrak>`, or. pod_desc_set
+  `--allow-draft`), `elif` ile bayrak atlatmasi, ic ice `if` (bayrak altinda koruma), yalniz uyari veren koruma (govde
+  sonlandirmiyor), yutulan try (except sonlandirmiyor), ilgisiz fonksiyondaki koruma, yazimdan SONRA gelen koruma, `continue` ile
+  biten on kontrol dongusu, cagri yerlerinden biri korumasiz, geri cagirim (fonksiyon cagri disi kullaniliyor, or. listeye konuyor),
+  `!= "inactive"` korumasi + yardimci fonksiyondan donen `{"state": "active"}` govde (aktif sinifi).
+- Bilinen sinirlar (sezgisel, yakalanmaz): koruma testinin dogru ilan nesnesini okudugu denetlenmez (or. baska degiskenin state'i);
+  on kontrol dongusunun gezdigi kume ile yazilan kume esitligi denetlenmez; yol / govde modul disindan (baska modulun sabiti ya da
+  yardimcisi) geliyorsa cozulmez (betik ithal kapanisi ayrica bakar); `exec`, `getattr` ile dinamik cagri, `requests` disi istemci
+  adlari (`_YAZ_ATTR`, `_CAGRI_ATTR` disi) yakalanmaz. Yeni Etsy yazan betikte ortak kalip: koruma yazimdan once, fonksiyon
+  govdesinin ust duzeyinde, return / continue / raise ile.
+
+### Is akisi tarayicisi (`u2_env_koruma.is_akisi_denetle`)
+
+- Adim metninde (run) korunacak betik `<ad>.py` olarak ya da `.py` olmadan tam kelime olarak gecerse (python -m, python -c,
+  heredoc ithali, degiskendeki ad: `B=<ad>; python3 scripts/etsy/$B.py`) job korumali olmali. Tek istisna: yalniz
+  `from <ad> import <adlar>` ve adlarin hicbiri riskli fonksiyon degil (sabit / okuyucu ithali, or. etsy-ru-probe).
+- Bilinen sinir (yakalanmaz, test_yayin_kilidi G): adi adim metninde hic gecmeyen cagri: ad girdiden (`${{ inputs.betik }}.py`) ya da
+  dongu degiskeninden (`python3 "$t"`) gelir; kabuk betigi (.sh) icinden cagri; baska is akisi (reusable workflow) ya da
+  composite action icinden cagri.
 - Denetim: `python3 scripts/etsy/u2_env_koruma.py --is-akisi-kok .` (CI: ai-beyan-test v2-test, `test_yayin_kilidi.py`).
-  Yayina alabilen betigi kosan her job korumali olmali; degilse CI kirmizi. Yeni boyle bir betik ya da is akisi eklenince kapi
+  Yukaridaki tarayicilarin yakaladigi bicimlerde yayina alabilen betigi kosan her job korumali olmali; degilse CI kirmizi
+  (bilinen sinirlar disinda). Yeni boyle bir betik ya da is akisi eklenince kapi
   sablonu (`u2_env_koruma.kapi_job_metni`, `onay_sonucu_metni`) birebir eklenir.
 
 ## Sinir (bilinen acik)

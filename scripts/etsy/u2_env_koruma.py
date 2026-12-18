@@ -9,9 +9,12 @@ tablosunda bu uc "Repository permissions for Actions" (read) altinda. Kullanim: 
 YAYIN KILIDI IS AKISI DENETIMI (Merkez KARARLAR_20261218_75 + inceleme I3; Serdar onayi KARARLAR_20261218_72): `--is-akisi-kok <kok>`
 statik denetim; isletim kurallari docs/YAYIN_KILIDI.md. Korunacak betikler depodan AST ile bulunur (korunacak_betikler):
   'aktif'  : yazim cagrisi (patch/put/post/_call/request/call, cok satirli dahil) yukunde state active olabilir: sabit "active",
-             dict(state=...), degisken / parametre, x["state"] = ..., x.update(state=...), {**x}, kosullu ifade. Sabit inactive / draft degil.
-  'taslak' : updateListing (PATCH / PUT /shops/{}/listings/{}) yazar ve ya taslak hedefler (state=draft listesi) ya da metinde canli state
-             korumasi (!= "active", in {"draft"...}) yok: taslaga updateListing taslagi yayina alir (CLAUDE.md 7 Eyl). Sezgiseldir.
+             dict(state=...), degisken / parametre, x["state"] = ..., x.update(state=...), {**x}, kosullu ifade, yerel yardimcidan donen
+             govde. Sabit inactive / draft degil.
+  'taslak' : updateListing (PATCH / PUT /shops/{}/listings/{}; yol sabit, f-string, +, .format() ya da degiskende) yazar ve ya taslak
+             hedefler (state=draft listesi) ya da yazim korumasiz (_konum_korumali: koruma yazimin atasi olan blokta, yazimdan once,
+             sonlandiran govdeyle; ayrinti ve bilinen sinirlar docs/YAYIN_KILIDI.md): taslaga updateListing taslagi yayina alir
+             (CLAUDE.md 7 Eyl). Sezgiseldir.
   Kapanis: riskli fonksiyonu (ya da modul.riskli_fonksiyon) ithal eden betik ayni sinifa girer; okuyucu yardimci / BUYUK HARF sabit
   ithali girmez (pod_audit).
 Bu betikleri kosan HER job korumali olmali, yoksa FAIL. Korumali sayilan uc bicim (baska bicim yok):
@@ -100,9 +103,6 @@ _GUVENLI_STATE = {"inactive", "draft"}
 # metin on suzgeci: _YAZ_ATTR / _CAGRI_ATTR cagri bicimi (cok satirli cagri dahil: ad ile parantez arasi bosluk / satir sonu serbest)
 _YAZIM_METNI = re.compile(r"""\b(?:patch|put|post|put_json|post_json|patch_json)\s*\(|\b(?:_call|request|call|istek)\s*\(\s*["'](?i:patch|put|post)["']""")
 _UPDATE_LISTING = re.compile(r"/shops/\{[^}]*\}/listings/\{[^}]*\}/?$")
-# taslaga dokunmama korumasi (metin): canli state active degilse atla / dur. Yoksa updateListing yazan betik taslagi yayina alabilir.
-_STATE_KORUMA = re.compile(r"""!=\s*["'](?:in)?active["']|["']active["']\s*!=|not\s+in\s*[(\[{]\s*["']active["']"""
-                           r"""|\bin\s*[(\[{]\s*["']draft["']""")
 _TASLAK_HEDEF = re.compile(r"""["']state["']\s*:\s*["']draft["']|state=draft""")
 
 
@@ -119,7 +119,33 @@ def _yol_metni(n):
     if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
         a, b = _yol_metni(n.left), _yol_metni(n.right)
         return None if a is None or b is None else a + b
+    if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "format":   # "/shops/{s}/listings/{l}".format(..)
+        return _yol_metni(n.func.value)
     return None
+
+
+def _yol_dugumu(c):
+    """Yazim cagrisinin yol dugumu (yoksa None)."""
+    kw = {k.arg: k.value for k in c.keywords if k.arg}
+    if _ad(c.func) in _YAZ_ATTR:
+        return c.args[0] if c.args else kw.get("path") or kw.get("url")
+    return c.args[1] if len(c.args) > 1 else kw.get("path") or kw.get("url")
+
+
+def _yol_coz(n, deger, derin=0):
+    """Degiskendeki yol (I5): ad -> atanan degerler; bicimlenen (.format) ad da cozulur. updateListing'e benzeyen ilk metin, yoksa ilk
+    cozulen metin, yoksa None."""
+    if n is None or derin > 4:
+        return None
+    if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "format":
+        return _yol_metni(n) if _yol_metni(n) is not None else _yol_coz(n.func.value, deger, derin + 1)
+    if not isinstance(n, ast.Name):
+        return _yol_metni(n)
+    bulunan = [m for v in deger.get(n.id, []) for m in [_yol_metni(v) or _yol_coz(v, deger, derin + 1)] if m]
+    for m in bulunan:
+        if _UPDATE_LISTING.search(m.split("?")[0]):
+            return m
+    return bulunan[0] if bulunan else None
 
 
 def _yazim_cagrisi(c):
@@ -168,27 +194,33 @@ def _atamalar(agac):
     return deger, state
 
 
-def _state_degerleri(n, deger, state, derin=0):
-    """Yuk dugumundeki 'state' degerleri (dugum listesi). Dict, dict(state=...), {**x}, degisken (atama + x["state"] = ...)."""
+def _state_degerleri(n, deger, state, derin=0, fonk=None):
+    """Yuk dugumundeki 'state' degerleri (dugum listesi). Dict, dict(state=...), {**x}, degisken (atama + x["state"] = ...),
+    yerel yardimcidan donen govde (I5: `api.patch(yol, govde_kur())`, govde_kur `return {"state": "active"}`)."""
     if derin > 6 or n is None:
         return []
     out = []
+    if isinstance(n, ast.Call) and fonk and _ad(n.func) in fonk and _ad(n.func) != "dict":
+        for r in ast.walk(fonk[_ad(n.func)]):
+            if isinstance(r, ast.Return) and r.value is not None:
+                out += _state_degerleri(r.value, deger, state, derin + 1, fonk)
+        return out
     if isinstance(n, ast.Dict):
         for k, v in zip(n.keys, n.values):
             if k is None:
-                out += _state_degerleri(v, deger, state, derin + 1)          # {**x}
+                out += _state_degerleri(v, deger, state, derin + 1, fonk)          # {**x}
             elif isinstance(k, ast.Constant) and k.value == "state":
                 out.append(v)
     elif isinstance(n, ast.Call) and _ad(n.func) == "dict":
         out += [k.value for k in n.keywords if k.arg == "state"]
-        out += sum((_state_degerleri(a, deger, state, derin + 1) for a in n.args), [])
-        out += sum((_state_degerleri(k.value, deger, state, derin + 1) for k in n.keywords if k.arg is None), [])
+        out += sum((_state_degerleri(a, deger, state, derin + 1, fonk) for a in n.args), [])
+        out += sum((_state_degerleri(k.value, deger, state, derin + 1, fonk) for k in n.keywords if k.arg is None), [])
     elif isinstance(n, ast.Name):
         out += state.get(n.id, [])
         for v in deger.get(n.id, []):
-            out += _state_degerleri(v, deger, state, derin + 1)
+            out += _state_degerleri(v, deger, state, derin + 1, fonk)
     elif isinstance(n, ast.IfExp):
-        out += _state_degerleri(n.body, deger, state, derin + 1) + _state_degerleri(n.orelse, deger, state, derin + 1)
+        out += _state_degerleri(n.body, deger, state, derin + 1, fonk) + _state_degerleri(n.orelse, deger, state, derin + 1, fonk)
     return out
 
 
@@ -255,32 +287,200 @@ def _active_testi(test):
         and (_sabitler(test.left) | _sabitler(test.comparators[0])) == {"active"}
 
 
-def _fonksiyon_korumali(agac, c):
-    """Yazim cagrisi c, AYNI fonksiyonda (en icteki def; yoksa modul) kendisinden ONCE gelen bir state korumasi ile mi korunuyor?
-    Koruma: c'den once biten `if <koruma_testi>:` (c o dalin icinde degil) ya da c'yi iceren `if <active_testi>:`."""
-    kap = agac
-    for n in ast.walk(agac):
-        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.lineno <= c.lineno <= (n.end_lineno or n.lineno):
-            if kap is agac or n.lineno >= kap.lineno:
-                kap = n
-    for g in ast.walk(kap):
-        if not isinstance(g, ast.If) or g is kap:
-            continue
-        icinde = any(x is c for x in ast.walk(g))
-        govde_icinde = any(x is c for b in g.body for x in ast.walk(b))
-        if not icinde and g.lineno < c.lineno and _koruma_testi(g.test):
+_SONLANDIRICI_AD = {"exit", "_exit", "abort"}
+
+
+class _Baglam:
+    """Bir betigin AST baglami: ebeveyn haritasi, fonksiyonlar, cagri yerleri."""
+
+    def __init__(self, agac):
+        self.agac = agac
+        self.ebeveyn = {}
+        for n in ast.walk(agac):
+            for ch in ast.iter_child_nodes(n):
+                self.ebeveyn[id(ch)] = n
+        self.fonk = {}
+        for n in ast.walk(agac):
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                self.fonk.setdefault(n.name, []).append(n)
+        self.cagri = {}
+        self.ad_kullanim = {}
+        for n in ast.walk(agac):
+            if isinstance(n, ast.Call) and _ad(n.func):
+                self.cagri.setdefault(_ad(n.func), []).append(n)
+            if isinstance(n, ast.Name):
+                self.ad_kullanim.setdefault(n.id, []).append(n)
+            elif isinstance(n, ast.Attribute):
+                self.ad_kullanim.setdefault(n.attr, []).append(n)
+
+    def kap(self, n):
+        """n'yi iceren en icteki fonksiyon (yoksa modul)."""
+        x = self.ebeveyn.get(id(n))
+        while x is not None and not isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            x = self.ebeveyn.get(id(x))
+        return x if x is not None else self.agac
+
+    def tek_fonk(self, ad):
+        f = self.fonk.get(ad) or []
+        return f[0] if len(f) == 1 else None
+
+
+def _sonlanir(govde, b=None):
+    """Govde akisi sonlandirir mi (son deyim return / raise / continue / break / exit() ya da her zaman yukselten yerel yardimci)?"""
+    if not govde:
+        return False
+    s = govde[-1]
+    if isinstance(s, (ast.Return, ast.Raise, ast.Continue, ast.Break)):
+        return True
+    if isinstance(s, ast.Expr) and isinstance(s.value, ast.Call):
+        ad = _ad(s.value.func)
+        if ad in _SONLANDIRICI_AD:
             return True
-        if govde_icinde and _active_testi(g.test):
+        h = b.tek_fonk(ad) if b is not None and ad else None
+        if h is not None and h.body and isinstance(h.body[-1], ast.Raise):
             return True
-    # Yedek: koruma cagiran / yardimci fonksiyonda (or. fiyat_490 kapilar(), pod_5x7_yaz kayma()): modulde herhangi bir koruma testi.
-    # Ayni fonksiyon sarti tek basina 6 korumali betigi (beyan_marka_yaz, fiyat_490, format_adlari, pod_5x7_yaz, poster_metin_yaz,
-    # seo51_yaz) yanlis FAIL ediyordu; cagri grafigi analizi yok. Bayrakla atlatilabilen (`and`) koruma burada da GECERSIZ.
-    # Yedek yalniz c'yi iceren fonksiyonun DISINDAKI korumayi sayar: ayni fonksiyonda PATCH'ten SONRA gelen koruma koruma degildir (I4 4).
-    ic = set() if kap is agac else {id(x) for x in ast.walk(kap)}
-    for g in ast.walk(agac):
-        if isinstance(g, ast.If) and id(g) not in ic and not any(x is c for x in ast.walk(g)) and _koruma_testi(g.test):
-            return True
+    if isinstance(s, ast.If) and s.orelse:
+        return _sonlanir(s.body, b) and _sonlanir(s.orelse, b)
     return False
+
+
+def _yukselten_koruma(h, b):
+    """Yerel yardimci h, ust duzey govdesinde `if <koruma>: raise / exit` tasiyor mu (cagirani durdurur)?"""
+    return any(isinstance(g, ast.If) and _koruma_testi(g.test) and g.body
+               and (isinstance(g.body[-1], ast.Raise) or (isinstance(g.body[-1], ast.Expr) and isinstance(g.body[-1].value, ast.Call)
+                                                          and _ad(g.body[-1].value.func) in _SONLANDIRICI_AD))
+               for g in h.body)
+
+
+def _hata_listesi_eki(g):
+    """`if <koruma>: X.append(...) / X.extend(...) / X += ...` -> X (yoksa None). Govde yalniz bu tek deyim olmali."""
+    if not (isinstance(g, ast.If) and _koruma_testi(g.test) and len(g.body) == 1 and not g.orelse):
+        return None
+    s = g.body[0]
+    if isinstance(s, ast.Expr) and isinstance(s.value, ast.Call) and isinstance(s.value.func, ast.Attribute) \
+            and s.value.func.attr in ("append", "extend") and isinstance(s.value.func.value, ast.Name):
+        return s.value.func.value.id
+    if isinstance(s, ast.AugAssign) and isinstance(s.op, ast.Add) and isinstance(s.target, ast.Name):
+        return s.target.id
+    return None
+
+
+def _hata_listesi_yardimcisi(h):
+    """Yerel yardimci h: ust duzeyde `if <koruma>: X.append(...)` ve X'i donduruyor -> donus bicimi: ('ad', None) ya da ('demet', k)."""
+    xler = {x for g in h.body for x in [_hata_listesi_eki(g)] if x}
+    for r in ast.walk(h):
+        if isinstance(r, ast.Return) and r.value is not None:
+            if isinstance(r.value, ast.Name) and r.value.id in xler:
+                return ("ad", None)
+            if isinstance(r.value, ast.Tuple):
+                for k, e in enumerate(r.value.elts):
+                    if isinstance(e, ast.Name) and e.id in xler:
+                        return ("demet", k)
+    return None
+
+
+def _testte_ad(test, adlar):
+    """if testi hata listesi adini (adlar) dogrudan tasiyor mu: `X`, `len(X)`, `X or ...`, `len(X) > 0`?"""
+    if isinstance(test, ast.Name):
+        return test.id in adlar
+    if isinstance(test, ast.Call) and _ad(test.func) == "len" and test.args:
+        return isinstance(test.args[0], ast.Name) and test.args[0].id in adlar
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or):
+        return any(_testte_ad(v, adlar) for v in test.values)
+    if isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], (ast.Gt, ast.NotEq)):
+        return _testte_ad(test.left, adlar)
+    return False
+
+
+def _deyim_cagrisi(s):
+    """Dogrudan deyim cagrisi: `f(...)`, `x = f(...)`, `a, b = f(...)` -> Call (yoksa None)."""
+    v = s.value if isinstance(s, (ast.Expr, ast.Assign, ast.AnnAssign)) else None
+    return v if isinstance(v, ast.Call) else None
+
+
+def _onceki_koruma(s, b, hatalar):
+    """Yazimdan ONCE gelen ayni-blok deyimi s koruma mi? hatalar: o ana kadar bilinen hata listesi adlari (s'ye gore guncellenir)."""
+    x = _hata_listesi_eki(s)
+    if x:
+        hatalar.add(x)
+        return False
+    if isinstance(s, ast.If):
+        if _koruma_testi(s.test) and _sonlanir(s.body, b):
+            return True
+        return _testte_ad(s.test, hatalar) and _sonlanir(s.body, b)
+    c = _deyim_cagrisi(s)
+    if c is not None:
+        h = b.tek_fonk(_ad(c.func) or "")
+        if h is not None and _yukselten_koruma(h, b):
+            return True
+        bicim = _hata_listesi_yardimcisi(h) if h is not None else None
+        if bicim and isinstance(s, ast.Assign) and len(s.targets) == 1:
+            hd = s.targets[0]
+            if bicim[0] == "ad" and isinstance(hd, ast.Name):
+                hatalar.add(hd.id)
+            elif bicim[0] == "demet" and isinstance(hd, ast.Tuple) and bicim[1] < len(hd.elts) \
+                    and isinstance(hd.elts[bicim[1]], ast.Name):
+                hatalar.add(hd.elts[bicim[1]].id)
+        return False
+    if isinstance(s, (ast.For, ast.AsyncFor, ast.While)) and not s.orelse:
+        # on kontrol dongusu: dongu govdesinin ust duzeyinde `if <koruma>: raise / exit / return` (tum ilanlar yazimdan ONCE denetlenir;
+        # continue / break sonraki yazimi durdurmaz, sayilmaz). Bilinen sinir: dongunun gezdigi kume ile yazilan kume esitligi denetlenmez.
+        for g in s.body:
+            if isinstance(g, ast.If) and _koruma_testi(g.test) and g.body and (
+                    isinstance(g.body[-1], (ast.Raise, ast.Return)) or (isinstance(g.body[-1], ast.Expr) and isinstance(g.body[-1].value, ast.Call)
+                                                                         and _ad(g.body[-1].value.func) in _SONLANDIRICI_AD)):
+                return True
+        return False
+    if isinstance(s, ast.Try) and s.handlers and all(_sonlanir(hd.body, b) for hd in s.handlers) and not s.finalbody:
+        for x in s.body:                                   # yukselten koruma try icinde, her except dali sonlandiriyor
+            c = _deyim_cagrisi(x)
+            h = b.tek_fonk(_ad(c.func) or "") if c is not None else None
+            if h is not None and _yukselten_koruma(h, b):
+                return True
+    return False
+
+
+def _konum_korumali(b, n, derin=0):
+    """n (yazim cagrisi ya da cagri yeri) korumali mi? Kural (I4/I5): koruma n'nin ATASI olan bir blokta, n'den ONCE, ust duzey deyim:
+    `if <koruma_testi>: <return/raise/continue/break/exit>`; ya da yukselten yerel yardimci cagrisi (try icindeyse her except
+    sonlandirmali); ya da hata listesi (`if <koruma>: h.append(..)` / yardimcidan donen h) + `if h: <sonlandir>` ya da n `if h:`'in
+    else dalinda; ya da n `if <active_testi>:` dalinda / `if <koruma_testi>:`'in else dalinda. Bayrakla birlesim (and), elif, ic ice
+    if, yalniz uyari, yutulan try ve ilgisiz fonksiyondaki koruma SAYILMAZ. Ayni fonksiyonda yoksa: fonksiyonun BUTUN cagri yerleri
+    (derinlik 4) korumali olmali; fonksiyon cagri disi kullaniliyorsa (geri cagirim) korumasiz."""
+    kap = b.kap(n)
+    zincir, x = [], n
+    while x is not kap:
+        e = b.ebeveyn.get(id(x))
+        if e is None:
+            break
+        for alan in ("body", "orelse", "finalbody", "handlers"):
+            lst = getattr(e, alan, None)
+            if isinstance(lst, list) and any(y is x for y in lst):
+                zincir.append((e, alan, lst, next(i for i, y in enumerate(lst) if y is x)))
+        x = e
+    hatalar = set()
+    for e, alan, lst, i in reversed(zincir):            # distan ice: once ayni bloktaki onceki deyimler, sonra ata dal kosulu
+        for s in lst[:i]:
+            if _onceki_koruma(s, b, hatalar):
+                return True
+        if isinstance(e, ast.If):
+            if alan == "body" and _active_testi(e.test):
+                return True
+            if alan == "orelse" and (_koruma_testi(e.test) or _testte_ad(e.test, hatalar)):
+                return True
+    if kap is b.agac or derin >= 4:
+        return False
+    cagrilar = [c for c in b.cagri.get(kap.name, []) if b.kap(c) is not kap]
+    kullanim = [u for u in b.ad_kullanim.get(kap.name, []) if b.kap(u) is not kap]
+    cagri_fonk = {id(c.func) for c in cagrilar}
+    if not cagrilar or any(id(u) not in cagri_fonk for u in kullanim):
+        return False
+    return all(_konum_korumali(b, c, derin + 1) for c in cagrilar)
+
+
+def _fonksiyon_korumali(agac, c, b=None):
+    """Geriye uyumlu ad: yazim cagrisi c korumali mi (_konum_korumali)."""
+    return _konum_korumali(b if b is not None else _Baglam(agac), c)
 
 
 def betik_analizi(metin):
@@ -299,10 +499,13 @@ def betik_analizi(metin):
         return None, "", set()
     deger, state = _atamalar(agac)
     fonk = _fonk_haritasi(agac)
+    b = _Baglam(agac)
     aktif, taslak = [], []
     for c, y in adaylar:
         method, yol, yukler = y
-        stler = sum((_state_degerleri(u, deger, state) for u in yukler), [])
+        if yol is None:                               # I5: yol degiskende (x = f"/shops/{s}/listings/{l}"; api.patch(x, ...))
+            yol = _yol_coz(_yol_dugumu(c), deger)
+        stler = sum((_state_degerleri(u, deger, state, fonk=fonk) for u in yukler), [])
         if any(_aktif_olabilir(s, deger) for s in stler):
             aktif.append((c, method))
         elif method in ("PATCH", "PUT") and yol is not None and _UPDATE_LISTING.search(yol.split("?")[0]) and not stler:
@@ -315,7 +518,7 @@ def betik_analizi(metin):
     if aktif:
         c, m = aktif[0]
         return "aktif", f"satir {c.lineno}: {m} state active olabilir", _riskli_kapanis(fonk, _sahipler(aktif))
-    korumasiz = [(c, m) for c, m in taslak if not _fonksiyon_korumali(agac, c)]
+    korumasiz = [(c, m) for c, m in taslak if not _konum_korumali(b, c)]
     if taslak and (_TASLAK_HEDEF.search(metin) or korumasiz):
         c, m = (korumasiz or taslak)[0]
         return "taslak", f"satir {c.lineno}: updateListing yazimi, " + \
@@ -338,6 +541,11 @@ def _ithaller(agac):
         elif isinstance(n, ast.ImportFrom) and n.module and not n.level:
             out.append((n.module.split(".")[-1], [a.name for a in n.names]))
     return out
+
+
+class _Siniflar(dict):
+    """{modul: (sinif, neden)} + .riskli {modul: riskli fonksiyon adlari} (is akisi ithal denetimi icin)."""
+    riskli = None
 
 
 def korunacak_betikler(kok):
@@ -381,7 +589,9 @@ def korunacak_betikler(kok):
                                _riskli_kapanis(_fonk_haritasi(agac), adlar | ({mod} if isimler is None else set())) | {"*"})
                     break
         if not yeni:
-            return sinif
+            out = _Siniflar(sinif)
+            out.riskli = dict(riskli)
+            return out
         for m, (s, r) in yeni.items():
             sinif[m], riskli[m] = s, r
 
@@ -504,10 +714,41 @@ def _koruma_adimi_sirada(job):
     return bool(k) and (not s or k[0] < s[0])
 
 
+_ITHAL = re.compile(r"\bfrom\s+(?:[\w.]*\.)?(\w+)\s+import\s+(\([^)]*\)|[^\n;#]+)")
+
+
+def _adla_calisan(adimlar, moduller, riskli):
+    """I5 ORTA-3: `.py` olmadan gecen modul adlari: `python -m x.<mod>`, `python -c 'import <mod>'`, heredoc ithali, degiskendeki ad
+    (`B=<mod>; python3 scripts/etsy/$B.py`). Adim metninde modul adi tam kelime gecerse kosuyor sayilir. Tek istisna: yalniz
+    `from <mod> import <adlar>` ve adlarin hicbiri riskli fonksiyon degil (sabit / okuyucu ithali; riskli bilgisi yoksa istisna yok).
+    Bilinen sinir (docs/YAYIN_KILIDI.md): adi hic gecmeyen cagri (ad tamamen girdi / degiskenden gelir, or. `python3 "$t"`,
+    `${{ inputs.betik }}.py`; kabuk betigi .sh; baska is akisi / composite action) yakalanmaz."""
+    if not moduller:
+        return set()
+    metin = "\n".join(str(a.get("run") or "") for a in adimlar)
+    out = set()
+    for m in moduller:
+        konumlar = [x.span() for x in re.finditer(r"(?<![\w-])" + re.escape(m) + r"(?![\w-])", metin)]
+        if not konumlar:
+            continue
+        guvenli = []
+        for x in _ITHAL.finditer(metin):
+            if x.group(1) != m:
+                continue
+            adlar = set(re.findall(r"[A-Za-z_]\w*|\*", x.group(2)))   # tirnak / parantez / `as` takma adi dahil tum adlar (genis = temkinli)
+            r = (riskli or {}).get(m)
+            if r is not None and "*" not in r and "*" not in adlar and not (adlar & set(r)):
+                guvenli.append(x.span(1))
+        if any(not any(g[0] <= k[0] and k[1] <= g[1] for g in guvenli) for k in konumlar):
+            out.add(m)
+    return out
+
+
 def is_akisi_denetle(ad, yml_metni, aktifler):
     """-> hata listesi (bos = PASS). ad: dosya adi (orn. pod-night.yml). aktifler: {modul: (sinif, neden)} (korunacak_betikler)
     ya da modul adlari kumesi (hepsi 'aktif' sayilir)."""
     siniflar = dict(aktifler) if isinstance(aktifler, dict) else {m: ("aktif", "") for m in aktifler}
+    riskli = getattr(aktifler, "riskli", None)
     import yaml
     try:
         d = yaml.safe_load(yml_metni)
@@ -524,7 +765,8 @@ def is_akisi_denetle(ad, yml_metni, aktifler):
     for jad, job in jobs.items():
         if not isinstance(job, dict):
             continue
-        calisan = sorted({m.group(1) for a in _adimlar(job) for m in desen.finditer(str(a.get("run") or ""))})
+        calisan = sorted({m.group(1) for a in _adimlar(job) for m in desen.finditer(str(a.get("run") or ""))}
+                         | _adla_calisan(_adimlar(job), aktifler, riskli))
         satir = [a.get("name") for a in _adimlar(job) if aktif_satir.search(str(a.get("run") or ""))
                  and re.search(r"PATCH|patch|PUT|put", str(a.get("run") or ""))]
         if not calisan and not satir:

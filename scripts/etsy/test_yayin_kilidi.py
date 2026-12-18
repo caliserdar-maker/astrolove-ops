@@ -39,6 +39,7 @@ import yaml  # noqa: E402
 
 KOK = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK / "scripts" / "etsy"))
+import ast  # noqa: E402
 import u2_env_koruma as EK  # noqa: E402
 
 WF = KOK / ".github" / "workflows"
@@ -190,6 +191,9 @@ AKTIF_ORNEK = {
     "requests.request": 'import requests\ndef f():\n    requests.request("PATCH", URL, data={"state": "active"})\n',
     "call(patch)": 'def f(call):\n    call("patch", f"/shops/{s}/listings/{l}", {"state": "active"})\n',
     "json_body kw": 'def f(e):\n    e._call("PATCH", "/x", json_body={"state": "active"})\n',
+    # I5 J: inactive korumasi + govde yerel yardimcidan {"state": "active"} (inactive ilani yayina alir)
+    "J yardimci govde": 'def govde():\n    return {"state": "active", "title": "t"}\ndef f(api, L):\n'
+                        '    if L["state"] != "inactive":\n        return\n    api.patch(f"/shops/{s}/listings/{l}", govde())\n',
 }
 GUVENLI_ORNEK = {
     "inactive sabit": 'def f(api):\n    api.patch(f"/shops/{s}/listings/{l}", {"state": "inactive"})\n',
@@ -199,12 +203,43 @@ GUVENLI_ORNEK = {
     "yorum": '# api.patch(f"/shops/{s}/listings/{l}", {"state": "active"})\nx = 1\n',
     "korumali updateListing": 'def f(api, L):\n    if L["state"] != "active":\n        return\n    api.patch(f"/shops/{s}/listings/{l}", {"description": "d"})\n',
     "envanter PUT": 'def f(api):\n    api.put_json(f"/listings/{l}/inventory", {"products": []})\n',
+    # I5: koruma sayilan bicimler (bilinen PASS)
+    "dongu continue": 'def f(api, Ls):\n    for L in Ls:\n        if L["state"] != "active":\n            continue\n        Y\n',
+    "active dali": 'def f(api, L):\n    if L["state"] == "active":\n        Y\n',
+    "koruma else dali": 'def f(api, L):\n    if L["state"] != "active":\n        print("x")\n    else:\n        Y\n',
+    "yukselten yardimci": 'class D(Exception): pass\ndef k(L):\n    if L["state"] != "active":\n        raise D()\ndef f(api, L):\n    k(L)\n    Y\n',
+    "try + sonlanan except": 'class D(Exception): pass\ndef k(L):\n    if L["state"] != "active":\n        raise D()\n'
+                             'def f(api, L):\n    try:\n        k(L)\n    except D:\n        return\n    Y\n',
+    "hata listesi yardimcisi": 'def d(L):\n    h = []\n    if L["state"] != "active":\n        h.append("x")\n    return 1, h\n'
+                               'def f(api, L):\n    k, h = d(L)\n    if h:\n        return\n    Y\n',
+    "yerel hata listesi + else": 'def f(api, L):\n    h = []\n    if L["state"] != "active":\n        h.append("x")\n'
+                                 '    if h:\n        r = 1\n    else:\n        Y\n',
+    "cagiran korumali (tum cagri yerleri)": 'def yaz(api):\n    Y\ndef f(api, L):\n    if L["state"] != "active":\n        return\n    yaz(api)\n',
+    "on kontrol dongusu raise": 'def f(api, Ls):\n    for L in Ls:\n        if L["state"] != "active":\n            raise SystemExit(1)\n'
+                                '    for L in Ls:\n        Y\n',
 }
 TASLAK_ORNEK = {
     "korumasiz updateListing": 'def f(api):\n    api.patch(f"/shops/{s}/listings/{l}", {"description": "d"})\n',
     "cok satirli korumasiz": 'def f(api):\n    api.patch(\n        f"/shops/{s}/listings/{l}",\n        {"tags": "a,b"})\n',
     "bayrakla atlatilabilir koruma (I4)": 'def f(api, L, a):\n    if L["state"] != "active" and not a.allow_draft:\n'
                                           '        return\n    api.patch(f"/shops/{s}/listings/{l}", {"description": "d"})\n',
+    # I5 ORTA-1: koruma sayilmayan bicimler (hepsi bilinen FAIL)
+    "A elif bayrak": 'def f(api, a, L):\n    if a.allow_draft:\n        pass\n    elif L["state"] != "active":\n        return\n    Y\n',
+    "B ic ice bayrak": 'def f(api, a, L):\n    if not a.allow_draft:\n        if L["state"] != "active":\n            return\n    Y\n',
+    "C yalniz uyari": 'def f(api, L):\n    if L["state"] != "active":\n        print("uyari")\n    Y\n',
+    "D ilgisiz fonksiyon": 'def g(L):\n    if L["state"] != "active":\n        return\ndef f(api, L):\n    Y\n',
+    "E yutulan try (yardimci)": 'class D(Exception): pass\ndef k(L):\n    if L["state"] != "active":\n        raise D()\n'
+                                'def f(api, L):\n    try:\n        k(L)\n    except D:\n        pass\n    Y\n',
+    "E2 try ici koruma": 'def f(api, L):\n    try:\n        if L["state"] != "active":\n            raise ValueError()\n'
+                         '    except ValueError:\n        pass\n    Y\n',
+    "I yol degiskende": 'def f(api, s, l):\n    yol = f"/shops/{s}/listings/{l}"\n    api.patch(yol, {"description": "d"})\n',
+    "I2 yol .format": 'YOL = "/shops/{s}/listings/{l}"\ndef f(api, s, l):\n    api.patch(YOL.format(s=s, l=l), {"description": "d"})\n',
+    "H cagiran yerlerden biri korumasiz": 'def yaz(api):\n    Y\ndef f(api, L):\n    if L["state"] != "active":\n        return\n'
+                                          '    yaz(api)\ndef h(api):\n    yaz(api)\n',
+    "K geri cagirim (cagri disi kullanim)": 'def yaz(api):\n    Y\ndef f(api, L):\n    if L["state"] != "active":\n        return\n'
+                                            '    yaz(api)\nIS = [yaz]\n',
+    "on kontrol dongusu continue": 'def f(api, Ls):\n    for L in Ls:\n        if L["state"] != "active":\n            continue\n'
+                                   '    for L in Ls:\n        Y\n',
     "koruma PATCH'ten sonra": 'def f(api, L):\n    api.patch(f"/shops/{s}/listings/{l}", {"description": "d"})\n'
                               '    if L["state"] != "active":\n        return\n',
     "taslak hedefi (korumali olsa da)": 'def f(api, L):\n    r = api.get(f"/shops/{s}/listings", params={"state": "draft"})\n'
@@ -212,7 +247,14 @@ TASLAK_ORNEK = {
 }
 
 
+Y_YAZ = 'api.patch(f"/shops/{s}/listings/{l}", {"description": "d"})'
+for _s in (GUVENLI_ORNEK, TASLAK_ORNEK):
+    for _k in list(_s):
+        _s[_k] = _s[_k].replace("    Y\n", "    " + Y_YAZ + "\n").replace("        Y\n", "        " + Y_YAZ + "\n")
+
+
 def test_c_betik_siniflama():
+    assert all(" Y\n" not in m for s in (GUVENLI_ORNEK, TASLAK_ORNEK) for m in s.values())
     kotu = []
     for ad, m in AKTIF_ORNEK.items():
         s = EK.betik_sinifi(m)[0]
@@ -259,6 +301,85 @@ def test_c_betik_siniflama():
     # ayni fonksiyondaki SONRAKI korumayi sayiyordu, I4 4 ile kapandi)
     assert SINIF["seo51_yaz"][0] == "taslak", SINIF.get("seo51_yaz")
     assert "pod_audit" not in SINIF   # pod_audit yalniz sabit (pod_publish) ve okuyucu (pod_inventory_update.sections) ithal eder
+
+
+def _seo51_cagrilari(metin):
+    agac = ast.parse(metin)
+    b = EK._Baglam(agac)
+    yaz = [c for c in ast.walk(agac) if isinstance(c, ast.Call) and EK._ad(c.func) == "patch"
+           and "bek" in {getattr(v, "id", None) for a in c.args[1:] if isinstance(a, ast.Dict) for v in a.values}]
+    geri = [c for c in ast.walk(agac) if isinstance(c, ast.Call) and EK._ad(c.func) == "patch" and c not in yaz]
+    assert len(yaz) == 1 and len(geri) == 1, (len(yaz), len(geri))
+    return b, yaz[0], geri[0]
+
+
+def test_f_seo51_yaz_yolu():
+    """I5 ORTA-2: seo51.yml'de yalniz geri kapili; yaz modunun guvenligi seo51_yaz.py'deki canli state denetimine bagli. Yaz yolundaki
+    PATCH korumali, geri yolundaki korumasiz olmali; state denetim satiri kaldirilinca yaz yolu korumasiz cikmali (bilinen FAIL)."""
+    metin = (KOK / "scripts" / "etsy" / "seo51_yaz.py").read_text(encoding="utf-8")
+    b, yaz, geri = _seo51_cagrilari(metin)
+    assert EK._konum_korumali(b, yaz), "seo51_yaz yaz yolu korumali olmali"
+    assert not EK._konum_korumali(b, geri), "seo51_yaz geri yolu korumasiz (kapili) olmali"
+    satir = '        if once["state"] != "active": h.append(f"state {once[\'state\']}")\n'
+    assert metin.count(satir) == 1, "seo51_yaz state denetim satiri degisti: test guncellenmeli"
+    b2, yaz2, _ = _seo51_cagrilari(metin.replace(satir, ""))
+    assert not EK._konum_korumali(b2, yaz2), "mutasyon: state denetimi kaldirilinca yaz yolu korumasiz cikmali"
+    b3, yaz3, _ = _seo51_cagrilari(metin.replace(satir, satir.replace('!= "active"', '!= "active" and not a.zorla')))
+    assert not EK._konum_korumali(b3, yaz3), "mutasyon: bayrakla atlatilabilen denetim korumasiz cikmali"
+    # kapi W: yalniz geri; yaz modu kapisiz (guvenligi yukaridaki denetime bagli)
+    assert KAPILI["seo51.yml"][1] == "inputs.mod == 'geri' && inputs.onay == 'GERIAL'"
+
+
+def _tek_job(run, env=False):
+    r = run.replace("\n", "\n          ")
+    return ("on: workflow_dispatch\njobs:\n  x:\n    runs-on: ubuntu-24.04\n" + ("    environment: serdar-yayin\n" if env else "")
+            + "    steps:\n      - run: |\n          " + r + "\n")
+
+
+def test_g_is_akisi_tarama_bicimleri():
+    """I5 ORTA-3: betik `.py` olmadan da (python -m, python -c, heredoc ithali, degiskendeki ad) yakalanir; riskli olmayan sabit ithali
+    yakalanmaz; adi hic gecmeyen cagri yakalanmaz (belgedeki bilinen sinir)."""
+    r = sorted(x for x in SINIF.riskli["pod_publish"] if x != "*")
+    assert r, SINIF.riskli["pod_publish"]
+    fail = {
+        "python -m": "python3 -m scripts.etsy.pod_publish --apply",
+        "python -c import": "python3 -c 'import pod_publish; pod_publish.main()'",
+        "python -c from import riskli": f"python3 -c 'from pod_publish import {r[0]}'",
+        "heredoc from import riskli": f"python3 - <<'EOF'\nfrom pod_publish import {r[0]}\n{r[0]}()\nEOF",
+        "heredoc import": "python3 - <<'EOF'\nimport pod_publish\nEOF",
+        "degiskende ad": "B=pod_publish\npython3 scripts/etsy/$B.py --apply",
+        "degiskende ad (taslak betik)": "B=xsell_links\npython3 \"scripts/etsy/${B}.py\" --apply",
+        "sabit + riskli ithal": f"python3 -c 'from pod_publish import ({r[0]}, X)'",
+        "sabit ithali + ayrica -m": "python3 -c 'from pod_listing_create import DIGITAL_ORDER'\npython3 -m pod_listing_create",
+    }
+    kotu = [ad for ad, run in fail.items() if not _denetle("x.yml", _tek_job(run))]
+    assert not kotu, f"yakalanmasi gereken bicim PASS: {kotu}"
+    # environment'ta (kapi) ayni bicimler PASS (yanlis FAIL yok); korumasi adimi olmadigi icin hata verir -> yalniz yakalama sinanir
+    gecen = {
+        "riskli olmayan sabit ithali (etsy-ru-probe deseni)": "python3 - <<'EOF'\nfrom pod_listing_create import DIGITAL_ORDER\nEOF",
+        "benzer ad (onek)": "python3 scripts/etsy/pod_publish_rapor.py",
+        "benzer ad (tire)": "echo pod-publish",
+    }
+    kotu = [(ad, _denetle("x.yml", _tek_job(run))) for ad, run in gecen.items() if _denetle("x.yml", _tek_job(run))]
+    assert not kotu, kotu
+    # bilinen sinir (belgede yazili): adi hic gecmeyen cagri yakalanmaz
+    sinir = {"girdiden betik adi": "python3 scripts/etsy/${{ inputs.betik }}.py --apply",
+             "dongu degiskeni": 'for t in scripts/etsy/*.py; do python3 "$t"; done',
+             "kabuk betigi": "bash scripts/etsy/yayinla.sh"}
+    assert not [ad for ad, run in sinir.items() if _denetle("x.yml", _tek_job(run))], "sinir degisti: belge + test guncellenmeli"
+    belge = (KOK / "docs" / "YAYIN_KILIDI.md").read_text(encoding="utf-8")
+    for ifade in ("${{ inputs.betik }}.py", 'python3 "$t"', "kabuk betigi", "composite action"):
+        assert ifade in belge, f"belge bilinen siniri yazmiyor: {ifade}"
+
+
+def test_h_belge_kodla_birebir():
+    """I5 ORTA-1: belge, tarayicinin saydigi ve saymadigi koruma bicimlerini kodla ayni yazar."""
+    belge = (KOK / "docs" / "YAYIN_KILIDI.md").read_text(encoding="utf-8")
+    for ifade in ("elif", "ic ice", "yalniz uyari", "ilgisiz fonksiyon", "yutulan", "and not <bayrak>", "yazimdan SONRA",
+                  "on kontrol dongusu", "geri cagirim", "BUTUN cagri yerleri", "hata listesi", "degiskendeki yol",
+                  "yardimci fonksiyondan donen"):
+        assert ifade in belge, f"belge eksik: {ifade}"
+    assert "dogrula" in belge and "prevent_self_review" in belge
 
 
 # ------------------------------------------------------------------ D
