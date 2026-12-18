@@ -46,6 +46,7 @@ jobs:
             scripts/siparis_onizle/test_isim_zemin_ref.py     # 10 Ara #111 incelemesi: ESKI_RENK_REF'in test_isim_zemin.py'si ag kapali (A-E + bilinen FAIL mutasyonu)
             scripts/siparis_dijital/test_burc_normalize.py    # 18 Ara U2 Any Sign Pair: burc normalizasyonu (134 vaka; #191 inceleme: zayif / bulanik / tarih / yukselen UYARI, ag kapali)
             scripts/siparis_dijital/test_any_sign_pair.py     # 18 Ara U2 Any Sign Pair: sahte receipt akisi + TAMAM isareti / yarim yukleme (sahte rclone) + uretim adaptoru (ortam suzme, alt surec ag kapali)
+            scripts/siparis_dijital/test_any_sign_pair_wf.py  # 18 Ara U2 any-sign-pair.yml: yml yapisi, Etsy'ye yazma yok (sahte istemci yalniz GET), kabuk adimlari sahte araclarla, sir taramasi
           )
           for t in "${TESTLER[@]}"; do
             echo "== $t"
