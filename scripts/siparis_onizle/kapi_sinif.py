@@ -6,8 +6,8 @@ OLCUM KODU VE ESIKLER DEGISMEZ: bu betik olcmez, yalniz mevcut kapi JSON'larini 
         (KESIT_OZET teslim), 1:1 kesit (isim ve mesaj kapsamasi), kosu / dosya kimligi (kapi_bu_dosyanin, kosu_ayni), uretim / olcum cokmesi
         (JSON yok, bozuk, 'hata' alani, cikis kodu JSON ile celisiyor), onizleme dosyasi yok / boyu / orani yanlis.
         Siniflamaya uymayan her kapi (or. f & kapisi, PW L leke, PW K kesik uc, bilinmeyen anahtar) ve olculemeyen UYARI kapisi
-        (kapi a 'sebep', g halka olcusu yok, halka JSON 'hata') temkinli tarafta ENGEL.
-  UYARI (dosya normal yazilir, klasore Turkce UYARI.txt): kirmizi_nokta, kapi a, kapi b, kapi e, kapi i, kapi g'nin halka kismi,
+        (kapi a / j 'sebep', g halka olcusu yok, halka JSON 'hata') temkinli tarafta ENGEL.
+  UYARI (dosya normal yazilir, klasore Turkce UYARI.txt): kirmizi_nokta, kapi a, kapi b, kapi e, kapi i, kapi j, kapi g'nin halka kismi,
         halka_kapi (baski / onizleme; HALKA_KAPI_ATLA=1 ise hic sayilmaz, bugunku istisna), onizleme icerik farki.
 Kullanim:
   kapi_sinif.py --kapi KAPI.json [--bicim siparis|dbpw --renk R --olcu O] [--kesit KESIT_OZET.json] [--halka H.json ...] [--halka-bekle]
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ENGEL_KAPI = ("c", "d", "h")                      # tamamen ENGEL
-UYARI_KAPI = ("a", "b", "e", "i")                 # FAIL -> UYARI (olculemiyorsa ENGEL)
+UYARI_KAPI = ("a", "b", "e", "i", "j")            # FAIL -> UYARI (olculemiyorsa ENGEL); j doku (19 Ara, DOKU_ESLE=1)
 ZORUNLU_KAPI = ("c", "d", "g", "h")               # yoksa ENGEL
 KESIT_ENGEL = ("girdi", "teslim", "kesit")
 UK_KIMLIK = ("kapi_bu_dosyanin", "kosu_ayni")
@@ -28,6 +28,7 @@ METIN = {
     "a": "Ana cizim bolgesi standart posterden biraz farkli olabilir. Ortadaki buyuk sembollere yakindan bak.",
     "b": "Ogeler arasinda hafif renk farki olabilir. Altin tonlarini birbirine gore kontrol et.",
     "e": "Ana bolgenin kenarlarinda hafif gecis izi olabilir. Ortadaki cizimin kenarlarina bak.",
+    "j": "Altin ogelerin parlama ve golgesi buyuk sembolden biraz farkli olabilir. Kucuk isaretlere ve yazilara yakindan bak.",
     "i": "Posterin yan serit birlesim cizgisinde hafif iz olabilir. Sol ve sag kenarlara yakindan bak.",
     "halka": "Arka planda hafif halka (dalga) deseni olabilir. Koyu zemine yakindan bak.",
     "onizleme": "Onizleme dosyasi asil dosyadan biraz farkli olabilir. Onizlemeyi ac, asil dosyayla karsilastir.",
@@ -126,8 +127,8 @@ def sinifla(kapi, kesit=None, halkalar=None, halka_bekle=False, halka_atla=False
                 engel.append("kapi g PASS false, neden bulunamadi")
             continue
         if ad in UYARI_KAPI:
-            if ad == "a" and v.get("sebep") is not None:
-                engel.append("kapi a olculemedi (sebep)")
+            if ad in ("a", "j") and v.get("sebep") is not None:      # j: doku olculemedi (19 Ara, inceleme D1) -> a gibi ENGEL
+                engel.append(f"kapi {ad} olculemedi (sebep)")
             else:
                 uyari.append(f"kapi {ad}"); metin.append(METIN[ad])
         elif ad in ENGEL_KAPI:

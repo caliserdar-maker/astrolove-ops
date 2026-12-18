@@ -65,6 +65,11 @@ for ad in OGELER:
     L = lab(reg[sec]) + d[None, :] * a[sec][:, None]                       # kenarda alfa kadar (yumusak gecis)
     reg[sec] = np.clip(cv2.cvtColor(L.reshape(-1, 1, 3).astype(np.float32), cv2.COLOR_Lab2RGB).reshape(-1, 3) * 255, 0, 255)
 sonra = {ad: round(de00(Lana, ortanca(ad)), 2) for ad in OGELER if ad in K}
+if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 2026 (KARARLAR_20261218_32 / _35; bayrak, varsayilan KAPALI): doku eslemesi
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import doku_esle as _de   # cekirdek L* dagilimi + L*'ye gore a*b* -> ana sembol
+    _doku_esle = _de.esle(P, z, K, OGELER)
+    sonra = {ad: round(de00(Lana, ortanca(ad)), 2) for ad in OGELER if ad in K}
+    log('doku esleme (cekirdek L* P10/P50/P90 once -> sonra)', _doku_esle)
 # ChatGPT "&" (8 Eki 2026, siparis-gpt): motor & alfasini harflerle ayni cizdi (golge, parilti, kenar); ChatGPT yuzeyi ayni alfayla
 # bindirilir, rengi YALNIZ ortalama Lab kaydirmasiyla ana ortancasina (ders 135). Tek JPEG kaydi; ek titresim yok (ders 177).
 if os.environ.get('AMP_JSON'):
@@ -135,5 +140,7 @@ if os.environ.get('TESLIM_JPG'):
             tablo[o] = tek_olcu(o, f'{H}/{c}_{o}.jpg'); g_ = time.time() - t0
             log(f'[{i}/{len(LS)}] {o} MB {tablo[o]["mb"]} halka {tablo[o].get("halka")} | gecen {g_/60:.1f} dk | kalan ~{g_/i*(len(LS)-i)/60:.1f} dk | %{100*i//len(LS)}')
             json.dump(tablo, open(f'{H}/OLCU_TABLO.json', 'w'), indent=1)
+if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara: doku olcusu (son kayan nokta goruntu P; kapi j son JPEG'den ayrica olcer)
+    json.dump(dict(esleme=_doku_esle, olcu=_de.olc(P, z, K, [a_ for a_ in OGELER if a_ in K])), open(f'{OD}/{c}/doku_olcum.json', 'w'), indent=1)
 json.dump(dict(once=once, sonra=sonra, kaydirma=kay, teslim=teslim, PASS=all(v <= 1.0 for v in sonra.values())), open(f'{OD}/{c}/renk_olcum.json', 'w'), indent=1)
 log('bitti', 'PASS' if all(v <= 1.0 for v in sonra.values()) else 'FAIL')
