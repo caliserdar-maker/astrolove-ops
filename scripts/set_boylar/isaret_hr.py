@@ -16,6 +16,9 @@ import numpy as np
 import cv2
 from PIL import Image
 from skimage import color
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from akis import geo_teget, akis_ortala
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--kaynak', required=True)
@@ -28,6 +31,9 @@ a = ap.parse_args()
 os.makedirs(a.cikti, exist_ok=True)
 S = a.olcek
 KONTUR_SIGMA = float(os.environ.get('KONTUR_SIGMA', 2.0))  # eski px, yay boyunca
+KONTUR_SIGMA2 = float(os.environ.get('KONTUR_SIGMA2', 6.0))  # eski px; duz/yumusak kenarda ikinci (genis) yumusatma, 0 = kapali
+KAPLAMA_SS = int(os.environ.get('KAPLAMA_SS', 4))  # kenar kaplamasi icin ince izgara kati; 1 = eski LINE_AA
+KONTUR_SAPMA = float(os.environ.get('KONTUR_SAPMA', 0.6))  # eski px; genis yumusatma bu kadardan az sapiyorsa kenar duz sayilir
 KALAN_SIGMA = float(os.environ.get('KALAN_SIGMA', 25.0))  # eski px
 YON_SIGMA = float(os.environ.get('YON_SIGMA', 0.8))  # eski px
 GRAD_SIGMA = float(os.environ.get('GRAD_SIGMA', 1.2))  # eski px
@@ -41,6 +47,9 @@ HALE_BANT = float(os.environ.get('HALE_BANT', 2.0))  # eski px
 KOSE_SONDUR = float(os.environ.get('KOSE_SONDUR', 0.2))  # ic kose tepesinde izdusum sondurme esigi (arka plan orani); 0 = kapali
 KENAR_DERIN = float(os.environ.get('KENAR_DERIN', 3.5))  # eski px
 TEGET_UZUNLUK = float(os.environ.get('TEGET_UZUNLUK', 4.0))  # eski px; sirt boyunca yari uzunluk
+HALE = os.environ.get('HALE', 'yok')  # yok: eski isaretin parlama halesi alinmaz (ozgun sembolde hale yok); eski: eski hale korunur
+AKIS_UZUNLUK = float(os.environ.get('AKIS_UZUNLUK', 12.0))  # eski px; kontura paralel akis boyunca yari uzunluk (0 = kapali)
+AKIS_RENK = float(os.environ.get('AKIS_RENK', 6.0))  # L*; akis ortalamasinda pah kirisimini koruyan renk agirligi
 VEKTOR_SIGMA = float(os.environ.get('VEKTOR_SIGMA', 0.0))  # eski px; >0 ise yon vektoru cekirdek icinde yumusatilir
 
 
@@ -177,10 +186,30 @@ for ad in burclar:
         pp = np.concatenate([p[-r:], p, p[:r]])
         x = np.convolve(pp[:, 0], g, 'valid'); y = np.convolve(pp[:, 1], g, 'valid')
         q = np.stack([x, y], 1)
+        # iki olcekli yumusatma: kaynak kenar basamaklari (uzun basamakli neredeyse duz kenar) genis
+        # olcekte silinir; genis olcek gercek egriden ayriliyorsa (sapma buyuk) dar olcek kalir
+        if KONTUR_SIGMA2 > 0:
+            s2 = KONTUR_SIGMA2 * S
+            r2 = int(min(3 * s2, n // 2 - 1))
+            if r2 > r:
+                t2 = np.arange(-r2, r2 + 1); g2 = np.exp(-0.5 * (t2 / s2) ** 2); g2 /= g2.sum()
+                pp2 = np.concatenate([p[-r2:], p, p[:r2]])
+                q2 = np.stack([np.convolve(pp2[:, 0], g2, 'valid'), np.convolve(pp2[:, 1], g2, 'valid')], 1)
+                dv = np.linalg.norm(q2 - q, axis=1)
+                # sapmayi yay boyunca genislet (egri ucunda gecis yumusak olsun)
+                rr = int(min(2 * s2, n // 2 - 1))
+                dvp = np.concatenate([dv[-rr:], dv, dv[:rr]])
+                dmax = np.lib.stride_tricks.sliding_window_view(dvp, 2 * rr + 1).max(1)
+                w2 = np.clip((KONTUR_SAPMA * S - dmax) / (0.5 * KONTUR_SAPMA * S), 0, 1)
+                w2 = np.convolve(np.concatenate([w2[-r:], w2, w2[:r]]), g, 'valid')[:, None]
+                q = w2 * q2 + (1 - w2) * q
         # kose koruma: sivri uc ve keskin donuslerde ham kontur kullanilir (yumusatma ucu yuvarlamasin)
         k = max(2, int(KOSE_ARALIK * S))
         if n > 4 * k:
-            v1 = p - np.roll(p, k, 0); v2 = np.roll(p, -k, 0) - p
+            # donus dar olcekte yumusatilmis konturda olculur: eski kenarin tek piksellik basamaklari
+            # (buyutmede 45 derece ustu donus gibi gorunur) kose sayilmaz; gercek sivri uc yine yakalanir
+            qd = np.stack([x, y], 1)
+            v1 = qd - np.roll(qd, k, 0); v2 = np.roll(qd, -k, 0) - qd
             cosa = (v1 * v2).sum(1) / (np.linalg.norm(v1, axis=1) * np.linalg.norm(v2, axis=1) + 1e-9)
             kose = cosa < np.cos(np.radians(KOSE_ACI))
             if kose.any():
@@ -193,15 +222,38 @@ for ad in burclar:
         return np.round(q * (1 << SH)).astype(np.int32)[:, None, :]
     dis = [yumusat(c) for i, c in enumerate(kont) if hier[0][i][3] < 0]
     ic = [yumusat(c) for i, c in enumerate(kont) if hier[0][i][3] >= 0]
-    cv2.fillPoly(cekirdek_u8, dis, 255, lineType=cv2.LINE_AA, shift=SH)
-    if ic:
-        cv2.fillPoly(cekirdek_u8, ic, 0, lineType=cv2.LINE_AA, shift=SH)
-    cekirdek = cekirdek_u8.astype(np.float32) / 255
-    del cekirdek_u8
+    # gercek kaplama kenar yumusatmasi: OpenCV LINE_AA kenari tam piksele oturtur (az egimli kenarda
+    # basamak); bunun yerine KAPLAMA_SS kat ince izgarada keskin doldurulur, alan ortalamasiyla kucultulur
+    SS = KAPLAMA_SS
+    if SS > 1:
+        cekirdek = np.zeros((H, W), np.float32)
+        bant = max(64, int(2.0e8 // (W * SS * SS)))  # satir bandi (bellek)
+        mrk = ((SS - 1) << SH) // 2  # kaba piksel merkezi ince izgarada SS*i + (SS-1)/2
+        dis_s = [c * SS + mrk for c in dis]; ic_s = [c * SS + mrk for c in ic]
+        for y0 in range(0, H, bant):
+            y1 = min(H, y0 + bant)
+            m = SS  # bant kenari payi (genisletme icin)
+            tuval = np.zeros(((y1 - y0) * SS + 2 * m, W * SS), np.uint8)
+            ofs = (0, (m - y0 * SS) * (1 << SH))  # offset kaydirilmis birimde
+            cv2.fillPoly(tuval, dis_s, 255, lineType=cv2.LINE_8, shift=SH, offset=ofs)
+            if ic_s:
+                cv2.fillPoly(tuval, ic_s, 0, lineType=cv2.LINE_8, shift=SH, offset=ofs)
+            # kontur noktalari sinir piksellerinin merkezinden gecer; gercek sinir 0,5 kaba px disarida
+            tuval = cv2.dilate(tuval, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (SS + 1, SS + 1)))[m:-m]
+            cekirdek[y0:y1] = cv2.resize(tuval, (W, y1 - y0), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+            del tuval
+        del cekirdek_u8
+    else:
+        cv2.fillPoly(cekirdek_u8, dis, 255, lineType=cv2.LINE_AA, shift=SH)
+        if ic:
+            cv2.fillPoly(cekirdek_u8, ic, 0, lineType=cv2.LINE_AA, shift=SH)
+        cekirdek = cekirdek_u8.astype(np.float32) / 255
+        del cekirdek_u8
     core1 = cekirdek >= 0.5
     hale = cv2.resize(np.where(core0, 0, A), (W, H), interpolation=cv2.INTER_CUBIC)
     hale = (np.clip(hale, 0, 1) * (cekirdek < 0.5) * (1 - cekirdek)).astype(np.float32)
-    A1 = np.maximum(cekirdek, hale)
+    A1 = np.maximum(cekirdek, hale) if HALE == 'eski' else cekirdek.copy()
+    del hale
     GOLGE = os.environ.get('GOLGE', 'eski')
     m1 = core1
     r2 = None
@@ -264,6 +316,13 @@ for ad in burclar:
         del phi
         L1 = teget_ortala(L1, tx, ty, TEGET_UZUNLUK * S)
         del tx, ty
+    # ---- 2b2. kontura paralel akis ortalamasi: eski kenar basamaklarindan yuzlere tasan yatay izler (yuvarlak leke
+    # dizisi) silinir. Yon bicimden gelir (L'deki izler yonu saptiramaz); renk agirligi pah kirisimini korur.
+    if AKIS_UZUNLUK > 0:
+        gtx, gty, _ = geo_teget(core1, 1.0 * S)
+        L1 = akis_ortala(L1, core1, gtx, gty, AKIS_UZUNLUK * S, adim=2.0, renk=AKIS_RENK)
+        L1 = np.where(core1, L1, 0).astype(np.float32)
+        del gtx, gty
     # ---- 2c. kenar seridi: eski kenarin basamakli koyu pikselleri (kesik iz) yerine ic yuzey kenara tasinir ----
     # kenardan KENAR_DERIN eski px icindeki her piksel, normal boyunca o derinlikteki (dar seritte yari genisligin
     # %60'i) L degerini alir; sonra kontur boyunca ortalanir.
@@ -354,7 +413,8 @@ for ad in burclar:
         Lg = np.clip(Lf + g1 * k, 0, 100)
         ai = np.interp(Lg, cent, lut_a).astype(np.float32); bi = np.interp(Lg, cent, lut_b).astype(np.float32)
         rgb = rgb_of(np.stack([Lg, ai, bi], -1).astype(np.float32)); del ai, bi, Lg
-        rgb = rgb * kar + hrgb * (1 - kar)
+        if HALE == 'eski':
+            rgb = rgb * kar + hrgb * (1 - kar)
         return np.dstack([np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8), np.clip(A1 * 255 + 0.5, 0, 255).astype(np.uint8)])
 
     k = SEM_INCE

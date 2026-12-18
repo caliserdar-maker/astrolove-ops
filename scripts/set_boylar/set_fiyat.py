@@ -131,7 +131,7 @@ def kalan(fiyat, maliyet, kargo_ucreti=0.0, offsite=False):
     return round(tahsil - etsy - maliyet - ek, 2)
 
 
-# basamak: alan sirasina gore 6 kademe, kademe arasi 10 USD (Serdar _55: 8x10 ve 11x14 fiyatlari sabit)
+# basamak: alan sirasina gore 6 kademe, kademe arasi 10 USD (Serdar _62: _55 fiyatlarinin hepsi 10 USD yukari)
 KADEME = {"8x10": 0, "A4": 1, "11x14": 1, "12x16": 2, "A3": 2, "12x18": 2, "16x20": 3, "A2": 4, "16x24": 4, "18x24": 4, "24x36": 5}
 
 
@@ -140,7 +140,7 @@ def merdiven(ilk_fiyat, n):
 
 
 sonuc = {"aciklama": __doc__, "adaylar": len(adaylar), "set": {}}
-for set_ad, n, f810 in (("Set of 2", 2, 39.99), ("Set of 3", 3, 49.99)):
+for set_ad, n, f810 in (("Set of 2", 2, 49.99), ("Set of 3", 3, 59.99)):
     fiyat = merdiven(f810, n)
     satir = []
     for ad, hb, oran in BOYLAR:

@@ -9,6 +9,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 Image.MAX_IMAGE_PIXELS = None
 ESKI, YENI, CIK = sys.argv[1:4]
+ETIKET = sys.argv[4] if len(sys.argv) > 4 else 'eski (buyutulmus)'  # sol sutun etiketi
+ONEK = sys.argv[5] if len(sys.argv) > 5 else 'PANO_ONCE_SONRA'
 os.makedirs(CIK, exist_ok=True)
 K = 640
 BG = (17, 22, 48)
@@ -40,7 +42,7 @@ for ad in adlar:
     s = Image.new('RGB', (2 * K + 30, K + 50), (255, 255, 255))
     s.paste(zemin(eski.crop(kutu)), (0, 50)); s.paste(zemin(yeni.crop(kutu)), (K + 30, 50))
     d = ImageDraw.Draw(s)
-    d.text((10, 8), f'{ad}  eski (buyutulmus)', fill=(0, 0, 0), font=F)
+    d.text((10, 8), f'{ad}  {ETIKET}', fill=(0, 0, 0), font=F)
     d.text((K + 40, 8), f'{ad}  yeni', fill=(0, 0, 0), font=F)
     satirlar.append(s)
     t = zemin(yeni); t.thumbnail((600, 600), Image.LANCZOS)
@@ -52,7 +54,7 @@ for i in range(0, len(satirlar), 4):
     y = 0
     for g in grup:
         p.paste(g, (0, y)); y += g.size[1] + 20
-    p.save(os.path.join(CIK, f'PANO_ONCE_SONRA_{i // 4 + 1}.jpg'), quality=92, subsampling=0)
+    p.save(os.path.join(CIK, f'{ONEK}_{i // 4 + 1}.jpg'), quality=92, subsampling=0)
 g = Image.new('RGB', (4 * 620, 3 * 660), (255, 255, 255))
 d = ImageDraw.Draw(g)
 for j, (ad, t) in enumerate(kucuk):
