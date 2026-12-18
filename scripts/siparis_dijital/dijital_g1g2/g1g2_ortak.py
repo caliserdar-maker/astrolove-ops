@@ -36,6 +36,42 @@ class OnbellekHatasi(RuntimeError):
     """Sembol onbellegi yok / eksik / bozuk ya da font dogrulanamadi. Uretim yapilmaz."""
 
 
+class SurumHatasi(RuntimeError):
+    """Kurulu Pillow / reportlab / fontTools surumu requirements.txt pinlerinden farkli: PDF bayti onayli setten kayabilir, uretim yok."""
+
+
+REQUIREMENTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "requirements.txt")
+# PDF baytini etkileyen paketler (pypdfium2 yalniz ilan gorseli / test render'i icin, PDF'e girmez)
+SURUM_PAKET = ("pillow", "reportlab", "fonttools")
+
+
+def pinler(yol=REQUIREMENTS):
+    out = {}
+    with open(yol, encoding="utf-8") as f:
+        for s in f:
+            s = s.split("#", 1)[0].strip()
+            if "==" in s:
+                ad, v = s.split("==", 1)
+                out[ad.strip().lower()] = v.strip()
+    return out
+
+
+def kurulu_surumler():
+    import PIL
+    import reportlab
+    import fontTools
+    return {"pillow": PIL.__version__, "reportlab": reportlab.Version, "fonttools": fontTools.version}
+
+
+def surum_kontrol(kurulu=None, pin=None):
+    """Kurulu surumler requirements.txt pinleriyle birebir ayni olmali; degilse SurumHatasi (adaptor -> UretimHatasi -> akista UYARI)."""
+    kurulu = kurulu_surumler() if kurulu is None else kurulu
+    pin = pinler() if pin is None else pin
+    fark = [f"{a} {kurulu.get(a)} != {pin.get(a)}" for a in SURUM_PAKET if kurulu.get(a) != pin.get(a)]
+    if fark:
+        raise SurumHatasi("kutuphane surumu pinle uyusmuyor (dijital_g1g2/requirements.txt venv'i, ANY_SIGN_PYTHON): " + "; ".join(fark))
+
+
 def onbellek_dizini(dizin=None):
     return os.path.abspath(dizin or os.environ.get("ANY_SIGN_SEMBOL_ONBELLEK") or VARSAYILAN_ONBELLEK)
 
@@ -82,6 +118,13 @@ def atomik_yaz(yol, yaz):
         if os.path.exists(tmp):
             os.unlink(tmp)
     return yol
+
+
+def bayt_yaz(yol, veri):
+    def yaz(t):
+        with open(t, "wb") as f:
+            f.write(veri)
+    return atomik_yaz(yol, yaz)
 
 
 # ---------------------------------------------------------------- fontlar
@@ -193,7 +236,9 @@ def sembol_varliklari(cift, onbellek=None):
     if not k:
         raise OnbellekHatasi(f"onbellekte cift yok: {cift} (sembol_onbellek.py --cift {cift})")
     yollar = []
-    for ad in ("buyuk", "kucuk"):
+    for ad, px in (("buyuk", BUYUK_PX), ("kucuk", KUCUK_PX)):
+        if k.get(ad) != f"{cift}_sym_{px}.png":                     # manifestten gelen ad yol olarak kullanilmaz ('/', '..' yok)
+            raise OnbellekHatasi(f"onbellek manifestinde gecersiz dosya adi: {cift} {ad}")
         y = os.path.join(d, k[ad])
         if not os.path.isfile(y) or sha256(y) != k[ad + "_sha256"]:
             raise OnbellekHatasi(f"onbellek dosyasi eksik ya da bozuk: {k[ad]}")

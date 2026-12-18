@@ -10,6 +10,7 @@ Ice aktarma: uret(cift, cikti_dir) (any_sign_uretim adaptoru) ya da uret_teslim(
 import os
 import sys
 import argparse
+import io
 import shutil
 import tempfile
 
@@ -168,7 +169,8 @@ def pdf_uret(cift, boyut_ad, yol, sira=None):
     sym_b, sym_k, oran, _ = O.sembol_varliklari(cift)
     gorunen, _ = O.cift_ad(cift, sira)
     # invariant=1: sabit tarih/kimlik -> ayni girdi ayni bayt (deterministik)
-    c = canvas.Canvas(yol, pagesize=(W, H), invariant=1)
+    tampon = io.BytesIO()               # once bellege, sonra atomik yazim (yarim PDF dosyasi kalmaz)
+    c = canvas.Canvas(tampon, pagesize=(W, H), invariant=1)
     c.setTitle(f"Open When Letters - {gorunen}")
     c.setAuthor("AstroLoveArt")
     c.setSubject("Printable Open When envelope labels and letter pages")
@@ -187,7 +189,8 @@ def pdf_uret(cift, boyut_ad, yol, sira=None):
     O.tesekkur_sayfasi(c, W, H, sym_k, oran)
     c.showPage()
     c.save()
-    return yol
+    veri = tampon.getvalue()
+    return O.bayt_yaz(yol, veri)
 
 
 def dosya_kok(cift, sira=None):
@@ -247,10 +250,12 @@ def uret_teslim(burc1, burc2=None, klasor=None):
     """Ice aktarilabilir uretim fonksiyonu: bir ciftin teslim dosyalarini (US Letter + A4 PDF) uretir.
     burc1/burc2: 'PISCES_SCORPIO' ya da ('Scorpio', 'Pisces'); gorunen sira alicinin yazdigi siradir.
     Donus: [letter_pdf_yolu, a4_pdf_yolu]. Ayni girdi her seferinde ayni dosyayi verir."""
-    O.fontlari_hazirla()
+    O.surum_kontrol()
     cift, sira = O.cift_coz(burc1, burc2)
     if klasor is None:
         raise ValueError("klasor (cikti dizini) verilmeli")
+    O.sembol_varliklari(cift)          # onbellek / cift / sha once: eksikse font uretimine (ilk sefer ~80 sn) girmeden hata
+    O.fontlari_hazirla()
     os.makedirs(klasor, exist_ok=True)
     kok = dosya_kok(cift, sira)
     pl = pdf_uret(cift, "Letter", os.path.join(klasor, kok + "_US_Letter.pdf"), sira)

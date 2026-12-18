@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """G1 (Open When) / G2 (ask kuponu) PDF uretim testleri (U2, 18 Ara 2026): sahte kucuk sembol PNG'si, gecici onbellek, ag KAPALI
 (alt surecte de: PYTHONPATH'e konan sitecustomize.py). Drive / Etsy / musteri yok; rclone sahte (Python betigi).
-Kapsam: onbellek hazirligi (yerel + sahte rclone, eksik kaynak), onbellek yok / cift yok / bozuk dosya / font uyusmazligi -> acik hata
+Kapsam: onbellek hazirligi (yerel + sahte rclone, eksik kaynak, rclone hatasi 3 deneme, kaynak degisti kapisi, manifest ad kacisi), onbellek yok / cift yok / bozuk dosya / font uyusmazligi -> acik hata
 ve PDF yok; G1 7 sayfa, G2 8 sayfa; US Letter 612x792 pt, A4 595.28x841.89 pt; determinizm (sha256, onbellek yeniden kurulunca da);
-bilinmeyen burc; ters sira; yasak metin (AI, 24 saat vaadi); any_sign_uretim adaptoru (alt surec) ve any_sign_pair akisi uctan uca.
+altin sha256 (4 PDF); surum kapisi + ANY_SIGN_PYTHON; bilinmeyen burc; ters sira; yasak metin (AI, 24 saat vaadi, premium vb.); any_sign_uretim adaptoru (alt surec) ve any_sign_pair akisi uctan uca.
 Kurulum: scripts/siparis_dijital/dijital_g1g2/requirements.txt. pytest ile ya da tek basina kosar. Receipt no 900000000N test bicimi."""
 import hashlib
 import json
@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import atexit
 from pathlib import Path
 
 BURADA = Path(__file__).resolve().parent
@@ -32,7 +33,15 @@ socket.socket.connect_ex = _ag_yok
 socket.create_connection = _ag_yok
 socket.getaddrinfo = _ag_yok
 
-_AG_KAPAT = Path(tempfile.mkdtemp())
+TMP_KOK = Path(tempfile.mkdtemp(prefix="test_dijital_g1g2_"))   # tum gecici klasorler bunun altinda; cikista silinir
+atexit.register(shutil.rmtree, TMP_KOK, True)
+
+
+def tmp():
+    return Path(tempfile.mkdtemp(dir=TMP_KOK))
+
+
+_AG_KAPAT = tmp()
 (_AG_KAPAT / "sitecustomize.py").write_text(textwrap.dedent("""
     import socket
     def _ag_yok(*a, **k):
@@ -57,7 +66,9 @@ import any_sign_pair as A          # noqa: E402
 LETTER = (612.0, 792.0)
 A4 = (595.2756, 841.8898)
 YASAK = [re.compile(r"\bAI\b"), re.compile(r"artificial", re.I), re.compile(r"within\s+24\s+hours", re.I),
-         re.compile(r"24\s*hours", re.I), re.compile(r"—|–")]   # AI beyani / ilan teslim vaadi / uzun-orta tire
+         re.compile(r"24\s*hours", re.I), re.compile("—|–"),                 # AI beyani / ilan teslim vaadi / uzun-orta tire
+         re.compile(r"premium", re.I), re.compile(r"museum", re.I), re.compile(r"gicl[eé]e", re.I),   # depo CLAUDE.md urun metni yasaklari
+         re.compile(r"hahnem[uü]e?hle", re.I), re.compile(r"long[\s-]*lasting", re.I), re.compile(r"photo\s*rag", re.I)]
 
 
 def sahte_sembol(yol, renk=(201, 168, 90, 255), genis=False):
@@ -70,13 +81,13 @@ def sahte_sembol(yol, renk=(201, 168, 90, 255), genis=False):
     im.save(yol)
 
 
-KAYNAK = Path(tempfile.mkdtemp()) / "ANA_SEMBOL78"
+KAYNAK = tmp() / "ANA_SEMBOL78"
 KAYNAK.mkdir()
 sahte_sembol(KAYNAK / "PISCES_SCORPIO_ana.png")
 sahte_sembol(KAYNAK / "LEO_LEO_ana.png", renk=(180, 140, 60, 255))
 sahte_sembol(KAYNAK / "AQUARIUS_AQUARIUS_ana.png", genis=True)
-ONB = Path(tempfile.mkdtemp()) / "onbellek"
-_YENI, _EKSIK = S.hazirla(str(KAYNAK), str(ONB), ["AQUARIUS_AQUARIUS", "LEO_LEO", "PISCES_SCORPIO"], log=lambda *_: None)
+ONB = tmp() / "onbellek"
+_YENI, _EKSIK, _DEGISTI = S.hazirla(str(KAYNAK), str(ONB), ["AQUARIUS_AQUARIUS", "LEO_LEO", "PISCES_SCORPIO"], log=lambda *_: None)
 os.environ["ANY_SIGN_SEMBOL_ONBELLEK"] = str(ONB)
 
 
@@ -100,10 +111,6 @@ def metin(p):
         d.close()
 
 
-def tmp():
-    return Path(tempfile.mkdtemp())
-
-
 def onbellek_kopya():
     """fontlari ve sembolleri kopyalanmis yeni onbellek (font uretimi tekrarlanmaz)."""
     d = tmp() / "onb"
@@ -122,7 +129,7 @@ def hata_bekle(f, tur, parca):
 
 # ---------------------------------------------------------------- onbellek
 def test_onbellek_hazirligi_manifest():
-    assert _EKSIK == [] and sorted(_YENI) == ["AQUARIUS_AQUARIUS", "LEO_LEO", "PISCES_SCORPIO"]
+    assert _EKSIK == [] and _DEGISTI == [] and sorted(_YENI) == ["AQUARIUS_AQUARIUS", "LEO_LEO", "PISCES_SCORPIO"]
     m = json.loads((ONB / O.MANIFEST).read_text(encoding="utf-8"))
     k = m["ciftler"]["PISCES_SCORPIO"]
     assert k["kaynak_sha256"] == sha(KAYNAK / "PISCES_SCORPIO_ana.png")
@@ -215,6 +222,107 @@ def test_font_sha_uyusmazsa_hata():
     O.fontlari_hazirla()                                               # kayitli fontlar yeniden ana onbellekten
 
 
+def test_onbellek_rclone_hatasi_3_deneme_eski_manifest_korunur():
+    uzak = tmp()
+    (uzak / "_RCLONE_HATA").write_text("1", encoding="utf-8")
+    log = tmp() / "rclone.log"
+    d = onbellek_kopya()
+    once = (d / O.MANIFEST).read_bytes()
+    eski_rc, eski_b = S.RCLONE, S.BEKLE
+    S.RCLONE, S.BEKLE = [sys.executable, str(sahte_rclone_betigi()), str(uzak), str(log)], (0, 0, 0)
+    try:
+        assert S.main(["--kaynak", "gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008", "--onbellek", str(d), "--cift", "LEO_LEO"]) == 1
+    finally:
+        S.RCLONE, S.BEKLE = eski_rc, eski_b
+    assert len(log.read_text(encoding="utf-8").splitlines()) == 3                          # 3 deneme
+    assert (d / O.MANIFEST).read_bytes() == once                                           # eski manifest aynen
+    O.sembol_varliklari("LEO_LEO", str(d))                                                 # onbellek kullanilabilir
+
+
+def test_onbellek_kaynak_degisti_kapisi():
+    """ayni kaynak: atlanir (dosya yeniden yazilmaz); degisen kaynak: onbellek degismez, cikis 1; --yeniden: guncellenir."""
+    kay = tmp() / "k"
+    shutil.copytree(KAYNAK, kay)
+    d = onbellek_kopya()
+    m0 = O.manifest_oku(str(d))
+    t0 = os.path.getmtime(d / "LEO_LEO_sym_480.png")
+    assert S.main(["--kaynak", str(kay), "--onbellek", str(d), "--cift", "LEO_LEO"]) == 0
+    assert os.path.getmtime(d / "LEO_LEO_sym_480.png") == t0 and O.manifest_oku(str(d)) == m0
+    sahte_sembol(kay / "LEO_LEO_ana.png", renk=(10, 200, 10, 255))                       # kaynak degisti
+    assert S.main(["--kaynak", str(kay), "--onbellek", str(d), "--cift", "LEO_LEO"]) == 1
+    assert O.manifest_oku(str(d)) == m0 and sha(d / "LEO_LEO_sym_480.png") == m0["LEO_LEO"]["kucuk_sha256"]
+    assert S.main(["--kaynak", str(kay), "--onbellek", str(d), "--cift", "LEO_LEO", "--yeniden"]) == 0
+    m1 = O.manifest_oku(str(d))
+    assert m1["LEO_LEO"]["kaynak_sha256"] == sha(kay / "LEO_LEO_ana.png") != m0["LEO_LEO"]["kaynak_sha256"]
+    assert m1["LEO_LEO"]["kucuk_sha256"] != m0["LEO_LEO"]["kucuk_sha256"] and m1["PISCES_SCORPIO"] == m0["PISCES_SCORPIO"]
+    O.sembol_varliklari("LEO_LEO", str(d))
+
+
+def test_manifest_dosya_adi_yol_kacisi_reddedilir():
+    d = onbellek_kopya()
+    m = json.loads((d / O.MANIFEST).read_text(encoding="utf-8"))
+    for kotu in ("../PISCES_SCORPIO_sym_1500.png", "alt/PISCES_SCORPIO_sym_1500.png", "LEO_LEO_sym_1500.png"):
+        m["ciftler"]["PISCES_SCORPIO"]["buyuk"] = kotu
+        (d / O.MANIFEST).write_text(json.dumps(m), encoding="utf-8")
+        hata_bekle(lambda: O.sembol_varliklari("PISCES_SCORPIO", str(d)), O.OnbellekHatasi, "gecersiz dosya adi")
+
+
+def test_onbellek_yoksa_font_uretimine_girmez():
+    """eksik onbellek / cift once yakalanir: fontlari_hazirla (ilk sefer ~80 sn) cagrilmaz."""
+    eski_f, eski_e = O.fontlari_hazirla, os.environ["ANY_SIGN_SEMBOL_ONBELLEK"]
+
+    def patla(*a, **k):
+        raise AssertionError("font hazirligi onbellek kontrolunden once cagrildi")
+    O.fontlari_hazirla = patla
+    try:
+        hata_bekle(lambda: uret_g1.uret("ARIES_TAURUS", str(tmp())), O.OnbellekHatasi, "onbellekte cift yok")
+        os.environ["ANY_SIGN_SEMBOL_ONBELLEK"] = str(tmp() / "yok")
+        hata_bekle(lambda: uret_g2.uret("PISCES_SCORPIO", str(tmp())), O.OnbellekHatasi, "sembol onbellegi yok")
+    finally:
+        O.fontlari_hazirla = eski_f
+        os.environ["ANY_SIGN_SEMBOL_ONBELLEK"] = eski_e
+
+
+def test_surum_kapisi():
+    """kurulu Pillow / reportlab / fontTools requirements.txt pinine esit olmali; farkta SurumHatasi, PDF yok."""
+    pin = O.pinler()
+    assert set(O.SURUM_PAKET) <= set(pin) and O.kurulu_surumler() == {k: pin[k] for k in O.SURUM_PAKET}
+    O.surum_kontrol()
+    for paket in O.SURUM_PAKET:
+        k = dict(O.kurulu_surumler(), **{paket: "0.0.1"})
+        hata_bekle(lambda: O.surum_kontrol(kurulu=k), O.SurumHatasi, paket)
+    out = tmp()
+    eski = O.kurulu_surumler
+    O.kurulu_surumler = lambda: dict(eski(), pillow="11.0.0")
+    try:
+        hata_bekle(lambda: uret_g1.uret("PISCES_SCORPIO", str(out)), O.SurumHatasi, "pillow 11.0.0 != ")
+    finally:
+        O.kurulu_surumler = eski
+    assert not any(out.rglob("*.pdf"))
+
+
+def test_adaptor_surum_tutmazsa_uretim_hatasi_ve_any_sign_python():
+    """alt surec: requirements pini farkli -> SurumHatasi -> UretimHatasi; ANY_SIGN_PYTHON gecersiz yol -> UretimHatasi."""
+    d = tmp() / "uretim"
+    shutil.copytree(URETIM, d, ignore=shutil.ignore_patterns("_onbellek", "__pycache__"))
+    (d / "requirements.txt").write_text("pillow==0.0.1\nreportlab==0.0.1\nfonttools==0.0.1\n", encoding="utf-8")
+    out = tmp() / "c"
+    e = hata_bekle(lambda: AU.uret("G1", "PISCES_SCORPIO", out, dizin=d), AU.UretimHatasi, "SurumHatasi")
+    assert not any(out.rglob("*.pdf")), e
+    eski = os.environ.get("ANY_SIGN_PYTHON")
+    os.environ["ANY_SIGN_PYTHON"] = str(tmp() / "yok" / "python")
+    try:
+        hata_bekle(lambda: AU.uret("G1", "PISCES_SCORPIO", out, dizin=URETIM), AU.UretimHatasi, "ANY_SIGN_PYTHON")
+        os.environ["ANY_SIGN_PYTHON"] = sys.executable                                      # gecerli venv python'u
+        assert len(AU.uret("G2", "PISCES_SCORPIO", out, dizin=URETIM)) == 2
+    finally:
+        if eski is None:
+            os.environ.pop("ANY_SIGN_PYTHON", None)
+        else:
+            os.environ["ANY_SIGN_PYTHON"] = eski
+    assert "ANY_SIGN_PYTHON" in AU.suzulmus_ortam({"ANY_SIGN_PYTHON": "x", "ETSY_API_KEY": "y"})
+
+
 # ---------------------------------------------------------------- PDF
 def test_g1_7_sayfa_letter_a4():
     out = tmp()
@@ -264,6 +372,26 @@ def test_determinizm_sha256():
     assert z == [sha(p) for p in sorted(Path(a / "uret_g1").glob("*.pdf"), key=lambda p: "A4" in p.name)]
     # farkli sembol farkli PDF (test FAIL verebilir: sembol PDF'e giriyor)
     assert [sha(p) for p in uret_g1.uret("LEO_LEO", str(tmp()))][0] != z[0]
+
+
+# Altin sha256: testin sahte PISCES_SCORPIO sembolu + requirements.txt pinleri ile uretilen 4 PDF (18 Ara 2026, Windows Python 3.12 ve
+# ubuntu-24.04 CI ayni). Kutuphane / font / kod kaynakli bayt kaymasi burada FAIL verir; bilincli degisiklikte yeniden olculup yazilir.
+ALTIN = {
+    ("G1", "OpenWhen_Letters_Pisces_Scorpio_US_Letter.pdf"): "100549016f7973efb0f2d7e3aba7da0323647e6911c526847de4c9b78d78adee",
+    ("G1", "OpenWhen_Letters_Pisces_Scorpio_A4.pdf"): "65d273bac754fd1024f7d00337f8b718b5f666f38c09586c8e1758c5fadba2ad",
+    ("G2", "Love_Coupons_Pisces_Scorpio_US_Letter.pdf"): "cff7abc628d4845fc4a26d565ead16a2a9029fb39245f6666089062c4f65d7f3",
+    ("G2", "Love_Coupons_Pisces_Scorpio_A4.pdf"): "c66c07e09c928c167f9fe41f932fd87bf51c2186aaf4434cac95eca8dcc1526b",
+}
+
+
+def test_altin_sha256():
+    olcum = {}
+    for urun, m in (("G1", uret_g1), ("G2", uret_g2)):
+        for p in m.uret("PISCES_SCORPIO", str(tmp())):
+            olcum[(urun, Path(p).name)] = sha(p)
+    if os.environ.get("ALTIN_YAZDIR"):
+        print(json.dumps({f"{k[0]}|{k[1]}": v for k, v in olcum.items()}, indent=1))
+    assert olcum == ALTIN, olcum
 
 
 def test_bilinmeyen_burc_hata():
@@ -351,6 +479,8 @@ kok, log = Path(sys.argv[1]), Path(sys.argv[2])
 arg = sys.argv[3:]
 with open(log, "a", encoding="utf-8") as f:
     f.write(json.dumps(arg) + "\n")
+if (kok / "_RCLONE_HATA").exists():                           # ag / yetki hatasi benzetimi
+    sys.stderr.write("ERROR : Failed to copy: boom\n"); sys.exit(1)
 def yol(u):
     assert u.startswith("gdrive:"), u
     return kok / u[len("gdrive:"):]

@@ -7,12 +7,15 @@ cikmaz; onbellekte cift yoksa OnbellekHatasi verir. Bu komut 78 ciftin kirpilmis
 bir kez hazirlar, sonra _ONBELLEK.json manifestini (dosya sha256'lari) EN SON yazar.
 
 Kullanim:
-  python sembol_onbellek.py [--kaynak KAYNAK] [--onbellek DIZIN] [--cift PISCES_SCORPIO ...]
+  python sembol_onbellek.py [--kaynak KAYNAK] [--onbellek DIZIN] [--cift PISCES_SCORPIO ...] [--yeniden]
   KAYNAK: yerel klasor (ornek Drive masaustu esitlemesi) ya da rclone uzagi (varsayilan gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008;
-          ortam ANY_SIGN_SEMBOL_KAYNAK). rclone ile yalniz `rclone copy ... --include /<CIFT>_ana.png --max-depth 1` (okuma).
+          ortam ANY_SIGN_SEMBOL_KAYNAK). rclone ile yalniz `rclone copy ... --include /<CIFT>_ana.png --max-depth 1` (okuma; 3 deneme).
   DIZIN : ortam ANY_SIGN_SEMBOL_ONBELLEK, yoksa bu klasorde _onbellek/ (git'e girmez).
-  --cift verilmezse 78 cift. Var olan manifest kayitlari korunur (ayni cift yeniden hazirlanir).
-Cikis: 0 tamam, 1 eksik / bozuk kaynak (manifest eksik ciftleri ICERMEZ), 2 kullanim hatasi.
+  --cift verilmezse 78 cift. Manifestteki diger ciftler korunur.
+  KAYNAK DEGISTI KAPISI: manifestte olan ciftin kaynak sha256'si ayni ve dosyalari saglamsa cift ATLANIR (yeniden yazilmaz). Kaynak
+  sha256'si DEGISMISSE onbellek DEGISTIRILMEZ, "KAYNAK DEGISTI" yazilir ve cikis 1 (onayli sembol sessizce degismesin);
+  bilincli guncelleme icin --yeniden (verilen ciftleri kaynaktan bastan hazirlar).
+Cikis: 0 tamam, 1 eksik kaynak / kaynak degisti / rclone hatasi (eski manifest korunur), 2 kullanim hatasi.
 """
 import argparse
 import json
@@ -29,6 +32,11 @@ import g1g2_ortak as O  # noqa: E402
 
 VARSAYILAN_KAYNAK = "gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008"
 RCLONE = ["rclone"]          # testte sahte rclone ile degistirilir
+BEKLE = (2, 4, 8)            # rclone denemeleri arasi bekleme (sn); deneme sayisi = len(BEKLE)
+
+
+class KaynakHatasi(RuntimeError):
+    """kaynak okunamadi (rclone); onbellek ve manifest degismez."""
 
 
 def yerel_mi(k):
@@ -36,21 +44,34 @@ def yerel_mi(k):
 
 
 def rclone_indir(kaynak, ciftler, hedef):
-    """yalniz <CIFT>_ana.png dosyalarini indirir (salt okuma); 3 deneme, artan bekleme."""
+    """yalniz <CIFT>_ana.png dosyalarini indirir (salt okuma); len(BEKLE) deneme, artan bekleme."""
     arg = RCLONE + ["copy", kaynak.rstrip("/"), hedef, "--max-depth", "1"]
     for c in ciftler:
         arg += ["--include", f"/{c}_ana.png"]
-    for i in range(3):
+    rc = None
+    for i, b in enumerate(BEKLE):
         r = subprocess.run(arg, capture_output=True, text=True)
-        if r.returncode == 0:
+        rc = r.returncode
+        if rc == 0:
             return
-        time.sleep(2 * (i + 1))
-    raise RuntimeError(f"rclone copy FAIL (cikis {r.returncode})")
+        if i < len(BEKLE) - 1:
+            time.sleep(b)
+    raise KaynakHatasi(f"rclone copy FAIL ({len(BEKLE)} deneme, son cikis {rc})")
 
 
-def hazirla(kaynak, onbellek, ciftler, log=print):
+def _saglam(onbellek, c, k):
+    try:
+        O.sembol_varliklari(c, onbellek)
+        return True
+    except O.OnbellekHatasi:
+        return False
+
+
+def hazirla(kaynak, onbellek, ciftler, log=print, yeniden=False):
+    """-> (manifest ciftleri, eksik kaynak listesi, kaynagi degismis cift listesi)."""
     onbellek = O.onbellek_dizini(onbellek)
     os.makedirs(onbellek, exist_ok=True)
+    O.surum_kontrol()
     O.fontlari_hazirla(onbellek)
     try:
         eski = O.manifest_oku(onbellek)
@@ -62,19 +83,28 @@ def hazirla(kaynak, onbellek, ciftler, log=print):
     else:
         tmp = tempfile.mkdtemp(prefix="sembol78_")
         kd = tmp
-        rclone_indir(kaynak, ciftler, tmp)
-    yeni, eksik = dict(eski), []
+    yeni, eksik, degisti = dict(eski), [], []
     t0 = time.time()
     try:
+        if tmp:
+            rclone_indir(kaynak, ciftler, tmp)          # hata: KaynakHatasi, manifest yazilmaz (eski korunur)
         for i, c in enumerate(ciftler, 1):
             src = os.path.join(kd, f"{c}_ana.png")
             if not os.path.isfile(src):
                 eksik.append(c)
-                yeni.pop(c, None)
-                continue
+                continue                                 # manifestte varsa eski kayit korunur (kaynak okunamadi)
+            ks = O.sha256(src)
+            onceki = eski.get(c)
+            if onceki and not yeniden:
+                if onceki.get("kaynak_sha256") != ks:
+                    degisti.append(c)
+                    log(f"KAYNAK DEGISTI: {c} (onbellek degistirilmedi; guncellemek icin --yeniden)")
+                    continue
+                if _saglam(onbellek, c, onceki):
+                    continue                             # ayni kaynak, saglam onbellek: atla
             b, k = f"{c}_sym_{O.BUYUK_PX}.png", f"{c}_sym_{O.KUCUK_PX}.png"
             O.sembol_kirp(src, os.path.join(onbellek, b), os.path.join(onbellek, k))
-            yeni[c] = {"kaynak_sha256": O.sha256(src), "buyuk": b, "kucuk": k,
+            yeni[c] = {"kaynak_sha256": ks, "buyuk": b, "kucuk": k,
                        "buyuk_sha256": O.sha256(os.path.join(onbellek, b)), "kucuk_sha256": O.sha256(os.path.join(onbellek, k))}
             gecen = time.time() - t0
             log(f"[{i}/{len(ciftler)} %{100 * i // len(ciftler)}] {c} gecen {gecen:.0f} sn kalan ~{gecen / i * (len(ciftler) - i):.0f} sn")
@@ -82,9 +112,8 @@ def hazirla(kaynak, onbellek, ciftler, log=print):
         if tmp:
             shutil.rmtree(tmp, ignore_errors=True)
     m = {"surum": 1, "kaynak": kaynak if not yerel_mi(kaynak) else "(yerel)", "ciftler": dict(sorted(yeni.items()))}
-    O.atomik_yaz(os.path.join(onbellek, O.MANIFEST),
-                 lambda t: open(t, "w", encoding="utf-8", newline="\n").write(json.dumps(m, indent=1, ensure_ascii=False) + "\n"))
-    return yeni, eksik
+    O.bayt_yaz(os.path.join(onbellek, O.MANIFEST), (json.dumps(m, indent=1, ensure_ascii=False) + "\n").encode("utf-8"))
+    return yeni, eksik, degisti
 
 
 def main(argv=None):
@@ -92,22 +121,27 @@ def main(argv=None):
     ap.add_argument("--kaynak", default=os.environ.get("ANY_SIGN_SEMBOL_KAYNAK") or VARSAYILAN_KAYNAK)
     ap.add_argument("--onbellek", default=None)
     ap.add_argument("--cift", nargs="+")
+    ap.add_argument("--yeniden", action="store_true", help="kaynagi degismis olsa da verilen ciftleri bastan hazirla")
     a = ap.parse_args(argv)
-    tum = O.cift_listesi()
     ciftler = []
-    for c in a.cift or tum:
+    for c in a.cift or O.cift_listesi():
         try:
             k, _ = O.cift_coz(c)
         except ValueError as e:
             print(f"DUR: {e}")
             return 2
         ciftler.append(k)
-    yeni, eksik = hazirla(a.kaynak, a.onbellek, sorted(set(ciftler)))
-    print(f"ONBELLEK {O.onbellek_dizini(a.onbellek)}: manifestte {len(yeni)} cift; bu kosu {len(ciftler) - len(eksik)}/{len(ciftler)}")
+    try:
+        yeni, eksik, degisti = hazirla(a.kaynak, a.onbellek, sorted(set(ciftler)), yeniden=a.yeniden)
+    except (KaynakHatasi, O.SurumHatasi, O.OnbellekHatasi) as e:
+        print(f"DUR: {e} (onbellek manifesti degismedi)")
+        return 1
+    print(f"ONBELLEK {O.onbellek_dizini(a.onbellek)}: manifestte {len(yeni)} cift")
     if eksik:
         print("EKSIK KAYNAK: " + " ".join(eksik))
-        return 1
-    return 0
+    if degisti:
+        print("KAYNAK DEGISTI (--yeniden ile guncellenir): " + " ".join(degisti))
+    return 1 if (eksik or degisti) else 0
 
 
 if __name__ == "__main__":
