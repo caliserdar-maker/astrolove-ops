@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""G1/G2 ZENGIN ornek surum testleri (Z1, 18 Ara 2026). Ag KAPALI; sahte sembol + gecici onbellek test_dijital_g1g2'den.
+Kapsam: G1 17 / G2 16 sayfa (Letter + A4), determinizm, cifte ozel metin, yazilabilir alan sayisi, yasak metin,
+78 ciftin cifte ozel etiket/kuponlari (sayi, tekrar yok, kutuya sigma), altin kapisi (dokulu yazi PASS, duz altin FAIL; mutasyon),
+onayli uret_g1/uret_g2 ciktisi degismedi (test_dijital_g1g2.test_altin_sha256)."""
+import sys
+from pathlib import Path
+
+BURADA = Path(__file__).resolve().parent
+sys.path.insert(0, str(BURADA))
+sys.path.insert(0, str(BURADA / "dijital_g1g2"))
+
+import test_dijital_g1g2 as T      # noqa: E402  (ag kapatma, sahte onbellek, yardimcilar)
+import numpy as np                  # noqa: E402
+from PIL import Image               # noqa: E402
+from reportlab.lib.units import inch  # noqa: E402
+from reportlab.pdfgen import canvas   # noqa: E402
+
+import g1g2_ortak as O              # noqa: E402
+import zengin_ortak as Z            # noqa: E402
+import zengin_g1                    # noqa: E402
+import zengin_g2                    # noqa: E402
+
+A4 = tuple(round(x, 2) for x in T.A4)
+
+
+def test_g1_17_sayfa_ve_icerik():
+    pl, pa = zengin_g1.uret_teslim("Scorpio", "Pisces", klasor=str(T.tmp()))
+    assert Path(pl).name == "ZENGIN_OpenWhen_Letters_Scorpio_Pisces_US_Letter.pdf"
+    assert T.sayfalar(pl) == [T.LETTER] * 17 and T.sayfalar(pa) == [A4] * 17
+    t = T.metin(pl)
+    for p in ["Open When Letters", "What's inside", "Your signs", "Scorpio & Pisces", "Two water signs",
+              "it's Scorpio season", "it's Pisces season", "you need an honest talk", "you need to dream a little",
+              "you're proud of yourself", "Not sure what to write?", "Letter tracker", "Fold on the dotted lines", "OPEN ME FIRST",
+              "Thank you for your order.", "www.etsy.com/shop/AstroLoveArt"]:
+        assert p in t, p
+
+
+def test_g2_16_sayfa_ve_icerik():
+    pl, pa = zengin_g2.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))
+    assert T.sayfalar(pl) == [T.LETTER] * 16 and T.sayfalar(pa) == [A4] * 16
+    t = T.metin(pa)
+    for p in ["Love Coupons", "Your signs", "Pisces & Scorpio", "Good for one playlist made just for you",
+              "Good for one deep talk, phones off", "Good for one coffee date", "This coupon is good for:",
+              "I promise you:", "COUPON RULES", "WILD CARD", "Happy Anniversary", "For the One I Love", "Coupon tracker", "Thank you for your order."]:
+        assert p in t, p
+
+
+def _alan_sayisi(p):
+    import pypdfium2 as pdfium
+    d = pdfium.PdfDocument(str(p))
+    try:
+        b = Path(p).read_bytes()
+        return b.count(b"/FT /Tx")
+    finally:
+        d.close()
+
+
+def test_yazilabilir_alanlar():
+    g1 = zengin_g1.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))[0]
+    g2 = zengin_g2.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))[0]
+    assert _alan_sayisi(g1) == 36 and _alan_sayisi(g2) == 24, (_alan_sayisi(g1), _alan_sayisi(g2))
+
+
+def test_determinizm():
+    for m in (zengin_g1, zengin_g2):
+        x = [T.sha(p) for p in m.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))]
+        y = [T.sha(p) for p in m.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))]
+        assert x == y and x[0] != x[1], m.__name__
+
+
+def test_yasak_metin_yok():
+    for m in (zengin_g1, zengin_g2):
+        for p in m.uret_teslim("LEO_LEO", klasor=str(T.tmp())):
+            t = T.metin(p)
+            for r in T.YASAK:
+                assert not r.search(t), (Path(p).name, r.pattern)
+            assert "compatib" not in t.lower()
+    # 78 ciftin tum ozel metinleri ve kod dosyalari da taranir (LEO_LEO PDF'i her burcu icermez)
+    metinler = []
+    for cf in O.cift_listesi():
+        a, b = cf.split("_")
+        metinler += Z.cift_etiketleri(a, b) + Z.cift_kuponlari(a, b, 6) + [Z.oge_cumle(a, b)]
+    for v in Z.BURC.values():
+        metinler += [str(x) for x in v.values()]
+    for k in Path(Z.__file__).parent.glob("zengin_*.py"):
+        metinler.append(k.read_text(encoding="utf-8"))
+    for m in metinler:
+        for r in T.YASAK:
+            assert not r.search(m), (m[:60], r.pattern)
+        assert "compatib" not in m.lower(), m[:60]
+    # mutasyon: tarama gercekten yakalar
+    assert any(r.search("Good for one museum day") for r in T.YASAK)
+
+
+def test_78_cift_ozel_metin_sigar():
+    O.fontlari_hazirla()
+    tw_et = (3.5 - 0.09 - 0.13 - 1.3 - 0.24 - 0.09 - 0.14) * inch       # en genis sembol alani (1.3 in) ile en dar metin alani
+    n = 0
+    for cf in O.cift_listesi():
+        a, b = cf.split("_")
+        et = Z.cift_etiketleri(a, b)
+        kp = Z.cift_kuponlari(a, b, 6)
+        assert len(et) == 12 and len(set(et)) == 12, cf
+        assert len(kp) == 6 and len(set(kp)) == 6, cf
+        assert not (set(et) & set(zengin_g1.KLASIK)) and not (set(kp) & set(zengin_g2.KLASIK)), cf
+        for m in et:
+            O.sigdir(m, "Corm-SBI", tw_et, 0.78 * inch, bas=18, min_boy=11, max_satir=3)
+        for m in kp:
+            O.sigdir(m, "Corm-SB", 2.78 * inch, 1.14 * inch, bas=18, min_boy=12, max_satir=3, satir_k=1.1)
+        assert Z.oge_cumle(a, b)
+        n += 1
+    assert n == 78
+
+
+def _dokulu_sembol(yol):
+    """altin boru benzeri dokulu sahte sembol: dikey parlaklik gecisli kalin serit."""
+    h, w = 200, 160
+    t = np.linspace(0, 1, h)[:, None]
+    tepe = np.exp(-((t - 0.4) ** 2) / 0.02)
+    r = 150 + 100 * tepe
+    g = 100 + 135 * tepe
+    b = 25 + 95 * tepe
+    rgb = np.dstack([np.repeat(r, w, 1), np.repeat(g, w, 1), np.repeat(b, w, 1)])
+    a = np.full((h, w, 1), 255.0)
+    Image.fromarray(np.concatenate([rgb, a], 2).clip(0, 255).astype(np.uint8)).save(yol)
+
+
+def _kapi(sym, duz=False):
+    from scipy import ndimage
+    p = T.tmp() / "k.pdf"
+    c = canvas.Canvas(str(p), pagesize=(8 * inch, 2 * inch))
+    if duz:
+        c.setFillColor(O.ALTIN)
+        c.setFont("Mont-SB", 64)
+        c.drawCentredString(4 * inch, 0.6 * inch, "OPEN WHEN")
+    else:
+        Z.altin_yazi(c, sym, "OPEN WHEN", "Mont-SB", 64, 4 * inch, 0.6 * inch, aralik=4)
+    c.save()
+    im = np.asarray(O.pdf_sayfa_render(str(p), dpi=300)[0]).astype(float)
+    m = ndimage.binary_erosion(im.min(2) < 235, iterations=3)
+    return Z.altin_kapi(sym, im, m)
+
+
+def test_altin_kapisi_pass_ve_fail():
+    O.fontlari_hazirla()
+    sym = str(T.tmp() / "doku.png")
+    _dokulu_sembol(sym)
+    iyi = _kapi(sym)
+    assert iyi["PASS"], iyi
+    kotu = _kapi(sym, duz=True)               # onayli surumun duz altini: doku yok -> FAIL
+    assert not kotu["PASS"] and kotu["doku_orani"] < 0.3, kotu
+    # mutasyon: gecis duraklari tek renge inerse kapi FAIL vermeli
+    Z._ALTIN.pop(sym, None)
+    eski = Z.DURAK
+    try:
+        Z.DURAK = 2
+        med = Z.sembol_altini(sym)
+        Z._ALTIN[sym] = (med[0], [(0.0, med[0]), (1.0, med[0])], med[2])
+        assert not _kapi(sym)["PASS"]
+    finally:
+        Z.DURAK = eski
+        Z._ALTIN.pop(sym, None)
+
+
+def test_onayli_surum_degismedi():
+    T.test_altin_sha256()
+
+
+if __name__ == "__main__":
+    n = 0
+    for ad, f in list(globals().items()):
+        if ad.startswith("test_") and callable(f) and f.__module__ == __name__:
+            import time
+            t0 = time.time()
+            f()
+            n += 1
+            print(f"ok {ad} {time.time() - t0:.0f} sn", flush=True)
+    print(f"PASS test_zengin_g1g2 {n} test")
