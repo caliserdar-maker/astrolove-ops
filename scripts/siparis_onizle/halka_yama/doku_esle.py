@@ -32,6 +32,7 @@ YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 4                       # esle: cizgi boyu y
 # Y kurali (siparis_kapi) aynen: Y = (temiz en kotu + 8 L* en dusuk) / 2, aralik yoksa Y konmaz.
 YEREL_MUTLAK = 0.6
 YEREL = dict(N=8, adim=3.0, s0=2.0, se=(6.0,), taban=0.5)   # yerel leke (kapi j, PR #200 inceleme 1-3): L* agirliksiz cizgi boyu artik, yerel enerji sigma 6 px
+UC = dict(dt=5.0, se=3.0)   # 18 Ara (Merkez (a)): uc / kenar bandi mutlak artik degisimi uc3 (L*, sigma 3); cekirdek (5x5 asinmis) ince uca lekenin cogunu almiyor
 
 
 def lab(x):
@@ -159,8 +160,10 @@ def leke_yerel(reg, reg_once, a8):
     E1 = _enerji(D1, mf, se)[m]; E0 = _enerji(D0, mf, se)[m]; k = str(int(se))
     r = E1 / np.maximum(E0, YEREL['taban'] * float(np.median(E0)))
     Ed = _enerji(D1 - D0, mf, se)[m]                                     # 18 Ara (B): mutlak artik degisimi (L*), yerden bagimsiz; kapi j esigi Y
+    mi = _alfa01(a8) > 0.5; bu = mi & (cv2.distanceTransform(mi.astype(np.uint8), cv2.DIST_L2, 5) < UC['dt'])   # 18 Ara (Merkez (a)): ince uc / kenar
+    uc = round(float(_enerji(D1 - D0, bu.astype(np.float32), UC['se'])[bu].max()), 3) if bu.sum() >= 20 else None   #   bandi (asinmamis alfa > 0,5, dt < 5)
     return {'max' + k: round(float(r.max()), 3), 'p999_' + k: round(float(np.percentile(r, 99.9)), 3), 'fark' + k: round(float((E1 - E0).max()), 3),
-            'E0_' + k: round(float(np.median(E0)), 3), 'farkd' + k: round(float(Ed.max()), 3)}
+            'E0_' + k: round(float(np.median(E0)), 3), 'farkd' + k: round(float(Ed.max()), 3), 'uc3': uc}
 
 
 def ana_tablo(P, z, K):
