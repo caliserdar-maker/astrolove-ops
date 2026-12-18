@@ -137,5 +137,5 @@
    "mod": "kusur"
   }
  ],
- "not": "18 Ara dogrulama 3: yerel sinir 1,2x 4 tur (esik 3,0 sabit); PW L once + beklenen sayfa; kusur tek leke 8/16/32 x 3 boy + L kollari; artifact adi moda gore (814faa78)"
+ "not": "18 Ara dogrulama 4: sinir 1,2x + mutlak tavan X 0,8 L* (c17da700); kapi j farkd6 kaydi (Y kurali: temiz en kotu ile 8 L* en dusuk ortasi); kusur tek leke 8/16/32 x 3 boy x eksen/sirt/kenar; v2 = tavan oncesi (814faa78), once/sonra pano"
 }
