@@ -264,7 +264,7 @@ def c_girdi_kapisi():
     assert "9000000001" not in env and "RECEIPT" not in env                                            # GITHUB_ENV'e no yazilmaz
     assert "::add-mask::9000000001" in r.stdout and r.stdout.index("::add-mask::") == 0               # maske ILK cikti
     for kotu, kuru in (("12a", "true"), ("", "true"), ("tara\n1", "true"), ("1\r", "true"), ("123\n", "true"), ("$(id)", "true"),
-                       ("1" * 13, "true"), ("TARA", "true"), (" 123", "true"), ("123 ", "true"), (None, "true"), (["1"], "true"),
+                       ("1" * 13, "true"), ("1234", "true"), (9000000001, "true"), ("TARA", "true"), (" 123", "true"), ("123 ", "true"), (None, "true"), (["1"], "true"),
                        ("123", "yes"), ("123", "")):
         r, env, _ = kos(run, {"GITHUB_EVENT_PATH": olay(kotu), "GIRDI_KURU": kuru}, yol_ek=PYBIN)
         assert r.returncode != 0 and "MOD=" not in env, (kotu, kuru, r.stdout, r.stderr)
