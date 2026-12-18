@@ -41,6 +41,9 @@ def olc(P, R, z, kutu, ref_alfa=None):
         zr = np.load(ref_alfa); Kr = {str(a): (int(x), int(y)) for (x, y), a in zip(zr['_konum'], zr['_ad'])}
         for ad in OGELER:
             x, y = Kr[ad]; h, w = zr[ad].shape; serbest[max(0, y - 200):y + h + 200, max(0, x - 200):x + w + 200] = True
+    if os.environ.get('DOKU_ESLE') == '1' and 'cember' in z:          # 19 Ara: doku esleme cemberi (halka) onayli postere gore BILEREK degistirir;
+        y0c, y1c, x0c, x1c = kutu('cember')                             # yalniz cember alfasi (+4 px) dis olcuden cikar; cemberin dokusu kapi j'de
+        serbest[y0c:y1c, x0c:x1c] |= cv2.dilate((np.asarray(z['cember'])[:y1c - y0c, :x1c - x0c] > 3).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
     am = z['ana'] > 127
     kal = float(np.median(cv2.distanceTransform(am.astype(np.uint8), cv2.DIST_L2, 5)[am])) * 2
     n_, _, st_, _ = cv2.connectedComponentsWithStats((d > 10).astype(np.uint8), 8)

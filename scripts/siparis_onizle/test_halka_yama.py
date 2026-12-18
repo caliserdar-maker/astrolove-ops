@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory() as t:
 # yama farki: aed20f78'ye gore eklenen her satir bayrak korumasinda ya da korunan blogun icinde; silinen tek satir olcu.py cjpeg cagrisi
 import re  # noqa: E402
 
-KOSUL_ACIK = re.compile(r"^(\s*)if os\.environ\.get\('HALKA_DUZELT'\) == '1':(\s*#.*)?$")
+KOSUL_ACIK = re.compile(r"^(\s*)if os\.environ\.get\('(?:HALKA_DUZELT|DOKU_ESLE)'\) == '1':(\s*#.*)?$")   # 19 Ara: DOKU_ESLE da bayrak (kapaliyken metin aed20f78)
 KOSUL_KAPALI = re.compile(r"^(\s*)if os\.environ\.get\('HALKA_DUZELT'\) != '1':(\s*#.*)?$")
 
 

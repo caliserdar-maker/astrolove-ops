@@ -65,6 +65,8 @@ def durum(kapi_fail=(), g=None, kapi_ek=None, kesit_deg=None, halka=None):
         k[a] = dict(PASS=False, **({"sebep": "PNG yok"} if a == "a_sebep" else {}))
     if "a_sebep" in kapi_fail:
         k.pop("a_sebep"); k["a"] = dict(PASS=False, sebep="PNG yok")
+    if "j_sebep" in kapi_fail:                                       # 19 Ara inceleme D1: j (doku, DOKU_ESLE=1) olculemedi -> ENGEL
+        k.pop("j_sebep"); k["j"] = dict(PASS=False, ogeler={"isim1": dict(olculemedi=True)}, asim={}, sebep="olculemedi: isim1")
     if g:
         k["g"].update(g)
     if kapi_ek:
@@ -95,6 +97,8 @@ ENGEL_VAKA = {
     "kapi f (siniflanmamis)": durum(kapi_ek={"f": dict(PASS=False)}), "PW L leke": durum(kapi_ek={"L": dict(PASS=False)}),
     "PW K kesik uc": durum(kapi_ek={"K": dict(PASS=False)}), "bilinmeyen kapi": durum(kapi_ek={"z": dict(PASS=False)}),
     "kapi a sebep (olculemedi)": durum(kapi_fail=("a_sebep",)),
+    "kapi j sebep (doku olculemedi)": durum(kapi_fail=("j_sebep",)),
+    "kapi j sebep + olcu hatasi": durum(kapi_ek={"j": dict(PASS=False, ogeler={}, hata="KeyError", sebep="olcu hatasi: KeyError")}),
     "girdi": durum(kesit_deg={("girdi", "PASS"): False}), "teslim": durum(kesit_deg={("teslim", "PASS"): False}),
     "1:1 kesit": durum(kesit_deg={("kesit", "PASS"): False}),
     "kapi bu dosyanin degil": durum(kesit_deg={("uretim_kapilari", "kapi_bu_dosyanin"): False, ("uretim_kapilari", "PASS"): False}),
@@ -109,6 +113,7 @@ ENGEL_VAKA = {
 UYARI_VAKA = {
     "kirmizi_nokta": durum(kesit_deg={("kirmizi_nokta",): KIRMIZI}),
     "kapi a": durum(kapi_fail="a"), "kapi b": durum(kapi_fail="b"), "kapi e": durum(kapi_fail="e"), "kapi i": durum(kapi_fail="i"),
+    "kapi j (doku esik asimi, olculdu)": durum(kapi_ek={"j": dict(PASS=False, ogeler={"isim1": dict(dP50=5.0)}, asim={"isim1": ["dP50"]})}),
     "kapi g halka": durum(g=dict(PASS=False, halka=0.2)),
     "halka baski": durum(halka=[dict(tur="baski", PASS=False), dict(tur="onizleme", PASS=True)]),
     "halka onizleme": durum(halka=[dict(tur="baski", PASS=True), dict(tur="onizleme", PASS=False)]),
@@ -349,12 +354,23 @@ def bekle_testleri():
                 c == bek_c and lk and lk[0]["sonuc"].startswith(bek_s) and (bool(lk[0]["linkler"]) == (bek_c == 0)), f"{c} {lk}")
 
 
+def _j_sebep_yok(f):
+    """Mutasyon: kapi j'nin 'sebep' alani yok sayilir (j olculemedi -> UYARI; 19 Ara oncesi davranis)."""
+    def g(kapi, *a, **k):
+        kapi = copy.deepcopy(kapi)
+        if isinstance(kapi, dict) and isinstance(kapi.get("j"), dict):
+            kapi["j"].pop("sebep", None)
+        return f(kapi, *a, **k)
+    return g
+
+
 def mutasyon_testleri():
     for ad, deg in (("c UYARI'ya", lambda m: (setattr(m, "ENGEL_KAPI", ("d", "h")), setattr(m, "UYARI_KAPI", ("a", "b", "c", "e", "i")))),
                     ("d UYARI'ya", lambda m: (setattr(m, "ENGEL_KAPI", ("c", "h")), setattr(m, "UYARI_KAPI", ("a", "b", "d", "e", "i")))),
                     ("i ENGEL'e", lambda m: (setattr(m, "ENGEL_KAPI", ("c", "d", "h", "i")), setattr(m, "UYARI_KAPI", ("a", "b", "e")))),
                     ("KESIT_OZET siniflamasi atlanir", lambda m: setattr(m, "_kesit", lambda *x: None)),
                     ("kirmizi_nokta ENGEL'e", lambda m: setattr(m, "UYARI_KAPI", ("a", "b", "e")) or setattr(m, "ENGEL_KAPI", ("c", "d", "h", "i"))),
+                    ("j olculemedi UYARI'ya", lambda m: setattr(m, "sinifla", _j_sebep_yok(m.sinifla))),
                     ("g halka ENGEL'e", lambda m: setattr(m, "g_bol", lambda g: (False, "yok") if g.get("PASS") is False else (True, "ok"))),
                     ("zorunlu kapi listesi bos", lambda m: setattr(m, "ZORUNLU_KAPI", ()))):
         m = yukle(KOK / "scripts/siparis_onizle/kapi_sinif.py", "kapi_sinif_mut"); deg(m)
