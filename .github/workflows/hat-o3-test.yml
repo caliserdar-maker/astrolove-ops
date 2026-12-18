@@ -52,6 +52,13 @@ jobs:
             if /tmp/v/bin/python "$t" > _t.log 2>&1; then tail -1 _t.log; else RC=1; echo "::error title=O3 TEST FAIL::$t"; tail -40 _t.log; fi
           done
           exit "$RC"
+      - name: G1/G2 dijital PDF uretimi (O3 adimi FAIL olsa da kosar; ayri venv, dijital_g1g2/requirements.txt pinleri; ag kapali, sahte sembol + sahte rclone)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/vd
+          /tmp/vd/bin/pip install -q -r scripts/siparis_dijital/dijital_g1g2/requirements.txt
+          /tmp/vd/bin/python scripts/siparis_dijital/test_dijital_g1g2.py   # 18 Ara U2: onbellek kapisi, G1 7 / G2 8 sayfa, Letter / A4, sha256 determinizm, adaptor + any_sign_pair uctan uca
   rclone-gercek:
     # Ag istisnasi (yalniz CI): gercek indirme + sha256sum -c + kurulum + surum. Baska test bu iste kosmaz.
     runs-on: ubuntu-24.04

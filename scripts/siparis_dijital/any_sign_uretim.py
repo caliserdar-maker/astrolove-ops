@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Any Sign Pair uretim ADAPTORU (U2, 18 Ara 2026). G1 (Open When mektup seti) / G2 (ask kuponu) PDF uretim kodu bu depoda HENUZ YOK
-(U2 pilot calismasi: uret_g1.py, uret_g2.py, ortak.py; ayri commit'le eklenecek). Bu modul arayuzu soyutlar:
+"""Any Sign Pair uretim ADAPTORU (U2, 18 Ara 2026). G1 (Open When mektup seti) / G2 (ask kuponu) PDF uretim kodu:
+scripts/siparis_dijital/dijital_g1g2/ (uret_g1.py, uret_g2.py, g1g2_ortak.py; sembol onbellegi once sembol_onbellek.py ile hazirlanir,
+dizini ANY_SIGN_SEMBOL_ONBELLEK; onbellek yoksa uretim UretimHatasi verir). Bu modul arayuzu soyutlar:
 
     uret(urun, cift, cikti_dir) -> [Path, ...]       urun: "G1" | "G2"; cift: 78 adlandirmasi (ornek "PISCES_SCORPIO")
 
-Uretim modulu dizini: ANY_SIGN_URETIM_DIR ortam degiskeni (yoksa <depo>/scripts/dijital_g1g2). Modul ayri ALT SURECTE yuklenir
+Uretim modulu dizini: varsayilan <depo>/scripts/siparis_dijital/dijital_g1g2; ANY_SIGN_URETIM_DIR yalniz gecersiz kilma. Modul ayri ALT SURECTE yuklenir
 (uretim kodunun kendi `ortak` modulu siparis_otomatik/ortak.py ile ad cakismasi olmasin). Modulde sirasiyla:
   1) uret(cift, cikti_dir) -> list[path]   (varsayilan arayuz)
   2) calistir(cift, sadece_pdf=True) -> (pdf, ...)   (U2 pilot kodu; PDF'ler cikti_dir'e kopyalanir)
@@ -73,7 +74,7 @@ def yalniz_bunlar(klasor, dosyalar):
 
 
 def uretim_dizini():
-    return Path(os.environ.get("ANY_SIGN_URETIM_DIR") or (KOK / "scripts" / "dijital_g1g2"))
+    return Path(os.environ.get("ANY_SIGN_URETIM_DIR") or (KOK / "scripts" / "siparis_dijital" / "dijital_g1g2"))
 
 
 def uret(urun, cift, cikti_dir, dizin=None, python=None):
