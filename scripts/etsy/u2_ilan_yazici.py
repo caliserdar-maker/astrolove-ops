@@ -7,19 +7,25 @@ Modlar:
           OUT/RAPOR.md. --listing-id verilirse o ilan salt okunur ve SPEC ile karsilastirilir (yayin oncesi kontrol). Kapi FAIL -> cikis 1.
   taslak  ETSY'YE YAZAR (yalniz TASLAK). Ortamda U2_ILAN_ONAY=taslak yoksa hicbir istek gitmez. createDraftListing (tek POST, 5xx'te
           yeniden gonderilmez) -> envanter -> gorseller (sirali, kapak ilk) -> video -> dijital dosyalar -> kisisellestirme -> nitelikler
-          -> tam geri okuma + SPEC karsilastirmasi (FAIL = DUR). Her yazim asamasindan sonra state okunur: "active" -> DUR (cikis 2) +
-          ::error:: (elle inactive). updateListing (PATCH / PUT /shops/x/listings/<id>) TASLAK MODUNDA HIC GONDERILMEZ (CLAUDE.md 7 Eyl:
-          updateListing taslagi yayina alir; Serdar 18 Ara: yeni ilan en cok DRAFT); hicbir yazma govdesinde "state" ya da "renew"
-          iceren alan gitmez (taslak_govde_kapi). --listing-id: yarim kalan taslaga devam (draft + ayni baslik olmali; her asama once okunur,
-          eksikse yazilir, uyusmayan yari dolu asama -> DUR; silme yok).
-  yayin   YALNIZ SERDAR'IN ACIK ONAYIYLA (Serdar 18 Ara: hicbir yeni ilan yayinlanmayacak). U2_SERDAR_ONAY_KAYDI (KARARLAR dosya adi / id)
-          bos ise ve U2_ILAN_ONAY=yayin:<listing_id> degilse hicbir istek gitmez. Once taslak geri okumasi SPEC ile birebir (state draft);
-          sonra yalniz PATCH {"state": "active"}; iki ardisik okuma active + yeniden karsilastirma.
-Tum istekler ortak istemciden (etsy_common.Etsy._call / post_file): html_coz, RU kapisi, AI beyan kapisi (artwork_kabul / artwork_kabul_cam
-baglaminda, SPEC artwork_notu), metin yasak kapisi (yazimlarda ENGEL), kota sert tabani KOTA_SINIRI (10) her istekten once ve sonra.
+          -> tam geri okuma + SPEC karsilastirmasi (FAIL = DUR). Her yazim asamasindan sonra state okunur: "active" -> TEK acil PATCH
+          {"state": "inactive"} (kosu basina bir kez; camstd_taslak.Kilitli emsali) + geri okuma + DUR (cikis 2) + ::error::. Bunun disinda
+          updateListing (PATCH / PUT /shops/x/listings/<id>) TASLAK MODUNDA HIC GONDERILMEZ (CLAUDE.md 7 Eyl: updateListing taslagi yayina
+          alir; Serdar 18 Ara: yeni ilan en cok DRAFT); hicbir yazma govdesinde "state" ya da "renew" iceren alan gitmez (taslak_govde_kapi).
+          --listing-id: yarim kalan taslaga devam (draft + ayni baslik olmali; her asama once okunur, eksikse yazilir, uyusmayan yari dolu
+          asama -> DUR; silme yok). Pilotta (taslak / yayin) her gorsel / video / dosyada SPEC sha256 zorunlu.
+  yayin   YALNIZ SERDAR'IN ACIK ONAYIYLA (Serdar 18 Ara: hicbir yeni ilan yayinlanmayacak). Token / istek oncesi: U2_SERDAR_ONAY_KAYDI bicimi
+          KARARLAR_<YYYYMMDD>_<no>, U2_ILAN_ONAY=yayin:<listing_id>, U2_KARARLAR_YOL (Drive AstroLove_KARARLAR_<ayni tarih>_*) ve yerel kopyasi
+          U2_KARARLAR_DOSYA icinde 'yayin:<listing_id>' (okunamazsa DUR), SPEC klasorundeki ILAN_IZI.json ayni ilan. Is akisinda ayri job
+          (environment serdar-yayin). Once taslak geri okumasi SPEC ile birebir (state draft); sonra yalniz PATCH {"state": "active"}; iki
+          ardisik okuma active + yeniden karsilastirma.
+SPEC yollari SPEC klasorune hapsedilir (mutlak / '..' / klasor disi FAIL); dijital dosya uzantisi .pdf .zip .png .jpg .jpeg.
+AI beyan notu (Merkez 18 Ara, taslak / pilot): digital -> artwork_notu "dijital" (ARTWORK_NOTE_DIJITAL, artwork_kabul_dijital baglami), physical
+-> "poster" (ARTWORK_NOTE, artwork_kabul); uyusmazlik FAIL.
+Tum istekler ortak istemciden (etsy_common.Etsy._call / post_file): html_coz, RU kapisi, AI beyan kapisi (SPEC artwork_notu baglaminda), metin
+yasak kapisi (yazimlarda ENGEL), kota sert tabani KOTA_SINIRI (10) her istekten once ve sonra.
 Tek Etsy kosusu kilidi is akisinda (kilit_bekle.py). Sir loga yazilmaz (TokenStore maskeler).
-Kullanim: u2_ilan_yazici.py --mod kuru|taslak|yayin --spec SPEC.json --out OUT [--listing-id N]
-Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE, U2_ILAN_ONAY, U2_SERDAR_ONAY_KAYDI."""
+Kullanim: u2_ilan_yazici.py --mod kuru|taslak|yayin --spec SPEC.json --out OUT [--listing-id N] [--onay-kontrol]
+Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE, U2_ILAN_ONAY, U2_SERDAR_ONAY_KAYDI, U2_KARARLAR_YOL, U2_KARARLAR_DOSYA."""
 import argparse
 import hashlib
 import html
@@ -31,17 +37,22 @@ import struct
 import sys
 import time
 import urllib.parse
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import etsy_common as EC  # noqa: E402
-from etsy_common import (ARTWORK_NOTE, ARTWORK_NOTE_CAM, KOTA_SINIRI, Etsy, TokenStore, artwork_kabul, artwork_kabul_cam,  # noqa: E402
-                         beyan_var, html_coz, mask, metin_yasak_kapisi)
+from etsy_common import (ARTWORK_NOTE, ARTWORK_NOTE_DIJITAL, KOTA_SINIRI, Etsy, TokenStore, artwork_kabul,  # noqa: E402
+                         artwork_kabul_dijital, beyan_var, html_coz, mask, metin_yasak_kapisi)
 import camstd_taslak as CT  # noqa: E402  (boyut, sha256, para, baslik_haritasi, hazirlik_eslesir, SaltOkur: ayni olculmus yollar)
 import cam_std_etsy_oku as OKU  # noqa: E402  (sayfali / duz salt okuma, kesik okuma DUR)
 
 ONAY = "U2_ILAN_ONAY"                       # taslak: "taslak"; yayin: "yayin:<listing_id>"
 SERDAR_KAYIT = "U2_SERDAR_ONAY_KAYDI"       # yayin: Serdar'in acik onayinin KARARLAR kaydi (bos -> yayin YOK)
+KARAR_DOSYA = "U2_KARARLAR_DOSYA"           # yayin: KARARLAR dosyasinin yerel kopyasi (is akisi Drive'dan kilitten ONCE indirir)
+KARAR_YOL = "U2_KARARLAR_YOL"               # yayin: o dosyanin Drive yolu (ad + tarih kontrolu)
+SERDAR_KAYIT_RX = re.compile(r"KARARLAR_(20[0-9]{6})_[0-9]{1,4}")                     # fullmatch (is akisi ile ayni bicim)
+KARAR_YOL_RX = re.compile(r"(?:[A-Za-z0-9_.-]+/)*AstroLove_KARARLAR_(20[0-9]{6})_[A-Za-z0-9_.-]+")   # fullmatch
+IZ_AD = "ILAN_IZI.json"                     # taslak / yayin kosusunun listing_id izi (is akisi SPEC klasorune yazar; sonraki kosu okur)
 SEMA = "u2-ilan-v1"
 BASLIK_MAX, BASLIK_KELIME_UYARI = 140, 15    # 15 ve ustu kelime: uyari (brief: baslik 15 kelimeden az)
 ETIKET_SAY, ETIKET_MAX, SKU_MAX, ALT_MAX = 13, 20, 32, 250
@@ -49,14 +60,20 @@ GORSEL_MAX, KISA_KENAR_MIN = 20, 2000        # etsy_aktif_denetim.py:22 (kisa ke
 DOSYA_MAX, DOSYA_BAYT = 5, 20 * 1024 * 1024  # Etsy dijital: en cok 5 dosya x 20 MB
 VIDEO_SN, VIDEO_MAX_BAYT = (5.0, 15.0), 100 * 1024 * 1024
 TALIMAT_MAX, KISISEL_KARAKTER_MAX = 120, 1024
-VARYASYON_TUR_MAX = 3
+KISISEL_SORU_MAX = 45                        # OAS 3.0.0 question_text 1..45 (by_taslak_hazirlik.py:166)
+VARYASYON_TUR_MAX, VARYASYON_DEGER_MAX = 3, 70   # Etsy ekrani (Merkez 18 Ara, ekranda dogrulandi): en cok 3 tur, tur basina 70 secenek
+DOSYA_UZANTI = (".pdf", ".zip", ".png", ".jpg", ".jpeg")   # dijital dosya beyaz listesi
+SHA_RX = re.compile(r"[0-9a-f]{64}")
 KOMB_MAX = {1: 4900, 2: 4900, 3: 2500}       # tur sayisi -> en cok kombinasyon
 KOMB_FIYATLI_MAX = 400                       # ayri fiyatli varyasyonda en cok kombinasyon
 CUSTOM_PID = (513, 514)                      # Etsy ozel varyasyon ozellikleri (pod_listing_create.py:396)
 WHO = {"i_did", "someone_else", "collective"}
 WHEN = {"made_to_order", "2020_2026"}        # yeni urun: dijital77.py WHEN_MADE_IZIN (oas 3.0.0 alt kumesi)
 STOK = 999
-NOTLAR = {"poster": (ARTWORK_NOTE, artwork_kabul), "cam": (ARTWORK_NOTE_CAM, artwork_kabul_cam)}
+# AI beyan notu (Merkez 18 Ara, yalniz taslak / pilot): dijital -> YALNIZ ARTWORK_NOTE_DIJITAL (artwork_kabul_dijital baglami: poster / cam notu
+# ve AI sozcugu kabul edilmez); fiziksel -> poster ARTWORK_NOTE aynen. SPEC tur ile not uyusmazsa FAIL; baska not (cam dahil) FAIL.
+NOTLAR = {"poster": (ARTWORK_NOTE, artwork_kabul), "dijital": (ARTWORK_NOTE_DIJITAL, artwork_kabul_dijital)}
+TUR_NOT = {"digital": "dijital", "physical": "poster"}
 TUM = ("baslik", "aciklama", "etiket", "alt", "kisisel", "varyasyon", "malzeme", "dosya_adi", "video_adi")
 YASAK = [   # (ad, desen, alanlar; None = tum musteri metni). Brief U2 + CLAUDE.md Urun metni; etsy_common METIN_KESIN ayrica ENGEL modunda
     ("premium", r"\bpremium\b", None),
@@ -138,9 +155,22 @@ def spec_yukle(yol):
 
 
 def _yol(kok, d):
-    q = Path(str(d or ""))
-    q = q if q.is_absolute() else Path(kok) / q
-    return q
+    """SPEC klasoru hapsi (inceleme O2): bos, mutlak (posix / windows / surucu), '..' iceren ya da resolve() sonrasi (symlink dahil)
+    SPEC klasoru disina cikan yol -> None (cagiran FAIL yazar)."""
+    s = str(d or "")
+    if not s.strip() or any(ord(c) < 32 for c in s):
+        return None
+    pp, pw = PurePosixPath(s), PureWindowsPath(s)
+    if pp.is_absolute() or pw.is_absolute() or pw.drive or pw.root or ".." in pp.parts or ".." in pw.parts:
+        return None
+    k = Path(kok).resolve()
+    try:
+        r = (k / s).resolve()
+    except (OSError, RuntimeError):
+        return None
+    if r == k or not r.is_relative_to(k):
+        return None
+    return r
 
 
 def _alan_metinleri(S):
@@ -182,10 +212,19 @@ def kombinasyon(V):
     return n
 
 
-def kapilar(S, kok):  # noqa: C901
+def kapilar(S, kok, mod="kuru"):  # noqa: C901
     """Ag oncesi tum SPEC kapilari. -> dict(hata, uyari, gorseller[(rank, yol, alt, sha, (w,h))], video (yol, sha, sn) | None,
-    dosyalar[(rank, yol, ad, bayt, sha)])."""
+    dosyalar[(rank, yol, ad, bayt, sha)]). mod taslak / yayin (pilot): her gorsel / video / dosyada SPEC sha256 ZORUNLU (K3); kuruda
+    eksik sha256 UYARI (olculen deger uyariya ve plana yazilir)."""
     h, u = [], []
+
+    def sha_kapi(ad, spec_sha, s):
+        if spec_sha in (None, ""):
+            (h if mod in ("taslak", "yayin") else u).append(f"{ad}: sha256 SPEC'te yok (pilotta zorunlu; olculen {s})")
+        elif not (isinstance(spec_sha, str) and SHA_RX.fullmatch(spec_sha.lower())):
+            h.append(f"{ad}: sha256 bicimi gecersiz (64 hex)")
+        elif spec_sha.lower() != s:
+            h.append(f"{ad}: sha256 SPEC ile uyusmuyor")
     R = dict(hata=h, uyari=u, gorseller=[], video=None, dosyalar=[])
     if S.get("sema") != SEMA:
         h.append(f"sema '{S.get('sema')}' (beklenen {SEMA})")
@@ -240,7 +279,9 @@ def kapilar(S, kok):  # noqa: C901
     # AI beyan: aciklamada SPEC artwork_notu cumlesi birebir (etsy_common AI beyan kapisi createDraftListing'i bu baglamda denetler)
     notu = S.get("artwork_notu")
     if notu not in NOTLAR:
-        h.append(f"artwork_notu '{notu}' (poster | cam; yeni not cumlesi Merkez karari)")
+        h.append(f"artwork_notu '{notu}' (dijital | poster; baska not Merkez karari)")
+    elif tur in TUR_NOT and notu != TUR_NOT[tur]:
+        h.append(f"artwork_notu '{notu}' tur '{tur}' ile uyusmuyor (digital -> dijital, physical -> poster)")
     elif isinstance(d, str):
         cumle, ctx = NOTLAR[notu]
         with ctx():
@@ -296,6 +337,8 @@ def kapilar(S, kok):  # noqa: C901
                 h.append(f"varyasyon bicimi {v}"); continue
             if v.get("property_id") is not None and not isinstance(v["property_id"], int):
                 h.append(f"varyasyon {v['ad']}: property_id tamsayi degil")
+            if len(v["degerler"]) > VARYASYON_DEGER_MAX:
+                h.append(f"varyasyon {v['ad']}: {len(v['degerler'])} secenek > {VARYASYON_DEGER_MAX}")
             adlar = [str((x or {}).get("ad") or "").strip() for x in v["degerler"]]
             if not all(adlar) or len({a.lower() for a in adlar}) != len(adlar):
                 h.append(f"varyasyon {v['ad']}: bos / tekrarli deger")
@@ -331,6 +374,8 @@ def kapilar(S, kok):  # noqa: C901
                 h.append(f"kisisellestirme talimati {len(k['talimat'])} > {TALIMAT_MAX}")
             if not (isinstance(k.get("soru"), str) and k["soru"].strip()):
                 h.append("kisisellestirme sorusu bos")
+            elif len(k["soru"]) > KISISEL_SORU_MAX:
+                h.append(f"kisisellestirme sorusu {len(k['soru'])} > {KISISEL_SORU_MAX} karakter")
             if not (isinstance(k.get("en_cok_karakter"), int) and 1 <= k["en_cok_karakter"] <= KISISEL_KARAKTER_MAX):
                 h.append(f"kisisellestirme en_cok_karakter 1..{KISISEL_KARAKTER_MAX} olmali")
     # gorseller
@@ -344,6 +389,8 @@ def kapilar(S, kok):  # noqa: C901
             h.append(f"gorsel {i}: bicim"); continue
         p = _yol(kok, g.get("dosya"))
         alt = g.get("alt") or ""
+        if p is None:
+            h.append(f"gorsel {i}: yol gecersiz / SPEC klasoru disinda ({str(g.get('dosya'))[:80]})"); continue
         if not p.is_file():
             h.append(f"gorsel {i}: dosya yok {p.name}"); continue
         if p.suffix.lower() not in (".jpg", ".jpeg", ".png"):
@@ -358,8 +405,7 @@ def kapilar(S, kok):  # noqa: C901
         if len(alt) > ALT_MAX:
             h.append(f"gorsel {i}: alt metin {len(alt)} > {ALT_MAX}")
         s = CT.sha256(p)
-        if g.get("sha256") and str(g["sha256"]).lower() != s:
-            h.append(f"gorsel {i} {p.name}: sha256 SPEC ile uyusmuyor")
+        sha_kapi(f"gorsel {i} {p.name}", g.get("sha256"), s)
         shalar.append(s)
         R["gorseller"].append((i, p, alt, s, tuple(bo)))
     if len(set(shalar)) != len(shalar):
@@ -368,7 +414,9 @@ def kapilar(S, kok):  # noqa: C901
     vd = S.get("video")
     if vd is not None:
         p = _yol(kok, (vd or {}).get("dosya")) if isinstance(vd, dict) else None
-        if p is None or not p.is_file():
+        if p is None:
+            h.append("video: yol gecersiz / SPEC klasoru disinda / bicim")
+        elif not p.is_file():
             h.append("video dosyasi yok")
         else:
             sn = mp4_sure(p)
@@ -381,8 +429,7 @@ def kapilar(S, kok):  # noqa: C901
             elif not VIDEO_SN[0] <= sn <= VIDEO_SN[1]:
                 h.append(f"video {p.name}: sure {sn:.2f} sn ({VIDEO_SN[0]:.0f}-{VIDEO_SN[1]:.0f} sn olmali)")
             s = CT.sha256(p)
-            if vd.get("sha256") and str(vd["sha256"]).lower() != s:
-                h.append(f"video {p.name}: sha256 SPEC ile uyusmuyor")
+            sha_kapi(f"video {p.name}", vd.get("sha256"), s)
             R["video"] = (p, s, sn)
     # dijital dosyalar
     F = S.get("dosyalar") or []
@@ -395,17 +442,22 @@ def kapilar(S, kok):  # noqa: C901
             if not isinstance(f, dict):
                 h.append(f"dosya {i}: bicim"); continue
             p = _yol(kok, f.get("dosya"))
-            ad = f.get("ad") or p.name
+            if p is None:
+                h.append(f"dosya {i}: yol gecersiz / SPEC klasoru disinda ({str(f.get('dosya'))[:80]})"); continue
+            ad = str(f.get("ad") or p.name)
             if not p.is_file():
                 h.append(f"dosya {i}: yok {p.name}"); continue
+            if p.suffix.lower() not in DOSYA_UZANTI or Path(ad).suffix.lower() != p.suffix.lower():
+                h.append(f"dosya {i} {ad}: uzanti {p.suffix!r} / ad uzantisi {Path(ad).suffix!r} ({' '.join(DOSYA_UZANTI)}; ikisi ayni olmali)")
+            if re.search(r"[/\\\x00-\x1f]", ad):
+                h.append(f"dosya {i}: adda gecersiz karakter (/ \\ ya da kontrol karakteri)")
             n = p.stat().st_size
             if n > DOSYA_BAYT:
                 h.append(f"dosya {i} {ad}: {n} bayt > 20 MB")
             if n == 0:
                 h.append(f"dosya {i} {ad}: bos")
             s = CT.sha256(p)
-            if f.get("sha256") and str(f["sha256"]).lower() != s:
-                h.append(f"dosya {i} {ad}: sha256 SPEC ile uyusmuyor")
+            sha_kapi(f"dosya {i} {ad}", f.get("sha256"), s)
             adlar.append(ad.lower())
             R["dosyalar"].append((i, p, ad, n, s))
         if len(set(adlar)) != len(adlar):
@@ -509,18 +561,28 @@ def taslak_govde_kapi(method, path, *govdeler):
 
 
 class U2Istemci(CT.SaltOkur):
-    """mod kuru: YALNIZ GET. mod taslak: createDraftListing (yalniz taslak_olustur icinde) + o ilanin alt uclari; updateListing YOK.
+    """mod kuru: YALNIZ GET. mod taslak: createDraftListing (yalniz taslak_olustur icinde) + o ilanin alt uclari; updateListing YOK;
+    tek istisna acil_inaktif(): active gorulurse kosu basina tek PATCH {"state": "inactive"} (camstd_taslak.Kilitli emsali).
     mod yayin: YALNIZ PATCH /shops/x/listings/<lid> {"state": "active"} (yayinla icinde). Tum istekler artwork baglaminda."""
     mod = "kuru"
     lid = None
     notu = "poster"
     _olustur = False
     _yayin = False
+    _acil = False
+    _acil_kullanildi = False
 
     def _ctx(self):
         return NOTLAR.get(self.notu, NOTLAR["poster"])[1]()
 
     def _izin(self, m, path, kw):
+        if self.mod == "taslak" and self._acil:
+            # ACIL GERI ALMA (inceleme O5; emsal camstd_taslak.Kilitli): yalniz acil_inaktif() icinde, kosu basina TEK istek,
+            # yalniz bu taslagin PATCH {"state": "inactive"}'i. Baska hicbir PATCH taslak modunda yok (taslak_govde_kapi asagida).
+            if not (self.lid and m == "PATCH" and re.match(rf"^/shops/\d+/listings/{int(self.lid)}$", path)
+                    and kw.get("data") == {"state": "inactive"} and kw.get("json_body") is None and not kw.get("params")):
+                raise SystemExit(f"YASAK (taslak acil): yalniz PATCH /shops/x/listings/{self.lid} {{'state': 'inactive'}}; {m} {path}")
+            return
         if self.mod == "taslak":
             taslak_govde_kapi(m, path, kw.get("data"), kw.get("json_body"), kw.get("params"))
             ok = [("POST", r"^/shops/\d+/listings$")] if self._olustur else []
@@ -562,6 +624,17 @@ class U2Istemci(CT.SaltOkur):
             return self._call("POST", f"/shops/{shop}/listings", data=body, tek=True)
         finally:
             self._olustur = False
+
+    def acil_inaktif(self, shop):
+        """Taslak modunda bir yazimdan sonra state active okundu: TEK PATCH {"state": "inactive"} (kosu basina bir kez)."""
+        if self.mod != "taslak" or not self.lid or self._acil_kullanildi:
+            raise SystemExit("YASAK (taslak acil): acil inactive yalniz taslak modunda, islenen taslakta ve kosu basina bir kez")
+        self._acil_kullanildi = True
+        self._acil = True
+        try:
+            return self._call("PATCH", f"/shops/{shop}/listings/{int(self.lid)}", data={"state": "inactive"}, tek=True)   # 5xx'te yeniden yok
+        finally:
+            self._acil = False
 
     def yayinla(self, shop, lid):
         self._yayin = True
@@ -661,6 +734,17 @@ def magaza_dogrula(api, shop, S):  # noqa: C901
     M["sayilar"] = {}
     M["basliklar"] = CT.baslik_haritasi(api, shop, M["sayilar"])
     return M
+
+
+def _bnorm(t):
+    """Ayni baslik karsilastirmasi (inceleme K2): HTML varligi cozulur, bosluklar tek bosluk, casefold."""
+    return " ".join(html.unescape(str(t or "")).split()).casefold()
+
+
+def ayni_baslik(M, baslik):
+    """Magazadaki (draft + inactive + active) normalize edilmis ayni baslikli ilanlar -> [(listing_id, state)]."""
+    n = _bnorm(baslik)
+    return sorted({(x[0], x[1]) for k, v in (M.get("basliklar") or {}).items() if _bnorm(k) == n for x in v}, key=str)
 
 
 def istek_tahmini(S, K, M):
@@ -774,6 +858,10 @@ class Durum:
 
     def kaydet(self):
         (self.out / "DURUM.json").write_text(json.dumps(self.D, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
+        if self.D["mod"] in ("taslak", "yayin") and self.D.get("listing_id") not in (None, ""):   # K2: is akisi SPEC klasorune yazar
+            (self.out / IZ_AD).write_text(json.dumps(dict(sema=SEMA, sku=self.D.get("sku"), baslik=self.D.get("baslik"),
+                                                          listing_id=self.D["listing_id"], mod=self.D["mod"], kosu=self.D.get("kosu")),
+                                                     indent=1, ensure_ascii=False), encoding="utf-8")
         D = self.D
         md = [f"# U2 ilan yazici: {D['mod']} | {D['sonuc']}", "", f"- SKU: {D.get('sku')} | listing_id: {D.get('listing_id')}",
               f"- baslik: {D.get('baslik')}", f"- kota: {D.get('kota')}"]
@@ -808,7 +896,7 @@ def kuru(api, shop, S, K, D, listing_id=None):
     D.D["hata"] += M["hata"]
     D.D["okunan"] = M["okunan"]
     D.D["ilan_sayilari"] = M["sayilar"]
-    ayni = M["basliklar"].get(S.get("baslik") or "", [])
+    ayni = ayni_baslik(M, S.get("baslik"))
     D.D["ayni_baslik"] = ayni
     if listing_id:
         lid = int(listing_id)
@@ -848,8 +936,22 @@ def taslak(api, shop, S, K, D, listing_id=None):  # noqa: C901
     if api.remaining is None or int(api.remaining) < tahmin + KOTA_SINIRI:
         dur(D, f"DUR: kota {api.remaining} < tahmini istek {tahmin} + {KOTA_SINIRI}")
     title = S["baslik"]
-    ayni = sorted(set(M["basliklar"].get(title, [])))
+    ayni = ayni_baslik(M, title)
     lid = int(listing_id) if listing_id else None
+
+    def acil(adim):
+        """Serdar 18 Ara: yeni ilan en cok DRAFT. Active goruldu -> TEK PATCH {"state": "inactive"} + geri okuma; her durumda DUR (cikis 2)."""
+        st2 = "?"
+        try:
+            api.acil_inaktif(shop)
+            st2 = (api.get(f"/listings/{lid}", ok404=True) or {}).get("state")
+        except BaseException as e:  # noqa: BLE001 PATCH / okuma hatasi da DUR (cikis 2)
+            st2 = f"hata {type(e).__name__}: {str(e)[:200]}"
+        D.D["acil_inactive"] = dict(adim=adim, sonra=st2)
+        print(f"::error::ACIL: listing {lid} '{adim}' sonrasi ACTIVE -> acil inactive (simdi {st2}). TUM IS DURDU.", flush=True)
+        if st2 != "inactive":
+            print(f"::error::ACIL BASARISIZ: listing {lid} hala {st2}; Etsy panelinden elle inactive / draft yapilmali.", flush=True)
+        dur(D, f"DUR: {lid} {adim} sonrasi state active (beklenen draft); acil inactive sonrasi {st2}", kod=2)
 
     def state_oku(adim):
         L = None
@@ -862,10 +964,8 @@ def taslak(api, shop, S, K, D, listing_id=None):  # noqa: C901
             dur(D, f"DUR: /listings/{lid} okunamadi ({adim})")
         st = L.get("state")
         D.asama(f"{adim}: state={st} kota={api.remaining}")
-        if st == "active":   # Serdar 18 Ara: yeni ilan en cok DRAFT. updateListing taslak modunda yok: elle inactive (PATCH gonderilmez)
-            print(f"::error::ACIL: listing {lid} '{adim}' sonrasi ACTIVE. Taslak modu updateListing gondermez; Etsy panelinden elle "
-                  f"inactive / draft yapilmali. TUM IS DURDU.", flush=True)
-            dur(D, f"DUR: {lid} {adim} sonrasi state active (beklenen draft)", kod=2)
+        if st == "active":
+            acil(adim)
         if st != "draft":
             dur(D, f"DUR: {lid} {adim} sonrasi state {st} (beklenen draft)")
         return L
@@ -974,8 +1074,7 @@ def taslak(api, shop, S, K, D, listing_id=None):  # noqa: C901
     kotu = [k for k, v in Kt.items() if not v]
     log(f"::warning::TASLAK {lid} state={G['L'].get('state')} | kontrol {len(Kt) - len(kotu)}/{len(Kt)} | FAIL {kotu} | kota {api.remaining}")
     if G["L"].get("state") == "active":
-        print(f"::error::ACIL: listing {lid} geri okumada ACTIVE; Etsy panelinden elle inactive yapilmali.", flush=True)
-        dur(D, f"DUR: {lid} son state active", kod=2)
+        acil("8 geri okuma")
     if kotu:
         dur(D, f"FAIL geri okuma {lid}: {kotu}")
     D.D["sonuc"] = "PASS (TASLAK)"
@@ -983,18 +1082,74 @@ def taslak(api, shop, S, K, D, listing_id=None):  # noqa: C901
     return 0
 
 
+def serdar_kaydi_dogrula(lid):
+    """YAYIN KILIDI (inceleme O1, Serdar 18 Ara: hicbir ilan Serdar onayi olmadan active olmaz). Hepsi Etsy / token oncesi:
+    (a) U2_SERDAR_ONAY_KAYDI bicimi KARARLAR_<YYYYMMDD>_<no>; (b) U2_KARARLAR_YOL = Drive'daki AstroLove_KARARLAR_<ayni tarih>_* dosyasi;
+    (c) U2_KARARLAR_DOSYA = o dosyanin yerel kopyasi (is akisi kilitten ONCE indirir) icinde 'yayin:<listing_id>' gecer.
+    Okuma yolu yok / bos / okunamaz -> DUR (guvenli taraf). -> kayit."""
+    k = os.environ.get(SERDAR_KAYIT, "")
+    if not k.strip():
+        raise SystemExit(f"DUR: yayin modu yalniz Serdar'in acik onayiyla ({SERDAR_KAYIT} bos); hicbir istek gonderilmedi")
+    m = SERDAR_KAYIT_RX.fullmatch(k)
+    if not m:
+        raise SystemExit(f"DUR: {SERDAR_KAYIT} bicimi KARARLAR_<YYYYMMDD>_<no> degil; hicbir istek gonderilmedi")
+    yol = os.environ.get(KARAR_YOL, "")
+    ym = KARAR_YOL_RX.fullmatch(yol)
+    if not ym or any(x in (".", "..") for x in yol.split("/")):
+        raise SystemExit(f"DUR: {KARAR_YOL} AstroLove_KARARLAR_<YYYYMMDD>_* Drive yolu degil; Serdar onayi okunamadi, hicbir istek gonderilmedi")
+    if ym.group(1) != m.group(1):
+        raise SystemExit(f"DUR: KARARLAR dosyasi tarihi {ym.group(1)} kayit tarihi {m.group(1)} ile uyusmuyor; hicbir istek gonderilmedi")
+    dosya = os.environ.get(KARAR_DOSYA, "")
+    p = Path(dosya) if dosya.strip() else None
+    try:
+        metin = p.read_text(encoding="utf-8", errors="replace") if p is not None and p.is_file() else ""
+    except OSError:
+        metin = ""
+    if not metin.strip():
+        raise SystemExit(f"DUR: KARARLAR dosyasi okunamadi / bos ({KARAR_DOSYA}); Serdar onayi dogrulanamadi, hicbir istek gonderilmedi")
+    if not re.search(rf"(?<![0-9A-Za-z_])yayin:{int(lid)}(?![0-9])", metin):
+        raise SystemExit(f"DUR: KARARLAR dosyasinda 'yayin:{int(lid)}' yok; Serdar onayi yok, hicbir istek gonderilmedi")
+    return k
+
+
+def iz_kontrol(kok, mod, lid):
+    """Inceleme K2: SPEC klasorundeki ILAN_IZI.json (onceki taslak / yayin kosusunun listing_id'si; is akisi yazar) -> hata metni ya da None.
+    taslak yeni ilan: iz sayi / BELIRSIZ ise yeni taslak acilmaz. --listing-id: iz sayi ise ayni olmali. yayin: iz ZORUNLU ve ayni ilan."""
+    p = Path(kok) / IZ_AD
+    iz = None
+    if p.exists():
+        try:
+            iz = json.loads(p.read_text(encoding="utf-8")).get("listing_id")
+        except (OSError, ValueError, AttributeError):
+            return f"{IZ_AD} okunamadi (bozuk)"
+    sayi = isinstance(iz, int) and not isinstance(iz, bool)
+    if mod == "yayin":
+        if not (sayi and lid and iz == int(lid)):
+            return f"{IZ_AD} listing_id {iz!r} yayinlanacak ilan {lid} degil (yayin yalniz bu SPEC'in taslak kosusunun ilanina)"
+        return None
+    if lid:
+        if sayi and iz != int(lid):
+            return f"{IZ_AD}: bu SPEC'in ilani {iz}, --listing-id {lid} farkli"
+        return None
+    if sayi or iz == "BELIRSIZ":
+        return f"{IZ_AD}: bu SPEC icin onceki kosu ilan acti / acmis olabilir ({iz}); yeni taslak acilmaz (--listing-id ile devam ya da elle kontrol)"
+    return None
+
+
 def yayin(api, shop, S, K, D, listing_id):
-    if not os.environ.get(SERDAR_KAYIT, "").strip():
-        dur(D, f"DUR: yayin modu yalniz Serdar'in acik onayiyla: {SERDAR_KAYIT} bos")
+    try:
+        kayit = serdar_kaydi_dogrula(listing_id)
+    except SystemExit as e:
+        dur(D, str(e.code))
     if K["hata"]:
         D.D["hata"] += K["hata"]; dur(D, f"DUR-ON: SPEC kapilari {K['hata'][:5]}")
     lid = int(listing_id)
-    D.D["listing_id"], D.D["serdar_onay_kaydi"] = lid, os.environ[SERDAR_KAYIT].strip()
+    D.D["listing_id"], D.D["serdar_onay_kaydi"] = lid, kayit
     api.mod, api.notu, api.lid = "yayin", S["artwork_notu"], lid
     M = magaza_dogrula(api, shop, S)
     if M["hata"]:
         D.D["hata"] += M["hata"]; dur(D, f"DUR: magaza dogrulamasi {M['hata'][:5]}")
-    ayni = M["basliklar"].get(S["baslik"], [])
+    ayni = ayni_baslik(M, S["baslik"])
     if [x for x in ayni if int(x[0]) != lid]:
         dur(D, f"DUR: ayni baslikli baska ilan {ayni}")
     if api.remaining is None or int(api.remaining) < 40 + KOTA_SINIRI:
@@ -1043,6 +1198,7 @@ def main(argv=None, api=None):
     ap.add_argument("--spec", required=True)
     ap.add_argument("--out", default="_out")
     ap.add_argument("--listing-id", default="")
+    ap.add_argument("--onay-kontrol", action="store_true", help="yalniz onay + KARARLAR + SPEC + iz kapilari (token / istek / cikti yok); kilitten ONCE")
     a = ap.parse_args(argv)
     lid = a.listing_id.strip()
     if lid and not re.fullmatch(r"[1-9][0-9]{0,14}", lid):
@@ -1056,9 +1212,20 @@ def main(argv=None, api=None):
             raise SystemExit(f"DUR: yayin modu yalniz Serdar'in acik onayiyla ({SERDAR_KAYIT} bos); hicbir istek gonderilmedi")
         if not lid or onay != f"yayin:{lid}":
             raise SystemExit(f"DUR: yayin icin --listing-id ve {ONAY}=yayin:<listing_id> gerekli; hicbir istek gonderilmedi")
+        serdar_kaydi_dogrula(lid)
     S, kok = spec_yukle(a.spec)
-    K = kapilar(S, kok)
+    K = kapilar(S, kok, a.mod)
+    iz_h = iz_kontrol(kok, a.mod, lid or None)
+    if a.onay_kontrol:
+        if a.mod != "kuru" and (K["hata"] or iz_h):
+            raise SystemExit(f"DUR-ON: {(K['hata'] + ([iz_h] if iz_h else []))[:5]} (kilit / token / istek yok)")
+        log(f"onay kontrolu PASS ({a.mod})")
+        return 0
     D = Durum(a.out, a.mod, S, a.spec)
+    if iz_h:
+        D.D["hata"].append(iz_h)
+        if a.mod != "kuru":
+            dur(D, f"DUR-ON: {iz_h} (token / istek yok)")
     D.D["uyari"] += K["uyari"]
     for x in K["uyari"]:
         log(f"::warning::{x}")
