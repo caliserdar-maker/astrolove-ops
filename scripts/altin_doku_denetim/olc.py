@@ -62,10 +62,35 @@ def ozet(lab, d, mk):
                 L_std=round(float(Lp.std()), 2), C=round(float(np.hypot(med[1], med[2])), 2))
 
 
+def lin(x):
+    x = x / 255.0
+    return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
+
+
+def yon(a, mk):
+    """Kapsamadan bagimsiz renk yonu: dogrusal RGB'de piksel - yerel zemin = alfa * (altin - zemin); yon alfadan bagimsiz.
+    Yerel zemin: oge maskesinin 6-14 px cevre bandi (maske disi) ortancasi. Donus: birim yon (ortanca) + guc ust %50 pikselleri."""
+    if mk.sum() < 30: return None
+    m8 = mk.astype(np.uint8)
+    band = cv2.dilate(m8, np.ones((29, 29), np.uint8)).astype(bool) & ~cv2.dilate(m8, np.ones((13, 13), np.uint8)).astype(bool)
+    if band.sum() < 30: return None
+    L = lin(a)
+    B = np.median(L[band], 0)
+    v = L[mk] - B; g = np.linalg.norm(v, axis=1)
+    v = v[g >= np.percentile(g, 50)]; v = v / np.linalg.norm(v, axis=1, keepdims=True)
+    u = np.median(v, 0); return u / np.linalg.norm(u)
+
+
 def olc(a):
     R, lab, d, bg = ayir(a)
     S = {k: ozet(lab, d, m) for k, m in R.items()}
     S = {k: v for k, v in S.items() if v}
+    Y = {k: yon(a, R[k]) for k in S}
+    if Y.get('sembol') is not None:
+        for k, v in S.items():
+            if Y.get(k) is not None:
+                v['yon'] = [round(float(x), 4) for x in Y[k]]
+                v['yon_aci_sembol'] = round(float(np.degrees(np.arccos(np.clip(np.dot(Y[k], Y['sembol']), -1, 1)))), 2)
     if 'sembol' in S:
         ref = np.array(S['sembol']['lab'])
         for k, v in S.items():
@@ -117,4 +142,4 @@ if __name__ == '__main__':
     for k, m in R.items(): mm[m] = renk[k]
     sc = 1500 / max(a.shape[:2])
     Image.fromarray(cv2.resize(mm, None, fx=sc, fy=sc, interpolation=cv2.INTER_NEAREST) if sc < 1 else mm).save(cik + '_maske.png')
-    print(json.dumps({k: {kk: v.get(kk) for kk in ('n', 'dE00_sembol', 'L_yayilim', 'doku_orani')} for k, v in S['ogeler'].items()}))
+    print(json.dumps({k: {kk: v.get(kk) for kk in ('n', 'dE00_sembol', 'yon_aci_sembol', 'L_yayilim')} for k, v in S['ogeler'].items()}))
