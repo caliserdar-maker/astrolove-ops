@@ -1,0 +1,110 @@
+[
+ {
+  "dosya": "stars.6.json",
+  "url": "https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/stars.6.json",
+  "indirme": "2026-12-18",
+  "bayt": 656721,
+  "sha256": "0297b8fa3adfbce1dc26566f61c4abcc1df4f29c6a28729ca06b56d1c6d25602",
+  "lisans": "BSD-3-Clause (c) 2015 Olaf Frohn; ust kaynak XHIP (VizieR V/137D)"
+ },
+ {
+  "dosya": "constellations.lines.json",
+  "url": "https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/constellations.lines.json",
+  "indirme": "2026-12-18",
+  "bayt": 27136,
+  "sha256": "294f66bef5d5cf50b1e17f16d2efa1d97a15131612c68dd935adef6e7373e13c",
+  "lisans": "BSD-3-Clause (c) 2015 Olaf Frohn; IAU takimyildiz sayfasi + yazarin duzeltmeleri"
+ },
+ {
+  "dosya": "starnames.json",
+  "url": "https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/starnames.json",
+  "indirme": "2026-12-18",
+  "bayt": 680627,
+  "sha256": "19c84bc885f8a97c3b8e1f6a380084c575a9758dedfe35256e911a823ec3a695",
+  "lisans": "BSD-3-Clause; KULLANILMIYOR (yildiz adi yazilmiyor)"
+ },
+ {
+  "dosya": "de421.bsp",
+  "url": "https://ssd.jpl.nasa.gov/ftp/eph/planets/bsp/de421.bsp",
+  "indirme": "2026-12-18",
+  "bayt": 16788480,
+  "sha256": "a20a7139da04cbc462454634918e9a9ca69127044e2cc9d4f9c16e238d2deedc",
+  "lisans": "NASA JPL efemerisi (ABD kamu kurumu verisi)"
+ },
+ {
+  "dosya": "cities15000.zip",
+  "url": "https://download.geonames.org/export/dump/cities15000.zip",
+  "indirme": "2026-12-18",
+  "bayt": 3371964,
+  "sha256": "da7dae05e969538610ec7f3cae3f22261a59d38212af5415305d6cb2b6393562",
+  "lisans": "CC BY 4.0 (GeoNames)"
+ },
+ {
+  "dosya": "admin1CodesASCII.txt",
+  "url": "https://download.geonames.org/export/dump/admin1CodesASCII.txt",
+  "indirme": "2026-12-18",
+  "bayt": 151753,
+  "sha256": "ba73af817b69f27cf741a8e5254bb602c5ddcf34e3c085cd71177d6e99d5acb9",
+  "lisans": "CC BY 4.0 (GeoNames)"
+ },
+ {
+  "dosya": "countryInfo.txt",
+  "url": "https://download.geonames.org/export/dump/countryInfo.txt",
+  "indirme": "2026-12-18",
+  "bayt": 32112,
+  "sha256": "79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04",
+  "lisans": "CC BY 4.0 (GeoNames)"
+ },
+ {
+  "dosya": "geonames_readme.txt",
+  "url": "https://download.geonames.org/export/dump/readme.txt",
+  "indirme": "2026-12-18",
+  "bayt": 8843,
+  "sha256": "b1957379b6c1242c700c98ac9a8aa0a09f56c3c0a50ee72175527005f48ef2c5",
+  "lisans": "lisans metni"
+ },
+ {
+  "dosya": "ybsc5.gz",
+  "url": "http://tdc-www.harvard.edu/catalogs/ybsc5.gz",
+  "indirme": "2026-12-18",
+  "bayt": 573921,
+  "sha256": "3dc44b1e90be8fbe5bcc7656032560f51275f985c7e3f783c9028e1838ec7bed",
+  "lisans": "Yale BSC5; lisans belirsiz (HEASARC notu); YALNIZ dogruluk testinde capraz kontrol"
+ },
+ {
+  "dosya": "fonts/Cinzel.ttf",
+  "bayt": 125468,
+  "sha256": "f4d83d34d1f6c741193e4acf4b3dff9531e5a67b6aa65228d00a7db72a4e0f34",
+  "lisans": "SIL OFL 1.1 (Google Fonts); depodaki/siparis motorundaki kopya"
+ },
+ {
+  "dosya": "fonts/CormorantGaramond-Italic.ttf",
+  "bayt": 715644,
+  "sha256": "0f48ea6abb2084537854f7174c470991a463b13036309e3b50a81511611c530d",
+  "lisans": "SIL OFL 1.1 (Google Fonts); depodaki/siparis motorundaki kopya"
+ },
+ {
+  "dosya": "fonts/CormorantGaramond.ttf",
+  "bayt": 1195560,
+  "sha256": "b20b7d9626dd956b2c5e558692ad328b1f19e3275e2782db4fa07670d83f35e0",
+  "lisans": "SIL OFL 1.1 (Google Fonts); depodaki/siparis motorundaki kopya"
+ },
+ {
+  "dosya": "fonts/EBGaramond-Italic.ttf",
+  "bayt": 754468,
+  "sha256": "bba2c4499c93c9612b90b9825d32b07da52fce2fe57562a1eb6b833553f93c4e",
+  "lisans": "SIL OFL 1.1 (Google Fonts); depodaki/siparis motorundaki kopya"
+ },
+ {
+  "dosya": "fonts/EBGaramond-Regular.ttf",
+  "bayt": 43232,
+  "sha256": "601386711f7bf3e3bf9d6f87d54376d3dd28ea10d4faf96596f894021f91f01a",
+  "lisans": "SIL OFL 1.1 (Google Fonts); depodaki/siparis motorundaki kopya"
+ },
+ {
+  "dosya": "fonts/Montserrat[wght].ttf",
+  "bayt": 744936,
+  "sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7",
+  "lisans": "SIL OFL 1.1 (Google Fonts); depodaki/siparis motorundaki kopya"
+ }
+]

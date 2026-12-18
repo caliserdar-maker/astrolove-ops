@@ -1,0 +1,10 @@
+# Yildiz haritasi uretimi (U2, 18 Ara 2026). Onayli pilot (Pisces+Scorpio 16x20) bu surumlerle uretildi; poster.py surum kapisi
+# (SURUM_PAKET) kurulu surumleri bu pinlerle birebir karsilastirir. Depo kok requirements.txt'deki pillow==11.0.0 galeri / kart
+# is akislarinindir; bu hat AYRI venv'de kosar (CLAUDE.md PILLOW kurali; #193 dijital_g1g2 deseni).
+pillow==13.0.0
+numpy==2.5.5
+matplotlib==3.11.2
+skyfield==1.55
+jplephem==2.24
+fonttools==4.69.1
+tzdata==2026.6

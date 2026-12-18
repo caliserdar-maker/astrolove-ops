@@ -50,6 +50,35 @@ jobs:
             if /tmp/v/bin/python "$t" > _t.log 2>&1; then tail -1 _t.log; else RC=1; echo "::error title=O3 TEST FAIL::$t"; tail -40 _t.log; fi
           done
           exit "$RC"
+      - name: Yildiz haritasi birim testleri (O3 adimi FAIL olsa da kosar; ayri venv, scripts/yildiz/requirements.txt pinleri; ag kapali, de421 yok)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/vy
+          /tmp/vy/bin/pip install -q -r scripts/yildiz/requirements.txt
+          /tmp/vy/bin/python scripts/yildiz/test_yildiz.py   # 18 Ara U2: girdi kapisi (23 ornek), yer / UTC, izdusum, TG boylari, surum kapisi, sahte gokyuzu poster, efemeris sha256
+  yildiz-dogruluk:
+    # Ag istisnasi (yalniz 'indir' adimi): de421.bsp (NASA JPL) + ybsc5.gz indirilir, efemeris.py sha256 dogrular; dogruluk testi agsiz kosar.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kurulum (ayri venv, scripts/yildiz/requirements_test.txt)
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/vy
+          /tmp/vy/bin/pip install -q -r scripts/yildiz/requirements_test.txt
+      - name: de421 + ybsc5 indir, sha256 dogrula (tek ag istisnasi)
+        run: |
+          set -euo pipefail
+          /tmp/vy/bin/python scripts/yildiz/efemeris.py --bsc5 --dizin /tmp/yildiz_efem
+      - name: Dogruluk testi (hat <-> astropy + SIMBAD + BSC5, esik 0,5 derece)
+        env:
+          YILDIZ_EFEMERIS: /tmp/yildiz_efem/de421.bsp
+          YILDIZ_BSC5: /tmp/yildiz_efem/ybsc5.gz
+        run: |
+          set -euo pipefail
+          /tmp/vy/bin/python scripts/yildiz/test_dogruluk.py --json /tmp/DOGRULUK.json
   rclone-gercek:
     # Ag istisnasi (yalniz CI): gercek indirme + sha256sum -c + kurulum + surum. Baska test bu iste kosmaz.
     runs-on: ubuntu-24.04
