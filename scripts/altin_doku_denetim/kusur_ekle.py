@@ -2,6 +2,7 @@
 # Kullanim: kusur_ekle.py IS_KLASORU SAYFA.jpg ALFA.npz MOD PARAM CIKTI.json
 #   MOD kum  : tagline + cember cekirdeginde parlaklik grenu; PARAM = hedef ince doku carpani (deneme 1 kumlanmasi ~4x)
 #   MOD leke : kalin ogelerde (kucuk1/2, sonsuz, isim1/2) 6 px Gauss leke alani; PARAM = genlik (L* birimi, std)
+#   MOD yerel: kalin ogeler + cember cekirdeginde oge basina 3 tek leke (Gauss sigma 4 px, ~12 px cap; 2 koyu + 1 acik); PARAM = tepe genlik (L*)
 # Sayfa yerinde yazilir (IS klasoru kopyadir). Kusur yalniz alfa > 0.5 icinde; JPEG kaynagin niceleme tablolariyla, 4:4:4.
 import sys, os, json, numpy as np, cv2
 from PIL import Image
@@ -17,7 +18,7 @@ def Lince(reg, a):
     Lr = de._Lharita(reg); return de.ince(Lr, de.cekirdek(a))
 
 
-ogeler = ('tagline', 'cember') if mod == 'kum' else ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2')
+ogeler = ('tagline', 'cember') if mod == 'kum' else ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2') + (('cember',) if mod == 'yerel' else ())
 for ad in ogeler:
     if ad not in K: continue
     x, y = K[ad]; a = np.asarray(z[ad]); h, w = a.shape; reg = P[y:y + h, x:x + w].copy(); m = (de._alfa01(a) > 0.5).astype(np.float32)
@@ -27,6 +28,15 @@ for ad in ogeler:
             s_ = (lo + hi) / 2; r_ = np.clip(reg + (s_ * N * m)[..., None], 0, 255)
             lo, hi = (s_, hi) if Lince(r_, a) / once < par else (lo, s_)
         reg = np.clip(reg + (((lo + hi) / 2) * N * m)[..., None], 0, 255); rap[ad] = dict(sigma_rgb=round((lo + hi) / 2, 2), ince_once=round(once, 3), ince_sonra=round(Lince(reg, a), 3))
+    elif mod == 'yerel':
+        Lr = de._Lharita(reg); dt = cv2.distanceTransform((de._alfa01(a) > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+        ys, xs = np.nonzero(de.cekirdek(a) & (dt >= 8)); yy, xx = np.mgrid[0:h, 0:w]; yer = []
+        if len(ys) == 0: rap[ad] = dict(atlandi='uygun yer yok'); continue
+        for i_, sg in zip(rng.choice(len(ys), 3, replace=False), (-1, -1, 1)):
+            cy, cx = int(ys[i_]), int(xs[i_]); yer.append([cx, cy, sg])
+            Lr[..., 0] += sg * par * np.exp(-((yy - cy) ** 2 + (xx - cx) ** 2) / (2 * 4.0 ** 2)).astype(np.float32) * m
+        Lr[..., 0] = np.clip(Lr[..., 0], 0, 100)
+        reg = np.clip(cv2.cvtColor(Lr, cv2.COLOR_Lab2RGB) * 255, 0, 255); rap[ad] = dict(genlik_L=par, yer=yer)
     else:
         F = cv2.GaussianBlur(rng.standard_normal((h, w)).astype(np.float32), (0, 0), 6.0); F /= max(F.std(), 1e-6)
         Lr = de._Lharita(reg); lo_ = de.leke(reg, a)

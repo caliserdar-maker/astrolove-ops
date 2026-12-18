@@ -1,6 +1,6 @@
 {
  "mod": "son",
- "yama_dal": "u/doku-leke-20261218",
+ "yama_dal": "u/doku-yerel-kal-20261218",
  "varyantlar": {},
  "isler": [
   {
@@ -8,16 +8,14 @@
    "renk": "MIDNIGHT_BLUE",
    "i1": "EMILY",
    "i2": "JAMES",
-   "soz": "It Began With a Kiss in the Rain",
-   "drive": "1"
+   "soz": "It Began With a Kiss in the Rain"
   },
   {
    "cift": "GEMINI_LIBRA",
    "renk": "MIDNIGHT_BLUE",
    "i1": "MAXIMILIAN",
    "i2": "ZOE",
-   "soz": "Two Hearts One Soul",
-   "drive": "1"
+   "soz": "Two Hearts One Soul"
   },
   {
    "cift": "ARIES_VIRGO",
@@ -73,8 +71,7 @@
    "renk": "PURE_WHITE",
    "i1": "ANNE",
    "i2": "CAGLAYANGUL",
-   "soz": "Forever and Always",
-   "drive": "1"
+   "soz": "Forever and Always"
   },
   {
    "cift": "CANCER_LEO",
@@ -118,6 +115,22 @@
    "i1": "EMILY",
    "i2": "JAMES",
    "soz": "It Began With a Kiss in the Rain",
+   "mod": "kusur"
+  },
+  {
+   "cift": "AQUARIUS_TAURUS",
+   "renk": "PURE_WHITE",
+   "i1": "JO",
+   "i2": "AL",
+   "soz": "Love",
+   "mod": "kusur"
+  },
+  {
+   "cift": "CAPRICORN_SAGITTARIUS",
+   "renk": "MIDNIGHT_BLUE",
+   "i1": "CHRISTOPHER",
+   "i2": "ELIZABETH",
+   "soz": "Our Love Began Under the Stars",
    "mod": "kusur"
   }
  ]

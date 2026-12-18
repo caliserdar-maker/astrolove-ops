@@ -122,7 +122,7 @@ jobs:
               python3 -c "import json;k=json.load(open('/tmp/o/KAPI_DBPW_$d.json'));r=k['PURE_WHITE']['$OLCU'];json.dump(r,open('/tmp/o/KAPI_$d.json','w'),indent=1)" || tail -5 /tmp/o/kapi_$d.log
               python3 scripts/siparis_onizle/kapi_sinif.py --kapi /tmp/o/KAPI_DBPW_$d.json --bicim dbpw --renk PURE_WHITE --olcu "$OLCU" --rc kapi=0 --json /tmp/o/SINIF_$d.json > /dev/null 2>&1; echo "kapi_sinif dbpw $d cikis $?"
             fi
-            python3 -c "import json;k=json.load(open('/tmp/o/KAPI_$d.json'));j=k.get('j') or {};print('KAPI $d', {a:(v.get('PASS') if isinstance(v,dict) else v) for a,v in k.items()}, 'j asim', j.get('asim'), 'sebep', j.get('sebep'), 'hata', j.get('hata'));print('LEKE $d', {a:(v.get('leke_orani'), v.get('ince_orani'), v.get('dP50')) for a,v in (j.get('ogeler') or {}).items()})" || tail -5 /tmp/o/kapi_$d.log
+            python3 -c "import json;k=json.load(open('/tmp/o/KAPI_$d.json'));j=k.get('j') or {};print('KAPI $d', {a:(v.get('PASS') if isinstance(v,dict) else v) for a,v in k.items()}, 'j asim', j.get('asim'), 'sebep', j.get('sebep'), 'hata', j.get('hata'));print('LEKE $d', {a:(v.get('leke_orani'), v.get('ince_orani'), v.get('dP50'), (v.get('yerel') or {}).get('max6'), (v.get('yerel') or {}).get('max10')) for a,v in (j.get('ogeler') or {}).items()})" || tail -5 /tmp/o/kapi_$d.log
             ln -sf "$G" /tmp/o/goruntu_$d.jpg
           done
           if [ "$DRIVE" = "1" ]; then
@@ -140,7 +140,7 @@ jobs:
           cmp /tmp/de_yeni.py /home/claude/blender/doku_esle.py || { echo "::error::kapi olcusu yama_dal doku_esle degil"; exit 1; }
           if [ "$RENK" = "PURE_WHITE" ]; then B=/tmp/is1/PURE_WHITE; else B=/tmp/is1; fi
           G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1); [ -n "$G" ] || { echo "::error::sayfa yok"; exit 1; }
-          for k in taban kum_4 kum_2 leke_2 leke_4 leke_8; do
+          for k in taban yerel_8 yerel_16 yerel_32 leke_2 kum_4; do
             rm -rf /tmp/isk; cp -r /tmp/is1 /tmp/isk; GK=${G/\/tmp\/is1/\/tmp\/isk}; BK=${B/\/tmp\/is1/\/tmp\/isk}
             if [ "$k" != "taban" ]; then $V scripts/altin_doku_denetim/kusur_ekle.py /tmp/isk "$GK" "$(find /tmp/isk -name "${CIFT}_alfa.npz" | head -1)" "${k%_*}" "${k#*_}" /tmp/o/KUSUR_$k.json || { echo "kusur_ekle FAIL $k"; continue; }; fi
             if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
@@ -150,7 +150,7 @@ jobs:
               python3 -c "import json;k=json.load(open('/tmp/o/KAPI_DBPW_K_$k.json'));json.dump(k['PURE_WHITE']['$OLCU'],open('/tmp/o/KAPI_K_$k.json','w'),indent=1)" || tail -5 /tmp/o/kapi_k_$k.log
               python3 scripts/siparis_onizle/kapi_sinif.py --kapi /tmp/o/KAPI_DBPW_K_$k.json --bicim dbpw --renk PURE_WHITE --olcu "$OLCU" --rc kapi=0 > /dev/null 2>&1; echo "kapi_sinif dbpw $k cikis $?"
             fi
-            python3 -c "import json;j=json.load(open('/tmp/o/KAPI_K_$k.json')).get('j') or {};print('KUSUR $k j PASS', j.get('PASS'), 'asim', j.get('asim'), 'sebep', j.get('sebep'));print('  ', {a:(v.get('leke_orani'), v.get('ince_orani')) for a,v in (j.get('ogeler') or {}).items()})" || tail -5 /tmp/o/kapi_k_$k.log
+            python3 -c "import json;j=json.load(open('/tmp/o/KAPI_K_$k.json')).get('j') or {};print('KUSUR $k j PASS', j.get('PASS'), 'asim', j.get('asim'), 'sebep', j.get('sebep'));print('  ', {a:(v.get('leke_orani'), v.get('ince_orani'), (v.get('yerel') or {}).get('max6'), (v.get('yerel') or {}).get('max10')) for a,v in (j.get('ogeler') or {}).items()})" || tail -5 /tmp/o/kapi_k_$k.log
           done
           rm -rf /tmp/isk
       - uses: actions/upload-artifact@v4
