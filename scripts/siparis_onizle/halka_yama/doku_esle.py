@@ -16,7 +16,7 @@ import numpy as np, cv2
 Q = np.linspace(0, 100, 101)
 NB = 24                                                     # ana L* yuzdelik kutulari (ton tablosu)
 SIG_OLC = 1.0                                               # ince doku olcusu: cekirdekte ortanca |L* - Gauss_1px(L*)|
-KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2')    # cizgi boyu yumusatma yalniz kalin ogelerde (tagline / cember ince serit)
+KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')   # cizgi boyu yumusatma (tagline haric: kucuk harfte ton 3.17'ye cikti)
 PAR = dict(sr=8.0, s_kucuk=8.0, s_buyuk_yarim=12.0, d_buyuk_yarim=25, akis_N=8, akis_adim=3.0, akis_sr=8.0)
 LEKE = dict(N=8, adim=3.0, sr=8.0, s0=2.0)                  # leke olcusu (kapi j): Gauss 2 px (gren disarida), cizgi boyu +-24 px
 
@@ -114,7 +114,8 @@ def ana_tablo(P, z, K):
         if s.sum() < 20: continue
         mL.append(np.median(L[s, 0])); ma.append(np.median(L[s, 1])); mb.append(np.median(L[s, 2]))
     o = np.argsort(mL)
-    return dict(LQ=np.percentile(L[:, 0], Q), tL=np.array(mL)[o], ta=np.array(ma)[o], tb=np.array(mb)[o], hf=hf, orta=duzey(O, m))
+    return dict(LQ=np.percentile(L[:, 0], Q), tL=np.array(mL)[o], ta=np.array(ma)[o], tb=np.array(mb)[o], hf=hf, orta=duzey(O, m),
+                med=np.median(Lr[m], 0))                    # ana cekirdek ortanca Lab (kapi b ile ayni olcu): esleme sonrasi oge ortancasi buna cekilir
 
 
 def _artan(v):
@@ -142,6 +143,7 @@ def esle(P, z, K, ogeler, T=None):
         an = np.interp(Bn, T['tL'], T['ta']); bn = np.interp(Bn, T['tL'], T['tb'])
         X = Lr[sec].copy(); al = a[sec]
         X[:, 0] += al * (Ln - X[:, 0]); X[:, 1] += al * (an - X[:, 1]); X[:, 2] += al * (bn - X[:, 2])
+        X += al[:, None] * (T['med'] - np.median(X[m[sec]], 0))[None]     # sabit kaydirma: oge ortanca Lab = ana (doku / leke degismez; kapi b)
         reg[sec] = rgb(X)
         rap[ad] = dict(L_once=np.round(np.percentile(Lc, [10, 50, 90]), 2).tolist(),
                        L_sonra=np.round(np.percentile(lab(reg[m])[:, 0], [10, 50, 90]), 2).tolist(),

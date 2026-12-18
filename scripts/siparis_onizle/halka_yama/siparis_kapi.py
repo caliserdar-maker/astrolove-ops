@@ -292,9 +292,11 @@ if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 
     # yapisi da girer; once ve sonra kalin 1.06-2.20, ince 2.06-3.35): esik yalniz gren BUYUMESINI yakalar (deneme 1'deki kumlanma ~4x).
     # 18 Ara (PR #196 inceleme madde 5, B1): LEKE (cizgi boyu 8-40 px leke) orani = leke(son) / leke(once) <= DOKU_LEKE, HER oge. once = esleme
     # oncesi kaynak sayfa (renk_uyum'un okudugu ayni dosya: siparis.json amp_kapi.once, yoksa amp_beklenen.once_yolu ile ayni kural); ayni
-    # geometri; yoksa / boyu farkliysa j olculemedi (ENGEL). Esik (yerel dokum 3 is x 6 oge, 18 Ara): eslemesiz ~1.0; deneme 3 yontemi (lekeyi
-    # buyuten) Akrep 1.63, E / EMILY 2.03, en az bir oge her iste >= 1.61; 18 Ara yontemi en kotu 1.22 -> DOKU_LEKE 1.30 (son kosuyla dogrulanir).
-    DOKU_L, DOKU_TON, DOKU_INCE, DOKU_INCE_INCE, DOKU_LEKE = 4.0, 3.0, 3.0, 4.5, 1.30
+    # geometri; yoksa / boyu farkliysa j olculemedi (ENGEL). Esik (altin-doku-b kosulari 50308689940 + 50312807617, 18 Ara; 10 is x 7 oge MB + PW,
+    # isim 2-11 harf, 6 soz): eslemesiz 0.98-1.03; deneme 3 yontemi (main, lekeyi buyuten, bilinen FAIL) is basina en kotu oge 1.615-2.65
+    # (10 / 10 is); 18 Ara yontemi is basina en kotu 1.16-1.51 (kisa isim JO 1.51; ton eslemesi kontrasti acar, artisin bu payi kacinilmaz:
+    # egim sinirlaninca kapi L / ton bozuldu) -> DOKU_LEKE 1.55 (iki kumenin ortasi). Kusur denemesi: 6 px Gauss leke 2 L* -> 2.0-4.1 (FAIL).
+    DOKU_L, DOKU_TON, DOKU_INCE, DOKU_INCE_INCE, DOKU_LEKE = 4.0, 3.0, 3.0, 4.5, 1.55
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import doku_esle as _de
     _og = [a_ for a_ in ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember') if a_ in K and not (s.get('isim_duzen') and a_ in ('isim1', 'isim2'))]
     # Olculemeyen j (oge yok, ana / oge cekirdegi < 50 piksel, kaynak sayfa yok / boyu farkli, olcu cokmesi) 'sebep' alani tasir: kapi_sinif bunu
