@@ -24,13 +24,17 @@ SIG_OLC = 1.0                                               # ince doku olcusu: 
 KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')   # cizgi boyu yumusatma (tagline haric: kucuk harfte ton 3.17'ye cikti)
 PAR = dict(sr=8.0, s_kucuk=8.0, s_buyuk_yarim=12.0, d_buyuk_yarim=25, akis_N=8, akis_adim=3.0, akis_sr=8.0)
 LEKE = dict(N=8, adim=3.0, sr=8.0, s0=2.0)                  # leke olcusu (kapi j): Gauss 2 px (gren disarida), cizgi boyu +-24 px
-YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 4                       # esle: cizgi boyu yerel artik enerjisi esleme oncesinin en cok 1,2 kati (4 tur; Merkez 18 Ara, esik 3,0 sabit)
+YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 4                       # esle: cizgi boyu yerel artik enerjisi esleme oncesinin en cok 1,2 kati (4 tur oran adimi; Merkez 18 Ara, esik 3,0 sabit)
 # 18 Ara (Merkez (B)): mutlak tavan X. KURAL (kosudan ONCE yazildi, sonuca gore degismez): X = sentetik duz zeminde 8 L* sigma 4 tek lekenin
 # mutlak fark olcusu (farkd6 = en buyuk E(D_son - D_once), ~1,8 L*) yarisindan kucuk yuvarlak deger = 0,8 L*. Oran olcusu bizotaj birlesim
 # noktasinda (E_once buyuk) 8 L* lekeyi gormuyor; mutlak fark yerden bagimsiz gorur ama temiz eslemenin degisimi de ona girer: X onu sinirlar.
 # 18 Ara (Merkez C3): 0,8 L* ile temiz en kotu farkd6 2,79 >= 8 L* en dusuk 1,13 (aralik yok). Merkez karari X = 0,6 L*, yeniden olcum;
 # Y kurali (siparis_kapi) aynen: Y = (temiz en kotu + 8 L* en dusuk) / 2, aralik yoksa Y konmaz.
 YEREL_MUTLAK = 0.6
+# 18 Ara (Merkez F2, teshis 50368003371 / 50370372422): 4 turda X'e inmiyordu (AQ MB cember esleme ici 1,77; D(dz) != dz zayiflatmasi + oran adimiyla
+# cekisme). Yeni sira: oran adimi YEREL_SINIR_TUR tur, sonra YALNIZ X adimi, en buyuk E(D_son - D_once) <= YEREL_MUTLAK_PAY * X olana ya da
+# YEREL_MUTLAK_TUR tura kadar (X adimi D_once'a yaklastirir: oran siniri bozulmaz).
+YEREL_MUTLAK_TUR, YEREL_MUTLAK_PAY = 24, 1.05
 YEREL = dict(N=8, adim=3.0, s0=2.0, se=(6.0,), taban=0.5)   # yerel leke (kapi j, PR #200 inceleme 1-3): L* agirliksiz cizgi boyu artik, yerel enerji sigma 6 px
 UC = dict(dt=5.0, se=3.0)   # 18 Ara (Merkez (a)): uc / kenar bandi mutlak artik degisimi uc3 (L*, sigma 3); cekirdek (5x5 asinmis) ince uca lekenin cogunu almiyor
 
@@ -138,10 +142,11 @@ def yerel_sinirla(Ls, L0, a8, c):
         D1, _ = _yerel_DL(Ls - dz, a8); E1 = _enerji(D1, mf, se)
         f = np.clip(hedef / np.maximum(E1, 1e-6), 0.0, 1.0) ** 2       # karesi + komsuluk en kucugu: enerji penceresindeki tum katkilar kisilir
         dz += (1.0 - cv2.erode(f, ek)) * D1; del E1, f
-        if YEREL_MUTLAK:                                    # 18 Ara (B): mutlak tavan, artik DEGISIMI (D_son - D_once) yerel enerjisi en cok X L*
-            D1, _ = _yerel_DL(Ls - dz, a8); Dd = D1 - D0; del D1
-            g = np.clip(YEREL_MUTLAK / np.maximum(_enerji(Dd, mf, se), 1e-6), 0.0, 1.0) ** 2
-            dz += (1.0 - cv2.erode(g, ek)) * Dd; del Dd, g
+    for _ in range(YEREL_MUTLAK_TUR if YEREL_MUTLAK else 0):   # 18 Ara (B, F2): mutlak tavan, artik DEGISIMI (D_son - D_once) yerel enerjisi en cok X L*
+        D1, _ = _yerel_DL(Ls - dz, a8); Dd = D1 - D0; del D1; Ed = _enerji(Dd, mf, se)
+        if float(Ed[m].max()) <= YEREL_MUTLAK_PAY * YEREL_MUTLAK: break
+        g = np.clip(YEREL_MUTLAK / np.maximum(Ed, 1e-6), 0.0, 1.0) ** 2
+        dz += (1.0 - cv2.erode(g, ek)) * Dd; del Dd, g, Ed
     return dz
 
 
@@ -150,18 +155,21 @@ def _enerji(D, mf, se):
     return np.sqrt(cv2.GaussianBlur(D * D * mf, (0, 0), se) / np.maximum(cv2.GaussianBlur(mf, (0, 0), se), 1e-6))
 
 
-def leke_yerel(reg, reg_once, a8):
+def leke_yerel(reg, reg_once, a8, reg_girdi=None):
     """Yerel leke (kapi j, ENGEL): r = E_son / max(E_once, taban * ortanca E_once) cekirdekte (E = _enerji(_yerel_D), sigma se); doner en buyuk
     r (max6: kapi), P99.9 ve en buyuk mutlak artis E_son - E_once (L*; bilgi). Ortanca degil UST uc: tek yerel leke de gorunur (inceleme 1).
-    Tona gore bolunmus oran (18 Ara kalibrasyon 2) eslemesiz sayfada 2.3-4.2 gurultu verdi: kullanilmaz."""
+    Tona gore bolunmus oran (18 Ara kalibrasyon 2) eslemesiz sayfada 2.3-4.2 gurultu verdi: kullanilmaz.
+    reg_girdi (18 Ara Merkez F1): farkd6 ve uc3 referansi = esleme girdisi beklenen (girdi_beklenen; renk_uyum oge kaydirmasi formulle);
+    verilmezse reg_once. max6 / fark6 / E0 reg_once'a gore (degismez)."""
     m = cekirdek(a8)
     if m.sum() < 50: return None
     mf = m.astype(np.float32); D1, _ = _yerel_D(reg, a8); D0, _ = _yerel_D(reg_once, a8); se = YEREL['se'][0]
     E1 = _enerji(D1, mf, se)[m]; E0 = _enerji(D0, mf, se)[m]; k = str(int(se))
     r = E1 / np.maximum(E0, YEREL['taban'] * float(np.median(E0)))
-    Ed = _enerji(D1 - D0, mf, se)[m]                                     # 18 Ara (B): mutlak artik degisimi (L*), yerden bagimsiz; kapi j esigi Y
+    Dg = D0 if reg_girdi is None else _yerel_D(reg_girdi, a8)[0]             # 18 Ara (F1): mutlak olculer esleme girdisi beklenene gore
+    Ed = _enerji(D1 - Dg, mf, se)[m]                                     # 18 Ara (B): mutlak artik degisimi (L*), yerden bagimsiz; kapi j esigi Y
     mi = _alfa01(a8) > 0.5; bu = mi & (cv2.distanceTransform(mi.astype(np.uint8), cv2.DIST_L2, 5) < UC['dt'])   # 18 Ara (Merkez (a)): ince uc / kenar
-    uc = round(float(_enerji(D1 - D0, bu.astype(np.float32), UC['se'])[bu].max()), 3) if bu.sum() >= 20 else None   #   bandi (asinmamis alfa > 0,5, dt < 5)
+    uc = round(float(_enerji(D1 - Dg, bu.astype(np.float32), UC['se'])[bu].max()), 3) if bu.sum() >= 20 else None   #   bandi (asinmamis alfa > 0,5, dt < 5)
     return {'max' + k: round(float(r.max()), 3), 'p999_' + k: round(float(np.percentile(r, 99.9)), 3), 'fark' + k: round(float((E1 - E0).max()), 3),
             'E0_' + k: round(float(np.median(E0)), 3), 'farkd' + k: round(float(Ed.max()), 3), 'uc3': uc}
 
@@ -236,7 +244,40 @@ def _ozellik(reg, a8):
                 parlama=np.median(X[L >= p90], 0), golge=np.median(X[L <= p10], 0), egim=round(float(np.median(np.hypot(gx, gy)[m])), 3), ince=ince(Lr, m))
 
 
-def olc(P, z, K, ogeler, once=None):
+OGELER_RU = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember')   # renk_uyum.py OGELER (ayni sira)
+
+
+def _ru_ic(a8):
+    a = np.asarray(a8).astype(np.float32) / 255
+    return a, cv2.erode((a > 0.95).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+
+
+def girdi_beklenen(R, z, K):
+    """18 Ara (Merkez F1): esleme girdisi beklenen = kaynak sayfa R'ye renk_uyum.py oge kaydirmasi AYNI formulle (renk_uyum.py 56-64: Lana -
+    ortanca(oge), cekirdek a > 0.95 + 5x5, alfa a > 0.003 agirlikli, sirayla, RGB kirpma). R degismez; doner (I float32 tam sayfa, d {oge: Lab})."""
+    I = np.asarray(R, np.float32).copy(); d = {}
+    def ort(ad):
+        x, y = K[ad]; a, m = _ru_ic(z[ad]); return np.median(lab(I[y:y + a.shape[0], x:x + a.shape[1]][m]), 0)
+    La = ort('ana')
+    for ad in OGELER_RU:
+        if ad not in K: continue
+        x, y = K[ad]; a, m = _ru_ic(z[ad]); h, w = a.shape; d[ad] = La - ort(ad)
+        reg = I[y:y + h, x:x + w]; sec = a > 0.003
+        L = lab(reg[sec]) + d[ad][None, :] * a[sec][:, None]
+        reg[sec] = rgb(L)
+    return I, d
+
+
+def kaydirma_kontrol(F, R, a8, d):
+    """18 Ara (Merkez F1 sarti): son sayfadaki oge kaydirmasi formulle beklenen mi. cekirdek = |ortanca Lab(F - R) - d| (dE76, a > 0.95 + 5x5);
+    kenar = |ortanca(L_F - L_R - a * d_L)| (L*, 0.5 <= a < 0.95 bandi; alfa agirligi). Esleme oge ortancasini ana'ya ceker (d ile ayni hedef)."""
+    a, m = _ru_ic(a8); LF, LR = lab(np.asarray(F, np.float32).reshape(-1, 3)).reshape(F.shape), lab(np.asarray(R, np.float32).reshape(-1, 3)).reshape(R.shape)
+    c = float(np.linalg.norm(np.median((LF - LR)[m], 0) - np.asarray(d))); b = (a >= 0.5) & (a < 0.95)
+    k = float(abs(np.median((LF[..., 0] - LR[..., 0] - a * float(d[0]))[b]))) if b.sum() >= 20 else None
+    return dict(cekirdek=round(c, 3), kenar=None if k is None else round(k, 3), d=np.round(np.asarray(d, float), 3).tolist())
+
+
+def olc(P, z, K, ogeler, once=None, girdi=None):
     """Oge basina: dP10 / dP50 / dP90 (L*, oge - ana), parlama ve golge tonu dE00 (ust / alt %10 L* pikselleri ortancasi, ana ile),
     ince doku orani (cekirdek ortanca |L* - Gauss_1px| oge / ana; gren / kumlanma; KAPIYA girer),
     egim orani (cekirdek ortanca |grad L*| oge / ana; BILGI: sekil ve kalinliga bagli, kapiya girmez),
@@ -255,7 +296,7 @@ def olc(P, z, K, ogeler, once=None):
             ls, lo = leke(reg, a8), leke(_bolge(once, z, K, ad)[0], a8)
             if ls is None or lo is None: R[ad] = dict(olculemedi=True); continue
             R[ad].update(leke=round(ls, 4), leke_once=round(lo, 4), leke_orani=round(ls / max(lo, 1e-6), 3), leke_ana=round(ls / max(la or 0, 1e-6), 3))
-            yr = leke_yerel(reg, _bolge(once, z, K, ad)[0], a8)
+            yr = leke_yerel(reg, _bolge(once, z, K, ad)[0], a8, None if girdi is None else _bolge(girdi, z, K, ad)[0])
             if yr is None: R[ad] = dict(olculemedi=True); continue
             R[ad]['yerel'] = yr
     return dict(ana=dict(L=[A['P10'], A['P50'], A['P90']], egim=A['egim'], ince=round(A['ince'], 3), leke=None if la is None else round(la, 4)), ogeler=R)
