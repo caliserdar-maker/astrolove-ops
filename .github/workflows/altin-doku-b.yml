@@ -78,7 +78,7 @@ jobs:
             python3 -c "import json,sys;[print(k+chr(9)+';'.join(v)) for k,v in json.load(open('scripts/altin_doku_denetim/b_kosu.json')).get('varyantlar',{}).items()]" > /tmp/varyant.tsv
             while IFS=$'\t' read -r k e; do [ -n "$k" ] && [ -n "$e" ] || { echo "::error::varyant satiri bos"; exit 1; }; sed "$e" /tmp/de_yeni.py > /tmp/de_v$k.py; cmp -s /tmp/de_yeni.py /tmp/de_v$k.py && { echo "::error::varyant $k sed eslesmedi"; exit 1; }; grep -n "^KALIN\|^PAR = " /tmp/de_v$k.py; done < /tmp/varyant.tsv
             echo "VEK=$(cut -f1 /tmp/varyant.tsv | tr '\n' ' ')" >> "$GITHUB_ENV"
-            sha256sum /tmp/de_mevcut.py /tmp/de_yeni.py /tmp/de_v*.py
+            sha256sum /tmp/de_mevcut.py /tmp/de_yeni.py $(ls /tmp/de_v*.py 2>/dev/null || true)
           fi
           if [ "$MOD" = "veri" ]; then
             mv mg/motor_gpt/doku_esle.py mg/motor_gpt/doku_esle_gercek.py && cp scripts/altin_doku_denetim/dokum_sarici.py mg/motor_gpt/doku_esle.py
