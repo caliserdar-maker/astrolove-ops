@@ -1,5 +1,5 @@
 name: altin-doku-deneme
-# GECICI DENEME (19 Ara 2026, Merkez duzeltme gorevi): doku esleme (DOKU_ESLE) once / sonra, 6 cift x MB / PW, SAHTE isimler. (deneme 2: taban/ince ayrinti)
+# GECICI DENEME (19 Ara 2026, Merkez duzeltme gorevi): doku esleme (DOKU_ESLE) once / sonra, 6 cift x MB / PW, SAHTE isimler. (deneme 3: bilateral taban)
 # Etsy YOK. Drive: kaynak OKUMA + yalniz OFIS/ALTIN_DOKU_DENETIM_20261218 klasorune PISCES_SCORPIO once / sonra yazilir.
 on:
   push:
