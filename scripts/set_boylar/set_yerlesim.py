@@ -1,5 +1,5 @@
 """Set of 2 / Set of 3 panelleri yeni oranlarda (4:5, 3:4, 2:3, A) — PISCES_SCORPIO ornek.
-Yerlesim kurali u2/fiziksel/kod/uret_baski.py ile ayni (poster koordinati, genislik 7200 = panel genisligi):
+Yerlesim kurali Set of 2 V2 (u2/fiziksel/kod/set2_v2.py; isaret uret_baski SIGN_H/MERKEZ, imza IMZA_H2 1530 / y 7300):
  - Set of 2 paneli: buyuk burc isareti (alfa yuksekligi 2070, merkez 3602,4304) + alttaki kucuk ozgun cift sembolu
    (imza, yukseklik 1530, merkez 3600,7300; set2_v2 degerleri).
  - Set of 3: sol burc, orta ozgun cift sembolu (kendi boyu, merkez 3602,4304), sag burc.

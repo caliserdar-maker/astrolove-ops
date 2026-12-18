@@ -52,7 +52,8 @@ pp_ad = {p['id']: p['title'] for p in json.load(open(os.path.join(V, 'printify',
 bp_ad = {b['id']: b['title'] for b in json.load(open(os.path.join(V, 'printify', 'blueprints.json'), encoding='utf-8'))}
 YASAK = {99}  # Printify Choice: saglayici sabit degil
 # yalniz mat kagit poster urunleri (saten, parlak, ipek, foto, kaplamasiz, suluboya disarida)
-IZINLI = {(282, 234), (282, 450), (282, 2), (443, 30), (1033, 220), (1220, 105), (1220, 234), (1220, 450), (554, 69), (494, 36), (804, 72)}
+# yalniz mat poster urunleri (inceleme 18 Ara: bp804 Fine Art, bp1033 Photopaper, bp494 Giclee farkli kagit -> cikarildi)
+IZINLI = {(282, 234), (282, 450), (282, 2), (443, 30), (1220, 105), (1220, 234), (1220, 450), (554, 69)}
 ABD_ONCELIK = [(282, 234), (282, 450)]  # ABD: mevcut sagl. Today's Graphics; yoksa ayni urun Roma
 adaylar = []  # (boy_ad, bp, pp, vid, taban/uretim, kargo profilleri)
 for f in glob.glob(os.path.join(V, 'printify', 'bp*_pp*_variants.json')):
@@ -63,7 +64,7 @@ for f in glob.glob(os.path.join(V, 'printify', 'bp*_pp*_variants.json')):
     sh = json.load(open(f.replace('variants', 'shipping'), encoding='utf-8'))
     for v in vs:
         t = v['title']
-        if re.search(r'Satin|Glossy|Gloss\b', t):
+        if re.search(r'Satin|Glossy|Gloss\b|Fine Art', t) or (bp != 554 and 'Matte' not in t):
             continue
         b = boy_oku(t)
         if not b:
@@ -82,7 +83,7 @@ for f in glob.glob(os.path.join(V, 'printify', 'bp*_pp*_variants.json')):
                         taban = c
             if taban is None:
                 continue
-            uretim = TG_GERCEK.get(hb) if pp == 234 and hb in TG_GERCEK else round(taban * KAT, 2)
+            uretim = TG_GERCEK.get(hb) if (bp, pp) == (282, 234) and hb in TG_GERCEK else round(taban * KAT, 2)
             prof = []
             for p in sh.get('profiles', []):
                 if v['id'] in p['variant_ids']:
@@ -99,14 +100,15 @@ def kargo(a, ulke, n):
         eslesen = [p for p in a['prof'] if 'REST_OF_THE_WORLD' in p[0]]
     if not eslesen:
         return None
-    c, ilk, ek = min(eslesen, key=lambda p: p[1])
+    # ayni ulke icin birden cok profil (or. Jondo ABD 5,79 ve 7,69): hangisinin gecerli oldugu dogrulanmadi -> pahali olan (temkinli)
+    c, ilk, ek = max(eslesen, key=lambda p: (p[1], p[2]))
     return round(ilk + ek * (n - 1), 2)
 
 
-def en_ucuz(boy, ulke, n):
+def en_ucuz(boy, ulke, n, oncelikli=True):
     best = None
     havuz = [a for a in adaylar if a['boy'] == boy]
-    if ulke == 'US':
+    if ulke == 'US' and oncelikli:
         for oncelik in ABD_ONCELIK:
             h = [a for a in havuz if (a['bp'], a['pp']) == oncelik and kargo(a, 'US', n) is not None]
             if h:
@@ -181,6 +183,14 @@ for set_ad, satir in sonuc['set'].items():
             e['kalan_ucretli'] = kalan(r['fiyat'], e['toplam'], kargo_ucreti=u)
             e['kalan_offsite_ucretli'] = kalan(r['fiyat'], e['toplam'], kargo_ucreti=u, offsite=True)
             e['basabas_roas_ucretli'] = round((r['fiyat'] + u) / e['kalan_ucretli'], 2) if e['kalan_ucretli'] > 0 else None
+            # aktif %20 kupon (HOLIDAYSALEPRINT) ile organik satis: indirim urun fiyatina, kargo ucretine degil
+            e['kalan_kupon20_ucretli'] = kalan(round(r['fiyat'] * 0.8, 2), e['toplam'], kargo_ucreti=u)
+            if bolge == 'ABD':  # ABD'de oncelik (Today's Graphics / Roma) olmadan en ucuz yol: karsilastirma
+                n = 2 if set_ad == 'Set of 2' else 3
+                alt = en_ucuz(r['boy'], 'US', n, oncelikli=False)
+                if alt and alt['pp'] != e['pp']:
+                    e['en_ucuz_alternatif'] = dict(pp_ad=alt['pp_ad'], bp=alt['bp'], toplam=alt['toplam'],
+                                                   kalan_ucretli=kalan(r['fiyat'], alt['toplam'], kargo_ucreti=u))
 sonuc['kargo_ucreti_onerisi'] = oneri
 print('kargo ucreti onerisi', oneri)
 json.dump(sonuc, open(sys.argv[2], 'w', encoding='utf-8'), indent=1, ensure_ascii=False)

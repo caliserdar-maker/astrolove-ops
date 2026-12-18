@@ -34,6 +34,11 @@ GRAD_SIGMA = float(os.environ.get('GRAD_SIGMA', 1.2))  # eski px
 KOSE_ACI = float(os.environ.get('KOSE_ACI', 45.0))  # derece; bu donusten keskin yer kose sayilir
 KOSE_ARALIK = float(os.environ.get('KOSE_ARALIK', 1.5))  # eski px
 KOSE_GENIS = float(os.environ.get('KOSE_GENIS', 1.5))  # eski px; kose cevresinde ham kontur agirligi
+BILATERAL_RENK = float(os.environ.get('BILATERAL_RENK', 3.0))  # L* birimi
+BILATERAL_TUR = int(os.environ.get('BILATERAL_TUR', 2))
+KENAR_UZUNLUK = float(os.environ.get('KENAR_UZUNLUK', 3.0))  # eski px; kenar seridinde kontur boyunca yari uzunluk
+HALE_BANT = float(os.environ.get('HALE_BANT', 2.0))  # eski px
+KENAR_DERIN = float(os.environ.get('KENAR_DERIN', 3.5))  # eski px
 TEGET_UZUNLUK = float(os.environ.get('TEGET_UZUNLUK', 4.0))  # eski px; sirt boyunca yari uzunluk
 VEKTOR_SIGMA = float(os.environ.get('VEKTOR_SIGMA', 0.0))  # eski px; >0 ise yon vektoru cekirdek icinde yumusatilir
 
@@ -109,6 +114,21 @@ def ozellik(theta, dn, maske):
     for t in (1.5, 4.0):  # puruzsuz kenar profili (basamak yok)
         f.append(np.exp(-d / t).astype(np.float32))
     return np.stack(f, 1)
+
+
+def teget_ortala(L, tx, ty, ell):
+    """L'yi her pikselde (tx, ty) yonu boyunca +-ell px Gauss agirlikli ortalar (cekirdek disi agirliksiz)."""
+    H, W = L.shape
+    wm = (L > 0).astype(np.float32)
+    Lw = L * wm
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    top = np.zeros_like(L); agr = np.zeros_like(L)
+    for t in np.linspace(-ell, ell, 2 * int(ell // 2) + 1):
+        g = float(np.exp(-0.5 * (t / (ell / 2)) ** 2))
+        t = np.float32(t); mx = xx + t * tx; my = yy + t * ty
+        top += g * cv2.remap(Lw, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+        agr += g * cv2.remap(wm, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    return np.where((wm > 0) & (agr > 1e-3), top / np.maximum(agr, 1e-3), L).astype(np.float32)
 
 
 def yon(dist, sigma):
@@ -222,6 +242,10 @@ for ad in burclar:
         guv = core0 & (A > 0.98) & (cv2.distanceTransform(core0.astype(np.uint8), cv2.DIST_L2, 5) >= 2.5)
         L0u = np.clip(L0 * 2.55, 0, 255).astype(np.uint8)
         L0f = cv2.inpaint(L0u, (~guv).astype(np.uint8), 4, cv2.INPAINT_TELEA).astype(np.float32) / 2.55
+        # eski gorseldeki dusuk genlikli lekeler (sikistirma izi) esleme egimiyle buyumesin: kenar koruyan suzgec
+        # (sirt ve pah gecisleri BILATERAL_RENK'ten buyuk oldugu icin korunur)
+        for _ in range(BILATERAL_TUR):
+            L0f = cv2.bilateralFilter(L0f, 7, BILATERAL_RENK, 3)
         L1 = np.where(core1, cv2.resize(L0f, (W, H), interpolation=cv2.INTER_CUBIC), 0).astype(np.float32)
     # ---- 2b. sirt boyunca yumusatma: eski piksel izgarasindan gelen sirt basamaklarini siler ----
     # yapi tensoru ile yerel sirt yonu bulunur, L* yalniz bu yon boyunca (cekirdek icinde agirlikli) ortalanir;
@@ -237,57 +261,98 @@ for ad in burclar:
         del jxx, jxy, jyy
         tx = (-np.sin(phi)).astype(np.float32); ty = np.cos(phi).astype(np.float32)  # teget
         del phi
+        L1 = teget_ortala(L1, tx, ty, TEGET_UZUNLUK * S)
+        del tx, ty
+    # ---- 2c. kenar seridi: eski kenarin basamakli koyu pikselleri (kesik iz) yerine ic yuzey kenara tasinir ----
+    # kenardan KENAR_DERIN eski px icindeki her piksel, normal boyunca o derinlikteki (dar seritte yari genisligin
+    # %60'i) L degerini alir; sonra kontur boyunca ortalanir.
+    if KENAR_DERIN > 0:
+        d1 = cv2.distanceTransform(core1.astype(np.uint8), cv2.DIST_L2, 5)
+        db = cv2.GaussianBlur(d1, (0, 0), 1.0 * S)
+        nx = cv2.Sobel(db, cv2.CV_32F, 1, 0, ksize=3); ny = cv2.Sobel(db, cv2.CV_32F, 0, 1, ksize=3)
+        nn = np.sqrt(nx * nx + ny * ny) + 1e-6
+        nx = (nx / nn).astype(np.float32); ny = (ny / nn).astype(np.float32)
+        del db, nn
+        D = KENAR_DERIN * S
+        r = int(2 * D) | 1
+        dmax = cv2.dilate(d1, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r)))
+        Deff = np.minimum(D, 0.6 * dmax)
+        adim = np.clip(Deff - d1, 0, None).astype(np.float32)
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-        wm = core1.astype(np.float32)
-        Lw = L1 * wm
-        top = np.zeros_like(L1); agr = np.zeros_like(L1)
-        ell = TEGET_UZUNLUK * S
-        for t in np.linspace(-ell, ell, 2 * int(ell // 2) + 1):
-            g = float(np.exp(-0.5 * (t / (ell / 2)) ** 2))
-            t = np.float32(t); mx = xx + t * tx; my = yy + t * ty
-            top += g * cv2.remap(Lw, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-            agr += g * cv2.remap(wm, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-        del mx, my, xx, yy, tx, ty, Lw
-        L1 = np.where(core1 & (agr > 1e-3), top / np.maximum(agr, 1e-3), L1).astype(np.float32)
-        del top, agr, wm
+        Lp = cv2.remap(L1, xx + adim * nx, yy + adim * ny, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        del yy, xx, adim, dmax
+        Lp = np.where(core1 & (Lp > 0), Lp, L1).astype(np.float32)
+        tx, ty = -ny, nx
+        Lp = teget_ortala(np.where(core1, Lp, 0).astype(np.float32), tx, ty, KENAR_UZUNLUK * S)
+        wb = np.clip((Deff - d1) / (0.5 * S), 0, 1).astype(np.float32)
+        L1 = np.where(core1, L1 * (1 - wb) + Lp * wb, 0).astype(np.float32)
+        del tx, ty, nx, ny, Lp, wb, d1, Deff
     # ---- 3. doku: yuzdelik esleme + gren ----
     v = L1[m1]
-    # yumusak esleme: 5/50/95 yuzdelik dugumlu parcali dogru, egim genel egimin en cok 2 kati
+    # olcum bolgesi (kenardan 3 eski px iceri): esleme ve kapi ayni bolgeden
+    c1 = cv2.erode(core1.astype(np.uint8), np.ones((int(3 * S), int(3 * S)), np.uint8)) > 0
+    # yumusak esleme: 2/10/25/50/75/90/98 yuzdelik dugumlu parcali dogru, her parcanin egimi genel egimin 1/5..5 kati
     # (siralama tabanli tam esleme dar parlaklik araligini gerip bant yapiyordu)
-    PK = np.array([5, 50, 95])
-    q = np.percentile(v, PK); t = np.interp(PK, np.arange(0, 100.5, 0.5), SEM_P)
+    PK = np.array([2, 10, 25, 50, 75, 90, 98])
+    q = np.percentile(L1[c1], PK); t = np.interp(PK, np.arange(0, 100.5, 0.5), SEM_P)
+    q = q + np.arange(len(q)) * 1e-4
     g = (t[-1] - t[0]) / max(q[-1] - q[0], 1e-6)
-    egim = np.clip(np.diff(t) / np.maximum(np.diff(q), 1e-6), 0.5 * g, 2 * g)
-    Lm = np.where(v < q[1], t[1] + (v - q[1]) * egim[0], t[1] + (v - q[1]) * egim[1])
+    egim = np.clip(np.diff(t) / np.diff(q), g / 5, 5 * g)
+    c = int(np.nonzero(PK == 50)[0][0])
+    o = np.empty_like(t); o[c] = t[c]
+    for i in range(c + 1, len(PK)):
+        o[i] = o[i - 1] + egim[i - 1] * (q[i] - q[i - 1])
+    for i in range(c - 1, -1, -1):
+        o[i] = o[i + 1] - egim[i] * (q[i + 1] - q[i])
+    # egim siniri bir parcayi kirptiysa hata p10 ve p90 arasinda paylastirilir (sabit kaydirma; egimler degismez)
+    i10, i90 = int(np.nonzero(PK == 10)[0][0]), int(np.nonzero(PK == 90)[0][0])
+    o = o - 0.5 * ((o[i10] - t[i10]) + (o[i90] - t[i90]))
+    print(ad, "esleme q", np.round(q, 1).tolist(), "t", np.round(t, 1).tolist(), "o", np.round(o, 1).tolist(), flush=True)
+    Lm = np.interp(v, q, o)
+    Lm = np.where(v < q[0], o[0] + (v - q[0]) * egim[0], Lm)
+    Lm = np.where(v > q[-1], o[-1] + (v - q[-1]) * egim[-1], Lm)
     Lf = np.zeros_like(L1); Lf[m1] = Lm
     # kenar disina bir kac px uzat (yumusak kenar icin renk)
-    dil = cv2.dilate(m1.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    dout = cv2.distanceTransform((~m1).astype(np.uint8), cv2.DIST_L2, 5)
+    HB = HALE_BANT * S  # cekirdek disinda yeni altin rengin eski hale rengine gecis bandi (yeni px)
+    dil = dout <= HB + 2
     inp = cv2.inpaint(np.clip(Lf * 2.55, 0, 255).astype(np.uint8), ((~m1) & dil).astype(np.uint8), 3, cv2.INPAINT_TELEA)
     Lf = np.where(m1, Lf, inp.astype(np.float32) / 2.55)
     beyaz = np.random.default_rng(abs(hash(ad)) % 2 ** 31).standard_normal((H, W)).astype(np.float32)
     gren = cv2.filter2D(beyaz, -1, cekirdek_k, borderType=cv2.BORDER_REFLECT)
-    def _ince(x):
-        return float(np.median(np.abs(x - cv2.GaussianBlur(x, (0, 0), 1.0))[m1]))
+    del beyaz
+    def _ince(x, m=m1):
+        return float(np.median(np.abs(x - cv2.GaussianBlur(x, (0, 0), 1.0))[m]))
     g1 = gren / (_ince(gren) + 1e-6)  # birim ince doku
+    del gren
+    hrgb = cv2.resize(im[..., :3], (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255
+    # cekirdek + 1 px tam yeni renk, sonra HB boyunca eski hale rengine dogrusal gecis (eski kenarin basamakli koyu
+    # pikselleri hale icinde kesik iz yapmasin)
+    kar = np.clip(1 - (dout - 1) / HB, 0, 1)[..., None].astype(np.float32); del dout
+
+    def ciz(k):
+        Lg = np.clip(Lf + g1 * k, 0, 100)
+        ai = np.interp(Lg, cent, lut_a).astype(np.float32); bi = np.interp(Lg, cent, lut_b).astype(np.float32)
+        rgb = rgb_of(np.stack([Lg, ai, bi], -1).astype(np.float32)); del ai, bi, Lg
+        rgb = rgb * kar + hrgb * (1 - kar)
+        return np.dstack([np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8), np.clip(A1 * 255 + 0.5, 0, 255).astype(np.uint8)])
+
     k = SEM_INCE
     for _ in range(3):
         k *= SEM_INCE / max(_ince(Lf + g1 * k), 1e-6)
-    Lg = Lf + g1 * k
-    Lg = np.clip(Lg, 0, 100)
-    ai = np.interp(Lg, cent, lut_a); bi = np.interp(Lg, cent, lut_b)
-    rgb = rgb_of(np.stack([Lg, ai, bi], -1).astype(np.float32)); del ai, bi
-    # hale rengi: eski hale renginin buyutulmusu
-    hrgb = cv2.resize(im[..., :3], (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255
-    kar = np.clip(cv2.dilate(cekirdek, np.ones((3, 3), np.uint8)), 0, 1)[..., None]  # cekirdek + 1 px icinde yeni renk
-    rgb = rgb * kar + hrgb * (1 - kar)
-    out = np.dstack([np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8), np.clip(A1 * 255 + 0.5, 0, 255).astype(np.uint8)])
+    out = ciz(k)
+    # 8 bit RGB nicemlemesi ince dokuyu artirir: son goruntuden olcup bir kez duzelt
+    nlab = lab_of(out[..., :3])
+    ince1 = _ince(nlab[..., 0], c1)
+    if abs(ince1 / SEM_INCE - 1) > 0.02:
+        k *= (SEM_INCE / ince1) ** 1.5
+        out = ciz(k); nlab = lab_of(out[..., :3])
+    del hrgb, kar, g1
     Image.fromarray(out, 'RGBA').save(os.path.join(a.cikti, ad + '.png'), optimize=False)
     # ---- olcum ----
     geri = cv2.resize(A1, (w, h), interpolation=cv2.INTER_AREA)
     iou = float(((geri >= 0.5) & core0).sum() / ((geri >= 0.5) | core0).sum())
-    nlab = lab_of(out[..., :3])
     c0 = cv2.erode(core0.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-    c1 = cv2.erode(core1.astype(np.uint8), np.ones((int(3 * S), int(3 * S)), np.uint8)) > 0
     m_old = np.median(lab[c0], 0); m_new = np.median(nlab[c1], 0)
     de_old = float(color.deltaE_ciede2000(m_old[None], m_new[None])[0])
     de_sem = float(color.deltaE_ciede2000(sem_med[None], m_new[None])[0])
@@ -301,7 +366,14 @@ for ad in burclar:
                      L_p10_50_90_yeni=p_new, L_eski=p_old, L_sembol=p_sem,
                      ince_doku_yeni=round(float(np.median(np.abs(nlab[..., 0] - cv2.GaussianBlur(nlab[..., 0], (0, 0), 1.0))[c1])), 3),
                      ince_doku_sembol=round(SEM_INCE, 3), golge_modeli_r2=(round(float(r2), 3) if r2 is not None else None), golge=GOLGE,
-                     kapi=bool(iou >= 0.97 and de_sem <= 2.0))  # renk kapisi ozgun sembole (_32); eski isaretle fark bilgi
+                     kapi=False)
+    r = rapor[ad]
+    r['dL_p10'] = round(p_new[0] - p_sem[0], 2); r['dL_p90'] = round(p_new[2] - p_sem[2], 2)
+    r['ince_orani'] = round(r['ince_doku_yeni'] / SEM_INCE, 3)
+    # kapi: bicim (IoU), renk (sembolle ortanca dE00), parlaklik dagilimi (p10/p90 farki), ince doku orani (_32)
+    r['kapi_ayrinti'] = dict(iou=iou >= 0.97, dE00_sembol=de_sem <= 2.0, dL_p10=abs(r['dL_p10']) <= 2.0,
+                             dL_p90=abs(r['dL_p90']) <= 2.0, ince=abs(r['ince_orani'] - 1) <= 0.05)
+    r['kapi'] = bool(all(r['kapi_ayrinti'].values()))
     rapor[ad]['olcek'] = round(S, 3)
     print(ad, rapor[ad], flush=True)
     json.dump(rapor, open(_oj, 'w'), indent=1)
