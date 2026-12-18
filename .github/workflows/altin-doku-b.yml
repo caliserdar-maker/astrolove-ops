@@ -1,7 +1,8 @@
 name: altin-doku-b
 # GECICI DENEME (18 Ara 2026, Merkez gorevi B; PR #196 inceleme madde 2-5). Etsy YOK, musteri verisi YOK (SAHTE isimler).
 # Kosu listesi: scripts/altin_doku_denetim/b_kosu.json (mod: veri = yalniz DOKU_ESLE=1 uretim + esleme oncesi oge bolgeleri dokumu (artifact);
-#   son = 3 uretim: 0 eslemesiz, 1 yama_dal yontemi, 2 main yontemi (deneme 3, lekeyi buyuten: bilinen FAIL) + her birine MB siparis_kapi /
+#   son = 4 uretim: 0 eslemesiz, 1 yama_dal yontemi, 2 main yontemi (deneme 3, lekeyi buyuten: bilinen FAIL), 3 = 1 + cember cizgi boyu
+#   yumusatma (KALIN'a cember) + her birine MB siparis_kapi /
 #   PW kapi_db_pw (DOKU_ESLE=1, j kapisi yama_dal olcusuyle) + secili ciftlerde Drive once / sonra).
 # Drive: kaynak OKUMA + yalniz OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU klasorune yazim (son modunda, secili ciftler).
 on:
@@ -73,7 +74,9 @@ jobs:
           bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
           if [ "$MOD" != "veri" ]; then
             git fetch --depth 1 origin e54572bc3d7b14fa48e0d93513f634852164b2ea && git show FETCH_HEAD:scripts/siparis_onizle/halka_yama/doku_esle.py > /tmp/de_mevcut.py
-            cp mg/motor_gpt/doku_esle.py /tmp/de_yeni.py; sha256sum /tmp/de_mevcut.py /tmp/de_yeni.py
+            cp mg/motor_gpt/doku_esle.py /tmp/de_yeni.py
+            sed "s/^KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2')/KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')/" /tmp/de_yeni.py > /tmp/de_yeni_c.py
+            cmp -s /tmp/de_yeni.py /tmp/de_yeni_c.py && { echo "::error::varyant 3 sed eslesmedi"; exit 1; }; sha256sum /tmp/de_mevcut.py /tmp/de_yeni.py /tmp/de_yeni_c.py
           fi
           if [ "$MOD" = "veri" ]; then
             mv mg/motor_gpt/doku_esle.py mg/motor_gpt/doku_esle_gercek.py && cp scripts/altin_doku_denetim/dokum_sarici.py mg/motor_gpt/doku_esle.py
@@ -83,11 +86,11 @@ jobs:
         run: |
           set -euo pipefail
           M=$(printf %s "$SOZ" | base64 -w0); V=/home/claude/blender/venv/bin/python
-          if [ "$MOD" = "veri" ] || [ "$MOD" = "kusur" ]; then DL="1"; else DL="0 1 2"; fi
+          if [ "$MOD" = "veri" ] || [ "$MOD" = "kusur" ]; then DL="1"; else DL="0 1 2 3"; fi
           for d in $DL; do
             T0=$(date +%s)
             if [ "$d" = "0" ]; then unset DOKU_ESLE || true; else export DOKU_ESLE=1; fi
-            if [ "$MOD" = "son" ]; then if [ "$d" = "2" ]; then cp /tmp/de_mevcut.py mg/motor_gpt/doku_esle.py; else cp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py; fi; fi
+            if [ "$MOD" = "son" ]; then if [ "$d" = "2" ]; then cp /tmp/de_mevcut.py mg/motor_gpt/doku_esle.py; elif [ "$d" = "3" ]; then cp /tmp/de_yeni_c.py mg/motor_gpt/doku_esle.py; else cp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py; fi; fi
             if [ "$MOD" = "veri" ]; then export DOKU_DOKUM=/tmp/o/dokum_${CIFT}_${RENK}.npz; fi
             if [ "$RENK" = "PURE_WHITE" ]; then
               env -u HALKA_DUZELT RENKLER=PURE_WHITE SIPARIS_OLCU="$OLCU" $V /home/claude/blender/db_pw_uret.py "$CIFT" "$I1" "$I2" "$M" "/tmp/k/${CIFT}_ana.png" /tmp/pl /tmp/is$d > /tmp/uret$d.log 2>&1 || { tail -30 /tmp/uret$d.log; exit 1; }
@@ -105,7 +108,7 @@ jobs:
           set -uo pipefail
           V=/home/claude/blender/venv/bin/python; export DE_YOL=$GITHUB_WORKSPACE/scripts/siparis_onizle/halka_yama
           cmp /tmp/de_yeni.py /home/claude/blender/doku_esle.py || { echo "::error::kapi olcusu yama_dal doku_esle degil"; exit 1; }
-          for d in 0 1 2; do
+          for d in 0 1 2 3; do
             if [ "$RENK" = "PURE_WHITE" ]; then B=/tmp/is$d/PURE_WHITE; else B=/tmp/is$d; fi; G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1)
             AZ=$(find /tmp/is$d -name "${CIFT}_alfa.npz" | head -1); echo "goruntu $d: $G alfa: $AZ"; [ -n "$AZ" ] || { echo "::error::alfa yok $d"; continue; }; cp "$AZ" /tmp/o/alfa$d.npz
             $V scripts/altin_doku_denetim/doku_cikti.py "$G" "$AZ" /tmp/o/kapi_olcu_$d.json > /dev/null || echo "doku_cikti FAIL $d"
