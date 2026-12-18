@@ -1,0 +1,56 @@
+name: altin-doku-denetim
+# GECICI DENETIM (18 Ara 2026, Merkez gorevi altin doku). SALT OKUMA: Etsy YOK, Drive yalniz OKUMA. Yalniz bu dalda push ile calisir.
+# Girdi: siparis-yardimci sahte_ornek ciktilari (SAHTE isimler) + PISCES_SCORPIO ana katman, onayli 7200 poster, PIN_V6 _POSTER2000.
+on:
+  push:
+    branches: [denetim/altin-doku-20261218]
+    paths: [".github/workflows/altin-doku-denetim.yml", "scripts/altin_doku_denetim/**"]
+permissions: {contents: read}
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env: {BASKI: "50257126597", DIJITAL: "50259192664", C: "PISCES_SCORPIO"}
+    steps:
+      - uses: actions/checkout@v4
+      - name: rclone
+        run: bash scripts/rclone_kur.sh
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Girdiler (yalniz okuma)
+        run: |
+          set -uo pipefail
+          A="gdrive:ASTROLOVE"; mkdir -p /tmp/in
+          T="$A/TEMP/HAT_TAMAMLAMA_20261218"
+          rclone copyto "$T/$BASKI/AstroLoveArt_Pisces_Scorpio_Midnight_Blue_24x36.jpg" /tmp/in/U1_baski_24x36.jpg || echo "baski yok"
+          rclone copy "$T/$DIJITAL" /tmp/d --include "AstroLoveArt_*_12x18.jpg" && for f in /tmp/d/*.jpg; do cp "$f" /tmp/in/U2_dijital_12x18.jpg; done || echo "dijital yok"
+          rclone copyto "$A/POSTER78_CHATGPT_7200x10800_20261008/${C}_7200x10800.jpg" /tmp/in/K1_onayli_poster_7200.jpg || true
+          rclone copyto "$A/TEMP/PIN_V6_20261012/_POSTER2000/${C}.jpg" /tmp/in/K2_pin_v6_poster2000.jpg || true
+          rclone copy "gdrive,root_folder_id=1ZQGR0fI0HQNq1D2Lbmr2qlkNVbD8jRyD:" /tmp/k --include "${C}_ana.png" || true
+          ls -la /tmp/in /tmp/k
+          rm -f ~/.config/rclone/rclone.conf
+      - name: Ana katman (yalniz sembol, zemin lacivert) -> olcu girdisi
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip install -q numpy opencv-python-headless pillow scikit-image
+          /tmp/v/bin/python - <<'PY'
+          import numpy as np; from PIL import Image
+          Image.MAX_IMAGE_PIXELS=None
+          import os
+          p='/tmp/k/PISCES_SCORPIO_ana.png'
+          if os.path.exists(p):
+              a=np.asarray(Image.open(p).convert('RGBA')).astype(np.float32); al=a[...,3:]/255
+              bg=np.array([8,14,40],np.float32)
+              Image.fromarray(np.clip(a[...,:3]*al+bg*(1-al),0,255).astype(np.uint8)).save('/tmp/in/K0_ana_katman.png')
+          PY
+      - name: Olc
+        run: /tmp/v/bin/python scripts/altin_doku_denetim/kos.py /tmp/in /tmp/out | tee /tmp/out/OZET.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: altin-doku-olcum, path: /tmp/out, retention-days: 3}
