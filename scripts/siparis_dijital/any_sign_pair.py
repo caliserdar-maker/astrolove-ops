@@ -338,7 +338,12 @@ def isle(receiptler, ilanlar, hedef, simdi=None, uretici=None, tmp=None, kuru=Fa
             if kuru or not r.isdigit():
                 continue
             try:                                                                  # mumkunse Serdar'a Drive'da UYARI
-                hedef.dosya_yaz(f"{HATA_KLASOR}/{r}_{UYARI_DOSYA}", hata_metni(r, e, simdi))
+                metin = hata_metni(r, e, simdi)
+                if sir_json:                                                      # #195 k5: UYARI dosyasi da sir taramasindan gecer
+                    with tempfile.TemporaryDirectory() as td:
+                        Path(td, UYARI_DOSYA).write_text(metin, encoding="utf-8")
+                        sir_tara(td, sir_json)                                    # bulgu -> HedefHatasi (yazilmaz)
+                hedef.dosya_yaz(f"{HATA_KLASOR}/{r}_{UYARI_DOSYA}", metin)
             except Exception as e2:   # noqa: BLE001
                 print(f"HATA receipt {maskele(r)}: UYARI dosyasi da yazilamadi ({type(e2).__name__})", flush=True)
     return say
@@ -377,7 +382,8 @@ def gerekli_ciftler(receiptler, ilanlar):
 
 
 def etsy_receiptler(since_days, receipt_id=None):
-    """SALT OKUMA: yalniz GET /shops/{shop}/receipts (tara.oku; ortak Etsy istemcisi, kota kapisi). receipt_id verilirse yalniz o."""
+    """SALT OKUMA (ortak Etsy istemcisi, kota kapisi). Tarama: GET /shops/{shop}/receipts (tara.oku, son since_days gun).
+    Tek mod (receipt_id): GET /shops/{shop}/receipts/{id} (gun siniri yok, #195 O2); 404 ya da no uyusmazligi -> []."""
     sys.path.insert(0, str(KOK / "scripts" / "siparis_otomatik"))
     from tara import oku                                        # ayni salt okuma + kota kapisi (KOTA_SINIRI 10)
     from etsy_common import Etsy, TokenStore
@@ -386,11 +392,13 @@ def etsy_receiptler(since_days, receipt_id=None):
         store.refresh()
     api = Etsy(store)
     try:
-        rcs = oku(api, os.environ["ETSY_SHOP_ID"], int(time.time() - since_days * 86400))
+        if receipt_id:
+            rc = api.get(f"/shops/{os.environ['ETSY_SHOP_ID']}/receipts/{receipt_id}", ok404=True)
+            rcs = [rc] if isinstance(rc, dict) and str(rc.get("receipt_id")) == str(receipt_id) else []
+        else:
+            rcs = oku(api, os.environ["ETSY_SHOP_ID"], int(time.time() - since_days * 86400))
     finally:
         store.write()
-    if receipt_id:
-        rcs = [r for r in rcs if str(r.get("receipt_id")) == str(receipt_id)]
     return rcs
 
 
@@ -423,6 +431,14 @@ def main(argv=None):
         print("ANY_SIGN_PAIR config bos (pilot sonrasi listing_id eklenecek): islenecek ilan yok")
         return 0
     rcs = json_receiptler(a.receipt_json) if a.receipt_json else etsy_receiptler(a.since_days, a.receipt_id)
+    if a.receipt_id is not None:                       # #195 O2: tek modda bos sonuc sessiz basari degil (no basilmaz)
+        if not rcs:
+            print("::error title=ANY SIGN PAIR::tek mod: siparis Etsy'de bulunamadi (404 ya da no uyusmazligi); uretim yok", flush=True)
+            return 1
+        if not ilgili_ozetler(rcs, ilanlar):
+            print("::error title=ANY SIGN PAIR::tek mod: siparis config'teki Any Sign Pair ilanlarindan kalem icermiyor; uretim yok",
+                  flush=True)
+            return 1
     if a.ciftler_yaz:
         c = gerekli_ciftler(rcs, ilanlar)
         Path(a.ciftler_yaz).write_text(" ".join(c) + "\n", encoding="utf-8")
