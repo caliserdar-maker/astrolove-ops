@@ -8,14 +8,16 @@
    "renk": "MIDNIGHT_BLUE",
    "i1": "EMILY",
    "i2": "JAMES",
-   "soz": "It Began With a Kiss in the Rain"
+   "soz": "It Began With a Kiss in the Rain",
+   "drive": "1"
   },
   {
    "cift": "GEMINI_LIBRA",
    "renk": "MIDNIGHT_BLUE",
    "i1": "MAXIMILIAN",
    "i2": "ZOE",
-   "soz": "Two Hearts One Soul"
+   "soz": "Two Hearts One Soul",
+   "drive": "1"
   },
   {
    "cift": "ARIES_VIRGO",
@@ -71,7 +73,8 @@
    "renk": "PURE_WHITE",
    "i1": "ANNE",
    "i2": "CAGLAYANGUL",
-   "soz": "Forever and Always"
+   "soz": "Forever and Always",
+   "drive": "1"
   },
   {
    "cift": "CANCER_LEO",
@@ -134,5 +137,5 @@
    "mod": "kusur"
   }
  ],
- "not": "kalibrasyon 2: yerel leke tona gore"
+ "not": "dogrulama: yerel sinir 2x + kapi j yerel ENGEL (c0fb3e62)"
 }
