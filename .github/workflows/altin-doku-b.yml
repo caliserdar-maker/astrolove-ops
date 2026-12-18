@@ -73,7 +73,7 @@ jobs:
           ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
           bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
           if [ "$MOD" != "veri" ]; then
-            git fetch --depth 1 origin 814faa78597e8c2e09d630e92968d53ba0bc355e && git show FETCH_HEAD:scripts/siparis_onizle/halka_yama/doku_esle.py > /tmp/de_mevcut.py   # v2 = mutlak tavan ONCESI (sinir 1,2x; Merkez 18 Ara (B) once / sonra pano)
+            git fetch --depth 1 origin 814faa78597e8c2e09d630e92968d53ba0bc355e && git show FETCH_HEAD:scripts/siparis_onizle/halka_yama/doku_esle.py > /tmp/de_mevcut.py   # v2 = mutlak tavan ONCESI (sinir 1,2x); v3 = X 0,8 (b_kosu varyant); v1 = X 0,6 (Merkez C3)
             cp mg/motor_gpt/doku_esle.py /tmp/de_yeni.py
             python3 -c "import json,sys;[print(k+chr(9)+';'.join(v)) for k,v in json.load(open('scripts/altin_doku_denetim/b_kosu.json')).get('varyantlar',{}).items()]" > /tmp/varyant.tsv
             while IFS=$'\t' read -r k e; do [ -n "$k" ] && [ -n "$e" ] || { echo "::error::varyant satiri bos"; exit 1; }; sed "$e" /tmp/de_yeni.py > /tmp/de_v$k.py; cmp -s /tmp/de_yeni.py /tmp/de_v$k.py && { echo "::error::varyant $k sed eslesmedi"; exit 1; }; grep -n "^KALIN\|^PAR = " /tmp/de_v$k.py; done < /tmp/varyant.tsv
@@ -114,6 +114,7 @@ jobs:
             if [ "$RENK" = "PURE_WHITE" ]; then B=/tmp/is$d/PURE_WHITE; else B=/tmp/is$d; fi; G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1)
             AZ=$(find /tmp/is$d -name "${CIFT}_alfa.npz" | head -1); echo "goruntu $d: $G alfa: $AZ"; [ -n "$AZ" ] || { echo "::error::alfa yok $d"; continue; }; cp "$AZ" /tmp/o/alfa$d.npz
             $V scripts/altin_doku_denetim/doku_cikti.py "$G" "$AZ" /tmp/o/kapi_olcu_$d.json > /dev/null || echo "doku_cikti FAIL $d"
+            $V scripts/altin_doku_denetim/ton_sirt.py "$G" "$AZ" /tmp/o/TON_$d.json > /dev/null || echo "ton_sirt FAIL $d"   # Merkez C3: ton duzlesmesi / sirt kaybi olcusu
             find /tmp/is$d -name doku_olcum.json -exec cp {} /tmp/o/doku_olcum_$d.json \; ; find /tmp/is$d -name renk_olcum.json -exec cp {} /tmp/o/renk_olcum_$d.json \;
             if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
               DOKU_ESLE=1 HALKA_DUZELT=1 REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz $V /home/claude/blender/siparis_kapi.py /tmp/is$d /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/o/KAPI_$d.json > /tmp/o/kapi_$d.log 2>&1 || true
@@ -136,8 +137,10 @@ jobs:
             ls -la /tmp/dr; mkdir -p /tmp/o/drive_liste; ls /tmp/dr > /tmp/o/drive_liste/${CIFT}_${RENK}.txt
             rclone copy /tmp/dr "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/${CIFT}_${RENK}" -q && echo "Drive tamam"
           fi
-          # once / sonra pano (Merkez 18 Ara (B) madde 5): v2 = mutlak tavan oncesi, v1 = sonrasi; her son isi
-          $V scripts/altin_doku_denetim/yanyana.py /tmp/o/goruntu_2.jpg /tmp/o/goruntu_1.jpg /tmp/o/alfa1.npz /tmp/dr2 "${CIFT}_${RENK}_TAVAN" > /dev/null &&             rclone copy /tmp/dr2 "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/MUTLAK_TAVAN_ONCE_SONRA/${CIFT}_${RENK}" -q && echo "pano Drive tamam" || echo "pano FAIL"
+          # once / sonra pano (Merkez C3: X 0,6 temiz ciktida gorsel kayip yok): v2 (tavan oncesi) ve v3 (X 0,8) SOLDA, v1 (X 0,6) SAGDA; her son isi
+          $V scripts/altin_doku_denetim/yanyana.py /tmp/o/goruntu_2.jpg /tmp/o/goruntu_1.jpg /tmp/o/alfa1.npz /tmp/dr2 "${CIFT}_${RENK}_TAVANSIZ_X06" "SOL: tavan oncesi (sinir 1,2x)   SAG: X 0,6" > /dev/null || echo "pano FAIL 2"
+          $V scripts/altin_doku_denetim/yanyana.py /tmp/o/goruntu_3.jpg /tmp/o/goruntu_1.jpg /tmp/o/alfa1.npz /tmp/dr2 "${CIFT}_${RENK}_X08_X06" "SOL: X 0,8   SAG: X 0,6" > /dev/null || echo "pano FAIL 3"
+          rclone copy /tmp/dr2 "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/MUTLAK_TAVAN_X06/${CIFT}_${RENK}" -q && echo "pano Drive tamam" || echo "pano Drive FAIL"
           ls /tmp/dr2 > /tmp/o/pano_${CIFT}_${RENK}.txt 2>/dev/null || true
           rm -f /tmp/o/goruntu_*.jpg /tmp/o/alfa*.npz
       - name: Kusur denemesi (kusur modu; kapi j bilinen FAIL)
@@ -164,9 +167,13 @@ jobs:
               rm -f "$D/KAPI.json"; DOKU_ESLE=1 env -u HALKA_DUZELT $V /home/claude/blender/siparis_kapi.py "$D" - --json /tmp/o/KAPI_K_$k.json > /tmp/o/kapi_k_$k.log 2>&1 || true
             fi
             N=$((N+1)); G_=$(( $(date +%s) - T0 ))
+            case "$k" in tek_8_kucuk_sirt|tek_8_kucuk_kenar|tek_8_orta_sirt|tek_8_orta_kenar|tek_16_kucuk_sirt|tek_16_kucuk_kenar|tek_16_orta_sirt|tek_16_orta_kenar|tek_32_kucuk_kenar)
+              $V scripts/altin_doku_denetim/gorunurluk.py /tmp/G_temiz.jpg "$GK" "$AZK" /tmp/o/KUSUR_$k.json /tmp/o/KAPI_K_$k.json /tmp/o/gor "${CIFT}_${RENK}_$k" > /dev/null || echo "gorunurluk FAIL $k";;   # Merkez C3 madde 2
+            esac
             python3 -c "import json;j=json.load(open('/tmp/o/KAPI_K_$k.json')).get('j') or {};a=j.get('asim') or {};print('KUSUR $k [$N/$TOP, ${G_} sn] j', j.get('PASS'), {o:(round((v.get('yerel') or {}).get('max6') or 0,2), (v.get('yerel') or {}).get('farkd6'), a.get(o)) for o,v in (j.get('ogeler') or {}).items()})" || tail -5 /tmp/o/kapi_k_$k.log
           done
           cp /tmp/G_temiz.jpg "$GK"
+          rclone copy /tmp/o/gor "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/GORUNURLUK/${CIFT}_${RENK}" -q && echo "gorunurluk Drive tamam" || echo "gorunurluk Drive FAIL"
           if [ "$RENK" = "PURE_WHITE" ]; then       # PW L kapisi iki kol (Merkez 18 Ara A + beklenen sayfa): kol basina 3 boy 10 L* leke -> FAIL; Lb ve La_orta tam yol (kapi_db_pw + kapi_sinif)
             AZ=$(find /tmp/is1 -maxdepth 1 -name "${CIFT}_alfa.npz" | head -1); MBO=/tmp/is1/MIDNIGHT_BLUE/$CIFT/${CIFT}_GPT_7200x10800.jpg; PWO=/tmp/is1/PURE_WHITE/$CIFT/${CIFT}_GPT_7200x10800.jpg
             ls -la "$MBO" "$PWO" "$AZ" || echo "::error::L girdisi yok"

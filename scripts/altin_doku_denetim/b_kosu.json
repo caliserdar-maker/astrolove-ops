@@ -1,7 +1,11 @@
 {
  "mod": "son",
  "yama_dal": "u/doku-yerel-kal-20261218",
- "varyantlar": {},
+ "varyantlar": {
+  "3": [
+   "s/^YEREL_MUTLAK = 0.6$/YEREL_MUTLAK = 0.8/"
+  ]
+ },
  "isler": [
   {
    "cift": "PISCES_SCORPIO",
@@ -137,5 +141,5 @@
    "mod": "kusur"
   }
  ],
- "not": "18 Ara dogrulama 4: sinir 1,2x + mutlak tavan X 0,8 L* (c17da700); kapi j farkd6 kaydi (Y kurali: temiz en kotu ile 8 L* en dusuk ortasi); kusur tek leke 8/16/32 x 3 boy x eksen/sirt/kenar; v2 = tavan oncesi (814faa78), once/sonra pano"
+ "not": "18 Ara dogrulama 5 (Merkez C3): X 0,6 L* (7334c522); v2 = tavan oncesi (814faa78), v3 = X 0,8 (varyant); ton/sirt olcusu (TON_d); Y kurali aynen; kusur tek leke 8/16/32 x 3 boy x eksen/sirt/kenar + gorunurluk kirpimlari 8x10 / 16x20 %100"
 }
