@@ -83,17 +83,21 @@ jobs:
           if [ "$MOD" = "veri" ]; then
             mv mg/motor_gpt/doku_esle.py mg/motor_gpt/doku_esle_gercek.py && cp scripts/altin_doku_denetim/dokum_sarici.py mg/motor_gpt/doku_esle.py
           fi
+          if [ "$MOD" = "teshis" ]; then   # Merkez 18 Ara (a): esleme ici L* dokumu (I / T / O); kapi oncesi gercek modul geri konur
+            mv mg/motor_gpt/doku_esle.py mg/motor_gpt/doku_esle_gercek.py && cp scripts/altin_doku_denetim/teshis_sarici.py mg/motor_gpt/doku_esle.py
+          fi
           ls mg/motor_gpt/doku_esle*.py
       - name: Uret (veri = yalniz DOKU_ESLE=1 + dokum; son = once ve sonra)
         run: |
           set -euo pipefail
           M=$(printf %s "$SOZ" | base64 -w0); V=/home/claude/blender/venv/bin/python
-          if [ "$MOD" = "veri" ] || [ "$MOD" = "kusur" ]; then DL="1"; else DL="0 1 2 ${VEK:-}"; fi
+          if [ "$MOD" = "veri" ] || [ "$MOD" = "kusur" ]; then DL="1"; elif [ "$MOD" = "teshis" ]; then DL="0 1"; else DL="0 1 2 ${VEK:-}"; fi
           for d in $DL; do
             T0=$(date +%s)
             if [ "$d" = "0" ]; then unset DOKU_ESLE || true; else export DOKU_ESLE=1; fi
             if [ "$MOD" = "son" ]; then case "$d" in 0|1) cp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py;; 2) cp /tmp/de_mevcut.py mg/motor_gpt/doku_esle.py;; *) cp /tmp/de_v$d.py mg/motor_gpt/doku_esle.py;; esac; fi
             if [ "$MOD" = "veri" ]; then export DOKU_DOKUM=/tmp/o/dokum_${CIFT}_${RENK}.npz; fi
+            if [ "$MOD" = "teshis" ]; then export DOKU_TESHIS=/tmp/teshis_$d.npz; fi
             if [ "$RENK" = "PURE_WHITE" ]; then
               env -u HALKA_DUZELT RENKLER=PURE_WHITE SIPARIS_OLCU="$OLCU" $V /home/claude/blender/db_pw_uret.py "$CIFT" "$I1" "$I2" "$M" "/tmp/k/${CIFT}_ana.png" /tmp/pl /tmp/is$d > /tmp/uret$d.log 2>&1 || { tail -30 /tmp/uret$d.log; exit 1; }
             else
@@ -143,6 +147,24 @@ jobs:
           rclone copy /tmp/dr2 "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/MUTLAK_TAVAN_X06/${CIFT}_${RENK}" -q && echo "pano Drive tamam" || echo "pano Drive FAIL"
           ls /tmp/dr2 > /tmp/o/pano_${CIFT}_${RENK}.txt 2>/dev/null || true
           rm -f /tmp/o/goruntu_*.jpg /tmp/o/alfa*.npz
+      - name: Teshis (teshis modu; Merkez 18 Ara (a) AQ cember farkd6 tabani)
+        if: ${{ env.MOD == 'teshis' }}
+        run: |
+          set +e; set -uo pipefail
+          V=/home/claude/blender/venv/bin/python; export DE_YOL=$GITHUB_WORKSPACE/scripts/siparis_onizle/halka_yama
+          cmp /tmp/de_yeni.py /home/claude/blender/doku_esle.py || { echo "::error::kapi olcusu yama_dal doku_esle degil"; exit 1; }
+          for d in 0 1; do
+            if [ "$RENK" = "PURE_WHITE" ]; then B=/tmp/is$d/PURE_WHITE; R=$B/$CIFT/${CIFT}_GPT_7200x10800.jpg; else B=/tmp/is$d; R=$B/$CIFT/${CIFT}_GPT_7200x10800.png; fi
+            G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1); AZ=$(find /tmp/is$d -name "${CIFT}_alfa.npz" | head -1)
+            ls -la "$R" "$G" "$AZ" || { echo "::error::teshis girdisi yok $d"; continue; }
+            if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
+              DOKU_ESLE=1 HALKA_DUZELT=1 REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz $V /home/claude/blender/siparis_kapi.py /tmp/is$d /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/o/KAPI_$d.json > /tmp/o/kapi_$d.log 2>&1 || true
+              python3 -c "import json;j=json.load(open('/tmp/o/KAPI_$d.json'))['j'];print('KAPI $d farkd6',{o:(v.get('yerel') or {}).get('farkd6') for o,v in j['ogeler'].items()})" || tail -5 /tmp/o/kapi_$d.log
+            fi
+            DM=/tmp/teshis_$d.npz; [ -s "$DM" ] || DM=-
+            $V scripts/altin_doku_denetim/teshis.py "$R" "$G" "$AZ" "$DM" /tmp/o/TESHIS_$d.json /tmp/o/teshis "${CIFT}_${RENK}_$d" || echo "teshis FAIL $d"
+          done
+          rclone copy /tmp/o/teshis "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/TESHIS_FARKD6/${CIFT}_${RENK}" -q && echo "teshis Drive tamam" || echo "teshis Drive FAIL"
       - name: Kusur denemesi (kusur modu; kapi j bilinen FAIL)
         if: ${{ env.MOD == 'kusur' }}
         run: |

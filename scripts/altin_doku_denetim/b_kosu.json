@@ -1,42 +1,8 @@
 {
- "mod": "son",
+ "mod": "teshis",
  "yama_dal": "u/doku-yerel-kal-20261218",
- "varyantlar": {
-  "3": [
-   "s/^YEREL_MUTLAK = 0.6$/YEREL_MUTLAK = 0.8/"
-  ]
- },
+ "varyantlar": {},
  "isler": [
-  {
-   "cift": "PISCES_SCORPIO",
-   "renk": "MIDNIGHT_BLUE",
-   "i1": "EMILY",
-   "i2": "JAMES",
-   "soz": "It Began With a Kiss in the Rain",
-   "drive": "1"
-  },
-  {
-   "cift": "GEMINI_LIBRA",
-   "renk": "MIDNIGHT_BLUE",
-   "i1": "MAXIMILIAN",
-   "i2": "ZOE",
-   "soz": "Two Hearts One Soul",
-   "drive": "1"
-  },
-  {
-   "cift": "ARIES_VIRGO",
-   "renk": "MIDNIGHT_BLUE",
-   "i1": "ANNE",
-   "i2": "CAGLAYANGUL",
-   "soz": "Forever and Always"
-  },
-  {
-   "cift": "CANCER_LEO",
-   "renk": "MIDNIGHT_BLUE",
-   "i1": "SERDAR",
-   "i2": "MAXI",
-   "soz": "You Are My Sunshine"
-  },
   {
    "cift": "AQUARIUS_TAURUS",
    "renk": "MIDNIGHT_BLUE",
@@ -45,101 +11,26 @@
    "soz": "Love"
   },
   {
-   "cift": "CAPRICORN_SAGITTARIUS",
-   "renk": "MIDNIGHT_BLUE",
-   "i1": "CHRISTOPHER",
-   "i2": "ELIZABETH",
-   "soz": "Our Love Began Under the Stars"
-  },
-  {
-   "cift": "SCORPIO_VIRGO",
-   "renk": "MIDNIGHT_BLUE",
-   "i1": "MIA",
-   "i2": "LEO",
-   "soz": "Always and Forever Yours"
+   "cift": "AQUARIUS_TAURUS",
+   "renk": "PURE_WHITE",
+   "i1": "JO",
+   "i2": "AL",
+   "soz": "Love"
   },
   {
    "cift": "PISCES_SCORPIO",
-   "renk": "PURE_WHITE",
+   "renk": "MIDNIGHT_BLUE",
    "i1": "EMILY",
    "i2": "JAMES",
    "soz": "It Began With a Kiss in the Rain"
   },
   {
-   "cift": "GEMINI_LIBRA",
-   "renk": "PURE_WHITE",
-   "i1": "MAXIMILIAN",
-   "i2": "ZOE",
-   "soz": "Two Hearts One Soul"
-  },
-  {
-   "cift": "ARIES_VIRGO",
-   "renk": "PURE_WHITE",
-   "i1": "ANNE",
-   "i2": "CAGLAYANGUL",
-   "soz": "Forever and Always",
-   "drive": "1"
-  },
-  {
    "cift": "CANCER_LEO",
-   "renk": "PURE_WHITE",
+   "renk": "MIDNIGHT_BLUE",
    "i1": "SERDAR",
    "i2": "MAXI",
    "soz": "You Are My Sunshine"
-  },
-  {
-   "cift": "AQUARIUS_TAURUS",
-   "renk": "PURE_WHITE",
-   "i1": "JO",
-   "i2": "AL",
-   "soz": "Love"
-  },
-  {
-   "cift": "CAPRICORN_SAGITTARIUS",
-   "renk": "PURE_WHITE",
-   "i1": "CHRISTOPHER",
-   "i2": "ELIZABETH",
-   "soz": "Our Love Began Under the Stars"
-  },
-  {
-   "cift": "SCORPIO_VIRGO",
-   "renk": "PURE_WHITE",
-   "i1": "MIA",
-   "i2": "LEO",
-   "soz": "Always and Forever Yours"
-  },
-  {
-   "cift": "PISCES_SCORPIO",
-   "renk": "MIDNIGHT_BLUE",
-   "i1": "EMILY",
-   "i2": "JAMES",
-   "soz": "It Began With a Kiss in the Rain",
-   "mod": "kusur"
-  },
-  {
-   "cift": "PISCES_SCORPIO",
-   "renk": "PURE_WHITE",
-   "i1": "EMILY",
-   "i2": "JAMES",
-   "soz": "It Began With a Kiss in the Rain",
-   "mod": "kusur"
-  },
-  {
-   "cift": "AQUARIUS_TAURUS",
-   "renk": "PURE_WHITE",
-   "i1": "JO",
-   "i2": "AL",
-   "soz": "Love",
-   "mod": "kusur"
-  },
-  {
-   "cift": "CAPRICORN_SAGITTARIUS",
-   "renk": "MIDNIGHT_BLUE",
-   "i1": "CHRISTOPHER",
-   "i2": "ELIZABETH",
-   "soz": "Our Love Began Under the Stars",
-   "mod": "kusur"
   }
  ],
- "not": "18 Ara dogrulama 5 (Merkez C3): X 0,6 L* (7334c522); v2 = tavan oncesi (814faa78), v3 = X 0,8 (varyant); ton/sirt olcusu (TON_d); Y kurali aynen; kusur tek leke 8/16/32 x 3 boy x eksen/sirt/kenar + gorunurluk kirpimlari 8x10 / 16x20 %100"
+ "not": "18 Ara teshis (Merkez (a)): X 0,6 (7334c522) uretimde esleme ici L* dokumu (I girdi / T hedef kirpma oncesi / O cikis); farkd6 zinciri ayni noktada: once -> girdi -> esleme ici -> kirpma -> sonrasi; AQ MB + AQ PW + PS MB (kontrol) + CL MB"
 }
