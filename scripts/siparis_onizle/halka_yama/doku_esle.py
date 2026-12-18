@@ -28,7 +28,9 @@ YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 4                       # esle: cizgi boyu y
 # 18 Ara (Merkez (B)): mutlak tavan X. KURAL (kosudan ONCE yazildi, sonuca gore degismez): X = sentetik duz zeminde 8 L* sigma 4 tek lekenin
 # mutlak fark olcusu (farkd6 = en buyuk E(D_son - D_once), ~1,8 L*) yarisindan kucuk yuvarlak deger = 0,8 L*. Oran olcusu bizotaj birlesim
 # noktasinda (E_once buyuk) 8 L* lekeyi gormuyor; mutlak fark yerden bagimsiz gorur ama temiz eslemenin degisimi de ona girer: X onu sinirlar.
-YEREL_MUTLAK = 0.8
+# 18 Ara (Merkez C3): 0,8 L* ile temiz en kotu farkd6 2,79 >= 8 L* en dusuk 1,13 (aralik yok). Merkez karari X = 0,6 L*, yeniden olcum;
+# Y kurali (siparis_kapi) aynen: Y = (temiz en kotu + 8 L* en dusuk) / 2, aralik yoksa Y konmaz.
+YEREL_MUTLAK = 0.6
 YEREL = dict(N=8, adim=3.0, s0=2.0, se=(6.0,), taban=0.5)   # yerel leke (kapi j, PR #200 inceleme 1-3): L* agirliksiz cizgi boyu artik, yerel enerji sigma 6 px
 
 
