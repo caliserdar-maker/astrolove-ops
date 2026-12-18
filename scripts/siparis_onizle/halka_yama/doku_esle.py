@@ -31,10 +31,8 @@ YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 4                       # esle: cizgi boyu y
 # 18 Ara (Merkez C3): 0,8 L* ile temiz en kotu farkd6 2,79 >= 8 L* en dusuk 1,13 (aralik yok). Merkez karari X = 0,6 L*, yeniden olcum;
 # Y kurali (siparis_kapi) aynen: Y = (temiz en kotu + 8 L* en dusuk) / 2, aralik yoksa Y konmaz.
 YEREL_MUTLAK = 0.6
-# 18 Ara (Merkez F2, teshis 50368003371 / 50370372422): 4 turda X'e inmiyordu (AQ MB cember esleme ici 1,77; D(dz) != dz zayiflatmasi + oran adimiyla
-# cekisme). Yeni sira: oran adimi YEREL_SINIR_TUR tur, sonra YALNIZ X adimi, en buyuk E(D_son - D_once) <= YEREL_MUTLAK_PAY * X olana ya da
-# YEREL_MUTLAK_TUR tura kadar (X adimi D_once'a yaklastirir: oran siniri bozulmaz).
-YEREL_MUTLAK_TUR, YEREL_MUTLAK_PAY = 24, 1.05
+# 19 Ara (Merkez, dogrulama 6 / 50375465215): F2 (X'e yakinsama turlari) GERI ALINDI: temiz max6 2,85 -> 3,52 (3 oge > 3,0), sure +26..+320 sn.
+# X 0,6 her oran turunda tek adim (4 tur) aynen.
 YEREL = dict(N=8, adim=3.0, s0=2.0, se=(6.0,), taban=0.5)   # yerel leke (kapi j, PR #200 inceleme 1-3): L* agirliksiz cizgi boyu artik, yerel enerji sigma 6 px
 UC = dict(dt=5.0, se=3.0)   # 18 Ara (Merkez (a)): uc / kenar bandi mutlak artik degisimi uc3 (L*, sigma 3); cekirdek (5x5 asinmis) ince uca lekenin cogunu almiyor
 
@@ -142,11 +140,10 @@ def yerel_sinirla(Ls, L0, a8, c):
         D1, _ = _yerel_DL(Ls - dz, a8); E1 = _enerji(D1, mf, se)
         f = np.clip(hedef / np.maximum(E1, 1e-6), 0.0, 1.0) ** 2       # karesi + komsuluk en kucugu: enerji penceresindeki tum katkilar kisilir
         dz += (1.0 - cv2.erode(f, ek)) * D1; del E1, f
-    for _ in range(YEREL_MUTLAK_TUR if YEREL_MUTLAK else 0):   # 18 Ara (B, F2): mutlak tavan, artik DEGISIMI (D_son - D_once) yerel enerjisi en cok X L*
-        D1, _ = _yerel_DL(Ls - dz, a8); Dd = D1 - D0; del D1; Ed = _enerji(Dd, mf, se)
-        if float(Ed[m].max()) <= YEREL_MUTLAK_PAY * YEREL_MUTLAK: break
-        g = np.clip(YEREL_MUTLAK / np.maximum(Ed, 1e-6), 0.0, 1.0) ** 2
-        dz += (1.0 - cv2.erode(g, ek)) * Dd; del Dd, g, Ed
+        if YEREL_MUTLAK:                                    # 18 Ara (B): mutlak tavan, artik DEGISIMI (D_son - D_once) yerel enerjisi en cok X L*
+            D1, _ = _yerel_DL(Ls - dz, a8); Dd = D1 - D0; del D1
+            g = np.clip(YEREL_MUTLAK / np.maximum(_enerji(Dd, mf, se), 1e-6), 0.0, 1.0) ** 2
+            dz += (1.0 - cv2.erode(g, ek)) * Dd; del Dd, g
     return dz
 
 
@@ -268,13 +265,16 @@ def girdi_beklenen(R, z, K):
     return I, d
 
 
-def kaydirma_kontrol(F, R, a8, d):
-    """18 Ara (Merkez F1 sarti): son sayfadaki oge kaydirmasi formulle beklenen mi. cekirdek = |ortanca Lab(F - R) - d| (dE76, a > 0.95 + 5x5);
-    kenar = |ortanca(L_F - L_R - a * d_L)| (L*, 0.5 <= a < 0.95 bandi; alfa agirligi). Esleme oge ortancasini ana'ya ceker (d ile ayni hedef)."""
-    a, m = _ru_ic(a8); LF, LR = lab(np.asarray(F, np.float32).reshape(-1, 3)).reshape(F.shape), lab(np.asarray(R, np.float32).reshape(-1, 3)).reshape(R.shape)
-    c = float(np.linalg.norm(np.median((LF - LR)[m], 0) - np.asarray(d))); b = (a >= 0.5) & (a < 0.95)
-    k = float(abs(np.median((LF[..., 0] - LR[..., 0] - a * float(d[0]))[b]))) if b.sum() >= 20 else None
-    return dict(cekirdek=round(c, 3), kenar=None if k is None else round(k, 3), d=np.round(np.asarray(d, float), 3).tolist())
+def kaydirma_ri(R, I, z, K):
+    """19 Ara (Merkez): R -> I kaydirma kontrolu (renk_uyum, kaydirmadan hemen sonra, eslemeden ONCE). G = girdi_beklenen(R) (bagimsiz
+    uygulama); oge basina alfa > 0.003 bolgesinde en buyuk |Lab(I) - Lab(G)| (dE76). Doner {oge: dE76_max}. Esik kapi j'de (siparis_kapi)."""
+    G = girdi_beklenen(R, z, K)[0]; I = np.asarray(I, np.float32); r = {}
+    for ad in OGELER_RU:
+        if ad not in K: continue
+        x, y = K[ad]; a = np.asarray(z[ad]).astype(np.float32) / 255; h, w = a.shape; sec = a > 0.003
+        r[ad] = round(float(np.linalg.norm(lab(I[y:y + h, x:x + w][sec]) - lab(G[y:y + h, x:x + w][sec]), axis=1).max()), 4)
+    del G
+    return r
 
 
 def olc(P, z, K, ogeler, once=None, girdi=None):
