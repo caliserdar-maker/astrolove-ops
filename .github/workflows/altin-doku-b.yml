@@ -30,7 +30,7 @@ jobs:
       matrix:
         is: ${{ fromJSON(needs.liste.outputs.m) }}
     env: {CIFT: "${{ matrix.is.cift }}", RENK: "${{ matrix.is.renk }}", I1: "${{ matrix.is.i1 }}", I2: "${{ matrix.is.i2 }}", SOZ: "${{ matrix.is.soz }}",
-          DRIVE: "${{ matrix.is.drive || '0' }}", OLCU: "12x18", YAMA_DAL: "${{ needs.liste.outputs.dal }}", MOD: "${{ needs.liste.outputs.mod }}"}
+          DRIVE: "${{ matrix.is.drive || '0' }}", OLCU: "12x18", YAMA_DAL: "${{ needs.liste.outputs.dal }}", MOD: "${{ matrix.is.mod || needs.liste.outputs.mod }}"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
