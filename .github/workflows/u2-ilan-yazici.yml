@@ -1,0 +1,117 @@
+name: u2-ilan-yazici
+# U2 YENI URUN PILOT ILAN YAZICI (scripts/etsy/u2_ilan_yazici.py; belge docs/U2_ILAN_YAZICI.md). Yalniz elle dispatch.
+#   kuru   : YALNIZ GET (SPEC kapilari + magaza dogrulamasi + yazilacak her istegin plani). listing_id verilirse o ilan SPEC ile karsilastirilir.
+#   taslak : ETSY'YE YAZAR, yalniz TASLAK (createDraftListing + medya + dosya + nitelik + envanter; updateListing YOK). onay = "taslak".
+#   yayin  : YALNIZ SERDAR'IN ACIK ONAYIYLA (Serdar 18 Ara: hicbir yeni ilan yayinlanmayacak). serdar_onay_kaydi (KARARLAR dosya adi / id)
+#            bos ise HIC calismaz; onay = "yayin:<listing_id>".
+# Girdi: spec = Drive'daki SPEC.json yolu (ASTROLOVE/... ya da OFIS/...); SPEC'in klasoru (gorsel / video / dosyalar) kilitten ONCE iner.
+# Token kilitten SONRA. Cikti: Drive ASTROLOVE/TEMP/U2_ILAN_<run_id>/ (DURUM.json, RAPOR.md).
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      spec: { description: "Drive SPEC.json yolu (ASTROLOVE/... ya da OFIS/...; klasoru medya ile birlikte iner)", required: true, default: "" }
+      mod: { description: "kuru | taslak | yayin", required: true, default: "kuru" }
+      listing_id: { description: "kuru: karsilastirilacak ilan (istege bagli); taslak: yarim taslaga devam (istege bagli); yayin: zorunlu", required: false, default: "" }
+      onay: { description: "taslak: 'taslak'; yayin: 'yayin:<listing_id>'; kuru: bos", required: false, default: "" }
+      serdar_onay_kaydi: { description: "YALNIZ yayin: Serdar'in acik onayinin KARARLAR kaydi (dosya adi / id). Bos = yayin calismaz", required: false, default: "" }
+jobs:
+  ilan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Onay ve girdi kapisi (checkout oncesi)
+        env:
+          M: ${{ inputs.mod }}
+          SPEC: ${{ inputs.spec }}
+          LID: ${{ inputs.listing_id }}
+          ONAY: ${{ inputs.onay }}
+          SK: ${{ inputs.serdar_onay_kaydi }}
+        run: |
+          set -euo pipefail
+          [ -n "$M" ] && [[ "$M" =~ ^(kuru|taslak|yayin)$ ]] || { echo "::error::mod gecersiz"; exit 1; }
+          [ -n "$SPEC" ] && printf '%s' "$SPEC" | grep -Eq '^(ASTROLOVE|OFIS)/[A-Za-z0-9_./-]+\.json$' && ! printf '%s' "$SPEC" | grep -q '\.\.' \
+            || { echo "::error::spec yolu gecersiz (ASTROLOVE/... ya da OFIS/... .json)"; exit 1; }
+          [ -z "$LID" ] || [[ "$LID" =~ ^[1-9][0-9]{0,14}$ ]] || { echo "::error::listing_id gecersiz"; exit 1; }
+          case "$M" in
+            kuru) [ -z "$ONAY" ] && [ -z "$SK" ] || { echo "::error::kuru modda onay / serdar_onay_kaydi verilmez"; exit 1; };;
+            taslak) [ "$ONAY" = "taslak" ] || { echo "::error::taslak icin onay = 'taslak'; hicbir sey yapilmadi"; exit 1; }
+                    [ -z "$SK" ] || { echo "::error::serdar_onay_kaydi yalniz yayin modunda"; exit 1; };;
+            yayin)
+              [ -n "$SK" ] && [[ "$SK" =~ ^[A-Za-z0-9_.:-]{3,200}$ ]] || { echo "::error::yayin modu yalniz Serdar'in acik onayiyla: serdar_onay_kaydi bos / gecersiz; hicbir sey yapilmadi"; exit 1; }
+              [ -n "$LID" ] && [ "$ONAY" = "yayin:$LID" ] || { echo "::error::yayin icin listing_id ve onay = 'yayin:<listing_id>'"; exit 1; };;
+          esac
+          echo "SPEC_KLASOR=${SPEC%/*}" >> "$GITHUB_ENV"
+          echo "SPEC_AD=${SPEC##*/}" >> "$GITHUB_ENV"
+          echo "onay ve girdi kapisi PASS ($M)"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          bash scripts/rclone_kur.sh
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "::add-mask::$GOOGLE_CLIENT_SECRET"; echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi
+      - name: SPEC + medya indir (Etsy disi, KILITTEN ONCE)
+        run: |
+          set -euo pipefail
+          [ -n "$SPEC_KLASOR" ] && [ -n "$SPEC_AD" ] || { echo "::error::spec klasoru / adi bos"; exit 1; }
+          mkdir -p _girdi
+          rclone copy "gdrive:$SPEC_KLASOR" _girdi -q --transfers 8
+          [ -s "_girdi/$SPEC_AD" ] || { echo "::error::SPEC indirilemedi: $SPEC_AD"; exit 1; }
+          echo "girdi dosyasi: $(find _girdi -type f | wc -l)"
+      - name: Etsy kilidi (sira bekle, iptal yok; token indirmeden ONCE)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: Token (kilitten sonra)
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _work _out
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+      - name: U2 ilan yazici
+        timeout-minutes: 60
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+          U2_ILAN_ONAY: ${{ inputs.onay }}
+          U2_SERDAR_ONAY_KAYDI: ${{ inputs.serdar_onay_kaydi }}
+          M: ${{ inputs.mod }}
+          LID: ${{ inputs.listing_id }}
+        run: |
+          set -euo pipefail
+          EK=(); [ -z "$LID" ] || EK=(--listing-id "$LID")
+          python3 scripts/etsy/u2_ilan_yazici.py --mod "$M" --spec "$PWD/_girdi/$SPEC_AD" --out _out "${EK[@]}"
+      - name: Token geri yaz + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          set +e
+          TOKEN_RC=0; OUT_RC=0
+          if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || TOKEN_RC=1; fi
+          if ls _out/* >/dev/null 2>&1; then
+            SIR_OK=1
+            if [ -f _work/ETSY_TOKEN.json ]; then python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; SIR_OK=0; OUT_RC=1; }; fi
+            if [ "$SIR_OK" = 1 ]; then
+              H="gdrive:ASTROLOVE/TEMP/U2_ILAN_${GITHUB_RUN_ID:?}"
+              rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q || OUT_RC=1
+              echo "Cikti: ASTROLOVE/TEMP/U2_ILAN_$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+              [ -f _out/RAPOR.md ] && cat _out/RAPOR.md >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          [ "$TOKEN_RC" = 0 ] && [ "$OUT_RC" = 0 ] || exit 1
+      - if: always()
+        run: rm -rf _work _out _girdi ~/.config/rclone
