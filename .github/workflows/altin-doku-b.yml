@@ -1,8 +1,9 @@
 name: altin-doku-b
 # GECICI DENEME (18 Ara 2026, Merkez gorevi B; PR #196 inceleme madde 2-5). Etsy YOK, musteri verisi YOK (SAHTE isimler).
 # Kosu listesi: scripts/altin_doku_denetim/b_kosu.json (mod: veri = yalniz DOKU_ESLE=1 uretim + esleme oncesi oge bolgeleri dokumu (artifact);
-#   son = once / sonra uretim + MB siparis_kapi + PW kapi_db_pw (DOKU_ESLE=1, j kapisi) + olcum + secili ciftlerde Drive once / sonra).
-# Drive: kaynak OKUMA + yalniz SERDAR_INCELEME/09_ALTIN_DOKU klasorune yazim (son modunda, secili ciftler).
+#   son = 3 uretim: 0 eslemesiz, 1 yama_dal yontemi, 2 main yontemi (deneme 3, lekeyi buyuten: bilinen FAIL) + her birine MB siparis_kapi /
+#   PW kapi_db_pw (DOKU_ESLE=1, j kapisi yama_dal olcusuyle) + secili ciftlerde Drive once / sonra).
+# Drive: kaynak OKUMA + yalniz OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU klasorune yazim (son modunda, secili ciftler).
 on:
   push:
     branches: [denetim/altin-doku-b-20261218]
@@ -70,6 +71,10 @@ jobs:
           /home/claude/blender/venv/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
           ln -s /tmp/k/ek/SCORPIO_VIRGO_T5_FAIL_tam.png /home/claude/ao/KANIT/SCORPIO_VIRGO_T5_FAIL_tam.png
           bash scripts/siparis_onizle/halka_yama/bindir.sh mg/motor_gpt
+          if [ "$MOD" = "son" ]; then
+            git fetch --depth 1 origin e54572bc3d7b14fa48e0d93513f634852164b2ea && git show FETCH_HEAD:scripts/siparis_onizle/halka_yama/doku_esle.py > /tmp/de_mevcut.py
+            cp mg/motor_gpt/doku_esle.py /tmp/de_yeni.py; sha256sum /tmp/de_mevcut.py /tmp/de_yeni.py
+          fi
           if [ "$MOD" = "veri" ]; then
             mv mg/motor_gpt/doku_esle.py mg/motor_gpt/doku_esle_gercek.py && cp scripts/altin_doku_denetim/dokum_sarici.py mg/motor_gpt/doku_esle.py
           fi
@@ -78,10 +83,11 @@ jobs:
         run: |
           set -euo pipefail
           M=$(printf %s "$SOZ" | base64 -w0); V=/home/claude/blender/venv/bin/python
-          if [ "$MOD" = "veri" ]; then DL="1"; else DL="0 1"; fi
+          if [ "$MOD" = "veri" ]; then DL="1"; else DL="0 1 2"; fi
           for d in $DL; do
             T0=$(date +%s)
-            if [ "$d" = "1" ]; then export DOKU_ESLE=1; else unset DOKU_ESLE || true; fi
+            if [ "$d" = "0" ]; then unset DOKU_ESLE || true; else export DOKU_ESLE=1; fi
+            if [ "$MOD" = "son" ]; then if [ "$d" = "2" ]; then cp /tmp/de_mevcut.py mg/motor_gpt/doku_esle.py; else cp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py; fi; fi
             if [ "$MOD" = "veri" ]; then export DOKU_DOKUM=/tmp/o/dokum_${CIFT}_${RENK}.npz; fi
             if [ "$RENK" = "PURE_WHITE" ]; then
               env -u HALKA_DUZELT RENKLER=PURE_WHITE SIPARIS_OLCU="$OLCU" $V /home/claude/blender/db_pw_uret.py "$CIFT" "$I1" "$I2" "$M" "/tmp/k/${CIFT}_ana.png" /tmp/pl /tmp/is$d > /tmp/uret$d.log 2>&1 || { tail -30 /tmp/uret$d.log; exit 1; }
@@ -91,17 +97,18 @@ jobs:
             echo "uretim $d sure $(( $(date +%s) - T0 )) sn"
             grep -i "doku\|DOKU_DOKUM" /tmp/uret$d.log | cut -c1-600 || true
           done
+          if [ "$MOD" = "son" ]; then cp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py; cmp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py; fi
           ls -la /tmp/o
       - name: Kapilar + olcum (son modu)
         if: ${{ env.MOD == 'son' }}
         run: |
           set -uo pipefail
           V=/home/claude/blender/venv/bin/python; export DE_YOL=$GITHUB_WORKSPACE/scripts/siparis_onizle/halka_yama
-          for d in 0 1; do
+          cmp /tmp/de_yeni.py /home/claude/blender/doku_esle.py || { echo "::error::kapi olcusu yama_dal doku_esle degil"; exit 1; }
+          for d in 0 1 2; do
             if [ "$RENK" = "PURE_WHITE" ]; then B=/tmp/is$d/PURE_WHITE; else B=/tmp/is$d; fi; G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1)
             echo "goruntu $d: $G"; cp "$B/${CIFT}_alfa.npz" /tmp/o/alfa$d.npz
             $V scripts/altin_doku_denetim/doku_cikti.py "$G" "$B/${CIFT}_alfa.npz" /tmp/o/kapi_olcu_$d.json > /dev/null || echo "doku_cikti FAIL $d"
-            $V scripts/altin_doku_denetim/leke_olc.py "$G" "$B/${CIFT}_alfa.npz" /tmp/o/leke_$d.json || echo "leke_olc FAIL $d"
             find /tmp/is$d -name doku_olcum.json -exec cp {} /tmp/o/doku_olcum_$d.json \; ; find /tmp/is$d -name renk_olcum.json -exec cp {} /tmp/o/renk_olcum_$d.json \;
             if [ "$RENK" = "MIDNIGHT_BLUE" ]; then
               DOKU_ESLE=1 HALKA_DUZELT=1 REF_ALFA=/tmp/k/${CIFT}_std_alfa.npz $V /home/claude/blender/siparis_kapi.py /tmp/is$d /tmp/ref/${CIFT}_7200x10800.jpg --json /tmp/o/KAPI_$d.json > /tmp/o/kapi_$d.log 2>&1 || true
@@ -110,14 +117,14 @@ jobs:
               python3 -c "import json;k=json.load(open('/tmp/o/KAPI_DBPW_$d.json'));r=k['PURE_WHITE']['$OLCU'];json.dump(r,open('/tmp/o/KAPI_$d.json','w'),indent=1)" || tail -5 /tmp/o/kapi_$d.log
               python3 scripts/siparis_onizle/kapi_sinif.py --kapi /tmp/o/KAPI_DBPW_$d.json --bicim dbpw --renk PURE_WHITE --olcu "$OLCU" --rc kapi=0 --json /tmp/o/SINIF_$d.json > /dev/null 2>&1; echo "kapi_sinif dbpw $d cikis $?"
             fi
-            python3 -c "import json;k=json.load(open('/tmp/o/KAPI_$d.json'));j=k.get('j') or {};print('KAPI $d', {a:(v.get('PASS') if isinstance(v,dict) else v) for a,v in k.items()}, 'j asim', j.get('asim'), 'sebep', j.get('sebep'))" || tail -5 /tmp/o/kapi_$d.log
+            python3 -c "import json;k=json.load(open('/tmp/o/KAPI_$d.json'));j=k.get('j') or {};print('KAPI $d', {a:(v.get('PASS') if isinstance(v,dict) else v) for a,v in k.items()}, 'j asim', j.get('asim'), 'sebep', j.get('sebep'), 'hata', j.get('hata'));print('LEKE $d', {a:(v.get('leke_orani'), v.get('ince_orani'), v.get('dP50')) for a,v in (j.get('ogeler') or {}).items()})" || tail -5 /tmp/o/kapi_$d.log
             ln -sf "$G" /tmp/o/goruntu_$d.jpg
           done
           if [ "$DRIVE" = "1" ]; then
             $V scripts/altin_doku_denetim/yanyana.py /tmp/o/goruntu_0.jpg /tmp/o/goruntu_1.jpg /tmp/o/alfa1.npz /tmp/dr "${CIFT}_${RENK}" || echo "yanyana FAIL"
             cp -L /tmp/o/goruntu_0.jpg "/tmp/dr/${CIFT}_${RENK}_TAM_BASKI_ONCE.jpg"; cp -L /tmp/o/goruntu_1.jpg "/tmp/dr/${CIFT}_${RENK}_TAM_BASKI_SONRA.jpg"
             ls -la /tmp/dr; mkdir -p /tmp/o/drive_liste; ls /tmp/dr > /tmp/o/drive_liste/${CIFT}_${RENK}.txt
-            rclone copy /tmp/dr "gdrive:SERDAR_INCELEME/09_ALTIN_DOKU/${CIFT}_${RENK}" -q && echo "Drive tamam"
+            rclone copy /tmp/dr "gdrive:OFIS/U2_PILOT_20261218/SERDAR_INCELEME/09_ALTIN_DOKU/${CIFT}_${RENK}" -q && echo "Drive tamam"
           fi
           rm -f /tmp/o/goruntu_*.jpg /tmp/o/alfa*.npz
       - uses: actions/upload-artifact@v4
