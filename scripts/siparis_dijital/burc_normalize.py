@@ -68,7 +68,10 @@ ETIKET_SOZ = {"your", "my", "me", "him", "her", "his", "partner", "partner's", "
               "sevgilimin", "onun", "o"}
 TEMIZ_NOKTALAMA = set("&/,+|;:-.")
 # Gunes / ay / yukselen burcu: alici dogum haritasindan birden cok burc yazmis olabilir; hangi burcun cifte girecegi belirsiz -> UYARI.
-HARITA_RE = re.compile(r"(?<![a-z])(sun|moon|rising|ascendant|ascendent|yukselen|ay\s+burcu|ay\s+burcum)(?![a-z])")
+# Metin sade() sonrasi (gunes, ayim). Tek basina "ay" / "ayim" sozcuk sinirli ("Ayse", "mayis" yakalanmaz); sol / luna (ES, IT),
+# lune / soleil (FR), asc; gunes / ay sembolleri.
+HARITA_RE = re.compile(r"(?<![a-z])(sun|moon|rising|ascendant|ascendent|asc|yukselen|gunes|ay|ayim|sol|luna|lune|soleil)(?![a-z])"
+                       r"|[☉☽☾]")
 LISTE_EN_COK = 6           # UYARI metninde ad listesi en cok 6 + "+N"
 
 BULANIK_ESIK = 0.82        # difflib ratio alt siniri (yalniz >= 5 harfli sozcukler)
@@ -148,6 +151,7 @@ class Bulgu:
     tur: str                 # ad | bulanik | sembol | tarih
     kaynak: str = ""
     zayif: bool = False      # ZAYIF sozlugunden (ad ya da gunluk sozcuk olabilir)
+    bitisik: bool = False    # komsu ad / baska burcun sembol-tarihiyle arada acik ayirici yok ("Basak Koc" ad soyad olabilir)
     dil: str = ""            # "tr" | "de" | ""
 
 
@@ -288,6 +292,8 @@ def alan_bulgulari(metin, temiz_don=False):
             ayrac = any(c in AYIRICI for c in ara) or any(w in AYIRICI_SOZ for w in re.findall(r"[a-z]+", ara))
             harf = re.search(r"[a-z0-9]", ara) is not None
             iki_ad = son.tur in ("ad", "bulanik") and b.tur in ("ad", "bulanik")
+            if not ayrac and (iki_ad or son.burc != b.burc):
+                son.bitisik = b.bitisik = True
             if son.burc == b.burc and not ayrac and not harf and not iki_ad:
                 gruplar[-1].append(b)
                 continue
@@ -341,15 +347,17 @@ def normalize(alanlar):
     for _, u, n in analiz:
         s.uyarilar.extend(u)
         s.notlar.extend(n)
-    # zayif karsilik: grupta sembol / tarih dogrulamasi yoksa yalniz temiz alanda ve tek dilli sipariste gecer
+    # zayif karsilik: grupta sembol / tarih dogrulamasi yoksa yalniz temiz alanda, tek dilli sipariste ve komsu burctan acik ayiriciyla
+    # (ya da ayri alanla) ayrilmissa gecer. Ad icermeyen grubun sembolu / tarihi ayri "dil" sayilir (["Aslan", "♓"] UYARI).
     diller = {b.dil for gr, _, _, _ in analiz4 for g in gr for b in g if b.tur == "ad"}
+    diller |= {"sembol" for gr, _, _, _ in analiz4 for g in gr if not any(b.tur == "ad" for b in g)}
     for gr, _, _, temiz in analiz4:
         for g in gr:
             adlar = [b for b in g if b.tur == "ad"]
             if not adlar or not all(b.zayif for b in adlar) or any(b.tur in ("sembol", "tarih") for b in g):
                 continue
             z = adlar[0]
-            if z.dil and temiz and diller == {z.dil}:
+            if z.dil and temiz and diller == {z.dil} and not any(b.bitisik for b in adlar):
                 continue
             s.uyarilar.append(f"zayif eslesme: '{z.kaynak}' burc adi ({GORUNEN[z.burc]}) ama kisi adi / gunluk sozcuk da olabilir")
     burclar = None

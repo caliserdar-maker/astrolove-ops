@@ -85,6 +85,16 @@ DOGRU = [
     (["Scorpio", "Lion ♌"], "LEO_SCORPIO"),
     # secenek / hitap olmayan normal Ingilizce metin
     (["Boyfriend's sign: Leo", "My sign: Virgo"], "LEO_VIRGO"),
+    # Y1-Y3 olumlu: acik ayirici / ayri alan; 'Ayse' 'ay' sayilmaz; ay adi (Mayis) yukselen sayilmaz
+    (["Akrep & Balık"], "PISCES_SCORPIO"),
+    (["Yay / Aslan"], "LEO_SAGITTARIUS"),
+    (["Boğa", "Kova"], "AQUARIUS_TAURUS"),
+    (["Koç ve İkizler"], "ARIES_GEMINI"),
+    (["Başak, Koç"], "ARIES_VIRGO"),
+    (["Widder und Löwe"], "ARIES_LEO"),
+    (["Your sign: Scorpio / Partner's sign: Pisces"], "PISCES_SCORPIO"),
+    (["Ayşe: Leo, Mehmet: Pisces"], "LEO_PISCES"),
+    (["Aslan ♌", "Kova ♒"], "AQUARIUS_LEO"),
 ]
 
 # (alanlar, uyarida gecmesi gereken parca) -- FAIL (uretim yok) vakalari
@@ -148,6 +158,25 @@ UYARI = [
     (["Scorpio ascendant & Pisces"], "yukselen"),
     (["Akrep", "Yükselen Balık"], "yukselen"),
     (["Akrep, ay burcu Balık"], "yukselen"),
+    # duzeltme incelemesi Y1: boslukla yan yana zayif adlar ad soyad olabilir
+    (["Başak Koç"], "zayif"),
+    (["Başak Aslan"], "zayif"),
+    (["Aslan Koç"], "zayif"),
+    (["Lowe Widder"], "zayif"),
+    # Y2: zayif ad + baska burcun sembolu / tarihi
+    (["Başak ♓"], "zayif"),
+    (["Aslan ♓"], "zayif"),
+    (["Aslan: ♓"], "zayif"),
+    (["Aslan", "♓"], "zayif"),
+    (["Aslan", "02/25"], "zayif"),
+    # Y3: gunes / ay / sol / luna / sembol
+    (["Akrep güneş, Terazi ay"], "yukselen"),
+    (["Güneş Akrep, Ay Terazi"], "yukselen"),
+    (["Akrep, ayım Terazi"], "yukselen"),
+    (["Scorpio sol, Libra luna"], "yukselen"),
+    (["Scorpio soleil, Libra lune"], "yukselen"),
+    (["Scorpio asc", "Libra"], "yukselen"),
+    (["Scorpio ☉ Libra ☽"], "yukselen"),
     # 8) ad listesi en cok 6 + "+N"
     (["Aries & Taurus & Gemini & Cancer & Leo & Virgo & Libra & Scorpio"], "+2"),
 ]
