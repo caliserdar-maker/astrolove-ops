@@ -29,13 +29,70 @@ on:
 
 
 jobs:
+  serdar-onay:
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): dry_run=false (FAZ 1 + FAZ 2 apply) Serdar onayi ister: xsell_links.py canli state korumasi olmadan
+    # updateListing (aciklama) yazar (taslaga yazim taslagi yayina alir, CLAUDE.md 7 Eyl). dry_run onaysiz.
+    # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
+    # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
+    # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
+    # Korumasi adimi environment'i okur, required_reviewers'da depo sahibi yoksa FAIL (u2-ilan-yazici ile ayni adim). Sir yok, Etsy yok.
+    # Denetim: scripts/etsy/u2_env_koruma.py --is-akisi-kok (test_yayin_kilidi.py, CI ai-beyan-test v2-test).
+    if: ${{ !inputs.dry_run }}
+    environment: serdar-yayin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      deneme: ${{ steps.onay.outputs.deneme }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Serdar onay korumasi (environment serdar-yayin required reviewers; token / Etsy oncesi)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SAHIP: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          [[ -n "$REPO" && "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "::error::depo adi gecersiz"; exit 1; }
+          [[ -n "$SAHIP" && "$SAHIP" =~ ^[A-Za-z0-9-]+$ ]] || { echo "::error::depo sahibi gecersiz"; exit 1; }
+          U="repos/$REPO/environments/serdar-yayin"
+          J=$(gh api "$U" 2>/dev/null) || J=""   # GITHUB_TOKEN (actions: read); olmazsa public depo icin kimliksiz okuma
+          if [ -z "$J" ]; then J=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U" 2>/dev/null) || J=""; fi
+          [ -n "$J" ] || { echo "::error::serdar-yayin environment okunamadi / yok; yayin yok"; exit 1; }
+          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP"
+      - name: Onay denemesi (yeniden kosu korumasi)
+        id: onay
+        env:
+          DENEME: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ -n "$DENEME" && "$DENEME" =~ ^[1-9][0-9]*$ ]] || { echo "::error::run_attempt okunamadi"; exit 1; }
+          echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"
   night:
+    needs: serdar-onay
+    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!(!inputs.dry_run) && needs.serdar-onay.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
       DRY_RUN: ${{ inputs.dry_run || 'false' }}      # schedule ile calisirsa APPLY
       QMIN: ${{ inputs.quota_min || '10' }}
     steps:
+      - name: Serdar onay sonucu (yazim modunda zorunlu)
+        env:
+          YAZIM: ${{ !inputs.dry_run }}
+          ONAY: ${{ needs.serdar-onay.result }}
+          ONAY_DENEME: ${{ needs.serdar-onay.outputs.deneme }}
+          KOSU_DENEME: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [ -n "$YAZIM" ] && [[ "$YAZIM" =~ ^(true|false)$ ]] || { echo "::error::yazim modu okunamadi ('$YAZIM'). DUR."; exit 1; }
+          if [ "$YAZIM" = "true" ]; then
+            [ -n "$ONAY" ] && [ "$ONAY" = "success" ] || { echo "::error::yazim modu Serdar onayi (serdar-yayin) olmadan calismaz (kapi: '$ONAY'). DUR."; exit 1; }
+            # Re-run failed jobs / tek job yeniden kosusu onceki denemenin onayini kullanir: onay bu denemede verilmis olmali
+            [ -n "$ONAY_DENEME" ] && [ -n "$KOSU_DENEME" ] && [ "$ONAY_DENEME" = "$KOSU_DENEME" ] || { echo "::error::Serdar onayi bu denemeye ait degil (onay denemesi '$ONAY_DENEME', kosu denemesi '$KOSU_DENEME'); eski onay kullanilmaz, 'Re-run all jobs' yeni onay ister. DUR."; exit 1; }
+            echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME)"
+          else
+            echo "Yazim modu degil: Serdar onayi gerekmez"
+          fi
       - uses: actions/checkout@v4
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:

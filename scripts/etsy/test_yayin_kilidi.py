@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""YAYIN KILIDI testi (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75). Ag yok, Etsy yok, sir yok.
-u2_env_koruma.py --is-akisi-kok statik denetimi: ilani yayina alan betigi (PATCH state=active) kosan her job serdar-yayin korumasinda.
-  A  depo PASS; yayina alan betik kumesi beklenen 4 betik (pod_audit sabit ithali sayilmaz).
-  B  bilinen FAIL: uc is akisinin kapisiz (18 Ara main) hali + her korumayi tek tek bozan mutasyonlar + yeni korumasiz is akisi.
-  C  betik kesfi: dogrudan PATCH, fonksiyon ithali (kapanis), sabit ithali, test dosyasi.
-  D  uc is akisinin anlami: yazan adim / bayrak kapidaki yazim moduyla (W) ayni.
-  E  kabuk: "Serdar onay sonucu" adimi gercek bash ile (yazim modu x kapi sonucu); kapi korumasi adimi u2'deki adimla birebir.
+"""YAYIN KILIDI testi (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75, inceleme I3). Ag yok, Etsy yok, sir yok.
+u2_env_koruma.py --is-akisi-kok statik denetimi: ilani yayina alabilen betigi kosan her job serdar-yayin korumasinda. Iki sinif:
+'aktif' (PATCH state=active yazabilir) ve 'taslak' (canli state korumasi olmadan ya da taslak hedefleyerek updateListing yazar; taslaga
+updateListing taslagi yayina alir, CLAUDE.md 7 Eyl).
+  A  depo PASS; korunacak betik kumesi ve siniflari beklenen; CLI cikis 0.
+  B  bilinen FAIL: 11 is akisinin kapisiz (18 Ara main) hali + her korumayi tek tek bozan mutasyonlar (assert ile hata listesi; cokme yok)
+     + yeni korumasiz is akisi + satir ici PATCH + u2 bozulmalari; kapisiz depo kopyasinda CLI cikis 1.
+  C  betik siniflama: cok satirli yuk, cok satirli cagri, dict(state=...), degiskenle state, x["state"] = ..., x.update(state=...),
+     **birlesim, kosullu ifade; guvenli haller (inactive / draft sabiti, GET params); taslak sinifi (korumasiz, korumali, taslak hedefi,
+     yalniz inactive); ithal kapanisi (riskli fonksiyon, modul.fonksiyon, okuyucu yardimci, sabit).
+  D  anlam: yazan adim / bayrak her dosyada kapidaki yazim moduyla (W) ayni.
+  E  kabuk: "Serdar onay sonucu" adimi gercek bash ile (yazim modu x kapi sonucu x deneme no); "Onay denemesi" adimi; kapi korumasi
+     adimi u2'deki adimla birebir.
 Kullanim: python3 scripts/etsy/test_yayin_kilidi.py (pyyaml gerekir)."""
 import socket
 import urllib.request
@@ -36,10 +42,22 @@ sys.path.insert(0, str(KOK / "scripts" / "etsy"))
 import u2_env_koruma as EK  # noqa: E402
 
 WF = KOK / ".github" / "workflows"
-UC = {"wp-listing-activate.yml": ("activate", "inputs.apply"),
-      "dijital77.yml": ("dijital77", "inputs.mod == 'etkinlestir-hepsi'"),
-      "pod-night.yml": ("night", "!inputs.dry_run")}
-AKTIF = EK.yayina_alan_betikler(str(KOK))
+# dosya -> (yazan job, yazim modu W)
+KAPILI = {"wp-listing-activate.yml": ("activate", "inputs.apply"),
+          "dijital77.yml": ("dijital77", "inputs.mod == 'etkinlestir-hepsi'"),
+          "pod-night.yml": ("night", "!inputs.dry_run"),
+          "pod-desc-update.yml": ("desc", "!inputs.dry_run"),
+          "pod-listing-update.yml": ("update", "!inputs.dry_run"),
+          "etsy-listing-update.yml": ("update", "!inputs.dry_run"),
+          "pod-crosslink.yml": ("crosslink", "inputs.apply"),
+          "pod-inventory-update.yml": ("update", "!inputs.dry_run"),
+          "pod-listing-create.yml": ("create", "!inputs.dry_run"),
+          "pod-night2.yml": ("night", "!inputs.dry_run"),
+          "pod-xsell.yml": ("xsell", "inputs.apply")}
+BEKLENEN = {"dijital77": "aktif", "pod_publish": "aktif", "u2_ilan_yazici": "aktif", "wp_ilan_yayinla": "aktif",
+            "pod_crosslink": "taslak", "pod_desc_update": "taslak", "pod_inventory_update": "taslak", "pod_listing_create": "taslak",
+            "pod_listing_update": "taslak", "wp_listing_update": "taslak", "xsell_links": "taslak"}
+SINIF = EK.korunacak_betikler(str(KOK))
 
 
 def _oku(ad):
@@ -47,134 +65,214 @@ def _oku(ad):
 
 
 def _denetle(ad, metin):
-    return EK.is_akisi_denetle(ad, metin, AKTIF)
+    return EK.is_akisi_denetle(ad, metin, SINIF)
 
 
-def _kapisiz(ad):
-    """18 Ara main hali: kapi job'u, needs/if ve onay sonucu adimi yok."""
-    t = _oku(ad)
-    job, w = UC[ad]
-    t = re.sub(r"  serdar-onay:\n(?:    .*\n|      .*\n|\s*\n)*?(?=  " + re.escape(job) + r":\n)", "", t)
-    t = t.replace("    needs: serdar-onay\n    if: " + EK.kapili_if(w) + "\n", "")
-    t = re.sub(r"      - name: Serdar onay sonucu \(yazim modunda zorunlu\)\n(?:        .*\n|          .*\n)*", "", t)
-    assert "serdar-onay" not in t and "Serdar onay sonucu" not in t, ad
-    return t
+def _kapisiz(ad, t=None):
+    """Kapisiz hal (18 Ara main): sablon metinleri cikarilir (git gecmisi okunmaz; sig klonda da kosar)."""
+    t = _oku(ad) if t is None else t
+    job, w = KAPILI[ad]
+    t2 = re.sub(r"  serdar-onay:\n(?:(?:    |      |        |          ).*\n|[ \t]*\n)*?(?=  " + re.escape(job) + r":\n)", "", t)
+    t2 = t2.replace(EK.KAPI_BAGLANTI.format(kif=EK.kapili_if(w)), "", 1).replace(EK.onay_sonucu_metni(w), "", 1)
+    assert "serdar-onay" not in t2 and "Serdar onay sonucu" not in t2, ad
+    return t2
 
 
 # ------------------------------------------------------------------ A
 def test_a_depo_pass():
-    assert AKTIF == {"dijital77", "pod_publish", "u2_ilan_yazici", "wp_ilan_yayinla"}, AKTIF
-    aktif, n, hatalar = EK.depo_denetle(str(KOK))
+    assert {m: s for m, (s, _) in SINIF.items()} == BEKLENEN, {m: s for m, (s, _) in SINIF.items()}
+    _, n, hatalar = EK.depo_denetle(str(KOK))
     assert n > 100 and not hatalar, hatalar
-    for ad in list(UC) + ["u2-ilan-yazici.yml"]:
-        assert not _denetle(ad, _oku(ad)), ad
+    for ad in list(KAPILI) + ["u2-ilan-yazici.yml"]:
+        assert not _denetle(ad, _oku(ad)), (ad, _denetle(ad, _oku(ad)))
     assert EK.main(["--is-akisi-kok", str(KOK)]) == 0
 
 
 # ------------------------------------------------------------------ B
+def _mutasyonlar(ad):
+    t = _oku(ad)
+    job, w = KAPILI[ad]
+    kif = EK.kapili_if(w)
+    return t, {
+        "kapisiz (18 Ara main)": _kapisiz(ad),
+        "needs yok": t.replace("    needs: serdar-onay\n", "", 1),
+        "if always": t.replace("    if: " + kif + "\n", "    if: ${{ always() }}\n", 1),
+        "if kapi skipped her zaman": t.replace("(!(" + w + ") && needs.serdar-onay.result == 'skipped')",
+                                               "needs.serdar-onay.result == 'skipped'", 1),
+        "kapida environment yok": t.replace("    environment: serdar-yayin\n", "", 1),
+        "kapida baska environment": t.replace("    environment: serdar-yayin\n", "    environment: sosyal-onay\n", 1),
+        "kapida korumasi adimi yok": t.replace("python3 scripts/etsy/u2_env_koruma.py --sahip", "true", 1),
+        "kapi W farkli": t.replace("    if: ${{ " + w + " }}\n    environment: serdar-yayin\n",
+                                   "    if: ${{ false }}\n    environment: serdar-yayin\n", 1),
+        "kapida sir": t.replace("          SAHIP: ${{ github.repository_owner }}\n",
+                                "          SAHIP: ${{ github.repository_owner }}\n          X: ${{ secrets.ETSY_API_KEY }}\n", 1),
+        "kapida deneme ciktisi yok": t.replace("    outputs:\n      deneme: ${{ steps.onay.outputs.deneme }}\n", "", 1),
+        "kapida deneme sabit": t.replace('          echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"\n',
+                                         '          echo "deneme=1" >> "$GITHUB_OUTPUT"\n', 1),
+        "onay sonucu adimi yok": t.replace(EK.onay_sonucu_metni(w), "", 1),
+        "onay sonucu YAZIM farkli": t.replace("          YAZIM: ${{ " + w + " }}\n", "          YAZIM: ${{ false }}\n", 1),
+        "onay sonucu success kontrolu yok": t.replace('[ "$ONAY" = "success" ]', '[ "$ONAY" != "x" ]', 1),
+        "onay sonucu deneme kontrolu yok": t.replace('[ "$ONAY_DENEME" = "$KOSU_DENEME" ]', "true", 1),
+        "onay sonucu ikinci adim": t.replace(EK.onay_sonucu_metni(w), "      - run: echo once\n" + EK.onay_sonucu_metni(w), 1),
+        "kapi job'u liste": t.replace("  serdar-onay:\n    # YAYIN KILIDI", "  serdar-onay: []\n  eski-kapi:\n    # YAYIN KILIDI", 1),
+        "kapisiz ikinci job": t.rstrip("\n") + "\n  kacak:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: python3 scripts/etsy/"
+                              + re.search(r"scripts/(?:etsy|pod)/(" + "|".join(SINIF) + r")\.py", t).group(1) + ".py --apply\n",
+    }
+
+
 def test_b_bilinen_fail():
-    kotu = []
-    for ad, (job, w) in UC.items():
-        t = _oku(ad)
-        kapisiz = _kapisiz(ad)
-        muts = {
-            "kapisiz (18 Ara main)": kapisiz,
-            "needs yok": t.replace("    needs: serdar-onay\n", "", 1),
-            "if always": t.replace("    if: " + EK.kapili_if(w) + "\n", "    if: ${{ always() }}\n", 1),
-            "if kapi skipped her zaman": t.replace("(!(" + w + ") && needs.serdar-onay.result == 'skipped')",
-                                                   "needs.serdar-onay.result == 'skipped'", 1),
-            "kapida environment yok": t.replace("    environment: serdar-yayin\n", "", 1),
-            "kapida baska environment": t.replace("    environment: serdar-yayin\n", "    environment: sosyal-onay\n", 1),
-            "kapida korumasi adimi yok": t.replace("python3 scripts/etsy/u2_env_koruma.py --sahip", "true", 1),
-            "kapi W farkli": t.replace("    if: ${{ " + w + " }}\n    environment: serdar-yayin\n",
-                                       "    if: ${{ false }}\n    environment: serdar-yayin\n", 1),
-            "kapida sir": t.replace("          SAHIP: ${{ github.repository_owner }}\n",
-                                    "          SAHIP: ${{ github.repository_owner }}\n          X: ${{ secrets.ETSY_API_KEY }}\n", 1),
-            "onay sonucu adimi yok": re.sub(r"      - name: Serdar onay sonucu \(yazim modunda zorunlu\)\n(?:        .*\n|          .*\n)*", "", t),
-            "onay sonucu YAZIM farkli": t.replace("          YAZIM: ${{ " + w + " }}\n", "          YAZIM: ${{ false }}\n", 1),
-            "onay sonucu success kontrolu yok": t.replace('[ "$ONAY" = "success" ]', '[ "$ONAY" != "x" ]', 1),
-        }
+    kotu, n = [], 0
+    for ad, (job, w) in KAPILI.items():
+        t, muts = _mutasyonlar(ad)
         for m, mt in muts.items():
             assert mt != t, (ad, m, "mutasyon uygulanmadi")
-            if not _denetle(ad, mt):
+            try:
+                h = _denetle(ad, mt)
+            except Exception as e:          # cokme kabul edilmez: hata listesi donmeli
+                raise AssertionError(f"{ad} / {m}: denetim coktu ({type(e).__name__}: {e})")
+            n += 1
+            if not h:
                 kotu.append((ad, m))
-        # bilinen FAIL mesaji (rapor icin): kapisiz hal
-        h = _denetle(ad, kapisiz)
+        h = _denetle(ad, _kapisiz(ad))
         assert len(h) == 1 and "korumasi OLMADAN" in h[0], h
+        print(f"  bilinen FAIL ({ad}): {h[0]}")
     assert not kotu, f"FAIL vermesi gereken hal PASS: {kotu}"
-    # yeni korumasiz is akisi (betik ve satir ici PATCH) + u2 bozulmalari
+    assert n >= 11 * 18, n
     yeni = "on: workflow_dispatch\njobs:\n  x:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: python3 scripts/etsy/pod_publish.py --apply\n"
     assert _denetle("yeni.yml", yeni)
+    yeni_t = yeni.replace("pod_publish.py --apply", "xsell_links.py --mode digital --apply")
+    assert _denetle("yeni_taslak.yml", yeni_t) and "taslaga updateListing yazar" in _denetle("yeni_taslak.yml", yeni_t)[0]
     satir = ("on: workflow_dispatch\njobs:\n  x:\n    runs-on: ubuntu-24.04\n    steps:\n"
              "      - run: curl -X PATCH -d '{\"state\": \"active\"}' https://openapi.etsy.com/v3/application/shops/1/listings/2\n")
     assert _denetle("satir.yml", satir)
+    for bozuk in ("jobs: []\n", "jobs:\n  x: 5\n", "- a\n", "jobs:\n  x:\n    steps: 5\n", "{bozuk"):
+        assert isinstance(_denetle("bozuk.yml", bozuk), list)          # cokme yok
     u2 = _oku("u2-ilan-yazici.yml")
     assert _denetle("u2-ilan-yazici.yml", u2.replace("    if: ${{ inputs.mod != 'yayin' }}\n", "    if: ${{ true }}\n", 1))
     assert _denetle("u2-ilan-yazici.yml", u2.replace("    environment: serdar-yayin\n", "", 1))
     assert _denetle("u2-ilan-yazici.yml", u2.replace("python3 scripts/etsy/u2_env_koruma.py --sahip", "true", 1))
-    # istisna yalniz u2 ilan job'u icin: ayni job adi baska dosyada istisna sayilmaz
-    assert _denetle("baska.yml", u2)
-    # CLI cikis kodu: kapisiz depo kopyasi FAIL
+    assert _denetle("baska.yml", u2)   # istisna yalniz u2 ilan job'u
     tmp = Path(tempfile.mkdtemp(prefix="ykilit_"))
     try:
         shutil.copytree(KOK / "scripts" / "etsy", tmp / "scripts" / "etsy")
         (tmp / ".github" / "workflows").mkdir(parents=True)
-        for ad in UC:
+        for ad in KAPILI:
             (tmp / ".github" / "workflows" / ad).write_text(_kapisiz(ad), encoding="utf-8")
-        assert EK.main(["--is-akisi-kok", str(tmp)]) == 1
+        assert EK.main(["--is-akisi-kok", str(tmp)]) == 1, "kapisiz depo: CLI cikis 1 olmali"
         _, _, h = EK.depo_denetle(str(tmp))
-        assert sorted(x.split(":")[0] for x in h) == sorted(UC), h
+        bulunan = sorted(x.split(":")[0] for x in h)
+        assert bulunan == sorted(KAPILI), (bulunan, sorted(KAPILI))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
 # ------------------------------------------------------------------ C
-def test_c_betik_kesfi():
+AKTIF_ORNEK = {
+    "tek satir": 'def f(api):\n    api.patch(f"/shops/{s}/listings/{l}", {"state": "active"})\n',
+    "cok satirli yuk": 'def f(api):\n    api.patch(\n        f"/shops/{s}/listings/{l}",\n        {\n            "state":\n                "active",\n        },\n    )\n',
+    "cok satirli cagri _call": 'def f(e):\n    e._call(\n        "PATCH",\n        f"/shops/{s}/listings/{l}",\n        data={"state": "active"})\n',
+    "dict(state=...)": 'def f(api):\n    api.patch(f"/shops/{s}/listings/{l}", dict(state="active"))\n',
+    "degisken yuk": 'def f(api):\n    govde = {"state": "active"}\n    api.patch(f"/shops/{s}/listings/{l}", govde)\n',
+    "degisken state": 'def f(api):\n    hedef = "active"\n    api.patch(f"/shops/{s}/listings/{l}", {"state": hedef})\n',
+    "parametre state": 'def f(api, st):\n    api.patch(f"/shops/{s}/listings/{l}", {"state": st})\n',
+    "x[state] = ...": 'def f(api):\n    b = {"title": "t"}\n    b["state"] = "active"\n    api.patch(f"/shops/{s}/listings/{l}", b)\n',
+    "x.update(state=...)": 'def f(api):\n    b = {}\n    b.update(state="active")\n    api.put(f"/shops/{s}/listings/{l}", b)\n',
+    "**birlesim": 'def f(api):\n    a = {"state": "active"}\n    api.patch(f"/shops/{s}/listings/{l}", {**a, "title": "t"})\n',
+    "kosullu": 'def f(api, x):\n    api.patch(f"/shops/{s}/listings/{l}", {"state": "active" if x else "inactive"})\n',
+    "requests.request": 'import requests\ndef f():\n    requests.request("PATCH", URL, data={"state": "active"})\n',
+    "call(patch)": 'def f(call):\n    call("patch", f"/shops/{s}/listings/{l}", {"state": "active"})\n',
+    "json_body kw": 'def f(e):\n    e._call("PATCH", "/x", json_body={"state": "active"})\n',
+}
+GUVENLI_ORNEK = {
+    "inactive sabit": 'def f(api):\n    api.patch(f"/shops/{s}/listings/{l}", {"state": "inactive"})\n',
+    "draft sabit": 'def f(api):\n    api.patch(f"/shops/{s}/listings/{l}/x", {"state": "draft"})\n',
+    "degisken yalniz inactive": 'def f(api):\n    st = "inactive"\n    api.patch(f"/shops/{s}/listings/{l}", {"state": st})\n',
+    "GET params": 'def f(api):\n    api.get(f"/shops/{s}/listings", params={"state": "active"})\n',
+    "yorum": '# api.patch(f"/shops/{s}/listings/{l}", {"state": "active"})\nx = 1\n',
+    "korumali updateListing": 'def f(api, L):\n    if L["state"] != "active":\n        return\n    api.patch(f"/shops/{s}/listings/{l}", {"description": "d"})\n',
+    "envanter PUT": 'def f(api):\n    api.put_json(f"/listings/{l}/inventory", {"products": []})\n',
+}
+TASLAK_ORNEK = {
+    "korumasiz updateListing": 'def f(api):\n    api.patch(f"/shops/{s}/listings/{l}", {"description": "d"})\n',
+    "cok satirli korumasiz": 'def f(api):\n    api.patch(\n        f"/shops/{s}/listings/{l}",\n        {"tags": "a,b"})\n',
+    "taslak hedefi (korumali olsa da)": 'def f(api, L):\n    r = api.get(f"/shops/{s}/listings", params={"state": "draft"})\n'
+                                       '    if L["state"] != "active":\n        pass\n    api.patch(f"/shops/{s}/listings/{l}", {"tags": "a"})\n',
+}
+
+
+def test_c_betik_siniflama():
+    kotu = []
+    for ad, m in AKTIF_ORNEK.items():
+        s = EK.betik_sinifi(m)[0]
+        if s != "aktif":
+            kotu.append(("aktif bekleniyordu", ad, s))
+    for ad, m in GUVENLI_ORNEK.items():
+        s = EK.betik_sinifi(m)[0]
+        if s is not None:
+            kotu.append(("guvenli bekleniyordu", ad, s))
+    for ad, m in TASLAK_ORNEK.items():
+        s = EK.betik_sinifi(m)[0]
+        if s != "taslak":
+            kotu.append(("taslak bekleniyordu", ad, s))
+    assert not kotu, kotu
+    # mutasyon: kesif fonksiyonu bozulursa (state okumasi kaldirilir) aktif ornekler yakalanmaz -> bu test FAIL verir
+    asil = EK._state_degerleri
+    try:
+        EK._state_degerleri = lambda *a, **k: []
+        kacan = [ad for ad, m in AKTIF_ORNEK.items() if EK.betik_sinifi(m)[0] == "aktif"]
+        assert not kacan, kacan
+    finally:
+        EK._state_degerleri = asil
     tmp = Path(tempfile.mkdtemp(prefix="ykesif_"))
     try:
         d = tmp / "scripts" / "x"
         d.mkdir(parents=True)
-        (d / "yayinla.py").write_text('def f(api):\n    api.patch("/shops/1/listings/2", {"state": "active"})\n', encoding="utf-8")
-        (d / "cagiran.py").write_text("from yayinla import f\n", encoding="utf-8")
+        (d / "yayinla.py").write_text('def yaz(api):\n    api.patch("/shops/1/listings/2", {"state": "active"})\n'
+                                      'def oku(api):\n    return api.get("/x")\nSECTION_ID = 1\n', encoding="utf-8")
+        (d / "cagiran.py").write_text("from yayinla import yaz\nyaz(None)\n", encoding="utf-8")
         (d / "zincir.py").write_text("import cagiran\n", encoding="utf-8")
-        (d / "sabit.py").write_text("from yayinla import SECTION_ID, RETURN_ID  # noqa\n", encoding="utf-8")
-        (d / "pasif.py").write_text('def f(api):\n    api.patch("/shops/1/listings/2", {"state": "inactive"})\n', encoding="utf-8")
-        (d / "okur.py").write_text('def f(api):\n    api.get("/shops/1/listings", {"state": "active"})\n', encoding="utf-8")
+        (d / "modul.py").write_text("import yayinla\nyayinla.yaz(None)\n", encoding="utf-8")
+        (d / "cok_satir.py").write_text("from yayinla import (\n    oku,\n    yaz,\n)\n", encoding="utf-8")
+        (d / "okuyucu.py").write_text("from yayinla import oku\n", encoding="utf-8")
+        (d / "modul_okur.py").write_text("import yayinla\nyayinla.oku(None)\n", encoding="utf-8")
+        (d / "sabit.py").write_text("from yayinla import SECTION_ID  # noqa\n", encoding="utf-8")
         (d / "test_yayinla.py").write_text('api.patch("/x", {"state": "active"})\n', encoding="utf-8")
-        assert EK.yayina_alan_betikler(str(tmp)) == {"yayinla", "cagiran", "zincir"}
+        s = {m: k for m, (k, _) in EK.korunacak_betikler(str(tmp)).items()}
+        assert s == {"yayinla": "aktif", "cagiran": "aktif", "zincir": "aktif", "modul": "aktif", "cok_satir": "aktif"}, s
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    assert "pod_audit" not in AKTIF and "pod_publish" in AKTIF   # pod_audit yalniz sabit ithal eder
+    assert "pod_audit" not in SINIF   # pod_audit yalniz sabit (pod_publish) ve okuyucu (pod_inventory_update.sections) ithal eder
 
 
 # ------------------------------------------------------------------ D
 def _job(ad):
     d = yaml.safe_load(_oku(ad))
-    return d["jobs"], d["jobs"][UC[ad][0]]
+    return d["jobs"], d["jobs"][KAPILI[ad][0]], d
 
 
 def test_d_anlam():
-    for ad, (job, w) in UC.items():
-        jobs, j = _job(ad)
+    for ad, (job, w) in KAPILI.items():
+        jobs, j, d = _job(ad)
         assert list(jobs)[0] == "serdar-onay" and jobs["serdar-onay"]["if"] == "${{ " + w + " }}", ad
         assert j["needs"] == "serdar-onay" and j["if"] == EK.kapili_if(w), ad
-        assert j["steps"][0]["name"] == EK.ONAY_SONUC_AD, ad
-    # wp: --apply yalniz inputs.apply true iken; W = inputs.apply
-    _, j = _job("wp-listing-activate.yml")
-    yaz = [a for a in j["steps"] if "wp_ilan_yayinla.py" in str(a.get("run"))]
-    assert len(yaz) == 1 and 'if [ "${{ inputs.apply }}" = "true" ]; then args+=(--apply); fi' in yaz[0]["run"]
-    # dijital77: --etkinlestir-hepsi yalniz if inputs.mod == 'etkinlestir-hepsi' adiminda; baska adimda yok
-    _, j = _job("dijital77.yml")
+        assert j["steps"][0] == EK._sablon_ilk_adim(w), ad
+        assert "schedule" not in (d.get(True) or d.get("on") or {}), ad      # zamanlanmis yazim yok (W girdisiz bos olurdu)
+        r = "\n".join(str(a.get("run") or "") for a in j["steps"])
+        if w == "!inputs.dry_run":   # yazim: dry_run true degilse --apply
+            assert re.search(r'(\$DRY_RUN|\$\{\{ inputs\.dry_run \}\})"? = "true"', r), ad
+            assert "--apply" in r or 'mode=--apply' in r, ad
+        elif w == "inputs.apply":
+            yaz = [a for a in j["steps"] if "--apply" in str(a.get("run") or "")]
+            assert yaz and all("inputs.apply" in str(a.get("if") or "") or 'if [ "${{ inputs.apply }}" = "true" ]' in str(a.get("run"))
+                               for a in yaz), ad
+    _, j, _ = _job("dijital77.yml")
     et = [a for a in j["steps"] if "--etkinlestir-hepsi" in str(a.get("run"))]
     assert len(et) == 1 and et[0]["if"] == "${{ inputs.mod == 'etkinlestir-hepsi' }}"
-    # pod-night: yazim (--apply) yalniz DRY_RUN != true; DRY_RUN = inputs.dry_run || 'false' -> W = !inputs.dry_run
-    _, j = _job("pod-night.yml")
-    assert j["env"]["DRY_RUN"] == "${{ inputs.dry_run || 'false' }}"
-    for a in j["steps"]:
-        r = str(a.get("run"))
-        if "pod_publish.py" in r or "pod_desc_update.py" in r:
-            assert '[ "$DRY_RUN" = "true" ] && mode=--dry-run ||' in r and '"$mode"' in r, a.get("name")
-    assert "schedule" not in yaml.safe_load(_oku("pod-night.yml"))[True]
+    # DRY_RUN kaynagi: dry_run false (ya da bos) -> yazim; W = !inputs.dry_run bu durumda true
+    for ad in ("pod-night.yml", "pod-night2.yml"):
+        assert _job(ad)[1]["env"]["DRY_RUN"] == "${{ inputs.dry_run || 'false' }}", ad
+    for ad in ("pod-desc-update.yml", "pod-inventory-update.yml", "pod-listing-create.yml", "pod-listing-update.yml"):
+        assert "DRY_RUN: ${{ inputs.dry_run }}" in _oku(ad), ad
 
 
 # ------------------------------------------------------------------ E
@@ -185,22 +283,44 @@ def _bash():
     raise AssertionError("bash yok")
 
 
+def _kos(adim, **env):
+    e = dict(os.environ)
+    e.update(env)
+    return subprocess.run([_bash(), "-e", "-c", adim], env=e, capture_output=True, text=True, timeout=60)
+
+
 def test_e_kabuk():
     u2 = yaml.safe_load(_oku("u2-ilan-yazici.yml"))["jobs"]["yayin"]["steps"]
     u2_kor = [a for a in u2 if EK.ENV_ADIM_ANAHTAR in str(a.get("name"))][0]
+    sab = EK._sablon_job("x")
+    kor = [a for a in sab["steps"] if EK.ENV_ADIM_ANAHTAR in str(a.get("name"))][0]
+    assert kor == u2_kor, "kapi korumasi adimi u2 ile birebir degil"
+    # Onay denemesi adimi: GITHUB_OUTPUT'a deneme no; bos / gecersiz -> FAIL
+    den = [a for a in sab["steps"] if a.get("id") == "onay"][0]["run"]
+    tmp = Path(tempfile.mkdtemp(prefix="ydeneme_"))
+    try:
+        for deneme, bek in (("1", 0), ("3", 0), ("", 1), ("0", 1), ("x", 1)):
+            out = tmp / "out"
+            out.write_text("", encoding="utf-8")
+            r = _kos(den, DENEME=deneme, GITHUB_OUTPUT=str(out))
+            assert (r.returncode == 0) == (bek == 0), (deneme, r.returncode)
+            if bek == 0:
+                assert out.read_text(encoding="utf-8").strip() == f"deneme={deneme}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     kotu = []
-    for ad, (job, w) in UC.items():
-        jobs, j = _job(ad)
-        kor = [a for a in jobs["serdar-onay"]["steps"] if EK.ENV_ADIM_ANAHTAR in str(a.get("name"))][0]
-        assert kor["run"] == u2_kor["run"] and kor["env"] == u2_kor["env"] and kor["name"] == u2_kor["name"], ad
-        adim = j["steps"][0]["run"]
-        for yazim, onay, bek in (("true", "success", 0), ("true", "skipped", 1), ("true", "failure", 1), ("true", "cancelled", 1),
-                                 ("true", "", 1), ("false", "skipped", 0), ("false", "success", 0), ("", "success", 1),
-                                 ("evet", "success", 1)):
-            e = dict(os.environ, YAZIM=yazim, ONAY=onay)
-            r = subprocess.run([_bash(), "-e", "-c", adim], env=e, capture_output=True, text=True, timeout=60)
+    for ad, (job, w) in KAPILI.items():
+        adim = _job(ad)[1]["steps"][0]["run"]
+        for yazim, onay, od, kd, bek in (
+                ("true", "success", "1", "1", 0), ("true", "success", "2", "2", 0),
+                ("true", "success", "1", "2", 1),          # Re-run failed jobs: eski onay (deneme 1) deneme 2'de
+                ("true", "success", "", "2", 1), ("true", "success", "1", "", 1),
+                ("true", "skipped", "", "1", 1), ("true", "failure", "1", "1", 1), ("true", "cancelled", "1", "1", 1),
+                ("true", "", "1", "1", 1), ("false", "skipped", "", "1", 0), ("false", "skipped", "", "2", 0),
+                ("false", "success", "1", "1", 0), ("", "success", "1", "1", 1), ("evet", "success", "1", "1", 1)):
+            r = _kos(adim, YAZIM=yazim, ONAY=onay, ONAY_DENEME=od, KOSU_DENEME=kd)
             if (r.returncode == 0) != (bek == 0):
-                kotu.append((ad, yazim, onay, r.returncode, r.stdout[-200:]))
+                kotu.append((ad, yazim, onay, od, kd, r.returncode, r.stdout[-200:]))
     assert not kotu, kotu
 
 

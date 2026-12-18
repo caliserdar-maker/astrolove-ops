@@ -6,16 +6,23 @@ Ag yok, token yok (yaniti is akisi adimi okur: GITHUB_TOKEN `actions: read` ile,
 Belge (18 Ara 2026 okundu): "Get an environment" -> "Anyone with read access to the repository can use this endpoint"; ince ayarli izin
 tablosunda bu uc "Repository permissions for Actions" (read) altinda. Kullanim: ... | python3 u2_env_koruma.py --sahip <login>
 
-YAYIN KILIDI IS AKISI DENETIMI (Merkez KARARLAR_20261218_75; Serdar onayi KARARLAR_20261218_72): `--is-akisi-kok <depo koku>` statik denetim.
-Ilani yayina alan (Etsy PATCH {"state": "active"}) betikler depodan bulunur (yayina_alan_betikler); bu betikleri kosan HER job serdar-yayin
-korumasinda olmali, yoksa FAIL. Korumali sayilan uc bicim (baska bicim yok):
+YAYIN KILIDI IS AKISI DENETIMI (Merkez KARARLAR_20261218_75 + inceleme I3; Serdar onayi KARARLAR_20261218_72): `--is-akisi-kok <kok>`
+statik denetim; isletim kurallari docs/YAYIN_KILIDI.md. Korunacak betikler depodan AST ile bulunur (korunacak_betikler):
+  'aktif'  : yazim cagrisi (patch/put/post/_call/request/call, cok satirli dahil) yukunde state active olabilir: sabit "active",
+             dict(state=...), degisken / parametre, x["state"] = ..., x.update(state=...), {**x}, kosullu ifade. Sabit inactive / draft degil.
+  'taslak' : updateListing (PATCH / PUT /shops/{}/listings/{}) yazar ve ya taslak hedefler (state=draft listesi) ya da metinde canli state
+             korumasi (!= "active", in {"draft"...}) yok: taslaga updateListing taslagi yayina alir (CLAUDE.md 7 Eyl). Sezgiseldir.
+  Kapanis: riskli fonksiyonu (ya da modul.riskli_fonksiyon) ithal eden betik ayni sinifa girer; okuyucu yardimci / BUYUK HARF sabit
+  ithali girmez (pod_audit).
+Bu betikleri kosan HER job korumali olmali, yoksa FAIL. Korumali sayilan uc bicim (baska bicim yok):
   (a) job'un kendisi `environment: serdar-yayin` + "Serdar onay korumasi" adimi (u2_env_koruma.py) ilk Etsy sirrindan ONCE;
-  (b) kapi job'u `serdar-onay` (environment serdar-yayin, `if: ${{ W }}`, korumasi adimi, sir yok) + yazan job `needs: serdar-onay`,
-      `if:` tam olarak KAPILI_IF(W) ve ilk adimi ONAY_SONUC_AD (yazim modunda kapi sonucu success degilse DUR); W = yazim modu ifadesi;
+  (b) kapi job'u `serdar-onay` sablonla birebir (kapi_job_metni(W): environment serdar-yayin, `if: ${{ W }}`, korumasi adimi, onay
+      denemesi ciktisi, sir yok) + yazan job `needs: serdar-onay`, `if:` tam olarak kapili_if(W), ilk adimi onay_sonucu_metni(W):
+      yazim modunda kapi success ve kapinin deneme no'su = kosunun deneme no'su (Re-run failed jobs eski onayi kullanamaz);
   (c) ISTISNA sozlugu: job yayin modunu girdi kapisinda reddeder (u2-ilan-yazici ilan job'u), `if:` birebir sabit.
-Yayina alan betigi yalniz sabit (BUYUK HARF) adlar icin ithal eden betik (pod_audit: pod_publish'ten bolum/kargo/iade id) yayina alan sayilmaz;
-fonksiyon ya da modul ithal eden betik yayina alan sayilir. Ag yok; pyyaml yalniz bu modda yuklenir (kapi job'u pyyaml kurmaz)."""
+Ag yok; pyyaml yalniz bu modda yuklenir (kapi job'u pyyaml kurmaz)."""
 import argparse
+import ast
 import json
 import os
 import re
@@ -55,14 +62,8 @@ ONAY_SONUC_AD = "Serdar onay sonucu (yazim modunda zorunlu)"
 # (c) bilinen istisna: (dosya, job) -> job `if` birebir. u2 ilan job'u yalniz kuru / taslak; girdi kapisi "ilan:yayin"i reddeder
 # (test_u2_ilan_yazici.test_workflow_sozlesmesi); yayin yalniz environment'li yayin job'unda.
 ISTISNA = {("u2-ilan-yazici.yml", "ilan"): "${{ inputs.mod != 'yayin' }}"}
-_AKTIF_YAZIM = re.compile(r"""\b(?:patch|put|post|_call|request)\(.*["']state["']\s*:\s*["']active["']""")
-_SABIT_ITHAL = re.compile(r"^\s*from\s+(\w+)\s+import\s+\(?([\w\s,]+?)\)?\s*(?:#.*)?$")
-_MODUL_ITHAL = re.compile(r"^\s*(?:import\s+([\w\s,.]+)|from\s+(\w+)\s+import\s+(.+))$")
-
-
 def kapili_if(w):
-    return "${{ !cancelled() && (needs." + KAPI_JOB + ".result == 'success' || (!(" + w + ") && needs." + KAPI_JOB + \
-        ".result == 'skipped')) }}"
+    return "${{ !cancelled() && (needs." + KAPI_JOB + ".result == 'success' || (!(" + w + ") && needs." + KAPI_JOB +         ".result == 'skipped')) }}"
 
 
 def _betik_mi(yol):
@@ -70,42 +71,331 @@ def _betik_mi(yol):
     return ad.endswith(".py") and not ad.startswith("test_") and "selftest" not in ad
 
 
-def yayina_alan_betikler(kok):
-    """Depodaki betiklerden ilani yayina alanlar (dogrudan PATCH state=active) + onlari fonksiyon / modul olarak ithal edenler (kapanis)."""
-    metin = {}
+_YAZ_ATTR = {"patch", "put", "post", "put_json", "post_json", "patch_json"}
+_CAGRI_ATTR = {"_call", "request", "call", "istek"}
+_YUK_KW = ("data", "json", "json_body", "body", "govde", "params")
+_GUVENLI_STATE = {"inactive", "draft"}
+# metin on suzgeci: _YAZ_ATTR / _CAGRI_ATTR cagri bicimi (cok satirli cagri dahil: ad ile parantez arasi bosluk / satir sonu serbest)
+_YAZIM_METNI = re.compile(r"""\b(?:patch|put|post|put_json|post_json|patch_json)\s*\(|\b(?:_call|request|call|istek)\s*\(\s*["'](?i:patch|put|post)["']""")
+_UPDATE_LISTING = re.compile(r"/shops/\{[^}]*\}/listings/\{[^}]*\}/?$")
+# taslaga dokunmama korumasi (metin): canli state active degilse atla / dur. Yoksa updateListing yazan betik taslagi yayina alabilir.
+_STATE_KORUMA = re.compile(r"""!=\s*["'](?:in)?active["']|["']active["']\s*!=|not\s+in\s*[(\[{]\s*["']active["']"""
+                           r"""|\bin\s*[(\[{]\s*["']draft["']""")
+_TASLAK_HEDEF = re.compile(r"""["']state["']\s*:\s*["']draft["']|state=draft""")
+
+
+def _ad(f):
+    return f.attr if isinstance(f, ast.Attribute) else (f.id if isinstance(f, ast.Name) else None)
+
+
+def _yol_metni(n):
+    """Yol ifadesi -> metin (bicimlenen parca '{}'); bilinmeyen -> None."""
+    if isinstance(n, ast.Constant) and isinstance(n.value, str):
+        return n.value
+    if isinstance(n, ast.JoinedStr):
+        return "".join(v.value if isinstance(v, ast.Constant) else "{}" for v in n.values)
+    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+        a, b = _yol_metni(n.left), _yol_metni(n.right)
+        return None if a is None or b is None else a + b
+    return None
+
+
+def _yazim_cagrisi(c):
+    """ast.Call -> (method, yol_metni, [yuk dugumleri]) ya da None (yazim degil)."""
+    ad = _ad(c.func)
+    kw = {k.arg: k.value for k in c.keywords if k.arg}
+    if ad in _YAZ_ATTR:
+        yol = c.args[0] if c.args else kw.get("path") or kw.get("url")
+        return ad.split("_")[0].upper(), _yol_metni(yol) if yol is not None else None, \
+            list(c.args[1:]) + [v for k, v in kw.items() if k in _YUK_KW]
+    if ad in _CAGRI_ATTR and c.args and isinstance(c.args[0], ast.Constant) and isinstance(c.args[0].value, str) \
+            and c.args[0].value.upper() in ("PATCH", "PUT", "POST"):
+        yol = c.args[1] if len(c.args) > 1 else kw.get("path") or kw.get("url")
+        return c.args[0].value.upper(), _yol_metni(yol) if yol is not None else None, \
+            list(c.args[2:]) + [v for k, v in kw.items() if k in _YUK_KW]
+    return None
+
+
+def _atamalar(agac):
+    """ad -> [deger dugumu] (x = ..., x: T = ...) ve ad -> [state degeri] (x["state"] = ...)."""
+    deger, state = {}, {}
+    for n in ast.walk(agac):
+        hedefler, v = ([], None)
+        if isinstance(n, ast.Assign):
+            hedefler, v = n.targets, n.value
+        elif isinstance(n, (ast.AnnAssign, ast.AugAssign)) and n.value is not None:
+            hedefler, v = [n.target], n.value
+        for h in hedefler:
+            if isinstance(h, ast.Name):
+                deger.setdefault(h.id, []).append(v)
+            elif isinstance(h, ast.Subscript) and isinstance(h.value, ast.Name) and isinstance(h.slice, ast.Constant) \
+                    and h.slice.value == "state":
+                state.setdefault(h.value.id, []).append(v)
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in ("update", "setdefault") \
+                and isinstance(n.func.value, ast.Name):   # x.update(state=...) / x.update({"state": ...}) / x.setdefault("state", ...)
+            for k in n.keywords:
+                if k.arg == "state":
+                    state.setdefault(n.func.value.id, []).append(k.value)
+            if n.func.attr == "setdefault" and len(n.args) == 2 and isinstance(n.args[0], ast.Constant) and n.args[0].value == "state":
+                state.setdefault(n.func.value.id, []).append(n.args[1])
+            for a in n.args:
+                if isinstance(a, ast.Dict):
+                    for k, v2 in zip(a.keys, a.values):
+                        if isinstance(k, ast.Constant) and k.value == "state":
+                            state.setdefault(n.func.value.id, []).append(v2)
+    return deger, state
+
+
+def _state_degerleri(n, deger, state, derin=0):
+    """Yuk dugumundeki 'state' degerleri (dugum listesi). Dict, dict(state=...), {**x}, degisken (atama + x["state"] = ...)."""
+    if derin > 6 or n is None:
+        return []
+    out = []
+    if isinstance(n, ast.Dict):
+        for k, v in zip(n.keys, n.values):
+            if k is None:
+                out += _state_degerleri(v, deger, state, derin + 1)          # {**x}
+            elif isinstance(k, ast.Constant) and k.value == "state":
+                out.append(v)
+    elif isinstance(n, ast.Call) and _ad(n.func) == "dict":
+        out += [k.value for k in n.keywords if k.arg == "state"]
+        out += sum((_state_degerleri(a, deger, state, derin + 1) for a in n.args), [])
+        out += sum((_state_degerleri(k.value, deger, state, derin + 1) for k in n.keywords if k.arg is None), [])
+    elif isinstance(n, ast.Name):
+        out += state.get(n.id, [])
+        for v in deger.get(n.id, []):
+            out += _state_degerleri(v, deger, state, derin + 1)
+    elif isinstance(n, ast.IfExp):
+        out += _state_degerleri(n.body, deger, state, derin + 1) + _state_degerleri(n.orelse, deger, state, derin + 1)
+    return out
+
+
+def _aktif_olabilir(v, deger, derin=0):
+    """state degeri 'active' olabilir mi? Sabit inactive / draft -> hayir; sabit active, bilinmeyen ifade, degisken -> evet
+    (degisken: tum atamalari inactive / draft sabitiyse hayir)."""
+    if derin > 6:
+        return True
+    if isinstance(v, ast.Constant):
+        return str(v.value).lower() not in _GUVENLI_STATE
+    if isinstance(v, ast.Name) and deger.get(v.id):
+        return any(_aktif_olabilir(x, deger, derin + 1) for x in deger[v.id])
+    if isinstance(v, ast.IfExp):
+        return _aktif_olabilir(v.body, deger, derin + 1) or _aktif_olabilir(v.orelse, deger, derin + 1)
+    return True
+
+
+def _fonk_haritasi(agac):
+    """ust duzey def adi -> dugum (sinif metotlari dahil, ad ile)."""
+    return {n.name: n for n in ast.walk(agac) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+def _kullanilan_adlar(n):
+    return {x.id for x in ast.walk(n) if isinstance(x, ast.Name)} | {x.attr for x in ast.walk(n) if isinstance(x, ast.Attribute)}
+
+
+def _riskli_kapanis(fonk, cekirdek):
+    """Riskli adlar (cekirdek) -> onlari (dolayli) kullanan fonksiyon adlari + cekirdek."""
+    riskli = set(cekirdek)
+    while True:
+        yeni = {ad for ad, n in fonk.items() if ad not in riskli and _kullanilan_adlar(n) & riskli}
+        if not yeni:
+            return riskli
+        riskli |= yeni
+
+
+def betik_analizi(metin):
+    """Betik metni -> (sinif, neden, riskli_fonksiyonlar): sinif 'aktif' (state=active yazabilir), 'taslak' (updateListing yazar; state
+    korumasi yok ya da taslak hedefler: taslagi yayina alir, CLAUDE.md 7 Eyl) ya da None. Ayristirilamayan betik: duz metin aramasi."""
+    if not _YAZIM_METNI.search(metin):               # hizli cikis (metin): yazim cagrisi bicimi hic yok
+        return None, "", set()
+    try:
+        agac = ast.parse(metin)
+    except SyntaxError:
+        if re.search(r"""["']state["']\s*:\s*["']active["']|state\s*=\s*["']active["']""", metin):
+            return "aktif", "ayristirilamadi + state active metni", {"*"}
+        return None, "", set()
+    adaylar = [(c, y) for c in ast.walk(agac) if isinstance(c, ast.Call) for y in [_yazim_cagrisi(c)] if y]
+    if not adaylar:                                   # hizli cikis: yazim cagrisi yok
+        return None, "", set()
+    deger, state = _atamalar(agac)
+    fonk = _fonk_haritasi(agac)
+    aktif, taslak = [], []
+    for c, y in adaylar:
+        method, yol, yukler = y
+        stler = sum((_state_degerleri(u, deger, state) for u in yukler), [])
+        if any(_aktif_olabilir(s, deger) for s in stler):
+            aktif.append((c, method))
+        elif method in ("PATCH", "PUT") and yol is not None and _UPDATE_LISTING.search(yol.split("?")[0]) and not stler:
+            taslak.append((c, method))
+
+    def _sahipler(liste):
+        hedef = {id(c) for c, _ in liste}
+        return {ad for ad, n in fonk.items() if any(id(x) in hedef for x in ast.walk(n))} or {"*"}
+
+    if aktif:
+        c, m = aktif[0]
+        return "aktif", f"satir {c.lineno}: {m} state active olabilir", _riskli_kapanis(fonk, _sahipler(aktif))
+    if taslak and (_TASLAK_HEDEF.search(metin) or not _STATE_KORUMA.search(metin)):
+        c, m = taslak[0]
+        return "taslak", f"satir {c.lineno}: updateListing yazimi, " + \
+            ("taslak hedefliyor" if _TASLAK_HEDEF.search(metin) else "canli state active korumasi yok"), \
+            _riskli_kapanis(fonk, _sahipler(taslak))
+    return None, "", set()
+
+
+def betik_sinifi(metin):
+    s, neden, _ = betik_analizi(metin)
+    return s, neden
+
+
+def _ithaller(agac):
+    """-> [(modul, [isimler] ya da None=tum modul)]"""
+    out = []
+    for n in ast.walk(agac):
+        if isinstance(n, ast.Import):
+            out += [(a.name.split(".")[0], None) for a in n.names]
+        elif isinstance(n, ast.ImportFrom) and n.module and not n.level:
+            out.append((n.module.split(".")[-1], [a.name for a in n.names]))
+    return out
+
+
+def korunacak_betikler(kok):
+    """Depodaki betikler -> {modul: (sinif, neden)}: dogrudan siniflananlar + riskli fonksiyonu ithal eden / modulu ithal edip riskli
+    fonksiyonunu kullananlar (kapanis). Riskli olmayan yardimci (okuyucu, sabit) ithali sayilmaz."""
+    agaclar, sinif, riskli = {}, {}, {}
     for d, _, fs in os.walk(os.path.join(kok, "scripts")):
         for f in fs:
             if _betik_mi(f):
                 try:
-                    metin[f[:-3]] = open(os.path.join(d, f), encoding="utf-8", errors="replace").read()
+                    t = open(os.path.join(d, f), encoding="utf-8", errors="replace").read()
                 except OSError:
-                    pass
-    aktif = {m for m, t in metin.items() if any(_AKTIF_YAZIM.search(s) for s in t.splitlines())}
-    while True:
-        yeni = set()
-        for m, t in metin.items():
-            if m in aktif:
-                continue
-            for s in t.splitlines():
-                g = _MODUL_ITHAL.match(s)
-                if not g:
                     continue
-                if g.group(1):
-                    adlar = {x.strip().split(".")[0].split(" ")[0] for x in g.group(1).split(",")}
-                    if adlar & aktif:
-                        yeni.add(m)
-                elif g.group(2) in aktif:
-                    sg = _SABIT_ITHAL.match(s)
-                    isimler = [x.strip() for x in sg.group(2).split(",") if x.strip()] if sg else []
-                    if not isimler or not all(re.fullmatch(r"[A-Z][A-Z0-9_]*", x) for x in isimler):
-                        yeni.add(m)
+                s, neden, r = betik_analizi(t)
+                agaclar[f[:-3]] = t
+                if s:
+                    sinif[f[:-3]], riskli[f[:-3]] = (s, neden), r
+    while True:
+        yeni = {}
+        for m, metin in agaclar.items():
+            if m in sinif or not any(re.search(r"\b" + re.escape(x) + r"\b", metin) for x in sinif):
+                continue                                    # siniflanan modul adi metinde yok: ithal edemez (ayristirma yok)
+            try:
+                agac = ast.parse(metin)
+            except SyntaxError:
+                continue
+            for mod, isimler in _ithaller(agac):
+                if mod not in sinif:
+                    continue
+                r = riskli[mod]
+                if isimler is None:                                 # import mod -> mod.f kullanimi
+                    kul = {x.attr for x in ast.walk(agac) if isinstance(x, ast.Attribute) and isinstance(x.value, ast.Name)
+                           and x.value.id == mod}
+                    hit = "*" in r or bool(kul & r)
+                    adlar = r if hit else set()
+                else:
+                    hit = "*" in isimler or "*" in r or bool(set(isimler) & r)
+                    adlar = set(isimler) & r if "*" not in r else set(isimler)
+                if hit:
+                    yeni[m] = ((sinif[mod][0], f"{mod} riskli fonksiyonunu ithal eder ({', '.join(sorted(adlar)) or '*'})"),
+                               _riskli_kapanis(_fonk_haritasi(agac), adlar | ({mod} if isimler is None else set())) | {"*"})
+                    break
         if not yeni:
-            return aktif
-        aktif |= yeni
+            return sinif
+        for m, (s, r) in yeni.items():
+            sinif[m], riskli[m] = s, r
+
+
+def yayina_alan_betikler(kok):
+    """Yalniz 'aktif' sinifi (state=active yazabilen) betikler."""
+    return {m for m, (s, _) in korunacak_betikler(kok).items() if s == "aktif"}
+
+
+# ------------------------------------------------------------------ kapi sablonu (tek kaynak; is akislari birebir bu metni tasir)
+# Korumasi adimi u2-ilan-yazici yayin job'undaki adimla birebir (test_yayin_kilidi E). "Onay denemesi" ciktisi: yazan job, kapinin
+# BU denemede (github.run_attempt) onaylandigini dogrular. "Re-run failed jobs" / tek job yeniden kosusu onceki denemenin kapi sonucunu
+# kullanir (kapi yeniden kosmaz, Serdar'a yeni onay sorulmaz); deneme no tutmaz -> DUR. "Re-run all jobs" kapiyi yeniden kosar: yeni onay.
+KAPI_SABLONU = """  serdar-onay:
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): {aciklama}
+    # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
+    # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
+    # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
+    # Korumasi adimi environment'i okur, required_reviewers'da depo sahibi yoksa FAIL (u2-ilan-yazici ile ayni adim). Sir yok, Etsy yok.
+    # Denetim: scripts/etsy/u2_env_koruma.py --is-akisi-kok (test_yayin_kilidi.py, CI ai-beyan-test v2-test).
+    if: ${{{{ {w} }}}}
+    environment: serdar-yayin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      deneme: ${{{{ steps.onay.outputs.deneme }}}}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Serdar onay korumasi (environment serdar-yayin required reviewers; token / Etsy oncesi)
+        env:
+          GH_TOKEN: ${{{{ github.token }}}}
+          REPO: ${{{{ github.repository }}}}
+          SAHIP: ${{{{ github.repository_owner }}}}
+        run: |
+          set -euo pipefail
+          [[ -n "$REPO" && "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || {{ echo "::error::depo adi gecersiz"; exit 1; }}
+          [[ -n "$SAHIP" && "$SAHIP" =~ ^[A-Za-z0-9-]+$ ]] || {{ echo "::error::depo sahibi gecersiz"; exit 1; }}
+          U="repos/$REPO/environments/serdar-yayin"
+          J=$(gh api "$U" 2>/dev/null) || J=""   # GITHUB_TOKEN (actions: read); olmazsa public depo icin kimliksiz okuma
+          if [ -z "$J" ]; then J=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U" 2>/dev/null) || J=""; fi
+          [ -n "$J" ] || {{ echo "::error::serdar-yayin environment okunamadi / yok; yayin yok"; exit 1; }}
+          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP"
+      - name: Onay denemesi (yeniden kosu korumasi)
+        id: onay
+        env:
+          DENEME: ${{{{ github.run_attempt }}}}
+        run: |
+          set -euo pipefail
+          [[ -n "$DENEME" && "$DENEME" =~ ^[1-9][0-9]*$ ]] || {{ echo "::error::run_attempt okunamadi"; exit 1; }}
+          echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"
+"""
+KAPI_BAGLANTI = """    needs: serdar-onay
+    if: {kif}
+"""
+ONAY_SONUC_SABLONU = """      - name: Serdar onay sonucu (yazim modunda zorunlu)
+        env:
+          YAZIM: ${{{{ {w} }}}}
+          ONAY: ${{{{ needs.serdar-onay.result }}}}
+          ONAY_DENEME: ${{{{ needs.serdar-onay.outputs.deneme }}}}
+          KOSU_DENEME: ${{{{ github.run_attempt }}}}
+        run: |
+          set -euo pipefail
+          [ -n "$YAZIM" ] && [[ "$YAZIM" =~ ^(true|false)$ ]] || {{ echo "::error::yazim modu okunamadi ('$YAZIM'). DUR."; exit 1; }}
+          if [ "$YAZIM" = "true" ]; then
+            [ -n "$ONAY" ] && [ "$ONAY" = "success" ] || {{ echo "::error::yazim modu Serdar onayi (serdar-yayin) olmadan calismaz (kapi: '$ONAY'). DUR."; exit 1; }}
+            # Re-run failed jobs / tek job yeniden kosusu onceki denemenin onayini kullanir: onay bu denemede verilmis olmali
+            [ -n "$ONAY_DENEME" ] && [ -n "$KOSU_DENEME" ] && [ "$ONAY_DENEME" = "$KOSU_DENEME" ] || {{ echo "::error::Serdar onayi bu denemeye ait degil (onay denemesi '$ONAY_DENEME', kosu denemesi '$KOSU_DENEME'); eski onay kullanilmaz, 'Re-run all jobs' yeni onay ister. DUR."; exit 1; }}
+            echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME)"
+          else
+            echo "Yazim modu degil: Serdar onayi gerekmez"
+          fi
+"""
+
+
+def kapi_job_metni(w, aciklama):
+    return KAPI_SABLONU.format(w=w, aciklama=aciklama)
+
+
+def onay_sonucu_metni(w):
+    return ONAY_SONUC_SABLONU.format(w=w)
+
+
+def _sablon_job(w):
+    import yaml
+    return yaml.safe_load(kapi_job_metni(w, "x"))[KAPI_JOB]
+
+
+def _sablon_ilk_adim(w):
+    import yaml
+    return yaml.safe_load(onay_sonucu_metni(w))[0]
 
 
 def _adimlar(job):
-    return [a for a in (job.get("steps") or []) if isinstance(a, dict)]
+    s = job.get("steps") if isinstance(job, dict) else None
+    return [a for a in s if isinstance(a, dict)] if isinstance(s, list) else []
 
 
 def _metin(x):
@@ -127,7 +417,9 @@ def _koruma_adimi_sirada(job):
 
 
 def is_akisi_denetle(ad, yml_metni, aktifler):
-    """-> hata listesi (bos = PASS). ad: dosya adi (orn. pod-night.yml)."""
+    """-> hata listesi (bos = PASS). ad: dosya adi (orn. pod-night.yml). aktifler: {modul: (sinif, neden)} (korunacak_betikler)
+    ya da modul adlari kumesi (hepsi 'aktif' sayilir)."""
+    siniflar = dict(aktifler) if isinstance(aktifler, dict) else {m: ("aktif", "") for m in aktifler}
     import yaml
     try:
         d = yaml.safe_load(yml_metni)
@@ -136,6 +428,8 @@ def is_akisi_denetle(ad, yml_metni, aktifler):
     if not isinstance(d, dict):
         return [f"{ad}: YAML sozluk degil"]
     jobs = d.get("jobs") or {}
+    if not isinstance(jobs, dict):
+        return [f"{ad}: jobs sozluk degil"]
     desen = re.compile(r"(?<![\w.-])(?:[\w./-]*/)?(" + "|".join(sorted(map(re.escape, aktifler)) or ["(?!)"]) + r")\.py\b")
     aktif_satir = re.compile(r"""["']state["']\s*:\s*["']active["']|state=active""")
     hatalar = []
@@ -147,7 +441,8 @@ def is_akisi_denetle(ad, yml_metni, aktifler):
                  and re.search(r"PATCH|patch|PUT|put", str(a.get("run") or ""))]
         if not calisan and not satir:
             continue
-        neden = ", ".join(calisan + [f"satir ici state=active ({x})" for x in satir])
+        neden = ", ".join([f"{m} [{'yayina alir' if siniflar.get(m, ('aktif',))[0] == 'aktif' else 'taslaga updateListing yazar'}]"
+                           for m in calisan] + [f"satir ici state=active ({x})" for x in satir])
         if (ad, jad) in ISTISNA:
             if job.get("if") == ISTISNA[(ad, jad)] and _env_adi(job) is None:
                 continue
@@ -162,7 +457,7 @@ def is_akisi_denetle(ad, yml_metni, aktifler):
         needs = job.get("needs")
         needs = [needs] if isinstance(needs, str) else list(needs or [])
         if kapi is None or KAPI_JOB not in needs:
-            hatalar.append(f"{ad}:{jad}: ilani yayina alan betik ({neden}) {ENV_AD} korumasi OLMADAN kosuyor "
+            hatalar.append(f"{ad}:{jad}: ilani yayina alabilen betik ({neden}) {ENV_AD} korumasi OLMADAN kosuyor "
                            f"(environment yok, '{KAPI_JOB}' kapi job'una bagli degil)")
             continue
         kif = str(kapi.get("if") or "")
@@ -171,21 +466,20 @@ def is_akisi_denetle(ad, yml_metni, aktifler):
             hatalar.append(f"{ad}:{KAPI_JOB}: if '${{{{ W }}}}' biciminde degil ({kif!r})")
             continue
         w = m.group(1)
-        if _env_adi(kapi) != ENV_AD or not _koruma_adimi_sirada(kapi) or "secrets." in _metin(kapi):
-            hatalar.append(f"{ad}:{KAPI_JOB}: environment {ENV_AD} + korumasi adimi sart, sir kullanmaz")
+        if kapi != _sablon_job(w):
+            hatalar.append(f"{ad}:{KAPI_JOB}: kapi job'u sablondan farkli (u2_env_koruma.kapi_job_metni: environment {ENV_AD}, "
+                           "korumasi adimi, onay denemesi ciktisi; sir yok)")
         if job.get("if") != kapili_if(w):
             hatalar.append(f"{ad}:{jad}: if kapi sonucuna bagli degil (beklenen {kapili_if(w)!r}, gelen {job.get('if')!r})")
         A = _adimlar(job)
-        ilk = A[0] if A else {}
-        env = ilk.get("env") or {}
-        if ilk.get("name") != ONAY_SONUC_AD or env.get("YAZIM") != "${{ " + w + " }}" \
-                or env.get("ONAY") != "${{ needs." + KAPI_JOB + ".result }}" or '[ "$ONAY" = "success" ]' not in str(ilk.get("run") or ""):
-            hatalar.append(f"{ad}:{jad}: ilk adim '{ONAY_SONUC_AD}' (YAZIM = W, ONAY = kapi sonucu, success kontrolu) degil")
+        if not A or A[0] != _sablon_ilk_adim(w):
+            hatalar.append(f"{ad}:{jad}: ilk adim '{ONAY_SONUC_AD}' sablonla birebir degil (YAZIM = W, kapi sonucu success, "
+                           "onay denemesi = kosu denemesi)")
     return hatalar
 
 
 def depo_denetle(kok):
-    aktifler = yayina_alan_betikler(kok)
+    aktifler = korunacak_betikler(kok)
     hatalar, bakilan = [], 0
     wd = os.path.join(kok, ".github", "workflows")
     for f in sorted(os.listdir(wd)):
@@ -208,7 +502,8 @@ def main(argv=None):
             return 1
         for h in hatalar:
             print(f"::error::YAYIN KILIDI: {h}", flush=True)
-        print(f"yayin kilidi denetimi: {n} is akisi, yayina alan betikler {sorted(aktifler)}, hata {len(hatalar)} -> "
+        print(f"yayin kilidi denetimi: {n} is akisi, korunacak betikler "
+              f"{', '.join(f'{m} ({s})' for m, (s, _) in sorted(aktifler.items()))}, hata {len(hatalar)} -> "
               f"{'FAIL' if hatalar else 'PASS'}", flush=True)
         return 1 if hatalar else 0
     ok, neden = dogrula(sys.stdin.read(), a.sahip)

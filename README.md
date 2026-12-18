@@ -17,6 +17,11 @@ uzerinden veya lokalde elle calistirilabilir.
 | `.github/workflows/` | Zamanlanmis ve manuel GitHub Actions workflow'lari |
 | `docs/` | Dokumantasyon |
 
+## Yayin kilidi
+
+Ilani yayina alabilen is akislari Serdar'in GitHub onayina (`serdar-yayin` environment) baglidir. Isletim kurallari
+(yazim modu yalniz onaya hazirken tetiklenir, onay gecikirse Reject, onayi yalniz Serdar verir): `docs/YAYIN_KILIDI.md`.
+
 ## Kurulum
 
 ```bash
