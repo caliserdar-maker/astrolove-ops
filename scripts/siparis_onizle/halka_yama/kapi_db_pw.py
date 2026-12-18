@@ -35,18 +35,28 @@ for r in [k for k in s['renk'] if k != 'MIDNIGHT_BLUE']:
         if not os.path.exists(f'{D}/KAPI.json'): print(p.stdout[-500:], p.stderr[-1500:]); R[ol] = dict(PASS=False, hata='siparis_kapi calismadi'); continue
         R[ol] = json.load(open(f'{D}/KAPI.json'))
     # L) leke: MB ayni kosu (onayli doku) -> bu renk
-    if os.environ.get('DOKU_ESLE') == '1':                             # 18 Ara (Merkez karari A / b'): eslemede her sayfa kendi ana sembolune cekilir,
-        # MB ile PW dokusu artik farkli; L iki kolda, ikisi de PASS olmali (degilse ENGEL, kapi_sinif):
-        #  once : leke_kontrol.py AYNEN, esleme ONCESI PW sayfasi ile esleme ONCESI MB sayfasi (ikisi de renk_uyum girdisi {r}/{c}/{c}_GPT_7200x10800.jpg)
-        #  esleme: leke_esleme.py (ayni olcu ve esik; ortanca kaydirma yerine oge basina tek duze ton egrisi), esleme SONRASI PW ile ayni sayfanin esleme oncesi
+    if os.environ.get('DOKU_ESLE') == '1':                             # 18 Ara (Merkez karari A + "beklenen sayfa"): eslemede her sayfa kendi ana sembolune
+        # cekilir, MB ile PW dokusu artik farkli; L iki kolda, ikisi de PASS olmali (degilse ENGEL, kapi_sinif), olcu ve esik leke_kontrol.py AYNEN:
+        #  once    : esleme ONCESI PW sayfasi - esleme ONCESI MB sayfasi (ikisi de renk_uyum girdisi {r}/{c}/{c}_GPT_7200x10800.jpg)
+        #  beklenen: kapi renk_uyum.py'yi (DOKU_ESLE=1, ayni girdi ve ortam; teslim yok) yeniden kosar, beklenen sayfa - bu sayfa.
+        #            Eslemenin KENDI urettigi leke beklenen sayfada da vardir: onu kapi j yerel leke olcusu yakalar (siparis_kapi).
+        import shutil
         mb_o, pw_o = f'{IS}/MIDNIGHT_BLUE/{c}/{c}_GPT_7200x10800.jpg', f'{TB}/{c}/{c}_GPT_7200x10800.jpg'
         La, Lb = dict(PASS=False, hata='esleme oncesi sayfa yok'), dict(PASS=False, hata='esleme oncesi sayfa yok')
         if os.path.exists(mb_o) and os.path.exists(pw_o):
             p = subprocess.run([PY, B + 'leke_kontrol.py', mb_o, pw_o, f'{IS}/{c}_alfa.npz', '--json', f'{TB}/LEKE_once.json'], capture_output=True, text=True)
             La = json.load(open(f'{TB}/LEKE_once.json')) if os.path.exists(f'{TB}/LEKE_once.json') else dict(PASS=False, hata=p.stderr[-300:])
-            p = subprocess.run([PY, B + 'leke_esleme.py', pw_o, ana, f'{IS}/{c}_alfa.npz', '--json', f'{TB}/LEKE_esleme.json'], capture_output=True, text=True)
-            Lb = json.load(open(f'{TB}/LEKE_esleme.json')) if os.path.exists(f'{TB}/LEKE_esleme.json') else dict(PASS=False, hata=p.stderr[-300:])
-        R['L'] = dict(once=La, esleme=Lb, PASS=bool(La.get('PASS') is True and Lb.get('PASS') is True))
+            BD = f'{TB}/kapi_beklenen'; bk = f'{BD}/{c}/{c}_7200x10800.jpg'; shutil.rmtree(BD, ignore_errors=True)
+            ortam = {k: v for k, v in os.environ.items() if k not in ('TESLIM_JPG', 'OLCU_HEPSI', 'OLCU_HEPSI_LISTE', 'AMP_JSON')}
+            ortam.update(TITRESIM_YALNIZ_DEGISEN='1', **({'AMP_JSON': f'{IS}/amp.json'} if s.get('amp') else {}))   # db_pw_uret ile ayni (teslim haric)
+            p = subprocess.run([PY, B + 'renk_uyum.py', c, TB, BD], capture_output=True, text=True, env=ortam)
+            if p.returncode or not os.path.exists(bk): Lb = dict(PASS=False, hata='beklenen sayfa uretilemedi: ' + p.stderr[-300:])
+            else:
+                p = subprocess.run([PY, B + 'leke_kontrol.py', bk, ana, f'{IS}/{c}_alfa.npz', '--json', f'{TB}/LEKE_beklenen.json'], capture_output=True, text=True)
+                Lb = json.load(open(f'{TB}/LEKE_beklenen.json')) if os.path.exists(f'{TB}/LEKE_beklenen.json') else dict(PASS=False, hata=p.stderr[-300:])
+                Lb['bayt_ayni'] = open(bk, 'rb').read() == open(ana, 'rb').read()   # bilgi: belirlenimci uretimde beklenen = bu sayfa
+            shutil.rmtree(BD, ignore_errors=True)
+        R['L'] = dict(once=La, beklenen=Lb, PASS=bool(La.get('PASS') is True and Lb.get('PASS') is True))
     else:
         p = subprocess.run([PY, B + 'leke_kontrol.py', mb, ana, f'{IS}/{c}_alfa.npz', '--json', f'{TB}/LEKE.json'], capture_output=True, text=True)
         R['L'] = json.load(open(f'{TB}/LEKE.json')) if os.path.exists(f'{TB}/LEKE.json') else dict(PASS=False, hata=p.stderr[-300:])

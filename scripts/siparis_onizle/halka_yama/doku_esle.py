@@ -24,7 +24,7 @@ SIG_OLC = 1.0                                               # ince doku olcusu: 
 KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')   # cizgi boyu yumusatma (tagline haric: kucuk harfte ton 3.17'ye cikti)
 PAR = dict(sr=8.0, s_kucuk=8.0, s_buyuk_yarim=12.0, d_buyuk_yarim=25, akis_N=8, akis_adim=3.0, akis_sr=8.0)
 LEKE = dict(N=8, adim=3.0, sr=8.0, s0=2.0)                  # leke olcusu (kapi j): Gauss 2 px (gren disarida), cizgi boyu +-24 px
-YEREL_SINIR, YEREL_SINIR_TUR = 1.5, 3                       # esle: cizgi boyu yerel artik enerjisi esleme oncesinin en cok 1,5 kati (3 tur; Merkez 18 Ara)
+YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 4                       # esle: cizgi boyu yerel artik enerjisi esleme oncesinin en cok 1,2 kati (4 tur; Merkez 18 Ara, esik 3,0 sabit)
 YEREL = dict(N=8, adim=3.0, s0=2.0, se=(6.0,), taban=0.5)   # yerel leke (kapi j, PR #200 inceleme 1-3): L* agirliksiz cizgi boyu artik, yerel enerji sigma 6 px
 
 

@@ -260,44 +260,53 @@ def yerel_leke_testi():
     r_ = de.leke(rgb(leke_ekle(L, 16)), a) / de.leke(once, a)
     kontrol(f"eski ortanca leke orani yerel 16 L* lekeyi gormez ({r_:.3f} < 1.55; yerel olcu gerekcesi)", r_ < 1.55, r_)
     # esle yerel siniri (doku_esle.yerel_sinirla): kaynakta 3 L* yerel gecis eslemede 6x (18 L*) olmus -> sinir sonrasi olcu esik altina iner;
-    # genel germe 1.5x (sinirin altinda) neredeyse hic degismez. Bozuk sinir (duzeltme 0) bu testte FAIL verir.
+    # genel germe sinir katinda (YEREL_SINIR) neredeyse hic degismez. Bozuk sinir (duzeltme 0) bu testte FAIL verir.
     Lb = L - 3 * np.exp(-((yy - 60) ** 2 + (xx - 300) ** 2) / 50.0).astype(np.float32); Ls = Lb - 15 * np.exp(-((yy - 60) ** 2 + (xx - 300) ** 2) / 50.0).astype(np.float32)
     r0 = de.leke_yerel(rgb(Ls), rgb(Lb), a)[olcu]
     dz = de.yerel_sinirla(Ls, Lb, a, de.YEREL_SINIR); r1 = de.leke_yerel(rgb(Ls - dz), rgb(Lb), a)[olcu]
     kontrol(f"esle yerel siniri: 6x gerilmis yerel gecis {r0} > esik {esik}, sinir sonrasi {r1} <= esik", r0 > esik and r1 <= esik, (r0, r1))
-    Lg = med + 1.5 * (L - med); dzg = de.yerel_sinirla(Lg, L, a, de.YEREL_SINIR)
-    kontrol(f"esle yerel siniri: genel germe 1.5x degismez (en buyuk duzeltme {float(np.abs(dzg).max()):.3f} L* < 0.5)", float(np.abs(dzg).max()) < 0.5)
+    Lg = med + de.YEREL_SINIR * (L - med); dzg = de.yerel_sinirla(Lg, L, a, de.YEREL_SINIR)
+    kontrol(f"esle yerel siniri: genel germe {de.YEREL_SINIR}x (sinirda) degismez (en buyuk duzeltme {float(np.abs(dzg).max()):.3f} L* < 0.5)", float(np.abs(dzg).max()) < 0.5)
 
 
-def leke_esleme_testi():
-    """PW L kapisi esleme kolu (leke_esleme.py; Merkez 18 Ara (b')): leke_kontrol ile ayni olcu / esik, ortanca kaydirma yerine tek duze ton egrisi.
-    Bilinen PASS: eslemesiz (sabit kaydirma) -> f kimlik (+ sabit); ton eslemesi (germe 1.8x). Bilinen FAIL: 10 L* leke uc boyda (L'nin en kucuk
-    duyarliligi ~1.2 x esik, orta ~4 x esik, buyuk = oge alaninin %20'si), germe ustune. Ortanca kaydirma (eski leke_kontrol) germede FAIL verir."""
+def beklenen_testi():
+    """PW L kapisi beklenen sayfa kolu (kapi_db_pw.py, DOKU_ESLE=1; Merkez 18 Ara): kapi renk_uyum'u yeniden kosar, beklenen sayfa ile bu sayfa
+    leke_kontrol.py (aed20f78, AYNEN) ile karsilastirilir. Bilinen PASS: ayni sayfa (belirlenimci uretim). Bilinen FAIL: son sayfaya 10 L* leke uc
+    boyda (L'nin en kucuk duyarliligi ~1.2 x esik, orta ~4 x esik, buyuk = oge alaninin %20'si). Gercek leke_kontrol ayri surecte, ag kapali."""
     import cv2
-    sys.path.insert(0, str(YAMA)); import leke_esleme as le
+    from PIL import Image
+    src = (YAMA / "kapi_db_pw.py").read_text(encoding="utf-8")
+    kontrol("kapi_db_pw: DOKU_ESLE kolunda renk_uyum.py yeniden kosulur ve leke_kontrol beklenen sayfa ile bu sayfayi karsilastirir",
+            "B + 'renk_uyum.py', c, TB, BD]" in src and "leke_kontrol.py', bk, ana," in src and "La.get('PASS') is True and Lb.get('PASS') is True" in src)
     H, W = 420, 700; yy, xx = np.mgrid[0:H, 0:W]; rng = np.random.default_rng(3)
     al = np.zeros((H, W), np.uint8); cv2.ellipse(al, (350, 210), (260, 150), 0, 0, 360, 255, 60)
-    dt = cv2.distanceTransform((al > 127).astype(np.uint8), cv2.DIST_L2, 5)
+    dt = cv2.distanceTransform((al > 127).astype(np.uint8), cv2.DIST_L2, 5); ic = dt > 3
     L = (45 + 30 * np.clip(dt / 30, 0, 1) + 8 * np.sin(xx / 37.0) + 3 * cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), 2)).astype(np.float32)
-    med = float(np.median(L[al > 127])); G = med + 1.8 * (L - med)
-    m_ = le.olc(L, L + 3.0, al)
-    kontrol(f"leke_esleme: eslemesiz (sabit +3 L*) f = kimlik (sapma {m_.get('kimlik_sapma')} < 0.5), PASS, kutu {m_.get('kutu')} x en az {m_.get('kutu_px_min')} px",
-            m_['PASS'] and m_['kimlik_sapma'] < 0.5, m_)
-    m_ = le.olc(L, G, al)
-    kontrol(f"leke_esleme: ton eslemesi (germe 1.8x) PASS (kume {m_['kume_px']} <= {m_['esik_px']}, egim en buyuk {m_['egim_max']})", m_['PASS'], m_)
-    r0 = G - L; r0 = r0 - np.median(r0[dt > 3])
-    n0, _, st0, _ = cv2.connectedComponentsWithStats(((np.abs(r0) > 6) & (dt > 3)).astype(np.uint8), 8)
-    kontrol("leke_esleme gerekcesi: ortanca kaydirma (leke_kontrol) ton eslemesinde FAIL", n0 > 1 and st0[1:, cv2.CC_STAT_AREA].max() > m_['esik_px'])
-    esik = m_['esik_px']; ys, xs = np.nonzero(dt >= dt.max() - 1); cy, cx = int(ys[len(ys) // 2]), int(xs[len(xs) // 2]); ic = dt > 3
-    for ad, hedef in (("en kucuk duyarlilik (1.2 x esik)", 1.2 * esik), ("orta (4 x esik)", 4 * esik), ("buyuk (oge alaninin %20'si)", 0.2 * ic.sum())):
-        rr = 1.0
-        while (((yy - cy) ** 2 + (xx - cx) ** 2 <= rr * rr) & ic).sum() < hedef: rr += 1
-        Gk = G + 10.0 * ((yy - cy) ** 2 + (xx - cx) ** 2 <= rr * rr) * (al > 127)
-        m_ = le.olc(L, Gk.astype(np.float32), al)
-        kontrol(f"leke_esleme: 10 L* leke {ad} ({int(hedef)} px) FAIL (kume {m_['kume_px']} > {m_['esik_px']})", not m_['PASS'], m_)
+
+    def rgb(L_):
+        lab = np.stack([L_, np.full_like(L_, 8), np.full_like(L_, 40)], -1).astype(np.float32)
+        return np.clip(np.round(cv2.cvtColor(lab, cv2.COLOR_Lab2RGB) * 255), 0, 255).astype(np.uint8)
+    with tempfile.TemporaryDirectory() as t:
+        td = Path(t); (td / "leke_kontrol.py").write_text(AGSIZ + git("show", f"{REF}:motor_gpt/leke_kontrol.py"), encoding="utf-8")
+        np.savez(td / "alfa.npz", _konum=np.array([[0, 0]]), _ad=np.array(["cember"]), cember=al)
+        Image.fromarray(rgb(L)).save(td / "bek.jpg", quality=100, subsampling=0)
+
+        def kos(ad):
+            r = subprocess.run([sys.executable, str(td / "leke_kontrol.py"), str(td / "bek.jpg"), str(td / ad), str(td / "alfa.npz"), "--json", str(td / "o.json")],
+                               capture_output=True, text=True)
+            return json.loads((td / "o.json").read_text()) if (td / "o.json").exists() else dict(PASS=None, hata=r.stderr[-300:])
+        (td / "ayni.jpg").write_bytes((td / "bek.jpg").read_bytes()); m_ = kos("ayni.jpg")
+        kontrol(f"beklenen sayfa: ayni sayfa PASS (kume {m_.get('cember', {}).get('kume_px')})", m_.get("PASS") is True, m_)
+        esik = m_["cember"]["esik_px"]; ys, xs = np.nonzero(dt >= dt.max() - 1); cy, cx = int(ys[len(ys) // 2]), int(xs[len(xs) // 2])
+        for ad, hedef in (("en kucuk duyarlilik (1.2 x esik)", 1.2 * esik), ("orta (4 x esik)", 4 * esik), ("buyuk (oge alaninin %20'si)", 0.2 * ic.sum())):
+            rr = 1.0
+            while (((yy - cy) ** 2 + (xx - cx) ** 2 <= rr * rr) & ic).sum() < hedef: rr += 1
+            Image.fromarray(rgb(L + 10.0 * (((yy - cy) ** 2 + (xx - cx) ** 2 <= rr * rr) & (al > 127)))).save(td / "lk.jpg", quality=100, subsampling=0)
+            m_ = kos("lk.jpg")
+            kontrol(f"beklenen sayfa: 10 L* leke {ad} ({int(hedef)} px) FAIL (kume {m_['cember']['kume_px']} > {esik})", m_.get("PASS") is False, m_)
 
 
 yerel_leke_testi()
-leke_esleme_testi()
+beklenen_testi()
 print("halka_yama testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)
