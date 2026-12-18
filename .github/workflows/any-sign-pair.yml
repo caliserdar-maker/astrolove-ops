@@ -26,20 +26,18 @@ jobs:
     timeout-minutes: 150
     steps:
       - name: Girdi kapisi + maske (ILK adim; checkout ve Drive'dan ONCE)
-        # receipt_id env'e KONMAZ (adim env'i loga duser; #195 inceleme O1): olay dosyasindan okunur, once tam eslesme (python re.fullmatch:
-        # satir sonu / bosluk / harf reddi, deger basilmaz), sonra ::add-mask::, sonra bash [[ =~ ]] ile ikinci kontrol. GITHUB_ENV'e yazilmaz.
+        # receipt_id env'e KONMAZ (adim env'i loga duser; #195 inceleme O1): olay dosyasindan onayli jq kalibiyla okunur (receipt_log_kapi R2;
+        # 18 Ara: Python okuma R0 'betik diliyle' FAIL veriyordu): jq icinde tam eslesme (satir sonu, bosluk, harf, dizi reddi; gecersiz
+        # deger "" olur, basilmaz), ayni satirda ::add-mask:: (yalniz 'tara' 4 harf maskelenmez), sonra bash [[ =~ ]] ile ikinci kontrol. GITHUB_ENV'e yazilmaz.
         env:
           GIRDI_KURU: ${{ inputs.kuru }}
         run: |
           set -euo pipefail
           [[ "$GIRDI_KURU" =~ ^(true|false)$ ]] || { echo "::error title=GIRDI::kuru true | false"; exit 1; }   # once dogrula, sonra GITHUB_ENV
-          R=$(python3 -c 'import json, os, re, sys
-          v = (json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8")).get("inputs") or {}).get("receipt_id")
-          v = "" if v is None else str(v)
-          sys.exit(1) if not re.fullmatch(r"[0-9]{1,12}|tara", v) else print(v)') || { echo "::error title=GIRDI::receipt_id 'tara' ya da yalniz rakam (en cok 12 hane, tek satir) olmali (deger basilmadi)"; exit 1; }
-          [ "$R" = "tara" ] || echo "::add-mask::$R"
+          R=$(jq -r '[.inputs.receipt_id // ""] | map(select(type == "string" and (test("[\n\r]") | not) and test("^([0-9]{5,12}|tara)$"))) | first // ""' "$GITHUB_EVENT_PATH"); [ ${#R} -lt 5 ] || echo "::add-mask::$R"   # IP adim 0 c: onayli jq + maske kalibi (receipt_log_kapi R2)
+          [ -n "$R" ] || { echo "::error title=GIRDI::receipt_id 'tara' ya da yalniz rakam (5-12 hane, tek satir) olmali (deger basilmadi)"; exit 1; }
           case "$R" in *$'\n'*|*$'\r'*) echo "::error title=GIRDI::receipt_id tek satir olmali"; exit 1;; esac
-          if [[ "$R" =~ ^[0-9]{1,12}$ ]]; then echo "MOD=tek" >> "$GITHUB_ENV"
+          if [[ "$R" =~ ^[0-9]{5,12}$ ]]; then echo "MOD=tek" >> "$GITHUB_ENV"
           elif [[ "$R" == "tara" ]]; then echo "MOD=tara" >> "$GITHUB_ENV"
           else echo "::error title=GIRDI::receipt_id bicimi (deger basilmadi)"; exit 1; fi
           echo "KURU=$GIRDI_KURU" >> "$GITHUB_ENV"
@@ -98,13 +96,10 @@ jobs:
         run: |
           set +e
           umask 077
-          R=$(python3 -c 'import json, os, re, sys
-          v = (json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8")).get("inputs") or {}).get("receipt_id")
-          v = "" if v is None else str(v)
-          sys.exit(1) if not re.fullmatch(r"[0-9]{1,12}|tara", v) else print(v)') || { echo "::error title=GIRDI::(Etsy adimi) receipt_id 'tara' ya da yalniz rakam (en cok 12 hane, tek satir) olmali (deger basilmadi)"; exit 1; }
-          [ "$R" = "tara" ] || echo "::add-mask::$R"
+          R=$(jq -r '[.inputs.receipt_id // ""] | map(select(type == "string" and (test("[\n\r]") | not) and test("^([0-9]{5,12}|tara)$"))) | first // ""' "$GITHUB_EVENT_PATH"); [ ${#R} -lt 5 ] || echo "::add-mask::$R"   # IP adim 0 c: onayli jq + maske kalibi (receipt_log_kapi R2)
+          [ -n "$R" ] || { echo "::error title=GIRDI::(Etsy adimi) receipt_id 'tara' ya da yalniz rakam (5-12 hane, tek satir) olmali (deger basilmadi)"; exit 1; }
           TEK=()
-          if [ "$MOD" = "tek" ]; then [[ "$R" =~ ^[0-9]{1,12}$ ]] || { echo "::error::tek mod ama receipt rakam degil: DUR"; exit 1; }; TEK=(--receipt-id "$R")
+          if [ "$MOD" = "tek" ]; then [[ "$R" =~ ^[0-9]{5,12}$ ]] || { echo "::error::tek mod ama receipt rakam degil: DUR"; exit 1; }; TEK=(--receipt-id "$R")
           elif [ "$MOD" = "tara" ]; then [ "$R" = "tara" ] || { echo "::error::mod / girdi uyusmuyor: DUR"; exit 1; }
           else echo "::error::MOD bos: DUR"; exit 1; fi
           python3 scripts/siparis_dijital/any_sign_pair.py --etsy --since-days 14 "${TEK[@]}" --ozet-yaz _work/ozet.json --ciftler-yaz _work/ciftler.txt; RC=$?
