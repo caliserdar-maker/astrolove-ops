@@ -39,6 +39,7 @@ KOK = Path(__file__).resolve().parent
 sys.path.insert(0, str(KOK))
 import gokyuzu  # noqa: E402
 import yer  # noqa: E402
+import yildiz_girdi  # noqa: E402
 
 Image.MAX_IMAGE_PIXELS = None
 FONT = Path(os.environ.get("YILDIZ_FONT") or (KOK.parents[1] / "assets" / "fonts"))
@@ -276,7 +277,7 @@ def glif_kontrol(alanlar):
 
 
 # ---------------------------------------------------------------- poster
-def uret(isimler, tarih, saat, yer_metni, cift, lat, lon, tz, W, H, yerlesim="alt", mag_sinir=6.0, gezegen=True,
+def uret(isimler, tarih, saat, yer_metni, cift, lat, lon, tz, W, H, yerlesim="alt", mag_sinir=6.0, gezegen=True, yer_ulke=None,
          u_oran=0.75):
     t0 = time.time()
     saat_hesap = saat or "21:00"
@@ -290,9 +291,9 @@ def uret(isimler, tarih, saat, yer_metni, cift, lat, lon, tz, W, H, yerlesim="al
     f_tarih = font("EBGaramond-Italic.ttf", 0.040 * u)
     f_yer = font("Cinzel.ttf", 0.025 * u)
     f_koor = font("Montserrat[wght].ttf", 0.0185 * u, agirlik=400)
-    t_isim = isimler.upper()
+    t_isim = yildiz_girdi.buyuk_isimler(isimler)              # Turkce harfli isim parcasi Turkce kuralla (I / İ)
     t_tarih = tarih_metni(tarih, saat)
-    t_yer = yer_metni.upper()
+    t_yer = yildiz_girdi.buyuk_yer(yer_metni, yer_ulke)       # TR sehirde Turkce kural
     t_koor = yer.koordinat_metni(lat, lon)
     iz_isim, iz_yer, iz_koor = 0.06 * 0.062 * u, 0.20 * 0.025 * u, 0.22 * 0.0185 * u
     h_isim, _ = yazi_yukseklik(t_isim, f_isim, iz_isim)
@@ -388,41 +389,63 @@ def main():
     a = ap.parse_args()
     surum_kontrol()
 
+    # GIRDI KAPISI (#194 inceleme O1): yildiz_girdi.kontrol TAMAM degilse URETIM YOK. Saat CLI'da 24 saat HH:MM.
+    sem_dir = os.environ.get("YILDIZ_SEMBOL") or None
+    k = yildiz_girdi.kontrol(a.isimler, a.tarih, a.saat, a.yer, a.cift.replace("_", " "), sembol_dizini=sem_dir, saat_bicimi="24")
+    if k["durum"] != yildiz_girdi.TAMAM:
+        print(json.dumps(dict(durum=k["durum"], nedenler=k["nedenler"]), ensure_ascii=False))
+        print("FAIL")
+        return 1
+    g = k["alanlar"]
+    if g["cift"] != a.cift:
+        print(json.dumps(dict(durum="HATA", nedenler=[f"cift alfabetik olmali: {g['cift']}"]), ensure_ascii=False))
+        print("FAIL")
+        return 1
+    kaynak = dict(kaynak="geonames", geonames=g["geonames"], geonames_id=g["geonames_id"], eslesme=g["eslesme"],
+                  lat=g["lat"], lon=g["lon"], tz=g["tz"], **({"yer_not": g["yer_not"]} if "yer_not" in g else {}))
     if a.lat is None or a.lon is None or not a.tz:
-        g = yer.bul(a.yer)
         lat, lon, tz = g["lat"], g["lon"], g["tz"]
-        kaynak = dict(kaynak="geonames", ad=g["ad"], ulke=g["ulke"], admin1=g["admin1"], belirsiz=g["belirsiz"],
-                      adaylar=g["adaylar"])
     else:
-        lat, lon, tz, kaynak = a.lat, a.lon, a.tz, dict(kaynak="elle")
+        lat, lon, tz = a.lat, a.lon, a.tz
+        kaynak["kaynak"] = "elle (kapi GeoNames ile dogrulandi)"
     if a.boy == "kare":
         W = H = a.kare_px
     else:
         w, h = BOYLAR[a.boy]
         W, H = w * DPI, h * DPI
-    img, bilgi = uret(a.isimler, a.tarih, a.saat, a.yer, a.cift, lat, lon, tz, W, H, a.yerlesim,
-                      u_oran=a.kare_u if a.boy == "kare" else 0.75)
+    img, bilgi = uret(g["isimler"], g["tarih"], g["saat"], g["yer"], a.cift, lat, lon, tz, W, H, a.yerlesim,
+                      u_oran=a.kare_u if a.boy == "kare" else 0.75, yer_ulke=g["ulke"])
     bilgi["yer_kaynak"] = kaynak
     if a.onizleme:
         img = onizleme(img)
     out = Path(a.cikti)
     out.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out, quality=95, subsampling=0, dpi=(DPI, DPI))
-    bilgi["dosya"] = out.name
-    bilgi["sha256"] = hashlib.sha256(out.read_bytes()).hexdigest()
-    geri = Image.open(out)
-    hatalar = []
-    if not a.onizleme and geri.size != (W, H):
-        hatalar.append(f"boyut {geri.size} != {(W, H)}")
-    if any(bilgi["glif_eksik"].values()):
-        hatalar.append(f"glif eksik {bilgi['glif_eksik']}")
-    if bilgi["yildiz_sayisi"] < 300:
-        hatalar.append("yildiz sayisi < 300")
-    if bilgi["alt_bosluk_px"] < 0.04 * min(W, 0.75 * H):
-        hatalar.append("alt bosluk dar")
-    if kaynak.get("belirsiz"):
-        hatalar.append("YER BELIRSIZ: Merkez onizlemede dogrulasin")
-    bilgi["hatalar"] = hatalar
+    gecici = out.with_name(f".{out.name}.yaziliyor")          # #194 inceleme O2: once gecici ad, yalniz PASS'te yerine
+    try:
+        img.save(gecici, format="JPEG", quality=95, subsampling=0, dpi=(DPI, DPI))
+        bilgi["dosya"] = out.name
+        bilgi["sha256"] = hashlib.sha256(gecici.read_bytes()).hexdigest()
+        with Image.open(gecici) as geri:
+            boyut = geri.size
+        hatalar = []
+        if not a.onizleme and boyut != (W, H):
+            hatalar.append(f"boyut {boyut} != {(W, H)}")
+        if any(bilgi["glif_eksik"].values()):
+            hatalar.append(f"glif eksik {bilgi['glif_eksik']}")
+        if bilgi["yildiz_sayisi"] < 300:
+            hatalar.append("yildiz sayisi < 300")
+        if bilgi["alt_bosluk_px"] < 0.04 * min(W, 0.75 * H):
+            hatalar.append("alt bosluk dar")
+        bilgi["hatalar"] = hatalar
+        if hatalar:
+            gecici.unlink()
+            if out.exists():
+                out.unlink()                                    # eski PASS dosyasi yeni FAIL'le karismasin
+        else:
+            os.replace(gecici, out)
+    finally:
+        if gecici.exists():
+            gecici.unlink()
     out.with_suffix(".json").write_text(json.dumps(bilgi, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: bilgi[k] for k in ("dosya", "boy_px", "utc", "yildiz_sayisi", "gezegenler", "glif_eksik",
                                              "alt_bosluk_px", "sure_sn", "hatalar")}, ensure_ascii=False))

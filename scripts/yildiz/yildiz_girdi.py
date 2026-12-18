@@ -9,10 +9,12 @@ Alanlar (ilan kisisellestirme kutusu: 1 isimler, 2 tarih, 3 saat (istege bagli),
             (depo glif kapisi glif_kapi.eksik_glifler). Tek isim / ikiden fazla isim BELIRSIZ.
   tarih   : 1900-01-01 .. 2050-12-31 (de421 kapsami). YYYY-MM-DD, MM/DD/YYYY, DD/MM/YYYY (yalniz gun > 12 ise), "February 14, 2024",
             "14 February 2024", Turkce ay adlari. Iki sayi da <= 12 ve farkliysa (03/04/2024) gun-ay BELIRSIZ; iki haneli yil BELIRSIZ.
-  saat    : bos / "unknown" -> saat yok (gokyuzu 21:00, posterde saat yazmaz). "9:00 PM", "9pm", "21:00", "21.30", noon, midnight.
+  saat    : bos / "unknown" -> saat yok (gokyuzu 21:00, posterde saat yazmaz). "9:00 PM", "9pm", "21:00", "21.30", noon.
+            "midnight" BELIRSIZ (hangi gecenin yarisi; #194 inceleme k3).
             AM/PM'siz 1-12 saat ("9:00") BELIRSIZ (sabah mi aksam mi). Yaz saati gecisinde olmayan / iki kez yasanan yerel saat BELIRSIZ.
-  sehir   : GeoNames cities15000; bulunamazsa BELIRSIZ; adaylar farkli ulke / eyalette ise (yer.bul farkli_yer > 1; "Paris",
-            "London", "Springfield") BELIRSIZ. Basilan metin en cok 40 karakter ve Cinzel glif kapisi.
+  sehir   : GeoNames cities15000; once gercek ad, yoksa alternatif ad (yer.bul). Bulunamazsa BELIRSIZ; GeoNames kimligiyle birden cok
+            aday (ayni saat dilimi + <= 30 km tek sayilir; yer.bul aday_sayisi) BELIRSIZ ("Paris", "Perth", "Naples"). Alternatif adla
+            eslesmede alanlara yer_not ("NYC" -> New York City). Turkce buyuk harf: isim parcasinda ı İ ş Ş ğ Ğ varsa ve TR sehirde. Basilan metin en cok 40 karakter ve Cinzel glif kapisi.
   burclar : tam iki burc (Ingilizce ya da Turkce ad, buyuk-kucuk harf ve aksan duyarsiz) -> alfabetik cift anahtari (PISCES_SCORPIO;
             depo CLAUDE.md CIFT ANAHTARI ALFABETIK). Taninmayan sozcuk / tek burc / ikiden fazla burc BELIRSIZ. sembol_dizini verilirse
             <CIFT>_ana.png yoksa HATA.
@@ -60,6 +62,25 @@ for i, adlar in enumerate([("january", "jan", "ocak"), ("february", "feb", "suba
 BOS_SAAT = {"", "-", "n/a", "na", "none", "unknown", "not sure", "dont know", "don't know", "no time", "bilmiyorum", "yok"}
 
 
+TR_HARF = set("ıİşŞğĞ")
+
+
+def buyuk_tr(metin):
+    """Turkce buyuk harf: i -> İ, ı -> I, sonra str.upper()."""
+    return str(metin).replace("i", "İ").replace("ı", "I").upper()
+
+
+def buyuk_isimler(satir):
+    """posterdeki isim satiri: "A & B" parcalari ayri buyutulur; parcada ı İ ş Ş ğ Ğ varsa Turkce kural, yoksa varsayilan
+    ("Gizem & Liam" -> "GIZEM & LIAM"; "Gökşin & Liam" -> "GÖKŞİN & LIAM"). Glif kapisi ve KONTROL JSON ayni islevi kullanir."""
+    return " & ".join(buyuk_tr(p) if TR_HARF & set(p) else p.upper() for p in str(satir).split(" & "))
+
+
+def buyuk_yer(metin, ulke=None):
+    """posterdeki yer metni: sehir TR'ye eslestiyse Turkce kural ("Diyarbakır" -> "DİYARBAKIR"), yoksa varsayilan."""
+    return buyuk_tr(metin) if ulke == "TR" else str(metin).upper()
+
+
 class GirdiSorunu(Exception):
     def __init__(self, durum, neden):
         super().__init__(neden)
@@ -92,7 +113,7 @@ def isim_kontrol(metin):
     satir = f"{parca[0]} & {parca[1]}"
     if len(satir) > ISIM_MAKS:
         raise GirdiSorunu(HATA, f"isim satiri {len(satir)} karakter > {ISIM_MAKS}")
-    if eksik_glifler(satir, FONT / ISIM_FONT, buyuk=True):
+    if eksik_glifler(satir + buyuk_isimler(satir), FONT / ISIM_FONT):
         raise GirdiSorunu(HATA, "isimde yazi tipinde olmayan karakter (glif kapisi)")
     return satir
 
@@ -141,15 +162,22 @@ def tarih_kontrol(metin):
     return g.isoformat()
 
 
-def saat_kontrol(metin):
-    """-> 'HH:MM' ya da '' (saat yok)."""
+def saat_kontrol(metin, bicim="serbest"):
+    """-> 'HH:MM' ya da '' (saat yok). bicim='24': yalniz bos ya da tam 'HH:MM' 24 saat (poster.py CLI; AM/PM sorusu yok)."""
+    if bicim == "24":
+        t = str(metin or "").strip()
+        if not t:
+            return ""
+        if not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", t):
+            raise GirdiSorunu(HATA, "saat HH:MM (24 saat) olmali")
+        return t
     t = sade(metin).replace(" ", "")
     if sade(metin) in BOS_SAAT or t in BOS_SAAT:
         return ""
     if t in ("noon", "12noon", "ogle", "oglen"):
         return "12:00"
     if t in ("midnight", "12midnight", "geceyarisi"):
-        return "00:00"
+        raise GirdiSorunu(BELIRSIZ, "midnight: hangi gunun gece yarisi belirsiz (onceki gece mi, sonraki mi)")
     r = re.fullmatch(r"(\d{1,2})(?:[:.h](\d{2}))?(am|pm|a\.m\.|p\.m\.)?", t)
     if not r:
         raise GirdiSorunu(BELIRSIZ, "saat bicimi taninmadi")
@@ -176,14 +204,14 @@ def yer_kontrol(metin):
         raise GirdiSorunu(BELIRSIZ, "sehir yok")
     if len(t) > YER_MAKS:
         raise GirdiSorunu(HATA, f"sehir metni {len(t)} karakter > {YER_MAKS}")
-    if eksik_glifler(t, FONT / ISIM_FONT, buyuk=True):
-        raise GirdiSorunu(HATA, "sehir metninde yazi tipinde olmayan karakter (glif kapisi)")
     try:
         g = yer.bul(t)
     except (LookupError, ValueError):
         raise GirdiSorunu(BELIRSIZ, "sehir GeoNames'te bulunamadi")
-    if g["farkli_yer"] > 1:
+    if g["aday_sayisi"] > 1:
         raise GirdiSorunu(BELIRSIZ, "sehir tek degil: " + "; ".join(f"{a[0]} {a[1]}-{a[2]}" for a in g["adaylar"][:4]))
+    if eksik_glifler(t + buyuk_yer(t, g["ulke"]), FONT / ISIM_FONT):
+        raise GirdiSorunu(HATA, "sehir metninde yazi tipinde olmayan karakter (glif kapisi)")
     return t, g
 
 
@@ -216,12 +244,12 @@ def yerel_saat_kontrol(tarih, saat, tz):
 
 
 # ---------------------------------------------------------------- kapi
-def kontrol(isimler, tarih, saat, yer_metni, burclar, sembol_dizini=None):
+def kontrol(isimler, tarih, saat, yer_metni, burclar, sembol_dizini=None, saat_bicimi="serbest"):
     """-> dict(durum TAMAM | BELIRSIZ | HATA, nedenler [..], alanlar {..}). Tum alanlar denetlenir, ilk sorunda durulmaz."""
     alanlar, nedenler, durumlar = {}, [], []
     g = None
     for ad, f in (("isimler", lambda: isim_kontrol(isimler)), ("tarih", lambda: tarih_kontrol(tarih)),
-                  ("saat", lambda: saat_kontrol(saat)), ("yer", lambda: yer_kontrol(yer_metni)),
+                  ("saat", lambda: saat_kontrol(saat, saat_bicimi)), ("yer", lambda: yer_kontrol(yer_metni)),
                   ("cift", lambda: burc_kontrol(burclar, sembol_dizini))):
         try:
             v = f()
@@ -232,7 +260,10 @@ def kontrol(isimler, tarih, saat, yer_metni, burclar, sembol_dizini=None):
             nedenler.append(f"{ad}: {e.neden}")
             durumlar.append(e.durum)
     if g is not None:
-        alanlar.update(lat=g["lat"], lon=g["lon"], tz=g["tz"], geonames=f"{g['ad']} {g['ulke']}-{g['admin1']}")
+        alanlar.update(lat=g["lat"], lon=g["lon"], tz=g["tz"], ulke=g["ulke"], geonames=f"{g['ad']} {g['ulke']}-{g['admin1']}",
+                       geonames_id=g["id"], eslesme=g["eslesme"], yer_basilan=buyuk_yer(alanlar["yer"], g["ulke"]))
+        if g["eslesme"] == "alternatif":
+            alanlar["yer_not"] = f"alternatif adla eslesti: eslesen ad '{g['ad']}' != yazilan ad '{alanlar['yer'].split(',')[0].strip()}'"
         if "tarih" in alanlar and "saat" in alanlar:
             hesap = alanlar["saat"] or "21:00"
             try:
@@ -242,6 +273,8 @@ def kontrol(isimler, tarih, saat, yer_metni, burclar, sembol_dizini=None):
             except GirdiSorunu as e:
                 nedenler.append(f"saat: {e.neden}")
                 durumlar.append(e.durum)
+    if "isimler" in alanlar:
+        alanlar["isim_basilan"] = buyuk_isimler(alanlar["isimler"])
     durum = HATA if HATA in durumlar else (BELIRSIZ if durumlar else TAMAM)
     if durum == TAMAM and alanlar.get("saat") == "":
         alanlar["not"] = "saat yok: gokyuzu 21:00, posterde saat yazmaz"

@@ -11,6 +11,9 @@ Indirme tarihi, URL, bayt ve sha256: `KAYNAKLAR.json` (ayni klasor). Lisans meti
 | skyfield (kutuphane) | Brandon Rhodes | MIT (`lisans/skyfield_LICENSE.txt`) | pip |
 | starnames.json | d3-celestial | BSD-3; kullanilmiyor | hayir |
 
+Hipparcos (ESA) dosyasi DOGRUDAN kullanilmadi; yildiz verisi d3-celestial uzerinden XHIP'tir (Hipparcos turevi; ESA katalogu CC BY-NC).
+Risk degerlendirmesi: RAPOR_YILDIZ 1. bolum (olgu verisi, BSD ile serbest birakilmis turev; "dusuk risk", sifir degil).
+
 Yazi tipleri (`assets/fonts`): Cinzel.ttf (sha256 f4d83d34...), EBGaramond-Italic.ttf (bba2c449...), Montserrat[wght].ttf; SIL OFL 1.1
 (`assets/fonts/*_OFL.txt`).
 

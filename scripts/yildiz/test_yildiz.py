@@ -131,8 +131,8 @@ def a_nedenler_dogru_alan():
 def a_saat_ve_tarih_bicimleri():
     s = G.saat_kontrol
     assert s("9pm") == "21:00" and s("9:05 a.m.") == "09:05" and s("12 AM") == "00:00" and s("12:30 PM") == "12:30"
-    assert s("21.30") == "21:30" and s("00:15") == "00:15" and s("noon") == "12:00" and s("midnight") == "00:00" and s("") == ""
-    for kotu, durum in (("25:00", "HATA"), ("13 PM", "HATA"), ("9", "BELIRSIZ"), ("12:00", "BELIRSIZ"), ("aksam", "BELIRSIZ")):
+    assert s("21.30") == "21:30" and s("00:15") == "00:15" and s("noon") == "12:00" and s("") == ""
+    for kotu, durum in (("25:00", "HATA"), ("13 PM", "HATA"), ("midnight", "BELIRSIZ"), ("9", "BELIRSIZ"), ("12:00", "BELIRSIZ"), ("aksam", "BELIRSIZ")):
         try:
             s(kotu)
             raise AssertionError(f"saat {kotu} gecti")
@@ -173,10 +173,13 @@ def a_yaz_saati_geri_alma_iki_kez():
 @test
 def b_yer_eslesme():
     r = yer.bul("New York, NY, USA")
-    assert r["ulke"] == "US" and r["admin1"] == "NY" and r["tz"] == "America/New_York" and r["farkli_yer"] == 1
+    assert r["ulke"] == "US" and r["admin1"] == "NY" and r["tz"] == "America/New_York" and r["aday_sayisi"] == 1
     assert abs(r["lat"] - 40.71427) < 0.01 and abs(r["lon"] + 74.00597) < 0.01
-    assert yer.bul("NYC")["farkli_yer"] == 1
-    assert yer.bul("Paris")["farkli_yer"] > 1 and yer.bul("Paris, France")["farkli_yer"] == 1
+    n = yer.bul("NYC")
+    assert n["aday_sayisi"] == 1 and n["eslesme"] == "alternatif" and n["ad"] == "New York City"    # Manhattan 7 km: ayni yer
+    assert yer.bul("Paris")["aday_sayisi"] > 1 and yer.bul("Paris, France")["aday_sayisi"] == 1
+    for q in ("Perth", "Naples", "London"):
+        assert yer.bul(q)["aday_sayisi"] > 1, q
     assert yer.bul("Springfield, IL")["admin1"] == "IL" and yer.bul("Los Angeles, CA")["ulke"] == "US"
     assert yer.bul("Toronto, CA")["ulke"] == "CA"
     try:
@@ -184,6 +187,38 @@ def b_yer_eslesme():
         raise AssertionError("olmayan sehir bulundu")
     except LookupError:
         pass
+
+
+# #194 inceleme K1: alternatif adla daha kalabalik sehre gidiyordu (eski: Hopkinsville, Quincy, St. Charles / Charlestown, Greenwood,
+# Springfield, Darwin, Arakli). Gercek ad once.
+K1 = [("Elizabethtown, KY", "Elizabethtown", "US", "KY", "America/New_York"), ("Braintree, MA", "Braintree", "US", "MA", "America/New_York"),
+      ("Charleston, IL", "Charleston", "US", "IL", "America/Chicago"), ("Greenfield, IN", "Greenfield", "US", "IN", "America/Indiana/Indianapolis"),
+      ("Agawam, MA", "Agawam", "US", "MA", "America/New_York"), ("Palmerston, Australia", "Palmerston", "AU", "03", "Australia/Darwin"),
+      ("Sürmene", "Sürmene", "TR", "61", "Europe/Istanbul"), ("Sürmene, Türkiye", "Sürmene", "TR", "61", "Europe/Istanbul")]
+
+
+@test
+def b_gercek_ad_once_k1():
+    for q, ad, ulke, a1, tz in K1:
+        r = yer.bul(q)
+        assert (r["ad"], r["ulke"], r["admin1"], r["tz"], r["eslesme"], r["aday_sayisi"]) == (ad, ulke, a1, tz, "ad", 1), (q, r)
+        k = G.kontrol("Emma & Liam", "2024-02-14", "9 PM", q, "Leo & Leo")
+        assert k["durum"] == "TAMAM" and k["alanlar"]["geonames"].startswith(ad) and k["alanlar"]["tz"] == tz, (q, k)
+        assert "yer_not" not in k["alanlar"]
+    k = G.kontrol("Emma & Liam", "2024-02-14", "9 PM", "NYC", "Leo & Leo")
+    assert k["durum"] == "TAMAM" and "New York City" in k["alanlar"]["yer_not"] and "NYC" in k["alanlar"]["yer_not"], k
+    for q in ("Perth", "Naples", "London, ON", "Paris"):
+        assert G.kontrol("Emma & Liam", "2024-02-14", "9 PM", q, "Leo & Leo")["durum"] == "BELIRSIZ", q
+
+
+@test
+def b_turkce_buyuk_harf():
+    k = G.kontrol("Gökşin & Liam", "2024-02-14", "21:00", "Diyarbakır, Turkey", "Leo & Leo")
+    assert k["durum"] == "TAMAM" and k["alanlar"]["isim_basilan"] == "GÖKŞİN & LIAM" and k["alanlar"]["yer_basilan"] == "DİYARBAKIR, TURKEY", k
+    k = G.kontrol("Gizem & Liam", "2024-02-14", "21:00", "New York, NY, USA", "Leo & Leo")
+    assert k["alanlar"]["isim_basilan"] == "GIZEM & LIAM" and k["alanlar"]["yer_basilan"] == "NEW YORK, NY, USA", k
+    assert G.buyuk_isimler("Işıl & Liam") == "IŞIL & LIAM" and G.buyuk_yer("İzmir, Türkiye", "TR") == "İZMİR, TÜRKİYE"
+    assert G.buyuk_yer("Gizem Park", "US") == "GIZEM PARK"
 
 
 @test
@@ -278,17 +313,48 @@ def d_poster_sahte_gokyuzu_8x10():
         assert k["hatalar"] == [] and k["utc"] == "2024-02-15T02:00:00+00:00" and k["yildiz_sayisi"] == 600
         assert k["sha256"] == hashlib.sha256(out.read_bytes()).hexdigest()
         assert k["metinler"]["isim"] == "EMMA & LIAM" and all(v == 0 for v in k["glif_eksik"].values())
-        # bilinen FAIL: sembol yok
-        sys.argv[sys.argv.index("PISCES_SCORPIO")] = "LEO_LEO"
-        try:
+        assert not list(out.parent.glob(".*yaziliyor"))
+        # Turkce buyuk harf posterde (O3): isim + TR sehir, glif kapisi ayni islevle
+        tr = TMP / "cikti" / "TR_8x10.jpg"
+        sys.argv = ["poster.py", "--isimler", "Gökşin & Liam", "--tarih", "2024-02-14", "--saat", "21:00", "--yer", "Diyarbakır, Turkey",
+                    "--cift", "PISCES_SCORPIO", "--boy", "8x10", "--cikti", str(tr)]
+        with redirect_stdout(io.StringIO()) as o:
+            assert poster.main() == 0, o.getvalue()
+        m = json.loads(tr.with_suffix(".json").read_text(encoding="utf-8"))
+        assert m["metinler"]["isim"] == "GÖKŞİN & LIAM" and m["metinler"]["yer"] == "DİYARBAKIR, TURKEY" and m["glif_eksik"]["isim"] == 0
+        # bilinen FAIL (O1): kapi TAMAM degil -> uretim yok, dosya yok
+        for yer_m in ("London, ON", "Perth", "Naples"):
+            x = TMP / "cikti" / f"X_{yer_m[:3]}.jpg"
+            sys.argv = ["poster.py", "--isimler", "Emma & Liam", "--tarih", "2024-02-14", "--saat", "21:00", "--yer", yer_m,
+                        "--cift", "PISCES_SCORPIO", "--boy", "8x10", "--cikti", str(x)]
             with redirect_stdout(io.StringIO()):
-                poster.main()
-            raise AssertionError("sembolsuz uretim gecti")
-        except FileNotFoundError:
-            pass
+                assert poster.main() == 1, yer_m
+            assert not x.exists() and not x.with_suffix(".json").exists(), yer_m
+        # bilinen FAIL: ters cift sirasi ve 12 saat bicimi
+        for ek in (["--cift", "SCORPIO_PISCES"], ["--saat", "9:00 PM"]):
+            sys.argv = ["poster.py", "--isimler", "Emma & Liam", "--tarih", "2024-02-14", "--saat", "21:00", "--yer", "New York, NY, USA",
+                        "--cift", "PISCES_SCORPIO", "--boy", "8x10", "--cikti", str(TMP / "cikti" / "Z.jpg")] + ek
+            with redirect_stdout(io.StringIO()):
+                assert poster.main() == 1, ek
+        # bilinen FAIL (O2): uretim sonrasi kapi FAIL -> dosya YOK (eski PASS dosyasi da silinir), JSON hatalar dolu, gecici dosya yok
+        az = lambda *a, **k: dict(sahte_gokyuzu(*a, **k), yildiz={kk: v[:100] for kk, v in sahte_gokyuzu(*a, **k)["yildiz"].items()})  # noqa: E731
+        gokyuzu.gokyuzu = az
+        sys.argv = ["poster.py", "--isimler", "Emma & Liam", "--tarih", "2024-02-14", "--saat", "21:00", "--yer", "New York, NY, USA",
+                    "--cift", "PISCES_SCORPIO", "--boy", "8x10", "--cikti", str(out)]
+        with redirect_stdout(io.StringIO()):
+            assert poster.main() == 1
+        assert not out.exists() and not list(out.parent.glob(".*yaziliyor"))
+        assert "yildiz sayisi < 300" in json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))["hatalar"]
+        gokyuzu.gokyuzu = sahte_gokyuzu
+        # bilinen FAIL: sembol yok -> kapi HATA, uretim yok
+        sys.argv[sys.argv.index("PISCES_SCORPIO")] = "LEO_LEO"
+        with redirect_stdout(io.StringIO()) as o:
+            assert poster.main() == 1
+        assert "sembol dosyasi yok" in o.getvalue()
         # bilinen FAIL: YILDIZ_SEMBOL yok
         os.environ.pop("YILDIZ_SEMBOL")
         sys.argv[sys.argv.index("LEO_LEO")] = "PISCES_SCORPIO"
+        gokyuzu.gokyuzu = sahte_gokyuzu
         try:
             with redirect_stdout(io.StringIO()):
                 poster.main()
@@ -320,6 +386,19 @@ def e_efemeris_kapisi():
     k = json.loads((KOK / "data" / "yildiz" / "KAYNAKLAR.json").read_text(encoding="utf-8"))
     de = [x for x in k if x["dosya"] == "de421.bsp"][0]
     assert de["sha256"] == efemeris.DOSYALAR["de421"]["sha256"] and de["bayt"] == efemeris.DOSYALAR["de421"]["bayt"]
+
+
+@test
+def e_depo_veri_sha256():
+    """depodaki veri dosyalari KAYNAKLAR.json'daki indirme sha256'siyla bayt bayt ayni (#194 k7: .gitattributes -text)."""
+    k = json.loads((KOK / "data" / "yildiz" / "KAYNAKLAR.json").read_text(encoding="utf-8"))
+    n = 0
+    for x in k:
+        p = KOK / "data" / "yildiz" / x["dosya"]
+        if x["dosya"] in ("stars.6.json", "constellations.lines.json", "cities15000.zip", "admin1CodesASCII.txt", "countryInfo.txt"):
+            assert efemeris.sha256(p) == x["sha256"] and p.stat().st_size == x["bayt"], x["dosya"]
+            n += 1
+    assert n == 5
 
 
 @test

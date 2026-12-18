@@ -15,7 +15,10 @@ Kod `scripts/yildiz/`, veri `data/yildiz/` (atif: `data/yildiz/KAYNAKLAR.md`), y
    (tarih 1900-2050, gun / ay belirsizligi, AM/PM'siz saat, yaz saati gecisi, isim satiri <= 24 + Cinzel glif kapisi, iki burc -> alfabetik
    cift, sehir GeoNames'te tek degilse BELIRSIZ).
 2. `poster.py --isimler .. --tarih YYYY-MM-DD [--saat HH:MM] --yer .. --cift PISCES_SCORPIO --boy 16x20 --cikti OUT.jpg [--lat --lon --tz]`
-   -> OUT.jpg (300 dpi) + OUT.json (KONTROL; `hatalar` bos olmali). Boylar yalniz Today's Graphics: 8x10, 11x14, 12x18, 16x20, 18x24,
+   -> once girdi kapisi (yildiz_girdi.kontrol, saat 24 saat HH:MM; TAMAM degilse uretim YOK, cikis 1); sonra OUT.jpg (300 dpi, once
+   gecici adla yazilir, yalniz KONTROL PASS'te yerine tasinir; FAIL'de dosya yok) + OUT.json (KONTROL; `hatalar` bos olmali).
+   Sehir: once GeoNames gercek adi, yoksa alternatif ad (yer_not); GeoNames kimligiyle birden cok aday BELIRSIZ (ayni saat dilimi + 30 km
+   ici tek sayilir: NYC). Turkce buyuk harf: isim parcasinda ı İ ş Ş ğ Ğ varsa, yer TR'deyse. Boylar yalniz Today's Graphics: 8x10, 11x14, 12x18, 16x20, 18x24,
    20x30, 24x36 (+ `kare` kapak). Saat bossa gokyuzu 21:00, posterde saat yazmaz.
 3. `duvar.py OUT.jpg ONEK` -> duvar onizlemesi (data/pod/kapak_sahne_v9.png).
 

@@ -59,20 +59,38 @@ jobs:
           /tmp/vy/bin/python scripts/yildiz/test_yildiz.py   # 18 Ara U2: girdi kapisi (23 ornek), yer / UTC, izdusum, TG boylari, surum kapisi, sahte gokyuzu poster, efemeris sha256
   yildiz-dogruluk:
     # Ag istisnasi (yalniz 'indir' adimi): de421.bsp (NASA JPL) + ybsc5.gz indirilir, efemeris.py sha256 dogrular; dogruluk testi agsiz kosar.
+    # push'ta yalniz scripts/yildiz/** ya da data/yildiz/** degisince kosar (#194 inceleme k6); workflow_dispatch'te her zaman.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Degisiklik suzgeci (push'ta yalniz yildiz yollari)
+        id: suz
+        env:
+          OLAY: ${{ github.event_name }}
+          ONCE: ${{ github.event.before }}
+          SONRA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$OLAY" != "push" ]; then echo "kos=true" >> "$GITHUB_OUTPUT"; echo "olay $OLAY: kosulur"; exit 0; fi
+          if [[ ! "$ONCE" =~ ^[0-9a-f]{40}$ ]] || [[ "$ONCE" =~ ^0+$ ]] || ! git fetch -q --depth=1 origin "$ONCE"; then
+            echo "kos=true" >> "$GITHUB_OUTPUT"; echo "onceki commit okunamadi: kosulur (fail-open = test kosar)"; exit 0; fi
+          D=$(git diff --name-only "$ONCE" "$SONRA")
+          if grep -qE '^(scripts|data)/yildiz/' <<< "$D"; then echo "kos=true" >> "$GITHUB_OUTPUT"; echo "yildiz yollari degisti: kosulur"
+          else echo "kos=false" >> "$GITHUB_OUTPUT"; echo "yildiz yollari degismedi: atlandi"; fi
       - name: Kurulum (ayri venv, scripts/yildiz/requirements_test.txt)
+        if: ${{ steps.suz.outputs.kos == 'true' }}
         run: |
           set -euo pipefail
           python3 -m venv /tmp/vy
           /tmp/vy/bin/pip install -q -r scripts/yildiz/requirements_test.txt
       - name: de421 + ybsc5 indir, sha256 dogrula (tek ag istisnasi)
+        if: ${{ steps.suz.outputs.kos == 'true' }}
         run: |
           set -euo pipefail
           /tmp/vy/bin/python scripts/yildiz/efemeris.py --bsc5 --dizin /tmp/yildiz_efem
       - name: Dogruluk testi (hat <-> astropy + SIMBAD + BSC5, esik 0,5 derece)
+        if: ${{ steps.suz.outputs.kos == 'true' }}
         env:
           YILDIZ_EFEMERIS: /tmp/yildiz_efem/de421.bsp
           YILDIZ_BSC5: /tmp/yildiz_efem/ybsc5.gz

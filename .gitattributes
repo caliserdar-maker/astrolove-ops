@@ -1,1 +1,2 @@
 *.py text eol=lf
+data/yildiz/*.txt -text
