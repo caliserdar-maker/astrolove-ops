@@ -17,6 +17,7 @@ from PIL import Image
 from reportlab.lib.colors import Color, HexColor
 from reportlab.lib.units import inch
 from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfgen.canvas import FILL_EVEN_ODD
 
 import g1g2_ortak as O
 
@@ -32,7 +33,7 @@ BURC = {
                   sever=["a little adventure", "surprises", "friendly competition"],
                   etiket=["you need a little courage", "you want an adventure", "you need a push to start"],
                   kupon=["Good for one spontaneous day trip", "Good for one game night, winner picks dinner",
-                         "Good for one surprise date, I plan everything"],
+                         "Good for one race, loser makes breakfast"],
                   ipucu="Tell them about a time they were brave."),
     "TAURUS": dict(ad="Taurus", hayvan="the Bull", oge="Earth", tarih="Apr 20 - May 20",
                    ozellik="calm, loyal and fond of comfort",
@@ -62,18 +63,18 @@ BURC = {
                 kupon=["Good for one day as the star of the show", "Good for one party for two",
                        "Good for ten honest compliments"],
                 ipucu="List the things that make them shine."),
-    "VIRGO": dict(ad="Virgo", hayvan="the Maiden", oge="Earth", tarih="Aug 23 - Sep 22",
+    "VIRGO": dict(ad="Virgo", hayvan="the Wheat Sheaf", oge="Earth", tarih="Aug 23 - Sep 22",
                   ozellik="kind, thoughtful and good with details",
                   sever=["helpful gestures", "a good plan", "quiet walks"],
                   etiket=["you are overthinking", "you need a break from your to-do list", "you want a quiet walk"],
                   kupon=["Good for one chore of your choice, done by me", "Good for one planned day out, every detail ready",
-                         "Good for one quiet walk together"],
+                         "Good for one evening of tea and quiet"],
                   ipucu="Thank them for a small thing they always do."),
     "LIBRA": dict(ad="Libra", hayvan="the Scales", oge="Air", tarih="Sep 23 - Oct 22",
                   ozellik="charming, fair and fond of beautiful things",
                   sever=["dates out", "music and art", "pretty things"],
                   etiket=["you need some balance", "you want a date night", "you want to hear a love song"],
-                  kupon=["Good for one dressed-up date night", "Good for one gallery or art day",
+                  kupon=["Good for one dressed-up date night", "Good for one art gallery date",
                          "Good for one slow dance in the kitchen"],
                   ipucu="Describe your favorite date with them."),
     "SCORPIO": dict(ad="Scorpio", hayvan="the Scorpion", oge="Water", tarih="Oct 23 - Nov 21",
@@ -86,9 +87,9 @@ BURC = {
     "SAGITTARIUS": dict(ad="Sagittarius", hayvan="the Archer", oge="Fire", tarih="Nov 22 - Dec 21",
                         ozellik="free, cheerful and adventurous",
                         sever=["travel", "laughter", "trying new things"],
-                        etiket=["you want to travel", "you need a good laugh", "you want to try something new"],
+                        etiket=["you want to travel", "you need a change of scene", "you want to try something new"],
                         kupon=["Good for one road trip, you pick the music", "Good for one new thing to try together",
-                               "Good for one yes to your next big idea"],
+                               "Good for one night of planning our next trip"],
                         ipucu="Write about a place you want to see together."),
     "CAPRICORN": dict(ad="Capricorn", hayvan="the Goat", oge="Earth", tarih="Dec 22 - Jan 19",
                       ozellik="hardworking, steady and quietly funny",
@@ -230,6 +231,57 @@ def altin_dolgu(c, sym_yol):
     c.setFillColor(sembol_altini(sym_yol)[0])
 
 
+def _gecis(c, sym_yol, x0, y0, x1, y1):
+    """Acik kirpma yolunun icine sembol altini gecisi (duraklar sembolun parlaklik yuzdeliklerinden)."""
+    _, duraklar, _ = sembol_altini(sym_yol)
+    c.linearGradient(x0, y0, x1, y1, [d[1] for d in duraklar], [d[0] for d in duraklar], extend=True)
+
+
+def altin_cerceve(c, sym_yol, x, y, w, h, r, lw, dolgu=None):
+    """Altin cerceve: duz renkli cizgi yerine lw kalinliginda halka, ici sembol altini gecisiyle dolu.
+    Gecis capraz: dort kenar gecisin farkli bolumlerini alir. dolgu: verilirse once ic zemin boyanir."""
+    if dolgu is not None:
+        c.saveState()
+        c.setFillColor(dolgu)
+        if r > 0:
+            c.roundRect(x, y, w, h, r, stroke=0, fill=1)
+        else:
+            c.rect(x, y, w, h, stroke=0, fill=1)
+        c.restoreState()
+    d = lw / 2
+    p = c.beginPath()
+    if r > 0:
+        p.roundRect(x - d, y - d, w + lw, h + lw, r + d)
+        p.roundRect(x + d, y + d, w - lw, h - lw, max(r - d, 0.01))
+    else:
+        p.rect(x - d, y - d, w + lw, h + lw)
+        p.rect(x + d, y + d, w - lw, h - lw)
+    c.saveState()
+    c.clipPath(p, stroke=0, fill=0, fillMode=FILL_EVEN_ODD)
+    _gecis(c, sym_yol, x - d, y + h + d, x + w + d, y - d)
+    c.restoreState()
+
+
+def altin_hat(c, sym_yol, x0, y, x1, lw):
+    """Yatay altin cizgi: lw kalinliginda serit, gecis cizgi boyunca."""
+    p = c.beginPath()
+    p.rect(x0, y - lw / 2, x1 - x0, lw)
+    c.saveState()
+    c.clipPath(p, stroke=0, fill=0)
+    _gecis(c, sym_yol, x0, y, x1, y)
+    c.restoreState()
+
+
+def altin_nokta(c, sym_yol, x, y, r):
+    """Altin madde imi: daire, gecis yukaridan asagi."""
+    p = c.beginPath()
+    p.circle(x, y, r)
+    c.saveState()
+    c.clipPath(p, stroke=0, fill=0)
+    _gecis(c, sym_yol, x, y + r, x, y - r)
+    c.restoreState()
+
+
 def buyuk_harf_boyu(font, boy):
     f = pdfmetrics.getFont(font).face
     cap = getattr(f, "capHeight", 0) or 700
@@ -284,9 +336,7 @@ def baslik(c, W, y, sym_k, metin, ust_yazi=None, boy=28):
     c.setFillColor(O.MUREKKEP)
     c.setFont("Corm-SB", boy)
     c.drawCentredString(W / 2, y, metin)
-    altin_cizgi(c, sym_k)
-    c.setLineWidth(0.7)
-    c.line(W / 2 - 0.6 * inch, y - 0.2 * inch, W / 2 + 0.6 * inch, y - 0.2 * inch)
+    altin_hat(c, sym_k, W / 2 - 0.6 * inch, y - 0.2 * inch, W / 2 + 0.6 * inch, 0.7)
 
 
 def paragraf(c, metin, font, boy, x, y, maxw, renk=None, satir=1.38, hiza="sol"):
@@ -330,7 +380,6 @@ def zarf_sablonu(c, W, H, sym_k, oran, ic_w, ic_h, yan=0.95 * inch, ust=None, al
     x0 = (W - tw) / 2
     y0 = (H - th) / 2 - 0.15 * inch
     cx0, cy0 = x0 + yan, y0 + alt          # orta dikdortgen sol-alt
-    al = sembol_altini(sym_k)[0]
     # dis hat (kesim): poligon
     p = c.beginPath()
     r = 0.18 * inch
@@ -368,10 +417,8 @@ def zarf_sablonu(c, W, H, sym_k, oran, ic_w, ic_h, yan=0.95 * inch, ust=None, al
     c.restoreState()
     # zarf onu (orta): ince altin cerceve + sembol + yazi
     c.saveState()
-    c.setStrokeColor(al)
-    c.setLineWidth(0.8)
     m = 0.16 * inch
-    c.roundRect(cx0 + m, cy0 + m, ic_w - 2 * m, ic_h - 2 * m, 6, stroke=1, fill=0)
+    altin_cerceve(c, sym_k, cx0 + m, cy0 + m, ic_w - 2 * m, ic_h - 2 * m, 6, 0.8)
     sh = ic_h * 0.36
     O.sembol_ciz(c, sym_k, oran, cx0 + ic_w / 2, cy0 + ic_h * 0.66, yukseklik=sh, genislik=ic_w * 0.4)
     if on_yazi:
@@ -468,9 +515,7 @@ def burc_sayfasi(c, W, H, sym_b, oran, a, b, gorunen, alt_baslik, liste_baslik, 
                       yy - 2, col_w - 0.3 * inch, renk=YAZI_GRI, hiza="orta", satir=1.4)
         en_alt = min(en_alt, yy)
     y = en_alt - 0.12 * inch
-    altin_cizgi(c, sym_b)
-    c.setLineWidth(0.6)
-    c.line(W / 2 - 0.6 * inch, y, W / 2 + 0.6 * inch, y)
+    altin_hat(c, sym_b, W / 2 - 0.6 * inch, y, W / 2 + 0.6 * inch, 0.6)
     y -= 0.34 * inch
     altin_yazi(c, sym_b, liste_baslik.upper(), "Mont-SB", 9, W / 2, y, aralik=2.4)
     y -= 0.32 * inch
@@ -478,8 +523,7 @@ def burc_sayfasi(c, W, H, sym_b, oran, a, b, gorunen, alt_baslik, liste_baslik, 
     lx = [1.15 * inch, W / 2 + 0.15 * inch]
     for i, m in enumerate(liste):
         kx, ky = lx[i // n], y - (i % n) * 21
-        altin_dolgu(c, sym_b)
-        c.circle(kx, ky + 3.5, 1.8, stroke=0, fill=1)
+        altin_nokta(c, sym_b, kx, ky + 3.5, 1.8)
         c.setFillColor(O.MUREKKEP)
         c.setFont("Corm-SBI", 13.5)
         c.drawString(kx + 9, ky, m)

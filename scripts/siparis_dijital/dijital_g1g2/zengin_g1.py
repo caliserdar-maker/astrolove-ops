@@ -36,7 +36,7 @@ SUTUN, SATIR = 2, 6
 IPUCU = [
     ("you miss me", "The thing I miss most when we're apart is ..."),
     ("you can't sleep", "Close your eyes and picture our favorite place: ..."),
-    ("it's our anniversary", "One year ago today, I never thought ..."),
+    ("it's our anniversary", "On the day we met, I never thought ..."),
     ("you need a laugh", "Remember the time we laughed so hard that ..."),
     ("you're feeling sad", "It's okay to feel this way. Here is what I want you to know: ..."),
     ("you're stressed", "Take a deep breath. Here are three things you're great at: ..."),
@@ -67,14 +67,9 @@ NOTLAR = [
 def etiket_ciz(c, x, y, sym, oran, metin=None, w=ET_W, h=ET_H, alan_adi=None):
     """Onayli etiket bicimi; altin ogeler sembol dokusunda. metin None: bos (yazilabilir) etiket."""
     ic = 0.09 * inch
-    al = Z.sembol_altini(sym)[0]
     c.saveState()
-    c.setFillColor(O.KREM)
-    c.setStrokeColor(al)
-    c.setLineWidth(0.9)
-    c.roundRect(x + ic, y + ic, w - 2 * ic, h - 2 * ic, 6, stroke=1, fill=1)
-    c.setLineWidth(0.35)
-    c.roundRect(x + ic + 3, y + ic + 3, w - 2 * ic - 6, h - 2 * ic - 6, 4, stroke=1, fill=0)
+    Z.altin_cerceve(c, sym, x + ic, y + ic, w - 2 * ic, h - 2 * ic, 6, 0.9, dolgu=O.KREM)
+    Z.altin_cerceve(c, sym, x + ic + 3, y + ic + 3, w - 2 * ic - 6, h - 2 * ic - 6, 4, 0.35)
     sh = 0.92 * inch
     sw = min(sh * oran, (1.0 if oran <= 1.2 else 1.3) * inch)
     sh = sw / oran
@@ -103,9 +98,10 @@ def etiket_ciz(c, x, y, sym, oran, metin=None, w=ET_W, h=ET_H, alan_adi=None):
         for k in range(2):
             ly = ust - 0.34 * inch - k * 0.3 * inch
             c.line(tx0 + 2, ly, tx1 - 2, ly)
-        if alan_adi:
-            Z.yazilabilir_alan(c, alan_adi, tx0, ust - 0.34 * inch - 0.3 * inch - 2, tw, 0.62 * inch, boy=13,
-                               cok_satir=True)
+        if alan_adi:            # her cizgiye kendi tek satirlik alani: yazi cizginin ustune oturur, basliga binmez
+            for k, ek in enumerate("ab"):
+                ly = ust - 0.34 * inch - k * 0.3 * inch
+                Z.yazilabilir_alan(c, f"{alan_adi}_{ek}", tx0, ly + 1, tw, 0.22 * inch, boy=13)
     c.restoreState()
 
 
@@ -163,9 +159,7 @@ def mektup_sayfasi(c, W, H, sym, oran, tasarim, gorunen=None):
     ust = H - 0.75 * inch
     O.sembol_ciz(c, sym, oran, W / 2, ust - 0.42 * inch, yukseklik=0.84 * inch)
     y = ust - 1.12 * inch
-    Z.altin_cizgi(c, sym)
-    c.setLineWidth(0.7)
-    c.line(W / 2 - 0.55 * inch, y, W / 2 + 0.55 * inch, y)
+    Z.altin_hat(c, sym, W / 2 - 0.55 * inch, y, W / 2 + 0.55 * inch, 0.7)
     alt = 0.95 * inch
     c.setStrokeColor(O.CIZGI)
     c.setLineWidth(0.5)
@@ -201,9 +195,7 @@ def ipucu_sayfasi(c, W, H, sym, oran, a, b):
         Z.altin_yazi(c, sym, ("OPEN WHEN " + an).upper(), "Mont-SB", 7.4, x, y, hiza="sol", aralik=1.3)
         y = Z.paragraf(c, bas, "Corm-SBI", 13, x, y - 14, maxw, satir=1.15) - 7
     y -= 0.08 * inch
-    Z.altin_cizgi(c, sym)
-    c.setLineWidth(0.6)
-    c.line(W / 2 - 0.6 * inch, y + 6, W / 2 + 0.6 * inch, y + 6)
+    Z.altin_hat(c, sym, W / 2 - 0.6 * inch, y + 6, W / 2 + 0.6 * inch, 0.6)
     y -= 0.18 * inch
     Z.altin_yazi(c, sym, "JUST FOR THE TWO OF YOU", "Mont-SB", 7.6, W / 2, y, aralik=2)
     y -= 16
@@ -235,12 +227,9 @@ def hediye_sayfasi(c, W, H, sym, oran, gorunen):
     O.sayfa_zemin(c, W, H, Z.BEYAZ)
     bw, bh = 6.0 * inch, 4.0 * inch
     bx, by = (W - bw) / 2, H - 0.85 * inch - bh
-    al = Z.sembol_altini(sym)[0]
     c.setFillColor(O.LACIVERT)
     c.roundRect(bx + 0.08 * inch, by + 0.08 * inch, bw - 0.16 * inch, bh - 0.16 * inch, 10, stroke=0, fill=1)
-    c.setStrokeColor(al)
-    c.setLineWidth(0.8)
-    c.roundRect(bx + 0.2 * inch, by + 0.2 * inch, bw - 0.4 * inch, bh - 0.4 * inch, 7, stroke=1, fill=0)
+    Z.altin_cerceve(c, sym, bx + 0.2 * inch, by + 0.2 * inch, bw - 0.4 * inch, bh - 0.4 * inch, 7, 0.8)
     O.sembol_ciz(c, sym, oran, W / 2, by + bh * 0.63, yukseklik=1.6 * inch, genislik=2.2 * inch)
     c.setFillColor(HexColor("#F3E7C8"))
     c.setFont("Corm-SB", 30)
@@ -254,10 +243,8 @@ def hediye_sayfasi(c, W, H, sym, oran, gorunen):
     for r in range(2):
         for k in range(2):
             x, y = gx + k * kw, gy + (1 - r) * kh
-            c.setFillColor(O.KREM)
-            c.setStrokeColor(al)
-            c.setLineWidth(0.8)
-            c.roundRect(x + 0.08 * inch, y + 0.08 * inch, kw - 0.16 * inch, kh - 0.16 * inch, 6, stroke=1, fill=1)
+            Z.altin_cerceve(c, sym, x + 0.08 * inch, y + 0.08 * inch, kw - 0.16 * inch, kh - 0.16 * inch, 6, 0.8,
+                            dolgu=O.KREM)
             if r == 0:
                 O.sembol_ciz(c, sym, oran, x + kw / 2, y + kh * 0.7, yukseklik=0.62 * inch, genislik=1.0 * inch)
                 c.setFillColor(O.MUREKKEP)
@@ -283,13 +270,9 @@ def hediye_sayfasi(c, W, H, sym, oran, gorunen):
 def kapak_sayfasi(c, W, H, sym_b, sym_k, oran, gorunen, baslik="Open When Letters", alt="PRINTABLE LETTER SET"):
     """Onayli kapak duzeni; altin ogeler (cerceve, alt yazilar) sembol dokusunda."""
     O.sayfa_zemin(c, W, H, O.LACIVERT)
-    al = Z.sembol_altini(sym_k)[0]
-    c.setStrokeColor(al)
-    c.setLineWidth(0.8)
     m = 0.45 * inch
-    c.rect(m, m, W - 2 * m, H - 2 * m, stroke=1, fill=0)
-    c.setLineWidth(0.4)
-    c.rect(m + 5, m + 5, W - 2 * m - 10, H - 2 * m - 10, stroke=1, fill=0)
+    Z.altin_cerceve(c, sym_k, m, m, W - 2 * m, H - 2 * m, 0, 0.8)
+    Z.altin_cerceve(c, sym_k, m + 5, m + 5, W - 2 * m - 10, H - 2 * m - 10, 0, 0.4)
     O.sembol_ciz(c, sym_b, oran, W / 2, H * 0.58, yukseklik=H * 0.42, genislik=W * 0.62)
     c.setFillColor(HexColor("#F3E7C8"))
     c.setFont("Corm-SB", 40)
@@ -307,9 +290,7 @@ def tesekkur(c, W, H, sym, oran):
     c.setFont("Mont-R", 11.5)
     c.setFillColor(HexColor("#3A4566"))
     c.drawCentredString(W / 2, H * 0.455, "You can leave a review from your Purchases page on Etsy.")
-    Z.altin_cizgi(c, sym)
-    c.setLineWidth(0.6)
-    c.line(W / 2 - 1.0 * inch, H * 0.42, W / 2 + 1.0 * inch, H * 0.42)
+    Z.altin_hat(c, sym, W / 2 - 1.0 * inch, H * 0.42, W / 2 + 1.0 * inch, 0.6)
     Z.altin_yazi(c, sym, "ASTROLOVEART", "Mont-SB", 10, W / 2, H * 0.385, aralik=2.4)
     c.setFont("Mont-R", 10.5)
     c.setFillColor(O.MUREKKEP)

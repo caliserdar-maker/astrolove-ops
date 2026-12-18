@@ -33,7 +33,7 @@ BOS_SAYFA = 4            # 4 x 6 = 24 bos kupon; dolu 24 (18 klasik + 6 cifte oz
 KP_W, KP_H = 3.6 * inch, 3.1 * inch
 SUTUN, SATIR = 2, 3
 
-KURALLAR = ["Coupons never expire.", "Show the coupon to use it.", "One coupon at a time.",
+KURALLAR = ["Never expires, unless it is dated.", "Show the coupon to use it.", "One coupon at a time.",
             "No coupon can be refused.", "Use with a smile."]
 
 NASIL = [
@@ -58,21 +58,22 @@ SAYFA_ADLARI = [
 ]
 
 
-def _cerceve(c, x, y, w, h, al, dolgu=O.KREM):
+def _kisa(m):
+    """'Good for one X' -> 'One X'; 'Good for ten X' -> 'Ten X' (liste icin, buyuk harfle baslar)."""
+    k = m.replace("Good for ", "", 1)
+    return k[0].upper() + k[1:]
+
+
+def _cerceve(c, x, y, w, h, sym, dolgu=O.KREM):
     ic = 0.1 * inch
-    c.setFillColor(dolgu)
-    c.setStrokeColor(al)
-    c.setLineWidth(0.9)
-    c.roundRect(x + ic, y + ic, w - 2 * ic, h - 2 * ic, 7, stroke=1, fill=1)
-    c.setLineWidth(0.35)
-    c.roundRect(x + ic + 3.5, y + ic + 3.5, w - 2 * ic - 7, h - 2 * ic - 7, 5, stroke=1, fill=0)
+    Z.altin_cerceve(c, sym, x + ic, y + ic, w - 2 * ic, h - 2 * ic, 7, 0.9, dolgu=dolgu)
+    Z.altin_cerceve(c, sym, x + ic + 3.5, y + ic + 3.5, w - 2 * ic - 7, h - 2 * ic - 7, 5, 0.35)
 
 
 def kupon_ciz(c, x, y, sym, oran, metin=None, w=KP_W, h=KP_H, varyant="A", alan_adi=None, ust_yazi="LOVE COUPON"):
     """Onayli kupon bicimi; altin ogeler sembol dokusunda. metin None: bos kupon (A: 'good for', B: 'redeem by')."""
-    al = Z.sembol_altini(sym)[0]
     c.saveState()
-    _cerceve(c, x, y, w, h, al)
+    _cerceve(c, x, y, w, h, sym)
     cx = x + w / 2
     ust = y + h - 0.1 * inch
     sh = 0.82 * inch
@@ -125,12 +126,11 @@ def kupon_ciz(c, x, y, sym, oran, metin=None, w=KP_W, h=KP_H, varyant="A", alan_
 
 def ozel_kart(c, x, y, sym, oran, tur, gorunen, w=KP_W, h=KP_H):
     """Kitapcik kartlari: on kapak, arka kapak, 'belongs to', kurallar, joker kupon."""
-    al = Z.sembol_altini(sym)[0]
     cx = x + w / 2
     c.saveState()
     if tur.startswith("on"):
         baslik = tur[3:] or "Love Coupons"
-        _cerceve(c, x, y, w, h, al, dolgu=O.LACIVERT)
+        _cerceve(c, x, y, w, h, sym, dolgu=O.LACIVERT)
         O.sembol_ciz(c, sym, oran, cx, y + h * 0.62, yukseklik=1.35 * inch, genislik=1.6 * inch)
         c.setFillColor(HexColor("#F3E7C8"))
         bb, satir = O.sigdir(baslik, "Corm-SB", w - 0.7 * inch, 0.62 * inch, bas=24, min_boy=17, max_satir=2,
@@ -140,13 +140,13 @@ def ozel_kart(c, x, y, sym, oran, tur, gorunen, w=KP_W, h=KP_H):
         alt = "LOVE COUPONS  ·  " + gorunen.upper() if tur != "on" else gorunen.upper()
         Z.altin_yazi(c, sym, alt, "Mont-SB", 6.4, cx, y + h * 0.13, aralik=1.5)
     elif tur == "arka":
-        _cerceve(c, x, y, w, h, al)
+        _cerceve(c, x, y, w, h, sym)
         O.sembol_ciz(c, sym, oran, cx, y + h * 0.56, yukseklik=1.0 * inch, genislik=1.2 * inch)
         c.setFillColor(O.MUREKKEP)
         c.setFont("Corm-SBI", 14)
         c.drawCentredString(cx, y + h * 0.27, "Made with love")
     elif tur == "sahip":
-        _cerceve(c, x, y, w, h, al)
+        _cerceve(c, x, y, w, h, sym)
         O.sembol_ciz(c, sym, oran, cx, y + h - 0.62 * inch, yukseklik=0.6 * inch, genislik=1.2 * inch)
         c.setFillColor(O.MUREKKEP)
         c.setFont("Corm-SBI", 15)
@@ -163,13 +163,15 @@ def ozel_kart(c, x, y, sym, oran, tur, gorunen, w=KP_W, h=KP_H):
             ew = O.pdfmetrics.stringWidth(et, "Mont-M", 7)
             c.line(sol + ew + 5, yy - 1, sag, yy - 1)
     elif tur == "kural":
-        _cerceve(c, x, y, w, h, al)
+        _cerceve(c, x, y, w, h, sym)
         Z.altin_yazi(c, sym, "COUPON RULES", "Mont-SB", 8.5, cx, y + h - 0.5 * inch, aralik=2.2)
         yy = y + h - 0.85 * inch
         for i, k in enumerate(KURALLAR, 1):
             Z.altin_yazi(c, sym, str(i), "Mont-SB", 9, x + 0.55 * inch, yy, hiza="sol")
             c.setFillColor(O.MUREKKEP)
             c.setFont("Corm-SBI", 14)
+            if O.pdfmetrics.stringWidth(k, "Corm-SBI", 14) > w - 0.8 * inch - 0.25 * inch:
+                raise ValueError(f"kural karta sigmiyor: {k}")
             c.drawString(x + 0.8 * inch, yy, k)
             yy -= 0.37 * inch
     elif tur == "joker":
@@ -238,7 +240,7 @@ def pdf_uret(cift, boyut_ad, yol, sira=None):
     Z.icerik_sayfasi(c, W, H, sym_k, oran, "Your love coupon book", SAYFA_ADLARI, NASIL, NOTLAR)
     c.showPage()
     Z.burc_sayfasi(c, W, H, sym_b, oran, a, b, gorunen, Z.oge_cumle(a, b), "Coupons just for you two",
-                   [m.replace("Good for one ", "One ").replace("Good for ", "") for m in oz],
+                   [_kisa(m) for m in oz],
                    ["All 6 are ready to cut out on page 7."])
     c.showPage()
     for i in range(3):

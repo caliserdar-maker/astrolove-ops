@@ -3,6 +3,7 @@
 Kapsam: G1 17 / G2 16 sayfa (Letter + A4), determinizm, cifte ozel metin, yazilabilir alan sayisi, yasak metin,
 78 ciftin cifte ozel etiket/kuponlari (sayi, tekrar yok, kutuya sigma), altin kapisi (dokulu yazi PASS, duz altin FAIL; mutasyon),
 onayli uret_g1/uret_g2 ciktisi degismedi (test_dijital_g1g2.test_altin_sha256)."""
+import re
 import sys
 from pathlib import Path
 
@@ -46,20 +47,38 @@ def test_g2_16_sayfa_ve_icerik():
         assert p in t, p
 
 
-def _alan_sayisi(p):
-    import pypdfium2 as pdfium
-    d = pdfium.PdfDocument(str(p))
-    try:
-        b = Path(p).read_bytes()
-        return b.count(b"/FT /Tx")
-    finally:
-        d.close()
+def _alanlar(p):
+    """(ad, sayfa, rect) listesi; pypdf ile form alanlari."""
+    from pypdf import PdfReader
+    r = PdfReader(str(p))
+    out = []
+    for si, sy in enumerate(r.pages):
+        W, H = float(sy.mediabox.width), float(sy.mediabox.height)
+        for a in sy.get("/Annots") or []:
+            a = a.get_object()
+            if a.get("/FT") == "/Tx":
+                x0, y0, x1, y1 = [float(v) for v in a["/Rect"]]
+                assert 0 <= x0 < x1 <= W and 0 <= y0 < y1 <= H, (p, a["/T"], si)
+                out.append((str(a["/T"]), si, (x0, y0, x1, y1)))
+    return out
 
 
 def test_yazilabilir_alanlar():
-    g1 = zengin_g1.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))[0]
-    g2 = zengin_g2.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))[0]
-    assert _alan_sayisi(g1) == 36 and _alan_sayisi(g2) == 24, (_alan_sayisi(g1), _alan_sayisi(g2))
+    g1 = zengin_g1.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))
+    g2 = zengin_g2.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))
+    for p in g1 + g2:
+        a = _alanlar(p)
+        adlar = [x[0] for x in a]
+        assert len(adlar) == len(set(adlar)), p                       # ad benzersiz (ayni adli alanlar birlikte yazilir)
+        n = 72 if "OpenWhen" in Path(p).name else 24                  # G1: 36 bos etiket x 2 satir; G2: 24 bos kupon
+        assert len(a) == n, (Path(p).name, len(a))
+        assert {x[1] for x in a} == ({6, 7, 8} if n == 72 else {7, 8, 9, 10}), (Path(p).name, {x[1] for x in a})
+        # alanlar ust uste binmez
+        for i in range(len(a)):
+            for k in range(i + 1, len(a)):
+                if a[i][1] == a[k][1]:
+                    r1, r2 = a[i][2], a[k][2]
+                    assert r1[2] <= r2[0] or r2[2] <= r1[0] or r1[3] <= r2[1] or r2[3] <= r1[1], (a[i][0], a[k][0])
 
 
 def test_determinizm():
@@ -69,10 +88,16 @@ def test_determinizm():
         assert x == y and x[0] != x[1], m.__name__
 
 
+CINSIYET = re.compile(r"\b(he|she|his|him|her|hers|himself|herself|maiden|girl|boy|woman|man|wife|husband|"
+                      r"king|queen|lady|gentleman|bride|groom)\b", re.I)
+
+
 def test_yasak_metin_yok():
     for m in (zengin_g1, zengin_g2):
-        for p in m.uret_teslim("LEO_LEO", klasor=str(T.tmp())):
+        for p in m.uret_teslim("LEO_LEO", klasor=str(T.tmp())) + m.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp())):
             t = T.metin(p)
+            assert not CINSIYET.search(t), (Path(p).name, CINSIYET.search(t).group(0))
+            assert "AstroLove " not in t.replace("AstroLoveArt", "")
             for r in T.YASAK:
                 assert not r.search(t), (Path(p).name, r.pattern)
             assert "compatib" not in t.lower()
@@ -89,8 +114,14 @@ def test_yasak_metin_yok():
         for r in T.YASAK:
             assert not r.search(m), (m[:60], r.pattern)
         assert "compatib" not in m.lower(), m[:60]
+    # cinsiyet isareti yok (burc metinleri cinsiyetsiz kurali) ve marka tam yazilir
+    for m in metinler[:-3]:
+        assert not CINSIYET.search(m), (m[:60], CINSIYET.search(m).group(0))
+    for m in metinler:
+        assert "AstroLove " not in m.replace("AstroLoveArt", ""), m[:60]
     # mutasyon: tarama gercekten yakalar
     assert any(r.search("Good for one museum day") for r in T.YASAK)
+    assert CINSIYET.search("The Maiden") and CINSIYET.search("tell her")
 
 
 def test_78_cift_ozel_metin_sigar():
