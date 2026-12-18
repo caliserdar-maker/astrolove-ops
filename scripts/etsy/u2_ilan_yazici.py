@@ -51,7 +51,15 @@ SERDAR_KAYIT = "U2_SERDAR_ONAY_KAYDI"       # yayin: Serdar'in acik onayinin KAR
 KARAR_DOSYA = "U2_KARARLAR_DOSYA"           # yayin: KARARLAR dosyasinin yerel kopyasi (is akisi Drive'dan kilitten ONCE indirir)
 KARAR_YOL = "U2_KARARLAR_YOL"               # yayin: o dosyanin Drive yolu (ad + tarih kontrolu)
 SERDAR_KAYIT_RX = re.compile(r"KARARLAR_(20[0-9]{6})_[0-9]{1,4}")                     # fullmatch (is akisi ile ayni bicim)
-KARAR_YOL_RX = re.compile(r"(?:[A-Za-z0-9_.-]+/)*AstroLove_KARARLAR_(20[0-9]{6})_[A-Za-z0-9_.-]+")   # fullmatch
+# Inceleme #192 tur 2 Y1: KARARLAR dosyasi YALNIZ Drive kokundeki AstroLove_Kayit klasorunden (depoda bu klasorun baska yolu yok; SPEC
+# klasorune yazilmis sahte KARARLAR dosyasi kabul edilmez). Is akisi girdi kapisi ayni deseni kullanir.
+KARAR_KLASOR = "AstroLove_Kayit"
+KARAR_YOL_RX = re.compile(r"AstroLove_Kayit/AstroLove_KARARLAR_(20[0-9]{6})_[A-Za-z0-9_.-]+")   # fullmatch
+# Onay satiri: ayni satirda kayit kimligi (KARARLAR_<tarih>_<no>, sozcuk sinirli) VE "SERDAR_ONAY yayin:<listing_id>" (yayin / yayın; listing_id
+# tam sayi, sonrasi bosluk ya da satir sonu); ayni satirda olumsuzluk / erteleme sozcugu varsa DUR.
+_I = "[iI\u0130\u0131]"                        # i I İ ı (Turkce buyuk / kucuk i)
+OLUMSUZ_RX = re.compile(rf"(?<!\w)(?:red\w*|de[g\u011f\u011e]{_I}l\w*|yap{_I}lmayacak\w*|sorulacak\w*|bekle\w*|{_I}ptal\w*|not|no|"
+                        rf"cancel\w*|reject\w*)(?!\w)", re.I)
 IZ_AD = "ILAN_IZI.json"                     # taslak / yayin kosusunun listing_id izi (is akisi SPEC klasorune yazar; sonraki kosu okur)
 SEMA = "u2-ilan-v1"
 BASLIK_MAX, BASLIK_KELIME_UYARI = 140, 15    # 15 ve ustu kelime: uyari (brief: baslik 15 kelimeden az)
@@ -1082,10 +1090,30 @@ def taslak(api, shop, S, K, D, listing_id=None):  # noqa: C901
     return 0
 
 
-def serdar_kaydi_dogrula(lid):
-    """YAYIN KILIDI (inceleme O1, Serdar 18 Ara: hicbir ilan Serdar onayi olmadan active olmaz). Hepsi Etsy / token oncesi:
-    (a) U2_SERDAR_ONAY_KAYDI bicimi KARARLAR_<YYYYMMDD>_<no>; (b) U2_KARARLAR_YOL = Drive'daki AstroLove_KARARLAR_<ayni tarih>_* dosyasi;
-    (c) U2_KARARLAR_DOSYA = o dosyanin yerel kopyasi (is akisi kilitten ONCE indirir) icinde 'yayin:<listing_id>' gecer.
+def bugun_istanbul():
+    """Europe/Istanbul bugunun tarihi (date). tz verisi yoksa sabit UTC+3 (Turkiye 2016'dan beri yaz saati uygulamiyor)."""
+    import datetime as dt
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo("Europe/Istanbul")
+    except Exception:  # noqa: BLE001 tzdata yok
+        tz = dt.timezone(dt.timedelta(hours=3))
+    return dt.datetime.now(tz).date()
+
+
+def onay_satiri_var(metin, kayit, lid):
+    """Inceleme #192 tur 2 Y1 b-c: KARARLAR metninde AYNI satirda kayit kimligi + 'SERDAR_ONAY yayin:<lid>' ve olumsuzluk sozcugu yok."""
+    kimlik = re.compile(rf"(?<![A-Za-z0-9_]){re.escape(kayit)}(?![0-9A-Za-z_])")
+    onay = re.compile(rf"(?<![\w-])SERDAR_ONAY[ \t]+yay[i\u0131]n:{int(lid)}(?=[ \t]|$)")
+    return any(kimlik.search(s) and onay.search(s) and not OLUMSUZ_RX.search(s) for s in str(metin).splitlines())
+
+
+def serdar_kaydi_dogrula(lid, kok=None):
+    """YAYIN KILIDI (inceleme O1 + #192 tur 2 Y1; Serdar 18 Ara: hicbir ilan Serdar onayi olmadan active olmaz). Hepsi Etsy / token oncesi:
+    (a) U2_SERDAR_ONAY_KAYDI bicimi KARARLAR_<YYYYMMDD>_<no>, tarih gecerli takvim tarihi ve bugun ya da dun (Europe/Istanbul);
+    (b) U2_KARARLAR_YOL = AstroLove_Kayit/AstroLove_KARARLAR_<ayni tarih>_* (baska klasor FAIL);
+    (c) U2_KARARLAR_DOSYA = o dosyanin yerel kopyasi (is akisi kilitten ONCE indirir; SPEC klasoru icinde olamaz); AYNI satirda kayit kimligi
+        ve 'SERDAR_ONAY yayin:<listing_id>' (yayın da olur; sonrasi bosluk / satir sonu), o satirda olumsuzluk / erteleme sozcugu yok.
     Okuma yolu yok / bos / okunamaz -> DUR (guvenli taraf). -> kayit."""
     k = os.environ.get(SERDAR_KAYIT, "")
     if not k.strip():
@@ -1093,22 +1121,37 @@ def serdar_kaydi_dogrula(lid):
     m = SERDAR_KAYIT_RX.fullmatch(k)
     if not m:
         raise SystemExit(f"DUR: {SERDAR_KAYIT} bicimi KARARLAR_<YYYYMMDD>_<no> degil; hicbir istek gonderilmedi")
+    import datetime as dt
+    try:
+        tarih = dt.datetime.strptime(m.group(1), "%Y%m%d").date()
+    except ValueError:
+        raise SystemExit(f"DUR: kayit tarihi {m.group(1)} gecerli takvim tarihi degil; hicbir istek gonderilmedi")
+    bugun = bugun_istanbul()
+    if tarih not in (bugun, bugun - dt.timedelta(days=1)):
+        raise SystemExit(f"DUR: kayit tarihi {m.group(1)} bugun ya da dun degil (Europe/Istanbul {bugun:%Y%m%d}); hicbir istek gonderilmedi")
     yol = os.environ.get(KARAR_YOL, "")
     ym = KARAR_YOL_RX.fullmatch(yol)
     if not ym or any(x in (".", "..") for x in yol.split("/")):
-        raise SystemExit(f"DUR: {KARAR_YOL} AstroLove_KARARLAR_<YYYYMMDD>_* Drive yolu degil; Serdar onayi okunamadi, hicbir istek gonderilmedi")
+        raise SystemExit(f"DUR: {KARAR_YOL} {KARAR_KLASOR}/AstroLove_KARARLAR_<YYYYMMDD>_* degil; Serdar onayi okunamadi, hicbir istek gonderilmedi")
     if ym.group(1) != m.group(1):
         raise SystemExit(f"DUR: KARARLAR dosyasi tarihi {ym.group(1)} kayit tarihi {m.group(1)} ile uyusmuyor; hicbir istek gonderilmedi")
     dosya = os.environ.get(KARAR_DOSYA, "")
     p = Path(dosya) if dosya.strip() else None
+    if p is not None and kok is not None:
+        try:
+            if p.resolve().is_relative_to(Path(kok).resolve()):
+                raise SystemExit(f"DUR: KARARLAR dosyasi SPEC klasoru icinde; Serdar onayi kabul edilmez, hicbir istek gonderilmedi")
+        except OSError:
+            p = None
     try:
         metin = p.read_text(encoding="utf-8", errors="replace") if p is not None and p.is_file() else ""
     except OSError:
         metin = ""
     if not metin.strip():
         raise SystemExit(f"DUR: KARARLAR dosyasi okunamadi / bos ({KARAR_DOSYA}); Serdar onayi dogrulanamadi, hicbir istek gonderilmedi")
-    if not re.search(rf"(?<![0-9A-Za-z_])yayin:{int(lid)}(?![0-9])", metin):
-        raise SystemExit(f"DUR: KARARLAR dosyasinda 'yayin:{int(lid)}' yok; Serdar onayi yok, hicbir istek gonderilmedi")
+    if not onay_satiri_var(metin, k, lid):
+        raise SystemExit(f"DUR: KARARLAR dosyasinda ayni satirda '{k}' + 'SERDAR_ONAY yayin:{int(lid)}' (olumsuzluk sozcugu olmadan) yok; "
+                         f"Serdar onayi yok, hicbir istek gonderilmedi")
     return k
 
 
@@ -1136,9 +1179,9 @@ def iz_kontrol(kok, mod, lid):
     return None
 
 
-def yayin(api, shop, S, K, D, listing_id):
+def yayin(api, shop, S, K, D, listing_id, kok=None):
     try:
-        kayit = serdar_kaydi_dogrula(listing_id)
+        kayit = serdar_kaydi_dogrula(listing_id, kok)
     except SystemExit as e:
         dur(D, str(e.code))
     if K["hata"]:
@@ -1212,8 +1255,9 @@ def main(argv=None, api=None):
             raise SystemExit(f"DUR: yayin modu yalniz Serdar'in acik onayiyla ({SERDAR_KAYIT} bos); hicbir istek gonderilmedi")
         if not lid or onay != f"yayin:{lid}":
             raise SystemExit(f"DUR: yayin icin --listing-id ve {ONAY}=yayin:<listing_id> gerekli; hicbir istek gonderilmedi")
-        serdar_kaydi_dogrula(lid)
     S, kok = spec_yukle(a.spec)
+    if a.mod == "yayin":
+        serdar_kaydi_dogrula(lid, kok)
     K = kapilar(S, kok, a.mod)
     iz_h = iz_kontrol(kok, a.mod, lid or None)
     if a.onay_kontrol:
@@ -1240,7 +1284,7 @@ def main(argv=None, api=None):
         return kuru(api, shop, S, K, D, lid or None)
     if a.mod == "taslak":
         return taslak(api, shop, S, K, D, lid or None)
-    return yayin(api, shop, S, K, D, lid)
+    return yayin(api, shop, S, K, D, lid, kok)
 
 
 if __name__ == "__main__":

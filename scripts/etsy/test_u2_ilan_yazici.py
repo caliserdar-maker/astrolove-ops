@@ -766,10 +766,20 @@ def test_yayin_onay_listing_uyusmazsa_calismaz():
     assert "yayin:<listing_id>" in str(kod) and E.istekler == [], kod
 
 
-def yayin_env(kok, lid, metin=None, kayit="KARARLAR_20261218_7", yol="AstroLove_Kayit/AstroLove_KARARLAR_20261218_2.md", iz=True):
-    """Yayin icin: KARARLAR dosyasi (yerel kopya) + ILAN_IZI (is akisi SPEC klasorune yazar) + ortam."""
+def _tarih(gun=0):
+    """Europe/Istanbul bugun + gun -> YYYYMMDD (yayin kaydi bugun ya da dun olmali)."""
+    import datetime as dt
+    return (U.bugun_istanbul() + dt.timedelta(days=gun)).strftime("%Y%m%d")
+
+
+def yayin_env(kok, lid, metin=None, kayit=None, yol=None, iz=True):
+    """Yayin icin: KARARLAR dosyasi (yerel kopya; dogru onay satiri) + ILAN_IZI (is akisi SPEC klasorune yazar) + ortam."""
+    T = _tarih()
+    kayit = kayit if kayit is not None else f"KARARLAR_{T}_7"
+    yol = yol if yol is not None else f"AstroLove_Kayit/AstroLove_KARARLAR_{T}_2.md"
     k = Path(tempfile.mkdtemp(prefix="u2karar_")) / "KARARLAR.txt"
-    k.write_text(metin if metin is not None else f"7. Serdar: pilot ilan yayinlansin. yayin:{lid}\n", encoding="utf-8")
+    k.write_text(metin if metin is not None else f"Onceki satir.\n{kayit} Serdar: pilot ilan yayinlansin. SERDAR_ONAY yayin:{lid}\n",
+                 encoding="utf-8")
     if iz:
         (kok / U.IZ_AD).write_text(json.dumps({"listing_id": int(lid)}), encoding="utf-8")
     return {U.ONAY: f"yayin:{lid}", U.SERDAR_KAYIT: kayit, U.KARAR_DOSYA: str(k), U.KARAR_YOL: yol}
@@ -787,7 +797,7 @@ def test_yayin_basarili_tek_patch():
     assert rc == 0, (kod, D and D["hata"])
     yz = E.yaz()[n0:]
     assert [(x[0], x[3]) for x in yz] == [("PATCH", {"state": "active"})], yz
-    assert E.L[lid]["state"] == "active" and D["serdar_onay_kaydi"] == "KARARLAR_20261218_7"
+    assert E.L[lid]["state"] == "active" and D["serdar_onay_kaydi"] == f"KARARLAR_{_tarih()}_7"
     assert not EC.BEYAN_HATA
 
 
@@ -803,32 +813,76 @@ def test_yayin_taslak_specten_farkliysa_dur():
 
 
 def test_yayin_kilidi_kararlar_kaydi():
-    """Inceleme O1 a-b: bicim KARARLAR_YYYYMMDD_N, Drive yolu AstroLove_KARARLAR_<ayni tarih>_*, dosyada yayin:<lid>; okunamazsa DUR.
-    Her FAIL'de hicbir Etsy istegi (token dahil) yok."""
+    """Inceleme O1 + #192 tur 2 Y1: bicim KARARLAR_YYYYMMDD_N (gecerli, bugun / dun Istanbul), yol YALNIZ AstroLove_Kayit/AstroLove_KARARLAR_
+    <ayni tarih>_*, AYNI satirda kayit + 'SERDAR_ONAY yayin:<lid>' (yayın da), olumsuzluk sozcugu yok; okunamazsa DUR. Incelemenin tum saldiri
+    vakalari FAIL, dogru satir PASS. Her FAIL'de hicbir Etsy istegi (token dahil) yok."""
     yol, S, kok = spec_kur("digital")
     E, api = kur()
     rc, kod, D = calis("taslak", yol, api, env={U.ONAY: "taslak"})
     lid = D["listing_id"]
     n0 = len(E.istekler)
     bos = Path(tempfile.mkdtemp()) / "yok.txt"
+    T, DUN = _tarih(), _tarih(-1)
+    K = f"KARARLAR_{T}_7"
+    ON = f"SERDAR_ONAY yayin:{lid}"
+    Y = f"AstroLove_Kayit/AstroLove_KARARLAR_{T}_2.md"
+    RET = "Serdar onayi yok"
     vakalar = [
         ("bicim serbest metin", dict(kayit="Serdar onayladi"), "bicimi"),
-        ("bicim satir sonu", dict(kayit="KARARLAR_20261218_7\nX"), "bicimi"),
-        ("bicim 5 hane no", dict(kayit="KARARLAR_20261218_12345"), "bicimi"),
+        ("bicim satir sonu", dict(kayit=f"{K}\nX"), "bicimi"),
+        ("bicim 5 hane no", dict(kayit=f"KARARLAR_{T}_12345"), "bicimi"),
         ("bicim yil 19xx", dict(kayit="KARARLAR_19991218_1"), "bicimi"),
-        ("yol yok", dict(yol=""), "Drive yolu degil"),
-        ("yol baska dosya", dict(yol="OFIS/NOTLAR.md"), "Drive yolu degil"),
-        ("yol ..", dict(yol="../AstroLove_KARARLAR_20261218_2.md"), "Drive yolu degil"),
-        ("tarih uyusmuyor", dict(yol="AstroLove_Kayit/AstroLove_KARARLAR_20261217_2.md"), "uyusmuyor"),
-        ("dosyada yayin:<lid> yok", dict(metin="7. Serdar: taslak kalsin.\n"), f"yayin:{lid}' yok"),
-        ("dosyada baska ilan", dict(metin=f"yayin:{lid}5 yayin:1{lid}\n"), f"yayin:{lid}' yok"),
+        ("tarih 20999999 (gecersiz)", dict(kayit="KARARLAR_20999999_7", yol="AstroLove_Kayit/AstroLove_KARARLAR_20999999_2.md"), "takvim"),
+        ("tarih 20261332 (gecersiz)", dict(kayit="KARARLAR_20261332_7", yol="AstroLove_Kayit/AstroLove_KARARLAR_20261332_2.md"), "takvim"),
+        ("tarih 2 gun once", dict(kayit=f"KARARLAR_{_tarih(-2)}_7", yol=f"AstroLove_Kayit/AstroLove_KARARLAR_{_tarih(-2)}_2.md"), "bugun ya da dun"),
+        ("tarih yarin", dict(kayit=f"KARARLAR_{_tarih(1)}_7", yol=f"AstroLove_Kayit/AstroLove_KARARLAR_{_tarih(1)}_2.md"), "bugun ya da dun"),
+        ("tarih eski yil", dict(kayit="KARARLAR_20250101_7", yol="AstroLove_Kayit/AstroLove_KARARLAR_20250101_2.md"), "bugun ya da dun"),
+        ("yol yok", dict(yol=""), "AstroLove_Kayit/"),
+        ("yol baska dosya", dict(yol="OFIS/NOTLAR.md"), "AstroLove_Kayit/"),
+        ("yol SPEC klasorunde sahte KARARLAR", dict(yol=f"OFIS/U2_PILOT/g1/AstroLove_KARARLAR_{T}_x.md"), "AstroLove_Kayit/"),
+        ("yol kok disi KARARLAR", dict(yol=f"AstroLove_KARARLAR_{T}_x.md"), "AstroLove_Kayit/"),
+        ("yol alt klasor", dict(yol=f"AstroLove_Kayit/x/AstroLove_KARARLAR_{T}_x.md"), "AstroLove_Kayit/"),
+        ("yol ..", dict(yol=f"AstroLove_Kayit/../AstroLove_KARARLAR_{T}_2.md"), "AstroLove_Kayit/"),
+        ("tarih uyusmuyor", dict(yol=f"AstroLove_Kayit/AstroLove_KARARLAR_{DUN}_2.md"), "uyusmuyor"),
+        ("eski bicim: yalniz yayin:<lid>", dict(metin=f"7. Serdar: pilot ilan yayinlansin. yayin:{lid}\n"), RET),
+        ("reddetti", dict(metin=f"{K} Serdar reddetti: {ON} YAPILMAYACAK\n"), RET),
+        ("YAPILMAYACAK", dict(metin=f"{K} {ON} YAPILMAYACAK\n"), RET),
+        ("-yayin", dict(metin=f"{K} SERDAR_ONAY -yayin:{lid}\n"), RET),
+        ("-SERDAR_ONAY", dict(metin=f"{K} -{ON}\n"), RET),
+        ("yayin:<lid>a", dict(metin=f"{K} {ON}a\n"), RET),
+        ("yayin:<lid>5", dict(metin=f"{K} {ON}5\n"), RET),
+        ("on yayin (SERDAR_ONAY yok)", dict(metin=f"{K} \u00f6n yayin:{lid}\n"), RET),
+        ("kayit no farkli (_9999)", dict(metin=f"KARARLAR_{T}_9999 {ON}\n"), RET),
+        ("kayit no farkli (_77)", dict(metin=f"KARARLAR_{T}_77 {ON}\n"), RET),
+        ("kayit ve onay ayri satirda", dict(metin=f"{K} Serdar: pilot\n{ON}\n"), RET),
+        ("baska ilan", dict(metin=f"{K} SERDAR_ONAY yayin:1{lid}\n"), RET),
+        ("degil", dict(metin=f"{K} {ON} degil\n"), RET),
+        ("DEGIL (Turkce)", dict(metin=f"{K} {ON} DE\u011e\u0130L\n"), RET),
+        ("iptal", dict(metin=f"{K} {ON} \u0130PTAL\n"), RET),
+        ("sorulacak", dict(metin=f"{K} {ON} Serdar'a sorulacak\n"), RET),
+        ("bekle", dict(metin=f"{K} {ON} bekleniyor\n"), RET),
+        ("not", dict(metin=f"{K} {ON} not approved\n"), RET),
+        ("no", dict(metin=f"{K} {ON} no\n"), RET),
+        ("cancel", dict(metin=f"{K} {ON} cancelled\n"), RET),
+        ("reject", dict(metin=f"{K} {ON} REJECTED\n"), RET),
+        ("red", dict(metin=f"{K} {ON} red\n"), RET),
         ("dosya bos", dict(metin="  \n"), "okunamadi"),
     ]
+    kotu = []
     for ad, kw, bek in vakalar:
         env = yayin_env(kok, lid, **{k: v for k, v in kw.items() if k in ("metin", "kayit", "yol")})
         rc, kod, _ = calis("yayin", yol, U.U2Istemci(Depo()), lid=lid, env=env)
-        assert rc is None and bek in str(kod), (ad, kod)
-        assert len(E.istekler) == n0, (ad, "istek gitti")
+        if not (rc is None and bek in str(kod)) or len(E.istekler) != n0:
+            kotu.append((ad, rc, str(kod)[:160], len(E.istekler) - n0))
+    assert not kotu, kotu
+    # KARARLAR dosyasi SPEC klasoru icindeyse (sahte kopya) DUR
+    env = yayin_env(kok, lid)
+    ic = kok / "AstroLove_KARARLAR_kopya.txt"
+    ic.write_text(Path(env[U.KARAR_DOSYA]).read_text(encoding="utf-8"), encoding="utf-8")
+    env[U.KARAR_DOSYA] = str(ic)
+    rc, kod, _ = calis("yayin", yol, U.U2Istemci(Depo()), lid=lid, env=env)
+    assert "SPEC klasoru icinde" in str(kod) and len(E.istekler) == n0, kod
+    ic.unlink()
     env = yayin_env(kok, lid)
     env[U.KARAR_DOSYA] = str(bos)                       # okuma yolu yok -> guvenli taraf DUR
     rc, kod, _ = calis("yayin", yol, U.U2Istemci(Depo()), lid=lid, env=env)
@@ -837,11 +891,15 @@ def test_yayin_kilidi_kararlar_kaydi():
     rc, kod, _ = calis("yayin", yol, U.U2Istemci(Depo()), lid=lid, env=env)
     assert "okunamadi" in str(kod) and len(E.istekler) == n0, kod
     assert E.L[lid]["state"] == "draft"
-    # bilinen PASS: --onay-kontrol (kilit oncesi adim) token / istek / cikti olmadan 0 doner
+    # bilinen PASS (dogru satir): bugun, dun, Turkce "yayın:", satir sonunda bosluk; --onay-kontrol token / istek / cikti olmadan 0
+    pas = [dict(), dict(kayit=f"KARARLAR_{DUN}_12", yol=f"AstroLove_Kayit/AstroLove_KARARLAR_{DUN}_1.txt"),
+           dict(metin=f"{K} Serdar: pilot yayinlansin. SERDAR_ONAY yay\u0131n:{lid}  \n"),
+           dict(metin=f"x\r\n{K}\tSERDAR_ONAY yayin:{lid}\r\n")]
     eski = dict(os.environ)
     try:
-        os.environ.update(yayin_env(kok, lid))
-        assert U.main(["--mod", "yayin", "--spec", str(yol), "--listing-id", str(lid), "--onay-kontrol"]) == 0
+        for kw in pas:
+            os.environ.update(yayin_env(kok, lid, **kw))
+            assert U.main(["--mod", "yayin", "--spec", str(yol), "--listing-id", str(lid), "--onay-kontrol"]) == 0, kw
         os.environ[U.KARAR_DOSYA] = str(bos)
         try:
             U.main(["--mod", "yayin", "--spec", str(yol), "--listing-id", str(lid), "--onay-kontrol"]); assert False
@@ -928,6 +986,9 @@ def _job_adimlari(yml, job):
     return out, blok
 
 
+ENV_ADIM = "Serdar onay korumasi (environment serdar-yayin required reviewers; token / Etsy oncesi)"
+
+
 def test_workflow_sozlesmesi():
     t = _yml()
     assert "workflow_dispatch" in t and "actions: read" in t and "concurrency:" not in t and "schedule" not in t
@@ -948,7 +1009,12 @@ def test_workflow_sozlesmesi():
     assert "if: ${{ inputs.mod == 'yayin' }}\n    environment: serdar-yayin\n" in by and "environment:" not in bi
     assert "if: ${{ inputs.mod != 'yayin' }}" in bi
     # ortak adimlar birebir ayni (kayma yok); fark yalniz yayin'in KARARLAR indirmesi ve kapidaki IS
-    assert set(Ay) - set(Ai) == {"KARARLAR kaydi indir (Serdar onayi, Etsy disi, KILITTEN ONCE)"} and set(Ai) <= set(Ay), (set(Ai) ^ set(Ay))
+    assert set(Ay) - set(Ai) == {"KARARLAR kaydi indir (Serdar onayi, Etsy disi, KILITTEN ONCE)", ENV_ADIM} and set(Ai) <= set(Ay), \
+        (set(Ai) ^ set(Ay))
+    # Y2: environment korumasi adimi checkout'tan hemen sonra, token / kilit / Etsy'den once; yalniz yayin job'unda
+    assert by.index("uses: actions/checkout@v4") < by.index(ENV_ADIM) < by.index("uses: actions/setup-python@v5") \
+        < by.index("python3 scripts/etsy/kilit_bekle.py") < by.index('rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json"')
+    assert "u2_env_koruma.py" not in bi
     for ad in Ai:
         assert Ai[ad] == Ay[ad], f"iki job'da adim farkli: {ad}"
     k = Ay["KARARLAR kaydi indir (Serdar onayi, Etsy disi, KILITTEN ONCE)"]
@@ -1143,6 +1209,10 @@ def test_workflow_girdi_kapisi_gercek_bash_o3():
         ("yayin kararlar tarih farkli", dict(yay, KD="AstroLove_Kayit/AstroLove_KARARLAR_20261217_2.md")),
         ("yayin kararlar baska dosya", dict(yay, KD="AstroLove_Kayit/NOTLAR_20261218.md")),
         ("yayin kararlar ..", dict(yay, KD="../AstroLove_KARARLAR_20261218_2.md")),
+        ("yayin kararlar SPEC klasorunde", dict(yay, KD="OFIS/U2_PILOT_20261218/g1/AstroLove_KARARLAR_20261218_x.md")),
+        ("yayin kararlar kokte", dict(yay, KD="AstroLove_KARARLAR_20261218_2.md")),
+        ("yayin kararlar alt klasor", dict(yay, KD="AstroLove_Kayit/x/AstroLove_KARARLAR_20261218_2.md")),
+        ("yayin kararlar benzer klasor", dict(yay, KD="X_AstroLove_Kayit/AstroLove_KARARLAR_20261218_2.md")),
         ("mod bos", dict(M="", SPEC=ok)),
     ]
     kotu = []
@@ -1162,6 +1232,7 @@ def test_workflow_kararlar_ve_onay_kontrol_adimi_sahte_rclone():
     """yayin job'u: KARARLAR indirme (sahte rclone) + kilit oncesi onay kontrolu (gercek betik, ag yok, token yok)."""
     yol, S, kok = spec_kur("digital")
     lid = "7100000001"
+    T = _tarih()
     (kok / U.IZ_AD).write_text(json.dumps({"listing_id": int(lid)}), encoding="utf-8")
     A, _ = _job_adimlari(_yml(), "yayin")
     tmp = Path(tempfile.mkdtemp(prefix="u2wf_"))
@@ -1180,14 +1251,14 @@ def test_workflow_kararlar_ve_onay_kontrol_adimi_sahte_rclone():
     def kos(ad, kd_icerik, **env):
         if (c / "_karar").exists():
             shutil.rmtree(c / "_karar")
-        kf = drive / "AstroLove_Kayit" / "AstroLove_KARARLAR_20261218_2.md"
+        kf = drive / "AstroLove_Kayit" / f"AstroLove_KARARLAR_{T}_2.md"
         if kd_icerik is None:
             kf.unlink(missing_ok=True)
         else:
             kf.write_text(kd_icerik, encoding="utf-8")
         e = dict(os.environ)
-        e.update({"SAHTE_DRIVE": drive.as_posix(), "KARAR_YOL": "AstroLove_Kayit/AstroLove_KARARLAR_20261218_2.md", "SPEC_AD": "SPEC.json",
-                  "U2_ILAN_ONAY": f"yayin:{lid}", "U2_SERDAR_ONAY_KAYDI": "KARARLAR_20261218_7", "M": "yayin", "LID": lid})
+        e.update({"SAHTE_DRIVE": drive.as_posix(), "KARAR_YOL": f"AstroLove_Kayit/AstroLove_KARARLAR_{T}_2.md", "SPEC_AD": "SPEC.json",
+                  "U2_ILAN_ONAY": f"yayin:{lid}", "U2_SERDAR_ONAY_KAYDI": f"KARARLAR_{T}_7", "M": "yayin", "LID": lid})
         e.update(env)
         for k_ in (U.KARAR_DOSYA, U.KARAR_YOL):
             e.pop(k_, None)
@@ -1195,16 +1266,90 @@ def test_workflow_kararlar_ve_onay_kontrol_adimi_sahte_rclone():
             A[ad].replace("python3 scripts/etsy/u2_ilan_yazici.py", f'"{py}" "{betik}"')
         return subprocess.run([_bash(), "-e", "-c", s], cwd=c, env=e, capture_output=True, text=True, timeout=120)
     ad = "Onay ve SPEC kontrolu (token / Etsy yok, KILITTEN ONCE)"
-    r = kos(ad, f"7. Serdar: yayinla yayin:{lid}\n")
+    r = kos(ad, f"KARARLAR_{T}_7 Serdar: yayinla. SERDAR_ONAY yayin:{lid}\n")
     assert r.returncode == 0 and "onay kontrolu PASS (yayin)" in r.stdout, r.stdout[-500:] + r.stderr[-800:]
-    r = kos(ad, "7. Serdar: taslak kalsin\n")
-    assert r.returncode != 0 and f"yayin:{lid}' yok" in r.stdout + r.stderr, r.stdout[-300:] + r.stderr[-300:]
+    r = kos(ad, f"KARARLAR_{T}_7 Serdar: taslak kalsin. SERDAR_ONAY yayin:{lid} YAPILMAYACAK\n")
+    assert r.returncode != 0 and "Serdar onayi yok" in r.stdout + r.stderr, r.stdout[-300:] + r.stderr[-300:]
     r = kos(ad, None)
     assert r.returncode != 0 and not (c / "_karar" / "KARARLAR.txt").exists(), r.stdout[-300:]
     r = kos(ad, "")
     assert r.returncode != 0 and "bos" in r.stdout + r.stderr, r.stdout[-300:]
-    r = kos(ad, f"yayin:{lid}\n", KARAR_YOL="")
+    r = kos(ad, f"KARARLAR_{T}_7 SERDAR_ONAY yayin:{lid}\n", KARAR_YOL="")
     assert r.returncode != 0 and "kararlar_dosyasi yok" in r.stdout + r.stderr, r.stdout[-300:]
+
+
+
+# ------------------------------------------------------------------ testler: environment korumasi (#192 tur 2 Y2)
+def _env_js(kurallar, ad="serdar-yayin"):
+    return json.dumps({"id": 1, "name": ad, "protection_rules": kurallar, "deployment_branch_policy": {"protected_branches": False,
+                                                                                                         "custom_branch_policies": True}})
+
+
+RR_SERDAR = [{"id": 2, "type": "required_reviewers", "prevent_self_review": False,
+              "reviewers": [{"type": "User", "reviewer": {"login": "caliserdar-maker", "id": 9}}]}]
+
+
+def test_env_koruma_birim():
+    import u2_env_koruma as EK
+    assert EK.dogrula(_env_js(RR_SERDAR), "caliserdar-maker")[0]
+    assert EK.dogrula(_env_js([{"type": "wait_timer", "wait_timer": 5}] + RR_SERDAR), "Caliserdar-Maker")[0]
+    fail = [("kural yok", _env_js([])), ("yalniz bekleme", _env_js([{"type": "wait_timer", "wait_timer": 5}])),
+            ("baska kullanici", _env_js([{"type": "required_reviewers", "reviewers": [{"type": "User", "reviewer": {"login": "baskasi"}}]}])),
+            ("takim", _env_js([{"type": "required_reviewers", "reviewers": [{"type": "Team", "reviewer": {"login": "caliserdar-maker",
+                                                                                                         "slug": "x"}}]}])),
+            ("onaylayici bos", _env_js([{"type": "required_reviewers", "reviewers": []}])),
+            ("baska environment", _env_js(RR_SERDAR, ad="sosyal-onay")), ("bozuk", "{x"), ("bos", ""), ("liste", "[]"),
+            ("404 govdesi", json.dumps({"message": "Not Found"})), ("protection_rules yok", json.dumps({"name": "serdar-yayin"}))]
+    kotu = [ad for ad, js in fail if EK.dogrula(js, "caliserdar-maker")[0]]
+    assert not kotu, kotu
+    assert not EK.dogrula(_env_js(RR_SERDAR), "")[0]
+
+
+def test_env_koruma_adimi_sahte_gh_curl():
+    """Y2 kabuk adimi gercek bash + sahte gh / curl (ag yok): gh okur -> karar; gh okuyamazsa kimliksiz curl; ikisi de okuyamazsa FAIL."""
+    A, _ = _job_adimlari(_yml(), "yayin")
+    adim = A[ENV_ADIM].replace("python3 scripts/etsy/u2_env_koruma.py",
+                               f'"{Path(sys.executable).as_posix()}" "{(KOK / "scripts" / "etsy" / "u2_env_koruma.py").as_posix()}"')
+    kotu = []
+    for ad, gh, curl, bek in (
+            ("gh okur, korumali", _env_js(RR_SERDAR), None, 0),
+            ("gh okuyamaz, curl korumali", None, _env_js(RR_SERDAR), 0),
+            ("ikisi de okuyamaz", None, None, 1),
+            ("gh korumasiz", _env_js([]), _env_js(RR_SERDAR), 1),          # gh okuduysa onun yaniti karar verir (curl'e gecmez)
+            ("curl korumasiz", None, _env_js([]), 1),
+            ("baska onaylayici", _env_js([{"type": "required_reviewers", "reviewers": [{"type": "User", "reviewer": {"login": "x"}}]}]), None, 1),
+            ("gh bos cikti", "", None, 1),
+            ("gh bozuk JSON", "{bozuk", None, 1)):
+        tmp = Path(tempfile.mkdtemp(prefix="u2env_"))
+        (tmp / "bin").mkdir()
+        for arac, js in (("gh", gh), ("curl", curl)):
+            if js is None:
+                (tmp / arac).write_text("", encoding="utf-8")
+                govde = f'echo "$@" >> "{_msys(tmp)}/{arac}.iz"\necho "sahte {arac}: 404" >&2\nexit 1\n'
+            else:
+                (tmp / f"{arac}.json").write_text(js, encoding="utf-8")
+                govde = f'echo "$@" >> "{_msys(tmp)}/{arac}.iz"\ncat "{_msys(tmp)}/{arac}.json"\n'
+            p = tmp / "bin" / arac
+            p.write_text("#!/bin/bash\n" + govde, encoding="utf-8", newline="\n")
+            p.chmod(0o755)
+        s = f'export PATH="{_msys(tmp / "bin")}:$PATH"\n' + adim
+        e = dict(os.environ)
+        e.update({"GH_TOKEN": "sahte", "REPO": "caliserdar-maker/astrolove-ops", "SAHIP": "caliserdar-maker"})
+        r = subprocess.run([_bash(), "-e", "-c", s], env=e, capture_output=True, text=True, timeout=60)
+        gh_iz = (tmp / "gh.iz").read_text() if (tmp / "gh.iz").exists() else ""
+        if (r.returncode == 0) != (bek == 0) or "repos/caliserdar-maker/astrolove-ops/environments/serdar-yayin" not in gh_iz:
+            kotu.append((ad, r.returncode, gh_iz, r.stdout[-200:], r.stderr[-200:]))
+        if gh is None and "https://api.github.com/repos/caliserdar-maker/astrolove-ops/environments/serdar-yayin" not in \
+                ((tmp / "curl.iz").read_text() if (tmp / "curl.iz").exists() else ""):
+            kotu.append((ad, "curl cagrilmadi"))
+    assert not kotu, kotu
+    for ad, env in (("repo bos", {"REPO": ""}), ("repo enjeksiyon", {"REPO": "a/b\nX=1"}), ("sahip bos", {"SAHIP": ""})):
+        e = dict(os.environ)
+        e.update({"GH_TOKEN": "sahte", "REPO": "caliserdar-maker/astrolove-ops", "SAHIP": "caliserdar-maker"})
+        e.update(env)
+        r = subprocess.run([_bash(), "-e", "-c", 'gh() { echo GH; exit 0; }\ncurl() { exit 0; }\n' + adim], env=e, capture_output=True,
+                           text=True, timeout=60)
+        assert r.returncode != 0, ad
 
 
 def _sonra():

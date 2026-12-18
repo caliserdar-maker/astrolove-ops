@@ -5,8 +5,8 @@ name: u2-ilan-yazici
 #            active gorulurse tek acil PATCH state=inactive). onay = "taslak".
 #   yayin  : (job yayin, environment serdar-yayin) YALNIZ SERDAR'IN ACIK ONAYIYLA (Serdar 18 Ara: hicbir yeni ilan yayinlanmayacak).
 #            serdar_onay_kaydi = KARARLAR_<YYYYMMDD>_<no>; kararlar_dosyasi = Drive'daki AstroLove_KARARLAR_<ayni tarih>_* yolu; dosya kilitten
-#            ONCE iner ve icinde "yayin:<listing_id>" yoksa DUR; onay = "yayin:<listing_id>". Environment korumasi (gerekli onaylayici Serdar)
-#            GitHub ayaridir; ayarlanana kadar yayin job'u environment korumasi olmadan bicim + KARARLAR kaydi kilidiyle durur.
+#            ONCE iner; ayni satirda kayit + "SERDAR_ONAY yayin:<listing_id>" yoksa DUR; onay = "yayin:<listing_id>". Environment korumasi
+#            (gerekli onaylayici Serdar) GitHub ayaridir; ayarlanana kadar yayin job'u "Serdar onay korumasi" adiminda FAIL verir.
 # Girdi: spec = Drive'daki SPEC.json yolu (ASTROLOVE/<a>/<b>/.../X.json ya da OFIS/...; TEMP iceren yol yok); SPEC'in klasoru kilitten ONCE iner.
 # Token kilitten SONRA. Cikti: Drive ASTROLOVE/TEMP/U2_ILAN_<run_id>/ (DURUM.json, RAPOR.md); taslak / yayin ILAN_IZI.json SPEC klasorune.
 # Iki job'un ortak adimlari birebir aynidir (test_u2_ilan_yazici.py test_workflow_sozlesmesi denetler); fark yalniz yayin'in KARARLAR indirmesi.
@@ -21,7 +21,7 @@ on:
       listing_id: { description: "kuru: karsilastirilacak ilan (istege bagli); taslak: yarim taslaga devam (istege bagli); yayin: zorunlu", required: false, default: "" }
       onay: { description: "taslak: 'taslak'; yayin: 'yayin:<listing_id>'; kuru: bos", required: false, default: "" }
       serdar_onay_kaydi: { description: "YALNIZ yayin: Serdar'in acik onayinin KARARLAR kaydi (KARARLAR_YYYYMMDD_N). Bos = yayin calismaz", required: false, default: "" }
-      kararlar_dosyasi: { description: "YALNIZ yayin: o kaydin Drive dosyasi (.../AstroLove_KARARLAR_YYYYMMDD_*); icinde yayin:<listing_id> olmali", required: false, default: "" }
+      kararlar_dosyasi: { description: "YALNIZ yayin: AstroLove_Kayit/AstroLove_KARARLAR_YYYYMMDD_*; ayni satirda kayit + SERDAR_ONAY yayin:<listing_id>", required: false, default: "" }
 jobs:
   ilan:
     if: ${{ inputs.mod != 'yayin' }}
@@ -60,9 +60,9 @@ jobs:
                 || hata "yayin modu yalniz Serdar'in acik onayiyla: serdar_onay_kaydi bos / KARARLAR_YYYYMMDD_N degil; hicbir sey yapilmadi"
               TARIH="${BASH_REMATCH[1]}"
               [[ -n "$LID" && "$ONAY" = "yayin:$LID" ]] || hata "yayin icin listing_id ve onay = 'yayin:<listing_id>'"
-              [[ -n "$KD" && "$KD" =~ ^([A-Za-z0-9_.-]+/)*AstroLove_KARARLAR_(20[0-9]{6})_[A-Za-z0-9_.-]+$ ]] \
-                || hata "kararlar_dosyasi .../AstroLove_KARARLAR_YYYYMMDD_* degil"
-              [ "${BASH_REMATCH[2]}" = "$TARIH" ] || hata "kararlar_dosyasi tarihi serdar_onay_kaydi tarihiyle uyusmuyor"
+              [[ -n "$KD" && "$KD" =~ ^AstroLove_Kayit/AstroLove_KARARLAR_(20[0-9]{6})_[A-Za-z0-9_.-]+$ ]] \
+                || hata "kararlar_dosyasi AstroLove_Kayit/AstroLove_KARARLAR_YYYYMMDD_* degil (baska klasor yok)"
+              [ "${BASH_REMATCH[1]}" = "$TARIH" ] || hata "kararlar_dosyasi tarihi serdar_onay_kaydi tarihiyle uyusmuyor"
               [[ "/$KD/" != */../* && "/$KD/" != */./* ]] || hata "kararlar_dosyasi yolunda . / .. var";;
           esac
           SPEC_KLASOR="${SPEC%/*}"; SPEC_AD="${SPEC##*/}"
@@ -158,7 +158,8 @@ jobs:
 
   yayin:
     # Serdar onay kapisi: GitHub environment "serdar-yayin" (gerekli onaylayici Serdar). Environment korumasi GitHub ayaridir, bu dosya
-    # ayarlamaz; ayarlanana kadar bu job environment korumasi olmadan bicim + KARARLAR kaydi (yayin:<listing_id>) kilidiyle durur.
+    # ayarlamaz. GitHub olmayan environment'i korumasiz olusturur; bu yuzden checkout'tan hemen sonra, token ve Etsy isteginden ONCE
+    # "Serdar onay korumasi" adimi environment'i okur, required_reviewers kuralinda depo sahibi yoksa FAIL (inceleme #192 tur 2 Y2).
     if: ${{ inputs.mod == 'yayin' }}
     environment: serdar-yayin
     runs-on: ubuntu-24.04
@@ -196,9 +197,9 @@ jobs:
                 || hata "yayin modu yalniz Serdar'in acik onayiyla: serdar_onay_kaydi bos / KARARLAR_YYYYMMDD_N degil; hicbir sey yapilmadi"
               TARIH="${BASH_REMATCH[1]}"
               [[ -n "$LID" && "$ONAY" = "yayin:$LID" ]] || hata "yayin icin listing_id ve onay = 'yayin:<listing_id>'"
-              [[ -n "$KD" && "$KD" =~ ^([A-Za-z0-9_.-]+/)*AstroLove_KARARLAR_(20[0-9]{6})_[A-Za-z0-9_.-]+$ ]] \
-                || hata "kararlar_dosyasi .../AstroLove_KARARLAR_YYYYMMDD_* degil"
-              [ "${BASH_REMATCH[2]}" = "$TARIH" ] || hata "kararlar_dosyasi tarihi serdar_onay_kaydi tarihiyle uyusmuyor"
+              [[ -n "$KD" && "$KD" =~ ^AstroLove_Kayit/AstroLove_KARARLAR_(20[0-9]{6})_[A-Za-z0-9_.-]+$ ]] \
+                || hata "kararlar_dosyasi AstroLove_Kayit/AstroLove_KARARLAR_YYYYMMDD_* degil (baska klasor yok)"
+              [ "${BASH_REMATCH[1]}" = "$TARIH" ] || hata "kararlar_dosyasi tarihi serdar_onay_kaydi tarihiyle uyusmuyor"
               [[ "/$KD/" != */../* && "/$KD/" != */./* ]] || hata "kararlar_dosyasi yolunda . / .. var";;
           esac
           SPEC_KLASOR="${SPEC%/*}"; SPEC_AD="${SPEC##*/}"
@@ -206,6 +207,20 @@ jobs:
           { echo "SPEC_KLASOR=$SPEC_KLASOR"; echo "SPEC_AD=$SPEC_AD"; [ -z "$KD" ] || echo "KARAR_YOL=$KD"; } >> "$GITHUB_ENV"
           echo "onay ve girdi kapisi PASS ($IS / $M)"
       - uses: actions/checkout@v4
+      - name: Serdar onay korumasi (environment serdar-yayin required reviewers; token / Etsy oncesi)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SAHIP: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          [[ -n "$REPO" && "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "::error::depo adi gecersiz"; exit 1; }
+          [[ -n "$SAHIP" && "$SAHIP" =~ ^[A-Za-z0-9-]+$ ]] || { echo "::error::depo sahibi gecersiz"; exit 1; }
+          U="repos/$REPO/environments/serdar-yayin"
+          J=$(gh api "$U" 2>/dev/null) || J=""   # GITHUB_TOKEN (actions: read); olmazsa public depo icin kimliksiz okuma
+          if [ -z "$J" ]; then J=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U" 2>/dev/null) || J=""; fi
+          [ -n "$J" ] || { echo "::error::serdar-yayin environment okunamadi / yok; yayin yok"; exit 1; }
+          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Kurulum

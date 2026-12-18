@@ -6,17 +6,30 @@ Kod: `scripts/etsy/u2_ilan_yazici.py`. Is akisi: `.github/workflows/u2-ilan-yazi
 **Yayin modu YALNIZ Serdar'in acik onayiyla calisir.** Serdar 18 Ara: hicbir yeni ilan yayinlanmayacak; ilanlar en cok Etsy'de
 DRAFT kalir. Yayin kilidi (hepsi token / Etsy isteginden ONCE; is akisi girdi kapisi + betik):
 
-1. `serdar_onay_kaydi` bicimi `KARARLAR_<YYYYMMDD>_<no>` (`^KARARLAR_20[0-9]{6}_[0-9]{1,4}$`; is akisi ve betik ayni).
-2. `kararlar_dosyasi` = o kaydin Drive dosyasi (`.../AstroLove_KARARLAR_<ayni tarih>_*`, Drive AstroLove_Kayit klasoru; depoda bu klasorun
-   yolu / id'si yok, dispatch'te yol verilir). Is akisi dosyayi kilitten ONCE indirir (`rclone copyto ... --drive-export-formats txt`;
-   Google Doc ise yol `.txt` ile biter) ve betik icinde `yayin:<listing_id>` arar. Dosya yok / bos / okunamaz ya da satir yoksa DUR.
-3. `onay = yayin:<listing_id>` ve SPEC klasorundeki `ILAN_IZI.json` ayni ilan (asagida).
-4. Yayin ayri job'dur (`yayin`) ve `environment: serdar-yayin` tasir.
+1. `serdar_onay_kaydi` bicimi `KARARLAR_<YYYYMMDD>_<no>` (`^KARARLAR_20[0-9]{6}_[0-9]{1,4}$`; is akisi ve betik ayni). Tarih gecerli
+   takvim tarihi ve Europe/Istanbul'a gore BUGUN ya da DUN olmali (betik denetler; eski / gelecek / 20999999 gibi tarih DUR).
+2. `kararlar_dosyasi` YALNIZ `AstroLove_Kayit/AstroLove_KARARLAR_<ayni tarih>_<...>` (Drive kokune gore; depoda klasor yolu / id'si yok,
+   sabit onek). Baska klasor (SPEC klasoru dahil), alt klasor, `..` DUR. Is akisi dosyayi kilitten ONCE indirir
+   (`rclone copyto ... --drive-export-formats txt`; Google Doc ise yol `.txt` ile biter); klasor Drive kokunde degilse indirme FAIL, yayin yok.
+   Indirilen dosya SPEC klasoru icindeyse DUR.
+3. KARARLAR dosyasinda AYNI SATIRDA kayit kimligi ve onay olmali, ornek:
+   `KARARLAR_20261219_7 Serdar: <ilan> yayinlansin. SERDAR_ONAY yayin:<listing_id>` (Turkce `yayın:` de kabul).
+   Kimlik (`KARARLAR_<tarih>_<no>`) ve `SERDAR_ONAY yayin:<listing_id>` sozcuk sinirli; listing_id'den sonra bosluk ya da satir sonu.
+   Ayni satirda olumsuzluk / erteleme sozcugu varsa DUR: red, redd(etti), degil / değil, yapilmayacak / yapılmayacak, sorulacak, bekle(niyor),
+   iptal / İPTAL, not, no, cancel, reject. Dosya yok / bos / okunamaz ya da satir yoksa DUR.
+4. `onay = yayin:<listing_id>` ve SPEC klasorundeki `ILAN_IZI.json` ayni ilan (asagida).
+5. Yayin ayri job'dur (`yayin`) ve `environment: serdar-yayin` tasir. Job'un ILK adimi (checkout'tan hemen sonra; kurulum, KARARLAR
+   indirme, kilit ve token'dan ONCE) `GET /repos/{owner}/{repo}/environments/serdar-yayin` okur (once GITHUB_TOKEN `actions: read` ile
+   `gh api`, olmazsa public depo icin kimliksiz `curl`) ve `scripts/etsy/u2_env_koruma.py` ile denetler: `required_reviewers` kurali
+   ve onaylayicilarda depo sahibi (kullanici) yoksa, yanit okunamazsa ya da bozuksa FAIL (guvenli taraf). Belge: "Get an environment"
+   ucunu depoyu okuyabilen herkes kullanabilir; ince ayarli izinde "Actions" (read).
 
-**GitHub ayari (bu depo degistirmez; Serdar / Merkez yapar):** Settings > Environments > `serdar-yayin` > Required reviewers =
-Serdar (caliserdar-maker). Yayin adimi icin GitHub environment 'serdar-yayin' ve Serdar gerekli onaylayici ayari sabah Serdar'a
-sunulacak; ayarlanana kadar yayin job'u environment korumasi olmadan bicim + KARARLAR kaydi kilidiyle durur (GitHub, olmayan
-environment'i ilk kosuda korumasiz olusturur).
+**GitHub ayari (bu depo degistirmez; Serdar / Merkez yapar; sabah Serdar'a sunulacak):** Settings > Environments > `serdar-yayin`:
+- Required reviewers = Serdar (caliserdar-maker);
+- Deployment branches and tags = yalniz `main` (Selected branches);
+- "Allow administrators to bypass configured protection rules" KAPALI.
+Bu ayar yapilana kadar yayin job'u 5. maddedeki adimda FAIL verir (yayin yok). Adim yalniz required reviewers'i dogrular; dal
+kisiti ve admin bypass kapali ayari bu yanitla olculmez, elle ayarlanir.
 
 ## Modlar
 
@@ -24,7 +37,7 @@ environment'i ilk kosuda korumasiz olusturur).
 |---|---|---|
 | `kuru` | Hayir (yalniz GET) | SPEC kapilari + magaza dogrulamasi (taksonomi nitelikleri, kargo profili, hazirlik tanimi, iade, bolum, ayni baslik) + yazilacak her istegin plani `DURUM.json` / `RAPOR.md`. `listing_id` verilirse o ilan salt okunur ve SPEC ile karsilastirilir. |
 | `taslak` | Evet, yalniz TASLAK | createDraftListing, envanter, gorseller (kapak ilk), video, dijital dosyalar, kisisellestirme, nitelikler; her asamadan sonra state okunur; sonunda tam geri okuma = SPEC (FAIL = DUR). `listing_id` ile yarim taslaga devam. |
-| `yayin` | Evet, yalniz `state=active` | Ayri job (`environment: serdar-yayin`). KARARLAR kaydi + dosyada `yayin:<listing_id>` + `onay = yayin:<listing_id>` + ILAN_IZI sart. Once taslak geri okumasi SPEC ile birebir, sonra tek PATCH `{"state": "active"}`, iki ardisik okuma active. |
+| `yayin` | Evet, yalniz `state=active` | Ayri job (`environment: serdar-yayin`). environment korumasi + KARARLAR kaydi (bugun / dun) + ayni satirda `SERDAR_ONAY yayin:<listing_id>` + `onay = yayin:<listing_id>` + ILAN_IZI sart. Once taslak geri okumasi SPEC ile birebir, sonra tek PATCH `{"state": "active"}`, iki ardisik okuma active. |
 
 Taslak modunda **updateListing hic gonderilmez** (CLAUDE.md 7 Eyl: updateListing taslagi yayina alir). Kapi
 `taslak_govde_kapi`: PATCH / PUT `/shops/x/listings/<id>`, renew / activate / publish yolu ve govdede `state` ya da `*renew*`
@@ -39,7 +52,7 @@ gh workflow run u2-ilan-yazici.yml -f mod=kuru   -f spec=OFIS/U2_PILOT_20261218/
 gh workflow run u2-ilan-yazici.yml -f mod=taslak -f onay=taslak -f spec=OFIS/U2_PILOT_20261218/<urun>/SPEC.json
 gh workflow run u2-ilan-yazici.yml -f mod=kuru   -f listing_id=<lid> -f spec=...        # yayin oncesi salt okuma karsilastirmasi
 gh workflow run u2-ilan-yazici.yml -f mod=yayin  -f listing_id=<lid> -f onay=yayin:<lid> -f serdar_onay_kaydi=KARARLAR_<YYYYMMDD>_<no> \
-  -f kararlar_dosyasi=<Drive yolu>/AstroLove_KARARLAR_<YYYYMMDD>_<n>.md -f spec=...
+  -f kararlar_dosyasi=AstroLove_Kayit/AstroLove_KARARLAR_<YYYYMMDD>_<n>.md -f spec=...
 ```
 
 Her SPEC kendi alt klasorunde durur (klasorun TAMAMI iner). `spec` yolu `ASTROLOVE/<a>/<b>/.../X.json` ya da `OFIS/<a>/<b>/.../X.json`
@@ -119,7 +132,8 @@ Nitelik id'leri SPEC'e yazilmaz: ad ve deger adlari taksonominin `/seller-taxono
 - Hazirlik tanimi, kargo profili ve bolum bu betikte olusturulmaz (yalniz okunur ve dogrulanir).
 - Kisisellestirme tek soru (text_input). Yazim ucu `POST /shops/x/listings/<id>/personalization` (camstd_taslak.py ile ayni).
 - Baslikta `&`, `%`, `:` karakter siniri: Etsy kurali bu betikte dogrulanmadi, kapi yok.
-- KARARLAR dosyasinda yalniz `yayin:<listing_id>` satiri aranir; kayit numarasinin (`_<no>`) dosyadaki karar maddesiyle eslesmesi
-  denetlenmez (dosya bicimi depoda tanimli degil).
+- KARARLAR satir kurali (ayni satirda kimlik + `SERDAR_ONAY yayin:<lid>`, olumsuzluk yok) yalniz bicimi denetler; satirin gercekten
+  Serdar'in sozu oldugunu dogrulamaz (KARARLAR'a yazma yetkisi olan herkes yazabilir). Asil insan kapisi environment onayidir.
+- Tarih kurali (bugun / dun, Europe/Istanbul) yalniz betikte (kilit oncesi `--onay-kontrol` adimi); is akisi kapisi bicimi denetler.
 - Etsy okuma yolu olcumu (CLAUDE.md): dosya listesi alanlari (`filename`, `rank`) ve gorsel `alt_text` geri okumasi bu
   betikle gercek Etsy'de henuz olculmedi; ilk `kuru` + `listing_id` kosusu (var olan dijital ilanla) olcumdur.
