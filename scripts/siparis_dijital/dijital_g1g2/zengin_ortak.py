@@ -10,6 +10,7 @@ Altin kurali (KARARLAR_20261218_32): her altin oge ozgun sembolle ayni renk ve d
   - Ince altin cizgiler (<= 1 pt): sembolun ortanca rengi (bu kalinlikta doku gorunmez).
 """
 import math
+import functools
 import os
 
 import numpy as np
@@ -191,6 +192,7 @@ def sembol_pikselleri(sym_yol, alfa_min=250):
 
 
 _ALTIN = {}
+_ALTIN_FAZ = {}
 DURAK, T_TEPE = 15, 0.42
 
 
@@ -219,6 +221,14 @@ def sembol_altini(sym_yol):
         t = i / (DURAK - 1)
         p = 1 + 98 * (t / T_TEPE if t <= T_TEPE else (1 - t) / (1 - T_TEPE))
         duraklar.append((round(t, 4), bant(p)))
+    # Cerceve icin ayni yuzdelikler, faz kaydirilmis: parlak -> koyu -> parlak (koseye en parlak, koyu kenar ortasina duser)
+    faz = []
+    for i in range(DURAK):
+        u = i / (DURAK - 1)
+        t = (u + T_TEPE) % 1.0 if i < DURAK - 1 else T_TEPE
+        p = 1 + 98 * (t / T_TEPE if t <= T_TEPE else (1 - t) / (1 - T_TEPE))
+        faz.append((round(u, 4), bant(p)))
+    _ALTIN_FAZ[sym_yol] = faz
     _ALTIN[sym_yol] = (med, duraklar, doku_olc(px))
     return _ALTIN[sym_yol]
 
@@ -231,15 +241,68 @@ def altin_dolgu(c, sym_yol):
     c.setFillColor(sembol_altini(sym_yol)[0])
 
 
-def _gecis(c, sym_yol, x0, y0, x1, y1):
-    """Acik kirpma yolunun icine sembol altini gecisi (duraklar sembolun parlaklik yuzdeliklerinden)."""
+def _gecis(c, sym_yol, x0, y0, x1, y1, konum=None, tekrar=1, faz=False):
+    """Acik kirpma yolunun icine sembol altini gecisi (duraklar sembolun parlaklik yuzdeliklerinden).
+    faz: True ise cerceve dizisi (parlak -> koyu -> parlak; _ALTIN_FAZ).
+    tekrar: durak dizisi eksen boyunca bu kadar kez arka arkaya (her tekrar tum yuzdelikleri esit payla tasir).
+    konum: verilirse durak konumlarini bu fonksiyon yeniden yerlestirir (cerceve halkasinin kendi dagilimi)."""
     _, duraklar, _ = sembol_altini(sym_yol)
-    c.linearGradient(x0, y0, x1, y1, [d[1] for d in duraklar], [d[0] for d in duraklar], extend=True)
+    if faz:
+        duraklar = _ALTIN_FAZ[sym_yol]
+    renk, yer = [], []
+    for j in range(tekrar):
+        for i, (t, r) in enumerate(duraklar):
+            if j and i == 0:
+                continue                                  # ard arda iki tekrar ayni durakta birlesir
+            renk.append(r)
+            yer.append((j + t) / tekrar)
+    if konum is not None:
+        yer = konum(yer)
+    c.linearGradient(x0, y0, x1, y1, renk, yer, extend=True)
+
+
+@functools.lru_cache(maxsize=64)
+def _halka_t(w, h, r, n=6000):
+    """Halka orta cizgisi (w x h, kose yaricapi r; sol-ust koseden) boyunca esit yay araliginda noktalarin capraz gecis
+    eksenine izdusumu t (0..1), sirali. Gecis vektoru (w, h) (x saga, y asagi)."""
+    r = min(max(r, 0.0), w / 2, h / 2)
+    a = np.linspace(0, np.pi / 2, 64)
+    yay = lambda cx, cy, a0: np.stack([cx + r * np.cos(a0 + a), cy + r * np.sin(a0 + a)], 1)
+    parca = [np.array([[r, 0.0], [w - r, 0.0]]), yay(w - r, r, -np.pi / 2), np.array([[w, r], [w, h - r]]),
+             yay(w - r, h - r, 0.0), np.array([[w - r, h], [r, h]]), yay(r, h - r, np.pi / 2),
+             np.array([[0.0, h - r], [0.0, r]]), yay(r, r, np.pi)]
+    P = np.concatenate(parca)
+    seg = np.hypot(*np.diff(P, axis=0).T)
+    s = np.concatenate([[0], np.cumsum(seg)])
+    u = (np.arange(n) + 0.5) / n * s[-1]
+    x, y = np.interp(u, s, P[:, 0]), np.interp(u, s, P[:, 1])
+    return np.sort((x * w + y * h) / (w * w + h * h))
+
+
+# Cerceve gecisi 3 kez tekrarlanir: tek geciste en koyu duraklar yalniz iki koseye duser; 0,8 pt halkada olcu cekirdegi
+# kosede piksel alti konuma gore kaybolur (G2 zarf s15: 0,04 pt kayma dP10'u 2,87 -> 3,85 oynatti, golge dE00 3,07 FAIL).
+# Tekrar + faz kaydirma (parlak -> koyu -> parlak): koyu duraklar yalniz duz kenarlarda, koseye en parlak duser;
+# yuzdelik paylari degismez.
+CERCEVE_TEKRAR = 3
+
+
+def _halka_konum(w, h, r):
+    """Capraz gecisin halka uzerindeki dagilimi duzgun degil: en koyu duraklar (t = 0 ve 1) tam koseye duser, kose
+    yuvarlamasi onlari keser; yalniz cerceveli sayfa sembolden parlak kalir (G2 zarf s15: dP10 +3.85, golge dE00 3.07).
+    Duraklar halka uzerindeki t'nin yuzdeliklerine tasinir: her durak dilimi cevrenin ayni payini alir
+    (doku_esle.py yuzdelik esleme ilkesi)."""
+    t = _halka_t(round(w, 2), round(h, 2), round(r, 2))
+
+    def konum(yer):
+        k = [float(np.quantile(t, q)) for q in yer]
+        k[0], k[-1] = 0.0, 1.0
+        return [round(v, 5) for v in k]
+    return konum
 
 
 def altin_cerceve(c, sym_yol, x, y, w, h, r, lw, dolgu=None):
     """Altin cerceve: duz renkli cizgi yerine lw kalinliginda halka, ici sembol altini gecisiyle dolu.
-    Gecis capraz: dort kenar gecisin farkli bolumlerini alir. dolgu: verilirse once ic zemin boyanir."""
+    Gecis capraz ve CERCEVE_TEKRAR kez tekrarli: dort kenar gecisin farkli bolumlerini alir. dolgu: verilirse once ic zemin boyanir."""
     if dolgu is not None:
         c.saveState()
         c.setFillColor(dolgu)
@@ -258,7 +321,9 @@ def altin_cerceve(c, sym_yol, x, y, w, h, r, lw, dolgu=None):
         p.rect(x + d, y + d, w - lw, h - lw)
     c.saveState()
     c.clipPath(p, stroke=0, fill=0, fillMode=FILL_EVEN_ODD)
-    _gecis(c, sym_yol, x - d, y + h + d, x + w + d, y - d)
+    # gecis sol-ust (x-d, y+h+d) -> sag-alt (x+w+d, y-d); halka orta cizgisi w x h, kose yaricapi r
+    _gecis(c, sym_yol, x - d, y + h + d, x + w + d, y - d, konum=_halka_konum(w, h, r), tekrar=CERCEVE_TEKRAR,
+           faz=True)
     c.restoreState()
 
 
@@ -288,6 +353,9 @@ def buyuk_harf_boyu(font, boy):
     return cap / 1000.0 * boy
 
 
+YAZI_ICE = float(os.environ.get("ZENGIN_YAZI_ICE", "0.18"))    # pt
+
+
 def altin_yazi(c, sym_yol, metin, font, boy, x, y, hiza="orta", aralik=0.0):
     """Metni sembol dokusunda altin yazar (kirpma yolu + dikey gecis). x hizaya gore; y taban cizgisi.
     Donus: yazi genisligi."""
@@ -308,8 +376,10 @@ def altin_yazi(c, sym_yol, metin, font, boy, x, y, hiza="orta", aralik=0.0):
         t.setCharSpace(0)
     t.setTextRenderMode(0)
     c.drawText(t)
-    ust = y + buyuk_harf_boyu(font, boy)      # gecis buyuk harf boyu ile taban arasinda (inen harfler kenar rengini alir)
-    alt = y
+    # gecis buyuk harf boyu ile taban arasinda (inen harfler kenar rengini alir); uclar YAZI_ICE kadar ice cekilir:
+    # kucuk yazida harf kenari koyu uclari yutar, j olcusunde golge tonu acik kalir (19 Ara olcum, s3/s14 golge dE00 4.2/5.1)
+    ust = y + buyuk_harf_boyu(font, boy) - YAZI_ICE
+    alt = y + YAZI_ICE
     c.linearGradient(x0, ust, x0, alt, [d[1] for d in duraklar], [d[0] for d in duraklar], extend=True)
     c.restoreState()
     return w
@@ -339,8 +409,18 @@ def baslik(c, W, y, sym_k, metin, ust_yazi=None, boy=28):
     altin_hat(c, sym_k, W / 2 - 0.6 * inch, y - 0.2 * inch, W / 2 + 0.6 * inch, 0.7)
 
 
-def paragraf(c, metin, font, boy, x, y, maxw, renk=None, satir=1.38, hiza="sol"):
+def satirla(metin, font, boy, maxw, hiza="sol", yetim_yok=False):
     satirlar = O.dengeli_sar(metin, font, boy, maxw) if hiza == "orta" else O.sar(metin, font, boy, maxw)
+    if yetim_yok and hiza != "orta":            # son satirda tek kelime kalmasin: genislik %2 adimlarla daralir (en cok %20)
+        w = maxw
+        while len(satirlar) > 1 and len(satirlar[-1].split()) < 2 and w > maxw * 0.8:
+            w -= maxw * 0.02
+            satirlar = O.sar(metin, font, boy, w)
+    return satirlar
+
+
+def paragraf(c, metin, font, boy, x, y, maxw, renk=None, satir=1.38, hiza="sol", yetim_yok=False):
+    satirlar = satirla(metin, font, boy, maxw, hiza, yetim_yok)
     c.setFillColor(renk or O.MUREKKEP)
     c.setFont(font, boy)
     for s in satirlar:

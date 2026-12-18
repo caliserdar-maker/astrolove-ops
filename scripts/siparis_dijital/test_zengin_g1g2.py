@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """G1/G2 ZENGIN ornek surum testleri (Z1, 18 Ara 2026). Ag KAPALI; sahte sembol + gecici onbellek test_dijital_g1g2'den.
-Kapsam: G1 17 / G2 16 sayfa (Letter + A4), determinizm, cifte ozel metin, yazilabilir alan sayisi, yasak metin,
+Kapsam: G1 35 / G2 17 sayfa (Letter + A4), determinizm, cifte ozel metin, yazilabilir alan sayisi, yasak metin,
 78 ciftin cifte ozel etiket/kuponlari (sayi, tekrar yok, kutuya sigma), altin kapisi (dokulu yazi PASS, duz altin FAIL; mutasyon),
-onayli uret_g1/uret_g2 ciktisi degismedi (test_dijital_g1g2.test_altin_sha256)."""
+onayli uret_g1/uret_g2 ciktisi degismedi (test_dijital_g1g2.test_altin_sha256).
+v2 (Merkez karari): 36 hazir mektup (yalniz PISCES_SCORPIO burc mektuplari yazili), G2 date night sayfasi."""
 import re
 import sys
 from pathlib import Path
@@ -21,29 +22,37 @@ import g1g2_ortak as O              # noqa: E402
 import zengin_ortak as Z            # noqa: E402
 import zengin_g1                    # noqa: E402
 import zengin_g2                    # noqa: E402
+import zengin_mektup as M           # noqa: E402
 
 A4 = tuple(round(x, 2) for x in T.A4)
 
 
-def test_g1_17_sayfa_ve_icerik():
+def test_g1_35_sayfa_ve_icerik():
     pl, pa = zengin_g1.uret_teslim("Scorpio", "Pisces", klasor=str(T.tmp()))
     assert Path(pl).name == "ZENGIN_OpenWhen_Letters_Scorpio_Pisces_US_Letter.pdf"
-    assert T.sayfalar(pl) == [T.LETTER] * 17 and T.sayfalar(pa) == [A4] * 17
+    assert T.sayfalar(pl) == [T.LETTER] * 35 and T.sayfalar(pa) == [A4] * 35
     t = T.metin(pl)
     for p in ["Open When Letters", "What's inside", "Your signs", "Scorpio & Pisces", "Two water signs",
               "it's Scorpio season", "it's Pisces season", "you need an honest talk", "you need to dream a little",
               "you're proud of yourself", "Not sure what to write?", "Letter tracker", "Fold on the dotted lines", "OPEN ME FIRST",
-              "Thank you for your order.", "www.etsy.com/shop/AstroLoveArt"]:
+              "Thank you for your order.", "www.etsy.com/shop/AstroLoveArt",
+              "36 ready letters", "With love,", "I miss you too.", "Happy Scorpio season, my love.",
+              "Scorpio and Pisces, our two signs"]:
         assert p in t, p
+    from pypdf import PdfReader
+    for p in (pl, pa):                                                  # hazir mektuplar s14-31, sayfa basina 2
+        n = [sy.extract_text().count("With love,") for sy in PdfReader(str(p)).pages]
+        assert n[13:31] == [2] * 18 and sum(n[13:31]) == 36, (Path(p).name, n)
 
 
-def test_g2_16_sayfa_ve_icerik():
+def test_g2_17_sayfa_ve_icerik():
     pl, pa = zengin_g2.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))
-    assert T.sayfalar(pl) == [T.LETTER] * 16 and T.sayfalar(pa) == [A4] * 16
+    assert T.sayfalar(pl) == [T.LETTER] * 17 and T.sayfalar(pa) == [A4] * 17
     t = T.metin(pa)
     for p in ["Love Coupons", "Your signs", "Pisces & Scorpio", "Good for one playlist made just for you",
               "Good for one deep talk, phones off", "Good for one coffee date", "This coupon is good for:",
-              "I promise you:", "COUPON RULES", "WILD CARD", "Happy Anniversary", "For the One I Love", "Coupon tracker", "Thank you for your order."]:
+              "I promise you:", "COUPON RULES", "WILD CARD", "Happy Anniversary", "For the One I Love", "Coupon tracker", "Thank you for your order.",
+              "DATE NIGHT", "12 date night idea cards", "Have breakfast for dinner", "Watch the sunset with your phones put away"]:
         assert p in t, p
 
 
@@ -93,8 +102,10 @@ CINSIYET = re.compile(r"\b(he|she|his|him|her|hers|himself|herself|maiden|girl|b
 
 
 def test_yasak_metin_yok():
-    for m in (zengin_g1, zengin_g2):
-        for p in m.uret_teslim("LEO_LEO", klasor=str(T.tmp())) + m.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp())):
+    pdfler = zengin_g1.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))          # G1: burc mektubu yalniz bu ornekte
+    pdfler += zengin_g2.uret_teslim("LEO_LEO", klasor=str(T.tmp())) + zengin_g2.uret_teslim("PISCES_SCORPIO", klasor=str(T.tmp()))
+    for p in pdfler:
+        if True:
             t = T.metin(p)
             assert not CINSIYET.search(t), (Path(p).name, CINSIYET.search(t).group(0))
             assert "AstroLove " not in t.replace("AstroLoveArt", "")
@@ -108,16 +119,21 @@ def test_yasak_metin_yok():
         metinler += Z.cift_etiketleri(a, b) + Z.cift_kuponlari(a, b, 6) + [Z.oge_cumle(a, b)]
     for v in Z.BURC.values():
         metinler += [str(x) for x in v.values()]
-    for k in Path(Z.__file__).parent.glob("zengin_*.py"):
-        metinler.append(k.read_text(encoding="utf-8"))
-    for m in metinler:
+    # hazir mektuplar: klasik, astro (78 cift), her burcun mevsim mektubu, yazilmis burc mektuplari; date night
+    metinler += list(M.KLASIK.values()) + [x for d in M.BURC.values() for x in d.values()] + zengin_g2.DATE_NIGHT
+    for cf in O.cift_listesi():
+        a, b = cf.split("_")
+        metinler += [M.mektup(e, a, b) for e in M.ASTRO] + [M.mektup(f"it's {Z.BURC[a]['ad']} season", a, b)]
+    kodlar = [k.read_text(encoding="utf-8") for k in Path(Z.__file__).parent.glob("zengin_*.py")]
+    assert len(kodlar) == 4
+    for m in metinler + kodlar:
         for r in T.YASAK:
             assert not r.search(m), (m[:60], r.pattern)
         assert "compatib" not in m.lower(), m[:60]
     # cinsiyet isareti yok (burc metinleri cinsiyetsiz kurali) ve marka tam yazilir
-    for m in metinler[:-3]:
-        assert not CINSIYET.search(m), (m[:60], CINSIYET.search(m).group(0))
     for m in metinler:
+        assert not CINSIYET.search(m), (m[:60], CINSIYET.search(m).group(0))
+    for m in metinler + kodlar:
         assert "AstroLove " not in m.replace("AstroLoveArt", ""), m[:60]
     # mutasyon: tarama gercekten yakalar
     assert any(r.search("Good for one museum day") for r in T.YASAK)
@@ -192,6 +208,38 @@ def test_altin_kapisi_pass_ve_fail():
     finally:
         Z.DURAK = eski
         Z._ALTIN.pop(sym, None)
+
+
+def test_hazir_mektuplar():
+    """36 etiketin her biri icin mektup; yazilmamis burc mektubu sessizce atlanmaz (bilinen FAIL: LEO_LEO)."""
+    O.fontlari_hazirla()
+    et = zengin_g1.KLASIK + Z.cift_etiketleri("PISCES", "SCORPIO")
+    assert len(et) == 36 and len(set(et)) == 36
+    gov = [M.mektup(e, "PISCES", "SCORPIO") for e in et]
+    assert len(set(gov)) == 36 and all(40 <= len(g.split()) <= 110 for g in gov), [len(g.split()) for g in gov]
+    for s in ("PISCES", "SCORPIO"):
+        assert set(M.BURC[s]) == set(Z.BURC[s]["etiket"]), s           # burcun 3 etiketi icin 3 mektup
+    try:
+        zengin_g1.uret_teslim("LEO_LEO", klasor=str(T.tmp()))
+        raise AssertionError("LEO_LEO mektupsuz uretildi")
+    except M.MektupEksik:
+        pass
+    # sigma: sayfa en uzun mektupta tasarsa hazir_mektup_sayfasi ValueError verir (mutasyon)
+    c = canvas.Canvas(str(T.tmp() / "m.pdf"), pagesize=O.SAYFALAR["Letter"])
+    sym_b, sym_k, oran, _ = O.sembol_varliklari("PISCES_SCORPIO")
+    try:
+        zengin_g1.hazir_mektup_sayfasi(c, *O.SAYFALAR["Letter"], sym_k, oran, [("you miss me", gov[0] * 3)] * 2)
+        raise AssertionError("tasan mektup yakalanmadi")
+    except ValueError:
+        pass
+    # son satirda tek kelime kalmaz (yetim_yok)
+    yetim_eski = 0
+    for W, H in O.SAYFALAR.values():
+        mw = W - 2 * 1.15 * inch
+        for g in gov:
+            assert len(Z.satirla(g, "Corm-SB", 14.5, mw, yetim_yok=True)[-1].split()) >= 2, g[:50]
+            yetim_eski += len(Z.satirla(g, "Corm-SB", 14.5, mw)[-1].split()) < 2
+    assert yetim_eski >= 1          # bilinen FAIL: duzeltme kapaliyken yetim satir olusur (test FAIL verebilir)
 
 
 def test_onayli_surum_degismedi():

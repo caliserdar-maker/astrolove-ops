@@ -28,6 +28,15 @@ KLASIK = [
     "Good for one picnic for two", "Good for one cuddle on the couch", "Good for one surprise gift",
     "Good for one dance, anywhere", "Good for one takeout night, you choose", "Good for one coffee date",
 ]
+# Date night eki (Merkez karari, rapor bolum 6): 12 fikir karti, tek sayfa; G1 etiket bicimi, baslik DATE NIGHT
+DATE_NIGHT = [
+    "Cook a dish from a place you both want to visit", "Build a blanket fort and watch an old favorite movie",
+    "Find your two constellations in the night sky", "Have a picnic on the living room floor",
+    "Play a board game, loser makes dessert", "Take a walk and snap one photo every ten minutes",
+    "Make a playlist of songs from the year you met", "Try a coffee place neither of you has been to",
+    "Have breakfast for dinner", "Plan your dream trip on paper, every detail",
+    "Write each other a short note, then read them aloud", "Watch the sunset with your phones put away",
+]
 BOS_SAYFA = 4            # 4 x 6 = 24 bos kupon; dolu 24 (18 klasik + 6 cifte ozel): yarisi bos kurali
 
 KP_W, KP_H = 3.6 * inch, 3.1 * inch
@@ -42,6 +51,7 @@ NASIL = [
     "Write your own ideas on the blank coupons and add names on the To and From lines.",
     "Pick a cover for the occasion. Stack the cover, the \"belongs to\" card, the rules card and the coupons. Staple on the left side or punch a hole and tie a ribbon.",
     "Or keep the coupons loose in the fold-up envelope. Use the tracker to note which coupons were used.",
+    "Out of ideas? Cut out the 12 date night cards, put them in a jar or the envelope and pick one together.",
 ]
 NOTLAR = [
     "Card stock (about 65 to 110 lb, 176 to 300 gsm) works best for coupons, covers and the envelope.",
@@ -54,7 +64,8 @@ SAYFA_ADLARI = [
     ("1", "Cover"), ("2", "What's inside and how to use"), ("3", "Your signs"),
     ("4-6", "18 classic love coupons"), ("7", "6 coupons just for your signs"), ("8-11", "24 blank coupons"),
     ("12", "6 cover choices for any occasion"), ("13", "Back cover, rules and wild cards"),
-    ("14", "Fold-up envelope (4 x 3.4 in)"), ("15", "Coupon tracker"), ("16", "Thank you"),
+    ("14", "12 date night idea cards"), ("15", "Fold-up envelope (4 x 3.4 in)"), ("16", "Coupon tracker"),
+    ("17", "Thank you"),
 ]
 
 
@@ -255,6 +266,8 @@ def pdf_uret(cift, boyut_ad, yol, sira=None):
     kitap_sayfasi(c, W, H, sym_k, oran, gorunen, KAPAKLAR, "Choose your cover")
     c.showPage()
     kitap_sayfasi(c, W, H, sym_k, oran, gorunen)
+    c.showPage()
+    G1.etiket_sayfasi(c, W, H, sym_k, oran, DATE_NIGHT, "Date night ideas", bas="DATE NIGHT")
     c.showPage()
     O.sayfa_zemin(c, W, H, Z.BEYAZ)
     Z.zarf_sablonu(c, W, H, sym_k, oran, 4.0 * inch, 3.4 * inch, yan=0.75 * inch, on_yazi=False,

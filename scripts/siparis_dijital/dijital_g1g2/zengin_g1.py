@@ -17,6 +17,7 @@ from reportlab.pdfgen import canvas
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import g1g2_ortak as O  # noqa: E402
 import zengin_ortak as Z  # noqa: E402
+import zengin_mektup as M  # noqa: E402
 
 # Klasik "open when" anlari: onayli 12 + 12 yeni (rakip setlerde yaygin; RAKIP_ICERIK_20261218.md)
 KLASIK = [
@@ -51,7 +52,7 @@ IPUCU = [
 NASIL = [
     "Print the pages you need at 100% (\"Actual size\"). Use the file that matches your paper: US Letter or A4.",
     "Cut out the labels and the envelopes on the dashed lines. Fold each envelope on the dotted lines, glue the side flaps.",
-    "Write one letter for each moment. The letter pages and the writing ideas page help you start.",
+    "Write your own letter for each moment, or use the 36 ready letters: cut, sign and add a line of your own if you like. The letter pages and the writing ideas page help you start.",
     "Fold each letter in four (half-page notes in half), put it in an envelope and add its label, or write the moment on the envelope front.",
     "Tick off each letter on the tracker, tie the envelopes with a ribbon or put them in a box, and add the gift tag.",
 ]
@@ -64,7 +65,7 @@ NOTLAR = [
 ]
 
 
-def etiket_ciz(c, x, y, sym, oran, metin=None, w=ET_W, h=ET_H, alan_adi=None):
+def etiket_ciz(c, x, y, sym, oran, metin=None, w=ET_W, h=ET_H, alan_adi=None, bas="OPEN WHEN"):
     """Onayli etiket bicimi; altin ogeler sembol dokusunda. metin None: bos (yazilabilir) etiket."""
     ic = 0.09 * inch
     c.saveState()
@@ -88,11 +89,11 @@ def etiket_ciz(c, x, y, sym, oran, metin=None, w=ET_W, h=ET_H, alan_adi=None):
         boy, satirlar = O.sigdir(metin, "Corm-SBI", tw, 0.78 * inch, bas=18, min_boy=11, max_satir=3, etiket="Z1 etiket")
         blok = bas_boy + 6 + len(satirlar) * boy * 1.12 - boy * 0.25
         ust = y + h / 2 + blok / 2
-        Z.altin_yazi(c, sym, "OPEN WHEN", "Mont-SB", bas_boy, cx, ust - bas_boy * 0.8, aralik=1.9)
+        Z.altin_yazi(c, sym, bas, "Mont-SB", bas_boy, cx, ust - bas_boy * 0.8, aralik=1.9)
         O.satirlari_ciz(c, satirlar, "Corm-SBI", boy, cx, ust - bas_boy - 6, renk=O.MUREKKEP)
     else:
         ust = y + h / 2 + 0.36 * inch
-        Z.altin_yazi(c, sym, "OPEN WHEN", "Mont-SB", bas_boy, cx, ust - bas_boy * 0.8, aralik=1.9)
+        Z.altin_yazi(c, sym, bas, "Mont-SB", bas_boy, cx, ust - bas_boy * 0.8, aralik=1.9)
         c.setStrokeColor(O.CIZGI)
         c.setLineWidth(0.6)
         for k in range(2):
@@ -105,7 +106,7 @@ def etiket_ciz(c, x, y, sym, oran, metin=None, w=ET_W, h=ET_H, alan_adi=None):
     c.restoreState()
 
 
-def etiket_sayfasi(c, W, H, sym, oran, metinler, ust_yazi, alan_on=None):
+def etiket_sayfasi(c, W, H, sym, oran, metinler, ust_yazi, alan_on=None, bas="OPEN WHEN"):
     O.sayfa_zemin(c, W, H, Z.BEYAZ)
     gw, gh = SUTUN * ET_W, SATIR * ET_H
     x0 = (W - gw) / 2
@@ -113,7 +114,7 @@ def etiket_sayfasi(c, W, H, sym, oran, metinler, ust_yazi, alan_on=None):
     for i, m in enumerate(metinler):
         r, k = divmod(i, SUTUN)
         ad = f"{alan_on}_{i + 1}" if (alan_on and m is None) else None
-        etiket_ciz(c, x0 + k * ET_W, y0 + gh - (r + 1) * ET_H, sym, oran, m, alan_adi=ad)
+        etiket_ciz(c, x0 + k * ET_W, y0 + gh - (r + 1) * ET_H, sym, oran, m, alan_adi=ad, bas=bas)
     O.kesim_izgarasi(c, x0, y0, SUTUN, SATIR, ET_W, ET_H)
     ust = y0 + gh + 0.3 * inch
     O.makas(c, x0, ust - 1)
@@ -183,6 +184,50 @@ def mektup_sayfasi(c, W, H, sym, oran, tasarim, gorunen=None):
     c.drawString(W / 2 + 0.2 * inch, iy, "With love,")
     lw = O.pdfmetrics.stringWidth("With love,", "Corm-SBI", 15)
     c.line(W / 2 + 0.2 * inch + lw + 6, iy - 1, W - kx, iy - 1)
+
+
+def hazir_mektup_sayfasi(c, W, H, sym, oran, ciftler):
+    """Iki yarim sayfa hazir mektup (kesilir, ortadan katlanir). ciftler: [(etiket, govde), ...] en cok 2."""
+    O.sayfa_zemin(c, W, H, Z.BEYAZ)
+    kx = 1.15 * inch
+    yh = (H - 0.9 * inch) / 2
+    for i, (et, govde) in enumerate(ciftler):
+        yb = 0.45 * inch + (1 - i) * yh
+        ust = yb + yh
+        O.sembol_ciz(c, sym, oran, W / 2, ust - 0.5 * inch, yukseklik=0.5 * inch)
+        Z.altin_yazi(c, sym, "OPEN WHEN", "Mont-SB", 8.5, W / 2, ust - 1.02 * inch, aralik=2)
+        boy, satirlar = O.sigdir(et, "Corm-SBI", W - 2 * kx, 0.3 * inch, bas=19, min_boy=15, max_satir=1, etiket="mektup basligi")
+        O.satirlari_ciz(c, satirlar, "Corm-SBI", boy, W / 2, ust - 1.13 * inch, renk=O.MUREKKEP)
+        Z.altin_hat(c, sym, W / 2 - 0.45 * inch, ust - 1.58 * inch, W / 2 + 0.45 * inch, 0.6)
+        son = Z.paragraf(c, govde, "Corm-SB", 14.5, kx, ust - 1.95 * inch, W - 2 * kx, satir=1.45, yetim_yok=True)
+        # kisisel not: P.S. + en az 1, en cok 2 yazi cizgisi (imzanin ustunde)
+        ps_y = son - 0.12 * inch
+        if ps_y - 0.34 * inch < yb + 0.85 * inch:
+            raise ValueError(f"hazir mektup yarim sayfaya sigmiyor: {et} (y={son:.1f})")
+        c.setFillColor(O.MUREKKEP)
+        c.setFont("Corm-SBI", 14)
+        c.drawString(kx, ps_y, "P.S.")
+        c.setStrokeColor(O.CIZGI)
+        c.setLineWidth(0.5)
+        pw = O.pdfmetrics.stringWidth("P.S.", "Corm-SBI", 14) + 6
+        c.line(kx + pw, ps_y - 1, W - kx, ps_y - 1)
+        yy = ps_y - 0.34 * inch
+        if yy > yb + 0.85 * inch:
+            c.line(kx, yy, W - kx, yy)
+        c.setFillColor(O.MUREKKEP)
+        c.setFont("Corm-SBI", 14)
+        lw = O.pdfmetrics.stringWidth("With love,", "Corm-SBI", 14)
+        c.drawString(W / 2 + 0.3 * inch, yb + 0.5 * inch, "With love,")
+        c.setStrokeColor(O.CIZGI)
+        c.setLineWidth(0.5)
+        c.line(W / 2 + 0.3 * inch + lw + 6, yb + 0.49 * inch, W - kx, yb + 0.49 * inch)
+    c.saveState()
+    c.setStrokeColor(O.GRI_KESIM)
+    c.setDash(3, 3)
+    c.setLineWidth(0.5)
+    c.line(0.3 * inch, H / 2, W - 0.3 * inch, H / 2)
+    c.restoreState()
+    O.makas(c, 0.32 * inch, H / 2 + 3)
 
 
 def ipucu_sayfasi(c, W, H, sym, oran, a, b):
@@ -302,8 +347,8 @@ def tesekkur(c, W, H, sym, oran):
 SAYFA_ADLARI = [
     ("1", "Cover"), ("2", "What's inside and how to use"), ("3", "Your signs"),
     ("4-5", "24 labels: classic moments"), ("6", "12 labels just for your signs"), ("7-9", "36 blank labels"),
-    ("10", "Fold-up envelope (6 x 4.5 in)"), ("11-13", "Letter pages (3 designs)"), ("14", "Writing ideas"),
-    ("15", "Letter tracker"), ("16", "Box label, gift tags, open me first"), ("17", "Thank you"),
+    ("10", "Fold-up envelope (6 x 4.5 in)"), ("11-13", "Letter pages (3 designs)"), ("14-31", "36 ready letters, one for each label"),
+    ("32", "Writing ideas"), ("33", "Letter tracker"), ("34", "Box label, gift tags, open me first"), ("35", "Thank you"),
 ]
 
 
@@ -339,6 +384,10 @@ def pdf_uret(cift, boyut_ad, yol, sira=None):
     c.showPage()
     for t in ("A", "B", "C"):
         mektup_sayfasi(c, W, H, sym_k, oran, t)
+        c.showPage()
+    hazir = [(e, M.mektup(e, a, b)) for e in KLASIK + oz]          # 36 hazir mektup, 18 sayfa
+    for i in range(0, len(hazir), 2):
+        hazir_mektup_sayfasi(c, W, H, sym_k, oran, hazir[i:i + 2])
         c.showPage()
     ipucu_sayfasi(c, W, H, sym_k, oran, a, b)
     c.showPage()
