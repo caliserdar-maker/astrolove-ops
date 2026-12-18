@@ -2,7 +2,7 @@
 # Kullanim: kusur_ekle.py IS_KLASORU SAYFA.jpg ALFA.npz MOD PARAM CIKTI.json
 #   MOD kum  : tagline + cember cekirdeginde parlaklik grenu; PARAM = hedef ince doku carpani (deneme 1 kumlanmasi ~4x)
 #   MOD leke : kalin ogelerde (kucuk1/2, sonsuz, isim1/2) 6 px Gauss leke alani; PARAM = genlik (L* birimi, std)
-# Sayfa yerinde yazilir (IS klasoru kopyadir). Kusur yalniz alfa > 0.5 icinde; JPEG q95 4:4:4.
+# Sayfa yerinde yazilir (IS klasoru kopyadir). Kusur yalniz alfa > 0.5 icinde; JPEG kaynagin niceleme tablolariyla, 4:4:4.
 import sys, os, json, numpy as np, cv2
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
@@ -33,5 +33,6 @@ for ad in ogeler:
         Lr[..., 0] = np.clip(Lr[..., 0] + par * F * m, 0, 100)
         reg = np.clip(cv2.cvtColor(Lr, cv2.COLOR_Lab2RGB) * 255, 0, 255); rap[ad] = dict(genlik_L=par, leke_once=round(lo_, 4), leke_sonra=round(de.leke(reg, a), 4))
     P[y:y + h, x:x + w] = reg
-Image.fromarray(np.round(P).astype(np.uint8)).save(sayfa, quality=95, subsampling=0)
+Q_ = Image.open(sayfa).quantization                                  # ayni niceleme tablolari (yeniden kodlama greni olcuyu bozmasin)
+Image.fromarray(np.round(P).astype(np.uint8)).save(sayfa, qtables=Q_, subsampling=0)
 json.dump(dict(mod=mod, param=par, ogeler=rap), open(cikti, 'w'), indent=1); print('KUSUR', mod, par, json.dumps(rap))

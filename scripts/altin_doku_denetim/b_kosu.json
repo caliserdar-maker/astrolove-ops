@@ -1,28 +1,38 @@
 {
  "mod": "son",
  "yama_dal": "u/doku-leke-20261218",
- "varyantlar": {
-  "3": [
-   "s/^KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2')/KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')/"
-  ],
-  "4": [
-   "s/^KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2')/KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')/",
-   "s/akis_N=8, akis_adim=3.0, akis_sr=8.0/akis_N=16, akis_adim=3.0, akis_sr=8.0/"
-  ],
-  "5": [
-   "s/^KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2')/KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')/",
-   "s/akis_N=8, akis_adim=3.0, akis_sr=8.0/akis_N=16, akis_adim=3.0, akis_sr=20.0/"
-  ],
-  "6": [
-   "s/^KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2')/KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')/",
-   "s/akis_N=8, akis_adim=3.0, akis_sr=8.0/akis_N=24, akis_adim=3.0, akis_sr=20.0/"
-  ],
-  "7": [
-   "s/^KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2')/KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')/",
-   "s/akis_N=8, akis_adim=3.0, akis_sr=8.0/akis_N=16, akis_adim=3.0, akis_sr=40.0/"
-  ]
- },
+ "varyantlar": {},
  "isler": [
+  {
+   "cift": "PISCES_SCORPIO",
+   "renk": "MIDNIGHT_BLUE",
+   "i1": "EMILY",
+   "i2": "JAMES",
+   "soz": "It Began With a Kiss in the Rain",
+   "drive": "1"
+  },
+  {
+   "cift": "GEMINI_LIBRA",
+   "renk": "MIDNIGHT_BLUE",
+   "i1": "MAXIMILIAN",
+   "i2": "ZOE",
+   "soz": "Two Hearts One Soul",
+   "drive": "1"
+  },
+  {
+   "cift": "ARIES_VIRGO",
+   "renk": "MIDNIGHT_BLUE",
+   "i1": "ANNE",
+   "i2": "CAGLAYANGUL",
+   "soz": "Forever and Always"
+  },
+  {
+   "cift": "CANCER_LEO",
+   "renk": "MIDNIGHT_BLUE",
+   "i1": "SERDAR",
+   "i2": "MAXI",
+   "soz": "You Are My Sunshine"
+  },
   {
    "cift": "AQUARIUS_TAURUS",
    "renk": "MIDNIGHT_BLUE",
@@ -46,24 +56,10 @@
   },
   {
    "cift": "PISCES_SCORPIO",
-   "renk": "MIDNIGHT_BLUE",
-   "i1": "EMILY",
-   "i2": "JAMES",
-   "soz": "It Began With a Kiss in the Rain"
-  },
-  {
-   "cift": "PISCES_SCORPIO",
    "renk": "PURE_WHITE",
    "i1": "EMILY",
    "i2": "JAMES",
    "soz": "It Began With a Kiss in the Rain"
-  },
-  {
-   "cift": "ARIES_VIRGO",
-   "renk": "PURE_WHITE",
-   "i1": "ANNE",
-   "i2": "CAGLAYANGUL",
-   "soz": "Forever and Always"
   },
   {
    "cift": "GEMINI_LIBRA",
@@ -71,6 +67,14 @@
    "i1": "MAXIMILIAN",
    "i2": "ZOE",
    "soz": "Two Hearts One Soul"
+  },
+  {
+   "cift": "ARIES_VIRGO",
+   "renk": "PURE_WHITE",
+   "i1": "ANNE",
+   "i2": "CAGLAYANGUL",
+   "soz": "Forever and Always",
+   "drive": "1"
   },
   {
    "cift": "CANCER_LEO",
