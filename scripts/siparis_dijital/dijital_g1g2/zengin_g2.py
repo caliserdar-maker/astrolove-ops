@@ -78,7 +78,6 @@ def _kisa(m):
 def _cerceve(c, x, y, w, h, sym, dolgu=O.KREM):
     ic = 0.1 * inch
     Z.altin_cerceve(c, sym, x + ic, y + ic, w - 2 * ic, h - 2 * ic, 7, 0.9, dolgu=dolgu)
-    Z.altin_cerceve(c, sym, x + ic + 3.5, y + ic + 3.5, w - 2 * ic - 7, h - 2 * ic - 7, 5, 0.35)
 
 
 def kupon_ciz(c, x, y, sym, oran, metin=None, w=KP_W, h=KP_H, varyant="A", alan_adi=None, ust_yazi="LOVE COUPON"):
@@ -94,7 +93,7 @@ def kupon_ciz(c, x, y, sym, oran, metin=None, w=KP_W, h=KP_H, varyant="A", alan_
     alt_y = y + 0.1 * inch + 0.24 * inch
     c.setFillColor(HexColor("#5A6380"))
     c.setFont("Mont-M", 7)
-    c.setStrokeColor(O.CIZGI)
+    c.setStrokeColor(Z.SATIR_CIZGI)
     c.setLineWidth(0.5)
     sol = x + 0.1 * inch + 0.25 * inch
     sag = x + w - 0.1 * inch - 0.25 * inch
@@ -117,7 +116,7 @@ def kupon_ciz(c, x, y, sym, oran, metin=None, w=KP_W, h=KP_H, varyant="A", alan_
         c.setFillColor(O.MUREKKEP)
         c.setFont("Corm-SBI", 15)
         c.drawCentredString(cx, ty_ust - 15, "This coupon is good for:" if varyant == "A" else "I promise you:")
-        c.setStrokeColor(O.CIZGI)
+        c.setStrokeColor(Z.SATIR_CIZGI)
         c.setLineWidth(0.6)
         y1 = ty_ust - 15 - 0.36 * inch
         y2 = y1 - 0.3 * inch
@@ -149,7 +148,7 @@ def ozel_kart(c, x, y, sym, oran, tur, gorunen, w=KP_W, h=KP_H):
         O.satirlari_ciz(c, satir, "Corm-SB", bb, cx, y + h * 0.25 + bb * 0.82 + (len(satir) - 1) * bb * 1.12,
                         renk=HexColor("#F3E7C8"))
         alt = "LOVE COUPONS  ·  " + gorunen.upper() if tur != "on" else gorunen.upper()
-        Z.altin_yazi(c, sym, alt, "Mont-SB", 6.4, cx, y + h * 0.13, aralik=1.5)
+        Z.altin_yazi(c, sym, alt, "Mont-SB", 6.4, cx, y + h * 0.13, aralik=1.5, koyu_zemin=True)
     elif tur == "arka":
         _cerceve(c, x, y, w, h, sym)
         O.sembol_ciz(c, sym, oran, cx, y + h * 0.56, yukseklik=1.0 * inch, genislik=1.2 * inch)
@@ -162,7 +161,7 @@ def ozel_kart(c, x, y, sym, oran, tur, gorunen, w=KP_W, h=KP_H):
         c.setFillColor(O.MUREKKEP)
         c.setFont("Corm-SBI", 15)
         c.drawCentredString(cx, y + h - 1.22 * inch, "This coupon book belongs to")
-        c.setStrokeColor(O.CIZGI)
+        c.setStrokeColor(Z.SATIR_CIZGI)
         c.setLineWidth(0.6)
         sol, sag = x + 0.4 * inch, x + w - 0.4 * inch
         c.line(sol, y + h - 1.6 * inch, sag, y + h - 1.6 * inch)

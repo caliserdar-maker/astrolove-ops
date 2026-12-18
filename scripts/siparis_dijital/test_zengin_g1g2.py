@@ -3,7 +3,8 @@
 Kapsam: G1 35 / G2 17 sayfa (Letter + A4), determinizm, cifte ozel metin, yazilabilir alan sayisi, yasak metin,
 78 ciftin cifte ozel etiket/kuponlari (sayi, tekrar yok, kutuya sigma), altin kapisi (dokulu yazi PASS, duz altin FAIL; mutasyon),
 onayli uret_g1/uret_g2 ciktisi degismedi (test_dijital_g1g2.test_altin_sha256).
-v2 (Merkez karari): 36 hazir mektup (yalniz PISCES_SCORPIO burc mektuplari yazili), G2 date night sayfasi."""
+v2 (Merkez karari): 36 hazir mektup (yalniz PISCES_SCORPIO burc mektuplari yazili), G2 date night sayfasi.
+v3 (Merkez karari 18 Ara B): 10 pt alti yazi ve madde imi lacivert, 0.5 pt alti altin halka yok, rakam capraz gecis."""
 import re
 import sys
 from pathlib import Path
@@ -262,14 +263,49 @@ def test_altin_gecis_yapisi():
     renk, yer = kayit[-1]
     assert len(renk) == 3 * Z.DURAK - 2 and yer == sorted(yer) and yer[0] == 0.0 and yer[-1] == 1.0
     # tek rakamda duraklar duz aralikli DEGIL (ic govde dagilimi); 'H' gibi esit dagilimli harfte yaklasik duz
-    u, a_, k = Z._yazi_profil("Mont-SB", "2", 10.5)
+    (ux, u), (ax, a_), k = Z._yazi_profil("Mont-SB", "2", 10.5)
     y2 = k([i / (Z.DURAK - 1) for i in range(Z.DURAK)])
     duz = [i / (Z.DURAK - 1) for i in range(Z.DURAK)]
     assert max(abs(p - q) for p, q in zip(y2, duz)) > 0.05, y2
-    assert u > a_ and 0.6 < u < 0.8 and -0.05 < a_ < 0.05, (u, a_)
+    assert ux == ax == 0.0 and u > a_ and 0.6 < u < 0.8 and -0.05 < a_ < 0.05, (u, a_)
+    # capraz gecis (rakam): parlak uc sol-ustte, koyu uc sag-altta; duraklar monoton, 0..1 kapsar
+    (px, py), (qx, qy), k = Z._yazi_profil("Mont-SB", "2", Z.RAKAM_PT, Z.RAKAM_ACI)
+    yc = k(duz)
+    assert px < qx and py > qy and yc == sorted(yc) and yc[0] <= 0.0 and yc[-1] >= 1.0, (px, py, qx, qy)
     renk_tek = [d[1] for d in Z._ALTIN_TEK[sym]]
     L = [0.2126 * c.red + 0.7152 * c.green + 0.0722 * c.blue for c in renk_tek]
     assert L == sorted(L, reverse=True)                                   # ust parlak -> alt koyu
+
+
+def _altin_var(p):
+    """PDF'in ilk sayfasinda altin maskesi (r - b > 60, r > 120) pikseli sayisi (150 dpi)."""
+    im = np.asarray(O.pdf_sayfa_render(str(p), dpi=150)[0]).astype(int)
+    return int(((im[..., 0] - im[..., 2] > 60) & (im[..., 0] > 120)).sum())
+
+
+def test_kucuk_altin_yok_ince_halka_yok():
+    """Merkez karari 18 Ara (B): 10 pt alti yazi ve madde imi altin degil (lacivert; koyu zeminde krem); 0.5 pt alti altin
+    halka yok. Bilinen FAIL: ayni yazi 10 pt'de altin cikar; 0.35 pt halka hata verir."""
+    O.fontlari_hazirla()
+    sym = O.sembol_varliklari("PISCES_SCORPIO")[1]
+    assert Z.KUCUK_YAZI_PT == 10.0 and Z.INCE_HALKA_MIN == 0.5
+
+    def ciz(f):
+        p = T.tmp() / "y.pdf"
+        c = canvas.Canvas(str(p), pagesize=(4 * inch, 1 * inch))
+        f(c)
+        c.save()
+        return _altin_var(p)
+    assert ciz(lambda c: Z.altin_yazi(c, sym, "OPEN WHEN", "Mont-SB", 9.9, 2 * inch, 0.4 * inch, aralik=2)) == 0
+    assert ciz(lambda c: Z.altin_yazi(c, sym, "OPEN WHEN", "Mont-SB", 10, 2 * inch, 0.4 * inch, aralik=2)) > 100
+    assert ciz(lambda c: Z.madde_imi(c, 2 * inch, 0.5 * inch, 1.8)) == 0
+    try:
+        ciz(lambda c: Z.altin_cerceve(c, sym, 10, 10, 200, 50, 4, 0.35))
+        raise AssertionError("0.35 pt altin halka cizildi")
+    except ValueError as h:
+        assert "ince" in str(h), h
+    assert ciz(lambda c: Z.altin_cerceve(c, sym, 10, 10, 200, 50, 4, 0.8)) > 100
+
 
 
 def test_onayli_surum_degismedi():

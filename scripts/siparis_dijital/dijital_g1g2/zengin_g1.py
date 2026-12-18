@@ -70,14 +70,13 @@ def etiket_ciz(c, x, y, sym, oran, metin=None, w=ET_W, h=ET_H, alan_adi=None, ba
     ic = 0.09 * inch
     c.saveState()
     Z.altin_cerceve(c, sym, x + ic, y + ic, w - 2 * ic, h - 2 * ic, 6, 0.9, dolgu=O.KREM)
-    Z.altin_cerceve(c, sym, x + ic + 3, y + ic + 3, w - 2 * ic - 6, h - 2 * ic - 6, 4, 0.35)
     sh = 0.92 * inch
     sw = min(sh * oran, (1.0 if oran <= 1.2 else 1.3) * inch)
     sh = sw / oran
     sx = x + ic + 0.13 * inch
     O.sembol_ciz(c, sym, oran, sx + sw / 2, y + h / 2, yukseklik=sh, genislik=sw)
     ax = sx + sw + 0.12 * inch
-    c.setStrokeColor(O.CIZGI)
+    c.setStrokeColor(Z.SATIR_CIZGI)
     c.setLineWidth(0.5)
     c.line(ax, y + h * 0.24, ax, y + h * 0.76)
     tx0 = ax + 0.12 * inch
@@ -94,7 +93,7 @@ def etiket_ciz(c, x, y, sym, oran, metin=None, w=ET_W, h=ET_H, alan_adi=None, ba
     else:
         ust = y + h / 2 + 0.36 * inch
         Z.altin_yazi(c, sym, bas, "Mont-SB", bas_boy, cx, ust - bas_boy * 0.8, aralik=1.9)
-        c.setStrokeColor(O.CIZGI)
+        c.setStrokeColor(Z.SATIR_CIZGI)
         c.setLineWidth(0.6)
         for k in range(2):
             ly = ust - 0.34 * inch - k * 0.3 * inch
@@ -136,7 +135,7 @@ def mektup_sayfasi(c, W, H, sym, oran, tasarim, gorunen=None):
             O.sembol_ciz(c, sym, oran, W / 2, yb + yh - 0.62 * inch, yukseklik=0.62 * inch)
             Z.altin_yazi(c, sym, "OPEN WHEN", "Mont-SB", 8.5, kx, yb + yh - 1.3 * inch, hiza="sol", aralik=2)
             tw = O.pdfmetrics.stringWidth("OPEN WHEN", "Mont-SB", 8.5) + 2 * 8
-            c.setStrokeColor(O.CIZGI)
+            c.setStrokeColor(Z.SATIR_CIZGI)
             c.setLineWidth(0.5)
             yy = yb + yh - 1.3 * inch - 2
             c.line(kx + tw + 8, yy, W - kx, yy)
@@ -162,7 +161,7 @@ def mektup_sayfasi(c, W, H, sym, oran, tasarim, gorunen=None):
     y = ust - 1.12 * inch
     Z.altin_hat(c, sym, W / 2 - 0.55 * inch, y, W / 2 + 0.55 * inch, 0.7)
     alt = 0.95 * inch
-    c.setStrokeColor(O.CIZGI)
+    c.setStrokeColor(Z.SATIR_CIZGI)
     c.setLineWidth(0.5)
     y -= 0.62 * inch
     if tasarim == "A":
@@ -171,7 +170,7 @@ def mektup_sayfasi(c, W, H, sym, oran, tasarim, gorunen=None):
             y -= aralik
         return
     tw = Z.altin_yazi(c, sym, "OPEN WHEN", "Mont-SB", 9, kx, y + 3, hiza="sol", aralik=1.9)
-    c.setStrokeColor(O.CIZGI)
+    c.setStrokeColor(Z.SATIR_CIZGI)
     c.line(kx + tw + 8, y, W - kx, y)
     y -= aralik * 1.5
     son = alt + aralik * 1.0
@@ -207,7 +206,7 @@ def hazir_mektup_sayfasi(c, W, H, sym, oran, ciftler):
         c.setFillColor(O.MUREKKEP)
         c.setFont("Corm-SBI", 14)
         c.drawString(kx, ps_y, "P.S.")
-        c.setStrokeColor(O.CIZGI)
+        c.setStrokeColor(Z.SATIR_CIZGI)
         c.setLineWidth(0.5)
         pw = O.pdfmetrics.stringWidth("P.S.", "Corm-SBI", 14) + 6
         c.line(kx + pw, ps_y - 1, W - kx, ps_y - 1)
@@ -218,7 +217,7 @@ def hazir_mektup_sayfasi(c, W, H, sym, oran, ciftler):
         c.setFont("Corm-SBI", 14)
         lw = O.pdfmetrics.stringWidth("With love,", "Corm-SBI", 14)
         c.drawString(W / 2 + 0.3 * inch, yb + 0.5 * inch, "With love,")
-        c.setStrokeColor(O.CIZGI)
+        c.setStrokeColor(Z.SATIR_CIZGI)
         c.setLineWidth(0.5)
         c.line(W / 2 + 0.3 * inch + lw + 6, yb + 0.49 * inch, W - kx, yb + 0.49 * inch)
     c.saveState()
@@ -279,7 +278,7 @@ def hediye_sayfasi(c, W, H, sym, oran, gorunen):
     c.setFillColor(HexColor("#F3E7C8"))
     c.setFont("Corm-SB", 30)
     c.drawCentredString(W / 2, by + bh * 0.27, "Open When Letters")
-    Z.altin_yazi(c, sym, gorunen.upper(), "Mont-SB", 8.5, W / 2, by + bh * 0.17, aralik=2.4)
+    Z.altin_yazi(c, sym, gorunen.upper(), "Mont-SB", 8.5, W / 2, by + bh * 0.17, aralik=2.4, koyu_zemin=True)
     O.kesim_izgarasi(c, bx, by, 1, 1, bw, bh)
     # 2 hediye karti + 2 "open me first" karti
     kw, kh = 3.0 * inch, 2.0 * inch
@@ -294,7 +293,7 @@ def hediye_sayfasi(c, W, H, sym, oran, gorunen):
                 O.sembol_ciz(c, sym, oran, x + kw / 2, y + kh * 0.7, yukseklik=0.62 * inch, genislik=1.0 * inch)
                 c.setFillColor(O.MUREKKEP)
                 c.setFont("Mont-M", 8)
-                c.setStrokeColor(O.CIZGI)
+                c.setStrokeColor(Z.SATIR_CIZGI)
                 c.setLineWidth(0.5)
                 for j, et in enumerate(["TO", "FROM"]):
                     yy = y + kh * 0.36 - j * 0.28 * inch
@@ -317,13 +316,12 @@ def kapak_sayfasi(c, W, H, sym_b, sym_k, oran, gorunen, baslik="Open When Letter
     O.sayfa_zemin(c, W, H, O.LACIVERT)
     m = 0.45 * inch
     Z.altin_cerceve(c, sym_k, m, m, W - 2 * m, H - 2 * m, 0, 0.8)
-    Z.altin_cerceve(c, sym_k, m + 5, m + 5, W - 2 * m - 10, H - 2 * m - 10, 0, 0.4)
     O.sembol_ciz(c, sym_b, oran, W / 2, H * 0.58, yukseklik=H * 0.42, genislik=W * 0.62)
     c.setFillColor(HexColor("#F3E7C8"))
     c.setFont("Corm-SB", 40)
     c.drawCentredString(W / 2, H * 0.245, baslik)
     Z.altin_yazi(c, sym_k, alt, "Mont-SB", 10.5, W / 2, H * 0.205, aralik=2.4)
-    Z.altin_yazi(c, sym_k, gorunen.upper(), "Mont-SB", 9, W / 2, H * 0.135, aralik=2.6)
+    Z.altin_yazi(c, sym_k, gorunen.upper(), "Mont-SB", 9, W / 2, H * 0.135, aralik=2.6, koyu_zemin=True)
 
 
 def tesekkur(c, W, H, sym, oran):
