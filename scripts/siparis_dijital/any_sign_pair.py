@@ -19,7 +19,13 @@ Kullanim:
   any_sign_pair.py --receipt-json R.json [R2.json ...] [--hedef gdrive:ASTROLOVE/SIPARIS_DIJITAL | G:/My Drive/ASTROLOVE/SIPARIS_DIJITAL]
   any_sign_pair.py --etsy --since-days 14     (canli salt okuma; TOKEN_FILE, ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID;
                                                 Actions'ta kilit_bekle.py adimindan sonra)
+  any_sign_pair.py --etsy [--receipt-id N] --ozet-yaz OZET.json [--ciftler-yaz CIFTLER.txt]
+                                               (yalniz Etsy OKUMASI: config'teki ilanlari iceren receipt'lerin musteri kimliksiz
+                                                ozeti + gereken cift listesi yazilir; uretim / Drive YOK. any-sign-pair.yml bunu
+                                                kilit altinda kosar, sonra token geri yazilir, sonra --receipt-json OZET.json ile uretir)
   --kuru: uretim ve Drive yazimi yok, yalniz karar sayimi.
+  --sir-json F: her receipt klasoru Drive'a yuklenmeden ONCE scripts/guvenlik/sir_koru.py tara (F'deki sir degerleri + desenler);
+                bulgu varsa o receipt YUKLENMEZ (HATA).
   Uretim: ANY_SIGN_PYTHON (dijital_g1g2/requirements.txt pinli venv'in python'u) + ANY_SIGN_SEMBOL_ONBELLEK (sembol_onbellek.py ile
   hazirlanmis onbellek). Surum ya da onbellek tutmazsa receipt UYARI olur (PDF yok).
 Cikis: 0 (uyari / hata yok), 1 (en az bir UYARI ya da hata; ayrinti Drive notunda), 2 (yapilandirma hatasi).
@@ -59,6 +65,14 @@ BOS_DEGER_RE = re.compile(r"^\s*(not requested on this item\.?|n/?a|none|-)\s*$"
 
 
 # ---------------------------------------------------------------- yapilandirma
+def sir_tara(klasor, sir_json):
+    """yuklemeden once sir taramasi (sir_koru.py tara: deger basmaz). Bulgu ya da tarama hatasi -> HedefHatasi (yukleme yok)."""
+    r = subprocess.run([sys.executable, str(KOK / "scripts" / "guvenlik" / "sir_koru.py"), "tara", "--sir-json", str(sir_json),
+                        str(klasor)], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise HedefHatasi("sir taramasi FAIL: klasor yuklenmedi")
+
+
 def ilanlari_oku(yol=CONFIG):
     """config -> {listing_id(str): 'G1'|'G2'}. Bozuk deger DUR (fail-closed)."""
     d = json.loads(Path(yol).read_text(encoding="utf-8"))
@@ -241,7 +255,7 @@ def hata_metni(receipt, hata, simdi):
 
 
 # ---------------------------------------------------------------- akis
-def receipt_isle(rc, ilanlar, hedef, simdi, uretici=None, tmp=None, kuru=False):
+def receipt_isle(rc, ilanlar, hedef, simdi, uretici=None, tmp=None, kuru=False, sir_json=None):
     """-> 'ilan_disi' | 'atla' | 'hazir' | 'uyari' (kuru: 'kuru_hazir' | 'kuru_uyari')."""
     uretici = uretici or AU.uret
     o = ozetle(rc)
@@ -300,19 +314,23 @@ def receipt_isle(rc, ilanlar, hedef, simdi, uretici=None, tmp=None, kuru=False):
             for p in list(kok.iterdir()):                          # yarim / kurala aykiri uretim yuklenmez
                 shutil.rmtree(p) if p.is_dir() else p.unlink()
             (kok / UYARI_DOSYA).write_text(uyari_metni(r, sorunlar, simdi), encoding="utf-8")
+            if sir_json:
+                sir_tara(kok, sir_json)
             hedef.yukle(kok, r, simdi)
             return "uyari"
         (kok / NOT_DOSYA).write_text(not_metni(r, islenen, simdi), encoding="utf-8")
+        if sir_json:
+            sir_tara(kok, sir_json)
         hedef.yukle(kok, r, simdi)
         return "hazir"
 
 
-def isle(receiptler, ilanlar, hedef, simdi=None, uretici=None, tmp=None, kuru=False):
+def isle(receiptler, ilanlar, hedef, simdi=None, uretici=None, tmp=None, kuru=False, sir_json=None):
     simdi = time.time() if simdi is None else simdi
     say = dict(okunan=len(receiptler), ilan_disi=0, atla=0, hazir=0, uyari=0, hata=0, kuru_hazir=0, kuru_uyari=0)
     for rc in receiptler:
         try:
-            say[receipt_isle(rc, ilanlar, hedef, simdi, uretici=uretici, tmp=tmp, kuru=kuru)] += 1
+            say[receipt_isle(rc, ilanlar, hedef, simdi, uretici=uretici, tmp=tmp, kuru=kuru, sir_json=sir_json)] += 1
         except Exception as e:   # noqa: BLE001  (Drive / girdi hatasi: bu receipt hata, digerleri surer)
             say["hata"] += 1
             r = str((rc or {}).get("receipt_id") or "") if isinstance(rc, dict) else ""
@@ -336,7 +354,30 @@ def json_receiptler(yollar):
     return out
 
 
-def etsy_receiptler(since_days):
+def ilgili_ozetler(receiptler, ilanlar):
+    """config'teki ilanlardan en az bir kalem iceren receipt'lerin musteri kimliksiz ozeti (siparis_kisisel.ozet)."""
+    out = []
+    for rc in receiptler:
+        o = ozetle(rc)
+        if any(str(k.get("listing_id")) in ilanlar for k in o.get("kalemler") or []):
+            out.append(o)
+    return out
+
+
+def gerekli_ciftler(receiptler, ilanlar):
+    """sembol onbellegi icin: normalizasyonu TAMAM olan kalemlerin cift anahtarlari (alfabetik, tekil)."""
+    s = set()
+    for rc in receiptler:
+        for k in ozetle(rc).get("kalemler") or []:
+            if str(k.get("listing_id")) in ilanlar:
+                n = BN.normalize(kisisel_degerler(k))
+                if n.ok:
+                    s.add(n.cift)
+    return sorted(s)
+
+
+def etsy_receiptler(since_days, receipt_id=None):
+    """SALT OKUMA: yalniz GET /shops/{shop}/receipts (tara.oku; ortak Etsy istemcisi, kota kapisi). receipt_id verilirse yalniz o."""
     sys.path.insert(0, str(KOK / "scripts" / "siparis_otomatik"))
     from tara import oku                                        # ayni salt okuma + kota kapisi (KOTA_SINIRI 10)
     from etsy_common import Etsy, TokenStore
@@ -345,9 +386,12 @@ def etsy_receiptler(since_days):
         store.refresh()
     api = Etsy(store)
     try:
-        return oku(api, os.environ["ETSY_SHOP_ID"], int(time.time() - since_days * 86400))
+        rcs = oku(api, os.environ["ETSY_SHOP_ID"], int(time.time() - since_days * 86400))
     finally:
         store.write()
+    if receipt_id:
+        rcs = [r for r in rcs if str(r.get("receipt_id")) == str(receipt_id)]
+    return rcs
 
 
 def main(argv=None):
@@ -359,7 +403,17 @@ def main(argv=None):
     ap.add_argument("--hedef", default=os.environ.get("ANY_SIGN_HEDEF", VARSAYILAN_HEDEF))
     ap.add_argument("--config", default=str(CONFIG))
     ap.add_argument("--kuru", action="store_true")
+    ap.add_argument("--receipt-id", help="--etsy ile: yalniz bu siparis (rakam)")
+    ap.add_argument("--ozet-yaz", help="--etsy ile: yalniz oku, ilgili receipt ozetlerini JSON'a yaz (uretim / Drive yok)")
+    ap.add_argument("--ciftler-yaz", help="gereken cift anahtarlarini (bosluklu tek satir) dosyaya yaz")
+    ap.add_argument("--sir-json", help="yuklemeden once sir taramasi (sir_koru.py --sir-json)")
     a = ap.parse_args(argv)
+    if a.receipt_id is not None and (not a.etsy or not re.fullmatch(r"[0-9]{1,12}", a.receipt_id)):
+        print("DUR: --receipt-id yalniz --etsy ile ve yalniz rakam")
+        return 2
+    if a.ozet_yaz and not a.etsy:
+        print("DUR: --ozet-yaz yalniz --etsy ile")
+        return 2
     try:
         ilanlar = ilanlari_oku(a.config)
     except (OSError, ValueError) as e:
@@ -368,8 +422,17 @@ def main(argv=None):
     if not ilanlar:
         print("ANY_SIGN_PAIR config bos (pilot sonrasi listing_id eklenecek): islenecek ilan yok")
         return 0
-    rcs = json_receiptler(a.receipt_json) if a.receipt_json else etsy_receiptler(a.since_days)
-    say = isle(rcs, ilanlar, Hedef(a.hedef), kuru=a.kuru)
+    rcs = json_receiptler(a.receipt_json) if a.receipt_json else etsy_receiptler(a.since_days, a.receipt_id)
+    if a.ciftler_yaz:
+        c = gerekli_ciftler(rcs, ilanlar)
+        Path(a.ciftler_yaz).write_text(" ".join(c) + "\n", encoding="utf-8")
+        print(f"ANY_SIGN_PAIR gereken cift sayisi: {len(c)}", flush=True)
+    if a.ozet_yaz:
+        oz = ilgili_ozetler(rcs, ilanlar)
+        Path(a.ozet_yaz).write_text(json.dumps(oz, ensure_ascii=False), encoding="utf-8")
+        print("ANY_SIGN_PAIR", json.dumps(dict(okunan=len(rcs), ilgili=len(oz))), flush=True)
+        return 0
+    say = isle(rcs, ilanlar, Hedef(a.hedef), kuru=a.kuru, sir_json=a.sir_json)
     print("ANY_SIGN_PAIR", json.dumps(say), flush=True)
     return 1 if (say["uyari"] or say["hata"] or say["kuru_uyari"]) else 0
 
