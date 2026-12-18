@@ -135,23 +135,7 @@
    "i2": "ELIZABETH",
    "soz": "Our Love Began Under the Stars",
    "mod": "kusur"
-  },
-  {
-   "cift": "AQUARIUS_TAURUS",
-   "renk": "MIDNIGHT_BLUE",
-   "i1": "JO",
-   "i2": "AL",
-   "soz": "Love",
-   "mod": "teshis"
-  },
-  {
-   "cift": "AQUARIUS_TAURUS",
-   "renk": "PURE_WHITE",
-   "i1": "JO",
-   "i2": "AL",
-   "soz": "Love",
-   "mod": "teshis"
   }
  ],
- "not": "18 Ara dogrulama 6 (Merkez F1 + F2): yama F2 (oran 4 tur + yalniz X <= 1,05 X / 24 tur) + F1 (farkd6 / uc3 referansi esleme girdisi beklenen) + kaydirma formul kapisi (0,5 dE76 / 1,0 L*, ENGEL) + uc3; v2 = F2 oncesi (042facfc); kusur + kay_+2/-2/yok; teshis AQ MB / PW"
+ "not": "dogrulama 7 (19 Ara): F2 geri, R->I kaydirma kontrolu (uretim), 14 temiz + 4 kusur"
 }
