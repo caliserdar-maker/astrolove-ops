@@ -126,7 +126,7 @@ ONAYLI_BETIKLER = {                                                   # cagrilan
     "scripts/siparis_onizle/halka_yama/TABAN_aed20f78.sha256": "7b39111319cd700aa9d819389173e2aa8554d0b259223adc0de8b02472f2102c",
     "scripts/siparis_onizle/halka_yama/bindir.sh": "453b9cd3a688c41c687b1a159b9af3a9a023f10d30a64ca26c1d836a71b7c878",
     "scripts/siparis_onizle/halka_yama/halka_kodla.py": "4d5a27b4a98e549c95a3d8df2b14b25abd0d34847d9090630a26743544a7448f",
-    "scripts/siparis_onizle/halka_yama/kapi_a.py": "9fc1933c1a2ef2ea03f879666d8e27e31b5f7bbd641550b9560a29e6ee3e9c68",
+    "scripts/siparis_onizle/halka_yama/kapi_a.py": "04bb367d3bf2ed3245ca27491599899b62ac99c658a4b57efa3af274d9678148",
     "scripts/siparis_onizle/halka_yama/olcu.py": "b8d78534809cc9b2d34490c5d659366d773969fc358b650db024bc55bef5b935",
     "scripts/siparis_onizle/halka_yama/renk_uyum.py": "cf7894869116e18123d3a4162e12b4cfc47fba5d8c7a49075f726ce40cab4d77",
     "scripts/siparis_onizle/halka_yama/siparis_kapi.py": "cba89ae3f2e2df316d03e69847c9d70848f256eb71d704d161103f929a5a5b11",

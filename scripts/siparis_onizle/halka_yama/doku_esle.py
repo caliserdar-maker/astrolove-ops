@@ -4,14 +4,13 @@
 # L*'deki ortanca a*b*'ye cekilir (parlama / golge TONU sembolunki olur). Kenar pikseli alfa kadar (renk_uyum ile ayni yumusak gecis).
 # Cekirdek = alfa > 0.95, 5x5 asindirma (renk_uyum / siparis_kapi ortanca maskesiyle AYNI; kenar karisimi olcuye girmez).
 # 19 Ara deneme 1 dersi: piksel piksel yuzdelik eslemesi motorun ince grenini BUYUTTU (sembol puruzsuz saten; ince doku orani 2-3x -> 4-8x).
-# Bu yuzden L* = taban (alfa agirlikli Gauss, SIG px) + ince ayrinti: yuzdelik eslemesi TABANA uygulanir, ince ayrinti sembolun ince doku
+# Bu yuzden L* = taban (kenar koruyan bilateral; deneme 2'de Gauss taban lekelenmeyi buyuttu) + ince ayrinti: yuzdelik eslemesi TABANA uygulanir, ince ayrinti sembolun ince doku
 # duzeyine KISILIR (hic buyutulmez); a*b* tablodan TABAN L*'ye gore okunur (renk tanesi olusmaz).
 # olc(): kapi j (siparis_kapi.py) ve renk_olcum.json icin oge basina doku olcusu (esikler siparis_kapi.py'de, gerekce orada).
 import numpy as np, cv2
 
 Q = np.linspace(0, 100, 101)
 NB = 24                                                     # ana L* yuzdelik kutulari (ton tablosu)
-SIG = 2.0                                                   # taban / ince ayrinti ayirma (px, 7200 genislikte)
 SIG_OLC = 1.0                                               # ince doku olcusu: cekirdekte ortanca |L* - Gauss_1px(L*)|
 
 
@@ -38,10 +37,10 @@ def _Lharita(reg):
     return cv2.cvtColor(np.asarray(reg, np.float32) / 255, cv2.COLOR_RGB2Lab)
 
 
-def _taban(L, w, s=SIG):
-    """Alfa agirlikli (normalize) Gauss: zemin pikseli tabana karismaz."""
-    num = cv2.GaussianBlur(L * w, (0, 0), s); den = cv2.GaussianBlur(w, (0, 0), s)
-    return np.where(den > 1e-4, num / np.maximum(den, 1e-4), L)
+def _taban(L, w=None):
+    """Kenar koruyan taban (bilateral, renk 8 L*, uzay 8 px, cap 17): bizotaj / kabarti kenarlari korunur, motorun lekelenmesi (deneme 2:
+    Gauss tabanla esleme 10-20 px lekeleri buyuttu) tabana girmez. Zemin (koyu / acik) L* farki > 8 oldugundan tabana karismaz."""
+    return cv2.bilateralFilter(np.ascontiguousarray(L, np.float32), 17, 8.0, 8.0)
 
 
 def ince(Lr, m):
