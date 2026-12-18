@@ -129,7 +129,7 @@ ONAYLI_BETIKLER = {                                                   # cagrilan
     "scripts/siparis_onizle/halka_yama/kapi_a.py": "9fc1933c1a2ef2ea03f879666d8e27e31b5f7bbd641550b9560a29e6ee3e9c68",
     "scripts/siparis_onizle/halka_yama/olcu.py": "b8d78534809cc9b2d34490c5d659366d773969fc358b650db024bc55bef5b935",
     "scripts/siparis_onizle/halka_yama/renk_uyum.py": "cf7894869116e18123d3a4162e12b4cfc47fba5d8c7a49075f726ce40cab4d77",
-    "scripts/siparis_onizle/halka_yama/siparis_kapi.py": "3a0ccea04132427359a9dd450b04713822a66b3bb3b2c034846f3c034907f03d",
+    "scripts/siparis_onizle/halka_yama/siparis_kapi.py": "cba89ae3f2e2df316d03e69847c9d70848f256eb71d704d161103f929a5a5b11",
     "scripts/siparis_onizle/halka_yama/siparis_uret.py": "fd669b5d928172baa46a27bd3440a76c4bf0c6e3d19ecbbf53df065ceea90cf3",
     "scripts/siparis_onizle/halka_yama/teslim_jpg.py": "d0beb35d7d540c5e399119431abc57553a870a6001cda422c2471163c037cde3",
     "scripts/siparis_onizle/kesit_olcum.py": "f89f5b8316a90e12f8dd3aded6ffbd8ae3fabd06fd0ca3ca48573ca6a77f2ec3",

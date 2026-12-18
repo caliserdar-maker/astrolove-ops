@@ -285,15 +285,16 @@ sonuc['h']['PASS'] = bool((ro_t.get('h') or {}).get('PASS'))
 sonuc['i'] = dict(ro_t.get('dikis') or {}); sonuc['i']['PASS'] = bool((ro_t.get('dikis') or {}).get('PASS'))
 if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 2026 j) DOKU (KARARLAR_20261218_32 / _35; bayrak, varsayilan KAPALI)
     # Her altin oge (kucuk1/2, sonsuz, isim1/2, tagline, cember) cekirdeginde (alfa > 0.95, 5x5 asindirma; kenar karisimi yok) son JPEG'den:
-    # |L* P10 / P50 / P90 - ana| <= DOKU_L ve parlama / golge tonu (ust / alt %10 L* ortancasi) dE00 (ana ile) <= DOKU_TON. Egim orani BILGI.
+    # |L* P10 / P50 / P90 - ana| <= DOKU_L, parlama / golge tonu (ust / alt %10 L* ortancasi) dE00 (ana ile) <= DOKU_TON ve ince doku
+    # (gren / kumlanma: ortanca |L* - Gauss_1px|) orani oge / ana <= DOKU_INCE. Egim orani BILGI.
     # Esik gerekcesi: doku-esle olcumu (6 cift x MB / PW; RAPOR_DOKU_ESLE_20261219): DOKU_ESLE'li en kotu + pay; eslemesiz uretimin en iyisi bu esigi asar.
-    DOKU_L, DOKU_TON = 4.0, 4.0
+    DOKU_L, DOKU_TON, DOKU_INCE = 4.0, 4.0, 1.5
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import doku_esle as _de
     _og = [a_ for a_ in ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember') if a_ in K and not (s.get('isim_duzen') and a_ in ('isim1', 'isim2'))]
     _dk = _de.olc(P.astype(np.float32), z, K, _og)
-    _ih = {a_: [k_ for k_ in ('dP10', 'dP50', 'dP90') if abs(v_[k_]) > DOKU_L] + [k_ for k_ in ('parlama_dE00', 'golge_dE00') if v_[k_] > DOKU_TON]
+    _ih = {a_: [k_ for k_ in ('dP10', 'dP50', 'dP90') if abs(v_[k_]) > DOKU_L] + [k_ for k_ in ('parlama_dE00', 'golge_dE00') if v_[k_] > DOKU_TON] + (['ince_orani'] if v_['ince_orani'] > DOKU_INCE else [])
            for a_, v_ in _dk['ogeler'].items() if not v_.get('olculemedi')}
-    sonuc['j'] = dict(**_dk, esik=dict(L=DOKU_L, ton=DOKU_TON), asim={a_: v_ for a_, v_ in _ih.items() if v_},
+    sonuc['j'] = dict(**_dk, esik=dict(L=DOKU_L, ton=DOKU_TON, ince=DOKU_INCE), asim={a_: v_ for a_, v_ in _ih.items() if v_},
                       PASS=bool(_og and not any(v_.get('olculemedi') for v_ in _dk['ogeler'].values()) and not any(_ih.values())))
 sonuc['PASS'] = bool(all(v['PASS'] for k, v in sonuc.items() if isinstance(v, dict)))
 print(json.dumps(sonuc, ensure_ascii=False))
