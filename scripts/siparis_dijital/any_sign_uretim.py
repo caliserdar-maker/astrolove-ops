@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Any Sign Pair uretim ADAPTORU (U2, 18 Ara 2026). G1 (Open When mektup seti) / G2 (ask kuponu) PDF uretim kodu bu depoda HENUZ YOK
-(U2 pilot calismasi: uret_g1.py, uret_g2.py, ortak.py; ayri commit'le eklenecek). Bu modul arayuzu soyutlar:
+"""Any Sign Pair uretim ADAPTORU (U2, 18 Ara 2026). G1 (Open When mektup seti) / G2 (ask kuponu) PDF uretim kodu:
+scripts/siparis_dijital/dijital_g1g2/ (uret_g1.py, uret_g2.py, g1g2_ortak.py; sembol onbellegi once sembol_onbellek.py ile hazirlanir,
+dizini ANY_SIGN_SEMBOL_ONBELLEK; onbellek yoksa uretim UretimHatasi verir). Bu modul arayuzu soyutlar:
 
     uret(urun, cift, cikti_dir) -> [Path, ...]       urun: "G1" | "G2"; cift: 78 adlandirmasi (ornek "PISCES_SCORPIO")
 
-Uretim modulu dizini: ANY_SIGN_URETIM_DIR ortam degiskeni (yoksa <depo>/scripts/dijital_g1g2). Modul ayri ALT SURECTE yuklenir
+Uretim modulu dizini: varsayilan <depo>/scripts/siparis_dijital/dijital_g1g2; ANY_SIGN_URETIM_DIR yalniz gecersiz kilma. Modul ayri ALT SURECTE yuklenir
 (uretim kodunun kendi `ortak` modulu siparis_otomatik/ortak.py ile ad cakismasi olmasin). Modulde sirasiyla:
   1) uret(cift, cikti_dir) -> list[path]   (varsayilan arayuz)
   2) calistir(cift, sadece_pdf=True) -> (pdf, ...)   (U2 pilot kodu; PDF'ler cikti_dir'e kopyalanir)
 Donen her dosya var, bos degil, .pdf olmali; yoksa UretimHatasi (cagiran URETMEZ, Serdar'a UYARI yazar).
-Alt surece ortam SUZULUR (yalniz IZINLI_ORTAM + PYTHON* + ANY_SIGN_* + LC_*): TOKEN_FILE, ETSY_*, GH_TOKEN, RCLONE_* gibi sirler gecmez.
+Yorumlayici: ANY_SIGN_PYTHON (dijital_g1g2/requirements.txt pinli venv'in python'u; yoksa bu surecin python'u; surum tutmazsa uretim
+SurumHatasi verir). Alt surece ortam SUZULUR (yalniz IZINLI_ORTAM + PYTHON* + ANY_SIGN_* + LC_*): TOKEN_FILE, ETSY_*, GH_TOKEN, RCLONE_* gibi sirler gecmez.
 Donusten sonra cikti_dir'de yalniz donen PDF'ler kalir (uretim kodunun ara dosyalari silinir; yuklenen klasore karismaz).
 """
 import json
@@ -73,7 +75,16 @@ def yalniz_bunlar(klasor, dosyalar):
 
 
 def uretim_dizini():
-    return Path(os.environ.get("ANY_SIGN_URETIM_DIR") or (KOK / "scripts" / "dijital_g1g2"))
+    return Path(os.environ.get("ANY_SIGN_URETIM_DIR") or (KOK / "scripts" / "siparis_dijital" / "dijital_g1g2"))
+
+
+def python_yolu(python=None):
+    """uretim yorumlayicisi: arguman > ANY_SIGN_PYTHON (dijital_g1g2/requirements.txt venv'i) > bu surec. Yoksa UretimHatasi.
+    Surum uyusmazligini uretim kodu (g1g2_ortak.surum_kontrol) yakalar: SurumHatasi -> UretimHatasi -> akista UYARI."""
+    py = python or os.environ.get("ANY_SIGN_PYTHON") or sys.executable
+    if not Path(py).is_file():
+        raise UretimHatasi("uretim python'u yok (ANY_SIGN_PYTHON)")
+    return str(py)
 
 
 def uret(urun, cift, cikti_dir, dizin=None, python=None):
@@ -82,10 +93,11 @@ def uret(urun, cift, cikti_dir, dizin=None, python=None):
     d = Path(dizin) if dizin else uretim_dizini()
     if not (d / f"{MODUL[urun]}.py").is_file():
         raise UretimHatasi(f"uretim kodu yok: {MODUL[urun]}.py (ANY_SIGN_URETIM_DIR)")
+    py = python_yolu(python)
     out = Path(cikti_dir)
     out.mkdir(parents=True, exist_ok=True)
     try:
-        r = subprocess.run([python or sys.executable, "-c", _ALT, str(d), MODUL[urun], cift, str(out.resolve())],
+        r = subprocess.run([py, "-c", _ALT, str(d), MODUL[urun], cift, str(out.resolve())],
                            capture_output=True, text=True, timeout=SURE_SN, env=suzulmus_ortam())
     except subprocess.TimeoutExpired:
         raise UretimHatasi(f"uretim {SURE_SN} sn'de bitmedi")

@@ -20,6 +20,8 @@ Kullanim:
   any_sign_pair.py --etsy --since-days 14     (canli salt okuma; TOKEN_FILE, ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID;
                                                 Actions'ta kilit_bekle.py adimindan sonra)
   --kuru: uretim ve Drive yazimi yok, yalniz karar sayimi.
+  Uretim: ANY_SIGN_PYTHON (dijital_g1g2/requirements.txt pinli venv'in python'u) + ANY_SIGN_SEMBOL_ONBELLEK (sembol_onbellek.py ile
+  hazirlanmis onbellek). Surum ya da onbellek tutmazsa receipt UYARI olur (PDF yok).
 Cikis: 0 (uyari / hata yok), 1 (en az bir UYARI ya da hata; ayrinti Drive notunda), 2 (yapilandirma hatasi).
 """
 import argparse
