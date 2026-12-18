@@ -319,9 +319,8 @@ if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 
         _dk = dict(ogeler={}, hata=f'{type(_e).__name__}: {_e}'[:200])
     _ky = {}                                                          # esleme kaydirmasi (renk_uyum doku_olcum.json, ayni is klasoru)
     try:
-        import glob as _gl
-        _dy = [f'{IS}/son/{c}/doku_olcum.json'] if os.path.exists(f'{IS}/son/{c}/doku_olcum.json') else sorted(
-            p_ for p_ in _gl.glob(f'{IS}/**/doku_olcum.json', recursive=True) if os.path.basename(os.path.dirname(p_)) == c)
+        # MB: renk_uyum OD = IS/son; DB / PW (kapi_db_pw): IS = <renk>/kapi_<olcu>, renk_uyum OD = <renk>/son (db_pw_uret)
+        _dy = [p_ for p_ in (f'{IS}/son/{c}/doku_olcum.json', f'{os.path.dirname(os.path.abspath(IS))}/son/{c}/doku_olcum.json') if os.path.exists(p_)]
         if len(_dy) == 1: _ky = {a_: v_.get('kaydirma_dE00') for a_, v_ in json.load(open(_dy[0]))['esleme'].items() if isinstance(v_, dict)}
     except Exception:
         _ky = {}

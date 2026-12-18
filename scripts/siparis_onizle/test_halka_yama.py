@@ -162,7 +162,7 @@ def bayrak_kapali(sat):
     return out
 
 
-for f in ("siparis_uret.py", "renk_uyum.py", "olcu.py", "teslim_jpg.py", "siparis_kapi.py"):
+for f in ("siparis_uret.py", "renk_uyum.py", "olcu.py", "teslim_jpg.py", "siparis_kapi.py", "kapi_db_pw.py"):   # 18 Ara: kapi_db_pw L iki kol (DOKU_ESLE)
     eski = git("show", f"{REF}:motor_gpt/{f}").splitlines(); yeni = (YAMA / f).read_text().splitlines()
     kapali = bayrak_kapali(yeni)
     fark = [k for k in range(max(len(eski), len(kapali))) if (eski[k] if k < len(eski) else None) != (kapali[k] if k < len(kapali) else None)]
@@ -269,6 +269,35 @@ def yerel_leke_testi():
     kontrol(f"esle yerel siniri: genel germe 1.5x degismez (en buyuk duzeltme {float(np.abs(dzg).max()):.3f} L* < 0.5)", float(np.abs(dzg).max()) < 0.5)
 
 
+def leke_esleme_testi():
+    """PW L kapisi esleme kolu (leke_esleme.py; Merkez 18 Ara (b')): leke_kontrol ile ayni olcu / esik, ortanca kaydirma yerine tek duze ton egrisi.
+    Bilinen PASS: eslemesiz (sabit kaydirma) -> f kimlik (+ sabit); ton eslemesi (germe 1.8x). Bilinen FAIL: 10 L* leke uc boyda (L'nin en kucuk
+    duyarliligi ~1.2 x esik, orta ~4 x esik, buyuk = oge alaninin %20'si), germe ustune. Ortanca kaydirma (eski leke_kontrol) germede FAIL verir."""
+    import cv2
+    sys.path.insert(0, str(YAMA)); import leke_esleme as le
+    H, W = 420, 700; yy, xx = np.mgrid[0:H, 0:W]; rng = np.random.default_rng(3)
+    al = np.zeros((H, W), np.uint8); cv2.ellipse(al, (350, 210), (260, 150), 0, 0, 360, 255, 60)
+    dt = cv2.distanceTransform((al > 127).astype(np.uint8), cv2.DIST_L2, 5)
+    L = (45 + 30 * np.clip(dt / 30, 0, 1) + 8 * np.sin(xx / 37.0) + 3 * cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), 2)).astype(np.float32)
+    med = float(np.median(L[al > 127])); G = med + 1.8 * (L - med)
+    m_ = le.olc(L, L + 3.0, al)
+    kontrol(f"leke_esleme: eslemesiz (sabit +3 L*) f = kimlik (sapma {m_.get('kimlik_sapma')} < 0.5), PASS, kutu {m_.get('kutu')} x en az {m_.get('kutu_px_min')} px",
+            m_['PASS'] and m_['kimlik_sapma'] < 0.5, m_)
+    m_ = le.olc(L, G, al)
+    kontrol(f"leke_esleme: ton eslemesi (germe 1.8x) PASS (kume {m_['kume_px']} <= {m_['esik_px']}, egim en buyuk {m_['egim_max']})", m_['PASS'], m_)
+    r0 = G - L; r0 = r0 - np.median(r0[dt > 3])
+    n0, _, st0, _ = cv2.connectedComponentsWithStats(((np.abs(r0) > 6) & (dt > 3)).astype(np.uint8), 8)
+    kontrol("leke_esleme gerekcesi: ortanca kaydirma (leke_kontrol) ton eslemesinde FAIL", n0 > 1 and st0[1:, cv2.CC_STAT_AREA].max() > m_['esik_px'])
+    esik = m_['esik_px']; ys, xs = np.nonzero(dt >= dt.max() - 1); cy, cx = int(ys[len(ys) // 2]), int(xs[len(xs) // 2]); ic = dt > 3
+    for ad, hedef in (("en kucuk duyarlilik (1.2 x esik)", 1.2 * esik), ("orta (4 x esik)", 4 * esik), ("buyuk (oge alaninin %20'si)", 0.2 * ic.sum())):
+        rr = 1.0
+        while (((yy - cy) ** 2 + (xx - cx) ** 2 <= rr * rr) & ic).sum() < hedef: rr += 1
+        Gk = G + 10.0 * ((yy - cy) ** 2 + (xx - cx) ** 2 <= rr * rr) * (al > 127)
+        m_ = le.olc(L, Gk.astype(np.float32), al)
+        kontrol(f"leke_esleme: 10 L* leke {ad} ({int(hedef)} px) FAIL (kume {m_['kume_px']} > {m_['esik_px']})", not m_['PASS'], m_)
+
+
 yerel_leke_testi()
+leke_esleme_testi()
 print("halka_yama testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)
