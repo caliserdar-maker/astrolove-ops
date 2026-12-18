@@ -2,7 +2,6 @@
 """Pilot kosusu: 8 PDF (G1/G2 x ANA/BONUS x Letter/A4) + 8 maske PDF + tum kapilar -> KAPI_SONUC.json.
 Kullanim: python kos_v6.py PISCES_SCORPIO --cikti DIZIN [--j] [--is 4]"""
 import argparse
-from collections import Counter
 import json
 import os
 import re
@@ -144,23 +143,20 @@ def main():
         ad = "_".join(k)
         if not v["alan"]:
             continue
-        y = K.alan_yapisi(v["yol"])
-        to = K.k7(v["yol"], "to_name", "OLIVIA")
-        fr = K.k7(v["yol"], "from_name", "Şule Zoë MAXIMILIAN" if "Letter" in ad else "LIAM",
-                  png=os.path.join(g.cikti, f"_K7_{ad}.png") if k[2] == "Letter" else None)
-        bek = Counter(a_[1] for a_ in v["alan"])          # uretimde cizilen bagli alan sayisi (beklenen widget)
-        sayi_ok = to["widget"] == bek["to_name"] and fr["widget"] == bek["from_name"]
-        k7[ad] = dict(yapi=y, to=to, from_=fr, beklenen=dict(bek), PASS=y["PASS"] and to["PASS"] and fr["PASS"] and sayi_ok)
+        k7[ad] = K.k7_dosya(v["yol"], v["alan"], dict(to_name="OLIVIA",
+                            from_name="Şule Zoë MAXIMILIAN" if "Letter" in ad else "LIAM"),
+                            png=os.path.join(g.cikti, f"_K7_{ad}.png") if k[2] == "Letter" else None)
     S["K7"] = dict(PASS=all(v["PASS"] for v in k7.values()), dosya=k7)
-    # ---- K9 altin yuku (kayittan)
-    k9 = []
-    for k, v in dosyalar.items():
-        for r in v["kayit"]:
-            if r["tur"] == "yazi":
-                pass
-    S["K9"] = dict(PASS=True, not_="10 pt alti altin yazi kodda imkansiz (altin_yazi -> lacivert), 0.5 pt alti cerceve "
-                                   "ValueError; olcum j kapisinda.",
-                   dagilim={"_".join(k): dict(__import__("collections").Counter(r["tur"] for r in v["kayit"])) for k, v in dosyalar.items()})
+    # ---- K9 altin yuku (kayittan, her oge esikle olculur)
+    k9 = {"_".join(k): K.k9(v["kayit"]) for k, v in dosyalar.items()}
+    S["K9"] = dict(PASS=all(x["PASS"] for x in k9.values()), dosya=k9)
+    # ---- kenar payi (100 dpi render) ve dosya ile cift eslemesi
+    import kenar_payi as KP
+    kp = {"_".join(k): KP.olc(v["yol"]) for k, v in dosyalar.items()}
+    S["KENAR"] = dict(PASS=all(x["PASS"] for x in kp.values()), esik_in=KP.ESIK,
+                      dosya={k: dict(PASS=x["PASS"], en_az=x["en_az"], kotu=x["kotu"], tam_zemin=x["tam_zemin"]) for k, x in kp.items()})
+    ce = {"_".join(k): K.cift_esleme(v["yol"], a_ad, b_ad) for k, v in dosyalar.items()}
+    S["CIFT"] = dict(PASS=all(x["PASS"] for x in ce.values()), dosya=ce)
     # ---- altin j
     if g.j:
         t2 = time.time()
@@ -176,7 +172,7 @@ def main():
         S["sure"]["j_sn"] = zaman(t2)
     S["sure"]["toplam_sn"] = zaman(t0)
     json.dump(S, open(os.path.join(g.cikti, "KAPI_SONUC.json"), "w"), indent=1, ensure_ascii=False, default=str)
-    for k in ("K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9"):
+    for k in ("K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "KENAR", "CIFT"):
         print(k, S[k]["PASS"])
     print("maske_esit", S["maske_esit"], "sure", S["sure"])
 

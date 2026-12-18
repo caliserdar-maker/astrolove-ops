@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """G1/G2 v6 pilot testleri (18 Ara 2026; ONERI v6, KARARLAR_20261218_81). Ag KAPALI; sahte sembol + gecici onbellek
 test_dijital_g1g2'den. Her kapi bilinen PASS + bilinen FAIL ile denenir (CLAUDE.md KALITE KURALLARI 3).
-Kapsam: sayfa sayisi (plan 120 / 76 -> 75, 39 / 49), PDF'ten sayim = veri (K2) ve takip satiri = oge (K3), K1 sablon,
+Kapsam: sayfa sayisi (120 / 76, 39 / 50; bonus +1 Start here, G1 -1 takimyildiz), PDF'ten sayim = veri (K2) ve takip satiri = oge (K3), K1 sablon,
 K5 tekrar, K6 yasak ifade, K7 bagli isim alani (PDFium), K8 burc adi sizintisi, altin j (oge basina; duz altin FAIL,
-kayit disi altin FAIL), determinizm, onayli uret_g1 / uret_g2 degismedi."""
+kayit disi altin FAIL), K9 altin yuku, kenar payi, dosya-cift eslemesi, determinizm (G1 + G2), onayli uret_g1 / uret_g2 degismedi."""
 import sys
 from pathlib import Path
 
@@ -119,12 +119,27 @@ def test_k7_bagli_isim_alani():
     S.ALAN_KAYIT.clear()
     S.isim_alani(c, "from", 20, 200, 120)
     S.isim_alani(c, "from", 20, 150, 120)
-    c.acroForm.textfield(name="from_nam", x=20, y=100, width=120, height=18, fontName="Times-Italic", fontSize=12)
     c.showPage()
     c.save()
-    p.write_bytes(alan_bagla.bagla(p.read_bytes()))
-    r = K.k7(str(p), "from_name", "LIAM")
-    assert r["widget"] == 2 != 3, r
+    ham = p.read_bytes()
+    kayit = list(S.ALAN_KAYIT)
+    # bilinen FAIL 1: baglanmamis alanlar (Kids yok; PDFium ayni adli alanlari yine de doldurur, yapi kontrolu yakalar)
+    assert not K.k7_dosya(str(p), kayit, {"from_name": "LIAM"})["PASS"]
+    p.write_bytes(alan_bagla.bagla(ham))
+    assert K.k7_dosya(str(p), kayit, {"from_name": "LIAM"})["PASS"]          # bilinen PASS
+    # bilinen FAIL 2: uretim kaydinda olmayan fazladan ayni adli alan -> widget sayisi beklenenden farkli
+    p2 = T.tmp() / "alan2.pdf"
+    c = canvas.Canvas(str(p2), pagesize=(300, 300))
+    S.ALAN_KAYIT.clear()
+    S.isim_alani(c, "from", 20, 200, 120)
+    S.isim_alani(c, "from", 20, 150, 120)
+    kayit2 = list(S.ALAN_KAYIT)
+    S.isim_alani(c, "from", 20, 100, 120)
+    c.showPage()
+    c.save()
+    p2.write_bytes(alan_bagla.bagla(p2.read_bytes()))
+    r = K.k7_dosya(str(p2), kayit2, {"from_name": "LIAM"})
+    assert not r["PASS"] and r["from_"]["widget"] == 3, r
 
 
 def test_k8_burc_adi_sizintisi():
@@ -191,10 +206,47 @@ def test_k4_yazi_cakismasi():
 
 def test_determinizm():
     d = T.tmp()
-    a = g2_v6.uret("PISCES_SCORPIO", str(d))
-    b = uretim()["g2"]
-    for k in a:
-        assert T.sha(a[k]["yol"]) == T.sha(b[k]["yol"]), k
+    for urun, mod in (("g1", g1_v6), ("g2", g2_v6)):
+        a = mod.uret("PISCES_SCORPIO", str(d))
+        b = uretim()[urun]
+        for k in a:
+            assert T.sha(a[k]["yol"]) == T.sha(b[k]["yol"]), (urun, k)
+
+
+def test_k9_altin_yuku():
+    u = uretim()
+    for urun in ("g1", "g2"):
+        for k, v in u[urun].items():
+            r = K.k9(v["kayit"])
+            assert r["PASS"] and r["yazi_en_kucuk"] >= Z.KUCUK_YAZI_PT and r["lw_en_ince"] >= Z.INCE_HALKA_MIN, (urun, k, r)
+    # bilinen FAIL: 9 pt altin yazi, 0.3 pt altin hat, olcusu kayitsiz cerceve, bilinmeyen tur
+    for kotu in ([dict(sayfa=1, tur="yazi", boy=9.0)], [dict(sayfa=1, tur="hat", lw=0.3)],
+                 [dict(sayfa=1, tur="cerceve")], [dict(sayfa=1, tur="leke")]):
+        assert not K.k9(kotu)["PASS"], kotu
+    assert K.k9([dict(sayfa=1, tur="yazi", boy=10.0), dict(sayfa=1, tur="hat", lw=0.5)])["PASS"]
+    # uretim yolu: kayitli altin_yazi / cerceve / hat gercekten boy ve lw yazar (mutasyon: kayit silinirse FAIL)
+    kay = next(iter(u["g1"].values()))["kayit"]
+    assert all("boy" in r for r in kay if r["tur"] == "yazi") and all("lw" in r for r in kay if r["tur"] in ("cerceve", "hat"))
+
+
+def test_kenar_payi_ve_cift_esleme():
+    import kenar_payi as KP
+    u = uretim()
+    for urun in ("g1", "g2"):
+        for k, v in u[urun].items():
+            assert KP.olc(v["yol"])["PASS"], (urun, k)
+            assert K.cift_esleme(v["yol"], "Pisces", "Scorpio")["PASS"], (urun, k)
+    # bilinen FAIL: kenara 0.1 in yakin yazi; yanlis cift adi ve yabanci burc
+    from reportlab.pdfgen import canvas
+    p = T.tmp() / "Love_Coupons_Aries_Scorpio_MAIN_US_Letter.pdf"
+    c = canvas.Canvas(str(p), pagesize=(612, 792))
+    c.setTitle("Love Coupon Book - Aries & Scorpio")
+    c.drawString(7, 400, "Aries and Scorpio")
+    c.showPage()
+    c.save()
+    assert not KP.olc(str(p))["PASS"]
+    r = K.cift_esleme(str(p), "Pisces", "Scorpio")
+    assert not r["PASS"] and any("Aries" in h for h in r["hata"]), r
 
 
 def test_onayli_surum_degismedi():

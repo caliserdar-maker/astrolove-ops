@@ -45,11 +45,12 @@ def _kutu(c, x0, y0, x1, y1):
     return (min(xs), min(ys), max(xs), max(ys))
 
 
-def _yeni(c, tur, kutu):
+def _yeni(c, tur, kutu, **olcu):
+    """olcu: yazi icin boy (pt), cerceve/hat icin lw (pt); K9 kapisi bunlari esikle karsilastirir."""
     s = c.getPageNumber()
     _SAYAC[s] = _SAYAC.get(s, 0) + 1
     i = _SAYAC[s]
-    KAYIT.append(dict(sayfa=s, tur=tur, kutu=tuple(round(v, 3) for v in kutu), id=i))
+    KAYIT.append(dict(sayfa=s, tur=tur, kutu=tuple(round(v, 3) for v in kutu), id=i, **olcu))
     return i
 
 
@@ -64,7 +65,7 @@ def altin_yazi(c, sym_yol, metin, font, boy, x, y, hiza="orta", aralik=0.0, koyu
     w = pdfmetrics.stringWidth(metin, font, boy) + aralik * max(0, len(metin) - 1)
     x0 = x - w / 2 if hiza == "orta" else (x - w if hiza == "sag" else x)
     asc, desc = pdfmetrics.getAscent(font, boy), pdfmetrics.getDescent(font, boy)
-    i = _yeni(c, "yazi", _kutu(c, x0 - 1, y + desc - 1, x0 + w + 1, y + asc + 1))
+    i = _yeni(c, "yazi", _kutu(c, x0 - 1, y + desc - 1, x0 + w + 1, y + asc + 1), boy=boy)
     if not MASKE:
         return _ASIL["yazi"](c, sym_yol, metin, font, boy, x, y, hiza, aralik, koyu_zemin, aci)
     c.saveState()
@@ -85,7 +86,7 @@ def altin_yazi(c, sym_yol, metin, font, boy, x, y, hiza="orta", aralik=0.0, koyu
 def altin_cerceve(c, sym_yol, x, y, w, h, r, lw, dolgu=None):
     if lw < Z.INCE_HALKA_MIN:
         raise ValueError(f"altin cerceve cok ince ({lw} pt < {Z.INCE_HALKA_MIN}): j kapisi olcemez")
-    i = _yeni(c, "cerceve", _kutu(c, x - lw, y - lw, x + w + lw, y + h + lw))
+    i = _yeni(c, "cerceve", _kutu(c, x - lw, y - lw, x + w + lw, y + h + lw), lw=lw)
     if not MASKE:
         return _ASIL["cerceve"](c, sym_yol, x, y, w, h, r, lw, dolgu)
     if dolgu is not None:
@@ -108,7 +109,7 @@ def altin_cerceve(c, sym_yol, x, y, w, h, r, lw, dolgu=None):
 
 
 def altin_hat(c, sym_yol, x0, y, x1, lw):
-    i = _yeni(c, "hat", _kutu(c, x0, y - lw / 2, x1, y + lw / 2))
+    i = _yeni(c, "hat", _kutu(c, x0, y - lw / 2, x1, y + lw / 2), lw=lw)
     if not MASKE:
         return _ASIL["hat"](c, sym_yol, x0, y, x1, lw)
     c.saveState()

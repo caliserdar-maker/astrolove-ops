@@ -412,3 +412,63 @@ def cakisma(yol, oran_esik=0.25):
         tp.close()
     d.close()
     return dict(PASS=not bul, n=len(bul), ornek=bul[:15], sayfa=sorted({x["sayfa"] for x in bul}))
+
+
+# ---------------------------------------------------------------- K9 altin yuku (kayittan, olcerek)
+def k9(kayit, yazi_min=None, lw_min=None):
+    """Her altin kaydi esikle karsilastirilir: yazi boy >= KUCUK_YAZI_PT, cerceve/hat lw >= INCE_HALKA_MIN.
+    Olcusu kayitli olmayan yazi/cerceve/hat da FAIL (olculmeyen oge kalmaz). Sembol j kapisinda olculmez (onayli sembol)."""
+    import zengin_ortak as Z
+    yazi_min = Z.KUCUK_YAZI_PT if yazi_min is None else yazi_min
+    lw_min = Z.INCE_HALKA_MIN if lw_min is None else lw_min
+    kotu = []
+    for r in kayit:
+        if r["tur"] == "yazi":
+            if r.get("boy") is None or r["boy"] < yazi_min:
+                kotu.append(dict(sayfa=r["sayfa"], tur="yazi", boy=r.get("boy")))
+        elif r["tur"] in ("cerceve", "hat"):
+            if r.get("lw") is None or r["lw"] < lw_min:
+                kotu.append(dict(sayfa=r["sayfa"], tur=r["tur"], lw=r.get("lw")))
+        elif r["tur"] != "sembol":
+            kotu.append(dict(sayfa=r["sayfa"], tur=r["tur"], neden="bilinmeyen tur"))
+    yz = [r["boy"] for r in kayit if r["tur"] == "yazi" and r.get("boy") is not None]
+    lw = [r["lw"] for r in kayit if r["tur"] in ("cerceve", "hat") and r.get("lw") is not None]
+    return dict(PASS=not kotu, kotu=kotu[:15], kotu_n=len(kotu), yazi_en_kucuk=min(yz) if yz else None,
+                lw_en_ince=min(lw) if lw else None, dagilim=dict(Counter(r["tur"] for r in kayit)))
+
+
+# ---------------------------------------------------------------- dosya ile cift eslemesi
+def cift_esleme(yol, a_ad, b_ad):
+    """Dosya adi, PDF basligi ve kapak sayfasi metninde iki burc adi var; baska burc adi yok.
+    Kapak: MAIN dosyada 1. sayfa, BONUS dosyada 2. sayfa (1. sayfa Start here, 2. sayfa Our Zodiac Story kapagi)."""
+    import pypdfium2 as pdfium
+    ad = os.path.basename(yol)
+    d = pdfium.PdfDocument(yol)
+    baslik = d.get_metadata_dict().get("Title", "")
+    ks = 1 if "_BONUS_" in ad and len(d) > 1 else 0
+    s1 = duz(d[ks].get_textpage().get_text_range())
+    d.close()
+    hata = []
+    for yer, t in (("dosya_adi", ad), ("baslik", baslik), (f"sayfa{ks + 1}", s1)):
+        for b in (a_ad, b_ad):
+            if b.lower() not in t.lower():
+                hata.append(f"{yer}: {b} yok")
+        for b in BURCLAR:
+            if b not in (a_ad, b_ad) and re.search(r"\b" + b + r"\b", t, re.I):
+                hata.append(f"{yer}: yabanci burc {b}")
+    return dict(PASS=not hata, hata=hata, baslik=baslik)
+
+
+# ---------------------------------------------------------------- K7 dosya kapisi (yapi + PDFium dolum + widget sayisi)
+def k7_dosya(yol, alan_kayit, degerler, png=None):
+    """alan_kayit: uretimde cizilen bagli alanlar (sayfa, ad, ...). PASS = Kids yapisi var, her ada yazilan deger o adin
+    TUM widget'larina doldu ve widget sayisi = uretimde cizilen alan sayisi."""
+    bek = Counter(a[1] for a in alan_kayit)
+    y = alan_yapisi(yol)
+    r = {}
+    for ad in ("to_name", "from_name"):
+        if bek.get(ad) or ad in degerler:
+            r[ad] = k7(yol, ad, degerler.get(ad, "LIAM"), png=png if ad == "from_name" else None)
+    sayi_ok = all(r[ad]["widget"] == bek.get(ad, 0) for ad in r)
+    return dict(yapi=y, to=r.get("to_name"), from_=r.get("from_name"), beklenen=dict(bek),
+                PASS=y["PASS"] and all(x["PASS"] for x in r.values()) and sayi_ok)
