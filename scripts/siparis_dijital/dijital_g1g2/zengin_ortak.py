@@ -5,9 +5,10 @@ Onayli G1/G2 (uret_g1.py / uret_g2.py) DEGISMEZ; zengin surum ayri modul. Tasari
 yalniz ornek cift uretilir, 78 toplu uretim yok.
 
 Altin kurali (KARARLAR_20261218_32): her altin oge ozgun sembolle ayni renk ve doku.
-  - Altin yazilar: metin kirpma yolu (PDF text render mode 7) + dikey gecis; gecis duraklari ciftin KENDI sembol
-    PNG'sinin parlaklik bantlarindan olculur (sabit hex yok). Kapi: altin_kapi() (renk yonu + doku orani).
-  - Ince altin cizgiler (<= 1 pt): sembolun ortanca rengi (bu kalinlikta doku gorunmez).
+  - Her altin oge (yazi, cerceve, cizgi, madde imi) kirpma yolu + gecisle dolu; gecis duraklari ciftin KENDI sembol
+    PNG'sinin parlaklik yuzdeliklerinden olculur (sabit hex yok) ve ogenin kendi dagiliminin (yazida murekkebin dikey
+    profili, dairede kesit, cercevede cevre) yuzdeliklerine yerlestirilir: ogenin L* dagilimi ve tonu sembolunkine gelir
+    (doku_esle.py ilkesi). Olcu: j kapisi (siparis_kapi.py esikleri), oge basina; ayri olcum betigi.
 """
 import math
 import functools
@@ -193,7 +194,8 @@ def sembol_pikselleri(sym_yol, alfa_min=250):
 
 _ALTIN = {}
 _ALTIN_FAZ = {}
-DURAK, T_TEPE = 15, 0.42
+_ALTIN_TEK = {}
+DURAK, T_TEPE = 41, 0.42          # 41 durak: koyu / parlak kuyruk sembol yuzdeliklerini izler (15 durakta oge golge tonu ~4 L acik kaldi)
 
 
 def sembol_altini(sym_yol):
@@ -229,6 +231,10 @@ def sembol_altini(sym_yol):
         p = 1 + 98 * (t / T_TEPE if t <= T_TEPE else (1 - t) / (1 - T_TEPE))
         faz.append((round(u, 4), bant(p)))
     _ALTIN_FAZ[sym_yol] = faz
+    # Yazi ve madde imi icin tek yon (ust parlak -> alt koyu), ayni yuzdelikler: kucuk ogede koyu -> parlak -> koyu gecis
+    # sembolun tum araligini birkac pt'ye iki kez sikistirir, ince doku orani buyur (7.6 pt yazi 4.41 -> tek yon 2.28;
+    # 19 Ara olcum, ince_tani.py). Renk dagilimi degismez (duraklar ogenin ic govde yuzdeliklerine yerlesir).
+    _ALTIN_TEK[sym_yol] = [(round(i / (DURAK - 1), 4), bant(99 - 98 * i / (DURAK - 1))) for i in range(DURAK)]
     _ALTIN[sym_yol] = (med, duraklar, doku_olc(px))
     return _ALTIN[sym_yol]
 
@@ -241,14 +247,16 @@ def altin_dolgu(c, sym_yol):
     c.setFillColor(sembol_altini(sym_yol)[0])
 
 
-def _gecis(c, sym_yol, x0, y0, x1, y1, konum=None, tekrar=1, faz=False):
+def _gecis(c, sym_yol, x0, y0, x1, y1, konum=None, tekrar=1, faz=False, tek=False):
     """Acik kirpma yolunun icine sembol altini gecisi (duraklar sembolun parlaklik yuzdeliklerinden).
-    faz: True ise cerceve dizisi (parlak -> koyu -> parlak; _ALTIN_FAZ).
+    faz: True ise cerceve dizisi (parlak -> koyu -> parlak; _ALTIN_FAZ). tek: True ise tek yon (parlak -> koyu; _ALTIN_TEK).
     tekrar: durak dizisi eksen boyunca bu kadar kez arka arkaya (her tekrar tum yuzdelikleri esit payla tasir).
     konum: verilirse durak konumlarini bu fonksiyon yeniden yerlestirir (cerceve halkasinin kendi dagilimi)."""
     _, duraklar, _ = sembol_altini(sym_yol)
     if faz:
         duraklar = _ALTIN_FAZ[sym_yol]
+    if tek:
+        duraklar = _ALTIN_TEK[sym_yol]
     renk, yer = [], []
     for j in range(tekrar):
         for i, (t, r) in enumerate(duraklar):
@@ -338,13 +346,83 @@ def altin_hat(c, sym_yol, x0, y, x1, lw):
 
 
 def altin_nokta(c, sym_yol, x, y, r):
-    """Altin madde imi: daire, gecis yukaridan asagi."""
+    """Altin madde imi: daire, tek yon gecis yukaridan asagi (parlak -> koyu)."""
     p = c.beginPath()
     p.circle(x, y, r)
     c.saveState()
     c.clipPath(p, stroke=0, fill=0)
-    _gecis(c, sym_yol, x, y + r, x, y - r)
+    _gecis(c, sym_yol, x, y + r, x, y - r, konum=_nokta_konum(round(r, 3)), tek=True)
     c.restoreState()
+
+
+def _agirlikli_konum(t, w=None):
+    """t (0..1, gecis ekseni) degerlerinin (w agirlikli) yuzdeliklerine durak yerlestirici: her durak dilimi ogenin
+    ayni payini alir (doku_esle.py yuzdelik esleme ilkesi; ogenin L* dagilimi sembolunkine gelir)."""
+    t = np.asarray(t, float)
+    w = np.ones_like(t) if w is None else np.asarray(w, float)
+    o = np.argsort(t)
+    t, cw = t[o], np.cumsum(w[o])
+    cw = (cw - 0.5 * w[o]) / cw[-1]
+
+    def konum(yer):
+        k = [float(np.interp(q, cw, t)) for q in yer]
+        k[0], k[-1] = min(k[0], 0.0), max(k[-1], 1.0)
+        for i in range(1, len(k)):
+            k[i] = max(k[i], k[i - 1])
+        return [round(v, 5) for v in k]
+    return konum
+
+
+@functools.lru_cache(maxsize=64)
+def _nokta_konum(r, n=2001):
+    """Daire (yaricap r pt): ic govde = IC_DPI'da (IC_ASINDIR // 2 + 0.5) px asindirilmis daire; yatay kesit uzunluguyla agirlik."""
+    e = (IC_ASINDIR // 2 + 0.5) * 72.0 / IC_DPI
+    rc = max(r - e, r * 0.5)
+    y = np.linspace(-rc, rc, n)
+    return _agirlikli_konum((r - y) / (2 * r), np.sqrt(np.clip(rc * rc - y * y, 0, None)))
+
+
+# Gorunen renk, ogenin IC govdesinin rengidir: kenar pikselleri zeminle karisir. Sembolun rengi de ic govdeden olculur
+# (doku_esle.cekirdek: alfa > 0.95 + 5x5 asindirma, 600 dpi). Duraklar bu yuzden ogenin ayni sekilde asindirilmis ic
+# govdesinin dikey dagilimina yerlestirilir; ic govde cok kucukse murekkebin tamami kullanilir.
+IC_DPI, IC_ASINDIR, IC_ORTU = 600, 5, 0.95
+
+
+def _ic_profil(a, px_em):
+    """a: 0..1 ortu goruntusu (satir 0 ust). Ic govde satir agirliklari; yetersizse tum murekkep."""
+    import cv2
+    m = cv2.erode((a > IC_ORTU).astype(np.uint8), np.ones((IC_ASINDIR, IC_ASINDIR), np.uint8))
+    satir = m.sum(1).astype(float)
+    return satir if satir.sum() >= 50 else a.sum(1)
+
+
+@functools.lru_cache(maxsize=2048)
+def _yazi_profil(font, metin, boy):
+    """Metnin dikey profili: (ust, alt, konum). ust / alt: murekkebin en ust / en alt noktasi (taban cizgisine gore, em);
+    konum: duraklari ic govdenin dikey dagiliminin yuzdeliklerine yerlestirir. Tek rakam, '...', kucuk yazi gibi ogelerde
+    duz gecis ogenin rengini sembolden kaydirir (19 Ara bagimsiz inceleme, oge basina j: rakam dP50 -11..-14, kucuk yazi
+    golge dE00 5-8)."""
+    from PIL import Image, ImageDraw, ImageFont
+    yol = os.path.join(O.onbellek_dizini(None), "fonts", O.FONTLAR[font][1])
+    k = 4                                                    # alt ornekleme
+    px_em = boy * IC_DPI / 72.0
+    f = ImageFont.truetype(yol, max(8, int(round(px_em * k))))
+    l, t, r, b = f.getbbox(metin, anchor="ls")
+    H = (b - t + 2 * k + k - 1) // k * k
+    im = Image.new("L", (r - l + 2 * k, H), 0)
+    ImageDraw.Draw(im).text((k - l, k - t), metin, font=f, fill=255, anchor="ls")
+    a4 = np.asarray(im, float) / 255.0
+    if a4.sum() <= 0:
+        return None
+    a = a4.reshape(H // k, k, -1).mean(1)
+    a = a[:, : a.shape[1] // k * k].reshape(a.shape[0], -1, k).mean(2)        # IC_DPI olceginde ortu
+    olc = f.size / k                                                          # px / em (gercek)
+    y_em = -((np.arange(a.shape[0]) + 0.5) * k - (k - t)) / (olc * k)         # taban cizgisine gore, yukari pozitif
+    ink = np.nonzero(a.sum(1) > 0)[0]
+    ust, alt = y_em[ink[0]] + 0.5 / olc, y_em[ink[-1]] - 0.5 / olc
+    w = _ic_profil(a, olc)
+    sec = np.nonzero(w > 0)[0]
+    return ust, alt, _agirlikli_konum((ust - y_em[sec]) / (ust - alt), w[sec])
 
 
 def buyuk_harf_boyu(font, boy):
@@ -353,17 +431,15 @@ def buyuk_harf_boyu(font, boy):
     return cap / 1000.0 * boy
 
 
-YAZI_ICE = float(os.environ.get("ZENGIN_YAZI_ICE", "0.18"))    # pt
-
-
 def altin_yazi(c, sym_yol, metin, font, boy, x, y, hiza="orta", aralik=0.0):
-    """Metni sembol dokusunda altin yazar (kirpma yolu + dikey gecis). x hizaya gore; y taban cizgisi.
+    """Metni sembol dokusunda altin yazar (kirpma yolu + dikey tek yon gecis, ust parlak). x hizaya gore; y taban cizgisi.
     Donus: yazi genisligi."""
     w = pdfmetrics.stringWidth(metin, font, boy) + aralik * max(0, len(metin) - 1)
     x0 = x - w / 2 if hiza == "orta" else (x - w if hiza == "sag" else x)
     asc = pdfmetrics.getAscent(font, boy)
     desc = pdfmetrics.getDescent(font, boy)
-    _, duraklar, _ = sembol_altini(sym_yol)
+    sembol_altini(sym_yol)
+    duraklar = _ALTIN_TEK[sym_yol]
     c.saveState()
     t = c.beginText()
     t.setTextOrigin(x0, y)
@@ -376,11 +452,14 @@ def altin_yazi(c, sym_yol, metin, font, boy, x, y, hiza="orta", aralik=0.0):
         t.setCharSpace(0)
     t.setTextRenderMode(0)
     c.drawText(t)
-    # gecis buyuk harf boyu ile taban arasinda (inen harfler kenar rengini alir); uclar YAZI_ICE kadar ice cekilir:
-    # kucuk yazida harf kenari koyu uclari yutar, j olcusunde golge tonu acik kalir (19 Ara olcum, s3/s14 golge dE00 4.2/5.1)
-    ust = y + buyuk_harf_boyu(font, boy) - YAZI_ICE
-    alt = y + YAZI_ICE
-    c.linearGradient(x0, ust, x0, alt, [d[1] for d in duraklar], [d[0] for d in duraklar], extend=True)
+    # gecis metnin murekkep ust / alt sinirlari arasinda; duraklar murekkebin dikey dagiliminin yuzdeliklerinde
+    pr = _yazi_profil(font, metin, round(boy, 2))
+    if pr is None:
+        c.restoreState()
+        return w
+    u, a_, konum = pr
+    yer = konum([d[0] for d in duraklar])
+    c.linearGradient(x0, y + u * boy, x0, y + a_ * boy, [d[1] for d in duraklar], yer, extend=True)
     c.restoreState()
     return w
 

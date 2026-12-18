@@ -31,7 +31,7 @@ KLASIK = [
 # Date night eki (Merkez karari, rapor bolum 6): 12 fikir karti, tek sayfa; G1 etiket bicimi, baslik DATE NIGHT
 DATE_NIGHT = [
     "Cook a dish from a place you both want to visit", "Build a blanket fort and watch an old favorite movie",
-    "Find your two constellations in the night sky", "Have a picnic on the living room floor",
+    "Look for your zodiac signs among the stars", "Have a picnic on the living room floor",
     "Play a board game, loser makes dessert", "Take a walk and snap one photo every ten minutes",
     "Make a playlist of songs from the year you met", "Try a coffee place neither of you has been to",
     "Have breakfast for dinner", "Plan your dream trip on paper, every detail",

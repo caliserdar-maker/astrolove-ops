@@ -219,6 +219,10 @@ def test_hazir_mektuplar():
     assert len(set(gov)) == 36 and all(40 <= len(g.split()) <= 110 for g in gov), [len(g.split()) for g in gov]
     for s in ("PISCES", "SCORPIO"):
         assert set(M.BURC[s]) == set(Z.BURC[s]["etiket"]), s           # burcun 3 etiketi icin 3 mektup
+    # ayni burclu cift: "Leo and Leo, our two signs" yerine tek burc
+    ll = M.mektup("you look up at the stars", "LEO", "LEO")
+    assert "the sign we share" in ll and "Leo and Leo" not in ll, ll
+    assert "Leo and Pisces, our two signs" in M.mektup("you look up at the stars", "LEO", "PISCES")
     try:
         zengin_g1.uret_teslim("LEO_LEO", klasor=str(T.tmp()))
         raise AssertionError("LEO_LEO mektupsuz uretildi")
@@ -230,8 +234,8 @@ def test_hazir_mektuplar():
     try:
         zengin_g1.hazir_mektup_sayfasi(c, *O.SAYFALAR["Letter"], sym_k, oran, [("you miss me", gov[0] * 3)] * 2)
         raise AssertionError("tasan mektup yakalanmadi")
-    except ValueError:
-        pass
+    except ValueError as h:
+        assert "sigmiyor" in str(h), h
     # son satirda tek kelime kalmaz (yetim_yok)
     yetim_eski = 0
     for W, H in O.SAYFALAR.values():
@@ -240,6 +244,32 @@ def test_hazir_mektuplar():
             assert len(Z.satirla(g, "Corm-SB", 14.5, mw, yetim_yok=True)[-1].split()) >= 2, g[:50]
             yetim_eski += len(Z.satirla(g, "Corm-SB", 14.5, mw)[-1].split()) < 2
     assert yetim_eski >= 1          # bilinen FAIL: duzeltme kapaliyken yetim satir olusur (test FAIL verebilir)
+
+
+def test_altin_gecis_yapisi():
+    """Cerceve gecisi CERCEVE_TEKRAR kez tekrarli, yazi tek yon ve duraklar ogenin ic govde dagiliminda (mutasyon: tekrar 1,
+    duz konum ya da 15 durak bu testi dusurur)."""
+    O.fontlari_hazirla()
+    sym = O.sembol_varliklari("PISCES_SCORPIO")[1]
+    Z.sembol_altini(sym)
+    assert Z.DURAK == 41 and Z.CERCEVE_TEKRAR == 3
+    kayit = []
+
+    class Kanvas:
+        def linearGradient(self, x0, y0, x1, y1, renk, yer, extend=True):
+            kayit.append((renk, yer))
+    Z._gecis(Kanvas(), sym, 0, 100, 100, 0, konum=Z._halka_konum(100, 80, 6), tekrar=Z.CERCEVE_TEKRAR, faz=True)
+    renk, yer = kayit[-1]
+    assert len(renk) == 3 * Z.DURAK - 2 and yer == sorted(yer) and yer[0] == 0.0 and yer[-1] == 1.0
+    # tek rakamda duraklar duz aralikli DEGIL (ic govde dagilimi); 'H' gibi esit dagilimli harfte yaklasik duz
+    u, a_, k = Z._yazi_profil("Mont-SB", "2", 10.5)
+    y2 = k([i / (Z.DURAK - 1) for i in range(Z.DURAK)])
+    duz = [i / (Z.DURAK - 1) for i in range(Z.DURAK)]
+    assert max(abs(p - q) for p, q in zip(y2, duz)) > 0.05, y2
+    assert u > a_ and 0.6 < u < 0.8 and -0.05 < a_ < 0.05, (u, a_)
+    renk_tek = [d[1] for d in Z._ALTIN_TEK[sym]]
+    L = [0.2126 * c.red + 0.7152 * c.green + 0.0722 * c.blue for c in renk_tek]
+    assert L == sorted(L, reverse=True)                                   # ust parlak -> alt koyu
 
 
 def test_onayli_surum_degismedi():
