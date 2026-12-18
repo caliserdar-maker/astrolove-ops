@@ -91,13 +91,13 @@ jobs:
         run: |
           set -euo pipefail
           M=$(printf %s "$SOZ" | base64 -w0); V=/home/claude/blender/venv/bin/python
-          if [ "$MOD" = "veri" ] || [ "$MOD" = "kusur" ]; then DL="1"; elif [ "$MOD" = "teshis" ]; then DL="0 1"; else DL="0 1 2 ${VEK:-}"; fi
+          if [ "$MOD" = "veri" ] || [ "$MOD" = "kusur" ]; then DL="1"; elif [ "$MOD" = "teshis" ]; then DL="0 1 ${VEK:-}"; else DL="0 1 2 ${VEK:-}"; fi
           for d in $DL; do
             T0=$(date +%s)
             if [ "$d" = "0" ]; then unset DOKU_ESLE || true; else export DOKU_ESLE=1; fi
             if [ "$MOD" = "son" ]; then case "$d" in 0|1) cp /tmp/de_yeni.py mg/motor_gpt/doku_esle.py;; 2) cp /tmp/de_mevcut.py mg/motor_gpt/doku_esle.py;; *) cp /tmp/de_v$d.py mg/motor_gpt/doku_esle.py;; esac; fi
             if [ "$MOD" = "veri" ]; then export DOKU_DOKUM=/tmp/o/dokum_${CIFT}_${RENK}.npz; fi
-            if [ "$MOD" = "teshis" ]; then export DOKU_TESHIS=/tmp/teshis_$d.npz; fi
+            if [ "$MOD" = "teshis" ]; then export DOKU_TESHIS=/tmp/teshis_$d.npz; case "$d" in 0|1) cp /tmp/de_yeni.py mg/motor_gpt/doku_esle_gercek.py;; *) cp /tmp/de_v$d.py mg/motor_gpt/doku_esle_gercek.py;; esac; fi
             if [ "$RENK" = "PURE_WHITE" ]; then
               env -u HALKA_DUZELT RENKLER=PURE_WHITE SIPARIS_OLCU="$OLCU" $V /home/claude/blender/db_pw_uret.py "$CIFT" "$I1" "$I2" "$M" "/tmp/k/${CIFT}_ana.png" /tmp/pl /tmp/is$d > /tmp/uret$d.log 2>&1 || { tail -30 /tmp/uret$d.log; exit 1; }
             else
@@ -153,7 +153,7 @@ jobs:
           set +e; set -uo pipefail
           V=/home/claude/blender/venv/bin/python; export DE_YOL=$GITHUB_WORKSPACE/scripts/siparis_onizle/halka_yama
           cmp /tmp/de_yeni.py /home/claude/blender/doku_esle.py || { echo "::error::kapi olcusu yama_dal doku_esle degil"; exit 1; }
-          for d in 0 1; do
+          for d in 0 1 ${VEK:-}; do
             if [ "$RENK" = "PURE_WHITE" ]; then B=/tmp/is$d/PURE_WHITE; R=$B/$CIFT/${CIFT}_GPT_7200x10800.jpg; else B=/tmp/is$d; R=$B/$CIFT/${CIFT}_GPT_7200x10800.png; fi
             G=$(ls $B/AstroLoveArt_*.jpg | grep -Ev "_(2000|[0-9]+x[0-9]+)[.]jpg$" | head -1); AZ=$(find /tmp/is$d -name "${CIFT}_alfa.npz" | head -1)
             ls -la "$R" "$G" "$AZ" || { echo "::error::teshis girdisi yok $d"; continue; }

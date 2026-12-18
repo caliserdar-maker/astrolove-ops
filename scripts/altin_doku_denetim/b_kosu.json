@@ -1,7 +1,14 @@
 {
  "mod": "teshis",
  "yama_dal": "u/doku-yerel-kal-20261218",
- "varyantlar": {},
+ "varyantlar": {
+  "3": [
+   "s/^YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 4 /YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 12 /"
+  ],
+  "4": [
+   "s/^YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 4 /YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 24 /"
+  ]
+ },
  "isler": [
   {
    "cift": "AQUARIUS_TAURUS",
@@ -32,5 +39,5 @@
    "soz": "You Are My Sunshine"
   }
  ],
- "not": "18 Ara teshis (Merkez (a)): X 0,6 (7334c522) uretimde esleme ici L* dokumu (I girdi / T hedef kirpma oncesi / O cikis); farkd6 zinciri ayni noktada: once -> girdi -> esleme ici -> kirpma -> sonrasi; AQ MB + AQ PW + PS MB (kontrol) + CL MB"
+ "not": "18 Ara teshis 2 (Merkez (a)): yerel sinir yakinsama: v1 = 4 tur (X 0,6 + uc3, yama 2. commit), v3 = 12 tur, v4 = 24 tur; esleme ici E(D_T - D_I) X'e iniyor mu; AQ MB + AQ PW + PS MB + CL MB"
 }
