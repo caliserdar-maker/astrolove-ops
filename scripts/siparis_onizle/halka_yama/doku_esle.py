@@ -3,15 +3,22 @@
 # L* dagilimina yuzdelik eslemesiyle getirilir (golge / parlama YERI korunur, ARALIGI sembolunki olur); ayni pikselin a*b*'si sembolde ayni
 # L*'deki ortanca a*b*'ye cekilir (parlama / golge TONU sembolunki olur). Kenar pikseli alfa kadar (renk_uyum ile ayni yumusak gecis).
 # Cekirdek = alfa > 0.95, 5x5 asindirma (renk_uyum / siparis_kapi ortanca maskesiyle AYNI; kenar karisimi olcuye girmez).
-# 19 Ara deneme 1 dersi: piksel piksel yuzdelik eslemesi motorun ince grenini BUYUTTU (sembol puruzsuz saten; ince doku orani 2-3x -> 4-8x).
-# Bu yuzden L* = taban (kenar koruyan bilateral; deneme 2'de Gauss taban lekelenmeyi buyuttu) + ince ayrinti: yuzdelik eslemesi TABANA uygulanir, ince ayrinti sembolun ince doku
-# duzeyine KISILIR (hic buyutulmez); a*b* tablodan TABAN L*'ye gore okunur (renk tanesi olusmaz).
-# olc(): kapi j (siparis_kapi.py) ve renk_olcum.json icin oge basina doku olcusu (esikler siparis_kapi.py'de, gerekce orada).
+# Dersler: deneme 1 (piksel piksel yuzdelik) motorun ince grenini BUYUTTU (kumlanma); deneme 2 (Gauss taban) 10-20 px lekeleri buyuttu;
+# deneme 3 (bilateral taban, uzay 8 px) kumlanmayi giderdi ama tabanda kalan 8-40 px lekeler germeyle buyudu (PR #196 inceleme madde 5:
+# Akrep govdesi, E harfi, EMILY / JAMES'te cizgi boyunca lekeli seritler).
+# 18 Ara (B1) yontemi: L* = taban + R (cizgi boyu kisa olcekli degisim) + orta bant (8-24 px) + ince ayrinti (gren). Yuzdelik eslemesi YALNIZ
+# tabana (kalin ogelerde cizgi boyunca yumusatilmis; bizotaj kenari korunur) uygulanir; R kazanc 1 ile (hic buyutulmez), orta bant ve ince
+# ayrinti sembolun duzeyine KISILIR (hic buyutulmez). a*b* tablodan esli TABAN L*'ye gore okunur (renk tanesi olusmaz).
+# olc(): kapi j (siparis_kapi.py) ve doku_olcum.json icin oge basina doku olcusu; leke(): cizgi boyu leke duzeyi (kapi j leke orani:
+# son / once, once = renk_uyum'un okudugu kaynak sayfa). Esikler siparis_kapi.py'de, gerekce orada.
 import numpy as np, cv2
 
 Q = np.linspace(0, 100, 101)
 NB = 24                                                     # ana L* yuzdelik kutulari (ton tablosu)
 SIG_OLC = 1.0                                               # ince doku olcusu: cekirdekte ortanca |L* - Gauss_1px(L*)|
+KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2')    # cizgi boyu yumusatma yalniz kalin ogelerde (tagline / cember ince serit)
+PAR = dict(sr=8.0, s_kucuk=8.0, s_buyuk_yarim=12.0, d_buyuk_yarim=25, akis_N=8, akis_adim=3.0, akis_sr=8.0)
+LEKE = dict(N=8, adim=3.0, sr=8.0, s0=2.0)                  # leke olcusu (kapi j): Gauss 2 px (gren disarida), cizgi boyu +-24 px
 
 
 def lab(x):
@@ -28,6 +35,11 @@ def cekirdek(a8):
     return cv2.erode((a > esik).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
 
 
+def _alfa01(a8):
+    a = np.asarray(a8, np.float32)
+    return a / 255 if a.max() > 1.5 else a
+
+
 def _bolge(P, z, K, ad):
     x, y = K[ad]; a = np.asarray(z[ad]); h, w = a.shape
     return P[y:y + h, x:x + w], a
@@ -37,10 +49,42 @@ def _Lharita(reg):
     return cv2.cvtColor(np.asarray(reg, np.float32) / 255, cv2.COLOR_RGB2Lab)
 
 
-def _taban(L, w=None):
-    """Kenar koruyan taban (bilateral, renk 8 L*, uzay 8 px, cap 17): bizotaj / kabarti kenarlari korunur, motorun lekelenmesi (deneme 2:
-    Gauss tabanla esleme 10-20 px lekeleri buyuttu) tabana girmez. Zemin (koyu / acik) L* farki > 8 oldugundan tabana karismaz."""
-    return cv2.bilateralFilter(np.ascontiguousarray(L, np.float32), 17, 8.0, 8.0)
+def ayir(L, a):
+    """L (H, W) float32, a alfa 0-1 -> (taban, orta, ince). B8 = bilateral (renk 8 L*, uzay 8 px): bizotaj kenari korunur, gren (ince) ayrilir.
+    Orta bant (8-24 px leke) yarim cozunurlukte iki bilateral farki (B8 - B24; ikisi de kenar korur); yalniz altinin icinde (kenardan 2-6 px'te
+    yumusak sifira iner: yarim cozunurlukte kenar karisimi orta banda girmez)."""
+    L = np.ascontiguousarray(L, np.float32)
+    B8 = cv2.bilateralFilter(L, 17, PAR['sr'], PAR['s_kucuk'])
+    H, W = L.shape; h2, w2 = max(1, H // 2), max(1, W // 2)
+    Lh = cv2.resize(L, (w2, h2), interpolation=cv2.INTER_AREA)
+    B8h = cv2.bilateralFilter(Lh, 9, PAR['sr'], PAR['s_kucuk'] / 2)
+    Bbh = cv2.bilateralFilter(Lh, PAR['d_buyuk_yarim'], PAR['sr'], PAR['s_buyuk_yarim'])
+    orta = cv2.resize(B8h - Bbh, (W, H), interpolation=cv2.INTER_LINEAR)
+    dt = cv2.distanceTransform((np.asarray(a) > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    orta = orta * np.clip((dt - 2.0) / 4.0, 0.0, 1.0)
+    return B8 - orta, orta, L - B8
+
+
+def akis_yumusat(B, a, N, adim, sr):
+    """B'yi yalniz CIZGI BOYUNCA yumusatir: yon = alfa uzaklik donusumunun esyukselti tegeti (cizgi yonu; L*'den bagimsiz). Ornekler alfa
+    icinde ve L* farki sr ile agirlikli (bizotaj kenari korunur), Gauss agirlik sigma N*adim/2. Doner: cizgi boyunca duz B."""
+    ic = (np.asarray(a) > 0.5).astype(np.float32)
+    dt = cv2.GaussianBlur(cv2.distanceTransform(ic.astype(np.uint8), cv2.DIST_L2, 5), (0, 0), 2.0)
+    gx = cv2.Sobel(dt, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(dt, cv2.CV_32F, 0, 1, ksize=3)
+    n = np.hypot(gx, gy); ok = n > 1e-3; n = np.maximum(n, 1e-3)
+    tx = np.where(ok, -gy / n, 0).astype(np.float32); ty = np.where(ok, gx / n, 0).astype(np.float32); del gx, gy, n, ok, dt
+    H, W = B.shape; xs, ys = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+    B = np.ascontiguousarray(B, np.float32); acc = B.copy(); ws = np.ones_like(B); s2 = (N * adim / 2) ** 2
+    for k in [i for i in range(-N, N + 1) if i]:
+        mx = xs + k * adim * tx; my = ys + k * adim * ty
+        Bs = cv2.remap(B, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        w = cv2.remap(ic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT) * np.exp(-((Bs - B) ** 2) / (2 * sr * sr)) * np.exp(-((k * adim) ** 2) / (2 * s2))
+        acc += w * Bs; ws += w
+    return acc / ws
+
+
+def duzey(x, m):
+    return float(np.median(np.abs(x[m])))
 
 
 def ince(Lr, m):
@@ -48,11 +92,20 @@ def ince(Lr, m):
     return float(np.median(np.abs(Lr[..., 0] - cv2.GaussianBlur(Lr[..., 0], (0, 0), SIG_OLC))[m]))
 
 
+def leke(reg, a8):
+    """Cizgi boyu leke duzeyi: cekirdekte ortanca |G - S|; G = Gauss LEKE['s0'] (gren disarida), S = G'nin cizgi boyunca (alfa uzaklik tegeti,
+    +-N*adim px, L* farki sr ile agirlikli) ortalamasi. Bizotaj golgesi capraz yonde degisir (olcuye girmez); leke cizgi boyunca degisir."""
+    m = cekirdek(a8)
+    if m.sum() < 50: return None
+    G = cv2.GaussianBlur(_Lharita(reg)[..., 0], (0, 0), LEKE['s0'])
+    return float(np.median(np.abs(G - akis_yumusat(G, _alfa01(a8), LEKE['N'], LEKE['adim'], LEKE['sr']))[m]))
+
+
 def ana_tablo(P, z, K):
-    """Ana sembol cekirdeginden: TABAN L* yuzdelikleri (101) + taban L*'ye gore ortanca a*, b* (NB kutu) + ince doku duzeyi."""
+    """Ana sembol cekirdeginden: TABAN L* yuzdelikleri (101) + taban L*'ye gore ortanca a*, b* (NB kutu) + ince doku ve orta bant duzeyi."""
     reg, a8 = _bolge(P, z, K, 'ana'); m = cekirdek(a8); Lr = _Lharita(reg)
-    a = np.asarray(a8, np.float32); a = a / 255 if a.max() > 1.5 else a
-    Lb = _taban(Lr[..., 0], a); L = np.stack([Lb[m], Lr[..., 1][m], Lr[..., 2][m]], 1); hf = ince(Lr, m)
+    Tb, O, I = ayir(Lr[..., 0], _alfa01(a8))
+    L = np.stack([Tb[m], Lr[..., 1][m], Lr[..., 2][m]], 1); hf = ince(Lr, m)
     kenar = np.percentile(L[:, 0], np.linspace(0, 100, NB + 1))
     idx = np.clip(np.searchsorted(kenar, L[:, 0], side='right') - 1, 0, NB - 1)
     mL, ma, mb = [], [], []
@@ -61,7 +114,7 @@ def ana_tablo(P, z, K):
         if s.sum() < 20: continue
         mL.append(np.median(L[s, 0])); ma.append(np.median(L[s, 1])); mb.append(np.median(L[s, 2]))
     o = np.argsort(mL)
-    return dict(LQ=np.percentile(L[:, 0], Q), tL=np.array(mL)[o], ta=np.array(ma)[o], tb=np.array(mb)[o], hf=hf)
+    return dict(LQ=np.percentile(L[:, 0], Q), tL=np.array(mL)[o], ta=np.array(ma)[o], tb=np.array(mb)[o], hf=hf, orta=duzey(O, m))
 
 
 def _artan(v):
@@ -70,24 +123,30 @@ def _artan(v):
 
 
 def esle(P, z, K, ogeler, T=None):
-    """P (H, W, 3) float32 RGB 0-255 yerinde degisir. Donus: oge basina {L_once: [P10, P50, P90], L_sonra: [...]}."""
+    """P (H, W, 3) float32 RGB 0-255 yerinde degisir. Donus: oge basina {L_once, L_sonra, carpanlar}."""
     T = T or ana_tablo(P, z, K); rap = {}
     for ad in ogeler:
         if ad not in K: continue
-        reg, a8 = _bolge(P, z, K, ad); a = np.asarray(a8, np.float32); a = a / 255 if a.max() > 1.5 else a
+        reg, a8 = _bolge(P, z, K, ad); a = _alfa01(a8)
         m = cekirdek(a8); sec = a > 0.003
         if m.sum() < 50: rap[ad] = dict(atlandi='cekirdek < 50 piksel'); continue
-        Lr = _Lharita(reg); Lc = Lr[..., 0][m]; Lb = _taban(Lr[..., 0], a)
+        Lr = _Lharita(reg); Lc = Lr[..., 0][m]
+        Tb, O, I = ayir(Lr[..., 0], a)
+        R = np.zeros_like(Tb)
+        if ad in KALIN:                                     # cizgi boyu kisa olcekli degisim (leke) eslemenin DISINDA, kazanc 1
+            S = akis_yumusat(Tb, a, PAR['akis_N'], PAR['akis_adim'], PAR['akis_sr']); R = Tb - S; Tb = S
         hf0 = ince(Lr, m); k = float(np.clip(T['hf'] / max(hf0, 1e-6), 0.0, 1.0))      # ince ayrinti yalniz kisilir
-        Le = _artan(np.percentile(Lb[m], Q))
-        Bn = np.interp(Lb[sec], Le, T['LQ']); Ln = Bn + k * (Lr[..., 0][sec] - Lb[sec])
+        o0 = duzey(O, m); g = float(np.clip(T['orta'] / max(o0, 1e-6), 0.0, 1.0))      # orta bant yalniz kisilir
+        Le = _artan(np.percentile(Tb[m], Q))
+        Bn = np.interp(Tb[sec], Le, T['LQ']); Ln = Bn + R[sec] + g * O[sec] + k * I[sec]
         an = np.interp(Bn, T['tL'], T['ta']); bn = np.interp(Bn, T['tL'], T['tb'])
         X = Lr[sec].copy(); al = a[sec]
         X[:, 0] += al * (Ln - X[:, 0]); X[:, 1] += al * (an - X[:, 1]); X[:, 2] += al * (bn - X[:, 2])
         reg[sec] = rgb(X)
         rap[ad] = dict(L_once=np.round(np.percentile(Lc, [10, 50, 90]), 2).tolist(),
                        L_sonra=np.round(np.percentile(lab(reg[m])[:, 0], [10, 50, 90]), 2).tolist(),
-                       ince_once=round(hf0, 3), ince_ana=round(T['hf'], 3), ayrinti_carpani=round(k, 3))
+                       ince_once=round(hf0, 3), ince_ana=round(T['hf'], 3), ayrinti_carpani=round(k, 3),
+                       orta_once=round(o0, 3), orta_ana=round(T['orta'], 3), orta_carpani=round(g, 3), cizgi_boyu=ad in KALIN)
     return rap
 
 
@@ -106,11 +165,14 @@ def _ozellik(reg, a8):
                 parlama=np.median(X[L >= p90], 0), golge=np.median(X[L <= p10], 0), egim=round(float(np.median(np.hypot(gx, gy)[m])), 3), ince=ince(Lr, m))
 
 
-def olc(P, z, K, ogeler):
+def olc(P, z, K, ogeler, once=None):
     """Oge basina: dP10 / dP50 / dP90 (L*, oge - ana), parlama ve golge tonu dE00 (ust / alt %10 L* pikselleri ortancasi, ana ile),
     ince doku orani (cekirdek ortanca |L* - Gauss_1px| oge / ana; gren / kumlanma; KAPIYA girer),
-    egim orani (cekirdek ortanca |grad L*| oge / ana; BILGI: sekil ve kalinliga bagli, kapiya girmez)."""
+    egim orani (cekirdek ortanca |grad L*| oge / ana; BILGI: sekil ve kalinliga bagli, kapiya girmez),
+    once verilirse (esleme oncesi kaynak sayfa, ayni geometri) leke orani = leke(son) / leke(once) (KAPIYA girer; eslemenin cizgi boyu
+    lekeyi buyutmedigi) ve leke_ana orani (leke(son) / leke(ana); BILGI)."""
     ra, aa = _bolge(P, z, K, 'ana'); A = _ozellik(ra, aa); R = {}
+    la = leke(ra, aa) if once is not None else None
     for ad in ogeler:
         if ad not in K: continue
         reg, a8 = _bolge(P, z, K, ad); o = _ozellik(reg, a8)
@@ -118,4 +180,8 @@ def olc(P, z, K, ogeler):
         R[ad] = dict(n=o['n'], L=[o['P10'], o['P50'], o['P90']], dP10=round(o['P10'] - A['P10'], 2), dP50=round(o['P50'] - A['P50'], 2),
                      dP90=round(o['P90'] - A['P90'], 2), parlama_dE00=round(_de00(o['parlama'], A['parlama']), 2),
                      golge_dE00=round(_de00(o['golge'], A['golge']), 2), ince_orani=round(o['ince'] / max(A['ince'], 1e-6), 3), egim_orani=round(o['egim'] / max(A['egim'], 1e-6), 3))
-    return dict(ana=dict(L=[A['P10'], A['P50'], A['P90']], egim=A['egim'], ince=round(A['ince'], 3)), ogeler=R)
+        if once is not None:
+            ls, lo = leke(reg, a8), leke(_bolge(once, z, K, ad)[0], a8)
+            if ls is None or lo is None: R[ad] = dict(olculemedi=True); continue
+            R[ad].update(leke=round(ls, 4), leke_once=round(lo, 4), leke_orani=round(ls / max(lo, 1e-6), 3), leke_ana=round(ls / max(la or 0, 1e-6), 3))
+    return dict(ana=dict(L=[A['P10'], A['P50'], A['P90']], egim=A['egim'], ince=round(A['ince'], 3), leke=None if la is None else round(la, 4)), ogeler=R)

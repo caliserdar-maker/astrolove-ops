@@ -190,6 +190,17 @@ def birim(mod=None):
             r = subprocess.run([sys.executable, "-I", str(KOK / "scripts/siparis_onizle/kapi_sinif.py"), "--kapi", str(t / "D.json"), "--bicim", "dbpw",
                                 "--renk", "PURE_WHITE", "--olcu", "8x10", "--rc", f"kapi={0 if f is None else 1}"], capture_output=True, text=True)
             kontrol(f"A dbpw {f} FAIL -> cikis {bek}", r.returncode == bek, r.stdout + r.stderr)
+        # 18 Ara B2: PW hattinda j (DOKU_ESLE=1, kapi_db_pw -> siparis_kapi) harf kapisi olarak gelir: olculdu + esik asimi UYARI (10),
+        # olculemedi (sebep: kaynak sayfa yok, oge yok, olcu cokmesi) ENGEL (1); j PASS cikis 0.
+        for ad_, jv, bek in (("j esik asimi", dict(PASS=False, asim={"isim1": ["leke_orani"]}), 10),
+                             ("j sebep", dict(PASS=False, sebep="olcu hatasi: FileNotFoundError", asim={}), 1),
+                             ("j PASS", dict(PASS=True, asim={}), 0)):
+            d_ = dbpw(); d_["PURE_WHITE"]["8x10"]["j"] = jv
+            d_["PURE_WHITE"]["8x10"]["PASS"] = d_["PURE_WHITE"]["PASS"] = d_["PASS"] = bool(jv["PASS"])
+            json.dump(d_, open(t / "D.json", "w"))
+            r = subprocess.run([sys.executable, "-I", str(KOK / "scripts/siparis_onizle/kapi_sinif.py"), "--kapi", str(t / "D.json"), "--bicim", "dbpw",
+                                "--renk", "PURE_WHITE", "--olcu", "8x10", "--rc", f"kapi={0 if jv['PASS'] else 1}"], capture_output=True, text=True)
+            kontrol(f"A dbpw {ad_} -> cikis {bek}", r.returncode == bek, r.stdout + r.stderr)
         json.dump(dbpw(), open(t / "D.json", "w"))
         r = subprocess.run([sys.executable, "-I", str(KOK / "scripts/siparis_onizle/kapi_sinif.py"), "--kapi", str(t / "D.json"), "--bicim", "dbpw",
                             "--renk", "DEEP_BLACK", "--olcu", "8x10", "--rc", "kapi=1"], capture_output=True, text=True)

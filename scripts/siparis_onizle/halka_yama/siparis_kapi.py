@@ -290,20 +290,31 @@ if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 
     # Esikler (deneme 3, kosu 50271112074, 6 cift x MB / PW, SAHTE isimler): eslemeli en kotu |dL| 1.31, ton 1.03; eslemesiz en iyi |dL| 8.76,
     # ton 6.99 -> DOKU_L 4, DOKU_TON 3 (12 / 12 eslemesiz FAIL, 12 / 12 eslemeli PASS). Ince doku sembolle esit OLCULEMEZ (ince seritte bizotaj
     # yapisi da girer; once ve sonra kalin 1.06-2.20, ince 2.06-3.35): esik yalniz gren BUYUMESINI yakalar (deneme 1'deki kumlanma ~4x).
-    DOKU_L, DOKU_TON, DOKU_INCE, DOKU_INCE_INCE = 4.0, 3.0, 3.0, 4.5
+    # 18 Ara (PR #196 inceleme madde 5, B1): LEKE (cizgi boyu 8-40 px leke) orani = leke(son) / leke(once) <= DOKU_LEKE, HER oge. once = esleme
+    # oncesi kaynak sayfa (renk_uyum'un okudugu ayni dosya: siparis.json amp_kapi.once, yoksa amp_beklenen.once_yolu ile ayni kural); ayni
+    # geometri; yoksa / boyu farkliysa j olculemedi (ENGEL). Esik (yerel dokum 3 is x 6 oge, 18 Ara): eslemesiz ~1.0; deneme 3 yontemi (lekeyi
+    # buyuten) Akrep 1.63, E / EMILY 2.03, en az bir oge her iste >= 1.61; 18 Ara yontemi en kotu 1.22 -> DOKU_LEKE 1.30 (son kosuyla dogrulanir).
+    DOKU_L, DOKU_TON, DOKU_INCE, DOKU_INCE_INCE, DOKU_LEKE = 4.0, 3.0, 3.0, 4.5, 1.30
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import doku_esle as _de
     _og = [a_ for a_ in ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember') if a_ in K and not (s.get('isim_duzen') and a_ in ('isim1', 'isim2'))]
-    # Olculemeyen j (oge yok, ana / oge cekirdegi < 50 piksel, olcu cokmesi) 'sebep' alani tasir: kapi_sinif bunu ENGEL sayar (a gibi; inceleme D1).
+    # Olculemeyen j (oge yok, ana / oge cekirdegi < 50 piksel, kaynak sayfa yok / boyu farkli, olcu cokmesi) 'sebep' alani tasir: kapi_sinif bunu
+    # ENGEL sayar (a gibi; inceleme D1).
     try:
-        _dk = _de.olc(P.astype(np.float32), z, K, _og)
+        import amp_beklenen as _ab
+        _oy = (s.get('amp_kapi') or {}).get('once') or _ab.once_yolu(IS, c)
+        if not os.path.exists(_oy): raise FileNotFoundError('esleme oncesi kaynak sayfa yok: ' + os.path.basename(_oy))
+        _O = np.asarray(Image.open(_oy).convert('RGB'))
+        if _O.shape[:2] != P.shape[:2]: raise ValueError(f'kaynak sayfa boyu farkli {_O.shape[:2]} != {P.shape[:2]}')
+        _dk = _de.olc(P.astype(np.float32), z, K, _og, once=_O); del _O
     except Exception as _e:
         _dk = dict(ogeler={}, hata=f'{type(_e).__name__}: {_e}'[:200])
     _ih = {a_: [k_ for k_ in ('dP10', 'dP50', 'dP90') if abs(v_[k_]) > DOKU_L] + [k_ for k_ in ('parlama_dE00', 'golge_dE00') if v_[k_] > DOKU_TON] + (['ince_orani'] if v_['ince_orani'] > (DOKU_INCE_INCE if a_ in ('tagline', 'cember') else DOKU_INCE) else [])
+           + (['leke_orani'] if v_['leke_orani'] > DOKU_LEKE else [])
            for a_, v_ in _dk['ogeler'].items() if not v_.get('olculemedi')}
     _sb = ('olcu hatasi: ' + _dk['hata']) if _dk.get('hata') else ('olculecek oge yok' if not _og else (
         'olculemedi: ' + ','.join(sorted(a_ for a_, v_ in _dk['ogeler'].items() if v_.get('olculemedi')))
         if any(v_.get('olculemedi') for v_ in _dk['ogeler'].values()) else None))
-    sonuc['j'] = dict(**_dk, esik=dict(L=DOKU_L, ton=DOKU_TON, ince=DOKU_INCE, ince_ince=DOKU_INCE_INCE), asim={a_: v_ for a_, v_ in _ih.items() if v_},
+    sonuc['j'] = dict(**_dk, esik=dict(L=DOKU_L, ton=DOKU_TON, ince=DOKU_INCE, ince_ince=DOKU_INCE_INCE, leke=DOKU_LEKE), asim={a_: v_ for a_, v_ in _ih.items() if v_},
                       **({'sebep': _sb} if _sb else {}), PASS=bool(_sb is None and not any(_ih.values())))
 sonuc['PASS'] = bool(all(v['PASS'] for k, v in sonuc.items() if isinstance(v, dict)))
 print(json.dumps(sonuc, ensure_ascii=False))
