@@ -303,6 +303,9 @@ if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 
     # Asim kapi_sinif'ta ENGEL ('engel' alani). Esleme kaydirmasi (oge ortanca Lab -> ana; renk_uyum doku_olcum.json) b kapisinin olcusunu
     # sifirlar: buyuklugu b esigini (1.0 dE00) asarsa UYARI (b'nin gorecegi sapma); kalibrasyonda 84 ogede en cok 0.79.
     DOKU_L, DOKU_TON, DOKU_INCE, DOKU_INCE_INCE, DOKU_LEKE = 4.0, 3.0, 3.0, 4.5, 1.55
+    # 18 Ara (Merkez (B)): ikinci yerel kol, mutlak artik degisimi farkd6 (L*; doku_esle.leke_yerel) > DOKU_YEREL_FARK (Y) -> ENGEL.
+    # KURAL (kosudan ONCE yazildi, sonuca gore degistirilmez): Y = (temiz kosu en kotu farkd6 + 8 L* tek leke denemesi en dusuk farkd6) / 2;
+    # temiz en kotu >= 8 L* en dusuk ise (aralik yok) Y konmaz, Merkez'e yazilir. max6 > 3,0 kolu aynen kalir.
     YEREL_OLCU, DOKU_YEREL, DOKU_KAYDIRMA = 'max6', 3.0, 1.0
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import doku_esle as _de
     _og = [a_ for a_ in ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember') if a_ in K and not (s.get('isim_duzen') and a_ in ('isim1', 'isim2'))]

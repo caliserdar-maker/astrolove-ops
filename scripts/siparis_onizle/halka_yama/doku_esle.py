@@ -25,6 +25,10 @@ KALIN = ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'cember')   # cizgi boy
 PAR = dict(sr=8.0, s_kucuk=8.0, s_buyuk_yarim=12.0, d_buyuk_yarim=25, akis_N=8, akis_adim=3.0, akis_sr=8.0)
 LEKE = dict(N=8, adim=3.0, sr=8.0, s0=2.0)                  # leke olcusu (kapi j): Gauss 2 px (gren disarida), cizgi boyu +-24 px
 YEREL_SINIR, YEREL_SINIR_TUR = 1.2, 4                       # esle: cizgi boyu yerel artik enerjisi esleme oncesinin en cok 1,2 kati (4 tur; Merkez 18 Ara, esik 3,0 sabit)
+# 18 Ara (Merkez (B)): mutlak tavan X. KURAL (kosudan ONCE yazildi, sonuca gore degismez): X = sentetik duz zeminde 8 L* sigma 4 tek lekenin
+# mutlak fark olcusu (farkd6 = en buyuk E(D_son - D_once), ~1,8 L*) yarisindan kucuk yuvarlak deger = 0,8 L*. Oran olcusu bizotaj birlesim
+# noktasinda (E_once buyuk) 8 L* lekeyi gormuyor; mutlak fark yerden bagimsiz gorur ama temiz eslemenin degisimi de ona girer: X onu sinirlar.
+YEREL_MUTLAK = 0.8
 YEREL = dict(N=8, adim=3.0, s0=2.0, se=(6.0,), taban=0.5)   # yerel leke (kapi j, PR #200 inceleme 1-3): L* agirliksiz cizgi boyu artik, yerel enerji sigma 6 px
 
 
@@ -124,13 +128,17 @@ def yerel_sinirla(Ls, L0, a8, c):
     olusmaz; PR #200 kalibrasyonu: yansima gecisleri germeyle bant oluyordu). Doner: Ls'den cikarilacak duzeltme (H, W)."""
     m = cekirdek(a8); mf = m.astype(np.float32)
     if m.sum() < 50: return np.zeros_like(Ls)
-    D0, _ = _yerel_DL(L0, a8); se = YEREL['se'][0]; E0 = _enerji(D0, mf, se); t = YEREL['taban'] * float(np.median(E0[m])); del D0
+    D0, _ = _yerel_DL(L0, a8); se = YEREL['se'][0]; E0 = _enerji(D0, mf, se); t = YEREL['taban'] * float(np.median(E0[m]))
     hedef = c * np.maximum(E0, t); del E0; dz = np.zeros_like(Ls)
+    ek = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(se) + 1, 2 * int(se) + 1))
     for _ in range(YEREL_SINIR_TUR):                        # her tur: artik yeniden olculur, asan yerde kisilir (tek tur yetmiyor: 4.84 -> 3.69)
         D1, _ = _yerel_DL(Ls - dz, a8); E1 = _enerji(D1, mf, se)
         f = np.clip(hedef / np.maximum(E1, 1e-6), 0.0, 1.0) ** 2       # karesi + komsuluk en kucugu: enerji penceresindeki tum katkilar kisilir
-        f = cv2.erode(f, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(se) + 1, 2 * int(se) + 1)))
-        dz += (1.0 - f) * D1
+        dz += (1.0 - cv2.erode(f, ek)) * D1; del E1, f
+        if YEREL_MUTLAK:                                    # 18 Ara (B): mutlak tavan, artik DEGISIMI (D_son - D_once) yerel enerjisi en cok X L*
+            D1, _ = _yerel_DL(Ls - dz, a8); Dd = D1 - D0; del D1
+            g = np.clip(YEREL_MUTLAK / np.maximum(_enerji(Dd, mf, se), 1e-6), 0.0, 1.0) ** 2
+            dz += (1.0 - cv2.erode(g, ek)) * Dd; del Dd, g
     return dz
 
 
@@ -148,8 +156,9 @@ def leke_yerel(reg, reg_once, a8):
     mf = m.astype(np.float32); D1, _ = _yerel_D(reg, a8); D0, _ = _yerel_D(reg_once, a8); se = YEREL['se'][0]
     E1 = _enerji(D1, mf, se)[m]; E0 = _enerji(D0, mf, se)[m]; k = str(int(se))
     r = E1 / np.maximum(E0, YEREL['taban'] * float(np.median(E0)))
+    Ed = _enerji(D1 - D0, mf, se)[m]                                     # 18 Ara (B): mutlak artik degisimi (L*), yerden bagimsiz; kapi j esigi Y
     return {'max' + k: round(float(r.max()), 3), 'p999_' + k: round(float(np.percentile(r, 99.9)), 3), 'fark' + k: round(float((E1 - E0).max()), 3),
-            'E0_' + k: round(float(np.median(E0)), 3)}
+            'E0_' + k: round(float(np.median(E0)), 3), 'farkd' + k: round(float(Ed.max()), 3)}
 
 
 def ana_tablo(P, z, K):
