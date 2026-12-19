@@ -279,10 +279,12 @@ def tok_oku(d, yol="ASTROLOVE/TEMP/ETSY_TOKEN.json"):
     return json.loads((d / yol).read_text())
 
 
-def kos(mod, gh, etsy=None, dr=None, onay=None, komut=None, ref="refs/heads/main", deneme="1", kanit="ping", ek=None, ad=None):
-    """Tek 'kosu': secret'lar kosu basinda sahte GitHub'dan ortama alinir (is basinda sabitlenir). -> (cikis kodu, cikti)."""
+def kos(mod, gh, etsy=None, dr=None, onay=None, komut=None, ref="refs/heads/main", deneme="1", kanit="ping", ek=None, ad=None, tasima=False):
+    """Tek 'kosu': secret'lar kosu basinda sahte GitHub'dan ortama alinir (is basinda sabitlenir). -> (cikis kodu, cikti).
+    tasima: secret_gecis.ETSY_ORTAM_TASIMA (kaynakta True; gecis akis testleri env'e uyarlanmis hali False ile sinar)."""
     etsy = etsy or SahteEtsy({ESKI})
     SG.KANIT_UCU = kanit
+    SG.ETSY_ORTAM_TASIMA = tasima
     SG.SIRLAR.clear()
     SG.SAYAC.update(etsy=0, ok=0)
     SG.KOTA.update(kalan=None, son=None)
@@ -399,6 +401,25 @@ def testler():  # noqa: C901
         rc, c = kos(mod, g, e_, kanit=None)
         ek(f"FAIL: kanit ucu AYARSIZ -> {mod} DUR, istek ve yazim yok", rc == 1 and "AYARSIZ" in c and not e_.cagri and not [x for x in g.cagri if x[0] != "GET"])
     ek("PASS: KANIT_UCU varsayilani kaynakta None", re.search(r"^KANIT_UCU = None\b", (KOK / "scripts/etsy/secret_gecis.py").read_text(), re.M) is not None)
+    # ---------------- Etsy sirlari environment'a tasiniyor (KARARLAR_20261219_13): GitHub secret yazan modlar DUR, olcum / Drive modlari serbest
+    ek("PASS: ETSY_ORTAM_TASIMA kaynakta True", re.search(r"^ETSY_ORTAM_TASIMA = True\b", (KOK / "scripts/etsy/secret_gecis.py").read_text(), re.M) is not None)
+    ek("PASS: tasima kilidi: GitHub secret yazan / silen modlar listesi", set(SG.GH_SIR_YAZAN) == {"yedek", "prova", "degistir", "geri_al", "temizle"}
+       and set(SG.GH_SIR_YAZAN) <= set(SG.MODLAR))
+    for mod in SG.GH_SIR_YAZAN:
+        g, e_ = gh3(yedek=None if mod == "yedek" else ESKI), SahteEtsy({ESKI, YENI})
+        g.s.setdefault(SG.DENEME_AD, {"deger": "x" * 12, "updated_at": "2026-11-01T00:00:00Z"})
+        rc, c = kos(mod, g, e_, tasima=True)
+        ek(f"FAIL: tasima kilidi -> {mod} DUR, Etsy istegi ve GitHub yazimi yok", rc == 1 and "environment'a tasiniyor" in c and not e_.cagri
+           and not [x for x in g.cagri if x[0] != "GET"])
+    g = gh3()
+    rc, c = kos("prova", g, komut="prova_son", tasima=True)
+    ek("FAIL: tasima kilidi -> prova_son DUR, GitHub yazimi yok", rc == 1 and "environment'a tasiniyor" in c and not [x for x in g.cagri if x[0] != "GET"])
+    e_ = SahteEtsy({ESKI})
+    rc, c = kos("olc", gh3(), e_, kanit=None, tasima=True)
+    ek("PASS: tasima kilidi olc'u engellemez (tasimanin 0. adimi)", rc == 0 and "environment'a tasiniyor" not in c and len(e_.cagri) == 12)
+    for mod in ("alan_sil", "kapat", "kod_anahtari"):
+        rc, c = kos(mod, gh3(), tasima=True)
+        ek(f"PASS: tasima kilidi {mod}'i engellemez", "environment'a tasiniyor" not in c)
     # ---------------- olc (E6 a)
     for ad, kw, bek in (("ikisi de dogruluyor", {}, "kanit ucu adayi: ping, oauth"), ("ping dogrulamiyor", dict(ping_dogrular=False), "kanit ucu adayi: oauth"),
                         ("hicbiri dogrulamiyor", dict(ping_dogrular=False, oauth_dogrular=False), "KANIT UCU YOK")):

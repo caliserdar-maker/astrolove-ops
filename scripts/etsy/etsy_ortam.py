@@ -23,7 +23,7 @@ SIRLAR = ("ETSY_API_KEY", "ETSY_SHARED_SECRET", "ETSY_SHOP_ID")
 ORTAM = "etsy"
 IZINLI = {ORTAM, "serdar-yayin"}
 ISTISNA = {("etsy-secret-gecis.yml", "gecis")}
-_SIR = re.compile(r"\bsecrets\.(" + "|".join(SIRLAR) + r")\b")
+_SIR = re.compile(r"\bsecrets\.(" + "|".join(SIRLAR) + r")\b", re.I)   # GitHub sir adlari buyuk / kucuk harf duyarsiz
 _DINAMIK = re.compile(r"\bsecrets\s*\[|toJSON\(\s*secrets\s*\)", re.I)
 
 
@@ -47,6 +47,9 @@ def is_akisi_denetle(ad, metin):
     ust = json.dumps(d.get("env") or {}, ensure_ascii=False)
     for jad, job in (d.get("jobs") or {}).items():
         if not isinstance(job, dict):
+            continue
+        if "uses" in job and job.get("secrets") == "inherit":
+            hatalar.append(f"{ad}:{jad}: yeniden kullanilan is akisina `secrets: inherit` (Etsy sirlari dahil tum sirlar gecer)")
             continue
         jm = json.dumps(job, ensure_ascii=False)
         if not (_SIR.search(jm) or _SIR.search(ust)):
@@ -76,12 +79,14 @@ def ekle(ad, metin):
     if not hedef:
         return metin, []
     satirlar = metin.split("\n")
-    jobs_i = next(i for i, s in enumerate(satirlar) if re.match(r"jobs:\s*(#.*)?$", s))
+    cr = "\r" if "\r\n" in metin else ""          # CRLF dosyada eklenen satir da CRLF
+    jobs_i = next(i for i, s in enumerate(satirlar) if re.match(r"jobs:\s*(#.*)?\r?$", s))
+    job_girinti = next(len(s) - len(s.lstrip(" ")) for s in satirlar[jobs_i + 1:] if s.strip() and not s.lstrip().startswith("#"))
     eklenen = []
     for j in hedef:
         bas = None
-        for i in range(jobs_i + 1, len(satirlar)):
-            m = re.match(r"( +)(['\"]?)" + re.escape(j) + r"\2:\s*(#.*)?$", satirlar[i])
+        for i in range(jobs_i + 1, len(satirlar)):   # yalniz job anahtari girintisinde (ic anahtar ayni adi tasisa da eslesmez)
+            m = re.match(r"( {%d})(['\"]?)" % job_girinti + re.escape(j) + r"\2:\s*(#.*)?$", satirlar[i])
             if m:
                 bas, girinti = i, len(m.group(1))
                 break
@@ -99,7 +104,7 @@ def ekle(ad, metin):
                 k = i + 1   # runs-on cok satirli olabilir (liste / sozluk): daha derin girintili satirlari atla
                 while k < son and (not satirlar[k].strip() or len(satirlar[k]) - len(satirlar[k].lstrip(" ")) > len(m.group(1))):
                     k += 1
-                satirlar.insert(k, f"{m.group(1)}environment: {ORTAM}   # Etsy sirlari environment'ta (KARARLAR_20261219_13)")
+                satirlar.insert(k, f"{m.group(1)}environment: {ORTAM}   # Etsy sirlari environment'ta (KARARLAR_20261219_13){cr}")
                 eklenen.append(j)
                 break
     yeni = "\n".join(satirlar)

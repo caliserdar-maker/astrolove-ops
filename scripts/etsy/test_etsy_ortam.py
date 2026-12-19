@@ -83,10 +83,16 @@ def test_b_bilinen_fail():
         "toJSON(secrets)": _job("    environment: etsy\n", ek="    env:\n      T: ${{ toJSON(secrets) }}\n"),
         "yeniden kullanilan is akisi": "on: workflow_dispatch\njobs:\n  x:\n    uses: ./.github/workflows/a.yml\n"
                                         "    secrets:\n      K: ${{ secrets.ETSY_API_KEY }}\n",
+        "kucuk harf sir adi": _job("", sir="etsy_api_key"),
+        "karisik harf sir adi": _job("    environment: sosyal-onay\n", sir="Etsy_Shared_Secret"),
+        "secrets: inherit": "on: workflow_dispatch\njobs:\n  x:\n    uses: ./.github/workflows/a.yml\n    secrets: inherit\n",
+        "bozuk YAML": "on: [\njobs:\n  x: ${{ secrets.ETSY_API_KEY }}\n",
+        "cok belgeli YAML": _job("    environment: etsy\n") + "---\n" + _job(""),
         "tek tirnak / satir ici": "on: workflow_dispatch\njobs:\n  x:\n    runs-on: ubuntu-24.04\n    steps:\n"
                                   "      - run: 'K=${{ secrets.ETSY_SHARED_SECRET }} python3 a.py'\n",
     }
-    beklenen = {"dinamik secrets[]": "dinamik", "toJSON(secrets)": "dinamik", "yeniden kullanilan is akisi": "yeniden kullanilan"}
+    beklenen = {"dinamik secrets[]": "dinamik", "toJSON(secrets)": "dinamik", "yeniden kullanilan is akisi": "yeniden kullanilan",
+                "secrets: inherit": "inherit", "bozuk YAML": "YAML okunamadi", "cok belgeli YAML": "YAML okunamadi"}
     for ad, m in fail_ornek.items():
         h, _ = eo.is_akisi_denetle("t.yml", m)
         assert h and all(beklenen.get(ad, "") in " | ".join(h) for _ in [0]), (ad, h)
@@ -132,6 +138,14 @@ def test_c_ekle():
     assert y.index("      - linux\n    environment: etsy") > 0, y   # cok satirli runs-on bolunmedi
     y2, e2 = eo.ekle("t.yml", y)
     assert y2 == y and e2 == []
+    # ic anahtar job adini tasisa da satir job'un kendisine eklenir (yalniz job girintisi); CRLF dosyada eklenen satir CRLF
+    m4 = ("on: workflow_dispatch\njobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: x/y@v1\n        with:\n          b:\n"
+          "            runs-on: z\n  b:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo ${{ secrets.ETSY_API_KEY }}\n")
+    y4, e4 = eo.ekle("t.yml", m4)
+    assert e4 == ["b"] and dict(eo.is_akisi_denetle("t.yml", y4)[1]) == {"b": "etsy"} and "            runs-on: z\n  b:\n    runs-on: ubuntu-24.04\n    environment: etsy" in y4, y4
+    m5 = m.replace("\n", "\r\n")
+    y5, e5 = eo.ekle("t.yml", m5)
+    assert sorted(e5) == ["son", "tirnakli"] and y5.count("\n") == y5.count("\r\n") == m5.count("\r\n") + 2 and not eo.is_akisi_denetle("t.yml", y5)[0]
     # runs-on yoksa dokunulmaz, denetim FAIL'i kalir
     m3 = "on: workflow_dispatch\njobs:\n  x:\n    steps:\n      - run: echo ${{ secrets.ETSY_API_KEY }}\n"
     y3, e3 = eo.ekle("t.yml", m3)
