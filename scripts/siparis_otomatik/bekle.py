@@ -19,7 +19,11 @@ OFIS/SIPARIS_HAT_OLCUM.csv (isim / mesaj / receipt YOK; merkez_not'ta opak iz), 
 Link: https://drive.google.com/file/d/<ID>/view (paylasim ACILMAZ; dosya gizli kalir, paylasim / gonderim Serdar'da).
 Ortam: R (receipt, maskeli), IZ, YOL, ALT (yeni | eski; yalniz giris), RENK, OLCU, TESLIM, CIFT, TUR (etsy | degisken), ETIKET, T0 (epoch),
 GITHUB_RUN_ID, GH_TOKEN, GITHUB_REPOSITORY, (GITHUB_API_URL), (AZAMI_DK=190), (ARALIK_SN=45).
-Cikis: 0 PASS, 1 FAIL / cikti yok / belirsiz, 3 zaman asimi."""
+Cikis: 0 PASS, 1 FAIL / cikti yok / belirsiz, 3 zaman asimi.
+KANVAS (19 Ara 2026 KV; ortam URUN=kanvas): poster yolu PASS (ya da UYARI) verince poster teslim dosyasi indirilir, kanvas.py ile Printify kanvas
+dosyasina cevrilir (K1-K6 kapilari; KANVAS_PY = /tmp/vk/bin/python, numpy + Pillow + scipy) ve gizli Drive ASTROLOVE/SIPARIS/<r>/KANVAS_<kosu>/
+klasorune AstroLoveArt_*_Canvas_<OLCU>.jpg + KANVAS_KAPI.json yuklenir. Link satirinda YALNIZ kanvas dosyasi (poster dosyasi kanvas siparisinde
+teslim degildir), teslim sutunu "kanvas", yol sutununa saglayici notu. Kanvas kapisi FAIL -> sonuc FAIL, link YOK (poster linki de verilmez)."""
 import calendar
 import fnmatch
 import json
@@ -31,7 +35,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ortak import BOYUT_SINIRI, LINK_BASLIK, OLCUM_BASLIK, csv_satir_ekle, utc  # noqa: E402
+from ortak import BOYUT_SINIRI, KANVAS_OLCULER, KANVAS_SAGLAYICI, LINK_BASLIK, OLCUM_BASLIK, csv_satir_ekle, utc  # noqa: E402
 
 GPT_KOK = "gdrive,root_folder_id=12N9iS2i4byMbkH5c0Inmni_nIv2zyTzH:SIPARIS_ISIM/GPT"   # siparis-giris.yml 'yeni' isi Drive'a yaz adimi
 LINKLER = "gdrive:OFIS/SIPARIS_LINKLER.csv"
@@ -231,11 +235,62 @@ def bekle(e):
                  durum_ad="zaman_asimi")
 
 
+def kanvas_uret(e, asil, kid):
+    """Poster teslim dosyasi (tek) -> kanvas dosyasi (kanvas.py, K1-K6). -> (gecti, [kanvas dosya kaydi], neden). Deger basmaz."""
+    olcu = e["OLCU"]
+    if olcu not in KANVAS_OLCULER:
+        return False, [], "kanvas boyu kapali"
+    if len(asil) != 1:
+        return False, [], f"kanvas: poster teslim dosyasi tek degil ({len(asil)})"
+    f = asil[0]
+    kok = klasor(e["YOL"], e.get("ALT", ""), e["R"])
+    kaynak = f"{kok}/V2_{kid}/{f['Name']}" if e["YOL"] == "siparis_v2" else f"{kok}/{f['Name']}"
+    tmp = Path(e.get("RUNNER_TEMP") or "/tmp") / "kanvas"
+    tmp.mkdir(parents=True, exist_ok=True)
+    poster = tmp / "poster.jpg"
+    ad = f["Name"][: -len(f"_{olcu}.jpg")] + f"_Canvas_{olcu}.jpg"
+    cikti, kapi = tmp / ad, tmp / "KANVAS_KAPI.json"
+    if subprocess.run(["rclone", "copyto", kaynak, str(poster)], capture_output=True).returncode != 0 or not poster.is_file():
+        return False, [], "kanvas: poster dosyasi indirilemedi"
+    py = e.get("KANVAS_PY") or "/tmp/vk/bin/python"
+    try:
+        r = subprocess.run([py, str(Path(__file__).resolve().parent / "kanvas.py"), str(poster), olcu, str(cikti), str(kapi)], capture_output=True, text=True)
+    except OSError:                                                 # inceleme B5: kanvas ortami yok -> FAIL satiri yazilir (traceback ile dusmez)
+        poster.unlink(missing_ok=True)
+        return False, [], "kanvas ortami yok"
+    print((r.stdout or "").strip()[-400:], flush=True)              # yalniz KANVAS satiri (kapi True / False; deger yok)
+    if r.returncode not in (0, 1):                                  # cokme: nedeni loga (kanvas.py stderr'i kisisel veri basmaz; inceleme B10)
+        print((r.stderr or "").strip()[-400:], flush=True)
+    try:
+        kk = json.loads(kapi.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        kk = {}
+    hedef = f"gdrive:ASTROLOVE/SIPARIS/{e['R']}/KANVAS_{e['GITHUB_RUN_ID']}"
+    if kapi.is_file():
+        subprocess.run(["rclone", "copyto", str(kapi), f"{hedef}/KANVAS_KAPI.json"], capture_output=True)
+    if r.returncode != 0 or kk.get("PASS") is not True or not cikti.is_file():
+        dusen = [k for k, v in (kk.get("kapi") or {}).items() if not v.get("gecti")]
+        return False, [], "kanvas kapisi FAIL (" + (", ".join(dusen) or kk.get("sebep") or f"cikis {r.returncode}") + ")"
+    if subprocess.run(["rclone", "copyto", str(cikti), f"{hedef}/{ad}"], capture_output=True).returncode != 0:
+        return False, [], "kanvas dosyasi Drive'a yuklenemedi"
+    yuk = [x for x in lsjson(hedef, "-M") if x.get("Name") == ad and not x.get("IsDir")]
+    if len(yuk) != 1 or int(yuk[0].get("Size") or 0) != cikti.stat().st_size:
+        return False, [], "kanvas dosyasi Drive'da dogrulanamadi (ad / boyut)"
+    for p in (poster, cikti):
+        p.unlink(missing_ok=True)
+    return True, yuk, ""
+
+
 def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None, uyari=False):
     t0, teslim = float(e["T0"]), e["TESLIM"]
     asil = [f for f in dosyalar if not f["Name"].endswith("_Preview.jpg")]
     if gecti and not asil:
         gecti, neden = False, "PASS ama teslim dosyasi yok"
+    kanvas = e["URUN"] == "kanvas"                                 # inceleme B6: URUN zorunlu (main denetler), varsayilan poster YOK
+    if kanvas and gecti:
+        gecti, asil, neden = kanvas_uret(e, asil, kid)
+    elif kanvas:
+        asil = []                                              # poster FAIL: kanvas uretilmez, poster linki verilmez
     buyuk = [f for f in asil if int(f.get("Size") or 0) > BOYUT_SINIRI.get(teslim, min(BOYUT_SINIRI.values()))]
     if gecti and buyuk:
         gecti, neden = False, f"{teslim} boyut siniri asildi ({len(buyuk)} dosya > {BOYUT_SINIRI[teslim] // 1_000_000} MB)"
@@ -248,6 +303,9 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None, uya
     # 6 Ara (KARARLAR_20261206_93): UYARI = uretim kosusu yesil, dosya + linkler yazildi, klasorde UYARI.txt (kucuk gorsel bulgu; Serdar bakar)
     kosu = f"{e['GITHUB_RUN_ID']} / {kid or '?'}"
     yol_ad = e["YOL"] if e["YOL"] in ("siparis_v2", "-") else f"siparis-giris {e.get('ALT', '')}"
+    if kanvas:
+        yol_ad += f" + kanvas ({KANVAS_SAGLAYICI})"
+        teslim = "kanvas"
     tmp = Path(e.get("RUNNER_TEMP") or "/tmp") / "bekle_csv"
     ok1 = csv_satir_ekle(LINKLER, LINK_BASLIK, dict(tarih_utc=utc(), etiket=e["ETIKET"], renk=e["RENK"], olcu=e["OLCU"], teslim=teslim,
                                                      sonuc=sonuc_ad + ("" if gecti else f" ({neden})"), sure_sn=int((drive_t or son) - t0),
@@ -321,10 +379,13 @@ def belirsiz(e):
 if __name__ == "__main__":
     if sys.argv[1:] == ["belirsiz"]:
         sys.exit(belirsiz(dict(os.environ)))
-    for k in ("R", "YOL", "RENK", "OLCU", "TESLIM", "CIFT", "ETIKET", "T0", "GITHUB_RUN_ID"):
+    for k in ("R", "YOL", "RENK", "OLCU", "TESLIM", "CIFT", "ETIKET", "T0", "GITHUB_RUN_ID", "URUN"):
         if not os.environ.get(k):
             print(f"::error::{k} bos")
             sys.exit(2)
+    if os.environ["URUN"] not in ("poster", "kanvas"):
+        print("::error::URUN poster | kanvas")
+        sys.exit(2)
     if os.environ["YOL"] != "siparis_v2" and os.environ.get("ALT") not in ("yeni", "eski"):
         print("::error::ALT yeni | eski")
         sys.exit(2)

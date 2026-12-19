@@ -104,7 +104,9 @@ ILANLAR = Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv"
 
 DIJITAL_ILANLAR = ILANLAR.parent / "dijital78_ids.csv"         # 9 Ara A1: 78 dijital ilan (Format varyasyonu yok; Color / Size kisisellestirme)
 DIJITAL_ILAN_FMT = "Digital, Your Names"                        # 9 Ara A1: dijital ilanda Format yok -> teslim dijital, kisisel (No Names secenegi yok)
-FORMAT_KANONIK = {"Printed": "Printed, Your Names"}             # 9 Ara A2: poster ilaninda Etsy Format "Printed" = baski (Merkez karari)
+FORMAT_KANONIK = {"Printed": "Printed, Your Names",              # 9 Ara A2: poster ilaninda Etsy Format "Printed" = baski (Merkez karari)
+                  "Paper Print": "Printed, Your Names"}          # 19 Ara KV (KARARLAR_20261219_2): "Printed" yerine "Paper Print" = kagit poster baski.
+#   "Canvas Print" BURADA YOK: kanvas poster yoluna kanonik adla dusmez; yalniz otomatik_girdi.karar kanvas yoluna alir (siparis_v2_on_denetim.KANVAS).
 
 
 def _tablo_cifti(yol, lid):
