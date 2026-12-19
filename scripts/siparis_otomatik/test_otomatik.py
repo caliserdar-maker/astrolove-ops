@@ -7,6 +7,8 @@ Sahte isimler / mesaj / receipt yalniz bu dosyada; gercek siparis verisi YOK.
   B  bekle: 3 yolun PASS / FAIL / cikti yok / zaman asimi, boyut siniri, link / olcum / durum satirlari (isim / receipt yok), fail-closed CSV
   Y  is akisi adimlari (bash -e, sahte araclar): ilk adim maske + tek satir kapisi + set -f; girdi.sh / tetikle.sh uctan uca; tara_tetikle
      sirasi; #92 siparis-yardimci sahte_kisisel kapisi; H1 genis tarama (env / run / with / if); receipt log kapisi; kilit kumesi
+  KV kanvas (19 Ara): kanvas.py K1-K6 (5 renk bilinen PASS, her kapiya bilinen FAIL / mutasyon), Paper Print / Canvas Print yolu, kapali
+     boy, turetilmis KISISEL, kanvas poster yoluna dusmez (mutasyon), form teslim=kanvas, girdi.sh URUN + OKUMA, bekle kanvas adimi
 Kullanim: python3 scripts/siparis_otomatik/test_otomatik.py   (cikis 0 = hepsi PASS)"""
 import atexit
 import base64
@@ -1542,9 +1544,297 @@ def son_testleri():
     t("S10 girdi.sh etsy + olayda yeniden_uret=true + onceki fail -> DUR (etsy'de yeniden_uret yok sayilir)", rc == 1 and "YENIDEN URETIM YOK" in o, o[-200:])
 
 
+# ================================================================= KV: kanvas secenegi (19 Ara 2026; KARARLAR_20261219_2 / _5 / _6 / _19)
+KV_RENK = {"MIDNIGHT_BLUE": (14, 24, 64), "DEEP_BLACK": (14, 14, 16), "PURE_WHITE": (246, 246, 244), "CHAMPAGNE_IVORY": (240, 230, 210),
+           "WARM_PARCHMENT": (232, 218, 190)}
+KV_ALTIN = (212, 170, 70)
+
+
+def kv_poster(yol_, renk="MIDNIGHT_BLUE", W=2400, H=3000, yaricap=0.33, tohum=1):
+    """Sentetik poster (gercek tasarim degil): renk zemini + radyal golge + gren + kucuk altin yildizlar (kenarlarda) + altin icerik
+    (ince halka, sembol bloku, harf bloklu iki yazi satiri). yaricap: halka yaricapi / W (0,33 -> kenar payi 0,17 W < 1,5 in: kucultme gerekir)."""
+    import numpy as np
+    from PIL import Image
+    rng = np.random.default_rng(tohum)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    r = np.hypot((xx - W / 2) / W, (yy - H / 2) / H)
+    z = np.array(KV_RENK[renk], np.float32)[None, None] * (1.08 - 0.25 * r[..., None]) + rng.normal(0, 1.6, (H, W, 3))
+    a = np.clip(z, 0, 255)
+    alt = np.array(KV_ALTIN, np.float32)
+    cx, cy, R = W / 2, 0.42 * H, yaricap * W
+    halka = np.abs(np.hypot(xx - cx, yy - cy) - R) < 3
+    a[halka] = alt
+    a[int(cy - 0.12 * H):int(cy + 0.12 * H), int(cx - 0.12 * W):int(cx - 0.08 * W)] = alt
+    a[int(cy - 0.12 * H):int(cy + 0.12 * H), int(cx + 0.08 * W):int(cx + 0.12 * W)] = alt
+    for sy in (0.70, 0.80):
+        y0, y1 = int(sy * H), int(sy * H + 0.025 * H)
+        for i in range(12):
+            x0 = int(0.25 * W + i * 0.042 * W)
+            a[y0:y1, x0:x0 + int(0.03 * W)] = alt
+    for _ in range(40):                                      # yildiz: 4 px kare, kenar bandinda (icerik sayilmamali)
+        x, y = int(rng.integers(5, W - 10)), int(rng.choice([rng.integers(5, 300), rng.integers(H - 300, H - 10)]))
+        a[y:y + 4, x:x + 4] = alt
+    Image.fromarray(a.astype(np.uint8)).save(yol_, "JPEG", quality=97, subsampling=0, dpi=(300, 300))
+    return yol_
+
+
+def kv_donustur(poster, olcu="8x10", ad="k"):
+    import kanvas as KV
+    c, j = TD / f"kv_{ad}.jpg", TD / f"kv_{ad}.json"
+    for p in (c, j):
+        p.unlink(missing_ok=True)
+    with yakala() as o:
+        rc = KV.donustur(str(poster), olcu, str(c), str(j))
+    d = json.loads(j.read_text(encoding="utf-8")) if j.exists() else {}
+    return rc, d, c.exists(), o.getvalue()
+
+
+def kv_kapi_testleri():
+    import numpy as np
+    import kanvas as KV
+    from kesit_olcum import PX
+    t("KV0 kanvas boylari: kanvas.YER anahtarlari == ortak.KANVAS_OLCULER (9 boy; 12x18, 5x7, A4 / A3 / A2 YOK), piksel == kesit_olcum.PX",
+      tuple(KV.YER) == ortak.KANVAS_OLCULER and all(KV.YER[o] == PX[o] for o in KV.YER)
+      and not {"12x18", "5x7", "A4", "A3", "A2"} & set(KV.YER) and len(KV.YER) == 9, str(KV.YER))
+    for renk in KV_RENK:
+        rc, d, var, o = kv_donustur(kv_poster(TD / f"kvp_{renk}.jpg", renk), ad=renk)
+        t(f"KV1 bilinen PASS {renk} 8x10 (icerik kenara yakin, kucultme + zemin uzatma): K1-K6 PASS, cikti var",
+          rc == 0 and d.get("PASS") is True and var and d.get("olcek", 1) < 1 and all(v.get("gecti") for v in d["kapi"].values()), json.dumps(d)[:400])
+    rc, d, var, o = kv_donustur(kv_poster(TD / "kvp_ic.jpg", yaricap=0.25), ad="ic")
+    from PIL import Image
+    esit = var and np.array_equal(np.asarray(Image.open(TD / "kv_ic.jpg").convert("RGB")).shape, (3000, 2400, 3))
+    t("KV1 bilinen PASS icerik zaten >= 1,5 in iceride: s = 1, uzatma yok, poster aynen (K2 ortalama <= 1)", rc == 0 and d.get("olcek") == 1.0
+      and esit and d["kapi"]["K2"]["ortalama"] <= 1.0, json.dumps(d)[:300])
+    mb = TD / "kvp_MIDNIGHT_BLUE.jpg"
+    Image.open(mb).crop((0, 0, 2400, 2999)).save(TD / "kvp_kotu_boy.jpg", quality=97)
+    rc, d, var, o = kv_donustur(TD / "kvp_kotu_boy.jpg", ad="k1")
+    t("KV2 K1 bilinen FAIL: poster pikseli kanvas yer tutucusu degil (2400x2999) -> FAIL, cikti YOK", rc == 1 and not var and d["kapi"]["K1"]["gecti"] is False, json.dumps(d)[:200])
+    rc, d, var, o = kv_donustur(mb, olcu="12x18", ad="k1b")
+    t("KV2 kapali boy (12x18) -> FAIL, cikti YOK", rc == 1 and not var and "olcu kanvasta yok" in d.get("sebep", ""), json.dumps(d)[:200])
+    rc, d, var, o = kv_donustur(kv_poster(TD / "kvp_genis.jpg", yaricap=0.48), ad="k5")
+    t("KV2 K5 bilinen FAIL: icerik kenara cok yakin (halka 0,48 W) -> s < 0,75, FAIL, cikti YOK", rc == 1 and not var and d["kapi"]["K5"]["gecti"] is False, json.dumps(d)[:200])
+
+    def mutasyon(ad, fn_ad, yeni):
+        asil = getattr(KV, fn_ad)
+        setattr(KV, fn_ad, yeni(asil))
+        try:
+            return kv_donustur(mb, ad=ad)
+        finally:
+            setattr(KV, fn_ad, asil)
+
+    def bozk2(asil):
+        def f(P, s, gk):
+            out, y = asil(P, s, gk)
+            out = out.copy(); out[1400:1460, 1100:1160] = np.clip(out[1400:1460, 1100:1160].astype(int) + 40, 0, 255).astype(np.uint8)
+            return out, y
+        return f
+    rc, d, var, o = mutasyon("m2", "uzat", bozk2)
+    t("KV3 K2 mutasyon: poster ici degisince K2 FAIL, cikti YOK", rc == 1 and not var and d["kapi"]["K2"]["gecti"] is False, json.dumps(d.get("kapi", {}))[:300])
+    rc, d, var, o = mutasyon("m3", "olcek", lambda asil: (lambda kutu, W, H: (1.0, asil(kutu, W, H)[1])))
+    t("KV3 K3 mutasyon: olcek kapatilinca (s = 1) icerik 1,5 in payina girer -> K3 FAIL", rc == 1 and not var and d["kapi"]["K3"]["gecti"] is False, json.dumps(d.get("kapi", {}))[:300])
+
+    def bozk4(asil):
+        def f(P, s, gk):
+            out, y = asil(P, s, gk)
+            m = np.ones(out.shape[:2], bool); m[y["oy"]:y["oy"] + y["Hs"], y["ox"]:y["ox"] + y["Ws"]] = False
+            out = out.copy(); out[m] = np.clip(out[m].astype(int) + 8, 0, 255).astype(np.uint8)
+            return out, y
+        return f
+    rc, d, var, o = mutasyon("m4", "uzat", bozk4)
+    t("KV3 K4 mutasyon: uzatma zemini +8 kayinca poster kenarinda dikis -> K4 FAIL", rc == 1 and not var and d["kapi"]["K4"]["gecti"] is False, json.dumps(d.get("kapi", {}))[:300])
+
+    def bozk6(asil):
+        def f(P, s, gk):
+            out, y = asil(P, s, gk)
+            out = out.copy()
+            for yy in range(10, out.shape[0] - 10, 40):
+                for xx in list(range(10, y["ox"] - 5, 40)) + list(range(y["ox"] + y["Ws"] + 5, out.shape[1] - 10, 40)):
+                    out[yy:yy + 3, xx:xx + 3] = KV_ALTIN
+            return out, y
+        return f
+    rc, d, var, o = mutasyon("m6", "uzat", bozk6)
+    t("KV3 K6 mutasyon: uzatma alanina altin nokta artefakti -> K6 FAIL", rc == 1 and not var and d["kapi"]["K6"]["gecti"] is False, json.dumps(d.get("kapi", {}))[:300])
+    asil_e = KV.E_ICERIK
+    KV.E_ICERIK = 10 ** 6
+    try:
+        rc, d, var, o = kv_donustur(mb, ad="me")
+    finally:
+        KV.E_ICERIK = asil_e
+    t("KV3 dedektor mutasyonu: icerik bulunamazsa fail-closed (FAIL, cikti YOK)", rc == 1 and not var and "icerik bulunamadi" in d.get("sebep", ""), json.dumps(d)[:200])
+    asil_e = KV.ESIK_D
+    KV.ESIK_D = 10 ** 6
+    try:
+        rc, d, var, o = kv_donustur(mb, ad="me2")
+    finally:
+        KV.ESIK_D = asil_e
+    t("KV3 dedektor mutasyonu 2: sapma esigi kaldirilinca da fail-closed", rc == 1 and not var, json.dumps(d)[:200])
+
+
+def kv_yol_testleri():
+    tum = ""
+    # Paper Print (yeni kagit adi) -> poster yolu, kanonik baski
+    rc, kr, ist, o = karar_kos(kisisel_etsy(fmt="Paper Print"))
+    tum += o
+    t("KV4 'Paper Print' -> poster (urun poster), fmt Printed, Your Names, teslim baski, yol giris (DB)", rc == 0 and kr.get("urun") == "poster"
+      and kr.get("fmt") == "Printed, Your Names" and kr.get("teslim") == "baski" and kr.get("yol") == "giris" and kr.get("etsy_fmt") == "Paper Print", str(kr))
+    rc, kr, ist, o = karar_kos(kisisel_etsy())
+    t("KV4 eski 'Printed, Your Names' poster yolunda kalir (urun poster)", rc == 0 and kr.get("urun") == "poster", str(kr))
+    for renk, bek in (("Midnight Blue", "siparis_v2"), ("Deep Black", "giris"), ("Pure White", "siparis_v2"), ("Champagne Ivory", "giris"), ("Warm Parchment", "giris")):
+        rc, kr, ist, o = karar_kos(kisisel_etsy(renk=renk, olcu='16″ × 20″', fmt="Canvas Print"))
+        tum += o
+        tur = TD / "g" / "KISISEL_URETIM.json"
+        tj = json.loads(tur.read_text(encoding="utf-8")) if tur.exists() else {}
+        fm = [x["deger"] for x in (tj.get("kalemler") or [{}])[0].get("varyasyon", []) if x["ad"] == "Format"]
+        t(f"KV4 'Canvas Print' {renk} 16x20 -> urun kanvas, yol {bek}, motor formati Printed, Your Names (ayni olcu), turetilmis KISISEL urun=kanvas",
+          rc == 0 and ist and kr.get("urun") == "kanvas" and kr.get("yol") == bek and kr.get("fmt") == "Printed, Your Names" and kr.get("olcu") == "16x20"
+          and kr.get("etsy_fmt") == "Canvas Print" and tj.get("urun") == "kanvas" and tj.get("etsy_format") == "Canvas Print" and fm == ["Printed, Your Names"], str(kr))
+    # turetilmis dosya yeniden okununca (OKUMA_<kosu>) kanvas yolu korunur
+    rc, kr, ist, o = karar_kos(kisisel_etsy(renk="Midnight Blue", olcu='16″ × 20″', fmt="Canvas Print"))
+    tur = json.loads((TD / "g" / "KISISEL_URETIM.json").read_text(encoding="utf-8"))
+    rc, kr, ist, o = karar_kos(tur)
+    t("KV4 turetilmis KISISEL yeniden okununca (etsy yeniden kosu) yine kanvas (poster yoluna DUSMEZ)", rc == 0 and kr.get("urun") == "kanvas", str(kr))
+    kotu = {}
+    for o_ in ("12″ × 18″", "5″ × 7″", "A4 (21 × 29.7 cm)", "A3 (29.7 × 42 cm)", "A2 (42 × 59.4 cm)"):
+        kotu[f"kanvas kapali boy {o_}"] = kisisel_etsy(olcu=o_, fmt="Canvas Print")
+    kotu["kanvas kucuk harf 'canvas print'"] = kisisel_etsy(fmt="canvas print", olcu='16″ × 20″')
+    kotu["kanvas iki Format alani"] = kisisel_etsy(fmt="Canvas Print", olcu='16″ × 20″', ek=[dict(ad="Format", deger="Canvas Print")])
+    bozuk1 = dict(tur, urun="poster")
+    bozuk2 = dict(tur, etsy_format="Paper Print")
+    bozuk3 = json.loads(json.dumps(tur))
+    for x in bozuk3["kalemler"][0]["varyasyon"]:
+        if x["ad"] == "Format":
+            x["deger"] = "Canvas Print"
+    kotu["turetilmis urun=poster"] = bozuk1
+    kotu["turetilmis etsy_format yanlis"] = bozuk2
+    kotu["turetilmis Format uretim adi degil"] = bozuk3
+    DJ = 4633972427
+    kotu["dijital ilanda Canvas Print"] = dict(receipt_id=9000777001, kalemler=[dict(listing_id=DJ, sku=None, adet=1, varyasyon=[
+        dict(ad="Format", deger="Canvas Print"), dict(ad="Color", deger="Deep Black"), dict(ad="Size", deger="16x20 in"),
+        dict(ad="Left name", deger=I1), dict(ad="Right name", deger=I2), dict(ad="Your message", deger=MSJ)])])
+
+    def kv_g(modul=None):
+        h = []
+        for ad, k in kotu.items():
+            rc, kr, ist, o = karar_kos(k, modul=modul)
+            if not (rc == 2 and kr.get("belirsiz") is True and not ist):
+                h.append(ad)
+        return h
+    h = kv_g()
+    t(f"KV5 bilinen FAIL ({len(kotu)} kanvas kural disi girdi: kapali boy, ad, turetilmis dosya bozuk, dijital ilan) -> belirsiz, istek YOK", not h, str(h))
+    # mutasyon: kanvas boy kapisi kaldirilinca kapali boylar gecer (KV5 FAIL verir)
+    asil = OG.KANVAS_OLCULER
+    OG.KANVAS_OLCULER = ortak.OLCULER
+    try:
+        h_m = kv_g(OG)
+    finally:
+        OG.KANVAS_OLCULER = asil
+    t("KV5 mutasyon: kanvas boy kapisi kaldirilinca kapali boylar uretime gider (KV5 FAIL verir)", any("kapali boy" in x for x in h_m), str(h_m))
+    # en kotu mutasyon: kanvas tanima kaldirilsa ve 'Canvas Print' kanonik poster adina eslense bile kanvas siparisi poster yolundan
+    # 'urun=poster' ile cikar -> KV6 bunu yakalar (kanvas siparisi poster yoluna dusmez kurali)
+    import kesit_olcum as KO
+
+    def kanvas_poster_mu(modul):
+        rc, kr, ist, o = karar_kos(kisisel_etsy(renk="Midnight Blue", olcu='16″ × 20″', fmt="Canvas Print"), modul=modul)
+        return rc == 0 and kr.get("urun") != "kanvas"
+    t("KV6 'Canvas Print' poster yoluna (urun poster) HIC dusmez", not kanvas_poster_mu(OG))
+    asil_k, asil_fk = OG.KANVAS, dict(KO.FORMAT_KANONIK)
+    OG.KANVAS = ()
+    try:
+        rc, kr, ist, o = karar_kos(kisisel_etsy(renk="Midnight Blue", olcu='16″ × 20″', fmt="Canvas Print"))
+        t("KV6 kanvas tanima kaldirilsa bile 'Canvas Print' FORMATLAR'da olmadigi icin belirsiz (fail-closed, uretim yok)", rc == 2 and not ist, str(kr))
+        KO.FORMAT_KANONIK["Canvas Print"] = "Printed, Your Names"
+        t("KV6 mutasyon: kanvas tanima kaldirilip 'Canvas Print' poster adina eslenirse poster yoluna duser (KV6 FAIL verir)", kanvas_poster_mu(OG))
+    finally:
+        OG.KANVAS = asil_k
+        KO.FORMAT_KANONIK.clear(); KO.FORMAT_KANONIK.update(asil_fk)
+    # form (degisken) teslim=kanvas
+    rc1, k, o1 = degisken_kos(dict(burc1="CANCER", burc2="LEO", isim1=I1, isim2=I2, mesaj=MSJ, renk="WARM_PARCHMENT", olcu="24x30", teslim="kanvas"))
+    rc2, kr, ist, o2 = karar_kos(k, "9000777002") if k else (9, {}, False, "")
+    tum += o1 + o2
+    t("KV7 form teslim=kanvas (WP 24x30) -> KISISEL Format 'Canvas Print' -> karar urun kanvas, teslim baski, yol giris", rc1 == 0 and rc2 == 0
+      and kr.get("urun") == "kanvas" and kr.get("teslim") == "baski" and kr.get("yol") == "giris" and kr.get("olcu") == "24x30", f"{rc1} {rc2} {kr}")
+    for o_ in ("12x18", "5x7", "A3"):
+        rc1, k, o1 = degisken_kos(dict(burc1="CANCER", burc2="LEO", isim1=I1, isim2=I2, mesaj=MSJ, renk="DEEP_BLACK", olcu=o_, teslim="kanvas"))
+        t(f"KV7 form teslim=kanvas kapali boy {o_} -> cikis 2, KISISEL yok", rc1 == 2 and k is None, str(rc1))
+    t("KV7 gizlilik: kanvas ciktilarinda isim / mesaj yalniz maske satirinda", not sizinti(tum), str(sizinti(tum))[:200])
+
+
+def kv_hat_testleri():
+    """girdi.sh (kanvas + siparis_v2: turetilmis KISISEL OKUMA'ya; URUN GITHUB_ENV'e) + bekle.py kanvas adimi (sahte rclone; kanvas.py gercek)."""
+    import bekle as BK
+    genv = TD / "genv_kv"
+    temel = dict(kaynak="degisken", receipt="", burc1="CANCER", isim1=I1, burc2="LEO", isim2=I2, mesaj=MSJ, renk="MIDNIGHT_BLUE", olcu="16x20", teslim="kanvas")
+    drive_sifirla()
+    g = TD / "gkv"; shutil.rmtree(g, ignore_errors=True); genv.write_text("")
+    e = dict(GITHUB_ENV=str(genv), GITHUB_RUN_ID=str(BENIM), GITHUB_REPOSITORY="sahte/depo", PY=sys.executable, G_DIZIN=str(g), ANAHTAR="f" + "a" * 15)
+    rc1, o1 = bash(f'bash "{SO}/girdi.sh" degisken "" "{olay(**temel)}"', e)
+    r_ = (g / "R").read_text() if (g / "R").exists() else ""
+    rc2, o2 = bash(f'bash "{SO}/tetikle.sh" "{r_}"', e) if rc1 == 0 else (9, "")
+    env_txt = genv.read_text()
+    ok_ = list((DRIVE / "ASTROLOVE/SIPARIS" / r_).glob(f"OKUMA_{BENIM}/KISISEL.json")) if r_ else []
+    kj = json.loads(ok_[0].read_text(encoding="utf-8")) if ok_ else {}
+    ghs = [x for x in LOG.read_text().splitlines() if x.startswith("gh ")]
+    t("KV8 girdi.sh + tetikle.sh form kanvas MB 16x20: URUN=kanvas, OKUMA_<kosu>/KISISEL.json turetilmis (urun=kanvas, Format uretim), siparis_v2 format Printed, Your Names",
+      rc1 == 0 and rc2 == 0 and "URUN=kanvas" in env_txt and kj.get("urun") == "kanvas" and len(ghs) == 1 and "format=Printed, Your Names" in ghs[0]
+      and "tani=CANCER_LEO:16x20" in ghs[0] and not sizinti(o1 + o2) and not any(v in env_txt for v in GIZLI), f"{rc1} {rc2} {o1[-300:]} {ghs}")
+    drive_sifirla(); shutil.rmtree(g, ignore_errors=True); genv.write_text("")
+    rc1, o1 = bash(f'bash "{SO}/girdi.sh" degisken "" "{olay(**dict(temel, renk="DEEP_BLACK", teslim="baski", olcu="11x14"))}"', dict(e, ANAHTAR="f" + "b" * 15))
+    t("KV8 poster formu: URUN=poster (kanvas adimi kosmaz)", rc1 == 0 and "URUN=poster" in genv.read_text(), o1[-200:])
+    # ---- bekle kanvas adimi
+    kid = BENIM + 7
+    kos = {str(kid): dict(status="completed", conclusion="success", path=".github/workflows/siparis-yardimci.yml", updated_at="2026-12-19T10:00:00Z")}
+
+    def senaryo(yaricap=0.33, sonuc_="success", olcu="8x10", yol_="siparis_v2", alt="", renk="MIDNIGHT_BLUE"):
+        drive_sifirla()
+        ad = f"AstroLoveArt_Cancer_Leo_{renk.title()}_{olcu}.jpg"
+        if yol_ == "siparis_v2":
+            d = DRIVE / f"ASTROLOVE/SIPARIS/9000777201/V2_{kid}"
+            kk = dict(kos); kk[str(kid)] = dict(kos[str(kid)], conclusion=sonuc_)
+        else:
+            d = DRIVE / "GPTROOT/SIPARIS_ISIM/GPT/AstroLoveArt_9000777201"
+            yaz(d / "SURE.json", json.dumps(dict(kosu=kid)))
+            kk = {str(kid): dict(status="completed", conclusion=sonuc_, path=".github/workflows/siparis-giris.yml")}
+        d.mkdir(parents=True, exist_ok=True)
+        if olcu in ("8x10",):
+            kv_poster(d / ad, renk, yaricap=yaricap)
+        else:
+            yaz(d / ad, b"j" * 3000)
+        yaz(d / ad.replace(".jpg", "_Preview.jpg"), b"p" * 100)
+        rc, o = b_kos(b_env(URUN="kanvas", OLCU=olcu, KANVAS_PY=sys.executable, YOL=yol_, ALT=alt, RENK=renk), kk)
+        kv = DRIVE / f"ASTROLOVE/SIPARIS/9000777201/KANVAS_{BENIM}"
+        return rc, o, csv_oku("OFIS/SIPARIS_LINKLER.csv"), kv
+    rc, o, li, kv = senaryo()
+    kan = kv / "AstroLoveArt_Cancer_Leo_Midnight_Blue_Canvas_8x10.jpg"
+    kapi = json.loads((kv / "KANVAS_KAPI.json").read_text()) if (kv / "KANVAS_KAPI.json").exists() else {}
+    import hashlib
+    kid_link = hashlib.sha1(str(kan).encode()).hexdigest()[:20]
+    t("KV9 bekle kanvas PASS (siparis_v2 MB 8x10): kanvas dosyasi + KANVAS_KAPI.json (PASS) Drive KANVAS_<kosu>/; link YALNIZ kanvas dosyasi, teslim kanvas, saglayici notu",
+      rc == 0 and kan.exists() and kapi.get("PASS") is True and li.count("drive.google.com/file/d/") == 1 and kid_link in li and ",kanvas," in li
+      and "SwiftPOD" in li and "Jondo" in li, o[-400:] + li[-300:])
+    t("KV9 log: receipt / isim yok", "9000777201" not in o and not sizinti(o), o[-200:])
+    rc, o, li, kv = senaryo(renk="DEEP_BLACK", yol_="giris", alt="yeni")
+    t("KV9 bekle kanvas PASS (giris yeni DB 8x10)", rc == 0 and (kv / "AstroLoveArt_Cancer_Leo_Deep_Black_Canvas_8x10.jpg").exists()
+      and li.count("drive.google.com/file/d/") == 1, o[-300:] + li[-200:])
+    rc, o, li, kv = senaryo(yaricap=0.48)
+    t("KV10 bilinen FAIL: kanvas kapisi FAIL (K5) -> sonuc FAIL, link YOK (poster linki de yok), kanvas dosyasi Drive'da yok",
+      rc == 1 and "drive.google.com" not in li and "kanvas kapisi FAIL" in li and "K5" in li and not list(kv.glob("*Canvas*")), o[-300:] + li[-200:])
+    rc, o, li, kv = senaryo(sonuc_="failure")
+    t("KV10 bilinen FAIL: poster kosusu FAIL -> kanvas uretilmez, link YOK", rc == 1 and "drive.google.com" not in li and not kv.exists(), li[-200:])
+    rc, o, li, kv = senaryo(olcu="12x18")
+    t("KV10 savunma: kapali boy (12x18) bekle'ye gelse de FAIL, link YOK", rc == 1 and "drive.google.com" not in li and "kapali" in li, li[-200:])
+    asil = BK.kanvas_uret
+    BK.kanvas_uret = lambda e, asil_, kid_: (True, asil_, "")      # mutasyon: kanvas adimi atlanir -> poster dosyasi kanvas diye linklenir
+    try:
+        rc, o, li, kv = senaryo(yaricap=0.48)
+    finally:
+        BK.kanvas_uret = asil
+    t("KV10 mutasyon: kanvas adimi atlaninca kapisiz poster linki verilir (KV10 FAIL verir)", rc == 0 and "drive.google.com" in li, li[-200:])
+
+
 def main():
     for f in (g_testleri, g_glif_testleri, t_testleri, b_testleri, b_ek_testleri, b_eski_testleri, b4_testleri, s_testleri, s_yaris_testleri,
-              anahtar_form_testleri, y_testleri, y_giris_testleri, dijital_istek_testleri, bes_testleri, son_testleri):
+              anahtar_form_testleri, y_testleri, y_giris_testleri, dijital_istek_testleri, bes_testleri, son_testleri,
+              kv_kapi_testleri, kv_yol_testleri, kv_hat_testleri):
         try:
             f()
         except Exception as e:   # noqa: BLE001
