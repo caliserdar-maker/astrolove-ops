@@ -22,7 +22,7 @@ for set_ad, satirlar in d['set'].items():
         b = r['bolge']
         print(f"| {ad(r['boy'])} | {f(r['fiyat'])} | {f(b['ABD']['kalan_ucretli'])} | {f(b['Avrupa']['kalan_ucretli'])} | {f(b['Diger']['kalan_ucretli'])} |")
 for set_ad, satirlar in d['set'].items():
-    print(f'\n### {set_ad}: ayrıntı (kalan / Offsite satışında kalan / %20 kuponla kalan / başa baş ROAS; üretici)\n')
+    print(f'\n### {set_ad}: ayrıntı (kalan / Offsite satışında kalan / başa baş ROAS; üretici)\n')
     bolgeler = list(satirlar[0]['bolge'].keys())
     print('| Boy | Fiyat | ' + ' | '.join(bolgeler) + ' |')
     print('|---|---|' + '---|' * len(bolgeler))
@@ -30,6 +30,6 @@ for set_ad, satirlar in d['set'].items():
         h = []
         for g in bolgeler:
             x = r['bolge'][g]
-            h.append(f"{f(x['kalan_ucretli'])} / {f(x['kalan_offsite_ucretli'])} / {f(x['kalan_kupon20_ucretli'])} / {x['basabas_roas_ucretli']} ({x['pp_ad']}; üretim {f(x['uretim'])}, kargo {f(x['kargo'])}, alıcı kargo {x['kargo_ucreti']})")
+            h.append(f"{f(x['kalan_ucretli'])} / {f(x['kalan_offsite_ucretli'])} / {x['basabas_roas_ucretli']} ({x['pp_ad']}; üretim {f(x['uretim'])}, kargo {f(x['kargo'])}, alıcı kargo {x['kargo_ucreti']})")
         print(f"| {r['boy']} | {f(r['fiyat'])} | " + ' | '.join(h) + ' |')
 print('\nKargo ücreti önerisi:', d['kargo_ucreti_onerisi'])

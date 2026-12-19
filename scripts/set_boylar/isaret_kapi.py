@@ -1,7 +1,11 @@
 """Buyuk isaret kapisinin ikinci kismi: kenar halkasi, hale ve govde lekesi (ciktidaki PNG'lerden olculur).
 
 Kullanim: python isaret_kapi.py ISARET_DIR [--burc AD,AD] [--yaz]
-  --yaz: sonuclari ISARET_DIR/OLCUM_ISARET_HR.json icine ekler ve 'kapi'yi gunceller.
+  --yaz: sonuclari ISARET_DIR/OLCUM_ISARET_HR.json icine ekler ve 'kapi'yi gunceller. Raporda kaydi ya da
+         kapi_ayrinti'si olmayan burc varsa hicbir sey yazilmaz, hata verilir (cikis 2).
+
+Kapi kapali-basarisiz (fail-closed): olculemeyen deger (kontur yok, govde maskesi bos, NaN) GECMEZ.
+Esikler sabittir; ortam degiskeniyle degistirilemez.
 
 Olcumler (zemin: set panelinin lacivert zemini, RGB 2,14,57):
 - halka_oran: isaretin 0,5 alfa konturunun 1,5-4 px disindaki halkada, zemine gore dE00 > 3 olan piksel orani. Esik <= 0,05.
@@ -29,11 +33,32 @@ from akis import geo_teget, akis_ortala
 ZEMIN = np.array([2, 14, 57], np.float32)
 HALKA_ESIK = 0.05
 HALE_ESIK = 0.01
-PURUZ_ESIK = float(os.environ.get('PURUZ_ESIK', 0.25))  # px
-LEKE_ESIK = float(os.environ.get('LEKE_ESIK', 40.0))  # binde
-LEKE_SAPMA = float(os.environ.get('LEKE_SAPMA', 0.5))  # L*
-KESKIN_T = float(os.environ.get('KESKIN_T', 0.15))  # L*/px, akis yonunde
-KESKIN = float(os.environ.get('KESKIN', 0.6))  # L*/px (yarim cozunurluk)
+PURUZ_ESIK = 0.25  # px
+LEKE_ESIK = 40.0  # binde
+LEKE_SAPMA = 0.5  # L*
+KESKIN_T = 0.15  # L*/px, akis yonunde
+KESKIN = 0.6  # L*/px (yarim cozunurluk)
+
+
+def _gecer(x, esik):
+    """Kapali-basarisiz esik karsilastirmasi: None / NaN / sonsuz GECMEZ."""
+    return x is not None and bool(np.isfinite(x)) and x <= esik
+
+
+def kapi2_ayrinti(halka_oran, hale_alfa, leke, pz):
+    return dict(halka=_gecer(halka_oran, HALKA_ESIK), hale=_gecer(hale_alfa, HALE_ESIK),
+                leke=_gecer(leke, LEKE_ESIK), puruz=_gecer(pz, PURUZ_ESIK))
+
+
+def kapi_karar(kayit, r):
+    """Birinci kapi (kayit['kapi_ayrinti']) ve ikinci kapi (r['kapi2_ayrinti']) birlikte; bos ayrinti GECMEZ."""
+    k1 = kayit.get('kapi_ayrinti') or {}
+    k2 = r.get('kapi2_ayrinti') or {}
+    return bool(k1) and bool(k2) and all(v is True for v in k1.values()) and all(v is True for v in k2.values())
+
+
+def _yuvarla(x, n):
+    return None if x is None or not np.isfinite(x) else round(float(x), n)
 
 
 def puruz(A):
@@ -57,7 +82,7 @@ def puruz(A):
         nq = np.stack([-tq[:, 1], tq[:, 0]], 1)
         sap.append(np.abs(((p - q) * nq).sum(1))[~kose])
     if not sap:
-        return 0.0
+        return None  # olculemedi: kapi gecmez
     return float(np.percentile(np.concatenate(sap), 99))
 
 
@@ -72,9 +97,9 @@ def olc(yol):
     a = A[halka][:, None]
     comp = rgb * a + ZEMIN * (1 - a)
     de = color.deltaE_ciede2000(color.rgb2lab(comp[None] / 255)[0], zlab[None])
-    halka_oran = float((de > 3).mean())
+    halka_oran = float((de > 3).mean()) if de.size else None
     hale = (dout > 8) & (dout <= 40)
-    hale_alfa = float(A[hale].mean())
+    hale_alfa = float(A[hale].mean()) if hale.any() else None
     # leke: yarim cozunurluk
     h2, w2 = core.shape[0] // 2, core.shape[1] // 2
     rgb2 = cv2.resize(im[..., :3], (w2, h2), interpolation=cv2.INTER_AREA)
@@ -99,13 +124,19 @@ def olc(yol):
                         cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))) > 0
     m = ic & (n > 0.6) & ~keskin
     pz = puruz(A)
-    leke_p995 = float(np.percentile(D[m], 99.5)) if m.any() else 0.0
+    leke_p995 = float(np.percentile(D[m], 99.5)) if m.any() else None
     # leke alani: sapmasi LEKE_SAPMA L* ustu olan govde payi (binde). Tasarim geregi tek tuk yuz gecisleri kucuk pay
     # tutar; leke dizisi ve basamak izi govdeye yayilir.
-    leke = float((D[m] > LEKE_SAPMA).mean() * 1000) if m.any() else 0.0
-    return dict(halka_oran=round(halka_oran, 4), hale_alfa=round(hale_alfa, 4), leke_binde=round(leke, 2),
-                leke_p995=round(leke_p995, 2), kenar_puruz=round(pz, 2),
-                kapi2_ayrinti=dict(halka=halka_oran <= HALKA_ESIK, hale=hale_alfa <= HALE_ESIK, leke=leke <= LEKE_ESIK, puruz=pz <= PURUZ_ESIK)), D, m
+    # olculemeyen govde (bos maske) None: kapi gecmez
+    leke = float((D[m] > LEKE_SAPMA).mean() * 1000) if m.any() else None
+    return dict(halka_oran=_yuvarla(halka_oran, 4), hale_alfa=_yuvarla(hale_alfa, 4), leke_binde=_yuvarla(leke, 2),
+                leke_p995=_yuvarla(leke_p995, 2), kenar_puruz=_yuvarla(pz, 2),
+                kapi2_ayrinti=kapi2_ayrinti(halka_oran, hale_alfa, leke, pz)), D, m
+
+
+def yaz_kontrol(rapor, adlar):
+    """--yaz icin eksik kayit listesi: raporda olmayan ya da kapi_ayrinti'si bos burclar."""
+    return [ad for ad in adlar if ad not in rapor or not rapor[ad].get('kapi_ayrinti')]
 
 
 if __name__ == '__main__':
@@ -119,6 +150,12 @@ if __name__ == '__main__':
         sorted(f[:-4] for f in os.listdir(a.dir) if f.endswith('.png'))
     oj = os.path.join(a.dir, 'OLCUM_ISARET_HR.json')
     rapor = json.load(open(oj)) if os.path.exists(oj) else {}
+    if a.yaz:
+        eksik = yaz_kontrol(rapor, adlar)
+        if eksik:
+            print(f'HATA --yaz: {oj} icinde kaydi ya da kapi_ayrinti si olmayan burc: {", ".join(eksik)}; hicbir sey yazilmadi',
+                  file=sys.stderr)
+            sys.exit(2)
     for ad in adlar:
         r, D, m = olc(os.path.join(a.dir, ad + '.png'))
         print(ad, r, flush=True)
@@ -126,8 +163,8 @@ if __name__ == '__main__':
             os.makedirs(a.harita, exist_ok=True)
             v = np.clip(D * m / 4.0 * 255, 0, 255).astype(np.uint8)
             Image.fromarray(v).save(os.path.join(a.harita, ad + '_leke.png'))
-        if a.yaz and ad in rapor:
+        if a.yaz:
             rapor[ad].update(r)
-            rapor[ad]['kapi'] = bool(all(rapor[ad].get('kapi_ayrinti', {}).values()) and all(r['kapi2_ayrinti'].values()))
+            rapor[ad]['kapi'] = kapi_karar(rapor[ad], r)
     if a.yaz:
         json.dump(rapor, open(oj, 'w'), indent=1)

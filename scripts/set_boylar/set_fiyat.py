@@ -183,8 +183,7 @@ for set_ad, satir in sonuc['set'].items():
             e['kalan_ucretli'] = kalan(r['fiyat'], e['toplam'], kargo_ucreti=u)
             e['kalan_offsite_ucretli'] = kalan(r['fiyat'], e['toplam'], kargo_ucreti=u, offsite=True)
             e['basabas_roas_ucretli'] = round((r['fiyat'] + u) / e['kalan_ucretli'], 2) if e['kalan_ucretli'] > 0 else None
-            # aktif %20 kupon (HOLIDAYSALEPRINT) ile organik satis: indirim urun fiyatina, kargo ucretine degil
-            e['kalan_kupon20_ucretli'] = kalan(round(r['fiyat'] * 0.8, 2), e['toplam'], kargo_ucreti=u)
+            # kupon sutunu yok: KARARLAR_20261218_62 "kupon yok"; set fiyatlari kuponsuz hesaplanir
             if bolge == 'ABD':  # ABD'de oncelik (Today's Graphics / Roma) olmadan en ucuz yol: karsilastirma
                 n = 2 if set_ad == 'Set of 2' else 3
                 alt = en_ucuz(r['boy'], 'US', n, oncelikli=False)
