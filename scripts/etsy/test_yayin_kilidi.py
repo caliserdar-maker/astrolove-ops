@@ -326,6 +326,14 @@ def test_f_seo51_yaz_yolu():
     assert not EK._konum_korumali(b2, yaz2), "mutasyon: state denetimi kaldirilinca yaz yolu korumasiz cikmali"
     b3, yaz3, _ = _seo51_cagrilari(metin.replace(satir, satir.replace('!= "active"', '!= "active" and not a.zorla')))
     assert not EK._konum_korumali(b3, yaz3), "mutasyon: bayrakla atlatilabilen denetim korumasiz cikmali"
+    # I6 (tur 4 M3 / M4 / M5): hata listesi bayrakla sifirlanir / bosaltilir ya da esikle denetlenir -> korumasiz
+    ifh = "        if h:\n            r = dict("
+    assert metin.count(ifh) == 1, "seo51_yaz `if h:` satiri degisti: test guncellenmeli"
+    for ad, mt in (("M3 h = [] bayrakla", metin.replace(satir, satir + "        if a.zorla: h = []\n")),
+                   ("M5 h.clear() bayrakla", metin.replace(satir, satir + "        if a.zorla: h.clear()\n")),
+                   ("M4 len(h) > 99", metin.replace(ifh, "        if len(h) > 99:\n            r = dict("))):
+        bm, ym, _ = _seo51_cagrilari(mt)
+        assert mt != metin and not EK._konum_korumali(bm, ym), f"mutasyon: {ad} korumasiz cikmali"
     # kapi W: yalniz geri; yaz modu kapisiz (guvenligi yukaridaki denetime bagli)
     assert KAPILI["seo51.yml"][1] == "inputs.mod == 'geri' && inputs.onay == 'GERIAL'"
 
@@ -351,6 +359,7 @@ def test_g_is_akisi_tarama_bicimleri():
         "degiskende ad (taslak betik)": "B=xsell_links\npython3 \"scripts/etsy/${B}.py\" --apply",
         "sabit + riskli ithal": f"python3 -c 'from pod_publish import ({r[0]}, X)'",
         "sabit ithali + ayrica -m": "python3 -c 'from pod_listing_create import DIGITAL_ORDER'\npython3 -m pod_listing_create",
+        "ters bolu ile satir devami (I6 W1)": f"python3 - <<'EOF'\nfrom pod_publish import SABIT, \\\n    {r[0]}\n{r[0]}()\nEOF",
     }
     kotu = [ad for ad, run in fail.items() if not _denetle("x.yml", _tek_job(run))]
     assert not kotu, f"yakalanmasi gereken bicim PASS: {kotu}"
@@ -372,13 +381,143 @@ def test_g_is_akisi_tarama_bicimleri():
         assert ifade in belge, f"belge bilinen siniri yazmiyor: {ifade}"
 
 
+# ------------------------------------------------------------------ I6 (tur 4): belge kodlari <-> test ornekleri
+# I6 ORTA-A: tur 4'te kacan bayrak / uyari bicimleri artik bilinen FAIL (u2_env_koruma sikilastirildi)
+TASLAK_ORNEK.update({
+    "X3 yardimcida bayrakla erken donus": 'def k(L, a):\n    if a.allow_draft:\n        return\n    if L["state"] != "active":\n'
+                                          '        raise SystemExit(1)\ndef f(api, L, a):\n    k(L, a)\n    ' + Y_YAZ + '\n',
+    "X4 sonlandirici yardimcida bayrakla donus": 'def dur(a):\n    if a.allow_draft:\n        return\n    raise SystemExit(1)\n'
+                                                 'def f(api, L, a):\n    if L["state"] != "active":\n        dur(a)\n    ' + Y_YAZ + '\n',
+    "X5 yerel exit": 'def exit(m):\n    print(m)\ndef f(api, L):\n    if L["state"] != "active":\n        exit("uyari")\n    ' + Y_YAZ + '\n',
+    "X6 log.abort": 'def f(api, L, log):\n    if L["state"] != "active":\n        log.abort("uyari")\n    ' + Y_YAZ + '\n',
+    "X7 hata listesi bayrakla sifirlanir": 'def f(api, L, a):\n    h = []\n    if L["state"] != "active":\n        h.append(1)\n'
+                                           '    if a.allow_draft:\n        h = []\n    if h:\n        return\n    ' + Y_YAZ + '\n',
+    "X7b hata listesi clear": 'def f(api, L, a):\n    h = []\n    if L["state"] != "active":\n        h.append(1)\n'
+                              '    if a.allow_draft:\n        h.clear()\n    if h:\n        return\n    ' + Y_YAZ + '\n',
+    "X8 hata listesi esik": 'def f(api, L):\n    h = []\n    if L["state"] != "active":\n        h.append(1)\n    if len(h) > 99:\n'
+                            '        return\n    ' + Y_YAZ + '\n',
+    "X10 on kontrolde bayrakla break": 'def f(api, Ls, a):\n    for L in Ls:\n        if a.allow_draft:\n            break\n'
+                                       '        if L["state"] != "active":\n            raise SystemExit(1)\n    for L in Ls:\n        ' + Y_YAZ + '\n',
+    "X22 while on kontrol": 'def f(api, L, a):\n    while a.x:\n        if L["state"] != "active":\n            return\n        break\n    ' + Y_YAZ + '\n',
+})
+GUVENLI_ORNEK.update({
+    "sys.exit ile koruma": 'import sys\ndef f(api, L):\n    if L["state"] != "active":\n        sys.exit(1)\n    ' + Y_YAZ + '\n',
+    "hata listesi len(h) > 0": 'def f(api, L):\n    h = []\n    if L["state"] != "active":\n        h.append(1)\n    if len(h) > 0:\n'
+                               '        return\n    ' + Y_YAZ + '\n',
+    "hata listesi araya append": 'def f(api, L, x):\n    h = []\n    if L["state"] != "active":\n        h.append(1)\n    if x:\n'
+                                 '        h.append(2)\n    if h:\n        return\n    ' + Y_YAZ + '\n',
+})
+# belge [F-..] kodu -> test C ornek adlari (TASLAK_ORNEK / AKTIF_ORNEK)
+SAYILMAYAN = {
+    "F-YARDIMCI-GOVDE": ["J yardimci govde"],
+    "F-YOL-DEGISKEN": ["I yol degiskende"],
+    "F-YOL-FORMAT": ["I2 yol .format"],
+    "F-AND-BAYRAK": ["bayrakla atlatilabilir koruma (I4)"],
+    "F-ELIF": ["A elif bayrak"],
+    "F-IC-ICE": ["B ic ice bayrak"],
+    "F-UYARI": ["C yalniz uyari"],
+    "F-YEREL-EXIT": ["X5 yerel exit"],
+    "F-OZNITELIK": ["X6 log.abort"],
+    "F-YUTULAN-TRY": ["E yutulan try (yardimci)", "E2 try ici koruma"],
+    "F-ILGISIZ": ["D ilgisiz fonksiyon"],
+    "F-SONRA": ["koruma PATCH'ten sonra"],
+    "F-YARDIMCI-ERKEN-DONUS": ["X3 yardimcida bayrakla erken donus"],
+    "F-SONLANDIRICI-DONUS": ["X4 sonlandirici yardimcida bayrakla donus"],
+    "F-LISTE-SIFIR": ["X7 hata listesi bayrakla sifirlanir", "X7b hata listesi clear"],
+    "F-LISTE-ESIK": ["X8 hata listesi esik"],
+    "F-ON-CONTINUE": ["on kontrol dongusu continue"],
+    "F-ON-BREAK": ["X10 on kontrolde bayrakla break"],
+    "F-ON-WHILE": ["X22 while on kontrol"],
+    "F-CAGRI-YERI": ["H cagiran yerlerden biri korumasiz"],
+    "F-GERI-CAGIRIM": ["K geri cagirim (cagri disi kullanim)"],
+}
+_YOL = 'f"/shops/{s}/listings/{l}"'
+# belge [S-..] kodu -> (tur, girdi, bugunku sonuc). tur betik: betik_sinifi; is: is akisi denetimi hata listesi bos mu; modul: depo
+SINIRLAR = {
+    "S-SABIT-KARSILASTIRMA": ("betik", 'def f(api, L):\n    if "active" != "active":\n        return\n    ' + Y_YAZ + '\n', None),
+    "S-ILGISIZ-DEGISKEN": ("betik", 'def f(api, L, a):\n    if a.mod != "active":\n        return\n    ' + Y_YAZ + '\n', None),
+    "S-YENIDEN-ATAMA": ("betik", 'def f(api, L, M):\n    if L["state"] != "active":\n        return\n    L = M\n    ' + Y_YAZ + '\n', None),
+    "S-SABIT-ACTIVE-DALI": ("betik", 'def f(api, L):\n    if "active" == "active":\n        ' + Y_YAZ + '\n', None),
+    "S-YARDIMCIYA-SAHTE": ("betik", 'def k(L):\n    if L["state"] != "active":\n        raise SystemExit(1)\ndef f(api, L):\n'
+                                    '    k({"state": "active"})\n    ' + Y_YAZ + '\n', None),
+    "S-ON-BOS-KUME": ("betik", 'def f(api, Ls):\n    for L in []:\n        if L["state"] != "active":\n            raise SystemExit(1)\n'
+                               '    for L in Ls:\n        ' + Y_YAZ + '\n', None),
+    "S-YOL-YUZDE": ("betik", 'def f(api, s, l):\n    api.patch("/shops/%s/listings/%s" % (s, l), {"description": "d"})\n', None),
+    "S-YOL-ARTI-AD": ("betik", 'API = "https://openapi.etsy.com/v3/application"\ndef f(s, l, requests):\n'
+                               '    requests.patch(API + ' + _YOL + ', data={"description": "d"})\n', None),
+    "S-YOL-FSTRING-SABIT": ("betik", 'SHOP = "/shops/1"\ndef f(api, l):\n    api.patch(f"{SHOP}/listings/{l}", {"description": "d"})\n', None),
+    "S-YOL-YARDIMCI": ("betik", 'def yol(s, l):\n    return ' + _YOL + '\ndef f(api, s, l):\n    api.patch(yol(s, l), {"description": "d"})\n',
+                       None),
+    "S-SARMALAYICI-AKTIF": ("betik", 'def gonder(api, yol, govde):\n    api.patch(yol, govde)\ndef f(api, s, l):\n'
+                                     '    gonder(api, ' + _YOL + ', {"state": "active"})\n', None),
+    "S-SARMALAYICI-TASLAK": ("betik", 'def gonder(api, yol, govde):\n    api.patch(yol, govde)\ndef f(api, s, l):\n'
+                                      '    gonder(api, ' + _YOL + ', {"description": "d"})\n', None),
+    "S-GOVDE-PARAMETRE": ("betik", 'def gonder(api, govde):\n    api.patch(' + _YOL + ', govde)\ndef f(api, L):\n'
+                                   '    if L["state"] != "inactive":\n        return\n    gonder(api, {"state": "active"})\n', None),
+    "S-MODULLER-ARASI": ("modul", {"modul_a.py": 'def yaz(api):\n    ' + Y_YAZ + '\ndef main(api, L):\n'
+                                                 '    if L["state"] != "active":\n        return\n    yaz(api)\n',
+                                  "modul_b.py": "from modul_a import yaz\nyaz(None)\n"}, {}),
+    "S-DINAMIK": ("betik", 'def f(api):\n    getattr(api, "patch")(' + _YOL + ', {"state": "active"})\n', None),
+    "S-ITHAL-YAN-ETKI": ("is", "python3 -c 'from yan_etki import SABIT'", []),
+    "S-GIRDI-ADI": ("is", "python3 scripts/etsy/${{ inputs.betik }}.py --apply", []),
+    "S-DONGU-DEGISKENI": ("is", 'for t in scripts/etsy/*.py; do python3 "$t"; done', []),
+    "S-AD-BIRLESTIRME": ("is", "python3 -c 'import importlib; importlib.import_module(\"pod_\" + \"publish\").main()'", []),
+    "S-GLOB": ("is", "python3 scripts/etsy/pod_pub*.py --apply", []),
+    "S-KABUK-BETIGI": ("is", "bash scripts/etsy/yayinla.sh", []),
+    "S-REUSABLE": ("yml", "on: workflow_dispatch\njobs:\n  x:\n    uses: ./.github/workflows/pod-night.yml\n", []),
+}
+
+
+def _sinir_sonucu(kod):
+    tur, girdi, _ = SINIRLAR[kod]
+    if tur == "betik":
+        return EK.betik_sinifi(girdi)[0]
+    if tur == "modul":
+        tmp = Path(tempfile.mkdtemp(prefix="ysinir_"))
+        try:
+            d = tmp / "scripts" / "x"
+            d.mkdir(parents=True)
+            for ad, m in girdi.items():
+                (d / ad).write_text(m, encoding="utf-8")
+            return {m: k for m, (k, _) in EK.korunacak_betikler(str(tmp)).items()}
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    if tur == "is":
+        if "yan_etki" in girdi:          # riskli fonksiyonu ust duzeyde cagiran modul (sabit ithali yurutur)
+            s = EK._Siniflar({"yan_etki": ("aktif", "")})
+            s.riskli = {"yan_etki": {"main"}}
+            return EK.is_akisi_denetle("x.yml", _tek_job(girdi), s)
+        return _denetle("x.yml", _tek_job(girdi))
+    return _denetle("x.yml", girdi)
+
+
+def test_i_bilinen_sinirlar():
+    """I6: belgedeki her bilinen sinir [S-..] bugunku davranisiyla sabit (yakalanmaz). Biri yakalanmaya baslarsa test FAIL: belge +
+    test guncellenir (sinir kalkti). Ayrica her sinir orneginin 'yakalanirsa' beklenen sinifi mantikli: ornekler gercekten yazim."""
+    kotu = [(k, _sinir_sonucu(k), v[2]) for k, v in SINIRLAR.items() if _sinir_sonucu(k) != v[2]]
+    assert not kotu, f"bilinen sinir degisti (belge + test guncellenmeli): {kotu}"
+    # sinir ornekleri gercekten yazim iceriyor (bos ornekle sinir 'kanitlanmaz'): koruma / yol duzeltilince yakalanmalari gerekir
+    for k in ("S-SABIT-KARSILASTIRMA", "S-ILGISIZ-DEGISKEN", "S-YENIDEN-ATAMA"):
+        m = SINIRLAR[k][1]
+        korumasiz = re.sub(r"    if [^\n]*:\n        (return|raise SystemExit\(1\))\n", "", m)
+        assert EK.betik_sinifi(korumasiz)[0] == "taslak", (k, korumasiz)
+    for k in ("S-YOL-YUZDE", "S-YOL-ARTI-AD", "S-YOL-FSTRING-SABIT", "S-YOL-YARDIMCI"):
+        assert "listings/" in SINIRLAR[k][1] and "patch(" in SINIRLAR[k][1], k
+
+
 def test_h_belge_kodla_birebir():
-    """I5 ORTA-1: belge, tarayicinin saydigi ve saymadigi koruma bicimlerini kodla ayni yazar."""
+    """I6: belgedeki [F-..] ve [S-..] kodlari testteki SAYILMAYAN / SINIRLAR ile birebir; her F kodu test C'de FAIL veren ornege,
+    her S kodu test I'da sabitlenen ornege bagli. Belgede olup testte olmayan (ya da tersi) kod FAIL."""
     belge = (KOK / "docs" / "YAYIN_KILIDI.md").read_text(encoding="utf-8")
-    for ifade in ("elif", "ic ice", "yalniz uyari", "ilgisiz fonksiyon", "yutulan", "and not <bayrak>", "yazimdan SONRA",
-                  "on kontrol dongusu", "geri cagirim", "BUTUN cagri yerleri", "hata listesi", "degiskendeki yol",
-                  "yardimci fonksiyondan donen"):
-        assert ifade in belge, f"belge eksik: {ifade}"
+    f_belge = set(re.findall(r"\[(F-[A-Z0-9-]+)\]", belge))
+    s_belge = set(re.findall(r"\[(S-[A-Z0-9-]+)\]", belge))
+    assert f_belge == set(SAYILMAYAN), (sorted(f_belge ^ set(SAYILMAYAN)))
+    assert s_belge == set(SINIRLAR), (sorted(s_belge ^ set(SINIRLAR)))
+    for kod, adlar in SAYILMAYAN.items():
+        for ad in adlar:
+            m = TASLAK_ORNEK.get(ad) or AKTIF_ORNEK.get(ad)
+            assert m is not None, (kod, ad)
+            assert EK.betik_sinifi(m)[0] == ("aktif" if ad in AKTIF_ORNEK else "taslak"), (kod, ad)
     assert "dogrula" in belge and "prevent_self_review" in belge
 
 

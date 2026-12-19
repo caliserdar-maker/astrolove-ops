@@ -23,38 +23,61 @@ Uygulama: Merkez KARARLAR_20261218_75, PR #201 (inceleme I3, I4).
 
 ### Betik tarayicisi (sezgisel, `u2_env_koruma.betik_analizi`)
 
+Koseli parantezdeki kod test_yayin_kilidi'deki ornege baglidir: `[F-..]` bilinen FAIL (test C, `SAYILMAYAN`), `[S-..]` bilinen sinir
+(test I, `SINIRLAR`; bugunku davranis sabitlenir). test_h belgedeki kod kumesi ile testteki kumeyi birebir karsilastirir.
+
 - Sinif `aktif`: yazim govdesinde `state` active olabilir (sabit, degisken, `x["state"] = ...`, `dict(state=...)`, `{**x}`, kosullu,
-  yardimci fonksiyondan donen govde). Sinif `taslak`: updateListing yolu (sabit, f-string, `+`, `.format()`, degiskendeki yol)
-  state yazmadan yaziliyor ve korumasiz, ya da betik taslak hedefliyor.
+  ayni moduldeki yardimci fonksiyondan donen govde [F-YARDIMCI-GOVDE]).
+- Sinif `taslak`: updateListing yolu state yazmadan yaziliyor ve korumasiz, ya da betik taslak hedefliyor. Cozulen yol bicimleri:
+  sabit metin, parcalari sabit ya da `{..}` olan f-string (`f"/shops/{shop}/listings/{lid}"`), iki tarafi da cozulen `+`,
+  `"...".format(..)` ve bu bicimlerden birinin atandigi degisken [F-YOL-DEGISKEN] [F-YOL-FORMAT].
 - Koruma sayilan (hepsi yazimin ATASI olan blokta, yazimdan ONCE, ust duzey deyim):
-  - `if <state koruma testi>: return / raise / continue / break / exit()` (`!= "active"`, `!= "inactive"`, `not in (...)`,
-    `== "draft"`; `or` ile birlesim gecerli);
+  - `if <state koruma testi>: return / raise / continue / break / sys.exit() / exit()` (`!= "active"`, `!= "inactive"`,
+    `not in (...)`, `== "draft"`; `or` ile birlesim gecerli). Sonlandirici yalniz yerlesik `exit()` / `quit()` (modulde ayni adli
+    tanim yoksa), `sys.exit()`, `os._exit()`, `os.abort()`;
   - yazimi iceren `if state == "active":` dali ya da `if <koruma testi>:`'in else dali;
-  - yukselten yerel yardimci cagrisi (yardimcinin ust duzeyinde `if <koruma>: raise / exit`); try icindeyse her except
-    sonlandirmali;
-  - hata listesi: `if <koruma>: h.append(...)` (ayni fonksiyonda ya da h'yi donduren yerel yardimcida) ve sonra `if h: <sonlandir>`
-    ya da yazim `if h:`'in else dalinda;
-  - on kontrol dongusu: onceki `for` / `while` govdesinin ust duzeyinde `if <koruma>: raise / exit / return`;
-  - ayni fonksiyonda koruma yoksa: fonksiyonun BUTUN cagri yerleri (derinlik 4) korumali olmali.
-- Koruma SAYILMAYAN (bilinen FAIL testleri, test_yayin_kilidi C): bayrakla birlesim (`and not <bayrak>`, or. pod_desc_set
-  `--allow-draft`), `elif` ile bayrak atlatmasi, ic ice `if` (bayrak altinda koruma), yalniz uyari veren koruma (govde
-  sonlandirmiyor), yutulan try (except sonlandirmiyor), ilgisiz fonksiyondaki koruma, yazimdan SONRA gelen koruma, `continue` ile
-  biten on kontrol dongusu, cagri yerlerinden biri korumasiz, geri cagirim (fonksiyon cagri disi kullaniliyor, or. listeye konuyor),
-  `!= "inactive"` korumasi + yardimci fonksiyondan donen `{"state": "active"}` govde (aktif sinifi).
-- Bilinen sinirlar (sezgisel, yakalanmaz): koruma testinin dogru ilan nesnesini okudugu denetlenmez (or. baska degiskenin state'i);
-  on kontrol dongusunun gezdigi kume ile yazilan kume esitligi denetlenmez; yol / govde modul disindan (baska modulun sabiti ya da
-  yardimcisi) geliyorsa cozulmez (betik ithal kapanisi ayrica bakar); `exec`, `getattr` ile dinamik cagri, `requests` disi istemci
-  adlari (`_YAZ_ATTR`, `_CAGRI_ATTR` disi) yakalanmaz. Yeni Etsy yazan betikte ortak kalip: koruma yazimdan once, fonksiyon
-  govdesinin ust duzeyinde, return / continue / raise ile.
+  - yukselten yerel yardimci cagrisi: yardimcinin ust duzeyinde `if <koruma>: raise / sys.exit()` ve ondan ONCE return yok; try
+    icindeyse her except sonlandirmali; sonlandirici yerel yardimci (son deyimi raise, govdesinde hic return yok);
+  - hata listesi: `if <koruma>: h.append(...)` (ayni fonksiyonda ya da h'yi donduren yerel yardimcida), arada h yeniden atanmadan /
+    bosaltilmadan sonra `if h: <sonlandir>` (`if h`, `len(h)`, `len(h) > 0`, `len(h) != 0`, `h != []`) ya da yazim `if h:`'in else
+    dalinda;
+  - on kontrol dongusu: onceki `for` govdesinin ust duzeyinde `if <koruma>: raise / sys.exit() / return`, ondan once break /
+    continue / return yok;
+  - ayni fonksiyonda koruma yoksa: fonksiyonun BUTUN cagri yerleri (ayni modulde, derinlik 4) korumali olmali.
+- Koruma SAYILMAYAN (bilinen FAIL, test C): bayrakla birlesim `and not <bayrak>` (or. pod_desc_set `--allow-draft`) [F-AND-BAYRAK],
+  `elif` ile bayrak atlatmasi [F-ELIF], ic ice `if` (bayrak altinda koruma) [F-IC-ICE], yalniz uyari veren koruma [F-UYARI],
+  yerel tanimli `exit` [F-YEREL-EXIT], oznitelik sonlandirici (`log.abort()`) [F-OZNITELIK], yutulan try [F-YUTULAN-TRY],
+  ilgisiz fonksiyondaki koruma [F-ILGISIZ], yazimdan SONRA gelen koruma [F-SONRA], yardimcida korumadan once bayrakla return
+  [F-YARDIMCI-ERKEN-DONUS], sonlandirici yardimcida bayrakla return [F-SONLANDIRICI-DONUS], hata listesi bayrakla sifirlanir
+  [F-LISTE-SIFIR], hata listesi esikle (`len(h) > 99`) [F-LISTE-ESIK], `continue` ile biten on kontrol dongusu [F-ON-CONTINUE],
+  on kontrolde korumadan once bayrakla break [F-ON-BREAK], `while` on kontrol dongusu [F-ON-WHILE], cagri yerlerinden biri korumasiz
+  [F-CAGRI-YERI], geri cagirim (fonksiyon cagri disi kullaniliyor) [F-GERI-CAGIRIM].
+- Bilinen sinirlar (yakalanmaz; testle sabit, test I):
+  - koruma testinin dogru ilan nesnesini okudugu denetlenmez: sabit-sabit karsilastirma [S-SABIT-KARSILASTIRMA], ilgisiz degiskenin
+    state'i [S-ILGISIZ-DEGISKEN], korumadan sonra ilan degiskeni yeniden atanir [S-YENIDEN-ATAMA], sabit `"active" == "active"` dali
+    [S-SABIT-ACTIVE-DALI], yukselten yardimciya baska nesne verilir [S-YARDIMCIYA-SAHTE];
+  - on kontrol dongusunun gezdigi kume ile yazilan kume esitligi denetlenmez (bos kume) [S-ON-BOS-KUME];
+  - cozulmeyen yol: `%` bicimi [S-YOL-YUZDE], `+` ile ad (`API + f"/shops/..."`) [S-YOL-ARTI-AD], f-string icinde sabit ad
+    (`f"{SHOP}/listings/{l}"`) [S-YOL-FSTRING-SABIT], yol yardimci fonksiyondan [S-YOL-YARDIMCI];
+  - parametreli sarmalayici (`def gonder(api, yol, govde): api.patch(yol, govde)`): yol / govde cagri yerindeki argumana
+    baglanmaz, state active yazan [S-SARMALAYICI-AKTIF] ya da taslaga yazan [S-SARMALAYICI-TASLAK] betik siniflanmaz; govde
+    parametreden `{"state": "active"}` + `!= "inactive"` korumasi [S-GOVDE-PARAMETRE];
+  - modul disi: yol / govde / koruma baska modulde; cagri yerleri kurali yalniz ayni modulde (korumali cagiran modul A, korumasiz
+    cagiran modul B) [S-MODULLER-ARASI];
+  - dinamik cagri (`getattr(api, "patch")`, `exec`) [S-DINAMIK]; `_YAZ_ATTR` / `_CAGRI_ATTR` disi istemci adlari.
+  Yeni Etsy yazan betikte ortak kalip: koruma yazimdan once, fonksiyon govdesinin ust duzeyinde, return / continue / raise ile.
 
 ### Is akisi tarayicisi (`u2_env_koruma.is_akisi_denetle`)
 
 - Adim metninde (run) korunacak betik `<ad>.py` olarak ya da `.py` olmadan tam kelime olarak gecerse (python -m, python -c,
-  heredoc ithali, degiskendeki ad: `B=<ad>; python3 scripts/etsy/$B.py`) job korumali olmali. Tek istisna: yalniz
-  `from <ad> import <adlar>` ve adlarin hicbiri riskli fonksiyon degil (sabit / okuyucu ithali, or. etsy-ru-probe).
-- Bilinen sinir (yakalanmaz, test_yayin_kilidi G): adi adim metninde hic gecmeyen cagri: ad girdiden (`${{ inputs.betik }}.py`) ya da
-  dongu degiskeninden (`python3 "$t"`) gelir; kabuk betigi (.sh) icinden cagri; baska is akisi (reusable workflow) ya da
-  composite action icinden cagri.
+  heredoc ithali, degiskendeki ad: `B=<ad>; python3 scripts/etsy/$B.py`; `\` ile satir devami birlestirilir) job korumali olmali.
+  Tek istisna: yalniz `from <ad> import <adlar>` ve adlarin hicbiri riskli fonksiyon degil (sabit / okuyucu ithali, or.
+  etsy-ru-probe).
+- Bilinen sinir (yakalanmaz, test I): sabit ithali modulu yurutur; modul ust duzeyde (`__main__` korumasi olmadan) riskli
+  fonksiyonu cagiriyorsa istisna yine verilir [S-ITHAL-YAN-ETKI] (bugun 13 modulun hicbirinde yok); adi adim metninde hic
+  gecmeyen cagri: ad girdiden (`${{ inputs.betik }}.py`) [S-GIRDI-ADI], dongu degiskeninden (`python3 "$t"`) [S-DONGU-DEGISKENI],
+  ad birlestirme (`importlib.import_module("yay" + "inla")`) [S-AD-BIRLESTIRME], glob (`yayin*.py`) [S-GLOB], kabuk betigi (.sh)
+  icinden [S-KABUK-BETIGI], baska is akisi (reusable workflow, `uses:`) ya da composite action icinden [S-REUSABLE].
 - Denetim: `python3 scripts/etsy/u2_env_koruma.py --is-akisi-kok .` (CI: ai-beyan-test v2-test, `test_yayin_kilidi.py`).
   Yukaridaki tarayicilarin yakaladigi bicimlerde yayina alabilen betigi kosan her job korumali olmali; degilse CI kirmizi
   (bilinen sinirlar disinda). Yeni boyle bir betik ya da is akisi eklenince kapi

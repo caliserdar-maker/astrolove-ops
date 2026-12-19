@@ -287,7 +287,24 @@ def _active_testi(test):
         and (_sabitler(test.left) | _sabitler(test.comparators[0])) == {"active"}
 
 
-_SONLANDIRICI_AD = {"exit", "_exit", "abort"}
+def _sonlandirici_cagri(c, b=None):
+    """Yerlesik sonlandirici cagri: `exit()` / `quit()` (modulde ayni adli tanim yoksa), `sys.exit()`, `os._exit()`, `os.abort()`.
+    Oznitelik (or. `log.abort()`) ve yerel tanimli `exit` SAYILMAZ (I6 X5 / X6)."""
+    if not isinstance(c, ast.Call):
+        return False
+    f = c.func
+    if isinstance(f, ast.Name):
+        return f.id in ("exit", "quit") and (b is None or f.id not in b.fonk)
+    return isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and \
+        ((f.value.id == "sys" and f.attr == "exit") or (f.value.id == "os" and f.attr in ("_exit", "abort")))
+
+
+def _sonlandiran_deyim(s, b=None):
+    return isinstance(s, ast.Expr) and _sonlandirici_cagri(s.value, b)
+
+
+def _donus_var(dugumler):
+    return any(isinstance(x, ast.Return) for d in dugumler for x in ast.walk(d))
 
 
 class _Baglam:
@@ -332,12 +349,13 @@ def _sonlanir(govde, b=None):
     s = govde[-1]
     if isinstance(s, (ast.Return, ast.Raise, ast.Continue, ast.Break)):
         return True
+    if _sonlandiran_deyim(s, b):
+        return True
     if isinstance(s, ast.Expr) and isinstance(s.value, ast.Call):
-        ad = _ad(s.value.func)
-        if ad in _SONLANDIRICI_AD:
-            return True
+        ad = _ad(s.value.func) if isinstance(s.value.func, ast.Name) else None
         h = b.tek_fonk(ad) if b is not None and ad else None
-        if h is not None and h.body and isinstance(h.body[-1], ast.Raise):
+        # her zaman yukselten yerel yardimci: son deyim raise ve govdede hic return yok (I6 X4: bayrakla erken donus)
+        if h is not None and h.body and isinstance(h.body[-1], ast.Raise) and not _donus_var(h.body):
             return True
     if isinstance(s, ast.If) and s.orelse:
         return _sonlanir(s.body, b) and _sonlanir(s.orelse, b)
@@ -345,11 +363,13 @@ def _sonlanir(govde, b=None):
 
 
 def _yukselten_koruma(h, b):
-    """Yerel yardimci h, ust duzey govdesinde `if <koruma>: raise / exit` tasiyor mu (cagirani durdurur)?"""
-    return any(isinstance(g, ast.If) and _koruma_testi(g.test) and g.body
-               and (isinstance(g.body[-1], ast.Raise) or (isinstance(g.body[-1], ast.Expr) and isinstance(g.body[-1].value, ast.Call)
-                                                          and _ad(g.body[-1].value.func) in _SONLANDIRICI_AD))
-               for g in h.body)
+    """Yerel yardimci h, ust duzey govdesinde `if <koruma>: raise / exit` tasiyor mu (cagirani durdurur)? Korumadan ONCEKI ust duzey
+    deyimlerde return varsa (or. `if a.allow_draft: return`) sayilmaz (I6 X3)."""
+    for i, g in enumerate(h.body):
+        if isinstance(g, ast.If) and _koruma_testi(g.test) and g.body \
+                and (isinstance(g.body[-1], ast.Raise) or _sonlandiran_deyim(g.body[-1], b)) and not _donus_var(h.body[:i]):
+            return True
+    return False
 
 
 def _hata_listesi_eki(g):
@@ -388,8 +408,33 @@ def _testte_ad(test, adlar):
     if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or):
         return any(_testte_ad(v, adlar) for v in test.values)
     if isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], (ast.Gt, ast.NotEq)):
-        return _testte_ad(test.left, adlar)
+        sag = test.comparators[0]
+        sifir = isinstance(sag, ast.Constant) and sag.value == 0 and not isinstance(sag.value, bool)
+        bos = isinstance(sag, (ast.List, ast.Tuple)) and not sag.elts and isinstance(test.ops[0], ast.NotEq)
+        return (sifir or bos) and _testte_ad(test.left, adlar)      # I6 X8: `len(h) > 99` sayilmaz
     return False
+
+
+def _sifirlanan_adlar(s):
+    """Deyim s icinde (ic dallar dahil) yeniden atanan / bosaltilan adlar: `h = ...`, `h -= ...`, `del h`, `h.clear()`, `h.pop()`,
+    `h.remove()` (I6 X7: bayrakla sifirlanan hata listesi). `h.append` / `h += ...` sifirlama degil."""
+    out = set()
+    for n in ast.walk(s):
+        if isinstance(n, (ast.Assign, ast.AnnAssign)):
+            for hd in (n.targets if isinstance(n, ast.Assign) else [n.target]):
+                out |= {x.id for x in ast.walk(hd) if isinstance(x, ast.Name)}
+        elif isinstance(n, ast.AugAssign) and not isinstance(n.op, ast.Add) and isinstance(n.target, ast.Name):
+            out.add(n.target.id)
+        elif isinstance(n, ast.Delete):
+            out |= {x.id for hd in n.targets for x in ast.walk(hd) if isinstance(x, ast.Name)}
+        elif isinstance(n, (ast.For, ast.AsyncFor, ast.With, ast.AsyncWith, ast.NamedExpr)):
+            hd = n.target if isinstance(n, (ast.For, ast.AsyncFor, ast.NamedExpr)) else None
+            if hd is not None:
+                out |= {x.id for x in ast.walk(hd) if isinstance(x, ast.Name)}
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in ("clear", "pop", "remove") \
+                and isinstance(n.func.value, ast.Name):
+            out.add(n.func.value.id)
+    return out
 
 
 def _deyim_cagrisi(s):
@@ -404,6 +449,7 @@ def _onceki_koruma(s, b, hatalar):
     if x:
         hatalar.add(x)
         return False
+    hatalar -= _sifirlanan_adlar(s)            # I6 X7: ek ile `if h:` arasinda h yeniden atanir / bosaltilirsa koruma sayilmaz
     if isinstance(s, ast.If):
         if _koruma_testi(s.test) and _sonlanir(s.body, b):
             return True
@@ -422,14 +468,14 @@ def _onceki_koruma(s, b, hatalar):
                     and isinstance(hd.elts[bicim[1]], ast.Name):
                 hatalar.add(hd.elts[bicim[1]].id)
         return False
-    if isinstance(s, (ast.For, ast.AsyncFor, ast.While)) and not s.orelse:
+    if isinstance(s, (ast.For, ast.AsyncFor)) and not s.orelse:
         # on kontrol dongusu: dongu govdesinin ust duzeyinde `if <koruma>: raise / exit / return` (tum ilanlar yazimdan ONCE denetlenir;
-        # continue / break sonraki yazimi durdurmaz, sayilmaz). Bilinen sinir: dongunun gezdigi kume ile yazilan kume esitligi denetlenmez.
-        for g in s.body:
-            if isinstance(g, ast.If) and _koruma_testi(g.test) and g.body and (
-                    isinstance(g.body[-1], (ast.Raise, ast.Return)) or (isinstance(g.body[-1], ast.Expr) and isinstance(g.body[-1].value, ast.Call)
-                                                                         and _ad(g.body[-1].value.func) in _SONLANDIRICI_AD)):
-                return True
+        # continue / break sonraki yazimi durdurmaz, sayilmaz). Korumadan once break / continue / return iceren deyim varsa sayilmaz
+        # (I6 X10); while dongusu (hic girilmeyebilir) sayilmaz (I6 X22). Bilinen sinir: gezilen kume ile yazilan kume esitligi.
+        for i, g in enumerate(s.body):
+            if isinstance(g, ast.If) and _koruma_testi(g.test) and g.body \
+                    and (isinstance(g.body[-1], (ast.Raise, ast.Return)) or _sonlandiran_deyim(g.body[-1], b)):
+                return not any(isinstance(x, (ast.Break, ast.Continue, ast.Return)) for d in s.body[:i] for x in ast.walk(d))
         return False
     if isinstance(s, ast.Try) and s.handlers and all(_sonlanir(hd.body, b) for hd in s.handlers) and not s.finalbody:
         for x in s.body:                                   # yukselten koruma try icinde, her except dali sonlandiriyor
@@ -725,7 +771,7 @@ def _adla_calisan(adimlar, moduller, riskli):
     `${{ inputs.betik }}.py`; kabuk betigi .sh; baska is akisi / composite action) yakalanmaz."""
     if not moduller:
         return set()
-    metin = "\n".join(str(a.get("run") or "") for a in adimlar)
+    metin = re.sub(r"\\[ \t]*\n", " ", "\n".join(str(a.get("run") or "") for a in adimlar))   # I6 W1: `\` ile satir devami birlesir
     out = set()
     for m in moduller:
         konumlar = [x.span() for x in re.finditer(r"(?<![\w-])" + re.escape(m) + r"(?![\w-])", metin)]
