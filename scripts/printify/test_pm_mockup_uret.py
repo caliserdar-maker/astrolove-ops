@@ -235,6 +235,18 @@ except SystemExit as e:
     c2 = e.code or 1
 k("uret sonrasi temizle adimi: cikis 0, silme yok", c == 0 and c2 == 0 and json.loads((Path(d2) / "TEMIZLE.json").read_text())["silme"] == {})
 
+# 9g ayri temizle adimi BASLANGIC.json ile: basligi bozuk artik urun -> kirmizi
+s = Sunucu(); sifirla(s)
+s.urun["d" * 24] = "baslik bozuk taslak"
+d3 = Path(tempfile.mkdtemp()); (d3 / "BASLANGIC.json").write_text(json.dumps(sorted(YABANCI)))
+sys.argv = ["x", "temizle", str(d3 / "temizle")]
+try:
+    P.main(); c3 = 0
+except SystemExit as e:
+    c3 = e.code or 1
+t3 = json.loads((d3 / "temizle" / "TEMIZLE.json").read_text())
+k("temizle + BASLANGIC.json: baslangicta olmayan urun -> kirmizi, silinmez", c3 != 0 and t3["baslangicta_olmayan"] == ["d" * 24] and "d" * 24 in s.urun)
+
 # 10 temizle kipi: yalniz bu etiket
 s = Sunucu(); sifirla(s)
 s.urun["c" * 24] = f"{ETIKET} PISCES_TAURUS_MB_11x14"

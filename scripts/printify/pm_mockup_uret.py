@@ -273,6 +273,7 @@ def uret(girdi_yol, cikti):
         if bas is None:
             raise SystemExit("DUR: baslangic urun listesi okunamadi (urun acilmadi)")
         sonuc["baslangic_idler"] = sorted(bas[1])
+        (cikti / "BASLANGIC.json").write_text(json.dumps(sonuc["baslangic_idler"]), encoding="utf-8")   # ayri temizle adimi icin
         for g in girdi:
             kod_, dosya, vid = str(g["kod"]), Path(g["dosya"]), int(g["variant_id"])
             if not re.fullmatch(r"[A-Z_]+_(MB|PW)_\d+x\d+", kod_):
@@ -338,9 +339,15 @@ def temizle_kip(cikti):
     cikti.mkdir(parents=True, exist_ok=True)
     anahtar, etiket = ortam()
     sonuc = {"magaza": MAGAZA, "silme": {}, "artik_urun": None}
+    b = cikti.parent / "BASLANGIC.json"          # uret adimi yazdiysa: baslangicta olmayan urun kalmamali (baslik degisse bile)
+    if b.exists():
+        try:
+            sonuc["baslangic_idler"] = [str(x) for x in json.loads(b.read_text(encoding="utf-8"))]
+        except ValueError:
+            sonuc["baslangic_okunamadi"] = True
     ok = False
     try:
-        ok = temizle(anahtar, etiket, sonuc)
+        ok = temizle(anahtar, etiket, sonuc) and not sonuc.get("baslangic_okunamadi")
     finally:
         sonuc["istekler"] = ISTEKLER
         (cikti / "TEMIZLE.json").write_text(maskele(json.dumps(sonuc, indent=1, ensure_ascii=False)), encoding="utf-8")
