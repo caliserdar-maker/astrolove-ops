@@ -10,8 +10,12 @@ name: kolye-arastirma
 # bu dalda pazar (Etsy) isi KAPALI; printify isi scripts/printify/pm_mockup_oku.py kosar (YALNIZ GET: magaza, urun listesi, siparis
 # listesi alan suzgecli, katalog). 2. adim (Merkez "A ONAY" 19 Ara): pm_mockup_uret.py, 3 TASLAK urun -> mockup -> sil; publish/siparis YOK. Cikti Drive TEMP/PM_PRINTIFY_MOCKUP_20261219/uretim_<run_id>_<deneme>/ (okuma kosusu: kosu_<run_id>_<deneme>/).
 # Cikti yalniz Drive: TEMP/KOLYE_<run_id>_pazar/ ve TEMP/KOLYE_<run_id>_printify/ (--immutable). Dala commit YOK. Zamanlama YOK.
+# 3. adim (Merkez 19 Ara, PM c): pm_is=tara -> pm_boy_tara.py (YALNIZ GET katalog; urun / taslak YOK). Varsayilan tara;
+#   uret yalniz acik secimle (pm_is=uret). Cikti Drive TEMP/PM_PRINTIFY_MOCKUP_20261219/<pm_is>_<run_id>_<deneme>/.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      pm_is: {description: "tara (yalniz GET katalog boy taramasi) | uret (taslak urun -> mockup -> sil)", type: choice, options: [tara, uret], default: tara}
 permissions:
   contents: read
 jobs:
@@ -109,6 +113,8 @@ jobs:
           python3 scripts/printify/test_pm_mockup_oku.py
           pip install -q pillow==11.0.0
           python3 scripts/printify/test_pm_mockup_uret.py
+          python3 -m py_compile scripts/printify/pm_boy_tara.py
+          python3 scripts/printify/test_pm_boy_tara.py
       - name: rclone kur
         timeout-minutes: 5
         run: curl -fsSL --retry 3 https://rclone.org/install.sh | sudo bash >/dev/null || sudo apt-get install -y -qq rclone >/dev/null
@@ -144,7 +150,18 @@ jobs:
           echo "::add-mask::$K"
           echo "PRINTIFY_API_KEY=$K" >> "$GITHUB_ENV"
           echo "Printify anahtari okundu (maskeli)"
+      - name: PM tara (yalniz GET katalog; 14 ilan boyu, 5x7 / 24x30, basici 413 ve 226)
+        if: ${{ inputs.pm_is == 'tara' }}
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _out
+          set +e
+          python3 -I scripts/printify/pm_boy_tara.py _out 2>&1 | tee _out/KOSU_LOG.txt
+          k=${PIPESTATUS[0]}; set -e
+          echo "::notice::tara cikis $k"; exit $k
       - name: PM girdi (sahte siparis hattindan OLIVIA & LIAM baski dosyalari; Drive TEMP, salt okuma)
+        if: ${{ inputs.pm_is == 'uret' }}
         run: |
           set -euo pipefail
           umask 077; mkdir -p _out _g
@@ -168,11 +185,13 @@ jobs:
           done
           printf '%s' "$G" > _g/girdi.json; python3 -c "import json; print([ (x['kod'], x['variant_id']) for x in json.load(open('_g/girdi.json'))])"
       - name: PM etiket (bu kosunun taslak urun basligi; temizlik yalniz bunu siler)
+        if: ${{ inputs.pm_is == 'uret' }}
         run: |
           set -euo pipefail
           N=$(python3 -c "import secrets; print(secrets.token_hex(4))")
           echo "PM_ETIKET=PM TASLAK mockup ornegi (silinecek) ${{ github.run_id }}-${{ github.run_attempt }}-$N" >> "$GITHUB_ENV"
       - name: PM uret (taslak urun -> mockup -> sil; yayin YOK)
+        if: ${{ inputs.pm_is == 'uret' }}
         timeout-minutes: 12
         run: |
           set -euo pipefail
@@ -198,8 +217,8 @@ jobs:
           [ -d _out ] || { echo "cikti yok"; exit 0; }
           if [ -n "${PRINTIFY_API_KEY:-}" ] && grep -rlF -- "$PRINTIFY_API_KEY" _out; then echo "::error::DUR: ciktida Printify anahtari, Drive'a yazilmadi"; exit 1; fi
           if grep -rlE --include='*.json' --include='*.csv' --include='*.md' --include='*.txt' "Bearer [A-Za-z0-9]" _out; then echo "::error::DUR: ciktida Bearer, Drive'a yazilmadi"; exit 1; fi
-          H="gdrive:ASTROLOVE/TEMP/PM_PRINTIFY_MOCKUP_20261219/uretim_${{ github.run_id }}_${{ github.run_attempt }}"
+          H="gdrive:ASTROLOVE/TEMP/PM_PRINTIFY_MOCKUP_20261219/${{ inputs.pm_is }}_${{ github.run_id }}_${{ github.run_attempt }}"
           rclone copy _out "$H" --immutable -q
-          echo "::notice::Drive: ASTROLOVE/TEMP/PM_PRINTIFY_MOCKUP_20261219/uretim_${{ github.run_id }}_${{ github.run_attempt }}/ ($(find _out -type f | wc -l) dosya)"
+          echo "::notice::Drive: ASTROLOVE/TEMP/PM_PRINTIFY_MOCKUP_20261219/${{ inputs.pm_is }}_${{ github.run_id }}_${{ github.run_attempt }}/ ($(find _out -type f | wc -l) dosya)"
       - if: always()
         run: rm -rf ~/.config/rclone _out _g
