@@ -1,0 +1,92 @@
+name: uclu-set-y7
+
+# Uclu set Y7 v4 cizici (KARARLAR_20261219_40 / _43). Laptop RAM'i yetmedigi icin agir cizim burada kosar.
+# Kod: scripts/uclu_set/ (ci_y7.py -> y7_v4.py). Depo PUBLIC: tasarim dosyasi depoda ve artifact'ta YOK.
+#   motor_gpt: depodaki sabit commit (ay-takvim-ornek.yml MOTOR_SHA), blob ozetiyle dogrulanir.
+#   zemin / ana sembol / isaretler / harita onbellegi: Drive ASTROLOVE/TEMP/U2_Y7_CI/girdi (rclone, mevcut sirlar), sha256 kapisi.
+#   cikti (panel, oda / duz, PANO, OLCUM, log): Drive ASTROLOVE/TEMP/U2_Y7_CI/cikti/<kosu>_<renk>/; artifact yalniz metin (OLCUM + log).
+# Etsy / Printify / musteri YOK; environment YOK (serdar-yayin kullanilmaz). Tetik yalniz workflow_dispatch.
+# main'e girene kadar ayni betik kisisel-pilot.yml ile dal ref'inden kosulur (branch=<dal>, script=scripts/uclu_set/ci_y7.py).
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      renk: {description: 'renk kodlari (MB,DB,PW,BN,EN,LC)', default: 'MB'}
+      surum: {description: 'surumler (bos,burc,isim)', default: 'bos,burc,isim'}
+      rol: {description: 'paneller (sol,orta,sag)', default: 'sol,orta,sag'}
+      isim1: {description: 'sol isim', default: 'OLIVIA'}
+      isim2: {description: 'sag isim', default: 'LIAM'}
+      b1: {description: 'sol burc', default: 'PISCES'}
+      b2: {description: 'sag burc', default: 'SCORPIO'}
+      mesaj_b64: {description: 'orta mesaj, UTF-8 base64 (bos = ornek tagline)', default: ''}
+
+concurrency: uclu-set-y7
+
+jobs:
+  ciz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Girdi denetimi
+        env:
+          RENK: ${{ inputs.renk }}
+          SURUM: ${{ inputs.surum }}
+          ROL: ${{ inputs.rol }}
+          I1: ${{ inputs.isim1 }}
+          I2: ${{ inputs.isim2 }}
+          B1: ${{ inputs.b1 }}
+          B2: ${{ inputs.b2 }}
+          M: ${{ inputs.mesaj_b64 }}
+        run: |
+          set -euo pipefail
+          [[ "$RENK" =~ ^(MB|DB|PW|BN|EN|LC)(,(MB|DB|PW|BN|EN|LC))*$ ]] || { echo "::error title=DUR::renk"; exit 1; }
+          [[ "$SURUM" =~ ^(bos|burc|isim)(,(bos|burc|isim))*$ ]] || { echo "::error title=DUR::surum"; exit 1; }
+          [[ "$ROL" =~ ^(sol|orta|sag)(,(sol|orta|sag))*$ ]] || { echo "::error title=DUR::rol"; exit 1; }
+          for b in "$B1" "$B2"; do [[ "$b" =~ ^[A-Za-z]+$ ]] || { echo "::error title=DUR::burc"; exit 1; }; done
+          for i in "$I1" "$I2"; do [ -n "$i" ] && [ ${#i} -le 40 ] || { echo "::error title=DUR::isim"; exit 1; }; done
+          [ -z "$M" ] || [[ "$M" =~ ^[A-Za-z0-9+/=]+$ ]] || { echo "::error title=DUR::mesaj_b64"; exit 1; }
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: rclone (sabit surum + SHA256)
+        run: bash scripts/rclone_kur.sh
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          [ -n "${RCLONE_CONF_B64:-}" ] || { echo "::error title=DUR::RCLONE_CONF_B64 yok"; exit 1; }
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Ciz (ci_y7.py)
+        env:
+          RENK: ${{ inputs.renk }}
+          SURUM: ${{ inputs.surum }}
+          ROL: ${{ inputs.rol }}
+          I1: ${{ inputs.isim1 }}
+          I2: ${{ inputs.isim2 }}
+          B1: ${{ inputs.b1 }}
+          B2: ${{ inputs.b2 }}
+          M: ${{ inputs.mesaj_b64 }}
+        run: |
+          set -euo pipefail
+          A=(--renk "$RENK" --surum "$SURUM" --rol "$ROL" --isim1 "$I1" --isim2 "$I2" --b1 "$B1" --b2 "$B2")
+          [ -z "$M" ] || A+=(--mesaj-b64 "$M")
+          python3 scripts/uclu_set/ci_y7.py "${A[@]}"
+      - name: Metin ciktilari (OLCUM + log; gorsel yok)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uclu-set-y7-olcum
+          path: out/
+          retention-days: 3
+          if-no-files-found: ignore
+      - if: always()
+        run: rm -rf ~/.config/rclone
