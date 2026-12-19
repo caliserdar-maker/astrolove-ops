@@ -464,7 +464,7 @@ NOTLAR = [
 ]
 
 
-def uret(cift, klasor, sira=None, maske=False):
+def uret(cift, klasor, sira=None, maske=False, boylar=("Letter", "A4")):
     import bonus_g1
     O.surum_kontrol()
     cift, sira = O.cift_coz(*(cift if isinstance(cift, tuple) else (cift,)))
@@ -475,7 +475,7 @@ def uret(cift, klasor, sira=None, maske=False):
     kok = "OpenWhen_Letters_" + ve.replace(" and ", "_")
     on = "MASKE_" if maske else ""
     out = {}
-    for boyut, ek in (("Letter", "US_Letter"), ("A4", "A4")):
+    for boyut, ek in [x for x in (("Letter", "US_Letter"), ("A4", "A4")) if x[0] in boylar]:
         AK.sifirla(maske)
         S.ALAN_KAYIT.clear()
         veri, bilgi = ana_pdf(cift, boyut, None, sira, maske)

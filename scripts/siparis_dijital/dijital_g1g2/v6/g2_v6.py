@@ -342,7 +342,7 @@ NOTLAR = [
 ]
 
 
-def uret(cift, klasor, sira=None, maske=False):
+def uret(cift, klasor, sira=None, maske=False, boylar=("Letter", "A4")):
     import bonus_g2
     import alan_bagla
     O.surum_kontrol()
@@ -354,7 +354,7 @@ def uret(cift, klasor, sira=None, maske=False):
     kok = "Love_Coupons_" + ve.replace(" and ", "_")
     on = "MASKE_" if maske else ""
     out = {}
-    for boyut, ek in (("Letter", "US_Letter"), ("A4", "A4")):
+    for boyut, ek in [x for x in (("Letter", "US_Letter"), ("A4", "A4")) if x[0] in boylar]:
         AK.sifirla(maske)
         S.ALAN_KAYIT.clear()
         veri, bilgi = ana_pdf(cift, boyut, sira)

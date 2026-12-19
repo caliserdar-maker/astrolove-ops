@@ -80,8 +80,9 @@ def k1(metinler, a="PISCES", b="SCORPIO"):
 
 
 # ---------------------------------------------------------------- K8 burc adi sizintisi
-def k8(sayfa_metin, a_ad, b_ad):
-    """sayfa_metin: [(etiket, metin)] yalniz kapsamdaki sayfalar."""
+def k8(sayfa_metin, a_ad, b_ad, kayit=None):
+    """sayfa_metin: [(etiket, metin)] yalniz kapsamdaki sayfalar. kayit verilirse (KARARLAR_20261219_12) altin tekil isaret
+    kayitlarindaki burc da ciftte olmali (isaret gorsel oldugu icin metinde gorunmez; siluetin burca uydugunu kimlik kapisi olcer)."""
     bul = []
     for et, t in sayfa_metin:
         for s in BURCLAR:
@@ -89,6 +90,9 @@ def k8(sayfa_metin, a_ad, b_ad):
                 continue
             if re.search(r"\b%s\b" % s, t):
                 bul.append((et, s))
+    for r in kayit or []:
+        if r["tur"] == "isaret" and r.get("burc", "").title() not in (a_ad, b_ad):
+            bul.append((f"isaret s{r['sayfa']}", r.get("burc")))
     return dict(PASS=not bul, bulgu=bul, sayfa=len(sayfa_metin))
 
 
@@ -365,6 +369,7 @@ def j_kapisi(yol, myol, kayit, dpi=600, is_sayisi=4):
     en = lambda k, f=max: f((abs(r[k]) for r in olc), default=None)
     return dict(PASS=not olculemedi and not fail and not disari, oge=len(ogeler), pass_=len(olc) - len(fail),
                 fail=fail, fail_n=len(fail), olculemedi=olculemedi[:20], olculemedi_n=len(olculemedi),
+                olculemedi_sayfa=sorted({r["sayfa"] for r in olculemedi}),
                 kayit_disi_px=disari, en_kotu=dict(dP=max(en("dP10") or 0, en("dP50") or 0, en("dP90") or 0),
                                                     golge=en("golge"), parlama=en("parlama"), ince=en("ince")),
                 dagilim=dict(Counter(r["tur"] for r in ogeler)),
@@ -417,7 +422,8 @@ def cakisma(yol, oran_esik=0.25):
 # ---------------------------------------------------------------- K9 altin yuku (kayittan, olcerek)
 def k9(kayit, yazi_min=None, lw_min=None):
     """Her altin kaydi esikle karsilastirilir: yazi boy >= KUCUK_YAZI_PT, cerceve/hat lw >= INCE_HALKA_MIN.
-    Olcusu kayitli olmayan yazi/cerceve/hat da FAIL (olculmeyen oge kalmaz). Sembol j kapisinda olculmez (onayli sembol)."""
+    Olcusu kayitli olmayan yazi/cerceve/hat da FAIL (olculmeyen oge kalmaz). Sembol j kapisinda olculmez (onayli sembol).
+    Tekil isaret (KARARLAR_20261219_12): boy >= isaret_altin.ISARET_MIN_PT (0.55 in, j olcumu) ve burc kayitli."""
     import zengin_ortak as Z
     yazi_min = Z.KUCUK_YAZI_PT if yazi_min is None else yazi_min
     lw_min = Z.INCE_HALKA_MIN if lw_min is None else lw_min
@@ -429,6 +435,10 @@ def k9(kayit, yazi_min=None, lw_min=None):
         elif r["tur"] in ("cerceve", "hat"):
             if r.get("lw") is None or r["lw"] < lw_min:
                 kotu.append(dict(sayfa=r["sayfa"], tur=r["tur"], lw=r.get("lw")))
+        elif r["tur"] == "isaret":
+            import isaret_altin as IA
+            if r.get("boy") is None or r["boy"] < IA.ISARET_MIN_PT or not r.get("burc"):
+                kotu.append(dict(sayfa=r["sayfa"], tur="isaret", boy=r.get("boy"), burc=r.get("burc")))
         elif r["tur"] != "sembol":
             kotu.append(dict(sayfa=r["sayfa"], tur=r["tur"], neden="bilinmeyen tur"))
     yz = [r["boy"] for r in kayit if r["tur"] == "yazi" and r.get("boy") is not None]
@@ -438,9 +448,10 @@ def k9(kayit, yazi_min=None, lw_min=None):
 
 
 # ---------------------------------------------------------------- dosya ile cift eslemesi
-def cift_esleme(yol, a_ad, b_ad):
+def cift_esleme(yol, a_ad, b_ad, kayit=None):
     """Dosya adi, PDF basligi ve kapak sayfasi metninde iki burc adi var; baska burc adi yok.
-    Kapak: MAIN dosyada 1. sayfa, BONUS dosyada 2. sayfa (1. sayfa Start here, 2. sayfa Our Zodiac Story kapagi)."""
+    Kapak: MAIN dosyada 1. sayfa, BONUS dosyada 2. sayfa (1. sayfa Start here, 2. sayfa Our Zodiac Story kapagi).
+    kayit verilirse: dosyadaki altin tekil isaretlerin burclari tam olarak ciftin iki burcu (ne eksik ne fazla)."""
     import pypdfium2 as pdfium
     ad = os.path.basename(yol)
     d = pdfium.PdfDocument(yol)
@@ -456,6 +467,9 @@ def cift_esleme(yol, a_ad, b_ad):
         for b in BURCLAR:
             if b not in (a_ad, b_ad) and re.search(r"\b" + b + r"\b", t, re.I):
                 hata.append(f"{yer}: yabanci burc {b}")
+    isr = {r.get("burc", "").title() for r in kayit or [] if r["tur"] == "isaret"}
+    if isr and isr != {a_ad, b_ad}:
+        hata.append(f"isaretler {sorted(isr)} (beklenen {a_ad} ve {b_ad})")
     return dict(PASS=not hata, hata=hata, baslik=baslik)
 
 
