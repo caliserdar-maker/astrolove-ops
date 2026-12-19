@@ -4,17 +4,21 @@ Amac: 3 ornek ilan tasariminin (ornek isim OLIVIA & LIAM, sahte siparis hattinda
 
 YAZIM SINIRI (Merkez sartlari 1 ve 4): yalniz su uclar, yalniz magaza 27254421 (tam eslesme izin listesi; disinda istek ATILMAZ, DUR):
   POST   /v1/uploads/images.json                       (tasarim gorseli yukleme)
-  POST   /v1/shops/27254421/products.json              (TASLAK urun; yayin YOK)
-  GET    /v1/shops/27254421/products/<id>.json         (mockup adresleri)
-  GET    /v1/shops/27254421/products.json              (silme dogrulamasi: artik urun 0)
-  DELETE /v1/shops/27254421/products/<id>.json         (yalniz bu kosunun actigi urunler)
+  POST   /v1/shops/27254421/products.json              (TASLAK urun, visible=false; yayin YOK)
+  GET    /v1/shops/27254421/products/<id>.json         (mockup adresleri; silme sonrasi 404 dogrulamasi)
+  GET    /v1/shops/27254421/products.json              (bu kosunun etiketiyle artik urun aramasi)
+  DELETE /v1/shops/27254421/products/<id>.json         (yalniz bu kosunun urunleri)
 Publish / publishing_succeeded / publishing_failed / unpublish / Etsy baglama / siparis / baska magaza: IZIN LISTESINDE YOK -> DUR.
-Silme: yalniz bu kosuda POST ile alinan id'ler (OLUSAN listesi); baska urun id'si silinmez (DUR). Hata olsa da finally'de silinir.
-Gorsel indirme: yalniz https images.printify.com / images-api.printify.com, Authorization basligi YOK.
 
-Kullanim: pm_mockup_uret.py <girdi_json> <cikti>
-  girdi_json: [{"kod": "CANCER_SCORPIO_MB_16x24", "dosya": "<yerel jpg>", "variant_id": 101113}, ...]  (en cok 3)
-  env PRINTIFY_API_KEY. Cikti: URETIM.json (urun id, mockup listesi, silme kaniti), gorsel/<kod>_<kamera>.jpg"""
+Bu kosunun urunu: POST yanitindaki id YA DA basligi tam olarak bu kosunun etiketiyle (PM_ETIKET = "<BASLIK_ONEK> <run>-<deneme>-<nonce>")
+baslayan urun. Baska urun silinmez (DUR). POST hic yeniden denenmez (zaman asimi / 5xx'te urun acilmis olabilir; etiketle bulunup silinir).
+Temizlik (DELETE + dogrulama GET'leri) ayri istek butcesiyle calisir; ana butce dolsa da temizlik yapilir.
+BASARI yalniz: liste okumasi tam (HTTP 200, data liste, last_page sayi) ve etiketli artik urun 0, her silme 200/204, her tekil GET 404.
+
+Kullanim:
+  pm_mockup_uret.py uret <girdi_json> <cikti>    girdi: [{"kod": "CANCER_SCORPIO_MB_16x24", "dosya": "<jpg>", "variant_id": 101113}] (en cok 3)
+  pm_mockup_uret.py temizle <cikti>             yalniz etiketli artik urunleri bulur, siler, dogrular (if: always() adimi)
+  env PRINTIFY_API_KEY, PM_ETIKET. Cikti: URETIM.json / TEMIZLE.json, gorsel/<kod>_<kamera>.jpg"""
 import base64
 import io
 import json
@@ -40,12 +44,16 @@ IZIN = [
     ("DELETE", rf"/v1/shops/{MAGAZA}/products/[0-9a-f]{{24}}\.json"),
 ]
 AZAMI_URUN = 3
-AZAMI_ISTEK = 120
+AZAMI_ISTEK = 80
+AZAMI_TEMIZLIK = 60
+ZAMAN = 30
 BEKLE = 0.7
 GORSEL_HOST = {"images.printify.com", "images-api.printify.com"}
 BASLIK_ONEK = "PM TASLAK mockup ornegi (silinecek)"
+ETIKET_RX = re.compile(re.escape(BASLIK_ONEK) + r" \d{1,20}-\d{1,3}-[0-9a-f]{8}")
 SIRLAR, ISTEKLER, OLUSAN = [], [], []
-SAYAC = [0]
+SAYAC = {"ana": 0, "temizlik": 0}
+KIP = ["ana"]
 
 
 def maskele(m):
@@ -56,7 +64,10 @@ def maskele(m):
 
 
 def log(m):
-    print(maskele(str(m)), flush=True)
+    try:
+        print(maskele(str(m)), flush=True)
+    except Exception:  # noqa: BLE001  (kirik boru vb. temizligi kesmesin)
+        pass
 
 
 class YonlendirmeYok(urllib.request.HTTPRedirectHandler):
@@ -74,26 +85,30 @@ def izinli(yontem, yol):
 
 
 def istek(yontem, yol, anahtar, govde=None, params=None):
+    """-> (http, json|None). POST tek deneme (yeniden deneme YOK). GET/DELETE: 429, 409 (DELETE), 5xx, baglanti -> en cok 4 deneme."""
     yontem = str(yontem).upper()
     if not izinli(yontem, yol):
         raise SystemExit(f"DUR: izinsiz uc (istek atilmadi): {yontem} {yol}")
     if yontem == "DELETE":
         pid = yol.rsplit("/", 1)[-1].split(".")[0]
         if pid not in OLUSAN:
-            raise SystemExit(f"DUR: bu kosunun acmadigi urun silinmez: {pid}")
+            raise SystemExit(f"DUR: bu kosunun olmayan urun silinmez: {pid}")
     q = ("?" + urllib.parse.urlencode(params)) if params else ""
     veri = json.dumps(govde).encode() if govde is not None else None
-    for deneme in range(4):
-        if SAYAC[0] >= AZAMI_ISTEK:
-            raise SystemExit(f"DUR: istek siniri {AZAMI_ISTEK}")
-        SAYAC[0] += 1
+    deneme_sayisi = 1 if yontem == "POST" else 4
+    kod, b = 0, b""
+    for deneme in range(deneme_sayisi):
+        sinir = AZAMI_ISTEK if KIP[0] == "ana" else AZAMI_TEMIZLIK
+        if SAYAC[KIP[0]] >= sinir:
+            raise SystemExit(f"DUR: istek siniri ({KIP[0]}) {sinir}")
+        SAYAC[KIP[0]] += 1
         time.sleep(BEKLE)
         h = {"Authorization": f"Bearer {anahtar}", "User-Agent": UA, "Accept": "application/json"}
         if veri is not None:
             h["Content-Type"] = "application/json"
         req = urllib.request.Request(API + yol + q, data=veri, headers=h, method=yontem)
         try:
-            with _AC.open(req, timeout=120) as r:
+            with _AC.open(req, timeout=ZAMAN) as r:
                 kod, b = r.status, r.read()
         except urllib.error.HTTPError as e:
             kod = e.code
@@ -104,21 +119,22 @@ def istek(yontem, yol, anahtar, govde=None, params=None):
             if kod in (401, 403):
                 ISTEKLER.append({"y": yontem, "yol": yol, "http": kod})
                 raise SystemExit(f"DUR: Printify {kod} (anahtar ya da kapsam): {yontem} {yol}")
-            if (kod == 429 or kod >= 500) and deneme < 3:
+            tekrar = kod == 429 or kod >= 500 or (kod == 409 and yontem == "DELETE")
+            if tekrar and deneme < deneme_sayisi - 1:
                 time.sleep(5 * 2 ** deneme)
                 continue
         except (OSError, HTTPException) as e:
-            if deneme < 3:
-                time.sleep(10)
+            if deneme < deneme_sayisi - 1:
+                time.sleep(5)
                 continue
             kod, b = 0, type(e).__name__.encode()
-        ISTEKLER.append({"y": yontem, "yol": yol, "http": kod})
-        try:
-            j = json.loads(b.decode(errors="replace")) if b else {}
-        except ValueError:
-            j = {"_metin": maskele(b.decode(errors="replace"))[:300]}
-        return kod, j
-    raise SystemExit(f"DUR: 4 deneme basarisiz: {yontem} {yol}")
+        break
+    ISTEKLER.append({"y": yontem, "yol": yol, "http": kod})
+    try:
+        j = json.loads(b.decode(errors="replace")) if b else None
+    except ValueError:
+        j = {"_metin": maskele(b.decode(errors="replace"))[:300]}
+    return kod, j
 
 
 def gorsel_indir(url, hedef):
@@ -126,7 +142,7 @@ def gorsel_indir(url, hedef):
     if u.scheme != "https" or u.hostname not in GORSEL_HOST:
         return "izinsiz host"
     try:
-        with _AC.open(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=90) as r:
+        with _AC.open(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=ZAMAN) as r:
             b = r.read(20 * 1024 * 1024)
     except Exception as e:  # noqa: BLE001
         return f"hata {type(e).__name__}"
@@ -151,19 +167,83 @@ def kamera(src):
     return m.group(1) if m else "x"
 
 
-def main():
-    if len(sys.argv) != 3:
-        raise SystemExit(__doc__)
-    girdi = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    cikti = Path(sys.argv[2])
-    (cikti / "gorsel").mkdir(parents=True, exist_ok=True)
-    if not isinstance(girdi, list) or not 1 <= len(girdi) <= AZAMI_URUN:
-        raise SystemExit(f"DUR: girdi 1..{AZAMI_URUN} kayit olmali")
+def ortam():
     anahtar = os.environ.get("PRINTIFY_API_KEY", "").replace("\ufeff", "").strip()
     if not anahtar or re.search(r"\s", anahtar):
         raise SystemExit("DUR: Printify anahtari yok ya da bicimsiz")
+    etiket = os.environ.get("PM_ETIKET", "")
+    if not ETIKET_RX.fullmatch(etiket):
+        raise SystemExit("DUR: PM_ETIKET yok ya da bicimsiz")
     SIRLAR[:] = [anahtar]
+    return anahtar, etiket
+
+
+def temizle(anahtar, etiket, sonuc):
+    """Etiketli urunleri listeden bulur (OLUSAN'a ekler), siler, dogrular. Ayri butce. Basari -> True."""
+    KIP[0] = "temizlik"
+    tamam = True
+
+    def liste_oku():
+        bulunan, sayfa = [], 1
+        while sayfa <= 10:
+            k, j = istek("GET", f"/v1/shops/{MAGAZA}/products.json", anahtar, params={"limit": 50, "page": sayfa})
+            if k != 200 or not isinstance(j, dict) or not isinstance(j.get("data"), list) or not isinstance(j.get("last_page"), int):
+                return None
+            for x in j["data"]:
+                if isinstance(x, dict) and (x.get("id") in OLUSAN or str(x.get("title", "")).startswith(etiket + " ")):
+                    bulunan.append(str(x.get("id")))
+            if sayfa >= j["last_page"]:
+                return bulunan
+            sayfa += 1
+        return None
+
+    try:
+        once = liste_oku()
+        if once is None:
+            tamam = False
+            sonuc["liste_once"] = "OKUNAMADI"
+        else:
+            for pid in once:
+                if re.fullmatch(r"[0-9a-f]{24}", pid) and pid not in OLUSAN:
+                    OLUSAN.append(pid)
+            sonuc["liste_once"] = once
+        for pid in list(OLUSAN):
+            try:
+                k, _ = istek("DELETE", f"/v1/shops/{MAGAZA}/products/{pid}.json", anahtar)
+            except SystemExit as e:
+                k = f"HATA {e}"
+            sonuc["silme"][pid] = k
+            log(f"SIL {pid}: {k}")
+            if k not in (200, 204):
+                tamam = False
+        for pid in list(OLUSAN):
+            try:
+                k, _ = istek("GET", f"/v1/shops/{MAGAZA}/products/{pid}.json", anahtar)
+            except SystemExit as e:
+                k = f"HATA {e}"
+            sonuc["silme"][f"{pid}_get"] = k
+            if k != 404:
+                tamam = False
+        sonra = liste_oku()
+        sonuc["artik_urun"] = "DOGRULANAMADI" if sonra is None else sonra
+        if sonra != []:
+            tamam = False
+    except Exception as e:  # noqa: BLE001
+        sonuc["temizlik_hata"] = f"{type(e).__name__}: {maskele(str(e))[:200]}"
+        tamam = False
+    sonuc["silinen_ve_dogrulanan"] = tamam
+    log(f"TEMIZLIK basari={tamam} artik={sonuc.get('artik_urun')}")
+    return tamam
+
+
+def uret(girdi_yol, cikti):
+    girdi = json.loads(Path(girdi_yol).read_text(encoding="utf-8"))
+    (cikti / "gorsel").mkdir(parents=True, exist_ok=True)
+    if not isinstance(girdi, list) or not 1 <= len(girdi) <= AZAMI_URUN:
+        raise SystemExit(f"DUR: girdi 1..{AZAMI_URUN} kayit olmali")
+    anahtar, etiket = ortam()
     sonuc = {"magaza": MAGAZA, "blueprint": BP, "saglayici": PP, "urunler": [], "silme": {}, "artik_urun": None}
+    hata = None
     try:
         for g in girdi:
             kod_, dosya, vid = str(g["kod"]), Path(g["dosya"]), int(g["variant_id"])
@@ -172,23 +252,25 @@ def main():
             b, boy = kucult(dosya)
             k, up = istek("POST", "/v1/uploads/images.json", anahtar,
                           {"file_name": f"pm_{kod_.lower()}.jpg", "contents": base64.b64encode(b).decode()})
-            if k not in (200, 201) or not up.get("id"):
+            if k not in (200, 201) or not isinstance(up, dict) or not up.get("id"):
                 raise SystemExit(f"DUR: yukleme HTTP {k} {str(up)[:200]}")
             log(f"YUKLEME {kod_}: {up.get('id')} {boy}")
-            govde = {"title": f"{BASLIK_ONEK} {kod_}", "description": "Temporary draft for mockup preview. Not for sale.",
-                     "blueprint_id": BP, "print_provider_id": PP,
+            govde = {"title": f"{etiket} {kod_}", "description": "Temporary draft for mockup preview. Not for sale.",
+                     "blueprint_id": BP, "print_provider_id": PP, "visible": False,
                      "variants": [{"id": vid, "price": 2999, "is_enabled": True}],
                      "print_areas": [{"variant_ids": [vid], "placeholders": [
                          {"position": "front", "images": [{"id": up["id"], "x": 0.5, "y": 0.5, "scale": 1, "angle": 0}]}]}]}
             k, p = istek("POST", f"/v1/shops/{MAGAZA}/products.json", anahtar, govde)
-            pid = str(p.get("id") or "")
-            if k not in (200, 201) or not re.fullmatch(r"[0-9a-f]{24}", pid):
-                raise SystemExit(f"DUR: urun olusturma HTTP {k} {str(p)[:300]}")
-            OLUSAN.append(pid)
-            log(f"URUN {kod_}: {pid} (taslak, yayin yok)")
-            imgs = []
+            pid = str(p.get("id") or "") if isinstance(p, dict) else ""
+            if re.fullmatch(r"[0-9a-f]{24}", pid):
+                OLUSAN.append(pid)
+            if k not in (200, 201) or pid not in OLUSAN:
+                raise SystemExit(f"DUR: urun olusturma HTTP {k} (acildiysa etiketle silinir)")
+            log(f"URUN {kod_}: {pid} (taslak, visible=false, yayin yok)")
+            imgs, d = [], {}
             for _ in range(6):                    # mockup listesi dolana kadar kisa bekleme
                 k, d = istek("GET", f"/v1/shops/{MAGAZA}/products/{pid}.json", anahtar)
+                d = d if isinstance(d, dict) else {}
                 imgs = [i for i in (d.get("images") or []) if isinstance(i, dict)]
                 if imgs:
                     break
@@ -202,35 +284,41 @@ def main():
                                         "sonuc": gorsel_indir(i.get("src"), hedef)})
             log(f"MOCKUP {kod_}: {[(m['kamera'], m['sonuc'][:12]) for m in kayit['mockup']]}")
             sonuc["urunler"].append(kayit)
+    except BaseException as e:  # noqa: BLE001  (SystemExit, KeyboardInterrupt dahil; temizlik yine yapilir)
+        hata = e
+        sonuc["uretim_hata"] = f"{type(e).__name__}: {maskele(str(e))[:200]}"
     finally:
-        for pid in list(OLUSAN):
-            try:
-                k, _ = istek("DELETE", f"/v1/shops/{MAGAZA}/products/{pid}.json", anahtar)
-                sonuc["silme"][pid] = k
-                log(f"SIL {pid}: HTTP {k}")
-            except SystemExit as e:
-                sonuc["silme"][pid] = f"HATA {e}"
-                log(f"SIL {pid}: HATA {e}")
-        try:
-            kalan, sayfa = [], 1
-            while sayfa <= 10:
-                k, j = istek("GET", f"/v1/shops/{MAGAZA}/products.json", anahtar, params={"limit": 50, "page": sayfa})
-                veri = [x for x in (j.get("data") or []) if isinstance(x, dict)]
-                kalan += [x.get("id") for x in veri if x.get("id") in OLUSAN or str(x.get("title", "")).startswith(BASLIK_ONEK)]
-                if not veri or sayfa >= (j.get("last_page") or 1):
-                    break
-                sayfa += 1
-            for pid in OLUSAN:                    # tekil GET: 404 beklenir
-                k, _ = istek("GET", f"/v1/shops/{MAGAZA}/products/{pid}.json", anahtar)
-                sonuc["silme"][f"{pid}_get"] = k
-            sonuc["artik_urun"] = kalan
-            log(f"ARTIK URUN (bu kosu / onek): {len(kalan)} {kalan}")
-        except SystemExit as e:
-            sonuc["artik_urun"] = f"DOGRULANAMADI {e}"
+        ok = temizle(anahtar, etiket, sonuc)
         sonuc["istekler"] = ISTEKLER
-        (cikti / "URETIM.json").write_text(maskele(json.dumps(sonuc, indent=1, ensure_ascii=False)), encoding="utf-8")
-    if sonuc["artik_urun"] != []:
-        raise SystemExit("DUR: artik urun dogrulanamadi ya da kaldi")
+        sonuc["sayac"] = SAYAC
+        try:
+            (cikti / "URETIM.json").write_text(maskele(json.dumps(sonuc, indent=1, ensure_ascii=False)), encoding="utf-8")
+        except Exception as e:  # noqa: BLE001
+            log(f"URETIM.json yazilamadi: {type(e).__name__}")
+    if hata is not None:
+        raise SystemExit(f"DUR: uretim hatasi ({sonuc.get('uretim_hata')}); temizlik basari={ok}")
+    if not ok:
+        raise SystemExit("DUR: silme dogrulanamadi ya da artik urun kaldi")
+
+
+def temizle_kip(cikti):
+    cikti.mkdir(parents=True, exist_ok=True)
+    anahtar, etiket = ortam()
+    sonuc = {"magaza": MAGAZA, "silme": {}, "artik_urun": None}
+    ok = temizle(anahtar, etiket, sonuc)
+    sonuc["istekler"] = ISTEKLER
+    (cikti / "TEMIZLE.json").write_text(maskele(json.dumps(sonuc, indent=1, ensure_ascii=False)), encoding="utf-8")
+    if not ok:
+        raise SystemExit("DUR: temizlik dogrulanamadi")
+
+
+def main():
+    if len(sys.argv) == 4 and sys.argv[1] == "uret":
+        uret(sys.argv[2], Path(sys.argv[3]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "temizle":
+        temizle_kip(Path(sys.argv[2]))
+    else:
+        raise SystemExit(__doc__)
 
 
 if __name__ == "__main__":

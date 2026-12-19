@@ -8,7 +8,7 @@ name: kolye-arastirma
 #            yok / bos / gecersiz / okunamadi -> is FAIL (atlama yok). Maliyet: API vermedi.
 # DAL pm-printify-mockup-20261219 (Genel Merkez gorev PM, 19 Ara 2026, KARARLAR_20261219_21 Asama 1; SIPARIS_DERSLER ders 49 emsali):
 # bu dalda pazar (Etsy) isi KAPALI; printify isi scripts/printify/pm_mockup_oku.py kosar (YALNIZ GET: magaza, urun listesi, siparis
-# listesi alan suzgecli, katalog). 2. adim (Merkez "A ONAY" 19 Ara): pm_mockup_uret.py, 3 TASLAK urun -> mockup -> sil; publish/siparis YOK. Cikti Drive TEMP/PM_PRINTIFY_MOCKUP_20261219/kosu_<run_id>_<deneme>/.
+# listesi alan suzgecli, katalog). 2. adim (Merkez "A ONAY" 19 Ara): pm_mockup_uret.py, 3 TASLAK urun -> mockup -> sil; publish/siparis YOK. Cikti Drive TEMP/PM_PRINTIFY_MOCKUP_20261219/uretim_<run_id>_<deneme>/ (okuma kosusu: kosu_<run_id>_<deneme>/).
 # Cikti yalniz Drive: TEMP/KOLYE_<run_id>_pazar/ ve TEMP/KOLYE_<run_id>_printify/ (--immutable). Dala commit YOK. Zamanlama YOK.
 on:
   workflow_dispatch: {}
@@ -90,9 +90,9 @@ jobs:
 
   printify:
     runs-on: ubuntu-latest
-    # KILIT SURESI (CLAUDE.md): kilit_bekle kosu duzeyinde tutar; bu is Etsy disi oldugu halde kosu bitene kadar kilit surer. Gorev
-    # tek dosya + iki is istedi; sure sinirli tutulur: en cok 600 HTTP gonderimi x 0,65 sn ~ 6,5 dk (+ 429 bekleme) -> 15 dk sinir.
-    timeout-minutes: 25
+    # Bu dalda Etsy isi (kilit) kapali. Sure: uret adimi 12 dk sinir (asilirsa adim kesilir), ardindan if: always() temizle adimi
+    # (6 dk) etiketli taslak urunleri bulur, siler, dogrular. Is siniri 30 dk; iptalde de always() adimlari calisir.
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -153,21 +153,44 @@ jobs:
           for s in CANCER_SCORPIO_MB_16x24:50467802349:16x24:101113 LEO_SAGITTARIUS_PW_16x20:50467809148:16x20:43141 PISCES_TAURUS_MB_11x14:50467816262:11x14:43135; do
             IFS=: read -r KOD RUN OLCU VID <<< "$s"
             mkdir -p "_g/$KOD"
-            rclone copy "gdrive:ASTROLOVE/TEMP/HAT_TAMAMLAMA_20261219/$RUN" "_g/$KOD" --include "AstroLoveArt_*_${OLCU}.jpg" -q
-            F=$(find "_g/$KOD" -name "AstroLoveArt_*_${OLCU}.jpg" ! -name "*_Preview.jpg" | head -1)
-            [ -s "$F" ] || { echo "::error::baski dosyasi yok: $KOD ($RUN)"; exit 1; }
+            # Beklenen ad TAM: AstroLoveArt_<Cift>_<Renk>_<olcu>.jpg (cift ve renk koddan; tam 1 eslesme, yoksa FAIL)
+            CIFT=$(python3 -c "import sys; k=sys.argv[1].split('_'); print('_'.join(w.capitalize() for w in k[:2]))" "$KOD")
+            case "$KOD" in *_MB_*) RENK=Midnight_Blue;; *_PW_*) RENK=Pure_White;; *) echo "::error::renk kodu yok: $KOD"; exit 1;; esac
+            AD="AstroLoveArt_${CIFT}_${RENK}_${OLCU}.jpg"
+            rclone copy "gdrive:ASTROLOVE/TEMP/HAT_TAMAMLAMA_20261219/$RUN" "_g/$KOD" --include "/$AD" --include "/*/$AD" -q
+            N=$(find "_g/$KOD" -type f -name "$AD" | wc -l)
+            [ "$N" = 1 ] || { echo "::error::baski dosyasi tam 1 olmali ($N): $AD ($RUN)"; exit 1; }
+            F=$(find "_g/$KOD" -type f -name "$AD")
+            [ -s "$F" ] || { echo "::error::baski dosyasi bos: $AD ($RUN)"; exit 1; }
+            echo "girdi $KOD -> $AD"
+
             G=$(python3 -c "import json,sys; g=json.loads(sys.argv[1]); g.append({'kod':sys.argv[2],'dosya':sys.argv[3],'variant_id':int(sys.argv[4])}); print(json.dumps(g))" "$G" "$KOD" "$F" "$VID")
           done
           printf '%s' "$G" > _g/girdi.json; python3 -c "import json; print([ (x['kod'], x['variant_id']) for x in json.load(open('_g/girdi.json'))])"
-      - name: PM uret (taslak urun -> mockup -> sil; yayin YOK)
+      - name: PM etiket (bu kosunun taslak urun basligi; temizlik yalniz bunu siler)
         run: |
           set -euo pipefail
-          pip install -q pillow==11.0.0
+          N=$(python3 -c "import secrets; print(secrets.token_hex(4))")
+          echo "PM_ETIKET=PM TASLAK mockup ornegi (silinecek) ${{ github.run_id }}-${{ github.run_attempt }}-$N" >> "$GITHUB_ENV"
+      - name: PM uret (taslak urun -> mockup -> sil; yayin YOK)
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
           set +e
-          python3 -I scripts/printify/pm_mockup_uret.py _g/girdi.json _out 2>&1 | sed -u -e "s|${PRINTIFY_API_KEY}|***|g" | tee _out/KOSU_LOG.txt
+          python3 -I scripts/printify/pm_mockup_uret.py uret _g/girdi.json _out 2>&1 | sed -u -e "s|${PRINTIFY_API_KEY}|***|g" | tee _out/KOSU_LOG.txt
           k=${PIPESTATUS[0]}; set -e
           python3 -c "import json; s=json.load(open('_out/URETIM.json')); print('ARTIK', s.get('artik_urun')); print('SILME', s.get('silme'))" || true
           echo "::notice::uret cikis $k"; exit $k
+      - name: PM temizle (her durumda; etiketli artik taslak urun -> sil -> 404 + bos liste dogrulamasi)
+        if: ${{ always() && env.PM_ETIKET != '' && env.PRINTIFY_API_KEY != '' }}
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          mkdir -p _out/temizle
+          set +e
+          python3 -I scripts/printify/pm_mockup_uret.py temizle _out/temizle 2>&1 | sed -u -e "s|${PRINTIFY_API_KEY}|***|g" | tee _out/temizle/TEMIZLE_LOG.txt
+          k=${PIPESTATUS[0]}; set -e
+          echo "::notice::temizle cikis $k"; exit $k
       - name: Drive (anahtar taramasi, --immutable)
         if: always()
         run: |
