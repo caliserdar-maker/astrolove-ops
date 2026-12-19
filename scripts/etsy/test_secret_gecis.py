@@ -915,7 +915,9 @@ def testler():  # noqa: C901
     ek("PASS: kabuk: kapat adimi (env adi + betik + sahte GitHub)", r.returncode == 0 and r.stdout.count("kapali EVET") == 18 and "kapat: PASS" in r.stdout)
     r, d = kabuk("degistir", {"MOD": "degistir", "ONAY": "SERDAR_SECRET_DEGISTIR", "OPS_ADMIN_TOKEN": OPS, "GH_TOKEN": GHT, "ETSY_API_KEY": KEY,
                               C: ESKI, YD: ESKI, YN: YENI})
-    ek("FAIL: kabuk: degistir adimi kanit ucu AYARSIZ iken cikis 1 (pipefail / bash -e)", r.returncode == 1 and "kanit ucu AYARSIZ" in r.stdout)
+    # kaynakta ETSY_ORTAM_TASIMA True: degistir (GH_SIR_YAZAN) kanit ucu kontrolune varmadan tasima kilidinde DUR verir
+    ek("FAIL: kabuk: degistir adimi tasima kilidi iken cikis 1 (pipefail / bash -e), PASS satiri yok",
+       r.returncode == 1 and "environment'a tasiniyor" in r.stdout and "degistir: PASS" not in r.stdout)
     y = WF.read_text(encoding="utf-8")
     ek("PASS: is akisi: her mod icin bir adim ve dogru komut", all(f"python3 scripts/etsy/secret_gecis.py {m}\n" in y and f"inputs.mod == '{m}'" in y for m in SG.MODLAR))
     ek("PASS: is akisi: secret'lar yalniz adim env'inde (is / is akisi env'inde secrets yok)", "secrets." not in y.split("jobs:")[0]
