@@ -1,0 +1,107 @@
+# YAYIN KILIDI (serdar-yayin)
+
+Karar: Serdar 18 Ara 2026 (KARARLAR_20261218_72): Serdar GitHub uygulamasindan onay vermeden hicbir ilan yayina cikmaz.
+Uygulama: Merkez KARARLAR_20261218_75, PR #201 (inceleme I3, I4).
+
+## Ne korunur
+
+- GitHub environment `serdar-yayin`: gerekli onaylayici yalniz depo sahibi (Serdar), dagitim dali yalniz `main`, yonetici
+  atlatmasi kapali (`can_admins_bypass` false). Kapi adimi (`u2_env_koruma.dogrula`) her kosuda canli okur ve su uc sarti denetler:
+  (1) required_reviewers'da yalniz depo sahibi (User), (2) `can_admins_bypass` false, (3) dal politikasi custom ve listesi yalniz
+  `main` (branch). Biri gevserse yazim yok. Ayarda ayrica `prevent_self_review` false ve bekleme 0; bu ikisi dogrula'da
+  denetlenmez (guvenligi etkilemez: onaylayici zaten yalniz Serdar).
+- **main'deki** is akisi dosyalarinda ilani yayina alabilen her job bu ortama baglidir:
+  - u2-ilan-yazici.yml: `yayin` job'u ortamin kendisinde; girdi kapisi yayin modunu yalniz `refs/heads/main`'de gecirir.
+  - Kapi job'u (`serdar-onay`) ile 13 is akisi: dijital77 (etkinlestir-hepsi + DIJITAL77_YAYIN), pod-night, pod-night2,
+    pod-desc-update, pod-desc-set, pod-listing-update, pod-listing-create (22 Eki'den beri kapali), etsy-listing-update,
+    pod-crosslink, pod-inventory-update, pod-xsell, wp-listing-activate, seo51 (yalniz geri + GERIAL). Yalniz yazim modu
+    (apply + confirm=CANLI / dry_run=false / etkinlestir-hepsi / geri) onay ister; kuru deneme onaysiz kosar; confirm yanlissa
+    onay sorulmaz, is akisinin girdi kapisi DUR verir. pod-crosslink ve pod-xsell'de apply varsayilani false.
+  - Yazan job'un ilk adimi yazim modunda uc sey ister: kapi success, kapinin deneme no'su = kosunun deneme no'su, ref = refs/heads/main.
+- Neden taslaga yazan akislar da: Etsy updateListing bir TASLAGI yayina alir (7 Eyl 2026 olcumu, 72 taslak). Canli state
+  korumasi olmadan updateListing yazan betik taslagi yayina alabilir.
+
+### Betik tarayicisi (sezgisel, `u2_env_koruma.betik_analizi`)
+
+Koseli parantezdeki kod test_yayin_kilidi'deki ornege baglidir: `[F-..]` bilinen FAIL (test C, `SAYILMAYAN`), `[S-..]` bilinen sinir
+(test I, `SINIRLAR`; bugunku davranis sabitlenir). test_h belgedeki kod kumesi ile testteki kumeyi birebir karsilastirir.
+
+- Sinif `aktif`: yazim govdesinde `state` active olabilir (sabit, degisken, `x["state"] = ...`, `dict(state=...)`, `{**x}`, kosullu,
+  ayni moduldeki yardimci fonksiyondan donen govde [F-YARDIMCI-GOVDE]).
+- Sinif `taslak`: updateListing yolu state yazmadan yaziliyor ve korumasiz, ya da betik taslak hedefliyor. Cozulen yol bicimleri:
+  sabit metin, parcalari sabit ya da `{..}` olan f-string (`f"/shops/{shop}/listings/{lid}"`), iki tarafi da cozulen `+`,
+  `"...".format(..)` ve bu bicimlerden birinin atandigi degisken [F-YOL-DEGISKEN] [F-YOL-FORMAT].
+- Koruma sayilan (hepsi yazimin ATASI olan blokta, yazimdan ONCE, ust duzey deyim):
+  - `if <state koruma testi>: return / raise / continue / break / sys.exit() / exit()` (`!= "active"`, `!= "inactive"`,
+    `not in (...)`, `== "draft"`; `or` ile birlesim gecerli). Sonlandirici yalniz yerlesik `exit()` / `quit()` (modulde ayni adli
+    tanim yoksa), `sys.exit()`, `os._exit()`, `os.abort()`;
+  - yazimi iceren `if state == "active":` dali ya da `if <koruma testi>:`'in else dali;
+  - yukselten yerel yardimci cagrisi: yardimcinin ust duzeyinde `if <koruma>: raise / sys.exit()` ve ondan ONCE return yok; try
+    icindeyse her except sonlandirmali; sonlandirici yerel yardimci (son deyimi raise, govdesinde hic return yok);
+  - hata listesi: `if <koruma>: h.append(...)` (ayni fonksiyonda ya da h'yi donduren yerel yardimcida), arada h yeniden atanmadan /
+    bosaltilmadan sonra `if h: <sonlandir>` (`if h`, `len(h)`, `len(h) > 0`, `len(h) != 0`, `h != []`) ya da yazim `if h:`'in else
+    dalinda;
+  - on kontrol dongusu: onceki `for` govdesinin ust duzeyinde `if <koruma>: raise / sys.exit() / return`, ondan once break /
+    continue / return yok;
+  - ayni fonksiyonda koruma yoksa: fonksiyonun BUTUN cagri yerleri (ayni modulde, derinlik 4) korumali olmali.
+- Koruma SAYILMAYAN (bilinen FAIL, test C): bayrakla birlesim `and not <bayrak>` (or. pod_desc_set `--allow-draft`) [F-AND-BAYRAK],
+  `elif` ile bayrak atlatmasi [F-ELIF], ic ice `if` (bayrak altinda koruma) [F-IC-ICE], yalniz uyari veren koruma [F-UYARI],
+  yerel tanimli `exit` [F-YEREL-EXIT], oznitelik sonlandirici (`log.abort()`) [F-OZNITELIK], yutulan try [F-YUTULAN-TRY],
+  ilgisiz fonksiyondaki koruma [F-ILGISIZ], yazimdan SONRA gelen koruma [F-SONRA], yardimcida korumadan once bayrakla return
+  [F-YARDIMCI-ERKEN-DONUS], sonlandirici yardimcida bayrakla return [F-SONLANDIRICI-DONUS], hata listesi bayrakla sifirlanir
+  [F-LISTE-SIFIR], hata listesi esikle (`len(h) > 99`) [F-LISTE-ESIK], `continue` ile biten on kontrol dongusu [F-ON-CONTINUE],
+  on kontrolde korumadan once bayrakla break [F-ON-BREAK], `while` on kontrol dongusu [F-ON-WHILE], cagri yerlerinden biri korumasiz
+  [F-CAGRI-YERI], geri cagirim (fonksiyon cagri disi kullaniliyor) [F-GERI-CAGIRIM].
+- Bilinen sinirlar (yakalanmaz; testle sabit, test I):
+  - koruma testinin dogru ilan nesnesini okudugu denetlenmez: sabit-sabit karsilastirma [S-SABIT-KARSILASTIRMA], ilgisiz degiskenin
+    state'i [S-ILGISIZ-DEGISKEN], korumadan sonra ilan degiskeni yeniden atanir [S-YENIDEN-ATAMA], sabit `"active" == "active"` dali
+    [S-SABIT-ACTIVE-DALI], yukselten yardimciya baska nesne verilir [S-YARDIMCIYA-SAHTE];
+  - on kontrol dongusunun gezdigi kume ile yazilan kume esitligi denetlenmez (bos kume) [S-ON-BOS-KUME];
+  - cozulmeyen yol: `%` bicimi [S-YOL-YUZDE], `+` ile ad (`API + f"/shops/..."`) [S-YOL-ARTI-AD], f-string icinde sabit ad
+    (`f"{SHOP}/listings/{l}"`) [S-YOL-FSTRING-SABIT], yol yardimci fonksiyondan [S-YOL-YARDIMCI];
+  - parametreli sarmalayici (`def gonder(api, yol, govde): api.patch(yol, govde)`): yol / govde cagri yerindeki argumana
+    baglanmaz, state active yazan [S-SARMALAYICI-AKTIF] ya da taslaga yazan [S-SARMALAYICI-TASLAK] betik siniflanmaz; govde
+    parametreden `{"state": "active"}` + `!= "inactive"` korumasi [S-GOVDE-PARAMETRE];
+  - modul disi: yol / govde / koruma baska modulde; cagri yerleri kurali yalniz ayni modulde (korumali cagiran modul A, korumasiz
+    cagiran modul B) [S-MODULLER-ARASI];
+  - dinamik cagri (`getattr(api, "patch")`, `exec`) [S-DINAMIK]; `_YAZ_ATTR` / `_CAGRI_ATTR` disi istemci adlari.
+  Yeni Etsy yazan betikte ortak kalip: koruma yazimdan once, fonksiyon govdesinin ust duzeyinde, return / continue / raise ile.
+
+### Is akisi tarayicisi (`u2_env_koruma.is_akisi_denetle`)
+
+- Adim metninde (run) korunacak betik `<ad>.py` olarak ya da `.py` olmadan tam kelime olarak gecerse (python -m, python -c,
+  heredoc ithali, degiskendeki ad: `B=<ad>; python3 scripts/etsy/$B.py`; `\` ile satir devami birlestirilir) job korumali olmali.
+  Tek istisna: yalniz `from <ad> import <adlar>` ve adlarin hicbiri riskli fonksiyon degil (sabit / okuyucu ithali, or.
+  etsy-ru-probe).
+- Bilinen sinir (yakalanmaz, test I): sabit ithali modulu yurutur; modul ust duzeyde (`__main__` korumasi olmadan) riskli
+  fonksiyonu cagiriyorsa istisna yine verilir [S-ITHAL-YAN-ETKI] (bugun 13 modulun hicbirinde yok); adi adim metninde hic
+  gecmeyen cagri: ad girdiden (`${{ inputs.betik }}.py`) [S-GIRDI-ADI], dongu degiskeninden (`python3 "$t"`) [S-DONGU-DEGISKENI],
+  ad birlestirme (`importlib.import_module("yay" + "inla")`) [S-AD-BIRLESTIRME], glob (`yayin*.py`) [S-GLOB], kabuk betigi (.sh)
+  icinden [S-KABUK-BETIGI], baska is akisi (reusable workflow, `uses:`) ya da composite action icinden [S-REUSABLE].
+- Denetim: `python3 scripts/etsy/u2_env_koruma.py --is-akisi-kok .` (CI: ai-beyan-test v2-test, `test_yayin_kilidi.py`).
+  Yukaridaki tarayicilarin yakaladigi bicimlerde yayina alabilen betigi kosan her job korumali olmali; degilse CI kirmizi
+  (bilinen sinirlar disinda). Yeni boyle bir betik ya da is akisi eklenince kapi
+  sablonu (`u2_env_koruma.kapi_job_metni`, `onay_sonucu_metni`) birebir eklenir.
+
+## Sinir (bilinen acik)
+
+- Kilit yalniz **main'deki** is akisi dosyalarindadir. `workflow_dispatch` baska bir daldan (`--ref <dal>`) tetiklenirse o daldaki
+  is akisi dosyasi kosar; eski dallarda (18 Ara: ~370 uzak dal) kapisiz kopyalar var ve Etsy sirlari depo duzeyinde oldugu icin o
+  kosu Etsy'ye yazabilir. main'deki dosyalarin "yalniz main'den" adimi bunu ONLEMEZ (eski dal kendi eski dosyasini kosar).
+- Kalici cozum (ayri is, Serdar'a ayrica sorulacak): Etsy sirlarini dal politikasi yalniz main olan bir environment'a tasimak.
+  O zamana kadar asagidaki 1. kural zorunludur.
+
+## Isletim kurallari
+
+1. **Etsy yazim modu yalniz main ref'ten tetiklenir.** Baska daldan (`--ref`) Etsy'ye yazan hicbir kosu baslatilmaz; dal
+   denemesi yalniz kuru / salt okuma modunda olur.
+2. **Yazim modu yalniz Serdar onaya hazirken tetiklenir.** Onay bekleyen kosu Etsy kilidinde (`kilit_bekle.py`) aktif sayilir
+   (`waiting`): kendisinden sonra baslayan tum Etsy kosulari onu bekler (en cok 120 dk, sonra is yapmadan FAIL).
+3. **Onay gecikirse kosu Reject edilir** (Serdar GitHub uygulamasindan "Reject"; ya da kosu iptal edilir). Bekleyen yazim
+   kosusu birakilmaz. (kilit_bekle'nin `waiting` kosuyu beklemesi ayri istir, bu belgede cozulmez.)
+4. **Onayi yalniz Serdar verir, GitHub uygulamasindan.** Hicbir oturum `pending_deployments` (API, gh, tarayici) ile onay
+   vermez, reddetme disinda bekleyen dagitima dokunmaz.
+5. **Yeniden kosu:** "Re-run failed jobs" ya da tek job yeniden kosusu onceki denemenin onayini kullanamaz: yazan job'un ilk
+   adimi kapinin bu denemede (`github.run_attempt`) onaylandigini dogrular, tutmazsa DUR. Yeniden yazim icin "Re-run all jobs"
+   (kapi yeniden kosar, Serdar'a yeniden onay sorulur) ya da yeni kosu.
+6. Ortam ayari (onaylayici, dal politikasi, admin atlatmasi) yalniz Serdar onayiyla degisir; gevsetilmez.

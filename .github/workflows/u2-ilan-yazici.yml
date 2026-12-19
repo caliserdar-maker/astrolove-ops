@@ -37,6 +37,7 @@ jobs:
           ONAY: ${{ inputs.onay }}
           SK: ${{ inputs.serdar_onay_kaydi }}
           KD: ${{ inputs.kararlar_dosyasi }}
+          REF: ${{ github.ref }}
         run: |
           set -euo pipefail
           hata() { echo "::error::$1"; exit 1; }
@@ -59,6 +60,7 @@ jobs:
               [[ -n "$SK" && "$SK" =~ ^KARARLAR_(20[0-9]{6})_[0-9]{1,4}$ ]] \
                 || hata "yayin modu yalniz Serdar'in acik onayiyla: serdar_onay_kaydi bos / KARARLAR_YYYYMMDD_N degil; hicbir sey yapilmadi"
               TARIH="${BASH_REMATCH[1]}"
+              [[ -n "$REF" && "$REF" = "refs/heads/main" ]] || hata "yayin modu yalniz main ref'ten calisir (ref '$REF'); hicbir sey yapilmadi"
               [[ -n "$LID" && "$ONAY" = "yayin:$LID" ]] || hata "yayin icin listing_id ve onay = 'yayin:<listing_id>'"
               [[ -n "$KD" && "$KD" =~ ^AstroLove_Kayit/AstroLove_KARARLAR_(20[0-9]{6})_[A-Za-z0-9_.-]+$ ]] \
                 || hata "kararlar_dosyasi AstroLove_Kayit/AstroLove_KARARLAR_YYYYMMDD_* degil (baska klasor yok)"
@@ -174,6 +176,7 @@ jobs:
           ONAY: ${{ inputs.onay }}
           SK: ${{ inputs.serdar_onay_kaydi }}
           KD: ${{ inputs.kararlar_dosyasi }}
+          REF: ${{ github.ref }}
         run: |
           set -euo pipefail
           hata() { echo "::error::$1"; exit 1; }
@@ -196,6 +199,7 @@ jobs:
               [[ -n "$SK" && "$SK" =~ ^KARARLAR_(20[0-9]{6})_[0-9]{1,4}$ ]] \
                 || hata "yayin modu yalniz Serdar'in acik onayiyla: serdar_onay_kaydi bos / KARARLAR_YYYYMMDD_N degil; hicbir sey yapilmadi"
               TARIH="${BASH_REMATCH[1]}"
+              [[ -n "$REF" && "$REF" = "refs/heads/main" ]] || hata "yayin modu yalniz main ref'ten calisir (ref '$REF'); hicbir sey yapilmadi"
               [[ -n "$LID" && "$ONAY" = "yayin:$LID" ]] || hata "yayin icin listing_id ve onay = 'yayin:<listing_id>'"
               [[ -n "$KD" && "$KD" =~ ^AstroLove_Kayit/AstroLove_KARARLAR_(20[0-9]{6})_[A-Za-z0-9_.-]+$ ]] \
                 || hata "kararlar_dosyasi AstroLove_Kayit/AstroLove_KARARLAR_YYYYMMDD_* degil (baska klasor yok)"
@@ -220,7 +224,11 @@ jobs:
           J=$(gh api "$U" 2>/dev/null) || J=""   # GITHUB_TOKEN (actions: read); olmazsa public depo icin kimliksiz okuma
           if [ -z "$J" ]; then J=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U" 2>/dev/null) || J=""; fi
           [ -n "$J" ] || { echo "::error::serdar-yayin environment okunamadi / yok; yayin yok"; exit 1; }
-          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP"
+          P=$(gh api "$U/deployment-branch-policies" 2>/dev/null) || P=""
+          if [ -z "$P" ]; then P=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U/deployment-branch-policies" 2>/dev/null) || P=""; fi
+          [ -n "$P" ] || { echo "::error::serdar-yayin dal politikasi okunamadi; yayin yok"; exit 1; }
+          PF=$(mktemp); printf '%s' "$P" > "$PF"
+          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP" --politika "$PF"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Kurulum

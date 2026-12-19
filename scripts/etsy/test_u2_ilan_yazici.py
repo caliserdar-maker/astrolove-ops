@@ -1159,7 +1159,7 @@ def _kapi_kos(script, **env):
     tmp = Path(tempfile.mkdtemp(prefix="u2kapi_"))
     ge = tmp / "github_env"
     ge.write_text("")
-    e = {"PATH": os.environ.get("PATH", ""), "GITHUB_ENV": str(ge), "IS": "ilan", "M": "", "SPEC": "", "LID": "", "ONAY": "", "SK": "", "KD": ""}
+    e = {"PATH": os.environ.get("PATH", ""), "GITHUB_ENV": str(ge), "IS": "ilan", "M": "", "SPEC": "", "LID": "", "ONAY": "", "SK": "", "KD": "", "REF": "refs/heads/main"}
     if os.name == "nt":
         e.update({k: os.environ[k] for k in ("SYSTEMROOT", "TEMP", "TMP") if k in os.environ})
     e.update(env)
@@ -1214,6 +1214,9 @@ def test_workflow_girdi_kapisi_gercek_bash_o3():
         ("yayin kararlar alt klasor", dict(yay, KD="AstroLove_Kayit/x/AstroLove_KARARLAR_20261218_2.md")),
         ("yayin kararlar benzer klasor", dict(yay, KD="X_AstroLove_Kayit/AstroLove_KARARLAR_20261218_2.md")),
         ("mod bos", dict(M="", SPEC=ok)),
+        ("yayin main disi ref (I4)", dict(yay, REF="refs/heads/eski-dal")),
+        ("yayin ref bos (I4)", dict(yay, REF="")),
+        ("yayin etiket ref (I4)", dict(yay, REF="refs/tags/main")),
     ]
     kotu = []
     for ad, env in fail:
@@ -1280,55 +1283,113 @@ def test_workflow_kararlar_ve_onay_kontrol_adimi_sahte_rclone():
 
 
 # ------------------------------------------------------------------ testler: environment korumasi (#192 tur 2 Y2)
-def _env_js(kurallar, ad="serdar-yayin"):
-    return json.dumps({"id": 1, "name": ad, "protection_rules": kurallar, "deployment_branch_policy": {"protected_branches": False,
-                                                                                                         "custom_branch_policies": True}})
+def _env_js(kurallar, ad="serdar-yayin", bypass=False, dal=None):
+    return json.dumps({"id": 1, "name": ad, "protection_rules": kurallar, "can_admins_bypass": bypass,
+                       "deployment_branch_policy": dal if dal is not None else {"protected_branches": False,
+                                                                                 "custom_branch_policies": True}})
+
+
+def _pol_js(*adlar, tip="branch"):
+    return json.dumps({"total_count": len(adlar),
+                       "branch_policies": [{"id": i, "name": a, "type": tip} for i, a in enumerate(adlar)]})
 
 
 RR_SERDAR = [{"id": 2, "type": "required_reviewers", "prevent_self_review": False,
               "reviewers": [{"type": "User", "reviewer": {"login": "caliserdar-maker", "id": 9}}]}]
+POL_MAIN = _pol_js("main")
 
 
 def test_env_koruma_birim():
+    """I4: Serdar tek onaylayici + can_admins_bypass False + dal politikasi yalniz main (bilinen PASS + bilinen FAIL)."""
     import u2_env_koruma as EK
-    assert EK.dogrula(_env_js(RR_SERDAR), "caliserdar-maker")[0]
-    assert EK.dogrula(_env_js([{"type": "wait_timer", "wait_timer": 5}] + RR_SERDAR), "Caliserdar-Maker")[0]
+    assert EK.dogrula(_env_js(RR_SERDAR), "caliserdar-maker", POL_MAIN)[0]
+    assert EK.dogrula(_env_js([{"type": "wait_timer", "wait_timer": 5}] + RR_SERDAR), "Caliserdar-Maker", POL_MAIN)[0]
+    rr_iki = [{"type": "required_reviewers", "reviewers": RR_SERDAR[0]["reviewers"] + [
+        {"type": "User", "reviewer": {"login": "baskasi"}}]}]
+    yok_bypass = json.loads(_env_js(RR_SERDAR))
+    del yok_bypass["can_admins_bypass"]
+    yok_dal = json.loads(_env_js(RR_SERDAR))
+    del yok_dal["deployment_branch_policy"]
     fail = [("kural yok", _env_js([])), ("yalniz bekleme", _env_js([{"type": "wait_timer", "wait_timer": 5}])),
-            ("baska kullanici", _env_js([{"type": "required_reviewers", "reviewers": [{"type": "User", "reviewer": {"login": "baskasi"}}]}])),
-            ("takim", _env_js([{"type": "required_reviewers", "reviewers": [{"type": "Team", "reviewer": {"login": "caliserdar-maker",
-                                                                                                         "slug": "x"}}]}])),
+            ("baska kullanici", _env_js([{"type": "required_reviewers",
+                                          "reviewers": [{"type": "User", "reviewer": {"login": "baskasi"}}]}])),
+            ("takim", _env_js([{"type": "required_reviewers",
+                                "reviewers": [{"type": "Team", "reviewer": {"login": "caliserdar-maker", "slug": "x"}}]}])),
             ("onaylayici bos", _env_js([{"type": "required_reviewers", "reviewers": []}])),
+            ("Serdar + baskasi", _env_js(rr_iki)),
+            ("admin atlatmasi acik", _env_js(RR_SERDAR, bypass=True)),
+            ("admin atlatmasi null", _env_js(RR_SERDAR, bypass=None)),
+            ("admin atlatmasi alani yok", json.dumps(yok_bypass)),
+            ("dal politikasi alani yok", json.dumps(yok_dal)),
+            ("dal politikasi null", json.dumps({**json.loads(_env_js(RR_SERDAR)), "deployment_branch_policy": None})),
+            ("korumali dallar", _env_js(RR_SERDAR, dal={"protected_branches": True, "custom_branch_policies": False})),
+            ("ikisi de acik", _env_js(RR_SERDAR, dal={"protected_branches": True, "custom_branch_policies": True})),
             ("baska environment", _env_js(RR_SERDAR, ad="sosyal-onay")), ("bozuk", "{x"), ("bos", ""), ("liste", "[]"),
-            ("404 govdesi", json.dumps({"message": "Not Found"})), ("protection_rules yok", json.dumps({"name": "serdar-yayin"}))]
-    kotu = [ad for ad, js in fail if EK.dogrula(js, "caliserdar-maker")[0]]
+            ("404 govdesi", json.dumps({"message": "Not Found"})),
+            ("protection_rules yok", json.dumps({"name": "serdar-yayin"}))]
+    kotu = [ad for ad, js in fail if EK.dogrula(js, "caliserdar-maker", POL_MAIN)[0]]
     assert not kotu, kotu
-    assert not EK.dogrula(_env_js(RR_SERDAR), "")[0]
+    pol_fail = [("politika verilmedi", None), ("bos", ""), ("bozuk", "{x"), ("baska dal", _pol_js("dev")),
+                ("main + baska", _pol_js("main", "dev")), ("joker", _pol_js("*")), ("etiket main", _pol_js("main", tip="tag")),
+                ("politika listesi bos", _pol_js()), ("404 govdesi", json.dumps({"message": "Not Found"})),
+                ("liste", "[]")]
+    kotu = [ad for ad, pj in pol_fail if EK.dogrula(_env_js(RR_SERDAR), "caliserdar-maker", pj)[0]]
+    assert not kotu, kotu
+    assert not EK.dogrula(_env_js(RR_SERDAR), "", POL_MAIN)[0]
+
+
+def test_env_koruma_cli():
+    """CLI: --politika dosyasi verilmezse ya da politika main disiysa cikis 1; dogru girdide 0."""
+    exe = KOK / "scripts" / "etsy" / "u2_env_koruma.py"
+    tmp = Path(tempfile.mkdtemp(prefix="u2envcli_"))
+    iyi, kotu_pol = tmp / "iyi.json", tmp / "kotu.json"
+    iyi.write_text(POL_MAIN, encoding="utf-8")
+    kotu_pol.write_text(_pol_js("dev"), encoding="utf-8")
+    for ad, arg, bek in (("dogru", ["--politika", str(iyi)], 0), ("politika yok", [], 1),
+                         ("politika baska dal", ["--politika", str(kotu_pol)], 1),
+                         ("politika dosyasi yok", ["--politika", str(tmp / "yok.json")], 1)):
+        r = subprocess.run([sys.executable, str(exe), "--sahip", "caliserdar-maker"] + arg, input=_env_js(RR_SERDAR),
+                           capture_output=True, text=True, timeout=60)
+        assert (r.returncode == 0) == (bek == 0), (ad, r.returncode, r.stdout[-300:], r.stderr[-300:])
 
 
 def test_env_koruma_adimi_sahte_gh_curl():
-    """Y2 kabuk adimi gercek bash + sahte gh / curl (ag yok): gh okur -> karar; gh okuyamazsa kimliksiz curl; ikisi de okuyamazsa FAIL."""
+    """Y2 kabuk adimi gercek bash + sahte gh / curl (ag yok): gh okur -> karar; gh okuyamazsa kimliksiz curl; ikisi de okuyamazsa FAIL.
+    I4: environment ve dal politikasi listesi ayri okunur (once gh, olmazsa curl); politika okunamazsa ya da main disiysa FAIL."""
     A, _ = _job_adimlari(_yml(), "yayin")
     adim = A[ENV_ADIM].replace("python3 scripts/etsy/u2_env_koruma.py",
                                f'"{Path(sys.executable).as_posix()}" "{(KOK / "scripts" / "etsy" / "u2_env_koruma.py").as_posix()}"')
+    E, P = _env_js(RR_SERDAR), POL_MAIN
     kotu = []
     for ad, gh, curl, bek in (
-            ("gh okur, korumali", _env_js(RR_SERDAR), None, 0),
-            ("gh okuyamaz, curl korumali", None, _env_js(RR_SERDAR), 0),
-            ("ikisi de okuyamaz", None, None, 1),
-            ("gh korumasiz", _env_js([]), _env_js(RR_SERDAR), 1),          # gh okuduysa onun yaniti karar verir (curl'e gecmez)
-            ("curl korumasiz", None, _env_js([]), 1),
-            ("baska onaylayici", _env_js([{"type": "required_reviewers", "reviewers": [{"type": "User", "reviewer": {"login": "x"}}]}]), None, 1),
-            ("gh bos cikti", "", None, 1),
-            ("gh bozuk JSON", "{bozuk", None, 1)):
+            ("gh okur, korumali", (E, P), (None, None), 0),
+            ("gh okuyamaz, curl korumali", (None, None), (E, P), 0),
+            ("ikisi de okuyamaz", (None, None), (None, None), 1),
+            ("gh korumasiz", (_env_js([]), P), (E, P), 1),          # gh okuduysa onun yaniti karar verir (curl'e gecmez)
+            ("curl korumasiz", (None, None), (_env_js([]), P), 1),
+            ("baska onaylayici", (_env_js([{"type": "required_reviewers",
+                                            "reviewers": [{"type": "User", "reviewer": {"login": "x"}}]}]), P), (None, None), 1),
+            ("gh bos cikti", ("", ""), (None, None), 1),
+            ("gh bozuk JSON", ("{bozuk", P), (None, None), 1),
+            ("admin atlatmasi acik", (_env_js(RR_SERDAR, bypass=True), P), (None, None), 1),
+            ("dal politikasi baska dal", (E, _pol_js("dev")), (None, None), 1),
+            ("dal politikasi main + baska", (E, _pol_js("main", "dev")), (None, None), 1),
+            ("dal politikasi okunamaz", (E, None), (None, None), 1),
+            ("politika gh'de okunamaz, curl okur", (E, None), (None, P), 0),
+            ("politika gh'de okunamaz, curl baska dal", (E, None), (None, _pol_js("dev")), 1)):
         tmp = Path(tempfile.mkdtemp(prefix="u2env_"))
         (tmp / "bin").mkdir()
-        for arac, js in (("gh", gh), ("curl", curl)):
-            if js is None:
-                (tmp / arac).write_text("", encoding="utf-8")
-                govde = f'echo "$@" >> "{_msys(tmp)}/{arac}.iz"\necho "sahte {arac}: 404" >&2\nexit 1\n'
-            else:
-                (tmp / f"{arac}.json").write_text(js, encoding="utf-8")
-                govde = f'echo "$@" >> "{_msys(tmp)}/{arac}.iz"\ncat "{_msys(tmp)}/{arac}.json"\n'
+        for arac, (ej, pj) in (("gh", gh), ("curl", curl)):
+            for tur, js in (("pol", pj), ("env", ej)):
+                if js is not None:
+                    (tmp / f"{arac}_{tur}.json").write_text(js, encoding="utf-8")
+
+            def _ver(tur, js, arac=arac):
+                if js is None:
+                    return f'echo "sahte {arac}: 404" >&2; exit 1'
+                return f'cat "{_msys(tmp)}/{arac}_{tur}.json"; exit 0'
+            govde = (f'echo "$@" >> "{_msys(tmp)}/{arac}.iz"\n'
+                     f'case "$*" in *deployment-branch-policies*) {_ver("pol", pj)};; esac\n{_ver("env", ej)}\n')
             p = tmp / "bin" / arac
             p.write_text("#!/bin/bash\n" + govde, encoding="utf-8", newline="\n")
             p.chmod(0o755)
@@ -1339,7 +1400,7 @@ def test_env_koruma_adimi_sahte_gh_curl():
         gh_iz = (tmp / "gh.iz").read_text() if (tmp / "gh.iz").exists() else ""
         if (r.returncode == 0) != (bek == 0) or "repos/caliserdar-maker/astrolove-ops/environments/serdar-yayin" not in gh_iz:
             kotu.append((ad, r.returncode, gh_iz, r.stdout[-200:], r.stderr[-200:]))
-        if gh is None and "https://api.github.com/repos/caliserdar-maker/astrolove-ops/environments/serdar-yayin" not in \
+        if gh[0] is None and "https://api.github.com/repos/caliserdar-maker/astrolove-ops/environments/serdar-yayin" not in \
                 ((tmp / "curl.iz").read_text() if (tmp / "curl.iz").exists() else ""):
             kotu.append((ad, "curl cagrilmadi"))
     assert not kotu, kotu

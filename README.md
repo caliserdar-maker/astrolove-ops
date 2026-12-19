@@ -17,6 +17,12 @@ uzerinden veya lokalde elle calistirilabilir.
 | `.github/workflows/` | Zamanlanmis ve manuel GitHub Actions workflow'lari |
 | `docs/` | Dokumantasyon |
 
+## Yayin kilidi
+
+main'deki is akislarinda ilani yayina alabilen her job Serdar'in GitHub onayina (`serdar-yayin` environment) baglidir.
+Isletim kurallari (Etsy yazim modu yalniz main'den ve yalniz onaya hazirken tetiklenir, onay gecikirse Reject, onayi yalniz
+Serdar verir) ve bilinen sinir (eski dallardaki kapisiz kopyalar): `docs/YAYIN_KILIDI.md`.
+
 ## Kurulum
 
 ```bash

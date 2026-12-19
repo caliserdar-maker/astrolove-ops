@@ -18,6 +18,8 @@ zorunludur.
    kanit ve ilgili aktif runbook guncellenir; durum testi gecmeden raporlanmaz.
 7. `pending_approval` canli islem yetkisi degildir. Serdar'in ilgili isleme ozel
    acik onayi olmadan Etsy, Drive, reklam veya sosyal hesapta yazma yapilmaz.
+8. Yayin kilidi (docs/YAYIN_KILIDI.md): Etsy yazim modu yalniz main ref'ten ve yalniz Serdar onaya hazirken
+   tetiklenir; onay gecikirse kosu Reject edilir. Hicbir oturum `pending_deployments` onayi vermez.
 
 
 ## Codex (arsiv)

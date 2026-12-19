@@ -13,6 +13,10 @@ bolumu okunmadan baslanmaz.
 
 ## Etsy
 
+- YAYIN KILIDI (Serdar 18 Ara, KARARLAR_20261218_72 / _75; docs/YAYIN_KILIDI.md): ilani yayina alabilen is akislari `serdar-yayin`
+  onayina baglidir. Etsy yazim modu (apply / dry_run=false / yayin) YALNIZ main ref'ten ve YALNIZ Serdar onaya hazirken tetiklenir;
+  onay gecikirse kosu Reject edilir. Hicbir oturum `pending_deployments` onayi vermez (API, gh, tarayici); onay yalniz Serdar'dan,
+  GitHub uygulamasindan.
 - Salt okur isler (listing okuma, dogrulama, SEO taramasi) onaysiz kosulur.
 - ETSY TOPLU YAZIM (Serdar 3 Kas Soru 14 A; state, medya/ZIP/video yukleme/silme, yayin, fiyat/etiket/aciklama dahil tum yazimlar):
   1) Yedek (Drive, salt okuma) + kuru kosu (salt okuma) + tek bagimsiz inceleme -> Serdar PLAN onayi.
