@@ -8,7 +8,7 @@ name: kolye-arastirma
 #            yok / bos / gecersiz / okunamadi -> is FAIL (atlama yok). Maliyet: API vermedi.
 # DAL pm-printify-mockup-20261219 (Genel Merkez gorev PM, 19 Ara 2026, KARARLAR_20261219_21 Asama 1; SIPARIS_DERSLER ders 49 emsali):
 # bu dalda pazar (Etsy) isi KAPALI; printify isi scripts/printify/pm_mockup_oku.py kosar (YALNIZ GET: magaza, urun listesi, siparis
-# listesi alan suzgecli, katalog). Urun/siparis/yukleme YAZIMI YOK. Cikti Drive TEMP/PM_PRINTIFY_MOCKUP_20261219/kosu_<run_id>_<deneme>/.
+# listesi alan suzgecli, katalog). 2. adim (Merkez "A ONAY" 19 Ara): pm_mockup_uret.py, 3 TASLAK urun -> mockup -> sil; publish/siparis YOK. Cikti Drive TEMP/PM_PRINTIFY_MOCKUP_20261219/kosu_<run_id>_<deneme>/.
 # Cikti yalniz Drive: TEMP/KOLYE_<run_id>_pazar/ ve TEMP/KOLYE_<run_id>_printify/ (--immutable). Dala commit YOK. Zamanlama YOK.
 on:
   workflow_dispatch: {}
@@ -103,10 +103,12 @@ jobs:
       - name: Betik denetimi + yerel test (sahte Printify)
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/printify/kolye_katalog.py scripts/printify/pm_mockup_oku.py
-          if grep -nE "^[[:space:]]*(import|from)[[:space:]]+requests" scripts/printify/kolye_katalog.py scripts/printify/pm_mockup_oku.py; then echo "::error::requests yasak"; exit 1; fi
+          python3 -m py_compile scripts/printify/kolye_katalog.py scripts/printify/pm_mockup_oku.py scripts/printify/pm_mockup_uret.py
+          if grep -nE "^[[:space:]]*(import|from)[[:space:]]+requests" scripts/printify/kolye_katalog.py scripts/printify/pm_mockup_oku.py scripts/printify/pm_mockup_uret.py; then echo "::error::requests yasak"; exit 1; fi
           python3 -I scripts/printify/test_kolye_katalog.py
           python3 scripts/printify/test_pm_mockup_oku.py
+          pip install -q pillow==11.0.0
+          python3 scripts/printify/test_pm_mockup_uret.py
       - name: rclone kur
         timeout-minutes: 5
         run: curl -fsSL --retry 3 https://rclone.org/install.sh | sudo bash >/dev/null || sudo apt-get install -y -qq rclone >/dev/null
@@ -142,15 +144,30 @@ jobs:
           echo "::add-mask::$K"
           echo "PRINTIFY_API_KEY=$K" >> "$GITHUB_ENV"
           echo "Printify anahtari okundu (maskeli)"
-      - name: PM oku (yalniz GET)
+      - name: PM girdi (sahte siparis hattindan OLIVIA & LIAM baski dosyalari; Drive TEMP, salt okuma)
         run: |
           set -euo pipefail
-          umask 077; mkdir -p _out
+          umask 077; mkdir -p _out _g
+          # kod:kosu:olcu:variant (Today's Graphics 234 varyantlari; BOY_SAGLAYICI.csv kosu 50467186881)
+          G='[]'
+          for s in CANCER_SCORPIO_MB_16x24:50467802349:16x24:101113 LEO_SAGITTARIUS_PW_16x20:50467809148:16x20:43141 PISCES_TAURUS_MB_11x14:50467816262:11x14:43135; do
+            IFS=: read -r KOD RUN OLCU VID <<< "$s"
+            mkdir -p "_g/$KOD"
+            rclone copy "gdrive:ASTROLOVE/TEMP/HAT_TAMAMLAMA_20261219/$RUN" "_g/$KOD" --include "AstroLoveArt_*_${OLCU}.jpg" -q
+            F=$(find "_g/$KOD" -name "AstroLoveArt_*_${OLCU}.jpg" ! -name "*_Preview.jpg" | head -1)
+            [ -s "$F" ] || { echo "::error::baski dosyasi yok: $KOD ($RUN)"; exit 1; }
+            G=$(python3 -c "import json,sys; g=json.loads(sys.argv[1]); g.append({'kod':sys.argv[2],'dosya':sys.argv[3],'variant_id':int(sys.argv[4])}); print(json.dumps(g))" "$G" "$KOD" "$F" "$VID")
+          done
+          printf '%s' "$G" > _g/girdi.json; python3 -c "import json; print([ (x['kod'], x['variant_id']) for x in json.load(open('_g/girdi.json'))])"
+      - name: PM uret (taslak urun -> mockup -> sil; yayin YOK)
+        run: |
+          set -euo pipefail
+          pip install -q pillow==11.0.0
           set +e
-          python3 -I scripts/printify/pm_mockup_oku.py _out 2>&1 | sed -u -e "s|${PRINTIFY_API_KEY}|***|g" | tee _out/KOSU_LOG.txt
+          python3 -I scripts/printify/pm_mockup_uret.py _g/girdi.json _out 2>&1 | sed -u -e "s|${PRINTIFY_API_KEY}|***|g" | tee _out/KOSU_LOG.txt
           k=${PIPESTATUS[0]}; set -e
-          cat _out/RAPOR.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
-          echo "::notice::oku cikis $k"; exit $k
+          python3 -c "import json; s=json.load(open('_out/URETIM.json')); print('ARTIK', s.get('artik_urun')); print('SILME', s.get('silme'))" || true
+          echo "::notice::uret cikis $k"; exit $k
       - name: Drive (anahtar taramasi, --immutable)
         if: always()
         run: |
@@ -158,8 +175,8 @@ jobs:
           [ -d _out ] || { echo "cikti yok"; exit 0; }
           if [ -n "${PRINTIFY_API_KEY:-}" ] && grep -rlF -- "$PRINTIFY_API_KEY" _out; then echo "::error::DUR: ciktida Printify anahtari, Drive'a yazilmadi"; exit 1; fi
           if grep -rlE --include='*.json' --include='*.csv' --include='*.md' --include='*.txt' "Bearer [A-Za-z0-9]" _out; then echo "::error::DUR: ciktida Bearer, Drive'a yazilmadi"; exit 1; fi
-          H="gdrive:ASTROLOVE/TEMP/PM_PRINTIFY_MOCKUP_20261219/kosu_${{ github.run_id }}_${{ github.run_attempt }}"
+          H="gdrive:ASTROLOVE/TEMP/PM_PRINTIFY_MOCKUP_20261219/uretim_${{ github.run_id }}_${{ github.run_attempt }}"
           rclone copy _out "$H" --immutable -q
-          echo "::notice::Drive: ASTROLOVE/TEMP/PM_PRINTIFY_MOCKUP_20261219/kosu_${{ github.run_id }}_${{ github.run_attempt }}/ ($(find _out -type f | wc -l) dosya)"
+          echo "::notice::Drive: ASTROLOVE/TEMP/PM_PRINTIFY_MOCKUP_20261219/uretim_${{ github.run_id }}_${{ github.run_attempt }}/ ($(find _out -type f | wc -l) dosya)"
       - if: always()
-        run: rm -rf ~/.config/rclone _out
+        run: rm -rf ~/.config/rclone _out _g
