@@ -139,7 +139,7 @@ jobs:
             $V scripts/altin_doku_denetim/yanyana.py /tmp/o/goruntu_0.jpg /tmp/o/goruntu_1.jpg /tmp/o/alfa1.npz /tmp/dr "${CIFT}_${RENK}" || echo "yanyana FAIL"
             cp -L /tmp/o/goruntu_0.jpg "/tmp/dr/${CIFT}_${RENK}_TAM_BASKI_ONCE.jpg"; cp -L /tmp/o/goruntu_1.jpg "/tmp/dr/${CIFT}_${RENK}_TAM_BASKI_SONRA.jpg"
             ls -la /tmp/dr; mkdir -p /tmp/o/drive_liste; ls /tmp/dr > /tmp/o/drive_liste/${CIFT}_${RENK}.txt
-            rclone copy /tmp/dr "gdrive:OFIS/F1_NISAN_20261219/DOKU_PR200/${CIFT}_${RENK}" -q && echo "Drive tamam"
+            rclone copy /tmp/dr "gdrive:OFIS/F1_NISAN_20261219/DOKU_MAIN/${CIFT}_${RENK}" -q && echo "Drive tamam"
           fi
           rm -f /tmp/o/goruntu_*.jpg /tmp/o/alfa*.npz
       - name: Teshis (teshis modu; Merkez 18 Ara (a) AQ cember farkd6 tabani)
