@@ -13,7 +13,9 @@ Publish / publishing_succeeded / publishing_failed / unpublish / Etsy baglama / 
 Bu kosunun urunu: POST yanitindaki id YA DA basligi tam olarak bu kosunun etiketiyle (PM_ETIKET = "<BASLIK_ONEK> <run>-<deneme>-<nonce>")
 baslayan urun. Baska urun silinmez (DUR). POST hic yeniden denenmez (zaman asimi / 5xx'te urun acilmis olabilir; etiketle bulunup silinir).
 Temizlik (DELETE + dogrulama GET'leri) ayri istek butcesiyle calisir; ana butce dolsa da temizlik yapilir.
-BASARI yalniz: liste okumasi tam (HTTP 200, data liste, last_page sayi) ve etiketli artik urun 0, her silme 200/204, her tekil GET 404.
+BASARI yalniz: liste okumasi tam (HTTP 200, data liste, last_page sayi) ve etiketli artik urun 0, her silme 200/204 (yeniden denemede 404),
+her tekil GET 404, ve baslangic listesinde olmayan hicbir urun kalmamis (baslik degisse bile). Temizlik once bilinen id'leri siler,
+SystemExit (403, butce) dahil hicbir istisna silmeyi ya da URETIM.json / TEMIZLE.json yazimini kesmez.
 
 Kullanim:
   pm_mockup_uret.py uret <girdi_json> <cikti>    girdi: [{"kod": "CANCER_SCORPIO_MB_16x24", "dosya": "<jpg>", "variant_id": 101113}] (en cok 3)
@@ -178,44 +180,61 @@ def ortam():
     return anahtar, etiket
 
 
-def temizle(anahtar, etiket, sonuc):
-    """Etiketli urunleri listeden bulur (OLUSAN'a ekler), siler, dogrular. Ayri butce. Basari -> True."""
-    KIP[0] = "temizlik"
-    tamam = True
-
-    def liste_oku():
-        bulunan, sayfa = [], 1
+def liste_oku(anahtar, etiket):
+    """-> (etiketli_veya_bilinen_idler, tum_idler) ya da None (okuma eksik/hatali; SystemExit dahil)."""
+    bulunan, tum, sayfa = [], set(), 1
+    try:
         while sayfa <= 10:
             k, j = istek("GET", f"/v1/shops/{MAGAZA}/products.json", anahtar, params={"limit": 50, "page": sayfa})
             if k != 200 or not isinstance(j, dict) or not isinstance(j.get("data"), list) or not isinstance(j.get("last_page"), int):
                 return None
             for x in j["data"]:
-                if isinstance(x, dict) and (x.get("id") in OLUSAN or str(x.get("title", "")).startswith(etiket + " ")):
-                    bulunan.append(str(x.get("id")))
+                if not isinstance(x, dict):
+                    return None
+                pid = str(x.get("id"))
+                tum.add(pid)
+                if pid in OLUSAN or str(x.get("title", "")).startswith(etiket + " "):
+                    bulunan.append(pid)
             if sayfa >= j["last_page"]:
-                return bulunan
+                return bulunan, tum
             sayfa += 1
-        return None
+    except SystemExit as e:
+        log(f"LISTE okunamadi: {e}")
+    return None
+
+
+def temizle(anahtar, etiket, sonuc):
+    """Once bilinen (OLUSAN) urunleri siler; sonra listeden etiketli olanlari bulur, siler; tekil GET 404 + liste dogrulamasi.
+    Ayri butce. Hicbir istisna (SystemExit dahil) silmeyi ya da kaydi kesmez. Basari -> True."""
+    KIP[0] = "temizlik"
+    tamam = True
+
+    def sil(pid):
+        nonlocal tamam
+        if pid in sonuc["silme"]:
+            return
+        try:
+            k, _ = istek("DELETE", f"/v1/shops/{MAGAZA}/products/{pid}.json", anahtar)
+        except SystemExit as e:
+            k = f"HATA {e}"
+        sonuc["silme"][pid] = k
+        log(f"SIL {pid}: {k}")
+        if k not in (200, 204, 404):      # 404: onceki deneme silmis olabilir; tekil GET 404 ayrica sart
+            tamam = False
 
     try:
-        once = liste_oku()
+        for pid in list(OLUSAN):
+            sil(pid)
+        once = liste_oku(anahtar, etiket)
         if once is None:
             tamam = False
             sonuc["liste_once"] = "OKUNAMADI"
         else:
-            for pid in once:
+            sonuc["liste_once"] = once[0]
+            for pid in once[0]:
                 if re.fullmatch(r"[0-9a-f]{24}", pid) and pid not in OLUSAN:
                     OLUSAN.append(pid)
-            sonuc["liste_once"] = once
-        for pid in list(OLUSAN):
-            try:
-                k, _ = istek("DELETE", f"/v1/shops/{MAGAZA}/products/{pid}.json", anahtar)
-            except SystemExit as e:
-                k = f"HATA {e}"
-            sonuc["silme"][pid] = k
-            log(f"SIL {pid}: {k}")
-            if k not in (200, 204):
-                tamam = False
+                    sil(pid)
         for pid in list(OLUSAN):
             try:
                 k, _ = istek("GET", f"/v1/shops/{MAGAZA}/products/{pid}.json", anahtar)
@@ -224,11 +243,16 @@ def temizle(anahtar, etiket, sonuc):
             sonuc["silme"][f"{pid}_get"] = k
             if k != 404:
                 tamam = False
-        sonra = liste_oku()
-        sonuc["artik_urun"] = "DOGRULANAMADI" if sonra is None else sonra
-        if sonra != []:
+        sonra = liste_oku(anahtar, etiket)
+        sonuc["artik_urun"] = "DOGRULANAMADI" if sonra is None else sonra[0]
+        if sonra is None or sonra[0] != []:
             tamam = False
-    except Exception as e:  # noqa: BLE001
+        elif "baslangic_idler" in sonuc:     # baslik degismis olsa bile: baslangicta olmayan hicbir urun kalmamali
+            yeni = sorted(sonra[1] - set(sonuc["baslangic_idler"]))
+            sonuc["baslangicta_olmayan"] = yeni
+            if yeni:
+                tamam = False
+    except BaseException as e:  # noqa: BLE001
         sonuc["temizlik_hata"] = f"{type(e).__name__}: {maskele(str(e))[:200]}"
         tamam = False
     sonuc["silinen_ve_dogrulanan"] = tamam
@@ -245,6 +269,10 @@ def uret(girdi_yol, cikti):
     sonuc = {"magaza": MAGAZA, "blueprint": BP, "saglayici": PP, "urunler": [], "silme": {}, "artik_urun": None}
     hata = None
     try:
+        bas = liste_oku(anahtar, etiket)       # urun acmadan once magazadaki tum idler (son kontrol icin)
+        if bas is None:
+            raise SystemExit("DUR: baslangic urun listesi okunamadi (urun acilmadi)")
+        sonuc["baslangic_idler"] = sorted(bas[1])
         for g in girdi:
             kod_, dosya, vid = str(g["kod"]), Path(g["dosya"]), int(g["variant_id"])
             if not re.fullmatch(r"[A-Z_]+_(MB|PW)_\d+x\d+", kod_):
@@ -275,6 +303,8 @@ def uret(girdi_yol, cikti):
                 if imgs:
                     break
                 time.sleep(5)
+            if d.get("title") != govde["title"]:
+                raise SystemExit(f"DUR: urun basligi beklenenden farkli ({pid})")
             kayit = {"kod": kod_, "urun_id": pid, "upload_id": up.get("id"), "variant_id": vid, "visible": d.get("visible"),
                      "external": d.get("external"), "mockup": []}
             for i in imgs:
@@ -288,13 +318,16 @@ def uret(girdi_yol, cikti):
         hata = e
         sonuc["uretim_hata"] = f"{type(e).__name__}: {maskele(str(e))[:200]}"
     finally:
-        ok = temizle(anahtar, etiket, sonuc)
-        sonuc["istekler"] = ISTEKLER
-        sonuc["sayac"] = SAYAC
+        ok = False
         try:
-            (cikti / "URETIM.json").write_text(maskele(json.dumps(sonuc, indent=1, ensure_ascii=False)), encoding="utf-8")
-        except Exception as e:  # noqa: BLE001
-            log(f"URETIM.json yazilamadi: {type(e).__name__}")
+            ok = temizle(anahtar, etiket, sonuc)
+        finally:
+            sonuc["istekler"] = ISTEKLER
+            sonuc["sayac"] = SAYAC
+            try:
+                (cikti / "URETIM.json").write_text(maskele(json.dumps(sonuc, indent=1, ensure_ascii=False)), encoding="utf-8")
+            except BaseException as e:  # noqa: BLE001
+                log(f"URETIM.json yazilamadi: {type(e).__name__}")
     if hata is not None:
         raise SystemExit(f"DUR: uretim hatasi ({sonuc.get('uretim_hata')}); temizlik basari={ok}")
     if not ok:
@@ -305,9 +338,12 @@ def temizle_kip(cikti):
     cikti.mkdir(parents=True, exist_ok=True)
     anahtar, etiket = ortam()
     sonuc = {"magaza": MAGAZA, "silme": {}, "artik_urun": None}
-    ok = temizle(anahtar, etiket, sonuc)
-    sonuc["istekler"] = ISTEKLER
-    (cikti / "TEMIZLE.json").write_text(maskele(json.dumps(sonuc, indent=1, ensure_ascii=False)), encoding="utf-8")
+    ok = False
+    try:
+        ok = temizle(anahtar, etiket, sonuc)
+    finally:
+        sonuc["istekler"] = ISTEKLER
+        (cikti / "TEMIZLE.json").write_text(maskele(json.dumps(sonuc, indent=1, ensure_ascii=False)), encoding="utf-8")
     if not ok:
         raise SystemExit("DUR: temizlik dogrulanamadi")
 

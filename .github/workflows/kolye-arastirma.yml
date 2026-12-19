@@ -177,7 +177,7 @@ jobs:
         run: |
           set -euo pipefail
           set +e
-          python3 -I scripts/printify/pm_mockup_uret.py uret _g/girdi.json _out 2>&1 | sed -u -e "s|${PRINTIFY_API_KEY}|***|g" | tee _out/KOSU_LOG.txt
+          python3 -I scripts/printify/pm_mockup_uret.py uret _g/girdi.json _out 2>&1 | tee _out/KOSU_LOG.txt
           k=${PIPESTATUS[0]}; set -e
           python3 -c "import json; s=json.load(open('_out/URETIM.json')); print('ARTIK', s.get('artik_urun')); print('SILME', s.get('silme'))" || true
           echo "::notice::uret cikis $k"; exit $k
@@ -188,7 +188,7 @@ jobs:
           set -euo pipefail
           mkdir -p _out/temizle
           set +e
-          python3 -I scripts/printify/pm_mockup_uret.py temizle _out/temizle 2>&1 | sed -u -e "s|${PRINTIFY_API_KEY}|***|g" | tee _out/temizle/TEMIZLE_LOG.txt
+          python3 -I scripts/printify/pm_mockup_uret.py temizle _out/temizle 2>&1 | tee _out/temizle/TEMIZLE_LOG.txt
           k=${PIPESTATUS[0]}; set -e
           echo "::notice::temizle cikis $k"; exit $k
       - name: Drive (anahtar taramasi, --immutable)

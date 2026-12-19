@@ -10,7 +10,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pm_mockup_uret as P  # noqa: E402
@@ -42,7 +42,7 @@ class Sunucu:
     def __init__(self, **ayar):
         self.urun = dict(YABANCI)
         self.ag, self.yetki, self.ayar, self.sayac = [], [], ayar, 0
-        self.silinen_yol, self.govde = [], []
+        self.silinen_yol, self.govde, self.liste_sayfa = [], [], []
 
     def hata(self, u, kod):
         raise P.urllib.error.HTTPError(u, kod, "x", {}, io.BytesIO(b"{}"))
@@ -61,6 +61,8 @@ class Sunucu:
             pid = f"{self.sayac:024x}"
             self.govde.append(json.loads(req.data))
             self.urun[pid] = self.govde[-1]["title"]
+            if self.ayar.get("baslik_boz"):
+                self.urun[pid] = self.urun[pid].replace(" ", "  ", 1)
             if self.ayar.get("post_zaman"):
                 raise TimeoutError("zaman")
             return Yanit(200, {"id": pid})
@@ -71,19 +73,28 @@ class Sunucu:
                 self.hata(u, 500)
             if self.ayar.get("del409") and self.silinen_yol.count(pid) == 1:
                 self.hata(u, 409)
+            if pid not in self.urun:
+                self.hata(u, 404)
             self.urun.pop(pid, None)
+            if self.ayar.get("del_ok500") and self.silinen_yol.count(pid) == 1:
+                self.hata(u, 500)
             return Yanit(200, {})
         if m == "GET" and yol.endswith("/products.json"):
             if self.ayar.get("liste502"):
                 self.hata(u, 502)
+            if self.ayar.get("liste403_temizlik") and P.KIP[0] == "temizlik":
+                self.hata(u, 403)
             if self.ayar.get("liste_dizi"):
                 return Yanit(200, [])
-            return Yanit(200, {"data": [{"id": i, "title": t} for i, t in self.urun.items()], "last_page": 1})
+            self.liste_sayfa.append(int(parse_qs(urlparse(u).query)["page"][0]))
+            hep = [{"id": i, "title": t} for i, t in self.urun.items()]
+            s_ = self.liste_sayfa[-1]
+            return Yanit(200, {"data": hep[s_ - 1:s_], "last_page": max(1, len(hep))})
         if m == "GET":
             pid = yol.rsplit("/", 1)[-1].split(".")[0]
             if pid not in self.urun:
                 self.hata(u, 404)
-            return Yanit(200, {"visible": False, "external": None, "images": [
+            return Yanit(200, {"title": self.urun[pid], "visible": False, "external": None, "images": [
                 {"src": f"https://images.printify.com/mockup/{pid}/1/2/x.jpg?camera_label=front"},
                 {"src": "https://evil.example.com/x.jpg?camera_label=context-1"}]})
         raise AssertionError(f"beklenmeyen {m} {u}")
@@ -153,6 +164,8 @@ k("normal: her istek yolu izinli()", yollar_izinli(s))
 k("normal: gorsel isteginde Authorization yok", s.yetki and all(a is None for a in s.yetki))
 k("normal: izinsiz gorsel host indirilmez", any(m["sonuc"] == "izinsiz host" for m in r["urunler"][0]["mockup"]))
 k("normal: anahtar ciktida yok", "SAHTEANAHTAR999" not in json.dumps(r))
+k("normal: sayfalama okundu (sayfa > 1)", max(s.liste_sayfa) >= 2)
+k("normal: baslangic idler kaydedildi, baslangicta olmayan yok", sorted(r["baslangic_idler"]) == sorted(YABANCI) and r["baslangicta_olmayan"] == [])
 k("normal: visible=false ve etiketli baslik gonderildi", len(s.govde) == 3 and all(g["visible"] is False and g["title"].startswith(ETIKET + " ") for g in s.govde))
 
 # 3 POST zaman asimi: yeniden deneme yok, etiketle bulunup silinir
@@ -193,6 +206,34 @@ for istisna in (KeyboardInterrupt, RuntimeError):
     s = Sunucu(); c, r, _ = kos(s)
     k(f"{istisna.__name__}: urun silindi, artik 0, cikis != 0", c != 0 and r["artik_urun"] == [] and len(s.silinen_yol) == 1)
 P.gorsel_indir = eski_g
+
+# 9b temizlikte liste 403 -> bilinen urun yine silinir, URETIM.json yazilir, cikis != 0
+s = Sunucu(liste403_temizlik=True); c, r, f = kos(s)
+k("liste 403 (temizlik): bilinen urun silindi, URETIM.json var, cikis != 0", c != 0 and f.exists() and len(s.silinen_yol) == 1 and len(s.urun) == len(YABANCI))
+
+# 9c temizlik butcesi listede dolar -> bilinen urun yine silinir, URETIM.json yazilir
+eski_t = P.AZAMI_TEMIZLIK
+P.AZAMI_TEMIZLIK = 1
+s = Sunucu(); c, r, f = kos(s)
+P.AZAMI_TEMIZLIK = eski_t
+k("temizlik butcesi dolu: bilinen urun silindi, URETIM.json var, cikis != 0", c != 0 and f.exists() and len(s.urun) == len(YABANCI))
+
+# 9d DELETE sunucuda basarili ama 500 dondu -> yeniden deneme 404 -> tekil GET 404 -> basari
+s = Sunucu(del_ok500=True); c, r, _ = kos(s)
+k("delete ok+500: yeniden denemede 404 kabul, cikis 0", c == 0 and r["silinen_ve_dogrulanan"] is True)
+
+# 9e POST zaman asimi + sunucu basligi degistirdi -> etiketle bulunamaz ama baslangic karsilastirmasi kirmizi verir
+s = Sunucu(post_zaman=True, baslik_boz=True); c, r, _ = kos(s)
+k("baslik bozuk: yanlis temiz yok (basari False, baslangicta olmayan 1)", c != 0 and r["silinen_ve_dogrulanan"] is False and len(r["baslangicta_olmayan"]) == 1)
+
+# 9f basarili uretimden sonra ayri temizle adimi: bos liste -> cikis 0
+s = Sunucu(); c, r, _ = kos(s)
+sifirla(s); d2 = tempfile.mkdtemp(); sys.argv = ["x", "temizle", d2]
+try:
+    P.main(); c2 = 0
+except SystemExit as e:
+    c2 = e.code or 1
+k("uret sonrasi temizle adimi: cikis 0, silme yok", c == 0 and c2 == 0 and json.loads((Path(d2) / "TEMIZLE.json").read_text())["silme"] == {})
 
 # 10 temizle kipi: yalniz bu etiket
 s = Sunucu(); sifirla(s)
