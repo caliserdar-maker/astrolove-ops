@@ -1,0 +1,193 @@
+name: tek-burc-poster
+# TEK BURC POSTERI (Merkez 19 Ara 2026; tasarim T1, KARARLAR_20261218_70 / _65 / _66): scripts/tek_burc/tek_burc.py (laptop prototipi tb2.py mantigi AYNEN).
+# YALNIZ workflow_dispatch (zamanlama YOK). Burc basina paralel is (matris). Cikti YALNIZ artifact (gorsel JPG + <ad>_OLCUM.json);
+# Drive'a YAZIM YOK, Etsy / Printify YOK. Sir yalniz Drive'dan sembol OKUMAK icin (rclone copy Drive -> yerel; baska rclone komutu yok).
+# Kapi: j kapisi (main siparis_kapi esikleri) PASS + iki bilinen FAIL kontrolu FAIL olmayan gorsel <ad>_FAIL.jpg adiyla ayrilir, is KIRMIZI biter.
+# VERI: dispatch girdileri ve artifact PUBLIC depoda gorunur. isim / dogum YALNIZ ornek metin; MUSTERI VERISI girilmez.
+# isim / dogum kabuk satirina gomulmez: env ile verilir, python girdi kapisi (scripts/tek_burc/girdi_kapi.py) dogrular.
+on:
+  workflow_dispatch:
+    inputs:
+      burc:
+        description: "burc (ARIES..PISCES) ya da hepsi"
+        type: choice
+        options: [SCORPIO, ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES, hepsi]
+        default: SCORPIO
+      oran:
+        description: "oran (A | B | C | hepsi)"
+        type: choice
+        options: [A, B, C, hepsi]
+        default: A
+      isim:
+        description: "isimli poster icin isim (opsiyonel; bos = isimsiz). Yalniz harf, bosluk, rakam, virgul, nokta; en cok 24. YALNIZ ornek isim"
+        required: false
+        default: ""
+      dogum:
+        description: "isimli poster dogum tarihi metni (opsiyonel; ornek NOVEMBER 7, 1995). Ayni karakter kurali; en cok 32"
+        required: false
+        default: ""
+permissions:
+  contents: read
+env:
+  MOTOR_SHA: 6da763aa5b9820027420f73264fc69d30e120a33
+  SEMBOL_KAYNAK: "gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008"
+  A: /tmp/tb
+jobs:
+  girdi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      burclar: ${{ steps.kapi.outputs.burclar }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/tek_burc
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Girdi kapisi + hafif testler
+        id: kapi
+        env:
+          TB_BURC: ${{ github.event.inputs.burc }}
+          TB_ORAN: ${{ github.event.inputs.oran }}
+          TB_ISIM: ${{ github.event.inputs.isim }}
+          TB_DOGUM: ${{ github.event.inputs.dogum }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/tek_burc/test_tek_burc.py > /tmp/test.log 2>&1 || { tail -n 40 /tmp/test.log; echo "::error title=TEST::hafif testler FAIL"; exit 1; }
+          tail -n 1 /tmp/test.log
+          python3 -I - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, 'scripts/tek_burc')
+          import girdi_kapi as G
+          try:
+              g = G.dogrula(os.environ['TB_BURC'], os.environ['TB_ORAN'], os.environ.get('TB_ISIM', ''), os.environ.get('TB_DOGUM', ''), 1)
+          except G.GirdiHatasi as e:
+              print(f'::error title=GIRDI::{e}'); sys.exit(1)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('burclar=' + json.dumps(g['burclar']) + '\n')
+          print('girdi tamam:', len(g['burclar']), 'burc,', 'oranlar', g['oranlar'], '| isimli' if g['isimli'] else '| isimsiz')
+          PY
+  uret:
+    needs: girdi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        burc: ${{ fromJSON(needs.girdi.outputs.burclar) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/tek_burc
+            scripts/ay_takvim
+            assets/fonts
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.MOTOR_SHA }}", fetch-depth: 1, sparse-checkout: "motor_gpt", path: _motor, persist-credentials: false }
+      - name: Motor sha dogrulamasi
+        run: |
+          set -euo pipefail
+          M=$(git -C _motor rev-parse HEAD)
+          [ -n "$M" ] || { echo "::error title=DUR::motor sha okunamadi"; exit 1; }
+          [ "$M" = "$MOTOR_SHA" ] || { echo "::error title=DUR::motor sha farkli: $M"; exit 1; }
+          [ -s _motor/motor_gpt/cember.json ] && [ -s _motor/motor_gpt/alfa_ogeler.npz ] && [ -s _motor/motor_gpt/golge_motor.py ] || { echo "::error title=DUR::motor dosyasi yok"; exit 1; }
+          echo "motor $M | kod $GITHUB_SHA"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Paketler (laptop tb2 ortami surumleri)
+        run: |
+          set -euo pipefail
+          pip install -q pillow==13.0.0 numpy==2.5.5 opencv-python-headless==5.1.0.95 scipy==1.18.1 scikit-image==0.26.0 potracer==0.0.4
+          python3 -c "import sys, numpy, cv2, PIL, scipy, skimage; from PIL import features; print('python', sys.version.split()[0], 'numpy', numpy.__version__, 'cv2', cv2.__version__, 'pillow', PIL.__version__, 'scipy', scipy.__version__, 'skimage', skimage.__version__, 'raqm', features.check('raqm'), '(yazi motoru BASIC sabit)')"
+      - name: Hafif testler
+        run: |
+          set -euo pipefail
+          python3 scripts/tek_burc/test_tek_burc.py > "$RUNNER_TEMP/test.log" 2>&1 || { tail -n 40 "$RUNNER_TEMP/test.log"; echo "::error title=TEST::FAIL"; exit 1; }
+          tail -n 1 "$RUNNER_TEMP/test.log"
+      - name: rclone
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j /tmp/rc.zip '*/rclone' -d /tmp/rcb && sudo install -m 755 /tmp/rcb/rclone /usr/local/bin/rclone
+      - name: rclone.conf (yalniz sembol okumak icin)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          [ -n "${RCLONE_CONF_B64:-}" ] || { echo "::error title=DUR::RCLONE_CONF_B64 bos"; exit 1; }
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf; chmod 600 ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true; fi
+      - name: Semboller (Drive'dan salt okuma, yalniz bu burcun 12 cifti)
+        env:
+          BURC: ${{ matrix.burc }}
+        run: |
+          set -euo pipefail
+          [ -n "${BURC:-}" ] || { echo "::error title=DUR::burc bos"; exit 1; }
+          case "$BURC" in ARIES|TAURUS|GEMINI|CANCER|LEO|VIRGO|LIBRA|SCORPIO|SAGITTARIUS|CAPRICORN|AQUARIUS|PISCES) ;; *) echo "::error title=DUR::burc taninmadi"; exit 1 ;; esac
+          mkdir -p "$A/k"
+          INC=()
+          for Y in ARIES TAURUS GEMINI CANCER LEO VIRGO LIBRA SCORPIO SAGITTARIUS CAPRICORN AQUARIUS PISCES; do
+            C=$(printf '%s\n%s\n' "$BURC" "$Y" | LC_ALL=C sort | paste -sd_ -)
+            INC+=(--include "/${C}_ana.png")
+          done
+          RC=1
+          for i in 1 2 3; do
+            if rclone copy "$SEMBOL_KAYNAK" "$A/k" --max-depth 1 "${INC[@]}"; then RC=0; break; fi
+            echo "::warning::sembol indirme deneme $i basarisiz"; sleep $((5 * i))
+          done
+          [ "$RC" = "0" ] || { echo "::error title=DUR::sembol indirilemedi"; exit 1; }
+          N=$(find "$A/k" -type f -name '*_ana.png' -size +0 | wc -l)
+          [ "$N" = "12" ] || { echo "::error title=DUR::$N sembol (beklenen 12)"; exit 1; }
+          rm -rf ~/.config/rclone                                            # sir isi bitti; uretim adimlarinda rclone yapilandirmasi yok
+          echo "sembol indi: 12 dosya"
+      - name: Uretim + j kapisi
+        env:
+          BURC: ${{ matrix.burc }}
+          ORAN: ${{ github.event.inputs.oran }}
+          TB_ISIM: ${{ github.event.inputs.isim }}
+          TB_DOGUM: ${{ github.event.inputs.dogum }}
+        run: |
+          set +e
+          mkdir -p "$A/cikti" "$A/onb"
+          python3 scripts/tek_burc/tek_burc.py uret --burc "$BURC" --oran "$ORAN" --isim-env TB_ISIM --dogum-env TB_DOGUM --s 1 \
+            --motor "$PWD/_motor/motor_gpt" --sembol "$A/k" --cikti "$A/cikti" --onbellek "$A/onb"
+          RC=$?
+          echo "URETIM_RC=$RC" >> "$GITHUB_ENV"
+          for f in "$A"/cikti/*_OLCUM.json; do
+            [ -f "$f" ] || continue
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); j=d['j']; print('::notice title=KAPI ' + d['ad'] + '::' + ('KABUL' if d['kabul'] else 'RED ' + ','.join(d['red_nedeni'])) + ' | j ' + ('PASS' if j['PASS'] else 'FAIL asim=' + json.dumps(j['asim']) + ' olculemedi=' + json.dumps(j['olculemedi'])) + ' | eslemesiz ' + ('PASS' if d['bilinen_fail_eslemesiz']['PASS'] else 'FAIL') + ' | duz renk ' + ('PASS' if d['bilinen_fail_duz_renk']['PASS'] else 'FAIL') + ' | ' + str(d['sure_sn']) + ' s')" "$f"
+          done
+          ls -la "$A/cikti" | sed 's/^/  /'
+          exit 0
+      - name: Artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tek-burc-${{ matrix.burc }}-${{ github.run_id }}
+          path: |
+            /tmp/tb/cikti/*.jpg
+            /tmp/tb/cikti/*_OLCUM.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Sonuc
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          echo "::notice title=SONUC::uretim cikis ${URETIM_RC:-yok} (0 = hepsi kabul, 1 = kapi FAIL, 2 = girdi, 3 = kaynak / cokus)"
+          [ "${URETIM_RC:-9}" = "0" ] || { echo "::error title=DUR::uretim cikis ${URETIM_RC:-yok}"; exit 1; }
+      - name: Temizlik
+        if: ${{ always() }}
+        run: rm -rf ~/.config/rclone /tmp/tb /tmp/rc.zip /tmp/rcb
