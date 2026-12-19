@@ -55,7 +55,8 @@ Lana = ortanca('ana')
 once = {ad: round(de00(Lana, ortanca(ad)), 2) for ad in OGELER if ad in K}
 log('dE00 once', once)
 if SADECE_OLC: print(json.dumps(once)); sys.exit(0)
-_R8 = P.astype(np.uint8) if os.environ.get('DOKU_ESLE') == '1' else None   # 19 Ara (Merkez): R -> I kaydirma kontrolu icin kaynak (P tam sayi)
+if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara (Merkez): R -> I kaydirma kontrolu icin kaynak (P tam sayi)
+    _R8 = P.astype(np.uint8)
 kay = {}
 MDEG = np.zeros(P.shape[:2], bool)                                         # degisen pikseller (DB/PW: titresim yalniz burada, zemin plaka ile ayni)
 for ad in OGELER:
