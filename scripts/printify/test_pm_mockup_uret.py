@@ -256,20 +256,23 @@ t3 = json.loads((d3 / "temizle" / "TEMIZLE.json").read_text())
 k("temizle + BASLANGIC.json: baslangicta olmayan urun -> kirmizi, silinmez", c3 != 0 and t3["baslangicta_olmayan"] == ["d" * 24] and "d" * 24 in s.urun)
 
 # 9h cesit: ayni dosya, farkli bp/pp -> tek yukleme; bir POST 400 -> atlanir, digerleri acilip silinir, kosu kirmizi
-def kos_cesit(s, bps, vids=None):
+def kos_cesit(s, bps, vids=None, vids_liste=None):
     sifirla(s)
     d = tempfile.mkdtemp()
     from PIL import Image
     Image.new("RGB", (400, 600), "navy").save(Path(d) / "t.jpg")
     g = [{"kod": f"CANCER_SCORPIO_MB_16x24_B{b}_P{pp}", "dosya": str(Path(d) / "t.jpg"), "variant_id": 101113,
-          "blueprint_id": b, "print_provider_id": pp, **({"variant_ids": vids} if vids else {})} for b, pp in bps]
+          "blueprint_id": b, "print_provider_id": pp, **({"variant_ids": vids} if vids is not None else {})} for b, pp in bps]
+    for i, vl in enumerate(vids_liste or []):
+        g[i]["variant_ids"] = vl
     (Path(d) / "g.json").write_text(json.dumps(g))
     sys.argv = ["x", "uret", str(Path(d) / "g.json"), str(Path(d) / "o")]
     try:
         P.main(); c_ = 0
     except SystemExit as e:
         c_ = e.code or 1
-    return c_, json.loads((Path(d) / "o" / "URETIM.json").read_text())
+    u = Path(d) / "o" / "URETIM.json"
+    return c_, (json.loads(u.read_text()) if u.exists() else None)
 
 
 s = Sunucu(); c, r = kos_cesit(s, [(282, 450), (804, 99), (1220, 105)])
@@ -290,6 +293,12 @@ s = Sunucu(maliyet_yok=True); c, r = kos_cesit(s, [(282, 2)], V)
 k("maliyet: maliyet okunamadi -> kismi, cikis != 0, urun silindi", c != 0 and len(r["acilamayan"]) == 1 and r["silinen_ve_dogrulanan"] is True)
 s = Sunucu(); c, r = kos_cesit(s, [(282, 2)], [5, 6])
 k("maliyet: variant_id listede yok -> DUR, urun acilmadi", c != 0 and not s.govde)
+s = Sunucu(); c, r = kos_cesit(s, [(282, 2)], [])
+k("maliyet: bos variant_ids -> DUR, urun acilmadi", c != 0 and not s.govde)
+s = Sunucu(); c, r = kos_cesit(s, [(282, 2)], [101113, 101113])
+k("maliyet: tekrarli variant_ids -> DUR, urun acilmadi", c != 0 and not s.govde)
+s = Sunucu(); c, r = kos_cesit(s, [(282, 2), (97, 2)], None, [V, [5, 6]])
+k("maliyet: 2. girdi gecersiz -> DUR, 1. urun de acilmadi", c != 0 and not s.govde)
 
 # 10 temizle kipi: yalniz bu etiket
 s = Sunucu(); sifirla(s)

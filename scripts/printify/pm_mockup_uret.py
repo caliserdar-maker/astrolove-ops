@@ -269,6 +269,11 @@ def uret(girdi_yol, cikti):
     (cikti / "gorsel").mkdir(parents=True, exist_ok=True)
     if not isinstance(girdi, list) or not 1 <= len(girdi) <= AZAMI_URUN:
         raise SystemExit(f"DUR: girdi 1..{AZAMI_URUN} kayit olmali")
+    for g in girdi:   # on denetim: hicbir urun acilmadan once tum girdilerin variant_ids'i
+        vl = g.get("variant_ids", [g.get("variant_id")]) if isinstance(g, dict) else None
+        if (not isinstance(vl, list) or not 1 <= len(vl) <= 40 or len(set(vl)) != len(vl)
+                or g.get("variant_id") not in vl or not all(isinstance(x, int) and not isinstance(x, bool) for x in vl)):
+            raise SystemExit(f"DUR: variant_ids gecersiz ({g.get('kod') if isinstance(g, dict) else g})")
     anahtar, etiket = ortam()
     sonuc = {"magaza": MAGAZA, "blueprint": BP, "saglayici": PP, "urunler": [], "silme": {}, "artik_urun": None}
     hata, yukleme, kismi = None, {}, []
@@ -280,9 +285,7 @@ def uret(girdi_yol, cikti):
         (cikti / "BASLANGIC.json").write_text(json.dumps(sonuc["baslangic_idler"]), encoding="utf-8")   # ayri temizle adimi icin
         for g in girdi:
             kod_, dosya, vid = str(g["kod"]), Path(g["dosya"]), int(g["variant_id"])
-            vids = [int(x) for x in (g.get("variant_ids") or [vid])]     # maliyet okumasi: ilan boylarinin varyantlari
-            if vid not in vids or not 1 <= len(vids) <= 40:
-                raise SystemExit(f"DUR: variant_ids gecersiz ({kod_})")
+            vids = [int(x) for x in g.get("variant_ids", [vid])]     # maliyet okumasi: ilan boylarinin varyantlari (on denetim yukarida)
             bp, pp = int(g.get("blueprint_id", BP)), int(g.get("print_provider_id", PP))
             if not re.fullmatch(r"[A-Z_]+_(MB|PW)_\d+x\d+(_B\d+_P\d+)?", kod_):
                 raise SystemExit(f"DUR: kod bicimi {kod_}")
@@ -297,7 +300,7 @@ def uret(girdi_yol, cikti):
             up = yukleme[str(dosya)]
             govde = {"title": f"{etiket} {kod_}", "description": "Temporary draft for mockup preview. Not for sale.",
                      "blueprint_id": bp, "print_provider_id": pp, "visible": False,
-                     "variants": [{"id": v, "price": 2999, "is_enabled": True} for v in vids],
+                     "variants": [{"id": v, "price": 9999, "is_enabled": True} for v in vids],
                      "print_areas": [{"variant_ids": vids, "placeholders": [
                          {"position": "front", "images": [{"id": up["id"], "x": 0.5, "y": 0.5, "scale": 1, "angle": 0}]}]}]}
             k, p = istek("POST", f"/v1/shops/{MAGAZA}/products.json", anahtar, govde)
