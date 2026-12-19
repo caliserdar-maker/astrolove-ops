@@ -64,6 +64,8 @@ class Sunucu:
             pid = f"{self.sayac:024x}"
             self.govde.append(json.loads(req.data))
             self.urun[pid] = self.govde[-1]["title"]
+            self.varyant = getattr(self, "varyant", {})
+            self.varyant[pid] = [v["id"] for v in self.govde[-1]["variants"]]
             if self.ayar.get("baslik_boz"):
                 self.urun[pid] = self.urun[pid].replace(" ", "  ", 1)
             if self.ayar.get("post_zaman"):
@@ -97,7 +99,10 @@ class Sunucu:
             pid = yol.rsplit("/", 1)[-1].split(".")[0]
             if pid not in self.urun:
                 self.hata(u, 404)
-            return Yanit(200, {"title": self.urun[pid], "visible": False, "external": None, "images": [
+            vs = [{"id": v, "title": f"v{v}", "cost": None if self.ayar.get("maliyet_yok") else 1000 + v % 97, "price": 2999,
+                   "is_enabled": True, "is_available": True} for v in getattr(self, "varyant", {}).get(pid, [])]
+            vs.append({"id": 1, "title": "kapali", "cost": 5, "price": 0, "is_enabled": False, "is_available": True})
+            return Yanit(200, {"title": self.urun[pid], "visible": False, "external": None, "variants": vs, "images": [
                 {"src": f"https://images.printify.com/mockup/{pid}/1/2/x.jpg?camera_label=front"},
                 {"src": "https://evil.example.com/x.jpg?camera_label=context-1"}]})
         raise AssertionError(f"beklenmeyen {m} {u}")
@@ -251,13 +256,13 @@ t3 = json.loads((d3 / "temizle" / "TEMIZLE.json").read_text())
 k("temizle + BASLANGIC.json: baslangicta olmayan urun -> kirmizi, silinmez", c3 != 0 and t3["baslangicta_olmayan"] == ["d" * 24] and "d" * 24 in s.urun)
 
 # 9h cesit: ayni dosya, farkli bp/pp -> tek yukleme; bir POST 400 -> atlanir, digerleri acilip silinir, kosu kirmizi
-def kos_cesit(s, bps):
+def kos_cesit(s, bps, vids=None):
     sifirla(s)
     d = tempfile.mkdtemp()
     from PIL import Image
     Image.new("RGB", (400, 600), "navy").save(Path(d) / "t.jpg")
     g = [{"kod": f"CANCER_SCORPIO_MB_16x24_B{b}_P{pp}", "dosya": str(Path(d) / "t.jpg"), "variant_id": 101113,
-          "blueprint_id": b, "print_provider_id": pp} for b, pp in bps]
+          "blueprint_id": b, "print_provider_id": pp, **({"variant_ids": vids} if vids else {})} for b, pp in bps]
     (Path(d) / "g.json").write_text(json.dumps(g))
     sys.argv = ["x", "uret", str(Path(d) / "g.json"), str(Path(d) / "o")]
     try:
@@ -273,6 +278,18 @@ k("cesit: tek yukleme, bp/pp govdede, cikis 0", c == 0 and s.yukleme == 1 and
 s = Sunucu(post400_bp=804); c, r = kos_cesit(s, [(282, 450), (804, 99), (1220, 105)])
 k("cesit: POST 400 atlandi, 2 urun acilip silindi, kismi -> cikis != 0", c != 0 and len(r["acilamayan"]) == 1 and
   len(r["urunler"]) == 2 and r["silinen_ve_dogrulanan"] is True and len(s.urun) == len(YABANCI))
+
+# 9i maliyet: variant_ids govdede ve print_areas'ta; varyant maliyetleri kayitta; maliyet yoksa kismi; variant_id listede degilse DUR
+V = [101113, 101110, 114557]
+s = Sunucu(); c, r = kos_cesit(s, [(282, 2), (97, 2)], V)
+k("maliyet: varyantlar govdede ve print_areas'ta, maliyet kayitta, cikis 0", c == 0 and
+  all(sorted(v["id"] for v in g["variants"]) == sorted(V) and g["print_areas"][0]["variant_ids"] == V for g in s.govde) and
+  all(sorted(v["id"] for v in u["varyantlar"]) == sorted(V) and all(isinstance(v["cost"], int) for v in u["varyantlar"]) for u in r["urunler"])
+  and r["silinen_ve_dogrulanan"] is True)
+s = Sunucu(maliyet_yok=True); c, r = kos_cesit(s, [(282, 2)], V)
+k("maliyet: maliyet okunamadi -> kismi, cikis != 0, urun silindi", c != 0 and len(r["acilamayan"]) == 1 and r["silinen_ve_dogrulanan"] is True)
+s = Sunucu(); c, r = kos_cesit(s, [(282, 2)], [5, 6])
+k("maliyet: variant_id listede yok -> DUR, urun acilmadi", c != 0 and not s.govde)
 
 # 10 temizle kipi: yalniz bu etiket
 s = Sunucu(); sifirla(s)

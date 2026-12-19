@@ -19,6 +19,7 @@ SystemExit (403, butce) dahil hicbir istisna silmeyi ya da URETIM.json / TEMIZLE
 
 Kullanim:
   pm_mockup_uret.py uret <girdi_json> <cikti>    girdi: [{"kod": "CANCER_SCORPIO_MB_16x24", "dosya": "<jpg>", "variant_id": 101113,
+                                                  "variant_ids": [opsiyonel, maliyet okumasi icin acilacak varyantlar (variant_id dahil, en cok 40)],
                                                   "blueprint_id": 282, "print_provider_id": 234}] (en cok AZAMI_URUN; bp/pp yoksa 282/234)
                                                   Ayni dosya bir kez yuklenir. Bir urunun POST'u basarisizsa kayda yazilir, sonrakine gecilir
                                                   (kosu sonunda yine kirmizi: "kismi").
@@ -279,6 +280,9 @@ def uret(girdi_yol, cikti):
         (cikti / "BASLANGIC.json").write_text(json.dumps(sonuc["baslangic_idler"]), encoding="utf-8")   # ayri temizle adimi icin
         for g in girdi:
             kod_, dosya, vid = str(g["kod"]), Path(g["dosya"]), int(g["variant_id"])
+            vids = [int(x) for x in (g.get("variant_ids") or [vid])]     # maliyet okumasi: ilan boylarinin varyantlari
+            if vid not in vids or not 1 <= len(vids) <= 40:
+                raise SystemExit(f"DUR: variant_ids gecersiz ({kod_})")
             bp, pp = int(g.get("blueprint_id", BP)), int(g.get("print_provider_id", PP))
             if not re.fullmatch(r"[A-Z_]+_(MB|PW)_\d+x\d+(_B\d+_P\d+)?", kod_):
                 raise SystemExit(f"DUR: kod bicimi {kod_}")
@@ -293,8 +297,8 @@ def uret(girdi_yol, cikti):
             up = yukleme[str(dosya)]
             govde = {"title": f"{etiket} {kod_}", "description": "Temporary draft for mockup preview. Not for sale.",
                      "blueprint_id": bp, "print_provider_id": pp, "visible": False,
-                     "variants": [{"id": vid, "price": 2999, "is_enabled": True}],
-                     "print_areas": [{"variant_ids": [vid], "placeholders": [
+                     "variants": [{"id": v, "price": 2999, "is_enabled": True} for v in vids],
+                     "print_areas": [{"variant_ids": vids, "placeholders": [
                          {"position": "front", "images": [{"id": up["id"], "x": 0.5, "y": 0.5, "scale": 1, "angle": 0}]}]}]}
             k, p = istek("POST", f"/v1/shops/{MAGAZA}/products.json", anahtar, govde)
             pid = str(p.get("id") or "") if isinstance(p, dict) else ""
@@ -320,7 +324,12 @@ def uret(girdi_yol, cikti):
             if d.get("title") != govde["title"]:
                 raise SystemExit(f"DUR: urun basligi beklenenden farkli ({pid})")
             kayit = {"kod": kod_, "blueprint": bp, "saglayici": pp, "urun_id": pid, "upload_id": up.get("id"), "variant_id": vid, "visible": d.get("visible"),
-                     "external": d.get("external"), "mockup": []}
+                     "external": d.get("external"), "mockup": [],
+                     "varyantlar": [{"id": v.get("id"), "title": v.get("title"), "cost": v.get("cost"), "price": v.get("price"),
+                                     "is_enabled": v.get("is_enabled"), "is_available": v.get("is_available")}
+                                    for v in (d.get("variants") or []) if isinstance(v, dict) and v.get("id") in vids]}
+            if len(kayit["varyantlar"]) != len(vids) or any(not isinstance(v["cost"], int) for v in kayit["varyantlar"]):
+                kismi.append({"kod": kod_, "blueprint": bp, "saglayici": pp, "http": k, "yanit": "varyant maliyeti eksik"})
             for i in imgs:
                 cam = kamera(i.get("src"))
                 hedef = cikti / "gorsel" / f"{kod_}_{cam}.jpg"
