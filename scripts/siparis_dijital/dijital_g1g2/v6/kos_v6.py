@@ -37,6 +37,8 @@ def main():
     u1 = g1_v6.uret(g.cift, g.cikti)
     u2 = g2_v6.uret(g.cift, g.cikti)
     S["sure"]["uretim_sn"] = zaman(t0)
+    import sayfa_ortak as SO
+    zarf_kayit = list(SO.ZARF_KAYIT)                 # yalniz asil uretim (maske uretimi oncesi)
     t1 = time.time()
     m1 = g1_v6.uret(g.cift, os.path.join(g.cikti, "_maske"), maske=True)
     m2 = g2_v6.uret(g.cift, os.path.join(g.cikti, "_maske"), maske=True)
@@ -128,7 +130,11 @@ def main():
     og += [("kupon", k.metin) for k in kup] + [("date", m) for m, _ in dn]
     og += [("soru_kart", q) for qs in I.soru_kartlari(g.cift).values() for q in qs]
     kd = [("kupon", k.metin) for k in kup] + [("date", m) for m, _ in dn]
-    S["K5"] = K.k5(og, kd)
+    sabit = []                                       # DI-12: sabit sayfalar (Letter; A4 ayni metin)
+    for ad, ss in (("G1_ana", range(0, 6)), ("G1_bonus", list(range(0, 9)) + [23, 24]), ("G2_ana", range(0, 4)),
+                   ("G2_bonus", list(range(0, 3)) + list(range(37, 45)))):
+        sabit += [(f"{ad} s{i + 1}", metin[f"{ad}_Letter"][i]) for i in ss]
+    S["K5"] = K.k5(og, kd, sayfalar=sabit)
     # ---- K4 tasma: uretim sigmayan metinde HATA verir (kosu gecti); en kucuk secilen boylar
     kucuk = {}
     for et, m, boy, n in O.OLCUM:
@@ -157,6 +163,15 @@ def main():
                       dosya={k: dict(PASS=x["PASS"], en_az=x["en_az"], kotu=x["kotu"], tam_zemin=x["tam_zemin"]) for k, x in kp.items()})
     ce = {"_".join(k): K.cift_esleme(v["yol"], a_ad, b_ad) for k, v in dosyalar.items()}
     S["CIFT"] = dict(PASS=all(x["PASS"] for x in ce.values()), dosya=ce)
+    # ---- YAZI8 (en kucuk yazi >= 8 pt) ve ZARF (zarf bosluk >= 5 mm)
+    yb = {"_".join(k): K.yazi_boy(v["yol"]) for k, v in dosyalar.items()}
+    S["YAZI8"] = dict(PASS=all(x["PASS"] for x in yb.values()), esik_pt=K.YAZI_MIN, dosya=yb)
+    S["ZARF"] = K.zarf_boslugu(zarf_kayit)
+    import di_duzelt as DD                           # DI onayli metin duzeltmeleri: cifte uygulanan her satir kullanildi mi
+    try:
+        S["DD"] = dict(PASS=True, satir=DD.kontrol(len(set(g.cift.split("_"))) == 1))
+    except ValueError as e:
+        S["DD"] = dict(PASS=False, hata=str(e))
     # ---- altin j
     if g.j:
         t2 = time.time()
@@ -172,9 +187,13 @@ def main():
         S["sure"]["j_sn"] = zaman(t2)
     S["sure"]["toplam_sn"] = zaman(t0)
     json.dump(S, open(os.path.join(g.cikti, "KAPI_SONUC.json"), "w"), indent=1, ensure_ascii=False, default=str)
-    for k in ("K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "KENAR", "CIFT"):
+    for k in ("K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "KENAR", "CIFT", "YAZI8", "ZARF", "DD"):
         print(k, S[k]["PASS"])
     print("maske_esit", S["maske_esit"], "sure", S["sure"])
+    kapilar = ["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "KENAR", "CIFT", "YAZI8", "ZARF", "DD"]
+    gecti = all(S[k]["PASS"] for k in kapilar) and S["maske_esit"] and (not g.j or all(v["PASS"] for v in S["J"].values()))
+    print("TUM_KAPILAR", "PASS" if gecti else "FAIL")
+    sys.exit(0 if gecti else 1)                      # 19 Ara: FAIL'de cikis 1 (onceden her durumda 0 donuyordu)
 
 
 if __name__ == "__main__":

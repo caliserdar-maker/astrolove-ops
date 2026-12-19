@@ -21,6 +21,7 @@ import g2_v6                        # noqa: E402
 import icerik as I                  # noqa: E402
 import kapi_v6 as K                 # noqa: E402
 import metin_g2 as T2               # noqa: E402
+import kapi_v6                      # noqa: E402,F401
 
 _URETIM = {}
 
@@ -247,6 +248,87 @@ def test_kenar_payi_ve_cift_esleme():
     assert not KP.olc(str(p))["PASS"]
     r = K.cift_esleme(str(p), "Pisces", "Scorpio")
     assert not r["PASS"] and any("Aries" in h for h in r["hata"]), r
+
+
+def test_yazi8_kapisi():
+    """Merkez karari 19 Ara madde 3: en kucuk yazi 8 pt (PDFium efektif boy). Bilinen FAIL: 7 pt yazi; kucuk() tabani 8."""
+    import sayfa_ortak as S
+    u = uretim()
+    for urun in ("g1", "g2"):
+        for k, v in u[urun].items():
+            r = K.yazi_boy(v["yol"])
+            assert r["PASS"] and r["en_kucuk"] >= 8.0, (urun, k, r)
+    from reportlab.pdfgen import canvas
+    O.fontlari_hazirla()
+    p = T.tmp() / "yazi7.pdf"
+    c = canvas.Canvas(str(p), pagesize=(612, 792))
+    c.setFont("Mont-R", 7)
+    c.drawString(100, 400, "small text")
+    S.kucuk(c, "floored text", 100, 300, 6.5)            # kucuk() 8 pt'ye cikarir
+    c.showPage()
+    c.save()
+    r = K.yazi_boy(str(p))
+    assert not r["PASS"] and r["n"] == 2 and r["en_kucuk"] == 7.0, r
+    assert {w for _, _, w in r["ornek"]} == {"small", "text"}, r
+    try:
+        S.sigan_boy("x" * 400, "Mont-R", 8.6, 100, "deneme")
+        raise AssertionError("sigan_boy 8 pt altina inmeden HATA vermeliydi")
+    except ValueError:
+        pass
+
+
+def test_zarf_kapisi():
+    """DI-13 / Merkez karari 4: zarf onu ile katli icerik arasi her yonde >= 5 mm (A4 ve Letter). Bilinen FAIL: A4 zarf 6.0 in."""
+    import sayfa_ortak as S
+    uretim()
+    r = K.zarf_boslugu(S.ZARF_KAYIT)
+    assert r["PASS"], r
+    assert {(x["sayfa"], x["icerik"]) for x in r["olcum"]} >= {("A4", "sayfa dorde katli"), ("Letter", "sayfa dorde katli"),
+                                                              ("A4", "yarim sayfa dorde katli"), ("A4", "kupon")}, r
+    for x in r["olcum"]:
+        if x["sayfa"] == "A4":
+            assert x["kapi"] and min(x["tek_yan_mm"]) >= 5.0, x
+    eski = [(595.28, 841.89, "sayfa dorde katli", 595.28 / 2, 841.89 / 2, 6.0 * 72, 4.5 * 72)]   # DI-13 oncesi A4 zarfi
+    r = K.zarf_boslugu(eski)
+    assert not r["PASS"] and r["olcum"][0]["tek_yan_mm"][0] < 5.0, r
+    sinir = [(595.28, 841.89, "sayfa dorde katli", 595.28 / 2, 841.89 / 2, 6.3 * 72, 4.5 * 72)]   # 1. tur: yukseklik tek yan 4.65 mm
+    assert not K.zarf_boslugu(sinir)["PASS"]
+    assert not K.zarf_boslugu([])["PASS"]
+
+
+def test_k5_sayfa_tekrari():
+    """DI-12: oge cumlesi sabit sayfada birebir = FAIL; farkli metin PASS."""
+    cumle = "Start at Scorpio, count four signs around the zodiac wheel and you land on Pisces."
+    sayfa = [("G1_ana s6", "ON THE WHEEL\n" + cumle.replace("zodiac wheel", "zodiac\nwheel") + " That angle is a trine.")]
+    r = K.k5([("mektup", cumle + " Astrologers call it a trine.")], [], incelendi=set(), sayfalar=sayfa)
+    assert not r["PASS"] and r["n"]["sayfa"] == 1, r
+    r = K.k5([("mektup", "On the zodiac wheel our signs sit four apart, the shape astrologers call a trine.")], [],
+             incelendi=set(), sayfalar=sayfa)
+    assert r["PASS"], r
+
+
+def test_di_duzelt():
+    """DI onayli metin duzeltmeleri: pilot ciftte her farkli-burc satiri kullanilir; ayni-burc satiri ASTRO_AYNI sablonunda
+    calisir (ayni burc metinleri pilotta yazilmadi, uretilemez). Bilinen FAIL: kullanilmayan satir."""
+    import di_duzelt as DD
+    import zengin_mektup as ZM
+    DD.sifirla()
+    I.g1_mektuplar("PISCES_SCORPIO")
+    I.g2_kuponlar("PISCES_SCORPIO")
+    assert DD.kontrol(False) == len(DD.ONAYLI) - len(DD.YALNIZ_AYNI)
+    try:
+        DD.kontrol(True)                                 # ayni burc satiri pilotta kullanilmadi -> HATA
+        raise AssertionError("kullanilmayan satir HATA vermeliydi")
+    except ValueError:
+        pass
+    m = DD.duzelt(ZM.ASTRO_AYNI["you look up at the stars"])
+    assert "is part of this same sky" in m and "up there too" not in m, m
+    DD.sifirla()
+    try:
+        DD.kontrol(False)
+        raise AssertionError("bos kullanimda HATA vermeliydi")
+    except ValueError:
+        pass
 
 
 def test_onayli_surum_degismedi():

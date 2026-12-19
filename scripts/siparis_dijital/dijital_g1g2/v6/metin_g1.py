@@ -19,12 +19,9 @@ GOKYUZU_YENI = {
     "there's a meteor shower": (
         "There's a meteor shower tonight. Find the darkest spot you can, give your eyes a few minutes to adjust and "
         "look up. Be patient. They come when you stop expecting them, a quick bright line and then gone. Count how "
-        "many you see. If I'm with you, I'll probably miss half of them because I'll be looking at you instead. If "
-        "I'm not, send me your number in the morning, and the wish you made on the brightest one, if you want to share it."),
+        "many you see. If I'm with you, I'll probably miss half of them because I'll be looking at you instead. If I'm not, send me your number in the morning."),
     "there's an eclipse": (
-        "There's an eclipse today. For a little while, the sun, the moon and the earth line up and the light does "
-        "something strange and beautiful. Please don't look straight at the sun. Watch the shadows instead, or the "
-        "sky changing color. People have stopped what they were doing to watch eclipses for as long as there have "
+        "There's an eclipse. For a little while, the sun, the moon and the earth line up and the light does something strange and beautiful. If it's a solar one, please don't look straight at the sun; watch the shadows instead. If it's the moon, find a window and watch it change color. People have stopped what they were doing to watch eclipses for as long as there have "
         "been people. So stop for a moment too. Let the rest of the day wait, and think of how lucky we are that our "
         "paths lined up as well."),
 }
@@ -39,7 +36,7 @@ AY_MEKTUP = {
         "from you. I just want more ordinary days with you: slow coffee, long walks, the same jokes. Pick one small "
         "thing you'd like to try this year and tell me, so I can cheer for you all the way to December."),
     "February": (
-        "Hello, February. It's short and often cold, so let's make it cozy. {sezon} This month is full of hearts in "
+        "Hello, February. It's short, so let's make it cozy. {sezon} This month is full of hearts in "
         "every shop window, but I don't need a holiday to tell you that I love you. I love you on gray Tuesdays and "
         "rushed mornings too. Let's plan one warm evening in, just us."),
     "March": (
@@ -51,7 +48,7 @@ AY_MEKTUP = {
         "closer. If the weather surprises us, we'll stay in and make pancakes. If it's sunny, let's go somewhere "
         "green and walk without a plan. Either way, I'm glad I get to spend another season with you."),
     "May": (
-        "Hello, May. {sezon} Everything is blooming, and I keep noticing how much we've grown too. Let's eat outside "
+        "Hello, May. {sezon} Everything feels new this month, and I keep noticing how much we've grown too. Let's eat outside "
         "at least once this month, even if it's just sandwiches on the steps. And let's take one photo of us that "
         "isn't posed, the kind we'll laugh at in ten years and love anyway."),
     "June": (
@@ -60,19 +57,17 @@ AY_MEKTUP = {
         "Bring a blanket. I'll bring snacks and my full attention."),
     "July": (
         "Happy July. {sezon} We're halfway through the year, a good moment to look back. What surprised you so far? "
-        "What made you proud? Tell me over something cold to drink. I'll go first: one of my favorite things this "
-        "year has been coming home to you, and that list keeps growing."),
+        "What made you proud? Tell me over your favorite drink. I'll go first: one of my favorite things this year has been time with you, and that list keeps growing."),
     "August": (
-        "Hello, August. {sezon} This month feels like the last deep breath before everything gets busy again. So "
-        "let's not rush it. Let's have one lazy day with no list at all. Sleep in, wander, eat when we're hungry. "
+        "Hello, August. {sezon} This month, let's take a deep breath and "
+        "not rush anything. How about one lazy day with no list at all? Sleep in, wander, eat when we're hungry. "
         "You work so hard. You deserve a day that asks nothing of you."),
     "September": (
-        "It's September, the month that always feels like a fresh start. {sezon} New notebooks, new routines, new "
-        "plans. Let's pick one thing to learn together this season, even something silly, like a card game or a "
+        "It's September, and I'm in the mood for a fresh start. {sezon} New routines, new "
+        "plans. Let's pick one thing to learn together this month, even something silly, like a card game or a "
         "recipe. I love being a beginner with you. You make even the clumsy parts fun."),
     "October": (
-        "Happy October. {sezon} This month feels made for nights in, more blankets and more "
-        "time to talk. Let's make a list of three cozy things we want to do before the year runs out, and start "
+        "Happy October. {sezon} This month feels made for long talks and slow evenings. Let's make a list of three cozy things we want to do before the year runs out, and start "
         "with the first one this week. I'll make the tea."),
     "November": (
         "Hello, November. {sezon} It's a good month for gratitude, so here's mine: thank you for your patience, your "
@@ -147,7 +142,7 @@ UZAK = {
         "We finally live in the same place. No more time zones, no more frozen calls, no more saying goodbye at "
         "the airport. I want to remember how this feels, the very beginning of ordinary days together. Let's "
         "celebrate tonight with something simple, like our favorite takeout and a long walk. And let's promise to "
-        "keep a little of that long distance habit: telling each other the small things, because they matter."),
+        "keep a little of that long-distance habit: telling each other the small things, because they matter."),
 }
 
 # ---------------------------------------------------------------- Milestones (tam sayfa, ~160)
@@ -167,16 +162,14 @@ DONUM = {
         "and now you get to walk in the door. First days are strange. You'll learn names, forget names, find the "
         "coffee and get a little lost. That's normal. Nobody expects you to know everything yet. They chose you "
         "because of who you are, and that person is very good at figuring things out. Be kind to yourself this "
-        "week. Ask questions. Eat lunch, even if you're nervous. And tonight, come home and tell me everything, "
-        "the good parts and the weird parts. I'll have dinner ready and a lot of questions. I believe in you "
+        "week. Ask questions. Eat lunch, even if you're nervous. And tonight, tell me everything, the good parts and the weird parts. I'll have a lot of questions. I believe in you "
         "completely."),
     "it's our first year together": (
         "One year. Three hundred and sixty-five days of us. Do you remember how it felt at the very beginning, "
         "when everything was new and slightly terrifying and wonderful? I do. I remember wondering if you liked "
         "me as much as I liked you. Now I know things about you that I didn't know a year ago: how you take your "
         "coffee, what makes you laugh until you can't breathe, what you need when you're tired. I love knowing "
-        "these things. This year we had firsts of everything: first trip, first fight, first inside joke. I'm "
-        "grateful for all of them, even the hard ones, because they taught me how to love you better. Thank you "
+        "these things. This year was full of firsts, even the hard ones. I'm grateful for all of them, because they taught me how to love you better. Thank you "
         "for this year. Thank you for choosing me again and again. Let's celebrate tonight. And then let's go "
         "make year two even better."),
     "you graduate": (
@@ -223,8 +216,7 @@ DONUM = {
     "we meet each other's families": (
         "Today we meet each other's families, and if you're nervous, that's completely normal. I'm a little "
         "nervous too. Families have their own language, their own old stories and their own way of doing "
-        "things. Nobody expects you to understand all of it at once. Here's what I know: the people who love me "
-        "are going to see what I see in you. Your kindness, your humor and the way you listen. If someone asks "
+        "things. Nobody expects you to understand all of it at once. Here's what I know: the people who love us are going to see what I see in you. Your kindness, your humor and the way you listen. If someone asks "
         "an awkward question, look at me and I'll jump in. If the food is strange, smile and try a little. If "
         "you need a break, tell me and we'll go for a walk. Afterward, let's talk about everything, the funny "
         "moments and the surprising ones. Whatever happens today, we're a team. We always walk in together and "
@@ -240,10 +232,9 @@ DONUM = {
     "we get the keys to our first home": (
         "We got the keys. Our first home, a place that's ours. I keep looking at the keys like they might "
         "disappear. Remember all the viewings, the long lists, the doubts, the moment we both knew this was the "
-        "one? We did it together. There will be broken things to fix, walls to paint and arguments about where "
-        "the couch should go. I'm looking forward to all of it, because I'm doing it with you. Let's start a "
+        "one? We did it together. There will be broken things to fix, walls to paint and at least one debate about paint colors. I'm looking forward to all of it, because I'm doing it with you. Let's start a "
         "tradition tonight. Let's write the date somewhere small and hidden, inside a cupboard or behind a door, "
-        "with our initials next to it. Years from now, we'll find it and remember this exact feeling. Welcome "
+        "with our initials next to it. One day we'll open that cupboard and smile. Welcome "
         "home, my love. Let's fill it with good days."),
     "it's been five years": (
         "Five years. Can you believe it? Five years of mornings and evenings, of trips and quiet weekends, of "
@@ -327,8 +318,7 @@ EGLENCE = {
         "You're getting ready to go out, and I hope you have a wonderful time. Put on the outfit that makes you "
         "feel like yourself. Check the mirror once and then stop checking, because you look great. Have fun, "
         "dance if there's music and eat whatever they serve. Text me if you need rescuing from a boring "
-        "conversation. And when you come home, tell me the best moment of the night. I'll be waiting with "
-        "questions and probably a snack."),
+        "conversation. And afterward, tell me the best moment of the night. I'll be waiting for your message, with questions."),
 }
 
 # ---------------------------------------------------------------- Tough days II (yarim sayfa)
@@ -448,7 +438,7 @@ BIZ = {
         "this week and add one new promise, just for this year."),
     "we haven't had time for each other": (
         "We haven't had much time for each other lately. Life got busy, as it does: work, errands, plans, "
-        "exhaustion. I miss you, even though we see each other every day. I miss really talking, the long, "
+        "exhaustion. I miss you, even when we talk every day. I miss really talking, the long, "
         "unhurried kind of talking. So let's make a small plan. This week, let's pick one evening, put our "
         "phones in another room and spend an hour just being together. No chores, no screens, no talking about "
         "logistics. We can cook, walk, play a game or lie on the floor and look at the ceiling. It doesn't "
@@ -480,8 +470,7 @@ BIZ = {
         "I don't say it enough, so I'm writing it down."),
     "you want to know what home means to me": (
         "You want to know what home means to me. It used to mean a building, an address, a place with my "
-        "things in it. Now it means something else. Home is the sound of your keys in the door. It's the way "
-        "you leave your shoes in the same wrong spot every day. It's two cups on the counter in the morning. "
+        "things in it. Now it means something else. Home is the sound of your voice saying my name. It's the way you hum when you're concentrating. It's a message from you that arrives at exactly the right time. "
         "Home is where I can be tired and messy and completely myself. It's where my day finally makes sense "
         "when I tell you about it. I've realized that I could live anywhere, in a tiny room or a big house, in "
         "this city or another one, and it would feel like home as long as you were there. So when people ask "
@@ -489,10 +478,9 @@ BIZ = {
     "it's an ordinary day": (
         "Today is an ordinary day. Nothing special is happening. No holiday, no anniversary, no big news. And "
         "that's exactly why I wrote this letter. I want you to know that I love you on ordinary days too. "
-        "Maybe especially on ordinary days. I love the boring parts of our life: making dinner, running "
-        "errands, falling asleep in front of the same show. These are most of our days, and I wouldn't trade "
+        "Maybe especially on ordinary days. I love the boring parts of our life: running errands, talking about dinner, laughing at the same show. These are most of our days, and I wouldn't trade "
         "them. Big moments are great, but the small ones are where we really live. So today, let's notice "
-        "something small. The light in the kitchen. The smell of the coffee. The way we say good morning. Let's "
+        "something small. The light in the morning. The smell of the coffee. The way we say good morning. Let's "
         "be grateful for an ordinary day together. It's my favorite kind."),
     "you want to know how I'd describe us": (
         "You want to know how I'd describe us. I'd say we're two people who make each other laugh at the worst "
@@ -509,24 +497,24 @@ HAFTA = [
     "Tell me one thing you noticed today that nobody else did. I collect your small good moments.",
     "Let's swap phones for one minute and set each other's lock screen to a photo of us. Keep it for a week.",
     "Tell me one word that describes this week for you, and why.",
-    "This week, leave a note for me somewhere I'll find it later. I'll do the same. Let's see who wins.",
+    "This week, leave a note for me somewhere I'll find it later. I'll do the same. Let's see whose note gets found first.",
     "What's one thing I do that makes you feel loved? Tell me, so I can do it more often.",
     "Let's eat breakfast together at the table one morning this week.",
     "Name one tiny thing I did this week that made you smile. I'll do it again, on purpose this time.",
     "Teach me something you know that I don't. A word, a trick, a recipe. I'm a willing student.",
-    "This week, let's go to bed thirty minutes early and just talk in the dark.",
+    "This week, let's go to bed thirty minutes early and talk, in person or on the phone.",
     "Write down three words that describe us right now. Hide the paper. We'll read it in a year.",
-    "Plan a ten minute walk together this week, no phones, no destination.",
+    "Plan a ten-minute walk together this week, no phones, no destination.",
     "Tell me a memory from your childhood I haven't heard yet. I want the whole story.",
     "Let's cook something neither of us has made before. Messy results are welcome.",
     "Send me a photo of something beautiful you see this week. Ordinary beautiful counts.",
     "What's one thing you'd like to try this year? Let's pick a date to try it together.",
     "This week's challenge: compliment me in a completely unexpected place. I'll do it back.",
-    "Let's make a list of five places we want to visit someday. Put it on the fridge.",
+    "Let's make a list of five places we want to visit someday. Keep it where we'll both see it.",
     "Tell me about a teacher, coach or friend who changed your life.",
     "Let's have a no-complaining day this week. Whoever complains first buys dessert.",
     "Write me two lines about your favorite day we've spent together. I'll write mine too.",
-    "This week, let's each do one chore the other one hates. Quietly. No credit needed.",
+    "This week, let's each do one small favor the other would usually dread. Quietly. No credit needed.",
     "Let's each name three places we've been together and the best moment from each.",
     "Tell me one thing you're proud of from this month. I already have a few for you.",
     "Plan a mini date at home this week: dress up a little, set the table, play music.",
@@ -539,18 +527,18 @@ HAFTA = [
     "Tell me one thing that made you laugh this week. I want to laugh at it too.",
     "This week, let's each learn one word in a language neither of us speaks.",
     "Let's plan our next trip, even if it's just a day trip, down to the snacks.",
-    "Name three things you love about our home. I'll add three more.",
+    "Name three places that feel like home with me. I'll add three more.",
     "This week, let's each share one small thing we're looking forward to.",
     "Let's play a game we haven't played since we were kids. Hide and seek counts.",
     "Tell me about a dream you had recently, the stranger the better.",
     "This week, let's put our phones in a drawer for one evening and see what happens.",
-    "Let's try to make each other laugh with the worst joke we can find. Loser does dishes.",
+    "Let's try to make each other laugh with the worst joke we can find. Loser buys the next coffee.",
     "Write down one goal for us as a couple this season. Let's check in on it at the end.",
     "Let's take a photo of us in the exact same pose as an old photo. Compare them.",
-    "This week, tell me something you're grateful for every night before we sleep.",
+    "Every night this week, tell me something you're grateful for.",
     "Let's read the same short story this week and talk about it on Sunday.",
-    "Tell me one thing you'd like us to do more of next year.",
-    "This week, let's write a thank you note to someone who helped us.",
+    "Tell me one thing you'd like us to do more of in the year ahead.",
+    "This week, let's write a thank-you note to someone who helped us.",
     "Tell me what you want to be doing ten years from now. Then I'll tell you mine.",
     "Let's each write down one thing we learned from the other this year.",
     "Almost a whole year of notes. Tell me your favorite week so far, and we'll repeat it.",
@@ -561,7 +549,7 @@ HAFTA = [
 ICINE = {
     # Classic I
     "you miss me": "a photo of us from a day you love",
-    "you can't sleep": "a herbal tea bag and a soft sleep mask",
+    "you can't sleep": "a herbal tea bag",
     "it's our anniversary": "a ticket stub or receipt from our first date",
     "you need a laugh": "a printed joke or a silly sticker",
     "you're feeling sad": "a square of good chocolate",
@@ -604,9 +592,9 @@ ICINE = {
     "March": "a packet of flower seeds",
     "April": "a tiny umbrella sticker or a raincoat button",
     "May": "a picnic napkin",
-    "June": "a packet of lemonade mix",
+    "June": "a packet of your favorite drink mix",
     "July": "a postcard from a place we love",
-    "August": "a sunscreen sample",
+    "August": "a small travel-size treat",
     "September": "a new notebook",
     "October": "a cinnamon stick",
     "November": "a small list of things I'm grateful for",
@@ -630,7 +618,7 @@ ICINE = {
     "it's our first year together": "a photo from our first month",
     "you graduate": "a tassel charm",
     "we take our first trip together": "a luggage tag",
-    "you finish something big": "a mini bottle of something bubbly",
+    "you finish something big": "a small sparkling drink label to swap for the real thing",
     "we bring home a pet": "a pet treat",
     "you move to a new city": "a map of the new city",
     "we meet each other's families": "a mint and a reassuring note",
@@ -672,7 +660,7 @@ ICINE = {
     "we haven't had time for each other": "an hour coupon",
     "you want to know my favorite memory of us": "a photo of that day",
     "you want to dream about our future": "a blank postcard for your dream",
-    "you want to know what I'm thankful for": "a thank you card",
+    "you want to know what I'm thankful for": "a thank-you card",
     "you want to know what home means to me": "a small photo of our front door",
     "it's an ordinary day": "your favorite everyday snack",
     "you want to know how I'd describe us": "a word written on a card",
@@ -718,21 +706,21 @@ SORU = {
     "there's a meteor shower": ["Where would you lie down and watch the sky together?", "What would you wish on the brightest one?", "What surprised you about them lately?"],
     "there's an eclipse": ["What made your paths cross?", "What rare moment do you treasure?", "What would you stop everything to watch together?"],
     "January": ["What small thing would you like to try this year?", "What do you want more of together?", "What did you learn last year?"],
-    "February": ["How do you show love on gray days?", "What cozy evening would you plan?", "What do you love about winter together?"],
+    "February": ["How do you show love on gray days?", "What cozy evening would you plan?", "What do you love about this time of year together?"],
     "March": ["What can you clear out together?", "What new thing should you make room for?", "What makes you feel lighter?"],
-    "April": ["What would you do on a surprise rainy day?", "Where would you walk without a plan?", "What do you love about spring with them?"],
+    "April": ["What would you do on a surprise rainy day?", "Where would you walk without a plan?", "What do you love about this season with them?"],
     "May": ["Where would you eat outside together?", "How have you grown this year?", "Which photo of you two makes you laugh?"],
-    "June": ["How would you spend a long evening?", "What do you want to stay up late for?", "Which summer memory do you share?"],
+    "June": ["How would you spend a free evening?", "What do you want to stay up late for?", "Which sunny-day memory do you share?"],
     "July": ["What surprised you this year so far?", "What made you proud?", "What are you looking forward to?"],
     "August": ["What would a lazy day look like?", "What do they deserve a break from?", "Which slow moment do you love?"],
-    "September": ["What could you learn together this season?", "What routine would you start?", "When were you beginners together?"],
-    "October": ["Which three cozy things do you want to do?", "What do you love about long evenings?", "What would you cook together?"],
+    "September": ["What could you learn together this month?", "What routine would you start?", "When were you beginners together?"],
+    "October": ["Which three cozy things do you want to do?", "What do you love about slow evenings?", "What would you cook together?"],
     "November": ["What are you thankful for about them?", "Which hard day did they make easier?", "What tradition do you want to keep?"],
     "December": ["What was your best day this year?", "What did you get through together?", "What do you wish for next year?"],
     "the time difference feels long": ["What do they do while you sleep?", "When is your favorite time to talk?", "What do you want them to read when they wake up?"],
     "you're at the airport": ["Where are they going?", "What do you hope the trip brings?", "What will you do when they land?"],
     "the countdown is over": ["What got you through the waiting?", "What will you do first together?", "What do you want to say face to face?"],
-    "it's your first visit": ["What do you want to show them first?", "What should they pack?", "What will make them feel at home with you?"],
+    "it's your first visit": ["What do you want to show them first?", "What should they not miss while they're here?", "What will make them feel at home with you?"],
     "a package from me arrives": ["What did you put in it and why?", "What do you hope makes them smile?", "What would you deliver yourself if you could?"],
     "our video call drops": ["What were you about to say?", "What do you love seeing on calls?", "How else can you feel close?"],
     "you want to hear my voice": ["What would you say if you could call right now?", "Which word do you love hearing from them?", "What song would you sing for them?"],
@@ -740,7 +728,7 @@ SORU = {
     "you're counting the days": ["What is on your list for when you meet?", "How do you make the waiting easier?", "What will your first day together look like?"],
     "it's a holiday and we're apart": ["How can you celebrate together from afar?", "What will you eat at the same time?", "What do you promise for next year?"],
     "you can't fall asleep without me": ["What bedtime habit of theirs do you miss?", "What would you whisper to them?", "What helps you feel close at night?"],
-    "we finally live in the same place": ["What do you want to remember about the distance?", "Which long distance habit should you keep?", "How will you celebrate?"],
+    "we finally live in the same place": ["What do you want to remember about the distance?", "Which long-distance habit should you keep?", "How will you celebrate?"],
     "we move in together": ["What do you want your home to feel like?", "Which habit of theirs will you learn to love?", "What will your first dinner be?"],
     "you start a new job": ["Why did they deserve this?", "What should they remember on day one?", "How will you celebrate tonight?"],
     "it's our first year together": ["What was your favorite first?", "What did you learn about them this year?", "What do you hope for year two?"],
@@ -764,7 +752,7 @@ SORU = {
     "you're doing chores": ["Which chore do you secretly enjoy?", "Which one will you take off their hands?", "What reward do they deserve?"],
     "you want to play a game": ["Which game do you play best together?", "What game could you invent?", "Who is the sorest loser?"],
     "you're at the grocery store": ["What new food should they try?", "What treat should they buy?", "What reminds you of them in a shop?"],
-    "you're getting ready to go out": ["What do you love about how they look?", "What should they enjoy tonight?", "What will you ask when they come home?"],
+    "you're getting ready to go out": ["What do you love about how they look?", "What should they enjoy tonight?", "What will you ask when you see them next?"],
     "you feel overwhelmed": ["What one thing can they do in ten minutes?", "What can you take off their list?", "What calms them down?"],
     "you miss home": ["What tastes like home to them?", "Who could they call?", "How can you be home for them?"],
     "you doubt yourself": ["What are they truly good at?", "When did they surprise you?", "What do you want them to believe?"],
@@ -845,7 +833,7 @@ LINE_EK = "Write the hiding place here:"
 
 # ---------------------------------------------------------------- Our Timeline (G1-8): 12 durak
 ZAMAN_CIZELGESI = ["The day we met", "Our first date", "Our first kiss", "When we said I love you",
-                   "Our first trip", "Our first holiday together", "Meeting the families", "Moving in together",
+                   "Our first trip", "Our first holiday season together", "Meeting the families", "Moving in together",
                    "Our biggest adventure", "A hard time we got through", "Our proudest moment", "Today"]
 
 # ---------------------------------------------------------------- Mini kartlar / konfeti (G1-13)

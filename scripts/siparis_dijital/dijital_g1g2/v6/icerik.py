@@ -14,6 +14,7 @@ import zengin_mektup as ZM          # noqa: E402  onayli 24 klasik + 8 gokyuzu +
 import zengin_g1 as ZG1             # noqa: E402  KLASIK an listesi
 import zengin_g2 as ZG2             # noqa: E402  18 klasik kupon
 import zengin_ortak as Z            # noqa: E402  BURC (tarih, ozellik, sever)
+import di_duzelt as DD             # noqa: E402  (DI onayli metin duzeltmeleri)
 import metin_g1 as T1               # noqa: E402
 import metin_g2 as T2               # noqa: E402
 import metin_burc as TB             # noqa: E402
@@ -103,7 +104,7 @@ def g1_mektuplar(cift):
 
     for bolum, liste in (("Classic moments I", ZG1.KLASIK[:12]), ("Classic moments II", ZG1.KLASIK[12:24])):
         for et in liste:
-            ekle(bolum, et, ZM.KLASIK[et], T1.ICINE[et], T1.SORU[et], "mevcut")
+            ekle(bolum, et, DD.duzelt(ZM.KLASIK[et]), T1.ICINE[et], T1.SORU[et], "mevcut")
     for j, k in enumerate((a, b)):
         s = TB.burc(k)
         bolum = f"The {AD[k]} chapter"
@@ -113,7 +114,7 @@ def g1_mektuplar(cift):
         sablon, kay = (ZM.MEVSIM, "mevcut") if j == 0 else (s["mevsim2"], "mevcut (cesitleme)")
         ekle(bolum, et, sablon.format(ad=d["ad"], ozellik=d["ozellik"], sever=d["sever"][0]), s["icine"][et], s["soru"][et], kay)
         for et in s["etiket_eski"]:
-            g_ = ZM.BURC[k][et]
+            g_ = DD.duzelt(ZM.BURC[k][et])
             kay_ = "mevcut"
             for eski, yeni in s.get("hitap_duzelt", {}).get(et, []):    # v6 hitap yonu (inceleme bulgusu 3)
                 if eski not in g_:
@@ -128,7 +129,7 @@ def g1_mektuplar(cift):
             ekle("You two", doldur(et, a, b), doldur(g, a, b), kay["icine"][et], kay["soru"][et], "yeni")
     ekle("You two", pr["etiket"], pr["mektup"], pr["icine"], pr["soru"], "yeni")
     for et, g in ZM.ASTRO.items():
-        metin = ZM.ASTRO_AYNI.get(et, g) if a == b else g
+        metin = DD.duzelt(ZM.ASTRO_AYNI.get(et, g) if a == b else g)
         kay_ = "mevcut"
         if "the stars are on your side today, and so am I" in metin:        # K6 kehanet kalibi (inceleme bulgusu 12)
             metin, kay_ = metin.replace("the stars are on your side today, and so am I",
@@ -146,9 +147,10 @@ def g1_mektuplar(cift):
                 ekler.append(TB.burc(k)["sezon_ek"])
             elif i == m1:
                 ekler.append(TB.burc(k)["sezon_son"])
-        govde = MEK.ekle(ay, T1.AY_MEKTUP[ay].format(sezon=cumle))
+        govde = MEK.ekle(ay, T1.AY_MEKTUP[ay].replace("{sezon} ", ""))      # DI-66: gecis cumlesi akistan cikar
         if ekler:
             govde += " " + " ".join(ekler)
+        govde += f" Sky note: around {ay} {TB.SEZON_BAS[s_][1]}, the sun moves into {AD[s_]}."
         ekle("Through the year", ay, govde, T1.ICINE[ay], T1.SORU[ay], "yeni", bas="OPEN IN")
     for bolum, d_ in (("Long distance", T1.UZAK), ("Milestones", T1.DONUM), ("Just for fun", T1.EGLENCE),
                       ("Tough days", T1.ZOR), ("Love and us", T1.BIZ)):
@@ -205,7 +207,7 @@ def g2_kuponlar(cift):
         out.append(Kupon(len(out) + 1, grup, ust, metin, tuple(isaret), dosya))
 
     for m in list(ZG2.KLASIK) + T2.KLASIK_YENI:
-        ekle("classic", "LOVE COUPON", m, (a, b))
+        ekle("classic", "LOVE COUPON", DD.duzelt(m), (a, b))
     for k in (a, b):
         for m in TB.burc(k)["kupon"]:
             ekle("sign", f"{AD[k].upper()} COUPON", m, (k,))

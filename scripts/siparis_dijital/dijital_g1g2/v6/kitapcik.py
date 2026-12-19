@@ -103,7 +103,7 @@ def _uyum(c, W, H, sym, oran, a, b, cift):
     carki_ciz(c, W / 2, y - 1.35 * inch, 1.25 * inch, a, b, sym)
     y -= 2.85 * inch
     for bas, m in (("ELEMENTS", el["paragraf"]), ("QUALITIES", I.doldur(ni["paragraf"], a, b)),
-                   ("ON THE WHEEL", I.sayim(a, b)[0] + " " + me["paragraf"].split(". ", 1)[1])):
+                   ("ON THE WHEEL", me["paragraf"])):
         S.bolum_yazi(c, sym, bas, "Mont-SB", 10, x, y, hiza="sol", aralik=1.8)
         bb, ss = S.sigdir(m, "Corm-SB", W - 2 * x, 1.0 * inch, 13.5, 10.5, satir_k=1.3, etiket="uyum")
         y = S.ciz_satirlar(c, ss, "Corm-SB", bb, x, y - 0.27 * inch, satir_k=1.3) - 0.1 * inch

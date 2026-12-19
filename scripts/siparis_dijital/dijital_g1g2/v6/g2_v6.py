@@ -49,21 +49,21 @@ def kupon(c, x, y, sym, oran, a, b, ust, metin=None, no=None, isaret=(), bos=Non
     sh = 0.72 * inch
     O.sembol_ciz(c, sym, oran, cx, ust_y - 0.14 * inch - sh / 2, yukseklik=sh, genislik=1.6 * inch)
     by = ust_y - 0.14 * inch - sh - 0.2 * inch
-    S.bolum_yazi(c, sym, ust, "Mont-SB", 7.6, cx, by, aralik=2.0)
-    tw = O.pdfmetrics.stringWidth(ust, "Mont-SB", 7.6) + 2 * (len(ust) - 1)
+    S.bolum_yazi(c, sym, ust, "Mont-SB", 8, cx, by, aralik=2.0)
+    tw = O.pdfmetrics.stringWidth(ust, "Mont-SB", 8) + 2 * (len(ust) - 1)
     isr = isaret if len(isaret) == 2 else (isaret[0], isaret[0]) if isaret else (a, b)
     S.isaret_ciz(c, isr[0], cx - tw / 2 - 0.2 * inch, by + 2.6, 9)
     S.isaret_ciz(c, isr[1], cx + tw / 2 + 0.2 * inch, by + 2.6, 9)
     if no is not None:
-        S.kucuk(c, f"No. {no}", x + w - 0.24 * inch, y + h - 0.31 * inch, 7.2, hiza="sag", renk=MUR)
+        S.kucuk(c, f"No. {no}", x + w - 0.24 * inch, y + h - 0.31 * inch, 8, hiza="sag", renk=MUR)
     alt_y = y + 0.1 * inch + 0.25 * inch
     sol, sag = x + 0.35 * inch, x + w - 0.35 * inch
     yar = (sag - sol) / 2
     if alt_isim:
         for i, (et, tur) in enumerate((("TO", "to"), ("FROM", "from"))):
             x0 = sol + i * (yar + 6)
-            S.kucuk(c, et, x0, alt_y, 7, renk=HexColor("#5A6380"), font="Mont-M")
-            ew = O.pdfmetrics.stringWidth(et, "Mont-M", 7) + 4
+            S.kucuk(c, et, x0, alt_y, 8, renk=HexColor("#5A6380"), font="Mont-M")
+            ew = O.pdfmetrics.stringWidth(et, "Mont-M", 8) + 4
             S.isim_alani(c, tur, x0 + ew, alt_y - 1, yar - 6 - ew, boy=10.5)
     ty_ust, ty_alt = by - 0.14 * inch, alt_y + 0.22 * inch
     tw_ = w - 0.82 * inch
@@ -106,7 +106,12 @@ def ozel_kart(c, x, y, sym, oran, a, b, tur, metin, no, gorunen):
         O.satirlari_ciz(c, sat, "Corm-SB", bb, cx, y + h * 0.25 + bb * 0.82 + (len(sat) - 1) * bb * 1.12,
                         renk=Z.KOYU_ZEMIN_YAZI)
         alt = gorunen.upper() if metin == "Love Coupons" else "LOVE COUPONS  ·  " + gorunen.upper()
-        S.bolum_yazi(c, sym, alt, "Mont-SB", 7.2, cx, y + h * 0.13, aralik=1.1, koyu_zemin=True)
+        ar = 1.1                                   # 8 pt (DI-49); sigmazsa harf araligi daralir, yazi kuculmez
+        while O.pdfmetrics.stringWidth(alt, "Mont-SB", 8) + ar * (len(alt) - 1) > w - 0.5 * inch and ar > 0.2:
+            ar -= 0.1
+        if O.pdfmetrics.stringWidth(alt, "Mont-SB", 8) + ar * (len(alt) - 1) > w - 0.5 * inch:
+            raise ValueError(f"kapak alt yazi sigmadi: {alt}")
+        S.bolum_yazi(c, sym, alt, "Mont-SB", 8, cx, y + h * 0.13, aralik=ar, koyu_zemin=True)
         return
     if tur == "sahip":
         S.kart_cerceve(c, sym, x, y, w, h)
@@ -222,6 +227,24 @@ def cuzdan_sayfasi(c, W, H, sym, oran):
 
 
 # ---------------------------------------------------------------- ana dosya
+def sayfa_plani(cift):
+    """Ana dosya sayfa plani (icindekiler ve bonus hizli plan ayni kaynaktan; DI-54)."""
+    kup = I.g2_kuponlar(cift)
+    say = I.sayilar(cift)
+    ana = [k for k in kup if k.dosya == "ana"]
+    p, plan = 5, {}
+    for g in ("classic", "sign", "you two", "occasion"):
+        n = sum(1 for k in ana if k.grup == g)
+        plan[g] = (p, p + (n + 5) // 6 - 1, n)
+        p = plan[g][1] + 1
+    plan["p_bos"] = (p, p + 5)
+    plan["p_ozel"] = (p + 6, p + 7)
+    plan["p_kural"] = p + 8
+    plan["p_kapak"] = (p + 9, p + 10)
+    plan["p_zarf"] = (p + 11, p + 12)
+    return plan
+
+
 def ana_pdf(cift, boyut, sira=None):
     W, H = O.SAYFALAR[boyut]
     sym_b, sym_k, oran, _ = O.sembol_varliklari(cift)
@@ -254,6 +277,12 @@ def ana_pdf(cift, boyut, sira=None):
     p_zarf = (p_kapak[1] + 1, p_kapak[1] + 2)
     p_tak = (p_zarf[1] + 1, p_zarf[1] + (say["g2_takip"] + 35) // 36)
     p_son = p_tak[1] + 1
+    sp = sayfa_plani(cift)                           # tek kaynak denetimi (bonus hizli plan bunu kullanir)
+    if any(sp[k] != v for k, v in (("p_bos", p_bos), ("p_ozel", p_ozel), ("p_kural", p_kural), ("p_kapak", p_kapak),
+                                      ("p_zarf", p_zarf), ("classic", plan["classic"]))):
+        raise AssertionError("sayfa_plani != ana_pdf plani")
+    stil_no = [k.no for k in kup if k.grup == "style"]
+    stil_ilk, stil_son = min(stil_no), max(stil_no)
     satir = [("p. 1-4", "Cover, this page, how to use and your signs"),
              (f"p. {plan['classic'][0]}-{plan['classic'][1]}", f"{say['g2_klasik']} classic coupons"),
              (f"p. {plan['sign'][0]}-{plan['sign'][1]}", f"{say['g2_burc']} coupons for your two signs, {say['g2_burc'] // 2} each"),
@@ -266,8 +295,10 @@ def ana_pdf(cift, boyut, sira=None):
              (f"p. {p_zarf[0]}-{p_zarf[1]}", "Coupon wallet and envelope"),
              (f"p. {p_tak[0]}-{p_tak[1]}", f"Coupon tracker, {say['g2_takip']} rows"), (f"p. {p_son}", "Thank you"),
              ("Bonus file", f"{say['g2_stil']} Love Styles coupons and quiz, {say['g2_date']} date night cards and planner, "
-                            f"{say['g2_soru_kart']} question cards, {say['g2_oyun']} games, Our Zodiac Story booklet, coupon box, guide")]
-    hizli = [f"Quick booklet: cover, rules card and the {say['g2_klasik']} classic coupons (pages {plan['classic'][0]}-{plan['classic'][1]}).",
+                            f"{say['g2_soru_kart']} question cards, {say['g2_oyun']} games, Our Zodiac Story booklet, coupon box, guide. "
+                            f"Coupons {stil_ilk}-{stil_son} are in the bonus file.")]
+    hizli = [f"Quick booklet: a cover (pages {p_kapak[0]}-{p_kapak[1]}), the rules card (page {p_ozel[1]}) and the "
+             f"{say['g2_klasik']} classic coupons (pages {plan['classic'][0]}-{plan['classic'][1]}).",
              f"Giving it to your {I.AD[b]}? Start with the {I.AD[b]} coupons; to your {I.AD[a]}, start with the {I.AD[a]} coupons.",
              "Print coupons and covers on card stock; print the tracker and the rules on normal paper."]
     G1.kapak(c, W, H, sym_b, sym_k, oran, gorunen, "Love Coupons", "PRINTABLE COUPON BOOK")
@@ -307,8 +338,11 @@ def ana_pdf(cift, boyut, sira=None):
     cuzdan_sayfasi(c, W, H, sym_k, oran)
     c.showPage()
     S.beyaz(c, W, H)
-    Z.zarf_sablonu(c, W, H, sym_k, oran, 4.0 * inch, 3.4 * inch, yan=0.75 * inch, on_yazi=False, ust=2.0 * inch,
-                   alt=2.3 * inch, baslik_metin="Coupon envelope, 4 x 3.4 in. Cut on the dashed line, fold on the dotted lines.")
+    zh = 3.5 if boyut == "A4" else 3.4               # A4: kupon ile zarf onu arasi tek yanda >= 5 mm (Merkez karari 4; inceleme 2. tur)
+    S.zarf_sablonu(c, W, H, sym_k, oran, 4.0 * inch, zh * inch, yan=0.75 * inch, on_yazi=False, ust=2.0 * inch,
+                   icerik=("kupon", KW, KH),
+                   alt=2.3 * inch,
+                   baslik_metin=f"Coupon envelope, {G1._olcu(4, zh, boyut == 'A4')}. Cut on the dashed line, fold on the dotted lines.")
     c.showPage()
     tur_ad = {"classic": "Classic", "you two": "You two"}
     tak = [(k.no, _kisa(k.metin), tur_ad.get(k.grup) or (I.AD[k.isaret[0]] if k.grup == "sign" else
@@ -320,9 +354,11 @@ def ana_pdf(cift, boyut, sira=None):
         raise AssertionError("takip satiri != oge sayisi")
     for i in range(0, len(tak), 36):
         S.takip(c, W, H, sym_k, "Coupon tracker", "Keep track", tak[i:i + 36], ["No.", "Coupon", "Type", "Used on", ""],
-                f"Coupons {tak[i][0]} to {tak[min(i + 35, len(tak) - 1)][0]}")
+                f"Coupons {tak[i][0]} to {tak[min(i + 35, len(tak) - 1)][0]}"
+                + (f"  ·  Coupons {stil_ilk} to {stil_son} are the Love Styles coupons in the bonus file"
+                   if any(stil_ilk <= r[0] <= stil_son for r in tak[i:i + 36]) else ""))
         c.showPage()
-    ZG1.tesekkur(c, W, H, sym_k, oran)
+    G1.tesekkur(c, W, H, sym_k, oran, gorunen, "Open When Letters")
     c.showPage()
     c.save()
     return tampon.getvalue(), dict(plan=plan, tak=len(tak))
@@ -338,6 +374,7 @@ NASIL = [
 NOTLAR = [
     "Card stock (about 65 to 110 lb, 176 to 300 gsm) works best for coupons, covers and the wallet.",
     "The blank coupons can be typed in before printing in a PDF app that supports form fields, or filled in by hand.",
+    "No printer? A copy shop can print the PDF from a USB stick or an email.",
     "For personal use only. This is a printable digital file; nothing will be shipped. Colors can look a little different on screen and on paper.",
 ]
 

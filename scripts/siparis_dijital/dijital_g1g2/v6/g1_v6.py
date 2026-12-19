@@ -26,9 +26,10 @@ import sayfa_ortak as S         # noqa: E402
 import kitapcik as K            # noqa: E402
 
 MUR, GRI = O.MUREKKEP, Z.YAZI_GRI
+ZARF_A4_W, ZARF_A4_H = 6.3, 4.6    # DI-13 / Merkez karari 4: A4 buyuk zarf onu (in); olcum: kos_v6 ZARF kapisi (tek yan >= 5 mm)
+ZARF_A4_KUCUK = (4.6, 3.35)         # A4 kucuk zarf onu (yarim A4 dorde katli: 105 x 74.25 mm)
 RENK_NOTU = "Colors are only a suggestion: print in full color, in black and white or on colored paper, whatever you like."
-ALAN_NOTU = ("Type your names once on a computer and they fill in across the whole file (Adobe Acrobat Reader or Chrome "
-             "on a computer). Fillable fields may not work on phones, tablets or in Safari; you can always write by hand.")
+ALAN_NOTU = ("Type your names once and they fill in across the whole file in most PDF readers on a computer. Fillable fields may not work on phones, tablets or in Safari; you can always write by hand.")
 
 
 # ---------------------------------------------------------------- mektup sayfalari
@@ -52,7 +53,10 @@ def _ust(c, W, ust, sym, oran, a, b, m, yarim):
 
 def _alt(c, W, yb, m, toplam, kx, ps=True, ps_y=None):
     S.etiketli_alan(c, "With love,", "from", W / 2 + 0.2 * inch, yb + 0.5 * inch, W / 2 - 0.2 * inch - kx, boy=13)
-    S.kucuk(c, f"No. {m.no} of {toplam}  ·  {m.bolum}", kx, yb + 0.2 * inch, 7)
+    S.kucuk(c, f"No. {m.no} of {toplam}  ·  {m.bolum}", kx, yb + 0.2 * inch, 8)
+
+
+PS_SAYAC = []      # yarim sayfa mektup basina cizilen P.S. satiri (rapor: DI-48 olcumu)
 
 
 def yarim_mektup_sayfasi(c, W, H, sym, oran, a, b, mektuplar, toplam):
@@ -62,18 +66,26 @@ def yarim_mektup_sayfasi(c, W, H, sym, oran, a, b, mektuplar, toplam):
     for i, m in enumerate(mektuplar):
         yb = 0.45 * inch + (1 - i) * yh
         govde_ust = _ust(c, W, yb + yh, sym, oran, a, b, m, True)
+        S.etiketli_alan(c, "Dear", "to", kx, govde_ust + 0.02 * inch, 2.6 * inch, boy=12, eboy=14)   # DI-48
+        govde_ust -= 0.3 * inch
         alt_sinir = yb + 0.78 * inch
-        boy, sat = S.sigdir(m.govde, "Corm-SB", W - 2 * kx, govde_ust - alt_sinir, 14.5, 11.5, satir_k=1.36,
-                            etiket=f"yarim mektup {m.no}")
+        boy, sat = S.sigdir(m.govde, "Corm-SB", W - 2 * kx, govde_ust - alt_sinir - 0.33 * inch, 14.5, 11.5, satir_k=1.36,
+                            etiket=f"yarim mektup {m.no}")       # en az 1 P.S. satiri payi (Dear eklenince 7 mektupta kayboldu)
         son = S.ciz_satirlar(c, sat, "Corm-SB", boy, kx, govde_ust - boy * 0.2, satir_k=1.36)
-        if son - 0.05 * inch > alt_sinir + 0.05 * inch:          # yer kaldiysa P.S. satiri
-            py = son - 0.02 * inch
-            c.setFillColor(MUR)
-            c.setFont("Corm-SBI", 13)
-            c.drawString(kx, py, "P.S.")
+        py, n_ps = son - 0.02 * inch, 0                          # yer kaldiysa en cok 2 P.S. satiri (DI-48)
+        while n_ps < 2 and py - 0.28 * inch * n_ps > alt_sinir + 0.05 * inch:
+            yy = py - 0.28 * inch * n_ps
             c.setStrokeColor(S.SATIR)
             c.setLineWidth(0.5)
-            c.line(kx + 26, py - 1, W - kx, py - 1)
+            if n_ps == 0:
+                c.setFillColor(MUR)
+                c.setFont("Corm-SBI", 13)
+                c.drawString(kx, yy, "P.S.")
+                c.line(kx + 26, yy - 1, W - kx, yy - 1)
+            else:
+                c.line(kx, yy - 1, W - kx, yy - 1)
+            n_ps += 1
+        PS_SAYAC.append(n_ps)
         _alt(c, W, yb, m, toplam, kx)
     c.saveState()
     c.setStrokeColor(O.GRI_KESIM)
@@ -112,17 +124,57 @@ def tam_mektup_sayfasi(c, W, H, sym, oran, a, b, m, toplam):
 
 
 # ---------------------------------------------------------------- etiketler
+def etiket_ciz(c, x, y, sym, oran, metin=None, w=ZG1.ET_W, h=ZG1.ET_H, alan_adi=None, bas="OPEN WHEN"):
+    """zengin_g1.etiket_ciz kopyasi (onayli modul degismez); tek fark baslik 8 pt. Onayli etiket bicimi; altin ogeler sembol dokusunda. metin None: bos (yazilabilir) etiket."""
+    ic = 0.09 * inch
+    c.saveState()
+    Z.altin_cerceve(c, sym, x + ic, y + ic, w - 2 * ic, h - 2 * ic, 6, 0.9, dolgu=O.KREM)
+    sh = 0.92 * inch
+    sw = min(sh * oran, (1.0 if oran <= 1.2 else 1.3) * inch)
+    sh = sw / oran
+    sx = x + ic + 0.13 * inch
+    O.sembol_ciz(c, sym, oran, sx + sw / 2, y + h / 2, yukseklik=sh, genislik=sw)
+    ax = sx + sw + 0.12 * inch
+    c.setStrokeColor(Z.SATIR_CIZGI)
+    c.setLineWidth(0.5)
+    c.line(ax, y + h * 0.24, ax, y + h * 0.76)
+    tx0 = ax + 0.12 * inch
+    tx1 = x + w - ic - 0.14 * inch
+    tw = tx1 - tx0
+    cx = (tx0 + tx1) / 2
+    bas_boy = S.KUCUK_MIN                     # 7.6 -> 8 pt (DI-49, Merkez karari 3)
+    if metin is not None:
+        boy, satirlar = O.sigdir(metin, "Corm-SBI", tw, 0.78 * inch, bas=18, min_boy=11, max_satir=3, etiket="Z1 etiket")
+        blok = bas_boy + 6 + len(satirlar) * boy * 1.12 - boy * 0.25
+        ust = y + h / 2 + blok / 2
+        Z.altin_yazi(c, sym, bas, "Mont-SB", bas_boy, cx, ust - bas_boy * 0.8, aralik=1.9)
+        O.satirlari_ciz(c, satirlar, "Corm-SBI", boy, cx, ust - bas_boy - 6, renk=O.MUREKKEP)
+    else:
+        ust = y + h / 2 + 0.36 * inch
+        Z.altin_yazi(c, sym, bas, "Mont-SB", bas_boy, cx, ust - bas_boy * 0.8, aralik=1.9)
+        c.setStrokeColor(Z.SATIR_CIZGI)
+        c.setLineWidth(0.6)
+        for k in range(2):
+            ly = ust - 0.34 * inch - k * 0.3 * inch
+            c.line(tx0 + 2, ly, tx1 - 2, ly)
+        if alan_adi:            # her cizgiye kendi tek satirlik alani: yazi cizginin ustune oturur, basliga binmez
+            for k, ek in enumerate("ab"):
+                ly = ust - 0.34 * inch - k * 0.3 * inch
+                Z.yazilabilir_alan(c, f"{alan_adi}_{ek}", tx0, ly + 1, tw, 0.22 * inch, boy=13)
+    c.restoreState()
+
+
 def etiket_sayfasi(c, W, H, sym, oran, ogeler, ust_yazi, alan_on=None):
     """ogeler: Mektup listesi ya da None (bos). Onayli etiket bicimi + alt satirda no ve bolum (lacivert, kucuk)."""
     S.beyaz(c, W, H)
     x0, y0, gw, gh, yer = S.izgara(c, W, H, ZG1.SUTUN, ZG1.SATIR, ZG1.ET_W, ZG1.ET_H)
     for i, (m, (x, y)) in enumerate(zip(ogeler, yer)):
         if m is None:
-            ZG1.etiket_ciz(c, x, y, sym, oran, None, alan_adi=f"{alan_on}_{i + 1}")
+            etiket_ciz(c, x, y, sym, oran, None, alan_adi=f"{alan_on}_{i + 1}")
             continue
         metin = m.etiket[0].upper() + m.etiket[1:] if m.bas == "OPEN IN" else m.etiket
-        ZG1.etiket_ciz(c, x, y + 0.05 * inch, sym, oran, metin, h=ZG1.ET_H - 0.05 * inch, bas=m.bas)
-        S.kucuk(c, f"No. {m.no}  ·  {m.bolum}", x + ZG1.ET_W - 0.24 * inch, y + 0.165 * inch, 7, hiza="sag", renk=MUR)
+        etiket_ciz(c, x, y + 0.05 * inch, sym, oran, metin, h=ZG1.ET_H - 0.05 * inch, bas=m.bas)
+        S.kucuk(c, f"No. {m.no}  ·  {m.bolum}", x + ZG1.ET_W - 0.24 * inch, y + 0.165 * inch, 8, hiza="sag", renk=MUR)
     O.kesim_izgarasi(c, x0, y0, ZG1.SUTUN, ZG1.SATIR, ZG1.ET_W, ZG1.ET_H)
     S.kesim_notu(c, sym, x0, y0, gw, gh, ust_yazi)
 
@@ -143,7 +195,7 @@ def kapak(c, W, H, sym_b, sym_k, oran, gorunen, baslik, alt):
     pw, ph = 4.6 * inch, 0.62 * inch
     px, py = (W - pw) / 2, 0.6 * inch
     Z.altin_cerceve(c, sym_k, px, py, pw, ph, 6, 0.8, dolgu=O.KREM)
-    for tur, et, x in (("to", "For", px + 0.2 * inch), ("from", "From", px + pw / 2 + 0.1 * inch)):
+    for tur, et, x in (("to", "To", px + 0.2 * inch), ("from", "From", px + pw / 2 + 0.1 * inch)):
         S.etiketli_alan(c, et, tur, x, py + 0.22 * inch, pw / 2 - 0.3 * inch, boy=12, eboy=13)
 
 
@@ -220,7 +272,7 @@ def nasil(c, W, H, sym, oran, adimlar, notlar):
         raise ValueError(f"nasil sayfasi tasti (y={y:.0f})")
 
 
-KURAL_MEKTUP = ("This set holds {n} letters, one for every kind of moment: the happy ones, the hard ones and the ordinary "
+KURAL_MEKTUP = ("This set holds letters for every kind of moment: the happy ones, the hard ones and the ordinary "
                 "Tuesdays in between. Some were written around your two signs. Each envelope has a label. Read the label, "
                 "and open a letter only when the moment fits. There is no rush. Some letters may wait a whole year, and "
                 "that is part of the fun.")
@@ -278,7 +330,9 @@ def burclar(c, W, H, sym_b, oran, a, b, gorunen, pr):
         bb, ss = S.sigdir(s_["tarz"], "Mont-R", col - 0.35 * inch, 1.3 * inch, 9.4, 8, hiza="orta", etiket="tarz")
         yy = S.ciz_satirlar(c, ss, "Mont-R", bb, cx, yy - 2, satir_k=1.35, hiza="orta", renk=GRI)
         en_alt = min(en_alt, yy)
-    if en_alt < 0.6 * inch:
+    S.kucuk(c, "Born on the first or last day of a sign? Sign dates can shift by a day from year to year.", W / 2,
+            en_alt - 0.22 * inch, 8.6, hiza="orta")                                       # DI-61
+    if en_alt - 0.22 * inch < 0.5 * inch:
         raise ValueError("burc sayfasi tasti")
 
 
@@ -289,7 +343,7 @@ def bir_bakista(c, W, H, sym, oran, a, b, bolumler, sayilar_):
     x, y = 1.0 * inch, H - 1.6 * inch
     el, ni, (d, me), pr = TB.element(a, b), TB.nitelik(a, b), TB.mesafe(a, b), TB.cift(f"{a}_{b}" if a < b else f"{b}_{a}")
     satir = [("ELEMENTS", el["paragraf"]), ("QUALITIES", I.doldur(ni["paragraf"], a, b)),
-             ("ON THE WHEEL", I.sayim(a, b)[0] + " " + me["paragraf"].split(". ", 1)[1])]
+             ("ON THE WHEEL", I.sayim(a, b)[0] + " That angle is " + TB.ACI_AD[d] + ".")]
     for bas, m in satir:
         S.bolum_yazi(c, sym, bas, "Mont-SB", 10, x, y, hiza="sol", aralik=1.8)
         bb, ss = S.sigdir(m, "Corm-SB", W - 2 * x, 1.0 * inch, 14, 11, satir_k=1.3, etiket="bakista")
@@ -314,6 +368,13 @@ def bir_bakista(c, W, H, sym, oran, a, b, bolumler, sayilar_):
     y -= n * 15
     if y < 0.5 * inch:
         raise ValueError(f"bir bakista tasti (y={y:.0f})")
+
+
+def tesekkur(c, W, H, sym_k, oran, gorunen, diger):
+    """Onayli tesekkur sayfasi + esles urun notu (DI-64, Merkez karari: tum bulgular uygulanir)."""
+    ZG1.tesekkur(c, W, H, sym_k, oran)
+    S.kucuk(c, f"Also made for {gorunen}: {diger}. Both include the same Our Zodiac Story booklet.", W / 2, H * 0.3,
+            9.5, hiza="orta", renk=MUR)
 
 
 # ---------------------------------------------------------------- kurulum
@@ -378,9 +439,12 @@ def ana_pdf(cift, boyut, yol, sira=None, maske=False):
     ]
     oz = I.ozel_gun(cift, mek)
     yildonum = oz[0][1]
-    s12 = sorted({sayfa_of[x] for x in yildonum})
-    hizli = [f"Quick 12-letter anniversary set: print pages {_aralik(s12)} (some pages hold two letters), the label pages "
-             f"{p_et[0]}-{p_et[0] + (n + 11) // 12 - 1} and one envelope page for each letter. All six occasion sets are in the bonus file.",
+    s12 = sorted({4} | {sayfa_of[x] for x in yildonum})           # 4: Open me first (DI-07)
+    et12 = sorted({p_et[0] + (x - 1) // 12 for x in yildonum})
+    hizli = [f"Quick 12-letter anniversary set: print pages {_aralik(s12)} (page 4 is the Open me first letter; some pages "
+             f"hold two letters), label pages {_ve(et12)}, and one envelope per letter (page {p_zarf[0]} for full-page "
+             f"letters, page {p_zarf[0] + 1} for half-page letters; print it as many times as you need). All six occasion "
+             "sets are in the bonus file.",
              f"The {I.AD[a]} chapter (letters {_no_aralik(mek, bol[2])}) and the {I.AD[b]} chapter (letters "
              f"{_no_aralik(mek, bol[3])}) are written in 'we' language, so they work whichever of you gives the gift.",
              "Print the label pages on card stock or sticker paper, and the letters on normal paper."]
@@ -409,25 +473,29 @@ def ana_pdf(cift, boyut, yol, sira=None, maske=False):
         else:
             yarim_mektup_sayfasi(c, W, H, sym_k, oran, a, b, ms, n)
         c.showPage()
-    for (ic_w, ic_h, yan, ad) in ((6.0, 4.5, 0.7, "Letter envelope, 6 x 4.5 in: fits a page folded in four"),
-                                  (4.5, 3.25, 0.75, "Small envelope, 4.5 x 3.25 in: fits a half-page letter folded in four"),
-                                  (3.25, 2.25, 0.7, "Mini envelope, 3.25 x 2.25 in: for notes, mini cards and confetti")):
+    a4 = boyut == "A4"
+    # DI-13 / Merkez karari 4: A4'te katli icerik ile zarf onu arasi TEK YANDA >= 5 mm (inceleme 1. tur: toplam degil tek yan)
+    (bw, bh), (kw_, kh_) = ((ZARF_A4_W, ZARF_A4_H), ZARF_A4_KUCUK) if a4 else ((6.0, 4.5), (4.5, 3.25))
+    for (ic_w, ic_h, yan, ad) in ((bw, bh, 0.7, f"Large envelope, {_olcu(bw, bh, a4)}: fits a{'n A4' if a4 else ''} page folded in four"),
+                                  (kw_, kh_, 0.75, f"Small envelope, {_olcu(kw_, kh_, a4)}: fits a half-page letter folded in four"),
+                                  (3.25, 2.25, 0.7, f"Mini envelope, {_olcu(3.25, 2.25, a4)}: for notes, mini cards and confetti")):
         S.beyaz(c, W, H)
-        cx0, cy0, w_, h_ = Z.zarf_sablonu(c, W, H, sym_k, oran, ic_w * inch, ic_h * inch, yan=yan * inch,
+        icr = {"Large": ("sayfa dorde katli", W / 2, H / 2), "Small": ("yarim sayfa dorde katli", W / 2, H / 4)}.get(ad.split()[0])
+        cx0, cy0, w_, h_ = S.zarf_sablonu(c, W, H, sym_k, oran, ic_w * inch, ic_h * inch, yan=yan * inch, icerik=icr,
                                           baslik_metin=ad + ". Cut on the dashed line, fold on the dotted lines.",
                                           on_yazi=ic_w >= 4.5)
         if ic_w >= 4.5:
             S.etiketli_alan(c, "To", "to", cx0 + w_ * 0.2, cy0 + h_ * 0.22 + 2, w_ * 0.6, boy=11, eboy=11)
         c.showPage()
-    tak = [(m.no, m.etiket, m.bolum) for m in mek]
+    tak = [(m.no, ("in " + m.etiket) if m.bas == "OPEN IN" else m.etiket, m.bolum) for m in mek]
     for i in range(0, n, 36):
         S.takip(c, W, H, sym_k, "Letter tracker", "Keep track", tak[i:i + 36],
                 ["No.", "Open when ...", "Chapter", "Opened on", ""], f"Letters {tak[i][0]} to {tak[min(i + 35, n - 1)][0]}")
         c.showPage()
-    ZG1.tesekkur(c, W, H, sym_k, oran)
+    tesekkur(c, W, H, sym_k, oran, gorunen, "Love Coupons")
     c.showPage()
     c.save()
-    return tampon.getvalue(), dict(sayfa_of=sayfa_of, p_mek=p_mek, p_et=p_et, p_tak=p_tak, oz=oz)
+    return tampon.getvalue(), dict(sayfa_of=sayfa_of, p_mek=p_mek, p_et=p_et, p_tak=p_tak, p_zarf=p_zarf, oz=oz)
 
 
 def _aralik(s):
@@ -445,6 +513,21 @@ def _aralik(s):
     return ", ".join(out)
 
 
+def _ve(s):
+    s = [str(x) for x in s]
+    return s[0] if len(s) == 1 else ", ".join(s[:-1]) + " and " + s[-1]
+
+
+def _olcu(w, h, a4, d=None):
+    """DI-13: A4 dosyasinda cm (inc parantezde), Letter'da inc."""
+    f = lambda v: ("%g" % v)
+    cm = lambda v: ("%.1f" % (v * 2.54)).rstrip("0").rstrip(".")
+    inc = " x ".join(f(v) for v in ((w, h) if d is None else (w, h, d))) + " in"
+    if not a4:
+        return inc
+    return " x ".join(cm(v) for v in ((w, h) if d is None else (w, h, d))) + " cm"
+
+
 def _no_aralik(mek, bolum):
     ns = [m.no for m in mek if m.bolum == bolum]
     return f"{min(ns)}-{max(ns)}"
@@ -460,6 +543,7 @@ NASIL = [
 NOTLAR = [
     "Card stock (about 65 to 110 lb, 176 to 300 gsm) works best for labels and envelopes. Letters print well on normal paper.",
     "You can print the label pages on full-sheet sticker paper and peel them off.",
+    "No printer? A copy shop can print the PDF from a USB stick or an email.",
     "For personal use only. This is a printable digital file; nothing will be shipped. Colors can look a little different on screen and on paper.",
 ]
 

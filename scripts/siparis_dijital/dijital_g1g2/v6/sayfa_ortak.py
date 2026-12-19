@@ -110,7 +110,8 @@ def bos_alan(c, ad, x, y, w, h, boy=12, cok_satir=False):
 
 # ---------------------------------------------------------------- yazi
 def sigdir(metin, font, maxw, maxh, bas, min_boy, satir_k=1.3, max_satir=99, hiza="sol", etiket=""):
-    """En buyuk boy; sigmazsa ValueError (K4)."""
+    """En buyuk boy; sigmazsa ValueError (K4). En kucuk boy KUCUK_MIN (8 pt, DI-49)."""
+    min_boy = max(min_boy, KUCUK_MIN)
     boy = bas
     while boy >= min_boy - 1e-6:
         s = Z.satirla(metin, font, boy, maxw, hiza, yetim_yok=(hiza != "orta"))
@@ -136,10 +137,54 @@ def ciz_satirlar(c, satirlar, font, boy, x, y, satir_k=1.3, hiza="sol", renk=Non
     return y
 
 
-def kucuk(c, metin, x, y, boy=7.5, hiza="sol", renk=None, font="Mont-R"):
+KUCUK_MIN = 8.0     # Merkez karari 19 Ara (KARARLAR_20261219_22 madde 3): en kucuk yazi 8 pt; tasarsa metin kisalir
+
+
+SIGMAYAN = []       # SIG_TOPLA=1 iken sigmayan metinler toplanir (teshis); normalde ValueError
+
+
+def sigan_boy(metin, font, bas, maxw, etiket=""):
+    """bas'tan KUCUK_MIN'e kadar 0.1 adimla kuculterek sigan boy; KUCUK_MIN'de de sigmazsa ValueError (metin kisalir)."""
+    b = bas
+    while pdfmetrics.stringWidth(metin, font, b) > maxw and b > KUCUK_MIN:
+        b = max(KUCUK_MIN, round(b - 0.1, 2))
+    if pdfmetrics.stringWidth(metin, font, b) > maxw:
+        if os.environ.get("SIG_TOPLA"):
+            SIGMAYAN.append((etiket, metin, round(pdfmetrics.stringWidth(metin, font, KUCUK_MIN) - maxw, 1)))
+        else:
+            raise ValueError(f"{etiket} sigmadi (8 pt): {metin}")
+    return b
+
+
+def kucuk(c, metin, x, y, boy=8.0, hiza="sol", renk=None, font="Mont-R"):
+    boy = max(boy, KUCUK_MIN)
     c.setFillColor(renk or GRI)
     c.setFont(font, boy)
     (c.drawCentredString if hiza == "orta" else c.drawRightString if hiza == "sag" else c.drawString)(x, y, metin)
+
+
+class _TabanKanvas:
+    """Onayli sablon cizimlerinde (zengin_ortak) en kucuk yazi tabani: setFont boyu KUCUK_MIN altina inmez."""
+    def __init__(self, c):
+        self._c = c
+
+    def __getattr__(self, ad):
+        return getattr(self._c, ad)
+
+    def setFont(self, ad, boy, leading=None):
+        return self._c.setFont(ad, max(boy, KUCUK_MIN), leading)
+
+
+ZARF_KAYIT = []      # (sayfa_w, sayfa_h, icerik_adi, icerik_w, icerik_h, zarf_ic_w, zarf_ic_h) pt; ZARF kapisi (DI-13)
+
+
+def zarf_sablonu(c, *a, icerik=None, **k):
+    """Z.zarf_sablonu, 'glue' notu 6.5 yerine 8 pt (DI-49; onayli modul degismez). icerik=(ad, w, h) pt: zarfa girecek
+    katli kagit / kart; cizilen zarf onu olcusuyle ZARF_KAYIT'a yazilir (kapi: her yonde >= 5 mm bosluk)."""
+    r = Z.zarf_sablonu(_TabanKanvas(c), *a, **k)
+    if icerik:
+        ZARF_KAYIT.append((round(c._pagesize[0], 2), round(c._pagesize[1], 2), icerik[0], icerik[1], icerik[2], r[2], r[3]))
+    return r
 
 
 def bolum_yazi(c, sym, metin, font, boy, x, y, hiza="orta", aralik=0.0, koyu_zemin=False, aci=90):
@@ -179,7 +224,7 @@ def kesim_notu(c, sym, x0, y0, gw, gh, sag_yazi, metin="Cut along the dashed lin
     ust = y0 + gh + 0.3 * inch
     O.makas(c, x0, ust - 1)
     kucuk(c, metin, x0 + 14, ust, 8, renk=HexColor("#7A7A7A"))
-    bolum_yazi(c, sym, sag_yazi.upper(), "Mont-SB", 7.6, x0 + gw, ust, hiza="sag", aralik=1.8)
+    bolum_yazi(c, sym, sag_yazi.upper(), "Mont-SB", 8, x0 + gw, ust, hiza="sag", aralik=1.8)   # 8 pt (DI-49)
 
 
 def kart_cerceve(c, sym, x, y, w, h, ic=0.1 * inch, dolgu=KREM, r=7, lw=0.9):
@@ -198,10 +243,10 @@ def takip(c, W, H, sym, baslik, ust, satirlar, kolon_adlari, sayfa_metin):
     for o_ in oran:
         xs.append(xs[-1] + (x1 - x0) * o_ / sum(oran))
     for i, (ad, xa) in enumerate(zip(kolon_adlari, xs)):
-        gen = pdfmetrics.stringWidth(ad.upper(), "Mont-SB", 7.2) + 1.2 * max(0, len(ad) - 1)
-        if gen > xs[i + 1] - xa - 6:                       # kolon basligi kolona sigmali (K4)
+        gen = pdfmetrics.stringWidth(ad.upper(), "Mont-SB", 8) + 1.2 * max(0, len(ad) - 1)
+        if gen > xs[i + 1] - xa - 6:                       # kolon basligi kolona sigmali (K4); 8 pt (DI-49)
             raise ValueError(f"takip kolon basligi sigmiyor: {ad}")
-        bolum_yazi(c, sym, ad.upper(), "Mont-SB", 7.2, xa + 3, y, hiza="sol", aralik=1.2)
+        bolum_yazi(c, sym, ad.upper(), "Mont-SB", 8, xa + 3, y, hiza="sol", aralik=1.2)
     y -= 0.1 * inch
     sh = (y - 0.7 * inch) / 36
     c.setLineWidth(0.5)
@@ -210,17 +255,11 @@ def takip(c, W, H, sym, baslik, ust, satirlar, kolon_adlari, sayfa_metin):
         c.setStrokeColor(Z.ACIK_CIZGI)
         c.line(x0, yy, x1, yy)
         ty = yy + sh * 0.3
-        kucuk(c, str(no), xs[0] + 3, ty, 7.5, renk=MUR, font="Mont-SB")
+        kucuk(c, str(no), xs[0] + 3, ty, 8, renk=MUR, font="Mont-SB")
         bw = xs[2] - xs[1] - 6
-        b = 8.2
-        while pdfmetrics.stringWidth(metin, "Mont-R", b) > bw and b > 6.5:
-            b -= 0.1
-        if pdfmetrics.stringWidth(metin, "Mont-R", b) > bw:
-            raise ValueError(f"takip satiri sigmadi: {metin}")
+        b = sigan_boy(metin, "Mont-R", 8.2, bw, "takip satiri")
         kucuk(c, metin, xs[1] + 3, ty, b, renk=MUR)
-        tb = 7
-        while pdfmetrics.stringWidth(tur, "Mont-R", tb) > xs[3] - xs[2] - 6 and tb > 5.5:
-            tb -= 0.1
+        tb = sigan_boy(tur, "Mont-R", 8, xs[3] - xs[2] - 6, "takip tur")
         kucuk(c, tur, xs[2] + 3, ty, tb)
         c.setStrokeColor(SATIR)
         c.line(xs[3] + 3, yy + sh * 0.25, xs[4] - 6, yy + sh * 0.25)
@@ -292,5 +331,5 @@ def kutu_sablonu(c, W, H, sym, oran, ic_w, ic_d, duvar, baslik_metin, kapak=Fals
     return (bx, by, ic_w, ic_d)
 
 
-def bolum_basligi_kucuk(c, metin, x, y, boy=7.5):
+def bolum_basligi_kucuk(c, metin, x, y, boy=8):
     kucuk(c, metin.upper(), x, y, boy, renk=MUR, font="Mont-SB")

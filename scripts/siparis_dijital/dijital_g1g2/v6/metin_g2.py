@@ -49,10 +49,10 @@ OZEL_GUN = {
                     "Good for one weekend getaway planned by me", "Good for one dance to our song"],
     "Valentine's Day": ["Good for one love song sung to you, slightly off-key", "Good for one red outfit date night",
                         "Good for one candlelit dessert for two", "Good for one dinner where you don't lift a finger",
-                        "Good for one proper Be My Valentine question", "Good for one rose and a reason"],
+                        "Good for one proper \"Be my Valentine?\" question", "Good for one rose and a reason"],
     "Long distance": ["Good for one 2-hour video date", "Good for one care package in the mail",
                       "Good for one movie watched together on a call", "Good for one surprise food delivery to your door",
-                      "Good for one good morning call in your time zone", "Good for one countdown calendar to our next visit"],
+                      "Good for one good-morning call in your time zone", "Good for one countdown calendar to our next visit"],
 }
 
 # ---------------------------------------------------------------- 80 Love Styles kuponu (G2-11), 5 x 16
@@ -69,10 +69,10 @@ LOVE_STYLES = {
         "Good for one sticky note trail of compliments around the house", "Good for one voice message about why I love you",
         "Good for three things I admire about you, said out loud", "Good for one toast in your honor at dinner",
         "Good for one bedtime list of the best parts of your day", "Good for one proud brag about you to a friend",
-        "Good for one thank you note for something you always do", "Good for one story told in your honor",
+        "Good for one thank-you note for something you always do", "Good for one story told in your honor",
         "Good for one morning text that makes you smile", "Good for one pep talk before a big day",
-        "Good for one list of ten reasons I'm proud of you", "Good for one sincere apology, no excuses",
-        "Good for one encouraging note tucked in your bag", "Good for one I believe in you speech, on demand",
+        "Good for one list of ten reasons I'm proud of you", "Good for one letter about what I've learned from you",
+        "Good for one encouraging note tucked in your bag", "Good for one \"I believe in you\" speech, on demand",
         "Good for one compliment about something nobody else notices", "Good for one written promise for the year ahead"],
     "Helping Hands": [
         "Good for one week of taking out the trash", "Good for one fully cleaned kitchen after dinner",
@@ -88,7 +88,7 @@ LOVE_STYLES = {
         "Good for one small book I think you'll love", "Good for one handmade card",
         "Good for one mug of your favorite drink, brought to you", "Good for one souvenir from my next trip",
         "Good for one pair of cozy socks", "Good for one framed photo of us",
-        "Good for one new plant for our home", "Good for one treat from your favorite bakery",
+        "Good for one new plant, picked out together", "Good for one treat from your favorite bakery",
         "Good for one candle in a scent you choose", "Good for one bookmark made by me",
         "Good for one magazine or comic of your choice", "Good for one jar of homemade cookies",
         "Good for one keychain that reminds me of you", "Good for one postcard mailed to you, even if we live together"],
@@ -114,7 +114,7 @@ LOVE_STYLES = {
 
 # Stil testi (G2-11): 12 soru, A-E = STIL sirasi
 STIL_TEST = [
-    ("After a long day, what feels best?", ["Hearing that I did well", "Coming home to dinner already made",
+    ("After a long day, what feels best?", ["Hearing that I did well", "Dinner already made for me",
                                            "A small treat waiting for me", "An evening with no screens, just us",
                                            "A long hug on the couch"]),
     ("Which surprise would make you smile most?", ["A note telling me why I'm loved", "A chore I hate, already done",
@@ -148,17 +148,17 @@ STIL_TEST = [
 OZEL_KART = [
     ("WILD CARD", "Good for anything you want"), ("WILD CARD", "Good for anything you want"),
     ("WILD CARD", "Good for anything you want"),
-    ("RAIN CHECK", "Can't use a coupon right now? Save it for a better day."),
+    ("RAIN CHECK", "Play this card to move a coupon to a better day. Later, not never."),
     ("PAUSE BUTTON", "Pause any disagreement for ten minutes, then try again kindly."),
     ("DO-OVER", "Redo one moment that didn't go the way we hoped."),
     ("DOUBLE UP", "Use with any coupon to enjoy it twice."),
     ("SWAP", "Trade one coupon for any other coupon in this book."),
-    ("SURPRISE ME", "I pick a coupon for you, and you say yes."),
+    ("SURPRISE ME", "Hand this over and I'll pick a coupon to surprise you with."),
 ]
 KURALLAR = [
     "Coupons never expire, unless a date is written on them.", "Show the coupon to use it, then hand it over.",
-    "One coupon at a time, unless a Double Up card is played.", "No coupon can be refused, but it can be rescheduled.",
-    "A Rain Check means later, not never.", "Coupons are used with a smile and returned with a thank you.",
+    "One coupon at a time. A Double Up card lets you enjoy one coupon twice.", "No coupon can be refused. To move one to another day, play a Rain Check.",
+    "A promise made with a coupon is a promise kept.", "Coupons are used with a smile and honored with a thank you.",
     "Blank coupons are filled in by the giver.", "Lost coupons can be replaced, because love is generous.",
 ]
 
@@ -185,7 +185,7 @@ SORU_DESTE = {
     "Playful": [
         "If we were a famous duo, who would we be?", "What would our team name be?",
         "Which superpower would you want for one day?", "What would you name a pet dragon?",
-        "Which animal am I most like?", "If our life was a movie, what would it be called?",
+        "Which animal am I most like?", "If our life were a movie, what would it be called?",
         "What is the worst haircut you have ever had?", "If you could eat only one color of food for a week, which color?",
         "What would you do with an extra hour every day?", "Which fictional world would you live in?",
         "What is your most useless talent?", "If we opened a shop together, what would it sell?"],
@@ -204,9 +204,9 @@ TEST_GENEL = ["What is their go-to comfort food?", "What would they do with a fr
               "Who do they call first with good news?", "What did they want to be as a kid?",
               "What makes them laugh every time?", "What is their favorite way to relax?"]
 BINGO = [
-    "Use a Kind Words coupon", "Use a coupon on a Monday", "Use a coupon before 9 am", "Fill in a blank coupon",
+    "Use a Kind Words coupon", "Use a coupon on a Monday", "Use a coupon before 9 am", "Use a coupon at a new place",
     "Use a Helping Hands coupon", "Use a coupon outdoors", "Use a sign coupon", "Play a Wild Card",
-    "Use a Little Gifts coupon", "Use a coupon in the rain", "Use a date night card", "Use a coupon you wrote yourself",
+    "Use a Little Gifts coupon", "Use a coupon in the rain", "Use a date night card", "Use a coupon written just for you",
     "Use a Time Together coupon", "Use a coupon on a weekend", "Use a You two coupon", "Answer three question cards",
     "Use a Close and Cozy coupon", "Use a coupon at someone else's home", "Play the Pause Button", "Use a coupon at night",
     "Use a birthday or anniversary coupon", "Use two coupons in one day", "Spin the zodiac wheel", "Take the style quiz together",

@@ -31,7 +31,7 @@ def stil_testi(c, W, H, sym, oran, sorular, bas_no, son, a_, b_):
     if bas_no == 1:
         m = ("Each of you answers for yourself: circle one letter per question in your own column. The letter you circle "
              "most often is your main Love Style; if two letters tie, you have two. Then swap: choose coupons from the "
-             "OTHER person's style, the way they like to be loved.")
+             "OTHER person's style, the way they like to be loved. A playful quiz for two, not a scientific test.")
         bb, ss = S.sigdir(m, "Mont-R", W - 2 * x, 0.6 * inch, 9.6, 8, satir_k=1.3, etiket="stil giris")
         y = S.ciz_satirlar(c, ss, "Mont-R", bb, x, y, satir_k=1.3) - 0.12 * inch
     harf = "ABCDE"
@@ -65,11 +65,23 @@ def date_karti(c, x, y, sym, oran, a, b, metin, no, toplam, tur):
     w, h = KW, KH
     S.kart_cerceve(c, sym, x, y, w, h)
     cx = x + w / 2
-    O.sembol_ciz(c, sym, oran, cx, y + h - 0.55 * inch, yukseklik=0.6 * inch, genislik=1.3 * inch)
+    sw, _ = O.sembol_ciz(c, sym, oran, cx, y + h - 0.55 * inch, yukseklik=0.6 * inch, genislik=1.3 * inch)
     S.bolum_yazi(c, sym, "DATE NIGHT", "Mont-SB", 10, cx, y + h - 1.12 * inch, aralik=2.2)
     if tur in (a, b):
         S.isaret_ciz(c, tur, cx, y + h - 1.36 * inch, 10)
-    S.kucuk(c, f"Idea {no} of {toplam}", x + w - 0.24 * inch, y + h - 0.3 * inch, 6.5, hiza="sag")
+    S.kucuk(c, f"Idea {no} of {toplam}", x + w - 0.24 * inch, y + h - 0.3 * inch, 8, hiza="sag")
+    e1, e2 = TB.TEMEL[a][0].lower(), TB.TEMEL[b][0].lower()                                     # DI-62
+    # sembolun sol kenarina en az 0.12 in kalmali (inceleme 1. tur: karisik element metni bindi); sigmazsa kisa metne duser
+    # (inceleme 2. tur: genis sembollu ciftte uretim durmasin); hicbiri sigmazsa HATA
+    adaylar = ([f"A {I.AD[tur]} pick", f"{I.AD[tur]} pick", I.AD[tur]] if tur in (a, b) else
+               ([f"Two {e1} signs", f"{e1.title()} + {e1.title()}", e1.title()] if e1 == e2 else
+                [f"{e1.title()} + {e2.title()}", f"{e1.title()}/{e2.title()}"]) if tur == "element" else [])
+    yer = (cx - sw / 2 - 0.12 * inch) - (x + 0.24 * inch)
+    if adaylar:
+        sec = next((t for t in adaylar if O.pdfmetrics.stringWidth(t, "Mont-R", 8) <= yer), None)
+        if sec is None:
+            raise ValueError(f"date karti ust satiri sigmadi: {adaylar}")
+        S.kucuk(c, sec, x + 0.24 * inch, y + h - 0.3 * inch, 8, renk=MUR)
     bb, sat = O.sigdir(metin, "Corm-SB", w - 0.8 * inch, 1.0 * inch, bas=16, min_boy=11, max_satir=4, satir_k=1.12,
                        etiket="date night")
     blok = len(sat) * bb * 1.12
@@ -100,10 +112,10 @@ def planlayici(c, W, H, sym, oran, sayfa):
     for o_ in oran_:
         xs.append(xs[-1] + (x1 - x0) * o_ / sum(oran_))
     for i, (ad, xa) in enumerate(zip(T2.PLANLAYICI, xs)):
-        gen = O.pdfmetrics.stringWidth(ad.upper(), "Mont-SB", 7.4) + 1.2 * (len(ad) - 1)
+        gen = O.pdfmetrics.stringWidth(ad.upper(), "Mont-SB", 8) + 1.2 * (len(ad) - 1)
         if gen > xs[i + 1] - xa - 8:                       # baslik kolona sigmali (inceleme 2. tur O-4)
             raise ValueError(f"planlayici basligi kolona sigmiyor: {ad}")
-        S.bolum_yazi(c, sym, ad.upper(), "Mont-SB", 7.4, xa + 3, y, hiza="sol", aralik=1.2)
+        S.bolum_yazi(c, sym, ad.upper(), "Mont-SB", 8, xa + 3, y, hiza="sol", aralik=1.2)   # 8 pt (DI-49)
     y -= 0.12 * inch
     sh = (y - 0.8 * inch) / 13
     c.setLineWidth(0.5)
@@ -147,7 +159,7 @@ def soru_sayfasi(c, W, H, sym, oran, a, b, deste, sorular):
                           etiket="soru karti")
         blok = len(ss) * bb * 1.15
         S.ciz_satirlar(c, ss, "Corm-SB", bb, x + kw / 2, y + (kh - 0.75 * inch) / 2 + blok / 2 + 2, satir_k=1.15, hiza="orta")
-        S.kucuk(c, f"{i + 1} / 12", x + kw / 2, y + 0.22 * inch, 6.5, hiza="orta")
+        S.kucuk(c, f"{i + 1} / 12", x + kw / 2, y + 0.22 * inch, 8, hiza="orta")
     O.kesim_izgarasi(c, x0, y0, 3, 4, kw, kh)
     S.kesim_notu(c, sym, x0, y0, gw, gh, f"{deste} deck")
 
@@ -177,8 +189,10 @@ def burc_test_sayfasi(c, W, H, sym, oran, k, diger):
 def bingo(c, W, H, sym, oran, a, b):
     S.beyaz(c, W, H)
     Z.baslik(c, W, H - 0.95 * inch, sym, "Coupon bingo", ust_yazi="Play as you go", boy=28)
-    S.kucuk(c, "Cross off a square each time it happens. Five in a row, across, down or corner to corner, wins a prize "
-               "coupon of your choice.", W / 2, H - 1.55 * inch, 8.8, hiza="orta", renk=MUR)
+    bb, ss = S.sigdir("Cross off a square each time it happens. Five in a row, across, down or corner to corner, wins one extra "
+                      "coupon of the winner's choice, written on a blank coupon.", "Mont-R", W - 1.4 * inch, 0.32 * inch, 8.8, 8,
+                      satir_k=1.25, hiza="orta", etiket="bingo")                                # DI-38 (KENAR: tek satir tasti)
+    S.ciz_satirlar(c, ss, "Mont-R", bb, W / 2, H - 1.42 * inch, satir_k=1.25, hiza="orta", renk=MUR)
     n = 5
     kare = min((W - 1.4 * inch) / n, (H - 2.6 * inch) / n)
     x0 = (W - n * kare) / 2
@@ -310,25 +324,27 @@ def bonus_pdf(cift, boyut, sira=None):
     K.kitapcik(c, W, H, sym_b, sym_k, oran, cift, sira, gorunen)                                 # 8
     S.beyaz(c, W, H)                                                                             # 2
     S.kutu_sablonu(c, W, H, sym_k, oran, 3.8 * inch, 3.3 * inch, 1.25 * inch,
-                   "Coupon box base: inside 3.8 x 3.3 x 1.25 in. Holds a flat stack of about 100 coupons on card stock.")
+                   f"Coupon box base: inside {G1._olcu(3.8, 3.3, boyut == 'A4', 1.25)}. Holds a flat stack of about 100 coupons on card stock.")
     c.showPage()
     S.beyaz(c, W, H)
     S.kutu_sablonu(c, W, H, sym_k, oran, 3.95 * inch, 3.45 * inch, 0.6 * inch,
                    "Coupon box lid: slightly larger than the base so it slides on.", kapak=True)
     c.showPage()
-    B1.rehber_sayfasi(c, W, H, sym_k, oran, REHBER[:2], "Printing guide", "Make it look its best")   # 3
+    B1.rehber_sayfasi(c, W, H, sym_k, oran, B1.rehber_boy(REHBER[:2], boyut), "Printing guide", "Make it look its best")   # 3
     c.showPage()
     B1.rehber_sayfasi(c, W, H, sym_k, oran, REHBER[2:], "Making the booklet", "Step by step")
     c.showPage()
+    pl = G2.sayfa_plani(cift)
     B1.hizli_plan(c, W, H, sym_k, oran, [
         ("The whole book", "Main file, all pages: every coupon, cover, card and the tracker."),
-        ("A small booklet", "Main file: a cover, the rules card and the classic coupons. Add the Love Styles coupons that "
-                            "match the quiz result from this file."),
+        ("A small booklet", f"Main file: a cover (pages {pl['p_kapak'][0]}-{pl['p_kapak'][1]}), the rules card (page "
+                            f"{pl['p_ozel'][1]}) and the classic coupons (pages {pl['classic'][0]}-{pl['classic'][1]}). Add the "
+                            "Love Styles coupons that match the quiz result from this file."),
         ("Signs first", f"Giving it to your {I.AD[a]}? Put the {I.AD[a]} coupons on top. Giving it to your {I.AD[b]}? "
                         f"Put the {I.AD[b]} coupons on top."),
         ("Date night jar", "This file: the date night cards and the jar label. Fold each card and drop it in a jar."),
         ("Game night", "This file: the question cards, the two sign quizzes, bingo and the zodiac wheel."),
-        ("Save ink", "Skip the covers and the booklet cover. Every other page has a white background."),
+        ("Save ink", "Skip the covers and the booklet cover. All other pages have a white or light background."),
     ])
     c.showPage()
     c.save()
@@ -338,6 +354,7 @@ def bonus_pdf(cift, boyut, sira=None):
 REHBER = [
     ("Printing", [
         "Print at 100% (\"Actual size\"), not \"Fit to page\". Choose the file that matches your paper: US Letter or A4.",
+        "{A4}",
         "Coupons, covers, cards and the box: card stock (about 65 to 110 lb, 176 to 300 gsm).",
         "Quizzes, planner and the rules page: normal paper is fine.",
         "Every page is made to be printed on one side. No printer? A copy shop can print the PDF for you.",
@@ -354,7 +371,7 @@ REHBER = [
         "Keep blank coupons and special cards at the back so they are easy to find.",
     ]),
     ("Giving it", [
-        "Slide the booklet into the coupon wallet or the envelope, or lay the coupons in the coupon box.",
+        "Give the booklet as it is, tied with a ribbon. Keep up to 6 loose coupons in the wallet or the envelope, or lay the rest in the coupon box.",
         "Fold the date night cards and drop them in a jar with the jar label.",
         "Take the Love Styles quiz together first, then pick the coupons to give.",
     ]),

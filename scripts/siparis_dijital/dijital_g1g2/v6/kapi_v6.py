@@ -118,7 +118,11 @@ def _incelendi():
     return {(a, b) for a, b, *_ in json.load(open(y, encoding="utf-8"))["ciftler"]}
 
 
-def k5(ogeler, kupon_date, incelendi=None):
+def _norm(t):
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9' ]+", " ", t.lower().replace("\u2019", "'"))).strip()
+
+
+def k5(ogeler, kupon_date, incelendi=None, sayfalar=None):
     """ogeler: [(grup, metin)] ayni urun + iki urun. kupon_date: [(tur, metin)] tur 'kupon' / 'date'.
     (a) normalize metin birebir tekrar 0; (b) 6+ kelimelik ayni cumle iki farkli ogede 0;
     (c) kupon <-> date night: ortak NADIR icerik kelimesi (havuzda en cok 4 ogede gecen) = aday; aday listesi raporda ve
@@ -149,6 +153,16 @@ def k5(ogeler, kupon_date, incelendi=None):
                 bul["kupon_date"].append((m1, m2, sorted(ortak)))
             elif ortak:
                 bul.setdefault("incelendi", []).append((m1, m2))
+    # (d) DI-12: oge cumlesi (6+ kelime) sabit sayfa metninde (icindekiler, nasil, burclar, kitapcik, takvim) birebir 0
+    if sayfalar is not None:
+        bul["sayfa"] = []
+        ns = [(ad, " " + _norm(t) + " ") for ad, t in sayfalar]
+        for g, m in ogeler:
+            for c_ in _cumleler(m):
+                n_ = _norm(c_)
+                for ad, t in ns:
+                    if " " + n_ + " " in t:
+                        bul["sayfa"].append((g, c_, ad))
     inc = bul.pop("incelendi", [])
     return dict(PASS=not any(bul.values()), incelendi_n=len(inc), **{k: v[:40] for k, v in bul.items()},
                 n={k: len(v) for k, v in bul.items()})
@@ -486,3 +500,60 @@ def k7_dosya(yol, alan_kayit, degerler, png=None):
     sayi_ok = all(r[ad]["widget"] == bek.get(ad, 0) for ad in r)
     return dict(yapi=y, to=r.get("to_name"), from_=r.get("from_name"), beklenen=dict(bek),
                 PASS=y["PASS"] and all(x["PASS"] for x in r.values()) and sayi_ok)
+
+
+# ---------------------------------------------------------------- YAZI8: en kucuk yazi (Merkez karari 19 Ara, madde 3)
+YAZI_MIN = 8.0
+
+
+def yazi_boy(yol, esik=YAZI_MIN):
+    """PDFium: her karakterin efektif boyu (font boyu x metin matrisi olcegi). Esik altindaki kelimeler FAIL."""
+    import ctypes
+    import pypdfium2 as pdfium
+    import pypdfium2.raw as R
+    d = pdfium.PdfDocument(yol)
+    kotu, en_kucuk = [], 99.0
+    for i in range(len(d)):
+        tp = d[i].get_textpage()
+        kelime, bk = "", None
+        for j in range(R.FPDFText_CountChars(tp.raw)):
+            ch = chr(R.FPDFText_GetUnicode(tp.raw, j))
+            if ch.isspace() or ch in "\ufffe":
+                if kelime and bk is not None and bk < esik - 0.05:
+                    kotu.append((i + 1, round(bk, 2), kelime))
+                kelime, bk = "", None
+                continue
+            b = R.FPDFText_GetFontSize(tp.raw, j)
+            m = R.FS_MATRIX()
+            if R.FPDFText_GetMatrix(tp.raw, j, ctypes.byref(m)):
+                o = (m.c ** 2 + m.d ** 2) ** 0.5
+                b = b * o if o > 0 else b
+            en_kucuk = min(en_kucuk, b)
+            kelime += ch
+            bk = b if bk is None else min(bk, b)
+        if kelime and bk is not None and bk < esik - 0.05:
+            kotu.append((i + 1, round(bk, 2), kelime))
+        tp.close()
+    d.close()
+    return dict(PASS=not kotu, en_kucuk=round(en_kucuk, 2), n=len(kotu), ornek=kotu[:20])
+
+
+# ---------------------------------------------------------------- ZARF: zarf onu ile icerik arasi bosluk (DI-13, Merkez karari 4)
+ZARF_MIN_MM = 5.0
+
+
+def zarf_boslugu(kayit, esik_mm=ZARF_MIN_MM):
+    """kayit: S.ZARF_KAYIT. Icerik zarfa en uygun yonde girer (uzun kenar uzun kenara), ortalanir. Olcu: TEK YAN bosluk
+    (= (zarf - icerik) / 2), iki yonde. Kapi (Merkez karari 4): A4 sayfasi icin katli sayfa / yarim sayfa zarflarinda tek yan
+    >= esik_mm. A4 dosyasindaki her zarf (sayfa, yarim sayfa, kupon) kapida; Letter bilgi icin olculur (karar A4 icin)."""
+    mm = 25.4 / 72
+    satir = []
+    for sw, sh, ad, iw, ih, zw, zh in kayit:
+        i1, i2 = sorted((iw, ih), reverse=True)
+        z1, z2 = sorted((zw, zh), reverse=True)
+        b1, b2 = round((z1 - i1) * mm / 2, 2), round((z2 - i2) * mm / 2, 2)
+        sayfa = "A4" if abs(sw - 595.28) < 1 else "Letter" if abs(sw - 612) < 1 else f"{sw}x{sh}"
+        kapi = sayfa == "A4"
+        satir.append(dict(sayfa=sayfa, icerik=ad, tek_yan_mm=(b1, b2), kapi=kapi, PASS=(min(b1, b2) >= esik_mm) if kapi else None))
+    k = [r for r in satir if r["kapi"]]
+    return dict(PASS=bool(k) and all(r["PASS"] for r in k), esik_mm=esik_mm, olcu="tek yan", olcum=satir)

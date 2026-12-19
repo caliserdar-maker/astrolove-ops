@@ -85,7 +85,7 @@ def burc_yili(c, W, H, sym, oran, aylar, a, b, ay_no_mektup):
         c.setFillColor(MUR)
         c.setFont("Corm-SB", 22)
         c.drawString(kx + 0.2 * inch, ky + kh - 0.42 * inch, ay)
-        bb, ss = S.sigdir(cumle, "Mont-R", kw - 0.4 * inch, 0.4 * inch, 8.8, 7.5, satir_k=1.3, etiket="ay sezon")
+        bb, ss = S.sigdir(cumle, "Mont-R", kw - 0.4 * inch, 0.4 * inch, 8.8, 8, satir_k=1.3, etiket="ay sezon")
         yy = S.ciz_satirlar(c, ss, "Mont-R", bb, kx + 0.2 * inch, ky + kh - 0.66 * inch, satir_k=1.3, renk=GRI)
         S.kucuk(c, f"Open in {ay}: letter No. {ay_no_mektup[ay]}", kx + 0.2 * inch, yy, 8.5, renk=MUR)
         yy -= 0.22 * inch
@@ -125,7 +125,7 @@ def zaman_cizelgesi(c, W, H, sym, oran, duraklar, bas):
         c.setLineWidth(0.5)
         S.kucuk(c, "Date", x + 0.35 * inch, y - 0.38 * inch, 8)
         c.line(x + 0.75 * inch, y - 0.4 * inch, x + 2.6 * inch, y - 0.4 * inch)
-        S.kucuk(c, "What we remember", x + 2.8 * inch, y - 0.38 * inch, 8)
+        S.kucuk(c, "Where we are now" if d == "Today" else "What we remember", x + 2.8 * inch, y - 0.38 * inch, 8)
         c.line(x + 4.0 * inch, y - 0.4 * inch, W - 0.9 * inch, y - 0.4 * inch)
         c.line(x + 0.35 * inch, y - 0.76 * inch, W - 0.9 * inch, y - 0.76 * inch)
 
@@ -143,18 +143,13 @@ def soru_sayfasi(c, W, H, sym, oran, mektuplar, ilk):
         k, r = divmod(i, 12)
         x = x0 + k * (col + 0.3 * inch)
         y = ust - r * yuk
-        bas = f"No. {m.no}  ·  " + ("Open in " + m.etiket if m.bas == "OPEN IN" else "Open when " + m.etiket)
-        b_ = 8.2
-        while O.pdfmetrics.stringWidth(bas, "Mont-SB", b_) > col and b_ > 6.6:
-            b_ -= 0.1
+        bas = f"No. {m.no} · " + ("in " + m.etiket if m.bas == "OPEN IN" else m.etiket)   # 8 pt tabani: 'Open when' oneki
+        #                                                     kisaltildi (Merkez karari 3: sigmazsa metin kisalir)
+        b_ = S.sigan_boy(bas, "Mont-SB", 8.2, col, "soru basligi")        # 8 pt tabani (DI-49): sigmazsa metin kisalir
         S.kucuk(c, bas, x, y - 8, b_, renk=MUR, font="Mont-SB")
         yy = y - 8 - 10.5
         for q in m.soru:
-            bb = 8.6
-            while O.pdfmetrics.stringWidth(q, "Mont-R", bb) > col - 10 and bb > 7.0:
-                bb -= 0.1
-            if O.pdfmetrics.stringWidth(q, "Mont-R", bb) > col - 10:
-                raise ValueError(f"soru sigmadi: {q}")
+            bb = S.sigan_boy(q, "Mont-R", 8.6, col - 10, "soru")
             Z.madde_imi(c, x + 2.5, yy + 2.6, 1.1)
             S.kucuk(c, q, x + 9, yy, bb, renk=MUR)
             yy -= 10.4
@@ -193,8 +188,9 @@ def bos_mektup_sayfasi(c, W, H, sym, oran, a, b, nolar):
     O.makas(c, 0.32 * inch, H / 2 + 3)
 
 
-KAGITLAR = ["{A} paper", "{B} paper", "Our symbol", "Fire", "Earth", "Air", "Water", "Lined", "Plain",
-            "{A} season", "{B} season", "Starry frame"]
+KAGITLAR = ["{A} paper", "{B} paper", "Our symbol", "Our two signs", "Our wheel", "Night letter", "{EL}", "Lined",
+            "Plain", "{A} season", "{B} season", "Starry frame"]      # DI-60: element kagidi ciftin elementi(leri)
+GECE_ZEMIN = HexColor("#EEF1F8")
 
 
 def _motif(c, tur, cx, cy, s):
@@ -276,18 +272,36 @@ def kagit(c, W, H, sym, oran, a, b, tur):
                     hiza="orta", renk=MUR, font="Mont-SB")
     elif tur == "Our symbol":
         O.sembol_ciz(c, sym, oran, W / 2, ust - 0.4 * inch, yukseklik=0.8 * inch)
-    elif tur in ("Fire", "Earth", "Air", "Water"):
-        for i in range(3):
-            _motif(c, tur, W / 2 + (i - 1) * 0.55 * inch, ust - 0.35 * inch, 0.16 * inch)
+    elif tur == "{EL}":
+        e1, e2 = TB.TEMEL[a][0], TB.TEMEL[b][0]
+        for i, e in enumerate((e1, e2, e1) if e1 != e2 else (e1,) * 3):
+            _motif(c, e, W / 2 + (i - 1) * 0.55 * inch, ust - 0.35 * inch, 0.16 * inch)
+    elif tur == "Our two signs":
+        S.isaret_cifti(c, a, b, W / 2, ust - 0.35 * inch, 26, 0.7 * inch)
+    elif tur == "Our wheel":
+        K.carki_ciz(c, W / 2, ust - 0.42 * inch, 0.4 * inch, a, b, sym)
+    elif tur == "Night letter":
+        c.setFillColor(GECE_ZEMIN)
+        c.roundRect(0.6 * inch, 0.75 * inch, W - 1.2 * inch, H - 1.25 * inch, 10, stroke=0, fill=1)
+        for i, (dx, r_) in enumerate(((-0.5, 4.0), (0.0, 6.0), (0.5, 4.0))):
+            px, py = W / 2 + dx * inch, ust - 0.35 * inch + (0.06 * inch if i == 1 else 0)
+            p = c.beginPath()
+            p.moveTo(px, py + r_)
+            for ax, ay in ((0.28, 0.28), (1, 0), (0.28, -0.28), (0, -1), (-0.28, -0.28), (-1, 0), (-0.28, 0.28), (0, 1)):
+                p.lineTo(px + ax * r_, py + ay * r_)
+            p.close()
+            c.setFillColor(O.LACIVERT)
+            c.drawPath(p, stroke=0, fill=1)
     y = ust - 1.15 * inch
     if tur != "Plain":
-        c.setStrokeColor(S.SATIR)
+        c.setStrokeColor(O.LACIVERT if tur == "Night letter" else S.SATIR)
         c.setLineWidth(0.5)
         while y >= 1.05 * inch:
             c.line(kx, y, W - kx, y)
             y -= 0.36 * inch
-    ad = tur.replace("{A}", I.AD[a]).replace("{B}", I.AD[b])
-    S.kucuk(c, f"Letter paper: {ad}", W / 2, 0.5 * inch, 7, hiza="orta")
+    e1, e2 = TB.TEMEL[a][0], TB.TEMEL[b][0]
+    ad = tur.replace("{A}", I.AD[a]).replace("{B}", I.AD[b]).replace("{EL}", e1 if e1 == e2 else f"{e1} and {e2}")
+    S.kucuk(c, f"Letter paper: {ad}", W / 2, 0.5 * inch, 8, hiza="orta")
 
 
 # ---------------------------------------------------------------- ic fikirleri, ozel gun, hazine
@@ -311,17 +325,19 @@ def icine_sayfasi(c, W, H, sym, oran, mektuplar, ek=None):
         c.setFillColor(MUR)
         c.setFont("Corm-SBI", b_)
         c.drawString(x, y - 12, t)
+    S.kucuk(c, "Flat ideas fit in the envelope. Bigger ones can sit next to it or go in the gift box.", W / 2,
+            0.42 * inch, 8.5, hiza="orta", renk=MUR)                                     # DI-10
     if ek:
         y = ust - 18 * satir * 2.15 - 0.1 * inch
         for bas, liste in ek:
             S.bolum_yazi(c, sym, bas.upper(), "Mont-SB", 10, x0, y, hiza="sol", aralik=1.6)
             bb, ss = S.sigdir("  ·  ".join(liste), "Mont-R", W - 2 * x0, 0.5 * inch, 9, 8, satir_k=1.3, etiket="hediye fikri")
             y = S.ciz_satirlar(c, ss, "Mont-R", bb, x0, y - 0.22 * inch, satir_k=1.3, renk=MUR) - 0.12 * inch
-        if y < 0.45 * inch:
+        if y < 0.62 * inch:                                  # alt not (0.42 in) ile cakismasin
             raise ValueError("ic fikri sayfasi tasti")
 
 
-def ozel_gun_sayfasi(c, W, H, sym, oran, setler, sayfa_of):
+def ozel_gun_sayfasi(c, W, H, sym, oran, setler, sayfa_of, p_et0, p_zarf0):
     S.beyaz(c, W, H)
     Z.baslik(c, W, H - 0.85 * inch, sym, "Occasion sets", ust_yazi="Ready-made sets of 12 letters", boy=24)
     x, y = 0.9 * inch, H - 1.5 * inch
@@ -331,9 +347,12 @@ def ozel_gun_sayfasi(c, W, H, sym, oran, setler, sayfa_of):
         bb, ss = S.sigdir("Letters No. " + ", ".join(map(str, nolar)), "Mont-R", W - 2 * x, 0.4 * inch, 9.5, 8,
                           satir_k=1.3, etiket="set")
         yy = S.ciz_satirlar(c, ss, "Mont-R", bb, x, y - 0.25 * inch, satir_k=1.3, renk=MUR)
-        sayfalar = sorted({sayfa_of[n] for n in nolar})
+        sayfalar = sorted({4} | {sayfa_of[n] for n in nolar})               # 4: Open me first (inceleme 1. tur, DI-07)
         from g1_v6 import _aralik
-        bb, ss = S.sigdir(f"Print main file pages {_aralik(sayfalar)}, the label pages and one envelope page.", "Mont-R",
+        etk = sorted({p_et0 + (n - 1) // 12 for n in nolar})
+        from g1_v6 import _ve
+        bb, ss = S.sigdir(f"Print main file pages {_aralik(sayfalar)}, label pages {_ve(etk)}, and one envelope per letter "
+                          f"(page {p_zarf0} or {p_zarf0 + 1}, print as many as you need).", "Mont-R",
                           W - 2 * x, 0.4 * inch, 9, 8, satir_k=1.3, etiket="set sayfa")
         yy = S.ciz_satirlar(c, ss, "Mont-R", bb, x, yy - 1, satir_k=1.3, renk=GRI)
         bb, ss = S.sigdir("Tuck inside: " + ", ".join(fikir) + ".", "Corm-SBI", W - 2 * x, 0.5 * inch, 13, 10.5, satir_k=1.25,
@@ -464,7 +483,7 @@ def konfeti_sayfasi(c, W, H, sym, oran, a, b, tur):
 REHBER = [
     ("Printing", [
         "Print at 100% (\"Actual size\"), not \"Fit to page\". Choose the file that matches your paper: US Letter or A4.",
-        "A4 users: the layout is made for A4, so nothing is cut off. If your printer adds its own margins, use \"Actual size\".",
+        "{A4}",
         "Labels, envelopes, seals and tags: card stock (about 65 to 110 lb, 176 to 300 gsm) or full-sheet sticker paper.",
         "Letters, notes and prompts: normal paper is fine. Thicker paper feels more special.",
         "Double-sided printing is not needed. Every page is made to be printed on one side.",
@@ -479,11 +498,22 @@ REHBER = [
     ("Presenting the gift", [
         "Stack the letter envelopes in a shoebox or a glass jar and add the box label. The fold-up box holds the small envelopes and notes.",
         "Tie bundles of 12 with a ribbon, one bundle per chapter.",
-        "Hide a few envelopes around the home with the treasure hunt cards.",
+        "Treasure hunt, how to set it up: write a real spot on each card's line. Hide card No.2 where card No.1 points, "
+        "No.3 where No.2 points, and so on. Put the prize where card No.12 points. Hand over the START HERE card together "
+        "with card No.1. Works best in a home you share or on a visit.",
         "Sending it by mail? Put the letters in one large envelope with the Open me first letter on top.",
         "Long distance? Mail one chapter at a time, so a new bundle arrives every few weeks.",
     ]),
 ]
+
+
+A4_SATIR = {"A4": "This file is made for A4, so nothing is cut off. If your printer adds its own margins, use \"Actual size\".",
+            "Letter": "Printing on A4? Use the A4 file."}                                   # DI-55
+
+
+def rehber_boy(bolumler, boyut):
+    """'{A4}' yer tutucusunu dosya boyuna gore doldurur (DI-55)."""
+    return [(b, [A4_SATIR[boyut] if m == "{A4}" else m for m in ms]) for b, ms in bolumler]
 
 
 def rehber_sayfasi(c, W, H, sym, oran, bolumler, baslik, ust):
@@ -517,7 +547,7 @@ def hizli_plan(c, W, H, sym, oran, satirlar):
 
 # ---------------------------------------------------------------- kurulum
 def bonus_pdf(cift, boyut, sira, bilgi):
-    from g1_v6 import _aralik
+    from g1_v6 import _aralik, _olcu as G1o
     W, H = O.SAYFALAR[boyut]
     sym_b, sym_k, oran, _ = O.sembol_varliklari(cift)
     gorunen, ve = O.cift_ad(cift, sira)
@@ -578,11 +608,11 @@ def bonus_pdf(cift, boyut, sira, bilgi):
         c.showPage()
     oz = bilgi["oz"]
     for i in range(0, len(oz), 3):                                                              # 2
-        ozel_gun_sayfasi(c, W, H, sym_k, oran, oz[i:i + 3], bilgi["sayfa_of"])
+        ozel_gun_sayfasi(c, W, H, sym_k, oran, oz[i:i + 3], bilgi["sayfa_of"], bilgi["p_et"][0], bilgi["p_zarf"][0])
         c.showPage()
     S.beyaz(c, W, H)                                                                            # 2: kutu
     S.kutu_sablonu(c, W, H, sym_k, oran, 4.75 * inch, 3.5 * inch, 1.4 * inch,
-                   "Gift box base: inside 4.75 x 3.5 x 1.4 in. Holds the 52 weekly notes folded in half, or about 25 filled small envelopes.")
+                   f"Gift box base: inside {G1o(4.75, 3.5, boyut == 'A4', 1.4)}. Holds the 52 weekly notes folded in half, or about 25 filled small envelopes.")
     c.showPage()
     S.beyaz(c, W, H)
     S.kutu_sablonu(c, W, H, sym_k, oran, 4.9 * inch, 3.65 * inch, 0.75 * inch,
@@ -603,22 +633,22 @@ def bonus_pdf(cift, boyut, sira, bilgi):
     c.showPage()
     hazine_sayfasi(c, W, H, sym_k, oran, kartlar[8:], 8)
     c.showPage()
-    rehber_sayfasi(c, W, H, sym_k, oran, REHBER[:2], "Printing guide", "Make it look its best")   # 3
+    rehber_sayfasi(c, W, H, sym_k, oran, rehber_boy(REHBER[:2], boyut), "Printing guide", "Make it look its best")   # 3
     c.showPage()
     rehber_sayfasi(c, W, H, sym_k, oran, REHBER[2:], "Presenting the gift", "Ideas for giving it")
     c.showPage()
     pm = bilgi["p_mek"]
     hizli_plan(c, W, H, sym_k, oran, [
         ("The whole set", f"Main file, all pages. {say['g1_mektup']} letters, {say['g1_etiket']} labels, envelopes and the tracker."),
-        ("A 12-letter set", "Pick one occasion set (bonus file) and print only the main file pages it lists, plus the label "
-                            "pages and one envelope page."),
+        ("A 12-letter set", "Pick one occasion set in this file. Each set lists the main file pages, the label pages and "
+                            "the envelope pages to print."),
         ("One chapter", f"Each chapter is 12 letters. Letters are on main file pages {pm[0]}-{pm[1]}; the tracker shows "
                         "the chapter of every letter."),
         ("Your sign chapters", f"The {I.AD[a]} and {I.AD[b]} chapters are written in 'we' language, so they work "
                                f"whichever of you gives the gift."),
         ("A year of notes", f"Bonus file: the {say['g1_hafta']} weekly notes and the year view. Four notes per page."),
         ("Write your own", "Bonus file: writing prompts, 24 blank letters and 12 letter papers. Print as many as you like."),
-        ("Save ink", "Skip the covers and the booklet cover. Every other page has a white background."),
+        ("Save ink", "Skip the covers and the booklet cover. All other pages have a white or light background."),
     ])
     c.showPage()
     c.save()
