@@ -290,20 +290,73 @@ if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 
     # Esikler (deneme 3, kosu 50271112074, 6 cift x MB / PW, SAHTE isimler): eslemeli en kotu |dL| 1.31, ton 1.03; eslemesiz en iyi |dL| 8.76,
     # ton 6.99 -> DOKU_L 4, DOKU_TON 3 (12 / 12 eslemesiz FAIL, 12 / 12 eslemeli PASS). Ince doku sembolle esit OLCULEMEZ (ince seritte bizotaj
     # yapisi da girer; once ve sonra kalin 1.06-2.20, ince 2.06-3.35): esik yalniz gren BUYUMESINI yakalar (deneme 1'deki kumlanma ~4x).
-    DOKU_L, DOKU_TON, DOKU_INCE, DOKU_INCE_INCE = 4.0, 3.0, 3.0, 4.5
+    # 18 Ara (PR #196 inceleme madde 5, B1): LEKE (cizgi boyu 8-40 px leke) orani = leke(son) / leke(once) <= DOKU_LEKE, HER oge. once = esleme
+    # oncesi kaynak sayfa (renk_uyum'un okudugu ayni dosya: siparis.json amp_kapi.once, yoksa amp_beklenen.once_yolu ile ayni kural); ayni
+    # geometri; yoksa / boyu farkliysa j olculemedi (ENGEL). Esik (altin-doku-b kosulari 50308689940 + 50312807617, 18 Ara; 10 is x 7 oge MB + PW,
+    # isim 2-11 harf, 6 soz): eslemesiz 0.98-1.03; deneme 3 yontemi (main, lekeyi buyuten, bilinen FAIL) is basina en kotu oge 1.615-2.65
+    # (10 / 10 is); 18 Ara yontemi is basina en kotu 1.16-1.51 (kisa isim JO 1.51; ton eslemesi kontrasti acar, artisin bu payi kacinilmaz:
+    # egim sinirlaninca kapi L / ton bozuldu) -> DOKU_LEKE 1.55 (iki kumenin ortasi). Kusur denemesi: 6 px Gauss leke 2 L* -> 2.0-4.1 (FAIL).
+    # 18 Ara (PR #200 inceleme 1-3; Merkez: yerel leke ENGEL): YEREL leke = cizgi boyu yerel artik (L* agirliksiz) enerjisinin son / once orani,
+    # oge cekirdeginde EN BUYUK (doku_esle.leke_yerel max6). Ortanca leke orani tek yerel lekeyi gormuyordu (12 px 16 L* -> 1.01). Kalibrasyon
+    # (altin-doku-b 50325875109, 12 is MB + PW): eslemesiz 1.06-1.86; yerel sinirsiz yontem 4.8-9.5 ve main yontemi 6.3-9.2 (bilinen FAIL:
+    # yansima gecisi bant oldu); yerel sinirli (YEREL_SINIR 2) yontem ve kusur denemesi (12 px 8 / 16 / 32 L*) dogrulama kosusunda -> esik.
+    # Asim kapi_sinif'ta ENGEL ('engel' alani). Esleme kaydirmasi (oge ortanca Lab -> ana; renk_uyum doku_olcum.json) b kapisinin olcusunu
+    # sifirlar: buyuklugu b esigini (1.0 dE00) asarsa UYARI (b'nin gorecegi sapma); kalibrasyonda 84 ogede en cok 0.79.
+    DOKU_L, DOKU_TON, DOKU_INCE, DOKU_INCE_INCE, DOKU_LEKE = 4.0, 3.0, 3.0, 4.5, 1.55
+    # 18 Ara (Merkez (B)): ikinci yerel kol, mutlak artik degisimi farkd6 (L*; doku_esle.leke_yerel) > DOKU_YEREL_FARK (Y) -> ENGEL.
+    # KURAL (kosudan ONCE yazildi, sonuca gore degistirilmez): Y = (temiz kosu en kotu farkd6 + 8 L* tek leke denemesi en dusuk farkd6) / 2;
+    # temiz en kotu >= 8 L* en dusuk ise (aralik yok) Y konmaz, Merkez'e yazilir. max6 > 3,0 kolu aynen kalir.
+    # 18 Ara (Merkez F1): farkd6 ve uc3 referansi = esleme girdisi beklenen (doku_esle.girdi_beklenen: kaynak sayfaya renk_uyum oge kaydirmasi
+    # formulle); renk_uyum kaydirmasinin kenar / egri etkisi (AQ 0,86-0,99, CL 0,60-0,72) olcuden cikar. Sart (Merkez): ayri kaydirma kapisi
+    # 19 Ara (Merkez, dogrulama 6): son sayfa F ile R karsilastirmasi gecersiz (esleme dokuyu yeniden yazar; temiz 13/13 ENGEL) -> kaldirildi.
+    # Yerine R -> I kontrolu uretimde (renk_uyum, kaydirmadan hemen sonra, eslemeden once): doku_esle.kaydirma_ri = oge basina en buyuk
+    # |Lab(I) - Lab(girdi_beklenen(R))| -> doku_olcum.json 'kaydirma_ri'. ESIK (kosudan ONCE yazildi, sonuca gore degismez): > 0,05 dE76 ya da
+    # deger yok -> ENGEL. Bilinen FAIL: I'ye +-2 L*, yanlis oge, alfasiz kaydirma (birim testi, renk_uyum kaynak kodu mutasyonu).
+    # 18 Ara (Merkez (a)): ince uc / kenar kolu uc3 (doku_esle.leke_yerel; asinmamis alfa > 0,5, dt < 5, sigma 3) > Y_uc -> ENGEL.
+    # KURAL (kosudan ONCE yazildi, sonuca gore degistirilmez): Y_uc = (temiz kosu en kotu uc3 + 16 L* tek leke kucuk / orta x sirt / kenar en dusuk
+    # uc3) / 2 (16 L* = en kucuk gorunur genlik: 18 Ara gorunurluk kirpimlari, beyaz zemin ince cizgi); aralik yoksa Y_uc konmaz, Merkez'e yazilir.
+    YEREL_OLCU, DOKU_YEREL, DOKU_KAYDIRMA = 'max6', 3.0, 1.0
+    DOKU_KAYF = 0.05
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import doku_esle as _de
     _og = [a_ for a_ in ('kucuk1', 'kucuk2', 'sonsuz', 'isim1', 'isim2', 'tagline', 'cember') if a_ in K and not (s.get('isim_duzen') and a_ in ('isim1', 'isim2'))]
-    # Olculemeyen j (oge yok, ana / oge cekirdegi < 50 piksel, olcu cokmesi) 'sebep' alani tasir: kapi_sinif bunu ENGEL sayar (a gibi; inceleme D1).
+    # Olculemeyen j (oge yok, ana / oge cekirdegi < 50 piksel, kaynak sayfa yok / boyu farkli, olcu cokmesi) 'sebep' alani tasir: kapi_sinif bunu
+    # ENGEL sayar (a gibi; inceleme D1).
     try:
-        _dk = _de.olc(P.astype(np.float32), z, K, _og)
+        import amp_beklenen as _ab
+        _oy = (s.get('amp_kapi') or {}).get('once') or _ab.once_yolu(IS, c)
+        if not os.path.exists(_oy): raise FileNotFoundError('esleme oncesi kaynak sayfa yok: ' + os.path.basename(_oy))
+        _O = np.asarray(Image.open(_oy).convert('RGB'))
+        if _O.shape[:2] != P.shape[:2]: raise ValueError(f'kaynak sayfa boyu farkli {_O.shape[:2]} != {P.shape[:2]}')
+        _Ig = _de.girdi_beklenen(_O, z, K)[0]                         # 18 Ara (F1): esleme girdisi beklenen (farkd6 / uc3 referansi)
+        _dk = _de.olc(P.astype(np.float32), z, K, _og, once=_O, girdi=_Ig); del _Ig
+        del _O
     except Exception as _e:
         _dk = dict(ogeler={}, hata=f'{type(_e).__name__}: {_e}'[:200])
+    _ky = {}; _kr = {}                                                # esleme kaydirmasi + R -> I kontrolu (renk_uyum doku_olcum.json, ayni is klasoru)
+    try:
+        # MB: renk_uyum OD = IS/son; DB / PW (kapi_db_pw): IS = <renk>/kapi_<olcu>, renk_uyum OD = <renk>/son (db_pw_uret)
+        _dy = [p_ for p_ in (f'{IS}/son/{c}/doku_olcum.json', f'{os.path.dirname(os.path.abspath(IS))}/son/{c}/doku_olcum.json') if os.path.exists(p_)]
+        if len(_dy) == 1:
+            _dj = json.load(open(_dy[0])); _ky = {a_: v_.get('kaydirma_dE00') for a_, v_ in _dj['esleme'].items() if isinstance(v_, dict)}
+            _kr = dict(_dj.get('kaydirma_ri') or {})
+    except Exception:
+        _ky = {}; _kr = {}
+    for a_, v_ in _dk['ogeler'].items():
+        if not v_.get('olculemedi'): v_['kaydirma_dE00'] = _ky.get(a_); v_['kaydirma_ri'] = _kr.get(a_)
+    _yh = {a_: (v_.get('yerel') or {}).get(YEREL_OLCU) for a_, v_ in _dk['ogeler'].items() if not v_.get('olculemedi')}
     _ih = {a_: [k_ for k_ in ('dP10', 'dP50', 'dP90') if abs(v_[k_]) > DOKU_L] + [k_ for k_ in ('parlama_dE00', 'golge_dE00') if v_[k_] > DOKU_TON] + (['ince_orani'] if v_['ince_orani'] > (DOKU_INCE_INCE if a_ in ('tagline', 'cember') else DOKU_INCE) else [])
+           + (['leke_orani'] if v_['leke_orani'] > DOKU_LEKE else []) + (['yerel_leke'] if (_yh.get(a_) is None or _yh[a_] > DOKU_YEREL) else [])
+           + (['kaydirma'] if (v_.get('kaydirma_dE00') is None or v_['kaydirma_dE00'] > DOKU_KAYDIRMA) else [])
+           + (['kaydirma_ri'] if (not isinstance(v_.get('kaydirma_ri'), (int, float)) or v_['kaydirma_ri'] > DOKU_KAYF) else [])
            for a_, v_ in _dk['ogeler'].items() if not v_.get('olculemedi')}
     _sb = ('olcu hatasi: ' + _dk['hata']) if _dk.get('hata') else ('olculecek oge yok' if not _og else (
         'olculemedi: ' + ','.join(sorted(a_ for a_, v_ in _dk['ogeler'].items() if v_.get('olculemedi')))
         if any(v_.get('olculemedi') for v_ in _dk['ogeler'].values()) else None))
-    sonuc['j'] = dict(**_dk, esik=dict(L=DOKU_L, ton=DOKU_TON, ince=DOKU_INCE, ince_ince=DOKU_INCE_INCE), asim={a_: v_ for a_, v_ in _ih.items() if v_},
+    _en = sorted(a_ for a_, v_ in _ih.items() if 'yerel_leke' in v_)  # yerel leke asimi ENGEL (Merkez 18 Ara); diger asimlar UYARI
+    _ef = sorted(a_ for a_, v_ in _ih.items() if 'kaydirma_ri' in v_)     # 19 Ara (Merkez): R -> I kaydirma asimi ya da deger yok ENGEL
+    sonuc['j'] = dict(**_dk, esik=dict(L=DOKU_L, ton=DOKU_TON, ince=DOKU_INCE, ince_ince=DOKU_INCE_INCE, leke=DOKU_LEKE, yerel=DOKU_YEREL,
+                                       yerel_olcu=YEREL_OLCU, kaydirma=DOKU_KAYDIRMA, kaydirma_ri=DOKU_KAYF), asim={a_: v_ for a_, v_ in _ih.items() if v_},
+                      **({'engel': (['yerel_leke: ' + ','.join(_en)] if _en else []) + (['kaydirma_ri: ' + ','.join(_ef)] if _ef else [])} if (_en or _ef) else {}),
                       **({'sebep': _sb} if _sb else {}), PASS=bool(_sb is None and not any(_ih.values())))
 sonuc['PASS'] = bool(all(v['PASS'] for k, v in sonuc.items() if isinstance(v, dict)))
 print(json.dumps(sonuc, ensure_ascii=False))

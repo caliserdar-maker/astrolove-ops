@@ -6,5 +6,5 @@ set -euo pipefail
 M="${1:-}"; Y="$(cd "$(dirname "$0")" && pwd)"
 [ -n "$M" ] && [ -d "$M" ] || { echo "::error::halka_yama: motor dizini yok"; exit 1; }
 ( cd "$M" && sha256sum -c --quiet "$Y/TABAN_aed20f78.sha256" ) || { echo "::error::halka_yama: motor tabani aed20f78 degil, bindirme YOK"; exit 1; }
-for f in siparis_uret.py renk_uyum.py olcu.py teslim_jpg.py siparis_kapi.py halka_kodla.py kapi_a.py doku_esle.py; do cp "$Y/$f" "$M/$f"; done
-echo "halka_yama bindirildi (8 dosya, taban aed20f78; kapi_a.py 4 Ara Kapi-A-3A; doku_esle.py 19 Ara, yalniz DOKU_ESLE=1)"
+for f in siparis_uret.py renk_uyum.py olcu.py teslim_jpg.py siparis_kapi.py halka_kodla.py kapi_a.py doku_esle.py kapi_db_pw.py; do cp "$Y/$f" "$M/$f"; done
+echo "halka_yama bindirildi (9 dosya, taban aed20f78; kapi_a.py 4 Ara Kapi-A-3A; doku_esle.py 19 Ara, kapi_db_pw.py L iki kol (once + beklenen sayfa) 18 Ara: yalniz DOKU_ESLE=1)"

@@ -162,7 +162,7 @@ def bayrak_kapali(sat):
     return out
 
 
-for f in ("siparis_uret.py", "renk_uyum.py", "olcu.py", "teslim_jpg.py", "siparis_kapi.py"):
+for f in ("siparis_uret.py", "renk_uyum.py", "olcu.py", "teslim_jpg.py", "siparis_kapi.py", "kapi_db_pw.py"):   # 18 Ara: kapi_db_pw L iki kol (DOKU_ESLE)
     eski = git("show", f"{REF}:motor_gpt/{f}").splitlines(); yeni = (YAMA / f).read_text().splitlines()
     kapali = bayrak_kapali(yeni)
     fark = [k for k in range(max(len(eski), len(kapali))) if (eski[k] if k < len(eski) else None) != (kapali[k] if k < len(kapali) else None)]
@@ -225,5 +225,153 @@ for ad, bay, tur, bayt, bek in (("baski 25 MB", 1, "baski", 25_000_000, True), (
                                 ("bayrak KAPALI baski 25 MB (eski 20 MB)", 0, "baski", 25_000_000, False), ("bayrak KAPALI 19 MB", 0, None, 19_000_000, True)):
     a1 = kapi_g_kos(bay, tur, bayt); a2 = sk_kos(bay, tur, bayt)
     kontrol(f"boyut kapisi ({'PASS' if bek else 'FAIL'} beklenir) {ad}: olcu.kapi_g ve siparis_kapi g", a1 is bek and a2 is bek, f"kapi_g {a1} siparis_kapi {a2}")
+
+
+def yerel_leke_testi():
+    """Kapi j yerel leke (PR #200 inceleme 1-3; Merkez 18 Ara): sentetik dokulu halka cizgi. Bilinen PASS: ayni sayfa, genel germe 1.5x / 2x,
+    tona bagli germe (ton eslemesinin olagan etkisi). Bilinen FAIL: tek yerel leke (Gauss sigma 4 px, ~12 px) 8 / 16 / 32 L*. Esik ve olcu
+    adi siparis_kapi.py'den okunur (kapi ile ayni sayi). Eski ortanca leke orani yerel lekeyi GORMEZ (belgelenir)."""
+    import cv2
+    sys.path.insert(0, str(YAMA)); import doku_esle as de
+    src = (YAMA / "siparis_kapi.py").read_text()
+    m_ = re.search(r"YEREL_OLCU, DOKU_YEREL, DOKU_KAYDIRMA = '(\w+)', ([0-9.]+), ([0-9.]+)", src)
+    kontrol("yerel leke: esik siparis_kapi.py'de", m_ is not None)
+    if m_ is None: return
+    olcu, esik = m_.group(1), float(m_.group(2))
+    H, W = 360, 600; yy, xx = np.mgrid[0:H, 0:W]; rng = np.random.default_rng(1)
+    a = np.zeros((H, W), np.uint8); cv2.ellipse(a, (300, 180), (220, 120), 0, 0, 360, 255, 60); a = cv2.GaussianBlur(a, (0, 0), 1.0)
+    dt = cv2.distanceTransform((a > 128).astype(np.uint8), cv2.DIST_L2, 5)
+    L = (60 + 12 * np.clip(dt / 30, 0, 1) + 4.5 * cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), 1.0)
+         + 16 * cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), 8)).astype(np.float32)
+
+    def rgb(L_):
+        Lab = np.stack([L_, np.full_like(L_, 10), np.full_like(L_, 50)], -1).astype(np.float32)
+        return np.clip(cv2.cvtColor(Lab, cv2.COLOR_Lab2RGB) * 255, 0, 255).astype(np.float32)
+
+    def leke_ekle(L_, A):
+        L_ = L_.copy(); ys, xs = np.nonzero(dt >= 10); k = len(ys) // 3
+        return L_ - A * np.exp(-((yy - ys[k]) ** 2 + (xx - xs[k]) ** 2) / 32.0).astype(np.float32)
+    once = rgb(L); med = float(np.median(L[a > 242]))
+    for ad, L_, bek in (("ayni", L, True), ("genel germe 1.5x", med + 1.5 * (L - med), True), ("genel germe 2x", med + 2 * (L - med), True),
+                        ("tona bagli germe", L + 0.8 * np.clip(L - med, 0, None), True),
+                        ("yerel leke 8 L*", leke_ekle(L, 8), False), ("yerel leke 16 L*", leke_ekle(L, 16), False), ("yerel leke 32 L*", leke_ekle(L, 32), False)):
+        r = de.leke_yerel(rgb(L_), once, a)[olcu]
+        kontrol(f"yerel leke ({'PASS' if bek else 'FAIL'} beklenir) {ad}: {olcu} {r} esik {esik}", (r <= esik) is bek, r)
+    r_ = de.leke(rgb(leke_ekle(L, 16)), a) / de.leke(once, a)
+    kontrol(f"eski ortanca leke orani yerel 16 L* lekeyi gormez ({r_:.3f} < 1.55; yerel olcu gerekcesi)", r_ < 1.55, r_)
+    # esle yerel siniri (doku_esle.yerel_sinirla): kaynakta 3 L* yerel gecis eslemede 6x (18 L*) olmus -> sinir sonrasi olcu esik altina iner;
+    # genel germe sinir katinda (YEREL_SINIR) neredeyse hic degismez. Bozuk sinir (duzeltme 0) bu testte FAIL verir.
+    Lb = L - 3 * np.exp(-((yy - 60) ** 2 + (xx - 300) ** 2) / 50.0).astype(np.float32); Ls = Lb - 15 * np.exp(-((yy - 60) ** 2 + (xx - 300) ** 2) / 50.0).astype(np.float32)
+    r0 = de.leke_yerel(rgb(Ls), rgb(Lb), a)[olcu]
+    dz = de.yerel_sinirla(Ls, Lb, a, de.YEREL_SINIR); r1 = de.leke_yerel(rgb(Ls - dz), rgb(Lb), a)[olcu]
+    kontrol(f"esle yerel siniri: 6x gerilmis yerel gecis {r0} > esik {esik}, sinir sonrasi {r1} <= esik", r0 > esik and r1 <= esik, (r0, r1))
+    Lg = med + de.YEREL_SINIR * (L - med); dzg = de.yerel_sinirla(Lg, L, a, de.YEREL_SINIR)
+    kontrol(f"esle yerel siniri: genel germe {de.YEREL_SINIR}x (sinirda) degismez (en buyuk duzeltme {float(np.abs(dzg).max()):.3f} L* < 0.5)", float(np.abs(dzg).max()) < 0.5)
+
+
+def beklenen_testi():
+    """PW L kapisi beklenen sayfa kolu (kapi_db_pw.py, DOKU_ESLE=1; Merkez 18 Ara): kapi renk_uyum'u yeniden kosar, beklenen sayfa ile bu sayfa
+    leke_kontrol.py (aed20f78, AYNEN) ile karsilastirilir. Bilinen PASS: ayni sayfa (belirlenimci uretim). Bilinen FAIL: son sayfaya 10 L* leke uc
+    boyda (L'nin en kucuk duyarliligi ~1.2 x esik, orta ~4 x esik, buyuk = oge alaninin %20'si). Gercek leke_kontrol ayri surecte, ag kapali."""
+    import cv2
+    from PIL import Image
+    src = (YAMA / "kapi_db_pw.py").read_text(encoding="utf-8")
+    kontrol("kapi_db_pw: DOKU_ESLE kolunda renk_uyum.py yeniden kosulur ve leke_kontrol beklenen sayfa ile bu sayfayi karsilastirir",
+            "B + 'renk_uyum.py', c, TB, BD]" in src and "leke_kontrol.py', bk, ana," in src and "La.get('PASS') is True and Lb.get('PASS') is True" in src)
+    H, W = 420, 700; yy, xx = np.mgrid[0:H, 0:W]; rng = np.random.default_rng(3)
+    al = np.zeros((H, W), np.uint8); cv2.ellipse(al, (350, 210), (260, 150), 0, 0, 360, 255, 60)
+    dt = cv2.distanceTransform((al > 127).astype(np.uint8), cv2.DIST_L2, 5); ic = dt > 3
+    L = (45 + 30 * np.clip(dt / 30, 0, 1) + 8 * np.sin(xx / 37.0) + 3 * cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), 2)).astype(np.float32)
+
+    def rgb(L_):
+        lab = np.stack([L_, np.full_like(L_, 8), np.full_like(L_, 40)], -1).astype(np.float32)
+        return np.clip(np.round(cv2.cvtColor(lab, cv2.COLOR_Lab2RGB) * 255), 0, 255).astype(np.uint8)
+    with tempfile.TemporaryDirectory() as t:
+        td = Path(t); (td / "leke_kontrol.py").write_text(AGSIZ + git("show", f"{REF}:motor_gpt/leke_kontrol.py"), encoding="utf-8")
+        np.savez(td / "alfa.npz", _konum=np.array([[0, 0]]), _ad=np.array(["cember"]), cember=al)
+        Image.fromarray(rgb(L)).save(td / "bek.jpg", quality=100, subsampling=0)
+
+        def kos(ad):
+            r = subprocess.run([sys.executable, str(td / "leke_kontrol.py"), str(td / "bek.jpg"), str(td / ad), str(td / "alfa.npz"), "--json", str(td / "o.json")],
+                               capture_output=True, text=True)
+            return json.loads((td / "o.json").read_text()) if (td / "o.json").exists() else dict(PASS=None, hata=r.stderr[-300:])
+        (td / "ayni.jpg").write_bytes((td / "bek.jpg").read_bytes()); m_ = kos("ayni.jpg")
+        kontrol(f"beklenen sayfa: ayni sayfa PASS (kume {m_.get('cember', {}).get('kume_px')})", m_.get("PASS") is True, m_)
+        esik = m_["cember"]["esik_px"]; ys, xs = np.nonzero(dt >= dt.max() - 1); cy, cx = int(ys[len(ys) // 2]), int(xs[len(xs) // 2])
+        for ad, hedef in (("en kucuk duyarlilik (1.2 x esik)", 1.2 * esik), ("orta (4 x esik)", 4 * esik), ("buyuk (oge alaninin %20'si)", 0.2 * ic.sum())):
+            rr = 1.0
+            while (((yy - cy) ** 2 + (xx - cx) ** 2 <= rr * rr) & ic).sum() < hedef: rr += 1
+            Image.fromarray(rgb(L + 10.0 * (((yy - cy) ** 2 + (xx - cx) ** 2 <= rr * rr) & (al > 127)))).save(td / "lk.jpg", quality=100, subsampling=0)
+            m_ = kos("lk.jpg")
+            kontrol(f"beklenen sayfa: 10 L* leke {ad} ({int(hedef)} px) FAIL (kume {m_['cember']['kume_px']} > {esik})", m_.get("PASS") is False, m_)
+
+
+def f1_kaydirma_testi():
+    """Merkez 18 Ara F1 + 19 Ara R -> I kaydirma kontrolu. F1: girdi_beklenen renk_uyum.py oge kaydirmasini (kaynak kod parcasi AYNEN kosulur)
+    birebir verir. R -> I: renk_uyum.py kaydirma + DOKU_ESLE blogu (kaydirma_ri + esle; ESLEMELI) kaynaktan AYNEN kosulur: temiz PASS; renk_uyum
+    kaynak kodu mutasyonu (I'ye +2 / -2 L*, yanlis oge, alfasiz kaydirma) esik (siparis_kapi.py DOKU_KAYF) ustu -> FAIL. F2 geri alindi (19 Ara)."""
+    import cv2
+    sys.path.insert(0, str(YAMA)); import doku_esle as de
+    kontrol("F2 geri alindi: doku_esle'de YEREL_MUTLAK_TUR yok, X adimi oran turunun icinde", not hasattr(de, 'YEREL_MUTLAK_TUR')
+            and "        if YEREL_MUTLAK:" in (YAMA / "doku_esle.py").read_text(encoding="utf-8"))
+    rng = np.random.default_rng(5)
+    Hp, Wp = 700, 900; P = np.full((Hp, Wp, 3), 20, np.float32); z = {}; K = {}
+    def oge(ad, x, y, Lk, ak, bk):
+        al = np.zeros((300, 400), np.uint8); cv2.ellipse(al, (200, 150), (150, 100), 0, 0, 360, 255, 40); al = cv2.GaussianBlur(al, (0, 0), 1.2)
+        Lr = Lk + 3 * cv2.GaussianBlur(rng.standard_normal(al.shape).astype(np.float32), (0, 0), 2)
+        lab = np.stack([Lr, np.full_like(Lr, ak), np.full_like(Lr, bk)], -1).astype(np.float32)
+        c = np.clip(cv2.cvtColor(lab, cv2.COLOR_Lab2RGB) * 255, 0, 255); A = (al.astype(np.float32) / 255)[..., None]
+        P[y:y + 300, x:x + 400] = c * A + P[y:y + 300, x:x + 400] * (1 - A); z[ad] = al; K[ad] = (x, y)
+    oge('ana', 20, 20, 70, 8, 45); oge('isim1', 460, 20, 58, 6, 38); oge('cember', 240, 380, 66, 9, 47)
+    P = np.round(P)                                              # renk_uyum P'yi goruntuden okur: tam sayi
+    z['_konum'] = np.array([K[k] for k in ('ana', 'isim1', 'cember')]); z['_ad'] = np.array(['ana', 'isim1', 'cember'])
+    src = (YAMA / "renk_uyum.py").read_text(encoding="utf-8")
+    def kos(parca, esle=False):
+        Pr = P.copy(); gl = dict(np=np, cv2=cv2, P=Pr, z=z, K=K, OGELER=de.OGELER_RU, log=lambda *a_: None, SADECE_OLC=False, de00=lambda *a_: 0.0, os=os, sys=sys,
+                                __file__=str(YAMA / "renk_uyum.py"), lab=lambda x: cv2.cvtColor((x.reshape(-1, 1, 3) / 255).astype(np.float32), cv2.COLOR_RGB2Lab).reshape(-1, 3))
+        e0 = os.environ.get('DOKU_ESLE'); os.environ['DOKU_ESLE'] = '1' if esle else '0'; d0 = de._de00
+        try:
+            import skimage  # noqa: F401
+        except ImportError:                                      # test ortaminda skimage yok: esle raporundaki dE00 renk_uyum.py de00 ile (piksele etkisi yok)
+            ns = {}; exec("import numpy as np\n" + src[src.index("def de00"):src.index("lab = lambda")], ns)
+            de._de00 = lambda x_, y_: ns["de00"](tuple(map(float, x_)), tuple(map(float, y_)))
+        try: exec(parca, gl)
+        finally:
+            de._de00 = d0
+            if e0 is None: os.environ.pop('DOKU_ESLE', None)
+            else: os.environ['DOKU_ESLE'] = e0
+        return Pr, gl
+    i, j = src.index("def ic(ad):"), src.index("sonra = {ad: round")
+    Pr, _ = kos(src[i:j])
+    Ib, d = de.girdi_beklenen(P, z, K); fk = float(np.abs(Ib - Pr).max())
+    kontrol(f"F1: girdi_beklenen = renk_uyum.py oge kaydirmasi (en buyuk fark {fk:.5f}; d isim1 {np.round(d['isim1'], 2).tolist()})", fk < 1e-3 and abs(float(d['isim1'][0])) > 5, fk)
+    m_ = re.search(r"DOKU_KAYF = ([0-9.]+)\n", (YAMA / "siparis_kapi.py").read_text(encoding="utf-8"))
+    kontrol("R -> I kaydirma kontrolu: esik siparis_kapi.py'de (DOKU_KAYF)", m_ is not None)
+    if m_ is None: return
+    ek = float(m_.group(1)); j2 = src.index('# ChatGPT "&"'); blok = src[i:j2]
+    sat = "    L = lab(reg[sec]) + d[None, :] * a[sec][:, None]"; kon = "    x, y = K[ad]; a, m = ic(ad); h, w = a.shape\n    d = Lana - ortanca(ad)"
+    kontrol("renk_uyum.py: kaydirma satiri, kaydirma_ri esleme ONCESI ve doku_olcum.json'a yazim", sat in blok and kon in blok
+            and blok.index("_de.kaydirma_ri(_R8, P, z, K)") < blok.index("_de.esle(P, z, K, OGELER)") and "kaydirma_ri=_kri" in src)
+    if sat not in blok or kon not in blok: return
+    mut = [("temiz (eslemeli)", blok, True),
+           ("I'ye +2 L*", blok.replace(sat, "    L = lab(reg[sec]) + (d + np.array([2.0, 0, 0], np.float32))[None, :] * a[sec][:, None]"), False),
+           ("I'ye -2 L*", blok.replace(sat, "    L = lab(reg[sec]) + (d - np.array([2.0, 0, 0], np.float32))[None, :] * a[sec][:, None]"), False),
+           ("yanlis oge (isim1 <-> cember)", blok.replace(kon, "    x, y = K[{'isim1': 'cember', 'cember': 'isim1'}.get(ad, ad)]; a, m = ic(ad); h, w = a.shape\n    d = Lana - ortanca(ad)"), False),
+           ("alfasiz kaydirma", blok.replace(sat, "    L = lab(reg[sec]) + d[None, :]"), False)]
+    for ad, kod, bek in mut:
+        Pe, gl = kos(kod, esle=True); kr = gl.get('_kri') or {}; en = max(kr.values()) if kr else None
+        esle_kostu = bool(gl.get('_doku_esle')) and float(np.abs(Pe - P).max()) > 0
+        ok = en is not None and esle_kostu and set(kr) == {'isim1', 'cember'} and ((en <= ek) is bek)
+        kontrol(f"R -> I kaydirma ({'PASS' if bek else 'FAIL'} beklenir) {ad}: oge basina en buyuk dE76 {kr} (esik {ek}; esleme kostu {esle_kostu})", ok, kr)
+    ks = (YAMA / "siparis_kapi.py").read_text(encoding="utf-8")
+    kontrol("kapi j: farkd6 / uc3 referansi girdi_beklenen (F1); kaydirma_ri doku_olcum.json'dan, yoksa / esik ustu ENGEL", "_de.girdi_beklenen(_O, z, K)[0]" in ks
+            and "once=_O, girdi=_Ig" in ks and "_kr = dict(_dj.get('kaydirma_ri') or {})" in ks
+            and "(['kaydirma_ri'] if (not isinstance(v_.get('kaydirma_ri'), (int, float)) or v_['kaydirma_ri'] > DOKU_KAYF) else [])" in ks
+            and "'kaydirma_ri: '" in ks and "kaydirma_formul" not in ks)
+
+
+yerel_leke_testi()
+beklenen_testi()
+f1_kaydirma_testi()
 print("halka_yama testi: %d FAIL" % len(HATA))
 sys.exit(1 if HATA else 0)

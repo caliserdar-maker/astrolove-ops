@@ -55,6 +55,8 @@ Lana = ortanca('ana')
 once = {ad: round(de00(Lana, ortanca(ad)), 2) for ad in OGELER if ad in K}
 log('dE00 once', once)
 if SADECE_OLC: print(json.dumps(once)); sys.exit(0)
+if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara (Merkez): R -> I kaydirma kontrolu icin kaynak (P tam sayi)
+    _R8 = P.astype(np.uint8)
 kay = {}
 MDEG = np.zeros(P.shape[:2], bool)                                         # degisen pikseller (DB/PW: titresim yalniz burada, zemin plaka ile ayni)
 for ad in OGELER:
@@ -67,6 +69,8 @@ for ad in OGELER:
 sonra = {ad: round(de00(Lana, ortanca(ad)), 2) for ad in OGELER if ad in K}
 if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara 2026 (KARARLAR_20261218_32 / _35; bayrak, varsayilan KAPALI): doku eslemesi
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import doku_esle as _de   # cekirdek L* dagilimi + L*'ye gore a*b* -> ana sembol
+    _kri = _de.kaydirma_ri(_R8, P, z, K); del _R8                     # 19 Ara (Merkez): R -> I kaydirmasi bagimsiz formulle birebir mi (kapi j esigi)
+    log('kaydirma R->I (oge basina en buyuk dE76)', _kri)
     _doku_esle = _de.esle(P, z, K, OGELER)
     sonra = {ad: round(de00(Lana, ortanca(ad)), 2) for ad in OGELER if ad in K}
     log('doku esleme (cekirdek L* P10/P50/P90 once -> sonra)', _doku_esle)
@@ -141,6 +145,6 @@ if os.environ.get('TESLIM_JPG'):
             log(f'[{i}/{len(LS)}] {o} MB {tablo[o]["mb"]} halka {tablo[o].get("halka")} | gecen {g_/60:.1f} dk | kalan ~{g_/i*(len(LS)-i)/60:.1f} dk | %{100*i//len(LS)}')
             json.dump(tablo, open(f'{H}/OLCU_TABLO.json', 'w'), indent=1)
 if os.environ.get('DOKU_ESLE') == '1':                                 # 19 Ara: doku olcusu (son kayan nokta goruntu P; kapi j son JPEG'den ayrica olcer)
-    json.dump(dict(esleme=_doku_esle, olcu=_de.olc(P, z, K, [a_ for a_ in OGELER if a_ in K])), open(f'{OD}/{c}/doku_olcum.json', 'w'), indent=1)
+    json.dump(dict(esleme=_doku_esle, kaydirma_ri=_kri, olcu=_de.olc(P, z, K, [a_ for a_ in OGELER if a_ in K])), open(f'{OD}/{c}/doku_olcum.json', 'w'), indent=1)
 json.dump(dict(once=once, sonra=sonra, kaydirma=kay, teslim=teslim, PASS=all(v <= 1.0 for v in sonra.values())), open(f'{OD}/{c}/renk_olcum.json', 'w'), indent=1)
 log('bitti', 'PASS' if all(v <= 1.0 for v in sonra.values()) else 'FAIL')
