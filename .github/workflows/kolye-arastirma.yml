@@ -11,11 +11,12 @@ name: kolye-arastirma
 # listesi alan suzgecli, katalog). 2. adim (Merkez "A ONAY" 19 Ara): pm_mockup_uret.py, 3 TASLAK urun -> mockup -> sil; publish/siparis YOK. Cikti Drive TEMP/PM_PRINTIFY_MOCKUP_20261219/uretim_<run_id>_<deneme>/ (okuma kosusu: kosu_<run_id>_<deneme>/).
 # Cikti yalniz Drive: TEMP/KOLYE_<run_id>_pazar/ ve TEMP/KOLYE_<run_id>_printify/ (--immutable). Dala commit YOK. Zamanlama YOK.
 # 3. adim (Merkez 19 Ara, PM c): pm_is=tara -> pm_boy_tara.py (YALNIZ GET katalog; urun / taslak YOK). Varsayilan tara;
-#   uret yalniz acik secimle (pm_is=uret). Cikti Drive TEMP/PM_PRINTIFY_MOCKUP_20261219/<pm_is>_<run_id>_<deneme>/.
+#   uret yalniz acik secimle (pm_is=uret). 4. adim (Merkez 19 Ara, KARARLAR_20261219_33 "daha cekici mockup"): pm_is=cesit ->
+#   ayni Yengec-Akrep 16x24 dosyasi, poster blueprint/basici basina 1 TASLAK urun (en cok 18) -> mockup -> sil (A ONAY sartlari ayni). Cikti Drive TEMP/PM_PRINTIFY_MOCKUP_20261219/<pm_is>_<run_id>_<deneme>/.
 on:
   workflow_dispatch:
     inputs:
-      pm_is: {description: "tara (yalniz GET katalog boy taramasi) | uret (taslak urun -> mockup -> sil)", type: choice, options: [tara, uret], default: tara}
+      pm_is: {description: "tara (yalniz GET katalog boy taramasi) | uret (taslak urun -> mockup -> sil)", type: choice, options: [tara, uret, cesit], default: tara}
 permissions:
   contents: read
 jobs:
@@ -96,7 +97,7 @@ jobs:
     runs-on: ubuntu-latest
     # Bu dalda Etsy isi (kilit) kapali. Sure: uret adimi 12 dk sinir (asilirsa adim kesilir), ardindan if: always() temizle adimi
     # (6 dk) etiketli taslak urunleri bulur, siler, dogrular. Is siniri 30 dk; iptalde de always() adimlari calisir.
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -184,15 +185,40 @@ jobs:
             G=$(python3 -c "import json,sys; g=json.loads(sys.argv[1]); g.append({'kod':sys.argv[2],'dosya':sys.argv[3],'variant_id':int(sys.argv[4])}); print(json.dumps(g))" "$G" "$KOD" "$F" "$VID")
           done
           printf '%s' "$G" > _g/girdi.json; python3 -c "import json; print([ (x['kod'], x['variant_id']) for x in json.load(open('_g/girdi.json'))])"
+      - name: PM girdi cesit (tek tasarim, poster blueprint/basici listesi; Drive TEMP salt okuma)
+        if: ${{ inputs.pm_is == 'cesit' }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p _out _g/c
+          AD="AstroLoveArt_Cancer_Scorpio_Midnight_Blue_16x24.jpg"
+          rclone copy "gdrive:ASTROLOVE/TEMP/HAT_TAMAMLAMA_20261219/50467802349" _g/c --include "/$AD" --include "/*/$AD" -q
+          N=$(find _g/c -type f -name "$AD" | wc -l)
+          [ "$N" = 1 ] || { echo "::error::baski dosyasi tam 1 olmali ($N): $AD"; exit 1; }
+          F=$(find _g/c -type f -name "$AD"); [ -s "$F" ] || { echo "::error::baski dosyasi bos"; exit 1; }
+          # blueprint:basici:varyant (tara_50472869121_1 BOY_TARAMA.csv; 2:3 dikey: 16x24, yoksa 12x18)
+          python3 - "$F" <<'PY'
+          import json, sys
+          L = ["282:450:101113", "282:2:101113", "282:99:101113", "763:72:75272", "804:99:75293", "852:73:100782", "1068:228:245846",
+               "1191:27:91692", "1220:450:101886", "1331:2:101371", "1697:39:116647", "97:450:33750", "494:36:66043", "554:69:70656",
+               "829:2:76662", "1309:234:99118"]
+          g = []
+          for s in L:
+              b, p, v = (int(x) for x in s.split(":"))
+              boy = "16x24" if v not in (33750, 66043, 70656, 76662, 99118) else "12x18"
+              g.append({"kod": f"CANCER_SCORPIO_MB_{boy}_B{b}_P{p}", "dosya": sys.argv[1], "variant_id": v, "blueprint_id": b,
+                        "print_provider_id": p})
+          json.dump(g, open("_g/girdi.json", "w"))
+          print(len(g), "girdi:", [x["kod"] for x in g])
+          PY
       - name: PM etiket (bu kosunun taslak urun basligi; temizlik yalniz bunu siler)
-        if: ${{ inputs.pm_is == 'uret' }}
+        if: ${{ inputs.pm_is == 'uret' || inputs.pm_is == 'cesit' }}
         run: |
           set -euo pipefail
           N=$(python3 -c "import secrets; print(secrets.token_hex(4))")
           echo "PM_ETIKET=PM TASLAK mockup ornegi (silinecek) ${{ github.run_id }}-${{ github.run_attempt }}-$N" >> "$GITHUB_ENV"
       - name: PM uret (taslak urun -> mockup -> sil; yayin YOK)
-        if: ${{ inputs.pm_is == 'uret' }}
-        timeout-minutes: 12
+        if: ${{ inputs.pm_is == 'uret' || inputs.pm_is == 'cesit' }}
+        timeout-minutes: 22
         run: |
           set -euo pipefail
           set +e

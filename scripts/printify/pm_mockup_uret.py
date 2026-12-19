@@ -18,7 +18,10 @@ her tekil GET 404, ve baslangic listesinde olmayan hicbir urun kalmamis (baslik 
 SystemExit (403, butce) dahil hicbir istisna silmeyi ya da URETIM.json / TEMIZLE.json yazimini kesmez.
 
 Kullanim:
-  pm_mockup_uret.py uret <girdi_json> <cikti>    girdi: [{"kod": "CANCER_SCORPIO_MB_16x24", "dosya": "<jpg>", "variant_id": 101113}] (en cok 3)
+  pm_mockup_uret.py uret <girdi_json> <cikti>    girdi: [{"kod": "CANCER_SCORPIO_MB_16x24", "dosya": "<jpg>", "variant_id": 101113,
+                                                  "blueprint_id": 282, "print_provider_id": 234}] (en cok AZAMI_URUN; bp/pp yoksa 282/234)
+                                                  Ayni dosya bir kez yuklenir. Bir urunun POST'u basarisizsa kayda yazilir, sonrakine gecilir
+                                                  (kosu sonunda yine kirmizi: "kismi").
   pm_mockup_uret.py temizle <cikti>             yalniz etiketli artik urunleri bulur, siler, dogrular (if: always() adimi)
   env PRINTIFY_API_KEY, PM_ETIKET. Cikti: URETIM.json / TEMIZLE.json, gorsel/<kod>_<kamera>.jpg"""
 import base64
@@ -45,9 +48,9 @@ IZIN = [
     ("GET", rf"/v1/shops/{MAGAZA}/products\.json"),
     ("DELETE", rf"/v1/shops/{MAGAZA}/products/[0-9a-f]{{24}}\.json"),
 ]
-AZAMI_URUN = 3
-AZAMI_ISTEK = 80
-AZAMI_TEMIZLIK = 60
+AZAMI_URUN = 18                       # Merkez 19 Ara (KARARLAR_20261219_33): cesit taramasi, poster blueprint/basici basina 1 taslak
+AZAMI_ISTEK = 200
+AZAMI_TEMIZLIK = 140
 ZAMAN = 30
 BEKLE = 0.7
 GORSEL_HOST = {"images.printify.com", "images-api.printify.com"}
@@ -267,7 +270,7 @@ def uret(girdi_yol, cikti):
         raise SystemExit(f"DUR: girdi 1..{AZAMI_URUN} kayit olmali")
     anahtar, etiket = ortam()
     sonuc = {"magaza": MAGAZA, "blueprint": BP, "saglayici": PP, "urunler": [], "silme": {}, "artik_urun": None}
-    hata = None
+    hata, yukleme, kismi = None, {}, []
     try:
         bas = liste_oku(anahtar, etiket)       # urun acmadan once magazadaki tum idler (son kontrol icin)
         if bas is None:
@@ -276,16 +279,20 @@ def uret(girdi_yol, cikti):
         (cikti / "BASLANGIC.json").write_text(json.dumps(sonuc["baslangic_idler"]), encoding="utf-8")   # ayri temizle adimi icin
         for g in girdi:
             kod_, dosya, vid = str(g["kod"]), Path(g["dosya"]), int(g["variant_id"])
-            if not re.fullmatch(r"[A-Z_]+_(MB|PW)_\d+x\d+", kod_):
+            bp, pp = int(g.get("blueprint_id", BP)), int(g.get("print_provider_id", PP))
+            if not re.fullmatch(r"[A-Z_]+_(MB|PW)_\d+x\d+(_B\d+_P\d+)?", kod_):
                 raise SystemExit(f"DUR: kod bicimi {kod_}")
-            b, boy = kucult(dosya)
-            k, up = istek("POST", "/v1/uploads/images.json", anahtar,
-                          {"file_name": f"pm_{kod_.lower()}.jpg", "contents": base64.b64encode(b).decode()})
-            if k not in (200, 201) or not isinstance(up, dict) or not up.get("id"):
-                raise SystemExit(f"DUR: yukleme HTTP {k} {str(up)[:200]}")
-            log(f"YUKLEME {kod_}: {up.get('id')} {boy}")
+            if str(dosya) not in yukleme:
+                b, boy = kucult(dosya)
+                k, up = istek("POST", "/v1/uploads/images.json", anahtar,
+                              {"file_name": f"pm_{kod_.lower()}.jpg", "contents": base64.b64encode(b).decode()})
+                if k not in (200, 201) or not isinstance(up, dict) or not up.get("id"):
+                    raise SystemExit(f"DUR: yukleme HTTP {k} {str(up)[:200]}")
+                yukleme[str(dosya)] = up
+                log(f"YUKLEME {kod_}: {up.get('id')} {boy}")
+            up = yukleme[str(dosya)]
             govde = {"title": f"{etiket} {kod_}", "description": "Temporary draft for mockup preview. Not for sale.",
-                     "blueprint_id": BP, "print_provider_id": PP, "visible": False,
+                     "blueprint_id": bp, "print_provider_id": pp, "visible": False,
                      "variants": [{"id": vid, "price": 2999, "is_enabled": True}],
                      "print_areas": [{"variant_ids": [vid], "placeholders": [
                          {"position": "front", "images": [{"id": up["id"], "x": 0.5, "y": 0.5, "scale": 1, "angle": 0}]}]}]}
@@ -294,7 +301,9 @@ def uret(girdi_yol, cikti):
             if re.fullmatch(r"[0-9a-f]{24}", pid):
                 OLUSAN.append(pid)
             if k not in (200, 201) or pid not in OLUSAN:
-                raise SystemExit(f"DUR: urun olusturma HTTP {k} (acildiysa etiketle silinir)")
+                kismi.append({"kod": kod_, "blueprint": bp, "saglayici": pp, "http": k, "yanit": maskele(str(p))[:300]})
+                log(f"URUN {kod_} (bp {bp} pp {pp}): HTTP {k}, atlandi (acildiysa etiketle silinir)")
+                continue
             log(f"URUN {kod_}: {pid} (taslak, visible=false, yayin yok)")
             imgs, d = [], {}
             for _ in range(6):                    # mockup listesi dolana kadar kisa bekleme
@@ -306,7 +315,7 @@ def uret(girdi_yol, cikti):
                 time.sleep(5)
             if d.get("title") != govde["title"]:
                 raise SystemExit(f"DUR: urun basligi beklenenden farkli ({pid})")
-            kayit = {"kod": kod_, "urun_id": pid, "upload_id": up.get("id"), "variant_id": vid, "visible": d.get("visible"),
+            kayit = {"kod": kod_, "blueprint": bp, "saglayici": pp, "urun_id": pid, "upload_id": up.get("id"), "variant_id": vid, "visible": d.get("visible"),
                      "external": d.get("external"), "mockup": []}
             for i in imgs:
                 cam = kamera(i.get("src"))
@@ -323,6 +332,7 @@ def uret(girdi_yol, cikti):
         try:
             ok = temizle(anahtar, etiket, sonuc)
         finally:
+            sonuc["acilamayan"] = kismi
             sonuc["istekler"] = ISTEKLER
             sonuc["sayac"] = SAYAC
             try:
@@ -333,6 +343,8 @@ def uret(girdi_yol, cikti):
         raise SystemExit(f"DUR: uretim hatasi ({sonuc.get('uretim_hata')}); temizlik basari={ok}")
     if not ok:
         raise SystemExit("DUR: silme dogrulanamadi ya da artik urun kaldi")
+    if kismi:
+        raise SystemExit(f"DUR: kismi uretim, acilamayan {len(kismi)} urun (temizlik basarili)")
 
 
 def temizle_kip(cikti):

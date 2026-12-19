@@ -55,8 +55,11 @@ class Sunucu:
             return Yanit(200, {})
         yol = urlparse(u).path
         if m == "POST" and yol.endswith("/uploads/images.json"):
+            self.yukleme = getattr(self, "yukleme", 0) + 1
             return Yanit(200, {"id": "up1"})
         if m == "POST" and yol.endswith("/products.json"):
+            if self.ayar.get("post400_bp") == json.loads(req.data)["blueprint_id"]:
+                self.hata(u, 400)
             self.sayac += 1
             pid = f"{self.sayac:024x}"
             self.govde.append(json.loads(req.data))
@@ -246,6 +249,30 @@ except SystemExit as e:
     c3 = e.code or 1
 t3 = json.loads((d3 / "temizle" / "TEMIZLE.json").read_text())
 k("temizle + BASLANGIC.json: baslangicta olmayan urun -> kirmizi, silinmez", c3 != 0 and t3["baslangicta_olmayan"] == ["d" * 24] and "d" * 24 in s.urun)
+
+# 9h cesit: ayni dosya, farkli bp/pp -> tek yukleme; bir POST 400 -> atlanir, digerleri acilip silinir, kosu kirmizi
+def kos_cesit(s, bps):
+    sifirla(s)
+    d = tempfile.mkdtemp()
+    from PIL import Image
+    Image.new("RGB", (400, 600), "navy").save(Path(d) / "t.jpg")
+    g = [{"kod": f"CANCER_SCORPIO_MB_16x24_B{b}_P{pp}", "dosya": str(Path(d) / "t.jpg"), "variant_id": 101113,
+          "blueprint_id": b, "print_provider_id": pp} for b, pp in bps]
+    (Path(d) / "g.json").write_text(json.dumps(g))
+    sys.argv = ["x", "uret", str(Path(d) / "g.json"), str(Path(d) / "o")]
+    try:
+        P.main(); c_ = 0
+    except SystemExit as e:
+        c_ = e.code or 1
+    return c_, json.loads((Path(d) / "o" / "URETIM.json").read_text())
+
+
+s = Sunucu(); c, r = kos_cesit(s, [(282, 450), (804, 99), (1220, 105)])
+k("cesit: tek yukleme, bp/pp govdede, cikis 0", c == 0 and s.yukleme == 1 and
+  [(g["blueprint_id"], g["print_provider_id"]) for g in s.govde] == [(282, 450), (804, 99), (1220, 105)] and r["artik_urun"] == [])
+s = Sunucu(post400_bp=804); c, r = kos_cesit(s, [(282, 450), (804, 99), (1220, 105)])
+k("cesit: POST 400 atlandi, 2 urun acilip silindi, kismi -> cikis != 0", c != 0 and len(r["acilamayan"]) == 1 and
+  len(r["urunler"]) == 2 and r["silinen_ve_dogrulanan"] is True and len(s.urun) == len(YABANCI))
 
 # 10 temizle kipi: yalniz bu etiket
 s = Sunucu(); sifirla(s)
