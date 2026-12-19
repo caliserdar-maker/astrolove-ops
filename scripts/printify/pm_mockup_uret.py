@@ -313,6 +313,10 @@ def uret(girdi_yol, cikti):
                 if imgs:
                     break
                 time.sleep(5)
+            if k != 200:                          # gecici GET hatasi: urun OLUSAN'da, temizlikte silinir; tarama surer
+                kismi.append({"kod": kod_, "blueprint": bp, "saglayici": pp, "http": k, "yanit": "GET urun basarisiz"})
+                log(f"URUN {kod_} ({pid}): GET HTTP {k}, mockup alinamadi (temizlikte silinir)")
+                continue
             if d.get("title") != govde["title"]:
                 raise SystemExit(f"DUR: urun basligi beklenenden farkli ({pid})")
             kayit = {"kod": kod_, "blueprint": bp, "saglayici": pp, "urun_id": pid, "upload_id": up.get("id"), "variant_id": vid, "visible": d.get("visible"),
@@ -323,6 +327,8 @@ def uret(girdi_yol, cikti):
                 kayit["mockup"].append({"kamera": cam, "src": i.get("src"), "is_default": i.get("is_default"),
                                         "sonuc": gorsel_indir(i.get("src"), hedef)})
             log(f"MOCKUP {kod_}: {[(m['kamera'], m['sonuc'][:12]) for m in kayit['mockup']]}")
+            if not any(str(m["sonuc"]).startswith("ok") for m in kayit["mockup"]):
+                kismi.append({"kod": kod_, "blueprint": bp, "saglayici": pp, "http": k, "yanit": "indirilen mockup yok"})
             sonuc["urunler"].append(kayit)
     except BaseException as e:  # noqa: BLE001  (SystemExit, KeyboardInterrupt dahil; temizlik yine yapilir)
         hata = e
