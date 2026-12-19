@@ -40,6 +40,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(KOK / "scripts" / "common"))
 
 KANIT_UCU = None                      # None (AYARSIZ) | "ping" | "oauth"; olcum kosusundan sonra ayri commit + inceleme (E6 b)
+# Etsy sirlari environment'a tasiniyor (KARARLAR_20261219_13; docs/SECRETS.md "Etsy sirlari environment'ta"). Bu betik repo duzeyi
+# secret yazar; environment sirri repo sirrini ezdigi icin tasima surerken GitHub secret yazan / silen modlar DUR verir. Olcum ve Drive
+# token dosyasi modlari (olc, alan_sil, alan_geri) serbest: tasimanin 0. adimi. False'a yalniz env'e uyarlama PR'i (ayri inceleme) ceker.
+ETSY_ORTAM_TASIMA = True
+GH_SIR_YAZAN = ("yedek", "prova", "degistir", "geri_al", "temizle")
 REPO_AD = "astrolove-ops"
 CANLI_AD, YEDEK_AD, YENI_AD = "ETSY_SHARED_SECRET", "ETSY_SHARED_SECRET_YEDEK", "ETSY_SHARED_SECRET_YENI"
 DENEME_AD, PROVA_AD, KOD_AD = "ETSY_SECRET_DENEME", "ETSY_SECRET_PROVA", "SIPARIS_KOD_ANAHTARI"
@@ -130,6 +135,8 @@ def kapi(mod=None):
     mod = mod if mod is not None else (os.environ.get("MOD") or "")
     if mod not in MODLAR:
         raise Dur("mod listede degil")
+    if ETSY_ORTAM_TASIMA and mod in GH_SIR_YAZAN:      # kilit / siparis kontrolunden once (is akisinin ilk adimi `kapi`)
+        raise Dur("Etsy sirlari environment'a tasiniyor: GitHub secret yazan mod env'e uyarlanmadan kosulmaz (docs/SECRETS.md)")
     if (os.environ.get("GITHUB_REF") or "") != "refs/heads/main":
         raise Dur("ref refs/heads/main degil")
     if (os.environ.get("GITHUB_RUN_ATTEMPT") or "") != "1":
@@ -896,10 +903,14 @@ def calis(argv):
         if komut == "prova_son":
             if kapi() != "prova":
                 raise Dur("prova_son yalniz prova modunda")
+            if ETSY_ORTAM_TASIMA:
+                raise Dur("Etsy sirlari environment'a tasiniyor: GitHub secret yazan mod env'e uyarlanmadan kosulmaz (docs/SECRETS.md)")
             m_prova_son()
             return 0
         if komut not in ISLEV or kapi() != komut:
             raise Dur("mod / komut uyusmuyor")
+        if ETSY_ORTAM_TASIMA and komut in GH_SIR_YAZAN:
+            raise Dur("Etsy sirlari environment'a tasiniyor: GitHub secret yazan mod env'e uyarlanmadan kosulmaz (docs/SECRETS.md)")
         if komut in KANITLI and KANIT_UCU not in ("ping", "oauth"):
             raise Dur("kanit ucu AYARSIZ (olcum sonrasi ayri commit ve incelemeyle ayarlanir)")
         ISLEV[komut]()

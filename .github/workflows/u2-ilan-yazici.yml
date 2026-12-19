@@ -26,6 +26,7 @@ jobs:
   ilan:
     if: ${{ inputs.mod != 'yayin' }}
     runs-on: ubuntu-24.04
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 210   # kilit bekleme en cok 120 dk + girdi 15 + betik 60 + geri yazim (inceleme O4)
     steps:
       - name: Onay ve girdi kapisi (checkout oncesi)

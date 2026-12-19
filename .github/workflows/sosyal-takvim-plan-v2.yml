@@ -13,6 +13,7 @@ on:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 150
     env:
       O: gdrive:ASTROLOVE/TEMP/SOSYAL_TAKVIM_PLAN_20261020/V2

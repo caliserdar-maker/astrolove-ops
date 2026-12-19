@@ -17,6 +17,7 @@ env:
 jobs:
   kontrol:
     runs-on: ubuntu-24.04
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 150   # kilit_bekle en fazla 120 dk bekleyebilir
     steps:
       - name: Girdi kapisi

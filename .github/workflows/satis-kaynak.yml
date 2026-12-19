@@ -17,6 +17,7 @@ on:
 jobs:
   oku:
     runs-on: ubuntu-latest
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 130
     steps:
       - uses: actions/checkout@v4

@@ -23,6 +23,7 @@ permissions:
 jobs:
   any-sign-pair:
     runs-on: ubuntu-24.04
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 150
     steps:
       - name: Girdi kapisi + maske (ILK adim; checkout ve Drive'dan ONCE)

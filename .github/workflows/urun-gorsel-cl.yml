@@ -12,6 +12,7 @@ on:
 jobs:
   uret:
     runs-on: ubuntu-latest
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 90
     env:
       O: gdrive:ASTROLOVE/TEMP/URUN_GORSEL_CL_20261021
