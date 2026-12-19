@@ -34,7 +34,8 @@ bolumu okunmadan baslanmaz.
   refresh token her kosuda geri yazilir (bkz. docs/SECRETS.md). Ayni anda tek
   Etsy kosusu: `scripts/etsy/kilit_bekle.py` (28 Eyl 2026, Serdar onayi; GitHub
   `concurrency: etsy-token` KULLANILMAZ, bekleyen kosuyu iptal ediyordu). Yeni Etsy
-  workflow'u: `permissions: actions: read` + token indirmeden ve ilk Etsy isteginden hemen
+  workflow'u: `environment: etsy` (Etsy sirlari environment'ta, KARARLAR_20261219_13; docs/SECRETS.md; denetim
+  scripts/etsy/etsy_ortam.py) + `permissions: actions: read` + token indirmeden ve ilk Etsy isteginden hemen
   ONCE `GH_TOKEN: ${{ github.token }}` ile `python3 scripts/etsy/kilit_bekle.py` adimi (Serdar 7 Kas: checkout, kurulum ve
   Etsy disi girdi indirme kilitten once olabilir; token ile Etsy kosularinin yazdigi Drive durumu (DURUM, plan) kilitten SONRA
   indirilir; sira dogrulugu degismez, kilit_bekle.py kendinden once olusan tum aktif kume kosularini bekler).

@@ -62,6 +62,7 @@ jobs:
     needs: kilit
     if: ${{ needs.kilit.outputs.atla != 'true' }}
     runs-on: ubuntu-24.04
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

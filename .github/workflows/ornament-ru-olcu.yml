@@ -16,6 +16,7 @@ env:
 jobs:
   ru:
     runs-on: ubuntu-24.04
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 120
     steps:
       - name: Girdi kapisi

@@ -1005,8 +1005,10 @@ def test_workflow_sozlesmesi():
         assert 'rclone copyto _out/ILAN_IZI.json "gdrive:$SPEC_KLASOR/ILAN_IZI.json"' in blok
     Ai, bi = _job_adimlari(t, "ilan")
     Ay, by = _job_adimlari(t, "yayin")
-    # yayin ayri job + environment serdar-yayin (O1 c); ilan job'unda environment yok, yayin calismaz
-    assert "if: ${{ inputs.mod == 'yayin' }}\n    environment: serdar-yayin\n" in by and "environment:" not in bi
+    # yayin ayri job + environment serdar-yayin (O1 c); ilan job'unda serdar-yayin yok, yayin calismaz. ilan job'unun environment'i
+    # yalniz `etsy` (Etsy sirlari environment'ta, KARARLAR_20261219_13; onaylayicisiz, dal politikasi main; scripts/etsy/etsy_ortam.py)
+    assert "if: ${{ inputs.mod == 'yayin' }}\n    environment: serdar-yayin\n" in by and "serdar-yayin" not in bi
+    assert re.findall(r"^    environment:.*$", bi, re.M) == ["    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)"], bi
     assert "if: ${{ inputs.mod != 'yayin' }}" in bi
     # ortak adimlar birebir ayni (kayma yok); fark yalniz yayin'in KARARLAR indirmesi ve kapidaki IS
     assert set(Ay) - set(Ai) == {"KARARLAR kaydi indir (Serdar onayi, Etsy disi, KILITTEN ONCE)", ENV_ADIM} and set(Ai) <= set(Ay), \

@@ -22,6 +22,7 @@ jobs:
   tara:
     if: ${{ github.event_name == 'workflow_dispatch' || vars.SIPARIS_OTOMATIK_ACIK == '1' }}
     runs-on: ubuntu-24.04
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 140
     steps:
       - uses: actions/checkout@v4

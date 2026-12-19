@@ -820,7 +820,8 @@ def is_akisi_denetle(ad, yml_metni, aktifler):
         neden = ", ".join([f"{m} [{'yayina alir' if siniflar.get(m, ('aktif',))[0] == 'aktif' else 'taslaga updateListing yazar'}]"
                            for m in calisan] + [f"satir ici state=active ({x})" for x in satir])
         if (ad, jad) in ISTISNA:
-            if job.get("if") == ISTISNA[(ad, jad)] and _env_adi(job) is None:
+            # environment yok ya da yalniz `etsy` (Etsy sirlari, onaylayicisiz; KARARLAR_20261219_13, scripts/etsy/etsy_ortam.py)
+            if job.get("if") == ISTISNA[(ad, jad)] and _env_adi(job) in (None, "etsy"):
                 continue
             hatalar.append(f"{ad}:{jad}: istisna kosulu bozuk (if {job.get('if')!r}); {neden}")
             continue

@@ -27,6 +27,7 @@ env:
 jobs:
   yaz:
     runs-on: ubuntu-24.04
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 300
     steps:
       - name: Onay ve girdi kapisi (checkout oncesi)

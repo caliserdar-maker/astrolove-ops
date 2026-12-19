@@ -33,6 +33,7 @@ permissions:
 jobs:
   tara:
     runs-on: ubuntu-latest
+    environment: etsy   # Etsy sirlari environment'ta (KARARLAR_20261219_13)
     timeout-minutes: 180     # kilit_bekle en fazla 120 dk + okuma en cok 45 dk + Drive
     steps:
       - uses: actions/checkout@v4

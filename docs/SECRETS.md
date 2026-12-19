@@ -60,19 +60,50 @@ versiyonlanmayan bir `.env` dosyasinda tutulur.
 - `ETSY_REFRESH_TOKEN` GitHub secret'i kullanilmaz; hicbir workflow bu
   secret'i okumaz. Colab veya baska bir ortamdan ayni dosya disinda bir
   token ile Etsy'ye baglanilmaz.
-- `ETSY_API_KEY` (keystring) kalicidir ve GitHub Secrets'ta kalir.
+- `ETSY_API_KEY` (keystring) kalicidir ve GitHub Secrets'ta kalir (19 Ara'dan beri environment duzeyinde; asagida "Etsy sirlari
+  environment'ta").
   `ETSY_SHARED_SECRET` yenilenebilir; yalniz `etsy-secret-gecis` is akisiyla
   degistirilir (asagida "Etsy shared secret gecisi"). Etsy v3 `x-api-key`
   basligi `keystring:shared_secret` bicimindedir.
-- `ETSY_SHOP_ID` sabittir ve GitHub Secrets'ta kalir.
+- `ETSY_SHOP_ID` sabittir ve GitHub Secrets'ta kalir (environment duzeyinde, ayni bolum).
 - Ayni anda yalnizca TEK Etsy kosusu calisir (concurrency grubu); iki kosu
   ayni dosyayi paralel yenilerse biri gecersiz token ile kalir.
 - Not: Drive TEMP'te `etsy_tokens.json` adli ikinci, eski bir dosya daha
   vardir (9 Agu tarihli OAuth kurulumundan). Gecerli dosya `ETSY_TOKEN.json`
   olanidir; eski dosya karistirilmamalidir.
 
+## Etsy sirlari environment'ta (KARARLAR_20261219_13, Serdar "tasinsin"; 19 Ara 2026)
+
+- Amac: `ETSY_API_KEY`, `ETSY_SHARED_SECRET`, `ETSY_SHOP_ID` repo duzeyinden (her dalin her is akisi okur) yalniz `main`'den
+  kosan job'larin okuyabildigi environment duzeyine tasinir. Bir job'un tek environment'i olur; bu yuzden iki environment:
+  - `etsy`: gerekli onaylayici YOK (okuma ve siparis hatti onay beklemez, kesintisiz), dal politikasi yalniz `main`, admin
+    atlatmasi kapali. Okuyan ve yazan her Etsy job'u `environment: etsy` tasir (177 job, 19 Ara).
+  - `serdar-yayin`: yalniz u2-ilan-yazici `yayin` job'u (environment'i zaten `serdar-yayin`); ayni uc sir burada da tanimli olur.
+  Yayin onayi degismez: ilani yayina alabilen yazim `serdar-onay` kapi job'u ile Serdar onayina bagli (docs/YAYIN_KILIDI.md).
+- Denetim: `scripts/etsy/etsy_ortam.py --kok .` (CI: ai-beyan-test `scripts/etsy/test_etsy_ortam.py`). Etsy sirrina (job ya da
+  is akisi duzeyi `env:`) erisen her job'un environment'i `etsy` ya da `serdar-yayin`; dinamik sir erisimi (`secrets[...]`,
+  `toJSON(secrets)`) ve yeniden kullanilan is akisina sir gecirme FAIL. Yeni Etsy job'u: `environment: etsy` (`--ekle` satiri ekler).
+- ISTISNA: `etsy-secret-gecis.yml` (`gecis`) environment'siz kalir; repo duzeyi `ETSY_SHARED_SECRET`'i YAZAR. Tasima basladiktan sonra
+  environment'a yazacak sekilde ayri PR ile uyarlanana kadar KOSULMAZ: env sirri repo sirrini ezdigi icin gecis repo duzeyini
+  degistirir, job'lar eski env degerini okur, Etsy'de "completed" sonrasi tum Etsy isleri 401 olur. Repo duzeyi silindikten sonra
+  kosulursa canli sir bos gelir ve sir okuyan her modda DUR verir.
+- Bilinen davranis (beklenen FAIL): environment'ta dal politikasi `main` olduktan sonra `main` disi daldan tetiklenen Etsy job'u
+  baslamadan durur (eski daldan yazim / okuma yok). Push tetikli Etsy is akislari (pod-audit, seo-attribute-followup,
+  seo-live-snapshot) zaten yalniz `main`. Zamanlanmis isler varsayilan dalda (`main`) kosar.
+- Sinir (dogrulanmali, docs bu sinirlari kapatmaz): (1) Drive `ETSY_TOKEN.json` icinde `shared_secret` alani DOLU ise
+  `etsy_common.TokenStore` dosyadaki degeri kullanir ve `RCLONE_CONF_B64` (repo duzeyi) olan her is akisi o dosyayi okuyabilir; alan
+  durumu `etsy-secret-gecis` `olc` ile olculur, DOLU ise `alan_sil` (Serdar onayli kosular). (2) `OPS_ADMIN_TOKEN` (repo duzeyi;
+  Contents + Workflows yazma) ile `main`'e is akisi itilebilir; `main`'e dogrudan push serbest oldugu surece dal politikasi yalniz
+  `main` disi dallari durdurur. (3) Sirlarin degeri hicbir dosyaya, mesaja, is akisi girdisine yazilmaz; degeri yalniz Serdar
+  GitHub arayuzunden girer.
+- Gecis sirasi (Serdar kilavuzu: Drive OFIS KILAVUZ_ETSY_SIR_TASIMA_20261219): (1) `etsy` environment'i, once dal politikasi `main`
+  (sirdan ONCE); (2) uc sir `etsy`'ye ve `serdar-yayin`'a; (3) bu PR main'e; (4) dogrulama: `main`'den salt okuma Etsy kosusu 200,
+  `main` disi daldan ayni kosu environment'ta durur; (5) EN SON repo duzeyi uc sir silinir; (6) ayni salt okuma kosusu yeniden 200.
+
 ## Etsy shared secret gecisi (KARAR, 12 Kasim 2026)
 
+- UYARI (19 Ara): Etsy sirlari environment'a tasindiktan sonra bu gecis environment'a yazacak sekilde uyarlanmadan KOSULMAZ
+  (yukarida "Etsy sirlari environment'ta", ISTISNA).
 - Is akisi `.github/workflows/etsy-secret-gecis.yml`, betik
   `scripts/etsy/secret_gecis.py`, test `scripts/etsy/test_secret_gecis.py`.
   Girdi yalniz `mod` ve `onay`; sir degeri girdi olmaz. HER KOSU AYRI SERDAR
