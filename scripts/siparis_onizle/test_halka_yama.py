@@ -329,9 +329,15 @@ def f1_kaydirma_testi():
     def kos(parca, esle=False):
         Pr = P.copy(); gl = dict(np=np, cv2=cv2, P=Pr, z=z, K=K, OGELER=de.OGELER_RU, log=lambda *a_: None, SADECE_OLC=False, de00=lambda *a_: 0.0, os=os, sys=sys,
                                 __file__=str(YAMA / "renk_uyum.py"), lab=lambda x: cv2.cvtColor((x.reshape(-1, 1, 3) / 255).astype(np.float32), cv2.COLOR_RGB2Lab).reshape(-1, 3))
-        e0 = os.environ.get('DOKU_ESLE'); os.environ['DOKU_ESLE'] = '1' if esle else '0'
+        e0 = os.environ.get('DOKU_ESLE'); os.environ['DOKU_ESLE'] = '1' if esle else '0'; d0 = de._de00
+        try:
+            import skimage  # noqa: F401
+        except ImportError:                                      # test ortaminda skimage yok: esle raporundaki dE00 renk_uyum.py de00 ile (piksele etkisi yok)
+            ns = {}; exec("import numpy as np\n" + src[src.index("def de00"):src.index("lab = lambda")], ns)
+            de._de00 = lambda x_, y_: ns["de00"](tuple(map(float, x_)), tuple(map(float, y_)))
         try: exec(parca, gl)
         finally:
+            de._de00 = d0
             if e0 is None: os.environ.pop('DOKU_ESLE', None)
             else: os.environ['DOKU_ESLE'] = e0
         return Pr, gl
