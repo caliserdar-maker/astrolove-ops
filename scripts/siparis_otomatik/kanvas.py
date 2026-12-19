@@ -20,8 +20,15 @@ Kapilar (KAPI GEVSETME YASAGI; her biri bilinen PASS + bilinen FAIL ile test_oto
   K3 icerik payi: CIKTIDA ayni dedektorle icerik kutusu her kenardan >= KENAR (kanvas sarimina / on yuz payina icerik tasmaz).
   K4 dikis yok: poster kenari boyunca (her kenar 8 parca) parlaklik profilinin gecis bolgesindeki en buyuk adimi <= komsu x 1,5 + 0,6
      (kapi e formulu, siparis_kapi.py).
-  K5 olcek: s >= S_MIN (icerik beklenenden cok kuculmesin; dedektor hatasini yakalar).
+  K5 olcek: s >= S_MIN (icerik beklenenden cok kuculmesin; dedektor hatasini yakalar). Dayanak (inceleme B4, 19 Ara olcum, PISCES_SCORPIO
+     8x10, 11 harfli isim + 35 karakter mesaj): en kucuk yazi (mesaj satiri x-yuksekligi) H_N'de ~40 px = tam cozunurlukte ~44 px = 3,7 mm;
+     s = 0,75'te ~2,8 mm (okunur). Olculen s: MB 0,8964, PW 0,8929, CI 0,7567 ve WP 0,7576 (CI / WP yerlesiminde isim satiri kenara
+     0,8 in; gercek geometri, dedektor hatasi degil).
   K6 uzatma temiz: uzatma alaninda D > ESIK_D piksel orani <= 2 x poster zemin bandindaki oran + 0,002 (karo / dolgu artefakti yok).
+  K7 zemin rengi: her kenarda 8 parca; poster kenarinin icindeki serit (kucultulmus poster) ile ciktidaki gecis ve dis serit kanal
+     ortancalari farki <= K7_ESIK (inceleme B1: yumusak renk kaymasi / cerceve K4 ve K6'dan gecer).
+Dedektor ayrintilari: YATAY (inceleme B2) kucuk harf satirini tek bilesen yapar; doku modu (inceleme B3) yalniz dokulu zeminde (WP)
+  acilir, bkz. DOKU_* sabitleri. JPEG_Q merdiveni (inceleme B8): dosya 100 MB'i asarsa bir alt kalite, K1 secilen kaliteyi yazar.
 Kullanim: kanvas.py POSTER_JPG OLCU CIKTI_JPG KAPI_JSON  -> cikis 0 PASS (CIKTI yazilir), 1 FAIL (CIKTI silinir), 2 kullanim.
 """
 import hashlib
@@ -43,12 +50,23 @@ KENAR = 450                 # 1,5 in @ 300 dpi
 H_N = 2700                  # dedektor olcegi (satir)
 ESIK_D = 30
 E_ICERIK = 36               # H_N olceginde bilesen en buyuk kenari (yildiz <= 27, icerik harfi >= ~40)
+YATAY = 13                  # satir birlestirme: H_N olceginde yatay bosluk (harf / kelime arasi <= 12 px birlesir)
 PAY = 0.01                  # icerik kutusu genisletme (H orani)
 S_MIN = 0.75
 DOSYA_SINIRI = 100_000_000  # ortak.BOYUT_SINIRI["baski"] ile ayni
 K2_ORT, K2_P999, K2_MAKS, K2_BLOK = 1.0, 10.0, 12, 3.0   # olculen (MB, q100): ort 0,24-0,44, p99,9 3, maks 4, 32 px blok 0,98
 K4_KAT, K4_EK = 1.5, 0.6
-JPEG_Q = 100
+K7_ESIK = 5.0               # olcum 19 Ara (8x10): gercek MB 1,0, PW 0,0; sentetik 5 renk 1-2; bilinen bozuk: K7 mutasyonu (+8) ve CI / WP
+                            # kenar kopyalama seritleri (gercek CI 9,0, WP 25,0; gozle gorulen cizgiler) FAIL
+# dokulu zemin (WP; inceleme B3, 19 Ara olcum: gercek PISCES_SCORPIO 8x10, 5 renk). Ham D'nin dis %5 cercevedeki p99'u DOKU_P99'u
+# asarsa (WP 75; CI 16, MB 8, PW 0) kagit dokusu D > ESIK_D bilesenleri uretir (WP koselerde D p99,9 137 > yazi) ve kutu tum posteri
+# kaplar (s 0,61, K5 FAIL). Doku modu: goruntu MedianFilter(DOKU_MED) sonrasi D > DOKU_T VE renk (r, g kromatiklik) murekkep
+# rengine DOKU_RENK icinde; murekkep rengi merkezdeki (y %30-60, x %30-70) en guclu piksellerin (D >= merkez D'nin p{DOKU_MUR}'u ve > DOKU_T)
+# ortancasi (sembol her posterde merkezde; gercek WP merkezinde doku zayif, vinyet kenarda). Olculen pencere (WP): DOKU_T 40-60 dogru kutu (CI kutusuyla ayni: 216, 323, 1942, 2388 H_N'de), 35'te doku girer, 65'te
+# soldaki C harfi kaybolur (C harfi D max 79); 45 secildi (asiri bulma = K5 FAIL, kapali yonde). Mod girdi posterinde secilir, K3
+# ciktida AYNI modla olcer.
+DOKU_P99, DOKU_MED, DOKU_T, DOKU_MUR, DOKU_RENK = 40.0, 7, 45, 99, 0.05
+JPEG_Q = (100, 97, 95)      # kalite merdiveni (inceleme B8): dosya DOSYA_SINIRI'ni asarsa bir alt kalite; K1 / K2 secilen kaliteyle olculur
 
 
 def _norm(im):
@@ -65,10 +83,51 @@ def sapma(im):
     return np.abs(a - b).max(2) > ESIK_D, k
 
 
-def icerik_kutusu(im):
-    """PIL RGB -> (x0, y0, x1, y1) tam cozunurlukte (genisletilmemis) ya da None (icerik bulunamadi)."""
-    m, k = sapma(im)
-    lab, _ = nd.label(m, structure=np.ones((3, 3), bool))
+def doku_var(im):
+    """Ham D'nin dis %5 cercevedeki p99'u > DOKU_P99 -> (True / False, p99)."""
+    n, _ = _norm(im)
+    a = np.asarray(n, np.float32)
+    D = np.abs(a - np.asarray(n.filter(ImageFilter.GaussianBlur(H_N / 67)), np.float32)).max(2)
+    h, w = D.shape
+    e = max(1, int(0.05 * h))
+    f = np.zeros((h, w), bool)
+    f[:e] = f[-e:] = True
+    f[:, :e] = f[:, -e:] = True
+    p = float(np.percentile(D[f], 99))
+    return p > DOKU_P99, p
+
+
+def doku_maske(im):
+    """Doku modu maskesi (H_N olceginde) ve k; murekkep rengi bulunamazsa (None, k)."""
+    n, k = _norm(im)
+    m = n.filter(ImageFilter.MedianFilter(DOKU_MED))
+    a = np.asarray(m, np.float32)
+    D = np.abs(a - np.asarray(m.filter(ImageFilter.GaussianBlur(H_N / 67)), np.float32)).max(2)
+    t = a.sum(2) + 1
+    r, g = a[..., 0] / t, a[..., 1] / t
+    h, w = D.shape
+    mer = (slice(int(0.3 * h), int(0.6 * h)), slice(int(0.3 * w), int(0.7 * w)))
+    sec = np.zeros((h, w), bool)
+    sec[mer] = True
+    sec &= (D > DOKU_T) & (D >= np.percentile(D[mer], DOKU_MUR))
+    if sec.sum() < 500:
+        return None, k
+    r0, g0 = float(np.median(r[sec])), float(np.median(g[sec]))
+    return (D > DOKU_T) & (np.abs(r - r0) < DOKU_RENK) & (np.abs(g - g0) < DOKU_RENK), k
+
+
+def icerik_kutusu(im, doku=False):
+    """PIL RGB -> (x0, y0, x1, y1) tam cozunurlukte (genisletilmemis) ya da None (icerik bulunamadi). doku: doku_var() karari."""
+    if doku:
+        m, k = doku_maske(im)
+        if m is None:
+            return None
+    else:
+        m, k = sapma(im)
+    # satir birlestirme (inceleme B2): yatay YATAY px'lik bosluklar kapatilarak etiketlenir, olcu yalniz gercek D piksellerinden alinir;
+    # ayri ayri kucuk (x-yuksekligi < E_ICERIK) harfler kelime / satir olarak tek bilesen olur, tek yildiz kucuk kalir.
+    lab, _ = nd.label(nd.binary_dilation(m, structure=np.ones((1, YATAY), bool)), structure=np.ones((3, 3), bool))
+    lab[~m] = 0
     kut = [s for s in nd.find_objects(lab) if s is not None and max(s[0].stop - s[0].start, s[1].stop - s[1].start) >= E_ICERIK]
     if not kut:
         return None
@@ -199,6 +258,38 @@ def k4_dikis(out, y):
     return (not kotu or kotu[0][0] <= 0), (kotu[0][1:] if kotu else None)
 
 
+def k7_zemin(out, y):
+    """Zemin rengi (inceleme B1): her kenar 8 parca; poster kenarinin ICINDEKI w px serit (kucultulmus poster Ps, karisim oncesi) ile
+    ciktida poster kenarinin DISINDAKI w px serit (uzatma) ve kenar ICINDEKI gecis seridinin (karisim sonrasi) kanal basina ORTANCASI
+    karsilastirilir (yildiz / gren ortancayi bozmaz). Dusuk frekansli renk kaymasi (cerceve) K4 rampasina takilmaz; bu kapi yakalar.
+    -> (en buyuk |fark|, en kotu (yan, parca, tur))."""
+    ox, oy, Ws, Hs, f, Ps = y["ox"], y["oy"], y["Ws"], y["Hs"], y["gecis"], y["Ps"]
+    H, W = out.shape[:2]
+    en, nerede = 0.0, None
+    for yan in ("sol", "sag", "ust", "alt"):
+        dis_gen = ox if yan in ("sol", "sag") else oy
+        w = int(min(60, f, dis_gen))
+        if w < 2:
+            continue
+        for i in range(8):
+            if yan in ("sol", "sag"):
+                a0, a1 = f + i * (Hs - 2 * f) // 8, f + (i + 1) * (Hs - 2 * f) // 8
+                ref = Ps[a0:a1, :w] if yan == "sol" else Ps[a0:a1, Ws - w:]
+                gec = out[oy + a0:oy + a1, ox:ox + w] if yan == "sol" else out[oy + a0:oy + a1, ox + Ws - w:ox + Ws]
+                dis = out[oy + a0:oy + a1, ox - w:ox] if yan == "sol" else out[oy + a0:oy + a1, ox + Ws:ox + Ws + w]
+            else:
+                a0, a1 = f + i * (Ws - 2 * f) // 8, f + (i + 1) * (Ws - 2 * f) // 8
+                ref = Ps[:w, a0:a1] if yan == "ust" else Ps[Hs - w:, a0:a1]
+                gec = out[oy:oy + w, ox + a0:ox + a1] if yan == "ust" else out[oy + Hs - w:oy + Hs, ox + a0:ox + a1]
+                dis = out[oy - w:oy, ox + a0:ox + a1] if yan == "ust" else out[oy + Hs:oy + Hs + w, ox + a0:ox + a1]
+            r = np.median(ref.reshape(-1, 3).astype(np.float32), axis=0)
+            for tur, b in (("dis", dis), ("gecis", gec)):
+                d = float(np.abs(np.median(b.reshape(-1, 3).astype(np.float32), axis=0) - r).max())
+                if d > en:
+                    en, nerede = d, (yan, i, tur)
+    return en, nerede
+
+
 def donustur(poster, olcu, cikti, kapi_json):
     kayit = dict(olcu=olcu, PASS=False, kapi={})
     K = kayit["kapi"]
@@ -220,7 +311,9 @@ def donustur(poster, olcu, cikti, kapi_json):
         K["K1"] = dict(gecti=False, girdi=list(im.size), beklenen=[W, H])
         kayit["sebep"] = "poster piksel olcusu kanvas yer tutucusu degil"
         return bitir(1)
-    kutu = icerik_kutusu(im)
+    doku, p99 = doku_var(im)
+    kayit.update(doku=doku, cerceve_d_p99=round(p99, 1))
+    kutu = icerik_kutusu(im, doku)
     if kutu is None:
         kayit["sebep"] = "posterde icerik bulunamadi"
         return bitir(1)
@@ -241,15 +334,20 @@ def donustur(poster, olcu, cikti, kapi_json):
             kayit["sebep"] = str(e)
             return bitir(1)
         kayit["yerlesim"] = {k: v for k, v in y.items() if k != "Ps"}
-    Image.fromarray(out).save(cikti, "JPEG", quality=JPEG_Q, subsampling=0, dpi=(300, 300), optimize=True)
+    O = Image.fromarray(out)
     del out
+    for q in JPEG_Q:
+        O.save(cikti, "JPEG", quality=q, subsampling=0, dpi=(300, 300), optimize=True)
+        if os.path.getsize(cikti) < DOSYA_SINIRI:
+            break
+    del O
     c = Image.open(cikti)
     dpi = tuple(round(float(v)) for v in (c.info.get("dpi") or (0, 0)))
     from PIL import JpegImagePlugin
     alt = JpegImagePlugin.get_sampling(c)
     boyut = os.path.getsize(cikti)
     K["K1"] = dict(gecti=c.size == (W, H) and dpi == (300, 300) and alt == 0 and boyut < DOSYA_SINIRI, piksel=list(c.size), dpi=list(dpi),
-                   ornekleme_444=alt == 0, bayt=boyut)
+                   ornekleme_444=alt == 0, bayt=boyut, jpeg_kalite=q)
     C = np.asarray(c.convert("RGB"))
     if y is None:
         ref, ic = P, (slice(0, H), slice(0, W))
@@ -264,12 +362,13 @@ def donustur(poster, olcu, cikti, kapi_json):
     K["K2"] = dict(gecti=ort <= K2_ORT and p999 <= K2_P999 and maks <= K2_MAKS and blok <= K2_BLOK, ortalama=round(ort, 3), p999=round(p999, 2),
                    en_buyuk=maks, blok32=round(blok, 3), esik=[K2_ORT, K2_P999, K2_MAKS, K2_BLOK])
     del fark
-    ck = icerik_kutusu(Image.fromarray(C))
+    ck = icerik_kutusu(Image.fromarray(C), doku)
     pay = None if ck is None else min(ck[0], ck[1], W - ck[2], H - ck[3])
     K["K3"] = dict(gecti=pay is not None and pay >= KENAR, en_kucuk_pay_px=None if pay is None else round(pay), esik=KENAR)
     if y is None:
         K["K4"] = dict(gecti=True, not_="s = 1: uzatma yok, poster aynen")
         K["K6"] = dict(gecti=True, not_="s = 1: uzatma yok")
+        K["K7"] = dict(gecti=True, not_="s = 1: uzatma yok")
     else:
         g4, en = k4_dikis(C, y)
         K["K4"] = dict(gecti=g4, en_kotu=en, formul=f"adim <= komsu x {K4_KAT} + {K4_EK}")
@@ -284,6 +383,8 @@ def donustur(poster, olcu, cikti, kapi_json):
         bant[y0 + bb:y1 - bb, x0 + bb:x1 - bb] = False
         o_uz, o_b = float(m[uz].mean()) if uz.any() else 0.0, float(m[bant].mean()) if bant.any() else 0.0
         K["K6"] = dict(gecti=o_uz <= 2 * o_b + 0.002, uzatma_orani=round(o_uz, 5), bant_orani=round(o_b, 5))
+        d7, n7 = k7_zemin(C, y)
+        K["K7"] = dict(gecti=d7 <= K7_ESIK, en_buyuk_fark=round(d7, 2), en_kotu=n7, esik=K7_ESIK)
     kayit["PASS"] = all(v.get("gecti") for v in K.values())
     return bitir(0 if kayit["PASS"] else 1)
 

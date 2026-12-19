@@ -253,8 +253,14 @@ def kanvas_uret(e, asil, kid):
     if subprocess.run(["rclone", "copyto", kaynak, str(poster)], capture_output=True).returncode != 0 or not poster.is_file():
         return False, [], "kanvas: poster dosyasi indirilemedi"
     py = e.get("KANVAS_PY") or "/tmp/vk/bin/python"
-    r = subprocess.run([py, str(Path(__file__).resolve().parent / "kanvas.py"), str(poster), olcu, str(cikti), str(kapi)], capture_output=True, text=True)
+    try:
+        r = subprocess.run([py, str(Path(__file__).resolve().parent / "kanvas.py"), str(poster), olcu, str(cikti), str(kapi)], capture_output=True, text=True)
+    except OSError:                                                 # inceleme B5: kanvas ortami yok -> FAIL satiri yazilir (traceback ile dusmez)
+        poster.unlink(missing_ok=True)
+        return False, [], "kanvas ortami yok"
     print((r.stdout or "").strip()[-400:], flush=True)              # yalniz KANVAS satiri (kapi True / False; deger yok)
+    if r.returncode not in (0, 1):                                  # cokme: nedeni loga (kanvas.py stderr'i kisisel veri basmaz; inceleme B10)
+        print((r.stderr or "").strip()[-400:], flush=True)
     try:
         kk = json.loads(kapi.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -280,7 +286,7 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None, uya
     asil = [f for f in dosyalar if not f["Name"].endswith("_Preview.jpg")]
     if gecti and not asil:
         gecti, neden = False, "PASS ama teslim dosyasi yok"
-    kanvas = e.get("URUN") == "kanvas"
+    kanvas = e["URUN"] == "kanvas"                                 # inceleme B6: URUN zorunlu (main denetler), varsayilan poster YOK
     if kanvas and gecti:
         gecti, asil, neden = kanvas_uret(e, asil, kid)
     elif kanvas:
@@ -373,10 +379,13 @@ def belirsiz(e):
 if __name__ == "__main__":
     if sys.argv[1:] == ["belirsiz"]:
         sys.exit(belirsiz(dict(os.environ)))
-    for k in ("R", "YOL", "RENK", "OLCU", "TESLIM", "CIFT", "ETIKET", "T0", "GITHUB_RUN_ID"):
+    for k in ("R", "YOL", "RENK", "OLCU", "TESLIM", "CIFT", "ETIKET", "T0", "GITHUB_RUN_ID", "URUN"):
         if not os.environ.get(k):
             print(f"::error::{k} bos")
             sys.exit(2)
+    if os.environ["URUN"] not in ("poster", "kanvas"):
+        print("::error::URUN poster | kanvas")
+        sys.exit(2)
     if os.environ["YOL"] != "siparis_v2" and os.environ.get("ALT") not in ("yeni", "eski"):
         print("::error::ALT yeni | eski")
         sys.exit(2)

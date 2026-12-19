@@ -511,7 +511,7 @@ BENIM = 47600000000
 
 
 def b_env(**k):
-    e = dict(R="9000777201", IZ=ortak.iz("9000777201"), YOL="siparis_v2", ALT="", RENK="MIDNIGHT_BLUE", OLCU="11x14", TESLIM="baski",
+    e = dict(R="9000777201", IZ=ortak.iz("9000777201"), YOL="siparis_v2", ALT="", RENK="MIDNIGHT_BLUE", OLCU="11x14", TESLIM="baski", URUN="poster",
              CIFT="CANCER_LEO", TUR="degisken", ETIKET="TEST 9000777201", T0=str(time.time() - 30), GITHUB_RUN_ID=str(BENIM),
              GITHUB_REPOSITORY="sahte/depo", AZAMI_DK="5", ARALIK_SN="0", RUNNER_TEMP=str(TD / "rt"))
     e.update(k)
@@ -1359,7 +1359,7 @@ def bes_testleri():
                 ge = dict(x.split("=", 1) for x in genv.read_text().splitlines() if "=" in x)
                 be = b_env(GITHUB_RUN_ID=str(BENIM + 101), R=(g / "R").read_text(), IZ=(g / "IZ").read_text(), ETIKET=(g / "ETIKET").read_text(),
                            YOL=ge.get("YOL", ""), ALT=ge.get("ALT", ""), RENK=ge.get("RENK", ""), OLCU=ge.get("OLCU", ""), TESLIM=ge.get("TESLIM", ""),
-                           CIFT=ge.get("CIFT", ""), **({"FORM_ANAHTAR": ge["FORM_ANAHTAR"]} if "FORM_ANAHTAR" in ge else {}))
+                           CIFT=ge.get("CIFT", ""), URUN=ge.get("URUN", ""), **({"FORM_ANAHTAR": ge["FORM_ANAHTAR"]} if "FORM_ANAHTAR" in ge else {}))
                 with yakala():
                     BKx.sonuc(be, True, [dict(Name="AstroLoveArt_Cancer_Leo_Deep_Black_11x14.jpg", Size=10, ID="x", ModTime="2026-12-05T00:00:00Z")],
                               None, time.time(), "")
@@ -1548,9 +1548,10 @@ def son_testleri():
 KV_RENK = {"MIDNIGHT_BLUE": (14, 24, 64), "DEEP_BLACK": (14, 14, 16), "PURE_WHITE": (246, 246, 244), "CHAMPAGNE_IVORY": (240, 230, 210),
            "WARM_PARCHMENT": (232, 218, 190)}
 KV_ALTIN = (212, 170, 70)
+KV7_KAYMA = 8                                                # K7 mutasyonu: uzatma zemini yumusak kayma (inceleme B1: 8 gri duzeyi cerceve gozle secilir)
 
 
-def kv_poster(yol_, renk="MIDNIGHT_BLUE", W=2400, H=3000, yaricap=0.33, tohum=1):
+def kv_poster(yol_, renk="MIDNIGHT_BLUE", W=2400, H=3000, yaricap=0.33, tohum=1, kucuk_satir=None, doku=False):
     """Sentetik poster (gercek tasarim degil): renk zemini + radyal golge + gren + kucuk altin yildizlar (kenarlarda) + altin icerik
     (ince halka, sembol bloku, harf bloklu iki yazi satiri). yaricap: halka yaricapi / W (0,33 -> kenar payi 0,17 W < 1,5 in: kucultme gerekir)."""
     import numpy as np
@@ -1560,6 +1561,16 @@ def kv_poster(yol_, renk="MIDNIGHT_BLUE", W=2400, H=3000, yaricap=0.33, tohum=1)
     r = np.hypot((xx - W / 2) / W, (yy - H / 2) / H)
     z = np.array(KV_RENK[renk], np.float32)[None, None] * (1.08 - 0.25 * r[..., None]) + rng.normal(0, 1.6, (H, W, 3))
     a = np.clip(z, 0, 255)
+    if doku:                                                 # WP benzeri kagit dokusu (inceleme B3): koyu kahve lekeler (r 7-14 px, icerik harfinden
+        n_ = 0                                               # buyuk D, murekkep renginden farkli kromatiklik); gercek WP gibi merkez temiz (vinyet: doku
+        while n_ < 2500:                                     # kenarda; 19 Ara olcum: merkezdeki D > 100 piksellerin rengi murekkeple ayni), yazi satirlari dahil dis halkada
+            x, y, rr = int(rng.integers(0, W)), int(rng.integers(0, H)), int(rng.integers(7, 15))
+            if np.hypot((x - W / 2) / W, (y - H / 2) / H) < 0.3:
+                continue
+            n_ += 1
+            y0_, y1_, x0_, x1_ = max(0, y - rr), min(H, y + rr), max(0, x - rr), min(W, x + rr)
+            d2 = (yy[y0_:y1_, x0_:x1_] - y) ** 2 + (xx[y0_:y1_, x0_:x1_] - x) ** 2 < rr * rr
+            a[y0_:y1_, x0_:x1_][d2] = (110, 55, 15)
     alt = np.array(KV_ALTIN, np.float32)
     cx, cy, R = W / 2, 0.42 * H, yaricap * W
     halka = np.abs(np.hypot(xx - cx, yy - cy) - R) < 3
@@ -1574,6 +1585,10 @@ def kv_poster(yol_, renk="MIDNIGHT_BLUE", W=2400, H=3000, yaricap=0.33, tohum=1)
     for _ in range(40):                                      # yildiz: 4 px kare, kenar bandinda (icerik sayilmamali)
         x, y = int(rng.integers(5, W - 10)), int(rng.choice([rng.integers(5, 300), rng.integers(H - 300, H - 10)]))
         a[y:y + 4, x:x + 4] = alt
+    if kucuk_satir is not None:                              # inceleme B2: kucuk harf satiri (harf 20x24 px, H_N'de ~22 px < E_ICERIK; aralik 12 px:
+        for i in range(12):                                  # 6 px'te D halesi harfleri birlestirmeden de birlestirir, 18 px'te YATAY da birlestirmez; olculdu)
+            x0 = int(0.5 * W - 6 * 32 + i * 32)
+            a[kucuk_satir - 24:kucuk_satir, x0:x0 + 20] = alt
     Image.fromarray(a.astype(np.uint8)).save(yol_, "JPEG", quality=97, subsampling=0, dpi=(300, 300))
     return yol_
 
@@ -1600,6 +1615,27 @@ def kv_kapi_testleri():
         rc, d, var, o = kv_donustur(kv_poster(TD / f"kvp_{renk}.jpg", renk), ad=renk)
         t(f"KV1 bilinen PASS {renk} 8x10 (icerik kenara yakin, kucultme + zemin uzatma): K1-K6 PASS, cikti var",
           rc == 0 and d.get("PASS") is True and var and d.get("olcek", 1) < 1 and all(v.get("gecti") for v in d["kapi"].values()), json.dumps(d)[:400])
+    for renk in KV_RENK:
+        d = json.loads((TD / f"kv_{renk}.json").read_text(encoding="utf-8"))
+        t(f"KV1 {renk} sentetik duz zemin: doku modu KAPALI (cerceve D p99 <= {KV.DOKU_P99})", d.get("doku") is False, json.dumps(d)[:200])
+    dk = kv_poster(TD / "kvp_doku.jpg", "WARM_PARCHMENT", doku=True)
+    rc, d, var, o = kv_donustur(dk, ad="dk")
+    # sentetik icerik geometrisi: halka 0,33 W yaricap, merkez (0,5 W, 0,42 H) -> beklenen kutu x 0,17-0,83 W (408-1992), y 0,42 H - 0,33 W (468)
+    ik = d.get("icerik_kutusu") or [0, 0, 0, 0]
+    t("KV1 bilinen PASS dokulu zemin (WP benzeri lekeler) dedektoru: doku modu ACIK, K5 PASS, icerik kutusu halka geometrisinde (+-30 px)",
+      d.get("doku") is True and d["kapi"].get("K5", {}).get("gecti") is True
+      and abs(ik[0] - 408) <= 30 and abs(ik[2] - 1992) <= 30 and abs(ik[1] - 468) <= 30, json.dumps(d)[:400])
+    t("KV1 dokulu zemin uzatmasi (WP; 19 Ara: kenar dokusu uzatmada yok, dikis) kapidan GECMEZ -> FAIL, cikti YOK (WP kanvas kapali, fail-closed)",
+      rc == 1 and not var and not all(v.get("gecti") for v in d["kapi"].values()), json.dumps(d.get("kapi", {}))[:300])
+    for ad_, deg_, ack_ in (("DOKU_P99", 10 ** 6, "doku modu kapatilinca (eski dedektor) lekeler icerik sayilir"),
+                            ("DOKU_RENK", 10.0, "murekkep renk suzgeci kapatilinca lekeler icerik sayilir")):
+        asil_ = getattr(KV, ad_)
+        setattr(KV, ad_, deg_)
+        try:
+            rc, d, var, o = kv_donustur(dk, ad="dkm")
+        finally:
+            setattr(KV, ad_, asil_)
+        t(f"KV3 doku mutasyonu ({ad_}): {ack_} -> FAIL, cikti YOK (bilinen FAIL)", rc == 1 and not var, json.dumps(d)[:300])
     rc, d, var, o = kv_donustur(kv_poster(TD / "kvp_ic.jpg", yaricap=0.25), ad="ic")
     from PIL import Image
     esit = var and np.array_equal(np.asarray(Image.open(TD / "kv_ic.jpg").convert("RGB")).shape, (3000, 2400, 3))
@@ -1668,6 +1704,41 @@ def kv_kapi_testleri():
     finally:
         KV.ESIK_D = asil_e
     t("KV3 dedektor mutasyonu 2: sapma esigi kaldirilinca da fail-closed", rc == 1 and not var, json.dumps(d)[:200])
+
+    def bozk7(asil):                                         # inceleme B1: uzatma zemini YUMUSAK rampa ile kayar (cerceve); keskin basamak yok
+        def f(P, s, gk):
+            out, y = asil(P, s, gk)
+            H, W = out.shape[:2]
+            ax, ay = np.zeros(W, np.float32), np.zeros(H, np.float32)
+            xs, ys = np.arange(y["Ws"], dtype=np.float32), np.arange(y["Hs"], dtype=np.float32)
+            ax[y["ox"]:y["ox"] + y["Ws"]] = KV._yumusak(np.minimum(xs + 0.5, y["Ws"] - xs - 0.5) / y["gecis"])
+            ay[y["oy"]:y["oy"] + y["Hs"]] = KV._yumusak(np.minimum(ys + 0.5, y["Hs"] - ys - 0.5) / y["gecis"])
+            A = (ay[:, None] * ax[None, :])[:, :, None]
+            return np.clip(out.astype(np.float32) + KV7_KAYMA * (1 - A) + 0.5, 0, 255).astype(np.uint8), y
+        return f
+    rc, d, var, o = mutasyon("m7", "uzat", bozk7)
+    t(f"KV3 K7 mutasyon: uzatma zemini +{KV7_KAYMA} YUMUSAK kayinca (cerceve) K7 FAIL, cikti YOK", rc == 1 and not var and d["kapi"]["K7"]["gecti"] is False,
+      json.dumps(d.get("kapi", {}))[:400])
+    # inceleme B2: kucuk harf satiri (tek tek E_ICERIK altinda) icerik sayilir; satir kanvas kenarindan >= KENAR kalir (bagimsiz geometri)
+    alt_y = 3000 - 306
+    ks = kv_poster(TD / "kvp_kucuk.jpg", kucuk_satir=alt_y)
+
+    def satir_payi(d):
+        y = d.get("yerlesim") or {}
+        return None if not y else 3000 - (y["oy"] + alt_y * y["Hs"] / 3000)
+    rc, d, var, o = kv_donustur(ks, ad="ks")
+    p = satir_payi(d)
+    t("KV3 kucuk harf satiri: satir icerik sayilir, kanvasta kenardan >= 450 px (bilinen PASS)", rc == 0 and var and p is not None and p >= KV.KENAR,
+      f"pay {p} " + json.dumps(d)[:300])
+    asil_y = KV.YATAY
+    KV.YATAY = 1
+    try:
+        rc, d, var, o = kv_donustur(ks, ad="ks2")
+    finally:
+        KV.YATAY = asil_y
+    p = satir_payi(d)
+    t("KV3 kucuk harf mutasyonu: satir birlestirme kapatilinca satir 450 px payina girer (eski dedektor acigi; bilinen FAIL)",
+      p is not None and p < KV.KENAR, f"pay {p}")
 
 
 def kv_yol_testleri():
@@ -1784,7 +1855,7 @@ def kv_hat_testleri():
     kid = BENIM + 7
     kos = {str(kid): dict(status="completed", conclusion="success", path=".github/workflows/siparis-yardimci.yml", updated_at="2026-12-19T10:00:00Z")}
 
-    def senaryo(yaricap=0.33, sonuc_="success", olcu="8x10", yol_="siparis_v2", alt="", renk="MIDNIGHT_BLUE"):
+    def senaryo(yaricap=0.33, sonuc_="success", olcu="8x10", yol_="siparis_v2", alt="", renk="MIDNIGHT_BLUE", kpy=sys.executable):
         drive_sifirla()
         ad = f"AstroLoveArt_Cancer_Leo_{renk.title()}_{olcu}.jpg"
         if yol_ == "siparis_v2":
@@ -1800,7 +1871,7 @@ def kv_hat_testleri():
         else:
             yaz(d / ad, b"j" * 3000)
         yaz(d / ad.replace(".jpg", "_Preview.jpg"), b"p" * 100)
-        rc, o = b_kos(b_env(URUN="kanvas", OLCU=olcu, KANVAS_PY=sys.executable, YOL=yol_, ALT=alt, RENK=renk), kk)
+        rc, o = b_kos(b_env(URUN="kanvas", OLCU=olcu, KANVAS_PY=kpy, YOL=yol_, ALT=alt, RENK=renk), kk)
         kv = DRIVE / f"ASTROLOVE/SIPARIS/9000777201/KANVAS_{BENIM}"
         return rc, o, csv_oku("OFIS/SIPARIS_LINKLER.csv"), kv
     rc, o, li, kv = senaryo()
@@ -1829,6 +1900,16 @@ def kv_hat_testleri():
     finally:
         BK.kanvas_uret = asil
     t("KV10 mutasyon: kanvas adimi atlaninca kapisiz poster linki verilir (KV10 FAIL verir)", rc == 0 and "drive.google.com" in li, li[-200:])
+    rc, o, li, kv = senaryo(kpy=str(TD / "yok" / "python"))
+    t("KV11 kanvas ortami yok (inceleme B5): traceback yok, sonuc FAIL satiri yazilir, link YOK", rc == 1 and "kanvas ortami yok" in li
+      and "drive.google.com" not in li and "Traceback" not in o, o[-300:] + li[-200:])
+    for ad, urun in (("URUN yok", None), ("URUN gecersiz", "Kanvas")):
+        env = {k: v for k, v in b_env().items() if k != "URUN"}
+        if urun:
+            env["URUN"] = urun
+        env.update({k: os.environ[k] for k in ("PATH", "SYSTEMROOT") if k in os.environ})
+        r = subprocess.run([sys.executable, str(SO / "bekle.py")], env=env, capture_output=True, text=True, timeout=60)
+        t(f"KV11 bekle main {ad} (inceleme B6): cikis 2, varsayilan poster YOK", r.returncode == 2 and "URUN" in r.stdout, (r.stdout + r.stderr)[-200:])
 
 
 def main():

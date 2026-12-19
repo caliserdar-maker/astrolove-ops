@@ -82,7 +82,7 @@ def degisken(dj, receipt, cikti):
             sebep.append(f"{ad} tek satir olmali")
     teslim = ham["teslim"] or "baski"                          # KARARLAR_71: varsayilan baski kalitesi
     if teslim not in FMT_TESLIM:
-        sebep.append("teslim baski | dijital")
+        sebep.append("teslim baski | dijital | kanvas")
     if ham["renk"] not in RENKLER:
         sebep.append("renk " + " | ".join(RENKLER))
     if ham["olcu"] not in OLCULER:

@@ -338,7 +338,7 @@ def bekle_testleri():
     B.durum_yaz = lambda *a, **k: True
     now = time.time()
     e = dict(YOL="siparis_v2", ALT="", R="900000001", T0=str(now - 10), OLCU="8x10", GITHUB_RUN_ID="100", ETIKET="TEST 1", RENK="MIDNIGHT_BLUE",
-             TESLIM="dijital", CIFT="AQUARIUS_PISCES", IZ="", AZAMI_DK="1", ARALIK_SN="0")
+             TESLIM="dijital", URUN="poster", CIFT="AQUARIUS_PISCES", IZ="", AZAMI_DK="1", ARALIK_SN="0")
     ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
     tes = dict(Name="AstroLoveArt_Aquarius_Pisces_Midnight_Blue_8x10.jpg", Size=1000, ID="abc", ModTime=ts)
     eski = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 3600))

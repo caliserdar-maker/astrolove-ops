@@ -192,15 +192,15 @@ jobs:
           set -euo pipefail
           umask 077; mkdir -p /tmp/g; E="$GITHUB_EVENT_PATH"
           bash scripts/siparis_otomatik/girdi.sh "$KAYNAK" "$RC_" "$E"
+      - name: Kanvas ortami (yalniz URUN=kanvas; hat-o3-test ile ayni surumler; uretim tetiklenmeden ONCE: kurulum dusarse uretim baslamaz, inceleme B5)
+        if: ${{ env.URUN == 'kanvas' }}
+        run: python3 -m venv /tmp/vk && /tmp/vk/bin/pip install -q numpy==2.5.3 pillow==12.3.0 scipy==1.18.1
       - name: Uretimi tetikle
         env: {GH_TOKEN: "${{ github.token }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
         run: |
           set -euo pipefail
           R=$(cat /tmp/g/R); echo "::add-mask::$R"
           bash scripts/siparis_otomatik/tetikle.sh "$R"
-      - name: Kanvas ortami (yalniz URUN=kanvas; hat-o3-test ile ayni surumler)
-        if: ${{ env.URUN == 'kanvas' }}
-        run: python3 -m venv /tmp/vk && /tmp/vk/bin/pip install -q numpy==2.5.3 pillow==12.3.0 scipy==1.18.1
       - name: Bekle + link + olcum + durum
         env: {GH_TOKEN: "${{ github.token }}", KANVAS_PY: /tmp/vk/bin/python}
         run: |
