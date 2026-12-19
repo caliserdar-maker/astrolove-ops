@@ -135,6 +135,8 @@ def kapi(mod=None):
     mod = mod if mod is not None else (os.environ.get("MOD") or "")
     if mod not in MODLAR:
         raise Dur("mod listede degil")
+    if ETSY_ORTAM_TASIMA and mod in GH_SIR_YAZAN:      # kilit / siparis kontrolunden once (is akisinin ilk adimi `kapi`)
+        raise Dur("Etsy sirlari environment'a tasiniyor: GitHub secret yazan mod env'e uyarlanmadan kosulmaz (docs/SECRETS.md)")
     if (os.environ.get("GITHUB_REF") or "") != "refs/heads/main":
         raise Dur("ref refs/heads/main degil")
     if (os.environ.get("GITHUB_RUN_ATTEMPT") or "") != "1":

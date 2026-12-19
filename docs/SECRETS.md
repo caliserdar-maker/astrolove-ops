@@ -87,8 +87,10 @@ versiyonlanmayan bir `.env` dosyasinda tutulur.
   cok belgeli YAML FAIL. Yeni Etsy job'u: `environment: etsy` (`--ekle` satiri ekler).
 - ISTISNA: `etsy-secret-gecis.yml` (`gecis`) environment'siz kalir; repo duzeyi secret yazar. Environment sirri repo sirrini ezdigi icin
   tasima surerken gecis repo duzeyini degistirirse job'lar eski env degerini okur (Etsy'de "completed" sonrasi tum Etsy isleri 401).
-  Kodda kilit: `secret_gecis.ETSY_ORTAM_TASIMA = True` iken GitHub secret yazan / silen modlar (`GH_SIR_YAZAN`: yedek, prova, degistir,
-  geri_al, temizle; prova_son) DUR verir. `olc`, `alan_sil`, `alan_geri`, `kapat`, `ac`, `kod_anahtari` serbest. Kilidi yalniz gecisi
+  Kodda kilit: `secret_gecis.ETSY_ORTAM_TASIMA = True` iken Etsy secret'ini yazan / silen modlar (`GH_SIR_YAZAN`: yedek, prova, degistir,
+  geri_al, temizle; prova_son) `kapi` adiminda (kilit ve siparis kontrolunden once) ve mod adiminda DUR verir. `olc`, `alan_sil`, `kapat`,
+  `ac`, `kod_anahtari` (yalniz `SIPARIS_KOD_ANAHTARI`, Etsy sirri degil) serbest. `alan_geri` kilitsizdir ama tasima surerken (0-6. adim)
+  yalniz geri donus icin kosulur: alani yeniden DOLU yapar, token dosyasi env'in onune gecer ve dogrulama B / C anlamsizlasir. Kilidi yalniz gecisi
   env'e uyarlayan ayri PR kaldirir; o PR gecici adlari (`ETSY_SHARED_SECRET_YEDEK`, `_YENI`, `ETSY_SECRET_PROVA`) da env'e alir.
 - Bilinen davranis (beklenen FAIL): dal politikasi kurulduktan sonra `main` disi daldan tetiklenen Etsy job'u baslamadan durur (eski
   daldan yazim / okuma yok). Push tetikli Etsy is akislari (pod-audit, seo-attribute-followup, seo-live-snapshot) yalniz `main`;
@@ -108,8 +110,10 @@ versiyonlanmayan bir `.env` dosyasinda tutulur.
      `main` dal korumasi ve oturumlara ayri, yetkisi dar kimlik gerekir.
   4. Sir degeri hicbir dosyaya, mesaja, is akisi girdisine yazilmaz; degeri yalniz Serdar GitHub arayuzunden girer.
 - Gecis sirasi (Serdar kilavuzu: Drive OFIS KILAVUZ_ETSY_SIR_TASIMA_20261219; her adim geri alinabilir, siparis hatti durmaz):
-  0. `etsy-secret-gecis` `olc` (Serdar onayli kosu): token dosyasi alanlari DOLU / BOS ve alan == ortam. `shared_secret` DOLU ise
-     `alan_sil` (Serdar onayli kosu). Bu adim bu PR'dan once ya da sonra kosabilir (ikisi de tasima kilidinden etkilenmez).
+  0. `etsy-secret-gecis` `olc` (Serdar onayli kosu): TEMP ve ucuncu dosya (`ASTROLOVE/ETSY_TOKEN.json`) alanlari DOLU / BOS ve
+     alan == ortam. TEMP `shared_secret` DOLU ise `alan_sil` (Serdar onayli kosu). Bu PR'dan once ya da sonra, EN GEC 4. adimdan once
+     (gecis job'u repo sirrini okur; 6. adimdan sonra kosamaz). `alan_sil` "alan != canli" ile DUR verirse ya da ucuncu dosyada
+     `shared_secret` DOLU cikarsa (hicbir mod o alani silmez; dijital-donusum-uygula kullanir) tasima 4. adimda bekler, Merkez karar verir.
   1. Serdar `etsy` environment'ini kurar (yoksa olusturur, kendiliginden olusmus ise ayni ayarlari yapar): onaylayici yok, admin
      atlatmasi kapali, dal politikasi "Selected branches and tags: main". Sir GIRMEZ. PR'dan ONCE: yoksa ilk kosu environment'i
      korumasiz olusturur.
@@ -117,15 +121,17 @@ versiyonlanmayan bir `.env` dosyasinda tutulur.
   3. Dogrulama A: `main`'den salt okuma Etsy kosusu basarili (env'de sir yok, repo sirri kullanilir); `main` disi daldan ayni kosu
      environment politikasinda durur.
   4. Serdar uc sirri `etsy` ve `serdar-yayin`'a girer.
-  5. Dogrulama B (gecerli kosul: 0. adimda `shared_secret` alani BOS): ayni kosu basarili; env sir adlari
-     `gh api repos/<depo>/environments/etsy/secrets` ile (yalniz ad). GERI DONUS: 401 ya da hata -> Serdar env sirrini siler (job'lar repo
-     sirrina duser) ya da degeri yeniden girer.
-  6. EN SON Serdar repo duzeyi uc sirri ve kullanilmayan `ETSY_REFRESH_TOKEN`'i siler. Bundan sonra geri donus: env degerini yeniden girmek.
-  7. Dogrulama C: ayni kosu + bir siparis okuma kosusu basarili.
+  5. Dogrulama B (gecerli kosul: 0. adim SONUNDA TEMP `shared_secret` alani BOS): (a) ayni TokenStore kosusu basarili; (b) yalniz env
+     anahtariyla okuyan kosu (APIKeyStore; ornek dijital-arastirma, tek terim, `dk` 1, ayri etiket) basarili: TEMP `keystring` alani DOLU
+     olsa da env `ETSY_API_KEY` + `ETSY_SHARED_SECRET` boylece dogrulanir; (c) env sir adlari `gh api repos/<depo>/environments/etsy/secrets`
+     ile (yalniz ad). GERI DONUS: 401 ya da hata -> Serdar env sirrini siler (job'lar repo sirrina duser) ya da degeri yeniden girer.
+  6. EN SON, yalniz 5 (a) ve (b) basariliysa: Serdar repo duzeyi uc sirri ve kullanilmayan `ETSY_REFRESH_TOKEN`'i siler. Bundan sonra geri
+     donus: env degerini yeniden girmek.
+  7. Dogrulama C: 5 (a) ve (b) kosulari + bir siparis okuma kosusu basarili.
 
 ## Etsy shared secret gecisi (KARAR, 12 Kasim 2026)
 
-- UYARI (19 Ara): Etsy sirlari environment'a tasinirken GitHub secret yazan / silen modlar kodda kilitli
+- UYARI (19 Ara): Etsy sirlari environment'a tasinirken Etsy secret'ini yazan / silen modlar kodda kilitli
   (`secret_gecis.ETSY_ORTAM_TASIMA`; yukarida "Etsy sirlari environment'ta", ISTISNA). `olc` ve `alan_sil` serbest.
 - Is akisi `.github/workflows/etsy-secret-gecis.yml`, betik
   `scripts/etsy/secret_gecis.py`, test `scripts/etsy/test_secret_gecis.py`.

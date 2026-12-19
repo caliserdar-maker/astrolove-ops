@@ -281,7 +281,7 @@ def tok_oku(d, yol="ASTROLOVE/TEMP/ETSY_TOKEN.json"):
 
 def kos(mod, gh, etsy=None, dr=None, onay=None, komut=None, ref="refs/heads/main", deneme="1", kanit="ping", ek=None, ad=None, tasima=False):
     """Tek 'kosu': secret'lar kosu basinda sahte GitHub'dan ortama alinir (is basinda sabitlenir). -> (cikis kodu, cikti).
-    tasima: secret_gecis.ETSY_ORTAM_TASIMA (kaynakta True; gecis akis testleri env'e uyarlanmis hali False ile sinar)."""
+    tasima: secret_gecis.ETSY_ORTAM_TASIMA (kaynakta True; mevcut akis testleri kilitsiz, repo duzeyi yazimi sinar)."""
     etsy = etsy or SahteEtsy({ESKI})
     SG.KANIT_UCU = kanit
     SG.ETSY_ORTAM_TASIMA = tasima
@@ -417,9 +417,15 @@ def testler():  # noqa: C901
     e_ = SahteEtsy({ESKI})
     rc, c = kos("olc", gh3(), e_, kanit=None, tasima=True)
     ek("PASS: tasima kilidi olc'u engellemez (tasimanin 0. adimi)", rc == 0 and "environment'a tasiniyor" not in c and len(e_.cagri) == 12)
-    for mod in ("alan_sil", "kapat", "kod_anahtari"):
+    for mod in ("alan_sil", "kapat", "ac", "kod_anahtari"):
         rc, c = kos(mod, gh3(), tasima=True)
-        ek(f"PASS: tasima kilidi {mod}'i engellemez", "environment'a tasiniyor" not in c)
+        ek(f"PASS: tasima kilidi {mod}'i engellemez (cikis 0)", rc == 0 and "environment'a tasiniyor" not in c)
+    for mod in SG.GH_SIR_YAZAN:
+        g = gh3()
+        rc, c = kos(mod, g, komut="kapi", tasima=True)
+        ek(f"FAIL: tasima kilidi -> kapi adimi {mod} DUR (kilit / siparis kontrolunden once)", rc == 1 and "environment'a tasiniyor" in c and not g.cagri)
+    rc, c = kos("alan_sil", gh3(), komut="kapi", tasima=True)
+    ek("PASS: tasima kilidi kapi adiminda alan_sil'i engellemez", rc == 0 and "KAPI PASS: mod alan_sil" in c)
     # ---------------- olc (E6 a)
     for ad, kw, bek in (("ikisi de dogruluyor", {}, "kanit ucu adayi: ping, oauth"), ("ping dogrulamiyor", dict(ping_dogrular=False), "kanit ucu adayi: oauth"),
                         ("hicbiri dogrulamiyor", dict(ping_dogrular=False, oauth_dogrular=False), "KANIT UCU YOK")):
