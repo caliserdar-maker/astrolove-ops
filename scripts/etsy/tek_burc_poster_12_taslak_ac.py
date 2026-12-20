@@ -554,12 +554,33 @@ def validate_item(
     item_shared = _normalize_card_entries(m.get("shared_cards"), manifest_shared_cards)
     item_colors = _normalize_card_entries(m.get("color_cards"), manifest_color_cards)
     rank = 2
+    cards_root = Path("_work/cards")
+    sign_cards_dir = cards_root / sign_id
+    if not sign_cards_dir.is_dir():
+        drive_root = os.environ.get("DRIVE_ROOT", "").strip()
+        if drive_root:
+            import subprocess, zipfile
+            zips_dir = Path("_work/cards_zips")
+            zips_dir.mkdir(parents=True, exist_ok=True)
+            if not list(zips_dir.glob("*.zip")):
+                subprocess.run(["rclone", "copy", f"{drive_root}/cards_zips", str(zips_dir), "-q"], check=False)
+            cards_root.mkdir(parents=True, exist_ok=True)
+            for zf in sorted(zips_dir.glob("*.zip")):
+                with zipfile.ZipFile(zf, "r") as z:
+                    z.extractall(cards_root)
+    def _sign_card_path(fn: str) -> Path:
+        base = Path(fn).name
+        if base.startswith("T2_") and not base.startswith(f"T2_{sign_id}_"):
+            cand = sign_cards_dir / base.replace("T2_", f"T2_{sign_id}_", 1)
+            if cand.is_file():
+                return cand
+        return sign_cards_dir / base
     for fname, alt in item_shared:
         images.append(
             {
                 "rank": rank,
                 "kind": "shared",
-                "path": resolve_media_path("", fname, [shared_dir, *media_dirs]),
+                "path": _sign_card_path(fname),
                 "alt_text": (alt or f"{sign_id.title()} zodiac poster gallery detail")[:MAX_ALT_LEN],
             }
         )
@@ -569,7 +590,7 @@ def validate_item(
             {
                 "rank": rank,
                 "kind": "color",
-                "path": resolve_media_path("", fname, [shared_dir, *media_dirs]),
+                "path": _sign_card_path(fname),
                 "alt_text": (alt or f"{sign_id.title()} zodiac poster color theme preview")[:MAX_ALT_LEN],
             }
         )
