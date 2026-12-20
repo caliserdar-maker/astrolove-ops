@@ -330,6 +330,7 @@ def build_personalization_payload(custom_options: list[dict[str, Any]]) -> dict[
 def build_inventory_payload(
     item: dict[str, Any],
     size_property_id: int = DEFAULT_SIZE_PROPERTY_ID,
+    readiness_state_id: int | None = None,
 ) -> dict[str, Any]:
     """
     Etsy Open API v3 PUT /application/listings/{listing_id}/inventory govdesi.
@@ -356,6 +357,7 @@ def build_inventory_payload(
                         "price": price_usd,
                         "quantity": qty,
                         "is_enabled": True,
+                        **({"readiness_state_id": int(readiness_state_id)} if readiness_state_id is not None else {}),
                     }
                 ],
             }
@@ -945,7 +947,7 @@ def run_live_listing(
 
     # 14 boyut ve fiyat matrisi (Size varyasyonu, qty=999)
     size_prop_id = int(physical_profile.get("size_property_id") or DEFAULT_SIZE_PROPERTY_ID)
-    inv_body = build_inventory_payload(item, size_property_id=size_prop_id)
+    inv_body = build_inventory_payload(item, size_property_id=size_prop_id, readiness_state_id=physical_profile.get("readiness_state_id"))
     api.put_json(f"/listings/{listing_id}/inventory", inv_body)
     log(f"  [OK] 14 boyutlu inventory yazildi (property_id={size_prop_id}): {listing_id}")
 
