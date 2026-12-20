@@ -684,7 +684,7 @@ def resolve_physical_poster_profile(
 
     # 1) Acikca pilot_id verildiyse oncelikli
     if pilot_id:
-        ref = api.get(f"/listings/{pilot_id}", params={"includes": "production_partners"})
+        ref = api.get(f"/listings/{pilot_id}")
         if ref.get("listing_id"):
             _extract_from_listing(ref, f"pilot_id={pilot_id}")
     else:
@@ -711,10 +711,7 @@ def resolve_physical_poster_profile(
                     cand = r
                     break
         if cand is not None:
-            full_ref = api.get(
-                f"/listings/{cand['listing_id']}",
-                params={"includes": "production_partners"},
-            )
+            full_ref = api.get(f"/listings/{cand['listing_id']}")
             _extract_from_listing(full_ref, f"active_poster_section:{REFERENCE_SECTION_TITLE}")
 
     # Referans ilanin envanterinden Size property_id'sini ogren (varsa)
