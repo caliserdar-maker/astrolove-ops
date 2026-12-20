@@ -96,7 +96,8 @@ jobs:
           umask 077
           mkdir -p _work/cards _out
           rclone copyto "$DRIVE_ROOT/manifest/ETSY_78_TAKVIM_FINAL_v6_20261220.json" _work/manifest.json
-          rclone copy "$DRIVE_ROOT" _work/cards -q
+          rclone copy "$DRIVE_ROOT/zips" _work/zips -q
+          for z in _work/zips/*.zip; do [ -f "$z" ] && unzip -qo "$z" -d _work/cards; done
           rclone copyto "$DRIVE_STATE_DIR/takvim_78_galeri_link_durum.json" _out/takvim_78_galeri_link_durum.json || echo "Ilk kosu: onceki durum yok."
           if [ "$DRY_RUN" = "false" ]; then
             rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
