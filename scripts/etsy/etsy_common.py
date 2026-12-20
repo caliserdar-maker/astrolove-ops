@@ -430,23 +430,32 @@ _ARTWORK_CAM = [0]
 # aciklamada "AI" sozcugu varsa beyan yok sayilir (AI sozcugu yasak). Yalniz "en". Poster / cam akislari degismez.
 ARTWORK_NOTE_DIJITAL = {"en": "Every couple symbol is an original AstroLoveArt design, drawn by hand. The preview images show the printable pages."}
 _ARTWORK_DIJITAL = [0]
-ARTWORK_NOTE_TAKVIM = {"en": "Every couple symbol is an original hand-drawn AstroLoveArt design."}
-_ARTWORK_TAKVIM = [0]
+_AI_SOZCUK = re.compile(r"\bAI\b|artificial\s+intelligence", re.I)
+
+# 2027 TAKVIM (78 Dijital Takvim, ETSY_78_TAKVIM_FINAL_v6_20261220.json)
+ARTWORK_NOTE_TAKVIM = {
+    "en": "Every couple symbol is an original hand-drawn AstroLoveArt design.",
+}
+
+# TEK BURC (12 Dijital + 12 Fiziksel Poster, KARARLAR_20261220_149..151)
+ARTWORK_NOTE_TEKBURC = {
+    "en": "Every symbol is an original hand-drawn AstroLoveArt design.",
+}
+_ARTWORK_TEKBURC = [0]
 
 
-class artwork_kabul_takvim:
-    """with artwork_kabul_takvim(): ... -> 2027 Takvim yazimi; aciklamada YALNIZ ARTWORK_NOTE_TAKVIM beyan sayilir."""
+class artwork_kabul_tek_burc:
+    """with artwork_kabul_tek_burc(): ... -> Tek Burc dijital ve poster taslak yazimlari."""
     def __enter__(self):
-        _ARTWORK_TAKVIM[0] += 1
+        _ARTWORK_TEKBURC[0] += 1
 
     def __exit__(self, *a):
-        _ARTWORK_TAKVIM[0] -= 1
-_AI_SOZCUK = re.compile(r"\bAI\b|artificial\s+intelligence", re.I)
+        _ARTWORK_TEKBURC[0] -= 1
 
 
 class artwork_kabul_dijital:
-    """with artwork_kabul_dijital(): ... -> U2 dijital yazimi; aciklamada YALNIZ ARTWORK_NOTE_DIJITAL beyan sayilir (poster / cam notu ve AI
-    cumlesi sayilmaz; aciklamada AI sozcugu -> beyan yok)."""
+    """with artwork_kabul_dijital(): ... -> U2 dijital yazimi; aciklamada ARTWORK_NOTE_DIJITAL (veya 2027 Takvim / Tek Burc ozgun
+    el cizimi notu) beyan sayilir (poster / cam notu ve AI cumlesi sayilmaz; aciklamada AI sozcugu -> beyan yok)."""
     def __enter__(self):
         _ARTWORK_DIJITAL[0] += 1
 
@@ -464,9 +473,9 @@ class artwork_kabul_cam:
 
 
 def _artwork_notu(dil):
-    """Bu baglamda gecerli ARTWORK NOTE (yoksa None): U2 dijital baglami > cam baglami > poster baglami > yok."""
-    if _ARTWORK_TAKVIM[0] > 0:
-        return ARTWORK_NOTE_TAKVIM.get(dil)
+    """Bu baglamda gecerli ARTWORK NOTE (yoksa None): Tek Burc > U2 dijital > cam > poster > yok."""
+    if _ARTWORK_TEKBURC[0] > 0:
+        return ARTWORK_NOTE_TEKBURC.get(dil)
     if _ARTWORK_DIJITAL[0] > 0:
         return ARTWORK_NOTE_DIJITAL.get(dil)
     if _ARTWORK_CAM[0] > 0:
@@ -476,9 +485,24 @@ def _artwork_notu(dil):
     return None
 
 
+def _artwork_notlari(dil):
+    """Bu baglamda kabul edilen tum ARTWORK NOTE cumleleri (sira korunur)."""
+    if _ARTWORK_TEKBURC[0] > 0:
+        n = ARTWORK_NOTE_TEKBURC.get(dil)
+        return [n] if n else []
+    if _ARTWORK_DIJITAL[0] > 0:
+        return [x for x in (ARTWORK_NOTE_DIJITAL.get(dil), ARTWORK_NOTE_TAKVIM.get(dil), ARTWORK_NOTE_TEKBURC.get(dil)) if x]
+    if _ARTWORK_CAM[0] > 0:
+        n = ARTWORK_NOTE_CAM.get(dil)
+        return [n] if n else []
+    if _ARTWORK_KABUL[0] > 0:
+        return [x for x in (ARTWORK_NOTE.get(dil), ARTWORK_NOTE_TAKVIM.get(dil), ARTWORK_NOTE_TEKBURC.get(dil)) if x]
+    return []
+
+
 class artwork_kabul:
     """with artwork_kabul(): ... -> bu blokta aciklamada o dilin ARTWORK NOTE'u da beyan sayilir. Kullananlar: dijital77.py (EN taslak,
-    KARARLAR_20261206_97) ve ilan_ceviri.py yazim modu (9 dil ceviri, KARARLAR_20261206_141 madde 5)."""
+    KARARLAR_20261206_97), ilan_ceviri.py yazim modu (9 dil ceviri, KARARLAR_20261206_141 madde 5) ve 2027 Takvim / Tek Burc."""
     def __enter__(self):
         _ARTWORK_KABUL[0] += 1
 
@@ -502,17 +526,13 @@ def _beyan_norm(t):
 def beyan_var(metin, dil):
     """Son aciklama metninde o dilin beyan cumlesi var mi (bosluk / satir sonu ve HTML varligi normalize)."""
     n = _beyan_norm(metin)
-    if _ARTWORK_TAKVIM[0] > 0:
-        d = ARTWORK_NOTE_TAKVIM.get(dil)
-        return bool(d) and _beyan_norm(d) in n and not _AI_SOZCUK.search(n)
-    if _ARTWORK_DIJITAL[0] > 0:   # U2 dijital baglami: yalniz ARTWORK_NOTE_DIJITAL; AI sozcugu yasak (AI cumlesi de sayilmaz)
-        d = ARTWORK_NOTE_DIJITAL.get(dil)
-        return bool(d) and _beyan_norm(d) in n and not _AI_SOZCUK.search(n)
+    if _ARTWORK_DIJITAL[0] > 0:   # U2 dijital baglami: yalniz dijital/takvim/tek burc notlari; AI sozcugu yasak (AI cumlesi de sayilmaz)
+        notlar = _artwork_notlari(dil)
+        return any(_beyan_norm(d) in n for d in notlar) and not _AI_SOZCUK.search(n)
     c = AI_BEYAN.get(dil)
     if c and _beyan_norm(c) in n:
         return True
-    a = _artwork_notu(dil)
-    return bool(a) and _beyan_norm(a) in n
+    return any(_beyan_norm(a) in n for a in _artwork_notlari(dil))
 
 
 def _beyan_aciklamalar(g, alan="description"):

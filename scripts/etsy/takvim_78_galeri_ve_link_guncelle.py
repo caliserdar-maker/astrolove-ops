@@ -29,6 +29,7 @@ Ornek kullanim:
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
 import json
 import os
 import re
@@ -135,7 +136,8 @@ def pair_to_pretty(pair_id: str) -> tuple[str, str]:
 
 def build_alt_text(pair_id: str, card_desc: str) -> str:
     s1, s2 = pair_to_pretty(pair_id)
-    text = f"{s1} and {s2} 2027 zodiac couple calendar — {card_desc} by AstroLoveArt"
+    text = f"{s1} and {s2} 2027 zodiac couple calendar - {card_desc} by AstroLoveArt"
+    text = text.replace("\u2014", "-").replace("\u2013", "-")
     return text[:MAX_ALT_LEN]
 
 
@@ -399,6 +401,7 @@ def update_gallery_and_crosslink(
     digital_url: str,
     skip_gallery: bool = False,
     skip_link: bool = False,
+    etsy_common: Any = None,
 ) -> dict[str, Any]:
     """
     1) Mevcut rank=1 kapak gorselini ve videoyu KESINLIKLE korur.
@@ -533,7 +536,13 @@ def update_gallery_and_crosslink(
             desc_before, crosslink_block, poster_url, digital_url
         )
         if should_patch:
-            api_patch_description(api, shop_id, listing_id, new_desc)
+            ctx = (
+                etsy_common.artwork_kabul()
+                if etsy_common is not None and hasattr(etsy_common, "artwork_kabul")
+                else nullcontext()
+            )
+            with ctx:
+                api_patch_description(api, shop_id, listing_id, new_desc)
             desc_updated = True
 
     # Son durum dogrulamasi (yalniz GET)
@@ -721,7 +730,7 @@ def main() -> int:
 
     # 3) Canli guncelleme modu (Yalniz --confirm TAKVIM78_GALERI_LINK ile)
     repo_ops = Path(args.repo_ops) if args.repo_ops else None
-    _, api, shop_id = load_etsy_client(repo_ops)
+    etsy_common, api, shop_id = load_etsy_client(repo_ops)
 
     # Eksik listing_id varsa aktif ve taslak 2027 takvim ilanlarindan tamamla
     missing_ids = [pl["pair_id"] for pl in plans if not pl["listing_id"]]
@@ -754,6 +763,7 @@ def main() -> int:
                 digital_url=pl["digital_url"],
                 skip_gallery=args.skip_gallery,
                 skip_link=args.skip_link,
+                etsy_common=etsy_common,
             )
             state.setdefault("updated", {})[p] = res
             state["updated_at"] = utc_now_iso()
