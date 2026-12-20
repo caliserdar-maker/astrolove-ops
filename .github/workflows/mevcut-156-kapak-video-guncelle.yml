@@ -1,0 +1,170 @@
+name: mevcut-156-kapak-video-guncelle
+# AstroLoveArt — Mevcut aktif Couple Wall Posters (78) + Couple Digital Prints (78)
+# ilanlarinin YALNIZCA 1. sira kapak gorselini (rank=1) ve 6 sn videosunu yeniler.
+# Diger fotograflar (rank 2..N), baslik, fiyat, aciklama, etiket, varyasyon, stok
+# ve personalization alanlarina KESINLIKLE dokunmaz.
+permissions:
+  actions: read
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Hedef grup: poster, digital veya both"
+        required: true
+        type: choice
+        options:
+          - poster
+          - digital
+          - both
+        default: both
+      dry_run:
+        description: "true = yalniz yerel dogrulama (Etsy yazimi yok) | false = canli kapak+video guncelle"
+        required: true
+        type: boolean
+        default: true
+      limit:
+        description: "Islenecek maksimum ilan sayisi (ilk testte 1 onerilir; 0 = hepsi)"
+        required: false
+        default: "1"
+      pair:
+        description: "Opsiyonel tek cift filtresi (or. VIRGO_VIRGO; bos = siradaki ciftler)"
+        required: false
+        default: ""
+      confirm:
+        description: "Canli yazim (dry_run=false) icin tam olarak MEVCUT156_GUNCELLE yazilmali"
+        required: false
+        default: ""
+
+jobs:
+  mevcut_156_guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MODE: ${{ inputs.mode }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      LIMIT: ${{ inputs.limit }}
+      PAIR: ${{ inputs.pair }}
+      CONFIRM: ${{ inputs.confirm }}
+      DRIVE_ROOT: gdrive:ASTROLOVE/MEVCUT_156_KAPAK_VIDEO
+      DRIVE_STATE_DIR: gdrive:ASTROLOVE/TEMP/MEVCUT156_GUNCELLE
+    steps:
+      - name: Girdi ve onay kapisi
+        run: |
+          set -euo pipefail
+          case "$MODE" in
+            poster|digital|both) ;;
+            *) echo "::error::mode yalniz poster, digital veya both olabilir. DUR."; exit 1 ;;
+          esac
+          [[ -z "$LIMIT" || "$LIMIT" =~ ^[0-9]{1,3}$ ]] || { echo "::error::limit 0-999 arasi rakam olmali. DUR."; exit 1; }
+          if [ -n "$PAIR" ] && ! printf '%s' "$PAIR" | grep -qE '^[A-Z]+_[A-Z]+$'; then
+            echo "::error::pair formati SIGN1_SIGN2 olmali (or. VIRGO_VIRGO). DUR."
+            exit 1
+          fi
+          if [ "$DRY_RUN" = "false" ] && [ "$CONFIRM" != "MEVCUT156_GUNCELLE" ]; then
+            echo "::error::dry_run=false icin confirm tam olarak MEVCUT156_GUNCELLE olmali. DUR."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python bagimliliklari + sozdizimi kontrolu
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          python3 -m py_compile scripts/etsy/mevcut_156_kapak_video_guncelle.py
+
+      - name: rclone kurulumu (kilitten ONCE)
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        if: ${{ inputs.dry_run == false }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+
+      - name: rclone.conf olustur
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+            [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true
+          fi
+
+      - name: Manifest, medya ve onceki durum dosyalarini Drive'dan cek
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p _work/media _out
+          rclone copyto "$DRIVE_ROOT/manifest/manifest.json" _work/manifest.json || echo "Manifest yok: canli section taramasi kullanilacak."
+          rclone copy "$DRIVE_ROOT" _work/media -q
+          rclone copyto "$DRIVE_STATE_DIR/mevcut_156_durum.json" _out/mevcut_156_durum.json || echo "Ilk kosu: onceki durum yok."
+          if [ "$DRY_RUN" = "false" ]; then
+            rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          fi
+
+      - name: Mevcut 156 kapak ve video guncelle
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          CMD=(python3 scripts/etsy/mevcut_156_kapak_video_guncelle.py
+            --mode "$MODE"
+            --media-dir _work/media
+            --state-file _out/mevcut_156_durum.json
+            --report-file _out/mevcut_156_rapor.json
+            --repo-ops .
+            --limit "$LIMIT")
+          [ -f _work/manifest.json ] && CMD+=(--manifest _work/manifest.json)
+          [ -n "$PAIR" ] && CMD+=(--pair "$PAIR")
+          if [ "$DRY_RUN" = "true" ]; then
+            CMD+=(--dry-run)
+          else
+            CMD+=(--confirm "$CONFIRM")
+          fi
+          if [ "$DRY_RUN" = "false" ]; then
+            "${CMD[@]}" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+          else
+            "${CMD[@]}" 2>&1 | tee _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Token geri yaz + durum ve raporu Drive'a kaydet
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          TOKEN_RC=0
+          if [ "$DRY_RUN" = "false" ] && [ -f _work/ETSY_TOKEN.json ]; then
+            bash scripts/etsy/token_geri_yaz.sh || TOKEN_RC=1
+          fi
+          if [ -d _out ] && ls _out/* >/dev/null 2>&1; then
+            if [ -f _work/ETSY_TOKEN.json ]; then
+              python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; rm -rf _out; exit 1; }
+            fi
+            if [ "$DRY_RUN" = "false" ] && [ -f _out/mevcut_156_durum.json ]; then
+              rclone copyto _out/mevcut_156_durum.json "$DRIVE_STATE_DIR/mevcut_156_durum.json" -q
+            fi
+            rclone copy _out "$DRIVE_STATE_DIR/runs/${GITHUB_RUN_ID}" -q || true
+          fi
+          rm -rf _work ~/.config/rclone
+          [ "$TOKEN_RC" = 0 ]
+
+      - name: Artifact yukle
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mevcut-156-kapak-video-guncelle-${{ github.run_id }}
+          path: _out
+          if-no-files-found: ignore
