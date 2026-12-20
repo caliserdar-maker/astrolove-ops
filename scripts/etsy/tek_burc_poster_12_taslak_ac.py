@@ -856,6 +856,14 @@ def pick_artwork_context(etsy_common: Any, description: str) -> Any:
     """Aciklamadaki ARTWORK_NOTE metnine uygun etsy_common baglam yoneticisini secer."""
     if "We use AI tools to help create the artwork" in description:
         return None
+    if (
+        "Every symbol is an original hand-drawn AstroLoveArt design." in description
+        or "Every zodiac pair symbol is an original hand-drawn AstroLoveArt design" in description
+    ):
+        for name in ("artwork_kabul_tek_burc", "artwork_kabul", "artwork_kabul_dijital"):
+            ctx = getattr(etsy_common, name, None) 
+            if ctx is not None:
+                return ctx
     if "Every couple symbol is an original hand-drawn AstroLoveArt design." in description:
         return getattr(etsy_common, "artwork_kabul_takvim", None)
     if "Every couple symbol is an original AstroLoveArt design, drawn by hand." in description:
