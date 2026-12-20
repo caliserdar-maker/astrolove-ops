@@ -374,6 +374,7 @@ def build_draft_payload(
     shop_section_id: int | None,
     shipping_profile_id: int | None = None,
     return_policy_id: int | None = None,
+    readiness_state_id: int | None = None,
     production_partner_ids: list[int] | None = None,
 ) -> dict[str, Any]:
     """Etsy v3 createDraftListing form-encoded govdesi. type='physical', state HER ZAMAN draft."""
@@ -408,6 +409,8 @@ def build_draft_payload(
         payload["shipping_profile_id"] = int(shipping_profile_id)
     if return_policy_id is not None:
         payload["return_policy_id"] = int(return_policy_id)
+    if readiness_state_id is not None:
+        payload["readiness_state_id"] = int(readiness_state_id)
     if production_partner_ids:
         payload["production_partner_ids"] = [int(pid) for pid in production_partner_ids]
     return payload
@@ -657,6 +660,7 @@ def resolve_physical_poster_profile(
         "reference_listing_id": None,
         "shipping_profile_id": None,
         "return_policy_id": None,
+        "readiness_state_id": None,
         "production_partner_ids": [],
         "taxonomy_id": None,
         "size_property_id": DEFAULT_SIZE_PROPERTY_ID,
@@ -669,6 +673,8 @@ def resolve_physical_poster_profile(
             profile["shipping_profile_id"] = int(row["shipping_profile_id"])
         if row.get("return_policy_id") is not None:
             profile["return_policy_id"] = int(row["return_policy_id"])
+        if row.get("readiness_state_id") is not None:
+            profile["readiness_state_id"] = int(row["readiness_state_id"])
         if row.get("taxonomy_id") is not None:
             profile["taxonomy_id"] = int(row["taxonomy_id"])
         partners = row.get("production_partners") or []
@@ -752,6 +758,13 @@ def resolve_physical_poster_profile(
         if rp_list:
             profile["return_policy_id"] = int(rp_list[0]["return_policy_id"])
             log(f"  [FALLBACK] return_policy_id={profile['return_policy_id']}")
+    if profile["readiness_state_id"] is None:
+        rs_resp = api.get(f"/shops/{shop_id}/readiness-state-definitions")
+        rs_list = rs_resp.get("results") or []
+        if rs_list:
+            chosen_rs = next((r for r in rs_list if str(r.get("readiness_state", "")).lower() == "made_to_order"), rs_list[0])
+            profile["readiness_state_id"] = int(chosen_rs["readiness_state_id"])
+            log(f"  [FALLBACK] readiness_state_id={profile['readiness_state_id']}")
 
     if not profile["production_partner_ids"]:
         pp_resp = api.get(f"/shops/{shop_id}/production-partners")
@@ -894,6 +907,7 @@ def run_live_listing(
         shop_section_id=shop_section_id,
         shipping_profile_id=physical_profile.get("shipping_profile_id"),
         return_policy_id=physical_profile.get("return_policy_id"),
+        readiness_state_id=physical_profile.get("readiness_state_id"),
         production_partner_ids=physical_profile.get("production_partner_ids") or None,
     )
     api.kota_kapisi(f"{sign_id} poster taslak")
