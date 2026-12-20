@@ -430,6 +430,17 @@ _ARTWORK_CAM = [0]
 # aciklamada "AI" sozcugu varsa beyan yok sayilir (AI sozcugu yasak). Yalniz "en". Poster / cam akislari degismez.
 ARTWORK_NOTE_DIJITAL = {"en": "Every couple symbol is an original AstroLoveArt design, drawn by hand. The preview images show the printable pages."}
 _ARTWORK_DIJITAL = [0]
+ARTWORK_NOTE_TAKVIM = {"en": "Every couple symbol is an original hand-drawn AstroLoveArt design."}
+_ARTWORK_TAKVIM = [0]
+
+
+class artwork_kabul_takvim:
+    """with artwork_kabul_takvim(): ... -> 2027 Takvim yazimi; aciklamada YALNIZ ARTWORK_NOTE_TAKVIM beyan sayilir."""
+    def __enter__(self):
+        _ARTWORK_TAKVIM[0] += 1
+
+    def __exit__(self, *a):
+        _ARTWORK_TAKVIM[0] -= 1
 _AI_SOZCUK = re.compile(r"\bAI\b|artificial\s+intelligence", re.I)
 
 
@@ -454,6 +465,8 @@ class artwork_kabul_cam:
 
 def _artwork_notu(dil):
     """Bu baglamda gecerli ARTWORK NOTE (yoksa None): U2 dijital baglami > cam baglami > poster baglami > yok."""
+    if _ARTWORK_TAKVIM[0] > 0:
+        return ARTWORK_NOTE_TAKVIM.get(dil)
     if _ARTWORK_DIJITAL[0] > 0:
         return ARTWORK_NOTE_DIJITAL.get(dil)
     if _ARTWORK_CAM[0] > 0:
@@ -489,6 +502,9 @@ def _beyan_norm(t):
 def beyan_var(metin, dil):
     """Son aciklama metninde o dilin beyan cumlesi var mi (bosluk / satir sonu ve HTML varligi normalize)."""
     n = _beyan_norm(metin)
+    if _ARTWORK_TAKVIM[0] > 0:
+        d = ARTWORK_NOTE_TAKVIM.get(dil)
+        return bool(d) and _beyan_norm(d) in n and not _AI_SOZCUK.search(n)
     if _ARTWORK_DIJITAL[0] > 0:   # U2 dijital baglami: yalniz ARTWORK_NOTE_DIJITAL; AI sozcugu yasak (AI cumlesi de sayilmaz)
         d = ARTWORK_NOTE_DIJITAL.get(dil)
         return bool(d) and _beyan_norm(d) in n and not _AI_SOZCUK.search(n)
