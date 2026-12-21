@@ -256,13 +256,13 @@ def run_crosslinks_258(api: Any, shop_id: str, listings: list[dict[str, Any]],
         try:
             import etsy_common  # type: ignore
             ctx_map = {
-                "calendars_2027": "artwork_kabul_takvim",
+                "calendars_2027": "artwork_kabul_dijital",
                 "couple_printable": "artwork_kabul_dijital",
                 "couple_wall": "artwork_kabul",
                 "single_wall": "artwork_kabul_tek_burc",
                 "single_printable": "artwork_kabul_tek_burc",
             }
-            ctx_cls = getattr(etsy_common, ctx_map.get(skey, ""), None)
+            ctx_cls = getattr(etsy_common, "artwork_kabul_tek_burc" if "Every symbol is an original hand-drawn AstroLoveArt design" in new_desc else ctx_map.get(skey, ""), None)
             def _do_patch():
                 return (api.patch_form(f"/shops/{shop_id}/listings/{lid}", {"description": new_desc}) if hasattr(api, "patch_form") else api.patch(f"/shops/{shop_id}/listings/{lid}", {"description": new_desc}))
             if ctx_cls is not None:
@@ -306,6 +306,7 @@ def run_variations_78(api: Any, shop_id: str, listings: list[dict[str, Any]],
         try:
             # Fetch existing readiness_state_id and images (rank 7..12 = 6 colors)
             inv_cur = api.get(f"/listings/{lid}/inventory")
+            log(f"  [PROPS {lid}] {(inv_cur.get('products') or [{}])[0].get('property_values')}")
             readiness_id = None
             for prod in (inv_cur.get("products") or []):
                 for off in (prod.get("offerings") or []):
