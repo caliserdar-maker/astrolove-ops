@@ -254,7 +254,22 @@ def run_crosslinks_258(api: Any, shop_id: str, listings: list[dict[str, Any]],
             continue
 
         try:
-            (api.patch_form(f"/shops/{shop_id}/listings/{lid}", {"description": new_desc}) if hasattr(api, "patch_form") else api.patch(f"/shops/{shop_id}/listings/{lid}", {"description": new_desc}))
+            import etsy_common  # type: ignore
+            ctx_map = {
+                "calendars_2027": "artwork_kabul_takvim",
+                "couple_printable": "artwork_kabul_dijital",
+                "couple_wall": "artwork_kabul",
+                "single_wall": "artwork_kabul_tek_burc",
+                "single_printable": "artwork_kabul_tek_burc",
+            }
+            ctx_cls = getattr(etsy_common, ctx_map.get(skey, ""), None)
+            def _do_patch():
+                return (api.patch_form(f"/shops/{shop_id}/listings/{lid}", {"description": new_desc}) if hasattr(api, "patch_form") else api.patch(f"/shops/{shop_id}/listings/{lid}", {"description": new_desc}))
+            if ctx_cls is not None:
+                with ctx_cls():
+                    _do_patch()
+            else:
+                _do_patch()
             state.setdefault("crosslinks_done", {})[str(lid)] = {
                 "section": skey, "key": key, "at": utc_now_iso()
             }
@@ -300,6 +315,17 @@ def run_variations_78(api: Any, shop_id: str, listings: list[dict[str, Any]],
                 if readiness_id:
                     break
 
+            size_pid = 513
+            _cur_prods = inv_cur.get("products") or []
+            if _cur_prods:
+                _pvs = _cur_prods[0].get("property_values") or []
+                for _pv in _pvs:
+                    if str(_pv.get("property_name") or "").lower() == "size" and _pv.get("property_id"):
+                        size_pid = int(_pv["property_id"])
+                        break
+                else:
+                    if _pvs and _pvs[0].get("property_id"):
+                        size_pid = int(_pvs[0]["property_id"])
             products = []
             for sz_label, price_usd in LOCKED_SIZES:
                 for col_label in LOCKED_COLORS:
@@ -313,7 +339,7 @@ def run_variations_78(api: Any, shop_id: str, listings: list[dict[str, Any]],
                     products.append({
                         "sku": "",
                         "property_values": [
-                            {"property_id": 513, "property_name": "Size", "values": [sz_label]},
+                            {"property_id": size_pid, "property_name": "Size", "values": [sz_label]},
                             {"property_id": 200, "property_name": "Primary color", "values": [col_label]},
                         ],
                         "offerings": [offering],
@@ -321,7 +347,7 @@ def run_variations_78(api: Any, shop_id: str, listings: list[dict[str, Any]],
 
             payload = {
                 "products": products,
-                "price_on_property": [513],
+                "price_on_property": [size_pid],
                 "quantity_on_property": [],
                 "sku_on_property": [],
             }
