@@ -246,7 +246,9 @@ def run_crosslinks_258(api: Any, shop_id: str, listings: list[dict[str, Any]],
         base_desc = strip_old_crosslink_block(old_desc)
         block = build_crosslink_block(skey, key, catalog)
         new_desc = f"{base_desc}\n\n{block}"
-
+        if skey in ("couple_wall", "couple_printable") and "original hand-drawn AstroLoveArt" not in new_desc:
+            base_desc = base_desc.rstrip() + "\n\nEvery symbol is an original hand-drawn AstroLoveArt design."
+            new_desc = f"{base_desc}\n\n{block}"
         if dry_run:
             ok_cnt += 1
             if idx <= 3:
@@ -307,6 +309,9 @@ def run_variations_78(api: Any, shop_id: str, listings: list[dict[str, Any]],
             # Fetch existing readiness_state_id and images (rank 7..12 = 6 colors)
             inv_cur = api.get(f"/listings/{lid}/inventory")
             log(f"  [PROPS {lid}] {(inv_cur.get('products') or [{}])[0].get('property_values')}")
+            existing_pids = {int(pv["property_id"]) for pv in ((inv_cur.get("products") or [{}])[0].get("property_values") or []) if pv.get("property_id")}
+            if 514 in existing_pids:
+                api.delete(f"/shops/{shop_id}/listings/{lid}/properties/514", ok404=True)
             readiness_id = None
             for prod in (inv_cur.get("products") or []):
                 for off in (prod.get("offerings") or []):
