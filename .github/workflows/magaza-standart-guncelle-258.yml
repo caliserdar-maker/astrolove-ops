@@ -1,0 +1,96 @@
+name: magaza-standart-guncelle-258
+permissions:
+  actions: read
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = yerel test | false = canli guncelle"
+        required: true
+        type: boolean
+        default: true
+      task:
+        description: "variations_78 | crosslinks_258 | both"
+        required: true
+        type: choice
+        options:
+          - both
+          - variations_78
+          - crosslinks_258
+        default: both
+      limit:
+        description: "Maksimum ilan sayisi (0 = kalan hepsi)"
+        required: false
+        default: "0"
+      confirm:
+        description: "Canli yazim icin tam olarak MAGAZA_258_STANDART yazilmali"
+        required: false
+        default: ""
+
+jobs:
+  magaza_258_standart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DRY_RUN: ${{ inputs.dry_run }}
+      TASK: ${{ inputs.task }}
+      LIMIT: ${{ inputs.limit }}
+      CONFIRM: ${{ inputs.confirm }}
+      DRIVE_STATE_DIR: gdrive:ASTROLOVE/TEMP/MAGAZA_258_STANDART
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bagimliliklar
+        run: |
+          pip install -q requests==2.34.2
+          python3 -m py_compile scripts/etsy/magaza_standart_guncelle_258.py
+      - name: rclone kur
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+      - name: Etsy kilidi
+        if: ${{ inputs.dry_run == false }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+            [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true
+          fi
+      - name: Token ve durum cek
+        run: |
+          mkdir -p _work _out
+          rclone copyto "$DRIVE_STATE_DIR/magaza_258_standart_durum.json" _out/magaza_258_standart_durum.json || true
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+      - name: Magaza 258 standart guncelle
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          CMD=(python3 scripts/etsy/magaza_standart_guncelle_258.py
+               --task "$TASK" --state-file _out/magaza_258_standart_durum.json
+               --report-file _out/magaza_258_standart_rapor.json
+               --repo-ops . --limit "$LIMIT")
+          if [ "$DRY_RUN" = "true" ]; then CMD+=(--dry-run); else CMD+=(--confirm "$CONFIRM"); fi
+          "${CMD[@]}" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+      - name: Token ve durum geri yaz
+        if: ${{ always() }}
+        run: |
+          if [ -f _work/ETSY_TOKEN.json ]; then
+            bash scripts/etsy/token_geri_yaz.sh || true
+          fi
+          if [ "$DRY_RUN" = "false" ] && [ -f _out/magaza_258_standart_durum.json ]; then
+            rclone copyto _out/magaza_258_standart_durum.json "$DRIVE_STATE_DIR/magaza_258_standart_durum.json" -q
+          fi
+          rm -rf _work ~/.config/rclone
