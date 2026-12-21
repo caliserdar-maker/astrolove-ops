@@ -96,7 +96,12 @@ def load_etsy_client(repo_ops: Path | None):
 
     token_file = os.environ.get("TOKEN_FILE", "_work/ETSY_TOKEN.json")
     shop_id = os.environ["ETSY_SHOP_ID"]
-    api = etsy_common.EtsyAPI(token_file=token_file)
+    keystring = os.environ.get("ETSY_API_KEY", "")
+    shared_secret = os.environ.get("ETSY_SHARED_SECRET", "")
+    store = etsy_common.TokenStore(token_file, keystring, shared_secret)
+    if store.needs_refresh():
+        store.refresh()
+    api = etsy_common.Etsy(store)
     return etsy_common, api, shop_id
 
 
@@ -249,7 +254,7 @@ def run_crosslinks_258(api: Any, shop_id: str, listings: list[dict[str, Any]],
             continue
 
         try:
-            api.patch(f"/shops/{shop_id}/listings/{lid}", json={"description": new_desc})
+            (api.patch_form(f"/shops/{shop_id}/listings/{lid}", {"description": new_desc}) if hasattr(api, "patch_form") else api.patch(f"/shops/{shop_id}/listings/{lid}", {"description": new_desc}))
             state.setdefault("crosslinks_done", {})[str(lid)] = {
                 "section": skey, "key": key, "at": utc_now_iso()
             }
@@ -320,7 +325,7 @@ def run_variations_78(api: Any, shop_id: str, listings: list[dict[str, Any]],
                 "quantity_on_property": [],
                 "sku_on_property": [],
             }
-            inv_resp = api.put(f"/listings/{lid}/inventory", json=payload)
+            inv_resp = api.put_json(f"/listings/{lid}/inventory", payload)
 
             # Link the 6 Primary color value_ids to rank 7..12 images (v7 color cards)
             img_resp = api.get(f"/listings/{lid}", params={"includes": "images"})
@@ -343,10 +348,7 @@ def run_variations_78(api: Any, shop_id: str, listings: list[dict[str, Any]],
                             "image_id": int(imgs[6 + c_idx]["listing_image_id"]),
                         })
                 if len(var_imgs) == 6:
-                    api.post(
-                        f"/shops/{shop_id}/listings/{lid}/variation-images",
-                        json={"variation_images": var_imgs},
-                    )
+                    api.post_json(f"/shops/{shop_id}/listings/{lid}/variation-images", {"variation_images": var_imgs})
 
             state.setdefault("variations_done", {})[str(lid)] = {
                 "title": title[:60], "at": utc_now_iso()
