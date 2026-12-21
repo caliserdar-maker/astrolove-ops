@@ -132,7 +132,12 @@ def load_etsy_client(repo_ops: Path | None):
 
     token_file = os.environ.get("TOKEN_FILE", "_work/ETSY_TOKEN.json")
     shop_id = os.environ["ETSY_SHOP_ID"]
-    api = etsy_common.EtsyAPI(token_file=token_file)
+    keystring = os.environ.get("ETSY_API_KEY", "")
+    shared_secret = os.environ.get("ETSY_SHARED_SECRET", "")
+    store = etsy_common.TokenStore(token_file, keystring, shared_secret)
+    if store.needs_refresh():
+        store.refresh()
+    api = etsy_common.Etsy(store)
     return etsy_common, api, shop_id
 
 
@@ -153,7 +158,7 @@ def update_listing_gallery(api: Any, shop_id: str, listing_id: int, mode: str,
         fpath = resolve_card_path(unpack_dir, mode, pair_id, fname)
         alt_text = f"{s1} and {s2} {alt_base}"[:250]
         with fpath.open("rb") as fh:
-            resp = api.post(
+            resp = api.post_file(
                 f"/shops/{shop_id}/listings/{listing_id}/images",
                 files={"image": (fpath.name, fh, "image/png")},
                 data={"rank": str(idx), "alt_text": alt_text},
