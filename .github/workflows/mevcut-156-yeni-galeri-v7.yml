@@ -1,0 +1,113 @@
+name: mevcut-156-yeni-galeri-v7
+permissions:
+  actions: read
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = yerel dogrulama | false = canli galeri guncelle"
+        required: true
+        type: boolean
+        default: true
+      mode:
+        description: "Hedef grup: both | poster | digital"
+        required: true
+        type: choice
+        options:
+          - both
+          - poster
+          - digital
+        default: both
+      limit:
+        description: "Maksimum ilan sayisi (0 = kalan hepsi)"
+        required: false
+        default: "0"
+      pair:
+        description: "Opsiyonel tek cift filtresi (or. TAURUS_VIRGO)"
+        required: false
+        default: ""
+      confirm:
+        description: "Canli yazim icin tam olarak MEVCUT156_GALERI_V7 yazilmali"
+        required: false
+        default: ""
+
+jobs:
+  mevcut_156_galeri_v7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DRY_RUN: ${{ inputs.dry_run }}
+      MODE: ${{ inputs.mode }}
+      LIMIT: ${{ inputs.limit }}
+      PAIR: ${{ inputs.pair }}
+      CONFIRM: ${{ inputs.confirm }}
+      DRIVE_ZIPS: gdrive:ASTROLOVE/MEVCUT_156_YENI_GALERI/zips
+      DRIVE_MANIFEST: gdrive:ASTROLOVE/MEVCUT_156_KAPAK_VIDEO/manifest/manifest.json
+      DRIVE_STATE_DIR: gdrive:ASTROLOVE/TEMP/MEVCUT156_GALERI_V7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bagimliliklar
+        run: |
+          pip install -q requests==2.34.2
+          python3 -m py_compile scripts/etsy/mevcut_156_yeni_galeri_v7_guncelle.py
+      - name: rclone kur
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+      - name: Etsy kilidi
+        if: ${{ inputs.dry_run == false }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then
+            [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV" || true
+          fi
+      - name: Drive dosyalarini cek
+        run: |
+          mkdir -p _work/zips _out
+          rclone copy "$DRIVE_ZIPS" _work/zips --transfers 8 -q
+          rclone copyto "$DRIVE_MANIFEST" _work/manifest.json
+          rclone copyto "$DRIVE_STATE_DIR/mevcut_156_galeri_v7_durum.json" _out/mevcut_156_galeri_v7_durum.json || true
+          if [ "$DRY_RUN" = "false" ]; then
+            rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          fi
+      - name: Mevcut 156 yeni v7 galeri guncelle
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          CMD=(python3 scripts/etsy/mevcut_156_yeni_galeri_v7_guncelle.py
+               --mode "$MODE" --zips-dir _work/zips --manifest _work/manifest.json
+               --state-file _out/mevcut_156_galeri_v7_durum.json
+               --report-file _out/mevcut_156_galeri_v7_rapor.json
+               --repo-ops . --limit "$LIMIT")
+          [ -n "$PAIR" ] && CMD+=(--pair "$PAIR")
+          if [ "$DRY_RUN" = "true" ]; then CMD+=(--dry-run); else CMD+=(--confirm "$CONFIRM"); fi
+          if [ "$DRY_RUN" = "false" ]; then
+            "${CMD[@]}" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee --sir-json _work/ETSY_TOKEN.json _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+          else
+            "${CMD[@]}" 2>&1 | tee _out/LOG.txt "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Token ve durum geri yaz
+        if: ${{ always() }}
+        run: |
+          if [ "$DRY_RUN" = "false" ] && [ -f _work/ETSY_TOKEN.json ]; then
+            bash scripts/etsy/token_geri_yaz.sh || true
+          fi
+          if [ "$DRY_RUN" = "false" ] && [ -f _out/mevcut_156_galeri_v7_durum.json ]; then
+            rclone copyto _out/mevcut_156_galeri_v7_durum.json "$DRIVE_STATE_DIR/mevcut_156_galeri_v7_durum.json" -q
+          fi
+          rm -rf _work ~/.config/rclone
