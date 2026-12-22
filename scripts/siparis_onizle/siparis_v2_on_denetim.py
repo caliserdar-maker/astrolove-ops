@@ -27,6 +27,8 @@ BASKI = ("Print", "Personalized Print", "Printed, Your Names")                  
 DIJITAL = ("Digital File", "Digital, No Names", "Personalized Digital", "Digital, Your Names")      # 20 MB, kirmizi nokta dijital kurali
 FORMATLAR = BASKI + DIJITAL                                                          # kabul edilen tum Etsy Format adlari
 NONAME_FMT = "Digital, No Names"
+KANVAS = ("Canvas Print",)   # 19 Ara KV (KARARLAR_20261219_2): Etsy Format "Canvas Print". BASKI / FORMATLAR'da DEGIL: poster motorlari ve girdi
+#   kapilari kanvas formatini dogrudan reddeder (fail-closed). Kanvas yolu yalniz scripts/siparis_otomatik/otomatik_girdi.karar (turetilmis KISISEL).
 RENKLER = ("MIDNIGHT_BLUE", "PURE_WHITE")
 SENARYO_RE = re.compile(r"[A-Z][A-Z0-9]{1,5}[a-z]?")                  # yml: ^[A-Z][A-Z0-9]{1,5}[a-z]?$
 KUSUR_RE = re.compile(r"[A-Z]{1,2}[0-9]{1,2}")                         # yml: ^[A-Z]{1,2}[0-9]{1,2}$

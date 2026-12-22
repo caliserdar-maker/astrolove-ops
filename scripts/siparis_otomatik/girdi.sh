@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # siparis-otomatik.yml "Girdi + karar" adimi (5 Ara 2026). Kullanim: girdi.sh KAYNAK RECEIPT OLAY_DOSYASI   (RECEIPT maskeli; bos olabilir)
 # Yazar (yalniz runner, umask 077): /tmp/g/R, /tmp/g/IZ, /tmp/g/ETIKET, /tmp/g/KISISEL.json, /tmp/g/karar.json, /tmp/g/istek.json.
-# GITHUB_ENV: YOL ALT RENK OLCU TESLIM CIFT FMT (kisisel deger YOK). Belirsiz girdi: bekle.py belirsiz kaydi + cikis 1 (URETILMEZ).
+# GITHUB_ENV: YOL ALT RENK OLCU TESLIM CIFT FMT URUN (kisisel deger YOK). 19 Ara KV: URUN=kanvas ise siparis_v2 yolu turetilmis KISISEL'i
+# (Format = poster uretim formati, urun=kanvas) OKUMA_<kosu>'ya yazar (etsy ve degisken); kanvas dosyasi bekle.py'de (kanvas.py + K kapilari). Belirsiz girdi: bekle.py belirsiz kaydi + cikis 1 (URETILMEZ).
 # Deger basmaz: Python betikleri ONCE ::add-mask:: basar, sonra yalniz True/False ve alan adi.
 set -euo pipefail
 K="$1"; R="$2"; E="$3"
@@ -58,11 +59,14 @@ if [ "$KRC" != "0" ]; then
   exit 1
 fi
 for k in yol cift renk olcu teslim fmt; do v=$(jq -r ".$k" "$G/karar.json"); [ -n "$v" ] && [ "$v" != "null" ] || { echo "::error::karar $k bos"; exit 1; }; done
-Y=$(jq -r .yol "$G/karar.json"); RK=$(jq -r .renk "$G/karar.json")
+Y=$(jq -r .yol "$G/karar.json"); RK=$(jq -r .renk "$G/karar.json"); UR=$(jq -r '.urun // "poster"' "$G/karar.json")
+case "$UR" in poster|kanvas) ;; *) echo "::error::karar urun bilinmiyor"; exit 1;; esac
 ALT=""; if [ "$Y" = "giris" ]; then case "$RK" in DEEP_BLACK|PURE_WHITE) ALT=yeni;; *) ALT=eski;; esac; fi
 { echo "YOL=$Y"; echo "ALT=$ALT"; echo "RENK=$RK"; echo "OLCU=$(jq -r .olcu "$G/karar.json")"; echo "TESLIM=$(jq -r .teslim "$G/karar.json")"
-  echo "CIFT=$(jq -r .cift "$G/karar.json")"; echo "FMT=$(jq -r .fmt "$G/karar.json")"; } >> "$GITHUB_ENV"
-if [ "$K" = "degisken" ] && [ "$Y" = "siparis_v2" ]; then         # siparis_v2 kisisellestirmeyi gizli OKUMA klasorunden okur (tek hat)
+  echo "CIFT=$(jq -r .cift "$G/karar.json")"; echo "FMT=$(jq -r .fmt "$G/karar.json")"; echo "URUN=$UR"; } >> "$GITHUB_ENV"
+if [ "$UR" = "kanvas" ] && [ "$Y" = "siparis_v2" ] && [ -s "$G/KISISEL_URETIM.json" ]; then   # kanvas: motor turetilmis dosyayi okur (Format = uretim)
+  rclone copyto "$G/KISISEL_URETIM.json" "gdrive:ASTROLOVE/SIPARIS/$R/OKUMA_${GITHUB_RUN_ID}/KISISEL.json" -q
+elif [ "$K" = "degisken" ] && [ "$Y" = "siparis_v2" ]; then       # siparis_v2 kisisellestirmeyi gizli OKUMA klasorunden okur (tek hat)
   rclone copy "$G/KISISEL.json" "gdrive:ASTROLOVE/SIPARIS/$R/OKUMA_${GITHUB_RUN_ID}" -q
 fi
-echo "::notice title=YOL::$RK $(jq -r .olcu "$G/karar.json") $(jq -r .teslim "$G/karar.json") -> $Y${ALT:+ $ALT}"
+echo "::notice title=YOL::$RK $(jq -r .olcu "$G/karar.json") $(jq -r .teslim "$G/karar.json") $UR -> $Y${ALT:+ $ALT}"

@@ -8,7 +8,8 @@ name: siparis-otomatik
 # Akis: girdi kapisi (scripts/siparis_otomatik/otomatik_girdi.py = gercek siparis_v2_girdi kurallari, tum renkler) -> yol (ortak.yol_sec):
 #   MIDNIGHT_BLUE her teslim + PURE_WHITE baski -> siparis-yardimci.yml mod=siparis_v2 (Etsy girdi denetimi + 1:1 kesit + halka kapilari);
 #   DEEP_BLACK + PURE_WHITE dijital -> siparis-giris.yml yeni yol; CHAMPAGNE_IVORY / WARM_PARCHMENT -> siparis-giris.yml eski yol (siparis-dijital).
-#   Uretim motorlari, kapilari ve esikleri DEGISMEDI (yalniz onlar tetiklenir). Belirsiz girdi -> URETILMEZ: gizli Drive kaydi
+#   Uretim motorlari, kapilari ve esikleri DEGISMEDI (yalniz onlar tetiklenir). 19 Ara KV: Etsy Format "Canvas Print" (ya da form teslim=kanvas)
+#   ayni poster yolunu ayni olcude kosar; bekle.py poster PASS'ten sonra kanvas dosyasini uretir (kanvas.py K1-K6), link yalniz kanvas dosyasi. Belirsiz girdi -> URETILMEZ: gizli Drive kaydi
 #   "Serdar degisken yazsin" + kosu kirmizi (GitHub bildirimi). Sonra bekle.py: cikti gizli Drive'da -> boyut siniri (baski 100 MB,
 #   dijital 20 MB) -> ozel Drive linki OFIS/SIPARIS_LINKLER.csv, olcum OFIS/SIPARIS_HAT_OLCUM.csv, durum ASTROLOVE/SIPARIS/OTOMATIK_DURUM.
 # GIZLILIK (depo herkese acik): receipt / isim / mesaj olay dosyasindan okunur ve ILK is maskelenir (tek satir kapisi maskeden ONCE: cok
@@ -26,7 +27,7 @@ on:
       mesaj: {description: "Mesaj (duz metin, tek satir, en fazla 35 karakter)", required: false, default: ""}
       renk: {description: "Renk", required: false, type: choice, default: "-", options: ["-", MIDNIGHT_BLUE, DEEP_BLACK, PURE_WHITE, CHAMPAGNE_IVORY, WARM_PARCHMENT]}
       olcu: {description: "Olcu", required: false, type: choice, default: "-", options: ["-", "5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"]}
-      teslim: {description: "Teslim (varsayilan baski: POD firmasi; dijital: e-posta / Etsy, 20 MB)", required: false, type: choice, default: baski, options: [baski, dijital]}
+      teslim: {description: "Teslim (varsayilan baski: POD firmasi; dijital: e-posta / Etsy, 20 MB; kanvas: Printify kanvas, 9 boy)", required: false, type: choice, default: baski, options: [baski, dijital, kanvas]}
       yeniden_uret: {description: "Ayni form bilgileri daha once PASS ile uretildiyse BILEREK yeniden uret (varsayilan hayir)", required: false, type: boolean, default: false}
 permissions:
   contents: read
@@ -191,6 +192,9 @@ jobs:
           set -euo pipefail
           umask 077; mkdir -p /tmp/g; E="$GITHUB_EVENT_PATH"
           bash scripts/siparis_otomatik/girdi.sh "$KAYNAK" "$RC_" "$E"
+      - name: Kanvas ortami (yalniz URUN=kanvas; hat-o3-test ile ayni surumler; uretim tetiklenmeden ONCE: kurulum dusarse uretim baslamaz, inceleme B5)
+        if: ${{ env.URUN == 'kanvas' }}
+        run: python3 -m venv /tmp/vk && /tmp/vk/bin/pip install -q numpy==2.5.3 pillow==12.3.0 scipy==1.18.1
       - name: Uretimi tetikle
         env: {GH_TOKEN: "${{ github.token }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
         run: |
@@ -198,7 +202,7 @@ jobs:
           R=$(cat /tmp/g/R); echo "::add-mask::$R"
           bash scripts/siparis_otomatik/tetikle.sh "$R"
       - name: Bekle + link + olcum + durum
-        env: {GH_TOKEN: "${{ github.token }}"}
+        env: {GH_TOKEN: "${{ github.token }}", KANVAS_PY: /tmp/vk/bin/python}
         run: |
           set -euo pipefail
           R=$(cat /tmp/g/R); echo "::add-mask::$R"

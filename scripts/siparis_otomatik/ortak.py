@@ -23,6 +23,11 @@ from pathlib import Path
 RENKLER = ("MIDNIGHT_BLUE", "DEEP_BLACK", "PURE_WHITE", "CHAMPAGNE_IVORY", "WARM_PARCHMENT")
 # siparis-giris.yml olcu secenekleri (choice; baska deger dispatch'te reddedilir) == siparis_v2 kesit_olcum INC tablosu anahtarlari
 OLCULER = ("5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2")
+# 19 Ara KV (KARARLAR_20261219_6 / _19): kanvas boylari poster adlariyla AYNI; Printify bp 937'de olmayan 5x7 / A4 / A3 / A2 ve 12x18 KAPALI.
+# kanvas.YER anahtarlari ile ayni (test esitligi denetler).
+KANVAS_OLCULER = ("8x10", "11x14", "12x16", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36")
+KANVAS_URETIM_FMT = "Printed, Your Names"   # kanvas siparisinde poster motoru bu formatla (ayni olcu, baski) kosar; kanvas dosyasi bekle.py'de
+KANVAS_SAGLAYICI = "Printify bp 937 Matte Canvas 0.75: ABD / Kanada / diger dunya SwiftPOD (39); AB / GB / Kuzey-Baltik / AU / TR Jondo (105)"
 YOL_V2 = "siparis_v2"          # siparis-yardimci.yml mod=siparis_v2 (Etsy girdi denetimi + 1:1 kesit + halka kapilari)
 YOL_GIRIS = "giris"            # siparis-giris.yml (DB / PW dijital: yeni yol; CI / WP: eski yol -> siparis-dijital)
 BOYUT_SINIRI = {"baski": 100_000_000, "dijital": 20_000_000}     # 19 Kas Serdar karar 1 (Printful 100 MB, Etsy 20 MB); kesit_olcum ile ayni
