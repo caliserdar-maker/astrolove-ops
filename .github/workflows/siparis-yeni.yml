@@ -47,11 +47,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_21c69587.tar.xz
-      PAKET_SHA: 21c695877638e7c2ef16076b176c1690d39e7f0a8da2f39ef04279734eb1b753
+      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_220e27c3.tar.xz
+      PAKET_SHA: 220e27c3d677d45bf7c6ceee5a26c58fbbefc94ecdd909dfba82c523cd7c7d30
       ALTIN_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/altin2_paketi_b7f7a176.tar.xz
       ALTIN_SHA: b7f7a1763629e5ed9406f27874704a3418e71e5e52d85778e17b67a1b6953022
       SEMBOL78_UZAK: gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008
+      DUZELTME_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/semboller78_duzeltme
+      DUZELTILEN: PISCES_SCORPIO   # yeni ok (Serdar 23 Ara, kart "Evet, bagla"); SEMBOL78_UZAK klasorundeki dosya ESKI
       SEMBOL12_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/semboller12
       PY: /tmp/vy/bin/python
     steps:

@@ -3,10 +3,10 @@
 # Kullanim: hat.sh KISISEL.json IS_DIZINI
 # Siparis (KISISEL.json) -> girdi kapisi -> tasarim paketi + yalniz bu ciftin cizimleri (Drive) -> uretim -> cikti kapisi -> ozel Drive klasoru.
 # Kapilardan biri gecmezse Drive'a HICBIR dosya yazilmaz, cikis 1 (siparis bilgisi belirsiz: 2, Drive baglantisi: 3, yeniden denenebilir). Ekrana isim / mesaj / siparis no yazilmaz.
-# Ortam: PAKET_UZAK (tasarim_paketi.tar.xz yolu), PAKET_SHA, ALTIN_UZAK + ALTIN_SHA (yeni altin paketi; yalniz istek "altin": 2 ise indirilir), SEMBOL78_UZAK, SEMBOL12_UZAK, CIKTI_UZAK (kosuya ozel, bos klasor), PY
+# Ortam: PAKET_UZAK (tasarim_paketi.tar.xz yolu), PAKET_SHA, ALTIN_UZAK + ALTIN_SHA (yeni altin paketi; yalniz istek "altin": 2 ise indirilir), SEMBOL78_UZAK, SEMBOL12_UZAK, DUZELTME_UZAK + DUZELTILEN (duzeltilmis cift cizimleri: kayipsiz webp klasoru ve cift adlari; bunlar SEMBOL78_UZAK yerine oradan gelir), CIKTI_UZAK (kosuya ozel, bos klasor), PY
 set -euo pipefail
 K=$(realpath "$1"); D="$2"; S="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; PY="${PY:-python3}"
-for v in PAKET_UZAK PAKET_SHA ALTIN_UZAK ALTIN_SHA SEMBOL78_UZAK SEMBOL12_UZAK CIKTI_UZAK; do [ -n "${!v:-}" ] || { echo "::error::$v bos"; exit 1; }; done
+for v in PAKET_UZAK PAKET_SHA ALTIN_UZAK ALTIN_SHA SEMBOL78_UZAK SEMBOL12_UZAK DUZELTME_UZAK CIKTI_UZAK; do [ -n "${!v:-}" ] || { echo "::error::$v bos"; exit 1; }; done
 umask 077; mkdir -p "$D"; D=$(realpath "$D")
 [ -z "$(ls -A "$D")" ] || { echo "::error::is dizini bos degil"; exit 1; }
 "$PY" "$S/girdi.py" "$K" "$D/istek.json" || { echo "::error title=GIRDI::siparis bilgisi belirsiz ya da kural disi: URETILMEDI"; exit 2; }
@@ -23,7 +23,14 @@ if [ "$("$PY" -c 'import json,sys;print(json.load(open(sys.argv[1]))["altin"])' 
   tar -C "$D/tasarim" -xJf "$D/altin.tar.xz" || { echo "::error title=PAKET::yeni altin paketi acilamadi"; exit 1; }
 fi
 cizim_yok() { echo "::error title=CIZIM::$1 cizimi Drive'da yok ya da indirilemedi: URETILMEDI"; exit 3; }
-for c in $S78; do rclone copyto "$SEMBOL78_UZAK/${c}_ana.png" "$D/tasarim/semboller78/${c}_ana.png" -q || cizim_yok "$c"; done
+for c in $S78; do
+  if [[ " ${DUZELTILEN:-} " == *" $c "* ]]; then           # uret.py acilan cizimin piksellerini paketteki ozetle denetler
+    { rclone copyto "$DUZELTME_UZAK/${c}_ana.webp" "$D/$c.webp" -q \
+      && "$PY" -c 'import sys;from PIL import Image;Image.open(sys.argv[1]).save(sys.argv[2],compress_level=1)' "$D/$c.webp" "$D/tasarim/semboller78/${c}_ana.png"; } || cizim_yok "$c"
+  else
+    rclone copyto "$SEMBOL78_UZAK/${c}_ana.png" "$D/tasarim/semboller78/${c}_ana.png" -q || cizim_yok "$c"
+  fi
+done
 for b in $S12; do rclone copyto "$SEMBOL12_UZAK/$b.png" "$D/tasarim/semboller12/$b.png" -q || cizim_yok "$b"; done
 "$PY" "$S/uret.py" "$D/istek.json" "$D/tasarim" "$D/cikti"
 "$PY" "$S/kapi.py" "$K" "$D/cikti" "$D/tasarim" "$D/KAPI.json" || { echo "::error title=KAPI::dosya kontrolu FAIL: teslim klasorune YAZILMADI"; exit 1; }
