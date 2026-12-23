@@ -24,6 +24,7 @@ YAZI_Y, ISIM_F, ISIM_EN = 1.083, .0545, .62
 ORTA_Y, ORTA_R, SEMBOL_R = .568, .371, .237
 K7 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
 E_ONIZLEME = 4.0
+E_ONIZLEME_BLOK = 10.0                                    # panodaki en farkli 20 px blok: dogru 7 sette en cok 1.9, ters sira en az 91, silinmis isim en az 87 (23 Ara; ortalama tek basina krem sette ters sirayi kaciriyordu)
 
 
 def dikey(H):
@@ -172,13 +173,16 @@ def onizleme(yollar, mo):
     boy = round(en * P[0].height / P[0].width)
     if im.shape != (boy + 2 * ara, 3 * en + 4 * ara, 3):
         return False, list(im.shape)
-    duvar, f = np.ones(im.shape[:2], bool), []
+    duvar, f, g = np.ones(im.shape[:2], bool), [], []
+    blok = lambda x: x[:boy // 20 * 20, :en // 20 * 20].reshape(boy // 20, 20, en // 20, 20, 3).mean((1, 3))
     for n, p in enumerate(P):
         d = np.s_[ara:ara + boy, ara + n * (en + ara):ara + n * (en + ara) + en]
-        f.append(round(float(np.abs(np.asarray(p.resize((en, boy), Image.BOX), np.float32) - im[d]).mean()), 2))
+        kucuk = np.asarray(p.resize((en, boy), Image.BOX), np.float32)
+        f.append(round(float(np.abs(kucuk - im[d]).mean()), 2))
+        g.append(round(float(np.abs(blok(kucuk) - blok(im[d])).max()), 1))
         duvar[d] = False
     f.append(round(float(np.abs(im[duvar] - np.float32(SET_DUVAR)).mean()), 2))
-    return max(f) < E_ONIZLEME, f
+    return max(f) < E_ONIZLEME and max(g) < E_ONIZLEME_BLOK, [f, g]
 
 
 def denetle(i, klasor, T):

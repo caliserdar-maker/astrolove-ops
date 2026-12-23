@@ -110,5 +110,15 @@ for ad_, boz, bek in (("onizlemede panolar yer degismis", lambda: __import__("ur
     boz()
     sonuc(ad_, kapi(), bek)
     shutil.rmtree(c), shutil.copytree(yedek, c)
+# onizleme: panolari birbirine en cok benzeyen setler (krem Ikizler + Oglak, ayni burc) ve silinmis isim
+for b1, b2 in (("GEMINI", "CAPRICORN"), ("LEO", "LEO")):
+    i, c, P = uret(b1, b2, "Light Cream")
+    yol, x = [c / f"{G.dosya_adi(i)}_{n}_{p}.png" for n, p in enumerate(G.SET_PANO, 1)], c.parent / "x.jpg"
+    U.set_onizleme(yol[::-1], x)
+    sonuc(f"{b1} {b2} krem: onizleme dogru", {"onizleme": KS.onizleme(yol, c / f"{G.dosya_adi(i)}_Preview.jpg")}, None)
+    sonuc(f"{b1} {b2} krem: sol ve sag ters", {"onizleme": KS.onizleme(yol, x)}, "onizleme")
+    Image.fromarray(degis(P[0], 1.0, 1.13, .2, .8, lambda p: np.full_like(p, (251, 246, 234)))).save(c.parent / "e.png", compress_level=1)
+    U.set_onizleme([c.parent / "e.png", *yol[1:]], x)
+    sonuc(f"{b1} {b2} krem: isim silinmis", {"onizleme": KS.onizleme(yol, x)}, "onizleme")
 print("\n".join(HATA) or "test_kapi_set PASS")
 sys.exit(bool(HATA))

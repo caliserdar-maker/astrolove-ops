@@ -74,7 +74,7 @@ def tek(x):
         ims = [i for g in q.pages for i in g.get_images().values()]; b = [float(v) for v in q.pages[0].mediabox]
         ham = ims[0].read_raw_bytes()
         d["pdf"] = (len(q.pages) == 1 and len(ims) == 1 and hashlib.sha256(ham).digest() == hashlib.sha256(j).digest() and abs((b[2] - b[0]) / 72 - w) < .01 and abs((b[3] - b[1]) / 72 - h) < .01, [round((b[2] - b[0]) / 72, 2), round((b[3] - b[1]) / 72, 2)])
-    sys.path[:0] = [str(Path(__file__).resolve().parent), f"{EK}/zemin_sabit"]
+    sys.path[:0] = [f"{EK}/zemin_sabit", str(Path(__file__).resolve().parent)]      # once paketin dondurulmus zemin araci: beklenen doku da ondan
     import kapi_tek, zemin_kontrol as Z
     z = Z.kontrol(im, isaret=False); d["zemin_halkasiz"] = (z["gecti"], {a: z[a] for a in ("halka", "leke", "kum")})
     o2 = kapi_tek.olc(np.asarray(im), dict(istek, renk=k, teslim="dijital"), Path(T)); bilgi = o2.pop("altin_tonu")
