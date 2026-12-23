@@ -44,8 +44,7 @@ jobs:
       - run: pip install -q requests==2.34.2
       - name: Test
         run: python3 -I scripts/sosyal/test_tiktok_buffer.py
-      - name: ffprobe + rclone (video indirme)
-        if: env.KIP == 'planla'
+      - name: ffprobe + rclone (video ve kayit defteri)
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}

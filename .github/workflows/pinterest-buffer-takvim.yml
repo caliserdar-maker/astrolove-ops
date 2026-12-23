@@ -65,7 +65,6 @@ jobs:
       - name: Test
         run: python3 -I scripts/sosyal/test_pinterest_buffer.py
       - name: rclone (video indirme)
-        if: env.KIP == 'gonder'
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -93,17 +92,17 @@ jobs:
             { echo '```json'; cat _out/SONUC.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
           exit $rc
-      - name: TikTok kanali durumu (Buffer, salt okuma)
+      - name: TikTok gecici canli okuma (dalda; yazim yok)
         if: env.KIP == 'kuru'
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
         run: |
           set -euo pipefail
-          python3 scripts/sosyal/buffer_tiktok_oku.py > /dev/null
-          python3 -I scripts/sosyal/test_tiktok_buffer.py
+          python3 -I scripts/sosyal/test_tiktok_buffer.py > /tmp/t.txt || { grep FAIL /tmp/t.txt; exit 1; }
           python3 scripts/sosyal/tiktok_buffer.py --kuru
-          G=$(TZ=Europe/Istanbul date -d "+3 days" +%F); B=$(TZ=Europe/Istanbul date +%Y%m%d)
-          printf 'sira,tarih,saat,medya,sha256,metin,kapak_ms,onay\n1,%s,03:20,YOK/sema-denemesi.mp4,%064d,Schema check only. AstroLoveArt,0,SERDAR_%s\n' "$G" 0 "$B" > /tmp/p.csv
-          python3 scripts/sosyal/tiktok_buffer.py --kuru --plan /tmp/p.csv
+          G=$(TZ=Europe/Istanbul date -d "+7 days" +%F); B=$(TZ=Europe/Istanbul date +%Y%m%d)
+          p() { printf 'sira,tarih,saat,medya,sha256,metin,kapak_ms,onay\n1,%s,03:20,YOK/sema-denemesi.mp4,%064d,Schema check only. AstroLoveArt,0,%s\n' "$G" 0 "$1" > /tmp/p.csv; }
+          p ""; K=$(python3 scripts/sosyal/tiktok_buffer.py --onay-kodu --plan /tmp/p.csv | awk '{print $4}'); [ -n "$K" ] || exit 1
+          p "SERDAR_${B}_$K"; python3 scripts/sosyal/tiktok_buffer.py --kuru --plan /tmp/p.csv
       - if: always()
         run: rm -rf ~/.config/rclone _out
