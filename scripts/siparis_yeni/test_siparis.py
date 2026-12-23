@@ -47,6 +47,7 @@ S="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$2"
 [ -z "${HAT_BOZ:-}" ] || { echo "::error title=KAPI::sahte durus"; exit "$HAT_BOZ"; }
 ad=$("$PY" -c 'import json,sys;sys.path.insert(0,sys.argv[2]);import girdi;i=json.load(open(sys.argv[1]));print(girdi.dosya_adi(i)+(".png" if i["teslim"]=="baski" else ".jpg"))' "$2/istek.json" "$S")
 u="$SAHTE_DRIVE/${CIKTI_UZAK#gdrive:}"; mkdir -p "$u"
+case "$ad" in *_5_Oran.jpg) for n in 1_KILAVUZ.pdf 2.zip 3.zip 4.zip 5.zip Preview.jpg; do echo x > "$u/AstroLoveArt_$n"; done; mv "$u/AstroLoveArt_Preview.jpg" "$u/AstroLoveArt_a_Preview.jpg"; echo '{}' > "$u/KAPI.json"; [ -z "${HAT_EKSIK:-}" ] || rm "$u/AstroLoveArt_5.zip"; exit 0;; esac
 if [[ "$ad" == *Set_of_3* ]]; then for n in 1_Left 2_Center 3_Right; do echo x > "$u/${ad%.*}_$n.png"; done; else echo x > "$u/$ad"; fi
 echo x > "$u/${ad%.*}_Preview.jpg"; echo '{}' > "$u/KAPI.json"
 '''
@@ -58,7 +59,7 @@ def t(ad, kosul, ek=""):
         HATA.append(ad)
 
 
-def kur(acik, tek=False, ana=False, set3=False):
+def kur(acik, tek=False, ana=False, set3=False, dij=False):
     g = Path(tempfile.mkdtemp(prefix="yeni_t_"))
     k = g / "depo"
     for d in ("siparis_yeni", "siparis_otomatik", "siparis_onizle"):
@@ -67,7 +68,7 @@ def kur(acik, tek=False, ana=False, set3=False):
     for f in ("pod78_ids.csv", "dijital78_ids.csv", "tek_burc12_ids.csv", "ana_ilan_ids.csv", "set_ilan_ids.csv", "sahte_senaryo.json", "sahte_kusur.json"):
         shutil.copy(KOK / "data/pod" / f, k / "data/pod" / f)
     (k / "config").mkdir()
-    (k / "config/siparis_yeni.json").write_text(json.dumps({"acik": acik, "tek_burc_acik": tek, "ana_ilan_acik": ana, "set3_acik": set3}))
+    (k / "config/siparis_yeni.json").write_text(json.dumps({"acik": acik, "tek_burc_acik": tek, "ana_ilan_acik": ana, "set3_acik": set3, "tek_burc_dijital_acik": dij}))
     (k / "scripts/siparis_yeni/hat.sh").write_text(HAT)
     (g / "bin").mkdir()
     (g / "bin/rclone").write_text(RCLONE)
@@ -330,6 +331,54 @@ t("tek burc: Etsy'de iki renk farkli -> belirsiz", rc == 1 and durum(g)["durum"]
 for ad, deg in (("baska burc", {"burc1": "LEO"}), ("cift formu", {"burc2": "LEO"})):
     rc, o = kos(g, **{**TEK, "receipt": R, **deg})
     t(f"tek burc: form siparise uymuyor ({ad}) -> DURUR", rc == 1 and "bu Etsy siparisinde yok" in o and not sip(g), o)
+
+# --- tek burc DIJITAL paketi: 4 ZIP + kilavuz, boy secilmez
+EKSIK5 = {"HAT_EKSIK": "1"}
+DIJ = {**TEK, "teslim": "dijital", "olcu": "-"}
+
+
+def dij_okuma(g, ek=None, **deg):
+    from sahte_siparis import kur as sahte
+    k = sahte("SCORPIO", "Emerald Night", "-", "dijital", "Testanna", "", "gizli mesaj")
+    k.pop("kaynak")                                                        # gercek Etsy okumasinda bu alan yok
+    k["receipt_id"] = int(R)
+    x = k["kalemler"][0]
+    x["varyasyon"] = [dict(v, deger=deg.get(v["ad"][:4], v["deger"])) for v in x["varyasyon"]] + (ek or [])
+    f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(k))
+
+
+g = kur(False)
+rc, o = kos(g, **DIJ)
+t("tek dijital denemesi: anahtar kapaliyken uretir", rc == 0 and json.loads((g / f"is{NO[0]}/is/istek.json").read_text())["altin"] == 2 and len(list((g / "drive/ASTROLOVE/TEMP").glob("YENI_TASARIM_DENEME_*/*.zip"))) == 4, o)
+rc, o = kos(g, **{**DIJ, "olcu": "8x10"})
+t("tek dijital formunda boy secilmis -> DURUR", rc == 1 and "boy secilmez" in o, o)
+rc, o = kos(g, **{**DIJ, "burc2": "LEO", "isim2": "Testbora"})
+t("cift dijital formunda boy yok -> DURUR", rc == 1 and "secilmedi" in o, o)
+for kaynak in ({"kaynak": "etsy", "receipt": R}, {**DIJ, "receipt": R}):
+    g = kur(True, True, True)
+    dij_okuma(g)
+    rc, o = kos(g, **kaynak)
+    t(f"tek dijital anahtari kapali ({kaynak['kaynak']}) -> uretilmez", rc == 1 and not sip(g) and "TEK_BURC_DIJITAL_KAPALI" in durum(g)["neden"], (o, durum(g)))
+for ad, oku_, form, bek in (("etsy", {}, None, "tamam"), ("form ayni", {}, {}, "tamam"), ("form renk farkli", {}, {"renk": "Deep Black"}, "kontrol_et"), ("form notu farkli", {}, {"mesaj": "gizli mesaj 2"}, "kontrol_et"),
+                            ("Etsy'de isim bos, formda yazili", {"Name": ""}, {}, "kontrol_et"), ("ikisi de isimsiz, metin eski", {"Name": ""}, {"isim1": ""}, "kontrol_et"), ("Etsy'de eski renk", {"Back": "Champagne Ivory"}, {}, "kontrol_et")):
+    g = kur(True, dij=True)
+    dij_okuma(g, **oku_)
+    rc, o = kos(g, **({"kaynak": "etsy", "receipt": R} if form is None else {**DIJ, "receipt": R, **form}))
+    L = list(csv.DictReader(open(g / "drive/OFIS/SIPARIS_LINKLER.csv", encoding="utf-8")))
+    t(f"tek dijital acik ({ad}) -> {bek}, 5 link", rc == 0 and durum(g)["durum"] == bek and len(L) == 1 and len(L[0]["linkler"].split()) == 5 and "Preview" not in L[0]["linkler"], (o, durum(g), L))
+g = kur(True, dij=True)
+dij_okuma(g)
+rc, o = kos(g, EKSIK5, kaynak="etsy", receipt=R)
+t("tek dijital: listede 4 dosya -> tamam DEGIL, kontrol_et", rc != 0 and durum(g)["durum"] == "kontrol_et", (o, durum(g)))
+g = kur(True, dij=True)
+dij_okuma(g, Name="")
+rc, o = kos(g, kaynak="etsy", receipt=R)
+t("tek dijital: Etsy'de isim bos -> insana sorulur", rc == 1 and not sip(g) and durum(g)["durum"] == "belirsiz" and "TEK_BURC_ISIM_BOS" in durum(g)["neden"], (o, durum(g)))
+for ad, deg in (("baska burc", {"burc1": "LEO"}), ("poster", {"teslim": "baski", "olcu": "5x7"})):
+    rc, o = kos(g, **{**DIJ, "receipt": R, **deg})
+    t(f"tek dijital: form siparise uymuyor ({ad}) -> DURUR", rc == 1 and "bu Etsy siparisinde yok" in o and not sip(g), o)
 
 # --- ana ilan: iki burcu alici listeden secer
 def ana_okuma(g, b1="Leo", b2="Aries", **deg):

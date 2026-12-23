@@ -28,7 +28,10 @@ def kur_set(burc1, burc2, renk="Midnight Blue", olcu="16x20", isim1="Olivia", is
 
 def kur(cift, renk="Midnight Blue", olcu="16x20", teslim="baski", isim1="Olivia", isim2="Liam", mesaj="Forever Ours · June 14, 2024"):
     if "_" not in cift:                                                  # tek burc: isim1 = isim, mesaj = not (canli ilan alanlari 23 Ara)
-        v = [("Size", olcu if olcu[0] == "A" else olcu.replace("x", "×") + "&quot;"), ("Primary color", renk), (TEK_RENK, renk), (TEK_ISIM, isim1), (TEK_NOT, mesaj)]
+        if teslim == "dijital":                                          # dijital ilanda boy yok, renk tek yerde
+            v = [(TEK_RENK, renk), (TEK_ISIM, isim1), (TEK_NOT, mesaj)]
+        else:
+            v = [("Size", olcu if olcu[0] == "A" else olcu.replace("x", "×") + "&quot;"), ("Primary color", renk), (TEK_RENK, renk), (TEK_ISIM, isim1), (TEK_NOT, mesaj)]
         return {"receipt_id": SAHTE_NO, "kaynak": "sahte", "kalemler": [{"listing_id": ilan_no(cift, teslim), "sku": None, "adet": 1, "varyasyon": [{"ad": x, "deger": y} for x, y in v]}]}
     a, b = (x.capitalize() for x in cift.split("_"))
     e = (f"Name Under {a} (Left)", f"Name Under {b} (Right)") if a == b else (f"Name Under {a}", f"Name Under {b}")

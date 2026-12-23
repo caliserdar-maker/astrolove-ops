@@ -51,6 +51,7 @@ SET_MESAJ, SET_OLCU = "Center message", ("8x10", "11x14", "12x16", "12x18", "16x
 SET_PANO = ("Left", "Center", "Right")
 SET_ONIZLEME, SET_DUVAR = (1000, 80), (205, 203, 200)      # onizleme: pano eni, ara; duvar rengi
 TEK_RENK, TEK_ISIM, TEK_NOT = "Background Color", "Name (Optional)", "Optional Birth Date or Short Note"
+TEK_DIJITAL_OLCU = "5_Oran"                                  # tek burc dijital: boy sorulmaz, 5 oran birlikte
 
 
 class Dur(Exception):
@@ -231,19 +232,53 @@ def acik(ad):
     return json.loads(AYAR.read_text(encoding="utf-8")).get(ad) is True
 
 
+def oku_tek_dijital(k, x, burc):
+    """Tek burc DIJITAL ilani: 5 oran, JPG + PDF, beyaz kopya, kilavuz (tek_dijital_uret.py). Ilanda boy sorulmaz, renk TEK yerde sorulur (canli okuma 23 Ara)."""
+    if k.get("kaynak") != "sahte" and not acik("tek_burc_dijital_acik"):
+        raise Dur("TEK_BURC_DIJITAL_KAPALI")
+    ad = [temiz(v["ad"]) for v in x.get("varyasyon") or []]
+    if len(set(ad)) != len(ad):
+        raise Dur("ALAN_TEKRARLI")
+    if set(ad) - {TEK_RENK, TEK_ISIM, TEK_NOT}:
+        raise Dur("BILINMEYEN_ALAN")
+    v = {a: temiz(y["deger"]) for a, y in zip(ad, x.get("varyasyon") or [])}
+    r = v.get(TEK_RENK, "").casefold()
+    if r not in RENK:
+        raise Dur("RENK")
+    isim, nt = tek_yazi(v, burc)
+    if not isim and k.get("kaynak") not in ("sahte", "degisken") and not acik("tek_burc_bos_yazisiz"):
+        raise Dur("TEK_BURC_ISIM_BOS")                     # canli ilan metni "bos birakirsan burc adi yazilir" diyor, yeni kural yazisiz: metin degisene kadar insan bakar
+    kod, renk_ad = RENK[r]
+    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=renk_ad, olcu=TEK_DIJITAL_OLCU, teslim="dijital", klasik=not isim and not nt, altin=2)
+
+
+def tek_yazi(v, burc):
+    """tek burc ilaninin iki istege bagli kutusu -> (isim, not)"""
+    if TEK_ISIM not in v or TEK_NOT not in v:              # okunmamis kutu bos sayilmaz (yoksa isimli siparis yazisiz basilir)
+        raise Dur("ISIM_YA_DA_NOT_ALANI_YOK")
+    isim, nt = (" ".join(v[a].split()) for a in (TEK_ISIM, TEK_NOT))
+    if any(t and talimat(t) for t in (isim, nt)) or (isim and not any(c.isalpha() for c in isim)):
+        raise Dur("YER_TUTUCU_CEVAP")
+    isim = unicodedata.normalize("NFC", isim.upper())
+    metin_uygun(isim, "ISIM1", ISIM_AZAMI), metin_uygun(nt, "NOT", MESAJ_AZAMI)
+    if isim == nt.upper() == burc:                         # uretici bu durumda notu atar: hangisi istendi, insana sorulur
+        raise Dur("ISIM_VE_NOT_AYNI_BURC_ADI")
+    return isim, nt
+
+
 def oku_tek(k, x, burc, teslim):
     """Tek burc posteri. Yazi kurali (Serdar 23 Ara): isim ve not istege bagli; ikisi de bos = YAZISIZ poster; isim altina burc adi yazilmaz."""
+    if teslim != "baski":
+        return oku_tek_dijital(k, x, burc)
     if k.get("kaynak") != "sahte" and not acik("tek_burc_acik"):
         raise Dur("TEK_BURC_KAPALI")
-    if teslim != "baski":                                  # ilan: 5 oran PDF + JPG, beyaz kopya, kilavuz; bu akis tek dosya uretir
-        raise Dur("TEK_BURC_DIJITAL_PAKETI_URETILMIYOR")
     ad = [temiz(v["ad"]) for v in x.get("varyasyon") or []]
     if len(set(ad)) != len(ad):
         raise Dur("ALAN_TEKRARLI")
     v = {a: temiz(y["deger"]) for a, y in zip(ad, x.get("varyasyon") or [])}
     if set(v) - {OLCU_ALAN, "Primary color", TEK_RENK, TEK_ISIM, TEK_NOT}:
         raise Dur("BILINMEYEN_ALAN")
-    if TEK_ISIM not in v or TEK_NOT not in v:              # okunmamis kutu bos sayilmaz (yoksa isimli siparis yazisiz basilir)
+    if TEK_ISIM not in v or TEK_NOT not in v:
         raise Dur("ISIM_YA_DA_NOT_ALANI_YOK")
     r1, r2 = (v.get(a, "").casefold() for a in ("Primary color", TEK_RENK))
     if r1 not in RENK or r2 not in RENK:
@@ -253,13 +288,7 @@ def oku_tek(k, x, burc, teslim):
     olcu = olcu_coz(v.get(OLCU_ALAN, ""))
     if not olcu or olcu == "24x30":                        # 24x30 tasarimda yok (Serdar 23 Ara: 13 boy)
         raise Dur("OLCU")
-    isim, nt = (" ".join(v[a].split()) for a in (TEK_ISIM, TEK_NOT))
-    if any(t and talimat(t) for t in (isim, nt)) or (isim and not any(c.isalpha() for c in isim)):
-        raise Dur("YER_TUTUCU_CEVAP")
-    isim = unicodedata.normalize("NFC", isim.upper())
-    metin_uygun(isim, "ISIM1", ISIM_AZAMI), metin_uygun(nt, "NOT", MESAJ_AZAMI)
-    if isim == nt.upper() == burc:                         # uretici bu durumda notu atar: hangisi istendi, insana sorulur
-        raise Dur("ISIM_VE_NOT_AYNI_BURC_ADI")
+    isim, nt = tek_yazi(v, burc)
     kod, ad = RENK[r1]
     return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt, altin=1)
 
