@@ -5,7 +5,7 @@ Tasarim kodu ve cizimler DEPODA DEGIL: Drive'daki tasarim paketi (TASARIM klasor
 uretici (boy_uret, cift_hazirla, cift_ciz), semboller12, semboller78/<CIFT>_ana.png, sembol_piksel_sha.json.
 - Sembol ve iki burc simgesi onayli piksellerle ayni degilse DUR (dosya adi yetmez).
 - Paketin ogeler dosyasinda cift sembolu yer tutucudur: cift secilmeden cizim baska ciftin sembolunu basamaz.
-- Baski: PNG (kayipsiz). Dijital: JPG, 20 MB altina sigan en yuksek kalite (4:4:4).
+- Baski: PNG (kayipsiz). Dijital: puruzsuz.hazirla (gecis halkasi onlenir; altin, yazi, siyah, krem, beyaz degismez), sonra JPG, 20 MB altina sigan en yuksek kalite (4:4:4).
 Kullanim: uret.py ISTEK.json TASARIM CIKTI_KLASORU"""
 import contextlib
 import hashlib
@@ -22,6 +22,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from girdi import KOK, dosya_adi  # noqa: E402
+from puruzsuz import hazirla  # noqa: E402
 
 sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
 from kesit_olcum import onizleme_yap  # noqa: E402
@@ -97,7 +98,7 @@ def main(a):
         kaydet(im, str(yol))
     else:
         yol = K / f"{ad}.jpg"
-        q = jpg_yaz(im, yol)
+        q = jpg_yaz(hazirla(im, ayar="dijital"), yol)
     onizleme_yap(yol, K / f"{ad}_Preview.jpg")
     print("URETIM", json.dumps(dict(dosya=yol.name, MB=round(yol.stat().st_size / 1e6, 1), jpg_kalite=q)))
     return 0
