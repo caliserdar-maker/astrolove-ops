@@ -16,9 +16,14 @@
   "A3",
   "A2"
  ],
- "yedek_kosu": "",
- "yedek_sha256": "",
- "metin": {},
+ "yedek_kosu": "51430329584_1",
+ "yedek_sha256": "17a623ee70c7bcbcc8abf9a8b2a43814e8dba73c1995618576e79a0e179a1829",
+ "metin": [
+  [
+   "14 sizes, from 5 x 7 to 24 x 36 inches, plus A4 to A2.",
+   "13 sizes: 10 from 5 x 7 to 24 x 36 inches, plus A4, A3 and A2."
+  ]
+ ],
  "gorseller": [
   {
    "dosya": "01_KAPAK.jpg",
@@ -96,5 +101,67 @@
    "renk": "Light Cream",
    "sha256": "f0c953f9fa7ab1cd4601616546f43c1cda2e61e51f877381c0ae5dd33dd8e3e8"
   }
- ]
+ ],
+ "metin_ceviri": {
+  "de": [
+   [
+    "14 Größen, von",
+    "13 Größen, von"
+   ]
+  ],
+  "fr": [
+   [
+    "14 tailles, de",
+    "13 tailles, de"
+   ]
+  ],
+  "es": [
+   [
+    "14 tamaños, de",
+    "13 tamaños, de"
+   ]
+  ],
+  "it": [
+   [
+    "14 misure, da",
+    "13 misure, da"
+   ]
+  ],
+  "nl": [
+   [
+    "14 formaten, van",
+    "13 formaten, van"
+   ]
+  ],
+  "sv": [
+   [
+    "14 storlekar, från",
+    "13 storlekar, från"
+   ]
+  ],
+  "pl": [
+   [
+    "14 rozmiarów, od",
+    "13 rozmiarów, od"
+   ]
+  ],
+  "ja": [
+   [
+    "までの14サイズ",
+    "までの13サイズ"
+   ]
+  ],
+  "ru": [
+   [
+    "14 размеров, от",
+    "13 размеров, от"
+   ]
+  ]
+ },
+ "film": {
+  "dosya": "FILM.mp4",
+  "sha256": "66a39bcc382a5abe7cdea567429300613b2354e8ba6910ceddf4f737eee5ad44",
+  "eski_id": 861552332,
+  "acik": false
+ }
 }

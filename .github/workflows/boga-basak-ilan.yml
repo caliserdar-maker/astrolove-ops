@@ -1,6 +1,7 @@
 name: boga-basak-ilan
 # TEK ILAN: yayindaki Boga-Basak cift posteri (4570226386). Serdar 23 Ara 2026 "ok": yeni 14 gorsel yalniz bu ilana, 24x30 ayni anda kalkar. Betik: scripts/etsy/boga_basak_ilan.py.
-# yedek / kontrol: SALT OKUMA. yaz: gorsel + secenek yazar (confirm BOGA_BASAK_CANLI + Serdar onayi). geri: yedege doner (confirm BOGA_BASAK_GERI + Serdar onayi).
+# yedek / kontrol: SALT OKUMA. yaz: gorsel + secenek + metin cumlesi yazar (confirm BOGA_BASAK_CANLI + Serdar onayi). geri: yedege doner (confirm BOGA_BASAK_GERI + Serdar onayi).
+# film: YALNIZ film, tek yon (scripts/etsy/boga_basak_film.py; confirm BOGA_BASAK_FILM + Serdar onayi), gorsel kosusundan SONRA ayri kosu.
 # Gorseller, yedek ve durum dosyasi Drive ASTROLOVE/TEMP/BOGA_BASAK_ILAN altindadir (sha256 ile dogrulanir); depoya tasarim girmez.
 permissions:
   actions: read
@@ -8,18 +9,18 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "yedek | kontrol | yaz | geri", required: true, type: choice, options: [yedek, kontrol, yaz, geri], default: yedek}
+      mod: {description: "yedek | kontrol | yaz | geri | film", required: true, type: choice, options: [yedek, kontrol, yaz, geri, film], default: yedek}
       hedef: {description: "kontrol icin: yeni (planlanan hal) | eski (yedekteki hal)", type: choice, options: [yeni, eski], default: yeni}
-      confirm: {description: "yaz: BOGA_BASAK_CANLI | geri: BOGA_BASAK_GERI", required: false, default: ""}
+      confirm: {description: "yaz: BOGA_BASAK_CANLI | geri: BOGA_BASAK_GERI | film: BOGA_BASAK_FILM", required: false, default: ""}
 jobs:
   serdar-onay:
-    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yalniz yaz + confirm BOGA_BASAK_CANLI ve geri + confirm BOGA_BASAK_GERI (yayindaki tek ilan 4570226386) Serdar onayi ister.
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yalniz yaz + confirm BOGA_BASAK_CANLI, geri + BOGA_BASAK_GERI ve film + BOGA_BASAK_FILM (yayindaki tek ilan 4570226386) Serdar onayi ister.
     # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
     # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
     # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
     # Korumasi adimi environment'i okur, required_reviewers'da depo sahibi yoksa FAIL (u2-ilan-yazici ile ayni adim). Sir yok, Etsy yok.
     # Denetim: scripts/etsy/u2_env_koruma.py --is-akisi-kok (test_yayin_kilidi.py, CI ai-beyan-test v2-test).
-    if: ${{ (inputs.mod == 'yaz' && inputs.confirm == 'BOGA_BASAK_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'BOGA_BASAK_GERI') }}
+    if: ${{ (inputs.mod == 'yaz' && inputs.confirm == 'BOGA_BASAK_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'BOGA_BASAK_GERI') || (inputs.mod == 'film' && inputs.confirm == 'BOGA_BASAK_FILM') }}
     environment: serdar-yayin
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -55,7 +56,7 @@ jobs:
           echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"
   boga-basak-ilan:
     needs: serdar-onay
-    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!((inputs.mod == 'yaz' && inputs.confirm == 'BOGA_BASAK_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'BOGA_BASAK_GERI')) && needs.serdar-onay.result == 'skipped')) }}
+    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!((inputs.mod == 'yaz' && inputs.confirm == 'BOGA_BASAK_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'BOGA_BASAK_GERI') || (inputs.mod == 'film' && inputs.confirm == 'BOGA_BASAK_FILM')) && needs.serdar-onay.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -66,7 +67,7 @@ jobs:
     steps:
       - name: Serdar onay sonucu (yazim modunda zorunlu)
         env:
-          YAZIM: ${{ (inputs.mod == 'yaz' && inputs.confirm == 'BOGA_BASAK_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'BOGA_BASAK_GERI') }}
+          YAZIM: ${{ (inputs.mod == 'yaz' && inputs.confirm == 'BOGA_BASAK_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'BOGA_BASAK_GERI') || (inputs.mod == 'film' && inputs.confirm == 'BOGA_BASAK_FILM') }}
           ONAY: ${{ needs.serdar-onay.result }}
           ONAY_DENEME: ${{ needs.serdar-onay.outputs.deneme }}
           KOSU_DENEME: ${{ github.run_attempt }}
@@ -91,6 +92,7 @@ jobs:
             yedek|kontrol) ;;
             yaz) [ -n "$CONFIRM" ] && [ "$CONFIRM" = "BOGA_BASAK_CANLI" ] || { echo "::error::confirm BOGA_BASAK_CANLI olmali"; exit 1; } ;;
             geri) [ -n "$CONFIRM" ] && [ "$CONFIRM" = "BOGA_BASAK_GERI" ] || { echo "::error::confirm BOGA_BASAK_GERI olmali"; exit 1; } ;;
+            film) [ -n "$CONFIRM" ] && [ "$CONFIRM" = "BOGA_BASAK_FILM" ] || { echo "::error::confirm BOGA_BASAK_FILM olmali"; exit 1; } ;;
             *) echo "::error::mod"; exit 1 ;;
           esac
           case "$YON" in yeni|eski) ;; *) echo "::error::hedef"; exit 1 ;; esac
@@ -122,6 +124,12 @@ jobs:
             rclone copy "$HEDEF/$KOSU/YEDEK" _yedek -q
             rclone copy "$HEDEF/GORSEL" _medya -q
           fi
+          if [ "$MOD" = "film" ]; then
+            rclone copy "$HEDEF/FILM" _film -q
+            N=$(ls _film | wc -l)
+            [ -n "$N" ] && [ "$N" = "11" ] || { echo "::error::film parcalari eksik ya da fazla ('$N')"; exit 1; }
+            cat _film/FILM.parca?? > _medya/FILM.mp4
+          fi
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -134,6 +142,10 @@ jobs:
           rclone mkdir "$HEDEF"
           LISTE=$(rclone lsf "$HEDEF")
           if printf '%s\n' "$LISTE" | grep -qx DURUM.json; then rclone copyto "$HEDEF/DURUM.json" _work/DURUM.json; else echo "Durum yok (henuz yazilmamis)"; fi
+          if [ "$MOD" != "yedek" ] && [ "$MOD" != "kontrol" ]; then   # durum kaydedilemiyorsa Etsy'ye hic yazilmaz
+            [ -f _work/DURUM.json ] || echo '{}' > _work/DURUM.json
+            rclone copyto _work/DURUM.json "$HEDEF/DURUM.json"
+          fi
       - name: boga-basak ilan (${{ inputs.mod }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
@@ -142,12 +154,15 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
+          case "$MOD" in
+            film) python3 scripts/etsy/boga_basak_film.py --mod "$MOD" --confirm "$CONFIRM" --medya _medya --yedek _yedek --durum _work/DURUM.json --durum-uzak "$HEDEF/DURUM.json" --out _out; exit 0 ;;
+          esac
           python3 scripts/etsy/boga_basak_ilan.py --mod "$MOD" --hedef "$YON" --confirm "$CONFIRM" --medya _medya --yedek _yedek --durum _work/DURUM.json --out _out
       - name: Durum + token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |
           RC=0
-          if { [ "$MOD" = "yaz" ] || [ "$MOD" = "geri" ]; } && [ -f _work/DURUM.json ]; then
+          if [ "$MOD" != "yedek" ] && [ "$MOD" != "kontrol" ] && [ -f _work/DURUM.json ]; then
             for i in 1 2 3; do if rclone copyto _work/DURUM.json "$HEDEF/DURUM.json"; then break; elif [ "$i" -lt 3 ]; then sleep 5; else false; fi; done || { echo "::error::durum yazilamadi: $(cat _work/DURUM.json)"; RC=1; }; fi
           if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi
           if ls _out/* >/dev/null 2>&1; then

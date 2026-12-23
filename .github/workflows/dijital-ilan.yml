@@ -10,7 +10,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris], default: ayniay}
+      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars], default: ayniay}
       mod: {description: "oku | taslak | kontrol | degistir (KAPALI)", required: true, type: choice, options: [oku, taslak, kontrol, degistir], default: oku}
       confirm: {description: "taslak: DIJITAL_ILAN_TASLAK, degistir: DIJITAL_ILAN_DEGISTIR", required: false, default: ""}
 jobs:
