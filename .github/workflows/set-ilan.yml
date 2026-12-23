@@ -62,8 +62,8 @@ jobs:
             if [ "$FILM" = "YOK" ]; then echo "Planda film yok (null): film indirilmez"
             else
               rclone copy "$HEDEF/FILM" _medya -q
-              ls _medya/FILM.parca[0-9] >/dev/null
-              cat _medya/FILM.parca[0-9] > "_medya/$FILM"   # butunluk: betik sha256 ile dogrular
+              ls _medya/FILM.parca[0-9]* >/dev/null
+              cat _medya/FILM.parca[0-9]* > "_medya/$FILM"   # 10 parcadan cok: iki haneli ad (parca00-parca11); sira ya da parca bozuksa betik sha256 ile DUR verir
             fi
           fi
       - name: Etsy kilidi (sira bekle, iptal yok)
