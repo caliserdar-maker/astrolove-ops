@@ -226,15 +226,17 @@ def oku_set(k, x):
     return dict(i, set=3, burc1=b[0], burc2=b[1], mesaj=" ".join(i["mesaj"].split()))   # cizim kodu da bosluklari teke indirir
 
 
-def acik(ad):
+def acik(ad, lid=None):
     """urune ozel anahtar (config/siparis_yeni.json): "tek_burc_acik", "ana_ilan_acik", "set3_acik"; cift anahtarindan ayri, yalniz true acar.
+    Deger ilan numarasi listesi de olabilir (or. ["4644917222"]): yalniz o ilanlar acilir (tek ilan denemesi); ilan sormayan yerde liste KAPALI sayilir.
     "cift_yeni_altin": 78 cift poster ilani da yeni altinla (altin2) uretilsin; Etsy gorselleriyle ayni anda acilir. Ana ilan (coklu secim) hep yeni altin."""
-    return json.loads(AYAR.read_text(encoding="utf-8")).get(ad) is True
+    d = json.loads(AYAR.read_text(encoding="utf-8")).get(ad)
+    return d is True or (isinstance(d, list) and lid is not None and str(lid) in d)
 
 
 def oku_tek_dijital(k, x, burc):
     """Tek burc DIJITAL ilani: 5 oran, JPG + PDF, beyaz kopya, kilavuz (tek_dijital_uret.py). Ilanda boy sorulmaz, renk TEK yerde sorulur (canli okuma 23 Ara)."""
-    if k.get("kaynak") != "sahte" and not acik("tek_burc_dijital_acik"):
+    if k.get("kaynak") != "sahte" and not acik("tek_burc_dijital_acik", x.get("listing_id")):
         raise Dur("TEK_BURC_DIJITAL_KAPALI")
     ad = [temiz(v["ad"]) for v in x.get("varyasyon") or []]
     if len(set(ad)) != len(ad):
@@ -246,7 +248,7 @@ def oku_tek_dijital(k, x, burc):
     if r not in RENK:
         raise Dur("RENK")
     isim, nt = tek_yazi(v, burc)
-    if not isim and k.get("kaynak") not in ("sahte", "degisken") and not acik("tek_burc_bos_yazisiz"):
+    if not isim and k.get("kaynak") not in ("sahte", "degisken") and not acik("tek_burc_bos_yazisiz", x.get("listing_id")):
         raise Dur("TEK_BURC_ISIM_BOS")                     # canli ilan metni "bos birakirsan burc adi yazilir" diyor, yeni kural yazisiz: metin degisene kadar insan bakar
     kod, renk_ad = RENK[r]
     return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=renk_ad, olcu=TEK_DIJITAL_OLCU, teslim="dijital", klasik=not isim and not nt, altin=2)
@@ -270,7 +272,7 @@ def oku_tek(k, x, burc, teslim):
     """Tek burc posteri. Yazi kurali (Serdar 23 Ara): isim ve not istege bagli; ikisi de bos = YAZISIZ poster; isim altina burc adi yazilmaz."""
     if teslim != "baski":
         return oku_tek_dijital(k, x, burc)
-    if k.get("kaynak") != "sahte" and not acik("tek_burc_acik"):
+    if k.get("kaynak") != "sahte" and not acik("tek_burc_acik", x.get("listing_id")):
         raise Dur("TEK_BURC_KAPALI")
     ad = [temiz(v["ad"]) for v in x.get("varyasyon") or []]
     if len(set(ad)) != len(ad):
@@ -290,7 +292,7 @@ def oku_tek(k, x, burc, teslim):
         raise Dur("OLCU")
     isim, nt = tek_yazi(v, burc)
     kod, ad = RENK[r1]
-    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt, altin=1)
+    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt, altin=2)
 
 
 def dosya_adi(i):

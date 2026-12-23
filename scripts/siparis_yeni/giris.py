@@ -191,7 +191,7 @@ def denetle(okuma, r, form=None):
         if fark:
             fark = f"formdaki {fark} Etsy siparisinden farkli"
             print(f"::warning title=FORM FARKLI::{fark}: dosya uretilir, siparis kontrol_et kalir")
-    if form and paket_mi(f["kalemler"][0]) and not acik("tek_burc_bos_yazisiz") and not (yazi(f["kalemler"][0]) or [""])[0]:
+    if form and paket_mi(f["kalemler"][0]) and not acik("tek_burc_bos_yazisiz", f["kalemler"][0].get("listing_id")) and not (yazi(f["kalemler"][0]) or [""])[0]:
         fark = f"dosyalar ISIMSIZ uretildi, ilan metni ise bos isimde burc adi yazilacagini soyluyor. {fark}".strip()
     if ana or setler:                                                 # gercek sipariste listeden secilen degerin yazimi OLCULMEDI: olculup bu satir kaldirilana kadar insan bakar
         fark = f"burclar alicinin listeden secimi, isim ve burc eslesmesine Etsy'den bak. {fark}".strip()

@@ -544,7 +544,7 @@ for f, bek in (("siparis-otomatik.yml", ["config/siparis_yeni.json"]), ("siparis
          if "scripts/siparis_otomatik/" in str((x.get("with") or {}).get("sparse-checkout"))]
     t(f"{f}: anahtar ve ilan listeleri indirilen dosyalar arasinda", len(s) == 1 and set(bek) <= set(s[0]), s)
 ay = json.loads((KOK / "config/siparis_yeni.json").read_text(encoding="utf-8"))
-t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and isinstance(ay.get("tek_burc_acik"), bool) and isinstance(ay.get("ana_ilan_acik"), bool) and isinstance(ay.get("set3_acik"), bool) and ay.get("cift_yeni_altin") is False, ay)
+t("depodaki anahtarlar true / false (tek burc: ilan numarasi listesi de olur)", isinstance(ay.get("acik"), bool) and all(isinstance(v, bool) or (isinstance(v, list) and v and all(isinstance(n, str) and n.isdigit() for n in v)) for v in (ay.get("tek_burc_acik"), ay.get("tek_burc_bos_yazisiz"))) and isinstance(ay.get("ana_ilan_acik"), bool) and isinstance(ay.get("set3_acik"), bool) and ay.get("cift_yeni_altin") is False, ay)
 y = (KOK / ".github/workflows/siparis-yeni.yml").read_text(encoding="utf-8")
 t("is akisi: girdi degerleri env / run'a girmez; Etsy anahtari yok; yazma yetkisi yok", not re.search(r"\$\{\{[^}]*inputs", y) and "ETSY" not in re.sub(r"(?m)^\s*#.*$", "", y) and ": write" not in y)
 Y = yaml.safe_load(y)

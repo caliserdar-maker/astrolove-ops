@@ -77,12 +77,20 @@ def ciz(i, T, gecici):
         import set_uret as Q
         return Q.takim("UC", i["burc1"], i["burc2"], i["renk"], *Q.BOY[i["olcu"]], i["isim1"], i["isim2"], i["mesaj"]), Q.kaydet
     if "_" not in i["cift"]:                                # tek burc posteri
-        if i["teslim"] != "baski" or i["altin"] != 1:       # dijital ilan 5 oranlik paket ister: tek_dijital_uret.py
+        if i["teslim"] != "baski" or i["altin"] != 2:       # dijital ilan 5 oranlik paket ister: tek_dijital_uret.py
             raise SystemExit("DUR: tek burc dijital bu betikle uretilmez")
         if not (T / "uretici/parilti_tek.json").is_file():  # yoksa cizim kodu kendisi yeni yildiz yeri uretir
             raise SystemExit("DUR: paket")
+        b2 = f"{i['cift']}_{i['cift']}"                     # yeni altin (Serdar 23 Ara 13:35), burcun kendi ciftinin tablosu
+        sys.path.insert(0, str(T / "standart/ALTIN2"))
+        altin_ac(T / "standart/ALTIN2", b2)
+        import cift_hazirla as C
+        C.cift(b2), C.tek(i["cift"])
+        import cift_ciz as Z
+        Z.sec(b2)                                           # paketin ogeler dosyasinda cift sembolu yer tutucudur; secilmezse altin boyamasi durur
         import tek_uret as U
-        return U.poster1(i["cift"], i["renk"], *U.BOY[i["olcu"]], i["isim1"], i["mesaj"]), U.kaydet
+        import yeni_altin as YA
+        return YA.tek_poster(i["cift"], i["renk"], *U.BOY[i["olcu"]], i["isim1"], i["mesaj"]), U.kaydet
     import cift_hazirla as C
     C.cift(i["cift"])
     for b in set(i["cift"].split("_")):
