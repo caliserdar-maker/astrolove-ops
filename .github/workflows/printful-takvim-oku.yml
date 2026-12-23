@@ -1,0 +1,41 @@
+name: printful-takvim-oku
+# FIZIKSEL TAKVIM ARASTIRMASI (Serdar 23 Ara 2026 "ok"). SALT OKUMA: Printful baski dosyasi olculeri + kargo ucreti sorgusu.
+# Siparis / urun / mockup / Etsy YOK. Yalniz bu dalda, yalniz bu dosya push edilince kosar. Cikti yalniz Drive TEMP/.
+on:
+  push:
+    branches: [claude/project-thread-bf14hv]
+    paths: [".github/workflows/printful-takvim-oku.yml"]
+permissions: { contents: read }
+jobs:
+  oku:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sahte Printful testi
+        run: python3 -I scripts/printful/test_takvim_katalog.py
+      - name: rclone
+        run: bash scripts/rclone_kur.sh
+      - name: rclone.conf ve token (maskeli)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"; fi
+          T=$(rclone cat "gdrive:ASTROLOVE/TEMP/PRINTFUL_TOKEN.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["api_token"].strip())')
+          [ -n "$T" ] || { echo "::error::Printful token bos"; exit 1; }
+          echo "::add-mask::$T"
+          echo "PRINTFUL_TOKEN=$T" >> "$GITHUB_ENV"
+      - name: Oku
+        run: python3 -I scripts/printful/takvim_katalog.py /tmp/out
+      - name: Drive'a yaz
+        run: |
+          if grep -rlF -- "$PRINTFUL_TOKEN" /tmp/out; then echo "::error::DUR: ciktida token"; exit 1; fi
+          rclone copy /tmp/out "gdrive:ASTROLOVE/TEMP/PRINTFUL_TAKVIM_${{ github.run_id }}" --immutable -q
+      - if: always()
+        run: rm -rf ~/.config/rclone /tmp/out
