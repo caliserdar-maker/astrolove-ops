@@ -34,7 +34,7 @@ P_ASIL = copy.deepcopy(P)
 for g in P["gorseller"]:                        # gercek gorseller depoda yok: test dosyasi ve onun ozeti
     Path(MEDYA, g["dosya"]).write_bytes(g["dosya"].encode())
     g["sha256"] = hashlib.sha256(g["dosya"].encode()).hexdigest()
-OZ = {"Framing": (145330288558, 2342, "Unframed"), "Holiday": (46803063659, 35, "Christmas"), "Material": (1, 5, "Paper"),
+OZ = {"Framing": (145330288558, 2342, "Unframed"), "Holiday": (46803063659, 35, "Christmas"), "Material multi": (1, 5, "Paper"),
       "Occasion": (46803063641, 12, "Anniversary"), "Room": (145330288592, 2354, "Bedroom")}
 
 
