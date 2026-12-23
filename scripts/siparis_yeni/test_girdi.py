@@ -246,19 +246,23 @@ for ad in ("Skip", "Joy", "Will", "Mark", "Art"):
 for m in ("Just You & Me", "It was always you", "Our First Date", "Please Marry Me", "Signed in the stars", "Always", "You"):
     bekle(f"gercek mesaj {m}", S.kur("ARIES_LEO", mesaj=m), mesaj=m)
 # altin: 78 cift ilani eski altin; anahtar yalniz true iken baski posterlerini yeni altina gecirir, dijital ve tek burc degismez
-for ayar, bek in ((False, 1), ("true", 1), (True, 2)):
+for ayar, bek in ((False, 1), (True, 2), ([], 1), (["TAURUS_VIRGO"], 1), (["TAURUS_VIRGO", "ARIES_LEO"], 2)):
     G.AYAR.write_text(json.dumps({"cift_yeni_altin": ayar}))
     bekle(f"cift poster altini, anahtar {ayar!r}", S.kur("ARIES_LEO"), altin=bek)
     bekle(f"cift dijital altini, anahtar {ayar!r}", S.kur("ARIES_LEO", teslim="dijital"), altin=1)
     bekle(f"tek burc altini, anahtar {ayar!r}", tek(), altin=1)
+    bekle(f"listedeki cift, anahtar {ayar!r}", S.kur("TAURUS_VIRGO"), altin=2 if ayar is True or ayar and "TAURUS_VIRGO" in ayar else 1)
+for ayar in ("true", "TAURUS_VIRGO", 1, None, {"TAURUS_VIRGO": True}, ["VIRGO_TAURUS"], ["taurus_virgo"], ["TAURUS_VIRGO", "TAURUS_VIRGO"], ["TAURUS"], [1], [["TAURUS_VIRGO"]]):
+    G.AYAR.write_text(json.dumps({"cift_yeni_altin": ayar}))
+    bekle(f"bozuk altin ayari {ayar!r}", S.kur("TAURUS_VIRGO"), "AYAR_CIFT_YENI_ALTIN")
+    bekle(f"bozuk altin ayari {ayar!r}, dijital etkilenmez", S.kur("TAURUS_VIRGO", teslim="dijital"), altin=1)
+G.AYAR.write_text("{}")
+bekle("altin ayari yok: eski altin", S.kur("TAURUS_VIRGO"), altin=1)
 G.AYAR, G.ANA_ILAN = eski, eski_ana
 
 # --- 3'lu poster seti: 1. kisi SOLDA, 2. kisi SAGDA (alfabetik degil), mesaj ortada
-if [tuple(r.values()) for r in csv.DictReader(open(G.SET_ILAN, encoding="utf-8"))] != [("4647162792", "3", "baski")] or {"4647162792"} & (oteki | {r["listing_id"] for r in ana_satir}):
+if [tuple(r.values()) for r in csv.DictReader(open(G.SET_ILAN, encoding="utf-8"))] != [("4647162792", "3", "baski"), ("4647261837", "2", "baski")] or {"4647162792", "4647261837"} & (oteki | {r["listing_id"] for r in ana_satir}):
     hata.append("set ilani tablosu")
-
-
-SET2 = json.dumps(S.kur_set("LEO", "ARIES"))
 
 
 def set3(*a, f=lambda x, k: None, **kw):
@@ -293,16 +297,101 @@ for ayar, neden in (({"acik": True, "ana_ilan_acik": True, "tek_burc_acik": True
 G.AYAR = eski
 bekle("depodaki ayar: set KAPALI", set3("LEO", "ARIES", f=lambda x, k: k.update(kaynak="etsy")), "SET_KAPALI")
 eski_set, G.SET_ILAN = G.SET_ILAN, Path(tempfile.mkdtemp()) / "s.csv"
-for ad, satir in (("iki kez", "4647162792,3,baski\n4647162792,3,baski"), ("2'li", "4647162792,2,baski"), ("dijital", "4647162792,3,dijital")):
+SETX = set3("LEO", "ARIES")
+for ad, satir in (("iki kez", "4647162792,3,baski\n4647162792,3,baski"), ("4'lu", "4647162792,4,baski"), ("dijital", "4647162792,3,dijital")):
     G.SET_ILAN.write_text("listing_id,set,teslim\n" + satir + "\n")
-    x = json.loads(json.dumps(set3("LEO", "ARIES")) if ad != "2'li" else SET2)
+    x = json.loads(json.dumps(SETX))
     bekle(f"set tablosu {ad}", x, "SET_ILAN_TABLOSU")
 poster = S.ilan_no("ARIES_LEO", "baski")
 G.SET_ILAN.write_text(f"listing_id,set,teslim\n{poster},3,baski\n")
 bekle("set tablosunda cift posterin ilani", S.kur("ARIES_LEO"), "SET_ILAN_TABLOSU")
+G.SET_ILAN.write_text("listing_id,set,teslim\n4647289776,3,baski\n")
+bekle("ayni ilan hem set hem hayvan tablosunda", S.kur_hayvan("KEDI", "LEO"), "SET_ILAN_TABLOSU")
 G.SET_ILAN = eski_set
 if G.dosya_adi(G.oku(set3("LEO", "ARIES"))) != "AstroLoveArt_Leo_Aries_Set_of_3_Midnight_Blue_16x20":
     hata.append("set dosya adi")
+# --- 2'li set: 3'lunun aynisi, mesaj sorusu yok, 2 dosya
+set2 = lambda *a, f=lambda x, k: None, **kw: set3(*a, f=f, n=2, **kw)
+bekle("2'li set", set2("LEO", "ARIES"), set=2, burc1="LEO", burc2="ARIES", cift="ARIES_LEO", isim1="OLIVIA", isim2="LIAM", mesaj="", renk="MB", olcu="16x20", teslim="baski", altin=2, klasik=False)
+for o in G.OLCU:
+    bekle(f"2'li set boy {o}", set2("LEO", "ARIES", olcu=o), None if o in G.SET_OLCU else "OLCU", **({"olcu": o} if o in G.SET_OLCU else {}))
+for isim, bek_ in (("Zo\u00e9", "ZO\u00c9"), ("Zoe\u0301", "ZO\u00c9"), ("Bego\u00f1a", "BEGO\u00d1A"), ("J\u00fcrgen", "J\u00dcRGEN")):
+    bekle(f"2'li set aksanli isim {ascii(isim)}", set2("LEO", "ARIES", isim2=isim), isim2=bek_)
+for n in range(6):
+    try:
+        G.oku(set2("LEO", "ARIES", f=lambda x, k: x["varyasyon"].pop(n)))
+        hata.append(f"2'li set {n}. alan eksik: durmadi")
+    except G.Dur:
+        pass
+bekle("2'li sette mesaj sorusu", set2("LEO", "ARIES", f=lambda x, k: x["varyasyon"].append({"ad": G.SET_MESAJ, "deger": "x"})), "BILINMEYEN_ALAN")
+bekle("2'li set 12 harf, 1. kisi", set2("LEO", "ARIES", isim1="Christophers"), "ISIM1_UZUN")
+G.AYAR = Path(tempfile.mkdtemp()) / "a.json"
+for ayar, neden in (({"acik": True, "set3_acik": True}, "SET_KAPALI"), ({"set2_acik": True}, None)):
+    G.AYAR.write_text(json.dumps(ayar))
+    bekle(f"2'li set gercek siparis, anahtar {ayar}", set2("LEO", "ARIES", f=lambda x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"set": 2}))
+G.AYAR = eski
+if G.dosya_adi(G.oku(set2("LEO", "ARIES"))) != "AstroLoveArt_Leo_Aries_Set_of_2_Midnight_Blue_16x20":
+    hata.append("2'li set dosya adi")
+# --- kedi / kopek posteri
+if [tuple(r.values()) for r in csv.DictReader(open(G.HAYVAN_ILAN, encoding="utf-8"))] != [("4647289776", "KEDI", "baski"), ("4647293482", "KOPEK", "baski")]:
+    hata.append("hayvan ilani tablosu")
+
+
+def hayvan(h, *a, f=lambda v, x, k: None, **kw):
+    k = S.kur_hayvan(h, *a, **kw)
+    x = k["kalemler"][0]
+    f(x["varyasyon"], x, k)
+    return k
+
+
+KD = ("KEDI", "SCORPIO", "LEO")
+for h in G.HAYVAN:
+    for b1 in G.BURCLAR:
+        bekle(f"{h} {b1}", hayvan(h, b1), hayvan=h, burc1=b1, burc2="", cift=b1, isim1="LUNA", isim2="", mesaj="Best friends since 2021", renk="MB", olcu="16x20", teslim="baski", altin=2, klasik=False)
+        for b2 in G.BURCLAR:
+            bekle(f"{h} {b1} {b2}", hayvan(h, b1, b2, isim2="Zoe\u0301"), hayvan=h, burc1=b1, burc2=b2, cift="_".join(sorted((b1, b2))), isim1="LUNA", isim2="ZO\u00c9")
+for o in G.OLCU:
+    bekle(f"hayvan boy {o}", hayvan(*KD, isim2="Al", olcu=o), "OLCU" if o == "24x30" else None, **({} if o == "24x30" else {"olcu": o}))
+bekle("sahip burcu var, adi bos", hayvan(*KD), "SAHIP_SECILDI_AMA_ADI_YOK")
+bekle("sahip istenmedi, adi yazilmis", hayvan("KEDI", "LEO", isim2="Olivia"), "SAHIP_ISTENMEDI_AMA_ADI_YAZILMIS")
+bekle("sahip adi: Etsy'nin bos yazisi", hayvan("KEDI", "LEO", isim2="Not requested on this item."), isim2="", burc2="")
+bekle("sahip adi alani okunmadi", hayvan("KEDI", "LEO", f=lambda v, x, k: v.pop(5)), "SAHIP_ADI_ALANI_YOK")
+bekle("sahip secimi okunmadi", hayvan("KEDI", "LEO", f=lambda v, x, k: v.pop(4)), "BURC_SECIMI_YOK_YA_DA_TANINMADI")
+bekle("kedi ilaninda 'No, just my dog'", hayvan("KEDI", "LEO", f=lambda v, x, k: v[4].update(deger="No, just my dog")), "BURC_SECIMI_YOK_YA_DA_TANINMADI")
+bekle("kopek sorulariyla kedi ilani", hayvan("KEDI", "LEO", f=lambda v, x, k: v[3].update(ad="Your dog's name")), "BILINMEYEN_ALAN")
+bekle("kesme isareti kodlu ve egik", hayvan("KEDI", "LEO", f=lambda v, x, k: (v[2].update(ad="Your cat&#39;s zodiac sign"), v[3].update(ad="Your cat\u2019s  name"))), isim1="LUNA", burc1="LEO")
+bekle("hayvan adi yok", hayvan("KEDI", "LEO", isim1=""), "KISISELLESTIRME_EKSIK")
+bekle("hayvan mesaj yok", hayvan("KEDI", "LEO", mesaj=""), "KISISELLESTIRME_EKSIK")
+bekle("hayvan burcu bos", hayvan("KEDI", ""), "BURC_SECIMI_YOK_YA_DA_TANINMADI")
+bekle("hayvan adi 12 harf", hayvan("KEDI", "LEO", isim1="Christophers"), "ISIM1_UZUN")
+bekle("sahip adi 12 harf", hayvan(*KD, isim2="Christophers"), "ISIM2_UZUN")
+bekle("hayvan mesaj 36", hayvan("KEDI", "LEO", mesaj="x" * 36), "MESAJ_UZUN")
+bekle("hayvan talimat", hayvan("KEDI", "LEO", mesaj="No message please"), "YER_TUTUCU_CEVAP")
+for ad in ("Skip", "Print"):
+    bekle(f"hayvan adi {ad}", hayvan("KEDI", "LEO", isim1=ad), isim1=ad.upper())
+for ad in ("No owner", "Just my cat", "just cat", "Me"):
+    bekle(f"sahip adi {ad}", hayvan(*KD, isim2=ad), "SAHIP_SECILDI_AMA_ADI_YOK")
+bekle("sahip adi N/A", hayvan(*KD, isim2="N/A"), "YER_TUTUCU_CEVAP")
+bekle("hayvan renk eski", hayvan("KEDI", "LEO", renk="Champagne Ivory"), "RENK")
+bekle("hayvan adet 2", hayvan("KEDI", "LEO", f=lambda v, x, k: x.update(adet=2)), "ADET")
+bekle("hayvan alan iki kez", hayvan("KEDI", "LEO", f=lambda v, x, k: v.append(dict(v[3]))), "ALAN_TEKRARLI")
+G.AYAR = Path(tempfile.mkdtemp()) / "a.json"
+for ayar, neden in (({"acik": True, "set2_acik": True, "set3_acik": True, "tek_burc_acik": True}, "HAYVAN_KAPALI"), ({"hayvan_acik": "true"}, "HAYVAN_KAPALI"), ({"hayvan_acik": True}, None)):
+    G.AYAR.write_text(json.dumps(ayar))
+    bekle(f"hayvan gercek siparis, anahtar {ayar}", hayvan("KOPEK", "LEO", f=lambda v, x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"hayvan": "KOPEK"}))
+G.AYAR = eski
+bekle("depodaki ayar: hayvan KAPALI", hayvan("KEDI", "LEO", f=lambda v, x, k: k.update(kaynak="etsy")), "HAYVAN_KAPALI")
+HK = hayvan("KEDI", "LEO")
+eski_h, G.HAYVAN_ILAN = G.HAYVAN_ILAN, Path(tempfile.mkdtemp()) / "h.csv"
+for ad, satir in (("iki kez", "4647289776,KEDI,baski\n4647289776,KOPEK,baski"), ("dijital", "4647289776,KEDI,dijital"), ("bilinmeyen", "4647289776,KUS,baski")):
+    G.HAYVAN_ILAN.write_text("listing_id,hayvan,teslim\n" + satir + "\n")
+    bekle(f"hayvan tablosu {ad}", HK, "HAYVAN_ILAN_TABLOSU")
+G.HAYVAN_ILAN.write_text(f"listing_id,hayvan,teslim\n{poster},KEDI,baski\n")
+bekle("hayvan tablosunda cift posterin ilani", S.kur("ARIES_LEO"), "HAYVAN_ILAN_TABLOSU")
+G.HAYVAN_ILAN = eski_h
+for i_, ad in ((hayvan("KEDI", "SCORPIO"), "AstroLoveArt_Cat_Scorpio_Midnight_Blue_16x20"), (hayvan("KOPEK", "VIRGO", "LEO", isim2="Al"), "AstroLoveArt_Dog_Virgo_with_Leo_Midnight_Blue_16x20")):
+    if G.dosya_adi(G.oku(i_)) != ad:
+        hata.append(f"hayvan dosya adi {ad}")
 bekle("depodaki ayar: cift posterler eski altin", S.kur("ARIES_LEO"), altin=1)
 if G.dosya_adi(G.oku(tek())) != "AstroLoveArt_Scorpio_Midnight_Blue_16x20" or G.dosya_adi(G.oku(S.kur("ARIES_LEO"))) != "AstroLoveArt_Aries_Leo_Midnight_Blue_16x20":
     hata.append("dosya adi")
