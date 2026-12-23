@@ -1,5 +1,5 @@
 name: set-ilan
-# Poster SETI ilani, YALNIZ TASLAK (Serdar 23 Ara 2026: 17:02 uclu, 19:10 ikili set taslak konsun; yayin ayrica sorulacak). Betik: scripts/etsy/set_ilan_ac.py, icerik set_<urun>.json.
+# Poster SETI ilani, YALNIZ TASLAK (Serdar 23 Ara 2026: 17:02 uclu, 19:10 ikili set, 19:54 kedi ve kopek posteri taslak konsun; yayin ayrica sorulacak). Betik: scripts/etsy/set_ilan_ac.py, icerik set_<urun>.json.
 # oku / kontrol: SALT OKUMA. taslak: tek TASLAK acar ya da yarim taslagi tamamlar (confirm SET_ILAN_TASLAK). Yayin yolu YOK (betikte updateListing yok), bu yuzden serdar-yayin kapisi da yok.
 # Gorseller, film (parcali: FILM.parca*) ve durum dosyasi Drive ASTROLOVE/TEMP/SET_ILAN_<urun> altindadir (hepsi sha256 ile dogrulanir); depoya tasarim girmez.
 permissions:
@@ -8,7 +8,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "set", required: true, type: choice, options: [uclu, ikili], default: uclu}
+      urun: {description: "set", required: true, type: choice, options: [uclu, ikili, kedi, kopek], default: uclu}
       mod: {description: "oku | taslak | kontrol", required: true, type: choice, options: [oku, taslak, kontrol], default: oku}
       confirm: {description: "taslak: SET_ILAN_TASLAK", required: false, default: ""}
 jobs:
