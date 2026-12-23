@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""TEK ana ilan: "istedigin iki burc" baskili cift posteri (Serdar 23 Ara 2026: "her urun tek ilan", kapak karti ve "bugun yayinlanacak").
+Icerik ana_ilan.json'dadir; magaza ayarlari (kargo, iade, uretim ortagi, hazirlik suresi) canli referans posterden AYNEN alinir. Baska ilana yazmaz.
+
+  --mod oku     : SALT OKUMA. Referans poster + kategori ozellikleri + ayni baslikli ilan taramasi; beklenenle fark varsa FAIL.
+  --mod taslak  : --confirm ANA_ILAN_TASLAK. Taslagi acar ya da DURUM.json'daki yarim taslagi tamamlar: her adim once okunur, eksikse yazilir
+                  (gorseller, secenek/fiyat, kisisellestirme, ozellikler, renk-gorsel bagi). Taslaga updateListing gonderilmez (yayina alir).
+  --mod kontrol : SALT OKUMA. Taslagin / ilanin her alani beklenenle karsilastirilir; canli soru adlari ve secenekler KONTROL.json'a yazilir.
+  --mod yayin   : --confirm ANA_ILAN_YAYIN (is akisinda serdar-yayin onayi). Kontrol tam temiz + siparis sistemi bu ilani taniyor ve aciksa
+                  state=active; sonra yeniden kontrol.
+Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
+import argparse
+import hashlib
+import html
+import importlib.util
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import etsy_common as E  # noqa: E402
+
+KOK = Path(__file__).resolve().parents[2]
+PLAN = json.loads(Path(__file__).with_name("ana_ilan.json").read_text(encoding="utf-8"))
+ONAY = {"taslak": "ANA_ILAN_TASLAK", "yayin": "ANA_ILAN_YAYIN"}
+P_BOY, P_RENK = 513, 200
+DURUMLAR = ("draft", "active", "inactive", "expired", "sold_out")
+ISTEK = 75          # tahmin: 18 gorsel + 12 yazim + okumalar
+KOPYA = ("who_made", "when_made", "is_supply", "shipping_profile_id", "return_policy_id", "should_auto_renew", "is_customizable")
+ZORUNLU = ("who_made", "when_made", "is_supply", "shipping_profile_id", "return_policy_id")
+BEKLE_SN = 5
+
+
+def dur(m):
+    raise SystemExit("DUR: " + m)
+
+
+def duz(t):
+    return re.sub(r"[ \t]+\n", "\n", html.unescape(str(t or "")).replace("\r\n", "\n")).strip()
+
+
+def kaydet(out, ad, veri):
+    Path(out).mkdir(parents=True, exist_ok=True)
+    Path(out, ad).write_text(json.dumps(veri, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+class Istemci(E.Etsy):
+    """Yazma izin listesi: taslak acma (yalniz izin aniyken) ve YALNIZ bu ilan. Guncelleme yalniz state=active ve yalniz yayin aninda."""
+    lid = None
+    ac_izni = False
+    yayin_izni = False
+
+    def _izin(self, yontem, yol, veri=None):
+        m, l = str(yontem).upper(), str(self.lid or "")
+        if m == "GET":
+            return
+        ok = self.ac_izni and m == "POST" and re.fullmatch(r"/shops/\d+/listings", yol)
+        if l and l != PLAN["referans"]:
+            ok = ok or (m == "POST" and re.fullmatch(rf"/shops/\d+/listings/{l}/(images|variation-images|personalization\?supports_multiple_personalization_questions=true)", yol)) \
+                or (m == "PUT" and re.fullmatch(rf"(/listings/{l}/inventory|/shops/\d+/listings/{l}/properties/\d+)", yol)) \
+                or (self.yayin_izni and m == "PATCH" and re.fullmatch(rf"/shops/\d+/listings/{l}", yol) and veri == {"state": "active"})
+        if not ok:
+            raise SystemExit(f"YASAK yazma: {m} {yol}")
+
+    def _call(self, method, path, params=None, data=None, ok404=False, json_body=None, tek=False):
+        self._izin(method, path, data if data is not None else json_body)
+        return super()._call(method, path, params=params, data=data, ok404=ok404, json_body=json_body, tek=tek)
+
+    def post_file(self, path, files, data=None, tekrar=3):
+        self._izin("POST", path)
+        return super().post_file(path, files, data=data, tekrar=tekrar)
+
+
+# ---------------------------------------------------------------- okuma
+def fiyat(p):
+    return round(float(p["amount"]) / float(p["divisor"]), 2) if isinstance(p, dict) else round(float(p), 2)
+
+
+def secenekler(inv):
+    """envanter -> [(boy, renk, fiyat, adet, acik, hazirlik)]; beklenmeyen bicimde DUR."""
+    out = []
+    for p in inv.get("products") or []:
+        if p.get("is_deleted"):
+            continue
+        v = {int(x["property_id"]): x for x in p.get("property_values") or []}
+        o = [x for x in p.get("offerings") or [] if not x.get("is_deleted")]
+        if set(v) != {P_BOY, P_RENK} or len(o) != 1 or any(len(x.get("values") or []) != 1 for x in v.values()):
+            dur("envanter bicimi beklenen degil (Size + Primary color, tek teklif)")
+        out.append((duz(v[P_BOY]["values"][0]), duz(v[P_RENK]["values"][0]), fiyat(o[0]["price"]), o[0].get("quantity"), bool(o[0].get("is_enabled")),
+                    o[0].get("readiness_state_id")))
+    return out
+
+
+def ozellikler(api, shop, lid):
+    r = api.get(f"/shops/{shop}/listings/{lid}/properties")
+    if not isinstance(r, dict) or not isinstance(r.get("results"), list):
+        dur(f"{lid} ozellik yaniti beklenen bicimde degil")
+    return {html.unescape(str(p.get("property_name"))): p for p in r["results"] if p.get("value_ids") and int(p["property_id"]) not in (P_BOY, P_RENK)}
+
+
+def ortaklar(L):
+    return sorted(int(p["production_partner_id"]) for p in L.get("production_partners") or [])
+
+
+def ayni_baslik(api, shop, t):
+    """Magazanin her durumundaki ilanlardan bu baslikta olanlar; kesik okumada DUR."""
+    bul = []
+    for st in DURUMLAR:
+        off, n, toplam = 0, 0, None
+        while True:
+            j = api.get(f"/shops/{shop}/listings", params={"state": st, "limit": 100, "offset": off}) or {}
+            r = j.get("results") or []
+            toplam = j.get("count") if toplam is None else toplam
+            if not isinstance(toplam, int):
+                dur(f"{st} listesi yanitinda count yok")
+            bul += [(str(x["listing_id"]), st) for x in r if duz(x.get("title")) == t]
+            n += len(r)
+            off += len(r)
+            if len(r) < 100:
+                break
+        if n != toplam:
+            dur(f"{st} listesi kesik okundu: {n} / {toplam}")
+    return bul
+
+
+def referans(api, shop):
+    """Canli referans posterden kopyalanacak ayarlar; beklenen fiyat, bolum, kategori, renk ve boylarla ayni degilse DUR."""
+    lid = PLAN["referans"]
+    L = api.get(f"/listings/{lid}")
+    if L.get("state") != "active" or (L.get("taxonomy_id"), L.get("shop_section_id")) != (PLAN["kategori"], PLAN["bolum"]):
+        dur(f"referans {lid}: durum / kategori / bolum beklenen degil")
+    if [k for k in ZORUNLU if L.get(k) in (None, "")] or not ortaklar(L):
+        dur(f"referans {lid}: zorunlu ayar bos")
+    s = secenekler(api.get(f"/listings/{lid}/inventory"))
+    boy, hz = dict(PLAN["boylar"]), {x[5] for x in s}
+    if len(hz) != 1 or None in hz:
+        dur(f"referans hazirlik suresi tek degil: {hz}")
+    canli = {(b, r): (f, n, a) for b, r, f, n, a, _ in s}
+    fark = [(b, r) for b in boy for r in PLAN["renkler"] if canli.get((b, r)) != (boy[b], PLAN["miktar"], True)]
+    if fark:
+        dur(f"referans fiyat / adet beklenen degil: {fark[:4]} ({len(fark)}); canli {[canli.get(x) for x in fark[:4]]}")
+    if [duz(m) for m in L.get("materials") or []] != PLAN["malzeme"]:
+        dur(f"referans malzeme beklenen degil: {L.get('materials')}")
+    oz = ozellikler(api, shop, lid)
+    yok = [a for a in PLAN["ozellik_kopya"] if a not in oz]
+    if yok:
+        dur(f"referans ozelligi yok: {yok}; canli {sorted(oz)}")
+    hedef = {a: dict(property_id=int(oz[a]["property_id"]), value_ids=sorted(map(int, oz[a]["value_ids"])), values=[html.unescape(v) for v in oz[a]["values"]])
+             for a in PLAN["ozellik_kopya"]}
+    if any(oz[a].get("scale_id") for a in PLAN["ozellik_kopya"]):
+        dur("referans ozelliginde olcek var; kopyalanamaz")
+    kat = {html.unescape(str(p.get("name"))): p for p in (api.get(f"/seller-taxonomy/nodes/{PLAN['kategori']}/properties") or {}).get("results") or []}
+    for a, deger in PLAN["ozellik_yeni"].items():
+        v = {html.unescape(str(x["name"])): int(x["value_id"]) for x in (kat.get(a) or {}).get("possible_values") or []}
+        if any(d not in v for d in deger):
+            dur(f"kategori ozelligi {a} / {deger} yok; canli {sorted(v)[:30]}")
+        hedef[a] = dict(property_id=int(kat[a]["property_id"]), value_ids=sorted(v[d] for d in deger), values=list(deger))
+    return dict(ayar={k: L[k] for k in KOPYA if L.get(k) is not None}, ortaklar=ortaklar(L), hazirlik=hz.pop(), ozellik=hedef)
+
+
+# ---------------------------------------------------------------- kontrol
+def soru_ozeti(qs):
+    return [(html.unescape(str(x.get("question_text"))), x.get("question_type"), bool(x.get("required")), x.get("max_allowed_characters"),
+             html.unescape(x.get("instructions") or "") or None, [html.unescape(str(o.get("label"))) for o in x.get("options") or []]) for x in qs]
+
+
+def sorular(api, lid):
+    j = api.get(f"/listings/{lid}/personalization", ok404=True) or {}
+    return j.get("personalization_questions") or []
+
+
+def renk_bagi(api, shop, lid):
+    return {int(x["value_id"]): int(x["image_id"]) for x in (api.get(f"/shops/{shop}/listings/{lid}/variation-images", ok404=True) or {}).get("results") or []}
+
+
+def renk_kimlikleri(inv):
+    return {duz(x["values"][0]): int(x["value_ids"][0]) for p in inv.get("products") or [] for x in p.get("property_values") or []
+            if int(x["property_id"]) == P_RENK and x.get("value_ids")}
+
+
+def beklenen_secenek(ref):
+    return [(b, r, f, PLAN["miktar"], True, ref["hazirlik"]) for b, f in PLAN["boylar"] for r in PLAN["renkler"]]
+
+
+def bekle_bag(kimlik, resim):
+    """{renk deger kimligi: gorsel kimligi}"""
+    return {kimlik.get(g["renk"]): int(resim[i]["listing_image_id"]) for i, g in enumerate(PLAN["gorseller"]) if g.get("renk")}
+
+
+def gorseller(L):
+    return sorted(L.get("images") or [], key=lambda x: int(x.get("rank") or 99))
+
+
+def kontrol(api, shop, lid, ref, durum):
+    """-> ({alan: bool}, canli ozet). Yalniz GET."""
+    L = api.get(f"/listings/{lid}", params={"includes": "images"})
+    inv = api.get(f"/listings/{lid}/inventory")
+    q, oz, bag = sorular(api, lid), ozellikler(api, shop, lid), renk_bagi(api, shop, lid)
+    R, kimlik, s = gorseller(L), renk_kimlikleri(inv), secenekler(inv)
+    k = dict(ilan=str(L.get("listing_id")) == str(lid), durum=L.get("state") == durum, baslik=duz(L.get("title")) == PLAN["baslik"],
+             aciklama=duz(L.get("description")) == duz(PLAN["aciklama"]), etiket=[duz(t) for t in L.get("tags") or []] == PLAN["etiketler"],
+             malzeme=[duz(t) for t in L.get("materials") or []] == PLAN["malzeme"], kategori=L.get("taxonomy_id") == PLAN["kategori"],
+             bolum=L.get("shop_section_id") == PLAN["bolum"], tur=(L.get("listing_type") or L.get("type")) == "physical", ortak=ortaklar(L) == ref["ortaklar"],
+             gorsel_sayi_alt=[duz(x.get("alt_text")) for x in R] == [g["alt"] for g in PLAN["gorseller"]],
+             gorsel_boy=bool(R) and all((x.get("full_width"), x.get("full_height")) == (2000, 2000) for x in R),
+             secenek_fiyat=sorted(s) == sorted(beklenen_secenek(ref)), secenek_sirasi=[x[:2] for x in s] == [x[:2] for x in beklenen_secenek(ref)],
+             soru=soru_ozeti(q) == soru_ozeti(PLAN["sorular"]),
+             ozellik={a: sorted(map(int, p["value_ids"])) for a, p in oz.items()} == {a: h["value_ids"] for a, h in ref["ozellik"].items()},
+             renk_gorsel=len(R) == len(PLAN["gorseller"]) and bag == bekle_bag(kimlik, R) and None not in bag and len(bag) == len(PLAN["renkler"]))
+    k.update({"ayar_" + a: L.get(a) == v for a, v in ref["ayar"].items()})
+    canli = dict(listing_id=str(lid), state=L.get("state"), url=L.get("url"), sorular=soru_ozeti(q), boylar=list(dict.fromkeys(x[0] for x in s)),
+                 renkler=list(dict.fromkeys(x[1] for x in s)), secenek_adlari=sorted({str(v.get("property_name")) for p in inv.get("products") or [] for v in p["property_values"]}),
+                 ozellikler={a: p.get("values") for a, p in oz.items()}, gorsel=len(R), secenek=len(s), ham_ayar={a: L.get(a) for a in (*KOPYA, "price", "quantity")})
+    return k, canli
+
+
+def kontrol_yaz(api, shop, lid, ref, durum, out, ad="KONTROL.json", tur=3):
+    for i in range(tur):
+        k, canli = kontrol(api, shop, lid, ref, durum)
+        kotu = [a for a, v in k.items() if not v]
+        if not kotu:
+            break
+        if i < tur - 1:
+            time.sleep(BEKLE_SN)
+    kaydet(out, ad, dict(sonuc="FAIL" if kotu else "PASS", kotu=kotu, canli=canli, kalan_kota=api.remaining))
+    E.log(f"KONTROL {lid} ({durum}): {'FAIL ' + str(kotu) if kotu else 'PASS'} | {len(k)} alan | gorsel {canli['gorsel']} | secenek {canli['secenek']} | kota {api.remaining}")
+    for q in canli["sorular"]:
+        E.log(f"  soru: {q[0]!r} {q[1]} zorunlu={q[2]} azami={q[3]} {q[5]}")
+    return not kotu
+
+
+# ---------------------------------------------------------------- yazim
+def gorsel_dosyalari(klasor):
+    yol = []
+    for g in PLAN["gorseller"]:
+        p = Path(klasor, g["dosya"])
+        if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest() != g["sha256"]:
+            dur(f"gorsel yok ya da onaylanandan farkli: {g['dosya']}")
+        yol.append(p)
+    return yol
+
+
+def govde(ref):
+    b = dict(quantity=PLAN["miktar"], title=PLAN["baslik"], description=PLAN["aciklama"], price=min(f for _, f in PLAN["boylar"]), type="physical",
+             taxonomy_id=PLAN["kategori"], shop_section_id=PLAN["bolum"], tags=",".join(PLAN["etiketler"]), materials=",".join(PLAN["malzeme"]),
+             readiness_state_id=ref["hazirlik"], production_partner_ids=",".join(map(str, ref["ortaklar"])), **ref["ayar"])
+    return {k: ("true" if v else "false") if isinstance(v, bool) else v for k, v in b.items()}
+
+
+def envanter(ref):
+    return dict(products=[dict(sku="", property_values=[dict(property_id=P_BOY, property_name="Size", values=[b]), dict(property_id=P_RENK, property_name="Primary color", values=[r])],
+                               offerings=[dict(price=f, quantity=n, is_enabled=a, readiness_state_id=h)]) for b, r, f, n, a, h in beklenen_secenek(ref)],
+                price_on_property=[P_BOY], quantity_on_property=[], sku_on_property=[])
+
+
+def taslak(api, shop, ref, medya, durum_yol, out):
+    yol = gorsel_dosyalari(medya)
+    metinler = dict(title=PLAN["baslik"], description=PLAN["aciklama"], tags=",".join(PLAN["etiketler"]), alt_text=" ".join(g["alt"] for g in PLAN["gorseller"]),
+                    question_text=json.dumps(PLAN["sorular"], ensure_ascii=False))
+    if E.metin_yasak_kapisi("POST", f"/shops/{shop}/listings", data=metinler, mod="ENGEL"):
+        dur("ilan metninde yasak ya da baglamli ifade var")
+    if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:
+        dur(f"kalan kota {api.remaining} < {ISTEK + E.KOTA_SINIRI}")
+    d = json.loads(Path(durum_yol).read_text(encoding="utf-8")) if Path(durum_yol).is_file() else {}
+    lid, ayni = d.get("listing_id"), ayni_baslik(api, shop, PLAN["baslik"])
+    if (lid and ayni != [(lid, "draft")]) or (not lid and ayni):
+        dur(f"ayni baslikli ilan: {ayni}, durum dosyasi: {lid}; ikinci ilan acilmaz")
+    if not lid:
+        api.ac_izni = True
+        try:
+            with E.artwork_kabul():
+                r = api._call("POST", f"/shops/{shop}/listings", data=govde(ref), tek=True)      # tek gonderim: cevap gelmezse ikinci taslak acilmaz
+        finally:
+            api.ac_izni = False
+        lid = str(r["listing_id"])
+        kaydet(Path(durum_yol).parent, Path(durum_yol).name, dict(listing_id=lid))
+        E.log(f"TASLAK ACILDI: {lid}")
+        if r.get("state") != "draft":
+            dur(f"yeni ilan taslak degil: {r.get('state')}")
+    api.lid = lid
+    L = api.get(f"/listings/{lid}", params={"includes": "images"})
+    if L.get("state") != "draft":
+        dur(f"{lid} taslak degil: {L.get('state')}")
+    R = gorseller(L)
+    if [duz(x.get("alt_text")) for x in R] != [g["alt"] for g in PLAN["gorseller"][:len(R)]]:
+        dur(f"{lid} gorselleri beklenen sirada degil ({len(R)}); elle bakilmali")
+    for i in range(len(R), len(yol)):
+        with yol[i].open("rb") as f:
+            api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (yol[i].name, f, "image/jpeg")},
+                          data={"rank": str(i + 1), "alt_text": PLAN["gorseller"][i]["alt"]}, tekrar=1)
+        E.log(f"  gorsel {i + 1}/{len(yol)} {yol[i].name}")
+    inv = api.get(f"/listings/{lid}/inventory")
+    if len(inv.get("products") or []) != len(PLAN["boylar"]) * len(PLAN["renkler"]) or secenekler(inv) != beklenen_secenek(ref):
+        api.put_json(f"/listings/{lid}/inventory", envanter(ref))
+        inv = api.get(f"/listings/{lid}/inventory")
+    if soru_ozeti(sorular(api, lid)) != soru_ozeti(PLAN["sorular"]):
+        api.post_json(f"/shops/{shop}/listings/{lid}/personalization?supports_multiple_personalization_questions=true", {"personalization_questions": PLAN["sorular"]})
+    oz = ozellikler(api, shop, lid)
+    for a, h in ref["ozellik"].items():
+        if a not in oz or sorted(map(int, oz[a]["value_ids"])) != h["value_ids"]:
+            api.put(f"/shops/{shop}/listings/{lid}/properties/{h['property_id']}", {"value_ids": ",".join(map(str, h["value_ids"])), "values": ",".join(h["values"])})
+    R = gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))
+    if len(R) != len(yol):
+        dur(f"{lid} gorsel sayisi {len(R)} / {len(yol)}")
+    bag = bekle_bag(renk_kimlikleri(inv), R)
+    if None in bag or len(bag) != len(PLAN["renkler"]):
+        dur(f"renk kimligi okunamadi: {renk_kimlikleri(inv)}")
+    if renk_bagi(api, shop, lid) != bag:
+        api.post_json(f"/shops/{shop}/listings/{lid}/variation-images", {"variation_images": [dict(property_id=P_RENK, value_id=v, image_id=g) for v, g in bag.items()]})
+    return kontrol_yaz(api, shop, lid, ref, "draft", out)
+
+
+def siparis_hazir(lid, kok=KOK):
+    """Siparis sistemi bu ilani taniyor, anahtari acik ve soru adlari ayni mi (yayindan once; aksi halde gelen siparis uretilemez)."""
+    yol = Path(kok, "scripts", "siparis_yeni", "girdi.py")
+    spec = importlib.util.spec_from_file_location("siparis_girdi", yol)
+    G = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(yol.parent))
+    try:
+        spec.loader.exec_module(G)
+    except FileNotFoundError:
+        return ["siparis girdisi yok"]
+    finally:
+        sys.path.remove(str(yol.parent))
+    if not all(hasattr(G, a) for a in ("ana_teslim", "ANA_KISI", "acik")):
+        return ["siparis sistemi bu ilan turunu tanimiyor"]
+    kotu = []
+    if G.ana_teslim(lid) != "baski":
+        kotu.append("ilan numarasi siparis tablosunda baski olarak yok")
+    if not G.acik("ana_ilan_acik"):
+        kotu.append("siparis anahtari kapali")
+    if [a for k in G.ANA_KISI for a in k] + [G.MESAJ_ALAN.casefold()] != [q["question_text"].casefold() for q in PLAN["sorular"]]:
+        kotu.append("soru adlari siparis sistemindekiyle ayni degil")
+    return kotu
+
+
+def yayin(api, shop, lid, ref, out):
+    kotu = siparis_hazir(lid)
+    if kotu:
+        dur(f"siparis sistemi hazir degil: {kotu}; yayin yok")
+    if ayni_baslik(api, shop, PLAN["baslik"]) != [(str(lid), "draft")]:
+        dur("bu baslikta tek taslak yok; yayin yok")
+    if not kontrol_yaz(api, shop, lid, ref, "draft", out):
+        dur("taslak kontrolu temiz degil; yayin yok")
+    if api.remaining is None or int(api.remaining) < 30 + E.KOTA_SINIRI:
+        dur(f"kalan kota {api.remaining}")
+    api.lid, api.yayin_izni = str(lid), True
+    try:
+        with E.artwork_kabul():
+            api.patch(f"/shops/{shop}/listings/{lid}", {"state": "active"})
+    finally:
+        api.yayin_izni = False
+    return kontrol_yaz(api, shop, lid, ref, "active", out, ad="YAYIN.json")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--mod", required=True, choices=["oku", "taslak", "kontrol", "yayin"])
+    ap.add_argument("--confirm", default="")
+    ap.add_argument("--medya", default="_medya")
+    ap.add_argument("--durum", default="_work/DURUM.json")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    if a.confirm != ONAY.get(a.mod, a.confirm):
+        dur(f"--mod {a.mod} icin --confirm {ONAY[a.mod]}")
+    key, sec, shop = (os.environ[k] for k in ("ETSY_API_KEY", "ETSY_SHARED_SECRET", "ETSY_SHOP_ID"))
+    E.mask(key)
+    E.mask(sec)
+    store = E.TokenStore(os.environ["TOKEN_FILE"], key, sec)
+    if store.needs_refresh():
+        store.refresh()
+    api = Istemci(store)
+    ref = referans(api, shop)
+    kaydet(a.out, "REFERANS.json", ref)
+    E.log(f"REFERANS {PLAN['referans']} PASS: {len(PLAN['boylar'])} boy x {len(PLAN['renkler'])} renk fiyat ayni | ozellik {({k: v['values'] for k, v in ref['ozellik'].items()})} | kota {api.remaining}")
+    if a.mod == "taslak":
+        return 0 if taslak(api, shop, ref, a.medya, a.durum, a.out) else 1
+    if a.mod == "oku":
+        ayni = ayni_baslik(api, shop, PLAN["baslik"])
+        E.log(f"ayni baslikli ilan: {ayni or 'yok'}")
+        return 0
+    if not Path(a.durum).is_file():
+        dur("durum dosyasi yok: taslak acilmamis")
+    lid = str(json.loads(Path(a.durum).read_text(encoding="utf-8"))["listing_id"])
+    if a.mod == "yayin":
+        return 0 if yayin(api, shop, lid, ref, a.out) else 1
+    durum = api.get(f"/listings/{lid}").get("state")
+    return 0 if kontrol_yaz(api, shop, lid, ref, durum if durum == "active" else "draft", a.out) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

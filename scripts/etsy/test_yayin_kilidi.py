@@ -46,6 +46,7 @@ WF = KOK / ".github" / "workflows"
 # dosya -> (yazan job, yazim modu W)
 CANLI = "inputs.apply && inputs.confirm == 'CANLI'"     # I4 5: confirm=CANLI degilse onay sorulmaz (kapi atlanir, girdi kapisi DUR)
 KAPILI = {"wp-listing-activate.yml": ("activate", CANLI),
+          "ana-ilan.yml": ("ana-ilan", "inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN'"),
           "dijital77.yml": ("dijital77", "inputs.mod == 'etkinlestir-hepsi' && inputs.confirm == 'DIJITAL77_YAYIN'"),
           "pod-night.yml": ("night", "!inputs.dry_run"),
           "pod-desc-update.yml": ("desc", "!inputs.dry_run"),
@@ -58,7 +59,7 @@ KAPILI = {"wp-listing-activate.yml": ("activate", CANLI),
           "pod-xsell.yml": ("xsell", CANLI),
           "pod-desc-set.yml": ("desc", CANLI),      # I4 4: pod_desc_set.py --allow-draft taslaga yazar
           "seo51.yml": ("is", "inputs.mod == 'geri' && inputs.onay == 'GERIAL'")}   # I4 4: seo51_yaz geri yolu korumasiz
-BEKLENEN = {"dijital77": "aktif", "pod_publish": "aktif", "u2_ilan_yazici": "aktif", "wp_ilan_yayinla": "aktif",
+BEKLENEN = {"ana_ilan_ac": "aktif", "dijital77": "aktif", "pod_publish": "aktif", "u2_ilan_yazici": "aktif", "wp_ilan_yayinla": "aktif",
             "pod_crosslink": "taslak", "pod_desc_update": "taslak", "pod_inventory_update": "taslak", "pod_listing_create": "taslak",
             "pod_listing_update": "taslak", "wp_listing_update": "taslak", "xsell_links": "taslak", "pod_desc_set": "taslak",
             "seo51_yaz": "taslak"}
@@ -146,7 +147,7 @@ def test_b_bilinen_fail():
         print(f"  bilinen FAIL ({ad}): {h[0]}")
     assert not kotu, f"FAIL vermesi gereken hal PASS: {kotu}"
     assert n >= len(KAPILI) * 21, n
-    assert len(KAPILI) == 13
+    assert len(KAPILI) == 14
     yeni = "on: workflow_dispatch\njobs:\n  x:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: python3 scripts/etsy/pod_publish.py --apply\n"
     assert _denetle("yeni.yml", yeni)
     yeni_t = yeni.replace("pod_publish.py --apply", "xsell_links.py --mode digital --apply")

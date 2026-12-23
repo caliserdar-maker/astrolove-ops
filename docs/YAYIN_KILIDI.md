@@ -12,7 +12,7 @@ Uygulama: Merkez KARARLAR_20261218_75, PR #201 (inceleme I3, I4).
   denetlenmez (guvenligi etkilemez: onaylayici zaten yalniz Serdar).
 - **main'deki** is akisi dosyalarinda ilani yayina alabilen her job bu ortama baglidir:
   - u2-ilan-yazici.yml: `yayin` job'u ortamin kendisinde; girdi kapisi yayin modunu yalniz `refs/heads/main`'de gecirir.
-  - Kapi job'u (`serdar-onay`) ile 13 is akisi: dijital77 (etkinlestir-hepsi + DIJITAL77_YAYIN), pod-night, pod-night2,
+  - Kapi job'u (`serdar-onay`) ile 14 is akisi: dijital77 (etkinlestir-hepsi + DIJITAL77_YAYIN), ana-ilan (yayin + ANA_ILAN_YAYIN), pod-night, pod-night2,
     pod-desc-update, pod-desc-set, pod-listing-update, pod-listing-create (22 Eki'den beri kapali), etsy-listing-update,
     pod-crosslink, pod-inventory-update, pod-xsell, wp-listing-activate, seo51 (yalniz geri + GERIAL). Yalniz yazim modu
     (apply + confirm=CANLI / dry_run=false / etkinlestir-hepsi / geri) onay ister; kuru deneme onaysiz kosar; confirm yanlissa
