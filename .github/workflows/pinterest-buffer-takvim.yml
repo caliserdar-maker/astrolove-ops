@@ -93,5 +93,10 @@ jobs:
             { echo '```json'; cat _out/SONUC.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
           exit $rc
+      - name: TikTok kanali durumu (Buffer, salt okuma)
+        if: env.KIP == 'kuru'
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python3 scripts/sosyal/buffer_tiktok_oku.py
       - if: always()
         run: rm -rf ~/.config/rclone _out
