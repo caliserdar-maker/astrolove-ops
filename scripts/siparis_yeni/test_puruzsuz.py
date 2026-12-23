@@ -6,6 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -52,11 +53,29 @@ W, H, OGE = 2400, 3000, (2300, 2420)
 a = zemin(W, H)
 a[OGE[0]:OGE[1], 600:1800] = (212, 150, 50)                   # altin serit
 im = Image.fromarray(a)
-siyah, krem = Image.new("RGB", (900, 1200)), Image.new("RGB", (900, 1200), (251, 246, 234))
+
+
+def duz(renk):
+    """tek renk zemin + altin cizgi ve cok yumusak kenarli altin halka (en zor hal: kenari gecis gibi gorunur)"""
+    m = np.zeros((1200, 900), np.float32)
+    cv2.circle(m, (450, 500), 300, 1, 9)
+    m = cv2.GaussianBlur(m, (0, 0), 14) * 2
+    cv2.line(m, (100, 1000), (800, 1040), 1, 3)
+    m = m[..., None]
+    return np.round(np.array(renk) * (1 - m) + np.array([212, 150, 50]) * m).astype(np.uint8)
 
 o = np.asarray(P.hazirla(im, ayar="dijital"))
 t("altin serit ayni", np.array_equal(o[OGE[0]:OGE[1], 600:1800], a[OGE[0]:OGE[1], 600:1800]))
-t("siyah ve krem zemin ayni", all(np.array_equal(np.asarray(P.hazirla(x, ayar="dijital")), np.asarray(x)) for x in (siyah, krem)))
+for ad, renk, izin, pay in (("krem", (251, 246, 234), 0, 0), ("beyaz", (255, 255, 255), 0, 0), ("siyah", (0, 0, 0), 1, .0075)):
+    d = np.abs(np.asarray(P.hazirla(Image.fromarray(duz(renk)), ayar="dijital")).astype(int) - duz(renk)).max(2)
+    t(f"{ad} zemin: en cok {izin} basamak, piksellerin en cok {pay:.2%}'i", d.max() <= izin and (d > 0).mean() <= pay, (int(d.max()), round(float((d > 0).mean()), 4)))
+# dalga zeminin kendi renginde: yesil / mavi degisim orani zemindeki yesil / mavi oranina esit (renkli benek yok)
+y0, x0 = 1000, 900
+d = cv2.blur((o.astype(np.float32) - a)[y0:y0 + 600, x0:x0 + 600], (5, 5))
+z = a[y0:y0 + 600, x0:x0 + 600].reshape(-1, 3).mean(0)
+oran = float((d[..., 1] * d[..., 2]).sum() / (d[..., 2] ** 2).sum()) / float(z[1] / z[2])
+t("dalga zemin renginde (yesil / mavi orani 1 +- .25)", abs(oran - 1) <= .25, round(oran, 2))
+t("dalga gucu: mavide .35-.75 basamak", .35 <= d[..., 2].std() <= .75, round(float(d[..., 2].std()), 2))
 b = W // 100
 blok = lambda x: x[:H // b * b, :W // b * b].astype(np.float32).reshape(H // b, b, W // b, b, 3).mean((1, 3))
 t("en/100'luk blok ortalamasi (zemin rengi) en cok 0.6 basamak oynar", np.abs(blok(o) - blok(a)).max() <= .6, round(float(np.abs(blok(o) - blok(a)).max()), 2))
@@ -82,7 +101,8 @@ with tempfile.TemporaryDirectory() as g:
     bas = next(p for p in (g / "baski").iterdir() if "Preview" not in p.name)
     e, y = halka(Image.open(g / "eski.jpg")), halka(Image.open(dij))
     t("bilinen kotu: duzeltmesiz dijital JPG halkali", e > .08, round(e, 3))
-    t("uret.py dijital JPG'si halkasiz", y < e * .6, round(y, 3))
+    t("uret.py dijital JPG'si halkasiz", y < e * .5, round(y, 3))
+    t("kalite 100'den baslar, 95 altina inmez", U.KALITE[0] == 100 and min(U.KALITE) == 95)
     t("dijital: JPG, ayni piksel, 300 dpi, renk profili", (lambda j: j.format == "JPEG" and j.size == im.size and round(j.info["dpi"][0]) == 300 and bool(j.info.get("icc_profile")))(Image.open(dij)))
     t("baski PNG'si cizimle piksel piksel ayni", bas.suffix == ".png" and np.array_equal(np.asarray(Image.open(bas)), a))
 print("test_puruzsuz", "FAIL" if hata else "PASS")

@@ -2,12 +2,13 @@
 """PURUZSUZ KAYIT: ekranda gorulecek her dosyanin (dijital JPG, onizleme, ilan gorseli, PDF sayfasi, film karesi) SON adimi.
 Neden: asil dosyadaki tek piksellik titresim halkayi onler, ama kucultme onu ortalayip siler, JPG de atar; gecis yeniden basamaklanir (halka).
 Ne yapar: resmi ondalikli kucultur (alt basamaklar kaybolmaz); yalniz KOYU ve duzgun gecis alanina, zeminin KENDI RENGI yonunde (ton kaymaz, renkli benek olmaz)
-2 pikselden en/150'ye kadar her olcekte cok hafif parlaklik dalgasi ekler, sonra yuvarlar. Altin, yazi, yildiz, duvar, kagit ve tek renk zeminler (siyah, krem, beyaz) dalga almaz.
+2 pikselden en/150'ye kadar her olcekte cok hafif parlaklik dalgasi ekler, sonra yuvarlar. Altin, yazi, yildiz, duvar, kagit ve tek renk zeminler (siyah, krem, beyaz) dalga almaz
+(siyahta ogelerin yumusak kenarinda birkac yuz piksel en cok 1 basamak oynar).
 BASKI PNG'sine UYGULANMAZ: o zaten temiz ve onayli.
 Kullanim:  python3 puruzsuz.py GIRDI.png CIKTI.(jpg|png) [EN] [--ayar dijital|gorsel]
   dijital: musteriye giden tam boy dosya.  gorsel: onizleme, ilan gorseli, PDF kapagi, film karesi (yeniden sikistirilacak).
 Kod icinden: from puruzsuz import hazirla, jpg_yaz.  GIRDI kayipsiz 8 bit PNG olmali; JPG'ye cevrilmis dosya kurtarilmaz, DUR verir.
-Bellek: 24x36 (7200x10800) yaklasik 5 GB; bu boyda paralel kosma."""
+Bellek: 24x36 (7200x10800) yaklasik 5 GB, cizimle ayni surecte tepe 6,6 GB; bu boyda paralel kosma."""
 import io, os, sys
 import numpy as np, cv2
 from PIL import Image, ImageCms

@@ -5,7 +5,7 @@ Tasarim kodu ve cizimler DEPODA DEGIL: Drive'daki tasarim paketi (TASARIM klasor
 uretici (boy_uret, cift_hazirla, cift_ciz), semboller12, semboller78/<CIFT>_ana.png, sembol_piksel_sha.json.
 - Sembol ve iki burc simgesi onayli piksellerle ayni degilse DUR (dosya adi yetmez).
 - Paketin ogeler dosyasinda cift sembolu yer tutucudur: cift secilmeden cizim baska ciftin sembolunu basamaz.
-- Baski: PNG (kayipsiz). Dijital: puruzsuz.hazirla (gecis halkasi onlenir; altin, yazi, siyah, krem, beyaz degismez), sonra JPG, 20 MB altina sigan en yuksek kalite (4:4:4).
+- Baski: PNG (kayipsiz). Dijital: puruzsuz.hazirla (gecis halkasi onlenir; altin, yazi, krem, beyaz degismez; siyahta oge kenarinda en cok 1 basamak), sonra JPG, 20 MB altina sigan en yuksek kalite (4:4:4).
 Kullanim: uret.py ISTEK.json TASARIM CIKTI_KLASORU"""
 import contextlib
 import hashlib
