@@ -24,8 +24,11 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from girdi import SET_DUVAR, SET_ONIZLEME, SET_PANO, cizimler, dosya_adi  # noqa: E402
+from girdi import KOK, SET_DUVAR, SET_ONIZLEME, SET_PANO, cizimler, dosya_adi  # noqa: E402
 from puruzsuz import hazirla, kaydet as ekran_kaydet  # noqa: E402
+
+sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
+from kesit_olcum import onizleme_yap  # noqa: E402,F401  (tek_dijital_uret.py kullanir)
 
 Image.MAX_IMAGE_PIXELS = None
 DIJITAL_HEDEF = 19_500_000                                 # Etsy siniri 20 MB (docs/OLCU_TABLOSU.md)
