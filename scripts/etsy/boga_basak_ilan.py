@@ -5,10 +5,10 @@ Baska ilana yazma yolu yoktur; yayin / taslak / fiyat degistirme yolu yoktur. Ic
   --mod yedek   : SALT OKUMA. Ilanin tamami: alanlar, secenek ve fiyatlar, kisisellestirme, ozellikler, ceviriler, renk bagi + gorsel ve film DOSYALARI.
   --mod yaz     : --confirm BOGA_BASAK_CANLI (is akisinda serdar-yayin onayi). Canli hal planda sabitlenen yedekle ayniysa: 24x30 kalkar, gorseller sirayla
                   degisir, fazlasi silinir, renk bagi kurulur; aciklamada yalniz plandaki cumle (Serdar 20:26 "ok"), 9 ceviride yalniz 14 -> 13 (20:30
-                  "ok") degisir; planda film.acik ise en son film yenisiyle degisir (20:35 "ok"), degilse filme
-                  dokunulmaz; sonra her alan geri okunur.
+                  "ok") degisir; sonra her alan geri okunur.
                   Yarida kalirsa yeniden kosulur: biten adim yeniden yazilmaz.
-  --mod geri    : --confirm BOGA_BASAK_GERI (serdar-yayin onayi). Ayni adimlarla yedekteki secenek, gorsel, alt metin, renk bagi, metin ve film geri konur.
+  --mod geri    : --confirm BOGA_BASAK_GERI (serdar-yayin onayi). Ayni adimlarla yedekteki secenek, gorsel, alt metin, renk bagi ve metin geri konur.
+  Filme bu betik yazmaz: boga_basak_film.py (ayri kosu, ayri onay).
   --mod kontrol : SALT OKUMA. Canli hal hedefle karsilastirilir (--hedef yeni | eski).
 Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
 import argparse
@@ -36,9 +36,8 @@ ALAN = ("state", "title", "description", "tags", "materials", "shop_section_id",
         "production_partners")
 CDN = re.compile(r"https://[a-z0-9.-]+\.etsystatic\.com/")
 CELISKI = re.compile(r"24\s*[x×х]\s*30|(?<![\d.,x×х])(?<![x×х] )14(?![\d.,]*\d)(?!\s*[x×х]\s*\d)", re.I)      # "24 x 30" ya da olcu olmayan "14" (14 sizes, 14 Größen)
-ISTEK = 300          # en kotu durum: 14 gorsel x (yazim + en cok 7 okuma) + silme + 12 metin / secenek yazimi + okumalari + film (2 yazim + ~30 okuma) + tam okumalar (16 istek)
+ISTEK = 260          # en kotu durum: 14 gorsel x (yazim + en cok 7 okuma) + silme + 12 metin / secenek yazimi + okumalari + tam okumalar (16 istek)
 BEKLE_SN = 5
-FILM_TUR, FILM_SN = 18, 10      # yuklenen film Etsy'de islenirken bekleme
 
 
 def dur(m):
@@ -69,21 +68,17 @@ class Istemci(E.Etsy):
     metin_govde = None
     ceviri_govde = None       # (yol, govde)
     silinebilir = frozenset()
-    film_izni = False
-    silinebilir_film = None
 
     def _izin(self, yontem, yol, veri=None):
         m = str(yontem).upper()
         if m == "GET":
             return
         k = rf"/shops/\d+/listings/{LID}"
-        s, v = re.fullmatch(k + r"/images/(\d+)", yol), re.fullmatch(k + r"/videos/(\d+)", yol)
+        s = re.fullmatch(k + r"/images/(\d+)", yol)
         ok = self.yaz_izni and (
             (m == "POST" and re.fullmatch(k + r"/(images|variation-images)", yol))
             or (m == "PUT" and yol == f"/listings/{LID}/inventory" and self.envanter_govde is not None and veri == self.envanter_govde)
             or (m == "DELETE" and s and int(s[1]) in self.silinebilir)
-            or (m == "POST" and self.film_izni and re.fullmatch(k + r"/videos", yol))
-            or (m == "DELETE" and v and int(v[1]) == self.silinebilir_film)
             or (m == "PATCH" and re.fullmatch(k, yol) and self.metin_govde is not None and veri == self.metin_govde)
             or (m == "PUT" and re.fullmatch(k + r"/translations/[a-z]{2}", yol) and self.ceviri_govde == (yol, veri)))
         if not ok:
@@ -170,7 +165,7 @@ def ilan_mi(C):
 
 
 def sabit(C, metinsiz=False):
-    """Bu isin degistirmedigi her sey; metinsiz=True: aciklama metinleri haric. Film ve gorsel ayri denetlenir (film_denetle, galeri_denetle)."""
+    """Bu isin degistirmedigi her sey; metinsiz=True: aciklama metinleri haric. Film ve gorsel ayri denetlenir (film_hali, galeri_denetle)."""
     s = dict(alan=dict(C["alan"]), ceviri={d: dict(t) for d, t in C["ceviri"].items()}, soru=C["soru"], ozellik=C["ozellik"], envanter_alan=C["envanter_alan"])
     if metinsiz:
         for x in (s["alan"], *s["ceviri"].values()):
@@ -226,7 +221,6 @@ def film_yedegi(Y, klasor):
 
 def hedef_yeni(Y, medya, klasor):
     hedef_eski(Y, klasor)                                # geri donus dosyalari eksikse ya da bozuksa hic yazilmaz
-    film = dict(yol=dosya_dogrula(Path(medya, PLAN["film"]["dosya"]), PLAN["film"]["sha256"], "film yok ya da onaylanandan farkli"), sha=PLAN["film"]["sha256"], id=None) if PLAN["film"]["acik"] else None
     yol = []
     for g in PLAN["gorseller"]:
         p = Path(medya, g["dosya"])
@@ -237,8 +231,7 @@ def hedef_yeni(Y, medya, klasor):
     boy, renk = list(dict.fromkeys(x[0] for x in s)), list(dict.fromkeys(x[1] for x in s))
     if len(Y["secenek"]) - len(s) != len(renk) or len(s) != 13 * 6 or boy != PLAN["boylar"] or sorted(renk) != sorted(g["renk"] for g in PLAN["gorseller"] if g.get("renk")):
         dur(f"yedekteki secenekler beklenen degil: {boy} x {renk}")
-    return dict(ad="yeni", secenek=s, galeri=yol, renk={g["renk"]: i for i, g in enumerate(PLAN["gorseller"]) if g.get("renk")}, metin=yeni_metin(Y), ceviri=yeni_ceviri(Y),
-                film=film)
+    return dict(ad="yeni", secenek=s, galeri=yol, renk={g["renk"]: i for i, g in enumerate(PLAN["gorseller"]) if g.get("renk")}, metin=yeni_metin(Y), ceviri=yeni_ceviri(Y))
 
 
 def hedef_eski(Y, klasor):
@@ -250,7 +243,7 @@ def hedef_eski(Y, klasor):
         yol.append(dict(yol=p, sha=g["sha256"], alt=g["alt"]))
     sira = {g["id"]: i for i, g in enumerate(Y["gorsel"])}
     return dict(ad="eski", secenek=Y["secenek"], galeri=yol, renk={r: sira[i] for r, i in Y["bag"].items()},
-                metin=ham_aciklama(Y), ceviri={x: Y["ceviri"][x]["description"] for x in PLAN.get("metin_ceviri") or {}}, film=film_yedegi(Y, klasor))
+                metin=ham_aciklama(Y), ceviri={x: Y["ceviri"][x]["description"] for x in PLAN.get("metin_ceviri") or {}})
 
 
 def govde(Y, secenek):
@@ -263,11 +256,11 @@ def metinler(C):
     return {"en": C["alan"]["description"], **{d: t["description"] for d, t in C["ceviri"].items()}}
 
 
-def film_hedef_mi(i, H, d):
-    """Bu numara hedef film mi: yedekteki asil numara (geri) ya da bu aracin hedef dosyayla yukledigi numara (DURUM). Film adimi kapaliysa yalniz eski film."""
-    if H["film"] is None:
-        return i == PLAN["film"]["eski_id"]
-    return i == H["film"]["id"] or (d.get("bizim_film") or {}).get(str(i)) == H["film"]["sha"]
+def film_hali(V, d):
+    """Tek ve yayinda film varsa: 'eski' (plandaki asil numara) ya da bu aracin kaydettigi filmin dosya ozeti; degilse None. Yalniz NUMARAYLA."""
+    if len(V) != 1 or V[0]["durum"] != "active":
+        return None
+    return "eski" if V[0]["id"] == PLAN["film"]["eski_id"] else (d.get("bizim_film") or {}).get(str(V[0]["id"]))
 
 
 def farklar(C, Y, H, d):
@@ -285,7 +278,7 @@ def farklar(C, Y, H, d):
         k.append("gorsel_kimlik")
     if H["ad"] == "yeni" and any((g["en"], g["boy"]) != (2000, 2000) for g in C["gorsel"]):
         k.append("gorsel_boy")
-    if len(C["film"]) != 1 or not film_hedef_mi(C["film"][0]["id"], H, d) or C["film"][0]["durum"] != "active":
+    if film_hali(C["film"], d) is None:
         k.append("film")
     if len(C["gorsel"]) != len(H["galeri"]) or C["bag"] != {r: C["gorsel"][i]["id"] for r, i in H["renk"].items()}:
         k.append("renk_bagi")
@@ -315,73 +308,6 @@ def galeri_denetle(R, Y, d):
         dur(f"{yabanci}. siradaki gorsel yedekte yok, bu arac da yuklemedi; elle bakilmali")
     if [x.get("rank") for x in R] != list(range(1, len(R) + 1)):
         dur("gorsel sira numaralari ardisik degil")
-
-
-def film_denetle(V, d):
-    """Ilandaki filmler yalniz NUMARAYLA taninir: plandaki eski film ya da bu aracin kaydettigi film. Baskasi ya da cevapsiz kalmis yukleme varsa DUR."""
-    taninan = {PLAN["film"]["eski_id"], *map(int, d.get("bizim_film") or {})}
-    yabanci = [v["id"] for v in V if v["id"] not in taninan]
-    if yabanci or not V or len(V) > 2:
-        dur(f"filmler taninmiyor ({[v['id'] for v in V]}); hicbir film silinmez, elle bakilmali")
-    if d.get("film_suren"):
-        dur("onceki film yuklemesinin cevabi gelmemis; yeniden yuklenmez, elle bakilmali")
-
-
-def film_yaz(api, shop, H, d, durum_yol):
-    """Hedef filmi yukler; yeni numara listede islenmis gorununce oburunu siler. Sira: once yukle, sonra sil (ilan filmsiz kalmaz, ret gelirse eski film durur)."""
-    V = film_listesi(api)
-    film_denetle(V, d)
-    yeni, bek = [v["id"] for v in V if film_hedef_mi(v["id"], H, d)], d.get("film_bekleyen")
-    if bek and not film_hedef_mi(bek, H, d) and bek not in [v["id"] for v in V]:
-        dur(f"yuklenen film {bek} henuz listede gorulmedi; filme dokunulmadi. Etsy filmi reddettiyse (ilan sayfasinda da yoksa) DURUM.json'dan film_bekleyen ve bizim_film.{bek} silinip yeniden kosulur")
-    if bek and not yeni:                                  # onceki kosu yukledi, Etsy isliyor: ikinci kez yuklenmez, beklenir
-        yeni = [bek]
-    if len(yeni) > 1:
-        dur("hedef film iki kez var; elle bakilmali")
-    if not yeni:
-        if len(V) != 1:
-            dur(f"beklenmeyen film sayisi {len(V)}")
-        d["film_suren"] = H["film"]["sha"]             # yuklemeden ONCE yazilir: cevap gelmezse ikinci kez yuklenmez, baska film sahiplenilmez
-        kaydet(durum_yol, d)
-        api.film_izni = True
-        try:
-            with H["film"]["yol"].open("rb") as f:
-                y = api.post_file(f"/shops/{shop}/listings/{LID}/videos", files={"video": (H["film"]["yol"].name, f, "video/mp4")}, data={"name": H["film"]["yol"].name}, tekrar=1)
-        except SystemExit as e:
-            if str(e.code).startswith("DUR: kota") or re.search(r"/videos -> (400|401|403|404|413|422|429):", str(e.code)):       # istek cikmadi ya da kesin ret: film yok
-                d.pop("film_suren")
-                kaydet(durum_yol, d)
-            raise
-        finally:
-            api.film_izni = False
-        i = int((y or {}).get("video_id") or 0)
-        if not i or i in [v["id"] for v in V]:
-            dur(f"yuklenen filmin numarasi anlasilmadi ({i}); hicbir film silinmez, elle bakilmali")
-        d.setdefault("bizim_film", {})[str(i)] = H["film"]["sha"]
-        d["film_bekleyen"] = i
-        d.pop("film_suren")
-        kaydet(durum_yol, d)
-        yeni = [i]
-        E.log(f"  film yuklendi: {i}")
-    for t in range(FILM_TUR):
-        V = film_listesi(api)
-        if any(v["id"] == yeni[0] and v["adres"] and v["durum"] == "active" for v in V):
-            break
-        if t < FILM_TUR - 1:
-            time.sleep(FILM_SN)
-    else:
-        dur(f"yuklenen film {yeni[0]} listede gorunmuyor; hicbir film silinmedi, biraz sonra yeniden kosulmali. Hep boyle kalirsa DURUM.json'dan film_bekleyen ve bizim_film.{yeni[0]} silinir")
-    if d.pop("film_bekleyen", None):
-        kaydet(durum_yol, d)
-    film_denetle(V, d)
-    for i in [v["id"] for v in V if v["id"] != yeni[0]]:
-        api.silinebilir_film = i
-        try:
-            api.delete(f"/shops/{shop}/listings/{LID}/videos/{i}", ok404=True)
-        finally:
-            api.silinebilir_film = None
-        E.log(f"  onceki film silindi: {i}")
-    tekrar_oku(lambda: [v["id"] for v in film_listesi(api)], lambda x: x == yeni, "film")
 
 
 def galeri_yaz(api, shop, H, Y, d, durum_yol):
@@ -486,8 +412,8 @@ def uygula(api, shop, Y, H, durum_yol, out):
     if E.metin_yasak_kapisi("POST", f"/shops/{shop}/listings/{LID}/images", data={"alt_text": " ".join(g["alt"] for g in H["galeri"])}, mod="ENGEL"):
         dur("gorsel metninde yasak ifade var")
     galeri_denetle([dict(rank=g["sira"], listing_image_id=g["id"], alt_text=g["alt"]) for g in C["gorsel"]], Y, d)
-    if H["ad"] == "yeni":                                # geri donuste film sorunu gorsel, secenek ve metnin geri konmasini engellemez; film_yaz kendi denetler
-        film_denetle(C["film"], d)
+    if H["ad"] == "yeni" and film_hali(C["film"], d) is None:      # geri donuste film sorunu gorsel, secenek ve metnin geri konmasini engellemez
+        dur(f"ilandaki film taninmiyor: {C['film']}; hicbir sey yazilmadi")
     if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:
         dur(f"kalan kota {api.remaining} < {ISTEK + E.KOTA_SINIRI}")
     api.yaz_izni = True
@@ -501,8 +427,6 @@ def uygula(api, shop, Y, H, durum_yol, out):
         ceviri_yaz(api, shop, Y, H)
         galeri_yaz(api, shop, H, Y, d, durum_yol)
         renk_bagla(api, shop, H)
-        if H["film"] is not None:
-            film_yaz(api, shop, H, d, durum_yol)
     except (SystemExit, Exception):
         try:
             kaydet(Path(out, "YARIM.json"), canli_oku(api, shop))
@@ -523,7 +447,7 @@ def kontrol(api, shop, Y, H, d, out, tur=1):
         time.sleep(BEKLE_SN)
     canli = dict(resimler=[dict(sira=g["sira"], adres=g["adres"], alt=g["alt"]) for g in C["gorsel"]], film=[dict(video_id=v["id"], video_url=v["adres"], video_state=v["durum"]) for v in C["film"]],
                  bag=C["bag"], secenek=C["secenek"])
-    kaydet(Path(out, "KONTROL.json"), dict(sonuc="FAIL" if k else "PASS", hedef=H["ad"], kotu=k, celiski=celiskiler(C["alan"]["description"], C["ceviri"]), canli=canli,
+    kaydet(Path(out, "KONTROL.json"), dict(sonuc="FAIL" if k else "PASS", hedef=H["ad"], kotu=k, film_hali={PLAN["film"]["sha256"]: "yeni"}.get(h := film_hali(C["film"], d), h), celiski=celiskiler(C["alan"]["description"], C["ceviri"]), canli=canli,
                                            kalan_kota=api.remaining))
     E.log(f"KONTROL {LID} ({H['ad']}): {'FAIL ' + str(k) if k else 'PASS'} | gorsel {len(C['gorsel'])} | secenek {len(C['secenek'])} | film {len(C['film'])} | kota {api.remaining}")
     return 1 if k else 0

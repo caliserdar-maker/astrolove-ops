@@ -67,17 +67,39 @@ def altin_ac(A, cift):
 
 
 def ciz(i, T, gecici):
+    for ad in ("ALTIN", "ALTIN2_TABLO", "ECL_KAT", "ES", "HIZA", "KUCUK", "ORTA", "QS", "SEM"):   # tasarim kodunun deneme ayarlari: disaridan gelirse baska poster cizilir
+        os.environ.pop(ad, None)
     subprocess.run(["bash", str(T / "standart/SON/kod/kur.sh"), str(gecici)], check=True, stdout=subprocess.DEVNULL)
     os.environ.update(KUR=f"{gecici}/w", OGE=f"{gecici}/oge", PROJE=f"{T}/")
     sys.path.insert(0, str(T / "uretici"))
-    if i.get("set"):                                        # 3'lu set: [sol, orta, sag]
+    if i.get("set"):                                        # poster seti; 3'lu: [sol, orta, sag]
         sys.path[:0] = [str(T / "standart/ALTIN2")]
         os.environ.update(TEK=str(T / "uretici"), ALTIN2=str(T / "standart/ALTIN2"))
         altin_ac(T / "standart/ALTIN2", i["cift"])
         if not (T / "uretici/yildiz_set.json").is_file():   # yoksa cizim kodu kendisi yeni yildiz yeri uretir
             raise SystemExit("DUR: paket")
+        if i["set"] == 2:                                   # 2'li set: [sol, sag]; tasarim 5 = kesin hal (Serdar 23 Ara 14:30)
+            if not (T / "uretici/yildiz_ikili4.json").is_file():
+                raise SystemExit("DUR: paket")
+            os.environ.update(SET=str(T / "uretici"))
+            import ikili4 as Q
+            return Q.takim(5, i["burc1"], i["burc2"], i["renk"], *Q.BOY[i["olcu"]], i["isim1"], i["isim2"]), Q.kaydet
         import set_uret as Q
         return Q.takim("UC", i["burc1"], i["burc2"], i["renk"], *Q.BOY[i["olcu"]], i["isim1"], i["isim2"], i["mesaj"]), Q.kaydet
+    if i.get("hayvan"):                                     # kedi / kopek posteri (kesin tasarim: Serdar 23 Ara 17:40, boy "3")
+        H, cift = T / "uretici/hayvan", i["cift"] if i["burc2"] else f"{i['burc1']}_{i['burc1']}"
+        sys.path[:0] = [str(H), str(T / "standart/ALTIN2")]
+        os.environ.update(RENK=i["renk"], BOYUT="3")
+        import cift_hazirla as C
+        C.cift(cift)
+        for b in set(cift.split("_")):
+            C.tek(b)
+        altin_ac(T / "standart/ALTIN2", cift)
+        import cift_ciz as Z
+        Z.sec(cift)                                         # paketteki yer tutucu cizimler kalmasin
+        import ornek as O
+        return O.poster({"KEDI": "KEDI", "KOPEK": "KOPEK_2"}[i["hayvan"]], "B" if i["burc2"] else "A", *O.T.BOY[i["olcu"]], i["burc1"], i["isim1"], i["mesaj"],
+                        i["burc2"] or None, i["isim2"] or None), O.BU.kaydet
     if "_" not in i["cift"]:                                # tek burc posteri
         if i["teslim"] != "baski" or i["altin"] != 1:       # dijital ilan 5 oranlik paket ister: tek_dijital_uret.py
             raise SystemExit("DUR: tek burc dijital bu betikle uretilmez")
@@ -115,13 +137,13 @@ def onizleme(im, yol, isikli, uzun=2000):
 
 
 def set_onizleme(yollar, mo):
-    """3 pano yan yana, gri duvarda, tek onizleme (musteri seti asili gorsun), halkasiz zemin"""
+    """panolar yan yana, gri duvarda, tek onizleme (musteri seti asili gorsun), halkasiz zemin"""
     en, ara = SET_ONIZLEME
     P = []
     for y in yollar:
         with Image.open(y) as p:
             P.append(kucult(p, (en, round(en * p.height / p.width))))
-    im = Image.new("RGB", (3 * en + 4 * ara, P[0].height + 2 * ara), SET_DUVAR)
+    im = Image.new("RGB", (len(P) * (en + ara) + ara, P[0].height + 2 * ara), SET_DUVAR)
     for n, p in enumerate(P):
         im.paste(p, (ara + n * (en + ara), ara))
     ekran_kaydet(hazirla(im), str(mo))
@@ -144,7 +166,7 @@ def main(a):
     ad, q = dosya_adi(i), None
     isikli = i["renk"] in ("MB", "BN", "EN")                # dosyanin tamami tek poster: doku sembolun ici dahil butun zemine; siyah, krem, beyaz dokulanmaz
     if i.get("set"):
-        yollar = [K / f"{ad}_{n}_{p}.png" for n, p in enumerate(SET_PANO, 1)]
+        yollar = [K / f"{ad}_{n}_{p}.png" for n, p in enumerate(SET_PANO[i["set"]], 1)]
         for p, yol in zip(im, yollar):
             kaydet(p, str(yol))
         set_onizleme(yollar, K / f"{ad}_Preview.jpg")
