@@ -1,0 +1,90 @@
+name: kare-film-dene
+# Etsy KARE (1:1) ilan filmini kabul ediyor mu? (Serdar 23 Ara 2026, kart "Evet, taslakta dene"). Betik: scripts/etsy/kare_film_dene.py
+# oku: SALT OKUMA (taslaklar + yayindaki video olculeri). dene: YALNIZ hedef TASLAGA film yukler, okur, geri siler (confirm KARE_FILM_DENE).
+# updateListing yok, ilan acma / silme yok, yayindaki ilana yazma yok: yayin kilidi kapsaminda degil. Film Drive ASTROLOVE/TEMP/KARE_FILM altinda.
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      mod: {description: "oku | dene", required: true, type: choice, options: [oku, dene], default: oku}
+      hedef: {description: "dene: taslak ilan no", required: false, default: ""}
+      sha: {description: "dene: filmin sha256 ozeti", required: false, default: ""}
+      confirm: {description: "dene: KARE_FILM_DENE", required: false, default: ""}
+jobs:
+  kare-film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      MOD: ${{ inputs.mod }}
+      HEDEF_ILAN: ${{ inputs.hedef }}
+      SHA: ${{ inputs.sha }}
+      CONFIRM: ${{ inputs.confirm }}
+      REF: ${{ github.ref }}
+      HEDEF: gdrive:ASTROLOVE/TEMP/KARE_FILM
+    steps:
+      - name: Girdi kapisi
+        run: |
+          set -euo pipefail
+          case "$MOD" in
+            oku) ;;
+            dene)
+              [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim yalniz main'den"; exit 1; }
+              [ -n "$CONFIRM" ] && [ "$CONFIRM" = "KARE_FILM_DENE" ] || { echo "::error::confirm KARE_FILM_DENE olmali"; exit 1; }
+              [[ "$HEDEF_ILAN" =~ ^[0-9]{9,11}$ && "$SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::hedef / sha"; exit 1; } ;;
+            *) echo "::error::mod"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum + test (sahte Etsy, ag kapali)
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          python3 scripts/etsy/test_kare_film_dene.py
+      - name: rclone kur
+        run: bash scripts/rclone_kur.sh
+      - name: rclone.conf + film (Etsy disi, kilitten ONCE)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p ~/.config/rclone _work _out
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
+          fi
+          if [ "$MOD" = "dene" ]; then rclone copyto "$HEDEF/film.mp4" _medya/film.mp4; fi
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: Token (kilitten SONRA)
+        run: |
+          set -euo pipefail
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          test -s _work/ETSY_TOKEN.json
+      - name: kare film (${{ inputs.mod }})
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/kare_film_dene.py --mod "$MOD" --confirm "$CONFIRM" --hedef "$HEDEF_ILAN" --sha "$SHA" --film _medya/film.mp4 --out _out
+      - name: Token geri yaz + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          RC=0
+          if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi
+          if ls _out/* >/dev/null 2>&1; then
+            if python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out; then
+              rclone copy _out "$HEDEF/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q || RC=1
+            else echo "::error::ciktida sir"; RC=1; rm -rf _out; fi
+          fi
+          rm -rf _work ~/.config/rclone
+          exit "$RC"
