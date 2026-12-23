@@ -221,7 +221,8 @@ def kontrol(api, shop, lid, ref, durum):
     k.update({"ayar_" + a: L.get(a) == v for a, v in ref["ayar"].items()})
     canli = dict(listing_id=str(lid), state=L.get("state"), url=L.get("url"), sorular=soru_ozeti(q), boylar=list(dict.fromkeys(x[0] for x in s)),
                  renkler=list(dict.fromkeys(x[1] for x in s)), secenek_adlari=sorted({str(v.get("property_name")) for p in inv.get("products") or [] for v in p["property_values"]}),
-                 ozellikler={a: p.get("values") for a, p in oz.items()}, gorsel=len(R), secenek=len(s), ham_ayar={a: L.get(a) for a in (*KOPYA, "price", "quantity")})
+                 ozellikler={a: p.get("values") for a, p in oz.items()}, gorsel=len(R), secenek=len(s), ham_ayar={a: L.get(a) for a in (*KOPYA, "price", "quantity")},
+                 resimler=[dict(sira=x.get("rank"), adres=x.get("url_fullxfull"), alt=duz(x.get("alt_text"))) for x in R], film=[])
     return k, canli
 
 

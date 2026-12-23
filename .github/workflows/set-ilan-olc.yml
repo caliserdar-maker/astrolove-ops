@@ -6,14 +6,15 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "set", required: true, type: choice, options: [uclu], default: uclu}
+      urun: {description: "set", required: true, type: choice, options: [uclu, ana], default: uclu}
       kosu: {description: "KONTROL.json'un klasoru (<run_id>_<deneme>)", required: true}
 jobs:
   olc:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      HEDEF: gdrive:ASTROLOVE/TEMP/SET_ILAN_${{ inputs.urun }}
+      HEDEF: gdrive:ASTROLOVE/TEMP/${{ inputs.urun == 'ana' && 'ANA_ILAN' || format('SET_ILAN_{0}', inputs.urun) }}   # ana = 4647046047
+      ARAC: gdrive:ASTROLOVE/TEMP/SET_ILAN_uclu/ARAC   # olcum araci tum ilanlarda ayni (sha asagida)
       KOSU: ${{ inputs.kosu }}
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +35,7 @@ jobs:
             echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
           fi
           rclone copyto "$HEDEF/$KOSU/KONTROL.json" _g/KONTROL.json
-          rclone copy "$HEDEF/ARAC" _g/arac -q
+          rclone copy "$ARAC" _g/arac -q
           (cd _g/arac && sha256sum -c -) <<'S'
           d65b314197cba48109e4bbf39eb6897b07d88efd26b5ed2a7552fc1a3177001c  puruzsuz.py
           d25b9b4bd11cd82083ab1ce9c1c919d20e4d005ef8223bba34d6c7c07e2ad3eb  zemin_kontrol.py

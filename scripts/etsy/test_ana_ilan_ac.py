@@ -192,6 +192,7 @@ kontrol("taslak: confirm yanlis -> DUR, yazim yok", str(kos(s, "taslak", d, conf
 kontrol("taslak: PASS", kos(s, "taslak", d) == 0 and s.ilan[YENI]["state"] == "draft")
 kontrol("taslak: yazim sayisi 1+18+1+1+5+1, PATCH yok", len(s.yazim) == 27 and not any(m_ == "PATCH" for m_, _ in s.yazim))
 k = json.loads(Path(d, "KONTROL.json").read_text())
+kontrol("kontrol: gorsel adresleri raporda", [x["sira"] for x in k["canli"]["resimler"]] == list(range(1, len(P["gorseller"]) + 1)) and k["canli"]["film"] == [])
 kontrol("taslak: canli sorular ve secenekler raporda", [q[0] for q in k["canli"]["sorular"]] == ["1st person: zodiac sign", "1st person: name", "2nd person: zodiac sign", "2nd person: name", "Your message"]
         and len(k["canli"]["sorular"][0][5]) == 12 and k["canli"]["secenek"] == 78 and len(k["canli"]["boylar"]) == 13)
 kontrol("taslak: gorseller 1-18 sirasiyla", [x["rank"] for x in s.ilan[YENI]["images"]] == list(range(1, 19)))
