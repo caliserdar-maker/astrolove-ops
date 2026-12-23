@@ -14,8 +14,8 @@ import pinterest_buffer as pb  # noqa: E402
 KANAL_Q = ("query($o:OrganizationId!){channels(input:{organizationId:$o}){id service name displayName type isDisconnected "
            "isLocked isQueuePaused scopes timezone createdAt metadata{__typename}}}")
 GONDERI_Q = ("query($i:PostsInput!,$a:String){posts(first:100,after:$a,input:$i){edges{node{id status via dueAt sentAt "
-             "createdAt text externalLink schedulingType assets{type} error{message}}}pageInfo{hasNextPage endCursor}}}")
-TURLER = ("TikTokPostMetadataInput", "VideoMetadataInput", "VideoAssetInput", "TiktokPostMetadata", "TiktokMetadata", "PostVia")
+             "createdAt text externalLink schedulingType assets{type} error{message} metricsUpdatedAt metrics{%s}}}pageInfo{hasNextPage endCursor}}}")
+TURLER = ("TikTokPostMetadataInput", "VideoMetadataInput", "VideoAssetInput", "TiktokPostMetadata", "TiktokMetadata", "PostVia", "PostMetric")
 
 
 def oku(b):
@@ -28,9 +28,10 @@ def oku(b):
                                      "deger": [e["name"] for e in b.tur(t).get("enumValues") or []]} for t in TURLER}}
     if len(tt) != 1:
         raise pb.Hata(f"{len(tt)} TikTok kanali (tam 1 bekleniyor)")
+    olcu = " ".join(f["name"] for f in b.tur("PostMetric")["fields"])   # duz (skaler) alanlar; degisirse Buffer hatasi -> DUR
     imlec = None
     for _ in range(10):
-        d = b.gql(GONDERI_Q, {"i": {"organizationId": org, "filter": {"channelIds": [tt[0]["id"]], "status": b._durumlar()}},
+        d = b.gql(GONDERI_Q % olcu, {"i": {"organizationId": org, "filter": {"channelIds": [tt[0]["id"]], "status": b._durumlar()}},
                               "a": imlec})["posts"]
         for e in d["edges"]:
             n = e["node"]
