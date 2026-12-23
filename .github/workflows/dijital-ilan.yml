@@ -42,8 +42,11 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q requests==2.34.2
-          python3 scripts/etsy/test_dijital_ilan_ac.py
-          if [ "$URUN" = "ikitelefon" ]; then python3 scripts/etsy/test_dijital_ilan_ozel.py; fi
+          TESTLER="test_dijital_ilan_ac"; if [ "$URUN" = "ikitelefon" ]; then TESTLER="$TESTLER test_dijital_ilan_ozel"; fi
+          for t in $TESTLER; do
+            python3 "scripts/etsy/$t.py" > _t.log 2>&1 || { tail -40 _t.log | sed 's/::/: :/g'; exit 1; }          # sahte magazanin '::error::' satirlari uyari olarak gorunmesin
+            tail -1 _t.log
+          done
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
       - name: rclone.conf + gorseller + dosyalar + film (Etsy disi, kilitten ONCE)

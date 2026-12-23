@@ -206,13 +206,15 @@ def agac(j, yol=()):
 
 
 def ornek_oku(api, shop, son, out):
-    """Dosyasi olan, anlik indirilen canli bir ilan: alan bicimleri ve dosya listesi (rank tabani, size_bytes) buradan olculur."""
-    j = api.get(f"/shops/{shop}/listings", params={"state": "active", "limit": 100, "offset": 0}) or {}
-    adaylar = [str(x["listing_id"]) for x in j.get("results") or [] if (x.get("listing_type") or x.get("type")) == "download"]
-    if A.PLAN.get("okuma_ornegi"):
-        adaylar.insert(0, str(A.PLAN["okuma_ornegi"]))
+    """Dosyasi olan, anlik indirilen bir ilan (hangi durumda olursa olsun): alan bicimleri ve dosya listesi (rank tabani, size_bytes) buradan olculur."""
+    adaylar, son["dijital_ilan"] = [str(A.PLAN["okuma_ornegi"])] if A.PLAN.get("okuma_ornegi") else [], {}
+    for st in A.DURUMLAR:                                         # durum basina en cok 8 aday: siparise ozel dijitallerin dosyasi yoktur
+        j = api.get(f"/shops/{shop}/listings", params={"state": st, "limit": 100, "offset": 0}) or {}
+        d = [x for x in j.get("results") or [] if (x.get("listing_type") or x.get("type")) == "download"]
+        son["dijital_ilan"][st] = len(d)
+        adaylar += [str(x["listing_id"]) for x in sorted(d, key=lambda x: x.get("when_made") == "made_to_order")[:8]]
     son["ornek_dosya"] = None
-    for r in adaylar[:12]:
+    for r in adaylar:
         D = api.get(f"/shops/{shop}/listings/{r}/files", ok404=True)
         if not (D or {}).get("results"):
             continue
@@ -248,8 +250,9 @@ def oku(api, shop, out):
     """Olcum: yazan kodun kullandigi her okuma ucu gercek Etsy'de bir kez okunur (CLAUDE.md, Etsy okuma yolu olcumu)."""
     P, son = A.PLAN, {}
     son["bolumler"] = bolumler(api, shop)
-    son["agac"] = list(agac((api.get("/seller-taxonomy/nodes") or {}).get("results")))
-    son["kategori"] = dict(son["agac"]).get(P["kategori"])
+    tum = list(agac((api.get("/seller-taxonomy/nodes") or {}).get("results")))
+    son["kategori"] = dict(tum).get(P["kategori"])
+    son["agac"] = [x for x in tum if x[1].startswith(("Art & Collectibles > Prints", "Paper & Party Supplies"))]          # butun agac yazilmaz ("Ring Bearer ..." sir taramasina takilir)
     son["ozellikler"] = {A.duz(p.get("name")): dict(id=p.get("property_id"), coklu=p.get("is_multivalued"), olcek=[s.get("display_name") for s in p.get("scales") or []],
                          degerler=[A.duz(v.get("name")) for v in p.get("possible_values") or []]) for p in (api.get(f"/seller-taxonomy/nodes/{P['kategori']}/properties") or {}).get("results") or []}
     son["bilinen_bolum"] = P["bolum"] in son["bolumler"]
@@ -260,7 +263,7 @@ def oku(api, shop, out):
     A.kaydet(out, "OKUMA.json", son)
     E.log(f"OKUMA | bolum {len(son['bolumler'])}: {sorted(son['bolumler'])} | kategori {son['kategori']} | ozellik {list(son['ozellikler'])} | kota {api.remaining}")
     if not ozel and not son["ornek_dosya"]:
-        A.dur("dosyali anlik indirilen canli ilan bulunamadi: dosya listesi bicimi olculemedi")
+        A.dur(f"dosyali anlik indirilen ilan bulunamadi: dosya listesi bicimi olculemedi; dijital ilan sayisi (ilk 100'de) {son['dijital_ilan']}")
     son["linkler"], son["ayni"] = linkler(api), A.ayni_baslik(api, shop, P["baslik"])
     A.kaydet(out, "OKUMA.json", son)
     E.log(f"link {son['linkler']} | ayni baslikli {son['ayni'] or 'yok'}")
