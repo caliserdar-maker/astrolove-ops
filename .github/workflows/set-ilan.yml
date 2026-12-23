@@ -1,6 +1,7 @@
 name: set-ilan
-# Poster SETI ilani, YALNIZ TASLAK (Serdar 23 Ara 2026: 17:02 uclu, 19:10 ikili set, 19:54 kedi ve kopek posteri taslak konsun; yayin ayrica sorulacak). Betik: scripts/etsy/set_ilan_ac.py, icerik set_<urun>.json.
-# oku / kontrol: SALT OKUMA. taslak: tek TASLAK acar ya da yarim taslagi tamamlar (confirm SET_ILAN_TASLAK). Yayin yolu YOK (betikte updateListing yok), bu yuzden serdar-yayin kapisi da yok.
+# Poster SETI ilani (Serdar 23 Ara 2026: 17:02 uclu, 19:10 ikili set, 19:54 kedi ve kopek posteri TASLAK konsun; yayin her ilan icin ayrica sorulur). Betik: scripts/etsy/set_ilan_ac.py, icerik set_<urun>.json.
+# oku / kontrol: SALT OKUMA. taslak: tek TASLAK acar ya da yarim taslagi tamamlar (confirm SET_ILAN_TASLAK; yalniz canli durumu taslak olan ilana ekler).
+# yenile: taslagin degisen gorsellerini ve eski filmini degistirir (confirm SET_ILAN_YENILE + Serdar onayi). yayin: YAYINA ALIR, yeni aciklama ayni istekte (confirm SET_ILAN_YAYIN + Serdar onayi).
 # Gorseller, film (parcali: FILM.parca*) ve durum dosyasi Drive ASTROLOVE/TEMP/SET_ILAN_<urun> altindadir (hepsi sha256 ile dogrulanir); depoya tasarim girmez.
 permissions:
   actions: read
@@ -9,10 +10,53 @@ on:
   workflow_dispatch:
     inputs:
       urun: {description: "set", required: true, type: choice, options: [uclu, ikili, kedi, kopek], default: uclu}
-      mod: {description: "oku | taslak | kontrol", required: true, type: choice, options: [oku, taslak, kontrol], default: oku}
-      confirm: {description: "taslak: SET_ILAN_TASLAK", required: false, default: ""}
+      mod: {description: "oku | taslak | yenile | yayin | kontrol", required: true, type: choice, options: [oku, taslak, yenile, yayin, kontrol], default: oku}
+      confirm: {description: "taslak: SET_ILAN_TASLAK | yenile: SET_ILAN_YENILE | yayin: SET_ILAN_YAYIN", required: false, default: ""}
 jobs:
+  serdar-onay:
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yenile + confirm SET_ILAN_YENILE (taslagin gorsel / filmi) ve yayin + confirm SET_ILAN_YAYIN (taslagi yayina alir)
+    # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
+    # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
+    # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
+    # Korumasi adimi environment'i okur, required_reviewers'da depo sahibi yoksa FAIL (u2-ilan-yazici ile ayni adim). Sir yok, Etsy yok.
+    # Denetim: scripts/etsy/u2_env_koruma.py --is-akisi-kok (test_yayin_kilidi.py, CI ai-beyan-test v2-test).
+    if: ${{ (inputs.mod == 'yayin' && inputs.confirm == 'SET_ILAN_YAYIN') || (inputs.mod == 'yenile' && inputs.confirm == 'SET_ILAN_YENILE') }}
+    environment: serdar-yayin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      deneme: ${{ steps.onay.outputs.deneme }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Serdar onay korumasi (environment serdar-yayin required reviewers; token / Etsy oncesi)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SAHIP: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          [[ -n "$REPO" && "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "::error::depo adi gecersiz"; exit 1; }
+          [[ -n "$SAHIP" && "$SAHIP" =~ ^[A-Za-z0-9-]+$ ]] || { echo "::error::depo sahibi gecersiz"; exit 1; }
+          U="repos/$REPO/environments/serdar-yayin"
+          J=$(gh api "$U" 2>/dev/null) || J=""   # GITHUB_TOKEN (actions: read); olmazsa public depo icin kimliksiz okuma
+          if [ -z "$J" ]; then J=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U" 2>/dev/null) || J=""; fi
+          [ -n "$J" ] || { echo "::error::serdar-yayin environment okunamadi / yok; yayin yok"; exit 1; }
+          P=$(gh api "$U/deployment-branch-policies" 2>/dev/null) || P=""
+          if [ -z "$P" ]; then P=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U/deployment-branch-policies" 2>/dev/null) || P=""; fi
+          [ -n "$P" ] || { echo "::error::serdar-yayin dal politikasi okunamadi; yayin yok"; exit 1; }
+          PF=$(mktemp); printf '%s' "$P" > "$PF"
+          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP" --politika "$PF"
+      - name: Onay denemesi (yeniden kosu korumasi)
+        id: onay
+        env:
+          DENEME: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ -n "$DENEME" && "$DENEME" =~ ^[1-9][0-9]*$ ]] || { echo "::error::run_attempt okunamadi"; exit 1; }
+          echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"
   set-ilan:
+    needs: serdar-onay
+    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!((inputs.mod == 'yayin' && inputs.confirm == 'SET_ILAN_YAYIN') || (inputs.mod == 'yenile' && inputs.confirm == 'SET_ILAN_YENILE')) && needs.serdar-onay.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -22,15 +66,37 @@ jobs:
       REF: ${{ github.ref }}
       HEDEF: gdrive:ASTROLOVE/TEMP/SET_ILAN_${{ inputs.urun }}
     steps:
+      - name: Serdar onay sonucu (yazim modunda zorunlu)
+        env:
+          YAZIM: ${{ (inputs.mod == 'yayin' && inputs.confirm == 'SET_ILAN_YAYIN') || (inputs.mod == 'yenile' && inputs.confirm == 'SET_ILAN_YENILE') }}
+          ONAY: ${{ needs.serdar-onay.result }}
+          ONAY_DENEME: ${{ needs.serdar-onay.outputs.deneme }}
+          KOSU_DENEME: ${{ github.run_attempt }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [ -n "$YAZIM" ] && [[ "$YAZIM" =~ ^(true|false)$ ]] || { echo "::error::yazim modu okunamadi ('$YAZIM'). DUR."; exit 1; }
+          if [ "$YAZIM" = "true" ]; then
+            [ -n "$ONAY" ] && [ "$ONAY" = "success" ] || { echo "::error::yazim modu Serdar onayi (serdar-yayin) olmadan calismaz (kapi: '$ONAY'). DUR."; exit 1; }
+            # Re-run failed jobs / tek job yeniden kosusu onceki denemenin onayini kullanir: onay bu denemede verilmis olmali
+            [ -n "$ONAY_DENEME" ] && [ -n "$KOSU_DENEME" ] && [ "$ONAY_DENEME" = "$KOSU_DENEME" ] || { echo "::error::Serdar onayi bu denemeye ait degil (onay denemesi '$ONAY_DENEME', kosu denemesi '$KOSU_DENEME'); eski onay kullanilmaz, 'Re-run all jobs' yeni onay ister. DUR."; exit 1; }
+            # Etsy yazim modu yalniz main'den (docs/YAYIN_KILIDI.md): baska daldaki is akisi kopyasi kapiyi tasimayabilir
+            [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim modu yalniz main'den calisir (ref '$REF'). DUR."; exit 1; }
+            echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME, $REF)"
+            echo "SERDAR_YAYIN_ONAY=$GITHUB_RUN_ID.$KOSU_DENEME" >> "$GITHUB_ENV"   # calisma ani kilidi (etsy_common.yazim_onay_kapisi)
+          else
+            echo "Yazim modu degil: Serdar onayi gerekmez"
+          fi
       - name: Girdi kapisi
         run: |
           set -euo pipefail
           [ -n "$URUN" ] && [[ "$URUN" =~ ^[a-z]+$ ]] || { echo "::error::urun"; exit 1; }
           case "$MOD" in
             oku|kontrol) ;;
-            taslak)
+            taslak|yenile|yayin)
               [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim yalniz main'den"; exit 1; }
-              [ -n "$CONFIRM" ] && [ "$CONFIRM" = "SET_ILAN_TASLAK" ] || { echo "::error::confirm SET_ILAN_TASLAK olmali"; exit 1; } ;;
+              BEKLENEN=SET_ILAN_TASLAK; if [ "$MOD" = "yayin" ]; then BEKLENEN=SET_ILAN_YAYIN; elif [ "$MOD" = "yenile" ]; then BEKLENEN=SET_ILAN_YENILE; fi
+              [ -n "$CONFIRM" ] && [ "$CONFIRM" = "$BEKLENEN" ] || { echo "::error::confirm $BEKLENEN olmali"; exit 1; } ;;
             *) echo "::error::mod"; exit 1 ;;
           esac
       - uses: actions/checkout@v4
@@ -40,7 +106,7 @@ jobs:
       - name: Kurulum + test (sahte Etsy, ag kapali)
         run: |
           set -euo pipefail
-          pip install -q requests==2.34.2
+          pip install -q requests==2.34.2 -r scripts/siparis_yeni/gereksinim.txt
           python3 scripts/etsy/test_set_ilan_ac.py
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
@@ -55,7 +121,7 @@ jobs:
           if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
             echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
           fi
-          if [ "$MOD" = "taslak" ]; then
+          if [ "$MOD" = "taslak" ] || [ "$MOD" = "yenile" ]; then
             rclone copy "$HEDEF/GORSEL" _medya -q
             FILM=$(python3 -c "import json,os; f = json.load(open('scripts/etsy/set_' + os.environ['URUN'] + '.json'))['film']; print(f['dosya'] if f else 'YOK')")
             [ -n "$FILM" ] || { echo "::error::film adi okunamadi"; exit 1; }
@@ -90,7 +156,8 @@ jobs:
         if: ${{ always() }}
         run: |
           RC=0
-          if [ "$MOD" = "taslak" ] && [ -f _work/DURUM.json ]; then rclone copyto _work/DURUM.json "$HEDEF/DURUM.json" || { echo "::error::durum yazilamadi: $(cat _work/DURUM.json)"; RC=1; }; fi
+          if { [ "$MOD" = "taslak" ] || [ "$MOD" = "yenile" ] || [ "$MOD" = "yayin" ]; } && [ -f _work/DURUM.json ]; then
+            for i in 1 2 3; do if rclone copyto _work/DURUM.json "$HEDEF/DURUM.json"; then break; elif [ "$i" -lt 3 ]; then sleep 5; else false; fi; done || { echo "::error::durum yazilamadi: $(cat _work/DURUM.json)"; RC=1; }; fi
           if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi
           if ls _out/* >/dev/null 2>&1; then
             if python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out; then

@@ -134,6 +134,7 @@ class Etsy_:
         else:
             assert yol.endswith("/videos") and mime == "video/mp4"
             self.film.setdefault(YENI, []).append(dict(video_id=1))
+            return self.y({} if kes else dict(video_id=1), self.kod if kes else 201)       # Etsy yuklenen filmin kaydini dondurur
         return self.y({}, self.kod if kes else 201)
 
 
