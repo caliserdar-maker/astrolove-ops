@@ -1,0 +1,51 @@
+name: printify-takvim-oku
+# FIZIKSEL TAKVIM ARASTIRMASI (Serdar 23 Ara 2026 "ok"). SALT OKUMA: Printify /catalog, yalniz GET. Urun / taslak / siparis / Etsy YOK.
+# Yalniz bu dalda, yalniz bu dosya push edilince kosar. Cikti yalniz Drive TEMP/TAKVIM_KATALOG_<run_id>/.
+on:
+  push:
+    branches: [claude/project-thread-bf14hv]
+    paths: [".github/workflows/printify-takvim-oku.yml"]
+permissions: { contents: read }
+jobs:
+  oku:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sahte Printify testi
+        run: python3 -I scripts/printify/test_takvim_katalog.py
+      - name: rclone
+        run: bash scripts/rclone_kur.sh
+      - name: rclone.conf ve anahtar (maskeli)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"; fi
+          KF=$(mktemp); set +e
+          rclone cat "gdrive:ASTROLOVE/TEMP/PRINTIFY_API_KEY.txt" > "$KF" 2>/dev/null; rc=$?
+          if [ "$rc" != 0 ] || [ ! -s "$KF" ]; then
+            rclone cat --drive-export-formats txt "gdrive:ASTROLOVE/TEMP/PRINTIFY_API_KEY.txt" > "$KF" 2>/dev/null; rc=$?
+          fi
+          set -e
+          [ "$rc" = 0 ] || { echo "::error::Printify anahtari okunamadi (rclone cikis $rc)"; exit 1; }
+          K=$(python3 -c "import sys; t=open(sys.argv[1], encoding='utf-8-sig', errors='replace').read().strip(); print(t if t and not any(c.isspace() for c in t) else '')" "$KF")
+          rm -f "$KF"
+          [ -n "$K" ] || { echo "::error::Printify anahtari bos ya da bicimsiz"; exit 1; }
+          echo "::add-mask::$K"
+          echo "PRINTIFY_API_KEY=$K" >> "$GITHUB_ENV"
+      - name: Katalog oku (yalniz GET) ve rapor
+        run: |
+          python3 -I scripts/printify/takvim_katalog.py oku /tmp/out
+          python3 -I scripts/printify/takvim_katalog.py rapor /tmp/out
+      - name: Drive'a yaz
+        run: |
+          if grep -rlF -- "$PRINTIFY_API_KEY" /tmp/out; then echo "::error::DUR: ciktida anahtar"; exit 1; fi
+          rclone copy /tmp/out/TAKVIM_KATALOG.md "gdrive:ASTROLOVE/TEMP/TAKVIM_KATALOG_${{ github.run_id }}" --immutable -q
+      - if: always()
+        run: rm -rf ~/.config/rclone /tmp/out
