@@ -247,7 +247,7 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None, uya
                 "kontrol_et": "BEKLIYOR / KONTROL ET"}.get(durum_ad or "", ("UYARI" if uyari else "PASS") if gecti else "FAIL")
     # 6 Ara (KARARLAR_20261206_93): UYARI = uretim kosusu yesil, dosya + linkler yazildi, klasorde UYARI.txt (kucuk gorsel bulgu; Serdar bakar)
     kosu = f"{e['GITHUB_RUN_ID']} / {kid or '?'}"
-    yol_ad = e["YOL"] if e["YOL"] in ("siparis_v2", "-") else f"siparis-giris {e.get('ALT', '')}"
+    yol_ad = e["YOL"] if e["YOL"] in ("siparis_v2", "siparis_yeni", "-") else f"siparis-giris {e.get('ALT', '')}"
     tmp = Path(e.get("RUNNER_TEMP") or "/tmp") / "bekle_csv"
     ok1 = csv_satir_ekle(LINKLER, LINK_BASLIK, dict(tarih_utc=utc(), etiket=e["ETIKET"], renk=e["RENK"], olcu=e["OLCU"], teslim=teslim,
                                                      sonuc=sonuc_ad + ("" if gecti else f" ({neden})"), sure_sn=int((drive_t or son) - t0),

@@ -34,6 +34,7 @@ jobs:
             scripts/siparis_otomatik/
             data/pod/pod78_ids.csv
             data/pod/yd78_ids.csv
+            data/pod/dijital78_ids.csv
             config/
       - uses: actions/checkout@v4                                     # rclone_kur.sh tek dosya (test_rclone_kur onayli _rck kalibi)
         with: { path: _rck, fetch-depth: 1, sparse-checkout: scripts/rclone_kur.sh, sparse-checkout-cone-mode: false }

@@ -4,7 +4,7 @@
 Ortak Etsy istemcisi (etsy_common.Etsy; dogrudan requests YOK): GET /shops/{shop}/receipts was_paid=true, was_shipped=false,
 was_canceled=false, min_created=BASLANGIC (repo degiskeni SIPARIS_OTOMATIK_BASLANGIC, epoch sn; otomasyon oncesi elle islenmis acik
 siparisler yeniden uretilmesin diye ZORUNLU), limit 100, sayfali. Receipt listesi kalem + varyasyonu icerir: siparis basina EK istek YOK.
-Her receipt ONCE maskelenir. Yalniz 78 poster ilani (data/pod/pod78_ids.csv) iceren receipt'ler islenir; digerleri yalniz sayilir.
+Her receipt ONCE maskelenir. Yalniz 78 poster ilani (data/pod/pod78_ids.csv; yeni akis aciksa 78 dijital ilan da) iceren receipt'ler islenir; digerleri yalniz sayilir.
 
 Cift islem / yarim kalma (gizli Drive durum klasoru, her siparis icin <iz>.json; iz = opak HMAC, receipt dosya adinda YOK):
   yok                       -> yeni: tetikle (deneme 1)
@@ -32,14 +32,18 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from ortak import iz, maske, utc  # noqa: E402
 
 YARIM_DK = 240                     # tetiklenen / uretimdeki kosu bu surede sonuc yazmadiysa yarim (giris kosusu en fazla 210 dk + kuyruk payi)
-URETIM_AKISLARI = {"siparis-otomatik.yml", "siparis-yardimci.yml", "siparis-giris.yml", "siparis-dijital.yml"}
+URETIM_AKISLARI = {"siparis-yeni.yml", "siparis-otomatik.yml", "siparis-yardimci.yml", "siparis-giris.yml", "siparis-dijital.yml"}
 AZAMI_DENEME = 2                   # CLAUDE.md "en fazla 2 deneme"
 SAYFA = 100
 
 
-def poster_ilanlari():
+def poster_ilanlari(yeni=None):
+    """78 poster ilani; yeni tasarim akisi aciksa (config/siparis_yeni.json) 78 dijital ilan da."""
     import csv
-    return {str(r["listing_id"]).strip() for r in csv.DictReader(open(KOK / "data" / "pod" / "pod78_ids.csv", encoding="utf-8"))}
+    if yeni is None:
+        yeni = json.loads((KOK / "config" / "siparis_yeni.json").read_text(encoding="utf-8")).get("acik") is True
+    return {str(r["listing_id"]).strip() for d in (("pod78", "dijital78") if yeni else ("pod78",))
+            for r in csv.DictReader(open(KOK / "data" / "pod" / f"{d}_ids.csv", encoding="utf-8"))}
 
 
 def karar_ver(durum, simdi):

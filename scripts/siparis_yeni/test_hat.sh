@@ -35,7 +35,7 @@ sip LEO_LEO "Pure White" A4 baski Testanna Testbora "gizli mesaj 2"; kos "baski,
 kos "hedef dolu: ustune yazma yok" 1 c2 "$SHA" 3
 SAHTE_403=1 kos "hedef okunamadi (403): yazma yok" 1 c2 "$SHA" 3
 kos "paket baska surum" 1 c3 0000000000000000000000000000000000000000000000000000000000000000
-sip ARIES_LEO "Champagne Ivory" 5x7 baski Testanna Testbora "gizli mesaj"; kos "eski renk" 1 c4
+sip ARIES_LEO "Champagne Ivory" 5x7 baski Testanna Testbora "gizli mesaj"; kos "eski renk" 2 c4
 sip ARIES_LEO "Deep Black" 5x7 baski "Testanna 😀" Testbora "gizli mesaj"; kos "yazi tipinde olmayan isaret" 1 c5
 sip ARIES_ARIES "Deep Black" 5x7 baski Testanna Testbora "gizli mesaj"; kos "cizim dosyasi eksik" 1 c6
 cp "$SEMBOL78/ARIES_LEO_ana.png" "$G/drive/s78/ARIES_ARIES_ana.png"; kos "yanlis cizim dogru adla" 1 c7

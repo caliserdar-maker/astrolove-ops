@@ -7,6 +7,7 @@ set -euo pipefail
 K="$1"; R="$2"; E="$3"
 S="$(cd "$(dirname "$0")" && pwd)"; PY="${PY:-/tmp/vo/bin/python}"; G="${G_DIZIN:-/tmp/g}"
 umask 077; mkdir -p "$G"
+[ "$(jq -r .acik "$S/../../config/siparis_yeni.json")" = false ] || { echo "::error title=ESKI AKIS::yeni tasarim akisi acik: siparis-yeni.yml kullanilir, eski tasarim URETILMEZ"; exit 1; }
 test_no_ayir() {                                     # madde 9: tekil TEST no 9000xxxxxx; uc cikti kokunde ve durumda kullanilmamis
   local n p l1 l2 l3
   l1=$(rclone lsf "gdrive:ASTROLOVE/SIPARIS" --dirs-only) || return 1

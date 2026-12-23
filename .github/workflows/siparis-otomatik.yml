@@ -161,6 +161,7 @@ jobs:
             data/pod/dijital78_ids.csv
             data/pod/sahte_senaryo.json
             data/pod/sahte_kusur.json
+            config/siparis_yeni.json
       - uses: actions/checkout@v4                                     # glif kapisi: motorun yazi tipleri (d2b414ee; kisisel-v1 ile bayt ayni, KARARLAR_77 madde 3)
         with: { ref: "d2b414ee270ec029bd5abcef4a6535414ae7d1e1", fetch-depth: 1, sparse-checkout: "motor_gpt/font", path: mg }
       - uses: actions/checkout@v4                                     # rclone_kur.sh tek dosya (test_rclone_kur onayli _rck kalibi)

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Yeni tasarim siparis akisi (23 Ara 2026; AYRI KOPYA: canli hatta, taramaya, Etsy'ye ve basiciya BAGLI DEGIL).
+# Yeni tasarim siparis akisi (23 Ara 2026; Etsy'ye ve basiciya hicbir sey gondermez; cagiran siparis.sh).
 # Kullanim: hat.sh KISISEL.json IS_DIZINI
 # Siparis (KISISEL.json) -> girdi kapisi -> tasarim paketi + yalniz bu ciftin cizimleri (Drive) -> uretim -> cikti kapisi -> ozel Drive klasoru.
-# Kapilardan biri gecmezse Drive'a HICBIR dosya yazilmaz, cikis 1. Ekrana isim / mesaj / siparis no yazilmaz.
+# Kapilardan biri gecmezse Drive'a HICBIR dosya yazilmaz, cikis 1 (siparis bilgisi belirsizse 2). Ekrana isim / mesaj / siparis no yazilmaz.
 # Ortam: PAKET_UZAK (tasarim_paketi.tar.xz yolu), PAKET_SHA, SEMBOL78_UZAK, SEMBOL12_UZAK, CIKTI_UZAK (kosuya ozel, bos klasor), PY
 set -euo pipefail
 K=$(realpath "$1"); D="$2"; S="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; PY="${PY:-python3}"
 for v in PAKET_UZAK PAKET_SHA SEMBOL78_UZAK SEMBOL12_UZAK CIKTI_UZAK; do [ -n "${!v:-}" ] || { echo "::error::$v bos"; exit 1; }; done
 umask 077; mkdir -p "$D"; D=$(realpath "$D")
 [ -z "$(ls -A "$D")" ] || { echo "::error::is dizini bos degil"; exit 1; }
-"$PY" "$S/girdi.py" "$K" "$D/istek.json" || { echo "::error title=GIRDI::siparis bilgisi belirsiz ya da kural disi: URETILMEDI"; exit 1; }
+"$PY" "$S/girdi.py" "$K" "$D/istek.json" || { echo "::error title=GIRDI::siparis bilgisi belirsiz ya da kural disi: URETILMEDI"; exit 2; }
 CIFT=$("$PY" -c 'import json,sys;print(json.load(open(sys.argv[1]))["cift"])' "$D/istek.json")
 [[ "$CIFT" =~ ^[A-Z]+_[A-Z]+$ ]] || { echo "::error::cift"; exit 1; }
 rclone copyto "$PAKET_UZAK" "$D/paket.tar.xz" -q || { echo "::error title=PAKET::tasarim paketi indirilemedi"; exit 1; }
