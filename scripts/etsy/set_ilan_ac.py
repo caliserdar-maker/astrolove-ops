@@ -7,7 +7,7 @@ ana_ilan_ac.py'nin denenmis adimlarini kullanir; icerik set_<urun>.json'dadir. u
   --mod taslak  : --confirm SET_ILAN_TASLAK. Taslagi acar ya da yarim taslagi tamamlar; en son filmi yukler, her alani geri okur.
   --mod yenile  : --confirm SET_ILAN_YENILE (is akisinda serdar-yayin onayi). Yalniz TASLAKTA: plandaki ozeti ya da alt metni degisen gorseller ayni sirada degistirilir; plandaki "film_eski" ise
                   silinip yeni film yuklenir ("film": null ise yalniz silinir). Metin degismez. Yarida kalirsa yeniden kosulur.
-  --mod yayin   : --confirm SET_ILAN_YAYIN (is akisinda serdar-yayin onayi). Taslaktaki gorsel ve film plandakiler + siparis sistemi seti taniyor ve aciksa
+  --mod yayin   : --confirm SET_ILAN_YAYIN (is akisinda serdar-yayin onayi). Taslaktaki gorsel ve film plandakiler + siparis sistemi urunu taniyor ve aciksa
                   state=active + yeni aciklama ("aciklama_yayin") tek istekte; sonra canli geri okunur. Planda hala eski film varsa DUR.
   --mod kontrol : SALT OKUMA. Taslagin her alani beklenenle karsilastirilir; Etsy'deki gorsel ve film adresleri KONTROL.json'a yazilir.
 Ana ilandan farklari: fiyat plandan gelir (referanstan degil), renk-gorsel bagi yoktur, film vardir.
@@ -239,7 +239,7 @@ def yenile(api, shop, ref, medya, durum_yol, out):
 
 
 def siparis_hazir(lid, kok=A.KOK):
-    """Siparis sistemi bu seti taniyor, anahtari acik; soru, boy ve renk adlari ayni mi -> eksikler"""
+    """Siparis sistemi bu urunu (set, kedi / kopek) taniyor, anahtari acik; soru, secenek, boy ve renk adlari ayni mi -> eksikler"""
     yol = Path(kok, "scripts", "siparis_yeni", "girdi.py")
     if not yol.is_file():
         return ["siparis girdisi yok"]
@@ -250,14 +250,22 @@ def siparis_hazir(lid, kok=A.KOK):
         spec.loader.exec_module(G)
     finally:
         sys.path.remove(str(yol.parent))
-    n = G.set_ilani(lid)                            # 3 ya da 2 pano; kedi / kopek posteri burada 0: yayini ayri is
-    if not n:
-        return ["siparis sistemi bu seti tanimiyor"]
-    P, kotu = A.PLAN, []
-    kotu += [f"siparis anahtari ({a}) kapali" for a in ("acik", f"set{n}_acik") if not G.acik(a)]          # ilan no VERILMEZ: siparis okuyan kod (girdi.oku_set, giris.py) da vermiyor, liste degeri orada KAPALI
-    if [a for k in G.ANA_KISI for a in k] + [G.SET_MESAJ.casefold()] * (n == 3) != [q["question_text"].casefold() for q in P["sorular"]]:
+    n, h = G.set_ilani(lid), G.hayvan_ilani(lid)     # n: 3 ya da 2 pano; h: KEDI / KOPEK
+    if not n and not h:
+        return ["siparis sistemi bu urunu tanimiyor"]
+    P, kotu, burc = A.PLAN, [], {b.casefold() for b in G.BURCLAR}
+    kotu += [f"siparis anahtari ({a}) kapali" for a in ("acik", f"set{n}_acik" if n else "hayvan_acik") if not G.acik(a)]          # ilan no VERILMEZ: siparis okuyan kod (girdi.oku_set / oku_hayvan, giris.py) da vermiyor, liste degeri orada KAPALI
+    if h:
+        soru, olcu = [a.casefold() for a in G.hayvan_soru(h)] + [G.MESAJ_ALAN.casefold()], [o for o in G.OLCU if o != "24x30"]
+        secim = {soru[0]: burc, soru[2]: burc | {f"no, just my {G.HAYVAN[h]}"}}
+    else:
+        soru, olcu = [a for k in G.ANA_KISI for a in k] + [G.SET_MESAJ.casefold()] * (n == 3), list(G.SET_OLCU)
+        secim = {k[0]: burc for k in G.ANA_KISI}
+    if soru != [q["question_text"].casefold() for q in P["sorular"]]:
         kotu.append("soru adlari siparis sistemindekiyle ayni degil")
-    if [G.olcu_coz(b) for b, _ in P["boylar"]] != list(G.SET_OLCU) or {r.casefold() for r in P["renkler"]} != set(G.RENK):
+    if {q["question_text"].casefold(): {o["label"].casefold() for o in q["options"]} for q in P["sorular"] if q.get("options")} != secim:
+        kotu.append("liste secenekleri siparis sistemindekiyle ayni degil")
+    if [G.olcu_coz(b) for b, _ in P["boylar"]] != olcu or {r.casefold() for r in P["renkler"]} != set(G.RENK):
         kotu.append("boy ya da renk adlari siparis sistemindekiyle ayni degil")
     return kotu
 

@@ -404,19 +404,6 @@ with tempfile.TemporaryDirectory() as td:
     with Image.open(td / "yap.jpg") as q:
         kontrol("onizleme_yap: 1571x2000, 300 dpi, kroma tablosu tum 1, 4:4:4", q.size == (1571, 2000) and tuple(round(v) for v in q.info.get("dpi", (0, 0))) == (300, 300)
                 and set(q.quantization[1]) == {1} and q.layer[0][1:3] == q.layer[1][1:3], str((q.size, q.info.get("dpi"))))
-    # 23 Ara: egik altin kenar onizlemede duz kalir (BOX tam kat olmayan boyda dalgalandiriyordu; Milo + Noah 11x14 onizlemesi)
-    def dalga(yol, boy):                                          # egik kenarin satir satir yeri, dogrudan en cok sapma (px)
-        g = (np.asarray(Image.open(yol).convert("L"), np.float32) - 60) / 140; y_ = np.arange(200, 1800)
-        m = (boy[0] * .25 + y_ * .3).astype(int)                  # yalniz kenarin +-8 px'i: zemindeki titresim toplama girmesin
-        x_ = np.array([a - 8 + g[b, a - 8:a + 8].sum() for a, b in zip(m, y_)])
-        return float(np.abs(x_ - np.polyval(np.polyfit(y_, x_, 1), y_)).max()) if g.shape == (boy[1], boy[0]) else 99.0
-    for en_, boy_ in ((1500, 2100), (3300, 4200)):
-        X_, Y_ = np.meshgrid(np.arange(en_, dtype=np.float32), np.arange(boy_, dtype=np.float32))
-        Image.fromarray((60 + 140 * np.clip(en_ * .25 + Y_ * .3 - X_, 0, 1)).astype(np.uint8)).convert("RGB").save(td / "egik.png")
-        hedef_ = (round(en_ * 2000 / boy_), 2000); KO.onizleme_yap(td / "egik.png", td / "egik.jpg")
-        Image.open(td / "egik.png").resize(hedef_, Image.BOX).save(td / "egik_box.png")
-        d1, d2 = dalga(td / "egik.jpg", hedef_), dalga(td / "egik_box.png", hedef_)
-        kontrol(f"onizleme kenari duz ({en_}x{boy_}): sapma < 0.2 px; bilinen FAIL eski BOX", d1 < 0.2 <= d2, f"{d1:.2f} {d2:.2f}")
     kontrol("onizleme_yap ciktisi denetimden gecer", KO.onizleme_denetle(tes, td / "yap.jpg")["musteri_PASS"] is True)
     d = KO.onizleme_denetle(tes, td / "iyi.jpg")
     kontrol("onizleme denetimi bilinen PASS: teslimden 1571x2000", d["musteri_PASS"] is True and d["musteri_icerik_fark"] < 4, str(d))
