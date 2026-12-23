@@ -18,7 +18,8 @@ Kapilar (test_tiktok_buffer.py, her biri PASS + FAIL):
   - dosya: sha256 = plan, MP4, AI/kaynak metaverisi yok, 9:16, H.264/HEVC, 3 sn - 10 dk, kapak karesi videonun icinde
   - canli Buffer semasi; girdide AI/sentetik isaretli alan yok (KARARLAR_20261216_58)
 Hata durumundaki ya da saati gecmis satir YENIDEN DENENMEZ, sonucta listelenir. Silme / duzenleme yoktur.
-Yanit belirsizse (istek gitmis olabilir) DUR; niyet defterde kaldigi icin ayni dosya ikinci kez gonderilmez.
+Yanit belirsizse (istek gitmis olabilir) DUR; niyet defterde kaldigi icin ayni dosya ikinci kez gonderilmez. Buffer'da gonderinin
+acilmadigi GOZLE gorulduyse defterden (Drive) o sha256 satiri elle silinir, sonra yeniden kosulur.
 Bakim isteyen satir varsa cikis kodu 2.
 Anahtar: ortam BUFFER_API_KEY, hicbir ciktiya yazilmaz."""
 import argparse
@@ -48,11 +49,17 @@ SHA_RX = re.compile(r"[0-9a-f]{64}")
 ONAY_RX = re.compile(r"SERDAR_(20[0-9]{6})_([0-9a-f]{10})")
 KANAL_ID, KANAL_AD = "6b1a58125ead0a865d7d88f6", "astroloveart"   # canli okuma 23 Ara 2026; yeniden baglanip degisirse DUR
 ILK_GUN = "2026-12-28"
+MUZIK = "Music: ElevenLabs (Eleven Music)"   # config/sosyal_icerik.json muzik_atif; baska muzikte gerekmez, yalniz not
+# Yalniz bu yanitlar "gonderi acilmadi" sayilir; digerleri (UnexpectedError, RestProxyError, bos yanit, GraphQL hatasi) belirsizdir.
+KESIN_RET = tuple(f"createPost {t}:" for t in ("LimitReachedError", "InvalidInputError", "UnauthorizedError", "NotFoundError")) + \
+    ("Buffer API hiz siniri (429)",)
 KAYIT_KLASOR, KAYIT_AD = "ASTROLOVE/SOSYAL", "TIKTOK_KAYIT.json"
 MEDYA_RX = re.compile(r"(?:[^/\\:\x00-\x1f]+/)+[^/\\:\x00-\x1f]+\.mp4")
 LINK_RX = re.compile(r"(?i)https?://|www\.|\b[a-z0-9-]+\.(?:com|net|org|me|ly|shop|ee|co|io|bio|link|store)\b|\b[a-z0-9-]+\.[a-z]{2,}/")
-MARKA_RX = re.compile(r"(?i)([#@]?)astro[\s_-]*love\w*")
-OMUR_RX = re.compile(r"(?i)\blasts?\b[^.\n]{0,30}\b[0-9]+[^.\n]{0,12}\byears?\b|\b[0-9]{2,3}\s*-\s*[0-9]{2,3}\s+years?\b")
+MARKA_RX = re.compile(r"(?i)([#@]?)astro[\s_-]*love(?!rs?\b)\w*")
+SAYI = r"(?:[0-9]{2,3}|hundred|decades)"
+OMUR_RX = re.compile(r"(?i)\b(?:lasts?|lasting|resistant|vivid|fades?|fading|colou?rs?|inks?|archival)\b[^.!?\n]{0,40}\b" + SAYI + r"\b"
+                     r"[^.!?\n]{0,14}\byears?\b|\b" + SAYI + r"\b[^.!?\n]{0,14}\byears?\b[^.!?\n]{0,20}\b(?:colou?rs?|inks?|print|fade|vivid)\b")
 OKUMA_GEREK = {"Channel": ["id", "service", "name", "isDisconnected", "isLocked", "isQueuePaused"],
                "Post": ["id", "status", "text", "dueAt", "channelId", "error", "externalLink", "via"],
                "OrganizationLimits": ["scheduledPosts"]}
@@ -100,6 +107,8 @@ def metin_hatalari(t):
     n = len(re.findall(r"#\w+", t))
     if n > HASHTAG_MAX:
         h.append(f"{n} hashtag (en cok {HASHTAG_MAX})")
+    if any(unicodedata.category(c) in ("Cf", "Cc") and c not in "\n\u200d" for c in t) or re.search(r"\w\u200d|\u200d\w", t):
+        h.append("metinde gorunmez karakter var")
     if LINK_RX.search(t):
         h.append("metinde link var")
     if any(m.group(0).lower()[1:] != "astroloveart" if m.group(1) else m.group(0) != "AstroLoveArt" for m in MARKA_RX.finditer(t)):
@@ -186,7 +195,9 @@ def video_olc(yol):
         s = d["streams"][0]
         if any("rotation" in y for y in s.get("side_data_list") or []):
             raise Hata("videoda dondurme bilgisi var")
-        return int(s["width"]), int(s["height"]), float(d["format"]["duration"]), s["codec_name"]
+        if s.get("sample_aspect_ratio", "1:1") not in ("1:1", "0:1", "N/A"):
+            raise Hata("video pikselleri kare degil")
+        return int(s["width"]), int(s["height"]), float(s.get("duration") or d["format"]["duration"]), s["codec_name"]
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError):
         raise Hata("video olculemedi (ffprobe)") from None
 
@@ -276,6 +287,10 @@ def kayit_oku(var):
         k = None
     if not isinstance(k, dict) or not all(SHA_RX.fullmatch(a) and isinstance(v, dict) and "post_id" in v for a, v in k.items()):
         raise Hata("kayit defteri bozuk")
+    bilinen, niyet = {v["post_id"] for v in k.values()}, any(v["post_id"] is None for v in k.values())
+    yabanci = [n["id"] for n in var if n.get("via") == "api" and n["id"] not in bilinen]
+    if yabanci and not niyet:
+        raise Hata(f"kanalda defterde olmayan API gonderisi var ({yabanci[0]}); defter eksik")
     return k
 
 
@@ -287,22 +302,24 @@ def ayir(plan, var, kayit, simdi):
     """(gidecek, durum listesi). `bakim` dolu satir elle bakim ister (cikis kodu 2); hicbir bakim satiri gonderilmez."""
     gidecek, liste = [], []
     for x in plan:
-        s = {"sira": x["sira"], "plan": f"{x['tarih']} {x['saat']}", "medya": x["medya"]}
+        s = {"sira": x["sira"], **({} if MUZIK in x["metin"] else {"not": f"metinde '{MUZIK}' yok"}), "plan": f"{x['tarih']} {x['saat']}", "medya": x["medya"]}
         liste.append(s)
         eski = kayit.get(x["sha256"])
         ayni = [n for n in var if duz(n["text"]) == duz(x["metin"])]
         if eski is not None:
             bul = [n for n in var if n["id"] == eski["post_id"]] if eski["post_id"] else ayni
             if not bul:
-                s.update(sonuc="daha once gonderildi, Buffer'da yok; yeniden gonderilmez",
-                         bakim="silinmis ya da yaniti kaybolmus olabilir")
+                s.update(sonuc="defterde var, Buffer'da yok; yeniden gonderilmez",
+                         bakim="silinmis ya da yaniti belirsiz kalmis; Buffer'a bakilmali")
                 continue
             n = bul[0]
             s.update(sonuc="zaten var", post_id=n["id"], durum=n["status"], link=n.get("externalLink"))
             if n["status"] not in ("scheduled", "sending", "sent"):
                 s["bakim"] = f"durum {n['status']}: {(n.get('error') or {}).get('message') or 'yayinlanmayacak'}"
-            elif n["status"] != "sent" and (duz(n["text"]) != duz(x["metin"]) or zaman(n["dueAt"]) != x["zaman"]):
+            elif duz(n["text"]) != duz(x["metin"]) or (n["status"] != "sent" and zaman(n["dueAt"]) != x["zaman"]):
                 s["bakim"] = "Buffer'daki metin ya da saat plandan farkli"
+            elif n["status"] != "sent" and x["zaman"] < simdi - timedelta(hours=1):
+                s["bakim"] = f"saati gecti ama durum hala {n['status']}"
             continue
         if ayni:
             s.update(sonuc="gonderilmedi", bakim=f"ayni metinli baska gonderi var ({ayni[0]['id']}, {ayni[0]['status']})")
@@ -363,12 +380,12 @@ def calis(yol, planla, http, anahtar, simdi=None, kaydet=lambda s: None):
             vid = b.yukle(org, y, Path(x["medya"]).name)
             kayit[x["sha256"]] = {"post_id": None, "plan": s["plan"], "niyet_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}
             kayit_yaz(kayit)                                       # niyet once deftere: yanit kaybolsa da ikinci gonderi olmaz
-            s["sonuc"] = "gonderildi, yanit bekleniyor"
+            s["sonuc"] = "istek gonderiliyor, sonuc henuz belirsiz"
             kaydet(sonuc)
             try:
                 s["post_id"] = b.gonder(girdi_kur(x, kanal["id"], vid))
             except Hata as e:
-                if not e.belirsiz and str(e).startswith("createPost "):   # Buffer acikca reddetti: gonderi yok, niyet silinir
+                if not e.belirsiz and str(e).startswith(KESIN_RET):   # Buffer acikca reddetti: gonderi yok, niyet silinir
                     del kayit[x["sha256"]]
                     kayit_yaz(kayit)
                     s["sonuc"] = "Buffer reddetti, gonderilmedi"

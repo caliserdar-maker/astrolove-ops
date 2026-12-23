@@ -38,6 +38,12 @@ jobs:
             *) echo "::error::kip '$KIP'"; exit 1 ;;
           esac
       - uses: actions/checkout@v4
+      - name: Plan guncel mi (eski kosuyu yeniden baslatma korumasi)
+        if: env.KIP == 'planla'
+        run: |
+          set -euo pipefail
+          U=$(git ls-remote origin refs/heads/main | cut -f1); B=$(git rev-parse HEAD)
+          [ -n "$U" ] && [ -n "$B" ] && [ "$U" = "$B" ] || { echo "::error::main degismis; yeni kosu baslat (Re-run kullanma)"; exit 1; }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

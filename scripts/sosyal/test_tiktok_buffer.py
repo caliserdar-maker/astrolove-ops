@@ -231,9 +231,15 @@ for d in ("draft", "needs_approval", "error"):
     h.posts[0].update(status=d)
     _, s = kos([satir()], h)
     kontrol(f"durum {d}: bakim ister", len(h.girdiler) == 1 and d in s["satirlar"][0]["bakim"])
-h.posts[0].update(status="sent")
+h.posts[0].update(status="sent", text=M1, dueAt="2026-12-28T00:20:00.000Z")
 _, s = kos([satir()], h, simdi=datetime(2026, 12, 29, tzinfo=timezone.utc))
 kontrol("yayinlandi: temiz", s["satirlar"][0]["durum"] == "sent" and "bakim" not in s["satirlar"][0])
+h.posts[0].update(status="scheduled")
+_, s = kos([satir()], h, simdi=datetime(2026, 12, 29, tzinfo=timezone.utc))
+kontrol("saati gecti, hala sirada: bakim", "hala scheduled" in s["satirlar"][0]["bakim"])
+h.posts[0].update(status="sent", text="baska")
+_, s = kos([satir()], h)
+kontrol("yayinlanan metin farkli: bakim", "plandan farkli" in s["satirlar"][0]["bakim"])
 h.posts.clear()
 _, s = kos([satir()], h)
 kontrol("Buffer'da silindi: geri gelmez", len(h.girdiler) == 1 and "yeniden gonderilmez" in s["satirlar"][0]["sonuc"] and s["satirlar"][0]["bakim"])
@@ -255,10 +261,19 @@ for ad, bek, ek in [("onay yok", "onay", {"onay": ""}), ("onay gelecekte", "onay
                     ("etiket marka", "marka", {"metin": "x #AstroLove"}), ("mention marka", "marka", {"metin": "x @astrolove"}),
                     ("tireli marka", "marka", {"metin": "Astro-Love posters"}), ("cogul marka", "marka", {"metin": "AstroLoveArts"}),
                     ("linktr.ee", "link", {"metin": "linktr.ee/x"}), ("300 dpi", "yasak ifade", {"metin": "300 dpi file"}),
-                    ("free preview", "yasak ifade", {"metin": "Get a free preview"}), ("omur", "omur", {"metin": "It lasts 100-200 years"})]:
+                    ("free preview", "yasak ifade", {"metin": "Get a free preview"}), ("omur", "omur", {"metin": "It lasts 100-200 years"}),
+                    ("omur 2", "omur", {"metin": "fade resistant for 100 years"}), ("omur 3", "omur", {"metin": "Stays vivid for 75 years"}),
+                    ("omur 4", "omur", {"metin": "up to 200 years of color"}), ("omur 5", "omur", {"metin": "It will last a hundred years"}),
+                    ("gizli marka", "gorunmez", {"metin": "Astro\u200bLove"}), ("gizli premium", "gorunmez", {"metin": "pre\u00admium"}),
+                    ("ZWJ ile gizli", "gorunmez", {"metin": "Astro\u200dLove"}),
+                    ("onaydan sonra dosya degisti", "ait degil", {"onay": satir()["onay"], "sha256": "0" * 64}),
+                    ("onaydan sonra gun degisti", "ait degil", {"onay": satir()["onay"], "tarih": "2026-12-29"}),
+                    ("onaydan sonra kapak degisti", "ait degil", {"onay": satir()["onay"], "kapak_ms": "500"})]:
     dur(ad, bek, [satir(**ek)])
 kontrol("metin tam 2200 karakter ve 5 hashtag gecer", not T.metin_hatalari("a" * 2185 + " #a #b #c #d #e") and
         "AstroLoveArt" in M1 and not T.metin_hatalari(M1 + " @astroloveart #astroloveart"))
+kontrol("masum metin gecer", not any(T.metin_hatalari(m) for m in ("For astro lovers everywhere", "Together for 10-20 years",
+        "Two hearts \u2764\ufe0f, one love \U0001F469\u200d\u2764\ufe0f\u200d\U0001F468", "Married 25 years ago")))
 dur("ayni metin iki satir", "ayni metin", [satir(), satir(2, metin=M1.upper())])
 dur("ayni dosya iki satir", "ayni dosya", [satir(), satir(2, sha256=satir()["sha256"])])
 dur("zaman artan degil", "zaman artan", [satir(), satir(2, tarih="2026-12-28")])
@@ -299,7 +314,7 @@ for ad, bz in (("metin", {"text": "baska"}), ("saat", {"dueAt": "2026-12-28T03:2
 dur("createPost reddi", "sinir doldu", [satir(), satir(2)], Sahte(yanit={"__typename": "LimitReachedError", "message": "sinir doldu"}), yazim=1)
 h, izler = Sahte(patla=True), []
 dur("yanit kayboldu", "basarisiz", [satir()], h, yazim=1, kaydet=lambda s: izler.append(json.loads(json.dumps(s))))
-kontrol("yanit kayboldu: sonucta 'yanit bekleniyor'", izler[-1]["satirlar"][0]["sonuc"] == "gonderildi, yanit bekleniyor")
+kontrol("yanit kayboldu: sonucta 'belirsiz'", izler[-1]["satirlar"][0]["sonuc"] == "istek gonderiliyor, sonuc henuz belirsiz")
 h.patla = None
 _, s = kos([satir()], h)
 kontrol("yanit kaybindan sonra: ikinci gonderi yok, metinden bulunur", len(h.girdiler) == 1 and s["satirlar"][0]["sonuc"] == "zaten var")
@@ -313,6 +328,30 @@ except T.Hata:
     h.yanit = None
 _, s = kos([satir()], h)
 kontrol("acik ret sonrasi yeniden denenebilir", s["satirlar"][0]["sonuc"] == "sirada, geri okundu")
+for ad, y in (("UnexpectedError", {"__typename": "UnexpectedError", "message": "?"}), ("RestProxyError", {"__typename": "RestProxyError", "message": "?"})):
+    h = sahte(yanit=y)
+    try:
+        kos([satir()], h)
+    except T.Hata:
+        h.yanit = None
+    _, s = kos([satir(metin="Baska metin, AstroLoveArt", saat="19:30")], h)
+    kontrol(f"belirsiz {ad}: ayni dosya yeniden gitmez", len(h.girdiler) == 1 and s["satirlar"][0]["bakim"])
+h = sahte()
+asil = h.post
+h.post = lambda url, json=None, **k: Yanit({}, 429) if json and "createPost" in json["query"] else asil(url, json=json, **k)
+try:
+    kos([satir()], h)
+except T.Hata:
+    pass
+h.post = asil
+_, s = kos([satir()], h)
+kontrol("429 sonrasi yeniden denenebilir", s["satirlar"][0]["sonuc"] == "sirada, geri okundu")
+DEFTER["v"] = "{}"
+try:
+    kos([satir(metin="Baska metin, AstroLoveArt", saat="19:30")], h)
+    kontrol("bosalmis defter -> DUR", False)
+except T.Hata as e:
+    kontrol("bosalmis defter -> DUR", "defter eksik" in str(e) and len(h.girdiler) == 1)
 DEFTER["v"] = "{bozuk"
 try:
     kos([satir()], h)
@@ -323,6 +362,26 @@ kontrol("anahtar sonucta yok", ANAHTAR not in json.dumps(izler))
 
 # --- depodaki gercek plan ve ffprobe hatasi
 kontrol("depodaki PLAN.csv gecerli", isinstance(T.plan_oku(KOK / "data/sosyal/tiktok/PLAN.csv", datetime.now(timezone.utc)), list))
+
+
+def olc(akis, bicim=None):
+    r = type("R", (), {"stdout": json.dumps({"streams": [akis], "format": bicim or {"duration": "9.0"}})})
+    orj, T.subprocess.run = T.subprocess.run, lambda *a, **k: r
+    try:
+        return GERCEK_OLC("x")
+    except T.Hata as e:
+        return str(e)
+    finally:
+        T.subprocess.run = orj
+
+
+AK = {"width": 1080, "height": 1920, "codec_name": "h264", "duration": "4.0", "sample_aspect_ratio": "1:1"}
+kontrol("sure goruntuden olculur, sesten degil", olc(AK) == (1080, 1920, 4.0, "h264"))
+kontrol("dondurulmus video -> DUR", "dondurme" in str(olc(dict(AK, side_data_list=[{"rotation": 90}]))))
+kontrol("kare olmayan piksel -> DUR", "kare degil" in str(olc(dict(AK, sample_aspect_ratio="2:1"))))
+buyuk, T.pb.VIDEO_MAX = T.pb.VIDEO_MAX, 10
+dur("cok buyuk dosya", "buyuk", [satir()])
+T.pb.VIDEO_MAX = buyuk
 try:
     GERCEK_OLC("/yok/yok.mp4")
     kontrol("olculemeyen video -> DUR", False)
