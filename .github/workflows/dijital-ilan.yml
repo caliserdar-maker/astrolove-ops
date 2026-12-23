@@ -1,6 +1,7 @@
 name: dijital-ilan
 # ANINDA INDIRILEN dijital urun ilani, YALNIZ TASLAK (Serdar 23 Ara 2026 18:11 "uygun": Ayni Ay Seti taslak konsun; yayin ayrica sorulacak). Betik: scripts/etsy/dijital_ilan_ac.py, icerik dijital_<urun>.json.
 # oku / kontrol: SALT OKUMA. taslak: tek TASLAK acar ya da yarim taslagi tamamlar (confirm DIJITAL_ILAN_TASLAK). Yayin yolu YOK (betikte updateListing yok), bu yuzden serdar-yayin kapisi da yok.
+# degistir: KAPALI (betikte DEGISTIR_ACIK = False iken ilk adimlarda durur). Acik taslagin gorsel ve dosyalarini HEDEF/YENI/{GORSEL,DOSYA} altindakilerle degistirir (confirm DIJITAL_ILAN_DEGISTIR); metin degismez.
 # Gorseller, indirilecek dosyalar, film ve durum dosyasi Drive ASTROLOVE/TEMP/DIJITAL_ILAN_<urun> altindadir (hepsi sha256 ile dogrulanir); depoya tasarim girmez.
 # Buyuk dosya parcali olabilir: FILM/<ad>.parca0-9 ve DOSYA/<ad>.parca0-9 birlestirilir.
 permissions:
@@ -10,8 +11,8 @@ on:
   workflow_dispatch:
     inputs:
       urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris], default: ayniay}
-      mod: {description: "oku | taslak | kontrol", required: true, type: choice, options: [oku, taslak, kontrol], default: oku}
-      confirm: {description: "taslak: DIJITAL_ILAN_TASLAK", required: false, default: ""}
+      mod: {description: "oku | taslak | kontrol | degistir (KAPALI)", required: true, type: choice, options: [oku, taslak, kontrol, degistir], default: oku}
+      confirm: {description: "taslak: DIJITAL_ILAN_TASLAK, degistir: DIJITAL_ILAN_DEGISTIR", required: false, default: ""}
 jobs:
   dijital-ilan:
     runs-on: ubuntu-latest
@@ -32,9 +33,17 @@ jobs:
             taslak)
               [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim yalniz main'den"; exit 1; }
               [ -n "$CONFIRM" ] && [ "$CONFIRM" = "DIJITAL_ILAN_TASLAK" ] || { echo "::error::confirm DIJITAL_ILAN_TASLAK olmali"; exit 1; } ;;
+            degistir)
+              [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim yalniz main'den"; exit 1; }
+              [ -n "$CONFIRM" ] && [ "$CONFIRM" = "DIJITAL_ILAN_DEGISTIR" ] || { echo "::error::confirm DIJITAL_ILAN_DEGISTIR olmali"; exit 1; } ;;
             *) echo "::error::mod"; exit 1 ;;
           esac
       - uses: actions/checkout@v4
+      - name: degistir kapali mi
+        if: ${{ inputs.mod == 'degistir' }}
+        run: |
+          set -euo pipefail
+          grep -qE '^DEGISTIR_ACIK = True( |$)' scripts/etsy/dijital_ilan_ac.py || { echo "::error::degistir modu KAPALI (Serdar onayi bekler)"; exit 1; }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -60,13 +69,18 @@ jobs:
           if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
             echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
           fi
-          if [ "$MOD" = "taslak" ]; then
-            rclone copy "$HEDEF/GORSEL" _medya -q
-            LISTE=$(rclone lsf "$HEDEF")
-            if printf '%s\n' "$LISTE" | grep -qx "DOSYA/"; then rclone copy "$HEDEF/DOSYA" _medya -q
+          if [ "$MOD" = "taslak" ] || [ "$MOD" = "degistir" ]; then
+            KAYNAK="$HEDEF"
+            if [ "$MOD" = "degistir" ]; then                   # eski dosyalarin yedegi de iner: betik ozetle dogrulamadan yazmaz
+              KAYNAK="$HEDEF/YENI"; rclone copy "$HEDEF/GORSEL" _eski -q
+              if rclone lsf "$HEDEF" | grep -x "DOSYA/" > /dev/null; then rclone copy "$HEDEF/DOSYA" _eski -q; fi
+            fi
+            rclone copy "$KAYNAK/GORSEL" _medya -q
+            LISTE=$(rclone lsf "$KAYNAK")
+            if printf '%s\n' "$LISTE" | grep -qx "DOSYA/"; then rclone copy "$KAYNAK/DOSYA" _medya -q
             elif [ "$URUN" != "ikitelefon" ] && [ "$URUN" != "bulusma" ]; then echo "::error::DOSYA klasoru yok"; exit 1; fi          # siparise ozel urunde ilanda dosya yok
-            if printf '%s\n' "$LISTE" | grep -qx "FILM/"; then rclone copy "$HEDEF/FILM" _medya -q; fi
-            for p in _medya/*.parca0; do                       # butunluk: betik her dosyayi sha256 ile dogrular
+            if printf '%s\n' "$LISTE" | grep -qx "FILM/"; then rclone copy "$KAYNAK/FILM" _medya -q; fi
+            for p in _medya/*.parca0 _eski/*.parca0; do                       # butunluk: betik her dosyayi sha256 ile dogrular
               [ -e "$p" ] || continue
               cat "${p%.parca0}".parca[0-9] > "${p%.parca0}"
             done
@@ -91,12 +105,14 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/dijital_ilan_ac.py --urun "$URUN" --mod "$MOD" --confirm "$CONFIRM" --medya _medya --durum _work/DURUM.json --out _out
+          python3 scripts/etsy/dijital_ilan_ac.py --urun "$URUN" --mod "$MOD" --confirm "$CONFIRM" --medya _medya --eski _eski --durum _work/DURUM.json --out _out
       - name: Durum + token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |
           RC=0
-          if [ "$MOD" = "taslak" ] && [ -f _work/DURUM.json ]; then rclone copyto _work/DURUM.json "$HEDEF/DURUM.json" || { echo "::error::durum yazilamadi: $(cat _work/DURUM.json)"; RC=1; }; fi
+          if { [ "$MOD" = "taslak" ] || [ "$MOD" = "degistir" ]; } && [ -f _work/DURUM.json ]; then
+            for i in 1 2 3; do rclone copyto _work/DURUM.json "$HEDEF/DURUM.json" && break; sleep $((i * 5)); [ "$i" -lt 3 ]; done || { echo "::error::durum yazilamadi: $(cat _work/DURUM.json)"; RC=1; }
+          fi
           if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi
           if ls _out/* >/dev/null 2>&1; then
             if python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out; then
