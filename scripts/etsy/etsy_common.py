@@ -43,6 +43,64 @@ def log(msg):
     print(msg, flush=True)
 
 
+# ------------------------------------------------------------------ yazim kilidi (Merkez 23 Ara 2026; docs/YAYIN_KILIDI.md "Calisma ani kilidi")
+YAZIM_ONAY = "SERDAR_YAYIN_ONAY"          # yalniz onayli job yazar: u2_env_koruma.ONAY_SONUC_SABLONU / u2 yayin job'u ("<run_id>.<deneme>")
+# Yalniz YENI TASLAK acan is akislari onaysiz kosar: createDraftListing + CANLI durumu draft olan ilana medya / envanter / soru / ozellik.
+TASLAK_AKIS = ("ana-ilan.yml", "dijital-ilan.yml", "set-ilan.yml", "u2-ilan-yazici.yml")
+_TASLAK_AC = re.compile(r"/shops/\d+/listings")
+_TASLAK_KAPAT = re.compile(r"/shops/\d+/listings/[1-9]\d*")
+_TASLAK_ALT = re.compile(r"(?:/shops/\d+)?/listings/([1-9]\d*)/(?:images|videos|files|inventory|personalization|variation-images|properties/\d+)")
+_OKUMA = ("GET", "HEAD", "OPTIONS")
+
+
+def _onayli_kosu():
+    """Bu job Serdar'in serdar-yayin onayiyla mi basladi? Isaret bu kosuya VE bu denemeye ait olmali (eski deneme gecmez)."""
+    kosu, deneme = os.environ.get("GITHUB_RUN_ID", ""), os.environ.get("GITHUB_RUN_ATTEMPT", "")
+    return (os.environ.get("GITHUB_ACTIONS") == "true" and kosu.isdigit() and deneme.isdigit()
+            and os.environ.get("GITHUB_REF") == "refs/heads/main" and os.environ.get(YAZIM_ONAY) == f"{kosu}.{deneme}")
+
+
+def _taslak_akisi():
+    """GITHUB_WORKFLOW_REF = sahip/depo/.github/workflows/<ad>.yml@refs/heads/main (GitHub yazar)."""
+    m = re.fullmatch(r"[^/]+/[^/]+/\.github/workflows/([^/@]+)@refs/heads/main", os.environ.get("GITHUB_WORKFLOW_REF", ""))
+    return m.group(1) if os.environ.get("GITHUB_ACTIONS") == "true" and m and m.group(1) in TASLAK_AKIS else ""
+
+
+def _sahte_magaza(gonder):
+    """Fonksiyon bir test dosyasinda mi tanimli (test_*.py, *_test.py, *selftest*.py)? Baska her sey gercek istek sayilir."""
+    kod = getattr(gonder, "__code__", None) or getattr(getattr(type(gonder), "__call__", None), "__code__", None)
+    return bool(kod) and bool(re.search(r"(^test_|_test\.py$|selftest)", os.path.basename(kod.co_filename)))
+
+
+def yazim_onay_kapisi(gonder, method, path, *govdeler, durum_oku=None):
+    """Etsy'ye giden HER yazimda ilk kapi: Serdar onayi (serdar-yayin) yoksa istek GONDERILMEZ (SystemExit).
+    gonder: istegi yapacak fonksiyon (requests.request / requests.post). Varsayilan RED: yalniz bir test dosyasinda tanimli sahte
+    fonksiyon denetlenmez; requests'i saran uretim kodu, partial vb. denetlenir. durum_oku(ilan) -> canli state (yalniz taslak akislari)."""
+    m = str(method).upper()
+    if m in _OKUMA or _sahte_magaza(gonder) or _onayli_kosu():
+        return
+    neden = "bu kosuda Serdar onayi (serdar-yayin) yok"
+    if _taslak_akisi():
+        dolu = [g for g in govdeler if g]
+        if any(not isinstance(g, dict) for g in dolu):
+            neden = "onaysiz taslak akisinin govdesi okunamadi"
+        elif m == "PATCH" and dolu == [{"state": "inactive"}] and _TASLAK_KAPAT.fullmatch(path) and _taslak_akisi() == "u2-ilan-yazici.yml":
+            return   # ACIL (Serdar 18 Ara: yeni ilan en cok DRAFT): taslak kendiliginden yayina ciktiysa kapatir; yayina ALAMAZ
+        elif any("state" in g for g in dolu):
+            neden = "onaysiz taslak akisi state yazamaz"
+        elif m == "POST" and _TASLAK_AC.fullmatch(path):
+            return
+        else:
+            alt = _TASLAK_ALT.fullmatch(path.split("?", 1)[0])
+            if not alt:
+                neden = "onaysiz taslak akisinin yazabilecegi uc degil"
+            elif durum_oku is None or durum_oku(int(alt.group(1))) != "draft":
+                neden = "ilan taslak degil: onaysiz yazilmaz"
+            else:
+                return
+    raise SystemExit(f"DUR: YAZIM KILIDI: {m} {path.split('?', 1)[0]} gonderilmedi: {neden}. Bkz. docs/YAYIN_KILIDI.md")
+
+
 # ------------------------------------------------------------------ token
 class TokenStore:
     """ETSY_TOKEN.json okur/yeniler/geri yazar. Alan adlari B61'de kayitli:
@@ -851,6 +909,11 @@ class Etsy:
         if self.esik is not None and self.remaining is not None and int(self.remaining) < self.esik:
             raise SystemExit(f"DUR: kota esigi: kalan {self.remaining} < {self.esik} ({ne} baslamadi)")
 
+    def _canli_durum(self, ilan):
+        """Yazim kilidi: ilanin CANLI state'i, her yazimdan once yeniden okunur (taslak bu arada yayina alinmis olabilir)."""
+        j = Etsy._call(self, "GET", f"/listings/{int(ilan)}")
+        return j.get("state") if isinstance(j, dict) and int(j.get("listing_id") or 0) == int(ilan) else None
+
     def _istek_oncesi(self):
         """Ilk yanittan sonra kosu kapisi bir kez; sert taban (KOTA_SINIRI) HER istekten once.
         SystemExit'i yakalayip devam eden betiklerde de sonraki her istek yine durur (payin altina inilmez)."""
@@ -952,6 +1015,7 @@ class Etsy:
         """Multipart yukleme (gorsel/dosya). Ilk denemede 400 normal olabilir
         (B37); 3 deneme. tekrar=1 (eski78_gorsel_yukle, Serdar 24 Eki): hata yanitinda yeniden GONDERMEZ (cift yukleme
         riski); cagiran galeriyi okuyup karar verir. 401 token yenilemesi her durumda bir kez yapilir."""
+        yazim_onay_kapisi(requests.post, "POST", path, data, durum_oku=self._canli_durum)   # ILK kapi: onaysiz yazim hic istek harcamaz
         data = html_coz(data)   # B6: alt metin / taslak metni HTML varliksiz gider
         ai_beyan_kapisi("POST", path, data)   # multipart createDraftListing da kapidan gecer (gorsel / video yolu eslesmez, gecer)
         metin_yasak_kapisi("POST", path, data)   # alt metin / taslak metinleri (UYARI modu)
@@ -983,6 +1047,7 @@ class Etsy:
             raise SystemExit(f"HATA: POST(file) {path} -> {r.status_code}: {r.text[:300]}")
 
     def _call(self, method, path, params=None, data=None, ok404=False, json_body=None, tek=False):
+        yazim_onay_kapisi(requests.request, method, path, data, json_body, params, durum_oku=self._canli_durum)   # ILK kapi
         if str(method).upper() not in ("GET", "HEAD", "OPTIONS"):   # B6 (Serdar 3 Kas): HTML varliklari yazmadan once cozulur
             data, json_body = html_coz(data), html_coz(json_body)
         ru_yazim_kapisi(method, path, data, json_body)

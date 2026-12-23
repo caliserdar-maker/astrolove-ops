@@ -758,7 +758,7 @@ def ayni_baslik(M, baslik):
 def istek_tahmini(S, K, M):
     """Taslak kosusu istek tahmini (yazimlar + state okumalari + geri okuma; magaza okumasi zaten yapildi)."""
     yaz = 1 + 2 + 1 + len(K["gorseller"]) + (2 if K["video"] else 1) + (1 + len(K["dosyalar"])) + 2 + len(M.get("nitelik") or [])
-    return yaz + 8 + 12 + 6
+    return yaz + (yaz - 1) + 8 + 12 + 6      # (yaz - 1): taslaga her yazimdan once canli durum okumasi (etsy_common yazim kilidi)
 
 
 def plan_listesi(S, K, M, shop, lid="<yeni>"):

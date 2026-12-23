@@ -35,7 +35,8 @@ def maskeler(d):
 
 
 def olay(yol, K):
-    g = json.loads(Path(yol).read_text(encoding="utf-8")).get("inputs") or {}
+    g = json.loads(Path(yol).read_text(encoding="utf-8"))                   # is akisi yalniz girdileri verir; ham olay dosyasi da okunur
+    g = (g.get("inputs") if "inputs" in g else g) or {}
     r, kaynak = str(g.get("receipt") or ""), g.get("kaynak")
     f = {k: "" if g.get(k) in (None, "-") else str(g[k]) for k in FORM}
     if any(SATIR.search(v) for v in (r, *f.values())):                      # maskeden ONCE: cok satirli degerin kalani ekrana dusebilir

@@ -1009,7 +1009,8 @@ def test_workflow_sozlesmesi():
     assert "if: ${{ inputs.mod == 'yayin' }}\n    environment: serdar-yayin\n" in by and "environment:" not in bi
     assert "if: ${{ inputs.mod != 'yayin' }}" in bi
     # ortak adimlar birebir ayni (kayma yok); fark yalniz yayin'in KARARLAR indirmesi ve kapidaki IS
-    assert set(Ay) - set(Ai) == {"KARARLAR kaydi indir (Serdar onayi, Etsy disi, KILITTEN ONCE)", ENV_ADIM} and set(Ai) <= set(Ay), \
+    assert set(Ay) - set(Ai) == {"KARARLAR kaydi indir (Serdar onayi, Etsy disi, KILITTEN ONCE)", ENV_ADIM,
+                                    "Serdar onay isareti (calisma ani yazim kilidi; etsy_common.yazim_onay_kapisi)"} and set(Ai) <= set(Ay), \
         (set(Ai) ^ set(Ay))
     # Y2: environment korumasi adimi checkout'tan hemen sonra, token / kilit / Etsy'den once; yalniz yayin job'unda
     assert by.index("uses: actions/checkout@v4") < by.index(ENV_ADIM) < by.index("uses: actions/setup-python@v5") \

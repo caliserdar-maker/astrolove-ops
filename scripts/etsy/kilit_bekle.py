@@ -45,7 +45,8 @@ def log(m):
     print(m, flush=True)
 
 
-GRUP_RX = re.compile(r"^(?![ \t]*#).*?kilit_bekle\.py([^\n]*)", re.M)    # yorum satirlari sayilmaz
+# yorum satirlari ve adi benzeyen dosyalar (test_kilit_bekle.py) sayilmaz: hat-o3-test Etsy'ye dokunmadigi halde sirayi tutuyordu (23 Ara 2026)
+GRUP_RX = re.compile(r"^(?![ \t]*#).*?(?<![\w-])kilit_bekle\.py([^\n]*)", re.M)
 
 
 def gruplar(t):
