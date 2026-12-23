@@ -25,4 +25,4 @@ export CIKTI_UZAK="$D/YENI_${GITHUB_RUN_ID}"
 RC=0; bash "$S/hat.sh" "$G/KISISEL.json" "$G/is" > "$G/log" 2>&1 || RC=$?
 cat "$G/log"
 NEDEN=$(grep -E '^(GIRDI DUR|DUR:|::error)' "$G/log" | head -2 | tr '\n' ' ' || true)
-R="$R" IZ="$IZ" TUR="$K" T0="$T0" DENEME="${DENEME:-1}" HAT_RC="$RC" NEDEN="$NEDEN" KALEM="$(cat "$G/KALEM")" ISTEK="$G/is/istek.json" "$PY" "$S/bitir.py"
+R="$R" IZ="$IZ" TUR="$K" T0="$T0" DENEME="${DENEME:-1}" HAT_RC="$RC" NEDEN="$NEDEN" KONTROL="$(cat "$G/KONTROL")" ISTEK="$G/is/istek.json" "$PY" "$S/bitir.py"

@@ -192,7 +192,7 @@ okuma(g, kalem=2)
 rc, o = kos(g, kaynak="etsy", receipt=R)
 t("2 urunlu siparis -> belirsiz", rc == 1 and durum(g)["durum"] == "belirsiz" and not sip(g), o)
 rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital"})
-t("2 urunlu siparisin biri formla uretildi -> 'tamam' DEGIL, kontrol_et; link var", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "kontrol_et" and "COK URUN" in o
+t("2 urunlu siparisin biri formla uretildi -> 'tamam' DEGIL, kontrol_et; link var", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "kontrol_et" and "2 urun var" in o
   and "https://" in list(csv.DictReader(open(g / "drive/OFIS/SIPARIS_LINKLER.csv")))[-1]["linkler"], o)
 g = kur(True)
 okuma(g)
@@ -200,6 +200,22 @@ rc, o = kos(g, ek={"HAT_BOZ": "3"}, kaynak="etsy", receipt=R)
 d1 = durum(g)["durum"]
 rc2, o2 = kos(g, kaynak="etsy", receipt=R)
 t("Drive baglantisi koptu -> yarim, kosu kirmizi; ayni siparis yeniden baslatilinca uretir", rc == 1 and d1 == "yarim" and rc2 == 0 and durum(g)["durum"] == "tamam", o + o2)
+rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital", "yeniden_uret": True})
+rc2, o2 = kos(g, ek={"HAT_BOZ": "3"}, **{**FORM, "receipt": R, "teslim": "dijital", "isim1": "Testbora", "yeniden_uret": True})
+d1, n = durum(g)["durum"], len(sip(g))
+rc3, o3 = kos(g, kaynak="etsy", receipt=R)
+rc4, o4 = kos(g, **{**FORM, "receipt": R, "teslim": "dijital", "isim1": "Testbora"})
+t("formla duzeltilen siparis Drive'da koptu -> Etsy'deki ilk isimle URETILMEZ; ayni form yeniden uretir", rc == 0 and rc2 == 1 and d1 == "belirsiz" and rc3 == 1 and "YENIDEN URETIM YOK" in o3
+  and rc4 == 0 and len(sip(g)) == n + 3 and durum(g)["durum"] == "tamam", o2 + o3 + o4)
+for ad, ok, ek, deg in (("adet 2", {}, 2, {}), ("boy farkli", {}, 1, {"olcu": "24x36"}), ("renk farkli", {}, 1, {"renk": "Pure White"}), ("Etsy'de eski renk adi: fark sayilmaz", {"renk": "Champagne Ivory"}, 1, {})):
+    g = kur(True)
+    okuma(g, **ok)
+    f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
+    k = json.loads(f.read_text())
+    k["kalemler"][0]["adet"] = ek
+    f.write_text(json.dumps(k))
+    rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital", **deg})
+    t(f"form ({ad}) -> {'tamam' if ok else 'kontrol_et, link var'}", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == ("tamam" if ok else "kontrol_et"), o)
 g = kur(True)
 okuma(g)
 rc, o = kos(g, ek={"HAT_BOZ": "1"}, kaynak="etsy", receipt=R)

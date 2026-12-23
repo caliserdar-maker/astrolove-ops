@@ -9,15 +9,17 @@ Durum: kapali (`config/siparis_yeni.json` `acik: false`). Acilis yalniz Serdar'i
 4. `yeni-dal-deneme.yml` main'e alinmadi (gecici).
 
 ## Acilis
-1. Dal main'e alinir (`acik: false` iken hicbir sey degismez), CI yesil.
+1. Dal main'e alinir (`acik: false` iken uretim degismez; tek fark: formla baslayip yarida kalan siparisi tarama kendiliginden yeniden uretmez), CI yesil.
 2. Siparis no bos birakilarak bir deneme kosusu (`siparis-yeni`), dosya gozle kontrol edilir.
 3. `acik: true` commit'i. Bundan sonra `siparis-otomatik` eski tasarimi uretmez. `siparis-giris` ve `siparis-yardimci` elle baslatilirsa HALA eski tasarimi uretir: kullanilmaz.
-4. Acik siparisler listelenir: eski akisin `belirsiz` / `fail` yazdigi siparisler `siparis-yeni` kaynak=etsy + yeniden_uret ile tek tek kosulur.
+4. Acik siparisler listelenir: eski akisin `belirsiz` / `fail` / `kontrol_et` / `zaman_asimi` yazdigi siparisler (once eski dosya var mi bakilir) `siparis-yeni` kaynak=etsy + yeniden_uret ile tek tek kosulur.
 
 ## Bir siparis
 1. `siparis-kisisel-oku` (salt okuma) siparis no ile kosulur.
 2. `siparis-yeni` kaynak=etsy, ayni no. Cikti ozel Drive `ASTROLOVE/SIPARIS/<no>/YENI_<kosu>`, link `OFIS/SIPARIS_LINKLER.csv`.
-3. Sonuc belirsizse Serdar'a sorulur; kaynak=degisken formu ayni no ile doldurulur (cift ve baski / dijital Etsy okumasina uymak zorunda).
+3. Sonuc belirsizse Serdar'a sorulur; kaynak=degisken formu ayni no ile doldurulur (cift ve baski / dijital Etsy okumasina uymak zorunda;
+   boy ya da renk farkliysa dosya uretilir ama durum `kontrol_et` kalir). Cok urunlu siparis: urunler tek tek, onceki kosu bitince, 2. urunden itibaren yeniden_uret isaretli;
+   hepsi cikinca dosyalar siparisle elle karsilastirilir.
 4. Teslim (Etsy'de dijital dosya, Printify'da baski siparisi) Serdar'in onayiyla elle yapilir. 24x30 Printify'da yok.
 
 ## Otomatik tarama

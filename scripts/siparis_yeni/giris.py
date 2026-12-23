@@ -6,7 +6,7 @@
   okumasi). kaynak=degisken: belirsiz kalan siparisi Serdar formla cozer (Etsy okumasi yine sart: cift ve
   baski / dijital o sipariste yoksa DURUR); isim burcuyla birlikte alfabetik siraya gecer.
 - Isim ve mesajin ucu de bossa klasik surum (girdi.py); biri bossa girdi kapisi durur.
-Kullanim: giris.py OLAY.json CIKTI_DIZINI  -> R, KAYNAK, YENIDEN, (degisken) KISISEL.json.   giris.py denetle OKUMA.json SIPARIS_NO [FORM_KISISEL.json] -> KALEM"""
+Kullanim: giris.py OLAY.json CIKTI_DIZINI  -> R, KAYNAK, YENIDEN, (degisken) KISISEL.json.   giris.py denetle OKUMA.json SIPARIS_NO [FORM_KISISEL.json] -> KONTROL"""
 import json
 import os
 import re
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from girdi import KOK, ilan  # noqa: E402
+from girdi import KOK, OLCU_ALAN, RENK, RENK_ALAN, ilan, olcu_coz, temiz  # noqa: E402
 from girdi import Dur as GirdiDur  # noqa: E402
 from sahte_siparis import SAHTE_NO, kur  # noqa: E402
 
@@ -72,18 +72,34 @@ def ilan_ya_da_yok(lid):
         return None
 
 
+def uyar(etsy, form):
+    """okunabilen boy ve renk ayni mi; Etsy'de okunamayan (or. eski renk adi) fark sayilmaz"""
+    def oku(x):
+        v = {temiz(a.get("ad")): temiz(a.get("deger")) for a in x.get("varyasyon") or []}
+        return olcu_coz(v.get(OLCU_ALAN, "")), RENK.get(next((v[a] for a in RENK_ALAN if a in v), "").casefold())
+    return all(not a or a == b for a, b in zip(oku(etsy), oku(form)))
+
+
 def denetle(okuma, r, form=None):
-    """Etsy okumasi istenen siparisin mi; form varsa ayni cift + ayni teslim bu sipariste var mi. Donus: siparisteki kalem sayisi (ekrana yazilmaz, dosyaya)."""
+    """Etsy okumasi istenen siparisin mi; form varsa ayni cift + ayni teslim bu sipariste var mi. KONTROL dosyasi: uretilse de insanin bakacagi neden (bos = yok)."""
     k = json.loads(Path(okuma).read_text(encoding="utf-8"))
+    kalemler, fark = k.get("kalemler") or [], ""
     print(*map(maske, maskeler([str(v.get("deger") or "") for x in k.get("kalemler") or [] for v in x.get("varyasyon") or []
                                 if v.get("ad") not in ("Size", "Color", "Primary color", "Format")])), sep="\n")
     if str(k.get("receipt_id")) != r:
         raise Dur("okunan siparis no istenenle ayni degil")
     if form:
         f = json.loads(Path(form).read_text(encoding="utf-8"))
-        if ilan(f["kalemler"][0]["listing_id"]) not in [ilan_ya_da_yok(x.get("listing_id")) for x in k.get("kalemler") or []]:
+        ayni = [x for x in kalemler if ilan_ya_da_yok(x.get("listing_id")) == ilan(f["kalemler"][0]["listing_id"])]
+        if not ayni:
             raise Dur("formdaki cift ya da baski / dijital secimi bu Etsy siparisinde yok")
-    Path(okuma).with_name("KALEM").write_text(str(len(k.get("kalemler") or [])))
+        if not any(uyar(x, f["kalemler"][0]) for x in ayni):
+            fark = "formdaki boy ya da renk Etsy siparisinden farkli"
+            print(f"::warning title=FORM FARKLI::{fark}: dosya uretilir, siparis kontrol_et kalir")
+    adet = sum(x["adet"] if type(x.get("adet")) is int else 1 for x in kalemler)
+    if adet > 1:
+        fark = f"sipariste {adet} urun var, bu kosu 1 urun uretti. {fark}".strip()
+    Path(okuma).with_name("KONTROL").write_text(fark)
 
 
 if __name__ == "__main__":

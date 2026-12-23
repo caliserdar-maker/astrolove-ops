@@ -13,6 +13,7 @@ Cift islem / yarim kalma (gizli Drive durum klasoru, her siparis icin <iz>.json;
   tetiklendi | uretimde, yas < YARIM_DK (240) -> atla (suruyor)
   tetiklendi | uretimde | yarim, deneme < AZAMI_DENEME, yas >= YARIM_DK (yarim icin yas sarti yok) -> yeniden tetikle (deneme + 1);
       ANCAK uretim is akislarinda aktif kosu varsa (GitHub API; hata = var) bu tur ertelenir
+  uretimde ve kaynak etsy degil (form), yas >= YARIM_DK -> 'fail' (Etsy'deki ilk bilgiyle uretilmez)
   tetiklendi | uretimde | yarim, deneme >= AZAMI_DENEME -> 'fail' yazilir (yarim, deneme bitti), kosu kirmizi
 Kota kapisi (CLAUDE.md KOTA SINIRI 10, "tahmini istek + 10"): ilk sayfadan sonra her sonraki sayfa isteginden ONCE kalan >= kalan sayfa
 sayisi + 10; degilse DUR (cikis 3). Istemci her istekten once sert taban 10'u ayrica uygular.
