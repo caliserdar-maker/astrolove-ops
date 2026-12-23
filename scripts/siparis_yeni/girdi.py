@@ -46,8 +46,9 @@ def temiz(t):
 
 
 def olcu_coz(t):
-    """'16×20"', '16x20 in', 'A3' -> '16x20' / 'A3'. Bastan sona eslesmeli; listede yoksa ''."""
+    """'16×20"', '16x20 in', '16×20″ (41×51cm)', 'A3', 'A3 (29.7×42cm)' -> '16x20' / 'A3'. Bastan sona eslesmeli; listede yoksa ''."""
     t = re.sub(r"[\s\"″”“']|in(?:ch(?:es)?)?\b\.?", "", t.casefold().replace("×", "x"))
+    t = re.sub(r"\((\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)cm\)$", "", t)                    # 23 Ara canli okuma: henuz yenilenmemis 17 poster ilaninin yazimi
     return {o.casefold(): o for o in OLCU}.get(t, "")
 
 

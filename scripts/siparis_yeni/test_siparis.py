@@ -44,7 +44,7 @@ HAT = r'''#!/usr/bin/env bash
 set -euo pipefail
 S="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$2"
 "$PY" "$S/girdi.py" "$1" "$2/istek.json" || { echo "::error title=GIRDI::belirsiz"; exit 2; }
-[ -z "${HAT_BOZ:-}" ] || { echo "::error title=KAPI::dosya kontrolu FAIL"; exit 1; }
+[ -z "${HAT_BOZ:-}" ] || { echo "::error title=KAPI::sahte durus"; exit "$HAT_BOZ"; }
 ad=$("$PY" -c 'import json,sys;sys.path.insert(0,sys.argv[2]);import girdi;i=json.load(open(sys.argv[1]));print(girdi.dosya_adi(i)+(".png" if i["teslim"]=="baski" else ".jpg"))' "$2/istek.json" "$S")
 u="$SAHTE_DRIVE/${CIKTI_UZAK#gdrive:}"; mkdir -p "$u"; echo x > "$u/$ad"; echo x > "$u/${ad%.*}_Preview.jpg"; echo '{}' > "$u/KAPI.json"
 '''
@@ -83,12 +83,15 @@ def kos(g, ek=None, **girdi):
     is_ = g / f"is{NO[0]}"
     (g / "olay.json").write_text(json.dumps({"inputs": girdi}))
     e = dict(PATH=f"{g / 'bin'}:{os.environ['PATH']}", HOME=str(g), SAHTE_DRIVE=str(g / "drive"), PY=sys.executable, GITHUB_RUN_ID=str(NO[0]), GITHUB_REPOSITORY="sahte/depo",
-             GITHUB_API_URL="http://127.0.0.1:9", GH_TOKEN="x", SIPARIS_IZ_ANAHTARI="test", SAHIP_BEKLE_SN="0", CSV_DOGRULA_SN="0", PYTHONDONTWRITEBYTECODE="1", **(ek or {}))
+             GITHUB_API_URL="http://127.0.0.1:9", GH_TOKEN="x", SAHIP_BEKLE_SN="0", CSV_DOGRULA_SN="0", RUNNER_TEMP=str(g), PYTHONDONTWRITEBYTECODE="1", **{"SIPARIS_IZ_ANAHTARI": "test", **(ek or {})})
     r = subprocess.run(["bash", str(g / "depo/scripts/siparis_yeni/siparis.sh"), str(g / "olay.json"), str(is_)], env=e, capture_output=True, text=True, timeout=120)
     o = r.stdout + r.stderr
     acik_ = "\n".join(s for s in o.splitlines() if not s.startswith("::add-mask::"))
     if any(x.casefold() in acik_.casefold() for x in GIZLI):
         t("SIZINTI yok", False, acik_)
+    for a in ("isim1", "isim2", "mesaj", "receipt"):                     # maske VAR mi (yoklugu sizinti testinde gorunmez)
+        if girdi.get(a) and "\n" not in girdi[a] and "tek satir" not in o and f"::add-mask::{girdi[a]}\n" not in o:
+            t(f"{a} maskelendi", False, "maske satiri yok")
     return r.returncode, o
 
 
@@ -97,12 +100,13 @@ def durum(g):
     return json.loads(f[0].read_text()) if len(f) == 1 else {"durum": f"{len(f)} dosya"}
 
 
-def okuma(g, no=R, isim="Testanna", renk="Emerald Night", teslim="dijital"):
+def okuma(g, no=R, isim="Testanna", renk="Emerald Night", teslim="dijital", kosu=55, kalem=1, cift="ARIES_LEO"):
     sys.path.insert(0, str(KOK / "scripts/siparis_yeni"))
     from sahte_siparis import kur as sahte
-    k = sahte("ARIES_LEO", renk, "5x7", teslim, isim, "Testbora", "gizli mesaj")
+    k = sahte(cift, renk, "5x7", teslim, isim, "Testbora", "gizli mesaj")
     k["receipt_id"] = int(no)
-    d = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55"
+    k["kalemler"] *= kalem
+    d = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_{kosu}"
     d.mkdir(parents=True, exist_ok=True)
     (d / "KISISEL.json").write_text(json.dumps(k))
 
@@ -121,14 +125,23 @@ t("form: isim burcuyla birlikte alfabetik siraya gecer (Aries = Testbora solda)"
 rc, o = kos(g, **{**FORM, "isim1": "", "isim2": "", "mesaj": ""})
 i = json.loads((g / f"is{NO[0]}/is/istek.json").read_text())
 t("form: uc kutu bos -> klasik surum", rc == 0 and i["klasik"] and i["isim1"] == "ARIES", o)
+rc, o = kos(g, **{**FORM, "burc1": "LEO", "burc2": "LEO", "isim1": "Testbora", "isim2": "Testanna"})
+k = json.loads((g / f"is{NO[0]}/KISISEL.json").read_text())["kalemler"][0]["varyasyon"]
+t("form: ayni burcta form sirasi kalir (1. isim solda)", [(x["ad"][-6:], x["deger"]) for x in k if x["ad"].startswith("Name Under")] == [("(Left)", "Testbora"), ("Right)", "Testanna")], k)
 okuma(g)
 rc, o = kos(g, kaynak="etsy", receipt=R)
 t("anahtar kapali: gercek siparis (etsy) DURUR, dosya yok", rc == 1 and "BAGLI DEGIL" in o and not sip(g), o)
 rc, o = kos(g, **{**FORM, "receipt": R})
 t("anahtar kapali: gercek siparis (form) DURUR", rc == 1 and "BAGLI DEGIL" in o and not sip(g), o)
-for ad, deg in (("satir sonu", {"mesaj": "gizli\nmesaj"}), ("renk secilmedi", {"renk": "-"}), ("siparis no rakam degil", {"receipt": "12a"}), ("kaynak bos", {"kaynak": ""})):
+for ad, deg in (("satir sonu", {"mesaj": "gizli\nmesaj"}), ("satir ayirici", {"mesaj": "gizli\u2028mesaj"}), ("siparis no cok satir", {"receipt": "9\n0"}), ("teslim secilmedi", {"teslim": "-"}), ("renk secilmedi", {"renk": "-"}), ("siparis no rakam degil", {"receipt": "12a"}), ("kaynak bos", {"kaynak": ""})):
     rc, o = kos(g, **{**FORM, **deg})
     t(f"form hatali ({ad}) -> DURUR", rc == 1 and "title=GIRIS" in o, o)
+
+for deg in ("false", "evet", 1, None):
+    g = kur(deg)
+    okuma(g)
+    rc, o = kos(g, kaynak="etsy", receipt=R)
+    t(f"anahtar bozuk ({deg!r}) -> gercek siparis DURUR", rc != 0 and not sip(g), o)
 
 # --- anahtar acik
 g = kur(True)
@@ -139,10 +152,14 @@ rc, o = kos(g, kaynak="etsy", receipt=R)
 t("etsy: okunan siparis baska -> DURUR", rc == 1 and "istenenle ayni degil" in o and not sip(g), o)
 rc, o = kos(g, kaynak="etsy", receipt=R, isim1="Testanna")
 t("etsy: forma isim yazilmis -> DURUR", rc == 1 and "doldurulmaz" in o, o)
+okuma(g, kosu=9, isim="Eskiisim")                       # ayni siparisin eski okumasi: en yenisi (55) kullanilir
 okuma(g)
+rc, o = kos(g, ek={"SIPARIS_IZ_ANAHTARI": ""}, kaynak="etsy", receipt=R)
+t("iz anahtari yok -> DURUR", rc == 1 and "SIPARIS_IZ_ANAHTARI yok" in o and not sip(g), o)
 rc, o = kos(g, kaynak="etsy", receipt=R, burc1="-", teslim="baski")
+t("etsy: iki okumadan en yenisi; isimler maskeli", json.loads((g / f"is{NO[0]}/is/istek.json").read_text())["isim1"] == "TESTANNA" and all(f"::add-mask::{x}\n" in o for x in GIZLI), o)
 L = list(csv.DictReader(open(g / "drive/OFIS/SIPARIS_LINKLER.csv")))
-t("etsy: gecerli siparis -> 3 dosya, durum tamam, tek link (onizleme ve rapor haric)", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "tamam" and len(L) == 1 and L[0]["sonuc"] == "PASS"
+t("etsy: gecerli siparis -> 3 dosya, durum tamam, tek link (onizleme ve rapor haric)", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "tamam" and len(L) == 1 and L[0]["sonuc"] == "PASS" and L[0]["etiket"] == R
   and L[0]["linkler"].count("https://") == 1 and L[0]["yol"] == "siparis_yeni" and L[0]["teslim"] == "dijital" and L[0]["renk"] == "EMERALD_NIGHT", o)
 rc, o = kos(g, kaynak="etsy", receipt=R)
 t("ayni siparis ikinci kez -> DURUR (cift uretim yok)", rc == 1 and "YENIDEN URETIM YOK" in o and len(sip(g)) == 3, o)
@@ -164,6 +181,25 @@ t("eski renk adi -> belirsiz: dosya yok, neden gizli listede", rc == 1 and not s
 rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital"})
 t("belirsiz siparisi form cozer -> tamam", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "tamam", o)
 
+g = kur(True)
+rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital"})
+t("form + siparis no: Etsy okumasi yok -> DURUR", rc == 1 and "okumasi yok" in o and not sip(g), o)
+okuma(g)
+for ad, deg in (("baska cift", {"burc1": "GEMINI"}), ("baski / dijital yanlis", {"teslim": "baski"})):
+    rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital", **deg})
+    t(f"form Etsy siparisine uymuyor ({ad}) -> DURUR, siparis kapanmaz", rc == 1 and "bu Etsy siparisinde yok" in o and not sip(g) and durum(g)["durum"] == "0 dosya", o)
+okuma(g, kalem=2)
+rc, o = kos(g, kaynak="etsy", receipt=R)
+t("2 urunlu siparis -> belirsiz", rc == 1 and durum(g)["durum"] == "belirsiz" and not sip(g), o)
+rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital"})
+t("2 urunlu siparisin biri formla uretildi -> 'tamam' DEGIL, kontrol_et; link var", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "kontrol_et" and "COK URUN" in o
+  and "https://" in list(csv.DictReader(open(g / "drive/OFIS/SIPARIS_LINKLER.csv")))[-1]["linkler"], o)
+g = kur(True)
+okuma(g)
+rc, o = kos(g, ek={"HAT_BOZ": "3"}, kaynak="etsy", receipt=R)
+d1 = durum(g)["durum"]
+rc2, o2 = kos(g, kaynak="etsy", receipt=R)
+t("Drive baglantisi koptu -> yarim, kosu kirmizi; ayni siparis yeniden baslatilinca uretir", rc == 1 and d1 == "yarim" and rc2 == 0 and durum(g)["durum"] == "tamam", o + o2)
 g = kur(True)
 okuma(g)
 rc, o = kos(g, ek={"HAT_BOZ": "1"}, kaynak="etsy", receipt=R)
@@ -193,11 +229,39 @@ for acik in (False, True):
     r = subprocess.run(["bash", str(g / "depo/scripts/siparis_otomatik/girdi.sh"), "etsy", R, "/yok"], env=dict(env, G_DIZIN=str(g / "gg")), capture_output=True, text=True)
     t(f"eski akis (anahtar {acik}) {'DURUR: eski tasarim uretilmez' if acik else 'anahtardan etkilenmez'}", ("title=ESKI AKIS" in r.stdout) is acik and r.returncode != 0, r.stdout + r.stderr)
 
+g = kur("evet")
+(g / "o").mkdir(), (g / "o/tetikle.tsv").write_text(f"{R}\t0123456789abcdef\t1\n")
+(g / "bin/rclone").write_text('#!/bin/bash\n[ "$1" = cat ] && exit 3\nexit 0\n')
+(g / "bin/gh").write_text('#!/bin/bash\necho x >> "$SAHTE_DRIVE/gh"\n'), (g / "bin/gh").chmod(0o755)
+for ad, kom in (("tarama tetigi", ["tara_tetikle.sh", str(g / "o"), str(g)]), ("eski akis", ["girdi.sh", "etsy", R, "/yok"])):
+    x = subprocess.run(["bash", str(g / "depo/scripts/siparis_otomatik" / kom[0]), *kom[1:]], env=dict(env, PATH=f"{g / 'bin'}:{os.environ['PATH']}", SAHTE_DRIVE=str(g / "drive"), G_DIZIN=str(g / "gg")), capture_output=True, text=True)
+    t(f"anahtar bozuk -> {ad} DURUR", x.returncode != 0 and not (g / "drive/gh").exists() and (kom[0] != "girdi.sh" or "title=ESKI AKIS" in x.stdout), x.stdout + x.stderr)
+
 # --- depodaki anahtar + is akisi
+import yaml  # noqa: E402
+for f, bek in (("siparis-otomatik.yml", ["config/siparis_yeni.json"]), ("siparis-otomatik-tara.yml", ["config/", "data/pod/dijital78_ids.csv", "data/pod/pod78_ids.csv"])):
+    s = [x["with"]["sparse-checkout"].split() for j in yaml.safe_load((KOK / ".github/workflows" / f).read_text(encoding="utf-8"))["jobs"].values() for x in j["steps"]
+         if "scripts/siparis_otomatik/" in str((x.get("with") or {}).get("sparse-checkout"))]
+    t(f"{f}: anahtar ve ilan listeleri indirilen dosyalar arasinda", len(s) == 1 and set(bek) <= set(s[0]), s)
 ay = json.loads((KOK / "config/siparis_yeni.json").read_text(encoding="utf-8"))
 t("depodaki anahtar true / false", isinstance(ay.get("acik"), bool), ay)
 y = (KOK / ".github/workflows/siparis-yeni.yml").read_text(encoding="utf-8")
-t("is akisi: girdi degerleri env / run'a girmez; Etsy anahtari yok; yazma yetkisi yok", "inputs." not in re.sub(r"(?m)^\s*#.*$", "", y) and "ETSY" not in re.sub(r"(?m)^\s*#.*$", "", y) and ": write" not in y)
+t("is akisi: girdi degerleri env / run'a girmez; Etsy anahtari yok; yazma yetkisi yok", not re.search(r"\$\{\{[^}]*inputs", y) and "ETSY" not in re.sub(r"(?m)^\s*#.*$", "", y) and ": write" not in y)
+Y = yaml.safe_load(y)
+u = Y["jobs"]["uret"]
+t("is akisi: siparis basina sira, iz anahtari, kosu okuma yetkisi, sabit paket", u["needs"] == "iz" and "needs.iz.outputs.a" in u["concurrency"]["group"] and u["concurrency"]["cancel-in-progress"] is False
+  and any("SIPARIS_IZ_ANAHTARI" in (s.get("env") or {}) and "GH_TOKEN" in s["env"] and "siparis.sh" in s["run"] for s in u["steps"]) and Y["permissions"] == {"contents": "read", "actions": "read"}
+  and re.fullmatch("[0-9a-f]{64}", u["env"]["PAKET_SHA"]) and u["env"]["PAKET_SHA"][:8] in u["env"]["PAKET_UZAK"])
+g = Path(tempfile.mkdtemp())
+for no, bek in (("", (0, "")), (R, (0, "a="))):
+    (g / "o.json").write_text(json.dumps({"inputs": {"receipt": no}})), (g / "out").write_text("")
+    x = subprocess.run(["bash", "-e", "-c", Y["jobs"]["iz"]["steps"][0]["run"]], env=dict(os.environ, GITHUB_EVENT_PATH=str(g / "o.json"), GITHUB_OUTPUT=str(g / "out"), SIPARIS_IZ_ANAHTARI="test"), capture_output=True, text=True)
+    s = (g / "out").read_text()
+    t(f"iz isi (siparis no {'dolu' if no else 'bos'})", (x.returncode, s[:2]) == bek and R not in x.stdout.replace("::add-mask::" + R, "") and (not no or re.fullmatch("a=[0-9a-f]{16}\n", s)), x.stdout + x.stderr)
+for no in ("12a", "1\n2", "1\n"):
+    (g / "o.json").write_text(json.dumps({"inputs": {"receipt": no}}))
+    x = subprocess.run(["bash", "-e", "-c", Y["jobs"]["iz"]["steps"][0]["run"]], env=dict(os.environ, GITHUB_EVENT_PATH=str(g / "o.json"), GITHUB_OUTPUT=str(g / "out"), SIPARIS_IZ_ANAHTARI="test"), capture_output=True, text=True)
+    t(f"iz isi: gecersiz no {no!r} -> DURUR", x.returncode != 0 and no not in x.stdout, x.stdout)
 sys.path.insert(0, str(KOK / "scripts/siparis_yeni"))
 import girdi  # noqa: E402
 sec = lambda k: [x.strip().strip('"') for x in re.search(rf"(?m)^\s+{k}: .*options: \[(.*)\]}}", y)[1].split(",")][1:]

@@ -31,6 +31,15 @@ OLCUM_BASLIK = ["tarih", "tur", "cift", "renk", "olcu", "yol", "kosu", "baslat_u
                 "uretim_sure", "toplam_kosu_sure", "sonuc", "ucretli_api", "merkez_not"]   # OFIS/SIPARIS_HAT_OLCUM.csv (Drive'daki baslik)
 
 
+def yeni_acik():
+    """config/siparis_yeni.json anahtari (yeni tasarim akisi bagli mi). true / false disinda her sey hata: cagiran DURUR. SIPARIS_YENI_AYAR yalniz testler icin."""
+    p = os.environ.get("SIPARIS_YENI_AYAR") or Path(__file__).resolve().parents[2] / "config" / "siparis_yeni.json"
+    a = json.loads(Path(p).read_text(encoding="utf-8")).get("acik")
+    if not isinstance(a, bool):
+        raise ValueError("siparis_yeni.json: acik true / false olmali")
+    return a
+
+
 def iz(receipt, anahtar=None):
     k = os.environ.get("SIPARIS_IZ_ANAHTARI", "") if anahtar is None else anahtar
     r = str(receipt or "")

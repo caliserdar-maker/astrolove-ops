@@ -85,6 +85,12 @@ bekle("ilan yok", degis(lambda x, k: x.pop("listing_id")), "ILAN_BILINMIYOR")
 bekle("eski renk", S.kur("ARIES_LEO", "Champagne Ivory"), "RENK")
 bekle("iki renk alani", degis(lambda x, k: x["varyasyon"].append({"ad": "Color", "deger": "Pure White"})), "RENK")
 bekle("renk yok", degis(lambda x, k: x["varyasyon"].pop(0)), "RENK")
+CANLI = ("5×7″ (13×18cm)", "8×10″ (20×25cm)", "11×14″ (28×36cm)", "12×16″ (30×41cm)", "12×18″ (30×46cm)", "16×20″ (41×51cm)", "16×24″ (41×61cm)", "18×24″ (46×61cm)", "20×30″ (51×76cm)",
+         "24×30″ (61×76cm)", "24×36″ (61×91cm)", "A4 (21×29.7cm)", "A3 (29.7×42cm)", "A2 (42×59.4cm)")                    # 23 Ara canli okuma: yenilenmemis 17 poster ilani
+for b, o in zip(CANLI, G.OLCU):
+    bekle(f"boy {b}", degis(deger("Size", b)), olcu=o)
+for b in ("16×20″ (41×51in)", "16×20″ (41cm)", "(41×51cm)", "16×20″ (41×51cm) framed", "16×20″ (41×51cm) (41×51cm)"):
+    bekle(f"boy {b}", degis(deger("Size", b)), "OLCU")
 for b in ("16×21\"", "16×20×2\"", "116×20\"", "", "A1", "16x20 framed"):
     bekle(f"boy {b}", degis(deger("Size", b)), "OLCU")
 bekle("ayni alan iki kez", degis(lambda x, k: x["varyasyon"].append({"ad": "Name Under Pisces", "deger": "Eve"})), "ALAN_TEKRARLI")

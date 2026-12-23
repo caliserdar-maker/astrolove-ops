@@ -29,7 +29,7 @@ import time
 KOK = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK / "scripts" / "etsy"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from ortak import iz, maske, utc  # noqa: E402
+from ortak import iz, maske, utc, yeni_acik  # noqa: E402
 
 YARIM_DK = 240                     # tetiklenen / uretimdeki kosu bu surede sonuc yazmadiysa yarim (giris kosusu en fazla 210 dk + kuyruk payi)
 URETIM_AKISLARI = {"siparis-yeni.yml", "siparis-otomatik.yml", "siparis-yardimci.yml", "siparis-giris.yml", "siparis-dijital.yml"}
@@ -41,7 +41,7 @@ def poster_ilanlari(yeni=None):
     """78 poster ilani; yeni tasarim akisi aciksa (config/siparis_yeni.json) 78 dijital ilan da."""
     import csv
     if yeni is None:
-        yeni = json.loads((KOK / "config" / "siparis_yeni.json").read_text(encoding="utf-8")).get("acik") is True
+        yeni = yeni_acik()
     return {str(r["listing_id"]).strip() for d in (("pod78", "dijital78") if yeni else ("pod78",))
             for r in csv.DictReader(open(KOK / "data" / "pod" / f"{d}_ids.csv", encoding="utf-8"))}
 
@@ -58,8 +58,8 @@ def karar_ver(durum, simdi):
     yas = (simdi - float(durum.get("zaman_epoch") or 0)) / 60
     if d in ("tetiklendi", "uretimde") and yas < YARIM_DK:
         return "atla", n
-    if n >= AZAMI_DENEME:
-        return "fail", n
+    if n >= AZAMI_DENEME or d == "uretimde" and durum.get("kaynak") not in (None, "etsy"):
+        return "fail", n                                          # formla (duzeltilmis bilgiyle) baslayan kosu yarida kaldi: Etsy'deki ilk bilgiyle URETILMEZ
     return "tetikle", n + 1
 
 
@@ -127,7 +127,7 @@ def isle(receiptler, durum_dizini, out, simdi, posterler, aktif=aktif_uretim_var
         if eylem == "fail":
             say["fail"] += 1
             (out / "durum_yaz" / f"{i}.json").write_text(json.dumps(dict(durum="fail", deneme=n, zaman=utc(simdi), zaman_epoch=simdi,
-                                                                         sebep="yarim kaldi, deneme bitti (Merkez)")), encoding="utf-8")
+                                                                         sebep="yarim kaldi, otomatik deneme yok (Merkez)")), encoding="utf-8")
             continue
         if durum and n > 1:                                       # yeniden deneme: aktif uretim varken YOK (eszamanli cift uretim riski)
             if not aktif_bel:

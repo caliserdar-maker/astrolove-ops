@@ -2,7 +2,7 @@ name: siparis-yeni
 # YENI TASARIM SIPARIS AKISI (23 Ara 2026). Bir siparis = bir kosu. Etsy'ye yazma, musteriye gonderim, basiciya siparis YOK (teslim Serdar'da).
 #   Siparis no BOS  : deneme. Formdaki sahte bilgilerle uretir, cikti ASTROLOVE/TEMP/YENI_TASARIM_DENEME_<kosu>.
 #   Siparis no DOLU : gercek siparis; yalniz config/siparis_yeni.json "acik": true iken (Serdar'in baglama onayi). kaynak=etsy: gizli Drive'daki Etsy okumasi;
-#                     kaynak=degisken: belirsiz kalan siparisi Serdar formla cozer. Cikti ASTROLOVE/SIPARIS/<no>/YENI_<kosu>, link OFIS/SIPARIS_LINKLER.csv.
+#                     kaynak=degisken: belirsiz kalan siparisi Serdar formla cozer (Etsy okumasi yine sart). Cikti ASTROLOVE/SIPARIS/<no>/YENI_<kosu>, link OFIS/SIPARIS_LINKLER.csv.
 # Baski ya da dijital: poster ilani = baski (PNG), dijital ilan = JPG. Adimlar ve kapilar: scripts/siparis_yeni/siparis.sh.
 # GIZLILIK (depo herkese acik): siparis no, isim, mesaj yalniz olay dosyasindan okunur, once maskelenir; env / with / run-name'e girmez.
 on:
@@ -17,13 +17,31 @@ on:
       mesaj: {description: "Mesaj (en fazla 35 karakter)", required: false, default: ""}
       renk: {description: "Renk", required: false, type: choice, default: "-", options: ["-", Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night, Light Cream]}
       olcu: {description: "Boy", required: false, type: choice, default: "-", options: ["-", "5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"]}
-      teslim: {description: "Teslim", required: false, type: choice, default: baski, options: [baski, dijital]}
+      teslim: {description: "Baski mi dijital mi", required: false, type: choice, default: "-", options: ["-", baski, dijital]}
       yeniden_uret: {description: "Daha once uretilmis / durmus siparisi BILEREK yeniden uret", required: false, type: boolean, default: false}
 permissions:
   contents: read
   actions: read           # sahiplen.py: ayni siparisi ureten baska kosu suruyor mu
 jobs:
+  iz:
+    # Siparis basina sira: ayni siparisin ikinci kosusu birinciyi bekler (sahiplen.py tek basina dar bir pencerede yetmez). Iz opak HMAC.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: {a: "${{ steps.a.outputs.a }}"}
+    steps:
+      - id: a
+        env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        run: |
+          jq -re '(.inputs.receipt // "") | test("^[0-9]*$") and (contains("\n") | not)' "$GITHUB_EVENT_PATH" > /dev/null || { echo "::error::siparis no yalniz rakam"; exit 1; }
+          R=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -n "$R" ] || exit 0
+          echo "::add-mask::$R"; [ -n "$SIPARIS_IZ_ANAHTARI" ] || { echo "::error::SIPARIS_IZ_ANAHTARI yok"; exit 1; }
+          A=$(R="$R" python3 -c 'import hashlib,hmac,os;print(hmac.new(os.environ["SIPARIS_IZ_ANAHTARI"].encode(),os.environ["R"].encode(),hashlib.sha256).hexdigest()[:16])')
+          echo "a=$A" >> "$GITHUB_OUTPUT"; echo "::notice title=SIPARIS_IZI::$A"
   uret:
+    needs: iz
+    concurrency:
+      group: siparis-yeni-${{ needs.iz.outputs.a || github.run_id }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

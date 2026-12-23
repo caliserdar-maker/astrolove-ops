@@ -48,7 +48,8 @@ def harf_denetle(i, T):
     from fontTools.ttLib import TTFont
     for alan, f in (("isim1", "Cinzel-VF.ttf"), ("isim2", "Cinzel-VF.ttf"), ("mesaj", "Corm-Italic-VF.ttf")):
         if any(ord(c) not in TTFont(str(T / "standart/SON/kod/run" / f)).getBestCmap() for c in i[alan]):
-            raise SystemExit(f"DUR: {alan} alaninda yazi tipinde olmayan harf ya da isaret var")
+            print(f"DUR: {alan} alaninda yazi tipinde olmayan harf ya da isaret var")
+            raise SystemExit(2)                            # siparis bilgisi: insan bakar
 
 
 def ciz(i, T, gecici):

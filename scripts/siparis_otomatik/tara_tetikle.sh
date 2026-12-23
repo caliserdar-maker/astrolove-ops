@@ -7,7 +7,7 @@ set -euo pipefail
 O="$1"; DZ="${2:?durum dizini}"; D="gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM"
 [ -f "$O/tetikle.tsv" ] || { echo "tetikle.tsv yok (kuru kosu ya da tara kosmadi): tetikleme yok"; exit 0; }
 # yeni tasarim akisi anahtari (config/siparis_yeni.json); okunamazsa DUR
-W=$(jq -r 'if .acik == true then "siparis-yeni.yml" elif .acik == false then "siparis-otomatik.yml" else error("acik") end' "$(dirname "${BASH_SOURCE[0]}")/../../config/siparis_yeni.json")
+W=$(jq -r 'if .acik == true then "siparis-yeni.yml" elif .acik == false then "siparis-otomatik.yml" else error("acik") end' "${SIPARIS_YENI_AYAR:-$(dirname "${BASH_SOURCE[0]}")/../../config/siparis_yeni.json}")
 N=0; H=0
 while IFS=$'\t' read -r R I DN; do
   [ -n "$R" ] || continue

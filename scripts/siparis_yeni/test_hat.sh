@@ -32,11 +32,11 @@ kos() { # AD BEKLENEN_CIKIS CIKTI_KLASORU [PAKET_SHA]
   if [ $ok = 1 ]; then echo "ok   $1 (cikis $rc, $n dosya)"; else echo "HATA $1 (cikis $rc, $n dosya)"; tail -3 "$G/log" | cut -c1-600; HATA=1; fi; }
 sip ARIES_LEO "Emerald Night" 5x7 dijital Testanna Testbora "gizli mesaj 1"; kos "dijital siparis" 0 c1
 sip LEO_LEO "Pure White" A4 baski Testanna Testbora "gizli mesaj 2"; kos "baski, ayni burc" 0 c2
-kos "hedef dolu: ustune yazma yok" 1 c2 "$SHA" 3
-SAHTE_403=1 kos "hedef okunamadi (403): yazma yok" 1 c2 "$SHA" 3
+kos "hedef dolu: ustune yazma yok" 3 c2 "$SHA" 3
+SAHTE_403=1 kos "hedef okunamadi (403): yazma yok" 3 c2 "$SHA" 3
 kos "paket baska surum" 1 c3 0000000000000000000000000000000000000000000000000000000000000000
 sip ARIES_LEO "Champagne Ivory" 5x7 baski Testanna Testbora "gizli mesaj"; kos "eski renk" 2 c4
-sip ARIES_LEO "Deep Black" 5x7 baski "Testanna 😀" Testbora "gizli mesaj"; kos "yazi tipinde olmayan isaret" 1 c5
-sip ARIES_ARIES "Deep Black" 5x7 baski Testanna Testbora "gizli mesaj"; kos "cizim dosyasi eksik" 1 c6
+sip ARIES_LEO "Deep Black" 5x7 baski "Testanna 😀" Testbora "gizli mesaj"; kos "yazi tipinde olmayan isaret" 2 c5
+sip ARIES_ARIES "Deep Black" 5x7 baski Testanna Testbora "gizli mesaj"; kos "cizim dosyasi eksik" 3 c6
 cp "$SEMBOL78/ARIES_LEO_ana.png" "$G/drive/s78/ARIES_ARIES_ana.png"; kos "yanlis cizim dogru adla" 1 c7
 [ $HATA = 0 ] && echo "test_hat PASS" || echo "test_hat FAIL"; exit $HATA
