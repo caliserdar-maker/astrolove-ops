@@ -76,6 +76,8 @@ def ciz(i, T, gecici):
         import set_uret as Q
         return Q.takim("UC", i["burc1"], i["burc2"], i["renk"], *Q.BOY[i["olcu"]], i["isim1"], i["isim2"], i["mesaj"]), Q.kaydet
     if "_" not in i["cift"]:                                # tek burc posteri
+        if i["teslim"] != "baski" or i["altin"] != 1:       # dijital ilan 5 oranlik paket ister: tek_dijital_uret.py
+            raise SystemExit("DUR: tek burc dijital bu betikle uretilmez")
         if not (T / "uretici/parilti_tek.json").is_file():  # yoksa cizim kodu kendisi yeni yildiz yeri uretir
             raise SystemExit("DUR: paket")
         import tek_uret as U

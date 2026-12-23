@@ -6,7 +6,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "set", required: true, type: choice, options: [uclu, ana], default: uclu}
+      urun: {description: "set", required: true, type: choice, options: [uclu, ikili, ana], default: uclu}
       kosu: {description: "KONTROL.json'un klasoru (<run_id>_<deneme>)", required: true}
 jobs:
   olc:

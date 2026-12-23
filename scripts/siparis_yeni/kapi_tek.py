@@ -74,7 +74,7 @@ def temel(i, H):
     y1, y2 = 1652 + 1.06 * ek, 1768 + 1.10 * ek
     if not i["isim1"] and not i["mesaj"]:
         return 965 + ek, None, None, None
-    cy = 770 + .86 * ek
+    cy = 770 + .86 * ek + (10 if i["cift"] == "CAPRICORN" and H < 2016 else 0)      # Oglak 4:5: uzun Koc-Oglak sembolunun kenar payi icin (tasarim: tek_uret.KAY)
     if not i["isim1"]:
         return cy, None, 1690 + 1.06 * ek, 84
     return cy, y1 if i["mesaj"] else y1 + 34, y2 if i["mesaj"] else None, 66

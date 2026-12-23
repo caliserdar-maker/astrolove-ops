@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Poster SETI ilani: yalniz TASLAK (Serdar 23 Ara 2026 17:02 "ok": uclu set Etsy'ye taslak konsun; yayin ayrica sorulacak).
+"""Poster SETI ilani: yalniz TASLAK (Serdar 23 Ara 2026: 17:02 "ok" uclu set, 19:10 "1 ve 2'yi yap, sonra taslak" ikili set; yayin ayrica sorulacak).
 ana_ilan_ac.py'nin denenmis adimlarini kullanir; icerik set_<urun>.json'dadir. Bu betikte YAYIN YOLU YOKTUR ve taslaga updateListing gonderilmez (yayina alir).
 
   --mod oku     : SALT OKUMA. Referans posterin ayarlari ve fiyatlari, aciklamadaki magaza linkleri, ayni baslikli ilan.
   --mod taslak  : --confirm SET_ILAN_TASLAK. Taslagi acar ya da yarim taslagi tamamlar; en son filmi yukler, her alani geri okur.
   --mod kontrol : SALT OKUMA. Taslagin her alani beklenenle karsilastirilir; Etsy'deki gorsel ve film adresleri KONTROL.json'a yazilir.
-Ana ilandan farklari: fiyat plandan gelir (referanstan degil), renk-gorsel bagi yoktur, film vardir."""
+Ana ilandan farklari: fiyat plandan gelir (referanstan degil), renk-gorsel bagi yoktur, film vardir.
+Filmsiz set: planda "film": null yazilidir; film yuklenmez, ilanda film varsa DUR / FAIL. Film sonradan plana yazilirsa ayni kosu ekler."""
 import argparse
 import hashlib
 import json
@@ -20,7 +21,7 @@ import ana_ilan_ac as A  # noqa: E402
 
 E = A.E
 CONFIRM = "SET_ILAN_TASLAK"
-URUNLER = ("uclu",)
+URUNLER = ("uclu", "ikili")
 PLAN_KOK = Path(__file__).resolve().parent
 FILM_TUR, FILM_SN = 12, 10
 _referans, _kontrol, _dosyalar = A.referans, A.kontrol, A.gorsel_dosyalari
@@ -41,6 +42,8 @@ class Istemci(A.Istemci):
 
 def plan_kur(urun):
     P = json.loads(Path(PLAN_KOK, f"set_{urun}.json").read_text(encoding="utf-8"))
+    if "film" not in P:                             # filmsizlik unutma degil, acik secim olmali
+        A.dur(f"set_{urun}.json: film alani yok (filmsiz set icin null yazilir)")
     P["aciklama_yayin"] = P["aciklama"]
     A.PLAN, A.ISTEK = P, 200
     A.referans, A.kontrol, A.gorsel_dosyalari, A.renk_bagla = referans, kontrol, dosyalar, film_yukle
@@ -66,7 +69,7 @@ def kontrol(api, shop, lid, ref, durum):
     V = filmler(api, lid)
     R = A.gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))
     k["renk_gorsel"] = A.renk_bagi(api, shop, lid) == {}
-    k["film"] = len(V) == 1
+    k["film"] = len(V) == (1 if A.PLAN["film"] else 0)
     canli["film"] = [{a: v.get(a) for a in ("video_id", "height", "width", "video_state", "video_url")} for v in V]
     canli["resimler"] = [dict(sira=x.get("rank"), adres=x.get("url_fullxfull"), alt=A.duz(x.get("alt_text"))) for x in R]
     return k, canli
@@ -75,6 +78,8 @@ def kontrol(api, shop, lid, ref, durum):
 def dosyalar(klasor):
     """Gorseller + film, hepsi ilk yazimdan ONCE ozetle dogrulanir."""
     f = A.PLAN["film"]
+    if not f:
+        return _dosyalar(klasor)
     p = Path(klasor, f["dosya"])
     if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest() != f["sha256"]:
         A.dur(f"film yok ya da onaylanandan farkli: {f['dosya']}")
@@ -91,6 +96,10 @@ def film_yukle(api, shop, lid, inv):
     if L.get("state") != "draft":
         A.dur(f"{lid} taslak degil: {L.get('state')}")
     V = filmler(api, lid)
+    if not A.PLAN["film"]:
+        if V:
+            A.dur(f"{lid} uzerinde film var, planda yok; elle bakilmali")
+        return
     if len(V) > 1:
         A.dur(f"{lid} uzerinde {len(V)} film var; elle bakilmali")
     if V:
