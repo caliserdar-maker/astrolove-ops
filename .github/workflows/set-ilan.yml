@@ -1,5 +1,5 @@
 name: set-ilan
-# Poster SETI ilani, YALNIZ TASLAK (Serdar 23 Ara 2026 17:02: uclu set taslak konsun; yayin ayrica sorulacak). Betik: scripts/etsy/set_ilan_ac.py, icerik set_<urun>.json.
+# Poster SETI ilani, YALNIZ TASLAK (Serdar 23 Ara 2026: 17:02 uclu, 19:10 ikili set taslak konsun; yayin ayrica sorulacak). Betik: scripts/etsy/set_ilan_ac.py, icerik set_<urun>.json.
 # oku / kontrol: SALT OKUMA. taslak: tek TASLAK acar ya da yarim taslagi tamamlar (confirm SET_ILAN_TASLAK). Yayin yolu YOK (betikte updateListing yok), bu yuzden serdar-yayin kapisi da yok.
 # Gorseller, film (parcali: FILM.parca*) ve durum dosyasi Drive ASTROLOVE/TEMP/SET_ILAN_<urun> altindadir (hepsi sha256 ile dogrulanir); depoya tasarim girmez.
 permissions:
@@ -8,7 +8,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "set", required: true, type: choice, options: [uclu], default: uclu}
+      urun: {description: "set", required: true, type: choice, options: [uclu, ikili], default: uclu}
       mod: {description: "oku | taslak | kontrol", required: true, type: choice, options: [oku, taslak, kontrol], default: oku}
       confirm: {description: "taslak: SET_ILAN_TASLAK", required: false, default: ""}
 jobs:
@@ -57,9 +57,14 @@ jobs:
           fi
           if [ "$MOD" = "taslak" ]; then
             rclone copy "$HEDEF/GORSEL" _medya -q
-            rclone copy "$HEDEF/FILM" _medya -q
-            ls _medya/FILM.parca[0-9] >/dev/null
-            cat _medya/FILM.parca[0-9] > "_medya/$(python3 -c "import json,os; print(json.load(open('scripts/etsy/set_' + os.environ['URUN'] + '.json'))['film']['dosya'])")"   # butunluk: betik sha256 ile dogrular
+            FILM=$(python3 -c "import json,os; f = json.load(open('scripts/etsy/set_' + os.environ['URUN'] + '.json'))['film']; print(f['dosya'] if f else 'YOK')")
+            [ -n "$FILM" ] || { echo "::error::film adi okunamadi"; exit 1; }
+            if [ "$FILM" = "YOK" ]; then echo "Planda film yok (null): film indirilmez"
+            else
+              rclone copy "$HEDEF/FILM" _medya -q
+              ls _medya/FILM.parca[0-9] >/dev/null
+              cat _medya/FILM.parca[0-9] > "_medya/$FILM"   # butunluk: betik sha256 ile dogrular
+            fi
           fi
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:

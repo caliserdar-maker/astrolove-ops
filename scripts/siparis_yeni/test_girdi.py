@@ -2,6 +2,8 @@
 """girdi.py testi (ag yok, tasarim gerekmez): 156 ilan, 84 renk x boy, klasik surum, hatali siparisler. Cikis 0 = PASS."""
 import copy
 import sys
+import json
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -114,11 +116,41 @@ def tek(f=lambda x, k: None, **kw):
 
 for b in BURC:
     bekle(f"tek {b}", S.kur(b, isim1="Mia", isim2="", mesaj=""), cift=b, teslim="baski", isim1="MIA", mesaj="", klasik=False)
-    bekle(f"tek dijital {b}", S.kur(b, teslim="dijital"), "TEK_BURC_DIJITAL_PAKETI_URETILMIYOR")
+    bekle(f"tek dijital {b}", S.kur(b, isim1="Mia", mesaj="", teslim="dijital"), cift=b, teslim="dijital", isim1="MIA", mesaj="", olcu="5_Oran", altin=2, klasik=False)
 for r, (kod, _) in G.RENK.items():
     for o in G.OLCU:
         bekle(f"tek {r} {o}", tek(renk=r.title(), olcu=o), *(["OLCU"] if o == "24x30" else []), **({} if o == "24x30" else dict(renk=kod, olcu=o)))
 yer = lambda n, v: lambda x, k: x["varyasyon"][n].update(deger=v)
+
+
+def dij(f=lambda x, k: None, **kw):
+    k = S.kur("SCORPIO", teslim="dijital", **{"isim1": "Olivia", "mesaj": "Oct 28", **kw})
+    f(k["kalemler"][0], k)
+    return k
+
+
+for r, (kod, _) in G.RENK.items():
+    bekle(f"dijital {r}", dij(renk=r.title()), renk=kod, isim1="OLIVIA", mesaj="Oct 28")
+bekle("dijital eski renk", dij(renk="Champagne Ivory"), "RENK")
+bekle("dijital renk yok", dij(lambda x, k: x["varyasyon"].pop(0)), "RENK")
+bekle("dijital isim kutusu okunmadi", dij(lambda x, k: x["varyasyon"].pop(1)), "ISIM_YA_DA_NOT_ALANI_YOK")
+bekle("dijital not kutusu okunmadi", dij(lambda x, k: x["varyasyon"].pop(2)), "ISIM_YA_DA_NOT_ALANI_YOK")
+for a in ("Size", "Primary color", "Format"):
+    bekle(f"dijital beklenmeyen alan {a}", dij(lambda x, k: x["varyasyon"].append({"ad": a, "deger": "16x20"})), "BILINMEYEN_ALAN")
+bekle("dijital alan iki kez", dij(lambda x, k: x["varyasyon"].append(dict(x["varyasyon"][1]))), "ALAN_TEKRARLI")
+bekle("dijital adet 2", dij(lambda x, k: x.update(adet=2)), "ADET")
+bekle("dijital isim 12", dij(isim1="MAXIMILIANOS"), "ISIM1_UZUN")
+bekle("dijital not 36", dij(mesaj="x" * 36), "NOT_UZUN")
+bekle("dijital yer tutucu", dij(mesaj="N/A"), "YER_TUTUCU_CEVAP")
+bekle("dijital isim ve not ayni burc adi", dij(isim1="Scorpio", mesaj="scorpio"), "ISIM_VE_NOT_AYNI_BURC_ADI")
+_ayar = G.AYAR
+for ayar, isim, kaynak, neden in (({"acik": True, "tek_burc_acik": True}, "Mia", "etsy", "TEK_BURC_DIJITAL_KAPALI"), ({"tek_burc_dijital_acik": "true"}, "Mia", None, "TEK_BURC_DIJITAL_KAPALI"), ({"tek_burc_dijital_acik": True}, "Mia", None, None),
+                                  ({"tek_burc_dijital_acik": True}, "", None, "TEK_BURC_ISIM_BOS"), ({"tek_burc_dijital_acik": True}, "", "etsy", "TEK_BURC_ISIM_BOS"), ({"tek_burc_dijital_acik": True}, "", "degisken", None),
+                                  ({"tek_burc_dijital_acik": True, "tek_burc_bos_yazisiz": True}, "", None, None)):
+    G.AYAR = Path(tempfile.mkdtemp()) / "a.json"
+    G.AYAR.write_text(json.dumps(ayar))
+    bekle(f"dijital gercek siparis {ayar} isim={isim!r} kaynak={kaynak}", dij(lambda x, k: k.update(kaynak=kaynak), isim1=isim), neden, **({} if neden else {"isim1": isim.upper()}))
+G.AYAR = _ayar
 bekle("tek yazisiz", tek(isim1="", mesaj=""), isim1="", mesaj="", klasik=True)
 bekle("tek 'Not requested'", tek(lambda x, k: [x["varyasyon"][n].update(deger="Not requested on this item.") for n in (3, 4)]), isim1="", mesaj="", klasik=True)
 bekle("tek yalniz not", tek(isim1="", mesaj=" Born  to shine "), isim1="", mesaj="Born to shine", klasik=False)
@@ -148,7 +180,6 @@ bekle("tek fazladan alan", tek(lambda x, k: x["varyasyon"].append({"ad": "Frame"
 bekle("tek ayni alan iki kez", tek(lambda x, k: x["varyasyon"].append(dict(x["varyasyon"][3]))), "ALAN_TEKRARLI")
 bekle("tek adet 2", tek(lambda x, k: x.update(adet=2)), "ADET")
 eski = G.AYAR
-import json, tempfile  # noqa: E401, E402
 G.AYAR = Path(tempfile.mkdtemp()) / "a.json"
 for ayar, neden in (({"acik": True}, "TEK_BURC_KAPALI"), ({"acik": True, "tek_burc_acik": False}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": "evet"}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": True}, None)):
     G.AYAR.write_text(json.dumps(ayar))

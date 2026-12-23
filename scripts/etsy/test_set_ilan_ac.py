@@ -1,7 +1,17 @@
 #!/usr/bin/env python3
-"""set_ilan_ac testi: ag KAPALI, gercek istemci. Sahte Etsy, test_ana_ilan_ac.py'deki sinifin aynisidir (oradan okunur), film ve link okumasi eklenir."""
+"""set_ilan_ac testi: ag KAPALI, gercek istemci. Sahte Etsy, test_ana_ilan_ac.py'deki sinifin aynisidir (oradan okunur), film ve link okumasi eklenir.
+Kullanim: test_set_ilan_ac.py [uclu | ikili]; ad verilmezse hepsi ayri surecte kosar, biri FAIL ise cikis 1."""
+import subprocess
 import sys
 from pathlib import Path
+
+URUNLER = ("uclu", "ikili")
+if len(sys.argv) == 1:
+    RC = [subprocess.run([sys.executable, str(Path(__file__).resolve()), u]).returncode for u in URUNLER]
+    print(dict(zip(URUNLER, RC)))
+    sys.exit(1 if any(RC) else 0)
+URUN = sys.argv[1]
+assert URUN in URUNLER, URUN
 
 BURASI = Path(__file__).resolve().parent
 _kaynak, _ayrac, _ = (BURASI / "test_ana_ilan_ac.py").read_text(encoding="utf-8").partition("\ndef kos(s, mod, d")
@@ -10,10 +20,14 @@ exec(compile(_kaynak, "test_ana_ilan_ac.py", "exec"))          # noqa: S102  ag 
 import set_ilan_ac as S  # noqa: E402
 
 M.time.sleep = S.time.sleep = lambda n: None
-U = json.loads((BURASI / "set_uclu.json").read_text(encoding="utf-8"))
+U = json.loads((BURASI / f"set_{URUN}.json").read_text(encoding="utf-8"))
 G = json.dumps(U, ensure_ascii=False)
 LINK = re.findall(r"listing/(\d+)", U["aciklama"])
 NG, NS = len(U["gorseller"]), len(U["boylar"]) * len(U["renkler"])
+FILM = int(bool(U["film"]))
+# set basina onayli degerler: fiyatlar, isim / mesaj sinirlari, onayli metnin ozeti, film var mi
+ONAYLI = {"uclu": ([59.99, 69.99, 79.99, 79.99, 89.99, 99.99, 99.99], [None, 11, None, 11, 35], "ee0eaef4db3f23f90608d8f374a78a703ae54f9585cf6fc076fb2d29da45920a", 1),
+          "ikili": ([49.99, 59.99, 69.99, 69.99, 79.99, 89.99, 89.99], [None, 11, None, 11], "79c5b383509b9000bc6174bb27b7cbb552c83cb15ad6d406efeade179869925f", 0)}[URUN]
 yeni = lambda: tempfile.mkdtemp()     # noqa: E731
 
 
@@ -54,17 +68,18 @@ def plan(d=None, **ek):
     for g in p["gorseller"]:
         Path(MEDYA, g["dosya"]).write_bytes(g["dosya"].encode())
         g["sha256"] = hashlib.sha256(g["dosya"].encode()).hexdigest()
-    Path(MEDYA, p["film"]["dosya"]).write_bytes(b"film")
-    p["film"]["sha256"] = hashlib.sha256(b"film").hexdigest()
     p.update(ek)
+    if p.get("film"):
+        Path(MEDYA, p["film"]["dosya"]).write_bytes(b"film")
+        p["film"]["sha256"] = hashlib.sha256(b"film").hexdigest()
     S.PLAN_KOK = Path(tempfile.mkdtemp())
-    (S.PLAN_KOK / "set_uclu.json").write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
+    (S.PLAN_KOK / f"set_{URUN}.json").write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
 
 
 def kos(s, mod, d, confirm=S.CONFIRM):
     E.requests.request, E.requests.post, E.TokenStore = s.request, s.post, Token
     try:
-        return S.main(["--urun", "uclu", "--mod", mod, "--out", d, "--durum", str(Path(d, "DURUM.json")), "--medya", MEDYA, "--confirm", confirm])
+        return S.main(["--urun", URUN, "--mod", mod, "--out", d, "--durum", str(Path(d, "DURUM.json")), "--medya", MEDYA, "--confirm", confirm])
     except SystemExit as e:
         return str(e.code)
 
@@ -73,11 +88,12 @@ def kos(s, mod, d, confirm=S.CONFIRM):
 kontrol("plan: 13 etiket, 7 boy x 6 renk, 20 gorsel, sinirlar", len(set(U["etiketler"])) == 13 and (len(U["boylar"]), len(U["renkler"]), NG) == (7, 6, 20) and len(U["baslik"]) <= 140
         and max(map(len, U["etiketler"])) <= 20 and all(0 < len(g["alt"]) <= 250 for g in U["gorseller"]) and len({g["alt"] for g in U["gorseller"]}) == 20
         and all(len(q["question_text"]) <= 45 for q in U["sorular"]))
-kontrol("plan: fiyatlar FIYAT.md ile ayni", U["boylar"] == [['8×10"', 59.99], ['11×14"', 69.99], ['12×16"', 79.99], ['12×18"', 79.99], ['16×20"', 89.99], ['16×24"', 99.99], ['18×24"', 99.99]])
-kontrol("plan: soru siniri 11 / 35, uzun tire yok, gorseller 01-20 sirali", [q.get("max_allowed_characters") for q in U["sorular"]] == [None, 11, None, 11, 35] and not re.search("[–—]", G)
+kontrol("plan: fiyatlar FIYAT.md ile ayni", U["boylar"] == [[b, f] for b, f in zip(['8×10"', '11×14"', '12×16"', '12×18"', '16×20"', '16×24"', '18×24"'], ONAYLI[0])])
+kontrol("plan: soru sinirlari, uzun tire yok, gorseller 01-20 sirali", [q.get("max_allowed_characters") for q in U["sorular"]] == ONAYLI[1] and not re.search("[–—]", G)
         and [g["dosya"][:2] for g in U["gorseller"]] == [f"{i:02}" for i in range(1, 21)])
-kontrol("plan: onayli metin degismemis (baslik, etiket, aciklama, alt metin, ozellik)", hashlib.sha256(json.dumps([U["baslik"], U["etiketler"], U["aciklama"], [g["alt"] for g in U["gorseller"]],
-        U["ozellik_yeni"], U["malzeme"]], ensure_ascii=False).encode()).hexdigest() == "40705d486e4fcf5df75a67602528f12f4966d8cacdb70a021cb698c2ceb3c936")
+kontrol("plan: onayli metin degismemis (baslik, etiket, aciklama, alt metin, ozellik, sorular)", hashlib.sha256(json.dumps([U["baslik"], U["etiketler"], U["aciklama"], [g["alt"] for g in U["gorseller"]],
+        U["ozellik_yeni"], U["malzeme"], U["sorular"]], ensure_ascii=False).encode()).hexdigest() == ONAYLI[2])
+kontrol("plan: film karari onayli gibi", FILM == ONAYLI[3])
 BURC = [o["label"] for o in U["sorular"][0]["options"]]
 kontrol("plan: 9-20 burc gorselinde dosya ve alt metin ayni burc", all(b.upper() in g["dosya"] and b in g["alt"] for b, g in zip(BURC, U["gorseller"][8:])) and len(BURC) == 12)
 with E.artwork_kabul():
@@ -97,10 +113,10 @@ kontrol("oku: referans fiyati degismisse DUR", str(kos(s, "oku", yeni())).starts
 s, d = SetSahte(), yeni()
 kontrol("taslak: confirm yanlis -> DUR", str(kos(s, "taslak", d, "x")).startswith("DUR") and not s.yazim)
 r = kos(s, "taslak", d)
-BEKLENEN = 1 + NG + 1 + 1 + 5 + 1
+BEKLENEN = 1 + NG + 1 + 1 + 5 + FILM
 kontrol("taslak: PASS, taslak kalir", r == 0 and s.ilan[YENI]["state"] == "draft")
-kontrol(f"taslak: {BEKLENEN} yazim, PATCH / renk bagi yok, film en son ve tek", len(s.yazim) == BEKLENEN and {m_ for m_, _ in s.yazim} <= {"POST", "PUT"} and not any("variation" in y for _, y in s.yazim)
-        and s.yazim[-1][1].endswith("/videos") and len(s.film[YENI]) == 1)
+kontrol(f"taslak: {BEKLENEN} yazim, PATCH / renk bagi yok, film {FILM}, varsa en son", len(s.yazim) == BEKLENEN and {m_ for m_, _ in s.yazim} <= {"POST", "PUT"} and not any("variation" in y for _, y in s.yazim)
+        and [y.endswith("/videos") for _, y in s.yazim] == [False] * (BEKLENEN - FILM) + [True] * FILM and len(s.film.get(YENI, [])) == FILM)
 kontrol("taslak: gorsel dosyalari dogru sirada", [s.dosya[i + 1].decode() for i in range(NG)] == [g["dosya"] for g in U["gorseller"]] and [html.unescape(x["alt_text"]) for x in s.ilan[YENI]["images"]] == [g["alt"] for g in U["gorseller"]])
 canli = {(html.unescape(p["property_values"][0]["values"][0]), p["property_values"][1]["values"][0]): p["offerings"][0]["price"]["amount"] / 100 for p in s.inv[YENI]["products"]}
 kontrol("taslak: 42 secenek setin fiyatiyla (poster fiyatiyla degil)", canli == {(b, c): f for b, f in U["boylar"] for c in U["renkler"]} and len(canli) == NS)
@@ -110,33 +126,47 @@ kontrol("taslak: durum dosyasi yokken ikinci ilan acilmaz", "ayni baslikli" in s
 for kes in range(1, BEKLENEN + 1):
     x, d2 = SetSahte(kes=kes), yeni()
     a, b = kos(x, "taslak", d2), kos(x, "taslak", d2)
-    if a == 0 or b != 0 or len(x.ilan) != 2 or len(x.ilan[YENI]["images"]) != NG or len(x.film[YENI]) != 1:
+    if a == 0 or b != 0 or len(x.ilan) != 2 or len(x.ilan[YENI]["images"]) != NG or len(x.film.get(YENI, [])) != FILM:
         kontrol(f"taslak: {kes}. yazimda kesinti toparlanir ({a} / {b})", False)
         break
 else:
-    kontrol(f"taslak: {BEKLENEN} kesinti noktasinin hepsi toparlanir, tek taslak, tek film", True)
-x = SetSahte(film_gec=5)
-kontrol("taslak: film gec gorunurse bekler", kos(x, "taslak", yeni()) == 0 and len(x.film[YENI]) == 1)
-x, d2 = SetSahte(film_gec=99), yeni()
-a = kos(x, "taslak", d2)
-kontrol("taslak: film gec gorunurse DUR; sonraki kosu yeniden yuklemez", "yeniden yuklenmez" in str(a) and "yeniden yuklenmez" in str(kos(x, "taslak", d2)) and len(x.film[YENI]) == 1)
-x.film_gec = 0
-kontrol("taslak: film sonunda gorununce tamamlanir", kos(x, "taslak", d2) == 0 and len(x.film[YENI]) == 1)
-x, d2 = SetSahte(kes=BEKLENEN, kod=500, islendi=True, film_gec=5), yeni()
-a = kos(x, "taslak", d2)
-kontrol("taslak: film islendi ama 500 dondu -> ikinci film yok", a != 0 and kos(x, "taslak", d2) == 0 and len(x.film[YENI]) == 1)
-x, d2 = SetSahte(kes=BEKLENEN, kod=409, islendi=True, film_gec=20), yeni()
-kos(x, "taslak", d2); kos(x, "taslak", d2)
-kontrol("taslak: 409 belirsiz sayilir, ikinci film yok", len(x.film[YENI]) == 1)
-x, d2 = SetSahte(kes=BEKLENEN, kod=500), yeni()
-kos(x, "taslak", d2)
-kontrol("taslak: 500 ve film yok -> elle bakilir, kor tekrar yok", "elle" in str(kos(x, "taslak", d2)) and not x.film)
-x = SetSahte(film_gec=12); kos(x, "taslak", yeni())
-kontrol("taslak: gercek istek sayisi ISTEK tahmininin altinda", 40 < x.gets + len(x.yazim) <= S.A.ISTEK == 200)
+    kontrol(f"taslak: {BEKLENEN} kesinti noktasinin hepsi toparlanir, tek taslak, film {FILM}", True)
+if FILM:
+    x = SetSahte(film_gec=5)
+    kontrol("taslak: film gec gorunurse bekler", kos(x, "taslak", yeni()) == 0 and len(x.film[YENI]) == 1)
+    x, d2 = SetSahte(film_gec=99), yeni()
+    a = kos(x, "taslak", d2)
+    kontrol("taslak: film gec gorunurse DUR; sonraki kosu yeniden yuklemez", "yeniden yuklenmez" in str(a) and "yeniden yuklenmez" in str(kos(x, "taslak", d2)) and len(x.film[YENI]) == 1)
+    x.film_gec = 0
+    kontrol("taslak: film sonunda gorununce tamamlanir", kos(x, "taslak", d2) == 0 and len(x.film[YENI]) == 1)
+    x, d2 = SetSahte(kes=BEKLENEN, kod=500, islendi=True, film_gec=5), yeni()
+    a = kos(x, "taslak", d2)
+    kontrol("taslak: film islendi ama 500 dondu -> ikinci film yok", a != 0 and kos(x, "taslak", d2) == 0 and len(x.film[YENI]) == 1)
+    x, d2 = SetSahte(kes=BEKLENEN, kod=409, islendi=True, film_gec=20), yeni()
+    kos(x, "taslak", d2); kos(x, "taslak", d2)
+    kontrol("taslak: 409 belirsiz sayilir, ikinci film yok", len(x.film[YENI]) == 1)
+    x, d2 = SetSahte(kes=BEKLENEN, kod=500), yeni()
+    kos(x, "taslak", d2)
+    kontrol("taslak: 500 ve film yok -> elle bakilir, kor tekrar yok", "elle" in str(kos(x, "taslak", d2)) and not x.film)
+    x = SetSahte(film_gec=12); kos(x, "taslak", yeni())
+    kontrol("taslak: gercek istek sayisi ISTEK tahmininin altinda", 40 < x.gets + len(x.yazim) <= S.A.ISTEK == 200)
+else:
+    x, d2 = SetSahte(), yeni()
+    kos(x, "taslak", d2)
+    kontrol("filmsiz: istek sayisi ISTEK tahmininin altinda, durumda film kaydi yok", 40 < x.gets + len(x.yazim) <= S.A.ISTEK == 200 and "film_deneme" not in Path(d2, "DURUM.json").read_text())
+    n2, x.film = len(x.yazim), {YENI: [dict(video_id=9)]}
+    kontrol("filmsiz: taslakta film cikarsa taslak DUR, kontrol FAIL, yazim yok", "planda yok" in str(kos(x, "taslak", d2)) and kos(x, "kontrol", d2, "") == 1
+            and json.loads(Path(d2, "KONTROL.json").read_text())["kotu"] == ["film"] and len(x.yazim) == n2)
+    x.film = {}
+    plan(film=dict(dosya="F.mp4", sha256=""))
+    kontrol("filmsiz: film sonradan plana girerse ayni taslaga yalniz film eklenir", kos(x, "taslak", d2) == 0 and len(x.yazim) == n2 + 1 and x.yazim[-1][1].endswith("/videos") and len(x.film[YENI]) == 1)
+    plan(); p = json.loads((S.PLAN_KOK / f"set_{URUN}.json").read_text()); del p["film"]; (S.PLAN_KOK / f"set_{URUN}.json").write_text(json.dumps(p)); x = SetSahte()
+    kontrol("filmsiz: planda film alani hic yoksa DUR", "film alani yok" in str(kos(x, "taslak", yeni())) and not x.yazim)
+    plan()
 for ad, boz in {"galeri sirasi": lambda x: x.ilan[YENI]["images"][0].update(alt_text="z"), "taslak degil": lambda x: x.ilan[YENI].update(state="active"),
                 "iki film": lambda x: x.film.update({YENI: [{}, {}]})}.items():
     x, d2 = SetSahte(), yeni(); kos(x, "taslak", d2); x.film = {}; boz(x); n2 = len(x.yazim)
-    j = json.loads(Path(d2, "DURUM.json").read_text()); j.pop("film_deneme"); Path(d2, "DURUM.json").write_text(json.dumps(j))        # deneme kaydi yokken de korumalar tek basina durdurmali
+    j = json.loads(Path(d2, "DURUM.json").read_text()); j.pop("film_deneme", None); Path(d2, "DURUM.json").write_text(json.dumps(j))        # deneme kaydi yokken de korumalar tek basina durdurmali
     S.film_yukle.durum = str(Path(d2, "DURUM.json")); api = S.Istemci(Token()); api.lid = str(YENI)
     try:
         S.film_yukle(api, "1", str(YENI), None); ok = False
@@ -147,7 +177,7 @@ x = SetSahte(bozuk=dict(state="active"))
 kontrol("taslak: ilan taslak donmezse baska yazim yok", "taslak degil" in str(kos(x, "taslak", yeni())) and len(x.yazim) == 1)
 x = SetSahte(kota=S.A.ISTEK + E.KOTA_SINIRI - 1)
 kontrol("taslak: kota az -> DUR", "kalan kota" in str(kos(x, "taslak", yeni())) and not x.yazim)
-for ad in (U["film"]["dosya"], U["gorseller"][9]["dosya"]):
+for ad in [U["gorseller"][9]["dosya"], *([U["film"]["dosya"]] if FILM else [])]:
     plan(); Path(MEDYA, ad).write_bytes(b"baska"); x = SetSahte()
     kontrol(f"taslak: {ad} onaylanandan farkli -> yazim yok", "onaylanandan farkli" in str(kos(x, "taslak", yeni())) and not x.yazim)
 plan(aciklama=U["aciklama"] + " premium"); x = SetSahte()
@@ -155,8 +185,8 @@ kontrol("taslak: yasak ifade -> yazim yok", "yasak" in str(kos(x, "taslak", yeni
 plan()
 
 # --- kontrol bozulmalari yakalar
-for ad, boz in {"film": lambda x: x.film.pop(YENI), "renk_gorsel": lambda x: x.bag.update({YENI: [dict(value_id=1, image_id=2)]}), "gorsel_sayi_alt": lambda x: x.ilan[YENI]["images"].pop(),
-                "secenek_fiyat": lambda x: x.inv[YENI]["products"][0]["offerings"][0]["price"].update(amount=4999), "durum": lambda x: x.ilan[YENI].update(state="active"),
+for ad, boz in {"film": lambda x: x.film.pop(YENI) if FILM else x.film.update({YENI: [dict(video_id=9)]}), "renk_gorsel": lambda x: x.bag.update({YENI: [dict(value_id=1, image_id=2)]}), "gorsel_sayi_alt": lambda x: x.ilan[YENI]["images"].pop(),
+                "secenek_fiyat": lambda x: x.inv[YENI]["products"][0]["offerings"][0]["price"].update(amount=4321), "durum": lambda x: x.ilan[YENI].update(state="active"),
                 "soru": lambda x: x.soru[YENI].pop()}.items():
     t = copy.deepcopy(s); boz(t); d2 = yeni(); Path(d2, "DURUM.json").write_text(Path(d, "DURUM.json").read_text())
     r = kos(t, "kontrol", d2)

@@ -35,9 +35,19 @@ sembol_piksel_sha.json ile denetlenir; eski cizim gelirse durur. Eski klasoru ba
 
 ## Tek burc posteri (KAPALI: `tek_burc_acik: false`)
 Tasarim ve yazi kurali Serdar 23 Ara: tek satilan posterde daire yok, isim altina burc adi yazilmaz, isim ve not bossa poster yazisiz. 12 poster ilani `data/pod/tek_burc12_ids.csv`.
-- 12 dijital tek burc ilani 5 oran PDF + JPG, beyaz kopya ve kilavuz vaat ediyor: bu akis URETMEZ, durur (TEK_BURC_DIJITAL_PAKETI_URETILMIYOR).
+- 12 DIJITAL tek burc ilani ayri yoldan uretilir: asagidaki bolum.
 - Ilanda renk iki yerde sorulur: farkliysa durur. Istege bagli kutu bos birakilinca Etsy okumasinda nasil gorundugu OLCULMEDI: kutu hic yoksa durur.
 - Acilis: Serdar'in ayri onayi; once ilan metnindeki "bos birakirsan burc adi yazilir" cumlesi degismeli (yeni kural: yazisiz). 24x30 bu tasarimda yok.
+
+## Tek burc DIJITAL paketi (anahtar `tek_burc_dijital_acik`; baglama onayi Serdar 23 Ara, kart "Uygun, bagla")
+Ilanin sozu: 5 oran (24x36, 18x24, 16x20, 11x14, A3), her biri JPG + PDF, secilen renk + beyaz kopya, baski kilavuzu. Cikti 5 dosya: 1 kilavuz PDF + 4 ZIP (Etsy: en cok 5 dosya, her biri 20 MB). Beyaz secilirse tek kopya.
+- Ilanda boy sorulmaz, renk TEK yerde sorulur (canli okuma 23 Ara: "Background Color", "Name (Optional)", "Optional Birth Date or Short Note"). Baska alan gelirse durur.
+- Isim kutusu bos siparis durur (TEK_BURC_ISIM_BOS): canli ilan metni "bos birakirsan yalniz burc adi" diyor, yeni kural yazisiz. Formla cozulur: metin eskiyken isme burc adi yazilir.
+  Ilan metni degisince `tek_burc_bos_yazisiz: true`.
+- Form: 2. burc "-", boy "-", teslim dijital. Her zaman yeni altinla; koyu zemin puruzsuz aracinin dondurulmus surumuyle (sha kodda).
+- Zemin araci ve kilavuz Drive'daki TEKDIJITAL_UZAK paketinde. `*_Preview.jpg` ve KAPI.json musteriye GITMEZ; teslim edilecek 5 dosyanin linki SIPARIS_LINKLER.csv'de.
+- Kod: tek_dijital_uret.py, tek_dijital_kapi.py. Testler: test_hat_dijital.sh, test_tek_dijital_kapi.py (tasarim paketi ister).
+- Oglak, 4:5 boy: cizim grubu 10 birim asagida (tek_uret.KAY); kapi_tek.temel ayni sayiyi kullanir. Ikisi birlikte degisir.
 
 ## Iki burcu listeden secilen ilan (anahtar `ana_ilan_acik`; yayin karari Serdar 23 Ara "bugun yayinlanacak")
 Ilan `data/pod/ana_ilan_ids.csv` (listing_id, teslim) tablosunda. Alici iki burcu ve iki ismi ayri sorularda verir; isim kendi burcuyla tasinir, ayni burcta 1. kisi solda.
