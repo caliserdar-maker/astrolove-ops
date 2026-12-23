@@ -16,7 +16,8 @@ on:
 jobs:
   sayfa:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy: {fail-fast: false, matrix: {p: [0, 1, 2, 3, 4, 5, 6, 7]}}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +50,7 @@ jobs:
           set -euo pipefail
           H="gdrive:ASTROLOVE/TEMP/TAM_DENETIM"
           rclone copyto "$H/51366205944_1/acik/AKTIF.json" AKTIF.json
-          python3 scripts/etsy/tam_denetim_medya.py AKTIF.json
+          python3 scripts/etsy/tam_denetim_medya.py AKTIF.json ${{ matrix.p }}
           rclone copy _o "$H/medya_${GITHUB_RUN_ID}" -q
       - if: ${{ always() }}
         run: rm -rf ~/.config/rclone
