@@ -324,6 +324,14 @@ for ad, f in {"baska ilan": lambda: api.put_json("/listings/5/inventory", {}), "
     kontrol(f"izin: {ad} engelli", ok)
 
 
+api.yayin_izni = True
+try:
+    api.patch(f"/shops/1/listings/{YENI}", {"state": "active"}); ok = False
+except SystemExit as e:
+    ok = str(e.code).startswith("YASAK")
+kontrol("izin: yayin izniyle bile yalniz tam yayin govdesi gider", ok)
+
+
 # --- siparis baglantisi (gercek fonksiyon, sahte depo koku)
 def kok(kisi, tablo, acik):
     k_ = Path(yeni()); (k_ / "scripts/siparis_yeni").mkdir(parents=True)

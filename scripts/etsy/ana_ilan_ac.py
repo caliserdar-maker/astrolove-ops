@@ -30,7 +30,7 @@ PLAN = json.loads(Path(__file__).with_name("ana_ilan.json").read_text(encoding="
 ONAY = {"taslak": "ANA_ILAN_TASLAK", "gorsel": "ANA_ILAN_TASLAK", "yayin": "ANA_ILAN_YAYIN"}
 P_BOY, P_RENK = 513, 200
 DURUMLAR = ("draft", "active", "inactive", "expired", "sold_out")
-ISTEK = 160         # en kotu durum: 18 gorsel x (yazim + okumalar) + 12 yazim + kontrol
+ISTEK = 185         # en kotu durum: 18 gorsel x (yazim + okumalar) + 12 yazim + kontrol
 KOPYA = ("who_made", "when_made", "is_supply", "shipping_profile_id", "return_policy_id", "should_auto_renew", "is_customizable")
 ZORUNLU = ("who_made", "when_made", "is_supply", "shipping_profile_id", "return_policy_id")
 BEKLE_SN = 5
@@ -418,7 +418,7 @@ def yayin(api, shop, lid, ref, out, d=None):
         dur("bu baslikta tek taslak yok; yayin yok")
     if not kontrol_yaz(api, shop, lid, ref, "draft", out):
         dur("taslak kontrolu temiz degil; yayin yok")
-    if api.remaining is None or int(api.remaining) < 30 + E.KOTA_SINIRI:
+    if api.remaining is None or int(api.remaining) < 35 + E.KOTA_SINIRI:
         dur(f"kalan kota {api.remaining}")
     api.lid, api.yayin_izni = str(lid), True
     try:
