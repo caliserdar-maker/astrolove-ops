@@ -5,6 +5,8 @@ Icerik dijital_<urun>.json'dadir (urun basina bir dosya). Bu betikte YAYIN YOLU 
   --mod oku     : SALT OKUMA. Bolumler, kategori agaci ve ozellikleri, aciklamadaki linkler, ayni baslikli ilan, bir dijital ilanin dosya kaydi -> OKUMA.json.
   --mod taslak  : --confirm DIJITAL_ILAN_TASLAK. Taslagi acar ya da yarim taslagi tamamlar: gorseller, indirilecek dosyalar, ozellikler, varsa film; sonra geri okur.
   --mod kontrol : SALT OKUMA. Taslagin her alani plandakiyle karsilastirilir -> KONTROL.json.
+SIPARISE OZEL urun (planda "sorular" var; iki telefon, Serdar 23 Ara 2026 19:17 "ok", 7.99 USD yalniz taslak): dosya siparisten sonra hazirlanir, ilanda
+dosya YOKTUR (canli 78 kisisel dijital ilan gibi), when_made = made_to_order ve en fazla 5 kisisellestirme sorusu yazilir. Sorusuz planda davranis degismez.
 Yeni urun: dijital_<urun>.json + URUNLER + dijital-ilan.yml'deki secenek. Film planda sonradan eklenebilir: taslak yeniden kosulunca yalniz film yuklenir.
 Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
 import argparse
@@ -22,9 +24,10 @@ import set_ilan_ac as S  # noqa: E402  (film adimi)
 
 E = A.E
 CONFIRM = "DIJITAL_ILAN_TASLAK"
-URUNLER = ("ayniay",)
+URUNLER = ("ayniay", "ikitelefon")
 PLAN_KOK = Path(__file__).resolve().parent
 ISTEK, OKU_TUR = 120, 6
+KISISEL = "personalization?supports_multiple_personalization_questions=true"
 AZAMI_DOSYA, AZAMI_BOY = 5, 20 * 1024 * 1024          # Etsy: ilan basina 5 dosya, dosya basina 20 MB
 SABIT = dict(who_made="i_did", is_supply=False, should_auto_renew=True)          # when_made plandan (yil araligi yilbasinda degisir)
 GORSEL_BOY = (2000, 2000)
@@ -45,7 +48,8 @@ class Istemci(A.Istemci):
         ok = self.ac_izni and m == "POST" and re.fullmatch(r"/shops/\d+/listings", yol)
         if l:
             ok = ok or (m == "POST" and re.fullmatch(rf"/shops/\d+/listings/{l}/(images|files|videos)", yol)) \
-                or (m == "PUT" and re.fullmatch(rf"/shops/\d+/listings/{l}/properties/\d+", yol))
+                or (m == "PUT" and re.fullmatch(rf"/shops/\d+/listings/{l}/properties/\d+", yol)) \
+                or (m == "POST" and bool(A.PLAN.get("sorular")) and re.fullmatch(rf"/shops/\d+/listings/{l}/{re.escape(KISISEL)}", yol))
         if not ok:
             raise SystemExit(f"YASAK yazma: {m} {yol}")
 
@@ -66,18 +70,34 @@ def ayarlar():
     return dict(SABIT, when_made=A.PLAN["when_made"])
 
 
+def sorular_gecerli(q):
+    """Etsy sinirlari (dijital77.kisisel_sorular, oas 3.0.0): en fazla 5 soru, soru <= 45, secenek <= 20 karakter, dropdown'da instructions yok; metin sorusunda azami karakter zorunlu."""
+    def tek(x):
+        ort = {"question_type", "question_text", "required"}
+        if x.get("required") is not True or not 0 < len(x.get("question_text") or "") <= 45:
+            return False
+        if x.get("question_type") == "dropdown":
+            o = [y.get("label") for y in x.get("options") or [] if set(y) == {"label"}]
+            return set(x) == ort | {"options"} and 2 <= len(o) == len(x["options"]) == len(set(o)) <= 30 and all(isinstance(y, str) and 0 < len(y) <= 20 for y in o)
+        return x.get("question_type") == "text_input" and set(x) == ort | {"max_allowed_characters", "instructions"} \
+            and type(x["max_allowed_characters"]) is int and x["max_allowed_characters"] > 0 and 0 < len(x["instructions"]) <= 120
+    return 1 <= len(q) <= 5 and all(map(tek, q)) and len({x["question_text"] for x in q}) == len(q)
+
+
 def plan_kur(urun):
     """Planin kendisi denetlenir; Etsy sinirlari ve eksik alan ilk istekten once yakalanir."""
     P = json.loads(Path(PLAN_KOK, f"dijital_{urun}.json").read_text(encoding="utf-8"))
     P.setdefault("kullanilmaz", [])
     P["aciklama_yayin"] = P["aciklama"]
     ads = [f["dosya"] for f in P["dosyalar"]]
+    ozel = "sorular" in P                                     # siparise ozel: soru var, dosya yok, made_to_order
     kotu = [ad for ad, ok in {
         "baslik": 0 < len(P["baslik"]) <= 140, "etiket": len(set(P["etiketler"])) == len(P["etiketler"]) == 13 and all(0 < len(t) <= 20 for t in P["etiketler"]),
         "fiyat": isinstance(P["fiyat"], (int, float)) and .2 <= P["fiyat"] <= 100, "gorsel": 1 <= len(P["gorseller"]) <= 20,
         "alt metin": all(0 < len(g["alt"]) <= 250 for g in P["gorseller"]) and len({g["alt"] for g in P["gorseller"]}) == len(P["gorseller"]),
-        "dosya": 1 <= len(ads) <= AZAMI_DOSYA and len(set(ads)) == len(ads) and all(re.fullmatch(r"[A-Za-z0-9_-]{1,60}\.(pdf|zip)", a) for a in ads),
-        "when_made": bool(re.fullmatch(r"20\d0_20\d\d", str(P.get("when_made")))), "beyan": E.beyan_var(P["aciklama"], "en")}.items() if not ok]
+        "dosya": (not ads if ozel else 1 <= len(ads) <= AZAMI_DOSYA) and len(set(ads)) == len(ads) and all(re.fullmatch(r"[A-Za-z0-9_-]{1,60}\.(pdf|zip)", a) for a in ads),
+        "when_made": P.get("when_made") == "made_to_order" if ozel else bool(re.fullmatch(r"20\d0_20\d\d", str(P.get("when_made")))),
+        "soru": not ozel or sorular_gecerli(P["sorular"]), "beyan": E.beyan_var(P["aciklama"], "en")}.items() if not ok]
     if kotu:
         A.dur(f"plan hatali: {kotu}")
     A.PLAN = P
@@ -127,6 +147,16 @@ def ozellik_oku(api, shop, lid):
     if not isinstance(r, list):
         A.dur(f"{lid} ozellik yaniti beklenen bicimde degil")
     return {int(p["property_id"]): sorted(map(int, p["value_ids"])) for p in r if p.get("value_ids")}
+
+
+def soru_oku(api, lid, bos_olur=False):
+    """Canli sorular; yanit bicimi beklenmedikse DUR (bos liste ile bicim hatasi karismasin). 404 = soru yok. bos_olur (yazimdan once): icinde hic dolu deger olmayan yanit da soru yok sayilir."""
+    j = api.get(f"/listings/{lid}/personalization", ok404=True)
+    if j is None or (bos_olur and not any(j.values())):
+        return []
+    if not isinstance(j.get("personalization_questions"), list):
+        A.dur(f"{lid} soru yaniti beklenen bicimde degil: {str(j)[:200]}")
+    return j["personalization_questions"]
 
 
 def taslak_mi(api, lid):
@@ -197,6 +227,23 @@ def ornek_oku(api, shop, son, out):
         return
 
 
+def ozel_ornek_oku(api, shop, son, out):
+    """Siparise ozel urun: canli bir kisisel dijital ilan (planda okuma_ornegi). Dosyasiz ilanin dosya yaniti, sorular ve ayarlar buradan olculur."""
+    r = str(A.PLAN["okuma_ornegi"])
+    son["ornek"] = {k: v for k, v in (api.get(f"/listings/{r}", params={"includes": "images"}) or {}).items() if k not in ("images", "description")}
+    son["ornek_dosya"] = api.get(f"/shops/{shop}/listings/{r}/files", ok404=True)
+    son["ornek_soru"] = api.get(f"/listings/{r}/personalization", ok404=True)
+    A.kaydet(out, "OKUMA.json", son)                          # bicim beklenmedikse de ham yanit elde kalir
+    son["ornek_video"] = api.get(f"/listings/{r}/videos", ok404=True)
+    son["ornek_ozellik"] = api.get(f"/shops/{shop}/listings/{r}/properties")
+    son["sorusuz_ornek"] = api.get(f"/listings/{A.PLAN['sorusuz_ornek']}/personalization", ok404=True)          # yazimdan onceki okumanin gorecegi yanit
+    A.kaydet(out, "OKUMA.json", son)
+    o, q = son["ornek"], A.soru_ozeti(soru_oku(api, r))
+    E.log(f"ORNEK {r}: {o.get('state')} {o.get('listing_type')} | {({a: o.get(a) for a in (*SABIT, 'when_made', 'taxonomy_id', 'shop_section_id')})} | dosya {canli_dosyalar(api, shop, r)} | soru {[x[:4] for x in q]}")
+    if canli_dosyalar(api, shop, r) or o.get("state") != "active" or o.get("listing_type") != "download" or o.get("when_made") != "made_to_order" or son["ornek_soru"] is None or not q:
+        A.dur(f"okuma_ornegi {r} yayinda, sorulu, dosyasiz, siparise ozel bir dijital ilan degil: olcum gecersiz")
+
+
 def oku(api, shop, out):
     """Olcum: yazan kodun kullandigi her okuma ucu gercek Etsy'de bir kez okunur (CLAUDE.md, Etsy okuma yolu olcumu)."""
     P, son = A.PLAN, {}
@@ -207,11 +254,12 @@ def oku(api, shop, out):
                          degerler=[A.duz(v.get("name")) for v in p.get("possible_values") or []]) for p in (api.get(f"/seller-taxonomy/nodes/{P['kategori']}/properties") or {}).get("results") or []}
     son["bilinen_bolum"] = P["bolum"] in son["bolumler"]
     A.kaydet(out, "OKUMA.json", son)                          # sonraki kapilar DUR verse de olcum elde kalir
-    ornek_oku(api, shop, son, out)
+    ozel = bool(P.get("sorular"))
+    (ozel_ornek_oku if ozel else ornek_oku)(api, shop, son, out)
     son["kalan_kota"] = api.remaining
     A.kaydet(out, "OKUMA.json", son)
     E.log(f"OKUMA | bolum {len(son['bolumler'])}: {sorted(son['bolumler'])} | kategori {son['kategori']} | ozellik {list(son['ozellikler'])} | kota {api.remaining}")
-    if not son["ornek_dosya"]:
+    if not ozel and not son["ornek_dosya"]:
         A.dur("dosyali anlik indirilen canli ilan bulunamadi: dosya listesi bicimi olculemedi")
     son["linkler"], son["ayni"] = linkler(api), A.ayni_baslik(api, shop, P["baslik"])
     A.kaydet(out, "OKUMA.json", son)
@@ -238,7 +286,10 @@ def kontrol(api, shop, lid, h, yuklenen=0):
              dosya=D == [(f["dosya"], f["bayt"]) for f in P["dosyalar"]], film=len(V) == (1 if P.get("film") else 0),
              ozellik=oz == {x["property_id"]: sorted(x["value_ids"]) for x in h["ozellik"].values()})
     k.update({"ayar_" + a: L.get(a) == v for a, v in ayarlar().items()})
-    return k, dict(listing_id=str(lid), state=L.get("state"), dosyalar=D, ozellikler=oz, gorsel=len(R), film=len(V), ham={a: L.get(a) for a in (*ayarlar(), "price", "quantity", "taxonomy_id", "shop_section_id", "tags")},
+    q = A.soru_ozeti(soru_oku(api, lid)) if P.get("sorular") else []
+    if P.get("sorular"):
+        k["soru"] = q == A.soru_ozeti(P["sorular"])
+    return k, dict(sorular=q, listing_id=str(lid), state=L.get("state"), dosyalar=D, ozellikler=oz, gorsel=len(R), film=len(V), ham={a: L.get(a) for a in (*ayarlar(), "price", "quantity", "taxonomy_id", "shop_section_id", "tags", "return_policy_id")},
                    resimler=[dict(sira=x.get("rank"), adres=x.get("url_fullxfull"), alt=A.duz(x.get("alt_text"))) for x in R])
 
 
@@ -274,7 +325,7 @@ def taslak(api, shop, h, medya, durum_yol, out):
         A.dur("plandaki dosya boylari dosyalarla ayni degil")
     if any(jpg_boy(p.read_bytes()) != GORSEL_BOY for p in yol):
         A.dur(f"gorsellerin hepsi {GORSEL_BOY} JPEG olmali")
-    if E.metin_yasak_kapisi("POST", f"/shops/{shop}/listings", data=dict(title=P["baslik"], description=P["aciklama"], tags=",".join(P["etiketler"]), alt_text=" ".join(g["alt"] for g in P["gorseller"])), mod="ENGEL"):
+    if E.metin_yasak_kapisi("POST", f"/shops/{shop}/listings", data=dict(title=P["baslik"], description=P["aciklama"], tags=",".join(P["etiketler"]), alt_text=" ".join(g["alt"] for g in P["gorseller"]), question_text=P.get("sorular", [])), mod="ENGEL"):
         A.dur("ilan metninde yasak ya da baglamli ifade var")
     if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:
         A.dur(f"kalan kota {api.remaining} < {ISTEK + E.KOTA_SINIRI}")
@@ -337,6 +388,13 @@ def taslak(api, shop, h, medya, durum_yol, out):
         A.durum_yaz(durum_yol, d)
         E.log(f"  dosya {i + 1}/{len(ek)} {ek[i].name}")
         taslak_mi(api, lid)                                      # her dosyadan sonra ilan hala taslak mi
+    q = A.soru_ozeti(soru_oku(api, lid, bos_olur=True)) if P.get("sorular") else []
+    if q and q != A.soru_ozeti(P["sorular"]):
+        A.dur(f"{lid} uzerinde plandan farkli sorular var, ustune yazilmaz; elle bakilmali: {q}")
+    if P.get("sorular") and not q:
+        api.post_json(f"/shops/{shop}/listings/{lid}/{KISISEL}", {"personalization_questions": P["sorular"]})
+        E.log(f"  {len(P['sorular'])} soru yazildi")
+        taslak_mi(api, lid)
     oz = ozellik_oku(api, shop, lid)
     for x in h["ozellik"].values():
         if oz.get(x["property_id"]) != sorted(x["value_ids"]):

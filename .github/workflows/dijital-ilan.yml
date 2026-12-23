@@ -9,7 +9,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "urun", required: true, type: choice, options: [ayniay], default: ayniay}
+      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon], default: ayniay}
       mod: {description: "oku | taslak | kontrol", required: true, type: choice, options: [oku, taslak, kontrol], default: oku}
       confirm: {description: "taslak: DIJITAL_ILAN_TASLAK", required: false, default: ""}
 jobs:
@@ -43,6 +43,7 @@ jobs:
           set -euo pipefail
           pip install -q requests==2.34.2
           python3 scripts/etsy/test_dijital_ilan_ac.py
+          if [ "$URUN" = "ikitelefon" ]; then python3 scripts/etsy/test_dijital_ilan_ozel.py; fi
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
       - name: rclone.conf + gorseller + dosyalar + film (Etsy disi, kilitten ONCE)
@@ -58,8 +59,9 @@ jobs:
           fi
           if [ "$MOD" = "taslak" ]; then
             rclone copy "$HEDEF/GORSEL" _medya -q
-            rclone copy "$HEDEF/DOSYA" _medya -q
             LISTE=$(rclone lsf "$HEDEF")
+            if printf '%s\n' "$LISTE" | grep -qx "DOSYA/"; then rclone copy "$HEDEF/DOSYA" _medya -q
+            elif [ "$URUN" != "ikitelefon" ]; then echo "::error::DOSYA klasoru yok"; exit 1; fi          # siparise ozel urunde ilanda dosya yok
             if printf '%s\n' "$LISTE" | grep -qx "FILM/"; then rclone copy "$HEDEF/FILM" _medya -q; fi
             for p in _medya/*.parca0; do                       # butunluk: betik her dosyayi sha256 ile dogrular
               [ -e "$p" ] || continue
