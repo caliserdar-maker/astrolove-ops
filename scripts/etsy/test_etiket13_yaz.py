@@ -143,7 +143,12 @@ s = Sahte(lid=1); r, _ = kos(s, "oku", "yaz")
 kontrol("baska listing_id yaniti: DUR", str(r).startswith("DUR") and not s.yazim)
 s = Sahte(); r, o = kos(s, "oku"); s.L["tags"] = list(ONAYLI); r, _ = kos(s, "yaz", out=o)
 kontrol("yedekten sonra etiket degismis: DUR", str(r).startswith("DUR") and not s.yazim)
-kontrol("etiketler Serdar'in onayladigi 13 ve tek ilan", M.ILANLAR[LID]["yeni"] == ONAYLI and list(M.ILANLAR) == [LID])
+OGLAK = ("capricorn gift,capricorn wall art,capricorn poster,capricorn zodiac,capricorn art print,zodiac gift,astrology gifts,"
+         "celestial wall art,astrology wall art,zodiac sign gifts,zodiac wall art,horoscope gifts,astrology lover gift").split(",")
+kontrol("etiketler Serdar'in onayladigi 13'ler ve yalniz iki ilan",
+        M.ILANLAR[LID]["yeni"] == ONAYLI and M.ILANLAR["4644917676"]["yeni"] == OGLAK and list(M.ILANLAR) == [LID, "4644917676"])
+for _h in M.ILANLAR.values():
+    M.plan_kapisi(_h)                                      # kurala uymazsa SystemExit: test FAIL
 
 
 def plan_dur(liste):

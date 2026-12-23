@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tek ilanin EN etiketlerini 13'e tamamlar. ETSY'YE YAZAR: yalniz ILANLAR'daki ilan, yalniz `tags` alani, tek updateListing.
-Serdar onayi 23 Ara 2026: yalniz 4644917222 (Scorpio tek burc poster; canlida 1 etiket). Yeni ilan eklemek ayri Serdar onayi ister.
+Serdar onayi 23 Ara 2026: 4644917222 (Scorpio) ve 4644917676 (Capricorn, deneme) tek burc poster; canlida 1 etiket. Yeni ilan eklemek ayri Serdar onayi ister.
 Neden 1 etiket: taslak betigi etiketi liste gonderiyordu; form verisinde Etsy tekrar eden alanin yalniz sonuncusunu tutar. Bu yuzden
 etiketler virgullu tek metin gider.
 
@@ -35,6 +35,14 @@ ILANLAR = {
         "yeni": ["scorpio gift", "scorpio wall art", "scorpio poster", "zodiac gift", "astrology gift", "astrology wall art",
                  "zodiac wall art", "zodiac birthday gift", "zodiac sign gift", "zodiac print", "zodiac poster", "astrology print",
                  "personalized zodiac"],
+    },
+    "4644917676": {
+        "bolum": 62121264,
+        "baslik": "Capricorn Zodiac Poster",
+        "eski": ["zodiac birthday gift"],
+        "yeni": ["capricorn gift", "capricorn wall art", "capricorn poster", "capricorn zodiac", "capricorn art print", "zodiac gift",
+                 "astrology gifts", "celestial wall art", "astrology wall art", "zodiac sign gifts", "zodiac wall art",
+                 "horoscope gifts", "astrology lover gift"],
     },
 }
 
