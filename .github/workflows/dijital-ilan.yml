@@ -9,7 +9,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon], default: ayniay}
+      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma], default: ayniay}
       mod: {description: "oku | taslak | kontrol", required: true, type: choice, options: [oku, taslak, kontrol], default: oku}
       confirm: {description: "taslak: DIJITAL_ILAN_TASLAK", required: false, default: ""}
 jobs:
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q requests==2.34.2
-          TESTLER="test_dijital_ilan_ac"; if [ "$URUN" = "ikitelefon" ]; then TESTLER="$TESTLER test_dijital_ilan_ozel"; fi
+          TESTLER="test_dijital_ilan_ac"; case "$URUN" in ikitelefon|bulusma) export OZEL_URUN="$URUN"; TESTLER="$TESTLER test_dijital_ilan_ozel" ;; esac
           for t in $TESTLER; do
             python3 "scripts/etsy/$t.py" > _t.log 2>&1 || { tail -40 _t.log | sed 's/::/: :/g'; exit 1; }          # sahte magazanin '::error::' satirlari uyari olarak gorunmesin
             tail -1 _t.log
@@ -64,7 +64,7 @@ jobs:
             rclone copy "$HEDEF/GORSEL" _medya -q
             LISTE=$(rclone lsf "$HEDEF")
             if printf '%s\n' "$LISTE" | grep -qx "DOSYA/"; then rclone copy "$HEDEF/DOSYA" _medya -q
-            elif [ "$URUN" != "ikitelefon" ]; then echo "::error::DOSYA klasoru yok"; exit 1; fi          # siparise ozel urunde ilanda dosya yok
+            elif [ "$URUN" != "ikitelefon" ] && [ "$URUN" != "bulusma" ]; then echo "::error::DOSYA klasoru yok"; exit 1; fi          # siparise ozel urunde ilanda dosya yok
             if printf '%s\n' "$LISTE" | grep -qx "FILM/"; then rclone copy "$HEDEF/FILM" _medya -q; fi
             for p in _medya/*.parca0; do                       # butunluk: betik her dosyayi sha256 ile dogrular
               [ -e "$p" ] || continue

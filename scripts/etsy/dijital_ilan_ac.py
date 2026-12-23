@@ -24,7 +24,7 @@ import set_ilan_ac as S  # noqa: E402  (film adimi)
 
 E = A.E
 CONFIRM = "DIJITAL_ILAN_TASLAK"
-URUNLER = ("ayniay", "ikitelefon")
+URUNLER = ("ayniay", "ikitelefon", "bulusma")
 PLAN_KOK = Path(__file__).resolve().parent
 ISTEK, OKU_TUR = 120, 6
 KISISEL = "personalization?supports_multiple_personalization_questions=true"
@@ -257,7 +257,7 @@ def oku(api, shop, out):
     son["bolumler"] = bolumler(api, shop)
     tum = list(agac((api.get("/seller-taxonomy/nodes") or {}).get("results")))
     son["kategori"] = dict(tum).get(P["kategori"])
-    son["agac"] = [x for x in tum if x[1].startswith(("Art & Collectibles > Prints", "Paper & Party Supplies"))]          # butun agac yazilmaz ("Ring Bearer ..." sir taramasina takilir)
+    son["agac"] = [x for x in tum if x[1].startswith(("Art & Collectibles > Prints", "Paper & Party Supplies", "Toys & Games > Games"))]          # butun agac yazilmaz ("Ring Bearer ..." sir taramasina takilir)
     son["ozellikler"] = {A.duz(p.get("name")): dict(id=p.get("property_id"), coklu=p.get("is_multivalued"), olcek=[s.get("display_name") for s in p.get("scales") or []],
                          degerler=[A.duz(v.get("name")) for v in p.get("possible_values") or []]) for p in (api.get(f"/seller-taxonomy/nodes/{P['kategori']}/properties") or {}).get("results") or []}
     son["bilinen_bolum"] = P["bolum"] in son["bolumler"]

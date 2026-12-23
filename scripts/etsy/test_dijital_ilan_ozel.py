@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""dijital_ilan_ac testi, SIPARISE OZEL urun (iki telefon: 5 soru, ilanda dosya yok, made_to_order). Ag KAPALI; sahte Etsy test_dijital_ilan_ac.py'den okunur.
+"""dijital_ilan_ac testi, SIPARISE OZEL urun (OZEL_URUN: ikitelefon | bulusma; 5 soru, ilanda dosya yok, made_to_order). Ag KAPALI; sahte Etsy test_dijital_ilan_ac.py'den okunur.
 Kullanim: python3 scripts/etsy/test_dijital_ilan_ozel.py"""
+import os
 import sys
 from pathlib import Path
 
@@ -10,11 +11,14 @@ assert _ayrac, "test_dijital_ilan_ac.py bicimi degismis"
 exec(compile(_kaynak, "test_dijital_ilan_ac.py", "exec"))          # noqa: S102  Etsy_, Yanit, Token, kontrol, yeni
 
 ANLIK = U
-U = json.loads((BURASI / "dijital_ikitelefon.json").read_text(encoding="utf-8"))
+URUN = os.environ.get("OZEL_URUN") or "ikitelefon"
+U = json.loads((BURASI / f"dijital_{URUN}.json").read_text(encoding="utf-8"))
 METIN = json.dumps([U["baslik"], U["etiketler"], U["aciklama"], [g["alt"] for g in U["gorseller"]], U["sorular"]], ensure_ascii=False)
 LINK, NG = re.findall(r"listing/(\d+)", U["aciklama"]), len(U["gorseller"])
 CANLI = U["okuma_ornegi"]
 SORU_YOL = f"/shops/1/listings/{YENI}/personalization?supports_multiple_personalization_questions=true"
+TX = next(i for i, q in enumerate(U["sorular"]) if q["question_type"] == "text_input")          # ilk yazi sorusu
+DI, DS = [i for i, q in enumerate(U["sorular"]) if q["question_type"] == "dropdown"][0], [i for i, q in enumerate(U["sorular"]) if q["question_type"] == "dropdown"][-1]          # ilk ve son liste
 Temel = Etsy_
 
 
@@ -69,13 +73,13 @@ def plan(**ek):
         g["sha256"] = hashlib.sha256(ham).hexdigest()
     p.update(ek)
     D.PLAN_KOK = Path(tempfile.mkdtemp())
-    (D.PLAN_KOK / "dijital_ikitelefon.json").write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
+    (D.PLAN_KOK / f"dijital_{URUN}.json").write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
 
 
 def kos(s, mod, d, confirm=D.CONFIRM):
     E.requests.request, E.requests.post, E.TokenStore = s.request, s.post, Token
     try:
-        return D.main(["--urun", "ikitelefon", "--mod", mod, "--out", d, "--durum", str(Path(d, "DURUM.json")), "--medya", MEDYA, "--confirm", confirm])
+        return D.main(["--urun", URUN, "--mod", mod, "--out", d, "--durum", str(Path(d, "DURUM.json")), "--medya", MEDYA, "--confirm", confirm])
     except SystemExit as e:
         return str(e.code)
 
@@ -87,18 +91,24 @@ def soru(i, **ek):
 
 
 # --- gercek plan
-D.plan_kur("ikitelefon")
-kontrol("plan: 13 etiket, 7.99 USD, dosya yok, 10 gorsel, 5 zorunlu soru, made_to_order", (U["fiyat"], len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (7.99, 0, 10, 5, "made_to_order"))
-kontrol("plan: soru sirasi ve isim siniri", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [
-    ("1st person: zodiac sign", None), ("1st person: first name", 12), ("2nd person: zodiac sign", None), ("2nd person: first name", 12), ("Background color", None)])
-kontrol("plan: 12 burc iki listede ayni, 6 onayli renk", U["sorular"][0]["options"] == U["sorular"][2]["options"] and len(U["sorular"][0]["options"]) == 12
-        and [o["label"] for o in U["sorular"][4]["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
+D.plan_kur(URUN)
+if URUN == "ikitelefon":
+    kontrol("plan: 13 etiket, 7.99 USD, dosya yok, 10 gorsel, 5 zorunlu soru, made_to_order", (U["fiyat"], len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (7.99, 0, 10, 5, "made_to_order"))
+    kontrol("plan: soru sirasi ve isim siniri", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [
+        ("1st person: zodiac sign", None), ("1st person: first name", 12), ("2nd person: zodiac sign", None), ("2nd person: first name", 12), ("Background color", None)])
+    kontrol("plan: 12 burc iki listede ayni, 6 onayli renk", U["sorular"][0]["options"] == U["sorular"][2]["options"] and len(U["sorular"][0]["options"]) == 12
+            and [o["label"] for o in U["sorular"][4]["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
+else:
+    kontrol("plan: kategori, bolum ve adet sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art", 999) and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 13)])
+    kontrol("plan: 13 etiket, 9.99 USD, dosya yok, 12 gorsel, 5 zorunlu soru, made_to_order", (len(U["etiketler"]), U["fiyat"], len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (13, 9.99, 0, 12, 5, "made_to_order"))
+    kontrol("plan: soru sirasi, 6 onayli renk", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [("Your color", None), ("1st person: first name and birthday", 40), ("2nd person: first name and birthday", 40), ("Both zodiac signs", 200), ("Special date, place and song", 160)]
+            and [o["label"] for o in U["sorular"][0]["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
 kontrol("plan: uzun tire yok; beyan, magaza linki ve 'not an instant download' var", not re.search("[–—]", METIN) and E.beyan_var(U["aciklama"], "en") and LINK == ["4647046047"] and "not an instant download" in U["aciklama"])
 kontrol("plan: metin kapisi temiz (ENGEL)", not E.metin_yasak_kapisi("POST", "/shops/1/listings", data=dict(title=U["baslik"], description=U["aciklama"], tags=",".join(U["etiketler"]), alt_text=METIN), mod="ENGEL"))
 for alan, ad, ek in [("dosya", "dosya varken", dict(dosyalar=[dict(dosya="a.pdf", bayt=1, sha256="")])), ("when_made", "yil araligi", dict(when_made="2020_2026")), ("soru", "bos liste", dict(sorular=[])),
-                     ("soru", "6 soru", dict(sorular=U["sorular"] + [dict(U["sorular"][1], question_text="x")])), ("soru", "ayni soru iki kez", dict(sorular=[U["sorular"][0]] * 2)), ("soru", "46 karakter", soru(1, question_text="x" * 46)),
-                     ("soru", "21 karakterlik secenek", soru(4, options=[dict(label="x" * 21), dict(label="y")])), ("soru", "yinelenen secenek", soru(4, options=[dict(label="x")] * 2)), ("soru", "dropdown'da instructions", soru(0, instructions="x")),
-                     ("soru", "azami karakter yok", soru(1, max_allowed_characters=None)), ("soru", "zorunlu degil", soru(1, required=False)), ("soru", "secenekte fazla alan", soru(4, options=[dict(label="x", ek=1), dict(label="y")])), ("soru", "bilinmeyen tur", soru(1, question_type="file")), ("soru", "instructions uzun", soru(1, instructions="x" * 121))]:
+                     ("soru", "6 soru", dict(sorular=U["sorular"] + [dict(U["sorular"][TX], question_text="x")])), ("soru", "ayni soru iki kez", dict(sorular=[U["sorular"][0]] * 2)), ("soru", "46 karakter", soru(TX, question_text="x" * 46)),
+                     ("soru", "21 karakterlik secenek", soru(DS, options=[dict(label="x" * 21), dict(label="y")])), ("soru", "yinelenen secenek", soru(DS, options=[dict(label="x")] * 2)), ("soru", "dropdown'da instructions", soru(DI, instructions="x")),
+                     ("soru", "azami karakter yok", soru(TX, max_allowed_characters=None)), ("soru", "zorunlu degil", soru(TX, required=False)), ("soru", "secenekte fazla alan", soru(DS, options=[dict(label="x", ek=1), dict(label="y")])), ("soru", "bilinmeyen tur", soru(TX, question_type="file")), ("soru", "instructions uzun", soru(TX, instructions="x" * 121))]:
     plan(**ek); s = Etsy_()
     kontrol(f"plan: {ad} -> DUR, istek yok", f"['{alan}']" in str(kos(s, "taslak", yeni())) and not s.yazim and not s.gets)
 
@@ -139,17 +149,17 @@ x, d2 = Etsy_(soru_ham=dict(questions=[dict(question_text="x")])), yeni()
 kontrol("taslak: taninmayan DOLU soru yaniti -> soru yazilmaz, DUR", "soru yaniti" in str(kos(x, "taslak", d2)) and SORU_YOL not in [b for _, b in x.yazim])
 x = Etsy_(soru_ham=dict(results=[]), soru_bozuk=True)
 kontrol("kontrol: yazimdan sonra soru yaniti bicimi degisikse DUR", "soru yaniti" in str(kos(x, "taslak", yeni())))
-x, d2 = Etsy_(), yeni(); kos(x, "taslak", d2); x.soru[YENI][1]["instructions"] = "elle"; n2 = len(x.yazim)
+x, d2 = Etsy_(), yeni(); kos(x, "taslak", d2); x.soru[YENI][TX]["instructions"] = "elle"; n2 = len(x.yazim)
 kontrol("taslak: elle degismis sorunun ustune yazilmaz", "plandan farkli sorular" in str(kos(x, "taslak", d2)) and len(x.yazim) == n2)
 for kotu in ("premium name", "a\npremium name"):
-    plan(**soru(1, instructions=kotu)); x = Etsy_()
+    plan(**soru(TX, instructions=kotu)); x = Etsy_()
     kontrol(f"taslak: soruda yasak ifade {kotu!r} -> yazim yok", "yasak" in str(kos(x, "taslak", yeni())) and not x.yazim)
-plan(**soru(4, options=[dict(label="premium"), dict(label="y")])); x = Etsy_()
+plan(**soru(DS, options=[dict(label="premium"), dict(label="y")])); x = Etsy_()
 kontrol("taslak: secenekte yasak ifade -> yazim yok", "yasak" in str(kos(x, "taslak", yeni())) and not x.yazim)
 plan()
 
 # --- kontrol bozulmalari yakalar
-for ad, boz in {"soru": lambda x: x.soru[YENI].pop(), "soru ": lambda x: x.soru[YENI][1].update(max_allowed_characters=11), "soru  ": lambda x: x.soru[YENI][4]["options"].pop(), "soru   ": lambda x: x.soru[YENI].reverse(),
+for ad, boz in {"soru": lambda x: x.soru[YENI].pop(), "soru ": lambda x: x.soru[YENI][TX].update(max_allowed_characters=11), "soru  ": lambda x: x.soru[YENI][DS]["options"].pop(), "soru   ": lambda x: x.soru[YENI].reverse(),
                 "soru    ": lambda x: x.soru[YENI][0].update(required=False), "dosya": lambda x: x.dosya[YENI].append(dict(filename="a.pdf", size_bytes=1, rank=1)), "ayar_when_made": lambda x: x.ilan[YENI].update(when_made="2020_2026")}.items():
     t = copy.deepcopy(s); t.dosya404 = False; boz(t); d2 = yeni(); Path(d2, "DURUM.json").write_text(Path(d, "DURUM.json").read_text())
     kontrol(f"kontrol: {ad.strip()} bozulursa FAIL", kos(t, "kontrol", d2) == 1 and json.loads(Path(d2, "KONTROL.json").read_text())["kotu"] == [ad.strip()])
@@ -168,7 +178,7 @@ def yasak(lid, yol):
         return False
 
 
-D.PLAN_KOK = BURASI; D.plan_kur("ikitelefon")
+D.PLAN_KOK = BURASI; D.plan_kur(URUN)
 kontrol("izin: soru yalniz acilan taslaga", not yasak(str(YENI), SORU_YOL) and yasak(None, SORU_YOL) and yasak("5", SORU_YOL) and yasak(str(YENI), SORU_YOL + "&x=1") and yasak(str(YENI), SORU_YOL.partition("?")[0]))
 D.plan_kur("ayniay")
 kontrol("izin: sorusuz (anlik indirilen) planda soru yazimi kapali", yasak(str(YENI), SORU_YOL))
