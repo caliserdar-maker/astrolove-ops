@@ -1,7 +1,7 @@
 name: ozellik-yaz
 # Tek ilanin bos ozelliklerini doldurur (scripts/etsy/ozellik_yaz.py; ilan ve degerler ozellik_liste.json'da).
 # mod oku: SALT OKUMA + yedek. mod yaz: ETSY'YE YAZAR, confirm OZELLIK; yedek Drive'a yazilmadan yazim baslamaz.
-# Serdar onayi 23 Ara 2026: yalniz Oglak dijital 4644914976 (deneme). Betik yalniz active ilana yazar.
+# Serdar onayi 23 Ara 2026: 12 tek burc dijital ilan (once Oglak denemesi, sonra kalan 11). Betik yalniz active ilana yazar.
 permissions:
   actions: read
   contents: read

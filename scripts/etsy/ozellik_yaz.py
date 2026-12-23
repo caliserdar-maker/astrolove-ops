@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tek ilanin BOS ozelliklerini (listing properties) doldurur. ETSY'YE YAZAR: yalniz ozellik_liste.json'daki ilan ve ozellikler.
-Serdar onayi 23 Ara 2026 (kart): yalniz Oglak dijital 4644914976, deneme. Diger 11 ilan ayri onay ister; onaylanmadan listeye girmez.
+Serdar onayi 23 Ara 2026 (kart): once Oglak dijital 4644914976 (deneme), ardindan kalan 11 tek burc dijital. Baska ilan ayri onay ister.
 Cok degerli alan virgullu tek metin gider: form verisinde liste gonderilirse Etsy yalniz son degeri tutar (etiket13_yaz.py dersi).
 
   --mod oku : SALT OKUMA. Ilan + ozellikler okunur, OUT/YEDEK.json ve OUT/PLAN.json yazilir.

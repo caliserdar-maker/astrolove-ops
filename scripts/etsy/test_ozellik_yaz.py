@@ -52,6 +52,7 @@ class Sahte:
                  baslik="Capricorn Zodiac Print, Test", bolum=62121262, kategori=2078):
         self.L = dict(listing_id=lid, state=state, tags=["a", "b"], title=baslik, shop_section_id=bolum, taxonomy_id=kategori,
                       description="Every symbol is an original hand-drawn AstroLoveArt design.", views=1)
+        self.no = LID if lid == 1 else str(lid)
         self.P = {k: list(v) for k, v in (OCC if props is None else props).items()}
         self.ham = ham or {}           # {pid: geri okumada ezilen alanlar}
         self.kota, self.yan, self.etkisiz, self.hata, self.geri_hata, self.yazim, self.istek = kota, yan, etkisiz, hata or {}, geri_hata, [], 0
@@ -63,12 +64,12 @@ class Sahte:
             if self.geri_hata and self.yazim:
                 return Yanit({}, self.kota, 502)
             if url.endswith("/properties"):
-                assert url.endswith(f"/shops/1/listings/{LID}/properties"), url
+                assert url.endswith(f"/shops/1/listings/{self.no}/properties"), url
                 return Yanit(dict(results=[dict(property_id=int(k), property_name=k, value_ids=v, scale_id=None,
                                values=[AD.get(k, {}).get(x, "Birthday") for x in v]) | self.ham.get(k, {}) for k, v in self.P.items()]), self.kota)
-            assert url.endswith(f"/listings/{LID}"), url
+            assert url.endswith(f"/listings/{self.no}"), url
             return Yanit(self.L, self.kota)
-        assert method == "PUT" and f"/shops/1/listings/{LID}/properties/" in url and json is None, (method, url)
+        assert method == "PUT" and f"/shops/1/listings/{self.no}/properties/" in url and json is None, (method, url)
         pid = url.rsplit("/", 1)[1]
         self.yazim.append((pid, data))
         h = self.hata.get(pid)
@@ -118,7 +119,11 @@ def dur(ad, s, *mod, **k):
 
 
 TAM = {**OCC, **PLAN}
-kontrol("onayli liste: yalniz Oglak, 8 ozellik, degerler onayli plan", list(M.ILANLAR) == [LID] and M.beklenen(M.ILANLAR[LID]) == TAM)
+BURC = {"4644713098": "Scorpio", "4644859481": "Aries", "4644874294": "Taurus", "4644914150": "Leo",
+        "4644914354": "Virgo", "4644914558": "Libra", "4644914976": "Capricorn", "4644915186": "Aquarius",
+        "4644915406": "Pisces", "4644922475": "Gemini", "4644922655": "Cancer", "4644923537": "Sagittarius"}   # elle, canli basliklardan
+kontrol("onayli liste: 12 tek burc dijital, 8 ozellik, degerler onayli plan", {k: h["baslik"] for k, h in M.ILANLAR.items()} == {
+    k: b + " Zodiac Print" for k, b in BURC.items()} and all(M.beklenen(h) == TAM and h["yeni"] == M.ILANLAR[LID]["yeni"] for h in M.ILANLAR.values()))
 s = Sahte(); r, o = kos(s, "oku")
 kontrol("oku: yazim yok, yedekte ilan + ozellik", r == 0 and not s.yazim and json.loads(Path(o, "YEDEK.json").read_text())["ozellikler"][0]["value_ids"] == [19])
 s = Sahte(); r, o = kos(s, "oku", "yaz")
@@ -141,7 +146,7 @@ dur("baska kategori", Sahte(kategori=1027))
 dur("baska baslik", Sahte(baslik="Leo Zodiac Print"))
 dur("baska listing_id yaniti", Sahte(lid=1))
 dur("onay sozcugu yanlis", Sahte(), confirm="ozellik")
-s = Sahte(); dur("onaysiz ilan", s, ilan="4644713098"); kontrol("onaysiz ilan: istek de yok", s.istek == 0)
+s = Sahte(); dur("onaysiz ilan", s, ilan="4633968740"); kontrol("onaysiz ilan: istek de yok", s.istek == 0)
 N = M.kota_istek(M.ILANLAR[LID]) + 10
 dur(f"kota {N - 1}", Sahte(kota=N - 1))
 s = Sahte(kota=N); r, _ = kos(s, "oku", "yaz"); kontrol(f"kota {N}: yazar", r == 0)
@@ -174,6 +179,10 @@ s = Sahte(hata={"570246213622": "yok502"}); r, o = kos(s, "oku", "yaz")
 kontrol("son PUT islenmedi, 502: FAIL", r == 1 and sonuc(o)["sonuc"] == "FAIL")
 s = Sahte(geri_hata=True); r, o = kos(s, "oku", "yaz")
 kontrol("geri okunamadi: BELIRSIZ, cikis 1", r == 1 and sonuc(o)["sonuc"] == "BELIRSIZ")
+
+for _l, _b in BURC.items():
+    s = Sahte(lid=int(_l), baslik=_b + " Zodiac Print, Test"); r, o = kos(s, "oku", "yaz", ilan=_l)
+    kontrol(f"{_l} {_b}: yazar, dogru ilan", r == 0 and len(s.yazim) == 8 and {k: sorted(v) for k, v in s.P.items()} == TAM)
 
 # Mutasyon: degerler liste gonderilseydi (1 etiket hatasi) FAIL cikmali
 _put = E.Etsy.put
