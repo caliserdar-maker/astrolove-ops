@@ -77,6 +77,7 @@ def yd(api, shop, pilot, out):
     nit = (api.get(f"/shops/{shop}/listings/{pilot}/properties", ok404=True) or {}).get("results") or []
     tid = L.get("taxonomy_id")
     tax = (api.get(f"/seller-taxonomy/nodes/{tid}/properties", ok404=True) or {}).get("results") or [] if tid else []
+    (out / "TAKSONOMI_HAM.json").write_text(json.dumps(dict(taxonomy_id=tid, ozellikler=tax), ensure_ascii=False, indent=1), encoding="utf-8")
     canli = {}
     for p in inv.get("products") or []:
         for v in p.get("property_values") or []:
