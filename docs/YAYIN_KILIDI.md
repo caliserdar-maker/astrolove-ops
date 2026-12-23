@@ -12,9 +12,9 @@ Uygulama: Merkez KARARLAR_20261218_75, PR #201 (inceleme I3, I4).
   denetlenmez (guvenligi etkilemez: onaylayici zaten yalniz Serdar).
 - **main'deki** is akisi dosyalarinda ilani yayina alabilen her job bu ortama baglidir:
   - u2-ilan-yazici.yml: `yayin` job'u ortamin kendisinde; girdi kapisi yayin modunu yalniz `refs/heads/main`'de gecirir.
-  - Kapi job'u (`serdar-onay`) ile 14 is akisi: dijital77 (etkinlestir-hepsi + DIJITAL77_YAYIN), ana-ilan (yayin + ANA_ILAN_YAYIN; canli + ANA_ILAN_CANLI = yayindaki ilanin gorsel / filmi), pod-night, pod-night2,
+  - Kapi job'u (`serdar-onay`) ile 17 is akisi: set-ilan (yenile / yayin + confirm; taslak acma onaysiz), boga-basak-ilan (yaz / geri + confirm), magaza-standart-guncelle-258 (dry_run=false + MAGAZA_258_STANDART; 23 Ara), dijital77 (tek / parti / etkinlestir-hepsi + confirm), ana-ilan (yayin + ANA_ILAN_YAYIN; canli + ANA_ILAN_CANLI = yayindaki ilanin gorsel / filmi), pod-night, pod-night2,
     pod-desc-update, pod-desc-set, pod-listing-update, pod-listing-create (22 Eki'den beri kapali), etsy-listing-update,
-    pod-crosslink, pod-inventory-update, pod-xsell, wp-listing-activate, seo51 (yalniz geri + GERIAL). Yalniz yazim modu
+    pod-crosslink, pod-inventory-update, pod-xsell, wp-listing-activate, seo51 (yaz + SEO51, geri + GERIAL). Yalniz yazim modu
     (apply + confirm=CANLI / dry_run=false / etkinlestir-hepsi / geri) onay ister; kuru deneme onaysiz kosar; confirm yanlissa
     onay sorulmaz, is akisinin girdi kapisi DUR verir. pod-crosslink ve pod-xsell'de apply varsayilani false.
   - Yazan job'un ilk adimi yazim modunda uc sey ister: kapi success, kapinin deneme no'su = kosunun deneme no'su, ref = refs/heads/main.
@@ -82,6 +82,28 @@ Koseli parantezdeki kod test_yayin_kilidi'deki ornege baglidir: `[F-..]` bilinen
   Yukaridaki tarayicilarin yakaladigi bicimlerde yayina alabilen betigi kosan her job korumali olmali; degilse CI kirmizi
   (bilinen sinirlar disinda). Yeni boyle bir betik ya da is akisi eklenince kapi
   sablonu (`u2_env_koruma.kapi_job_metni`, `onay_sonucu_metni`) birebir eklenir.
+
+## Calisma ani kilidi (Merkez karari 23 Ara 2026: "Etsy'ye yazabilen her is akisi serdar-yayin onayina bagli")
+
+Yukaridaki denetim yalniz ilani YAYINA alabilen isleri baglar. Gorsel, fiyat, etiket, silme gibi yazimlar yapan ~70 eski is akisi
+kapisizdi. Onlari tek tek degistirmek yerine kilit, butun Etsy isteklerinin gectigi yere kondu:
+
+- `etsy_common.yazim_onay_kapisi`: GET disindaki her Etsy istegi (`Etsy._call`, `Etsy.post_file` ve dogrudan istek atan 4 betik) once
+  buradan gecer. Kosu Serdar'in serdar-yayin onayiyla baslamadiysa istek GONDERILMEZ, betik durur ("DUR: YAZIM KILIDI").
+- Onayin isareti `SERDAR_YAYIN_ONAY=<kosu>.<deneme>`; yalniz onayli job'un ilk adimi (`onay_sonucu_metni`) ya da serdar-yayin job'undaki
+  `ISARET_ADIMI` yazar. Baska kosunun ya da eski denemenin isareti, main disi dal ve yerel calistirma gecersizdir. Isaret sablon disinda
+  bir is akisinda gecerse `u2_env_koruma.py --is-akisi-kok` FAIL verir (`isaret_denetle`).
+- Tek istisna, YENI TASLAK acan 4 is akisi (`etsy_common.TASLAK_AKIS`: ana-ilan, dijital-ilan, set-ilan, u2-ilan-yazici), yalniz main'den:
+  yeni taslak acmak ve CANLI durumu `draft` olan ilana gorsel / film / dosya / envanter / soru / ozellik yazmak. Durum her yazimdan once
+  Etsy'den yeniden okunur (yazim basina 1 ek okuma). Acil kapatma: u2-ilan-yazici kendi taslagini yayinda gorurse yalniz `state=inactive` yazabilir (Serdar 18 Ara; yayina alamaz). Baska
+  `state` yazmak, updateListing (taslagi yayina alir), silme, ceviri ve yayindaki ilana
+  dokunmak bu istisnada da YASAK; onay ister.
+- Kapisi olmayan eski bir yazim is akisi yeniden kullanilacaksa once kapi eklenir (`kapi_job_metni`, `KAPI_BAGLANTI`, `onay_sonucu_metni`;
+  ornek: magaza-standart-guncelle-258.yml) ve test_yayin_kilidi `KAPILI` tablosuna yazilir. Kapisiz calistirilirsa ilk yazimda durur, Etsy'ye
+  bir sey gitmez. Kuru deneme ve okuma isleri degismedi.
+- Varsayilan RED: yalniz test dosyasinda tanimli sahte istek fonksiyonu denetlenmez; `requests`i saran uretim kodu da kilitlidir.
+- Bilinen sinir: isaret denetimi yml metnini tarar; depoya yazabilen biri isareti dolayli uretebilir. Kilit yanlisligi onler, depo yetkisinin yerine gecmez.
+- Test: `scripts/etsy/test_yazim_kilidi.py` (ag kapali).
 
 ## Sinir (bilinen acik)
 

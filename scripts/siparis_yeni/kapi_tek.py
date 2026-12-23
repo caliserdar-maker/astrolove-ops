@@ -6,6 +6,7 @@ aciklanamayan murekkep; kenar payi; zemin. Isim / not istenmediyse o alanda mure
 Ortak olcum araclari ve esikler kapi.py'den."""
 import functools
 import json
+import sys
 
 import cv2
 import numpy as np
@@ -205,4 +206,15 @@ def olc(a, i, T):
     A, B = K.zemin_bloklari(a, i, T, H)
     fark = np.abs(A - B).max(2)[dis]
     o["zemin"] = (fark.size > .2 * h * w and float(fark.max()) <= K.zemin_siniri(i), (round(float(fark.max()), 2), round(fark.size / (h * w), 2)))
+    return o
+
+
+def olc_yeni(a, i, T):
+    """yeni altinli poster: olc() ile ayni olcumler; eski altinin sabit ton araliklari yerine her oge bu burcun tablosuyla boyanmis haliyle karsilastirilir (dijital paketteki altin_boya, ayni 4 sinir)"""
+    import tek_dijital_kapi as D
+    o = olc(a, i, T)
+    o.pop("altin_tonu")
+    r = o.pop("altin_rengi")[1]
+    o["sembol_altin"] = (all(v >= .7 for ad, v in r.items() if "halka" in ad), min(v for ad, v in r.items() if "halka" in ad))
+    o["altin_boya"] = D.altin_boya(a, i, T, sys.modules[__name__])
     return o

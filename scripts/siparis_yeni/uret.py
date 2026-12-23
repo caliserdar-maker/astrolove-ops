@@ -101,12 +101,20 @@ def ciz(i, T, gecici):
         return O.poster({"KEDI": "KEDI", "KOPEK": "KOPEK_2"}[i["hayvan"]], "B" if i["burc2"] else "A", *O.T.BOY[i["olcu"]], i["burc1"], i["isim1"], i["mesaj"],
                         i["burc2"] or None, i["isim2"] or None), O.BU.kaydet
     if "_" not in i["cift"]:                                # tek burc posteri
-        if i["teslim"] != "baski" or i["altin"] != 1:       # dijital ilan 5 oranlik paket ister: tek_dijital_uret.py
+        if i["teslim"] != "baski" or i["altin"] != 2:       # dijital ilan 5 oranlik paket ister: tek_dijital_uret.py
             raise SystemExit("DUR: tek burc dijital bu betikle uretilmez")
         if not (T / "uretici/parilti_tek.json").is_file():  # yoksa cizim kodu kendisi yeni yildiz yeri uretir
             raise SystemExit("DUR: paket")
+        b2 = f"{i['cift']}_{i['cift']}"                     # yeni altin (Serdar 23 Ara 13:35), burcun kendi ciftinin tablosu
+        sys.path.insert(0, str(T / "standart/ALTIN2"))
+        altin_ac(T / "standart/ALTIN2", b2)
+        import cift_hazirla as C
+        C.cift(b2), C.tek(i["cift"])
+        import cift_ciz as Z
+        Z.sec(b2)                                           # paketin ogeler dosyasinda cift sembolu yer tutucudur; secilmezse altin boyamasi durur
         import tek_uret as U
-        return U.poster1(i["cift"], i["renk"], *U.BOY[i["olcu"]], i["isim1"], i["mesaj"]), U.kaydet
+        import yeni_altin as YA
+        return YA.tek_poster(i["cift"], i["renk"], *U.BOY[i["olcu"]], i["isim1"], i["mesaj"]), U.kaydet
     import cift_hazirla as C
     C.cift(i["cift"])
     for b in set(i["cift"].split("_")):
@@ -123,8 +131,8 @@ def ciz(i, T, gecici):
 
 
 def kucult(im, boy):
-    """kayan noktada alan ortalamasi, titresimle yuvarlanir (gecis basamaklanmasin; kapi: kesit_olcum.onizleme_denetle)"""
-    F = np.stack([np.asarray(c.convert("F").resize(boy, Image.BOX), np.float32) for c in im.convert("RGB").split()], -1)
+    """kayan noktada ucgen suzgec (BOX tam kat olmayan boyda altin kenari dalgalandirir), titresimle yuvarlanir (gecis basamaklanmasin; kapi: kesit_olcum.onizleme_denetle)"""
+    F = np.stack([np.asarray(c.convert("F").resize(boy, Image.BILINEAR), np.float32) for c in im.convert("RGB").split()], -1)
     r = np.random.default_rng(7)
     F += r.random(F.shape, dtype=np.float32) - r.random(F.shape, dtype=np.float32)
     return Image.fromarray(np.clip(np.round(F), 0, 255).astype(np.uint8))

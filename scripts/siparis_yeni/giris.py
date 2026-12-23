@@ -35,7 +35,8 @@ def maskeler(d):
 
 
 def olay(yol, K):
-    g = json.loads(Path(yol).read_text(encoding="utf-8")).get("inputs") or {}
+    g = json.loads(Path(yol).read_text(encoding="utf-8"))                   # is akisi yalniz girdileri verir; ham olay dosyasi da okunur
+    g = (g.get("inputs") if "inputs" in g else g) or {}
     r, kaynak = str(g.get("receipt") or ""), g.get("kaynak")
     f = {k: "" if g.get(k) in (None, "-") else str(g[k]) for k in FORM}
     if any(SATIR.search(v) for v in (r, *f.values())):                      # maskeden ONCE: cok satirli degerin kalani ekrana dusebilir
@@ -201,7 +202,7 @@ def denetle(okuma, r, form=None):
         if fark:
             fark = f"formdaki {fark} Etsy siparisinden farkli"
             print(f"::warning title=FORM FARKLI::{fark}: dosya uretilir, siparis kontrol_et kalir")
-    if form and paket_mi(f["kalemler"][0]) and not acik("tek_burc_bos_yazisiz") and not (yazi(f["kalemler"][0]) or [""])[0]:
+    if form and paket_mi(f["kalemler"][0]) and not acik("tek_burc_bos_yazisiz", f["kalemler"][0].get("listing_id")) and not (yazi(f["kalemler"][0]) or [""])[0]:
         fark = f"dosyalar ISIMSIZ uretildi, ilan metni ise bos isimde burc adi yazilacagini soyluyor. {fark}".strip()
     if ana or ozel:                                                   # gercek sipariste listeden secilen degerin yazimi OLCULMEDI: olculup bu satir kaldirilana kadar insan bakar
         fark = f"burclar alicinin listeden secimi, isim ve burc eslesmesine Etsy'den bak. {fark}".strip()

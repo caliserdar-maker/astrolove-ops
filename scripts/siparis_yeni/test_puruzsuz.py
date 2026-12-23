@@ -97,6 +97,12 @@ for k, ad in (("MB", "Midnight Blue"), ("BN", "Burgundy Night"), ("EN", "Emerald
             b = zemin_farki(np.clip(np.round(f(d)), 0, 255).astype(np.uint8), k)
             t(f"{k}: {bad} zemin olcusunde kalir", b > S, b)
         t(f"{k}: baski zemin olcusu dokusuz beklenenle", zemin_farki(a, k, "baski") <= KP.E_ZEMIN["baski"] < zemin_farki(d.astype(np.uint8), k, "baski"))
+        for bad, q in (("ters", a[::-1]), ("yazi seridi silinmis", np.where((np.arange(H) // 60 == 38)[:, None, None] | (np.arange(H) // 60 == 39)[:, None, None], a[:, :1], a))):      # tek poster onizlemesi baska icerikle
+            y = on.read_bytes()
+            U.onizleme(Image.fromarray(q.astype(np.uint8)), on, True)
+            o = KP.denetle({"teslim": "baski"}, g / "baski", g)
+            t(f"{k}: onizleme {bad} kapida kalir", not o["onizleme"][0] and o["halkasiz_onizleme"][0], o["onizleme"][1])
+            on.write_bytes(y)
         # bilinen kotu
         im.save(dij, quality=95, subsampling=0, dpi=(300, 300), icc_profile=P.ICC)
         o = KP.denetle({"teslim": "dijital"}, g / "dijital", g)
@@ -116,6 +122,20 @@ for ad, renk in (("siyah", (0, 0, 0)), ("krem", (251, 246, 234)), ("beyaz", (255
     b[700:760, 300:900] = (212, 150, 50)
     o = P.hazirla(Image.fromarray(b))
     t(f"{ad} zemin degismez", np.array_equal(np.asarray(o), b))
+# altin kenar onizlemede duz (BOX tam kat olmayan boyda dalgalandiriyordu)
+def dalga(im):
+    g = (np.asarray(im.convert("L"), np.float32) - 60) / 140
+    y = np.arange(200, 1800)
+    v = np.array([a - 8 + g[b, a - 8:a + 8].sum() for a, b in zip((im.width * .25 + y * .3).astype(int), y)])
+    return round(float(np.abs(v - np.polyval(np.polyfit(y, v, 1), y)).max()), 2)
+
+
+for w, h in ((1500, 2100), (3300, 4200)):
+    X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    e = Image.fromarray((60 + 140 * np.clip(w * .25 + Y * .3 - X, 0, 1)).astype(np.uint8)).convert("RGB")
+    boy = round(w * 2000 / h), 2000
+    d = dalga(U.kucult(e, boy)), dalga(e.resize(boy, Image.BOX))
+    t(f"kucultmede kenar duz ({w}x{h}): sapma < 0.2 px; bilinen kotu BOX", d[0] < .2 <= d[1], d)
 x = Image.fromarray(poster("MB")[:1500, :1200])
 t("ayni girdi ayni cikti", np.array_equal(np.asarray(P.hazirla(x)), np.asarray(P.hazirla(x))))
 durur("16 bit", lambda: P.hazirla(Image.new("I;16", (9, 9))))

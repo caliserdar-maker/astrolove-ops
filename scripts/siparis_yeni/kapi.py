@@ -28,6 +28,7 @@ SINIR = {"baski": 100_000_000, "dijital": 20_000_000}
 DUZ = {"DB": (0, 0, 0), "LC": (251, 246, 234), "PW": (255, 255, 255)}
 OW = 1600                                                  # olcum genisligi (5x7 dosyasi 1500: buyutulur)
 E_YAZI, E_SEMBOL, E_SIMGE = 0.006, 0.0005, 0.004            # en buyuk uyusmayan leke / kutu yuksekligi^2
+E_ONIZLEME_BLOK = 10.0                                    # onizlemede en farkli 20 px blok: dogru 40 onizlemede en cok 2.3; ters, ayna ya da silinmis isim en az 70 (23 Ara)
 E_ZEMIN = {"baski": 1.0, "dijital": 1.0}                   # zemin 16 px blok ortalamasi farki (0-255); dijitalde onayli doku beklenene katilir (23 Ara: 1.6 idi; 123 dosyada olculen en cok .71)
 E_ZEMIN_JPG_DUZ = 1.6                                      # dijital siyah, krem, beyaz: JPG kremi 1 basamak kaydirir (251 -> 250, her dosyada 1.0); 23 Ara oncesinin siniri aynen
 E_YER, E_YER_YAZI = 3.0, 6.0                               # oge kutusunun kenari, 1600 birimlik ende; yazida ince tirnak uclari kucuk boyda silinir (olculen en cok 1.7 ve 4.3)
@@ -476,6 +477,19 @@ def _f_orani(i, T):
     return min(1.0, 1300 / g)
 
 
+def blok_farki(a, b):
+    """iki ayni boy resmin en farkli 20 px blogu: ortalama farkin gormedigi yer degismis, ters ya da silinmis oge burada cikar"""
+    h, w = a.shape[0] // 20, a.shape[1] // 20
+    blok = lambda x: x[:h * 20, :w * 20].reshape(h, 20, w, 20, 3).mean((1, 3))
+    return round(float(np.abs(blok(a) - blok(b)).max()), 1)
+
+
+def onizleme_blok(yol, mo):
+    """tek poster onizlemesi teslim dosyasinin kucuk hali mi"""
+    with Image.open(yol) as p, Image.open(mo) as m:
+        return blok_farki(*(np.asarray(x.convert("RGB"), np.float32) for x in (p.convert("RGB").resize(m.size, Image.BILINEAR), m)))
+
+
 def denetle(kisisel, klasor, T):
     i = oku(kisisel)
     if i.get("set"):
@@ -501,9 +515,10 @@ def denetle(kisisel, klasor, T):
             o.update(olc(np.asarray(im), i, T))
         else:                                              # tek burc posteri
             import kapi_tek
-            o.update(kapi_tek.olc(np.asarray(im), i, T))
+            o.update(kapi_tek.olc_yeni(np.asarray(im), i, T))
         d = onizleme_denetle(yol, klasor / f"{ad}_Preview.jpg")
-        o["onizleme"] = (d["musteri_PASS"], d["musteri_icerik_fark"])
+        f = onizleme_blok(yol, klasor / f"{ad}_Preview.jpg")
+        o["onizleme"] = (d["musteri_PASS"] and f < E_ONIZLEME_BLOK, (d["musteri_icerik_fark"], f))
         # ekranda gorulen dosyada zemin halkasiz, lekesiz ve ortak aractan cikmis (Serdar 23 Ara); baski PNG'si bu kapiya girmez
         for ad2, y in (("halkasiz_onizleme", klasor / f"{ad}_Preview.jpg"), *((("halkasiz_dosya", yol),) if i["teslim"] == "dijital" else ())):
             with Image.open(y) as g:

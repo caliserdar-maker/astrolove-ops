@@ -25,7 +25,6 @@ ORTA_Y, ORTA_R, SEMBOL_R, MESAJ_Y = .568, .371, .237, 1.083
 KUCUK_Y, KUCUK_R, KUCUK_KAT = .990, .075, 1.7              # 2'li: kucuk eclips; cizgisi resmi eclipsin 1,7 kati, icindeki sembol 3'lunun orta panosundaki oranda
 K7 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
 E_ONIZLEME = 4.0
-E_ONIZLEME_BLOK = 10.0                                    # panodaki en farkli 20 px blok: dogru 7 sette en cok 1.9, ters sira en az 91, silinmis isim en az 87 (23 Ara; ortalama tek basina krem sette ters sirayi kaciriyordu)
 
 
 def dikey(H, orta):
@@ -233,15 +232,14 @@ def onizleme(yollar, mo):
     if im.shape != (boy + 2 * ara, len(P) * (en + ara) + ara, 3):
         return False, list(im.shape)
     duvar, f, g = np.ones(im.shape[:2], bool), [], []
-    blok = lambda x: x[:boy // 20 * 20, :en // 20 * 20].reshape(boy // 20, 20, en // 20, 20, 3).mean((1, 3))
     for n, p in enumerate(P):
         d = np.s_[ara:ara + boy, ara + n * (en + ara):ara + n * (en + ara) + en]
-        kucuk = np.asarray(p.resize((en, boy), Image.BOX), np.float32)
+        kucuk = np.asarray(p.resize((en, boy), Image.BILINEAR), np.float32)
         f.append(round(float(np.abs(kucuk - im[d]).mean()), 2))
-        g.append(round(float(np.abs(blok(kucuk) - blok(im[d])).max()), 1))
+        g.append(K.blok_farki(kucuk, im[d]))
         duvar[d] = False
     f.append(round(float(np.abs(im[duvar] - np.float32(SET_DUVAR)).mean()), 2))
-    return max(f) < E_ONIZLEME and max(g) < E_ONIZLEME_BLOK, [f, g]
+    return max(f) < E_ONIZLEME and max(g) < K.E_ONIZLEME_BLOK, [f, g]
 
 
 def denetle(i, klasor, T):

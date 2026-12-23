@@ -21,15 +21,15 @@ on:
 
 jobs:
   serdar-onay:
-    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yalniz mod=geri + onay GERIAL Serdar onayi ister: seo51_yaz.py geri yolu yedekten state korumasi
-    # olmadan updateListing yazar (taslaga yazim taslagi yayina alir, CLAUDE.md 7 Eyl). yedek / ham (salt okuma) ve yaz (yazmadan once
-    # canli state active denetimi) onaysiz; onay yanlissa onay sorulmaz, yazim adimi DUR verir.
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): mod=yaz + SEO51 ve mod=geri + GERIAL Serdar onayi ister (23 Ara: calisma ani kilidi); seo51_yaz.py geri yolu yedekten state korumasi
+    # olmadan updateListing yazar (taslaga yazim taslagi yayina alir, CLAUDE.md 7 Eyl). yedek / ham (salt okuma) onaysiz;
+    # onay yanlissa onay sorulmaz, yazim adimi DUR verir.
     # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
     # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
     # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
     # Korumasi adimi environment'i okur, required_reviewers'da depo sahibi yoksa FAIL (u2-ilan-yazici ile ayni adim). Sir yok, Etsy yok.
     # Denetim: scripts/etsy/u2_env_koruma.py --is-akisi-kok (test_yayin_kilidi.py, CI ai-beyan-test v2-test).
-    if: ${{ inputs.mod == 'geri' && inputs.onay == 'GERIAL' }}
+    if: ${{ (inputs.mod == 'geri' && inputs.onay == 'GERIAL') || (inputs.mod == 'yaz' && inputs.onay == 'SEO51') }}
     environment: serdar-yayin
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -65,13 +65,13 @@ jobs:
           echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"
   is:
     needs: serdar-onay
-    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!(inputs.mod == 'geri' && inputs.onay == 'GERIAL') && needs.serdar-onay.result == 'skipped')) }}
+    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!((inputs.mod == 'geri' && inputs.onay == 'GERIAL') || (inputs.mod == 'yaz' && inputs.onay == 'SEO51')) && needs.serdar-onay.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
       - name: Serdar onay sonucu (yazim modunda zorunlu)
         env:
-          YAZIM: ${{ inputs.mod == 'geri' && inputs.onay == 'GERIAL' }}
+          YAZIM: ${{ (inputs.mod == 'geri' && inputs.onay == 'GERIAL') || (inputs.mod == 'yaz' && inputs.onay == 'SEO51') }}
           ONAY: ${{ needs.serdar-onay.result }}
           ONAY_DENEME: ${{ needs.serdar-onay.outputs.deneme }}
           KOSU_DENEME: ${{ github.run_attempt }}
@@ -86,6 +86,7 @@ jobs:
             # Etsy yazim modu yalniz main'den (docs/YAYIN_KILIDI.md): baska daldaki is akisi kopyasi kapiyi tasimayabilir
             [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim modu yalniz main'den calisir (ref '$REF'). DUR."; exit 1; }
             echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME, $REF)"
+            echo "SERDAR_YAYIN_ONAY=$GITHUB_RUN_ID.$KOSU_DENEME" >> "$GITHUB_ENV"   # calisma ani kilidi (etsy_common.yazim_onay_kapisi)
           else
             echo "Yazim modu degil: Serdar onayi gerekmez"
           fi

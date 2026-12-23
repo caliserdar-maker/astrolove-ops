@@ -229,6 +229,11 @@ jobs:
           [ -n "$P" ] || { echo "::error::serdar-yayin dal politikasi okunamadi; yayin yok"; exit 1; }
           PF=$(mktemp); printf '%s' "$P" > "$PF"
           printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP" --politika "$PF"
+      - name: Serdar onay isareti (calisma ani yazim kilidi; etsy_common.yazim_onay_kapisi)
+        run: |
+          set -euo pipefail
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::yazim yalniz main'den"; exit 1; }
+          echo "SERDAR_YAYIN_ONAY=$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Kurulum
