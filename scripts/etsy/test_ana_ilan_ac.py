@@ -72,7 +72,7 @@ class Sahte:
         boy = [*P_ASIL["boylar"], ['24×30"', 93.74]]
         self.inv = {REF: self._inv([(html.escape(b), r, f, 999) for b, f in boy for r in P["renkler"]])}
         self.oz = {REF: dict(OZ)}
-        self.soru, self.bag = {}, {}
+        self.soru, self.bag, self.dosya, self.uzerine = {}, {}, {}, True
 
     def _inv(self, s):
         return dict(products=[dict(property_values=[dict(property_id=513, property_name="Size", values=[b], value_ids=[abs(hash(b)) % 10**9]),
@@ -136,7 +136,12 @@ class Sahte:
             return Yanit({}, self.kota, 500)
         assert url.endswith(f"/shops/1/listings/{YENI}/images"), url
         self.sayac += 1
-        self.ilan[YENI]["images"].append(dict(listing_image_id=self.sayac, rank=int(data["rank"]), alt_text=html.escape(data["alt_text"]), full_width=2000, full_height=2000))
+        yeni_ = [x for x in self.ilan[YENI]["images"] if not (data.get("overwrite") == "true" and self.uzerine and x["rank"] == int(data["rank"]))]
+        eski_ = [x["listing_image_id"] for x in self.ilan[YENI]["images"] if x not in yeni_]
+        self.bag[YENI] = [x for x in self.bag.get(YENI, []) if x["image_id"] not in eski_]          # gorsel gidince renk bagi da duser
+        self.dosya[int(data["rank"])] = files["image"][1].read()
+        self.ilan[YENI]["images"] = yeni_
+        yeni_.append(dict(listing_image_id=self.sayac, rank=int(data["rank"]), alt_text=html.escape(data["alt_text"]), full_width=2000, full_height=2000))
         return Yanit(dict(listing_image_id=self.sayac), self.kota, 201)
 
 
@@ -223,6 +228,45 @@ E.BEYAN_HATA.clear()                           # beklenen engel; surec cikisinda
 P["aciklama"] = P_ASIL["aciklama"] + " premium"; s = Sahte()
 kontrol("taslak: yasak ifade -> DUR, yazim yok", str(kos(s, "taslak", yeni())).startswith("DUR: metin") and not s.yazim)
 P["aciklama"] = P_ASIL["aciklama"]
+
+# --- gorsel degistirme
+s, d = Sahte(), yeni(); kos(s, "taslak", d); n = len(s.yazim)
+kontrol("gorsel: degisen yoksa yazim yok", kos(s, "gorsel", d) == 0 and len(s.yazim) == n)
+eski_plan = copy.deepcopy(P["gorseller"])
+
+
+def plan_gorsel(sira, ek):
+    for i in sira:
+        g_ = P["gorseller"][i]; v = (g_["dosya"] + ek).encode()
+        Path(MEDYA, g_["dosya"]).write_bytes(v); g_["sha256"] = hashlib.sha256(v).hexdigest()
+
+
+plan_gorsel((0, 15, 16), "yeni")
+kontrol("yayin: taslakta eski gorsel varken -> DUR", "gorseller plandaki" in str(kos(s, "yayin", d)) and s.ilan[YENI]["state"] == "draft")
+once = [x["listing_image_id"] for x in s.ilan[YENI]["images"]]
+kontrol("gorsel: confirm yanlis -> DUR", str(kos(s, "gorsel", d, confirm="")).startswith("DUR") and len(s.yazim) == n)
+r = kos(s, "gorsel", d)
+sonra = [x["listing_image_id"] for x in sorted(s.ilan[YENI]["images"], key=lambda x: x["rank"])]
+kontrol("gorsel: yalniz 3 gorsel degisir, 18 kalir, renk bagi yenilenir, taslak kalir", r == 0 and [i for i in range(18) if once[i] != sonra[i]] == [0, 15, 16] and len(sonra) == 18
+        and len(s.yazim) == n + 4 and s.dosya[17].endswith(b"yeni") and len(s.bag[YENI]) == 6 and s.ilan[YENI]["state"] == "draft")
+kontrol("gorsel: sonrasinda yayin gecer", kos(copy.deepcopy(s), "yayin", d) == 0)
+for kes in range(1, 20):          # DURUM'da gorsel kaydi olmayan taslak (ilk surumun actigi) + her adimda kesinti
+    s, d = Sahte(), yeni(); kos(s, "taslak", d); lid_ = json.loads(Path(d, "DURUM.json").read_text())["listing_id"]
+    Path(d, "DURUM.json").write_text(json.dumps(dict(listing_id=lid_))); s.kes = len(s.yazim) + kes
+    a, b = kos(s, "gorsel", d), kos(s, "gorsel", d)
+    if a == 0 or b != 0 or len(s.ilan[YENI]["images"]) != 18:
+        kontrol(f"gorsel: {kes}. yazimda kesinti toparlanir ({a} / {b})", False)
+        break
+else:
+    kontrol("gorsel: kayitsiz taslakta 18 gorsel de yenilenir, 19 kesinti noktasi toparlanir", True)
+s, d = Sahte(), yeni(); kos(s, "taslak", d); plan_gorsel((3, 4), "2"); s.uzerine = False; n = len(s.yazim)
+kontrol("gorsel: ustune yazma calismaz, eski kalirsa ilk gorselde DUR", "degismedi" in str(kos(s, "gorsel", d)) and len(s.yazim) == n + 1)
+s, d = Sahte(), yeni(); kos(s, "taslak", d); plan_gorsel((3,), "3"); s.ilan[YENI]["state"] = "active"; n = len(s.yazim)
+kontrol("gorsel: ilan yayindaysa yazim yok", str(kos(s, "gorsel", d)).startswith("DUR") and len(s.yazim) == n)
+kontrol("gorsel: taslak yoksa DUR", "taslak acilmamis" in str(kos(Sahte(), "gorsel", yeni())))
+P["gorseller"][:] = eski_plan
+for g in P["gorseller"]:
+    Path(MEDYA, g["dosya"]).write_bytes(g["dosya"].encode())
 
 # --- kontrol tek tek bozulmalari yakalar
 s, d = Sahte(), yeni(); kos(s, "taslak", d)
