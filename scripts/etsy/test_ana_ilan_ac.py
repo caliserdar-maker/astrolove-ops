@@ -73,6 +73,7 @@ class Sahte:
         self.inv = {REF: self._inv([(html.escape(b), r, f, 999) for b, f in boy for r in P["renkler"]])}
         self.oz = {REF: dict(OZ)}
         self.soru, self.bag, self.dosya, self.uzerine = {}, {}, {}, True
+        self.bayat, self.boysuz, self._eski = 0, set(), None      # bayat: yuklemeden sonraki ilk N okuma eski galeri; boysuz: boyu yazilmayan siralar
 
     def _inv(self, s):
         return dict(products=[dict(property_values=[dict(property_id=513, property_name="Size", values=[b], value_ids=[abs(hash(b)) % 10**9]),
@@ -106,6 +107,9 @@ class Sahte:
         son = yol.split(str(lid), 1)[1]
         L = self.ilan[lid]
         if method == "GET":
+            if son == "" and self._eski and self._eski[0] > 0:
+                self._eski[0] -= 1
+                L = dict(L, images=self._eski[1])
             return y({"": L, "/inventory": self.inv[lid], "/personalization": dict(personalization_questions=self.soru.get(lid, [])),
                       "/variation-images": dict(results=self.bag.get(lid, [])),
                       "/properties": dict(results=[dict(property_id=a, property_name=k, value_ids=[b], values=[html.escape(c)], scale_id=None) for k, (a, b, c) in self.oz[lid].items()])}[son])
@@ -136,12 +140,13 @@ class Sahte:
             return Yanit({}, self.kota, 500)
         assert url.endswith(f"/shops/1/listings/{YENI}/images"), url
         self.sayac += 1
+        self._eski = [self.bayat, copy.deepcopy(self.ilan[YENI]["images"])]
         yeni_ = [x for x in self.ilan[YENI]["images"] if not (data.get("overwrite") == "true" and self.uzerine and x["rank"] == int(data["rank"]))]
         eski_ = [x["listing_image_id"] for x in self.ilan[YENI]["images"] if x not in yeni_]
         self.bag[YENI] = [x for x in self.bag.get(YENI, []) if x["image_id"] not in eski_]          # gorsel gidince renk bagi da duser
         self.dosya[int(data["rank"])] = files["image"][1].read()
         self.ilan[YENI]["images"] = yeni_
-        yeni_.append(dict(listing_image_id=self.sayac, rank=int(data["rank"]), alt_text=html.escape(data["alt_text"]), full_width=2000, full_height=2000))
+        yeni_.append(dict(listing_image_id=self.sayac, rank=int(data["rank"]), alt_text=html.escape(data["alt_text"]), full_width=None if int(data["rank"]) in self.boysuz else 2000, full_height=2000))
         return Yanit(dict(listing_image_id=self.sayac), self.kota, 201)
 
 
@@ -263,6 +268,18 @@ s, d = Sahte(), yeni(); kos(s, "taslak", d); plan_gorsel((3, 4), "2"); s.uzerine
 kontrol("gorsel: ustune yazma calismaz, eski kalirsa ilk gorselde DUR", "degismedi" in str(kos(s, "gorsel", d)) and len(s.yazim) == n + 1)
 s, d = Sahte(), yeni(); kos(s, "taslak", d); plan_gorsel((3,), "3"); s.ilan[YENI]["state"] = "active"; n = len(s.yazim)
 kontrol("gorsel: ilan yayindaysa yazim yok", str(kos(s, "gorsel", d)).startswith("DUR") and len(s.yazim) == n)
+s, d = Sahte(), yeni(); kos(s, "taslak", d); plan_gorsel((3, 6), "4"); s.bayat = 3
+kontrol("gorsel: galeri okumasi 3 kez bayat gelirse bekler, PASS", kos(s, "gorsel", d) == 0)
+s, d = Sahte(), yeni(); kos(s, "taslak", d); plan_gorsel((3,), "5"); s.ilan[YENI]["images"][11]["rank"] = 19; n = len(s.yazim)
+kontrol("gorsel: sira numarasi atlamissa yazim yok", "sira numaralari" in str(kos(s, "gorsel", d)) and len(s.yazim) == n)
+s, d = Sahte(), yeni(); kos(s, "taslak", d); plan_gorsel((3,), "6"); s.boysuz = {4}
+a = kos(s, "gorsel", d); s.boysuz = set()
+kontrol("gorsel: boyu yazilmayan gorsel FAIL, sonraki kosu yeniler", a == 1 and kos(s, "gorsel", d) == 0)
+t = copy.deepcopy(s); t.ilan[YENI]["images"][2]["listing_image_id"] = 5
+kontrol("yayin: canli gorsel kimligi kayittakinden farkli -> DUR", "gorseller plandaki" in str(kos(t, "yayin", d)) and t.ilan[YENI]["state"] == "draft")
+P["kullanilmaz"] = [P["gorseller"][3]["sha256"]]
+kontrol("lekeli gorsel planda kalirsa gorsel ve yayin DUR", "lekeli" in str(kos(s, "gorsel", d)) and "gorseller plandaki" in str(kos(s, "yayin", d)) and s.ilan[YENI]["state"] == "draft")
+P["kullanilmaz"] = []
 kontrol("gorsel: taslak yoksa DUR", "taslak acilmamis" in str(kos(Sahte(), "gorsel", yeni())))
 P["gorseller"][:] = eski_plan
 for g in P["gorseller"]:
@@ -273,7 +290,7 @@ s, d = Sahte(), yeni(); kos(s, "taslak", d)
 for ad, boz in {"soru": lambda x: x.soru[YENI][0]["options"].pop(), "renk_gorsel": lambda x: x.bag[YENI][0].update(image_id=1001), "ozellik": lambda x: x.oz[YENI].pop("Room"),
                 "secenek_fiyat": lambda x: x.inv[YENI]["products"][3]["offerings"][0]["price"].update(amount=1), "gorsel_sayi_alt": lambda x: x.ilan[YENI]["images"][2].update(alt_text="z"),
                 "gorsel_boy": lambda x: x.ilan[YENI]["images"][2].update(full_width=900), "secenek_sirasi": lambda x: x.inv[YENI]["products"].reverse(),
-                "durum": lambda x: x.ilan[YENI].update(state="inactive")}.items():
+                "gorsel_sira": lambda x: x.ilan[YENI]["images"][17].update(rank=19), "durum": lambda x: x.ilan[YENI].update(state="inactive")}.items():
     t = copy.deepcopy(s); boz(t); d2 = yeni(); Path(d2, "DURUM.json").write_text(Path(d, "DURUM.json").read_text())
     r = kos(t, "kontrol", d2)
     kontrol(f"kontrol: {ad} bozulursa FAIL", r == 1 and ad in json.loads(Path(d2, "KONTROL.json").read_text())["kotu"])

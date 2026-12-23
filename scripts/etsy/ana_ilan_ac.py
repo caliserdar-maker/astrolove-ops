@@ -30,7 +30,7 @@ PLAN = json.loads(Path(__file__).with_name("ana_ilan.json").read_text(encoding="
 ONAY = {"taslak": "ANA_ILAN_TASLAK", "gorsel": "ANA_ILAN_TASLAK", "yayin": "ANA_ILAN_YAYIN"}
 P_BOY, P_RENK = 513, 200
 DURUMLAR = ("draft", "active", "inactive", "expired", "sold_out")
-ISTEK = 75          # tahmin: 18 gorsel + 12 yazim + okumalar
+ISTEK = 160         # en kotu durum: 18 gorsel x (yazim + okumalar) + 12 yazim + kontrol
 KOPYA = ("who_made", "when_made", "is_supply", "shipping_profile_id", "return_policy_id", "should_auto_renew", "is_customizable")
 ZORUNLU = ("who_made", "when_made", "is_supply", "shipping_profile_id", "return_policy_id")
 BEKLE_SN = 5
@@ -208,7 +208,7 @@ def kontrol(api, shop, lid, ref, durum):
              malzeme=[duz(t) for t in L.get("materials") or []] == PLAN["malzeme"], kategori=L.get("taxonomy_id") == PLAN["kategori"],
              bolum=L.get("shop_section_id") == PLAN["bolum"], tur=(L.get("listing_type") or L.get("type")) == "physical", ortak=ortaklar(L) == ref["ortaklar"],
              gorsel_sayi_alt=[duz(x.get("alt_text")) for x in R] == [g["alt"] for g in PLAN["gorseller"]],
-             gorsel_boy=bool(R) and all((x.get("full_width"), x.get("full_height")) == (2000, 2000) for x in R),
+             gorsel_sira=[x.get("rank") for x in R] == list(range(1, len(PLAN["gorseller"]) + 1)), gorsel_boy=bool(R) and all((x.get("full_width"), x.get("full_height")) == (2000, 2000) for x in R),
              secenek_fiyat=sorted(s) == sorted(beklenen_secenek(ref)), secenek_sirasi=[x[:2] for x in s] == [x[:2] for x in beklenen_secenek(ref)],
              soru=soru_ozeti(q) == soru_ozeti(PLAN["sorular"]),
              ozellik={a: sorted(map(int, p["value_ids"])) for a, p in oz.items()} == {a: sorted(h["value_ids"]) for a, h in ref["ozellik"].items()},
@@ -220,7 +220,7 @@ def kontrol(api, shop, lid, ref, durum):
     return k, canli
 
 
-def kontrol_yaz(api, shop, lid, ref, durum, out, ad="KONTROL.json", tur=3):
+def kontrol_yaz(api, shop, lid, ref, durum, out, ad="KONTROL.json", tur=6):
     for i in range(tur):
         k, canli = kontrol(api, shop, lid, ref, durum)
         kotu = [a for a, v in k.items() if not v]
@@ -238,6 +238,8 @@ def kontrol_yaz(api, shop, lid, ref, durum, out, ad="KONTROL.json", tur=3):
 # ---------------------------------------------------------------- yazim
 def gorsel_dosyalari(klasor):
     yol = []
+    if set(ozetler().values()) & set(PLAN["kullanilmaz"]):
+        dur("planda kullanilmayacak (lekeli) gorsel var")
     for g in PLAN["gorseller"]:
         p = Path(klasor, g["dosya"])
         if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest() != g["sha256"]:
@@ -287,23 +289,32 @@ def gorsel(api, shop, ref, medya, durum_yol, out):
     """Taslaktaki gorselleri plandakilerle degistirir. DURUM.json 'gorsel' = sira -> yuklenen dosyanin ozeti; kayitsiz sira degismis sayilir."""
     yol, d, h = gorsel_dosyalari(medya), durum_oku(durum_yol), ozetler()
     lid = d.get("listing_id") or dur("durum dosyasi yok: taslak acilmamis")
-    api.lid, var = lid, d.setdefault("gorsel", {})
-    degisen = [k for k in h if var.get(k) != h[k]]
+    api.lid, var, kimlik = lid, d.setdefault("gorsel", {}), d.setdefault("kimlik", {})
+    ilk = gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))
+    canli = {str(x.get("rank")): x for x in ilk}
+    degisen = [k for k in h if var.get(k) != h[k] or kimlik.get(k) != canli.get(k, {}).get("listing_image_id") or not canli[k].get("full_width")]     # boyu hic yazilmayan da yenilenir
     if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:
         dur(f"kalan kota {api.remaining}")
     for k in degisen:
         i = int(k) - 1
         once = api.get(f"/listings/{lid}", params={"includes": "images"})
         A = [int(x["listing_image_id"]) for x in gorseller(once)]
+        if [x.get("rank") for x in gorseller(once)] != list(range(1, len(h) + 1)):
+            dur(f"{lid} gorsel sira numaralari 1-{len(h)} degil; ustune yazma yapilmaz")
         if once.get("state") != "draft" or [duz(x.get("alt_text")) for x in gorseller(once)] != [g["alt"] for g in PLAN["gorseller"]]:
             dur(f"{lid} taslak degil ya da gorsel sirasi beklenen degil ({once.get('state')}, {len(A)})")
         with yol[i].open("rb") as f:
             y = api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (yol[i].name, f, "image/jpeg")},
                               data={"rank": k, "overwrite": "true", "alt_text": PLAN["gorseller"][i]["alt"]}, tekrar=1)
-        B = [int(x["listing_image_id"]) for x in gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))]
-        if len(B) != len(A) or B[i] != int(y["listing_image_id"]) or B[i] in A or [b for j, b in enumerate(B) if j != i] != [a for j, a in enumerate(A) if j != i]:
+        beklenen = [int(y["listing_image_id"]) if j == i else a for j, a in enumerate(A)]
+        for tur in range(6):                              # galeri okumasi yuklemeden sonra bayat gelebilir
+            B = [int(x["listing_image_id"]) for x in gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))]
+            if B == beklenen and B[i] not in A:
+                break
+            time.sleep(BEKLE_SN)
+        else:
             dur(f"{k}. gorsel beklendigi gibi degismedi: {len(A)} -> {len(B)}")
-        var[k] = h[k]
+        var[k], kimlik[k] = h[k], B[i]
         durum_yaz(durum_yol, d)
         E.log(f"  gorsel {k} degisti: {yol[i].name}")
     E.log(f"GORSEL: {len(degisen)} degisti")
@@ -345,9 +356,10 @@ def taslak(api, shop, ref, medya, durum_yol, out):
         dur(f"{lid} gorselleri beklenen sirada degil ({len(R)}); elle bakilmali")
     for i in range(len(R), len(yol)):
         with yol[i].open("rb") as f:
-            api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (yol[i].name, f, "image/jpeg")},
-                          data={"rank": str(i + 1), "alt_text": PLAN["gorseller"][i]["alt"]}, tekrar=1)
+            y = api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (yol[i].name, f, "image/jpeg")},
+                              data={"rank": str(i + 1), "alt_text": PLAN["gorseller"][i]["alt"]}, tekrar=1)
         d.setdefault("gorsel", {})[str(i + 1)] = PLAN["gorseller"][i]["sha256"]
+        d.setdefault("kimlik", {})[str(i + 1)] = int(y["listing_image_id"])
         durum_yaz(durum_yol, d)
         E.log(f"  gorsel {i + 1}/{len(yol)} {yol[i].name}")
     inv = api.get(f"/listings/{lid}/inventory")
@@ -388,8 +400,9 @@ def siparis_hazir(lid, kok=KOK):
     return kotu
 
 
-def yayin(api, shop, lid, ref, out, yuklenen=None):
-    if yuklenen != ozetler():
+def yayin(api, shop, lid, ref, out, d=None):
+    canli = {str(x.get("rank")): x.get("listing_image_id") for x in gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))}
+    if (d or {}).get("gorsel") != ozetler() or d.get("kimlik") != canli or set(ozetler().values()) & set(PLAN["kullanilmaz"]):
         dur("taslaktaki gorseller plandaki (son onayli) gorseller degil; once --mod gorsel")
     kotu = siparis_hazir(lid)
     if kotu:
@@ -441,7 +454,7 @@ def main(argv=None):
         dur("durum dosyasi yok: taslak acilmamis")
     lid = str(json.loads(Path(a.durum).read_text(encoding="utf-8"))["listing_id"])
     if a.mod == "yayin":
-        return 0 if yayin(api, shop, lid, ref, a.out, durum_oku(a.durum).get("gorsel")) else 1
+        return 0 if yayin(api, shop, lid, ref, a.out, durum_oku(a.durum)) else 1
     durum = api.get(f"/listings/{lid}").get("state")
     return 0 if kontrol_yaz(api, shop, lid, ref, durum if durum == "active" else "draft", a.out) else 1
 
