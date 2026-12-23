@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """BASILI TAKVIM BASKI PAKETI (Serdar 23 Ara 2026: "2027 dijital ve fiziksel satacagiz"). AG YOK: hicbir sey yuklenmez / siparis edilmez.
-Printify 1368 "Wall Calendars (Blank)", 11 x 8.5 inc: 26 yuz, her yuz 3375 x 2625 px (300 dpi, 0,125 inc tasma payi dahil; katalog
+Printify 1368 "Wall Calendars (Blank)", 14 x 11.5 inc mat (Serdar 23 Ara, kart): 26 yuz, her yuz 4275 x 3525 px (300 dpi, 0,125 inc tasma payi dahil; katalog
 okumasi 23 Ara, kosu 51311183302). Bitmis 26 sayfayi denetler, Printify'a gidecek istek PLANINI (gonderilmeden) yazar.
 
   paketle.py kontrol <klasor> <ilk_ay YYYY-AA>                         26 dosya: ad, olcu, renk, bos / ikiz sayfa, tel / kenar / delik payi
@@ -20,11 +20,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-DPI, EN, BOY, TASMA = 300, 3375, 2625, 38
+DPI, EN, BOY, TASMA = 300, 4275, 3525, 38
 TEL, KENAR, DELIK = round(.625 * DPI), round(.25 * DPI), round(.6 * DPI)
 AYLAR = "january february march april may june july august september october november december".split()
 YUZLER = ["front_cover"] + [y for a in AYLAR for y in (a, f"{a}_grid")] + ["back_cover"]
-URUN = {"blueprint_id": 1368, "print_provider_id": 440, "boy": '11" x 8.5"', "kagit": "Matte"}   # 440 Fujifilm (yalniz ABD); yedege gecis ayri karar + ornek
+URUN = {"blueprint_id": 1368, "print_provider_id": 28, "variant_id": 109703, "boy": '14" x 11.5"', "kagit": "Matte"}   # 28 District Photo (ABD); basici degisirse yeni ornek
 EN_AZ_ICERIK = 2000   # guvenli alanda bundan az icerik pikseli = bos sayfa
 ICERIK_ESIK = 14      # komsulugundan bu kadar ayrisan piksel = yazi / cizgi (0-255)
 
@@ -94,7 +94,7 @@ def plan(klasor, ilk_ay, kod):
     if h:
         raise SystemExit("DUR: paket gecmedi\n" + "\n".join(h))
     d = [Path(klasor) / ad(i, ilk_ay) for i in range(len(YUZLER))]
-    var, bas = "<katalogdan 11x8.5 Matte variant_id>", URUN["print_provider_id"]
+    var, bas = URUN["variant_id"], URUN["print_provider_id"]
     return {"gonderildi": False, "ilk_ay": ilk_ay, "urun": URUN, "adimlar": [
         {"no": 0, "kapi": "Printify magazasinda siparis onayi VE kisisellestirilmis siparis gonderimi 'Manual'; dogrulanmadan 3. adim yok"},
         {"no": 1, "istek": "POST /v1/uploads/images.json", "dosyalar": [

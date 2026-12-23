@@ -20,8 +20,8 @@ def _yok(*a, **k):
 
 
 socket.socket.connect = socket.create_connection = _yok
-assert (P.EN, P.BOY, P.TASMA, P.TEL, P.KENAR, P.DELIK) == (3375, 2625, 38, 188, 75, 180)
-P.EN, P.BOY, P.TASMA, P.TEL, P.KENAR, P.DELIK = 1125, 875, 13, 63, 25, 60      # test 1/3 olcekte (hiz); gercek degerler ustte sabit
+assert (P.EN, P.BOY, P.TASMA, P.TEL, P.KENAR, P.DELIK) == (4275, 3525, 38, 188, 75, 180)
+P.EN, P.BOY, P.TASMA, P.TEL, P.KENAR, P.DELIK = 1425, 1175, 13, 63, 25, 60      # test 1/3 olcekte (hiz); gercek degerler ustte sabit
 P.EN_AZ_ICERIK = 200
 AY = "2027-02"
 assert P.ad(1, AY) == "02_january__2027-02.png" and P.ad(24, AY) == "25_december_grid__2028-01.png"
@@ -59,13 +59,14 @@ with tempfile.TemporaryDirectory() as d:
     yer = p["adimlar"][2]["govde"]["print_areas"][0]["placeholders"]
     assert [x["position"] for x in yer] == P.YUZLER and "SERDAR ONAYI" in p["adimlar"][5]["kapi"]
     json.dumps(p)
-    for bozuk, parca in ((sayfa(3, y=800), "tel"), (sayfa(3, x=16), "tel"), (sayfa(3, x=530, y=42, boy=26), "tel"),
-                         (sayfa(1), "ayni sayfa"), (sayfa(3).resize((1100, 850)), "beklenen"), (sayfa(3).convert("RGBA"), "beklenen")):
+    assert p["adimlar"][2]["govde"]["print_provider_id"] == 28 and p["adimlar"][3]["govde"]["line_items"][0]["variant_id"] == 109703
+    for bozuk, parca in ((sayfa(3, y=1100), "tel"), (sayfa(3, x=16), "tel"), (sayfa(3, x=680, y=42, boy=26), "tel"),
+                         (sayfa(1), "ayni sayfa"), (sayfa(3).resize((1400, 1150)), "beklenen"), (sayfa(3).convert("RGBA"), "beklenen")):
         kaydet(d, 3, bozuk); bekle(d, parca)
     kaydet(d, 3, sayfa(3))
     kaydet(d, 2, sayfa(2, y=34)); bekle(d, "tel")          # tarih sayfasinda tel ustte
     kaydet(d, 2, sayfa(2))
-    for i, y in ((0, 34), (0, 800), (25, 34), (25, 800)):            # kapaklarda iki kenar da korunur
+    for i, y in ((0, 34), (0, 1100), (25, 34), (25, 1100)):            # kapaklarda iki kenar da korunur
         kaydet(d, i, sayfa(i, y=y)); bekle(d, "tel"); kaydet(d, i, sayfa(i))
     kaydet(d, 7, Image.fromarray(ZEMIN)); bekle(d, "bos sayfa"); kaydet(d, 7, sayfa(7))
     os.remove(Path(d) / P.ad(5, AY)); bekle(d, "eksik")
