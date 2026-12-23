@@ -101,15 +101,11 @@ jobs:
       - name: Kurulum + test (sahte Etsy, ag kapali)
         run: |
           set -euo pipefail
-          pip install -q requests==2.34.2
+          pip install -q requests==2.34.2 -r scripts/siparis_yeni/gereksinim.txt
           python3 scripts/etsy/test_ana_ilan_ac.py
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
-      - name: Etsy kilidi (sira bekle, iptal yok)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/etsy/kilit_bekle.py
-      - name: rclone.conf + token
+      - name: rclone.conf + gorseller (Etsy disi, kilitten ONCE)
         env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -120,14 +116,18 @@ jobs:
           if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
             echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
           fi
-          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
-          test -s _work/ETSY_TOKEN.json
-      - name: Durum + gorseller
+          if [ "$MOD" = "taslak" ]; then rclone copy "$HEDEF/GORSEL_20261223" _medya -q; fi
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: Token + durum (kilitten SONRA)
         run: |
           set -euo pipefail
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          test -s _work/ETSY_TOKEN.json
           LISTE=$(rclone lsf "$HEDEF")
           if printf '%s\n' "$LISTE" | grep -qx DURUM.json; then rclone copyto "$HEDEF/DURUM.json" _work/DURUM.json; else echo "Durum yok (taslak acilmamis)"; fi
-          if [ "$MOD" = "taslak" ]; then rclone copy "$HEDEF/GORSEL_20261223" _medya -q; fi
       - name: ana ilan (${{ inputs.mod }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}

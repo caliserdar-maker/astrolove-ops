@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import etsy_common as E  # noqa: E402
+from ozellik_yaz import gonderi  # noqa: E402  (canli 400: deger metninde parantez gonderilmez)
 
 KOK = Path(__file__).resolve().parents[2]
 PLAN = json.loads(Path(__file__).with_name("ana_ilan.json").read_text(encoding="utf-8"))
@@ -106,7 +107,7 @@ def ortaklar(L):
 
 
 def ayni_baslik(api, shop, t):
-    """Magazanin her durumundaki ilanlardan bu baslikta olanlar; kesik okumada DUR."""
+    """Magazanin her durumundaki ilanlardan bu baslikta ya da ayni aciklamada olanlar; kesik okumada DUR."""
     bul = []
     for st in DURUMLAR:
         off, n, toplam = 0, 0, None
@@ -116,7 +117,7 @@ def ayni_baslik(api, shop, t):
             toplam = j.get("count") if toplam is None else toplam
             if not isinstance(toplam, int):
                 dur(f"{st} listesi yanitinda count yok")
-            bul += [(str(x["listing_id"]), st) for x in r if duz(x.get("title")) == t]
+            bul += [(str(x["listing_id"]), st) for x in r if duz(x.get("title")) == t or duz(x.get("description")) == duz(PLAN["aciklama"])]
             n += len(r)
             off += len(r)
             if len(r) < 100:
@@ -148,17 +149,18 @@ def referans(api, shop):
     yok = [a for a in PLAN["ozellik_kopya"] if a not in oz]
     if yok:
         dur(f"referans ozelligi yok: {yok}; canli {sorted(oz)}")
-    hedef = {a: dict(property_id=int(oz[a]["property_id"]), value_ids=sorted(map(int, oz[a]["value_ids"])), values=[html.unescape(v) for v in oz[a]["values"]])
+    hedef = {a: dict(property_id=int(oz[a]["property_id"]), value_ids=[int(v) for v in oz[a]["value_ids"]], values=[html.unescape(v) for v in oz[a]["values"]])
              for a in PLAN["ozellik_kopya"]}
-    if any(oz[a].get("scale_id") for a in PLAN["ozellik_kopya"]):
-        dur("referans ozelliginde olcek var; kopyalanamaz")
+    if any("," in v for h in hedef.values() for v in h["values"]) or any(oz[a].get("scale_id") for a in PLAN["ozellik_kopya"]):
+        dur("referans ozelliginde olcek ya da virgullu deger var; kopyalanamaz")
     kat = {html.unescape(str(p.get("name"))): p for p in (api.get(f"/seller-taxonomy/nodes/{PLAN['kategori']}/properties") or {}).get("results") or []}
     for a, deger in PLAN["ozellik_yeni"].items():
         v = {html.unescape(str(x["name"])): int(x["value_id"]) for x in (kat.get(a) or {}).get("possible_values") or []}
         if any(d not in v for d in deger):
             dur(f"kategori ozelligi {a} / {deger} yok; canli {sorted(v)[:30]}")
-        hedef[a] = dict(property_id=int(kat[a]["property_id"]), value_ids=sorted(v[d] for d in deger), values=list(deger))
-    return dict(ayar={k: L[k] for k in KOPYA if L.get(k) is not None}, ortaklar=ortaklar(L), hazirlik=hz.pop(), ozellik=hedef)
+        hedef[a] = dict(property_id=int(kat[a]["property_id"]), value_ids=[v[d] for d in deger], values=list(deger))
+    return dict(ayar={k: L[k] for k in KOPYA if L.get(k) is not None}, ortaklar=ortaklar(L), hazirlik=hz.pop(), ozellik=hedef,
+                sira=[x[:2] for x in s if x[0] in boy])
 
 
 # ---------------------------------------------------------------- kontrol
@@ -208,7 +210,7 @@ def kontrol(api, shop, lid, ref, durum):
              gorsel_boy=bool(R) and all((x.get("full_width"), x.get("full_height")) == (2000, 2000) for x in R),
              secenek_fiyat=sorted(s) == sorted(beklenen_secenek(ref)), secenek_sirasi=[x[:2] for x in s] == [x[:2] for x in beklenen_secenek(ref)],
              soru=soru_ozeti(q) == soru_ozeti(PLAN["sorular"]),
-             ozellik={a: sorted(map(int, p["value_ids"])) for a, p in oz.items()} == {a: h["value_ids"] for a, h in ref["ozellik"].items()},
+             ozellik={a: sorted(map(int, p["value_ids"])) for a, p in oz.items()} == {a: sorted(h["value_ids"]) for a, h in ref["ozellik"].items()},
              renk_gorsel=len(R) == len(PLAN["gorseller"]) and bag == bekle_bag(kimlik, R) and None not in bag and len(bag) == len(PLAN["renkler"]))
     k.update({"ayar_" + a: L.get(a) == v for a, v in ref["ayar"].items()})
     canli = dict(listing_id=str(lid), state=L.get("state"), url=L.get("url"), sorular=soru_ozeti(q), boylar=list(dict.fromkeys(x[0] for x in s)),
@@ -300,8 +302,8 @@ def taslak(api, shop, ref, medya, durum_yol, out):
         api.post_json(f"/shops/{shop}/listings/{lid}/personalization?supports_multiple_personalization_questions=true", {"personalization_questions": PLAN["sorular"]})
     oz = ozellikler(api, shop, lid)
     for a, h in ref["ozellik"].items():
-        if a not in oz or sorted(map(int, oz[a]["value_ids"])) != h["value_ids"]:
-            api.put(f"/shops/{shop}/listings/{lid}/properties/{h['property_id']}", {"value_ids": ",".join(map(str, h["value_ids"])), "values": ",".join(h["values"])})
+        if a not in oz or sorted(map(int, oz[a]["value_ids"])) != sorted(h["value_ids"]):
+            api.put(f"/shops/{shop}/listings/{lid}/properties/{h['property_id']}", gonderi(h))
     R = gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))
     if len(R) != len(yol):
         dur(f"{lid} gorsel sayisi {len(R)} / {len(yol)}")
@@ -374,6 +376,8 @@ def main(argv=None):
         store.refresh()
     api = Istemci(store)
     ref = referans(api, shop)
+    if ref["sira"] != [x[:2] for x in beklenen_secenek(ref)]:
+        E.log(f"::warning::referans secenek sirasi plandan farkli: {ref['sira'][:8]}")
     kaydet(a.out, "REFERANS.json", ref)
     E.log(f"REFERANS {PLAN['referans']} PASS: {len(PLAN['boylar'])} boy x {len(PLAN['renkler'])} renk fiyat ayni | ozellik {({k: v['values'] for k, v in ref['ozellik'].items()})} | kota {api.remaining}")
     if a.mod == "taslak":

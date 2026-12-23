@@ -64,8 +64,8 @@ class Token:
 
 
 class Sahte:
-    def __init__(self, kota=5000, bozuk=None, kes=None):
-        self.kota, self.bozuk, self.kes, self.yazim, self.sayac = kota, bozuk or {}, kes, [], 1000
+    def __init__(self, kota=5000, bozuk=None, kes=None, kod=400, kesik=False):
+        self.kota, self.bozuk, self.kes, self.kod, self.kesik, self.yazim, self.sayac = kota, bozuk or {}, kes, kod, kesik, [], 1000
         ortak = dict(taxonomy_id=1027, shop_section_id=60204164, who_made="i_did", when_made="made_to_order", is_supply=False, shipping_profile_id=9,
                      return_policy_id=8, should_auto_renew=True, is_customizable=True, listing_type="physical", production_partners=[dict(production_partner_id=6)])
         self.ilan = {REF: dict(ortak, listing_id=REF, state="active", title="Cancer Leo", description="x", tags=["a"] * 13, materials=["matte art paper", "ink"], images=[])}
@@ -81,16 +81,16 @@ class Sahte:
 
     def _yaz(self, m, yol):
         self.yazim.append((m, yol))
-        return self.kes and self.kes == len(self.yazim)
+        return self.kes and self.kes == len(self.yazim)        # yalniz o istekte hata
 
     def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
         yol = url.replace(E.API, "")
         y = lambda j, kod=200: Yanit(j, self.kota, kod)     # noqa: E731
         if method != "GET" and self._yaz(method, yol):
-            return y({}, 400)
+            return y({}, self.kod)
         if yol == "/shops/1/listings" and method == "GET":
             r = [x for x in self.ilan.values() if x["state"] == params["state"]]
-            return y(dict(count=len(r), results=r[params["offset"]:params["offset"] + 100]))
+            return y(dict(count=len(r) + (1 if self.kesik else 0), results=r[params["offset"]:params["offset"] + 100]))
         if yol == "/shops/1/listings" and method == "POST":
             L = {k: (v[-1] if isinstance(v, list) else v) for k, v in data.items()}
             self.ilan[YENI] = dict(L, listing_id=YENI, state="draft", title=html.escape(L["title"]), description=html.escape(L["description"]), tags=L["tags"].split(","),
@@ -114,6 +114,9 @@ class Sahte:
             L.update(data)
             L["state"] = "active"
         elif son == "/inventory":
+            assert json["price_on_property"] == [513] and json["quantity_on_property"] == json["sku_on_property"] == []
+            assert all([(v["property_id"], v["property_name"]) for v in p["property_values"]] == [(513, "Size"), (200, "Primary color")] and "value_ids" not in p["property_values"][0]
+                       and p["offerings"][0]["readiness_state_id"] == 4 and p["offerings"][0]["is_enabled"] is True for p in json["products"])
             self.inv[lid] = self._inv([(html.escape(p["property_values"][0]["values"][0]), p["property_values"][1]["values"][0], p["offerings"][0]["price"], p["offerings"][0]["quantity"])
                                        for p in json["products"]])
         elif son.startswith("/personalization?supports"):
@@ -122,6 +125,7 @@ class Sahte:
             self.bag[lid] = json["variation_images"]
         elif son.startswith("/properties/"):
             ad = next(k for k, v in OZ.items() if v[0] == int(son.rsplit("/", 1)[1]))
+            assert "(" not in data["values"] and (OZ[ad][0], int(data["value_ids"]), data["values"]) in (OZ[ad], (OZ["Holiday"][0], 44, "Valentine's Day")), data
             self.oz[lid][ad] = (OZ[ad][0], int(data["value_ids"]), data["values"])
         else:
             raise AssertionError((method, yol))
@@ -178,6 +182,7 @@ kontrol("taslak: yazim sayisi 1+18+1+1+5+1, PATCH yok", len(s.yazim) == 27 and n
 k = json.loads(Path(d, "KONTROL.json").read_text())
 kontrol("taslak: canli sorular ve secenekler raporda", [q[0] for q in k["canli"]["sorular"]] == ["1st person: zodiac sign", "1st person: name", "2nd person: zodiac sign", "2nd person: name", "Your message"]
         and len(k["canli"]["sorular"][0][5]) == 12 and k["canli"]["secenek"] == 78 and len(k["canli"]["boylar"]) == 13)
+kontrol("taslak: gorseller 1-18 sirasiyla", [x["rank"] for x in s.ilan[YENI]["images"]] == list(range(1, 19)))
 n = len(s.yazim)
 kontrol("taslak: ikinci kosu hicbir sey yazmaz", kos(s, "taslak", d) == 0 and len(s.yazim) == n)
 kontrol("kontrol: PASS, yazim yok", kos(s, "kontrol", d) == 0 and len(s.yazim) == n)
@@ -192,12 +197,23 @@ for kes in range(1, 28):       # her yazim adiminda kesinti: sonraki kosu tek ta
         break
 else:
     kontrol("taslak: 27 kesinti noktasinin hepsi toparlanir, tek taslak", True)
+s = Sahte(kes=1, kod=500); kos(s, "taslak", yeni())
+kontrol("taslak: acarken 500 -> tek istek, tekrar yok", len(s.yazim) == 1)
+s = Sahte(kesik=True)
+kontrol("taslak: ilan listesi kesik okunursa DUR, yazim yok", "kesik" in str(kos(s, "taslak", yeni())) and not s.yazim)
+s, d = Sahte(bozuk=dict(state="active")), yeni()
+kontrol("taslak: yeni ilan taslak donmezse DUR, baska yazim yok", "taslak degil" in str(kos(s, "taslak", d)) and len(s.yazim) == 1)
+s, d = Sahte(), yeni(); kos(s, "taslak", d); s.ilan[YENI]["title"], s.ilan[YENI]["images"] = "baska", []; n = len(s.yazim)
+kontrol("taslak: durum dosyasi yok, baslik degismis -> ayni aciklamadan taninir", "ayni baslikli" in str(kos(s, "taslak", yeni())) and len(s.yazim) == n)
+s, d = Sahte(), yeni(); kos(s, "taslak", d); s.ilan[YENI]["state"], s.ilan[YENI]["images"] = "active", []; n = len(s.yazim)
+kontrol("taslak: ilan yayindaysa hicbir sey yazilmaz", str(kos(s, "taslak", d)).startswith("DUR") and len(s.yazim) == n)
 s = Sahte(kota=80)
 kontrol("taslak: kota az -> DUR, yazim yok", str(kos(s, "taslak", yeni())).startswith("DUR: kalan kota") and not s.yazim)
 bozuk = Path(MEDYA, P["gorseller"][0]["dosya"]); asil = bozuk.read_bytes(); bozuk.write_bytes(b"x"); s = Sahte()
 kontrol("taslak: gorsel onaylanandan farkli -> DUR, yazim yok", str(kos(s, "taslak", yeni())).startswith("DUR: gorsel") and not s.yazim)
 bozuk.write_bytes(asil)
-for ad, b in dict(etiket=dict(tags=["gift"]), malzeme=dict(materials=["ink"]), aciklama=dict(description="x"), ayar_shipping_profile_id=dict(shipping_profile_id=1), ortak=dict(production_partners=[])).items():
+for ad, b in dict(etiket=dict(tags=["gift"]), malzeme=dict(materials=["ink"]), aciklama=dict(description="x"), ayar_shipping_profile_id=dict(shipping_profile_id=1), ortak=dict(production_partners=[]), baslik=dict(title="x"), kategori=dict(taxonomy_id=5),
+                  bolum=dict(shop_section_id=5), tur=dict(listing_type="download")).items():
     d = yeni()
     r = kos(Sahte(bozuk=b), "taslak", d)
     kontrol(f"kontrol: canlida {ad} farkli -> FAIL", r == 1 and json.loads(Path(d, "KONTROL.json").read_text())["kotu"] == [ad])
@@ -212,6 +228,7 @@ P["aciklama"] = P_ASIL["aciklama"]
 s, d = Sahte(), yeni(); kos(s, "taslak", d)
 for ad, boz in {"soru": lambda x: x.soru[YENI][0]["options"].pop(), "renk_gorsel": lambda x: x.bag[YENI][0].update(image_id=1001), "ozellik": lambda x: x.oz[YENI].pop("Room"),
                 "secenek_fiyat": lambda x: x.inv[YENI]["products"][3]["offerings"][0]["price"].update(amount=1), "gorsel_sayi_alt": lambda x: x.ilan[YENI]["images"][2].update(alt_text="z"),
+                "gorsel_boy": lambda x: x.ilan[YENI]["images"][2].update(full_width=900), "secenek_sirasi": lambda x: x.inv[YENI]["products"].reverse(),
                 "durum": lambda x: x.ilan[YENI].update(state="inactive")}.items():
     t = copy.deepcopy(s); boz(t); d2 = yeni(); Path(d2, "DURUM.json").write_text(Path(d, "DURUM.json").read_text())
     r = kos(t, "kontrol", d2)
@@ -221,6 +238,8 @@ for ad, boz in {"soru": lambda x: x.soru[YENI][0]["options"].pop(), "renk_gorsel
 n = len(s.yazim)
 kontrol("yayin: confirm yok -> DUR", str(kos(s, "yayin", d, confirm="")).startswith("DUR") and len(s.yazim) == n)
 kontrol("yayin: siparis sistemi hazir degil -> DUR", "siparis sistemi" in str(kos(s, "yayin", d, siparis=["kapali"])) and s.ilan[YENI]["state"] == "draft")
+t = copy.deepcopy(s); t.ilan[888] = dict(t.ilan[YENI], listing_id=888)
+kontrol("yayin: ayni baslikta ikinci taslak -> DUR", str(kos(t, "yayin", d)).startswith("DUR: bu baslikta") and t.ilan[YENI]["state"] == "draft")
 t = copy.deepcopy(s); t.bag[YENI].pop()
 kontrol("yayin: taslak temiz degil -> DUR", str(kos(t, "yayin", d)).startswith("DUR: taslak") and t.ilan[YENI]["state"] == "draft")
 kontrol("yayin: PASS, tek PATCH, active", kos(s, "yayin", d) == 0 and s.yazim[n:] == [("PATCH", f"/shops/1/listings/{YENI}")] and s.ilan[YENI]["state"] == "active")
@@ -248,7 +267,7 @@ def kok(kisi, tablo, acik):
 K = (("1st person: zodiac sign", "1st person: name"), ("2nd person: zodiac sign", "2nd person: name"))
 kontrol("siparis: hazir", M.siparis_hazir("777", kok(K, {"777": "baski"}, True)) == [])
 kontrol("siparis: numara yok / kapali / ad farkli yakalanir", all(len(M.siparis_hazir("777", kok(*x))) == 1 for x in ((K, {}, True), (K, {"777": "baski"}, False), ((K[1], K[0]), {"777": "baski"}, True))))
-kontrol("siparis: bugunku depo", isinstance(M.siparis_hazir("777"), list) and M.siparis_hazir("777") != [])
+kontrol("siparis: gercek depo okunur, bilinmeyen numara hazir degil", M.siparis_hazir("777") != [])
 
 print(f"\n{'FAIL ' + str(HATA) if HATA else 'HEPSI PASS'}")
 sys.exit(1 if HATA else 0)
