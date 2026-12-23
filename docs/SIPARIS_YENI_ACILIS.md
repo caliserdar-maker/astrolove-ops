@@ -39,7 +39,7 @@ Tasarim ve yazi kurali Serdar 23 Ara: tek satilan posterde daire yok, isim altin
 - Ilanda renk iki yerde sorulur: farkliysa durur. Istege bagli kutu bos birakilinca Etsy okumasinda nasil gorundugu OLCULMEDI: kutu hic yoksa durur.
 - Acilis: Serdar'in ayri onayi; once ilan metnindeki "bos birakirsan burc adi yazilir" cumlesi degismeli (yeni kural: yazisiz). 24x30 bu tasarimda yok.
 
-## Tek burc DIJITAL paketi (anahtar `tek_burc_dijital_acik`; baglama onayi Serdar 23 Ara, kart "Uygun, bagla")
+## Tek burc DIJITAL paketi (anahtar `tek_burc_dijital_acik`; ACILDI: Serdar 23 Ara, kart "Uygun, bagla"; yalniz 12 dijital ilan)
 Ilanin sozu: 5 oran (24x36, 18x24, 16x20, 11x14, A3), her biri JPG + PDF, secilen renk + beyaz kopya, baski kilavuzu. Cikti 5 dosya: 1 kilavuz PDF + 4 ZIP (Etsy: en cok 5 dosya, her biri 20 MB). Beyaz secilirse tek kopya.
 - Ilanda boy sorulmaz, renk TEK yerde sorulur (canli okuma 23 Ara: "Background Color", "Name (Optional)", "Optional Birth Date or Short Note"). Baska alan gelirse durur.
 - Isim kutusu bos siparis durur (TEK_BURC_ISIM_BOS): canli ilan metni "bos birakirsan yalniz burc adi" diyor, yeni kural yazisiz. Formla cozulur: metin eskiyken isme burc adi yazilir.
