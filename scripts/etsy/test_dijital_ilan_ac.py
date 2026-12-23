@@ -28,6 +28,7 @@ class Etsy_:
     def __init__(self, kota=5000, kes=None, kod=400, islendi=False, bozuk=None, kesik=False, taban=1, gec=0, gecg=0, gecd=0):
         self.kota, self.kes, self.kod, self.islendi, self.bozuk, self.kesik = kota, kes, kod, islendi, bozuk or {}, kesik
         self.taban, self.gec, self.gecg, self.gecd, self.ornek = taban, gec, gecg, gecd, dict(count=2, results=[dict(filename="b.pdf", size_bytes=2, rank=taban + 1), dict(filename="a.pdf", size_bytes=1, rank=taban)])
+        self.canli_ornek = True
         self.yazim, self.gets, self.ilan, self.dosya, self.film, self.oz = [], 0, {}, {}, {}, {}
         self.link = {x: "active" for x in LINK}
         self.link_id = {int(x) for x in LINK}
@@ -45,12 +46,12 @@ class Etsy_:
         if method == "GET":
             self.gets += 1
             if yol == "/shops/1/listings":
-                r = [x for x in self.ilan.values() if x["state"] == params["state"]] + ([dict(listing_id=1, title="f", listing_type="physical"), dict(listing_id=ORNEK, title="o", listing_type="download")] if params["state"] == "active" else [])
+                r = [x for x in self.ilan.values() if x["state"] == params["state"]] + ([dict(listing_id=1, title="f", listing_type="physical")] + self.canli_ornek * [dict(listing_id=ORNEK, title="o", listing_type="download")] if params["state"] == "active" else [])
                 return y(dict(count=len(r) + self.kesik, results=r[params["offset"]:params["offset"] + 100]))
             if yol == "/shops/1/sections":
                 return y(dict(count=2, results=self.bolum))
             if yol == "/seller-taxonomy/nodes":
-                return y(dict(results=[dict(id=1, name="Art", children=[dict(id=U["kategori"], name="Digital Prints", children=[])])]))
+                return y(dict(results=[dict(id=1, name="Art & Collectibles", children=[dict(id=2, name="Prints", children=[dict(id=U["kategori"], name="Digital Prints", children=[])])]), dict(id=3, name="Weddings", children=[dict(id=4, name="Ring Bearer Pillows", children=[])])]))
             if yol == f"/seller-taxonomy/nodes/{U['kategori']}/properties":
                 return y(dict(results=[dict(property_id=i, name=a, scales=[], possible_values=[dict(value_id=k, name=html.escape(v)) for v, k in d.items()]) for a, (i, d) in OZELLIK.items()]))
             lid, son = re.fullmatch(r"(?:/shops/1)?/listings/(\d+)(/\w+)?", yol).groups()
@@ -145,7 +146,10 @@ for ad, ek in {"etiket": dict(etiketler=U["etiketler"][:12]), "baslik": dict(bas
 
 # --- oku
 plan(); s, d = Etsy_(), yeni()
-kontrol("oku: PASS, yazim yok", kos(s, "oku", d, "") == 0 and not s.yazim and json.loads(Path(d, "OKUMA.json").read_text())["kategori"] == "Art > Digital Prints")
+kontrol("oku: PASS, yazim yok", kos(s, "oku", d, "") == 0 and not s.yazim and json.loads(Path(d, "OKUMA.json").read_text())["kategori"] == "Art & Collectibles > Prints > Digital Prints")
+kontrol("oku: OKUMA.json sir taramasina takilmaz (Ring Bearer), yalniz ilgili kategoriler", "Bearer" not in Path(d, "OKUMA.json").read_text() and [x[0] for x in json.loads(Path(d, "OKUMA.json").read_text())["agac"]] == [2, U["kategori"]])
+s2 = Etsy_(); s2.ilan[ORNEK] = dict(listing_id=ORNEK, title="o", listing_type="download", state="inactive"); s2.canli_ornek = False
+kontrol("oku: dosyali ornek yayinda degilse de bulunur", kos(s2, "oku", yeni(), "") == 0)
 kontrol("oku: dosya listesi rank ile siralanir (0 ve 1 tabanli)", all(D.canli_dosyalar(type("X", (), {"get": lambda self, *a, **k: Etsy_(taban=t).ornek})(), 1, 1) == [("a.pdf", 1), ("b.pdf", 2)] for t in (0, 1)))
 s, d = Etsy_(), yeni(); s.ornek = dict(count=0, results=[])
 kontrol("oku: dosyali ornek yoksa DUR, OKUMA.json yine yazilir", "olculemedi" in str(kos(s, "oku", d, "")) and Path(d, "OKUMA.json").is_file())
@@ -233,6 +237,9 @@ for alan, kes in (("gorsel", 1 + NG), ("gorsel", 3), ("dosya", 1 + NG + 3), ("do
 z, d3 = Etsy_(kes=1 + NG + 3), yeni(); kos(z, "taslak", d3); z.request_ = z.request; z.kes = None; n3 = len(z.yazim)
 z.request = lambda m, u, **k: z.y({}, 404) if m == "GET" and u.endswith(f"{YENI}/files") else z.request_(m, u, **k)
 kontrol("taslak: dosya yuklenmisken liste 404 -> DUR, yazim yok", "elle bakilmali" in str(kos(z, "taslak", d3)) and len(z.yazim) == n3)
+for alan, ek in (("gorsel", dict(gecg=10**6)), ("dosya", dict(gecd=10**6))):
+    z, d3 = Etsy_(), yeni(); kos(z, "taslak", d3); n3 = len(z.yazim); vars(z).update(ek)
+    kontrol(f"taslak: yuklendigi bilinen {alan} listede hic gorunmezse DUR, yazim yok", "gorunmuyor" in str(kos(z, "taslak", d3)) and len(z.yazim) == n3)
 x.gec = 99; n2 = len(x.yazim)
 kontrol("taslak: liste hic gelmezse DUR, yazim yok", "elle bakilmali" in str(kos(x, "taslak", d2)) and len(x.yazim) == n2)
 p = plan(); ad = p["gorseller"][2]["dosya"]; kucuk = JPG(ad, 1999); Path(MEDYA, ad).write_bytes(kucuk); p["gorseller"][2]["sha256"] = hashlib.sha256(kucuk).hexdigest()
