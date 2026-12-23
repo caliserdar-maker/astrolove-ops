@@ -44,6 +44,10 @@ with tempfile.TemporaryDirectory() as d:
     m = (Path(d) / "PRINTFUL_TAKVIM.md").read_text()
 assert "2478x3507" in m and "8.79" in m and "SAHTETOKEN" not in m
 assert {y for a, y in GELEN if a == "POST"} == {"/shipping/rates"}
+t.ok.istek_asil, t.ok.istek = t.ok.istek, lambda *a: (401, {"result": "x"})
+with tempfile.TemporaryDirectory() as d:
+    assert t.oku(d) == 1, "401 FAIL vermeli"
+t.ok.istek = t.ok.istek_asil
 try:
     t.ok.istek("/orders", "x", {"a": 1})
 except SystemExit:

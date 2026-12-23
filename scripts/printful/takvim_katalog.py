@@ -20,10 +20,12 @@ def oku(cikti):
     cikti = Path(cikti)
     cikti.mkdir(parents=True, exist_ok=True)
     L = ["# Printful takvim (salt okuma)"]
+    hata = 0
     for u in URUNLER:
         k, j = ok.istek(f"/mockup-generator/printfiles/{u}", token)
         r = j.get("result") if isinstance(j, dict) and isinstance(j.get("result"), dict) else {}
         L.append(f"## {u} printfiles HTTP {k}")
+        hata += k != 200
         L += [f"- dosya {p.get('printfile_id')}: {p.get('width')}x{p.get('height')} dpi {p.get('dpi')} {p.get('fill_mode')}" for p in r.get("printfiles", [])]
         L += [f"- varyant {v.get('variant_id')}: {json.dumps(v.get('placements'))}" for v in r.get("variant_printfiles", [])]
     for vid, ad in KARGO.items():
@@ -34,9 +36,10 @@ def oku(cikti):
             if k == 200 and isinstance(r, list):
                 L += [f"- kargo {ad} {c}: {x.get('name')} {x.get('rate')} {x.get('currency')} gun {x.get('minDeliveryDays')}-{x.get('maxDeliveryDays')}" for x in r]
             else:
+                hata += 1
                 L.append(f"- kargo {ad} {c}: HTTP {k} {json.dumps(r)[:200]}")
     (cikti / "PRINTFUL_TAKVIM.md").write_text("\n".join(L).replace(token, "***") + "\n", encoding="utf-8")
-    return 0
+    return 1 if hata else 0     # 401 yesil gorunmesin (23 Ara kosu 51312165299)
 
 
 if __name__ == "__main__":
