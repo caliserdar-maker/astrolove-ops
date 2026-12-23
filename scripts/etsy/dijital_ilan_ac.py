@@ -24,7 +24,7 @@ import set_ilan_ac as S  # noqa: E402  (film adimi)
 
 E = A.E
 CONFIRM = "DIJITAL_ILAN_TASLAK"
-URUNLER = ("ayniay", "ikitelefon", "bulusma", "baris")
+URUNLER = ("ayniay", "ikitelefon", "bulusma", "baris", "venusmars")
 PLAN_KOK = Path(__file__).resolve().parent
 ISTEK, OKU_TUR = 120, 6
 KISISEL = "personalization?supports_multiple_personalization_questions=true"
