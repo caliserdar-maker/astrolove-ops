@@ -1,0 +1,75 @@
+name: yeni-dal-deneme
+# GECICI (23 Ara 2026): siparis-yeni.yml main'de olmadan tek burc + yeni paket bu dalda SAHTE siparisle bir kez denenir. main'e alinmaz, denemeden sonra silinir.
+on:
+  push:
+    branches: [claude/project-thread-pslvwx]
+    paths: [.github/workflows/yeni-dal-deneme.yml]
+permissions:
+  contents: read
+  actions: read           # sahiplen.py: ayni siparisi ureten baska kosu suruyor mu
+jobs:
+  uret:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {ad: a, form: '{"inputs":{"kaynak":"degisken","burc1":"SCORPIO","isim1":"Olivia","burc2":"-","mesaj":"October 28","renk":"Burgundy Night","olcu":"16x20","teslim":"baski"}}'}
+          - {ad: b, form: '{"inputs":{"kaynak":"degisken","burc1":"CANCER","isim1":"Liam","burc2":"LIBRA","isim2":"Olivia","mesaj":"Forever Ours, June 14, 2024","renk":"Light Cream","olcu":"24x36","teslim":"baski"}}'}
+    timeout-minutes: 30
+    env:
+      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_21c69587.tar.xz
+      PAKET_SHA: 21c695877638e7c2ef16076b176c1690d39e7f0a8da2f39ef04279734eb1b753
+      SEMBOL78_UZAK: gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008
+      SEMBOL12_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/semboller12
+      PY: /tmp/vy/bin/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: rclone
+        run: |
+          set -euo pipefail
+          bash scripts/rclone_kur.sh
+      - name: Ortam (sabit surumler)
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/vy
+          /tmp/vy/bin/pip install -q -r scripts/siparis_yeni/gereksinim.txt
+          /tmp/vy/bin/python -c "from PIL import features; assert features.check('raqm'), 'raqm yok: es boylu rakam basilamaz'"
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Cizimler (12 burc piksel piksel, 78 cift dosya adi)
+        if: ${{ matrix.ad == 'b' }}
+        run: |
+          set -euo pipefail
+          mkdir /tmp/c; rclone copyto "$PAKET_UZAK" /tmp/c/p.tar.xz -q; tar -C /tmp/c -xJf /tmp/c/p.tar.xz ./sembol_piksel_sha.json; rclone copy "$SEMBOL12_UZAK" /tmp/c/s12 -q
+          rclone lsf "$SEMBOL78_UZAK" --files-only | grep '_ana.png$' > /tmp/c/ad
+          "$PY" - <<'P'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts/siparis_yeni")
+          from uret import piksel_sha
+          L = json.load(open("/tmp/c/sembol_piksel_sha.json")); ad = open("/tmp/c/ad").read().split()
+          c = [k for k in L if k.endswith("_ana.png")]; b = [k for k in L if k not in c]
+          y = [k for k in b if piksel_sha(Path("/tmp/c/s12") / k) != L[k]]; e = [k for k in c if ad.count(k) != 1]
+          print("burc", len(b), "farkli", y, "| cift", len(c), "eksik / cift dosya", e); sys.exit(bool(y or e or len(b) != 12 or len(c) != 78))
+          P
+      - name: Siparis (sahte)
+        env:
+          FORM: ${{ matrix.form }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$FORM" > /tmp/olay.json
+          GITHUB_RUN_ID="${GITHUB_RUN_ID}_${{ matrix.ad }}" bash scripts/siparis_yeni/siparis.sh /tmp/olay.json /tmp/g
+      - if: ${{ always() }}
+        run: rm -rf /tmp/g ~/.config/rclone
