@@ -144,7 +144,7 @@ def set_onizleme(yollar, mo):
     """panolar yan yana, gri duvarda, tek onizleme (musteri seti asili gorsun)"""
     P = [Image.open(y).convert("RGB") for y in yollar]
     en, ara = SET_ONIZLEME
-    P = [p.resize((en, round(en * p.height / p.width)), Image.BOX) for p in P]
+    P = [p.resize((en, round(en * p.height / p.width)), Image.BILINEAR) for p in P]      # BOX tam kat olmayan boyda kenari dalgalandirir
     im = Image.new("RGB", (len(P) * (en + ara) + ara, P[0].height + 2 * ara), SET_DUVAR)
     for n, p in enumerate(P):
         im.paste(p, (ara + n * (en + ara), ara))
