@@ -46,7 +46,9 @@ S="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$2"
 "$PY" "$S/girdi.py" "$1" "$2/istek.json" || { echo "::error title=GIRDI::belirsiz"; exit 2; }
 [ -z "${HAT_BOZ:-}" ] || { echo "::error title=KAPI::sahte durus"; exit "$HAT_BOZ"; }
 ad=$("$PY" -c 'import json,sys;sys.path.insert(0,sys.argv[2]);import girdi;i=json.load(open(sys.argv[1]));print(girdi.dosya_adi(i)+(".png" if i["teslim"]=="baski" else ".jpg"))' "$2/istek.json" "$S")
-u="$SAHTE_DRIVE/${CIKTI_UZAK#gdrive:}"; mkdir -p "$u"; echo x > "$u/$ad"; echo x > "$u/${ad%.*}_Preview.jpg"; echo '{}' > "$u/KAPI.json"
+u="$SAHTE_DRIVE/${CIKTI_UZAK#gdrive:}"; mkdir -p "$u"
+if [[ "$ad" == *Set_of_3* ]]; then for n in 1_Left 2_Center 3_Right; do echo x > "$u/${ad%.*}_$n.png"; done; else echo x > "$u/$ad"; fi
+echo x > "$u/${ad%.*}_Preview.jpg"; echo '{}' > "$u/KAPI.json"
 '''
 
 
@@ -56,16 +58,16 @@ def t(ad, kosul, ek=""):
         HATA.append(ad)
 
 
-def kur(acik, tek=False, ana=False):
+def kur(acik, tek=False, ana=False, set3=False):
     g = Path(tempfile.mkdtemp(prefix="yeni_t_"))
     k = g / "depo"
     for d in ("siparis_yeni", "siparis_otomatik", "siparis_onizle"):
         shutil.copytree(KOK / "scripts" / d, k / "scripts" / d, ignore=shutil.ignore_patterns("__pycache__"))
     (k / "data/pod").mkdir(parents=True)
-    for f in ("pod78_ids.csv", "dijital78_ids.csv", "tek_burc12_ids.csv", "ana_ilan_ids.csv", "sahte_senaryo.json", "sahte_kusur.json"):
+    for f in ("pod78_ids.csv", "dijital78_ids.csv", "tek_burc12_ids.csv", "ana_ilan_ids.csv", "set_ilan_ids.csv", "sahte_senaryo.json", "sahte_kusur.json"):
         shutil.copy(KOK / "data/pod" / f, k / "data/pod" / f)
     (k / "config").mkdir()
-    (k / "config/siparis_yeni.json").write_text(json.dumps({"acik": acik, "tek_burc_acik": tek, "ana_ilan_acik": ana}))
+    (k / "config/siparis_yeni.json").write_text(json.dumps({"acik": acik, "tek_burc_acik": tek, "ana_ilan_acik": ana, "set3_acik": set3}))
     (k / "scripts/siparis_yeni/hat.sh").write_text(HAT)
     (g / "bin").mkdir()
     (g / "bin/rclone").write_text(RCLONE)
@@ -372,6 +374,61 @@ for ad, deg in (("baska cift", {"burc1": "VIRGO"}), ("dijital", {"teslim": "diji
     rc, o = kos(g, **{**FORM, "receipt": R, **deg})
     t(f"ana ilan: form siparise uymuyor ({ad}) -> DURUR", rc == 1 and "title=GIRIS" in o and not sip(g), o)
 
+# --- 3'lu poster seti: 1 siparis = 3 dosya; ayri anahtar
+SETF = {**FORM, "set3": True}                              # form sirasi: Leo SOL, Aries SAG
+S3 = "AstroLoveArt_Leo_Aries_Set_of_3_Emerald_Night_8x10"
+
+
+def set_okuma(g, kalem=(), b1="LEO", isim1="Testanna", **deg):
+    from sahte_siparis import kur_set
+    k = kur_set(b1, "ARIES", "Emerald Night", "8x10", isim1, "Testbora", "gizli mesaj")
+    for a in k["kalemler"][0]["varyasyon"]:
+        a["deger"] = deg.get(a["ad"].split()[0], a["deger"])
+    k.update(receipt_id=int(R), kaynak="etsy", kalemler=[*k["kalemler"], *kalem])
+    f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(k))
+
+
+SETF["olcu"] = "8x10"
+istek = lambda g: json.loads((g / f"is{NO[0]}/is/istek.json").read_text())
+g = kur(False)
+rc, o = kos(g, **SETF)
+d = sorted(p.name for p in (g / "drive/ASTROLOVE/TEMP").glob("YENI_TASARIM_DENEME_*/*"))
+t("set denemesi: anahtar kapaliyken 3 pano + 1 onizleme; 1. kisi solda", rc == 0 and d == sorted(["KAPI.json", S3 + "_Preview.jpg", *(f"{S3}_{x}.png" for x in ("1_Left", "2_Center", "3_Right"))])
+  and (istek(g)["burc1"], istek(g)["isim1"], istek(g)["burc2"], istek(g)["isim2"]) == ("LEO", "TESTANNA", "ARIES", "TESTBORA"), (o, d))
+for ad, deg in (("isim yok", {"isim2": ""}), ("mesaj yok", {"mesaj": ""}), ("2. burc yok", {"burc2": "-"}), ("dijital", {"teslim": "dijital"}), ("satilmayan boy", {"olcu": "5x7"})):
+    rc, o = kos(g, **{**SETF, **deg})
+    t(f"set denemesi ({ad}) -> DURUR", rc != 0 and ("title=GIRIS" in o or "title=GIRDI" in o), o)
+for ad, girdi_ in (("etsy", dict(kaynak="etsy")), ("form", SETF)):
+    g = kur(True, True, True)
+    set_okuma(g)
+    rc, o = kos(g, **{**girdi_, "receipt": R})
+    t(f"set anahtari kapali ({ad}) -> uretilmez", rc == 1 and "SET_KAPALI" in o + str(durum(g)) and not sip(g), (o, durum(g)))
+    g = kur(True, set3=True)
+    set_okuma(g)
+    rc, o = kos(g, **{**girdi_, "receipt": R})
+    t(f"set acik ({ad}): 3 dosya, kontrol_et, fark yok", rc == 0 and len(sip(g)) == 5 and durum(g)["durum"] == "kontrol_et" and "listeden" in durum(g)["neden"] and "farkli" not in durum(g)["neden"] and istek(g)["isim1"] == "TESTANNA", (o, durum(g)))
+    s = next((g / "drive/OFIS").glob("SIPARIS_LINKLER*")).read_text()
+    t(f"set acik ({ad}): uc dosyanin da linki yazildi", all(f"ID_{S3}_{x}.png" in s for x in ("1_Left", "2_Center", "3_Right")), s)
+for ad, oku_, form in (("isimler ters", {}, {"isim1": "Testbora", "isim2": "Testanna"}), ("burclar ters", {}, {"burc1": "ARIES", "burc2": "LEO"}), ("Etsy'de burc okunamadi", {"b1": "Lion"}, {}), ("baska boy", {}, {"olcu": "16x20"}), ("baska renk", {}, {"renk": "Deep Black"})):
+    g = kur(True, set3=True)
+    set_okuma(g, **oku_)
+    rc, o = kos(g, **{**SETF, "receipt": R, **form})
+    t(f"set formla ({ad}) -> uretilir ama fark yazilir", rc == 0 and durum(g)["durum"] == "kontrol_et" and "farkli" in durum(g)["neden"], (o, durum(g)))
+g = kur(True, ana=True, set3=True)
+set_okuma(g)
+rc, o = kos(g, **{**FORM, "receipt": R})
+t("sipariste yalniz set var, formda tek poster -> DURUR", rc == 1 and "bu Etsy siparisinde yok" in o and not sip(g), o)
+g = kur(True, ana=True, set3=True)
+okuma(g, teslim="baski")
+rc, o = kos(g, **{**SETF, "receipt": R})
+t("sipariste set yok, formda set -> DURUR", rc == 1 and "set yok" in o and not sip(g), o)
+yol = next((g / f"drive/ASTROLOVE/SIPARIS/{R}").glob("OKUMA_*/KISISEL.json"))
+set_okuma(g, kalem=json.loads(yol.read_text())["kalemler"])
+rc, o = kos(g, **{**SETF, "receipt": R})
+t("sette ve posterde ayni siparis: set uretilir, 2 urun uyarisi", rc == 0 and len(sip(g)) == 5 and "2 urun" in durum(g)["neden"], (o, durum(g)))
+
 # --- altin: cift ilani hep eski, ana ilan hep yeni altin
 altin = lambda g: json.loads((g / f"is{NO[0]}/is/istek.json").read_text())["altin"]
 g = kur(True, ana=True)
@@ -438,7 +495,7 @@ for f, bek in (("siparis-otomatik.yml", ["config/siparis_yeni.json"]), ("siparis
          if "scripts/siparis_otomatik/" in str((x.get("with") or {}).get("sparse-checkout"))]
     t(f"{f}: anahtar ve ilan listeleri indirilen dosyalar arasinda", len(s) == 1 and set(bek) <= set(s[0]), s)
 ay = json.loads((KOK / "config/siparis_yeni.json").read_text(encoding="utf-8"))
-t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and isinstance(ay.get("tek_burc_acik"), bool) and isinstance(ay.get("ana_ilan_acik"), bool) and ay.get("cift_yeni_altin") is False, ay)
+t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and isinstance(ay.get("tek_burc_acik"), bool) and isinstance(ay.get("ana_ilan_acik"), bool) and isinstance(ay.get("set3_acik"), bool) and ay.get("cift_yeni_altin") is False, ay)
 y = (KOK / ".github/workflows/siparis-yeni.yml").read_text(encoding="utf-8")
 t("is akisi: girdi degerleri env / run'a girmez; Etsy anahtari yok; yazma yetkisi yok", not re.search(r"\$\{\{[^}]*inputs", y) and "ETSY" not in re.sub(r"(?m)^\s*#.*$", "", y) and ": write" not in y)
 Y = yaml.safe_load(y)

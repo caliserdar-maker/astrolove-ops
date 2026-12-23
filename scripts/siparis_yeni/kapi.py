@@ -246,46 +246,58 @@ def olc(a, i, T):
     return o
 
 
+def yazi_sekli(T, t, font, aralik, lnum):
+    f = ImageFont.truetype(str(T / "standart/SON/kod/run" / font), 480)
+    f.set_variation_by_axes([700])
+    oz = ["lnum"] if lnum else None
+    en = [f.getlength(c, features=oz) for c in t]
+    im = Image.new("L", (int(sum(en) + aralik * 480 * len(t) + 480 * 1.4), int(480 * 1.95)))
+    d, x = ImageDraw.Draw(im), 480 * .6
+    for c, e in zip(t, en):
+        d.text((x, int(480 * 1.35)), c, font=f, fill=255, anchor="ls", features=oz)
+        x += e + aralik * 480
+    al = np.asarray(im)
+    return al.astype(np.float32) / 255, 0, kutu(al > 5)
+
+
+def simge_sekli(T, burc, boy=2000):
+    """uretim cizimi `boy` piksele getirip boyar"""
+    al = np.asarray(Image.open(T / f"semboller12/{burc}.png"))[..., 3].astype(np.float32) / 255
+    q = boy / max(al.shape)
+    al = cv2.resize(al, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC)
+    if q > 1:
+        al = (cv2.GaussianBlur(al, (0, 0), 1.3 * q) - .5) * 2.2 * q + .5
+    al = (al.clip(0, 1) * 255 + .5).astype(np.uint8)
+    k = kutu(al > 20)
+    al = al[k[1]:k[3], k[0]:k[2]]
+    return al.astype(np.float32) / 255, 8, (0, 0, al.shape[1], al.shape[0])
+
+
+def cember_sekli(T):
+    al = oge_alfa(T, "ecl").astype(np.float32) / 255
+    return al, 0, (0, 0, al.shape[1], al.shape[0])
+
+
 def altin_sekilleri(i, T):
     """oge -> (alfa 0-1, isik yumusatma, kirpma kutusu). Sekiller burada yeniden cizilir; tuval olcusu uretimdekiyle ayni tutulur ki altinin ince dokusu
     (tuval olcusune bagli sabit gurultu) da ayni olsun ve karsilastirma yalniz gercek farki olcsun."""
-    run, b, o = T / "standart/SON/kod/run", i["cift"].split("_"), {}
-    for ad, t, font, aralik, lnum in (("isim1", i["isim1"], "Cinzel-VF.ttf", .10, False), ("isim2", i["isim2"], "Cinzel-VF.ttf", .10, False), ("mesaj", i["mesaj"], "Corm-Italic-VF.ttf", 1.6 / 72, True)):
-        f = ImageFont.truetype(str(run / font), 480)
-        f.set_variation_by_axes([700])
-        oz = ["lnum"] if lnum else None
-        en = [f.getlength(c, features=oz) for c in t]
-        im = Image.new("L", (int(sum(en) + aralik * 480 * len(t) + 480 * 1.4), int(480 * 1.95)))
-        d, x = ImageDraw.Draw(im), 480 * .6
-        for c, e in zip(t, en):
-            d.text((x, int(480 * 1.35)), c, font=f, fill=255, anchor="ls", features=oz)
-            x += e + aralik * 480
-        al = np.asarray(im)
-        o[ad] = (al.astype(np.float32) / 255, 0, kutu(al > 5))
+    b, o = i["cift"].split("_"), {}
+    for ad, t, *font in (("isim1", i["isim1"], "Cinzel-VF.ttf", .10, False), ("isim2", i["isim2"], "Cinzel-VF.ttf", .10, False), ("mesaj", i["mesaj"], "Corm-Italic-VF.ttf", 1.6 / 72, True)):
+        o[ad] = yazi_sekli(T, t, *font)
     al = oge_alfa(T, "inf")
     k = kutu(al > 20)
     al = al[k[1]:k[3], k[0]:k[2]]
     o["sonsuzluk"] = (al.astype(np.float32) / 255, 0, (0, 0, al.shape[1], al.shape[0]))
-    for ad, c in (("simge1", b[0]), ("simge2", b[1])):      # uretim cizimi 2000 piksele getirip boyar
-        al = np.asarray(Image.open(T / f"semboller12/{c}.png"))[..., 3].astype(np.float32) / 255
-        q = 2000 / max(al.shape)
-        al = cv2.resize(al, None, fx=q, fy=q, interpolation=cv2.INTER_AREA if q < 1 else cv2.INTER_CUBIC)
-        if q > 1:
-            al = (cv2.GaussianBlur(al, (0, 0), 1.3 * q) - .5) * 2.2 * q + .5
-        al = (al.clip(0, 1) * 255 + .5).astype(np.uint8)
-        k = kutu(al > 20)
-        al = al[k[1]:k[3], k[0]:k[2]]
-        o[ad] = (al.astype(np.float32) / 255, 8, (0, 0, al.shape[1], al.shape[0]))
-    al = oge_alfa(T, "ecl").astype(np.float32) / 255
-    o["cember"] = (al, 0, (0, 0, al.shape[1], al.shape[0]))
+    o["simge1"], o["simge2"] = simge_sekli(T, b[0]), simge_sekli(T, b[1])
+    o["cember"] = cember_sekli(T)
     return o
 
 
-def altin_boya(a, i, T, beklenen, Y, H):
-    """yeni altin: her ogenin ic pikselleri, ayni seklin bu ciftin tablosuyla boyanmis halinde mi. Eski altin, baska ciftin tablosu, koyulasma, duz renk ogede yakalanir."""
+def altin_boya(a, i, T, beklenen, Y, H, S=None, cember=None):
+    """S: olculecek sekiller (yoksa cift posterinin), cember: (yaricap, merkez y). yeni altin: her ogenin ic pikselleri, ayni seklin bu ciftin tablosuyla boyanmis halinde mi. Eski altin, baska ciftin tablosu, koyulasma, duz renk ogede yakalanir."""
     import subprocess
     import tempfile
-    S = altin_sekilleri(i, T)
+    S, (cR, cy) = S or altin_sekilleri(i, T), cember or (526, Y(813))
     with tempfile.TemporaryDirectory() as g:
         np.savez(f"{g}/a.npz", **{ad: al for ad, (al, _, _) in S.items()}, **{ad + "_genis": v for ad, (_, v, _) in S.items()})
         subprocess.run([sys.executable, str(Path(__file__).with_name("altin_beklenen.py")), str(T), i["cift"], f"{g}/a.npz", f"{g}/b.npz"], check=True, stdout=subprocess.DEVNULL)
@@ -297,9 +309,9 @@ def altin_boya(a, i, T, beklenen, Y, H):
         al, R = al[kes], {n: B[f"{ad}_{n}"][kes].astype(np.float32) for n in ("yeni", "eski")}
         r, s = a, a.shape[1] / OW                           # dosyanin kendi cozunurlugunde
         if ad == "cember":                                  # yer: cember_maske ile ayni hesap; yalniz ust yay
-            q = 526 / 2800
+            q = cR / 2800
             n = np.nonzero(al[:, al.shape[1] // 2] > 20 / 255)[0]
-            x0, y0 = 800 - al.shape[1] * q / 2, Y(813) - ((n[0] + n[-1]) / 2 + 2800) * q
+            x0, y0 = 800 - al.shape[1] * q / 2, cy - ((n[0] + n[-1]) / 2 + 2800) * q
             x1, y1 = x0 + al.shape[1] * q, y0 + al.shape[0] * q
         else:
             x0, y0, x1, y1 = beklenen[ad]
@@ -312,8 +324,8 @@ def altin_boya(a, i, T, beklenen, Y, H):
             A = cv2.resize(al, (en, boy), interpolation=cv2.INTER_AREA)[..., None]
             P = {n: cv2.resize(R[n] * al[..., None], (en, boy), interpolation=cv2.INTER_AREA) / np.maximum(A, 1e-6) for n in R}
             m = A[..., 0] > .97
-            if ad == "cember":
-                m[round((Y(813) - 250 - y0) * s):] = False
+            if ad == "cember" and not cember:               # sette cemberin tamami olculur
+                m[round((cy - 250 * cR / 526 - y0) * s):] = False
             ic = cv2.erode(m.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
             m = np.nonzero(ic if ic.sum() >= 150 else m)
             sec = np.arange(0, len(m[0]), max(1, len(m[0]) // 20000))   # buyuk boyda esit aralikli ornek yeter
@@ -363,9 +375,9 @@ def oge_alfa(T, ad):
 
 
 @functools.lru_cache(None)
-def cember_maske(T, H, cy):
+def cember_maske(T, H, cy, R=526):
     e = oge_alfa(T, "ecl")
-    q = 526 / 2800
+    q = R / 2800
     n = np.nonzero(e[:, e.shape[1] // 2] > 20)[0]
     d = cv2.resize(e.astype(np.float32) / 255, None, fx=q, fy=q, interpolation=cv2.INTER_AREA)
     y, x = round(cy - ((n[0] + n[-1]) / 2 + 2800) * q), round(800 - d.shape[1] / 2)
@@ -437,6 +449,9 @@ def _f_orani(i, T):
 
 def denetle(kisisel, klasor, T):
     i = oku(kisisel)
+    if i.get("set"):
+        import kapi_set
+        return kapi_set.denetle(i, klasor, T)
     ad = dosya_adi(i)
     uz, tur = ("png", "PNG") if i["teslim"] == "baski" else ("jpg", "JPEG")
     beklenen = {f"{ad}.{uz}", f"{ad}_Preview.jpg"}
