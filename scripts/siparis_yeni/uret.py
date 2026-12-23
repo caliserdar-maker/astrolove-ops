@@ -22,7 +22,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from girdi import KOK, cizimler, dosya_adi  # noqa: E402
+from girdi import KOK, SET_DUVAR, SET_ONIZLEME, SET_PANO, cizimler, dosya_adi  # noqa: E402
 
 sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
 from kesit_olcum import onizleme_yap  # noqa: E402
@@ -68,6 +68,14 @@ def ciz(i, T, gecici):
     subprocess.run(["bash", str(T / "standart/SON/kod/kur.sh"), str(gecici)], check=True, stdout=subprocess.DEVNULL)
     os.environ.update(KUR=f"{gecici}/w", OGE=f"{gecici}/oge", PROJE=f"{T}/")
     sys.path.insert(0, str(T / "uretici"))
+    if i.get("set"):                                        # 3'lu set: [sol, orta, sag]
+        sys.path[:0] = [str(T / "standart/ALTIN2")]
+        os.environ.update(TEK=str(T / "uretici"), ALTIN2=str(T / "standart/ALTIN2"))
+        altin_ac(T / "standart/ALTIN2", i["cift"])
+        if not (T / "uretici/yildiz_set.json").is_file():   # yoksa cizim kodu kendisi yeni yildiz yeri uretir
+            raise SystemExit("DUR: paket")
+        import set_uret as Q
+        return Q.takim("UC", i["burc1"], i["burc2"], i["renk"], *Q.BOY[i["olcu"]], i["isim1"], i["isim2"], i["mesaj"]), Q.kaydet
     if "_" not in i["cift"]:                                # tek burc posteri
         if not (T / "uretici/parilti_tek.json").is_file():  # yoksa cizim kodu kendisi yeni yildiz yeri uretir
             raise SystemExit("DUR: paket")
@@ -100,6 +108,19 @@ def jpg_yaz(im, yol):
     raise SystemExit("DUR: JPG kalite 95'te bile 20 MB altina sigmiyor")
 
 
+def set_onizleme(yollar, mo):
+    """3 pano yan yana, gri duvarda, tek onizleme (musteri seti asili gorsun)"""
+    P = [Image.open(y).convert("RGB") for y in yollar]
+    en, ara = SET_ONIZLEME
+    P = [p.resize((en, round(en * p.height / p.width)), Image.BOX) for p in P]
+    im = Image.new("RGB", (3 * en + 4 * ara, P[0].height + 2 * ara), SET_DUVAR)
+    for n, p in enumerate(P):
+        im.paste(p, (ara + n * (en + ara), ara))
+    with tempfile.TemporaryDirectory(prefix="yeni_") as g:
+        im.save(f"{g}/o.png")
+        onizleme_yap(f"{g}/o.png", mo, uzun=max(im.size))
+
+
 def main(a):
     i, T, K = json.loads(Path(a[0]).read_text(encoding="utf-8")), Path(a[1]).resolve(), Path(a[2]).resolve()
     os.umask(0o077)
@@ -115,6 +136,13 @@ def main(a):
         except (Exception, SystemExit) as e:
             raise SystemExit(f"DUR: cizim durdu ({type(e).__name__})") from None
     ad, q = dosya_adi(i), None
+    if i.get("set"):
+        yollar = [K / f"{ad}_{n}_{p}.png" for n, p in enumerate(SET_PANO, 1)]
+        for p, yol in zip(im, yollar):
+            kaydet(p, str(yol))
+        set_onizleme(yollar, K / f"{ad}_Preview.jpg")
+        print("URETIM", json.dumps(dict(dosya=[y.name for y in yollar], MB=[round(y.stat().st_size / 1e6, 1) for y in yollar])))
+        return 0
     if i["teslim"] == "baski":
         yol = K / f"{ad}.png"
         kaydet(im, str(yol))

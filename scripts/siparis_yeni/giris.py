@@ -14,9 +14,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from girdi import KOK, OLCU_ALAN, RENK, RENK_ALAN, TEK_RENK, acik, ana_coz, ana_teslim, ilan, olcu_coz, oku, temiz, yer_tutucu  # noqa: E402
+from girdi import KOK, OLCU_ALAN, RENK, RENK_ALAN, TEK_RENK, acik, ana_coz, ana_teslim, ilan, olcu_coz, oku, set_ilani, temiz, yer_tutucu  # noqa: E402
 from girdi import Dur as GirdiDur  # noqa: E402
-from sahte_siparis import SAHTE_NO, kur  # noqa: E402
+from sahte_siparis import SAHTE_NO, kur, kur_set  # noqa: E402
 
 sys.path.insert(0, str(KOK / "scripts" / "siparis_otomatik"))
 from ortak import maske, yeni_acik  # noqa: E402
@@ -56,7 +56,11 @@ def olay(yol, K):
     else:
         if not all(f[k] for k in ("burc1", "renk", "olcu", "teslim")):
             raise Dur("burc, renk, boy ya da teslim secilmedi")
-        if f["burc2"]:
+        if str(g.get("set3")).lower() == "true":                              # 3'lu poster seti: 1. burc sol, 2. burc sag pano (siralanmaz)
+            if not all(f.values()) or f["teslim"] != "baski":
+                raise Dur("3'lu set: iki burc, iki isim ve mesaj dolu, teslim baski olmali")
+            k = kur_set(*(f[a] for a in ("burc1", "burc2", "renk", "olcu", "isim1", "isim2", "mesaj")))
+        elif f["burc2"]:
             (b1, i1), (b2, i2) = sorted([(f["burc1"], f["isim1"]), (f["burc2"], f["isim2"])], key=lambda x: x[0])   # ayni burcta form sirasi kalir
             k = kur(f"{b1}_{b2}", f["renk"], f["olcu"], f["teslim"], i1, i2, f["mesaj"])
         else:                                                               # tek burc posteri: isim1 + mesaj (not), ikisi de istege bagli
@@ -96,6 +100,13 @@ def ana_ilan_mi(x):
         return True
 
 
+def set_mi(x):
+    try:
+        return set_ilani(x.get("listing_id"))
+    except GirdiDur:
+        return True
+
+
 def tek_mi(x):
     return "_" not in (ilan_ya_da_yok(x.get("listing_id")) or ["_"])[0]
 
@@ -116,19 +127,19 @@ def yazi_kutulari(x):
 
 
 def yazi(x):
-    """basilacak (isim1, isim2, mesaj), siparis kapisinin kendi kurallariyla (girdi.oku); kutular o kapidan gecmiyorsa None"""
+    """basilacak (isim1, isim2, mesaj; sette sol ve sag burc da), siparis kapisinin kendi kurallariyla (girdi.oku); kutular o kapidan gecmiyorsa None"""
     renk = [{"ad": a, "deger": "Midnight Blue"} for a in (("Primary color", TEK_RENK) if tek_mi(x) else ("Color",))]
     try:                                                                    # "sahte": yalniz karsilastirma, tek burc anahtari burada aranmaz (hat.sh'ta aranir)
         i = oku({"kaynak": "sahte", "kalemler": [dict(x, adet=1, varyasyon=[*yazi_kutulari(x), {"ad": "Size", "deger": "16x20"}, *renk])]})
     except GirdiDur:
         return None
-    return i["isim1"], i["isim2"], i["mesaj"]
+    return i["isim1"], i["isim2"], i["mesaj"], i.get("burc1"), i.get("burc2")
 
 
 def farklar(etsy, form):
     """formdaki urun Etsy'dekinden nerede farkli (deger yazilmaz). Etsy'de okunamayan alan ve eski renk adi da farktir."""
     (b, r), (fb, fr) = boy_renk(etsy), boy_renk(form)
-    return [ad for ad, fark in (("burclar (Etsy'de okunamadi)", ana_teslim(etsy.get("listing_id"))), ("boy", not b or b != fb), ("renk (Etsy'de eski ya da bilinmeyen ad)", not r), ("renk", r and r != fr), ("isim ya da mesaj", yazi(etsy) != yazi(form))) if fark]
+    return [ad for ad, fark in (("burclar (Etsy'de okunamadi)", ana_teslim(etsy.get("listing_id"))), ("boy", not b or b != fb), ("renk (Etsy'de eski ya da bilinmeyen ad)", not r), ("renk", r and r != fr), ("burc, isim ya da mesaj" if set_mi(etsy) else "isim ya da mesaj", yazi(etsy) != yazi(form))) if fark]
 
 
 def musteri_yazmis(x):
@@ -143,7 +154,7 @@ def denetle(okuma, r, form=None):
     kalemler, fark = [coz(x) for x in ham], ""
     for h, x in zip(ham, kalemler):
         x["altin"] = 2 if ana_ilan_mi(h) or ("_" in (ilan_ya_da_yok(x.get("listing_id")) or ["", ""])[0] and ilan(x.get("listing_id"))[1] == "baski" and acik("cift_yeni_altin")) else 1   # ana ilanin gorselleri yeni altinla: formla cozulse de ayni altin
-    ana = [x for x in ham if ana_ilan_mi(x)]
+    ana, setler = [x for x in ham if ana_ilan_mi(x)], [x for x in ham if set_mi(x)]
     print(*map(maske, maskeler([str(v.get("deger") or "") for x in k.get("kalemler") or [] for v in x.get("varyasyon") or []
                                 if v.get("ad") not in ("Size", "Color", "Primary color", "Background Color", "Format")])), sep="\n")
     if str(k.get("receipt_id")) != r:
@@ -152,10 +163,13 @@ def denetle(okuma, r, form=None):
         raise Dur("ANA_ILAN_KAPALI: burcu listeden secilen ilan henuz acilmadi")
     if form:
         f = json.loads(Path(form).read_text(encoding="utf-8"))
-        urun = ilan(f["kalemler"][0]["listing_id"])
-        ayni = [x for x in kalemler if ilan_ya_da_yok(x.get("listing_id")) == urun or ("_" in urun[0] and ana_teslim(x.get("listing_id")) == urun[1])]   # ikincisi: burc secimi okunamayan ana ilan; yazi() None: kontrol_et kalir
+        fs = set_mi(f["kalemler"][0])
+        if fs and not acik("set3_acik"):
+            raise Dur("SET_KAPALI: poster seti siparisi henuz acilmadi")
+        urun = None if fs else ilan(f["kalemler"][0]["listing_id"])
+        ayni = setler if fs else [x for x in kalemler if ilan_ya_da_yok(x.get("listing_id")) == urun or ("_" in urun[0] and ana_teslim(x.get("listing_id")) == urun[1])]   # ikincisi: burc secimi okunamayan ana ilan; yazi() None: kontrol_et kalir
         if not ayni:
-            raise Dur("formdaki cift ya da baski / dijital secimi bu Etsy siparisinde yok")
+            raise Dur("formda poster seti secili ama bu Etsy siparisinde set yok" if fs else "formdaki cift ya da baski / dijital secimi bu Etsy siparisinde yok")
         if not tek_mi(f["kalemler"][0]) and not musteri_yazmis(f["kalemler"][0]) and all(map(musteri_yazmis, ayni)):   # tek burcta bos form "yazisiz" demektir: asagida kontrol_et
             raise Dur("formda isim ve mesaj bos ama musteri Etsy'de yazmis: isimleri ve mesaji forma da yaz (musteri isimsiz istiyorsa isim kutularina burc adlari, mesaja Two Signs, One Bond)")
         if len({x["altin"] for x in ayni}) > 1:             # eski ve yeni altin ayni sipariste: hangisi istendi, form soyleyemez
@@ -167,7 +181,7 @@ def denetle(okuma, r, form=None):
         if fark:
             fark = f"formdaki {fark} Etsy siparisinden farkli"
             print(f"::warning title=FORM FARKLI::{fark}: dosya uretilir, siparis kontrol_et kalir")
-    if ana:                                                 # gercek sipariste listeden secilen degerin yazimi OLCULMEDI: olculup bu satir kaldirilana kadar insan bakar
+    if ana or setler:                                                 # gercek sipariste listeden secilen degerin yazimi OLCULMEDI: olculup bu satir kaldirilana kadar insan bakar
         fark = f"burclar alicinin listeden secimi, isim ve burc eslesmesine Etsy'den bak. {fark}".strip()
     adet = sum(x["adet"] if type(x.get("adet")) is int else 1 for x in kalemler)
     if adet > 1:

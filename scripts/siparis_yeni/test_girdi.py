@@ -221,6 +221,57 @@ for ayar, bek in ((False, 1), ("true", 1), (True, 2)):
     bekle(f"cift dijital altini, anahtar {ayar!r}", S.kur("ARIES_LEO", teslim="dijital"), altin=1)
     bekle(f"tek burc altini, anahtar {ayar!r}", tek(), altin=1)
 G.AYAR, G.ANA_ILAN = eski, eski_ana
+
+# --- 3'lu poster seti: 1. kisi SOLDA, 2. kisi SAGDA (alfabetik degil), mesaj ortada
+if [tuple(r.values()) for r in csv.DictReader(open(G.SET_ILAN, encoding="utf-8"))] != [("4647162792", "3", "baski")] or {"4647162792"} & (oteki | {r["listing_id"] for r in ana_satir}):
+    hata.append("set ilani tablosu")
+
+
+SET2 = json.dumps(S.kur_set("LEO", "ARIES"))
+
+
+def set3(*a, f=lambda x, k: None, **kw):
+    k = S.kur_set(*a, **kw)
+    f(k["kalemler"][0], k)
+    return k
+
+
+for b1 in G.BURCLAR:
+    for b2 in G.BURCLAR:
+        bekle(f"set {b1} {b2}", set3(b1, b2), set=3, burc1=b1, burc2=b2, cift="_".join(sorted((b1, b2))), isim1="OLIVIA", isim2="LIAM", mesaj="Two Signs, One Bond", renk="MB", olcu="16x20", teslim="baski", altin=2, klasik=False)
+for o in G.OLCU:
+    bekle(f"set boy {o}", set3("LEO", "ARIES", olcu=o), None if o in ("8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24") else "OLCU", **({"olcu": o} if o in G.SET_OLCU else {}))
+bekle("set soru sirasi farkli", set3("LEO", "ARIES", f=lambda x, k: x["varyasyon"].reverse()), burc1="LEO", burc2="ARIES", isim1="OLIVIA", isim2="LIAM")
+bekle("set etiket harf / bosluk", set3("LEO", "ARIES", f=lambda x, k: x["varyasyon"][2].update(ad="1st Person:  Zodiac Sign ")), burc1="LEO", isim1="OLIVIA")
+bekle("set html", set3("LEO", "ARIES", isim1="O&#39;Brien", mesaj="me &amp; you"), isim1="O'BRIEN", mesaj="me & you")
+for n, neden in ((0, "OLCU"), (1, "RENK"), (2, "BURC_SECIMI_YOK_YA_DA_TANINMADI"), (3, "KISISELLESTIRME_EKSIK"), (4, "BURC_SECIMI_YOK_YA_DA_TANINMADI"), (5, "KISISELLESTIRME_EKSIK"), (6, "KISISELLESTIRME_EKSIK")):
+    bekle(f"set {n}. alan okunmadi", set3("LEO", "ARIES", f=lambda x, k: x["varyasyon"].pop(n)), neden)
+    bekle(f"set {n}. alan iki kez", set3("LEO", "ARIES", f=lambda x, k: x["varyasyon"].append(dict(x["varyasyon"][n]))), "ALAN_TEKRARLI")
+bekle("sette mesaj kutusunun adi baska", set3("LEO", "ARIES", f=lambda x, k: x["varyasyon"][6].update(ad="Your message")), "BILINMEYEN_ALAN")
+bekle("set 12 harf", set3("LEO", "ARIES", isim2="Christophers"), "ISIM2_UZUN")
+bekle("set 12 harf, 1. kisi", set3("LEO", "ARIES", isim1="Christophers"), "ISIM1_UZUN")
+bekle("set 12 harf, alfabetik sira", set3("ARIES", "LEO", isim2="Christophers"), "ISIM2_UZUN")
+bekle("set mesajda cift bosluk", set3("LEO", "ARIES", mesaj="Forever.  Always"), mesaj="Forever. Always")
+bekle("set uzun mesaj", set3("LEO", "ARIES", mesaj="x" * 36), "MESAJ_UZUN")
+bekle("set talimat", set3("LEO", "ARIES", mesaj="Leave blank please"), "YER_TUTUCU_CEVAP")
+bekle("set adet 2", set3("LEO", "ARIES", f=lambda x, k: x.update(adet=2)), "ADET")
+for ayar, neden in (({"acik": True, "ana_ilan_acik": True, "tek_burc_acik": True}, "SET_KAPALI"), ({"set3_acik": "true"}, "SET_KAPALI"), ({"set3_acik": True}, None)):
+    G.AYAR = Path(tempfile.mkdtemp()) / "a.json"
+    G.AYAR.write_text(json.dumps(ayar))
+    bekle(f"set gercek siparis, anahtar {ayar}", set3("LEO", "ARIES", f=lambda x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"set": 3}))
+G.AYAR = eski
+bekle("depodaki ayar: set KAPALI", set3("LEO", "ARIES", f=lambda x, k: k.update(kaynak="etsy")), "SET_KAPALI")
+eski_set, G.SET_ILAN = G.SET_ILAN, Path(tempfile.mkdtemp()) / "s.csv"
+for ad, satir in (("iki kez", "4647162792,3,baski\n4647162792,3,baski"), ("2'li", "4647162792,2,baski"), ("dijital", "4647162792,3,dijital")):
+    G.SET_ILAN.write_text("listing_id,set,teslim\n" + satir + "\n")
+    x = json.loads(json.dumps(set3("LEO", "ARIES")) if ad != "2'li" else SET2)
+    bekle(f"set tablosu {ad}", x, "SET_ILAN_TABLOSU")
+poster = S.ilan_no("ARIES_LEO", "baski")
+G.SET_ILAN.write_text(f"listing_id,set,teslim\n{poster},3,baski\n")
+bekle("set tablosunda cift posterin ilani", S.kur("ARIES_LEO"), "SET_ILAN_TABLOSU")
+G.SET_ILAN = eski_set
+if G.dosya_adi(G.oku(set3("LEO", "ARIES"))) != "AstroLoveArt_Leo_Aries_Set_of_3_Midnight_Blue_16x20":
+    hata.append("set dosya adi")
 bekle("depodaki ayar: cift posterler eski altin", S.kur("ARIES_LEO"), altin=1)
 if G.dosya_adi(G.oku(tek())) != "AstroLoveArt_Scorpio_Midnight_Blue_16x20" or G.dosya_adi(G.oku(S.kur("ARIES_LEO"))) != "AstroLoveArt_Aries_Leo_Midnight_Blue_16x20":
     hata.append("dosya adi")

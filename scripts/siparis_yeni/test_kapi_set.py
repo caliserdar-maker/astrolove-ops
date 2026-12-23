@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""kapi_set.py testi: gercek uretilmis 3'lu set PASS; bozulan her sey beklenen kapida FAIL. Tasarim gerekir (depoda yok): TASARIM (paket + yeni altin + semboller78 + semboller12); yoksa cikis 3 (ATLANDI)."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+B = Path(__file__).resolve().parent
+sys.path.insert(0, str(B))
+import girdi as G  # noqa: E402
+import kapi_set as KS  # noqa: E402
+import sahte_siparis as S  # noqa: E402
+import uret as U  # noqa: E402
+
+T = Path(os.environ.get("TASARIM", "/yok")).resolve()
+if not (T / "uretici/set_uret.py").is_file():
+    print("test_kapi_set ATLANDI: TASARIM paketi yok")
+    sys.exit(3)
+HATA = []
+U.altin_ac(T / "standart/ALTIN2", "ARIES_LEO")               # "baska cift" denemesinin tablosu
+
+
+def uret(*a, **kw):
+    g = Path(tempfile.mkdtemp())
+    i = G.oku(S.kur_set(*a, olcu="8x10", **kw))
+    (g / "i.json").write_text(json.dumps(i))
+    subprocess.run([sys.executable, str(B / "uret.py"), str(g / "i.json"), str(T), str(g / "c")], check=True, stdout=subprocess.DEVNULL)
+    return i, g / "c", [np.asarray(Image.open(g / "c" / f"{G.dosya_adi(i)}_{n}_{p}.png")).copy() for n, p in enumerate(G.SET_PANO, 1)]
+
+
+def sonuc(ad, o, kalan):
+    f = [k for k, v in o.items() if not v[0]]
+    ok = not f if kalan is None else kalan in f
+    if not ok:
+        HATA.append(ad)
+    print("ok  " if ok else "HATA", ad, f, "" if ok else {k: o[k] for k in f}, flush=True)
+
+
+def bak(ad, a, i, n, kalan=None):
+    sonuc(ad, KS.olc(a, i, T, n), kalan)
+
+
+def degis(a, y0, y1, x0, x1, fn):
+    """poster eni cinsinden kutu (y: dikey birim 0-1.25)"""
+    W = a.shape[1]
+    b, d = a.copy(), np.s_[round(y0 * W):round(y1 * W), round(x0 * W):round(x1 * W)]
+    b[d] = fn(b[d])
+    return b
+
+
+for renk, b1, b2 in (("Midnight Blue", "VIRGO", "TAURUS"), ("Light Cream", "SCORPIO", "PISCES")):
+    i, c, P = uret(b1, b2, renk)
+    sol, orta, sag = P
+    for n in range(3):
+        bak(f"{renk} dogru pano {n + 1}", P[n], i, n)
+    zemin = lambda p: np.broadcast_to(np.median(p.reshape(-1, 3), 0).astype(np.uint8), p.shape)
+    bak("sol ve sag yer degismis", sag, i, 0, "burc")
+    bak("isimler ters", sol, {**i, "isim1": i["isim2"], "isim2": i["isim1"]}, 0, "isim")
+    bak("burclar ters", sol, {**i, "burc1": b2, "burc2": b1}, 0, "burc")
+    bak("isim tek harf farkli", sol, {**i, "isim1": "OLIVLA"}, 0, "isim")
+    bak("mesaj tek harf farkli", orta, {**i, "mesaj": "Two Signs, One Bend"}, 1, "mesaj")
+    bak("baska cift sembolu", orta, {**i, "cift": "ARIES_LEO"}, 1, "sembol")
+    bak("hilal ters tarafta", sol, i, 2, "cizgi")
+    bak("hilal silinmis", degis(sol, .15, .95, .1, .16, zemin), i, 0, "cizgi")
+    bak("cember kopuk", degis(orta, .15, .22, .48, .52, zemin), i, 1, "cizgi")
+    bak("hilal kalin", degis(sol, .3, .85, .1, .2, lambda p: (cv2.dilate if renk[0] == "M" else cv2.erode)(p, np.ones((13, 13), np.uint8))), i, 0, "aciklanamayan_murekkep")
+    bak("burc aynali", degis(sol, .38, .74, .3, .7, lambda p: p[:, ::-1]), i, 0, "burc")
+    bak("burc 15 px kaymis", degis(sol, .38, .74, .3, .7, lambda p: np.roll(p, 15, 1)), i, 0, "yer_ve_buyukluk")
+    bak("cift sembolu boyanmis", degis(orta, .33, .8, .3, .7, lambda p: np.where((np.abs(p.astype(int) - np.median(p.reshape(-1, 3), 0)).max(2) > 60)[..., None], (p * .8).astype(np.uint8), p)), i, 1, "sembol_tonu")
+    koyu = lambda p: (np.abs(p.astype(int) - np.median(p.reshape(-1, 3), 0)).max(2) > 60)[..., None]
+    bak("cemberin alt yarisi mavi", np.where(koyu(orta) & ((np.arange(orta.shape[0]) > .6 * orta.shape[1])[:, None, None]) & ((np.abs(np.arange(orta.shape[1]) / orta.shape[1] - .5) > .25)[None, :, None]) & ((np.arange(orta.shape[0]) < orta.shape[1])[:, None, None]), np.uint8([120, 120, 220]), orta), i, 1, "altin_boya")
+    for ad_, p, n in (("burc", sol, 0), ("cift sembolu", orta, 1)):
+        W = p.shape[1]
+        ys, xs = np.nonzero(cv2.erode(koyu(p)[..., 0].astype(np.uint8), np.ones((9, 9), np.uint8))[round(.4 * W):round(.75 * W), round(.33 * W):round(.67 * W)])
+        yy, xx = np.ogrid[:p.shape[0], :W]
+        m = np.hypot(yy - ys[len(ys) // 2] - round(.4 * W), xx - xs[len(xs) // 2] - round(.33 * W)) < 10 / 1600 * W
+        bak(f"{ad_}: cizgide 10 birim delik", np.where(m[..., None], np.median(p[round(.8 * W):round(.9 * W), round(.4 * W):round(.6 * W)].reshape(-1, 3), 0).astype(np.uint8), p), i, n, "sembol_parcasi")
+    bak("isim mavi", degis(sol, 1.02, 1.1, .3, .7, lambda p: p[..., ::-1]), i, 0, "altin_boya")
+    bak("mesaj koyu", degis(orta, 1.02, 1.12, .2, .8, lambda p: (p * .8).astype(np.uint8)), i, 1, "altin_boya")
+    bak("hilal duz altin", np.where((np.abs(sol.astype(int) - np.median(sol[:40].reshape(-1, 3), 0)).max(2) > 70)[..., None] & (np.arange(sol.shape[1]) < .33 * sol.shape[1])[None, :, None], np.uint8([212, 160, 55]), sol), i, 0, "altin_boya")
+    bak("fazla leke", degis(sol, .2, .21, .5, .51, lambda p: np.full_like(p, 128)), i, 0, "aciklanamayan_murekkep")
+    bak("zeminde halka", degis(sag, .3, .6, .05, .25, lambda p: np.clip(p.astype(int) - 5 if renk[0] == "L" else p.astype(int) + 5, 0, 255).astype(np.uint8)), i, 2, "zemin")
+    y = json.loads((T / "uretici/yildiz_set.json").read_text())["UC2"][0]
+    bak("parilti eksik", degis(sag, y[1] / 1600 - .012, y[1] / 1600 + .012, y[0] / 1600 - .012, y[0] / 1600 + .012, zemin), i, 2, "parilti_16")
+
+# dosya duzeyi (krem set)
+k, ad = S.kur_set(b1, b2, renk, olcu="8x10"), G.dosya_adi(i)
+kapi = lambda: KS.denetle(G.oku(k), c, T)
+sonuc("klasor dogru", kapi(), None)
+yol = [c / f"{ad}_{n}_{p}.png" for n, p in enumerate(G.SET_PANO, 1)]
+yedek = c.parent / "y"
+for ad_, boz, bek in (("onizlemede panolar yer degismis", lambda: __import__("uret").set_onizleme([yol[2], yol[1], yol[0]], c / f"{ad}_Preview.jpg"), "onizleme"),
+                      ("sol ve sag dosya yer degismis", lambda: (yol[0].rename(c / "x"), yol[2].rename(yol[0]), (c / "x").rename(yol[2])), "1_Left.burc"),
+                      ("eksik pano", yol[1].unlink, "dosya_adlari"), ("fazla dosya", lambda: (c / "x.png").write_text("x"), "dosya_adlari"),
+                      ("72 dpi", lambda: Image.open(yol[0]).save(yol[0], dpi=(72, 72)), "1_Left.dpi_300"), ("baska boy", lambda: Image.open(yol[2]).resize((2000, 2500)).save(yol[2], dpi=(300, 300)), "3_Right.piksel")):
+    shutil.rmtree(yedek, ignore_errors=True), shutil.copytree(c, yedek)
+    boz()
+    sonuc(ad_, kapi(), bek)
+    shutil.rmtree(c), shutil.copytree(yedek, c)
+print("\n".join(HATA) or "test_kapi_set PASS")
+sys.exit(bool(HATA))

@@ -50,3 +50,11 @@ Burc 12 Ingilizce addan biri degilse, bir soru eksik / bos / iki kez ise uretilm
   Kapi `altin_boya`: cember, iki isim, mesaj, sonsuzluk, iki simge ayri ayri, bu ciftin tablosuyla yeniden boyanan ayni sekille karsilastirilir; yildizlarda yalniz sekil ve altin payi olculur.
 - `cift_yeni_altin`: true olunca 78 cift POSTER ilani da yeni altinla uretilir. Etsy gorselleriyle ayni anda, Serdar'in ayri onayiyla acilir; dijital ve tek burc icin ayrica is gerekir.
 - Otomatik tarama (kapali) yalniz 78 poster + 78 dijital listesine bakar: tek burc ve ana ilan siparisleri acilsa bile elle baslatilir.
+
+## 3'lu poster seti (KAPALI: `set3_acik: false`)
+Ilan `data/pod/set_ilan_ids.csv` (4647162792, 23 Ara taslagi). 1 siparis = 3 PNG: `..._1_Left`, `_2_Center`, `_3_Right` + uc pano yan yana tek onizleme. 1. kisi SOLDA, 2. kisi SAGDA (alfabetik degil),
+ortada cift sembolu ve mesaj ("Center message"). 5 sorunun hepsi zorunlu, 7 boy (8x10, 11x14, 12x16, 12x18, 16x20, 16x24, 18x24), 6 renk, hep yeni altin. Olcu tam boydur, kesim payi eklenmez (cift posterlerle ayni).
+- Deneme: `siparis-yeni`, siparis no BOS, `set3` kutusu isaretli, 1. burc = sol. Kapi `kapi_set.py`: her panoda hilal / cember, burc / cift sembolu, isim / mesaj, yildizlar, yer, altin, zemin; test `test_kapi_set.py`.
+- Acikken de her set siparisi `kontrol_et` kalir (listeden secimin gercek sipariste nasil geldigi olculmedi). Formla cozulurse siparisteki set ilaniyla karsilastirilir.
+- Acilis: set yayinlanirken, Serdar'in ayri onayiyla `set3_acik: true`. Onceden taslagin soru adlari, boy ve renkleri canlidan yeniden okunup `girdi.py` ile karsilastirilir.
+- Basiciya uc dosya ayri ayri elle yuklenir (bu akis basiciya hicbir sey gondermez). Kapali tarama seti gormez: siparis elle baslatilir.
