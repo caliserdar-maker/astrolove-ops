@@ -290,14 +290,22 @@ def renk_bagla(api, shop, lid, inv):
         api.post_json(f"/shops/{shop}/listings/{lid}/variation-images", {"variation_images": [dict(property_id=P_RENK, value_id=v, image_id=g) for v, g in bag.items()]})
 
 
+def alt_sirasi(R):
+    """Canli gorseller planin sirasinda mi: her alt metin plandaki ya da (kapak degisince) onun yazili eski hali 'alt_eski'."""
+    return len(R) == len(PLAN["gorseller"]) and all(duz(x.get("alt_text")) in (g["alt"], g.get("alt_eski", g["alt"])) for x, g in zip(R, PLAN["gorseller"]))
+
+
 def gorsel(api, shop, ref, medya, durum_yol, out):
     """Taslaktaki gorselleri plandakilerle degistirir. DURUM.json 'gorsel' = sira -> yuklenen dosyanin ozeti; kayitsiz sira degismis sayilir."""
     yol, d, h = gorsel_dosyalari(medya), durum_oku(durum_yol), ozetler()
     lid = d.get("listing_id") or dur("durum dosyasi yok: taslak acilmamis")
+    if E.metin_yasak_kapisi("POST", f"/shops/{shop}/listings/{lid}/images", data={"alt_text": " ".join(g["alt"] for g in PLAN["gorseller"])}, mod="ENGEL"):
+        dur("gorsel metninde yasak ifade var")
     api.lid, var, kimlik = lid, d.setdefault("gorsel", {}), d.setdefault("kimlik", {})
     ilk = gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))
     canli = {str(x.get("rank")): x for x in ilk}
-    degisen = [k for k in h if var.get(k) != h[k] or kimlik.get(k) != canli.get(k, {}).get("listing_image_id") or not canli[k].get("full_width")]     # boyu hic yazilmayan da yenilenir
+    degisen = [k for k in h if var.get(k) != h[k] or kimlik.get(k) != canli.get(k, {}).get("listing_image_id") or not canli[k].get("full_width")
+              or duz(canli[k].get("alt_text")) != PLAN["gorseller"][int(k) - 1]["alt"]]     # boyu hic yazilmayan ve alt metni eski kalan da yenilenir
     if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:
         dur(f"kalan kota {api.remaining}")
     for k in degisen:
@@ -306,7 +314,7 @@ def gorsel(api, shop, ref, medya, durum_yol, out):
         A = [int(x["listing_image_id"]) for x in gorseller(once)]
         if [x.get("rank") for x in gorseller(once)] != list(range(1, len(h) + 1)):
             dur(f"{lid} gorsel sira numaralari 1-{len(h)} degil; ustune yazma yapilmaz")
-        if once.get("state") != "draft" or [duz(x.get("alt_text")) for x in gorseller(once)] != [g["alt"] for g in PLAN["gorseller"]]:
+        if once.get("state") != "draft" or not alt_sirasi(gorseller(once)):
             dur(f"{lid} taslak degil ya da gorsel sirasi beklenen degil ({once.get('state')}, {len(A)})")
         with yol[i].open("rb") as f:
             y = api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (yol[i].name, f, "image/jpeg")},
