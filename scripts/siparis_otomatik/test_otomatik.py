@@ -81,6 +81,8 @@ for _f in ("Cinzel.ttf", "EBGaramond-Italic.ttf"):
     (FONT / _f).write_bytes(_r.stdout)
 os.environ["FONT_KOK"] = str(FONT)
 os.environ["SAHIP_BEKLE_SN"] = "0"
+(TD / "siparis_yeni.json").write_text('{"acik": false}')       # eski akis testleri depodaki anahtardan bagimsiz (acik hali: siparis_yeni/test_siparis.py)
+os.environ["SIPARIS_YENI_AYAR"] = str(TD / "siparis_yeni.json")
 
 SONUC = []
 I1, I2, MSJ = "Zeynepnur", "Kristoffer", "Forever under one sky"
@@ -484,7 +486,9 @@ def t_testleri():
         t(f"T5 zorunlu ayar: {ad} -> cikis 2, Etsy istegi YOK", r.returncode == 2 and "::error::" in r.stdout, r.stdout[-200:] + r.stderr[-200:])
     t("T6 zaman_asimi atlanir; uretimde < 240 dk atlanir, >= 240 dk yeniden", TA.karar_ver(dict(durum="zaman_asimi", deneme=1), sim)[0] == "atla"
       and TA.karar_ver(dict(durum="uretimde", deneme=1, zaman_epoch=sim - 200 * 60), sim)[0] == "atla"
-      and TA.karar_ver(dict(durum="uretimde", deneme=1, zaman_epoch=sim - 250 * 60), sim) == ("tetikle", 2))
+      and TA.karar_ver(dict(durum="uretimde", deneme=1, zaman_epoch=sim - 250 * 60), sim) == ("tetikle", 2)
+      and TA.karar_ver(dict(durum="uretimde", deneme=1, zaman_epoch=sim - 250 * 60, kaynak="etsy"), sim) == ("tetikle", 2)
+      and TA.karar_ver(dict(durum="uretimde", deneme=1, zaman_epoch=sim - 250 * 60, kaynak="degisken"), sim)[0] == "fail")
     dz, o6 = TD / "dz6", TD / "o6"
     for aktif, bek in ((True, 0), (False, 1)):
         shutil.rmtree(dz, ignore_errors=True); shutil.rmtree(o6, ignore_errors=True); dz.mkdir()

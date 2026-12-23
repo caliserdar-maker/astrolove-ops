@@ -1,0 +1,4 @@
+{
+ "acik": false,
+ "not": "Yeni tasarim siparis akisi (siparis-yeni.yml) anahtari. false: gercek siparis YENI akista uretilmez, tarama eski akisi tetikler. true yalniz Serdar'in acik baglama onayiyla ve yeni ilan gorselleri Etsy'deyken yapilir; true iken siparis-otomatik durur; siparis-giris ve siparis-yardimci elle baslatilirsa eski tasarimi uretmeye devam eder. Acilis adimlari: docs/SIPARIS_YENI_ACILIS.md"
+}

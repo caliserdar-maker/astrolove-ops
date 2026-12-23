@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Yeni tasarim siparis akisi (23 Ara 2026; Etsy'ye ve basiciya hicbir sey gondermez; cagiran siparis.sh).
+# Kullanim: hat.sh KISISEL.json IS_DIZINI
+# Siparis (KISISEL.json) -> girdi kapisi -> tasarim paketi + yalniz bu ciftin cizimleri (Drive) -> uretim -> cikti kapisi -> ozel Drive klasoru.
+# Kapilardan biri gecmezse Drive'a HICBIR dosya yazilmaz, cikis 1 (siparis bilgisi belirsiz: 2, Drive baglantisi: 3, yeniden denenebilir). Ekrana isim / mesaj / siparis no yazilmaz.
+# Ortam: PAKET_UZAK (tasarim_paketi.tar.xz yolu), PAKET_SHA, SEMBOL78_UZAK, SEMBOL12_UZAK, CIKTI_UZAK (kosuya ozel, bos klasor), PY
+set -euo pipefail
+K=$(realpath "$1"); D="$2"; S="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; PY="${PY:-python3}"
+for v in PAKET_UZAK PAKET_SHA SEMBOL78_UZAK SEMBOL12_UZAK CIKTI_UZAK; do [ -n "${!v:-}" ] || { echo "::error::$v bos"; exit 1; }; done
+umask 077; mkdir -p "$D"; D=$(realpath "$D")
+[ -z "$(ls -A "$D")" ] || { echo "::error::is dizini bos degil"; exit 1; }
+"$PY" "$S/girdi.py" "$K" "$D/istek.json" || { echo "::error title=GIRDI::siparis bilgisi belirsiz ya da kural disi: URETILMEDI"; exit 2; }
+CIFT=$("$PY" -c 'import json,sys;print(json.load(open(sys.argv[1]))["cift"])' "$D/istek.json")
+[[ "$CIFT" =~ ^[A-Z]+_[A-Z]+$ ]] || { echo "::error::cift"; exit 1; }
+rclone copyto "$PAKET_UZAK" "$D/paket.tar.xz" -q || { echo "::error title=PAKET::tasarim paketi indirilemedi"; exit 3; }
+echo "$PAKET_SHA  $D/paket.tar.xz" | sha256sum -c --status - || { echo "::error title=PAKET::tasarim paketi onayli surum degil: URETILMEDI"; exit 1; }
+mkdir -p "$D/tasarim/semboller78" "$D/tasarim/semboller12"
+tar -C "$D/tasarim" -xJf "$D/paket.tar.xz" || { echo "::error title=PAKET::tasarim paketi acilamadi"; exit 1; }
+cizim_yok() { echo "::error title=CIZIM::$1 cizimi Drive'da yok ya da indirilemedi: URETILMEDI"; exit 3; }
+rclone copyto "$SEMBOL78_UZAK/${CIFT}_ana.png" "$D/tasarim/semboller78/${CIFT}_ana.png" -q || cizim_yok "$CIFT"
+for b in "${CIFT%_*}" "${CIFT#*_}"; do rclone copyto "$SEMBOL12_UZAK/$b.png" "$D/tasarim/semboller12/$b.png" -q || cizim_yok "$b"; done
+"$PY" "$S/uret.py" "$D/istek.json" "$D/tasarim" "$D/cikti"
+"$PY" "$S/kapi.py" "$K" "$D/cikti" "$D/tasarim" "$D/KAPI.json" || { echo "::error title=KAPI::dosya kontrolu FAIL: teslim klasorune YAZILMADI"; exit 1; }
+RC=0; VAR=$(rclone lsf "$CIKTI_UZAK" 2>/dev/null) || RC=$?          # rclone: 3 = klasor yok; baska hata "bos" SAYILMAZ
+if { [ "$RC" != 0 ] && [ "$RC" != 3 ]; } || [ -n "$VAR" ]; then echo "::error::hedef klasor bos degil ya da okunamadi: ustune YAZILMADI"; exit 3; fi
+cp "$D/KAPI.json" "$D/cikti/KAPI.json"
+{ rclone copy "$D/cikti" "$CIKTI_UZAK" -q && rclone check "$D/cikti" "$CIKTI_UZAK" -q; } || { echo "::error title=DRIVE::dosyalar Drive'a eksiksiz yazilamadi"; exit 3; }
+echo "HAT PASS: $(ls "$D/cikti" | wc -l) dosya ozel klasorde"

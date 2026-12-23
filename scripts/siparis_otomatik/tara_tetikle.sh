@@ -6,6 +6,8 @@
 set -euo pipefail
 O="$1"; DZ="${2:?durum dizini}"; D="gdrive:ASTROLOVE/SIPARIS/OTOMATIK_DURUM"
 [ -f "$O/tetikle.tsv" ] || { echo "tetikle.tsv yok (kuru kosu ya da tara kosmadi): tetikleme yok"; exit 0; }
+# yeni tasarim akisi anahtari (config/siparis_yeni.json); okunamazsa DUR
+W=$(jq -r 'if .acik == true then "siparis-yeni.yml" elif .acik == false then "siparis-otomatik.yml" else error("acik") end' "${SIPARIS_YENI_AYAR:-$(dirname "${BASH_SOURCE[0]}")/../../config/siparis_yeni.json}")
 N=0; H=0
 while IFS=$'\t' read -r R I DN; do
   [ -n "$R" ] || continue
@@ -16,7 +18,7 @@ while IFS=$'\t' read -r R I DN; do
   SIMDI=$(rclone cat "$D/$I.json" 2>/dev/null || true); ONCE=$(cat "$DZ/$I.json" 2>/dev/null || true)
   if [ "$SIMDI" != "$ONCE" ]; then echo "durum okumadan beri degisti: bu tur atlandi"; continue; fi
   if ! rclone copyto "$O/durum_yaz/$I.json" "$D/$I.json" -q; then echo "::error::durum yazilamadi (tetikleme yok)"; H=1; continue; fi
-  if ! gh workflow run siparis-otomatik.yml -R "$GITHUB_REPOSITORY" --ref main -f kaynak=etsy -f receipt="$R" > /dev/null; then
+  if ! gh workflow run "$W" -R "$GITHUB_REPOSITORY" --ref main -f kaynak=etsy -f receipt="$R" > /dev/null; then
     echo "::error::tetikleme FAIL (durum tetiklendi kaldi: YARIM_DK sonra yeniden denenir)"; H=1; continue; fi
   N=$((N + 1))
 done < "$O/tetikle.tsv"
