@@ -46,9 +46,12 @@ def ton_olc(d, maske):
 
 def ozgun(yol, en, boy, g, renk, zemin):
     """ozgun cizim ayni boyda, ayni zeminde, ayni olcumle: (R, G, B, R sacilimi), murekkep maskesi (cevresinde PAY piksel bosluk). Ince cizgide zemin karismasi iki tarafta da ayni olur."""
-    im = np.asarray(Image.open(yol)).astype(np.float32)
     k = K.kutu(K._alfa20(yol))
-    im = im[k[1]:k[3], k[0]:k[2]]
+    return ayni_boy(np.asarray(Image.open(yol))[k[1]:k[3], k[0]:k[2]], en, boy, g, renk, zemin)
+
+
+def ayni_boy(im, en, boy, g, renk, zemin):
+    im = im.astype(np.float32)
     al = im[..., 3:] / 255
     q = min(g, 1)                                          # dosya 1600'den kucukse once dosya boyunda, sonra 1600 birime buyutulur (olcum de oyle yapar)
     im = cv2.resize(np.dstack([im[..., :3] * al, al]), (round(en * q), round(boy * q)), interpolation=cv2.INTER_AREA)

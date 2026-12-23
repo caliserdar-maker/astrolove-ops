@@ -114,8 +114,9 @@ def call_yolu():
 
         def json(self):
             return {}
-    gercek = requests.request
+    gercek, gercek_post = requests.request, requests.post
     requests.request = lambda *a, **kw: (gonderilen.append((a, kw)), R())[1]
+    requests.post = lambda *a, **kw: (gonderilen.append((a, kw)), R())[1]          # post_file: sahte gonderim (yazim kilidi gercek requests'i durdurur)
     try:
         api = E.Etsy.__new__(E.Etsy)
         api.__dict__.update(calls=0, remaining=5000, store=type("S", (), {"access_token": "x"})(), api_key="k", shared_secret="s")
@@ -151,7 +152,7 @@ def call_yolu():
             pg = "gecti"
         k("B3 post_file: beyansiz multipart createDraftListing kapida durur, gorsel yukleme etkilenmez", pf == "kapi" and pg == "gecti", f"{pf} {pg}")
     finally:
-        requests.request = gercek
+        requests.request, requests.post = gercek, gercek_post
         E.BEYAN_HATA.clear()
 
 

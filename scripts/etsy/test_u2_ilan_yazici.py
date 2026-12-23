@@ -623,6 +623,39 @@ def test_taslak_active_olursa_acil_tek_patch_inactive_ve_dur():
         assert any("active" in x for x in D["hata"]) and D["sonuc"] == "DUR"
 
 
+def test_kilit_acikken_dongu_ortasinda_active_olursa_acil_kapatir():
+    """Yazim kilidi (23 Ara) gercekten acikken: taslak gorsel / dosya / nitelik dongusunun ORTASINDA active olur -> sonraki yazimin on okumasi
+    acil kapatmayi calistirir; ilan yayinda kalmaz, TEK PATCH, cikis 2. Kancasiz (mutasyon) ilan active kalirdi."""
+    import etsy_common as EC
+    ort = {U.ONAY: "taslak", "GITHUB_ACTIONS": "true", "GITHUB_RUN_ID": "7", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REF": "refs/heads/main",
+           "GITHUB_WORKFLOW_REF": "a/b/.github/workflows/u2-ilan-yazici.yml@refs/heads/main"}
+    eski, eski_ort = EC._sahte_magaza, dict(os.environ)
+    try:
+        EC._sahte_magaza = lambda g: False
+        for desen in (None, r"/inventory$", r"/images$", r"/files$", r"/properties/\d+$"):
+            yol, S, kok = spec_kur("digital")
+            E, api = kur()
+            if desen:
+                E.aktif_sonra = desen
+            rc, kod, D = calis("taslak", yol, api, env=dict(ort))
+            lid, yz = D["listing_id"], E.yaz()
+            if not desen:
+                assert not kod and E.L[lid]["state"] == "draft" and D["sonuc"] == "PASS (TASLAK)", (kod, D["sonuc"], E.L[lid]["state"], D["hata"])      # bilinen gecen
+                continue
+            assert kod == 2 and E.L[lid]["state"] == "inactive", (desen, kod, E.L[lid]["state"], D["hata"])
+            assert len([x for x in yz if x[0] == "PATCH"]) == 1 and yz[-1][0] == "PATCH", (desen, yz[-3:])
+            assert D["acil_inactive"]["sonra"] == "inactive" and D["sonuc"] == "DUR", desen
+    finally:
+        EC._sahte_magaza = eski
+        os.environ.clear()
+        os.environ.update(eski_ort)
+
+
+def test_istek_tahmini_kilit_okumasini_sayar():
+    K = dict(gorseller=[0] * 10, video=None, dosyalar=[0] * 5)
+    assert U.istek_tahmini({}, K, {"nitelik": [0] * 3}) == 2 * (1 + 2 + 1 + 10 + 1 + 6 + 2 + 3) - 1 + 26
+
+
 def test_taslak_acil_patch_hata_verirse_yine_dur_kod2():
     yol, S, kok = spec_kur("digital")
     E, api = kur()
@@ -1009,7 +1042,8 @@ def test_workflow_sozlesmesi():
     assert "if: ${{ inputs.mod == 'yayin' }}\n    environment: serdar-yayin\n" in by and "environment:" not in bi
     assert "if: ${{ inputs.mod != 'yayin' }}" in bi
     # ortak adimlar birebir ayni (kayma yok); fark yalniz yayin'in KARARLAR indirmesi ve kapidaki IS
-    assert set(Ay) - set(Ai) == {"KARARLAR kaydi indir (Serdar onayi, Etsy disi, KILITTEN ONCE)", ENV_ADIM} and set(Ai) <= set(Ay), \
+    assert set(Ay) - set(Ai) == {"KARARLAR kaydi indir (Serdar onayi, Etsy disi, KILITTEN ONCE)", ENV_ADIM,
+                                    "Serdar onay isareti (calisma ani yazim kilidi; etsy_common.yazim_onay_kapisi)"} and set(Ai) <= set(Ay), \
         (set(Ai) ^ set(Ay))
     # Y2: environment korumasi adimi checkout'tan hemen sonra, token / kilit / Etsy'den once; yalniz yayin job'unda
     assert by.index("uses: actions/checkout@v4") < by.index(ENV_ADIM) < by.index("uses: actions/setup-python@v5") \

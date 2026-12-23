@@ -579,9 +579,16 @@ class U2Istemci(CT.SaltOkur):
     _yayin = False
     _acil = False
     _acil_kullanildi = False
+    acil_kanca = None          # tek_taslak verir: yazim kilidinin on okumasi kendi taslagimizi active gorurse acil kapatma hemen calisir
 
     def _ctx(self):
         return NOTLAR.get(self.notu, NOTLAR["poster"])[1]()
+
+    def _canli_durum(self, ilan):
+        st = super()._canli_durum(ilan)
+        if st == "active" and self.mod == "taslak" and self.lid and int(ilan) == int(self.lid) and self.acil_kanca:
+            self.acil_kanca("yazim oncesi okuma")      # PATCH inactive + DUR (cikis 2): kilit yazimi durdurunca ilan yayinda KALMAZ
+        return st
 
     def _izin(self, m, path, kw):
         if self.mod == "taslak" and self._acil:
@@ -758,7 +765,7 @@ def ayni_baslik(M, baslik):
 def istek_tahmini(S, K, M):
     """Taslak kosusu istek tahmini (yazimlar + state okumalari + geri okuma; magaza okumasi zaten yapildi)."""
     yaz = 1 + 2 + 1 + len(K["gorseller"]) + (2 if K["video"] else 1) + (1 + len(K["dosyalar"])) + 2 + len(M.get("nitelik") or [])
-    return yaz + 8 + 12 + 6
+    return yaz + (yaz - 1) + 8 + 12 + 6      # (yaz - 1): taslaga her yazimdan once canli durum okumasi (etsy_common yazim kilidi)
 
 
 def plan_listesi(S, K, M, shop, lid="<yeni>"):
@@ -960,6 +967,8 @@ def taslak(api, shop, S, K, D, listing_id=None):  # noqa: C901
         if st2 != "inactive":
             print(f"::error::ACIL BASARISIZ: listing {lid} hala {st2}; Etsy panelinden elle inactive / draft yapilmali.", flush=True)
         dur(D, f"DUR: {lid} {adim} sonrasi state active (beklenen draft); acil inactive sonrasi {st2}", kod=2)
+
+    api.acil_kanca = acil
 
     def state_oku(adim):
         L = None

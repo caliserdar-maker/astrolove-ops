@@ -99,6 +99,7 @@ if URUN == "ikitelefon":
     kontrol("plan: 12 burc iki listede ayni, 6 onayli renk", U["sorular"][0]["options"] == U["sorular"][2]["options"] and len(U["sorular"][0]["options"]) == 12
             and [o["label"] for o in U["sorular"][4]["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
 else:
+    kontrol("plan: kesin, ozellikler canli okumadan (kosu 51430481251)", U["gecici"] is False and U["ozellikler"] == {"Occasion": ["Anniversary"], "Holiday": ["Valentine's Day"], "Orientation": ["Vertical"], "Primary color": ["Blue"], "Secondary color": ["Gold"], "Art subject": ["Zodiac", "Stars & celestial", "Love & friendship"]})
     kontrol("plan: kategori, bolum ve adet sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art", 999) and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 13)])
     kontrol("plan: 13 etiket, 9.99 USD, dosya yok, 12 gorsel, 5 zorunlu soru, made_to_order", (len(U["etiketler"]), U["fiyat"], len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (13, 9.99, 0, 12, 5, "made_to_order"))
     kontrol("plan: soru sirasi, 6 onayli renk", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [("Your color", None), ("1st person: first name and birthday", 40), ("2nd person: first name and birthday", 40), ("Both zodiac signs", 200), ("Special date, place and song", 160)]

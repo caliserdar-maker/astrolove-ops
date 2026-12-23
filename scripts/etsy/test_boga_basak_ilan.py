@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""boga_basak_ilan testi: ag KAPALI, gercek etsy_common istemcisi, sahte requests. Sahte Etsy canli okumadaki gibi davranir: metinler HTML kodlu doner,
+"""boga_basak_ilan + boga_basak_film testi: ag KAPALI, gercek etsy_common istemcisi, sahte requests. Sahte Etsy canli okumadaki gibi davranir: metinler HTML kodlu doner,
 envanter yaziminda deger kimlikleri korunur, ustune yazilan / silinen gorselin renk bagi duser, okuma bir sure bayat gelebilir.
 Kullanim: python3 scripts/etsy/test_boga_basak_ilan.py"""
 import copy
@@ -21,6 +21,7 @@ def _ag_yok(*a, **k):
 socket.socket.connect = _ag_yok
 socket.create_connection = _ag_yok
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import boga_basak_film as FM  # noqa: E402
 import boga_basak_ilan as M  # noqa: E402
 
 E, P = M.E, M.PLAN
@@ -36,7 +37,7 @@ for g in P["gorseller"]:                        # gercek gorseller depoda yok
     Path(MEDYA, g["dosya"]).write_bytes(g["dosya"].encode())
     g["sha256"] = hashlib.sha256(g["dosya"].encode()).hexdigest()
 Path(MEDYA, "FILM.mp4").write_bytes(b"yeni film")
-P["film"].update(sha256=hashlib.sha256(b"yeni film").hexdigest(), eski_id=7, acik=True)      # film adimi acikken; kapali hali asagida ayrica denenir
+P["film"].update(sha256=hashlib.sha256(b"yeni film").hexdigest(), eski_id=7, acik=True)
 NOT = E.ARTWORK_NOTE["en"]
 ESKI, YENI = P["metin"][0]
 ACIKLAMA = "Taurus & Virgo's print.  \n\nPRINT\n⭐ Matte art paper. " + ESKI + "\n\nARTWORK NOTE\n" + NOT + "\n"
@@ -87,7 +88,7 @@ class Sahte:
         self.bag = [dict(property_id=200, value_id=self.kim[(200, r)], image_id=self.R[n_gorsel - 6 + i]["listing_image_id"]) for i, r in enumerate(RENK)]
         self.soru = [dict(question_text=t, required=True) for t in ("Name Under Taurus", "Name Under Virgo", "Your message")]
         self.cev = copy.deepcopy(CEVIRI if ceviri is None else ceviri)
-        self.film, self.film_bayt, self.film_gec, self.film_tek, self.film_no = [self._film(7)], {7: b"film"}, 0, False, None
+        self.film, self.film_bayt, self.film_gec, self.film_tek, self.film_no, self.film_ek, self.film_bozar = [self._film(7)], {7: b"film"}, 0, False, None, False, False
 
     def _film(self, i):
         return dict(video_id=i, video_url=f"https://v.etsystatic.com/video/{i}.mp4", width=1, height=1, video_state="active")
@@ -133,9 +134,13 @@ class Sahte:
             F = self.film
             if son == "/videos" and self.film_gec > 0 and len(self.film) and self.film[-1]["video_id"] > 7:
                 self.film_gec -= 1
+                if self.film_ek and not self.film_gec:
+                    self.film.append(self._film(8))
                 F = [f for f in self.film if f["video_id"] == 7]
-            if son == "/videos" and self.kota_film and self.yazim:
-                return Yanit(dict(results=F), self.kota_film)
+            if son == "/videos" and self.kota_film:          # ikinci film okumasinda (yuklemeden hemen once) kota biter
+                self.kota_film -= 1
+                if not self.kota_film:
+                    return Yanit(dict(results=F), 5)
             return y({"": dict(self.L, images=G), "/images": dict(results=G), "/inventory": self.inv, "/variation-images": dict(results=self.bag),
                       "/personalization": dict(personalization_questions=self.soru), "/properties": dict(results=[dict(property_id=3, value_ids=[4])]),
                       "/videos": dict(results=F)}[son])
@@ -179,6 +184,8 @@ class Sahte:
             if i == -1:
                 return Yanit({}, self.kota, 201)
             self.film_bayt[i] = files["video"][1].read()
+            if self.film_bozar:
+                self.L["title"] = "bozuldu"
             self.film = ([] if self.film_tek else self.film) + [self._film(i)]
             return Yanit({}, self.kota, 502) if self.kayip == len(self.yazim) else Yanit(dict(video_id=i), self.kota, 201)
         assert url == f"{E.API}/shops/1/listings/{LID}/images", url
@@ -203,9 +210,25 @@ class Sahte:
         return Yanit({}, 0, 200, self.film_bayt[int(m[1])] if m[2] == "mp4" else self.dosya[int(m[1])])
 
 
+UZAK, DRIVE = "gdrive:sahte/DURUM.json", dict(kapali=False, icerik=None)
+
+
+def _rclone(k, **_):
+    assert k[:2] == ["rclone", "copyto"] and k[3] == UZAK
+    if not DRIVE["kapali"]:
+        DRIVE["icerik"] = json.loads(Path(k[2]).read_text())
+    return type("R", (), dict(returncode=int(DRIVE["kapali"])))
+
+
+FM.subprocess.run = _rclone
+
+
 def kos(s, mod, d, confirm=None, hedef="yeni"):
     E.requests.request, E.requests.post, M.requests.get, E.TokenStore = s.request, s.post, s.get, Token
     try:
+        if mod in FM.ONAY:
+            return FM.main(["--mod", mod, "--out", str(Path(d, "out")), "--durum", str(Path(d, "DURUM.json")), "--medya", MEDYA, "--yedek", str(Path(d, "out", "YEDEK")),
+                            "--durum-uzak", UZAK, "--confirm", FM.ONAY[mod] if confirm is None else confirm])
         return M.main(["--mod", mod, "--hedef", hedef, "--out", str(Path(d, "out")), "--durum", str(Path(d, "DURUM.json")), "--medya", MEDYA, "--yedek", str(Path(d, "out", "YEDEK")),
                        "--confirm", M.ONAY.get(mod, "") if confirm is None else confirm])
     except SystemExit as e:
@@ -227,7 +250,7 @@ def ceviri_ham(s):
 
 def yeni_mi(s):
     ids = [x["listing_image_id"] for x in s.R]
-    return ([s.film_bayt[f["video_id"]] for f in s.film] == [b"yeni film"] and [html.unescape(x["alt_text"]) for x in s.R] == [g["alt"] for g in P["gorseller"]] and [s.dosya[i] for i in ids] == [g["dosya"].encode() for g in P["gorseller"]]
+    return ([f["video_id"] for f in s.film] == [7] and [html.unescape(x["alt_text"]) for x in s.R] == [g["alt"] for g in P["gorseller"]] and [s.dosya[i] for i in ids] == [g["dosya"].encode() for g in P["gorseller"]]
             and {b["value_id"]: b["image_id"] for b in s.bag} == {s.kim[(200, r)]: ids[8 + i] for i, r in enumerate(RENK)}
             and html.unescape(s.L["description"]) == ACIKLAMA.replace(ESKI, YENI) and ceviri_ham(s) == {x: html.unescape(t["description"]).replace("14", "13") for x, t in CEVIRI.items()} and M.secenekler(s.inv) == [[b, r, "SKU-" + b[:2], f, 999, r != "Pure White", 4] for b, f in FIYAT.items() for r in RENK])
 
@@ -256,7 +279,7 @@ P["ilan"] = "4633975933"
 kontrol("yaz: planda baska ilan -> DUR", "plandaki ilan" in str(kos(s, "yaz", d)) and not s.yazim)
 P["ilan"] = M.LID
 kontrol("yaz: PASS, hedef tam", kos(s, "yaz", d) == 0 and yeni_mi(s))
-kontrol("yaz: 1 envanter + 1 aciklama + 9 ceviri + 14 gorsel + 1 bag + 1 film, silinen yalniz eski film", len(s.yazim) == 28 and [y[0] for y in s.yazim] == ["PUT", "PATCH"] + ["PUT"] * 9 + ["POST"] * 16 + ["DELETE"] and s.yazim[-1][1].endswith("/videos/7"))
+kontrol("yaz: 1 envanter + 1 aciklama + 9 ceviri + 14 gorsel + 1 bag, silme ve film yok", len(s.yazim) == 26 and [y[0] for y in s.yazim] == ["PUT", "PATCH"] + ["PUT"] * 9 + ["POST"] * 15 and not any("/videos" in y[1] for y in s.yazim))
 kontrol("yaz: ceviri basligi ve etiketleri ayni", all((html.unescape(t["title"]), [html.unescape(g) for g in t["tags"]]) == (html.unescape(CEVIRI[x]["title"]), ["a b", "c'd"]) for x, t in s.cev.items()))
 kontrol("yaz: soru, baslik degismedi; aciklamanin gerisi harfi harfine ayni", s.L["title"] == "Taurus &amp; Virgo"
         and html.unescape(s.L["description"]).replace(YENI, ESKI) == ACIKLAMA)
@@ -271,21 +294,16 @@ for ng in (9, 14, 17, 20):
     a = kos(s, "yaz", d)
     kontrol(f"yaz: {ng} eski gorselle PASS, sonra geri PASS", a == 0 and yeni_mi(s) and kos(s, "geri", d) == 0 and len(s.R) == ng)
 for ne in ("kes", "kayip"):                    # her yazim adiminda kesinti: sonraki kosu tamamlar
-    for i in range(1, 32):                     # 1 envanter + 1 aciklama + 9 ceviri + 14 gorsel + 3 silme + 1 renk bagi + film yukle + film sil
+    for i in range(1, 30):                     # 1 envanter + 1 aciklama + 9 ceviri + 14 gorsel + 3 silme + 1 renk bagi
         s, d = kur(n_gorsel=17)
         setattr(s, ne, i)
         a, b = kos(s, "yaz", d), kos(s, "yaz", d)
         gorsel_adimi = 12 <= i <= 25
-        if ne == "kayip" and i == 30:          # film yuklendi ama cevap gelmedi: numara bilinmiyor, kendiliginden toparlanmaz, film silinmez
-            if a == 0 or "elle bakilmali" not in str(b) or [f["video_id"] for f in s.film][0] != 7 or len(s.film) != 2:
-                kontrol(f"yaz: film cevabi kayip ({a} / {b})", False)
-                break
-            continue
         if (a == 0) != (ne == "kayip" and not gorsel_adimi) or b != 0 or not yeni_mi(s):
             kontrol(f"yaz: {ne} {i}. yazimda toparlanir ({a} / {b})", False)
             break
     else:
-        kontrol(f"yaz: {ne}: her kesinti noktasi ikinci kosuda toparlanir (film cevabi kayipsa DUR)", True)
+        kontrol(f"yaz: {ne}: her kesinti noktasi ikinci kosuda toparlanir", True)
 s, d = kur(); s.bayat = 3
 kontrol("yaz: bayat okumada beklenir, PASS", kos(s, "yaz", d) == 0 and yeni_mi(s))
 
@@ -304,6 +322,7 @@ durur("fiyat degismis", lambda s: s.inv["products"][0]["offerings"][0]["price"].
 durur("adet degismis (satis)", lambda s: s.inv["products"][0]["offerings"][0].update(quantity=998), "adet")
 durur("aciklama degismis", lambda s: s.L.update(description="x"), "aciklama")
 durur("film yok", lambda s: s.film.clear(), "taninmiyor")
+durur("film yayinda degil", lambda s: s.film[0].update(video_state="inactive"), "taninmiyor")
 durur("film elle degismis", lambda s: s.film.__setitem__(0, s._film(8)), "taninmiyor")
 durur("ikinci bir film eklenmis", lambda s: s.film.append(s._film(8)), "taninmiyor")
 durur("gorsel elle degismis", lambda s: s.R.__setitem__(4, s._gorsel(555, "elle konan", 2000)), "elle bakilmali")
@@ -315,53 +334,109 @@ durur("ceviride 24x30", lambda s: None, "celisiyor", ceviri={**CEVIRI, "de": dic
 durur("ceviri yedekten sonra degismis", lambda s: s.cev["fr"].update(description="x"), "yedekten farkli")
 durur("ceviri basligi degismis", lambda s: s.cev["fr"].update(title="x"), "yedekten farkli")
 durur("geri: baslik degismis", lambda s: s.L.update(title="x"), "yedekten farkli", mod="geri")
-# --- film
-for ad, k_, bek in (("Etsy eskiyi kendisi degistirirse", dict(film_tek=True), 27), ("yeni film gec gorunurse", dict(film_gec=5), 28)):
-    s, d = kur()
-    for a_, v_ in k_.items():
-        setattr(s, a_, v_)
-    kontrol(f"film: {ad} PASS", kos(s, "yaz", d) == 0 and yeni_mi(s) and len(s.yazim) == bek)
-s, d = kur(); s.film_gec = 999
-r = str(kos(s, "yaz", d))
-kontrol("film: yeni film hic gorunmezse eski silinmez; gorununce sonraki kosu yeniden yuklemeden tamamlar", "hicbir film silinmedi" in r and len(s.film) == 2
-        and [setattr(s, "film_gec", 999), "hicbir film silinmedi" in str(kos(s, "yaz", d))][1]      # hala gorunmuyorken yeniden kosu da yeniden yuklemez
-        and [setattr(s, "film_gec", 0), kos(s, "yaz", d)][1] == 0 and yeni_mi(s) and sum(y[1].endswith("/videos") for y in s.yazim) == 1)
-s, d = kur(); s.film_no = 7
-kontrol("film: Etsy eski numarayi donerse DUR, silme yok", "numarasi anlasilmadi" in str(kos(s, "yaz", d)) and not any(y[0] == "DELETE" for y in s.yazim))
-s, d = kur(); s.film_bayt[7] = b"film"; Path(d, "out", "YEDEK", "film_1_7.mp4").write_bytes(b"x")
-kontrol("film: eski filmin yedegi bozuksa DUR, yazim yok", "yedek filmi" in str(kos(s, "yaz", d)) and not s.yazim)
-s, d = kur(); Path(MEDYA, "FILM.mp4").write_bytes(b"baska")
-kontrol("film: film onaylanandan farkli -> DUR", "film yok ya da" in str(kos(s, "yaz", d)) and not s.yazim)
-Path(MEDYA, "FILM.mp4").write_bytes(b"yeni film")
-P["film"]["eski_id"] = 9
-kontrol("film: planda baska eski film -> DUR", "plandaki film degil" in str(kos(s, "yaz", d)) and not s.yazim)
-P["film"]["eski_id"] = 7
-
-s, d = kur(); s.film_gec = 999; kos(s, "yaz", d)
-r = str(kos(s, "geri", d))
-kontrol("film: yeni film gorunmeden geri: gorsel ve metin doner, filme dokunulmaz, DUR", "henuz listede gorulmedi" in r and len(s.R) == 12 and html.unescape(s.L["description"]) == ACIKLAMA and len(s.film) == 2
-        and [setattr(s, "film_gec", 0), kos(s, "yaz", d), kos(s, "geri", d)][1:] == [0, 0] and [s.film_bayt[f["video_id"]] for f in s.film] == [b"film"])
-s, d = kur(); s.kayip = 27; kos(s, "yaz", d)
-r = str(kos(s, "geri", d))
-kontrol("film: cevapsiz yuklemeden sonra geri: gorsel ve metin doner, film silinmez, DUR", "elle bakilmali" in r and len(s.R) == 12 and html.unescape(s.L["description"]) == ACIKLAMA and len(s.film) == 2)
-s, d = kur(); s.kayip = 27; kos(s, "yaz", d); s.film.pop()
-kontrol("film: cevapsiz yukleme ilana ulasmamis olsa da ikinci kez yuklenmez", "elle bakilmali" in str(kos(s, "yaz", d)) and sum(y[1].endswith("/videos") for y in s.yazim) == 1)
-s, d = kur(); s.film_no = -1
-kontrol("film: numarasi olmayan cevap -> DUR, silme yok", str(kos(s, "yaz", d)).startswith("DUR") and not any(y[0] == "DELETE" for y in s.yazim))
-s, d = kur(); eski_f = Sahte._film; Sahte._film = lambda self, i: dict(eski_f(self, i), video_state="inactive")
-r = str(kos(s, "yaz", d)); Sahte._film = eski_f
-kontrol("film: yeni film active degilse eski silinmez", "hicbir film silinmedi" in r and [f["video_id"] for f in s.film][0] == 7)
-s, d = kur(); s.kota_film = 5
-kontrol("film: kota tabaninda yuklenmez, kilit kalmaz", str(kos(s, "yaz", d)).startswith("DUR: kota") and "film_suren" not in json.loads(Path(d, "DURUM.json").read_text())
-        and [setattr(s, "kota_film", None), kos(s, "yaz", d)][1] == 0 and yeni_mi(s))
-P["film"]["acik"] = False
-s, d = kur()
-kontrol("film kapali: gorsel, secenek, metin yazilir, filme hic dokunulmaz; kontrol ve geri PASS", kos(s, "yaz", d) == 0 and [f["video_id"] for f in s.film] == [7] and len(s.yazim) == 26 and not any("/videos" in y[1] for y in s.yazim)
-        and kos(s, "kontrol", d) == 0 and kos(s, "geri", d) == 0 and [f["video_id"] for f in s.film] == [7] and not any("/videos" in y[1] for y in s.yazim) and len(s.R) == 12)
-s, d = kur(); kos(s, "yaz", d); P["film"]["acik"] = True; n = len(s.yazim)
-kontrol("film sonradan acilir: yalniz renk bagi + film yazilir", kos(s, "yaz", d) == 0 and yeni_mi(s) and [y[0] for y in s.yazim[n:]] == ["POST", "POST", "DELETE"])
 s, d = kur(); s.kes = 5; kos(s, "yaz", d); n = len(s.yazim)
 kontrol("geri: hic degismemis gorseller yeniden yuklenmez", kos(s, "geri", d) == 0 and not any(y[1].endswith("/images") for y in s.yazim) and [x["listing_image_id"] for x in s.R] == list(range(101, 113)))
+
+# --- film (boga_basak_film.py): gorsel kosusundan SONRA ayri kosu
+YUK = lambda s: sum(y[1].endswith("/videos") for y in s.yazim)      # noqa: E731
+SIL = lambda s: [int(y[1].rsplit("/", 1)[1]) for y in s.yazim if y[0] == "DELETE" and "/videos/" in y[1]]      # noqa: E731
+BAYT = lambda s: [s.film_bayt[f["video_id"]] for f in s.film]      # noqa: E731
+
+
+def kurf(**k):
+    """Gorselleri degismis ilan; film kosusuna hazir."""
+    s, d = kur()
+    assert kos(s, "yaz", d) == 0
+    s.yazim.clear()
+    for a, v in k.items():
+        setattr(s, a, v)
+    return s, d
+
+
+def durum(d):
+    return json.loads(Path(d, "DURUM.json").read_text())
+
+
+s, d = kurf()
+kontrol("film: confirm yanlis -> DUR", str(kos(s, "film", d, confirm="BOGA_BASAK_CANLI")).startswith("DUR: --confirm") and not s.yazim)
+kontrol("film: PASS; yalniz 1 yukleme + eski filmin silinmesi, baska hicbir sey degismez", kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"] and [y[0] for y in s.yazim] == ["POST", "DELETE"] and SIL(s) == [7]
+        and [setattr(s, "film", [s._film(7)]), yeni_mi(s)][1])
+s, d = kurf(); kos(s, "film", d)
+kontrol("film: ikinci kosu hic yazmaz; kontrol PASS", kos(s, "film", d) == 0 and len(s.yazim) == 2 and kos(s, "kontrol", d) == 0)
+kontrol("film degistikten sonra gorsel kosusu ve geri filme dokunmaz", kos(s, "yaz", d) == 0 and kos(s, "geri", d) == 0 and BAYT(s) == [b"yeni film"])
+kontrol("kontrol: hangi filmin canlida oldugunu yazar", [kos(s, "kontrol", d, hedef="eski"), json.loads(Path(d, "out", "KONTROL.json").read_text())["film_hali"]] == [0, "yeni"])
+P["film"]["acik"] = False
+s, d = kurf()
+kontrol("film: planda kapaliyken DUR, yazim yok", "planda kapali" in str(kos(s, "film", d)) and not s.yazim)
+P["film"]["acik"] = True
+s, d = kur()
+kontrol("film: yeni kapak canlida degilse DUR, yazim yok", "yeni kapak canlida degil" in str(kos(s, "film", d)) and not s.yazim)
+s, d = kurf(); s.inv["products"][0]["offerings"][0].update(quantity=998)
+kontrol("film: arada satis olsa da PASS", kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"])
+s, d = kurf(film_tek=True)
+kontrol("film: Etsy eskiyi kendisi kaldirirsa PASS, silme yok", kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"] and SIL(s) == [])
+s, d = kurf(film_gec=5)
+kontrol("film: gec gorunurse bekler, PASS", kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"] and YUK(s) == 1)
+s, d = kurf(film_gec=9999)
+a, b = str(kos(s, "film", d)), str(kos(s, "film", d))
+ok = "hicbir film silinmedi" in a and "hicbir film silinmedi" in b and YUK(s) == 1 and SIL(s) == [] and len(s.film) == 2
+s.film_gec = 0
+kontrol("film: hic gorunmezken 2 kosu tek yukleme, silme yok; gorununce toparlar", ok and kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"] and YUK(s) == 1)
+s, d = kurf(film_gec=9999); kos(s, "film", d); s.film.pop(); s.film_gec = 0; r = str(kos(s, "film", d))
+D_ = durum(d); D_.pop("bizim_film"); Path(d, "DURUM.json").write_text(json.dumps(D_))
+kontrol("film: Etsy filmi reddederse eski film durur; mesajdaki elle adimdan sonra PASS", "bizim_film" in r and SIL(s) == [] and kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"])
+for ad, dustu in (("ilana ulasmis", False), ("ulasmamis", True)):
+    s, d = kurf(kayip=1); a = str(kos(s, "film", d))
+    if dustu:
+        s.film.pop()
+    b = str(kos(s, "film", d))
+    kontrol(f"film: cevap gelmemis, film {ad}: ne yeniden yuklenir ne silinir, yol gosterir", "502" in a and "elle bakilmali" in b and "bizim_film" in b and YUK(s) == 1 and SIL(s) == [] and s.film[0]["video_id"] == 7)
+    D_ = durum(d); D_.pop("film_suren")
+    if not dustu:
+        D_.setdefault("bizim_film", {})[str(s.film[1]["video_id"])] = P["film"]["sha256"]
+    Path(d, "DURUM.json").write_text(json.dumps(D_))
+    kontrol(f"film: {ad}: mesajdaki elle adimdan sonra PASS", kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"] and YUK(s) == (2 if dustu else 1))
+s, d = kurf(film_gec=9999); kos(s, "film", d)
+for ad, kayit in (("yukleme cevabindan sonra", DRIVE["icerik"]), ("yukleme sirasinda", {**{k: v for k, v in DRIVE["icerik"].items() if not k.startswith("film_") and k != "bizim_film"}, "film_suren": P["film"]["sha256"]})):
+    Path(d, "DURUM.json").write_text(json.dumps(kayit))          # makine oldu: yerel dosya yok, yalniz Drive'daki kayit
+    kos(s, "film", d)
+    kontrol(f"film: makine {ad} olurse Drive kaydi ikinci yuklemeyi onler", YUK(s) == 1 and SIL(s) == [])
+s, d = kurf(); DRIVE["kapali"] = True; a = str(kos(s, "film", d)); DRIVE["kapali"] = False
+kontrol("film: durum Drive'a yazilamazsa film yuklenmez, kilit kalmaz", "film yuklenmedi" in a and not s.yazim and kos(s, "film", d) == 0)
+s, d = kurf(); kos(s, "film", d); s.film.insert(0, s._film(7))
+kontrol("film: silinen eski film listede bir sure daha gorunurse yeni film silinmez", [kos(s, "film", d), BAYT(s), YUK(s)] == [0, [b"yeni film"], 1])
+s, d = kurf(); kos(s, "film", d); s.film = [s._film(7)]
+kontrol("film: liste bayatlayip yalniz eskiyi gosterirse yeniden yuklenmez, silme yok", "hicbir film silinmedi" in str(kos(s, "film", d)) and YUK(s) == 1 and SIL(s) == [7])
+s, d = kurf(kes=2); a = str(kos(s, "film", d))
+kontrol("film: silme reddedilirse iki film kalir, sonraki kosu toparlar", a != "0" and len(s.film) == 2 and kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"] and YUK(s) == 1)
+s, d = kurf(film_no=7)
+kontrol("film: Etsy eski numarayi donerse DUR, silme yok", "numarasi anlasilmadi" in str(kos(s, "film", d)) and SIL(s) == [])
+s, d = kurf(film_no=-1)
+kontrol("film: numarasiz cevap -> DUR, silme yok", "numarasi anlasilmadi" in str(kos(s, "film", d)) and SIL(s) == [])
+for alan, deger in (("video_state", "inactive"), ("video_url", None)):
+    s, d = kurf(); asil_f = Sahte._film; Sahte._film = lambda self, i: dict(asil_f(self, i), **{alan: deger})
+    r = str(kos(s, "film", d)); Sahte._film = asil_f
+    kontrol(f"film: yeni filmde {alan}={deger} -> eski silinmez", "hicbir film silinmedi" in r and SIL(s) == [] and s.film[0]["video_id"] == 7)
+s, d = kurf(film_gec=3, film_ek=True)
+kontrol("film: beklerken elle film eklenirse hicbir film silinmez", "taninmiyor" in str(kos(s, "film", d)) and SIL(s) == [])
+for ad, boz in (("baska film", lambda s: s.film.__setitem__(0, s._film(8))), ("ek film", lambda s: s.film.append(s._film(8))), ("ilan pasif", lambda s: s.L.update(state="inactive")),
+                ("kota az", lambda s: setattr(s, "kota", 100)), ("baska burc", lambda s: s.soru[0].update(question_text="Name Under Aries"))):
+    s, d = kurf(); boz(s)
+    kontrol(f"film: {ad} -> DUR, yazim yok", str(kos(s, "film", d)).startswith("DUR") and not s.yazim)
+s, d = kurf(); s.film.clear()
+kontrol("film: ilan filmsizse yalniz yuklenir", kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"] and SIL(s) == [])
+s, d = kurf(kota_film=2)
+kontrol("film: kota tabaninda yuklenmez, kilit kalmaz", str(kos(s, "film", d)).startswith("DUR: kota") and "film_suren" not in durum(d) and not s.yazim and [setattr(s, "kota_film", None), kos(s, "film", d)][1] == 0)
+s, d = kurf(); Path(d, "out", "YEDEK", "film_1_7.mp4").write_bytes(b"x")
+kontrol("film: eski filmin yedegi bozuksa DUR", "yedek filmi" in str(kos(s, "film", d)) and not s.yazim)
+s, d = kurf(); Path(MEDYA, "FILM.mp4").write_bytes(b"baska")
+kontrol("film: film onaylanandan farkli -> DUR", "film yok ya da" in str(kos(s, "film", d)) and not s.yazim)
+Path(MEDYA, "FILM.mp4").write_bytes(b"yeni film")
+P["film"]["eski_id"] = 9
+kontrol("film: planda baska eski film -> DUR", "plandaki film degil" in str(kos(s, "film", d)) and not s.yazim)
+P["film"]["eski_id"] = 7
+s, d = kurf(film_bozar=True)
+kontrol("film: film kosusunda baska alan degisirse FAIL yazar", kos(s, "film", d) == 1 and json.loads(Path(d, "out", "FILM.json").read_text())["kotu"] == ["film disi alan"])
 
 # --- geri okuma: tek alan bozulunca yalniz o alan FAIL
 for ad, boz, bek in (("secenek", lambda s: s.inv["products"].pop(), "secenek"), ("alt metin", lambda s: s.R[3].update(alt_text="x"), "gorsel"), ("renk bagi", lambda s: s.bag.pop(), "renk_bagi"),
@@ -398,11 +473,17 @@ kontrol("izin: baska ilan, baska uc, durum degisimi, serbest silme ve serbest en
     yasak("POST", "/shops/1/listings/4633975933/images"), yasak("PATCH", f"/shops/1/listings/{LID}", veri={"state": "active"}), yasak("POST", "/shops/1/listings"),
     yasak("DELETE", f"/listings/{LID}"), yasak("DELETE", f"/shops/1/listings/{LID}/images/5"), yasak("PUT", f"/listings/{LID}/inventory", veri={"products": []}),
     yasak("POST", f"/shops/1/listings/{LID}/videos"), yasak("DELETE", f"/shops/1/listings/{LID}/videos/7"), yasak("PUT", f"/shops/1/listings/{LID}/translations/de", veri={})]))
+fapi = FM.Istemci(Token()); fapi.yaz_izni = fapi.film_izni = True; fapi.silinebilir_film = 7
+api_, api = api, fapi
+kontrol("izin (film): yalniz bu ilana film yukleme ve verilen numarayi silme", not yasak("POST", f"/shops/1/listings/{LID}/videos") and not yasak("DELETE", f"/shops/1/listings/{LID}/videos/7") and all([
+    yasak("DELETE", f"/shops/1/listings/{LID}/videos/8"), yasak("POST", "/shops/1/listings/4633975933/videos"), yasak("POST", f"/shops/1/listings/{LID}/images"), yasak("PATCH", f"/shops/1/listings/{LID}", veri={}),
+    yasak("PUT", f"/listings/{LID}/inventory", veri={}), [setattr(fapi, "film_izni", False), yasak("POST", f"/shops/1/listings/{LID}/videos")][1]]))
+api = api_
 kontrol("izin: bu ilanin gorseli serbest, izin kapaliyken yasak", not yasak("POST", f"/shops/1/listings/{LID}/images") and [setattr(api, "yaz_izni", False), yasak("POST", f"/shops/1/listings/{LID}/images")][1])
 
-# --- is akisi: yazan iki mod Serdar onay kapisina bagli (sablon birebir), kapi metni bozulunca FAIL
+# --- is akisi: yazan uc mod Serdar onay kapisina bagli (sablon birebir), kapi metni bozulunca FAIL
 import u2_env_koruma as EK  # noqa: E402
-W = "(inputs.mod == 'yaz' && inputs.confirm == 'BOGA_BASAK_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'BOGA_BASAK_GERI')"
+W = "(inputs.mod == 'yaz' && inputs.confirm == 'BOGA_BASAK_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'BOGA_BASAK_GERI') || (inputs.mod == 'film' && inputs.confirm == 'BOGA_BASAK_FILM')"
 YML = (M.Path(__file__).resolve().parents[2] / ".github" / "workflows" / "boga-basak-ilan.yml").read_text(encoding="utf-8")
 
 

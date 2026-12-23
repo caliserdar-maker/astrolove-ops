@@ -713,10 +713,42 @@ ONAY_SONUC_SABLONU = """      - name: Serdar onay sonucu (yazim modunda zorunlu)
             # Etsy yazim modu yalniz main'den (docs/YAYIN_KILIDI.md): baska daldaki is akisi kopyasi kapiyi tasimayabilir
             [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || {{ echo "::error::yazim modu yalniz main'den calisir (ref '$REF'). DUR."; exit 1; }}
             echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME, $REF)"
+            echo "SERDAR_YAYIN_ONAY=$GITHUB_RUN_ID.$KOSU_DENEME" >> "$GITHUB_ENV"   # calisma ani kilidi (etsy_common.yazim_onay_kapisi)
           else
             echo "Yazim modu degil: Serdar onayi gerekmez"
           fi
 """
+
+
+ISARET = "SERDAR_YAYIN_ONAY"          # etsy_common.YAZIM_ONAY: calisma ani kilidinin isareti
+# (a) biciminde (job'un kendisi environment: serdar-yayin) isareti bu adim yazar; korumasi adimindan hemen sonra, yalniz bu metinle.
+ISARET_ADIMI = """      - name: Serdar onay isareti (calisma ani yazim kilidi; etsy_common.yazim_onay_kapisi)
+        run: |
+          set -euo pipefail
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::yazim yalniz main'den"; exit 1; }
+          echo "SERDAR_YAYIN_ONAY=$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+"""
+
+
+def isaret_denetle(ad, d, yml_metni):
+    """SERDAR_YAYIN_ONAY yalniz iki yerde yazilabilir: onay_sonucu_metni sablonu (kapi job'una bagli job'un ilk adimi) ya da serdar-yayin
+    job'unda korumasi adimindan hemen sonraki ISARET_ADIMI. Baska her gecis (env, run, yorum disi) FAIL: kilit elle acilamaz."""
+    import yaml
+    toplam = sum(s.count(ISARET) for s in yml_metni.splitlines() if not s.lstrip().startswith("#"))
+    izinli, jobs = 0, d.get("jobs") if isinstance(d.get("jobs"), dict) else {}
+    isaret_adimi = yaml.safe_load(ISARET_ADIMI)[0]
+    kapi = jobs.get(KAPI_JOB)
+    m = re.fullmatch(r"\$\{\{ (.+) \}\}", str(kapi.get("if") or "")) if isinstance(kapi, dict) else None
+    for job in jobs.values():
+        A = _adimlar(job)
+        if m and kapi == _sablon_job(m.group(1)) and isinstance(job, dict) and job.get("needs") in (KAPI_JOB, [KAPI_JOB]) \
+                and job.get("if") == kapili_if(m.group(1)) and A and A[0] == _sablon_ilk_adim(m.group(1)):
+            izinli += str(A[0]["run"]).count(ISARET)
+        if isinstance(job, dict) and _env_adi(job) == ENV_AD and _koruma_adimi_sirada(job):
+            k = next(i for i, a in enumerate(A) if ENV_ADIM_ANAHTAR in str(a.get("name") or ""))
+            if A[k + 1:k + 2] == [isaret_adimi]:
+                izinli += isaret_adimi["run"].count(ISARET)
+    return [] if toplam == izinli else [f"{ad}: {ISARET} sablon disinda geciyor ({toplam} gecis, izinli {izinli}): yazim kilidi elle acilamaz"]
 
 
 def kapi_job_metni(w, aciklama):
@@ -807,7 +839,7 @@ def is_akisi_denetle(ad, yml_metni, aktifler):
         return [f"{ad}: jobs sozluk degil"]
     desen = re.compile(r"(?<![\w.-])(?:[\w./-]*/)?(" + "|".join(sorted(map(re.escape, aktifler)) or ["(?!)"]) + r")\.py\b")
     aktif_satir = re.compile(r"""["']state["']\s*:\s*["']active["']|state=active""")
-    hatalar = []
+    hatalar = isaret_denetle(ad, d, yml_metni)
     for jad, job in jobs.items():
         if not isinstance(job, dict):
             continue
