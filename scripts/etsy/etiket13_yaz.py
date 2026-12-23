@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tek ilanin EN etiketlerini 13'e tamamlar. ETSY'YE YAZAR: yalniz ILANLAR'daki ilan, yalniz `tags` alani, tek updateListing.
-Serdar onayi 23 Ara 2026: 4644917222 (Scorpio) ve 4644917676 (Capricorn, deneme) tek burc poster; canlida 1 etiket. Yeni ilan eklemek ayri Serdar onayi ister.
+Serdar onayi 23 Ara 2026: 22 tek burc ilani (etiket13_liste.json; Oglak posterde denendi).
 Neden 1 etiket: taslak betigi etiketi liste gonderiyordu; form verisinde Etsy tekrar eden alanin yalniz sonuncusunu tutar. Bu yuzden
 etiketler virgullu tek metin gider.
 
@@ -27,24 +27,7 @@ KOTA_ISTEK = 16          # en kotu: 1 beyan okumasi (3 deneme) + 3 gonderim + 3 
 BEKLE_SN = 5
 # Yazimdan bagimsiz degisen alanlar (sayac / zaman damgasi)
 GECICI = {"tags", "views", "num_favorers", "updated_timestamp", "last_modified_timestamp"}
-ILANLAR = {
-    "4644917222": {
-        "bolum": 62121264,
-        "baslik": "Scorpio Zodiac Poster",
-        "eski": ["zodiac birthday gift"],
-        "yeni": ["scorpio gift", "scorpio wall art", "scorpio poster", "zodiac gift", "astrology gift", "astrology wall art",
-                 "zodiac wall art", "zodiac birthday gift", "zodiac sign gift", "zodiac print", "zodiac poster", "astrology print",
-                 "personalized zodiac"],
-    },
-    "4644917676": {
-        "bolum": 62121264,
-        "baslik": "Capricorn Zodiac Poster",
-        "eski": ["zodiac birthday gift"],
-        "yeni": ["capricorn gift", "capricorn wall art", "capricorn poster", "capricorn zodiac", "capricorn art print", "zodiac gift",
-                 "astrology gifts", "celestial wall art", "astrology wall art", "zodiac sign gifts", "zodiac wall art",
-                 "horoscope gifts", "astrology lover gift"],
-    },
-}
+ILANLAR = json.loads(Path(__file__).with_name("etiket13_liste.json").read_text(encoding="utf-8"))   # onayli 22 ilan
 
 
 def etiketler(L):

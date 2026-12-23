@@ -19,12 +19,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import etiket13_yaz as M  # noqa: E402
 
 E = M.E
-LID = "4644917222"
+LID = "4644926621"
 HATA = []
 E.mask = lambda v: None      # sahte anahtar "k" / "s" Actions logunda maske komutu olmasin
 E.time.sleep = lambda n: None
-ONAYLI = ("scorpio gift, scorpio wall art, scorpio poster, zodiac gift, astrology gift, astrology wall art, zodiac wall art, "
-          "zodiac birthday gift, zodiac sign gift, zodiac print, zodiac poster, astrology print, personalized zodiac").split(", ")
+ONAYLI = ["pisces gift", "pisces wall art", "pisces poster", "pisces zodiac", "pisces art print", "zodiac gift", "astrology gifts", "celestial wall art", "zodiac poster", "zodiac wall art", "zodiac print", "astrology print", "star sign gifts"]
 os.environ.update(ETSY_API_KEY="k", ETSY_SHARED_SECRET="s", ETSY_SHOP_ID="1", TOKEN_FILE="yok")
 
 
@@ -45,7 +44,7 @@ class Yanit:
 
 class Sahte:
     def __init__(self, state="active", tags=("zodiac birthday gift",), kota=5000, yan_etki=None, yazma_etkisiz=False, bolum=62121264,
-                 patch_hata=None, geri_hata=False, lid=int(LID), baslik="Scorpio Zodiac Poster, Test"):
+                 patch_hata=None, geri_hata=False, lid=int(LID), baslik="Pisces Zodiac Poster, Test"):
         self.L = dict(listing_id=lid, state=state, tags=list(tags), title=baslik, shop_section_id=bolum,
                       description="Every symbol is an original hand-drawn AstroLoveArt design.", price=dict(amount=1, divisor=100), views=1)
         self.kota, self.yan, self.bos, self.yazim, self.istek = kota, yan_etki, yazma_etkisiz, [], 0
@@ -55,7 +54,7 @@ class Sahte:
         self.istek += 1
         self.L["views"] += 1
         if method == "GET":
-            assert url.endswith(f"/listings/{LID}"), url
+            assert url.endswith(f"/listings/{self.L['listing_id']}") or self.L["listing_id"] == 1, url
             if self.geri_hata and self.yazim:
                 return self.hata502()
         else:
@@ -122,7 +121,7 @@ s = Sahte(kota=26); r, _ = kos(s, "oku", "yaz")
 kontrol("kota 26: yazar", r == 0 and len(s.yazim) == 1)
 s = Sahte(); r, _ = kos(s, "oku", "yaz", confirm="etiket13")
 kontrol("onay sozcugu yanlis: DUR", str(r).startswith("DUR") and not s.yazim)
-s = Sahte(); r, _ = kos(s, "oku", "yaz", ilan="4644713098")
+s = Sahte(); r, _ = kos(s, "oku", "yaz", ilan="4645346526")
 kontrol("onaysiz ilan: DUR, istek yok", str(r).startswith("DUR") and s.istek == 0)
 s = Sahte(); r, o = kos(s, "oku"); s.L["title"] += " x"; r, _ = kos(s, "yaz", out=o)
 kontrol("yedekten sonra degisen ilan: DUR", str(r).startswith("DUR") and not s.yazim)
@@ -143,10 +142,16 @@ s = Sahte(lid=1); r, _ = kos(s, "oku", "yaz")
 kontrol("baska listing_id yaniti: DUR", str(r).startswith("DUR") and not s.yazim)
 s = Sahte(); r, o = kos(s, "oku"); s.L["tags"] = list(ONAYLI); r, _ = kos(s, "yaz", out=o)
 kontrol("yedekten sonra etiket degismis: DUR", str(r).startswith("DUR") and not s.yazim)
-OGLAK = ("capricorn gift,capricorn wall art,capricorn poster,capricorn zodiac,capricorn art print,zodiac gift,astrology gifts,"
-         "celestial wall art,astrology wall art,zodiac sign gifts,zodiac wall art,horoscope gifts,astrology lover gift").split(",")
-kontrol("etiketler Serdar'in onayladigi 13'ler ve yalniz iki ilan",
-        M.ILANLAR[LID]["yeni"] == ONAYLI and M.ILANLAR["4644917676"]["yeni"] == OGLAK and list(M.ILANLAR) == [LID, "4644917676"])
+kontrol("onayli liste: 22 ilan, 10 poster + 12 dijital, bolum dogru",
+        M.ILANLAR[LID]["yeni"] == ONAYLI and len(M.ILANLAR) == 22 and all(h["bolum"] == (62121264 if h["baslik"].endswith("Poster") else 62121262) for h in M.ILANLAR.values())
+        and sorted(h["baslik"].split()[-1] for h in M.ILANLAR.values()) == ["Poster"] * 10 + ["Print"] * 12)
+kontrol("etiketin ilk ikisi ilanin kendi burcu; baska burc adi yok", all(
+    h["yeni"][0].startswith(h["baslik"].split()[0].lower()) and not any(
+        b in t for t in h["yeni"] for b in {k["baslik"].split()[0].lower() for k in M.ILANLAR.values()} - {h["baslik"].split()[0].lower()})
+    for h in M.ILANLAR.values()))
+for _l, _h in M.ILANLAR.items():
+    s = Sahte(lid=int(_l), baslik=_h["baslik"] + ", Test", tags=_h["eski"], bolum=_h["bolum"]); r, _ = kos(s, "oku", "yaz", ilan=_l)
+    kontrol(f"{_l} {_h['baslik']}: yazar, dogru ilan", r == 0 and sorted(s.L["tags"]) == sorted(_h["yeni"]) and s.yazim[0][1].endswith(_l))
 for _h in M.ILANLAR.values():
     M.plan_kapisi(_h)                                      # kurala uymazsa SystemExit: test FAIL
 
