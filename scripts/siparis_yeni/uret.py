@@ -24,7 +24,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from girdi import cizimler, dosya_adi  # noqa: E402
+from girdi import SET_DUVAR, SET_ONIZLEME, SET_PANO, cizimler, dosya_adi  # noqa: E402
 from puruzsuz import hazirla, kaydet as ekran_kaydet  # noqa: E402
 
 Image.MAX_IMAGE_PIXELS = None
@@ -67,6 +67,14 @@ def ciz(i, T, gecici):
     subprocess.run(["bash", str(T / "standart/SON/kod/kur.sh"), str(gecici)], check=True, stdout=subprocess.DEVNULL)
     os.environ.update(KUR=f"{gecici}/w", OGE=f"{gecici}/oge", PROJE=f"{T}/")
     sys.path.insert(0, str(T / "uretici"))
+    if i.get("set"):                                        # 3'lu set: [sol, orta, sag]
+        sys.path[:0] = [str(T / "standart/ALTIN2")]
+        os.environ.update(TEK=str(T / "uretici"), ALTIN2=str(T / "standart/ALTIN2"))
+        altin_ac(T / "standart/ALTIN2", i["cift"])
+        if not (T / "uretici/yildiz_set.json").is_file():   # yoksa cizim kodu kendisi yeni yildiz yeri uretir
+            raise SystemExit("DUR: paket")
+        import set_uret as Q
+        return Q.takim("UC", i["burc1"], i["burc2"], i["renk"], *Q.BOY[i["olcu"]], i["isim1"], i["isim2"], i["mesaj"]), Q.kaydet
     if "_" not in i["cift"]:                                # tek burc posteri
         if not (T / "uretici/parilti_tek.json").is_file():  # yoksa cizim kodu kendisi yeni yildiz yeri uretir
             raise SystemExit("DUR: paket")
@@ -87,14 +95,31 @@ def ciz(i, T, gecici):
     return Z.poster(*poster), Z.kaydet
 
 
-def onizleme(im, yol, isikli, uzun=2000):
-    """uzun kenari 2000 onizleme: cizimden kayan noktada kucultulur, titresimle yuvarlanir (kapi: kesit_olcum.onizleme_denetle), sonra halkasiz zemin"""
-    k = uzun / max(im.size)
-    b = tuple(round(x * k) for x in im.size)
-    F = np.stack([np.asarray(c.convert("F").resize(b, Image.BOX), np.float32) for c in im.convert("RGB").split()], -1)
+def kucult(im, boy):
+    """kayan noktada alan ortalamasi, titresimle yuvarlanir (gecis basamaklanmasin; kapi: kesit_olcum.onizleme_denetle)"""
+    F = np.stack([np.asarray(c.convert("F").resize(boy, Image.BOX), np.float32) for c in im.convert("RGB").split()], -1)
     r = np.random.default_rng(7)
     F += r.random(F.shape, dtype=np.float32) - r.random(F.shape, dtype=np.float32)
-    ekran_kaydet(hazirla(Image.fromarray(np.clip(np.round(F), 0, 255).astype(np.uint8)), tam_sayfa=isikli), str(yol))
+    return Image.fromarray(np.clip(np.round(F), 0, 255).astype(np.uint8))
+
+
+def onizleme(im, yol, isikli, uzun=2000):
+    """uzun kenari 2000 onizleme, halkasiz zemin"""
+    k = uzun / max(im.size)
+    ekran_kaydet(hazirla(kucult(im, tuple(round(x * k) for x in im.size)), tam_sayfa=isikli), str(yol))
+
+
+def set_onizleme(yollar, mo):
+    """3 pano yan yana, gri duvarda, tek onizleme (musteri seti asili gorsun), halkasiz zemin"""
+    en, ara = SET_ONIZLEME
+    P = []
+    for y in yollar:
+        with Image.open(y) as p:
+            P.append(kucult(p, (en, round(en * p.height / p.width))))
+    im = Image.new("RGB", (3 * en + 4 * ara, P[0].height + 2 * ara), SET_DUVAR)
+    for n, p in enumerate(P):
+        im.paste(p, (ara + n * (en + ara), ara))
+    ekran_kaydet(hazirla(im), str(mo))
 
 
 def main(a):
@@ -113,6 +138,13 @@ def main(a):
             raise SystemExit(f"DUR: cizim durdu ({type(e).__name__})") from None
     ad, q = dosya_adi(i), None
     isikli = i["renk"] in ("MB", "BN", "EN")                # dosyanin tamami tek poster: doku sembolun ici dahil butun zemine; siyah, krem, beyaz dokulanmaz
+    if i.get("set"):
+        yollar = [K / f"{ad}_{n}_{p}.png" for n, p in enumerate(SET_PANO, 1)]
+        for p, yol in zip(im, yollar):
+            kaydet(p, str(yol))
+        set_onizleme(yollar, K / f"{ad}_Preview.jpg")
+        print("URETIM", json.dumps(dict(dosya=[y.name for y in yollar], MB=[round(y.stat().st_size / 1e6, 1) for y in yollar])))
+        return 0
     if i["teslim"] == "baski":
         yol = K / f"{ad}.png"
         kaydet(im, str(yol))

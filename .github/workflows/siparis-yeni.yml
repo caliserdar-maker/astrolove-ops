@@ -4,6 +4,7 @@ name: siparis-yeni
 #   Siparis no DOLU : gercek siparis; yalniz config/siparis_yeni.json "acik": true iken (Serdar'in baglama onayi). kaynak=etsy: gizli Drive'daki Etsy okumasi;
 #                     kaynak=degisken: belirsiz kalan siparisi Serdar formla cozer (Etsy okumasi yine sart). Cikti ASTROLOVE/SIPARIS/<no>/YENI_<kosu>, link OFIS/SIPARIS_LINKLER.csv.
 # Baski ya da dijital: poster ilani = baski (PNG), dijital ilan = JPG. Adimlar ve kapilar: scripts/siparis_yeni/siparis.sh.
+# 3'lu poster seti ("set3" kutusu; 1 siparis = 3 PNG: sol, orta, sag): gercek siparis yalniz "set3_acik": true iken; deneme serbest.
 # Tek burc posteri (2. burc bos): gercek siparis yalniz "tek_burc_acik": true iken; deneme serbest. Dijital tek burc ilani bu akista uretilmez.
 # GIZLILIK (depo herkese acik): siparis no, isim, mesaj yalniz olay dosyasindan okunur, once maskelenir; env / with / run-name'e girmez.
 on:
@@ -19,6 +20,7 @@ on:
       renk: {description: "Renk", required: false, type: choice, default: "-", options: ["-", Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night, Light Cream]}
       olcu: {description: "Boy", required: false, type: choice, default: "-", options: ["-", "5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"]}
       teslim: {description: "Baski mi dijital mi", required: false, type: choice, default: "-", options: ["-", baski, dijital]}
+      set3: {description: "3'LU POSTER SETI: 1. burc sol, 2. burc sag pano, mesaj ortada", required: false, type: boolean, default: false}
       yeni_altin: {description: "YALNIZ DENEME: yeni altinla uret (gercek sipariste altin ilandan belli olur)", required: false, type: boolean, default: false}
       yeniden_uret: {description: "Daha once uretilmis / durmus siparisi BILEREK yeniden uret", required: false, type: boolean, default: false}
 permissions:
@@ -47,8 +49,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_220e27c3.tar.xz
-      PAKET_SHA: 220e27c3d677d45bf7c6ceee5a26c58fbbefc94ecdd909dfba82c523cd7c7d30
+      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_1c1a9c9c.tar.xz
+      PAKET_SHA: 1c1a9c9cf4dc2b4f65041d70d6632d8a998e381a97f3c95bbfc45747ff062de6
       ALTIN_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/altin2_paketi_b7f7a176.tar.xz
       ALTIN_SHA: b7f7a1763629e5ed9406f27874704a3418e71e5e52d85778e17b67a1b6953022
       SEMBOL78_UZAK: gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008

@@ -25,6 +25,7 @@ POSTER_ILAN = KOK / "data" / "pod" / "pod78_ids.csv"
 DIJITAL_ILAN = KOK / "data" / "pod" / "dijital78_ids.csv"
 TEK_ILAN = KOK / "data" / "pod" / "tek_burc12_ids.csv"       # burc: ilanlari acan kosularin kayitlari (20 Ara; Koc ve Boga poster: canli ilan metni + baglandigi dijital ilan)
 ANA_ILAN = KOK / "data" / "pod" / "ana_ilan_ids.csv"          # "istedigin iki burc" ilanlari (cift ilanin degil, alicinin secimi); ilan acilana kadar BOS
+SET_ILAN = KOK / "data" / "pod" / "set_ilan_ids.csv"          # poster setleri (1 siparis = 3 baski dosyasi)
 AYAR = KOK / "config" / "siparis_yeni.json"
 RENK = {"midnight blue": ("MB", "Midnight_Blue"), "burgundy night": ("BN", "Burgundy_Night"), "emerald night": ("EN", "Emerald_Night"),
         "deep black": ("DB", "Deep_Black"), "light cream": ("LC", "Light_Cream"), "pure white": ("PW", "Pure_White")}
@@ -46,6 +47,9 @@ RENK_ALAN, OLCU_ALAN, MESAJ_ALAN = ("Primary color", "Color"), "Size", "Your mes
 BURCLAR = "ARIES TAURUS GEMINI CANCER LEO VIRGO LIBRA SCORPIO SAGITTARIUS CAPRICORN AQUARIUS PISCES".split()
 # ana ilan sorulari (23 Ara plani; ilan henuz yok, gercek sipariste gelen yazim OLCULMEDI): (burc, isim) x 2, kucuk harf
 ANA_KISI = (("1st person: zodiac sign", "1st person: name"), ("2nd person: zodiac sign", "2nd person: name"))
+SET_MESAJ, SET_OLCU = "Center message", ("8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24")   # 3'lu set ilani 4647162792 (23 Ara)
+SET_PANO = ("Left", "Center", "Right")
+SET_ONIZLEME, SET_DUVAR = (1000, 80), (205, 203, 200)      # onizleme: pano eni, ara; duvar rengi
 TEK_RENK, TEK_ISIM, TEK_NOT = "Background Color", "Name (Optional)", "Optional Birth Date or Short Note"
 
 
@@ -97,10 +101,20 @@ def ana_teslim(lid):
     return s[0] if s else None
 
 
-def ana_coz(x):
+def set_ilani(lid):
+    """poster seti ilani mi. Tabloda iki kez, 3'lu / baski disinda ya da baska tabloda da varsa DUR."""
+    lid = str(lid if lid is not None else "").strip()
+    s = [(r["set"].strip(), r["teslim"].strip()) for r in csv.DictReader(open(SET_ILAN, encoding="utf-8")) if r["listing_id"].strip() == lid]
+    baska = [r for f in (POSTER_ILAN, DIJITAL_ILAN, TEK_ILAN, ANA_ILAN) for r in csv.DictReader(open(f, encoding="utf-8")) if s and r["listing_id"].strip() == lid]
+    if s and (s != [("3", "baski")] or baska):
+        raise Dur("SET_ILAN_TABLOSU")
+    return bool(s)
+
+
+def ana_coz(x, teslim=None, mesaj_alan=MESAJ_ALAN):
     """Alicinin iki burcu listeden sectigi kalem -> ayni ciftin kendi ilanindaki kalem (sonraki tum kurallar aynen o yoldan gecer).
     Isim burcuyla birlikte tasinir: alfabetik ilk burc solda; ayni burcta 1. kisi solda. Burc yalniz 12 addan biriyse kabul edilir (tahmin yok)."""
-    teslim, v = ana_teslim(x.get("listing_id")), {}
+    teslim, v = teslim or ana_teslim(x.get("listing_id")), {}
     for a in x.get("varyasyon") or []:
         if not isinstance(a.get("ad"), str) or not isinstance(a.get("deger"), str):
             raise Dur("ALAN_DEGERI_YOK")
@@ -109,14 +123,14 @@ def ana_coz(x):
             raise Dur("ALAN_TEKRARLI")
         v[ad] = temiz(a["deger"])
     renk = [a for a in RENK_ALAN if a.casefold() in v]
-    if set(v) - {OLCU_ALAN.casefold(), MESAJ_ALAN.casefold(), *(a.casefold() for a in RENK_ALAN), *(s for k in ANA_KISI for s in k)}:
+    if set(v) - {OLCU_ALAN.casefold(), mesaj_alan.casefold(), *(a.casefold() for a in RENK_ALAN), *(s for k in ANA_KISI for s in k)}:
         raise Dur("BILINMEYEN_ALAN")
     kisi = []
     for burc, isim in ANA_KISI:
         if v.get(burc, "").upper() not in BURCLAR:
             raise Dur("BURC_SECIMI_YOK_YA_DA_TANINMADI")
         kisi.append((v[burc].upper(), v.get(isim, "")))
-    mesaj = v.get(MESAJ_ALAN.casefold(), "")
+    mesaj = v.get(mesaj_alan.casefold(), "")
     if not (kisi[0][1] and kisi[1][1] and mesaj):          # bu ilanda uc kutu da zorunlu: bos = okunamamis, klasik surum sayilmaz
         raise Dur("KISISELLESTIRME_EKSIK")
     if olcu_coz(v.get(OLCU_ALAN.casefold(), "")) == "24x30":                      # bu ilanda satilmaz (13 boy)
@@ -144,6 +158,8 @@ def oku(k):
     x = kalem[0]
     if type(x.get("adet")) is not int or x["adet"] != 1:
         raise Dur("ADET")
+    if set_ilani(x.get("listing_id")):
+        return oku_set(k, x)
     if ana_teslim(x.get("listing_id")):
         if k.get("kaynak") != "sahte" and not acik("ana_ilan_acik"):
             raise Dur("ANA_ILAN_KAPALI")
@@ -192,8 +208,25 @@ def oku(k):
                 altin=2 if x.get("altin") == 2 or (teslim == "baski" and acik("cift_yeni_altin")) else 1)
 
 
+def oku_set(k, x):
+    """3'lu set: kurallar "istedigin iki burc" kalemininkiyle ayni; fark: 1. kisi SOLDA, 2. kisi SAGDA (alfabetik degil), mesaj ortada, 7 boy. Hep yeni altin."""
+    if k.get("kaynak") != "sahte" and not acik("set3_acik"):
+        raise Dur("SET_KAPALI")
+    ana, sol = ana_coz(x, "baski", SET_MESAJ), next(temiz(a["deger"]).upper() for a in x["varyasyon"] if " ".join(temiz(a["ad"]).split()).casefold() == ANA_KISI[0][0])
+    b = ilan(ana["listing_id"])[0].split("_")
+    try:
+        i = oku({"kaynak": "sahte", "kalemler": [ana]})
+    except Dur as e:                                       # neden, alicinin kisi sirasiyla soylenir
+        raise Dur(str(e) if sol == b[0] else str(e).translate(str.maketrans("12", "21"))) from None
+    if i["olcu"] not in SET_OLCU:
+        raise Dur("OLCU")
+    if sol != b[0]:
+        b, i["isim1"], i["isim2"] = b[::-1], i["isim2"], i["isim1"]
+    return dict(i, set=3, burc1=b[0], burc2=b[1], mesaj=" ".join(i["mesaj"].split()))   # cizim kodu da bosluklari teke indirir
+
+
 def acik(ad):
-    """urune ozel anahtar (config/siparis_yeni.json): "tek_burc_acik", "ana_ilan_acik"; cift anahtarindan ayri, yalniz true acar.
+    """urune ozel anahtar (config/siparis_yeni.json): "tek_burc_acik", "ana_ilan_acik", "set3_acik"; cift anahtarindan ayri, yalniz true acar.
     "cift_yeni_altin": 78 cift poster ilani da yeni altinla (altin2) uretilsin; Etsy gorselleriyle ayni anda acilir. Ana ilan (coklu secim) hep yeni altin."""
     return json.loads(AYAR.read_text(encoding="utf-8")).get(ad) is True
 
@@ -232,6 +265,8 @@ def oku_tek(k, x, burc, teslim):
 
 
 def dosya_adi(i):
+    if i.get("set"):                                       # sol burc, sag burc: musterinin sirasi
+        return "_".join(["AstroLoveArt", i["burc1"].capitalize(), i["burc2"].capitalize(), "Set_of_3", i["renk_ad"], i["olcu"]])
     return "_".join(["AstroLoveArt", *(b.capitalize() for b in i["cift"].split("_")), i["renk_ad"], i["olcu"]])
 
 

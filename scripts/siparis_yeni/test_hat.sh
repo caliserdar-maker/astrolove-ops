@@ -27,7 +27,7 @@ kos() { # AD BEKLENEN_CIKIS CIKTI_KLASORU [PAKET_SHA]
   PAKET_UZAK=gdrive:paket/p.tar.xz PAKET_SHA="${4:-$SHA}" ALTIN_UZAK=gdrive:paket/a.tar.xz ALTIN_SHA="${ASHA2:-$ASHA}" SEMBOL78_UZAK=gdrive:s78 SEMBOL12_UZAK=gdrive:s12 DUZELTME_UZAK=gdrive:duz DUZELTILEN="${DUZ:-PISCES_SCORPIO}" CIKTI_UZAK="gdrive:$3" \
     bash "$S/hat.sh" "$G/k.json" "$G/is" > "$G/log" 2>&1 || rc=$?
   local n=0; [ -d "$G/drive/$3" ] && n=$(ls "$G/drive/$3" | wc -l)
-  local ok=1; [ "$rc" = "$2" ] || ok=0; if [ "$2" = 0 ]; then [ "$n" = 3 ] || ok=0; else [ "$n" = "${5:-0}" ] || ok=0; fi
+  local ok=1; [ "$rc" = "$2" ] || ok=0; if [ "$2" = 0 ]; then [ "$n" = "${5:-3}" ] || ok=0; else [ "$n" = "${5:-0}" ] || ok=0; fi
   if grep -qiE 'testanna|testbora|gizli mesaj|9000000001' "$G/log"; then ok=0; echo "SIZINTI: isim / mesaj / siparis no ekranda"; fi
   if [ $ok = 1 ]; then echo "ok   $1 (cikis $rc, $n dosya)"; else echo "HATA $1 (cikis $rc, $n dosya)"; tail -3 "$G/log" | cut -c1-600; HATA=1; fi; }
 sip ARIES_LEO "Emerald Night" 5x7 dijital Testanna Testbora "gizli mesaj 1"; kos "dijital siparis" 0 c1
@@ -46,6 +46,9 @@ kos "yeni altin paketi yok" 3 a2; mv "$G/a" "$G/drive/paket/a.tar.xz"
 ASHA2=0000000000000000000000000000000000000000000000000000000000000000 kos "yeni altin paketi baska surum" 1 a3
 kos "yeni altin" 0 a4
 [ -f "$G/is/tasarim/standart/ALTIN2/tablo/ARIES_LEO.npz" ] && ! cmp -s "$G/drive/a1/"*_5x7.png "$G/drive/a4/"*_5x7.png || { echo "HATA yeni altin dosyasi eskisiyle ayni"; HATA=1; }
+sip LEO_ARIES "Burgundy Night" 8x10 set3 Testanna Testbora "gizli mesaj"; kos "3'lu set: 3 pano + onizleme + KAPI" 0 u1 "$SHA" 5
+[ "$(ls "$G/drive/u1" | tr '\n' ' ')" = "$(printf 'AstroLoveArt_Leo_Aries_Set_of_3_Burgundy_Night_8x10_%s ' 1_Left.png 2_Center.png 3_Right.png Preview.jpg)KAPI.json " ] || { echo "HATA set dosya adlari"; HATA=1; }
+mv "$G/drive/paket/a.tar.xz" "$G/a"; kos "3'lu set: yeni altin paketi yok" 3 u2; mv "$G/a" "$G/drive/paket/a.tar.xz"
 sip TAURUS "Burgundy Night" 5x7 baski Testanna "" "gizli mesaj"; kos "tek burc: halka cizimleri eksik" 3 t1
 cp "$SEMBOL78/"*TAURUS*_ana.png "$G/drive/s78/"; cp "$SEMBOL12/TAURUS.png" "$G/drive/s12/"; kos "tek burc" 0 t2
 cp "$SEMBOL78/ARIES_LEO_ana.png" "$G/drive/s78/LEO_TAURUS_ana.png"; kos "tek burc: halkada yanlis cizim" 1 t3
