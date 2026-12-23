@@ -341,6 +341,8 @@ s, d = kur(); s.film_gec = 999; kos(s, "yaz", d)
 r = str(kos(s, "geri", d))
 kontrol("film: yeni film gorunmeden geri: gorsel ve metin doner, filme dokunulmaz, DUR", "henuz listede gorulmedi" in r and len(s.R) == 12 and html.unescape(s.L["description"]) == ACIKLAMA and len(s.film) == 2
         and [setattr(s, "film_gec", 0), kos(s, "yaz", d), kos(s, "geri", d)][1:] == [0, 0] and [s.film_bayt[f["video_id"]] for f in s.film] == [b"film"])
+s, d = kur(); s.film_gec = 999; kos(s, "yaz", d); s.film_gec = 0
+kontrol("film: gec gorunen film varken dogrudan geri: PASS, yalniz eski film kalir", len(s.film) == 2 and kos(s, "geri", d) == 0 and [f["video_id"] for f in s.film] == [7])
 s, d = kur(); s.kayip = 27; kos(s, "yaz", d)
 r = str(kos(s, "geri", d))
 kontrol("film: cevapsiz yuklemeden sonra geri: gorsel ve metin doner, film silinmez, DUR", "elle bakilmali" in r and len(s.R) == 12 and html.unescape(s.L["description"]) == ACIKLAMA and len(s.film) == 2)

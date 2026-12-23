@@ -332,8 +332,8 @@ def film_yaz(api, shop, H, d, durum_yol):
     V = film_listesi(api)
     film_denetle(V, d)
     yeni, bek = [v["id"] for v in V if film_hedef_mi(v["id"], H, d)], d.get("film_bekleyen")
-    if bek and not film_hedef_mi(bek, H, d):
-        dur(f"yuklenen film {bek} henuz listede gorulmedi; oteki film adimi bekler, filme dokunulmadi")
+    if bek and not film_hedef_mi(bek, H, d) and bek not in [v["id"] for v in V]:
+        dur(f"yuklenen film {bek} henuz listede gorulmedi; filme dokunulmadi. Etsy filmi reddettiyse (ilan sayfasinda da yoksa) DURUM.json'dan film_bekleyen ve bizim_film.{bek} silinip yeniden kosulur")
     if bek and not yeni:                                  # onceki kosu yukledi, Etsy isliyor: ikinci kez yuklenmez, beklenir
         yeni = [bek]
     if len(yeni) > 1:
@@ -370,7 +370,7 @@ def film_yaz(api, shop, H, d, durum_yol):
         if t < FILM_TUR - 1:
             time.sleep(FILM_SN)
     else:
-        dur("yuklenen film listede gorunmuyor; hicbir film silinmedi, biraz sonra yeniden kosulmali")
+        dur(f"yuklenen film {yeni[0]} listede gorunmuyor; hicbir film silinmedi, biraz sonra yeniden kosulmali. Hep boyle kalirsa DURUM.json'dan film_bekleyen ve bizim_film.{yeni[0]} silinir")
     if d.pop("film_bekleyen", None):
         kaydet(durum_yol, d)
     film_denetle(V, d)
