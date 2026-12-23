@@ -348,7 +348,11 @@ def denetle(kisisel, klasor, T):
              dpi_300=(all(abs(d - 300) < .1 for d in dpi), None), boyut=(yol.stat().st_size < SINIR[i["teslim"]], round(yol.stat().st_size / 1e6, 1)),
              renk_profili=(bool(im.info.get("icc_profile")), None))
     if o["piksel"][0]:
-        o.update(olc(np.asarray(im), i, T))
+        if "_" in i["cift"]:
+            o.update(olc(np.asarray(im), i, T))
+        else:                                              # tek burc posteri
+            import kapi_tek
+            o.update(kapi_tek.olc(np.asarray(im), i, T))
         d = onizleme_denetle(yol, klasor / f"{ad}_Preview.jpg")
         o["onizleme"] = (d["musteri_PASS"], d["musteri_icerik_fark"])
     return o

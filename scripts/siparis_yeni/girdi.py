@@ -23,6 +23,9 @@ from kesit_olcum import alan_tekrarli, isim_degerleri, isim_etiketi_kanonik  # n
 
 POSTER_ILAN = KOK / "data" / "pod" / "pod78_ids.csv"
 DIJITAL_ILAN = KOK / "data" / "pod" / "dijital78_ids.csv"
+TEK_ILAN = KOK / "data" / "pod" / "tek_burc12_ids.csv"       # burc: ilanlari acan kosularin kayitlari (20 Ara; Koc ve Boga poster: canli ilan metni + baglandigi dijital ilan)
+ANA_ILAN = KOK / "data" / "pod" / "ana_ilan_ids.csv"          # "istedigin iki burc" ilanlari (cift ilanin degil, alicinin secimi); ilan acilana kadar BOS
+AYAR = KOK / "config" / "siparis_yeni.json"
 RENK = {"midnight blue": ("MB", "Midnight_Blue"), "burgundy night": ("BN", "Burgundy_Night"), "emerald night": ("EN", "Emerald_Night"),
         "deep black": ("DB", "Deep_Black"), "light cream": ("LC", "Light_Cream"), "pure white": ("PW", "Pure_White")}
 OLCU = ("5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2")
@@ -31,7 +34,16 @@ KLASIK_MESAJ = "Two Signs, One Bond"
 ISTENMEDI = "not requested on this item."      # Etsy'nin bos birakilan kisisellestirme icin yazdigi metin
 YER_TUTUCU = set("""na nana none no null nil tbd tba test same name noname nonames yourname names notsure blank leaveblank leaveitblank leaveempty empty nothing notext
     nothanks nothankyou message nomessage yourmessage nomessageplease noneplease seenote seenotes seemessage seeabove asabove seebelow notneeded notapplicable""".split())
+# yalniz tek burc (kutular istege bagli, talimat yazilmasi daha olasi): "please" / "just" / "thanks" atilip bakilir; basilmaz, insana sorulur
+TALIMAT = YER_TUTUCU | set("""optional nodate nobirthday nobirthdate nobirthdayplease nonote nonotes nowords nowriting nolettering noline notitle noinitials sign signonly thesign thesignonly onlythesign onlysign
+    symbolonly thesymbol onlythesymbol posteronly theposter onlyposter print printonly theprint withoutname withouttext withoutnote withoutnames nothingelse leaveoff leaveout omit skip skipthis keepblank keepempty
+    keepitblank blankspace emptyspace birthdate birthday date note shortnote yournote yourbirthdate donotinclude dontinclude dontadd nothinghere""".split())
 RENK_ALAN, OLCU_ALAN, MESAJ_ALAN = ("Primary color", "Color"), "Size", "Your message"
+# tek burc poster ilani (canli okuma 23 Ara): renk IKI yerde sorulur; isim ve not istege bagli
+BURCLAR = "ARIES TAURUS GEMINI CANCER LEO VIRGO LIBRA SCORPIO SAGITTARIUS CAPRICORN AQUARIUS PISCES".split()
+# ana ilan sorulari (23 Ara plani; ilan henuz yok, gercek sipariste gelen yazim OLCULMEDI): (burc, isim) x 2, kucuk harf
+ANA_KISI = (("1st person: zodiac sign", "1st person: name"), ("2nd person: zodiac sign", "2nd person: name"))
+TEK_RENK, TEK_ISIM, TEK_NOT = "Background Color", "Name (Optional)", "Optional Birth Date or Short Note"
 
 
 class Dur(Exception):
@@ -58,13 +70,59 @@ def yer_tutucu(t):
     return not oz or oz in YER_TUTUCU
 
 
+def talimat(t):
+    s = re.sub(r"[^a-z0-9 ]", "", re.sub(r"[/\-–—]", " ", t.casefold())).split()
+    return yer_tutucu(t) or "".join(k for k in s if k not in ("please", "pls", "just", "thanks", "thank", "you", "a", "an", "it", "this", "any")) in TALIMAT
+
+
 def ilan(lid):
-    """ilan no -> (cift, teslim). Iki tabloda birden ya da hicbirinde ise DUR."""
-    s = [(r["cift"].strip().upper(), tur) for yol, tur in ((POSTER_ILAN, "baski"), (DIJITAL_ILAN, "dijital"))
+    """ilan no -> (cift, teslim); tek burc ilaninda (burc, teslim): adinda "_" yok. Birden cok tabloda ya da hicbirinde ise DUR."""
+    s = [(r["burc"].strip().upper(), r["teslim"].strip()) for r in csv.DictReader(open(TEK_ILAN, encoding="utf-8")) if r["listing_id"].strip() == str(lid if lid is not None else "").strip()]
+    s += [(r["cift"].strip().upper(), tur) for yol, tur in ((POSTER_ILAN, "baski"), (DIJITAL_ILAN, "dijital"))
          for r in csv.DictReader(open(yol, encoding="utf-8")) if r["listing_id"].strip() == str(lid if lid is not None else "").strip()]
     if len(s) != 1:
         raise Dur("ILAN_BILINMIYOR")
     return s[0]
+
+
+def ana_teslim(lid):
+    """ana ilan ise teslim turu, degilse None. Tabloda iki kez ya da bilinmeyen turle varsa DUR."""
+    s = [r["teslim"].strip() for r in csv.DictReader(open(ANA_ILAN, encoding="utf-8")) if r["listing_id"].strip() == str(lid if lid is not None else "").strip()]
+    if len(s) > 1 or (s and s[0] not in ("baski", "dijital")):
+        raise Dur("ANA_ILAN_TABLOSU")
+    return s[0] if s else None
+
+
+def ana_coz(x):
+    """Alicinin iki burcu listeden sectigi kalem -> ayni ciftin kendi ilanindaki kalem (sonraki tum kurallar aynen o yoldan gecer).
+    Isim burcuyla birlikte tasinir: alfabetik ilk burc solda; ayni burcta 1. kisi solda. Burc yalniz 12 addan biriyse kabul edilir (tahmin yok)."""
+    teslim, v = ana_teslim(x.get("listing_id")), {}
+    for a in x.get("varyasyon") or []:
+        if not isinstance(a.get("ad"), str) or not isinstance(a.get("deger"), str):
+            raise Dur("ALAN_DEGERI_YOK")
+        ad = " ".join(temiz(a["ad"]).split()).casefold()
+        if ad in v:
+            raise Dur("ALAN_TEKRARLI")
+        v[ad] = temiz(a["deger"])
+    renk = [a for a in RENK_ALAN if a.casefold() in v]
+    if set(v) - {OLCU_ALAN.casefold(), MESAJ_ALAN.casefold(), *(a.casefold() for a in RENK_ALAN), *(s for k in ANA_KISI for s in k)}:
+        raise Dur("BILINMEYEN_ALAN")
+    kisi = []
+    for burc, isim in ANA_KISI:
+        if v.get(burc, "").upper() not in BURCLAR:
+            raise Dur("BURC_SECIMI_YOK_YA_DA_TANINMADI")
+        kisi.append((v[burc].upper(), v.get(isim, "")))
+    mesaj = v.get(MESAJ_ALAN.casefold(), "")
+    if not (kisi[0][1] and kisi[1][1] and mesaj):          # bu ilanda uc kutu da zorunlu: bos = okunamamis, klasik surum sayilmaz
+        raise Dur("KISISELLESTIRME_EKSIK")
+    if olcu_coz(v.get(OLCU_ALAN.casefold(), "")) == "24x30":                      # bu ilanda satilmaz (13 boy)
+        raise Dur("OLCU")
+    (b1, i1), (b2, i2) = sorted(kisi, key=lambda k: k[0])                          # kararli siralama: ayni burcta form sirasi kalir
+    lid = [r["listing_id"].strip() for r in csv.DictReader(open(POSTER_ILAN if teslim == "baski" else DIJITAL_ILAN, encoding="utf-8")) if r["cift"].strip().upper() == f"{b1}_{b2}"]
+    if len(lid) != 1:
+        raise Dur("CIFT_BULUNAMADI")
+    alan = [(OLCU_ALAN, v.get(OLCU_ALAN.casefold(), "")), *((a, v[a.casefold()]) for a in renk), ("Left name", i1), ("Right name", i2), (MESAJ_ALAN, mesaj)]
+    return dict(x, listing_id=int(lid[0]), varyasyon=[{"ad": a, "deger": html.escape(d)} for a, d in alan])
 
 
 def metin_uygun(t, ad, azami):
@@ -82,6 +140,10 @@ def oku(k):
     x = kalem[0]
     if type(x.get("adet")) is not int or x["adet"] != 1:
         raise Dur("ADET")
+    if ana_teslim(x.get("listing_id")):
+        if k.get("kaynak") != "sahte" and not acik("ana_ilan_acik"):
+            raise Dur("ANA_ILAN_KAPALI")
+        x = ana_coz(x)
     cift, teslim = ilan(x.get("listing_id"))
     ham = x.get("varyasyon") or []
     if any(not isinstance(v.get(a), str) for v in ham for a in ("ad", "deger")):
@@ -91,6 +153,8 @@ def oku(k):
     istenmedi = [v for v in ham if temiz(v["ad"]).casefold() == "personalization"]
     if len(istenmedi) == 1 and str(istenmedi[0]["deger"]).strip().casefold() == ISTENMEDI and len(var) == 3:
         var = [v for v in var if v["ad"].casefold() != "personalization"] + [{"ad": a, "deger": ""} for a in ("Left name", "Right name", MESAJ_ALAN)]
+    if "_" not in cift:
+        return oku_tek(k, x, cift, teslim)
     if alan_tekrarli({"listing_id": x.get("listing_id"), "varyasyon": var}):
         raise Dur("ALAN_TEKRARLI")
     v = {isim_etiketi_kanonik(y["ad"], cift): y["deger"] for y in var}
@@ -123,9 +187,54 @@ def oku(k):
     return dict(cift=cift, isim1=i1, isim2=i2, mesaj=mesaj, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=klasik)
 
 
+def acik(ad):
+    """urune ozel anahtar (config/siparis_yeni.json): "tek_burc_acik", "ana_ilan_acik"; cift anahtarindan ayri, yalniz true acar"""
+    return json.loads(AYAR.read_text(encoding="utf-8")).get(ad) is True
+
+
+def oku_tek(k, x, burc, teslim):
+    """Tek burc posteri. Yazi kurali (Serdar 23 Ara): isim ve not istege bagli; ikisi de bos = YAZISIZ poster; isim altina burc adi yazilmaz."""
+    if k.get("kaynak") != "sahte" and not acik("tek_burc_acik"):
+        raise Dur("TEK_BURC_KAPALI")
+    if teslim != "baski":                                  # ilan: 5 oran PDF + JPG, beyaz kopya, kilavuz; bu akis tek dosya uretir
+        raise Dur("TEK_BURC_DIJITAL_PAKETI_URETILMIYOR")
+    ad = [temiz(v["ad"]) for v in x.get("varyasyon") or []]
+    if len(set(ad)) != len(ad):
+        raise Dur("ALAN_TEKRARLI")
+    v = {a: temiz(y["deger"]) for a, y in zip(ad, x.get("varyasyon") or [])}
+    if set(v) - {OLCU_ALAN, "Primary color", TEK_RENK, TEK_ISIM, TEK_NOT}:
+        raise Dur("BILINMEYEN_ALAN")
+    if TEK_ISIM not in v or TEK_NOT not in v:              # okunmamis kutu bos sayilmaz (yoksa isimli siparis yazisiz basilir)
+        raise Dur("ISIM_YA_DA_NOT_ALANI_YOK")
+    r1, r2 = (v.get(a, "").casefold() for a in ("Primary color", TEK_RENK))
+    if r1 not in RENK or r2 not in RENK:
+        raise Dur("RENK")
+    if r1 != r2:
+        raise Dur("RENK_IKI_YERDE_FARKLI")
+    olcu = olcu_coz(v.get(OLCU_ALAN, ""))
+    if not olcu or olcu == "24x30":                        # 24x30 tasarimda yok (Serdar 23 Ara: 13 boy)
+        raise Dur("OLCU")
+    isim, nt = (" ".join(v[a].split()) for a in (TEK_ISIM, TEK_NOT))
+    if any(t and talimat(t) for t in (isim, nt)) or (isim and not any(c.isalpha() for c in isim)):
+        raise Dur("YER_TUTUCU_CEVAP")
+    isim = unicodedata.normalize("NFC", isim.upper())
+    metin_uygun(isim, "ISIM1", ISIM_AZAMI), metin_uygun(nt, "NOT", MESAJ_AZAMI)
+    if isim == nt.upper() == burc:                         # uretici bu durumda notu atar: hangisi istendi, insana sorulur
+        raise Dur("ISIM_VE_NOT_AYNI_BURC_ADI")
+    kod, ad = RENK[r1]
+    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt)
+
+
 def dosya_adi(i):
-    b1, b2 = i["cift"].split("_")
-    return f"AstroLoveArt_{b1.capitalize()}_{b2.capitalize()}_{i['renk_ad']}_{i['olcu']}"
+    return "_".join(["AstroLoveArt", *(b.capitalize() for b in i["cift"].split("_")), i["renk_ad"], i["olcu"]])
+
+
+def cizimler(cift):
+    """uretimde gereken cizim dosyalari: (semboller78 adlari, semboller12 adlari). Tek burcta halkadaki 12 cift sembolu."""
+    if "_" in cift:
+        return [cift], sorted(set(cift.split("_")))
+    B = sorted(r["burc"] for r in csv.DictReader(open(TEK_ILAN, encoding="utf-8")) if r["teslim"] == "baski")
+    return ["_".join(sorted((cift, b))) for b in B], [cift]
 
 
 def main(a):

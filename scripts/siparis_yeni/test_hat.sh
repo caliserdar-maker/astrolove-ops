@@ -39,4 +39,7 @@ sip ARIES_LEO "Champagne Ivory" 5x7 baski Testanna Testbora "gizli mesaj"; kos "
 sip ARIES_LEO "Deep Black" 5x7 baski "Testanna 😀" Testbora "gizli mesaj"; kos "yazi tipinde olmayan isaret" 2 c5
 sip ARIES_ARIES "Deep Black" 5x7 baski Testanna Testbora "gizli mesaj"; kos "cizim dosyasi eksik" 3 c6
 cp "$SEMBOL78/ARIES_LEO_ana.png" "$G/drive/s78/ARIES_ARIES_ana.png"; kos "yanlis cizim dogru adla" 1 c7
+sip TAURUS "Burgundy Night" 5x7 baski Testanna "" "gizli mesaj"; kos "tek burc: halka cizimleri eksik" 3 t1
+cp "$SEMBOL78/"*TAURUS*_ana.png "$G/drive/s78/"; cp "$SEMBOL12/TAURUS.png" "$G/drive/s12/"; kos "tek burc" 0 t2
+cp "$SEMBOL78/ARIES_LEO_ana.png" "$G/drive/s78/LEO_TAURUS_ana.png"; kos "tek burc: halkada yanlis cizim" 1 t3
 [ $HATA = 0 ] && echo "test_hat PASS" || echo "test_hat FAIL"; exit $HATA

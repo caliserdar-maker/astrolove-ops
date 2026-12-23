@@ -10,15 +10,16 @@ for v in PAKET_UZAK PAKET_SHA SEMBOL78_UZAK SEMBOL12_UZAK CIKTI_UZAK; do [ -n "$
 umask 077; mkdir -p "$D"; D=$(realpath "$D")
 [ -z "$(ls -A "$D")" ] || { echo "::error::is dizini bos degil"; exit 1; }
 "$PY" "$S/girdi.py" "$K" "$D/istek.json" || { echo "::error title=GIRDI::siparis bilgisi belirsiz ya da kural disi: URETILMEDI"; exit 2; }
-CIFT=$("$PY" -c 'import json,sys;print(json.load(open(sys.argv[1]))["cift"])' "$D/istek.json")
-[[ "$CIFT" =~ ^[A-Z]+_[A-Z]+$ ]] || { echo "::error::cift"; exit 1; }
+CIZIM=$("$PY" -c 'import json,sys;sys.path.insert(0,sys.argv[2]);import girdi;[print(*x) for x in girdi.cizimler(json.load(open(sys.argv[1]))["cift"])]' "$D/istek.json" "$S")
+S78=$(sed -n 1p <<< "$CIZIM"); S12=$(sed -n 2p <<< "$CIZIM")
+[[ "$S78" =~ ^[A-Z]+_[A-Z]+(\ [A-Z]+_[A-Z]+){0,11}$ && "$S12" =~ ^[A-Z]+(\ [A-Z]+)?$ ]] || { echo "::error::cizim listesi"; exit 1; }
 rclone copyto "$PAKET_UZAK" "$D/paket.tar.xz" -q || { echo "::error title=PAKET::tasarim paketi indirilemedi"; exit 3; }
 echo "$PAKET_SHA  $D/paket.tar.xz" | sha256sum -c --status - || { echo "::error title=PAKET::tasarim paketi onayli surum degil: URETILMEDI"; exit 1; }
 mkdir -p "$D/tasarim/semboller78" "$D/tasarim/semboller12"
 tar -C "$D/tasarim" -xJf "$D/paket.tar.xz" || { echo "::error title=PAKET::tasarim paketi acilamadi"; exit 1; }
 cizim_yok() { echo "::error title=CIZIM::$1 cizimi Drive'da yok ya da indirilemedi: URETILMEDI"; exit 3; }
-rclone copyto "$SEMBOL78_UZAK/${CIFT}_ana.png" "$D/tasarim/semboller78/${CIFT}_ana.png" -q || cizim_yok "$CIFT"
-for b in "${CIFT%_*}" "${CIFT#*_}"; do rclone copyto "$SEMBOL12_UZAK/$b.png" "$D/tasarim/semboller12/$b.png" -q || cizim_yok "$b"; done
+for c in $S78; do rclone copyto "$SEMBOL78_UZAK/${c}_ana.png" "$D/tasarim/semboller78/${c}_ana.png" -q || cizim_yok "$c"; done
+for b in $S12; do rclone copyto "$SEMBOL12_UZAK/$b.png" "$D/tasarim/semboller12/$b.png" -q || cizim_yok "$b"; done
 "$PY" "$S/uret.py" "$D/istek.json" "$D/tasarim" "$D/cikti"
 "$PY" "$S/kapi.py" "$K" "$D/cikti" "$D/tasarim" "$D/KAPI.json" || { echo "::error title=KAPI::dosya kontrolu FAIL: teslim klasorune YAZILMADI"; exit 1; }
 RC=0; VAR=$(rclone lsf "$CIKTI_UZAK" 2>/dev/null) || RC=$?          # rclone: 3 = klasor yok; baska hata "bos" SAYILMAZ

@@ -1,4 +1,6 @@
 {
- "acik": false,
- "not": "Yeni tasarim siparis akisi (siparis-yeni.yml) anahtari. false: gercek siparis YENI akista uretilmez, tarama eski akisi tetikler. true yalniz Serdar'in acik baglama onayiyla ve yeni ilan gorselleri Etsy'deyken yapilir; true iken siparis-otomatik durur; siparis-giris ve siparis-yardimci elle baslatilirsa eski tasarimi uretmeye devam eder. Acilis adimlari: docs/SIPARIS_YENI_ACILIS.md"
+ "acik": true,
+ "tek_burc_acik": false,
+ "ana_ilan_acik": false,
+ "not": "Yeni tasarim siparis akisi (siparis-yeni.yml) anahtari. ACILDI: Serdar 23 Ara 2026, kart \"Simdi bagla\". true: gercek siparis yalniz yeni akista uretilir, siparis-otomatik durur; siparis-giris ve siparis-yardimci elle baslatilirsa eski tasarimi uretmeye devam eder (kullanilmaz). false: gercek siparis yeni akista uretilmez, tarama eski akisi tetikler. tek_burc_acik: tek burc posteri icin AYRI anahtar (false: gercek tek burc siparisi uretilmez, belirsiz olur; deneme serbest); Serdar'in ayri onayiyla acilir. ana_ilan_acik: iki burcu alicinin listeden sectigi ilan (data/pod/ana_ilan_ids.csv, henuz bos) icin AYRI anahtar. Ayrinti: docs/SIPARIS_YENI_ACILIS.md"
 }

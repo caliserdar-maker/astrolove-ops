@@ -2,7 +2,7 @@
 """Yeni tasarim uretimi (23 Ara 2026; ayri kopya). istek.json + tasarim paketi -> teslim dosyasi + onizleme.
 
 Tasarim kodu ve cizimler DEPODA DEGIL: Drive'daki tasarim paketi (TASARIM klasoru): standart/SON/kod (magaza standardi), standart/kaynak2,
-uretici (boy_uret, cift_hazirla, cift_ciz), semboller12, semboller78/<CIFT>_ana.png, sembol_piksel_sha.json.
+uretici (boy_uret, cift_hazirla, cift_ciz; tek burc: tek_uret, parilti_tek.json), semboller12, semboller78/<CIFT>_ana.png, sembol_piksel_sha.json.
 - Sembol ve iki burc simgesi onayli piksellerle ayni degilse DUR (dosya adi yetmez).
 - Paketin ogeler dosyasinda cift sembolu yer tutucudur: cift secilmeden cizim baska ciftin sembolunu basamaz.
 - Baski: PNG (kayipsiz). Dijital: JPG, 20 MB altina sigan en yuksek kalite (4:4:4).
@@ -21,7 +21,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from girdi import KOK, dosya_adi  # noqa: E402
+from girdi import KOK, cizimler, dosya_adi  # noqa: E402
 
 sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
 from kesit_olcum import onizleme_yap  # noqa: E402
@@ -38,7 +38,8 @@ def piksel_sha(yol):
 
 def sembol_denetle(T, cift):
     liste = json.loads((T / "sembol_piksel_sha.json").read_text())
-    for ad in {f"semboller78/{cift}_ana.png", *(f"semboller12/{b}.png" for b in cift.split("_"))}:
+    s78, s12 = cizimler(cift)
+    for ad in [f"semboller78/{c}_ana.png" for c in s78] + [f"semboller12/{b}.png" for b in s12]:
         if piksel_sha(T / ad) != liste[Path(ad).name]:
             raise SystemExit(f"DUR: {Path(ad).name} onayli cizimle ayni degil")
 
@@ -56,6 +57,11 @@ def ciz(i, T, gecici):
     subprocess.run(["bash", str(T / "standart/SON/kod/kur.sh"), str(gecici)], check=True, stdout=subprocess.DEVNULL)
     os.environ.update(KUR=f"{gecici}/w", OGE=f"{gecici}/oge", PROJE=f"{T}/")
     sys.path.insert(0, str(T / "uretici"))
+    if "_" not in i["cift"]:                                # tek burc posteri
+        if not (T / "uretici/parilti_tek.json").is_file():  # yoksa cizim kodu kendisi yeni yildiz yeri uretir
+            raise SystemExit("DUR: paket")
+        import tek_uret as U
+        return U.poster1(i["cift"], i["renk"], *U.BOY[i["olcu"]], i["isim1"], i["mesaj"]), U.kaydet
     import cift_hazirla as C
     C.cift(i["cift"])
     for b in set(i["cift"].split("_")):

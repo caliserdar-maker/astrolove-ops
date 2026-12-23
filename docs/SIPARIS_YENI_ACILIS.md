@@ -28,3 +28,16 @@ Kosul: `yeni-dal-deneme.yml` main'e alinmaz (gecici).
 ## Otomatik tarama
 `siparis-otomatik-tara` 7 Ara'dan beri elle kapatilmis (GitHub: disabled_manually); siparisler kendiliginden alinmiyor. Acilacaksa `SIPARIS_OTOMATIK_BASLANGIC` acilis anina
 ayarlanir (eski siparisler yeniden uretilmesin). Ayri karar.
+
+## Tek burc posteri (KAPALI: `tek_burc_acik: false`)
+Tasarim ve yazi kurali Serdar 23 Ara: tek satilan posterde daire yok, isim altina burc adi yazilmaz, isim ve not bossa poster yazisiz. 12 poster ilani `data/pod/tek_burc12_ids.csv`.
+- 12 dijital tek burc ilani 5 oran PDF + JPG, beyaz kopya ve kilavuz vaat ediyor: bu akis URETMEZ, durur (TEK_BURC_DIJITAL_PAKETI_URETILMIYOR).
+- Ilanda renk iki yerde sorulur: farkliysa durur. Istege bagli kutu bos birakilinca Etsy okumasinda nasil gorundugu OLCULMEDI: kutu hic yoksa durur.
+- Acilis: Serdar'in ayri onayi; once ilan metnindeki "bos birakirsan burc adi yazilir" cumlesi degismeli (yeni kural: yazisiz). 24x30 bu tasarimda yok.
+
+## Iki burcu listeden secilen ilan (KAPALI: `ana_ilan_acik: false`; ilan henuz yok)
+`data/pod/ana_ilan_ids.csv` (listing_id, teslim) su an bos. Alici iki burcu ve iki ismi ayri sorularda verir; isim kendi burcuyla tasinir, ayni burcta 1. kisi solda.
+Burc 12 Ingilizce addan biri degilse, bir soru eksik / bos / iki kez ise uretilmez (belirsiz). Uretilen her ana ilan siparisi `kontrol_et` kalir (gercek siparis yazimi olculene kadar).
+- Acilis: ilan taslagi acilinca soru adlari canlidan okunup `girdi.ANA_KISI` ile karsilastirilir; numara tabloya yazilir; listeden secilen degerin gercek sipariste nasil geldigi OLCULMEDI,
+  ilk gercek siparis elle kontrol edilir.
+- Otomatik tarama (kapali) yalniz 78 poster + 78 dijital listesine bakar: tek burc ve ana ilan siparisleri acilsa bile elle baslatilir.

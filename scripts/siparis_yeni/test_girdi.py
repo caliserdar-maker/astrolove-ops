@@ -98,5 +98,116 @@ bekle("baska burcun kutusu", degis(lambda x, k: x["varyasyon"][2].update(ad="Nam
 bekle("bilinmeyen alan", degis(lambda x, k: x["varyasyon"].append({"ad": "Frame", "deger": "Oak"})), "ISIM_ALANI_YA_DA_BILINMEYEN_ALAN")
 bekle("eski Format alani", degis(lambda x, k: x["varyasyon"].append({"ad": "Format", "deger": "Print"})), "ISIM_ALANI_YA_DA_BILINMEYEN_ALAN")
 bekle("ayni burc, sol sag yok", degis(lambda x, k: (x.update(listing_id=S.ilan_no("LEO_LEO", "baski")), [v.update(ad="Name Under Leo") for v in x["varyasyon"][2:4]])), "ALAN_TEKRARLI")
+
+# --- tek burc posteri
+TEK = list(csv.DictReader(open(G.TEK_ILAN, encoding="utf-8")))
+BURC = sorted({b for c in CIFT for b in c.split("_")})
+if sorted((r["burc"], r["teslim"]) for r in TEK) != sorted((b, t) for b in BURC for t in ("baski", "dijital")) or len({r["listing_id"] for r in TEK} | {r["listing_id"] for f in (G.POSTER_ILAN, G.DIJITAL_ILAN) for r in csv.DictReader(open(f, encoding="utf-8"))}) != 24 + 156:
+    hata.append("tek burc tablosu: 12 burc x 2, numaralar tekil ve cift ilanlarindan ayri olmali")
+
+
+def tek(f=lambda x, k: None, **kw):
+    k = S.kur("SCORPIO", **{"isim1": "Olivia", "isim2": "", "mesaj": "October 28", **kw})
+    f(k["kalemler"][0], k)
+    return k
+
+
+for b in BURC:
+    bekle(f"tek {b}", S.kur(b, isim1="Mia", isim2="", mesaj=""), cift=b, teslim="baski", isim1="MIA", mesaj="", klasik=False)
+    bekle(f"tek dijital {b}", S.kur(b, teslim="dijital"), "TEK_BURC_DIJITAL_PAKETI_URETILMIYOR")
+for r, (kod, _) in G.RENK.items():
+    for o in G.OLCU:
+        bekle(f"tek {r} {o}", tek(renk=r.title(), olcu=o), *(["OLCU"] if o == "24x30" else []), **({} if o == "24x30" else dict(renk=kod, olcu=o)))
+yer = lambda n, v: lambda x, k: x["varyasyon"][n].update(deger=v)
+bekle("tek yazisiz", tek(isim1="", mesaj=""), isim1="", mesaj="", klasik=True)
+bekle("tek 'Not requested'", tek(lambda x, k: [x["varyasyon"][n].update(deger="Not requested on this item.") for n in (3, 4)]), isim1="", mesaj="", klasik=True)
+bekle("tek yalniz not", tek(isim1="", mesaj=" Born  to shine "), isim1="", mesaj="Born to shine", klasik=False)
+bekle("tek isim = burc adi", tek(isim1="Scorpio", mesaj=""), isim1="SCORPIO", mesaj="")
+bekle("tek isim 11", tek(isim1="MAXIMILIANO"), isim1="MAXIMILIANO")
+bekle("tek isim 12", tek(isim1="MAXIMILIANOS"), "ISIM1_UZUN")
+bekle("tek not 35", tek(mesaj="x" * 35), mesaj="x" * 35)
+bekle("tek not 36", tek(mesaj="x" * 36), "NOT_UZUN")
+bekle("tek cok satirli not", tek(mesaj="a\u0007b"), "NOT_SATIR_YA_DA_GORUNMEZ_KARAKTER")
+bekle("tek isim none", tek(isim1="none"), "YER_TUTUCU_CEVAP")
+bekle("tek not N/A", tek(mesaj="N/A"), "YER_TUTUCU_CEVAP")
+for t in ("please leave blank", "No name please", "No text please", "blank please", "just the poster", "No note", "no birthday", "Optional", "No date, thanks", "Leave it blank please"):
+    bekle(f"tek nota yazilan talimat '{t}'", tek(mesaj=t), "YER_TUTUCU_CEVAP")
+for t in ("No note", "Optional", "none please"):
+    bekle(f"tek isme yazilan talimat '{t}'", tek(isim1=t), "YER_TUTUCU_CEVAP")
+for t in ("Thank you", "Born to shine", "No regrets", "Please stay", "The best sign", "Note to self", "Just you", "12.05.1990"):
+    bekle(f"tek gercek not '{t}'", tek(mesaj=t), mesaj=t)
+bekle("tek isim ve not ayni burc adi", tek(isim1="Scorpio", mesaj="scorpio"), "ISIM_VE_NOT_AYNI_BURC_ADI")
+bekle("tek yalniz not = burc adi", tek(isim1="", mesaj="Scorpio"), mesaj="Scorpio")
+bekle("tek varyasyon yok", tek(lambda x, k: x.pop("varyasyon")), "ISIM_YA_DA_NOT_ALANI_YOK")
+bekle("tek isim yalniz rakam", tek(isim1="1990"), "YER_TUTUCU_CEVAP")
+bekle("tek iki renk farkli", tek(yer(2, "Deep Black")), "RENK_IKI_YERDE_FARKLI")
+bekle("tek eski renk", tek(renk="Champagne Ivory"), "RENK")
+for n, ad, neden in ((0, "boy", "OLCU"), (1, "renk", "RENK"), (2, "ikinci renk", "RENK"), (3, "isim kutusu", "ISIM_YA_DA_NOT_ALANI_YOK"), (4, "not kutusu", "ISIM_YA_DA_NOT_ALANI_YOK")):
+    bekle(f"tek {ad} okunmadi", tek(lambda x, k: x["varyasyon"].pop(n)), neden)
+bekle("tek fazladan alan", tek(lambda x, k: x["varyasyon"].append({"ad": "Frame", "deger": "Oak"})), "BILINMEYEN_ALAN")
+bekle("tek ayni alan iki kez", tek(lambda x, k: x["varyasyon"].append(dict(x["varyasyon"][3]))), "ALAN_TEKRARLI")
+bekle("tek adet 2", tek(lambda x, k: x.update(adet=2)), "ADET")
+eski = G.AYAR
+import json, tempfile  # noqa: E401, E402
+G.AYAR = Path(tempfile.mkdtemp()) / "a.json"
+for ayar, neden in (({"acik": True}, "TEK_BURC_KAPALI"), ({"acik": True, "tek_burc_acik": False}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": "evet"}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": True}, None)):
+    G.AYAR.write_text(json.dumps(ayar))
+    bekle(f"tek gercek siparis, anahtar {ayar}", tek(lambda x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"isim1": "OLIVIA"}))
+G.AYAR = eski
+
+# --- ana ilan: iki burcu alici listeden secer (gercek ilan yok: tablo burada gecici)
+if list(csv.DictReader(open(G.ANA_ILAN, encoding="utf-8"))):
+    hata.append("ana ilan tablosu dolu: gercek siparis yazimi olculup bu testler ona gore guncellenmeli")
+eski_ana = G.ANA_ILAN
+G.ANA_ILAN = Path(tempfile.mkdtemp()) / "ana.csv"
+G.ANA_ILAN.write_text("listing_id,teslim\n111,baski\n222,dijital\n333,baski\n333,baski\n444,poster\n")
+
+
+def ana(b1, i1, b2, i2, f=lambda x, k: None, mesaj="Two hearts", renk="Emerald Night", olcu="16×20&quot;", lid=111):
+    v = [("Color", renk), ("Size", olcu), ("1st person: zodiac sign", b1), ("1st person: name", i1), ("2nd person: zodiac sign", b2), ("2nd person: name", i2), ("Your message", mesaj)]
+    k = {"kaynak": "sahte", "kalemler": [{"listing_id": lid, "adet": 1, "varyasyon": [{"ad": x, "deger": y} for x, y in v]}]}
+    f(k["kalemler"][0], k)
+    return k
+
+
+for c in CIFT:
+    a, b = c.split("_")
+    for t, lid in (("baski", 111), ("dijital", 222)):
+        bekle(f"ana {c} {t}", ana(a.title(), "Olivia", b.title(), "Liam", lid=lid), cift=c, teslim=t, isim1="OLIVIA", isim2="LIAM", mesaj="Two hearts", renk="EN", olcu="16x20", klasik=False)
+        if a != b:
+            bekle(f"ana {c} {t} ters sira", ana(b.title(), "Liam", a.title(), "Olivia", lid=lid), cift=c, teslim=t, isim1="OLIVIA", isim2="LIAM")
+bekle("ana ayni burc: 1. kisi solda", ana("Leo", "Zoe", "Leo", "Adam"), cift="LEO_LEO", isim1="ZOE", isim2="ADAM")
+bekle("ana cift ilaniyla ayni istek", ana("Pisces", "O&#39;Brien", "Scorpio", "Mia", mesaj="me &amp; you"), **G.oku(S.kur("PISCES_SCORPIO", "Emerald Night", isim1="O&#39;Brien", isim2="Mia", mesaj="me &amp; you")))
+bekle("ana soru sirasi farkli", ana("Pisces", "Mia", "Leo", "Adam", lambda x, k: x["varyasyon"].reverse()), cift="LEO_PISCES", isim1="ADAM", isim2="MIA")
+bekle("ana etiket harf / bosluk", ana("Pisces", "Mia", "Leo", "Adam", lambda x, k: x["varyasyon"][2].update(ad="1st Person:  Zodiac Sign ")), cift="LEO_PISCES")
+for t in ("", "Not requested on this item.", "Select an option", "Leo / Virgo", "Scorpion", "Akrep", "Leo ♌", "1"):
+    bekle(f"ana burc '{t}'", ana(t, "Mia", "Leo", "Adam"), "BURC_SECIMI_YOK_YA_DA_TANINMADI")
+    bekle(f"ana 2. burc '{t}'", ana("Leo", "Mia", t, "Adam"), "BURC_SECIMI_YOK_YA_DA_TANINMADI")
+for n, neden in ((0, "RENK"), (1, "OLCU"), (2, "BURC_SECIMI_YOK_YA_DA_TANINMADI"), (3, "KISISELLESTIRME_EKSIK"), (4, "BURC_SECIMI_YOK_YA_DA_TANINMADI"), (5, "KISISELLESTIRME_EKSIK"), (6, "KISISELLESTIRME_EKSIK")):
+    bekle(f"ana {n}. alan okunmadi", ana("Leo", "Mia", "Pisces", "Adam", lambda x, k: x["varyasyon"].pop(n)), neden)
+    bekle(f"ana {n}. alan iki kez", ana("Leo", "Mia", "Pisces", "Adam", lambda x, k: x["varyasyon"].append(dict(x["varyasyon"][n]))), "ALAN_TEKRARLI")
+bekle("ana uc kutu bos (klasik sayilmaz)", ana("Leo", "", "Pisces", "", mesaj=""), "KISISELLESTIRME_EKSIK")
+bekle("ana bilinmeyen alan", ana("Leo", "Mia", "Pisces", "Adam", lambda x, k: x["varyasyon"].append({"ad": "Name Under Leo", "deger": "Eve"})), "BILINMEYEN_ALAN")
+bekle("ana iki renk alani", ana("Leo", "Mia", "Pisces", "Adam", lambda x, k: x["varyasyon"].append({"ad": "Primary color", "deger": "Pure White"})), "RENK")
+bekle("ana deger None", ana("Leo", "Mia", "Pisces", "Adam", lambda x, k: x["varyasyon"][2].update(deger=None)), "ALAN_DEGERI_YOK")
+bekle("ana yer tutucu isim", ana("Leo", "none", "Pisces", "Adam"), "YER_TUTUCU_CEVAP")
+bekle("ana 12 harf", ana("Leo", "Mia", "Pisces", "Christophers"), "ISIM2_UZUN")
+bekle("ana 24x30", ana("Leo", "Mia", "Pisces", "Adam", olcu="24×30&quot;"), "OLCU")
+bekle("ana eski renk", ana("Leo", "Mia", "Pisces", "Adam", renk="Champagne Ivory"), "RENK")
+bekle("ana adet 2", ana("Leo", "Mia", "Pisces", "Adam", lambda x, k: x.update(adet=2)), "ADET")
+bekle("ana tabloda iki kez", ana("Leo", "Mia", "Pisces", "Adam", lid=333), "ANA_ILAN_TABLOSU")
+bekle("ana tabloda bilinmeyen tur", ana("Leo", "Mia", "Pisces", "Adam", lid=444), "ANA_ILAN_TABLOSU")
+bekle("ana mesajda html", ana("Leo", "Mia", "Pisces", "Adam", mesaj="a &amp;lt; b"), mesaj="a &lt; b")
+bekle("ana tabloda olmayan ilan", ana("Leo", "Mia", "Pisces", "Adam", lid=555), "ILAN_BILINMIYOR")
+bekle("cift ilaninda ana sorulari", ana("Leo", "Mia", "Pisces", "Adam", lid=S.ilan_no("LEO_PISCES", "baski")), "ISIM_ALANI_YA_DA_BILINMEYEN_ALAN")
+for ayar, neden in (({"acik": True, "tek_burc_acik": True}, "ANA_ILAN_KAPALI"), ({"ana_ilan_acik": "true"}, "ANA_ILAN_KAPALI"), ({"ana_ilan_acik": True}, None)):
+    G.AYAR = G.ANA_ILAN.parent / "a.json"
+    G.AYAR.write_text(json.dumps(ayar))
+    bekle(f"ana gercek siparis, anahtar {ayar}", ana("Leo", "Mia", "Pisces", "Adam", lambda x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"cift": "LEO_PISCES"}))
+G.AYAR, G.ANA_ILAN = eski, eski_ana
+if G.dosya_adi(G.oku(tek())) != "AstroLoveArt_Scorpio_Midnight_Blue_16x20" or G.dosya_adi(G.oku(S.kur("ARIES_LEO"))) != "AstroLoveArt_Aries_Leo_Midnight_Blue_16x20":
+    hata.append("dosya adi")
+if len(G.cizimler("LEO")[0]) != 12 or any("LEO" not in c.split("_") or c not in CIFT for c in G.cizimler("LEO")[0]) or G.cizimler("LEO")[1] != ["LEO"] or G.cizimler("LEO_LEO") != (["LEO_LEO"], ["LEO"]):
+    hata.append("cizimler")
 print("\n".join(hata) or "test_girdi PASS")
 sys.exit(bool(hata))
