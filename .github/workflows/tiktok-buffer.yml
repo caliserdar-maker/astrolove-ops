@@ -1,0 +1,75 @@
+name: tiktok-buffer
+
+# Onayli TikTok videolarini Buffer sirasina koyar (scripts/sosyal/tiktok_buffer.py; plan data/sosyal/tiktok/PLAN.csv).
+# YALNIZ elle baslar; zamanli kosu yok. Yayin saatini Buffer tutar (customScheduled).
+# kip=kuru: hesap okunur, plan denetlenir, YAZIM YOK. kip=planla: yalniz main; onayli satirlar siraya konur ve geri okunur.
+# Plana satir, Serdar o videoyu ve metni onayladiktan sonra eklenir (onay sutunu + gordugu dosyanin sha256'si).
+# Anahtar: secrets.BUFFER_API_KEY (maskeli; sonuc dosyasinda bulunursa FAIL).
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tiktok-buffer
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      kip:
+        description: "kuru (salt okuma) | planla (Buffer sirasina yazar, yalniz main)"
+        type: choice
+        options: [kuru, planla]
+        default: kuru
+
+jobs:
+  tiktok:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KIP: ${{ inputs.kip }}
+    steps:
+      - name: Girdi
+        run: |
+          set -euo pipefail
+          case "$KIP" in
+            kuru) ;;
+            planla) [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::planla yalniz main'den"; exit 1; } ;;
+            *) echo "::error::kip '$KIP'"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests==2.34.2
+      - name: Test
+        run: python3 -I scripts/sosyal/test_tiktok_buffer.py
+      - name: ffprobe + rclone (video indirme)
+        if: env.KIP == 'planla'
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          command -v ffprobe >/dev/null || { sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi
+      - name: TikTok sirasi (Buffer)
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: |
+          set +e -uo pipefail
+          [ -n "$BUFFER_API_KEY" ] || { echo "::error::BUFFER_API_KEY yok"; exit 1; }
+          mkdir -p _out
+          python3 scripts/sosyal/tiktok_buffer.py "--$KIP" --cikti _out/SONUC.json
+          rc=$?
+          if [ -f _out/SONUC.json ]; then
+            if grep -qF -- "$BUFFER_API_KEY" _out/SONUC.json; then echo "::error::sonucta sir"; exit 1; fi
+            { echo '```json'; cat _out/SONUC.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $rc
+      - if: always()
+        run: rm -rf ~/.config/rclone _out

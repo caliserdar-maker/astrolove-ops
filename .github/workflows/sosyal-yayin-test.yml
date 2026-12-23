@@ -25,6 +25,10 @@ on:
       - ".github/workflows/sosyal-olcum-kendi.yml"
       - "scripts/sosyal/pinterest_buffer.py"
       - "scripts/sosyal/test_pinterest_buffer.py"
+      - "scripts/sosyal/tiktok_buffer.py"
+      - "scripts/sosyal/test_tiktok_buffer.py"
+      - "data/sosyal/tiktok/**"
+      - ".github/workflows/tiktok-buffer.yml"
       - ".github/workflows/pinterest-buffer.yml"
       - "data/sosyal/buffer/**"
   workflow_dispatch:
@@ -51,3 +55,4 @@ jobs:
           python3 -I scripts/sosyal/yayin/test_fb_reel_kapak.py
           python3 -I scripts/sosyal/yayin/test_yt_short_kapak.py
           python3 -I scripts/sosyal/test_pinterest_buffer.py
+          python3 -I scripts/sosyal/test_tiktok_buffer.py
