@@ -74,8 +74,10 @@ def tek(x):
         ims = [i for g in q.pages for i in g.get_images().values()]; b = [float(v) for v in q.pages[0].mediabox]
         ham = ims[0].read_raw_bytes()
         d["pdf"] = (len(q.pages) == 1 and len(ims) == 1 and hashlib.sha256(ham).digest() == hashlib.sha256(j).digest() and abs((b[2] - b[0]) / 72 - w) < .01 and abs((b[3] - b[1]) / 72 - h) < .01, [round((b[2] - b[0]) / 72, 2), round((b[3] - b[1]) / 72, 2)])
-    sys.path[:0] = [f"{EK}/zemin_sabit", str(Path(__file__).resolve().parent)]      # once paketin dondurulmus zemin araci: beklenen doku da ondan
-    import kapi_tek, zemin_kontrol as Z
+    sys.path[:0] = [f"{EK}/zemin_sabit", str(Path(__file__).resolve().parent)]
+    import puruzsuz, zemin_kontrol as Z                    # ONCE paketin dondurulmus zemin araci yuklenir: kapi.py'nin bekledigi doku da ondan gelir
+    import kapi_tek
+    if not all(str(Path(m.__file__).resolve()).startswith(str(Path(EK).resolve())) for m in (puruzsuz, Z)): raise SystemExit("DUR: zemin araci paketin degil")
     z = Z.kontrol(im, isaret=False); d["zemin_halkasiz"] = (z["gecti"], {a: z[a] for a in ("halka", "leke", "kum")})
     o2 = kapi_tek.olc(np.asarray(im), dict(istek, renk=k, teslim="dijital"), Path(T)); bilgi = o2.pop("altin_tonu")
     r = o2.pop("altin_rengi")[1]; d["sembol_altin"] = (all(v >= .7 for a, v in r.items() if "halka" in a), None)      # eclips, orta, isim araliklari eski altinindir (kapi.py yeni altinda da kullanmaz)
