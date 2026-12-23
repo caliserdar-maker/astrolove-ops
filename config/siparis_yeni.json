@@ -4,7 +4,7 @@
  "tek_burc_dijital_acik": true,
  "tek_burc_bos_yazisiz": false,
  "ana_ilan_acik": true,
- "cift_yeni_altin": false,
+ "cift_yeni_altin": ["TAURUS_VIRGO"],
  "set3_acik": false,
  "set2_acik": false,
  "hayvan_acik": false,
