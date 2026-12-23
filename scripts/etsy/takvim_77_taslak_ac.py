@@ -33,6 +33,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import taslak_etiket  # noqa: E402
+
 # ----------------------------- Sabitler & Kilitler -----------------------------
 PILOT_PAIR_ID = "VIRGO_VIRGO"
 PILOT_LISTING_ID = "4644625392"
@@ -262,7 +265,7 @@ def build_draft_payload(
         "item_width": float(ls.get("width_in", 8.5)),
         "item_length": float(ls.get("length_in", 11)),
         "item_dimensions_unit": "in",
-        "tags": item["tags"],
+        "tags": taslak_etiket.etiket_alani(item["tags"]),   # liste gonderilirse Etsy yalniz SON etiketi tutar (23 Ara)
         # production_partner_ids bilincli olarak BOS birakilir (Printify yok)
     }
     if taxonomy_id is not None:
@@ -270,7 +273,7 @@ def build_draft_payload(
     if shop_section_id is not None:
         payload["shop_section_id"] = int(shop_section_id)
     if ls.get("materials"):
-        payload["materials"] = ls["materials"]
+        payload["materials"] = taslak_etiket.malzeme_alani(ls["materials"])
     return payload
 
 
@@ -520,6 +523,8 @@ def run_live_listing(
                 f"DUR: --resume-listing-id={listing_id} state={state_before!r} != 'draft' "
                 "(yalniz draft taslakta devam edilebilir)."
             )
+        if not taslak_etiket.etiket_tamam(item["tags"], existing.get("tags")):
+            raise SystemExit(f"DUR: --resume-listing-id={listing_id} etiketleri eksik; medya yuklenmeden once elle cozulmeli.")
         existing_image_ranks = {
             int(im["rank"])
             for im in (existing.get("images") or [])
@@ -589,6 +594,7 @@ def run_live_listing(
         "pair_id": item["pair_id"],
         "listing_id": listing_id,
         "state": state_actual,
+        "etiket_ok": taslak_etiket.etiket_tamam(item["tags"], check.get("tags")),
         "resumed": resumed,
         "images_uploaded": len(media_res["image_ids"]),
         "images_total": len(check.get("images") or []),
@@ -646,6 +652,7 @@ def main() -> int:
 
     state_path = Path(args.state_file)
     state: dict[str, Any] = load_json(state_path, default={"created": {}, "updated_at": None})
+    taslak_etiket.durum_kapisi(state.get("created"))
     already_done = set((state.get("created") or {}).keys())
 
     todo = [x for x in remaining if x["pair_id"] not in already_done]
@@ -785,6 +792,7 @@ def main() -> int:
         state["created"][item["pair_id"]] = res
         state["updated_at"] = utc_now_iso()
         save_json_atomic(state_path, state)
+        taslak_etiket.sonuc_kapisi(res)
         existing_titles[norm_title] = res["listing_id"]
         results.append(res)
         time.sleep(0.5)

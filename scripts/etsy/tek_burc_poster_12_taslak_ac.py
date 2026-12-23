@@ -47,6 +47,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import taslak_etiket  # noqa: E402
+
 # ----------------------------- Sabitler & Kilitler -----------------------------
 ZODIAC_SIGNS: tuple[str, ...] = (
     "ARIES",
@@ -398,11 +401,11 @@ def build_draft_payload(
         "is_supply": "false",
         "type": "physical",
         "should_auto_renew": "true" if renewal_raw == "automatic" else "false",
-        "tags": item["tags"],
+        "tags": taslak_etiket.etiket_alani(item["tags"]),   # liste gonderilirse Etsy yalniz SON etiketi tutar (23 Ara)
     }
     materials = get_materials_list(ls)
     if materials:
-        payload["materials"] = materials
+        payload["materials"] = taslak_etiket.malzeme_alani(materials)
     if taxonomy_id is not None:
         payload["taxonomy_id"] = int(taxonomy_id)
     if shop_section_id is not None:
@@ -414,7 +417,7 @@ def build_draft_payload(
     if readiness_state_id is not None:
         payload["readiness_state_id"] = int(readiness_state_id)
     if production_partner_ids:
-        payload["production_partner_ids"] = [int(pid) for pid in production_partner_ids]
+        payload["production_partner_ids"] = taslak_etiket.kimlik_alani(production_partner_ids)
     return payload
 
 
@@ -986,6 +989,7 @@ def run_live_listing(
         "sign_id": sign_id,
         "listing_id": listing_id,
         "state": state_actual,
+        "etiket_ok": taslak_etiket.etiket_tamam(item["tags"], check.get("tags")),
         "type": "physical",
         "size_variants_count": len(inv_body["products"]),
         "size_property_id": size_prop_id,
@@ -1056,6 +1060,7 @@ def main() -> int:
 
     state_path = Path(args.state_file)
     state: dict[str, Any] = load_json(state_path, default={"created": {}, "updated_at": None})
+    taslak_etiket.durum_kapisi(state.get("created"))
     already_done = set((state.get("created") or {}).keys())
 
     todo = [x for x in remaining if get_sign_id(x) not in already_done]
@@ -1247,6 +1252,7 @@ def main() -> int:
         state["created"][sign_id] = res
         state["updated_at"] = utc_now_iso()
         save_json_atomic(state_path, state)
+        taslak_etiket.sonuc_kapisi(res)
         existing_titles[norm_title] = res["listing_id"]
         existing_section_signs[sign_id] = res["listing_id"]
         results.append(res)
