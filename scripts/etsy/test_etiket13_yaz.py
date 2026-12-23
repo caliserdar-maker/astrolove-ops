@@ -142,13 +142,23 @@ s = Sahte(lid=1); r, _ = kos(s, "oku", "yaz")
 kontrol("baska listing_id yaniti: DUR", str(r).startswith("DUR") and not s.yazim)
 s = Sahte(); r, o = kos(s, "oku"); s.L["tags"] = list(ONAYLI); r, _ = kos(s, "yaz", out=o)
 kontrol("yedekten sonra etiket degismis: DUR", str(r).startswith("DUR") and not s.yazim)
-kontrol("onayli liste: 22 ilan, 10 poster + 12 dijital, bolum dogru",
-        M.ILANLAR[LID]["yeni"] == ONAYLI and len(M.ILANLAR) == 22 and all(h["bolum"] == (62121264 if h["baslik"].endswith("Poster") else 62121262) for h in M.ILANLAR.values())
-        and sorted(h["baslik"].split()[-1] for h in M.ILANLAR.values()) == ["Poster"] * 10 + ["Print"] * 12)
-kontrol("etiketin ilk ikisi ilanin kendi burcu; baska burc adi yok", all(
-    h["yeni"][0].startswith(h["baslik"].split()[0].lower()) and not any(
-        b in t for t in h["yeni"] for b in {k["baslik"].split()[0].lower() for k in M.ILANLAR.values()} - {h["baslik"].split()[0].lower()})
-    for h in M.ILANLAR.values()))
+TAKVIM = {k: h for k, h in M.ILANLAR.items() if h["bolum"] == 62117850}
+TEK = {k: h for k, h in M.ILANLAR.items() if k not in TAKVIM}
+BURC = {h["baslik"].split()[0].lower() for h in TEK.values()}
+kontrol("onayli liste: 22 tek burc, 10 poster + 12 dijital, bolum dogru",
+        M.ILANLAR[LID]["yeni"] == ONAYLI and len(TEK) == 22 and all(h["bolum"] == (62121264 if h["baslik"].endswith("Poster") else 62121262) for h in TEK.values())
+        and sorted(h["baslik"].split()[-1] for h in TEK.values()) == ["Poster"] * 10 + ["Print"] * 12)
+kontrol("takvim: yalniz onayli ilan (Boga-Basak denemesi), baslik iki burc + 2027 Calendar", set(TAKVIM) == {"4644718607"} and len(BURC) == 12 and all(
+    h["baslik"].endswith(" 2027 Calendar") and len(h["baslik"].split()) == 4 and h["eski"] == ["printable calendar"]
+    and {b.lower() for b in h["baslik"].split()[:2]} <= BURC for h in TAKVIM.values()))
+
+
+def burclar(h):
+    return {b for b in BURC if b in h["baslik"].lower().split()}
+
+
+kontrol("etiketlerde ilanin burclari var; baska burc adi yok", all(
+    {b for b in BURC for t in h["yeni"] if b in t.split()} == burclar(h) and h["yeni"][0].split()[0] in burclar(h) for h in M.ILANLAR.values()))
 for _l, _h in M.ILANLAR.items():
     s = Sahte(lid=int(_l), baslik=_h["baslik"] + ", Test", tags=_h["eski"], bolum=_h["bolum"]); r, _ = kos(s, "oku", "yaz", ilan=_l)
     kontrol(f"{_l} {_h['baslik']}: yazar, dogru ilan", r == 0 and sorted(s.L["tags"]) == sorted(_h["yeni"]) and s.yazim[0][1].endswith(_l))
