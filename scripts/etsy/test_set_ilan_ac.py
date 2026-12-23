@@ -55,6 +55,9 @@ class SetSahte(Sahte):
             return Yanit(dict(count=0, results=self.film.get(int(m[1]), [])), self.kota)
         if PET and yol.startswith("/seller-taxonomy"):       # plandaki her yeni ozellik adi ve degeri, HTML kodlu
             return Yanit(dict(results=[dict(property_id=OZ[a][0], name=a, possible_values=[dict(value_id=v, name=html.escape(d, quote=False)) for d, v in KAT[a].items()]) for a in KAT]), self.kota)
+        if method == "GET" and yol.endswith("/personalization") and self.soru.get(YENI):      # canli gibi HTML kodlu
+            kod = lambda x: {a: html.escape(b) if isinstance(b, str) else [kod(o) for o in b] if isinstance(b, list) else b for a, b in x.items()}     # noqa: E731
+            return Yanit(dict(personalization_questions=[kod(q) for q in self.soru[YENI]]), self.kota)
         o = re.fullmatch(r"(?:/shops/1)?/listings/777/properties(?:/(\d+))?", yol)
         if PET and method == "GET" and o:
             return Yanit(dict(results=self.cok), self.kota)
@@ -120,6 +123,9 @@ if PET:
     kontrol("plan: 5 kutu; yalniz sahibin adi istege bagli; sahip listesi 'No' ile baslar", [q["required"] for q in Q] == [True, True, True, False, True] and "Owner's name" in Q[3]["question_text"]
             and [o["label"] for o in Q[2]["options"]] == [HAYIR, *BURC] and len(BURC) == 12 and HAYIR in Q[3]["instructions"] and max(len(o["label"]) for q in Q for o in q.get("options") or []) <= 20
             and all(len(q.get("instructions") or "") <= 120 for q in Q))
+    kontrol("plan: referanstan yalniz uc ozellik kopyalanir; yeni degerlerde virgul yok", U["ozellik_kopya"] == ["Framing", "Material multi", "Room"] and not any("," in d for v in U["ozellik_yeni"].values() for d in v))
+    obur = json.loads((BURASI / ("set_kopek.json" if URUN == "kedi" else "set_kedi.json")).read_text(encoding="utf-8"))
+    kontrol("plan: 10 ayri gorsel ozeti, obur hayvanla ortak dosya yok", len({g["sha256"] for g in U["gorseller"]}) == 10 and not {g["sha256"] for g in U["gorseller"]} & {g["sha256"] for g in obur["gorseller"]})
     kontrol("plan: obur hayvandan metin kalmamis", not re.search({"cat": r"\b(dog|puppy|milo)", "dog": r"\b(cat|kitten|luna)"}[PET] + r"s?\b", G, re.I) and len(re.findall(rf"\b{PET}", G, re.I)) > 40)
 else:
     kontrol("plan: 9-20 burc gorselinde dosya ve alt metin ayni burc", all(b.upper() in g["dosya"] and b in g["alt"] for b, g in zip(BURC, U["gorseller"][8:])) and len(BURC) == 12)
@@ -224,7 +230,16 @@ plan()
 # --- kontrol bozulmalari yakalar
 for ad, boz in {"film": lambda x: x.film.pop(YENI) if FILM else x.film.update({YENI: [dict(video_id=9)]}), "renk_gorsel": lambda x: x.bag.update({YENI: [dict(value_id=1, image_id=2)]}), "gorsel_sayi_alt": lambda x: x.ilan[YENI]["images"].pop(),
                 "secenek_fiyat": lambda x: x.inv[YENI]["products"][0]["offerings"][0]["price"].update(amount=4321), "durum": lambda x: x.ilan[YENI].update(state="active"),
-                "soru": lambda x: x.soru[YENI].pop()}.items():
+                "soru": lambda x: x.soru[YENI].pop(),
+                **{f"soru:{n_}": (lambda x, i=i, a=a, v=v: x.soru[YENI][i].update({a: v})) for n_, i, a, v in (
+                    ("zorunluluk", len(U["sorular"]) - 2, "required", not U["sorular"][-2]["required"]), ("azami", 1, "max_allowed_characters", 12),
+                    ("aciklama", 1, "instructions", "x"), ("liste", 2, "options", U["sorular"][2]["options"][1:]))},
+                **{a: (lambda x, y=y, v=v: x.ilan[YENI].update({y: v})) for a, y, v in (
+                    ("baslik", "title", "x"), ("aciklama", "description", "x"), ("etiket", "tags", U["etiketler"][:-1]), ("malzeme", "materials", ["ink"]), ("kategori", "taxonomy_id", 1),
+                    ("bolum", "shop_section_id", 1), ("ortak", "production_partners", []), ("ayar_shipping_profile_id", "shipping_profile_id", 1), ("ayar_return_policy_id", "return_policy_id", 1))},
+                "gorsel_boy": lambda x: x.ilan[YENI]["images"][3].update(full_width=1000), "ozellik": lambda x: x.cok.pop() if PET else x.oz[YENI].popitem(),
+                "ozellik:fazla": lambda x: x.cok.append(dict(property_id=46803063659, property_name="Holiday", value_ids=[35], values=["Christmas"], scale_id=None)) if PET else x.oz[YENI].update(Fazla=(7, 7, "x"))}.items():
+    ad = ad.split(":")[0]
     t = copy.deepcopy(s); boz(t); d2 = yeni(); Path(d2, "DURUM.json").write_text(Path(d, "DURUM.json").read_text())
     r = kos(t, "kontrol", d2)
     kontrol(f"kontrol: {ad} bozulursa FAIL", r == 1 and ad in json.loads(Path(d2, "KONTROL.json").read_text())["kotu"])

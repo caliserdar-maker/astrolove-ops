@@ -126,7 +126,7 @@ def film_yukle(api, shop, lid, inv):
 def kategori(api):
     """Kategorinin ozellik adlari -> degerleri (salt okuma)."""
     r = (api.get(f"/seller-taxonomy/nodes/{A.PLAN['kategori']}/properties") or {}).get("results") or []
-    return {A.duz(p.get("name")): [A.duz(v.get("name")) for v in p.get("possible_values") or []] for p in r}
+    return {A.duz(p.get("name")): dict(coklu=p.get("is_multivalued"), azami=p.get("max_values_allowed"), degerler=[A.duz(v.get("name")) for v in p.get("possible_values") or []]) for p in r}
 
 
 def linkler(api):
