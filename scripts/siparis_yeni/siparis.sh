@@ -25,5 +25,6 @@ DENEME=$(sed -n 's/^DENEME=//p' "$G/env")
 export CIKTI_UZAK="$D/YENI_${GITHUB_RUN_ID}"
 RC=0; bash "$S/hat.sh" "$G/KISISEL.json" "$G/is" > "$G/log" 2>&1 || RC=$?
 cat "$G/log"
-NEDEN=$(grep -E '^(GIRDI DUR|DUR:|::error)' "$G/log" | head -2 | tr '\n' ' ' || true)
+NEDEN=$(grep -E '^(GIRDI DUR|YAPILACAK:|DUR:|::error)' "$G/log" | head -2 | tr '\n' ' ' || true)
+YAP=$(sed -n 's/^YAPILACAK: //p' "$G/log" | head -1); [ -z "$YAP" ] || echo "::error title=NE YAPILACAK::$YAP"
 R="$R" IZ="$IZ" TUR="$K" T0="$T0" DENEME="${DENEME:-1}" HAT_RC="$RC" NEDEN="$NEDEN" KONTROL="$(cat "$G/KONTROL")" ISTEK="$G/is/istek.json" "$PY" "$S/bitir.py"

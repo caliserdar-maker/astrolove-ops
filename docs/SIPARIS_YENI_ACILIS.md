@@ -36,7 +36,7 @@ sembol_piksel_sha.json ile denetlenir; eski cizim gelirse durur. Eski klasoru ba
 ## Tek burc posteri (KAPALI: `tek_burc_acik: false`)
 Tasarim ve yazi kurali Serdar 23 Ara: tek satilan posterde daire yok, isim altina burc adi yazilmaz, isim ve not bossa poster yazisiz. 12 poster ilani `data/pod/tek_burc12_ids.csv`.
 - 12 DIJITAL tek burc ilani ayri yoldan uretilir: asagidaki bolum.
-- Ilanda renk iki yerde sorulur: farkliysa durur. Istege bagli kutu bos birakilinca Etsy okumasinda nasil gorundugu OLCULMEDI: kutu hic yoksa durur.
+- Ilanda renk iki yerde sorulur: farkliysa durur. Istege bagli kutu bos birakilinca Etsy kutuyu HIC gondermez (asagida "Bos kutu"): kutu yoksa durur, formla cozulur.
 - Acilis: Serdar'in ayri onayi; once ilan metnindeki "bos birakirsan burc adi yazilir" cumlesi degismeli (yeni kural: yazisiz). 24x30 bu tasarimda yok.
 - Hep YENI altinla uretilir (23 Ara; altin2 paketi, burcun kendi ciftinin tablosu); kapida `altin_boya`. Ilan gorselleri de yeni altinli olmadan acilmaz.
 - Tek ilan denemesi: `tek_burc_acik` ve `tek_burc_bos_yazisiz` true yerine ilan numarasi listesi olabilir (or. `["1234567890"]`): yalniz o ilanlar acilir, oburleri kapali kalir.
@@ -79,5 +79,15 @@ Set yayinlanirken Serdar'in ayri onayiyla anahtar acilir. Cizim: pakette `ikili4
 1 siparis = 1 baski dosyasi + onizleme. Formda `urun` = kedi / kopek; 1. burc ve isim HAYVANIN, 2. burc ve isim SAHIBIN (ikisi birden dolu ya da bos), mesaj zorunlu, 13 boy.
 Ilanlar taslak: kedi 4647289776, kopek 4647293482. Bes soru adi ve secenekler `scripts/etsy/set_kedi.json` / `set_kopek.json` ile karsilastirildi (ayni; 23 Ara). Anahtar yalniz Serdar'in yayin onayiyla acilir.
 Celisen cevap (sahip burcu secili adi bos, ya da "No, just my cat" ama ad yazili): sistem DURUR; musteriye sorulacak mesaji Serdar gonderir, cevap formla girilir.
-OLCULMEDI: sahip adi kutusu bos birakilinca Etsy kutuyu hic gondermiyorsa her "yalniz kedi" siparisi SAHIP_ADI_ALANI_YOK ile durur (guvenli taraf); ilk gercek sipariste bakilir.
+Sahip adi kutusu bos birakilinca Etsy kutuyu hic gondermez (asagida "Bos kutu"): "yalniz kedi / kopek" siparisi SAHIP_ADI_ALANI_YOK ile durur, formla cozulur.
 Iki isimde burcu alfabede once gelen solda, ayni burcta sahip solda. Cizim: pakette `uretici/hayvan` (ref/: kapinin karsilastirma sekilleri; tasarim degisirse birlikte yenilenir). Test: `test_kapi_hayvan.py` (TASARIM ister).
+
+## Bos kutu (olculdu, 23 Ara) ve duran siparis
+Eldeki 23 gercek siparis kaydinda (9 Ara) istege bagli uc kutusu da bos birakilmis TEK siparis var (2 Ara): Etsy bu kutularin hicbirini gondermemis (bos metin ya da
+"istenmedi" yazisi yok). Kutularin bir kismi bos olan siparis gorulmedi. Davranis degistirilmedi: gelmeyen kutu siparisi durdurur (eksik okuma ile bos birakma ayirt edilemez).
+Bos saymak Serdar'in ayri kararidir.
+Duran her siparis "GIRDI DUR <neden>" yaninda tek cumle "NE YAPILACAK" yazar (kosu sayfasi + link listesi); cumleler `scripts/siparis_yeni/girdi.py` YAPILACAK.
+
+## Ayni siparisi iki kosu ayni anda isterse
+Kural `scripts/siparis_otomatik/sahiplen.py` yaris(): tam biri uretir (kucuk kosu numarasi; biri kazandiysa o). Oburu "baska kosu uretiyor" deyip durur. Kazanan yarida olurse kimse uretmemis
+olur: yeni kosu (durum `uretimde` kaldiysa yeniden_uret isaretli) alir. Kanit: `test_yaris.py`.
