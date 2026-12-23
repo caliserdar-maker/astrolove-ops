@@ -380,12 +380,11 @@ def olc(im, isim_duzen=""):
 
 def onizleme_yap(teslim, mo, uzun=2000, seed=7):
     """Musteri onizlemesi (18 Kas V2B): 8 bit LANCZOS + q92 kucultme koyu mavi zeminde es merkezli kuantalama halkasi yapiyordu
-    (olculdu: duzeltilmis 11x14'ten bile). Kayan noktada kucultme (BILINEAR = ucgen suzgec, kanal basina; 23 Ara: BOX tam kat olmayan boyda (5x7, 11x14, A...)
-    1 / 2 ya da 2 / 3 pikseli sirayla ortaliyor, altin kenar dalgali cikiyordu) + TPDF + Gauss sigma 1.0 titresim, sonra
+    (olculdu: duzeltilmis 11x14'ten bile). Kayan noktada alan ortalamasi (BOX, kanal basina) + TPDF + Gauss sigma 1.0 titresim, sonra
     JPEG luma q95 tablosu, kroma tablosu tum 1 (kroma nicemlemesi mavi halka yapiyordu), 4:4:4, 300 dpi."""
     with Image.open(teslim) as it:
         rgb = it.convert("RGB"); tw, th = rgb.size; k = uzun / max(tw, th); hw = (round(tw * k), round(th * k))
-        kan = [np.asarray(c.convert("F").resize(hw, Image.BILINEAR), np.float32) for c in rgb.split()]
+        kan = [np.asarray(c.convert("F").resize(hw, Image.BOX), np.float32) for c in rgb.split()]
     F = np.stack(kan, -1); r = np.random.default_rng(seed)
     n = r.random(F.shape, dtype=np.float32) - r.random(F.shape, dtype=np.float32) + r.standard_normal(F.shape, dtype=np.float32)
     U = Image.fromarray(np.clip(np.round(F + n), 0, 255).astype(np.uint8))

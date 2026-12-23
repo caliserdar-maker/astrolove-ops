@@ -24,9 +24,6 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from girdi import KOK, SET_DUVAR, SET_ONIZLEME, SET_PANO, cizimler, dosya_adi  # noqa: E402
 
-sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
-from kesit_olcum import onizleme_yap  # noqa: E402
-
 Image.MAX_IMAGE_PIXELS = None
 DIJITAL_HEDEF = 19_500_000                                 # Etsy siniri 20 MB (docs/OLCU_TABLOSU.md)
 KALITE = (100, 99, 98, 97, 96, 95)                         # 95 alti kullanilmaz: DUR
@@ -138,6 +135,20 @@ def jpg_yaz(im, yol):
             yol.write_bytes(b.getvalue())
             return q
     raise SystemExit("DUR: JPG kalite 95'te bile 20 MB altina sigmiyor")
+
+
+def onizleme_yap(teslim, mo, uzun=2000, seed=7):
+    """Musteri onizlemesi. siparis_onizle/kesit_olcum.onizleme_yap ile ayni yontem (kayan noktada kucultme + TPDF + Gauss titresim, JPEG q95 luma, kroma 1,
+    4:4:4), TEK fark suzgec: BOX tam kat olmayan boyda (5x7, 11x14, A...) sirayla 1 / 2 ya da 2 / 3 pikseli ortaliyor, altin kenar dalgali cikiyordu;
+    BILINEAR = ucgen suzgec. Oradaki dosya eski siparis_v2 hattinin ONAYLI_BETIKLER'inde dondurulmus: bu yuzden degistirilmedi, burada kendi kopyasi var."""
+    with Image.open(teslim) as it:
+        rgb = it.convert("RGB")
+    k = uzun / max(rgb.size); hw = (round(rgb.width * k), round(rgb.height * k))
+    F = np.stack([np.asarray(c.convert("F").resize(hw, Image.BILINEAR), np.float32) for c in rgb.split()], -1); r = np.random.default_rng(seed)
+    n = r.random(F.shape, dtype=np.float32) - r.random(F.shape, dtype=np.float32) + r.standard_normal(F.shape, dtype=np.float32)
+    U, b = Image.fromarray(np.clip(np.round(F + n), 0, 255).astype(np.uint8)), io.BytesIO()
+    U.save(b, "JPEG", quality=95, subsampling=0); luma = list(Image.open(b).quantization[0])
+    U.save(mo, "JPEG", qtables=[luma, [1] * 64], subsampling=0, dpi=(300, 300), optimize=True)
 
 
 def set_onizleme(yollar, mo):
