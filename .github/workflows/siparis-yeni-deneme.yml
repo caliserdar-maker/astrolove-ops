@@ -1,0 +1,51 @@
+# Yeni tasarim siparis akisi: YALNIZ SAHTE SIPARIS denemesi (23 Ara 2026). Canli siparis hattina bagli degil; Etsy, basici ve tarama YOK.
+# Gercek siparis girisi bilerek yok: ayri Serdar onayiyla eklenecek. Yalniz elle baslar.
+name: siparis-yeni-deneme
+on:
+  workflow_dispatch:
+    inputs:
+      cift: { description: "Cift (alfabetik, or. PISCES_SCORPIO)", required: true, type: string }
+      renk: { description: "Renk", required: true, type: choice, options: ["Midnight Blue", "Deep Black", "Pure White", "Burgundy Night", "Emerald Night", "Light Cream"] }
+      olcu: { description: "Boy", required: true, type: choice, options: ["5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"] }
+      teslim: { description: "Teslim", required: true, type: choice, options: ["baski", "dijital"] }
+permissions: { contents: read }
+jobs:
+  deneme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Drive yollari depoda yazilmaz (depo herkese acik): repo gizli degerleri; tanimli degilse is DURUR
+      PAKET_UZAK: ${{ secrets.YENI_PAKET_UZAK }}
+      PAKET_SHA: ${{ secrets.YENI_PAKET_SHA }}
+      SEMBOL78_UZAK: ${{ secrets.YENI_SEMBOL78_UZAK }}
+      SEMBOL12_UZAK: ${{ secrets.YENI_SEMBOL12_UZAK }}
+      CIKTI_UZAK: "gdrive:ASTROLOVE/TEMP/YENI_TASARIM_DENEME_${{ github.run_id }}"
+      CIFT: ${{ inputs.cift }}
+      RENK: ${{ inputs.renk }}
+      OLCU: ${{ inputs.olcu }}
+      TESLIM: ${{ inputs.teslim }}
+      PY: /tmp/vy/bin/python
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kurulum
+        run: |
+          python3 -m venv /tmp/vy
+          /tmp/vy/bin/pip install -q -r scripts/siparis_yeni/gereksinim.txt
+          /tmp/vy/bin/python -c "from PIL import features; assert features.check('raqm'), 'raqm yok: es boylu rakam basilamaz'"
+          bash scripts/rclone_kur.sh
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Sahte siparis, uctan uca
+        run: |
+          "$PY" scripts/siparis_yeni/test_girdi.py
+          "$PY" scripts/siparis_yeni/sahte_siparis.py "$CIFT" "$RENK" "$OLCU" "$TESLIM" Olivia Liam "Forever Ours · June 14, 2024" /tmp/kisisel.json
+          bash scripts/siparis_yeni/hat.sh /tmp/kisisel.json /tmp/is
+      - if: always()
+        run: rm -rf /tmp/is /tmp/kisisel.json ~/.config/rclone
