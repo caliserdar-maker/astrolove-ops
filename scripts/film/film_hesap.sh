@@ -22,7 +22,7 @@ elif [ "$MOD" = birlestir ]; then
   S=$(find "$EXR" -name '*.exr' | wc -l); [ "$S" -eq $((SON-ILK+1)) ] || { echo "::error::eksik kare $S"; exit 1; }
   cd /tmp/v; if [ -n "${KARE:-}" ]; then $PY k/film_tekbakis.py kare "$KARE" "$D/c" "$CIFT"; (cd "$D/c" && tar cf "$D/$CIFT.mp4" .); else
     $PY k/film_tekbakis.py "$CIFT" "$D/ham.mp4"
-    ffmpeg -v error -y -i "$D/ham.mp4" -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart -an "$D/$CIFT.mp4"
+    mv "$D/ham.mp4" "$D/$CIFT.mp4"   # tek kayit: ikinci sikistirma zemindeki ince dokuyu siler, halka ve leke geri gelir
     [ "$(ffprobe -v error -count_frames -select_streams v -show_entries stream=width,height,nb_read_frames -of csv=p=0 "$D/$CIFT.mp4")" = "1440,1440,447" ] || { echo "::error::film olcusu"; exit 1; }; fi
-  sha256sum < "$D/$CIFT.mp4"; mkdir "$D/film"; split -b 6500000 -d "$D/$CIFT.mp4" "$D/film/$CIFT.mp4."; cp "$D/$CIFT.mp4" "$D/film/"; rclone copy "$D/film" "$HEDEF/film"; echo "tamam film"
+  sha256sum < "$D/$CIFT.mp4"; mkdir "$D/film"; split -b 9500000 -d "$D/$CIFT.mp4" "$D/film/$CIFT.mp4."; cp "$D/$CIFT.mp4" "$D/film/"; rclone copy "$D/film" "$HEDEF/film"; echo "tamam film"
 else echo "::error::mod"; exit 1; fi

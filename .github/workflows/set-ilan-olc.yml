@@ -1,0 +1,55 @@
+name: set-ilan-olc
+# SALT OKUMA, Etsy API YOK (token inmez, kilit gerekmez): taslagin KONTROL.json'undaki gorsel ve film adreslerini Etsy'nin gorsel sunucusundan indirir,
+# musterinin gorecegi kopyada koyu zemin olcer (zemin_kontrol.py --olcum). Olcum araci depoda degil, Drive'da; sha256 ile sabitlenir.
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      urun: {description: "set", required: true, type: choice, options: [uclu, ana], default: uclu}
+      kosu: {description: "KONTROL.json'un klasoru (<run_id>_<deneme>)", required: true}
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HEDEF: gdrive:ASTROLOVE/TEMP/${{ inputs.urun == 'ana' && 'ANA_ILAN' || format('SET_ILAN_{0}', inputs.urun) }}   # ana = 4647046047
+      ARAC: gdrive:ASTROLOVE/TEMP/SET_ILAN_uclu/ARAC   # olcum araci tum ilanlarda ayni (sha asagida)
+      KOSU: ${{ inputs.kosu }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: bash scripts/rclone_kur.sh
+      - name: Girdiler
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          [ -n "$KOSU" ] && [[ "$KOSU" =~ ^[0-9]+_[0-9]+$ ]] || { echo "::error::kosu"; exit 1; }
+          umask 077; mkdir -p ~/.config/rclone _g _out
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
+          fi
+          rclone copyto "$HEDEF/$KOSU/KONTROL.json" _g/KONTROL.json
+          rclone copy "$ARAC" _g/arac -q
+          (cd _g/arac && sha256sum -c -) <<'S'
+          d65b314197cba48109e4bbf39eb6897b07d88efd26b5ed2a7552fc1a3177001c  puruzsuz.py
+          d25b9b4bd11cd82083ab1ce9c1c919d20e4d005ef8223bba34d6c7c07e2ad3eb  zemin_kontrol.py
+          S
+      - name: Indir + olc
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -q ffmpeg >/dev/null
+          pip install -q requests==2.34.2 pillow==13.0.0 numpy==2.5.5 opencv-python-headless==5.1.0.*
+          PYTHONPATH=_g/arac python3 scripts/etsy/set_ilan_olc.py _g/KONTROL.json _out
+      - name: Cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          RC=0
+          if ls _out/* >/dev/null 2>&1; then rclone copy _out "$HEDEF/OLCUM_$KOSU" -q || RC=1; fi
+          rm -rf ~/.config/rclone
+          exit "$RC"

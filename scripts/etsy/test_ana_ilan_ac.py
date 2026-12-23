@@ -73,7 +73,7 @@ class Sahte:
         self.inv = {REF: self._inv([(html.escape(b), r, f, 999) for b, f in boy for r in P["renkler"]])}
         self.oz = {REF: dict(OZ)}
         self.soru, self.bag, self.dosya, self.uzerine = {}, {}, {}, True
-        self.bayat, self.boysuz, self._eski = 0, set(), None      # bayat: yuklemeden sonraki ilk N okuma eski galeri; boysuz: boyu yazilmayan siralar
+        self.bayat, self.boysuz, self._eski, self.alt_yazilmaz = 0, set(), None, None      # bayat: yuklemeden sonraki ilk N okuma eski galeri; boysuz: boyu yazilmayan siralar
 
     def _inv(self, s):
         return dict(products=[dict(property_values=[dict(property_id=513, property_name="Size", values=[b], value_ids=[abs(hash(b)) % 10**9]),
@@ -146,7 +146,7 @@ class Sahte:
         self.bag[YENI] = [x for x in self.bag.get(YENI, []) if x["image_id"] not in eski_]          # gorsel gidince renk bagi da duser
         self.dosya[int(data["rank"])] = files["image"][1].read()
         self.ilan[YENI]["images"] = yeni_
-        yeni_.append(dict(listing_image_id=self.sayac, rank=int(data["rank"]), alt_text=html.escape(data["alt_text"]), full_width=None if int(data["rank"]) in self.boysuz else 2000, full_height=2000))
+        yeni_.append(dict(listing_image_id=self.sayac, rank=int(data["rank"]), alt_text=html.escape(self.alt_yazilmaz or data["alt_text"]), full_width=None if int(data["rank"]) in self.boysuz else 2000, full_height=2000))
         return Yanit(dict(listing_image_id=self.sayac), self.kota, 201)
 
 
@@ -171,6 +171,8 @@ kontrol("plan: 13 etiket, 78 secenek, 18 gorsel, sinirlar", len(P["etiketler"]) 
 kontrol("plan: uzun tire yok, 24x30 yok", not re.search("[–—]", m) and "24×30" not in m)
 with E.artwork_kabul():
     kontrol("plan: beyan cumlesi iki aciklamada da", E.beyan_var(P["aciklama"], "en") and E.beyan_var(P["aciklama_yayin"], "en"))
+kontrol("plan: alt_eski yalniz kapakta, hicbir gorselin metnine esit degil", [i for i, g in enumerate(P["gorseller"]) if "alt_eski" in g] in ([], [0])
+        and not {g.get("alt_eski") for g in P["gorseller"]} & {g["alt"] for g in P["gorseller"]} and len({g["alt"] for g in P["gorseller"]}) == 18)
 renk_kart = [(g["dosya"], g["renk"]) for g in P["gorseller"] if g.get("renk")]
 kontrol("plan: renk gorseli kendi renginin dosyasi", len(renk_kart) == 6 and all(r.upper().replace(" ", "_") in d for d, r in renk_kart))
 
@@ -190,6 +192,7 @@ kontrol("taslak: confirm yanlis -> DUR, yazim yok", str(kos(s, "taslak", d, conf
 kontrol("taslak: PASS", kos(s, "taslak", d) == 0 and s.ilan[YENI]["state"] == "draft")
 kontrol("taslak: yazim sayisi 1+18+1+1+5+1, PATCH yok", len(s.yazim) == 27 and not any(m_ == "PATCH" for m_, _ in s.yazim))
 k = json.loads(Path(d, "KONTROL.json").read_text())
+kontrol("kontrol: gorsel adresleri raporda", [x["sira"] for x in k["canli"]["resimler"]] == list(range(1, len(P["gorseller"]) + 1)) and k["canli"]["film"] == [])
 kontrol("taslak: canli sorular ve secenekler raporda", [q[0] for q in k["canli"]["sorular"]] == ["1st person: zodiac sign", "1st person: name", "2nd person: zodiac sign", "2nd person: name", "Your message"]
         and len(k["canli"]["sorular"][0][5]) == 12 and k["canli"]["secenek"] == 78 and len(k["canli"]["boylar"]) == 13)
 kontrol("taslak: gorseller 1-18 sirasiyla", [x["rank"] for x in s.ilan[YENI]["images"]] == list(range(1, 19)))
@@ -281,6 +284,30 @@ P["kullanilmaz"] = [P["gorseller"][3]["sha256"]]
 kontrol("lekeli gorsel planda kalirsa gorsel ve yayin DUR", "lekeli" in str(kos(s, "gorsel", d)) and "gorseller plandaki" in str(kos(s, "yayin", d)) and s.ilan[YENI]["state"] == "draft")
 P["kullanilmaz"] = []
 kontrol("gorsel: taslak yoksa DUR", "taslak acilmamis" in str(kos(Sahte(), "gorsel", yeni())))
+# alt metni degisen kapak
+def alt_senaryo(eski_yazili=True, metin="New cover text"):
+    P["gorseller"][:] = copy.deepcopy(eski_plan); s_, d_ = Sahte(), yeni(); g_ = P["gorseller"][0]; g_["alt"] = g_.pop("alt_eski", g_["alt"])
+    for q in P["gorseller"]:
+        Path(MEDYA, q["dosya"]).write_bytes(q["dosya"].encode())
+    assert kos(s_, "taslak", d_) == 0
+    plan_gorsel((0,), "alt"); eski_ = g_["alt"]; g_["alt"] = metin
+    if eski_yazili:
+        g_["alt_eski"] = eski_
+    return s_, d_, eski_, len(s_.yazim)
+
+
+s, d, eski_, n = alt_senaryo(); once = [x["listing_image_id"] for x in M.gorseller(s.ilan[YENI])]
+r = kos(s, "gorsel", d); G = M.gorseller(s.ilan[YENI])
+kontrol("alt: kapak yeni metniyle degisir, oteki 17 ayni kalir, yayin gecer", r == 0 and G[0]["alt_text"] == "New cover text" and [x["listing_image_id"] for x in G][1:] == once[1:]
+        and G[0]["listing_image_id"] != once[0] and s.ilan[YENI]["state"] == "draft" and kos(copy.deepcopy(s), "yayin", d) == 0)
+s, d, eski_, n = alt_senaryo(eski_yazili=False)
+kontrol("alt: eski hali planda yazili degilse yazim yok", "sirasi beklenen degil" in str(kos(s, "gorsel", d)) and len(s.yazim) == n)
+s, d, eski_, n = alt_senaryo(); a_, b_ = s.ilan[YENI]["images"][3], s.ilan[YENI]["images"][4]; a_["alt_text"], b_["alt_text"] = b_["alt_text"], a_["alt_text"]
+kontrol("alt: baska iki gorsel yer degistirmisse yazim yok", "sirasi beklenen degil" in str(kos(s, "gorsel", d)) and len(s.yazim) == n)
+s, d, eski_, n = alt_senaryo(); s.alt_yazilmaz = eski_; a = kos(s, "gorsel", d); t = kos(copy.deepcopy(s), "yayin", d); s.alt_yazilmaz = None
+kontrol("alt: Etsy metni eski birakirsa basari denmez, yayin DUR, sonraki kosu duzeltir", a != 0 and str(t).startswith("DUR") and kos(s, "gorsel", d) == 0 and M.gorseller(s.ilan[YENI])[0]["alt_text"] == "New cover text")
+s, d, eski_, n = alt_senaryo(metin="Premium giclee print")
+kontrol("alt: yasak ifade -> DUR, yazim yok", "yasak" in str(kos(s, "gorsel", d)) and len(s.yazim) == n)
 P["gorseller"][:] = eski_plan
 for g in P["gorseller"]:
     Path(MEDYA, g["dosya"]).write_bytes(g["dosya"].encode())

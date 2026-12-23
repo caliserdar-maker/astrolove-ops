@@ -24,7 +24,7 @@ SHA=$(sha256sum "$PAKET" | cut -d' ' -f1)
 sip() { "$PY" "$S/sahte_siparis.py" "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$G/k.json"; }
 kos() { # AD BEKLENEN_CIKIS CIKTI_KLASORU [PAKET_SHA]
   local rc=0; rm -rf "$G/is"
-  PAKET_UZAK=gdrive:paket/p.tar.xz PAKET_SHA="${4:-$SHA}" ALTIN_UZAK=gdrive:paket/a.tar.xz ALTIN_SHA="${ASHA2:-$ASHA}" SEMBOL78_UZAK=gdrive:s78 SEMBOL12_UZAK=gdrive:s12 CIKTI_UZAK="gdrive:$3" \
+  PAKET_UZAK=gdrive:paket/p.tar.xz PAKET_SHA="${4:-$SHA}" ALTIN_UZAK=gdrive:paket/a.tar.xz ALTIN_SHA="${ASHA2:-$ASHA}" SEMBOL78_UZAK=gdrive:s78 SEMBOL12_UZAK=gdrive:s12 DUZELTME_UZAK=gdrive:duz DUZELTILEN="${DUZ:-PISCES_SCORPIO}" CIKTI_UZAK="gdrive:$3" \
     bash "$S/hat.sh" "$G/k.json" "$G/is" > "$G/log" 2>&1 || rc=$?
   local n=0; [ -d "$G/drive/$3" ] && n=$(ls "$G/drive/$3" | wc -l)
   local ok=1; [ "$rc" = "$2" ] || ok=0; if [ "$2" = 0 ]; then [ "$n" = 3 ] || ok=0; else [ "$n" = "${5:-0}" ] || ok=0; fi
@@ -49,4 +49,9 @@ kos "yeni altin" 0 a4
 sip TAURUS "Burgundy Night" 5x7 baski Testanna "" "gizli mesaj"; kos "tek burc: halka cizimleri eksik" 3 t1
 cp "$SEMBOL78/"*TAURUS*_ana.png "$G/drive/s78/"; cp "$SEMBOL12/TAURUS.png" "$G/drive/s12/"; kos "tek burc" 0 t2
 cp "$SEMBOL78/ARIES_LEO_ana.png" "$G/drive/s78/LEO_TAURUS_ana.png"; kos "tek burc: halkada yanlis cizim" 1 t3
+sip PISCES_SCORPIO "Midnight Blue" 5x7 baski Testanna Testbora "gizli mesaj"; cp "$SEMBOL12/PISCES.png" "$SEMBOL12/SCORPIO.png" "$G/drive/s12/"
+cp "$SEMBOL78/PISCES_SCORPIO_ana.png" "$G/drive/s78/"; kos "duzeltilmis cizim klasorde yok: eskisine DUSMEZ" 3 d1
+mkdir "$G/drive/duz"; "$PY" -c 'import sys;from PIL import Image;Image.open(sys.argv[1]).save(sys.argv[2],lossless=True,exact=True,method=0)' "$SEMBOL78/PISCES_SCORPIO_ana.png" "$G/drive/duz/PISCES_SCORPIO_ana.webp"
+rm "$G/drive/s78/PISCES_SCORPIO_ana.png"; kos "duzeltilmis cizim" 0 d2
+if [ -n "${ESKI_OK:-}" ]; then cp "$ESKI_OK" "$G/drive/s78/PISCES_SCORPIO_ana.png"; DUZ=ARIES_ARIES kos "eski oklu cizim" 1 d3; fi
 [ $HATA = 0 ] && echo "test_hat PASS" || echo "test_hat FAIL"; exit $HATA

@@ -29,6 +29,10 @@ Kosul: `yeni-dal-deneme.yml` main'e alinmaz (gecici).
 `siparis-otomatik-tara` 7 Ara'dan beri elle kapatilmis (GitHub: disabled_manually); siparisler kendiliginden alinmiyor. Acilacaksa `SIPARIS_OTOMATIK_BASLANGIC` acilis anina
 ayarlanir (eski siparisler yeniden uretilmesin). Ayri karar.
 
+## Duzeltilmis cift cizimi (Balik-Akrep, 23 Ara)
+Yeni oklu PISCES_SCORPIO cizimi SEMBOL78_UZAK klasorunde DEGIL: yml DUZELTME_UZAK klasorunden kayipsiz webp olarak gelir (DUZELTILEN listesi), pikselleri paketteki
+sembol_piksel_sha.json ile denetlenir; eski cizim gelirse durur. Eski klasoru baska is akislari okudugu icin ona dokunulmadi (orada bu cift hala ESKI oklu).
+
 ## Tek burc posteri (KAPALI: `tek_burc_acik: false`)
 Tasarim ve yazi kurali Serdar 23 Ara: tek satilan posterde daire yok, isim altina burc adi yazilmaz, isim ve not bossa poster yazisiz. 12 poster ilani `data/pod/tek_burc12_ids.csv`.
 - 12 dijital tek burc ilani 5 oran PDF + JPG, beyaz kopya ve kilavuz vaat ediyor: bu akis URETMEZ, durur (TEK_BURC_DIJITAL_PAKETI_URETILMIYOR).
