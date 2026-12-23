@@ -20,8 +20,28 @@
  "adet": 999,
  "when_made": "2020_2026",
  "kategori": 2078,
- "bolum": "OKUMADAN SECILECEK",
- "ozellikler": {},
+ "bolum": "Couple Printable Art",
+ "ozellikler": {
+  "Art subject": [
+   "Stars & celestial",
+   "Love & friendship"
+  ],
+  "Primary color": [
+   "Blue"
+  ],
+  "Secondary color": [
+   "Gold"
+  ],
+  "Orientation": [
+   "Vertical"
+  ],
+  "Holiday": [
+   "Valentine's Day"
+  ],
+  "Can be personalized": [
+   "No"
+  ]
+ },
  "okuma_ornegi": "4644718607",
  "gorseller": [
   {
@@ -112,5 +132,5 @@
    "sha256": "12ba01485186514b22f21b643a9c673319d97b25570b242a7a27d86c9c945a5e"
   }
  ],
- "gecici": true
+ "gecici": false
 }

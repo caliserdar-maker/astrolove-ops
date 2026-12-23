@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       ciftler: {description: "CIFT_ADI bosluklu", required: true}
-      parca: {description: "cift basina is sayisi", required: false, default: "2"}
+      parca: {description: "cift (ya da SET_IKI gibi ozel film) basina is sayisi, en cok 8", required: false, default: "2"}
       mod: {description: "hepsi | birlestir", required: false, default: "hepsi"}
 jobs:
   plan:
@@ -32,7 +32,7 @@ jobs:
           done
           python3 - <<'P' >> "$GITHUB_OUTPUT"
           import json,os,re
-          C=os.environ['CIFTLER'].split(); n=int(os.environ['PARCA']); assert C and 1<=n<=6 and all(re.fullmatch('[A-Z]+_[A-Z]+',c) for c in C)
+          C=os.environ['CIFTLER'].split(); n=int(os.environ['PARCA']); assert C and 1<=n<=8 and all(re.fullmatch('[A-Z]+_[A-Z]+',c) for c in C)
           print('isler='+json.dumps([{'cift':c,'parca':i} for i in range(n) for c in C])); print('ciftler='+json.dumps(C))
           P
   hesap:

@@ -9,6 +9,23 @@ MOD=$1; CIFT=$2; PARCA=${3:-0}; TOPLAM=${4:-1}
 PY=${PY:-python3}; BOY=${BOY:-1200}; ORNEK=${ORNEK:-32}; ILK=${ILK:-0}; SON=${SON:-381}   # 382 kare
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
 al(){ rclone copyto "$KAYNAK/$1" "$D/$1"; test -s "$D/$1"; tar xJf "$D/$1" -C /tmp --strip-components=1 --no-same-owner; }
+# Ozel film: Drive'da ozel_<AD>.txz varsa kendi betigiyle (calis.sh) hesaplanir; ozel_<AD>_1.txz .. ek girdilerdir.
+O=$(rclone lsf --files-only --include "ozel_${CIFT}*.txz" "$KAYNAK" | sort)
+if [ -n "$O" ]; then
+  while read -r f; do [[ "$f" =~ ^ozel_${CIFT}(_[0-9])?\.txz$ ]] || { echo "::error::beklenmeyen dosya"; exit 1; }; al "$f"; done <<< "$O"
+  W=/tmp/v/ozel; NK=$(cat $W/kare_sayisi); NE=$(cat $W/altin_kare); K=$D/kare; mkdir -p "$K"; export B3=$W PY
+  if [ "$MOD" = hesap ]; then
+    bash $W/calis.sh hesap "$PARCA" "$TOPLAM" "$K"; tar cf "$D/k.tar" -C "$K" .; rclone copyto "$D/k.tar" "$HEDEF/${CIFT}_${PARCA}_${TOPLAM}.tar"; echo "tamam $(ls "$K" | wc -l) kare"
+  elif [ "$MOD" = birlestir ]; then
+    al b_ortak.txz
+    for p in $(seq 0 $((TOPLAM-1))); do rclone copyto "$HEDEF/${CIFT}_${p}_${TOPLAM}.tar" "$D/p.tar"; tar xf "$D/p.tar" -C "$K"; rm "$D/p.tar"; done
+    S=$(find "$K" -name '[0-9][0-9][0-9][0-9].exr' | wc -l); [ "$S" -eq "$NE" ] || { echo "::error::eksik kare $S"; exit 1; }
+    bash $W/calis.sh birlestir "$K" "$D/$CIFT.mp4"
+    [ "$(ffprobe -v error -count_frames -select_streams v -show_entries stream=width,height,nb_read_frames -of csv=p=0 "$D/$CIFT.mp4")" = "1440,1440,$NK" ] || { echo "::error::film olcusu"; exit 1; }
+    sha256sum < "$D/$CIFT.mp4"; mkdir "$D/film"; split -b 9500000 -d "$D/$CIFT.mp4" "$D/film/$CIFT.mp4."; rclone copy "$D/film" "$HEDEF/film"; echo "tamam film"
+  else echo "::error::mod"; exit 1; fi
+  exit 0
+fi
 al hesap.txz; cd /tmp/v/s; CALIS=/tmp/v/s $PY geo2.py "$CIFT" | tail -1; export GEO=/tmp/v/s/${CIFT}_geo.pkl; test -s "$GEO"
 if [ "$MOD" = hesap ]; then
   N=$((SON-ILK+1)); A=$((ILK+N*PARCA/TOPLAM)); B=$((ILK+N*(PARCA+1)/TOPLAM-1)); K=$D/kare; mkdir -p "$K"

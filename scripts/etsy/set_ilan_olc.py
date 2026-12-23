@@ -41,7 +41,11 @@ def main(kontrol, cikti):
                 k, hata = dict(hata=str(e)[:120]), 1
             sonuc.append(dict(ad=ad, **k))
             print(ad, k, flush=True)
-    for v in canli["film"]:
+    filmler = canli["film"]
+    if not isinstance(filmler, list):                         # dijital_ilan_ac.py yalniz film sayisini yazar
+        print(f"film adresi kayitta yok, film olculmedi (sayi {filmler})", flush=True)
+        filmler = []
+    for v in filmler:
         (o / "film.mp4").write_bytes(indir(v["video_url"]))
         for i in range(8):
             p = o / f"film_{i}.png"
