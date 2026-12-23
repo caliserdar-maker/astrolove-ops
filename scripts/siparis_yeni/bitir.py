@@ -15,9 +15,18 @@ p = Path(e["ISTEK"])
 i = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
 e.update(YOL="siparis_yeni", ETIKET=e["R"], CIFT=i.get("cift", "-"), RENK=i.get("renk_ad", "-").upper(), OLCU=i.get("olcu", "-"), TESLIM=i.get("teslim", "-"))
 rc = e["HAT_RC"]
-dosyalar = [f for f in bekle.lsjson(e["CIKTI_UZAK"], "-M") if f.get("Name", "").startswith("AstroLoveArt_") and not f.get("IsDir")] if rc == "0" else []
+dosyalar = []
+for n in range(3 if rc == "0" else 0):                     # hat.sh yazdi (rclone hatasiz bitti): bos liste gecici Drive hatasidir
+    dosyalar = [f for f in bekle.lsjson(e["CIKTI_UZAK"], "-M") if f.get("Name", "").startswith("AstroLoveArt_") and not f.get("IsDir")]
+    if dosyalar:
+        break
+    time.sleep(float(e.get("LISTE_BEKLE_SN") or 10) * (n < 2))
 ad = {"2": "belirsiz", "3": "yarim" if e["TUR"] == "etsy" else "belirsiz"}.get(rc)   # yarim = Etsy okumasiyla yeniden denenebilir; formda duzeltilmis bilgi kaybolmasin
-if rc == "0" and e["KONTROL"]:                             # cok urun / formdaki boy, renk farkli: "tamam" denmez
-    ad = "kontrol_et"
-    print(f"::warning title=KONTROL ET::{e['KONTROL']}")
-sys.exit(bekle.sonuc(e, rc == "0", dosyalar, e["GITHUB_RUN_ID"], time.time(), e.get("NEDEN", "")[:300], durum_ad=ad))
+gecti, neden = rc == "0", e.get("NEDEN", "")
+if rc == "0" and not dosyalar:
+    gecti, ad, neden = None, "kontrol_et", f"dosyalar yazildi ama listelenemedi: Drive'da YENI_{e['GITHUB_RUN_ID']} klasorune bakilmali. {e['KONTROL']}".strip()
+elif rc == "0" and e["KONTROL"]:                           # cok urun / form Etsy'den farkli: "tamam" denmez
+    ad, neden = "kontrol_et", e["KONTROL"]
+if ad == "kontrol_et":
+    print(f"::warning title=KONTROL ET::{neden}")
+sys.exit(bekle.sonuc(e, gecti, dosyalar, e["GITHUB_RUN_ID"], time.time(), neden[:300], durum_ad=ad))

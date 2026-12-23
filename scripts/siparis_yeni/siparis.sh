@@ -10,6 +10,7 @@ if [ -z "$R" ]; then
   CIKTI_UZAK="gdrive:ASTROLOVE/TEMP/YENI_TASARIM_DENEME_${GITHUB_RUN_ID}" bash "$S/hat.sh" "$G/KISISEL.json" "$G/is"
   echo "DENEME bitti (sahte siparis; durum ve link yazilmadi)"; exit 0
 fi
+[ "${GITHUB_RUN_ATTEMPT:-1}" = 1 ] || { echo "::error::Re-run kullanilmaz: siparis icin YENI kosu baslat"; exit 1; }   # ayni kosu no = ayni klasor: durum bozulur
 IZ=$(R="$R" "$PY" -c 'import os,sys;sys.path.insert(0,sys.argv[1]);import ortak;print(ortak.iz(os.environ["R"]))' "$O")
 [ -n "$IZ" ] || { echo "::error::SIPARIS_IZ_ANAHTARI yok: cift uretim denetimi yapilamaz"; exit 1; }
 D="gdrive:ASTROLOVE/SIPARIS/$R"

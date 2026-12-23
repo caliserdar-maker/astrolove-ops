@@ -83,7 +83,7 @@ def kos(g, ek=None, **girdi):
     is_ = g / f"is{NO[0]}"
     (g / "olay.json").write_text(json.dumps({"inputs": girdi}))
     e = dict(PATH=f"{g / 'bin'}:{os.environ['PATH']}", HOME=str(g), SAHTE_DRIVE=str(g / "drive"), PY=sys.executable, GITHUB_RUN_ID=str(NO[0]), GITHUB_REPOSITORY="sahte/depo",
-             GITHUB_API_URL="http://127.0.0.1:9", GH_TOKEN="x", SAHIP_BEKLE_SN="0", CSV_DOGRULA_SN="0", RUNNER_TEMP=str(g), PYTHONDONTWRITEBYTECODE="1", **{"SIPARIS_IZ_ANAHTARI": "test", **(ek or {})})
+             GITHUB_API_URL="http://127.0.0.1:9", GH_TOKEN="x", SAHIP_BEKLE_SN="0", LISTE_BEKLE_SN="0", CSV_DOGRULA_SN="0", RUNNER_TEMP=str(g), PYTHONDONTWRITEBYTECODE="1", **{"SIPARIS_IZ_ANAHTARI": "test", **(ek or {})})
     r = subprocess.run(["bash", str(g / "depo/scripts/siparis_yeni/siparis.sh"), str(g / "olay.json"), str(is_)], env=e, capture_output=True, text=True, timeout=120)
     o = r.stdout + r.stderr
     acik_ = "\n".join(s for s in o.splitlines() if not s.startswith("::add-mask::"))
@@ -100,10 +100,10 @@ def durum(g):
     return json.loads(f[0].read_text()) if len(f) == 1 else {"durum": f"{len(f)} dosya"}
 
 
-def okuma(g, no=R, isim="Testanna", renk="Emerald Night", teslim="dijital", kosu=55, kalem=1, cift="ARIES_LEO"):
+def okuma(g, no=R, isim="Testbora", renk="Emerald Night", teslim="dijital", kosu=55, kalem=1, cift="ARIES_LEO"):
     sys.path.insert(0, str(KOK / "scripts/siparis_yeni"))
     from sahte_siparis import kur as sahte
-    k = sahte(cift, renk, "5x7", teslim, isim, "Testbora", "gizli mesaj")
+    k = sahte(cift, renk, "5x7", teslim, isim, "Testanna", "gizli mesaj")
     k["receipt_id"] = int(no)
     k["kalemler"] *= kalem
     d = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_{kosu}"
@@ -157,7 +157,7 @@ okuma(g)
 rc, o = kos(g, ek={"SIPARIS_IZ_ANAHTARI": ""}, kaynak="etsy", receipt=R)
 t("iz anahtari yok -> DURUR", rc == 1 and "SIPARIS_IZ_ANAHTARI yok" in o and not sip(g), o)
 rc, o = kos(g, kaynak="etsy", receipt=R, burc1="-", teslim="baski")
-t("etsy: iki okumadan en yenisi; isimler maskeli", json.loads((g / f"is{NO[0]}/is/istek.json").read_text())["isim1"] == "TESTANNA" and all(f"::add-mask::{x}\n" in o for x in GIZLI), o)
+t("etsy: iki okumadan en yenisi; isimler maskeli", json.loads((g / f"is{NO[0]}/is/istek.json").read_text())["isim1"] == "TESTBORA" and all(f"::add-mask::{x}\n" in o for x in GIZLI), o)
 L = list(csv.DictReader(open(g / "drive/OFIS/SIPARIS_LINKLER.csv")))
 t("etsy: gecerli siparis -> 3 dosya, durum tamam, tek link (onizleme ve rapor haric)", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "tamam" and len(L) == 1 and L[0]["sonuc"] == "PASS" and L[0]["etiket"] == R
   and L[0]["linkler"].count("https://") == 1 and L[0]["yol"] == "siparis_yeni" and L[0]["teslim"] == "dijital" and L[0]["renk"] == "EMERALD_NIGHT", o)
@@ -179,7 +179,7 @@ rc, o = kos(g, kaynak="etsy", receipt=R)
 L = list(csv.DictReader(open(g / "drive/OFIS/SIPARIS_LINKLER.csv")))
 t("eski renk adi -> belirsiz: dosya yok, neden gizli listede", rc == 1 and not sip(g) and durum(g)["durum"] == "belirsiz" and "GIRDI DUR RENK" in L[0]["sonuc"] and not L[0]["linkler"], (o, L))
 rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital"})
-t("belirsiz siparisi form cozer -> tamam", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "tamam", o)
+t("eski renk adli siparisi form cozer -> dosya + link, ama secilen renge bakilsin: kontrol_et", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "kontrol_et" and "renk" in durum(g)["neden"], o)
 
 g = kur(True)
 rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital"})
@@ -206,8 +206,8 @@ d1, n = durum(g)["durum"], len(sip(g))
 rc3, o3 = kos(g, kaynak="etsy", receipt=R)
 rc4, o4 = kos(g, **{**FORM, "receipt": R, "teslim": "dijital", "isim1": "Testbora"})
 t("formla duzeltilen siparis Drive'da koptu -> Etsy'deki ilk isimle URETILMEZ; ayni form yeniden uretir", rc == 0 and rc2 == 1 and d1 == "belirsiz" and rc3 == 1 and "YENIDEN URETIM YOK" in o3
-  and rc4 == 0 and len(sip(g)) == n + 3 and durum(g)["durum"] == "tamam", o2 + o3 + o4)
-for ad, ok, ek, deg in (("adet 2", {}, 2, {}), ("boy farkli", {}, 1, {"olcu": "24x36"}), ("renk farkli", {}, 1, {"renk": "Pure White"}), ("Etsy'de eski renk adi: fark sayilmaz", {"renk": "Champagne Ivory"}, 1, {})):
+  and rc4 == 0 and len(sip(g)) == n + 3 and durum(g)["durum"] == "kontrol_et", o2 + o3 + o4)
+for ad, ok, ek, deg in (("adet 2", {}, 2, {}), ("boy farkli", {}, 1, {"olcu": "24x36"}), ("renk farkli", {}, 1, {"renk": "Pure White"}), ("eski renk adi, yanlis yeni renk", {"renk": "Champagne Ivory"}, 1, {"renk": "Deep Black"}), ("hicbir fark yok", {}, 1, {})):
     g = kur(True)
     okuma(g, **ok)
     f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
@@ -215,7 +215,61 @@ for ad, ok, ek, deg in (("adet 2", {}, 2, {}), ("boy farkli", {}, 1, {"olcu": "2
     k["kalemler"][0]["adet"] = ek
     f.write_text(json.dumps(k))
     rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital", **deg})
+    ok = ad == "hicbir fark yok"
     t(f"form ({ad}) -> {'tamam' if ok else 'kontrol_et, link var'}", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == ("tamam" if ok else "kontrol_et"), o)
+    t(f"form ({ad}): neden gizli kayitta ve listede", ok or (durum(g)["neden"] and durum(g)["neden"] in list(csv.DictReader(open(g / "drive/OFIS/SIPARIS_LINKLER.csv")))[-1]["sonuc"]), durum(g))
+
+
+def bozuk(**deg):
+    """Etsy okumasi: alan adi -> deger (None: alan yok); adet ayri"""
+    g = kur(True)
+    okuma(g)
+    f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
+    k = json.loads(f.read_text())
+    x = k["kalemler"][0]
+    if "adet" in deg:
+        x["adet"] = deg.pop("adet")
+    x["varyasyon"] = [dict(v, deger=deg.get(v["ad"], v["deger"])) for v in x["varyasyon"] if deg.get(v["ad"], "") is not None]
+    f.write_text(json.dumps(k))
+    return g
+
+
+BOS = {"isim1": "", "isim2": "", "mesaj": ""}
+UC = ("Left name", "Right name", "Your message")
+D_FORM = {**FORM, "receipt": R, "teslim": "dijital"}
+for ad, etsy, deg in (("ucu de dolu", {}, BOS), ("yalniz isim dolu", {"Your message": "", "Right name": None}, BOS), ("eski renk adi", {"Color": "Warm Parchment"}, BOS)):
+    g = bozuk(**etsy)
+    rc, o = kos(g, **{**D_FORM, **deg})
+    t(f"form isimsiz, Etsy'de {ad} -> DURUR, siparis kapanmaz", rc == 1 and "forma da yaz" in o and not sip(g) and durum(g)["durum"] == "0 dosya", o)
+for ad, etsy, deg, bek in (("ikisi de bos", dict.fromkeys(UC, ""), BOS, "tamam"), ("Etsy 'Not requested', form bos", dict.fromkeys(UC, "Not requested on this item."), BOS, "tamam"),
+                           ("Etsy none / N/A / -, form bos", dict(zip(UC, ("none", "N/A", "-"))), BOS, "kontrol_et"), ("isimler ters burca yazilmis", {}, {"isim1": "Testbora", "isim2": "Testanna"}, "kontrol_et"),
+                           ("mesaj farkli", {}, {"mesaj": "gizli mesaj 2"}, "kontrol_et"), ("isim yalniz buyuk harf / bosluk farkli", {"Left name": " TESTBORA "}, {}, "tamam"),
+                           ("Etsy adedi okunamadi", {"adet": None}, {}, "kontrol_et"), ("Etsy adedi 0", {"adet": 0}, {}, "kontrol_et"), ("Etsy boyu okunamadi", {"Size": "5x7 in (unframed)"}, {}, "kontrol_et"),
+                           ("Etsy boyu yok", {"Size": None}, {}, "kontrol_et"), ("Etsy rengi bilinmiyor", {"Color": "Rose Gold"}, {}, "kontrol_et"), ("Etsy mesaj kutusu yok", {"Your message": None}, {}, "kontrol_et")):
+    g = bozuk(**etsy)
+    rc, o = kos(g, **{**D_FORM, **deg})
+    t(f"form ({ad}) -> {bek}", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == bek and (bek == "tamam") == (durum(g)["neden"] == ""), (o, durum(g)))
+g = kur(True)
+okuma(g)
+rc, o = kos(g, ek={"SAHTE_BOZ": f"lsjson gdrive:ASTROLOVE/SIPARIS/{R}/YENI_"}, kaynak="etsy", receipt=R)
+t("dosyalar yazildi, son liste okunamadi -> fail DEGIL: kontrol_et, kosu kirmizi", rc == 3 and len(sip(g)) == 3 and durum(g)["durum"] == "kontrol_et" and "listelenemedi" in durum(g)["neden"], (o, durum(g)))
+for ad, ek_, form in (("boy alani iki kez", {"ad": "Size", "deger": "5x7 in"}, {}), ("iki renk alani", {"ad": "Primary color", "deger": "Emerald Night"}, {}), ("isimsiz form, fazladan alan", {"ad": "Format", "deger": "Digital"}, BOS)):
+    g = bozuk(**(dict.fromkeys(UC, "") if form else {}))
+    f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
+    k = json.loads(f.read_text())
+    k["kalemler"][0]["varyasyon"].append(ek_)
+    f.write_text(json.dumps(k))
+    rc, o = kos(g, **{**D_FORM, **form})
+    t(f"form ({ad}) -> kontrol_et", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "kontrol_et", o)
+g = kur(True)
+okuma(g)
+(g / "depo/scripts/siparis_yeni/hat.sh").write_text(HAT.replace('echo x > "$u/$ad"', 'truncate -s 21M "$u/$ad"'))
+rc, o = kos(g, **{**D_FORM, "olcu": "A4"})
+t("dosya siniri asildi + form farkli -> fail, iki neden de kayitta, link yok", rc == 1 and durum(g)["durum"] == "fail" and "boyut siniri" in durum(g)["neden"] and "boy Etsy" in durum(g)["neden"], (o, durum(g)))
+g = kur(True)
+okuma(g)
+rc, o = kos(g, ek={"GITHUB_RUN_ATTEMPT": "2"}, kaynak="etsy", receipt=R)
+t("GitHub Re-run -> DURUR, durum degismez", rc == 1 and "Re-run kullanilmaz" in o and not sip(g) and durum(g)["durum"] == "0 dosya", o)
 g = kur(True)
 okuma(g)
 rc, o = kos(g, ek={"HAT_BOZ": "1"}, kaynak="etsy", receipt=R)

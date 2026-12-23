@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from girdi import KOK, OLCU_ALAN, RENK, RENK_ALAN, ilan, olcu_coz, temiz  # noqa: E402
+from girdi import KOK, OLCU_ALAN, RENK, RENK_ALAN, ilan, olcu_coz, oku, temiz, yer_tutucu  # noqa: E402
 from girdi import Dur as GirdiDur  # noqa: E402
 from sahte_siparis import SAHTE_NO, kur  # noqa: E402
 
@@ -72,12 +72,35 @@ def ilan_ya_da_yok(lid):
         return None
 
 
-def uyar(etsy, form):
-    """okunabilen boy ve renk ayni mi; Etsy'de okunamayan (or. eski renk adi) fark sayilmaz"""
-    def oku(x):
-        v = {temiz(a.get("ad")): temiz(a.get("deger")) for a in x.get("varyasyon") or []}
-        return olcu_coz(v.get(OLCU_ALAN, "")), RENK.get(next((v[a] for a in RENK_ALAN if a in v), "").casefold())
-    return all(not a or a == b for a, b in zip(oku(etsy), oku(form)))
+def boy_renk(x):
+    """boy ve renk; alan yoksa, iki kez varsa ya da listede yoksa ''"""
+    v = [(temiz(a.get("ad")), temiz(a.get("deger"))) for a in x.get("varyasyon") or []]
+    b, r = [d for ad, d in v if ad == OLCU_ALAN], [d.casefold() for ad, d in v if ad in RENK_ALAN]
+    return olcu_coz(b[0]) if len(b) == 1 else "", r[0] if len(r) == 1 and r[0] in RENK else ""
+
+
+def yazi_kutulari(x):
+    return [a for a in x.get("varyasyon") or [] if temiz(a.get("ad")) not in (OLCU_ALAN, *RENK_ALAN)]
+
+
+def yazi(x):
+    """basilacak (isim1, isim2, mesaj), siparis kapisinin kendi kurallariyla (girdi.oku); kutular o kapidan gecmiyorsa None"""
+    try:
+        i = oku({"kalemler": [dict(x, adet=1, varyasyon=[*yazi_kutulari(x), {"ad": "Size", "deger": "16x20"}, {"ad": "Color", "deger": "Midnight Blue"}])]})
+    except GirdiDur:
+        return None
+    return i["isim1"], i["isim2"], i["mesaj"]
+
+
+def farklar(etsy, form):
+    """formdaki urun Etsy'dekinden nerede farkli (deger yazilmaz). Etsy'de okunamayan alan ve eski renk adi da farktir."""
+    (b, r), (fb, fr) = boy_renk(etsy), boy_renk(form)
+    return [ad for ad, fark in (("boy", not b or b != fb), ("renk (Etsy'de eski ya da bilinmeyen ad)", not r), ("renk", r and r != fr), ("isim ya da mesaj", yazi(etsy) != yazi(form))) if fark]
+
+
+def musteri_yazmis(x):
+    """isim ya da mesaj kutusunda yer tutucu olmayan bir cevap var mi"""
+    return any(temiz(a.get("deger")) and not yer_tutucu(temiz(a.get("deger"))) for a in yazi_kutulari(x) if re.search("name|message|personalization", temiz(a.get("ad")).casefold()))
 
 
 def denetle(okuma, r, form=None):
@@ -93,12 +116,17 @@ def denetle(okuma, r, form=None):
         ayni = [x for x in kalemler if ilan_ya_da_yok(x.get("listing_id")) == ilan(f["kalemler"][0]["listing_id"])]
         if not ayni:
             raise Dur("formdaki cift ya da baski / dijital secimi bu Etsy siparisinde yok")
-        if not any(uyar(x, f["kalemler"][0]) for x in ayni):
-            fark = "formdaki boy ya da renk Etsy siparisinden farkli"
+        if not musteri_yazmis(f["kalemler"][0]) and all(map(musteri_yazmis, ayni)):
+            raise Dur("formda isim ve mesaj bos ama musteri Etsy'de yazmis: isimleri ve mesaji forma da yaz (musteri isimsiz istiyorsa isim kutularina burc adlari, mesaja Two Signs, One Bond)")
+        fark = ", ".join(min((farklar(x, f["kalemler"][0]) for x in ayni), key=len))
+        if fark:
+            fark = f"formdaki {fark} Etsy siparisinden farkli"
             print(f"::warning title=FORM FARKLI::{fark}: dosya uretilir, siparis kontrol_et kalir")
     adet = sum(x["adet"] if type(x.get("adet")) is int else 1 for x in kalemler)
     if adet > 1:
         fark = f"sipariste {adet} urun var, bu kosu 1 urun uretti. {fark}".strip()
+    elif any(type(x.get("adet")) is not int or x["adet"] != 1 for x in kalemler):
+        fark = f"siparisteki adet okunamadi ya da 1 degil. {fark}".strip()
     Path(okuma).with_name("KONTROL").write_text(fark)
 
 

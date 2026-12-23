@@ -235,10 +235,10 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None, uya
     t0, teslim = float(e["T0"]), e["TESLIM"]
     asil = [f for f in dosyalar if not f["Name"].endswith("_Preview.jpg")]
     if gecti and not asil:
-        gecti, neden = False, "PASS ama teslim dosyasi yok"
+        gecti, neden, durum_ad = False, f"PASS ama teslim dosyasi yok {neden}".strip(), None
     buyuk = [f for f in asil if int(f.get("Size") or 0) > BOYUT_SINIRI.get(teslim, min(BOYUT_SINIRI.values()))]
     if gecti and buyuk:
-        gecti, neden = False, f"{teslim} boyut siniri asildi ({len(buyuk)} dosya > {BOYUT_SINIRI[teslim] // 1_000_000} MB)"
+        gecti, neden, durum_ad = False, f"{teslim} boyut siniri asildi ({len(buyuk)} dosya > {BOYUT_SINIRI[teslim] // 1_000_000} MB) {neden}".strip(), None
     durum = durum_ad or ("tamam" if gecti else "fail")
     drive_t = min((btime(f) or zaman(f.get("ModTime")) for f in asil), default=None) if asil else None
     son = bitis or time.time()
@@ -250,7 +250,7 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None, uya
     yol_ad = e["YOL"] if e["YOL"] in ("siparis_v2", "siparis_yeni", "-") else f"siparis-giris {e.get('ALT', '')}"
     tmp = Path(e.get("RUNNER_TEMP") or "/tmp") / "bekle_csv"
     ok1 = csv_satir_ekle(LINKLER, LINK_BASLIK, dict(tarih_utc=utc(), etiket=e["ETIKET"], renk=e["RENK"], olcu=e["OLCU"], teslim=teslim,
-                                                     sonuc=sonuc_ad + ("" if gecti else f" ({neden})"), sure_sn=int((drive_t or son) - t0),
+                                                     sonuc=sonuc_ad + ("" if gecti and not durum_ad else f" ({neden})"), sure_sn=int((drive_t or son) - t0),
                                                      linkler=linkler, kosu=kosu, yol=yol_ad), tmp)
     sure = lambda s: f"{int(s // 60)}dk{int(s % 60):02d}sn"   # noqa: E731
     ok2 = csv_satir_ekle(OLCUM, OLCUM_BASLIK, dict(
@@ -258,7 +258,7 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None, uya
         yol=yol_ad, kosu=kosu, baslat_utc=time.strftime("%H:%M:%S", time.gmtime(t0)),
         drive_dosya_utc=time.strftime("%H:%M:%S", time.gmtime(drive_t)) if drive_t else "",
         kosu_bitis_utc=time.strftime("%H:%M:%S", time.gmtime(son)), uretim_sure=sure(drive_t - t0) if drive_t else "",
-        toplam_kosu_sure=sure(son - t0), sonuc=sonuc_ad + ("" if gecti else f" ({neden})"), ucretli_api="yok",
+        toplam_kosu_sure=sure(son - t0), sonuc=sonuc_ad + ("" if gecti and not durum_ad else f" ({neden})"), ucretli_api="yok",
         merkez_not=f"otomatik; iz={e.get('IZ', '')}; gh_istek={GH_ISTEK['n']}; drive_zaman={'btime' if asil and btime(asil[0]) else 'gozlem'}"), tmp)
     ok3 = durum_yaz(e, durum, sonuc_ad, neden, tmp) if e.get("IZ") else True
     if e.get("FORM_ANAHTAR"):                                  # 4. tur madde 3: siparis no'suz form; PASS kalici (yeniden uretim yalniz yeniden_uret ile)
@@ -269,7 +269,7 @@ def sonuc(e, gecti, dosyalar, kid, gozlem, neden, bitis=None, durum_ad=None, uya
     if s:
         with open(s, "a", encoding="utf-8") as f:
             f.write(f"### Siparis otomatik: {sonuc_ad}\n{e['RENK']} {e['OLCU']} {teslim}, yol {yol_ad}, sure {int((drive_t or son) - t0)} sn"
-                    f"{'' if gecti else ', neden: ' + neden}. Link: gizli Drive OFIS/SIPARIS_LINKLER.csv\n")
+                    f"{'' if gecti and not durum_ad else ', neden: ' + neden}. Link: gizli Drive OFIS/SIPARIS_LINKLER.csv\n")
     if not (ok1 and ok2 and ok3):
         print("::error::link / olcum / durum yazimi FAIL (Drive)")
         return 1
