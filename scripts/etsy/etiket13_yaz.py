@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tek ilanin EN etiketlerini 13'e tamamlar. ETSY'YE YAZAR: yalniz ILANLAR'daki ilan, yalniz `tags` alani, tek updateListing.
-Serdar onayi 23 Ara 2026: 22 tek burc ilani + Boga-Basak takvimi denemesi (etiket13_liste.json).
+Serdar onayi 23 Ara 2026: 22 tek burc ilani + 77 takvim (etiket13_liste.json).
 Neden 1 etiket: taslak betigi etiketi liste gonderiyordu; form verisinde Etsy tekrar eden alanin yalniz sonuncusunu tutar. Bu yuzden
 etiketler virgullu tek metin gider.
 

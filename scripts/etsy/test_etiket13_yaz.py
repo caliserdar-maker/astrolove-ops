@@ -148,7 +148,8 @@ BURC = {h["baslik"].split()[0].lower() for h in TEK.values()}
 kontrol("onayli liste: 22 tek burc, 10 poster + 12 dijital, bolum dogru",
         M.ILANLAR[LID]["yeni"] == ONAYLI and len(TEK) == 22 and all(h["bolum"] == (62121264 if h["baslik"].endswith("Poster") else 62121262) for h in TEK.values())
         and sorted(h["baslik"].split()[-1] for h in TEK.values()) == ["Poster"] * 10 + ["Print"] * 12)
-kontrol("takvim: yalniz onayli ilan (Boga-Basak denemesi), baslik iki burc + 2027 Calendar", set(TAKVIM) == {"4644718607"} and len(BURC) == 12 and all(
+kontrol("takvim: 77 ilan, 77 ayri cift (Basak-Basak yok), baslik iki burc + 2027 Calendar", len(TAKVIM) == 77 and len({h["baslik"] for h in TAKVIM.values()}) == 77
+        and "4644625392" not in TAKVIM and not any(h["baslik"].startswith("Virgo Virgo") for h in TAKVIM.values()) and len(BURC) == 12 and all(
     h["baslik"].endswith(" 2027 Calendar") and len(h["baslik"].split()) == 4 and h["eski"] == ["printable calendar"]
     and {b.lower() for b in h["baslik"].split()[:2]} <= BURC for h in TAKVIM.values()))
 

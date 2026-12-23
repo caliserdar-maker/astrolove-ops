@@ -1,7 +1,7 @@
 name: etiket13-yaz
 # Tek ilanin EN etiketlerini 13'e tamamlar (scripts/etsy/etiket13_yaz.py; ilan ve etiketler etiket13_liste.json'da).
 # mod oku: SALT OKUMA + yedek. mod yaz: ETSY'YE YAZAR, confirm ETIKET13; yedek Drive'a yazilmadan yazim baslamaz.
-# Serdar onayi 23 Ara 2026: yalniz etiket13_liste.json'daki ilanlar (22 tek burc + Boga-Basak takvimi denemesi). Betik yalniz active ilana yazar (taslak yayina alinmaz).
+# Serdar onayi 23 Ara 2026: yalniz etiket13_liste.json'daki ilanlar (22 tek burc + 77 takvim). Betik yalniz active ilana yazar (taslak yayina alinmaz).
 permissions:
   actions: read
   contents: read
