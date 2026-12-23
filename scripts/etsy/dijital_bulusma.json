@@ -21,7 +21,28 @@
  "when_made": "made_to_order",
  "kategori": 2078,
  "bolum": "Couple Printable Art",
- "ozellikler": {},
+ "ozellikler": {
+  "Occasion": [
+   "Anniversary"
+  ],
+  "Holiday": [
+   "Valentine's Day"
+  ],
+  "Orientation": [
+   "Vertical"
+  ],
+  "Primary color": [
+   "Blue"
+  ],
+  "Secondary color": [
+   "Gold"
+  ],
+  "Art subject": [
+   "Zodiac",
+   "Stars & celestial",
+   "Love & friendship"
+  ]
+ },
  "okuma_ornegi": "4633955297",
  "sorusuz_ornek": "4644718607",
  "sorular": [
@@ -142,5 +163,5 @@
   }
  ],
  "dosyalar": [],
- "gecici": true
+ "gecici": false
 }
