@@ -37,8 +37,10 @@ jobs:
         env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
         run: |
           jq -re '(.inputs.receipt // "") | test("^[0-9]*$") and (contains("\n") | not)' "$GITHUB_EVENT_PATH" > /dev/null || { echo "::error::siparis no yalniz rakam"; exit 1; }
-          R=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -n "$R" ] || exit 0
-          echo "::add-mask::$R"; [ -n "$SIPARIS_IZ_ANAHTARI" ] || { echo "::error::SIPARIS_IZ_ANAHTARI yok"; exit 1; }
+          R=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH")
+          [ -z "$R" ] || echo "::add-mask::$R"
+          [ -n "$R" ] || exit 0
+          [ -n "$SIPARIS_IZ_ANAHTARI" ] || { echo "::error::SIPARIS_IZ_ANAHTARI yok"; exit 1; }
           A=$(R="$R" python3 -c 'import hashlib,hmac,os;print(hmac.new(os.environ["SIPARIS_IZ_ANAHTARI"].encode(),os.environ["R"].encode(),hashlib.sha256).hexdigest()[:16])')
           echo "a=$A" >> "$GITHUB_OUTPUT"; echo "::notice title=SIPARIS_IZI::$A"
   uret:
@@ -86,6 +88,12 @@ jobs:
             if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
       - name: Siparis (deger basilmaz)
         env: {GH_TOKEN: "${{ github.token }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
-        run: bash scripts/siparis_yeni/siparis.sh "$GITHUB_EVENT_PATH" /tmp/g
+        run: |
+          set -euo pipefail
+          umask 077; E="$GITHUB_EVENT_PATH"
+          R=$(jq -r '.inputs.receipt // empty' "$E")
+          [ -z "$R" ] || echo "::add-mask::$R"
+          jq '.inputs | {kaynak, receipt, burc1, isim1, burc2, isim2, mesaj, renk, olcu, teslim, urun, yeni_altin, yeniden_uret}' "$E" > /tmp/olay_yeni.json
+          bash scripts/siparis_yeni/siparis.sh /tmp/olay_yeni.json /tmp/g
       - if: ${{ always() }}
-        run: rm -rf /tmp/g ~/.config/rclone
+        run: rm -rf /tmp/g /tmp/olay_yeni.json ~/.config/rclone

@@ -246,7 +246,7 @@ k("G4 MUTASYON baslik siniri kaldirildi: 140 asan baslik uretilir (A2 yakalar)",
 
 # G5: etsy_common ARTWORK kontrolu kaldirilirsa A5 / E5 / ai_beyan A11 kirilir
 ec = (HERE / "etsy_common.py").read_text(encoding="utf-8")
-hedef = "    a = _artwork_notu(dil)\n    return bool(a) and _beyan_norm(a) in n"
+hedef = "    return any(_beyan_norm(a) in n for a in _artwork_notlari(dil))"
 assert hedef in ec
 mm = type(sys)("ec_mut"); mm.__file__ = str(HERE / "etsy_common.py")
 exec(compile(ec.replace(hedef, "    return False", 1), "ec_mut", "exec"), mm.__dict__)
@@ -254,8 +254,10 @@ with E.artwork_kabul():
     ic_var = E.beyan_var(d, "en")
 k("G5 MUTASYON ARTWORK kabulu tamamen kaldirildi: baglam icinde bile beyansiz sayilir (E5 / A5 kirilirdi)",
   not mm.beyan_var(d, "en") and ic_var and mm.beyan_var("x " + E.AI_BEYAN["en"], "en"))
+KAPSAM = "    if _ARTWORK_KABUL[0] > 0:\n        return [x for x in"          # _artwork_notlari (beyan_var bunu okur)
+assert ec.count(KAPSAM) == 1
 mk = type(sys)("ec_mut2"); mk.__file__ = str(HERE / "etsy_common.py")
-exec(compile(ec.replace("    if _ARTWORK_KABUL[0] > 0:\n        return ARTWORK_NOTE.get(dil)", "    if True:\n        return ARTWORK_NOTE.get(dil)", 1), "ec_mut2", "exec"), mk.__dict__)
+exec(compile(ec.replace(KAPSAM, KAPSAM.replace("_ARTWORK_KABUL[0] > 0", "True"), 1), "ec_mut2", "exec"), mk.__dict__)
 k("G6 MUTASYON kapsam kosulu kaldirildi: baglam DISINDA ARTWORK NOTE beyan sayilir (test_ai_beyan A12 yakalar; gercek kapi saymaz)",
   mk.beyan_var(d, "en") and not E.beyan_var(d, "en"))
 m6 = mut_modul("tek gonderim", 'data=govde(fiz, bol[0]["shop_section_id"], ayar, gorsel_bagla, t, aciklama(a, b)), tek=True)', 'data=govde(fiz, bol[0]["shop_section_id"], ayar, gorsel_bagla, t, aciklama(a, b)))')

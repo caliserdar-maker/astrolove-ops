@@ -633,6 +633,20 @@ t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and isins
 al_ = ay.get("cift_yeni_altin")
 t("depodaki yeni altin anahtari: false ya da izinli cift listesi", al_ is False or (isinstance(al_, list) and set(al_) <= {"TAURUS_VIRGO"} and len(al_) == len(set(al_))), al_)   # yeni cift = Serdar onayi: bu kume de degisir
 y = (KOK / ".github/workflows/siparis-yeni.yml").read_text(encoding="utf-8")
+# ana adim: olay dosyasindan BUTUN girdiler (yml'deki liste) siparis.sh'a gider; siparis no maskelenir; siparis.sh yerine sahte (dosyayi aynen basar)
+wf_ = yaml.safe_load(y)
+girdi_ = {a: ("9000000123" if a == "receipt" else True if a == "yeni_altin" else f"d {a} '\"") for a in wf_[True]["workflow_dispatch"]["inputs"]}
+adim_ = next(s["run"] for s in wf_["jobs"]["uret"]["steps"] if "siparis.sh" in str(s.get("run")))
+g = Path(tempfile.mkdtemp(prefix="yeni_t_"))
+(g / "scripts/siparis_yeni").mkdir(parents=True)
+(g / "scripts/siparis_yeni/siparis.sh").write_text('cp "$1" "$SON"; echo "IS=$2"')
+(g / "o.json").write_text(json.dumps({"inputs": girdi_, "sender": {"login": "x"}}))
+for no in ("9000000123", ""):
+    (g / "o.json").write_text(json.dumps({"inputs": {**girdi_, "receipt": no}, "sender": {"login": "x"}}))
+    r_ = subprocess.run(["bash", "-e", "-c", adim_], cwd=g, env={**os.environ, "GITHUB_EVENT_PATH": str(g / "o.json"), "SON": str(g / "son.json")}, capture_output=True, text=True)
+    t(f"is akisi ana adimi: butun girdiler gider, ekrana yalniz maske (no {'dolu' if no else 'bos'})", r_.returncode == 0 and json.loads((g / "son.json").read_text()) == {**girdi_, "receipt": no}
+      and r_.stdout.splitlines() == ([f"::add-mask::{no}"] if no else []) + ["IS=/tmp/g"], r_.stdout + r_.stderr)
+Path("/tmp/olay_yeni.json").unlink(missing_ok=True)
 t("is akisi: girdi degerleri env / run'a girmez; Etsy anahtari yok; yazma yetkisi yok", not re.search(r"\$\{\{[^}]*inputs", y) and "ETSY" not in re.sub(r"(?m)^\s*#.*$", "", y) and ": write" not in y)
 Y = yaml.safe_load(y)
 u = Y["jobs"]["uret"]
