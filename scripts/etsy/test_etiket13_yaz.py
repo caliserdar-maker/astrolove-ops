@@ -150,8 +150,12 @@ kontrol("onayli liste: 22 tek burc, 10 poster + 12 dijital, bolum dogru",
         and sorted(h["baslik"].split()[-1] for h in TEK.values()) == ["Poster"] * 10 + ["Print"] * 12)
 kontrol("takvim: 77 ilan, 77 ayri cift (Basak-Basak yok), baslik iki burc + 2027 Calendar", len(TAKVIM) == 77 and len({h["baslik"] for h in TAKVIM.values()}) == 77
         and "4644625392" not in TAKVIM and not any(h["baslik"].startswith("Virgo Virgo") for h in TAKVIM.values()) and len(BURC) == 12 and all(
-    h["baslik"].endswith(" 2027 Calendar") and len(h["baslik"].split()) == 4 and h["eski"] == ["printable calendar"]
+    h["baslik"].endswith(" 2027 Calendar") and len(h["baslik"].split()) == 4 and (h["eski"] == ["printable calendar"] or (len(h["eski"]) == 13 and h["yeni"] == ["anniversary calendar"] + h["eski"][1:]))
     and {b.lower() for b in h["baslik"].split()[:2]} <= BURC for h in TAKVIM.values()))
+
+
+kontrol("takvim: iki farkli burcta cift adi etiketi yok (yalniz Boga-Basak kiyasi)", [k for k, h in TAKVIM.items() if len(
+    set(h["baslik"].split()[:2])) == 2 and any(b.lower() in t.split() and c.lower() in t.split() for b, c in [h["baslik"].split()[:2]] for t in h["yeni"])] == ["4644718607"])
 
 
 def burclar(h):
@@ -159,7 +163,7 @@ def burclar(h):
 
 
 kontrol("etiketlerde ilanin burclari var; baska burc adi yok", all(
-    {b for b in BURC for t in h["yeni"] if b in t.split()} == burclar(h) and h["yeni"][0].split()[0] in burclar(h) for h in M.ILANLAR.values()))
+    {b for b in BURC for t in h["yeni"] if b in t.split()} == burclar(h) and h["yeni"][0 if h["yeni"][0] != "anniversary calendar" else 1].split()[0] in burclar(h) for h in M.ILANLAR.values()))
 for _l, _h in M.ILANLAR.items():
     s = Sahte(lid=int(_l), baslik=_h["baslik"] + ", Test", tags=_h["eski"], bolum=_h["bolum"]); r, _ = kos(s, "oku", "yaz", ilan=_l)
     kontrol(f"{_l} {_h['baslik']}: yazar, dogru ilan", r == 0 and sorted(s.L["tags"]) == sorted(_h["yeni"]) and s.yazim[0][1].endswith(_l))
