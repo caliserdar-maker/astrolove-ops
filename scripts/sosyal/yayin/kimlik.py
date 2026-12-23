@@ -32,3 +32,10 @@ def yaz(platform, k):
     sir, _ = ALAN[platform]
     gizle(k.get(sir, ""))
     drive_yaz(yol(platform), json.dumps(k, ensure_ascii=False))
+
+
+def yedekle(platform, k):
+    """Yenileme oncesi eski kimlik: SOSYAL_<PLATFORM>_TOKEN_ONCEKI.json (yalniz son yedek)."""
+    sir, _ = ALAN[platform]
+    gizle(k.get(sir, ""))
+    drive_yaz(yol(platform).replace("_TOKEN.json", "_TOKEN_ONCEKI.json"), json.dumps(k, ensure_ascii=False))

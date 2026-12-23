@@ -206,6 +206,11 @@ class Oturum:
             assert data["code"] == "KODSAHTE123456", data["code"]
             return Y(j={"access_token": "IGKISA_SAHTE_000111", "user_id": 5})
         if "graph.threads.net" in url:
+            if url.endswith("/refresh_access_token"):
+                assert params["grant_type"] == "th_refresh_token" and params["access_token"] == TOK["threads"]
+                return Y(j={"access_token": "IGYENI_SAHTE_0123456789", "expires_in": 5184000})
+            if url.endswith("/me"):
+                return Y(j={"id": "2555", "username": "astroloveart"})
             if url.endswith("/threads_publish"):
                 return Y(j={"id": "THPOST1"})
             if url.endswith("/threads"):
@@ -1240,6 +1245,48 @@ def senaryo_yenile():
     uy = list(DRIVE.rglob("SOSYAL_HATA_*"))
     kontrol("FAIL yenile hata: uyari + cikis 1", rc == 1 and uy)
     kontrol("FAIL yenile hata: token sizmadi", sizinti_yok(out.getvalue()))
+    TD = DRIVE / "ASTROLOVE/TEMP"
+    for p in ("instagram", "threads"):
+        asil, yedek = TD / f"SOSYAL_{p.upper()}_TOKEN.json", TD / f"SOSYAL_{p.upper()}_TOKEN_ONCEKI.json"
+
+        def dene(argv, yama=None):
+            sifirla()
+            o, o2 = Oturum([]), io.StringIO()
+            geri = []
+            for nesne, ad, f in yama(o) if yama else ():
+                geri.append((nesne, ad, getattr(nesne, ad)))
+                setattr(nesne, ad, f)
+            try:
+                with contextlib.redirect_stdout(o2):
+                    r_ = token_yenile.main(argv, http=ortak.Http(o, uyku=lambda s_: None))
+            finally:
+                for nesne, ad, f in geri:
+                    setattr(nesne, ad, f)
+            return r_, o, o2.getvalue()
+
+        rc, otr, _ = dene([p])
+        kontrol(f"yenile {p}: eski kimlik yedekte, yenisi asil dosyada", rc == 0 and json.loads(yedek.read_text())["token"] == TOK[p]
+                and json.loads(asil.read_text())["token"] == "IGYENI_SAHTE_0123456789")
+        sifirla()
+        once = asil.read_text()
+        kanal = token_yenile.DOGRULA[p]
+
+        def bozuk(http, k):
+            raise ortak.Hata("yeni token gecersiz")
+        rc, otr, _ = dene([p], lambda o: [(kanal, "kimlik_dogrula", bozuk)])
+        kontrol(f"FAIL yenile {p}: yeni token dogrulanmazsa Drive'daki kimlik degismez", rc == 1 and asil.read_text() == once and not yedek.exists()
+                and any(c[1].endswith("/refresh_access_token") for c in otr.cagri))
+        kimlik_yaz = token_yenile.kimlik.yaz
+
+        def yarim(pp, k):
+            if k["token"] == "IGYENI_SAHTE_0123456789":
+                return token_yenile.kimlik.drive_yaz(token_yenile.kimlik.yol(pp), "{yarim")
+            return kimlik_yaz(pp, k)
+        rc, otr, _ = dene([p], lambda o: [(token_yenile.kimlik, "yaz", yarim)])
+        kontrol(f"FAIL yenile {p}: bozuk yazimda eski kimlik yerine konur", rc == 1 and json.loads(asil.read_text()) == json.loads(once))
+        rc, otr, cik = dene([p, "--kuru"])
+        kontrol(f"yenile {p} --kuru: yenileme istegi ve yazim yok, dogrulama var", rc == 0 and "KURU PASS" in cik and asil.read_text() == once
+                and not yedek.exists() and otr.cagri and not any("refresh_access_token" in c[1] for c in otr.cagri))
 
 
 def senaryo_istatistik_kontrol():
