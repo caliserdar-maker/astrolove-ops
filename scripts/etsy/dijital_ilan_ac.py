@@ -217,14 +217,19 @@ def ornek_oku(api, shop, son, out):
     for r in adaylar:
         D = api.get(f"/shops/{shop}/listings/{r}/files", ok404=True)
         if not (D or {}).get("results"):
-            continue
+            if "ornek" in son:
+                continue
         L = api.get(f"/listings/{r}", params={"includes": "images"})
         son["ornek"] = {k: L.get(k) for k in ("listing_id", *SABIT, "when_made", "state", "listing_type", "taxonomy_id", "shop_section_id", "price", "quantity", "return_policy_id", "shipping_profile_id", "readiness_state_id",
                                               "is_customizable", "materials", "production_partners", "processing_min", "file_data", "title")}
-        son["ornek_dosya"] = D
+        son["ornek_dosya"] = D if (D or {}).get("results") else None
+        son.setdefault("dosyasiz_yanit", D)
         A.kaydet(out, "OKUMA.json", son)                      # bicim beklenmedikse de ham yanit elde kalir
         son["ornek_video"] = api.get(f"/listings/{r}/videos", ok404=True)
         son["ornek_ozellik"] = api.get(f"/shops/{shop}/listings/{r}/properties")
+        if not son["ornek_dosya"]:
+            E.log(f"ORNEK (dosyasiz) {r}: {son['ornek']} | dosya yaniti {D} | video {str(son['ornek_video'])[:120]} | ozellik {str(son['ornek_ozellik'])[:200]}")
+            continue
         E.log(f"ORNEK {r}: {son['ornek']['listing_type']} | when_made {son['ornek']['when_made']} | dosya {[(x.get('rank'), x.get('size_bytes')) for x in D['results']]} | {canli_dosyalar(api, shop, r)}")
         return
 
@@ -263,7 +268,7 @@ def oku(api, shop, out):
     A.kaydet(out, "OKUMA.json", son)
     E.log(f"OKUMA | bolum {len(son['bolumler'])}: {sorted(son['bolumler'])} | kategori {son['kategori']} | ozellik {list(son['ozellikler'])} | kota {api.remaining}")
     if not ozel and not son["ornek_dosya"]:
-        A.dur(f"dosyali anlik indirilen ilan bulunamadi: dosya listesi bicimi olculemedi; dijital ilan sayisi (ilk 100'de) {son['dijital_ilan']}")
+        E.log(f"::warning::dosyali anlik indirilen ilan yok: dosya listesi bicimi ilk taslakta olculecek (beklenmeyen bicimde DUR); dijital ilan sayisi (ilk 100'de) {son['dijital_ilan']}")
     son["linkler"], son["ayni"] = linkler(api), A.ayni_baslik(api, shop, P["baslik"])
     A.kaydet(out, "OKUMA.json", son)
     E.log(f"link {son['linkler']} | ayni baslikli {son['ayni'] or 'yok'}")

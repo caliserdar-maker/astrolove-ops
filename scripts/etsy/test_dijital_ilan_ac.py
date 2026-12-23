@@ -59,7 +59,7 @@ class Etsy_:
                 return y(dict(listing_id=int(lid), state=self.link[lid], title="t"))
             lid = int(lid)
             if lid in self.link_id:
-                return y({}, 404)                                          # dosyasiz ilan
+                return y({}, 404) if son == "/files" else y(dict(results=[]))          # dosyasiz ilan
             if lid == ORNEK:
                 return y({None: dict(listing_id=lid, state="active", title="o", listing_type="download", when_made="2020_2026"), "/files": self.ornek, "/videos": dict(results=[]), "/properties": dict(results=[])}[son])
             if son == "/files" and self.gec > 0:
@@ -152,7 +152,7 @@ s2 = Etsy_(); s2.ilan[ORNEK] = dict(listing_id=ORNEK, title="o", listing_type="d
 kontrol("oku: dosyali ornek yayinda degilse de bulunur", kos(s2, "oku", yeni(), "") == 0)
 kontrol("oku: dosya listesi rank ile siralanir (0 ve 1 tabanli)", all(D.canli_dosyalar(type("X", (), {"get": lambda self, *a, **k: Etsy_(taban=t).ornek})(), 1, 1) == [("a.pdf", 1), ("b.pdf", 2)] for t in (0, 1)))
 s, d = Etsy_(), yeni(); s.ornek = dict(count=0, results=[])
-kontrol("oku: dosyali ornek yoksa DUR, OKUMA.json yine yazilir", "olculemedi" in str(kos(s, "oku", d, "")) and Path(d, "OKUMA.json").is_file())
+kontrol("oku: dosyali ornek yoksa uyari; dosyasiz ornegin ayarlari yazilir, sonraki kapilar kosar", kos(s, "oku", d, "") == 0 and (lambda o: o["ornek_dosya"] is None and "ornek" in o and "ayni" in o)(json.loads(Path(d, "OKUMA.json").read_text())))
 for ad, boz in {"rank yok": dict(rank=None), "bayt metin": dict(size_bytes="1"), "ad yok": dict(filename="")}.items():
     s = Etsy_(); s.ornek["results"][0].update(boz)
     kontrol(f"oku: dosya kaydinda {ad} -> DUR", "bicimde degil" in str(kos(s, "oku", yeni(), "")))
