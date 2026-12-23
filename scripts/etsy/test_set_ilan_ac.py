@@ -505,11 +505,12 @@ kontrol("yenile: film null -> eski film silinir, yenisi yuklenmez; yayin gecer",
 S.siparis_hazir = lambda lid: []
 kontrol("yayin: filmsiz gecer", kos(x, "yayin", d2, YCONF) == 0 and x.ilan[YENI]["state"] == "active")
 S.siparis_hazir = HAZIR
-if not PET:
+if True:                                                    # dort urun
     S.plan_kur.__globals__["PLAN_KOK"] = BURASI; S.plan_kur(URUN)
-    LID, AN = ("4647162792", "set3_acik") if URUN == "uclu" else ("4647261837", "set2_acik")
+    LID, AN = {"uclu": ("4647162792", "set3_acik"), "ikili": ("4647261837", "set2_acik"), "kedi": ("4647289776", "hayvan_acik"), "kopek": ("4647293482", "hayvan_acik")}[URUN]
+    OKU_, KAPALI_ = ("oku_hayvan", "HAYVAN_KAPALI") if PET else ("oku_set", "SET_KAPALI")
     G_ = S.siparis_hazir(LID)
-    kontrol("siparis: gercek depo seti tanir, adlar ayni; yalniz anahtar eksik olabilir", G_ in ([], [f"siparis anahtari ({AN}) kapali"]))
+    kontrol("siparis: gercek depo urunu tanir, adlar ayni; yalniz anahtar eksik olabilir", G_ in ([], [f"siparis anahtari ({AN}) kapali"]))
     import shutil
     kok_ = Path(tempfile.mkdtemp())
     for y_ in ("scripts/siparis_yeni", "scripts/siparis_onizle", "data/pod", "config"):
@@ -519,10 +520,23 @@ if not PET:
         kontrol(f"siparis: anahtarlar acik={ana} {AN}={set_} -> {bek or 'hazir'}", S.siparis_hazir(LID, kok_) == [f"siparis anahtari ({a}) kapali" for a in bek])
     for set_, kapali in ((True, False), ([LID], True), (False, True)):          # siparisi okuyan gercek kod ayni ayarda ne diyor
         (kok_ / "config/siparis_yeni.json").write_text(json.dumps({"acik": True, AN: set_}))
-        r_ = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import girdi\ntry:\n girdi.oku_set({'kaynak': 'etsy'}, {'listing_id': sys.argv[2], 'varyasyon': []})\nexcept girdi.Dur as e: print(e)\nexcept Exception as e: print('gecti', type(e).__name__)",
+        r_ = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import girdi\ntry:\n girdi." + OKU_ + "({'kaynak': 'etsy'}, {'listing_id': sys.argv[2], 'varyasyon': []})\nexcept girdi.Dur as e: print(e)\nexcept Exception as e: print('gecti', type(e).__name__)",
                              str(kok_ / "scripts/siparis_yeni"), LID], capture_output=True, text=True).stdout
-        kontrol(f"siparis: {AN}={set_} -> siparis kodu {'kapali' if kapali else 'acik'}, yayin kapisi ayni", bool(r_) and ("SET_KAPALI" in r_) == kapali == bool(S.siparis_hazir(LID, kok_)))
-    asil = copy.deepcopy(S.A.PLAN); S.A.PLAN["sorular"][0]["question_text"] = "x"; S.A.PLAN["renkler"] = S.A.PLAN["renkler"][1:]
+        kontrol(f"siparis: {AN}={set_} -> siparis kodu {'kapali' if kapali else 'acik'}, yayin kapisi ayni", bool(r_) and (KAPALI_ in r_) == kapali == bool(S.siparis_hazir(LID, kok_)))
+    if PET:                                                 # plandaki her burc, sahip secenegi, boy ve renk siparis kodunun kendisinden gecer
+        (kok_ / "config/siparis_yeni.json").write_text(json.dumps({"acik": True, AN: True}))
+        s_ = [q["question_text"] for q in S.A.PLAN["sorular"]]; o_ = lambda i: [y["label"] for y in S.A.PLAN["sorular"][i]["options"]]
+        istek_ = [(o_(0)[0], o_(2)[1], b, r) for b, _ in S.A.PLAN["boylar"] for r in S.A.PLAN["renkler"]] + [(a, c, S.A.PLAN["boylar"][0][0], S.A.PLAN["renkler"][0]) for a in o_(0) for c in o_(2)]
+        kalem_ = [dict(listing_id=LID, adet=1, varyasyon=[dict(ad=k_, deger=v_) for k_, v_ in ((s_[0], a), (s_[1], "Luna"), (s_[2], c), (s_[3], "" if c.startswith("No") else "Emma"), (s_[4], "Best friends"), ("Size", b), ("Primary color", r))]) for a, c, b, r in istek_]
+        r_ = subprocess.run([sys.executable, "-c", "import sys, json; sys.path.insert(0, sys.argv[1]); import girdi\nfor x in json.load(sys.stdin): i = girdi.oku({'kaynak': 'etsy', 'kalemler': [x]}); assert i['hayvan'] == sys.argv[2]; print('tamam')",
+                             str(kok_ / "scripts/siparis_yeni"), {"kedi": "KEDI", "kopek": "KOPEK"}[URUN]], input=json.dumps(kalem_), capture_output=True, text=True)
+        kontrol(f"siparis: plandaki {len(istek_)} secim gercek siparis kodundan gecer", r_.returncode == 0 and r_.stdout.count("tamam") == len(istek_) == 13 * 6 + 12 * 13)
+    (kok_ / "config/siparis_yeni.json").write_text(json.dumps({"acik": True, AN: True}))
+    asil = copy.deepcopy(S.A.PLAN)
+    for ad_, boz_ in (("liste", lambda P: P["sorular"][0]["options"].pop()), ("liste", lambda P: P["sorular"][2]["options"][0].update(label="No thanks")), ("soru", lambda P: P["sorular"].reverse()), ("boy", lambda P: P["boylar"].pop())):
+        boz_(S.A.PLAN); g_ = S.siparis_hazir(LID, kok_); S.A.PLAN.clear(); S.A.PLAN.update(copy.deepcopy(asil))
+        kontrol(f"siparis: plan bozuk ({ad_}) -> yalniz o eksik soylenir", [a.split()[0] for a in g_] == [ad_])
+    S.A.PLAN["sorular"][0]["question_text"] = "x"; S.A.PLAN["renkler"] = S.A.PLAN["renkler"][1:]
     kontrol("siparis: farkli soru / renk yakalanir, bilinmeyen ilan hazir degil", len([a for a in S.siparis_hazir(LID) if "adlari" in a]) == 2 and S.siparis_hazir("777") != [])
     S.A.PLAN = asil
 if URUN == "uclu":
