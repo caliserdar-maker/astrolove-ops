@@ -1,0 +1,71 @@
+name: yeni-dal-deneme
+# GECICI (23 Ara 2026): siparis-yeni.yml main'de olmadan ayni adimlari bu dalda SAHTE siparisle dener (son hal). main'e alinmaz, denemeden sonra silinir.
+on:
+  push:
+    branches: [claude/project-thread-pslvwx]
+    paths: [.github/workflows/yeni-dal-deneme.yml]
+permissions:
+  contents: read
+  actions: read           # sahiplen.py: ayni siparisi ureten baska kosu suruyor mu
+jobs:
+  iz:
+    # Siparis basina sira: ayni siparisin ikinci kosusu birinciyi bekler (sahiplen.py tek basina dar bir pencerede yetmez). Iz opak HMAC.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: {a: "${{ steps.a.outputs.a }}"}
+    steps:
+      - run: printf '%s' '{"inputs":{"kaynak":"degisken","receipt":"9000000001"}}' > /tmp/o.json
+      - id: a
+        env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        run: |
+          GITHUB_EVENT_PATH=/tmp/o.json
+          jq -re '(.inputs.receipt // "") | test("^[0-9]*$") and (contains("\n") | not)' "$GITHUB_EVENT_PATH" > /dev/null || { echo "::error::siparis no yalniz rakam"; exit 1; }
+          R=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -n "$R" ] || exit 0
+          echo "::add-mask::$R"; [ -n "$SIPARIS_IZ_ANAHTARI" ] || { echo "::error::SIPARIS_IZ_ANAHTARI yok"; exit 1; }
+          A=$(R="$R" python3 -c 'import hashlib,hmac,os;print(hmac.new(os.environ["SIPARIS_IZ_ANAHTARI"].encode(),os.environ["R"].encode(),hashlib.sha256).hexdigest()[:16])')
+          echo "a=$A" >> "$GITHUB_OUTPUT"; echo "::notice title=SIPARIS_IZI::$A"
+  uret:
+    needs: iz
+    concurrency:
+      group: siparis-yeni-${{ needs.iz.outputs.a || github.run_id }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_a1f66613.tar.xz
+      PAKET_SHA: a1f6661323bb9c0b1eaf652f8d7a9040145562eedd9664dca44a2f2d53984a36
+      SEMBOL78_UZAK: gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008
+      SEMBOL12_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/semboller12
+      PY: /tmp/vy/bin/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: rclone
+        run: |
+          set -euo pipefail
+          bash scripts/rclone_kur.sh
+      - name: Ortam (sabit surumler)
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/vy
+          /tmp/vy/bin/pip install -q -r scripts/siparis_yeni/gereksinim.txt
+          /tmp/vy/bin/python -c "from PIL import features; assert features.check('raqm'), 'raqm yok: es boylu rakam basilamaz'"
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
+      - name: Siparis (deger basilmaz)
+        env: {GH_TOKEN: "${{ github.token }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
+        run: |
+          [ -n "${{ needs.iz.outputs.a }}" ] || { echo "::error::iz bos"; exit 1; }
+          printf '%s' '{"inputs":{"kaynak":"degisken","burc1":"LEO","isim1":"Olivia","burc2":"LEO","isim2":"Liam","mesaj":"Always, June 14, 2024","renk":"Light Cream","olcu":"A4","teslim":"dijital"}}' > /tmp/olay.json
+          bash scripts/siparis_yeni/siparis.sh /tmp/olay.json /tmp/g
+      - if: ${{ always() }}
+        run: rm -rf /tmp/g ~/.config/rclone
