@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Poster SETI ilani: yalniz TASLAK (Serdar 23 Ara 2026: 17:02 "ok" uclu set, 19:10 "1 ve 2'yi yap, sonra taslak" ikili set; yayin ayrica sorulacak).
+"""Poster SETI ve kedi / kopek posteri ilani: yalniz TASLAK (Serdar 23 Ara 2026: 17:02 "ok" uclu set, 19:10 "1 ve 2'yi yap, sonra taslak" ikili set,
+19:54 "ok" kedi ve kopek; yayin ayrica sorulacak).
 ana_ilan_ac.py'nin denenmis adimlarini kullanir; icerik set_<urun>.json'dadir. Bu betikte YAYIN YOLU YOKTUR ve taslaga updateListing gonderilmez (yayina alir).
 
-  --mod oku     : SALT OKUMA. Referans posterin ayarlari ve fiyatlari, aciklamadaki magaza linkleri, ayni baslikli ilan.
+  --mod oku     : SALT OKUMA. Referans posterin ayarlari ve fiyatlari, aciklamadaki magaza linkleri, ayni baslikli ilan; kategorinin ozellikleri KATEGORI.json'a.
   --mod taslak  : --confirm SET_ILAN_TASLAK. Taslagi acar ya da yarim taslagi tamamlar; en son filmi yukler, her alani geri okur.
   --mod kontrol : SALT OKUMA. Taslagin her alani beklenenle karsilastirilir; Etsy'deki gorsel ve film adresleri KONTROL.json'a yazilir.
 Ana ilandan farklari: fiyat plandan gelir (referanstan degil), renk-gorsel bagi yoktur, film vardir.
@@ -21,7 +22,7 @@ import ana_ilan_ac as A  # noqa: E402
 
 E = A.E
 CONFIRM = "SET_ILAN_TASLAK"
-URUNLER = ("uclu", "ikili")
+URUNLER = ("uclu", "ikili", "kedi", "kopek")
 PLAN_KOK = Path(__file__).resolve().parent
 FILM_TUR, FILM_SN = 12, 10
 _referans, _kontrol, _dosyalar = A.referans, A.kontrol, A.gorsel_dosyalari
@@ -122,6 +123,12 @@ def film_yukle(api, shop, lid, inv):
     A.dur(f"{lid} film gonderildi ama gorunmuyor; yeniden yuklenmez, elle bakilmali")
 
 
+def kategori(api):
+    """Kategorinin ozellik adlari -> degerleri (salt okuma)."""
+    r = (api.get(f"/seller-taxonomy/nodes/{A.PLAN['kategori']}/properties") or {}).get("results") or []
+    return {A.duz(p.get("name")): [A.duz(v.get("name")) for v in p.get("possible_values") or []] for p in r}
+
+
 def linkler(api):
     """Aciklamadaki magaza linkleri yayinda mi -> [(ilan, durum, baslik)]; yayinda olmayan varsa DUR."""
     out = []
@@ -154,6 +161,8 @@ def main(argv=None):
     if store.needs_refresh():
         store.refresh()
     api = Istemci(store)
+    if a.mod == "oku":                              # referanstan ONCE: ozellik adi yanlissa asagidaki DUR'dan once liste elde kalsin
+        A.kaydet(a.out, "KATEGORI.json", kategori(api))
     ref = A.referans(api, shop)
     A.kaydet(a.out, "REFERANS.json", dict(ref, linkler=linkler(api) if a.mod != "kontrol" else None))
     E.log(f"REFERANS {P['referans']} PASS | set {len(P['boylar'])} boy x {len(P['renkler'])} renk | ozellik {({k: v['values'] for k, v in ref['ozellik'].items()})} | kota {api.remaining}")
