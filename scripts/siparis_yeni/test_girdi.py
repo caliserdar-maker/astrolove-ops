@@ -156,8 +156,10 @@ for ayar, neden in (({"acik": True}, "TEK_BURC_KAPALI"), ({"acik": True, "tek_bu
 G.AYAR = eski
 
 # --- ana ilan: iki burcu alici listeden secer (gercek ilan yok: tablo burada gecici)
-if list(csv.DictReader(open(G.ANA_ILAN, encoding="utf-8"))):
-    hata.append("ana ilan tablosu dolu: gercek siparis yazimi olculup bu testler ona gore guncellenmeli")
+ana_satir = list(csv.DictReader(open(G.ANA_ILAN, encoding="utf-8")))
+oteki = {r["listing_id"].strip() for f in (G.POSTER_ILAN, G.DIJITAL_ILAN, G.TEK_ILAN) for r in csv.DictReader(open(f, encoding="utf-8"))}
+if any(not r["listing_id"].isdigit() or r["listing_id"] in oteki or r["teslim"] != "baski" for r in ana_satir) or len({r["listing_id"] for r in ana_satir}) != len(ana_satir):
+    hata.append("ana ilan tablosu: numara baska tabloda da var, iki kez yazilmis ya da baski disi tur")
 eski_ana = G.ANA_ILAN
 G.ANA_ILAN = Path(tempfile.mkdtemp()) / "ana.csv"
 G.ANA_ILAN.write_text("listing_id,teslim\n111,baski\n222,dijital\n333,baski\n333,baski\n444,poster\n")
@@ -173,11 +175,11 @@ def ana(b1, i1, b2, i2, f=lambda x, k: None, mesaj="Two hearts", renk="Emerald N
 for c in CIFT:
     a, b = c.split("_")
     for t, lid in (("baski", 111), ("dijital", 222)):
-        bekle(f"ana {c} {t}", ana(a.title(), "Olivia", b.title(), "Liam", lid=lid), cift=c, teslim=t, isim1="OLIVIA", isim2="LIAM", mesaj="Two hearts", renk="EN", olcu="16x20", klasik=False)
+        bekle(f"ana {c} {t}", ana(a.title(), "Olivia", b.title(), "Liam", lid=lid), cift=c, teslim=t, isim1="OLIVIA", isim2="LIAM", mesaj="Two hearts", renk="EN", olcu="16x20", klasik=False, altin=2)
         if a != b:
             bekle(f"ana {c} {t} ters sira", ana(b.title(), "Liam", a.title(), "Olivia", lid=lid), cift=c, teslim=t, isim1="OLIVIA", isim2="LIAM")
 bekle("ana ayni burc: 1. kisi solda", ana("Leo", "Zoe", "Leo", "Adam"), cift="LEO_LEO", isim1="ZOE", isim2="ADAM")
-bekle("ana cift ilaniyla ayni istek", ana("Pisces", "O&#39;Brien", "Scorpio", "Mia", mesaj="me &amp; you"), **G.oku(S.kur("PISCES_SCORPIO", "Emerald Night", isim1="O&#39;Brien", isim2="Mia", mesaj="me &amp; you")))
+bekle("ana cift ilaniyla ayni istek", ana("Pisces", "O&#39;Brien", "Scorpio", "Mia", mesaj="me &amp; you"), **{**G.oku(S.kur("PISCES_SCORPIO", "Emerald Night", isim1="O&#39;Brien", isim2="Mia", mesaj="me &amp; you")), "altin": 2})
 bekle("ana soru sirasi farkli", ana("Pisces", "Mia", "Leo", "Adam", lambda x, k: x["varyasyon"].reverse()), cift="LEO_PISCES", isim1="ADAM", isim2="MIA")
 bekle("ana etiket harf / bosluk", ana("Pisces", "Mia", "Leo", "Adam", lambda x, k: x["varyasyon"][2].update(ad="1st Person:  Zodiac Sign ")), cift="LEO_PISCES")
 for t in ("", "Not requested on this item.", "Select an option", "Leo / Virgo", "Scorpion", "Akrep", "Leo ♌", "1"):
@@ -204,7 +206,22 @@ for ayar, neden in (({"acik": True, "tek_burc_acik": True}, "ANA_ILAN_KAPALI"), 
     G.AYAR = G.ANA_ILAN.parent / "a.json"
     G.AYAR.write_text(json.dumps(ayar))
     bekle(f"ana gercek siparis, anahtar {ayar}", ana("Leo", "Mia", "Pisces", "Adam", lambda x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"cift": "LEO_PISCES"}))
+for m in ("Leave blank please", "please skip", "no date", "Same as photo", "swap the names", "None please", "Same as the photo", "Same as in the picture", "As pictured", "No quote please", "Without message", "do not add text", "I don't want a message", "N/A thanks", "see my message", "surprise me"):
+    bekle(f"mesajda talimat '{m}'", S.kur("ARIES_LEO", mesaj=m), "YER_TUTUCU_CEVAP")
+    bekle(f"ana mesajda talimat '{m}'", ana("Leo", "Mia", "Pisces", "Adam", mesaj=m), "YER_TUTUCU_CEVAP")
+bekle("isimde talimat", S.kur("ARIES_LEO", isim1="leave blank"), "YER_TUTUCU_CEVAP")
+for ad in ("Skip", "Joy", "Will", "Mark", "Art"):
+    bekle(f"gercek ad {ad}", S.kur("ARIES_LEO", isim1=ad), isim1=ad.upper())
+for m in ("Just You & Me", "It was always you", "Our First Date", "Please Marry Me", "Signed in the stars", "Always", "You"):
+    bekle(f"gercek mesaj {m}", S.kur("ARIES_LEO", mesaj=m), mesaj=m)
+# altin: 78 cift ilani eski altin; anahtar yalniz true iken baski posterlerini yeni altina gecirir, dijital ve tek burc degismez
+for ayar, bek in ((False, 1), ("true", 1), (True, 2)):
+    G.AYAR.write_text(json.dumps({"cift_yeni_altin": ayar}))
+    bekle(f"cift poster altini, anahtar {ayar!r}", S.kur("ARIES_LEO"), altin=bek)
+    bekle(f"cift dijital altini, anahtar {ayar!r}", S.kur("ARIES_LEO", teslim="dijital"), altin=1)
+    bekle(f"tek burc altini, anahtar {ayar!r}", tek(), altin=1)
 G.AYAR, G.ANA_ILAN = eski, eski_ana
+bekle("depodaki ayar: cift posterler eski altin", S.kur("ARIES_LEO"), altin=1)
 if G.dosya_adi(G.oku(tek())) != "AstroLoveArt_Scorpio_Midnight_Blue_16x20" or G.dosya_adi(G.oku(S.kur("ARIES_LEO"))) != "AstroLoveArt_Aries_Leo_Midnight_Blue_16x20":
     hata.append("dosya adi")
 if len(G.cizimler("LEO")[0]) != 12 or any("LEO" not in c.split("_") or c not in CIFT for c in G.cizimler("LEO")[0]) or G.cizimler("LEO")[1] != ["LEO"] or G.cizimler("LEO_LEO") != (["LEO_LEO"], ["LEO"]):

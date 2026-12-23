@@ -34,10 +34,13 @@ KLASIK_MESAJ = "Two Signs, One Bond"
 ISTENMEDI = "not requested on this item."      # Etsy'nin bos birakilan kisisellestirme icin yazdigi metin
 YER_TUTUCU = set("""na nana none no null nil tbd tba test same name noname nonames yourname names notsure blank leaveblank leaveitblank leaveempty empty nothing notext
     nothanks nothankyou message nomessage yourmessage nomessageplease noneplease seenote seenotes seemessage seeabove asabove seebelow notneeded notapplicable""".split())
-# yalniz tek burc (kutular istege bagli, talimat yazilmasi daha olasi): "please" / "just" / "thanks" atilip bakilir; basilmaz, insana sorulur
+# tek burc kutulari, cift posterde mesaj ve birden cok kelimeli isim ("Skip" gercek bir addir): "please" / "just" / "thanks" atilip bakilir; basilmaz, insana sorulur
 TALIMAT = YER_TUTUCU | set("""optional nodate nobirthday nobirthdate nobirthdayplease nonote nonotes nowords nowriting nolettering noline notitle noinitials sign signonly thesign thesignonly onlythesign onlysign
     symbolonly thesymbol onlythesymbol posteronly theposter onlyposter print printonly theprint withoutname withouttext withoutnote withoutnames nothingelse leaveoff leaveout omit skip skipthis keepblank keepempty
-    keepitblank blankspace emptyspace birthdate birthday date note shortnote yournote yourbirthdate donotinclude dontinclude dontadd nothinghere""".split())
+    keepitblank blankspace emptyspace birthdate birthday date note shortnote yournote yourbirthdate donotinclude dontinclude dontadd nothinghere
+    sameasphoto sameaspicture sameaslisting sameasshown asshown asinphoto asinthephoto swapnames swapthenames switchnames switchthenames
+    sameasthephoto sameasthepicture sameasinphoto sameasinpicture sameasinthephoto sameasinthepicture sameasthelisting aspictured asinpicture asinthepicture sameaspictured
+    noquote notextplease withoutmessage withoutquote donotaddtext dontaddtext idontwantmessage iwouldlikenomessage seemymessage default surpriseme yourchoice""".split())
 RENK_ALAN, OLCU_ALAN, MESAJ_ALAN = ("Primary color", "Color"), "Size", "Your message"
 # tek burc poster ilani (canli okuma 23 Ara): renk IKI yerde sorulur; isim ve not istege bagli
 BURCLAR = "ARIES TAURUS GEMINI CANCER LEO VIRGO LIBRA SCORPIO SAGITTARIUS CAPRICORN AQUARIUS PISCES".split()
@@ -71,7 +74,8 @@ def yer_tutucu(t):
 
 
 def talimat(t):
-    s = re.sub(r"[^a-z0-9 ]", "", re.sub(r"[/\-–—]", " ", t.casefold())).split()
+    t = re.sub(r"\bn\s*/\s*a\b", "na", t.casefold())
+    s = re.sub(r"[^a-z0-9 ]", "", re.sub(r"[/\-–—]", " ", t)).split()
     return yer_tutucu(t) or "".join(k for k in s if k not in ("please", "pls", "just", "thanks", "thank", "you", "a", "an", "it", "this", "any")) in TALIMAT
 
 
@@ -122,7 +126,7 @@ def ana_coz(x):
     if len(lid) != 1:
         raise Dur("CIFT_BULUNAMADI")
     alan = [(OLCU_ALAN, v.get(OLCU_ALAN.casefold(), "")), *((a, v[a.casefold()]) for a in renk), ("Left name", i1), ("Right name", i2), (MESAJ_ALAN, mesaj)]
-    return dict(x, listing_id=int(lid[0]), varyasyon=[{"ad": a, "deger": html.escape(d)} for a, d in alan])
+    return dict(x, listing_id=int(lid[0]), altin=2, varyasyon=[{"ad": a, "deger": html.escape(d)} for a, d in alan])
 
 
 def metin_uygun(t, ad, azami):
@@ -178,17 +182,19 @@ def oku(k):
         i1, i2, mesaj = b1, b2, KLASIK_MESAJ
     elif not all(dolu):
         raise Dur("KISISELLESTIRME_EKSIK")
-    elif any(map(yer_tutucu, (i1, i2, mesaj))) or not all(any(c.isalpha() for c in t) for t in (i1, i2)):
+    elif talimat(mesaj) or any(yer_tutucu(t) or (" " in t and talimat(t)) for t in (i1, i2)) or not all(any(c.isalpha() for c in t) for t in (i1, i2)):
         raise Dur("YER_TUTUCU_CEVAP")
     # isimler buyuk harf basilir; sinir basilacak bicimde de aranir (or. 'ß' -> 'SS')
     i1, i2 = (unicodedata.normalize("NFC", i.upper()) for i in (i1, i2))
     metin_uygun(i1, "ISIM1", ISIM_AZAMI), metin_uygun(i2, "ISIM2", ISIM_AZAMI), metin_uygun(mesaj, "MESAJ", MESAJ_AZAMI)
     kod, ad = RENK[renk[0].casefold()]
-    return dict(cift=cift, isim1=i1, isim2=i2, mesaj=mesaj, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=klasik)
+    return dict(cift=cift, isim1=i1, isim2=i2, mesaj=mesaj, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=klasik,
+                altin=2 if x.get("altin") == 2 or (teslim == "baski" and acik("cift_yeni_altin")) else 1)
 
 
 def acik(ad):
-    """urune ozel anahtar (config/siparis_yeni.json): "tek_burc_acik", "ana_ilan_acik"; cift anahtarindan ayri, yalniz true acar"""
+    """urune ozel anahtar (config/siparis_yeni.json): "tek_burc_acik", "ana_ilan_acik"; cift anahtarindan ayri, yalniz true acar.
+    "cift_yeni_altin": 78 cift poster ilani da yeni altinla (altin2) uretilsin; Etsy gorselleriyle ayni anda acilir. Ana ilan (coklu secim) hep yeni altin."""
     return json.loads(AYAR.read_text(encoding="utf-8")).get(ad) is True
 
 
@@ -222,7 +228,7 @@ def oku_tek(k, x, burc, teslim):
     if isim == nt.upper() == burc:                         # uretici bu durumda notu atar: hangisi istendi, insana sorulur
         raise Dur("ISIM_VE_NOT_AYNI_BURC_ADI")
     kod, ad = RENK[r1]
-    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt)
+    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt, altin=1)
 
 
 def dosya_adi(i):

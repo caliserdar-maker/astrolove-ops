@@ -3,6 +3,7 @@
 
 Tasarim kodu ve cizimler DEPODA DEGIL: Drive'daki tasarim paketi (TASARIM klasoru): standart/SON/kod (magaza standardi), standart/kaynak2,
 uretici (boy_uret, cift_hazirla, cift_ciz; tek burc: tek_uret, parilti_tek.json), semboller12, semboller78/<CIFT>_ana.png, sembol_piksel_sha.json.
+Yeni altin (istek "altin": 2) ayri pakettedir: standart/ALTIN2 (altin2.py, yeni_altin.py, tablolar.npy, ciftler.json, tablo/LISTE.json).
 - Sembol ve iki burc simgesi onayli piksellerle ayni degilse DUR (dosya adi yetmez).
 - Paketin ogeler dosyasinda cift sembolu yer tutucudur: cift secilmeden cizim baska ciftin sembolunu basamaz.
 - Baski: PNG (kayipsiz). Dijital: JPG, 20 MB altina sigan en yuksek kalite (4:4:4).
@@ -53,6 +54,16 @@ def harf_denetle(i, T):
             raise SystemExit(2)                            # siparis bilgisi: insan bakar
 
 
+def altin_ac(A, cift):
+    """altin2 paketi (paket_altin.py): 78 tablo tek dosyada, 1/256 basamak, komsu farklari. Yalniz bu ciftin tablosu yeni_altin'in bekledigi yere yazilir;
+    altin2 onu paketteki tablo/LISTE.json ozetiyle denetler."""
+    z = np.load(A / "tablolar.npy", mmap_mode="r")[:, json.loads((A / "ciftler.json").read_text()).index(cift)].astype(np.int32)
+    z = z[0] | z[1] << 8
+    F = np.cumsum(np.cumsum((z >> 1) ^ -(z & 1), axis=1), axis=0) % 65536
+    (A / "tablo").mkdir(exist_ok=True)
+    np.savez(A / "tablo" / f"{cift}.npz", F=(F / 256).astype(np.float32))
+
+
 def ciz(i, T, gecici):
     subprocess.run(["bash", str(T / "standart/SON/kod/kur.sh"), str(gecici)], check=True, stdout=subprocess.DEVNULL)
     os.environ.update(KUR=f"{gecici}/w", OGE=f"{gecici}/oge", PROJE=f"{T}/")
@@ -67,8 +78,14 @@ def ciz(i, T, gecici):
     for b in set(i["cift"].split("_")):
         C.tek(b)
     import cift_ciz as Z
+    poster = i["renk"], *Z.BOY[i["olcu"]], (i["isim1"], i["isim2"], i["mesaj"])
+    if i["altin"] == 2:                                     # yeni altin (Serdar 23 Ara 13:35)
+        sys.path.insert(0, str(T / "standart/ALTIN2"))
+        altin_ac(T / "standart/ALTIN2", i["cift"])
+        import yeni_altin as YA                             # tablo eksik, bozuk ya da baska ciftinse durur
+        return YA.cift_poster(i["cift"], *poster), Z.kaydet
     Z.sec(i["cift"])
-    return Z.poster(i["renk"], *Z.BOY[i["olcu"]], (i["isim1"], i["isim2"], i["mesaj"])), Z.kaydet
+    return Z.poster(*poster), Z.kaydet
 
 
 def jpg_yaz(im, yol):

@@ -19,6 +19,7 @@ sys.path.insert(0, str(B))
 import girdi as G  # noqa: E402
 import kapi as K  # noqa: E402
 import sahte_siparis as S  # noqa: E402
+import uret as U  # noqa: E402
 
 T = Path(os.environ.get("TASARIM", "/yok")).resolve()
 if not (T / "sembol_piksel_sha.json").is_file():
@@ -206,5 +207,48 @@ with tempfile.TemporaryDirectory() as g:
     yeniden("sonsuzluk yerine cubuk", k, "sonsuzluk", lambda a: kare(*(lambda q: (q[1], q[0], q[3] - q[1], q[2] - q[0]))(kt("sonsuzluk", 0)), (212, 165, 60))(a))
     yeniden("cember kalin", k, "cember", kalin_cember)
     yeniden("cemberde 25 piksel kopukluk", k, "cember", lambda a: kare(340, 740, 60, 25, (0, 0, 0))(a))
+    # yeni altin (istek "altin": 2): her oge ayri ayri bu ciftin yeni altiniyla mi. ARIES_SAGITTARIUS + dar isimler: en zor durum (23 Ara incelemesi)
+    for renk, isim, cift in (("Midnight Blue", ("Lily", "Will"), "ARIES_SAGITTARIUS"), ("Light Cream", ("Olivia", "Liam"), "PISCES_SCORPIO")):   # eski altina en yakin cift
+        def uret(altin, klasor):
+            y = siparis(cift=cift, renk=renk, isim1=isim[0], isim2=isim[1])
+            y["kalemler"][0]["altin"] = altin
+            (g / "k.json").write_text(json.dumps(y)); shutil.rmtree(g / klasor, ignore_errors=True)
+            for a in ([B / "girdi.py", g / "k.json", g / "i.json"], [B / "uret.py", g / "i.json", T, g / klasor]):
+                subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+            return y
+        uret(1, "eski")
+        k = uret(2, "c")
+        ad, yer = G.dosya_adi(G.oku(k)), K.beklenen_yer(G.oku(k), T, lambda y, d=1 + .55 * (2240 / 2000 - 1): 1120 + (y - 1000) * d)
+        kontrol(f"yeni altin {renk}", K.denetle(k, g / "c", T))
+        eski, yeni = (np.asarray(Image.open(g / d / f"{ad}.png")) for d in ("eski", "c"))
+        x0, y0, x1, y1 = kt("sembol", 0)
+        dis = np.abs(eski.astype(int) - yeni).max(2) > 0       # degisen piksel yalniz boyanan ogelerde: sembol ve zemin ayni
+        if dis[y0:y1, x0:x1].any() or not dis.any():
+            hata.append(f"yeni altin {renk}: sembol pikselleri degismis ya da hicbir oge degismemis")
+        print(f"not: yeni altin {renk}: degisen piksel {int(dis.sum())}, sembolde {int(dis[y0:y1, x0:x1].sum())}")
+        for oge in ("isim1", "isim2", "mesaj", "sonsuzluk", "simge1", "simge2", "cember"):
+            def f(a, oge=oge):
+                q = np.s_[250:1290, 60:1440] if oge == "cember" else (lambda q: np.s_[q[1]:q[3], q[0]:q[2]])(kt(oge))
+                a[q] = eski[q]
+                return a
+            yeniden(f"yeni altin {renk}: yalniz {oge} eski altin", k, "altin_boya", f)
+        yeniden(f"yeni altin {renk}: mavi isim", k, "altin_boya", boya("isim1", [2, 1, 0]))
+        yeniden(f"yeni altin {renk}: duz altin isim", k, "altin_boya", lambda a: np.where((np.abs(a.astype(int) - eski[1000, 5]).max(2) > 60)[..., None] & (np.indices(a.shape[:2])[0] > kt("isim2")[1])[..., None] & (np.indices(a.shape[:2])[0] < kt("isim2")[3])[..., None], np.uint8([212, 160, 55]), a))
+        def parca(a):                                       # simgenin sol beste biri mavi: ortanca gormez, uzak piksel payi gorur
+            q = kt("simge1")
+            a[q[1]:q[3], q[0]:q[0] + (q[2] - q[0]) // 5] = a[q[1]:q[3], q[0]:q[0] + (q[2] - q[0]) // 5][..., [2, 1, 0]]
+            return a
+        yeniden(f"yeni altin {renk}: simgenin bir parcasi mavi", k, "altin_boya" if renk == "Midnight Blue" else "simge1", parca)   # krem zeminde mavi parca sekilden de duser
+        if renk == "Midnight Blue":
+            yeniden(f"yeni altin {renk}: mesaj yuzde 15 koyu", k, "altin_boya", koyu("mesaj", .85))
+    # paketteki tablo bozuk ya da baska ciftinse altin2 durur (LISTE.json ozeti)
+    A = g / "A"
+    shutil.copytree(T / "standart/ALTIN2", A)
+    U.altin_ac(A, "ARIES_LEO"), shutil.copy(A / "tablo/ARIES_LEO.npz", A / "tablo/TAURUS_VIRGO.npz")
+    subprocess.run(["bash", str(T / "standart/SON/kod/kur.sh"), str(g / "kur")], check=True, stdout=subprocess.DEVNULL)
+    for c, bek in (("ARIES_LEO", 0), ("TAURUS_VIRGO", 1), ("LEO_LEO", 1)):
+        x = subprocess.run([sys.executable, "-c", f"import sys;sys.path.insert(0,{str(A)!r});import altin2;altin2.tablo({c!r})"], env=dict(os.environ, KUR=str(g / "kur/w")), capture_output=True, text=True)
+        if (x.returncode != 0) != bool(bek) or (bek and "DUR" not in x.stderr):
+            hata.append(f"altin tablosu {c}: cikis {x.returncode} {x.stderr[-200:]}")
 print("\n".join(hata) or "test_kapi PASS")
 sys.exit(bool(hata))

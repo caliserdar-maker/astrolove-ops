@@ -347,7 +347,7 @@ ana_okuma(g)
 rc, o = kos(g, kaynak="etsy", receipt=R)
 t("ana ilan (etsy): isimler ve mesaj maskeli", all(f"::add-mask::{x}\n" in o for x in GIZLI), o)
 i = json.loads((g / f"is{NO[0]}/is/istek.json").read_text())
-t("ana ilan (etsy): ters sirada secilse de isim burcunda; dosya cift ilanindakiyle ayni adda; yazim olculene kadar kontrol_et", rc == 0 and durum(g)["durum"] == "kontrol_et" and "eslesmesine" in durum(g)["neden"] and (i["cift"], i["isim1"], i["isim2"]) == ("ARIES_LEO", "TESTBORA", "TESTANNA")
+t("ana ilan (etsy): ters sirada secilse de isim burcunda; dosya cift ilanindakiyle ayni adda; yazim olculene kadar kontrol_et", rc == 0 and durum(g)["durum"] == "kontrol_et" and "eslesmesine" in durum(g)["neden"] and (i["cift"], i["isim1"], i["isim2"]) == ("ARIES_LEO", "TESTBORA", "TESTANNA") and i["altin"] == 2
   and "AstroLoveArt_Aries_Leo_Emerald_Night_5x7.png" in sip(g), (o, durum(g)))
 for ad, oku_, form, bek in (("ayni", {}, {}, "kontrol_et"), ("isimler ters", {}, {"isim1": "Testbora", "isim2": "Testanna"}, "kontrol_et"), ("Etsy'de 2. burc bos", {"b2": ""}, {}, "kontrol_et"), ("Etsy'de burc taninmadi", {"b1": "Lion"}, {}, "kontrol_et")):
     g = kur(True, ana=True)
@@ -355,6 +355,7 @@ for ad, oku_, form, bek in (("ayni", {}, {}, "kontrol_et"), ("isimler ters", {},
     rc, o = kos(g, kaynak="etsy", receipt=R) if oku_ else (1, "")
     t(f"ana ilan ({ad}): okunamayan burc -> belirsiz", not oku_ or (rc == 1 and not sip(g) and "BURC_SECIMI" in durum(g)["neden"]), o)
     rc, o = kos(g, **{**FORM, "receipt": R, **form})
+    t(f"ana ilan formla ({ad}): yeni altin", json.loads((g / f"is{NO[0]}/is/istek.json").read_text())["altin"] == 2)
     t(f"ana ilan formla ({ad}) -> {bek}", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == bek and (not oku_ or "burclar" in durum(g)["neden"]), (o, durum(g)))
 g = kur(True, True)
 ana_okuma(g)
@@ -370,6 +371,37 @@ for ad, deg in (("baska cift", {"burc1": "VIRGO"}), ("dijital", {"teslim": "diji
     ana_okuma(g)
     rc, o = kos(g, **{**FORM, "receipt": R, **deg})
     t(f"ana ilan: form siparise uymuyor ({ad}) -> DURUR", rc == 1 and "title=GIRIS" in o and not sip(g), o)
+
+# --- altin: cift ilani hep eski, ana ilan hep yeni altin
+altin = lambda g: json.loads((g / f"is{NO[0]}/is/istek.json").read_text())["altin"]
+g = kur(True, ana=True)
+okuma(g, teslim="baski")
+rc, o = kos(g, kaynak="etsy", receipt=R)
+t("cift ilani (etsy): eski altin", rc == 0 and altin(g) == 1, o)
+g = kur(True, ana=True)
+okuma(g, teslim="baski")
+rc, o = kos(g, **{**FORM, "receipt": R})
+t("cift ilani (form): eski altin", rc == 0 and altin(g) == 1, o)
+g = kur(True, ana=True)
+okuma(g, teslim="baski")
+yol = next((g / f"drive/ASTROLOVE/SIPARIS/{R}").glob("OKUMA_*/KISISEL.json"))
+cift_kalem = json.loads(yol.read_text())["kalemler"]
+ana_okuma(g)
+yol = max((g / f"drive/ASTROLOVE/SIPARIS/{R}").glob("OKUMA_*/KISISEL.json"), key=lambda p: int(p.parent.name[6:]))
+k_ = json.loads(yol.read_text())
+k_["kalemler"] = cift_kalem + k_["kalemler"]
+yol.write_text(json.dumps(k_))
+rc, o = kos(g, **{**FORM, "receipt": R})
+t("ayni cift hem kendi ilanindan hem ana ilandan + form -> DURUR", rc == 1 and "ayri ayri" in o and not sip(g), o)
+g = kur(False)
+rc, o = kos(g, **{**FORM, "yeni_altin": True})
+t("deneme + yeni altin secenegi: yeni altin", rc == 0 and altin(g) == 2, o)
+rc, o = kos(g, **FORM)
+t("deneme, secenek kapali: eski altin", rc == 0 and altin(g) == 1, o)
+g = kur(True, ana=True)
+okuma(g, teslim="baski")
+rc, o = kos(g, **{**FORM, "receipt": R, "yeni_altin": "true"})
+t("gercek sipariste yeni altin secenegi -> DURUR", rc == 1 and "yalniz denemede" in o and not sip(g), o)
 
 # --- tarama ve eski akis anahtari
 for acik in (False, True):
@@ -406,14 +438,14 @@ for f, bek in (("siparis-otomatik.yml", ["config/siparis_yeni.json"]), ("siparis
          if "scripts/siparis_otomatik/" in str((x.get("with") or {}).get("sparse-checkout"))]
     t(f"{f}: anahtar ve ilan listeleri indirilen dosyalar arasinda", len(s) == 1 and set(bek) <= set(s[0]), s)
 ay = json.loads((KOK / "config/siparis_yeni.json").read_text(encoding="utf-8"))
-t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and isinstance(ay.get("tek_burc_acik"), bool) and isinstance(ay.get("ana_ilan_acik"), bool), ay)
+t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and isinstance(ay.get("tek_burc_acik"), bool) and isinstance(ay.get("ana_ilan_acik"), bool) and ay.get("cift_yeni_altin") is False, ay)
 y = (KOK / ".github/workflows/siparis-yeni.yml").read_text(encoding="utf-8")
 t("is akisi: girdi degerleri env / run'a girmez; Etsy anahtari yok; yazma yetkisi yok", not re.search(r"\$\{\{[^}]*inputs", y) and "ETSY" not in re.sub(r"(?m)^\s*#.*$", "", y) and ": write" not in y)
 Y = yaml.safe_load(y)
 u = Y["jobs"]["uret"]
 t("is akisi: siparis basina sira, iz anahtari, kosu okuma yetkisi, sabit paket", u["needs"] == "iz" and "needs.iz.outputs.a" in u["concurrency"]["group"] and u["concurrency"]["cancel-in-progress"] is False
   and any("SIPARIS_IZ_ANAHTARI" in (s.get("env") or {}) and "GH_TOKEN" in s["env"] and "siparis.sh" in s["run"] for s in u["steps"]) and Y["permissions"] == {"contents": "read", "actions": "read"}
-  and re.fullmatch("[0-9a-f]{64}", u["env"]["PAKET_SHA"]) and u["env"]["PAKET_SHA"][:8] in u["env"]["PAKET_UZAK"])
+  and re.fullmatch("[0-9a-f]{64}", u["env"]["PAKET_SHA"]) and u["env"]["PAKET_SHA"][:8] in u["env"]["PAKET_UZAK"] and re.fullmatch("[0-9a-f]{64}", u["env"]["ALTIN_SHA"]) and u["env"]["ALTIN_SHA"][:8] in u["env"]["ALTIN_UZAK"])
 g = Path(tempfile.mkdtemp())
 for no, bek in (("", (0, "")), (R, (0, "a="))):
     (g / "o.json").write_text(json.dumps({"inputs": {"receipt": no}})), (g / "out").write_text("")

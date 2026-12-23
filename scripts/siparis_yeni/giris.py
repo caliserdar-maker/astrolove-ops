@@ -63,6 +63,10 @@ def olay(yol, K):
             if f["isim2"]:
                 raise Dur("2. burc secilmedi ama 2. isim yazilmis")
             k = kur(f["burc1"], f["renk"], f["olcu"], f["teslim"], f["isim1"], "", f["mesaj"])
+        if str(g.get("yeni_altin")).lower() == "true":      # yalniz deneme: gercek sipariste altin, siparisteki ilandan belli olur
+            if r:
+                raise Dur("yeni altin secenegi yalniz denemede (siparis no bos) kullanilir")
+            k["kalemler"][0]["altin"] = 2
         k.update(receipt_id=int(r or SAHTE_NO), kaynak="degisken" if r else "sahte")
         (K / "KISISEL.json").write_text(json.dumps(k, ensure_ascii=False), encoding="utf-8")
     (K / "R").write_text(r)
@@ -137,6 +141,8 @@ def denetle(okuma, r, form=None):
     k = json.loads(Path(okuma).read_text(encoding="utf-8"))
     ham = k.get("kalemler") or []
     kalemler, fark = [coz(x) for x in ham], ""
+    for h, x in zip(ham, kalemler):
+        x["altin"] = 2 if ana_ilan_mi(h) or ("_" in (ilan_ya_da_yok(x.get("listing_id")) or ["", ""])[0] and ilan(x.get("listing_id"))[1] == "baski" and acik("cift_yeni_altin")) else 1   # ana ilanin gorselleri yeni altinla: formla cozulse de ayni altin
     ana = [x for x in ham if ana_ilan_mi(x)]
     print(*map(maske, maskeler([str(v.get("deger") or "") for x in k.get("kalemler") or [] for v in x.get("varyasyon") or []
                                 if v.get("ad") not in ("Size", "Color", "Primary color", "Background Color", "Format")])), sep="\n")
@@ -152,6 +158,11 @@ def denetle(okuma, r, form=None):
             raise Dur("formdaki cift ya da baski / dijital secimi bu Etsy siparisinde yok")
         if not tek_mi(f["kalemler"][0]) and not musteri_yazmis(f["kalemler"][0]) and all(map(musteri_yazmis, ayni)):   # tek burcta bos form "yazisiz" demektir: asagida kontrol_et
             raise Dur("formda isim ve mesaj bos ama musteri Etsy'de yazmis: isimleri ve mesaji forma da yaz (musteri isimsiz istiyorsa isim kutularina burc adlari, mesaja Two Signs, One Bond)")
+        if len({x["altin"] for x in ayni}) > 1:             # eski ve yeni altin ayni sipariste: hangisi istendi, form soyleyemez
+            raise Dur("ayni cift bu sipariste hem kendi ilanindan hem listeden secilen ilandan alinmis: iki urun ayri ayri ele alinmali")
+        if ayni[0]["altin"] == 2:
+            f["kalemler"][0]["altin"] = 2
+            Path(form).write_text(json.dumps(f, ensure_ascii=False), encoding="utf-8")
         fark = ", ".join(min((farklar(x, f["kalemler"][0]) for x in ayni), key=len))
         if fark:
             fark = f"formdaki {fark} Etsy siparisinden farkli"

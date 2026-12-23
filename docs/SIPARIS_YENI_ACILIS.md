@@ -35,9 +35,14 @@ Tasarim ve yazi kurali Serdar 23 Ara: tek satilan posterde daire yok, isim altin
 - Ilanda renk iki yerde sorulur: farkliysa durur. Istege bagli kutu bos birakilinca Etsy okumasinda nasil gorundugu OLCULMEDI: kutu hic yoksa durur.
 - Acilis: Serdar'in ayri onayi; once ilan metnindeki "bos birakirsan burc adi yazilir" cumlesi degismeli (yeni kural: yazisiz). 24x30 bu tasarimda yok.
 
-## Iki burcu listeden secilen ilan (KAPALI: `ana_ilan_acik: false`; ilan henuz yok)
-`data/pod/ana_ilan_ids.csv` (listing_id, teslim) su an bos. Alici iki burcu ve iki ismi ayri sorularda verir; isim kendi burcuyla tasinir, ayni burcta 1. kisi solda.
+## Iki burcu listeden secilen ilan (anahtar `ana_ilan_acik`; yayin karari Serdar 23 Ara "bugun yayinlanacak")
+Ilan `data/pod/ana_ilan_ids.csv` (listing_id, teslim) tablosunda. Alici iki burcu ve iki ismi ayri sorularda verir; isim kendi burcuyla tasinir, ayni burcta 1. kisi solda.
 Burc 12 Ingilizce addan biri degilse, bir soru eksik / bos / iki kez ise uretilmez (belirsiz). Uretilen her ana ilan siparisi `kontrol_et` kalir (gercek siparis yazimi olculene kadar).
-- Acilis: ilan taslagi acilinca soru adlari canlidan okunup `girdi.ANA_KISI` ile karsilastirilir; numara tabloya yazilir; listeden secilen degerin gercek sipariste nasil geldigi OLCULMEDI,
-  ilk gercek siparis elle kontrol edilir.
+- Ilan: 4647046047 (baski). Soru adlari, 12 burc yazimi, 13 boy ve 6 renk 23 Ara'da taslagin canli okumasiyla karsilastirildi, ayni (kosu 51351524415).
+  Listeden secilen degerin GERCEK sipariste nasil geldigi olculmedi: ilk sipariste Etsy okumasina bakilir.
+- Altin: ana ilan siparisi YENI altinla (istek "altin": 2), 78 cift ilani ESKI altinla (1) uretilir; hangisi oldugu yalniz ilandan belli olur. Formla cozulen
+  siparis de ayni kurala uyar; ayni cift iki ilandan birden alinmissa form durur. Yeni altin paketi ayridir: yml ALTIN_UZAK + ALTIN_SHA
+  (hazirlayan: proje dosyalari siparis-yeni/paket_altin.py; kaynak standart/ALTIN2). Denemede formdaki "yeni_altin" kutusu.
+  Kapi `altin_boya`: cember, iki isim, mesaj, sonsuzluk, iki simge ayri ayri, bu ciftin tablosuyla yeniden boyanan ayni sekille karsilastirilir; yildizlarda yalniz sekil ve altin payi olculur.
+- `cift_yeni_altin`: true olunca 78 cift POSTER ilani da yeni altinla uretilir. Etsy gorselleriyle ayni anda, Serdar'in ayri onayiyla acilir; dijital ve tek burc icin ayrica is gerekir.
 - Otomatik tarama (kapali) yalniz 78 poster + 78 dijital listesine bakar: tek burc ve ana ilan siparisleri acilsa bile elle baslatilir.
