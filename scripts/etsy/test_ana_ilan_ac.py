@@ -170,7 +170,7 @@ kontrol("plan: 13 etiket, 78 secenek, 18 gorsel, sinirlar", len(P["etiketler"]) 
         and all(len(q["question_text"]) <= 45 and all(len(o["label"]) <= 20 for o in q.get("options", [])) for q in P["sorular"]))
 kontrol("plan: uzun tire yok, 24x30 yok", not re.search("[–—]", m) and "24×30" not in m)
 with E.artwork_kabul():
-    kontrol("plan: beyan cumlesi aciklamada", E.beyan_var(P["aciklama"], "en"))
+    kontrol("plan: beyan cumlesi iki aciklamada da", E.beyan_var(P["aciklama"], "en") and E.beyan_var(P["aciklama_yayin"], "en"))
 renk_kart = [(g["dosya"], g["renk"]) for g in P["gorseller"] if g.get("renk")]
 kontrol("plan: renk gorseli kendi renginin dosyasi", len(renk_kart) == 6 and all(r.upper().replace(" ", "_") in d for d, r in renk_kart))
 
@@ -303,14 +303,20 @@ t = copy.deepcopy(s); t.ilan[888] = dict(t.ilan[YENI], listing_id=888)
 kontrol("yayin: ayni baslikta ikinci taslak -> DUR", str(kos(t, "yayin", d)).startswith("DUR: bu baslikta") and t.ilan[YENI]["state"] == "draft")
 t = copy.deepcopy(s); t.bag[YENI].pop()
 kontrol("yayin: taslak temiz degil -> DUR", str(kos(t, "yayin", d)).startswith("DUR: taslak") and t.ilan[YENI]["state"] == "draft")
+P["aciklama_yayin"] = P_ASIL["aciklama_yayin"] + " premium"
+kontrol("yayin: yeni metinde yasak ifade -> yazim yok", "yasak" in str(kos(s, "yayin", d)) and s.ilan[YENI]["state"] == "draft" and len(s.yazim) == n)
+P["aciklama_yayin"] = P_ASIL["aciklama_yayin"]
 kontrol("yayin: PASS, tek PATCH, active", kos(s, "yayin", d) == 0 and s.yazim[n:] == [("PATCH", f"/shops/1/listings/{YENI}")] and s.ilan[YENI]["state"] == "active")
+kontrol("yayin: canlida duzeltilmis metin; eski metin kalirsa kontrol FAIL", s.ilan[YENI]["description"] == P["aciklama_yayin"] != P["aciklama"] and kos(s, "kontrol", d) == 0)
+t = copy.deepcopy(s); t.ilan[YENI]["description"] = P["aciklama"]
+kontrol("kontrol: yayinda eski metin -> FAIL", kos(t, "kontrol", d) == 1)
 kontrol("yayin: ikinci kez -> DUR", str(kos(s, "yayin", d)).startswith("DUR") and len(s.yazim) == n + 1)
 
 # --- yazma izin listesi
 api = M.Istemci(Token())
 api.lid = str(YENI)
 for ad, f in {"baska ilan": lambda: api.put_json("/listings/5/inventory", {}), "referans": lambda: api.put_json(f"/listings/{REF}/inventory", {}), "silme": lambda: api.delete(f"/listings/{YENI}"),
-              "yayin izni yokken PATCH": lambda: api.patch(f"/shops/1/listings/{YENI}", {"state": "active"}), "ikinci taslak": lambda: api.post("/shops/1/listings", {})}.items():
+              "yayin izni yokken PATCH": lambda: api.patch(f"/shops/1/listings/{YENI}", M.yayin_govde()), "ikinci taslak": lambda: api.post("/shops/1/listings", {})}.items():
     try:
         f(); ok = False
     except SystemExit as e:

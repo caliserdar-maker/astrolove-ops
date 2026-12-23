@@ -63,7 +63,7 @@ class Istemci(E.Etsy):
         if l and l != PLAN["referans"]:
             ok = ok or (m == "POST" and re.fullmatch(rf"/shops/\d+/listings/{l}/(images|variation-images|personalization\?supports_multiple_personalization_questions=true)", yol)) \
                 or (m == "PUT" and re.fullmatch(rf"(/listings/{l}/inventory|/shops/\d+/listings/{l}/properties/\d+)", yol)) \
-                or (self.yayin_izni and m == "PATCH" and re.fullmatch(rf"/shops/\d+/listings/{l}", yol) and veri == {"state": "active"})
+                or (self.yayin_izni and m == "PATCH" and re.fullmatch(rf"/shops/\d+/listings/{l}", yol) and veri == yayin_govde())
         if not ok:
             raise SystemExit(f"YASAK yazma: {m} {yol}")
 
@@ -77,6 +77,11 @@ class Istemci(E.Etsy):
 
 
 # ---------------------------------------------------------------- okuma
+def yayin_govde():
+    """Yayin PATCH'inin tek izinli govdesi. Metin duzeltmesi yayinla ayni istekte gider: taslaga ayri guncelleme ilani zaten yayina alirdi."""
+    return {"state": "active", "description": PLAN["aciklama_yayin"]}
+
+
 def fiyat(p):
     return round(float(p["amount"]) / float(p["divisor"]), 2) if isinstance(p, dict) else round(float(p), 2)
 
@@ -118,7 +123,7 @@ def ayni_baslik(api, shop, t):
             toplam = j.get("count") if toplam is None else toplam
             if not isinstance(toplam, int):
                 dur(f"{st} listesi yanitinda count yok")
-            bul += [(str(x["listing_id"]), st) for x in r if duz(x.get("title")) == t or duz(x.get("description")) == duz(PLAN["aciklama"])]
+            bul += [(str(x["listing_id"]), st) for x in r if duz(x.get("title")) == t or duz(x.get("description")) in (duz(PLAN["aciklama"]), duz(PLAN["aciklama_yayin"]))]
             n += len(r)
             off += len(r)
             if len(r) < 100:
@@ -204,7 +209,7 @@ def kontrol(api, shop, lid, ref, durum):
     q, oz, bag = sorular(api, lid), ozellikler(api, shop, lid), renk_bagi(api, shop, lid)
     R, kimlik, s = gorseller(L), renk_kimlikleri(inv), secenekler(inv)
     k = dict(ilan=str(L.get("listing_id")) == str(lid), durum=L.get("state") == durum, baslik=duz(L.get("title")) == PLAN["baslik"],
-             aciklama=duz(L.get("description")) == duz(PLAN["aciklama"]), etiket=[duz(t) for t in L.get("tags") or []] == PLAN["etiketler"],
+             aciklama=duz(L.get("description")) == duz(PLAN["aciklama_yayin" if durum == "active" else "aciklama"]), etiket=[duz(t) for t in L.get("tags") or []] == PLAN["etiketler"],
              malzeme=[duz(t) for t in L.get("materials") or []] == PLAN["malzeme"], kategori=L.get("taxonomy_id") == PLAN["kategori"],
              bolum=L.get("shop_section_id") == PLAN["bolum"], tur=(L.get("listing_type") or L.get("type")) == "physical", ortak=ortaklar(L) == ref["ortaklar"],
              gorsel_sayi_alt=[duz(x.get("alt_text")) for x in R] == [g["alt"] for g in PLAN["gorseller"]],
@@ -404,6 +409,8 @@ def yayin(api, shop, lid, ref, out, d=None):
     canli = {str(x.get("rank")): x.get("listing_image_id") for x in gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))}
     if (d or {}).get("gorsel") != ozetler() or d.get("kimlik") != canli or set(ozetler().values()) & set(PLAN["kullanilmaz"]):
         dur("taslaktaki gorseller plandaki (son onayli) gorseller degil; once --mod gorsel")
+    if E.metin_yasak_kapisi("PATCH", f"/shops/{shop}/listings/{lid}", data=yayin_govde(), mod="ENGEL"):
+        dur("yayin metninde yasak ya da baglamli ifade var")
     kotu = siparis_hazir(lid)
     if kotu:
         dur(f"siparis sistemi hazir degil: {kotu}; yayin yok")
@@ -416,7 +423,7 @@ def yayin(api, shop, lid, ref, out, d=None):
     api.lid, api.yayin_izni = str(lid), True
     try:
         with E.artwork_kabul():
-            api.patch(f"/shops/{shop}/listings/{lid}", {"state": "active"})
+            api.patch(f"/shops/{shop}/listings/{lid}", yayin_govde())
     finally:
         api.yayin_izni = False
     return kontrol_yaz(api, shop, lid, ref, "active", out, ad="YAYIN.json")
