@@ -13,6 +13,7 @@ import argparse
 import html
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -41,6 +42,12 @@ def plan_kapisi(h):
         v, n = y["value_ids"], y["values"]
         if not pid.isdigit() or not v or len(v) != len(n) or len(set(v)) != len(v) or any("," in x or not x.strip() for x in n):
             raise SystemExit(f"DUR: ozellik {pid} degerleri gecersiz")
+
+
+def gonderi(y):
+    """PUT govdesi. Etsy `values` icinde ( ) muhtemelen kabul etmez (canli 400 "Array input ... is malformed", kosu 51341120256): sondaki parantezli
+    ek metinden dusurulur, kimlik (value_ids) aynen gider; geri okumada kimlik ve Etsy'nin tam adi beklenir."""
+    return {"value_ids": ",".join(str(v) for v in y["value_ids"]), "values": ",".join(re.sub(r" \([^()]*\)$", "", v) for v in y["values"])}
 
 
 def canli_ozellik(P):
@@ -111,6 +118,11 @@ def yaz(api, shop, lid, h, out):
     f = fark(yedek["ilan"], L)
     if f or canli_ozellik(yedek["ozellikler"]) != canli_ozellik(P):
         raise SystemExit(f"DUR: {lid} yedekten sonra degismis: {f or 'ozellikler'}")
+    mf = metin_farki(P, h)
+    if mf:
+        kaydet(out, "SONUC.json", dict(listing_id=lid, sonuc="FAIL", metin_farki=mf))
+        E.log(f"{lid}: FAIL, canli ad / olcek beklenen degil, yazim yok: {mf}")
+        return 1
     if not e:
         kaydet(out, "SONUC.json", dict(listing_id=lid, sonuc="ZATEN_YENI", ozellik=canli_ozellik(P)))
         E.log(f"{lid}: ZATEN_YENI, yazim yok")
@@ -121,8 +133,7 @@ def yaz(api, shop, lid, h, out):
     for pid in e:
         y = h["yeni"][pid]
         try:
-            api.put(f"/shops/{shop}/listings/{lid}/properties/{pid}",
-                    {"value_ids": ",".join(str(v) for v in y["value_ids"]), "values": ",".join(y["values"])})
+            api.put(f"/shops/{shop}/listings/{lid}/properties/{pid}", gonderi(y))
         except (SystemExit, requests.RequestException, ValueError) as x:     # istek islenmis olabilir: geri okunur, sonuc canlidan cikar
             hata = f"{pid} {y['ad']}: {str(x)[:300]}"
             E.log(f"{lid}: PUT hatasi, kalanlar gonderilmedi: {hata}")

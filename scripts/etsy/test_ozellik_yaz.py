@@ -72,7 +72,7 @@ class Sahte:
         pid = url.rsplit("/", 1)[1]
         self.yazim.append((pid, data))
         h = self.hata.get(pid)
-        if h == 400 or h == "(" and "(" in data["values"]:
+        if h == 400 or "(" in str(data["values"]):          # canli davranis: parantezli metin 400
             return Yanit({}, self.kota, 400)
         v = data["value_ids"]
         if pid not in self.etkisiz and h != "yok502":
@@ -124,7 +124,7 @@ kontrol("oku: yazim yok, yedekte ilan + ozellik", r == 0 and not s.yazim and jso
 s = Sahte(); r, o = kos(s, "oku", "yaz")
 kontrol("yaz: PASS, 8 PUT, cok degerliler tam, Occasion ayni", r == 0 and sonuc(o)["sonuc"] == "PASS" and len(s.yazim) == 8
         and {k: sorted(v) for k, v in s.P.items()} == TAM and all(set(d) == {"value_ids", "values"} for _, d in s.yazim))
-kontrol("her PUT: ad / kimlik eslesmesi onayli", all(dict(zip(map(int, d["value_ids"].split(",")), d["values"].split(","))) == AD[p] for p, d in s.yazim))
+kontrol("her PUT: ad / kimlik eslesmesi onayli", all(dict(zip(map(int, d["value_ids"].split(",")), d["values"].split(","))) == {i: a.replace(" (ISO ratio)", "") for i, a in AD[p].items()} for p, d in s.yazim))
 kontrol("parantezli oran en son", s.yazim[-1][0] == "570246213622")
 r, o = kos(s, "oku", "yaz")
 kontrol("ikinci kosu: ZATEN_YENI", r == 0 and len(s.yazim) == 8 and sonuc(o)["sonuc"] == "ZATEN_YENI")
@@ -154,12 +154,18 @@ s = Sahte(etkisiz=("200",)); r, o = kos(s, "oku", "yaz")
 kontrol("yazilmayan ozellik: FAIL", r == 1 and list(sonuc(o)["ozellik_farki"]) == ["200"])
 s = Sahte(hata={"148789511775": 400}); r, o = kos(s, "oku", "yaz")
 kontrol("PUT 400: kalanlar gonderilmez, FAIL, hata kayitli", r == 1 and len(s.yazim) == 3 and sonuc(o)["sonuc"] == "FAIL" and "400" in sonuc(o)["hata"])
-s = Sahte(hata={"570246213622": "("}); r, o = kos(s, "oku", "yaz")
-kontrol("Etsy parantezi reddederse: diger 7 yazili, FAIL", r == 1 and len(s.yazim) == 8 and list(sonuc(o)["ozellik_farki"]) == ["570246213622"])
+kontrol("parantez gonderilmez, kimlik gider", dict(value_ids="5179,5171,5174,5183,5172", values="2:3,3:4,4:5,5:7,11:14") == M.gonderi(M.ILANLAR[LID]["yeni"]["570246213622"]))
+s = Sahte(props={**OCC, **{k: v for k, v in PLAN.items() if k != "570246213622"}}); r, o = kos(s, "oku", "yaz")
+kontrol("canli yarim durum (7 yazili): yalniz oran yazilir, PASS", r == 0 and [p for p, _ in s.yazim] == ["570246213622"])
+_g, M.gonderi = M.gonderi, lambda y: {"value_ids": ",".join(map(str, y["value_ids"])), "values": ",".join(y["values"])}
+s = Sahte(); r, o = kos(s, "oku", "yaz"); M.gonderi = _g
+kontrol("mutasyon: parantez gonderilirse diger 7 yazili, FAIL", r == 1 and len(s.yazim) == 8 and list(sonuc(o)["ozellik_farki"]) == ["570246213622"])
 dur("kimliksiz ama metinli kayit", Sahte(props={**OCC, "9": []}, ham={"9": dict(values=["x"])}))
 for ad, h_ in (("ad", dict(values=["Red"])), ("olcek", dict(scale_id=5))):
     s = Sahte(ham={"200": h_}, props=OCC); r, o = kos(s, "oku", "yaz")
     kontrol(f"geri okumada {ad} farkli: FAIL", r == 1 and list(sonuc(o)["metin_farki"]) == ["200"])
+s = Sahte(ham={"570246213622": dict(values=["2:3", "3:4", "4:5", "5:7", "11:14"])}); r1, _ = kos(s, "oku", "yaz"); n = len(s.yazim); r2, o = kos(s, "oku", "yaz")
+kontrol("ad farki FAIL'i ikinci kosuda da FAIL, yeni yazim yok", r1 == 1 and r2 == 1 and sonuc(o)["sonuc"] == "FAIL" and len(s.yazim) == n == 8)
 s = Sahte(ham={"400394338806": dict(values=["Zodiac", "Stars &amp; celestial"])}); r, o = kos(s, "oku", "yaz")
 kontrol("geri okumada HTML kodlu ad: PASS", r == 0)
 s = Sahte(hata={"570246213622": "zaman"}); r, o = kos(s, "oku", "yaz")
