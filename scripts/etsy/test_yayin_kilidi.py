@@ -46,7 +46,7 @@ WF = KOK / ".github" / "workflows"
 # dosya -> (yazan job, yazim modu W)
 CANLI = "inputs.apply && inputs.confirm == 'CANLI'"     # I4 5: confirm=CANLI degilse onay sorulmaz (kapi atlanir, girdi kapisi DUR)
 KAPILI = {"wp-listing-activate.yml": ("activate", CANLI),
-          "ana-ilan.yml": ("ana-ilan", "inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN'"),
+          "ana-ilan.yml": ("ana-ilan", "(inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN') || (inputs.mod == 'canli' && inputs.confirm == 'ANA_ILAN_CANLI')"),
           "dijital77.yml": ("dijital77", "inputs.mod == 'etkinlestir-hepsi' && inputs.confirm == 'DIJITAL77_YAYIN'"),
           "pod-night.yml": ("night", "!inputs.dry_run"),
           "pod-desc-update.yml": ("desc", "!inputs.dry_run"),

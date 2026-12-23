@@ -1,6 +1,7 @@
 name: ana-ilan
 # TEK ana ilan ("istedigin iki burc" baskili cift posteri; Serdar 23 Ara 2026 "bugun yayinlanacak"). Betik: scripts/etsy/ana_ilan_ac.py, icerik ana_ilan.json.
 # oku / kontrol: SALT OKUMA. taslak: tek TASLAK acar ya da yarim taslagi tamamlar; gorsel: taslagin degisen gorsellerini yeniler (confirm ANA_ILAN_TASLAK). yayin: YAYINA ALIR (confirm ANA_ILAN_YAYIN + Serdar onayi).
+# canli: YAYINDAKI ilanin degisen gorsellerini yeniler, planda film varsa ekler (confirm ANA_ILAN_CANLI + Serdar onayi); sonunda canliyi geri okur.
 # Gorseller ve durum dosyasi Drive ASTROLOVE/TEMP/ANA_ILAN altindadir (gorseller sha256 ile dogrulanir); depoya tasarim girmez.
 permissions:
   actions: read
@@ -8,17 +9,17 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "oku | taslak | gorsel | kontrol | yayin", required: true, type: choice, options: [oku, taslak, gorsel, kontrol, yayin], default: oku}
-      confirm: {description: "taslak, gorsel: ANA_ILAN_TASLAK | yayin: ANA_ILAN_YAYIN", required: false, default: ""}
+      mod: {description: "oku | taslak | gorsel | canli | kontrol | yayin", required: true, type: choice, options: [oku, taslak, gorsel, canli, kontrol, yayin], default: oku}
+      confirm: {description: "taslak, gorsel: ANA_ILAN_TASLAK | yayin: ANA_ILAN_YAYIN | canli: ANA_ILAN_CANLI", required: false, default: ""}
 jobs:
   serdar-onay:
-    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yalniz yayin + confirm ANA_ILAN_YAYIN (taslagi yayina alir) Serdar onayi ister.
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yalniz yayin + confirm ANA_ILAN_YAYIN (taslagi yayina alir) ve canli + confirm ANA_ILAN_CANLI (yayindaki ilanin gorsel / filmi) Serdar onayi ister.
     # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
     # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
     # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
     # Korumasi adimi environment'i okur, required_reviewers'da depo sahibi yoksa FAIL (u2-ilan-yazici ile ayni adim). Sir yok, Etsy yok.
     # Denetim: scripts/etsy/u2_env_koruma.py --is-akisi-kok (test_yayin_kilidi.py, CI ai-beyan-test v2-test).
-    if: ${{ inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN' }}
+    if: ${{ (inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN') || (inputs.mod == 'canli' && inputs.confirm == 'ANA_ILAN_CANLI') }}
     environment: serdar-yayin
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -54,7 +55,7 @@ jobs:
           echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"
   ana-ilan:
     needs: serdar-onay
-    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!(inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN') && needs.serdar-onay.result == 'skipped')) }}
+    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!((inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN') || (inputs.mod == 'canli' && inputs.confirm == 'ANA_ILAN_CANLI')) && needs.serdar-onay.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -65,7 +66,7 @@ jobs:
     steps:
       - name: Serdar onay sonucu (yazim modunda zorunlu)
         env:
-          YAZIM: ${{ inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN' }}
+          YAZIM: ${{ (inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN') || (inputs.mod == 'canli' && inputs.confirm == 'ANA_ILAN_CANLI') }}
           ONAY: ${{ needs.serdar-onay.result }}
           ONAY_DENEME: ${{ needs.serdar-onay.outputs.deneme }}
           KOSU_DENEME: ${{ github.run_attempt }}
@@ -88,9 +89,9 @@ jobs:
           set -euo pipefail
           case "$MOD" in
             oku|kontrol) ;;
-            taslak|gorsel|yayin)
+            taslak|gorsel|canli|yayin)
               [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim yalniz main'den"; exit 1; }
-              BEKLENEN=ANA_ILAN_TASLAK; [ "$MOD" = "yayin" ] && BEKLENEN=ANA_ILAN_YAYIN
+              BEKLENEN=ANA_ILAN_TASLAK; if [ "$MOD" = "yayin" ]; then BEKLENEN=ANA_ILAN_YAYIN; elif [ "$MOD" = "canli" ]; then BEKLENEN=ANA_ILAN_CANLI; fi
               [ -n "$CONFIRM" ] && [ "$CONFIRM" = "$BEKLENEN" ] || { echo "::error::confirm $BEKLENEN olmali"; exit 1; } ;;
             *) echo "::error::mod"; exit 1 ;;
           esac
@@ -116,7 +117,15 @@ jobs:
           if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
             echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
           fi
-          if [ "$MOD" = "taslak" ] || [ "$MOD" = "gorsel" ]; then rclone copy "$HEDEF/GORSEL_SON" _medya -q; fi
+          if [ "$MOD" = "taslak" ] || [ "$MOD" = "gorsel" ] || [ "$MOD" = "canli" ]; then rclone copy "$HEDEF/GORSEL_SON" _medya -q; fi
+          if [ "$MOD" = "canli" ]; then
+            FILM=$(python3 -c "import json; print((json.load(open('scripts/etsy/ana_ilan.json')).get('film') or {}).get('dosya', ''))")
+            if [ -n "$FILM" ]; then   # film parcali durur; butunlugu betik sha256 ile dogrular
+              rclone copy "$HEDEF/FILM" _medya -q
+              ls _medya/FILM.parca[0-9] >/dev/null
+              cat _medya/FILM.parca[0-9] > "_medya/$FILM"
+            fi
+          fi
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -141,7 +150,8 @@ jobs:
         if: ${{ always() }}
         run: |
           RC=0
-          if { [ "$MOD" = "taslak" ] || [ "$MOD" = "gorsel" ]; } && [ -f _work/DURUM.json ]; then rclone copyto _work/DURUM.json "$HEDEF/DURUM.json" || { echo "::error::durum yazilamadi: $(cat _work/DURUM.json)"; RC=1; }; fi
+          if { [ "$MOD" = "taslak" ] || [ "$MOD" = "gorsel" ] || [ "$MOD" = "canli" ]; } && [ -f _work/DURUM.json ]; then
+            for i in 1 2 3; do if rclone copyto _work/DURUM.json "$HEDEF/DURUM.json"; then break; elif [ "$i" -lt 3 ]; then sleep 5; else false; fi; done || { echo "::error::durum yazilamadi: $(cat _work/DURUM.json)"; RC=1; }; fi
           if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi
           if ls _out/* >/dev/null 2>&1; then
             if python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out; then
