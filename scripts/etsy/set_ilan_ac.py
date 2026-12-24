@@ -72,6 +72,8 @@ def plan_kur(urun):
     P.setdefault("aciklama_yayin", P["aciklama"])   # farkliysa yeni metin yayin istegiyle gider
     A.PLAN, A.ISTEK = P, 200 + E.KAPAT_ISTEK
     tek = bool(P.get("tek"))
+    if tek:
+        P["urun"] = urun
     if tek and (len(P["boylar"]) != 1 or P["boylar"][0][0] or P["renkler"] != [""]):
         A.dur(f"set_{urun}.json: seceneksiz urunde boylar [[\"\", fiyat]] ve renkler [\"\"] olmali")
     if tek and not P.get("gecici") and not (P.get("kargo") and P.get("ortak") and P.get("ozellik_yeni")):
@@ -342,6 +344,18 @@ def yenile(api, shop, ref, medya, durum_yol, out):
     return A.kontrol_yaz(api, shop, lid, ref, "draft", out)
 
 
+def siparis_tek(G, lid):
+    """Seceneksiz baskili urun (basili takvim) -> eksikler. Sozlesme: girdi.ozel_baski(ilan no) -> {"urun": "takvim_basili", "sorular": plandaki bicimde soru listesi} ya da None;
+    config/siparis_yeni.json'da "acik" ve "takvim_basili_acik": true. Dijital takvimin anahtarindan ayri."""
+    P, x = A.PLAN, G.ozel_baski(lid) if hasattr(G, "ozel_baski") else None
+    if not x or x.get("urun") != f"{P['urun']}_basili":
+        return ["siparis sistemi bu urunu tanimiyor"]
+    kotu = [f"siparis anahtari ({a}) kapali" for a in ("acik", f"{x['urun']}_acik") if G.acik(a) is not True]
+    if not P["sorular"] or A.soru_ozeti(x.get("sorular") or []) != A.soru_ozeti(P["sorular"]):
+        kotu.append("sorular siparis sistemindekiyle ayni degil")
+    return kotu
+
+
 def siparis_hazir(lid, kok=A.KOK):
     """Siparis sistemi bu urunu (set, kedi / kopek) taniyor, anahtari acik; soru, secenek, boy ve renk adlari ayni mi -> eksikler"""
     yol = Path(kok, "scripts", "siparis_yeni", "girdi.py")
@@ -354,6 +368,8 @@ def siparis_hazir(lid, kok=A.KOK):
         spec.loader.exec_module(G)
     finally:
         sys.path.remove(str(yol.parent))
+    if A.PLAN.get("tek"):
+        return siparis_tek(G, lid)
     n, h = G.set_ilani(lid), G.hayvan_ilani(lid)     # n: 3 ya da 2 pano; h: KEDI / KOPEK
     if not n and not h:
         return ["siparis sistemi bu urunu tanimiyor"]

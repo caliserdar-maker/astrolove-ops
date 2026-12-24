@@ -21,6 +21,8 @@ para = lambda n: None if n is None else dict(amount=round(n * 100), divisor=100)
 
 
 class TakvimSahte(Sahte):
+    dijital = "active"
+
     def __init__(self, ulkeler=(("US", 0, 0),), **k):
         super().__init__(**k)
         self.profil = dict(shipping_profile_id=70, title="US Free", origin_country_iso="US", shipping_profile_destinations=[dict(destination_country_iso=u, primary_cost=para(a), secondary_cost=para(b)) for u, a, b in ulkeler])
@@ -45,6 +47,8 @@ class TakvimSahte(Sahte):
             if self.ref_durum and yol == f"/listings/{U['referans']}":
                 r = super().request(method, url, **k)
                 return y(dict(r.json(), state=self.ref_durum))
+            if yol == "/listings/4647779164":          # dijital takvim: basilinin yayin metninde linki var
+                return y(dict(listing_id=4647779164, state=self.dijital, title="d"))
             if yol == "/listings/4647046047":
                 return y(dict(listing_id=4647046047, state="active", title="t"))
         if method == "PUT" and yol == f"/listings/{YENI}/inventory":
@@ -154,6 +158,46 @@ for Sinif, env in ((TakvimSahte, 1), (HazirSahte, 0)):
         kontrol(f"kontrol: {ad} -> DUR", "envanter bicimi" in str(kos(x, "kontrol", d, "")))
     x = copy.deepcopy(s); x.inv[YENI]["products"][0]["property_values"] = [dict(property_id=200, values=["a"])]
     kontrol("kontrol: secenekli envanter DUR", "envanter bicimi" in str(kos(x, "kontrol", d, "")))
+
+# --- yayin: siparis yolu taniyip aciksa, link yayindaysa
+def siparis(urun="takvim_basili", sorular=None, ayar=None, taniyor=True):
+    """Sahte depo koku: siparis girdisi + anahtar dosyasi"""
+    k = Path(tempfile.mkdtemp()); (k / "scripts/siparis_yeni").mkdir(parents=True)
+    veri = dict(urun=urun, sorular=U["sorular"] if sorular is None else sorular)
+    ayar = dict(acik=True, takvim_basili_acik=True) if ayar is None else ayar
+    (k / "scripts/siparis_yeni/girdi.py").write_text(f"V, D = {veri!r}, {ayar!r}\nacik = lambda a, lid=None: D.get(a) is True or (isinstance(D.get(a), list) and lid is not None and str(lid) in D[a])\n" + (f"ozel_baski = lambda lid: V if lid == '{YENI}' else None\n" if taniyor else ""), encoding="utf-8")
+    return k
+
+
+HAZIR, DIJITAL = S.siparis_hazir, "4647779164"
+YENI_METIN = U["aciklama"] + "\n✦ The same calendar as a printable PDF (digital, no physical item):\nhttps://www.etsy.com/listing/" + DIJITAL
+
+
+def yayin_dene(kok, dijital="active", **ek):
+    S.siparis_hazir = HAZIR
+    plan(); s, d = HazirSahte(), yeni()
+    assert kos(s, "taslak", d) == 0
+    plan(aciklama_yayin=YENI_METIN, **ek); s.dijital, n = dijital, len(s.yazim)
+    S.siparis_hazir = lambda lid: HAZIR(lid, kok)
+    r = kos(s, "yayin", d, "SET_ILAN_YAYIN")
+    S.siparis_hazir = HAZIR
+    return r, s.ilan[YENI], len(s.yazim) - n
+
+
+r, L, n = yayin_dene(siparis())
+kontrol("yayin: tek yazim, yayinda, aciklamada dijitalin linki", r == 0 and L["state"] == "active" and n == 1 and html.unescape(L["description"]) == YENI_METIN)
+for ad, kok_, ne in (("siparis girdisi tanimiyor", siparis(taniyor=False), "tanimiyor"), ("dijital urun adi donerse", siparis(urun="takvim"), "tanimiyor"), ("ana anahtar kapali", siparis(ayar=dict(acik=False, takvim_basili_acik=True)), "(acik) kapali"),
+                     ("takvim anahtari kapali", siparis(ayar=dict(acik=True, takvim_acik=True)), "takvim_basili_acik"), ("anahtar liste", siparis(ayar=dict(acik=True, takvim_basili_acik=[str(YENI)])), "takvim_basili_acik"),
+                     ("soru eksik", siparis(sorular=U["sorular"][:4]), "sorular"), ("soru siniri farkli", siparis(sorular=[dict(q, max_allowed_characters=99) if q.get("max_allowed_characters") else q for q in U["sorular"]]), "sorular"), ("soru listesi bos", siparis(sorular=[]), "sorular"),
+                     ("yonerge farkli", siparis(sorular=[dict(U["sorular"][0], instructions="x"), *U["sorular"][1:]]), "sorular"), ("soru zorunlu degil", siparis(sorular=[dict(U["sorular"][0], required=False), *U["sorular"][1:]]), "sorular"),
+                     ("bir renk adi farkli", siparis(sorular=[dict(q, options=[dict(label="Navy"), *q["options"][1:]]) if q.get("options") else q for q in U["sorular"]]), "sorular")):
+    r, L, n = yayin_dene(kok_)
+    kontrol(f"yayin: {ad} -> DUR, yazim yok, taslak kalir", ne in str(r) and L["state"] == "draft" and n == 0)
+G_ = type("G", (), dict(ozel_baski=staticmethod(lambda lid: dict(urun="takvim_basili", sorular=[])), acik=staticmethod(lambda a, lid=None: True)))
+plan(); S.plan_kur("takvim"); S.A.PLAN["sorular"] = []
+kontrol("yayin: planda soru yoksa hazir degil", S.siparis_tek(G_, YENI) == ["sorular siparis sistemindekiyle ayni degil"])
+r, L, n = yayin_dene(siparis(), "draft")
+kontrol("yayin: dijital henuz yayinda degilse DUR, yazim yok", "link yayinda degil" in str(r) and L["state"] == "draft" and n == 0)
 
 # --- oteki setler etkilenmez
 S.PLAN_KOK = BURASI
