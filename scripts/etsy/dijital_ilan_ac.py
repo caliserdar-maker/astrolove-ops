@@ -55,7 +55,8 @@ ILK_OZET = {"4647267092": "eaf0621f9d7c0adc906d92df0af79ccc3041496db9a6011205cb8
             "4647256084": "16489f3662fbe20360101599baa635c2255aef6c1b2a58294bfba3bcdddb5deb",
             "4647300326": "d7f79efc5006a97f04ca0bac1bc17fbb089249922531d2a32eaa581ba2a3c058",
             "4647633091": "68f73ea86d85d291523fa79ea11d398e88606a07cd7ba4693c56dc920dcd5abf",
-            "4647639934": "e6cef6ffd87125369bafcd13a6190227dc2cade44511e223372640bd02ead18c"}
+            "4647639934": "e6cef6ffd87125369bafcd13a6190227dc2cade44511e223372640bd02ead18c",
+            "4647651546": "27fece9da59cbb31af218d3df771d1935bfe753b48a0874b9bb7c9078e538d16"}
 KISISEL = "personalization?supports_multiple_personalization_questions=true"
 AZAMI_DOSYA, AZAMI_BOY = 5, 20 * 1024 * 1024          # Etsy: ilan basina 5 dosya, dosya basina 20 MB
 SABIT = dict(who_made="i_did", is_supply=False, should_auto_renew=True)          # when_made plandan (yil araligi yilbasinda degisir)

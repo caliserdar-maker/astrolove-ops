@@ -208,7 +208,7 @@ z, d = acik(patch_kod=500); r, x = loglu(lambda: kos(z, "yayin", d)); z.patch_ko
 Path(d, "DURUM.json").write_text([q for q in x if q.startswith(D.DEGISIM_KAYDI)][-1][len(D.DEGISIM_KAYDI):])
 kontrol("yayin: yayin istegi gittikten sonra kaybolan DURUM.json logdaki son satirdan geri konur, ikinci PATCH yok", kos(z, "yayin", d) == 0 and kos(z, "kontrol", d) == 0 and z.ilan[YENI]["state"] == "active" and len({str(g) for g in z.govdeler}) == 1)
 kur("ayniay", U); z, d = acik(); j = durum(d); j["yayin_deneme"] = True; Path(d, "DURUM.json").write_text(json.dumps(j)); z.post_ = z.post; z.post = gecis; r, x = loglu(lambda: kos(z, "degistir", d))
-kontrol("degistir: ilana daha once onayli yayin istegi gitmisse bekci kapatmaz, yalniz haber yazar", "DUR" in str(r) and z.ilan[YENI]["state"] == "active" and any("TASLAK DEGIL" in q for q in x))
+kontrol("degistir: ilana daha once onayli yayin istegi gitmisse bekci kapatmaz, yalniz haber yazar", "DUR" in str(r) and z.ilan[YENI]["state"] == "active" and not z.govdeler and any("TASLAK DEGIL" in q for q in x))
 z, d = acik(); z.ilan[YENI]["state"] = "inactive"
 kontrol("yayin: pasif ilan -> toparlama belgesini gosterir, yazmaz", "Pasif kalan ilan" in str(kos(z, "yayin", d)) and not z.yazim)
 z, d = acik(); z.kes = 5; kos(z, "yayin", d); z.kes = None; kur("ayniay", U, medya=False); n2 = len(z.yazim)
@@ -343,7 +343,7 @@ kontrol("is akisi: Serdar'in onay ekraninda adim ve urun gorunur", re.search(r"^
 kontrol("is akisi indirme: oku ve kontrol hicbir girdi indirmez", indir("kontrol", ESKI)[1:] == (None, None) and indir("oku", ESKI)[1:] == (None, None))
 
 # --- 23 / 24 Ara'da bu surumden once acilan taslaklarin sabit ozetleri kazayla degismesin
-kontrol("ILK_OZET: sabit", hashlib.sha256(json.dumps(D.ILK_OZET, sort_keys=True).encode()).hexdigest() == "f177f7905b3d825728c5c78252ecc7fecf561b63cf1b5f627fb29df26ac0bdb1")
+kontrol("ILK_OZET: sabit", hashlib.sha256(json.dumps(D.ILK_OZET, sort_keys=True).encode()).hexdigest() == "45de2dcfbca74688c553bb86cc965d3956fd9d06fbd336f7b142a962f2c160d1")
 
 print(f"\n{'FAIL ' + str(HATA) if HATA else 'HEPSI PASS'}")
 sys.exit(1 if HATA else 0)

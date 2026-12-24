@@ -48,7 +48,7 @@ def plan_kur(cift):
     y = TOPLU["yedek"].get(lid) or {}
     return dict(ilan=lid, cift=cift, kutular=[f"Name Under {a} (Left)", f"Name Under {a} (Right)"] if ayni else [f"Name Under {a}", f"Name Under {b}"],
                 kaldir_boy=TOPLU["kaldir_boy_eski" if eski else "kaldir_boy"], boylar=TOPLU["boylar"], secenek_donusum=TOPLU["donusum"] if eski else None,
-                yedek_kosu=y.get("kosu", ""), yedek_sha256=y.get("sha256", ""), metin=TOPLU["metin"], metin_ceviri=TOPLU["metin_ceviri"], film=dict(eski_id=None, sha256="", acik=False),
+                yedek_kosu=y.get("kosu", ""), yedek_sha256=y.get("sha256", ""), metin=TOPLU["metin"], metin_ceviri=TOPLU["metin_ceviri"], film=dict(eski_id=None, sha256="", acik=[]),
                 gorseller=[dict(dosya=g["dosya"], alt=(g.get("alt_ayni") if ayni and g.get("alt_ayni") else g["alt"]).format(a=a, b=b), sha256=s, **({"renk": g["renk"]} if g.get("renk") else {}))
                            for g, s in zip(TOPLU["gorseller"], TOPLU["gorsel_sha"][cift], strict=True)], **{"not": "cercevesiz"})
 
