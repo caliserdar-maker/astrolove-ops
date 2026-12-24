@@ -7,11 +7,13 @@ Hazirlik onayi Serdar 24 Ara 2026 (Soru 72 "Evet"); her canli yazim serdar-yayin
                ilan ilan: taze ozellik okumasi yedekle ayniysa yazilir; ozellikler VE ilanin diger her alani geri okunur; ilk farkta kalanlar gonderilmez.
   --mod geri : --confirm OZEL_GUN_GERI. Yalniz Holiday alanini Christmas'a dondurur (yedegin tamamini geri koyan bir yol DEGILDIR); Holiday'i
                Valentine's Day olmayan ilan atlanir ve raporda yazar. haric listesine bakmaz.
-  --kapsam   : deneme = ozel_gun_78.json'daki tek ilan; kalan = haric disindaki butun ilanlar (yaz icin --deneme-rapor: denemenin PASS raporu);
+  --kapsam   : deneme = ozel_gun_78.json'daki tek ilan; kalan = haric disindaki butun ilanlar (deneme disinda yaz icin --deneme-rapor: denemenin PASS raporu);
                tek = --ilan ile verilen ilan (haric listesindeki ilan yazilmaz).
 Gorsel araci (cift_poster_toplu / boga_basak_ilan) ozellikleri yedekle kiyaslar: yedegi alinmis ilan Holiday degisince ne yazilir ne geri alinir. Bu yuzden
 o ilanlar gorsel yazimi bitene kadar haric listesinde kalir (kapsam() denetler); gorseli geri almak gerekirse ONCE bu arac geri + tek, sonra gorsel geri.
-Istek: oku 2 + N, yaz 1 + 4N (N = yazilacak ilan). Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
+Deneme yazilip raporu PASS olmadiysa: geri (deneme) + yeniden deneme. FAIL veren ilan yeniden kosuda "tamam" sayilabilir: once elle bakilir. Silinen
+ya da basligi / kategorisi degisen ilan geri + kalan kosusunu durdurur; o zaman geri + tek.
+Istek: oku 2 + N, yaz 1 + 4N, deneme disinda + 1 (N = yazilacak ilan). Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
 import argparse
 import csv
 import datetime as dt
@@ -33,7 +35,8 @@ NOEL, SEVGILILER = (35, "Christmas"), (48, "Valentine's Day")          # canli t
 BEKLE_SN = 5
 GECICI = {"views", "num_favorers", "updated_timestamp", "last_modified_timestamp"}   # yazimdan bagimsiz degisen alanlar
 PLAN = json.loads(Path(__file__).with_name("ozel_gun_78.json").read_text(encoding="utf-8"))
-SATIS = {"quantity", "state_timestamp", "ending_timestamp"}   # adet azaldiysa satis olmustur: bu alanlar farktan sayilmaz, loga yazilir
+SATIS = {"quantity", "state_timestamp", "ending_timestamp", "creation_timestamp", "created_timestamp"}   # adet en cok SATIS_ADET azaldiysa satistir: farktan sayilmaz, loga yazilir
+SATIS_ADET = 5
 TOPLU_YEDEK = set(json.loads(Path(__file__).with_name("cift_poster_toplu.json").read_text(encoding="utf-8"))["yedek"])
 ILANLAR = {r["listing_id"]: r for r in csv.DictReader(open(Path(__file__).resolve().parents[2] / "data/pod/pod78_ids.csv", encoding="utf-8"))}
 
@@ -106,7 +109,7 @@ def hedef(P, yeni):
 
 def fark(a, b):
     f = {k for k in set(a) | set(b) if k not in GECICI and a.get(k) != b.get(k)}
-    if "quantity" in f and isinstance(a.get("quantity"), int) and isinstance(b.get("quantity"), int) and b["quantity"] < a["quantity"]:
+    if "quantity" in f and isinstance(a.get("quantity"), int) and isinstance(b.get("quantity"), int) and 0 < a["quantity"] - b["quantity"] <= SATIS_ADET:
         E.log(f"  {b.get('listing_id')}: adet {a['quantity']} -> {b['quantity']} (satis); fark sayilmadi")
         f -= SATIS
     return sorted(f)
@@ -168,12 +171,14 @@ def tek_yaz(api, shop, lid, L, P, yeni):
     return "FAIL", f"{hata or ''} ozellik {'tamam' if c == hedef(P, yeni) else c} | diger alan farki {f or 'yok'}".strip()
 
 
-def deneme_kapisi(yol):
-    """Kalanlar yalniz denemenin PASS raporuyla acilir (Holiday'in dogru olmasi yetmez: deneme baska alani bozmus olabilir)."""
+def deneme_kapisi(api, shop, yol):
+    """Deneme disindaki her yazim: denemenin PASS raporu (baska alani bozmamis) VE deneme ilani su an yeni degerde (geri alinmamis)."""
     p = Path(yol or "yok")
     r = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     if set(r) != {PLAN["deneme"]} or r[PLAN["deneme"]].get("sonuc") != "PASS" or r[PLAN["deneme"]].get("yeni") != SEVGILILER[1]:
         dur("once deneme ilani yazilip bakilmali (denemenin PASS raporu yok)")
+    if sade(ozellik_oku(api, shop, PLAN["deneme"])).get(OZELLIK) != deger(SEVGILILER):
+        dur("deneme ilani su an Valentine's Day degil (geri alinmis olabilir); yazim yok")
 
 
 def yaz(api, shop, idler, mod, out):
@@ -215,7 +220,7 @@ def main(argv=None):
     ap.add_argument("--mod", required=True, choices=["oku", "yaz", "geri"])
     ap.add_argument("--kapsam", required=True, choices=["deneme", "kalan", "tek"])
     ap.add_argument("--ilan", default="")
-    ap.add_argument("--deneme-rapor", default="", help="kalan + yaz: denemenin RAPOR.json dosyasi")
+    ap.add_argument("--deneme-rapor", default="", help="yaz, kalan ve tek: denemenin RAPOR.json dosyasi")
     ap.add_argument("--yon", choices=["yaz", "geri"], default="yaz", help="oku icin: hangi yazimin yedegi")
     ap.add_argument("--out", required=True)
     ap.add_argument("--confirm", default="")
@@ -224,8 +229,6 @@ def main(argv=None):
         dur(f"yazim icin --confirm {ONAY[a.mod]}")
     if a.mod == "yaz" and bugun() < PLAN["ilk_gun"]:
         dur(f"yazim {PLAN['ilk_gun']} gununden once yok")
-    if a.mod == "yaz" and a.kapsam == "kalan":
-        deneme_kapisi(a.deneme_rapor)
     idler = kapsam(a.kapsam, a.ilan, a.yon if a.mod == "oku" else a.mod)
     key, sec, shop = (os.environ[k] for k in ("ETSY_API_KEY", "ETSY_SHARED_SECRET", "ETSY_SHOP_ID"))
     E.mask(key)
@@ -237,6 +240,8 @@ def main(argv=None):
     if a.mod == "oku":
         oku(api, shop, idler, a.yon, a.out)
         return 0
+    if a.mod == "yaz" and a.kapsam != "deneme":
+        deneme_kapisi(api, shop, a.deneme_rapor)
     return yaz(api, shop, idler, a.mod, a.out)
 
 

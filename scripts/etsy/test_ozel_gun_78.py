@@ -25,8 +25,11 @@ E.time.sleep = lambda n: None
 E.log = lambda m: None
 os.environ.update(ETSY_API_KEY="k", ETSY_SHARED_SECRET="s", ETSY_SHOP_ID="1", TOKEN_FILE="yok")
 D, H, BB = M.PLAN["deneme"], str(M.OZELLIK), "4570226386"
-HARIC_ASIL = copy.deepcopy(M.PLAN["haric"])
-GORSEL_YEDEK, M.TOPLU_YEDEK = M.TOPLU_YEDEK, set()          # canli plan ayri sinanir
+# Senaryolar sabit sahte planla kosar: canli haric / gorseli_biten listesi ya da gorsel yedekleri degisince bu test (ve is akisi) kilitlenmez.
+# Canli planin gorsel araciyla tutarliligini oku / yaz sirasinda kapsam() denetler (geri kilitlenmez).
+CANLI = copy.deepcopy(M.PLAN)
+M.PLAN.update(haric={BB: "sinama"}, gorseli_biten=[])
+M.TOPLU_YEDEK = set()
 SEV = ([48], ["Valentine's Day"])
 
 
@@ -131,7 +134,7 @@ KALAN = [i for i in M.ILANLAR if i not in M.PLAN["haric"]]
 N = len(KALAN)
 
 # ---- plan: Serdar'in onayladigi kapsam
-kontrol("plan: 78 ilan, deneme yeni kurulumlu tek ilan, Boga-Basak ya haric ya planda", len(M.ILANLAR) == 78 and D not in M.PLAN["haric"] and set(M.PLAN["haric"]) <= {*M.ILANLAR})
+kontrol("canli plan: 78 ilan, listelerde yabanci ilan yok, deneme haric degil", len(M.ILANLAR) == 78 and {D, *CANLI["haric"], *CANLI["gorseli_biten"]} <= {*M.ILANLAR} and D not in CANLI["haric"])
 kontrol("plan: 26 Aralik'tan once yazim yok; degerler Holiday 35 -> 48 (canli taksonomi, kosu 51569163164)", M.PLAN["ilk_gun"] == "2026-12-26" and (M.OZELLIK, M.NOEL, M.SEVGILILER) == (46803063659, (35, "Christmas"), (48, "Valentine's Day")))
 
 # ---- salt okuma
@@ -157,7 +160,7 @@ kontrol("deneme: yalniz tek ilan yazilir, PASS, istek 3 + 1 + 4", k == 0 and s.y
 kontrol("deneme: diger ozellik ayni", s.P[D]["145330288592"] == ([2354], ["Bedroom"]))
 
 # ---- kalan
-for ad, a in {"rapor yok": dict(rapor=""), "deneme FAIL": dict(rapor="FAIL"), "rapor geri kosusunun": dict(yeni="Christmas"), "baska ilanin raporu": dict(kim=BB)}.items():
+for ad, a in {"rapor yok": dict(rapor=""), "deneme FAIL": dict(rapor="FAIL"), "deneme BELIRSIZ": dict(rapor="BELIRSIZ"), "deneme ZATEN_TAMAM": dict(rapor="ZATEN_TAMAM"), "rapor geri kosusunun": dict(yeni="Christmas"), "baska ilanin raporu": dict(kim=BB)}.items():
     s = Sahte(ozel={D: SEV})
     k, r = kos(s, **a)
     kontrol(f"kalan: {ad}: DUR", "once deneme" in str(k) and not s.yazim)
@@ -165,13 +168,14 @@ s = Sahte(ozel={D: SEV})
 k, r = kos(s)
 kontrol("kalan: hepsi PASS, deneme atlanir, haric yazilmaz", k == 0 and sayim(r) == {"PASS": N - 1, "ZATEN_TAMAM": 1} and set(s.yazim) == set(KALAN) - {D} and len(s.yazim) == N - 1
         and all(s.P[i][H] == SEV for i in KALAN) and all(s.P[i][H][0] == [35] for i in M.PLAN["haric"]))
-kontrol(f"kalan: istek sayisi 2 + N + 1 + 4(N-1) = {5 * N - 1}", s.istek == 5 * N - 1)
+kontrol(f"kalan: istek sayisi 2 + N + 1 + 1 + 4(N-1) = {5 * N}", s.istek == 5 * N)
 s.yazim.clear()
 k, r = kos(s)
 kontrol("kalan ikinci kosu: yazim yok", k == 0 and not s.yazim and sayim(r) == {"ZATEN_TAMAM": N})
 
 # ---- geri
 k, r = kos(s, mod="geri")
+kontrol("geri raporu denemeyi acmaz, yaz raporu acar", all(x["yeni"] == "Christmas" for x in r.values()) and kos(Sahte(), "deneme")[1] == {D: dict(cift=M.ILANLAR[D]["cift"], yeni="Valentine's Day", sonuc="PASS", ayrinti=None)})
 kontrol("geri: hepsi Christmas'a doner", k == 0 and all(s.P[i][H] == ([35], ["Christmas"]) for i in KALAN) and sayim(r) == {"PASS": N, "ZATEN_TAMAM": 78 - N})
 
 # ---- kapilar
@@ -227,6 +231,38 @@ s = Sahte(ozel={D: SEV})
 s.bozuk = lambda s, i: i == A and s.L[A].update(quantity=998, state_timestamp=6)
 k, r = kos(s, arada=lambda s: s.L[B_].update(quantity=997))
 kontrol("kosu sirasinda satis: durmaz", k == 0 and len(s.yazim) == N - 1)
+for ad, y in {"satisla birlikte baslik": dict(quantity=998, title=f"{M.ILANLAR[A]['a']} {M.ILANLAR[A]['b']} Other"), "satisla birlikte fiyat": dict(quantity=998, price=dict(amount=1)), "satisla birlikte etiket": dict(quantity=998, tags=[]),
+              "satisla birlikte state": dict(quantity=998, state="inactive"), "satisla birlikte aciklama": dict(quantity=998, description=""), "adet 1'e dustu": dict(quantity=1)}.items():
+    s = Sahte(ozel={D: SEV})
+    s.bozuk = lambda s, i: i == A and s.L[A].update(y)
+    k, r = kos(s)
+    kontrol(f"{ad}: FAIL, durur", k == 1 and s.yazim == [A])
+s = Sahte(ozel={D: SEV})
+s.bozuk = lambda s, i: i == A and s.L[A].update(quantity=998, ending_timestamp=9, creation_timestamp=9, created_timestamp=9)
+k, r = kos(s)
+kontrol("satista yenileme tarihleri oynarsa durmaz", k == 0)
+
+
+class Bayat(Sahte):
+    """Yazimdan sonraki ilk ozellik okumasi eski degeri verir."""
+    def request(self, method, url, **k):
+        i = url.split("/listings/")[1].split("/")[0]
+        if method == "GET" and url.endswith("/properties") and self.yazim[-1:] == [i] and i not in self.__dict__.setdefault("bayat", set()):
+            self.bayat.add(i)
+            yeni, self.P[i][H] = self.P[i][H], ([35], ["Christmas"])
+            y = super().request(method, url, **k)
+            self.P[i][H] = yeni
+            return y
+        return super().request(method, url, **k)
+
+
+s = Bayat(ozel={D: SEV})
+k, r = kos(s)
+kontrol("ilk geri okuma bayat, ikincisi dogru: PASS", k == 0 and len(s.yazim) == N - 1)
+for kap, a in {"deneme": dict(), "tek": dict(ilan=A)}.items():
+    s = Sahte(ozel={} if kap == "deneme" else {D: SEV})
+    k, r = kos(s, kap, gun="2026-12-25", **a)
+    kontrol(f"tarih kapisi {kap} icin de var", "gununden once" in str(k) and not s.yazim)
 s = Sahte(ozel={D: SEV})
 s.put_kod = {A: "kopma"}
 k, r = kos(s)
@@ -241,13 +277,19 @@ M.PLAN["haric"] = {}
 s = Sahte(ozel={i: SEV for i in M.ILANLAR if i != BB})
 k, r = kos(s)
 kontrol("haric bosalinca yalniz Boga-Basak yazilir", k == 0 and s.yazim == [BB] and len(r) == 78)
-M.PLAN["haric"] = HARIC_ASIL
+M.PLAN["haric"] = {BB: "sinama"}
 
 
 # ---- tek ilan, geri, gorsel araciyla cakisma
-s = Sahte()
+s = Sahte(ozel={D: SEV})
+k, r = kos(s, "tek", ilan=A, rapor="")
+kontrol("tek: deneme raporu yoksa DUR", "once deneme" in str(k) and not s.yazim)
 k, r = kos(s, "tek", ilan=A)
 kontrol("tek: yalniz o ilan yazilir", k == 0 and s.yazim == [A])
+for kap in ("kalan", "tek"):
+    s2 = Sahte()
+    k, r = kos(s2, kap, ilan=A if kap == "tek" else "")
+    kontrol(f"{kap}: rapor PASS ama deneme geri alinmis: DUR", "su an Valentine" in str(k) and not s2.yazim)
 k, r = kos(s, "tek", mod="geri", ilan=A)
 kontrol("tek geri: yalniz o ilan doner", k == 0 and s.yazim == [A, A] and s.P[A][H] == ([35], ["Christmas"]))
 for ad, a in {"haric ilan": dict(ilan=BB), "yabanci ilan": dict(ilan="4644914976"), "ilansiz": dict()}.items():
@@ -270,8 +312,11 @@ kontrol("gorsel yedegi alinmis, listede olmayan ilan: DUR", "gorsel aracinin yed
 M.PLAN["gorseli_biten"] = [A]
 k, r = kos(s)
 kontrol("gorseli_biten listesinde ise yazilir", k == 0 and A in s.yazim)
-M.PLAN["gorseli_biten"], M.TOPLU_YEDEK = [], GORSEL_YEDEK
-kontrol("canli plan gecerli (gorsel araciyla cakisma yok)", BB not in M.kapsam("kalan") and M.kapsam("deneme") == [D])
+M.PLAN["gorseli_biten"], M.TOPLU_YEDEK = [], set(M.ILANLAR)
+s = Sahte(holiday=(48, "Valentine's Day"))
+k, r = kos(s, mod="geri")
+kontrol("butun gorsel yedekleri alinmisken de geri calisir", k == 0 and len(s.yazim) == 78)
+M.TOPLU_YEDEK = set()
 
 # ---- is akisi: Etsy'ye yazan adim onaysiz calismaz
 Y = (Path(__file__).resolve().parents[2] / ".github/workflows/ozel-gun-78.yml").read_text(encoding="utf-8")
@@ -281,6 +326,9 @@ kontrol("is akisi: kapi, isaret, kilit token'dan once", Y.count(W) >= 3 and "env
 oku_, yaz_ = Y[Y.index("- name: Oku + yedek"):Y.index('- name: "Yaz + geri oku')], Y[Y.index('- name: "Yaz + geri oku'):Y.index("- name: Token geri yaz")]
 kontrol("is akisi: yedek Drive'a yazilmadan yazim adimina gecilmez", "set -euo pipefail" in oku_ and re.search(r"(?m)^          rclone copyto _out/YEDEK.json \S+$", oku_) is not None and "continue-on-error" not in Y)
 kontrol("is akisi: okuma yonu ve yazim kosulu", 'YON=yaz; if [ "$MOD" = "geri" ]; then YON=geri; fi' in oku_ and "if: ${{ inputs.mod == 'yaz' || inputs.mod == 'geri' }}" in yaz_ and Y.count("always()") == 1)
+
+kontrol("is akisi: deneme raporu ayni yoldan iner ve betige verilir", 'rclone copyto "$HEDEF/$DENEME_KOSU/RAPOR.json" _work/DENEME.json' in Y and "--deneme-rapor _work/DENEME.json" in yaz_
+        and 'rclone copy _out "$HEDEF/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"' in Y and '--ilan "$ILAN"' in yaz_ and '--ilan "$ILAN"' in oku_)
 
 print(f"SONUC: {'FAIL ' + str(HATA) if HATA else 'PASS'}")
 sys.exit(1 if HATA else 0)
