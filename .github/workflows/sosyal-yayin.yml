@@ -58,7 +58,9 @@ jobs:
       # Instagram API (graph.instagram.com) surumu (Merkez 16 Ara: v21.0 -> v27.0); kodda varsayilan da v27.0. FB ayri degisken (FB_API_VERSION).
       IG_API_VERSION: v27.0
       SOSYAL_TAKVIM_ID: ${{ secrets.SOSYAL_TAKVIM_ID }}   # sir: loglarda otomatik *** (16 Ara, repo degiskeninden tasindi)
-      SOSYAL_YAYIN_ACIK: ${{ vars.SOSYAL_YAYIN_ACIK }}
+      # DURAKLATILDI (Serdar 24 Ara 2026, Soru 127 "Evet": eski gunluk paylasimlar dursun). Hicbir satir silinmedi. Geri acmak: asagidaki
+      # degeri yeniden vars.SOSYAL_YAYIN_ACIK ifadesine cevir (once saati gecen satirlara bak). Token yenileme ve hikaye-film etkilenmez.
+      SOSYAL_YAYIN_ACIK: "false"
       YAYIN_IG: ${{ vars.YAYIN_IG }}
       YAYIN_FB: ${{ vars.YAYIN_FB }}
       YAYIN_THREADS: ${{ vars.YAYIN_THREADS }}
