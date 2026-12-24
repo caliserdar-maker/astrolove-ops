@@ -9,6 +9,10 @@ permissions:
 on:
   push: {}   # ai-beyan-test.yml ile ayni tetikleyiciler (yol filtresi yok)
   workflow_dispatch: {}
+# Bekleyen eski kosu yerine en yeni gonderim kosar; baslamis kosu sonuna kadar gider (24 Ara: 22 test kosusu birikti, gercek is arkada kaldi). Yalniz TEST is akislari.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-24.04

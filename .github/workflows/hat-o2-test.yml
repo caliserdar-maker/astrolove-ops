@@ -8,6 +8,10 @@ permissions:
   contents: read
 on:
   push: {}
+# Bekleyen eski kosu yerine en yeni gonderim kosar; baslamis kosu sonuna kadar gider (24 Ara: 22 test kosusu birikti, gercek is arkada kaldi). Yalniz TEST is akislari.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   hizli:
     runs-on: ubuntu-24.04
