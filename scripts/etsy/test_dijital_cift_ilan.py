@@ -187,6 +187,9 @@ for ne in ("kes", "kayip"):                    # yaz > geri > yaz: geri konan fi
         s, d = kur(); kos(s, "yaz", d); kos(s, "geri", d); setattr(s, ne, len(s.yazim) + 24)
         a, b = kos(s, "yaz", d), kos(s, sonra, d)
         kontrol(f"yaz > geri > yaz: film silmede {ne}, sonra {sonra}: toparlanir", a != 0 and s.yazim[-1][1].endswith(("/videos", "/videos/7")) is (sonra == "geri" and ne == "kayip") and b == 0 and TAM[sonra](s))
+s, d = kur(); kos(s, "yaz", d); kos(s, "geri", d); s.kayip = len(s.yazim) + 24; kos(s, "yaz", d); s.kes, s.kayip = len(s.yazim) + 24, None
+a, b = kos(s, "geri", d), kos(s, "geri", d)
+kontrol("film silme kaydi, sonraki yuklemenin cevabi kaybolunca ikinci yuklemeye izin vermez", a != 0 and "elle" in str(b) and sum("/videos" in y[1] and y[0] == "POST" for y in s.yazim) == 2)
 s, d = kur(); kos(s, "yaz", d); s.film_gec = 10
 kontrol("geri: film gec gorunur -> beklenir, PASS", kos(s, "geri", d) == 0 and eski_mi(s))
 s, d = kur(); kos(s, "yaz", d); s.film_gec = 60

@@ -137,7 +137,9 @@ def yaz(api, shop, isler, a, geri):
         durum, out, ad = Path(a.durum, P["ilan"] + ".json"), Path(a.out, P["ilan"]), f"{P['cift']} {P['ilan']}"
         d = oku_json(durum)
         if geri and not d.get("basladi"):
-            rapor.append([ad, "HIC YAZILMAMIS"])
+            k = M.farklar(M.canli_oku(api, shop), Y, eski, d)      # durum kaydi yoksa canli hale bakilir: kayip kayit "tamam" sayilmaz
+            rapor.append([ad, f"DURUM KAYDI YOK, ILAN ESKI HALDE DEGIL {k}" if k else "HIC YAZILMAMIS"])
+            rc = 1 if k else rc
             continue
         if not geri and d.get("bitti") == imza(P):
             rapor.append([ad, "ZATEN TAMAM"])
@@ -152,20 +154,21 @@ def yaz(api, shop, isler, a, geri):
         d["basladi"] = imza(P)
         M.durum_kaydet(d, durum, uzak(P), sart=True)
         try:
-            rc = M.uygula(api, shop, Y, eski if geri else yeni, durum, out, uzak(P))
+            r = M.uygula(api, shop, Y, eski if geri else yeni, durum, out, uzak(P))
         except BaseException as e:
             rapor.append([ad, f"DURDU: {str(e)[:200]}"])
             kaydet(Path(a.out, "RAPOR.json"), rapor)
             raise
         d = oku_json(durum)
-        if not rc:
+        if not r:
             d.update({} if geri else {"bitti": imza(P)})
             if geri:
                 d.pop("basladi", None)
         M.durum_kaydet(d, durum, uzak(P))
-        rapor.append([ad, "FAIL" if rc else "PASS"])
+        rapor.append([ad, "FAIL" if r else "PASS"])
         kaydet(Path(a.out, "RAPOR.json"), rapor)
-        if rc:
+        if r:
+            rc = 1
             break
     kaydet(Path(a.out, "RAPOR.json"), rapor)
     tamam = len([x for x in rapor if x[1] in ("PASS", "ZATEN TAMAM", "HIC YAZILMAMIS")])
