@@ -48,9 +48,9 @@
  "okuma_ornegi": "4644718607",
  "gorseller": [
   {
-   "dosya": "ilan_01.jpg",
+   "dosya": "ilan_01_s2.jpg",
    "alt": "Date Night Placemats by AstroLoveArt, a blue and gold paper placemat with a dinner plate moved aside to show a question, digital download",
-   "sha256": "b7723ebed1a34e5c59bfea87f031d5660fb047b8bcdce4f86b6882071142f2d2"
+   "sha256": "594a1dc445f55378673922f910c7143cb379c1193312e8de3d958aa4d2fc69b3"
   },
   {
    "dosya": "ilan_02.jpg",
@@ -58,9 +58,9 @@
    "sha256": "9ff3a6b7acd78e6986bdc1f401a5d352f451d8a9d9d9995c331b0d5df09d76e6"
   },
   {
-   "dosya": "ilan_03.jpg",
+   "dosya": "ilan_03_s2.jpg",
    "alt": "Ten blue and gold placemats in five pairs: winter, spring, summer, fall and any night",
-   "sha256": "b67d2c86874fc3c53ef7fda850747cb446247a8f09cc14ce443170dfc95bfeaf"
+   "sha256": "f8cf5d9358e125b82b16bb5d7395ec84209af6d40c236550de079f5355127cba"
   },
   {
    "dosya": "ilan_04_k.jpg",
@@ -73,56 +73,56 @@
    "sha256": "d7fbfbf2e16b2e4cfcbf500e162ea8e9720339beba83b5c1cd9d2a1df1826427"
   },
   {
-   "dosya": "ilan_06.jpg",
+   "dosya": "ilan_06_s2.jpg",
    "alt": "Secret Orders, a dinner game with different orders on each of the two placemats",
-   "sha256": "6d3e5268876cf8ddf1d18dd570880e16daf9e76487034a1474694471a67541ec"
+   "sha256": "4e5883b53628d48d218cdbbcee515182f49b2011443497cfcbaf5f4451414073"
   },
   {
-   "dosya": "ilan_07.jpg",
+   "dosya": "ilan_07_s2.jpg",
    "alt": "The summer placemat in six colors: blue, burgundy, emerald, black, cream and white",
-   "sha256": "03c8a18fbd3b1178ef2239d69027022b5d5c0167598db1eae32770373478514e"
+   "sha256": "2a2857c4b491901b6a69b877f60484525a2c901ef24ce95eab54c004c01ee029"
   },
   {
-   "dosya": "ilan_08_k.jpg",
+   "dosya": "ilan_08_s2.jpg",
    "alt": "Part of an Ink Saver placemat with black lines and text on white paper, with a small star map",
-   "sha256": "04d05f63e1095dff2865be9469b139fb4d56fc2a0b61c5aa7087cc7a72947ad8"
+   "sha256": "2061b2a1aef9191b255cd38b81f5fb87369ed61d63449d73a3cba0921bf6c09d"
   },
   {
-   "dosya": "ilan_09.jpg",
+   "dosya": "ilan_09_s2.jpg",
    "alt": "Three steps: the left page, the right page with a cut line, and the two pages overlapped to make one placemat",
-   "sha256": "015579b011c103c76378b9c15f3c25b804b935adbb5b4e5dbc7f6bbe62935ee0"
+   "sha256": "44db8a960d384ef1689228c23d6fda139d9ce53cdffae8b13a86fa5ec65f20d4"
   },
   {
-   "dosya": "ilan_10.jpg",
+   "dosya": "ilan_10_s2.jpg",
    "alt": "The placemats on four paper sizes: Letter, A4, 11 x 17 and A3",
-   "sha256": "80d938aa9cb097752c2a3dc1ed0dff580dc21d868d539989f47d1a05eb7e5b3b"
+   "sha256": "648fd251d8b32eb9b2a83b7514389e806f001ab67b718d4065b0b2e4ce895135"
   }
  ],
  "dosyalar": [
   {
    "dosya": "AstroLoveArt_Date_Night_Placemats_1_Midnight_Blue.zip",
-   "bayt": 18505812,
-   "sha256": "d1d6ae8f5ffadebc887f719859e09669b5975a55d5ae9ee37acb225cddf95827"
+   "bayt": 18507256,
+   "sha256": "c5f8423cb90e3b3b585c5b8df82041405b4737b5ac029b259180486cdae17a61"
   },
   {
    "dosya": "AstroLoveArt_Date_Night_Placemats_2_Burgundy_Night.zip",
-   "bayt": 18054443,
-   "sha256": "ef2aeccf209ca6268921246b94db159ab09919eaf0c5877bb3fa81f7a97391e1"
+   "bayt": 18056087,
+   "sha256": "9b6416c41863cab88ac2413d766d199501a96470c7116d8a8b03592f17c7c0e9"
   },
   {
    "dosya": "AstroLoveArt_Date_Night_Placemats_3_Emerald_Night.zip",
-   "bayt": 18434724,
-   "sha256": "a98ed09c9cc70e8b597262254f0a22a84cfedf45662b5345b1f7de357573d452"
+   "bayt": 18436217,
+   "sha256": "994851f5a7d271e66f566b78222b1dfa4bd3c39f3433909fe2aab395020f0cfe"
   },
   {
    "dosya": "AstroLoveArt_Date_Night_Placemats_4_Deep_Black_Ink_Saver.zip",
-   "bayt": 14993133,
-   "sha256": "4424c24bd9cccd5f306921663d9fab4f880fde4df1ababa16f5e7c2f1ec8dd84"
+   "bayt": 14996355,
+   "sha256": "195004e6198ef0f48787128616049cd966aacd179fd233c7d47b471e5036e02f"
   },
   {
    "dosya": "AstroLoveArt_Date_Night_Placemats_5_Light_Cream_Pure_White.zip",
-   "bayt": 13766988,
-   "sha256": "4e9e29c33f8210dd40298cc2d155c730609a5d984dbc5ae12b8d5808bbefa2ec"
+   "bayt": 13770303,
+   "sha256": "0b414521de682bbdd667440cfa731753c8acf374e5d205c5a46d1eee70fe2f90"
   }
  ],
  "gecici": false
