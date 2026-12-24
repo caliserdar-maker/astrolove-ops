@@ -15,6 +15,10 @@ on:
         description: "bosluklu liste, or. instagram threads (bos = acik platformlar)"
         required: false
         default: ""
+      kuru:
+        description: "Kuru: yenileme ve yazim yok, bugunku kimlik dogrulanir"
+        type: boolean
+        default: true
   schedule:
     - cron: "23 4 * * 1"
 
@@ -67,7 +71,8 @@ jobs:
       - name: Calistir
         env:
           PL: ${{ inputs.platformlar }}
+          KURU: ${{ inputs.kuru && '--kuru' || '' }}
         run: |
           set -euo pipefail
           for p in ${PL:-} ${SOSYAL_TOKEN_PLATFORMLAR:-}; do case "$p" in instagram|facebook|threads|youtube) ;; *) echo "::error::platform: $p"; exit 1;; esac; done
-          python3 scripts/sosyal/yayin/token_yenile.py ${PL:-} 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+          python3 scripts/sosyal/yayin/token_yenile.py ${PL:-} ${KURU:-} 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"

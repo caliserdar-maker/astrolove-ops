@@ -4,6 +4,8 @@ name: siparis-yeni
 #   Siparis no DOLU : gercek siparis; yalniz config/siparis_yeni.json "acik": true iken (Serdar'in baglama onayi). kaynak=etsy: gizli Drive'daki Etsy okumasi;
 #                     kaynak=degisken: belirsiz kalan siparisi Serdar formla cozer (Etsy okumasi yine sart). Cikti ASTROLOVE/SIPARIS/<no>/YENI_<kosu>, link OFIS/SIPARIS_LINKLER.csv.
 # Baski ya da dijital: poster ilani = baski (PNG), dijital ilan = JPG. Adimlar ve kapilar: scripts/siparis_yeni/siparis.sh.
+# Poster seti ("urun" secimi; 1 siparis = 3 ya da 2 PNG): gercek siparis yalniz "set3_acik" / "set2_acik": true iken; deneme serbest. Kedi / kopek posteri: "hayvan_acik".
+# Tek burc posteri (2. burc bos): gercek siparis yalniz "tek_burc_acik": true iken; deneme serbest. Tek burc DIJITAL ilani ("tek_burc_dijital_acik"): 4 ZIP + kilavuz, boy secilmez.
 # GIZLILIK (depo herkese acik): siparis no, isim, mesaj yalniz olay dosyasindan okunur, once maskelenir; env / with / run-name'e girmez.
 on:
   workflow_dispatch:
@@ -11,13 +13,15 @@ on:
       kaynak: {description: "degisken = formdaki bilgilerle | etsy = Etsy siparisinden", required: true, type: choice, default: degisken, options: [degisken, etsy]}
       receipt: {description: "Etsy siparis no. BOS = deneme", required: false, default: ""}
       burc1: {description: "1. burc", required: false, type: choice, default: "-", options: ["-", ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO, SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES]}
-      isim1: {description: "1. burcun ismi (ucu de bos = burc adlari + standart mesaj)", required: false, default: ""}
-      burc2: {description: "2. burc", required: false, type: choice, default: "-", options: ["-", ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO, SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES]}
+      isim1: {description: "1. burcun ismi (cift: ucu de bos = burc adlari + standart mesaj; tek burc: istege bagli)", required: false, default: ""}
+      burc2: {description: "2. burc (- = TEK BURC posteri)", required: false, type: choice, default: "-", options: ["-", ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO, SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES]}
       isim2: {description: "2. burcun ismi", required: false, default: ""}
-      mesaj: {description: "Mesaj (en fazla 35 karakter)", required: false, default: ""}
+      mesaj: {description: "Mesaj / tek burcta not (en fazla 35 karakter)", required: false, default: ""}
       renk: {description: "Renk", required: false, type: choice, default: "-", options: ["-", Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night, Light Cream]}
-      olcu: {description: "Boy", required: false, type: choice, default: "-", options: ["-", "5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"]}
+      olcu: {description: "Boy (tek burc dijitalde - kalir)", required: false, type: choice, default: "-", options: ["-", "5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"]}
       teslim: {description: "Baski mi dijital mi", required: false, type: choice, default: "-", options: ["-", baski, dijital]}
+      urun: {description: "- = tek poster | set3 / set2 = poster seti (1. burc sol, 2. burc sag; mesaj yalniz set3) | kedi / kopek: 1. burc ve isim hayvanin, 2. sahibin (istege bagli)", required: false, type: choice, default: "-", options: ["-", set3, set2, kedi, kopek]}
+      yeni_altin: {description: "YALNIZ DENEME: yeni altinla uret (gercek sipariste altin ilandan belli olur)", required: false, type: boolean, default: false}
       yeniden_uret: {description: "Daha once uretilmis / durmus siparisi BILEREK yeniden uret", required: false, type: boolean, default: false}
 permissions:
   contents: read
@@ -33,8 +37,10 @@ jobs:
         env: {SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
         run: |
           jq -re '(.inputs.receipt // "") | test("^[0-9]*$") and (contains("\n") | not)' "$GITHUB_EVENT_PATH" > /dev/null || { echo "::error::siparis no yalniz rakam"; exit 1; }
-          R=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -n "$R" ] || exit 0
-          echo "::add-mask::$R"; [ -n "$SIPARIS_IZ_ANAHTARI" ] || { echo "::error::SIPARIS_IZ_ANAHTARI yok"; exit 1; }
+          R=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH")
+          [ -z "$R" ] || echo "::add-mask::$R"
+          [ -n "$R" ] || exit 0
+          [ -n "$SIPARIS_IZ_ANAHTARI" ] || { echo "::error::SIPARIS_IZ_ANAHTARI yok"; exit 1; }
           A=$(R="$R" python3 -c 'import hashlib,hmac,os;print(hmac.new(os.environ["SIPARIS_IZ_ANAHTARI"].encode(),os.environ["R"].encode(),hashlib.sha256).hexdigest()[:16])')
           echo "a=$A" >> "$GITHUB_OUTPUT"; echo "::notice title=SIPARIS_IZI::$A"
   uret:
@@ -45,9 +51,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_a1f66613.tar.xz
-      PAKET_SHA: a1f6661323bb9c0b1eaf652f8d7a9040145562eedd9664dca44a2f2d53984a36
+      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_f659fbce.tar.xz
+      PAKET_SHA: f659fbce259b7b842642625bc65266a18f50ce15640ff8ab0742ad352e08b0e4
+      ALTIN_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/altin2_paketi_b7f7a176.tar.xz
+      ALTIN_SHA: b7f7a1763629e5ed9406f27874704a3418e71e5e52d85778e17b67a1b6953022
       SEMBOL78_UZAK: gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008
+      DUZELTME_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/semboller78_duzeltme
+      DUZELTILEN: PISCES_SCORPIO   # yeni ok (Serdar 23 Ara, kart "Evet, bagla"); SEMBOL78_UZAK klasorundeki dosya ESKI
+      TEKDIJITAL_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tek_dijital_paketi_9bfadd49.tar.xz
+      TEKDIJITAL_SHA: 9bfadd49d350fa3b32b7d7dbd9ea6207a6878550c5f9b5319387233df695d722
       SEMBOL12_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/semboller12
       PY: /tmp/vy/bin/python
     steps:
@@ -76,6 +88,12 @@ jobs:
             if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi; fi
       - name: Siparis (deger basilmaz)
         env: {GH_TOKEN: "${{ github.token }}", SIPARIS_IZ_ANAHTARI: "${{ secrets.SIPARIS_IZ_ANAHTARI }}"}
-        run: bash scripts/siparis_yeni/siparis.sh "$GITHUB_EVENT_PATH" /tmp/g
+        run: |
+          set -euo pipefail
+          umask 077; E="$GITHUB_EVENT_PATH"
+          R=$(jq -r '.inputs.receipt // empty' "$E")
+          [ -z "$R" ] || echo "::add-mask::$R"
+          jq '.inputs | {kaynak, receipt, burc1, isim1, burc2, isim2, mesaj, renk, olcu, teslim, urun, yeni_altin, yeniden_uret}' "$E" > /tmp/olay_yeni.json
+          bash scripts/siparis_yeni/siparis.sh /tmp/olay_yeni.json /tmp/g
       - if: ${{ always() }}
-        run: rm -rf /tmp/g ~/.config/rclone
+        run: rm -rf /tmp/g /tmp/olay_yeni.json ~/.config/rclone

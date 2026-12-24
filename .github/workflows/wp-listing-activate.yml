@@ -95,6 +95,7 @@ jobs:
             # Etsy yazim modu yalniz main'den (docs/YAYIN_KILIDI.md): baska daldaki is akisi kopyasi kapiyi tasimayabilir
             [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim modu yalniz main'den calisir (ref '$REF'). DUR."; exit 1; }
             echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME, $REF)"
+            echo "SERDAR_YAYIN_ONAY=$GITHUB_RUN_ID.$KOSU_DENEME" >> "$GITHUB_ENV"   # calisma ani kilidi (etsy_common.yazim_onay_kapisi)
           else
             echo "Yazim modu degil: Serdar onayi gerekmez"
           fi

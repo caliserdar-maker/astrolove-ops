@@ -76,6 +76,12 @@ def main():
                                        kos(250, "eski", "queued", "2026-09-28T12:06:00Z")], s3.uyku, s3)
     if r != 0 or s3.t != 0:
         kotu.append(f"kume disi/yeni beklenmemeli: {r} {s3.t}")
+    ORNEK = "jobs:\n  t:\n    steps:\n      - run: |\n          "
+    for metin, bek in ((ORNEK + "python3 scripts/etsy/test_kilit_bekle.py\n", set()), (ORNEK + "x-kilit_bekle.py\n", set()),
+                       (ORNEK + "python3 scripts/etsy/kilit_bekle.py\n", {"etsy"}), (ORNEK + "python3 kilit_bekle.py --grup g\n", {"g"}),
+                       (ORNEK + "python3 scripts/etsy/test_kilit_bekle.py && python3 scripts/etsy/kilit_bekle.py\n", {"etsy"})):
+        if K.gruplar(metin) != bek:
+            kotu.append(f"grup {metin!r}: {K.gruplar(metin)}")
     if len(K.kilit_kumesi(KOK)) != 3:
         kotu.append(f"kume {K.kilit_kumesi(KOK)}")
     # 4 zaman asimi

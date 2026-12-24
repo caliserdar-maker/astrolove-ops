@@ -4,8 +4,12 @@ name: ai-beyan-test
 permissions:
   contents: read
 on:
-  push: {}   # yol filtresi YOK (Serdar 14 Kas 2026): CI testleri data/, docs/, config/ dosyalarini da okur; her push kosar
+  push: {}   # yol filtresi YOK (Serdar 14 Kas 2026): CI testleri data/, docs/, config/ dosyalarini da okur; her push kosar (bekleyen kosu en yeniyle degisir: concurrency, Serdar 24 Ara)
   workflow_dispatch: {}
+# Yalniz en son hal denenir (Serdar 24 Ara 2026, Soru 39 "Evet"): bekleyen eski kosu yerine en yeni gonderim kosar; baslamis kosu sonuna kadar gider (24 Ara: 310 is birikti, siparis arkada kalabilir). Yalniz TEST is akislari.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -29,11 +33,11 @@ jobs:
         run: |
           set -euo pipefail
           for t in scripts/etsy/test_ru_kapisi.py scripts/etsy/test_beyan_marka_yaz.py \
-                   scripts/etsy/test_pod_5x7_yaz.py scripts/etsy/test_kota_esik.py scripts/etsy/test_kupa_galeri78.py \
+                   scripts/etsy/test_dijital_cift_ilan.py scripts/etsy/test_cift_poster_toplu.py scripts/etsy/test_tek_burc_ilan.py scripts/etsy/test_pod_5x7_yaz.py scripts/etsy/test_kota_esik.py scripts/etsy/test_kupa_galeri78.py \
                    scripts/etsy/test_secret_gecis.py scripts/etsy/test_urun_ayar.py scripts/etsy/test_ornament_taslak.py \
                    scripts/etsy/test_canli_yapi_olc.py scripts/etsy/test_ornament_metin_canli.py scripts/etsy/test_kupa_zam_1114.py \
                    scripts/etsy/test_ornament_metin.py scripts/etsy/test_magaza_parca_yaz.py \
-                   scripts/etsy/test_hat_envanter_oku.py scripts/etsy/test_dijital77.py scripts/ops/test_ci_parca.py \
+                   scripts/etsy/test_hat_envanter_oku.py scripts/etsy/test_dijital77.py scripts/etsy/test_dijital_ilan_ac.py scripts/etsy/test_dijital_ilan_yayin.py scripts/ops/test_ci_parca.py \
                    scripts/etsy/test_camstd_taslak.py scripts/etsy/test_u2_ilan_yazici.py scripts/etsy/test_camstd_yaz_wf.py scripts/etsy/test_camstd_seo_donustur.py scripts/etsy/test_cam_std_etsy_oku.py scripts/etsy/test_camstd_ceviri.py \
                    scripts/etsy/test_kutu_etiket_yaz.py scripts/etsy/test_kutu_etiket_oku.py scripts/guvenlik/test_musteri_tara.py \
                    scripts/prodigi/test_kisisel.py scripts/galeri_duzeltme/test_w06_alt_satir.py; do   # 10 Ara #126 inceleme 5-6: kutu etiketi + tarayici + siparis okuyucu PR CI'da; 11 Ara W06 alt satir (#128)
@@ -44,6 +48,8 @@ jobs:
           set -euo pipefail
           python3 scripts/etsy/test_etsy_kota_kilit.py
           python3 scripts/ops/test_workflows.py
+          python3 scripts/etsy/test_yazim_kilidi.py   # 23 Ara (Merkez): onaysiz kosudan Etsy'ye hicbir yazim cikmaz
+          python3 scripts/etsy/test_taslak_bekcisi.py   # 24 Ara (Serdar): kendiliginden yayina cikan taslak hemen kapatilir
           python3 scripts/etsy/test_yayin_kilidi.py   # 18 Ara (KARARLAR_20261218_75): ilani yayina alan her job serdar-yayin korumasinda (statik denetim + bilinen FAIL)
           python3 scripts/etsy/test_camstd_etsy_olcum.py   # 10 Ara (Merkez): camstd-etsy-olcum salt okuma olcumu, sahte Etsy + sahte OAS, ag kapali
           python3 scripts/guvenlik/test_receipt_log_kapi.py   # IP adim 0 c (17 Kas): siparis no loga acik yazilmaz

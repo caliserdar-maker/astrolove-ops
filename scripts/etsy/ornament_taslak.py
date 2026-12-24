@@ -33,7 +33,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from etsy_common import API, Etsy, TokenStore, ai_beyan_kapisi, html_coz, mask, metin_yasak_kapisi, ru_yazim_kapisi  # noqa: E402
+from etsy_common import API, Etsy, TokenStore, ai_beyan_kapisi, html_coz, mask, metin_yasak_kapisi, ru_yazim_kapisi, yazim_onay_kapisi  # noqa: E402
 import urun_ayar as UA  # noqa: E402
 
 KOK = Path(__file__).resolve().parents[2]
@@ -417,6 +417,7 @@ class Kilitli(Etsy):
         b2 = self._tek_kapilar(shop, body)
         ai_beyan_kapisi("POST", f"/shops/{shop}/listings", data=b2)   # gonderilen govdeyle ayni fonksiyonda (test_ai_beyan C, AST kurali)
         metin_yasak_kapisi("POST", f"/shops/{shop}/listings", data=b2, mod="ENGEL")   # CLAUDE.md:220: yazma cagrisiyla ayni fonksiyonda; sayactan (_bekle) once
+        yazim_onay_kapisi(requests.post, "POST", f"/shops/{shop}/listings", b2)
         self._istek_oncesi()
         sira = self._bekle()            # tempo + token erken yenileme (10 dk)
         try:

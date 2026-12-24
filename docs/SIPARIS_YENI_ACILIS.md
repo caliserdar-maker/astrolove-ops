@@ -28,3 +28,68 @@ Kosul: `yeni-dal-deneme.yml` main'e alinmaz (gecici).
 ## Otomatik tarama
 `siparis-otomatik-tara` 7 Ara'dan beri elle kapatilmis (GitHub: disabled_manually); siparisler kendiliginden alinmiyor. Acilacaksa `SIPARIS_OTOMATIK_BASLANGIC` acilis anina
 ayarlanir (eski siparisler yeniden uretilmesin). Ayri karar.
+
+## Duzeltilmis cift cizimi (Balik-Akrep, 23 Ara)
+Yeni oklu PISCES_SCORPIO cizimi SEMBOL78_UZAK klasorunde DEGIL: yml DUZELTME_UZAK klasorunden kayipsiz webp olarak gelir (DUZELTILEN listesi), pikselleri paketteki
+sembol_piksel_sha.json ile denetlenir; eski cizim gelirse durur. Eski klasoru baska is akislari okudugu icin ona dokunulmadi (orada bu cift hala ESKI oklu).
+
+## Tek burc posteri (KAPALI: `tek_burc_acik: false`)
+Tasarim ve yazi kurali Serdar 23 Ara: tek satilan posterde daire yok, isim altina burc adi yazilmaz, isim ve not bossa poster yazisiz. 12 poster ilani `data/pod/tek_burc12_ids.csv`.
+- 12 DIJITAL tek burc ilani ayri yoldan uretilir: asagidaki bolum.
+- Ilanda renk iki yerde sorulur: farkliysa durur. Istege bagli kutu bos birakilinca Etsy kutuyu HIC gondermez (asagida "Bos kutu"): kutu yoksa durur, formla cozulur.
+- Acilis: Serdar'in ayri onayi; once ilan metnindeki "bos birakirsan burc adi yazilir" cumlesi degismeli (yeni kural: yazisiz). 24x30 bu tasarimda yok.
+- Hep YENI altinla uretilir (23 Ara; altin2 paketi, burcun kendi ciftinin tablosu); kapida `altin_boya`. Ilan gorselleri de yeni altinli olmadan acilmaz.
+- Tek ilan denemesi: `tek_burc_acik` ve `tek_burc_bos_yazisiz` true yerine ilan numarasi listesi olabilir (or. `["1234567890"]`): yalniz o ilanlar acilir, oburleri kapali kalir.
+
+## Tek burc DIJITAL paketi (anahtar `tek_burc_dijital_acik`; ACILDI: Serdar 23 Ara, kart "Uygun, bagla"; yalniz 12 dijital ilan)
+Ilanin sozu: 5 oran (24x36, 18x24, 16x20, 11x14, A3), her biri JPG + PDF, secilen renk + beyaz kopya, baski kilavuzu. Cikti 5 dosya: 1 kilavuz PDF + 4 ZIP (Etsy: en cok 5 dosya, her biri 20 MB). Beyaz secilirse tek kopya.
+- Ilanda boy sorulmaz, renk TEK yerde sorulur (canli okuma 23 Ara: "Background Color", "Name (Optional)", "Optional Birth Date or Short Note"). Baska alan gelirse durur.
+- Isim kutusu bos siparis durur (TEK_BURC_ISIM_BOS): canli ilan metni "bos birakirsan yalniz burc adi" diyor, yeni kural yazisiz. Formla cozulur: metin eskiyken isme burc adi yazilir.
+  Ilan metni degisince `tek_burc_bos_yazisiz: true`.
+- Form: 2. burc "-", boy "-", teslim dijital. Her zaman yeni altinla; koyu zemin puruzsuz aracinin dondurulmus surumuyle (sha kodda).
+- Zemin araci ve kilavuz Drive'daki TEKDIJITAL_UZAK paketinde. `*_Preview.jpg` ve KAPI.json musteriye GITMEZ; teslim edilecek 5 dosyanin linki SIPARIS_LINKLER.csv'de.
+- Kod: tek_dijital_uret.py, tek_dijital_kapi.py. Testler: test_hat_dijital.sh, test_tek_dijital_kapi.py (tasarim paketi ister).
+- Oglak, 4:5 boy: cizim grubu 10 birim asagida (tek_uret.KAY); kapi_tek.temel ayni sayiyi kullanir. Ikisi birlikte degisir.
+
+## Iki burcu listeden secilen ilan (anahtar `ana_ilan_acik`; yayin karari Serdar 23 Ara "bugun yayinlanacak")
+Ilan `data/pod/ana_ilan_ids.csv` (listing_id, teslim) tablosunda. Alici iki burcu ve iki ismi ayri sorularda verir; isim kendi burcuyla tasinir, ayni burcta 1. kisi solda.
+Burc 12 Ingilizce addan biri degilse, bir soru eksik / bos / iki kez ise uretilmez (belirsiz). Uretilen her ana ilan siparisi `kontrol_et` kalir (gercek siparis yazimi olculene kadar).
+- Ilan: 4647046047 (baski). Soru adlari, 12 burc yazimi, 13 boy ve 6 renk 23 Ara'da taslagin canli okumasiyla karsilastirildi, ayni (kosu 51351524415).
+  Listeden secilen degerin GERCEK sipariste nasil geldigi olculmedi: ilk sipariste Etsy okumasina bakilir.
+- Altin: ana ilan siparisi YENI altinla (istek "altin": 2), 78 cift ilani ESKI altinla (1) uretilir; hangisi oldugu yalniz ilandan belli olur. Formla cozulen
+  siparis de ayni kurala uyar; ayni cift iki ilandan birden alinmissa form durur. Yeni altin paketi ayridir: yml ALTIN_UZAK + ALTIN_SHA
+  (hazirlayan: proje dosyalari siparis-yeni/paket_altin.py; kaynak standart/ALTIN2). Denemede formdaki "yeni_altin" kutusu.
+  Kapi `altin_boya`: cember, iki isim, mesaj, sonsuzluk, iki simge ayri ayri, bu ciftin tablosuyla yeniden boyanan ayni sekille karsilastirilir; yildizlarda yalniz sekil ve altin payi olculur.
+- `cift_yeni_altin`: `false` = 78 cift POSTER ilani eski altinla, `true` = hepsi yeni altinla, `["TAURUS_VIRGO"]` gibi liste = yalniz listedeki ciftler yeni altinla (cift adi data/pod/pod78_ids.csv'deki gibi; taninmayan ad, tekrar ya da baska deger: poster siparisi DURUR). Etsy gorselleriyle ayni anda, Serdar'in ayri onayiyla acilir. TAURUS_VIRGO 24 Ara ACILDI.
+- `cift_dijital_yeni_altin`: ayni anahtarin 78 cift DIJITAL ilani icin olani (KAPALI: `false`); biri otekinin altinini degistirmez; bozuk ayar `AYAR_CIFT_DIJITAL_YENI_ALTIN` ile DURUR (iki ilan ayni siparisteyse poster de bekler). Dijital ilan gorselleriyle ayni anda, Serdar'in ayri onayiyla acilir.
+- Otomatik tarama (kapali) yalniz 78 poster + 78 dijital listesine bakar: tek burc ve ana ilan siparisleri acilsa bile elle baslatilir.
+
+## 3'lu poster seti (KAPALI: `set3_acik: false`)
+Ilan `data/pod/set_ilan_ids.csv` (4647162792, 23 Ara taslagi). 1 siparis = 3 PNG: `..._1_Left`, `_2_Center`, `_3_Right` + uc pano yan yana tek onizleme. 1. kisi SOLDA, 2. kisi SAGDA (alfabetik degil),
+ortada cift sembolu ve mesaj ("Center message"). 5 sorunun hepsi zorunlu, 7 boy (8x10, 11x14, 12x16, 12x18, 16x20, 16x24, 18x24), 6 renk, hep yeni altin. Olcu tam boydur, kesim payi eklenmez (cift posterlerle ayni).
+- Deneme: `siparis-yeni`, siparis no BOS, `urun` = set3, 1. burc = sol. Kapi `kapi_set.py`: her panoda hilal / cember, burc / cift sembolu, isim / mesaj, yildizlar, yer, altin, zemin; test `test_kapi_set.py`.
+- Acikken de her set siparisi `kontrol_et` kalir (listeden secimin gercek sipariste nasil geldigi olculmedi). Formla cozulurse siparisteki set ilaniyla karsilastirilir.
+- Acilis: set yayinlanirken, Serdar'in ayri onayiyla `set3_acik: true`. Onceden taslagin soru adlari, boy ve renkleri canlidan yeniden okunup `girdi.py` ile karsilastirilir.
+- Basiciya uc dosya ayri ayri elle yuklenir (bu akis basiciya hicbir sey gondermez). Kapali tarama seti gormez: siparis elle baslatilir.
+
+## 2'li poster seti (KAPALI: `set2_acik: false`)
+Ayni yol, 2 PNG (`_1_Left`, `_2_Right`), 4 zorunlu soru (mesaj yok). Ilan 4647261837 (taslak; soru adlari, 7 boy ve 6 renk 23 Ara canli okumasiyla ayni).
+Set yayinlanirken Serdar'in ayri onayiyla anahtar acilir. Cizim: pakette `ikili4.py` (tasarim 5) + `yildiz_ikili4.json`.
+
+## Kedi ve kopek posterleri (KAPALI: `hayvan_acik: false`)
+1 siparis = 1 baski dosyasi + onizleme. Formda `urun` = kedi / kopek; 1. burc ve isim HAYVANIN, 2. burc ve isim SAHIBIN (ikisi birden dolu ya da bos), mesaj zorunlu, 13 boy.
+Ilanlar taslak: kedi 4647289776, kopek 4647293482. Bes soru adi ve secenekler `scripts/etsy/set_kedi.json` / `set_kopek.json` ile karsilastirildi (ayni; 23 Ara). Anahtar yalniz Serdar'in yayin onayiyla acilir.
+Celisen cevap (sahip burcu secili adi bos, ya da "No, just my cat" ama ad yazili): sistem DURUR; musteriye sorulacak mesaji Serdar gonderir, cevap formla girilir.
+Sahip adi kutusu bos birakilinca Etsy kutuyu hic gondermez (asagida "Bos kutu"): "No, just my cat / dog" seciliyse gelmeyen kutu BOS sayilir,
+siparis uretilir ama "kontrol_et" kalir ve nedeninde "musteri SAHIP ADI yazmadi" yazar. Sahip burcu seciliyse, zorunlu bir kutu gelmezse ya da taninmayan kutu varsa yine DURUR.
+Iki isimde burcu alfabede once gelen solda, ayni burcta sahip solda. Cizim: pakette `uretici/hayvan` (ref/: kapinin karsilastirma sekilleri; tasarim degisirse birlikte yenilenir). Test: `test_kapi_hayvan.py` (TASARIM ister).
+
+## Bos kutu (olculdu, 23 Ara) ve duran siparis
+Eldeki 23 gercek siparis kaydinda (9 Ara) istege bagli uc kutusu da bos birakilmis TEK siparis var (2 Ara): Etsy bu kutularin hicbirini gondermemis (bos metin ya da
+"istenmedi" yazisi yok). Kutularin bir kismi bos olan siparis gorulmedi. Gelmeyen kutu siparisi durdurur (eksik okuma ile bos birakma ayirt edilemez); TEK istisna kedi / kopek
+ilanindaki sahip adi: ayni sorunun cevabi zorunlu listede acikca var. Tek burc ilanlarinda (isim, not) boyle bir cevap yok: davranis ayni, durur.
+Duran her siparis "GIRDI DUR <neden>" yaninda tek cumle "NE YAPILACAK" yazar (kosu sayfasi + link listesi); cumleler `scripts/siparis_yeni/girdi.py` YAPILACAK.
+
+## Ayni siparisi iki kosu ayni anda isterse
+Kural `scripts/siparis_otomatik/sahiplen.py` yaris(): tam biri uretir (kucuk kosu numarasi; biri kazandiysa o). Oburu "baska kosu uretiyor" deyip durur. Kazanan yarida olurse kimse uretmemis
+olur: yeni kosu (durum `uretimde` kaldiysa yeniden_uret isaretli) alir. Kanit: `test_yaris.py`.

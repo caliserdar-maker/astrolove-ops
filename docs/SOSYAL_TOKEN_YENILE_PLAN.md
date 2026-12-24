@@ -1,4 +1,10 @@
-# sosyal-token-yenile: acilma plani (9-10 Ara 2026; ACILMADI)
+# sosyal-token-yenile: acilma plani (9-10 Ara 2026)
+
+GUNCEL (23 Ara 2026; Serdar 23 Ara "evet"): `SOSYAL_YAYIN_ACIK=true` ve YAYIN_* aciktir (sosyal-yayin kosu logu 51332842374), yani
+is akisi etkinken pazartesi kosusu ek degisken istemez; asagidaki 3. adim gereksizdir. Is akisi 7 Ara'da Serdar'in "her seyi durdur"
+karariyla kapatilmisti (KARARLAR_20261206_264). Guvenli sira eklendi: yeni token once dogrulanir, eskisi
+`SOSYAL_<PLATFORM>_TOKEN_ONCEKI.json`'a yedeklenir, yazim geri okunur, tutmazsa eskisi yerine konur. Elle tetiklemede `kuru` varsayilan
+aciktir (yalniz dogrulama); gercek yenileme `kuru=false`.
 
 Durum (kaynak: depo, 9 Ara): `sosyal-token-yenile.yml` zamanli kosusu (her pazartesi 04:23 UTC) yalniz repo degiskeni
 `SOSYAL_YAYIN_ACIK=true` ise calisiyordu; bu degisken yayini da actigi icin token yenileme fiilen KAPALI.

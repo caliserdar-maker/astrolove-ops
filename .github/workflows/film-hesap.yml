@@ -1,0 +1,94 @@
+name: film-hesap
+# Ilan filmi kare hesabi (Blender) + birlestirme. Girdi Drive ASTROLOVE/TEMP/FILM5, cikti ayni yer; depoya ve artifact'a hicbir sey konmaz. Etsy'ye baglanmaz.
+# Siparis kosusu suruyorsa baslamaz; en cok 8 is ayni anda (siparise makine kalsin).
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      ciftler: {description: "CIFT_ADI bosluklu", required: true}
+      parca: {description: "cift (ya da SET_IKI gibi ozel film) basina is sayisi, en cok 8", required: false, default: "2"}
+      mod: {description: "hepsi | birlestir", required: false, default: "hepsi"}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      isler: ${{ steps.p.outputs.isler }}
+      ciftler: ${{ steps.p.outputs.ciftler }}
+    steps:
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CIFTLER: ${{ inputs.ciftler }}
+          PARCA: ${{ inputs.parca }}
+        run: |
+          set -euo pipefail
+          for d in in_progress queued; do
+            Y=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=$d&per_page=100" --jq '[.workflow_runs[].path|select(test("siparis-(giris|dijital|yeni\\.|otomatik\\.)|kupa-siparis|by-siparis"))]|length')
+            [ -n "$Y" ] || { echo "::error::kosu listesi okunamadi"; exit 1; }
+            [ "$Y" -eq 0 ] || { echo "::error::siparis kosusu suruyor, film beklesin"; exit 1; }
+          done
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json,os,re
+          C=os.environ['CIFTLER'].split(); n=int(os.environ['PARCA']); assert C and 1<=n<=8 and all(re.fullmatch('[A-Z]+_[A-Z]+',c) for c in C)
+          print('isler='+json.dumps([{'cift':c,'parca':i} for i in range(n) for c in C])); print('ciftler='+json.dumps(C))
+          P
+  hesap:
+    needs: plan
+    if: ${{ inputs.mod == 'hepsi' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        is: ${{ fromJSON(needs.plan.outputs.isler) }}
+    env:
+      KAYNAK: gdrive:ASTROLOVE/TEMP/FILM5
+      HEDEF: gdrive:ASTROLOVE/TEMP/FILM5/cikti
+    steps: &adimlar
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+          pip install -q numpy==2.5.3 scipy==1.18.1 opencv-python-headless==5.1.0.95 OpenEXR==3.5.5 scikit-image==0.26.0 pillow==13.0.0
+          if [ "$MOD" = hesap ]; then pip install -q bpy==5.3.1 || pip install -q bpy==5.3.1 --extra-index-url https://download.blender.org/pypi/; fi
+          bash scripts/rclone_kur.sh
+        env:
+          MOD: ${{ matrix.is && 'hesap' || 'birlestir' }}
+      - name: Calis
+        env:
+          MOD: ${{ matrix.is && 'hesap' || 'birlestir' }}
+          CIFT: ${{ matrix.is && matrix.is.cift || matrix.cift }}
+          PARCA: ${{ matrix.is && matrix.is.parca || 0 }}
+          TOPLAM: ${{ inputs.parca }}
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p ~/.config/rclone; printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"
+          fi
+          unset RCLONE_CONF_B64 GOOGLE_CLIENT_SECRET
+          RC=0; bash scripts/film/film_hesap.sh "$MOD" "$CIFT" "$PARCA" "$TOPLAM" || RC=$?
+          rm -rf ~/.config/rclone; exit "$RC"
+  birlestir:
+    needs: [plan, hesap]
+    if: ${{ always() && needs.plan.result == 'success' && (needs.hesap.result == 'success' || inputs.mod == 'birlestir') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        cift: ${{ fromJSON(needs.plan.outputs.ciftler) }}
+    env:
+      KAYNAK: gdrive:ASTROLOVE/TEMP/FILM5
+      HEDEF: gdrive:ASTROLOVE/TEMP/FILM5/cikti
+    steps: *adimlar

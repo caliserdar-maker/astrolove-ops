@@ -19,6 +19,7 @@ sys.path.insert(0, str(B))
 import girdi as G  # noqa: E402
 import kapi as K  # noqa: E402
 import sahte_siparis as S  # noqa: E402
+import uret as U  # noqa: E402
 
 T = Path(os.environ.get("TASARIM", "/yok")).resolve()
 if not (T / "sembol_piksel_sha.json").is_file():
@@ -92,14 +93,14 @@ with tempfile.TemporaryDirectory() as g:
         im = Image.open(g / "c" / f"{ad}.png")
         Image.fromarray(a).save(d / f"{y}.png", dpi=(dpi, dpi), icc_profile=im.info["icc_profile"], compress_level=1)
         if onizle:
-            K_oniz(d / f"{y}.png", d / f"{y}_Preview.jpg")
+            U.onizleme(Image.open(g / "c" / f"{ad}.png" if onizle == "asil" else d / f"{y}.png"), d / f"{y}_Preview.jpg", G.oku(k2)["renk"] in ("MB", "BN", "EN"))
         else:
             Image.new("RGB", (1429, 2000), (5, 20, 50)).save(d / f"{y}_Preview.jpg")
         if fazla:
             (d / "x.txt").write_text("x")
         kontrol(ad2, K.denetle(k2, d, T), kalan)
 
-    from kesit_olcum import onizleme_yap as K_oniz
+    import uret as U
     yeniden("yeniden yazilan ayni dosya", k, None)
     yeniden("baska cift adiyla", siparis(cift="LEO_SCORPIO"), "cift_sembolu")
     yeniden("baska cift adiyla: simge", siparis(cift="LEO_SCORPIO"), "simge1")
@@ -129,9 +130,51 @@ with tempfile.TemporaryDirectory() as g:
     yeniden("parilti silinmis", k, "parilti_16", kare(230, 70, 50, 50, (0, 5, 15)))
     yeniden("mesaj harfi silinmis", k, "mesaj", kare(1700, 430, 130, 34, (0, 10, 30)))
     yeniden("sembol aynali", k, "cift_sembolu", aynala)
-    yeniden("zeminde hafif halka (3 basamak)", k, "zemin", halka)
+    yeniden("zeminde hafif halka (3 basamak)", k, "zemin", halka, onizle="asil")
+    try:                                                   # ayni halka onizlemede: uretim dosyayi yazmadan durur
+        U.onizleme(Image.fromarray(halka(np.asarray(Image.open(g / "c" / f"{ad}.png")).copy())), g / "halka.jpg", True)
+        raise AssertionError("halkali onizleme yazildi")
+    except SystemExit as e:
+        assert "kapi" in str(e) and not (g / "halka.jpg").exists(), e
+        print("ok  halkali onizleme yazilmiyor")
     yeniden("cember yarim", k, "cember", kare(380, 100, 500, 330, (0, 20, 55)))
     yeniden("yanlis piksel", k, "piksel", lambda a: a[:-1])
+
+    # dijital dosya (halkasiz zemin, 23 Ara): kapali halkali cift; zemin olcusu dokuyu taniyor, dokuyla aciklanamayan fark kalir
+    k = siparis(cift="LIBRA_TAURUS", renk="Burgundy Night", teslim="dijital")
+    (g / "k.json").write_text(json.dumps(k)); shutil.rmtree(g / "c")
+    for a in ([B / "girdi.py", g / "k.json", g / "i.json"], [B / "uret.py", g / "i.json", T, g / "c"]):
+        subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+    kontrol("dijital, dogru dosya", K.denetle(k, g / "c", T))
+    yol = next(p for p in (g / "c").iterdir() if "Preview" not in p.name)
+    asil = Image.open(yol)
+    bilgi, asil = dict(dpi=(300, 300), icc_profile=asil.info["icc_profile"], comment=asil.info["comment"], quality=100, subsampling=0), np.asarray(asil).copy()
+
+    def dijital(ad2, kalan, boz):
+        Image.fromarray(np.clip(np.round(boz(asil.astype(np.float32))), 0, 255).astype(np.uint8)).save(yol, **bilgi)
+        kontrol(ad2, K.denetle(k, g / "c", T), kalan)
+
+    def ton(y, x, h, w, d):
+        def f(a):
+            a[y:y + h, x:x + w] += d
+            return a
+        return f
+
+    dijital("dijital yeniden yazilan", None, lambda a: a)
+    dijital("dijital: 60 px kare +3", "zemin", ton(1500, 200, 60, 60, 3))
+    dijital("dijital: butun dosya 1 basamak koyu", "zemin", lambda a: a - 1)
+    dijital("dijital: baska renk zemini", "zemin", lambda a: a[..., ::-1])
+    dijital("dijital: dokusu silinmis", "halkasiz_dosya", lambda a: cv2.GaussianBlur(a, (0, 0), 6))
+    # dijital dosyada yeni altin (JPG): dogru dosya gecer, eski altinla uretilen dosya yalniz altin_boya'dan kalir
+    for renk in ("Burgundy Night", "Light Cream"):
+        k = siparis(cift="TAURUS_VIRGO", renk=renk, teslim="dijital")
+        for altin in (2, 1):
+            k["kalemler"][0]["altin"] = altin
+            (g / "k.json").write_text(json.dumps(k)); shutil.rmtree(g / "c")
+            for a in ([B / "girdi.py", g / "k.json", g / "i.json"], [B / "uret.py", g / "i.json", T, g / "c"]):
+                subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+            k["kalemler"][0]["altin"] = 2
+            kontrol(f"dijital yeni altin {renk}: {'dogru dosya' if altin == 2 else 'eski altinla uretilmis'}", K.denetle(k, g / "c", T), None if altin == 2 else "altin_boya")
 
     # duz siyah zemin + en kisa isimler (burc simgeleri cemberin acikligina girer); yer, boy, renk ve bicim bozmalari
     k = siparis(cift="SCORPIO_TAURUS", renk="Deep Black", isim1="Bo", isim2="Al", mesaj="Always")
@@ -206,5 +249,49 @@ with tempfile.TemporaryDirectory() as g:
     yeniden("sonsuzluk yerine cubuk", k, "sonsuzluk", lambda a: kare(*(lambda q: (q[1], q[0], q[3] - q[1], q[2] - q[0]))(kt("sonsuzluk", 0)), (212, 165, 60))(a))
     yeniden("cember kalin", k, "cember", kalin_cember)
     yeniden("cemberde 25 piksel kopukluk", k, "cember", lambda a: kare(340, 740, 60, 25, (0, 0, 0))(a))
+    # yeni altin (istek "altin": 2): her oge ayri ayri bu ciftin yeni altiniyla mi. ARIES_SAGITTARIUS + dar isimler: en zor durum (23 Ara incelemesi)
+    for renk, isim, cift in (("Midnight Blue", ("Lily", "Will"), "ARIES_SAGITTARIUS"), ("Light Cream", ("Olivia", "Liam"), "PISCES_SCORPIO")):   # eski altina en yakin cift
+        def uret(altin, klasor):
+            y = siparis(cift=cift, renk=renk, isim1=isim[0], isim2=isim[1])
+            y["kalemler"][0]["altin"] = altin
+            (g / "k.json").write_text(json.dumps(y)); shutil.rmtree(g / klasor, ignore_errors=True)
+            for a in ([B / "girdi.py", g / "k.json", g / "i.json"], [B / "uret.py", g / "i.json", T, g / klasor]):
+                subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+            return y
+        uret(1, "eski")
+        k = uret(2, "c")
+        ad, yer = G.dosya_adi(G.oku(k)), K.beklenen_yer(G.oku(k), T, lambda y, d=1 + .55 * (2240 / 2000 - 1): 1120 + (y - 1000) * d)
+        kontrol(f"yeni altin {renk}", K.denetle(k, g / "c", T))
+        eski, yeni = (np.asarray(Image.open(g / d / f"{ad}.png")) for d in ("eski", "c"))
+        x0, y0, x1, y1 = kt("sembol", 0)
+        dis = np.abs(eski.astype(int) - yeni).max(2) > 0       # degisen piksel yalniz boyanan ogelerde: sembol ve zemin ayni
+        if dis[y0:y1, x0:x1].any() or not dis.any():
+            hata.append(f"yeni altin {renk}: sembol pikselleri degismis ya da hicbir oge degismemis")
+        print(f"not: yeni altin {renk}: degisen piksel {int(dis.sum())}, sembolde {int(dis[y0:y1, x0:x1].sum())}")
+        for oge in ("isim1", "isim2", "mesaj", "sonsuzluk", "simge1", "simge2", "cember"):
+            def f(a, oge=oge):
+                q = np.s_[250:1290, 60:1440] if oge == "cember" else (lambda q: np.s_[q[1]:q[3], q[0]:q[2]])(kt(oge))
+                a[q] = eski[q]
+                return a
+            yeniden(f"yeni altin {renk}: yalniz {oge} eski altin", k, "altin_boya", f)
+        yeniden(f"yeni altin {renk}: mavi isim", k, "altin_boya", boya("isim1", [2, 1, 0]))
+        yeniden(f"yeni altin {renk}: duz altin isim", k, "altin_boya", lambda a: np.where((np.abs(a.astype(int) - eski[1000, 5]).max(2) > 60)[..., None] & (np.indices(a.shape[:2])[0] > kt("isim2")[1])[..., None] & (np.indices(a.shape[:2])[0] < kt("isim2")[3])[..., None], np.uint8([212, 160, 55]), a))
+        def parca(a):                                       # simgenin sol beste biri mavi: ortanca gormez, uzak piksel payi gorur
+            q = kt("simge1")
+            a[q[1]:q[3], q[0]:q[0] + (q[2] - q[0]) // 5] = a[q[1]:q[3], q[0]:q[0] + (q[2] - q[0]) // 5][..., [2, 1, 0]]
+            return a
+        yeniden(f"yeni altin {renk}: simgenin bir parcasi mavi", k, "altin_boya" if renk == "Midnight Blue" else "simge1", parca)   # krem zeminde mavi parca sekilden de duser
+        if renk == "Midnight Blue":
+            yeniden(f"yeni altin {renk}: mesaj yuzde 15 koyu", k, "altin_boya", koyu("mesaj", .85))
+    # paketteki tablo bozuk ya da baska ciftinse altin2 durur (LISTE.json ozeti)
+    A = g / "A"
+    shutil.copytree(T / "standart/ALTIN2", A)
+    U.altin_ac(A, "ARIES_LEO"), shutil.copy(A / "tablo/ARIES_LEO.npz", A / "tablo/TAURUS_VIRGO.npz")
+    (A / "tablo/LEO_LEO.npz").unlink(missing_ok=True)      # tablosu olmayan cift (pakette artik 78 ciftin hepsi var)
+    subprocess.run(["bash", str(T / "standart/SON/kod/kur.sh"), str(g / "kur")], check=True, stdout=subprocess.DEVNULL)
+    for c, bek in (("ARIES_LEO", 0), ("TAURUS_VIRGO", 1), ("LEO_LEO", 1)):
+        x = subprocess.run([sys.executable, "-c", f"import sys;sys.path.insert(0,{str(A)!r});import altin2;altin2.tablo({c!r})"], env=dict(os.environ, KUR=str(g / "kur/w")), capture_output=True, text=True)
+        if (x.returncode != 0) != bool(bek) or (bek and "DUR" not in x.stderr):
+            hata.append(f"altin tablosu {c}: cikis {x.returncode} {x.stderr[-200:]}")
 print("\n".join(hata) or "test_kapi PASS")
 sys.exit(bool(hata))
