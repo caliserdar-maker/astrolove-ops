@@ -1,0 +1,149 @@
+name: magaza-uc-metin
+run-name: magaza-uc-metin ${{ inputs.mod }}
+# Magaza duyurusu + iki siparis sonrasi mesaj (Serdar 24 Ara 2026 "evet", Soru 209). Betik: scripts/etsy/magaza_uc_metin.py.
+# kontrol: SALT OKUMA. yaz: tek updateShop (confirm MAGAZA_UC_METIN_YAZ + Serdar onayi). geri: yedekteki eski metinler (confirm MAGAZA_UC_METIN_GERI + Serdar onayi).
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      mod: {description: "kontrol | yaz | geri", required: true, type: choice, options: [kontrol, yaz, geri], default: kontrol}
+      confirm: {description: "yaz: MAGAZA_UC_METIN_YAZ | geri: MAGAZA_UC_METIN_GERI", required: false, default: ""}
+jobs:
+  serdar-onay:
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yaz + MAGAZA_UC_METIN_YAZ ve geri + MAGAZA_UC_METIN_GERI (magaza duyurusu ve siparis mesajlari) Serdar onayi ister.
+    # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
+    # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
+    # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
+    # Korumasi adimi environment'i okur, required_reviewers'da depo sahibi yoksa FAIL (u2-ilan-yazici ile ayni adim). Sir yok, Etsy yok.
+    # Denetim: scripts/etsy/u2_env_koruma.py --is-akisi-kok (test_yayin_kilidi.py, CI ai-beyan-test v2-test).
+    if: ${{ (inputs.mod == 'yaz' && inputs.confirm == 'MAGAZA_UC_METIN_YAZ') || (inputs.mod == 'geri' && inputs.confirm == 'MAGAZA_UC_METIN_GERI') }}
+    environment: serdar-yayin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      deneme: ${{ steps.onay.outputs.deneme }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Serdar onay korumasi (environment serdar-yayin required reviewers; token / Etsy oncesi)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SAHIP: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          [[ -n "$REPO" && "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "::error::depo adi gecersiz"; exit 1; }
+          [[ -n "$SAHIP" && "$SAHIP" =~ ^[A-Za-z0-9-]+$ ]] || { echo "::error::depo sahibi gecersiz"; exit 1; }
+          U="repos/$REPO/environments/serdar-yayin"
+          J=$(gh api "$U" 2>/dev/null) || J=""   # GITHUB_TOKEN (actions: read); olmazsa public depo icin kimliksiz okuma
+          if [ -z "$J" ]; then J=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U" 2>/dev/null) || J=""; fi
+          [ -n "$J" ] || { echo "::error::serdar-yayin environment okunamadi / yok; yayin yok"; exit 1; }
+          P=$(gh api "$U/deployment-branch-policies" 2>/dev/null) || P=""
+          if [ -z "$P" ]; then P=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U/deployment-branch-policies" 2>/dev/null) || P=""; fi
+          [ -n "$P" ] || { echo "::error::serdar-yayin dal politikasi okunamadi; yayin yok"; exit 1; }
+          PF=$(mktemp); printf '%s' "$P" > "$PF"
+          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP" --politika "$PF"
+      - name: Onay denemesi (yeniden kosu korumasi)
+        id: onay
+        env:
+          DENEME: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ -n "$DENEME" && "$DENEME" =~ ^[1-9][0-9]*$ ]] || { echo "::error::run_attempt okunamadi"; exit 1; }
+          echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"
+  magaza-uc-metin:
+    needs: serdar-onay
+    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!((inputs.mod == 'yaz' && inputs.confirm == 'MAGAZA_UC_METIN_YAZ') || (inputs.mod == 'geri' && inputs.confirm == 'MAGAZA_UC_METIN_GERI')) && needs.serdar-onay.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    env:
+      MOD: ${{ inputs.mod }}
+      CONFIRM: ${{ inputs.confirm }}
+      HEDEF: gdrive:ASTROLOVE/TEMP/MAGAZA_UC_METIN
+    steps:
+      - name: Serdar onay sonucu (yazim modunda zorunlu)
+        env:
+          YAZIM: ${{ (inputs.mod == 'yaz' && inputs.confirm == 'MAGAZA_UC_METIN_YAZ') || (inputs.mod == 'geri' && inputs.confirm == 'MAGAZA_UC_METIN_GERI') }}
+          ONAY: ${{ needs.serdar-onay.result }}
+          ONAY_DENEME: ${{ needs.serdar-onay.outputs.deneme }}
+          KOSU_DENEME: ${{ github.run_attempt }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [ -n "$YAZIM" ] && [[ "$YAZIM" =~ ^(true|false)$ ]] || { echo "::error::yazim modu okunamadi ('$YAZIM'). DUR."; exit 1; }
+          if [ "$YAZIM" = "true" ]; then
+            [ -n "$ONAY" ] && [ "$ONAY" = "success" ] || { echo "::error::yazim modu Serdar onayi (serdar-yayin) olmadan calismaz (kapi: '$ONAY'). DUR."; exit 1; }
+            # Re-run failed jobs / tek job yeniden kosusu onceki denemenin onayini kullanir: onay bu denemede verilmis olmali
+            [ -n "$ONAY_DENEME" ] && [ -n "$KOSU_DENEME" ] && [ "$ONAY_DENEME" = "$KOSU_DENEME" ] || { echo "::error::Serdar onayi bu denemeye ait degil (onay denemesi '$ONAY_DENEME', kosu denemesi '$KOSU_DENEME'); eski onay kullanilmaz, 'Re-run all jobs' yeni onay ister. DUR."; exit 1; }
+            # Etsy yazim modu yalniz main'den (docs/YAYIN_KILIDI.md): baska daldaki is akisi kopyasi kapiyi tasimayabilir
+            [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim modu yalniz main'den calisir (ref '$REF'). DUR."; exit 1; }
+            echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME, $REF)"
+            echo "SERDAR_YAYIN_ONAY=$GITHUB_RUN_ID.$KOSU_DENEME" >> "$GITHUB_ENV"   # calisma ani kilidi (etsy_common.yazim_onay_kapisi)
+          else
+            echo "Yazim modu degil: Serdar onayi gerekmez"
+          fi
+      - name: Girdi kapisi
+        run: |
+          set -euo pipefail
+          case "$MOD" in
+            kontrol) ;;
+            yaz) [ -n "$CONFIRM" ] && [ "$CONFIRM" = "MAGAZA_UC_METIN_YAZ" ] || { echo "::error::confirm MAGAZA_UC_METIN_YAZ olmali"; exit 1; } ;;
+            geri) [ -n "$CONFIRM" ] && [ "$CONFIRM" = "MAGAZA_UC_METIN_GERI" ] || { echo "::error::confirm MAGAZA_UC_METIN_GERI olmali"; exit 1; } ;;
+            *) echo "::error::mod"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum + test (sahte magaza, ag kapali)
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          python3 scripts/etsy/test_magaza_uc_metin.py
+      - name: rclone kur
+        run: bash scripts/rclone_kur.sh
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p ~/.config/rclone _work _out
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
+          fi
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: Token + yedek (kilitten SONRA)
+        run: |
+          set -euo pipefail
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          test -s _work/ETSY_TOKEN.json
+          if [ "$MOD" = "geri" ]; then rclone copyto "$HEDEF/YEDEK_ESKI.json" _work/YEDEK_ESKI.json; fi
+      - name: magaza uc metin (${{ inputs.mod }})
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/magaza_uc_metin.py --mod "$MOD" --confirm "$CONFIRM" --yedek _work/YEDEK_ESKI.json --uzak "$HEDEF/YEDEK_ESKI.json" --out _out
+      - name: Token geri yaz + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          RC=0
+          if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi
+          if ls _out/* >/dev/null 2>&1; then
+            if python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out; then
+              rclone copy _out "$HEDEF/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q || { echo "::error::cikti Drive'a yazilamadi"; RC=1; }
+            else
+              echo "::error::ciktida sir bulundu; Drive'a yazilmadi"; RC=1
+            fi
+          fi
+          rm -rf _work ~/.config/rclone
+          exit $RC
