@@ -50,14 +50,14 @@
    "sha256": "2c4933e2e014ac319c3212b206a4ab4ac05e9be21b711fe0da6831162ac30f0b"
   },
   {
-   "dosya": "ilan_02.jpg",
-   "alt": "The same ticket twice: whole and blank above, then filled in and cut into a big half and a small half through the gold star",
-   "sha256": "c6ec06cccc67472054b3d5a361935a6e30ddcadaaecb06a208f5119f434ba58b"
+   "dosya": "ilan_02_k.jpg",
+   "alt": "The Day We Met ticket filled in as an example, whole above and cut below into a big half and a small half through the gold star",
+   "sha256": "e0a07105a2a95a12c7a9e542e94eb905d8484f61b0916ca9caa3535f11b28653"
   },
   {
-   "dosya": "ilan_03.jpg",
-   "alt": "A printable page with three tickets: The Long Phone Call, The Concert and Movie Night, each with a gold symbol on midnight blue",
-   "sha256": "96f95a2d38c5da0fc58be85f12be33436dc3d1df09cfc318ef0e8d61a5c37771"
+   "dosya": "ilan_03_k.jpg",
+   "alt": "Three overlapping printable pages with three tickets each, with The Long Phone Call, The Concert and Movie Night in front",
+   "sha256": "cbc68cf917d9af04cfb7e09197a2d331c51a94b017688ff138c14c5cf434ba29"
   },
   {
    "dosya": "ilan_04.jpg",
@@ -75,14 +75,14 @@
    "sha256": "c674dd5b1d29675c7cb92061a45879534ff97766e6da65e919d1217e825dbc75"
   },
   {
-   "dosya": "ilan_07.jpg",
-   "alt": "Two tickets with no printed title: one blank, one named The Flat Tire and filled in as an example",
-   "sha256": "56f509d26a140b51ccff687725af0141415de130f4e46e7bed91a903a7175cd7"
+   "dosya": "ilan_07_k.jpg",
+   "alt": "A ticket named The Flat Tire and filled in as an example, above part of a blank ticket with no printed title",
+   "sha256": "fd1511edf7d9c03cabefeee29a241c00b84b6898151925ee47e0185b753c24a8"
   },
   {
-   "dosya": "ilan_08.jpg",
-   "alt": "Seen Together, a page that lists the 30 tickets with a line for the date of each one",
-   "sha256": "53c7f4fa9e51642ca64e652cce0c5eb911922437241ef65dec190eeb9edab6f1"
+   "dosya": "ilan_08_k.jpg",
+   "alt": "Top part of the Seen Together page, a list of the tickets with a line for the date of each one",
+   "sha256": "8de7515a8c5d76c70d6dc1f2915b5970a3f712c76274ae44e3d38ecff2d9ea99"
   },
   {
    "dosya": "ilan_09.jpg",
@@ -90,9 +90,9 @@
    "sha256": "580f0aa0692ebd889f17ee885ebefd29956de8b07626bced6b025a461d8bc5dd"
   },
   {
-   "dosya": "ilan_10.jpg",
-   "alt": "Two tickets from the ink saver version in black only: The Day We Met and The Kitchen Dance",
-   "sha256": "ee22a500c74df7a27fb87e9b9fa421fa13c08a55e118e9d8a2121259d46b179b"
+   "dosya": "ilan_10_k.jpg",
+   "alt": "Parts of two tickets from the ink saver version in black only: The Day We Met and The Kitchen Dance",
+   "sha256": "9cbc06964cc85d90a19c079942a1bbe396736a2ac28c4be916a0952cef0238be"
   }
  ],
  "dosyalar": [
