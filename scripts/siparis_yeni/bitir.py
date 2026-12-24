@@ -33,4 +33,6 @@ elif rc == "0" and e["KONTROL"]:                           # cok urun / form Ets
     ad, neden = "kontrol_et", e["KONTROL"]
 if ad == "kontrol_et":
     print(f"::warning title=KONTROL ET::{neden}")
+if i.get("teslim") == "baski" and i.get("olcu") == "A4":      # Posterflow ve Print Pigeons ABD'ye gondermiyor (Printify yardim sayfasi 33398560291729, 24 Ara 2026)
+    print("::notice title=PRINTIFY A4::Musterinin adresi ABD ise Printify'da basici olarak OPT OnDemand sec")
 sys.exit(bekle.sonuc(e, gecti, dosyalar, e["GITHUB_RUN_ID"], time.time(), neden[:450], durum_ad=ad))

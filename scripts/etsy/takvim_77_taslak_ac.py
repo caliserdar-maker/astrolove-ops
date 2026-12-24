@@ -745,7 +745,7 @@ def main() -> int:
     pilot = api.get(f"/listings/{args.pilot_id}")
     taxonomy_id = int(pilot["taxonomy_id"])
     section_title = "2027 Couple Calendars"
-    shop_section_id = resolve_shop_section_id(api, shop_id, section_title)
+    shop_section_id = resolve_shop_section_id(api, shop_id, section_title) or resolve_shop_section_id(api, shop_id, "2027 Calendars")          # yeni ad: magaza_bolumleri.json
     if shop_section_id is None:
         log(f"[UYARI] Shop Section '{section_title}' bulunamadi; section_id bos birakilacak.")
     occasion_pair = resolve_occasion_property(api, taxonomy_id, "Anniversary")

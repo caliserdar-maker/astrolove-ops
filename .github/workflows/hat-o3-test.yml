@@ -24,7 +24,7 @@ jobs:
           git fetch -q --depth=1 origin d2b414ee270ec029bd5abcef4a6535414ae7d1e1 aed20f78e8335a1bcb150e44903c2e2b94cf59bf   # test_siparis_v2_pw motor_gpt/olcu.py okur (ai-beyan-test ile ayni)
           git fetch -q --depth=1 origin 55d5cf4ceb10cf627194038582e17d5e959ad8b4   # test_isim_zemin_ref: ESKI_RENK_REF (siparis-giris) test_isim_zemin.py'si; ref degisirse test FAIL + fetch ipucu
           python3 -m venv /tmp/v
-          /tmp/v/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 pyyaml==6.0.2 requests==2.34.2
+          /tmp/v/bin/pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 pillow==12.3.0 scipy==1.18.1 pyyaml==6.0.2 requests==2.34.2 geonamescache==3.0.2
       - name: O3 testleri (her biri tek basina, cikis kodu ayri)
         run: |
           set +e -uo pipefail                               # cikis kodu toplanir (CLAUDE.md: RC toplayan adimda set +e)
@@ -48,6 +48,7 @@ jobs:
             scripts/siparis_otomatik/test_yaris.py            # 23 Ara ayni siparisi ayni anda isteyen kosulardan tam biri uretir (butun siralar + mutasyon)
             scripts/siparis_yeni/test_girdi.py                # 23 Ara yeni tasarim siparis akisi: girdi kapisi
             scripts/siparis_yeni/test_ozel.py                 # 24 Ara kisiye ozel dijital urunler: sorular, okuma, paket acma
+            scripts/siparis_yeni/test_printify_takvim.py      # 24 Ara basili takvimin Printify adimi (sahte Printify; kapaliyken istek yok)
             scripts/siparis_yeni/test_siparis.py              # 23 Ara yeni akis: giris, anahtar, sahiplenme, link / durum (sahte rclone, ag yok)
             scripts/siparis_yeni/test_puruzsuz.py             # 23 Ara halkasiz zemin: dijital JPG ve onizleme kapidan gecer, islenmemis / sonradan degismis dosya kalir; baski PNG'si ayni (cizim taklit, ag yok)
             scripts/siparis_yeni/test_onizleme.py             # 23 Ara musteri onizlemesi: altin kenar duz (eski suzgec bilinen FAIL), set onizleme kapisi

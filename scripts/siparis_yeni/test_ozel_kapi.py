@@ -262,7 +262,65 @@ def gelinoyun():
             ("kapak kartinda zemin baska renk", "kart zemini", pdf("Emerald_Night.zip/with_Bleed.pdf", resim_boya(12, (0, 0, 1, 1), (60, 5, 12)))), ("ZIP eksik", "dosya", lambda k: next(k.glob("*Emerald_Night.zip")).unlink())])
 
 
-URUN = {"ikitelefon": ikitelefon, "bulusma": bulusma, "onikiev": onikiev, "gelinoyun": gelinoyun}
+def dogumraporu():
+    c = ["Olivia", "October 28, 1996, 7:42 PM", "Chicago, Illinois, USA", "Midnight Blue", "For Olivia,\nso you can see what I have always seen in you.\nWith love, Mom"]
+    y = lambda n, d: [*c[:n], d, *c[n + 1:]]
+    tablet, tel = "Report_Tablet_or_Print_Olivia.pdf", "Report_for_Phone_Olivia.pdf"
+    pdfler("dogumraporu", (c, [("bir harf farkli isim", "dosyalar", y(0, "Olivie")), ("baska gun", "gezegen tablosu", y(1, "October 27, 1996, 7:42 PM")), ("20 dakika farkli saat", "gezegen tablosu", y(1, "October 28, 1996, 8:02 PM")), ("saatsiz", "sayfa sayisi", y(1, "October 28, 1996, unknown")),
+                               ("baska sehir", "kapakta yer", y(2, "Evanston, Illinois, USA")), ("baska renk", "kapak zemini", y(3, "Emerald Night")), ("baska ithaf", "ithaf", y(4, c[4].replace("Mom", "Dad"))), ("ithafsiz", "sayfa sayisi", y(4, "none"))]),
+           [("sayfa eksik", "sayfa sayisi", pdf(tablet, sayfa_sil)), ("baslik", "baslik dogru", pdf(tel, baslik)), ("bos sayfa", "bos sayfa yok", pdf(tablet, bos_sayfa(9))), ("calisan kod", "calisan kod yok", pdf(tel, script)),
+            ("kapakta isim yarim", "kapakta isim", pdf(tablet, resim_boya(0, (.5, .68, .9, .745), (1, 10, 40)))), ("kapakta burc yarim", "kapakta Gunes burcu", pdf(tel, resim_boya(0, (.5, .2, .8, .45), (1, 20, 60))))])
+
+
+TAKVIM = ["Maximiliana, September 9", "Christopher, March 14", "Virgo, Pisces", "Burgundy Night", "1) June 4, 2012\n2) May 3: First kiss\n3) Fifteen years, three apartments, one very patient cat. Thank you for every ordinary Tuesday.\n4) Our Fifteenth Year"]
+TAKVIM_FARKLI = [("bir harf farkli isim", "isim", (0, "Maximilians, September 9")), ("isimler yer degismis", "isim", (0, "Christopher, September 9", 1, "Maximiliana, March 14")), ("baska dogum gunu", "ozel gunler", (0, "Maximiliana, September 10")),
+                 ("dogum gunu yok", "ozel gunler", (1, "Christopher")), ("baska tarih", "ozel gunler", (4, TAKVIM[4].replace("June 4", "June 5"))), ("baska yil", "gunun yazisi", (4, TAKVIM[4].replace("2012", "2013"))), ("baska ozel gun adi", "gunun yazisi", (4, TAKVIM[4].replace("First kiss", "Moving day"))),
+                 ("baska mesaj", "mesaj", (4, TAKVIM[4].replace("patient", "naughty"))), ("baska kapak satiri", "kapak satiri", (4, TAKVIM[4].replace("Fifteenth", "Sixteenth"))), ("baska renk", "dosyalar", (3, "Emerald Night"))]
+
+
+def takvim_farkli():
+    for ad, bek, d in TAKVIM_FARKLI:
+        c = list(TAKVIM)
+        for n, v in zip(d[::2], d[1::2]):
+            c[n] = v
+        yield ad, bek, c
+
+
+def takvim_d():
+    son = "Burgundy_Night_US_Letter.pdf"
+
+    def ay_degis(q):
+        a, b = q.pages[5], q.pages[6]
+        q.pages[5], q.pages[6] = b, a
+    pdfler("takvim", (TAKVIM, list(takvim_farkli())),
+           [("sayfa eksik", "20 sayfa", pdf(son, sayfa_sil)), ("iki ay yer degismis", "ozel gunler", pdf(son, ay_degis)), ("dosya eksik", "dosya", lambda k: next(k.glob("*Cream_A4.pdf")).unlink()),
+            ("kapakta sembol yarim", "cift sembolu", pdf(son, resim_boya(0, (.5, .2, .75, .45), (40, 4, 12))))])
+
+
+def takvim_b():
+    def degis(a, b):
+        def f(k):
+            x, y = next(k.glob(f"*{a}.png")), next(k.glob(f"*{b}.png"))
+            x.rename(k / "ara")
+            y.rename(x)
+            (k / "ara").rename(y)
+        return f
+
+    def boya(son, kutu):
+        def f(k):
+            p = next(k.glob(f"*{son}.png"))
+            im = Image.open(p)
+            a = np.asarray(im).copy()
+            H, W = a.shape[:2]
+            a[int(kutu[1] * H):int(kutu[3] * H), int(kutu[0] * W):int(kutu[2] * W)] = (40, 4, 12)
+            Image.fromarray(a).save(p, dpi=(300, 300), compress_level=1)
+        return f
+    pdfler("takvim_basili", (TAKVIM, list(takvim_farkli())),
+           [("iki ay yer degismis", "izgara", degis("03_March_Bottom", "04_April_Bottom")), ("ust ve alt yer degismis", "izgara", degis("03_March_Bottom", "03_March_Top")), ("sayfa eksik", "dosya", lambda k: next(k.glob("*Back_Cover.png")).unlink()),
+            ("kapakta sembol yarim", "cift sembolu", boya("Front_Cover", (.5, .2, .62, .5))), ("bir ayda sembol silinmis", "cift ayni", boya("07_July_Top", (.05, .05, .36, .4)))])
+
+
+URUN = {"dogumraporu": dogumraporu, "takvim": takvim_d, "takvim_basili": takvim_b, "ikitelefon": ikitelefon, "bulusma": bulusma, "onikiev": onikiev, "gelinoyun": gelinoyun}
 for u in sys.argv[1:] or URUN:
     URUN[u]()
 print("test_ozel_kapi", "FAIL" if hata else "PASS")

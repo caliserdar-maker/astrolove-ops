@@ -2,6 +2,7 @@
 """Kisiye ozel DIJITAL urunlerin son kontrolu (24 Ara 2026): yalniz musteriye gidecek dosyalari acar, uretim kodunu cagirmaz. Siparis burada YENIDEN okunur.
 Kullanim: ozel_kapi.py ISTEK.json TASARIM CIKTI_KLASORU KAPI.json KISISEL.json      cikis 0 = PASS. Ekrana isim, tarih, cevap yazilmaz."""
 import datetime
+import hashlib
 import json
 import re
 import sys
@@ -17,9 +18,11 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ozel  # noqa: E402
 import pdf_kapi  # noqa: E402
+import takvim_kapi  # noqa: E402
 from kapi import alfa_maske, beklenen_zemin, leke, yazi_maske  # noqa: E402
 from zemin_kontrol import kontrol as zemin_kontrol  # noqa: E402
 
+EBG = Path(__file__).resolve().parents[2] / "assets/fonts/EBGaramond-Italic.ttf"      # dijital takvim kapaginin alt satiri
 SINIR = 20_000_000                                         # Etsy: dosya basina 20 MB, en cok 5 dosya, ad en cok 70 harf
 
 
@@ -418,7 +421,74 @@ def soru_sayfasi(ad, yol, boy, i, A, B, muaf):
     return o
 
 
-KAPI = {"ikitelefon": ikitelefon, "bulusma": bulusma, "onikiev": onikiev, "gelinoyun": gelinoyun}
+def saat12(s):
+    h, d = int(s[:2]), s[3:5]
+    return f"{h % 12 or 12}:{d} {'PM' if h >= 12 else 'AM'}"
+
+
+# kapaktaki satirlarin yeri (sayfa yuksekliginin orani): isim, tarih, yer. Olcum: 24 Ara, 3 sahte siparis
+RAPOR_KAPAK = {"1_Report_Tablet_or_Print": ((.675, .745), (.812, .8525), (.8555, .90)), "2_Report_for_Phone": ((.585, .662), (.7255, .7655), (.7657, .812))}
+
+
+RAPOR_SAYFA = {"1_Report_Tablet_or_Print": {True: 28, False: 22}, "2_Report_for_Phone": {True: 30, False: 24}}      # ithafsiz sayfa sayisi: {saat var, yok}
+
+
+def dogumraporu(i, T, K):
+    """Dogum haritasi raporu: tablet / baski ve telefon PDF'i. Gezegen tablosu burada bagimsiz hesaplanir; kapaktaki isim, tarih, yer ve burc resimden olculur"""
+    import gokyuzu
+    isim, renk, saat, d = pdf_kapi.duz(i["isim1"]), i["renk"], i["saat"], pdf_kapi.duz
+    T0 = datetime.date.fromisoformat(i["tarih"])
+    tarih = f"{ozel.dogum.AY[T0.month - 1]} {T0.day}, {T0.year}"
+    harf = ozel.latin_harf(i["isim1"])
+    ad = {x: f"AstroLoveArt_{x}_{harf}.pdf" for x in RAPOR_KAPAK}
+    o = {"dosyalar": ({p.name for p in K.iterdir()} == set(ad.values()), sorted(p.name for p in K.iterdir()))}
+    if not o["dosyalar"][0]:
+        return o
+    z = gokyuzu.an(i["tarih"], saat, i["tz"]) if saat else None
+    if z:
+        L = gokyuzu.boylam(z)
+        L["Ascendant"], L["Midheaven"] = gokyuzu.koseler(z, i["enlem"], i["boylam"])
+    else:
+        L = gokyuzu.boylam(gokyuzu.gun(i["tarih"], i["tz"])[0])
+    gunes, tablo = gokyuzu.burc(L["Sun"]), {}
+    ithaf = [d(x) for x in i["ithaf"] if x]
+    for x, boy in (("1_Report_Tablet_or_Print", (612, 792)), ("2_Report_for_Phone", (390, 692.8))):
+        q, p = pdf_kapi.ortak(x, K / ad[x], RAPOR_SAYFA[x][bool(saat)] + bool(ithaf), boy if x[0] == "1" else None, f"{isim} Birth Chart Report", (isim, *ithaf))
+        o.update(q)
+        if x[0] == "2":                                    # telefon: sayfa eni ekran eni, boyu yaziya gore
+            o[f"{x}: sayfa boyu"] = (all(abs(w - boy[0]) <= 1.5 and boy[1] - 1.5 <= h <= 2400 for w, h in p.boy) and abs(p.boy[0][1] - boy[1]) <= 1.5, sorted(set(p.boy))[-1])
+        t = p.metin
+        an_ = f"{isim}, this report is about one moment: {saat12(saat)} on {tarih}, in " if saat else tarih
+        o[f"{x}: isim, dogum gunu ve saati"] = (an_ in t and (not saat or t.count(saat12(saat)) >= 1), None)
+        o[f"{x}: ithaf"] = (not ithaf or all(sik(s) in sik(p.sayfa[1]) for s in ithaf), len(ithaf))
+        # gezegen tablosu: "Sun Scorpio 5°55'" (saatsizde derece yazilmayabilir): burc her zaman, derece varsa 3 yay dakikasi
+        s = next((s for s in p.sayfa[1:] if "Where everything was" in s and "Rhythms" in s), "")
+        kotu = []
+        for g, l in L.items():
+            m = re.search(rf"\b{g} ({'|'.join(gokyuzu.BURC)})\b(?: (\d+)°(\d\d)[′'])?", s)
+            if not m or m[1] != gokyuzu.burc(l) or saat and (m[2] is None or gokyuzu.fark(gokyuzu.BURC.index(m[1]) * 30 + int(m[2]) + int(m[3]) / 60, l) > .06):
+                kotu.append(g)
+        o[f"{x}: gezegen tablosu bagimsiz hesapla ayni"] = (bool(s) and not kotu, kotu)
+        tablo[x] = s
+        a = p.resim(0, 2000)
+        m, H, acik = altin(a, renk), a.shape[0], renk in ("LC", "PW")
+        F = T / "standart/SON/kod/run"
+        for (u, al), n, soz, f in zip(RAPOR_KAPAK[x], ("isim", "tarih", "yer"), (isim.upper(), tarih + (f" · {saat12(saat)}" if saat else ""), d(i["yer"])),
+                                      ((F / "Cinzel-VF.ttf", 700, .12), *[(F / "Corm-Italic-VF.ttf", 600, .02)] * 2)):
+            o[f"{x}: kapakta {n}"] = ayni(m[int(u * H):int(al * H), 300:1700], yazi_maske(soz, *f, lnum=n != "isim"), 120)
+        k = m[int(.13 * H):int(.53 * H)]
+        y, xx = np.ogrid[:k.shape[0], :k.shape[1]]
+        n, e, st, _ = cv2.connectedComponentsWithStats(k.astype(np.uint8), connectivity=8)
+        ic = [c for c in range(1, n) if st[c, 0] > 400 and st[c, 0] + st[c, 2] < 1600 and st[c, 4] > 3000]      # halka genis, yildiz kucuk
+        o[f"{x}: kapakta Gunes burcu"] = ayni(np.isin(e, ic), alfa_maske(str(T / f"semboller12/{gunes.upper()}.png")), 150)
+        w = beklenen_zemin(renk, 250, round(250 * H / 2000), T)
+        fz = np.abs(cv2.resize(a, w.shape[1::-1], interpolation=cv2.INTER_AREA).astype(float) - w).max(2)
+        o[f"{x}: kapak zemini secilen renk"] = (float(np.median(fz)) <= 8, round(float(np.median(fz)), 2))
+    o["iki dosyada ayni tablo"] = (len({sik(s.partition("Where everything was")[2])[:300] for s in tablo.values()}) == 1, None)
+    return o
+
+
+KAPI = {"dogumraporu": dogumraporu, "ikitelefon": ikitelefon, "bulusma": bulusma, "onikiev": onikiev, "gelinoyun": gelinoyun, "takvim": lambda i, T, K: takvim_kapi.dijital(i, T, K, sys.modules[__name__]), "takvim_basili": lambda i, T, K: takvim_kapi.basili(i, T, K, sys.modules[__name__])}
 
 
 def main(a):
@@ -426,11 +496,11 @@ def main(a):
     i, T, K = json.loads(Path(a[0]).read_text(encoding="utf-8")), Path(a[1]).resolve(), Path(a[2])
     D = sorted(K.iterdir())
     o = {"istek siparisle ayni": (girdi.oku(json.loads(Path(a[4]).read_text(encoding="utf-8"))) == i, None),
-         "dosya sayisi, boyu, adi": (len(D) == i["dosya_sayisi"] <= 5 and all(0 < p.stat().st_size < SINIR and re.fullmatch(r"AstroLoveArt_[A-Za-z0-9._-]{1,57}", p.name) for p in D), [(p.name, p.stat().st_size) for p in D])}
+         "dosya sayisi, boyu, adi": (len(D) == i["dosya_sayisi"] <= (5 if i["teslim"] == "dijital" else 26) and all(0 < p.stat().st_size < (SINIR if i["teslim"] == "dijital" else 50_000_000) and re.fullmatch(r"AstroLoveArt_[A-Za-z0-9._-]{1,57}" if i["teslim"] == "dijital" else r"AstroLoveArt_[A-Za-z0-9._-]{1,150}", p.name) for p in D), [(p.name, p.stat().st_size) for p in D])}
     if o["dosya sayisi, boyu, adi"][0]:
         o.update(KAPI[i["urun"]](i, T, K))
     kalan = [k for k, v in o.items() if not v[0]]
-    Path(a[3]).write_text(json.dumps(dict(gecti=not kalan, hata=kalan, olcu={k: v[1] for k, v in o.items()}), ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    Path(a[3]).write_text(json.dumps(dict(gecti=not kalan, hata=kalan, sha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in D}, olcu={k: v[1] for k, v in o.items()}), ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print("OZEL KAPI", "FAIL" if kalan else "PASS", len(o), "kontrol", *kalan, sep="\n  " if kalan else " ")
     return 1 if kalan else 0
 
