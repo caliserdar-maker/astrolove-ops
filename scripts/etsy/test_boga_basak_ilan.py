@@ -9,8 +9,10 @@ import json
 import os
 import re
 import socket
+import subprocess
 import sys
 import tempfile
+import textwrap
 from pathlib import Path
 
 
@@ -221,6 +223,7 @@ def _rclone(k, **_):
     return type("R", (), dict(returncode=int(DRIVE["kapali"])))
 
 
+GERCEK_RUN = subprocess.run
 FM.subprocess.run = _rclone
 
 
@@ -384,6 +387,23 @@ kontrol("film-ekle onay sozu film-kaldir'i calistirmaz", str(kos(s, "film-kaldir
 P["film"]["acik"] = ["film-ekle", "film-kaldir"]
 kontrol("film_hali: eski + taninmayan ya da iki yeni film taninmaz", M.film_hali([s._film(7) | dict(id=7, durum="active"), dict(id=8, durum="active")], {}) is None
         and M.film_hali([dict(id=8, durum="active"), dict(id=9, durum="active")], {"bizim_film": {"8": P["film"]["sha256"], "9": P["film"]["sha256"]}}) is None)
+P["film"]["acik"] = []
+kontrol("film_hali: film adimi planda kapaliyken iki film taninmaz (eski kapi)", M.film_hali([dict(id=7, durum="active"), dict(id=8, durum="active")], {"bizim_film": {"8": P["film"]["sha256"]}}) is None)
+P["film"]["acik"] = ["film-ekle", "film-kaldir"]
+IKI = {"bizim_film": {"8": P["film"]["sha256"]}}
+kontrol("film_hali: iki filmden biri yayinda degilse taninmaz (sira fark etmez)", M.film_hali([dict(id=7, durum="active"), dict(id=8, durum="active")], IKI) == "eski ve yeni"
+        and all(M.film_hali([dict(id=7, durum=a), dict(id=8, durum=b)], IKI) is None for a, b in (("active", "inactive"), ("inactive", "active"))))
+s, d = kurf(kes=1); a = str(kos(s, "film-ekle", d))      # Etsy yuklemeyi aninda reddeder (400)
+kontrol("film-ekle: aninda ret: ne yapilacagi yazar, kayit temiz, eski film durur", "Etsy filmi kabul etmedi" in a and "Serdar'a sorulur" in a and "film_suren" not in durum(d) and IDS(s) == [7] and SIL(s) == [])
+kontrol("film-ekle: ret sonrasi gorsel kosusu ve kontrol calisir, yeniden film-ekle PASS", kos(s, "kontrol", d) == 0 and kos(s, "yaz", d) == 0 and kos(s, "film-ekle", d) == 0 and BAYT(s) == [b"film", b"yeni film"])
+s, d = kurf(); kos(s, "film-ekle", d); D_ = durum(d); s.film.append(s._film(9)); D_["bizim_film"]["9"] = P["film"]["sha256"]; Path(d, "DURUM.json").write_text(json.dumps(D_))
+kontrol("film-kaldir: yeni film iki kez yuklenmisse silmez, fazlasini soyler", "birden cok kez" in str(kos(s, "film-kaldir", d)) and SIL(s) == [])
+s, d = kurf(); kos(s, "film", d); asil, y9 = P["film"]["eski_id"], IDS(s)[0]
+P["film"]["eski_id"] = y9                                 # yanlis plan: eski_id yeni filmin numarasina cevrilmis
+kontrol("film-kaldir: eski_id yanlislikla yeni film yapilirsa yeni film SILINMEZ", str(kos(s, "film-kaldir", d)).startswith("DUR") and IDS(s) == [y9])
+FF, V9 = dict(sha=P["film"]["sha256"]), [dict(id=y9, adres="a", durum="active")]
+kontrol("yeni_no: plandaki eski numara yeni film sayilmaz (kayitta olsa bile)", FM.yeni_no(V9, FF, durum(d)) is None)
+P["film"]["eski_id"] = asil
 s, d = kurf(); kos(s, "film", d)
 kontrol("film: ikinci kosu hic yazmaz; kontrol PASS", kos(s, "film", d) == 0 and len(s.yazim) == 2 and kos(s, "kontrol", d) == 0)
 kontrol("film degistikten sonra gorsel kosusu ve geri filme dokunmaz", kos(s, "yaz", d) == 0 and kos(s, "geri", d) == 0 and BAYT(s) == [b"yeni film"])
@@ -600,6 +620,17 @@ kontrol("is akisi: tur 1 -> plan 1, tur 2 -> plan 2; kosu adinda plan yazar", "B
 kontrol("is akisi: kapi sablonu birebir, kilit tokendan once", kapili(YML))
 kontrol("is akisi: bozuk kapi yakalanir", not any(kapili(YML.replace(a_, b_, 1)) for a_, b_ in (("    environment: serdar-yayin\n", ""), ("    needs: serdar-onay\n", ""), ('[ "$REF" = "refs/heads/main" ]', "true"),
                                                                                              ("BOGA_BASAK_GERI')", "X')"))))
+
+GIRDI = textwrap.dedent(YML.split("      - name: Girdi kapisi\n        run: |\n")[1].split("      - uses:")[0])
+SOZ = {"yaz": "BOGA_BASAK_CANLI", "geri": "BOGA_BASAK_GERI", "film-ekle": "BOGA_BASAK_FILM_EKLE", "film-kaldir": "BOGA_BASAK_FILM_KALDIR"}
+
+
+def girdi(mod, soz):
+    return GERCEK_RUN(["bash", "-e", "-c", GIRDI], env={"PATH": os.environ["PATH"], "MOD": mod, "CONFIRM": soz, "YON": "yeni"}, capture_output=True).returncode == 0
+
+
+kontrol("is akisi: girdi kapisi her yazim modunu yalniz kendi onay sozuyle gecirir", all(girdi(m_, z) == (z == SOZ[m_]) for m_ in SOZ for z in (*SOZ.values(), "")) and girdi("kontrol", "") and not girdi("film", SOZ["film-ekle"]))
+kontrol("is akisi: durum kaydi yedek ve kontrol disindaki butun modlarda Drive'a yazilir", YML.count('if [ "$MOD" != "yedek" ] && [ "$MOD" != "kontrol" ] && [ -f _work/DURUM.json ]; then') == 1)
 
 print(f"\n{'FAIL ' + str(HATA) if HATA else 'TUMU PASS'}")
 sys.exit(1 if HATA else 0)

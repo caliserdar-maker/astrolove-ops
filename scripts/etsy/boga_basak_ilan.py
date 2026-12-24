@@ -218,7 +218,7 @@ def dosya_dogrula(yol, ozet, ne):
 def film_yedegi(Y, klasor):
     """Yedekteki tek film; numarasi planda sabitlenenden farkliysa ya da dosyasi bozuksa DUR (yedegi olmayan film silinmez)."""
     if [v["id"] for v in Y["film"]] != [PLAN["film"]["eski_id"]]:
-        dur("yedekteki film plandaki film degil")
+        dur("yedekteki film plandaki film degil (film adimi, eski filmin yedegini tasiyan planla kosulur; eski_id yeni filme CEVRILMEZ, yoksa yeni film silinir)")
     v = Y["film"][0]
     return dict(yol=dosya_dogrula(Path(klasor, v["dosya"]), v["sha256"], "yedek filmi yok ya da bozuk"), sha=v["sha256"], id=v["id"])
 
@@ -284,6 +284,8 @@ def film_hali(V, d):
     h = ["eski" if v["id"] == PLAN["film"]["eski_id"] else (d.get("bizim_film") or {}).get(str(v["id"])) for v in V]
     if len(V) == 1:
         return h[0]
+    if not PLAN["film"].get("acik"):                      # iki film yalniz Serdar film adimini actiysa taninir (24 Ara); kapaliyken eski kapi aynen
+        return None
     return "eski ve yeni" if sorted(x == "eski" for x in h) == [False, True] and PLAN["film"]["sha256"] in h else None
 
 
@@ -465,7 +467,7 @@ def uygula(api, shop, Y, H, durum_yol, out):
     galeri_denetle([dict(rank=g["sira"], listing_image_id=g["id"], alt_text=g["alt"]) for g in C["gorsel"]], Y, d)
     gorsel_siniri(C, Y, H, d)
     if H["ad"] == "yeni" and film_hali(C["film"], d) is None:      # geri donuste film sorunu gorsel, secenek ve metnin geri konmasini engellemez
-        dur(f"ilandaki film taninmiyor: {C['film']}; hicbir sey yazilmadi")
+        dur(f"ilandaki film taninmiyor: {C['film']}; hicbir sey yazilmadi (film eklendiyse boga_basak_film.py'deki ELLE adimina bakilir)")
     if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:
         dur(f"kalan kota {api.remaining} < {ISTEK + E.KOTA_SINIRI}")
     api.yaz_izni = True
@@ -501,7 +503,7 @@ def kontrol(api, shop, Y, H, d, out, tur=1):
                  bag=C["bag"], secenek=C["secenek"])
     kaydet(Path(out, "KONTROL.json"), dict(sonuc="FAIL" if k else "PASS", hedef=H["ad"], kotu=k, film_hali={PLAN["film"]["sha256"]: "yeni"}.get(h := film_hali(C["film"], d), h), celiski=celiskiler(C["alan"]["description"], C["ceviri"]), canli=canli,
                                            kalan_kota=api.remaining))
-    E.log(f"KONTROL {LID} ({H['ad']}): {'FAIL ' + str(k) if k else 'PASS'} | gorsel {len(C['gorsel'])} | secenek {len(C['secenek'])} | film {len(C['film'])} | kota {api.remaining}")
+    E.log(f"KONTROL {LID} ({H['ad']}): {'FAIL ' + str(k) if k else 'PASS'} | gorsel {len(C['gorsel'])} | secenek {len(C['secenek'])} | film {len(C['film'])}{' (eski ve yeni; film-kaldir bekliyor)' if h == 'eski ve yeni' else ''} | kota {api.remaining}")
     return 1 if k else 0
 
 
