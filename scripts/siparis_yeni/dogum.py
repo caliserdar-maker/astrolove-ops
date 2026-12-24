@@ -56,6 +56,8 @@ def gunes(z):
 
 def olasi(ay, gun, yil=None):
     """o gun (dunyanin her saat diliminde, gunun her saatinde; 1 saat pay) dogan birinin olabilecegi burclar"""
+    if ay is None:                                         # dogum gunu yazilmamis (takvim): burc musterinin yazdigidir, denetlenemez
+        return set(BURC)
     o = set()
     for y in [yil] if yil else YILLAR:
         if gun > calendar.monthrange(y, ay)[1]:
@@ -101,9 +103,11 @@ def burclar(metin, kisi):
     elif dizi == "BB":
         yazan = {0: B[0], 1: B[1]}
         ters = [olasi(*kisi[n][1:]) for n in (1, 0)]
-        if not all(yazan[n] in olasi(*kisi[n][1:]) for n in (0, 1)) and all(yazan[n] in ters[n] for n in (0, 1)):
+        if all(k[1] for k in kisi) and not all(yazan[n] in olasi(*kisi[n][1:]) for n in (0, 1)) and all(yazan[n] in ters[n] for n in (0, 1)):
             yazan = {0: B[1], 1: B[0]}                     # isim yazilmadan ters sirada: dogum gunleri hangisinin kimin oldugunu kesin gosteriyor
     elif dizi == "B" or (dizi == "KKB" and ortak):
+        if not all(k[1] for k in kisi) and not re.search(r"\bboth\b|\bsame\b", metin, re.I):      # dogum gunu yok, tek burc yazili: ikisi de mi, biri mi eksik, bilinmez
+            raise Belirsiz("OZEL_BURC_YAZISI")
         yazan = {0: B[0], 1: B[0]}
     elif dizi in ("KBK", "KKB"):
         yazan[K[dizi == "KKB"][3]] = B[0]

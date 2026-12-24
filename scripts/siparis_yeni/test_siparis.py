@@ -601,6 +601,11 @@ g = kur(True, ana=True)
 okuma(g, teslim="baski")
 rc, o = kos(g, **{**FORM, "receipt": R})
 t("cift ilani (form): eski altin", rc == 0 and altin(g) == 1, o)
+for olcu, bek in (("A4", True), ("16x20", False)):       # A4 baski: ABD adresinde basici uyarisi, siparis durumu degismez
+    g = kur(True, ana=True)
+    okuma(g, teslim="baski")
+    rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "baski", "olcu": olcu})
+    t(f"{olcu} baski: OPT OnDemand uyarisi {bek}", rc == 0 and ("OPT OnDemand" in o) == bek, o)
 # yeni altin cift cift: yalniz listedeki cift (Boga-Basak) yeni altin; Etsy okumasi ve form yolu ayni sonucu verir, digerleri aynen eski
 TV = {**FORM, "receipt": R, "burc1": "VIRGO", "burc2": "TAURUS"}
 for ayar, b_tv, b_al in ((["TAURUS_VIRGO"], 2, 1), (True, 2, 2), ([], 1, 1), (False, 1, 1)):

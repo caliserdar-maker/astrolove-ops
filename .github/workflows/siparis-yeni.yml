@@ -21,7 +21,7 @@ on:
       renk: {description: "Renk", required: false, type: choice, default: "-", options: ["-", Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night, Light Cream]}
       olcu: {description: "Boy (tek burc dijitalde - kalir)", required: false, type: choice, default: "-", options: ["-", "5x7", "8x10", "11x14", "12x16", "12x18", "16x20", "16x24", "18x24", "20x30", "24x30", "24x36", "A4", "A3", "A2"]}
       teslim: {description: "Baski mi dijital mi", required: false, type: choice, default: "-", options: ["-", baski, dijital]}
-      urun: {description: "- = tek poster | set3 / set2 = poster seti (1. burc sol, 2. burc sag; mesaj yalniz set3) | kedi / kopek: 1. burc ve isim hayvanin, 2. sahibin (istege bagli)", required: false, type: choice, default: "-", options: ["-", set3, set2, kedi, kopek, ikitelefon, bulusma, onikiev, gelinoyun]}
+      urun: {description: "- = tek poster | set3 / set2 = poster seti (1. burc sol, 2. burc sag; mesaj yalniz set3) | kedi / kopek: 1. burc ve isim hayvanin, 2. sahibin (istege bagli)", required: false, type: choice, default: "-", options: ["-", set3, set2, kedi, kopek, ikitelefon, bulusma, onikiev, gelinoyun, dogumraporu, takvim, takvim_basili]}
       cevaplar: {description: "YALNIZ kisiye ozel dijital urun (urun: ikitelefon ...): ilandaki soru sirasiyla cevaplar, [\"Pisces\", \"Liam\", ...] biciminde; ustteki burc, isim, renk, boy bos", required: false, default: ""}
       yeni_altin: {description: "YALNIZ DENEME: yeni altinla uret (gercek sipariste altin ilandan belli olur)", required: false, type: boolean, default: false}
       yeniden_uret: {description: "Daha once uretilmis / durmus siparisi BILEREK yeniden uret", required: false, type: boolean, default: false}
@@ -51,7 +51,7 @@ jobs:
       group: siparis-yeni-${{ needs.iz.outputs.a || github.run_id }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_f659fbce.tar.xz
       PAKET_SHA: f659fbce259b7b842642625bc65266a18f50ce15640ff8ab0742ad352e08b0e4

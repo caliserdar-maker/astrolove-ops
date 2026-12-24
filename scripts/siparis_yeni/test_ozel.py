@@ -17,11 +17,14 @@ import ozel_uret as U  # noqa: E402
 hata, GORULEN = [], set()
 KOK = Path(__file__).resolve().parents[2]
 ACILAN = {"onikiev"}                                       # Serdar'in ayri onayiyla acilan urunler (onay sozu config "not"unda): acilista bu satir da degisir
-PLAN = {"ikitelefon": "ikitelefon", "bulusma": "bulusma", "onikiev": "onikiev", "gelinoyun": "gelinoyun"}                        # urun -> scripts/etsy/dijital_<plan>.json (ilandaki sorular)
+PLAN = {"ikitelefon": "ikitelefon", "bulusma": "bulusma", "onikiev": "onikiev", "gelinoyun": "gelinoyun", "dogumraporu": "dogumraporu", "takvim": "takvim", "takvim_basili": "../etsy/set_takvim"}      # urun -> scripts/etsy/dijital_<plan>.json (ilandaki sorular)
 IYI = {"ikitelefon": ["Virgo", "Liam", "Taurus", "Olivia", "Midnight Blue"],
        "bulusma": ["Midnight Blue", "Liam, March 8", "Olivia, October 28", "Liam Pisces, Olivia Scorpio", "June 14 / the café on Main Street / a song title"],
        "onikiev": ["Scorpio", "Olivia", "Pisces", "Liam", "Midnight Blue"],
-       "gelinoyun": ["Olivia, October 28", "Liam, March 8", "Bridal Shower", "Scorpio and Pisces", "1. At a friend's rooftop party 2. Liam 4. 4.5 years Tie-breaker: June 14, 2022"]}
+       "gelinoyun": ["Olivia, October 28", "Liam, March 8", "Bridal Shower", "Scorpio and Pisces", "1. At a friend's rooftop party\n2. Liam\n4. 4.5 years\nTie-breaker: June 14, 2022"],
+       "dogumraporu": ["Olivia", "October 28, 1996, 7:42 PM", "Chicago, Illinois, USA", "Midnight Blue", "For Olivia,\nso you can see what I have always seen in you.\nWith love, Mom"],
+       "takvim": ["Olivia, February 27", "Liam, November 8", "Pisces, Scorpio", "Midnight Blue", "1) June 14, 2022 2) May 3, First kiss 3) To many more Tuesdays 4) Our Third Year"]}
+IYI["takvim_basili"] = IYI["takvim"]
 
 
 def oku(u, c, kaynak="sahte", f=None):
@@ -56,13 +59,15 @@ T = O._tablo()
 assert set(T.values()) == set(O.SORU) == set(O.AD) == set(O.OKU) == set(U.URET) == set(IYI) == set(PLAN), "urun listeleri ayni degil"
 soz = lambda s: [{a: q.get(a) for a in ("question_type", "question_text", "required", "max_allowed_characters", "instructions", "options") if q.get(a) is not None} for q in s]
 for lid, u in T.items():
-    p = json.loads((KOK / f"scripts/etsy/dijital_{PLAN[u]}.json").read_text(encoding="utf-8"))
+    p = json.loads((KOK / f"scripts/etsy/{PLAN[u] if '/' in PLAN[u] else 'dijital_' + PLAN[u]}.json").read_text(encoding="utf-8"))
     if soz(p["sorular"]) != soz(O.SORU[u]):
         hata.append(f"{u}: sorular ilandakiyle ayni degil")
-    if G.ozel_dijital(lid) != {"urun": u, "sorular": O.SORU[u]} or G.ozel_dijital("1") is not None:
+    if [f(lid) for f in (G.ozel_dijital, G.ozel_baski)] != [{"urun": u, "sorular": O.SORU[u]}, None][::-1 if u in O.BASILI else 1] or G.ozel_dijital("1") is not None or G.ozel_baski("1") is not None:
         hata.append(f"{u}: ozel_dijital")
     i = oku(u, IYI[u])
-    bekle(f"{u}: dogru siparis", i, urun=u, teslim="dijital", altin=2)
+    if not isinstance(i, dict):
+        raise SystemExit(f"FAIL {u}: ornek siparis okunmadi: {i}")
+    bekle(f"{u}: dogru siparis", i, urun=u, teslim="baski" if u == "takvim_basili" else "dijital", altin=2)
     if json.loads(AYAR.read_text(encoding="utf-8")).get(f"{u}_acik") is not (u in ACILAN):
         hata.append(f"{u}: depodaki anahtar ACILAN ile ayni olmali")
     if u in ACILAN:
@@ -143,6 +148,10 @@ for d in ("none", "N/A", "none / none / none", "-", "No thanks"):
 for d, n in (("June 14", "OZEL_GUN_YER_SARKI"), ("our song / Rome / Perfect", "OZEL_GUN_YER_SARKI"), ("June 14 / a / b / c", "OZEL_GUN_YER_SARKI"), ("4/5 / Rome / none", "OZEL_TARIH_IKI_TURLU"), ("June 14 / " + "x" * 41 + " / none", "OZEL_SOZ_UZUN"), ("June 14 / Rome ❤ / none", "OZEL_SOZ_HARF"), ("June 14 / <b> / none", "OZEL_SOZ_HARF"),
              ("June 14 / optional / none", "YER_TUTUCU_CEVAP")):
     bekle(f"ozel kutu durur: {d}", bk(o=d), n)
+for d in ("June 14 / place: Rome / none", "June 14 / Rome / Song: Perfect", "June 14 / Rome / Perfect (song)", "1. June 14 / 2. Rome / 3. Perfect", "June 14 / Ro\nme / Perfect"):
+    if (c_ := bk(o=d)) not in ("YER_TUTUCU_CEVAP", "OZEL_GUN_YER_SARKI"):
+        hata.append(f"ozel kutu durmaliydi: {d}: {c_}")
+bekle("ozel kutu: yer ve sarki yok", bk(o="June 14 / no place / no song"), gun="June 14", yer="", sarki="")
 g_ = O.gizli(bk(k1="Zoé O'Brien, March 8", b="Pisces, Scorpio", o="June 14 / Rome / none"))
 if not {"Zoé O'Brien", "ZoeOBrien", "Olivia", "OLIVIA", "Rome", "June 14", "March 8"} <= set(g_) or {"Pisces", "Deep_Black", "PISCES_SCORPIO"} & set(g_):
     hata.append(f"maske listesi {g_}")
@@ -166,13 +175,18 @@ bekle("gelin: José ve Jose", gl(k1="José, October 28", k2="JOSE, March 8"), "O
 bekle("gelin: burclar numarali", gl(b="1. Scorpio 2. Pisces"), burc1="Scorpio")
 bekle("gelin: burclar 1st 2nd", gl(b="1st: Scorpio, 2nd person: Pisces"), burc1="Scorpio")
 TAM, ATLA = O.CEVAP7, O.CEVAP7 + " (yazilmayan ya da atlanan numara var)"
-for d, o, kn in (("1. a 2. b 3. c 4. d 5. e 6. f 7. g 8. h Tie-breaker: June 14", [*"abcdefgh", "June 14"], TAM), ("1) Party (2019)\n2) Liam", ["Party (2019)", "Liam", *BOS[2:]], ATLA), ("Q1. Party Q2. 4.5 years", ["Party", "4.5 years", *BOS[2:]], ATLA),
-                 ("2. Liam\n4) 2-3 years\n8. none\nTie breaker - 6/14/2022", ["", "Liam", "", "2-3 years", "", "", "", "", "6/14/2022"], ATLA), ("1. none 2. none", BOS, ""), ("Question 1: a\nAnswer 2: the last question 3. c", ["a", "the last question", "c", *BOS[3:]], ATLA), ("tie-breaker: June 14, 2022", [*BOS[:8], "June 14, 2022"], ATLA), ("1. We met in 5. Avenue", ["We met in", "", "", "", "Avenue", *BOS[5:]], ATLA),
-                 ("Answers: (1) Hinge (2) Liam", ["Hinge", "Liam", *BOS[2:]], ATLA), ("1 At a party\n2 Liam", ["At a party", "Liam", *BOS[2:]], ATLA), ("#1 Hinge #2 Liam", ["Hinge", "Liam", *BOS[2:]], ATLA), ("4. 4.5 years 5. At 6:30 pm", [*BOS[:3], "4.5 years", "At 6:30 pm", *BOS[5:]], ATLA),
-                 ("2. He said \"I love you\" first 3. Olive Garden \u2014 downtown 4) 3 - 4 years Tie-breaker: On June 14, 2022.", ["", "He said \u201cI love you\u201d first", "Olive Garden, downtown", "3 to 4 years", "", "", "", "", "June 14, 2022"], ATLA)):
+for d, o, kn in (("1. A park 2. b 3. c 4. d 5. e 6. f 7. g 8. h Tie-breaker: June 14", ["A park", *"bcdefgh", "June 14"], TAM), ("1) Party (2019)\n2) Liam", ["Party (2019)", "Liam", *BOS[2:]], ATLA), ("Q1. Party Q2. 4.5 years", ["Party", "4.5 years", *BOS[2:]], ATLA),
+                 ("2. Liam\n4) 2-3 years\n8. none\nTie breaker - 6/14/2022", ["", "Liam", "", "2-3 years", "", "", "", "", "6/14/2022"], ATLA), ("1. none 2. none", BOS, ""), ("Question 1: a\nAnswer 2: the last question\n3. c", ["a", "the last question", "c", *BOS[3:]], ATLA), ("tie-breaker: June 14, 2022", [*BOS[:8], "June 14, 2022"], ATLA), 
+                 ("Answers: (1) Hinge (2) Liam", ["Hinge", "Liam", *BOS[2:]], ATLA), ("1 At a party\n2 Liam", ["At a party", "Liam", *BOS[2:]], ATLA), ("#1 Hinge #2 Liam", ["Hinge", "Liam", *BOS[2:]], ATLA), ("4. 4.5 years\n5. At 6:30 pm", [*BOS[:3], "4.5 years", "At 6:30 pm", *BOS[5:]], ATLA),
+                 ("2. He said \"I love you\" first\n3. Olive Garden \u2014 downtown\n4) 3 - 4 years\nTie-breaker: On June 14, 2022.", ["", "He said \u201cI love you\u201d first", "Olive Garden, downtown", "3 to 4 years", "", "", "", "", "June 14, 2022"], ATLA)):
     bekle(f"cevaplar: {d}", gl(c=d), cevap=o, kontrol=kn)
 for d, n in (("At a party, Liam, taco", "OZEL_CEVAP7"), ("1.Party 2.Liam 3.Rome 4.2 years", "OZEL_CEVAP7"), ("7. Pizza 8.2 weeks in Bali", "OZEL_CEVAP7"), ("8. Hawaii\nJune 14, 2022", "OZEL_CEVAP7"), ("1. a 2 - b", "OZEL_CEVAP7"), ("1. a 3. b 2. c", "OZEL_CEVAP7"), ("1. a 1. b", "OZEL_CEVAP7"), ("1. " + "x" * 61, "OZEL_SOZ_UZUN"), ("1. party ❤", "OZEL_SOZ_HARF")):
     bekle(f"cevaplar durur: {d}", gl(c=d), n)
+for d in ("1. We met in 5. Avenue", "1. Coffee shop, 2 Liam", "1. Coffee shop.2. Liam", "1. A table for 2. It was fun", "3. Our family of 4. Us", "1) Party (table 2) by the bar", "1. Party\n2. Liam 3. Rome", "1) Party 2. Liam", "1. Where did we meet? Party",
+          "3) May 4) 2 years", "1. Party #2 Liam"):
+    bekle(f"cevaplar belirsiz, durur: {d}", gl(c=d), "OZEL_CEVAP7")
+for d in ("1. Song: Perfect", "1. you choose"):
+    bekle(f"cevaplar: basilacak soz degil: {d}", gl(c=d), "YER_TUTUCU_CEVAP")
 
 # --- Gunes'in burcu: bilinen gecis anlari (2000 ve 2020 ekinoks / gundonumu, UTC, yayinlanmis degerler) ve sinir gunleri
 import datetime  # noqa: E402
@@ -183,6 +197,93 @@ for z, x in (((2000, 3, 20, 7, 35), 0), ((2000, 6, 21, 1, 48), 90), ((2000, 9, 2
 for g, b in (((3, 20), {"Pisces", "Aries"}), ((3, 15), {"Pisces"}), ((2, 29), {"Pisces"}), ((1, 1), {"Capricorn"}), ((7, 23), {"Cancer", "Leo"})):
     if dogum.olasi(*g) != b:
         hata.append(f"olasi burclar {g}")
+
+# --- dogum haritasi raporu (bugun sabit: yas siniri takvimle degismesin)
+O.bugun = lambda: datetime.date(2026, 12, 24)
+dr = lambda **k: oku("dogumraporu", [k.get("i", "Olivia"), k.get("z", "October 28, 1996, 7:42 PM"), k.get("y", "Chicago, Illinois, USA"), "Pure White", k.get("it", "none")])
+bekle("rapor: dogru", dr(), isim1="Olivia", tarih="1996-10-28", saat="19:42", yer="Chicago, Illinois", ithaf=[], dosya_sayisi=2, renk="PW")
+for d, t, sa in (("October 28, 1996, unknown", "1996-10-28", None), ("10/28/1996 19:42", "1996-10-28", "19:42"), ("Feb 29, 1996, 6:10 AM", "1996-02-29", "06:10"), ("October 28, 1996, noon", "1996-10-28", "12:00")):
+    bekle(f"rapor zamani: {d}", dr(z=d), tarih=t, saat=sa)
+for d, n in (("October 28, 1996", "OZEL_SAAT_YOK"), ("October 28, 1996 7:42", "OZEL_SAAT_IKI_TURLU"), ("October 28 7:42 PM", "OZEL_TARIH_YIL_YOK"), ("Feb 29, 1997, 6:10 AM", "OZEL_TARIH_YOK"), ("5/6/1990 7:42 PM", "OZEL_TARIH_IKI_TURLU"),
+             ("October 27, 1996, 1:30 AM", "OZEL_SAAT_YAZ_SAATI"), ("April 7, 1996, 2:30 AM", "OZEL_SAAT_YAZ_SAATI"), ("June 1, 1910, 5:00 AM", "OZEL_TARIH_ESKI"), ("June 1, 2015, 5:00 AM", "OZEL_YAS"), ("October 28, 1996, around noon", "OZEL_SAAT_OKUNMADI")):
+    bekle(f"rapor zamani durur: {d}", dr(z=d), n)
+for d, y in (("Paris, France", "Paris, France"), ("Springfield, Illinois", "Springfield, Illinois"), ("İstanbul, Türkiye", "Istanbul, Turkey"), ("London, UK", "London, England")):
+    bekle(f"rapor yeri: {d}", dr(y=d), yer=y)
+for d, n in (("Springfield, USA", "OZEL_YER_IKI_TURLU"), ("Portland, USA", "OZEL_YER_IKI_TURLU"), ("Paris", "OZEL_YER_ULKE_YOK"), ("Atlantis, Greece", "OZEL_YER_BULUNMADI"), ("Tromso, Norway", "OZEL_YER_KUTUP")):
+    bekle(f"rapor yeri durur: {d}", dr(y=d), n)
+bekle("rapor: 1967 oncesi ABD, saat dilimi sehri degil", dr(z="May 2, 1958, 7:00 PM", y="Springfield, Illinois"), "OZEL_SAAT_1967")
+bekle("rapor: ithaf uc satir", dr(it="For Olivia,\nlove you.\nMom"), ithaf=["For Olivia,", "love you.", "Mom"])
+bekle("rapor: ithaf tek satir", dr(it="Love you. Mom"), ithaf=["", "Love you. Mom", ""])
+for d in ("For Olivia, love you always, Mom", "Dear Olivia, you are my moon. With love, Mom"):
+    bekle(f"rapor: tek satirda hitap ve kapanis: {d}", dr(it=d), "OZEL_ITHAF")
+for d, v in (("NYC, NY", "New York City, New York"), ("Philly, PA", "Philadelphia, Pennsylvania"), ("CHICAGO, IL", "Chicago, Illinois")):
+    bekle(f"rapor yeri kisaltma: {d}", dr(y=d), yer=v)
+bekle("rapor: ithaf dort satir", dr(it="a\nb\nc\nd"), "OZEL_ITHAF")
+for d in ("For Olivia,/You are my star/With love, Mom", "1. For Olivia\n2. You are my star\n3. With love, Mom", "Message: You are my star", "With love, Mom\nYou are my star\nFor Olivia,", "To the moon\nand back"):
+    if (c_ := dr(it=d)) not in ("OZEL_ITHAF", "YER_TUTUCU_CEVAP"):
+        hata.append(f"rapor: ithaf durmaliydi: {d}: {c_}")
+bekle("rapor: ithaf yok", dr(it="No dedication"), ithaf=[])
+bekle("rapor: ithaf iki satir", dr(it="For Olivia\nYou are my star"), ithaf=["For Olivia", "You are my star", ""])
+for d in ("Olivia aka Liv", "Just Olivia", "Olivia."):
+    bekle(f"isimde baska soz: {d}", dr(i=d), "OZEL_ISIM_EK")
+bekle("rapor: Jr.", dr(i="John Jr."), isim1="John Jr.")
+bekle("rapor: iki isim", dr(i="Olivia and Liam"), "OZEL_IKI_ISIM")
+GORULEN.add("OZEL_SAAT_GEREK")                             # uretimde verilir (Ay ve gezegenler orada hesaplanir): ozel_uret.dogumraporu
+
+# --- 2027 takvimi
+tk = lambda t="none", k1="Olivia, February 27", k2="Liam, November 8", b="Pisces, Scorpio", renk="Midnight Blue", u="takvim": oku(u, [k1, k2, b, renk, t])
+bekle("takvim: isim burcuyla tasinir", tk(k1="Liam, November 8", k2="Olivia, February 27", b="Scorpio, Pisces"), cift="PISCES_SCORPIO", isim1="Olivia", dogum1="02-27", isim2="Liam", dogum2="11-08", takvim={}, dosya_sayisi=4)
+bekle("takvim: acik zemin 2 dosya", tk(renk="Light Cream"), dosya_sayisi=2)
+bekle("takvim: basili 26 sayfa", tk(u="takvim_basili"), teslim="baski", dosya_sayisi=26)
+bekle("takvim: dogum gunsuz, ayni burc", tk(k1="Emma, no birthday", k2="Noah", b="both Gemini"), cift="GEMINI_GEMINI", isim1="Emma", dogum1="", dogum2="")
+TAM_T = {"tarih": "2022-06-14", "ozel": [{"gun": "05-03", "ad": "First kiss"}], "mesaj": "To many more", "kapak": "Our Year"}
+for d, v in (("1) June 14, 2022\n2) May 3 - First kiss\n3) To many more\n4) Our Year", TAM_T), ("1. June 14, 2022\n2. May 3: First kiss\n3. To many more\n4. Our Year", TAM_T), ("1) None 2) none 3) Happy anniversary, my love! 4) none", {"mesaj": "Happy anniversary, my love!"}),
+             ("3) 10 years, 2 dogs, 1 home", {"mesaj": "10 years, 2 dogs, 1 home"}), ("1. May 3. 2. June 4: Kiss", {"yildonumu": "05-03", "ozel": [{"gun": "06-04", "ad": "Kiss"}]}), ("1) 14.06.2022", {"tarih": "2022-06-14"})):
+    bekle(f"takvim satirlari: {d}", tk(d), takvim=v)
+for d, n in (("June 14 2022, hello", "OZEL_TAKVIM_SATIR"), ("1) Met June 14, 2022; married May 5, 2023", "OZEL_TAKVIM_SATIR"), ("1) June 14\n2 May 3 kiss\n3) Hi", "OZEL_TAKVIM_SATIR"), ("1) June 14, 2022\n3) Line one\nline two", "OZEL_TAKVIM_SATIR"),
+             ("1) We got married on June 14 2) Dog's birthday, March 3; July 9 Moving day", "OZEL_TAKVIM_COK_TARIH"), ("1) 2/29/2020", "OZEL_29_SUBAT"), ("1) June 14, 1948", "OZEL_TAKVIM_YIL"), ("1) 6/7/2022", "OZEL_TARIH_IKI_TURLU"),
+             ("2) May 3 our very first real date", "OZEL_SOZ_UZUN"), ("3) " + "x" * 121, "OZEL_SOZ_UZUN")):
+    bekle(f"takvim durur: {d[:50]}", tk(d), n)
+TO = {"tarih": "2022-06-14"}
+for d, v in (("1. June 14, 2022 3. We met in December. 4. Year Six", {**TO, "mesaj": "We met in December.", "kapak": "Year Six"}), ("1) June 14, 2022 2) June 5 trip in May 4) Year Six", {**TO, "ozel": [{"gun": "06-05", "ad": "trip in May"}], "kapak": "Year Six"}), ("2) May 3: First kiss", {"ozel": [{"gun": "05-03", "ad": "First kiss"}]}),
+             ("2) May 3, First kiss; June 4 Moving day", {"ozel": [{"gun": "05-03", "ad": "First kiss"}, {"gun": "06-04", "ad": "Moving day"}]}), ("1. We married on May 3. 2. June 4: Kiss", {"yildonumu": "05-03", "ozel": [{"gun": "06-04", "ad": "Kiss"}]}),
+             ("3) June 2022 was our start 4) June 14, 2022", {"mesaj": "June 2022 was our start", "kapak": "June 14, 2022"}), ("3. May you always laugh", {"mesaj": "May you always laugh"}), ("1) May 3, 2020 3) Hi", {"tarih": "2020-05-03", "mesaj": "Hi"})):
+    bekle(f"takvim ay + rakam: {d}", tk(d), takvim=v)
+for d in ("3) Married in May 4) Year Six 1) x", "1) Married in May 4) Year Six", "1) June 14, 2022 2) Kiss May 3) Hello", "1) June 14, 2022 2) Kiss May 3. Hello", "1) June 14, 2022 2) June 1 trip, May 3: kiss", "3) See you on May 4. Love", "3) We met May 1. Love",
+          "1) Married in May 4. Our day", "1) Married in May. 4. Our day", "1) 3. June 2022", "2) 3. May First kiss", "3. June 2022", "4. March First kiss", "2) May 3 trip) home", "2) Kiss in May. 3. Hello", "2) Kiss Dec. 3. Hello"):
+    bekle(f"takvim ay + rakam durur: {d}", tk(d), "OZEL_TAKVIM_SATIR")
+for d, v in (("1) 5 June 2022", {"tarih": "2022-06-05"}), ("2) 3 May First kiss", {"ozel": [{"gun": "05-03", "ad": "First kiss"}]}), ("3) 5 years down, forever to go 4) 5 Years of Us", {"mesaj": "5 years down, forever to go", "kapak": "5 Years of Us"}), ("3) 2 hearts, 1 love", {"mesaj": "2 hearts, 1 love"}),
+             ("3) Message: I love you 4) Cover line: Our Year", {"mesaj": "I love you", "kapak": "Our Year"}), ("1) Day we met or married: June 14, 2022", TO), ("1) Tuesday, June 14, 2022", TO), ("2) First kiss (May 3)", {"ozel": [{"gun": "05-03", "ad": "First kiss"}]}),
+             ("2) May 3 First kiss!", {"ozel": [{"gun": "05-03", "ad": "First kiss"}]}), ("1) Wedding day June 14, 2027", {"tarih": "2027-06-14"}), ("1) June 14, 2022 2) 3) I love you 4) Our Year", {**TO, "mesaj": "I love you", "kapak": "Our Year"}),
+             ("1. June 14, 2022\n3. To my love\n4. Our Year", {**TO, "mesaj": "To my love", "kapak": "Our Year"}), ("3) To my family of four, I love you", {"mesaj": "To my family of four, I love you"})):
+    bekle(f"takvim bicimi: {d}", tk(d), takvim=v)
+for d in ("1) June 14, 2022 3) To my family of 4. I love you all", "3) Happy anniversary number 4. I love you", "3) Our little family of 4: us, Max and Bella", "3) Meet me at 4: always", "3) Our 4. year together", "2) June 5 Baby 3. Our joy", "3. Our family of 4. Forever",
+          "1. June 14, 2022 2. none 3. To my family of 4. I love you", "3) A table (for 4) us", "3. We are 4. Always", "3) Message - I love you", "4) Our Year (default)", "3) Please write I love you", "2) May 3 kiss\n3 Hello you"):
+    bekle(f"takvim bicimi durur: {d}", tk(d), "OZEL_TAKVIM_SATIR")
+for d in ("3. Baby makes 4. Love you all", "1. June 14, 2022 2. none 3. I love you 4. Our Year", "3) I love you 4 - Our Year", "3) I love you #4 Our Year", "3) Dear Olivia: 1 year, 2 cats, 3 cities, 4 jobs", "1) June 14, 2022\n2) May 3 kiss 3) Hi\n4) Our Year",
+          "2) May 3-10 trip", "2) May 3 to 10 trip", "2) May 3 & 10 trips", "2) May 3 '23 trip", "2) May 3 is our dog day", "2) Extra: May 3 kiss", "2) May 3 kiss on"):
+    bekle(f"takvim belirsiz, durur: {d}", tk(d), "OZEL_TAKVIM_SATIR")
+for d in ("3) I love you Cover line: Our Year", "3) you choose", "3) same as above", "3) idk", "4) no cover line needed", "3) please write I love you", "3) Can it say I love you", "3) (message) I love you", "3) whatever you like"):
+    if (c_ := tk(d)) not in ("YER_TUTUCU_CEVAP", "OZEL_TAKVIM_SATIR"):
+        hata.append(f"takvim: basilacak soz degil, durmaliydi: {d}: {c_}")
+for d, v in (("1 - June 14, 2022\n2 - May 3 First kiss\n3 - To many more\n4 - Our Year", TAM_T), ("#1 June 14, 2022\n#3 Hi", {**TO, "mesaj": "Hi"}), ("2) First kiss on May 3", {"ozel": [{"gun": "05-03", "ad": "First kiss"}]}), ("2) May 3 + First kiss", {"ozel": [{"gun": "05-03", "ad": "First kiss"}]}),
+             ("1) June 14, 2022\n2) May 3 First kiss\n3) \u201cTo the moon,\u201d you said: and back\n4) Our Year", {**TAM_T, "mesaj": '"To the moon," you said: and back'}), ("1) Our relationship began June 14, 2022", TO)):
+    bekle(f"takvim okunur: {d}", tk(d), takvim=v)
+bekle("takvim: emojili mesaj durur", tk("3) I love you \u2764\ufe0f\n4) Our Year"), "OZEL_SOZ_HARF")
+for d in ("1) Our anniversary: June 14, 2027", "1) First anniversary: June 14, 2022", "1) June 14, 2027"):
+    bekle(f"takvim yili durur: {d}", tk(d), "OZEL_TAKVIM_YIL")
+for d, v in (("John Jr.", "John Jr"), ("AL", "Al"), ("DJ", "DJ"), ("J.R.", "J.R."), ("OLIVIA", "Olivia")):
+    bekle(f"takvim isim: {d}", tk(k1=f"{d}, February 27"), isim1=v)
+for d in ("Olivia blank", "Olivia TBD", "Olivia nope", "Olivia -", "Olivia Skip", "Olivia No", "Olivia none", "Olivia Unknown"):
+    bekle(f"takvim isim durur: {d}", tk(k1=d), "OZEL_TAKVIM_ISIM")
+bekle("takvim: No ile biten gercek isim", tk(k1="Eleno, February 27"), isim1="Eleno")
+bekle("takvim: 29 Subat dogum gunu", tk(k1="Olivia, February 29"), "OZEL_29_SUBAT")
+bekle("takvim: burclar ters sirada, dogum gunleri belirler", tk(b="Scorpio, Pisces"), isim1="Olivia", burc1="Pisces", isim2="Liam", burc2="Scorpio")
+bekle("takvim: burc dogum gununu tutmuyor", tk(b="Leo, Scorpio"), "OZEL_BURC_TARIH_UYMUYOR")
+bekle("takvim: ayni isim", tk(k2="olivia, November 8"), "OZEL_ISIM_AYNI")
+g_ = O.gizli(tk("1) June 14, 2022 2) May 3 First kiss 3) To many more 4) Our Year"))
+if not {"First kiss", "To many more", "Our Year"} <= set(g_):
+    hata.append("takvim: maske listesi")
 
 # --- paket acma
 d = Path(tempfile.mkdtemp())
