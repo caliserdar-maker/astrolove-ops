@@ -32,8 +32,8 @@ OZ.update({"Art subject": (400394338806, 2534, "Zodiac"), "Orientation": (406291
 # set basina onayli degerler: fiyatlar, isim / mesaj sinirlari, onayli metnin ozeti, film var mi
 ONAYLI = {"uclu": ([59.99, 69.99, 79.99, 79.99, 89.99, 99.99, 99.99], [None, 11, None, 11, 35], "0107f24a0e97fe5fd3fb44efbeeb80b8a576c0f610131b5a9cbcbf4376550f06", 1),
           "ikili": ([49.99, 59.99, 69.99, 69.99, 79.99, 89.99, 89.99], [None, 11, None, 11], "79c5b383509b9000bc6174bb27b7cbb552c83cb15ad6d406efeade179869925f", 1),
-          "kedi": (FIYAT_ANA, [None, 11, None, 11, 35], "e4a65acb5ccd79d8dd3971bbf7c506bb9f0d6e2a1ebcac6e1eded1ed14a54df1", 0),
-          "kopek": (FIYAT_ANA, [None, 11, None, 11, 35], "8eab07ed144f528c7c2911457fbcc0c36a6edad70bae0fe2569c71e468a2d4f5", 0)}[URUN]
+          "kedi": (FIYAT_ANA, [None, 11, None, 11, 35], "78a4ff55387842d02994dc7bbb72c1a73250ba282f008995535b6ce92555a7f7", 0),
+          "kopek": (FIYAT_ANA, [None, 11, None, 11, 35], "f339c90a86dcf5ab9155b5b9eb5c7ac3618959093c3c9347605434e0f6f13d50", 0)}[URUN]
 KAT = {a: {d: 900 + i for i, d in enumerate([*v, "Baska"])} for a, v in U["ozellik_yeni"].items()}
 yeni = lambda: tempfile.mkdtemp()     # noqa: E731
 
