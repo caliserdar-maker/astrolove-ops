@@ -13,7 +13,7 @@
   "plan": "ana_ilan.json",
   "eski": {
    "kapak": {"sha256": "a28b8231a32e9590cd76edf5b0c8d3b5f95662c1606f86095e1f7571fabca06b", "alt": "Personalized zodiac couple poster for any two signs in three sample colors: midnight blue Leo and Libra in front, burgundy Aries and Capricorn and emerald Pisces and Taurus behind; you receive one poster"},
-   "film": {"sha256": "b9d99ad1021cbc1882d03dcc0441410185f6dea45cdedce694c237d467daf39a", "ad": "IKI_BURC_FILM.mp4"}
+   "film": {"sha256": "b9d99ad1021cbc1882d03dcc0441410185f6dea45cdedce694c237d467daf39a", "ad": "IKI_BURC_FILM.mp4", "video_id": 862316562}
   },
   "yeni": null
  }
