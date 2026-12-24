@@ -180,6 +180,13 @@ def tarihler(i):
     return o
 
 
+def rakam_yakin(S, v, olc):
+    """hucrede "<N> years" bekleniyor (S = [yazi, N]): yakin bir sayi N kadar uyuyorsa True (yanlis sayi basilmis olabilir)"""
+    if len(S) != 2 or not S[1].isdigit() or S[1][0] == "0":
+        return False
+    return v[1] <= max(olc(str(int(S[1]) + u)) for u in (-10, -5, -3, -2, -1, 1, 2, 3, 5, 10) if len(str(int(S[1]) + u)) == len(S[1]))
+
+
 def ay(ad, a, i, no, bolge, boylar, T, bek):
     """bir ay sayfasi: izgara 2027'nin o ayi, kalpler tam siparisteki gunlerde, hucrede o gunun sozu"""
     acik, (h, w) = i["renk"] in ("LC", "PW") if ad.count("Cream") == 0 else True, a.shape[:2]
@@ -194,7 +201,7 @@ def ay(ad, a, i, no, bolge, boylar, T, bek):
         p, tamam = [], True
         for S, kisa in bek[n]:
             v = [olc(x) for x in S]
-            if S[-1].isdigit() and len(S) == 2 and v[1] <= max(olc(str(int(S[1]) + u)) for u in (-10, -5, -3, -2, -1, 1, 2, 3, 5, 10) if len(str(int(S[1]) + u)) == len(S[1])) if S[1][0] != "0" else False:      # "15 years": yakin sayilardan hangisi
+            if rakam_yakin(S, v, olc):                     # "15 years": yakin sayilardan hangisi
                 v[1] = 0
             if len(S) == 1 and S[0].endswith(" years") and S[0].split()[0] in SAYI and v[0] <= max(olc(S[0].replace(S[0].split()[0], w)) for w in SAYI[1:] if w != S[0].split()[0]):      # "Seven years" / "Eleven years"
                 v[0] = 0

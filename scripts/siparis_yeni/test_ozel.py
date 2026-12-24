@@ -17,7 +17,7 @@ import ozel_uret as U  # noqa: E402
 
 hata, GORULEN = [], set()
 KOK = Path(__file__).resolve().parents[2]
-ACILAN = {"onikiev"}                                       # Serdar'in ayri onayiyla acilan urunler (onay sozu config "not"unda): acilista bu satir da degisir
+ACILAN = {"onikiev", "takvim_basili"}                                       # Serdar'in ayri onayiyla acilan urunler (onay sozu config "not"unda): acilista bu satir da degisir
 PLAN = {"ikitelefon": "ikitelefon", "bulusma": "bulusma", "onikiev": "onikiev", "gelinoyun": "gelinoyun", "dogumraporu": "dogumraporu", "takvim": "takvim", "takvim_basili": "../etsy/set_takvim"}      # urun -> scripts/etsy/dijital_<plan>.json (ilandaki sorular)
 IYI = {"ikitelefon": ["Virgo", "Liam", "Taurus", "Olivia", "Midnight Blue"],
        "bulusma": ["Midnight Blue", "Liam, March 8", "Olivia, October 28", "Liam Pisces, Olivia Scorpio", "June 14 / the café on Main Street / a song title"],
@@ -342,5 +342,11 @@ O.ILAN = asil
 soz_ = {k for k in G.YAPILACAK if k.startswith("OZEL_")}
 if soz_ - GORULEN:
     hata.append(f"kullanilmayan cumle {soz_ - GORULEN}")
+# --- takvim kapisi: "<N> years" okumasi; tek yazili gun ("Five years", ozel gunun adi) cokmez
+import takvim_kapi  # noqa: E402
+for S, v, benzer, bek_ in ((["Five years"], [.9], .95, False), (["Trip"], [.9], .95, False), (["Day", "05"], [.9, .9], .95, False), (["Paris", "trip"], [.9, .9], .95, False),
+                           (["15 years", "15"], [.9, .9], .8, False), (["15 years", "15"], [.9, .9], .95, True)):
+    if takvim_kapi.rakam_yakin(S, v, lambda x: benzer) is not bek_:
+        hata.append(f"takvim kapisi yakin sayi {S} {benzer}")
 print("\n".join(hata) or "test_ozel PASS")
 sys.exit(bool(hata))
