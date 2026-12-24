@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dijital_ilan_ac testi, SIPARISE OZEL urun (OZEL_URUN: ikitelefon | bulusma | onikiev | gelinoyun | dogumraporu | ciftraporu | ciftposteri | yilraporu | tarotgunluk | burcplan | yeminkitabi; 4 ya da 5 soru, ilanda dosya yok, made_to_order). Ag KAPALI; sahte Etsy test_dijital_ilan_ac.py'den okunur.
+"""dijital_ilan_ac testi, SIPARISE OZEL urun (OZEL_URUN: ikitelefon | bulusma | onikiev | gelinoyun | dogumraporu | ciftraporu | ciftposteri | yilraporu | tarotgunluk | burcplan | yeminkitabi | takvim; 4 ya da 5 soru, ilanda dosya yok, made_to_order). Ag KAPALI; sahte Etsy test_dijital_ilan_ac.py'den okunur.
 Kullanim: python3 scripts/etsy/test_dijital_ilan_ozel.py"""
 import os
 import sys
@@ -141,6 +141,13 @@ elif URUN == "ciftposteri":
     kontrol("plan: kategori, bolum, adet ve ozellikler sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art", 999) and U["ozellikler"] == {"Occasion": ["Anniversary"], "Holiday": ["Valentine's Day"], "Orientation": ["Vertical"], "Primary color": ["Blue"], "Secondary color": ["Gold"], "Art subject": ["Zodiac", "Stars & celestial", "Love & friendship"]})
     kontrol("plan: baslik, urun sayilari ve ortak indirme cumlesi", U["baslik"].startswith("Couple Sun Moon Rising Print, ") and all(x in U["aciklama"] for x in ("A seven-page guide", "Your color in seven files", "You receive 5 files", "up to 14 letters", "all 78 pairs of signs", "within 12 hours after we have your order and all the details", "within 12 hours after you approve it", "18 and older", "No physical item is shipped.", D.INDIRME)))
     kontrol("plan: soru sirasi ve sinirlar", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [("1st person", 200), ("2nd person", 200), ("Closing line", 60), ("Color", None), ("Date at the bottom, or none", 48)])
+    kontrol("plan: 6 onayli renk", [o["label"] for o in U["sorular"][3]["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
+elif URUN == "takvim":
+    kontrol("plan: 13 etiket, liste 24.99 USD (yuzde 20 indirimle 19.99), dosya yok, 14 gorsel sirali, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), U["when_made"]) == (13, 24.99, 19.99, 0, "made_to_order")
+            and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 15)])
+    kontrol("plan: bolum ve adet sabit; kesinse ozellik dolu; yer tutucu yok", (U["bolum"], U["adet"]) == ("2027 Couple Calendars", 999) and (U["gecici"] is True or bool(U["ozellikler"])) and "[" not in U["aciklama"])
+    kontrol("plan: baslik, urun sayilari ve ortak indirme cumlesi", U["baslik"].startswith("Personalized 2027 Zodiac Calendar for Couples, ") and all(x in U["aciklama"] for x in ("20 pages, January to December 2027", "four PDF files", "two PDF files, US Letter and A4", "12 full moons and 13 new moons", "within 12 hours after we have all your details", "All 78 zodiac pairs", "No physical item is shipped.", D.INDIRME)))
+    kontrol("plan: soru sirasi ve sinirlar", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [("1st person: name and birthday", 60), ("2nd person: name and birthday", 60), ("Both zodiac signs", 200), ("Color", None), ("Dates and message, or none", 1024)])
     kontrol("plan: 6 onayli renk", [o["label"] for o in U["sorular"][3]["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
 elif URUN in ("yilraporu", "tarotgunluk", "burcplan"):
     fiyat, net, ng, yon, renk, tatil, sayilar, soru_ = {
