@@ -32,7 +32,7 @@ def liste():
     ad = [b["ad"] for b in B]
     tum = [i for b in B for i in b.get("ilanlar", [])]
     if len(set(ad)) != len(ad) or len(ad) > AZAMI_BOLUM or any(not 0 < len(a) <= AZAMI_AD for a in ad) or len(set(tum)) != len(tum) or not all(i.isdigit() for i in tum) \
-            or set(ad) & {b.get("eski") for b in B}:
+            or set(ad) & {b.get("eski") for b in B} or dokunulmaz() & {a for b in B for a in (b["ad"], b.get("eski"))}:
         A.dur("magaza_bolumleri.json hatali (ad uzunlugu / tekrar / ilan no)")
     return B
 
@@ -164,13 +164,15 @@ def _unutulan(api, shop, B, canli, eski):
         off += 100
         if len(s) < 100:
             break
-    if j.get("count", len(r)) != len(r):
+    if j.get("count") != len(r):
         A.dur(f"{eski} ilan listesi kesik: {len(r)} / {j.get('count')}")
     bilinen, k = {i for x in B for i in x.get("ilanlar", [])}, IDLER[eski]
     if isinstance(k, str):
         with open(A.KOK / "data" / "pod" / k, encoding="utf-8") as f:
             bilinen |= {x["listing_id"] for x in csv.DictReader(f)}
     kalan = [(str(x["listing_id"]), A.duz(x.get("title"))) for x in r if x.get("state") == "active" and str(x["listing_id"]) not in bilinen]
+    if isinstance(k, int) and len(kalan) != k:
+        E.log(f"::warning::{eski}: beklenen {k} ilan, bulunan {len(kalan)}")
     return [] if len(kalan) == k else kalan
 
 

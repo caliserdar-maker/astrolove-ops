@@ -23,6 +23,7 @@ E = A.E
 CONFIRM = "HAZIRLIK_TASLAK_YAZ"
 ILAN = {"ikili": "4647261837", "uclu": "4647162792", "kedi": "4647289776", "kopek": "4647293482"}
 GUN, ESKI_GUN = (5, 10), (4, 7)
+POSTER_TANIM = 1517641240112             # yayindaki 91 posterin ortak tanimi: suresi degisse de (hazirlik_yayin.py) setlere / taslaklara secilmez
 PLAN_KOK = Path(__file__).resolve().parent
 ISTEK_SABIT, ISTEK_ILAN = 12, 16         # olculen: tanim okuma / acma + ilan basina 2 + 9 istek; kalani geri okuma tekrari
 DEGISMEZ = ("state", "title", "description", "tags", "materials", "shipping_profile_id", "return_policy_id", "shop_section_id", "taxonomy_id", "quantity", "price")
@@ -46,8 +47,8 @@ def tanimlar(api, shop):
 
 
 def tanim_bul(T, gun):
-    """'gun' surelik siparis uzerine uretim taniminin no'su; yoksa None. Birden cok varsa en eskisi (her kosu ayni tanimi secer)."""
-    return min((n for n, v in T.items() if v == ("made_to_order", *gun)), default=None)
+    """'gun' surelik siparis uzerine uretim taniminin no'su; yoksa None. Posterlerin ortak tanimi sayilmaz. Birden cok varsa en eskisi (her kosu ayni tanimi secer)."""
+    return min((n for n, v in T.items() if v == ("made_to_order", *gun) and n != POSTER_TANIM), default=None)
 
 
 class Istemci(A.Istemci):

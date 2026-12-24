@@ -192,7 +192,9 @@ def resim_boya(n, kutu, renk):
         a = np.asarray(im).copy()
         H, W = a.shape[:2]
         a[round(kutu[1] * H):round(kutu[3] * H), round(kutu[0] * W):round(kutu[2] * W)] = renk
-        r.write(a.tobytes())
+        b = io.BytesIO()                                   # JPEG: dosya boyu siniri asilmasin, kapida denenen ariza bu degil
+        Image.fromarray(a).save(b, "JPEG", quality=92)
+        r.write(b.getvalue(), filter=pikepdf.Name.DCTDecode)
         r.ColorSpace, r.BitsPerComponent = pikepdf.Name.DeviceRGB, 8
         if "/DecodeParms" in r:
             del r.DecodeParms
