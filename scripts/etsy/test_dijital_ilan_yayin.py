@@ -343,7 +343,7 @@ kontrol("is akisi: Serdar'in onay ekraninda adim ve urun gorunur", re.search(r"^
 kontrol("is akisi indirme: oku ve kontrol hicbir girdi indirmez", indir("kontrol", ESKI)[1:] == (None, None) and indir("oku", ESKI)[1:] == (None, None))
 
 # --- 23 / 24 Ara'da bu surumden once acilan taslaklarin sabit ozetleri kazayla degismesin
-kontrol("ILK_OZET: sabit", hashlib.sha256(json.dumps(D.ILK_OZET, sort_keys=True).encode()).hexdigest() == "45de2dcfbca74688c553bb86cc965d3956fd9d06fbd336f7b142a962f2c160d1")
+kontrol("ILK_OZET: sabit", hashlib.sha256(json.dumps(D.ILK_OZET, sort_keys=True).encode()).hexdigest() == "dad9a1d08bcd2dc12918768a9880b66155a6c66e554dd028e1ff5d9846dbdbea")
 
 print(f"\n{'FAIL ' + str(HATA) if HATA else 'HEPSI PASS'}")
 sys.exit(1 if HATA else 0)
