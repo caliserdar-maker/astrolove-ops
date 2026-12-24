@@ -1,13 +1,13 @@
 {
- "baslik": "Two Player Printable Board Game for Couples, Sun Against Moon Eclipse Strategy Game, Date Night at Home, Instant Download PDF",
+ "baslik": "Two Player Printable Board Game for Couples, Sun Against Moon Strategy Game, Date Night at Home, Instant Download PDF",
  "etiketler": [
   "two player game",
   "couples game",
   "date night game",
   "printable board game",
   "strategy game",
-  "eclipse game",
-  "solar eclipse gift",
+  "board game for two",
+  "moon lover gift",
   "celestial gift",
   "game for two",
   "couples gift",
@@ -46,8 +46,8 @@
  "gorseller": [
   {
    "dosya": "ilan_kapagi.jpg",
-   "alt": "Sun Against Moon, a printable eclipse game for two, on a tablet: a gold crescent Sun behind the thin ring of the Moon on midnight blue, with the board and the discs beside it",
-   "sha256": "d7950ba90cd530965d36780ae0a0b4a2b45ad2cd572ddbd0b68c11c097e8176b"
+   "alt": "Sun Against Moon, a printable strategy game for two, on a tablet: a gold crescent Sun behind the thin ring of the Moon on midnight blue, with the board and the discs beside it",
+   "sha256": "64ce0495899894745b76dba3db8a6ff15732d0a474c833bf938dded7f2f6bc49"
   },
   {
    "dosya": "ilan_02.jpg",
@@ -81,7 +81,7 @@
   },
   {
    "dosya": "ilan_08.jpg",
-   "alt": "Two Pens, No Scissors: a page with four small eclipse boards and lines for the names of the Sun and Moon players",
+   "alt": "Two Pens, No Scissors: a page with four small boards and lines for the names of the Sun and Moon players",
    "sha256": "b23ffa1d4df3e9b374a507eadaae810f3759ff9ed4e92ceb6dd1ec3fb3ee78cf"
   },
   {
@@ -92,34 +92,34 @@
   {
    "dosya": "ilan_10.jpg",
    "alt": "Six covers of Sun Against Moon: midnight blue, burgundy night, emerald night, deep black, light cream and pure white",
-   "sha256": "60ee530634f1054edd2164a60d6f44ac54ef6b918afac0c975a31f4e55e9e7d5"
+   "sha256": "ab7a777ab23d58d661acc229ad9e86d06ff8d6c97750d39b930e858e62d5d2f8"
   }
  ],
  "dosyalar": [
   {
    "dosya": "Sun_Against_Moon_1_Midnight_Blue_Letter.pdf",
-   "bayt": 2716848,
-   "sha256": "2f0c51afb47d5092e38e45c2a59fc7bba74c312e7431fa10ce7e78cd582c6773"
+   "bayt": 2714756,
+   "sha256": "07961c02d12fb248ba96b1a6a1d5ba1d8b43845ea7ab5915ab7d22fab2655d80"
   },
   {
    "dosya": "Sun_Against_Moon_2_Midnight_Blue_A4_and_Deep_Black.zip",
-   "bayt": 5837740,
-   "sha256": "82b79460cee7a570b55ae750d5b3d7939bd59e68a93ebf7d44a05b35997fbb5f"
+   "bayt": 5832785,
+   "sha256": "ca0eca193b1cff5554f71c429e0de38332799eb257ab28b776ff015f5493c324"
   },
   {
    "dosya": "Sun_Against_Moon_3_Burgundy_Night.zip",
-   "bayt": 5298309,
-   "sha256": "c91e966d0895bc58105128c1aaceded6e4bf6231ec644a52227ced7b0b8f46ab"
+   "bayt": 5295083,
+   "sha256": "8f75c888ece149d5e4c94074651d0ed86277c070676a871c8f1f283a55ccc014"
   },
   {
    "dosya": "Sun_Against_Moon_4_Emerald_Night.zip",
-   "bayt": 5196210,
-   "sha256": "fd30bedc3e2dd7d217cf30488a0df48e9a64be56a0a9316a350164fe55ed8279"
+   "bayt": 5193540,
+   "sha256": "bc10d772e8e230436311657f03adf0ecddeb3f247f06142def11d2af5d7ba9e7"
   },
   {
    "dosya": "Sun_Against_Moon_5_Light_Cream_and_Pure_White.zip",
-   "bayt": 6313326,
-   "sha256": "9ca8880bff038f34bd107dc9a2fcb54da174d6b10a7078362c5c45cea4b06df8"
+   "bayt": 6305525,
+   "sha256": "be6e1a68c6412469902ff1a200299061a14a3ed5614778ba7e797f50859961b4"
   }
  ],
  "gecici": false

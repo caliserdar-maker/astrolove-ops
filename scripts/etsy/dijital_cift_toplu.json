@@ -1,0 +1,255 @@
+{
+ "aciklama": "Serdar 24 Ara 2026 13:11, Soru 157 '1': once 5 ilan (grup 1), kontrol temizse kalan 72. Uretim: ilan-denetimi/dijital_78 (proje klasoru).",
+ "gruplar": {
+  "1": {
+   "poster_paketi": "1",
+   "ciftler": [
+    "PISCES_SCORPIO",
+    "SCORPIO_TAURUS",
+    "LEO_SAGITTARIUS",
+    "CAPRICORN_LIBRA",
+    "GEMINI_GEMINI"
+   ]
+  }
+ },
+ "liste_kutulari": [
+  {
+   "question_type": "dropdown",
+   "question_text": "Color",
+   "required": true,
+   "options": [
+    {
+     "label": "Midnight Blue"
+    },
+    {
+     "label": "Deep Black"
+    },
+    {
+     "label": "Pure White"
+    },
+    {
+     "label": "Burgundy Night"
+    },
+    {
+     "label": "Emerald Night"
+    },
+    {
+     "label": "Light Cream"
+    }
+   ]
+  },
+  {
+   "question_type": "dropdown",
+   "question_text": "Size",
+   "required": true,
+   "options": [
+    {
+     "label": "5x7 in"
+    },
+    {
+     "label": "8x10 in"
+    },
+    {
+     "label": "11x14 in"
+    },
+    {
+     "label": "12x16 in"
+    },
+    {
+     "label": "12x18 in"
+    },
+    {
+     "label": "16x20 in"
+    },
+    {
+     "label": "16x24 in"
+    },
+    {
+     "label": "18x24 in"
+    },
+    {
+     "label": "20x30 in"
+    },
+    {
+     "label": "24x36 in"
+    },
+    {
+     "label": "A4"
+    },
+    {
+     "label": "A3"
+    },
+    {
+     "label": "A2"
+    }
+   ]
+  }
+ ],
+ "isim_yonerge": "Up to 11 characters, including spaces. English letters only. Printed in capitals. For the sign name, type {}",
+ "mesaj_kutusu": {
+  "question_type": "text_input",
+  "question_text": "Your message",
+  "required": true,
+  "instructions": "Up to 35 characters, including spaces. Printed as you type it. No emoji. No message in mind? Type: Two Signs, One Bond",
+  "max_allowed_characters": 35
+ },
+ "gorseller": [
+  {
+   "dosya": "01_KAPAK_DIJITAL.jpg",
+   "alt": "{a} and {b} zodiac couple printable poster on a tablet, personalized digital file, no physical item"
+  },
+  {
+   "dosya": "02_TASARIM_HIKAYESI_DIJITAL.jpg",
+   "alt": "{a} and {b} zodiac signs joined into one original hand-drawn couple symbol by AstroLoveArt",
+   "alt_ayni": "Two {a} signs joined into one original hand-drawn couple symbol by AstroLoveArt"
+  },
+  {
+   "dosya": "03_KISISELLESTIRME_DIJITAL.jpg",
+   "alt": "{a} and {b} printable shown with the sign names and with two custom names"
+  },
+  {
+   "dosya": "04_6_RENK_DIJITAL.jpg",
+   "alt": "{a} and {b} printable in six background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night, Light Cream"
+  },
+  {
+   "dosya": "05_13_BOY_DIJITAL.jpg",
+   "alt": "Thirteen size options from 5x7 to 24x36 inches plus A4, A3 and A2, one JPG file for the size you choose"
+  },
+  {
+   "dosya": "06_NASIL_CALISIR_DIJITAL.jpg",
+   "alt": "How it works: choose size and color, add two names and a message, approve the preview, download your JPG"
+  },
+  {
+   "dosya": "09_MIDNIGHT_BLUE.jpg",
+   "alt": "{a} and {b} zodiac couple printable in Midnight Blue, shown with the sample names Olivia and Liam",
+   "poster": true
+  },
+  {
+   "dosya": "10_DEEP_BLACK.jpg",
+   "alt": "{a} and {b} zodiac couple printable in Deep Black",
+   "poster": true
+  },
+  {
+   "dosya": "11_PURE_WHITE.jpg",
+   "alt": "{a} and {b} zodiac couple printable in Pure White",
+   "poster": true
+  },
+  {
+   "dosya": "12_BURGUNDY_NIGHT.jpg",
+   "alt": "{a} and {b} zodiac couple printable in Burgundy Night",
+   "poster": true
+  },
+  {
+   "dosya": "13_EMERALD_NIGHT.jpg",
+   "alt": "{a} and {b} zodiac couple printable in Emerald Night",
+   "poster": true
+  },
+  {
+   "dosya": "14_LIGHT_CREAM.jpg",
+   "alt": "{a} and {b} zodiac couple printable in Light Cream",
+   "poster": true
+  }
+ ],
+ "ilanlar": {
+  "PISCES_SCORPIO": {
+   "yedek_kosu": "51596808874_1",
+   "yedek_sha256": "6f8f6244d3f706702a0972b6b3bb141b5b7dc9ae26e8ba98bd66b38093c4ad9e",
+   "ceviri_sha256": "d539a3e1c0683757565cf05dbc776e0dc2a5aa91a40b4181c307f0b023d209de",
+   "aciklama": "DIGITAL DOWNLOAD ONLY. No physical print is shipped. Pisces and Scorpio zodiac couple printable, personalized with two names and a short message or date. Both signs are joined into one hand-drawn gold line art symbol. Print it at home or at a local print shop. This minimalist celestial decor makes a meaningful Pisces gift or Scorpio gift for anniversaries, weddings, birthdays and Valentine's Day.\n\nWHY BUY THIS FILE?\n✦ Our own design: every symbol is drawn by hand for our Etsy shop.\n✦ Made for two: two names and a short message.\n✦ For any pair you love: partners, a parent and child, siblings, a grandparent and grandchild, best friends, any two relatives, or you and your pet.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n✦ Choose a size.\n✦ Fill in all three boxes: one name for each sign and your message or date. Prefer the sign names? Type Pisces in the first name box and Scorpio in the second. No message in mind? Type: Two Signs, One Bond\nNames: up to 11 characters, including spaces, English letters only, printed in capitals. Message: up to 35 characters, printed as you type it, no emoji. Please check your spelling.\n\nPREVIEW AND DELIVERY\nWe send a preview via Etsy Messages within 12 hours. Ask for any change to the names, message, color or size before you approve. After you approve, your file is ready within 12 hours in your Etsy account under Purchases and Reviews. Please download it in a web browser, not in the Etsy app. If we don't hear from you within 48 hours, we send the file as shown in the preview.\n\nYOUR FILE\n✦ One high resolution JPG file, 300 dpi, made for the one size you choose.\n✦ 13 sizes to choose from. Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36. A sizes: A4, A3, A2.\n✦ For personal use only.\n✦ The gold look is a printed color, not metallic foil. Colors may vary by screen, paper and printer.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Please ask for changes before you approve your preview.\n\nARTWORK NOTE\nEvery couple symbol is an original hand-drawn AstroLoveArt design. The images in this listing are digital mockups for display.\n\nMORE FOR PISCES & SCORPIO\n✦ Wall Poster Version:\nhttps://www.etsy.com/listing/4570205473\n✦ 2027 Couple Calendar:\nhttps://www.etsy.com/listing/4644695644\n✦ Pisces Wall Poster:\nhttps://www.etsy.com/listing/4644926621\n✦ Scorpio Wall Poster:\nhttps://www.etsy.com/listing/4644917222\n✦ Pisces Printable:\nhttps://www.etsy.com/listing/4644915406\n✦ Scorpio Printable:\nhttps://www.etsy.com/listing/4644713098",
+   "gorsel_sha": [
+    "ee20c8bc4be4c9396b68c496e452944770b7829d7d8ae9ed7fcf7a7d14971a2d",
+    "1c3fb5f5eace8e581d73133816f684cdc84924042e2a03012b0f2a203e1a08b7",
+    "fb55bde85f7233cfa9965e98949a99505ccb3090a9a7afcfc894ce2106113d41",
+    "edb23ad486a5d5d3d3af5068698b039992fcc6526d88f822356df2adc6d331e4",
+    "aeed6b8843aa8e9e2019bbec2a514c78c63ea87e217ab761e9d96c20569d594a",
+    "fc06ed704d13ae5315fbe75f04b4aca6da0b849d36d99be1fdc0b713473860b2",
+    "6bd2c1f3cde997674bf4cb43aa07004b84e30c9f3f0c3579733b0cc518fb635d",
+    "59a02caeb20c3cbb347d831a75b41060561bbd8fff423502efd7fef3c0f19a9b",
+    "1510548a755b5018cd663b0becfa318a33f7295b2b2d0ae67b1acf42d76921d2",
+    "4e3246773adf286f26bf07eb975e5b3698d9777c8986bcb4e0dc12491a9d85fb",
+    "5180674aec4f224e795cf4725142954208ba2ceb41005fc4de1ba61e263ba127",
+    "44ff2e629208b8cf8bb4ae09bac0fbd118a21447d1b86906c09e9c55602529e0"
+   ]
+  },
+  "SCORPIO_TAURUS": {
+   "yedek_kosu": "51596808874_1",
+   "yedek_sha256": "08344be59ccc9fa79b9275dde6ee5040610af9514b4115069a5b412f91565548",
+   "ceviri_sha256": "84feea16d0e72b24887dc60613b330a568b38b7c9a0ed097c9f7f0f32916c5f2",
+   "aciklama": "DIGITAL DOWNLOAD ONLY. No physical print is shipped. Scorpio and Taurus zodiac couple printable, personalized with two names and a short message or date. Both signs are joined into one hand-drawn gold line art symbol. Print it at home or at a local print shop. This minimalist celestial decor makes a meaningful Scorpio gift or Taurus gift for anniversaries, weddings, birthdays and Valentine's Day.\n\nWHY BUY THIS FILE?\n✦ Our own design: every symbol is drawn by hand for our Etsy shop.\n✦ Made for two: two names and a short message.\n✦ For any pair you love: partners, a parent and child, siblings, a grandparent and grandchild, best friends, any two relatives, or you and your pet.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n✦ Choose a size.\n✦ Fill in all three boxes: one name for each sign and your message or date. Prefer the sign names? Type Scorpio in the first name box and Taurus in the second. No message in mind? Type: Two Signs, One Bond\nNames: up to 11 characters, including spaces, English letters only, printed in capitals. Message: up to 35 characters, printed as you type it, no emoji. Please check your spelling.\n\nPREVIEW AND DELIVERY\nWe send a preview via Etsy Messages within 12 hours. Ask for any change to the names, message, color or size before you approve. After you approve, your file is ready within 12 hours in your Etsy account under Purchases and Reviews. Please download it in a web browser, not in the Etsy app. If we don't hear from you within 48 hours, we send the file as shown in the preview.\n\nYOUR FILE\n✦ One high resolution JPG file, 300 dpi, made for the one size you choose.\n✦ 13 sizes to choose from. Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36. A sizes: A4, A3, A2.\n✦ For personal use only.\n✦ The gold look is a printed color, not metallic foil. Colors may vary by screen, paper and printer.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Please ask for changes before you approve your preview.\n\nARTWORK NOTE\nEvery couple symbol is an original hand-drawn AstroLoveArt design. The images in this listing are digital mockups for display.\n\nMORE FOR SCORPIO & TAURUS\n✦ Wall Poster Version:\nhttps://www.etsy.com/listing/4570224058\n✦ 2027 Couple Calendar:\nhttps://www.etsy.com/listing/4644718269\n✦ Scorpio Wall Poster:\nhttps://www.etsy.com/listing/4644917222\n✦ Taurus Wall Poster:\nhttps://www.etsy.com/listing/4645349750\n✦ Scorpio Printable:\nhttps://www.etsy.com/listing/4644713098\n✦ Taurus Printable:\nhttps://www.etsy.com/listing/4644874294",
+   "gorsel_sha": [
+    "807ed2c9533b245b2e93d0e9cf281e5bbb491d20dde8e7830ecde8419c59427c",
+    "fcd067e4c8bae36f5c2b4325049bfebaff422a3a3e7b462443d64c78e5962b60",
+    "fa7efa5e9f1319ed3917e011487ee22cf388fb47461dcbbde3eda7d6d617ff87",
+    "dd8bec8f4993f26a9adcf1d7f4def377c1c371eb5613ef0d989f7626bd0eeb48",
+    "a52adc138aaca9f52a1c46972bcc309ff04d2f71c9d5127a8d4fcb87bf03c974",
+    "790021d957e0608ae77b9a31f5c018ada076b0a7b58905bc19db8e9fff15b65c",
+    "d1364021912dba540c7306f0fb0430050d43b935f00eedd8230e7f98f0f8cfa5",
+    "4ea0f8c5404e9a40727cff0a2168e3f7ea30d141d758cf0fe843bc9a56bb380f",
+    "8163fd018088d4959f861646563a3b5247f0a4dacf8884eb8225416949374d8c",
+    "eb3a582b65d4328ece69ff48d70a6457c6b365b47c6dc50dbd6012dde1a820a0",
+    "edb50dedbd6b0b476c4b5cf553a3eb87a1a141959ed30c0521481ea980424f14",
+    "339cc19aa30f1a77973a6a292ad75a366bf8d0bb287f556112f10f7f5edfcc9e"
+   ]
+  },
+  "LEO_SAGITTARIUS": {
+   "yedek_kosu": "51596808874_1",
+   "yedek_sha256": "e636f28a2c0a1f5656b6109cf14d0c5e06baf57a70abbdfb981011fa14630805",
+   "ceviri_sha256": "d38ba1f341ae33edb3d2b30f1657fd6e5ccaf7ce8c1c6167d77274a32ec4c360",
+   "aciklama": "DIGITAL DOWNLOAD ONLY. No physical print is shipped. Leo and Sagittarius zodiac couple printable, personalized with two names and a short message or date. Both signs are joined into one hand-drawn gold line art symbol. Print it at home or at a local print shop. This minimalist celestial decor makes a meaningful Leo gift or Sagittarius gift for anniversaries, weddings, birthdays and Valentine's Day.\n\nWHY BUY THIS FILE?\n✦ Our own design: every symbol is drawn by hand for our Etsy shop.\n✦ Made for two: two names and a short message.\n✦ For any pair you love: partners, a parent and child, siblings, a grandparent and grandchild, best friends, any two relatives, or you and your pet.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n✦ Choose a size.\n✦ Fill in all three boxes: one name for each sign and your message or date. Prefer the sign names? Type Leo in the first name box and Sagittarius in the second. No message in mind? Type: Two Signs, One Bond\nNames: up to 11 characters, including spaces, English letters only, printed in capitals. Message: up to 35 characters, printed as you type it, no emoji. Please check your spelling.\n\nPREVIEW AND DELIVERY\nWe send a preview via Etsy Messages within 12 hours. Ask for any change to the names, message, color or size before you approve. After you approve, your file is ready within 12 hours in your Etsy account under Purchases and Reviews. Please download it in a web browser, not in the Etsy app. If we don't hear from you within 48 hours, we send the file as shown in the preview.\n\nYOUR FILE\n✦ One high resolution JPG file, 300 dpi, made for the one size you choose.\n✦ 13 sizes to choose from. Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36. A sizes: A4, A3, A2.\n✦ For personal use only.\n✦ The gold look is a printed color, not metallic foil. Colors may vary by screen, paper and printer.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Please ask for changes before you approve your preview.\n\nARTWORK NOTE\nEvery couple symbol is an original hand-drawn AstroLoveArt design. The images in this listing are digital mockups for display.\n\nMORE FOR LEO & SAGITTARIUS\n✦ Wall Poster Version:\nhttps://www.etsy.com/listing/4570199509\n✦ 2027 Couple Calendar:\nhttps://www.etsy.com/listing/4644706834\n✦ Leo Wall Poster:\nhttps://www.etsy.com/listing/4644916468\n✦ Sagittarius Wall Poster:\nhttps://www.etsy.com/listing/4644925989\n✦ Leo Printable:\nhttps://www.etsy.com/listing/4644914150\n✦ Sagittarius Printable:\nhttps://www.etsy.com/listing/4644923537",
+   "gorsel_sha": [
+    "ea4fd7807d769e14745e3b891fd59f1dfeb8a89b0aeff0b46bce2b6553aaefcf",
+    "854c55d21e0af8bf91b8f8db5bf32e655ef42daffb518c85b2a255d0b94f3119",
+    "27c9ebe8d1ac8a6293aef9d0936a1963453b3686d6dbb5ab3eb28e4aa4daae52",
+    "d74ab1805e52572e6b9c3bbb6f59dca28c21a124f31fb37b8efbe240ef2ea4d5",
+    "8a27a2b40c343f769a05ce450b38c33198519c804f32d9e519e87079537c4b58",
+    "a7e72e9c5933ba15ae4ad8e9785007c3a0d48124f8fd1a33a2cf7aa6fc454df1",
+    "a490675f67658923cb2a2d92596e7a878e9fe1f7b9fcaf56e944a174a7ef07b6",
+    "d153e4d4cd43fea62c294096c250b3bb321583e6f62b4517e8a8bc9b34e13793",
+    "c15bd66b11acbc3c890921824e245b62b4759bbfdbcb06553252ed5110d80de6",
+    "181ffcc25f5d71edf9bc26403161f47600e401f79f82ef8063752af984664f31",
+    "66612098804e2020d45b33fa8f77fa2aa72fc11b8127c6dbdd8714f8b4886d86",
+    "c8fdb028908b26ba13509d6674b56fce55e02b938b2d12e0fbb39da6fbb6bcc6"
+   ]
+  },
+  "CAPRICORN_LIBRA": {
+   "yedek_kosu": "51596808874_1",
+   "yedek_sha256": "19ac7c0d0b9177ee345184306083a5482804e760bcd94930c4bd7e392f5d386f",
+   "ceviri_sha256": "26c38b1e021f75e77853e229837719b9412f61e0dd2035e93bc886f8e028a196",
+   "aciklama": "DIGITAL DOWNLOAD ONLY. No physical print is shipped. Capricorn and Libra zodiac couple printable, personalized with two names and a short message or date. Both signs are joined into one hand-drawn gold line art symbol. Print it at home or at a local print shop. This minimalist celestial decor makes a meaningful Capricorn gift or Libra gift for anniversaries, weddings, birthdays and Valentine's Day.\n\nWHY BUY THIS FILE?\n✦ Our own design: every symbol is drawn by hand for our Etsy shop.\n✦ Made for two: two names and a short message.\n✦ For any pair you love: partners, a parent and child, siblings, a grandparent and grandchild, best friends, any two relatives, or you and your pet.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n✦ Choose a size.\n✦ Fill in all three boxes: one name for each sign and your message or date. Prefer the sign names? Type Capricorn in the first name box and Libra in the second. No message in mind? Type: Two Signs, One Bond\nNames: up to 11 characters, including spaces, English letters only, printed in capitals. Message: up to 35 characters, printed as you type it, no emoji. Please check your spelling.\n\nPREVIEW AND DELIVERY\nWe send a preview via Etsy Messages within 12 hours. Ask for any change to the names, message, color or size before you approve. After you approve, your file is ready within 12 hours in your Etsy account under Purchases and Reviews. Please download it in a web browser, not in the Etsy app. If we don't hear from you within 48 hours, we send the file as shown in the preview.\n\nYOUR FILE\n✦ One high resolution JPG file, 300 dpi, made for the one size you choose.\n✦ 13 sizes to choose from. Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36. A sizes: A4, A3, A2.\n✦ For personal use only.\n✦ The gold look is a printed color, not metallic foil. Colors may vary by screen, paper and printer.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Please ask for changes before you approve your preview.\n\nARTWORK NOTE\nEvery couple symbol is an original hand-drawn AstroLoveArt design. The images in this listing are digital mockups for display.\n\nMORE FOR CAPRICORN & LIBRA\n✦ Wall Poster Version:\nhttps://www.etsy.com/listing/4570163164\n✦ 2027 Couple Calendar:\nhttps://www.etsy.com/listing/4644704572\n✦ Capricorn Wall Poster:\nhttps://www.etsy.com/listing/4644917676\n✦ Libra Wall Poster:\nhttps://www.etsy.com/listing/4644916944\n✦ Capricorn Printable:\nhttps://www.etsy.com/listing/4644914976\n✦ Libra Printable:\nhttps://www.etsy.com/listing/4644914558",
+   "gorsel_sha": [
+    "fa02420b0e119fcb2c49fa4329267fae89db2cf2e3b9211d970d61225991dc54",
+    "18e4e2b143c0271fa464da19c965c5d371f2ea4d1f4b145ae8974cab10cb7aa5",
+    "15daf1d02171d158686ce083cb4fcaca7def9cdc4693efb5c0d7ae8efdea8816",
+    "829a785876cc37e543f6e8ec32a3b0ae5df68ba506633d651ab94fe1a083fab7",
+    "d66684b3b10dcae56b31e4c62d74bbc68251dd70257e594fe112c707eb2d11d7",
+    "a0b5e3a62cb51f8d4c6aaf2fbbdef71fa942b097c39abe9dac7c4d4f3a89d582",
+    "ee4cc42a972c70a452ac02ef5f3c65acfa65a294bf096a0700ca5cc003f99aa2",
+    "b1e727bc07edfc0ba5c40a165ed8f96f9d76ee8cc7ea3367d1fe598fa65737bb",
+    "7d63bc16d6ba3b2db1302a186d8bea90a8a1470d90575f9bdc0e29e29ca8f992",
+    "a0df1f71339adb82fa81a6916b9d1479fa8aaaa4f558b1b82f9e3177952145fd",
+    "76563854df0ed0bf42f2e3b413bd20f0597678745d9de656d6898e21f072c62f",
+    "bd25b0108834708f1aa382a18bd18993c6c898b1873d395923ac21df4d14c88b"
+   ]
+  },
+  "GEMINI_GEMINI": {
+   "yedek_kosu": "51596808874_1",
+   "yedek_sha256": "99103626dddcf675073b0f82993b06c4ce23863051c5ec0defca875b697e184a",
+   "ceviri_sha256": "dcc924ca08e8188c638e0e73c37f349e710fa8564373b4cac1f512e257938d33",
+   "aciklama": "DIGITAL DOWNLOAD ONLY. No physical print is shipped. Gemini and Gemini zodiac couple printable, personalized with two names and a short message or date. Both signs are joined into one hand-drawn gold line art symbol. Print it at home or at a local print shop. This minimalist celestial decor makes a meaningful Gemini gift for anniversaries, weddings, birthdays and Valentine's Day.\n\nWHY BUY THIS FILE?\n✦ Our own design: every symbol is drawn by hand for our Etsy shop.\n✦ Made for two: two names and a short message.\n✦ For any pair you love: partners, a parent and child, siblings, a grandparent and grandchild, best friends, any two relatives, or you and your pet.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n✦ Choose a size.\n✦ Fill in all three boxes: one name for each sign and your message or date. Prefer the sign names? Type Gemini in both name boxes. No message in mind? Type: Two Signs, One Bond\nNames: up to 11 characters, including spaces, English letters only, printed in capitals. Message: up to 35 characters, printed as you type it, no emoji. Please check your spelling.\n\nPREVIEW AND DELIVERY\nWe send a preview via Etsy Messages within 12 hours. Ask for any change to the names, message, color or size before you approve. After you approve, your file is ready within 12 hours in your Etsy account under Purchases and Reviews. Please download it in a web browser, not in the Etsy app. If we don't hear from you within 48 hours, we send the file as shown in the preview.\n\nYOUR FILE\n✦ One high resolution JPG file, 300 dpi, made for the one size you choose.\n✦ 13 sizes to choose from. Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36. A sizes: A4, A3, A2.\n✦ For personal use only.\n✦ The gold look is a printed color, not metallic foil. Colors may vary by screen, paper and printer.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Please ask for changes before you approve your preview.\n\nARTWORK NOTE\nEvery couple symbol is an original hand-drawn AstroLoveArt design. The images in this listing are digital mockups for display.\n\nMORE FOR GEMINI & GEMINI\n✦ Wall Poster Version:\nhttps://www.etsy.com/listing/4570166282\n✦ 2027 Couple Calendar:\nhttps://www.etsy.com/listing/4644714341\n✦ Gemini Wall Poster:\nhttps://www.etsy.com/listing/4644888251\n✦ Gemini Printable:\nhttps://www.etsy.com/listing/4644922475",
+   "gorsel_sha": [
+    "a6a576731f3df4ab39645ed9f2a5680517fcbd70a69175310e7cabe02027d242",
+    "e632b3dfc775f73c62cc635b94e5463c0c14c92c132814763f0c330ba4e584d7",
+    "ecc6b3c03c4c37c6308cb0826835aaa0d0e1cf65aee4a8aa7b073d499bbb49a1",
+    "e2741d2b475bb4e123d41b9a8f02538e7e4d0520ad42468bc748344409b26f60",
+    "30209d3b4e2d108dc697bcd13be693e07636f8acf8474f21032e44e1dc734672",
+    "481893481842f3afeaa734e3dd243e9d3604c73178157eca48a6b788486ce6f0",
+    "cd186357729caf12ae4648f13d638fa692b9de92054ac6dc72ac6c1cc81ff771",
+    "0b64c5f480318419d4128c57e7c422f1752db5884f0a286ef542b98c462270fa",
+    "4069a1c8e2dc5ee1e103737a99f7ce1fc134b3596db051c93ba9c97a5146ecf6",
+    "107337a77ceeb72ca3a11b1f76a364fe5dfe245c555b6d762ec276018f6a262f",
+    "f544137ea03a3b751caacdec3055618300ffc897301a6c5701765d25f9bb6dde",
+    "7bde9a23d2157d133d001601c18c7ad853143ef3c6d7533dcbd1d5723d22fe9e"
+   ]
+  }
+ }
+}

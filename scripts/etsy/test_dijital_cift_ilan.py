@@ -22,6 +22,7 @@ socket.create_connection = _ag_yok
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import boga_basak_ilan as BB  # noqa: E402
 import dijital_cift_ilan as M  # noqa: E402
+from test_dijital_cift_sahte import ACIKLAMA, CEVIRI, ESKI_SORU, Sahte, Token  # noqa: E402
 
 KOK = Path(__file__).resolve().parents[2]
 E = M.E
@@ -35,10 +36,6 @@ P_ASIL = copy.deepcopy(P)
 for g in P["gorseller"]:                        # gercek gorseller depoda yok
     Path(MEDYA, g["dosya"]).write_bytes(g["dosya"].encode())
     g["sha256"] = hashlib.sha256(g["dosya"].encode()).hexdigest()
-ACIKLAMA = "DIGITAL \u2014 Taurus & Virgo's file.  \n\n\u2b50 One JPG.\n\nARTWORK NOTE\n" + E.ARTWORK_NOTE["en"] + "\n"
-CEVIRI = {x: dict(title=f"{x} &amp; T", description=f"Metin &amp; {x}.  \n\nNOT\n" + E.ARTWORK_NOTE[x], tags=["a b", "c&#39;d"]) for x in M.DILLER}
-ESKI_SORU = [dict(question_type="dropdown", question_text="Color", required=True, options=[dict(label=x) for x in ("Midnight Blue", "Champagne Ivory")]),
-             *[dict(question_type="text_input", question_text=x, required=True, instructions="Up to 11 letters &amp; capitals.", max_allowed_characters=11) for x in ("Left name", "Right name")]]
 P["eski_metin_sha256"] = {"en": M.sha(M.duz(ACIKLAMA).encode()), **{x: M.sha(M.duz(t["description"]).encode()) for x, t in CEVIRI.items()}}
 
 
@@ -46,127 +43,6 @@ def kontrol(ad, kosul):
     print(("PASS " if kosul else "FAIL ") + ad)
     if not kosul:
         HATA.append(ad)
-
-
-class Yanit:
-    def __init__(self, j, kota, kod=200, icerik=b""):
-        self._j, self.status_code, self.text, self.content = copy.deepcopy(j), kod, "" if kod < 400 else "hata", icerik
-        self.headers = {"x-remaining-today": str(kota)}
-
-    def json(self):
-        return self._j
-
-    def raise_for_status(self):
-        assert self.status_code < 400
-
-
-class Token:
-    access_token, api_key_header = "t", "k:s"
-
-    def __init__(self, *a):
-        pass
-
-    def needs_refresh(self, *a):
-        return False
-
-
-class Sahte:
-    """kes: n. yazim islenmeden hata; kayip: n. yazim islenir ama cevap gelmez."""
-    def __init__(self, n_gorsel=12, kota=5000, kes=None, kayip=None, film=True):
-        self.kota, self.kes, self.kayip, self.yazim, self.sayac, self.bayat, self._eski = kota, kes, kayip, [], 9000, 0, None
-        self.L = dict(listing_id=LID, state="active", title="Taurus &amp; Virgo", description=html.escape(ACIKLAMA), tags=["taurus gifts"], materials=[], quantity=998,
-                      shop_section_id=5, taxonomy_id=1027, shipping_profile_id=None, return_policy_id=None, who_made="i_did", when_made="made_to_order", is_supply=False,
-                      should_auto_renew=True, is_customizable=False, is_personalizable=True, listing_type="download", language="en-US", price=dict(amount=1249, divisor=100), views=1)
-        self.inv = dict(products=[dict(sku="", property_values=[], offerings=[dict(price=dict(amount=1249, divisor=100), quantity=998, is_enabled=True)])])
-        self.dosya = {100 + i: b"eski%d" % i for i in range(1, n_gorsel + 1)}
-        self.R = [self._gorsel(100 + i, f"Old card {i}", 1500) for i in range(1, n_gorsel + 1)]
-        self.cev = copy.deepcopy(CEVIRI)
-        self.film, self.film_bayt = [self._film(7)] if film else [], {7: b"film"}
-        self.soru, self.film_gec = self._soru(ESKI_SORU), 0      # film_gec: yuklenen film bu kadar okumada listede gorunmez
-
-    def _soru(self, qs):
-        self.sayac += 1
-        return [dict(question_id=self.sayac * 100 + i, max_allowed_files=None, add_on_price=None, **{"instructions": None, "max_allowed_characters": None,
-                **q, **({"options": [dict(o, option_id=self.sayac + j) for j, o in enumerate(q["options"])]} if "options" in q else {})}) for i, q in enumerate(qs)]
-
-    def _film(self, i):
-        return dict(video_id=i, video_url=f"https://v.etsystatic.com/video/{i}.mp4", width=1, height=1, video_state="active")
-
-    def _gorsel(self, i, alt, en):
-        return dict(listing_image_id=i, alt_text=html.escape(alt), full_width=en, full_height=en, url_fullxfull=f"https://i.etsystatic.com/{i}.jpg")
-
-    def galeri(self):
-        return [dict(x, rank=i + 1) for i, x in enumerate(self.R)]
-
-    def _yaz(self, m, yol):
-        self.yazim.append((m, yol))
-        self._eski = [self.bayat, self.galeri(), self.soru, list(self.film)]
-        return self.kes == len(self.yazim)
-
-    def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
-        yol = url.replace(E.API, "")
-        y = lambda j, kod=200: Yanit(j, self.kota, kod)     # noqa: E731
-        kisa = yol.replace("/shops/1", "")
-        assert kisa.startswith(f"/listings/{LID}"), ("baska ilan", yol)
-        son = kisa.split(str(LID), 1)[1]
-        if method == "GET":
-            G, Q, F = self.galeri(), self.soru, self.film
-            if son == "/videos" and self.film_gec > 0 and [f for f in F if f["video_id"] != 7]:
-                self.film_gec -= 1
-                F = []
-            if self._eski and self._eski[0] > 0 and son in ("", "/personalization", "/videos"):
-                self._eski[0] -= 1
-                _, G, Q, F = self._eski
-            if son.startswith("/translations/"):
-                t = self.cev.get(son.rsplit("/", 1)[1])
-                return y(t) if t else y({}, 404)
-            return y({"": dict(self.L, images=G), "/images": dict(results=G), "/inventory": self.inv, "/files": dict(results=[]),
-                      "/personalization": dict(personalization_questions=Q), "/properties": dict(results=[dict(property_id=3, value_ids=[4])]), "/videos": dict(results=F)}[son])
-        if self._yaz(method, yol):
-            return y({}, 400)
-        if method == "DELETE" and re.fullmatch(r"/(images|videos)/\d+", son):
-            i = int(son.rsplit("/", 1)[1])
-            assert i in [x["listing_image_id"] for x in self.R] + [f["video_id"] for f in self.film]
-            self.R = [x for x in self.R if x["listing_image_id"] != i]
-            self.film = [f for f in self.film if f["video_id"] != i]
-        elif method == "POST" and son == "/personalization?supports_multiple_personalization_questions=true":
-            for q in json["personalization_questions"]:
-                assert set(q) == ({"question_type", "question_text", "required", "options"} if q["question_type"] == "dropdown" else
-                                  {"question_type", "question_text", "required", "instructions", "max_allowed_characters"}), q
-            self.soru = self._soru(json["personalization_questions"])
-        elif method == "PATCH" and son == "":
-            assert set(data) == {"description"} and self.L["state"] == "active"
-            self.L["description"] = html.escape(data["description"])
-        elif method == "PUT" and son.startswith("/translations/"):
-            x = son.rsplit("/", 1)[1]
-            assert set(data) == {"title", "description", "tags"} and x in self.cev and "&amp;" not in data["title"]
-            self.cev[x] = dict(title=html.escape(data["title"]), description=html.escape(data["description"]), tags=[html.escape(g) for g in data["tags"].split(",")])
-        else:
-            raise AssertionError((method, yol))
-        return y({}, 400) if self.kayip == len(self.yazim) else y(dict(self.L))
-
-    def post(self, url, files=None, data=None, headers=None, timeout=None):
-        yol = url.replace(E.API, "")
-        assert yol in (f"/shops/1/listings/{LID}/images", f"/shops/1/listings/{LID}/videos"), url
-        if self._yaz("POST", yol):
-            return Yanit({}, self.kota, 500)
-        self.sayac += 1
-        if yol.endswith("/videos"):
-            self.film_bayt[self.sayac] = files["video"][1].read()
-            self.film = [*self.film, self._film(self.sayac)]
-            return Yanit({}, self.kota, 502) if self.kayip == len(self.yazim) else Yanit(dict(video_id=self.sayac), self.kota, 201)
-        i, g = int(data["rank"]) - 1, self._gorsel(self.sayac, data["alt_text"], 2000)
-        self.dosya[self.sayac] = files["image"][1].read()
-        if data.get("overwrite") == "true":
-            self.R[i] = g
-        else:
-            assert i == len(self.R), "araya ekleme"
-            self.R.append(g)
-        return Yanit({}, self.kota, 502) if self.kayip == len(self.yazim) else Yanit(dict(listing_image_id=self.sayac), self.kota, 201)
-
-    def get(self, url, timeout=None):
-        m = re.fullmatch(r"https://[iv]\.etsystatic\.com/(?:video/)?(\d+)\.(jpg|mp4)", url)
-        return Yanit({}, 0, 200, self.film_bayt[int(m[1])] if m[2] == "mp4" else self.dosya[int(m[1])])
 
 
 UZAK, DRIVE = "gdrive:sahte/DURUM.json", dict(kapali=False, icerik=None)
@@ -303,6 +179,17 @@ for ne in ("kes", "kayip"):
     a, b = kos(s, "geri", d), kos(s, "geri", d)
     kontrol(f"geri: film yuklemesinde {ne} -> ikinci kez yuklenmez, elle bakilir; gerisi tamam", a != 0 and "elle" in str(b) and sum("/videos" in y[1] and y[0] == "POST" for y in s.yazim) == 1
             and gorseller(s)[0] == ("Old card 1", b"eski1") and metin(s)["en"] == ACIKLAMA)
+s, d = kur(); kos(s, "yaz", d); s.kes, s.kes_kod = len(s.yazim) + 24, 400
+a, b = kos(s, "geri", d), kos(s, "geri", d)
+kontrol("geri: Etsy filmi reddederse (4xx) ikinci kosu yeniden yukler, PASS", "-> 400" in str(a) and b == 0 and eski_mi(s))
+for ne in ("kes", "kayip"):                    # yaz > geri > yaz: geri konan filmin silinmesinde kesinti
+    for sonra in ("yaz", "geri"):
+        s, d = kur(); kos(s, "yaz", d); kos(s, "geri", d); setattr(s, ne, len(s.yazim) + 24)
+        a, b = kos(s, "yaz", d), kos(s, sonra, d)
+        kontrol(f"yaz > geri > yaz: film silmede {ne}, sonra {sonra}: toparlanir", a != 0 and s.yazim[-1][1].endswith(("/videos", "/videos/7")) is (sonra == "geri" and ne == "kayip") and b == 0 and TAM[sonra](s))
+s, d = kur(); kos(s, "yaz", d); kos(s, "geri", d); s.kayip = len(s.yazim) + 24; kos(s, "yaz", d); s.kes, s.kayip = len(s.yazim) + 24, None
+a, b = kos(s, "geri", d), kos(s, "geri", d)
+kontrol("film silme kaydi, sonraki yuklemenin cevabi kaybolunca ikinci yuklemeye izin vermez", a != 0 and "elle" in str(b) and sum("/videos" in y[1] and y[0] == "POST" for y in s.yazim) == 2)
 s, d = kur(); kos(s, "yaz", d); s.film_gec = 10
 kontrol("geri: film gec gorunur -> beklenir, PASS", kos(s, "geri", d) == 0 and eski_mi(s))
 s, d = kur(); kos(s, "yaz", d); s.film_gec = 60
