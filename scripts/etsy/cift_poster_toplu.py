@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """YAYINDAKI cift posterleri, grup grup. Boga-Basak'ta (4570226386) denenen degisikligi oteki 77 ilana tasir: 14 yeni gorsel, 24x30 kalkar (13 boy), EN + 9 ceviride
-ayni uc cumle. Eski 5 renkli 17 ilanda boy adlari ve renkler de magazanin 6 rengine cevrilir (fiyat ayni). Fiyat, baslik, etiket, kutular, film, durum degistirilmez.
+ayni dort cumle (dorduncusu A4 notu, Serdar 24 Ara Soru 152). Eski 5 renkli 17 ilanda boy adlari ve renkler de magazanin 6 rengine cevrilir (fiyat ayni). Fiyat, baslik, etiket, kutular, film, durum degistirilmez.
 HAZIRLIK: Serdar 24 Ara 2026 08:12 "Evet" yalniz hazirliga; CANLIYA YAZMAK AYRI ONAY ister. Yazim yalniz plandaki grupta VE yedegi sabitlenmis ilana yapilir.
 
   --mod yedek   : SALT OKUMA. Gruptaki her ilanin tamami + gorsel ve film dosyalari.
