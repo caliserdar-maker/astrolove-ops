@@ -1,0 +1,392 @@
+#!/usr/bin/env python3
+"""cift_poster_toplu testi: ag KAPALI, gercek etsy_common istemcisi, cok ilanli sahte Etsy (HTML kodlu metin, korunmayan yeni deger kimligi, ustune yazilan gorselin renk bagi duser).
+Kullanim: python3 scripts/etsy/test_cift_poster_toplu.py"""
+import copy
+import csv
+import hashlib
+import html
+import json
+import os
+import re
+import socket
+import sys
+import tempfile
+from pathlib import Path
+
+
+def _ag_yok(*a, **k):
+    raise AssertionError("gercek ag acilmaya calisildi")
+
+
+socket.socket.connect = _ag_yok
+socket.create_connection = _ag_yok
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cift_poster_toplu as T  # noqa: E402
+import u2_env_koruma as EK  # noqa: E402
+
+B, E, HATA = T.B, T.E, []
+E.mask = lambda v: None
+E.time.sleep = lambda n: None
+os.environ.update(ETSY_API_KEY="k", ETSY_SHARED_SECRET="s", ETSY_SHOP_ID="1", TOKEN_FILE="yok")
+ASIL = copy.deepcopy(T.TOPLU)
+KOK = Path(__file__).resolve().parents[2]
+FIYAT = [37.49, 49.99, 54.99, 62.49, 68.74, 74.99, 81.24, 87.49, 99.99, 124.99, 49.99, 62.49, 81.24]
+UC = ["ARIES_GEMINI", "GEMINI_GEMINI", "ARIES_ARIES"]          # olagan, ayni burc, eski 5 renkli
+MEDYA = tempfile.mkdtemp()
+
+
+def kontrol(ad, kosul):
+    print(("PASS " if kosul else "FAIL ") + ad)
+    if not kosul:
+        HATA.append(ad)
+
+
+class Yanit:
+    def __init__(self, j, kota, kod=200, icerik=b""):
+        self._j, self.status_code, self.text, self.content, self.headers = copy.deepcopy(j), kod, "" if kod < 400 else "hata", icerik, {"x-remaining-today": str(kota)}
+
+    def json(self):
+        return self._j
+
+    def raise_for_status(self):
+        assert self.status_code < 400
+
+
+class Token:
+    access_token, api_key_header = "t", "k:s"
+
+    def __init__(self, *a):
+        pass
+
+    def needs_refresh(self, *a):
+        return False
+
+
+class Ilan:
+    """Tek ilanin canli hali."""
+    def __init__(self, cift, no):
+        r, eski, d = T.ILANLAR[cift], cift in ASIL["eski_renkli"], ASIL["donusum"]
+        self.a, self.b, self.renk = r["a"], r["b"], d["eski_renk"] if eski else d["yeni_renk"]
+        boy = list(zip(d["boy"] if eski else ASIL["boylar"], FIYAT))
+        boy.insert(9, (ASIL["kaldir_boy_eski" if eski else "kaldir_boy"], 112.49))
+        self.kim, self.taban = {}, no * 10000
+        self.L = dict(listing_id=int(r["listing_id"]), state="active", title=f"{self.a} &amp; {self.b}", description=html.escape(self.metin("en")), tags=["x gifts"], materials=["matte art paper"], shop_section_id=5,
+                      taxonomy_id=1, shipping_profile_id=9, return_policy_id=8, who_made="i_did", when_made="made_to_order", is_supply=False, should_auto_renew=True, is_customizable=False,
+                      is_personalizable=True, listing_type="physical", processing_min=4, processing_max=7, language="en-US", price=dict(amount=3749, divisor=100), production_partners=[dict(production_partner_id=6)])
+        self.inv = self.envanter([(b, c, f, 999, "", True, 4) for b, f in boy for c in self.renk])
+        self.R = [dict(listing_image_id=self.taban + i, alt_text=f"Old {i}", full_width=3000, full_height=3000, url_fullxfull=f"https://i.etsystatic.com/{self.taban + i}.jpg") for i in range(1, 13)]
+        self.dosya = {x["listing_image_id"]: b"eski%d" % x["listing_image_id"] for x in self.R}
+        self.bag = [dict(property_id=200, value_id=self.kim[(200, c)], image_id=self.taban + 7 + i) for i, c in enumerate(self.renk)]
+        ad = [f"Name Under {self.a} (Left)", f"Name Under {self.a} (Right)"] if self.a == self.b else [f"Name Under {self.a}", f"Name Under {self.b}"]
+        self.soru = [dict(question_text=t, required=True) for t in (*ad, "Your message")]
+        self.cev = {x: dict(title=f"{x} &amp; T", description=html.escape(self.metin(x)), tags=["a b", "c&#39;d"]) for x in B.DILLER}
+        self.film = [dict(video_id=self.taban + 77, video_url=f"https://v.etsystatic.com/video/{self.taban + 77}.mp4", width=1, height=1, video_state="active")]
+
+    def metin(self, x, yeni=False):
+        c = ASIL["metin"] if x == "en" else ASIL["metin_ceviri"][x]
+        t = f"{self.a} & {self.b} print {x}.  \n⭐ AB. {c[0][0]}\n{c[1][0]}\n\nNOT\n{E.ARTWORK_NOTE[x]}\n"
+        for e, y in c if yeni else []:
+            t = t.replace(e, y)
+        return t
+
+    def _k(self, p, v):
+        return self.kim.setdefault((p, v), self.taban + 5000 + len(self.kim))
+
+    def envanter(self, s):
+        return dict(products=[dict(sku=k, is_deleted=False, property_values=[dict(property_id=513, property_name="Size", scale_id=None, values=[html.escape(b)], value_ids=[self._k(513, b)]),
+                                                                             dict(property_id=200, property_name="Primary color", scale_id=None, values=[c], value_ids=[self._k(200, c)])],
+                                   offerings=[dict(price=dict(amount=round(f * 100), divisor=100), quantity=n, is_enabled=o, is_deleted=False, readiness_state_id=h)]) for b, c, f, n, k, o, h in s],
+                    price_on_property=[513], quantity_on_property=[], sku_on_property=[], readiness_state_on_property=[])
+
+    def hal(self):
+        cev = {x: dict(title=B.duz(t["title"]), description=B.duz(t["description"]), tags=[B.duz(g) for g in t["tags"]]) for x, t in self.cev.items()}      # ceviriler Etsy'den HTML kodlu doner
+        return copy.deepcopy((self.L, B.secenekler(self.inv), [x["alt_text"] for x in self.R], [self.dosya[x["listing_image_id"]] for x in self.R], cev, self.film, self.soru,
+                              {next(c for (p, c), v in self.kim.items() if v == b["value_id"]): [x["listing_image_id"] for x in self.R].index(b["image_id"]) for b in self.bag}))
+
+
+class Magaza:
+    def __init__(self, kota=5000, kes=None, kayip=None):
+        self.I = {T.ILANLAR[c]["listing_id"]: Ilan(c, i + 1) for i, c in enumerate(UC)}
+        self.kota, self.kes, self.kayip, self.yazim, self.sayac, self.dus, self.istek = kota, kes, kayip, [], 900000, 0, 0
+
+    def _yanit(self, j, kod=200):
+        self.kota -= self.dus
+        self.istek += 1
+        return Yanit(j, self.kota, kod)
+
+    def _bul(self, url):
+        m = re.fullmatch(r"(/shops/1)?/listings/(\d+)(.*)", url.replace(E.API, ""))
+        return self.I[m[2]], m[3]
+
+    def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
+        x, son = self._bul(url)
+        if method == "GET":
+            if son.startswith("/translations/"):
+                return self._yanit(x.cev[son[-2:]])
+            G = [dict(g, rank=i + 1) for i, g in enumerate(x.R)]
+            return self._yanit({"": dict(x.L, images=G), "/images": dict(results=G), "/inventory": x.inv, "/variation-images": dict(results=x.bag), "/personalization": dict(personalization_questions=x.soru),
+                                "/properties": dict(results=[dict(property_id=3, value_ids=[4])]), "/videos": dict(results=x.film)}[son])
+        self.yazim.append((method, x.L["listing_id"], son))
+        if self.kes == len(self.yazim):
+            return self._yanit({}, 400)
+        if (method, son) == ("PUT", "/inventory"):
+            assert json["price_on_property"] == [513]
+            x.inv = x.envanter([(p["property_values"][0]["values"][0], p["property_values"][1]["values"][0], *(p["offerings"][0][k] for k in ("price", "quantity")), p["sku"], p["offerings"][0]["is_enabled"],
+                                 p["offerings"][0]["readiness_state_id"]) for p in json["products"]])
+            var = {v["value_ids"][0] for p in x.inv["products"] for v in p["property_values"]}
+            x.bag = [b for b in x.bag if b["value_id"] in var]
+        elif method == "DELETE" and son.startswith("/images/"):
+            x.R = [g for g in x.R if g["listing_image_id"] != int(son[8:])]
+            x.bag = [b for b in x.bag if b["image_id"] != int(son[8:])]
+        elif (method, son) == ("POST", "/variation-images"):
+            assert all(b["image_id"] in {g["listing_image_id"] for g in x.R} for b in json["variation_images"])
+            x.bag = json["variation_images"]
+        elif (method, son) == ("PATCH", ""):
+            assert set(data) == {"description"}
+            x.L["description"] = html.escape(data["description"])
+        elif method == "PUT" and son.startswith("/translations/"):
+            x.cev[son[-2:]] = dict(title=html.escape(data["title"]), description=html.escape(data["description"]), tags=[html.escape(g) for g in data["tags"].split(",")])
+        else:
+            raise AssertionError((method, url))
+        return self._yanit(x.L, 502 if self.kayip == len(self.yazim) else 200)
+
+    def post(self, url, files=None, data=None, headers=None, timeout=None):
+        x, son = self._bul(url)
+        assert son == "/images", url
+        self.yazim.append(("POST", x.L["listing_id"], son))
+        if self.kes == len(self.yazim):
+            return self._yanit({}, 500)
+        self.sayac += 1
+        i, n = int(data["rank"]) - 1, self.sayac
+        g = dict(listing_image_id=n, alt_text=html.escape(data["alt_text"]), full_width=2000, full_height=2000, url_fullxfull=f"https://i.etsystatic.com/{n}.jpg")
+        x.dosya[n] = files["image"][1].read()
+        if data.get("overwrite") == "true":
+            x.bag = [b for b in x.bag if b["image_id"] != x.R[i]["listing_image_id"]]
+            x.R[i] = g
+        else:
+            assert i == len(x.R)
+            x.R.append(g)
+        return self._yanit({}, 502) if self.kayip == len(self.yazim) else self._yanit(dict(listing_image_id=n), 201)
+
+    def get(self, url, timeout=None):
+        m = re.fullmatch(r"https://[iv]\.etsystatic\.com/(?:video/)?(\d+)\.(jpg|mp4)", url)
+        return Yanit({}, 0, 200, b"film" if m[2] == "mp4" else next(x.dosya[int(m[1])] for x in self.I.values() if int(m[1]) in x.dosya))
+
+
+DRIVE = dict(kapali=False, n=0)
+
+
+def _rclone(k, **_):
+    assert k[:2] == ["rclone", "copyto"] and k[3].startswith("gdrive:sahte/") and k[3].endswith(Path(k[2]).name)
+    DRIVE["n"] += 1
+    return type("R", (), dict(returncode=int(DRIVE["kapali"])))
+
+
+T.subprocess.run = _rclone
+
+
+def kos(s, mod, d, confirm=None, hedef="yeni", ilan="", grup="t"):
+    E.requests.request, E.requests.post, B.requests.get, E.TokenStore = s.request, s.post, s.get, Token
+    yedek = Path(d, "yedek")
+    try:
+        return T.main(["--mod", mod, "--grup", grup, "--ilan", ilan, "--hedef", hedef, "--out", str(Path(d, "yedek_out" if mod == "yedek" else "out")), "--durum", str(Path(d, "DURUM")), "--durum-uzak", "gdrive:sahte",
+                       "--medya", MEDYA, "--yedek", str(yedek), "--confirm", T.ONAY.get(mod, "") if confirm is None else confirm])
+    except SystemExit as e:
+        return str(e.code)
+
+
+def kur(ciftler=UC, **k):
+    T.TOPLU.clear(); T.TOPLU.update(copy.deepcopy(ASIL))
+    T.TOPLU.update(gruplar={"t": list(ciftler)}, eski_renkli_acik=True)
+    for c in UC:
+        T.TOPLU["gorsel_sha"][c] = [hashlib.sha256(f"{c}{g['dosya']}".encode()).hexdigest() for g in ASIL["gorseller"]]
+        Path(MEDYA, c).mkdir(exist_ok=True)
+        for g in ASIL["gorseller"]:
+            Path(MEDYA, c, g["dosya"]).write_bytes(f"{c}{g['dosya']}".encode())
+    s, d = Magaza(**k), tempfile.mkdtemp()
+    r = kos(s, "yedek", d)
+    assert r == 0 and not s.yazim, r
+    for lid, o in json.loads(Path(d, "yedek_out", "TOPLU.json").read_text())["ilanlar"].items():
+        T.TOPLU["yedek"][lid] = dict(kosu="1_1", sha256=o["sha256"])
+        Path(d, "yedek").mkdir(exist_ok=True)
+        Path(d, "yedek_out", lid, "YEDEK").rename(Path(d, "yedek", lid))
+    s.istek = 0
+    return s, d
+
+
+def tamam(s, c):
+    """Ilan tam istenen halde mi (araçtan bagimsiz hesap)."""
+    x, r, esk = s.I[T.ILANLAR[c]["listing_id"]], T.ILANLAR[c], Magaza().I[T.ILANLAR[c]["listing_id"]]
+    L, sec, alt, dosya, cev, film, soru, bag = x.hal()
+    alt = [html.unescape(a) for a in alt]
+    beklenen_alt = [(g.get("alt_ayni") if r["a"] == r["b"] and g.get("alt_ayni") else g["alt"]).replace("{a}", r["a"]).replace("{b}", r["b"]) for g in ASIL["gorseller"]]
+    renk = ASIL["donusum"]["yeni_renk"]
+    return (dosya == [f"{c}{g['dosya']}".encode() for g in ASIL["gorseller"]] and alt == beklenen_alt and sec == [[b, k, "", f, 999, True, 4] for b, f in zip(ASIL["boylar"], FIYAT) for k in renk]
+            and html.unescape(L["description"]) == esk.metin("en", True) and cev == {d: dict(esk.hal()[4][d], description=B.duz(esk.metin(d, True))) for d in B.DILLER} and {k: v for k, v in L.items() if k != "description"} == {k: v for k, v in esk.L.items() if k != "description"}
+            and film == esk.film and soru == esk.soru and bag == {k: 8 + i for i, k in enumerate(renk)})
+
+
+# --- plan (gercek dosya)
+ham = json.dumps(ASIL, ensure_ascii=False)
+CSV = list(csv.DictReader(open(KOK / "data/pod/pod78_ids.csv", encoding="utf-8")))
+kontrol("plan: 77 cift, her biri 14 dosya ozeti; Boga-Basak yok; butun ozetler farkli", len(ASIL["gorsel_sha"]) == 77 and set(ASIL["gorsel_sha"]) == {r["cift"] for r in CSV} - {T.DISARDA}
+        and all(len(v) == 14 for v in ASIL["gorsel_sha"].values()) and len({x for v in ASIL["gorsel_sha"].values() for x in v}) == 77 * 14)
+kontrol("plan: 17 eski renkli cift; donusum 13 boyu birebir karsilar", len(set(ASIL["eski_renkli"])) == 17 and set(ASIL["eski_renkli"]) <= set(ASIL["gorsel_sha"]) and list(ASIL["donusum"]["boy"].values()) == ASIL["boylar"]
+        and all(re.sub(r"[″\"].*| \(.*", "", e) == y.rstrip('"') for e, y in ASIL["donusum"]["boy"].items()))
+P1, P2 = (json.loads(Path(B.__file__).with_name(x).read_text(encoding="utf-8")) for x in B.PLANLAR)
+esit = lambda t, x, c: E.ARTWORK_NOTE_CERCEVESIZ[x].endswith(c[2][1]) or c[2][1] in E.ARTWORK_NOTE_CERCEVESIZ[x]      # noqa: E731
+kontrol("plan: cumlelerin son hali Boga-Basak'ta onaylananla ayni", [y for _, y in ASIL["metin"]] == [P1["metin"][0][1]] + [y for _, y in P2["metin"]]
+        and all([y for _, y in ASIL["metin_ceviri"][x]] == [y for _, y in P2["metin_ceviri"][x]] and esit(None, x, ASIL["metin_ceviri"][x]) for x in B.DILLER))
+kontrol("plan: eski ceviri cumleleri 77 ilanin her birinde tam 1 kez (depodaki onayli metin)", all(
+    all(B.duz(t["description"]).count(e) == 1 for e, _ in ASIL["metin_ceviri"][x]) for x in B.DILLER for t in json.loads((KOK / f"data/ilan_ceviri/CEVIRI_{x}.json").read_text(encoding="utf-8")) if str(t["listing_id"]) in {r["listing_id"] for r in CSV}))
+kontrol("plan: uzun tire ve yasak ifade yok; gorsel yazilari 250 harfin altinda", not re.search("[–—]", ham) and not any(E.metin_yasak_kapisi("POST", "/shops/1/listings/1/images", data={"alt_text": g["alt"]}, mod="ENGEL") for c in ASIL["gorsel_sha"] for g in T.plan_kur(c)["gorseller"])
+        and all(len(g["alt"]) <= 250 for c in ASIL["gorsel_sha"] for g in T.plan_kur(c)["gorseller"]))
+kontrol("plan: grup varsa her ilani plandaki ciftten, ayni ilan iki grupta degil", all(c in ASIL["gorsel_sha"] for g in ASIL["gruplar"].values() for c in g) and len([c for g in ASIL["gruplar"].values() for c in g]) == len({c for g in ASIL["gruplar"].values() for c in g}))
+
+# --- yazim
+s, d = kur(); once = {i: x.hal() for i, x in s.I.items()}
+kontrol("prova: uc ilan PASS, yazim yok", kos(s, "prova", d) == 0 and not s.yazim)
+s.istek = 0
+kontrol("yaz: uc ilan (olagan, ayni burc, eski 5 renkli) tam istenen halde", kos(s, "yaz", d) == 0 and all(tamam(s, c) for c in UC))
+print("  olculen istek / ilan:", s.istek / 3)
+kontrol("yaz: istek sayisi tahminin altinda", 60 < s.istek / 3 < B.ISTEK)
+kontrol("yaz: her yukleme kaydi Drive'a yazildi", DRIVE["n"] >= 3 * 28)
+n = len(s.yazim)
+kontrol("ikinci kosu: biten ilanlar atlanir, yazim yok", kos(s, "yaz", d) == 0 and len(s.yazim) == n and [x[1] for x in json.loads(Path(d, "out", "RAPOR.json").read_text())] == ["ZATEN TAMAM"] * 3)
+kontrol("kontrol: yeni PASS, eski FAIL", kos(s, "kontrol", d) == 0 and kos(s, "kontrol", d, hedef="eski") == 1)
+tek = T.ILANLAR[UC[2]]["listing_id"]
+kontrol("geri --ilan: yalniz o ilan yedege doner (eski renkler dahil)", kos(s, "geri", d, ilan=tek) == 0 and s.I[tek].hal() == once[tek] and all(tamam(s, c) for c in UC[:2]))
+kontrol("geri: hepsi yedege doner", kos(s, "geri", d) == 0 and {i: x.hal() for i, x in s.I.items()} == once)
+n = len(s.yazim)
+kontrol("geri yeniden: yazilmamis ilana dokunmaz", kos(s, "geri", d) == 0 and len(s.yazim) == n)
+kontrol("geri donen ilanlar yeniden yazilabilir", kos(s, "yaz", d) == 0 and all(tamam(s, c) for c in UC))
+
+s, d = kur([UC[0]]); kos(s, "yaz", d); tam = copy.deepcopy((s, len(s.yazim))); td = d
+kontrol("yaz: ilan basina 26 yazim (secenek, aciklama, 9 ceviri, 14 gorsel, renk bagi)", tam[1] == 26)
+kotu = []
+for ne in ("kes", "kayip"):
+    for i in range(27, 54):
+        s, d = copy.deepcopy(tam[0]), tempfile.mkdtemp(); __import__("shutil").copytree(td, d, dirs_exist_ok=True); setattr(s, ne, i); kos(s, "geri", d); s.kes = s.kayip = None
+        if kos(s, "geri", d) != 0 or s.I[T.ILANLAR[UC[0]]["listing_id"]].hal() != Magaza().I[T.ILANLAR[UC[0]]["listing_id"]].hal():
+            kotu.append((ne, i))
+kontrol(f"geri donus kesilirse yeniden geri toparlar {kotu[:4]}", not kotu)
+for ne in ("kes", "kayip"):
+    for c in UC:
+        kotu = []
+        for i in range(1, 27):
+            s, d = kur([c]); setattr(s, ne, i); once = s.I[T.ILANLAR[c]["listing_id"]].hal(); ilk = kos(s, "yaz", d)
+            s2 = copy.deepcopy(s); d2 = tempfile.mkdtemp(); __import__("shutil").copytree(d, d2, dirs_exist_ok=True)
+            if kos(s, "yaz", d) != 0 or not tamam(s, c):
+                kotu.append(("yaz", i, ilk))
+            if kos(s2, "geri", d2) != 0 or s2.I[T.ILANLAR[c]["listing_id"]].hal() != once:
+                kotu.append(("geri", i, ilk))
+        kontrol(f"{ne} ({c}): 26 kesinti noktasinin hepsinde yeniden yaz ve geri toparlar {kotu[:3]}", not kotu)
+
+# --- durma
+s, d = kur(); s.kes = 40; r = kos(s, "yaz", d); y = {b for _, b, _ in s.yazim}
+kontrol("ikinci ilanda hata: ilki tamam, ucuncuye hic dokunulmaz, rapor yazilir", r != 0 and tamam(s, UC[0]) and int(T.ILANLAR[UC[2]]["listing_id"]) not in y and [x[1][:5] for x in json.loads(Path(d, "out", "RAPOR.json").read_text())] == ["PASS", "DURDU"])
+s, d = kur(); s.kota, s.dus = 420, 1; r = kos(s, "yaz", d)
+kontrol("kota yetmezse sonraki ilana baslanmaz, yazilan ilan yarim kalmaz", r == 1 and tamam(s, UC[0]) and {b for _, b, _ in s.yazim} <= {int(T.ILANLAR[c]["listing_id"]) for c in UC[:2]} and json.loads(Path(d, "out", "RAPOR.json").read_text())[-1][1] == "KOTA YETMEDI")
+for ad, boz, soz in (("ilan taslak", lambda x: x.L.update(state="draft"), "yayinda degil"), ("isim kutusu baska burc", lambda x: x.soru[0].update(question_text="Name Under Leo"), "beklenen degil"),
+                     ("satis olmus", lambda x: x.inv["products"][3]["offerings"][0].update(quantity=998), "adet"), ("metin degismis", lambda x: x.L.update(description="x"), "aciklama"),
+                     ("gorsel elle degismis", lambda x: x.R[4].update(listing_image_id=5), "elle bakilmali"), ("film degismis", lambda x: x.film[0].update(video_id=5), "taninmiyor"), ("baslik degismis", lambda x: x.L.update(title="y"), "yedekten farkli")):
+    s, d = kur([UC[0]]); boz(s.I[T.ILANLAR[UC[0]]["listing_id"]]); r = str(kos(s, "yaz", d))
+    kontrol(f"yaz: {ad} -> DUR, yazim yok", r.startswith("DUR") and soz in r and not s.yazim)
+s, d = kur(); T.TOPLU["yedek"][T.ILANLAR[UC[2]]["listing_id"]]["sha256"] = ""; r = str(kos(s, "yaz", d))
+kontrol("yaz: son ilanin yedegi sabitlenmemis -> hicbir ilana istek yok", "yedek" in r and not s.yazim and s.istek == 0)
+s, d = kur(); Path(MEDYA, UC[2], "14_LIGHT_CREAM.jpg").write_bytes(b"baska"); r = str(kos(s, "yaz", d))
+kontrol("yaz: son ilanin bir dosyasi farkli -> hicbir ilana istek yok", "14_LIGHT_CREAM" in r and s.istek == 0)
+s, d = kur([UC[0]]); x = s.I[T.ILANLAR[UC[0]]["listing_id"]]; T.TOPLU["metin"] = [["olmayan cumle", "z"]]; r = str(kos(s, "yaz", d))
+kontrol("yaz: cumle metinde yok -> DUR, istek yok", "0 kez" in r and s.istek == 0)
+s = Magaza(); x = s.I[T.ILANLAR[UC[2]]["listing_id"]]
+s0, d = kur([UC[2]]); s0.I[T.ILANLAR[UC[2]]["listing_id"]].inv["products"][0]["offerings"][0]["price"]["amount"] = 1
+__import__("shutil").rmtree(Path(d, "yedek")); __import__("shutil").rmtree(Path(d, "yedek_out")); kos(s0, "yedek", d)
+o = json.loads(Path(d, "yedek_out", "TOPLU.json").read_text())["ilanlar"][T.ILANLAR[UC[2]]["listing_id"]]; T.TOPLU["yedek"][T.ILANLAR[UC[2]]["listing_id"]]["sha256"] = o["sha256"]
+Path(d, "yedek").mkdir(); Path(d, "yedek_out", T.ILANLAR[UC[2]]["listing_id"], "YEDEK").rename(Path(d, "yedek", T.ILANLAR[UC[2]]["listing_id"]))
+kontrol("eski renkli: bir boyun fiyati renkten renge farkliysa DUR", "renkten renge" in str(kos(s0, "yaz", d)) and not s0.yazim)
+s, d = kur([UC[0]]); DRIVE["kapali"] = True; r = str(kos(s, "yaz", d)); DRIVE["kapali"] = False
+kontrol("yaz: durum Drive'a yazilamiyorsa ilk yazimdan once DUR", "kaydedilemedi" in r and not s.yazim)
+s, d = kur([UC[0]]); kos(s, "yaz", d); T.TOPLU["gorseller"][0]["alt"] += " x"; n = len(s.yazim)
+kontrol("plan degisirse bitmis ilan atlanmaz", kos(s, "yaz", d) == 0 and len(s.yazim) > n and html.unescape(s.I[T.ILANLAR[UC[0]]["listing_id"]].R[0]["alt_text"]).endswith(" x"))
+s, d = kur([UC[0]]); _asil = T.subprocess.run; T.subprocess.run = lambda k, **_: type("R", (), dict(returncode=int(len(s.yazim) > 0))); r = str(kos(s, "yaz", d)); T.subprocess.run = _asil
+kontrol("yaz: yukleme kaydi Drive'a yazilamazsa gorsel yuklenmez", "kaydedilemedi" in r and not any(y[2] == "/images" for y in s.yazim) and kos(s, "yaz", d) == 0 and tamam(s, UC[0]))
+
+
+def yedek_boz(c, boz):
+    """Canli hal bozukken alinip sabitlenen yedek -> yaz sonucu."""
+    s, d = kur([c]); lid = T.ILANLAR[c]["listing_id"]; boz(s.I[lid]); sh = __import__("shutil"); sh.rmtree(Path(d, "yedek")); sh.rmtree(Path(d, "yedek_out")); kos(s, "yedek", d)
+    T.TOPLU["yedek"][lid]["sha256"] = json.loads(Path(d, "yedek_out", "TOPLU.json").read_text())["ilanlar"][lid]["sha256"]
+    Path(d, "yedek").mkdir(); Path(d, "yedek_out", lid, "YEDEK").rename(Path(d, "yedek", lid))
+    return str(kos(s, "yaz", d)) if not s.yazim else "YAZDI", s.yazim
+
+
+def renk_boz(x):
+    for p in x.inv["products"]:
+        v = p["property_values"][1]
+        v["values"] = ["Baska Renk" if v["values"][0] == "Warm Parchment" else v["values"][0]]
+
+
+r = yedek_boz(UC[2], renk_boz)
+kontrol("yedekte taninmayan renk -> DUR, yazim yok", r[0].startswith("DUR") and "secenekler beklenen degil" in r[0] and not r[1])
+r = yedek_boz(UC[0], lambda x: x.inv.update(products=[p for p in x.inv["products"] if not (p["property_values"][0]["values"][0].startswith("24×30") and p["property_values"][1]["values"][0] == "Deep Black")]))
+kontrol("yedekte 24x30 eksik -> DUR, yazim yok", r[0].startswith("DUR") and "secenekler beklenen degil" in r[0] and not r[1])
+s, d = kur(); T.TOPLU["eski_renkli_acik"] = False
+kontrol("eski 5 renkli ilanlar kapaliyken grupta varsa DUR, istek yok (gercek planda kapali)", "eski 5 renkli" in str(kos(s, "yaz", d)) and s.istek == 0 and ASIL["eski_renkli_acik"] is False)
+s, d = kur()
+kontrol("onay sozu yanlis, grup yok, ilan grupta degil, Boga-Basak -> DUR, istek yok", all(str(r).startswith("DUR") for r in (kos(s, "yaz", d, confirm="x"), kos(s, "yaz", d, grup="yok"), kos(s, "yaz", d, ilan="4570226386"))) and s.istek == 0)
+T.TOPLU["gruplar"]["t"] = [T.DISARDA]
+kontrol("Boga-Basak bu aracla yazilamaz", str(kos(s, "yaz", d)).startswith("DUR") and s.istek == 0)
+T.TOPLU["gruplar"]["t"] = [UC[0]]
+api = B.Istemci(Token()); api.yaz_izni = True; T.sec(T.plan_kur(UC[0]))
+
+
+def yasak(yol):
+    try:
+        api._izin("POST", yol)
+    except SystemExit:
+        return True
+
+
+kontrol("izin: baska ilan ve film yasak, secili ilanin gorseli serbest", yasak(f"/shops/1/listings/{tek}/images") and yasak(f"/shops/1/listings/{T.ILANLAR[UC[0]]['listing_id']}/videos") and not yasak(f"/shops/1/listings/{T.ILANLAR[UC[0]]['listing_id']}/images"))
+
+# --- girdi paketi
+import io  # noqa: E402
+import tarfile  # noqa: E402
+
+import cift_poster_girdi as GR  # noqa: E402
+
+
+def paket(adlar, eksik=None):
+    k, m, b = Path(tempfile.mkdtemp()), tempfile.mkdtemp(), io.BytesIO()
+    with tarfile.open(fileobj=b, mode="w") as t:
+        for ad in adlar:
+            i = tarfile.TarInfo(ad); i.size = 3000; t.addfile(i, io.BytesIO(b"z" * 3000))
+    for i in range(0, len(b.getvalue()), 4000):
+        if i // 4000 != eksik:
+            (k / f"PAKET.parca{i // 4000:03d}").write_bytes(b.getvalue()[i:i + 4000])
+    try:
+        GR.ac(k, m)
+        return sorted(str(x.relative_to(m)) for x in Path(m).rglob("*.jpg"))
+    except SystemExit as e:
+        return str(e.code)
+
+
+kontrol("paket: parcalar birlesir, dosyalar cikar", paket(["ARIES_LEO/01_KAPAK.jpg", "ARIES_LEO/04_6_RENK.jpg"]) == ["ARIES_LEO/01_KAPAK.jpg", "ARIES_LEO/04_6_RENK.jpg"])
+kontrol("paket: eksik parca, yabanci ad ve klasor disina cikan ad -> DUR", all(str(paket(a_, e_)).startswith("DUR") for a_, e_ in ((["ARIES_LEO/01_KAPAK.jpg"] * 3, 1), (["ARIES_LEO/x.jpg"], None), (["../01_KAPAK.jpg"], None), (["TAURUS_VIRGO/01_KAPAK.jpg"], None))))
+
+# --- is akisi
+W = "(inputs.mod == 'yaz' && inputs.confirm == 'CIFT_POSTER_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'CIFT_POSTER_GERI')"
+YML = (KOK / ".github" / "workflows" / "cift-poster-toplu.yml").read_text(encoding="utf-8")
+
+
+def kapili(t):
+    kapi = EK.kapi_job_metni(W, "@@").split("@@")[1].split("\n", 1)[1]
+    return (kapi in t and EK.KAPI_BAGLANTI.format(kif=EK.kapili_if(W)) in t and "    steps:\n" + EK.onay_sonucu_metni(W) in t and len(re.findall(r"^  [a-z-]+:\n", t.split("\njobs:\n")[1], re.M)) == 2
+            and t.index("kilit_bekle.py") < t.index("TEMP/ETSY_TOKEN.json") < t.index("secrets.ETSY_API_KEY"))
+
+
+kontrol("is akisi: kapi sablonu birebir, kilit tokendan once", kapili(YML))
+kontrol("is akisi: bozuk kapi yakalanir", not any(kapili(YML.replace(a_, b_, 1)) for a_, b_ in (("    environment: serdar-yayin\n", ""), ("    needs: serdar-onay\n", ""), ('[ "$REF" = "refs/heads/main" ]', "true"), ("CIFT_POSTER_GERI')", "X')"))))
+
+print(f"\n{'FAIL ' + str(HATA) if HATA else 'TUMU PASS'}")
+sys.exit(1 if HATA else 0)
