@@ -13,6 +13,7 @@ exec(compile(_kaynak, "test_dijital_ilan_ac.py", "exec"))          # noqa: S102 
 ANLIK = U
 URUN = os.environ.get("OZEL_URUN") or "ikitelefon"
 U = json.loads((BURASI / f"dijital_{URUN}.json").read_text(encoding="utf-8"))
+U.pop("film", None)          # plana sonradan film eklenince de test ayni kalsin
 METIN = json.dumps([U["baslik"], U["etiketler"], U["aciklama"], [g["alt"] for g in U["gorseller"]], U["sorular"]], ensure_ascii=False)
 LINK, NG = re.findall(r"listing/(\d+)", U["aciklama"]), len(U["gorseller"])
 CANLI = U["okuma_ornegi"]
@@ -160,7 +161,7 @@ for kod, islendi in ((400, False), (500, False), (500, True)):
             kotu.append((kes, a, b))
     kontrol(f"taslak: her kesinti noktasi toparlanir ({kod}, {'islendi' if islendi else 'islenmedi'}) {kotu[:2]}", not kotu)
 x = Etsy_(soru_yayin=True)
-kontrol("taslak: sorudan sonra yayina gectiyse hemen DUR", "taslak degil" in str(kos(x, "taslak", yeni())) and x.yazim[-1][1] == SORU_YOL)
+kontrol("taslak: sorudan sonra yayina gectiyse hemen DUR", "taslak degil" in str(kos(x, "taslak", yeni())) and [q[1] for q in x.yazim[-2:]] == [SORU_YOL, f"/shops/1/listings/{YENI}"] and x.yazim[-1][0] == "PATCH" and x.ilan[YENI]["state"] == "inactive")
 for ham in ({}, dict(personalization_questions=None), dict(personalization_questions=[]), dict(count=0, results=[])):
     x = Etsy_(soru_ham=ham)
     kontrol(f"taslak: sorusuz taslagin yaniti {ham} olsa da sorular bir kez yazilir", kos(x, "taslak", yeni()) == 0 and [b for _, b in x.yazim].count(SORU_YOL) == 1)
