@@ -93,6 +93,10 @@ r, c = kos(s, "yaz", AY)
 kontrol("pilot: 14 bolum, numaralar ayni, YALNIZ Ay Posteri tasindi; en uzun ad ilk", r == 0 and set(s.ad()) == {b["ad"] for b in B} and s.ad()["Couple Zodiac Posters"] == 60204164 and s.ad()["2027 Calendars"] == 62117850
         and [y for m, y, _ in s.yazim if m == "PATCH"] == [f"/shops/1/listings/{AY}"] and s.L[AY]["shop_section_id"] == 62117850 and len(s.yazim) == 15 and s.yazim[0][2] == {"title": "Birth Charts & Astrology"}
         and [m for m, *_ in s.yazim] == ["POST"] * 9 + ["PUT"] * 5 + ["PATCH"], (r, s.yazim))
+e2 = [*ESKI, ("Zodiac Acrylic Plaques", 14), ("Zodiac Glass Plaques", 15)]
+x = Magaza(bolum=e2); [q.update(active_listing_count=0) for q in x.S if q["shop_section_id"] in (14, 15)]; r, c = kos(x, "yaz", AY)
+kontrol("eski plaket bolumleri (yayinda ilan yok) durdurmaz ve degismez", r == 0 and len(x.ad()) == 16 and x.ad()["Zodiac Acrylic Plaques"] == 14 and x.ad()["Zodiac Glass Plaques"] == 15 and len(x.yazim) == 15, (r, x.yazim))
+x = Magaza(bolum=e2); kontrol("plaket bolumunde yayinda ilan varsa DUR", "listede olmayan bolum" in str(kos(x, "yaz", AY)[0]) and not x.yazim)
 PLANDA.update(ana_ilan=1, set_ikili=s.ad()["Any Two Signs Posters"], set_uclu=s.ad()["Any Two Signs Posters"])
 kontrol("planlardan biri yanlis numara: hicbiri tasinmaz", "ana_ilan.json" in str(kos(s, "yaz")[0]) and len(s.yazim) == 15)
 PLANDA["ana_ilan"] = s.ad()["Any Two Signs Posters"]

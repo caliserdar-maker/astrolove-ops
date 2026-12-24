@@ -37,6 +37,11 @@ def liste():
     return B
 
 
+def dokunulmaz():
+    """Yalniz eski taslaklari tutan, musteriye gorunmeyen bolumler (24 Ara canli okuma): adi degismez, silinmez; yayinda ilani varsa DUR."""
+    return set(json.loads(LISTE.read_text(encoding="utf-8")).get("dokunulmaz", []))
+
+
 def planlar():
     """Depodaki ilan planlari (dijital_x -> x, set_x, ana_ilan)."""
     k = LISTE.parent
@@ -92,7 +97,8 @@ def plan_kur(B, canli):
             degis.append((int(e["shop_section_id"]), b["eski"], b["ad"]))
         elif not y:
             ac.append(b["ad"])
-    yabanci = set(canli) - {b["ad"] for b in B} - {b.get("eski") for b in B}
+    bos = {a for a in dokunulmaz() & set(canli) if canli[a].get("active_listing_count") == 0}
+    yabanci = set(canli) - {b["ad"] for b in B} - {b.get("eski") for b in B} - bos
     if yabanci or len(canli) + len(ac) > AZAMI_BOLUM:
         A.dur(f"listede olmayan bolum {sorted(yabanci)} ya da sinir asilir ({len(canli)} + {len(ac)})")
     return degis, ac
