@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Magaza duyurusu ve iki siparis sonrasi mesaj. ETSY'YE YAZAR (yaz / geri): tek updateShop, yalniz ALAN'daki uc metin.
+"""Magaza duyurusu ve iki siparis sonrasi mesaj. ETSY'YE YAZAR (yaz / geri): updateShop, yalniz ALAN'daki uc metin.
 Karar: Serdar 24 Ara 2026 15:31 "evet" (Soru 209). Yeni metinler docs/magaza/UC_METIN_20261224/<alan>.txt (sha256 sabit).
 
 --mod kontrol : SALT OKUMA. Canli uc metin ESKI mi, YENI mi, BASKA mi yazar (1 istek).
 --mod yaz     : confirm MAGAZA_UC_METIN_YAZ. Canli ucu de ESKI olmali (24 Ara 15:20 UTC okumasi); biri baskaysa DUR, yazim yok.
---mod geri    : confirm MAGAZA_UC_METIN_GERI. Canli ucu de YENI olmali; --yedek dosyasindaki ESKI metinleri geri yazar.
+--mod geri    : confirm MAGAZA_UC_METIN_GERI. --yedek dosyasindaki ESKI metinleri geri yazar. Yarim ya da bozuk yazimdan sonra da calisir:
+                her alan ESKI, YENI ya da bizim yazimimizdan sonra okunan metin (--sonra) olmali; baskasinin degistirdigi metin ezilmez.
 Sira: oku, yedekle (yerel + --uzak; uzak yedek yazilamazsa yazim yok), yasak ifade kapisi (ENGEL), PUT, geri oku.
-Geri okuma: uc alan beklenen metin (HTML varligi ve \\r\\n farki haric birebir) ve obur butun metin alanlari oncekiyle ayni -> PASS (0).
+Geri okuma: uc alan beklenen metin (HTML varligi ve \\r\\n farki haric birebir) ve obur butun metin / ayar alanlari oncekiyle ayni -> PASS (0).
+Yedek magaza cevabinin TAMAMIDIR. Adres (url) ve sayi alanlari (sayac, zaman) karsilastirilmaz, yalniz yedekte durur.
 Tutmazsa FAIL (2). PUT sonucu bilinmiyorsa HATA (1): ikinci yazim yok, once `kontrol`. On kosul tutmazsa DUR (3)."""
 import argparse
 import hashlib
@@ -20,7 +22,7 @@ import sys
 
 BURA = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(BURA))
-from etsy_common import KOTA_SINIRI, Etsy, TokenStore, log, mask, metin_yasak_kapisi  # noqa: E402
+from etsy_common import KOTA_SINIRI, Etsy, TokenStore, istek_islenmedi, log, mask, metin_yasak_kapisi  # noqa: E402
 
 KLASOR = BURA.parents[1] / "docs" / "magaza" / "UC_METIN_20261224"
 KOTA_ON_KOSUL = KOTA_SINIRI + 2      # PUT + GET + sert taban
@@ -47,6 +49,11 @@ def sha(t):
 
 def durum(shop):
     return {a: {e: "ESKI", y: "YENI"}.get(sha(shop.get(a)), "BASKA") for a, (e, y) in ALAN.items()}
+
+
+def sabit(shop):
+    """Yazimda degismemesi gereken alanlar: metin, evet/hayir ve liste; adres ve sayilar haric."""
+    return {x: v for x, v in shop.items() if x not in ALAN and "url" not in x and isinstance(v, (str, bool, list))}
 
 
 def dur(neden):
@@ -91,7 +98,8 @@ def main():
     ap.add_argument("--confirm", default="")
     ap.add_argument("--out", required=True)
     ap.add_argument("--yedek", default="", help="geri: eski metinlerin yedegi")
-    ap.add_argument("--uzak", default="", help="yaz: yedegin Drive yolu (PUT'tan once yuklenir)")
+    ap.add_argument("--sonra", default="", help="geri: yaz kosusunun geri okudugu metinler (varsa)")
+    ap.add_argument("--uzak", default="", help="yaz: Drive klasoru (YEDEK_ESKI.json PUT'tan once, SONRA.json sonra yuklenir)")
     a = ap.parse_args()
     if a.mod != "kontrol" and a.confirm != ONAY[a.mod]:
         dur(f"confirm {ONAY[a.mod]} olmali")
@@ -113,40 +121,63 @@ def main():
     api = Etsy(store)
 
     def oku():
-        return {x: v for x, v in api.get(f"/shops/{shop_id}").items() if isinstance(v, str)}
+        return dict(api.get(f"/shops/{shop_id}"))
 
     once = oku()
     d = durum(once)
     log(f"Canli durum: {d} | kalan Etsy hakki {api.remaining}")
     (out / "DURUM.json").write_text(json.dumps(d, indent=1), encoding="utf-8")
     if a.mod == "kontrol":
-        log("SONUC: PASS (salt okuma)")
+        log(f"SONUC: OKUNDU (salt okuma) | yaz kosulabilir: {'evet' if set(d.values()) == {'ESKI'} else 'hayir'}")
         return
-    beklenen, hedef = ("ESKI", "YENI") if a.mod == "yaz" else ("YENI", "ESKI")
-    if set(d.values()) != {beklenen}:
-        dur(f"canli metinlerin ucu de {beklenen} olmali")
+    hedef = "YENI" if a.mod == "yaz" else "ESKI"
+    if a.mod == "yaz" and set(d.values()) != {"ESKI"}:
+        dur("canli metinlerin ucu de ESKI olmali")
+    if a.mod == "geri":
+        bizim = json.loads(pathlib.Path(a.sonra).read_text(encoding="utf-8")) if a.sonra and pathlib.Path(a.sonra).is_file() else {}
+        yabanci = [x for x, v in d.items() if v == "BASKA" and (x not in bizim or sha(bizim[x]) != sha(once.get(x)))]
+        if yabanci:
+            dur(f"{yabanci} bizim yazmadigimiz bir metin tasiyor; Serdar'a sorulur, eski metinler yedekte")
+        if set(d.values()) == {"ESKI"}:
+            dur("canli metinler zaten ESKI")
     if api.remaining is None or int(api.remaining) < KOTA_ON_KOSUL:
         dur(f"Etsy hakki {api.remaining}, en az {KOTA_ON_KOSUL} olmali")
     yedek = out / "ONCE.json"
-    yedek.write_text(json.dumps({x: once[x] for x in ALAN}, ensure_ascii=False, indent=1), encoding="utf-8")
+    yedek.write_text(json.dumps(once, ensure_ascii=False, indent=1), encoding="utf-8")
     if a.mod == "yaz":
         if not a.uzak:
-            dur("yedegin Drive yolu (--uzak) yok")
+            dur("Drive klasoru (--uzak) yok")
         try:
-            yukle(yedek, a.uzak)
+            yukle(yedek, f"{a.uzak}/YEDEK_ESKI.json")
         except (OSError, subprocess.SubprocessError) as e:
             dur(f"yedek Drive'a yazilamadi ({type(e).__name__})")
     try:
         yaz(api, shop_id, metin)
-        sonra = oku()
-    except (Exception, SystemExit) as e:
+    except SystemExit as e:
+        if istek_islenmedi(e) or "metin yasak kapisi" in str(e.code):
+            dur(str(e.code))
+        log(f"SONUC: HATA ({e}). Yazim gitmis olabilir: ikinci yazim yok, once --mod kontrol.")
+        sys.exit(1)
+    except Exception as e:
         log(f"SONUC: HATA ({type(e).__name__}: {e}). Yazim gitmis olabilir: ikinci yazim yok, once --mod kontrol.")
         sys.exit(1)
-    (out / "SONRA.json").write_text(json.dumps({x: sonra.get(x) for x in ALAN}, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:
+        sonra = oku()
+    except (Exception, SystemExit) as e:
+        log(f"SONUC: HATA ({type(e).__name__}: {e}). Yazim gitti, geri okunamadi: ikinci yazim yok, once --mod kontrol.")
+        sys.exit(1)
+    dosya = out / "SONRA.json"
+    dosya.write_text(json.dumps(sonra, ensure_ascii=False, indent=1), encoding="utf-8")
+    if a.mod == "yaz":
+        try:
+            yukle(dosya, f"{a.uzak}/SONRA.json")
+        except (OSError, subprocess.SubprocessError) as e:
+            log(f"::warning::SONRA.json Drive'a yazilamadi ({type(e).__name__}); kosu ciktisinda duruyor")
     d2 = durum(sonra)
-    baska = sorted(x for x in set(once) | set(sonra) if x not in ALAN and once.get(x) != sonra.get(x))
+    o, s2 = sabit(once), sabit(sonra)
+    baska = sorted(x for x in set(o) | set(s2) if o.get(x) != s2.get(x))
     tamam = set(d2.values()) == {hedef} and not baska
-    log(f"Geri okuma: {d2} | degisen baska metin alani: {baska or 'yok'} | kalan Etsy hakki {api.remaining}")
+    log(f"Geri okuma: {d2} | degisen baska alan: {baska or 'yok'} | kalan Etsy hakki {api.remaining}")
     log(f"SONUC: {'PASS' if tamam else 'FAIL'}")
     sys.exit(0 if tamam else 2)
 
