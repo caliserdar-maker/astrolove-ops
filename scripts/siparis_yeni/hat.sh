@@ -32,8 +32,27 @@ for c in $S78; do
   fi
 done
 for b in $S12; do rclone copyto "$SEMBOL12_UZAK/$b.png" "$D/tasarim/semboller12/$b.png" -q || cizim_yok "$b"; done
+URUN=$("$PY" -c 'import json,sys;print(json.load(open(sys.argv[1])).get("urun",""))' "$D/istek.json")
 PAKET_MI=$("$PY" -c 'import json,sys;i=json.load(open(sys.argv[1]));print(int("_" not in i["cift"] and i["teslim"]=="dijital"))' "$D/istek.json")
-if [ "$PAKET_MI" = 1 ]; then                               # tek burc DIJITAL: 4 ZIP + kilavuz
+if [ -n "$URUN" ]; then                                   # kisiye ozel dijital urun (ozel.py): urunun kendi dondurulmus uretim paketi
+  "$PY" "$S/ozel_uret.py" --maske "$D/istek.json"
+  "$PY" "$S/ozel_uret.py" --paket "$URUN" > "$D/paketler" || { echo "::error title=PAKET::urun paketi listede yok"; exit 1; }
+  while read -r uzak sha <&3; do
+    rm -f "$D/urun.tar.xz"; rclone copyto "$uzak" "$D/urun.tar.xz" -q || { echo "::error title=PAKET::urun paketi indirilemedi"; exit 3; }
+    echo "$sha  $D/urun.tar.xz" | sha256sum -c --status - || { echo "::error title=PAKET::urun paketi onayli surum degil: URETILMEDI"; exit 1; }
+    "$PY" "$S/ozel_uret.py" --ac "$D/urun.tar.xz" "$D/tasarim" || { echo "::error title=PAKET::urun paketi acilamadi"; exit 1; }
+  done 3< "$D/paketler"
+  if [ "$("$PY" "$S/ozel_uret.py" --pdf-mi "$URUN")" = 1 ]; then      # PDF: 12 burc simgesinin hepsi + tarayici
+    for b in ARIES TAURUS GEMINI CANCER LEO VIRGO LIBRA SCORPIO SAGITTARIUS CAPRICORN AQUARIUS PISCES; do
+      [ -f "$D/tasarim/semboller12/$b.png" ] || rclone copyto "$SEMBOL12_UZAK/$b.png" "$D/tasarim/semboller12/$b.png" -q || cizim_yok "$b"
+    done
+    bash "$S/pdf_ortam.sh" "$D/pdf" || { echo "::error title=PDF::tarayici kurulamadi"; exit 3; }
+    export NODE_PATH="$D/pdf/node_modules"
+  fi
+  "$PY" "$S/ozel_uret.py" "$D/istek.json" "$D/tasarim" "$D/cikti"
+  "$PY" "$S/ozel_kapi.py" "$D/istek.json" "$D/tasarim" "$D/cikti" "$D/KAPI.json" "$K" || { echo "::error title=KAPI::dosya kontrolu FAIL: teslim klasorune YAZILMADI"; exit 1; }
+  "$PY" "$S/ozel_uret.py" --onizleme "$D/istek.json" "$D/cikti"     # kapidan sonra: musteriye gitmez, Serdar'in bakmasi icin
+elif [ "$PAKET_MI" = 1 ]; then                               # tek burc DIJITAL: 4 ZIP + kilavuz
   [ -n "${TEKDIJITAL_UZAK:-}" ] && [ -n "${TEKDIJITAL_SHA:-}" ] || { echo "::error::TEKDIJITAL_UZAK / TEKDIJITAL_SHA bos"; exit 1; }
   rclone copyto "$TEKDIJITAL_UZAK" "$D/tekdijital.tar.xz" -q || { echo "::error title=PAKET::tek burc dijital paketi indirilemedi"; exit 3; }
   echo "$TEKDIJITAL_SHA  $D/tekdijital.tar.xz" | sha256sum -c --status - || { echo "::error title=PAKET::tek burc dijital paketi onayli surum degil: URETILMEDI"; exit 1; }

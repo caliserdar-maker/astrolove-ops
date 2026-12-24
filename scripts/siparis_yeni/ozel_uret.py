@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Kisiye ozel DIJITAL urunlerin uretimi (24 Ara 2026). Tasarim kodu DEPODA DEGIL: her urunun onayli uretim klasoru dondurulmus paket olarak Drive'dadir (config/siparis_ozel_paket.json).
+
+Paket icindeki dosyalar proje klasorundeki yerlesimle durur; ac() paketin KENDI dosyalarindaki "/mnt/project-files/" yolunu acildigi klasore cevirir. Siparis tasarim paketinin dosyalari ham acilir (yolu PROJE degiskeninden alir): yeni urun, proje klasoru gorunmeyen bir ortamda da denenir.
+TASARIM: siparis tasarim paketi + yeni altin paketi + urun paketi ayni klasorde; cift cizimleri semboller78 / semboller12 altinda (onayli piksellerle ayni olmali).
+Kullanim: ozel_uret.py ISTEK.json TASARIM CIKTI_KLASORU   |   --ac PAKET.tar.xz TASARIM   |   --paket URUN (uzak yol ve sha satirlari)   |   --pdf-mi URUN   |   --maske ISTEK.json   |   --onizleme ISTEK.json CIKTI_KLASORU"""
+import contextlib
+import io
+import json
+import os
+import pickle
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import girdi  # noqa: E402
+import ozel  # noqa: E402
+
+PAKET = girdi.KOK / "config" / "siparis_ozel_paket.json"
+KAYNAK = "/mnt/project-files/"
+ARA = re.compile(rb"/tmp/dh(?=[/'\"])")                    # PDF urunlerinin calisma klasoru: pakette dh/
+GENEL = "PISCES_SCORPIO"                                   # standart/ALTIN2/yeni_altin.GENEL: cifte bagli olmayan ogelerin altini
+ONIZLE = {"bulusma": [("Phone.pdf", [0, 1]), ("Deck_Letter.pdf", [1, 18]), ("Extras.zip/Extras_Letter.pdf", [2, 3, 4]), ("Deck_Letter.pdf", [20])],
+          "onikiev": [("Houses_*_Letter.pdf", [0, 1, 3, 4, 5, 18]), ("Letter_print.pdf", [0]), ("By_Moonlight.pdf", [0])],
+          "gelinoyun": [("Midnight_Blue.zip/Blue_5x7_Cards.pdf", [0, 1, 2, 6, 7, 9, 12]), ("Midnight_Blue.zip/Blue_Letter.pdf", [4]), ("Black_Cream_and_White.zip/Cream_5x7_Cards.pdf", [12]), ("Couple.pdf", [0])]}      # (dosya sonu, sayfalar)
+METIN = {".py", ".js", ".mjs", ".sh", ".css", ".html", ".json"}
+
+
+def ac(tar, T):
+    """paketi acar: ayni adli dosya tasarim klasorunde VARSA ayni olmali (sessizce ezilmez)"""
+    T = Path(T).resolve()
+    with tarfile.open(tar) as t:
+        for u in t:
+            h = (T / u.name).resolve()
+            if not u.isfile() or T not in h.parents:
+                raise SystemExit("DUR: paket icerigi")
+            ham = b = t.extractfile(u).read()
+            if h.suffix in METIN:
+                b = ARA.sub(f"{T}/dh".encode(), b.replace(KAYNAK.encode(), f"{T}/".encode())).replace(b"/tmp/v/bin/python", sys.executable.encode())
+            if h.exists() and h.read_bytes() not in (b, ham):          # tasarim paketi ham acilir
+                raise SystemExit(f"DUR: paketler cakisiyor ({u.name})")
+            h.parent.mkdir(parents=True, exist_ok=True)
+            h.write_bytes(b)
+
+
+def ortam(i, T, g):
+    """cizim kodunun ortami: magaza standardi kurulur, ciftin onayli cizimleri denetlenip hazirlanir, yalniz bu ciftin altin tablosu acilir"""
+    import uret
+    uret.sembol_denetle(T, i["cift"])
+    subprocess.run(["bash", str(T / "standart/SON/kod/kur.sh"), str(g)], check=True, stdout=subprocess.DEVNULL)
+    uret.altin_ac(T / "standart/ALTIN2", i["cift"])
+    e = {k: v for k, v in os.environ.items() if k not in ("ALTIN", "ALTIN2_TABLO", "ECL_KAT", "ES", "HIZA", "KUCUK", "ORTA", "QS", "SEM", "KUC", "PURUZSUZ")}   # tasarim kodunun deneme ayarlari
+    e.update(KUR=f"{g}/w", OGE=f"{g}/oge", PROJE=f"{T}/", PYTHONPATH=str(T / "uretici"), PYTHONDONTWRITEBYTECODE="1")
+    kod = "import sys,cift_hazirla as C;C.cift(sys.argv[1]);[C.tek(b) for b in set(sys.argv[1].split('_'))]"
+    calis([sys.executable, "-c", kod, i["cift"]], e, i)
+    return e
+
+
+def calis(k, e, i, cwd=None):
+    """uretim adimi; ciktisi musteri adini tasiyabilir: ekrana yazilmaz. Hata satirindan yalniz adi bilinen neden soylenir."""
+    r = subprocess.run(k, env=e, cwd=cwd, capture_output=True, text=True)
+    if r.returncode:
+        son = (r.stderr.strip().splitlines() or [""])[-1]
+        if any(s in son + r.stdout[-2000:] for s in ("yazi tipinde olmayan harf", "harf disi karakter", "fontta olmayan karakter", "noktalama yan yana", "8 puntodan kucuk", "yazi tipinde olmayan karakter", "harfi yazilamiyor")):
+            print("GIRDI DUR OZEL_ISIM_HARF")
+            print(f"YAPILACAK: {girdi.yapilacak('OZEL_ISIM_HARF')}")
+            raise SystemExit(2)
+        if "bolunme cizgisi elle ayar" in son:
+            raise SystemExit("DUR: BOLUNME_YERI (bu ciftin sembolu icin bolunme yeri elle secilmeli: tasarim konusuna yaz)")
+        if son.startswith("DUR: kapi"):
+            raise SystemExit("DUR: TASARIM_KAPISI (cizimin kendi zemin kontrolu gecmedi)")
+        raise SystemExit(f"DUR: uretim adimi {Path(k[1]).name if len(k) > 1 and not k[1].startswith('-') else 'hazirlik'}: {'ISLEM_OLDURULDU' if r.returncode < 0 else son.split(':')[0].split('(')[0][:60]}")
+    return r.stdout
+
+
+def ikitelefon(i, T, g, K):
+    e = ortam(i, T, g)
+    B = "dijital-50-fikir/ornekler/iki-telefon-tek-sembol"
+    calis([sys.executable, str(T / B / "uretici/genis_yay.py"), i["cift"], i["renk"], i["isim1"], i["isim2"], str(g / "o"), "m"], e, i)
+    from tek_dijital_uret import isaretsiz
+    for p in sorted((g / "o").glob("AstroLoveArt_*.jpg")):
+        (K / p.name).write_bytes(isaretsiz(p.read_bytes()))           # araclarin ic isareti musteriye gitmez; goruntu baytlari ayni
+    shutil.copyfile(T / B / "SON/AstroLoveArt_Lock_Screens_Read_Me.pdf", K / "AstroLoveArt_Lock_Screens_Read_Me.pdf")
+
+
+def pdf_ortam(i, T, g):
+    """PDF urunleri: 12 burc simgesi denetlenir, genel altin tablosu da acilir, dh/ calisma klasoru ayarlanir. node + playwright: hat.sh (pdf_ortam.sh) kurar."""
+    import uret
+    liste = json.loads((T / "sembol_piksel_sha.json").read_text())
+    for b in ozel.BURC:
+        if uret.piksel_sha(T / f"semboller12/{b.upper()}.png") != liste[f"{b.upper()}.png"]:
+            raise SystemExit(f"DUR: {b} simgesi onayli cizimle ayni degil")
+    e = ortam(i, T, g)
+    uret.altin_ac(T / "standart/ALTIN2", GENEL)
+    p = g / "w/p2/ogeler.pkl"                              # siparis paketinde ornek ciftin cizimleri bos yer tutucudur: bu ciftin cizimleri konur
+    o = pickle.loads(p.read_bytes())
+    o["ana"] = pickle.loads((g / f"oge/{i['cift']}.pkl").read_bytes())["ana"]
+    o["i1"], o["i2"] = (pickle.loads((g / f"oge/_{b}.pkl").read_bytes()) for b in i["cift"].split("_"))
+    p.write_bytes(pickle.dumps(o))
+    e.update(OUT=f"{T}/dh/img", PY=sys.executable, OMP_NUM_THREADS="1")
+    return e
+
+
+MUAF = "import sys,json,runpy;m=json.loads(sys.argv[1]);sys.argv=sys.argv[2:];sys.path.insert(0,sys.argv[0].rsplit('/',1)[0]);import ortak;ortak.Belge.muaf=m;runpy.run_path(sys.argv[0],run_name='__main__')"
+
+
+def bulusma(i, T, g, K):
+    """78 Bulusma Karti: gorseller, sonra PDF'ler (3'er 3'er); teslim paketini urunun kendi paket.py'si kurar"""
+    e, D, sip = pdf_ortam(i, T, g), g / i["renk"], g / "sip.json"
+    D.mkdir()
+    a = {k: i[k] for k in ("isim1", "burc1", "isim2", "burc2", "dogum1", "dogum2", "renk", "gun", "yer", "sarki") if i[k]}
+    sip.write_text(json.dumps(a, ensure_ascii=False), encoding="utf-8")
+    calis([sys.executable, str(T / "dh/kart/gorsel80.py"), str(sip), str(g / "h")], e, i)
+    muaf = json.dumps([m.replace("'", "\u2019") for m in (i["yer"], i["sarki"]) if m])      # musterinin kendi sozu ilan metni kuralina takilmaz
+    L = [(f"{a}_{k}", t, k) for a, t in (("deck", "tam"), ("extras", "ek")) for k in ("letter", "a4")] + [("phone", "telefon")] + [(f"deck_{k}_white", "tam", k, "beyaz") for k in ("letter", "a4") if i["renk"] != "PW"]
+    with ThreadPoolExecutor(3) as h:
+        list(h.map(lambda x: calis([sys.executable, "-c", MUAF, muaf, str(T / "dh/kart/uret80.py"), str(sip), str(g / "h"), str(D / f"{x[0]}.pdf"), *x[1:]], e, i), L))
+    calis([sys.executable, str(T / "yeni-dijital-urunler/paket.py"), "kart", str(D), ozel.latin_harf(i["isim1"]), ozel.latin_harf(i["isim2"]), str(g / "paket")], e, i)
+    for p in (g / "paket").iterdir():
+        shutil.move(p, K / p.name)
+
+
+def onikiev(i, T, g, K):
+    """Cift oyunu: urunun kendi siparis adimi (siparis.py) uretir ve kendi kapilarindan gecirir"""
+    e = pdf_ortam(i, T, g)
+    e["REPO"] = str(girdi.KOK)
+    calis([sys.executable, str(T / "yeni-dijital-urunler/11-burc-cift-oyunu/surum6/uretici/siparis.py"), "--burc1", i["burc1"], "--ad1", i["isim1"], "--burc2", i["burc2"], "--ad2", i["isim2"],
+           "--renk", i["renk_ad"].replace("_", " "), "--cikti", str(g / "o")], e, i)
+    for p in (g / "o/deneme/teslim").iterdir():
+        shutil.move(p, K / p.name)
+
+
+def gelinoyun(i, T, g, K):
+    """Gelin partisi oyunlari: sembol klasoru, 6 renkte uretim + urunun butun kapilari (yap3.sh), 5 dosyalik paket"""
+    e, U, P = pdf_ortam(i, T, g), T / "yeni-dijital-urunler/06-gelin-partisi-oyunlari/surum7/uretici", "siparis"
+    isim = [i[f"isim{n}"].replace("'", "\u2019") for n in (1, 2)]
+    # ad_onay: bas harfi kucuk parca (Maria de Luz) ya da kisa BUYUK ad musterinin yazdigi gibi basilir
+    s = {f"p{n}": {"ad": a, "burc": i[f"burc{n}"], **({"ad_onay": True} if any(x[0].islower() for x in re.split(r"[ -]+", a) if x) or (len(a) > 2 and a == a.upper()) else {})} for n, a in enumerate(isim, 1)}
+    ay = [i[f"dogum{n}"].split()[0] for n in (1, 2)]
+    s.update(etkinlik=i["etkinlik"], cevap={"quiz": [*i["cevap"][:8], *ay], **({"tanisma": i["cevap"][8]} if i["cevap"][8] else {})})
+    (g / "sip.json").write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+    calis([sys.executable, str(U / "varlik.py"), str(g / "img"), i["cift"]], e, i)
+    calis(["bash", str(U / "yap3.sh"), str(g / "sip.json"), str(g / "img"), P, "jpg"], e, i, cwd=U)
+    calis([sys.executable, str(U / "paket3.py"), str(g / "sip.json"), P, str(g / "paket")], e, i, cwd=U)
+    for p in (g / "paket").iterdir():
+        shutil.move(p, K / p.name)
+
+
+URET = {"ikitelefon": ikitelefon, "bulusma": bulusma, "onikiev": onikiev, "gelinoyun": gelinoyun}
+
+
+def onizleme(i, K):
+    """Serdar'in bakacagi kucuk goruntu (musteriye gitmez): teslim edilecek JPG'ler ya da PDF'lerin secili sayfalari yan yana"""
+    import uret
+    from PIL import Image
+    ad = K / f"AstroLoveArt_{ozel.AD[i['urun']]}_{i['renk_ad']}_Preview.jpg"
+    if i["urun"] in ozel.PDF:
+        import pypdfium2
+        L = []
+        for son, sayfalar in ONIZLE[i["urun"]]:
+            z = next(K.glob(f"AstroLoveArt_*{son.split('/')[0]}"))
+            veri = zipfile.ZipFile(z).read(next(n for n in zipfile.ZipFile(z).namelist() if n.endswith(son.split("/")[1]))) if "/" in son else z.read_bytes()
+            p = pypdfium2.PdfDocument(veri)
+            p.init_forms()                                 # doldurulmus kutular da gorunsun
+            L += [p[n].render(scale=900 / p[n].get_size()[1]).to_pil().convert("RGB") for n in sayfalar]
+        satir = [L[n:n + 4] for n in range(0, len(L), 4)]
+        a = Image.new("RGB", (max(sum(m.width + 20 for m in r) for r in satir) + 20, 920 * len(satir) + 20), (205, 203, 200))
+        for y, r in enumerate(satir):
+            x = 20
+            for m in r:
+                a.paste(m, (x, 920 * y + 20))
+                x += m.width + 20
+        return a.save(ad, quality=93, subsampling=0)
+    L = [Image.open(p).convert("RGB") for a in ("Left", "Right", "Home_Screen") for p in K.glob(f"AstroLoveArt_*{a}.jpg")]
+    w, h = L[0].size
+    a = Image.new("RGB", (3 * w + 200, h), (205, 203, 200))
+    for n, m in enumerate(L):
+        a.paste(m, (n * w + (200 if n == 2 else 0), 0))               # sol ve sag bitisik: birlesme de gorunur
+    return uret.kucult(a, (round(1500 * a.width / a.height), 1500)).save(ad, quality=95, subsampling=0)
+
+
+def main(a):
+    if a[0] == "--ac":
+        return ac(a[1], a[2])
+    if a[0] == "--pdf-mi":
+        return print(int(a[1] in ozel.PDF))
+    if a[0] == "--paket":
+        for p in json.loads(PAKET.read_text(encoding="utf-8"))[a[1]]:
+            print(p["uzak"], p["sha"])
+        return None
+    i = json.loads(Path(a[-1 if a[0] == "--maske" else -2 if a[0] == "--onizleme" else 0]).read_text(encoding="utf-8"))
+    os.umask(0o077)
+    if a[0] == "--maske":
+        return print(*("::add-mask::" + m.replace("%", "%25") for m in ozel.gizli(i)), sep="\n")
+    if a[0] == "--onizleme":
+        return onizleme(i, Path(a[-1]))
+    T, K = Path(a[1]).resolve(), Path(a[2])
+    K.mkdir(parents=True, exist_ok=True)
+    if any(K.iterdir()):
+        raise SystemExit("DUR: cikti klasoru bos degil")
+    with tempfile.TemporaryDirectory(prefix="ozel_") as g, contextlib.redirect_stdout(io.StringIO()) as o:
+        try:
+            URET[i["urun"]](i, T, Path(g), K)
+        except SystemExit:
+            print(o.getvalue(), end="", file=sys.stderr)
+            raise
+    print("OZEL URETILDI", len(list(K.iterdir())), "dosya")
+    return None
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

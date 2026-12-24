@@ -26,9 +26,9 @@ if [ -n "$O" ]; then
   else echo "::error::mod"; exit 1; fi
   exit 0
 fi
-if [ "$MOD" = tek ] && [ -n "$(rclone lsf --files-only --include "$CIFT.sha" "$HEDEF/rapor72")" ]; then echo "zaten var: $CIFT"; exit 0; fi   # yenilemek icin rapor72/<CIFT>.sha silinir
-# 72 cift: b72_<CIFT>.txz (alfa + kapak + durum) tek pakettir; ortak kod hesap72.txz ve ortak72.txz. Yoksa ilk 5 ciftin paketleri kullanilir.
-if [ -n "$(rclone lsf --files-only --include "b72_$CIFT.txz" "$KAYNAK")" ]; then Y=1; al hesap72.txz; al "b72_$CIFT.txz"; else Y=; al hesap.txz; fi
+if [ "$MOD" = tek ] && [ -n "$(rclone lsf --files-only --include "$CIFT.sha" "$HEDEF/rapor72")" ]; then echo "zaten var: $CIFT"; echo "::notice title=$CIFT::$(rclone cat "$HEDEF/rapor72/$CIFT.txt")"; exit 0; fi   # yenilemek icin rapor72/<CIFT>.sha silinir
+# 72 cift: b72_<CIFT>.txz (alfa + kapak + durum) tek pakettir; ortak kod hesap72_v2.txz ve ortak72.txz. Yoksa ilk 5 ciftin paketleri kullanilir.
+if [ -n "$(rclone lsf --files-only --include "b72_$CIFT.txz" "$KAYNAK")" ]; then Y=1; al hesap72_v2.txz; al "b72_$CIFT.txz"; else Y=; al hesap.txz; fi
 cd /tmp/v/s; CALIS=/tmp/v/s $PY geo2.py "$CIFT" | tail -1; export GEO=/tmp/v/s/${CIFT}_geo.pkl; test -s "$GEO"
 if [ "$MOD" = tek ]; then [ -n "$Y" ] || { echo "::error::tek yalniz b72 paketiyle"; exit 1; }; PARCA=0; TOPLAM=1; fi
 if [ "$MOD" = hesap ] || [ "$MOD" = tek ]; then
@@ -50,6 +50,7 @@ if [ "$MOD" = birlestir ]; then
   if [ -n "$Y" ]; then   # tam boy film Drive'da kalir; bakmak icin olcum, kare tablosu ve kucuk onizleme; ara kareler cope
     mkdir "$D/rapor"; $PY k/kalite.py "$D/$CIFT.mp4" "k/kapak_$CIFT.png" "$D/rapor/$CIFT"; ffmpeg -v error -y -i "$D/$CIFT.mp4" -vf scale=720:720 -c:v libx264 -preset medium -crf 25 -pix_fmt yuv420p -movflags +faststart -an "$D/rapor/$CIFT.mp4"
     sha256sum < "$D/$CIFT.mp4" | tee "$D/rapor/$CIFT.sha"; rclone copyto "$D/$CIFT.mp4" "$HEDEF/film72/$CIFT.mp4"; rclone copy "$D/rapor" "$HEDEF/rapor72"
+    echo "::notice title=$CIFT::$(cat "$D/rapor/$CIFT.txt")"   # yalniz olcum sayilari
     for p in $(seq 0 $((TOPLAM-1))); do rclone deletefile "$HEDEF/${CIFT}_${p}_${TOPLAM}.tar" || echo "ara dosya kaldi $p"; done; echo "tamam film"; exit 0; fi
   sha256sum < "$D/$CIFT.mp4"; mkdir "$D/film"; split -b 9500000 -d "$D/$CIFT.mp4" "$D/film/$CIFT.mp4."; cp "$D/$CIFT.mp4" "$D/film/"; rclone copy "$D/film" "$HEDEF/film"; echo "tamam film"
 else echo "::error::mod"; exit 1; fi

@@ -47,6 +47,7 @@ jobs:
             scripts/siparis_otomatik/test_otomatik.py         # 5 Ara Siparis-Otomasyon: tek giris + tarama + bekle / link / olcum + #92 kapilari (ag kapali)
             scripts/siparis_otomatik/test_yaris.py            # 23 Ara ayni siparisi ayni anda isteyen kosulardan tam biri uretir (butun siralar + mutasyon)
             scripts/siparis_yeni/test_girdi.py                # 23 Ara yeni tasarim siparis akisi: girdi kapisi
+            scripts/siparis_yeni/test_ozel.py                 # 24 Ara kisiye ozel dijital urunler: sorular, okuma, paket acma
             scripts/siparis_yeni/test_siparis.py              # 23 Ara yeni akis: giris, anahtar, sahiplenme, link / durum (sahte rclone, ag yok)
             scripts/siparis_yeni/test_puruzsuz.py             # 23 Ara halkasiz zemin: dijital JPG ve onizleme kapidan gecer, islenmemis / sonradan degismis dosya kalir; baski PNG'si ayni (cizim taklit, ag yok)
             scripts/siparis_yeni/test_onizleme.py             # 23 Ara musteri onizlemesi: altin kenar duz (eski suzgec bilinen FAIL), set onizleme kapisi

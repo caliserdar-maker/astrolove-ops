@@ -93,6 +93,20 @@ jobs:
           python3 scripts/sosyal/yayin/calis.py temizle --medya-kok "$GITHUB_WORKSPACE/media" --kuru 2>&1 | tee "$RUNNER_TEMP/temizle.txt" | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
           { grep -oE 'sil yayin/[0-9a-f]{32}\.(jpg|jpeg|mp4)' "$RUNNER_TEMP/temizle.txt" || true; } | cut -c5- | while read -r f; do rm -f "media/$f"; done
           python3 scripts/sosyal/yayin/hikaye_film.py medya --dizin "$RUNNER_TEMP/film" --medya-kok "$GITHUB_WORKSPACE/media" --agac "$RUNNER_TEMP/agac.json"
+      - name: Herkese acik film adresi (salt okuma, bilgi)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.OPS_ADMIN_TOKEN }}
+        run: |
+          set +e
+          R=repos/caliserdar-maker/astrolove-media
+          M=$(md5sum "$RUNNER_TEMP/film/film_instagram.mp4" | cut -d' ' -f1)
+          curl -sIL -m 60 "https://caliserdar-maker.github.io/astrolove-media/yayin/$M.mp4" | grep -iE '^(HTTP|content-length|last-modified|content-type)'
+          gh api "$R/commits?per_page=3" --jq '.[]|"commit \(.sha[:7]) \(.commit.committer.date) \(.commit.message)"'
+          gh api "$R/pages" --jq '"pages \(.status) \(.build_type) \(.source.branch)"'
+          gh api "$R/pages/builds?per_page=4" --jq '.[]|"build \(.status) \(.commit[:7]) \(.created_at) \(.updated_at) \(.error.message)"'
+          gh api "$R/actions/runs?per_page=5" --jq '.workflow_runs[]|"run \(.name) \(.head_sha[:7]) \(.status) \(.conclusion) \(.created_at) \(.updated_at)"'
+          exit 0
       - if: always()
         run: rm -rf ~/.config/rclone
 

@@ -47,6 +47,8 @@ S="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$2"
 [ -z "${HAT_BOZ:-}" ] || { echo "::error title=KAPI::sahte durus"; exit "$HAT_BOZ"; }
 ad=$("$PY" -c 'import json,sys;sys.path.insert(0,sys.argv[2]);import girdi;i=json.load(open(sys.argv[1]));print(girdi.dosya_adi(i)+(".png" if i["teslim"]=="baski" else ".jpg"))' "$2/istek.json" "$S")
 u="$SAHTE_DRIVE/${CIKTI_UZAK#gdrive:}"; mkdir -p "$u"
+n=$("$PY" -c 'import json,sys;i=json.load(open(sys.argv[1]));print(i["dosya_sayisi"] if i.get("urun") else 0)' "$2/istek.json")
+if [ "$n" != 0 ]; then for x in $(seq $((n - ${HAT_EKSIK:-0}))); do echo x > "$u/${ad%.*}_$x.jpg"; done; echo x > "$u/${ad%.*}_Preview.jpg"; echo '{}' > "$u/KAPI.json"; exit 0; fi
 case "$ad" in *_5_Oran.jpg) for n in 1_KILAVUZ.pdf 2.zip 3.zip 4.zip 5.zip Preview.jpg; do echo x > "$u/AstroLoveArt_$n"; done; mv "$u/AstroLoveArt_Preview.jpg" "$u/AstroLoveArt_a_Preview.jpg"; echo '{}' > "$u/KAPI.json"; [ -z "${HAT_EKSIK:-}" ] || rm "$u/AstroLoveArt_5.zip"; exit 0;; esac
 if [[ "$ad" == *Set_of_3* ]]; then for n in 1_Left 2_Center 3_Right; do echo x > "$u/${ad%.*}_$n.png"; done; elif [[ "$ad" == *Set_of_2* ]]; then for n in 1_Left 2_Right; do echo x > "$u/${ad%.*}_$n.png"; done; else echo x > "$u/$ad"; fi
 echo x > "$u/${ad%.*}_Preview.jpg"; echo '{}' > "$u/KAPI.json"
@@ -59,16 +61,16 @@ def t(ad, kosul, ek=""):
         HATA.append(ad)
 
 
-def kur(acik, tek=False, ana=False, set3=False, dij=False, set2=False, hayvan=False, altin=False, dalt=False):
+def kur(acik, tek=False, ana=False, set3=False, dij=False, set2=False, hayvan=False, altin=False, dalt=False, **ozel):
     g = Path(tempfile.mkdtemp(prefix="yeni_t_"))
     k = g / "depo"
     for d in ("siparis_yeni", "siparis_otomatik", "siparis_onizle"):
         shutil.copytree(KOK / "scripts" / d, k / "scripts" / d, ignore=shutil.ignore_patterns("__pycache__"))
     (k / "data/pod").mkdir(parents=True)
-    for f in ("pod78_ids.csv", "dijital78_ids.csv", "tek_burc12_ids.csv", "ana_ilan_ids.csv", "set_ilan_ids.csv", "hayvan_ilan_ids.csv", "sahte_senaryo.json", "sahte_kusur.json"):
+    for f in ("pod78_ids.csv", "dijital78_ids.csv", "tek_burc12_ids.csv", "ana_ilan_ids.csv", "set_ilan_ids.csv", "hayvan_ilan_ids.csv", "ozel_dijital_ids.csv", "sahte_senaryo.json", "sahte_kusur.json"):
         shutil.copy(KOK / "data/pod" / f, k / "data/pod" / f)
     (k / "config").mkdir()
-    (k / "config/siparis_yeni.json").write_text(json.dumps({"acik": acik, "tek_burc_acik": tek, "ana_ilan_acik": ana, "set3_acik": set3, "set2_acik": set2, "hayvan_acik": hayvan, "tek_burc_dijital_acik": dij, "cift_yeni_altin": altin, "cift_dijital_yeni_altin": dalt}))
+    (k / "config/siparis_yeni.json").write_text(json.dumps({"acik": acik, "tek_burc_acik": tek, "ana_ilan_acik": ana, "set3_acik": set3, "set2_acik": set2, "hayvan_acik": hayvan, "tek_burc_dijital_acik": dij, "cift_yeni_altin": altin, "cift_dijital_yeni_altin": dalt, **ozel}))
     (k / "scripts/siparis_yeni/hat.sh").write_text(HAT)
     (g / "bin").mkdir()
     (g / "bin/rclone").write_text(RCLONE)
@@ -674,6 +676,53 @@ for ad, kom in (("tarama tetigi", ["tara_tetikle.sh", str(g / "o"), str(g)]), ("
     x = subprocess.run(["bash", str(g / "depo/scripts/siparis_otomatik" / kom[0]), *kom[1:]], env=dict(env, PATH=f"{g / 'bin'}:{os.environ['PATH']}", SAHTE_DRIVE=str(g / "drive"), G_DIZIN=str(g / "gg")), capture_output=True, text=True)
     t(f"anahtar bozuk -> {ad} DURUR", x.returncode != 0 and not (g / "drive/gh").exists() and (kom[0] != "girdi.sh" or "title=ESKI AKIS" in x.stdout), x.stdout + x.stderr)
 
+# --- kisiye ozel dijital urun (ozel.py): form "cevaplar", Etsy okumasi, anahtar
+import ozel  # noqa: E402
+OZ = dict(kaynak="degisken", urun="ikitelefon", cevaplar=json.dumps(["Virgo", "Testbora", "Taurus", "Testanna", "Deep Black"]))
+
+
+def ozokuma(g, *c, ek=(), adet=1, u="ikitelefon"):
+    x = dict(ozel.kalem(u, list(c)), adet=adet)
+    f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55"
+    f.mkdir(parents=True, exist_ok=True)
+    (f / "KISISEL.json").write_text(json.dumps(dict(receipt_id=int(R), kaynak="etsy", kalemler=[x, *ek])))
+
+
+VT = ("Virgo", "Testbora", "Taurus", "Testanna", "Deep Black")
+g = kur(True)
+rc, o = kos(g, **OZ)
+d = list((g / "drive/ASTROLOVE/TEMP").glob("YENI_TASARIM_DENEME_*/*"))
+t("ozel deneme: anahtar yokken uretir; yazilan isimler maskeli, burc ve renk maskesiz", rc == 0 and len(d) == 6 and all(f"::add-mask::{x}\n" in o for x in GIZLI[:2]) and "::add-mask::Virgo" not in o and "::add-mask::Deep Black" not in o, o)
+for ad, deg in (("cevaplar bos", {"cevaplar": ""}), ("liste degil", {"cevaplar": "Virgo, Testbora"}), ("eksik cevap", {"cevaplar": json.dumps(VT[:4])}), ("urun secilmedi", {"urun": "-"}), ("isim de yazilmis", {"isim1": "Testanna"}), ("renk de secilmis", {"renk": "Deep Black"}), ("iki satir", {"cevaplar": '["Virgo",\n"Testbora"]'}), ("eski urunle", {"urun": "set2"}), ("yeni altin", {"yeni_altin": True})):
+    rc, o = kos(g, **{**OZ, **deg})
+    t(f"ozel form hatali ({ad}) -> DURUR", rc == 1 and "title=GIRIS" in o, o)
+ozokuma(g, *VT)
+for ad, f in (("etsy", dict(kaynak="etsy", receipt=R)), ("form", {**OZ, "receipt": R})):
+    rc, o = kos(g, **f)
+    t(f"ozel, anahtar kapali: gercek siparis ({ad}) DURUR, dosya yok", rc == 1 and "KAPALI" in o and not sip(g), o)
+rc, o = kos(kur(True), kaynak="etsy", receipt=R, cevaplar=OZ["cevaplar"])
+t("ozel, etsy: cevaplar da yazilmis -> DURUR", rc == 1 and "doldurulmaz" in o, o)
+g = kur(True, ikitelefon_acik=True)
+ozokuma(g, *VT)
+rc, o = kos(g, kaynak="etsy", receipt=R)
+t("ozel, anahtar acik: 4 dosya + onizleme + rapor; ilk siparislerde kontrol_et; isimler maskeli", rc == 0 and len(sip(g)) == 6 and durum(g)["durum"] == "kontrol_et" and "karsilastir" in durum(g)["neden"] and all(f"::add-mask::{x}\n" in o for x in GIZLI[:2]), (o, durum(g)))
+rc, o = kos(g, ek={"HAT_EKSIK": "1"}, kaynak="etsy", receipt=R, yeniden_uret=True)
+t("ozel: Drive'da dosya eksik -> tamam DENMEZ, link yok", "listelenemedi" in durum(g)["neden"], (o, durum(g)))
+for ad, c, ek, bek in (("ayni", VT, (), False), ("isim farkli", ("Virgo", "Testboraa", "Taurus", "Testanna", "Deep Black"), (), True), ("Etsy'de okunamayan isim", ("Virgo", "Testbora7", "Taurus", "Testanna", "Deep Black"), (), True), ("iki urun", VT, ({"listing_id": 1, "adet": 1, "varyasyon": []},), False)):
+    g = kur(True, ikitelefon_acik=True)
+    ozokuma(g, *c, ek=ek)
+    rc, o = kos(g, **{**OZ, "receipt": R})
+    n = durum(g).get("neden", "")
+    t(f"ozel, form ({ad}) -> kontrol_et; fark {'yazar' if bek else 'yok'}", rc == 0 and len(sip(g)) == 6 and durum(g)["durum"] == "kontrol_et" and ("farkli" in n) is bek and ("2 urun var" in n) is bool(ek), (o, n))
+g = kur(True, ikitelefon_acik=True)
+okuma(g)
+rc, o = kos(g, **{**OZ, "receipt": R})
+t("ozel, form: urun bu sipariste yok -> DURUR", rc == 1 and "bu Etsy siparisinde yok" in o and not sip(g), o)
+g = kur(True, ikitelefon_acik=True)
+ozokuma(g, *VT)
+rc, o = kos(g, **{**FORM, "receipt": R, "teslim": "dijital"})
+t("ozel siparis, formda cift posteri -> DURUR", rc == 1 and not sip(g), o)
+
 # --- depodaki anahtar + is akisi
 import yaml  # noqa: E402
 for f, bek in (("siparis-otomatik.yml", ["config/siparis_yeni.json"]), ("siparis-otomatik-tara.yml", ["config/", "data/pod/dijital78_ids.csv", "data/pod/pod78_ids.csv"])):
@@ -719,6 +768,7 @@ for no in ("12a", "1\n2", "1\n"):
 sys.path.insert(0, str(KOK / "scripts/siparis_yeni"))
 import girdi  # noqa: E402
 sec = lambda k: [x.strip().strip('"') for x in re.search(rf"(?m)^\s+{k}: .*options: \[(.*)\]}}", y)[1].split(",")][1:]
+t("form urun secenekleri = setler, kedi / kopek ve ozel urunler", set(sec("urun")) == {"set3", "set2", "kedi", "kopek", *ozel.SORU}, sec("urun"))
 t("form secenekleri = kabul edilen renk ve boylar", {x.casefold() for x in sec("renk")} == set(girdi.RENK) and tuple(sec("olcu")) == girdi.OLCU, (sec("renk"), sec("olcu")))
 print("test_siparis", "FAIL" if HATA else "PASS")
 sys.exit(1 if HATA else 0)

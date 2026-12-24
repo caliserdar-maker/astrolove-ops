@@ -14,12 +14,15 @@ import json
 import os
 import re
 import sys
+import types
 import unicodedata
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
 from kesit_olcum import alan_tekrarli, isim_degerleri, isim_etiketi_kanonik  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ozel  # noqa: E402  (kisiye ozel dijital urunler)
 
 POSTER_ILAN = KOK / "data" / "pod" / "pod78_ids.csv"
 DIJITAL_ILAN = KOK / "data" / "pod" / "dijital78_ids.csv"
@@ -80,6 +83,21 @@ YAPILACAK = {      # duran siparis icin tek cumle: ne yapilacak. Deger (isim, me
     "BURC_SECIMI_YOK_YA_DA_TANINMADI": "burc secimi okunamadi: Etsy'de siparise bak, " + FORMLA,
     "RENK": "renk okunamadi ya da secilen eski renk yeni tasarimda yok: Etsy'de siparise bak, renk formda varsa " + FORMLA + "; yoksa 6 renkten hangisini istedigini musteriye sor (mesaji Serdar gonderir)",
     "OLCU": "boy okunamadi ya da bu tasarimda yok: Etsy'de siparise bak, boy bu urunde satiliyorsa " + FORMLA + " (24x30 yalniz cift posterinde, sette 7 boy var); satilmiyorsa hangi boyu istedigini musteriye sor (mesaji Serdar gonderir)",
+    "OZEL_CEVAP_EKSIK": "sorulardan birinin cevabi gelmemis ya da bos: Etsy'de siparise bak, eksik cevabi " + SOR,
+    "OZEL_SECIM_TANINMADI": "listeden secilen burc ya da renk okunamadi: Etsy'de siparise bak, " + FORMLA,
+    "OZEL_ISIM_HARF": "isimde bu tasarimda yazilamayan harf, rakam ya da isaret var: isim nasil yazilsin, " + SOR,
+    "OZEL_ISIM_AYNI": "iki kisinin adi ayni: birine hangi kisa ad yazilsin, " + SOR,
+    "OZEL_TARIH_IKI_TURLU": "tarih iki turlu okunuyor (or. 3/8: 8 Mart mi, 3 Agustos mu): ayi yaziyla " + SOR,
+    "OZEL_TARIH_YOK": "takvimde olmayan bir gun yazilmis: dogru tarihi " + SOR,
+    "OZEL_TARIH_OKUNMADI": "kutuda bir isim ve bir tarih okunamadi: Etsy'de siparise bak; acikca anlasiliyorsa isim ve tarihi (Olivia, October 28) " + FORMLA + "; degilse " + SOR,
+    "OZEL_BURC_YAZISI": "iki burc cevabi kesin okunamadi: Etsy'de siparise bak; acikca anlasiliyorsa (Olivia Scorpio, Liam Pisces) " + FORMLA + "; degilse " + SOR,
+    "OZEL_BURC_TARIH_UYMUYOR": "yazilan burc o dogum gununde olamaz: dogum gunu mu burc mu yanlis, " + SOR,
+    "OZEL_BURC_HESAP": "dogum gunu iki burcun sinirinda ve musteri burcunu yazmamis: dogum yili, saati ve yerini " + SOR,
+    "OZEL_GUN_YER_SARKI": "ozel gun, yer ve sarki kutusu uc parcaya ayrilamadi: Etsy'de siparise bak; acikca anlasiliyorsa (June 14 / Chicago / none) " + FORMLA + "; degilse " + SOR,
+    "OZEL_CEVAP7": "7. oyunun cevaplari numarali okunamadi: Etsy'de siparise bak; acikca anlasiliyorsa (1. At a party 2. Liam ... Tie-breaker: June 14, 2022) " + FORMLA + "; degilse " + SOR,
+    "OZEL_SOZ_HARF": "yazilan cevaplardan birinde bu tasarimda yazilamayan harf ya da isaret var: nasil yazilsin, " + SOR,
+    "OZEL_SOZ_UZUN": "yazilan cevaplardan biri fazla uzun (sinir ilandaki soruda yazar): kisa hali nasil yazilsin, " + SOR,
+    "OZEL_IKI_ISIM": "tek isim kutusunda iki isim yazilmis gibi: hangi ismin basilacagini " + SOR,
     "ILAN_BILINMIYOR": "bu ilan yeni siparis sisteminde yok: siparis konusuna ilan adini yaz",
 }
 
@@ -90,6 +108,8 @@ def yapilacak(neden):
         return YAPILACAK[neden]
     if neden.endswith("_KAPALI"):
         return "bu urunun siparis yolu kapali: acilmasi Serdar'in onayini ister, siparis konusuna yaz"
+    if neden.startswith("OZEL_ISIM") and neden.endswith("_UZUN"):
+        return "isim bu urun icin fazla uzun (sinir ilandaki soruda yazar): kisa halini ya da takma adi " + SOR
     if neden.endswith("_UZUN"):
         return "isim ya da mesaj sigmayacak kadar uzun (isim 11, mesaj 35 karakter): kisa halini " + SOR
     if neden.endswith("GORUNMEZ_KARAKTER"):
@@ -166,6 +186,17 @@ def hayvan_ilani(lid):
     return s[0][0] if s else ""
 
 
+def _ben():
+    """bu dosyanin islevleri, ozel.py icin (yayin adimi dosyayi sys.modules'a yazmadan yukler)"""
+    return types.SimpleNamespace(**globals())
+
+
+def ozel_dijital(lid):
+    """Kisiye ozel dijital urun mu -> {"urun", "sorular"} ya da None. Yayin adimi (scripts/etsy/dijital_ilan_ac.py siparis_hazir) canli sorulari bununla karsilastirir."""
+    u = ozel.urun(_ben(), lid)
+    return {"urun": u, "sorular": ozel.SORU[u]} if u else None
+
+
 def ana_coz(x, teslim=None, mesaj_alan=MESAJ_ALAN):
     """Alicinin iki burcu listeden sectigi kalem -> ayni ciftin kendi ilanindaki kalem (sonraki tum kurallar aynen o yoldan gecer).
     Isim burcuyla birlikte tasinir: alfabetik ilk burc solda; ayni burcta 1. kisi solda. Burc yalniz 12 addan biriyse kabul edilir (tahmin yok)."""
@@ -213,6 +244,8 @@ def oku(k):
     x = kalem[0]
     if type(x.get("adet")) is not int or x["adet"] != 1:
         raise Dur("ADET")
+    if ozel.urun(_ben(), x.get("listing_id")):
+        return ozel.oku(_ben(), k, x, ozel.urun(_ben(), x.get("listing_id")))
     if set_ilani(x.get("listing_id")):
         return oku_set(k, x)
     if hayvan_ilani(x.get("listing_id")):
@@ -413,6 +446,8 @@ def oku_tek(k, x, burc, teslim):
 
 
 def dosya_adi(i):
+    if i.get("urun"):                                      # kisiye ozel dijital: dosya adlarini urunun kendi kodu koyar
+        return f"AstroLoveArt_{ozel.AD[i['urun']]}_{i['renk_ad']}"
     if i.get("set"):                                       # sol burc, sag burc: musterinin sirasi
         return "_".join(["AstroLoveArt", i["burc1"].capitalize(), i["burc2"].capitalize(), f"Set_of_{i['set']}", i["renk_ad"], i["olcu"]])
     if i.get("hayvan"):                                    # hayvanin burcu, varsa sahibinin burcu
