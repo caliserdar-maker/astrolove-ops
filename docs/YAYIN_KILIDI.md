@@ -95,7 +95,8 @@ kapisizdi. Onlari tek tek degistirmek yerine kilit, butun Etsy isteklerinin gect
   bir is akisinda gecerse `u2_env_koruma.py --is-akisi-kok` FAIL verir (`isaret_denetle`).
 - Tek istisna, YENI TASLAK acan 4 is akisi (`etsy_common.TASLAK_AKIS`: ana-ilan, dijital-ilan, set-ilan, u2-ilan-yazici), yalniz main'den:
   yeni taslak acmak ve CANLI durumu `draft` olan ilana gorsel / film / dosya / envanter / soru / ozellik yazmak. Durum her yazimdan once
-  Etsy'den yeniden okunur (yazim basina 1 ek okuma). Acil kapatma: u2-ilan-yazici kendi taslagini yayinda gorurse yalniz `state=inactive` yazabilir (Serdar 18 Ara; yayina alamaz). Baska
+  Etsy'den yeniden okunur (yazim basina 1 ek okuma). Acil kapatma: u2-ilan-yazici kendi taslagini yayinda gorurse yalniz `state=inactive` yazabilir (Serdar 18 Ara; yayina alamaz);
+  ana-ilan ve set-ilan'da ayni isi `etsy_common.taslak_bekcisi` yapar (Serdar 24 Ara "Evet", asagida; dijital-ilan kendi yayin adimiyla birlikte baglanir, o zamana kadar yalniz DURUR ve haber yazar). Baska
   `state` yazmak, updateListing (taslagi yayina alir), silme, ceviri ve yayindaki ilana
   dokunmak bu istisnada da YASAK; onay ister.
 - Kapisi olmayan eski bir yazim is akisi yeniden kullanilacaksa once kapi eklenir (`kapi_job_metni`, `KAPI_BAGLANTI`, `onay_sonucu_metni`;
@@ -127,3 +128,16 @@ kapisizdi. Onlari tek tek degistirmek yerine kilit, butun Etsy isteklerinin gect
    adimi kapinin bu denemede (`github.run_attempt`) onaylandigini dogrular, tutmazsa DUR. Yeniden yazim icin "Re-run all jobs"
    (kapi yeniden kosar, Serdar'a yeniden onay sorulur) ya da yeni kosu.
 6. Ortam ayari (onaylayici, dal politikasi, admin atlatmasi) yalniz Serdar onayiyla degisir; gevsetilmez.
+
+### Kendiliginden yayina cikan taslak (Serdar 24 Ara 2026: "Evet, sistem hemen kapatsin")
+
+Taslaga yazan modlar (`ana-ilan` taslak / gorsel, `set-ilan` taslak / yenile) `with E.taslak_bekcisi(api, shop, <durum dosyasindaki ilan no>):` icinde kosar. Is bitince de
+hata ile durunca da ilan okunur; yayina cikmissa `taslak_kapat` onu `state=inactive` yapar, geri okur, `::error title=TASLAK YAYINA CIKTI` yazar ve kosu FAIL biter.
+- Yalniz bu kosuda ACILAN ya da kosu basinda (3 sn arayla) iki kez taslak OKUNAN ilan kapatilir. Kosu basinda zaten yayindaki ilana dokunulmaz (Serdar yayina almis olabilir): kosu hic yazmadan DURUR.
+- "Kaldirildi" yalniz `inactive` geri okununca yazilir. Kosuda bir kez `active` goruldukten sonra gelen `draft` cevabi bayat sayilir.
+- `yayin` ve `canli` modlarinda bekci YOK. `yenile` Serdar onayli kosudur ama yayin istegi degildir: bekci orada da vardir;
+  ancak ilana daha once yayin istegi gitmisse (`yayin_deneme`) kapatmaz, yalniz haber yazar.
+- Sinirlar: kosu oldurulurse (iptal, makine kapanmasi) kapatma yapilamaz. Etsy kotasi tabandaysa ya da ag kesikse log "HALA YAYINDA olabilir" / "TASLAK DEGIL" der. Taslak acma
+  istegine cevap gelmezse ilan no bilinmez: log "ILAN ACILMIS OLABILIR" der. Kapanan ilan taslaga donmez, "pasif" kalir. Kosu surerken Serdar ayni taslagi Etsy sayfasindan elle
+  yayina alirsa o da kapatilir.
+- Test: `scripts/etsy/test_taslak_bekcisi.py`.

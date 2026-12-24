@@ -161,6 +161,22 @@ for wf in E.TASLAK_AKIS:
 ortam(**aks("u2-ilan-yazici.yml"))
 k("C acil kapatma disinda state yok", {KAPAT({"state": "active"}), KAPAT({"state": "draft"}), KAPAT({"state": "inactive", "title": "x"}), KAPAT({"state": "inactive"}, m="PUT"),
   KAPAT({"state": "inactive"}, f"{S}/listings/{L}/images"), dene(lambda a: a._call("PATCH", f"{S}/listings/{L}", data={"state": "inactive"}, json_body={"state": "active"}, tek=True))} == {"KILIT"})
+# kendiliginden yayina cikan taslak (Serdar 24 Ara): oteki taslak akislarinda yalniz taslak_kapat'in actigi ilan
+def kapali(g, no, y=f"{S}/listings/{L}", m="PATCH"):
+    def f(a):
+        a._kapatilan = no
+        return a._call(m, y, data=g, tek=True)
+    return dene(f, "active")
+
+
+for wf in ("ana-ilan.yml", "set-ilan.yml", "dijital-ilan.yml"):
+    ortam(**aks(wf))
+    k(f"C {wf}: taslak_kapat icindeki kapatma gecer", kapali({"state": "inactive"}, str(L)) == "ULASTI")
+    k(f"C {wf}: baska ilan, baska govde, baska yontem gecmez", {kapali({"state": "inactive"}, "99"), kapali({"state": "active"}, str(L)), kapali({"state": "inactive", "title": "x"}, str(L)),
+      kapali({"state": "inactive"}, str(L), m="PUT"), kapali({"state": "inactive"}, str(L), y=f"{S}/listings/{L}/images")} == {"KILIT"})
+for kim in (aks("set-ilan.yml", "refs/heads/dal"), aks("envanter-yaz.yml"), {}):
+    ortam(**kim)
+    k(f"C taslak akisi disinda kapatma yok {kim.get('GITHUB_WORKFLOW_REF', 'yerel')[-40:]}", kapali({"state": "inactive"}, str(L)) == "KILIT")
 ortam(**aks("u2-ilan-yazici.yml", "refs/heads/dal"))
 k("C acil kapatma baska daldan yok", KAPAT({"state": "inactive"}) == "KILIT")
 # ---- C2 varsayilan RED: requests'i saran uretim kodu ve partial da kilitli; yalniz test dosyasindaki sahte magaza serbest
