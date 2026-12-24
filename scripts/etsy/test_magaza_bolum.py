@@ -107,6 +107,7 @@ kontrol("kedi yayina girdi: numarasi plana yazilmadan tasinmaz", "set_kedi" in s
 s = Magaza(donuk=AY); r, _ = kos(s, "yaz", AY)
 kontrol("ilan yazimdan hemen once taslaga dondu -> DUR, ilana HIC yazilmaz", "yayinda degil (draft)" in str(r) and not [1 for m, *_ in s.yazim if m == "PATCH"], (r, s.yazim))
 s = Magaza(silik="4647651546"); r, c = kos(s, "kuru")
+kontrol("bulunamayan ilan pilot olamaz", str(kos(Magaza(silik=AY), "yaz", AY)[0]).startswith("DUR"))
 kontrol("silinmis taslak kuru kosuyu durdurmaz", r == 0 and c["PLAN.json"]["yayinda_degil"]["4647651546"] == "yok", r)
 s = Magaza(ret="Birth"); r, _ = kos(s, "yaz", AY)
 kontrol("Etsy en uzun adi reddederse baska hicbir sey degismez", r != 0 and set(s.ad()) == {a for a, _ in ESKI} and len(s.yazim) == 1, r)
@@ -123,6 +124,12 @@ s = Magaza(fazla=[dict(listing_id=5, state="active", title="Unutulan", shop_sect
 kontrol("kuru: listede olmayan yayindaki dijital ilan uyarilir", r == 0 and c["PLAN.json"]["listede_olmayan"] == [["5", "Unutulan"]])
 s = Magaza(fazla=[dict(listing_id=6, state="active", title="Kedi", shop_section_id=60204164)]); r, c = kos(s, "kuru")
 kontrol("kuru: basili bolumde de uyarir", ["6", "Kedi"] in c["PLAN.json"]["listede_olmayan"])
+tek = lambda n: [dict(listing_id=900 + i, state="active", title="Tek", shop_section_id=12) for i in range(n)]     # noqa: E731
+kontrol("kuru: tek burc dijital bolumunde 12 ilan normal, 13. ilan uyari", kos(Magaza(fazla=tek(12)), "kuru")[1]["PLAN.json"]["listede_olmayan"] == [] and len(kos(Magaza(fazla=tek(13)), "kuru")[1]["PLAN.json"]["listede_olmayan"]) == 13)
+kontrol("kuru: 100'den fazla ilan sayfa sayfa okunur", len(kos(Magaza(fazla=[dict(x, shop_section_id=11) for x in tek(130)]), "kuru")[1]["PLAN.json"]["listede_olmayan"]) == 130)
+with tempfile.TemporaryDirectory() as t_:          # gercek plan_bolumu, gercek alan
+    asil, K.LISTE = K.LISTE, Path(t_, "x.json"); Path(t_, "ana_ilan.json").write_text('{"bolum": 5, "bolum_yeni": 6}')
+    kontrol("plan_bolumu bolum_yeni alanini okur; dijital ilanda None", _pb(B, CANLI[0]) == ("ana_ilan", 6) and _pb(B, AY) is None); K.LISTE = asil
 api = K.Istemci(Token())
 E.requests.request = Magaza().request; api.yaz("PUT", "/shops/1/sections/11", {"title": "x"})
 kontrol("izin yazimdan sonra kapanir", api.izin is None)

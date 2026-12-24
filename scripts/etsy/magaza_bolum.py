@@ -21,7 +21,7 @@ import ana_ilan_ac as A  # noqa: E402
 E = A.E
 CONFIRM = "MAGAZA_BOLUM_YAZ"
 LISTE = Path(__file__).with_name("magaza_bolumleri.json")
-IDLER = {"Couple Printable Art": "dijital78_ids.csv", "Couple Wall Art": "pod78_ids.csv"}          # eski bolum -> 78 cift ilani
+IDLER = {"Couple Printable Art": "dijital78_ids.csv", "Couple Wall Art": "pod78_ids.csv", "Single Zodiac Printable": 12}          # eski bolum -> 78 cift ilani; sayi: numara dosyasi yok, beklenen ilan adedi
 AZAMI_BOLUM, AZAMI_AD, TUR = 20, 24, 5
 # goruntulenme, begeni ve zaman damgalari kendiliginden degisir; bunlarin disinda kalan her alan ayni kalmali
 DEGISKEN = {"shop_section_id", "views", "num_favorers", "last_modified_timestamp", "updated_timestamp", "last_modified_tsz", "ending_timestamp", "state_timestamp"}
@@ -143,7 +143,7 @@ def tasi(api, shop, lid, hedef):
 
 
 def unutulan(api, shop, B, canli):
-    """Iki cift bolumunde (dijital, basili) 78 cift ve listedekiler disinda YAYINDA ilan (uyari)."""
+    """Eski bolumlerde 78 cift, 12 tek burc ve listedekiler disinda YAYINDA ilan (uyari). Tek burcta adet tutmazsa hepsi yazilir."""
     return [x for eski in IDLER for x in _unutulan(api, shop, B, canli, eski)]
 
 
@@ -158,9 +158,14 @@ def _unutulan(api, shop, B, canli, eski):
         off += 100
         if len(s) < 100:
             break
-    with open(A.KOK / "data" / "pod" / IDLER[eski], encoding="utf-8") as f:
-        bilinen = {x["listing_id"] for x in csv.DictReader(f)} | {i for x in B for i in x.get("ilanlar", [])}
-    return [(str(x["listing_id"]), A.duz(x.get("title"))) for x in r if x.get("state") == "active" and str(x["listing_id"]) not in bilinen]
+    if j.get("count", len(r)) != len(r):
+        A.dur(f"{eski} ilan listesi kesik: {len(r)} / {j.get('count')}")
+    bilinen, k = {i for x in B for i in x.get("ilanlar", [])}, IDLER[eski]
+    if isinstance(k, str):
+        with open(A.KOK / "data" / "pod" / k, encoding="utf-8") as f:
+            bilinen |= {x["listing_id"] for x in csv.DictReader(f)}
+    kalan = [(str(x["listing_id"]), A.duz(x.get("title"))) for x in r if x.get("state") == "active" and str(x["listing_id"]) not in bilinen]
+    return [] if len(kalan) == k else kalan
 
 
 def main(argv=None):
@@ -195,6 +200,9 @@ def main(argv=None):
     E.log(f"PLAN: ad {degis} | yeni {ac} | tasinacak {tasinacak} | yayinda degil (dokunulmaz) {len(bekleyen)} | kota {api.remaining}")
     for x in unut:
         E.log(f"::warning::cift bolumunde listede olmayan yayindaki ilan: {x}")
+    yok = [i for i, d in bekleyen.items() if d == "yok"]
+    if yok:
+        E.log(f"::warning::Etsy'de bulunamayan ilan (404): {yok}")
     if plansiz():
         E.log(f"::warning::bolumu secilmemis urun plani: {plansiz()}")
     if a.mod == "kuru":
@@ -222,7 +230,7 @@ def main(argv=None):
     canli = canli_bolumler(api, shop)
     if plan_kur(B, canli) != ([], []):
         A.dur("bolumler plandaki gibi degil")
-    A.kaydet(a.out, "SONUC.json", dict(sonuc="PASS", bolumler={k: int(v["shop_section_id"]) for k, v in canli.items()}, tasinan=sec_, kalan=[i for i in tasinacak if i not in sec_]))
+    A.kaydet(a.out, "SONUC.json", dict(sonuc="PASS", bolumler={k: int(v["shop_section_id"]) for k, v in canli.items()}, tasinan=sec_, kalan=[i for i in tasinacak if i not in sec_], bulunamayan=yok))
     E.log(f"SONUC PASS: {len(canli)} bolum | tasinan {sec_} | kota {api.remaining}")
     return 0
 
