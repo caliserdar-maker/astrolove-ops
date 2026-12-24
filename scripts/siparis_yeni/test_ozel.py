@@ -16,6 +16,7 @@ import ozel_uret as U  # noqa: E402
 
 hata, GORULEN = [], set()
 KOK = Path(__file__).resolve().parents[2]
+ACILAN = {"onikiev"}                                       # Serdar'in ayri onayiyla acilan urunler (onay sozu config "not"unda): acilista bu satir da degisir
 PLAN = {"ikitelefon": "ikitelefon", "bulusma": "bulusma", "onikiev": "onikiev", "gelinoyun": "gelinoyun"}                        # urun -> scripts/etsy/dijital_<plan>.json (ilandaki sorular)
 IYI = {"ikitelefon": ["Virgo", "Liam", "Taurus", "Olivia", "Midnight Blue"],
        "bulusma": ["Midnight Blue", "Liam, March 8", "Olivia, October 28", "Liam Pisces, Olivia Scorpio", "June 14 / the café on Main Street / a song title"],
@@ -49,6 +50,8 @@ def yerine(u, n, d):
 
 
 # --- her urunde ortak
+AYAR, KAPALI = G.AYAR, Path(tempfile.mkdtemp()) / "kapali.json"
+KAPALI.write_text(json.dumps({"acik": True, **{f"{u}_acik": False for u in O.SORU}}))
 T = O._tablo()
 assert set(T.values()) == set(O.SORU) == set(O.AD) == set(O.OKU) == set(U.URET) == set(IYI) == set(PLAN), "urun listeleri ayni degil"
 soz = lambda s: [{a: q.get(a) for a in ("question_type", "question_text", "required", "max_allowed_characters", "instructions", "options") if q.get(a) is not None} for q in s]
@@ -60,9 +63,13 @@ for lid, u in T.items():
         hata.append(f"{u}: ozel_dijital")
     i = oku(u, IYI[u])
     bekle(f"{u}: dogru siparis", i, urun=u, teslim="dijital", altin=2)
-    if json.loads((KOK / "config/siparis_yeni.json").read_text(encoding="utf-8")).get(f"{u}_acik") is not False:   # acilis = Serdar onayi: bu satir da degisir
-        hata.append(f"{u}: depodaki anahtar KAPALI olmali")
+    if json.loads(AYAR.read_text(encoding="utf-8")).get(f"{u}_acik") is not (u in ACILAN):
+        hata.append(f"{u}: depodaki anahtar ACILAN ile ayni olmali")
+    if u in ACILAN:
+        bekle(f"{u}: gercek siparis, anahtar acik", oku(u, IYI[u], "etsy"), **i)
+    G.AYAR = KAPALI
     bekle(f"{u}: gercek siparis, anahtar kapali", oku(u, IYI[u], "etsy"), "OZEL_URUN_KAPALI")
+    G.AYAR = AYAR
     bekle(f"{u}: soru sirasi onemsiz", oku(u, IYI[u], f=lambda v, x: v.reverse()), **i)
     bekle(f"{u}: adet 2", oku(u, IYI[u], f=lambda v, x: x.update(adet=2)), "ADET")
     bekle(f"{u}: fazladan kutu", oku(u, IYI[u], f=lambda v, x: v.append({"ad": "Note", "deger": "x"})), "BILINMEYEN_ALAN")
