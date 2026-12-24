@@ -31,4 +31,4 @@ elif rc == "0" and e["KONTROL"]:                           # cok urun / form Ets
     ad, neden = "kontrol_et", e["KONTROL"]
 if ad == "kontrol_et":
     print(f"::warning title=KONTROL ET::{neden}")
-sys.exit(bekle.sonuc(e, gecti, dosyalar, e["GITHUB_RUN_ID"], time.time(), neden[:300], durum_ad=ad))
+sys.exit(bekle.sonuc(e, gecti, dosyalar, e["GITHUB_RUN_ID"], time.time(), neden[:450], durum_ad=ad))

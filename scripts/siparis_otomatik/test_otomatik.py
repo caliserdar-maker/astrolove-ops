@@ -14,6 +14,7 @@ import contextlib
 import io
 import json
 import os
+import random
 import re
 import shutil
 import socket
@@ -669,26 +670,24 @@ def b_eski_testleri():
 
 
 def s_yaris_testleri():
-    """KARARLAR_77 madde 2: ayni siparise es zamanli iki sahiplenme -> yalniz biri uretir (gercek betik, iki alt surec, sahte Drive)."""
+    """KARARLAR_77 madde 2: ayni siparise es zamanli sahiplenme -> TAM BIRI uretir (gercek betik, uc alt surec, sahte Drive). Bu yalniz
+    zincir denemesidir (sahte Drive ayni adin ustune yazar, eski yontem de cogu kez gecer); kuralin kaniti test_yaris.py'de; 23 Ara oncesi yontem yavas kosucuda [1, 1] verip aralikli FAIL ediyordu."""
     iz_ = ortak.iz("9000777701")
 
-    def iki_kos(betik):
+    def ayni_anda(tur):
         drive_sifirla()
         (DRIVE / "ASTROLOVE/SIPARIS/OTOMATIK_DURUM").mkdir()
-        e = dict(os.environ, SAHIP_BEKLE_SN="4", GITHUB_REPOSITORY="sahte/depo")   # 12 Ara: 1,5 -> 4 sn; yavas kosucuda 2. surec gec baslayinca ikisi de devralabiliyordu (yaris penceresi genisletildi)
-        ps = [subprocess.Popen([sys.executable, str(betik), "etsy", iz_], env=dict(e, GITHUB_RUN_ID=str(BENIM + k)), stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, text=True) for k in (1, 2)]
-        return [p.wait(timeout=60) for p in ps]
-    rcs = iki_kos(SO / "sahiplen.py")
-    t("S7 es zamanli iki sahiplenme: yalniz BIRI devralir (yaz + bekle + geri oku)", sorted(rcs) == [0, 1], str(rcs))
-    m = (SO / "sahiplen.py").read_text().replace("    if str(k) != kendi:", "    if False:", 1)
-    mp = SO / "_sahiplen_mut_test.py"
-    mp.write_text(m)
-    try:
-        rcs_m = iki_kos(mp)
-    finally:
-        mp.unlink()
-    t("S7 mutasyon: geri okuma kontrolu kaldirilinca ikisi de devralir (S7 FAIL verir)", rcs_m == [0, 0], str(rcs_m))
+        e = dict(os.environ, SAHIP_BEKLE_SN="0.2", GITHUB_REPOSITORY="sahte/depo")       # GitHub API kapali: rakibin durumu okunamaz = suruyor sayilir
+        ps = []
+        for k in random.Random(tur).sample((1, 2, 3), 3):
+            ps.append(subprocess.Popen([sys.executable, str(SO / "sahiplen.py"), "etsy", iz_], env=dict(e, GITHUB_RUN_ID=str(BENIM + k)), stdout=subprocess.PIPE,
+                                       stderr=subprocess.STDOUT, text=True))
+            time.sleep(random.Random(tur * 10 + k).choice((0, 0, .1, .4)))
+        rcs = sorted(p.wait(timeout=90) for p in ps)
+        d = json.loads((DRIVE / f"ASTROLOVE/SIPARIS/OTOMATIK_DURUM/{iz_}.json").read_text())
+        return rcs, d.get("durum")
+    s7 = [ayni_anda(n) for n in range(6)]
+    t("S7 es zamanli uc sahiplenme, 6 tekrar: her seferinde TAM BIRI devralir, durum uretimde", all(x == ([0, 1, 1], "uretimde") for x in s7), str(s7))
     # form: ayni girdiler iki kez
     import sahiplen as SH
     os.environ.update(GITHUB_REPOSITORY="sahte/depo")

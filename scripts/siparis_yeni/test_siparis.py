@@ -542,6 +542,49 @@ rc, o = kos(g, kaynak="etsy", receipt=R)
 t("sahip burcu secili, adi bos -> uretilmez, belirsiz", rc == 1 and "SAHIP_SECILDI_AMA_ADI_YOK" in o + str(durum(g)) and not sip(g), (o, durum(g)))
 rc, o = kos(g, **{**HF, "receipt": R})
 t("ayni siparis formla cozulur: uretilir, fark yazilir", rc == 0 and len(sip(g)) == 3 and "farkli" in durum(g)["neden"], (o, durum(g)))
+# Etsy bos kutuyu hic gondermez (olculdu 2 Ara siparisi): sahip adi kutusu gelmeyen "yalniz kedi" uretilir ama kontrol_et kalir ve yazilmayan alan yazilir
+def hayvan_eksik(ad_, **kw):
+    g = hayvan_kur(hayvan=True, **kw)
+    f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
+    k = json.loads(f.read_text())
+    v = k["kalemler"][0]["varyasyon"]
+    k["kalemler"][0]["varyasyon"] = [x for x in v if ad_ not in x["ad"]]
+    assert len(k["kalemler"][0]["varyasyon"]) == len(v) - 1
+    f.write_text(json.dumps(k))
+    return g
+
+
+for h_ in ("KEDI", "KOPEK"):
+    g = hayvan_eksik("Owner", h=h_, b2="", i2="")
+    rc, o = kos(g, kaynak="etsy", receipt=R)
+    t(f"{h_}: sahip adi kutusu gelmedi -> uretilir, kontrol_et, yazilmayan alan belli", rc == 0 and len(sip(g)) == 3 and istek(g)["isim2"] == istek(g)["burc2"] == "" and durum(g)["durum"] == "kontrol_et"
+      and "SAHIP ADI yazmadi (Etsy kutuyu gondermedi)" in durum(g)["neden"], (o, durum(g)))
+g = hayvan_eksik("Owner", b2="", i2="")
+rc, o = kos(g, **{**HF, "burc2": "-", "isim2": "", "receipt": R})
+t("ayni siparis formla: uretilir, fark yok, yazilmayan alan yine belli", rc == 0 and "farkli" not in durum(g)["neden"] and "SAHIP ADI yazmadi" in durum(g)["neden"], (o, durum(g)))
+g = hayvan_eksik("Owner", b2="ARIES", i2="")
+rc, o = kos(g, **{**HF, "receipt": R})
+t("sahip adi musteriye soruldu, formla girildi: not 'yalniz hayvan' DEMEZ", rc == 0 and istek(g)["isim2"] == "TESTBORA" and "yalniz hayvanin" not in durum(g)["neden"] and "sahip adi formdan" in durum(g)["neden"], (o, durum(g)))
+for ad_, form_, var_ in (("sahipli olan", {}, False), ("yalniz kedi", {"burc2": "-", "isim2": ""}, True)):        # iki kedi, iki poster
+    g = hayvan_eksik("Owner", b2="", i2="")
+    f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
+    k = json.loads(f.read_text())
+    k["kalemler"] += json.loads((hayvan_kur(hayvan=True) / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json").read_text())["kalemler"]
+    f.write_text(json.dumps(k))
+    rc, o = kos(g, **{**HF, **form_, "receipt": R})
+    t(f"iki kedili siparis, formda {ad_}: not dogru kaleme bakar", rc == 0 and ("yalniz hayvanin" in durum(g)["neden"]) == var_ and "2 urun" in durum(g)["neden"] and "farkli" not in durum(g)["neden"], (o, durum(g)))
+g = hayvan_kur(hayvan=True, b2="")
+f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
+f.write_text(f.read_text().replace("Owner's name (only if you add the owner)", "Owner's name"))
+rc, o = kos(g, **{**HF, "burc2": "-", "isim2": "", "receipt": R})
+t("sahip adi baska adli kutuda: 'yazmadi' denmez, siparise bak denir", rc == 0 and "yazmadi" not in durum(g)["neden"] and "siparise bak" in durum(g)["neden"], (o, durum(g)))
+g = hayvan_kur(hayvan=True)
+rc, o = kos(g, kaynak="etsy", receipt=R)
+t("sahip adi yazilmissa 'yazmadi' denmez", rc == 0 and "yazmadi" not in durum(g)["neden"], (o, durum(g)))
+for ad, eksik, b2, i2, neden in (("sahip burcu SECILI, adi gelmedi", "Owner", "ARIES", "", "SAHIP_SECILDI_AMA_ADI_YOK"), ("mesaj gelmedi", "message", "", "", "KISISELLESTIRME_EKSIK"), ("hayvanin adi gelmedi", "cat's name", "", "", "KISISELLESTIRME_EKSIK")):
+    g = hayvan_eksik(eksik, b2=b2, i2=i2)
+    rc, o = kos(g, kaynak="etsy", receipt=R)
+    t(f"zorunlu bilgi eksik ({ad}) -> uretilmez, NE YAPILACAK yazar", rc == 1 and neden in durum(g)["neden"] and durum(g)["durum"] == "belirsiz" and "title=NE YAPILACAK" in o and not sip(g), (o, durum(g)))
 g = hayvan_kur("KOPEK", hayvan=True)
 rc, o = kos(g, **{**HF, "receipt": R})
 t("sipariste kopek, formda kedi -> DURUR", rc == 1 and "siparisinde yok" in o and not sip(g), o)

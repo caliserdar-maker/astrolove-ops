@@ -6,14 +6,14 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "set", required: true, type: choice, options: [uclu, ikili, kedi, kopek, ana, ayniay, ikitelefon, baris], default: uclu}
+      urun: {description: "set", required: true, type: choice, options: [uclu, ikili, kedi, kopek, ana, ayniay, ikitelefon, baris, bogabasak], default: uclu}
       kosu: {description: "KONTROL.json'un klasoru (<run_id>_<deneme>)", required: true}
 jobs:
   olc:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      HEDEF: gdrive:ASTROLOVE/TEMP/${{ inputs.urun == 'ana' && 'ANA_ILAN' || format(contains(fromJSON('["ayniay", "ikitelefon", "baris"]'), inputs.urun) && 'DIJITAL_ILAN_{0}' || 'SET_ILAN_{0}', inputs.urun) }}   # ana = 4647046047
+      HEDEF: gdrive:ASTROLOVE/TEMP/${{ inputs.urun == 'ana' && 'ANA_ILAN' || inputs.urun == 'bogabasak' && 'BOGA_BASAK_ILAN' || format(contains(fromJSON('["ayniay", "ikitelefon", "baris"]'), inputs.urun) && 'DIJITAL_ILAN_{0}' || 'SET_ILAN_{0}', inputs.urun) }}   # ana = 4647046047, bogabasak = 4570226386
       ARAC: gdrive:ASTROLOVE/TEMP/SET_ILAN_uclu/ARAC   # olcum araci tum ilanlarda ayni (sha asagida)
       KOSU: ${{ inputs.kosu }}
     steps:
