@@ -51,9 +51,9 @@
    "sha256": "b4dfcb7f43d82c9ff50d262f315ac26185538fd73cdc38f4d8c0cd70c3b54378"
   },
   {
-   "dosya": "ilan_03.jpg",
-   "alt": "Midnight blue poster with a ring of empty gold stars from Home to the Moon, 238,855 miles",
-   "sha256": "b11543a02c233eaa7bf30845ccbd32154066df938445b6df795becbae319df76"
+   "dosya": "ilan_03_k.jpg",
+   "alt": "Close view of the midnight blue poster with a ring of empty gold stars, next to the whole poster shown small",
+   "sha256": "25fcb4fec33ac0e5468e47b8355d424daf9f1e70af34a79e750973387a1ed61d"
   },
   {
    "dosya": "ilan_04.jpg",
@@ -66,9 +66,9 @@
    "sha256": "2f93617ddd4f69e5fcf4281a272305f16e8f5acf85b99fa02d273f0585ac57a7"
   },
   {
-   "dosya": "ilan_06.jpg",
-   "alt": "The poster in miles in emerald and the poster in kilometers in cream, side by side",
-   "sha256": "b3ab8df569c89c4377d20744d9daf551f2786a0afa036755bd62093124d85be6"
+   "dosya": "ilan_06_k.jpg",
+   "alt": "Part of the poster in miles in emerald and part of the poster in kilometers in cream, side by side",
+   "sha256": "dbc75f304c80889a8a5d0dee859c8efe29b7dcf930f982b5844ec40f3d362753"
   },
   {
    "dosya": "ilan_07.jpg",
@@ -91,14 +91,14 @@
    "sha256": "f3229055116a0f1899428b03235516ab286361b39b602068d1a200f7de838c90"
   },
   {
-   "dosya": "ilan_11.jpg",
-   "alt": "Burgundy poster beside the We Reached the Moon page with lines for names and dates",
-   "sha256": "43e9c99084d67570852bfb4ed982d3de56548f311051e5a3273619a33da5681f"
+   "dosya": "ilan_11_k.jpg",
+   "alt": "Small burgundy poster in front of the We Reached the Moon page with lines for names and dates",
+   "sha256": "7414abe0060763a329a61e36551444824e34ebc054ec22e2fde27145163a4817"
   },
   {
-   "dosya": "ilan_12.jpg",
-   "alt": "What you receive: a poster for 16x20 inches or 40x50 cm and pages in US Letter and A4",
-   "sha256": "51b6d29f2b679cf12f16727eceb342c6a130a2d77c525243b8e2da1361aa5497"
+   "dosya": "ilan_12_k.jpg",
+   "alt": "What you receive: a poster for 16x20 inches or 40x50 cm, shown small, and overlapping trip pages in US Letter and A4",
+   "sha256": "889d47fbe57d32bb9d1889cdfb98a2e5f8cbb6629cc6864da9163a5eba5500d2"
   }
  ],
  "dosyalar": [
