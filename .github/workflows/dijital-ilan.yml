@@ -10,7 +10,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars, kapiaskisi, merkur, takimyildiz], default: ayniay}
+      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars, kapiaskisi, merkur, takimyildiz, onikiev], default: ayniay}
       mod: {description: "oku | taslak | kontrol | degistir (KAPALI)", required: true, type: choice, options: [oku, taslak, kontrol, degistir], default: oku}
       confirm: {description: "taslak: DIJITAL_ILAN_TASLAK, degistir: DIJITAL_ILAN_DEGISTIR", required: false, default: ""}
 jobs:
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q requests==2.34.2
-          TESTLER="test_dijital_ilan_ac"; case "$URUN" in ikitelefon|bulusma) export OZEL_URUN="$URUN"; TESTLER="$TESTLER test_dijital_ilan_ozel" ;; ayniay) ;; *) TESTLER="$TESTLER test_dijital_ilan_plan" ;; esac
+          TESTLER="test_dijital_ilan_ac"; case "$URUN" in ikitelefon|bulusma|onikiev) export OZEL_URUN="$URUN"; TESTLER="$TESTLER test_dijital_ilan_ozel" ;; ayniay) ;; *) TESTLER="$TESTLER test_dijital_ilan_plan" ;; esac
           for t in $TESTLER; do
             python3 "scripts/etsy/$t.py" > _t.log 2>&1 || { tail -40 _t.log | sed 's/::/: :/g'; exit 1; }          # sahte magazanin '::error::' satirlari uyari olarak gorunmesin
             tail -1 _t.log
@@ -78,7 +78,7 @@ jobs:
             rclone copy "$KAYNAK/GORSEL" _medya -q
             LISTE=$(rclone lsf "$KAYNAK")
             if printf '%s\n' "$LISTE" | grep -qx "DOSYA/"; then rclone copy "$KAYNAK/DOSYA" _medya -q
-            elif [ "$URUN" != "ikitelefon" ] && [ "$URUN" != "bulusma" ]; then echo "::error::DOSYA klasoru yok"; exit 1; fi          # siparise ozel urunde ilanda dosya yok
+            elif [ "$URUN" != "ikitelefon" ] && [ "$URUN" != "bulusma" ] && [ "$URUN" != "onikiev" ]; then echo "::error::DOSYA klasoru yok"; exit 1; fi          # siparise ozel urunde ilanda dosya yok
             if printf '%s\n' "$LISTE" | grep -qx "FILM/"; then rclone copy "$KAYNAK/FILM" _medya -q; fi
             for p in _medya/*.parca0 _eski/*.parca0; do                       # butunluk: betik her dosyayi sha256 ile dogrular
               [ -e "$p" ] || continue
