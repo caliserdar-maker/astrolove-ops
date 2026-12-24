@@ -122,8 +122,6 @@ dur("indirme cumlesi birebir degil", "indirme cumlesi", aciklama=U["aciklama"] +
 dur("yasak ifade", "yasak", baslik="Premium kit")
 dur("baglamli ifade (300 dpi)", "yasak", baslik="Kit at 300 dpi")
 dur("alt metinde yasak ifade", "yasak", gorseller=[dict(U["gorseller"][0], alt="premium")] + U["gorseller"][1:])
-dur("soruda yasak ifade", "yasak", urun="ikitelefon", U_=dict(IKI, sorular=[dict(IKI["sorular"][0], question_text="premium")] + IKI["sorular"][1:]), sayi=0, once=lambda *a: setattr(D, "siparis_hazir", lambda lid: []))
-D.siparis_hazir = gercek
 dur("beyansiz aciklama", "beyan", aciklama="Hello https://www.etsy.com/listing/1 " + D.INDIRME)
 dur("yeni baslikta sonda bosluk", "'baslik'", baslik="Kit ")
 dur("etikette virgul", "'etiket'", etiketler=["a,b"] + U["etiketler"][1:])
@@ -230,6 +228,16 @@ for ad, kok, soz in (("siparis girdisi yok", siparis(), "girdisi yok"), ("sistem
 D.siparis_hazir = lambda lid: gercek(lid, siparis(TANIR, ACIK))
 p, y = kur("ikitelefon", IKI); z, d = acik("ikitelefon"); r = kos(z, "yayin", d, "ikitelefon")
 kontrol("ozel urun: siparis yolu hazirsa PASS; dosya yok, sorular korunur", r == 0 and bitti(z, p, y) and len(z.yazim) == NG + 1 and D.A.soru_ozeti(z.soru[YENI]) == D.A.soru_ozeti(IKI["sorular"]))
+
+
+def yasak_soru(z, d, p, y):
+    """Taslak yolu yasak soruyu acmaz: soru taslakta ve planda sonradan bozulmus sayilir."""
+    p["sorular"][0]["question_text"] = z.soru[YENI][0]["question_text"] = "premium"
+    (D.PLAN_KOK / "dijital_ikitelefon.json").write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
+    D.siparis_hazir = lambda lid: []
+
+
+dur("soruda yasak ifade", "yasak", yasak_soru, urun="ikitelefon", U_=IKI)
 D.siparis_hazir = gercek
 
 # --- izin listesi: yayin izni acikken bile yalniz bu govde, yalniz bu ilan
@@ -285,7 +293,7 @@ kontrol("is akisi indirme: ozel urunde DOSYA klasoru yok; anlik urunde yoksa dur
 kontrol("is akisi indirme: oku ve kontrol hicbir girdi indirmez", indir("kontrol", ESKI)[1:] == (None, None) and indir("oku", ESKI)[1:] == (None, None))
 
 # --- 23 / 24 Ara'da bu surumden once acilan taslaklarin sabit ozetleri kazayla degismesin
-kontrol("ILK_OZET: sabit", hashlib.sha256(json.dumps(D.ILK_OZET, sort_keys=True).encode()).hexdigest() == "SABITOZET")
+kontrol("ILK_OZET: sabit", hashlib.sha256(json.dumps(D.ILK_OZET, sort_keys=True).encode()).hexdigest() == "483eb4663fe2b70f04525961eacc562ffd9c21cbc062cb74b40d7dc40aa20437")
 
 print(f"\n{'FAIL ' + str(HATA) if HATA else 'HEPSI PASS'}")
 sys.exit(1 if HATA else 0)

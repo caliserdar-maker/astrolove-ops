@@ -38,18 +38,19 @@ ONAY_BICIM = r"Serdar \d{1,2} \w{3,8} 20\d\d \d{2}:\d{2}: \"[^\"<>]{2,}\""      
 INDIRME = "Download your files in a web browser on your phone or computer, because the Etsy app cannot download them."          # ortak cumle (standart/ILAN_METNI/OKU.md): yayina giren her dijital ilanda birebir
 DURUM_IPUCU = "DURUM.json Drive'a yazilamamis olabilir: onceki kosunun logundaki icerik geri konur; yoksa elle bakilmali"
 MEDYA, METIN = ("gorseller", "dosyalar"), ("baslik", "aciklama", "etiketler")
-URUNLER = ("ayniay", "ikitelefon", "bulusma", "baris", "venusmars", "kapiaskisi", "merkur", "takimyildiz", "onikiev")
+URUNLER = ("ayniay", "ikitelefon", "bulusma", "baris", "venusmars", "kapiaskisi", "merkur", "takimyildiz", "onikiev", "gelinoyun")
 PLAN_KOK = Path(__file__).resolve().parent
 ISTEK, OKU_TUR = 120, 6
 DOSYA_OLCULDU = False                                   # Etsy'nin dosya silmeden sonraki sira numaralari gercek taslakta olculmedi: ilk urunde --mod degistir AYRI kosulur, sonuc okunur, sonra True yapilir
 ISTEK_DEGISTIR = 200                                    # bayat okumalarla (her yazimdan sonra 4 okuma) olculen 167 + pay
 ISTEK_YAYIN = 120                                       # degistir haric yayin adimi (iki ayni baslik taramasi, linkler, taslak ve yayin kontrolu)
-# 23 Ara'da acilan taslaklarin DURUM.json'unda liste ozeti yok: taslagi acan kosudaki dijital_<urun>.json'un ozeti (sonrakiler DURUM'a yazar)
+# 23 / 24 Ara'da bu surumden once acilan taslaklarin DURUM.json'unda liste ozeti yok: taslagi acan kosudaki dijital_<urun>.json'un ozeti (sonrakiler DURUM'a yazar)
 ILK_OZET = {"4647267092": "eaf0621f9d7c0adc906d92df0af79ccc3041496db9a6011205cb810b50ca0595",
             "4647291324": "f679a79731ab76c0df20af555d2629428465a812019f79c4abe20de4d7234283",
             "4647292832": "fddd876bfb6d8d51b7b7089330cef45e635c6db4239e66437294d153bc33f424",
             "4647256084": "16489f3662fbe20360101599baa635c2255aef6c1b2a58294bfba3bcdddb5deb",
-            "4647300326": "d7f79efc5006a97f04ca0bac1bc17fbb089249922531d2a32eaa581ba2a3c058"}
+            "4647300326": "d7f79efc5006a97f04ca0bac1bc17fbb089249922531d2a32eaa581ba2a3c058",
+            "4647633091": "68f73ea86d85d291523fa79ea11d398e88606a07cd7ba4693c56dc920dcd5abf"}
 KISISEL = "personalization?supports_multiple_personalization_questions=true"
 AZAMI_DOSYA, AZAMI_BOY = 5, 20 * 1024 * 1024          # Etsy: ilan basina 5 dosya, dosya basina 20 MB
 SABIT = dict(who_made="i_did", is_supply=False, should_auto_renew=True)          # when_made plandan (yil araligi yilbasinda degisir)
@@ -686,7 +687,8 @@ def kimlik_kapisi(api, shop, lid, d):
     canli = [x.get("listing_image_id") for x in A.gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))]
     if canli != [g["gorsel"]["yeni"].get(str(i + 1), a) for i, a in enumerate(g["gorsel"]["eski"])]:
         A.dur(f"{lid} gorselleri bizim yazdiklarimiz degil; yayin yok; {DURUM_IPUCU}")
-    if g["dosya"]["degisecek"] == bool({x.get("listing_file_id") for x in dosya_kayitlari(api, shop, lid, len(A.PLAN["dosyalar"]))} & set(g["dosya"]["eski"])):
+    simdi, once = {x.get("listing_file_id") for x in dosya_kayitlari(api, shop, lid, len(A.PLAN["dosyalar"]))}, set(g["dosya"]["eski"])
+    if simdi & once if g["dosya"]["degisecek"] else simdi != once:          # siparise ozel urunde ikisi de bos
         A.dur(f"{lid} dosyalari bizim yazdiklarimiz degil; yayin yok; {DURUM_IPUCU}")
 
 
