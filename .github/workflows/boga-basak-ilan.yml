@@ -12,7 +12,7 @@ on:
     inputs:
       mod: {description: "yedek | kontrol | yaz | geri | film-ekle | film-kaldir", required: true, type: choice, options: [yedek, kontrol, yaz, geri, film-ekle, film-kaldir], default: yedek}
       hedef: {description: "kontrol icin: yeni (planlanan hal) | eski (yedekteki hal)", type: choice, options: [yeni, eski], default: yeni}
-      tur: {description: "plan: 2 (cerceve + ceviri boy cumlesi + 2. gorsel; Serdar 24 Ara) | 1 (14 gorsel, 13 boy; 24 Ara yazildi)", type: choice, options: ["2", "1"], default: "2"}
+      tur: {description: "plan: 3 (teslim + A4 notu, ornek isimli 10-14; film degistikten sonra) | 2 (cerceve + ceviri boy cumlesi + 2. gorsel; Serdar 24 Ara) | 1 (14 gorsel, 13 boy; 24 Ara yazildi)", type: choice, options: ["3", "2", "1"], default: "2"}
       confirm: {description: "yaz: BOGA_BASAK_CANLI | geri: BOGA_BASAK_GERI | film-ekle: BOGA_BASAK_FILM_EKLE | film-kaldir: BOGA_BASAK_FILM_KALDIR", required: false, default: ""}
 jobs:
   serdar-onay:
@@ -66,7 +66,7 @@ jobs:
       YON: ${{ inputs.hedef }}
       CONFIRM: ${{ inputs.confirm }}
       HEDEF: gdrive:ASTROLOVE/TEMP/BOGA_BASAK_ILAN
-      BB_PLAN: ${{ inputs.tur == '1' && 'boga_basak_ilan.json' || 'boga_basak_ilan_2.json' }}
+      BB_PLAN: ${{ inputs.tur == '1' && 'boga_basak_ilan.json' || inputs.tur == '3' && 'boga_basak_ilan_3.json' || 'boga_basak_ilan_2.json' }}
     steps:
       - name: Serdar onay sonucu (yazim modunda zorunlu)
         env:

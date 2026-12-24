@@ -578,6 +578,62 @@ with E.artwork_kabul():
 with E.artwork_kabul_cercevesiz():
     b_ = [E.beyan_var(t, "de") for t in N_]
 kontrol("beyan: eski baglam yalniz eski notu, yeni baglam yalniz yeni notu kabul eder; baglamsiz ikisi de yok", (a_, b_, [E.beyan_var(t, "de") for t in N_]) == ([True, False], [False, True], [False, False]))
+
+# --- plan 3 (Serdar 24 Ara 20:45 "Evet", hazirlik): teslim + A4 notu, tekrar eden cumle, onizleme cumlesi, ornek isimli 10-14. Canli hal: plan 2 yazilmis ilan
+P3 = json.loads(Path(M.__file__).with_name("boga_basak_ilan_3.json").read_text(encoding="utf-8"))
+P3_ASIL = copy.deepcopy(P3)
+TP = json.loads(Path(M.__file__).with_name("cift_poster_toplu.json").read_text(encoding="utf-8"))
+_foto = "All product and room photos are digital mockups for display."
+kontrol("plan 3: teslim ve onizleme cumleleri 77 ilaninkiyle birebir; yalniz 10-14 gorselleri plan 2'den farkli, yazilari 77'nin kalibi", P3["metin"][1:] == TP["metin"][3:] and P3["metin_ceviri"] == {x: c[3:] for x, c in TP["metin_ceviri"].items()}
+        and P3["metin"][0] == [_foto + "\n\nEvery symbol is an original hand-drawn AstroLoveArt design.", _foto]
+        and [i + 1 for i, (a, b) in enumerate(zip(P2_ASIL["gorseller"], P3["gorseller"])) if a != b] == P3["degisen_gorsel"] == [10, 11, 12, 13, 14] and [g["alt"] for g in P3["gorseller"][9:]] == [g["alt"].format(a="Taurus", b="Virgo") for g in TP["gorseller"][9:]]
+        and all(a["dosya"] != b["dosya"] and a["sha256"] != b["sha256"] and a["renk"] == b["renk"] for a, b in zip(P2_ASIL["gorseller"][9:], P3["gorseller"][9:])) and P3["boylar"] == P2_ASIL["boylar"] and P3["ilan"] == P2_ASIL["ilan"] and P3["film"]["acik"] == [])
+for g in P3["gorseller"]:
+    Path(MEDYA, g["dosya"]).write_bytes(g["dosya"].encode())
+    g["sha256"] = hashlib.sha256(g["dosya"].encode()).hexdigest()
+P3["film"].update(sha256=P1["film"]["sha256"], eski_id=7)
+P.clear(); P.update(P3)
+_yn = lambda x: E.ARTWORK_NOTE_CERCEVESIZ[x]      # noqa: E731
+A3 = "Taurus & Virgo's print.  \n\n" + P["metin"][2][0] + "\n" + P["metin"][1][0] + "\n\nARTWORK NOTE\n" + _yn("en") + "\n\nEvery symbol is an original hand-drawn AstroLoveArt design.\n"
+C3 = {x: dict(title=f"{x} &amp; T", description=html.escape(f"Metin & {x}.  \n{c[1][0]}\n{c[0][0]}\n\nNOT\n{_yn(x)}\n"), tags=["a b", "c&#39;d"]) for x, c in P["metin_ceviri"].items()}
+
+
+def kur3(**k):
+    """Plan 2 yazilmis ilan."""
+    global A2, C2
+    asil2, A2, C2, P1["gorseller"] = (A2, C2, P1["gorseller"]), A3, C3, P2["gorseller"]
+    try:
+        return kur2(**k)
+    finally:
+        A2, C2, P1["gorseller"] = asil2
+
+
+def yeni3_mi(s, d):
+    ids, m = [x["listing_image_id"] for x in s.R], A3
+    for c in P["metin"]:
+        m = m.replace(*c)
+    return (ids[:9] == list(range(101, 110)) and all(i > 9000 and s.dosya[i] == g["dosya"].encode() for i, g in zip(ids[9:], P["gorseller"][9:])) and html.unescape(s.L["description"]) == m and [f["video_id"] for f in s.film] == [7]
+            and {b["value_id"]: b["image_id"] for b in s.bag} == {s.kim[(200, r)]: ids[8 + i] for i, r in enumerate(RENK)} and len(M.secenekler(s.inv)) == 78 and s.L["title"] == "Taurus &amp; Virgo"
+            and all(html.unescape(s.cev[x]["description"]) == html.unescape(C3[x]["description"]).replace(*c[0]).replace(*c[1]) and s.cev[x]["title"] == C3[x]["title"] for x, c in P["metin_ceviri"].items()))
+
+
+s, d = kur3(); P["yedek_sha256"] = ""; r = str(kos(s, "yaz", d))
+kontrol("plan 3: yedek sabitlenmeden yaz DUR, yazim yok", r.startswith("DUR") and "yedek" in r and not s.yazim and P3_ASIL["yedek_sha256"] == P3_ASIL["yedek_kosu"] == "")
+s, d = kur3(); P["film"]["eski_id"] = None; q = json.loads(Path(d, "DURUM.json").read_text()); q["bizim_film"] = {"7": P["film"]["sha256"]}; Path(d, "DURUM.json").write_text(json.dumps(q)); r = str(kos(s, "yaz", d)); P["film"]["eski_id"] = 7
+kontrol("plan 3: film numarasi bosken yaz DUR, yazim yok", r.startswith("DUR") and "eski_id" in r and not s.yazim and P3_ASIL["film"]["eski_id"] is None)
+s, d = kur3(); eski3 = (html.unescape(s.L["description"]), ceviri_ham(s))
+kontrol("plan 3 yaz: PASS; 1 aciklama + 9 ceviri + 5 gorsel + 1 renk bagi", kos(s, "yaz", d) == 0 and yeni3_mi(s, d) and [y[0] for y in s.yazim] == ["PATCH"] + ["PUT"] * 9 + ["POST"] * 6)
+kontrol("plan 3 kontrol: yeni PASS, eski FAIL", kos(s, "kontrol", d) == 0 and kos(s, "kontrol", d, hedef="eski") == 1)
+kontrol("plan 3 geri: PASS; metin ve yalniz 10-14 geri konur", kos(s, "geri", d) == 0 and (html.unescape(s.L["description"]), ceviri_ham(s)) == eski3 and [x["listing_image_id"] for x in s.R[:9]] == list(range(101, 110)) and [s.dosya[x["listing_image_id"]] for x in s.R[9:]] == [b"eski%d" % i for i in range(10, 15)])
+for ne in ("kes", "kayip"):
+    kotu = []
+    for i in range(1, 17):
+        s, d = kur3(); setattr(s, ne, i); kos(s, "yaz", d)
+        if kos(s, "yaz", d) != 0 or not yeni3_mi(s, d):
+            kotu.append(i)
+    kontrol(f"plan 3: {ne}: her kesinti noktasi ikinci kosuda toparlanir {kotu}", not kotu)
+s, d = kur3(); s.film[0] = s._film(8); r = str(kos(s, "yaz", d))
+kontrol("plan 3 yaz: film plandaki degil -> DUR, yazim yok", r.startswith("DUR") and "taninmiyor" in r and not s.yazim)
 P.clear(); P.update(P1)
 
 # --- izin listesi
@@ -617,7 +673,7 @@ def kapili(t):
             and t.index("kilit_bekle.py") < t.index("TEMP/ETSY_TOKEN.json") < t.index("secrets.ETSY_API_KEY"))
 
 
-kontrol("is akisi: tur 1 -> plan 1, tur 2 -> plan 2; kosu adinda plan yazar", "BB_PLAN: ${{ inputs.tur == '1' && 'boga_basak_ilan.json' || 'boga_basak_ilan_2.json' }}\n" in YML
+kontrol("is akisi: tur 1 -> plan 1, tur 3 -> plan 3, tur 2 -> plan 2; kosu adinda plan yazar", "BB_PLAN: ${{ inputs.tur == '1' && 'boga_basak_ilan.json' || inputs.tur == '3' && 'boga_basak_ilan_3.json' || 'boga_basak_ilan_2.json' }}\n" in YML and 'options: ["3", "2", "1"], default: "2"' in YML
         and "\nrun-name: boga-basak-ilan ${{ inputs.mod }} plan ${{ inputs.tur }}\n" in YML)
 kontrol("is akisi: kapi sablonu birebir, kilit tokendan once", kapili(YML))
 kontrol("is akisi: bozuk kapi yakalanir", not any(kapili(YML.replace(a_, b_, 1)) for a_, b_ in (("    environment: serdar-yayin\n", ""), ("    needs: serdar-onay\n", ""), ('[ "$REF" = "refs/heads/main" ]', "true"),

@@ -71,7 +71,7 @@ class Ilan:
         boy = list(zip(d["boy"] if eski else ASIL["boylar"], FIYAT))
         boy.insert(9, (ASIL["kaldir_boy_eski" if eski else "kaldir_boy"], 112.49))
         self.kim, self.taban = {}, no * 10000
-        self.L = dict(listing_id=int(r["listing_id"]), state="active", title=f"{self.a} &amp; {self.b}", description=html.escape(self.metin("en")), tags=["x gifts"], materials=["matte art paper"], shop_section_id=5,
+        self.L = dict(listing_id=int(r["listing_id"]), state="active", title=html.escape(self.baslik("en")), description=html.escape(self.metin("en")), tags=["x gifts"], materials=["matte art paper"], shop_section_id=5,
                       taxonomy_id=1, shipping_profile_id=9, return_policy_id=8, who_made="i_did", when_made="made_to_order", is_supply=False, should_auto_renew=True, is_customizable=False,
                       is_personalizable=True, listing_type="physical", processing_min=4, processing_max=7, language="en-US", price=dict(amount=3749, divisor=100), production_partners=[dict(production_partner_id=6)])
         self.renk_once = eski                             # 17 eski ilanda once renk, sonra boy sorulur (canli okuma 24 Ara)
@@ -81,7 +81,7 @@ class Ilan:
         self.bag = [dict(property_id=200, value_id=self.kim[(200, c)], image_id=self.taban + 7 + i) for i, c in enumerate(self.renk)]
         ad = [f"Name Under {self.a} (Left)", f"Name Under {self.a} (Right)"] if self.a == self.b else [f"Name Under {self.a}", f"Name Under {self.b}"]
         self.soru = [dict(question_text=t, required=True) for t in (*ad, "Your message")]
-        self.cev = {x: dict(title=f"{x} &amp; T", description=html.escape(self.metin(x)), tags=["a b", "c&#39;d"]) for x in B.DILLER}
+        self.cev = {x: dict(title=html.escape(self.baslik(x)), description=html.escape(self.metin(x)), tags=["a b", "c&#39;d"]) for x in B.DILLER}
         self.film = [dict(video_id=self.taban + 77, video_url=f"https://v.etsystatic.com/video/{self.taban + 77}.mp4", width=1, height=1, video_state="active")]
 
     def metin(self, x, yeni=False):
@@ -91,6 +91,10 @@ class Ilan:
         for e, y in c if yeni else []:
             t = t.replace(e, y)
         return t
+
+    def baslik(self, x, yeni=False):
+        c = (ASIL["baslik_yengec"] if x == "en" else ASIL["baslik_yengec_ceviri"][x])[0]
+        return f"{self.a} & {self.b} {x}, {c[0 if 'Cancer' in (self.a, self.b) and not yeni else 1]}, {self.b} Gifts"
 
     def _k(self, p, v):
         return self.kim.setdefault((p, v), self.taban + 5000 + len(self.kim))
@@ -111,6 +115,7 @@ class Ilan:
 class Magaza:
     def __init__(self, kota=5000, kes=None, kayip=None):
         self.I = {T.ILANLAR[c]["listing_id"]: Ilan(c, i + 1) for i, c in enumerate(UC)}
+        self.araya = None                                 # envanter yazildiktan hemen sonra araya giren elle degisiklik
         self.kota, self.kes, self.kayip, self.yazim, self.sayac, self.dus, self.istek, self.boy_one = kota, kes, kayip, [], 900000, 0, 0, False
 
     def _yanit(self, j, kod=200):
@@ -141,6 +146,8 @@ class Magaza:
                                  p["offerings"][0]["readiness_state_id"]) for w, p in zip(v, json["products"])])
             var = {v["value_ids"][0] for p in x.inv["products"] for v in p["property_values"]}
             x.bag = [b for b in x.bag if b["value_id"] in var]
+            if self.araya:
+                self.araya(x)
         elif method == "DELETE" and son.startswith("/images/"):
             x.R = [g for g in x.R if g["listing_image_id"] != int(son[8:])]
             x.bag = [b for b in x.bag if b["image_id"] != int(son[8:])]
@@ -148,8 +155,8 @@ class Magaza:
             assert all(b["image_id"] in {g["listing_image_id"] for g in x.R} for b in json["variation_images"])
             x.bag = json["variation_images"]
         elif (method, son) == ("PATCH", ""):
-            assert set(data) == {"description"}
-            x.L["description"] = html.escape(data["description"])
+            assert data and set(data) <= ({"description", "title"} if "Cancer" in (x.a, x.b) else {"description"})
+            x.L.update({k: html.escape(v) for k, v in data.items()})
         elif method == "PUT" and son.startswith("/translations/"):
             x.cev[son[-2:]] = dict(title=html.escape(data["title"]), description=html.escape(data["description"]), tags=[html.escape(g) for g in data["tags"].split(",")])
         else:
@@ -229,7 +236,7 @@ def tamam(s, c):
     renk = ASIL["donusum"]["yeni_renk"]
     return (dosya == [f"{c}{g['dosya']}".encode() for g in ASIL["gorseller"]] and alt == beklenen_alt and sec == ([[b, k, "", f, 999, True, 4] for k in renk for b, f in zip(ASIL["boylar"], FIYAT)] if c in ASIL["eski_renkli"] else [[b, k, "", f, 999, True, 4] for b, f in zip(ASIL["boylar"], FIYAT) for k in renk])
             and sira == [[200, 513] if c in ASIL["eski_renkli"] else [513, 200]] * 78
-            and html.unescape(L["description"]) == esk.metin("en", True) and cev == {d: dict(esk.hal()[4][d], description=B.duz(esk.metin(d, True))) for d in B.DILLER} and {k: v for k, v in L.items() if k != "description"} == {k: v for k, v in esk.L.items() if k != "description"}
+            and html.unescape(L["description"]) == esk.metin("en", True) and cev == {d: dict(esk.hal()[4][d], title=esk.baslik(d, True), description=B.duz(esk.metin(d, True))) for d in B.DILLER} and {k: v for k, v in L.items() if k != "description"} == {**{k: v for k, v in esk.L.items() if k != "description"}, "title": html.escape(esk.baslik("en", True))}
             and film == esk.film and soru == esk.soru and bag == {k: 8 + i for i, k in enumerate(renk)})
 
 
@@ -240,7 +247,7 @@ kontrol("plan: 77 cift, her biri 14 dosya ozeti; Boga-Basak yok; butun ozetler f
         and all(len(v) == 14 for v in ASIL["gorsel_sha"].values()) and len({x for v in ASIL["gorsel_sha"].values() for x in v}) == 77 * 14)
 kontrol("plan: 17 eski renkli cift; donusum 13 boyu birebir karsilar", len(set(ASIL["eski_renkli"])) == 17 and set(ASIL["eski_renkli"]) <= set(ASIL["gorsel_sha"]) and list(ASIL["donusum"]["boy"].values()) == ASIL["boylar"]
         and all(re.sub(r"[″\"].*| \(.*", "", e) == y.rstrip('"') for e, y in ASIL["donusum"]["boy"].items()))
-P1, P2 = (json.loads(Path(B.__file__).with_name(x).read_text(encoding="utf-8")) for x in B.PLANLAR)
+P1, P2 = (json.loads(Path(B.__file__).with_name(x).read_text(encoding="utf-8")) for x in B.PLANLAR[:2])
 esit = lambda t, x, c: E.ARTWORK_NOTE_CERCEVESIZ[x].endswith(c[2][1]) or c[2][1] in E.ARTWORK_NOTE_CERCEVESIZ[x]      # noqa: E731
 kontrol("plan: cumlelerin son hali Boga-Basak'ta onaylananla ayni", [y for _, y in ASIL["metin"][:3]] == [P1["metin"][0][1]] + [y for _, y in P2["metin"]]
         and all([y for _, y in ASIL["metin_ceviri"][x][:3]] == [y for _, y in P2["metin_ceviri"][x]] and esit(None, x, ASIL["metin_ceviri"][x]) for x in B.DILLER))
@@ -270,6 +277,16 @@ kontrol("plan: eski ceviri cumleleri 77 ilanin her birinde tam 1 kez (depodaki o
 kontrol("plan: uzun tire ve yasak ifade yok; gorsel yazilari 250 harfin altinda", not re.search("[–—]", ham) and not any(E.metin_yasak_kapisi("POST", "/shops/1/listings/1/images", data={"alt_text": g["alt"]}, mod="ENGEL") for c in ASIL["gorsel_sha"] for g in T.plan_kur(c)["gorseller"])
         and all(len(g["alt"]) <= 250 for c in ASIL["gorsel_sha"] for g in T.plan_kur(c)["gorseller"]))
 kontrol("plan: grup varsa her ilani plandaki ciftten, ayni ilan iki grupta degil", all(c in ASIL["gorsel_sha"] for g in ASIL["gruplar"].values() for c in g) and len([c for g in ASIL["gruplar"].values() for c in g]) == len({c for g in ASIL["gruplar"].values() for c in g}))
+
+B12 = {"en": ASIL["baslik_yengec"], **ASIL["baslik_yengec_ceviri"]}
+kontrol("plan: baslik yalniz 12 Yengecli ilanda degisir, 10 dilde 1 soz; yasak ifade yok; ozet sabit", set(B12) == {"en", *B.DILLER} and all(len(c) == 1 for c in B12.values())
+        and all((T.plan_kur(c)["baslik"], T.plan_kur(c)["baslik_ceviri"]) == ((B12["en"], ASIL["baslik_yengec_ceviri"]) if "CANCER" in c else ([], {})) for c in ASIL["gorsel_sha"])
+        and not any(E.RU_YASAK.search(c[0][1]) or E.metin_yasak_kapisi("PATCH", "/shops/1/listings/1", data={"title": c[0][1]}, mod="ENGEL") for c in B12.values())
+        and B.sha(json.dumps(B12, ensure_ascii=False, sort_keys=True).encode()) == "d2b05cc22f60d4e83e61731015d5d38470856e42eb139b6f69cacfd1b10f3ff1")
+_yg = {r["listing_id"] for r in CSV if "CANCER" in r["cift"]}
+_bs = {x: {str(t["listing_id"]): B.duz(t["title"]) for t in json.loads((KOK / f"data/ilan_ceviri/CEVIRI_{x}.json").read_text(encoding="utf-8"))} for x in B.DILLER}
+kontrol("plan: eski baslik sozu 12 Yengecli ilanda tam 1 kez, oburlerinde yok; yeni soz oburlerinin kalibi; 140 harfi asmaz", len(_yg) == 12 and all(
+    _bs[x][r["listing_id"]].count(B12[x][0][0]) == (r["listing_id"] in _yg) and (r["listing_id"] in _yg or B12[x][0][1] in _bs[x][r["listing_id"]]) and len(_bs[x][r["listing_id"]].replace(*B12[x][0])) <= 140 for x in B.DILLER for r in CSV))
 
 # --- yazim
 s, d = kur(); once = {i: x.hal() for i, x in s.I.items()}
@@ -309,6 +326,24 @@ for ne in ("kes", "kayip"):
             if kos(s2, "geri", d2) != 0 or s2.I[T.ILANLAR[c]["listing_id"]].hal() != once:
                 kotu.append(("geri", i, ilk))
         kontrol(f"{ne} ({c}): 26 kesinti noktasinin hepsinde yeniden yaz ve geri toparlar {kotu[:3]}", not kotu)
+
+# --- baslik (12 Yengecli ilan)
+s, d = kur([UC[2]]); lid = T.ILANLAR[UC[2]]["listing_id"]; x = s.I[lid]; ilk = copy.deepcopy(x); kos(s, "yaz", d); n = len(s.yazim)
+yarim = lambda: (lambda p: p.write_text(json.dumps({k: v for k, v in json.loads(p.read_text()).items() if k != "bitti"})))(Path(d, "DURUM", lid + ".json"))      # noqa: E731  biten ilan atlanir; yarim kalmis sayilsin
+yarim(); x.L["title"], x.cev["fr"]["title"] = ilk.L["title"], ilk.cev["fr"]["title"]
+kontrol("baslik: kontrol eski basligi FAIL sayar; yeniden yaz yalniz EN baslik + fr cevirisi (+ her kosuda yenilenen renk bagi) yazar", kos(s, "kontrol", d) == 1 and kos(s, "yaz", d) == 0 and tamam(s, UC[2]) and [(a, c) for a, _, c in s.yazim[n:]] == [("PATCH", ""), ("PUT", "/translations/fr"), ("POST", "/variation-images")])
+for ad, boz in (("EN", lambda x: x.L.update(title="Aries & Cancer baska")), ("ceviri", lambda x: x.cev["de"].update(title="baska"))):
+    for m_ in ("yaz", "geri"):
+        yarim(); boz(s.I[lid]); n = len(s.yazim); r = str(kos(s, m_, d))
+        kontrol(f"baslik: {ad} basligi ne eski ne yeni -> {m_} DUR, yazim yok", r.startswith("DUR") and "yedekten farkli" in r and len(s.yazim) == n)
+        s.I[lid].L["title"], s.I[lid].cev["de"]["title"] = html.escape(ilk.baslik("en", True)), html.escape(ilk.baslik("de", True))
+s, d = kur([UC[2]]); T.TOPLU["baslik_yengec"] = [["olmayan soz", "z"]]; r = str(kos(s, "yaz", d))
+kontrol("baslik: soz baslikta yok -> DUR, istek yok", "basliginda" in r and "0 kez" in r and s.istek == 0)
+
+for c in (UC[0], UC[2]):
+    for ad, boz in (("EN basligi", lambda x: x.L.update(title="elle")), ("de basligi", lambda x: x.cev["de"].update(title="elle")), ("de etiketi", lambda x: x.cev["de"].update(tags=["elle"])), ("yayin durumu", lambda x: x.L.update(state="draft"))):
+        s, d = kur([c]); s.araya = boz; r = str(kos(s, "yaz", d)); x = s.I[T.ILANLAR[c]["listing_id"]]; o = copy.deepcopy(x); boz(o)
+        kontrol(f"kosu sirasinda elle degisen {ad} ({c}) -> DUR, ezilmez", r.startswith("DUR") and (x.L["title"], x.L["state"], x.cev["de"]) == (o.L["title"], o.L["state"], o.cev["de"]) and not any(y[2] in ("/translations/de", "/images") or (y[2] == "" and ad != "de basligi" and ad != "de etiketi") for y in s.yazim))
 
 # --- durma
 s, d = kur(); s.kes = 40; r = kos(s, "yaz", d); y = {b for _, b, _ in s.yazim}
