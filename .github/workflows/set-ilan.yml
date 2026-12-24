@@ -10,7 +10,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "set", required: true, type: choice, options: [uclu, ikili, kedi, kopek], default: uclu}
+      urun: {description: "set", required: true, type: choice, options: [uclu, ikili, kedi, kopek, takvim], default: uclu}
       mod: {description: "oku | taslak | yenile | yayin | yenile_yayin | kontrol", required: true, type: choice, options: [oku, taslak, yenile, yayin, yenile_yayin, kontrol], default: oku}
       confirm: {description: "taslak: SET_ILAN_TASLAK | yenile: SET_ILAN_YENILE | yayin: SET_ILAN_YAYIN | yenile_yayin: SET_ILAN_YENILE_YAYIN", required: false, default: ""}
 jobs:
@@ -109,6 +109,7 @@ jobs:
           set -euo pipefail
           pip install -q requests==2.34.2 -r scripts/siparis_yeni/gereksinim.txt
           python3 scripts/etsy/test_set_ilan_ac.py
+          python3 scripts/etsy/test_set_ilan_takvim.py
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
       - name: rclone.conf + gorseller + film (Etsy disi, kilitten ONCE)

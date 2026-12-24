@@ -12,6 +12,8 @@ ana_ilan_ac.py'nin denenmis adimlarini kullanir; icerik set_<urun>.json'dadir. u
   --mod yenile_yayin : --confirm SET_ILAN_YENILE_YAYIN (tek serdar-yayin onayi). Once yayinin on kosullari (siparis, metin, kota), sonra yenile; geri okuma temizse yayin. Temiz degilse ilan taslak kalir.
   --mod kontrol : SALT OKUMA. Taslagin her alani beklenenle karsilastirilir; Etsy'deki gorsel ve film adresleri KONTROL.json'a yazilir.
 Ana ilandan farklari: fiyat plandan gelir (referanstan degil), renk-gorsel bagi yoktur, film vardir.
+Seceneksiz urun ("tek": true, basili takvim, Serdar 24 Ara 13:24 "Evet"): tek fiyat, boy / renk secenegi yok (renk soruda). Kargo profili ve uretim ortagi referanstan degil plandan gelir
+("kargo": no, ad, ulkeler; "ortak": no'lar) ve canlida denetlenir. oku bu urunde profilleri ve ortaklari MAGAZA.json'a yazar. "gecici": true iken yalniz oku kosar.
 Filmsiz set: planda "film": null yazilidir; film yuklenmez, ilanda film varsa DUR / FAIL. Film sonradan plana yazilirsa ayni kosu ekler."""
 import argparse
 import hashlib
@@ -31,10 +33,10 @@ E = A.E
 CONFIRM = "SET_ILAN_TASLAK"
 ONAY = {"taslak": CONFIRM, "yenile": "SET_ILAN_YENILE", "yayin": "SET_ILAN_YAYIN", "yenile_yayin": "SET_ILAN_YENILE_YAYIN"}
 YAYIN_ISTEK = 60      # yayin: PATCH + sonrasindaki en cok 6 kontrol turu
-URUNLER = ("uclu", "ikili", "kedi", "kopek")
+URUNLER = ("uclu", "ikili", "kedi", "kopek", "takvim")
 PLAN_KOK = Path(__file__).resolve().parent
 FILM_TUR, FILM_SN = 12, 10
-_referans, _kontrol, _dosyalar = A.referans, A.kontrol, A.gorsel_dosyalari
+_referans, _kontrol, _dosyalar, _secenekler, _envanter = A.referans, A.kontrol, A.gorsel_dosyalari, A.secenekler, A.envanter
 
 
 class Istemci(A.Istemci):
@@ -69,8 +71,65 @@ def plan_kur(urun):
         A.dur(f"set_{urun}.json: film alani yok (filmsiz set icin null yazilir)")
     P.setdefault("aciklama_yayin", P["aciklama"])   # farkliysa yeni metin yayin istegiyle gider
     A.PLAN, A.ISTEK = P, 200 + E.KAPAT_ISTEK
-    A.referans, A.kontrol, A.gorsel_dosyalari, A.renk_bagla = referans, kontrol, dosyalar, film_yukle
+    tek = bool(P.get("tek"))
+    if tek and (len(P["boylar"]) != 1 or P["boylar"][0][0] or P["renkler"] != [""]):
+        A.dur(f"set_{urun}.json: seceneksiz urunde boylar [[\"\", fiyat]] ve renkler [\"\"] olmali")
+    A.referans, A.kontrol, A.gorsel_dosyalari, A.renk_bagla = referans_tek if tek else referans, kontrol, dosyalar, film_yukle
+    A.secenekler, A.envanter = (secenek_tek, envanter_tek) if tek else (_secenekler, _envanter)
     return P
+
+
+def secenek_tek(inv):
+    """Seceneksiz ilanin envanteri -> [("", "", fiyat, adet, acik, hazirlik)]. Secenek ya da birden cok urun / teklif varsa DUR."""
+    U = [p for p in inv.get("products") or [] if not p.get("is_deleted")]
+    O = [o for p in U for o in p.get("offerings") or [] if not o.get("is_deleted")]
+    if len(U) != 1 or len(O) != 1 or U[0].get("property_values"):
+        A.dur(f"envanter bicimi beklenen degil (seceneksiz tek urun): {len(U)} urun, {len(O)} teklif")
+    o = O[0]
+    return [("", "", A.fiyat(o["price"]), o.get("quantity"), bool(o.get("is_enabled")), o.get("readiness_state_id"))]
+
+
+def envanter_tek(ref):
+    _, _, f, n, a, h = A.beklenen_secenek(ref)[0]
+    return dict(products=[dict(sku="", property_values=[], offerings=[dict(price=f, quantity=n, is_enabled=a, readiness_state_id=h)])], price_on_property=[], quantity_on_property=[], sku_on_property=[])
+
+
+def hedef_ulkeler(p):
+    """kargo profili -> [(ulke ya da bolge, ilk ucret, ek ucret)]"""
+    return sorted((str(x.get("destination_country_iso") or x.get("destination_region")), A.fiyat(x["primary_cost"]), A.fiyat(x["secondary_cost"])) for x in p.get("shipping_profile_destinations") or [])
+
+
+def magaza(api, shop):
+    """Olcum (salt okuma): kargo profilleri ve uretim ortaklari."""
+    prof = (api.get(f"/shops/{shop}/shipping-profiles") or {}).get("results") or []
+    ort = (api.get(f"/shops/{shop}/production-partners") or {}).get("results") or []
+    return dict(profiller=[dict(no=p.get("shipping_profile_id"), ad=A.duz(p.get("title")), cikis=p.get("origin_country_iso"), posta=p.get("origin_postal_code"), hedef=len(p.get("shipping_profile_destinations") or []),
+                                ilk=(p.get("shipping_profile_destinations") or [])[:8]) for p in prof],
+                ortaklar=[dict(no=o.get("production_partner_id"), ad=A.duz(o.get("partner_name")), yer=A.duz(o.get("location"))) for o in ort])
+
+
+def referans_tek(api, shop):
+    """Seceneksiz urun: uretim / iade / yenileme ayarlari referans posterden; kargo profili, ortak, hazirlik tanimi ve ozellikler plandan, hepsi canlida denetlenir."""
+    P = A.PLAN
+    L = api.get(f"/listings/{P['referans']}")
+    if L.get("state") != "active" or [k for k in A.ZORUNLU if L.get(k) in (None, "")]:
+        A.dur(f"referans {P['referans']}: yayinda degil ya da zorunlu ayar bos")
+    kargo = api.get(f"/shops/{shop}/shipping-profiles/{P['kargo']['no']}") or {}
+    if (kargo.get("shipping_profile_id"), A.duz(kargo.get("title")), hedef_ulkeler(kargo)) != (P["kargo"]["no"], P["kargo"]["ad"], sorted(map(tuple, P["kargo"]["ulkeler"]))):
+        A.dur(f"kargo profili plandaki gibi degil: {kargo.get('title')!r} {hedef_ulkeler(kargo)[:5]}")
+    ort = {o.get("production_partner_id") for o in (api.get(f"/shops/{shop}/production-partners") or {}).get("results") or []}
+    if not P["ortak"] or not set(P["ortak"]) <= ort:
+        A.dur(f"uretim ortagi magazada yok: {P['ortak']}")
+    kat = {A.duz(p.get("name")): p for p in (api.get(f"/seller-taxonomy/nodes/{P['kategori']}/properties") or {}).get("results") or []}
+    hedef = {}
+    for a, deger in P["ozellik_yeni"].items():
+        v = {A.duz(x["name"]): int(x["value_id"]) for x in (kat.get(a) or {}).get("possible_values") or []}
+        if [d for d in deger if d not in v or "," in d]:
+            A.dur(f"kategori ozelligi {a} / {deger} yok; canli {sorted(v)[:30]}")
+        hedef[a] = dict(property_id=int(kat[a]["property_id"]), value_ids=[v[d] for d in deger], values=list(deger))
+    gun = tuple(P["hazirlik_gun"])
+    hz = H.tanim_bul(H.tanimlar(api, shop), gun) or A.dur(f"magazada {gun[0]}-{gun[1]} is gunluk hazirlik tanimi yok")
+    return dict(ayar=dict({k: L[k] for k in A.KOPYA if L.get(k) is not None}, shipping_profile_id=P["kargo"]["no"]), ortaklar=sorted(P["ortak"]), hazirlik=hz, ozellik=hedef, sira=[("", "")])
 
 
 def referans(api, shop):
@@ -409,8 +468,15 @@ def main(argv=None):
         store.refresh()
     api = Istemci(store)
     api.yayin_modu = a.mod == "yayin"
+    if P.get("gecici") and a.mod != "oku":
+        A.dur("plan gecici: once oku ciktisindan kargo profili, ortak ve ozellikler secilir")
+    if a.mod == "oku" and P.get("tek"):
+        A.kaydet(a.out, "MAGAZA.json", magaza(api, shop))
     if a.mod == "oku":                              # referanstan ONCE: ozellik adi yanlissa asagidaki DUR'dan once liste elde kalsin
         A.kaydet(a.out, "KATEGORI.json", kategori(api))
+    if P.get("gecici"):
+        E.log(f"PLAN GECICI: yalniz olcum yapildi (KATEGORI.json{', MAGAZA.json' if P.get('tek') else ''}) | kota {api.remaining}")
+        return 0
     ref = A.referans(api, shop)
     A.kaydet(a.out, "REFERANS.json", dict(ref, linkler=linkler(api) if a.mod != "kontrol" else None))
     E.log(f"REFERANS {P['referans']} PASS | set {len(P['boylar'])} boy x {len(P['renkler'])} renk | ozellik {({k: v['values'] for k, v in ref['ozellik'].items()})} | kota {api.remaining}")
