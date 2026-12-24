@@ -1,4 +1,5 @@
 name: boga-basak-ilan
+run-name: boga-basak-ilan ${{ inputs.mod }} plan ${{ inputs.tur }}
 # TEK ILAN: yayindaki Boga-Basak cift posteri (4570226386). Serdar 23 Ara 2026 "ok": yeni 14 gorsel yalniz bu ilana, 24x30 ayni anda kalkar. Betik: scripts/etsy/boga_basak_ilan.py.
 # yedek / kontrol: SALT OKUMA. yaz: gorsel + secenek + metin cumlesi yazar (confirm BOGA_BASAK_CANLI + Serdar onayi). geri: yedege doner (confirm BOGA_BASAK_GERI + Serdar onayi).
 # film: YALNIZ film, tek yon (scripts/etsy/boga_basak_film.py; confirm BOGA_BASAK_FILM + Serdar onayi), gorsel kosusundan SONRA ayri kosu.
@@ -11,6 +12,7 @@ on:
     inputs:
       mod: {description: "yedek | kontrol | yaz | geri | film", required: true, type: choice, options: [yedek, kontrol, yaz, geri, film], default: yedek}
       hedef: {description: "kontrol icin: yeni (planlanan hal) | eski (yedekteki hal)", type: choice, options: [yeni, eski], default: yeni}
+      tur: {description: "plan: 2 (cerceve + ceviri boy cumlesi + 2. gorsel; Serdar 24 Ara) | 1 (14 gorsel, 13 boy; 24 Ara yazildi)", type: choice, options: ["2", "1"], default: "2"}
       confirm: {description: "yaz: BOGA_BASAK_CANLI | geri: BOGA_BASAK_GERI | film: BOGA_BASAK_FILM", required: false, default: ""}
 jobs:
   serdar-onay:
@@ -64,6 +66,7 @@ jobs:
       YON: ${{ inputs.hedef }}
       CONFIRM: ${{ inputs.confirm }}
       HEDEF: gdrive:ASTROLOVE/TEMP/BOGA_BASAK_ILAN
+      BB_PLAN: ${{ inputs.tur == '1' && 'boga_basak_ilan.json' || 'boga_basak_ilan_2.json' }}
     steps:
       - name: Serdar onay sonucu (yazim modunda zorunlu)
         env:
@@ -120,7 +123,7 @@ jobs:
             echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
           fi
           if [ "$MOD" != "yedek" ]; then   # butunlugu betik sha256 ile dogrular
-            KOSU=$(python3 -c "import json; print(json.load(open('scripts/etsy/boga_basak_ilan.json'))['yedek_kosu'])")
+            KOSU=$(python3 -c "import json; print(json.load(open('scripts/etsy/$BB_PLAN'))['yedek_kosu'])")
             [ -n "$KOSU" ] && [[ "$KOSU" =~ ^[0-9]+_[0-9]+$ ]] || { echo "::error::planda yedek kosusu yok"; exit 1; }
             rclone copy "$HEDEF/$KOSU/YEDEK" _yedek -q
             rclone copy "$HEDEF/GORSEL" _medya -q
@@ -147,7 +150,7 @@ jobs:
             [ -f _work/DURUM.json ] || echo '{}' > _work/DURUM.json
             rclone copyto _work/DURUM.json "$HEDEF/DURUM.json"
           fi
-      - name: boga-basak ilan (${{ inputs.mod }})
+      - name: boga-basak ilan (${{ inputs.mod }}, plan ${{ inputs.tur }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
           ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
