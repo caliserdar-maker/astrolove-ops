@@ -6,9 +6,10 @@ ana_ilan_ac.py'nin denenmis adimlarini kullanir; icerik set_<urun>.json'dadir. u
   --mod oku     : SALT OKUMA. Referans posterin ayarlari ve fiyatlari, aciklamadaki magaza linkleri, ayni baslikli ilan; kategorinin ozellikleri KATEGORI.json'a.
   --mod taslak  : --confirm SET_ILAN_TASLAK. Taslagi acar ya da yarim taslagi tamamlar; en son filmi yukler, her alani geri okur.
   --mod yenile  : --confirm SET_ILAN_YENILE (is akisinda serdar-yayin onayi). Yalniz TASLAKTA: plandaki ozeti ya da alt metni degisen gorseller ayni sirada degistirilir; plandaki "film_eski" ise
-                  silinip yeni film yuklenir ("film": null ise yalniz silinir). Metin degismez. Yarida kalirsa yeniden kosulur.
+                  silinip yeni film yuklenir ("film": null ise yalniz silinir). Sorularin yalniz yardim yazisi (instructions) plandan farkliysa o da yazilir; baska metin degismez. Yarida kalirsa yeniden kosulur.
   --mod yayin   : --confirm SET_ILAN_YAYIN (is akisinda serdar-yayin onayi). Taslaktaki gorsel ve film plandakiler + siparis sistemi urunu taniyor ve aciksa
                   state=active + yeni aciklama ("aciklama_yayin") tek istekte; sonra canli geri okunur. Planda hala eski film varsa DUR.
+  --mod yenile_yayin : --confirm SET_ILAN_YENILE_YAYIN (tek serdar-yayin onayi). Once yayinin on kosullari (siparis, metin, kota), sonra yenile; geri okuma temizse yayin. Temiz degilse ilan taslak kalir.
   --mod kontrol : SALT OKUMA. Taslagin her alani beklenenle karsilastirilir; Etsy'deki gorsel ve film adresleri KONTROL.json'a yazilir.
 Ana ilandan farklari: fiyat plandan gelir (referanstan degil), renk-gorsel bagi yoktur, film vardir.
 Filmsiz set: planda "film": null yazilidir; film yuklenmez, ilanda film varsa DUR / FAIL. Film sonradan plana yazilirsa ayni kosu ekler."""
@@ -27,7 +28,7 @@ import ana_ilan_ac as A  # noqa: E402
 
 E = A.E
 CONFIRM = "SET_ILAN_TASLAK"
-ONAY = {"taslak": CONFIRM, "yenile": "SET_ILAN_YENILE", "yayin": "SET_ILAN_YAYIN"}
+ONAY = {"taslak": CONFIRM, "yenile": "SET_ILAN_YENILE", "yayin": "SET_ILAN_YAYIN", "yenile_yayin": "SET_ILAN_YENILE_YAYIN"}
 YAYIN_ISTEK = 60      # yayin: PATCH + sonrasindaki en cok 6 kontrol turu
 URUNLER = ("uclu", "ikili", "kedi", "kopek")
 PLAN_KOK = Path(__file__).resolve().parent
@@ -222,21 +223,52 @@ def eski_film_sil(api, shop, lid):
     return []
 
 
+def soru_yardimi(api, shop, lid):
+    """Taslaktaki sorular plandakinden YALNIZ yardim yazisinda ayriliyorsa -> plani yazan islev; ayni ise None; baska fark: DUR."""
+    canli, hedef = A.soru_ozeti(A.sorular(api, lid)), A.soru_ozeti(A.PLAN["sorular"])
+    if canli == hedef:
+        return None
+    if [(*q[:4], q[5]) for q in canli] != [(*q[:4], q[5]) for q in hedef]:
+        A.dur(f"{lid} sorulari plandakinden farkli (yalniz yardim yazisi degil); hicbir sey yazilmadi")
+    if E.metin_yasak_kapisi("POST", f"/shops/{shop}/listings/{lid}/personalization", data={"question_text": json.dumps(A.PLAN["sorular"], ensure_ascii=False)}, mod="ENGEL"):
+        A.dur("soru metninde yasak ifade var")
+
+    def yaz():
+        if api.get(f"/listings/{lid}").get("state") != "draft":
+            A.dur(f"{lid} taslak degil; sorular yazilmadi")
+        api.lid = str(lid)
+        api.post_json(f"/shops/{shop}/listings/{lid}/personalization?supports_multiple_personalization_questions=true", {"personalization_questions": A.PLAN["sorular"]})
+        E.log("  soru yardim yazilari yenilendi")
+    return yaz
+
+
 def yenile(api, shop, ref, medya, durum_yol, out):
-    """Yalniz taslakta gorsel + film degisimi. Metin / ayar farki ilk yazimdan ONCE DUR verir."""
+    """Yalniz taslakta gorsel + film + soru yardim yazisi degisimi. Baska metin / ayar farki ilk yazimdan ONCE DUR verir."""
     yeni_film_kapisi()
     A.gorsel_dosyalari(medya)
     lid = A.durum_oku(durum_yol).get("listing_id") or A.dur("durum dosyasi yok: taslak acilmamis")
     k, eski = kontrol(api, shop, lid, ref, "draft")
     kotu = sorted({a for a, v in k.items() if not v} - {"gorsel_sayi_alt", "gorsel_boy", "film"})
     A.kaydet(out, "ONCE.json", dict(kotu=[a for a, v in k.items() if not v], canli=eski))
+    d, no = A.durum_oku(durum_yol), [str(v.get("video_id")) for v in eski["film"]]
+    if no and d.get("film_deneme") == film_ozeti("film_eski") and film_ozeti("film_eski") and no != [str(A.PLAN["film_eski"].get("video_id"))]:
+        A.dur(f"{lid} uzerindeki film {no} plandaki eski film degil; hicbir sey yazilmadi, elle bakilmali")
+    soru = None
+    if kotu == ["soru"]:
+        soru, kotu = soru_yardimi(api, shop, lid), []
     if kotu:
         A.dur(f"{lid} taslagi beklenen degil: {kotu}; hicbir sey yazilmadi")
     film_yukle.yenile = True
     try:
+        if soru:
+            soru()
         A.gorsel_yaz(api, shop, medya, durum_yol, "draft")          # son adimi film_yukle
     finally:
         film_yukle.yenile = False
+    for _ in range(FILM_TUR):                       # film Etsy'de islenirken hazir gorunmez; asil karar asagidaki geri okumada
+        if film_tamam(filmler(api, lid)):
+            break
+        time.sleep(FILM_SN)
     return A.kontrol_yaz(api, shop, lid, ref, "draft", out)
 
 
@@ -270,6 +302,37 @@ def siparis_hazir(lid, kok=A.KOK):
     if [G.olcu_coz(b) for b, _ in P["boylar"]] != olcu or {r.casefold() for r in P["renkler"]} != set(G.RENK):
         kotu.append("boy ya da renk adlari siparis sistemindekiyle ayni degil")
     return kotu
+
+
+def yenile_yayin(api, shop, ref, medya, durum_yol, out):
+    """Tek onayla once yenile, sonra yayin. Yayinin on kosullari ilk yazimdan ONCE bakilir (yari yolda durup ikinci onay istememek icin); yayin() hepsine yeniden bakar."""
+    d = A.durum_oku(durum_yol)
+    lid = str(d.get("listing_id") or A.dur("durum dosyasi yok: taslak acilmamis"))
+    if d.get("yayin_deneme"):
+        A.dur(f"{lid} icin yayin istegi daha once gonderilmis; once --mod kontrol, ilan hala taslaksa --mod yayin")
+    kotu = siparis_hazir(lid)
+    if kotu:
+        A.dur(f"siparis sistemi hazir degil: {kotu}; hicbir sey yazilmadi")
+    if E.metin_yasak_kapisi("PATCH", f"/shops/{shop}/listings/{lid}", data=A.yayin_govde(), mod="ENGEL"):
+        A.dur("yayin metninde yasak ya da baglamli ifade var; hicbir sey yazilmadi")
+    if A.ayni_baslik(api, shop, A.PLAN["baslik"]) != [(lid, "draft")]:
+        A.dur("bu baslikta tek taslak yok; hicbir sey yazilmadi")
+    if api.remaining is None or int(api.remaining) < A.ISTEK + YAYIN_ISTEK + E.KOTA_SINIRI:
+        A.dur(f"kalan kota {api.remaining} < {A.ISTEK + YAYIN_ISTEK + E.KOTA_SINIRI}; hicbir sey yazilmadi")
+    with E.taslak_bekcisi(api, shop, lid):
+        if not yenile(api, shop, ref, medya, durum_yol, out):
+            E.log("::error::yenileme sonrasi taslak temiz degil; YAYINLANMADI")
+            return False
+    api.yayin_modu = True
+    try:
+        return yayin(api, shop, ref, durum_yol, out)
+    except BaseException:
+        if not A.durum_oku(durum_yol).get("yayin_deneme"):       # yayin istegi gitmedi: ilan bu arada kendiliginden yayina ciktiysa kapatilir (bekci bitti)
+            api.yayin_modu = api.yayin_izni = False
+            E.taslak_kapat(api, shop, lid)
+        raise
+    finally:
+        api.yayin_modu = False
 
 
 def yayin(api, shop, ref, durum_yol, out):
@@ -323,7 +386,7 @@ def linkler(api):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--urun", required=True, choices=URUNLER)
-    ap.add_argument("--mod", required=True, choices=["oku", "taslak", "yenile", "yayin", "kontrol"])
+    ap.add_argument("--mod", required=True, choices=["oku", "taslak", "yenile", "yayin", "yenile_yayin", "kontrol"])
     ap.add_argument("--confirm", default="")
     ap.add_argument("--medya", default="_medya")
     ap.add_argument("--durum", default="_work/DURUM.json")
@@ -350,6 +413,8 @@ def main(argv=None):
         d = A.durum_oku(a.durum)
         with E.taslak_bekcisi(api, shop, d.get("listing_id"), kapat=not d.get("yayin_deneme")):
             return 0 if dict(taslak=A.taslak, yenile=yenile)[a.mod](api, shop, ref, a.medya, a.durum, a.out) else 1
+    if a.mod == "yenile_yayin":
+        return 0 if yenile_yayin(api, shop, ref, a.medya, a.durum, a.out) else 1
     if a.mod == "yayin":
         return 0 if yayin(api, shop, ref, a.durum, a.out) else 1
     if a.mod == "oku":

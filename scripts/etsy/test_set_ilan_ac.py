@@ -30,7 +30,7 @@ FIYAT_ANA = [37.49, 49.99, 54.99, 62.49, 68.74, 74.99, 81.24, 87.49, 99.99, 124.
 BOYLAR = ['5×7"', '8×10"', '11×14"', '12×16"', '12×18"', '16×20"', '16×24"', '18×24"', '20×30"', '24×36"', "A4", "A3", "A2"] if PET else ['8×10"', '11×14"', '12×16"', '12×18"', '16×20"', '16×24"', '18×24"']
 OZ.update({"Art subject": (400394338806, 2534, "Zodiac"), "Orientation": (406291158455, 3460, "Vertical")})
 # set basina onayli degerler: fiyatlar, isim / mesaj sinirlari, onayli metnin ozeti, film var mi
-ONAYLI = {"uclu": ([59.99, 69.99, 79.99, 79.99, 89.99, 99.99, 99.99], [None, 11, None, 11, 35], "0107f24a0e97fe5fd3fb44efbeeb80b8a576c0f610131b5a9cbcbf4376550f06", 1),
+ONAYLI = {"uclu": ([59.99, 69.99, 79.99, 79.99, 89.99, 99.99, 99.99], [None, 11, None, 11, 35], "8ddfbaafa63c22bd500034cc0af716c14c5983a62d93ebcb364d0459f4d3e948", 1),
           "ikili": ([49.99, 59.99, 69.99, 69.99, 79.99, 89.99, 89.99], [None, 11, None, 11], "79c5b383509b9000bc6174bb27b7cbb552c83cb15ad6d406efeade179869925f", 1),
           "kedi": (FIYAT_ANA, [None, 11, None, 11, 35], "78a4ff55387842d02994dc7bbb72c1a73250ba282f008995535b6ce92555a7f7", 0),
           "kopek": (FIYAT_ANA, [None, 11, None, 11, 35], "f339c90a86dcf5ab9155b5b9eb5c7ac3618959093c3c9347605434e0f6f13d50", 0)}[URUN]
@@ -415,6 +415,60 @@ for ad, boz in {"film islemede / reddedilmis": lambda t: t.film[YENI][0].update(
                 "kota az": lambda t: setattr(t, "kota", S.YAYIN_ISTEK + E.KOTA_SINIRI - 1), "link yayinda degil": lambda t: t.link.update({LINK[-1]: "inactive"})}.items():
     t = copy.deepcopy(x); boz(t)
     kontrol(f"yayin: {ad} -> DUR, yazim yok", str(kos(t, "yayin", d2, YCONF)).startswith("DUR") and len(t.yazim) == n3)
+# --- yenile_yayin: tek onayla once yenile, sonra yayin
+YY = S.ONAY["yenile_yayin"]
+YAZ_ = ["POST", "POST", "DELETE", "POST"]
+x2, d5 = senaryo(); m0 = len(x2.yazim)
+kontrol("yenile_yayin: confirm yanlis -> DUR", all(str(kos(x2, "yenile_yayin", d5, c_)).startswith("DUR") for c_ in ("", S.CONFIRM, S.ONAY["yenile"], YCONF)) and len(x2.yazim) == m0)
+kontrol("yenile_yayin: gorsel + film, sonra tek PATCH; canli geri okuma temiz", kos(x2, "yenile_yayin", d5, YY) == 0 and [m_ for m_, _ in x2.yazim[m0:]] == [*YAZ_, "PATCH"]
+        and x2.ilan[YENI]["state"] == "active" and html.unescape(x2.ilan[YENI]["description"]) == METIN2 and len(x2.film[YENI]) == 1 and durum(d5)["yayin_deneme"] is True)
+m1 = len(x2.yazim)
+kontrol("yenile_yayin: yayindan sonra yeniden kosulursa DUR, yazim yok", str(kos(x2, "yenile_yayin", d5, YY)).startswith("DUR") and len(x2.yazim) == m1 and x2.ilan[YENI]["state"] == "active")
+for ad, boz, ne in (("siparis hazir degil", lambda t: setattr(S, "siparis_hazir", lambda lid: ["anahtar kapali"]), "siparis sistemi"), ("ikinci taslak", lambda t: t.ilan.update({888: dict(t.ilan[YENI], listing_id=888)}), "tek taslak"),
+                    ("yayin metni yasak", lambda t: yeni_plan(aciklama_yayin=METIN2 + " premium"), "yasak"), ("kota yalniz yenilemeye yeter", lambda t: setattr(t, "kota", S.A.ISTEK + S.YAYIN_ISTEK + E.KOTA_SINIRI - 1), "kalan kota"),
+                    ("fiyat bozuk", lambda t: t.inv[YENI]["products"][0]["offerings"][0]["price"].update(amount=4321), "beklenen degil"), ("yayinda", lambda t: t.ilan[YENI].update(state="active"), "taslak")):
+    t, d5 = senaryo(); m0 = len(t.yazim); boz(t); r = kos(t, "yenile_yayin", d5, YY); S.siparis_hazir = lambda lid: []; yeni_plan()
+    kontrol(f"yenile_yayin: {ad} -> ILK yazimdan once DUR", ne in str(r) and len(t.yazim) == m0)
+for i_ in range(1, 5):
+    t, d5 = senaryo(); m0 = len(t.yazim); cikaran(t, m0 + i_); r = kos(t, "yenile_yayin", d5, YY)
+    kontrol(f"yenile_yayin: {i_}. yazimdan sonra kendiliginden yayina cikarsa kapatilir, yayin istegi gitmez", r != 0 and t.yazim[m0 + i_:] == [("PATCH", f"/shops/1/listings/{YENI}")] and t.ilan[YENI]["state"] == "inactive" and "yayin_deneme" not in durum(d5))
+t, d5 = senaryo(); m0 = len(t.yazim); _p = t.post
+t.post = lambda *a_, **k_: (_p(*a_, **k_), [v_.update(video_state="processing") for v_ in t.film[YENI]])[0]
+kontrol("yenile_yayin: film Etsy'de hazir degil -> yayinlanmaz, taslak kalir", kos(t, "yenile_yayin", d5, YY) != 0 and t.ilan[YENI]["state"] == "draft" and [m_ for m_, _ in t.yazim[m0:]] == YAZ_)
+t.post = _p; t.film[YENI][0]["video_state"] = "active"; m1 = len(t.yazim)
+kontrol("yenile_yayin: film hazir olunca yeniden kosulur, yalniz PATCH", kos(t, "yenile_yayin", d5, YY) == 0 and [m_ for m_, _ in t.yazim[m1:]] == ["PATCH"] and t.ilan[YENI]["state"] == "active")
+t, d5 = senaryo(); m0 = len(t.yazim); _k = S.siparis_hazir; say_ = []
+S.siparis_hazir = lambda lid: (say_.append(1), t.ilan[YENI].update(state="active") if len(say_) == 2 else None)[0] or []
+r = kos(t, "yenile_yayin", d5, YY); S.siparis_hazir = _k
+kontrol("yenile_yayin: yenileme ile yayin istegi arasinda ilan kendiliginden yayina cikarsa kapatilir, yayin istegi gitmez", r != 0 and [m_ for m_, _ in t.yazim[m0:]] == [*YAZ_, "PATCH"] and t.ilan[YENI]["state"] == "inactive"
+        and "yayin_deneme" not in durum(d5) and html.unescape(t.ilan[YENI]["description"]) == U["aciklama"])
+t, d5 = senaryo(); m0 = len(t.yazim); t.film[YENI][0]["video_id"] = 424242
+kontrol("yenile: ilandaki film plandaki eski film degilse gorsel de yazilmaz", "eski film degil" in str(kos(t, "yenile", d5, S.ONAY["yenile"])) and len(t.yazim) == m0)
+for kod, isle, son in ((None, True, "active"), (500, True, "active"), (500, False, "draft"), (400, False, "draft")):
+    t, d5 = senaryo(); m0 = len(t.yazim); t.__class__ = Kopan; t.klasor = d5; t.ayarla("PATCH", kod, isle); r = kos2(t, "yenile_yayin", d5, YY)
+    kontrol(f"yenile_yayin: PATCH {kod} (islendi {isle}) -> basari denmez, onayli yayin geri kapatilmaz ({son})", r != 0 and t.an_.get("yayin_deneme") is True and t.ilan[YENI]["state"] == son
+            and ("yayin_deneme" in durum(d5)) == (kod != 400) and all(m_ == "PATCH" for m_, _ in t.yazim[m0 + 4:]))
+t, d5 = senaryo(); m0 = len(t.yazim); t.film[YENI][0]["video_id"] = 424242; t.film_gec = 1
+r = str(kos(t, "yenile", d5, S.ONAY["yenile"]))
+kontrol("yenile: baska film ilk okumada gorunmezse de silinmez", "silinmez" in r and t.film_gec == 0 and not any("/videos" in y_ for _, y_ in t.yazim[m0:]) and len(t.film[YENI]) == 1)
+t, d5 = senaryo(); mod_ = []; _y = S.A.gorsel_yaz
+S.A.gorsel_yaz = lambda api, *a_: (mod_.append(api.yayin_modu), _y(api, *a_))[1]
+kontrol("yenile_yayin: yenileme sirasinda yayin kapali", kos(t, "yenile_yayin", d5, YY) == 0 and mod_ == [False]); S.A.gorsel_yaz = _y
+# --- soru yardim yazisi (yenile)
+S5 = copy.deepcopy(U["sorular"]); S5[1]["instructions"] = "New help text."
+t, d5 = senaryo(); m0 = len(t.yazim); yeni_plan(sorular=S5)
+kontrol("yenile: yalniz yardim yazisi farkli -> sorular bir kez yazilir", kos(t, "yenile", d5, S.ONAY["yenile"]) == 0 and len([1 for _, y_ in t.yazim[m0:] if "/personalization" in y_]) == 1 and t.ilan[YENI]["state"] == "draft"
+        and S.A.soru_ozeti(t.soru[YENI]) == S.A.soru_ozeti(S5))
+for ad, ek in (("turu", dict(question_type="dropdown")), ("secenegi", dict(options=[dict(label="Aries")])), ("adi", dict(question_text="Other")), ("siniri", dict(max_allowed_characters=12)), ("zorunlulugu", dict(required=False))):
+    S6 = copy.deepcopy(S5); S6[1].update(ek); t, d5 = senaryo(); m0 = len(t.yazim); yeni_plan(sorular=S6)
+    kontrol(f"yenile: soru {ad} da farkli -> DUR, yazim yok", "sorulari plandakinden" in str(kos(t, "yenile", d5, S.ONAY["yenile"])) and len(t.yazim) == m0)
+t, d5 = senaryo(); m0 = len(t.yazim); yeni_plan(sorular=S5); t.inv[YENI]["products"][0]["offerings"][0]["price"].update(amount=4321)
+kontrol("yenile: yardim yazisi farki yaninda fiyat da bozuksa DUR, yazim yok", "secenek_fiyat" in str(kos(t, "yenile", d5, S.ONAY["yenile"])) and len(t.yazim) == m0)
+yeni_plan(); t, d5 = senaryo(); m0 = len(t.yazim); d5 = dk(d5, yayin_deneme=True)
+kontrol("yenile_yayin: yayin istegi kaydi varsa (ilan hala taslak) DUR, yazim yok", "daha once gonderilmis" in str(kos(t, "yenile_yayin", d5, YY)) and len(t.yazim) == m0)
+S6 = copy.deepcopy(S5); S6[1]["instructions"] = "Museum quality."; t, d5 = senaryo(); m0 = len(t.yazim); yeni_plan(sorular=S6)
+kontrol("yenile: yardim yazisinda yasak ifade -> yazim yok", "yasak" in str(kos(t, "yenile", d5, S.ONAY["yenile"])) and len(t.yazim) == m0)
+yeni_plan()
 yeni_plan(aciklama_yayin=METIN2 + " premium")
 kontrol("yayin: yeni metinde yasak ifade -> yazim yok", "yasak" in str(kos(x, "yayin", d2, YCONF)) and len(x.yazim) == n3)
 yeni_plan()
@@ -477,11 +531,11 @@ yeni_plan(film=dict(YENI_FILM, video_id=eski_no_[0]))
 kontrol("yanlis film: eski filmin numarasi teyit diye yazilsa bile kabul edilmez", str(kos(x, "yenile", d2, S.ONAY["yenile"])).startswith("DUR") and str(kos(x, "yayin", d2, YCONF)).startswith("DUR") and len(x.yazim) == n2)
 yeni_plan()
 for ad, liste in {"yalniz eski": lambda y_: [dict(video_id=eski_no_[0], video_state="active", video_url="u")], "eski + yeni": lambda y_: [dict(video_id=eski_no_[0], video_state="active", video_url="u")] + y_}.items():
-    x, d2 = senaryo(); _s2, bayat_ = x.request, [2]
+    x, d2 = senaryo(); _s2, bayat_, ilk_ = x.request, [2], len(x.yazim)
 
-    def bayat_liste(m_, u_, _s2=_s2, x=x, liste=liste, bayat_=bayat_, **k_):
+    def bayat_liste(m_, u_, _s2=_s2, x=x, liste=liste, bayat_=bayat_, ilk_=ilk_, **k_):
         """yuklemeden sonraki ilk 2 okuma silinen filmi hala gosterir"""
-        if m_ == "GET" and u_.endswith(f"/listings/{YENI}/videos") and bayat_[0] and x.yazim[-1][1].endswith("/videos") and x.film[YENI]:
+        if m_ == "GET" and u_.endswith(f"/listings/{YENI}/videos") and bayat_[0] and len(x.yazim) > ilk_ and x.yazim[-1][1].endswith("/videos") and x.film[YENI]:
             bayat_[0] -= 1
             return Yanit(dict(results=liste(x.film[YENI])), x.kota)
         return _s2(m_, u_, **k_)
@@ -514,8 +568,8 @@ kontrol("yayin: kota tabani 60 + 10 (sabit sayi)", "kalan kota" in str(kos(t, "y
 S.siparis_hazir = HAZIR
 for ad, boz in {"baska film kaydi": lambda x, d_: film_kaydi(d_, "b" * 64), "iki film": lambda x, d_: x.film[YENI].append(dict(video_id=5)), "elle konmus baska film": lambda x, d_: x.film[YENI][0].update(video_id=424242), "film elle silinmis": lambda x, d_: x.film.update({YENI: []}),
                 "kayitsiz film": lambda x, d_: Path(d_, "DURUM.json").write_text(json.dumps({k: v for k, v in durum(d_).items() if k != "film_deneme"}))}.items():
-    x, d2 = senaryo(); boz(x, d2); r = kos(x, "yenile", d2, S.ONAY["yenile"])
-    kontrol(f"yenile: {ad} -> film silinmez / yuklenmez", str(r).startswith("DUR") and not any("/videos" in y for _, y in x.yazim[-2:]))
+    x, d2 = senaryo(); boz(x, d2); ilk_ = len(x.yazim); r = kos(x, "yenile", d2, S.ONAY["yenile"])
+    kontrol(f"yenile: {ad} -> film silinmez / yuklenmez", str(r).startswith("DUR") and not any("/videos" in y for _, y in x.yazim[ilk_:]))
 x, d2 = senaryo(); x.inv[YENI]["products"][0]["offerings"][0]["price"].update(amount=4321); n2 = len(x.yazim)
 kontrol("yenile: taslagin baska alani bozuksa hicbir sey yazilmaz", "hicbir sey yazilmadi" in str(kos(x, "yenile", d2, S.ONAY["yenile"])) and len(x.yazim) == n2)
 x, d2 = senaryo(); yeni_plan(film=dict(dosya="ESKI.mp4", sha256=""), film_eski=dict(dosya="ESKI.mp4", sha256=ESKI_SHA)); n2 = len(x.yazim)

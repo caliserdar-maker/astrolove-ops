@@ -47,7 +47,7 @@ WF = KOK / ".github" / "workflows"
 CANLI = "inputs.apply && inputs.confirm == 'CANLI'"     # I4 5: confirm=CANLI degilse onay sorulmaz (kapi atlanir, girdi kapisi DUR)
 KAPILI = {"wp-listing-activate.yml": ("activate", CANLI),
           "ana-ilan.yml": ("ana-ilan", "(inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN') || (inputs.mod == 'canli' && inputs.confirm == 'ANA_ILAN_CANLI')"),
-          "set-ilan.yml": ("set-ilan", "(inputs.mod == 'yayin' && inputs.confirm == 'SET_ILAN_YAYIN') || (inputs.mod == 'yenile' && inputs.confirm == 'SET_ILAN_YENILE')"),
+          "set-ilan.yml": ("set-ilan", "(inputs.mod == 'yayin' && inputs.confirm == 'SET_ILAN_YAYIN') || (inputs.mod == 'yenile' && inputs.confirm == 'SET_ILAN_YENILE') || (inputs.mod == 'yenile_yayin' && inputs.confirm == 'SET_ILAN_YENILE_YAYIN')"),
           "dijital-ilan.yml": ("dijital-ilan", "(inputs.mod == 'yayin' && inputs.confirm == 'DIJITAL_ILAN_YAYIN') || (inputs.mod == 'degistir' && inputs.confirm == 'DIJITAL_ILAN_DEGISTIR')"),
           "dijital77.yml": ("dijital77", "(inputs.mod == 'etkinlestir-hepsi' && inputs.confirm == 'DIJITAL77_YAYIN') || (inputs.mod == 'tek' && inputs.confirm == 'DIJITAL77_TEK') || (inputs.mod == 'parti' && inputs.confirm == 'DIJITAL77_PARTI')"),
           "pod-night.yml": ("night", "!inputs.dry_run"),
