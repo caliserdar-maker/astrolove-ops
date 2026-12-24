@@ -99,7 +99,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 4   # Etsy ve siparis kosularina makine kalsin (24 Ara)
       matrix:
         cift: ${{ fromJSON(needs.plan.outputs.ciftler) }}
     env:
