@@ -66,7 +66,7 @@
   {
    "dosya": "ilan_05.jpg",
    "alt": "Our Two Eclipses, a page for two people, next to A Note to Give, two gift notes on one page, shown with invented names",
-   "sha256": "b6e2202a316697e65f9dd848d67b0101674fc49723e7800eff200a7a5430dce2"
+   "sha256": "8a9874254fa4180f508d8f9deb01a409d7bf636162ec687a8dc301cc94eb886a"
   },
   {
    "dosya": "ilan_06.jpg",
@@ -102,28 +102,28 @@
  "dosyalar": [
   {
    "dosya": "AstroLoveArt_Birth_Eclipse_1_Midnight_Blue_Letter.pdf",
-   "bayt": 6837366,
-   "sha256": "ede8f709670d3417ff8b0a635516a86746d24b0786acef15b9920459a37a8421"
+   "bayt": 6836971,
+   "sha256": "3a87951a72f6e166dbcb66ef873099e18d572b8a59fe7a6692242422334fd5c3"
   },
   {
    "dosya": "AstroLoveArt_Birth_Eclipse_2_Midnight_Blue_A4_and_Deep_Black.zip",
-   "bayt": 11419825,
-   "sha256": "8c9b0c0b7696ebfebe16ecaf565da871f28dc60150126f8db0d605eb01b1f48d"
+   "bayt": 11419933,
+   "sha256": "a55f5dff000fd4f4ded012e150f8c6166e26bc761c3f26bb743f6732d92164ed"
   },
   {
    "dosya": "AstroLoveArt_Birth_Eclipse_3_Burgundy_Night.zip",
-   "bayt": 11793058,
-   "sha256": "e4129f9952fadc827b393f564c7c4f459a1be048edba030c0818eb4ededfb0b6"
+   "bayt": 11793161,
+   "sha256": "7a4bcec40d799530c72ec64ae2dbaa7f1026ff0546afa497bc253c1632287ec4"
   },
   {
    "dosya": "AstroLoveArt_Birth_Eclipse_4_Emerald_Night.zip",
-   "bayt": 11935147,
-   "sha256": "ad04a17c84c941a5b2361d74e69994ee4fb5ae9b6d5ec33f19a65a058c420865"
+   "bayt": 11935361,
+   "sha256": "7967f102714b972d410fdc2230d75e790ea4791be2a7558810d4fe2cdd0c0a7a"
   },
   {
    "dosya": "AstroLoveArt_Birth_Eclipse_5_Light_Cream_and_Pure_White.zip",
-   "bayt": 9718894,
-   "sha256": "9c8a5915d776110bf32c68c29ccbe012ba08ebff08aa361d24d22974e4e5c1be"
+   "bayt": 9719675,
+   "sha256": "2ab256cb15c0afab469a70475ea8472a04e9def6293cfd2cec7925715766d047"
   }
  ],
  "gecici": false
