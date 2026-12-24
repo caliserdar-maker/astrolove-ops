@@ -68,11 +68,15 @@ def denetle(H, P, k, hedef, shop):
         taraf = next((t for t in ("eski", "yeni") if g[t]["sha256"] == sha), None)
         if not taraf or alt not in ([g["eski"]["alt"], g["yeni"]["alt"]] if s == suren else [g[taraf]["alt"]]):
             dur(f"{s}. gorsel ya da alt metni beklenen degil: {alt!r}; elle bakilmali")
+        if s != suren and R[int(s) - 1].get("full_width") != 2000:
+            dur(f"{s}. gorsel 2000 px degil; geri donus dogrulanamazdi")
         if s == suren or taraf != hedef:
             is_.append(s)
     if suren and suren not in P["gorsel"]:
         dur("yarim kalan gorsel planda yok")
-    return is_
+    if "taban" not in k.d and len(F.bag(H["renk_gorsel"])) != P["renk_bagi"]:      # bos gelen okuma taban sanilmasin: baglar sessizce kaybolurdu
+        dur(f"canlida {len(F.bag(H['renk_gorsel']))} renk-gorsel bagi okundu, beklenen {P['renk_bagi']}; biraz sonra yeniden kosulur")
+    return sorted(is_, key=lambda s: s != suren)         # sonucu bilinmeyen sira ILK: oteki siralar ancak o bilinince karsilastirilabilir
 
 
 def ozet(H, P):

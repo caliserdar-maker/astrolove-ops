@@ -17,7 +17,7 @@ import ozel_uret as U  # noqa: E402
 
 hata, GORULEN = [], set()
 KOK = Path(__file__).resolve().parents[2]
-ACILAN = {"onikiev", "takvim_basili", "takvim"}                                       # Serdar'in ayri onayiyla acilan urunler (onay sozu config "not"unda): acilista bu satir da degisir
+ACILAN = {"onikiev", "takvim_basili", "takvim", "bulusma"}                                       # Serdar'in ayri onayiyla acilan urunler (onay sozu config "not"unda): acilista bu satir da degisir
 PLAN = {"ikitelefon": "ikitelefon", "bulusma": "bulusma", "onikiev": "onikiev", "gelinoyun": "gelinoyun", "dogumraporu": "dogumraporu", "takvim": "takvim", "takvim_basili": "../etsy/set_takvim"}      # urun -> scripts/etsy/dijital_<plan>.json (ilandaki sorular)
 IYI = {"ikitelefon": ["Virgo", "Liam", "Taurus", "Olivia", "Midnight Blue"],
        "bulusma": ["Midnight Blue", "Liam, March 8", "Olivia, October 28", "Liam Pisces, Olivia Scorpio", "June 14 / the café on Main Street / a song title"],

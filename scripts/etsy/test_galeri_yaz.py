@@ -42,7 +42,7 @@ for u, P in G.PLAN.items():
     t = [g[x] for g in P["gorsel"].values() for x in ("eski", "yeni")]
     kontrol(f"{u}: ozetler tam ve tekil, alt metinler temiz", len({x["sha256"] for x in t}) == len(t) and all(re.fullmatch("[0-9a-f]{64}", x["sha256"]) and not re.search("[–—]", x["alt"]) and 0 < len(x["alt"]) <= 250
             and not E.metin_yasak_kapisi("POST", "/shops/1/listings/1/images", data={"alt_text": x["alt"]}, mod="UYARI") for x in t))
-    kontrol(f"{u}: kimlik ya bos ya tam", P["kimlik"] is None or len(set(P["kimlik"])) == len(P["kimlik"]) >= int(SIRA[u][-1]) and all(type(x) is int for x in P["kimlik"]))
+    kontrol(f"{u}: kimlik tam, renk bagi sayisi", P["renk_bagi"] in (0, 6) and len(set(P["kimlik"])) == len(P["kimlik"]) >= int(SIRA[u][-1]) and all(type(x) is int for x in P["kimlik"]))
 RENK = ["Midnight Blue", "Deep Black", "Pure White", "Burgundy Night", "Emerald Night", "Light Cream"]
 kontrol("Akrep: iki ilanda ayni dosyalar, her sira kendi renginin alt metni", all([g[t]["sha256"] for g in G.PLAN["akrep_dijital"]["gorsel"].values()] == [g[t]["sha256"] for g in G.PLAN["akrep_poster"]["gorsel"].values()] for t in ("eski", "yeni"))
         and all(r in g[t]["alt"] for u in ("akrep_dijital", "akrep_poster") for r, g in zip(RENK, G.PLAN[u]["gorsel"].values()) for t in ("eski", "yeni")))
@@ -50,6 +50,7 @@ kontrol("Akrep: iki ilanda ayni dosyalar, her sira kendi renginin alt metni", al
 ADET = {"ayposteri": 10, "merkur": 10, "akrep_dijital": 14, "akrep_poster": 14}
 ICERIK = {}
 for n, (u, P) in enumerate(G.PLAN.items(), 1):
+    P["renk_bagi"] = 6 if u == "akrep_poster" else 0
     P["kimlik"] = [100 * n + r for r in range(1, ADET[u] + 1)]
     for s, g in P["gorsel"].items():
         for t in ("eski", "yeni"):
@@ -203,6 +204,8 @@ bozuk("elle degismis kapak", "bilinen degil", lambda S, L: L["images"][0].update
 bozuk("eksik gorsel", "bilinen 10", lambda S, L: L["images"].pop())
 bozuk("bozuk sira", "elle bakilmali", lambda S, L: L["images"][3].update(rank=5))
 bozuk("elle degismis alt metin", "alt metni beklenen degil", lambda S, L: L["images"][8].update(alt_text="baska"))
+bozuk("renk baglari bos okundu", "beklenen 6", lambda S, L: S.bag.update({LID["akrep_poster"]: []}), "akrep_poster")
+bozuk("canlidaki gorsel 2000 px degil", "2000 px", lambda S, L: L["images"][8].update(full_width=1500))
 bozuk("yeni dosya eksik", "gorsel dosyasi yok", lambda S, L: (S.dir / "medya/aypos/yeni/ilan_9.jpg").unlink())
 bozuk("eski dosya bozuk (geri donulemez)", "gorsel dosyasi yok", lambda S, L: (S.dir / "medya/aypos/eski/ilan_9.jpg").write_bytes(b"x"))
 S = Sahte()
@@ -230,6 +233,13 @@ S = Sahte(kod=[(0, True)] * 3, bayat=99)
 kos(S)
 S.kalan = S.bayat = 0
 kontrol("... yarim halden geri donulur", kos(S, "geri") == 0 and tamam(S, "ayposteri", "eski"))
+for u, son, tek in (("ayposteri", "9", 1), ("akrep_poster", "11", 2)):      # yarim kalan sira plandaki ILK sira degil
+    S = Sahte(kod=[(201, True)] * tek + [(0, True)] * 3)
+    S.bozan = lambda S, lid, n=tek: setattr(S, "bayat", 99 if len(S.yazim) >= n else 0)
+    r = kos(S, urun=u)
+    S.kalan = S.bayat = 0
+    S.bozan = None
+    kontrol(f"{u}: {son}. sira yarimken geri, sonra yaz", durdu(r, f"{son}. gorsel") and S.durum(u)["suren"] == son and kos(S, "geri", u) == 0 and tamam(S, u, "eski") and kos(S, urun=u) == 0 and tamam(S, u, "yeni"))
 S = Sahte(bayat=2)
 kontrol("bayat okuma beklenir", kos(S, urun="akrep_poster") == 0 and tamam(S, "akrep_poster", "yeni"))
 S = Sahte(ekler=True)
