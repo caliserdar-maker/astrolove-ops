@@ -197,7 +197,7 @@ def kos(s, mod, d, confirm=None, hedef="yeni", ilan="", grup="t"):
 
 def kur(ciftler=UC, **k):
     T.TOPLU.clear(); T.TOPLU.update(copy.deepcopy(ASIL))
-    T.TOPLU["gruplar"] = {"t": list(ciftler)}
+    T.TOPLU.update(gruplar={"t": list(ciftler)}, eski_renkli_acik=True)
     for c in UC:
         T.TOPLU["gorsel_sha"][c] = [hashlib.sha256(f"{c}{g['dosya']}".encode()).hexdigest() for g in ASIL["gorseller"]]
         Path(MEDYA, c).mkdir(exist_ok=True)
@@ -306,6 +306,32 @@ Path(d, "yedek").mkdir(); Path(d, "yedek_out", T.ILANLAR[UC[2]]["listing_id"], "
 kontrol("eski renkli: bir boyun fiyati renkten renge farkliysa DUR", "renkten renge" in str(kos(s0, "yaz", d)) and not s0.yazim)
 s, d = kur([UC[0]]); DRIVE["kapali"] = True; r = str(kos(s, "yaz", d)); DRIVE["kapali"] = False
 kontrol("yaz: durum Drive'a yazilamiyorsa ilk yazimdan once DUR", "kaydedilemedi" in r and not s.yazim)
+s, d = kur([UC[0]]); kos(s, "yaz", d); T.TOPLU["gorseller"][0]["alt"] += " x"; n = len(s.yazim)
+kontrol("plan degisirse bitmis ilan atlanmaz", kos(s, "yaz", d) == 0 and len(s.yazim) > n and html.unescape(s.I[T.ILANLAR[UC[0]]["listing_id"]].R[0]["alt_text"]).endswith(" x"))
+s, d = kur([UC[0]]); _asil = T.subprocess.run; T.subprocess.run = lambda k, **_: type("R", (), dict(returncode=int(len(s.yazim) > 0))); r = str(kos(s, "yaz", d)); T.subprocess.run = _asil
+kontrol("yaz: yukleme kaydi Drive'a yazilamazsa gorsel yuklenmez", "kaydedilemedi" in r and not any(y[2] == "/images" for y in s.yazim) and kos(s, "yaz", d) == 0 and tamam(s, UC[0]))
+
+
+def yedek_boz(c, boz):
+    """Canli hal bozukken alinip sabitlenen yedek -> yaz sonucu."""
+    s, d = kur([c]); lid = T.ILANLAR[c]["listing_id"]; boz(s.I[lid]); sh = __import__("shutil"); sh.rmtree(Path(d, "yedek")); sh.rmtree(Path(d, "yedek_out")); kos(s, "yedek", d)
+    T.TOPLU["yedek"][lid]["sha256"] = json.loads(Path(d, "yedek_out", "TOPLU.json").read_text())["ilanlar"][lid]["sha256"]
+    Path(d, "yedek").mkdir(); Path(d, "yedek_out", lid, "YEDEK").rename(Path(d, "yedek", lid))
+    return str(kos(s, "yaz", d)) if not s.yazim else "YAZDI", s.yazim
+
+
+def renk_boz(x):
+    for p in x.inv["products"]:
+        v = p["property_values"][1]
+        v["values"] = ["Baska Renk" if v["values"][0] == "Warm Parchment" else v["values"][0]]
+
+
+r = yedek_boz(UC[2], renk_boz)
+kontrol("yedekte taninmayan renk -> DUR, yazim yok", r[0].startswith("DUR") and "secenekler beklenen degil" in r[0] and not r[1])
+r = yedek_boz(UC[0], lambda x: x.inv.update(products=[p for p in x.inv["products"] if not (p["property_values"][0]["values"][0].startswith("24×30") and p["property_values"][1]["values"][0] == "Deep Black")]))
+kontrol("yedekte 24x30 eksik -> DUR, yazim yok", r[0].startswith("DUR") and "secenekler beklenen degil" in r[0] and not r[1])
+s, d = kur(); T.TOPLU["eski_renkli_acik"] = False
+kontrol("eski 5 renkli ilanlar kapaliyken grupta varsa DUR, istek yok (gercek planda kapali)", "eski 5 renkli" in str(kos(s, "yaz", d)) and s.istek == 0 and ASIL["eski_renkli_acik"] is False)
 s, d = kur()
 kontrol("onay sozu yanlis, grup yok, ilan grupta degil, Boga-Basak -> DUR, istek yok", all(str(r).startswith("DUR") for r in (kos(s, "yaz", d, confirm="x"), kos(s, "yaz", d, grup="yok"), kos(s, "yaz", d, ilan="4570226386"))) and s.istek == 0)
 T.TOPLU["gruplar"]["t"] = [T.DISARDA]

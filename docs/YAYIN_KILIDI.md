@@ -12,7 +12,7 @@ Uygulama: Merkez KARARLAR_20261218_75, PR #201 (inceleme I3, I4).
   denetlenmez (guvenligi etkilemez: onaylayici zaten yalniz Serdar).
 - **main'deki** is akisi dosyalarinda ilani yayina alabilen her job bu ortama baglidir:
   - u2-ilan-yazici.yml: `yayin` job'u ortamin kendisinde; girdi kapisi yayin modunu yalniz `refs/heads/main`'de gecirir.
-  - Kapi job'u (`serdar-onay`) ile 19 is akisi: set-ilan (yenile / yayin + confirm; taslak acma onaysiz), boga-basak-ilan (yaz / geri + confirm), dijital-cift-ilan (yaz / geri + confirm), tek-burc-ilan (yaz / geri + confirm), magaza-standart-guncelle-258 (dry_run=false + MAGAZA_258_STANDART; 23 Ara), dijital77 (tek / parti / etkinlestir-hepsi + confirm), ana-ilan (yayin + ANA_ILAN_YAYIN; canli + ANA_ILAN_CANLI = yayindaki ilanin gorsel / filmi), pod-night, pod-night2,
+  - Kapi job'u (`serdar-onay`) ile 20 is akisi: cift-poster-toplu (yaz / geri + confirm; 24 Ara), set-ilan (yenile / yayin + confirm; taslak acma onaysiz), boga-basak-ilan (yaz / geri + confirm), dijital-cift-ilan (yaz / geri + confirm), tek-burc-ilan (yaz / geri + confirm), magaza-standart-guncelle-258 (dry_run=false + MAGAZA_258_STANDART; 23 Ara), dijital77 (tek / parti / etkinlestir-hepsi + confirm), ana-ilan (yayin + ANA_ILAN_YAYIN; canli + ANA_ILAN_CANLI = yayindaki ilanin gorsel / filmi), pod-night, pod-night2,
     pod-desc-update, pod-desc-set, pod-listing-update, pod-listing-create (22 Eki'den beri kapali), etsy-listing-update,
     pod-crosslink, pod-inventory-update, pod-xsell, wp-listing-activate, seo51 (yaz + SEO51, geri + GERIAL). Yalniz yazim modu
     (apply + confirm=CANLI / dry_run=false / etkinlestir-hepsi / geri) onay ister; kuru deneme onaysiz kosar; confirm yanlissa
