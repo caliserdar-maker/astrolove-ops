@@ -28,7 +28,7 @@ D, H, BB = M.PLAN["deneme"], str(M.OZELLIK), "4570226386"
 # Senaryolar sabit sahte planla kosar: canli haric / gorseli_biten listesi ya da gorsel yedekleri degisince bu test (ve is akisi) kilitlenmez.
 # Canli planin gorsel araciyla tutarliligini oku / yaz sirasinda kapsam() denetler (geri kilitlenmez).
 CANLI = copy.deepcopy(M.PLAN)
-M.PLAN.update(haric={BB: "sinama"}, gorseli_biten=[])
+M.PLAN.update(haric={BB: "sinama"}, gorseli_biten=[], ilk_gun="2026-12-26")
 M.TOPLU_YEDEK = set()
 SEV = ([48], ["Valentine's Day"])
 
@@ -135,7 +135,7 @@ N = len(KALAN)
 
 # ---- plan: Serdar'in onayladigi kapsam
 kontrol("canli plan: 78 ilan, listelerde yabanci ilan yok, deneme haric degil", len(M.ILANLAR) == 78 and {D, *CANLI["haric"], *CANLI["gorseli_biten"]} <= {*M.ILANLAR} and D not in CANLI["haric"])
-kontrol("plan: 26 Aralik'tan once yazim yok; degerler Holiday 35 -> 48 (canli taksonomi, kosu 51569163164)", M.PLAN["ilk_gun"] == "2026-12-26" and (M.OZELLIK, M.NOEL, M.SEVGILILER) == (46803063659, (35, "Christmas"), (48, "Valentine's Day")))
+kontrol("plan: 26 Aralik'tan once yazim yok; degerler Holiday 35 -> 48 (canli taksonomi, kosu 51569163164)", CANLI["ilk_gun"] >= "2026-12-26" and (M.OZELLIK, M.NOEL, M.SEVGILILER) == (46803063659, (35, "Christmas"), (48, "Valentine's Day")))
 
 # ---- salt okuma
 s = Sahte()
@@ -228,11 +228,11 @@ for alan, v in dict(tags=[], title=f"{M.ILANLAR[A]['a']} {M.ILANLAR[A]['b']} Oth
     k, r = kos(s)
     kontrol(f"yazim {alan} alanini degistirirse FAIL ve o ilanda durur", k == 1 and s.yazim == [A] and r[A]["sonuc"] == "FAIL" and alan in r[A]["ayrinti"])
 s = Sahte(ozel={D: SEV})
-s.bozuk = lambda s, i: i == A and s.L[A].update(quantity=998, state_timestamp=6)
+s.bozuk = lambda s, i: i == A and s.L[A].update(quantity=994, state_timestamp=6)
 k, r = kos(s, arada=lambda s: s.L[B_].update(quantity=997))
 kontrol("kosu sirasinda satis: durmaz", k == 0 and len(s.yazim) == N - 1)
 for ad, y in {"satisla birlikte baslik": dict(quantity=998, title=f"{M.ILANLAR[A]['a']} {M.ILANLAR[A]['b']} Other"), "satisla birlikte fiyat": dict(quantity=998, price=dict(amount=1)), "satisla birlikte etiket": dict(quantity=998, tags=[]),
-              "satisla birlikte state": dict(quantity=998, state="inactive"), "satisla birlikte aciklama": dict(quantity=998, description=""), "adet 1'e dustu": dict(quantity=1)}.items():
+              "satisla birlikte state": dict(quantity=998, state="inactive"), "satisla birlikte aciklama": dict(quantity=998, description=""), "adet 1'e dustu": dict(quantity=1), "adet 6 azaldi": dict(quantity=993)}.items():
     s = Sahte(ozel={D: SEV})
     s.bozuk = lambda s, i: i == A and s.L[A].update(y)
     k, r = kos(s)
@@ -316,6 +316,10 @@ M.PLAN["gorseli_biten"], M.TOPLU_YEDEK = [], set(M.ILANLAR)
 s = Sahte(holiday=(48, "Valentine's Day"))
 k, r = kos(s, mod="geri")
 kontrol("butun gorsel yedekleri alinmisken de geri calisir", k == 0 and len(s.yazim) == 78)
+for kap, a in {"tek": dict(ilan=A), "kalan": dict()}.items():
+    s = Sahte(ozel={A: SEV})                                # deneme ilani eski degerde, rapor yok
+    k, r = kos(s, kap, mod="geri", rapor="", **a)
+    kontrol(f"geri {kap}: deneme raporu istemez", k == 0 and s.yazim == [A])
 M.TOPLU_YEDEK = set()
 
 # ---- is akisi: Etsy'ye yazan adim onaysiz calismaz

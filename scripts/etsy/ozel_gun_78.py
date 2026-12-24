@@ -11,7 +11,7 @@ Hazirlik onayi Serdar 24 Ara 2026 (Soru 72 "Evet"); her canli yazim serdar-yayin
                tek = --ilan ile verilen ilan (haric listesindeki ilan yazilmaz).
 Gorsel araci (cift_poster_toplu / boga_basak_ilan) ozellikleri yedekle kiyaslar: yedegi alinmis ilan Holiday degisince ne yazilir ne geri alinir. Bu yuzden
 o ilanlar gorsel yazimi bitene kadar haric listesinde kalir (kapsam() denetler); gorseli geri almak gerekirse ONCE bu arac geri + tek, sonra gorsel geri.
-Deneme yazilip raporu PASS olmadiysa: geri (deneme) + yeniden deneme. FAIL veren ilan yeniden kosuda "tamam" sayilabilir: once elle bakilir. Silinen
+deneme_kosu olarak EN SON denemenin kosusu verilir. Deneme yazilip raporu PASS olmadiysa: geri (deneme) + yeniden deneme. FAIL veren ilan yeniden kosuda "tamam" sayilabilir: once elle bakilir. Silinen
 ya da basligi / kategorisi degisen ilan geri + kalan kosusunu durdurur; o zaman geri + tek.
 Istek: oku 2 + N, yaz 1 + 4N, deneme disinda + 1 (N = yazilacak ilan). Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
 import argparse
