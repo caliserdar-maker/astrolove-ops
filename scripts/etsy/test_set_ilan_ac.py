@@ -234,7 +234,7 @@ for ad, boz in {"galeri sirasi": lambda x: x.ilan[YENI]["images"][0].update(alt_
         ok = str(e.code).startswith("DUR")
     kontrol(f"film: {ad} -> yukleme yok", ok and len(x.yazim) == n2)
 x = SetSahte(bozuk=dict(state="active"))
-kontrol("taslak: ilan taslak donmezse baska yazim yok", "taslak degil" in str(kos(x, "taslak", yeni())) and len(x.yazim) == 1)
+kontrol("taslak: ilan yayinda donerse hemen kapatilir, baska yazim yok", "taslak degil" in str(kos(x, "taslak", yeni())) and x.yazim[1:] == [("PATCH", f"/shops/1/listings/{YENI}")] and x.ilan[YENI]["state"] == "inactive")
 x = SetSahte(kota=S.A.ISTEK + E.KOTA_SINIRI - 1)
 kontrol("taslak: kota az -> DUR", "kalan kota" in str(kos(x, "taslak", yeni())) and not x.yazim)
 for ad in [U["gorseller"][-1]["dosya"], *([U["film"]["dosya"]] if FILM else [])]:

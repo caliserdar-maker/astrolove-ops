@@ -61,9 +61,13 @@ class Istemci(E.Etsy):
     film_izni = False
     yukledi = False      # bu kosu dosya yuklemeyi denedi mi
 
+    def kapat_izni(self, m, yol, veri):
+        """E.taslak_kapat'in tek istegi: bu kosunun kendiliginden yayina cikan taslagi -> inactive."""
+        return bool(self._kapatilan) and m == "PATCH" and veri == {"state": "inactive"} and re.fullmatch(rf"/shops/\d+/listings/{self._kapatilan}", yol) is not None
+
     def _izin(self, yontem, yol, veri=None):
         m, l = str(yontem).upper(), str(self.lid or "")
-        if m == "GET":
+        if m == "GET" or self.kapat_izni(m, yol, veri):
             return
         ok = self.ac_izni and m == "POST" and re.fullmatch(r"/shops/\d+/listings", yol)
         if l and l != PLAN["referans"]:
@@ -560,8 +564,11 @@ def main(argv=None):
         E.log(f"::warning::referans secenek sirasi plandan farkli: {ref['sira'][:8]}")
     kaydet(a.out, "REFERANS.json", ref)
     E.log(f"REFERANS {PLAN['referans']} PASS: {len(PLAN['boylar'])} boy x {len(PLAN['renkler'])} renk fiyat ayni | ozellik {({k: v['values'] for k, v in ref['ozellik'].items()})} | kota {api.remaining}")
-    if a.mod in ("taslak", "gorsel", "canli"):
-        return 0 if dict(taslak=taslak, gorsel=gorsel, canli=canli)[a.mod](api, shop, ref, a.medya, a.durum, a.out) else 1
+    if a.mod in ("taslak", "gorsel"):
+        with E.taslak_bekcisi(api, shop):
+            return 0 if dict(taslak=taslak, gorsel=gorsel)[a.mod](api, shop, ref, a.medya, a.durum, a.out) else 1
+    if a.mod == "canli":
+        return 0 if canli(api, shop, ref, a.medya, a.durum, a.out) else 1
     if a.mod == "oku":
         ayni = ayni_baslik(api, shop, PLAN["baslik"])
         E.log(f"ayni baslikli ilan: {ayni or 'yok'}")

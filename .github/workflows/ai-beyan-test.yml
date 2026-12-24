@@ -45,6 +45,7 @@ jobs:
           python3 scripts/etsy/test_etsy_kota_kilit.py
           python3 scripts/ops/test_workflows.py
           python3 scripts/etsy/test_yazim_kilidi.py   # 23 Ara (Merkez): onaysiz kosudan Etsy'ye hicbir yazim cikmaz
+          python3 scripts/etsy/test_taslak_bekcisi.py   # 24 Ara (Serdar): kendiliginden yayina cikan taslak hemen kapatilir
           python3 scripts/etsy/test_yayin_kilidi.py   # 18 Ara (KARARLAR_20261218_75): ilani yayina alan her job serdar-yayin korumasinda (statik denetim + bilinen FAIL)
           python3 scripts/etsy/test_camstd_etsy_olcum.py   # 10 Ara (Merkez): camstd-etsy-olcum salt okuma olcumu, sahte Etsy + sahte OAS, ag kapali
           python3 scripts/guvenlik/test_receipt_log_kapi.py   # IP adim 0 c (17 Kas): siparis no loga acik yazilmaz
