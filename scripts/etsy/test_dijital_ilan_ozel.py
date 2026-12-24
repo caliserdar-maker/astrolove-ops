@@ -13,6 +13,7 @@ exec(compile(_kaynak, "test_dijital_ilan_ac.py", "exec"))          # noqa: S102 
 ANLIK = U
 URUN = os.environ.get("OZEL_URUN") or "ikitelefon"
 U = json.loads((BURASI / f"dijital_{URUN}.json").read_text(encoding="utf-8"))
+U.pop("film", None)          # plana sonradan film eklenince de test ayni kalsin
 METIN = json.dumps([U["baslik"], U["etiketler"], U["aciklama"], [g["alt"] for g in U["gorseller"]], U["sorular"]], ensure_ascii=False)
 LINK, NG = re.findall(r"listing/(\d+)", U["aciklama"]), len(U["gorseller"])
 CANLI = U["okuma_ornegi"]
@@ -111,6 +112,9 @@ elif URUN == "onikiev":
 elif URUN == "gelinoyun":
     kontrol("plan: 13 etiket, liste 18.74 USD (yuzde 20 indirimle 14.99), dosya yok, 16 gorsel, 5 zorunlu soru, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (13, 18.74, 14.99, 0, 16, 5, "made_to_order"))
     kontrol("plan: kategori, bolum ve adet sabit; duz tirnak yok", (U["kategori"], U["bolum"], U["adet"]) == (1350, "Couple Printable Art", 999) and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 17)] and not re.search("[\"']", U["baslik"] + U["aciklama"] + "".join(g["alt"] for g in U["gorseller"])))
+    kontrol("plan: kesin, ozellikler canli okumadan (kosu 51547892491)", U["gecici"] is False and U["ozellikler"] == {"Occasion": ["Bridal shower"], "Primary color": ["Beige"], "Secondary color": ["Gold"]})
+    kontrol("plan: baslik ve urun sayilari sabit", U["baslik"] == "Personalized Bridal Shower Games Printable, Zodiac Couple Trivia, Astrology Wedding Activity, Digital Download" and U["etiketler"][0] == "bridal shower games"
+            and all(x in U["aciklama"] for x in ("9 printable games on 10 cards", "(13 cards in all), plus 7 pages for the host", "three about the zodiac and six about the couple", "20 pages each, with 7 host pages and 13 sheets", "take 110 sheets", "take 60 sheets", "within 2 business days", "You receive 5 files")))
     kontrol("plan: soru sirasi, uc etkinlik adi", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [("1st person: first name and birthday", 60), ("2nd person: first name and birthday", 60), ("Event", None), ("Both zodiac signs", 200), ("Answers for game 7", 1024)]
             and [o["label"] for o in U["sorular"][2]["options"]] == ["Bridal Shower", "Wedding Shower", "Couples Shower"])
 else:
@@ -157,7 +161,7 @@ for kod, islendi in ((400, False), (500, False), (500, True)):
             kotu.append((kes, a, b))
     kontrol(f"taslak: her kesinti noktasi toparlanir ({kod}, {'islendi' if islendi else 'islenmedi'}) {kotu[:2]}", not kotu)
 x = Etsy_(soru_yayin=True)
-kontrol("taslak: sorudan sonra yayina gectiyse hemen DUR", "taslak degil" in str(kos(x, "taslak", yeni())) and x.yazim[-1][1] == SORU_YOL)
+kontrol("taslak: sorudan sonra yayina gectiyse hemen DUR", "taslak degil" in str(kos(x, "taslak", yeni())) and [q[1] for q in x.yazim[-2:]] == [SORU_YOL, f"/shops/1/listings/{YENI}"] and x.yazim[-1][0] == "PATCH" and x.ilan[YENI]["state"] == "inactive")
 for ham in ({}, dict(personalization_questions=None), dict(personalization_questions=[]), dict(count=0, results=[])):
     x = Etsy_(soru_ham=ham)
     kontrol(f"taslak: sorusuz taslagin yaniti {ham} olsa da sorular bir kez yazilir", kos(x, "taslak", yeni()) == 0 and [b for _, b in x.yazim].count(SORU_YOL) == 1)
