@@ -278,10 +278,13 @@ def metinler(C):
 
 
 def film_hali(V, d):
-    """Tek ve yayinda film varsa: 'eski' (plandaki asil numara) ya da bu aracin kaydettigi filmin dosya ozeti; degilse None. Yalniz NUMARAYLA."""
-    if len(V) != 1 or V[0]["durum"] != "active":
+    """Taninan ve yayindaki film(ler): 'eski' (plandaki numara), bu aracin kaydettigi filmin dosya ozeti ya da ikisi birlikteyken 'eski ve yeni' (film-ekle ile film-kaldir arasi); degilse None. Yalniz NUMARAYLA."""
+    if not 1 <= len(V) <= 2 or any(v["durum"] != "active" for v in V):
         return None
-    return "eski" if V[0]["id"] == PLAN["film"]["eski_id"] else (d.get("bizim_film") or {}).get(str(V[0]["id"]))
+    h = ["eski" if v["id"] == PLAN["film"]["eski_id"] else (d.get("bizim_film") or {}).get(str(v["id"])) for v in V]
+    if len(V) == 1:
+        return h[0]
+    return "eski ve yeni" if sorted(x == "eski" for x in h) == [False, True] and PLAN["film"]["sha256"] in h else None
 
 
 def farklar(C, Y, H, d):

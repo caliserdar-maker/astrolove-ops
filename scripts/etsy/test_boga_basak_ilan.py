@@ -38,7 +38,7 @@ for g in P["gorseller"]:                        # gercek gorseller depoda yok
     Path(MEDYA, g["dosya"]).write_bytes(g["dosya"].encode())
     g["sha256"] = hashlib.sha256(g["dosya"].encode()).hexdigest()
 Path(MEDYA, "FILM.mp4").write_bytes(b"yeni film")
-P["film"].update(sha256=hashlib.sha256(b"yeni film").hexdigest(), eski_id=7, acik=True)
+P["film"].update(sha256=hashlib.sha256(b"yeni film").hexdigest(), eski_id=7, acik=["film-ekle", "film-kaldir"])
 NOT = E.ARTWORK_NOTE["en"]
 ESKI, YENI = P["metin"][0]
 ACIKLAMA = "Taurus & Virgo's print.  \n\nPRINT\n⭐ Matte art paper. " + ESKI + "\n\nARTWORK NOTE\n" + NOT + "\n"
@@ -225,6 +225,8 @@ FM.subprocess.run = _rclone
 
 
 def kos(s, mod, d, confirm=None, hedef="yeni"):
+    if mod == "film":                                   # iki adim arka arkaya: ekle PASS ise kaldir
+        return kos(s, "film-ekle", d, confirm) or kos(s, "film-kaldir", d, confirm)
     E.requests.request, E.requests.post, M.requests.get, E.TokenStore = s.request, s.post, s.get, Token
     try:
         if mod in FM.ONAY:
@@ -362,14 +364,34 @@ s, d = kurf()
 kontrol("film: confirm yanlis -> DUR", str(kos(s, "film", d, confirm="BOGA_BASAK_CANLI")).startswith("DUR: --confirm") and not s.yazim)
 kontrol("film: PASS; yalniz 1 yukleme + eski filmin silinmesi, baska hicbir sey degismez", kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"] and [y[0] for y in s.yazim] == ["POST", "DELETE"] and SIL(s) == [7]
         and [setattr(s, "film", [s._film(7)]), yeni_mi(s)][1])
+IDS = lambda s: [f["video_id"] for f in s.film]      # noqa: E731
+s, d = kurf()
+kontrol("film-kaldir: yeni film eklenmeden DUR, yazim yok", "once film-ekle" in str(kos(s, "film-kaldir", d)) and not s.yazim)
+kontrol("film-ekle: yalniz 1 yukleme, eski film durur, silme yok", kos(s, "film-ekle", d) == 0 and [y[0] for y in s.yazim] == ["POST"] and IDS(s)[0] == 7 and BAYT(s) == [b"film", b"yeni film"])
+kontrol("film-ekle ikinci kez: yazim yok", kos(s, "film-ekle", d) == 0 and len(s.yazim) == 1)
+kontrol("iki film birlikteyken gorsel kosusu, kontrol ve geri kilitlenmez, filmlere dokunmaz", kos(s, "kontrol", d) == 0 and json.loads(Path(d, "out", "KONTROL.json").read_text())["film_hali"] == "eski ve yeni" and kos(s, "yaz", d) == 0
+        and kos(s, "geri", d) == 0 and kos(s, "yaz", d) == 0 and BAYT(s) == [b"film", b"yeni film"])
+n = len(s.yazim)
+kontrol("film-kaldir: yalniz eski film silinir, yukleme yok", kos(s, "film-kaldir", d) == 0 and [y[0] for y in s.yazim[n:]] == ["DELETE"] and SIL(s) == [7] and BAYT(s) == [b"yeni film"])
+s, d = kurf(); kos(s, "film-ekle", d); s.film[1]["video_state"] = "inactive"
+kontrol("film-kaldir: yeni film yayinda degilse eski silinmez", "hicbir film silinmedi" in str(kos(s, "film-kaldir", d)) and SIL(s) == [])
+s, d = kurf(); kos(s, "film-ekle", d); s.film.append(s._film(8))
+kontrol("film-kaldir: taninmayan ucuncu film varsa hicbiri silinmez", "taninmiyor" in str(kos(s, "film-kaldir", d)) and SIL(s) == [] and kos(s, "kontrol", d) == 1)
+P["film"]["acik"] = ["film-ekle"]
+s, d = kurf(); kos(s, "film-ekle", d)
+kontrol("film-kaldir planda acik degilken DUR (ekleme onayi silmeyi acmaz)", "planda kapali" in str(kos(s, "film-kaldir", d)) and SIL(s) == [])
+kontrol("film-ekle onay sozu film-kaldir'i calistirmaz", str(kos(s, "film-kaldir", d, confirm="BOGA_BASAK_FILM_EKLE")).startswith("DUR: --confirm"))
+P["film"]["acik"] = ["film-ekle", "film-kaldir"]
+kontrol("film_hali: eski + taninmayan ya da iki yeni film taninmaz", M.film_hali([s._film(7) | dict(id=7, durum="active"), dict(id=8, durum="active")], {}) is None
+        and M.film_hali([dict(id=8, durum="active"), dict(id=9, durum="active")], {"bizim_film": {"8": P["film"]["sha256"], "9": P["film"]["sha256"]}}) is None)
 s, d = kurf(); kos(s, "film", d)
 kontrol("film: ikinci kosu hic yazmaz; kontrol PASS", kos(s, "film", d) == 0 and len(s.yazim) == 2 and kos(s, "kontrol", d) == 0)
 kontrol("film degistikten sonra gorsel kosusu ve geri filme dokunmaz", kos(s, "yaz", d) == 0 and kos(s, "geri", d) == 0 and BAYT(s) == [b"yeni film"])
 kontrol("kontrol: hangi filmin canlida oldugunu yazar", [kos(s, "kontrol", d, hedef="eski"), json.loads(Path(d, "out", "KONTROL.json").read_text())["film_hali"]] == [0, "yeni"])
-P["film"]["acik"] = False
+P["film"]["acik"] = []
 s, d = kurf()
 kontrol("film: planda kapaliyken DUR, yazim yok", "planda kapali" in str(kos(s, "film", d)) and not s.yazim)
-P["film"]["acik"] = True
+P["film"]["acik"] = ["film-ekle", "film-kaldir"]
 s, d = kur()
 kontrol("film: yeni kapak canlida degilse DUR, yazim yok", "yeni kapak canlida degil" in str(kos(s, "film", d)) and not s.yazim)
 s, d = kurf(); s.inv["products"][0]["offerings"][0].update(quantity=998)
@@ -494,7 +516,7 @@ def yeni2_mi(s, d):
 
 m2 = json.dumps(P2_ASIL, ensure_ascii=False)
 kontrol("plan 2: yalniz 2. gorsel ve metin plan 1'den farkli; uzun tire yok; film kapali; boy kalkmaz", [i for i, (a, b) in enumerate(zip(P_ASIL["gorseller"], P2_ASIL["gorseller"])) if a != b] == [1]
-        and P2_ASIL["gorseller"][1]["alt"] == P_ASIL["gorseller"][1]["alt"] and P2_ASIL["boylar"] == P_ASIL["boylar"] and P2_ASIL["ilan"] == P_ASIL["ilan"] and not re.search("[–—]", m2) and P2_ASIL["film"]["acik"] is False and P2_ASIL["kaldir_boy"] is None)
+        and P2_ASIL["gorseller"][1]["alt"] == P_ASIL["gorseller"][1]["alt"] and P2_ASIL["boylar"] == P_ASIL["boylar"] and P2_ASIL["ilan"] == P_ASIL["ilan"] and not re.search("[–—]", m2) and P2_ASIL["film"]["acik"] == [] and P2_ASIL["kaldir_boy"] is None)
 kontrol("plan 2: EN 2, her ceviride 3 cumle; son hali cercevesiz beyan notu", len(P["metin"]) == 2 and set(P["metin_ceviri"]) == set(M.DILLER) and all(len(c) == 3 for c in P["metin_ceviri"].values())
         and all(E.ARTWORK_NOTE[x].replace(*c[-1]) == E.ARTWORK_NOTE_CERCEVESIZ[x] != E.ARTWORK_NOTE[x] for x, c in {**P["metin_ceviri"], "en": P["metin"]}.items()))
 kontrol("plan 2: cevirilerde 13, 10, 5 x 7, 24 x 36, A4, A3, A2 var", all(all(q in c[0][1] for q in ("13", "10", "5 x 7", "24 x 36", "A4", "A3", "A2")) and c[0][0].count("13") == 1 for c in P["metin_ceviri"].values()))
@@ -563,7 +585,7 @@ kontrol("izin: bu ilanin gorseli serbest, izin kapaliyken yasak", not yasak("POS
 
 # --- is akisi: yazan uc mod Serdar onay kapisina bagli (sablon birebir), kapi metni bozulunca FAIL
 import u2_env_koruma as EK  # noqa: E402
-W = "(inputs.mod == 'yaz' && inputs.confirm == 'BOGA_BASAK_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'BOGA_BASAK_GERI') || (inputs.mod == 'film' && inputs.confirm == 'BOGA_BASAK_FILM')"
+W = "(inputs.mod == 'yaz' && inputs.confirm == 'BOGA_BASAK_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'BOGA_BASAK_GERI') || (inputs.mod == 'film-ekle' && inputs.confirm == 'BOGA_BASAK_FILM_EKLE') || (inputs.mod == 'film-kaldir' && inputs.confirm == 'BOGA_BASAK_FILM_KALDIR')"
 YML = (M.Path(__file__).resolve().parents[2] / ".github" / "workflows" / "boga-basak-ilan.yml").read_text(encoding="utf-8")
 
 

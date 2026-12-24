@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""TEK ILAN, YALNIZ FILM: yayindaki Boga-Basak posterinin (4570226386) eski filmi yerine onayli yeni film (Serdar 23 Ara 2026 20:35 "ok").
-Gorsel, secenek, fiyat, metin yazma yolu YOKTUR (onlar boga_basak_ilan.py). Film planda (boga_basak_ilan.json "film") sha256 ile sabittir.
+"""TEK ILAN, YALNIZ FILM: yayindaki Boga-Basak posterine (4570226386) onayli yeni film (Serdar 23 Ara 2026 20:35 "ok"). IKI AYRI ADIM, iki ayri onay (24 Ara):
+once yeni film EKLENIR, eskisi durur; canli sayfada gorulunce eskisi ayri kosuda KALDIRILIR. Yarida kalan is ilani filmsiz birakmaz, eski film ilk adimda hic silinmez.
+Gorsel, secenek, fiyat, metin yazma yolu YOKTUR (onlar boga_basak_ilan.py). Film planda ("film") sha256 ile sabittir.
 
-  --mod film : --confirm BOGA_BASAK_FILM (serdar-yayin onayi). Yeni kapak canlidaysa: yeni film yuklenir, listede yayinda gorununce eskisi silinir.
-TEK YON: eski filme donus yolu yoktur (gerekirse yedekten elle ya da ayri is). Planda film.acik=false iken calismaz.
+  --mod film-ekle   : --confirm BOGA_BASAK_FILM_EKLE (serdar-yayin onayi). Yeni kapak canlidaysa yeni film yuklenir, listede yayinda gorunmesi beklenir. SILME YOK.
+  --mod film-kaldir : --confirm BOGA_BASAK_FILM_KALDIR (serdar-yayin onayi). Yeni film yayindaysa yalniz planda numarasi yazili eski film silinir. YUKLEME YOK.
+Eski filme donus yolu yoktur (gerekirse yedekten elle ya da ayri is). Planda film.acik listesinde olmayan adim calismaz.
 Filmler yalniz NUMARAYLA taninir (plandaki eski numara ya da DURUM.json'a yazilan numara); emin olunmayan her durumda hicbir film silinmez.
 Yarida kalirsa yeniden kosulur; cevabi gelmeyen yukleme ikinci kez yapilmaz (elle bakilir)."""
 import argparse
@@ -18,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import boga_basak_ilan as B  # noqa: E402
 
 E, PLAN, LID, dur, kaydet = B.E, B.PLAN, B.LID, B.dur, B.kaydet
-ONAY = {"film": "BOGA_BASAK_FILM"}
+ONAY = {"film-ekle": "BOGA_BASAK_FILM_EKLE", "film-kaldir": "BOGA_BASAK_FILM_KALDIR"}
 FILM_TUR, FILM_SN = 18, 10      # yuklenen film Etsy'de islenirken bekleme (3 dk)
 ISTEK = 200                     # bir tam okuma ~17 istek: once 1, sonra en cok 6; film 2 yazim + en cok 26 okuma
 
@@ -95,37 +97,61 @@ def yukle(api, shop, F, d, durum_yol, V, uzak):
     return i
 
 
-def film_yaz(api, shop, F, d, durum_yol, uzak=""):
-    """Hedef filmi yukler; yeni numara listede YAYINDA gorununce oburunu siler. Sira: once yukle, sonra sil (ilan filmsiz kalmaz, ret gelirse eski film durur)."""
-    V = B.film_listesi(api)
-    denetle(V, d)
-    no, kayitli = [v["id"] for v in V], [int(i) for i, h in (d.get("bizim_film") or {}).items() if h == F["sha"]]
-    yeni = [i for i in no if hedef_mi(i, F, d)]
-    if len(yeni) > 1:
-        dur(f"yeni film iki kez var ({yeni}); hicbir film silinmedi. Fazlasi Etsy'den elle silinir, sonra yeniden kosulur")
-    if not yeni and kayitli:                              # daha once yuklendi, Etsy isliyor ya da liste bayat: ikinci kez YUKLENMEZ, beklenir
-        yeni = kayitli[-1:]
-    if not yeni:
-        if len(V) > 1:
-            dur(f"beklenmeyen film sayisi {len(V)}. " + ELLE)
-        yeni = [yukle(api, shop, F, d, durum_yol, V, uzak)]
+def bekle(api, d, no):
+    """Yeni numara listede YAYINDA gorunene kadar bekler -> film listesi."""
     for t in range(FILM_TUR):
         V = B.film_listesi(api)
-        if any(v["id"] == yeni[0] and v["adres"] and v["durum"] == "active" for v in V):
-            break
+        if any(v["id"] == no and v["adres"] and v["durum"] == "active" for v in V):
+            denetle(V, d)
+            return V
         if t < FILM_TUR - 1:
             time.sleep(FILM_SN)
-    else:
-        dur(f"yuklenen film {yeni[0]} listede yayinda gorunmuyor; hicbir film silinmedi, biraz sonra yeniden kosulmali. Hep boyle kalirsa: " + ELLE)
+    dur(f"yuklenen film {no} listede yayinda gorunmuyor; hicbir film silinmedi, biraz sonra yeniden kosulmali. Hep boyle kalirsa: " + ELLE)
+
+
+def yeni_no(V, F, d):
+    """Listedeki ya da kayittaki yeni filmin numarasi (yoksa None)."""
+    yeni = [v["id"] for v in V if hedef_mi(v["id"], F, d)]
+    if len(yeni) > 1:
+        dur(f"yeni film iki kez var ({yeni}); hicbir film silinmedi. Fazlasi Etsy'den elle silinir, sonra yeniden kosulur")
+    kayitli = [int(i) for i, h in (d.get("bizim_film") or {}).items() if h == F["sha"]]
+    return (yeni or kayitli[-1:] or [None])[0]            # kayitli ama listede yok: Etsy isliyor ya da liste bayat, ikinci kez YUKLENMEZ
+
+
+def ekle(api, shop, F, d, durum_yol, uzak=""):
+    """Yeni filmi yukler ve yayinda gorunmesini bekler. Hicbir film silinmez (ret gelirse eski film durur)."""
+    V = B.film_listesi(api)
     denetle(V, d)
-    for i in [v["id"] for v in V if v["id"] != yeni[0]]:
-        api.silinebilir_film = i
+    no = yeni_no(V, F, d)
+    if no is None:
+        if len(V) > 1:
+            dur(f"beklenmeyen film sayisi {len(V)}. " + ELLE)
+        no = yukle(api, shop, F, d, durum_yol, V, uzak)
+    bekle(api, d, no)
+
+
+def kaldir(api, shop, F, d, durum_yol, uzak=""):
+    """Yalniz plandaki eski filmi siler; yeni film yayinda degilse DUR."""
+    V = B.film_listesi(api)
+    denetle(V, d)
+    no = yeni_no(V, F, d)
+    if no is None:
+        dur("yeni film ilanda yok; once film-ekle. Hicbir film silinmedi")
+    V, eski = bekle(api, d, no), PLAN["film"]["eski_id"]
+    if any(v["id"] == eski for v in V):
+        api.silinebilir_film = eski
         try:
-            api.delete(f"/shops/{shop}/listings/{LID}/videos/{i}", ok404=True)
+            api.delete(f"/shops/{shop}/listings/{LID}/videos/{eski}", ok404=True)
         finally:
             api.silinebilir_film = None
-        E.log(f"  onceki film silindi: {i}")
-    B.tekrar_oku(lambda: [v["id"] for v in B.film_listesi(api)], lambda x: x == yeni, "film")
+        E.log(f"  onceki film silindi: {eski}")
+    B.tekrar_oku(lambda: [v["id"] for v in B.film_listesi(api)], lambda x: x == [no], "film")
+
+
+def film_tamam(V, F, d, mod):
+    """kaldir: tek film, yeni. ekle: yeni film yayinda; yaninda yalniz eski film olabilir (Etsy eskiyi kendisi kaldirirsa da tamam)."""
+    h = B.film_hali(V, d)
+    return h == F["sha"] or (mod == "film-ekle" and h == "eski ve yeni")
 
 
 def filmsiz(C):
@@ -133,7 +159,7 @@ def filmsiz(C):
     return B.json.loads(B.json.dumps({k: v for k, v in C.items() if k not in ("film", "ham", "secenek")})), [x[:4] + x[5:] for x in C["secenek"]]
 
 
-def uygula(api, shop, F, durum_yol, out, uzak):
+def uygula(api, shop, F, durum_yol, out, uzak, mod):
     C, d = B.canli_oku(api, shop), B.oku_json(durum_yol)
     kaydet(Path(out, "ONCE.json"), C)
     B.ilan_mi(C)
@@ -145,12 +171,12 @@ def uygula(api, shop, F, durum_yol, out, uzak):
         dur(f"kalan kota {api.remaining} < {ISTEK + E.KOTA_SINIRI}")
     api.yaz_izni = True
     try:
-        film_yaz(api, shop, F, d, durum_yol, uzak)
+        (ekle if mod == "film-ekle" else kaldir)(api, shop, F, d, durum_yol, uzak)
     finally:
         api.yaz_izni = False
     for i in range(6):
         S = B.canli_oku(api, shop)
-        k = [a for a, b in (("film", B.film_hali(S["film"], d) is not None and hedef_mi(S["film"][0]["id"], F, d)), ("film disi alan", filmsiz(S) == filmsiz(C))) if not b]
+        k = [a for a, b in (("film", film_tamam(S["film"], F, d, mod)), ("film disi alan", filmsiz(S) == filmsiz(C))) if not b]
         if not k:
             break
         time.sleep(B.BEKLE_SN)
@@ -173,13 +199,13 @@ def main(argv=None):
         dur("plandaki ilan numarasi bu aracin ilani degil")
     if a.confirm != ONAY[a.mod]:
         dur(f"--confirm {ONAY[a.mod]} gerekli")
-    if PLAN["film"].get("acik") is not True:
-        dur("film adimi planda kapali (film.acik)")
+    if a.mod not in (PLAN["film"].get("acik") or []):
+        dur(f"{a.mod} planda kapali (film.acik)")
     F = hedef(B.yedek_oku(a.yedek), a.medya, a.yedek)
     store = E.TokenStore(os.environ["TOKEN_FILE"], os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", ""))
     if store.needs_refresh():
         store.refresh()
-    return uygula(Istemci(store), os.environ["ETSY_SHOP_ID"], F, a.durum, a.out, a.durum_uzak)
+    return uygula(Istemci(store), os.environ["ETSY_SHOP_ID"], F, a.durum, a.out, a.durum_uzak, a.mod)
 
 
 if __name__ == "__main__":
