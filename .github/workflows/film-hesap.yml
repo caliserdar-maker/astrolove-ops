@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           for d in in_progress queued; do
-            Y=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=$d&per_page=100" --jq '[.workflow_runs[].path|select(test("siparis-(giris|dijital|otomatik\\.)|kupa-siparis|by-siparis"))]|length')
+            Y=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=$d&per_page=100" --jq '[.workflow_runs[].path|select(test("siparis-(giris|dijital|yeni\\.|otomatik\\.)|kupa-siparis|by-siparis"))]|length')
             [ -n "$Y" ] || { echo "::error::kosu listesi okunamadi"; exit 1; }
             [ "$Y" -eq 0 ] || { echo "::error::siparis kosusu suruyor, film beklesin"; exit 1; }
           done
