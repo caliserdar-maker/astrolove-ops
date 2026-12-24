@@ -1,0 +1,246 @@
+{
+ "ayposteri": {
+  "ilan": "4647765248",
+  "kimlik": null,
+  "gorsel": {
+   "2": {
+    "eski": {
+     "sha256": "840776a5317d25f848091540581b96c223363a39f0a17d3be5b0ce8dbf061f62",
+     "alt": "2027 Moon calendar poster with twelve rings of gold Moon phases on a midnight blue background"
+    },
+    "yeni": {
+     "sha256": "f9d564f5402ce1a3b30812325aa7d6a4969a964fc187b8394b17d0d153f5de97",
+     "alt": "Close view of the 2027 Moon calendar with rings of gold Moon phases on midnight blue, next to the whole poster shown small"
+    }
+   },
+   "9": {
+    "eski": {
+     "sha256": "1c5159368b1c3ed843fd8c315e031a5e8afb798201b21e1d952f6a1f032d61f9",
+     "alt": "The Moon calendar in light cream and in pure white with dark blue text and gold-edged Moons"
+    },
+    "yeni": {
+     "sha256": "5b0e27ffe3aeb303ee9a03559cef49a5cdd2608c4f7a8c767212d6bb6b9d9ea8",
+     "alt": "Part of the Moon calendar in light cream and part in pure white, with dark blue text and gold-edged Moons"
+    }
+   },
+   "10": {
+    "eski": {
+     "sha256": "e4fcdbbbd8539206c05dfda835c3f1cc5245e302a661096e207e57f65681fb8c",
+     "alt": "The Moon calendar in burgundy and in emerald green with gold Moons"
+    },
+    "yeni": {
+     "sha256": "0f4d678f13b65f8daea27082fd39dc489dbf881718fd472a008926219fbe9f5f",
+     "alt": "Part of the Moon calendar in burgundy and part in emerald green, with gold Moons"
+    }
+   }
+  }
+ },
+ "merkur": {
+  "ilan": "4647639934",
+  "kimlik": null,
+  "gorsel": {
+   "2": {
+    "eski": {
+     "sha256": "4d7e335b4595cb2776942bf9ad9960aa0ea5acb43355f5fd0ef1d71c3d7c00a1",
+     "alt": "2027 calendar on one page with every Mercury retrograde day marked: February 9 to March 3, June 10 to July 4, October 7 to October 28"
+    },
+    "yeni": {
+     "sha256": "05af0e4ba4f87bd7d7ec389f3f57fc564a999489e6e8404a43337749f9dbfd11",
+     "alt": "Top part of the 2027 Mercury retrograde calendar with the three date ranges, next to the whole year page shown small"
+    }
+   },
+   "3": {
+    "eski": {
+     "sha256": "12929a5ae85632de4b444a499ef7d252d98895ededffb8550b8d95768fc5683a",
+     "alt": "Two of the three retrograde pages, February 9 to March 3 and October 7 to October 28, with days to cross off and funny checklists"
+    },
+    "yeni": {
+     "sha256": "a556d84c1a89916bd21976cd82d1aa7a27473c4d77f5ae4c0ee2f86e7158dcc7",
+     "alt": "Top parts of two retrograde pages, February 9 to March 3 and October 7 to October 28, with days to cross off"
+    }
+   },
+   "4": {
+    "eski": {
+     "sha256": "2d671f8fc799d1c890cf3cc96d0fced7207364f4f79672dafbe8cb9174b99ea3",
+     "alt": "Twelve Ways to Handle It: a short, funny take on each zodiac sign during Mercury retrograde"
+    },
+    "yeni": {
+     "sha256": "84923c13453e6370e2941b08676d06ad552219120cb87e0a1f34557c05d7a12e",
+     "alt": "Half of Twelve Ways to Handle It: a short, funny take on zodiac signs during Mercury retrograde, Aries to Virgo"
+    }
+   },
+   "6": {
+    "eski": {
+     "sha256": "91ca902df9b9362070fccbc1942953524851616655d50d50255a58f14efda401",
+     "alt": "Before You Head Out notes and three Official Slips: a retrograde excuse slip, a late pass and a do-over"
+    },
+    "yeni": {
+     "sha256": "0cc688cc9e7741e115138ec414b9ff9d8bd165c6dac1c3f799863c078bb3bd58",
+     "alt": "Part of the Before You Head Out notes to cut out and part of the Official Slips page with a retrograde excuse slip"
+    }
+   },
+   "7": {
+    "eski": {
+     "sha256": "60a71d7c8f83e49254f9cfd3717991179b3c71e09360805d82ebf1d574e7196d",
+     "alt": "Two Certificates of Survival, one midnight blue and gold, one cream, filled in with the sample name Nora Bennett"
+    },
+    "yeni": {
+     "sha256": "edee0ee8f38e5a16d5a2113fee6a1b8659a8df992113faada5cf51771b039f74",
+     "alt": "Two small Certificates of Survival, one midnight blue and gold, one cream, filled in with the sample name Nora Bennett"
+    }
+   },
+   "8": {
+    "eski": {
+     "sha256": "83789d7cb6a0abf4b4a155030e45d262ce9fa0927e4d21695633827b3d2c25db",
+     "alt": "Why It Looks Backward, a drawing of Mercury passing the Earth, next to the Direct Again page with the 2028 dates"
+    },
+    "yeni": {
+     "sha256": "96c4930c592198443471355d4e91cbce4b13b0e1bbad2fda7fac9107df867267",
+     "alt": "Part of Why It Looks Backward, a drawing of Mercury passing the Earth, and the top of the Direct Again page"
+    }
+   },
+   "9": {
+    "eski": {
+     "sha256": "4819c5a3543e6e78ec2832d9f1d9128a272c843770f6f5d928b85b0df29c1bbd",
+     "alt": "Phone lock screen with the three 2027 Mercury retrograde date ranges in gold, next to the Me vs. Mercury scorecard"
+    },
+    "yeni": {
+     "sha256": "38b274b61cb08d920f0d56fd36bb0957707517f5ab2577248482f7d9938c0037",
+     "alt": "Phone lock screen with the three 2027 Mercury retrograde date ranges in gold, next to the small Me vs. Mercury scorecard"
+    }
+   }
+  }
+ },
+ "akrep_dijital": {
+  "ilan": "4644713098",
+  "kimlik": null,
+  "gorsel": {
+   "9": {
+    "eski": {
+     "sha256": "f17c90a185e0c6e3cb81d4991df748f03405fabac7d9cb9650c98336383ad0d4",
+     "alt": "Scorpio zodiac printable, Midnight Blue background with no text"
+    },
+    "yeni": {
+     "sha256": "542d8ac7d75e82aaf5d18db0f3d107449ed0d5c21206fae80000b567fba392b3",
+     "alt": "Scorpio zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date"
+    }
+   },
+   "10": {
+    "eski": {
+     "sha256": "30dc9d1df9ddba161fbba70bd828ee1a449711ae18d4a9abbfeee2c71238b627",
+     "alt": "Scorpio zodiac printable, Deep Black background with no text"
+    },
+    "yeni": {
+     "sha256": "a881b4ff0ceaf9d5a46f9c0de7045b7ce8d43cd6f02df1a1973509a166518db9",
+     "alt": "Scorpio zodiac printable in Deep Black, shown with the sample name Olivia and a birth date"
+    }
+   },
+   "11": {
+    "eski": {
+     "sha256": "9999d602d00026039b08c97606d1f22891e9aefd815a2922b490f39e0b3070d5",
+     "alt": "Scorpio zodiac printable, Pure White background with no text"
+    },
+    "yeni": {
+     "sha256": "468e2ebb3a8b38449aafe1f0b766128657feb1bebe7e854764233e2bcc15e9a2",
+     "alt": "Scorpio zodiac printable in Pure White, shown with the sample name Olivia and a birth date"
+    }
+   },
+   "12": {
+    "eski": {
+     "sha256": "3bc32395e4586be1d64624ac28af101ac54b7800d52f26b5e63d79d63a990c72",
+     "alt": "Scorpio zodiac printable, Burgundy Night background with no text"
+    },
+    "yeni": {
+     "sha256": "0483414e5a58c1208bc84e743f8f38cdac3b5479e51b578db0dc8cea2021a041",
+     "alt": "Scorpio zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date"
+    }
+   },
+   "13": {
+    "eski": {
+     "sha256": "9bab9341a60a4ab4a38561acc0c8ce725f4162b913ff69cf2887749da1553b69",
+     "alt": "Scorpio zodiac printable, Emerald Night background with no text"
+    },
+    "yeni": {
+     "sha256": "f9da3b5fe3ba94f563b5dd9fe4b8e5b73927d8d7269212c549caff88f79c8a27",
+     "alt": "Scorpio zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date"
+    }
+   },
+   "14": {
+    "eski": {
+     "sha256": "55817c962023616e369475cf18a74f9c3cbd8eb448441b3f138913f8a6d7404b",
+     "alt": "Scorpio zodiac printable, Light Cream background with no text"
+    },
+    "yeni": {
+     "sha256": "553312b60a24693ef7d2b7699233be87829efc18fdc433872d61e4dab3c7fe61",
+     "alt": "Scorpio zodiac printable in Light Cream, shown with the sample name Olivia and a birth date"
+    }
+   }
+  }
+ },
+ "akrep_poster": {
+  "ilan": "4644917222",
+  "kimlik": null,
+  "gorsel": {
+   "9": {
+    "eski": {
+     "sha256": "f17c90a185e0c6e3cb81d4991df748f03405fabac7d9cb9650c98336383ad0d4",
+     "alt": "Scorpio zodiac poster, Midnight Blue background with no text"
+    },
+    "yeni": {
+     "sha256": "542d8ac7d75e82aaf5d18db0f3d107449ed0d5c21206fae80000b567fba392b3",
+     "alt": "Scorpio zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date"
+    }
+   },
+   "10": {
+    "eski": {
+     "sha256": "30dc9d1df9ddba161fbba70bd828ee1a449711ae18d4a9abbfeee2c71238b627",
+     "alt": "Scorpio zodiac poster, Deep Black background with no text"
+    },
+    "yeni": {
+     "sha256": "a881b4ff0ceaf9d5a46f9c0de7045b7ce8d43cd6f02df1a1973509a166518db9",
+     "alt": "Scorpio zodiac poster in Deep Black, shown with the sample name Olivia and a birth date"
+    }
+   },
+   "11": {
+    "eski": {
+     "sha256": "9999d602d00026039b08c97606d1f22891e9aefd815a2922b490f39e0b3070d5",
+     "alt": "Scorpio zodiac poster, Pure White background with no text"
+    },
+    "yeni": {
+     "sha256": "468e2ebb3a8b38449aafe1f0b766128657feb1bebe7e854764233e2bcc15e9a2",
+     "alt": "Scorpio zodiac poster in Pure White, shown with the sample name Olivia and a birth date"
+    }
+   },
+   "12": {
+    "eski": {
+     "sha256": "3bc32395e4586be1d64624ac28af101ac54b7800d52f26b5e63d79d63a990c72",
+     "alt": "Scorpio zodiac poster, Burgundy Night background with no text"
+    },
+    "yeni": {
+     "sha256": "0483414e5a58c1208bc84e743f8f38cdac3b5479e51b578db0dc8cea2021a041",
+     "alt": "Scorpio zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date"
+    }
+   },
+   "13": {
+    "eski": {
+     "sha256": "9bab9341a60a4ab4a38561acc0c8ce725f4162b913ff69cf2887749da1553b69",
+     "alt": "Scorpio zodiac poster, Emerald Night background with no text"
+    },
+    "yeni": {
+     "sha256": "f9da3b5fe3ba94f563b5dd9fe4b8e5b73927d8d7269212c549caff88f79c8a27",
+     "alt": "Scorpio zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date"
+    }
+   },
+   "14": {
+    "eski": {
+     "sha256": "55817c962023616e369475cf18a74f9c3cbd8eb448441b3f138913f8a6d7404b",
+     "alt": "Scorpio zodiac poster, Light Cream background with no text"
+    },
+    "yeni": {
+     "sha256": "553312b60a24693ef7d2b7699233be87829efc18fdc433872d61e4dab3c7fe61",
+     "alt": "Scorpio zodiac poster in Light Cream, shown with the sample name Olivia and a birth date"
+    }
+   }
+  }
+ }
+}
