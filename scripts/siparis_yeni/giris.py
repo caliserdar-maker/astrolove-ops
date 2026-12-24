@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from girdi import HAYVAN, KOK, MESAJ_ALAN, OLCU_ALAN, RENK, RENK_ALAN, TEK_DIJITAL_OLCU, TEK_RENK, acik, ana_coz, ana_teslim, cift_altin, hayvan_ilani, hayvan_soru, ilan, olcu_coz, oku, set_ilani, temiz, yer_tutucu  # noqa: E402
 from girdi import Dur as GirdiDur  # noqa: E402
 import ozel  # noqa: E402
-from girdi import ozel_dijital  # noqa: E402
+from girdi import ozel_baski, ozel_dijital  # noqa: E402
 from sahte_siparis import SAHTE_NO, kur, kur_hayvan, kur_set  # noqa: E402
 
 sys.path.insert(0, str(KOK / "scripts" / "siparis_otomatik"))
@@ -43,7 +43,7 @@ def secilen(u):
 
 def yazili(x):
     """kisiye ozel dijital kalemde musterinin YAZDIGI cevaplar (listeden secilen burc ve renk maskelenmez), satir satir"""
-    s = secilen(ozel_dijital(x["listing_id"])["urun"])
+    s = secilen((ozel_dijital(x["listing_id"]) or ozel_baski(x["listing_id"]))["urun"])
     return [t for a in x["varyasyon"] if ozel.duz(a["ad"]) not in s for t in a["deger"].splitlines()]
 
 
@@ -276,9 +276,9 @@ def adet_notu(kalemler, fark):
 
 
 def ozel_urun(x):
-    """kisiye ozel dijital urun anahtari ya da ""; tablo bozuksa girdi.oku zaten DURUR"""
+    """kisiye ozel urun (dijital ya da basili) anahtari ya da ""; tablo bozuksa girdi.oku zaten DURUR"""
     try:
-        return (ozel_dijital(x.get("listing_id")) or {}).get("urun", "")
+        return (ozel_dijital(x.get("listing_id")) or ozel_baski(x.get("listing_id")) or {}).get("urun", "")
     except GirdiDur:
         return ""
 

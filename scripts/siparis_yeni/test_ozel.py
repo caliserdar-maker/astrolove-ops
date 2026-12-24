@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import girdi as G  # noqa: E402
+import giris  # noqa: E402
 import ozel as O  # noqa: E402
 import ozel_uret as U  # noqa: E402
 
@@ -64,6 +65,9 @@ for lid, u in T.items():
         hata.append(f"{u}: sorular ilandakiyle ayni degil")
     if [f(lid) for f in (G.ozel_dijital, G.ozel_baski)] != [{"urun": u, "sorular": O.SORU[u]}, None][::-1 if u in O.BASILI else 1] or G.ozel_dijital("1") is not None or G.ozel_baski("1") is not None:
         hata.append(f"{u}: ozel_dijital")
+    x_ = O.kalem(u, IYI[u])
+    if giris.ozel_urun(x_) != u or sorted(giris.yazili(x_)) != sorted(z for q, c in zip(O.SORU[u], IYI[u]) if q["question_type"] != "dropdown" for z in c.splitlines()):
+        hata.append(f"{u}: siparis girisi (giris.py) urunu tanimiyor ya da yazilanlari maskelemiyor")
     i = oku(u, IYI[u])
     if not isinstance(i, dict):
         raise SystemExit(f"FAIL {u}: ornek siparis okunmadi: {i}")

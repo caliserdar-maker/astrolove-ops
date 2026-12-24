@@ -34,8 +34,9 @@ jobs:
         run: |
           set -euo pipefail
           umask 077; E="$GITHUB_EVENT_PATH"
-          jq -e '.inputs | (.receipt | test("^[0-9]{6,12}$")) and (.kosu | test("^[0-9]{6,15}$"))' "$E" > /dev/null || { echo "::error::siparis ve kosu numarasi yalniz rakam"; exit 1; }
-          R=$(jq -r .inputs.receipt "$E"); K=$(jq -r .inputs.kosu "$E"); echo "::add-mask::$R"
+          R=$(jq -r '[.inputs.receipt // ""] | map(select(type == "string" and test("^[0-9]{6,12}$"))) | first // ""' "$E"); [ ${#R} -lt 6 ] || echo "::add-mask::$R"      # onayli okuma + maske kalibi (receipt_log_kapi R2)
+          K=$(jq -r '.inputs.kosu // ""' "$E")
+          [[ "$R" =~ ^[0-9]{6,12}$ && "$K" =~ ^[0-9]{6,15}$ ]] || { echo "::error::siparis ve kosu numarasi yalniz rakam"; exit 1; }
           if [ "$MOD" = urun ] && ! jq -e '.printify_takvim_acik == true' config/siparis_yeni.json > /dev/null; then echo "::error::Printify adimi kapali: hicbir istek atilmadi"; exit 1; fi
           mkdir -p ~/.config/rclone /tmp/tk
           printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf

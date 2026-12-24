@@ -81,6 +81,8 @@ def calis(k, e, i, cwd=None):
             raise SystemExit(2)
         if m and i["urun"] in RAPOR:
             raise SystemExit(f"DUR: RAPOR {re.sub(r'[^A-Za-z ]', '', m[1])}: elle bakilmali, siparis konusuna yaz")
+        if m := re.fullmatch(r"ModuleNotFoundError: No module named '(\w+)'", son):      # musteri bilgisi degil
+            raise SystemExit(f"DUR: eksik program parcasi {m[1]} (gereksinim.txt)")
         if i["urun"].startswith("takvim"):
             kod = next((k for s, k in (("basilamayan", "OZEL_ISIM_HARF"), ("burcuna uymuyor", "OZEL_BURC_TARIH_UYMUYOR"), ("ayri tarih dusuyor", "OZEL_TAKVIM_COK_TARIH")) if s in son), None)
             if kod:

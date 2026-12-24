@@ -719,6 +719,17 @@ for ad, c, ek, bek in (("ayni", VT, (), False), ("isim farkli", ("Virgo", "Testb
     rc, o = kos(g, **{**OZ, "receipt": R})
     n = durum(g).get("neden", "")
     t(f"ozel, form ({ad}) -> kontrol_et; fark {'yazar' if bek else 'yok'}", rc == 0 and len(sip(g)) == 6 and durum(g)["durum"] == "kontrol_et" and ("farkli" in n) is bek and ("2 urun var" in n) is bool(ek), (o, n))
+K2 = ("Testbora, March 8", "Testanna, October 28")
+for u, c in (("bulusma", ("Midnight Blue", *K2, "Pisces, Scorpio", "none")), ("onikiev", ("Pisces", "Testbora", "Scorpio", "Testanna", "Emerald Night")), ("gelinoyun", (*K2, "Bridal Shower", "Pisces and Scorpio", "none")),
+             ("dogumraporu", ("Testbora", "October 28, 1996, 7:42 PM", "Chicago, Illinois, USA", "Midnight Blue", "none")), ("takvim", (*K2, "Pisces, Scorpio", "Emerald Night", "none")), ("takvim_basili", (*K2, "Pisces, Scorpio", "Emerald Night", "none"))):
+    assert u in ozel.SORU
+    g = kur(True, **{f"{u}_acik": True})
+    if u != "dogumraporu":                                 # ilani henuz yok: gercek siparisi olamaz
+        ozokuma(g, *c, u=u)
+        rc, o = kos(g, kaynak="etsy", receipt=R)
+        t(f"{u}: gercek siparis bastan sona, butun dosyalar, isim maskeli", rc == 0 and len(sip(g)) > 3 and durum(g)["durum"] == "kontrol_et" and "::add-mask::Testbora" in o, (o, durum(g)))
+    rc, o = kos(g, kaynak="degisken", urun=u, cevaplar=json.dumps(c))
+    t(f"{u}: sahte siparis bastan sona", rc == 0 and len(list((g / "drive/ASTROLOVE/TEMP").glob("YENI_TASARIM_DENEME_*/*"))) > 3 and "::add-mask::Testbora" in o, o)
 g = kur(True, ikitelefon_acik=True)
 okuma(g)
 rc, o = kos(g, **{**OZ, "receipt": R})
