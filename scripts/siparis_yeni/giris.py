@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from girdi import KOK, OLCU_ALAN, RENK, RENK_ALAN, TEK_DIJITAL_OLCU, TEK_RENK, acik, ana_coz, ana_teslim, cift_altin, hayvan_ilani, ilan, olcu_coz, oku, set_ilani, temiz, yer_tutucu  # noqa: E402
+from girdi import HAYVAN, KOK, MESAJ_ALAN, OLCU_ALAN, RENK, RENK_ALAN, TEK_DIJITAL_OLCU, TEK_RENK, acik, ana_coz, ana_teslim, cift_altin, hayvan_ilani, hayvan_soru, ilan, olcu_coz, oku, set_ilani, temiz, yer_tutucu  # noqa: E402
 from girdi import Dur as GirdiDur  # noqa: E402
 from sahte_siparis import SAHTE_NO, kur, kur_hayvan, kur_set  # noqa: E402
 
@@ -162,6 +162,24 @@ def farklar(etsy, form):
     return [ad for ad, fark in (("burclar (Etsy'de okunamadi)", ana_teslim(etsy.get("listing_id"))), ("boy", not b or b != fb), ("renk (Etsy'de eski ya da bilinmeyen ad)", not r), ("renk", r and r != fr), ("burc, isim ya da mesaj" if ozel_mi(etsy) else "isim ya da mesaj", yazi(etsy) != yazi(form))) if fark]
 
 
+def bos_birakilan(x, uretilen):
+    """musterinin yazmadigi istege bagli kutu -> insanin gorecegi cumle (kedi / kopek: sahip adi). uretilen: dosyasi uretilen kalem (Etsy okumasi ya da form)"""
+    h = ozel_mi(x)
+    if h not in HAYVAN:
+        return ""
+    duz = lambda t: " ".join(temiz(t).replace("\u2019", "'").split()).casefold()
+    soru = [duz(s) for s in hayvan_soru(h)]
+    dolu = lambda k: any(temiz(a.get("deger")) for a in k.get("varyasyon") or [] if duz(a.get("ad")) == soru[3])
+    kutu = yazi_kutulari(x)
+    if dolu(x):
+        return ""
+    if dolu(uretilen):
+        return "Etsy'de SAHIP ADI yok, dosyadaki sahip adi formdan"
+    if any(a.get("deger") is None or duz(a.get("ad")) not in (*soru, MESAJ_ALAN.casefold()) for a in kutu):
+        return "Etsy'de taninmayan ya da okunamayan kutu var: sahip adi yazilmis mi, siparise bak"
+    return f"musteri SAHIP ADI yazmadi{'' if any(duz(a.get('ad')) == soru[3] for a in kutu) else ' (Etsy kutuyu gondermedi)'}: onizlemede yalniz hayvanin adi olmali"
+
+
 def musteri_yazmis(x):
     """isim ya da mesaj kutusunda yer tutucu olmayan bir cevap var mi"""
     return any(temiz(a.get("deger")) and not yer_tutucu(temiz(a.get("deger"))) for a in yazi_kutulari(x) if re.search("name|message|personalization|note", temiz(a.get("ad")).casefold()))
@@ -206,6 +224,12 @@ def denetle(okuma, r, form=None):
         fark = f"dosyalar ISIMSIZ uretildi, ilan metni ise bos isimde burc adi yazilacagini soyluyor. {fark}".strip()
     if ana or ozel:                                                   # gercek sipariste listeden secilen degerin yazimi OLCULMEDI: olculup bu satir kaldirilana kadar insan bakar
         fark = f"burclar alicinin listeden secimi, isim ve burc eslesmesine Etsy'den bak. {fark}".strip()
+    if form:
+        bos = bos_birakilan(min(ayni, key=lambda x: len(farklar(x, f["kalemler"][0]))), f["kalemler"][0])      # formdaki urune en yakin kalem
+    else:
+        bos = next(filter(None, (bos_birakilan(x, x) for x in ozel)), "")
+    if bos:
+        fark = f"{bos}. {fark}"
     adet = sum(x["adet"] if type(x.get("adet")) is int else 1 for x in kalemler)
     if adet > 1:
         fark = f"sipariste {adet} urun var, bu kosu 1 urun uretti. {fark}".strip()
