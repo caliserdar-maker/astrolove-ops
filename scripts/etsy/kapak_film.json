@@ -1,0 +1,20 @@
+{
+ "uclu": {
+  "ilan": "4647162792",
+  "plan": "set_uclu.json",
+  "eski": {
+   "kapak": {"sha256": "f6f3e771bce66cf3395e06c146a92c1e2e665885f3196a5bffa6c234023502cd", "alt": "Set of 3 personalized zodiac couple posters in midnight blue and gold: Taurus sign with the name Olivia, the joined Taurus and Virgo symbol with a message, and Virgo sign with the name Liam."},
+   "film": {"sha256": "e282e0a006319c86950908197770fd80e5557ebea6eafd195fcdba6d5431df36", "ad": "UCLU_SET_FILM_3B.mp4"}
+  },
+  "yeni": null
+ },
+ "ana": {
+  "ilan": "4647046047",
+  "plan": "ana_ilan.json",
+  "eski": {
+   "kapak": {"sha256": "a28b8231a32e9590cd76edf5b0c8d3b5f95662c1606f86095e1f7571fabca06b", "alt": "Personalized zodiac couple poster for any two signs in three sample colors: midnight blue Leo and Libra in front, burgundy Aries and Capricorn and emerald Pisces and Taurus behind; you receive one poster"},
+   "film": {"sha256": "b9d99ad1021cbc1882d03dcc0441410185f6dea45cdedce694c237d467daf39a", "ad": "IKI_BURC_FILM.mp4"}
+  },
+  "yeni": null
+ }
+}
