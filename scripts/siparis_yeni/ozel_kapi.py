@@ -253,7 +253,7 @@ def _bulusma(i, T, K, g):
         o[f"{x}: her burcun 6 karti kendi kisisinin adiyla"] = (all(v == 6 for v in say.values()), list(say.values()))
         o[f"{x}: cift kartlari iki isimle"] = (len(re.findall(rf"{re.escape(d(A))} \+ {re.escape(d(B))}", t)) >= 8, len(re.findall(rf"{re.escape(d(A))} \+ {re.escape(d(B))}", t)))
         o[f"{x}: ozel gun"] = (f"Save this card for {i['gun'] or 'your anniversary'}." in t, None)
-        o[f"{x}: yer"] = (f"arrive separately at {d(i['yer']) or 'a place you both like'}." in t, None)
+        o[f"{x}: yer"] = (f"arrive separately. Meeting place: {d(i['yer']) or 'somewhere you both like'}." in t, None)
         o[f"{x}: sarki"] = ((f"Dance to “{d(i['sarki'])}” and" in t and "One slow song" not in t) if i["sarki"] else "One slow song" in t, None)
         o[f"{x}: iki dogum gunu"] = (f"{orta:%B} {orta.day} is halfway between {d(A)}'s birthday and {d(B)}'s." in t or (yakin and ("your birthdays are only days apart" in t or "share a birthday" in t)), None)
         if x == "Phone":
