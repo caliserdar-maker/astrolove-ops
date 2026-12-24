@@ -165,6 +165,16 @@ with tempfile.TemporaryDirectory() as g:
     dijital("dijital: butun dosya 1 basamak koyu", "zemin", lambda a: a - 1)
     dijital("dijital: baska renk zemini", "zemin", lambda a: a[..., ::-1])
     dijital("dijital: dokusu silinmis", "halkasiz_dosya", lambda a: cv2.GaussianBlur(a, (0, 0), 6))
+    # dijital dosyada yeni altin (JPG): dogru dosya gecer, eski altinla uretilen dosya yalniz altin_boya'dan kalir
+    for renk in ("Burgundy Night", "Light Cream"):
+        k = siparis(cift="TAURUS_VIRGO", renk=renk, teslim="dijital")
+        for altin in (2, 1):
+            k["kalemler"][0]["altin"] = altin
+            (g / "k.json").write_text(json.dumps(k)); shutil.rmtree(g / "c")
+            for a in ([B / "girdi.py", g / "k.json", g / "i.json"], [B / "uret.py", g / "i.json", T, g / "c"]):
+                subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+            k["kalemler"][0]["altin"] = 2
+            kontrol(f"dijital yeni altin {renk}: {'dogru dosya' if altin == 2 else 'eski altinla uretilmis'}", K.denetle(k, g / "c", T), None if altin == 2 else "altin_boya")
 
     # duz siyah zemin + en kisa isimler (burc simgeleri cemberin acikligina girer); yer, boy, renk ve bicim bozmalari
     k = siparis(cift="SCORPIO_TAURUS", renk="Deep Black", isim1="Bo", isim2="Al", mesaj="Always")

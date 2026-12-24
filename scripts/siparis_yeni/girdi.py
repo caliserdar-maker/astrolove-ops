@@ -262,7 +262,7 @@ def oku(k):
     metin_uygun(i1, "ISIM1", ISIM_AZAMI), metin_uygun(i2, "ISIM2", ISIM_AZAMI), metin_uygun(mesaj, "MESAJ", MESAJ_AZAMI)
     kod, ad = RENK[renk[0].casefold()]
     return dict(cift=cift, isim1=i1, isim2=i2, mesaj=mesaj, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=klasik,
-                altin=2 if x.get("altin") == 2 or (teslim == "baski" and cift_altin(cift) == 2) else 1)
+                altin=2 if x.get("altin") == 2 or cift_altin(cift, teslim) == 2 else 1)
 
 
 def oku_set(k, x):
@@ -338,15 +338,16 @@ def acik(ad, lid=None):
     return d is True or (isinstance(d, list) and lid is not None and str(lid) in d)
 
 
-def cift_altin(cift):
-    """78 cift POSTER ilaninin altini: 1 eski, 2 yeni (altin2). config "cift_yeni_altin": false / yok = hepsi eski, true = hepsi yeni, ["TAURUS_VIRGO", ...] = yalniz
+def cift_altin(cift, teslim):
+    """78 cift ilaninin altini: 1 eski, 2 yeni (altin2). Poster (baski) config "cift_yeni_altin", dijital "cift_dijital_yeni_altin" (ayri anahtar): false / yok = hepsi eski, true = hepsi yeni, ["TAURUS_VIRGO", ...] = yalniz
     listedekiler yeni. Etsy gorselleriyle ayni anda acilir. Baska deger, taninmayan ya da tekrarli cift: DUR (yanlis altinla basilmaz). Ana ilan hep yeni altin."""
-    a = json.loads(AYAR.read_text(encoding="utf-8")).get("cift_yeni_altin", False)
+    anahtar = {"baski": "cift_yeni_altin", "dijital": "cift_dijital_yeni_altin"}[teslim]
+    a = json.loads(AYAR.read_text(encoding="utf-8")).get(anahtar, False)
     if isinstance(a, bool):
         return 2 if a else 1
     ciftler = {r["cift"].strip().upper() for r in csv.DictReader(open(POSTER_ILAN, encoding="utf-8"))}
     if not isinstance(a, list) or any(not isinstance(c, str) or c not in ciftler for c in a) or len(set(a)) != len(a):
-        raise Dur("AYAR_CIFT_YENI_ALTIN")
+        raise Dur("AYAR_CIFT_YENI_ALTIN" if teslim == "baski" else "AYAR_CIFT_DIJITAL_YENI_ALTIN")
     return 2 if cift in a else 1
 
 

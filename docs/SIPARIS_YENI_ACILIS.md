@@ -60,7 +60,8 @@ Burc 12 Ingilizce addan biri degilse, bir soru eksik / bos / iki kez ise uretilm
   siparis de ayni kurala uyar; ayni cift iki ilandan birden alinmissa form durur. Yeni altin paketi ayridir: yml ALTIN_UZAK + ALTIN_SHA
   (hazirlayan: proje dosyalari siparis-yeni/paket_altin.py; kaynak standart/ALTIN2). Denemede formdaki "yeni_altin" kutusu.
   Kapi `altin_boya`: cember, iki isim, mesaj, sonsuzluk, iki simge ayri ayri, bu ciftin tablosuyla yeniden boyanan ayni sekille karsilastirilir; yildizlarda yalniz sekil ve altin payi olculur.
-- `cift_yeni_altin`: `false` = 78 cift POSTER ilani eski altinla, `true` = hepsi yeni altinla, `["TAURUS_VIRGO"]` gibi liste = yalniz listedeki ciftler yeni altinla (cift adi data/pod/pod78_ids.csv'deki gibi; taninmayan ad, tekrar ya da baska deger: poster siparisi DURUR). Etsy gorselleriyle ayni anda, Serdar'in ayri onayiyla acilir; dijital ve tek burc icin ayrica is gerekir.
+- `cift_yeni_altin`: `false` = 78 cift POSTER ilani eski altinla, `true` = hepsi yeni altinla, `["TAURUS_VIRGO"]` gibi liste = yalniz listedeki ciftler yeni altinla (cift adi data/pod/pod78_ids.csv'deki gibi; taninmayan ad, tekrar ya da baska deger: poster siparisi DURUR). Etsy gorselleriyle ayni anda, Serdar'in ayri onayiyla acilir. TAURUS_VIRGO 24 Ara ACILDI.
+- `cift_dijital_yeni_altin`: ayni anahtarin 78 cift DIJITAL ilani icin olani (KAPALI: `false`); biri otekinin altinini degistirmez; bozuk ayar `AYAR_CIFT_DIJITAL_YENI_ALTIN` ile DURUR (iki ilan ayni siparisteyse poster de bekler). Dijital ilan gorselleriyle ayni anda, Serdar'in ayri onayiyla acilir.
 - Otomatik tarama (kapali) yalniz 78 poster + 78 dijital listesine bakar: tek burc ve ana ilan siparisleri acilsa bile elle baslatilir.
 
 ## 3'lu poster seti (KAPALI: `set3_acik: false`)

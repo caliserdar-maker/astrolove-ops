@@ -192,7 +192,7 @@ def denetle(okuma, r, form=None):
     kalemler, fark = [coz(x) for x in ham], ""
     for h, x in zip(ham, kalemler):
         c, tur = ilan_ya_da_yok(x.get("listing_id")) or ("", "")
-        x["altin"] = 2 if ana_ilan_mi(h) or ("_" in c and tur == "baski" and cift_altin(c) == 2) else 1   # ana ilanin gorselleri yeni altinla: formla cozulse de ayni altin
+        x["altin"] = 2 if ana_ilan_mi(h) or ("_" in c and cift_altin(c, tur) == 2) else 1   # ana ilanin gorselleri yeni altinla: formla cozulse de ayni altin
     ana, ozel = [x for x in ham if ana_ilan_mi(x)], [x for x in ham if ozel_mi(x)]
     print(*map(maske, maskeler([str(v.get("deger") or "") for x in k.get("kalemler") or [] for v in x.get("varyasyon") or []
                                 if v.get("ad") not in ("Size", "Color", "Primary color", "Background Color", "Format")])), sep="\n")
