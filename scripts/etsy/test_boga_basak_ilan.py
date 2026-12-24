@@ -21,6 +21,7 @@ def _ag_yok(*a, **k):
 socket.socket.connect = _ag_yok
 socket.create_connection = _ag_yok
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+os.environ.pop("BB_PLAN", None)                 # once plan 1; plan 2 dosyanin sonunda
 import boga_basak_film as FM  # noqa: E402
 import boga_basak_ilan as M  # noqa: E402
 
@@ -455,6 +456,79 @@ kontrol("yaz: gorsel onaylanandan farkli -> DUR", str(kos(s, "yaz", d)).startswi
 p_.write_bytes(asil)
 Path(d, "out", "YEDEK", "ILAN.json").write_text("{}")
 kontrol("yaz: yedek sabitlenen degil -> DUR", str(kos(s, "yaz", d)).startswith("DUR: yedek") and not s.yazim)
+
+# --- plan 2 (Serdar 24 Ara "Evet"): cerceve cumlesi, 9 ceviride boy cumlesi, 2. gorselin golgesi. Canli hal: plan 1 yazilmis ilan
+P1 = copy.deepcopy(P)
+P2 = json.loads(Path(M.__file__).with_name("boga_basak_ilan_2.json").read_text(encoding="utf-8"))
+P2_ASIL = copy.deepcopy(P2)
+for g in P2["gorseller"]:
+    Path(MEDYA, g["dosya"]).write_bytes(g["dosya"].encode())
+    g["sha256"] = hashlib.sha256(g["dosya"].encode()).hexdigest()
+P2["film"].update(sha256=P1["film"]["sha256"], eski_id=7)
+P.clear(); P.update(P2)
+_not = lambda x: E.ARTWORK_NOTE[x]      # noqa: E731
+A2 = "Taurus & Virgo's print.  \n\n⭐ Matte art paper. " + YENI + "\n" + P["metin"][0][0] + "\n\nARTWORK NOTE\n" + _not("en") + "\n"
+C2 = {x: dict(title=f"{x} &amp; T", description=html.escape(f"Metin & {x}.  \n⭐ AB. {c[0][0]}\n{c[1][0]}\n\nNOT\n{_not(x)}\n"), tags=["a b", "c&#39;d"]) for x, c in P["metin_ceviri"].items()}
+H2 = A2.replace(*P["metin"][0]).replace(*P["metin"][1])
+
+
+def kur2(**k):
+    """Plan 1 yazilmis ilan: 13 boy, aracin yukledigi 14 gorsel (DURUM kaydinda), plan 2 metninin eski hali; yedek yeni alinir."""
+    s, d = Sahte(n_gorsel=14, aciklama=A2, ceviri=C2, **k), tempfile.mkdtemp()
+    s.inv["products"] = [p for p in s.inv["products"] if "24" not in p["property_values"][0]["values"][0] or "36" in p["property_values"][0]["values"][0] or p["property_values"][0]["values"][0][:2] != "24"]
+    for i, g in enumerate(P1["gorseller"]):
+        s.R[i].update(alt_text=html.escape(g["alt"]), full_width=2000, full_height=2000)      # dosya Etsy'nin sikistirdigi kopya: ozeti asildan farkli
+    Path(d, "DURUM.json").write_text(json.dumps(dict(bizim={str(x["listing_image_id"]): g["sha256"] for x, g in zip(s.R, P1["gorseller"])})))
+    r = kos(s, "yedek", d)
+    assert r == 0 and not s.yazim, r
+    P["yedek_sha256"] = json.loads(Path(d, "out", "OZET.json").read_text())["ilan_sha256"]
+    return s, d
+
+
+def yeni2_mi(s, d):
+    ids = [x["listing_image_id"] for x in s.R]
+    return (ids[0] == 101 and ids[2:] == list(range(103, 115)) and ids[1] > 9000 and s.dosya[ids[1]] == b"02_TASARIM_HIKAYESI_2.jpg" and html.unescape(s.L["description"]) == H2 and [f["video_id"] for f in s.film] == [7]
+            and {b["value_id"]: b["image_id"] for b in s.bag} == {s.kim[(200, r)]: ids[8 + i] for i, r in enumerate(RENK)} and len(M.secenekler(s.inv)) == 78
+            and all(html.unescape(s.cev[x]["description"]) == html.unescape(C2[x]["description"]).replace(*c[0]).replace(*c[1]).replace(*c[2]) for x, c in P["metin_ceviri"].items()))
+
+
+m2 = json.dumps(P2_ASIL, ensure_ascii=False)
+kontrol("plan 2: yalniz 2. gorsel ve metin plan 1'den farkli; uzun tire yok; film kapali; boy kalkmaz", [i for i, (a, b) in enumerate(zip(P_ASIL["gorseller"], P2_ASIL["gorseller"])) if a != b] == [1]
+        and P2_ASIL["gorseller"][1]["alt"] == P_ASIL["gorseller"][1]["alt"] and P2_ASIL["boylar"] == P_ASIL["boylar"] and P2_ASIL["ilan"] == P_ASIL["ilan"] and not re.search("[–—]", m2) and P2_ASIL["film"]["acik"] is False and P2_ASIL["kaldir_boy"] is None)
+kontrol("plan 2: EN 2, her ceviride 3 cumle; son hali cercevesiz beyan notu", len(P["metin"]) == 2 and set(P["metin_ceviri"]) == set(M.DILLER) and all(len(c) == 3 for c in P["metin_ceviri"].values())
+        and all(E.ARTWORK_NOTE[x].replace(*c[-1]) == E.ARTWORK_NOTE_CERCEVESIZ[x] != E.ARTWORK_NOTE[x] for x, c in {**P["metin_ceviri"], "en": P["metin"]}.items()))
+kontrol("plan 2: cevirilerde 13, 10, 5 x 7, 24 x 36, A4, A3, A2 var", all(all(q in c[0][1] for q in ("13", "10", "5 x 7", "24 x 36", "A4", "A3", "A2")) and c[0][0].count("13") == 1 for c in P["metin_ceviri"].values()))
+kontrol("plan 2: metinlerde yasak ifade yok", not E.metin_yasak_kapisi("PATCH", f"/shops/1/listings/{LID}", data={"description": " ".join(b for c in (P["metin"], *P["metin_ceviri"].values()) for _, b in c)}, mod="ENGEL"))
+s, d = kur2(); eski2 = (html.unescape(s.L["description"]), ceviri_ham(s))
+kontrol("plan 2 yaz: PASS; yalniz 1 aciklama + 9 ceviri + 1 gorsel + 1 renk bagi", kos(s, "yaz", d) == 0 and yeni2_mi(s, d) and [y[0] for y in s.yazim] == ["PATCH"] + ["PUT"] * 9 + ["POST"] * 2 and not any("/inventory" in y[1] or "/videos" in y[1] for y in s.yazim))
+kontrol("plan 2 kontrol: yeni PASS, eski FAIL", kos(s, "kontrol", d) == 0 and kos(s, "kontrol", d, hedef="eski") == 1)
+n = len(s.yazim)
+kontrol("plan 2 geri: PASS; metinler ve yalniz 2. gorsel geri konur", kos(s, "geri", d) == 0 and (html.unescape(s.L["description"]), ceviri_ham(s)) == eski2 and [x["listing_image_id"] for i, x in enumerate(s.R) if i != 1] == [101, *range(103, 115)]
+        and s.dosya[s.R[1]["listing_image_id"]] == b"eski2" and sum(y[1].endswith("/images") for y in s.yazim[n:]) == 1)
+for ne in ("kes", "kayip"):
+    for i in range(1, 13):
+        s, d = kur2(); setattr(s, ne, i); kos(s, "yaz", d)
+        if kos(s, "yaz", d) != 0 or not yeni2_mi(s, d):
+            kontrol(f"plan 2: {ne} {i}. yazimda toparlanir", False)
+            break
+    else:
+        kontrol(f"plan 2: {ne}: her kesinti noktasi ikinci kosuda toparlanir", True)
+for ad, boz, soz in (("2. gorsel elle degismis", lambda s: s.R.__setitem__(1, s._gorsel(555, "elle", 2000)), "elle bakilmali"), ("satis olmus", lambda s: s.inv["products"][0]["offerings"][0].update(quantity=998), "adet"),
+                     ("aciklama degismis", lambda s: s.L.update(description="x"), "aciklama"), ("24x30 geri gelmis", lambda s: s.inv["products"].append(copy.deepcopy(s.inv["products"][0])), "secenek"), ("film degismis", lambda s: s.film.__setitem__(0, s._film(8)), "taninmiyor")):
+    s, d = kur2(); boz(s); r = str(kos(s, "yaz", d))
+    kontrol(f"plan 2 yaz: {ad} -> DUR, yazim yok", r.startswith("DUR") and soz in r and not s.yazim)
+P["not"] = ""
+s, d = kur2(); r = str(kos(s, "yaz", d))
+kontrol("plan 2: cercevesiz not baglami olmadan beyan kapisi ceviriyi durdurur", r != "0" and not any("/translations/" in y[1] for y in s.yazim))
+P["not"] = "cercevesiz"
+E.BEYAN_HATA.clear()
+N_ = E.ARTWORK_NOTE["de"], E.ARTWORK_NOTE_CERCEVESIZ["de"]
+with E.artwork_kabul():
+    a_ = [E.beyan_var(t, "de") for t in N_]
+with E.artwork_kabul_cercevesiz():
+    b_ = [E.beyan_var(t, "de") for t in N_]
+kontrol("beyan: eski baglam yalniz eski notu, yeni baglam yalniz yeni notu kabul eder; baglamsiz ikisi de yok", (a_, b_, [E.beyan_var(t, "de") for t in N_]) == ([True, False], [False, True], [False, False]))
+P.clear(); P.update(P1)
 
 # --- izin listesi
 api = M.Istemci(Token())
