@@ -8,6 +8,10 @@ permissions:
 on:
   push: {}   # ai-beyan-test.yml ile ayni tetikleyiciler (yol filtresi yok)
   workflow_dispatch: {}
+# Yalniz en son hal denenir (Serdar 24 Ara 2026, Soru 39 "Evet"): bekleyen eski kosu yerine en yeni gonderim kosar; baslamis kosu sonuna kadar gider (24 Ara: 310 is birikti, siparis arkada kalabilir). Yalniz TEST is akislari.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   testler:
     runs-on: ubuntu-24.04

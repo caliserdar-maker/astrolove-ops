@@ -4,8 +4,12 @@ name: ai-beyan-test
 permissions:
   contents: read
 on:
-  push: {}   # yol filtresi YOK (Serdar 14 Kas 2026): CI testleri data/, docs/, config/ dosyalarini da okur; her push kosar
+  push: {}   # yol filtresi YOK (Serdar 14 Kas 2026): CI testleri data/, docs/, config/ dosyalarini da okur; her push kosar (bekleyen kosu en yeniyle degisir: concurrency, Serdar 24 Ara)
   workflow_dispatch: {}
+# Yalniz en son hal denenir (Serdar 24 Ara 2026, Soru 39 "Evet"): bekleyen eski kosu yerine en yeni gonderim kosar; baslamis kosu sonuna kadar gider (24 Ara: 310 is birikti, siparis arkada kalabilir). Yalniz TEST is akislari.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-24.04
