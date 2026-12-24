@@ -1,9 +1,9 @@
 {
- "yedek_kosu": "",
+ "yedek_kosu": "51540819721_1",
  "ilanlar": {
   "poster": {
    "ilan": "4644917222",
-   "yedek_sha256": "",
+   "yedek_sha256": "5e36caa400a96a48a5965a3171bab958900e8901173bcc1e50025ec694d4fedd",
    "kaldir_boy": "24×30\"",
    "boylar": [
     "5×7\"",
@@ -26,7 +26,7 @@
    "kutular": {
     "Name (Optional)": {
      "sinir": 11,
-     "yonerge": "Up to 11 characters with spaces, printed in capitals. No emoji or symbols. For no name, leave blank (please do not type none). To print the sign name, type Scorpio."
+     "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Scorpio."
     },
     "Optional Birth Date or Short Note": {
      "sinir": 35,
@@ -116,14 +116,18 @@
   },
   "dijital": {
    "ilan": "4644713098",
-   "yedek_sha256": "",
+   "yedek_sha256": "90d9bb8c0265476660bcd3d92bd8275179521b6048ad281af443b671e5c9f571",
    "kaldir_boy": null,
    "boylar": null,
-   "malzeme": [],
+   "malzeme": [
+    "Digital PDF",
+    "Printable JPG",
+    "High resolution file"
+   ],
    "kutular": {
     "Name (Optional)": {
      "sinir": 11,
-     "yonerge": "Up to 11 characters with spaces, printed in capitals. No emoji or symbols. For no name, leave blank (please do not type none). To print the sign name, type Scorpio."
+     "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Scorpio."
     },
     "Optional Birth Date or Short Note": {
      "sinir": 35,

@@ -195,8 +195,8 @@ def yeni_sorular(P, Y):
         k = P["kutular"][q["question_text"]]
         if k:
             q.update(instructions=k["yonerge"], max_allowed_characters=k["sinir"])
-            if q.get("required"):
-                dur("istege bagli kutu zorunlu gorunuyor")
+            if q.get("required") or len(k["yonerge"]) > 120:       # Etsy siniri 120 karakter
+                dur("istege bagli kutu zorunlu gorunuyor ya da yonerge 120 karakteri asiyor")
         out.append(q)
     return out
 
@@ -426,15 +426,16 @@ def uygula(api, shop, ad, P, Y, H, durum, kayit, out, kuru=False):
         return 0
     api.yaz_izni = True
     try:
+        # kutular ilk: Etsy yonergeyi ya da siniri reddederse ilanin gerisi hic degismemis olur
+        if not soru_esit(soru_oku(api), H["soru"]):
+            api.govdeyle("POST", f"/shops/{shop}/listings/{api.lid}/personalization?supports_multiple_personalization_questions=true", {"personalization_questions": H["soru"]})
+            tekrar_oku(lambda: soru_oku(api), lambda s: soru_esit(s, H["soru"]), "kutular")
+            E.log("  kutular yazildi")
         if adetsiz(C["secenek"]) != adetsiz(H["secenek"]):
             api.govdeyle("PUT", f"/listings/{api.lid}/inventory", govde(Y, C, H["secenek"]))
             tekrar_oku(lambda: secenekler(api.get(f"/listings/{api.lid}/inventory")), lambda s: adetsiz(s) == adetsiz(H["secenek"]), "secenekler")
             E.log(f"  secenek: {len(C['secenek'])} -> {len(H['secenek'])}")
         metin_yaz(api, shop, Y, H)
-        if not soru_esit(soru_oku(api), H["soru"]):
-            api.govdeyle("POST", f"/shops/{shop}/listings/{api.lid}/personalization?supports_multiple_personalization_questions=true", {"personalization_questions": H["soru"]})
-            tekrar_oku(lambda: soru_oku(api), lambda s: soru_esit(s, H["soru"]), "kutular")
-            E.log("  kutular yazildi")
         d["metin_saat"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())      # bu saatten sonraki siparis yeni kurala tabidir
         kayit()
         galeri_yaz(api, shop, H, Y, d, kayit)

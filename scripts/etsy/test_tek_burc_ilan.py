@@ -39,7 +39,7 @@ for ad_, p_ in P["ilanlar"].items():                        # gercek gorseller d
         g_["sha256"] = hashlib.sha256(b_).hexdigest()
 RENK = [g["renk"] for g in P["ilanlar"]["poster"]["gorseller"] if g.get("renk")]
 FIYAT = dict(zip(P["ilanlar"]["poster"]["boylar"], [37.49, 49.99, 54.99, 62.49, 68.74, 74.99, 81.24, 87.49, 99.99, 124.99, 49.99, 62.49, 81.24]))
-ESKI_METIN = "Scorpio's print, 14 sizes.  \n\nPRINT\n⭐ museum-grade\n\n" + "Every symbol is an original hand-drawn AstroLoveArt design.\n"
+ESKI_METIN = "Scorpio's print, 14 sizes.  \n\nPRINT\n⭐ museum-grade\n\nEvery zodiac pair symbol is an original hand-drawn AstroLoveArt design\n"      # canlidaki gibi: kapinin istedigi cumle yok
 
 
 def kontrol(ad, kosul):
@@ -76,7 +76,7 @@ class Ilan:
         self.ad, self.no, self.kim, self.satis, self.cev = ad, NO[ad], {}, 1, {}
         fiz = ad == "poster"
         self.L = dict(listing_id=self.no, state="active", title="Scorpio &amp; Poster", description=html.escape(ESKI_METIN), tags=["scorpio gift", "it&#39;s"],
-                      materials=["matte art paper", "Archival pigment inks"] if fiz else [], shop_section_id=5, taxonomy_id=1027, shipping_profile_id=9 if fiz else None,
+                      materials=["Archival pigment inks"] if fiz else ["Digital PDF", "Printable JPG", "High resolution file"], shop_section_id=5, taxonomy_id=1027, shipping_profile_id=9 if fiz else None,
                       return_policy_id=8, who_made="i_did", when_made="made_to_order", is_supply=False, should_auto_renew=True, is_customizable=False, is_personalizable=True,
                       listing_type="physical" if fiz else "download", processing_min=4, processing_max=7, language="en-US", price=dict(amount=3749, divisor=100),
                       production_partners=[dict(production_partner_id=6)] if fiz else [], views=1)
@@ -86,7 +86,7 @@ class Ilan:
             self.inv = self._inv([([(513, "Size", b), (200, "Primary color", r)], "SKU-" + b[:2], f, 999, r != "Pure White", 4) for b, f in boy for r in RENK])
         else:
             self.inv = self._inv([([], "DIJ", 9.99, 999, True, None)])
-        self.R = [self.gorsel(self.no * 100 + i, f"Old card {i}", 3000) for i in range(1, n_gorsel + 1)]
+        self.R = [self.gorsel(self.no * 100 + i, f"Old card {i}", 1200) for i in range(1, n_gorsel + 1)]
         self.dosya = {x["listing_image_id"]: b"eski%d" % i for i, x in enumerate(self.R, 1)}
         self.bag = [dict(property_id=200, value_id=self.kim[(200, r)], image_id=self.R[n_gorsel - 6 + i]["listing_image_id"]) for i, r in enumerate(RENK)] if fiz else []
         self.soru = [dict(question_id=1, question_text="Name (Optional)", question_type="text_input", required=False, max_allowed_characters=500, instructions="Blank = Scorpio&#39;s name", max_allowed_files=None, options=None),
@@ -161,6 +161,7 @@ class Sahte:
         elif method == "POST" and son == "/personalization":
             assert url.endswith("?supports_multiple_personalization_questions=true") and set(json) == {"personalization_questions"}
             q = json["personalization_questions"]
+            assert len(q) <= 5 and all(len(a["question_text"]) <= 45 and len(a.get("instructions") or "") <= 120 and ("instructions" not in a or a["question_type"] != "dropdown") for a in q)
             assert not any("question_id" in a or None in a.values() for a in q) and all(set(o) == {"label"} for a in q for o in a.get("options") or [])
             self.sayac += 10
             x.soru = [{"max_allowed_files": None, "instructions": None, "max_allowed_characters": None, "options": None, **copy.deepcopy(a), "question_id": self.sayac + i} for i, a in enumerate(q)]
@@ -252,7 +253,7 @@ kontrol("plan: 6 renk kendi dosyasinda", all([g["renk"].upper().replace(" ", "_"
 kontrol("plan: yasak ifade, uzun tire, 24x30, 14 sizes yok; kutu sinirlari 11 / 35", all(
     not E.metin_yasak_kapisi("PATCH", f"/shops/1/listings/{v['ilan']}", data={"description": v["aciklama"], "alt_text": json.dumps(v["gorseller"])}, mod="ENGEL")
     and not re.search(r"[–—]|24\s*x\s*30|\b14 sizes|premium|museum|archival", json.dumps({k: x for k, x in v.items() if k != "kaldir_boy"}, ensure_ascii=False), re.I)
-    and [k and k["sinir"] for k in v["kutular"].values()] == [11, 35, None] for v in A.values()))
+    and [k and k["sinir"] for k in v["kutular"].values()] == [11, 35, None] and all(0 < len(k["yonerge"]) <= 120 for k in v["kutular"].values() if k) for v in A.values()))
 kontrol("plan: her ilan obur ilana link verir, kendine vermez", all(A[b]["ilan"] in A[a]["aciklama"] and A[a]["ilan"] not in A[a]["aciklama"] for a, b in (("poster", "dijital"), ("dijital", "poster"))))
 
 # --- yedek, kuru
@@ -271,8 +272,8 @@ for c in ("x", "AKREP_GERI", "BOGA_BASAK_CANLI"):
     kontrol(f"yaz: confirm {c} -> DUR", str(kos(s, "yaz", d, confirm=c)).startswith("DUR: --confirm") and not s.yazim)
 kontrol("yaz: PASS, iki ilan da hedefte", kos(s, "yaz", d) == 0 and yeni_mi(s.p) and yeni_mi(s.d))
 sira = [(m, y.split(str(NO["poster"]))[-1] if str(NO["poster"]) in y else "D" + y.split(str(NO["dijital"]))[-1]) for m, y in s.yazim]
-kontrol("yaz: adim sirasi (once poster; film en son)", sira == [("PUT", "/inventory"), ("PATCH", ""), ("POST", "/personalization")] + [("POST", "/images")] * 14 + [("POST", "/variation-images"), ("DELETE", "/videos/7")]
-        + [("PATCH", "D"), ("POST", "D/personalization")] + [("POST", "D/images")] * 14 + [("DELETE", "D/videos/7")])
+kontrol("yaz: adim sirasi (once poster; film en son)", sira == [("POST", "/personalization"), ("PUT", "/inventory"), ("PATCH", "")] + [("POST", "/images")] * 14 + [("POST", "/variation-images"), ("DELETE", "/videos/7")]
+        + [("POST", "D/personalization"), ("PATCH", "D")] + [("POST", "D/images")] * 14 + [("DELETE", "D/videos/7")])
 n = len(s.yazim)
 kontrol("kontrol: yeni PASS, eski FAIL, yazim yok", [kos(s, "kontrol", d), kos(s, "kontrol", d, hedef="eski"), len(s.yazim)] == [0, 1, n])
 kontrol("yaz: ikinci kosu yalniz renk bagini yeniler", kos(s, "yaz", d) == 0 and len(s.yazim) == n + 1 and yeni_mi(s.p))
