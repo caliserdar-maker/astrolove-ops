@@ -74,6 +74,8 @@ def plan_kur(urun):
     tek = bool(P.get("tek"))
     if tek and (len(P["boylar"]) != 1 or P["boylar"][0][0] or P["renkler"] != [""]):
         A.dur(f"set_{urun}.json: seceneksiz urunde boylar [[\"\", fiyat]] ve renkler [\"\"] olmali")
+    if tek and not P.get("gecici") and not (P.get("kargo") and P.get("ortak") and P.get("ozellik_yeni")):
+        A.dur(f"set_{urun}.json: kesin planda kargo, ortak ve ozellik_yeni dolu olmali")
     A.referans, A.kontrol, A.gorsel_dosyalari, A.renk_bagla = referans_tek if tek else referans, kontrol, dosyalar, film_yukle
     A.secenekler, A.envanter = (secenek_tek, envanter_tek) if tek else (_secenekler, _envanter)
     return P
@@ -96,16 +98,20 @@ def envanter_tek(ref):
 
 def hedef_ulkeler(p):
     """kargo profili -> [(ulke ya da bolge, ilk ucret, ek ucret)]"""
-    return sorted((str(x.get("destination_country_iso") or x.get("destination_region")), A.fiyat(x["primary_cost"]), A.fiyat(x["secondary_cost"])) for x in p.get("shipping_profile_destinations") or [])
+    f = lambda c: A.fiyat(c) if c else -1.0     # noqa: E731  ucret bos: hicbir plan degerine esit olmaz
+    return sorted((str(x.get("destination_country_iso") or x.get("destination_region")), f(x.get("primary_cost")), f(x.get("secondary_cost"))) for x in p.get("shipping_profile_destinations") or [])
 
 
 def magaza(api, shop):
-    """Olcum (salt okuma): kargo profilleri ve uretim ortaklari."""
-    prof = (api.get(f"/shops/{shop}/shipping-profiles") or {}).get("results") or []
-    ort = (api.get(f"/shops/{shop}/production-partners") or {}).get("results") or []
+    """Olcum (salt okuma): kargo profilleri, uretim ortaklari, hazirlik tanimlari. Kesik liste DUR."""
+    def tam(uc):
+        j = api.get(f"/shops/{shop}/{uc}") or {}
+        r = j.get("results") or []
+        return r if j.get("count", len(r)) == len(r) else A.dur(f"{uc} listesi kesik: {len(r)} / {j.get('count')}")
+    prof, ort = tam("shipping-profiles"), tam("production-partners")
     return dict(profiller=[dict(no=p.get("shipping_profile_id"), ad=A.duz(p.get("title")), cikis=p.get("origin_country_iso"), posta=p.get("origin_postal_code"), hedef=len(p.get("shipping_profile_destinations") or []),
                                 ilk=(p.get("shipping_profile_destinations") or [])[:8]) for p in prof],
-                ortaklar=[dict(no=o.get("production_partner_id"), ad=A.duz(o.get("partner_name")), yer=A.duz(o.get("location"))) for o in ort])
+                ortaklar=[dict(no=o.get("production_partner_id"), ad=A.duz(o.get("partner_name")), yer=A.duz(o.get("location"))) for o in ort], hazirlik=H.tanimlar(api, shop))
 
 
 def referans_tek(api, shop):

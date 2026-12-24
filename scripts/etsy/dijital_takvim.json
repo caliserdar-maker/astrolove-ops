@@ -21,7 +21,17 @@
  "when_made": "made_to_order",
  "kategori": 12428,
  "bolum": "2027 Couple Calendars",
- "ozellikler": {},
+ "ozellikler": {
+  "Occasion": [
+   "Anniversary"
+  ],
+  "Primary color": [
+   "Blue"
+  ],
+  "Secondary color": [
+   "Gold"
+  ]
+ },
  "okuma_ornegi": "4633955297",
  "sorusuz_ornek": "4644718607",
  "sorular": [
@@ -152,5 +162,5 @@
   }
  ],
  "dosyalar": [],
- "gecici": true
+ "gecici": false
 }

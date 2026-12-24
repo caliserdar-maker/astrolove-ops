@@ -12,17 +12,19 @@ import set_ilan_ac as S  # noqa: E402
 M.time.sleep = S.time.sleep = lambda n: None
 U = json.loads((BURASI / "set_takvim.json").read_text(encoding="utf-8"))
 HZ, KARGO, ORTAK = 510, dict(no=70, ad="US Free", ulkeler=[["US", 0.0, 0.0]]), 61
-KAT = {"Occasion": {"Anniversary": 12, "Wedding": 13}, "Holiday": {"Valentine's Day": 44, "Christmas": 35}}
-OZEL = dict(gecici=False, kargo=KARGO, ortak=[ORTAK], ozellik_yeni={"Occasion": ["Anniversary"], "Holiday": ["Valentine's Day"]})
+RENK = {"Blue": 1, "Gold": 2, "White": 3}
+KAT = {"Occasion": {"Anniversary": 12, "Wedding": 13}, "Primary color": dict(RENK), "Secondary color": dict(RENK)}          # 12428, canli olcum 24 Ara 2026 (set-ilan oku): Holiday yok
+OZ.update({"Occasion": (46803063641, 12, "Anniversary"), "Primary color": (200, 1, "Blue"), "Secondary color": (52047899002, 2, "Gold")})
+OZEL = dict(gecici=False, kargo=KARGO, ortak=[ORTAK], ozellik_yeni=copy.deepcopy(U["ozellik_yeni"]))          # ozellikler gercek plandan
 yeni = lambda: tempfile.mkdtemp()     # noqa: E731
-para = lambda n: dict(amount=round(n * 100), divisor=100)     # noqa: E731
+para = lambda n: None if n is None else dict(amount=round(n * 100), divisor=100)     # noqa: E731
 
 
 class TakvimSahte(Sahte):
     def __init__(self, ulkeler=(("US", 0, 0),), **k):
         super().__init__(**k)
         self.profil = dict(shipping_profile_id=70, title="US Free", origin_country_iso="US", shipping_profile_destinations=[dict(destination_country_iso=u, primary_cost=para(a), secondary_cost=para(b)) for u, a, b in ulkeler])
-        self.ortak, self.bos_teklif, self.gets, self.ucret = [dict(production_partner_id=61, partner_name="P", location="US")], False, 0, None
+        self.ortak, self.bos_teklif, self.gets, self.ucret, self.kesik, self.ref_durum = [dict(production_partner_id=61, partner_name="P", location="US")], False, 0, None, False, None
 
     def request(self, method, url, **k):
         yol = url.replace(E.API, "")
@@ -33,13 +35,16 @@ class TakvimSahte(Sahte):
                 r = [dict(readiness_state_id=n_, readiness_state="made_to_order", min_processing_days=a_, max_processing_days=b_) for n_, a_, b_ in ((4, 4, 7), (HZ, 5, 10))]
                 return y(dict(count=2, results=r))
             if yol == "/shops/1/shipping-profiles":
-                return y(dict(count=1, results=[self.profil]))
+                return y(dict(count=1 + self.kesik, results=[self.profil]))
             if yol == "/shops/1/shipping-profiles/70":
                 return y(self.profil)
             if yol == "/shops/1/production-partners":
                 return y(dict(count=1, results=self.ortak))
             if yol.startswith("/seller-taxonomy"):
                 return y(dict(results=[dict(property_id=OZ[a][0], name=a, possible_values=[dict(value_id=i, name=html.escape(d)) for d, i in v.items()]) for a, v in KAT.items()]))
+            if self.ref_durum and yol == f"/listings/{U['referans']}":
+                r = super().request(method, url, **k)
+                return y(dict(r.json(), state=self.ref_durum))
             if yol == "/listings/4647046047":
                 return y(dict(listing_id=4647046047, state="active", title="t"))
         if method == "PUT" and yol == f"/listings/{YENI}/inventory":
@@ -88,28 +93,46 @@ kontrol("plan: 13 etiket, 62.49 USD (yuzde 20 indirimle 49.99), seceneksiz, 10 g
         and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 11)] and all(0 < len(g["alt"]) <= 250 for g in U["gorseller"]))
 kontrol("plan: soru sirasi, sinirlar, 6 onayli renk; dijital takvimle ayni", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [("1st person: name and birthday", 60), ("2nd person: name and birthday", 60), ("Both zodiac signs", 200), ("Color", None), ("Dates and message, or none", 1024)]
         and [o["label"] for o in U["sorular"][3]["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"] and U["sorular"] == json.loads((BURASI / "dijital_takvim.json").read_text(encoding="utf-8"))["sorular"])
-kontrol("plan: aciklama urunle ayni soyler; yer tutucu ve uzun tire yok", all(x in U["aciklama"] for x in ("14 x 11.5 inches", "Ships to US addresses only", "5 to 10 business days", "will arrive after January 1, 2027", "within 12 hours", "wire bound")) and not re.search(r"[–—]|\[", U["aciklama"] + U["baslik"]))
+kontrol("plan: aciklama urunle ayni soyler; yer tutucu ve uzun tire yok", all(x in U["aciklama"] for x in ("14 x 11.5 inches", "Ships to US addresses only", "Etsy estimate", "will arrive after January 1, 2027", "within 12 hours", "wire bound")) and "business day" not in U["aciklama"] and not re.search(r"[–—]|\[", U["aciklama"] + U["baslik"]))
 kontrol("plan: metin kapisi temiz (ENGEL), beyan var", E.beyan_var(U["aciklama"], "en") and not E.metin_yasak_kapisi("POST", "/shops/1/listings", data=dict(title=U["baslik"], description=U["aciklama"], tags=",".join(U["etiketler"]), alt_text=" ".join(g["alt"] for g in U["gorseller"]), question_text=json.dumps(U["sorular"])), mod="ENGEL"))
 kontrol("plan: kesinse kargo yalniz ABD ve ucretsiz, ortak ve ozellik dolu", U["gecici"] is True or (U["kargo"]["ulkeler"] == [["US", 0.0, 0.0]] and len(U["ortak"]) == 1 and bool(U["ozellik_yeni"])))
 
 # --- gecici plan: yalniz olcum
 plan(gecici=True, kargo=None, ortak=[], ozellik_yeni={}); s, d = TakvimSahte(), yeni()
 r = kos(s, "oku", d, ""); j = json.loads(Path(d, "MAGAZA.json").read_text())
-kontrol("gecici: oku yalniz okur, profil / ortak / kategori dosyalari yazilir", r == 0 and not s.yazim and j["profiller"][0]["ad"] == "US Free" and j["ortaklar"] == [dict(no=61, ad="P", yer="US")] and set(json.loads(Path(d, "KATEGORI.json").read_text())) == set(KAT))
+kontrol("gecici: oku yalniz okur, profil / ortak / kategori dosyalari yazilir", r == 0 and not s.yazim and j["profiller"][0]["ad"] == "US Free" and j["ortaklar"] == [dict(no=61, ad="P", yer="US")] and j["hazirlik"][str(HZ)] == ["made_to_order", 5, 10] and set(json.loads(Path(d, "KATEGORI.json").read_text())) == set(KAT))
+s = TakvimSahte()
+s.kesik = True
+kontrol("olcum: kesik profil listesi DUR", "kesik" in str(kos(s, "oku", yeni(), "")))
 s = TakvimSahte()
 kontrol("gecici: taslak DUR, istek yok", "gecici" in str(kos(s, "taslak", yeni())) and not s.yazim and not s.gets)
 
 # --- kapilar
 plan(); s = TakvimSahte()
 kontrol("oku: PASS, yazim yok", kos(s, "oku", yeni(), "") == 0 and not s.yazim)
-for ad, s in {"baska ulke de var": TakvimSahte(ulkeler=(("US", 0, 0), ("CA", 0, 0))), "ABD ucretli": TakvimSahte(ulkeler=(("US", 5, 0),)), "ek adet ucretli": TakvimSahte(ulkeler=(("US", 0, 1),)), "hedef yok": TakvimSahte(ulkeler=())}.items():
+for ad, s in {"baska ulke de var": TakvimSahte(ulkeler=(("US", 0, 0), ("CA", 0, 0))), "ABD ucretli": TakvimSahte(ulkeler=(("US", 5, 0),)), "ek adet ucretli": TakvimSahte(ulkeler=(("US", 0, 1),)), "hedef yok": TakvimSahte(ulkeler=()), "ucret bos": TakvimSahte(ulkeler=(("US", 0, None),))}.items():
     kontrol(f"kargo: {ad} -> DUR, yazim yok", "kargo profili" in str(kos(s, "taslak", yeni())) and not s.yazim)
+s = TakvimSahte(); s.profil["title"] = "Baska"
+kontrol("kargo: profil adi plandakinden farkli -> DUR, yazim yok", "kargo profili" in str(kos(s, "taslak", yeni())) and not s.yazim)
+s = TakvimSahte(); s.ref_durum = "inactive"
+kontrol("referans yayinda degil -> DUR, yazim yok", "yayinda degil" in str(kos(s, "taslak", yeni())) and not s.yazim)
 s = TakvimSahte(); s.ortak = []
 kontrol("ortak magazada yoksa DUR", "uretim ortagi" in str(kos(s, "taslak", yeni())) and not s.yazim)
 plan(ozellik_yeni={"Occasion": ["Yok"]}); s = TakvimSahte()
 kontrol("kategoride olmayan ozellik -> DUR", "kategori ozelligi" in str(kos(s, "taslak", yeni())) and not s.yazim)
+for ad, ek in {"ortak": dict(ortak=[]), "kargo": dict(kargo=None), "ozellik": dict(ozellik_yeni={})}.items():
+    plan(**{**OZEL, **ek}); s = TakvimSahte()
+    kontrol(f"kesin planda {ad} bos -> DUR, istek yok", "dolu olmali" in str(kos(s, "taslak", yeni())) and not s.gets)
+KAT["Occasion"]["Anniversary, Wedding"] = 14          # Etsy virgullu degeri boler: canlida olsa bile kullanilmaz
+plan(ozellik_yeni={"Occasion": ["Anniversary, Wedding"]}); s = TakvimSahte()
+kontrol("virgullu ozellik degeri -> DUR", "kategori ozelligi" in str(kos(s, "taslak", yeni())) and not s.yazim)
+del KAT["Occasion"]["Anniversary, Wedding"]
 plan(boylar=[["A4", 62.49]]); s = TakvimSahte()
 kontrol("seceneksiz planda boy adi -> DUR, istek yok", "seceneksiz" in str(kos(s, "taslak", yeni())) and not s.gets)
+
+plan(ozellik_yeni={"Occasion": ["Anniversary"], "Primary color": ["Blue"]}); s, d = HazirSahte(), yeni()
+kontrol("Primary color (200) geri okumada suzulur: planda olursa kontrol FAIL verir", kos(s, "taslak", d) == 1)
+kontrol("plan: Primary color yok", "Primary color" not in U["ozellik_yeni"] and "Occasion" in U["ozellik_yeni"])
 
 # --- taslak
 for Sinif, env in ((TakvimSahte, 1), (HazirSahte, 0)):
@@ -126,6 +149,9 @@ for Sinif, env in ((TakvimSahte, 1), (HazirSahte, 0)):
     for ad, boz in {"kargo": lambda x: x.ilan[YENI].update(shipping_profile_id=9), "fiyat": lambda x: x.inv.update({YENI: x._tek(50, 999, HZ)}), "hazirlik": lambda x: x.inv.update({YENI: x._tek(62.49, 999, 4)}), "ortak": lambda x: x.ilan[YENI].update(production_partners=[])}.items():
         x = copy.deepcopy(s); boz(x)
         kontrol(f"kontrol: {ad} farki FAIL", kos(x, "kontrol", d, "") == 1 and len(x.yazim) == n)
+    for ad, cogalt in {"iki urun": lambda v: v["products"].append(copy.deepcopy(v["products"][0])), "iki teklif": lambda v: v["products"][0]["offerings"].append(copy.deepcopy(v["products"][0]["offerings"][0]))}.items():
+        x = copy.deepcopy(s); cogalt(x.inv[YENI])
+        kontrol(f"kontrol: {ad} -> DUR", "envanter bicimi" in str(kos(x, "kontrol", d, "")))
     x = copy.deepcopy(s); x.inv[YENI]["products"][0]["property_values"] = [dict(property_id=200, values=["a"])]
     kontrol("kontrol: secenekli envanter DUR", "envanter bicimi" in str(kos(x, "kontrol", d, "")))
 
