@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ilan filmi (TEK BAKIS) kare hesabi ve birlestirme. Tasarim ve uretici kod depoda DEGIL: calisirken Drive'dan gelir, cikti yalniz Drive'a gider.
-# film_hesap.sh hesap CIFT PARCA TOPLAM | birlestir CIFT      Ortam: KAYNAK (rclone yolu), HEDEF (rclone yolu), PY (python)
+# film_hesap.sh hesap CIFT PARCA TOPLAM | birlestir CIFT | tek CIFT (72 cift: ikisi ayni makinede, ara dosya yok)      Ortam: KAYNAK (rclone yolu), HEDEF (rclone yolu), PY (python)
 # Etsy'ye baglanmaz, hicbir sey yayinlamaz.
 set -euo pipefail
 MOD=$1; CIFT=$2; PARCA=${3:-0}; TOPLAM=${4:-1}
@@ -26,16 +26,20 @@ if [ -n "$O" ]; then
   else echo "::error::mod"; exit 1; fi
   exit 0
 fi
+if [ "$MOD" = tek ] && [ -n "$(rclone lsf --files-only --include "$CIFT.sha" "$HEDEF/rapor72")" ]; then echo "zaten var: $CIFT"; exit 0; fi   # yenilemek icin rapor72/<CIFT>.sha silinir
 # 72 cift: b72_<CIFT>.txz (alfa + kapak + durum) tek pakettir; ortak kod hesap72.txz ve ortak72.txz. Yoksa ilk 5 ciftin paketleri kullanilir.
 if [ -n "$(rclone lsf --files-only --include "b72_$CIFT.txz" "$KAYNAK")" ]; then Y=1; al hesap72.txz; al "b72_$CIFT.txz"; else Y=; al hesap.txz; fi
 cd /tmp/v/s; CALIS=/tmp/v/s $PY geo2.py "$CIFT" | tail -1; export GEO=/tmp/v/s/${CIFT}_geo.pkl; test -s "$GEO"
-if [ "$MOD" = hesap ]; then
-  N=$((SON-ILK+1)); A=$((ILK+N*PARCA/TOPLAM)); B=$((ILK+N*(PARCA+1)/TOPLAM-1)); K=$D/kare; mkdir -p "$K"
+if [ "$MOD" = tek ]; then [ -n "$Y" ] || { echo "::error::tek yalniz b72 paketiyle"; exit 1; }; PARCA=0; TOPLAM=1; fi
+if [ "$MOD" = hesap ] || [ "$MOD" = tek ]; then
+  N=$((SON-ILK+1)); A=$((ILK+N*PARCA/TOPLAM)); B=$((ILK+N*(PARCA+1)/TOPLAM-1)); K=$D/exr; mkdir -p "$K"
   L=$($PY -c "print(','.join(repr(i/30) for i in range($A,$B+1)))"); echo "kareler $A-$B"
   cd /tmp/v/b; $PY cek3b.py "$K" "$BOY" "$ORNEK" "$L" | grep -v -e Saved -e WARNING
   S=$(find "$K" -name '[0-9][0-9][0-9][0-9].exr' | wc -l); [ "$S" -eq $((B-A+1)) ] || { echo "::error::eksik kare $S"; exit 1; }
-  tar cf "$D/k.tar" -C "$K" .; rclone copyto "$D/k.tar" "$HEDEF/${CIFT}_${PARCA}_${TOPLAM}.tar"; echo "tamam $S kare"
-elif [ "$MOD" = birlestir ]; then
+  if [ "$MOD" = hesap ]; then tar cf "$D/k.tar" -C "$K" .; rclone copyto "$D/k.tar" "$HEDEF/${CIFT}_${PARCA}_${TOPLAM}.tar"; echo "tamam $S kare"; exit 0; fi
+  MOD=birlestir; TOPLAM=0   # tek: kareler zaten burada, indirilecek ve silinecek ara dosya yok
+fi
+if [ "$MOD" = birlestir ]; then
   if [ -n "$Y" ]; then al ortak72.txz; else al b_ortak.txz; al "b_$CIFT.txz"; fi; export EXR=$D/exr; mkdir -p "$EXR"
   for p in $(seq 0 $((TOPLAM-1))); do rclone copyto "$HEDEF/${CIFT}_${p}_${TOPLAM}.tar" "$D/p.tar"; tar xf "$D/p.tar" -C "$EXR"; rm "$D/p.tar"; done
   S=$(find "$EXR" -name '*.exr' | wc -l); [ "$S" -eq $((SON-ILK+1)) ] || { echo "::error::eksik kare $S"; exit 1; }

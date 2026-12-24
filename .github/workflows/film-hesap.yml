@@ -9,7 +9,7 @@ on:
     inputs:
       ciftler: {description: "CIFT_ADI bosluklu", required: true}
       parca: {description: "cift (ya da SET_IKI gibi ozel film) basina is sayisi, en cok 8", required: false, default: "2"}
-      mod: {description: "hepsi | birlestir", required: false, default: "hepsi"}
+      mod: {description: "hepsi | birlestir | tek (72 cift: cift basina tek is, hesap + birlestirme ayni makinede, ara dosya yok)", required: false, default: "hepsi"}
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -58,13 +58,13 @@ jobs:
           set -euo pipefail
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
           pip install -q numpy==2.5.3 scipy==1.18.1 opencv-python-headless==5.1.0.95 OpenEXR==3.5.5 scikit-image==0.26.0 pillow==13.0.0
-          if [ "$MOD" = hesap ]; then pip install -q bpy==5.3.1 || pip install -q bpy==5.3.1 --extra-index-url https://download.blender.org/pypi/; fi
+          if [ "$MOD" != birlestir ]; then pip install -q bpy==5.3.1 || pip install -q bpy==5.3.1 --extra-index-url https://download.blender.org/pypi/; fi
           bash scripts/rclone_kur.sh
         env:
-          MOD: ${{ matrix.is && 'hesap' || 'birlestir' }}
+          MOD: ${{ matrix.is && 'hesap' || (inputs.mod == 'tek' && 'tek' || 'birlestir') }}
       - name: Calis
         env:
-          MOD: ${{ matrix.is && 'hesap' || 'birlestir' }}
+          MOD: ${{ matrix.is && 'hesap' || (inputs.mod == 'tek' && 'tek' || 'birlestir') }}
           CIFT: ${{ matrix.is && matrix.is.cift || matrix.cift }}
           PARCA: ${{ matrix.is && matrix.is.parca || 0 }}
           TOPLAM: ${{ inputs.parca }}
@@ -81,11 +81,25 @@ jobs:
           rm -rf ~/.config/rclone; exit "$RC"
   birlestir:
     needs: [plan, hesap]
-    if: ${{ always() && needs.plan.result == 'success' && (needs.hesap.result == 'success' || inputs.mod == 'birlestir') }}
+    if: ${{ always() && inputs.mod != 'tek' && needs.plan.result == 'success' && (needs.hesap.result == 'success' || inputs.mod == 'birlestir') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      matrix:
+        cift: ${{ fromJSON(needs.plan.outputs.ciftler) }}
+    env:
+      KAYNAK: gdrive:ASTROLOVE/TEMP/FILM5
+      HEDEF: gdrive:ASTROLOVE/TEMP/FILM5/cikti
+    steps: *adimlar
+  tek:
+    needs: plan
+    if: ${{ inputs.mod == 'tek' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 8
       matrix:
         cift: ${{ fromJSON(needs.plan.outputs.ciftler) }}
     env:
