@@ -67,8 +67,6 @@ YAPILACAK = {      # duran siparis icin tek cumle: ne yapilacak. Deger (isim, me
     "KALEM_SAYISI": "sipariste birden cok urun var (ya da urun okunamadi): Etsy'de siparise bak, her urunu ayri formla uret (kaynak: degisken, ayni siparis no); onceki kosu bitince "
                     "sonrakini baslat, 2. urunden itibaren yeniden_uret isaretli",
     "ADET": "ayni posterden 1'den fazla istenmis ya da adet okunamadi: Etsy'de siparise bak, " + FORMLA + "; dosya hepsi icin bir kez uretilir, kac tane basilacagi basicida girilir",
-    "SAHIP_ADI_ALANI_YOK": "Etsy sahip adi kutusunu gondermedi (musteri bos birakinca boyle olur): Etsy'de siparise bak ve formu doldur (kaynak: degisken, ayni siparis no, urun: kedi ya da kopek, "
-                           "teslim: baski, 1. burc ve isim hayvanin, mesaj); sahip istenmediyse 2. burc \"-\" ve 2. isim bos, istendiyse ikisi de dolu",
     "SAHIP_SECILDI_AMA_ADI_YOK": "musteri sahip burcunu secmis ama adini yazmamis: adi " + SOR,
     "SAHIP_ISTENMEDI_AMA_ADI_YAZILMIS": "musteri sahip istemedigini secmis ama ad yazmis: hangisini istedigini " + SOR,
     "ISIM_YA_DA_NOT_ALANI_YOK": "Etsy isim ya da not kutusunu gondermedi (musteri bos birakinca boyle olur): Etsy'de siparise bak, " + FORMLA + " (2. burc \"-\"); not bossa bos birak, "
@@ -312,8 +310,8 @@ def oku_hayvan(k, x):
     yalniz = sahip == f"no, just my {HAYVAN[h]}"
     if b1 not in BURCLAR or not (yalniz or sahip.upper() in BURCLAR):
         raise Dur("BURC_SECIMI_YOK_YA_DA_TANINMADI")
-    if soru[3] not in v:                                   # okunmamis kutu bos sayilmaz
-        raise Dur("SAHIP_ADI_ALANI_YOK")
+    # Istege bagli TEK kutu (sahip adi): Etsy bos birakilan kutuyu hic gondermez (olcum TEK siparis, uc kutu da bos; docs "Bos kutu"); gelmezse bos sayilir. Zorunlu dort kutunun
+    # biri gelmezse DUR; sahip burcu secilmisse adi yine sart.
     i1, i2, mesaj = (" ".join(v.get(a, "").split()) for a in (soru[1], soru[3], MESAJ_ALAN.casefold()))
     if yalniz and i2:
         raise Dur("SAHIP_ISTENMEDI_AMA_ADI_YAZILMIS")

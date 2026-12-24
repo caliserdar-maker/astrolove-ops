@@ -79,13 +79,14 @@ Set yayinlanirken Serdar'in ayri onayiyla anahtar acilir. Cizim: pakette `ikili4
 1 siparis = 1 baski dosyasi + onizleme. Formda `urun` = kedi / kopek; 1. burc ve isim HAYVANIN, 2. burc ve isim SAHIBIN (ikisi birden dolu ya da bos), mesaj zorunlu, 13 boy.
 Ilanlar taslak: kedi 4647289776, kopek 4647293482. Bes soru adi ve secenekler `scripts/etsy/set_kedi.json` / `set_kopek.json` ile karsilastirildi (ayni; 23 Ara). Anahtar yalniz Serdar'in yayin onayiyla acilir.
 Celisen cevap (sahip burcu secili adi bos, ya da "No, just my cat" ama ad yazili): sistem DURUR; musteriye sorulacak mesaji Serdar gonderir, cevap formla girilir.
-Sahip adi kutusu bos birakilinca Etsy kutuyu hic gondermez (asagida "Bos kutu"): "yalniz kedi / kopek" siparisi SAHIP_ADI_ALANI_YOK ile durur, formla cozulur.
+Sahip adi kutusu bos birakilinca Etsy kutuyu hic gondermez (asagida "Bos kutu"): "No, just my cat / dog" seciliyse gelmeyen kutu BOS sayilir,
+siparis uretilir ama "kontrol_et" kalir ve nedeninde "musteri SAHIP ADI yazmadi" yazar. Sahip burcu seciliyse, zorunlu bir kutu gelmezse ya da taninmayan kutu varsa yine DURUR.
 Iki isimde burcu alfabede once gelen solda, ayni burcta sahip solda. Cizim: pakette `uretici/hayvan` (ref/: kapinin karsilastirma sekilleri; tasarim degisirse birlikte yenilenir). Test: `test_kapi_hayvan.py` (TASARIM ister).
 
 ## Bos kutu (olculdu, 23 Ara) ve duran siparis
 Eldeki 23 gercek siparis kaydinda (9 Ara) istege bagli uc kutusu da bos birakilmis TEK siparis var (2 Ara): Etsy bu kutularin hicbirini gondermemis (bos metin ya da
-"istenmedi" yazisi yok). Kutularin bir kismi bos olan siparis gorulmedi. Davranis degistirilmedi: gelmeyen kutu siparisi durdurur (eksik okuma ile bos birakma ayirt edilemez).
-Bos saymak Serdar'in ayri kararidir.
+"istenmedi" yazisi yok). Kutularin bir kismi bos olan siparis gorulmedi. Gelmeyen kutu siparisi durdurur (eksik okuma ile bos birakma ayirt edilemez); TEK istisna kedi / kopek
+ilanindaki sahip adi: ayni sorunun cevabi zorunlu listede acikca var. Tek burc ilanlarinda (isim, not) boyle bir cevap yok: davranis ayni, durur.
 Duran her siparis "GIRDI DUR <neden>" yaninda tek cumle "NE YAPILACAK" yazar (kosu sayfasi + link listesi); cumleler `scripts/siparis_yeni/girdi.py` YAPILACAK.
 
 ## Ayni siparisi iki kosu ayni anda isterse
