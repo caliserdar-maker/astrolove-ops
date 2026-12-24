@@ -6,6 +6,7 @@ Gorsel, secenek, fiyat, metin yazma yolu YOKTUR (onlar boga_basak_ilan.py). Film
   --mod film-ekle   : --confirm BOGA_BASAK_FILM_EKLE (serdar-yayin onayi). Yeni kapak canlidaysa yeni film yuklenir, listede yayinda gorunmesi beklenir. SILME YOK.
   --mod film-kaldir : --confirm BOGA_BASAK_FILM_KALDIR (serdar-yayin onayi). Yeni film yayindaysa yalniz planda numarasi yazili eski film silinir. YUKLEME YOK.
 Eski filme donus yolu yoktur (gerekirse yedekten elle ya da ayri is). film-ekle'den sonra gorseller geri alinirsa iki film kalir: yeni film Etsy'den elle silinir. Planda film.acik listesinde olmayan adim calismaz.
+Iki film birlikteyken film.acik BOSALTILMAZ (["film-ekle"] -> ["film-kaldir"]) ve film-kaldir bitene kadar yaz / kontrol / geri hep ayni planla (is akisinda ayni tur) kosulur; yoksa iki film taninmaz.
 Filmler yalniz NUMARAYLA taninir (plandaki eski numara ya da DURUM.json'a yazilan numara); emin olunmayan her durumda hicbir film silinmez.
 Yarida kalirsa yeniden kosulur; cevabi gelmeyen yukleme ikinci kez yapilmaz (elle bakilir)."""
 import argparse
@@ -87,6 +88,8 @@ def yukle(api, shop, F, d, durum_yol, V, uzak):
         if ret or str(e.code).startswith("DUR: kota"):    # istek cikmadi ya da kesin ret: film yok
             d.pop("film_suren")
             durum_yaz(d, durum_yol, uzak)
+        if d.get("film_suren"):
+            E.log("::warning::yuklemenin sonucu belirsiz; yeniden yuklenmez. " + ELLE)
         if ret:
             dur(f"Etsy filmi kabul etmedi ({str(e.code)[:300]}); eski film duruyor, kayit temiz. Bir kez daha denenir; yine ret gelirse ikinci film eklenemiyor demektir, Serdar'a sorulur")
         raise
@@ -117,6 +120,8 @@ def bekle(api, d, no):
 
 def yeni_no(V, F, d):
     """Listedeki ya da kayittaki yeni filmin numarasi (yoksa None)."""
+    if str(PLAN["film"]["eski_id"]) in (d.get("bizim_film") or {}):
+        dur("plandaki eski_id bu aracin yukledigi filmin numarasi; plan yanlis, film yuklenmedi ve silinmedi")
     yeni = [v["id"] for v in V if hedef_mi(v["id"], F, d)]
     if len(yeni) > 1:
         dur(f"yeni film iki kez var ({yeni}); hicbir film silinmedi. Fazlasi Etsy'den elle silinir, sonra yeniden kosulur")
@@ -191,7 +196,7 @@ def uygula(api, shop, F, durum_yol, out, uzak, mod):
     kaydet(Path(out, "FILM.json"), dict(sonuc="FAIL" if k else "PASS", kotu=k, film=S["film"], kalan_kota=api.remaining))
     if not k and mod == "film-ekle":
         E.log("  eski film duruyor; film-kaldir ayri onay bekler (once canli sayfada yeni filmin oynadigina bakilir)" if len(S["film"]) == 2 else
-              "::warning::eski film artik listede yok: Etsy kendisi kaldirmis (bu arac silmedi)")
+              "::warning::eski film kosu basinda listedeydi, simdi yok: Etsy kendisi kaldirmis (bu arac silmedi)" if any(v["id"] == PLAN["film"]["eski_id"] for v in C["film"]) else "  ilanda yalniz yeni film var")
     E.log(f"FILM {LID}: {'FAIL ' + str(k) if k else 'PASS'} | {[(v['id'], v['durum'], v['en'], v['boy']) for v in S['film']]} | kota {api.remaining}")
     return 1 if k else 0
 

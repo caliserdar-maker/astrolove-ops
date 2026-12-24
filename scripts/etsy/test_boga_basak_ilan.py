@@ -399,10 +399,12 @@ kontrol("film-ekle: ret sonrasi gorsel kosusu ve kontrol calisir, yeniden film-e
 s, d = kurf(); kos(s, "film-ekle", d); D_ = durum(d); s.film.append(s._film(9)); D_["bizim_film"]["9"] = P["film"]["sha256"]; Path(d, "DURUM.json").write_text(json.dumps(D_))
 kontrol("film-kaldir: yeni film iki kez yuklenmisse silmez, fazlasini soyler", "birden cok kez" in str(kos(s, "film-kaldir", d)) and SIL(s) == [])
 s, d = kurf(); kos(s, "film", d); asil, y9 = P["film"]["eski_id"], IDS(s)[0]
-P["film"]["eski_id"] = y9                                 # yanlis plan: eski_id yeni filmin numarasina cevrilmis
-kontrol("film-kaldir: eski_id yanlislikla yeni film yapilirsa yeni film SILINMEZ", str(kos(s, "film-kaldir", d)).startswith("DUR") and IDS(s) == [y9])
-FF, V9 = dict(sha=P["film"]["sha256"]), [dict(id=y9, adres="a", durum="active")]
-kontrol("yeni_no: plandaki eski numara yeni film sayilmaz (kayitta olsa bile)", FM.yeni_no(V9, FF, durum(d)) is None)
+P["film"]["eski_id"] = y9                                 # yanlis plan: eski_id yeni filmin numarasina cevrilmis, yedek de yeni filmden alinmis
+sha0 = P["yedek_sha256"]
+assert kos(s, "yedek", d) == 0
+P["yedek_sha256"] = json.loads(Path(d, "out", "OZET.json").read_text())["ilan_sha256"]
+kontrol("eski_id yanlislikla yeni film yapilirsa yeni film ne silinir ne ikinci kez yuklenir", all("plan yanlis" in str(kos(s, m_, d)) for m_ in ("film-kaldir", "film-ekle")) and IDS(s) == [y9])
+P["yedek_sha256"] = sha0
 P["film"]["eski_id"] = asil
 s, d = kurf(); kos(s, "film", d)
 kontrol("film: ikinci kosu hic yazmaz; kontrol PASS", kos(s, "film", d) == 0 and len(s.yazim) == 2 and kos(s, "kontrol", d) == 0)
@@ -535,8 +537,8 @@ def yeni2_mi(s, d):
 
 
 m2 = json.dumps(P2_ASIL, ensure_ascii=False)
-kontrol("plan 2: yalniz 2. gorsel ve metin plan 1'den farkli; uzun tire yok; film kapali; boy kalkmaz", [i for i, (a, b) in enumerate(zip(P_ASIL["gorseller"], P2_ASIL["gorseller"])) if a != b] == [1]
-        and P2_ASIL["gorseller"][1]["alt"] == P_ASIL["gorseller"][1]["alt"] and P2_ASIL["boylar"] == P_ASIL["boylar"] and P2_ASIL["ilan"] == P_ASIL["ilan"] and not re.search("[–—]", m2) and P2_ASIL["film"]["acik"] == [] and P2_ASIL["kaldir_boy"] is None)
+kontrol("plan 2: yalniz 2. gorsel ve metin plan 1'den farkli; uzun tire yok; film adimlari gecerli; boy kalkmaz", [i for i, (a, b) in enumerate(zip(P_ASIL["gorseller"], P2_ASIL["gorseller"])) if a != b] == [1]
+        and P2_ASIL["gorseller"][1]["alt"] == P_ASIL["gorseller"][1]["alt"] and P2_ASIL["boylar"] == P_ASIL["boylar"] and P2_ASIL["ilan"] == P_ASIL["ilan"] and not re.search("[–—]", m2) and set(P2_ASIL["film"]["acik"]) <= set(FM.ONAY) and P2_ASIL["kaldir_boy"] is None)
 kontrol("plan 2: EN 2, her ceviride 3 cumle; son hali cercevesiz beyan notu", len(P["metin"]) == 2 and set(P["metin_ceviri"]) == set(M.DILLER) and all(len(c) == 3 for c in P["metin_ceviri"].values())
         and all(E.ARTWORK_NOTE[x].replace(*c[-1]) == E.ARTWORK_NOTE_CERCEVESIZ[x] != E.ARTWORK_NOTE[x] for x, c in {**P["metin_ceviri"], "en": P["metin"]}.items()))
 kontrol("plan 2: cevirilerde 13, 10, 5 x 7, 24 x 36, A4, A3, A2 var", all(all(q in c[0][1] for q in ("13", "10", "5 x 7", "24 x 36", "A4", "A3", "A2")) and c[0][0].count("13") == 1 for c in P["metin_ceviri"].values()))

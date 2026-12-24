@@ -467,7 +467,7 @@ def uygula(api, shop, Y, H, durum_yol, out):
     galeri_denetle([dict(rank=g["sira"], listing_image_id=g["id"], alt_text=g["alt"]) for g in C["gorsel"]], Y, d)
     gorsel_siniri(C, Y, H, d)
     if H["ad"] == "yeni" and film_hali(C["film"], d) is None:      # geri donuste film sorunu gorsel, secenek ve metnin geri konmasini engellemez
-        dur(f"ilandaki film taninmiyor: {C['film']}; hicbir sey yazilmadi (film eklendiyse boga_basak_film.py'deki ELLE adimina bakilir)")
+        dur(f"ilandaki film taninmiyor: {C['film']}; hicbir sey yazilmadi (iki film birlikteyse once bu planda film.acik dolu mu bakilir; doluysa boga_basak_film.py'deki ELLE adimi)")
     if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:
         dur(f"kalan kota {api.remaining} < {ISTEK + E.KOTA_SINIRI}")
     api.yaz_izni = True
