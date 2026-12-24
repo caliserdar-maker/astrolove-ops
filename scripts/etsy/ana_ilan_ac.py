@@ -33,7 +33,7 @@ ONAY = {"taslak": "ANA_ILAN_TASLAK", "gorsel": "ANA_ILAN_TASLAK", "yayin": "ANA_
 P_BOY, P_RENK = 513, 200
 DURUMLAR = ("draft", "active", "inactive", "expired", "sold_out")
 CANLI_EK = 30       # canli: film adimi + kesintide renk bagi ve ek okuma
-ISTEK = 185         # en kotu durum: 18 gorsel x (yazim + okumalar) + 12 yazim + kontrol
+ISTEK = 185 + E.KAPAT_ISTEK         # en kotu durum: 18 gorsel x (yazim + okumalar) + 12 yazim + kontrol + taslak bekcisi
 KOPYA = ("who_made", "when_made", "is_supply", "shipping_profile_id", "return_policy_id", "should_auto_renew", "is_customizable")
 ZORUNLU = ("who_made", "when_made", "is_supply", "shipping_profile_id", "return_policy_id")
 BEKLE_SN = 5
@@ -61,9 +61,13 @@ class Istemci(E.Etsy):
     film_izni = False
     yukledi = False      # bu kosu dosya yuklemeyi denedi mi
 
+    def kapat_izni(self, m, yol, veri):
+        """E.taslak_kapat'in tek istegi: bu kosunun kendiliginden yayina cikan taslagi -> inactive."""
+        return bool(self._kapatilan) and m == "PATCH" and veri == {"state": "inactive"} and re.fullmatch(rf"/shops/\d+/listings/{self._kapatilan}", yol) is not None
+
     def _izin(self, yontem, yol, veri=None):
         m, l = str(yontem).upper(), str(self.lid or "")
-        if m == "GET":
+        if m == "GET" or self.kapat_izni(m, yol, veri):
             return
         ok = self.ac_izni and m == "POST" and re.fullmatch(r"/shops/\d+/listings", yol)
         if l and l != PLAN["referans"]:
@@ -514,7 +518,7 @@ def siparis_hazir(lid, kok=KOK):
     return kotu
 
 
-def yayin(api, shop, lid, ref, out, d=None):
+def yayin(api, shop, lid, ref, out, d=None, durum_yol=None):
     canli = {str(x.get("rank")): x.get("listing_image_id") for x in gorseller(api.get(f"/listings/{lid}", params={"includes": "images"}))}
     if (d or {}).get("gorsel") != ozetler() or d.get("kimlik") != canli or set(ozetler().values()) & set(PLAN["kullanilmaz"]):
         dur("taslaktaki gorseller plandaki (son onayli) gorseller degil; once --mod gorsel")
@@ -529,10 +533,16 @@ def yayin(api, shop, lid, ref, out, d=None):
         dur("taslak kontrolu temiz degil; yayin yok")
     if api.remaining is None or int(api.remaining) < 35 + E.KOTA_SINIRI:
         dur(f"kalan kota {api.remaining}")
+    if durum_yol:                                        # PATCH'ten ONCE: yayin istegi gitmis ilani taslak bekcisi sonradan kapatmaz
+        durum_yaz(durum_yol, dict(d, yayin_deneme=True))
     api.lid, api.yayin_izni = str(lid), True
     try:
         with E.artwork_kabul():
             api.patch(f"/shops/{shop}/listings/{lid}", yayin_govde())
+    except SystemExit as e:
+        if durum_yol and E.istek_islenmedi(e):
+            durum_yaz(durum_yol, d)
+        raise
     finally:
         api.yayin_izni = False
     return kontrol_yaz(api, shop, lid, ref, "active", out, ad="YAYIN.json", film=False)      # film yayindan sonra --mod canli ile eklenir
@@ -560,8 +570,12 @@ def main(argv=None):
         E.log(f"::warning::referans secenek sirasi plandan farkli: {ref['sira'][:8]}")
     kaydet(a.out, "REFERANS.json", ref)
     E.log(f"REFERANS {PLAN['referans']} PASS: {len(PLAN['boylar'])} boy x {len(PLAN['renkler'])} renk fiyat ayni | ozellik {({k: v['values'] for k, v in ref['ozellik'].items()})} | kota {api.remaining}")
-    if a.mod in ("taslak", "gorsel", "canli"):
-        return 0 if dict(taslak=taslak, gorsel=gorsel, canli=canli)[a.mod](api, shop, ref, a.medya, a.durum, a.out) else 1
+    if a.mod in ("taslak", "gorsel"):
+        d = durum_oku(a.durum)
+        with E.taslak_bekcisi(api, shop, d.get("listing_id"), kapat=not d.get("yayin_deneme")):
+            return 0 if dict(taslak=taslak, gorsel=gorsel)[a.mod](api, shop, ref, a.medya, a.durum, a.out) else 1
+    if a.mod == "canli":
+        return 0 if canli(api, shop, ref, a.medya, a.durum, a.out) else 1
     if a.mod == "oku":
         ayni = ayni_baslik(api, shop, PLAN["baslik"])
         E.log(f"ayni baslikli ilan: {ayni or 'yok'}")
@@ -570,7 +584,7 @@ def main(argv=None):
         dur("durum dosyasi yok: taslak acilmamis")
     lid = str(json.loads(Path(a.durum).read_text(encoding="utf-8"))["listing_id"])
     if a.mod == "yayin":
-        return 0 if yayin(api, shop, lid, ref, a.out, durum_oku(a.durum)) else 1
+        return 0 if yayin(api, shop, lid, ref, a.out, durum_oku(a.durum), a.durum) else 1
     durum = api.get(f"/listings/{lid}").get("state")
     return 0 if kontrol_yaz(api, shop, lid, ref, durum if durum == "active" else "draft", a.out) else 1
 

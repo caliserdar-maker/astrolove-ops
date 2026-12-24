@@ -13,6 +13,7 @@ Hicbir sir loga yazilmaz; okunan her token degeri ::add-mask:: ile
 maskelenir.
 """
 import atexit
+import contextlib
 import csv
 import hashlib
 import html
@@ -72,10 +73,11 @@ def _sahte_magaza(gonder):
     return bool(kod) and bool(re.search(r"(^test_|_test\.py$|selftest)", os.path.basename(kod.co_filename)))
 
 
-def yazim_onay_kapisi(gonder, method, path, *govdeler, durum_oku=None):
+def yazim_onay_kapisi(gonder, method, path, *govdeler, durum_oku=None, kapat_ilan=None):
     """Etsy'ye giden HER yazimda ilk kapi: Serdar onayi (serdar-yayin) yoksa istek GONDERILMEZ (SystemExit).
     gonder: istegi yapacak fonksiyon (requests.request / requests.post). Varsayilan RED: yalniz bir test dosyasinda tanimli sahte
-    fonksiyon denetlenmez; requests'i saran uretim kodu, partial vb. denetlenir. durum_oku(ilan) -> canli state (yalniz taslak akislari)."""
+    fonksiyon denetlenmez; requests'i saran uretim kodu, partial vb. denetlenir. durum_oku(ilan) -> canli state (yalniz taslak akislari).
+    kapat_ilan: taslak_kapat'in o an kapattigi ilan (yalniz bu kosunun taslagi); baska cagrida None."""
     m = str(method).upper()
     if m in _OKUMA or _sahte_magaza(gonder) or _onayli_kosu():
         return
@@ -86,6 +88,8 @@ def yazim_onay_kapisi(gonder, method, path, *govdeler, durum_oku=None):
             neden = "onaysiz taslak akisinin govdesi okunamadi"
         elif m == "PATCH" and dolu == [{"state": "inactive"}] and _TASLAK_KAPAT.fullmatch(path) and _taslak_akisi() == "u2-ilan-yazici.yml":
             return   # ACIL (Serdar 18 Ara: yeni ilan en cok DRAFT): taslak kendiliginden yayina ciktiysa kapatir; yayina ALAMAZ
+        elif m == "PATCH" and dolu == [{"state": "inactive"}] and kapat_ilan and re.fullmatch(rf"/shops/\d+/listings/{int(kapat_ilan)}", path):
+            return   # ACIL, oteki taslak akislari (Serdar 24 Ara "Evet"): yalniz taslak_kapat icinden, yalniz bu kosunun taslagi
         elif any(str(a).strip().lower() == "state" for g in dolu for a in g):
             neden = "onaysiz taslak akisi state yazamaz"
         elif m == "POST" and _TASLAK_AC.fullmatch(path):
@@ -945,6 +949,21 @@ class Etsy:
         j = Etsy._call(self, "GET", f"/listings/{int(ilan)}")
         return j.get("state") if isinstance(j, dict) and int(j.get("listing_id") or 0) == int(ilan) else None
 
+    # ---- kendiliginden yayina cikan taslak (Serdar 24 Ara 2026 "Evet"; docs/YAYIN_KILIDI.md)
+    _kosu_taslaklari = frozenset()   # bu kosuda acilan ilan ya da taslak_bekcisi'nin kosu basinda iki kez taslak okudugu ilan
+    _acma_denendi = False            # createDraftListing gonderildi (cevap kaybolabilir)
+    _yayinda_gorulen = frozenset()   # bu kosunun taslagi olup sonra "active" okunan (bir kez goruldu mu sonraki bayat "draft" cevabina kanilmaz)
+    _kapatilan = None                # yalniz taslak_kapat icinde dolu
+
+    def _taslak_not(self, method, path, j):
+        no = str((j if isinstance(j, dict) else {}).get("listing_id") or "")
+        if not no.isdigit():
+            return
+        if method == "POST" and _TASLAK_AC.fullmatch(path):
+            self._kosu_taslaklari = self._kosu_taslaklari | {no}
+        if no in self._kosu_taslaklari and j.get("state") == "active" and (path == f"/listings/{no}" or _TASLAK_AC.fullmatch(path)):
+            self._yayinda_gorulen = self._yayinda_gorulen | {no}
+
     def _istek_oncesi(self):
         """Ilk yanittan sonra kosu kapisi bir kez; sert taban (KOTA_SINIRI) HER istekten once.
         SystemExit'i yakalayip devam eden betiklerde de sonraki her istek yine durur (payin altina inilmez)."""
@@ -1078,7 +1097,7 @@ class Etsy:
             raise SystemExit(f"HATA: POST(file) {path} -> {r.status_code}: {r.text[:300]}")
 
     def _call(self, method, path, params=None, data=None, ok404=False, json_body=None, tek=False):
-        yazim_onay_kapisi(requests.request, method, path, data, json_body, params, durum_oku=self._canli_durum)   # ILK kapi
+        yazim_onay_kapisi(requests.request, method, path, data, json_body, params, durum_oku=self._canli_durum, kapat_ilan=self._kapatilan)   # ILK kapi
         if str(method).upper() not in ("GET", "HEAD", "OPTIONS"):   # B6 (Serdar 3 Kas): HTML varliklari yazmadan once cozulur
             data, json_body = html_coz(data), html_coz(json_body)
         ru_yazim_kapisi(method, path, data, json_body)
@@ -1086,6 +1105,8 @@ class Etsy:
         self.yayin_beyan_kontrol(method, path, data, json_body, params)
         metin_yasak_kapisi(method, path, data, json_body, params)
         self._istek_oncesi()
+        if str(method).upper() == "POST" and _TASLAK_AC.fullmatch(path):
+            self._acma_denendi = True
         attempt, yenilendi = 0, False
         while True:   # en fazla 3 gonderim (5xx / kisa 429); 401 (istek islenmedi) bir kez, hangi denemede gelirse gelsin, sayilmaz
             sira = self._bekle()
@@ -1126,6 +1147,104 @@ class Etsy:
             if r.status_code not in (200, 201):          # 201: createShopShippingProfileDestination gibi olusturma uclari (6 Eyl)
                 raise SystemExit(f"HATA: {method} {path} -> {r.status_code}: {r.text[:300]}")
             j = r.json()
+            self._taslak_not(method, path, j)
             self._belle(method, path, j)
             return j
 
+
+# ------------------------------------------------------------------ kendiliginden yayina cikan taslak (Serdar 24 Ara 2026 "Evet")
+KAPAT_OKUMA, KAPAT_SN, KAPAT_ISTEK = 5, 3, 40          # KAPAT_ISTEK: araclarin kota payi (bekci okumalari + kapatma)
+
+
+def istek_islenmedi(e):
+    """Yazim istegi Etsy'de kesin islenmedi mi: kesin ret, ya da istek hic cikmadi (yazim kilidi, kota tabani). 5xx / 429 / kopma belirsizdir -> False."""
+    return re.search(r" -> (400|401|403|404|422):", str(e.code)) is not None or str(e.code).startswith(("DUR: YAZIM KILIDI", "DUR: kota"))
+
+
+def _bekci_oku(api, lid):
+    """-> state; okunamadiysa None (kota tabani, ag, Etsy hatasi)."""
+    try:
+        return (api.get(f"/listings/{lid}") or {}).get("state")
+    except (SystemExit, Exception) as e:  # noqa: BLE001
+        log(f"  bekci okumasi: {type(e).__name__}: {str(e)[:160]}")
+        return None
+
+
+def _bekci_oku_inat(api, lid):
+    """_bekci_oku; okunamazsa KAPAT_OKUMA kez dener (kisa ag kesintisi: yayindaki taslak acikta kalmasin, saglam taslak yanlis alarm vermesin)."""
+    for i in range(KAPAT_OKUMA):
+        i and time.sleep(KAPAT_SN)
+        st = _bekci_oku(api, lid)
+        if st is not None:
+            return st
+    return None
+
+
+def taslak_kapat(api, shop, lid):
+    """Bu kosunun taslagi kendiliginden yayina ciktiysa HEMEN yayindan kaldirir (state=inactive) ve geri okur -> "draft" (iki okumada da taslak),
+    "inactive" (kapatildi, geri okundu) ya da sorunun adi. Yalniz taslak_bekcisi cagirir (onayli YAYIN modunda bekci kurulmaz).
+    Kapatmanin sartlari, hepsi birden: ilan bu kosunun taslagi (_kosu_taslaklari) VE bu kosuda "active" okundu. Baska ilana dokunulmaz, yalniz haber yazilir.
+    Etsy bayat cevap verebilir: tek "draft" okumasi yetmez, "kapandi" yalniz "inactive" okununca denir."""
+    lid = str(int(lid))
+    st = _bekci_oku_inat(api, lid)
+    if st == "draft" and lid not in api._yayinda_gorulen:
+        time.sleep(KAPAT_SN)
+        st = _bekci_oku_inat(api, lid)
+        if st == "draft":
+            return st
+    if lid not in api._kosu_taslaklari or (st != "active" and lid not in api._yayinda_gorulen):
+        log(f"::error title=TASLAK DEGIL::{lid} taslak oldugu dogrulanamadi (durum {st or 'okunamadi'}); bu kosu dokunmadi. Serdar'a hemen haber ver, ilana elle bakilmali")
+        return st or "okunamadi"
+    log(f"::error title=TASLAK YAYINA CIKTI::{lid} kendiliginden yayina cikti; yayindan kaldiriliyor")
+    son = None
+    for _ in range(3):
+        api._kapatilan = lid
+        try:
+            with artwork_kabul():
+                api.patch(f"/shops/{shop}/listings/{lid}", {"state": "inactive"})
+        except (SystemExit, Exception) as e:  # noqa: BLE001   cevap kaybolmus olabilir: geri okuma karar verir
+            log(f"  kapatma istegi: {type(e).__name__}: {str(e)[:200]}")
+        finally:
+            api._kapatilan = None
+        for _ in range(KAPAT_OKUMA):
+            son = _bekci_oku(api, lid)
+            if son == "inactive":
+                log(f"::error title=TASLAK YAYINA CIKTI::{lid} yayindan kaldirildi (geri okunan durum inactive). Serdar'a haber ver")
+                return son
+            time.sleep(KAPAT_SN)
+    log(f"::error title=TASLAK YAYINA CIKTI::{lid} KAPATILDIGI DOGRULANAMADI (son okunan durum {son or 'okunamadi'}): ilan HALA YAYINDA olabilir. "
+        "Serdar'a HEMEN haber ver, ilan elle kapatilmali")
+    return f"kapatilamadi, son durum {son or 'okunamadi'}"
+
+
+@contextlib.contextmanager
+def taslak_bekcisi(api, shop, lid=None, kapat=True):
+    """Taslaga yazan modlarin tamami bunun icinde kosar. lid: durum dosyasindaki onceki taslagin no'su (yeni ilan acilacaksa None): kosu basinda iki kez
+    taslak okunursa bu kosunun taslagi sayilir; degilse (yayinda, okunamadi) kosu hic yazmadan DURUR (Serdar yayina almis olabilir).
+    Is bitince de, HATA ile durunca da ilan okunur (taslak_kapat). Onaysiz kosuda kilit her yazimdan once durumu yeniden okur, ilan yayina ciktiktan sonra is hemen durur;
+    ONAYLI kosuda (set yenile) kilit okumaz, aracin kendisi okur. kapat=False: ilana daha once onayli yayin istegi gitmis; yayinda gorunurse kapatilmaz, yalniz haber yazilir."""
+    if lid:
+        lid = str(int(lid))
+        for i in range(2):
+            i and time.sleep(KAPAT_SN)
+            st = _bekci_oku(api, lid)
+            if st != "draft":
+                raise SystemExit(f"DUR: {lid} taslak degil: {st or 'durumu okunamadi'} (kosu basi); hicbir sey yazilmadi")
+        if kapat:
+            api._kosu_taslaklari = api._kosu_taslaklari | {lid}
+
+    def bak():
+        no = lid or next(iter(api._kosu_taslaklari), None)
+        if no:
+            return no, taslak_kapat(api, shop, no)
+        if api._acma_denendi:
+            log("::error title=ILAN ACILMIS OLABILIR::taslak acma istegi gonderildi ama ilan no alinamadi: Etsy'de elle bakilmali (yayinda olabilir). Serdar'a haber ver")
+        return None, "draft"
+    try:
+        yield
+    except BaseException:
+        bak()                    # kendi hatasini loga yazar, asil hata korunur
+        raise
+    no, st = bak()
+    if st != "draft":
+        raise SystemExit(f"DUR: {no} is sonunda taslak degil ({st})")

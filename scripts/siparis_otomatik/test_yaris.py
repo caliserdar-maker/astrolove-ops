@@ -219,6 +219,7 @@ def surec(kaynak, kosular, lag=0., bekle=.3, dosyalar=(), arg=("etsy", IZ), **ek
 
 
 def surec_testleri():
+    # bekle: en az yoklama suresi 60 tur x .2 x bekle; hizli makinede de lag'i asmali (24 Ara: .05 = .6 sn + surec sureleri < 1,5 sn oldu, iki kosu da durdu; gercekte bekle 5 sn = en az 60 sn)
     durum = lambda d, no: (f"{IZ}.json", json.dumps(dict(durum=d, kosu=str(no))))
     talep = lambda no, *a: [(f"{IZ}.{no}.{x}", x) for x in a]
     for ad, n, lag, tur in (("3 kosu", 3, 0, 5), ("2 kosu, dosyalar listede 1 sn gec gorunur", 2, 1., 4)):
@@ -232,7 +233,7 @@ def surec_testleri():
     eski = [("yarim", 50)]
     for ad, a, beklenen, metin, (m1, m2) in (
             ("tek kosu, dosya listede 1,5 sn gec gorunur -> uretir", dict(lag=1.5), 0, "SAHIPLENDI", ("        if n > 0:\n            break\n        uyu(.2)", "        break")),
-            ("kendi dosyam gorunmeden karar verilmez (2 kosu, 1,5 sn gec) -> biri", dict(lag=1.5, kosular=(101, 102), bekle=.05), 0, "", ("            if asama in t.get(ben, ()):", "            if True:")),
+            ("kendi dosyam gorunmeden karar verilmez (2 kosu, 1,5 sn gec) -> biri", dict(lag=1.5, kosular=(101, 102), bekle=.15), 0, "", ("            if asama in t.get(ben, ()):", "            if True:")),
             ("durum dosyasindan iki kopya -> DUR", dict(dosyalar=[durum("yarim", 50)] * 2), 1, "ayni adli dosya sayisi 2", ("    if n != 1:", "    if n < 1:")),
             ("durum dosyasinin ustune baska kosu yazdi -> DUR", dict(EZ="1"), 1, "bu kosunun degil", ("    if str(k) != kendi:", "    if False:")),
             ("kazanmis kosunun durumu GitHub'dan okunamadi -> DUR, nedeni yazar", dict(dosyalar=talep("50-1", "istek", "aday", "kazandi")), 1, "GitHub'dan okunamadi", ("return durumlar[k] is None or durumlar[k] in AKTIF", "return durumlar[k] in AKTIF")),

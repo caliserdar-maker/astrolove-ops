@@ -66,7 +66,7 @@ def plan_kur(urun):
     if "film" not in P:                             # filmsizlik unutma degil, acik secim olmali
         A.dur(f"set_{urun}.json: film alani yok (filmsiz set icin null yazilir)")
     P.setdefault("aciklama_yayin", P["aciklama"])   # farkliysa yeni metin yayin istegiyle gider
-    A.PLAN, A.ISTEK = P, 200
+    A.PLAN, A.ISTEK = P, 200 + E.KAPAT_ISTEK
     A.referans, A.kontrol, A.gorsel_dosyalari, A.renk_bagla = referans, kontrol, dosyalar, film_yukle
     return P
 
@@ -157,6 +157,8 @@ def film_yukle(api, shop, lid, inv):
                   "(film gozle teyit edilirse numarasi plandaki \"film\" icine \"video_id\" olarak yazilir)")
         return
     d = A.durum_oku(film_yukle.durum)
+    if film_yukle.yenile and api.get(f"/listings/{lid}").get("state") != "draft":      # onayli kosuda kilit durum okumaz: silme ilani yayina cikarmis olabilir
+        A.dur(f"{lid} taslak degil: film yuklenmedi")
     if not d.get("film_deneme"):                    # deneme yuklemeden ONCE yazilir: cevap gelmese ya da film gec gorunse bile ikinci kez yuklenmez
         A.durum_yaz(film_yukle.durum, dict(d, film_deneme=A.PLAN["film"]["sha256"]))
         with film_yukle.yol.open("rb") as f:
@@ -298,7 +300,7 @@ def yayin(api, shop, ref, durum_yol, out):
         with E.artwork_kabul():
             api.patch(f"/shops/{shop}/listings/{lid}", {"state": "active", "description": A.PLAN["aciklama_yayin"]})
     except SystemExit as e:
-        if re.search(r" -> (400|401|403|404|422):", str(e.code)):      # kesin ret: ilan taslak kaldi (5xx / kopma belirsiz, kayit durur)
+        if E.istek_islenmedi(e):      # kesin ret ya da istek hic cikmadi: ilan taslak kaldi (5xx / kopma belirsiz, kayit durur)
             A.durum_yaz(durum_yol, d)
         raise
     finally:
@@ -344,10 +346,10 @@ def main(argv=None):
     ref = A.referans(api, shop)
     A.kaydet(a.out, "REFERANS.json", dict(ref, linkler=linkler(api) if a.mod != "kontrol" else None))
     E.log(f"REFERANS {P['referans']} PASS | set {len(P['boylar'])} boy x {len(P['renkler'])} renk | ozellik {({k: v['values'] for k, v in ref['ozellik'].items()})} | kota {api.remaining}")
-    if a.mod == "taslak":
-        return 0 if A.taslak(api, shop, ref, a.medya, a.durum, a.out) else 1
-    if a.mod == "yenile":
-        return 0 if yenile(api, shop, ref, a.medya, a.durum, a.out) else 1
+    if a.mod in ("taslak", "yenile"):
+        d = A.durum_oku(a.durum)
+        with E.taslak_bekcisi(api, shop, d.get("listing_id"), kapat=not d.get("yayin_deneme")):
+            return 0 if dict(taslak=A.taslak, yenile=yenile)[a.mod](api, shop, ref, a.medya, a.durum, a.out) else 1
     if a.mod == "yayin":
         return 0 if yayin(api, shop, ref, a.durum, a.out) else 1
     if a.mod == "oku":
