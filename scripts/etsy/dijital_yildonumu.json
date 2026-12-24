@@ -50,7 +50,7 @@
   {
    "dosya": "ilan_kapagi.jpg",
    "alt": "Anniversary Starlight printable star book on a tablet: two gold wedding rings under a gold star on midnight blue, with two printed star pages beside it",
-   "sha256": "120d579ae20f2b715b8cd721214f06ac67bff9a05dcbb0d83b718ba7cd6b8b3d"
+   "sha256": "950ae8331e7f361e99e39ae867898df08123e8784f75779b8f41c4c120e30b94"
   },
   {
    "dosya": "ilan_02.jpg",
@@ -65,7 +65,7 @@
   {
    "dosya": "ilan_04.jpg",
    "alt": "Midnight blue page for year 9, Sirius: gold star chart, distance 8.61 light-years and the best evenings to look",
-   "sha256": "8e481de04ae37278a20d5619b60df244c9e9fafd3e60aafed13616d71ec3c51f"
+   "sha256": "06427264b525255e8a8ee8b672823d10bc46391f8711bd00f8c1b9ae3e545177"
   },
   {
    "dosya": "ilan_05.jpg",
@@ -75,12 +75,12 @@
   {
    "dosya": "ilan_06.jpg",
    "alt": "Cream sky chart with gold lines and midnight blue stars: Tabit, the star for year 26, circled at the center in Orion, with Taurus beside it",
-   "sha256": "4ea27b2c67074036c057eda8bbb6f44e65089a9a0e28586fae9a32fe279d90c8"
+   "sha256": "56fe29cf8abc0924c1a08c52096c18e9088edc9ec14f9188c4a58a86d06155dd"
   },
   {
    "dosya": "ilan_07.jpg",
    "alt": "Cream page for year 17, Altair, with a star chart, a short story, a question to answer together and lines to write on",
-   "sha256": "5c9ffe015482976e1d8063192aedb385826ebe79864bb8e02017c2d276cef3c4"
+   "sha256": "5d932cff214f670ee11f0b21582b59ce147f309665b065bc7f6283444f9bf944"
   },
   {
    "dosya": "ilan_08.jpg",
@@ -100,34 +100,34 @@
   {
    "dosya": "ilan_11.jpg",
    "alt": "Emerald green star book open on a tablet beside printed cream and white pages for Vega and Arcturus",
-   "sha256": "73ff3de77486d17cf60eaf143093dd869b26ef687152c5248a90e2888f2f2176"
+   "sha256": "7f1cfb884aca99a1e32ad82fe91674c45ea90b95feeadbff101dda4ca8577a5d"
   }
  ],
  "dosyalar": [
   {
    "dosya": "AstroLoveArt_Anniversary_Starlight_Midnight_Blue_for_Screen.pdf",
-   "bayt": 6525941,
-   "sha256": "e199552316d0f144afd4c3f555c8cf9c922a42de35a17aef3e09936fd43c15d8"
+   "bayt": 6525855,
+   "sha256": "9b86abeaf6b74e10433b19080715ad461c6b02cf7f439fd2a46309f7c9510b8f"
   },
   {
    "dosya": "AstroLoveArt_Anniversary_Starlight_Burgundy_Night_for_Screen.pdf",
-   "bayt": 6443696,
-   "sha256": "d5124569f7787f9293d3f0aa24e5eeb3d7a752bc238a4367f671cce29b1cebb6"
+   "bayt": 6443617,
+   "sha256": "ce2341e480f692b438edbc608b5fa4f548cf1476602e9ce529bd5fa24b528d58"
   },
   {
    "dosya": "AstroLoveArt_Anniversary_Starlight_Emerald_Night_for_Screen.pdf",
-   "bayt": 6520140,
-   "sha256": "3deac8fa940aaf66397d9cce5b97e65ee6112ce90c966ea763bc48141502cac6"
+   "bayt": 6520041,
+   "sha256": "4dfaf30efc9779de1f224f98343767c24d9a4daa657fa8f17420c9ba187b4b94"
   },
   {
    "dosya": "AstroLoveArt_Anniversary_Starlight_Deep_Black_for_Screen.pdf",
-   "bayt": 3717449,
-   "sha256": "be4fa63a7012944162dacfa5ee72ce708f0cf4ce637a1d5bf0e763540aaf63b2"
+   "bayt": 3717352,
+   "sha256": "6fc16e07c5c8992928ad64f42b3099ecaafa7293efb5477c8225a82b79436cdc"
   },
   {
    "dosya": "AstroLoveArt_Anniversary_Starlight_Cream_and_White_to_Print.zip",
-   "bayt": 13816452,
-   "sha256": "acb9e59edfca2d076fb67347f130f128b1c268b6eade659360688bceb3156512"
+   "bayt": 13815257,
+   "sha256": "7323132a808bf1f68e62ff4ff5331de3b67ff0682c6da8a30a88221297fc4fd6"
   }
  ],
  "gecici": false
