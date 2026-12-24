@@ -86,7 +86,8 @@ class Sahte:
             r = [self.ilan(k) for k in self.durum if self.durum[k] == params["state"]]
             return dict(count=len(r) + getattr(self, "fazla", 0), results=r[params["offset"]:params["offset"] + params["limit"]])
         if yol == f"/listings/{D}":
-            return self.ilan(D)
+            o = [p["offerings"][0] for p in self.inv["products"]] or [dict(price=0, quantity=0)]        # Etsy gibi: ilan fiyati / adedi envanterden
+            return dict(dict(self.ilan(D), price=min((x["price"] for x in o), key=lambda f: f["amount"] / f["divisor"] if f else 0), quantity=sum(x["quantity"] for x in o)), **self.ek.get(D, {}))
         if yol == f"/listings/{D}/inventory":
             return self.inv
         s = f"/shops/1/listings/{D}/"
@@ -134,7 +135,9 @@ class Sahte:
         return Yanit({"ok": 1} if self.kod == 200 else dict(error="x"), self.kota, self.kod)
 
 
-def kos(s, mod, confirm=None, yedek=""):
+def kos(s, mod, confirm=None, yedek=None):
+    if yedek is None:
+        yedek = YEDEK if mod in ("dene", "tanim") else ""
     E.requests.request, E.requests.post, E.TokenStore = s.request, _ag_yok, Token
     s.out = Path(tempfile.mkdtemp())
     try:
@@ -153,6 +156,10 @@ def sade(s):
 
 H91 = K.hedefler()
 s = Sahte()
+YEDEK = Path(tempfile.mkdtemp(), "y.json")
+E.requests.request, E.TokenStore = s.request, Token
+YEDEK.write_text(json.dumps(K.L_.oku(K.Istemci(Token()), "1", D)))
+s = Sahte()
 r = kos(s, "kuru")
 kontrol(f"kuru PASS, yazim yok ({s.gets} okuma); hedef 91", r == 0 and not s.yazim and len(H91) == 91 and (s.out / "PLAN.json").is_file())
 # --- normal sira: dene -> tanim, sonra geri
@@ -165,13 +172,13 @@ kontrol("dene: yalniz deneme ilani 5-10; fiyat, boy, renk, SKU, adet, kapali sec
 yedek = s.out / "ONCE_DENEME.json"
 kontrol("dene: magaza yedegi yazildi", len(json.loads((s.out / "ONCE_MAGAZA.json").read_text())["ilanlar"]) == 94)
 kontrol("dene: yedekte eski tanim var", {p["offerings"][0]["readiness_state_id"] for p in json.loads((s.out / "ONCE_DENEME.json").read_text())["envanter"]["products"]} == {P})
-kontrol("ikinci dene yazmaz", kos(s, "dene") == 0 and len(s.yazim) == 1)
+kontrol("ikinci dene yazmaz", kos(s, "dene", yedek=yedek) == 0 and "--yedek" in str(kos(s, "dene", yedek="")) and len(s.yazim) == 1)
 kontrol("kuru ara halde de PASS", kos(s, "kuru") == 0)
 k0 = s.kota
 r = kos(s, "tanim")
 kontrol(f"tanim: TEK istekle 91 poster 5-10, baska ilan / tanim ayni ({k0 - s.kota} istek)", r == 0 and len(s.yazim) == 2 and s.yazim[1] == (f"/shops/1/readiness-state-definitions/{P}", H.tanim_govde((5, 10)), None)
         and all(sure(s)[k] == [5, 10] for k in H91) and s.tanim == {**s0.tanim, P: ["made_to_order", 5, 10]} and sure(s)[MUG] == [5, 7])
-kontrol("tanim sonrasi: kuru PASS, ikinci tanim yazmaz, dene DUR", kos(s, "kuru") == 0 and kos(s, "tanim") == 0 and str(kos(s, "dene")).startswith("DUR") and len(s.yazim) == 2)
+kontrol("tanim sonrasi: kuru PASS, ikinci tanim yazmaz, dene yedeksiz DUR, yedekle ZATEN (yazmaz)", kos(s, "kuru") == 0 and kos(s, "tanim") == 0 and str(kos(s, "dene", yedek="")).startswith("DUR") and kos(s, "dene") == 0 and len(s.yazim) == 2)
 kontrol("tanim sonrasi setlerin tanimi degismez (tanim_bul poster tanimini secmez)", H.tanim_bul({k: tuple(v) for k, v in s.tanim.items()}, (5, 10)) == YENI)
 r = kos(s, "tanim-geri")
 kontrol("tanim-geri: 90 poster 4-7", r == 0 and s.tanim == s0.tanim and sum(v == [4, 7] for v in sure(s).values()) == 90)
@@ -248,10 +255,62 @@ kos(s, "dene")
 y, s.bozan = s.out / "ONCE_DENEME.json", None
 kontrol("dene-geri, renk-gorsel bagi kopuk kaldi: FAIL (gizlenmez)", "renk_gorsel" in str(kos(s, "dene-geri", yedek=y)))
 s = denenmis()
-kontrol("dene-geri: yedek yok / yazimdan sonraki hal: DUR, istek yok", str(kos(s, "dene-geri")).startswith("DUR") and not s.gets and kos(s, "kuru") == 0 and str(kos(s, "dene-geri", yedek=s.out / "ONCE_DENEME.json")).startswith("DUR yedek".split()[0]) and not s.yazim)
+kontrol("dene-geri: yedek yok / yazimdan sonraki hal: DUR, istek yok", str(kos(s, "dene-geri")).startswith("DUR") and not s.gets and kos(s, "kuru") == 0 and "yedek deneme ilaninin" in str(kos(s, "dene-geri", yedek=s.out / "ONCE_DENEME.json")) and not s.yazim)
 s = denenmis()
 s.ek[D] = dict(processing_min=4, processing_max=7)
-kontrol("ikinci dene, ilan suresi hala eski: PASS demez", kos(s, "dene") != 0 and not s.yazim)
+kontrol("ikinci dene, ilan suresi hala eski: PASS demez", str(kos(s, "dene", yedek=YEDEK)).startswith("DUR") and not s.yazim)
+B = Path(tempfile.mkdtemp(), "b.json")
+B.write_text(YEDEK.read_text().replace(D, SET))
+s = denenmis()
+kontrol("dene-geri: baska ilanin yedegi DUR", "yedek deneme ilaninin" in str(kos(s, "dene-geri", yedek=B)) and not s.yazim)
+s.durum[D] = "draft"
+kontrol("dene-geri: ilan taslaksa yazmaz", "taslak" in str(kos(s, "dene-geri", yedek=YEDEK)) and not s.yazim)
+s = denenmis()
+kontrol("tanim: yedek yok DUR, istek yok", "--yedek" in str(kos(s, "tanim", yedek="")) and not s.gets)
+for ad, boz in {"fiyat bozuk": lambda s: s.inv["products"][2]["offerings"][0].update(price=dict(amount=100, divisor=100)), "renk-gorsel bagi kopuk": lambda s: s.bag_gorsel.clear()}.items():
+    s = denenmis()
+    boz(s)
+    kontrol(f"bozuk biten deneme ({ad}): ikinci dene de tanim da DUR, yazim yok", all("yedege gore farkli" in str(kos(s, m, yedek=YEDEK)) for m in ("dene", "tanim")) and not s.yazim)
+s = denenmis()
+s.inv["products"][0]["offerings"][0]["quantity"] -= 1
+kontrol("tanim: arada satis (stok 1 azaldi) engel degil", kos(s, "tanim") == 0)
+for ad, boz in {"sure secenege bagli": lambda s: s.inv.update(readiness_state_on_property=[513]), "tanimsiz teklif": lambda s: s.inv["products"][0]["offerings"][0].update(readiness_state_id=None), "silinmis urun": lambda s: s.inv["products"][0].update(is_deleted=True),
+                "envanter bos": lambda s: s.inv.update(products=[]), "en ucuz fiyat bozuk": lambda s: s.inv["products"][0]["offerings"][0].update(price=dict(amount=100, divisor=100))}.items():
+    s = denenmis()
+    boz(s)
+    r = kos(s, "dene-geri", yedek=YEDEK)
+    kontrol(f"dene-geri, canli envanter bozuk ({ad}): ilk kosuda duzelir", r == 0 and sade(s) == sade(Sahte()) and s.bag[D] == P and (s.out / "GERI_ONCESI_DENEME.json").is_file())
+s = denenmis()
+s.tanim[P] = ["made_to_order", 4, 7]
+kontrol("tanim-geri: tanim 4-7 okunsa da yazar (bayat okuma olabilir)", kos(s, "tanim-geri") == 0 and len(s.yazim) == 1)
+s = Sahte()
+kontrol("dene-geri: 4-7 okunsa da yazar", kos(s, "dene-geri", yedek=YEDEK) == 0 and len(s.yazim) == 1)
+s = denenmis()
+kos(s, "tanim")
+s.fazla = 1
+r = kos(s, "tanim-geri")
+kontrol("tanim-geri, magaza listesi kesik: yine yazar, sonuc FAIL diye soylenir", "geri okuma FAIL" in str(r) and s.tanim[P][1:] == [4, 7])
+s = denenmis()
+kos(s, "tanim")
+s.bag[sorted(H91)[4]] = 12
+kontrol("tanim sonrasi bir poster 1-3 ise kuru DUR", "5-10 olmaliydi" in str(kos(s, "kuru")))
+s = Sahte(bozan=lambda s: s.bag_gorsel.clear())
+kos(s, "dene")
+s.bozan, s.yazim = None, []
+r = kos(s, "dene-geri", yedek=YEDEK)
+kontrol("bag koptu, dene-geri FAIL, ilan 4-7'ye dondu: ikinci dene DUR", "renk_gorsel" in str(r) and s.bag[D] == P and "yedege gore farkli" in str(kos(s, "dene")) and len(s.yazim) == 1)
+for ad, ek in {"baslik": dict(title="X"), "aciklama": dict(description="X"), "kargo": dict(shipping_profile_id=8), "iade": dict(return_policy_id=8), "bolum": dict(shop_section_id=8)}.items():
+    s = denenmis()
+    s.ek[D] = ek
+    kontrol(f"deneme sonrasi {ad} bozuk: dene ve tanim DUR, dene-geri yazar ama FAIL der", all("yedege gore farkli" in str(kos(s, m)) for m in ("dene", "tanim")) and not s.yazim and "geri okuma FAIL" in str(kos(s, "dene-geri", yedek=YEDEK)) and len(s.yazim) == 1)
+kontrol("kuru + yedek: ayniysa PASS, bozuksa DUR", kos(Sahte(), "kuru", yedek=YEDEK) == 0 and "yedege gore farkli" in str(kos(s, "kuru", yedek=YEDEK)))
+kontrol("dene: yedek yok DUR", "--yedek" in str(kos(Sahte(), "dene", yedek="")))
+for m, y in (("tanim-geri", ""), ("dene-geri", YEDEK)):
+    s = Sahte(kod=500, islendi=False)
+    kontrol(f"{m}: istek hata verdi, okuma zaten 4-7: PASS degil", "BELIRSIZ" in str(kos(s, m, yedek=y)))
+s = denenmis()
+s.tanim[P] = ["made_to_order", 5, 7]
+kontrol("tanim-geri: tanim beklenmedik degerde de geri yazar, yedek alanina bakmaz", kos(s, "tanim-geri", yedek=B) == 0 and s.tanim[P][1:] == [4, 7])
 # --- izin listesi
 s = Sahte()
 E.requests.request = s.request

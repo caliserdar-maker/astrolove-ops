@@ -5,7 +5,7 @@
   --mod kuru       : SALT OKUMA. Tanimlar, magazanin her durumundaki ilanlar, deneme ilaninin tam hali. Beklenmeyen bir ilan 4-7 kullaniyorsa DUR.
   --mod dene       : --confirm HAZIRLIK_DENE. YALNIZ deneme ilani (DENEME): envanteri oldugu gibi, yalniz hazirlik tanimi 5-10 olarak yazilir.
   --mod tanim      : --confirm HAZIRLIK_TANIM. Posterlerin ortak 4-7 tanimi (POSTER_TANIM) TEK istekle 5-10 olur; hicbir ilana dokunulmaz.
-                     Deneme ilani 5-10 degilse calismaz. Etsy reddederse hicbir sey degismez.
+                     --yedek (denemeden onceki ONCE_DENEME.json) gerekir: deneme ilani 5-10 degilse ya da yedege gore bozulmussa calismaz. Etsy reddederse hicbir sey degismez.
 GERI DONUS: --mod tanim-geri (--confirm HAZIRLIK_TANIM_GERI): ayni tanim yeniden 4-7. --mod dene-geri (--confirm HAZIRLIK_DENE_GERI,
 --yedek ONCE_DENEME.json): deneme ilaninin envanteri yedekteki haline doner. Geri kipleri magaza dagilimi beklenmedik olsa da calisir (yalniz uyarir).
 Her yazimdan once yedek (ONCE_*.json), sonra geri okuma: beklenen disinda hicbir alan degismemis. updateListing (metin, durum) hic kullanilmaz.
@@ -89,11 +89,12 @@ def tara(api, shop):
     return out
 
 
-def dagilim_denetle(M, hedef, yazilmamis):
+def dagilim_denetle(M, hedef, yazilmamis, yazilmis=frozenset()):
     """yazilmamis: bu ilanlar hala 4-7 olmali; baska HICBIR ilan (hangi durumda olursa olsun) 4-7 olmamali. -> hata listesi"""
     d47 = {k for k, v in M.items() if v["sure"] == list(ESKI_GUN)}
     h = [f"{k}: yayinda degil ({(M.get(k) or {}).get('state')})" for k in sorted(hedef) if (M.get(k) or {}).get("state") != "active" or M[k]["listing_type"] != "physical"]
     h += [f"{k}: hedefte ama 4-7 degil {M[k]['sure']}" for k in sorted(yazilmamis - d47) if k in M]
+    h += [f"{k}: 5-10 olmaliydi {M[k]['sure']}" for k in sorted(yazilmis) if k in M and M[k]["sure"] != list(GUN)]
     return h + [f"{k}: hedefte degil ama 4-7 kullaniyor ({M[k]['state']}, {str(M[k]['title'])[:40]})" for k in sorted(d47 - yazilmamis)]
 
 
@@ -141,11 +142,24 @@ def ilan_suresi(X):
 def yedek_oku(yol):
     """dene kosusunun ONCE_DENEME.json'i: bu ilan ve hala POSTER_TANIM'a bagli hali olmali."""
     if not yol or not Path(yol).is_file():
-        dur("dene-geri icin --yedek (dene kosusunun ONCE_DENEME.json'i) gerekir")
+        dur("--yedek (denemeden onceki ONCE_DENEME.json) gerekir")
     X = json.loads(Path(yol).read_text(encoding="utf-8"))
     if str(X["ilan"].get("listing_id")) != DENEME or {p["hz"] for p in imza(X["envanter"])["urun"]} != {POSTER_TANIM}:
         dur("yedek deneme ilaninin yazimdan onceki hali degil")
     return X
+
+
+SABIT_ALAN = ("title", "tags", "materials", "shipping_profile_id", "return_policy_id", "shop_section_id")          # yedekle karsilastirilan ilan alanlari
+
+
+def yedek_farki(Y, Y0, no, sure):
+    """Deneme ilani (Y) yedekteki (Y0) gibi mi, yalniz 'no' tanimina bagli ve suresi 'sure' mi -> fark listesi. Stok haric: arada satis olabilir."""
+    stoksuz = lambda I: dict(I, urun=[{k: v for k, v in p.items() if k != "adet"} for p in I["urun"]])     # noqa: E731
+    a, b = sabit(Y0), sabit(Y)
+    f = [] if Y["ilan"].get("state") == "active" else [f"durum {Y['ilan'].get('state')}"]
+    f += [] if stoksuz(imza(Y["envanter"])) == stoksuz(bagli(imza(Y0["envanter"]), no)) else ["envanter"]
+    f += [k for k in a if k != "ilan" and a[k] != b[k]] + [f"ilan.{k}" for k in SABIT_ALAN if a["ilan"].get(k) != b["ilan"].get(k)]
+    return f + ([] if ilan_suresi(Y) == list(sure) else [f"ilan suresi {ilan_suresi(Y)}"])
 
 
 def dene(api, shop, no, out, Y0=None):
@@ -155,21 +169,23 @@ def dene(api, shop, no, out, Y0=None):
         L_.ilan_denetle(X["ilan"], DENEME, shop, "deneme ilani")
     elif str(X["ilan"].get("shop_id")) != str(shop) or X["ilan"].get("state") == "draft":
         dur("deneme ilani bu magazanin degil ya da taslak")
-    I = imza(X["envanter"])
     kaydet(out, "ONCE_DENEME.json" if Y0 is None else "GERI_ONCESI_DENEME.json", X)
-    hedef, sure = (bagli(I, no), list(GUN)) if Y0 is None else (imza(Y0["envanter"]), list(ESKI_GUN))
-    once, temel = {p["hz"] for p in I["urun"]}, X if Y0 is None else Y0
-    if Y0 is None and once != {no} and once != {POSTER_TANIM}:
-        dur(f"deneme ilaninin hazirlik tanimi beklenen degil: {once}")
-    hata, sorun, yazildi = "", ["okunamadi"], I != hedef
-    if yazildi:
-        hata, _ = gonder(api, f"/listings/{DENEME}/inventory", json_body=govde(hedef))
+    if Y0 is None:
+        I = imza(X["envanter"])
+        if {p["hz"] for p in I["urun"]} != {POSTER_TANIM}:
+            dur(f"deneme ilaninin hazirlik tanimi beklenen degil: {sorted({p['hz'] for p in I['urun']})}")
+        hedef, sure, temel = bagli(I, no), list(GUN), X
+    else:                                              # canli hal bozuk bicimde olsa da yedek yazilir
+        hedef, sure, temel = imza(Y0["envanter"]), list(ESKI_GUN), Y0
+    (hata, _), sorun = gonder(api, f"/listings/{DENEME}/inventory", json_body=govde(hedef)), ["okunamadi"]
     for i in range(TUR):
         i and time.sleep(BEKLE_SN)
         try:
             Y = L_.oku(api, shop, DENEME)
             a, b = sabit(X), sabit(Y)
-            a["renk_gorsel"] = sabit(temel)["renk_gorsel"]
+            t = sabit(temel)
+            a.update({k: v for k, v in t.items() if k != "ilan"})          # geri donuste olcu yedek: metin, kutu, ozellik, renk-gorsel bagi
+            a["ilan"].update({k: t["ilan"].get(k) for k in (*SABIT_ALAN, "price", "quantity", "skus", "has_variations") if k in a["ilan"]})      # fiyat, adet, sku envanterden turer
             sorun = [k for k in a if k != "ilan" and a[k] != b[k]] + [f"ilan.{k}" for k in sorted({*a["ilan"], *b["ilan"]}) if a["ilan"].get(k) != b["ilan"].get(k)]
             sorun += [] if imza(Y["envanter"]) == hedef else ["envanter"]
             sorun += [] if ilan_suresi(Y) == sure else [f"ilan suresi {ilan_suresi(Y)}"]
@@ -177,17 +193,20 @@ def dene(api, shop, no, out, Y0=None):
         except (SystemExit, Exception) as e:  # noqa: BLE001  tek kopuk okuma sonucu gizlemesin
             sorun = [f"geri okuma: {str(e)[:200]}"]
         if not sorun:
-            return "YAZILDI" if yazildi else "ZATEN"
+            if hata and ilan_suresi(X) == sure:        # okuma yazimdan once de boyleydi: bayat olabilir, yazildigi kanitlanmadi
+                dur(f"BELIRSIZ: yazim istegi hata verdi ({hata}); ilan zaten {sure} okunuyordu, yeniden kosun")
+            return "YAZILDI"
     dur(f"deneme ilani geri okuma FAIL: {sorun}; yazim cevabi {hata or 'sorunsuz'}. Geri donus: --mod dene-geri --yedek <dene kosusunun ONCE_DENEME.json'i>")
 
 
 def tanim_farki(T2, M2, T, M, gun, geri):
     """Tanim yazimindan sonraki farklar. Geri donuste yalniz bizim tanim ve yayindaki posterlerin suresi aranir; ileride ek olarak baska hicbir tanim ve ilan degismemis olmali."""
     posterler = hedefler() - {DENEME}
+    E.log(f"  geri okuma: {sum((M2.get(k) or {}).get('sure') == list(gun) for k in posterler)} / {len(posterler)} poster {gun[0]}-{gun[1]}")
     f = [] if T2.get(POSTER_TANIM) == ("made_to_order", *gun) else [f"poster tanimi {T2.get(POSTER_TANIM)}"]
     f += [f"{k}: sure {M2[k]['sure']}" for k in sorted(posterler) if (M2.get(k) or {}).get("state") == "active" and M2[k]["sure"] != list(gun)]
     if geri:
-        return f
+        return f or ([] if any((M2.get(k) or {}).get("state") == "active" for k in posterler) else ["yayinda hic poster okunmadi"])
     f += [] if {k: v for k, v in T2.items() if k != POSTER_TANIM} == {k: v for k, v in T.items() if k != POSTER_TANIM} else [f"oteki tanimlar {T2}"]
     for k in sorted({*M, *M2}):
         a, b = (dict(x.get(k) or {}) for x in (M, M2))
@@ -213,6 +232,8 @@ def tanim_yaz(api, shop, T, M, gun, out, geri):
         except (SystemExit, Exception) as e:  # noqa: BLE001
             sorun = [f"geri okuma: {str(e)[:200]}"]
         if not sorun:
+            if hata and T[POSTER_TANIM][1:] == gun:
+                dur(f"BELIRSIZ: yazim istegi hata verdi ({hata}); tanim zaten {gun} okunuyordu, yeniden kosun")
             return "YAZILDI"
     if ret and T2 == T:
         dur(f"Etsy tanim degisikligini reddetti, hicbir sey degismedi: {hata}")
@@ -223,13 +244,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mod", required=True, choices=["kuru", *CONFIRM])
     ap.add_argument("--confirm", default="")
-    ap.add_argument("--yedek", default="", help="dene-geri: dene kosusunun ONCE_DENEME.json'i")
+    ap.add_argument("--yedek", default="", help="dene, tanim, dene-geri (kuru: istege bagli): denemeden onceki ONCE_DENEME.json")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     if a.mod != "kuru" and a.confirm != CONFIRM[a.mod]:
         dur(f"--mod {a.mod} icin --confirm {CONFIRM[a.mod]}")
     hedef, geri = hedefler(), a.mod.endswith("-geri")
-    Y0 = yedek_oku(a.yedek) if a.mod == "dene-geri" else None
+    Y0 = yedek_oku(a.yedek) if a.mod in ("dene", "dene-geri", "tanim") or (a.mod == "kuru" and a.yedek) else None
     key, sec, shop = (os.environ[k] for k in ("ETSY_API_KEY", "ETSY_SHARED_SECRET", "ETSY_SHOP_ID"))
     E.mask(key)
     E.mask(sec)
@@ -239,20 +260,34 @@ def main(argv=None):
     api = Istemci(store)
     T = H.tanimlar(api, shop)
     no, poster = H.tanim_bul(T, GUN), T.get(POSTER_TANIM)
-    if poster not in (("made_to_order", *ESKI_GUN), ("made_to_order", *GUN)):
+    if not poster or poster[0] != "made_to_order" or (not geri and poster[1:] not in (ESKI_GUN, GUN)):
         dur(f"posterlerin ortak tanimi {POSTER_TANIM} beklenen gibi degil: {T}")
     if not geri and (not no or [k for k, v in T.items() if v[1:] == ESKI_GUN and k != POSTER_TANIM]):
         dur(f"hazirlik tanimlari beklenen gibi degil: {T}")
-    M = tara(api, shop)
+    try:
+        M = tara(api, shop)
+    except (SystemExit, Exception) as e:  # noqa: BLE001
+        if not geri:
+            raise
+        E.log(f"::warning::magaza taranamadi, geri donus yine de surer: {str(e)[:200]}")
+        M = {}
     kaydet(a.out, "ONCE_MAGAZA.json", dict(tanimlar=T, ilanlar=M))
     denendi = (M.get(DENEME) or {}).get("sure") == list(GUN)
     bitti = poster[1:] == GUN
-    sorun = dagilim_denetle(M, hedef, set() if bitti else hedef - {DENEME} if denendi else hedef)
+    yazilmamis = set() if bitti else hedef - {DENEME} if denendi else hedef
+    sorun = dagilim_denetle(M, hedef, yazilmamis, hedef - yazilmamis)
     E.log(f"poster tanimi {poster[1]}-{poster[2]} | 5-10 tanimi {no} | deneme ilani {(M.get(DENEME) or {}).get('sure')} | {len(M)} ilan okundu | kota {api.remaining}")
     if sorun and geri:
         E.log(f"::warning::geri donus: dagilim beklenen degil, yine de surer ({len(sorun)}): {sorun[:12]}")
     elif sorun:
         dur(f"dagilim beklenen degil ({len(sorun)}); hicbir sey yazilmadi: {sorun[:12]}")
+    if a.mod == "tanim" and not denendi:
+        dur("deneme ilani henuz 5-10 degil; once --mod dene ve canli sayfaya bakis")
+    if Y0 and not geri:                                # bozuk biten bir deneme sonraki kosularda "zaten" ya da yeni yedek diye gecmesin
+        fark = yedek_farki(L_.oku(api, shop, DENEME), Y0, *((no, GUN) if denendi else (POSTER_TANIM, ESKI_GUN)))
+        if fark:
+            dur(f"deneme ilani yedege gore farkli: {fark}; hicbir sey yazilmadi. Once farkin nedeni bulunur (elle degisiklik ise dene-geri yapilmaz, fiyati eskiye dondurur)")
+        E.log("deneme ilani yedekle ayni")
     if a.mod == "kuru":
         X = L_.oku(api, shop, DENEME)
         I = imza(X["envanter"])
@@ -263,15 +298,14 @@ def main(argv=None):
     gerek = (TUR + 1) * max(api.calls, 8) + 10 + E.KOTA_SINIRI          # yedek okuma + yazim denemeleri + TUR kez geri okuma (tarama kac istekse o kadar)
     if api.remaining is None or int(api.remaining) < gerek:
         dur(f"kalan kota {api.remaining} < {gerek}; hicbir sey yazilmadi")
-    if a.mod in ("dene", "dene-geri"):
+    if a.mod == "dene":
+        sonuc = "ZATEN" if denendi else dene(api, shop, no, a.out)
+    elif a.mod == "dene-geri":
         if bitti:
-            dur("ortak tanim zaten 5-10; deneme ilanina gerek yok (geri donus: once tanim-geri)")
+            dur("ortak tanim 5-10; once tanim-geri")
         sonuc = dene(api, shop, no, a.out, Y0)
-    else:
-        gun = GUN if a.mod == "tanim" else ESKI_GUN
-        if a.mod == "tanim" and not denendi:
-            dur("deneme ilani henuz 5-10 degil; once --mod dene ve canli sayfaya bakis")
-        sonuc = "ZATEN" if poster[1:] == gun else tanim_yaz(api, shop, T, M, gun, a.out, geri)
+    else:                                              # geri donus her zaman yazar: bayat okuma "zaten" dedirtmesin
+        sonuc = "ZATEN" if a.mod == "tanim" and bitti else tanim_yaz(api, shop, T, M, ESKI_GUN if geri else GUN, a.out, geri)
     kaydet(a.out, "SONUC.json", dict(mod=a.mod, sonuc=sonuc, kalan_kota=api.remaining))
     E.log(f"SONUC PASS: {a.mod} {sonuc} | kota {api.remaining}")
     return 0
