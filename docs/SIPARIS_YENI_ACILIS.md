@@ -72,9 +72,9 @@ ortada cift sembolu ve mesaj ("Center message"). 5 sorunun hepsi zorunlu, 7 boy 
 - Acilis: set yayinlanirken, Serdar'in ayri onayiyla `set3_acik: true`. Onceden taslagin soru adlari, boy ve renkleri canlidan yeniden okunup `girdi.py` ile karsilastirilir.
 - Basiciya uc dosya ayri ayri elle yuklenir (bu akis basiciya hicbir sey gondermez). Kapali tarama seti gormez: siparis elle baslatilir.
 
-## 2'li poster seti (KAPALI: `set2_acik: false`)
-Ayni yol, 2 PNG (`_1_Left`, `_2_Right`), 4 zorunlu soru (mesaj yok). Ilan 4647261837 (taslak; soru adlari, 7 boy ve 6 renk 23 Ara canli okumasiyla ayni).
-Set yayinlanirken Serdar'in ayri onayiyla anahtar acilir. Cizim: pakette `ikili4.py` (tasarim 5) + `yildiz_ikili4.json`.
+## 2'li poster seti (ACIK: `set2_acik: true`, 24 Ara)
+Ayni yol, 2 PNG (`_1_Left`, `_2_Right`), 4 zorunlu soru (mesaj yok). Ilan 4647261837 (soru adlari, 7 boy ve 6 renk 23 Ara canli okumasiyla ayni; 24 Ara 10:48 okumasiyla yeniden karsilastirildi).
+Anahtar ilanin yayiniyla ayni anda acildi (Serdar 24 Ara 10:40 "Evet", Soru 69); yayin olmazsa yeniden `false` yapilir. Cizim: pakette `ikili4.py` (tasarim 5) + `yildiz_ikili4.json`.
 
 ## Kedi ve kopek posterleri (KAPALI: `hayvan_acik: false`)
 1 siparis = 1 baski dosyasi + onizleme. Formda `urun` = kedi / kopek; 1. burc ve isim HAYVANIN, 2. burc ve isim SAHIBIN (ikisi birden dolu ya da bos), mesaj zorunlu, 13 boy.
