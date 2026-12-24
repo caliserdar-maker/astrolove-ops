@@ -80,7 +80,7 @@
   {
    "dosya": "ilan_07.jpg",
    "alt": "Hints and Answers file on two phones, with a button for each nudge, hint and answer",
-   "sha256": "7d41391230c28b94962d7f8e65f7a39244065a3d9f5fdb48c18df13caeb5414c"
+   "sha256": "f8000e667cc297aea45a14e862549c103031de33a42ccb2621f9fa6d36b2fa2f"
   },
   {
    "dosya": "ilan_08.jpg",
@@ -96,28 +96,28 @@
  "dosyalar": [
   {
    "dosya": "AstroLoveArt_Eclipse_Vault_1_Midnight_Blue.zip",
-   "bayt": 19578831,
-   "sha256": "548b1b8b80273befad4026d3c06ef178de07439a735a9e570003d41d09e8eb0c"
+   "bayt": 19590285,
+   "sha256": "1575f878488454c15c39dec4279298ed3d85b7bae69607a479444b7f65fdae76"
   },
   {
    "dosya": "AstroLoveArt_Eclipse_Vault_2_Burgundy_Night.zip",
-   "bayt": 19127542,
-   "sha256": "5bf275ff738855ffaa2beb18cb82c6c73a0bfed1d4d643267892d368565053ea"
+   "bayt": 19139018,
+   "sha256": "92fc5ba9282b9458dab9741ca065f21244ae0a68c290afb4c06bee8ee9bb607b"
   },
   {
    "dosya": "AstroLoveArt_Eclipse_Vault_3_Emerald_Night.zip",
-   "bayt": 19540681,
-   "sha256": "1365212306d8b41647528aae6b1936e8d2d83d91cd7ec3f4985510e29a77c150"
+   "bayt": 19552060,
+   "sha256": "245496fc134763332c793886565ebad7f1593c8069e683b7d637dcbd52d03a1e"
   },
   {
    "dosya": "AstroLoveArt_Eclipse_Vault_4_Deep_Black_and_Light_Cream.zip",
-   "bayt": 15268641,
-   "sha256": "ab6678cf8fe5215d743879867ab3c7f59093ea8f7d7882c5a177ac44d29a1591"
+   "bayt": 15291523,
+   "sha256": "141fff5b9c161de341676c299e34e38bcf204dee9491bc612c57c92956afcb0b"
   },
   {
    "dosya": "AstroLoveArt_Eclipse_Vault_5_Pure_White_and_Low_Ink.zip",
-   "bayt": 10733299,
-   "sha256": "02886c0e75fc6b6c6deaaf6459dcca01e89a0994fe02247a0f2ba223764fd6a2"
+   "bayt": 10744704,
+   "sha256": "305d7577be5ee074455085f341a7eda7e076db165589169141a78ed83003f98a"
   }
  ],
  "gecici": false
