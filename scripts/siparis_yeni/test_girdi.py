@@ -358,7 +358,15 @@ for o in G.OLCU:
 bekle("sahip burcu var, adi bos", hayvan(*KD), "SAHIP_SECILDI_AMA_ADI_YOK")
 bekle("sahip istenmedi, adi yazilmis", hayvan("KEDI", "LEO", isim2="Olivia"), "SAHIP_ISTENMEDI_AMA_ADI_YAZILMIS")
 bekle("sahip adi: Etsy'nin bos yazisi", hayvan("KEDI", "LEO", isim2="Not requested on this item."), isim2="", burc2="")
-bekle("sahip adi alani okunmadi", hayvan("KEDI", "LEO", f=lambda v, x, k: v.pop(5)), "SAHIP_ADI_ALANI_YOK")
+# Etsy bos istege bagli kutuyu hic gondermez: yalniz sahip adi kutusu eksik olabilir, yalniz "No, just my ..." seciliyken
+for h_, n_ in (("KEDI", "KOPEK"), ("KOPEK", "KEDI")):
+    bekle(f"{h_} sahip adi kutusu gelmedi, sahip istenmedi", hayvan(h_, "LEO", f=lambda v, x, k: v.pop(5)), hayvan=h_, burc1="LEO", burc2="", cift="LEO", isim1="LUNA", isim2="", mesaj="Best friends since 2021")
+    bekle(f"{h_} sahip adi kutusu gelmedi, sahip burcu SECILI", hayvan(h_, "LEO", "ARIES", f=lambda v, x, k: v.pop(5)), "SAHIP_SECILDI_AMA_ADI_YOK")
+    bekle(f"{h_} sahip adi kutusu baska adla", hayvan(h_, "LEO", f=lambda v, x, k: v[5].update(ad="Owner name")), "BILINMEYEN_ALAN")
+    bekle(f"{h_} sahip adi kutusu obur hayvanin 'No' secimiyle", hayvan(h_, "LEO", f=lambda v, x, k: (v.pop(5), v[4].update(deger=f"No, just my {G.HAYVAN[n_]}"))), "BURC_SECIMI_YOK_YA_DA_TANINMADI")
+    for n, neden in ((0, "OLCU"), (1, "RENK"), (2, "BURC_SECIMI_YOK_YA_DA_TANINMADI"), (3, "KISISELLESTIRME_EKSIK"), (4, "BURC_SECIMI_YOK_YA_DA_TANINMADI"), (6, "KISISELLESTIRME_EKSIK")):
+        bekle(f"{h_} zorunlu kutu {n} gelmedi", hayvan(h_, "LEO", f=lambda v, x, k: v.pop(n)), neden)
+        bekle(f"{h_} zorunlu kutu {n} ve sahip adi gelmedi", hayvan(h_, "LEO", f=lambda v, x, k: [v.pop(m) for m in sorted((5, n), reverse=True)]), neden)
 bekle("sahip secimi okunmadi", hayvan("KEDI", "LEO", f=lambda v, x, k: v.pop(4)), "BURC_SECIMI_YOK_YA_DA_TANINMADI")
 bekle("kedi ilaninda 'No, just my dog'", hayvan("KEDI", "LEO", f=lambda v, x, k: v[4].update(deger="No, just my dog")), "BURC_SECIMI_YOK_YA_DA_TANINMADI")
 bekle("kopek sorulariyla kedi ilani", hayvan("KEDI", "LEO", f=lambda v, x, k: v[3].update(ad="Your dog's name")), "BILINMEYEN_ALAN")
@@ -415,10 +423,10 @@ if len(kodlar) < 30 or genel != IC or set(G.YAPILACAK) - kodlar - {"BURC_SECIMI_
     hata.append(f"yapilacak: cumlesi olmayan neden {genel ^ IC}, kullanilmayan cumle {set(G.YAPILACAK) - kodlar}")
 hata += [f"yapilacak uzun ya da cok satirli: {k}" for k in kodlar if len(G.yapilacak(k)) > 380 or "\n" in G.yapilacak(k) or '"' in k]
 kd = Path(tempfile.mkdtemp()) / "k.json"
-kd.write_text(json.dumps(hayvan("KEDI", "LEO", f=lambda v, x, k: v.pop(5))))
+kd.write_text(json.dumps(hayvan("KEDI", "LEO", f=lambda v, x, k: v.pop(6))))
 with contextlib.redirect_stdout(io.StringIO()) as o_:
     rc_ = G.main([str(kd), str(kd) + ".cikti"])
-if rc_ != 2 or o_.getvalue().splitlines() != ["GIRDI DUR SAHIP_ADI_ALANI_YOK", "YAPILACAK: " + G.YAPILACAK["SAHIP_ADI_ALANI_YOK"]]:
+if rc_ != 2 or o_.getvalue().splitlines() != ["GIRDI DUR KISISELLESTIRME_EKSIK", "YAPILACAK: " + G.YAPILACAK["KISISELLESTIRME_EKSIK"]]:
     hata.append(f"duran siparis ciktisi {rc_} {o_.getvalue()}")
 print("\n".join(hata) or "test_girdi PASS")
 sys.exit(bool(hata))
