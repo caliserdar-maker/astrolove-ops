@@ -12,7 +12,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars, kapiaskisi, merkur, takimyildiz, onikiev, gelinoyun, tutulma, bakim, dogumraporu, ciftraporu, yildonumu, ayposteri, yilraporu, tarotgunluk, burcplan, dolunay, venusgulu, gerisayim, akor, yeminkitabi, dogumtutulma, hayalpanosu, gunesay, gokmetro, dogumgunu, ayabirlikte, eklipskasasi, semboldeste, kararcarki, eklipscerceve, kaset], default: ayniay}
+      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars, kapiaskisi, merkur, takimyildiz, onikiev, gelinoyun, tutulma, bakim, dogumraporu, ciftraporu, ciftposteri, yildonumu, ayposteri, yilraporu, tarotgunluk, burcplan, dolunay, venusgulu, gerisayim, akor, yeminkitabi, dogumtutulma, hayalpanosu, gunesay, gokmetro, dogumgunu, ayabirlikte, eklipskasasi, semboldeste, kararcarki, eklipscerceve, kaset], default: ayniay}
       mod: {description: "oku | taslak | kontrol | degistir | yayin", required: true, type: choice, options: [oku, taslak, kontrol, degistir, yayin], default: oku}
       confirm: {description: "taslak: DIJITAL_ILAN_TASLAK | degistir: DIJITAL_ILAN_DEGISTIR | yayin: DIJITAL_ILAN_YAYIN", required: false, default: ""}
 jobs:
@@ -111,7 +111,7 @@ jobs:
           set -euo pipefail
           pip install -q requests==2.34.2
           if [ "$MOD" = "yayin" ]; then pip install -q -r scripts/siparis_yeni/gereksinim.txt; fi          # siparise ozel urunde siparis girdisi (girdi.py) yuklenir
-          TESTLER="test_dijital_ilan_ac test_dijital_ilan_yayin"; case "$URUN" in ikitelefon|bulusma|onikiev|gelinoyun|dogumraporu|ciftraporu|yilraporu|tarotgunluk|burcplan|yeminkitabi) export OZEL_URUN="$URUN"; TESTLER="$TESTLER test_dijital_ilan_ozel" ;; ayniay) ;; *) TESTLER="$TESTLER test_dijital_ilan_plan" ;; esac
+          TESTLER="test_dijital_ilan_ac test_dijital_ilan_yayin"; case "$URUN" in ikitelefon|bulusma|onikiev|gelinoyun|dogumraporu|ciftraporu|ciftposteri|yilraporu|tarotgunluk|burcplan|yeminkitabi) export OZEL_URUN="$URUN"; TESTLER="$TESTLER test_dijital_ilan_ozel" ;; ayniay) ;; *) TESTLER="$TESTLER test_dijital_ilan_plan" ;; esac
           for t in $TESTLER; do
             python3 "scripts/etsy/$t.py" > _t.log 2>&1 || { tail -40 _t.log | sed 's/::/: :/g'; exit 1; }          # sahte magazanin '::error::' satirlari uyari olarak gorunmesin
             tail -1 _t.log
@@ -133,7 +133,7 @@ jobs:
             rclone copy "$HEDEF/GORSEL" _medya -q
             LISTE=$(rclone lsf "$HEDEF")
             if printf '%s\n' "$LISTE" | grep -qx "DOSYA/"; then rclone copy "$HEDEF/DOSYA" _medya -q
-            elif [ "$URUN" != "ikitelefon" ] && [ "$URUN" != "bulusma" ] && [ "$URUN" != "onikiev" ] && [ "$URUN" != "gelinoyun" ] && [ "$URUN" != "dogumraporu" ] && [ "$URUN" != "ciftraporu" ] && [ "$URUN" != "yilraporu" ] && [ "$URUN" != "tarotgunluk" ] && [ "$URUN" != "burcplan" ] && [ "$URUN" != "yeminkitabi" ]; then echo "::error::DOSYA klasoru yok"; exit 1; fi          # siparise ozel urunde ilanda dosya yok
+            elif [ "$URUN" != "ikitelefon" ] && [ "$URUN" != "bulusma" ] && [ "$URUN" != "onikiev" ] && [ "$URUN" != "gelinoyun" ] && [ "$URUN" != "dogumraporu" ] && [ "$URUN" != "ciftraporu" ] && [ "$URUN" != "ciftposteri" ] && [ "$URUN" != "yilraporu" ] && [ "$URUN" != "tarotgunluk" ] && [ "$URUN" != "burcplan" ] && [ "$URUN" != "yeminkitabi" ]; then echo "::error::DOSYA klasoru yok"; exit 1; fi          # siparise ozel urunde ilanda dosya yok
             if [ "$MOD" != "taslak" ]; then                    # taslaktaki hal = yedek (_eski); YENI'deki dosyalar onun ustune gelir. Betik ikisini de sha256 ile dogrulamadan yazmaz
               cp -r _medya _eski
               if printf '%s\n' "$LISTE" | grep -qx "YENI/"; then
