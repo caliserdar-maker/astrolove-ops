@@ -33,7 +33,7 @@ ILANLAR = {"poster": "4644917222", "dijital": "4644713098"}      # tek yazilabil
 TUR = {"poster": "physical", "dijital": "download"}
 ONAY = {"yaz": "AKREP_CANLI", "geri": "AKREP_GERI"}
 P_BOY, P_RENK = 513, 200
-DILLER = ("de", "fr", "es", "it", "nl", "sv", "pl", "ja", "ru", "pt")
+DILLER = ("de", "fr", "es", "it", "nl", "sv", "pl", "ja", "ru")
 ALAN = ("state", "title", "description", "tags", "materials", "shop_section_id", "taxonomy_id", "shipping_profile_id", "return_policy_id", "who_made", "when_made",
         "is_supply", "should_auto_renew", "is_customizable", "is_personalizable", "listing_type", "processing_min", "processing_max", "language", "price",
         "production_partners")
