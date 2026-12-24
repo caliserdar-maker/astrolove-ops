@@ -19,6 +19,7 @@ Yeni urun: dijital_<urun>.json + URUNLER + dijital-ilan.yml'deki secenek. Film p
 Filmli taslakta gorsel / dosya degismez; sira: once degistir, liste dijital_<urun>.json'a islenir, sonra film (taslak), sonra yayin.
 Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
 import argparse
+import contextlib
 import datetime
 import hashlib
 import importlib.util
@@ -708,17 +709,29 @@ def kimlik_kapisi(api, shop, lid, d):
 
 
 def onay_gecerli(o):
-    """{"onay": 'Serdar 24 Ara 2026 10:00: "sozu"', "eksik": []}: gercek tarih ve saat, gercek soz (ornekteki "sozu" degil), eksik kalmamis."""
+    """{"onay": 'Serdar 24 Ara 2026 10:00: "sozu"', "eksik": []}: gecerli ve gelecekte olmayan tarih, ornekteki "sozu" degil, eksik kalmamis.
+    Sozun anlamini denetlemez: asil kapi Serdar'in GitHub onayidir."""
     if not isinstance(o, dict) or set(o) != {"onay", "eksik"} or not isinstance(o["onay"], str) or o["eksik"] != []:
         return False
     m = re.fullmatch(ONAY_BICIM, o["onay"])
     if not m or m[2] not in AYLAR or m[6].strip().lower() in ("", "sozu", "sözü"):
         return False
     try:
-        datetime.datetime(int(m[3]), AYLAR.index(m[2]) + 1, int(m[1]), int(m[4]), int(m[5]))
+        t = datetime.datetime(int(m[3]), AYLAR.index(m[2]) + 1, int(m[1]), int(m[4]), int(m[5]))
     except ValueError:
         return False
-    return True
+    return t <= datetime.datetime.now() + datetime.timedelta(hours=4)          # Serdar'in saati, makine UTC
+
+
+@contextlib.contextmanager
+def yarim_alarmi(api, lid):
+    """Onayli yayin kosusunda bekci yok (Serdar 24 Ara): yayin istegi daha gitmeden is durursa ve ilan taslak degilse yarim haliyle yayinda olabilir; yalniz haber yazilir."""
+    try:
+        yield
+    except BaseException:                                      # ag kopmasi SystemExit degildir
+        if E._bekci_oku_inat(api, lid) != "draft":
+            E.log(f"::error title=YARIM ILAN YAYINDA OLABILIR::{lid} yayin istegi gonderilmeden taslak olmaktan cikti: eski metin, belki yarim gorseller. Serdar'a HEMEN haber ver, ilan elle kapatilmali")
+        raise
 
 
 def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
@@ -754,37 +767,32 @@ def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
     gerek = ISTEK_YAYIN + ISTEK_DEGISTIR * degisecek + E.KOTA_SINIRI
     if api.remaining is None or int(api.remaining) < gerek:
         A.dur(f"kalan kota {api.remaining} < {gerek}")
-    if degisecek:
-        A.PLAN = ara
-        try:
-            tamam = degistir(api, shop, h, eski, ara, medya, yedek, durum_yol, out)
-        except SystemExit:
-            if E._bekci_oku_inat(api, lid) != "draft":                # onayli yayin kosusunda bekci yok (Serdar 24 Ara): ilan yarim haliyle yayinda olabilir
-                E.log(f"::error title=YARIM ILAN YAYINDA OLABILIR::{lid} degisim surerken taslak olmaktan cikti: eski metin, yarim gorseller. Serdar'a HEMEN haber ver, ilan elle kapatilmali")
-            raise
-        if not tamam:
-            A.dur(f"{lid} gorsel / dosya degisimi temiz bitmedi; yayin yok, ilan taslak")
-        d = A.durum_oku(durum_yol)
-    A.PLAN = dict(ara, aciklama_yayin=son["aciklama"])
-    for b in dict.fromkeys((ara["baslik"], son["baslik"])):
-        ayni = A.ayni_baslik(api, shop, b)
-        if ayni != [(lid, "draft")]:
-            A.dur(f"bu baslik ya da aciklamada tek taslak yok: {ayni}; yayin yok")
-    kimlik_kapisi(api, shop, lid, d)
-    S.film_yukle.durum = durum_yol
-    if ara.get("film") and not S.film_tamam(S.filmler(api, lid)):
-        A.dur("taslaktaki film bizim yukledigimiz hazir film degil; yayin yok")
-    if not kontrol_yaz(api, shop, lid, h, out, yuklenen=nd):
-        A.dur("taslak kontrolu temiz degil; yayin yok")
+    with yarim_alarmi(api, lid):
+        if degisecek:
+            A.PLAN = ara
+            if not degistir(api, shop, h, eski, ara, medya, yedek, durum_yol, out):
+                A.dur(f"{lid} gorsel / dosya degisimi temiz bitmedi; yayin istegi gonderilmedi")
+            d = A.durum_oku(durum_yol)
+        A.PLAN = dict(ara, aciklama_yayin=son["aciklama"])
+        for b in dict.fromkeys((ara["baslik"], son["baslik"])):
+            ayni = A.ayni_baslik(api, shop, b)
+            if ayni != [(lid, "draft")]:
+                A.dur(f"bu baslik ya da aciklamada tek taslak yok: {ayni}; yayin yok")
+        kimlik_kapisi(api, shop, lid, d)
+        S.film_yukle.durum = durum_yol
+        if ara.get("film") and not S.film_tamam(S.filmler(api, lid)):
+            A.dur("taslaktaki film bizim yukledigimiz hazir film degil; yayin yok")
+        if not kontrol_yaz(api, shop, lid, h, out, yuklenen=nd):
+            A.dur("taslak kontrolu temiz degil; yayin yok")
     A.PLAN = son
-    A.durum_yaz(durum_yol, dict(d, yayin_deneme=True))              # istekten ONCE: cevap kaybolursa sonraki kosu yayindaki hali bununla beklenen sayar
+    degisim_yaz(durum_yol, dict(d, yayin_deneme=True))              # istekten ONCE: cevap kaybolursa sonraki kosu yayindaki hali bununla beklenen sayar
     api.lid, api.yayin_izni = lid, True
     try:
         api.patch(f"/shops/{shop}/listings/{lid}", {"state": "active", "title": son["baslik"], "description": son["aciklama"], "tags": ",".join(son["etiketler"])})
     except SystemExit as e:
         api.yayin_izni = False
         if E.istek_islenmedi(e) and all([time.sleep(A.BEKLE_SN) or E._bekci_oku(api, lid) == "draft" for _ in range(2)]):      # kesin ret ve ilan gercekten taslak (onceki deneme islenmis, okuma bayat olabilir); yoksa kayit durur
-            A.durum_yaz(durum_yol, d)
+            degisim_yaz(durum_yol, d)
         raise
     finally:
         api.yayin_izni = False

@@ -96,7 +96,7 @@ kapisizdi. Onlari tek tek degistirmek yerine kilit, butun Etsy isteklerinin gect
 - Tek istisna, YENI TASLAK acan 4 is akisi (`etsy_common.TASLAK_AKIS`: ana-ilan, dijital-ilan, set-ilan, u2-ilan-yazici), yalniz main'den:
   yeni taslak acmak ve CANLI durumu `draft` olan ilana gorsel / film / dosya / envanter / soru / ozellik yazmak. Durum her yazimdan once
   Etsy'den yeniden okunur (yazim basina 1 ek okuma). Acil kapatma: u2-ilan-yazici kendi taslagini yayinda gorurse yalniz `state=inactive` yazabilir (Serdar 18 Ara; yayina alamaz);
-  ana-ilan ve set-ilan'da ayni isi `etsy_common.taslak_bekcisi` yapar (Serdar 24 Ara "Evet", asagida; dijital-ilan kendi yayin adimiyla birlikte baglanir, o zamana kadar yalniz DURUR ve haber yazar). Baska
+  ana-ilan, set-ilan ve dijital-ilan'da ayni isi `etsy_common.taslak_bekcisi` yapar (Serdar 24 Ara "Evet", asagida). Baska
   `state` yazmak, updateListing (taslagi yayina alir), silme, ceviri ve yayindaki ilana
   dokunmak bu istisnada da YASAK; onay ister.
 - Kapisi olmayan eski bir yazim is akisi yeniden kullanilacaksa once kapi eklenir (`kapi_job_metni`, `KAPI_BAGLANTI`, `onay_sonucu_metni`;
@@ -142,5 +142,6 @@ hata ile durunca da ilan okunur; yayina cikmissa `taslak_kapat` onu `state=inact
   yayina alirsa o da kapatilir.
 - **Pasif kalan ilan** (dijital-ilan): araclar pasif ilana yazmaz. Toparlama, Serdar'in onayiyla: Serdar ilani Etsy'de siler, Drive `TEMP/DIJITAL_ILAN_<urun>/DURUM.json` yedek adla
   yeniden adlandirilir, taslak yeni liste ile yeniden acilir (yeni ilan no). Onayli `yayin` kosusunun gorsel adiminda ilan kendiliginden yayina cikarsa bekci yoktur: log
-  "YARIM ILAN YAYINDA OLABILIR" der, Serdar ilani elle kapatir, ayni toparlama uygulanir.
+  "YARIM ILAN YAYINDA OLABILIR" der, Serdar ilani elle kapatir, ayni toparlama uygulanir. dijital-ilan'da da DURUM.json'da `yayin_deneme` varsa (yayin istegi bir kez gitmis) taslak / degistir kosusunda
+  bekci kapatmaz, yalniz haber yazar.
 - Test: `scripts/etsy/test_taslak_bekcisi.py`, `scripts/etsy/test_dijital_ilan_ac.py`.

@@ -117,7 +117,7 @@ def dur(ad, soz, once=None, urun="ayniay", U_=U, medya=True, sayi=0, **ek):
     kontrol(f"yayin: {ad} -> DUR, yazim yok", soz in r and r.startswith(("DUR", "HATA")) and len(z.yazim) == sayi and "yayin_deneme" not in durum(d))
 
 
-for ad, ek in {"onay sozu yok": dict(onay=""), "onay Serdar'in degil": dict(onay=ONAY.replace("Serdar", "Merkez")), "onay sablon": dict(onay="Serdar <tarih saat>: <sozu>"), "onay bekleniyor": dict(onay="Serdar onayi bekleniyor"), "onay saatsiz": dict(onay="Serdar 24 Ara 2026: \"yayinla\""), "onay belgedeki ornek": dict(onay="Serdar 24 Ara 2026 10:00: \"sozu\""), "onay tarihi yok": dict(onay=ONAY.replace("24 Ara", "31 Şub")), "onay ayi yanlis": dict(onay=ONAY.replace("Ara", "xyz")), "onay saati yanlis": dict(onay=ONAY.replace("10:00", "99:99")), "onay sozu bos": dict(onay="Serdar 24 Ara 2026 10:00: \"\""), "eksik is var": dict(eksik=["18 sayfa okunacak"]), "yayin bolumu yok": dict(yayin=None), "yayin bolumunde fazla alan": dict(yayin=dict(onay=ONAY, eksik=[], x=1))}.items():
+for ad, ek in {"onay sozu yok": dict(onay=""), "onay Serdar'in degil": dict(onay=ONAY.replace("Serdar", "Merkez")), "onay sablon": dict(onay="Serdar <tarih saat>: <sozu>"), "onay bekleniyor": dict(onay="Serdar onayi bekleniyor"), "onay saatsiz": dict(onay="Serdar 24 Ara 2026: \"yayinla\""), "onay belgedeki ornek": dict(onay="Serdar 24 Ara 2026 10:00: \"sozu\""), "onay tarihi yok": dict(onay=ONAY.replace("24 Ara", "31 Şub")), "onay ayi yanlis": dict(onay=ONAY.replace("Ara", "xyz")), "onay gelecekte": dict(onay=ONAY.replace("2026", "2099")), "onay saati yanlis": dict(onay=ONAY.replace("10:00", "99:99")), "onay sozu bos": dict(onay="Serdar 24 Ara 2026 10:00: \"\""), "eksik is var": dict(eksik=["18 sayfa okunacak"]), "yayin bolumu yok": dict(yayin=None), "yayin bolumunde fazla alan": dict(yayin=dict(onay=ONAY, eksik=[], x=1))}.items():
     dur(ad, "yayin onayi yok", **ek)
 dur("indirme cumlesi birebir degil", "indirme cumlesi", aciklama=U["aciklama"] + " " + D.INDIRME.replace("because", "as"))
 dur("yasak ifade", "yasak", baslik="Premium kit")
@@ -179,6 +179,36 @@ z.post = gecis
 kontrol("yayin: degistirirken ilan kendiliginden yayina cikarsa hemen DUR, PATCH yok; sonraki kosu da ustune yazmaz", "taslak degil" in str(kos(z, "yayin", d)) and not z.govdeler and "taslak degil" in str(kos(z, "yayin", d)) and len(z.yazim) == NG + 2)
 z, d = acik(); z.post_ = z.post; z.post = gecis; satir = []; gercek_log = E.log; E.log = satir.append; kos(z, "yayin", d); E.log = gercek_log
 kontrol("yayin: degisim surerken yayina cikan ilan kapatilmaz (onayli kosu) ama log YARIM ILAN der", z.ilan[YENI]["state"] == "active" and any("YARIM ILAN YAYINDA OLABILIR" in x for x in satir))
+def loglu(f):
+    satir, once = [], E.log; E.log = satir.append
+    try:
+        return f(), satir
+    except Exception as e:  # noqa: BLE001
+        return e, satir
+    finally:
+        E.log = once
+
+
+ALARM = lambda x: any("YARIM ILAN YAYINDA OLABILIR" in q for q in x)          # noqa: E731
+z, d = acik(); z.post_ = z.post
+def kopma(*a, **k):                                            # Etsy gorseli isler, ilan yayina cikar, baglanti kopar
+    z.post_(*a, **k); z.ilan[YENI]["state"] = "active"
+    raise ConnectionError("koptu")
+z.post = kopma; r, x = loglu(lambda: kos(z, "yayin", d))
+kontrol("yayin: baglanti koparken yayina cikan yarim ilan icin de alarm", r != 0 and ALARM(x) and not z.govdeler)
+z, d = acik(); ab = D.A.ayni_baslik
+def gec_yayin(*a):
+    z.ilan[YENI]["state"] = "active"
+    return ab(*a)
+D.A.ayni_baslik = gec_yayin; r, x = loglu(lambda: kos(z, "yayin", d)); D.A.ayni_baslik = ab
+kontrol("yayin: degisim bittikten sonra, yayin isteginden once yayina cikarsa alarm, PATCH yok", "DUR" in str(r) and ALARM(x) and not z.govdeler)
+z, d = acik(); z.kes = 5; r, x = loglu(lambda: kos(z, "yayin", d))
+kontrol("yayin: ilan taslak kaldiysa alarm yazilmaz", r != 0 and not ALARM(x))
+z, d = acik(patch_kod=500); r, x = loglu(lambda: kos(z, "yayin", d)); z.patch_kod = 200
+Path(d, "DURUM.json").write_text([q for q in x if q.startswith(D.DEGISIM_KAYDI)][-1][len(D.DEGISIM_KAYDI):])
+kontrol("yayin: yayin istegi gittikten sonra kaybolan DURUM.json logdaki son satirdan geri konur, ikinci PATCH yok", kos(z, "yayin", d) == 0 and kos(z, "kontrol", d) == 0 and z.ilan[YENI]["state"] == "active" and len({str(g) for g in z.govdeler}) == 1)
+kur("ayniay", U); z, d = acik(); j = durum(d); j["yayin_deneme"] = True; Path(d, "DURUM.json").write_text(json.dumps(j)); z.post_ = z.post; z.post = gecis; r, x = loglu(lambda: kos(z, "degistir", d))
+kontrol("degistir: ilana daha once onayli yayin istegi gitmisse bekci kapatmaz, yalniz haber yazar", "DUR" in str(r) and z.ilan[YENI]["state"] == "active" and any("TASLAK DEGIL" in q for q in x))
 z, d = acik(); z.ilan[YENI]["state"] = "inactive"
 kontrol("yayin: pasif ilan -> toparlama belgesini gosterir, yazmaz", "Pasif kalan ilan" in str(kos(z, "yayin", d)) and not z.yazim)
 z, d = acik(); z.kes = 5; kos(z, "yayin", d); z.kes = None; kur("ayniay", U, medya=False); n2 = len(z.yazim)
@@ -295,6 +325,7 @@ def indir(mod, dosyalar, urun="ayniay"):
         q = t / "drive/H" / a; q.parent.mkdir(parents=True, exist_ok=True); q.mkdir() if b is None else q.write_text(b)
     r = subprocess.run(["bash", "-e", "-c", blok], cwd=is_, capture_output=True, text=True, env=dict(PATH=ARAC + ":" + os.environ["PATH"], HOME=str(t), DRIVE=str(t / "drive"), HEDEF="gdrive:H", MOD=mod, URUN=urun, RCLONE_CONF_B64="eA==", GITHUB_ENV=str(t / "env")))
     oku_ = lambda k: {q.name: q.read_text() for q in sorted((is_ / k).glob("*")) if ".parca" not in q.name} if (is_ / k).is_dir() else None          # noqa: E731
+    indir.cikti = r.stdout
     return r.returncode, oku_("_medya"), oku_("_eski")
 
 
@@ -307,7 +338,7 @@ for m_ in ("degistir", "yayin"):
 kontrol("is akisi indirme: YENI yoksa yayin eskilerle surer", indir("yayin", ESKI) == (0, E1, E1))
 kontrol("is akisi indirme: yalniz YENI/GORSEL varsa dosyalar eski kalir", indir("yayin", ESKI | {"YENI/GORSEL/1.jpg": "A"}) == (0, dict(E1, **{"1.jpg": "A"}), E1))
 kontrol("is akisi indirme: ozel urunde DOSYA klasoru yok; anlik urunde yoksa durur", indir("yayin", {"GORSEL/1.jpg": "a", "YENI/GORSEL/1.jpg": "A"}, "ikitelefon") == (0, {"1.jpg": "A"}, {"1.jpg": "a"}) and indir("yayin", {"GORSEL/1.jpg": "a"})[0] != 0)
-kontrol("is akisi indirme: bos YENI klasorunde acik hata", indir("yayin", ESKI | {"YENI/DOSYA": None})[0] == 1)
+kontrol("is akisi indirme: bos YENI klasorunde acik hata", indir("yayin", ESKI | {"YENI/DOSYA": None})[0] == 1 and "klasoru bos" in indir.cikti)
 kontrol("is akisi: Serdar'in onay ekraninda adim ve urun gorunur", re.search(r"^run-name: .*inputs\.mod.*inputs\.urun", YML, re.M) is not None)
 kontrol("is akisi indirme: oku ve kontrol hicbir girdi indirmez", indir("kontrol", ESKI)[1:] == (None, None) and indir("oku", ESKI)[1:] == (None, None))
 
