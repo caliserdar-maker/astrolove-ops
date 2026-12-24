@@ -1,9 +1,79 @@
 {
+ "gorseller": [
+  {
+   "dosya": "ilan_01.jpg",
+   "alt": "2027 personalized zodiac calendar for couples shown on a tablet and as a printed page, gold on Midnight Blue with the names Olivia and Liam. Digital file, no physical item.",
+   "sha256": "8eb1390e3e9c5ae31160ffc4b4bc25f780a2317e05ff5d855d7d5421be743dcd"
+  },
+  {
+   "dosya": "ilan_02.jpg",
+   "alt": "January 2027 calendar grid with the couple's own dates marked: Our Day, Our Moon at dusk and a six year anniversary, plus moon phases.",
+   "sha256": "6efa9c7d975715e45fe16476cc87a794d4434ba1fc1f987dc7b6abb6234815b8"
+  },
+  {
+   "dosya": "ilan_03.jpg",
+   "alt": "May 2027 page in Midnight Blue and in Light Cream side by side. Dark for screen or print shop, cream for home printing. Four PDF files in US Letter and A4.",
+   "sha256": "5aae87a4dbb7dd033b7dafbfc5f03cd6b7f60f8a70f2f69fab30535af093391c"
+  },
+  {
+   "dosya": "ilan_04.jpg",
+   "alt": "Monthly notes for August and November 2027 with sky events, a word of the month and a question for the couple to ask each other.",
+   "sha256": "e9fdfd8f615e8adfad13751e7157625177678b464d319d656009fada4428b4f8"
+  },
+  {
+   "dosya": "ilan_05.jpg",
+   "alt": "Page called Us for a Pisces and Scorpio couple, with their gold pair symbol, a text about the two signs and a personal message on top.",
+   "sha256": "29f32c553bedca5bcd6bedb4b8c55184cb9fdc00798fc6221744e33585724cdd"
+  },
+  {
+   "dosya": "ilan_06.jpg",
+   "alt": "Our Orbit page: 2,176 days and 74 full moons shared since the day the couple met, counted to New Year's Day 2027.",
+   "sha256": "132f5a42c5c097abf049dc4bafc54360d958c42fb4df7864c7f1047b88f2b8ed"
+  },
+  {
+   "dosya": "ilan_07_k.jpg",
+   "alt": "Top half of the Key Dates page for 2027 with the five eclipses and the Mercury and Mars retrogrades, under the names Olivia and Liam.",
+   "sha256": "d4f136d0d202efed1b920981cbd2812f9c8b5b00c6f003325d4b3feb193401eb"
+  },
+  {
+   "dosya": "ilan_08.jpg",
+   "alt": "Key to the fourteen marks in the calendar, from new moon and eclipse to Our Moon, each person's Moon day and a date of your own.",
+   "sha256": "d1db1868f38900a42002be9afe652f608a8ede5de181e7b50580f4cd95610e50"
+  },
+  {
+   "dosya": "ilan_09_k.jpg",
+   "alt": "Top half of the Moon Phases page for 2027 with the full moons and new moons of the first months, their dates and zodiac signs.",
+   "sha256": "a053350aa07ee4c3d6d8b2902e4cd6c98190e63e61fcbf167e1617346ba4a25c"
+  },
+  {
+   "dosya": "ilan_10_k.jpg",
+   "alt": "Top part of the Our 2027 Intentions page in cream, with lines for shared intentions and one line to fill in for each month.",
+   "sha256": "285aea0ca9ef3aca5f72fab8564a09a006e2a775a6965b6eae41092ba795ce86"
+  },
+  {
+   "dosya": "ilan_11.jpg",
+   "alt": "All 20 pages of the 2027 couple calendar at a glance: cover, story pages, twelve months, key dates, moon phases, intentions and print guide.",
+   "sha256": "48035d31f0ca522a033b329d1bb3993671b6c9dec06e86ea00e57d06a488c29a"
+  },
+  {
+   "dosya": "ilan_12.jpg",
+   "alt": "Calendar cover in six colors: Midnight Blue, Burgundy Night, Emerald Night, Deep Black, Light Cream and Pure White.",
+   "sha256": "2d7cda38c8ed4581a7a4c786fa8c8d56317e2652196da10564db401233e544c5"
+  },
+  {
+   "dosya": "ilan_13.jpg",
+   "alt": "Six calendar covers with different zodiac pair symbols and names, such as Aries and Libra, two Leos, and Cancer and Taurus. All 78 pairs are available.",
+   "sha256": "830a9c2702100d0955faa0e77ec7c7608e928f9e6830bf292edf457143563a20"
+  },
+  {
+   "dosya": "ilan_14.jpg",
+   "alt": "How to order in four steps: type names and birthdays, type both signs, choose a color, add dates and a message. Made to order, nothing is shipped.",
+   "sha256": "6afd2614917ae454ddd18c1ca0ffb304c76aa2d8ef42583c9651795a7fd98b98"
+  }
+ ],
  "yayin": {
   "onay": "Serdar 24 Ara 2026 18:16: \"203 evet, sıradaki\"",
   "eksik": [
-   "sipariş sistemi takvimi tanımalı: girdi.ozel_dijital(4647779164) + aynı 5 soru + takvim_acik true, sahte siparişler geçmeli",
-   "taslak denetimi temiz çıkmalı",
    "Merkez'in \"sıra sende\" sözü"
   ]
  }
