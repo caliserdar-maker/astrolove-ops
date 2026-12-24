@@ -1,7 +1,8 @@
 {
- "aciklama": "78 cift posterin 'Holiday' (ozel gun) alani: Christmas -> Valentine's Day. Hazirlik onayi: Serdar 24 Ara 2026 Soru 72 'Evet'. Canliya yazim ayri serdar-yayin onayi, 26 Aralik'tan once yok. haric: toplu gorsel aracinin yedegi alinmis ama yazimi bitmemis ilanlar (o arac ozellikleri de kiyaslar, degisirse durur).",
+ "aciklama": "78 cift posterin 'Holiday' (ozel gun) alani: Christmas -> Valentine's Day. Hazirlik onayi: Serdar 24 Ara 2026 Soru 72 'Evet'. Canliya yazim ayri serdar-yayin onayi, 26 Aralik'tan once yok. haric: gorsel aracinin yedegi alinmis ama yazimi bitmemis ilanlar (o arac ozellikleri de kiyaslar, degisirse durur). gorseli_biten: cift_poster_toplu.json yedek listesinde olup gorsel yazimi bitmis ilanlar.",
  "ilk_gun": "2026-12-26",
  "deneme": "4570112095",
+ "gorseli_biten": [],
  "haric": {
   "4570226386": "Boga-Basak: tur=2 duzeltmesi ve film adimlari 51542939139_1 yedegine bagli; bitince bu satir silinir"
  }

@@ -9,7 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       mod: {description: "oku (salt okuma) | yaz | geri", required: true, type: choice, options: [oku, yaz, geri], default: oku}
-      kapsam: {description: "deneme (tek ilan) | kalan (haric listesi disindaki hepsi)", required: true, type: choice, options: [deneme, kalan], default: deneme}
+      kapsam: {description: "deneme (plandaki tek ilan) | kalan (haric listesi disindaki hepsi) | tek (ilan girdisi)", required: true, type: choice, options: [deneme, kalan, tek], default: deneme}
+      ilan: {description: "yalniz kapsam tek: ilan numarasi", required: false, default: ""}
+      deneme_kosu: {description: "yaz + kalan: PASS veren deneme kosusu, <kosu>_<deneme no>", required: false, default: ""}
       confirm: {description: "yaz: OZEL_GUN_CANLI | geri: OZEL_GUN_GERI", required: false, default: ""}
 jobs:
   serdar-onay:
@@ -61,6 +63,8 @@ jobs:
     env:
       MOD: ${{ inputs.mod }}
       KAPSAM: ${{ inputs.kapsam }}
+      ILAN: ${{ inputs.ilan }}
+      DENEME_KOSU: ${{ inputs.deneme_kosu }}
       CONFIRM: ${{ inputs.confirm }}
       HEDEF: gdrive:ASTROLOVE/TEMP/OZEL_GUN_78
     steps:
@@ -94,7 +98,12 @@ jobs:
             geri) [ -n "$CONFIRM" ] && [ "$CONFIRM" = "OZEL_GUN_GERI" ] || { echo "::error::confirm OZEL_GUN_GERI olmali"; exit 1; } ;;
             *) echo "::error::mod"; exit 1 ;;
           esac
-          case "$KAPSAM" in deneme|kalan) ;; *) echo "::error::kapsam"; exit 1 ;; esac
+          case "$KAPSAM" in deneme|kalan|tek) ;; *) echo "::error::kapsam"; exit 1 ;; esac
+          if [ "$KAPSAM" = "tek" ]; then [ -n "$ILAN" ] && [[ "$ILAN" =~ ^[0-9]{10}$ ]] || { echo "::error::ilan numarasi"; exit 1; }
+          else [ -z "$ILAN" ] || { echo "::error::ilan yalniz kapsam tek ile"; exit 1; }; fi
+          if [ "$MOD" = "yaz" ] && [ "$KAPSAM" = "kalan" ]; then
+            [ -n "$DENEME_KOSU" ] && [[ "$DENEME_KOSU" =~ ^[0-9]+_[0-9]+$ ]] || { echo "::error::deneme_kosu"; exit 1; }
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -123,6 +132,7 @@ jobs:
           fi
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
           test -s _work/ETSY_TOKEN.json
+          if [ "$MOD" = "yaz" ] && [ "$KAPSAM" = "kalan" ]; then rclone copyto "$HEDEF/$DENEME_KOSU/RAPOR.json" _work/DENEME.json; test -s _work/DENEME.json; fi
       - name: Oku + yedek
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
@@ -132,7 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           YON=yaz; if [ "$MOD" = "geri" ]; then YON=geri; fi
-          python3 scripts/etsy/ozel_gun_78.py --mod oku --yon "$YON" --kapsam "$KAPSAM" --out _out
+          python3 scripts/etsy/ozel_gun_78.py --mod oku --yon "$YON" --kapsam "$KAPSAM" --ilan "$ILAN" --out _out
           rclone copyto _out/YEDEK.json "$HEDEF/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/YEDEK.json"
       - name: "Yaz + geri oku (ETSY'YE YAZAR)"
         if: ${{ inputs.mod == 'yaz' || inputs.mod == 'geri' }}
@@ -143,7 +153,7 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/ozel_gun_78.py --mod "$MOD" --kapsam "$KAPSAM" --out _out --confirm "$CONFIRM"
+          python3 scripts/etsy/ozel_gun_78.py --mod "$MOD" --kapsam "$KAPSAM" --ilan "$ILAN" --deneme-rapor _work/DENEME.json --out _out --confirm "$CONFIRM"
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |

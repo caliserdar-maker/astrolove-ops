@@ -26,6 +26,8 @@ E.log = lambda m: None
 os.environ.update(ETSY_API_KEY="k", ETSY_SHARED_SECRET="s", ETSY_SHOP_ID="1", TOKEN_FILE="yok")
 D, H, BB = M.PLAN["deneme"], str(M.OZELLIK), "4570226386"
 HARIC_ASIL = copy.deepcopy(M.PLAN["haric"])
+GORSEL_YEDEK, M.TOPLU_YEDEK = M.TOPLU_YEDEK, set()          # canli plan ayri sinanir
+SEV = ([48], ["Valentine's Day"])
 
 
 def kontrol(ad, kosul):
@@ -47,7 +49,7 @@ class Sahte:
     """Etsy: ilanlar + ozellikler. bozuk(yazilan sayisi, self) her PUT'tan sonra cagrilir."""
     def __init__(self, kota=5000, holiday=(35, "Christmas"), ozel=None):
         self.L = {i: dict(listing_id=int(i), state="active", taxonomy_id=1027, title=f"{r['a']} and {r['b']} Print, Couple&#39;s Gift", tags=["a"], views=1,
-                          shop_section_id=7) for i, r in M.ILANLAR.items()}
+                          shop_section_id=7, quantity=999, state_timestamp=5, price=dict(amount=5999), description="d") for i, r in M.ILANLAR.items()}
         self.P = {i: {"145330288592": ([2354], ["Bedroom"]), H: ([holiday[0]], [holiday[1]])} for i in self.L}
         self.kota, self.yazim, self.istek, self.put_kod, self.etkisiz, self.islenen_502, self.bozuk, self.okuma_hata = kota, [], 0, {}, set(), set(), None, set()
         for i, v in (ozel or {}).items():
@@ -60,7 +62,10 @@ class Sahte:
             x["views"] += 1
         if url.endswith("/listings/batch"):
             assert method == "GET"
-            return Yanit(dict(results=[self.L[i] for i in params["listing_ids"].split(",") if i in self.L]), self.kota)
+            idler = params["listing_ids"].split(",")
+            if set(idler) - set(self.L):                    # canli davranis (9 Ara, ilan_durum_magaza.py): silinmis ilan butun istegi 404 yapar
+                return Yanit({}, self.kota, 404)
+            return Yanit(dict(results=[self.L[i] for i in idler]), self.kota)
         m = re.search(r"/shops/1/listings/(\d+)/properties(?:/(\d+))?$", url)
         assert m, url
         i = m.group(1)
@@ -71,6 +76,8 @@ class Sahte:
                                        for k, (v, n) in self.P[i].items()]), self.kota)
         assert method == "PUT" and m.group(2) == H and json is None and sorted(data) == ["value_ids", "values"], (method, url, data)
         self.yazim.append(i)
+        if self.put_kod.get(i) == "kopma":
+            raise E.requests.ConnectionError("baglanti koptu")
         if i in self.put_kod:
             return Yanit({}, self.kota, self.put_kod[i])
         if i not in self.etkisiz:
@@ -94,18 +101,21 @@ E.TokenStore = Depo
 E.kota_esigi = lambda *a, **k: (10, 10)
 
 
-def kos(s, kapsam="kalan", mod="yaz", confirm=None, gun="2026-12-27", yedek=True, arada=None):
-    """Is akisi gibi: oku (yedek), sonra yaz. -> (cikis, rapor ya da {})"""
+def kos(s, kapsam="kalan", mod="yaz", confirm=None, gun="2026-12-27", yedek=True, arada=None, ilan="", rapor="PASS", yeni="Valentine's Day", kim=None):
+    """Is akisi gibi: oku (yedek), sonra yaz. rapor: denemenin Drive'daki raporu. -> (cikis, rapor ya da {})"""
     E.requests.request, M.bugun = s.request, lambda: gun
     with tempfile.TemporaryDirectory() as t:
+        hedef = ["--kapsam", kapsam, "--ilan", ilan, "--out", t]
+        if rapor:
+            Path(t, "DENEME.json").write_text(json.dumps({kim or D: dict(sonuc=rapor, yeni=yeni)}))
         try:
             if yedek:
-                M.main(["--mod", "oku", "--yon", "geri" if mod == "geri" else "yaz", "--kapsam", kapsam, "--out", t])
+                M.main(["--mod", "oku", "--yon", "geri" if mod == "geri" else "yaz", *hedef])
             if arada:
                 arada(s)
             if mod == "oku":
                 return 0, json.loads(Path(t, "PLAN.json").read_text())
-            k = M.main(["--mod", mod, "--kapsam", kapsam, "--out", t, "--confirm", M.ONAY[mod] if confirm is None else confirm])
+            k = M.main(["--mod", mod, *hedef, "--deneme-rapor", str(Path(t, "DENEME.json")), "--confirm", M.ONAY[mod] if confirm is None else confirm])
         except (SystemExit, FileNotFoundError) as x:
             k = f"{type(x).__name__} {x}"
         r = Path(t, "RAPOR.json")
@@ -117,58 +127,69 @@ def sayim(r):
     return {k: n.count(k) for k in set(n)}
 
 
-SEV = ([44], ["Valentine's Day"])
 KALAN = [i for i in M.ILANLAR if i not in M.PLAN["haric"]]
 N = len(KALAN)
 
 # ---- plan: Serdar'in onayladigi kapsam
 kontrol("plan: 78 ilan, deneme yeni kurulumlu tek ilan, Boga-Basak ya haric ya planda", len(M.ILANLAR) == 78 and D not in M.PLAN["haric"] and set(M.PLAN["haric"]) <= {*M.ILANLAR})
-kontrol("plan: 26 Aralik'tan once yazim yok; degerler Holiday 35 -> 44", M.PLAN["ilk_gun"] == "2026-12-26" and (M.OZELLIK, M.NOEL, M.SEVGILILER) == (46803063659, (35, "Christmas"), (44, "Valentine's Day")))
+kontrol("plan: 26 Aralik'tan once yazim yok; degerler Holiday 35 -> 48 (canli taksonomi, kosu 51569163164)", M.PLAN["ilk_gun"] == "2026-12-26" and (M.OZELLIK, M.NOEL, M.SEVGILILER) == (46803063659, (35, "Christmas"), (48, "Valentine's Day")))
 
 # ---- salt okuma
 s = Sahte()
 k, r = kos(s, mod="oku")
-kontrol("oku: yazim yok, istek 1 + N", k == 0 and s.yazim == [] and s.istek == 1 + N and len(r) == N)
+kontrol("oku: yazim yok, istek 2 + N", k == 0 and s.yazim == [] and s.istek == 2 + N and len(r) == N)
+
+class Oynak(Sahte):
+    """Yazim olmadan kendiliginden degisen alan."""
+    def request(self, *a, **k):
+        self.L[D]["url"] = str(self.istek)
+        return super().request(*a, **k)
+
+
+s = Oynak()
+k, r = kos(s, mod="oku")
+kontrol("oku: kendiliginden oynayan alan onaydan once gorulur, DUR", "iki okuma arasinda" in str(k) and not s.yazim)
 
 # ---- deneme
 s = Sahte()
 k, r = kos(s, "deneme")
-kontrol("deneme: yalniz tek ilan yazilir, PASS, istek 2 + 5", k == 0 and s.yazim == [D] and sayim(r) == {"PASS": 1} and s.P[D][H] == SEV and s.istek == 7)
+kontrol("deneme: yalniz tek ilan yazilir, PASS, istek 3 + 1 + 4", k == 0 and s.yazim == [D] and sayim(r) == {"PASS": 1} and s.P[D][H] == SEV and s.istek == 8)
 kontrol("deneme: diger ozellik ayni", s.P[D]["145330288592"] == ([2354], ["Bedroom"]))
 
 # ---- kalan
-s = Sahte()
-k, r = kos(s)
-kontrol("kalan: deneme yazilmadan DUR", "once deneme" in str(k) and not s.yazim)
+for ad, a in {"rapor yok": dict(rapor=""), "deneme FAIL": dict(rapor="FAIL"), "rapor geri kosusunun": dict(yeni="Christmas"), "baska ilanin raporu": dict(kim=BB)}.items():
+    s = Sahte(ozel={D: SEV})
+    k, r = kos(s, **a)
+    kontrol(f"kalan: {ad}: DUR", "once deneme" in str(k) and not s.yazim)
 s = Sahte(ozel={D: SEV})
 k, r = kos(s)
 kontrol("kalan: hepsi PASS, deneme atlanir, haric yazilmaz", k == 0 and sayim(r) == {"PASS": N - 1, "ZATEN_TAMAM": 1} and set(s.yazim) == set(KALAN) - {D} and len(s.yazim) == N - 1
         and all(s.P[i][H] == SEV for i in KALAN) and all(s.P[i][H][0] == [35] for i in M.PLAN["haric"]))
-kontrol(f"kalan: istek sayisi 1 + N + 2 + 3(N-1) = {4 * N}", s.istek == 4 * N)
+kontrol(f"kalan: istek sayisi 2 + N + 1 + 4(N-1) = {5 * N - 1}", s.istek == 5 * N - 1)
 s.yazim.clear()
 k, r = kos(s)
 kontrol("kalan ikinci kosu: yazim yok", k == 0 and not s.yazim and sayim(r) == {"ZATEN_TAMAM": N})
 
 # ---- geri
 k, r = kos(s, mod="geri")
-kontrol("geri: hepsi Christmas'a doner", k == 0 and all(s.P[i][H] == ([35], ["Christmas"]) for i in KALAN) and sayim(r) == {"PASS": N})
+kontrol("geri: hepsi Christmas'a doner", k == 0 and all(s.P[i][H] == ([35], ["Christmas"]) for i in KALAN) and sayim(r) == {"PASS": N, "ZATEN_TAMAM": 78 - N})
 
 # ---- kapilar
 for ad, a in {"tarih: 25 Aralik'ta DUR": dict(gun="2026-12-25"), "confirm yanlis DUR": dict(confirm="EVET"), "geri sozuyle yaz DUR": dict(confirm="OZEL_GUN_GERI"), "yedeksiz DUR": dict(yedek=False)}.items():
     s = Sahte(ozel={D: SEV})
     k, r = kos(s, **a)
     kontrol(ad, k not in (0, 1) and not s.yazim)
-s = Sahte(ozel={D: SEV}, kota=4 * N)
+s = Sahte(ozel={D: SEV}, kota=5 * N)
 k, r = kos(s)
 kontrol("kota yetmezse hic baslamaz", "kalan kota" in str(k) and not s.yazim)
 
 A, B_ = [i for i in KALAN if i != D][:2]
 for ad, f in {"baska Holiday degeri": lambda s: s.P[A].update({H: ([36], ["Halloween"])}), "Holiday bos": lambda s: s.P[A].pop(H), "kategori": lambda s: s.L[A].update(taxonomy_id=2078),
-              "baslik baska burc": lambda s: s.L[A].update(title="Leo Print"), "ilan yok": lambda s: s.L.pop(A)}.items():
+              "baslik baska burc": lambda s: s.L[A].update(title="Leo Print"), "ilan silinmis (404)": lambda s: s.L.pop(A)}.items():
     s = Sahte(ozel={D: SEV})
     f(s)
     k, r = kos(s)
-    kontrol(f"{ad}: DUR, hic yazim yok", str(k).startswith("SystemExit DUR") and not s.yazim)
+    kontrol(f"{ad}: DUR, hic yazim yok", str(k).startswith("SystemExit") and not s.yazim)
 s = Sahte(ozel={D: SEV})
 s.L[A]["state"] = "inactive"
 k, r = kos(s)
@@ -197,10 +218,19 @@ s = Sahte(ozel={D: SEV})
 s.okuma_hata = {A}
 k, r = kos(s)
 kontrol("geri okunamazsa BELIRSIZ, durur", k == 1 and r[A]["sonuc"] == "BELIRSIZ" and s.yazim == [A])
+for alan, v in dict(tags=[], title=f"{M.ILANLAR[A]['a']} {M.ILANLAR[A]['b']} Other", price=dict(amount=1), description="x", quantity=1000, state="draft").items():
+    s = Sahte(ozel={D: SEV})
+    s.bozuk = lambda s, i: i == A and s.L[A].update({alan: v})
+    k, r = kos(s)
+    kontrol(f"yazim {alan} alanini degistirirse FAIL ve o ilanda durur", k == 1 and s.yazim == [A] and r[A]["sonuc"] == "FAIL" and alan in r[A]["ayrinti"])
 s = Sahte(ozel={D: SEV})
-s.bozuk = lambda s, i: i == A and s.L[A].update(tags=[])
+s.bozuk = lambda s, i: i == A and s.L[A].update(quantity=998, state_timestamp=6)
+k, r = kos(s, arada=lambda s: s.L[B_].update(quantity=997))
+kontrol("kosu sirasinda satis: durmaz", k == 0 and len(s.yazim) == N - 1)
+s = Sahte(ozel={D: SEV})
+s.put_kod = {A: "kopma"}
 k, r = kos(s)
-kontrol("yazim baska alani degistirirse FAIL ve ilan raporda", k == 1 and r[A].get("diger_alan_farki") == ["tags"])
+kontrol("PUT'ta baglanti koparsa durur", k == 1 and s.yazim == [A] and r[A]["sonuc"] == "FAIL")
 s = Sahte(ozel={D: SEV})
 s.bozuk = lambda s, i: i == A and s.P[A].pop("145330288592")
 k, r = kos(s)
@@ -213,10 +243,44 @@ k, r = kos(s)
 kontrol("haric bosalinca yalniz Boga-Basak yazilir", k == 0 and s.yazim == [BB] and len(r) == 78)
 M.PLAN["haric"] = HARIC_ASIL
 
+
+# ---- tek ilan, geri, gorsel araciyla cakisma
+s = Sahte()
+k, r = kos(s, "tek", ilan=A)
+kontrol("tek: yalniz o ilan yazilir", k == 0 and s.yazim == [A])
+k, r = kos(s, "tek", mod="geri", ilan=A)
+kontrol("tek geri: yalniz o ilan doner", k == 0 and s.yazim == [A, A] and s.P[A][H] == ([35], ["Christmas"]))
+for ad, a in {"haric ilan": dict(ilan=BB), "yabanci ilan": dict(ilan="4644914976"), "ilansiz": dict()}.items():
+    k, r = kos(s, "tek", **a)
+    kontrol(f"tek: {ad} DUR", "DUR" in str(k) and len(s.yazim) == 2)
+k, r = kos(s, "kalan", ilan=A)
+kontrol("kalan + ilan numarasi DUR", "DUR" in str(k) and len(s.yazim) == 2)
+s = Sahte(holiday=(48, "Valentine's Day"))
+s.P[A][H], s.L[B_]["state"] = ([36], ["Halloween"]), "inactive"
+k, r = kos(s, mod="geri")
+kontrol("geri: Holiday'i baska ya da yayinda olmayan ilan atlanir, kalan 76 ve haric ilan doner", k == 0 and sayim(r) == {"PASS": 76, "HOLIDAY_BASKA": 1, "YAYINDA_DEGIL": 1} and BB in s.yazim)
+s = Sahte()
+s.L[D]["state"] = "inactive"
+k, r = kos(s, "deneme")
+kontrol("deneme ilani yayinda degilse FAIL", k == 1 and not s.yazim)
+M.TOPLU_YEDEK = {A}
+s = Sahte(ozel={D: SEV})
+k, r = kos(s)
+kontrol("gorsel yedegi alinmis, listede olmayan ilan: DUR", "gorsel aracinin yedegi" in str(k) and not s.yazim)
+M.PLAN["gorseli_biten"] = [A]
+k, r = kos(s)
+kontrol("gorseli_biten listesinde ise yazilir", k == 0 and A in s.yazim)
+M.PLAN["gorseli_biten"], M.TOPLU_YEDEK = [], GORSEL_YEDEK
+kontrol("canli plan gecerli (gorsel araciyla cakisma yok)", BB not in M.kapsam("kalan") and M.kapsam("deneme") == [D])
+
 # ---- is akisi: Etsy'ye yazan adim onaysiz calismaz
 Y = (Path(__file__).resolve().parents[2] / ".github/workflows/ozel-gun-78.yml").read_text(encoding="utf-8")
 W = "(inputs.mod == 'yaz' && inputs.confirm == 'OZEL_GUN_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'OZEL_GUN_GERI')"
 kontrol("is akisi: kapi, isaret, kilit token'dan once", Y.count(W) >= 3 and "environment: serdar-yayin" in Y and "SERDAR_YAYIN_ONAY=" in Y and Y.index("kilit_bekle.py") < Y.index('ETSY_TOKEN.json" _work'))
+
+oku_, yaz_ = Y[Y.index("- name: Oku + yedek"):Y.index('- name: "Yaz + geri oku')], Y[Y.index('- name: "Yaz + geri oku'):Y.index("- name: Token geri yaz")]
+kontrol("is akisi: yedek Drive'a yazilmadan yazim adimina gecilmez", "set -euo pipefail" in oku_ and re.search(r"(?m)^          rclone copyto _out/YEDEK.json \S+$", oku_) is not None and "continue-on-error" not in Y)
+kontrol("is akisi: okuma yonu ve yazim kosulu", 'YON=yaz; if [ "$MOD" = "geri" ]; then YON=geri; fi' in oku_ and "if: ${{ inputs.mod == 'yaz' || inputs.mod == 'geri' }}" in yaz_ and Y.count("always()") == 1)
 
 print(f"SONUC: {'FAIL ' + str(HATA) if HATA else 'PASS'}")
 sys.exit(1 if HATA else 0)
