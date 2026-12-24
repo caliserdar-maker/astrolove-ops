@@ -280,7 +280,7 @@ def film_yaz(api, shop, P, k, hedef, D):
     no = film_no(k, P, nolar(filmler(api.get(f"/listings/{P['ilan']}/videos", ok404=True))))
     if k.d.get("film_suren") and no:                     # yuklenmis, yayinda gorunmesi beklenen film: ikinci kez YUKLENMEZ
         if film_bekle(api, lid, lambda V: nolar(V) == [no] and V[0].get("video_state") == "active") is None:
-            dur(f"onceki kosuda yuklenen film {no} hala yayinda degil; yeniden yuklenmez, Etsy sayfasina bakilmali")
+            dur(f"onceki kosuda yuklenen film {no} hala yayinda degil; yeniden yuklenmez. Etsy sayfasina bakilir; film orada da YOKSA urunun DURUM.json'undan yalniz film_no silinir, sonra yeniden kosulur")
         k.yaz(sil=("film_suren", "film_yabanci"), film_no=no)
         E.log(f"  onceki kosunun filmi yayinda: {no}")
         if k.d["film_deneme"] == P[hedef]["film"]["sha256"]:
