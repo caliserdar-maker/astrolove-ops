@@ -1,0 +1,163 @@
+{
+ "baslik": "Personalized Birth Chart Report, Natal Astrology Reading PDF, Zodiac Birthday Gift, Digital Download",
+ "etiketler": [
+  "birth chart reading",
+  "natal chart reading",
+  "birth chart report",
+  "astrology reading",
+  "personalized zodiac",
+  "astrology gifts",
+  "zodiac gift",
+  "birth chart gift",
+  "natal chart pdf",
+  "astrology birthday",
+  "astrology report",
+  "custom birth chart",
+  "moon and rising sign"
+ ],
+ "aciklama": "A personalized birth chart report: 28 illustrated pages, plus a dedication page if you want one, about the sky at the moment of one birth, with the name, the date and the place on the cover. You get two digital PDFs: one to read on a tablet or computer or to print at home, and one with large type for your phone. No physical item is shipped.\n\nA thoughtful birthday gift, or a quiet evening with your own chart. No astrology knowledge needed: one page explains how to read the wheel, and one page sums up the whole report.\n\nWHAT IS INSIDE\n✦ The full birth chart wheel, with a table of every position\n✦ Your chart on one page, for a quick first read\n✦ Sun, Moon and rising sign, and how the three work together\n✦ Mercury, Venus and Mars: how you think, love and act\n✦ Jupiter, Saturn and the slow planets\n✦ The twelve houses: where your life gets busy and where it is quiet\n✦ The four corners of your chart, and any planets that stand close to them\n✦ Planets in dialogue: the angles that say the most about you, explained\n✦ Love and closeness, work and direction, and a timeline of longer chapters with dates\n✦ This year: one or two key dates in the twelve months after your report is made\n✦ Questions to keep, with room to write, and a small dictionary\nUnder each reading, a line says which part of the chart it comes from, so you can check it.\n\nCHOOSE YOUR COLOR\nMidnight Blue, Burgundy Night, Emerald Night, Deep Black, Light Cream or Pure White, for the cover, the wheel and the text. The inside pages are cream in every color except Pure White, where they are white.\n\nHOW PERSONAL IS IT?\nThe positions, the wheel, the tables and the dates are calculated for your birth date, time and place. The readings are chosen and put together from our own text library according to your chart. A sentence about one placement can also appear in the report of someone who shares it. This is a prepared report, not a live reading by an astrologer.\n\nTIME AND PLACE OF BIRTH\nThe time sets the rising sign and the houses, so please check a birth certificate if you can. No birth time? Write \"unknown\".\nThe report then has 22 pages, plus the optional dedication: it leaves out the rising sign, the page on how the three signs work together, the page on your guide and direction, the four corners and the houses, and it says where the Moon depends on the hour.\n\nHOW TO ORDER\n1. First name, as it should appear in the report (up to 24 letters).\n2. Birth date, with the month in words: October 28, 1996.\n3. Birth time with AM or PM, or \"unknown\".\n4. City and country of birth. For US cities, add the state.\n5. Your color.\n6. Optional: a dedication page if it is a gift: a first line and a last line (up to 40 letters each) and a message (up to 160).\nThis report is written for adults. We cannot make it for anyone under 18.\n\nTIMING\nYour report is made for your order and arrives in your Etsy Purchases within 2 business days after we have all the details. If something in your order is unclear, we send you a message before we start. It is not an instant download.\n\nWHAT YOU GET\n✦ The full report as a PDF, US Letter size. On A4 paper, print with \"Fit to page\".\n✦ A phone version of the same report, with large type and links from the contents\n✦ In the four dark colors, the cover and the chart wheel have a dark background. To save ink, choose Light Cream or Pure White, or leave out those two pages when you print.\nYou receive 2 files. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them.\n\nGOOD TO KNOW\n✦ Astrology is a language for reflection and enjoyment, not a prediction and not medical, legal, financial or psychological advice. Made for adults, 18 and older.\n✦ Because each order is personal, returns and exchanges are not accepted once delivered. If we have made a mistake, tell us within 30 days of delivery and we will correct it free of charge. This covers our own errors, not details that were different in the order, so please check names, dates and places before you send them.\n✦ For personal use only. You may have it printed at a print shop for yourself or as a gift. Please do not resell or share the files.\n✦ Please write names in Latin letters. Accents such as é and ö are fine.\n✦ Names, dates and places in the preview images are examples.\n\nHOW IT WAS MADE\nDesigned by AstroLoveArt. The zodiac signs are original AstroLoveArt designs. We use AI tools to help create the artwork and to draft the text. The text is matched to each chart by the calculated positions.\n\nMORE FROM ASTROLOVEART\nA wall poster for any two zodiac signs, with your names:\nhttps://www.etsy.com/listing/4647046047",
+ "fiyat": 31.24,
+ "adet": 999,
+ "when_made": "made_to_order",
+ "kategori": 2078,
+ "bolum": "Single Zodiac Printable",
+ "ozellikler": {
+  "Occasion": [
+   "Birthday"
+  ],
+  "Orientation": [
+   "Vertical"
+  ],
+  "Primary color": [
+   "Blue"
+  ],
+  "Secondary color": [
+   "Gold"
+  ],
+  "Art subject": [
+   "Zodiac",
+   "Stars & celestial"
+  ]
+ },
+ "okuma_ornegi": "4633955297",
+ "sorusuz_ornek": "4644718607",
+ "sorular": [
+  {
+   "question_type": "text_input",
+   "question_text": "First name for the report",
+   "required": true,
+   "max_allowed_characters": 24,
+   "instructions": "Exactly as it should appear, up to 24 letters. Example: Olivia"
+  },
+  {
+   "question_type": "text_input",
+   "question_text": "Birth date and time",
+   "required": true,
+   "max_allowed_characters": 60,
+   "instructions": "Month in words, AM or PM. No time? Write unknown. Example: October 28, 1996, 7:42 PM"
+  },
+  {
+   "question_type": "text_input",
+   "question_text": "City and country of birth",
+   "required": true,
+   "max_allowed_characters": 100,
+   "instructions": "Add the state for US cities. Example: Chicago, Illinois, USA"
+  },
+  {
+   "question_type": "dropdown",
+   "question_text": "Color",
+   "required": true,
+   "options": [
+    {
+     "label": "Midnight Blue"
+    },
+    {
+     "label": "Burgundy Night"
+    },
+    {
+     "label": "Emerald Night"
+    },
+    {
+     "label": "Deep Black"
+    },
+    {
+     "label": "Light Cream"
+    },
+    {
+     "label": "Pure White"
+    }
+   ]
+  },
+  {
+   "question_type": "text_input",
+   "question_text": "Gift dedication, or none",
+   "required": true,
+   "max_allowed_characters": 300,
+   "instructions": "Three short lines: For Olivia, / your message (up to 160 letters) / With love, Mom. No dedication? Write none."
+  }
+ ],
+ "gorseller": [
+  {
+   "dosya": "ilan_01.jpg",
+   "alt": "Personalized birth chart report on a tablet: midnight blue cover with a gold Scorpio symbol and the name Olivia, with two inside pages behind it. Digital files, no physical item.",
+   "sha256": "d07d9cd167493c4e4cc805b53938e479de40a84c256b883de319aca72b6dce26"
+  },
+  {
+   "dosya": "ilan_02.jpg",
+   "alt": "Birth chart wheel page in gold on midnight blue, with the zodiac ring, houses, planets and the birth date, time and place.",
+   "sha256": "9362ed00715a543d6fda7a4d029c80497a7d53df03b3f000ead83c38cbd0f4d4"
+  },
+  {
+   "dosya": "ilan_03.jpg",
+   "alt": "Report page titled Your chart on one page: three short readings, one strength and one stretch.",
+   "sha256": "77ddbcf700a77c2679d017049bac4d0b97a33b8b761ec1cf2a8e118956141353"
+  },
+  {
+   "dosya": "ilan_04.jpg",
+   "alt": "Three page openings from the report: Sun in Scorpio, Moon in Gemini and rising sign Gemini.",
+   "sha256": "98d655633547505369ed8caee0b1d13a6ff62de917501c3e48d05da825095d36"
+  },
+  {
+   "dosya": "ilan_05.jpg",
+   "alt": "Table of every position in the birth chart with sign, degree and house, plus elements and rhythms.",
+   "sha256": "176d71f4756f12912ef3ef59581b09d67ba8e798fcc53c2a0203d36732516476"
+  },
+  {
+   "dosya": "ilan_06.jpg",
+   "alt": "Report page titled Planets in dialogue: angles between planets, each with a short reading and the part of the chart it comes from.",
+   "sha256": "f91a6b0b94bbd108fc0abd097772b1e4baa1201e9d4f9debb7e9c572af0eff55"
+  },
+  {
+   "dosya": "ilan_07.jpg",
+   "alt": "Report page titled The longer rhythm: a dated timeline of Jupiter, Saturn and Uranus chapters.",
+   "sha256": "1697aed777bd3d47fa7d4dd3b83de612db1d2f7f9df2e2483706121a20a0a9b9"
+  },
+  {
+   "dosya": "ilan_08.jpg",
+   "alt": "Report page titled This year: two dates in the next twelve months, June 10 and July 22, 2027, with short readings.",
+   "sha256": "056b3bb21c9e17cd91ce627554406fce3bac6bc751853f9e158f0169b7e8c5c2"
+  },
+  {
+   "dosya": "ilan_09.jpg",
+   "alt": "The report cover in six colors: Midnight Blue, Burgundy Night, Emerald Night, Deep Black, Light Cream and Pure White.",
+   "sha256": "c539776c6fbde7770ec6a7daad3d272c6e018b2df53667147adcb737e8bcc7b4"
+  },
+  {
+   "dosya": "ilan_10.jpg",
+   "alt": "Phone version of the birth chart report on three drawn phones: cover, Sun in Scorpio page and timeline, in large type.",
+   "sha256": "9187ca3fb5bfced7c1feae6972d2adf7575625881417aa04743aaf28e9460668"
+  },
+  {
+   "dosya": "ilan_11.jpg",
+   "alt": "Report cover next to the optional dedication page: For Olivia, so you can see what I have always seen in you. With love, Mom.",
+   "sha256": "948d233a4185199bab59c81d15fae719c2e604ec017148f0b602d7ebf52674b4"
+  },
+  {
+   "dosya": "ilan_12.jpg",
+   "alt": "How to order the birth chart report: first name and color, birth date, time and city, we make the report, get your files in Etsy Purchases.",
+   "sha256": "19d4c9d54733b311947ea31dc22cd77e7ca06dbe15e16b807882282388a3165c"
+  }
+ ],
+ "dosyalar": [],
+ "gecici": false
+}

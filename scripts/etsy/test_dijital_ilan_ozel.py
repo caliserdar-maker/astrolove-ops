@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dijital_ilan_ac testi, SIPARISE OZEL urun (OZEL_URUN: ikitelefon | bulusma | onikiev | gelinoyun; 5 soru, ilanda dosya yok, made_to_order). Ag KAPALI; sahte Etsy test_dijital_ilan_ac.py'den okunur.
+"""dijital_ilan_ac testi, SIPARISE OZEL urun (OZEL_URUN: ikitelefon | bulusma | onikiev | gelinoyun | dogumraporu | ciftraporu; 5 soru, ilanda dosya yok, made_to_order). Ag KAPALI; sahte Etsy test_dijital_ilan_ac.py'den okunur.
 Kullanim: python3 scripts/etsy/test_dijital_ilan_ozel.py"""
 import os
 import sys
@@ -117,6 +117,16 @@ elif URUN == "gelinoyun":
             and all(x in U["aciklama"] for x in ("9 printable games on 10 cards", "(13 cards in all), plus 7 pages for the host", "three about the zodiac and six about the couple", "20 pages each, with 7 host pages and 13 sheets", "take 110 sheets", "take 60 sheets", "within 2 business days", "You receive 5 files")))
     kontrol("plan: soru sirasi, uc etkinlik adi", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [("1st person: first name and birthday", 60), ("2nd person: first name and birthday", 60), ("Event", None), ("Both zodiac signs", 200), ("Answers for game 7", 1024)]
             and [o["label"] for o in U["sorular"][2]["options"]] == ["Bridal Shower", "Wedding Shower", "Couples Shower"])
+elif URUN in ("dogumraporu", "ciftraporu"):
+    cift = URUN == "ciftraporu"
+    kontrol("plan: 13 etiket, liste 31.24 USD (yuzde 20 indirimle 24.99), dosya yok, 12 gorsel sirali, 5 zorunlu soru, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), len(U["sorular"]), U["when_made"], U["gecici"]) == (13, 31.24, 24.99, 0, 5, "made_to_order", False)
+            and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 13)])
+    kontrol("plan: kategori, bolum, adet ve ozellikler sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art" if cift else "Single Zodiac Printable", 999) and U["ozellikler"] == dict(
+        {"Occasion": ["Anniversary"], "Holiday": ["Valentine's Day"]} if cift else {"Occasion": ["Birthday"]}, **{"Orientation": ["Vertical"], "Primary color": ["Red" if cift else "Blue"], "Secondary color": ["Gold"], "Art subject": ["Zodiac", "Stars & celestial"] + ["Love & friendship"] * cift}))
+    kontrol("plan: urun sayilari sabit", all(x in U["aciklama"] for x in (("about 30 illustrated pages", "You receive 4 files", "Length: 31 pages with both birth times, 29 or 30 if one or both are unknown", "up to 16 letters") if cift else ("28 illustrated pages", "The report then has 22 pages", "You receive 2 files", "up to 24 letters", "one with large type for your phone")) + ("within 2 business days", "18 and older")))
+    kontrol("plan: soru sirasi ve sinirlar", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == ([("1st person", 200), ("2nd person", 200), ("Color", None), ("Your story", 1024), ("Dedication and letter, or none", 1024)] if cift else
+            [("First name for the report", 24), ("Birth date and time", 60), ("City and country of birth", 100), ("Color", None), ("Gift dedication, or none", 300)]))
+    kontrol("plan: 6 onayli renk", [[o["label"] for o in q["options"]] for q in U["sorular"] if q["question_type"] == "dropdown"] == [["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"]])
 else:
     kontrol("plan: kesin, ozellikler canli okumadan (kosu 51430481251)", U["gecici"] is False and U["ozellikler"] == {"Occasion": ["Anniversary"], "Holiday": ["Valentine's Day"], "Orientation": ["Vertical"], "Primary color": ["Blue"], "Secondary color": ["Gold"], "Art subject": ["Zodiac", "Stars & celestial", "Love & friendship"]})
     kontrol("plan: kategori, bolum ve adet sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art", 999) and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 13)])
