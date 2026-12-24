@@ -295,7 +295,7 @@ def takvim_d():
         a, b = q.pages[5], q.pages[6]
         q.pages[5], q.pages[6] = b, a
     pdfler("takvim", (TAKVIM, list(takvim_farkli())),
-           [("sayfa eksik", "20 sayfa", pdf(son, sayfa_sil)), ("iki ay yer degismis", "ozel gunler", pdf(son, ay_degis)), ("dosya eksik", "dosya", lambda k: next(k.glob("*Cream_A4.pdf")).unlink()),
+           [("sayfa eksik", "20 sayfa", pdf(son, sayfa_sil)), ("iki ay yer degismis", "ayin adi", pdf(son, ay_degis)), ("dosya eksik", "dosya", lambda k: next(k.glob("*Cream_A4.pdf")).unlink()),
             ("kapakta sembol yarim", "cift sembolu", pdf(son, resim_boya(0, (.5, .2, .75, .45), (40, 4, 12))))])
 
 
@@ -318,7 +318,7 @@ def takvim_b():
             Image.fromarray(a).save(p, dpi=(300, 300), compress_level=1)
         return f
     pdfler("takvim_basili", (TAKVIM, list(takvim_farkli())),
-           [("iki ay yer degismis", "izgara", degis("03_March_Bottom", "04_April_Bottom")), ("ust ve alt yer degismis", "izgara", degis("03_March_Bottom", "03_March_Top")), ("sayfa eksik", "dosya", lambda k: next(k.glob("*Back_Cover.png")).unlink()),
+           [("iki ay yer degismis", "ayin adi", degis("03_March_Bottom", "04_April_Bottom")), ("ust ve alt yer degismis", "izgara", degis("03_March_Bottom", "03_March_Top")), ("sayfa eksik", "dosya", lambda k: next(k.glob("*Back_Cover.png")).unlink()),
             ("kapakta sembol yarim", "cift sembolu", boya("Front_Cover", (.5, .2, .62, .5))), ("bir ayda sembol silinmis", "cift ayni", boya("07_July_Top", (.05, .05, .36, .4)))])
 
 

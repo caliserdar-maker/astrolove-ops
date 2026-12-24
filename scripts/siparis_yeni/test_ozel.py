@@ -361,5 +361,19 @@ for t in ("LIAM", "ZOÉ", "CHRISTOPHER"):
 for t, y in (("LIAM", "LIAN"), ("ZOÉ", "ZOË"), ("CHRISTOPHER", "CHRISTOFER"), ("AL", "AI")):
     p, oran = takvim_kapi.isim_leke(kucuk(y), yaz(t), kapi)
     p > .005 or oran > 1 or hata.append(f"takvim kapisi yanlis isim gecti {t} / {y}: {p:.4f} {oran:.2f}")
+# --- poppler.sh: pdftoppm yoksa kurar, varsa kurmaz, kurulamazsa durur; hat.sh takvimde cagirir
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+with tempfile.TemporaryDirectory() as td:
+    td = Path(td)
+    for kurar, var, bek_ in ((True, False, (True, True)), (True, True, (False, True)), (False, False, (True, False))):
+        [p.unlink() for p in td.iterdir()]
+        (td / "sudo").write_text(f'#!{shutil.which("bash")}\necho "$*" >> "{td}/kayit"\n' + (f': > "{td}/pdftoppm"; {shutil.which("chmod")} 755 "{td}/pdftoppm"\n' if kurar else "")), (td / "sudo").chmod(0o755)
+        if var:
+            (td / "pdftoppm").write_text(""), (td / "pdftoppm").chmod(0o755)
+        r = subprocess.run([shutil.which("bash"), str(Path(__file__).resolve().parent / "poppler.sh")], env={"PATH": str(td)}, capture_output=True, text=True)
+        cagri = (td / "kayit").is_file() and "poppler-utils" in (td / "kayit").read_text()
+        (cagri, r.returncode == 0) == bek_ or hata.append(f"poppler.sh {kurar} {var}: {cagri} {r.returncode} {r.stderr[:100]}")
+'"$URUN" = takvim ]; then bash "$S/poppler.sh"' in (Path(__file__).resolve().parent / "hat.sh").read_text() or hata.append("hat.sh poppler.sh cagirmiyor")
 print("\n".join(hata) or "test_ozel PASS")
 sys.exit(bool(hata))

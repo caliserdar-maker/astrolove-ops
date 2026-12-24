@@ -75,6 +75,7 @@ def kur(acik, tek=False, ana=False, set3=False, dij=False, set2=False, hayvan=Fa
     (g / "bin").mkdir()
     (g / "bin/rclone").write_text(RCLONE)
     (g / "bin/rclone").chmod(0o755)
+    (g / "bin/pdftoppm").write_text("#!/bin/bash\n"), (g / "bin/pdftoppm").chmod(0o755)      # poppler.sh gercek kurulum denemesin
     (g / "drive/ASTROLOVE/SIPARIS").mkdir(parents=True)
     (g / "drive/OFIS").mkdir()
     return g

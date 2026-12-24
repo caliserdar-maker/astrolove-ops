@@ -49,6 +49,7 @@ if [ -n "$URUN" ]; then                                   # kisiye ozel dijital 
     bash "$S/pdf_ortam.sh" "$D/pdf" || { echo "::error title=PDF::tarayici kurulamadi"; exit 3; }
     export NODE_PATH="$D/pdf/node_modules"
   fi
+  if [ "$URUN" = takvim ]; then bash "$S/poppler.sh" || { echo "::error title=PDF::pdftoppm kurulamadi"; exit 3; }; fi
   "$PY" "$S/ozel_uret.py" "$D/istek.json" "$D/tasarim" "$D/cikti"
   "$PY" "$S/ozel_kapi.py" "$D/istek.json" "$D/tasarim" "$D/cikti" "$D/KAPI.json" "$K" || { echo "::error title=KAPI::dosya kontrolu FAIL: teslim klasorune YAZILMADI"; exit 1; }
   "$PY" "$S/ozel_uret.py" --onizleme "$D/istek.json" "$D/cikti"     # kapidan sonra: musteriye gitmez, Serdar'in bakmasi icin

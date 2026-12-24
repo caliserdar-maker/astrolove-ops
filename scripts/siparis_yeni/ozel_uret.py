@@ -89,6 +89,9 @@ def calis(k, e, i, cwd=None):
                 print(f"GIRDI DUR {kod}")
                 print(f"YAPILACAK: {girdi.yapilacak(kod)}")
                 raise SystemExit(2)
+            oz = Path(k[-1]) / "OZET.json"
+            if oz.is_file() and (m := re.search(r"No such file or directory: '(\w+)'", " ".join(map(str, json.loads(oz.read_text(encoding="utf-8")).get("hatalar", {}).values())).replace("\\'", "'"))):
+                raise SystemExit(f"DUR: eksik arac {m[1]}")      # musteri bilgisi degil
             raise SystemExit("DUR: TAKVIM programi durdu: " + ("yazi sigmiyor" if "sigmi" in son + r.stdout else "elle bakilmali, takvim konusuna yaz"))
         if "bolunme cizgisi elle ayar" in son:
             raise SystemExit("DUR: BOLUNME_YERI (bu ciftin sembolu icin bolunme yeri elle secilmeli: tasarim konusuna yaz)")

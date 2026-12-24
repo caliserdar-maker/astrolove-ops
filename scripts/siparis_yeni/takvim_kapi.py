@@ -204,15 +204,28 @@ def rakam_yakin(S, v, olc):
     return v[1] <= max(olc(str(int(S[1]) + u)) for u in (-10, -5, -3, -2, -1, 1, 2, 3, 5, 10) if len(str(int(S[1]) + u)) == len(S[1]))
 
 
-def ay(ad, a, i, no, bolge, boylar, T, bek):
+def ay_adi(J, no, bolge, T, kapi):
+    """sayfanin buyuk basligi bu ayin adi mi. Olculen (24 Ara, 48 sayfa): dogru ay en cok .006, baska ay en az .087"""
+    h, w = J.shape
+    b = J[round(h * bolge[0]):round(h * bolge[1]), round(w * bolge[2]):round(w * bolge[3])]
+    r = np.flatnonzero(b.sum(1) > 3)
+    if not r.size:
+        return False, None
+    k = max(np.split(r, np.flatnonzero(np.diff(r) > 3) + 1), key=len)
+    p = kapi.leke(b[k[0]:k[-1] + 1], kapi.yazi_maske(calendar.month_name[no].upper(), T / "standart/SON/kod/run/Cinzel-VF.ttf", 670, .06), 120, 3)[0]
+    return p <= .03, round(p, 4)
+
+
+def ay(ad, a, i, no, bolge, boylar, T, bek, baslik, kapi):
     """bir ay sayfasi: izgara 2027'nin o ayi, kalpler tam siparisteki gunlerde, hucrede o gunun sozu"""
     acik, (h, w) = i["renk"] in ("LC", "PW") if ad.count("Cream") == 0 else True, a.shape[:2]
     J = a.min(2) < 170 if acik else a.max(2) > 90
+    adi = {f"{ad}: ayin adi": ay_adi(J, no, baslik, T, kapi)}
     z, olcu = izgara(a, no, tuple(round(v) for v in (h * bolge[0], h * bolge[1], w * bolge[2], w * bolge[3])))
     if z is None:
-        return {f"{ad}: gun izgarasi": (False, olcu)}
+        return {**adi, f"{ad}: gun izgarasi": (False, olcu)}
     g = kalpli_gunler(J, z, no)
-    o = {f"{ad}: ozel gunler": (g == set(bek), (sorted(g), sorted(bek)))}
+    o = {**adi, f"{ad}: ozel gunler": (g == set(bek), (sorted(g), sorted(bek)))}
     for k, n in enumerate(sorted(bek), 1):                 # adi ekrana yazilir: gun degil sira no
         olc = lambda x: round(soz_var(J[z(n)], x, T / "ilan-gorselleri/uretici/font/CormorantGaramond.ttf", 600, boylar), 2)
         p, tamam = [], True
@@ -264,7 +277,7 @@ def dijital(i, T, K, kapi):
                         v = [round(soz_var(S[:round(.15 * a.shape[0]), :round(.55 * en)], x, T / "standart/SON/kod/run/Corm-Italic-VF.ttf", 600, range(34, 66, 1)), 2) for x in kelimeler(i["mesaj"])]
                         o[f"{ad}: mesaj"] = (all(x >= .75 for x in v), v)
                 if 4 <= n <= 15:
-                    o.update(ay(f"{ad} {n - 3}. ay", a, j, n - 3, (.2, .78, .04, .96), range(40, 56), T, bek.get(n - 3, {})))
+                    o.update(ay(f"{ad} {n - 3}. ay", a, j, n - 3, (.2, .78, .04, .96), range(40, 56), T, bek.get(n - 3, {}), (.155, .27, .03, .97), kapi))
     return o
 
 
@@ -308,7 +321,7 @@ def basili(i, T, K, kapi):
                 v = [round(soz_var(S[round(.4 * 3525):], x, T / "standart/SON/kod/run/Corm-Italic-VF.ttf", 600, range(118, 134, 2)), 2) for x in kelimeler(i["mesaj"])]
                 o[f"{s}: mesaj"] = (all(x >= .75 for x in v), v)
         elif s.endswith("Bottom"):
-            o.update(ay(s, a, i, int(s[:2]), (.12, .97, .02, .98), range(76, 104), T, bek.get(int(s[:2]), {})))
+            o.update(ay(s, a, i, int(s[:2]), (.12, .97, .02, .98), range(76, 104), T, bek.get(int(s[:2]), {}), (0, .15, .03, .6), kapi))
         else:                                              # ust sayfa: sol ustteki cift butun aylarda ayni
             b = a[round(.05 * 3525):round(.52 * 3525), round(.03 * 4275):round(.39 * 4275)].astype(int)
             if bas is None:
