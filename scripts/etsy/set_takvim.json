@@ -47,7 +47,17 @@
    "Gold"
   ]
  },
- "kargo": null,
+ "kargo": {
+  "no": 324976655801,
+  "ad": "US Free Wall Calendar",
+  "ulkeler": [
+   [
+    "US",
+    0.0,
+    0.0
+   ]
+  ]
+ },
  "ortak": [
   5817638
  ],
@@ -160,5 +170,5 @@
  ],
  "film": null,
  "kullanilmaz": [],
- "gecici": true
+ "gecici": false
 }
