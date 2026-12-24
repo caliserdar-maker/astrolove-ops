@@ -1,5 +1,5 @@
 name: magaza-bolum
-# Magaza bolumleri: 14 ad (Serdar 24 Ara 2026 15:23, hazirlik onayi; Etsy yazimi ayri onay). Betik: scripts/etsy/magaza_bolum.py, liste magaza_bolumleri.json.
+# Magaza bolumleri: 15 ad (Serdar 24 Ara 2026 17:18, Soru 231; Etsy yazimi ayrica GitHub onayi). Betik: scripts/etsy/magaza_bolum.py, liste magaza_bolumleri.json.
 # kuru: SALT OKUMA, plani yazar. yaz: ad degistir, eksik bolumu ac, yayindaki ilanin yalniz bolumunu degistir (confirm MAGAZA_BOLUM_YAZ + Serdar onayi). Taslaga dokunmaz.
 # Cikti: Drive ASTROLOVE/TEMP/MAGAZA_BOLUM.
 permissions:

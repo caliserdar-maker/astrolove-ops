@@ -277,18 +277,22 @@ def bolumler(api, shop):
 
 
 def bolum_sec(P, b):
-    """Planin bolum adi -> (yeni taslagin bolumu, kontrolde kabul edilen numaralar). magaza_bolumleri.json (Serdar 24 Ara 15:23): plandaki eski ad Etsy'de degismis olabilir (numara ayni);
-    urunun kendi yeni bolumu acildiysa yeni taslak ona acilir. Onceden acilmis taslak eski bolumde kalir (yayindan sonra tasinir): kontrolde yalniz bu iki numara gecerli."""
-    B = json.loads(Path(__file__).with_name("magaza_bolumleri.json").read_text(encoding="utf-8"))["bolumler"]
-    yeni = next((x["ad"] for x in B if x.get("eski") == P["bolum"]), None)
-    v = {b[a] for a in (P["bolum"], yeni) if a in b}
+    """Planin bolum adi -> (yeni taslagin bolumu, kontrolde kabul edilen numaralar). magaza_bolumleri.json (Serdar 24 Ara 17:18, 15 ad): plandaki ad Etsy'de degismis olabilir (numara ayni);
+    urunun kendi bolumu acildiysa yeni taslak ona acilir. Onceden acilmis taslak eski bolumde kalir (yayindan sonra tasinir): kontrolde yalniz plandaki bolum, urunun bolumu ve
+    taslak_kabul'deki numara (24 Ara 14 adli duzende acilan taslagin yeri) gecerli."""
+    J = json.loads(Path(__file__).with_name("magaza_bolumleri.json").read_text(encoding="utf-8"))
+    B = J["bolumler"]
+    adlar = lambda x: [x["ad"], *x.get("eski", [])]           # noqa: E731  ayni bolumun bugunku ve onceki adlari
+    grup = next((adlar(x) for x in [*B, *J.get("bosalan", [])] if P["bolum"] in adlar(x)), [P["bolum"]])
+    v = {b[a] for a in grup if a in b}
     if len(v) != 1:
-        A.dur(f"magaza bolumu yok: {P['bolum']}; canli {sorted(b)}" if not v else f"hem eski hem yeni ad var: {P['bolum']} / {yeni}")
+        A.dur(f"magaza bolumu yok: {P['bolum']}; canli {sorted(b)}" if not v else f"hem eski hem yeni ad var: {[a for a in grup if a in b]}")
     eski = v.pop()
     if P["urun"] not in [u for x in B for u in x.get("planlar", [])]:
         E.log(f"::warning::{P['urun']}: bolumu secilmemis (magaza_bolumleri.json), eski bolum kullanilir")
-    kendi = b.get(next((x["ad"] for x in B if P["urun"] in x.get("planlar", [])), None), eski)
-    return kendi, (eski, kendi)
+    kendi = next((b[a] for x in B if P["urun"] in x.get("planlar", []) for a in adlar(x) if a in b), eski)
+    ek = J.get("taslak_kabul", {}).get(P["urun"])
+    return kendi, (eski, kendi, *([ek] if ek else []))
 
 
 def hedef(api, shop):

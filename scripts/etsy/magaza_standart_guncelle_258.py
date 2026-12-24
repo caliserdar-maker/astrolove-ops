@@ -289,7 +289,9 @@ def run_crosslinks_258(api: Any, shop_id: str, listings: list[dict[str, Any]],
 
 def run_variations_78(api: Any, shop_id: str, listings: list[dict[str, Any]],
                       state: dict[str, Any], state_path: Path, limit: int, dry_run: bool) -> tuple[int, int]:
-    wall_listings = [r for r in listings if r.get("shop_section_id") == SECTION_IDS["couple_wall"]]
+    # bolumde artik set ve "iki burc secmeli" ilanlar da var (24 Ara 2026, 15 bolum): yalniz 78 cift posteri
+    pod78 = {s.split(",")[0] for s in (Path(__file__).resolve().parents[2] / "data" / "pod" / "pod78_ids.csv").read_text(encoding="utf-8").splitlines()[1:]}
+    wall_listings = [r for r in listings if r.get("shop_section_id") == SECTION_IDS["couple_wall"] and str(r["listing_id"]) in pod78]
     done = set((state.get("variations_done") or {}).keys())
     todo = [r for r in wall_listings if str(r["listing_id"]) not in done]
     if limit and limit > 0:

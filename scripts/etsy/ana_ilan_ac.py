@@ -227,7 +227,7 @@ def kontrol(api, shop, lid, ref, durum, film=True):
     k = dict(ilan=str(L.get("listing_id")) == str(lid), durum=L.get("state") == durum, baslik=duz(L.get("title")) == PLAN["baslik"],
              aciklama=duz(L.get("description")) == duz(PLAN["aciklama_yayin" if durum == "active" else "aciklama"]), etiket=[duz(t) for t in L.get("tags") or []] == PLAN["etiketler"],
              malzeme=[duz(t) for t in L.get("materials") or []] == PLAN["malzeme"], kategori=L.get("taxonomy_id") == PLAN["kategori"],
-             bolum=L.get("shop_section_id") in (PLAN["bolum"], PLAN.get("bolum_yeni") or PLAN["bolum"]), tur=(L.get("listing_type") or L.get("type")) == "physical", ortak=ortaklar(L) == ref["ortaklar"],
+             bolum=L.get("shop_section_id") in {PLAN["bolum"], PLAN.get("bolum_yeni") or PLAN["bolum"], PLAN.get("bolum_onceki") or PLAN["bolum"]}, tur=(L.get("listing_type") or L.get("type")) == "physical", ortak=ortaklar(L) == ref["ortaklar"],
              gorsel_sayi_alt=[duz(x.get("alt_text")) for x in R] == [g["alt"] for g in PLAN["gorseller"]],
              gorsel_sira=[x.get("rank") for x in R] == list(range(1, len(PLAN["gorseller"]) + 1)), gorsel_boy=bool(R) and all((x.get("full_width"), x.get("full_height")) == (2000, 2000) for x in R),
              secenek_fiyat=sorted(s) == sorted(beklenen_secenek(ref)), secenek_sirasi=[x[:2] for x in s] == [x[:2] for x in beklenen_secenek(ref)],
