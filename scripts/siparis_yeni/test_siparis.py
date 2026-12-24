@@ -750,7 +750,9 @@ ay = json.loads((KOK / "config/siparis_yeni.json").read_text(encoding="utf-8"))
 t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and all(isinstance(v, bool) or (isinstance(v, list) and v and all(isinstance(n, str) and n.isdigit() for n in v)) for v in (ay.get("tek_burc_acik"), ay.get("tek_burc_bos_yazisiz"))) and isinstance(ay.get("ana_ilan_acik"), bool) and isinstance(ay.get("set3_acik"), bool) and isinstance(ay.get("set2_acik"), bool) and isinstance(ay.get("hayvan_acik"), bool), ay)
 al_ = ay.get("cift_yeni_altin")
 t("depodaki yeni altin anahtari: false ya da izinli cift listesi", al_ is False or (isinstance(al_, list) and set(al_) <= {"TAURUS_VIRGO"} and len(al_) == len(set(al_))), al_)   # yeni cift = Serdar onayi: bu kume de degisir
-t("depodaki dijital yeni altin anahtari: yalniz izinli cift", ay.get("cift_dijital_yeni_altin") in (False, ["TAURUS_VIRGO"]), ay.get("cift_dijital_yeni_altin"))   # acilis = Serdar onayi: bu satir da degisir
+dj_ = ay.get("cift_dijital_yeni_altin")                    # acilis ilan ilan: gorselleri canli olan cift listeye eklenir (Serdar 24 Ara 13:11 Soru 157 "1" + 20:09 "Evet": ilk 5 dijital ilan); baska cift = yeni onay, bu kume de degisir
+DJ_IZIN = {"TAURUS_VIRGO", "PISCES_SCORPIO", "SCORPIO_TAURUS", "LEO_SAGITTARIUS", "CAPRICORN_LIBRA", "GEMINI_GEMINI"}
+t("depodaki dijital yeni altin anahtari: false ya da izinli cift listesi", dj_ is False or (isinstance(dj_, list) and "TAURUS_VIRGO" in dj_ and set(dj_) <= DJ_IZIN and len(dj_) == len(set(dj_))), dj_)
 y = (KOK / ".github/workflows/siparis-yeni.yml").read_text(encoding="utf-8")
 # ana adim: olay dosyasindan BUTUN girdiler (yml'deki liste) siparis.sh'a gider; siparis no maskelenir; siparis.sh yerine sahte (dosyayi aynen basar)
 wf_ = yaml.safe_load(y)
