@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mod: {description: "yedek | prova | kontrol | yaz | geri", required: true, type: choice, options: [yedek, prova, kontrol, yaz, geri], default: yedek}
-      ilan: {description: "ilan numarasi (yalniz onaylanan)", required: true, type: choice, options: ["4633975933"], default: "4633975933"}
+      ilan: {description: "ilanin adi (yalniz onaylanan; numarasi asagida ILAN)", required: true, type: choice, options: [bogabasak], default: bogabasak}
       hedef: {description: "kontrol icin: yeni (planlanan hal) | eski (yedekteki hal)", type: choice, options: [yeni, eski], default: yeni}
       confirm: {description: "yaz: DIJITAL_CIFT_CANLI | geri: DIJITAL_CIFT_GERI", required: false, default: ""}
 jobs:
@@ -64,8 +64,8 @@ jobs:
       MOD: ${{ inputs.mod }}
       YON: ${{ inputs.hedef }}
       CONFIRM: ${{ inputs.confirm }}
-      ILAN: ${{ inputs.ilan }}
-      HEDEF: gdrive:ASTROLOVE/TEMP/DIJITAL_CIFT/${{ inputs.ilan }}
+      ILAN: ${{ inputs.ilan == 'bogabasak' && '4633975933' || '' }}   # bilinmeyen ad = bos = girdi kapisi DUR
+      HEDEF: gdrive:ASTROLOVE/TEMP/DIJITAL_CIFT/${{ inputs.ilan == 'bogabasak' && '4633975933' || '' }}
     steps:
       - name: Serdar onay sonucu (yazim modunda zorunlu)
         env:
@@ -106,7 +106,7 @@ jobs:
       - name: Kurulum + test (sahte Etsy, ag kapali)
         run: |
           set -euo pipefail
-          pip install -q requests==2.34.2 numpy==2.1.3 pillow==11.0.0   # siparis girisi (girdi.py) testte okunur
+          pip install -q requests==2.34.2 numpy==2.1.3 pillow==11.0.0 pyyaml==6.0.2   # siparis girisi (girdi.py) testte okunur
           python3 scripts/etsy/test_dijital_cift_ilan.py
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
