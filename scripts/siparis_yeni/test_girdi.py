@@ -407,7 +407,7 @@ for ayar, neden in (({"acik": True, "set2_acik": True, "set3_acik": True, "tek_b
     G.AYAR.write_text(json.dumps(ayar))
     bekle(f"hayvan gercek siparis, anahtar {ayar}", hayvan("KOPEK", "LEO", f=lambda v, x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"hayvan": "KOPEK"}))
 G.AYAR = eski
-bekle("depodaki ayar: hayvan KAPALI", hayvan("KEDI", "LEO", f=lambda v, x, k: k.update(kaynak="etsy")), "HAYVAN_KAPALI")
+bekle("depodaki ayar: kedi ve kopek ACIK (Serdar 24 Ara, Soru 70)", hayvan("KEDI", "LEO", f=lambda v, x, k: k.update(kaynak="etsy")), hayvan="KEDI")
 HK = hayvan("KEDI", "LEO")
 eski_h, G.HAYVAN_ILAN = G.HAYVAN_ILAN, Path(tempfile.mkdtemp()) / "h.csv"
 for ad, satir in (("iki kez", "4647289776,KEDI,baski\n4647289776,KOPEK,baski"), ("dijital", "4647289776,KEDI,dijital"), ("bilinmeyen", "4647289776,KUS,baski")):
