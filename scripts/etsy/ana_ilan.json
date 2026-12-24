@@ -305,6 +305,10 @@
    "renk": "Light Cream"
   }
  ],
+ "film": {
+  "dosya": "IKI_BURC_FILM.mp4",
+  "sha256": "b9d99ad1021cbc1882d03dcc0441410185f6dea45cdedce694c237d467daf39a"
+ },
  "kullanilmaz": [
   "4bcbd4ea8a189eb8c6ffc519fe6f415da3ba8d84d5c9af5d725e524f39a90052",
   "50191886eff5a4ee63d44ff41568544e4f80b1bee9f9a393ad08ea1b6153ddbf",
