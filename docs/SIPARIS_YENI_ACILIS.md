@@ -84,7 +84,7 @@ Sahip adi kutusu bos birakilinca Etsy kutuyu hic gondermez (asagida "Bos kutu"):
 siparis uretilir ama "kontrol_et" kalir ve nedeninde "musteri SAHIP ADI yazmadi" yazar. Sahip burcu seciliyse, zorunlu bir kutu gelmezse ya da taninmayan kutu varsa yine DURUR.
 Iki isimde burcu alfabede once gelen solda, ayni burcta sahip solda. Cizim: pakette `uretici/hayvan` (ref/: kapinin karsilastirma sekilleri; tasarim degisirse birlikte yenilenir). Test: `test_kapi_hayvan.py` (TASARIM ister).
 
-## Kisiye ozel DIJITAL urunler (24 Ara; anahtar `<urun>_acik`; ACIK olanlar `onikiev`, `takvim_basili`)
+## Kisiye ozel DIJITAL urunler (24 Ara; anahtar `<urun>_acik`; ACIK olanlar `onikiev`, `takvim`, `takvim_basili`)
 Sorular ve okuma `scripts/siparis_yeni/ozel.py`, ilan numaralari `data/pod/ozel_dijital_ids.csv`, uretim paketleri `config/siparis_ozel_paket.json` (tasarim kodu depoda degil, Drive ASTROLOVE/SIPARIS_YENI). Uretim `ozel_uret.py`, son kontrol `ozel_kapi.py`.
 - Formda yalniz `urun` ve `cevaplar` doldurulur. `cevaplar`: ilandaki SORU SIRASIYLA cevaplar, or. ikitelefon: `["Virgo", "Liam", "Taurus", "Olivia", "Midnight Blue"]`. Siparis no BOS = deneme.
 - Gercek siparis: `siparis-kisisel-oku`, sonra `siparis-yeni` (kaynak etsy); siparis ELLE baslatilir, otomatik tarama bu ilanlari gormez. Belirsiz cevapta DURUR, eksigi musteriye Serdar sorar, siparis formla cozulur. Her siparis `kontrol_et` kalir.
@@ -97,7 +97,7 @@ Sorular ve okuma `scripts/siparis_yeni/ozel.py`, ilan numaralari `data/pod/ozel_
   numaralar karisiksa DURUR. Kivrik tirnak, "3 to 4", virgul gibi yazim duzeltmeleri okurken yapilir, dosyada oyle cikar.
 - `dogumraporu` (Dogum Haritasi Raporu, ilan henuz yok): 2 PDF (tablet / baski, telefon). Sira: isim, dogum tarihi ve saati (saat bilinmiyorsa `unknown`), sehir ve ulke, renk, ithaf ya da `none`. Or. `["Olivia", "October 28, 1996, 7:42 PM", "Chicago, Illinois, USA", "Midnight Blue", "none"]`.
   Ayni adli birden cok sehir varsa, AM / PM yoksa, saat degisimi gecesiyse ya da saatsizken bir gezegen o gun burc degistiriyorsa DURUR; tahmin edilmez. Gezegenler `gokyuzu.py` ile ikinci kez, bagimsiz hesaplanir.
-- `takvim` / `takvim_basili` (2027 takvimi; dijital taslak 4647779164, basili 4647802592 ACIK, 24 Ara; ayni 5 soru): 1. kisi (isim, istege bagli dogum gunu), 2. kisi, iki burc, renk, "1) tanisma ya da evlilik tarihi 2) ozel gun + adi 3) mesaj 4) kapak satiri" ya da `none`. Numarasiz satirda, 29 Subat'ta, dorttan cok tarihte DURUR.
+- `takvim` / `takvim_basili` (2027 takvimi; dijital 4647779164 ACIK, 24 Ara, basili 4647802592 ACIK, 24 Ara; ayni 5 soru): 1. kisi (isim, istege bagli dogum gunu), 2. kisi, iki burc, renk, "1) tanisma ya da evlilik tarihi 2) ozel gun + adi 3) mesaj 4) kapak satiri" ya da `none`. Numarasiz satirda, 29 Subat'ta, dorttan cok tarihte DURUR.
   Dijital: koyu renkte 4 PDF (secilen renk + krem, Letter ve A4), krem ve beyazda 2. Basili (teslim `baski`): 26 PNG, 4275 x 3525. Isimler dosya adina sigmazsa adda yazilmaz.
   Basilinin Printify adimi `printify-takvim.yml` (mod plan: yalniz denetim; mod urun: Printify'da yayinlanmamis urun hazirlar, `serdar-yayin` onayi ve `printify_takvim_acik: true` ister). Siparis, odeme ve adres YOK: siparisi Serdar Printify'da kendisi acar. Gercek Printify'da HIC denenmedi.
 - Acilis: urunun ilani yayinlanirken, Serdar'in ayri onayiyla `"<urun>_acik": true` (test_ozel.py'deki KAPALI satiri da degisir). Yayin adimi sorulari ve anahtari kendisi de denetler (dijital_ilan_ac.siparis_hazir).
