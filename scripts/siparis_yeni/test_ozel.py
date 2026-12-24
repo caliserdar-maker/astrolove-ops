@@ -348,5 +348,18 @@ for S, v, benzer, bek_ in ((["Five years"], [.9], .95, False), (["Trip"], [.9], 
                            (["15 years", "15"], [.9, .9], .8, False), (["15 years", "15"], [.9, .9], .95, True)):
     if takvim_kapi.rakam_yakin(S, v, lambda x: benzer) is not bek_:
         hata.append(f"takvim kapisi yakin sayi {S} {benzer}")
+import kapi  # noqa: E402
+import numpy as np  # noqa: E402
+import cv2  # noqa: E402
+yaz = lambda t: kapi.yazi_maske(t, G.KOK / "assets/fonts/EBGaramond-Italic.ttf", 400, .1)
+def kucuk(t):                                              # 300 dpi kapaktaki boy; sag kenarda bir piksellik cizgi kayip
+    k = kapi.kirp(yaz(t)).astype(np.float32)
+    return cv2.resize(k, (round(56 * k.shape[1] / k.shape[0]), 56), interpolation=cv2.INTER_AREA)[:, :-1] > .5
+for t in ("LIAM", "ZOÉ", "CHRISTOPHER"):
+    p, oran = takvim_kapi.isim_leke(kucuk(t), yaz(t), kapi)
+    p <= .003 and oran <= 1 or hata.append(f"takvim kapisi dogru isim {t}: {p:.4f} {oran:.2f}")
+for t, y in (("LIAM", "LIAN"), ("ZOÉ", "ZOË"), ("CHRISTOPHER", "CHRISTOFER"), ("AL", "AI")):
+    p, oran = takvim_kapi.isim_leke(kucuk(y), yaz(t), kapi)
+    p > .005 or oran > 1 or hata.append(f"takvim kapisi yanlis isim gecti {t} / {y}: {p:.4f} {oran:.2f}")
 print("\n".join(hata) or "test_ozel PASS")
 sys.exit(bool(hata))

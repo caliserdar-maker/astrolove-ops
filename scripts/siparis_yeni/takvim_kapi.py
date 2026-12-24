@@ -2,6 +2,7 @@
 """2027 cift takviminin son kontrolu (24 Ara 2026; ozel_kapi.py cagirir). Uretim kodu cagrilmaz: bitmis sayfalarin goruntusunden olculur.
 Kapak (halka, cift sembolu, iki burc, iki isim, kapak satiri, zemin), her sayfanin basligindaki cift, 12 ayin gun izgarasi ve kisisel tarihlerin kalp isaretleri siparisle karsilastirilir."""
 import calendar
+import itertools
 
 import cv2
 import numpy as np
@@ -121,6 +122,22 @@ def kelimeler(t, en=4):
     return [x for x in t.split() if len(x) >= en] or [" ".join(t.split())]
 
 
+def isim_leke(m, r, kapi):
+    """kapi.leke; harfin 1 piksellik ince cizgisi maskede kaybolunca butun isim kayiyordu ("LIAM"): kutunun her kenari -1 / 0 / +1 piksel denenir, en iyi oturan sayilir"""
+    if not m.any():
+        return 9.0, 9.0
+    m = kirp(m)
+    en = kapi.leke(m, r, 120, 3)
+    for sol, sag, ust, alt in itertools.product((-1, 0, 1), repeat=4):
+        if en[0] < .0005:
+            break
+        z = np.pad(m, ((max(ust, 0), max(alt, 0)), (max(sol, 0), max(sag, 0)))).astype(np.uint8)
+        z = z[max(-ust, 0):z.shape[0] - max(-alt, 0), max(-sol, 0):z.shape[1] - max(-sag, 0)].copy()
+        z[0, 0] = z[-1, -1] = 1                            # leke kutuyu yeniden kirpmasin
+        en = min(en, kapi.leke(z, r, 120, 3))
+    return en
+
+
 def kapak(ad, im, i, T, tur, kapi):
     """on kapak: halka, cift sembolu, iki burc, iki isim, kapak satiri, zemin; bunlardan ve "2027" ile sonsuz isaretinden baska buyuk iz yok"""
     o, renk, a = {}, i["renk"], np.asarray(im)
@@ -146,8 +163,8 @@ def kapak(ad, im, i, T, tur, kapi):
         m = kes(J, cx + s * q["dx"] - q["bk"] * 1.2, q["by"] + dy - q["bk"], cx + s * q["dx"] + q["bk"] * 1.2, q["by"] + dy + q["bk"])
         o[f"{ad}: burc{n}"] = kapi.ayni(m, kapi.alfa_maske(str(T / f"semboller12/{i[f'burc{n}'].upper()}.png")), 120, 3)
         m = kes(J, cx + min(0, s) * 2 * q["dx"], q["isim"] + dy - q["ih"] * 1.45 - 1, cx + max(0, s) * 2 * q["dx"], q["isim"] + dy + q["ih"] * .4)
-        p, oran = kapi.leke(m, kapi.yazi_maske(i[f"isim{n}"].upper().replace("'", "\u2019"), F / "Cinzel-VF.ttf", *q["ist"]), 120, 3)
-        o[f"{ad}: isim{n}"] = (p <= (.010 if acik else .003) and oran <= 1, (round(p, 5), round(oran, 2)))
+        p, oran = isim_leke(m, kapi.yazi_maske(i[f"isim{n}"].upper().replace("'", "\u2019"), F / "Cinzel-VF.ttf", *q["ist"]), kapi)
+        o[f"{ad}: isim{n}"] = (p <= (.005 if acik else .003) and oran <= 1, (round(p, 5), round(oran, 2)))      # ±1 piksel pay: Serdar 24 Ara 16:41 "Evet", Soru 221. Olculen (gercek kapaklar): dogru isim en cok .0004 koyu / .0024 acik; 1.416 benzer yanlis isimden yalniz I yerine 1 gecer (bu yazi tipinde ayni gorunur, siparis okuma rakamli ismi zaten durdurur)
     satir = (i["takvim"].get("kapak") or "Our Year").replace("'", "\u2019")
     m = kes(J, cx - 90, q["alt"] + dy - q["ah"] - 3, cx + 90, q["alt"] + dy + 3.5)
     p, oran = kapi.leke(m, kapi.yazi_maske(satir, *((kapi.EBG, 400, .03) if tur == "dijital" else (F / "Corm-Italic-VF.ttf", 600, .02))), 120, 3)
