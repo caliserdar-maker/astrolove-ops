@@ -31,7 +31,8 @@ os.environ.update(ETSY_API_KEY="k", ETSY_SHARED_SECRET="s", ETSY_SHOP_ID="1", TO
 ASIL = copy.deepcopy(T.TOPLU)
 KOK = Path(__file__).resolve().parents[2]
 FIYAT = [37.49, 49.99, 54.99, 62.49, 68.74, 74.99, 81.24, 87.49, 99.99, 124.99, 49.99, 62.49, 81.24]
-UC = ["ARIES_GEMINI", "GEMINI_GEMINI", "ARIES_ARIES"]          # olagan, ayni burc, eski 5 renkli
+UC = ["ARIES_GEMINI", "GEMINI_GEMINI", "ARIES_CANCER"]          # olagan, ayni burc, eski 5 renkli + Yengecli
+CIFT_CUMLE = "\n\nEvery symbol is an original hand-drawn AstroLoveArt design."
 MEDYA = tempfile.mkdtemp()
 
 
@@ -85,7 +86,8 @@ class Ilan:
 
     def metin(self, x, yeni=False):
         c = ASIL["metin"] if x == "en" else ASIL["metin_ceviri"][x]
-        t = f"{self.a} & {self.b} print {x}.  \n⭐ AB. {c[0][0]}\n{c[1][0]}\n⭐ K. {c[3][0]} Son.\n\nNOT\n{E.ARTWORK_NOTE[x]}\n"
+        c = c + ((ASIL["metin_yengec"] if x == "en" else ASIL["metin_yengec_ceviri"][x]) if "Cancer" in (self.a, self.b) else [])
+        t = f"{self.a} & {self.b} print {x}{''.join(' ' + q[0] for q in c[5:])}.  \n⭐ AB. {c[4][0]}\n{c[0][0]}\n{c[1][0]}\n{c[3][0]}\n\nNOT\n{E.ARTWORK_NOTE[x]}{CIFT_CUMLE if x == 'en' else ''}\n"
         for e, y in c if yeni else []:
             t = t.replace(e, y)
         return t
@@ -254,10 +256,15 @@ A4_NOTU = {
     "ja": "例外：A4はヨーロッパで印刷するため、ヨーロッパ宛てのご注文に最適です。アメリカへのお届けには、より時間がかかる場合があります。",
     "ru": "Исключение: формат A4 печатается в Европе, поэтому он лучше всего подходит для заказов в Европу, а доставка в США может занять больше времени."}
 D4 = {"en": ASIL["metin"], **ASIL["metin_ceviri"]}
-kontrol("plan: A4 notu (Serdar 24 Ara, Soru 152) 10 dilde birebir, ABD teslim cumlesinin hemen arkasinda", set(D4) == {"en", *B.DILLER} and all(
-    len(c) == 4 and c[3][1] == c[3][0] + ("" if x == "ja" else " ") + A4_NOTU[x] for x, c in D4.items()))
+D5 = {x: c + (ASIL["metin_yengec"] if x == "en" else ASIL["metin_yengec_ceviri"][x]) for x, c in D4.items()}
+kontrol("plan: A4 notu (Serdar 24 Ara, Soru 152) 10 dilde birebir, teslim satirinin sonunda", set(D4) == {"en", *B.DILLER} and all(
+    len(c) == 5 and c[3][1].endswith(("" if x == "ja" else " ") + A4_NOTU[x]) for x, c in D4.items()))
+kontrol("plan: incelenen yeni cumleler degismedi (degisen metin yeniden incelenir, sonra bu ozet guncellenir)",
+        B.sha(json.dumps({x: c for x, c in D5.items()}, ensure_ascii=False, sort_keys=True).encode()) == "dc932badde3288e5fe3fed0b7c38040e803dd8d968741b1986912f47dfeaf0a8")
+kontrol("plan: teslim gunu ve 'zamaninda gelir' sozu kalmadi (10 dil); 'cancer' duzeltmesi yalniz 12 Yengecli ilanda", not any(re.search(r"(?<!\d)[578](?!\d)", y) for c in D4.values() for _, y in c[3:])
+        and D4["en"][4][1] == "We print it as shown." and len([c for c in ASIL["gorsel_sha"] if len(T.plan_kur(c)["metin"]) == 6]) == 12 and all({len(v) for v in (T.plan_kur(c)["metin"], *T.plan_kur(c)["metin_ceviri"].values())} == {6 if "CANCER" in c else 5} for c in ASIL["gorsel_sha"]))
 kontrol("plan: yeni cumlelerin hicbirinde yasak ifade ya da eski boy sayisi yok (10 dil)", not any(B.CELISKI.search(y) or E.RU_YASAK.search(y)
-    or E.metin_yasak_kapisi("PATCH", "/shops/1/listings/1", data={"description": y}, mod="ENGEL") for c in D4.values() for _, y in c))
+    or E.metin_yasak_kapisi("PATCH", "/shops/1/listings/1", data={"description": y}, mod="ENGEL") for c in D5.values() for _, y in c))
 kontrol("plan: eski ceviri cumleleri 77 ilanin her birinde tam 1 kez (depodaki onayli metin)", all(
     all(B.duz(t["description"]).count(e) == 1 for e, _ in ASIL["metin_ceviri"][x]) for x in B.DILLER for t in json.loads((KOK / f"data/ilan_ceviri/CEVIRI_{x}.json").read_text(encoding="utf-8")) if str(t["listing_id"]) in {r["listing_id"] for r in CSV}))
 kontrol("plan: uzun tire ve yasak ifade yok; gorsel yazilari 250 harfin altinda", not re.search("[–—]", ham) and not any(E.metin_yasak_kapisi("POST", "/shops/1/listings/1/images", data={"alt_text": g["alt"]}, mod="ENGEL") for c in ASIL["gorsel_sha"] for g in T.plan_kur(c)["gorseller"])

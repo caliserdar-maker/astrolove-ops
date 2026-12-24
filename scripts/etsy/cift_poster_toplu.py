@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """YAYINDAKI cift posterleri, grup grup. Boga-Basak'ta (4570226386) denenen degisikligi oteki 77 ilana tasir: 14 yeni gorsel, 24x30 kalkar (13 boy), EN + 9 ceviride
-ayni dort cumle (dorduncusu A4 notu, Serdar 24 Ara Soru 152). Eski 5 renkli 17 ilanda boy adlari ve renkler de magazanin 6 rengine cevrilir (fiyat ayni). Fiyat, baslik, etiket, kutular, film, durum degistirilmez.
+ayni bes cumle (A4 notu Soru 152; teslim ve onizleme cumleleri, tekrar eden cizim cumlesi, 12 Yengecli ilanda "cancer": Serdar 24 Ara 15:39 "Yazılar + süre 5-10 iş günü"). Eski 5 renkli 17 ilanda boy adlari ve renkler de magazanin 6 rengine cevrilir (fiyat ayni). Fiyat, baslik, etiket, kutular, film, durum degistirilmez.
 HAZIRLIK: Serdar 24 Ara 2026 08:12 "Evet" yalniz hazirliga; CANLIYA YAZMAK AYRI ONAY ister. Yazim yalniz plandaki grupta VE yedegi sabitlenmis ilana yapilir.
 
   --mod yedek   : SALT OKUMA. Gruptaki her ilanin tamami + gorsel ve film dosyalari.
@@ -45,10 +45,11 @@ def plan_kur(cift):
         dur(f"taninmayan cift {cift!r}")
     a, b, lid = r["a"], r["b"], r["listing_id"]
     ayni, eski = a == b, cift in TOPLU["eski_renkli"]
-    y = TOPLU["yedek"].get(lid) or {}
+    y, yengec = TOPLU["yedek"].get(lid) or {}, "Cancer" in (a, b)      # 12 Yengecli ilanda acilis cumlesi urunu yalniz Yengec posteri gibi anlatiyordu
     return dict(ilan=lid, cift=cift, kutular=[f"Name Under {a} (Left)", f"Name Under {a} (Right)"] if ayni else [f"Name Under {a}", f"Name Under {b}"],
                 kaldir_boy=TOPLU["kaldir_boy_eski" if eski else "kaldir_boy"], boylar=TOPLU["boylar"], secenek_donusum=TOPLU["donusum"] if eski else None,
-                yedek_kosu=y.get("kosu", ""), yedek_sha256=y.get("sha256", ""), metin=TOPLU["metin"], metin_ceviri=TOPLU["metin_ceviri"], film=dict(eski_id=None, sha256="", acik=[]),
+                yedek_kosu=y.get("kosu", ""), yedek_sha256=y.get("sha256", ""), metin=TOPLU["metin"] + (TOPLU["metin_yengec"] if yengec else []),
+                metin_ceviri={x: c + (TOPLU["metin_yengec_ceviri"][x] if yengec else []) for x, c in TOPLU["metin_ceviri"].items()}, film=dict(eski_id=None, sha256="", acik=[]),
                 gorseller=[dict(dosya=g["dosya"], alt=(g.get("alt_ayni") if ayni and g.get("alt_ayni") else g["alt"]).format(a=a, b=b), sha256=s, **({"renk": g["renk"]} if g.get("renk") else {}))
                            for g, s in zip(TOPLU["gorseller"], TOPLU["gorsel_sha"][cift], strict=True)], **{"not": "cercevesiz"})
 
