@@ -436,8 +436,8 @@ kodlar -= {""}
 GENEL = G.yapilacak("BOYLE_BIR_NEDEN_YOK")
 genel = {k for k in kodlar if G.yapilacak(k) == GENEL}
 IC = {"ANA_ILAN_TABLOSU", "SET_ILAN_TABLOSU", "HAYVAN_ILAN_TABLOSU", "AYAR_CIFT_YENI_ALTIN", "AYAR_CIFT_DIJITAL_YENI_ALTIN", "ALAN_DEGERI_YOK", "ALAN_TEKRARLI", "BILINMEYEN_ALAN", "ISIM_ALANI_YA_DA_BILINMEYEN_ALAN", "CIFT_BULUNAMADI"}
-if len(kodlar) < 30 or genel != IC or set(G.YAPILACAK) - kodlar - {"BURC_SECIMI_YOK_YA_DA_TANINMADI"}:
-    hata.append(f"yapilacak: cumlesi olmayan neden {genel ^ IC}, kullanilmayan cumle {set(G.YAPILACAK) - kodlar}")
+if len(kodlar) < 30 or genel != IC or {k for k in G.YAPILACAK if not k.startswith("OZEL_")} - kodlar - {"BURC_SECIMI_YOK_YA_DA_TANINMADI"}:
+    hata.append(f"yapilacak: cumlesi olmayan neden {genel ^ IC}, kullanilmayan cumle {set(G.YAPILACAK) - kodlar}")   # OZEL_ cumleleri: test_ozel.py
 hata += [f"yapilacak uzun ya da cok satirli: {k}" for k in kodlar if len(G.yapilacak(k)) > 380 or "\n" in G.yapilacak(k) or '"' in k]
 kd = Path(tempfile.mkdtemp()) / "k.json"
 kd.write_text(json.dumps(hayvan("KEDI", "LEO", f=lambda v, x, k: v.pop(6))))

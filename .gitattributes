@@ -1,2 +1,17 @@
 *.py text eol=lf
 data/yildiz/*.txt -text
+# Bu 14 dosya depoya CRLF ile girmis: oldugu gibi kalir (yoksa her kopyada "degismis" gorunur ve "git commit -a" satir sonlarini cevirir)
+docs/camstd_galeri78_k4/kod/galeri78.py -text
+docs/camstd_galeri78_k4/kod/k4_yeniden.py -text
+docs/camstd_galeri78_k4/kod/yerlestir.py -text
+docs/camstd_galeri78_k4/kod/yerlestir_pilot_yedek.py -text
+scripts/camstd/siparis_cam_std.py -text
+scripts/camstd_video/kod_video.py -text
+scripts/camstd_video/mutasyon_kod_video.py -text
+scripts/camstd_video/olcum_tasarim.py -text
+scripts/camstd_video/test_kod_video.py -text
+scripts/etsy/cam_std_etsy_oku.py -text
+scripts/etsy/test_artwork_cam.py -text
+scripts/etsy/test_cam_std_etsy_oku.py -text
+scripts/etsy/test_dijital77.py -text
+scripts/kapak78/test_camstd_galeri.py -text

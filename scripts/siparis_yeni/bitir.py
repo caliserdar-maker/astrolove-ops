@@ -18,13 +18,15 @@ rc = e["HAT_RC"]
 dosyalar = []
 for n in range(3 if rc == "0" else 0):                     # hat.sh yazdi (rclone hatasiz bitti): bos liste gecici Drive hatasidir
     dosyalar = [f for f in bekle.lsjson(e["CIKTI_UZAK"], "-M") if f.get("Name", "").startswith("AstroLoveArt_") and not f.get("IsDir")]
-    if sum(not f["Name"].endswith("_Preview.jpg") for f in dosyalar) >= (5 if i.get("olcu") == "5_Oran" else 1):   # tek burc dijital paketi: 4 ZIP + kilavuz
+    if sum(not f["Name"].endswith("_Preview.jpg") for f in dosyalar) >= (5 if i.get("olcu") == "5_Oran" else i.get("dosya_sayisi", 1)):   # tek burc dijital paketi: 4 ZIP + kilavuz; kisiye ozel dijital: urunun dosya sayisi
         break
     time.sleep(float(e.get("LISTE_BEKLE_SN") or 10) * (n < 2))
 ad = {"2": "belirsiz", "3": "yarim" if e["TUR"] == "etsy" else "belirsiz"}.get(rc)   # yarim = Etsy okumasiyla yeniden denenebilir; formda duzeltilmis bilgi kaybolmasin
 gecti, neden = rc == "0", e.get("NEDEN", "")
 if rc == "0" and i.get("olcu") == "5_Oran" and sorted(f["Name"][-4:] for f in dosyalar if not f["Name"].endswith("_Preview.jpg")) != [".pdf"] + [".zip"] * 4:
     dosyalar = []                                          # eksik liste "tamam" diye yazilmasin
+if rc == "0" and i.get("dosya_sayisi") and sum(not f["Name"].endswith("_Preview.jpg") for f in dosyalar) != i["dosya_sayisi"]:
+    dosyalar = []
 if rc == "0" and not dosyalar:
     gecti, ad, neden = None, "kontrol_et", f"dosyalar yazildi ama listelenemedi: Drive'da YENI_{e['GITHUB_RUN_ID']} klasorune bakilmali. {e['KONTROL']}".strip()
 elif rc == "0" and e["KONTROL"]:                           # cok urun / form Etsy'den farkli: "tamam" denmez
