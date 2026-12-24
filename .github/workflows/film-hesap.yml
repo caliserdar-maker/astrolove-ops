@@ -13,7 +13,7 @@ on:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 130
     outputs:
       isler: ${{ steps.p.outputs.isler }}
       ciftler: ${{ steps.p.outputs.ciftler }}
@@ -25,11 +25,18 @@ jobs:
           PARCA: ${{ inputs.parca }}
         run: |
           set -euo pipefail
-          for d in in_progress queued; do
-            Y=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=$d&per_page=100" --jq '[.workflow_runs[].path|select(test("siparis-(giris|dijital|yeni\\.|otomatik\\.)|kupa-siparis|by-siparis"))]|length')
-            [ -n "$Y" ] || { echo "::error::kosu listesi okunamadi"; exit 1; }
-            [ "$Y" -eq 0 ] || { echo "::error::siparis kosusu suruyor, film beklesin"; exit 1; }
+          # siparis kosusu varsa bitmesi beklenir (siparis once), en cok 110 dk
+          for t in $(seq 110); do
+            Y=0
+            for d in in_progress queued; do
+              K=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=$d&per_page=100" --jq '[.workflow_runs[].path|select(test("siparis-(giris|dijital|yeni\\.|otomatik\\.)|kupa-siparis|by-siparis"))]|length')
+              [ -n "$K" ] || { echo "::error::kosu listesi okunamadi"; exit 1; }
+              Y=$((Y+K))
+            done
+            [ "$Y" -eq 0 ] && break
+            echo "siparis kosusu suruyor ($Y), bekleniyor $t"; sleep ${BEKLE:-60}
           done
+          [ "$Y" -eq 0 ] || { echo "::error::siparis kosusu suruyor, film beklesin"; exit 1; }
           python3 - <<'P' >> "$GITHUB_OUTPUT"
           import json,os,re
           C=os.environ['CIFTLER'].split(); n=int(os.environ['PARCA']); assert C and 1<=n<=8 and all(re.fullmatch('[A-Z]+_[A-Z]+',c) for c in C)
