@@ -243,16 +243,16 @@ esit = lambda t, x, c: E.ARTWORK_NOTE_CERCEVESIZ[x].endswith(c[2][1]) or c[2][1]
 kontrol("plan: cumlelerin son hali Boga-Basak'ta onaylananla ayni", [y for _, y in ASIL["metin"][:3]] == [P1["metin"][0][1]] + [y for _, y in P2["metin"]]
         and all([y for _, y in ASIL["metin_ceviri"][x][:3]] == [y for _, y in P2["metin_ceviri"][x]] and esit(None, x, ASIL["metin_ceviri"][x]) for x in B.DILLER))
 A4_NOTU = {
-    "en": "A4 is best for orders in Europe. In the US, A4 can take longer to arrive.",
-    "de": "A4 eignet sich am besten für Bestellungen in Europa. In den USA kann die Lieferung von A4 länger dauern.",
-    "fr": "Le format A4 convient le mieux aux commandes en Europe. Aux États-Unis, la livraison du format A4 peut prendre plus de temps.",
-    "es": "El A4 es la mejor opción para pedidos en Europa. En Estados Unidos, el A4 puede tardar más en llegar.",
-    "it": "Il formato A4 è la scelta migliore per gli ordini in Europa. Negli Stati Uniti, la consegna dell'A4 può richiedere più tempo.",
-    "nl": "A4 is het meest geschikt voor bestellingen in Europa. In de VS kan de levering van A4 langer duren.",
-    "sv": "A4 passar bäst för beställningar i Europa. I USA kan leveransen av A4 ta längre tid.",
-    "pl": "Format A4 najlepiej sprawdza się przy zamówieniach do Europy. W USA dostawa formatu A4 może potrwać dłużej.",
-    "ja": "A4はヨーロッパ宛てのご注文に最適です。アメリカでは、A4のお届けにより時間がかかる場合があります。",
-    "ru": "Формат A4 лучше всего подходит для заказов в Европу. В США доставка формата A4 может занять больше времени."}
+    "en": "Exception: A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.",
+    "de": "Ausnahme: A4 wird in Europa gedruckt und eignet sich daher am besten für Bestellungen in Europa. Die Lieferung in die USA kann länger dauern.",
+    "fr": "Exception : le format A4 est imprimé en Europe. Il convient donc le mieux aux commandes en Europe et peut mettre plus de temps à arriver aux États-Unis.",
+    "es": "Excepción: el A4 se imprime en Europa, por lo que es la mejor opción para pedidos en Europa y puede tardar más en llegar a Estados Unidos.",
+    "it": "Eccezione: il formato A4 viene stampato in Europa, quindi è la scelta migliore per gli ordini in Europa e può impiegare più tempo ad arrivare negli Stati Uniti.",
+    "nl": "Uitzondering: A4 wordt in Europa gedrukt en is daarom het meest geschikt voor bestellingen in Europa. De levering in de VS kan langer duren.",
+    "sv": "Undantag: A4 trycks i Europa och passar därför bäst för beställningar i Europa. Leveransen till USA kan ta längre tid.",
+    "pl": "Wyjątek: format A4 jest drukowany w Europie, dlatego najlepiej sprawdza się przy zamówieniach do Europy, a dostawa do USA może potrwać dłużej.",
+    "ja": "例外：A4はヨーロッパで印刷するため、ヨーロッパ宛てのご注文に最適です。アメリカへのお届けには、より時間がかかる場合があります。",
+    "ru": "Исключение: формат A4 печатается в Европе, поэтому он лучше всего подходит для заказов в Европу, а доставка в США может занять больше времени."}
 D4 = {"en": ASIL["metin"], **ASIL["metin_ceviri"]}
 kontrol("plan: A4 notu (Serdar 24 Ara, Soru 152) 10 dilde birebir, ABD teslim cumlesinin hemen arkasinda", set(D4) == {"en", *B.DILLER} and all(
     len(c) == 4 and c[3][1] == c[3][0] + ("" if x == "ja" else " ") + A4_NOTU[x] for x, c in D4.items()))
