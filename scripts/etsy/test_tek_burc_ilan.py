@@ -205,10 +205,23 @@ class Sahte:
         return Yanit({}, 0, 200, next((x.film_bayt if m[1] else x.dosya)[int(m[2])] for x in self.i.values() if int(m[2]) in (x.film_bayt if m[1] else x.dosya)))
 
 
+UZAK, DRIVE = "gdrive:sahte/DURUM.json", dict(kapali=False, icerik=None)
+
+
+def _rclone(k, **_):
+    assert k[:2] == ["rclone", "copyto"] and k[3] == UZAK
+    if not DRIVE["kapali"]:
+        DRIVE["icerik"] = json.loads(Path(k[2]).read_text())
+    return type("R", (), dict(returncode=int(DRIVE["kapali"])))
+
+
+M.durum_kaydet.__globals__["subprocess"].run = _rclone
+
+
 def kos(s, mod, d, ilan="ikisi", confirm=None, hedef="yeni"):
     E.requests.request, E.requests.post, M.requests.get, E.TokenStore = s.request, s.post, s.get, Token
     try:
-        return M.main(["--mod", mod, "--ilan", ilan, "--hedef", hedef, "--out", str(Path(d, "out")), "--durum", str(Path(d, "DURUM.json")), "--medya", MEDYA, "--yedek", str(Path(d, "out", "YEDEK")),
+        return M.main(["--mod", mod, "--ilan", ilan, "--hedef", hedef, "--out", str(Path(d, "out")), "--durum", str(Path(d, "DURUM.json")), "--medya", MEDYA, "--durum-uzak", UZAK, "--yedek", str(Path(d, "out", "YEDEK")),
                        "--confirm", M.ONAY.get(mod, "") if confirm is None else confirm])
     except SystemExit as e:
         return str(e.code)
@@ -384,6 +397,64 @@ for ad, boz, bek in (("secenek", lambda x: x.inv["products"].pop(), ["secenek"])
     r = kos(s, "kontrol", d), json.loads(Path(d, "out", "KONTROL_poster.json").read_text())["kotu"], json.loads(Path(d, "out", "KONTROL_dijital.json").read_text())["kotu"]
     kontrol(f"kontrol: {ad} bozulunca yalniz {bek} FAIL", r == (1, bek, []) or print(r))
 
+# --- durum her adimda Drive'da: makine 4. gorselden sonra olur, yerel DURUM kaybolur, sonraki kosu Drive'dakiyle tamamlar
+for kes in range(3, 20):
+    s, d = kur()
+    s.kes, DRIVE["icerik"] = kes, {}
+    kos(s, "yaz", d)
+    Path(d, "DURUM.json").write_text(json.dumps(DRIVE["icerik"]))
+    s.kes = None
+    if kos(s, "yaz", d) != 0:
+        break
+kontrol("durum: makine olunce Drive'daki kayitla tamamlanir", kes == 19)
+s, d = kur()
+DRIVE["kapali"] = True
+r = str(kos(s, "yaz", d))
+DRIVE["kapali"] = False
+kontrol("durum: Drive'a kaydedilemezse gorsel yazilmaz", "durum Drive'a kaydedilemedi" in r and not any(y.endswith("/images") for _, y in s.yazim) or print(r, s.yazim))
+
+# --- yaz cevapsiz kalir, geri de yarida kesilir: iki kayip yukleme ust uste gelse de geri ve yaz tamamlanir
+kotu = []
+for a_ in range(4, 12):
+    for b_ in range(1, 12):
+        for son in ("geri", "yaz"):
+            s, d = kur()
+            s.kayip = a_
+            kos(s, "yaz", d, ilan="poster")
+            s.kayip = len(s.yazim) + b_
+            kos(s, "geri", d, ilan="poster")
+            s.kayip = None
+            if kos(s, son, d, ilan="poster") != 0 or kos(s, "kontrol", d, ilan="poster", hedef={"geri": "eski", "yaz": "yeni"}[son]) != 0:
+                kotu.append((a_, b_, son))
+kontrol("iki yonde kayip cevap ust uste -> toparlanir", not kotu or print(kotu[:9], len(kotu)))
+
+# --- film kaydi Drive'a yazilamazsa film gonderilmez, sonraki geri donus kilitlenmez
+s, d = kur()
+kos(s, "yaz", d, ilan="poster")
+asil_kayit, n_ = M.durum_kaydet, len(s.yazim)
+
+
+def _filmde_dus(durum, yol, uzak, sart=False):
+    if sart and any(v.get("film_suren") for v in durum.values()):
+        M.kaydet(yol, durum)
+        M.dur("durum Drive'a kaydedilemedi; bu adim yazilmadi")
+    return asil_kayit(durum, yol, uzak, sart)
+
+
+M.durum_kaydet = _filmde_dus
+r = str(kos(s, "geri", d, ilan="poster"))
+M.durum_kaydet = asil_kayit
+kontrol("film: kayit dusunce film gitmez, sonraki geri tamamlanir", "kaydedilemedi" in r and not any(y.endswith("/videos") and m == "POST" for m, y in s.yazim)
+        and kos(s, "geri", d, ilan="poster") == 0 or print(r, s.yazim[n_:]))
+
+# --- yazim aninda taslak: kapilardan sonra taslaga donen ilana metin yazilmaz (updateListing yayina alirdi)
+s, d = kur()
+asil_kapi = M.kapilar
+M.kapilar = lambda *a, **k: (asil_kapi(*a, **k), s.p.L.update(state="draft"))
+r = str(kos(s, "yaz", d))
+M.kapilar = asil_kapi
+kontrol("yazim aninda taslak -> metin yazilmaz", "yayinda degil" in r and not any(m == "PATCH" for m, _ in s.yazim) or print(r, s.yazim))
+
 # --- izin listesi
 api = M.Istemci(Token())
 api.yaz_izni, api.lid = True, M.ILANLAR["poster"]
@@ -423,6 +494,9 @@ def kapili(t):
             and t.index("kilit_bekle.py") < t.index("TEMP/ETSY_TOKEN.json") < t.index("secrets.ETSY_API_KEY"))
 
 
+RENKLI = re.compile(r"(09|1[0-4])_")
+esit = {a: [(g["dosya"], g["sha256"]) for g in json.loads(Path(M.__file__).with_name("tek_burc_ilan.json").read_text(encoding="utf-8"))["ilanlar"][a]["gorseller"] if RENKLI.match(g["dosya"])] for a in NO}
+kontrol("is akisi: 09-14 posterden kopyalanir, planda ayni dosyalar", "cp _medya/poster/09_* _medya/poster/1[0-4]_* _medya/dijital/" in YML and len(esit["poster"]) == 6 and esit["poster"] == esit["dijital"])
 kontrol("is akisi: kapi sablonu birebir, kilit tokendan once", kapili(YML))
 kontrol("is akisi: bozuk kapi yakalanir", not any(kapili(YML.replace(a_, b_, 1)) for a_, b_ in (("    environment: serdar-yayin\n", ""), ("    needs: serdar-onay\n", ""), ('[ "$REF" = "refs/heads/main" ]', "true"),
                                                                                              ("AKREP_GERI')", "X')"))))

@@ -70,8 +70,8 @@ YAPILACAK = {      # duran siparis icin tek cumle: ne yapilacak. Deger (isim, me
     "SAHIP_SECILDI_AMA_ADI_YOK": "musteri sahip burcunu secmis ama adini yazmamis: adi " + SOR,
     "SAHIP_ISTENMEDI_AMA_ADI_YAZILMIS": "musteri sahip istemedigini secmis ama ad yazmis: hangisini istedigini " + SOR,
     "ISIM_YA_DA_NOT_ALANI_YOK": "Etsy isim ya da not kutusunu gondermedi (musteri bos birakinca boyle olur): Etsy'de siparise bak, " + FORMLA + " (2. burc \"-\"); not bossa bos birak, "
-                                "dijital ilanda isim bossa isim kutusuna burc adini yaz ve boyu \"-\" birak",
-    "TEK_BURC_ISIM_BOS": "musteri isim yazmamis, ilan metni bos isimde burc adi yazilacagini soyluyor: siparis-yeni formunda (kaynak: degisken, ayni siparis no, 2. burc \"-\") isim kutusuna burc adini yaz",
+                                "dijital ilanda boyu \"-\" birak; isim bossa ilan aciklamasina bak: \"leave both boxes empty\" yaziyorsa isim kutusunu da bos birak, yazmiyorsa burc adini yaz",
+    "TEK_BURC_ISIM_BOS": "musteri isim yazmamis: siparis-yeni formunu doldur (kaynak: degisken, ayni siparis no, 2. burc \"-\"); ilan aciklamasinda \"leave both boxes empty\" yaziyorsa isim kutusunu bos birak, yazmiyorsa burc adini yaz",
     "ISIM_VE_NOT_AYNI_BURC_ADI": "isim ve not ayni burc adi: hangisinin yazilacagini " + SOR,
     "RENK_IKI_YERDE_FARKLI": "musteri iki yerde farkli renk secmis: hangisini istedigini " + SOR,
     "KISISELLESTIRME_EKSIK": "bir isim ya da mesaj eksik: Etsy'de siparise bak, eksik olani " + SOR,

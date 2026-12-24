@@ -125,7 +125,7 @@ jobs:
             [ -n "$KOSU" ] && [[ "$KOSU" =~ ^[0-9]+_[0-9]+$ ]] || { echo "::error::planda yedek kosusu yok"; exit 1; }
             rclone copy "$HEDEF/$KOSU/YEDEK" _yedek -q
             rclone copy "$HEDEF/GORSEL" _medya -q
-            cp _medya/poster/09_* _medya/poster/1[0-4]_* _medya/dijital/   # renk gorselleri iki ilanda ayni dosya
+            cp _medya/poster/09_* _medya/poster/1[0-4]_* _medya/dijital/   # renk gorselleri iki ilanda ayni dosya (Drive'da dijital 09-14 yok; test esitligi dogrular)
           fi
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:
@@ -151,7 +151,7 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/tek_burc_ilan.py --mod "$MOD" --ilan "$ILAN" --hedef "$YON" --confirm "$CONFIRM" --medya _medya --yedek _yedek --durum _work/DURUM.json --out _out
+          python3 scripts/etsy/tek_burc_ilan.py --mod "$MOD" --ilan "$ILAN" --hedef "$YON" --confirm "$CONFIRM" --medya _medya --yedek _yedek --durum _work/DURUM.json --durum-uzak "$HEDEF/DURUM.json" --out _out
       - name: Durum + token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |

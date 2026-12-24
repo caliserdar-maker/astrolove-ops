@@ -14,6 +14,7 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -207,6 +208,15 @@ def farklar(C, Y, H, d):
 
 
 # ---------------------------------------------------------------- yazim
+def durum_kaydet(d, yol, uzak, sart=False):
+    """DURUM her adimda Drive'a da yazilir (makine ortada olurse sonraki kosu yuklenen gorseli tanisin). sart=True: yazimdan ONCE; kaydedilemezse Etsy'ye yazilmaz."""
+    kaydet(yol, d)
+    if uzak and not any(subprocess.run(["rclone", "copyto", str(yol), uzak]).returncode == 0 for _ in range(3)):
+        if sart:
+            dur("durum Drive'a kaydedilemedi; bu adim yazilmadi")
+        E.log("::warning::durum Drive'a kaydedilemedi; kosu sonunda yeniden denenecek")
+
+
 def on_kosul(C, Y, d, lid):
     """Canli hal yedek ya da bu isin yarim hali degilse ilk yazimdan ONCE DUR."""
     if C["alan"]["state"] != "active":
@@ -234,36 +244,38 @@ def galeri_denetle(R, Y, d):
         dur("gorsel sira numaralari ardisik degil")
 
 
-def galeri_yaz(api, shop, H, Y, d, durum_yol):
-    """Var olan siranin ustune yazar, eksik sirayi sona ekler, fazlayi sondan siler."""
+def galeri_yaz(api, shop, H, Y, d, kayit):
+    """Var olan siranin ustune yazar, eksik sirayi sona ekler, fazlayi sondan siler. Galeri basta bir kez okunur; her yazimdan sonra beklenen liste geri okunarak dogrulanir."""
     bizim, asil = d.setdefault("bizim", {}), {str(g["id"]): g["sha256"] for g in Y["gorsel"]}      # gorsel no -> dosya ozeti
     kimlik = lambda: [str(x["listing_image_id"]) for x in galeri_oku(api)]     # noqa: E731
-    n = 0
+    n, R = 0, galeri_oku(api)
+    galeri_denetle(R, Y, d)
+    A, alt = [str(x["listing_image_id"]) for x in R], [duz(x.get("alt_text")) for x in R]
+    if d.get("suren"):                                    # denetimden gecti: cevabi gelmeyen yukleme bizim, icerigi kesin degil; ustune yeniden yazilir
+        bizim.update({x: "belirsiz" for x in A if x not in {**asil, **bizim}})
+        d.pop("suren")
+        kayit(d, sart=True)
     for i, g in enumerate(H["galeri"]):
-        R = galeri_oku(api)
-        galeri_denetle(R, Y, d)
-        A = [str(x["listing_image_id"]) for x in R]
-        if i < len(A) and bizim.get(A[i], asil.get(A[i])) == g["sha"] and duz(R[i].get("alt_text")) == g["alt"]:
+        if i < len(A) and bizim.get(A[i], asil.get(A[i])) == g["sha"] and alt[i] == g["alt"]:
             continue
-        if i > len(A):
-            dur(f"{i + 1}. sira icin onceki gorsel eksik")
-        d["suren"] = dict(sira=i + 1, alt=g["alt"])       # cevap gelmezse sonraki kosu bu siradaki gorseli kendi yarim isi sayar ve ustune yazar
-        kaydet(durum_yol, d)
+        d["suren"] = dict(sira=i + 1, alt=g["alt"])       # cevap gelmezse sonraki kosu bu siradaki gorseli kendi yarim isi sayar
+        kayit(d, sart=True)
         veri = {"rank": str(i + 1), "alt_text": g["alt"], **({"overwrite": "true"} if i < len(A) else {})}
         with g["yol"].open("rb") as f:
             y = str(int(api.post_file(f"/shops/{shop}/listings/{api.lid}/images", files={"image": (g["yol"].name, f, "image/jpeg")}, data=veri, tekrar=1)["listing_image_id"]))
         bizim[y] = g["sha"]
         d.pop("suren")
-        kaydet(durum_yol, d)
-        tekrar_oku(kimlik, lambda x, b=[*A[:i], y, *A[i + 1:]]: x == b, f"{i + 1}. gorsel")
+        kayit(d)
+        A[i:i + 1], alt[i:i + 1] = [y], [g["alt"]]
+        tekrar_oku(kimlik, lambda x: x == A, f"{i + 1}. gorsel")
         n += 1
         E.log(f"  gorsel {i + 1}/{len(H['galeri'])} {g['yol'].name}")
-    A = kimlik()
+    kalan = A[:len(H["galeri"])]
     for iid in reversed(A[len(H["galeri"]):]):
         api.sil(f"/shops/{shop}/listings/{api.lid}/images/{iid}")
-    if len(A) > len(H["galeri"]):
-        tekrar_oku(kimlik, lambda x: x == A[:len(H["galeri"])], "fazla gorsel silme")
-    E.log(f"GORSEL: {n} yuklendi, {max(0, len(A) - len(H['galeri']))} silindi")
+    if len(A) > len(kalan):
+        tekrar_oku(kimlik, lambda x: x == kalan, "fazla gorsel silme")
+    E.log(f"GORSEL: {n} yuklendi, {len(A) - len(kalan)} silindi")
 
 
 def soru_yaz(api, shop, H):
@@ -290,53 +302,66 @@ def metin_yaz(api, shop, Y, H):
         E.log(f"  aciklama yazildi: {x}")
 
 
-def film_yaz(api, shop, Y, H, d, durum_yol):
-    """SON adim. yeni: yedekteki (dosyasi dogrulanmis) film kaldirilir. eski: film yoksa yedekten bir kez yuklenir; cevap gelmezse ikinci kez yuklenmez."""
+FILM_ELLE = "gorsel, kutu ve metinler tamam; Etsy sayfasinda filme elle bakilmali"
+
+
+def film_yaz(api, shop, Y, H, d, kayit):
+    """SON adim. yeni: yedekteki (dosyasi dogrulanmis) film kaldirilir. eski: film yoksa yedekten BIR kez yuklenir; cevap gelmez ya da film gec gorunurse ikinci kez yuklenmez."""
     V, yol = film_oku(api), f"/shops/{shop}/listings/{api.lid}/videos"
+    bizim = [f["id"] for f in Y["film"]] + [d.get("film_no")]
+    if any(v["id"] not in bizim for v in V):
+        dur(f"taninmayan film {[v['id'] for v in V]}; dokunulmadi ({FILM_ELLE})")
+    if not V and (d.get("film_no") or d.get("film_deneme")):
+        dur(f"eski film daha once gonderildi ({d.get('film_no') or 'cevap gelmedi'}), listede gorunmuyor; yeniden yuklenmez, birkac dakika sonra yeniden denenmeli ya da film yedekteki dosyadan "
+            f"elle eklenmeli ({FILM_ELLE})")
     if H["film"] is None:
         for v in V:
-            if v["id"] not in [f["id"] for f in Y["film"]] + [d.get("film_no")]:
-                dur(f"taninmayan film {v['id']}; silinmedi, elle bakilmali (gorsel ve metinler tamam)")
             api.sil(f"{yol}/{v['id']}")
             E.log(f"  film kaldirildi: {v['id']}")
         if V:
             tekrar_oku(lambda: film_oku(api), lambda x: not x, "film kaldirma")
         d.pop("film_no", None)
-        d.pop("film_deneme", None)
-        kaydet(durum_yol, d)
+        kayit(d)
         return
-    if V:
-        return
-    if d.get("film_deneme"):
-        dur("eski film daha once gonderildi ama Etsy'de gorunmuyor; yeniden yuklenmez, yedekteki dosya elle eklenmeli (gorsel ve metinler geri kondu)")
-    d["film_deneme"] = True
-    kaydet(durum_yol, d)
-    api.film_izni = True
-    try:
-        with H["film"]["yol"].open("rb") as f:
-            r = api.post_file(yol, files={"video": (H["film"]["yol"].name, f, "video/mp4")}, data={"name": H["film"]["yol"].name}, tekrar=1)
-    finally:
-        api.film_izni = False
-    d["film_no"] = int(r.get("video_id") or 0)
-    d.pop("film_deneme")
-    kaydet(durum_yol, d)
-    E.log(f"  eski film yeniden yuklendi: {d['film_no']}")
+    if not V:
+        d["film_deneme"] = True
+        kayit(d, sart=True)
+        api.film_izni = True
+        try:
+            with H["film"]["yol"].open("rb") as f:
+                r = api.post_file(yol, files={"video": (H["film"]["yol"].name, f, "video/mp4")}, data={"name": H["film"]["yol"].name}, tekrar=1)
+        finally:
+            api.film_izni = False
+        d["film_no"] = int(r["video_id"])
+        d.pop("film_deneme")
+        kayit(d)
+        E.log(f"  eski film yeniden yuklendi: {d['film_no']}")
+    for _ in range(18):                                   # Etsy filmi isler; yayina girmesi dakikalar surebilir
+        if [v["durum"] for v in film_oku(api)] == ["active"]:
+            return
+        time.sleep(10)
+    E.log("::warning::film henuz islenmedi; birkac dakika sonra --mod kontrol --hedef eski")
 
 
-def uygula(api, shop, Y, H, durum_yol, out):
+def kota_kapisi(api):
+    if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:
+        dur(f"kalan kota {api.remaining} < {ISTEK + E.KOTA_SINIRI}")
+
+
+def uygula(api, shop, Y, H, durum_yol, out, uzak=None):
     C, d = canli_oku(api, shop), oku_json(durum_yol)
+    kayit = lambda x, sart=False: durum_kaydet(x, durum_yol, uzak, sart)     # noqa: E731
     kaydet(Path(out, "ONCE.json"), C)
     ilan_mi(C, api.lid)
     on_kosul(C, Y, d, api.lid)
     yasak_denetle(shop, api.lid, H)
-    if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:
-        dur(f"kalan kota {api.remaining} < {ISTEK + E.KOTA_SINIRI}")
+    kota_kapisi(api)
     api.yaz_izni = True
     try:
         soru_yaz(api, shop, H)
         metin_yaz(api, shop, Y, H)
-        galeri_yaz(api, shop, H, Y, d, durum_yol)
-        film_yaz(api, shop, Y, H, d, durum_yol)
+        galeri_yaz(api, shop, H, Y, d, kayit)
+        film_yaz(api, shop, Y, H, d, kayit)
     except (SystemExit, Exception):
         try:
             kaydet(Path(out, "YARIM.json"), canli_oku(api, shop))
@@ -381,6 +406,7 @@ def prova(api, shop, Y, H, d, out):
     ilan_mi(C, api.lid)
     on_kosul(C, Y, d, api.lid)
     yasak_denetle(shop, api.lid, H)
+    kota_kapisi(api)
     k = farklar(C, Y, H, d)
     beklenen = {"soru", "gorsel", "gorsel_kimlik", "gorsel_boy", "film", *("aciklama_" + x for x in H["metin"])}
     kaydet(Path(out, "PROVA.json"), dict(degisecek=k, beklenmeyen=sorted(set(k) - beklenen), adet=C["adet"], kalan_kota=api.remaining))
@@ -423,6 +449,7 @@ def main(argv=None):
     ap.add_argument("--medya", default="_medya")
     ap.add_argument("--yedek", default="_yedek")
     ap.add_argument("--durum", default="_work/DURUM.json")
+    ap.add_argument("--durum-uzak", default="")
     ap.add_argument("--out", default="_out")
     a = ap.parse_args(argv)
     if a.ilan not in PLAN["ilanlar"]:
@@ -445,7 +472,7 @@ def main(argv=None):
         return prova(api, shop, Y, H, oku_json(a.durum), a.out)
     if a.mod == "kontrol":
         return kontrol(api, shop, Y, H, oku_json(a.durum), a.out)
-    return uygula(api, shop, Y, H, a.durum, a.out)
+    return uygula(api, shop, Y, H, a.durum, a.out, a.durum_uzak)
 
 
 if __name__ == "__main__":
