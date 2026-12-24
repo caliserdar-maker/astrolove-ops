@@ -23,7 +23,8 @@ E = A.E
 CONFIRM = "HAZIRLIK_TASLAK_YAZ"
 ILAN = {"ikili": "4647261837", "uclu": "4647162792", "kedi": "4647289776", "kopek": "4647293482"}
 GUN, ESKI_GUN = (5, 10), (4, 7)
-POSTER_TANIM = 1517641240112             # yayindaki 91 posterin ortak tanimi: suresi degisse de (hazirlik_yayin.py) setlere / taslaklara secilmez
+ARA_GUN = (5, 11)                        # hazirlik_yayin.py degis sonrasi kedi / kopek taslaginin bagli kaldigi sure; yaz onlari 5-10'a baglar
+POSTER_TANIM = 1517641240112             # yayindaki 91 posterin ortak tanimi; hazirlik_yayin.py degis sonrasi 5-10, setler de onu kullanir
 PLAN_KOK = Path(__file__).resolve().parent
 ISTEK_SABIT, ISTEK_ILAN = 12, 16         # olculen: tanim okuma / acma + ilan basina 2 + 9 istek; kalani geri okuma tekrari
 DEGISMEZ = ("state", "title", "description", "tags", "materials", "shipping_profile_id", "return_policy_id", "shop_section_id", "taxonomy_id", "quantity", "price")
@@ -47,8 +48,8 @@ def tanimlar(api, shop):
 
 
 def tanim_bul(T, gun):
-    """'gun' surelik siparis uzerine uretim taniminin no'su; yoksa None. Posterlerin ortak tanimi sayilmaz. Birden cok varsa en eskisi (her kosu ayni tanimi secer)."""
-    return min((n for n, v in T.items() if v == ("made_to_order", *gun) and n != POSTER_TANIM), default=None)
+    """'gun' surelik siparis uzerine uretim taniminin no'su; yoksa None. Birden cok varsa en eskisi (her kosu ayni tanimi secer)."""
+    return min((n for n, v in T.items() if v == ("made_to_order", *gun)), default=None)
 
 
 class Istemci(A.Istemci):
@@ -86,7 +87,7 @@ def oku(api, urun, T):
     if len(hz) != 1 or None in hz:
         A.dur(f"{urun}: hazirlik tanimi tek degil: {hz}")
     simdi = int(hz.pop())
-    if T.get(simdi) not in (("made_to_order", *ESKI_GUN), ("made_to_order", *GUN)):
+    if T.get(simdi) not in (("made_to_order", *ESKI_GUN), ("made_to_order", *ARA_GUN), ("made_to_order", *GUN)):
         A.dur(f"{urun}: bagli hazirlik tanimi beklenen degil: {T.get(simdi)}")
     if s != A.beklenen_secenek(dict(hazirlik=simdi)):
         A.dur(f"{urun}: boy / renk / fiyat / adet plandakiyle ayni degil; envanter yazilmaz")

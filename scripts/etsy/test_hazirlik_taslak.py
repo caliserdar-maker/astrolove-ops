@@ -157,6 +157,13 @@ kontrol("tek urun: yalniz o ilan", kos(s, urun="ikili") == 0 and hazirlik(s, "ik
 kontrol("sonra hepsi: ayni tanim kullanilir, ikinci tanim acilmaz", kos(s) == 0 and all(hazirlik(s, u) == {YENI} for u in P) and sum(m == "POST" for m, _, _ in s.yazim) == 1)
 s = Sahte(bayat=3)
 kontrol("bayat geri okuma beklenir", kos(s) == 0)
+s = Sahte()                                            # hazirlik_yayin degis sonrasi: posterlerin tanimi 5-10, taslaklar eski set taniminda (5-11)
+s.tanim[0].update(min_processing_days=5, max_processing_days=10)
+s.tanim.append(dict(s.tanim[0], readiness_state_id=77, max_processing_days=11))
+for x in s.inv.values():
+    for p in x["products"]:
+        p["offerings"][0]["readiness_state_id"] = 77
+kontrol("degis sonrasi kedi, sonra kopek ortak 5-10 tanimina baglanir; yeni tanim acilmaz", kos(s, urun="kedi") == 0 and kos(s, urun="kopek") == 0 and hazirlik(s, "kedi") == hazirlik(s, "kopek") == {ESKI} and [m for m, _, _ in s.yazim] == ["PUT", "PUT"])
 # --- bilinen FAIL: ilk yazimdan once durur
 for ad, boz in {"ilan yayinda": lambda s: s.ilan[H.ILAN["kopek"]].update(state="active"), "baslik baska": lambda s: s.ilan[H.ILAN["kedi"]].update(title="x"),
                 "fiyat plandan farkli": lambda s: s.inv[H.ILAN["uclu"]]["products"][5]["offerings"][0].update(price=dict(amount=1, divisor=100)),

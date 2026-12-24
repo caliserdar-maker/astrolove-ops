@@ -1,26 +1,26 @@
 name: hazirlik-yayin
 run-name: hazirlik-yayin ${{ inputs.mod }}
 # YAYINDAKI 91 posterin (78 cift + 12 tek burc + 4647046047) hazirlik suresi 4-7 yerine 5-10 is gunu (Serdar 24 Ara 2026 15:39 karti). Betik: scripts/etsy/hazirlik_yayin.py.
-# kuru: SALT OKUMA. dene (HAZIRLIK_DENE): yalniz Taurus tek burc ilani. tanim (HAZIRLIK_TANIM): posterlerin ortak 4-7 tanimi tek istekle 5-10; ilanlara dokunulmaz.
-# Geri donus: tanim-geri (HAZIRLIK_TANIM_GERI), dene-geri (HAZIRLIK_DENE_GERI). Her yazim ayri Serdar onayi ister. Yedek ve sonuc: Drive ASTROLOVE/TEMP/HAZIRLIK_YAYIN/<kosu>.
+# kuru: SALT OKUMA. degis (HAZIRLIK_DEGIS): setlerin tanimi 5-11, posterlerin ortak tanimi 5-10, dort canli ilan (ikili, uclu, basili takvim, Taurus) ortak tanima baglanir.
+# Geri donus: degis-geri (HAZIRLIK_DEGIS_GERI), sonra dene-geri (HAZIRLIK_DENE_GERI). Her yazim ayri Serdar onayi ister. Yedek ve sonuc: Drive ASTROLOVE/TEMP/HAZIRLIK_YAYIN/<kosu>.
 permissions:
   actions: read
   contents: read
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "kuru | dene | tanim | tanim-geri | dene-geri", required: true, type: choice, options: [kuru, dene, tanim, tanim-geri, dene-geri], default: kuru}
-      confirm: {description: "dene: HAZIRLIK_DENE | tanim: HAZIRLIK_TANIM | tanim-geri: HAZIRLIK_TANIM_GERI | dene-geri: HAZIRLIK_DENE_GERI", required: false, default: ""}
-      yedek_kosu: {description: "dene, tanim, dene-geri: denemeden ONCEKI kuru kosusu, <kosu no>_<deneme> (kuru: istege bagli karsilastirma)", required: false, default: ""}
+      mod: {description: "kuru | degis | degis-geri | dene-geri", required: true, type: choice, options: [kuru, degis, degis-geri, dene-geri], default: kuru}
+      confirm: {description: "degis: HAZIRLIK_DEGIS | degis-geri: HAZIRLIK_DEGIS_GERI | dene-geri: HAZIRLIK_DENE_GERI", required: false, default: ""}
+      yedek_kosu: {description: "yalniz dene-geri: denemeden ONCEKI kuru kosusu, <kosu no>_<deneme>", required: false, default: ""}
 jobs:
   serdar-onay:
-    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): dene / tanim / tanim-geri / dene-geri + confirm (yayindaki 91 posterin hazirlik suresi)
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): degis / degis-geri / dene-geri + confirm (yayindaki 91 posterin hazirlik suresi)
     # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
     # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
     # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
     # Korumasi adimi environment'i okur, required_reviewers'da depo sahibi yoksa FAIL (u2-ilan-yazici ile ayni adim). Sir yok, Etsy yok.
     # Denetim: scripts/etsy/u2_env_koruma.py --is-akisi-kok (test_yayin_kilidi.py, CI ai-beyan-test v2-test).
-    if: ${{ (inputs.mod == 'dene' && inputs.confirm == 'HAZIRLIK_DENE') || (inputs.mod == 'tanim' && inputs.confirm == 'HAZIRLIK_TANIM') || (inputs.mod == 'tanim-geri' && inputs.confirm == 'HAZIRLIK_TANIM_GERI') || (inputs.mod == 'dene-geri' && inputs.confirm == 'HAZIRLIK_DENE_GERI') }}
+    if: ${{ (inputs.mod == 'degis' && inputs.confirm == 'HAZIRLIK_DEGIS') || (inputs.mod == 'degis-geri' && inputs.confirm == 'HAZIRLIK_DEGIS_GERI') || (inputs.mod == 'dene-geri' && inputs.confirm == 'HAZIRLIK_DENE_GERI') }}
     environment: serdar-yayin
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -56,7 +56,7 @@ jobs:
           echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"
   hazirlik-yayin:
     needs: serdar-onay
-    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!((inputs.mod == 'dene' && inputs.confirm == 'HAZIRLIK_DENE') || (inputs.mod == 'tanim' && inputs.confirm == 'HAZIRLIK_TANIM') || (inputs.mod == 'tanim-geri' && inputs.confirm == 'HAZIRLIK_TANIM_GERI') || (inputs.mod == 'dene-geri' && inputs.confirm == 'HAZIRLIK_DENE_GERI')) && needs.serdar-onay.result == 'skipped')) }}
+    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!((inputs.mod == 'degis' && inputs.confirm == 'HAZIRLIK_DEGIS') || (inputs.mod == 'degis-geri' && inputs.confirm == 'HAZIRLIK_DEGIS_GERI') || (inputs.mod == 'dene-geri' && inputs.confirm == 'HAZIRLIK_DENE_GERI')) && needs.serdar-onay.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 140
     env:
@@ -68,7 +68,7 @@ jobs:
     steps:
       - name: Serdar onay sonucu (yazim modunda zorunlu)
         env:
-          YAZIM: ${{ (inputs.mod == 'dene' && inputs.confirm == 'HAZIRLIK_DENE') || (inputs.mod == 'tanim' && inputs.confirm == 'HAZIRLIK_TANIM') || (inputs.mod == 'tanim-geri' && inputs.confirm == 'HAZIRLIK_TANIM_GERI') || (inputs.mod == 'dene-geri' && inputs.confirm == 'HAZIRLIK_DENE_GERI') }}
+          YAZIM: ${{ (inputs.mod == 'degis' && inputs.confirm == 'HAZIRLIK_DEGIS') || (inputs.mod == 'degis-geri' && inputs.confirm == 'HAZIRLIK_DEGIS_GERI') || (inputs.mod == 'dene-geri' && inputs.confirm == 'HAZIRLIK_DENE_GERI') }}
           ONAY: ${{ needs.serdar-onay.result }}
           ONAY_DENEME: ${{ needs.serdar-onay.outputs.deneme }}
           KOSU_DENEME: ${{ github.run_attempt }}
@@ -92,14 +92,14 @@ jobs:
           set -euo pipefail
           case "$MOD" in
             kuru) ;;
-            dene|tanim|tanim-geri|dene-geri)
+            degis|degis-geri|dene-geri)
               [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim yalniz main'den"; exit 1; }
               BEKLENEN="HAZIRLIK_$(printf '%s' "$MOD" | tr 'a-z-' 'A-Z_')"
               [ -n "$CONFIRM" ] && [ "$CONFIRM" = "$BEKLENEN" ] || { echo "::error::confirm $BEKLENEN olmali"; exit 1; } ;;
             *) echo "::error::mod"; exit 1 ;;
           esac
-          if [ "$MOD" = "dene" ] || [ "$MOD" = "tanim" ] || [ "$MOD" = "dene-geri" ] || { [ "$MOD" = "kuru" ] && [ -n "$YEDEK_KOSU" ]; }; then
-            [ -n "$YEDEK_KOSU" ] && [[ "$YEDEK_KOSU" =~ ^[0-9]{8,14}_[0-9]{1,2}$ ]] || { echo "::error::dene / tanim / dene-geri icin yedek_kosu (<kosu no>_<deneme>)"; exit 1; }
+          if [ "$MOD" = "dene-geri" ]; then
+            [ -n "$YEDEK_KOSU" ] && [[ "$YEDEK_KOSU" =~ ^[0-9]{8,14}_[0-9]{1,2}$ ]] || { echo "::error::dene-geri icin yedek_kosu (<kosu no>_<deneme>)"; exit 1; }
           fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -133,7 +133,7 @@ jobs:
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
           test -s _work/ETSY_TOKEN.json
       - name: Yedek (denemeden onceki hal; kilitten SONRA)
-        if: ${{ inputs.yedek_kosu != '' && inputs.mod != 'tanim-geri' }}
+        if: ${{ inputs.mod == 'dene-geri' }}
         run: |
           set -euo pipefail
           rclone copyto "$HEDEF/$YEDEK_KOSU/ONCE_DENEME.json" _work/YEDEK.json
