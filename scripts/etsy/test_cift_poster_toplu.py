@@ -73,7 +73,8 @@ class Ilan:
         self.L = dict(listing_id=int(r["listing_id"]), state="active", title=f"{self.a} &amp; {self.b}", description=html.escape(self.metin("en")), tags=["x gifts"], materials=["matte art paper"], shop_section_id=5,
                       taxonomy_id=1, shipping_profile_id=9, return_policy_id=8, who_made="i_did", when_made="made_to_order", is_supply=False, should_auto_renew=True, is_customizable=False,
                       is_personalizable=True, listing_type="physical", processing_min=4, processing_max=7, language="en-US", price=dict(amount=3749, divisor=100), production_partners=[dict(production_partner_id=6)])
-        self.inv = self.envanter([(b, c, f, 999, "", True, 4) for b, f in boy for c in self.renk])
+        self.renk_once = eski                             # 17 eski ilanda once renk, sonra boy sorulur (canli okuma 24 Ara)
+        self.inv = self.envanter([(b, c, f, 999, "", True, 4) for c in self.renk for b, f in boy] if eski else [(b, c, f, 999, "", True, 4) for b, f in boy for c in self.renk])
         self.R = [dict(listing_image_id=self.taban + i, alt_text=f"Old {i}", full_width=3000, full_height=3000, url_fullxfull=f"https://i.etsystatic.com/{self.taban + i}.jpg") for i in range(1, 13)]
         self.dosya = {x["listing_image_id"]: b"eski%d" % x["listing_image_id"] for x in self.R}
         self.bag = [dict(property_id=200, value_id=self.kim[(200, c)], image_id=self.taban + 7 + i) for i, c in enumerate(self.renk)]
@@ -94,14 +95,15 @@ class Ilan:
 
     def envanter(self, s):
         return dict(products=[dict(sku=k, is_deleted=False, property_values=[dict(property_id=513, property_name="Size", scale_id=None, values=[html.escape(b)], value_ids=[self._k(513, b)]),
-                                                                             dict(property_id=200, property_name="Primary color", scale_id=None, values=[c], value_ids=[self._k(200, c)])],
+                                                                             dict(property_id=200, property_name="Primary color", scale_id=None, values=[c], value_ids=[self._k(200, c)])][::-1 if self.renk_once else 1],
                                    offerings=[dict(price=dict(amount=round(f * 100), divisor=100), quantity=n, is_enabled=o, is_deleted=False, readiness_state_id=h)]) for b, c, f, n, k, o, h in s],
                     price_on_property=[513], quantity_on_property=[], sku_on_property=[], readiness_state_on_property=[])
 
     def hal(self):
         cev = {x: dict(title=B.duz(t["title"]), description=B.duz(t["description"]), tags=[B.duz(g) for g in t["tags"]]) for x, t in self.cev.items()}      # ceviriler Etsy'den HTML kodlu doner
         return copy.deepcopy((self.L, B.secenekler(self.inv), [x["alt_text"] for x in self.R], [self.dosya[x["listing_image_id"]] for x in self.R], cev, self.film, self.soru,
-                              {next(c for (p, c), v in self.kim.items() if v == b["value_id"]): [x["listing_image_id"] for x in self.R].index(b["image_id"]) for b in self.bag}))
+                              {next(c for (p, c), v in self.kim.items() if v == b["value_id"]): [x["listing_image_id"] for x in self.R].index(b["image_id"]) for b in self.bag},
+                              [[v["property_id"] for v in p["property_values"]] for p in self.inv["products"]]))
 
 
 class Magaza:
@@ -131,8 +133,10 @@ class Magaza:
             return self._yanit({}, 400)
         if (method, son) == ("PUT", "/inventory"):
             assert json["price_on_property"] == [513]
-            x.inv = x.envanter([(p["property_values"][0]["values"][0], p["property_values"][1]["values"][0], *(p["offerings"][0][k] for k in ("price", "quantity")), p["sku"], p["offerings"][0]["is_enabled"],
-                                 p["offerings"][0]["readiness_state_id"]) for p in json["products"]])
+            x.renk_once = json["products"][0]["property_values"][0]["property_id"] == 200      # sahte Etsy gonderilen sirayi alir (gercekte olculmedi)
+            v = [{q["property_id"]: q["values"][0] for q in p["property_values"]} for p in json["products"]]
+            x.inv = x.envanter([(w[513], w[200], *(p["offerings"][0][k] for k in ("price", "quantity")), p["sku"], p["offerings"][0]["is_enabled"],
+                                 p["offerings"][0]["readiness_state_id"]) for w, p in zip(v, json["products"])])
             var = {v["value_ids"][0] for p in x.inv["products"] for v in p["property_values"]}
             x.bag = [b for b in x.bag if b["value_id"] in var]
         elif method == "DELETE" and son.startswith("/images/"):
@@ -217,11 +221,12 @@ def kur(ciftler=UC, **k):
 def tamam(s, c):
     """Ilan tam istenen halde mi (araçtan bagimsiz hesap)."""
     x, r, esk = s.I[T.ILANLAR[c]["listing_id"]], T.ILANLAR[c], Magaza().I[T.ILANLAR[c]["listing_id"]]
-    L, sec, alt, dosya, cev, film, soru, bag = x.hal()
+    L, sec, alt, dosya, cev, film, soru, bag, sira = x.hal()
     alt = [html.unescape(a) for a in alt]
     beklenen_alt = [(g.get("alt_ayni") if r["a"] == r["b"] and g.get("alt_ayni") else g["alt"]).replace("{a}", r["a"]).replace("{b}", r["b"]) for g in ASIL["gorseller"]]
     renk = ASIL["donusum"]["yeni_renk"]
-    return (dosya == [f"{c}{g['dosya']}".encode() for g in ASIL["gorseller"]] and alt == beklenen_alt and sec == [[b, k, "", f, 999, True, 4] for b, f in zip(ASIL["boylar"], FIYAT) for k in renk]
+    return (dosya == [f"{c}{g['dosya']}".encode() for g in ASIL["gorseller"]] and alt == beklenen_alt and sec == ([[b, k, "", f, 999, True, 4] for k in renk for b, f in zip(ASIL["boylar"], FIYAT)] if c in ASIL["eski_renkli"] else [[b, k, "", f, 999, True, 4] for b, f in zip(ASIL["boylar"], FIYAT) for k in renk])
+            and sira == [[200, 513] if c in ASIL["eski_renkli"] else [513, 200]] * 78
             and html.unescape(L["description"]) == esk.metin("en", True) and cev == {d: dict(esk.hal()[4][d], description=B.duz(esk.metin(d, True))) for d in B.DILLER} and {k: v for k, v in L.items() if k != "description"} == {k: v for k, v in esk.L.items() if k != "description"}
             and film == esk.film and soru == esk.soru and bag == {k: 8 + i for i, k in enumerate(renk)})
 
@@ -322,7 +327,7 @@ def yedek_boz(c, boz):
 
 def renk_boz(x):
     for p in x.inv["products"]:
-        v = p["property_values"][1]
+        v = next(q for q in p["property_values"] if q["property_id"] == 200)
         v["values"] = ["Baska Renk" if v["values"][0] == "Warm Parchment" else v["values"][0]]
 
 
@@ -330,6 +335,12 @@ r = yedek_boz(UC[2], renk_boz)
 kontrol("yedekte taninmayan renk -> DUR, yazim yok", r[0].startswith("DUR") and "secenekler beklenen degil" in r[0] and not r[1])
 r = yedek_boz(UC[0], lambda x: x.inv.update(products=[p for p in x.inv["products"] if not (p["property_values"][0]["values"][0].startswith("24×30") and p["property_values"][1]["values"][0] == "Deep Black")]))
 kontrol("yedekte 24x30 eksik -> DUR, yazim yok", r[0].startswith("DUR") and "secenekler beklenen degil" in r[0] and not r[1])
+EY = dict(ham=dict(envanter=dict(products=[dict(property_values=[dict(property_id=i) for i in s_]) for s_ in ((200, 513), (513, 200))])))
+try:
+    B.renk_once(EY); y_ = ""
+except SystemExit as e:
+    y_ = str(e.code)
+kontrol("secenek sirasi yedekte karisiksa DUR", "karisik" in y_)
 s, d = kur(); T.TOPLU["eski_renkli_acik"] = False
 kontrol("eski 5 renkli ilanlar kapaliyken grupta varsa DUR, istek yok (gercek planda kapali)", "eski 5 renkli" in str(kos(s, "yaz", d)) and s.istek == 0 and ASIL["eski_renkli_acik"] is False)
 s, d = kur()

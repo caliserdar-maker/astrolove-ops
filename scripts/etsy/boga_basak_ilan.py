@@ -236,7 +236,8 @@ def yeni_secenek(Y):
     if any(len(v) != 1 for v in tek.values()) or any(json.loads(v)[3] is not True for t in tek.values() for v in t):
         dur("bir boyun fiyati, adedi, sku ya da acikligi renkten renge degisiyor; elle bakilmali")
     ters = {yeni: eski for eski, yeni in d["boy"].items()}
-    return [[b, r, *json.loads(next(iter(tek[ters[b]])))] for b in PLAN["boylar"] for r in d["yeni_renk"]]
+    yeni = [[b, r, *json.loads(next(iter(tek[ters[b]])))] for b in PLAN["boylar"] for r in d["yeni_renk"]]
+    return sorted(yeni, key=lambda x: d["yeni_renk"].index(x[1])) if renk_once(Y) else yeni
 
 
 def hedef_yeni(Y, medya, klasor):
@@ -267,9 +268,18 @@ def hedef_eski(Y, klasor):
                 metin=ham_aciklama(Y), ceviri={x: Y["ceviri"][x]["description"] for x in PLAN.get("metin_ceviri") or {}})
 
 
+def renk_once(Y):
+    """Yedekteki ilanda once renk, sonra boy mu soruluyor (17 eski renkli ilan). Yazarken ilanin kendi sirasi korunur: Etsy'nin sira degisikligine davranisi olculmedi."""
+    s = {tuple(int(x["property_id"]) for x in p["property_values"]) for p in Y["ham"]["envanter"]["products"] if not p.get("is_deleted")}
+    if s not in ({(P_BOY, P_RENK)}, {(P_RENK, P_BOY)}):
+        dur(f"yedekte secenek sirasi karisik: {sorted(s)}")
+    return s == {(P_RENK, P_BOY)}
+
+
 def govde(Y, secenek):
+    tersle = -1 if renk_once(Y) else 1
     a = {k: v for k, v in Y["envanter_alan"].items() if v or k != "readiness_state_on_property"}
-    return dict(products=[dict(sku=k, property_values=[dict(property_id=P_BOY, property_name="Size", values=[b]), dict(property_id=P_RENK, property_name="Primary color", values=[r])],
+    return dict(products=[dict(sku=k, property_values=[dict(property_id=P_BOY, property_name="Size", values=[b]), dict(property_id=P_RENK, property_name="Primary color", values=[r])][::tersle],
                                offerings=[dict(price=f, quantity=n, is_enabled=c, readiness_state_id=h)]) for b, r, k, f, n, c, h in secenek], **a)
 
 
