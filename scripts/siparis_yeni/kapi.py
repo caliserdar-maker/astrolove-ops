@@ -17,6 +17,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from girdi import KOK, Dur, dosya_adi, oku  # noqa: E402
+import puruzsuz as DOKU  # noqa: E402
+from zemin_kontrol import kontrol as zemin_kapisi  # noqa: E402
 
 sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
 from kesit_olcum import PX, onizleme_denetle  # noqa: E402
@@ -26,7 +28,9 @@ SINIR = {"baski": 100_000_000, "dijital": 20_000_000}
 DUZ = {"DB": (0, 0, 0), "LC": (251, 246, 234), "PW": (255, 255, 255)}
 OW = 1600                                                  # olcum genisligi (5x7 dosyasi 1500: buyutulur)
 E_YAZI, E_SEMBOL, E_SIMGE = 0.006, 0.0005, 0.004            # en buyuk uyusmayan leke / kutu yuksekligi^2
-E_ZEMIN = {"baski": 1.0, "dijital": 1.6}                   # zemin 16 px blok ortalamasi farki (0-255)
+E_ONIZLEME_BLOK = 10.0                                    # onizlemede en farkli 20 px blok: dogru 40 onizlemede en cok 2.3; ters, ayna ya da silinmis isim en az 70 (23 Ara)
+E_ZEMIN = {"baski": 1.0, "dijital": 1.0}                   # zemin 16 px blok ortalamasi farki (0-255); dijitalde onayli doku beklenene katilir (23 Ara: 1.6 idi; 123 dosyada olculen en cok .71)
+E_ZEMIN_JPG_DUZ = 1.6                                      # dijital siyah, krem, beyaz: JPG kremi 1 basamak kaydirir (251 -> 250, her dosyada 1.0); 23 Ara oncesinin siniri aynen
 E_YER, E_YER_YAZI = 3.0, 6.0                               # oge kutusunun kenari, 1600 birimlik ende; yazida ince tirnak uclari kucuk boyda silinir (olculen en cok 1.7 ve 4.3)
 E_CEMBER = 12                                              # cemberde en buyuk eksik / fazla parca (piksel, 1600 ende)
 E_ALTIN = 0.93
@@ -104,6 +108,34 @@ def beklenen_zemin(k, W, H, T):
         subprocess.run(["bash", str(T / "standart/SON/kod/kur.sh"), g], check=True, stdout=subprocess.DEVNULL)
         subprocess.run([sys.executable, "-c", kod, f"{g}/w/p2", k, str(W), str(H), f"{g}/z.npy"], check=True, stdout=subprocess.DEVNULL)
         return np.load(f"{g}/z.npy")
+
+
+def zemin_siniri(i):
+    return E_ZEMIN_JPG_DUZ if i["teslim"] == "dijital" and i["renk"] in DUZ else E_ZEMIN[i["teslim"]]
+
+
+def zemin_bloklari(a, i, T, H, b=16):
+    """(dosya, beklenen) 16 px blok ortalamalari, 1600 birimlik ende. Dijital dosyada beklenen = standart zemin + onayli film dokusunun kendisi
+    (puruzsuz.py; doku sabit tohumlu, dosyadan bagimsiz hesaplanir): blokta dokuyla aciklanamayan fark kalir, sinir ayni"""
+    W0, H0 = a.shape[1], a.shape[0]
+    h, w = H // b, OW // b
+    blok = lambda x: x.astype(np.float32)[:h * b, :w * b].reshape(h, b, w, b, 3).mean((1, 3))
+    z = beklenen_zemin(i["renk"], OW // 4, H // 4, T)
+    if i["renk"] not in DUZ:
+        z = cv2.GaussianBlur(z, (0, 0), 1.5)
+    if i["renk"] in DUZ or i["teslim"] != "dijital":
+        B = cv2.resize(z, (OW, H), interpolation=cv2.INTER_LINEAR)
+    else:
+        f, e = DOKU.olcek(W0), np.empty((H0, W0, 3), np.uint8)
+        x = (np.arange(W0, dtype=np.float32) + .5) * z.shape[1] / W0 - .5
+        for u in range(0, H0, 1000):                       # serit serit: 24x36'da bellek sismesin
+            v = min(H0, u + 1000)
+            y = (np.arange(u, v, dtype=np.float32) + .5) * z.shape[0] / H0 - .5
+            m = cv2.remap(z, np.tile(x, (v - u, 1)), np.tile(y[:, None], (1, W0)), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            e[u:v] = np.clip(np.round(np.maximum(DOKU.telafi(m, DOKU.GUC) + DOKU._dilim(H0, W0, f, 11, u, v), 0)), 0, 255)
+        DOKU._SON.clear()
+        B = cv2.resize(e, (OW, H), interpolation=cv2.INTER_AREA)
+    return blok(cv2.resize(a, (OW, H), interpolation=cv2.INTER_AREA)), blok(B)
 
 
 def olc(a, i, T):
@@ -236,13 +268,11 @@ def olc(a, i, T):
         o["altin_boya"] = altin_boya(a, i, T, beklenen, Y, H)
     # zemin: murekkep cevresi disi, 16 px blok ortalamasi
     dis = cv2.dilate((M | _yildiz_maske(yil, H)).astype(np.uint8), np.ones((25, 25), np.uint8)) == 0
-    z = beklenen_zemin(i["renk"], OW // 4, H // 4, T)
     h, w = H // 16, OW // 16
     dis = dis[:h * 16, :w * 16].reshape(h, 16, w, 16).all((1, 3))
-    A = cv2.resize(a, (OW, H), interpolation=cv2.INTER_AREA).astype(np.float32)[:h * 16, :w * 16].reshape(h, 16, w, 16, 3).mean((1, 3))
-    B = cv2.resize(cv2.GaussianBlur(z, (0, 0), 1.5) if i["renk"] not in DUZ else z, (OW, H), interpolation=cv2.INTER_LINEAR)[:h * 16, :w * 16].reshape(h, 16, w, 16, 3).mean((1, 3))
+    A, B = zemin_bloklari(a, i, T, H)
     fark = np.abs(A - B).max(2)[dis]
-    o["zemin"] = (fark.size > .3 * h * w and float(fark.max()) <= E_ZEMIN[i["teslim"]], (round(float(fark.max()), 2), round(fark.size / (h * w), 2)))
+    o["zemin"] = (fark.size > .3 * h * w and float(fark.max()) <= zemin_siniri(i), (round(float(fark.max()), 2), round(fark.size / (h * w), 2)))
     return o
 
 
@@ -447,6 +477,19 @@ def _f_orani(i, T):
     return min(1.0, 1300 / g)
 
 
+def blok_farki(a, b):
+    """iki ayni boy resmin en farkli 20 px blogu: ortalama farkin gormedigi yer degismis, ters ya da silinmis oge burada cikar"""
+    h, w = a.shape[0] // 20, a.shape[1] // 20
+    blok = lambda x: x[:h * 20, :w * 20].reshape(h, 20, w, 20, 3).mean((1, 3))
+    return round(float(np.abs(blok(a) - blok(b)).max()), 1)
+
+
+def onizleme_blok(yol, mo):
+    """tek poster onizlemesi teslim dosyasinin kucuk hali mi"""
+    with Image.open(yol) as p, Image.open(mo) as m:
+        return blok_farki(*(np.asarray(x.convert("RGB"), np.float32) for x in (p.convert("RGB").resize(m.size, Image.BILINEAR), m)))
+
+
 def denetle(kisisel, klasor, T):
     i = oku(kisisel)
     if i.get("set"):
@@ -474,7 +517,13 @@ def denetle(kisisel, klasor, T):
             import kapi_tek
             o.update(kapi_tek.olc_yeni(np.asarray(im), i, T))
         d = onizleme_denetle(yol, klasor / f"{ad}_Preview.jpg")
-        o["onizleme"] = (d["musteri_PASS"], d["musteri_icerik_fark"])
+        f = onizleme_blok(yol, klasor / f"{ad}_Preview.jpg")
+        o["onizleme"] = (d["musteri_PASS"] and f < E_ONIZLEME_BLOK, (d["musteri_icerik_fark"], f))
+        # ekranda gorulen dosyada zemin halkasiz, lekesiz ve ortak aractan cikmis (Serdar 23 Ara); baski PNG'si bu kapiya girmez
+        for ad2, y in (("halkasiz_onizleme", klasor / f"{ad}_Preview.jpg"), *((("halkasiz_dosya", yol),) if i["teslim"] == "dijital" else ())):
+            with Image.open(y) as g:
+                z = zemin_kapisi(g)
+            o[ad2] = (z["gecti"], [z[x] for x in ("neden", "halka", "leke", "kum")])
     return o
 
 

@@ -200,14 +200,12 @@ def olc(a, i, T):
     o["halka_tonu"] = (all(abs(v - 1) <= E_TON for r in sr.values() for v in r[:2]) and all(abs(r[2] - 1) <= 2 * E_TON and r[3] >= E_TON_SACILIM for r in sr.values()), sr)
     # zemin: murekkep cevresi disi, 16 px blok ortalamasi
     dis = cv2.dilate((M | K._yildiz_maske(yil, H)).astype(np.uint8), np.ones((25, 25), np.uint8)) == 0
-    z = K.beklenen_zemin(i["renk"], OW // 4, H // 4, T)
     h, w = H // 16, OW // 16
     blok = lambda x: x[:h * 16, :w * 16].reshape(h, 16, w, 16, -1)
     dis = blok(dis).all((1, 3))[..., 0]
-    A = blok(cv2.resize(a, (OW, H), interpolation=cv2.INTER_AREA).astype(np.float32)).mean((1, 3))
-    B = blok(cv2.resize(cv2.GaussianBlur(z, (0, 0), 1.5) if i["renk"] not in K.DUZ else z, (OW, H), interpolation=cv2.INTER_LINEAR)).mean((1, 3))
+    A, B = K.zemin_bloklari(a, i, T, H)
     fark = np.abs(A - B).max(2)[dis]
-    o["zemin"] = (fark.size > .2 * h * w and float(fark.max()) <= K.E_ZEMIN[i["teslim"]], (round(float(fark.max()), 2), round(fark.size / (h * w), 2)))
+    o["zemin"] = (fark.size > .2 * h * w and float(fark.max()) <= K.zemin_siniri(i), (round(float(fark.max()), 2), round(fark.size / (h * w), 2)))
     return o
 
 
