@@ -27,6 +27,12 @@ on:
       - "scripts/sosyal/test_pinterest_buffer.py"
       - ".github/workflows/pinterest-buffer.yml"
       - "data/sosyal/buffer/**"
+      - "scripts/sosyal/tiktok_buffer.py"
+      - "scripts/sosyal/test_tiktok_buffer.py"
+      - "data/sosyal/tiktok/**"
+      - ".github/workflows/tiktok-buffer.yml"
+      - "data/sosyal/hikaye/**"
+      - ".github/workflows/hikaye-film.yml"
   workflow_dispatch:
 
 jobs:
@@ -51,3 +57,5 @@ jobs:
           python3 -I scripts/sosyal/yayin/test_fb_reel_kapak.py
           python3 -I scripts/sosyal/yayin/test_yt_short_kapak.py
           python3 -I scripts/sosyal/test_pinterest_buffer.py
+          python3 -I scripts/sosyal/test_tiktok_buffer.py
+          python3 -I scripts/sosyal/yayin/test_hikaye_film.py
