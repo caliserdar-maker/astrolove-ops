@@ -25,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ana_ilan_ac as A  # noqa: E402
+import hazirlik_taslak as H  # noqa: E402
 
 E = A.E
 CONFIRM = "SET_ILAN_TASLAK"
@@ -73,13 +74,17 @@ def plan_kur(urun):
 
 
 def referans(api, shop):
-    """Referans posterin fiyati KENDI beklenen fiyatiyla denetlenir (canli ayar degismis mi); setin fiyati plandadir."""
+    """Referans posterin fiyati KENDI beklenen fiyatiyla denetlenir (canli ayar degismis mi); setin fiyati ve hazirlik suresi ("hazirlik_gun", Serdar 24 Ara 11:05) plandadir."""
     P = A.PLAN
     A.PLAN = dict(P, boylar=P["referans_boylar"])
     try:
-        return _referans(api, shop)
+        ref = _referans(api, shop)
     finally:
         A.PLAN = P
+    if P.get("hazirlik_gun"):                       # referansin 4-7 tanimi degil: taslak kipi onu geri yazmasin, kontrol / yayin eski sureyi FAIL saysin
+        gun = tuple(P["hazirlik_gun"])
+        ref["hazirlik"] = H.tanim_bul(H.tanimlar(api, shop), gun) or A.dur(f"magazada {gun[0]}-{gun[1]} is gunluk hazirlik tanimi yok; once hazirlik-taslak is akisi (--mod yaz)")
+    return ref
 
 
 def filmler(api, lid):
