@@ -63,8 +63,9 @@ def grup(ad, ilan=""):
     P = [plan_kur(x) for x in c]
     if len({p["ilan"] for p in P}) != len(P):
         dur("grupta ayni ilan iki kez")
-    if TOPLU.get("eski_renkli_acik") is not True and any(p["secenek_donusum"] for p in P):      # Etsy'nin ozellik sirasi davranisi olculmedi (inceleme 24 Ara): once ayri tek ilan denemesi
-        dur("eski 5 renkli ilanlar kapali: " + ", ".join(p["cift"] for p in P if p["secenek_donusum"]))
+    kapali = [p["cift"] for p in P if p["secenek_donusum"] and p["cift"] not in TOPLU["eski_renkli_acik"]]      # Etsy'nin ozellik sirasi davranisi olculmedi (inceleme 24 Ara): once tek ilan denemesi (Koc-Yengec)
+    if kapali:
+        dur("eski 5 renkli ilanlar kapali: " + ", ".join(kapali))
     P = [p for p in P if ilan in ("", p["ilan"])]
     return P or dur(f"{ilan} bu grupta degil")
 
