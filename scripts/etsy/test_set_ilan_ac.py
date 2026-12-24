@@ -31,7 +31,7 @@ BOYLAR = ['5×7"', '8×10"', '11×14"', '12×16"', '12×18"', '16×20"', '16×24
 OZ.update({"Art subject": (400394338806, 2534, "Zodiac"), "Orientation": (406291158455, 3460, "Vertical")})
 # set basina onayli degerler: fiyatlar, isim / mesaj sinirlari, onayli metnin ozeti, film var mi
 ONAYLI = {"uclu": ([59.99, 69.99, 79.99, 79.99, 89.99, 99.99, 99.99], [None, 11, None, 11, 35], "0107f24a0e97fe5fd3fb44efbeeb80b8a576c0f610131b5a9cbcbf4376550f06", 1),
-          "ikili": ([49.99, 59.99, 69.99, 69.99, 79.99, 89.99, 89.99], [None, 11, None, 11], "79c5b383509b9000bc6174bb27b7cbb552c83cb15ad6d406efeade179869925f", 0),
+          "ikili": ([49.99, 59.99, 69.99, 69.99, 79.99, 89.99, 89.99], [None, 11, None, 11], "79c5b383509b9000bc6174bb27b7cbb552c83cb15ad6d406efeade179869925f", 1),
           "kedi": (FIYAT_ANA, [None, 11, None, 11, 35], "e4a65acb5ccd79d8dd3971bbf7c506bb9f0d6e2a1ebcac6e1eded1ed14a54df1", 0),
           "kopek": (FIYAT_ANA, [None, 11, None, 11, 35], "8eab07ed144f528c7c2911457fbcc0c36a6edad70bae0fe2569c71e468a2d4f5", 0)}[URUN]
 KAT = {a: {d: 900 + i for i, d in enumerate([*v, "Baska"])} for a, v in U["ozellik_yeni"].items()}

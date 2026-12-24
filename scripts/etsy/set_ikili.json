@@ -307,6 +307,9 @@
    "alt": "Pisces zodiac couple symbols in gold on midnight blue: Pisces joined with each of the 12 signs, from Aquarius to Virgo. Find the other sign to see your couple symbol."
   }
  ],
- "film": null,
+ "film": {
+  "dosya": "IKILI_SET_FILM.mp4",
+  "sha256": "178afd68dc2f204536a05b84d0a751f597e5b31430efac72cd56074bf4759b7c"
+ },
  "kullanilmaz": []
 }

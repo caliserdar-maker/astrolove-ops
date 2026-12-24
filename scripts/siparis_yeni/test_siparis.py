@@ -59,7 +59,7 @@ def t(ad, kosul, ek=""):
         HATA.append(ad)
 
 
-def kur(acik, tek=False, ana=False, set3=False, dij=False, set2=False, hayvan=False, altin=False):
+def kur(acik, tek=False, ana=False, set3=False, dij=False, set2=False, hayvan=False, altin=False, dalt=False):
     g = Path(tempfile.mkdtemp(prefix="yeni_t_"))
     k = g / "depo"
     for d in ("siparis_yeni", "siparis_otomatik", "siparis_onizle"):
@@ -68,7 +68,7 @@ def kur(acik, tek=False, ana=False, set3=False, dij=False, set2=False, hayvan=Fa
     for f in ("pod78_ids.csv", "dijital78_ids.csv", "tek_burc12_ids.csv", "ana_ilan_ids.csv", "set_ilan_ids.csv", "hayvan_ilan_ids.csv", "sahte_senaryo.json", "sahte_kusur.json"):
         shutil.copy(KOK / "data/pod" / f, k / "data/pod" / f)
     (k / "config").mkdir()
-    (k / "config/siparis_yeni.json").write_text(json.dumps({"acik": acik, "tek_burc_acik": tek, "ana_ilan_acik": ana, "set3_acik": set3, "set2_acik": set2, "hayvan_acik": hayvan, "tek_burc_dijital_acik": dij, "cift_yeni_altin": altin}))
+    (k / "config/siparis_yeni.json").write_text(json.dumps({"acik": acik, "tek_burc_acik": tek, "ana_ilan_acik": ana, "set3_acik": set3, "set2_acik": set2, "hayvan_acik": hayvan, "tek_burc_dijital_acik": dij, "cift_yeni_altin": altin, "cift_dijital_yeni_altin": dalt}))
     (k / "scripts/siparis_yeni/hat.sh").write_text(HAT)
     (g / "bin").mkdir()
     (g / "bin/rclone").write_text(RCLONE)
@@ -612,6 +612,16 @@ g = kur(True, ana=True, altin=["TAURUS_VIRGO"])
 okuma(g, cift="TAURUS_VIRGO")
 rc, o = kos(g, kaynak="etsy", receipt=R)
 t("altin listesindeki ciftin DIJITAL ilani: eski altin", rc == 0 and altin(g) == 1, o)
+for ayar, cift, bek in ((["TAURUS_VIRGO"], "TAURUS_VIRGO", 2), (["TAURUS_VIRGO"], "ARIES_LEO", 1), (False, "TAURUS_VIRGO", 1)):      # dijitalin kendi anahtari
+    for yol_adi, girdi in (("etsy", dict(kaynak="etsy", receipt=R)), ("form", {**(TV if cift == "TAURUS_VIRGO" else FORM), "receipt": R, "teslim": "dijital"})):
+        g = kur(True, ana=True, dalt=ayar)
+        okuma(g, cift=cift)
+        rc, o = kos(g, **girdi)
+        t(f"dijital altin ayari {ayar}: {cift} ({yol_adi}) -> altin {bek}", rc == 0 and altin(g) == bek, o)
+g = kur(True, ana=True, dalt=["TAURUS_VIRGO"])
+okuma(g, teslim="baski", cift="TAURUS_VIRGO")
+rc, o = kos(g, kaynak="etsy", receipt=R)
+t("dijital altin listesi POSTERI degistirmez", rc == 0 and altin(g) == 1, o)
 g = kur(True, ana=True, altin=["VIRGO_TAURUS"])
 okuma(g, teslim="baski", cift="TAURUS_VIRGO")
 rc, o = kos(g, kaynak="etsy", receipt=R)
@@ -675,6 +685,7 @@ ay = json.loads((KOK / "config/siparis_yeni.json").read_text(encoding="utf-8"))
 t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and all(isinstance(v, bool) or (isinstance(v, list) and v and all(isinstance(n, str) and n.isdigit() for n in v)) for v in (ay.get("tek_burc_acik"), ay.get("tek_burc_bos_yazisiz"))) and isinstance(ay.get("ana_ilan_acik"), bool) and isinstance(ay.get("set3_acik"), bool) and isinstance(ay.get("set2_acik"), bool) and isinstance(ay.get("hayvan_acik"), bool), ay)
 al_ = ay.get("cift_yeni_altin")
 t("depodaki yeni altin anahtari: false ya da izinli cift listesi", al_ is False or (isinstance(al_, list) and set(al_) <= {"TAURUS_VIRGO"} and len(al_) == len(set(al_))), al_)   # yeni cift = Serdar onayi: bu kume de degisir
+t("depodaki dijital yeni altin anahtari: KAPALI", ay.get("cift_dijital_yeni_altin") is False, ay.get("cift_dijital_yeni_altin"))   # acilis = Serdar onayi: bu satir da degisir
 y = (KOK / ".github/workflows/siparis-yeni.yml").read_text(encoding="utf-8")
 # ana adim: olay dosyasindan BUTUN girdiler (yml'deki liste) siparis.sh'a gider; siparis no maskelenir; siparis.sh yerine sahte (dosyayi aynen basar)
 wf_ = yaml.safe_load(y)
