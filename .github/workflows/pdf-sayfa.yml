@@ -1,5 +1,6 @@
 name: pdf-sayfa
 
+# (DAL SURUMU: ilan gorsel denetimi, 23 Ara 2026; main'e alinmaz, Etsy API yok)
 # Goz kontrolu (Serdar 3 Eki, Test 6): siparis PDF'inin sayfalari TAM (1:1, yeniden kodlama yok) JPEG olarak
 # Drive TEMP/SIPARIS_ISIM/DIJITAL/<receipt>/KONTROL/<RENK>_TAM/. Salt okur (PDF), Etsy / musteri YOK.
 
@@ -15,20 +16,19 @@ on:
 jobs:
   sayfa:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
+    strategy: {fail-fast: false, matrix: {p: [0, 1, 2, 3, 4, 5, 6, 7]}}
     steps:
-      - name: Girdi
-        run: |
-          _m=$(jq -r '.inputs.receipt // empty' "$GITHUB_EVENT_PATH"); [ -z "$_m" ] || echo "::add-mask::$_m"   # IP adim 0 c (17 Kas): receipt loga *** olur
-          jq -re '.inputs.receipt | test("^[0-9]+$")' "$GITHUB_EVENT_PATH" >/dev/null
-          jq -re '.inputs.renk | test("^[A-Z][a-z]+_[A-Z][a-z]+$")' "$GITHUB_EVENT_PATH" >/dev/null
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install --quiet pikepdf
+      - run: |
+          set -euo pipefail
+          python -m pip install --quiet requests==2.34.2 pillow==11.0.0
+          sudo apt-get update -qq; sudo apt-get install -y -qq tesseract-ocr ffmpeg >/dev/null
       - run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
       - name: rclone.conf olustur
         env:
@@ -45,18 +45,12 @@ jobs:
               echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
             fi
           fi
-      - name: Sayfalar
+      - name: Medya
         run: |
           set -euo pipefail
-          T0=$(date +%s)
-          REC=$(jq -r '.inputs.receipt' "$GITHUB_EVENT_PATH"); R=$(jq -r '.inputs.renk' "$GITHUB_EVENT_PATH")
-          H="gdrive:ASTROLOVE/TEMP/SIPARIS_ISIM/DIJITAL/$REC"
-          rclone copy "$H" d --include "/AstroLoveArt_*_${R}.pdf"
-          P=$(ls d/*.pdf | head -1); [ -n "$P" ] || { echo "HATA: PDF yok" >&2; exit 1; }
-          U=$(echo "$R" | tr '[:lower:]' '[:upper:]')
-          python scripts/siparis_dijital/pdf_sayfa.py "$P" out "$U"
-          rclone copy out "$H/KONTROL/${U}_TAM/"
-          rclone lsl "$H/KONTROL/${U}_TAM/"
-          echo "SURE $(( $(date +%s) - T0 )) sn"
+          H="gdrive:ASTROLOVE/TEMP/TAM_DENETIM"
+          rclone copyto "$H/51366205944_1/acik/AKTIF.json" AKTIF.json
+          python3 scripts/etsy/tam_denetim_medya.py AKTIF.json ${{ matrix.p }}
+          rclone copy _o "$H/medya_${GITHUB_RUN_ID}" -q
       - if: ${{ always() }}
         run: rm -rf ~/.config/rclone
