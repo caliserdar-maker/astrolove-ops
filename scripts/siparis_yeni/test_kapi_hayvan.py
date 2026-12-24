@@ -26,8 +26,10 @@ HATA = []
 
 
 def uret(*a, **kw):
+    global SON
     g = Path(tempfile.mkdtemp())
-    i = G.oku(S.kur_hayvan(*a, olcu="8x10", **kw))
+    k = S.kur_hayvan(*a, olcu="8x10", **kw)
+    i, SON = G.oku(k), (k, g / "c")
     (g / "i.json").write_text(json.dumps(i))
     subprocess.run([sys.executable, str(B / "uret.py"), str(g / "i.json"), str(T), str(g / "c")], check=True, stdout=subprocess.DEVNULL)
     return i, np.asarray(Image.open(g / "c" / f"{G.dosya_adi(i)}.png")).copy()
@@ -80,6 +82,17 @@ for renk in ("Midnight Blue", "Light Cream"):
     for ad_, tx, ty in (("eclipsin icinde", 800, 330), ("mesajin altinda", 800, 1850)):
         bak("parilti " + ad_, degis(degis(a, y_ - 18, y_ + 18, x_ - 18, x_ + 18, bos), ty, ty + 36, tx, tx + 36, lambda p: a[round((y_ - 18) * 1.5):, round((x_ - 18) * 1.5):][:p.shape[0], :p.shape[1]]), i, "parilti_yeri")
     bak("zeminde halka", degis(a, 700, 1000, 60, 260, lambda p: np.clip(p.astype(int) + (-5 if renk[0] == "L" else 5), 0, 255).astype(np.uint8)), i, "zemin")
+
+    k, c = SON                                             # butun kapi (kapi.denetle): onizleme dogru, halkasiz; baska icerikli onizleme kalir
+    o = KH.K.denetle(k, c, T)
+    for ad_, ok in (("butun kapi gecti", all(v[0] for v in o.values()) and "halkasiz_onizleme" in o), ("aynali onizleme kalir", None)):
+        if ok is None:
+            U.onizleme(Image.fromarray(a[:, ::-1]), next(c.glob("*_Preview.jpg")), renk[0] == "M")
+            o = KH.K.denetle(k, c, T)
+            ok = not o["onizleme"][0] and o["halkasiz_onizleme"][0]
+        if not ok:
+            HATA.append(ad_)
+        print("ok  " if ok else "HATA", ad_, o["onizleme"], flush=True)
 
     i, a = uret("KOPEK", "VIRGO", "TAURUS", renk=renk, isim1="Milo", isim2="Bego\u00f1a")
     bak(f"{renk} kopek ve sahibi dogru", a, i)

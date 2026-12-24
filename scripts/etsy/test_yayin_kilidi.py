@@ -344,7 +344,7 @@ def test_f_seo51_yaz_yolu():
 def test_g_kapili_her_akista_isaret():
     """Kapi job'u olan HER is akisi onay isaretini de yazar (yoksa onaylanan kosu ilk yazimda YAZIM KILIDI ile durur)."""
     ad = [p.name for p in sorted(WF.glob("*.yml")) if re.search(r"(?m)^    environment: serdar-yayin$", p.read_text(encoding="utf-8"))]
-    assert len(ad) >= 17 and {"boga-basak-ilan.yml", "u2-ilan-yazici.yml", *KAPILI} <= set(ad), ad
+    assert len(ad) >= 18 and {"boga-basak-ilan.yml", "dijital-cift-ilan.yml", "u2-ilan-yazici.yml", *KAPILI} <= set(ad), ad
     eksik = [a for a in ad if EK.ISARET not in _oku(a)]
     assert not eksik, eksik
 
