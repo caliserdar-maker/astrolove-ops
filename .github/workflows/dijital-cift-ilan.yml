@@ -106,7 +106,7 @@ jobs:
       - name: Kurulum + test (sahte Etsy, ag kapali)
         run: |
           set -euo pipefail
-          pip install -q requests==2.34.2
+          pip install -q requests==2.34.2 numpy==2.1.3 pillow==11.0.0   # siparis girisi (girdi.py) testte okunur
           python3 scripts/etsy/test_dijital_cift_ilan.py
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
@@ -151,7 +151,7 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/dijital_cift_ilan.py --mod "$MOD" --ilan "$ILAN" --hedef "$YON" --confirm "$CONFIRM" --medya _medya --yedek _yedek --durum _work/DURUM.json --out _out
+          python3 scripts/etsy/dijital_cift_ilan.py --mod "$MOD" --ilan "$ILAN" --hedef "$YON" --confirm "$CONFIRM" --medya _medya --yedek _yedek --durum _work/DURUM.json --durum-uzak "$HEDEF/DURUM.json" --out _out
       - name: Durum + token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |

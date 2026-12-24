@@ -26,7 +26,11 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import etsy_common as E  # noqa: E402
 
-PLAN = json.loads(Path(__file__).with_name("boga_basak_ilan.json").read_text(encoding="utf-8"))
+PLANLAR = ("boga_basak_ilan.json", "boga_basak_ilan_2.json")      # 1: 14 yeni gorsel + 13 boy (24 Ara 10:35 yazildi); 2: cerceve cumlesi, ceviri boy cumlesi, 2. gorsel
+PLAN_AD = os.environ.get("BB_PLAN") or PLANLAR[0]
+if PLAN_AD not in PLANLAR:
+    raise SystemExit(f"DUR: bilinmeyen plan {PLAN_AD!r}")
+PLAN = json.loads(Path(__file__).with_name(PLAN_AD).read_text(encoding="utf-8"))
 LID = "4570226386"
 ONAY = {"yaz": "BOGA_BASAK_CANLI", "geri": "BOGA_BASAK_GERI"}
 P_BOY, P_RENK = 513, 200
@@ -229,7 +233,7 @@ def hedef_yeni(Y, medya, klasor):
         yol.append(dict(yol=p, sha=g["sha256"], alt=g["alt"]))
     s = [x for x in Y["secenek"] if x[0] != PLAN["kaldir_boy"]]
     boy, renk = list(dict.fromkeys(x[0] for x in s)), list(dict.fromkeys(x[1] for x in s))
-    if len(Y["secenek"]) - len(s) != len(renk) or len(s) != 13 * 6 or boy != PLAN["boylar"] or sorted(renk) != sorted(g["renk"] for g in PLAN["gorseller"] if g.get("renk")):
+    if len(Y["secenek"]) - len(s) != (len(renk) if PLAN["kaldir_boy"] else 0) or len(s) != 13 * 6 or boy != PLAN["boylar"] or sorted(renk) != sorted(g["renk"] for g in PLAN["gorseller"] if g.get("renk")):
         dur(f"yedekteki secenekler beklenen degil: {boy} x {renk}")
     return dict(ad="yeni", secenek=s, galeri=yol, renk={g["renk"]: i for i, g in enumerate(PLAN["gorseller"]) if g.get("renk")}, metin=yeni_metin(Y), ceviri=yeni_ceviri(Y))
 
@@ -274,7 +278,7 @@ def farklar(C, Y, H, d):
     if [(g["sira"], g["alt"]) for g in C["gorsel"]] != [(i + 1, g["alt"]) for i, g in enumerate(H["galeri"])]:
         k.append("gorsel")
     asil = {g["id"]: g["sha256"] for g in Y["gorsel"]}
-    if [(d.get("bizim") or {}).get(str(g["id"]), asil.get(g["id"])) for g in C["gorsel"]] != [g["sha"] for g in H["galeri"]]:
+    if len(C["gorsel"]) != len(H["galeri"]) or not all(ayni_gorsel(c["id"], g["sha"], asil, d) for c, g in zip(C["gorsel"], H["galeri"])):
         k.append("gorsel_kimlik")
     if H["ad"] == "yeni" and any((g["en"], g["boy"]) != (2000, 2000) for g in C["gorsel"]):
         k.append("gorsel_boy")
@@ -283,6 +287,16 @@ def farklar(C, Y, H, d):
     if len(C["gorsel"]) != len(H["galeri"]) or C["bag"] != {r: C["gorsel"][i]["id"] for r, i in H["renk"].items()}:
         k.append("renk_bagi")
     return k
+
+
+def ayni_gorsel(iid, ozet_, asil, d):
+    """Canlidaki gorsel numarasi hedef dosya mi: bu aracin yukledigi dosya ya da yedekteki ayni numarali gorsel."""
+    return ozet_ in ((d.get("bizim") or {}).get(str(iid)), asil.get(int(iid)))
+
+
+def beyan(H):
+    """Aciklamada kabul edilen ARTWORK NOTE: plan 2'nin yeni metninde cercevesiz not, digerlerinde eski not."""
+    return E.artwork_kabul_cercevesiz() if H["ad"] == "yeni" and PLAN.get("not") == "cercevesiz" else E.artwork_kabul()
 
 
 # ---------------------------------------------------------------- yazim
@@ -312,13 +326,13 @@ def galeri_denetle(R, Y, d):
 
 def galeri_yaz(api, shop, H, Y, d, durum_yol):
     """Gorselleri hedef sirayla koyar: var olan siranin ustune, eksik sirayi sona, fazlayi siler. Yalniz yedekteki ya da bu aracin yukledigi gorsele dokunur."""
-    bizim, asil = d.setdefault("bizim", {}), {str(g["id"]): g["sha256"] for g in Y["gorsel"]}      # gorsel no -> dosya ozeti
+    bizim, asil = d.setdefault("bizim", {}), {g["id"]: g["sha256"] for g in Y["gorsel"]}      # gorsel no -> dosya ozeti
     galeri_denetle(galeri_oku(api), Y, d)
     n = 0
     for i, g in enumerate(H["galeri"]):
         R = galeri_oku(api)
         A = [int(x["listing_image_id"]) for x in R]
-        if i < len(A) and bizim.get(str(A[i]), asil.get(str(A[i]))) == g["sha"] and duz(R[i].get("alt_text")) == g["alt"]:
+        if i < len(A) and ayni_gorsel(A[i], g["sha"], asil, d) and duz(R[i].get("alt_text")) == g["alt"]:
             continue
         if i > len(A):
             dur(f"{i + 1}. sira icin onceki gorsel eksik")
@@ -365,7 +379,7 @@ def metin_yaz(api, shop, H):
     if duz(L.get("description")) == duz(H["metin"]):
         return
     api.metin_govde = {"description": H["metin"]}
-    with E.artwork_kabul():
+    with beyan(H):
         api.patch(f"/shops/{shop}/listings/{LID}", {"description": H["metin"]})
     api.metin_govde = None
     E.log("  aciklama yazildi")
@@ -386,7 +400,7 @@ def ceviri_yaz(api, shop, Y, H):
             E.RU_POSTER_IZIN[LID] = E.ozet(yeni)
         v = {"title": html.unescape(t["title"]), "description": yeni, "tags": ",".join(html.unescape(g) for g in t.get("tags") or [])}
         api.ceviri_govde = (yol, v)
-        with E.artwork_kabul():
+        with beyan(H):
             api.put(yol, v)
         api.ceviri_govde = None
         E.log(f"  ceviri yazildi: {x}")
