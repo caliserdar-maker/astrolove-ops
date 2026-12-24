@@ -2,6 +2,7 @@
 """Kisiye ozel DIJITAL urunlerin son kontrolu (24 Ara 2026): yalniz musteriye gidecek dosyalari acar, uretim kodunu cagirmaz. Siparis burada YENIDEN okunur.
 Kullanim: ozel_kapi.py ISTEK.json TASARIM CIKTI_KLASORU KAPI.json KISISEL.json      cikis 0 = PASS. Ekrana isim, tarih, cevap yazilmaz."""
 import datetime
+import functools
 import hashlib
 import json
 import re
@@ -62,6 +63,34 @@ def renk_ayni(a, m, bek, pay=30, ic=5):
     return bool(np.abs(r - np.array(bek)).max() <= pay), [round(float(v)) for v in r]
 
 
+def sembol_rengi(a, m, T, cift, renk, pay=30):
+    """sembolun ic pikselleri, ciftin onayli ciziminin AYNI boya kucultulmus halinin rengi mi. Sabit hedef yaniltiyordu: ince cizgili sembol (Ikizler + Basak) kucukken yalniz parlak sirti olculur, dogru dosya 35 fark verirdi"""
+    y, x = np.nonzero(m)
+    if x.size < 50:
+        return False, None
+    q = sembol_cizimi(str(T / f"semboller78/{cift}_ana.png"))
+    kutu = (slice(y.min(), y.max() + 1), slice(x.min(), x.max() + 1))
+    m = m[kutu]
+    q = cv2.resize(q, m.shape[::-1], interpolation=cv2.INTER_AREA)
+    c = beklenen_zemin(renk, 9, 9, T)[4, 4]
+    k = cv2.erode(cv2.copyMakeBorder(m.astype(np.uint8), 5, 5, 5, 5, cv2.BORDER_CONSTANT), np.ones((5, 5), np.uint8))[5:-5, 5:-5] > 0
+    if k.sum() <= 50:
+        return False, None
+    r, b = np.median(a[kutu][k], 0), np.median((q[..., :3] + (1 - q[..., 3:]) * c)[k], 0)
+    return bool(np.abs(r - b).max() <= pay), ([round(float(v)) for v in r], [round(float(v)) for v in b])
+
+
+@functools.lru_cache(4)
+def sembol_cizimi(yol):
+    """onayli cizim, cevresindeki bosluk atilmis: renk x saydamlik + saydamlik"""
+    q = np.asarray(Image.open(yol).convert("RGBA")).astype(np.float32)
+    y, x = np.nonzero(q[..., 3] > 128)
+    q = q[y.min():y.max() + 1, x.min():x.max() + 1]
+    q[..., 3] /= 255
+    q[..., :3] *= q[..., 3:]
+    return q
+
+
 ALTIN_RENK, ISIM_KOYU = {True: (210, 148, 38), False: (210, 148, 38)}, (1, 27, 73)      # siparis altininin ortanca rengi (acik / koyu zemin); acik zeminde isim koyu lacivert
 
 KOYU = {"LC": (1, 27, 73), "PW": (1, 27, 73)}
@@ -116,14 +145,14 @@ def ikitelefon(i, T, K):
         bos[alan] = False
         d = uzaklik(J.shape, cx, 2354.6)[0] <= 146
         o[f"{s}: kucuk sembol"] = ayni(J & d, S)
-        o[f"{s}: kucuk sembol rengi"] = renk_ayni(JA, J & d, ALTIN_RENK[acik])
+        o[f"{s}: kucuk sembol rengi"] = sembol_rengi(JA, J & d, T, i["cift"], renk)
         bos[d] = False
     g, olcu, alan = yay(J, 1440, 2697, 1470, 14, 66.3)
     o["buyuk yay"] = (g, olcu)
     bos[alan] = False
     B_ = buyuk(bos)
     o["buyuk sembol iki ekranda birlesir, baska iz yok"] = ayni(B_, S, 400, 4)
-    o["buyuk sembol rengi"] = renk_ayni(JA, B_, ALTIN_RENK[acik])
+    o["buyuk sembol rengi"] = sembol_rengi(JA, B_, T, i["cift"], renk)
     a, b = M["sol"][1180:2510, -4:], M["sag"][1180:2510, :4]     # birlesme: kenardaki altin, obur ekranin ilk 4 sutununda ayni satirda (3 px pay)
     g = lambda x: np.convolve(x.any(1), np.ones(7), "same") > 0
     f = int((a[:, -1] & ~g(b)).sum() + (b[:, 0] & ~g(a)).sum())
@@ -132,7 +161,7 @@ def ikitelefon(i, T, K):
     o["ana: yay"] = (g, olcu)
     d = uzaklik(M["ana"].shape, 720, 2300)[0] <= 262
     o["ana: sembol"] = ayni(M["ana"] & d, S)
-    o["ana: sembol rengi"] = renk_ayni(A["ana"], M["ana"] & d, ALTIN_RENK[acik])
+    o["ana: sembol rengi"] = sembol_rengi(A["ana"], M["ana"] & d, T, i["cift"], renk)
     o["ana: isim yok, baska iz yok"] = (not buyuk(M["ana"] & ~d & ~alan).any(), None)
     return o
 
@@ -185,7 +214,7 @@ def kapak(ad, im, i, T, cx, cy, R, dar, tek, cift, kalan_kutu, isaret=None, kes=
     o[f"{ad}: halka"], J = (g, olcu), J & ~alan
     d = uzaklik(J.shape, cx, cy)[0] <= R * .86
     o[f"{ad}: sembol"] = ayni(J & d, alfa_maske(str(T / f"semboller78/{i['cift']}_ana.png")))
-    o[f"{ad}: sembol rengi"] = renk_ayni(a, J & d, ALTIN_RENK[acik], 30)
+    o[f"{ad}: sembol rengi"] = sembol_rengi(a, J & d, T, i["cift"], renk)
     J &= ~d
     E = [yazi_maske(i[n].upper(), T / "standart/SON/kod/run/Cinzel-VF.ttf", 700, .10) for n in ("isim1", "isim2")]
     en = [np.ptp(np.nonzero(e)[1]) + 1 for e in E]
