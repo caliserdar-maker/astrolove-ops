@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """YAYINDAKI cift posterleri, grup grup. Boga-Basak'ta (4570226386) denenen degisikligi oteki 77 ilana tasir: 14 yeni gorsel, 24x30 kalkar (13 boy), EN + 9 ceviride
-ayni uc cumle. Eski 5 renkli 17 ilanda boy adlari ve renkler de magazanin 6 rengine cevrilir (fiyat ayni). Fiyat, baslik, etiket, kutular, film, durum degistirilmez.
+ayni dort cumle (dorduncusu A4 notu, Serdar 24 Ara Soru 152). Eski 5 renkli 17 ilanda boy adlari ve renkler de magazanin 6 rengine cevrilir (fiyat ayni). Fiyat, baslik, etiket, kutular, film, durum degistirilmez.
 HAZIRLIK: Serdar 24 Ara 2026 08:12 "Evet" yalniz hazirliga; CANLIYA YAZMAK AYRI ONAY ister. Yazim yalniz plandaki grupta VE yedegi sabitlenmis ilana yapilir.
 
   --mod yedek   : SALT OKUMA. Gruptaki her ilanin tamami + gorsel ve film dosyalari.
@@ -63,8 +63,9 @@ def grup(ad, ilan=""):
     P = [plan_kur(x) for x in c]
     if len({p["ilan"] for p in P}) != len(P):
         dur("grupta ayni ilan iki kez")
-    if TOPLU.get("eski_renkli_acik") is not True and any(p["secenek_donusum"] for p in P):      # Etsy'nin ozellik sirasi davranisi olculmedi (inceleme 24 Ara): once ayri tek ilan denemesi
-        dur("eski 5 renkli ilanlar kapali: " + ", ".join(p["cift"] for p in P if p["secenek_donusum"]))
+    kapali = [p["cift"] for p in P if p["secenek_donusum"] and p["cift"] not in TOPLU["eski_renkli_acik"]]      # Etsy'nin ozellik sirasi davranisi olculmedi (inceleme 24 Ara): once tek ilan denemesi (Koc-Yengec)
+    if kapali:
+        dur("eski 5 renkli ilanlar kapali: " + ", ".join(kapali))
     P = [p for p in P if ilan in ("", p["ilan"])]
     return P or dur(f"{ilan} bu grupta degil")
 

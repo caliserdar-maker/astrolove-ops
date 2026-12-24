@@ -684,7 +684,7 @@ ay = json.loads((KOK / "config/siparis_yeni.json").read_text(encoding="utf-8"))
 t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and all(isinstance(v, bool) or (isinstance(v, list) and v and all(isinstance(n, str) and n.isdigit() for n in v)) for v in (ay.get("tek_burc_acik"), ay.get("tek_burc_bos_yazisiz"))) and isinstance(ay.get("ana_ilan_acik"), bool) and isinstance(ay.get("set3_acik"), bool) and isinstance(ay.get("set2_acik"), bool) and isinstance(ay.get("hayvan_acik"), bool), ay)
 al_ = ay.get("cift_yeni_altin")
 t("depodaki yeni altin anahtari: false ya da izinli cift listesi", al_ is False or (isinstance(al_, list) and set(al_) <= {"TAURUS_VIRGO"} and len(al_) == len(set(al_))), al_)   # yeni cift = Serdar onayi: bu kume de degisir
-t("depodaki dijital yeni altin anahtari: KAPALI", ay.get("cift_dijital_yeni_altin") is False, ay.get("cift_dijital_yeni_altin"))   # acilis = Serdar onayi: bu satir da degisir
+t("depodaki dijital yeni altin anahtari: yalniz izinli cift", ay.get("cift_dijital_yeni_altin") in (False, ["TAURUS_VIRGO"]), ay.get("cift_dijital_yeni_altin"))   # acilis = Serdar onayi: bu satir da degisir
 y = (KOK / ".github/workflows/siparis-yeni.yml").read_text(encoding="utf-8")
 # ana adim: olay dosyasindan BUTUN girdiler (yml'deki liste) siparis.sh'a gider; siparis no maskelenir; siparis.sh yerine sahte (dosyayi aynen basar)
 wf_ = yaml.safe_load(y)

@@ -1,0 +1,148 @@
+name: hikaye-film
+
+# Haydn'li Boga-Basak filmi: TEK SEFERLIK Instagram + YouTube paylasimi (scripts/sosyal/yayin/hikaye_film.py; Serdar 24 Ara 2026, Soru 121).
+# Yalniz elle baslar, yalniz main. kip=kuru: dosya, metin, hesap denetimi; paylasim yok (yalniz TikTok filmi Drive'a birlestirilir).
+# kip=yayinla: ayni denetim, sonra "paylas" isi Serdar'in onayini bekler (environment sosyal-onay) ve paylasir.
+# Eski gunluk takvime ve SOSYAL_YAYIN_ACIK anahtarina bagli degildir. Etsy istegi yok, Etsy sirasina girmez.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hikaye-film
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      kip:
+        description: "kuru (paylasim yok) | yayinla (Serdar onayiyla paylasir)"
+        type: choice
+        options: [kuru, yayinla]
+        default: kuru
+
+env:
+  IG_API_VERSION: v27.0
+
+jobs:
+  denetle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.ref == 'refs/heads/main'
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          command -v ffprobe >/dev/null || { sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
+      - name: Test
+        run: python3 -I scripts/sosyal/yayin/test_hikaye_film.py
+      - &rclone
+        name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          [ -n "${RCLONE_CONF_B64:-}" ] || { echo "::error::RCLONE_CONF_B64 yok"; exit 1; }
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi
+      - name: Film ve metin denetimi (TikTok filmi Drive'a birlesir)
+        run: |
+          set -euo pipefail
+          python3 scripts/sosyal/yayin/hikaye_film.py hazirla --dizin "$RUNNER_TEMP/film" --yaz 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+      - name: Hesap denetimi (salt okuma)
+        run: |
+          set -euo pipefail
+          python3 scripts/sosyal/yayin/hikaye_film.py kontrol --dizin "$RUNNER_TEMP/film" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: rm -rf ~/.config/rclone
+
+  paylas:
+    name: Instagram ve YouTube'da paylas (Haydn'li Boga-Basak filmi)
+    needs: denetle
+    if: github.ref == 'refs/heads/main' && inputs.kip == 'yayinla'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: sosyal-onay
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+    steps:
+      - name: Onay kapisi var mi
+        env:
+          KAPI: ${{ vars.SOSYAL_ONAY_KAPISI }}
+        run: |
+          set -euo pipefail
+          [ -n "${KAPI:-}" ] && [ "$KAPI" = "serdar" ] || { echo "::error::sosyal-onay kapisi kurulu degil; paylasilmaz"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          command -v ffprobe >/dev/null || { sudo apt-get -qq update >/dev/null; sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          curl -fsSL --connect-timeout 20 --max-time 300 https://rclone.org/install.sh | sudo bash >/dev/null
+      - *rclone
+      - name: Filmleri indir ve denetle
+        run: |
+          set -euo pipefail
+          python3 scripts/sosyal/yayin/hikaye_film.py hazirla --dizin "$RUNNER_TEMP/film" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+      - name: YouTube
+        id: yt
+        continue-on-error: true      # Instagram yine denenir; sonuc son adimda FAIL olur
+        run: |
+          set -euo pipefail
+          python3 scripts/sosyal/yayin/hikaye_film.py yayinla --platform youtube --dizin "$RUNNER_TEMP/film" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+      - name: astrolove-media
+        uses: actions/checkout@v4
+        with:
+          repository: caliserdar-maker/astrolove-media
+          token: ${{ secrets.OPS_ADMIN_TOKEN }}
+          path: media
+          sparse-checkout: yayin
+          sparse-checkout-cone-mode: true
+      - name: Instagram filmi herkese acik adrese
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SHA=$(git -C media rev-parse HEAD)
+          [ -n "$SHA" ] || { echo "::error::media HEAD yok"; exit 1; }
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/caliserdar-maker/astrolove-media/git/trees/$SHA?recursive=1" > "$RUNNER_TEMP/agac.json"
+          python3 scripts/sosyal/yayin/hikaye_film.py medya --dizin "$RUNNER_TEMP/film" --medya-kok "$GITHUB_WORKSPACE/media" --agac "$RUNNER_TEMP/agac.json"
+          cd media
+          git add yayin
+          D=$(git diff --cached --name-status)
+          if [ -z "$D" ]; then echo "film zaten yayinda"; exit 0; fi
+          [[ "$D" =~ ^A[[:space:]]yayin/[0-9a-f]{32}\.mp4$ ]] || { echo "::error::beklenmeyen medya degisikligi"; exit 1; }
+          git config user.name "astrolove-ops"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -qm "yayin: hikaye filmi (+1)"
+          for i in 1 2 3; do git push -q && exit 0; git pull -q --rebase; done
+          echo "::error::medya gonderilemedi"; exit 1
+      - name: Instagram
+        run: |
+          set -euo pipefail
+          python3 scripts/sosyal/yayin/hikaye_film.py yayinla --platform instagram --dizin "$RUNNER_TEMP/film" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: rm -rf ~/.config/rclone
+      - name: YouTube sonucu
+        if: ${{ always() && steps.yt.outcome == 'failure' }}
+        run: |
+          echo "::error::YouTube paylasimi tamamlanmadi (ozete bak)"
+          exit 1

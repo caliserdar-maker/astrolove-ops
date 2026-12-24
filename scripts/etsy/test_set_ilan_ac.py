@@ -31,11 +31,12 @@ BOYLAR = ['5×7"', '8×10"', '11×14"', '12×16"', '12×18"', '16×20"', '16×24
 OZ.update({"Art subject": (400394338806, 2534, "Zodiac"), "Orientation": (406291158455, 3460, "Vertical")})
 # set basina onayli degerler: fiyatlar, isim / mesaj sinirlari, onayli metnin ozeti, film var mi
 ONAYLI = {"uclu": ([59.99, 69.99, 79.99, 79.99, 89.99, 99.99, 99.99], [None, 11, None, 11, 35], "8ddfbaafa63c22bd500034cc0af716c14c5983a62d93ebcb364d0459f4d3e948", 1),
-          "ikili": ([49.99, 59.99, 69.99, 69.99, 79.99, 89.99, 89.99], [None, 11, None, 11], "79c5b383509b9000bc6174bb27b7cbb552c83cb15ad6d406efeade179869925f", 1),
-          "kedi": (FIYAT_ANA, [None, 11, None, 11, 35], "78a4ff55387842d02994dc7bbb72c1a73250ba282f008995535b6ce92555a7f7", 0),
-          "kopek": (FIYAT_ANA, [None, 11, None, 11, 35], "f339c90a86dcf5ab9155b5b9eb5c7ac3618959093c3c9347605434e0f6f13d50", 0)}[URUN]
+          "ikili": ([49.99, 59.99, 69.99, 69.99, 79.99, 89.99, 89.99], [None, 11, None, 11], "c9abd08d4a5dc867fe50f55739592e15e19d8062f903108e1d871b70af780950", 1),
+          "kedi": (FIYAT_ANA, [None, 11, None, 11, 35], "47b5f0de8fcb2e122c342b93f8ff24dc3661f7570964a027f1ea5430b52801f2", 0),
+          "kopek": (FIYAT_ANA, [None, 11, None, 11, 35], "b89ce32046a2572ce95527426c5c7de391f27b237dbfb57b927d643200a5ab7b", 0)}[URUN]
 KAT = {a: {d: 900 + i for i, d in enumerate([*v, "Baska"])} for a, v in U["ozellik_yeni"].items()}
 yeni = lambda: tempfile.mkdtemp()     # noqa: E731
+HZ = 510          # sahte magazada 5-10 is gunluk tanimin no'su (referans poster 4: 4-7)
 
 
 def durum(d_):
@@ -46,11 +47,22 @@ class SetSahte(Sahte):
     def __init__(self, film_gec=0, islendi=False, **k):
         super().__init__(**k)
         self.inv[REF] = self._inv([(html.escape(b), r, f, 999) for b, f in [*U["referans_boylar"], ['24×30"', 93.74]] for r in U["renkler"]])
+        self.tanim = [dict(readiness_state_id=n_, readiness_state="made_to_order", min_processing_days=a_, max_processing_days=b_) for n_, a_, b_ in ((4, 4, 7), (HZ, 5, 10))]
         self.cok, self.islendi, self.gets, self.film, self.film_gec, self.link = [], islendi, 0, {}, film_gec, {x: "active" for x in LINK}
 
     def request(self, method, url, **k):
         yol = url.replace(E.API, "")
         self.gets += method == "GET"
+        if method == "GET" and yol == "/shops/1/readiness-state-definitions":
+            return Yanit(dict(count=len(self.tanim), results=self.tanim), self.kota)
+        if method == "PUT" and yol == f"/listings/{YENI}/inventory":          # ust sinif referansin 4 no'lu tanimini bekler: once gelen no saklanir
+            no = {p_["offerings"][0]["readiness_state_id"] for p_ in k["json"]["products"]}
+            assert len(no) == 1, no
+            y_ = super().request(method, url, **dict(k, json=dict(k["json"], products=[dict(p_, offerings=[dict(p_["offerings"][0], readiness_state_id=4)]) for p_ in k["json"]["products"]])))
+            if y_.status_code == 200:
+                for p_ in self.inv[YENI]["products"]:
+                    p_["offerings"][0]["readiness_state_id"] = min(no)
+            return y_
         m = re.fullmatch(r"/listings/(\d+)(/videos)?", yol)
         if method == "GET" and m and m[2]:
             if self.film.get(int(m[1])) and self.film_gec > 0:
@@ -176,9 +188,18 @@ kontrol(f"taslak: {BEKLENEN} yazim, PATCH / renk bagi yok, film {FILM}, varsa en
 kontrol("taslak: gorsel dosyalari dogru sirada", [s.dosya[i + 1].decode() for i in range(NG)] == [g["dosya"] for g in U["gorseller"]] and [html.unescape(x["alt_text"]) for x in s.ilan[YENI]["images"]] == [g["alt"] for g in U["gorseller"]])
 canli = {(html.unescape(p["property_values"][0]["values"][0]), p["property_values"][1]["values"][0]): p["offerings"][0]["price"]["amount"] / 100 for p in s.inv[YENI]["products"]}
 kontrol(f"taslak: {NS} secenek setin fiyatiyla (poster fiyatiyla degil)", canli == {(b, c): f for b, f in U["boylar"] for c in U["renkler"]} and len(canli) == NS)
+hz = lambda x: {p["offerings"][0]["readiness_state_id"] for p in x.inv[YENI]["products"]}     # noqa: E731
+kontrol("hazirlik: planda 5-10, taslak o tanima baglanir (referansin 4-7'sine degil)", U["hazirlik_gun"] == [5, 10] and hz(s) == {HZ})
 n = len(s.yazim)
 kontrol("taslak: ikinci kosu ve kontrol yazmaz", kos(s, "taslak", d) == 0 and kos(s, "kontrol", d, "") == 0 and len(s.yazim) == n)
 kontrol("taslak: durum dosyasi yokken ikinci ilan acilmaz", "ayni baslikli" in str(kos(s, "taslak", yeni())) and len(s.yazim) == n)
+x = copy.deepcopy(s)
+for p in x.inv[YENI]["products"]:
+    p["offerings"][0]["readiness_state_id"] = 4
+d2 = yeni(); Path(d2, "DURUM.json").write_text(Path(d, "DURUM.json").read_text())
+kontrol("hazirlik: taslak hala 4-7 ise kontrol FAIL", kos(x, "kontrol", d2, "") == 1 and json.loads(Path(d2, "KONTROL.json").read_text())["kotu"] == ["secenek_fiyat"] and len(x.yazim) == n)
+x = SetSahte(); x.tanim.pop()
+kontrol("hazirlik: magazada 5-10 tanimi yoksa DUR, yazim yok", "hazirlik tanimi yok" in str(kos(x, "taslak", yeni())) and not x.yazim)
 for kes in range(1, BEKLENEN + 1):
     x, d2 = SetSahte(kes=kes), yeni()
     a, b = kos(x, "taslak", d2), kos(x, "taslak", d2)
@@ -424,6 +445,14 @@ kontrol("yenile_yayin: gorsel + film, sonra tek PATCH; canli geri okuma temiz", 
         and x2.ilan[YENI]["state"] == "active" and html.unescape(x2.ilan[YENI]["description"]) == METIN2 and len(x2.film[YENI]) == 1 and durum(d5)["yayin_deneme"] is True)
 m1 = len(x2.yazim)
 kontrol("yenile_yayin: yayindan sonra yeniden kosulursa DUR, yazim yok", str(kos(x2, "yenile_yayin", d5, YY)).startswith("DUR") and len(x2.yazim) == m1 and x2.ilan[YENI]["state"] == "active")
+for ad, ne, boz in (("taslak hala 4-7", "secenek_fiyat", lambda t: [p_["offerings"][0].update(readiness_state_id=4) for p_ in t.inv[YENI]["products"]]), ("magazada 5-10 tanimi yok", "hazirlik tanimi yok", lambda t: t.tanim.pop())):
+    for mod_ad in ("yenile", "yenile_yayin"):
+        t, d5 = senaryo(); m0 = len(t.yazim); boz(t); r = kos(t, mod_ad, d5, S.ONAY[mod_ad])
+        kontrol(f"hazirlik: {mod_ad}, {ad} -> ILK yazimdan once DUR", ne in str(r) and str(r).startswith("DUR") and len(t.yazim) == m0 and t.ilan[YENI]["state"] == "draft")
+t, d5 = senaryo(); assert kos(t, "yenile", d5, S.ONAY["yenile"]) == 0
+m0 = len(t.yazim); [p_["offerings"][0].update(readiness_state_id=4) for p_ in t.inv[YENI]["products"]]
+r = kos(t, "yayin", d5, YCONF)
+kontrol("hazirlik: yayin, taslak hala 4-7 -> DUR, yazim yok", "taslak kontrolu temiz degil" in str(r) and len(t.yazim) == m0)
 for ad, boz, ne in (("siparis hazir degil", lambda t: setattr(S, "siparis_hazir", lambda lid: ["anahtar kapali"]), "siparis sistemi"), ("ikinci taslak", lambda t: t.ilan.update({888: dict(t.ilan[YENI], listing_id=888)}), "tek taslak"),
                     ("yayin metni yasak", lambda t: yeni_plan(aciklama_yayin=METIN2 + " premium"), "yasak"), ("kota yalniz yenilemeye yeter", lambda t: setattr(t, "kota", S.A.ISTEK + S.YAYIN_ISTEK + E.KOTA_SINIRI - 1), "kalan kota"),
                     ("fiyat bozuk", lambda t: t.inv[YENI]["products"][0]["offerings"][0]["price"].update(amount=4321), "beklenen degil"), ("yayinda", lambda t: t.ilan[YENI].update(state="active"), "taslak")):

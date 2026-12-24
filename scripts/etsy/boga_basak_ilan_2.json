@@ -239,7 +239,7 @@
   "dosya": "FILM.mp4",
   "sha256": "66a39bcc382a5abe7cdea567429300613b2354e8ba6910ceddf4f737eee5ad44",
   "eski_id": 861552332,
-  "acik": []
+  "acik": ["film-ekle"]
  },
  "not": "cercevesiz"
 }
