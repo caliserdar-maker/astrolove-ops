@@ -45,7 +45,7 @@ MEDYA, METIN = ("gorseller", "dosyalar"), ("baslik", "aciklama", "etiketler")
 URUNLER = ("ayniay", "ikitelefon", "bulusma", "baris", "venusmars", "kapiaskisi", "merkur", "takimyildiz", "onikiev", "gelinoyun", "tutulma", "bakim", "dogumraporu", "ciftraporu", "ciftposteri", "yildonumu", "ayposteri", "yilraporu", "tarotgunluk", "burcplan", "dolunay", "venusgulu", "gerisayim", "akor", "yeminkitabi", "gokmetro", "dogumtutulma", "hayalpanosu", "gunesay", "dogumgunu", "ayabirlikte", "eklipskasasi", "semboldeste", "kararcarki", "eklipscerceve", "kaset", "yildiztakip", "misafiryildiz", "aydongu", "takvim", "saturndefteri", "birliktoreni", "gokpasaportu", "gokdurumu", "yukselen", "kayipay", "yildizavi", "odulgecesi", "onikigece")
 PLAN_KOK = Path(__file__).resolve().parent
 ISTEK, OKU_TUR = 120 + E.KAPAT_ISTEK, 6                  # KAPAT_ISTEK: taslak bekcisinin okumalari ve kapatmasi
-DOSYA_OLCULDU = False                                   # Etsy'nin dosya silmeden sonraki sira numaralari gercek taslakta olculmedi: ilk urunde --mod degistir AYRI kosulur, sonuc okunur, sonra True yapilir
+DOSYA_OLCULDU = True                                    # gercek Etsy'de olculdu (24 Ara 2026, kosu 51615380782, taslak 4647639934): 5 dosya degisti, sira tabani 1, son sira 5, adlar ve baytlar geri okumada ayni
 ISTEK_DEGISTIR = 200 + E.KAPAT_ISTEK                                    # bayat okumalarla (her yazimdan sonra 4 okuma) olculen 167 + pay
 ISTEK_YAYIN = 120                                       # degistir haric yayin adimi (iki ayni baslik taramasi, linkler, taslak ve yayin kontrolu)
 # 23 / 24 Ara'da bu surumden once acilan taslaklarin DURUM.json'unda liste ozeti yok: taslagi acan kosudaki dijital_<urun>.json'un ozeti (sonrakiler DURUM'a yazar)
