@@ -162,9 +162,9 @@ def canli_oku(api, shop):
 
 
 def ilan_mi(C):
-    """Bu gercekten Boga-Basak posteri mi: numara + iki isim kutusu (basliktan burc tahmin edilmez)."""
-    kutu = [str(q.get("question_text")) for q in C["soru"]]
-    if C["listing_id"] != LID or kutu[:2] != ["Name Under Taurus", "Name Under Virgo"] or C["alan"]["listing_type"] != "physical":
+    """Bu gercekten planin ilani mi: numara + iki isim kutusu (basliktan burc tahmin edilmez)."""
+    kutu = [html.unescape(str(q.get("question_text"))) for q in C["soru"]]
+    if C["listing_id"] != LID or kutu[:2] != PLAN.get("kutular", ["Name Under Taurus", "Name Under Virgo"]) or C["alan"]["listing_type"] != "physical":
         dur(f"ilan beklenen degil: {C['listing_id']} {kutu} {C['alan']['listing_type']}")
 
 
@@ -223,6 +223,22 @@ def film_yedegi(Y, klasor):
     return dict(yol=dosya_dogrula(Path(klasor, v["dosya"]), v["sha256"], "yedek filmi yok ya da bozuk"), sha=v["sha256"], id=v["id"])
 
 
+def yeni_secenek(Y):
+    """Yedekteki secenekler -> hedef: plandaki boy kalkar; plan "secenek_donusum" tasiyorsa (eski 5 renkli ilanlar) boy adlari ve renkler de cevrilir, fiyat ayni kalir."""
+    s = [x for x in Y["secenek"] if x[0] != PLAN["kaldir_boy"]]
+    d = PLAN.get("secenek_donusum")
+    if not d:
+        return s
+    boy, renk = list(dict.fromkeys(x[0] for x in s)), sorted({x[1] for x in s})
+    if set(boy) != set(d["boy"]) or renk != sorted(d["eski_renk"]) or len(s) != len(boy) * len(renk):
+        dur(f"yedekteki eski secenekler beklenen degil: {boy} x {renk}")
+    tek = {b: {json.dumps(x[2:]) for x in s if x[0] == b} for b in boy}
+    if any(len(v) != 1 for v in tek.values()) or any(json.loads(v)[3] is not True for t in tek.values() for v in t):
+        dur("bir boyun fiyati, adedi, sku ya da acikligi renkten renge degisiyor; elle bakilmali")
+    ters = {yeni: eski for eski, yeni in d["boy"].items()}
+    return [[b, r, *json.loads(next(iter(tek[ters[b]])))] for b in PLAN["boylar"] for r in d["yeni_renk"]]
+
+
 def hedef_yeni(Y, medya, klasor):
     hedef_eski(Y, klasor)                                # geri donus dosyalari eksikse ya da bozuksa hic yazilmaz
     yol = []
@@ -231,9 +247,10 @@ def hedef_yeni(Y, medya, klasor):
         if not p.is_file() or sha(p.read_bytes()) != g["sha256"]:
             dur(f"gorsel yok ya da onaylanandan farkli: {g['dosya']}")
         yol.append(dict(yol=p, sha=g["sha256"], alt=g["alt"]))
-    s = [x for x in Y["secenek"] if x[0] != PLAN["kaldir_boy"]]
+    s = yeni_secenek(Y)
     boy, renk = list(dict.fromkeys(x[0] for x in s)), list(dict.fromkeys(x[1] for x in s))
-    if len(Y["secenek"]) - len(s) != (len(renk) if PLAN["kaldir_boy"] else 0) or len(s) != 13 * 6 or boy != PLAN["boylar"] or sorted(renk) != sorted(g["renk"] for g in PLAN["gorseller"] if g.get("renk")):
+    eski_renk = len((PLAN.get("secenek_donusum") or {}).get("eski_renk") or renk)
+    if len([x for x in Y["secenek"] if x[0] == PLAN["kaldir_boy"]]) != (eski_renk if PLAN["kaldir_boy"] else 0) or len(s) != 13 * 6 or boy != PLAN["boylar"] or sorted(renk) != sorted(g["renk"] for g in PLAN["gorseller"] if g.get("renk")):
         dur(f"yedekteki secenekler beklenen degil: {boy} x {renk}")
     return dict(ad="yeni", secenek=s, galeri=yol, renk={g["renk"]: i for i, g in enumerate(PLAN["gorseller"]) if g.get("renk")}, metin=yeni_metin(Y), ceviri=yeni_ceviri(Y))
 
@@ -337,6 +354,11 @@ def gorsel_siniri(C, Y, H, d):
         dur("yedekteki renk bagi plandaki siralardan farkli; hicbir sey yazilmadi")
 
 
+def durum_kaydet(yol, d):
+    """Yukleme kaydi. Toplu arac bunu Drive'a da yazan surumle degistirir."""
+    kaydet(yol, d)
+
+
 def galeri_yaz(api, shop, H, Y, d, durum_yol):
     """Gorselleri hedef sirayla koyar: var olan siranin ustune, eksik sirayi sona, fazlayi siler. Yalniz yedekteki ya da bu aracin yukledigi gorsele dokunur."""
     bizim, asil = d.setdefault("bizim", {}), {g["id"]: g["sha256"] for g in Y["gorsel"]}      # gorsel no -> dosya ozeti
@@ -350,13 +372,13 @@ def galeri_yaz(api, shop, H, Y, d, durum_yol):
         if i > len(A):
             dur(f"{i + 1}. sira icin onceki gorsel eksik")
         d["suren"] = dict(sira=i + 1, alt=g["alt"])       # cevap gelmezse sonraki kosu bu siradaki gorseli kendi yarim isi sayar
-        kaydet(durum_yol, d)
+        durum_kaydet(durum_yol, d)
         veri = {"rank": str(i + 1), "alt_text": g["alt"], **({"overwrite": "true"} if i < len(A) else {})}
         with g["yol"].open("rb") as f:
             y = int(api.post_file(f"/shops/{shop}/listings/{LID}/images", files={"image": (g["yol"].name, f, "image/jpeg")}, data=veri, tekrar=1)["listing_image_id"])
         bizim[str(y)] = g["sha"]
         d.pop("suren")
-        kaydet(durum_yol, d)
+        durum_kaydet(durum_yol, d)
         bek = [*A[:i], y, *A[i + 1:]]
         tekrar_oku(lambda: [int(x["listing_image_id"]) for x in galeri_oku(api)], lambda x: x == bek, f"{i + 1}. gorsel")
         n += 1
@@ -431,8 +453,7 @@ def uygula(api, shop, Y, H, durum_yol, out):
     if C["alan"]["description"] not in (duz(ham_aciklama(Y)), duz(yeni_metin(Y))) or any(
             t not in (metinler(Y).get(x), yeni_ceviri(Y).get(x)) for x, t in metinler(C).items() if x != "en"):
         dur("canli aciklama yedekten farkli; hicbir sey yazilmadi")
-    kalkan = [x for x in Y["secenek"] if x[0] != PLAN["kaldir_boy"]]
-    if C["secenek"] not in (Y["secenek"], kalkan):
+    if C["secenek"] not in (Y["secenek"], yeni_secenek(Y)):
         dur("canli secenek / fiyat / adet yedekten farkli; once yeni yedek alinmali, hicbir sey yazilmadi")
     if H["ad"] == "yeni" and (c := celiskiler(H["metin"], {x: dict(t, description=H["ceviri"].get(x, t["description"])) for x, t in Y["ceviri"].items()})):
         dur(f"aciklama yeni gorsellerle celisiyor: {c}; hicbir sey yazilmadi")
