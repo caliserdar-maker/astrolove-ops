@@ -22,8 +22,8 @@ on:
 jobs:
   serdar-onay:
     # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): mod=yaz + SEO51 ve mod=geri + GERIAL Serdar onayi ister (23 Ara: calisma ani kilidi); seo51_yaz.py geri yolu yedekten state korumasi
-    # olmadan updateListing yazar (taslaga yazim taslagi yayina alir, CLAUDE.md 7 Eyl). yedek / ham (salt okuma) ve yaz (yazmadan once
-    # canli state active denetimi) onaysiz; onay yanlissa onay sorulmaz, yazim adimi DUR verir.
+    # olmadan updateListing yazar (taslaga yazim taslagi yayina alir, CLAUDE.md 7 Eyl). yedek / ham (salt okuma) onaysiz;
+    # onay yanlissa onay sorulmaz, yazim adimi DUR verir.
     # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
     # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
     # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).

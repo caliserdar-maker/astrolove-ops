@@ -103,6 +103,7 @@ bekle("ayni burc, sol sag yok", degis(lambda x, k: (x.update(listing_id=S.ilan_n
 
 # --- tek burc posteri
 TEK = list(csv.DictReader(open(G.TEK_ILAN, encoding="utf-8")))
+AKREP_P, AKREP_D = (next(r["listing_id"] for r in TEK if (r["burc"], r["teslim"]) == ("SCORPIO", t)) for t in ("baski", "dijital"))
 BURC = sorted({b for c in CIFT for b in c.split("_")})
 if sorted((r["burc"], r["teslim"]) for r in TEK) != sorted((b, t) for b in BURC for t in ("baski", "dijital")) or len({r["listing_id"] for r in TEK} | {r["listing_id"] for f in (G.POSTER_ILAN, G.DIJITAL_ILAN) for r in csv.DictReader(open(f, encoding="utf-8"))}) != 24 + 156:
     hata.append("tek burc tablosu: 12 burc x 2, numaralar tekil ve cift ilanlarindan ayri olmali")
@@ -146,7 +147,8 @@ bekle("dijital isim ve not ayni burc adi", dij(isim1="Scorpio", mesaj="scorpio")
 _ayar = G.AYAR
 for ayar, isim, kaynak, neden in (({"acik": True, "tek_burc_acik": True}, "Mia", "etsy", "TEK_BURC_DIJITAL_KAPALI"), ({"tek_burc_dijital_acik": "true"}, "Mia", None, "TEK_BURC_DIJITAL_KAPALI"), ({"tek_burc_dijital_acik": True}, "Mia", None, None),
                                   ({"tek_burc_dijital_acik": True}, "", None, "TEK_BURC_ISIM_BOS"), ({"tek_burc_dijital_acik": True}, "", "etsy", "TEK_BURC_ISIM_BOS"), ({"tek_burc_dijital_acik": True}, "", "degisken", None),
-                                  ({"tek_burc_dijital_acik": True, "tek_burc_bos_yazisiz": True}, "", None, None)):
+                                  ({"tek_burc_dijital_acik": True, "tek_burc_bos_yazisiz": True}, "", None, None), ({"tek_burc_dijital_acik": True, "tek_burc_bos_yazisiz": [AKREP_D]}, "", "etsy", None),
+                                  ({"tek_burc_dijital_acik": True, "tek_burc_bos_yazisiz": ["1"]}, "", "etsy", "TEK_BURC_ISIM_BOS"), ({"tek_burc_dijital_acik": [AKREP_D]}, "Mia", "etsy", None)):
     G.AYAR = Path(tempfile.mkdtemp()) / "a.json"
     G.AYAR.write_text(json.dumps(ayar))
     bekle(f"dijital gercek siparis {ayar} isim={isim!r} kaynak={kaynak}", dij(lambda x, k: k.update(kaynak=kaynak), isim1=isim), neden, **({} if neden else {"isim1": isim.upper()}))
@@ -181,7 +183,8 @@ bekle("tek ayni alan iki kez", tek(lambda x, k: x["varyasyon"].append(dict(x["va
 bekle("tek adet 2", tek(lambda x, k: x.update(adet=2)), "ADET")
 eski = G.AYAR
 G.AYAR = Path(tempfile.mkdtemp()) / "a.json"
-for ayar, neden in (({"acik": True}, "TEK_BURC_KAPALI"), ({"acik": True, "tek_burc_acik": False}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": "evet"}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": True}, None)):
+for ayar, neden in (({"acik": True}, "TEK_BURC_KAPALI"), ({"acik": True, "tek_burc_acik": False}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": "evet"}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": True}, None),
+                    ({"tek_burc_acik": [AKREP_P]}, None), ({"tek_burc_acik": ["1"]}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": []}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": AKREP_P}, "TEK_BURC_KAPALI")):
     G.AYAR.write_text(json.dumps(ayar))
     bekle(f"tek gercek siparis, anahtar {ayar}", tek(lambda x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"isim1": "OLIVIA"}))
 G.AYAR = eski
@@ -245,12 +248,12 @@ for ad in ("Skip", "Joy", "Will", "Mark", "Art"):
     bekle(f"gercek ad {ad}", S.kur("ARIES_LEO", isim1=ad), isim1=ad.upper())
 for m in ("Just You & Me", "It was always you", "Our First Date", "Please Marry Me", "Signed in the stars", "Always", "You"):
     bekle(f"gercek mesaj {m}", S.kur("ARIES_LEO", mesaj=m), mesaj=m)
-# altin: 78 cift ilani eski altin; anahtar yalniz true iken baski posterlerini yeni altina gecirir, dijital ve tek burc degismez
+# altin: 78 cift ilani eski altin; anahtar yalniz true iken baski posterlerini yeni altina gecirir, dijital degismez; tek burc posteri anahtara bakmaz, hep yeni altin
 for ayar, bek in ((False, 1), (True, 2), ([], 1), (["TAURUS_VIRGO"], 1), (["TAURUS_VIRGO", "ARIES_LEO"], 2)):
     G.AYAR.write_text(json.dumps({"cift_yeni_altin": ayar}))
     bekle(f"cift poster altini, anahtar {ayar!r}", S.kur("ARIES_LEO"), altin=bek)
     bekle(f"cift dijital altini, anahtar {ayar!r}", S.kur("ARIES_LEO", teslim="dijital"), altin=1)
-    bekle(f"tek burc altini, anahtar {ayar!r}", tek(), altin=1)
+    bekle(f"tek burc altini, anahtar {ayar!r}", tek(), altin=2)
     bekle(f"listedeki cift, anahtar {ayar!r}", S.kur("TAURUS_VIRGO"), altin=2 if ayar is True or ayar and "TAURUS_VIRGO" in ayar else 1)
 for ayar in ("true", "TAURUS_VIRGO", 1, None, {"TAURUS_VIRGO": True}, ["VIRGO_TAURUS"], ["taurus_virgo"], ["TAURUS_VIRGO", "TAURUS_VIRGO"], ["TAURUS"], [1], [["TAURUS_VIRGO"]]):
     G.AYAR.write_text(json.dumps({"cift_yeni_altin": ayar}))
@@ -397,5 +400,25 @@ if G.dosya_adi(G.oku(tek())) != "AstroLoveArt_Scorpio_Midnight_Blue_16x20" or G.
     hata.append("dosya adi")
 if len(G.cizimler("LEO")[0]) != 12 or any("LEO" not in c.split("_") or c not in CIFT for c in G.cizimler("LEO")[0]) or G.cizimler("LEO")[1] != ["LEO"] or G.cizimler("LEO_LEO") != (["LEO_LEO"], ["LEO"]):
     hata.append("cizimler")
+# duran siparis: her neden icin tek cumle; genel cumleye yalniz bizim ic hatalarimiz duser (yeni bir neden cumlesiz eklenirse burada durur)
+import ast, contextlib, io                      # noqa: E401,E402
+kodlar = set()
+for n in ast.walk(ast.parse(Path(G.__file__).read_text(encoding="utf-8"))):
+    if isinstance(n, ast.Raise) and isinstance(n.exc, ast.Call) and getattr(n.exc.func, "id", "") == "Dur":
+        a_ = n.exc.args[0]
+        kodlar.add(a_.value if isinstance(a_, ast.Constant) else "ISIM" + a_.values[-1].value if isinstance(a_, ast.JoinedStr) else "")
+kodlar -= {""}
+GENEL = G.yapilacak("BOYLE_BIR_NEDEN_YOK")
+genel = {k for k in kodlar if G.yapilacak(k) == GENEL}
+IC = {"ANA_ILAN_TABLOSU", "SET_ILAN_TABLOSU", "HAYVAN_ILAN_TABLOSU", "AYAR_CIFT_YENI_ALTIN", "ALAN_DEGERI_YOK", "ALAN_TEKRARLI", "BILINMEYEN_ALAN", "ISIM_ALANI_YA_DA_BILINMEYEN_ALAN", "CIFT_BULUNAMADI"}
+if len(kodlar) < 30 or genel != IC or set(G.YAPILACAK) - kodlar - {"BURC_SECIMI_YOK_YA_DA_TANINMADI"}:
+    hata.append(f"yapilacak: cumlesi olmayan neden {genel ^ IC}, kullanilmayan cumle {set(G.YAPILACAK) - kodlar}")
+hata += [f"yapilacak uzun ya da cok satirli: {k}" for k in kodlar if len(G.yapilacak(k)) > 380 or "\n" in G.yapilacak(k) or '"' in k]
+kd = Path(tempfile.mkdtemp()) / "k.json"
+kd.write_text(json.dumps(hayvan("KEDI", "LEO", f=lambda v, x, k: v.pop(5))))
+with contextlib.redirect_stdout(io.StringIO()) as o_:
+    rc_ = G.main([str(kd), str(kd) + ".cikti"])
+if rc_ != 2 or o_.getvalue().splitlines() != ["GIRDI DUR SAHIP_ADI_ALANI_YOK", "YAPILACAK: " + G.YAPILACAK["SAHIP_ADI_ALANI_YOK"]]:
+    hata.append(f"duran siparis ciktisi {rc_} {o_.getvalue()}")
 print("\n".join(hata) or "test_girdi PASS")
 sys.exit(bool(hata))

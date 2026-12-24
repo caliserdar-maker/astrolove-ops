@@ -17,12 +17,14 @@ sys.path.insert(0, str(B))
 import girdi as G  # noqa: E402
 import kapi_tek as KT  # noqa: E402
 import sahte_siparis as S  # noqa: E402
+import uret as U  # noqa: E402
 
 T = Path(os.environ.get("TASARIM", "/yok")).resolve()
 if not (T / "uretici/tek_uret.py").is_file():
     print("test_kapi_tek ATLANDI: TASARIM paketi yok")
     sys.exit(3)
 HATA = []
+U.altin_ac(T / "standart/ALTIN2", "VIRGO_VIRGO")          # "baska burc" ornekleri kapida Basak tablosunu arar
 
 
 def uret(burc, renk, boy, isim, nt):
@@ -34,7 +36,8 @@ def uret(burc, renk, boy, isim, nt):
 
 
 def bak(ad, a, i, kalan=None):
-    f = [k for k, v in KT.olc(a, i, T).items() if not v[0]]
+    olc = KT.olc_yeni if kalan in (None, "altin_boya") else KT.olc      # olc_yeni ayni olcumler + boya karsilastirmasi (yavas): yalniz gereken ornekte
+    f = [k for k, v in olc(a, i, T).items() if not v[0]]
     ok = not f if kalan is None else kalan in f
     if not ok:
         HATA.append(ad)
@@ -113,7 +116,9 @@ for renk, k in (("Midnight Blue", "MB"), ("Pure White", "PW")):
     bak(f"{k} orta burc %5 kucuk", degis(buyut("orta", .95)), i, "yer_ve_buyukluk")
     bak(f"{k} halka sembolu duz renk", degis(boya("halka_LEO", (212, 160, 56))), i, "halka_tonu")
     bak(f"{k} halka sembolu gumus", degis(boya("halka_LEO", (150, 150, 150))), i, "halka_tonu")
-    bak(f"{k} isim gumus", degis(boya("isim", (150, 150, 150))), i, "altin_rengi")
+    bak(f"{k} isim gumus", degis(boya("isim", (150, 150, 150))), i, "altin_boya")
+    bak(f"{k} isim duz altin", degis(boya("isim", (212, 160, 56))), i, "altin_boya")
+    bak(f"{k} orta burc duz altin", degis(boya("orta", (212, 160, 56))), i, "altin_boya")
 
     def daire(b):                                          # 3'lu setin dairesi tek satilan posterde OLMAMALI
         x0, y0, x1, y1 = kut["halka_LEO"]

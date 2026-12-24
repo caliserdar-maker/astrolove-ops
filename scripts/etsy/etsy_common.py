@@ -86,7 +86,7 @@ def yazim_onay_kapisi(gonder, method, path, *govdeler, durum_oku=None):
             neden = "onaysiz taslak akisinin govdesi okunamadi"
         elif m == "PATCH" and dolu == [{"state": "inactive"}] and _TASLAK_KAPAT.fullmatch(path) and _taslak_akisi() == "u2-ilan-yazici.yml":
             return   # ACIL (Serdar 18 Ara: yeni ilan en cok DRAFT): taslak kendiliginden yayina ciktiysa kapatir; yayina ALAMAZ
-        elif any("state" in g for g in dolu):
+        elif any(str(a).strip().lower() == "state" for g in dolu for a in g):
             neden = "onaysiz taslak akisi state yazamaz"
         elif m == "POST" and _TASLAK_AC.fullmatch(path):
             return
@@ -94,6 +94,8 @@ def yazim_onay_kapisi(gonder, method, path, *govdeler, durum_oku=None):
             alt = _TASLAK_ALT.fullmatch(path.split("?", 1)[0])
             if not alt:
                 neden = "onaysiz taslak akisinin yazabilecegi uc degil"
+            elif m not in ("POST", "PUT"):
+                neden = "onaysiz taslak akisi silemez"
             elif durum_oku is None or durum_oku(int(alt.group(1))) != "draft":
                 neden = "ilan taslak degil: onaysiz yazilmaz"
             else:

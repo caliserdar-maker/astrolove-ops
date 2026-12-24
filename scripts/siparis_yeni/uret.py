@@ -24,9 +24,6 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from girdi import KOK, SET_DUVAR, SET_ONIZLEME, SET_PANO, cizimler, dosya_adi  # noqa: E402
 
-sys.path.insert(0, str(KOK / "scripts" / "siparis_onizle"))
-from kesit_olcum import onizleme_yap  # noqa: E402
-
 Image.MAX_IMAGE_PIXELS = None
 DIJITAL_HEDEF = 19_500_000                                 # Etsy siniri 20 MB (docs/OLCU_TABLOSU.md)
 KALITE = (100, 99, 98, 97, 96, 95)                         # 95 alti kullanilmaz: DUR
@@ -99,12 +96,20 @@ def ciz(i, T, gecici):
         return O.poster({"KEDI": "KEDI", "KOPEK": "KOPEK_2"}[i["hayvan"]], "B" if i["burc2"] else "A", *O.T.BOY[i["olcu"]], i["burc1"], i["isim1"], i["mesaj"],
                         i["burc2"] or None, i["isim2"] or None), O.BU.kaydet
     if "_" not in i["cift"]:                                # tek burc posteri
-        if i["teslim"] != "baski" or i["altin"] != 1:       # dijital ilan 5 oranlik paket ister: tek_dijital_uret.py
+        if i["teslim"] != "baski" or i["altin"] != 2:       # dijital ilan 5 oranlik paket ister: tek_dijital_uret.py
             raise SystemExit("DUR: tek burc dijital bu betikle uretilmez")
         if not (T / "uretici/parilti_tek.json").is_file():  # yoksa cizim kodu kendisi yeni yildiz yeri uretir
             raise SystemExit("DUR: paket")
+        b2 = f"{i['cift']}_{i['cift']}"                     # yeni altin (Serdar 23 Ara 13:35), burcun kendi ciftinin tablosu
+        sys.path.insert(0, str(T / "standart/ALTIN2"))
+        altin_ac(T / "standart/ALTIN2", b2)
+        import cift_hazirla as C
+        C.cift(b2), C.tek(i["cift"])
+        import cift_ciz as Z
+        Z.sec(b2)                                           # paketin ogeler dosyasinda cift sembolu yer tutucudur; secilmezse altin boyamasi durur
         import tek_uret as U
-        return U.poster1(i["cift"], i["renk"], *U.BOY[i["olcu"]], i["isim1"], i["mesaj"]), U.kaydet
+        import yeni_altin as YA
+        return YA.tek_poster(i["cift"], i["renk"], *U.BOY[i["olcu"]], i["isim1"], i["mesaj"]), U.kaydet
     import cift_hazirla as C
     C.cift(i["cift"])
     for b in set(i["cift"].split("_")):
@@ -132,11 +137,25 @@ def jpg_yaz(im, yol):
     raise SystemExit("DUR: JPG kalite 95'te bile 20 MB altina sigmiyor")
 
 
+def onizleme_yap(teslim, mo, uzun=2000, seed=7):
+    """Musteri onizlemesi. siparis_onizle/kesit_olcum.onizleme_yap ile ayni yontem (kayan noktada kucultme + TPDF + Gauss titresim, JPEG q95 luma, kroma 1,
+    4:4:4), TEK fark suzgec: BOX tam kat olmayan boyda (5x7, 11x14, A...) sirayla 1 / 2 ya da 2 / 3 pikseli ortaliyor, altin kenar dalgali cikiyordu;
+    BILINEAR = ucgen suzgec. Oradaki dosya eski siparis_v2 hattinin ONAYLI_BETIKLER'inde dondurulmus: bu yuzden degistirilmedi, burada kendi kopyasi var."""
+    with Image.open(teslim) as it:
+        rgb = it.convert("RGB")
+    k = uzun / max(rgb.size); hw = (round(rgb.width * k), round(rgb.height * k))
+    F = np.stack([np.asarray(c.convert("F").resize(hw, Image.BILINEAR), np.float32) for c in rgb.split()], -1); r = np.random.default_rng(seed)
+    n = r.random(F.shape, dtype=np.float32) - r.random(F.shape, dtype=np.float32) + r.standard_normal(F.shape, dtype=np.float32)
+    U, b = Image.fromarray(np.clip(np.round(F + n), 0, 255).astype(np.uint8)), io.BytesIO()
+    U.save(b, "JPEG", quality=95, subsampling=0); luma = list(Image.open(b).quantization[0])
+    U.save(mo, "JPEG", qtables=[luma, [1] * 64], subsampling=0, dpi=(300, 300), optimize=True)
+
+
 def set_onizleme(yollar, mo):
     """panolar yan yana, gri duvarda, tek onizleme (musteri seti asili gorsun)"""
     P = [Image.open(y).convert("RGB") for y in yollar]
     en, ara = SET_ONIZLEME
-    P = [p.resize((en, round(en * p.height / p.width)), Image.BOX) for p in P]
+    P = [p.resize((en, round(en * p.height / p.width)), Image.BILINEAR) for p in P]      # BOX tam kat olmayan boyda kenari dalgalandirir
     im = Image.new("RGB", (len(P) * (en + ara) + ara, P[0].height + 2 * ara), SET_DUVAR)
     for n, p in enumerate(P):
         im.paste(p, (ara + n * (en + ara), ara))

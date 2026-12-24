@@ -47,6 +47,7 @@ WF = KOK / ".github" / "workflows"
 CANLI = "inputs.apply && inputs.confirm == 'CANLI'"     # I4 5: confirm=CANLI degilse onay sorulmaz (kapi atlanir, girdi kapisi DUR)
 KAPILI = {"wp-listing-activate.yml": ("activate", CANLI),
           "ana-ilan.yml": ("ana-ilan", "(inputs.mod == 'yayin' && inputs.confirm == 'ANA_ILAN_YAYIN') || (inputs.mod == 'canli' && inputs.confirm == 'ANA_ILAN_CANLI')"),
+          "set-ilan.yml": ("set-ilan", "(inputs.mod == 'yayin' && inputs.confirm == 'SET_ILAN_YAYIN') || (inputs.mod == 'yenile' && inputs.confirm == 'SET_ILAN_YENILE')"),
           "dijital77.yml": ("dijital77", "(inputs.mod == 'etkinlestir-hepsi' && inputs.confirm == 'DIJITAL77_YAYIN') || (inputs.mod == 'tek' && inputs.confirm == 'DIJITAL77_TEK') || (inputs.mod == 'parti' && inputs.confirm == 'DIJITAL77_PARTI')"),
           "pod-night.yml": ("night", "!inputs.dry_run"),
           "pod-desc-update.yml": ("desc", "!inputs.dry_run"),
@@ -60,7 +61,7 @@ KAPILI = {"wp-listing-activate.yml": ("activate", CANLI),
           "pod-desc-set.yml": ("desc", CANLI),      # I4 4: pod_desc_set.py --allow-draft taslaga yazar
           "magaza-standart-guncelle-258.yml": ("magaza_258_standart", "!inputs.dry_run && inputs.confirm == 'MAGAZA_258_STANDART'"),   # 23 Ara (Merkez)
           "seo51.yml": ("is", "(inputs.mod == 'geri' && inputs.onay == 'GERIAL') || (inputs.mod == 'yaz' && inputs.onay == 'SEO51')")}   # I4 4: seo51_yaz geri yolu korumasiz
-BEKLENEN = {"ana_ilan_ac": "aktif", "dijital77": "aktif", "pod_publish": "aktif", "u2_ilan_yazici": "aktif", "wp_ilan_yayinla": "aktif",
+BEKLENEN = {"ana_ilan_ac": "aktif", "set_ilan_ac": "aktif", "dijital77": "aktif", "pod_publish": "aktif", "u2_ilan_yazici": "aktif", "wp_ilan_yayinla": "aktif",
             "pod_crosslink": "taslak", "pod_desc_update": "taslak", "pod_inventory_update": "taslak", "pod_listing_create": "taslak",
             "pod_listing_update": "taslak", "wp_listing_update": "taslak", "xsell_links": "taslak", "pod_desc_set": "taslak",
             "seo51_yaz": "taslak", "magaza_standart_guncelle_258": "taslak"}
@@ -148,7 +149,7 @@ def test_b_bilinen_fail():
         print(f"  bilinen FAIL ({ad}): {h[0]}")
     assert not kotu, f"FAIL vermesi gereken hal PASS: {kotu}"
     assert n >= len(KAPILI) * 21, n
-    assert len(KAPILI) == 15
+    assert len(KAPILI) == 16
     yeni = "on: workflow_dispatch\njobs:\n  x:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: python3 scripts/etsy/pod_publish.py --apply\n"
     assert _denetle("yeni.yml", yeni)
     yeni_t = yeni.replace("pod_publish.py --apply", "xsell_links.py --mode digital --apply")
@@ -602,7 +603,7 @@ def _kos_isaret(adim, **e):
 
 def test_j_isaret_yalniz_sablonda():
     """SERDAR_YAYIN_ONAY sablon disinda gecerse FAIL (kilit elle acilamaz); onayli bicimler PASS."""
-    for ad in list(KAPILI) + ["u2-ilan-yazici.yml", "set-ilan.yml"]:
+    for ad in list(KAPILI) + ["u2-ilan-yazici.yml"]:
         assert not _denetle(ad, _oku(ad)), ad
     t, u2 = _oku("set-ilan.yml"), _oku("u2-ilan-yazici.yml")
     m258 = _oku("magaza-standart-guncelle-258.yml")

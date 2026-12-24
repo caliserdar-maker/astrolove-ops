@@ -149,7 +149,11 @@ ortam(**aks("set-ilan.yml", "refs/heads/dal"))
 k("C baska daldan taslak akisi da yasak", dene(TASLAK_AC["createDraft"]) == "KILIT")
 ortam(**aks("x-set-ilan.yml"))
 k("C benzer adli is akisi yasak", dene(TASLAK_AC["createDraft"]) == "KILIT")
-k("C dize govde yasak (state gizlenemez)", dene(lambda a: a._call("POST", f"{S}/listings", data="title=x&state=active", tek=True)) == "KILIT")
+ortam(**aks("set-ilan.yml"))
+k("C dict disi govde yasak, ' state' gizlenemez", {dene(lambda a, g=g: a._call("POST", f"{S}/listings", data=g, tek=True)) for g in
+  ("title=x&state=active", [("state", "active")], "title=x", {"title": "x", " State": "active"})} == {"KILIT"})
+k("C taslakta silme yok (properties, soru, envanter)", {dene(lambda a, y=y: a.delete(y), "draft") for y in
+  (f"{S}/listings/{L}/properties/200", f"{S}/listings/{L}/personalization", f"/listings/{L}/inventory", f"{S}/listings/{L}/variation-images")} == {"KILIT"})
 KAPAT = lambda g, y=f"{S}/listings/{L}", m="PATCH": dene(lambda a: a._call(m, y, data=g, tek=True), "active")   # noqa: E731
 for wf in E.TASLAK_AKIS:
     ortam(**aks(wf))

@@ -234,7 +234,7 @@ def onizleme(yollar, mo):
     duvar, f = np.ones(im.shape[:2], bool), []
     for n, p in enumerate(P):
         d = np.s_[ara:ara + boy, ara + n * (en + ara):ara + n * (en + ara) + en]
-        f.append(round(float(np.abs(np.asarray(p.resize((en, boy), Image.BOX), np.float32) - im[d]).mean()), 2))
+        f.append(round(float(np.abs(np.asarray(p.resize((en, boy), Image.BILINEAR), np.float32) - im[d]).mean()), 2))
         duvar[d] = False
     f.append(round(float(np.abs(im[duvar] - np.float32(SET_DUVAR)).mean()), 2))
     return max(f) < E_ONIZLEME, f

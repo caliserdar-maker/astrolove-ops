@@ -472,7 +472,7 @@ def denetle(kisisel, klasor, T):
             o.update(olc(np.asarray(im), i, T))
         else:                                              # tek burc posteri
             import kapi_tek
-            o.update(kapi_tek.olc(np.asarray(im), i, T))
+            o.update(kapi_tek.olc_yeni(np.asarray(im), i, T))
         d = onizleme_denetle(yol, klasor / f"{ad}_Preview.jpg")
         o["onizleme"] = (d["musteri_PASS"], d["musteri_icerik_fark"])
     return o

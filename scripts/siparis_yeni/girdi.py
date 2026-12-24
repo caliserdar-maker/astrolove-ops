@@ -61,6 +61,44 @@ class Dur(Exception):
     pass
 
 
+FORMLA = "dogrusunu siparis-yeni formuna (kaynak: degisken, ayni siparis no) yaz"
+SOR = "musteriye sor (mesaji Serdar gonderir), cevabi siparis-yeni formuna (kaynak: degisken, ayni siparis no) yaz"
+YAPILACAK = {      # duran siparis icin tek cumle: ne yapilacak. Deger (isim, mesaj) yazilmaz
+    "KALEM_SAYISI": "sipariste birden cok urun var (ya da urun okunamadi): Etsy'de siparise bak, her urunu ayri formla uret (kaynak: degisken, ayni siparis no); onceki kosu bitince "
+                    "sonrakini baslat, 2. urunden itibaren yeniden_uret isaretli",
+    "ADET": "ayni posterden 1'den fazla istenmis ya da adet okunamadi: Etsy'de siparise bak, " + FORMLA + "; dosya hepsi icin bir kez uretilir, kac tane basilacagi basicida girilir",
+    "SAHIP_ADI_ALANI_YOK": "Etsy sahip adi kutusunu gondermedi (musteri bos birakinca boyle olur): Etsy'de siparise bak ve formu doldur (kaynak: degisken, ayni siparis no, urun: kedi ya da kopek, "
+                           "teslim: baski, 1. burc ve isim hayvanin, mesaj); sahip istenmediyse 2. burc \"-\" ve 2. isim bos, istendiyse ikisi de dolu",
+    "SAHIP_SECILDI_AMA_ADI_YOK": "musteri sahip burcunu secmis ama adini yazmamis: adi " + SOR,
+    "SAHIP_ISTENMEDI_AMA_ADI_YAZILMIS": "musteri sahip istemedigini secmis ama ad yazmis: hangisini istedigini " + SOR,
+    "ISIM_YA_DA_NOT_ALANI_YOK": "Etsy isim ya da not kutusunu gondermedi (musteri bos birakinca boyle olur): Etsy'de siparise bak, " + FORMLA + " (2. burc \"-\"); not bossa bos birak, "
+                                "dijital ilanda isim bossa isim kutusuna burc adini yaz ve boyu \"-\" birak",
+    "TEK_BURC_ISIM_BOS": "musteri isim yazmamis, ilan metni bos isimde burc adi yazilacagini soyluyor: siparis-yeni formunda (kaynak: degisken, ayni siparis no, 2. burc \"-\") isim kutusuna burc adini yaz",
+    "ISIM_VE_NOT_AYNI_BURC_ADI": "isim ve not ayni burc adi: hangisinin yazilacagini " + SOR,
+    "RENK_IKI_YERDE_FARKLI": "musteri iki yerde farkli renk secmis: hangisini istedigini " + SOR,
+    "KISISELLESTIRME_EKSIK": "bir isim ya da mesaj eksik: Etsy'de siparise bak, eksik olani " + SOR,
+    "YER_TUTUCU_CEVAP": "isim ya da mesaj yerine \"none\", \"blank\" gibi bir cevap yazilmis: Etsy'de siparise bak, ne istendigini " + SOR,
+    "MESAJ_ALANI_YOK": "Etsy mesaj kutusunu gondermedi (musteri bos birakinca boyle olur): Etsy'de siparise bak, " + FORMLA + "; musteri hicbir sey yazmadiysa iki isim ve mesaj kutusunu bos birak",
+    "BURC_SECIMI_YOK_YA_DA_TANINMADI": "burc secimi okunamadi: Etsy'de siparise bak, " + FORMLA,
+    "RENK": "renk okunamadi ya da secilen eski renk yeni tasarimda yok: Etsy'de siparise bak, renk formda varsa " + FORMLA + "; yoksa 6 renkten hangisini istedigini musteriye sor (mesaji Serdar gonderir)",
+    "OLCU": "boy okunamadi ya da bu tasarimda yok: Etsy'de siparise bak, boy bu urunde satiliyorsa " + FORMLA + " (24x30 yalniz cift posterinde, sette 7 boy var); satilmiyorsa hangi boyu istedigini musteriye sor (mesaji Serdar gonderir)",
+    "ILAN_BILINMIYOR": "bu ilan yeni siparis sisteminde yok: siparis konusuna ilan adini yaz",
+}
+
+
+def yapilacak(neden):
+    """DUR nedeni -> insanin yapacagi tek is (tek cumle)"""
+    if neden in YAPILACAK:
+        return YAPILACAK[neden]
+    if neden.endswith("_KAPALI"):
+        return "bu urunun siparis yolu kapali: acilmasi Serdar'in onayini ister, siparis konusuna yaz"
+    if neden.endswith("_UZUN"):
+        return "isim ya da mesaj sigmayacak kadar uzun (isim 11, mesaj 35 karakter): kisa halini " + SOR
+    if neden.endswith("GORUNMEZ_KARAKTER"):
+        return "yazida satir sonu ya da gorunmez karakter var: Etsy'de siparise bak, " + FORMLA
+    return "siparis beklenmeyen bicimde geldi: dosya uretilmedi, siparis konusuna bu hata adini yaz"
+
+
 def hayvan_soru(h):
     """kedi / kopek ilaninin sorulari: (hayvanin burcu, hayvanin adi, sahip secimi, sahip adi)"""
     return f"Your {HAYVAN[h]}'s zodiac sign", f"Your {HAYVAN[h]}'s name", "Add the owner? Choose their sign", "Owner's name (only if you add the owner)"
@@ -295,9 +333,11 @@ def oku_hayvan(k, x):
                 renk=kod, renk_ad=ad, olcu=olcu, teslim="baski", klasik=False, altin=2)
 
 
-def acik(ad):
-    """urune ozel anahtar (config/siparis_yeni.json): "tek_burc_acik", "ana_ilan_acik", "set3_acik", "set2_acik", "hayvan_acik"; cift anahtarindan ayri, yalniz true acar."""
-    return json.loads(AYAR.read_text(encoding="utf-8")).get(ad) is True
+def acik(ad, lid=None):
+    """urune ozel anahtar (config/siparis_yeni.json): "tek_burc_acik", "ana_ilan_acik", "set3_acik", "set2_acik", "hayvan_acik"; cift anahtarindan ayri, yalniz true acar.
+    Deger ilan numarasi listesi de olabilir (or. ["4644917222"]): yalniz o ilanlar acilir (tek ilan denemesi); ilan sormayan yerde liste KAPALI sayilir."""
+    d = json.loads(AYAR.read_text(encoding="utf-8")).get(ad)
+    return d is True or (isinstance(d, list) and lid is not None and str(lid) in d)
 
 
 def cift_altin(cift):
@@ -314,7 +354,7 @@ def cift_altin(cift):
 
 def oku_tek_dijital(k, x, burc):
     """Tek burc DIJITAL ilani: 5 oran, JPG + PDF, beyaz kopya, kilavuz (tek_dijital_uret.py). Ilanda boy sorulmaz, renk TEK yerde sorulur (canli okuma 23 Ara)."""
-    if k.get("kaynak") != "sahte" and not acik("tek_burc_dijital_acik"):
+    if k.get("kaynak") != "sahte" and not acik("tek_burc_dijital_acik", x.get("listing_id")):
         raise Dur("TEK_BURC_DIJITAL_KAPALI")
     ad = [temiz(v["ad"]) for v in x.get("varyasyon") or []]
     if len(set(ad)) != len(ad):
@@ -326,7 +366,7 @@ def oku_tek_dijital(k, x, burc):
     if r not in RENK:
         raise Dur("RENK")
     isim, nt = tek_yazi(v, burc)
-    if not isim and k.get("kaynak") not in ("sahte", "degisken") and not acik("tek_burc_bos_yazisiz"):
+    if not isim and k.get("kaynak") not in ("sahte", "degisken") and not acik("tek_burc_bos_yazisiz", x.get("listing_id")):
         raise Dur("TEK_BURC_ISIM_BOS")                     # canli ilan metni "bos birakirsan burc adi yazilir" diyor, yeni kural yazisiz: metin degisene kadar insan bakar
     kod, renk_ad = RENK[r]
     return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=renk_ad, olcu=TEK_DIJITAL_OLCU, teslim="dijital", klasik=not isim and not nt, altin=2)
@@ -350,7 +390,7 @@ def oku_tek(k, x, burc, teslim):
     """Tek burc posteri. Yazi kurali (Serdar 23 Ara): isim ve not istege bagli; ikisi de bos = YAZISIZ poster; isim altina burc adi yazilmaz."""
     if teslim != "baski":
         return oku_tek_dijital(k, x, burc)
-    if k.get("kaynak") != "sahte" and not acik("tek_burc_acik"):
+    if k.get("kaynak") != "sahte" and not acik("tek_burc_acik", x.get("listing_id")):
         raise Dur("TEK_BURC_KAPALI")
     ad = [temiz(v["ad"]) for v in x.get("varyasyon") or []]
     if len(set(ad)) != len(ad):
@@ -370,7 +410,7 @@ def oku_tek(k, x, burc, teslim):
         raise Dur("OLCU")
     isim, nt = tek_yazi(v, burc)
     kod, ad = RENK[r1]
-    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt, altin=1)
+    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt, altin=2)
 
 
 def dosya_adi(i):
@@ -394,6 +434,7 @@ def main(a):
         i = oku(json.loads(Path(a[0]).read_text(encoding="utf-8")))
     except Dur as e:
         print(f"GIRDI DUR {e}")
+        print(f"YAPILACAK: {yapilacak(str(e))}")
         return 2
     os.umask(0o077)
     Path(a[1]).write_text(json.dumps(i, ensure_ascii=False), encoding="utf-8")

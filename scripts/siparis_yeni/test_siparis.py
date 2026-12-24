@@ -542,6 +542,18 @@ rc, o = kos(g, kaynak="etsy", receipt=R)
 t("sahip burcu secili, adi bos -> uretilmez, belirsiz", rc == 1 and "SAHIP_SECILDI_AMA_ADI_YOK" in o + str(durum(g)) and not sip(g), (o, durum(g)))
 rc, o = kos(g, **{**HF, "receipt": R})
 t("ayni siparis formla cozulur: uretilir, fark yazilir", rc == 0 and len(sip(g)) == 3 and "farkli" in durum(g)["neden"], (o, durum(g)))
+# Etsy bos kutuyu hic gondermez (olculdu 2 Ara siparisi): durur, ne yapilacagi hem kosuda hem link listesinde yazar; formla cozulur
+g = hayvan_kur(b2="", i2="", hayvan=True)
+f = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
+k = json.loads(f.read_text())
+once_ = len(k["kalemler"][0]["varyasyon"])
+k["kalemler"][0]["varyasyon"] = [v for v in k["kalemler"][0]["varyasyon"] if v["deger"]]
+f.write_text(json.dumps(k))
+rc, o = kos(g, kaynak="etsy", receipt=R)
+t("yalniz kedi, sahip adi kutusu hic gelmedi -> uretilmez, NE YAPILACAK yazar", rc == 1 and len(k["kalemler"][0]["varyasyon"]) == once_ - 1 and not sip(g) and "::error title=NE YAPILACAK::Etsy sahip adi" in o
+  and "SAHIP_ADI_ALANI_YOK" in durum(g)["neden"] and durum(g)["neden"].rstrip().endswith("ikisi de dolu"), (o, durum(g)))
+rc, o = kos(g, **{**HF, "burc2": "-", "isim2": "", "receipt": R})
+t("ayni siparis formla (yalniz kedi) uretilir", rc == 0 and len(sip(g)) == 3 and durum(g)["durum"] == "kontrol_et", (o, durum(g)))
 g = hayvan_kur("KOPEK", hayvan=True)
 rc, o = kos(g, **{**HF, "receipt": R})
 t("sipariste kopek, formda kedi -> DURUR", rc == 1 and "siparisinde yok" in o and not sip(g), o)
@@ -629,7 +641,7 @@ for f, bek in (("siparis-otomatik.yml", ["config/siparis_yeni.json"]), ("siparis
          if "scripts/siparis_otomatik/" in str((x.get("with") or {}).get("sparse-checkout"))]
     t(f"{f}: anahtar ve ilan listeleri indirilen dosyalar arasinda", len(s) == 1 and set(bek) <= set(s[0]), s)
 ay = json.loads((KOK / "config/siparis_yeni.json").read_text(encoding="utf-8"))
-t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and isinstance(ay.get("tek_burc_acik"), bool) and isinstance(ay.get("ana_ilan_acik"), bool) and isinstance(ay.get("set3_acik"), bool) and isinstance(ay.get("set2_acik"), bool) and isinstance(ay.get("hayvan_acik"), bool), ay)
+t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and all(isinstance(v, bool) or (isinstance(v, list) and v and all(isinstance(n, str) and n.isdigit() for n in v)) for v in (ay.get("tek_burc_acik"), ay.get("tek_burc_bos_yazisiz"))) and isinstance(ay.get("ana_ilan_acik"), bool) and isinstance(ay.get("set3_acik"), bool) and isinstance(ay.get("set2_acik"), bool) and isinstance(ay.get("hayvan_acik"), bool), ay)
 al_ = ay.get("cift_yeni_altin")
 t("depodaki yeni altin anahtari: false ya da izinli cift listesi", al_ is False or (isinstance(al_, list) and set(al_) <= {"TAURUS_VIRGO"} and len(al_) == len(set(al_))), al_)   # yeni cift = Serdar onayi: bu kume de degisir
 y = (KOK / ".github/workflows/siparis-yeni.yml").read_text(encoding="utf-8")
