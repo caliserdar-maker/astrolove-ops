@@ -231,13 +231,15 @@ def onizleme(yollar, mo):
     boy = round(en * P[0].height / P[0].width)
     if im.shape != (boy + 2 * ara, len(P) * (en + ara) + ara, 3):
         return False, list(im.shape)
-    duvar, f = np.ones(im.shape[:2], bool), []
+    duvar, f, g = np.ones(im.shape[:2], bool), [], []
     for n, p in enumerate(P):
         d = np.s_[ara:ara + boy, ara + n * (en + ara):ara + n * (en + ara) + en]
-        f.append(round(float(np.abs(np.asarray(p.resize((en, boy), Image.BILINEAR), np.float32) - im[d]).mean()), 2))
+        kucuk = np.asarray(p.resize((en, boy), Image.BILINEAR), np.float32)
+        f.append(round(float(np.abs(kucuk - im[d]).mean()), 2))
+        g.append(K.blok_farki(kucuk, im[d]))
         duvar[d] = False
     f.append(round(float(np.abs(im[duvar] - np.float32(SET_DUVAR)).mean()), 2))
-    return max(f) < E_ONIZLEME, f
+    return max(f) < E_ONIZLEME and max(g) < K.E_ONIZLEME_BLOK, [f, g]
 
 
 def denetle(i, klasor, T):
@@ -257,4 +259,7 @@ def denetle(i, klasor, T):
         o.update({on + k: v for k, v in tek.items()})
     if all(v[0] for k, v in o.items() if k.endswith("piksel")):
         o["onizleme"] = onizleme(yollar, mo)
+        with Image.open(mo) as g:                           # ekranda gorulen dosya: zemin halkasiz, lekesiz ve ortak aractan (Serdar 23 Ara)
+            z = K.zemin_kapisi(g)
+        o["halkasiz_onizleme"] = (z["gecti"], [z[x] for x in ("neden", "halka", "leke", "kum")])
     return o
