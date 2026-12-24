@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """2027 cift takviminin son kontrolu (24 Ara 2026; ozel_kapi.py cagirir). Uretim kodu cagrilmaz: bitmis sayfalarin goruntusunden olculur.
 Kapak (halka, cift sembolu, iki burc, iki isim, kapak satiri, zemin), her sayfanin basligindaki cift, 12 ayin gun izgarasi ve kisisel tarihlerin kalp isaretleri siparisle karsilastirilir."""
+import ast
 import calendar
+import datetime
 import itertools
 
 import cv2
@@ -197,6 +199,31 @@ def tarihler(i):
     return o
 
 
+CEMBER = [(m, g) for m, n in enumerate((31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31), 1) for g in range(1, n + 1)]
+
+
+def orta_gunler(*dogum):
+    """iki dogum gununun ("[YYYY-]AA-GG") iki ortasi: once ilk gunden ikinciye, sonra yilin obur yani. 365 gunluk elle sayilan cember, tarih kitapligi yok. Donus: [(uzunluk, (ay, gun))]"""
+    b = [(m, 28 if (m, g) == (2, 29) else g) for m, g in ([int(v) for v in t.split("-")[-2:]] for t in dogum)]
+    x, y = sorted(CEMBER.index(v) for v in b)
+    def orta(bas, n):                                      # iki uca uzakligi en esit gun; esitse ilki
+        return n, CEMBER[(bas + min(range(n + 1), key=lambda k: (abs(2 * k - n), k))) % 365]
+    return b, [orta(x, y - x), orta(y, 365 - y + x)]
+
+
+def ortak_gun(i, T):
+    """Our Day: uretenin hesabi (run18.our_days) burada ayri sayilanla ayni olmali (24 Ara 2026: eski hesap ciftlerin yaklasik % 22'sinde ikinci gunu bir gun erken veriyordu)"""
+    if not (i["dogum1"] and i["dogum2"]):
+        return True, None
+    b, L = orta_gunler(i["dogum1"], i["dogum2"])
+    bek = [] if L[0][0] in (0, 1, 364) else [g for _, g in L]
+    f = next(n for n in ast.parse((T / "takvim/astro/run18.py").read_text(encoding="utf-8")).body if isinstance(n, ast.FunctionDef) and n.name == "our_days")
+    D = {"date": datetime.date, "timedelta": datetime.timedelta}
+    exec(compile(ast.Module([f], []), "run18", "exec"), D)      # yalniz bu islev: dosyanin kalani gokyuzu dosyasi ister
+    v = [(d.month, d.day) for d in D["our_days"](*(datetime.date(2027, *t) for t in b))]
+    return v == bek, (v, bek)
+
+
 def rakam_yakin(S, v, olc):
     """hucrede "<N> years" bekleniyor (S = [yazi, N]): yakin bir sayi N kadar uyuyorsa True (yanlis sayi basilmis olabilir)"""
     if len(S) != 2 or not S[1].isdigit() or S[1][0] == "0":
@@ -251,6 +278,7 @@ def dijital(i, T, K, kapi):
     o = {"dosyalar": (len(L) == 2 * len(kod) and all(sum(n.startswith("AstroLoveArt_Calendar_2027_") and n.endswith(f"_{r}_{b}.pdf") for n in L) == 1 for r in kod.values() for b in ("US_Letter", "A4")), sorted(L))}
     if not o["dosyalar"][0]:
         return o
+    o["Our Day iki dogum gununun ortasi"] = ortak_gun(i, T)
     bek = tarihler(i)
     for k, r in kod.items():
         for b, boy in (("US_Letter", (612, 792)), ("A4", (595.2, 841.92))):
@@ -305,6 +333,7 @@ def basili(i, T, K, kapi):
     o = {"dosyalar": (len(L) == 26 and all(n.startswith("AstroLoveArt_Calendar_2027_") and n.endswith(f"_{i['renk_ad']}_Print_{s}.png") for n, s in zip(L, son)), L[:3])}
     if not o["dosyalar"][0]:
         return o
+    o["Our Day iki dogum gununun ortasi"] = ortak_gun(i, T)
     bek, bas = tarihler(i), None
     for n, s in zip(L, son):
         im = Image.open(K / n)

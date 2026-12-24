@@ -239,11 +239,10 @@ def _bulusma(i, T, K, g):
     if not all(v[0] for k, v in o.items() if "sayfa sayisi" in k):
         return o
     d = pdf_kapi.duz
-    ay = lambda t: datetime.datetime.strptime(t.replace("February 29", "February 28") + " 2023", "%B %d %Y")
-    d1, d2 = sorted(ay(i[k]) for k in ("dogum1", "dogum2"))
-    fark = (d2 - d1).days
-    yakin = min(fark, 365 - fark) <= 4                     # 0-3 gun: baska kart yazisi; sinirda (29 Subat) ikisi de olabilir
-    orta = d1 + datetime.timedelta(fark // 2) if fark <= 182 else d2 + datetime.timedelta((365 - fark) // 2)
+    _, L = takvim_kapi.orta_gunler(*(datetime.datetime.strptime(i[k] + " 2024", "%B %d %Y").strftime("%m-%d") for k in ("dogum1", "dogum2")))
+    fark, (om, og) = min(L)                                # kisa yol
+    yakin = fark <= 4                                      # 0-3 gun: baska kart yazisi; sinirda (29 Subat) ikisi de olabilir
+    orta = f"{ozel.dogum.AY[om - 1]} {og}"
     for x, p in P.items():
         if x.startswith("Extras"):
             o[f"{x}: isimler"] = (sik(f"{d(A)}+{d(B)}") in sik(p.metin), None)
@@ -255,7 +254,7 @@ def _bulusma(i, T, K, g):
         o[f"{x}: ozel gun"] = (f"Save this card for {i['gun'] or 'your anniversary'}." in t, None)
         o[f"{x}: yer"] = (f"arrive separately. Meeting place: {d(i['yer']) or 'somewhere you both like'}." in t, None)
         o[f"{x}: sarki"] = ((f"Dance to “{d(i['sarki'])}” and" in t and "One slow song" not in t) if i["sarki"] else "One slow song" in t, None)
-        o[f"{x}: iki dogum gunu"] = (f"{orta:%B} {orta.day} is halfway between {d(A)}'s birthday and {d(B)}'s." in t or (yakin and ("your birthdays are only days apart" in t or "share a birthday" in t)), None)
+        o[f"{x}: iki dogum gunu"] = (f"{orta} is halfway between {d(A)}'s birthday and {d(B)}'s." in t or (yakin and ("your birthdays are only days apart" in t or "share a birthday" in t)), None)
         if x == "Phone":
             continue
         s = [p.resim(n, 300).astype(int) for n in range(1, 22, 2)]
@@ -426,8 +425,8 @@ def saat12(s):
     return f"{h % 12 or 12}:{d} {'PM' if h >= 12 else 'AM'}"
 
 
-# kapaktaki satirlarin yeri (sayfa yuksekliginin orani): isim, tarih, yer. Olcum: 24 Ara, 3 sahte siparis
-RAPOR_KAPAK = {"1_Report_Tablet_or_Print": ((.675, .745), (.812, .8525), (.8555, .90)), "2_Report_for_Phone": ((.585, .662), (.7255, .7655), (.7657, .812))}
+# kapaktaki satirlarin yeri (sayfa yuksekliginin orani): isim, tarih, yer. Olcum: 24 Ara, 5 sahte siparis
+RAPOR_KAPAK = {"1_Report_Tablet_or_Print": ((.675, .745), (.812, .8525), (.8555, .90)), "2_Report_for_Phone": ((.585, .662), (.7255, .769), (.769, .812))}
 
 
 RAPOR_SAYFA = {"1_Report_Tablet_or_Print": {True: 28, False: 22}, "2_Report_for_Phone": {True: 30, False: 24}}      # ithafsiz sayfa sayisi: {saat var, yok}
@@ -439,7 +438,7 @@ def dogumraporu(i, T, K):
     isim, renk, saat, d = pdf_kapi.duz(i["isim1"]), i["renk"], i["saat"], pdf_kapi.duz
     T0 = datetime.date.fromisoformat(i["tarih"])
     tarih = f"{ozel.dogum.AY[T0.month - 1]} {T0.day}, {T0.year}"
-    harf = ozel.latin_harf(i["isim1"])
+    harf = dosya_ad(i["isim1"])
     ad = {x: f"AstroLoveArt_{x}_{harf}.pdf" for x in RAPOR_KAPAK}
     o = {"dosyalar": ({p.name for p in K.iterdir()} == set(ad.values()), sorted(p.name for p in K.iterdir()))}
     if not o["dosyalar"][0]:
@@ -475,8 +474,11 @@ def dogumraporu(i, T, K):
         F = T / "standart/SON/kod/run"
         for (u, al), n, soz, f in zip(RAPOR_KAPAK[x], ("isim", "tarih", "yer"), (isim.upper(), tarih + (f" · {saat12(saat)}" if saat else ""), d(i["yer"])),
                                       ((F / "Cinzel-VF.ttf", 700, .12), *[(F / "Corm-Italic-VF.ttf", 600, .02)] * 2)):
-            o[f"{x}: kapakta {n}"] = ayni(m[int(u * H):int(al * H), 300:1700], yazi_maske(soz, *f, lnum=n != "isim"), 120)
-        k = m[int(.13 * H):int(.53 * H)]
+            b = m[int(u * H):int(al * H), 300:1700]
+            if n == "isim" and m[int(u * H):int(al * H), 270:310].any():      # uzun isim bu kesite sigmaz, harfi de kucuk: iki kat cozunurlukte, genis kesit
+                b = altin(p.resim(0, 4000), renk)[int(u * 2 * H):int(al * 2 * H), 300:3700]
+            o[f"{x}: kapakta {n}"] = ayni(b, yazi_maske(soz, *f, lnum=n != "isim"), 120)
+        k = m[int(.13 * H):int(.6 * H)]
         y, xx = np.ogrid[:k.shape[0], :k.shape[1]]
         n, e, st, _ = cv2.connectedComponentsWithStats(k.astype(np.uint8), connectivity=8)
         ic = [c for c in range(1, n) if st[c, 0] > 400 and st[c, 0] + st[c, 2] < 1600 and st[c, 4] > 3000]      # halka genis, yildiz kucuk
@@ -484,7 +486,7 @@ def dogumraporu(i, T, K):
         w = beklenen_zemin(renk, 250, round(250 * H / 2000), T)
         fz = np.abs(cv2.resize(a, w.shape[1::-1], interpolation=cv2.INTER_AREA).astype(float) - w).max(2)
         o[f"{x}: kapak zemini secilen renk"] = (float(np.median(fz)) <= 8, round(float(np.median(fz)), 2))
-    o["iki dosyada ayni tablo"] = (len({sik(s.partition("Where everything was")[2])[:300] for s in tablo.values()}) == 1, None)
+    o["iki dosyada ayni tablo"] = (len({sik(re.split(r"(?<=Mutable) ?\d+", s.partition("Where everything was")[2])[0]) for s in tablo.values()}) == 1, None)
     return o
 
 

@@ -375,5 +375,19 @@ with tempfile.TemporaryDirectory() as td:
         cagri = (td / "kayit").is_file() and "poppler-utils" in (td / "kayit").read_text()
         (cagri, r.returncode == 0) == bek_ or hata.append(f"poppler.sh {kurar} {var}: {cagri} {r.returncode} {r.stderr[:100]}")
 '"$URUN" = takvim ]; then bash "$S/poppler.sh"' in (Path(__file__).resolve().parent / "hat.sh").read_text() or hata.append("hat.sh poppler.sh cagirmiyor")
+# --- iki dogum gununun ortasi: artik yil gunu yutmaz; ureten eski hesapla gelirse kapi durdurur
+for d1, d2, bek_ in (("04-30", "12-31", [(8, 30), (3, 1)]), ("07-16", "12-27", [(10, 6), (4, 6)]), ("02-27", "11-08", [(7, 4), (1, 2)]), ("02-29", "12-31", [(7, 31), (1, 29)])):
+    v = [g for _, g in takvim_kapi.orta_gunler(d1, d2)[1]]
+    v == bek_ or hata.append(f"orta gun {d1} {d2}: {v}")
+OUR = """def our_days(b1, b2):
+    d1, d2 = sorted((b1, b2)); L = (d2 - d1).days
+    if L <= 1 or L >= 364: return []
+    return [d1 + timedelta(days=L // 2), (date(%s, d2.month, d2.day) + timedelta(days=(365 - L) // 2)).replace(year=2027)]
+"""
+with tempfile.TemporaryDirectory() as td:
+    (Path(td) / "takvim/astro").mkdir(parents=True)
+    for yil, a, b, bek_ in ((2026, "07-16", "12-27", True), (2027, "07-16", "12-27", False), (2027, "02-27", "11-08", True), (2026, "05-05", "05-06", True), (2026, "05-05", "", True)):
+        (Path(td) / "takvim/astro/run18.py").write_text(OUR % yil)
+        takvim_kapi.ortak_gun({"dogum1": a, "dogum2": b}, Path(td))[0] is bek_ or hata.append(f"Our Day kapisi {yil} {a} {b}")
 print("\n".join(hata) or "test_ozel PASS")
 sys.exit(bool(hata))
