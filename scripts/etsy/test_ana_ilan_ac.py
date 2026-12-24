@@ -247,6 +247,11 @@ for ad, b in dict(etiket=dict(tags=["gift"]), malzeme=dict(materials=["ink"]), a
     d = yeni()
     r = kos(Sahte(bozuk=b), "taslak", d)
     kontrol(f"kontrol: canlida {ad} farkli -> FAIL", r == 1 and json.loads(Path(d, "KONTROL.json").read_text())["kotu"] == [ad])
+P["bolum_yeni"] = 777; s, d = Sahte(), yeni()
+kontrol("bolum_yeni: yeni taslak yeni bolume acilir, referans eski bolumde kalir", kos(s, "taslak", d) == 0 and s.ilan[YENI]["shop_section_id"] == 777)
+s.ilan[YENI]["shop_section_id"] = P["bolum"]
+kontrol("bolum_yeni: eski bolumdeki ilan da PASS, baska bolum FAIL", kos(s, "kontrol", d) == 0 and (s.ilan[YENI].update(shop_section_id=5) or kos(s, "kontrol", d) == 1))
+P.pop("bolum_yeni")
 P["aciklama"] = P_ASIL["aciklama"].replace("drawn by hand. The room", "made. The room"); s = Sahte()
 kontrol("taslak: beyan cumlesi yoksa yazim yok", kos(s, "taslak", yeni()) != 0 and not s.yazim and len(E.BEYAN_HATA) == 1)
 E.BEYAN_HATA.clear()                           # beklenen engel; surec cikisinda FAIL sayilmasin

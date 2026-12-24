@@ -227,7 +227,7 @@ def kontrol(api, shop, lid, ref, durum, film=True):
     k = dict(ilan=str(L.get("listing_id")) == str(lid), durum=L.get("state") == durum, baslik=duz(L.get("title")) == PLAN["baslik"],
              aciklama=duz(L.get("description")) == duz(PLAN["aciklama_yayin" if durum == "active" else "aciklama"]), etiket=[duz(t) for t in L.get("tags") or []] == PLAN["etiketler"],
              malzeme=[duz(t) for t in L.get("materials") or []] == PLAN["malzeme"], kategori=L.get("taxonomy_id") == PLAN["kategori"],
-             bolum=L.get("shop_section_id") == PLAN["bolum"], tur=(L.get("listing_type") or L.get("type")) == "physical", ortak=ortaklar(L) == ref["ortaklar"],
+             bolum=L.get("shop_section_id") in (PLAN["bolum"], PLAN.get("bolum_yeni") or PLAN["bolum"]), tur=(L.get("listing_type") or L.get("type")) == "physical", ortak=ortaklar(L) == ref["ortaklar"],
              gorsel_sayi_alt=[duz(x.get("alt_text")) for x in R] == [g["alt"] for g in PLAN["gorseller"]],
              gorsel_sira=[x.get("rank") for x in R] == list(range(1, len(PLAN["gorseller"]) + 1)), gorsel_boy=bool(R) and all((x.get("full_width"), x.get("full_height")) == (2000, 2000) for x in R),
              secenek_fiyat=sorted(s) == sorted(beklenen_secenek(ref)), secenek_sirasi=[x[:2] for x in s] == [x[:2] for x in beklenen_secenek(ref)],
@@ -276,7 +276,7 @@ def gorsel_dosyalari(klasor):
 
 def govde(ref):
     b = dict(quantity=PLAN["miktar"], title=PLAN["baslik"], description=PLAN["aciklama"], price=min(f for _, f in PLAN["boylar"]), type="physical",
-             taxonomy_id=PLAN["kategori"], shop_section_id=PLAN["bolum"], tags=",".join(PLAN["etiketler"]), materials=",".join(PLAN["malzeme"]),
+             taxonomy_id=PLAN["kategori"], shop_section_id=PLAN.get("bolum_yeni") or PLAN["bolum"], tags=",".join(PLAN["etiketler"]), materials=",".join(PLAN["malzeme"]),
              readiness_state_id=ref["hazirlik"], production_partner_ids=",".join(map(str, ref["ortaklar"])), **ref["ayar"])
     return {k: ("true" if v else "false") if isinstance(v, bool) else v for k, v in b.items()}
 

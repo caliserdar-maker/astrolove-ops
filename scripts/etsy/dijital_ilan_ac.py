@@ -276,11 +276,25 @@ def bolumler(api, shop):
     return {A.duz(x["title"]): int(x["shop_section_id"]) for x in (api.get(f"/shops/{shop}/sections") or {}).get("results") or []}
 
 
+def bolum_sec(P, b):
+    """Planin bolum adi -> (yeni taslagin bolumu, kontrolde kabul edilen numaralar). magaza_bolumleri.json (Serdar 24 Ara 15:23): plandaki eski ad Etsy'de degismis olabilir (numara ayni);
+    urunun kendi yeni bolumu acildiysa yeni taslak ona acilir. Onceden acilmis taslak eski bolumde kalir (yayindan sonra tasinir): kontrolde yalniz bu iki numara gecerli."""
+    B = json.loads(Path(__file__).with_name("magaza_bolumleri.json").read_text(encoding="utf-8"))["bolumler"]
+    yeni = next((x["ad"] for x in B if x.get("eski") == P["bolum"]), None)
+    v = {b[a] for a in (P["bolum"], yeni) if a in b}
+    if len(v) != 1:
+        A.dur(f"magaza bolumu yok: {P['bolum']}; canli {sorted(b)}" if not v else f"hem eski hem yeni ad var: {P['bolum']} / {yeni}")
+    eski = v.pop()
+    if P["urun"] not in [u for x in B for u in x.get("planlar", [])]:
+        E.log(f"::warning::{P['urun']}: bolumu secilmemis (magaza_bolumleri.json), eski bolum kullanilir")
+    kendi = b.get(next((x["ad"] for x in B if P["urun"] in x.get("planlar", [])), None), eski)
+    return kendi, (eski, kendi)
+
+
 def hedef(api, shop):
     """Planin adla yazilan magaza ayarlari -> canli kimlikler; ad canlida yoksa DUR."""
-    P, b = A.PLAN, bolumler(api, shop)
-    if P["bolum"] not in b:
-        A.dur(f"magaza bolumu yok: {P['bolum']}; canli {sorted(b)}")
+    P = A.PLAN
+    bolum, kabul = bolum_sec(P, bolumler(api, shop))
     kat = {A.duz(p.get("name")): p for p in (api.get(f"/seller-taxonomy/nodes/{P['kategori']}/properties") or {}).get("results") or []}
     oz = {}
     for a, deger in P["ozellikler"].items():
@@ -288,7 +302,7 @@ def hedef(api, shop):
         if not deger or any(d not in v for d in deger):
             A.dur(f"kategori ozelligi {a} / {deger} yok; canli {sorted(v)[:30]}")
         oz[a] = dict(property_id=int(kat[a]["property_id"]), value_ids=[v[d] for d in deger], values=list(deger))
-    return dict(bolum=b[P["bolum"]], ozellik=oz)
+    return dict(bolum=bolum, bolum_kabul=kabul, ozellik=oz)
 
 
 def agac(j, yol=()):
@@ -380,7 +394,7 @@ def kontrol(api, shop, lid, h, yuklenen=0, tekil=True, durum="draft"):
     R, D, V, oz = A.gorseller(L), canli_dosyalar(api, shop, lid, yuklenen, tekil), S.filmler(api, lid), ozellik_oku(api, shop, lid)
     k = dict(ilan=str(L.get("listing_id")) == str(lid), durum=L.get("state") == durum, baslik=A.duz(L.get("title")) == P["baslik"], aciklama=A.duz(L.get("description")) == A.duz(P["aciklama"]),
              etiket=[A.duz(t) for t in L.get("tags") or []] == P["etiketler"], fiyat=bool(L.get("price")) and A.fiyat(L["price"]) == P["fiyat"], para=(L.get("price") or {}).get("currency_code") == "USD",
-             adet=L.get("quantity") == P["adet"], kategori=L.get("taxonomy_id") == P["kategori"], bolum=L.get("shop_section_id") == h["bolum"],
+             adet=L.get("quantity") == P["adet"], kategori=L.get("taxonomy_id") == P["kategori"], bolum=L.get("shop_section_id") in h["bolum_kabul"],
              tur=(L.get("listing_type") or L.get("type")) == "download", ortak_yok=not L.get("production_partners"), malzeme_yok=not L.get("materials"),
              gorsel_sira_alt=[(x.get("rank"), A.duz(x.get("alt_text"))) for x in R] == [(i + 1, g["alt"]) for i, g in enumerate(P["gorseller"])],
              gorsel_boy=bool(R) and all((x.get("full_width"), x.get("full_height")) == GORSEL_BOY for x in R),

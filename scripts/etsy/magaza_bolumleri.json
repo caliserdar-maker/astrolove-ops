@@ -1,0 +1,21 @@
+{
+ "onay": "Serdar 24 Ara 2026 15:23 (kart): 14 ad ve sira, 'Evet, hazirliga basla'. Etsy yazimi AYRI onay.",
+ "bolumler": [
+  {"ad": "Any Two Signs Posters", "planlar": ["ana_ilan", "set_ikili", "set_uclu"], "ilanlar": ["4647046047", "4647261837", "4647162792"],
+   "ilan_plani": {"4647046047": "ana_ilan", "4647261837": "set_ikili", "4647162792": "set_uclu"}},
+  {"ad": "Couple Zodiac Posters", "eski": "Couple Wall Art", "no": 60204164},
+  {"ad": "2027 Calendars", "eski": "2027 Couple Calendars", "no": 62117850, "planlar": ["takvim", "set_takvim", "ayposteri", "gokmetro"], "ilanlar": ["4647765248"]},
+  {"ad": "Date Night & Games", "planlar": ["onikiev", "bulusma", "semboldeste", "eklipskasasi", "gunesay", "kararcarki", "kayipay", "odulgecesi", "yildizavi"], "ilanlar": ["4647666036", "4647292832"]},
+  {"ad": "Love Notes & Keepsakes", "planlar": ["ayniay", "gerisayim", "baris", "dolunay", "ikitelefon", "akor", "kaset", "takimyildiz", "ayabirlikte", "eklipscerceve", "gokdurumu", "onikigece"], "ilanlar": ["4647267092", "4647291324", "4647256084", "4647668990"]},
+  {"ad": "Wedding & Anniversary", "planlar": ["gelinoyun", "yeminkitabi", "birliktoreni", "misafiryildiz", "yildonumu"], "ilanlar": ["4647665612"]},
+  {"ad": "Birth Charts & Astrology", "planlar": ["dogumraporu", "ciftraporu", "yilraporu", "ciftposteri", "yukselen", "venusmars", "dogumtutulma", "saturndefteri"], "ilanlar": ["4647300326"]},
+  {"ad": "Planners & Journals", "planlar": ["burcplan", "tarotgunluk", "yildiztakip", "hayalpanosu", "aydongu", "dogumgunu"]},
+  {"ad": "Moon, Stars & Eclipses", "planlar": ["tutulma", "gokpasaportu", "venusgulu"], "ilanlar": ["4647667842"]},
+  {"ad": "Funny Zodiac Gifts", "planlar": ["merkur", "bakim", "kapiaskisi"], "ilanlar": ["4647639934", "4647651546", "4647633091"]},
+  {"ad": "Pet Zodiac Posters", "planlar": ["set_kedi", "set_kopek"], "ilanlar": ["4647289776", "4647293482"],
+   "ilan_plani": {"4647289776": "set_kedi", "4647293482": "set_kopek"}},
+  {"ad": "Single Zodiac Posters", "eski": "Single Zodiac Art"},
+  {"ad": "Printable Couple Posters", "eski": "Couple Printable Art"},
+  {"ad": "Printable Zodiac Posters", "eski": "Single Zodiac Printable"}
+ ]
+}
