@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Magaza duyurusu ve iki siparis sonrasi mesaj. ETSY'YE YAZAR (yaz / geri): updateShop, yalniz ALAN'daki uc metin.
-Karar: Serdar 24 Ara 2026 15:31 "evet" (Soru 209). Yeni metinler docs/magaza/UC_METIN_20261224/<alan>.txt (sha256 sabit).
+Karar: Serdar 24 Ara 2026 15:31 "evet" (Soru 209); 48 saat cumlesi Merkez 15:41, bugunku kural korunur, GitHub onayindan once Serdar'a soylenir. Yeni metinler docs/magaza/UC_METIN_20261224/<alan>.txt (sha256 sabit).
 
 --mod kontrol : SALT OKUMA. Canli uc metin ESKI mi, YENI mi, BASKA mi yazar (1 istek).
 --mod yaz     : confirm MAGAZA_UC_METIN_YAZ. Canli ucu de ESKI olmali (24 Ara 15:20 UTC okumasi); biri baskaysa DUR, yazim yok.
@@ -22,13 +22,13 @@ import sys
 
 BURA = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(BURA))
-from etsy_common import KOTA_SINIRI, Etsy, TokenStore, istek_islenmedi, log, mask, metin_yasak_kapisi  # noqa: E402
+from etsy_common import KOTA_SINIRI, Etsy, TokenStore, log, mask, metin_yasak_kapisi  # noqa: E402
 
 KLASOR = BURA.parents[1] / "docs" / "magaza" / "UC_METIN_20261224"
 KOTA_ON_KOSUL = KOTA_SINIRI + 2      # PUT + GET + sert taban
 # alan -> (eski metnin sha256'si, yeni metnin sha256'si); ikisi de norm() edilmis metinden
 ALAN = {"announcement": ("8ac6c29e9e3126f7b03058706714e2dd9d4e20f1986469d435d581fb34335bd5", "1a1e60418af574e44aaa1bf9766f327bff53a59b710bb270f3548d303688a537"),
-        "sale_message": ("f818d8e7064073eb4007156803527354d0468b13a2b267a8cde4226bc40d786a", "0ce147a106340a4d705a09de876d3db14e8cbd7a43c190a2ced8b278e75a2dd6"),
+        "sale_message": ("f818d8e7064073eb4007156803527354d0468b13a2b267a8cde4226bc40d786a", "210ec9228d4ea84ae4a30417435a6883ceac39ba764b2a2ce58f8f31b14b6852"),
         "digital_sale_message": ("560b5d1674b173d57ac76fd8b1c17312b90bfe9ffb7ee88c19547747fa7fbd9f", "de1a18108c0f18dfe7793a87b52018b1418e6bc0428db19885e1819d951f9197")}
 # Bugun canlida olan ve Serdar'in onayladigi metinlerde duran imza satirlari. Ortak listede "kisi adi" yasak; tam bu satirlar haric
 # metnin tamami ENGEL modunda taranir (ortak kapi degismedi, Etsy._call imzayi yine uyari olarak yazar).
@@ -53,7 +53,7 @@ def durum(shop):
 
 def sabit(shop):
     """Yazimda degismemesi gereken alanlar: metin, evet/hayir ve liste; adres ve sayilar haric."""
-    return {x: v for x, v in shop.items() if x not in ALAN and "url" not in x and isinstance(v, (str, bool, list))}
+    return {x: v for x, v in shop.items() if x not in ALAN and "url" not in x and v != "" and isinstance(v, (str, bool, list))}
 
 
 def dur(neden):
@@ -137,7 +137,7 @@ def main():
         bizim = json.loads(pathlib.Path(a.sonra).read_text(encoding="utf-8")) if a.sonra and pathlib.Path(a.sonra).is_file() else {}
         yabanci = [x for x, v in d.items() if v == "BASKA" and (x not in bizim or sha(bizim[x]) != sha(once.get(x)))]
         if yabanci:
-            dur(f"{yabanci} bizim yazmadigimiz bir metin tasiyor; Serdar'a sorulur, eski metinler yedekte")
+            dur(f"{yabanci} taninmayan bir metin tasiyor (baskasi degistirdi ya da SONRA.json yok ve kendi yazimimiz kesik); eski metinler yedekte, elle bakilir")
         if set(d.values()) == {"ESKI"}:
             dur("canli metinler zaten ESKI")
     if api.remaining is None or int(api.remaining) < KOTA_ON_KOSUL:
@@ -154,7 +154,7 @@ def main():
     try:
         yaz(api, shop_id, metin)
     except SystemExit as e:
-        if istek_islenmedi(e) or "metin yasak kapisi" in str(e.code):
+        if str(e.code).startswith(("DUR: YAZIM KILIDI", "DUR: metin yasak kapisi")):   # istek hic cikmadi; ag hatalari belirsiz sayilir
             dur(str(e.code))
         log(f"SONUC: HATA ({e}). Yazim gitmis olabilir: ikinci yazim yok, once --mod kontrol.")
         sys.exit(1)
@@ -168,13 +168,14 @@ def main():
         sys.exit(1)
     dosya = out / "SONRA.json"
     dosya.write_text(json.dumps(sonra, ensure_ascii=False, indent=1), encoding="utf-8")
-    if a.mod == "yaz":
+    if a.uzak:
         try:
             yukle(dosya, f"{a.uzak}/SONRA.json")
         except (OSError, subprocess.SubprocessError) as e:
             log(f"::warning::SONRA.json Drive'a yazilamadi ({type(e).__name__}); kosu ciktisinda duruyor")
     d2 = durum(sonra)
-    o, s2 = sabit(once), sabit(sonra)
+    # geri: obur alanlar yaz kosusundan onceki tam yedekle karsilastirilir
+    o, s2 = sabit(once if a.mod == "yaz" else json.loads(pathlib.Path(a.yedek).read_text(encoding="utf-8"))), sabit(sonra)
     baska = sorted(x for x in set(o) | set(s2) if o.get(x) != s2.get(x))
     tamam = set(d2.values()) == {hedef} and not baska
     log(f"Geri okuma: {d2} | degisen baska alan: {baska or 'yok'} | kalan Etsy hakki {api.remaining}")
