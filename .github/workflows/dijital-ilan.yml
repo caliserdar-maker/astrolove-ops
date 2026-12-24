@@ -12,7 +12,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars, kapiaskisi, merkur, takimyildiz, onikiev, gelinoyun], default: ayniay}
+      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars, kapiaskisi, merkur, takimyildiz, onikiev, gelinoyun, tutulma, bakim], default: ayniay}
       mod: {description: "oku | taslak | kontrol | degistir | yayin", required: true, type: choice, options: [oku, taslak, kontrol, degistir, yayin], default: oku}
       confirm: {description: "taslak: DIJITAL_ILAN_TASLAK | degistir: DIJITAL_ILAN_DEGISTIR | yayin: DIJITAL_ILAN_YAYIN", required: false, default: ""}
 jobs:
@@ -141,6 +141,7 @@ jobs:
                 for k in GORSEL DOSYA; do
                   printf '%s\n' "$YLISTE" | grep -qx "$k/" || continue
                   rm -rf _yeni; rclone copy "$HEDEF/YENI/$k" _yeni -q
+                  [ -n "$(ls -A _yeni 2>/dev/null)" ] || { echo "::error::YENI/$k klasoru bos: dosyalari koyun ya da klasoru silin"; exit 1; }
                   for p in _yeni/*; do                         # ayni adli eskisi ve parcalari yeniyle karismasin
                     b=$(basename "$p"); b="${b%.parca[0-9]}"; [ -n "$b" ] || exit 1
                     rm -f "_medya/$b" "_medya/$b".parca[0-9]

@@ -209,11 +209,11 @@ if FILM:
     kos(x, "taslak", d2)
     kontrol("taslak: 500 ve film yok -> elle bakilir, kor tekrar yok", "elle" in str(kos(x, "taslak", d2)) and not x.film)
     x = SetSahte(film_gec=12); kos(x, "taslak", yeni())
-    kontrol("taslak: gercek istek sayisi ISTEK tahmininin altinda", (20 if PET else 40) < x.gets + len(x.yazim) <= S.A.ISTEK == 200)
+    kontrol("taslak: gercek istek sayisi ISTEK tahmininin altinda", (20 if PET else 40) < x.gets + len(x.yazim) <= S.A.ISTEK == 200 + S.E.KAPAT_ISTEK)
 else:
     x, d2 = SetSahte(), yeni()
     kos(x, "taslak", d2)
-    kontrol("filmsiz: istek sayisi ISTEK tahmininin altinda, durumda film kaydi yok", (20 if PET else 40) < x.gets + len(x.yazim) <= S.A.ISTEK == 200 and "film_deneme" not in Path(d2, "DURUM.json").read_text())
+    kontrol("filmsiz: istek sayisi ISTEK tahmininin altinda, durumda film kaydi yok", (20 if PET else 40) < x.gets + len(x.yazim) <= S.A.ISTEK == 200 + S.E.KAPAT_ISTEK and "film_deneme" not in Path(d2, "DURUM.json").read_text())
     n2, x.film = len(x.yazim), {YENI: [dict(video_id=9)]}
     kontrol("filmsiz: taslakta film cikarsa taslak DUR, kontrol FAIL, yazim yok", "planda yok" in str(kos(x, "taslak", d2)) and kos(x, "kontrol", d2, "") == 1
             and json.loads(Path(d2, "KONTROL.json").read_text())["kotu"] == ["film"] and len(x.yazim) == n2)
@@ -234,7 +234,7 @@ for ad, boz in {"galeri sirasi": lambda x: x.ilan[YENI]["images"][0].update(alt_
         ok = str(e.code).startswith("DUR")
     kontrol(f"film: {ad} -> yukleme yok", ok and len(x.yazim) == n2)
 x = SetSahte(bozuk=dict(state="active"))
-kontrol("taslak: ilan taslak donmezse baska yazim yok", "taslak degil" in str(kos(x, "taslak", yeni())) and len(x.yazim) == 1)
+kontrol("taslak: ilan yayinda donerse hemen kapatilir, baska yazim yok", "taslak degil" in str(kos(x, "taslak", yeni())) and x.yazim[1:] == [("PATCH", f"/shops/1/listings/{YENI}")] and x.ilan[YENI]["state"] == "inactive")
 x = SetSahte(kota=S.A.ISTEK + E.KOTA_SINIRI - 1)
 kontrol("taslak: kota az -> DUR", "kalan kota" in str(kos(x, "taslak", yeni())) and not x.yazim)
 for ad in [U["gorseller"][-1]["dosya"], *([U["film"]["dosya"]] if FILM else [])]:
@@ -328,6 +328,26 @@ kontrol("yenile: confirm yanlis -> DUR", all(str(kos(x, "yenile", d2, c_)).start
 r = kos(x, "yenile", d2, S.ONAY["yenile"])
 kontrol("yenile: PASS, yalniz 2 gorsel + film sil + film yukle, taslak kalir, metin degismez", r == 0 and [m_ for m_, _ in x.yazim[n2:]] == ["POST", "POST", "DELETE", "POST"] and x.yazim[-2][1].endswith(f"/videos/{eski_no}")
         and x.ilan[YENI]["state"] == "draft" and len(x.film[YENI]) == 1 and x.film[YENI][0]["video_id"] != eski_no and x.dosya[1] == b"yeni kapak" and html.unescape(x.ilan[YENI]["description"]) == U["aciklama"])
+
+
+def cikaran(x_, n_):
+    """n_. yazimdan sonra Etsy ilani kendiliginden yayina alir (bir kez)"""
+    def sar(f):
+        def ic(*a_, **k_):
+            y_ = f(*a_, **k_)
+            if len(x_.yazim) >= n_ and not cikti:
+                cikti.append(1); x_.ilan[YENI]["state"] = "active"
+            return y_
+        return ic
+    cikti = []
+    x_.request, x_.post = sar(x_.request), sar(x_.post)
+
+
+for i_ in range(1, 5):
+    x, dy = senaryo(); ny = len(x.yazim); cikaran(x, ny + i_)
+    r = kos(x, "yenile", dy, S.ONAY["yenile"])
+    kontrol(f"yenile: {i_}. yazimdan sonra yayina cikarsa baska yazim yok, hemen kapatilir", r != 0 and x.yazim[ny + i_:] == [("PATCH", f"/shops/1/listings/{YENI}")] and x.ilan[YENI]["state"] == "inactive")
+x, d2 = senaryo(); n2, eski_no = len(x.yazim), x.film[YENI][0]["video_id"]; kos(x, "yenile", d2, S.ONAY["yenile"])
 kontrol("yenile: durum yeni filmi gosterir", durum(d2)["film_deneme"] == ESKI_SHA and "film_sil" not in durum(d2))
 n3 = len(x.yazim)
 kontrol("yenile: ikinci kosu yazmaz", kos(x, "yenile", d2, S.ONAY["yenile"]) == 0 and len(x.yazim) == n3)

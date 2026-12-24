@@ -125,7 +125,7 @@ class Sahte:
         assert lid == YENI, ("baska ilana yazim", yol)
         if son == "" and method == "PATCH":
             L.update(data)
-            L["state"] = "active"
+            L["state"] = data.get("state", "active")
         elif son == "/inventory":
             assert json["price_on_property"] == [513] and json["quantity_on_property"] == json["sku_on_property"] == []
             assert all([(v["property_id"], v["property_name"]) for v in p["property_values"]] == [(513, "Size"), (200, "Primary color")] and "value_ids" not in p["property_values"][0]
@@ -231,7 +231,8 @@ kontrol("taslak: acarken 500 -> tek istek, tekrar yok", len(s.yazim) == 1)
 s = Sahte(kesik=True)
 kontrol("taslak: ilan listesi kesik okunursa DUR, yazim yok", "kesik" in str(kos(s, "taslak", yeni())) and not s.yazim)
 s, d = Sahte(bozuk=dict(state="active")), yeni()
-kontrol("taslak: yeni ilan taslak donmezse DUR, baska yazim yok", "taslak degil" in str(kos(s, "taslak", d)) and len(s.yazim) == 1)
+kontrol("taslak: yeni ilan yayinda donerse DUR ve hemen kapatilir (Serdar 24 Ara), baska yazim yok", "taslak degil" in str(kos(s, "taslak", d)) and s.yazim[1:] == [("PATCH", f"/shops/1/listings/{YENI}")]
+        and s.ilan[YENI]["state"] == "inactive")
 s, d = Sahte(), yeni(); kos(s, "taslak", d); s.ilan[YENI]["title"], s.ilan[YENI]["images"] = "baska", []; n = len(s.yazim)
 kontrol("taslak: durum dosyasi yok, baslik degismis -> ayni aciklamadan taninir", "ayni baslikli" in str(kos(s, "taslak", yeni())) and len(s.yazim) == n)
 s, d = Sahte(), yeni(); kos(s, "taslak", d); s.ilan[YENI]["state"], s.ilan[YENI]["images"] = "active", []; n = len(s.yazim)

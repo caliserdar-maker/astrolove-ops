@@ -388,8 +388,27 @@ def kapili(t):
             and t.index("kilit_bekle.py") < t.index("TEMP/ETSY_TOKEN.json") < t.index("secrets.ETSY_API_KEY"))
 
 
-kontrol("is akisi: kapi sablonu birebir, kilit tokendan once, secilebilen ilanlar = plan", kapili(YML) and
-        set(re.findall(r'"(\d{10})"', YML)) == set(M.PLAN["ilanlar"]))
+
+
+def ilan_bagi(t):
+    """Secilen ad -> ilan numarasi: ILAN ve HEDEF ayni ifade, her secenek plandaki tek ilana gider, ham girdi baska yerde kullanilmaz."""
+    ad = [x.strip() for x in re.search(r"^      ilan: .*options: \[([^\]]*)\]", t, re.M).group(1).split(",")]
+    e = re.findall(r"^      (?:ILAN: |HEDEF: gdrive:ASTROLOVE/TEMP/DIJITAL_CIFT/)\$\{\{ (.*?) \}\}", t, re.M)
+    if len(e) != 2 or e[0] != e[1] or not e[0].endswith(" || ''") or t.count("inputs.ilan") != 2 * len(ad):
+        return False
+    es = dict(re.findall(r"inputs\.ilan == '([a-z]+)' && '(\d{10})'", e[0]))
+    return e[0] == " || ".join([f"inputs.ilan == '{a}' && '{es.get(a)}'" for a in ad] + ["''"]) and sorted(es.values()) == sorted(M.PLAN["ilanlar"])
+
+
+kontrol("is akisi: kapi sablonu birebir, kilit tokendan once, secilebilen ilanlar = plan", kapili(YML) and ilan_bagi(YML))
+kontrol("is akisi: yanlis ilan bagi yakalanir", not any(ilan_bagi(x) for x in (
+    YML.replace("'4633975933'", "'4570226386'"), YML.replace("'4633975933'", "'4570226386'", 1), YML.replace("options: [bogabasak]", "options: [bogabasak, kocboga]"),
+    YML.replace("DIJITAL_CIFT/${{ inputs.ilan == 'bogabasak' && '4633975933' || '' }}", "DIJITAL_CIFT/${{ inputs.ilan }}"))))
+sys.path.insert(0, str(KOK / "scripts" / "guvenlik"))
+import receipt_log_kapi as RK  # noqa: E402
+import yaml  # noqa: E402
+kontrol("is akisi: receipt log kapisi temiz (secenekte 10-12 haneli sayi yok)", RK.denetle_veri(yaml.safe_load(YML), "dijital-cift-ilan.yml") == [] and
+        RK.denetle_veri(yaml.safe_load(YML.replace("options: [bogabasak]", 'options: ["4633975933"]')), "dijital-cift-ilan.yml") != [])
 kontrol("is akisi: bozuk kapi yakalanir", not any(kapili(YML.replace(a_, b_, 1)) for a_, b_ in (("    environment: serdar-yayin\n", ""), ("    needs: serdar-onay\n", ""), ('[ "$REF" = "refs/heads/main" ]', "true"),
                                                                                              ("DIJITAL_CIFT_GERI')", "X')"))))
 

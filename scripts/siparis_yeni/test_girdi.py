@@ -259,8 +259,24 @@ for ayar in ("true", "TAURUS_VIRGO", 1, None, {"TAURUS_VIRGO": True}, ["VIRGO_TA
     G.AYAR.write_text(json.dumps({"cift_yeni_altin": ayar}))
     bekle(f"bozuk altin ayari {ayar!r}", S.kur("TAURUS_VIRGO"), "AYAR_CIFT_YENI_ALTIN")
     bekle(f"bozuk altin ayari {ayar!r}, dijital etkilenmez", S.kur("TAURUS_VIRGO", teslim="dijital"), altin=1)
+# dijital ilanin AYRI anahtari: posteri etkilemez, poster anahtari da onu etkilemez
+for ayar, bek in ((False, 1), (True, 2), ([], 1), (["TAURUS_VIRGO"], 2), (["ARIES_LEO"], 1)):
+    G.AYAR.write_text(json.dumps({"cift_dijital_yeni_altin": ayar}))
+    bekle(f"dijital altin anahtari {ayar!r}", S.kur("TAURUS_VIRGO", teslim="dijital"), altin=bek, teslim="dijital")
+    bekle(f"dijital altin anahtari {ayar!r}, poster degismez", S.kur("TAURUS_VIRGO"), altin=1)
+for ayar in ("true", 1, None, ["VIRGO_TAURUS"], ["TAURUS_VIRGO", "TAURUS_VIRGO"]):
+    G.AYAR.write_text(json.dumps({"cift_dijital_yeni_altin": ayar}))
+    bekle(f"bozuk dijital altin ayari {ayar!r}", S.kur("TAURUS_VIRGO", teslim="dijital"), "AYAR_CIFT_DIJITAL_YENI_ALTIN")
+    bekle(f"bozuk dijital altin ayari {ayar!r}, poster etkilenmez", S.kur("TAURUS_VIRGO"), altin=1)
 G.AYAR.write_text("{}")
 bekle("altin ayari yok: eski altin", S.kur("TAURUS_VIRGO"), altin=1)
+bekle("dijital altin ayari yok: eski altin", S.kur("TAURUS_VIRGO", teslim="dijital"), altin=1)
+# 24 Ara plani, dijital ilanin yeni formu (Boga-Basak): "Name Under ..." kutulari, 6 renk x 13 boy
+for r_ in ("Midnight Blue", "Deep Black", "Pure White", "Burgundy Night", "Emerald Night", "Light Cream"):
+    for b_ in ("5x7 in", "8x10 in", "11x14 in", "12x16 in", "12x18 in", "16x20 in", "16x24 in", "18x24 in", "20x30 in", "24x36 in", "A4", "A3", "A2"):
+        k_ = S.kur("TAURUS_VIRGO", teslim="dijital")
+        k_["kalemler"][0]["varyasyon"] = [{"ad": a, "deger": d} for a, d in (("Color", r_), ("Size", b_), ("Name Under Taurus", "Mia"), ("Name Under Virgo", "Noah"), ("Your message", "Forever Ours"))]
+        bekle(f"dijital yeni form {r_} {b_}", k_, teslim="dijital", isim1="MIA", isim2="NOAH", renk_ad=r_.replace(" ", "_"), olcu=b_.split()[0])
 G.AYAR, G.ANA_ILAN = eski, eski_ana
 
 # --- 3'lu poster seti: 1. kisi SOLDA, 2. kisi SAGDA (alfabetik degil), mesaj ortada
@@ -414,11 +430,12 @@ kodlar = set()
 for n in ast.walk(ast.parse(Path(G.__file__).read_text(encoding="utf-8"))):
     if isinstance(n, ast.Raise) and isinstance(n.exc, ast.Call) and getattr(n.exc.func, "id", "") == "Dur":
         a_ = n.exc.args[0]
-        kodlar.add(a_.value if isinstance(a_, ast.Constant) else "ISIM" + a_.values[-1].value if isinstance(a_, ast.JoinedStr) else "")
+        for a_ in ([a_.body, a_.orelse] if isinstance(a_, ast.IfExp) else [a_]):
+            kodlar.add(a_.value if isinstance(a_, ast.Constant) else "ISIM" + a_.values[-1].value if isinstance(a_, ast.JoinedStr) else "")
 kodlar -= {""}
 GENEL = G.yapilacak("BOYLE_BIR_NEDEN_YOK")
 genel = {k for k in kodlar if G.yapilacak(k) == GENEL}
-IC = {"ANA_ILAN_TABLOSU", "SET_ILAN_TABLOSU", "HAYVAN_ILAN_TABLOSU", "AYAR_CIFT_YENI_ALTIN", "ALAN_DEGERI_YOK", "ALAN_TEKRARLI", "BILINMEYEN_ALAN", "ISIM_ALANI_YA_DA_BILINMEYEN_ALAN", "CIFT_BULUNAMADI"}
+IC = {"ANA_ILAN_TABLOSU", "SET_ILAN_TABLOSU", "HAYVAN_ILAN_TABLOSU", "AYAR_CIFT_YENI_ALTIN", "AYAR_CIFT_DIJITAL_YENI_ALTIN", "ALAN_DEGERI_YOK", "ALAN_TEKRARLI", "BILINMEYEN_ALAN", "ISIM_ALANI_YA_DA_BILINMEYEN_ALAN", "CIFT_BULUNAMADI"}
 if len(kodlar) < 30 or genel != IC or set(G.YAPILACAK) - kodlar - {"BURC_SECIMI_YOK_YA_DA_TANINMADI"}:
     hata.append(f"yapilacak: cumlesi olmayan neden {genel ^ IC}, kullanilmayan cumle {set(G.YAPILACAK) - kodlar}")
 hata += [f"yapilacak uzun ya da cok satirli: {k}" for k in kodlar if len(G.yapilacak(k)) > 380 or "\n" in G.yapilacak(k) or '"' in k]

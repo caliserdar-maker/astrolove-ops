@@ -78,6 +78,9 @@ class Etsy_:
         kes = self._yaz(method, yol)
         if kes and not self.islendi:
             return y({}, self.kod)
+        if method == "PATCH" and yol == f"/shops/1/listings/{YENI}" and data == {"state": "inactive"} and json is None:          # E.taslak_bekcisi
+            self.ilan[YENI]["state"] = "inactive"
+            return y(self.ilan[YENI])
         if method == "DELETE":
             no = int(re.fullmatch(rf"/shops/1/listings/{YENI}/files/(\d+)", yol).group(1))
             if no not in [f["listing_file_id"] for f in self.dosya[YENI]]:
@@ -233,6 +236,7 @@ for kod, islendi in ((400, False), (408, False), (409, False), (500, False), (50
             kotu.append((kes, a, b))
     kontrol(f"taslak: {BEKLENEN} kesinti noktasi toparlanir ({kod}, {'islendi' if islendi else 'islenmedi'}) {kotu[:2]}", not kotu)
 x = Etsy_(bozuk=dict(url="x")); x.bozuk = {}; x.ilan = {}
+KAPAT = ("PATCH", f"/shops/1/listings/{YENI}")
 s2 = Etsy_(); s2.request_ = s2.request
 def yayinda(*a, **k):
     y = s2.request_(*a, **k)
@@ -240,7 +244,7 @@ def yayinda(*a, **k):
         y._j["state"] = "active"
     return y
 s2.request = yayinda
-kontrol("taslak: ilan taslak donmezse baska yazim yok", "taslak degil" in str(kos(s2, "taslak", yeni())) and len(s2.yazim) == 1)
+kontrol("taslak: ilan taslak donmezse yalniz kapatilir, baska yazim yok", "taslak degil" in str(kos(s2, "taslak", yeni())) and s2.yazim[1:] == [KAPAT])
 s2 = Etsy_(); s2.post_ = s2.post
 def sonradan(*a, **k):
     y = s2.post_(*a, **k)
@@ -248,7 +252,7 @@ def sonradan(*a, **k):
         s2.ilan[YENI]["state"] = "active"
     return y
 s2.post = sonradan
-kontrol("taslak: ilk dosyadan sonra yayina gectiyse hemen DUR", "taslak degil" in str(kos(s2, "taslak", yeni())) and len(s2.yazim) == 1 + NG + 1)
+kontrol("taslak: ilk dosyadan sonra yayina gectiyse hemen DUR", "taslak degil" in str(kos(s2, "taslak", yeni())) and len(s2.yazim) == 1 + NG + 1 + 1 and s2.yazim[-1] == KAPAT and s2.ilan[YENI]["state"] == "inactive")
 for t in (0, 1):
     x = Etsy_(taban=t); kontrol(f"taslak: dosya sirasi {t} tabanli olsa da PASS", kos(x, "taslak", yeni()) == 0)
 # yarim taslak: yuklenen dosyalar listede gec gorunuyor
@@ -417,7 +421,7 @@ def boz_dur(ad, boz, soz, sayi=0, hazir=None):
 
 Dj = lambda d2: Path(d2, "DURUM.json")          # noqa: E731
 boz_dur("durum dosyasi yok", lambda z, d2: Dj(d2).unlink(), "durum dosyasi yok")
-boz_dur("ilan yayinda", lambda z, d2: z.ilan[YENI].update(state="active"), "beklenen degil")
+boz_dur("ilan yayinda", lambda z, d2: z.ilan[YENI].update(state="active"), "taslak degil: active (kosu basi)")
 boz_dur("fiyat elle degismis", lambda z, d2: z.ilan[YENI]["price"].update(amount=599), "beklenen degil")
 boz_dur("dosya eksik", lambda z, d2: z.dosya[YENI].pop(), "beklenen degil")
 boz_dur("alt metin farkli", lambda z, d2: z.ilan[YENI]["images"][3].update(alt_text="z"), "beklenen degil")
@@ -433,7 +437,7 @@ kontrol("degistir: tek dosyali ilanda calismaz (son dosya silinmez)", "tek dosya
 E_ = plan(); y_ = yeni_plan()
 # yarida: yabanci icerik
 for ad, kes, boz, soz in (("yabanci gorsel", 5, lambda z: z.ilan[YENI]["images"][8].update(listing_image_id=7), "ne eski ne bizim"), ("yabanci dosya", NG + 4, lambda z: z.dosya[YENI][-1].update(listing_file_id=7, filename="x.pdf"), "beklenen duzende"),
-                          ("yuklenen dosya kaybolmus", NG + 5, lambda z: z.dosya[YENI].pop(), "elle bakilmali"), ("yayina gecmis", NG + 4, lambda z: z.ilan[YENI].update(state="active"), "beklenen degil")):
+                          ("yuklenen dosya kaybolmus", NG + 5, lambda z: z.dosya[YENI].pop(), "elle bakilmali"), ("yayina gecmis", NG + 4, lambda z: z.ilan[YENI].update(state="active"), "taslak degil: active (kosu basi)")):
     z, d2 = acik(); z.kes = kes; deg(z, d2); z.kes = None; boz(z); n2 = len(z.yazim); r = str(deg(z, d2))
     kontrol(f"degistir: yarida {ad} -> DUR, yazim yok", soz in r and len(z.yazim) == n2)
 z, d2 = acik(); z.kes = 5; deg(z, d2); z.kes = None; yeni_plan(gorsel=[1]); n2 = len(z.yazim)
@@ -445,7 +449,42 @@ def gecis(*a, **k):
         z.ilan[YENI]["state"] = "active"
     return y
 z.post = gecis
-kontrol("degistir: ilk dosyadan sonra yayina gectiyse hemen DUR", "taslak degil" in str(deg(z, d2)) and len(z.yazim) == NG + 2)
+kontrol("degistir: ilk dosyadan sonra yayina gectiyse hemen DUR", "taslak degil" in str(deg(z, d2)) and len(z.yazim) == NG + 2 + 1 and z.yazim[-1] == KAPAT and z.ilan[YENI]["state"] == "inactive")
+def kilitli(f):
+    """Ortak yazim kilidi yalniz test dosyasindaki fonksiyonu serbest birakir: sarmal uretim dosyasinda tanimli gorunur, kilit CALISIR."""
+    a = {"f": f}; exec(compile("def istek(*a, **k):\n    return f(*a, **k)\n", "/x/scripts/etsy/gonder.py", "exec"), a)          # noqa: S102
+    return a["istek"]
+
+
+CI = dict(GITHUB_ACTIONS="true", GITHUB_RUN_ID="5", GITHUB_RUN_ATTEMPT="1", GITHUB_REF="refs/heads/main", GITHUB_WORKFLOW_REF="a/b/.github/workflows/dijital-ilan.yml@refs/heads/main")
+for mod in ("taslak", "degistir"):                              # hangi yazimdan sonra yayina cikarsa ciksin bekci kapatir; is bittikten sonra cikarsa da
+    kotu, n = [], 1
+    while True:
+        z, d2 = acik() if mod == "degistir" else (Etsy_(), yeni()); yaz_, n0 = z._yaz, len(z.yazim); z.sinir = n0 + n
+        def _yaz(m, yol, z=z, yaz_=yaz_):
+            z.cik = len(z.yazim) + 1 == z.sinir
+            return yaz_(m, yol)
+        z._yaz, z.cik, ilk_ = _yaz, False, (z.request, z.post)
+        def sar(f, z=z):
+            def g(*a, **k):
+                c = f(*a, **k)
+                if z.cik:
+                    z.cik = False; z.ilan[YENI]["state"] = "active"
+                return c
+            return g
+        z.request, z.post = (kilitli(sar(f)) for f in ilk_); os.environ.update(CI, **({"SERDAR_YAYIN_ONAY": "5.1"} if mod == "degistir" else {}))
+        r = deg(z, d2) if mod == "degistir" else kos(z, "taslak", d2)
+        for a in (*CI, "SERDAR_YAYIN_ONAY"):
+            os.environ.pop(a, None)
+        if len(z.yazim) < z.sinir:
+            break
+        sonra_ = [("POST", f"/shops/1/listings/{YENI}/files")] if z.yazim[z.sinir - 1][0] == "DELETE" else []          # silinen dosyanin yenisi konmadan durulmaz
+        if r == 0 or z.yazim[z.sinir:] != [*sonra_, KAPAT] or z.ilan[YENI]["state"] != "inactive":
+            kotu.append((n, str(r)[:60], z.yazim[z.sinir:][:3]))
+        n += 1
+    kontrol(f"{mod}: {n - 1} yazimin hangisinden sonra yayina cikarsa ciksin tek istekle kapatilir, baska yazim yok (silinen dosyanin yenisi haric), is DURUR {kotu[:3]}", not kotu and n > NG and r == 0)
+z, d2 = acik(); z.ilan[YENI]["state"] = "active"; n2 = len(z.yazim)
+kontrol("degistir: kosu basinda zaten yayindaki ilana dokunulmaz", "DUR" in str(deg(z, d2)) and len(z.yazim) == n2 and z.ilan[YENI]["state"] == "active")
 for alan in ("gecg", "gecd"):                                   # okuma bayat: son gorsel / dosya gec gorunur
     z, d2 = acik(); z.kes = NG + 2 if alan == "gecd" else 3; z.kod, z.islendi = 500, True; deg(z, d2); z.kes = None; setattr(z, alan, 2); r = deg(z, d2)
     kontrol(f"degistir: cevapsiz islenen yukleme liste gec gorunse de ({alan}) sonunda PASS, dosya iki kez gonderilmez", r == 0 and bitti(z, y_) and (alan == "gecg" or len(z.yazim) == TAM))

@@ -16,8 +16,10 @@ SIPARISE OZEL urun (planda "sorular" var; iki telefon, Serdar 23 Ara 2026 19:17 
 dosya YOKTUR (canli 78 kisisel dijital ilan gibi), when_made = made_to_order ve en fazla 5 kisisellestirme sorusu yazilir. Sorusuz planda davranis degismez.
 Boyle urun ancak siparis sistemi onu taniyorsa yayina girer (siparis_hazir).
 Yeni urun: dijital_<urun>.json + URUNLER + dijital-ilan.yml'deki secenek. Film planda sonradan eklenebilir: taslak yeniden kosulunca yalniz film yuklenir.
+Filmli taslakta gorsel / dosya degismez; sira: once degistir, liste dijital_<urun>.json'a islenir, sonra film (taslak), sonra yayin.
 Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
 import argparse
+import datetime
 import hashlib
 import importlib.util
 import json
@@ -34,15 +36,16 @@ import set_ilan_ac as S  # noqa: E402  (film adimi)
 E = A.E
 CONFIRM, CONFIRM_DEGISTIR, CONFIRM_YAYIN = "DIJITAL_ILAN_TASLAK", "DIJITAL_ILAN_DEGISTIR", "DIJITAL_ILAN_YAYIN"
 ONAY = dict(taslak=CONFIRM, degistir=CONFIRM_DEGISTIR, yayin=CONFIRM_YAYIN)
-ONAY_BICIM = r"Serdar \d{1,2} \w{3,8} 20\d\d \d{2}:\d{2}: \"[^\"<>]{2,}\""                    # Serdar 24 Ara 2026 10:00: "sozu"
+ONAY_BICIM = r"Serdar (\d{1,2}) (\w{3}) (20\d\d) (\d{2}):(\d{2}): \"([^\"<>]{2,})\""                    # Serdar 24 Ara 2026 10:00: "sozu"
+AYLAR = "Oca Şub Mar Nis May Haz Tem Ağu Eyl Eki Kas Ara".split()
 INDIRME = "Download your files in a web browser on your phone or computer, because the Etsy app cannot download them."          # ortak cumle (standart/ILAN_METNI/OKU.md): yayina giren her dijital ilanda birebir
 DURUM_IPUCU = "DURUM.json Drive'a yazilamamis olabilir: onceki kosunun logundaki icerik geri konur; yoksa elle bakilmali"
 MEDYA, METIN = ("gorseller", "dosyalar"), ("baslik", "aciklama", "etiketler")
-URUNLER = ("ayniay", "ikitelefon", "bulusma", "baris", "venusmars", "kapiaskisi", "merkur", "takimyildiz", "onikiev", "gelinoyun")
+URUNLER = ("ayniay", "ikitelefon", "bulusma", "baris", "venusmars", "kapiaskisi", "merkur", "takimyildiz", "onikiev", "gelinoyun", "tutulma", "bakim")
 PLAN_KOK = Path(__file__).resolve().parent
-ISTEK, OKU_TUR = 120, 6
+ISTEK, OKU_TUR = 120 + E.KAPAT_ISTEK, 6                  # KAPAT_ISTEK: taslak bekcisinin okumalari ve kapatmasi
 DOSYA_OLCULDU = False                                   # Etsy'nin dosya silmeden sonraki sira numaralari gercek taslakta olculmedi: ilk urunde --mod degistir AYRI kosulur, sonuc okunur, sonra True yapilir
-ISTEK_DEGISTIR = 200                                    # bayat okumalarla (her yazimdan sonra 4 okuma) olculen 167 + pay
+ISTEK_DEGISTIR = 200 + E.KAPAT_ISTEK                                    # bayat okumalarla (her yazimdan sonra 4 okuma) olculen 167 + pay
 ISTEK_YAYIN = 120                                       # degistir haric yayin adimi (iki ayni baslik taramasi, linkler, taslak ve yayin kontrolu)
 # 23 / 24 Ara'da bu surumden once acilan taslaklarin DURUM.json'unda liste ozeti yok: taslagi acan kosudaki dijital_<urun>.json'un ozeti (sonrakiler DURUM'a yazar)
 ILK_OZET = {"4647267092": "eaf0621f9d7c0adc906d92df0af79ccc3041496db9a6011205cb810b50ca0595",
@@ -50,12 +53,14 @@ ILK_OZET = {"4647267092": "eaf0621f9d7c0adc906d92df0af79ccc3041496db9a6011205cb8
             "4647292832": "fddd876bfb6d8d51b7b7089330cef45e635c6db4239e66437294d153bc33f424",
             "4647256084": "16489f3662fbe20360101599baa635c2255aef6c1b2a58294bfba3bcdddb5deb",
             "4647300326": "d7f79efc5006a97f04ca0bac1bc17fbb089249922531d2a32eaa581ba2a3c058",
-            "4647633091": "68f73ea86d85d291523fa79ea11d398e88606a07cd7ba4693c56dc920dcd5abf"}
+            "4647633091": "68f73ea86d85d291523fa79ea11d398e88606a07cd7ba4693c56dc920dcd5abf",
+            "4647639934": "e6cef6ffd87125369bafcd13a6190227dc2cade44511e223372640bd02ead18c"}
 KISISEL = "personalization?supports_multiple_personalization_questions=true"
 AZAMI_DOSYA, AZAMI_BOY = 5, 20 * 1024 * 1024          # Etsy: ilan basina 5 dosya, dosya basina 20 MB
 SABIT = dict(who_made="i_did", is_supply=False, should_auto_renew=True)          # when_made plandan (yil araligi yilbasinda degisir)
 GORSEL_BOY = (2000, 2000)
 OZET_IPUCU = "taslak acildiktan sonra dijital_<urun>.json degistirilmez, yeni liste dijital_<urun>_yeni.json'a yazilir; tamamlanmis degisim ise dijital_<urun>.json'a islenir"
+DEGISIM_KAYDI = "DEGISIM KAYDI (DURUM.json kaybolursa logdaki son satir geri konur): "
 KESIN_RET = r"HATA: (POST \S+ -> (400|401|403|404|413|422):|429 kota)"          # istek islenmedi; 408 / 409 / 5xx belirsiz
 MIME = {".pdf": "application/pdf", ".zip": "application/zip"}
 
@@ -79,7 +84,7 @@ class Istemci(A.Istemci):
 
     def _izin(self, yontem, yol, veri=None):
         m, l = str(yontem).upper(), str(self.lid or "")
-        if m == "GET":
+        if m == "GET" or self.kapat_izni(m, yol, veri):          # kapat_izni: yalniz E.taslak_bekcisi'nin acik oldugu an, yalniz {"state": "inactive"}
             return
         ok = self.ac_izni and m == "POST" and re.fullmatch(r"/shops/\d+/listings", yol)
         if l:
@@ -170,6 +175,17 @@ def taslak_ozeti(d):
     """Taslaktaki gorsel ve dosya listesinin ozeti (kayda gore); bilinmiyorsa None."""
     g = d.get("degisim") or {}
     return g["ozet"] if g.get("tamam") else d.get("ozet") or ILK_OZET.get(str(d.get("listing_id")))
+
+
+def ozet_dur(d):
+    A.dur(f"{d.get('listing_id')} taslagi eski surumle acilmis, DURUM.json'da liste ozeti yok: acan kosudaki dijital_<urun>.json'un plan_ozeti'si ILK_OZET'e eklenir (test sabitiyle)"
+          if taslak_ozeti(d) is None else f"dijital_<urun>.json taslaktaki liste degil: {OZET_IPUCU}")
+
+
+def degisim_yaz(durum_yol, d):
+    """Degisim kaydi hem dosyaya hem loga: makine kapanip DURUM.json Drive'a yazilamazsa logdaki SON satir geri konur ve ayni komut kaldigi yerden surer."""
+    A.durum_yaz(durum_yol, d)
+    E.log(f"{DEGISIM_KAYDI}{json.dumps(d)}")
 
 
 def dosyalar(klasor):
@@ -523,13 +539,13 @@ def gorsel_degistir(api, shop, lid, yol, yeni, d, durum_yol):
         if ids[i] == g["yeni"].get(k) and g.get("deneme") != k and alt[i] == yeni[i]["alt"] and boy[i] == GORSEL_BOY:          # boyu ya da alt metni yazilmamis gorsel de yenilenir
             continue
         g["deneme"] = k
-        A.durum_yaz(durum_yol, d)
+        degisim_yaz(durum_yol, d)
         with yol[i].open("rb") as f:
             y = api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (yol[i].name, f, "image/jpeg")}, data={"rank": k, "overwrite": "true", "alt_text": yeni[i]["alt"]}, tekrar=1)
         no = kimlik(y, "listing_image_id")
         g["yeni"][k] = no
         g.pop("deneme")
-        A.durum_yaz(durum_yol, d)
+        degisim_yaz(durum_yol, d)
         for tur in range(OKU_TUR):                             # galeri okumasi yuklemeden sonra bayat gelebilir
             son = [x.get("listing_image_id") for x in A.gorseller(taslak_mi(api, lid))]
             if son == [g["yeni"].get(str(j + 1), a) for j, a in enumerate(g["eski"])]:
@@ -580,14 +596,14 @@ def dosya_degistir(api, shop, lid, yol, yeni, d, durum_yol):
             finally:
                 api.sil_izni = None
             k_["silinen"] = y + 1
-            A.durum_yaz(durum_yol, d)
+            degisim_yaz(durum_yol, d)
             e, _ = bekle(lambda a, b: len(a) == n - y - 1 and b == y, "silinen dosyanin son hali")
         k_["silinen"], k_["deneme"] = y + 1, y + 1
-        A.durum_yaz(durum_yol, d)
+        degisim_yaz(durum_yol, d)
         with yol[y].open("rb") as f:                           # sona: en buyuk sira numarasinin bir ustu (taban 1 ise + 1, 0 ise + 2)
             api.post_file(f"/shops/{shop}/listings/{lid}/files", files={"file": (yol[y].name, f, MIME[yol[y].suffix])}, data={"name": yol[y].name, "rank": str(k_["son_sira"] + 2 - k_["taban"])}, tekrar=1)
         k_["yuklenen"] = y + 1
-        A.durum_yaz(durum_yol, d)
+        degisim_yaz(durum_yol, d)
         e, y = bekle(lambda a, b: b == y + 1, "yuklenen dosya")
         E.log(f"  dosya {y}/{n} degisti: {yol[y - 1].name}")
         taslak_mi(api, lid)
@@ -614,7 +630,7 @@ def degistir(api, shop, h, eski, yeni, medya, yedek, durum_yol, out):
         A.dur("yarim kalmis baska bir degisim var; once onun listesiyle tamamlanir")
     ilk = not g or g["ozet"] != oz
     if ilk and taslak_ozeti(d) != plan_ozeti(eski):
-        A.dur(f"dijital_<urun>.json taslaktaki liste degil: {OZET_IPUCU}")
+        ozet_dur(d)
     if ilk:                                                    # yedek: silinecek ve ustune yazilacak eski dosyalar elde mi
         A.PLAN = eski
         A.gorsel_dosyalari(yedek)
@@ -634,8 +650,7 @@ def degistir(api, shop, h, eski, yeni, medya, yedek, durum_yol, out):
                             dosya=dict(eski=[kimlik(x, "listing_file_id") for x in R], silinen=0, yuklenen=0, degisecek=eski["dosyalar"] != yeni["dosyalar"], taban=(g.get("dosya") or {}).get("taban", min([x["rank"] for x in R] or [1]))))
         if (len(d["degisim"]["gorsel"]["eski"]), len(d["degisim"]["dosya"]["eski"])) != (ng, nd):
             A.dur(f"{lid} kimlik listesi eksik okundu; hicbir sey yazilmadi")
-        E.log(f"DEGISIM KAYDI (DURUM.json kaybolursa buradan geri konur): {json.dumps(d)}")
-        A.durum_yaz(durum_yol, d)
+        degisim_yaz(durum_yol, d)
     if not d["degisim"].get("tamam"):
         gorsel_degistir(api, shop, lid, yol, yeni["gorseller"], d, durum_yol)
         if d["degisim"]["dosya"]["degisecek"]:
@@ -643,7 +658,7 @@ def degistir(api, shop, h, eski, yeni, medya, yedek, durum_yol, out):
     ok = kontrol_yaz(api, shop, lid, h, out, yuklenen=nd)
     if ok:
         d["degisim"]["tamam"] = True
-        A.durum_yaz(durum_yol, d)
+        degisim_yaz(durum_yol, d)
     return ok
 
 
@@ -692,11 +707,25 @@ def kimlik_kapisi(api, shop, lid, d):
         A.dur(f"{lid} dosyalari bizim yazdiklarimiz degil; yayin yok; {DURUM_IPUCU}")
 
 
+def onay_gecerli(o):
+    """{"onay": 'Serdar 24 Ara 2026 10:00: "sozu"', "eksik": []}: gercek tarih ve saat, gercek soz (ornekteki "sozu" degil), eksik kalmamis."""
+    if not isinstance(o, dict) or set(o) != {"onay", "eksik"} or not isinstance(o["onay"], str) or o["eksik"] != []:
+        return False
+    m = re.fullmatch(ONAY_BICIM, o["onay"])
+    if not m or m[2] not in AYLAR or m[6].strip().lower() in ("", "sozu", "sözü"):
+        return False
+    try:
+        datetime.datetime(int(m[3]), AYLAR.index(m[2]) + 1, int(m[1]), int(m[4]), int(m[5]))
+    except ValueError:
+        return False
+    return True
+
+
 def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
     """eski: taslagin bugunku plani; ara: eski metin + yeni gorsel / dosya; son: yayindaki hal. Butun kapilar ilk yazimdan ONCE; yayin tek PATCH cagrisi (5xx'te ortak istemci ayni govdeyi yeniden gonderir)."""
     A.PLAN = son
     o = son.get("yayin")
-    if not isinstance(o, dict) or set(o) != {"onay", "eksik"} or not isinstance(o["onay"], str) or not re.fullmatch(ONAY_BICIM, o["onay"]) or o["eksik"] != []:
+    if not onay_gecerli(o):
         A.dur(f"_yeni.json'da bu urunun yayin onayi yok ya da eksikler bitmedi: {o}")
     d = A.durum_oku(durum_yol)
     lid = str(d.get("listing_id") or A.dur("durum dosyasi yok: taslak acilmamis"))
@@ -712,13 +741,14 @@ def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
     if d.get("yayin_deneme") and L.get("state") == "active":        # onceki kosu yayinladi, cevap ya da kontrol yarida kaldi: yalniz geri okunur
         return kontrol_yaz(api, shop, lid, h, out, yuklenen=nd, durum="active", ad="YAYIN.json")
     if L.get("state") != "draft":
-        A.dur(f"{lid} taslak degil: {L.get('state')}; yayini bu arac yaptiysa {DURUM_IPUCU}")
+        A.dur(f"{lid} taslak degil: {L.get('state')}; " + ("ilan pasif (kendiliginden yayina cikinca kapatilmis olabilir): docs/YAYIN_KILIDI.md, Pasif kalan ilan" if L.get("state") == "inactive"
+              else f"yayini bu arac yaptiysa {DURUM_IPUCU}"))
     g = d.get("degisim") or {}
     if g and not g.get("tamam") and g["ozet"] != plan_ozeti(ara):
         A.dur("yarim kalmis baska bir gorsel / dosya degisimi var; once onun listesiyle tamamlanir")
     degisecek = taslak_ozeti(d) != plan_ozeti(ara)
     if degisecek and plan_ozeti(ara) == plan_ozeti(eski):
-        A.dur(f"dijital_<urun>.json taslaktaki liste degil: {OZET_IPUCU}")
+        ozet_dur(d)
     if degisecek and ara["dosyalar"] != eski["dosyalar"] and not DOSYA_OLCULDU:
         A.dur("indirme dosyalari degisecek ve dosya degisimi gercek Etsy'de henuz olculmedi: once --mod degistir, sonucu okunduktan sonra yayin")
     gerek = ISTEK_YAYIN + ISTEK_DEGISTIR * degisecek + E.KOTA_SINIRI
@@ -726,7 +756,13 @@ def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
         A.dur(f"kalan kota {api.remaining} < {gerek}")
     if degisecek:
         A.PLAN = ara
-        if not degistir(api, shop, h, eski, ara, medya, yedek, durum_yol, out):
+        try:
+            tamam = degistir(api, shop, h, eski, ara, medya, yedek, durum_yol, out)
+        except SystemExit:
+            if E._bekci_oku_inat(api, lid) != "draft":                # onayli yayin kosusunda bekci yok (Serdar 24 Ara): ilan yarim haliyle yayinda olabilir
+                E.log(f"::error title=YARIM ILAN YAYINDA OLABILIR::{lid} degisim surerken taslak olmaktan cikti: eski metin, yarim gorseller. Serdar'a HEMEN haber ver, ilan elle kapatilmali")
+            raise
+        if not tamam:
             A.dur(f"{lid} gorsel / dosya degisimi temiz bitmedi; yayin yok, ilan taslak")
         d = A.durum_oku(durum_yol)
     A.PLAN = dict(ara, aciklama_yayin=son["aciklama"])
@@ -747,7 +783,7 @@ def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
         api.patch(f"/shops/{shop}/listings/{lid}", {"state": "active", "title": son["baslik"], "description": son["aciklama"], "tags": ",".join(son["etiketler"])})
     except SystemExit as e:
         api.yayin_izni = False
-        if re.search(r" -> (400|401|403|404|422):", str(e.code)) and (api.get(f"/listings/{lid}") or {}).get("state") == "draft":      # kesin ret ve ilan gercekten taslak (onceki deneme islenmis olabilir); yoksa kayit durur
+        if E.istek_islenmedi(e) and all([time.sleep(A.BEKLE_SN) or E._bekci_oku(api, lid) == "draft" for _ in range(2)]):      # kesin ret ve ilan gercekten taslak (onceki deneme islenmis, okuma bayat olabilir); yoksa kayit durur
             A.durum_yaz(durum_yol, d)
         raise
     finally:
@@ -784,12 +820,18 @@ def main(argv=None):
     if a.mod == "oku":
         return 0 if oku(api, shop, a.out) else 1
     h = hedef(api, shop)
+
+    def bekci():
+        d = A.durum_oku(a.durum)
+        return E.taslak_bekcisi(api, shop, d.get("listing_id"), kapat=not d.get("yayin_deneme"))
     if a.mod == "taslak":
         linkler(api)
-        return 0 if taslak(api, shop, h, a.medya, a.durum, a.out) else 1
+        with bekci():                                          # taslak kendiliginden yayina cikarsa hemen kapatilir; onayli yayin modunda bekci yok
+            return 0 if taslak(api, shop, h, a.medya, a.durum, a.out) else 1
     if a.mod == "degistir":
         A.PLAN = ara
-        return 0 if degistir(api, shop, h, eski, ara, a.medya, a.eski, a.durum, a.out) else 1
+        with bekci():
+            return 0 if degistir(api, shop, h, eski, ara, a.medya, a.eski, a.durum, a.out) else 1
     if a.mod == "yayin":
         return 0 if yayin(api, shop, h, eski, ara, son, a.medya, a.eski, a.durum, a.out) else 1
     d = A.durum_oku(a.durum)
