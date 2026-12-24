@@ -64,8 +64,8 @@ Burc 12 Ingilizce addan biri degilse, bir soru eksik / bos / iki kez ise uretilm
 - `cift_dijital_yeni_altin`: ayni anahtarin 78 cift DIJITAL ilani icin olani (TAURUS_VIRGO 24 Ara ACILDI, ilan 4633975933; oburleri eski altin); biri otekinin altinini degistirmez; bozuk ayar `AYAR_CIFT_DIJITAL_YENI_ALTIN` ile DURUR (iki ilan ayni siparisteyse poster de bekler). Dijital ilan gorselleriyle ayni anda, Serdar'in ayri onayiyla acilir.
 - Otomatik tarama (kapali) yalniz 78 poster + 78 dijital listesine bakar: tek burc ve ana ilan siparisleri acilsa bile elle baslatilir.
 
-## 3'lu poster seti (KAPALI: `set3_acik: false`)
-Ilan `data/pod/set_ilan_ids.csv` (4647162792, 23 Ara taslagi). 1 siparis = 3 PNG: `..._1_Left`, `_2_Center`, `_3_Right` + uc pano yan yana tek onizleme. 1. kisi SOLDA, 2. kisi SAGDA (alfabetik degil),
+## 3'lu poster seti (ACIK: `set3_acik: true`, 24 Ara)
+Ilan `data/pod/set_ilan_ids.csv` (4647162792). Anahtar ilanin yayiniyla ayni anda acildi (Serdar 24 Ara 10:42 "Evet", Soru 71); yayin olmazsa yeniden `false` yapilir. 1 siparis = 3 PNG: `..._1_Left`, `_2_Center`, `_3_Right` + uc pano yan yana tek onizleme. 1. kisi SOLDA, 2. kisi SAGDA (alfabetik degil),
 ortada cift sembolu ve mesaj ("Center message"). 5 sorunun hepsi zorunlu, 7 boy (8x10, 11x14, 12x16, 12x18, 16x20, 16x24, 18x24), 6 renk, hep yeni altin. Olcu tam boydur, kesim payi eklenmez (cift posterlerle ayni).
 - Deneme: `siparis-yeni`, siparis no BOS, `urun` = set3, 1. burc = sol. Kapi `kapi_set.py`: her panoda hilal / cember, burc / cift sembolu, isim / mesaj, yildizlar, yer, altin, zemin; test `test_kapi_set.py`.
 - Acikken de her set siparisi `kontrol_et` kalir (listeden secimin gercek sipariste nasil geldigi olculmedi). Formla cozulurse siparisteki set ilaniyla karsilastirilir.

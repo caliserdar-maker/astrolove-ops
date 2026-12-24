@@ -66,6 +66,33 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/sosyal/yayin/hikaye_film.py kontrol --dizin "$RUNNER_TEMP/film" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+      - &medya
+        name: astrolove-media
+        uses: actions/checkout@v4
+        with:
+          repository: caliserdar-maker/astrolove-media
+          token: ${{ secrets.OPS_ADMIN_TOKEN }}
+          path: media
+          sparse-checkout: yayin
+          sparse-checkout-cone-mode: true
+      - &agac
+        name: Medya deposu boyutu (yayin/ disi)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SHA=$(git -C media rev-parse HEAD)
+          [ -n "$SHA" ] || { echo "::error::media HEAD yok"; exit 1; }
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/caliserdar-maker/astrolove-media/git/trees/$SHA?recursive=1" > "$RUNNER_TEMP/agac.json"
+      - name: Yer acma denemesi (kopyada; paylasilmis eski gonderilerin gecici kopyalari, depoya yazim yok)
+        env:
+          SOSYAL_TAKVIM_ID: ${{ secrets.SOSYAL_TAKVIM_ID }}
+        run: |
+          set -euo pipefail
+          python3 scripts/sosyal/yayin/calis.py temizle --medya-kok "$GITHUB_WORKSPACE/media" --kuru 2>&1 | tee "$RUNNER_TEMP/temizle.txt" | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+          { grep -oE 'sil yayin/[0-9a-f]{32}\.(jpg|jpeg|mp4)' "$RUNNER_TEMP/temizle.txt" || true; } | cut -c5- | while read -r f; do rm -f "media/$f"; done
+          python3 scripts/sosyal/yayin/hikaye_film.py medya --dizin "$RUNNER_TEMP/film" --medya-kok "$GITHUB_WORKSPACE/media" --agac "$RUNNER_TEMP/agac.json"
       - if: always()
         run: rm -rf ~/.config/rclone
 
@@ -107,29 +134,25 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/sosyal/yayin/hikaye_film.py yayinla --platform youtube --dizin "$RUNNER_TEMP/film" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
-      - name: astrolove-media
-        uses: actions/checkout@v4
-        with:
-          repository: caliserdar-maker/astrolove-media
-          token: ${{ secrets.OPS_ADMIN_TOKEN }}
-          path: media
-          sparse-checkout: yayin
-          sparse-checkout-cone-mode: true
-      - name: Instagram filmi herkese acik adrese
+      - *medya
+      - *agac
+      - name: Yer ac (paylasilmis eski gonderilerin gecici kopyalari; calis.py temizle, takvim ve gonderiler degismez)
         env:
-          GH_TOKEN: ${{ github.token }}
+          SOSYAL_TAKVIM_ID: ${{ secrets.SOSYAL_TAKVIM_ID }}
         run: |
           set -euo pipefail
-          SHA=$(git -C media rev-parse HEAD)
-          [ -n "$SHA" ] || { echo "::error::media HEAD yok"; exit 1; }
-          curl -fsSL --retry 3 --connect-timeout 20 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/caliserdar-maker/astrolove-media/git/trees/$SHA?recursive=1" > "$RUNNER_TEMP/agac.json"
+          python3 scripts/sosyal/yayin/calis.py temizle --medya-kok "$GITHUB_WORKSPACE/media" 2>&1 | python3 scripts/guvenlik/sir_koru.py tee "$GITHUB_STEP_SUMMARY"
+      - name: Instagram filmi herkese acik adrese
+        run: |
+          set -euo pipefail
           python3 scripts/sosyal/yayin/hikaye_film.py medya --dizin "$RUNNER_TEMP/film" --medya-kok "$GITHUB_WORKSPACE/media" --agac "$RUNNER_TEMP/agac.json"
           cd media
-          git add yayin
-          D=$(git diff --cached --name-status)
+          git add -A yayin
+          D=$(git diff --cached --no-renames --name-status)
           if [ -z "$D" ]; then echo "film zaten yayinda"; exit 0; fi
-          [[ "$D" =~ ^A[[:space:]]yayin/[0-9a-f]{32}\.mp4$ ]] || { echo "::error::beklenmeyen medya degisikligi"; exit 1; }
+          KOTU=$(grep -vE '^D[[:space:]]yayin/[0-9a-f]{32}\.(jpg|jpeg|mp4)$|^A[[:space:]]yayin/[0-9a-f]{32}\.mp4$' <<< "$D" || true)
+          EK=$(grep -c '^A' <<< "$D" || true)
+          [ -z "$KOTU" ] && [ "$EK" -le 1 ] || { echo "::error::beklenmeyen medya degisikligi"; exit 1; }
           git config user.name "astrolove-ops"
           git config user.email "actions@users.noreply.github.com"
           git commit -qm "yayin: hikaye filmi (+1)"
