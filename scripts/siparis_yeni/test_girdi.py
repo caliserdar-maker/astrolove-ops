@@ -314,7 +314,7 @@ for ayar, neden in (({"acik": True, "ana_ilan_acik": True, "tek_burc_acik": True
     G.AYAR.write_text(json.dumps(ayar))
     bekle(f"set gercek siparis, anahtar {ayar}", set3("LEO", "ARIES", f=lambda x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"set": 3}))
 G.AYAR = eski
-bekle("depodaki ayar: set KAPALI", set3("LEO", "ARIES", f=lambda x, k: k.update(kaynak="etsy")), "SET_KAPALI")
+bekle("depodaki ayar: 3'lu set ACIK (Serdar 24 Ara, Soru 71)", set3("LEO", "ARIES", f=lambda x, k: k.update(kaynak="etsy")), set=3)
 eski_set, G.SET_ILAN = G.SET_ILAN, Path(tempfile.mkdtemp()) / "s.csv"
 SETX = set3("LEO", "ARIES")
 for ad, satir in (("iki kez", "4647162792,3,baski\n4647162792,3,baski"), ("4'lu", "4647162792,4,baski"), ("dijital", "4647162792,3,dijital")):

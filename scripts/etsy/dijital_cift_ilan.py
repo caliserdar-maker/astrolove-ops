@@ -311,25 +311,38 @@ def film_yaz(api, shop, Y, H, d, kayit):
     bizim = [f["id"] for f in Y["film"]] + [d.get("film_no")]
     if any(v["id"] not in bizim for v in V):
         dur(f"taninmayan film {[v['id'] for v in V]}; dokunulmadi ({FILM_ELLE})")
+    if not V and d.get("film_sil"):                       # film_sil: kaldirmayi bu arac istedi (cevabi gelmemis olabilir); listede yoksa kalkmistir
+        for x in ("film_no", "film_deneme"):
+            d.pop(x, None)
     if not V and (d.get("film_no") or d.get("film_deneme")):
         dur(f"eski film daha once gonderildi ({d.get('film_no') or 'cevap gelmedi'}), listede gorunmuyor; yeniden yuklenmez, birkac dakika sonra yeniden denenmeli ya da film yedekteki dosyadan "
             f"elle eklenmeli ({FILM_ELLE})")
     if H["film"] is None:
+        if V:
+            d["film_sil"] = True
+            kayit(d, sart=True)
         for v in V:
             api.sil(f"{yol}/{v['id']}")
             E.log(f"  film kaldirildi: {v['id']}")
         if V:
             tekrar_oku(lambda: film_oku(api), lambda x: not x, "film kaldirma")
-        d.pop("film_no", None)
+        for x in ("film_no", "film_deneme", "film_sil"):
+            d.pop(x, None)
         kayit(d)
         return
     if not V:
+        d.pop("film_sil", None)
         d["film_deneme"] = True
         kayit(d, sart=True)
         api.film_izni = True
         try:
             with H["film"]["yol"].open("rb") as f:
                 r = api.post_file(yol, files={"video": (H["film"]["yol"].name, f, "video/mp4")}, data={"name": H["film"]["yol"].name}, tekrar=1)
+        except SystemExit as e:
+            if re.search(r"-> 4\d\d: ", str(e)):          # Etsy istegi reddetti: film islenmedi, sonraki kosu yeniden dener (5xx / kopma: belirsiz, yeniden yuklenmez)
+                d.pop("film_deneme")
+                kayit(d)
+            raise
         finally:
             api.film_izni = False
         d["film_no"] = int(r["video_id"])

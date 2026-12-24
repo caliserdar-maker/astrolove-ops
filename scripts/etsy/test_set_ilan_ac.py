@@ -30,10 +30,10 @@ FIYAT_ANA = [37.49, 49.99, 54.99, 62.49, 68.74, 74.99, 81.24, 87.49, 99.99, 124.
 BOYLAR = ['5×7"', '8×10"', '11×14"', '12×16"', '12×18"', '16×20"', '16×24"', '18×24"', '20×30"', '24×36"', "A4", "A3", "A2"] if PET else ['8×10"', '11×14"', '12×16"', '12×18"', '16×20"', '16×24"', '18×24"']
 OZ.update({"Art subject": (400394338806, 2534, "Zodiac"), "Orientation": (406291158455, 3460, "Vertical")})
 # set basina onayli degerler: fiyatlar, isim / mesaj sinirlari, onayli metnin ozeti, film var mi
-ONAYLI = {"uclu": ([59.99, 69.99, 79.99, 79.99, 89.99, 99.99, 99.99], [None, 11, None, 11, 35], "8ddfbaafa63c22bd500034cc0af716c14c5983a62d93ebcb364d0459f4d3e948", 1),
+ONAYLI = {"uclu": ([59.99, 69.99, 79.99, 79.99, 89.99, 99.99, 99.99], [None, 11, None, 11, 35], "e79a7b9c01308c7d758c9c64fe72790d90bd745353bead7906f931ecbb958840", 1),
           "ikili": ([49.99, 59.99, 69.99, 69.99, 79.99, 89.99, 89.99], [None, 11, None, 11], "c9abd08d4a5dc867fe50f55739592e15e19d8062f903108e1d871b70af780950", 1),
-          "kedi": (FIYAT_ANA, [None, 11, None, 11, 35], "84345d8121a0f2825dd8f87da604c4639bfeafcb8c720be0cec4a6348f300ce1", 0),
-          "kopek": (FIYAT_ANA, [None, 11, None, 11, 35], "18fd53ed8fb8f53b047daa84994c414da33054da4ac7787346ecc9097a161e63", 0)}[URUN]
+          "kedi": (FIYAT_ANA, [None, 11, None, 11, 35], "47b5f0de8fcb2e122c342b93f8ff24dc3661f7570964a027f1ea5430b52801f2", 0),
+          "kopek": (FIYAT_ANA, [None, 11, None, 11, 35], "b89ce32046a2572ce95527426c5c7de391f27b237dbfb57b927d643200a5ab7b", 0)}[URUN]
 KAT = {a: {d: 900 + i for i, d in enumerate([*v, "Baska"])} for a, v in U["ozellik_yeni"].items()}
 yeni = lambda: tempfile.mkdtemp()     # noqa: E731
 HZ = 510          # sahte magazada 5-10 is gunluk tanimin no'su (referans poster 4: 4-7)

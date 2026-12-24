@@ -270,13 +270,25 @@ for ad, ek in (("ozel", {"yt_durum": "private"}), ("reddedildi", {"yt_islem": "r
 # --- medya deposu
 with tempfile.TemporaryDirectory() as d:
     H.film_yolu(d, "instagram").write_bytes(FILM["instagram"])
-    a = Path(d) / "agac.json"
-    a.write_text(json.dumps({"truncated": False, "tree": [{"type": "blob", "path": "x", "size": 5}]}))
-    kontrol("medya: md5 adli kopya", (Path(d) / "m" / H.medya_koy(d, Path(d) / "m", a)).read_bytes() == FILM["instagram"])
-    a.write_text(json.dumps({"truncated": False, "tree": [{"type": "blob", "path": "x", "size": H.PAGES_MAX}]}))
-    dur("medya deposu dolu", "siniri", H.medya_koy, d, Path(d) / "m", a)
-    a.write_text(json.dumps({"truncated": True, "tree": []}))
-    dur("medya agaci kesik", "okunamadi", H.medya_koy, d, Path(d) / "m", a)
+    a, kok = Path(d) / "agac.json", Path(d) / "m"
+
+    def agac(boyut, kesik=False):
+        a.write_text(json.dumps({"truncated": kesik, "tree": [{"type": "blob", "path": "x", "size": boyut}, {"type": "blob", "path": "yayin/eski.mp4", "size": 10**9}]}))
+
+    agac(5)
+    dur("yayin klasoru yok", "olculemedi", H.medya_koy, d, kok, a)
+    (kok / "yayin").mkdir(parents=True)
+    kontrol("medya: md5 adli kopya; silinmis eski yayin dosyasi sayilmaz", (kok / H.medya_koy(d, kok, a)).read_bytes() == FILM["instagram"])
+    n = len(FILM["instagram"])
+    agac(H.PAGES_MAX - n)
+    kontrol("medya: tam sinirda gecer, ikinci kez kopya sayilmaz", H.medya_koy(d, kok, a))
+    agac(H.PAGES_MAX - n + 1)
+    dur("medya deposu 1 bayt fazla", "siniri", H.medya_koy, d, kok, a)
+    (kok / "yayin" / "baska.mp4").write_bytes(b"1")
+    agac(H.PAGES_MAX - n)
+    dur("yerel yayin dosyasi sayilir", "siniri", H.medya_koy, d, kok, a)
+    agac(5, True)
+    dur("medya agaci kesik", "kesik", H.medya_koy, d, kok, a)
 
 # --- is akisi: paylasim yalniz Serdar onayli iste, yalniz main, Etsy sirasi yok
 is_denetle, is_paylas = YML.split("\n  paylas:\n")

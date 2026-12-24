@@ -85,7 +85,7 @@ class Ilan:
 
     def metin(self, x, yeni=False):
         c = ASIL["metin"] if x == "en" else ASIL["metin_ceviri"][x]
-        t = f"{self.a} & {self.b} print {x}.  \n⭐ AB. {c[0][0]}\n{c[1][0]}\n\nNOT\n{E.ARTWORK_NOTE[x]}\n"
+        t = f"{self.a} & {self.b} print {x}.  \n⭐ AB. {c[0][0]}\n{c[1][0]}\n⭐ K. {c[3][0]} Son.\n\nNOT\n{E.ARTWORK_NOTE[x]}\n"
         for e, y in c if yeni else []:
             t = t.replace(e, y)
         return t
@@ -240,8 +240,24 @@ kontrol("plan: 17 eski renkli cift; donusum 13 boyu birebir karsilar", len(set(A
         and all(re.sub(r"[″\"].*| \(.*", "", e) == y.rstrip('"') for e, y in ASIL["donusum"]["boy"].items()))
 P1, P2 = (json.loads(Path(B.__file__).with_name(x).read_text(encoding="utf-8")) for x in B.PLANLAR)
 esit = lambda t, x, c: E.ARTWORK_NOTE_CERCEVESIZ[x].endswith(c[2][1]) or c[2][1] in E.ARTWORK_NOTE_CERCEVESIZ[x]      # noqa: E731
-kontrol("plan: cumlelerin son hali Boga-Basak'ta onaylananla ayni", [y for _, y in ASIL["metin"]] == [P1["metin"][0][1]] + [y for _, y in P2["metin"]]
-        and all([y for _, y in ASIL["metin_ceviri"][x]] == [y for _, y in P2["metin_ceviri"][x]] and esit(None, x, ASIL["metin_ceviri"][x]) for x in B.DILLER))
+kontrol("plan: cumlelerin son hali Boga-Basak'ta onaylananla ayni", [y for _, y in ASIL["metin"][:3]] == [P1["metin"][0][1]] + [y for _, y in P2["metin"]]
+        and all([y for _, y in ASIL["metin_ceviri"][x][:3]] == [y for _, y in P2["metin_ceviri"][x]] and esit(None, x, ASIL["metin_ceviri"][x]) for x in B.DILLER))
+A4_NOTU = {
+    "en": "Exception: A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.",
+    "de": "Ausnahme: A4 wird in Europa gedruckt und eignet sich daher am besten für Bestellungen in Europa. Die Lieferung in die USA kann länger dauern.",
+    "fr": "Exception : le format A4 est imprimé en Europe. Il convient donc le mieux aux commandes en Europe et peut mettre plus de temps à arriver aux États-Unis.",
+    "es": "Excepción: el A4 se imprime en Europa, por lo que es la mejor opción para pedidos en Europa y puede tardar más en llegar a Estados Unidos.",
+    "it": "Eccezione: il formato A4 viene stampato in Europa, quindi è la scelta migliore per gli ordini in Europa e può impiegare più tempo ad arrivare negli Stati Uniti.",
+    "nl": "Uitzondering: A4 wordt in Europa gedrukt en is daarom het meest geschikt voor bestellingen in Europa. De levering in de VS kan langer duren.",
+    "sv": "Undantag: A4 trycks i Europa och passar därför bäst för beställningar i Europa. Leveransen till USA kan ta längre tid.",
+    "pl": "Wyjątek: format A4 jest drukowany w Europie, dlatego najlepiej sprawdza się przy zamówieniach do Europy, a dostawa do USA może potrwać dłużej.",
+    "ja": "例外：A4はヨーロッパで印刷するため、ヨーロッパ宛てのご注文に最適です。アメリカへのお届けには、より時間がかかる場合があります。",
+    "ru": "Исключение: формат A4 печатается в Европе, поэтому он лучше всего подходит для заказов в Европу, а доставка в США может занять больше времени."}
+D4 = {"en": ASIL["metin"], **ASIL["metin_ceviri"]}
+kontrol("plan: A4 notu (Serdar 24 Ara, Soru 152) 10 dilde birebir, ABD teslim cumlesinin hemen arkasinda", set(D4) == {"en", *B.DILLER} and all(
+    len(c) == 4 and c[3][1] == c[3][0] + ("" if x == "ja" else " ") + A4_NOTU[x] for x, c in D4.items()))
+kontrol("plan: yeni cumlelerin hicbirinde yasak ifade ya da eski boy sayisi yok (10 dil)", not any(B.CELISKI.search(y) or E.RU_YASAK.search(y)
+    or E.metin_yasak_kapisi("PATCH", "/shops/1/listings/1", data={"description": y}, mod="ENGEL") for c in D4.values() for _, y in c))
 kontrol("plan: eski ceviri cumleleri 77 ilanin her birinde tam 1 kez (depodaki onayli metin)", all(
     all(B.duz(t["description"]).count(e) == 1 for e, _ in ASIL["metin_ceviri"][x]) for x in B.DILLER for t in json.loads((KOK / f"data/ilan_ceviri/CEVIRI_{x}.json").read_text(encoding="utf-8")) if str(t["listing_id"]) in {r["listing_id"] for r in CSV}))
 kontrol("plan: uzun tire ve yasak ifade yok; gorsel yazilari 250 harfin altinda", not re.search("[–—]", ham) and not any(E.metin_yasak_kapisi("POST", "/shops/1/listings/1/images", data={"alt_text": g["alt"]}, mod="ENGEL") for c in ASIL["gorsel_sha"] for g in T.plan_kur(c)["gorseller"])

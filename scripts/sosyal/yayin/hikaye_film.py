@@ -198,16 +198,16 @@ def kontrol(http):
 
 
 def medya_koy(dizin, kok, agac):
-    """astrolove-media calisma kopyasina yayin/<md5>.mp4. `agac`: GitHub trees API yaniti (tum depo boyutu)."""
+    """astrolove-media calisma kopyasina yayin/<md5>.mp4. Toplam = yayin/ disi (GitHub trees API yaniti `agac`) + yerel yayin/ (calis.py
+    temizle silmeleri dahil; is akisi yayin/ klasorunu tam indirir) + film. Sinir degismez."""
     x = veri()["filmler"]["instagram"]
     kaynak = film_yolu(dizin, "instagram")
     film_denetle(kaynak, x)
-    j = json.loads(Path(agac).read_text())
-    if j.get("truncated") is not False or not isinstance(j.get("tree"), list):
-        raise Hata("medya deposu boyutu okunamadi")
     yol = M.genel_yol(ortak.md5_dosya(kaynak), kaynak)
-    var = {b["path"] for b in j["tree"]}
-    toplam = sum(b["size"] for b in j["tree"] if b.get("type") == "blob") + (0 if yol in var else x["bayt"])
+    if not (Path(kok) / "yayin").is_dir():
+        raise Hata("medya deposunun yayin/ klasoru yok; boyut olculemedi")
+    yerel = {str(f.relative_to(kok)): f.stat().st_size for f in (Path(kok) / "yayin").rglob("*") if f.is_file()}
+    toplam = M.agac_boyut(Path(agac).read_text()) + sum(yerel.values()) + (0 if yol in yerel else x["bayt"])
     if toplam > PAGES_MAX:
         raise Hata(f"medya deposu siniri asilir ({toplam // 10**6} MB)")
     hedef = Path(kok) / yol
