@@ -97,6 +97,26 @@ YAPILACAK = {      # duran siparis icin tek cumle: ne yapilacak. Deger (isim, me
     "OZEL_CEVAP7": "7. oyunun cevaplari numarali okunamadi: Etsy'de siparise bak; acikca anlasiliyorsa (1. At a party 2. Liam ... Tie-breaker: June 14, 2022) " + FORMLA + "; degilse " + SOR,
     "OZEL_SOZ_HARF": "yazilan cevaplardan birinde bu tasarimda yazilamayan harf ya da isaret var: nasil yazilsin, " + SOR,
     "OZEL_SOZ_UZUN": "yazilan cevaplardan biri fazla uzun (sinir ilandaki soruda yazar): kisa hali nasil yazilsin, " + SOR,
+    "OZEL_YER_ULKE_YOK": "dogum yerinde ulke (ABD'de eyalet) yazmiyor ya da okunamadi: sehir, eyalet ve ulkeyi " + SOR,
+    "OZEL_YER_BULUNMADI": "yazilan dogum yeri sehir listesinde bulunamadi: en yakin sehri (eyalet ve ulkesiyle) " + SOR,
+    "OZEL_YER_IKI_TURLU": "o ulkede ya da eyalette ayni adli birden fazla yer var: hangisi oldugunu (ilce, bolge ya da en yakin buyuk sehir) " + SOR,
+    "OZEL_YER_KUTUP": "dogum yeri kutup dairesinde: ev hesabi bu enlemde yapilmaz; siparis konusuna yaz",
+    "OZEL_SAAT_YOK": "dogum saati yazilmamis: saati (AM / PM ile) ya da bilinmiyorsa unknown yazmasini " + SOR,
+    "OZEL_SAAT_OKUNMADI": "dogum saati okunamadi: saati AM / PM ile " + SOR,
+    "OZEL_SAAT_IKI_TURLU": "dogum saatinin ogleden once mi sonra mi oldugu belli degil ya da musteri emin degil: saati AM / PM ile (bilinmiyorsa unknown) " + SOR,
+    "OZEL_SAAT_YAZ_SAATI": "o gece o yerde saatler degisti, yazilan saat yok ya da iki kez yasandi: dogum belgesindeki saati " + SOR,
+    "OZEL_SAAT_1967": "1967 oncesi ABD dogumu: yaz saati sehirden sehre degisiyordu, elle bakilmali; siparis konusuna yaz",
+    "OZEL_SAAT_GEREK": "saat bilinmiyor ama o gun Gunes ya da bir gezegen burc degistiriyor: yaklasik saati (sabah, ogleden sonra) " + SOR,
+    "OZEL_TARIH_YIL_YOK": "dogum yili yazilmamis: tam tarihi " + SOR,
+    "OZEL_TARIH_ESKI": "1920 oncesi dogum: bu rapor o yillari hesaplamaz; siparis konusuna yaz",
+    "OZEL_YAS": "yazilan dogum tarihine gore kisi 18 yasindan kucuk (ilanda 18 yas siniri var) ya da yil yanlis: dogum yilini " + SOR,
+    "OZEL_ITHAF": "ithaf uc satira (ilk satir / mesaj / son satir) ayrilamadi: Etsy'de siparise bak; acikca anlasiliyorsa (For Olivia, / mesaj / With love, Mom) " + FORMLA + "; degilse " + SOR,
+    "OZEL_29_SUBAT": "tarihlerden biri 29 Subat, 2027'de bu gun yok: takvimde 28 Subat'a mi 1 Mart'a mi yazilsin, " + SOR,
+    "OZEL_ISIM_EK": "isim kutusunda isimden baska soz ya da nokta var: Etsy'de siparise bak; ismi " + FORMLA + "; degilse " + SOR,
+    "OZEL_TAKVIM_ISIM": "isim kutusunun sonunda skip / none / unknown yaziyor, isme karisabilir: Etsy'de siparise bak; ismi " + FORMLA + "; degilse " + SOR,
+    "OZEL_TAKVIM_SATIR": "tarih ve mesaj satirlari numarali okunamadi: Etsy'de siparise bak; acikca anlasiliyorsa (1) June 14, 2022 2) May 3, First kiss 3) mesaj 4) kapak satiri) " + FORMLA + "; degilse " + SOR,
+    "OZEL_TAKVIM_YIL": "tanisma ya da evlilik yili 1950 ile 2027 arasinda degil: dogru yili " + SOR,
+    "OZEL_TAKVIM_COK_TARIH": "dorttan cok ozel tarih yazilmis (takvime en cok 4 sigar): hangileri kalsin, " + SOR,
     "OZEL_IKI_ISIM": "tek isim kutusunda iki isim yazilmis gibi: hangi ismin basilacagini " + SOR,
     "ILAN_BILINMIYOR": "bu ilan yeni siparis sisteminde yok: siparis konusuna ilan adini yaz",
 }
@@ -194,7 +214,13 @@ def _ben():
 def ozel_dijital(lid):
     """Kisiye ozel dijital urun mu -> {"urun", "sorular"} ya da None. Yayin adimi (scripts/etsy/dijital_ilan_ac.py siparis_hazir) canli sorulari bununla karsilastirir."""
     u = ozel.urun(_ben(), lid)
-    return {"urun": u, "sorular": ozel.SORU[u]} if u else None
+    return {"urun": u, "sorular": ozel.SORU[u]} if u and u not in ozel.BASILI else None
+
+
+def ozel_baski(lid):
+    """Kisiye ozel BASILI urun mu (2027 basili takvim) -> {"urun", "sorular"} ya da None; basili ilanin yayin adimi icin"""
+    u = ozel.urun(_ben(), lid)
+    return {"urun": u, "sorular": ozel.SORU[u]} if u in ozel.BASILI else None
 
 
 def ana_coz(x, teslim=None, mesaj_alan=MESAJ_ALAN):
@@ -455,8 +481,12 @@ def dosya_adi(i):
     return "_".join(["AstroLoveArt", *(b.capitalize() for b in i["cift"].split("_")), i["renk_ad"], i["olcu"]])
 
 
+ALTIN_ORNEK = "PISCES_SCORPIO"                              # standart/ALTIN2/yeni_altin.GENEL
+
+
 def cizimler(cift):
-    """uretimde gereken cizim dosyalari: (semboller78 adlari, semboller12 adlari). Tek burcta halkadaki 12 cift sembolu."""
+    """uretimde gereken cizim dosyalari: (semboller78 adlari, semboller12 adlari). Tek burcta halkadaki 12 cift sembolu. Cift bos (tek kisilik dijital urun): altin dokusunun olculdugu ornek cift (basilmaz)."""
+    cift = cift or ALTIN_ORNEK
     if "_" in cift:
         return [cift], sorted(set(cift.split("_")))
     B = sorted(r["burc"] for r in csv.DictReader(open(TEK_ILAN, encoding="utf-8")) if r["teslim"] == "baski")

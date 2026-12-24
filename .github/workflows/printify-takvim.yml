@@ -1,0 +1,61 @@
+name: printify-takvim
+run-name: printify-takvim ${{ inputs.mod }}
+# Basili 2027 takvimi: siparis-yeni'nin urettigi 26 sayfadan Printify'da siparise ozel URUN hazirlar (scripts/siparis_yeni/printify_takvim.py).
+# KAPALI: config "printify_takvim_acik" false iken mod "urun" hicbir istek atmaz. Printify SIPARISI, odeme, adres, yayin YOK: siparisi Serdar Printify'da kendisi acar.
+# plan = yalniz denetim (Printify'a istek yok). urun = serdar-yayin onayi + anahtar acik. Siparis no maskelenir.
+on:
+  workflow_dispatch:
+    inputs:
+      receipt: {description: "Etsy siparis no", required: true}
+      kosu: {description: "Takvimi ureten siparis-yeni kosusunun numarasi (Drive klasoru YENI_<numara>)", required: true}
+      mod: {description: "plan = yalniz denetle | urun = Printify'da urunu hazirla (siparis vermez)", required: true, type: choice, default: plan, options: [plan, urun]}
+permissions:
+  contents: read
+concurrency: {group: printify-takvim, cancel-in-progress: false}
+jobs:
+  hazirla:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: ${{ inputs.mod == 'urun' && 'serdar-yayin' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: rclone + goruntu kutuphanesi
+        run: |
+          set -euo pipefail
+          bash scripts/rclone_kur.sh
+          python3 -m venv /tmp/vy; /tmp/vy/bin/pip install -q "$(grep '^pillow==' scripts/siparis_yeni/gereksinim.txt)"
+      - name: Takvim sayfalari -> plan / urun (deger basilmaz)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          MOD: ${{ inputs.mod }}
+        run: |
+          set -euo pipefail
+          umask 077; E="$GITHUB_EVENT_PATH"
+          jq -e '.inputs | (.receipt | test("^[0-9]{6,12}$")) and (.kosu | test("^[0-9]{6,15}$"))' "$E" > /dev/null || { echo "::error::siparis ve kosu numarasi yalniz rakam"; exit 1; }
+          R=$(jq -r .inputs.receipt "$E"); K=$(jq -r .inputs.kosu "$E"); echo "::add-mask::$R"
+          if [ "$MOD" = urun ] && ! jq -e '.printify_takvim_acik == true' config/siparis_yeni.json > /dev/null; then echo "::error::Printify adimi kapali: hicbir istek atilmadi"; exit 1; fi
+          mkdir -p ~/.config/rclone /tmp/tk
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "::add-mask::$GOOGLE_CLIENT_SECRET"
+            if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"; fi; fi
+          D="gdrive:ASTROLOVE/SIPARIS/$R/YENI_$K"
+          rclone copyto "$D/KAPI.json" /tmp/tk/KAPI.json -q 2>/dev/null || { echo "::error::kontrol sonucu Drive'da yok"; exit 1; }
+          jq -e '.gecti == true' /tmp/tk/KAPI.json > /dev/null || { echo "::error::takvim son kontrolden gecmemis"; exit 1; }
+          rclone copy "$D" /tmp/tk/s --include "AstroLoveArt_Calendar_2027_*_Print_*.png" -q 2>/dev/null || { echo "::error::takvim sayfalari indirilemedi"; exit 1; }      # hata satirinda dosya adi (musteri ismi) olmasin
+          if [ "$MOD" = urun ]; then
+            PRINTIFY_API_KEY=$(rclone cat --drive-export-formats txt "gdrive:ASTROLOVE/TEMP/PRINTIFY_API_KEY.txt" | tr -d '\r\n' | sed 's/^\xEF\xBB\xBF//')
+            [ -n "$PRINTIFY_API_KEY" ] || { echo "::error::Printify anahtari yok"; exit 1; }
+            echo "::add-mask::$PRINTIFY_API_KEY"; export PRINTIFY_API_KEY
+            VAR=$(rclone lsf "$D" --include "PRINTIFY_URUN.json"); [ -z "$VAR" ] || { echo "::error::bu takvim Printify'a daha once gonderildi"; exit 1; }
+          fi
+          RC=0; /tmp/vy/bin/python scripts/siparis_yeni/printify_takvim.py "$MOD" /tmp/tk/s "$R" "$K" /tmp/tk/KAPI.json /tmp/tk/PLAN.json || RC=$?
+          if [ -s /tmp/tk/PLAN.json ]; then AD="${MOD^^}"      # urun istegi hic gonderilmediyse kayit HATA adiyla: adim yeniden kosulabilir
+            if [ "$MOD" = urun ] && [ "$(jq -r .denendi /tmp/tk/PLAN.json)" != true ]; then AD=HATA; fi
+            rclone copyto /tmp/tk/PLAN.json "$D/PRINTIFY_$AD.json" -q 2>/dev/null || { echo "::error::sonuc Drive'a yazilamadi: Printify'da bakilmali, yeniden kosulmamali"; exit 1; }
+          fi
+          exit "$RC"
+      - if: ${{ always() }}
+        run: rm -rf /tmp/tk ~/.config/rclone

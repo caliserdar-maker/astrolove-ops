@@ -3,12 +3,21 @@
   {"uzak": "gdrive:ASTROLOVE/SIPARIS_YENI/ozel_ikitelefon_9248825c.tar.xz", "sha": "9248825c7d0dafbf73f87a897e13890f24163d7b564c1dd0a09ca9c61b3f5cf3"}
  ],
  "bulusma": [
-  {"uzak": "gdrive:ASTROLOVE/SIPARIS_YENI/ozel_bulusma_a17ff279.tar.xz", "sha": "a17ff2797906e01f4cf022cb786a680fbd5965972aaf367fe19f935910b30d44"}
+  {"uzak": "gdrive:ASTROLOVE/SIPARIS_YENI/ozel_bulusma_681b0424.tar.xz", "sha": "681b042482b7e3d43e16c03e21bb1c0f102434880e029a2587c739a599417299"}
  ],
  "onikiev": [
   {"uzak": "gdrive:ASTROLOVE/SIPARIS_YENI/ozel_onikiev_1d1f2dd7.tar.xz", "sha": "1d1f2dd794f77ae0770eda898427538500c0f944aba01659bc164ca971adc9b5"}
  ],
  "gelinoyun": [
-  {"uzak": "gdrive:ASTROLOVE/SIPARIS_YENI/ozel_gelinoyun_5c09a174.tar.xz", "sha": "5c09a1746c76e6a83d75ccbdc37b2e542ae77ef76a6be5e4718070315d5d9f55"}
+  {"uzak": "gdrive:ASTROLOVE/SIPARIS_YENI/ozel_gelinoyun_17466ddb.tar.xz", "sha": "17466ddb8fc1b24f3ac1eb83d5638b4403ddddacb86e63405cbd503aaebcf35b"}
+ ],
+ "dogumraporu": [
+  {"uzak": "gdrive:ASTROLOVE/SIPARIS_YENI/ozel_dogumraporu_7301a00c.tar.xz", "sha": "7301a00c837582bedd98027b6f1a5b98bb6b588a3268da365ae06db527114263"}
+ ],
+ "takvim": [
+  {"uzak": "gdrive:ASTROLOVE/SIPARIS_YENI/ozel_takvim_d092cc42.tar.xz", "sha": "d092cc4285344ba7b940ebb3f80d7e88a8171513176cec7e908eb798371b515f"}
+ ],
+ "takvim_basili": [
+  {"uzak": "gdrive:ASTROLOVE/SIPARIS_YENI/ozel_takvim_d092cc42.tar.xz", "sha": "d092cc4285344ba7b940ebb3f80d7e88a8171513176cec7e908eb798371b515f"}
  ]
 }
