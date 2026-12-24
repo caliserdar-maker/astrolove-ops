@@ -48,17 +48,17 @@
   {
    "dosya": "ilan_02.jpg",
    "alt": "Leo habit tracker page with the Leo constellation and a ring of 28 numbered stars, 17 of them colored gold",
-   "sha256": "0c60cff4cf107c905ff7367536a74cc895a8dfefc828bafa23002fba843de308"
+   "sha256": "32e1fdd691908b8d8eed0afa1f56707bfbae2f7fa998e444aeea758da3626f70"
   },
   {
    "dosya": "ilan_03.jpg",
    "alt": "Leo tracker page with example text beside the finished Leo page in gold on midnight blue",
-   "sha256": "fbb83d3d2effdafeae36e7b09099e1cf1e2275715398a3440f80152db24ec7ce"
+   "sha256": "a9e358ee5283f674b2c5bab64f639896a88f1d82115d76c432e48deb00f287dd"
   },
   {
    "dosya": "ilan_04.jpg",
    "alt": "Twelve finished pages, one constellation for each zodiac sign, in gold on midnight blue",
-   "sha256": "73139f91f18f857bea479520f1a91a1108ea1e99784e46f5976903201a45a70c"
+   "sha256": "b42b5d6439e702b32165565a0e3f436bd46621dad688ccd452cb5f0b0f752c60"
   },
   {
    "dosya": "ilan_05.jpg",
@@ -73,7 +73,7 @@
   {
    "dosya": "ilan_07.jpg",
    "alt": "Close-up of the Leo tracker: gold stars up to day 17 and empty stars after it",
-   "sha256": "8fed18814968100648ff68a5cbba4dd793632beb5420df3027fc53f1601a45aa"
+   "sha256": "adc0a44df5c4951c0d5633c6e688fd355e646e9ea6bf544f369d1787e56de922"
   },
   {
    "dosya": "ilan_08.jpg",
@@ -89,28 +89,28 @@
  "dosyalar": [
   {
    "dosya": "AstroLoveArt_Habit_Trackers_1_Midnight_Blue_US_Letter.pdf",
-   "bayt": 7369668,
-   "sha256": "b87b5d6de4b57f63323665ffa8515af614a53b84a505826d31b5255d0565e491"
+   "bayt": 7369628,
+   "sha256": "145b58038ee3016cae8cf9a51657cb39736d11beec752d8178bfd922c82ebc56"
   },
   {
    "dosya": "AstroLoveArt_Habit_Trackers_2_Midnight_Blue_A4_Deep_Black.zip",
-   "bayt": 17319239,
-   "sha256": "faca5d8d45644ec9887be27061a903986176279d7c6d3343c7f6ef1cb9832afa"
+   "bayt": 17319214,
+   "sha256": "bd0ff1420f1cf25b35487a80e72bd7c37619929f93089a2ee60f1fd4584c2f85"
   },
   {
    "dosya": "AstroLoveArt_Habit_Trackers_3_Burgundy_Night.zip",
-   "bayt": 14708446,
-   "sha256": "e8281eb9aa25482822aff88a1d4b1bba3725d75b14be8eea6c6f51471f81e65b"
+   "bayt": 14708351,
+   "sha256": "a51637e91ec0b763ee1f5d55466a2719fb29671ea841030b66623dc1da86d70e"
   },
   {
    "dosya": "AstroLoveArt_Habit_Trackers_4_Emerald_Night.zip",
-   "bayt": 14700393,
-   "sha256": "0bdf012e34b8a297492a9bd8515f401df81423569234bf5e18d23795f19cb4c7"
+   "bayt": 14700221,
+   "sha256": "b9d628382609ab67682b500ef637f861366d5e8803740f531ca1d82edb110d26"
   },
   {
    "dosya": "AstroLoveArt_Habit_Trackers_5_Light_Cream_and_Pure_White.zip",
-   "bayt": 12999756,
-   "sha256": "6d621e8f8991d9ff9800008e21b05177e7dda84b27675f1fb6105d47785e76c0"
+   "bayt": 12999555,
+   "sha256": "f985ac7efb80d5d266845abc3d2acb03e3697795c22fe809901cb75d5ee5798c"
   }
  ],
  "gecici": false
