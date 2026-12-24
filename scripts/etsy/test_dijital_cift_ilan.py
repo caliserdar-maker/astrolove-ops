@@ -82,7 +82,7 @@ class Sahte:
         self.R = [self._gorsel(100 + i, f"Old card {i}", 1500) for i in range(1, n_gorsel + 1)]
         self.cev = copy.deepcopy(CEVIRI)
         self.film, self.film_bayt = [self._film(7)] if film else [], {7: b"film"}
-        self.soru = self._soru(ESKI_SORU)
+        self.soru, self.film_gec = self._soru(ESKI_SORU), 0      # film_gec: yuklenen film bu kadar okumada listede gorunmez
 
     def _soru(self, qs):
         self.sayac += 1
@@ -111,6 +111,9 @@ class Sahte:
         son = kisa.split(str(LID), 1)[1]
         if method == "GET":
             G, Q, F = self.galeri(), self.soru, self.film
+            if son == "/videos" and self.film_gec > 0 and [f for f in F if f["video_id"] != 7]:
+                self.film_gec -= 1
+                F = []
             if self._eski and self._eski[0] > 0 and son in ("", "/personalization", "/videos"):
                 self._eski[0] -= 1
                 _, G, Q, F = self._eski
@@ -166,10 +169,23 @@ class Sahte:
         return Yanit({}, 0, 200, self.film_bayt[int(m[1])] if m[2] == "mp4" else self.dosya[int(m[1])])
 
 
+UZAK, DRIVE = "gdrive:sahte/DURUM.json", dict(kapali=False, icerik=None)
+
+
+def _rclone(k, **_):
+    assert k[:2] == ["rclone", "copyto"] and k[3] == UZAK
+    if not DRIVE["kapali"]:
+        DRIVE["icerik"] = json.loads(Path(k[2]).read_text())
+    return type("R", (), dict(returncode=int(DRIVE["kapali"])))
+
+
+M.subprocess.run = _rclone
+
+
 def kos(s, mod, d, confirm=None, hedef="yeni", ilan=str(LID)):
     E.requests.request, E.requests.post, BB.requests.get, E.TokenStore = s.request, s.post, s.get, Token
     try:
-        return M.main(["--mod", mod, "--ilan", ilan, "--hedef", hedef, "--out", str(Path(d, "out")), "--durum", str(Path(d, "DURUM.json")), "--medya", MEDYA,
+        return M.main(["--mod", mod, "--ilan", ilan, "--hedef", hedef, "--out", str(Path(d, "out")), "--durum", str(Path(d, "DURUM.json")), "--medya", MEDYA, "--durum-uzak", UZAK,
                        "--yedek", str(Path(d, "out", "YEDEK")), "--confirm", M.ONAY.get(mod, "") if confirm is None else confirm])
     except SystemExit as e:
         return str(e.code)
@@ -269,18 +285,34 @@ for ne in ("kes", "kayip"):                    # her yazim adiminda kesinti: son
         if a == 0 or b != 0 or not yeni_mi(s):
             kotu.append((i, a, b))
     kontrol(f"yaz: {ne}: her kesinti noktasi ikinci kosuda toparlanir {kotu}", not kotu)
-for i in range(1, 24):                         # geri: film disindaki her adim
-    s, d = kur(); kos(s, "yaz", d); s.kes = len(s.yazim) + i
+TAM = {"yaz": yeni_mi, "geri": eski_mi}
+for ne in ("kes", "kayip"):                    # film disindaki her adimda kesinti; sonraki kosu ayni ya da TERS yonde: hepsi toparlanir
+    for ilk, sonra in (("geri", "geri"), ("yaz", "geri"), ("geri", "yaz")):
+        kotu = []
+        for i in range(1, 24):                 # 1 kutu + 1 aciklama + 9 ceviri + 12 gorsel
+            s, d = kur()
+            if ilk == "geri":
+                kos(s, "yaz", d)
+            setattr(s, ne, len(s.yazim) + i)
+            a, b = kos(s, ilk, d), kos(s, sonra, d)
+            if a == 0 or b != 0 or not TAM[sonra](s):
+                kotu.append((i, a, b))
+        kontrol(f"{ilk} yarida ({ne}), sonra {sonra}: her nokta toparlanir {kotu}", not kotu)
+for ne in ("kes", "kayip"):
+    s, d = kur(); kos(s, "yaz", d); setattr(s, ne, len(s.yazim) + 24)
     a, b = kos(s, "geri", d), kos(s, "geri", d)
-    if a == 0 or b != 0 or not eski_mi(s):
-        kontrol(f"geri: {i}. yazimda kesinti toparlanir ({a} / {b})", False)
-        break
-else:
-    kontrol("geri: film disindaki her kesinti ikinci kosuda toparlanir", True)
-s, d = kur(); kos(s, "yaz", d); s.kes = len(s.yazim) + 24
+    kontrol(f"geri: film yuklemesinde {ne} -> ikinci kez yuklenmez, elle bakilir; gerisi tamam", a != 0 and "elle" in str(b) and sum("/videos" in y[1] and y[0] == "POST" for y in s.yazim) == 1
+            and gorseller(s)[0] == ("Old card 1", b"eski1") and metin(s)["en"] == ACIKLAMA)
+s, d = kur(); kos(s, "yaz", d); s.film_gec = 10
+kontrol("geri: film gec gorunur -> beklenir, PASS", kos(s, "geri", d) == 0 and eski_mi(s))
+s, d = kur(); kos(s, "yaz", d); s.film_gec = 60
 a, b = kos(s, "geri", d), kos(s, "geri", d)
-kontrol("geri: film yuklenemezse ikinci kez yuklenmez, elle eklenmesi istenir; gerisi tamam", a != 0 and "elle eklenmeli" in str(b) and not s.film and sum("/videos" in y[1] and y[0] == "POST" for y in s.yazim) == 1
-        and gorseller(s)[0] == ("Old card 1", b"eski1") and metin(s)["en"] == ACIKLAMA)
+kontrol("geri: film cok gec gorunurse FAIL, ikinci kosu yeniden YUKLEMEZ", a == 1 and "yeniden yuklenmez" in str(b) and sum("/videos" in y[1] and y[0] == "POST" for y in s.yazim) == 1)
+s.film_gec = 0
+kontrol("geri: film gorununce ucuncu kosu PASS", kos(s, "geri", d) == 0 and eski_mi(s))
+s, d = kur(); DRIVE["kapali"] = True
+kontrol("yaz: durum Drive'a kaydedilemezse gorsel yazilmaz", "kaydedilemedi" in str(kos(s, "yaz", d)) and not any(y[1].endswith("/images") for y in s.yazim) and [DRIVE.update(kapali=False), kos(s, "yaz", d)][1] == 0
+        and yeni_mi(s) and set(DRIVE["icerik"]["bizim"].values()) == {g["sha256"] for g in P["gorseller"]})
 s, d = kur(); s.bayat = 3
 kontrol("yaz: bayat okumada beklenir, PASS", kos(s, "yaz", d) == 0 and yeni_mi(s))
 
@@ -289,7 +321,7 @@ def durur(ad, boz, soz, mod="yaz", **k):
     s, d = kur(**k)
     boz(s)
     r, p = str(kos(s, mod, d)), str(kos(s, "prova", d))
-    kontrol(f"{mod}: {ad} -> DUR, yazim yok", r.startswith("DUR") and soz in r and not s.yazim and (p.startswith("DUR") or "kota" in soz))
+    kontrol(f"{mod}: {ad} -> DUR, yazim yok", r.startswith("DUR") and soz in r and not s.yazim and p.startswith("DUR"))
 
 
 durur("baslik degismis", lambda s: s.L.update(title="x"), "alan.title")
