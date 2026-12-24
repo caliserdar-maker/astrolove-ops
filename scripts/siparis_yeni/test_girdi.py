@@ -400,5 +400,25 @@ if G.dosya_adi(G.oku(tek())) != "AstroLoveArt_Scorpio_Midnight_Blue_16x20" or G.
     hata.append("dosya adi")
 if len(G.cizimler("LEO")[0]) != 12 or any("LEO" not in c.split("_") or c not in CIFT for c in G.cizimler("LEO")[0]) or G.cizimler("LEO")[1] != ["LEO"] or G.cizimler("LEO_LEO") != (["LEO_LEO"], ["LEO"]):
     hata.append("cizimler")
+# duran siparis: her neden icin tek cumle; genel cumleye yalniz bizim ic hatalarimiz duser (yeni bir neden cumlesiz eklenirse burada durur)
+import ast, contextlib, io                      # noqa: E401,E402
+kodlar = set()
+for n in ast.walk(ast.parse(Path(G.__file__).read_text(encoding="utf-8"))):
+    if isinstance(n, ast.Raise) and isinstance(n.exc, ast.Call) and getattr(n.exc.func, "id", "") == "Dur":
+        a_ = n.exc.args[0]
+        kodlar.add(a_.value if isinstance(a_, ast.Constant) else "ISIM" + a_.values[-1].value if isinstance(a_, ast.JoinedStr) else "")
+kodlar -= {""}
+GENEL = G.yapilacak("BOYLE_BIR_NEDEN_YOK")
+genel = {k for k in kodlar if G.yapilacak(k) == GENEL}
+IC = {"ANA_ILAN_TABLOSU", "SET_ILAN_TABLOSU", "HAYVAN_ILAN_TABLOSU", "AYAR_CIFT_YENI_ALTIN", "ALAN_DEGERI_YOK", "ALAN_TEKRARLI", "BILINMEYEN_ALAN", "ISIM_ALANI_YA_DA_BILINMEYEN_ALAN", "CIFT_BULUNAMADI"}
+if len(kodlar) < 30 or genel != IC or set(G.YAPILACAK) - kodlar - {"BURC_SECIMI_YOK_YA_DA_TANINMADI"}:
+    hata.append(f"yapilacak: cumlesi olmayan neden {genel ^ IC}, kullanilmayan cumle {set(G.YAPILACAK) - kodlar}")
+hata += [f"yapilacak uzun ya da cok satirli: {k}" for k in kodlar if len(G.yapilacak(k)) > 380 or "\n" in G.yapilacak(k) or '"' in k]
+kd = Path(tempfile.mkdtemp()) / "k.json"
+kd.write_text(json.dumps(hayvan("KEDI", "LEO", f=lambda v, x, k: v.pop(5))))
+with contextlib.redirect_stdout(io.StringIO()) as o_:
+    rc_ = G.main([str(kd), str(kd) + ".cikti"])
+if rc_ != 2 or o_.getvalue().splitlines() != ["GIRDI DUR SAHIP_ADI_ALANI_YOK", "YAPILACAK: " + G.YAPILACAK["SAHIP_ADI_ALANI_YOK"]]:
+    hata.append(f"duran siparis ciktisi {rc_} {o_.getvalue()}")
 print("\n".join(hata) or "test_girdi PASS")
 sys.exit(bool(hata))
