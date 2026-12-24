@@ -1,7 +1,8 @@
 {
  "ayposteri": {
   "ilan": "4647765248",
-  "kimlik": null,
+  "kimlik": [9095173052, 9142999007, 9095173370, 9095173448, 9142999377, 9095173642, 9142999577, 9142999701, 9095173960, 9095174106],
+  "renk_bagi": 0,
   "gorsel": {
    "2": {
     "eski": {
@@ -19,7 +20,7 @@
      "alt": "The Moon calendar in light cream and in pure white with dark blue text and gold-edged Moons"
     },
     "yeni": {
-     "sha256": "5b0e27ffe3aeb303ee9a03559cef49a5cdd2608c4f7a8c767212d6bb6b9d9ea8",
+     "sha256": "8ee2453c4fb9bc826e0e4a400693d4496cbe30ae684c26839caf3fde0eb5cc50",
      "alt": "Part of the Moon calendar in light cream and part in pure white, with dark blue text and gold-edged Moons"
     }
    },
@@ -29,7 +30,7 @@
      "alt": "The Moon calendar in burgundy and in emerald green with gold Moons"
     },
     "yeni": {
-     "sha256": "0f4d678f13b65f8daea27082fd39dc489dbf881718fd472a008926219fbe9f5f",
+     "sha256": "4b6e8136b957c0a431055dbd894e4f54910d2c6d0f6bb7a7b1507a0ba93e5233",
      "alt": "Part of the Moon calendar in burgundy and part in emerald green, with gold Moons"
     }
    }
@@ -37,7 +38,8 @@
  },
  "merkur": {
   "ilan": "4647639934",
-  "kimlik": null,
+  "kimlik": [9143427373, 9095601670, 9095601802, 9095601924, 9143427947, 9095602162, 9143428203, 9095602472, 9095602630, 9095602744],
+  "renk_bagi": 0,
   "gorsel": {
    "2": {
     "eski": {
@@ -75,7 +77,7 @@
      "alt": "Before You Head Out notes and three Official Slips: a retrograde excuse slip, a late pass and a do-over"
     },
     "yeni": {
-     "sha256": "0cc688cc9e7741e115138ec414b9ff9d8bd165c6dac1c3f799863c078bb3bd58",
+     "sha256": "036303129ccb8425d6d2107e97c96b8ff7fb682ce4672780578c972b5e988063",
      "alt": "Part of the Before You Head Out notes to cut out and part of the Official Slips page with a retrograde excuse slip"
     }
    },
@@ -95,8 +97,8 @@
      "alt": "Why It Looks Backward, a drawing of Mercury passing the Earth, next to the Direct Again page with the 2028 dates"
     },
     "yeni": {
-     "sha256": "96c4930c592198443471355d4e91cbce4b13b0e1bbad2fda7fac9107df867267",
-     "alt": "Part of Why It Looks Backward, a drawing of Mercury passing the Earth, and the top of the Direct Again page"
+     "sha256": "11852470f340d63af8cf94fe7f2b79016450e04990d842cb916ce4170581e730",
+     "alt": "Part of Why It Looks Backward, a drawing of Mercury passing the Earth, and part of the Direct Again page with the 2028 dates"
     }
    },
    "9": {
@@ -105,7 +107,7 @@
      "alt": "Phone lock screen with the three 2027 Mercury retrograde date ranges in gold, next to the Me vs. Mercury scorecard"
     },
     "yeni": {
-     "sha256": "38b274b61cb08d920f0d56fd36bb0957707517f5ab2577248482f7d9938c0037",
+     "sha256": "7c8955f0b70abb22d382bd1ce32ba0340bdd5954f225f8dbb272938376e13a16",
      "alt": "Phone lock screen with the three 2027 Mercury retrograde date ranges in gold, next to the small Me vs. Mercury scorecard"
     }
    }
@@ -113,7 +115,8 @@
  },
  "akrep_dijital": {
   "ilan": "4644713098",
-  "kimlik": null,
+  "kimlik": [9094809252, 9142637975, 9094810214, 9094810620, 9094811176, 9142640121, 9142640613, 9094812554, 9094812880, 9094813438, 9142642429, 9094814182, 9094814638, 9094814998],
+  "renk_bagi": 0,
   "gorsel": {
    "9": {
     "eski": {
@@ -179,7 +182,8 @@
  },
  "akrep_poster": {
   "ilan": "4644917222",
-  "kimlik": null,
+  "kimlik": [9094801478, 9142630337, 9142630859, 9094802986, 9094803372, 9094803822, 9142632997, 9142633423, 9142633965, 9094806084, 9094806580, 9142635435, 9094807458, 9094807950],
+  "renk_bagi": 6,
   "gorsel": {
    "9": {
     "eski": {

@@ -84,12 +84,12 @@ Sahip adi kutusu bos birakilinca Etsy kutuyu hic gondermez (asagida "Bos kutu"):
 siparis uretilir ama "kontrol_et" kalir ve nedeninde "musteri SAHIP ADI yazmadi" yazar. Sahip burcu seciliyse, zorunlu bir kutu gelmezse ya da taninmayan kutu varsa yine DURUR.
 Iki isimde burcu alfabede once gelen solda, ayni burcta sahip solda. Cizim: pakette `uretici/hayvan` (ref/: kapinin karsilastirma sekilleri; tasarim degisirse birlikte yenilenir). Test: `test_kapi_hayvan.py` (TASARIM ister).
 
-## Kisiye ozel DIJITAL urunler (24 Ara; anahtar `<urun>_acik`; ACIK olanlar `onikiev`, `takvim`, `takvim_basili`)
+## Kisiye ozel DIJITAL urunler (24 Ara; anahtar `<urun>_acik`; ACIK olanlar `onikiev`, `takvim`, `takvim_basili`, `bulusma`)
 Sorular ve okuma `scripts/siparis_yeni/ozel.py`, ilan numaralari `data/pod/ozel_dijital_ids.csv`, uretim paketleri `config/siparis_ozel_paket.json` (tasarim kodu depoda degil, Drive ASTROLOVE/SIPARIS_YENI). Uretim `ozel_uret.py`, son kontrol `ozel_kapi.py`.
 - Formda yalniz `urun` ve `cevaplar` doldurulur. `cevaplar`: ilandaki SORU SIRASIYLA cevaplar, or. ikitelefon: `["Virgo", "Liam", "Taurus", "Olivia", "Midnight Blue"]`. Siparis no BOS = deneme.
 - Gercek siparis: `siparis-kisisel-oku`, sonra `siparis-yeni` (kaynak etsy); siparis ELLE baslatilir, otomatik tarama bu ilanlari gormez. Belirsiz cevapta DURUR, eksigi musteriye Serdar sorar, siparis formla cozulur. Her siparis `kontrol_et` kalir.
 - `ikitelefon` (Iki Telefon Tek Sembol, 4647256084): 3 JPG (sol ve sag kilit ekrani, ana ekran) + kullanim PDF'i. Soldaki telefon alfabetik ilk burc; ayni burcta 1. kisi solda.
-- `bulusma` (78 Bulusma Karti, 4647292832): 5 dosya (deste Letter ve A4, telefon PDF'i, ekler ZIP'i, beyaz deste ZIP'i; Pure White'ta 4). Sira: renk, 1. kisi (isim, dogum gunu), 2. kisi, iki burc, "gun / yer / sarki". Isim SORU sirasinda kalir; burc isme ya da dogum gunune gore baglanir, celisirse DURUR.
+- `bulusma` (78 Bulusma Karti, 4647292832 ACIK, 24 Ara): 5 dosya (deste Letter ve A4, telefon PDF'i, ekler ZIP'i, beyaz deste ZIP'i; Pure White'ta 4). Sira: renk, 1. kisi (isim, dogum gunu), 2. kisi, iki burc, "gun / yer / sarki". Isim SORU sirasinda kalir; burc isme ya da dogum gunune gore baglanir, celisirse DURUR.
   Or. `["Midnight Blue", "Liam, March 8", "Olivia, October 28", "Liam Pisces, Olivia Scorpio", "June 14 / the bar on 5th / none"]`.
 - `onikiev` (Cift Oyunu Our Twelve Houses, 4647666036; ACIK, 24 Ara): 5 PDF (Letter, A4, ikisinin beyaz kopyasi, By Moonlight). Sira: 1. burc, 1. isim, 2. burc, 2. isim, renk. Dosyada burclar alfabetik siradadir, isim burcuyla tasinir; ayni burcta 1. kisi once.
 - `gelinoyun` (Gelin Partisi Oyunlari, 4647665612): 4 ZIP + cifte sorular PDF'i; 6 rengin hepsi gider, renk sorulmaz. Sira: 1. kisi (isim, dogum gunu), 2. kisi, etkinlik, iki burc, 7. oyunun cevaplari.
