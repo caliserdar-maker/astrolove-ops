@@ -43,10 +43,12 @@ class Magaza:
         if self.hata == "put":
             raise TimeoutError("zaman asimi")
         if self.hata == "kota":
-            raise SystemExit("DUR: kota tabani")
+            raise SystemExit("DUR: YAZIM KILIDI: x")
+        if self.hata == "http":
+            raise SystemExit("HATA: PUT /shops/1 -> 400: x")
         self.shop.update({k: self.donus(v) for k, v in data.items() if k != self.atla})
         if self.bozan:
-            self.shop[self.bozan] = {"is_vacation": True, "num_favorers": 6}.get(self.bozan, "degisti")
+            self.shop[self.bozan] = {"is_vacation": True, "num_favorers": 6, "languages": ["fr"], "policy_welcome": ""}.get(self.bozan, "degisti")
 
 
 class Store:
@@ -58,11 +60,15 @@ class Store:
 
 
 def kos(mod, shop, confirm=None, uzak="gdrive:X", yedek=None, sonra=None, rclone=0, **k):
-    api, cagri = Magaza({"title": "t", "policy_refunds": "p", "shop_id": 1, "is_vacation": False, "num_favorers": 5, "icon_url_fullxfull": "a", **shop}, **k), []
+    api, cagri = Magaza({"title": "t", "policy_refunds": "p", "shop_id": 1, "is_vacation": False, "num_favorers": 5, "icon_url_fullxfull": "a", "languages": ["en-US"], "policy_welcome": None, **shop}, **k), []
+    ilk = dict(api.shop)
 
     def sahte_run(cmd, check=False, timeout=None):
         assert cmd[:2] == ["rclone", "copyto"] and pathlib.Path(cmd[2]).is_file(), cmd
         assert not (api.puts and cmd[-1].endswith("YEDEK_ESKI.json")), "yedek PUT'tan sonra yuklendi"
+        assert check is True, "rclone hatasi yutulur"
+        d = json.loads(pathlib.Path(cmd[2]).read_text(encoding="utf-8"))
+        assert d == (ilk if cmd[-1].endswith("YEDEK_ESKI.json") else api.shop), "yuklenen dosyanin icerigi yanlis"
         cagri.append(cmd)
         if rclone:
             raise subprocess.CalledProcessError(rclone, cmd)
@@ -92,6 +98,7 @@ def main():
     m.ALAN = {a: (m.sha(ESKI[a]), y) for a, (_, y) in ASIL.items()}
     canli = {a: API(t) for a, t in ESKI.items()}
     yeni_canli = {a: API(t) for a, t in YENI.items()}
+    tam = {"title": "t", "policy_refunds": "p", "shop_id": 1, "is_vacation": False, "languages": ["en-US"], **canli}
 
     kod, api, c, out = kos("kontrol", canli)
     s.append(("kontrol: yazmaz, 1 istek", kod == 0 and not api.puts and api.gets == 1 and not c))
@@ -115,7 +122,13 @@ def main():
     s.append(("yaz: baska alan degisti -> FAIL", kod == 2))
     kod, api, c, _ = kos("yaz", canli, bozan="is_vacation")
     s.append(("yaz: ayar alani degisti -> FAIL", kod == 2))
-    for x in ("icon_url_fullxfull", "num_favorers"):
+    kod, api, c, _ = kos("yaz", canli, bozan="languages")
+    s.append(("yaz: liste alani degisti -> FAIL", kod == 2))
+    kod, api, c, _ = kos("yaz", canli, hata="http")
+    s.append(("yaz: PUT HTTP hatasi -> belirsiz, HATA 1", kod == 1))
+    kod, api, c, _ = kos("geri", {**yeni_canli, "policy_refunds": "bozuk"}, yedek=tam)
+    s.append(("geri: obur alan yedekten farkli kaldi -> FAIL", kod == 2))
+    for x in ("icon_url_fullxfull", "num_favorers", "policy_welcome"):
         kod, api, c, _ = kos("yaz", canli, bozan=x)
         s.append((f"yaz: {x} degisti -> yine PASS", kod == 0))
     kod, api, c, _ = kos("yaz", canli, hata="kota")
@@ -123,12 +136,12 @@ def main():
     kod, api, c, _ = kos("yaz", canli, atla="digital_sale_message")
     yarim = dict(api.shop)
     s.append(("yaz: bir alan yazilmadi -> FAIL", kod == 2))
-    kod, api, c, _ = kos("geri", yarim, yedek=canli)
+    kod, api, c, _ = kos("geri", yarim, yedek=tam)
     s.append(("geri: yarim yazimdan sonra calisir", kod == 0 and api.puts == [ESKI]))
     kesik = {**yeni_canli, "sale_message": yeni_canli["sale_message"][:40]}
-    kod, api, c, _ = kos("geri", kesik, yedek=canli, sonra=kesik)
+    kod, api, c, _ = kos("geri", kesik, yedek=tam, sonra=kesik)
     s.append(("geri: Etsy'nin kestigi kendi metnimiz -> calisir", kod == 0 and api.puts == [ESKI]))
-    kod, api, c, _ = kos("geri", kesik, yedek=canli, sonra=yeni_canli)
+    kod, api, c, _ = kos("geri", kesik, yedek=tam, sonra=yeni_canli)
     s.append(("geri: baskasinin yazdigi metin -> DUR", kod == 3 and not api.puts))
     for h in ("put", "get2"):
         kod, api, c, _ = kos("yaz", canli, hata=h)
@@ -140,13 +153,13 @@ def main():
     kod, api, c, _ = kos("yaz", canli)
     s.append(("yaz: dosya onayli metin degil -> DUR, istek yok", kod == 3 and not api.gets))
     m.KLASOR = sakla
-    kod, api, c, _ = kos("geri", yeni_canli, yedek=canli)
+    kod, api, c, _ = kos("geri", yeni_canli, yedek=tam)
     s.append(("geri: PASS, eski metinler", kod == 0 and api.puts == [ESKI]))
     kod, api, c, _ = kos("geri", yeni_canli, yedek={**canli, "sale_message": "x"})
     s.append(("geri: yedek bozuk -> DUR", kod == 3 and not api.puts))
     kod, api, c, _ = kos("geri", yeni_canli)
     s.append(("geri: yedek yok -> DUR", kod == 3 and not api.puts))
-    kod, api, c, _ = kos("geri", canli, yedek=canli)
+    kod, api, c, _ = kos("geri", canli, yedek=tam)
     s.append(("geri: canli zaten eski -> DUR", kod == 3 and not api.puts))
     try:
         m.yaz(Magaza({}), 1, {"announcement": "Printed by Printful."})
