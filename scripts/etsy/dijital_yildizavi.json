@@ -80,7 +80,7 @@
   {
    "dosya": "ilan_09.jpg",
    "alt": "The Hiding Plan page with 12 rows, next to the one-page rules of the treasure hunt",
-   "sha256": "ab35f07fb21e28e8d2d7e2a8ca1ec67c6b26ebe3ce7a57ef860c715afac43197"
+   "sha256": "c1d7f526ffd0c00fd8aaa2301ff93f0aabaca283383a25d4419c884d21ba768a"
   },
   {
    "dosya": "ilan_10.jpg",
@@ -91,28 +91,28 @@
  "dosyalar": [
   {
    "dosya": "AstroLoveArt_Star_Cipher_Hunt_1_Midnight_Blue_Letter.pdf",
-   "bayt": 5998604,
-   "sha256": "f582f2e6394c90ed051f4762657b2c5103fa113d7aef9bb412d85dcca3bbd1d7"
+   "bayt": 5998780,
+   "sha256": "06cc915cbc9fe5cfb3536240b2d5fda3f0cfa5145a530c7eed6452559afe1be0"
   },
   {
    "dosya": "AstroLoveArt_Star_Cipher_Hunt_2_Blue_A4_and_Deep_Black.zip",
-   "bayt": 11818371,
-   "sha256": "65f40e04c03d0ea22d08a57f91ddec09fef655a0ead9fa8b6a41e6e361a162cb"
+   "bayt": 11818803,
+   "sha256": "4e99bba4e55e14e94fd9b977868a40e5d5323724eac6217a7dfcb88ec251d101"
   },
   {
    "dosya": "AstroLoveArt_Star_Cipher_Hunt_3_Burgundy_Night.zip",
-   "bayt": 11660489,
-   "sha256": "e28873bac3682e335a00ae7967b7532eba4b7fbcb15179759670b87b3c3e84f9"
+   "bayt": 11660868,
+   "sha256": "6d87fdb5d99c37151d376e5c1d61880dc59b048a5e541d72d1887063fab0b2b5"
   },
   {
    "dosya": "AstroLoveArt_Star_Cipher_Hunt_4_Emerald_Night.zip",
-   "bayt": 11895646,
-   "sha256": "93a09cec5eab1938318c4b7eefb86088c226ef6ef5eed0be74f37f1407594eac"
+   "bayt": 11895990,
+   "sha256": "980fdab46dd14814a7c6a6add771d344fa5de0463038a5e5b73c210b7d71d4e6"
   },
   {
    "dosya": "AstroLoveArt_Star_Cipher_Hunt_5_Light_Cream_and_Pure_White.zip",
-   "bayt": 8752548,
-   "sha256": "f4ade90d3a66bb7498750dbf26044d0114f32aa874e15f3c691422ee0ff523fc"
+   "bayt": 8753224,
+   "sha256": "ac5d81159e67b2e8923a299300e522e42915ee119adef3750c48235c2e709971"
   }
  ],
  "gecici": false
