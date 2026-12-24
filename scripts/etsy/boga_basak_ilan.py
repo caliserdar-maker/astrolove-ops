@@ -307,6 +307,8 @@ def farklar(C, Y, H, d):
     k += ["aciklama_" + d for d in sorted({*m, *metinler(C)}) if metinler(C).get(d) != m.get(d)]
     if C["secenek"] != H["secenek"]:
         k.append("secenek")
+    if PLAN.get("secenek_donusum") and renk_once(C) != renk_once(Y):      # yalniz eski renkli ilanlar: musteriye sorulan sira (once renk) korunmus mu
+        k.append("secenek_sirasi")
     if [(g["sira"], g["alt"]) for g in C["gorsel"]] != [(i + 1, g["alt"]) for i, g in enumerate(H["galeri"])]:
         k.append("gorsel")
     asil = {g["id"]: g["sha256"] for g in Y["gorsel"]}

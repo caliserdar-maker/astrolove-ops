@@ -109,7 +109,7 @@ class Ilan:
 class Magaza:
     def __init__(self, kota=5000, kes=None, kayip=None):
         self.I = {T.ILANLAR[c]["listing_id"]: Ilan(c, i + 1) for i, c in enumerate(UC)}
-        self.kota, self.kes, self.kayip, self.yazim, self.sayac, self.dus, self.istek = kota, kes, kayip, [], 900000, 0, 0
+        self.kota, self.kes, self.kayip, self.yazim, self.sayac, self.dus, self.istek, self.boy_one = kota, kes, kayip, [], 900000, 0, 0, False
 
     def _yanit(self, j, kod=200):
         self.kota -= self.dus
@@ -133,7 +133,7 @@ class Magaza:
             return self._yanit({}, 400)
         if (method, son) == ("PUT", "/inventory"):
             assert json["price_on_property"] == [513]
-            x.renk_once = json["products"][0]["property_values"][0]["property_id"] == 200      # sahte Etsy gonderilen sirayi alir (gercekte olculmedi)
+            x.renk_once = json["products"][0]["property_values"][0]["property_id"] == 200 and not self.boy_one      # sahte Etsy gonderilen sirayi alir; boy_one: boyu kendisi one alir (gercekte olculmedi)
             v = [{q["property_id"]: q["values"][0] for q in p["property_values"]} for p in json["products"]]
             x.inv = x.envanter([(w[513], w[200], *(p["offerings"][0][k] for k in ("price", "quantity")), p["sku"], p["offerings"][0]["is_enabled"],
                                  p["offerings"][0]["readiness_state_id"]) for w, p in zip(v, json["products"])])
@@ -341,6 +341,8 @@ try:
 except SystemExit as e:
     y_ = str(e.code)
 kontrol("secenek sirasi yedekte karisiksa DUR", "karisik" in y_)
+s, d = kur(ciftler=(UC[2],)); s.boy_one = True; y_ = kos(s, "yaz", d)
+kontrol("Etsy secenek sirasini kendisi degistirirse yaz ve kontrol PASS vermez", y_ != 0 and kos(s, "kontrol", d) != 0 and "secenek_sirasi" in "".join(p.read_text(encoding="utf-8") for p in Path(d).rglob("KONTROL.json")))
 s, d = kur(); T.TOPLU["eski_renkli_acik"] = []
 kontrol("eski 5 renkli ilan acik listede degilken grupta varsa DUR, istek yok", "eski 5 renkli" in str(kos(s, "yaz", d)) and s.istek == 0)
 T.TOPLU["eski_renkli_acik"] = ["ARIES_LEO"]
