@@ -26,6 +26,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import etsy_common as E  # noqa: E402
 from boga_basak_ilan import CDN, dur, duz, fiyat, kaydet, oku_json, sha, sirali  # noqa: E402  (yan etkisiz yardimcilar)
+from dijital_cift_ilan import durum_kaydet  # noqa: E402  (DURUM her adimda Drive'a da: makine ortada olurse sonraki kosu yuklenen gorseli tanir)
 from kutu_etiket_yaz import ayni as soru_ayni, temiz as soru_temiz  # noqa: E402
 
 PLAN = json.loads(Path(__file__).with_name("tek_burc_ilan.json").read_text(encoding="utf-8"))
@@ -288,7 +289,12 @@ def galeri_denetle(R, Y, d):
 def galeri_yaz(api, shop, H, Y, d, kayit):
     """Gorselleri hedef sirayla koyar: var olan siranin ustune, eksik sirayi sona, fazlayi siler. Ilan hicbir an gorselsiz kalmaz."""
     lid, bizim, asil = api.lid, d.setdefault("bizim", {}), {str(g["id"]): g["sha256"] for g in Y["gorsel"]}
-    galeri_denetle(galeri_oku(api), Y, d)
+    R = galeri_oku(api)
+    galeri_denetle(R, Y, d)
+    if d.get("suren"):                                    # denetimden gecti: cevabi gelmeyen yukleme bizim, icerigi kesin degil; ustune yeniden yazilir
+        bizim.update({x: "belirsiz" for x in (str(g["listing_image_id"]) for g in R) if x not in {**asil, **bizim}})
+        d.pop("suren")
+        kayit(True)
     kimlik = lambda: [int(x["listing_image_id"]) for x in galeri_oku(api)]      # noqa: E731
     for i, g in enumerate(H["galeri"]):
         R = galeri_oku(api)
@@ -298,7 +304,7 @@ def galeri_yaz(api, shop, H, Y, d, kayit):
         if i > len(A):
             dur(f"{i + 1}. sira icin onceki gorsel eksik")
         d["suren"] = dict(sira=i + 1, alt=g["alt"])       # cevap gelmezse sonraki kosu bu siradaki gorseli kendi yarim isi sayar
-        kayit()
+        kayit(True)
         veri = {"rank": str(i + 1), "alt_text": g["alt"], **({"overwrite": "true"} if i < len(A) else {})}
         with g["yol"].open("rb") as f:
             y = int(api.post_file(f"/shops/{shop}/listings/{lid}/images", files={"image": (g["yol"].name, f, "image/jpeg")}, data=veri, tekrar=1)["listing_image_id"])
@@ -362,7 +368,12 @@ def film_yaz(api, shop, H, Y, d, kayit):
     if d.get("film_suren"):
         dur("onceki kosuda film yuklemesinin cevabi gelmedi ve ilanda film gorunmuyor; elle bakilmali (DURUM.json film_suren)")
     d["film_suren"] = True
-    kayit()
+    try:
+        kayit(True)
+    except SystemExit:                                    # istek hic gitmedi: isaret kalirsa sonraki geri donus kilitlenir
+        d.pop("film_suren")
+        kayit()
+        raise
     g, api.film_izni = H["film"][0], True
     try:
         with g["yol"].open("rb") as f:
@@ -509,6 +520,7 @@ def main(argv=None):
     ap.add_argument("--medya", default="_medya")
     ap.add_argument("--yedek", default="_yedek")
     ap.add_argument("--durum", default="_work/DURUM.json")
+    ap.add_argument("--durum-uzak", default="")
     ap.add_argument("--out", default="_out")
     a = ap.parse_args(argv)
     adlar = list(ILANLAR) if a.ilan == "ikisi" else [a.ilan]
@@ -534,7 +546,7 @@ def main(argv=None):
         P, Y, H = is_[ad]
         if a.mod == "kontrol":
             rc |= kontrol(api, shop, ad, Y, H, durum.get(ad) or {}, a.out)
-        elif uygula(api, shop, ad, P, Y, H, durum, lambda: kaydet(a.durum, durum), a.out, kuru=a.mod == "kuru"):
+        elif uygula(api, shop, ad, P, Y, H, durum, lambda sart=False: durum_kaydet(durum, a.durum, a.durum_uzak, sart), a.out, kuru=a.mod == "kuru"):
             return 1                                      # poster PASS olmadan dijitale gecilmez
     return rc
 
