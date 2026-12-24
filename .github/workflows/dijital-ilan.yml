@@ -12,7 +12,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars, kapiaskisi, merkur, takimyildiz, onikiev, gelinoyun, tutulma, bakim, dogumraporu, ciftraporu, yildonumu, ayposteri, yilraporu, tarotgunluk, burcplan, dolunay, venusgulu, gerisayim, akor, yeminkitabi, dogumtutulma, hayalpanosu, gunesay, gokmetro, dogumgunu, ayabirlikte, eklipskasasi, semboldeste, kararcarki], default: ayniay}
+      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars, kapiaskisi, merkur, takimyildiz, onikiev, gelinoyun, tutulma, bakim, dogumraporu, ciftraporu, yildonumu, ayposteri, yilraporu, tarotgunluk, burcplan, dolunay, venusgulu, gerisayim, akor, yeminkitabi, dogumtutulma, hayalpanosu, gunesay, gokmetro, dogumgunu, ayabirlikte, eklipskasasi, semboldeste, kararcarki, eklipscerceve], default: ayniay}
       mod: {description: "oku | taslak | kontrol | degistir | yayin", required: true, type: choice, options: [oku, taslak, kontrol, degistir, yayin], default: oku}
       confirm: {description: "taslak: DIJITAL_ILAN_TASLAK | degistir: DIJITAL_ILAN_DEGISTIR | yayin: DIJITAL_ILAN_YAYIN", required: false, default: ""}
 jobs:
