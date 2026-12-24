@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import etsy_common as E  # noqa: E402
 
-DAHIL = "Images,Videos,Translations,Personalization,Inventory,Shipping"
+DAHIL = "images,videos,translations,personalization"  # olculdu 24 Ara: toplu okumada inventory/shipping yok (400)
 ESKI = 1798039080                                  # 23 Ara 15:18 UTC: onceki tam okuma; ondan beri degismeyen ilanin envanter/ozelligi yeniden okunmaz
 ATLA = {"user_id", "shop_id"}
 MAGAZA = {"sections": "sections", "iade": "policies/return", "hazirlik": "readiness-state-definitions", "ortak": "production-partners",

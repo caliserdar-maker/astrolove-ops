@@ -55,7 +55,7 @@ def sahte(kesik):
             idl = {"draft": [1], "active": [2, 3]}.get(params["state"], [])
             return Yanit({"count": len(idl) + (1 if kesik else 0), "results": [{"listing_id": i} for i in idl]})
         if p.endswith("/batch"):
-            return Yanit({"results": [{"listing_id": int(i), "title": "A &amp; B", "user_id": 9, "listing_type": "download", "state_timestamp": 1798100000 if int(i) == 2 else 1, "inventory": {"products": [{"property_values": [{"property_name": "Size", "values": ["A4"]}], "offerings": [{"price": {"amount": 4999, "divisor": 100}, "quantity": 5, "is_enabled": True}]}]} if int(i) == 3 else None} for i in params["listing_ids"].split(",")]})
+            return Yanit({"results": [{"listing_id": int(i), "title": "A &amp; B", "user_id": 9, "listing_type": "download", "state_timestamp": 1798100000 if int(i) == 2 else 1} for i in params["listing_ids"].split(",")]})
         if p.endswith("/inventory"):
             return Yanit({"products": [{"property_values": [{"property_name": "Size", "values": ["A4"]}], "offerings": [{"price": {"amount": 4999, "divisor": 100}, "quantity": 5, "is_enabled": True}]}]})
         return Yanit({"results": []})
@@ -73,7 +73,7 @@ a = json.loads((t / "acik/AKTIF.json").read_text())
 kontrol("sayilar", s == dict(draft=1, active=2))
 kontrol("baslik cozuldu, user_id yok, fiyat", a[0]["title"] == "A & B" and "user_id" not in a[0] and a[0]["_secenek"][0]["fiyat"] == 49.99)
 kontrol("taslak acik klasorde yok", "1" not in {str(x["listing_id"]) for x in a} and (t / "gizli/TASLAK.json").exists())
-kontrol("degisen ilan dosya + ozellik okur, degismeyen okumaz", "_dosya" in a[0] and "_ozellik" in a[0] and "_ozellik" not in a[1] and a[1]["_secenek"][0]["fiyat"] == 49.99)
+kontrol("degisen ilan dosya + ozellik okur, degismeyen okumaz", "_dosya" in a[0] and "_ozellik" in a[0] and "_ozellik" not in a[1])
 kontrol("yalniz GET", set(YONTEM) == {"GET"})
 try:
     kos(True)
