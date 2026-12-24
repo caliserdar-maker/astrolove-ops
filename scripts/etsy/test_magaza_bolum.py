@@ -30,8 +30,8 @@ CANLI = ["4647046047", "4647261837", "4647162792", "4647765248"]
 
 
 class Magaza:
-    def __init__(self, kota=5000, bolum=ESKI, yayinda=CANLI, boz=None, kes=None, sayi=0, yut=False, fazla=(), donuk=None, silik=None, ret=None):
-        self.donuk, self.silik, self.ret, self.okundu = donuk, silik, ret, {}
+    def __init__(self, kota=5000, bolum=ESKI, yayinda=CANLI, boz=None, kes=None, sayi=0, yut=False, fazla=(), eksik=0, donuk=None, silik=None, ret=None):
+        self.eksik = eksik; self.donuk, self.silik, self.ret, self.okundu = donuk, silik, ret, {}
         self.S = [dict(shop_section_id=n, title=html.escape(a), rank=i, active_listing_count=1) for i, (a, n) in enumerate(bolum)]
         self.L = {i: dict(listing_id=int(i), state="active" if i in yayinda else "draft", shop_section_id=11 if i == "4647765248" or i not in CANLI else 60204164, title="t" + i, description="d", views=1, price=dict(amount=1)) for i in HEDEF}
         self.kota, self.boz, self.kes, self.sayi, self.yut, self.fazla, self.yazim = kota, boz, kes, sayi, yut, list(fazla), []
@@ -43,7 +43,7 @@ class Magaza:
                 return y(dict(count=len(self.S) + self.sayi, results=[dict(x) for x in self.S]))
             if yol == "/shops/1/shop-sections/listings":
                 r = [x for x in [*self.L.values(), *self.fazla] if x["shop_section_id"] == params["shop_section_ids"]]
-                return y(dict(count=len(r), results=r[params["offset"]:params["offset"] + 100]))
+                return y(dict(count=len(r) + self.eksik, results=r[params["offset"]:params["offset"] + 100]))
             i = re.fullmatch(r"/listings/(\d+)", yol).group(1)
             self.okundu[i] = self.okundu.get(i, 0) + 1
             if i == self.silik:
@@ -118,7 +118,7 @@ kontrol("Etsy en uzun adi reddederse baska hicbir sey degismez", r != 0 and set(
 for ad, s, bekle, n in (("confirm yanlis", Magaza(), "--confirm", 0), ("listede olmayan ilan", Magaza(), "--ilan", 0), ("ilan bos", Magaza(), "--ilan", 0), ("taslak no", Magaza(), "tasinacaklar arasinda degil", 0), ("kota az", Magaza(kota=60), "kota", 0), ("kesik bolum listesi", Magaza(sayi=1), "kesik", 0),
                         ("bilinmeyen bolum", Magaza(bolum=[*ESKI, ("Mugs", 9)]), "listede olmayan bolum", 0), ("eski ve yeni ad birlikte", Magaza(bolum=[*ESKI, ("2027 Calendars", 9)]), "hem eski hem yeni", 0),
                         ("bolum eksik", Magaza(bolum=ESKI[1:]), "bulunamadi", 0), ("bolum no farkli", Magaza(bolum=[ESKI[0], ("Couple Wall Art", 5), *ESKI[2:]]), "bolum no", 0),
-                        ("ayni adli iki bolum", Magaza(bolum=[*ESKI, ("Couple Wall Art", 9)]), "ayni adli", 0), ("yazim islenmedi", Magaza(yut=True), "geri okunmadi", 1),
+                        ("ayni adli iki bolum", Magaza(bolum=[*ESKI, ("Couple Wall Art", 9)]), "ayni adli", 0), ("kesik ilan listesi", Magaza(eksik=3), "listesi kesik", 0), ("yazim islenmedi", Magaza(yut=True), "geri okunmadi", 1),
                         ("ilanin basligi degisti", Magaza(boz=dict(title="x")), "degisen baska alan ['title']", 15), ("ilan yayindan dustu", Magaza(boz=dict(state="inactive")), "['state']", 15)):
     r, _ = kos(s, "yaz", {"listede olmayan ilan": "123", "ilan bos": "", "taslak no": "4647639934"}.get(ad, AY), "x" if ad == "confirm yanlis" else K.CONFIRM)
     kontrol(f"yaz: {ad} -> DUR", str(r).startswith("DUR") and bekle in str(r) and len(s.yazim) == n, (r, len(s.yazim)))
