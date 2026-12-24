@@ -1,0 +1,174 @@
+{
+ "baslik": "Personalized Zodiac Planner, Undated Digital Astrology Organizer, Moon Phase Dates, Hyperlinked Tablet PDF",
+ "etiketler": [
+  "zodiac planner",
+  "astrology planner",
+  "undated planner",
+  "digital planner",
+  "moon planner",
+  "personalized planner",
+  "tablet planner",
+  "hyperlinked planner",
+  "weekly planner",
+  "habit tracker",
+  "astrology gift",
+  "zodiac gift",
+  "witchy planner"
+ ],
+ "aciklama": "A personalized zodiac planner that starts with your own sign. The year follows the Sun through twelve seasons, and yours comes first. 135 landscape pages with your name on the cover, made for a tablet and also printable. It is made for your order and ready within 12 hours after we have your order and all the details, so it is not an instant download. No physical item is shipped.\n\nUndated, so you can begin any day and use it again.\n\nEACH OF THE TWELVE SEASONS HAS\n✦ An opening page: the mood of the season, and the part of life it lights up for your sign\n✦ A plan page with the New Moon and Full Moon dates of your first year\n✦ An undated month grid and five week pages, with a question on every week page\n✦ A review page to close the season\n\nALSO INSIDE\n✦ Your year on a map and on a wheel, counted from your own sign\n✦ Season dates, New Moons, Full Moons and Mercury retrograde for six years\n✦ Your sign at a glance, and a birthday letter to yourself\n✦ The moment the Sun returns to its birth place, for six years (this needs your birth year)\n✦ One finished week as an example, so you can see how the pages work\n✦ Goals, a Moon log, a habit page for the whole year, a daily page, and lined, dotted and grid notes\n✦ 28 stickers as PNG files: signs, planets, Moons and our eclipse\n\nEASY TO MOVE AROUND\nTabs for the twelve signs run down the side of every page, and buttons take you to the plan, the month, the weeks and the review. In some note apps, links work only in reading mode.\n\nCHOOSE YOUR COLOR\nMidnight Blue, Burgundy Night, Emerald Night, Deep Black, Light Cream or Pure White, for the cover, the tabs and the text. The inside pages are cream in every color except Pure White, where they are white.\n\nHOW PERSONAL IS IT?\nYour name, the order of the seasons, the \"For you\" texts, your sign pages and your birthday dates depend on your order, and all dates are given in your time zone. Two people with the same sign get many of the same texts.\n\nHOW TO ORDER\n1. Name for the cover (up to 24 letters).\n2. Birthday with the month in words and the year: October 28, 1996. Add your birth time and city if you know them.\n3. The time zone you live in now.\n4. Does your week start on Monday or Sunday?\n5. Your color.\nThis planner is written for adults. We cannot make it for anyone under 18.\n\nTIMING\nYour planner is made for your order and arrives in your Etsy Purchases within 12 hours after we have your order and all the details. If something in your order is unclear, we send you a message before we start.\nDownload your files in a web browser on your phone or computer, because the Etsy app cannot download them.\n\nWHAT YOU GET\n✦ 1 PDF planner, 135 pages, 11 x 8.25 inches, with links\n✦ 1 ZIP file with 28 stickers. Open it on a computer or in the Files app of your tablet.\nWrite by hand in a note app that opens PDF files. The planner has no form fields to type into.\n\nMORE FROM ASTROLOVEART\n✦ Wall poster for any two zodiac signs, with your names:\nhttps://www.etsy.com/listing/4647046047\n\nGOOD TO KNOW\n✦ Astrology here is a tool for reflection and planning, not a prediction and not medical, legal, financial or psychological advice. Made for adults, 18 and older.\n✦ Because each order is personal, returns and exchanges are not accepted once delivered. If we have made a mistake, tell us within 30 days of delivery and we will correct it free of charge. This does not cover details that were entered incorrectly in the order, so please check names and dates before you send them.\n✦ For personal use only. You may have it printed at a print shop for yourself or as a gift. Please do not resell or share the files.\n✦ Please write names in Latin letters. Accents such as é and ö are fine.\n✦ Names and dates in the preview images are examples.\n\nHOW IT WAS MADE\nDesigned by AstroLoveArt. The zodiac signs are original AstroLoveArt designs. We use AI tools to help create the artwork of the pages and the preview images, and to draft the text. The planner is put together for your sign.",
+ "fiyat": 14.99,
+ "adet": 999,
+ "when_made": "made_to_order",
+ "bolum": "Single Zodiac Printable",
+ "kategori": 2078,
+ "ozellikler": {
+  "Occasion": [
+   "Birthday"
+  ],
+  "Orientation": [
+   "Horizontal"
+  ],
+  "Primary color": [
+   "Blue"
+  ],
+  "Secondary color": [
+   "Gold"
+  ],
+  "Art subject": [
+   "Zodiac",
+   "Stars & celestial"
+  ]
+ },
+ "okuma_ornegi": "4633955297",
+ "sorusuz_ornek": "4644718607",
+ "sorular": [
+  {
+   "question_type": "text_input",
+   "question_text": "Name for the cover",
+   "required": true,
+   "max_allowed_characters": 24,
+   "instructions": "Exactly as it should appear, up to 24 letters. Example: Olivia"
+  },
+  {
+   "question_type": "text_input",
+   "question_text": "Birthday, birth time and city",
+   "required": true,
+   "max_allowed_characters": 120,
+   "instructions": "Month in words, with the year. No time? Write unknown. Example: October 28, 1996, 7:42 PM, Chicago, IL, USA"
+  },
+  {
+   "question_type": "text_input",
+   "question_text": "Time zone you live in now",
+   "required": true,
+   "max_allowed_characters": 80,
+   "instructions": "US Eastern, Central, Mountain or Pacific, UK or Central European. Somewhere else? Write your city."
+  },
+  {
+   "question_type": "dropdown",
+   "question_text": "Week starts on",
+   "required": true,
+   "options": [
+    {
+     "label": "Monday"
+    },
+    {
+     "label": "Sunday"
+    }
+   ]
+  },
+  {
+   "question_type": "dropdown",
+   "question_text": "Color",
+   "required": true,
+   "options": [
+    {
+     "label": "Midnight Blue"
+    },
+    {
+     "label": "Burgundy Night"
+    },
+    {
+     "label": "Emerald Night"
+    },
+    {
+     "label": "Deep Black"
+    },
+    {
+     "label": "Light Cream"
+    },
+    {
+     "label": "Pure White"
+    }
+   ]
+  }
+ ],
+ "dosyalar": [],
+ "gorseller": [
+  {
+   "dosya": "ilan_01.jpg",
+   "alt": "Personalized zodiac planner on a tablet: midnight blue cover with the gold Scorpio symbol and the name Olivia, with two planner pages behind it. Digital file, no physical item.",
+   "sha256": "4032b16490e2ce9c0ace4c7251d780aeff9e41f22673fcc0f08dd0a5b574bc56"
+  },
+  {
+   "dosya": "ilan_02.jpg",
+   "alt": "Planner home page with the twelve zodiac seasons of the year. The first one is the sign of the owner.",
+   "sha256": "7121b8dc8b3052c1c3315a32d8ff8803538c4749eb07243298331674797ac01b"
+  },
+  {
+   "dosya": "ilan_03.jpg",
+   "alt": "Season opening page: the mood of the season and what it lights up for the sign of the owner.",
+   "sha256": "c656326757f8bbb8e6d3444644a4f4fe52e4c1ca385800ac4e76452869d306b8"
+  },
+  {
+   "dosya": "ilan_04.jpg",
+   "alt": "Example week page, already filled in: seven days with their planets, short plans, a top three and the Moon phase.",
+   "sha256": "0b334f956c5a219039634bd472c1043b587f4368a50c2ce49eac0d42e8f80f2f"
+  },
+  {
+   "dosya": "ilan_05.jpg",
+   "alt": "Season plan page with the New Moon and Full Moon dates and room for goals.",
+   "sha256": "7777bc39e090a63c56ba8fbd7c0459e4a0c4d781af3f1ed8ad43fda03d1bf2fe"
+  },
+  {
+   "dosya": "ilan_06.jpg",
+   "alt": "Undated month grid of the planner, ready for your own dates.",
+   "sha256": "eda2270b4109cedd4418318c5389b0fddfd772c2948e8c03917beb8b1d6dc5cb"
+  },
+  {
+   "dosya": "ilan_07.jpg",
+   "alt": "New Moon and Full Moon dates for 2027 with their signs. The planner has these pages for six years, with the Mercury retrograde weeks.",
+   "sha256": "2aa9151f55fbb10180b29d2ffcf3bdb45c954eae50575f51a1a059d456c943f5"
+  },
+  {
+   "dosya": "ilan_08.jpg",
+   "alt": "Zodiac wheel page of the planner. Each sign is a link to its season.",
+   "sha256": "f4e38db7b40132d32c37acb00b495e92d97c4be7cbebb0821a9e1592848fb736"
+  },
+  {
+   "dosya": "ilan_09.jpg",
+   "alt": "Your sign at a glance: a planner page with the element, mode, ruler, opposite sign and easy seasons of Scorpio, and boxes to write in.",
+   "sha256": "004be85ed6b853d2d76f2f1f08592b7dc4f62374f016eb31134d448fe2094e93"
+  },
+  {
+   "dosya": "ilan_10.jpg",
+   "alt": "The planner cover in six colors: Midnight Blue, Burgundy Night, Emerald Night, Deep Black, Light Cream and Pure White.",
+   "sha256": "effa028f8ad3f474c971a36733265e983c35224b90711253b9f6bd7cdc778838"
+  },
+  {
+   "dosya": "ilan_11.jpg",
+   "alt": "The 28 stickers that come with the planner: zodiac signs, planets, Moon phases and an eclipse, as PNG files.",
+   "sha256": "0e4e3f7291d88dcf0b89d02cae48522fc9bb4a3b3d572b5ac97372df2a25b877"
+  },
+  {
+   "dosya": "ilan_12.jpg",
+   "alt": "Season review page with questions to look back and move on to the next sign.",
+   "sha256": "6e43aa4863d5f84b85eee3720177935f65b737f9504cdbf61dbefa224d947738"
+  },
+  {
+   "dosya": "ilan_13.jpg",
+   "alt": "How to order the planner in four steps: name, color and first day of the week, birthday and time zone, we make the planner, get your files in Etsy Purchases.",
+   "sha256": "6a9d7ec35d58e6402dce75b7cc74c9444e31ebd87443d31756d5dcdbe3d5a7ff"
+  }
+ ],
+ "gecici": false
+}

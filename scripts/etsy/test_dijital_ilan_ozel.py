@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dijital_ilan_ac testi, SIPARISE OZEL urun (OZEL_URUN: ikitelefon | bulusma | onikiev | gelinoyun | dogumraporu | ciftraporu; 5 soru, ilanda dosya yok, made_to_order). Ag KAPALI; sahte Etsy test_dijital_ilan_ac.py'den okunur.
+"""dijital_ilan_ac testi, SIPARISE OZEL urun (OZEL_URUN: ikitelefon | bulusma | onikiev | gelinoyun | dogumraporu | ciftraporu | yilraporu | tarotgunluk | burcplan; 4 ya da 5 soru, ilanda dosya yok, made_to_order). Ag KAPALI; sahte Etsy test_dijital_ilan_ac.py'den okunur.
 Kullanim: python3 scripts/etsy/test_dijital_ilan_ozel.py"""
 import os
 import sys
@@ -123,10 +123,25 @@ elif URUN in ("dogumraporu", "ciftraporu"):
             and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 13)])
     kontrol("plan: kategori, bolum, adet ve ozellikler sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art" if cift else "Single Zodiac Printable", 999) and U["ozellikler"] == dict(
         {"Occasion": ["Anniversary"], "Holiday": ["Valentine's Day"]} if cift else {"Occasion": ["Birthday"]}, **{"Orientation": ["Vertical"], "Primary color": ["Red" if cift else "Blue"], "Secondary color": ["Gold"], "Art subject": ["Zodiac", "Stars & celestial"] + ["Love & friendship"] * cift}))
-    kontrol("plan: urun sayilari sabit", all(x in U["aciklama"] for x in (("about 30 illustrated pages", "You receive 4 files", "Length: 31 pages with both birth times, 29 or 30 if one or both are unknown", "up to 16 letters") if cift else ("28 illustrated pages", "The report then has 22 pages", "You receive 2 files", "up to 24 letters", "one with large type for your phone")) + ("within 2 business days", "18 and older")))
+    kontrol("plan: urun sayilari sabit", all(x in U["aciklama"] for x in (("about 30 illustrated pages", "You receive 4 files", "Length: 31 pages with both birth times, 29 or 30 if one or both are unknown", "up to 16 letters") if cift else ("28 illustrated pages", "The report then has 22 pages", "You receive 2 files", "up to 24 letters", "one with large type for your phone")) + ("within 12 hours after we have your order and all the details", "18 and older")))
     kontrol("plan: soru sirasi ve sinirlar", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == ([("1st person", 200), ("2nd person", 200), ("Color", None), ("Your story", 1024), ("Dedication and letter, or none", 1024)] if cift else
             [("First name for the report", 24), ("Birth date and time", 60), ("City and country of birth", 100), ("Color", None), ("Gift dedication, or none", 300)]))
     kontrol("plan: 6 onayli renk", [[o["label"] for o in q["options"]] for q in U["sorular"] if q["question_type"] == "dropdown"] == [["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"]])
+elif URUN in ("yilraporu", "tarotgunluk", "burcplan"):
+    fiyat, net, ng, yon, renk, tatil, sayilar, soru_ = {
+        "yilraporu": (24.99, 19.99, 12, "Vertical", "Green", {"Holiday": ["New Year's"]}, ("about 35 illustrated pages", "The report then has about 33 pages", "1 PDF in US Letter size", "1 ZIP file with your calendar file (.ics)"),
+                      [("First name for the report", 24), ("Birth date and time", 60), ("Birth city, and the city you live in now", 200), ("Color", None), ("Gift dedication or start month, or none", 200)]),
+        "tarotgunluk": (14.99, 11.99, 13, "Vertical", "Red", {}, ("about 57 pages", "WHAT YOU GET: 5 PDF FILES", "The cards themselves are not included", "Two finished days as an example"),
+                        [("Name for the cover", 24), ("Birthday with year", 40), ("Birth time and city, or unknown", 100), ("Color", None)]),
+        "burcplan": (14.99, 11.99, 13, "Horizontal", "Blue", {}, ("135 landscape pages", "1 PDF planner, 135 pages, 11 x 8.25 inches", "1 ZIP file with 28 stickers", "One finished week as an example"),
+                     [("Name for the cover", 24), ("Birthday, birth time and city", 120), ("Time zone you live in now", 80), ("Week starts on", None), ("Color", None)])}[URUN]
+    kontrol(f"plan: 13 etiket, liste {fiyat} USD (yuzde 20 indirimle {net}), dosya yok, {ng} gorsel sirali, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), U["when_made"], U["gecici"]) == (13, fiyat, net, 0, "made_to_order", False)
+            and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, ng + 1)])
+    kontrol("plan: kategori, bolum, adet ve ozellikler sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Single Zodiac Printable", 999)
+            and U["ozellikler"] == {"Occasion": ["Birthday"], **tatil, "Orientation": [yon], "Primary color": [renk], "Secondary color": ["Gold"], "Art subject": ["Zodiac", "Stars & celestial"]})
+    kontrol("plan: urun sayilari ve ortak indirme cumlesi", all(x in U["aciklama"] for x in (*sayilar, "within 12 hours after we have your order and all the details", "18 and older", D.INDIRME)))
+    kontrol("plan: soru sirasi ve sinirlar", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == soru_)
+    kontrol("plan: 6 onayli renk", [o["label"] for o in next(q for q in U["sorular"] if q["question_text"] == "Color")["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
 else:
     kontrol("plan: kesin, ozellikler canli okumadan (kosu 51430481251)", U["gecici"] is False and U["ozellikler"] == {"Occasion": ["Anniversary"], "Holiday": ["Valentine's Day"], "Orientation": ["Vertical"], "Primary color": ["Blue"], "Secondary color": ["Gold"], "Art subject": ["Zodiac", "Stars & celestial", "Love & friendship"]})
     kontrol("plan: kategori, bolum ve adet sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art", 999) and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 13)])
@@ -136,7 +151,7 @@ else:
 kontrol("plan: uzun tire yok; beyan, magaza linki ve 'not an instant download' var", not re.search("[–—]", METIN) and E.beyan_var(U["aciklama"], "en") and LINK == (["4647046047", "4570205473", "4644695644", "4633972427"] if URUN == "onikiev" else ["4647046047", "4644695644", "4633972427"] if URUN == "gelinoyun" else ["4647046047"]) and "not an instant download" in U["aciklama"])
 kontrol("plan: metin kapisi temiz (ENGEL)", not E.metin_yasak_kapisi("POST", "/shops/1/listings", data=dict(title=U["baslik"], description=U["aciklama"], tags=",".join(U["etiketler"]), alt_text=METIN), mod="ENGEL"))
 for alan, ad, ek in [("dosya", "dosya varken", dict(dosyalar=[dict(dosya="a.pdf", bayt=1, sha256="")])), ("when_made", "yil araligi", dict(when_made="2020_2026")), ("soru", "bos liste", dict(sorular=[])),
-                     ("soru", "6 soru", dict(sorular=U["sorular"] + [dict(U["sorular"][TX], question_text="x")])), ("soru", "ayni soru iki kez", dict(sorular=[U["sorular"][0]] * 2)), ("soru", "46 karakter", soru(TX, question_text="x" * 46)),
+                     ("soru", "6 soru", dict(sorular=U["sorular"] + [dict(U["sorular"][TX], question_text=f"x{i}") for i in range(6 - len(U["sorular"]))])), ("soru", "ayni soru iki kez", dict(sorular=[U["sorular"][0]] * 2)), ("soru", "46 karakter", soru(TX, question_text="x" * 46)),
                      ("soru", "21 karakterlik secenek", soru(DS, options=[dict(label="x" * 21), dict(label="y")])), ("soru", "yinelenen secenek", soru(DS, options=[dict(label="x")] * 2)), ("soru", "dropdown'da instructions", soru(DI, instructions="x")),
                      ("soru", "azami karakter yok", soru(TX, max_allowed_characters=None)), ("soru", "zorunlu degil", soru(TX, required=False)), ("soru", "secenekte fazla alan", soru(DS, options=[dict(label="x", ek=1), dict(label="y")])), ("soru", "bilinmeyen tur", soru(TX, question_type="file")), ("soru", "instructions uzun", soru(TX, instructions="x" * 121))]:
     plan(**ek); s = Etsy_()
@@ -167,7 +182,7 @@ for kod, islendi in ((400, False), (500, False), (500, True)):
     kotu = []
     for kes in range(2, BEKLENEN + 1):
         x, d2 = Etsy_(kes=kes, kod=kod, islendi=islendi), yeni(); a, b = kos(x, "taslak", d2), kos(x, "taslak", d2)
-        if b != 0 or len(x.ilan) != 1 or len(x.ilan[YENI]["images"]) != NG or len(x.soru[YENI]) != 5:
+        if b != 0 or len(x.ilan) != 1 or len(x.ilan[YENI]["images"]) != NG or len(x.soru[YENI]) != len(U["sorular"]):
             kotu.append((kes, a, b))
     kontrol(f"taslak: her kesinti noktasi toparlanir ({kod}, {'islendi' if islendi else 'islenmedi'}) {kotu[:2]}", not kotu)
 x = Etsy_(soru_yayin=True)
