@@ -1,6 +1,7 @@
 {
  "ilan": "4570226386",
  "kaldir_boy": null,
+ "degisen_gorsel": [2],
  "boylar": [
   "5×7\"",
   "8×10\"",
@@ -16,8 +17,8 @@
   "A3",
   "A2"
  ],
- "yedek_kosu": "",
- "yedek_sha256": "",
+ "yedek_kosu": "51542939139_1",
+ "yedek_sha256": "049d0bd522b364cd29920fd181dc7d78ca27a7e00c1440c3ab78c5e4ddf9e5e5",
  "metin": [
   [
    "⭐ Frames in the photos are for display only. Prints ship unframed.",

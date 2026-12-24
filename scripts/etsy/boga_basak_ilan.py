@@ -324,6 +324,19 @@ def galeri_denetle(R, Y, d):
         dur("gorsel sira numaralari ardisik degil")
 
 
+def gorsel_siniri(C, Y, H, d):
+    """Plan yalniz belli siralari degistiriyorsa (degisen_gorsel) baska sira yazilmaz: hedefle ayni olmayan oteki siralar DUR verir (ilk yazimdan ONCE)."""
+    izin = PLAN.get("degisen_gorsel")
+    if izin is None:
+        return
+    asil, G = {g["id"]: g["sha256"] for g in Y["gorsel"]}, C["gorsel"]
+    fark = [i + 1 for i, g in enumerate(H["galeri"]) if i >= len(G) or G[i]["alt"] != g["alt"] or not ayni_gorsel(G[i]["id"], g["sha"], asil, d)]
+    if len(G) != len(H["galeri"]) or not set(fark) <= set(izin):
+        dur(f"plan yalniz {izin}. gorseli degistirir ama {fark}. gorseller hedeften farkli ({len(G)} gorsel); hicbir sey yazilmadi")
+    if Y["bag"] != {x: Y["gorsel"][i]["id"] for x, i in H["renk"].items()}:
+        dur("yedekteki renk bagi plandaki siralardan farkli; hicbir sey yazilmadi")
+
+
 def galeri_yaz(api, shop, H, Y, d, durum_yol):
     """Gorselleri hedef sirayla koyar: var olan siranin ustune, eksik sirayi sona, fazlayi siler. Yalniz yedekteki ya da bu aracin yukledigi gorsele dokunur."""
     bizim, asil = d.setdefault("bizim", {}), {g["id"]: g["sha256"] for g in Y["gorsel"]}      # gorsel no -> dosya ozeti
@@ -426,6 +439,7 @@ def uygula(api, shop, Y, H, durum_yol, out):
     if E.metin_yasak_kapisi("POST", f"/shops/{shop}/listings/{LID}/images", data={"alt_text": " ".join(g["alt"] for g in H["galeri"])}, mod="ENGEL"):
         dur("gorsel metninde yasak ifade var")
     galeri_denetle([dict(rank=g["sira"], listing_image_id=g["id"], alt_text=g["alt"]) for g in C["gorsel"]], Y, d)
+    gorsel_siniri(C, Y, H, d)
     if H["ad"] == "yeni" and film_hali(C["film"], d) is None:      # geri donuste film sorunu gorsel, secenek ve metnin geri konmasini engellemez
         dur(f"ilandaki film taninmiyor: {C['film']}; hicbir sey yazilmadi")
     if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:

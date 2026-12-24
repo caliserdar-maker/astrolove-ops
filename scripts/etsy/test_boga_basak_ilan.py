@@ -499,6 +499,8 @@ kontrol("plan 2: EN 2, her ceviride 3 cumle; son hali cercevesiz beyan notu", le
         and all(E.ARTWORK_NOTE[x].replace(*c[-1]) == E.ARTWORK_NOTE_CERCEVESIZ[x] != E.ARTWORK_NOTE[x] for x, c in {**P["metin_ceviri"], "en": P["metin"]}.items()))
 kontrol("plan 2: cevirilerde 13, 10, 5 x 7, 24 x 36, A4, A3, A2 var", all(all(q in c[0][1] for q in ("13", "10", "5 x 7", "24 x 36", "A4", "A3", "A2")) and c[0][0].count("13") == 1 for c in P["metin_ceviri"].values()))
 kontrol("plan 2: metinlerde yasak ifade yok", not E.metin_yasak_kapisi("PATCH", f"/shops/1/listings/{LID}", data={"description": " ".join(b for c in (P["metin"], *P["metin_ceviri"].values()) for _, b in c)}, mod="ENGEL"))
+kontrol("plan 2: 2. gorselin dosyasi eskisinden farkli; metin onayli metin (sabit ozet)", P2_ASIL["gorseller"][1]["sha256"] != P_ASIL["gorseller"][1]["sha256"] and P2_ASIL["degisen_gorsel"] == [2]
+        and hashlib.sha256(json.dumps([P2_ASIL["metin"], P2_ASIL["metin_ceviri"]], ensure_ascii=False, sort_keys=True).encode()).hexdigest() == "0ca32dc65782a2e6b62804e9699aed086a38438f64f1a83ef1d459c4bc8b2d9c")
 s, d = kur2(); eski2 = (html.unescape(s.L["description"]), ceviri_ham(s))
 kontrol("plan 2 yaz: PASS; yalniz 1 aciklama + 9 ceviri + 1 gorsel + 1 renk bagi", kos(s, "yaz", d) == 0 and yeni2_mi(s, d) and [y[0] for y in s.yazim] == ["PATCH"] + ["PUT"] * 9 + ["POST"] * 2 and not any("/inventory" in y[1] or "/videos" in y[1] for y in s.yazim))
 kontrol("plan 2 kontrol: yeni PASS, eski FAIL", kos(s, "kontrol", d) == 0 and kos(s, "kontrol", d, hedef="eski") == 1)
@@ -517,6 +519,10 @@ for ad, boz, soz in (("2. gorsel elle degismis", lambda s: s.R.__setitem__(1, s.
                      ("aciklama degismis", lambda s: s.L.update(description="x"), "aciklama"), ("24x30 geri gelmis", lambda s: s.inv["products"].append(copy.deepcopy(s.inv["products"][0])), "secenek"), ("film degismis", lambda s: s.film.__setitem__(0, s._film(8)), "taninmiyor")):
     s, d = kur2(); boz(s); r = str(kos(s, "yaz", d))
     kontrol(f"plan 2 yaz: {ad} -> DUR, yazim yok", r.startswith("DUR") and soz in r and not s.yazim)
+s, d = kur2(); Path(d, "DURUM.json").write_text("{}"); r = str(kos(s, "yaz", d))
+kontrol("plan 2 yaz: yukleme kaydi yoksa 14 gorsel yeniden yuklenmez -> DUR, yazim yok", r.startswith("DUR") and "yalniz [2]" in r and not s.yazim)
+s, d = kur2(); s.R[2]["alt_text"] = "elle"; r = str(kos(s, "yaz", d))
+kontrol("plan 2 yaz: 3. gorselin yazisi degismis -> DUR, yazim yok", r.startswith("DUR") and not s.yazim)
 P["not"] = ""
 s, d = kur2(); r = str(kos(s, "yaz", d))
 kontrol("plan 2: cercevesiz not baglami olmadan beyan kapisi ceviriyi durdurur", r != "0" and not any("/translations/" in y[1] for y in s.yazim))
@@ -567,6 +573,8 @@ def kapili(t):
             and t.index("kilit_bekle.py") < t.index("TEMP/ETSY_TOKEN.json") < t.index("secrets.ETSY_API_KEY"))
 
 
+kontrol("is akisi: tur 1 -> plan 1, tur 2 -> plan 2; kosu adinda plan yazar", "BB_PLAN: ${{ inputs.tur == '1' && 'boga_basak_ilan.json' || 'boga_basak_ilan_2.json' }}\n" in YML
+        and "\nrun-name: boga-basak-ilan ${{ inputs.mod }} plan ${{ inputs.tur }}\n" in YML)
 kontrol("is akisi: kapi sablonu birebir, kilit tokendan once", kapili(YML))
 kontrol("is akisi: bozuk kapi yakalanir", not any(kapili(YML.replace(a_, b_, 1)) for a_, b_ in (("    environment: serdar-yayin\n", ""), ("    needs: serdar-onay\n", ""), ('[ "$REF" = "refs/heads/main" ]', "true"),
                                                                                              ("BOGA_BASAK_GERI')", "X')"))))

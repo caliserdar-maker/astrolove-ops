@@ -1,4 +1,5 @@
 name: boga-basak-ilan
+run-name: boga-basak-ilan ${{ inputs.mod }} plan ${{ inputs.tur }}
 # TEK ILAN: yayindaki Boga-Basak cift posteri (4570226386). Serdar 23 Ara 2026 "ok": yeni 14 gorsel yalniz bu ilana, 24x30 ayni anda kalkar. Betik: scripts/etsy/boga_basak_ilan.py.
 # yedek / kontrol: SALT OKUMA. yaz: gorsel + secenek + metin cumlesi yazar (confirm BOGA_BASAK_CANLI + Serdar onayi). geri: yedege doner (confirm BOGA_BASAK_GERI + Serdar onayi).
 # film: YALNIZ film, tek yon (scripts/etsy/boga_basak_film.py; confirm BOGA_BASAK_FILM + Serdar onayi), gorsel kosusundan SONRA ayri kosu.
