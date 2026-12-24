@@ -79,8 +79,11 @@ class Kayit:
     def _uzak(self):
         for i in range(3):
             i and time.sleep(5)
-            if not subprocess.run(["rclone", "copyto", str(self.yol), self.uzak]).returncode:
-                return True
+            try:
+                if not subprocess.run(["rclone", "copyto", str(self.yol), self.uzak], timeout=90).returncode:
+                    return True
+            except subprocess.TimeoutExpired:            # takilan Drive istegi Etsy kilidini saatlerce tutmasin
+                E.log("::warning::kayit yazimi 90 sn'de bitmedi")
         return False
 
     def yaz(self, sart=True, sil=(), **k):
