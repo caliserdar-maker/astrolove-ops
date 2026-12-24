@@ -344,10 +344,9 @@ def main(argv=None):
     ref = A.referans(api, shop)
     A.kaydet(a.out, "REFERANS.json", dict(ref, linkler=linkler(api) if a.mod != "kontrol" else None))
     E.log(f"REFERANS {P['referans']} PASS | set {len(P['boylar'])} boy x {len(P['renkler'])} renk | ozellik {({k: v['values'] for k, v in ref['ozellik'].items()})} | kota {api.remaining}")
-    if a.mod == "taslak":
-        return 0 if A.taslak(api, shop, ref, a.medya, a.durum, a.out) else 1
-    if a.mod == "yenile":
-        return 0 if yenile(api, shop, ref, a.medya, a.durum, a.out) else 1
+    if a.mod in ("taslak", "yenile"):
+        with E.taslak_bekcisi(api, shop):
+            return 0 if dict(taslak=A.taslak, yenile=yenile)[a.mod](api, shop, ref, a.medya, a.durum, a.out) else 1
     if a.mod == "yayin":
         return 0 if yayin(api, shop, ref, a.durum, a.out) else 1
     if a.mod == "oku":

@@ -266,7 +266,7 @@ for ayar, bek in ((False, 1), (True, 2), ([], 1), (["TAURUS_VIRGO"], 2), (["ARIE
     bekle(f"dijital altin anahtari {ayar!r}, poster degismez", S.kur("TAURUS_VIRGO"), altin=1)
 for ayar in ("true", 1, None, ["VIRGO_TAURUS"], ["TAURUS_VIRGO", "TAURUS_VIRGO"]):
     G.AYAR.write_text(json.dumps({"cift_dijital_yeni_altin": ayar}))
-    bekle(f"bozuk dijital altin ayari {ayar!r}", S.kur("TAURUS_VIRGO", teslim="dijital"), "AYAR_CIFT_YENI_ALTIN")
+    bekle(f"bozuk dijital altin ayari {ayar!r}", S.kur("TAURUS_VIRGO", teslim="dijital"), "AYAR_CIFT_DIJITAL_YENI_ALTIN")
     bekle(f"bozuk dijital altin ayari {ayar!r}, poster etkilenmez", S.kur("TAURUS_VIRGO"), altin=1)
 G.AYAR.write_text("{}")
 bekle("altin ayari yok: eski altin", S.kur("TAURUS_VIRGO"), altin=1)
@@ -430,11 +430,12 @@ kodlar = set()
 for n in ast.walk(ast.parse(Path(G.__file__).read_text(encoding="utf-8"))):
     if isinstance(n, ast.Raise) and isinstance(n.exc, ast.Call) and getattr(n.exc.func, "id", "") == "Dur":
         a_ = n.exc.args[0]
-        kodlar.add(a_.value if isinstance(a_, ast.Constant) else "ISIM" + a_.values[-1].value if isinstance(a_, ast.JoinedStr) else "")
+        for a_ in ([a_.body, a_.orelse] if isinstance(a_, ast.IfExp) else [a_]):
+            kodlar.add(a_.value if isinstance(a_, ast.Constant) else "ISIM" + a_.values[-1].value if isinstance(a_, ast.JoinedStr) else "")
 kodlar -= {""}
 GENEL = G.yapilacak("BOYLE_BIR_NEDEN_YOK")
 genel = {k for k in kodlar if G.yapilacak(k) == GENEL}
-IC = {"ANA_ILAN_TABLOSU", "SET_ILAN_TABLOSU", "HAYVAN_ILAN_TABLOSU", "AYAR_CIFT_YENI_ALTIN", "ALAN_DEGERI_YOK", "ALAN_TEKRARLI", "BILINMEYEN_ALAN", "ISIM_ALANI_YA_DA_BILINMEYEN_ALAN", "CIFT_BULUNAMADI"}
+IC = {"ANA_ILAN_TABLOSU", "SET_ILAN_TABLOSU", "HAYVAN_ILAN_TABLOSU", "AYAR_CIFT_YENI_ALTIN", "AYAR_CIFT_DIJITAL_YENI_ALTIN", "ALAN_DEGERI_YOK", "ALAN_TEKRARLI", "BILINMEYEN_ALAN", "ISIM_ALANI_YA_DA_BILINMEYEN_ALAN", "CIFT_BULUNAMADI"}
 if len(kodlar) < 30 or genel != IC or set(G.YAPILACAK) - kodlar - {"BURC_SECIMI_YOK_YA_DA_TANINMADI"}:
     hata.append(f"yapilacak: cumlesi olmayan neden {genel ^ IC}, kullanilmayan cumle {set(G.YAPILACAK) - kodlar}")
 hata += [f"yapilacak uzun ya da cok satirli: {k}" for k in kodlar if len(G.yapilacak(k)) > 380 or "\n" in G.yapilacak(k) or '"' in k]

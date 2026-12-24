@@ -93,14 +93,14 @@ with tempfile.TemporaryDirectory() as g:
         im = Image.open(g / "c" / f"{ad}.png")
         Image.fromarray(a).save(d / f"{y}.png", dpi=(dpi, dpi), icc_profile=im.info["icc_profile"], compress_level=1)
         if onizle:
-            K_oniz(d / f"{y}.png", d / f"{y}_Preview.jpg")
+            U.onizleme(Image.open(g / "c" / f"{ad}.png" if onizle == "asil" else d / f"{y}.png"), d / f"{y}_Preview.jpg", G.oku(k2)["renk"] in ("MB", "BN", "EN"))
         else:
             Image.new("RGB", (1429, 2000), (5, 20, 50)).save(d / f"{y}_Preview.jpg")
         if fazla:
             (d / "x.txt").write_text("x")
         kontrol(ad2, K.denetle(k2, d, T), kalan)
 
-    from kesit_olcum import onizleme_yap as K_oniz
+    import uret as U
     yeniden("yeniden yazilan ayni dosya", k, None)
     yeniden("baska cift adiyla", siparis(cift="LEO_SCORPIO"), "cift_sembolu")
     yeniden("baska cift adiyla: simge", siparis(cift="LEO_SCORPIO"), "simge1")
@@ -130,9 +130,51 @@ with tempfile.TemporaryDirectory() as g:
     yeniden("parilti silinmis", k, "parilti_16", kare(230, 70, 50, 50, (0, 5, 15)))
     yeniden("mesaj harfi silinmis", k, "mesaj", kare(1700, 430, 130, 34, (0, 10, 30)))
     yeniden("sembol aynali", k, "cift_sembolu", aynala)
-    yeniden("zeminde hafif halka (3 basamak)", k, "zemin", halka)
+    yeniden("zeminde hafif halka (3 basamak)", k, "zemin", halka, onizle="asil")
+    try:                                                   # ayni halka onizlemede: uretim dosyayi yazmadan durur
+        U.onizleme(Image.fromarray(halka(np.asarray(Image.open(g / "c" / f"{ad}.png")).copy())), g / "halka.jpg", True)
+        raise AssertionError("halkali onizleme yazildi")
+    except SystemExit as e:
+        assert "kapi" in str(e) and not (g / "halka.jpg").exists(), e
+        print("ok  halkali onizleme yazilmiyor")
     yeniden("cember yarim", k, "cember", kare(380, 100, 500, 330, (0, 20, 55)))
     yeniden("yanlis piksel", k, "piksel", lambda a: a[:-1])
+
+    # dijital dosya (halkasiz zemin, 23 Ara): kapali halkali cift; zemin olcusu dokuyu taniyor, dokuyla aciklanamayan fark kalir
+    k = siparis(cift="LIBRA_TAURUS", renk="Burgundy Night", teslim="dijital")
+    (g / "k.json").write_text(json.dumps(k)); shutil.rmtree(g / "c")
+    for a in ([B / "girdi.py", g / "k.json", g / "i.json"], [B / "uret.py", g / "i.json", T, g / "c"]):
+        subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+    kontrol("dijital, dogru dosya", K.denetle(k, g / "c", T))
+    yol = next(p for p in (g / "c").iterdir() if "Preview" not in p.name)
+    asil = Image.open(yol)
+    bilgi, asil = dict(dpi=(300, 300), icc_profile=asil.info["icc_profile"], comment=asil.info["comment"], quality=100, subsampling=0), np.asarray(asil).copy()
+
+    def dijital(ad2, kalan, boz):
+        Image.fromarray(np.clip(np.round(boz(asil.astype(np.float32))), 0, 255).astype(np.uint8)).save(yol, **bilgi)
+        kontrol(ad2, K.denetle(k, g / "c", T), kalan)
+
+    def ton(y, x, h, w, d):
+        def f(a):
+            a[y:y + h, x:x + w] += d
+            return a
+        return f
+
+    dijital("dijital yeniden yazilan", None, lambda a: a)
+    dijital("dijital: 60 px kare +3", "zemin", ton(1500, 200, 60, 60, 3))
+    dijital("dijital: butun dosya 1 basamak koyu", "zemin", lambda a: a - 1)
+    dijital("dijital: baska renk zemini", "zemin", lambda a: a[..., ::-1])
+    dijital("dijital: dokusu silinmis", "halkasiz_dosya", lambda a: cv2.GaussianBlur(a, (0, 0), 6))
+    # dijital dosyada yeni altin (JPG): dogru dosya gecer, eski altinla uretilen dosya yalniz altin_boya'dan kalir
+    for renk in ("Burgundy Night", "Light Cream"):
+        k = siparis(cift="TAURUS_VIRGO", renk=renk, teslim="dijital")
+        for altin in (2, 1):
+            k["kalemler"][0]["altin"] = altin
+            (g / "k.json").write_text(json.dumps(k)); shutil.rmtree(g / "c")
+            for a in ([B / "girdi.py", g / "k.json", g / "i.json"], [B / "uret.py", g / "i.json", T, g / "c"]):
+                subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+            k["kalemler"][0]["altin"] = 2
+            kontrol(f"dijital yeni altin {renk}: {'dogru dosya' if altin == 2 else 'eski altinla uretilmis'}", K.denetle(k, g / "c", T), None if altin == 2 else "altin_boya")
 
     # duz siyah zemin + en kisa isimler (burc simgeleri cemberin acikligina girer); yer, boy, renk ve bicim bozmalari
     k = siparis(cift="SCORPIO_TAURUS", renk="Deep Black", isim1="Bo", isim2="Al", mesaj="Always")

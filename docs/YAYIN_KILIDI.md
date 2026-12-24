@@ -12,7 +12,7 @@ Uygulama: Merkez KARARLAR_20261218_75, PR #201 (inceleme I3, I4).
   denetlenmez (guvenligi etkilemez: onaylayici zaten yalniz Serdar).
 - **main'deki** is akisi dosyalarinda ilani yayina alabilen her job bu ortama baglidir:
   - u2-ilan-yazici.yml: `yayin` job'u ortamin kendisinde; girdi kapisi yayin modunu yalniz `refs/heads/main`'de gecirir.
-  - Kapi job'u (`serdar-onay`) ile 17 is akisi: set-ilan (yenile / yayin + confirm; taslak acma onaysiz), boga-basak-ilan (yaz / geri + confirm), magaza-standart-guncelle-258 (dry_run=false + MAGAZA_258_STANDART; 23 Ara), dijital77 (tek / parti / etkinlestir-hepsi + confirm), ana-ilan (yayin + ANA_ILAN_YAYIN; canli + ANA_ILAN_CANLI = yayindaki ilanin gorsel / filmi), pod-night, pod-night2,
+  - Kapi job'u (`serdar-onay`) ile 19 is akisi: set-ilan (yenile / yayin + confirm; taslak acma onaysiz), boga-basak-ilan (yaz / geri + confirm), dijital-cift-ilan (yaz / geri + confirm), tek-burc-ilan (yaz / geri + confirm), magaza-standart-guncelle-258 (dry_run=false + MAGAZA_258_STANDART; 23 Ara), dijital77 (tek / parti / etkinlestir-hepsi + confirm), ana-ilan (yayin + ANA_ILAN_YAYIN; canli + ANA_ILAN_CANLI = yayindaki ilanin gorsel / filmi), pod-night, pod-night2,
     pod-desc-update, pod-desc-set, pod-listing-update, pod-listing-create (22 Eki'den beri kapali), etsy-listing-update,
     pod-crosslink, pod-inventory-update, pod-xsell, wp-listing-activate, seo51 (yaz + SEO51, geri + GERIAL). Yalniz yazim modu
     (apply + confirm=CANLI / dry_run=false / etkinlestir-hepsi / geri) onay ister; kuru deneme onaysiz kosar; confirm yanlissa
@@ -95,7 +95,8 @@ kapisizdi. Onlari tek tek degistirmek yerine kilit, butun Etsy isteklerinin gect
   bir is akisinda gecerse `u2_env_koruma.py --is-akisi-kok` FAIL verir (`isaret_denetle`).
 - Tek istisna, YENI TASLAK acan 4 is akisi (`etsy_common.TASLAK_AKIS`: ana-ilan, dijital-ilan, set-ilan, u2-ilan-yazici), yalniz main'den:
   yeni taslak acmak ve CANLI durumu `draft` olan ilana gorsel / film / dosya / envanter / soru / ozellik yazmak. Durum her yazimdan once
-  Etsy'den yeniden okunur (yazim basina 1 ek okuma). Acil kapatma: u2-ilan-yazici kendi taslagini yayinda gorurse yalniz `state=inactive` yazabilir (Serdar 18 Ara; yayina alamaz). Baska
+  Etsy'den yeniden okunur (yazim basina 1 ek okuma). Acil kapatma: u2-ilan-yazici kendi taslagini yayinda gorurse yalniz `state=inactive` yazabilir (Serdar 18 Ara; yayina alamaz);
+  oteki uc akista ayni isi `etsy_common.taslak_bekcisi` yapar (Serdar 24 Ara "Evet", asagida). Baska
   `state` yazmak, updateListing (taslagi yayina alir), silme, ceviri ve yayindaki ilana
   dokunmak bu istisnada da YASAK; onay ister.
 - Kapisi olmayan eski bir yazim is akisi yeniden kullanilacaksa once kapi eklenir (`kapi_job_metni`, `KAPI_BAGLANTI`, `onay_sonucu_metni`;
@@ -127,3 +128,13 @@ kapisizdi. Onlari tek tek degistirmek yerine kilit, butun Etsy isteklerinin gect
    adimi kapinin bu denemede (`github.run_attempt`) onaylandigini dogrular, tutmazsa DUR. Yeniden yazim icin "Re-run all jobs"
    (kapi yeniden kosar, Serdar'a yeniden onay sorulur) ya da yeni kosu.
 6. Ortam ayari (onaylayici, dal politikasi, admin atlatmasi) yalniz Serdar onayiyla degisir; gevsetilmez.
+
+### Kendiliginden yayina cikan taslak (Serdar 24 Ara 2026: "Evet, sistem hemen kapatsin")
+
+Taslaga yazan modlar (`ana-ilan` taslak / gorsel, `set-ilan` taslak / yenile) `with E.taslak_bekcisi(api, shop):` icinde kosar. Is bitince de hata ile
+durunca da ilan bir kez okunur; yayindaysa `taslak_kapat` onu `state=inactive` yapar, geri okur, `::error title=TASLAK YAYINA CIKTI` yazar ve kosu FAIL biter.
+- Yalniz bu kosuda ACILAN ya da bu kosuda taslak olarak OKUNAN ilan kapatilir. Kosu basinda zaten yayindaki ilana dokunulmaz (Serdar yayina almis olabilir), haber yazilir.
+- Onayli `yayin` ve `canli` modlarinda bekci YOK.
+- Sinirlar: kosu yarida oldurulurse (iptal, makine kapanmasi) ya da Etsy kotasi tabandaysa kapatma yapilamaz; log "HALA YAYINDA" ya da "OKUNAMADI" der. Kapanan ilan
+  taslaga donmez, "pasif" kalir. Kosu surerken Serdar ayni taslagi Etsy sayfasindan elle yayina alirsa o da kapatilir.
+- Test: `scripts/etsy/test_taslak_bekcisi.py` (her yazimdan sonra yayina cikma, 500 cevaplari, bilinen FAIL mutasyonlari).

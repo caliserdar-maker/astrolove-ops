@@ -8,6 +8,10 @@ permissions:
 on:
   push: {}   # ai-beyan-test.yml ile ayni tetikleyiciler (yol filtresi yok)
   workflow_dispatch: {}
+# Bekleyen eski kosu yerine en yeni gonderim kosar; baslamis kosu sonuna kadar gider (24 Ara: 22 test kosusu birikti, gercek is arkada kaldi). Yalniz TEST is akislari.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   testler:
     runs-on: ubuntu-24.04
@@ -44,6 +48,7 @@ jobs:
             scripts/siparis_otomatik/test_yaris.py            # 23 Ara ayni siparisi ayni anda isteyen kosulardan tam biri uretir (butun siralar + mutasyon)
             scripts/siparis_yeni/test_girdi.py                # 23 Ara yeni tasarim siparis akisi: girdi kapisi
             scripts/siparis_yeni/test_siparis.py              # 23 Ara yeni akis: giris, anahtar, sahiplenme, link / durum (sahte rclone, ag yok)
+            scripts/siparis_yeni/test_puruzsuz.py             # 23 Ara halkasiz zemin: dijital JPG ve onizleme kapidan gecer, islenmemis / sonradan degismis dosya kalir; baski PNG'si ayni (cizim taklit, ag yok)
             scripts/siparis_yeni/test_onizleme.py             # 23 Ara musteri onizlemesi: altin kenar duz (eski suzgec bilinen FAIL), set onizleme kapisi
             scripts/burc12/test_kaynak_kes.py                 # 7 Ara burc12-kaynak (PR #104): 8 isaret kapisi (9-10 Ara: altin payi, fazla leke, renk orani) + ana kayipsiz, sentetik (ag kapali)
             scripts/siparis_onizle/test_taban_ref_bagi.py     # 10 Ara #120 incelemesi DUSUK-d: siparis-giris GPT_REF = halka_yama TABAN_<sha> = bindir.sh = siparis-yardimci motor ref'leri

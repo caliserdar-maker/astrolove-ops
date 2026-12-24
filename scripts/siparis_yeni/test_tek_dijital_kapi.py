@@ -80,7 +80,10 @@ def altin(T, EK):
     import cift_ciz as CC
     CC.sec("TAURUS_TAURUS")
     import kapi_tek as KT
-    import puruzsuz as P
+    import importlib.util                                  # tek burc paketinin KENDI dondurulmus zemin araci; ayni adli depo dosyasi (uret.py, kapi.py) degil
+    spec = importlib.util.spec_from_file_location("puruzsuz_sabit", EK / "zemin_sabit/puruzsuz.py")
+    P = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(P)
     import tek_dijital_kapi as K
     import tek_dijital_uret as PU
     import tek_uret as U

@@ -89,6 +89,12 @@ for renk, b1, b2 in (("Midnight Blue", "VIRGO", "TAURUS"), ("Light Cream", "SCOR
     bak("zeminde halka", degis(sag, .3, .6, .05, .25, lambda p: np.clip(p.astype(int) - 5 if renk[0] == "L" else p.astype(int) + 5, 0, 255).astype(np.uint8)), i, 2, "zemin")
     y = json.loads((T / "uretici/yildiz_set.json").read_text())["UC2"][0]
     bak("parilti eksik", degis(sag, y[1] / 1600 - .012, y[1] / 1600 + .012, y[0] / 1600 - .012, y[0] / 1600 + .012, zemin), i, 2, "parilti_16")
+    if renk == "Midnight Blue":                             # koyu sette onizleme halkasiz zeminle; ortak aractan gecmeyen kalir (Serdar 23 Ara)
+        mo = c / f"{G.dosya_adi(i)}_Preview.jpg"
+        sonuc("koyu set, klasor dogru", KS.denetle(i, c, T), None)
+        with Image.open(mo) as x:
+            x.convert("RGB").copy().save(mo, "JPEG", quality=98, subsampling=0, comment=b"")
+        sonuc("onizleme ortak aractan gecmemis", KS.denetle(i, c, T), "halkasiz_onizleme")
 
 # dosya duzeyi (krem set)
 k, ad = S.kur_set(b1, b2, renk, olcu="8x10"), G.dosya_adi(i)
@@ -104,6 +110,16 @@ for ad_, boz, bek in (("onizlemede panolar yer degismis", lambda: __import__("ur
     boz()
     sonuc(ad_, kapi(), bek)
     shutil.rmtree(c), shutil.copytree(yedek, c)
+# onizleme: panolari birbirine en cok benzeyen setler (krem Ikizler + Oglak, ayni burc) ve silinmis isim
+for b1, b2 in (("GEMINI", "CAPRICORN"), ("LEO", "LEO")):
+    i, c, P = uret(b1, b2, "Light Cream")
+    yol, x = [c / f"{G.dosya_adi(i)}_{n}_{p}.png" for n, p in enumerate(G.SET_PANO[3], 1)], c.parent / "x.jpg"
+    U.set_onizleme(yol[::-1], x)
+    sonuc(f"{b1} {b2} krem: onizleme dogru", {"onizleme": KS.onizleme(yol, c / f"{G.dosya_adi(i)}_Preview.jpg")}, None)
+    sonuc(f"{b1} {b2} krem: sol ve sag ters", {"onizleme": KS.onizleme(yol, x)}, "onizleme")
+    Image.fromarray(degis(P[0], 1.0, 1.13, .2, .8, lambda p: np.full_like(p, (251, 246, 234)))).save(c.parent / "e.png", compress_level=1)
+    U.set_onizleme([c.parent / "e.png", *yol[1:]], x)
+    sonuc(f"{b1} {b2} krem: isim silinmis", {"onizleme": KS.onizleme(yol, x)}, "onizleme")
 
 # --- 2'li set: hilal, burc, isim, altta kucuk eclips icinde cift sembolu
 for renk, b1, b2 in (("Emerald Night", "SCORPIO", "PISCES"), ("Pure White", "TAURUS", "VIRGO")):

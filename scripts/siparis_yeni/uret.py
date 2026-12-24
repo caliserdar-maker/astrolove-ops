@@ -6,7 +6,9 @@ uretici (boy_uret, cift_hazirla, cift_ciz; tek burc: tek_uret, parilti_tek.json)
 Yeni altin (istek "altin": 2) ayri pakettedir: standart/ALTIN2 (altin2.py, yeni_altin.py, tablolar.npy, ciftler.json, tablo/LISTE.json).
 - Sembol ve iki burc simgesi onayli piksellerle ayni degilse DUR (dosya adi yetmez).
 - Paketin ogeler dosyasinda cift sembolu yer tutucudur: cift secilmeden cizim baska ciftin sembolunu basamaz.
-- Baski: PNG (kayipsiz). Dijital: JPG, 20 MB altina sigan en yuksek kalite (4:4:4).
+- Baski: PNG (kayipsiz, dokunulmaz). Dijital: halkasiz zemin (puruzsuz.py: ayni isik ve renk, ince film dokusu; altin, yazi, siyah, krem, beyaz degismez),
+  sonra JPG, 20 MB altina sigan en ince ayrinti (4:4:4). Onizleme her teslimde ayni aractan gecer. Kapidan (zemin_kontrol.py) gecmeyen dosya yazilmaz: DUR.
+  Serdar 23 Ara 16:14 (kalici kural) ve 16:54 ("Evet, dijital dosyalar da").
 Kullanim: uret.py ISTEK.json TASARIM CIKTI_KLASORU"""
 import contextlib
 import hashlib
@@ -23,10 +25,10 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from girdi import KOK, SET_DUVAR, SET_ONIZLEME, SET_PANO, cizimler, dosya_adi  # noqa: E402
+from puruzsuz import hazirla, kaydet as ekran_kaydet  # noqa: E402
 
 Image.MAX_IMAGE_PIXELS = None
 DIJITAL_HEDEF = 19_500_000                                 # Etsy siniri 20 MB (docs/OLCU_TABLOSU.md)
-KALITE = (100, 99, 98, 97, 96, 95)                         # 95 alti kullanilmaz: DUR
 
 
 def piksel_sha(yol):
@@ -125,16 +127,18 @@ def ciz(i, T, gecici):
     return Z.poster(*poster), Z.kaydet
 
 
-def jpg_yaz(im, yol):
-    icc = __import__("PIL.ImageCms", fromlist=["x"])
-    icc = icc.ImageCmsProfile(icc.createProfile("sRGB")).tobytes()
-    for q in KALITE:
-        b = io.BytesIO()
-        im.save(b, "JPEG", quality=q, subsampling=0, dpi=(300, 300), icc_profile=icc)
-        if b.tell() < DIJITAL_HEDEF:
-            yol.write_bytes(b.getvalue())
-            return q
-    raise SystemExit("DUR: JPG kalite 95'te bile 20 MB altina sigmiyor")
+def kucult(im, boy):
+    """kayan noktada ucgen suzgec (BOX tam kat olmayan boyda altin kenari dalgalandirir), titresimle yuvarlanir (gecis basamaklanmasin; kapi: kesit_olcum.onizleme_denetle)"""
+    F = np.stack([np.asarray(c.convert("F").resize(boy, Image.BILINEAR), np.float32) for c in im.convert("RGB").split()], -1)
+    r = np.random.default_rng(7)
+    F += r.random(F.shape, dtype=np.float32) - r.random(F.shape, dtype=np.float32)
+    return Image.fromarray(np.clip(np.round(F), 0, 255).astype(np.uint8))
+
+
+def onizleme(im, yol, isikli, uzun=2000):
+    """uzun kenari 2000 onizleme, halkasiz zemin"""
+    k = uzun / max(im.size)
+    ekran_kaydet(hazirla(kucult(im, tuple(round(x * k) for x in im.size)), tam_sayfa=isikli), str(yol))
 
 
 def onizleme_yap(teslim, mo, uzun=2000, seed=7):
@@ -152,16 +156,16 @@ def onizleme_yap(teslim, mo, uzun=2000, seed=7):
 
 
 def set_onizleme(yollar, mo):
-    """panolar yan yana, gri duvarda, tek onizleme (musteri seti asili gorsun)"""
-    P = [Image.open(y).convert("RGB") for y in yollar]
+    """panolar yan yana, gri duvarda, tek onizleme (musteri seti asili gorsun), halkasiz zemin"""
     en, ara = SET_ONIZLEME
-    P = [p.resize((en, round(en * p.height / p.width)), Image.BILINEAR) for p in P]      # BOX tam kat olmayan boyda kenari dalgalandirir
+    P = []
+    for y in yollar:
+        with Image.open(y) as p:
+            P.append(kucult(p, (en, round(en * p.height / p.width))))
     im = Image.new("RGB", (len(P) * (en + ara) + ara, P[0].height + 2 * ara), SET_DUVAR)
     for n, p in enumerate(P):
         im.paste(p, (ara + n * (en + ara), ara))
-    with tempfile.TemporaryDirectory(prefix="yeni_") as g:
-        im.save(f"{g}/o.png")
-        onizleme_yap(f"{g}/o.png", mo, uzun=max(im.size))
+    ekran_kaydet(hazirla(im), str(mo))
 
 
 def main(a):
@@ -179,6 +183,7 @@ def main(a):
         except (Exception, SystemExit) as e:
             raise SystemExit(f"DUR: cizim durdu ({type(e).__name__})") from None
     ad, q = dosya_adi(i), None
+    isikli = i["renk"] in ("MB", "BN", "EN")                # dosyanin tamami tek poster: doku sembolun ici dahil butun zemine; siyah, krem, beyaz dokulanmaz
     if i.get("set"):
         yollar = [K / f"{ad}_{n}_{p}.png" for n, p in enumerate(SET_PANO[i["set"]], 1)]
         for p, yol in zip(im, yollar):
@@ -191,9 +196,9 @@ def main(a):
         kaydet(im, str(yol))
     else:
         yol = K / f"{ad}.jpg"
-        q = jpg_yaz(im, yol)
-    onizleme_yap(yol, K / f"{ad}_Preview.jpg")
-    print("URETIM", json.dumps(dict(dosya=yol.name, MB=round(yol.stat().st_size / 1e6, 1), jpg_kalite=q)))
+        q, _ = ekran_kaydet(hazirla(im, tam_sayfa=isikli), str(yol), sinir=DIJITAL_HEDEF)
+    onizleme(im, K / f"{ad}_Preview.jpg", isikli)
+    print("URETIM", json.dumps(dict(dosya=yol.name, MB=round(yol.stat().st_size / 1e6, 1), jpg_ayrinti=q)))
     return 0
 
 

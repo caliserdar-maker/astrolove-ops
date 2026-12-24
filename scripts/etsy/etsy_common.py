@@ -13,6 +13,7 @@ Hicbir sir loga yazilmaz; okunan her token degeri ::add-mask:: ile
 maskelenir.
 """
 import atexit
+import contextlib
 import csv
 import hashlib
 import html
@@ -72,10 +73,11 @@ def _sahte_magaza(gonder):
     return bool(kod) and bool(re.search(r"(^test_|_test\.py$|selftest)", os.path.basename(kod.co_filename)))
 
 
-def yazim_onay_kapisi(gonder, method, path, *govdeler, durum_oku=None):
+def yazim_onay_kapisi(gonder, method, path, *govdeler, durum_oku=None, kapat_ilan=None):
     """Etsy'ye giden HER yazimda ilk kapi: Serdar onayi (serdar-yayin) yoksa istek GONDERILMEZ (SystemExit).
     gonder: istegi yapacak fonksiyon (requests.request / requests.post). Varsayilan RED: yalniz bir test dosyasinda tanimli sahte
-    fonksiyon denetlenmez; requests'i saran uretim kodu, partial vb. denetlenir. durum_oku(ilan) -> canli state (yalniz taslak akislari)."""
+    fonksiyon denetlenmez; requests'i saran uretim kodu, partial vb. denetlenir. durum_oku(ilan) -> canli state (yalniz taslak akislari).
+    kapat_ilan: taslak_kapat'in o an kapattigi ilan (yalniz bu kosunun taslagi); baska cagrida None."""
     m = str(method).upper()
     if m in _OKUMA or _sahte_magaza(gonder) or _onayli_kosu():
         return
@@ -86,6 +88,8 @@ def yazim_onay_kapisi(gonder, method, path, *govdeler, durum_oku=None):
             neden = "onaysiz taslak akisinin govdesi okunamadi"
         elif m == "PATCH" and dolu == [{"state": "inactive"}] and _TASLAK_KAPAT.fullmatch(path) and _taslak_akisi() == "u2-ilan-yazici.yml":
             return   # ACIL (Serdar 18 Ara: yeni ilan en cok DRAFT): taslak kendiliginden yayina ciktiysa kapatir; yayina ALAMAZ
+        elif m == "PATCH" and dolu == [{"state": "inactive"}] and kapat_ilan and re.fullmatch(rf"/shops/\d+/listings/{int(kapat_ilan)}", path):
+            return   # ACIL, oteki taslak akislari (Serdar 24 Ara "Evet"): yalniz taslak_kapat icinden, yalniz bu kosunun taslagi
         elif any(str(a).strip().lower() == "state" for g in dolu for a in g):
             neden = "onaysiz taslak akisi state yazamaz"
         elif m == "POST" and _TASLAK_AC.fullmatch(path):
@@ -502,6 +506,21 @@ ARTWORK_NOTE_TEKBURC = {
     "en": "Every symbol is an original hand-drawn AstroLoveArt design.",
 }
 _ARTWORK_TEKBURC = [0]
+# CERCEVESIZ POSTER GORSELLERI (Serdar 24 Ara 2026 "Evet"): yeni ilan gorsellerinde cerceve yok, not cumlesi "room and frame photos" yerine "product and room photos" der.
+# YALNIZ artwork_kabul_cercevesiz() icinde gecerli; o blokta eski ARTWORK_NOTE kabul EDILMEZ. Diger poster yazimlari (artwork_kabul) degismez.
+ARTWORK_NOTE_CERCEVESIZ = {
+    "en": "Every fusion symbol is an original AstroLoveArt design, drawn by hand. All product and room photos are digital mockups for display.",
+    "de": "Jedes Fusionssymbol ist ein Originaldesign von AstroLoveArt, von Hand gezeichnet. Alle Produkt- und Raumfotos sind digitale Mockups zur Präsentation.",
+    "fr": "Chaque symbole fusionné est une création originale AstroLoveArt, dessinée à la main. Toutes les photos de produit et d'intérieur sont des maquettes numériques pour la présentation.",
+    "es": "Cada símbolo fusionado es un diseño original de AstroLoveArt, dibujado a mano. Todas las fotos del producto y de la habitación son maquetas digitales para mostrar el diseño.",
+    "it": "Ogni simbolo unito è un design originale di AstroLoveArt, disegnato a mano. Tutte le foto del prodotto e dell'ambiente sono mockup digitali a scopo illustrativo.",
+    "nl": "Elk fusiesymbool is een origineel ontwerp van AstroLoveArt, met de hand getekend. Alle product- en interieurfoto's zijn digitale mockups ter presentatie.",
+    "sv": "Varje fusionssymbol är en originaldesign från AstroLoveArt, ritad för hand. Alla produkt- och rumsbilder är digitala mockups för visning.",
+    "pl": "Każdy połączony symbol to oryginalny projekt AstroLoveArt, narysowany ręcznie. Wszystkie zdjęcia produktu i wnętrz to cyfrowe wizualizacje (mockupy) służące do prezentacji.",
+    "ja": "すべての融合シンボルは、AstroLoveArtのオリジナルデザインで、手描きです。商品とお部屋の写真はすべて、イメージ用のデジタルモックアップです。",
+    "ru": "Каждый общий символ это авторский дизайн AstroLoveArt, нарисованный от руки. Все фото товара и интерьера являются цифровыми макетами для демонстрации.",
+}
+_ARTWORK_CERCEVESIZ = [0]
 
 
 class artwork_kabul_tek_burc:
@@ -523,6 +542,15 @@ class artwork_kabul_dijital:
         _ARTWORK_DIJITAL[0] -= 1
 
 
+class artwork_kabul_cercevesiz:
+    """with artwork_kabul_cercevesiz(): ... -> yeni (cercevesiz) gorselli poster ilani; aciklamada yalniz ARTWORK_NOTE_CERCEVESIZ beyan sayilir."""
+    def __enter__(self):
+        _ARTWORK_CERCEVESIZ[0] += 1
+
+    def __exit__(self, *a):
+        _ARTWORK_CERCEVESIZ[0] -= 1
+
+
 class artwork_kabul_cam:
     """with artwork_kabul_cam(): ... -> cam/standee yazimi; aciklamada ARTWORK_NOTE_CAM beyan sayilir (poster ARTWORK_NOTE'u sayilmaz)."""
     def __enter__(self):
@@ -533,13 +561,15 @@ class artwork_kabul_cam:
 
 
 def _artwork_notu(dil):
-    """Bu baglamda gecerli ARTWORK NOTE (yoksa None): Tek Burc > U2 dijital > cam > poster > yok."""
+    """Bu baglamda gecerli ARTWORK NOTE (yoksa None): Tek Burc > U2 dijital > cam > cercevesiz poster > poster > yok."""
     if _ARTWORK_TEKBURC[0] > 0:
         return ARTWORK_NOTE_TEKBURC.get(dil)
     if _ARTWORK_DIJITAL[0] > 0:
         return ARTWORK_NOTE_DIJITAL.get(dil)
     if _ARTWORK_CAM[0] > 0:
         return ARTWORK_NOTE_CAM.get(dil)
+    if _ARTWORK_CERCEVESIZ[0] > 0:
+        return ARTWORK_NOTE_CERCEVESIZ.get(dil)
     if _ARTWORK_KABUL[0] > 0:
         return ARTWORK_NOTE.get(dil)
     return None
@@ -554,6 +584,9 @@ def _artwork_notlari(dil):
         return [x for x in (ARTWORK_NOTE_DIJITAL.get(dil), ARTWORK_NOTE_TAKVIM.get(dil), ARTWORK_NOTE_TEKBURC.get(dil)) if x]
     if _ARTWORK_CAM[0] > 0:
         n = ARTWORK_NOTE_CAM.get(dil)
+        return [n] if n else []
+    if _ARTWORK_CERCEVESIZ[0] > 0:
+        n = ARTWORK_NOTE_CERCEVESIZ.get(dil)
         return [n] if n else []
     if _ARTWORK_KABUL[0] > 0:
         return [x for x in (ARTWORK_NOTE.get(dil), ARTWORK_NOTE_TAKVIM.get(dil), ARTWORK_NOTE_TEKBURC.get(dil)) if x]
@@ -916,6 +949,19 @@ class Etsy:
         j = Etsy._call(self, "GET", f"/listings/{int(ilan)}")
         return j.get("state") if isinstance(j, dict) and int(j.get("listing_id") or 0) == int(ilan) else None
 
+    # ---- kendiliginden yayina cikan taslak (Serdar 24 Ara 2026 "Evet"; docs/YAYIN_KILIDI.md)
+    _kosu_taslaklari = frozenset()   # bu kosuda acilan ya da taslak (draft) OKUNAN ilanlar
+    _acilan = None                   # bu kosuda acilan ilan (yanitta taslak degilse arac daha api.lid yazmadan durur)
+    _kapatilan = None                # yalniz taslak_kapat icinde dolu
+
+    def _taslak_not(self, method, path, j):
+        """Ilanin bu kosunun taslagi oldugunun kaniti: createDraftListing yaniti ya da GET /listings/<no> yanitinda state=draft."""
+        m = re.fullmatch(r"/listings/([1-9]\d*)", path)
+        no = str((j if isinstance(j, dict) else {}).get("listing_id") or "")
+        if no.isdigit() and ((method == "POST" and _TASLAK_AC.fullmatch(path)) or (method == "GET" and m and m.group(1) == no and j.get("state") == "draft")):
+            self._kosu_taslaklari = self._kosu_taslaklari | {no}
+            self._acilan = no if method == "POST" else self._acilan
+
     def _istek_oncesi(self):
         """Ilk yanittan sonra kosu kapisi bir kez; sert taban (KOTA_SINIRI) HER istekten once.
         SystemExit'i yakalayip devam eden betiklerde de sonraki her istek yine durur (payin altina inilmez)."""
@@ -1049,7 +1095,7 @@ class Etsy:
             raise SystemExit(f"HATA: POST(file) {path} -> {r.status_code}: {r.text[:300]}")
 
     def _call(self, method, path, params=None, data=None, ok404=False, json_body=None, tek=False):
-        yazim_onay_kapisi(requests.request, method, path, data, json_body, params, durum_oku=self._canli_durum)   # ILK kapi
+        yazim_onay_kapisi(requests.request, method, path, data, json_body, params, durum_oku=self._canli_durum, kapat_ilan=self._kapatilan)   # ILK kapi
         if str(method).upper() not in ("GET", "HEAD", "OPTIONS"):   # B6 (Serdar 3 Kas): HTML varliklari yazmadan once cozulur
             data, json_body = html_coz(data), html_coz(json_body)
         ru_yazim_kapisi(method, path, data, json_body)
@@ -1097,6 +1143,68 @@ class Etsy:
             if r.status_code not in (200, 201):          # 201: createShopShippingProfileDestination gibi olusturma uclari (6 Eyl)
                 raise SystemExit(f"HATA: {method} {path} -> {r.status_code}: {r.text[:300]}")
             j = r.json()
+            self._taslak_not(method, path, j)
             self._belle(method, path, j)
             return j
 
+
+# ------------------------------------------------------------------ kendiliginden yayina cikan taslak (Serdar 24 Ara 2026 "Evet")
+KAPAT_OKUMA, KAPAT_SN = 5, 3
+
+
+def taslak_kapat(api, shop, lid):
+    """Bu kosunun taslagi kendiliginden yayina ciktiysa HEMEN yayindan kaldirir (state=inactive) ve geri okur -> son state ("draft" = sorun yok).
+    Yalniz taslak_bekcisi icinden cagrilir (onayli YAYIN modunda bekci kurulmaz). Kapatmanin sartlari, hepsi birden:
+      1. ilan bu kosuda acildi ya da bu kosuda taslak olarak okundu (kosu basinda zaten yayindaysa DOKUNULMAZ, yalniz haber: Serdar yayina almis olabilir),
+      2. su an okunan state "active".
+    Kota tabani, ag hatasi vb. kapatmayi engellerse hata satiri "HALA YAYINDA" der. Yayina alan ya da baska alan degistiren hicbir yol yok."""
+    lid = str(int(lid))
+    oku = lambda: (api.get(f"/listings/{lid}") or {}).get("state")  # noqa: E731
+    st = oku()
+    if st == "draft":
+        return st
+    if st != "active" or lid not in api._kosu_taslaklari:
+        log(f"::error title=TASLAK DEGIL::{lid} taslak degil ({st}); bu kosu dokunmadi. Serdar'a hemen haber ver")
+        return st
+    log(f"::error title=TASLAK YAYINA CIKTI::{lid} kendiliginden yayina cikti; yayindan kaldiriliyor")
+    try:
+        for _ in range(2):
+            api._kapatilan = lid
+            try:
+                with artwork_kabul():
+                    api.patch(f"/shops/{shop}/listings/{lid}", {"state": "inactive"})
+            except SystemExit as e:                              # cevap kaybolmus olabilir: geri okuma karar verir
+                log(f"  kapatma istegi: {str(e)[:200]}")
+            finally:
+                api._kapatilan = None
+            for i in range(KAPAT_OKUMA):
+                st = oku()
+                if st != "active":
+                    break
+                time.sleep(KAPAT_SN)
+            if st != "active":
+                break
+    finally:
+        log(f"::error title=TASLAK YAYINA CIKTI::{lid} " + (f"yayindan kaldirildi (geri okunan durum {st}). Serdar'a haber ver" if st != "active"
+                                                           else "HALA YAYINDA, kapatilamadi: Serdar'a HEMEN haber ver, ilan elle kapatilmali"))
+    return st
+
+
+@contextlib.contextmanager
+def taslak_bekcisi(api, shop):
+    """Taslaga yazan modlarin tamami bunun icinde kosar: is bitince de, HATA ile durunca da api.lid bir kez okunur (taslak_kapat).
+    Her yazimdan once kilit durumu yeniden okudugu icin ilan yayina ciktiktan sonra en cok bir istek gider, is durur, bekci kapatir."""
+    no = lambda: getattr(api, "lid", None) or api._acilan  # noqa: E731
+    try:
+        yield
+    except BaseException:
+        if no():
+            try:
+                taslak_kapat(api, shop, no())
+            except BaseException as e:  # noqa: BLE001  asil hata korunur; bekcinin kendi hatasi ayri satir
+                log(f"::error title=TASLAK DURUMU OKUNAMADI::{no()} taslak mi yayinda mi okunamadi ({type(e).__name__}: {str(e)[:160]}); Serdar'a haber ver")
+        raise
+    if no():
+        st = taslak_kapat(api, shop, no())
+        if st != "draft":
+            raise SystemExit(f"DUR: {no()} is sonunda taslak degil ({st})")

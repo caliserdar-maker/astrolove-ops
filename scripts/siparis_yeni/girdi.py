@@ -341,12 +341,13 @@ def acik(ad, lid=None):
 def cift_altin(cift, teslim):
     """78 cift ilaninin altini: 1 eski, 2 yeni (altin2). Poster (baski) config "cift_yeni_altin", dijital "cift_dijital_yeni_altin" (ayri anahtar): false / yok = hepsi eski, true = hepsi yeni, ["TAURUS_VIRGO", ...] = yalniz
     listedekiler yeni. Etsy gorselleriyle ayni anda acilir. Baska deger, taninmayan ya da tekrarli cift: DUR (yanlis altinla basilmaz). Ana ilan hep yeni altin."""
-    a = json.loads(AYAR.read_text(encoding="utf-8")).get({"baski": "cift_yeni_altin", "dijital": "cift_dijital_yeni_altin"}[teslim], False)
+    anahtar = {"baski": "cift_yeni_altin", "dijital": "cift_dijital_yeni_altin"}[teslim]
+    a = json.loads(AYAR.read_text(encoding="utf-8")).get(anahtar, False)
     if isinstance(a, bool):
         return 2 if a else 1
     ciftler = {r["cift"].strip().upper() for r in csv.DictReader(open(POSTER_ILAN, encoding="utf-8"))}
     if not isinstance(a, list) or any(not isinstance(c, str) or c not in ciftler for c in a) or len(set(a)) != len(a):
-        raise Dur("AYAR_CIFT_YENI_ALTIN")
+        raise Dur("AYAR_CIFT_YENI_ALTIN" if teslim == "baski" else "AYAR_CIFT_DIJITAL_YENI_ALTIN")
     return 2 if cift in a else 1
 
 
