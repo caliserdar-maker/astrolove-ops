@@ -1,6 +1,7 @@
-# 17 eski renkli poster ilani: ayri bolum (24 Ara 2026, TASLAK; hicbir sey acik degil)
+# 17 eski renkli poster ilani: ayri bolum (24 Ara 2026)
 
-Cift poster toplu aracinda (scripts/etsy/cift_poster_toplu.py) bu 17 ilan kapalidir (`eski_renkli_acik: false`).
+Cift poster toplu aracinda (scripts/etsy/cift_poster_toplu.py) bu 17 ilandan yalniz deneme ilani (ARIES_CANCER, grup eski1) aciktir; oteki 16'si `eski_renkli_acik` listesinde olmadigi icin kapalidir. Yazim yine Serdar'in GitHub onayini ister.
+Serdar 24 Ara 10:34: 17 ilan ilk 5 ilandan hemen sonraya alindi (yalniz sira karari).
 
 ## Fark
 - Oteki 60 ilan: once boy, sonra renk; 6 yeni renk. Bu 17 ilan: once renk, sonra boy; 5 eski renk (Champagne Ivory ve Warm Parchment dahil); boy adlarinda cm.
@@ -10,7 +11,7 @@ Cift poster toplu aracinda (scripts/etsy/cift_poster_toplu.py) bu 17 ilan kapali
 ## Sira
 1. Bu daldaki kod degisikligi (renk_once) Boga-Basak plan 2 kosusu BITTIKTEN sonra tek bagimsiz incelemeye verilir, sonra main'e alinir.
 2. 60 ilanin ilk grubu canlida dogrulanir.
-3. Tek ilan denemesi: VIRGO_VIRGO disinda, ayni burclu olmayan bir ilan (oneri: ARIES_CANCER). Yedek + prova (salt okuma), Serdar onayi, yaz, kontrol, Serdar sayfaya bakar.
+3. Tek ilan denemesi: ARIES_CANCER (Koc-Yengec). Yedek + prova (salt okuma), Serdar onayi, yaz, kontrol, Serdar sayfaya bakar.
 4. Olculecek: Etsy urun listesini gonderilen sirayla mi dondurur. Farkli dondururse arac yazimdan sonra DUR der; `geri` de ayni karsilastirmayi kullandigi icin elle bakilir. Karsilastirmayi siraya duyarsiz yapmak kapi degisikligidir, Serdar'a sorulur.
 5. Dogruysa kalan 16 ilan 5'erli gruplarla.
 

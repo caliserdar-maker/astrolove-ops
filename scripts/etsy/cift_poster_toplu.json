@@ -7,10 +7,15 @@
    "LEO_SAGITTARIUS",
    "CAPRICORN_LIBRA",
    "GEMINI_GEMINI"
+  ],
+  "eski1": [
+   "ARIES_CANCER"
   ]
  },
  "yedek": {},
- "eski_renkli_acik": false,
+ "eski_renkli_acik": [
+  "ARIES_CANCER"
+ ],
  "eski_renkli": [
   "CANCER_CANCER",
   "ARIES_ARIES",

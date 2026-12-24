@@ -201,7 +201,7 @@ def kos(s, mod, d, confirm=None, hedef="yeni", ilan="", grup="t"):
 
 def kur(ciftler=UC, **k):
     T.TOPLU.clear(); T.TOPLU.update(copy.deepcopy(ASIL))
-    T.TOPLU.update(gruplar={"t": list(ciftler)}, eski_renkli_acik=True)
+    T.TOPLU.update(gruplar={"t": list(ciftler)}, eski_renkli_acik=list(ciftler))
     for c in UC:
         T.TOPLU["gorsel_sha"][c] = [hashlib.sha256(f"{c}{g['dosya']}".encode()).hexdigest() for g in ASIL["gorseller"]]
         Path(MEDYA, c).mkdir(exist_ok=True)
@@ -341,8 +341,12 @@ try:
 except SystemExit as e:
     y_ = str(e.code)
 kontrol("secenek sirasi yedekte karisiksa DUR", "karisik" in y_)
-s, d = kur(); T.TOPLU["eski_renkli_acik"] = False
-kontrol("eski 5 renkli ilanlar kapaliyken grupta varsa DUR, istek yok (gercek planda kapali)", "eski 5 renkli" in str(kos(s, "yaz", d)) and s.istek == 0 and ASIL["eski_renkli_acik"] is False)
+s, d = kur(); T.TOPLU["eski_renkli_acik"] = []
+kontrol("eski 5 renkli ilan acik listede degilken grupta varsa DUR, istek yok", "eski 5 renkli" in str(kos(s, "yaz", d)) and s.istek == 0)
+T.TOPLU["eski_renkli_acik"] = ["ARIES_LEO"]
+kontrol("eski 5 renkli: baska ciftin acik olmasi bu ilani acmaz", "eski 5 renkli" in str(kos(s, "yaz", d)) and s.istek == 0)
+kontrol("gercek plan: yalniz deneme ilani (Koc-Yengec) acik, kendi grubunda tek", ASIL["eski_renkli_acik"] == ["ARIES_CANCER"] and ASIL["gruplar"]["eski1"] == ["ARIES_CANCER"]
+        and [c for g in ASIL["gruplar"].values() for c in g if c in ASIL["eski_renkli"]] == ["ARIES_CANCER"])
 s, d = kur()
 kontrol("onay sozu yanlis, grup yok, ilan grupta degil, Boga-Basak -> DUR, istek yok", all(str(r).startswith("DUR") for r in (kos(s, "yaz", d, confirm="x"), kos(s, "yaz", d, grup="yok"), kos(s, "yaz", d, ilan="4570226386"))) and s.istek == 0)
 T.TOPLU["gruplar"]["t"] = [T.DISARDA]
