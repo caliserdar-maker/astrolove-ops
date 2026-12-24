@@ -23,6 +23,7 @@
   "ink"
  ],
  "miktar": 999,
+ "hazirlik_gun": [5, 10],
  "kategori": 1027,
  "bolum": 60204164,
  "boylar": [
