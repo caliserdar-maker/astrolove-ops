@@ -28,8 +28,8 @@ API = lambda t: t.replace("\n", "\r\n").replace("'", "&#39;")  # noqa: E731  Ets
 
 
 class Magaza:
-    def __init__(self, shop, kota=500, donus=API, bozan="", hata=""):
-        self.shop, self.remaining, self.donus, self.bozan, self.hata, self.puts, self.gets = dict(shop), kota, donus, bozan, hata, [], 0
+    def __init__(self, shop, kota=500, donus=API, bozan="", hata="", atla=""):
+        self.shop, self.remaining, self.donus, self.bozan, self.hata, self.puts, self.gets, self.atla = dict(shop), kota, donus, bozan, hata, [], 0, atla
 
     def get(self, path):
         self.gets += 1
@@ -42,9 +42,11 @@ class Magaza:
         self.puts.append(dict(data))
         if self.hata == "put":
             raise TimeoutError("zaman asimi")
-        self.shop.update({k: self.donus(v) for k, v in data.items()})
+        if self.hata == "kota":
+            raise SystemExit("DUR: kota tabani")
+        self.shop.update({k: self.donus(v) for k, v in data.items() if k != self.atla})
         if self.bozan:
-            self.shop[self.bozan] = "degisti"
+            self.shop[self.bozan] = {"is_vacation": True, "num_favorers": 6}.get(self.bozan, "degisti")
 
 
 class Store:
@@ -55,11 +57,12 @@ class Store:
         return False
 
 
-def kos(mod, shop, confirm=None, uzak="gdrive:X/YEDEK.json", yedek=None, rclone=0, **k):
-    api, cagri = Magaza({"title": "t", "policy_refunds": "p", "shop_id": 1, **shop}, **k), []
+def kos(mod, shop, confirm=None, uzak="gdrive:X", yedek=None, sonra=None, rclone=0, **k):
+    api, cagri = Magaza({"title": "t", "policy_refunds": "p", "shop_id": 1, "is_vacation": False, "num_favorers": 5, "icon_url_fullxfull": "a", **shop}, **k), []
 
     def sahte_run(cmd, check=False, timeout=None):
-        assert not api.puts, "yedek PUT'tan sonra yuklendi"
+        assert cmd[:2] == ["rclone", "copyto"] and pathlib.Path(cmd[2]).is_file(), cmd
+        assert not (api.puts and cmd[-1].endswith("YEDEK_ESKI.json")), "yedek PUT'tan sonra yuklendi"
         cagri.append(cmd)
         if rclone:
             raise subprocess.CalledProcessError(rclone, cmd)
@@ -70,6 +73,10 @@ def kos(mod, shop, confirm=None, uzak="gdrive:X/YEDEK.json", yedek=None, rclone=
         p = pathlib.Path(out) / "y.json"
         p.write_text(json.dumps(yedek), encoding="utf-8")
         sys.argv += ["--yedek", str(p)]
+    if sonra is not None:
+        p = pathlib.Path(out) / "s.json"
+        p.write_text(json.dumps(sonra), encoding="utf-8")
+        sys.argv += ["--sonra", str(p)]
     try:
         m.main()
         kod = 0
@@ -90,7 +97,9 @@ def main():
     s.append(("kontrol: yazmaz, 1 istek", kod == 0 and not api.puts and api.gets == 1 and not c))
     kod, api, c, out = kos("yaz", canli)
     s.append(("yaz: PASS, tek PUT, yalniz uc alan", kod == 0 and api.puts == [YENI]))
-    s.append(("yaz: yedek eski metin ve Drive'a PUT'tan once", json.loads((out / "ONCE.json").read_text()) == canli and len(c) == 1 and c[0][-1] == "gdrive:X/YEDEK.json"))
+    s.append(("yaz: yedek eski metin ve Drive'a PUT'tan once", {k: v for k, v in json.loads((out / "ONCE.json").read_text()).items() if k in canli} == canli
+              and json.loads((out / "ONCE.json").read_text())["policy_refunds"] == "p"
+              and [x[-1] for x in c] == ["gdrive:X/YEDEK_ESKI.json", "gdrive:X/SONRA.json"]))
     for ad, kw in (("confirm yanlis", {"confirm": "X"}), ("kota 11", {"kota": 11}), ("kota okunamadi", {"kota": None}),
                    ("yedek yuklenemedi", {"rclone": 1}), ("uzak yok", {"uzak": ""})):
         kod, api, c, _ = kos("yaz", canli, **kw)
@@ -104,6 +113,23 @@ def main():
     s.append(("yaz: Etsy metni kesti -> FAIL", kod == 2 and len(api.puts) == 1))
     kod, api, c, _ = kos("yaz", canli, bozan="policy_refunds")
     s.append(("yaz: baska alan degisti -> FAIL", kod == 2))
+    kod, api, c, _ = kos("yaz", canli, bozan="is_vacation")
+    s.append(("yaz: ayar alani degisti -> FAIL", kod == 2))
+    for x in ("icon_url_fullxfull", "num_favorers"):
+        kod, api, c, _ = kos("yaz", canli, bozan=x)
+        s.append((f"yaz: {x} degisti -> yine PASS", kod == 0))
+    kod, api, c, _ = kos("yaz", canli, hata="kota")
+    s.append(("yaz: istek gonderilmeden durdu -> DUR 3", kod == 3))
+    kod, api, c, _ = kos("yaz", canli, atla="digital_sale_message")
+    yarim = dict(api.shop)
+    s.append(("yaz: bir alan yazilmadi -> FAIL", kod == 2))
+    kod, api, c, _ = kos("geri", yarim, yedek=canli)
+    s.append(("geri: yarim yazimdan sonra calisir", kod == 0 and api.puts == [ESKI]))
+    kesik = {**yeni_canli, "sale_message": yeni_canli["sale_message"][:40]}
+    kod, api, c, _ = kos("geri", kesik, yedek=canli, sonra=kesik)
+    s.append(("geri: Etsy'nin kestigi kendi metnimiz -> calisir", kod == 0 and api.puts == [ESKI]))
+    kod, api, c, _ = kos("geri", kesik, yedek=canli, sonra=yeni_canli)
+    s.append(("geri: baskasinin yazdigi metin -> DUR", kod == 3 and not api.puts))
     for h in ("put", "get2"):
         kod, api, c, _ = kos("yaz", canli, hata=h)
         s.append((f"yaz: {h} hatasi -> HATA 1, ikinci PUT yok", kod == 1 and len(api.puts) == 1))

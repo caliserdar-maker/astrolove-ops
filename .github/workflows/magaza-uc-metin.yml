@@ -123,7 +123,11 @@ jobs:
           set -euo pipefail
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
           test -s _work/ETSY_TOKEN.json
-          if [ "$MOD" = "geri" ]; then rclone copyto "$HEDEF/YEDEK_ESKI.json" _work/YEDEK_ESKI.json; fi
+          if [ "$MOD" = "geri" ]; then
+            rclone copyto "$HEDEF/YEDEK_ESKI.json" _work/YEDEK_ESKI.json
+            LISTE=$(rclone lsf "$HEDEF")
+            if printf '%s\n' "$LISTE" | grep -qx SONRA.json; then rclone copyto "$HEDEF/SONRA.json" _work/SONRA.json; fi
+          fi
       - name: magaza uc metin (${{ inputs.mod }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
@@ -132,7 +136,7 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/magaza_uc_metin.py --mod "$MOD" --confirm "$CONFIRM" --yedek _work/YEDEK_ESKI.json --uzak "$HEDEF/YEDEK_ESKI.json" --out _out
+          python3 scripts/etsy/magaza_uc_metin.py --mod "$MOD" --confirm "$CONFIRM" --yedek _work/YEDEK_ESKI.json --sonra _work/SONRA.json --uzak "$HEDEF" --out _out
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |
