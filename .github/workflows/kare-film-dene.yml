@@ -1,5 +1,5 @@
 name: kare-film-dene
-# SALT OKUMA: taslaklar + yayindaki ilan filmlerinin Etsy olculeri; istenen ilanlarin filmi Drive ASTROLOVE/TEMP/KARE_FILM altina iner (scripts/etsy/kare_film_dene.py).
+# (DAL SURUMU: tam ilan denetimi okumasi, 23 Ara 2026; main'e alinmaz) SALT OKUMA: taslaklar + yayindaki ilan filmlerinin Etsy olculeri; istenen ilanlarin filmi Drive ASTROLOVE/TEMP/KARE_FILM altina iner (scripts/etsy/kare_film_dene.py).
 permissions:
   actions: read
   contents: read
@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 150
     env:
       INDIR: ${{ inputs.indir }}
-      HEDEF: gdrive:ASTROLOVE/TEMP/KARE_FILM
+      HEDEF: gdrive:ASTROLOVE/TEMP/TAM_DENETIM
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q requests==2.34.2
-          python3 scripts/etsy/test_kare_film_dene.py
+          python3 scripts/etsy/test_tam_denetim_oku.py
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
       - name: rclone.conf (Etsy disi, kilitten ONCE)
@@ -54,7 +54,7 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/kare_film_dene.py --indir "$INDIR" --out _out
+          python3 scripts/etsy/tam_denetim_oku.py --out _out
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |
@@ -67,3 +67,41 @@ jobs:
           fi
           rm -rf _work ~/.config/rclone
           exit "$RC"
+  medya:   # Etsy kilidi disinda: genel gorsel adresleri; cikti yalniz Drive
+    needs: kare-film
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: {fail-fast: false, matrix: {p: [0, 1, 2, 3, 4, 5, 6, 7]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2 pillow==11.0.0
+          sudo apt-get update -qq; sudo apt-get install -y -qq tesseract-ocr ffmpeg >/dev/null
+      - run: bash scripts/rclone_kur.sh
+      - name: rclone.conf
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p ~/.config/rclone
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
+          fi
+      - name: Medya
+        run: |
+          set -euo pipefail
+          H="gdrive:ASTROLOVE/TEMP/TAM_DENETIM"; K="$H/${GITHUB_RUN_ID}_1"
+          rclone copyto "$K/acik/AKTIF.json" AKTIF.json
+          rclone copyto "$K/gizli/TASLAK.json" TASLAK.json
+          rclone copyto "$K/gizli/MAGAZA.json" MAGAZA.json
+          rclone copyto "$H/51366205944_1/acik/AKTIF.json" ESKI_AKTIF.json
+          [ "${{ matrix.p }}" != 0 ] || { mkdir -p _o; python3 -c "import zipfile;z=zipfile.ZipFile('_o/VERI.zip','w',8);[z.write(f) for f in ('AKTIF.json','TASLAK.json','MAGAZA.json','ESKI_AKTIF.json')];z.close()"; }
+          python3 scripts/etsy/tam_denetim_medya.py - ${{ matrix.p }} AKTIF.json TASLAK.json
+          rclone copy _o "$H/medya_${GITHUB_RUN_ID}" -q
+      - if: ${{ always() }}
+        run: rm -rf ~/.config/rclone
