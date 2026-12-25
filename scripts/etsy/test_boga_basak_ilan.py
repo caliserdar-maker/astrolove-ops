@@ -618,9 +618,10 @@ def yeni3_mi(s, d):
 
 
 s, d = kur3(); P["yedek_sha256"] = ""; r = str(kos(s, "yaz", d))
-kontrol("plan 3: yedek sabitlenmeden yaz DUR, yazim yok", r.startswith("DUR") and "yedek" in r and not s.yazim and P3_ASIL["yedek_sha256"] == P3_ASIL["yedek_kosu"] == "")
+kontrol("plan 3: yedek sabitlenmeden yaz DUR, yazim yok", r.startswith("DUR") and "yedek" in r and not s.yazim)
 s, d = kur3(); P["film"]["eski_id"] = None; q = json.loads(Path(d, "DURUM.json").read_text()); q["bizim_film"] = {"7": P["film"]["sha256"]}; Path(d, "DURUM.json").write_text(json.dumps(q)); r = str(kos(s, "yaz", d)); P["film"]["eski_id"] = 7
-kontrol("plan 3: film numarasi bosken yaz DUR, yazim yok", r.startswith("DUR") and "eski_id" in r and not s.yazim and P3_ASIL["film"]["eski_id"] is None)
+kontrol("plan 3: film numarasi bosken yaz DUR, yazim yok", r.startswith("DUR") and "eski_id" in r and not s.yazim)
+kontrol("plan 3: yedek ve film birlikte sabit; film yeni film (kaldirilan eskisi degil)", re.fullmatch(r"\d+_\d+", P3_ASIL["yedek_kosu"]) and re.fullmatch("[0-9a-f]{64}", P3_ASIL["yedek_sha256"]) and P3_ASIL["film"]["eski_id"] == 862563271 != P2_ASIL["film"]["eski_id"])
 s, d = kur3(); eski3 = (html.unescape(s.L["description"]), ceviri_ham(s))
 kontrol("plan 3 yaz: PASS; 1 aciklama + 9 ceviri + 5 gorsel + 1 renk bagi", kos(s, "yaz", d) == 0 and yeni3_mi(s, d) and [y[0] for y in s.yazim] == ["PATCH"] + ["PUT"] * 9 + ["POST"] * 6)
 kontrol("plan 3 kontrol: yeni PASS, eski FAIL", kos(s, "kontrol", d) == 0 and kos(s, "kontrol", d, hedef="eski") == 1)

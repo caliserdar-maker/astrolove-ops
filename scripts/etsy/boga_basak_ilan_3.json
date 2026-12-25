@@ -23,8 +23,8 @@
   "A3",
   "A2"
  ],
- "yedek_kosu": "",
- "yedek_sha256": "",
+ "yedek_kosu": "51763591159_1",
+ "yedek_sha256": "73e117e656d7df83392d05526090692298c7355abc5de78a44a3b1da1c481a9b",
  "metin": [
   [
    "All product and room photos are digital mockups for display.\n\nEvery symbol is an original hand-drawn AstroLoveArt design.",
@@ -212,7 +212,7 @@
  "film": {
   "dosya": "FILM.mp4",
   "sha256": "66a39bcc382a5abe7cdea567429300613b2354e8ba6910ceddf4f737eee5ad44",
-  "eski_id": null,
+  "eski_id": 862563271,
   "acik": []
  },
  "not": "cercevesiz",
