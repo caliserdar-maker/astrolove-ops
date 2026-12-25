@@ -1,0 +1,247 @@
+{
+ "_not": "Kapinin degismez degerleri. fiyat: indirimsiz liste fiyati, 23-24 Ara 2026 Etsy toplu okumasi (ailenin butun ilanlarinda ayni). burc_dil: 23-24 Ara cevirili basliklarda olculdu. ailesiz: hazir dosya satilan, ailesi olmayan ilanlar.",
+ "kaldirilan_boy": [
+  "24x30"
+ ],
+ "hazirlik_gunu": [
+  5,
+  10
+ ],
+ "fiyat": {
+  "poster": {
+   "5x7": 37.49,
+   "8x10": 49.99,
+   "11x14": 54.99,
+   "12x16": 62.49,
+   "12x18": 68.74,
+   "16x20": 74.99,
+   "16x24": 81.24,
+   "18x24": 87.49,
+   "20x30": 99.99,
+   "24x36": 124.99,
+   "A4": 49.99,
+   "A3": 62.49,
+   "A2": 81.24
+  },
+  "tek_poster": {
+   "5x7": 37.49,
+   "8x10": 49.99,
+   "11x14": 54.99,
+   "12x16": 62.49,
+   "12x18": 68.74,
+   "16x20": 74.99,
+   "16x24": 81.24,
+   "18x24": 87.49,
+   "20x30": 99.99,
+   "24x36": 124.99,
+   "A4": 49.99,
+   "A3": 62.49,
+   "A2": 81.24
+  },
+  "ana": {
+   "5x7": 37.49,
+   "8x10": 49.99,
+   "11x14": 54.99,
+   "12x16": 62.49,
+   "12x18": 68.74,
+   "16x20": 74.99,
+   "16x24": 81.24,
+   "18x24": 87.49,
+   "20x30": 99.99,
+   "24x36": 124.99,
+   "A4": 49.99,
+   "A3": 62.49,
+   "A2": 81.24
+  },
+  "set3": {
+   "8x10": 74.99,
+   "11x14": 87.49,
+   "12x16": 99.99,
+   "12x18": 99.99,
+   "16x20": 112.49,
+   "16x24": 124.99,
+   "18x24": 124.99
+  },
+  "set2": {
+   "8x10": 62.49,
+   "11x14": 74.99,
+   "12x16": 87.49,
+   "12x18": 87.49,
+   "16x20": 99.99,
+   "16x24": 112.49,
+   "18x24": 112.49
+  },
+  "dijital": {
+   "": 12.49
+  },
+  "tek_dijital": {
+   "": 12.49
+  },
+  "takvim": {
+   "": 24.99
+  }
+ },
+ "takvim_isim_azami": 13,
+ "burc_dil": {
+  "de": {
+   "Aries": "\\bWidder",
+   "Taurus": "\\bStier",
+   "Gemini": "\\bZwilling",
+   "Cancer": "\\bKrebs",
+   "Leo": "\\bLöwe",
+   "Virgo": "\\bJungfrau",
+   "Libra": "\\bWaage",
+   "Scorpio": "\\bSkorpion",
+   "Sagittarius": "\\bSchütze",
+   "Capricorn": "\\bSteinbock",
+   "Aquarius": "\\bWassermann",
+   "Pisces": "\\bFische"
+  },
+  "es": {
+   "Aries": "\\bAries",
+   "Taurus": "\\bTauro",
+   "Gemini": "\\bG[ée]minis",
+   "Cancer": "\\bC[áa]ncer",
+   "Leo": "\\bLeo",
+   "Virgo": "\\bVirgo",
+   "Libra": "\\bLibra",
+   "Scorpio": "\\bEscorpio",
+   "Sagittarius": "\\bSagitario",
+   "Capricorn": "\\bCapricornio",
+   "Aquarius": "\\bAcuario",
+   "Pisces": "\\bPiscis"
+  },
+  "fr": {
+   "Aries": "\\bBélier",
+   "Taurus": "\\bTaureau",
+   "Gemini": "\\bGémeaux",
+   "Cancer": "\\bCancer",
+   "Leo": "\\bLion",
+   "Virgo": "\\bVierge",
+   "Libra": "\\bBalance",
+   "Scorpio": "\\bScorpion",
+   "Sagittarius": "\\bSagittaire",
+   "Capricorn": "\\bCapricorne",
+   "Aquarius": "\\bVerseau",
+   "Pisces": "\\bPoissons"
+  },
+  "it": {
+   "Aries": "\\bAriete",
+   "Taurus": "\\bToro",
+   "Gemini": "\\bGemelli",
+   "Cancer": "\\bCancro",
+   "Leo": "\\bLeone",
+   "Virgo": "\\bVergine",
+   "Libra": "\\bBilancia",
+   "Scorpio": "\\bScorpione",
+   "Sagittarius": "\\bSagittario",
+   "Capricorn": "\\bCapricorno",
+   "Aquarius": "\\bAcquario",
+   "Pisces": "\\bPesci"
+  },
+  "ja": {
+   "Aries": "牡羊座",
+   "Taurus": "牡牛座",
+   "Gemini": "双子座",
+   "Cancer": "蟹座",
+   "Leo": "獅子座",
+   "Virgo": "乙女座",
+   "Libra": "天秤座",
+   "Scorpio": "蠍座",
+   "Sagittarius": "射手座",
+   "Capricorn": "山羊座",
+   "Aquarius": "水瓶座",
+   "Pisces": "魚座"
+  },
+  "nl": {
+   "Aries": "\\bRam",
+   "Taurus": "\\bStier",
+   "Gemini": "\\bTweelingen",
+   "Cancer": "\\bKreeft",
+   "Leo": "\\bLeeuw",
+   "Virgo": "\\bMaagd",
+   "Libra": "\\bWeegschaal",
+   "Scorpio": "\\bSchorpioen",
+   "Sagittarius": "\\bBoogschutter",
+   "Capricorn": "\\bSteenbok",
+   "Aquarius": "\\bWaterman",
+   "Pisces": "\\bVissen"
+  },
+  "pl": {
+   "Aries": "\\bBaran",
+   "Taurus": "\\bByk",
+   "Gemini": "\\bBliźni",
+   "Cancer": "\\bRak",
+   "Leo": "\\bL(?:e|w)w?",
+   "Virgo": "\\bPan(?:n|ien)",
+   "Libra": "\\bWag",
+   "Scorpio": "\\bSkorpion",
+   "Sagittarius": "\\bStrzel",
+   "Capricorn": "\\bKozioroż",
+   "Aquarius": "\\bWodnik",
+   "Pisces": "\\bRyb"
+  },
+  "ru": {
+   "Aries": "\\bОв(?:ен|н)",
+   "Taurus": "\\bТел(?:е|ь)ц",
+   "Gemini": "\\bБлизнец",
+   "Cancer": "\\bРак",
+   "Leo": "\\bЛ(?:е|ь)в",
+   "Virgo": "\\bДев",
+   "Libra": "\\bВес",
+   "Scorpio": "\\bСкорпион",
+   "Sagittarius": "\\bСтрел(?:е|ь)ц",
+   "Capricorn": "\\bКозерог",
+   "Aquarius": "\\bВодоле",
+   "Pisces": "\\bРыб"
+  },
+  "sv": {
+   "Aries": "\\bVädur",
+   "Taurus": "\\bOxe",
+   "Gemini": "\\bTvilling",
+   "Cancer": "\\bKräft",
+   "Leo": "\\bLejon",
+   "Virgo": "\\bJungfru",
+   "Libra": "\\bVåg",
+   "Scorpio": "\\bSkorpion",
+   "Sagittarius": "\\bSkytt",
+   "Capricorn": "\\bStenbock",
+   "Aquarius": "\\bVattuman",
+   "Pisces": "\\bFisk"
+  }
+ },
+ "eski_cumle": [
+  {
+   "ara": "room and frame photos|frames in the photos|frames shown in (?:the )?preview photos",
+   "neden": "gorsellerde oda / cerceve yok"
+  },
+  {
+   "ara": "\\b2 print-ready 300 dpi PDF",
+   "neden": "koyu renkte 4 dosya gidiyor"
+  },
+  {
+   "ara": "\\bNASA\\b|overview pages in UTC",
+   "neden": "takvim verisi oyle hesaplanmiyor",
+   "aile": [
+    "takvim"
+   ]
+  }
+ ],
+ "ceviri_dil": [
+  "de",
+  "es",
+  "fr",
+  "it",
+  "ja",
+  "nl",
+  "pl",
+  "ru",
+  "sv"
+ ],
+ "ailesiz": [
+  "4647667842",
+  "4647291324",
+  "4647639934",
+  "4647765248"
+ ]
+}
