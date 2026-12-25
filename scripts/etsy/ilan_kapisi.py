@@ -96,7 +96,10 @@ def hal(x, yazi):
     a, gg = x["alan"], x.get("gorsel") or []
     g = [dict(alt=coz(i["alt"]), yazi=yazi.get(i.get("sha256") or f"{no}_{i['sira']:02d}")) if isinstance(i, dict) else dict(alt=coz(i[2]), yazi=yazi.get(f"{no}_{i[0]:02d}")) for i in gg]
     s = x.get("secenek")
-    s = [_sec(i) for i in s] if s and (isinstance(s[0], dict) or not isinstance(s[0][1], list)) else None      # dijital yedekte seceneksiz tek urun
+    if s and not isinstance(s[0], dict) and isinstance(s[0][1], list):
+        s = [(None, None, o[0]) for p in s for o in p[2]]      # dijital yedek: [sku, ozellikler, [[fiyat, acik]]]; seceneksiz tek urun
+    else:
+        s = [_sec(i) for i in s] if s else None
     return _hal(no, dict(a, materials=x.get("malzeme") or a.get("materials")), x["aciklama"] if "aciklama" in x else a.get("description"), x["soru"], g, s, x["ceviri"] if isinstance(x.get("ceviri"), dict) else {})
 
 
@@ -396,8 +399,13 @@ def toplu_kapi(isler):
     for _, (Y, yeni, *_) in isler:
         h = yazilacak(Y, yeni, yazi)
         s = [f"{k}: {a}" for k, o, a in denetle(h) if o == "DUR"]
+        s += [f"RENK_BAGI: {r} secilince {i + 1}. gorsel cikiyor, o gorselde {r} yazmiyor" for r, i in (yeni.get("renk") or {}).items()
+              if r.lower() not in (h["gorsel"][i]["alt"] + " " + (h["gorsel"][i]["yazi"] or "")).lower()]
+        kapali = sorted({f"{x[0]} {x[1]}" for x in yeni.get("secenek") or [] if not (x[4] and x[5])})
+        if kapali:
+            s.append(f"KAPALI_SECENEK: satin alinamiyor: {', '.join(kapali[:6])} ({len(kapali)})")
         if s:
-            kotu.append(f"{h['no']}: " + " | ".join(s))
+            kotu.append(" ".join(f"{h['no']}: {' | '.join(s)}".split()))        # tek satir: ::error:: satir sonunda kesilir
     for x in kotu:
         print("::error::ilan kapisi " + x)
     if kotu or not isler:

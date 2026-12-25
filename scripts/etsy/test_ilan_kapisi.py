@@ -157,14 +157,16 @@ bak("yazim oncesi hal durur", {"KALDIRILAN_BOY", "FAZLA_BURC", "SIPARIS_SISTEMI"
 import cift_poster_toplu as T  # noqa: E402
 PL = T.plan_kur("ARIES_CANCER")
 T.sec(PL)
-YENI = dict(ad="yeni", secenek=T.B.yeni_secenek(ONCE), galeri=[dict(sha=g["sha256"], alt=g["alt"]) for g in PL["gorseller"]], metin=T.B.yeni_metin(ONCE), ceviri=T.B.yeni_ceviri(ONCE), baslik=T.B.basliklar(ONCE, True))
+YENI = dict(ad="yeni", secenek=T.B.yeni_secenek(ONCE), galeri=[dict(sha=g["sha256"], alt=g["alt"]) for g in PL["gorseller"]], renk={g["renk"]: i for i, g in enumerate(PL["gorseller"]) if g.get("renk")}, metin=T.B.yeni_metin(ONCE), ceviri=T.B.yeni_ceviri(ONCE), baslik=T.B.basliklar(ONCE, True))
 bak("poster hedefi = canli", K.yazilacak(ONCE, YENI, yazi) == P)
 O_ = ORNEK["dijital"]
-DY = dict(listing_id=O_["no"], alan=dict(title=O_["baslik"], description="eski", tags=O_["etiket"], listing_type="download"), soru=[], ceviri={d: dict(title=t["baslik"], description="eski") for d, t in O_["ceviri"].items()})
+DY = dict(listing_id=O_["no"], alan=dict(title=O_["baslik"], description="eski", tags=O_["etiket"], listing_type="download"), secenek=[["", [], [[12.49, True]]]], soru=[], ceviri={d: dict(title=t["baslik"], description="eski") for d, t in O_["ceviri"].items()})
 DH = dict(soru=[dict(question_text=q["ad"], question_type=q["tur"], required=q["zorunlu"], max_allowed_characters=q["sinir"], instructions=q["yonerge"], options=[{"label": s} for s in q["secim"]]) for q in O_["soru"]],
           metin={"en": O_["aciklama"], **{d: t["aciklama"] for d, t in O_["ceviri"].items()}}, galeri=[dict(sha=str(i), alt=g["alt"]) for i, g in enumerate(O_["gorsel"])])
 dh = K.yazilacak(DY, DH, {str(i): g["yazi"] for i, g in enumerate(O_["gorsel"])})
 bak("dijital hedefi", all(dh[k] == O_[k] for k in ("baslik", "aciklama", "soru", "gorsel", "ceviri")) and not K.denetle(dh), K.denetle(dh))
+
+bak("dijital fiyat", "FIYAT" in var(K.yazilacak(dict(DY, secenek=[["", [], [[99.99, True]]]]), DH, {})))
 
 
 def toplu(*isler):
@@ -179,6 +181,11 @@ def toplu(*isler):
 bak("toplu temiz gecer", toplu((ONCE, YENI, None)) == "")
 KOTU = dict(YENI, metin=YENI["metin"] + "\nmuseum paper")
 bak("toplu bir hatali grubu durdurur", toplu((ONCE, YENI, None), (ONCE, KOTU, None)).startswith("DUR: ilan kapisi 1/2") and "YASAK_IFADE" in toplu((ONCE, KOTU, None)))
+R_ = list(YENI["renk"])
+bak("renk baska renge bagli", "RENK_BAGI" in toplu((ONCE, dict(YENI, renk=dict(zip(R_, [YENI["renk"][r] for r in R_[1:] + R_[:1]]))), None)))
+for i, x in ((4, 0), (5, False)):
+    bak(f"kapali secenek {i}", "KAPALI_SECENEK" in toplu((ONCE, dict(YENI, secenek=[[*YENI["secenek"][0][:i], x, *YENI["secenek"][0][i + 1:]], *YENI["secenek"][1:]]), None)))
+bak("hata tek satirda", "\n" not in toplu((ONCE, dict(YENI, metin=YENI["metin"] + "\n14\nsizes"), None)))
 bak("toplu bos liste durur", toplu().startswith("DUR"))
 bak("toplu yeni gorselin yazisi yoksa durur", "GORSEL_OKUNMADI" in toplu((ONCE, dict(YENI, galeri=[dict(YENI["galeri"][0], sha="yok"), *YENI["galeri"][1:]]), None)))
 
