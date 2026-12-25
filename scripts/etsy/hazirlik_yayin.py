@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """YAYINDAKI 91 POSTERIN hazirlik suresi 4-7 yerine 5-10 is gunu (Serdar 24 Ara 2026 15:39 karti: "Yazilar + sure 5-10 is gunu"; yol: Merkez 24 Ara 15:43).
 91 = 78 cift poster (data/pod/pod78_ids.csv) + 12 tek burc + 4647046047 (istedigin iki burc). Deneme ilani (DENEME) 24 Ara'da ayri yazildi; 90 poster kaldi.
-Etsy ayni sureden ikinci tanima izin vermiyor (409, kosu 51659722276). Bu yuzden iki tanim yer degistirir (Merkez 24 Ara 20:21):
+Etsy ayni sureden ikinci tanima izin vermiyor (409, kosu 51659722276). Gun degeri en cok 10 olabilir (400, kosu 51758818869): ara deger 6-10. Bu yuzden iki tanim yer degistirir (Merkez 24 Ara 20:21):
 
   --mod kuru       : SALT OKUMA. Tanimlar, magazanin her durumundaki ilanlar, dort canli ilanin tam hali. Beklenmeyen bir ilan bu iki tanimi kullaniyorsa DUR.
   --mod degis      : --confirm HAZIRLIK_DEGIS.
-       1. SET_TANIM (5-10; yalniz CANLI ve TASLAK ilanlari kullanir) gecici olarak 5-11 olur.
+       1. SET_TANIM (5-10; yalniz CANLI ve TASLAK ilanlari kullanir) gecici olarak 6-10 olur.
        2. POSTER_TANIM (4-7; 90 poster) 5-10 olur. Etsy reddederse 1. adim geri alinir.
        3. CANLI ilanlar (ikili, uclu, basili takvim, Taurus) tek tek POSTER_TANIM'a baglanir: envanter oldugu gibi, yalniz hazirlik tanimi degisir.
-       TASLAK ilanlara (kedi, kopek) DOKUNULMAZ: 5-11'de kalir, yayindan once hazirlik-taslak (yaz) onlari 5-10'a baglar.
+       TASLAK ilanlara (kedi, kopek) DOKUNULMAZ: 6-10'de kalir, yayindan once hazirlik-taslak (yaz) onlari 5-10'a baglar.
      Yarim kalirsa yeniden kosulur, kaldigi yerden surer.
 GERI DONUS: --mod degis-geri (--confirm HAZIRLIK_DEGIS_GERI): ayni adimlar tersine (posterler 4-7, setler kendi 5-10 taniminda). --mod dene-geri (--confirm HAZIRLIK_DENE_GERI,
 --yedek ONCE_DENEME.json; degis-geri'den sonra): Taurus ilaninin envanteri denemeden onceki haline doner. Geri kipleri magaza dagilimi beklenmedik olsa da calisir (yalniz uyarir).
@@ -108,7 +108,7 @@ def dagilim_denetle(M, T):
     B, h = beklenen_sure(T), []
     for k in sorted(B):
         v = M.get(k) or {}
-        durum = ("active",) if k not in TASLAK else ("draft", "active") if T[POSTER_TANIM][1:] == GUN else ("draft",)      # yayindaki kedi 5-11'de kalirdi: ona gore plan yok
+        durum = ("active",) if k not in TASLAK else ("draft", "active") if T[POSTER_TANIM][1:] == GUN else ("draft",)      # yayindaki kedi 6-10'de kalirdi: ona gore plan yok
         if v.get("state") not in durum or v.get("listing_type") != "physical" or v.get("sure") not in B[k]:
             h.append(f"{k}: {durum}, sure {B[k]} beklenir; okunan {v.get('state')} {v.get('listing_type')} {v.get('sure')}")
     iki = [list(T[n][1:]) for n in (POSTER_TANIM, SET_TANIM)]
@@ -318,7 +318,7 @@ def main(argv=None):
     kaydet(a.out, "ONCE_MAGAZA.json", dict(tanimlar=T, ilanlar=M))
     sorun = dagilim_denetle(M, T)
     E.log(f"poster tanimi {T[POSTER_TANIM][1:]} | set tanimi {T[SET_TANIM][1:]} | {len(M)} ilan okundu | kota {api.remaining}")
-    devam = geri or T[POSTER_TANIM][1:] == GUN          # posterler yazilmis: sapma kalan ilanlari 5-11'de bekletmesin
+    devam = geri or T[POSTER_TANIM][1:] == GUN          # posterler yazilmis: sapma kalan ilanlari 6-10'de bekletmesin
     if sorun and devam and a.mod != "kuru":
         E.log(f"::warning::dagilim beklenen degil, is yine de surer ({len(sorun)}): {sorun[:12]}")
     elif sorun:

@@ -1,7 +1,7 @@
 name: hazirlik-yayin
 run-name: hazirlik-yayin ${{ inputs.mod }}
 # YAYINDAKI 91 posterin (78 cift + 12 tek burc + 4647046047) hazirlik suresi 4-7 yerine 5-10 is gunu (Serdar 24 Ara 2026 15:39 karti). Betik: scripts/etsy/hazirlik_yayin.py.
-# kuru: SALT OKUMA. degis (HAZIRLIK_DEGIS): setlerin tanimi 5-11, posterlerin ortak tanimi 5-10, dort canli ilan (ikili, uclu, basili takvim, Taurus) ortak tanima baglanir.
+# kuru: SALT OKUMA. degis (HAZIRLIK_DEGIS): setlerin tanimi 6-10, posterlerin ortak tanimi 5-10, dort canli ilan (ikili, uclu, basili takvim, Taurus) ortak tanima baglanir.
 # Geri donus: degis-geri (HAZIRLIK_DEGIS_GERI), sonra dene-geri (HAZIRLIK_DENE_GERI). Her yazim ayri Serdar onayi ister. Yedek ve sonuc: Drive ASTROLOVE/TEMP/HAZIRLIK_YAYIN/<kosu>.
 permissions:
   actions: read

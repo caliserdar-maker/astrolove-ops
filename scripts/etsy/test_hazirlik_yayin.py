@@ -126,6 +126,8 @@ class Sahte:
         m = re.fullmatch(r"/shops/1/readiness-state-definitions/(\d+)", yol)
         if m and islendi and [k for k, v in self.tanim.items() if k != int(m[1]) and v == [data["readiness_state"], data["min_processing_time"], data["max_processing_time"]]]:
             kod, islendi = 409, False
+        if m and max(data["min_processing_time"], data["max_processing_time"]) > 10:        # "Value must be <= 10" (kosu 51758818869)
+            kod, islendi = 400, False
         if islendi:
             if not m:
                 lid = yol.split("/")[2]
@@ -180,14 +182,14 @@ def tanim_yol(n):
 
 H91, H90 = K.hedefler(), K.hedefler() - {D}
 s0 = Sahte()
-SON = {**{k: [5, 10] for k in (*H91, *K.CANLI)}, **{k: [5, 11] for k in K.TASLAK}, MUG: [5, 7]}
+SON = {**{k: [5, 10] for k in (*H91, *K.CANLI)}, **{k: [6, 10] for k in K.TASLAK}, MUG: [5, 7]}
 s = Sahte()
 r = kos(s, "kuru")
 kontrol(f"kuru PASS, yazim yok ({s.gets} okuma)", r == 0 and not s.yazim and len(H90) == 90 and all((s.out / f"GOVDE_{k}.json").is_file() for k in K.CANLI))
 # --- normal sira, sonra geri
 r = kos(s, "degis")
 top = 900 - s.kota
-kontrol(f"degis: 90 poster + 4 canli ilan 5-10, kedi / kopek 5-11, oteki ilan ve tanimlar ayni ({len(s.yazim)} yazim)", r == 0 and sure(s) == SON and sade(s) == sade(s0) and {k: v for k, v in s.tanim.items() if k not in (P, Y)} == {k: v for k, v in s0.tanim.items() if k not in (P, Y)})
+kontrol(f"degis: 90 poster + 4 canli ilan 5-10, kedi / kopek 6-10, oteki ilan ve tanimlar ayni ({len(s.yazim)} yazim)", r == 0 and sure(s) == SON and sade(s) == sade(s0) and {k: v for k, v in s.tanim.items() if k not in (P, Y)} == {k: v for k, v in s0.tanim.items() if k not in (P, Y)})
 kontrol("degis: sira set tanimi, poster tanimi, dort envanter; taslaga istek yok", yollar(s) == [tanim_yol(Y), tanim_yol(P), *(f"/listings/{k}/inventory" for k in K.CANLI)] and not set(K.CANLI) & set(K.TASLAK))
 kontrol("degis: yedekler yazildi", len(json.loads((s.out / "ONCE_MAGAZA.json").read_text())["ilanlar"]) == len(s.durum) and all((s.out / f"ONCE_{k}.json").is_file() for k in K.CANLI))
 kota = s.kota
@@ -224,16 +226,16 @@ for ad, k in {"cevaplar zaman asimi ama islendi": dict(kop=range(1, 7)), "cevapl
     s = Sahte(**k)
     kontrol(f"degis, {ad}: PASS", kos(s, "degis") == 0 and sure(s) == SON)
 s = Sahte()
-s.tanim[13] = ["made_to_order", 5, 11]
+s.tanim[13] = ["made_to_order", 6, 10]
 r = kos(s, "degis")
-kontrol("5-11 zaten varsa: 1. adim reddedilir, hicbir sey degismez", str(r).startswith("tanim") and len(s.yazim) == 1 and s.bag == s0.bag and s.tanim[Y][1:] == [5, 10] and s.tanim[P][1:] == [4, 7])
+kontrol("6-10 zaten varsa: 1. adim reddedilir, hicbir sey degismez", str(r).startswith("tanim") and len(s.yazim) == 1 and s.bag == s0.bag and s.tanim[Y][1:] == [5, 10] and s.tanim[P][1:] == [4, 7])
 for ad, v in {"409": (409, False), "400": (400, False)}.items():
     s = Sahte(ret={2: v})
     r = kos(s, "degis")
     kontrol(f"2. adim olmadi ({ad}): 1. adim geri alinir, magaza bastaki halde", "geri alindi" in str(r) and hal(s) == hal(s0) and yollar(s) == [tanim_yol(Y), tanim_yol(P), tanim_yol(Y)])
 s = Sahte(ret={2: (400, False), 3: (400, False)})
 r = kos(s, "degis")
-kontrol("2. adim da geri alma da olmadi: acik soylenir; yeniden degis tamamlar", "GERI ALINAMADI" in str(r) and s.tanim[Y][1:] == [5, 11] and kos(s, "degis") == 0 and sure(s) == SON)
+kontrol("2. adim da geri alma da olmadi: acik soylenir; yeniden degis tamamlar", "GERI ALINAMADI" in str(r) and s.tanim[Y][1:] == [6, 10] and kos(s, "degis") == 0 and sure(s) == SON)
 s = Sahte(ret={2: (400, False), 3: (400, False)})
 kos(s, "degis")
 kontrol("ayni yarim hal: degis-geri bastaki hale dondurur", kos(s, "degis-geri") == 0 and hal(s) == hal(s0))
@@ -311,7 +313,7 @@ kontrol("kuru, kedi onceden yayinda: DUR", str(kos(s, "kuru")).startswith("DUR")
 s = Sahte()
 kos(s, "degis")
 s.durum[KEDI] = "active"
-kontrol("degis sonrasi kedi 5-11'de yayina cikti: yeni kosu PASS demez", "yayinda ama sure" in str(kos(s, "degis")))
+kontrol("degis sonrasi kedi 6-10'de yayina cikti: yeni kosu PASS demez", "yayinda ama sure" in str(kos(s, "degis")))
 for kesik in (0, 1):
     s = Sahte()
     kos(s, "degis")
