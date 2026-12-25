@@ -53,17 +53,21 @@ kontrol("plan: kutular ve yonergeler canlidaki pilotla ayni kalip", all(json.dum
 kontrol("plan: 6 renk, 13 boy; soru <= 45, secenek <= 20, yonerge <= 120, isim 11, mesaj 35", all([o["label"] for o in p["sorular"][0]["options"]] == RENK and [o["label"] for o in p["sorular"][1]["options"]] == BOY
         and [q["max_allowed_characters"] for q in p["sorular"][2:]] == [11, 11, 35] and all(q["required"] and len(q["question_text"]) <= 45 and len(q.get("instructions", "")) <= 120 and
         all(len(o["label"]) <= 20 for o in q.get("options", [])) for q in p["sorular"]) for p in P))
+kontrol("plan: hicbir ilan iki grupta degil, grup en cok 20 ilan", sum(len(g["ciftler"]) for g in ASIL["gruplar"].values()) == len(ASIL["ilanlar"]) and all(1 <= len(g["ciftler"]) <= 20 for g in ASIL["gruplar"].values()))
 kontrol("plan: ayni burcta (Left) / (Right) ve ayri alt metin", [q["question_text"] for q in P[4]["sorular"][2:4]] == ["Name Under Gemini (Left)", "Name Under Gemini (Right)"]
         and P[4]["gorseller"][1]["alt"].startswith("Two Gemini signs") and P[0]["gorseller"][1]["alt"].startswith("Pisces and Scorpio zodiac signs"))
 OKU = lambda ad: list(csv.DictReader(open(KOK / "data" / "pod" / ad, encoding="utf-8")))     # noqa: E731
 POSTER, TEK = {r["cift"]: r["listing_id"] for r in OKU("pod78_ids.csv")}, {(r["burc"].capitalize(), r["teslim"]): r["listing_id"] for r in OKU("tek_burc12_ids.csv")}
 
+TAKVIM = {v["baslik"]: k for k, v in json.loads(Path(__file__).with_name("etiket13_liste.json").read_text(encoding="utf-8")).items()}     # 77 takvim; listede olmayan tek cift: LISTESIZ
+LISTESIZ = "VIRGO_VIRGO"
+
 
 def baglanti(t, cift):
-    """Ilan sonundaki linkler: poster ve tek burc numaralari depo listesinden; takvim numarasi listede yok, yalniz bicimi ve tekligi denetlenir. Isim kutusu sirasi da burada."""
+    """Ilan sonundaki linkler: poster, tek burc ve takvim numaralari depo listelerinden (LISTESIZ takvimin yalniz bicimi ve tekligi). Isim kutusu sirasi da burada."""
     a, b = T.burclar(cift)
     tek = [x for x in dict.fromkeys((a, b))]
-    bek = [("Wall Poster Version", POSTER[cift]), ("2027 Couple Calendar", None), *[(f"{x} Wall Poster", TEK[x, "baski"]) for x in tek], *[(f"{x} Printable", TEK[x, "dijital"]) for x in tek]]
+    bek = [("Wall Poster Version", POSTER[cift]), ("2027 Couple Calendar", None if cift == LISTESIZ else TAKVIM[f"{a} {b} 2027 Calendar"]), *[(f"{x} Wall Poster", TEK[x, "baski"]) for x in tek], *[(f"{x} Printable", TEK[x, "dijital"]) for x in tek]]
     var = re.findall(r"✦ ([^\n]+):\nhttps://www\.etsy\.com/listing/(\d{10})(?=\n|$)", t)
     ad = f"Type {a} in both name boxes." if a == b else f"Type {a} in the first name box and {b} in the second."
     return ([v[0] for v in var] == [x[0] for x in bek] and all(y is None or v[1] == y for v, (_, y) in zip(var, bek)) and len({v[1] for v in var}) == len(var) == t.count("https://")
@@ -73,6 +77,7 @@ def baglanti(t, cift):
 kontrol("plan: linkler dogru ilana, isim kutusu sirasi formla ayni", all(baglanti(p["aciklama"], p["cift"]) for p in P) and len({re.search(r"Calendar:\n\S+/(\d+)", p["aciklama"])[1] for p in P}) == len(P))
 kontrol("plan: yanlis link ve ters isim sirasi yakalanir", not baglanti(P[0]["aciklama"].replace(POSTER["PISCES_SCORPIO"], POSTER["LEO_LIBRA"]), "PISCES_SCORPIO") and
         not baglanti(P[0]["aciklama"].replace("Type Pisces in the first name box and Scorpio", "Type Scorpio in the first name box and Pisces"), "PISCES_SCORPIO"))
+kontrol("plan: baska ciftin takvim linki yakalanir", not baglanti(P[1]["aciklama"].replace(TAKVIM["Scorpio Taurus 2027 Calendar"], TAKVIM["Leo Sagittarius 2027 Calendar"]), "SCORPIO_TAURUS"))
 kontrol("plan: ilan basina 12, toplamda hep ayri gorsel, alt metin <= 250, uzun tire / eski renk / eski boy yok", len({g["sha256"] for p in P for g in p["gorseller"]}) == 12 * len(P) and all(len(p["gorseller"]) == 12 == len({g["alt"] for g in p["gorseller"]})
         and max(len(g["alt"]) for g in p["gorseller"]) <= 250 for p in P) and not re.search("[\u2013\u2014\u2192]|Champagne|Parchment|24 ?x ?30", A))
 OLCU = [b.replace(" in", "").replace("x", " x ") for b in BOY]
@@ -136,6 +141,7 @@ for p in P:
         h.write_bytes(b)
         T.TOPLU["ilanlar"][p["cift"]]["gorsel_sha"][i] = hashlib.sha256(b).hexdigest()
 DRIVE, KAPALI = {}, []
+HEPSI, P = P, P[:5]          # senaryolar grup 1 ile; oteki gruplar en sonda bastan sona bir kez
 
 
 class Magaza:
@@ -193,10 +199,10 @@ def yazimlar(m):
     return {lid: len(s.yazim) for lid, s in m.S.items()}
 
 
-def kur(sabitle=True, **k):
+def kur(grup="1", **k):
     m, d = Magaza(**k), tempfile.mkdtemp()
     Path(d, "DURUM").mkdir()
-    r = kos(m, "yedek", d)
+    r = kos(m, "yedek", d, grup=grup)
     assert r == 0 and not any(yazimlar(m).values()), r
     for p in P:
         x = T.TOPLU["ilanlar"][p["cift"]]
@@ -332,6 +338,13 @@ r, f = girdi(ek=("--cift", "GEMINI_GEMINI"))
 kontrol("girdi: --cift ile yalniz o cift", r == 0 and len(f) == 12 and all("GEMINI_GEMINI" in x for x in f))
 kontrol("girdi: pakette beklenmeyen dosya -> DUR", "beklenmeyen" in str(girdi(kendi_ek=[("../x.jpg", b"")])[0]))
 kontrol("girdi: eksik gorsel -> DUR", str(girdi(eksik="10_DEEP_BLACK.jpg")[0]).startswith("DUR: gorsel"))
+
+# --- oteki gruplar: yedek, prova, yaz, kontrol, geri
+for ad in [x for x in ASIL["gruplar"] if x != "1"]:
+    P = [p for p in HEPSI if p["cift"] in ASIL["gruplar"][ad]["ciftler"]]
+    m, d = kur(grup=ad)
+    r = [kos(m, "prova", d, grup=ad), kos(m, "yaz", d, grup=ad), all(yeni_mi(m, p) for p in P), kos(m, "kontrol", d, grup=ad), kos(m, "geri", d, grup=ad), all(eski_mi(m, p) for p in P)]
+    kontrol(f"grup {ad}: {len(P)} ilan yazilir, geri okunur, yedege doner {r}", r == [0, 0, True, 0, 0, True])
 
 # --- is akisi
 W = "(inputs.mod == 'yaz' && inputs.confirm == 'DIJITAL_TOPLU_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'DIJITAL_TOPLU_GERI')"
