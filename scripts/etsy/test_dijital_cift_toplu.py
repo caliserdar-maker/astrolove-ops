@@ -163,7 +163,21 @@ class Magaza:
         return next(iter(self.S.values())).get(url)          # yedek dosyalari butun sahtelerde ayni
 
 
+# sahte magazanin metni kisa: ilan kapisi burada yalniz cagriliyor mu diye izlenir, kurallari test_ilan_kapisi.py dener
+KAPI = {"cagri": [], "dur": False, "istek": 0}
+
+
+def _kapi(isler):
+    KAPI["cagri"].append(([P["ilan"] for P, _ in isler], KAPI["istek"]))
+    if KAPI["dur"]:
+        raise SystemExit("DUR: ilan kapisi sahte")
+
+
+T.K.toplu_kapi = _kapi
+
+
 def _request(method, url, **k):
+    KAPI["istek"] += 1
     return SIMDI.request(method, url, **k)
 
 
@@ -345,6 +359,15 @@ for ad in [x for x in ASIL["gruplar"] if x != "1"]:
     m, d = kur(grup=ad)
     r = [kos(m, "prova", d, grup=ad), kos(m, "yaz", d, grup=ad), all(yeni_mi(m, p) for p in P), kos(m, "kontrol", d, grup=ad), kos(m, "geri", d, grup=ad), all(eski_mi(m, p) for p in P)]
     kontrol(f"grup {ad}: {len(P)} ilan yazilir, geri okunur, yedege doner {r}", r == [0, 0, True, 0, 0, True])
+
+# --- ilan kapisi: prova ve yaz'da ilk istekten ONCE, butun grupla bir kez; durursa hic istek yok; geri / kontrol / yedek kapiyi cagirmaz
+P = HEPSI[:5]
+m, d = kur()
+for mod, bek in (("prova", True), ("yaz", True), ("kontrol", False), ("geri", False), ("yedek", False)):
+    KAPI.update(cagri=[], dur=True, istek=0)
+    r = kos(m, mod, d)
+    kontrol(f"ilan kapisi {mod}: {'durdurur, istek yok' if bek else 'cagrilmaz'}", KAPI["cagri"] == ([([p["ilan"] for p in P], 0)] if bek else []) and (not bek or (str(r).startswith("DUR: ilan kapisi") and not KAPI["istek"] and not any(yazimlar(m).values()))))
+KAPI["dur"] = False
 
 # --- is akisi
 W = "(inputs.mod == 'yaz' && inputs.confirm == 'DIJITAL_TOPLU_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'DIJITAL_TOPLU_GERI')"

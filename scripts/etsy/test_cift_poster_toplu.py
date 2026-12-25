@@ -198,7 +198,22 @@ def _rclone(k, **_):
 T.subprocess.run = _rclone
 
 
+# sahte magazanin metni kisa: ilan kapisi burada yalniz cagriliyor mu diye izlenir, kurallari test_ilan_kapisi.py dener
+KAPI = {"cagri": [], "dur": False}
+
+
+def _kapi(isler):
+    KAPI["cagri"].append(([P["ilan"] for P, _ in isler], SIMDI[0].istek))
+    if KAPI["dur"]:
+        raise SystemExit("DUR: ilan kapisi sahte")
+
+
+SIMDI = [None]
+T.K.toplu_kapi = _kapi
+
+
 def kos(s, mod, d, confirm=None, hedef="yeni", ilan="", grup="t"):
+    SIMDI[0] = s
     E.requests.request, E.requests.post, B.requests.get, E.TokenStore = s.request, s.post, s.get, Token
     yedek = Path(d, "yedek")
     try:
@@ -462,6 +477,15 @@ def kapili(t):
 
 kontrol("is akisi: kapi sablonu birebir, kilit tokendan once", kapili(YML))
 kontrol("is akisi: bozuk kapi yakalanir", not any(kapili(YML.replace(a_, b_, 1)) for a_, b_ in (("    environment: serdar-yayin\n", ""), ("    needs: serdar-onay\n", ""), ('[ "$REF" = "refs/heads/main" ]', "true"), ("CIFT_POSTER_GERI')", "X')"))))
+
+# --- ilan kapisi: prova ve yaz'da ilk istekten ONCE, butun grupla bir kez; durursa hic istek yok; geri / kontrol / yedek kapiyi cagirmaz
+s, d = kur()
+for mod, bek in (("prova", True), ("yaz", True), ("kontrol", False), ("geri", False), ("yedek", False)):
+    KAPI.update(cagri=[], dur=True)
+    n = s.istek
+    r = kos(s, mod, d)
+    kontrol(f"ilan kapisi {mod}: {'durdurur, istek yok' if bek else 'cagrilmaz'}", KAPI["cagri"] == ([([T.ILANLAR[c]["listing_id"] for c in UC], n)] if bek else []) and (not bek or (str(r).startswith("DUR: ilan kapisi") and s.istek == n and not s.yazim)))
+KAPI["dur"] = False
 
 print(f"\n{'FAIL ' + str(HATA) if HATA else 'TUMU PASS'}")
 sys.exit(1 if HATA else 0)

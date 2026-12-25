@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """ILAN KAPISI: bir ilanin metni, gorsel yazilari, gorsel aciklamalari, boylari, renkleri, fiyati, basligi, cevirileri ve siparis sistemi birbiriyle AYNI SEYI soyluyor mu?
-Etsy istegi YOK, yalniz dosya okur. Serdar 25 Ara 2026 "Evet". Canli kosulara BAGLI DEGIL; baglamak ayri onay.
+Etsy istegi YOK, yalniz dosya okur. Serdar 25 Ara 2026: hazirlama "Evet", yazimlara baglama "Evet, bağla".
+BAGLI: cift_poster_toplu.py ve dijital_cift_toplu.py, prova ve yaz (toplu_kapi, ilk Etsy isteginden once). geri / kontrol / yedek durmaz.
 
   ilan_kapisi.py YEDEK.json ...                       kayitli hal (bu depodaki araclarin yedekleri ya da Etsy'nin toplu okumasi)
   ilan_kapisi.py --plan poster:2 YEDEK.json ...       o yedeklere plan uygulaninca yazilacak hal (poster | dijital : grup, metin : hepsi)
@@ -377,6 +378,31 @@ def kapi(yeni, onceki=None):
     dur = [f"{k}: {a}" for k, o, a in denetle(yeni) if o == "DUR" and (k in ("GORSEL_OKUNMADI", "AILE_BILINMIYOR", "EKSIK_ALAN") or iz(k, a) not in eski)]
     if dur:
         raise SystemExit(f"DUR: ilan kapisi {yeni['no']}: " + " | ".join(dur))
+
+
+def yazilacak(Y, H, yazi):
+    """Yazan aracin GERCEK hedefi (hedef_yeni) + yazmadigi alanlar icin yedek -> hal"""
+    m = H["metin"] if isinstance(H["metin"], dict) else {"en": H["metin"], **H["ceviri"]}
+    b = H.get("baslik") or {}
+    x = dict(Y, alan={**Y["alan"], "title": b.get("en", Y["alan"]["title"]), "description": m["en"]}, soru=H.get("soru") or Y["soru"], secenek=H.get("secenek") or Y.get("secenek"),
+             gorsel=[dict(sira=i, alt=g["alt"], sha256=g["sha"]) for i, g in enumerate(H["galeri"], 1)],
+             ceviri={d: dict(t, title=b.get(d, t["title"]), description=m.get(d, t["description"])) for d, t in Y["ceviri"].items()})
+    return hal(x, yazi)
+
+
+def toplu_kapi(isler):
+    """isler: [(plan, (yedek, yeni hedef, eski hedef))]. Bir ilan bile tutmazsa grubun HICBIR ilanina yazilmaz; butun hatalar bir kerede yazilir."""
+    yazi, kotu = yazilar(), []
+    for _, (Y, yeni, *_) in isler:
+        h = yazilacak(Y, yeni, yazi)
+        s = [f"{k}: {a}" for k, o, a in denetle(h) if o == "DUR"]
+        if s:
+            kotu.append(f"{h['no']}: " + " | ".join(s))
+    for x in kotu:
+        print("::error::ilan kapisi " + x)
+    if kotu or not isler:
+        raise SystemExit(f"DUR: ilan kapisi {len(kotu)}/{len(isler)} ilani durdurdu, hicbir ilana yazilmadi. " + "; ".join(kotu)[:1500])
+    E.log(f"ilan kapisi: {len(isler)} ilan PASS")
 
 
 # ---------------------------------------------------------------- komut

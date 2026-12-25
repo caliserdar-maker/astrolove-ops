@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import boga_basak_ilan as B  # noqa: E402
+import ilan_kapisi as K  # noqa: E402
 
 E, dur, kaydet, oku_json = B.E, B.dur, B.kaydet, B.oku_json
 TOPLU = json.loads(Path(__file__).with_name("cift_poster_toplu.json").read_text(encoding="utf-8"))
@@ -170,6 +171,8 @@ def main(argv=None):
     UZAK["yol"], B.durum_kaydet = a.durum_uzak, durum_kaydet
     P = grup(a.grup, a.ilan)
     isler = [(p, None if a.mod == "yedek" else hazirla(p, a)) for p in P]      # butun dosyalar ve hedefler ILK istekten once
+    if a.mod in ("prova", "yaz"):
+        K.toplu_kapi(isler)                                # Serdar 25 Ara 2026 "Evet, bağla": celiskili ilan yazilmaz
     shop = os.environ["ETSY_SHOP_ID"]
     store = E.TokenStore(os.environ["TOKEN_FILE"], os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", ""))
     if store.needs_refresh():

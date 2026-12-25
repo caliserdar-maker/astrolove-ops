@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dijital_cift_ceviri as C  # noqa: E402
 import dijital_cift_ilan as M  # noqa: E402
+import ilan_kapisi as K  # noqa: E402
 
 E, dur, kaydet, oku_json, sha = M.E, M.dur, M.kaydet, M.oku_json, M.sha
 TOPLU = json.loads(Path(__file__).with_name("dijital_cift_toplu.json").read_text(encoding="utf-8"))
@@ -228,6 +229,8 @@ def main(argv=None):
     if a.mod == "girdi":
         return girdi(P, a)
     isler = [(p, None if a.mod == "yedek" else hazirla(p, a)) for p in P]      # butun dosyalar ve hedefler ILK istekten once
+    if a.mod in ("prova", "yaz"):
+        K.toplu_kapi(isler)                                # Serdar 25 Ara 2026 "Evet, bağla": celiskili ilan yazilmaz
     shop = os.environ["ETSY_SHOP_ID"]
     store = E.TokenStore(os.environ["TOKEN_FILE"], os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", ""))
     if store.needs_refresh():
