@@ -12,7 +12,7 @@ Bağlayıcıdır. "Ayrıntı" bölümleri 25 Aralık 2026 tarihli eski CLAUDE.md
   yapmadan FAIL).
 - ETSY TOPLU YAZIM (state, medya/ZIP/video yükleme ve silme, yayın, fiyat, etiket, açıklama dahil tüm yazımlar):
   1) Yedek (Drive) + kuru koşu + tek bağımsız inceleme, sonra Serdar PLAN onayı.
-  2) Pilot: tek ilan yazılır, Serdar canlı sayfada bakar, PILOT onayı.
+  2) Pilot: tek ilan yazılır; canlı sayfayı Claude kontrol eder, linkini Serdar'a verir; kalanlar için PILOT onayı Serdar'dandır (Serdar 25 Ara 2026).
   3) Kalanlar partiler hâlinde; partiler arasında yeni plan sorusu yok (GitHub'daki yayın onayı her yazım koşusunda yine istenir).
      Her ilanda geri okuma + canlı sayfa doğrulaması. FAIL, son okuma farkı ya da karar değişikliğinde DUR + kısa rapor.
      Kota bitince kaldığı yerden sürer; ilan yarım bırakılmaz.

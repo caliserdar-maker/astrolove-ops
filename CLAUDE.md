@@ -17,13 +17,15 @@ Bu dosya her oturumda okunur; ayrıntı yalnız ilgili işte açılır. Aşağı
 
 ## ONCELIK VE DURUM
 
-- ONCELIK: AGENTS.md ya da başka bir belge bu dosyayla çelişirse bu dosya geçerlidir. `docs/kurallar/` altındaki kapsam ve istisna cümlesi
+- ONCELIK: Proje talimatında "AstroLoveArt GEÇERLİ KURALLAR" sayfası olan oturumda önce o sayfa geçerlidir (Serdar 25 Ara 2026). Sonra bu dosya:
+  AGENTS.md ya da başka bir belge bu dosyayla çelişirse bu dosya geçerlidir. `docs/kurallar/` altındaki kapsam ve istisna cümlesi
   çelişki sayılmaz, uygulanır. Serdar'ın daha sonra verdiği açık karar hepsinden önce gelir ve dosyaya işlenir. Buraya işlenmemiş eski bir
   karar bulunursa hangisinin geçerli olduğu Serdar'a sorulur.
 - DURUM KONTROLU: Operasyona başlamadan ve durum raporundan önce `python scripts/ops/state_guard.py` çalışır; PASS değilse iş başlamaz,
   rapor verilmez. Biten işlerin yeniden açılmasını önler. Kayıtlı bir iş bitince durum kaydı, tamamlanma defteri, kanıt ve runbook aynı
   commit'te güncellenir. `pending_approval` canlı işlem yetkisi değildir.
-- GUNCEL DURUM VE SIRADAKI IS: Drive AstroLove_Kayit klasöründeki en yeni `AstroLove_KARARLAR_*` ve `AstroLove_DEVIR_*` dosyalarından
+- GUNCEL DURUM VE SIRADAKI IS: 22 Ara 2026'dan sonraki kararlar ve sıra Merkez projesinin hafızasındadır (Serdar 25 Ara 2026). Hafızayı
+  göremeyen oturum daha yeni karar olabileceğini Serdar'a sorar. Eski kararlar Drive AstroLove_Kayit klasöründeki en yeni `AstroLove_KARARLAR_*` ve `AstroLove_DEVIR_*` dosyalarından
   okunur; Drive'daki `00_START_HERE__ASTROLOVE_FILE_SYSTEM`'in ilgili bölümündeki, sonradan değişmemiş kararlar sürer.
   Durum kaynakları çelişirse tahmin edilmez; işlem durur, çelişki kanıtıyla Serdar'a yazılır. Eski özet, sohbet özeti ya da API'de görünmeyen alan durum kanıtı değildir;
   yalnız panelde olan alanda (ör. GPSR) elle tamamlanma kanıtı esastır.
@@ -79,7 +81,8 @@ Bu dosya her oturumda okunur; ayrıntı yalnız ilgili işte açılır. Aşağı
 
 - Etsy'ye ya da Metricool'a toplu yazmadan, Etsy'ye yazan yeni ya da değişen kodun yazım koşusundan ve sonuç raporundan önce işi yapmamış tek
   ajan inceler: "Bunun neden yanlış olduğunu kanıtla; kapıların atladığı hataları, yanlış varsayımları ve kaynaksız iddiaları bul."
-  Karar dosyaları, önceki sonuçlar ve ilgili kod verilir. Bulgular düzeltilmeden yazım ve rapor yok; en fazla 2 tur (KOD_TEST.md).
+  Karar dosyaları, önceki sonuçlar ve ilgili kod verilir. Bulgular düzeltilmeden yazım ve rapor yok; ikinci tur yalnız ilkinde
+  önemli hata çıkarsa, en fazla 2 tur (Serdar 25 Ara 2026; KOD_TEST.md). Etsy'ye yazan yol incelemeden sonra değişirse değişen kısım yine incelenir.
 - Görev metninde "tasarım denemesi" yazıyorsa rapor öncesi inceleme atlanır; kapsamı METIN_GORSEL.md'dedir.
 
 ## KOSU IZLEME VE ZAMANLAYICI YASAK
