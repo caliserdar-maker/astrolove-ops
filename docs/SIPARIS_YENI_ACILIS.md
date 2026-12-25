@@ -33,12 +33,12 @@ ayarlanir (eski siparisler yeniden uretilmesin). Ayri karar.
 Yeni oklu PISCES_SCORPIO cizimi SEMBOL78_UZAK klasorunde DEGIL: yml DUZELTME_UZAK klasorunden kayipsiz webp olarak gelir (DUZELTILEN listesi), pikselleri paketteki
 sembol_piksel_sha.json ile denetlenir; eski cizim gelirse durur. Eski klasoru baska is akislari okudugu icin ona dokunulmadi (orada bu cift hala ESKI oklu).
 
-## Tek burc posteri (yalniz AKREP 4644917222 ACIK: 24 Ara, Serdar kart "Evet, bu iki ilan icin ac"; obur 11 kapali)
+## Tek burc posteri (12 ilan ACIK: AKREP 24 Ara; obur 11 25 Ara, Serdar "Evet, isleri baslat", Soru 237)
 Tasarim ve yazi kurali Serdar 23 Ara: tek satilan posterde daire yok, isim altina burc adi yazilmaz, isim ve not bossa poster yazisiz. 12 poster ilani `data/pod/tek_burc12_ids.csv`.
 - 12 DIJITAL tek burc ilani ayri yoldan uretilir: asagidaki bolum.
 - Ilanda renk iki yerde sorulur: farkliysa durur. Istege bagli kutu bos birakilinca Etsy kutuyu HIC gondermez (asagida "Bos kutu"): kutu yoksa durur, formla cozulur.
 - Acilis: Serdar'in ayri onayi; once ilan metnindeki "bos birakirsan burc adi yazilir" cumlesi degismeli (yeni kural: yazisiz). 24x30 bu tasarimda yok.
-- Hep YENI altinla uretilir (23 Ara; altin2 paketi, burcun kendi ciftinin tablosu); kapida `altin_boya`. Ilan gorselleri de yeni altinli olmadan acilmaz.
+- Hep YENI altinla uretilir (23 Ara; altin2 paketi, burcun kendi ciftinin tablosu); kapida `altin_boya`. 11 ilanin canli gorselleri ve metni henuz eski: 24x30 ve isimsiz siparis (TEK_BURC_ISIM_BOS) durur, insana sorulur.
 - Tek ilan denemesi: `tek_burc_acik` ve `tek_burc_bos_yazisiz` true yerine ilan numarasi listesi olabilir (or. `["1234567890"]`): yalniz o ilanlar acilir, oburleri kapali kalir.
 
 ## Tek burc DIJITAL paketi (anahtar `tek_burc_dijital_acik`; ACILDI: Serdar 23 Ara, kart "Uygun, bagla"; yalniz 12 dijital ilan)

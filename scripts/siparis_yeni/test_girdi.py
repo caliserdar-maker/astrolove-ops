@@ -187,6 +187,9 @@ for ayar, neden in (({"acik": True}, "TEK_BURC_KAPALI"), ({"acik": True, "tek_bu
                     ({"tek_burc_acik": [AKREP_P]}, None), ({"tek_burc_acik": ["1"]}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": []}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": AKREP_P}, "TEK_BURC_KAPALI")):
     G.AYAR.write_text(json.dumps(ayar))
     bekle(f"tek gercek siparis, anahtar {ayar}", tek(lambda x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"isim1": "OLIVIA"}))
+for ayar, neden in ((False, "TEK_BURC_ISIM_BOS"), (["1"], "TEK_BURC_ISIM_BOS"), ([AKREP_P], None)):      # poster, isim bos: ilan metni yenilenmeden insana sorulur
+    G.AYAR.write_text(json.dumps({"tek_burc_acik": True, "tek_burc_bos_yazisiz": ayar}))
+    bekle(f"tek poster isimsiz, bos_yazisiz {ayar}", tek(lambda x, k: (k.update(kaynak="etsy"), x["varyasyon"][3].update(deger=""))), neden)
 G.AYAR = eski
 
 # --- ana ilan: iki burcu alici listeden secer (gercek ilan yok: tablo burada gecici)

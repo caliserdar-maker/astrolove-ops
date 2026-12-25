@@ -467,6 +467,8 @@ def oku_tek(k, x, burc, teslim):
     if not olcu or olcu == "24x30":                        # 24x30 tasarimda yok (Serdar 23 Ara: 13 boy)
         raise Dur("OLCU")
     isim, nt = tek_yazi(v, burc)
+    if not isim and k.get("kaynak") not in ("sahte", "degisken") and not acik("tek_burc_bos_yazisiz", x.get("listing_id")):
+        raise Dur("TEK_BURC_ISIM_BOS")                     # dijitaldeki kuralin aynisi: 11 ilanin metni "bos birakirsan burc adi yazilir" diyor
     kod, ad = RENK[r1]
     return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt, altin=2)
 
