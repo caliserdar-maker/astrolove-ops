@@ -146,12 +146,12 @@ bekle("dijital yer tutucu", dij(mesaj="N/A"), "YER_TUTUCU_CEVAP")
 bekle("dijital isim ve not ayni burc adi", dij(isim1="Scorpio", mesaj="scorpio"), "ISIM_VE_NOT_AYNI_BURC_ADI")
 _ayar = G.AYAR
 for ayar, isim, kaynak, neden in (({"acik": True, "tek_burc_acik": True}, "Mia", "etsy", "TEK_BURC_DIJITAL_KAPALI"), ({"tek_burc_dijital_acik": "true"}, "Mia", None, "TEK_BURC_DIJITAL_KAPALI"), ({"tek_burc_dijital_acik": True}, "Mia", None, None),
-                                  ({"tek_burc_dijital_acik": True}, "", None, "TEK_BURC_ISIM_BOS"), ({"tek_burc_dijital_acik": True}, "", "etsy", "TEK_BURC_ISIM_BOS"), ({"tek_burc_dijital_acik": True}, "", "degisken", None),
+                                  ({"tek_burc_dijital_acik": True}, "", None, None), ({"tek_burc_dijital_acik": True}, "", "etsy", None), ({"tek_burc_dijital_acik": True}, "", "degisken", None),
                                   ({"tek_burc_dijital_acik": True, "tek_burc_bos_yazisiz": True}, "", None, None), ({"tek_burc_dijital_acik": True, "tek_burc_bos_yazisiz": [AKREP_D]}, "", "etsy", None),
-                                  ({"tek_burc_dijital_acik": True, "tek_burc_bos_yazisiz": ["1"]}, "", "etsy", "TEK_BURC_ISIM_BOS"), ({"tek_burc_dijital_acik": [AKREP_D]}, "Mia", "etsy", None)):
+                                  ({"tek_burc_dijital_acik": True, "tek_burc_bos_yazisiz": ["1"]}, "", "etsy", None), ({"tek_burc_dijital_acik": [AKREP_D]}, "Mia", "etsy", None)):
     G.AYAR = Path(tempfile.mkdtemp()) / "a.json"
     G.AYAR.write_text(json.dumps(ayar))
-    bekle(f"dijital gercek siparis {ayar} isim={isim!r} kaynak={kaynak}", dij(lambda x, k: k.update(kaynak=kaynak), isim1=isim), neden, **({} if neden else {"isim1": isim.upper()}))
+    bekle(f"dijital gercek siparis {ayar} isim={isim!r} kaynak={kaynak}", dij(lambda x, k: k.update(kaynak=kaynak), isim1=isim), neden, **({} if neden else {"isim1": isim.upper() or ("" if ayar.get("tek_burc_bos_yazisiz") in (True, [AKREP_D]) else "SCORPIO")}))
 G.AYAR = _ayar
 bekle("tek yazisiz", tek(isim1="", mesaj=""), isim1="", mesaj="", klasik=True)
 bekle("tek 'Not requested'", tek(lambda x, k: [x["varyasyon"][n].update(deger="Not requested on this item.") for n in (3, 4)]), isim1="", mesaj="", klasik=True)
@@ -187,10 +187,24 @@ for ayar, neden in (({"acik": True}, "TEK_BURC_KAPALI"), ({"acik": True, "tek_bu
                     ({"tek_burc_acik": [AKREP_P]}, None), ({"tek_burc_acik": ["1"]}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": []}, "TEK_BURC_KAPALI"), ({"tek_burc_acik": AKREP_P}, "TEK_BURC_KAPALI")):
     G.AYAR.write_text(json.dumps(ayar))
     bekle(f"tek gercek siparis, anahtar {ayar}", tek(lambda x, k: k.update(kaynak="etsy")), neden, **({} if neden else {"isim1": "OLIVIA"}))
-for ayar, neden in ((False, "TEK_BURC_ISIM_BOS"), (["1"], "TEK_BURC_ISIM_BOS"), ([AKREP_P], None)):      # poster, isim bos: ilan metni yenilenmeden insana sorulur
+for ayar, isim in ((False, "SCORPIO"), (["1"], "SCORPIO"), ([AKREP_P], "")):      # poster, isim bos: ilanin sozu burc adi, listedeki ilanda yazisiz
     G.AYAR.write_text(json.dumps({"tek_burc_acik": True, "tek_burc_bos_yazisiz": ayar}))
-    bekle(f"tek poster isimsiz, bos_yazisiz {ayar}", tek(lambda x, k: (k.update(kaynak="etsy"), x["varyasyon"][3].update(deger=""))), neden)
+    bekle(f"tek poster isimsiz, bos_yazisiz {ayar}", tek(lambda x, k: (k.update(kaynak="etsy"), x["varyasyon"][3].update(deger=""))), isim1=isim, mesaj="October 28", klasik=False)
 G.AYAR = eski
+for b in BURC:                                                                    # gercek ayarla 24 ilan: bos isim kutusu = burc adi, Akrep'in iki ilaninda yazisiz; gelmeyen kutu yine DURUR
+    for t in ("baski", "dijital"):
+        ad = "" if b == "SCORPIO" else b
+        for nt in ("", "Oct 28"):
+            for kaynak in ("etsy", "degisken"):
+                k = S.kur(b, isim1="", mesaj=nt, teslim=t)
+                k["kaynak"] = kaynak
+                bekle(f"bos isim {b} {t} not={nt!r} {kaynak}", k, isim1=ad, mesaj=nt, klasik=not ad and not nt)
+        k = S.kur(b, isim1="", mesaj="", teslim=t)
+        k["kaynak"] = "etsy"
+        k["kalemler"][0]["varyasyon"] = [v for v in k["kalemler"][0]["varyasyon"] if v["deger"]]
+        bekle(f"bos kutular gelmedi {b} {t}", k, "ISIM_YA_DA_NOT_ALANI_YOK")
+        if ad:
+            bekle(f"bos isim, not burc adi {b} {t}", S.kur(b, isim1="", mesaj=b.title(), teslim=t), "ISIM_VE_NOT_AYNI_BURC_ADI")
 
 # --- ana ilan: iki burcu alici listeden secer (gercek ilan yok: tablo burada gecici)
 ana_satir = list(csv.DictReader(open(G.ANA_ILAN, encoding="utf-8")))

@@ -305,7 +305,7 @@ rc, o = kos(g, **TEK)
 d_ = list((g / "drive/ASTROLOVE/TEMP").glob("YENI_TASARIM_DENEME_*/*"))
 t("tek burc denemesi: iki anahtar da kapaliyken uretir", rc == 0 and "AstroLoveArt_Scorpio_Emerald_Night_5x7.png" in [x.name for x in d_], o)
 rc, o = kos(g, **{**TEK, **BOS})
-t("tek burc formu bos -> yazisiz", rc == 0 and json.loads((g / f"is{NO[0]}/is/istek.json").read_text())["klasik"], o)
+t("tek burc formu bos -> burc adi (ilan yazisiz listesinde degil)", rc == 0 and json.loads((g / f"is{NO[0]}/is/istek.json").read_text())["isim1"] == "SCORPIO", o)
 rc, o = kos(g, **{**TEK, "isim2": "Testbora"})
 t("tek burc: 2. isim var, 2. burc yok -> DURUR", rc == 1 and "2. burc secilmedi" in o, o)
 rc, o = kos(g, **{**TEK, "burc1": "-", "burc2": "LEO"})
@@ -365,7 +365,7 @@ for kaynak in ({"kaynak": "etsy", "receipt": R}, {**DIJ, "receipt": R}):
     rc, o = kos(g, **kaynak)
     t(f"tek dijital anahtari kapali ({kaynak['kaynak']}) -> uretilmez", rc == 1 and not sip(g) and "TEK_BURC_DIJITAL_KAPALI" in durum(g)["neden"], (o, durum(g)))
 for ad, oku_, form, bek in (("etsy", {}, None, "tamam"), ("form ayni", {}, {}, "tamam"), ("form renk farkli", {}, {"renk": "Deep Black"}, "kontrol_et"), ("form notu farkli", {}, {"mesaj": "gizli mesaj 2"}, "kontrol_et"),
-                            ("Etsy'de isim bos, formda yazili", {"Name": ""}, {}, "kontrol_et"), ("ikisi de isimsiz, metin eski", {"Name": ""}, {"isim1": ""}, "kontrol_et"), ("Etsy'de eski renk", {"Back": "Champagne Ivory"}, {}, "kontrol_et")):
+                            ("Etsy'de isim bos, formda yazili", {"Name": ""}, {}, "kontrol_et"), ("ikisi de isimsiz: ikisinde de burc adi", {"Name": ""}, {"isim1": ""}, "tamam"), ("Etsy'de isim bos, formda burc adi", {"Name": ""}, {"isim1": "Scorpio"}, "tamam"), ("Etsy'de eski renk", {"Back": "Champagne Ivory"}, {}, "kontrol_et")):
     g = kur(True, dij=True)
     dij_okuma(g, **oku_)
     rc, o = kos(g, **({"kaynak": "etsy", "receipt": R} if form is None else {**DIJ, "receipt": R, **form}))
@@ -378,7 +378,15 @@ t("tek dijital: listede 4 dosya -> tamam DEGIL, kontrol_et", rc != 0 and durum(g
 g = kur(True, dij=True)
 dij_okuma(g, Name="")
 rc, o = kos(g, kaynak="etsy", receipt=R)
-t("tek dijital: Etsy'de isim bos -> insana sorulur", rc == 1 and not sip(g) and durum(g)["durum"] == "belirsiz" and "TEK_BURC_ISIM_BOS" in durum(g)["neden"], (o, durum(g)))
+t("tek dijital: Etsy'de isim bos -> burc adi yazilir", rc == 0 and durum(g)["durum"] == "tamam" and json.loads((g / f"is{NO[0]}/is/istek.json").read_text())["isim1"] == "SCORPIO", (o, durum(g)))
+g = kur(True, dij=True)
+dij_okuma(g)
+f_ = g / f"drive/ASTROLOVE/SIPARIS/{R}/OKUMA_55/KISISEL.json"
+k_ = json.loads(f_.read_text())
+k_["kalemler"][0]["varyasyon"] = [v for v in k_["kalemler"][0]["varyasyon"] if v["ad"][:4] != "Name"]
+f_.write_text(json.dumps(k_))
+rc, o = kos(g, kaynak="etsy", receipt=R)
+t("tek dijital: Etsy isim kutusunu hic gondermedi -> insana sorulur", rc == 1 and not sip(g) and durum(g)["durum"] == "belirsiz" and "ISIM_YA_DA_NOT_ALANI_YOK" in durum(g)["neden"], (o, durum(g)))
 for ad, deg in (("baska burc", {"burc1": "LEO"}), ("poster", {"teslim": "baski", "olcu": "5x7"})):
     rc, o = kos(g, **{**DIJ, "receipt": R, **deg})
     t(f"tek dijital: form siparise uymuyor ({ad}) -> DURUR", rc == 1 and "bu Etsy siparisinde yok" in o and not sip(g), o)

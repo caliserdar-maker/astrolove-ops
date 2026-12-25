@@ -73,8 +73,7 @@ YAPILACAK = {      # duran siparis icin tek cumle: ne yapilacak. Deger (isim, me
     "SAHIP_SECILDI_AMA_ADI_YOK": "musteri sahip burcunu secmis ama adini yazmamis: adi " + SOR,
     "SAHIP_ISTENMEDI_AMA_ADI_YAZILMIS": "musteri sahip istemedigini secmis ama ad yazmis: hangisini istedigini " + SOR,
     "ISIM_YA_DA_NOT_ALANI_YOK": "Etsy isim ya da not kutusunu gondermedi (musteri bos birakinca boyle olur): Etsy'de siparise bak, " + FORMLA + " (2. burc \"-\"); not bossa bos birak, "
-                                "dijital ilanda boyu \"-\" birak; isim bossa ilan aciklamasina bak: \"leave both boxes empty\" yaziyorsa isim kutusunu da bos birak, yazmiyorsa burc adini yaz",
-    "TEK_BURC_ISIM_BOS": "musteri isim yazmamis: siparis-yeni formunu doldur (kaynak: degisken, ayni siparis no, 2. burc \"-\"); ilan aciklamasinda \"leave both boxes empty\" yaziyorsa isim kutusunu bos birak, yazmiyorsa burc adini yaz",
+                                "dijital ilanda boyu \"-\" birak; isim bossa isim kutusunu da bos birak (sistem ilana gore burc adini yazar, Akrep'te yazisiz basar)",
     "ISIM_VE_NOT_AYNI_BURC_ADI": "isim ve not ayni burc adi: hangisinin yazilacagini " + SOR,
     "RENK_IKI_YERDE_FARKLI": "musteri iki yerde farkli renk secmis: hangisini istedigini " + SOR,
     "KISISELLESTIRME_EKSIK": "bir isim ya da mesaj eksik: Etsy'de siparise bak, eksik olani " + SOR,
@@ -423,21 +422,21 @@ def oku_tek_dijital(k, x, burc):
     r = v.get(TEK_RENK, "").casefold()
     if r not in RENK:
         raise Dur("RENK")
-    isim, nt = tek_yazi(v, burc)
-    if not isim and k.get("kaynak") not in ("sahte", "degisken") and not acik("tek_burc_bos_yazisiz", x.get("listing_id")):
-        raise Dur("TEK_BURC_ISIM_BOS")                     # canli ilan metni "bos birakirsan burc adi yazilir" diyor, yeni kural yazisiz: metin degisene kadar insan bakar
+    isim, nt = tek_yazi(v, burc, x.get("listing_id"))
     kod, renk_ad = RENK[r]
     return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=renk_ad, olcu=TEK_DIJITAL_OLCU, teslim="dijital", klasik=not isim and not nt, altin=2)
 
 
-def tek_yazi(v, burc):
-    """tek burc ilaninin iki istege bagli kutusu -> (isim, not)"""
+def tek_yazi(v, burc, ilan_no):
+    """tek burc ilaninin iki istege bagli kutusu -> (isim, not). Isim bossa ilanin sozu tutulur: burc adi yazilir; tek_burc_bos_yazisiz listesindeki ilanda (Akrep) isim basilmaz."""
     if TEK_ISIM not in v or TEK_NOT not in v:              # okunmamis kutu bos sayilmaz (yoksa isimli siparis yazisiz basilir)
         raise Dur("ISIM_YA_DA_NOT_ALANI_YOK")
     isim, nt = (" ".join(v[a].split()) for a in (TEK_ISIM, TEK_NOT))
     if any(t and talimat(t) for t in (isim, nt)) or (isim and not any(c.isalpha() for c in isim)):
         raise Dur("YER_TUTUCU_CEVAP")
     isim = unicodedata.normalize("NFC", isim.upper())
+    if not isim and not acik("tek_burc_bos_yazisiz", ilan_no):
+        isim = burc
     metin_uygun(isim, "ISIM1", ISIM_AZAMI), metin_uygun(nt, "NOT", MESAJ_AZAMI)
     if isim == nt.upper() == burc:                         # uretici bu durumda notu atar: hangisi istendi, insana sorulur
         raise Dur("ISIM_VE_NOT_AYNI_BURC_ADI")
@@ -445,7 +444,7 @@ def tek_yazi(v, burc):
 
 
 def oku_tek(k, x, burc, teslim):
-    """Tek burc posteri. Yazi kurali (Serdar 23 Ara): isim ve not istege bagli; ikisi de bos = YAZISIZ poster; isim altina burc adi yazilmaz."""
+    """Tek burc posteri. Yazi kurali (Serdar 23 Ara): isim ve not istege bagli; bos isim = ilanin sozu (tek_yazi: burc adi, Akrep'te yazisiz); isim altina burc adi yazilmaz."""
     if teslim != "baski":
         return oku_tek_dijital(k, x, burc)
     if k.get("kaynak") != "sahte" and not acik("tek_burc_acik", x.get("listing_id")):
@@ -466,9 +465,7 @@ def oku_tek(k, x, burc, teslim):
     olcu = olcu_coz(v.get(OLCU_ALAN, ""))
     if not olcu or olcu == "24x30":                        # 24x30 tasarimda yok (Serdar 23 Ara: 13 boy)
         raise Dur("OLCU")
-    isim, nt = tek_yazi(v, burc)
-    if not isim and k.get("kaynak") not in ("sahte", "degisken") and not acik("tek_burc_bos_yazisiz", x.get("listing_id")):
-        raise Dur("TEK_BURC_ISIM_BOS")                     # dijitaldeki kuralin aynisi: 11 ilanin metni "bos birakirsan burc adi yazilir" diyor
+    isim, nt = tek_yazi(v, burc, x.get("listing_id"))
     kod, ad = RENK[r1]
     return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt, altin=2)
 

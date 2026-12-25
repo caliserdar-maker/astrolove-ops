@@ -38,14 +38,15 @@ Tasarim ve yazi kurali Serdar 23 Ara: tek satilan posterde daire yok, isim altin
 - 12 DIJITAL tek burc ilani ayri yoldan uretilir: asagidaki bolum.
 - Ilanda renk iki yerde sorulur: farkliysa durur. Istege bagli kutu bos birakilinca Etsy kutuyu HIC gondermez (asagida "Bos kutu"): kutu yoksa durur, formla cozulur.
 - Acilis: Serdar'in ayri onayi; once ilan metnindeki "bos birakirsan burc adi yazilir" cumlesi degismeli (yeni kural: yazisiz). 24x30 bu tasarimda yok.
-- Hep YENI altinla uretilir (23 Ara; altin2 paketi, burcun kendi ciftinin tablosu); kapida `altin_boya`. 11 ilanin canli gorselleri ve metni henuz eski: 24x30 ve isimsiz siparis (TEK_BURC_ISIM_BOS) durur, insana sorulur.
+- Hep YENI altinla uretilir (23 Ara; altin2 paketi, burcun kendi ciftinin tablosu); kapida `altin_boya`. 11 ilanin canli gorselleri ve metni henuz eski: 24x30 siparisi durur, insana sorulur.
+- Isim kutusu bossa (25 Ara): ilanin sozu tutulur, burc adi yazilir (11 poster + 11 dijital); `tek_burc_bos_yazisiz` listesindeki ilanda (Akrep) yazisiz. Etsy kutuyu hic gondermezse siparis yine durur; formda isim bos birakilinca ayni kural uygulanir.
 - Tek ilan denemesi: `tek_burc_acik` ve `tek_burc_bos_yazisiz` true yerine ilan numarasi listesi olabilir (or. `["1234567890"]`): yalniz o ilanlar acilir, oburleri kapali kalir.
 
 ## Tek burc DIJITAL paketi (anahtar `tek_burc_dijital_acik`; ACILDI: Serdar 23 Ara, kart "Uygun, bagla"; yalniz 12 dijital ilan)
 Ilanin sozu: 5 oran (24x36, 18x24, 16x20, 11x14, A3), her biri JPG + PDF, secilen renk + beyaz kopya, baski kilavuzu. Cikti 5 dosya: 1 kilavuz PDF + 4 ZIP (Etsy: en cok 5 dosya, her biri 20 MB). Beyaz secilirse tek kopya.
 - Ilanda boy sorulmaz, renk TEK yerde sorulur (canli okuma 23 Ara: "Background Color", "Name (Optional)", "Optional Birth Date or Short Note"). Baska alan gelirse durur.
-- Isim kutusu bos siparis durur (TEK_BURC_ISIM_BOS): canli ilan metni "bos birakirsan yalniz burc adi" diyor, yeni kural yazisiz. Formla cozulur: metin eskiyken isme burc adi yazilir.
-  Ilan metni degisince `tek_burc_bos_yazisiz: true` (24 Ara: yalniz AKREP 4644713098 icin acildi; metni canlida degisti).
+- Isim kutusu bossa posterdeki kuralin aynisi: burc adi yazilir, Akrep'te yazisiz.
+  Bir ilanin metni "bossa yazisiz" olursa numarasi `tek_burc_bos_yazisiz` listesine eklenir (simdi yalniz AKREP: 4644713098, 4644917222).
 - Form: 2. burc "-", boy "-", teslim dijital. Her zaman yeni altinla; koyu zemin puruzsuz aracinin dondurulmus surumuyle (sha kodda).
 - Zemin araci ve kilavuz Drive'daki TEKDIJITAL_UZAK paketinde. `*_Preview.jpg` ve KAPI.json musteriye GITMEZ; teslim edilecek 5 dosyanin linki SIPARIS_LINKLER.csv'de.
 - Kod: tek_dijital_uret.py, tek_dijital_kapi.py. Testler: test_hat_dijital.sh, test_tek_dijital_kapi.py (tasarim paketi ister).
