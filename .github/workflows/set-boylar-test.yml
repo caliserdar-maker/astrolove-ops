@@ -1,0 +1,17 @@
+name: set-boylar-test
+# F199 (19 Ara 2026, PR #199 inceleme duzeltmeleri): isaret_kapi fail-closed, sabit esikler, --yaz eksik kayit hatasi,
+# kupon sutunu yok. Sentetik PNG; ETSY YOK, Drive YOK, sir YOK, ag YOK. Yol filtresi YOK (CI testleri her push'ta).
+permissions:
+  contents: read
+on:
+  push: {}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q pillow==11.0.0 numpy==2.1.3 opencv-python-headless==4.10.0.84 scikit-image==0.24.0 scipy==1.14.1
+      - run: python scripts/set_boylar/test_kapi_duzeltme.py
