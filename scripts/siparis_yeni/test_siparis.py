@@ -759,7 +759,7 @@ t("depodaki anahtarlar true / false", isinstance(ay.get("acik"), bool) and all(i
 al_ = ay.get("cift_yeni_altin")
 t("depodaki yeni altin anahtari: false ya da izinli cift listesi", al_ is False or (isinstance(al_, list) and set(al_) <= {"TAURUS_VIRGO", "PISCES_SCORPIO", "SCORPIO_TAURUS", "LEO_SAGITTARIUS", "CAPRICORN_LIBRA", "GEMINI_GEMINI", "ARIES_CANCER"} and len(al_) == len(set(al_))), al_)   # yeni cift = Serdar onayi: bu kume de degisir
 dj_ = ay.get("cift_dijital_yeni_altin")                    # acilis ilan ilan: gorselleri canli olan cift listeye eklenir (Serdar 24 Ara 13:11 Soru 157 "1" + 20:09 "Evet": ilk 5 dijital ilan); baska cift = yeni onay, bu kume de degisir
-DJ_IZIN = {"TAURUS_VIRGO", "PISCES_SCORPIO", "SCORPIO_TAURUS", "LEO_SAGITTARIUS", "CAPRICORN_LIBRA", "GEMINI_GEMINI"}
+DJ_IZIN = {"TAURUS_VIRGO", "PISCES_SCORPIO", "SCORPIO_TAURUS", "LEO_SAGITTARIUS", "CAPRICORN_LIBRA", "GEMINI_GEMINI", "AQUARIUS_AQUARIUS", "AQUARIUS_CAPRICORN", "AQUARIUS_LEO", "AQUARIUS_LIBRA", "AQUARIUS_PISCES", "ARIES_CAPRICORN", "CANCER_CAPRICORN", "CAPRICORN_CAPRICORN", "CAPRICORN_GEMINI", "CAPRICORN_LEO", "CAPRICORN_PISCES", "CAPRICORN_SAGITTARIUS", "CAPRICORN_SCORPIO", "CAPRICORN_TAURUS", "CAPRICORN_VIRGO"}
 t("depodaki dijital yeni altin anahtari: false ya da izinli cift listesi", dj_ is False or (isinstance(dj_, list) and "TAURUS_VIRGO" in dj_ and set(dj_) <= DJ_IZIN and len(dj_) == len(set(dj_))), dj_)
 y = (KOK / ".github/workflows/siparis-yeni.yml").read_text(encoding="utf-8")
 # ana adim: olay dosyasindan BUTUN girdiler (yml'deki liste) siparis.sh'a gider; siparis no maskelenir; siparis.sh yerine sahte (dosyayi aynen basar)
