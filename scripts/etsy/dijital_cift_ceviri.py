@@ -100,8 +100,31 @@ IKI_KUTU = {        # iki ayri burc: birinci kutuya {A}, ikinciye {B}   ->   ayn
 }
 
 
+# 12 Yengecli ilanin ilk cumlesinde urunu yalniz Yengec gibi anlatan fazla soz (Serdar 26 Ara 2026 05:22 UTC "Evet"); sonuc oteki 66 ilanin cumlesiyle birebir ayni
+YENGEC = {
+"de": ("personalisiertes Krebs Sternzeichen-Bild", "personalisiertes Sternzeichen-Bild"),
+"fr": ("un zodiaque Cancer personnalisé à imprimer", "un zodiaque personnalisé à imprimer"),
+"es": ("un zodiaco Cáncer personalizado para imprimir", "un zodiaco personalizado para imprimir"),
+"it": ("uno zodiaco Cancro personalizzato da stampare", "uno zodiaco personalizzato da stampare"),
+"nl": ("een gepersonaliseerd Kreeft sterrenbeeld om te printen", "een gepersonaliseerd sterrenbeeld om te printen"),
+"sv": ("en personlig stjärnteckensbild med Kräftan att skriva ut", "en personlig stjärnteckensbild att skriva ut"),
+"pl": ("spersonalizowany zodiak do druku ze znakiem Rak z oboma", "spersonalizowany zodiak do druku z oboma"),
+"ja": ("名入れの蟹座アート（印刷用データ）", "名入れの星座アート（印刷用データ）"),
+"ru": ("именной зодиак для печати со знаком Рак,", "именной зодиак для печати,"),
+}
+
+
+def yengec(dil, t):
+    e, y = YENGEC[dil]
+    if t.count(e) != 1:
+        raise SystemExit(f"DUR: ceviri parcasi {dil}: {t.count(e)} kez bulundu: {e[:50]!r}")
+    return t.replace(e, y)
+
+
 def yeni(dil, t, A, B):
     """Her parca metinde TAM BIR kez gecmeli; yoksa DUR (ceviri tahmin edilmez)."""
+    if "Cancer" in (A, B):
+        t = yengec(dil, t)
     for e, y in D[dil]:
         if t.count(e) != 1:
             raise SystemExit(f"DUR: ceviri parcasi {dil}: {t.count(e)} kez bulundu: {e[:50]!r}")

@@ -48,7 +48,8 @@ def plan_kur(cift):
     return dict(ilan=ILANLAR[cift], cift=cift, yedek_kosu=p.get("yedek_kosu", ""), yedek_sha256=p.get("yedek_sha256", ""), ceviri_sha256=p.get("ceviri_sha256", ""),
                 aciklama=p["aciklama"], sorular=[*TOPLU["liste_kutulari"], *isim, TOPLU["mesaj_kutusu"]],
                 gorseller=[dict(dosya=g["dosya"], sha256=s, alt=(g.get("alt_ayni") if a == b and g.get("alt_ayni") else g["alt"]).format(a=a, b=b))
-                           for g, s in zip(TOPLU["gorseller"], p["gorsel_sha"], strict=True)])
+                           for g, s in zip(TOPLU["gorseller"], p["gorsel_sha"], strict=True)],
+                **({"yalniz_ceviri": True} if p.get("yalniz_ceviri") else {}))      # daha once yenilenmis ilan: yedek = yenilenmis hal, yalniz 9 ceviri degisir
 
 
 def grup(ad, cift=""):
@@ -72,6 +73,10 @@ def metin_sha(t):
     return sha(json.dumps(t, ensure_ascii=False, sort_keys=True).encode())
 
 
+def duz_metin(x):
+    return M.duz(x["alan"]["description"] if "alan" in x else x["aciklama"])
+
+
 def hazirla(P, a):
     """Yedek + iki hedef; eksik ya da bozuk dosyada DUR. Etsy'ye istek yok."""
     sec(P)
@@ -80,10 +85,15 @@ def hazirla(P, a):
     if set(Y["ceviri"]) != set(M.DILLER):
         dur(f"{P['cift']}: yedekte ceviri eksik {sorted(set(M.DILLER) - set(Y['ceviri']))}")
     P["eski_metin_sha256"] = {d: sha(t.encode()) for d, t in M.metinler(Y).items()}
-    P["ceviri"] = {d: C.yeni(d, Y["ceviri"][d]["description"], *burclar(P["cift"])) for d in M.DILLER}
+    P["ceviri"] = {d: C.yengec(d, Y["ceviri"][d]["description"]) if P.get("yalniz_ceviri") else C.yeni(d, Y["ceviri"][d]["description"], *burclar(P["cift"])) for d in M.DILLER}
     if metin_sha(P["ceviri"]) != P["ceviri_sha256"]:
         dur(f"{P['cift']}: kurulan ceviriler incelenen ceviriler degil ({metin_sha(P['ceviri'])})")
-    return Y, M.hedef_yeni(Y, P["ilan"], Path(a.medya, P["cift"]), y), M.hedef_eski(Y, y)
+    yeni, eski = M.hedef_yeni(Y, P["ilan"], Path(a.medya, P["cift"]), y), M.hedef_eski(Y, y)
+    if P.get("yalniz_ceviri"):
+        if Y["film"] or duz_metin(Y) != duz_metin(P) or Y["soru"] != yeni["soru"] or [g["alt"] for g in Y["gorsel"]] != [g["alt"] for g in yeni["galeri"]]:
+            dur(f"{P['cift']}: yedek yenilenmis hal degil; yalniz ceviri yazilamaz")
+        eski = dict(yeni, ad="eski", metin=eski["metin"])      # geri donuste de galeriye dokunulmaz (yayindaki gorseller zaten bu dosyalar)
+    return Y, yeni, eski
 
 
 # ---------------------------------------------------------------- girdi (Drive)
@@ -129,6 +139,12 @@ def girdi(P, a):
 
 
 # ---------------------------------------------------------------- yazim, okuma
+def galeri_bizim(P, h, d):
+    """yalniz_ceviri: yayindaki gorselleri taniyan durum kaydi yoksa galeri_yaz 12 gorseli yeniden yuklerdi; o halde ILK yazimdan once DUR."""
+    if P.get("yalniz_ceviri") and [(d.get("bizim") or {}).get(str(g["id"])) for g in h[0]["gorsel"]] != [g["sha"] for g in h[1]["galeri"]]:
+        dur(f"{P['cift']}: durum kaydi yayindaki gorselleri tanimiyor; yalniz ceviri yazilamaz")
+
+
 def yaz(api, shop, isler, a, geri):
     rapor, rc = [], 0
     uzak = lambda P: f"{a.durum_uzak}/{P['ilan']}.json" if a.durum_uzak else None     # noqa: E731
@@ -145,6 +161,7 @@ def yaz(api, shop, isler, a, geri):
         if not geri and d.get("bitti") == imza(P):
             rapor.append([ad, "ZATEN TAMAM"])
             continue
+        galeri_bizim(P, (Y, yeni), d)
         if api.remaining is None:
             api.get(f"/listings/{P['ilan']}")             # kalan kota basligi
         if int(api.remaining or 0) < M.ISTEK + E.KOTA_SINIRI:
@@ -192,6 +209,7 @@ def oku(api, shop, isler, a):
                 x = oku_json(out / "OZET.json")
                 r = r or int(set(x["ceviri"]) != set(M.DILLER))
             elif a.mod == "prova":
+                galeri_bizim(P, h, durum)
                 r = M.prova(api, shop, h[0], h[1], durum, out)
                 x = oku_json(out / "PROVA.json")
             else:

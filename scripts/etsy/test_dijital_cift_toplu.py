@@ -113,6 +113,13 @@ for d, t in PILOT["ceviri"].items():
         assert t.count(y) == 1, (d, y)
         t = t.replace(y, e)
     ESKI[d] = t
+YENGECLI = {d: t.replace(C.YENGEC[d][1], C.YENGEC[d][0]) for d, t in ESKI.items()}
+
+
+def eski_cev(cift):
+    return YENGECLI if "CANCER" in cift else ESKI
+
+
 kontrol("ceviri: iki ayri burcta sonuc canlidaki Boga-Basak cevirisiyle ayni", all(C.yeni(d, t, "Taurus", "Virgo") == PILOT["ceviri"][d] for d, t in ESKI.items()))
 AYNI = {d: C.yeni(d, t, "Gemini", "Gemini") for d, t in ESKI.items()}
 kontrol("ceviri: ayni burcta iki kutu tek cumle (9 dil), acik yer tutucu yok", all(t.count("Gemini") == 1 and C.IKI_KUTU[d][1].replace("{A}", "Gemini") in t and "{" not in t for d, t in AYNI.items()))
@@ -131,7 +138,24 @@ except SystemExit as e:
     r = str(e)
 kontrol("ceviri: parca iki kez gecerse DUR", r.startswith("DUR: ceviri parcasi de: 2"))
 
+kontrol("ceviri: Yengecli ciftte fazla soz kalkar, cumle oteki ciftlerinkiyle ayni (9 dil)", set(C.YENGEC) == set(ESKI) and all(YENGECLI[d] != ESKI[d] and C.yeni(d, YENGECLI[d], "Cancer", "Leo") == C.yeni(d, ESKI[d], "Aries", "Leo").replace("Aries", "Cancer") for d in ESKI))
+kontrol("ceviri: Yengec ikinci burcken de kalkar", all(C.YENGEC[d][0] not in C.yeni(d, YENGECLI[d], "Aries", "Cancer") for d in ESKI))
+CIFT = {r["listing_id"]: r["cift"] for r in OKU("dijital78_ids.csv")}
+KAYIT = {d: [(CIFT[x["listing_id"]], x["description"]) for x in json.loads((KOK / "data" / "ilan_ceviri" / f"CEVIRI_{d}.json").read_text(encoding="utf-8")) if x["listing_id"] in CIFT] for d in ESKI}
+kontrol("ceviri: kayitli 78x9 metinde fazla soz yalniz 12 Yengecli ilanda, tam bir kez; duzelen soz oteki 66'da tam bir kez", all(len(v) == 78 and sum("CANCER" in c for c, _ in v) == 12 and
+        all((t.count(C.YENGEC[d][0]), t.count(C.YENGEC[d][1])) == ((1, 0) if "CANCER" in c else (0, 1)) for c, t in v) for d, v in KAYIT.items()))
+for t, n in ((ESKI["de"], 0), (YENGECLI["de"] + C.YENGEC["de"][0], 2)):
+    try:
+        r = C.yeni("de", t, "Cancer", "Leo")
+    except SystemExit as e:
+        r = str(e)
+    kontrol(f"ceviri: Yengec sozu {n} kez -> DUR", r.startswith(f"DUR: ceviri parcasi de: {n}"))
+
 # --- sahte magaza
+YALNIZ = [c for c, x in ASIL["ilanlar"].items() if x.get("yalniz_ceviri")]
+kontrol("plan: yalniz ceviri yazilacak tek ilan Yengec-Oglak", YALNIZ == ["CANCER_CAPRICORN"])
+for c in YALNIZ:
+    T.TOPLU["ilanlar"][c].pop("yalniz_ceviri")          # genel senaryolar bastan sona yenilemeyi dener; kendi senaryosu asagida
 MEDYA, UZAK = tempfile.mkdtemp(), "gdrive:sahte/DURUM"
 for p in P:
     for g, i in zip(p["gorseller"], range(12)):
@@ -148,7 +172,7 @@ class Magaza:
     """Ilan numarasina gore dogru sahteye gider; kota ortak."""
     def __init__(self, kota=5000):
         self.S = {p["ilan"]: Sahte(lid=int(p["ilan"]), aciklama=f"DIGITAL {p['cift']}.\n\nARTWORK NOTE\n" + E.ARTWORK_NOTE["en"], kota=kota,
-                                   ceviri={d: dict(title=f"{d} {p['cift']}", description=html.escape(t), tags=["a"]) for d, t in ESKI.items()}) for p in P}
+                                   ceviri={d: dict(title=f"{d} {p['cift']}", description=html.escape(t), tags=["a"]) for d, t in eski_cev(p["cift"]).items()}) for p in P}
 
     def _s(self, url):
         return self.S[re.search(r"/listings/(\d{10})", url)[1]]
@@ -213,15 +237,15 @@ def yazimlar(m):
     return {lid: len(s.yazim) for lid, s in m.S.items()}
 
 
-def kur(grup="1", **k):
+def kur(grup="1", ek=(), **k):
     m, d = Magaza(**k), tempfile.mkdtemp()
     Path(d, "DURUM").mkdir()
-    r = kos(m, "yedek", d, grup=grup)
+    r = kos(m, "yedek", d, *ek, grup=grup)
     assert r == 0 and not any(yazimlar(m).values()), r
     for p in P:
         x = T.TOPLU["ilanlar"][p["cift"]]
         x.update(yedek_kosu="1_1", yedek_sha256=json.loads(Path(d, "out", "TOPLU.json").read_text())["ilanlar"][p["ilan"]]["ilan_sha256"],
-                 ceviri_sha256=T.metin_sha({y: C.yeni(y, t, *T.burclar(p["cift"])) for y, t in ESKI.items()}))
+                 ceviri_sha256=T.metin_sha({y: C.yeni(y, t, *T.burclar(p["cift"])) for y, t in eski_cev(p["cift"]).items()}))
         Path(d, "yedek").mkdir(exist_ok=True)
         Path(d, "out", p["ilan"], "YEDEK").rename(Path(d, "yedek", p["ilan"]))
     return m, d
@@ -231,13 +255,13 @@ def yeni_mi(m, p):
     s, q = m.S[p["ilan"]], T.plan_kur(p["cift"])
     return (s.film == [] and [(html.unescape(x["alt_text"]), s.dosya[x["listing_image_id"]]) for x in s.R] == [(g["alt"], f"{p['cift']}/{g['dosya']}".encode()) for g in q["gorseller"]]
             and html.unescape(s.L["description"]) == q["aciklama"] and M.soru_govde(s.soru) == M.soru_govde(q["sorular"])
-            and all(html.unescape(s.cev[x]["description"]) == C.yeni(x, t, *T.burclar(p["cift"])) and s.cev[x]["title"] == f"{x} {p['cift']}" for x, t in ESKI.items()))
+            and all(html.unescape(s.cev[x]["description"]) == C.yeni(x, t, *T.burclar(p["cift"])) and s.cev[x]["title"] == f"{x} {p['cift']}" for x, t in eski_cev(p["cift"]).items()))
 
 
 def eski_mi(m, p):
     s = m.S[p["ilan"]]
     return (len(s.film) == 1 and [s.dosya[x["listing_image_id"]] for x in s.R] == [b"eski%d" % i for i in range(1, 13)] and html.unescape(s.L["description"]).startswith(f"DIGITAL {p['cift']}.")
-            and all(html.unescape(s.cev[x]["description"]) == t for x, t in ESKI.items()) and s.soru[0]["options"][1]["label"] == "Champagne Ivory")
+            and all(html.unescape(s.cev[x]["description"]) == t for x, t in eski_cev(p["cift"]).items()) and s.soru[0]["options"][1]["label"] == "Champagne Ivory")
 
 
 m, d = kur()
@@ -359,6 +383,60 @@ for ad in [x for x in ASIL["gruplar"] if x != "1"]:
     m, d = kur(grup=ad)
     r = [kos(m, "prova", d, grup=ad), kos(m, "yaz", d, grup=ad), all(yeni_mi(m, p) for p in P), kos(m, "kontrol", d, grup=ad), kos(m, "geri", d, grup=ad), all(eski_mi(m, p) for p in P)]
     kontrol(f"grup {ad}: {len(P)} ilan yazilir, geri okunur, yedege doner {r}", r == [0, 0, True, 0, 0, True])
+
+# --- yalniz ceviri: 26 Ara'da fazla sozle yenilenmis Yengec-Oglak
+P = [p for p in HEPSI if p["cift"] in YALNIZ]
+IK, X = ("--cift", YALNIZ[0]), T.TOPLU["ilanlar"][YALNIZ[0]]
+
+
+def yenilenmis():
+    """Ilan eski kodla (fazla soz kalarak) yenilenir, yeni yedek alinir, plan o yedege baglanir."""
+    X.pop("yalniz_ceviri", None)
+    asil, C.yengec = C.yengec, lambda d, t: t
+    try:
+        m, d = kur(grup="2", ek=IK)
+        assert kos(m, "yaz", d, *IK, grup="2") == 0
+    finally:
+        C.yengec = asil
+    k = tempfile.mkdtemp()
+    Path(k, "DURUM").mkdir()
+    for f in Path(d, "DURUM").iterdir():
+        Path(k, "DURUM", f.name).write_bytes(f.read_bytes())
+    s = m.S[P[0]["ilan"]]
+    s.yazim.clear()
+    asil_get = m.get                                     # Etsy'nin verdigi kopya yuklenen dosyayla bayt bayt ayni degildir
+
+    def cdn(url, timeout=None):
+        r = asil_get(url)
+        r.content += b"cdn"
+        return r
+    m.get = cdn
+    assert kos(m, "yedek", k, *IK, grup="2") == 0
+    Path(k, "yedek").mkdir()
+    Path(k, "out", P[0]["ilan"], "YEDEK").rename(Path(k, "yedek", P[0]["ilan"]))
+    X.update(yalniz_ceviri=True, yedek_sha256=json.loads(Path(k, "out", "TOPLU.json").read_text())["ilanlar"][P[0]["ilan"]]["ilan_sha256"],
+             ceviri_sha256=T.metin_sha({x: C.yeni(x, t, *T.burclar(YALNIZ[0])) for x, t in YENGECLI.items()}))
+    return m, k, s
+
+
+m, d, s = yenilenmis()
+once = {x: html.unescape(c["description"]) for x, c in s.cev.items()}
+kontrol("yalniz ceviri: prova PASS, degisecek tek sey 9 ceviri", not yeni_mi(m, P[0]) and kos(m, "prova", d, *IK, grup="2") == 0 and not s.yazim and
+        sorted(json.loads(Path(d, "out2", "TOPLU.json").read_text())["ilanlar"][P[0]["ilan"]]["degisecek"]) == sorted("aciklama_" + x for x in ESKI))
+r = kos(m, "yaz", d, *IK, grup="2")
+kontrol("yalniz ceviri: yaz tam 9 yazim, hepsi ceviri; ilan hedefte; ikinci kosu yazmaz", r == 0 and len(s.yazim) == 9 and all("/translations/" in str(x) for x in s.yazim) and yeni_mi(m, P[0])
+        and kos(m, "yaz", d, *IK, grup="2") == 0 and len(s.yazim) == 9)
+r = kos(m, "geri", d, *IK, grup="2")
+kontrol("yalniz ceviri: geri yalniz 9 ceviriyi doner, galeriye dokunmaz", r == 0 and len(s.yazim) == 18 and {x: html.unescape(c["description"]) for x, c in s.cev.items()} == once)
+m, d, s = yenilenmis()
+for f in Path(d, "DURUM").iterdir():
+    f.unlink()
+r = kos(m, "prova", d, *IK, grup="2"), kos(m, "yaz", d, *IK, grup="2")
+kontrol("yalniz ceviri: durum kaydi kayipsa prova FAIL, yaz DUR, yazim yok", r[0] == 1 and "durum kaydi" in str(r[1]) and not s.yazim)
+m, d = kur(grup="2", ek=IK)
+X.update(yalniz_ceviri=True, ceviri_sha256=T.metin_sha({x: C.yengec(x, t) for x, t in YENGECLI.items()}))
+r = kos(m, "yaz", d, *IK, grup="2")
+kontrol("yalniz ceviri: yedek yenilenmemis halse DUR, yazim yok", "yedek yenilenmis hal degil" in str(r) and not any(yazimlar(m).values()))
 
 # --- ilan kapisi: prova ve yaz'da ilk istekten ONCE, butun grupla bir kez; durursa hic istek yok; geri / kontrol / yedek kapiyi cagirmaz
 P = HEPSI[:5]

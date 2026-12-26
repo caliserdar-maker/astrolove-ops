@@ -4,6 +4,7 @@ run-name: dijital-cift-toplu ${{ inputs.mod }} grup ${{ inputs.grup }} ${{ input
 # yedek / prova / kontrol: SALT OKUMA. yaz: 12 gorsel + siparis kutulari + aciklama + 9 ceviri, eski film kalkar (confirm DIJITAL_TOPLU_CANLI + Serdar onayi). geri: yedege doner (confirm DIJITAL_TOPLU_GERI + Serdar onayi).
 # Gorseller, yedekler ve durum dosyalari Drive ASTROLOVE/TEMP/DIJITAL_CIFT altindadir (sha256 ile dogrulanir); depoya tasarim girmez.
 # Yazimdan sonra baslik, etiket ya da fiyati degisen ilan "geri" ile donmez (DUR): grup canlida onaylanana kadar bu ilanlarda baska is yapilmaz; yeni yedek ALINMAZ (eski hali silmez ama yeni hali yedekler).
+# Istisna: planda yalniz_ceviri olan ilan (Yengec-Oglak) yenilenmis halinin yedegine baglidir; "geri" onu 26 Ara haline dondurur, ilk hali ilk_yedek_kosu klasorundedir.
 permissions:
   actions: read
   contents: read
