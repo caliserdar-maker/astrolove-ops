@@ -540,7 +540,7 @@ kontrol("ayri okuma: degisen kutu, toplu okuma bayat olsa da FAIL", kos(s, "kont
 for mod in ("yedek", "prova"):
     s, d = kur(); __import__("shutil").rmtree(Path(d, "yedek_out"), ignore_errors=True); s.toplu_boz = lambda R, env: None if env else R[1]["images"][3].update(alt_text="bayat alt metin")
     r = say(s, mod, d); g = json.loads(next(Path(d, "yedek_out", T.ILANLAR[UC[1]]["listing_id"]).rglob("ILAN.json")).read_text())["gorsel"][3]["alt"] if mod == "yedek" else "Old 4"
-    kontrol(f"{mod}: toplu gorsel listesi bayatsa yalniz o ilan tekil okunur, bayat alt metin yedege girmez", r[0] == 0 and r[1] == 11 - 2 + 16 and g == "Old 4")
+    kontrol(f"{mod}: toplu gorsel listesi bayatsa yalniz o ilan tekil okunur, bayat alt metin yedege girmez", r[0] == 0 and r[1] == (17 - 4 if mod == "yedek" else 11 - 2) + 16 and g == "Old 4")
 
 
 def bayat_son(j, s):                                       # butun yazimlardan sonra tek istekli okuma hep eski ceviriyi gosterir
@@ -572,6 +572,11 @@ kontrol("plan: gorsel klasoru eslemesi yalniz var olan gruplar icin", set(ASIL["
 h = TO.Hazir(None, dict(listing_id=1))
 kontrol("Hazir: yazma yolu yok", not any(hasattr(h, a) for a in ("post", "put", "patch", "delete", "post_json", "put_json", "post_file", "_call")))
 kontrol("toplu: 150 ilan 2 parca, 4 istek", (lambda L: (TO.toplu(type("A", (), dict(get=lambda self, p, params=None, ok404=False: L.append(p) or dict(results=[dict(listing_id=i, inventory=dict(products=[1])) for i in params["listing_ids"].split(",")])))(), range(150)), len(L))[1])([]) == 4)
+
+s, d = kur(); __import__("shutil").rmtree(Path(d, "yedek_out"), ignore_errors=True); x = s.I[T.ILANLAR[UC[0]]["listing_id"]]; x.film[0].update(video_id=x.taban + 78, video_url=f"https://v.etsystatic.com/video/{x.taban + 78}.mp4")
+s.toplu_boz = lambda R, env: None if env else R[0]["videos"][0].update(video_id=1)
+r = say(s, "yedek", d); g = json.loads(next(Path(d, "yedek_out", T.ILANLAR[UC[0]]["listing_id"]).rglob("ILAN.json")).read_text())["film"]
+kontrol("yedek: toplu okuma eski filmi gosterse de yedege canlidaki film girer (ilan basina 5 + grup basina 2 istek)", r == (0, 17) and [v["id"] for v in g] == [x.taban + 78])
 
 # --- is akisi
 W = "(inputs.mod == 'yaz' && inputs.confirm == 'CIFT_POSTER_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'CIFT_POSTER_GERI')"

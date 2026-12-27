@@ -142,7 +142,7 @@ def iki_yol(is_, hazir, api):
 
 def oku(api, shop, isler, a):
     """yedek / prova / kontrol: yalniz GET. Grup toplu okunur (toplu_okuma), sonuc ilan ilan toplanir. Bkz. iki_yol."""
-    ozet, rc, hz = {}, 0, B.TO.toplu(api, [P["ilan"] for P, _ in isler], haric=("videos", "personalization") if a.mod == "kontrol" else ())      # ayri okumada film ve kutular kendi ucundan
+    ozet, rc, hz = {}, 0, B.TO.toplu(api, [P["ilan"] for P, _ in isler], haric=("videos", "personalization") if a.mod != "prova" else ())      # yedekte ve ayri okumada film ve kutular kendi ucundan
     for P, h in isler:
         sec(P)
         out, durum = Path(a.out, P["ilan"]), oku_json(Path(a.durum, P["ilan"] + ".json"))

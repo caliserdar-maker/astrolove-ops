@@ -12,6 +12,7 @@
    "ARIES_CANCER"
   ],
   "2a": [
+   "ARIES_GEMINI",
    "CANCER_CAPRICORN",
    "CANCER_GEMINI",
    "CANCER_LEO",
@@ -30,7 +31,6 @@
    "ARIES_CAPRICORN"
   ],
   "2": [
-   "ARIES_GEMINI",
    "ARIES_LIBRA",
    "ARIES_PISCES",
    "ARIES_SAGITTARIUS",
