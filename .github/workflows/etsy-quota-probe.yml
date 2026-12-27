@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
       - run: |
           set -euo pipefail
-          pip install -q requests==2.34.2
+          pip install -q requests==2.34.2 numpy==2.1.3 pillow==11.0.0 pyyaml==6.0.2
           curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
       - name: rclone.conf olustur
         env:
@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           umask 077; mkdir -p _work
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
-      - name: getShop (tek cagri)
+      - name: Toplu okuma olcumu (yalniz GET)
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
           ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
@@ -52,27 +52,8 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import os, sys
-          sys.path.insert(0, "scripts/etsy")
-          from etsy_common import Etsy, TokenStore, mask
-          k, s = os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", "")
-          mask(k); mask(s)
-          store = TokenStore(os.environ["TOKEN_FILE"], k, s)
-          if store.needs_refresh():
-              store.refresh()
-          import datetime
-          zaman = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-          try:
-              api = Etsy(store)
-              r = api.get(f"/shops/{os.environ['ETSY_SHOP_ID']}") or {}
-              satir = f"{zaman} | getShop OK | x-remaining-today: {api.remaining}"
-          except BaseException as e:  # SystemExit dahil: sonucu yine de yaz
-              satir = f"{zaman} | HATA: {str(e)[:200]}"
-          print(satir)
-          open("_kota.txt", "w").write(satir + "\n")
-          PY
-          rclone copyto _kota.txt "gdrive:ASTROLOVE/TEMP/ETSY_KOTA.txt" -q
+          python3 scripts/etsy/toplu_okuma_olc.py
+          rclone copy _out "gdrive:ASTROLOVE/TEMP/CIFT_POSTER/OLCUM_TOPLU" -q
       - name: Token geri yaz
         if: ${{ always() }}
         run: |
