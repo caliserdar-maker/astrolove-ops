@@ -48,7 +48,7 @@ def main(argv=None):
         return 0
     if any(not p["yedek_kosu"] or not p["yedek_sha256"] for p in P):
         T.dur("planda yedegi sabitlenmemis ilan var: " + ", ".join(p["cift"] for p in P if not p["yedek_sha256"]))
-    kopya(f"{a.uzak}/GORSEL_{a.grup}", "_paket")
+    kopya(f"{a.uzak}/GORSEL_{T.TOPLU['gorsel_klasoru'].get(a.grup, a.grup)}", "_paket")
     ac("_paket", a.medya)
     for p in P:
         kopya(f"{a.uzak}/{p['yedek_kosu']}/{p['ilan']}/YEDEK", Path(a.yedek, p["ilan"]))

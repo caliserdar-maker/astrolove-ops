@@ -123,12 +123,33 @@ class Magaza:
         self.istek += 1
         return Yanit(j, self.kota, kod)
 
+    toplu_n, toplu_eksik, toplu_boz, tek_boz = 0, None, None, None
+
+    def _ekli(self, x, ek):
+        """getListing / listings/batch + includes: olculen bicim (27 Ara 2026)."""
+        assert ek == "Images,Videos,Translations,Personalization"
+        return copy.deepcopy(dict(x.L, images=[dict(g, rank=i + 1) for i, g in enumerate(x.R)], videos=x.film, translations={d: dict(t, language=d) for d, t in x.cev.items()},
+                                  personalization=dict(personalization_questions=x.soru)))
+
     def _bul(self, url):
         m = re.fullmatch(r"(/shops/1)?/listings/(\d+)(.*)", url.replace(E.API, ""))
         return self.I[m[2]], m[3]
 
     def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
+        if method == "GET" and "/listings/batch" in url:
+            ids = params["listing_ids"].split(",")
+            assert 0 < len(ids) <= 100
+            self.toplu_n += 1
+            R = [dict(listing_id=int(i), inventory=copy.deepcopy(self.I[i].inv)) if url.endswith("/inventory") else self._ekli(self.I[i], params["includes"]) for i in ids if i != self.toplu_eksik]
+            if self.toplu_boz:
+                self.toplu_boz(R, url.endswith("/inventory"))
+            return self._yanit(dict(results=R))
         x, son = self._bul(url)
+        if method == "GET" and son == "" and "Translations" in str((params or {}).get("includes")):
+            j = self._ekli(x, params["includes"])
+            if self.tek_boz:
+                self.tek_boz(j, self)
+            return self._yanit(j)
         if method == "GET":
             if son.startswith("/translations/"):
                 return self._yanit(x.cev[son[-2:]])
@@ -309,7 +330,7 @@ kontrol("prova: uc ilan PASS, yazim yok", kos(s, "prova", d) == 0 and not s.yazi
 s.istek = 0
 kontrol("yaz: uc ilan (olagan, ayni burc, eski 5 renkli) tam istenen halde", kos(s, "yaz", d) == 0 and all(tamam(s, c) for c in UC))
 print("  olculen istek / ilan:", s.istek / 3)
-kontrol("yaz: istek sayisi tahminin altinda", 60 < s.istek / 3 < B.ISTEK)
+kontrol("yaz: istek sayisi tahminin altinda", 50 < s.istek / 3 < B.ISTEK)
 kontrol("yaz: her yukleme kaydi Drive'a yazildi", DRIVE["n"] >= 3 * 28)
 n = len(s.yazim)
 kontrol("ikinci kosu: biten ilanlar atlanir, yazim yok", kos(s, "yaz", d) == 0 and len(s.yazim) == n and [x[1] for x in json.loads(Path(d, "out", "RAPOR.json").read_text())] == ["ZATEN TAMAM"] * 3)
@@ -363,7 +384,7 @@ for c in (UC[0], UC[2]):
 # --- durma
 s, d = kur(); s.kes = 40; r = kos(s, "yaz", d); y = {b for _, b, _ in s.yazim}
 kontrol("ikinci ilanda hata: ilki tamam, ucuncuye hic dokunulmaz, rapor yazilir", r != 0 and tamam(s, UC[0]) and int(T.ILANLAR[UC[2]]["listing_id"]) not in y and [x[1][:5] for x in json.loads(Path(d, "out", "RAPOR.json").read_text())] == ["PASS", "DURDU"])
-s, d = kur(); s.kota, s.dus = 420, 1; r = kos(s, "yaz", d)
+s, d = kur(); s.kota, s.dus = 340, 1; r = kos(s, "yaz", d)
 kontrol("kota yetmezse sonraki ilana baslanmaz, yazilan ilan yarim kalmaz", r == 1 and tamam(s, UC[0]) and {b for _, b, _ in s.yazim} <= {int(T.ILANLAR[c]["listing_id"]) for c in UC[:2]} and json.loads(Path(d, "out", "RAPOR.json").read_text())[-1][1] == "KOTA YETMEDI")
 for ad, boz, soz in (("ilan taslak", lambda x: x.L.update(state="draft"), "yayinda degil"), ("isim kutusu baska burc", lambda x: x.soru[0].update(question_text="Name Under Leo"), "beklenen degil"),
                      ("satis olmus", lambda x: x.inv["products"][3]["offerings"][0].update(quantity=998), "adet"), ("metin degismis", lambda x: x.L.update(description="x"), "aciklama"),
@@ -463,6 +484,94 @@ def paket(adlar, eksik=None):
 
 kontrol("paket: parcalar birlesir, dosyalar cikar", paket(["ARIES_LEO/01_KAPAK.jpg", "ARIES_LEO/04_6_RENK.jpg"]) == ["ARIES_LEO/01_KAPAK.jpg", "ARIES_LEO/04_6_RENK.jpg"])
 kontrol("paket: eksik parca, yabanci ad ve klasor disina cikan ad -> DUR", all(str(paket(a_, e_)).startswith("DUR") for a_, e_ in ((["ARIES_LEO/01_KAPAK.jpg"] * 3, 1), (["ARIES_LEO/x.jpg"], None), (["../01_KAPAK.jpg"], None), (["TAURUS_VIRGO/01_KAPAK.jpg"], None))))
+
+# --- toplu okuma (toplu_okuma.py)
+def say(s, mod, d, **k):
+    n = s.istek
+    return kos(s, mod, d, **k), s.istek - n
+
+
+s, d = kur(); TO = B.TO
+r1, r2, r3 = say(s, "prova", d), say(s, "yaz", d), say(s, "kontrol", d)
+print("  olculen istek (3 ilan): prova", r1, "yaz", r2, "kontrol", r3)
+kontrol("istek: prova ilan basina 3, ayri okuma 5 (+ grup basina 2); yazim ilan basina 78", (r1, r3) == ((0, 11), (0, 17)) and r2[0] == 0 and r2[1] == 3 * 78 + 1)
+for ad, boz in (("ceviri", lambda x: x.cev["ja"].update(title="elle")), ("fiyat", lambda x: x.inv["products"][5]["offerings"][0]["price"].update(amount=1)), ("film", lambda x: x.film.append(dict(x.film[0], video_id=3))),
+                ("kutu", lambda x: x.soru[2].update(question_text="baska")), ("gorsel sirasi", lambda x: x.R.reverse()), ("etiket", lambda x: x.L.update(tags=["elle"]))):
+    s, d = kur(); lid = T.ILANLAR[UC[1]]["listing_id"]; boz(s.I[lid]); r = kos(s, "prova", d); o = json.loads(Path(d, "out", "TOPLU.json").read_text())["ilanlar"]
+    kontrol(f"prova: elle degisen {ad} yalniz o ilanda FAIL", r == 1 and [i for i in o if o[i]["sonuc"] == "FAIL"] == [lid])
+s, d = kur(); s.toplu_boz = lambda R, env: None if env else R[0]["translations"]["de"].update(description="bayat")
+kontrol("prova: toplu okuma bayat gelirse o ilan tekil uclardan okunur, dogru sonuc", say(s, "prova", d) == (0, 11 + 16))
+s, d = kur(); s.toplu_boz = lambda R, env: None if env else [x["translations"].pop("sv") for x in R] and None
+kontrol("prova: toplu okumada eksik gelen dil kendi ucundan okunur", say(s, "prova", d) == (0, 11 + 3))
+s, d = kur(); s.toplu_boz = lambda R, env: None if env else [x.update(videos=None, personalization=None, translations=["de"]) for x in R] and None
+kontrol("prova: beklenmeyen bicim tekil uclara doner", say(s, "prova", d) == (0, 11 + 3 * 11))
+for mod in ("yedek", "prova"):
+    s, d = kur(); s.toplu_eksik = T.ILANLAR[UC[1]]["listing_id"]; r = str(kos(s, mod, d))
+    kontrol(f"{mod}: toplu okumada ilan eksikse DUR", "eksik ilan" in r and s.toplu_eksik in r)
+s, d = kur(); s.toplu_boz = lambda R, env: R[0].update(inventory=None) if env else None
+kontrol("prova: toplu envanter bos gelirse DUR", "eksik ilan" in str(kos(s, "prova", d)))
+
+
+ILK = Magaza()
+
+
+def bayat_cev(j, s):                                       # EN taze, 9 ceviri hep yedekteki hal (karma bayatlik)
+    j["translations"] = {x: dict(t, language=x) for x, t in ILK.I[str(j["listing_id"])].cev.items()}
+
+
+for ne in ("kosudan once", "envanterden sonra"):
+    s, d = kur([UC[0]]); s.tek_boz = bayat_cev; elle = lambda x: x.cev["de"].update(title="elle")      # noqa: E731
+    if ne == "kosudan once":
+        elle(s.I[T.ILANLAR[UC[0]]["listing_id"]])
+    else:
+        s.araya = elle
+    r = str(kos(s, "yaz", d))
+    kontrol(f"yaz: {ne} elle degisen ceviri, toplu okuma bayat olsa da ezilmez", r.startswith("DUR") and s.I[T.ILANLAR[UC[0]]["listing_id"]].cev["de"]["title"] == "elle")
+for ad, boz, bayat in (("film", lambda x: x.film.append(dict(x.film[0], video_id=3)), lambda j, s: j.update(videos=j["videos"][:1])),
+                       ("kutu", lambda x: x.soru[2].update(question_text="baska"), lambda j, s: j["personalization"]["personalization_questions"][2].update(question_text="Your message"))):
+    s, d = kur([UC[0]]); s.araya, s.tek_boz = boz, bayat
+    kontrol(f"yaz: kosu sirasinda degisen {ad}, toplu okuma bayat olsa da sonda FAIL", kos(s, "yaz", d) == 1)
+for ad, boz, bayat in (("ceviri", lambda x: x.cev["de"].update(title="elle"), bayat_cev), ("film", lambda x: x.film.append(dict(x.film[0], video_id=3)), lambda j, s: j.update(videos=j["videos"][:1])),
+                       ("kutu", lambda x: x.soru[2].update(question_text="baska"), lambda j, s: j["personalization"]["personalization_questions"][2].update(question_text="Your message"))):
+    s, d = kur([UC[0]]); s.tek_boz = bayat; boz(s.I[T.ILANLAR[UC[0]]["listing_id"]])
+    kontrol(f"yaz: kosudan once elle degisen {ad}, toplu okuma bayat olsa da -> DUR, yazim yok", str(kos(s, "yaz", d)).startswith("DUR") and not s.yazim)
+s, d = kur([UC[0]]); kos(s, "yaz", d); s.I[T.ILANLAR[UC[0]]["listing_id"]].soru[2].update(question_text="baska"); s.toplu_boz = lambda R, env: None if env else R[0]["personalization"]["personalization_questions"][2].update(question_text="Your message")
+kontrol("ayri okuma: degisen kutu, toplu okuma bayat olsa da FAIL", kos(s, "kontrol", d) == 1)
+for mod in ("yedek", "prova"):
+    s, d = kur(); __import__("shutil").rmtree(Path(d, "yedek_out"), ignore_errors=True); s.toplu_boz = lambda R, env: None if env else R[1]["images"][3].update(alt_text="bayat alt metin")
+    r = say(s, mod, d); g = json.loads(next(Path(d, "yedek_out", T.ILANLAR[UC[1]]["listing_id"]).rglob("ILAN.json")).read_text())["gorsel"][3]["alt"] if mod == "yedek" else "Old 4"
+    kontrol(f"{mod}: toplu gorsel listesi bayatsa yalniz o ilan tekil okunur, bayat alt metin yedege girmez", r[0] == 0 and r[1] == 11 - 2 + 16 and g == "Old 4")
+
+
+def bayat_son(j, s):                                       # butun yazimlardan sonra tek istekli okuma hep eski ceviriyi gosterir
+    if any(y[2] == "/variation-images" for y in s.yazim):
+        j["translations"]["fr"]["description"] = "bayat"
+
+
+s, d = kur([UC[0]]); s.tek_boz = bayat_son
+kontrol("yaz: son kontrolde son denemeyi tekil uclar yapar", kos(s, "yaz", d) == 0 and tamam(s, UC[0]))
+s, d = kur([UC[0]]); kos(s, "yaz", d); x = s.I[T.ILANLAR[UC[0]]["listing_id"]]; x.R[2], x.R[3] = x.R[3], x.R[2]
+kontrol("ayri okuma: iki gorsel yer degistirmisse FAIL", kos(s, "kontrol", d) == 1)
+eski_post, kac = Magaza.post, []
+
+
+def kaydiran(self, url, **k):                              # 5. gorselden sonra galeri sirasi kayar
+    r = eski_post(self, url, **k); kac.append(1)
+    if len(kac) == 5:
+        x = self._bul(url)[0]; x.R[0], x.R[1] = x.R[1], x.R[0]
+    return r
+
+
+s, d = kur([UC[0]]); Magaza.post = kaydiran; r = str(kos(s, "yaz", d)); Magaza.post = eski_post
+kontrol("yaz: gorsel sirasi kayarsa hemen o gorselde DUR (6. gorsel yuklenmez)", "5. gorsel beklendigi gibi" in r and len(kac) == 5)
+_u = type("U", (), dict(remaining=1, get=lambda self, p, params=None, ok404=False: "UC"))()
+_h = TO.Hazir(_u, dict(listing_id=1, images=[], translations=dict(de=dict(language="fr", title="t", description="d", tags=[]), nl=dict(language="nl", title="t", description="d", tags=[]))), dict(products=[1]))
+kontrol("Hazir: baska ilanin ya da baska dilin kaydi verilmez, ucundan okunur", (_h.get("/listings/2/inventory"), _h.get("/listings/2", {"includes": "images"}), _h.get("/shops/1/listings/1/translations/de"), _h.get("/listings/1/images")) == ("UC",) * 4
+        and _h.get("/shops/1/listings/1/translations/nl")["language"] == "nl" and _h.get("/listings/1/inventory") == dict(products=[1]))
+kontrol("plan: gorsel klasoru eslemesi yalniz var olan gruplar icin", set(ASIL["gorsel_klasoru"]) <= set(ASIL["gruplar"]) and ASIL["gorsel_klasoru"] == {"2a": "2"})
+h = TO.Hazir(None, dict(listing_id=1))
+kontrol("Hazir: yazma yolu yok", not any(hasattr(h, a) for a in ("post", "put", "patch", "delete", "post_json", "put_json", "post_file", "_call")))
+kontrol("toplu: 150 ilan 2 parca, 4 istek", (lambda L: (TO.toplu(type("A", (), dict(get=lambda self, p, params=None, ok404=False: L.append(p) or dict(results=[dict(listing_id=i, inventory=dict(products=[1])) for i in params["listing_ids"].split(",")])))(), range(150)), len(L))[1])([]) == 4)
 
 # --- is akisi
 W = "(inputs.mod == 'yaz' && inputs.confirm == 'CIFT_POSTER_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'CIFT_POSTER_GERI')"

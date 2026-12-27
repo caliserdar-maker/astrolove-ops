@@ -130,19 +130,30 @@ def yaz(api, shop, isler, a, geri):
     return rc
 
 
+def iki_yol(is_, hazir, api):
+    """is_(okuyucu) -> 0 | 1. Toplu okumayla FAIL ya da DUR olursa eski yolla (her parca kendi ucundan) bir kez daha; son soz onun (DUR'u da oldugu gibi gecer)."""
+    try:
+        if not is_(hazir):
+            return 0
+    except SystemExit as e:
+        E.log(f"  toplu okuma: {str(e.code)[:160]}; tekil okunuyor")
+    return is_(B.TO.tekil(api))
+
+
 def oku(api, shop, isler, a):
-    """yedek / prova / kontrol: yalniz GET. Her ilan okunur, sonuc toplanir."""
-    ozet, rc = {}, 0
+    """yedek / prova / kontrol: yalniz GET. Grup toplu okunur (toplu_okuma), sonuc ilan ilan toplanir. Bkz. iki_yol."""
+    ozet, rc, hz = {}, 0, B.TO.toplu(api, [P["ilan"] for P, _ in isler], haric=("videos", "personalization") if a.mod == "kontrol" else ())      # ayri okumada film ve kutular kendi ucundan
     for P, h in isler:
         sec(P)
         out, durum = Path(a.out, P["ilan"]), oku_json(Path(a.durum, P["ilan"] + ".json"))
         if a.mod == "yedek":
-            r = B.yedek(api, shop, out)
+            r = iki_yol(lambda x: B.yedek(x, shop, out), hz[P["ilan"]], api)
             o = oku_json(out / "OZET.json")
             ozet[P["ilan"]] = dict(cift=P["cift"], sha256=o["ilan_sha256"], gorsel=o["gorsel"], film=o["film"], boylar=len(o["boylar"]), renkler=o["renkler"], ceviri=len(o["ceviri"]))
         else:
             Y, yeni, eski = h
-            r = B.kontrol(api, shop, Y, eski if a.mod == "prova" or a.hedef == "eski" else yeni, durum, out)
+            H = eski if a.mod == "prova" or a.hedef == "eski" else yeni
+            r = iki_yol(lambda x: B.kontrol(x, shop, Y, H, durum, out), hz[P["ilan"]], api)
             c = B.celiskiler(yeni["metin"], {x: dict(t, description=yeni["ceviri"].get(x, t["description"])) for x, t in Y["ceviri"].items()}) if a.mod == "prova" else {}
             eksik = sorted(set(B.DILLER) - set(Y["ceviri"]))
             r = 1 if r or c or eksik else 0
