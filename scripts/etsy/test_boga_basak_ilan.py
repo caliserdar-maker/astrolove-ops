@@ -140,11 +140,12 @@ class Sahte:
                 if self.film_ek and not self.film_gec:
                     self.film.append(self._film(8))
                 F = [f for f in self.film if f["video_id"] == 7]
-            if son == "/videos" and self.kota_film:          # ikinci film okumasinda (yuklemeden hemen once) kota biter
+            if son == "/videos" and self.kota_film:          # ilk film okumasinda (yuklemeden hemen once) kota biter
                 self.kota_film -= 1
                 if not self.kota_film:
                     return Yanit(dict(results=F), 5)
-            return y({"": dict(self.L, images=G), "/images": dict(results=G), "/inventory": self.inv, "/variation-images": dict(results=self.bag),
+            ek = dict(videos=F, translations={k: dict(t, language=k) for k, t in self.cev.items()}, personalization=dict(personalization_questions=self.soru)) if "Translations" in str((params or {}).get("includes")) else {}
+            return y({"": dict(self.L, images=G, **ek), "/images": dict(results=G), "/inventory": self.inv, "/variation-images": dict(results=self.bag),
                       "/personalization": dict(personalization_questions=self.soru), "/properties": dict(results=[dict(property_id=3, value_ids=[4])]),
                       "/videos": dict(results=F)}[son])
         if self._yaz(method, yol):
@@ -470,7 +471,7 @@ for ad, boz in (("baska film", lambda s: s.film.__setitem__(0, s._film(8))), ("e
     kontrol(f"film: {ad} -> DUR, yazim yok", str(kos(s, "film", d)).startswith("DUR") and not s.yazim)
 s, d = kurf(); s.film.clear()
 kontrol("film: ilan filmsizse yalniz yuklenir", kos(s, "film", d) == 0 and BAYT(s) == [b"yeni film"] and SIL(s) == [])
-s, d = kurf(kota_film=2)
+s, d = kurf(kota_film=1)
 kontrol("film: kota tabaninda yuklenmez, kilit kalmaz", str(kos(s, "film", d)).startswith("DUR: kota") and "film_suren" not in durum(d) and not s.yazim and [setattr(s, "kota_film", None), kos(s, "film", d)][1] == 0)
 s, d = kurf(); Path(d, "out", "YEDEK", "film_1_7.mp4").write_bytes(b"x")
 kontrol("film: eski filmin yedegi bozuksa DUR", "yedek filmi" in str(kos(s, "film", d)) and not s.yazim)

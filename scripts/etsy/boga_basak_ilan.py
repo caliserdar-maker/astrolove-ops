@@ -25,6 +25,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import etsy_common as E  # noqa: E402
+import toplu_okuma as TO  # noqa: E402
 
 PLANLAR = ("boga_basak_ilan.json", "boga_basak_ilan_2.json", "boga_basak_ilan_3.json")      # 1: 14 yeni gorsel + 13 boy (24 Ara 10:35 yazildi); 2: cerceve cumlesi, ceviri boy cumlesi, 2. gorsel (24 Ara 15:05 yazildi); 3: teslim + A4 notu, ornek isimli 10-14 (film degistikten sonra)
 PLAN_AD = os.environ.get("BB_PLAN") or PLANLAR[0]
@@ -133,11 +134,12 @@ def sirali(R):
 
 
 def canli_oku(api, shop):
-    """Ilanin tum hali (yalniz GET)."""
+    """Ilanin tum hali (yalniz GET). api duz istemciyse ilan, film, kutular ve 9 ceviri tek istekte okunur (toplu_okuma.tek)."""
+    api = api if isinstance(api, TO.Hazir) else TO.tek(api, LID)
     L = api.get(f"/listings/{LID}", params={"includes": "images"})
     inv = api.get(f"/listings/{LID}/inventory")
     R, G = sirali(L.get("images")), sirali((api.get(f"/listings/{LID}/images") or {}).get("results"))
-    if [x.get("listing_image_id") for x in R] != [x.get("listing_image_id") for x in G]:
+    if [(x.get("listing_image_id"), duz(x.get("alt_text"))) for x in R] != [(x.get("listing_image_id"), duz(x.get("alt_text"))) for x in G]:
         dur("gorsel listesi iki okumada farkli; biraz sonra yeniden kosulmali")
     renk = {int(x["value_ids"][0]): duz(x["values"][0]) for p in inv.get("products") or [] for x in p.get("property_values") or [] if int(x["property_id"]) == P_RENK}
     bag = {renk.get(int(x["value_id"]), str(x["value_id"])): int(x["image_id"]) for x in
@@ -400,10 +402,10 @@ def durum_kaydet(yol, d):
 def galeri_yaz(api, shop, H, Y, d, durum_yol):
     """Gorselleri hedef sirayla koyar: var olan siranin ustune, eksik sirayi sona, fazlayi siler. Yalniz yedekteki ya da bu aracin yukledigi gorsele dokunur."""
     bizim, asil = d.setdefault("bizim", {}), {g["id"]: g["sha256"] for g in Y["gorsel"]}      # gorsel no -> dosya ozeti
-    galeri_denetle(galeri_oku(api), Y, d)
+    R = galeri_oku(api)
+    galeri_denetle(R, Y, d)
     n = 0
-    for i, g in enumerate(H["galeri"]):
-        R = galeri_oku(api)
+    for i, g in enumerate(H["galeri"]):                   # R her yuklemeden sonra yeniden okunur ve dogrulanir; sonraki gorsel o okumaya dayanir
         A = [int(x["listing_image_id"]) for x in R]
         if i < len(A) and ayni_gorsel(A[i], g["sha"], asil, d) and duz(R[i].get("alt_text")) == g["alt"]:
             continue
@@ -418,7 +420,7 @@ def galeri_yaz(api, shop, H, Y, d, durum_yol):
         d.pop("suren")
         durum_kaydet(durum_yol, d)
         bek = [*A[:i], y, *A[i + 1:]]
-        tekrar_oku(lambda: [int(x["listing_image_id"]) for x in galeri_oku(api)], lambda x: x == bek, f"{i + 1}. gorsel")
+        R = tekrar_oku(lambda: galeri_oku(api), lambda R: [int(x["listing_image_id"]) for x in R] == bek, f"{i + 1}. gorsel")
         n += 1
         E.log(f"  gorsel {i + 1}/{len(H['galeri'])} {g['yol'].name}")
     A = [int(x["listing_image_id"]) for x in galeri_oku(api)]
@@ -468,7 +470,7 @@ def ceviri_yaz(api, shop, Y, H):
     ters = H["ad"] == "eski"
     for x, hedef_ in H["ceviri"].items():
         yol = f"/shops/{shop}/listings/{LID}/translations/{x}"
-        t = api.get(yol)
+        t = api.get(yol)                                  # her dil yazmadan hemen once KENDI ucundan: toplu okuma bayatsa elle degisen ceviri ezilirdi (inceleme 27 Ara)
         b, canli_b = H["baslik"][x] if H.get("baslik") else Y["ceviri"][x]["title"], duz(t.get("title"))
         if duz(t.get("description")) == hedef_ and canli_b == b:
             continue
@@ -487,7 +489,7 @@ def ceviri_yaz(api, shop, Y, H):
 
 
 def uygula(api, shop, Y, H, durum_yol, out):
-    C, d = canli_oku(api, shop), oku_json(durum_yol)
+    C, d = canli_oku(TO.tekil(api), shop), oku_json(durum_yol)      # yazma karari yalniz tekil okumayla: toplu okuma bayatsa elle degisiklik gorulmeden yazim baslardi (inceleme 27 Ara)
     kaydet(Path(out, "ONCE.json"), C)
     ilan_mi(C)
     if C["alan"]["state"] != "active":
@@ -538,7 +540,7 @@ def uygula(api, shop, Y, H, durum_yol, out):
 
 def kontrol(api, shop, Y, H, d, out, tur=1):
     for i in range(tur):
-        C = canli_oku(api, shop)
+        C = canli_oku(api if tur == 1 else TO.tekil(api) if i == tur - 1 else TO.tek(api, LID, haric=("videos", "personalization")), shop)      # yazimdan sonra film ve kutular (bu arac yazmaz, bayat okuma degisikligi gizler) kendi ucundan; son denemede her parca
         k = farklar(C, Y, H, d)
         if not k or i == tur - 1:
             break

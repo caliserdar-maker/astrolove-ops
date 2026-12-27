@@ -11,7 +11,7 @@
   "eski1": [
    "ARIES_CANCER"
   ],
-  "2": [
+  "2a": [
    "CANCER_CAPRICORN",
    "CANCER_GEMINI",
    "CANCER_LEO",
@@ -29,7 +29,7 @@
    "AQUARIUS_VIRGO",
    "ARIES_CAPRICORN"
   ],
-  "2b": [
+  "2": [
    "ARIES_GEMINI",
    "ARIES_LIBRA",
    "ARIES_PISCES",
@@ -72,6 +72,9 @@
    "SCORPIO_VIRGO",
    "TAURUS_TAURUS"
   ]
+ },
+ "gorsel_klasoru": {
+  "2a": "2"
  },
  "yedek": {
   "4570205473": {
