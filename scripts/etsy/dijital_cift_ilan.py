@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import etsy_common as E  # noqa: E402
+import toplu_okuma as TO  # noqa: E402
 from boga_basak_ilan import dur, duz, fiyat, indir, kaydet, oku_json, sha, sirali, tekrar_oku  # noqa: E402
 
 PLAN = json.loads(Path(__file__).with_name("dijital_cift_ilan.json").read_text(encoding="utf-8"))
@@ -113,9 +114,14 @@ def soru_oku(api):
 
 
 def canli_oku(api, shop):
-    """Ilanin tum hali (yalniz GET). Adet okunur ama karsilastirilmaz: satis olunca degisir ve bu arac envantere yazmaz."""
+    """Ilanin tum hali (yalniz GET). Adet okunur ama karsilastirilmaz: satis olunca degisir ve bu arac envantere yazmaz.
+    api duz istemciyse her parca kendi ucundan; toplu_okuma.Hazir ise eldeki kayittan okunur ve gorsel listesi ayrica kendi ucuyla karsilastirilir (kayit bayatsa DUR)."""
     lid = api.lid
     L = api.get(f"/listings/{lid}", params={"includes": "images"})
+    if isinstance(api, TO.Hazir):
+        G = (api.get(f"/listings/{lid}/images") or {}).get("results")
+        if [(x.get("listing_image_id"), duz(x.get("alt_text"))) for x in sirali(L.get("images"))] != [(x.get("listing_image_id"), duz(x.get("alt_text"))) for x in sirali(G)]:
+            dur("gorsel listesi iki okumada farkli")
     inv = api.get(f"/listings/{lid}/inventory")
     ceviri = {}
     for d in DILLER:
@@ -400,9 +406,22 @@ def yasak_denetle(shop, lid, H):
         E.ru_yazim_kapisi(m, yol, veri)
 
 
+def okuma_disi(e):
+    """Toplu / tek istekli okumanin bicimiyle ilgisiz durma: Etsy ya da token hatasi, kota. Yeniden okunmaz."""
+    return isinstance(e, SystemExit) and (not str(e).startswith("DUR") or "kota" in str(e))
+
+
 def kontrol(api, shop, Y, H, d, out, tur=1):
+    """tur > 1: yazimdan sonra. Film ve kutular kendi ucundan, kalani az istekle okunur; son denemede her parca kendi ucundan (son soz onun)."""
     for i in range(tur):
-        C = canli_oku(api, shop)
+        try:
+            C = canli_oku(api if i == tur - 1 else TO.tek(api, api.lid, haric=("videos", "personalization")), shop)
+        except (SystemExit, Exception) as e:
+            if i == tur - 1 or okuma_disi(e):
+                raise
+            E.log(f"  az istekli okuma: {str(e)[:160]}; yeniden okunuyor")
+            time.sleep(BEKLE_SN)
+            continue
         ilan_mi(C, api.lid)
         k = farklar(C, Y, H, d)
         if not k or i == tur - 1:

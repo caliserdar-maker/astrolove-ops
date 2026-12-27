@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dijital_cift_ceviri as C  # noqa: E402
 import dijital_cift_ilan as M  # noqa: E402
 import ilan_kapisi as K  # noqa: E402
+import toplu_okuma as TO  # noqa: E402
 
 E, dur, kaydet, oku_json, sha = M.E, M.dur, M.kaydet, M.oku_json, M.sha
 TOPLU = json.loads(Path(__file__).with_name("dijital_cift_toplu.json").read_text(encoding="utf-8"))
@@ -196,24 +197,43 @@ def yaz(api, shop, isler, a, geri):
     return rc
 
 
+def iki_yol(is_, hazir, api):
+    """is_(okuyucu) -> 0 | 1. Toplu okumayla FAIL ya da DUR olursa her parca kendi ucundan bir kez daha okunur; son soz onun. Kota yetersizligi okumayla ilgisizdir, yeniden okunmaz."""
+    if hazir:
+        try:
+            if not is_(hazir):
+                return 0
+        except (SystemExit, Exception) as e:
+            if M.okuma_disi(e):
+                raise
+            E.log(f"  toplu okuma: {str(e)[:160]}; tekil okunuyor")
+    return is_(api)
+
+
 def oku(api, shop, isler, a):
-    """yedek / prova / kontrol: yalniz GET. Bir ilandaki sorun digerlerinin okunmasini durdurmaz; sonuc toplanir."""
+    """yedek / prova / kontrol: yalniz GET. Grup toplu okunur (toplu_okuma; bkz. iki_yol). Bir ilandaki sorun digerlerinin okunmasini durdurmaz; sonuc toplanir."""
     ozet, rc = {}, 0
+    try:                                                   # yedekte film (geri onu yukler), ayri okumada film ve kutular kendi ucundan
+        hz = TO.toplu(api, [P["ilan"] for P, _ in isler], haric=dict(yedek=("videos",), kontrol=("videos", "personalization")).get(a.mod, ()))
+    except SystemExit as e:
+        if M.okuma_disi(e):
+            raise
+        E.log(f"  {e}; butun ilanlar tekil okunuyor")
+        hz = {}
     for P, h in isler:
         sec(P)
         api.lid = P["ilan"]
         out, durum = Path(a.out, P["ilan"]), oku_json(Path(a.durum, P["ilan"] + ".json"))
         try:
             if a.mod == "yedek":
-                r = M.yedek(api, shop, out)
+                r = iki_yol(lambda y: M.yedek(y, shop, out) or int(set(oku_json(out / "OZET.json")["ceviri"]) != set(M.DILLER)), hz.get(P["ilan"]), api)
                 x = oku_json(out / "OZET.json")
-                r = r or int(set(x["ceviri"]) != set(M.DILLER))
             elif a.mod == "prova":
                 galeri_bizim(P, h, durum)
-                r = M.prova(api, shop, h[0], h[1], durum, out)
+                r = iki_yol(lambda y: M.prova(y, shop, h[0], h[1], durum, out), hz.get(P["ilan"]), api)
                 x = oku_json(out / "PROVA.json")
             else:
-                r = M.kontrol(api, shop, h[0], h[2] if a.hedef == "eski" else h[1], durum, out)
+                r = iki_yol(lambda y: M.kontrol(y, shop, h[0], h[2] if a.hedef == "eski" else h[1], durum, out), hz.get(P["ilan"]), api)
                 x = dict(kotu=oku_json(out / "KONTROL.json")["kotu"])
         except SystemExit as e:
             if not str(e).startswith("DUR"):              # Etsy / token hatasi: devam edilmez
