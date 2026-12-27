@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import boga_basak_ilan as BB  # noqa: E402
 import dijital_cift_toplu as T  # noqa: E402
 import u2_env_koruma as EK  # noqa: E402
-from test_dijital_cift_sahte import Sahte, Token  # noqa: E402
+from test_dijital_cift_sahte import Sahte, Token, Yanit  # noqa: E402
 
 M, E, C, HATA, KOK = T.M, T.E, T.C, [], Path(__file__).resolve().parents[2]
 PILOT = M.PLAN["ilanlar"]["4633975933"]          # canlidaki Boga-Basak dijital
@@ -174,10 +174,20 @@ class Magaza:
         self.S = {p["ilan"]: Sahte(lid=int(p["ilan"]), aciklama=f"DIGITAL {p['cift']}.\n\nARTWORK NOTE\n" + E.ARTWORK_NOTE["en"], kota=kota,
                                    ceviri={d: dict(title=f"{d} {p['cift']}", description=html.escape(t), tags=["a"]) for d, t in eski_cev(p["cift"]).items()}) for p in P}
 
+        self.toplu_n, self.toplu_eksik, self.toplu_boz = 0, None, None
+
     def _s(self, url):
         return self.S[re.search(r"/listings/(\d{10})", url)[1]]
 
     def request(self, method, url, **k):
+        if "/listings/batch" in url:
+            ids, env = k["params"]["listing_ids"].split(","), url.endswith("/inventory")
+            assert method == "GET" and 0 < len(ids) <= 100
+            self.toplu_n += 1
+            R = [dict(listing_id=int(i), inventory=copy.deepcopy(self.S[i].inv)) if env else self.S[i].ekli(k["params"]["includes"]) for i in ids if i != self.toplu_eksik]
+            if self.toplu_boz:
+                self.toplu_boz(R, env)
+            return Yanit(dict(results=R), min(self.S[i].kota for i in ids))
         return self._s(url).request(method, url, **k)
 
     def post(self, url, **k):
@@ -376,6 +386,151 @@ r, f = girdi(ek=("--cift", "GEMINI_GEMINI"))
 kontrol("girdi: --cift ile yalniz o cift", r == 0 and len(f) == 12 and all("GEMINI_GEMINI" in x for x in f))
 kontrol("girdi: pakette beklenmeyen dosya -> DUR", "beklenmeyen" in str(girdi(kendi_ek=[("../x.jpg", b"")])[0]))
 kontrol("girdi: eksik gorsel -> DUR", str(girdi(eksik="10_DEEP_BLACK.jpg")[0]).startswith("DUR: gorsel"))
+
+# --- toplu okuma (toplu_okuma.py)
+def say(m, mod, d, *ek):
+    n = m.toplu_n + sum(s.istek for s in m.S.values())
+    return kos(m, mod, d, *ek), m.toplu_n + sum(s.istek for s in m.S.values()) - n
+
+
+def sonuc(d):
+    return {i: x["sonuc"] for i, x in json.loads(Path(d, "out2", "TOPLU.json").read_text())["ilanlar"].items()}
+
+
+TO, L1 = T.TO, P[1]["ilan"]
+m, d = kur()
+yed = m.toplu_n + sum(s.istek for s in m.S.values())
+r1, r2, r3 = say(m, "prova", d), say(m, "yaz", d), say(m, "kontrol", d)
+print("  olculen istek (5 ilan): yedek", yed, "prova", r1, "yaz", r2, "kontrol", r3)
+kontrol("istek: yedek ilan basina 4, prova 3, ayri okuma 5 (+ grup basina 2), yazim 73", (yed, r1, r3) == (22, (0, 17), (0, 27)) and r2 == (0, 5 * 73 + 1))
+EL = {"ceviri": lambda s: s.cev["ja"].update(title="elle"), "fiyat": lambda s: s.inv["products"][0]["offerings"][0]["price"].update(amount=1), "film": lambda s: s.film.append(s._film(3)),
+      "kutu": lambda s: s.soru[2].update(question_text="baska"), "etiket": lambda s: s.L.update(tags=["elle"]), "aciklama": lambda s: s.L.update(description="elle")}
+for ad, boz in EL.items():
+    m, d = kur()
+    boz(m.S[L1])
+    r = kos(m, "prova", d)
+    kontrol(f"prova: elle degisen {ad} yalniz o ilanda FAIL", r == 1 and [i for i, x in sonuc(d).items() if x == "FAIL"] == [L1])
+m, d = kur()
+m.toplu_boz = lambda R, env: None if env else R[0]["translations"]["de"].update(description="bayat")
+kontrol("prova: toplu okuma bayatsa o ilan tekil okunur, dogru sonuc", say(m, "prova", d) == (0, 17 + 15))
+m, d = kur()
+m.toplu_boz = lambda R, env: None if env else [x["translations"].pop("sv") for x in R] and None
+kontrol("prova: eksik gelen dil kendi ucundan okunur", say(m, "prova", d) == (0, 17 + 5))
+m, d = kur()
+m.toplu_boz = lambda R, env: None if env else [x.update(videos=None, personalization=None, translations=["de"]) for x in R] and None
+kontrol("prova: beklenmeyen bicim tekil uclara doner", say(m, "prova", d) == (0, 17 + 5 * 11))
+m, d = kur()
+m.toplu_eksik = L1
+kontrol("prova: toplu okumada ilan eksikse butun ilanlar tekil okunur", say(m, "prova", d) == (0, 2 + 5 * 15))
+m, d = kur()
+m.toplu_boz = lambda R, env: R[0].update(inventory=None) if env else None
+kontrol("prova: toplu envanter bossa butun ilanlar tekil okunur", say(m, "prova", d) == (0, 2 + 5 * 15))
+m, d = kur()
+for s in m.S.values():
+    s.kota = 100
+kontrol("prova: kota yetmezse FAIL ve ikinci okuma yok", say(m, "prova", d) == (1, 17))
+for mod in ("yedek", "prova"):
+    m, d = kur()
+    m.toplu_boz = lambda R, env: None if env else R[1]["images"][3].update(alt_text="bayat alt metin")
+    r = say(m, mod, d)
+    g = json.loads(Path(d, "out", L1, "YEDEK", "ILAN.json").read_text())["gorsel"][3]["alt"] if mod == "yedek" else "Old card 4"
+    kontrol(f"{mod}: toplu gorsel listesi bayatsa yalniz o ilan tekil okunur, bayat alt metin yedege girmez", r == (0, (22 - 3 if mod == "yedek" else 17 - 2) + 15) and g == "Old card 4")
+m, d = kur()
+m.S[L1].film = []
+m.toplu_boz = lambda R, env: None if env else R[1].update(videos=[Sahte()._film(7)])
+kontrol("yedek: kaldirilmis film toplu okumada bayat gorunse de yedege girmez", kos(m, "yedek", d) == 0 and json.loads(Path(d, "out", L1, "YEDEK", "ILAN.json").read_text())["film"] == [])
+m, d = kur()
+m.toplu_boz = lambda R, env: None if env else (R[0].pop("price"), R[1].update(videos=[None]))
+kontrol("prova: bozuk kayit kosuyu cokertmez, tekil okunur", kos(m, "prova", d) == 0)
+m, d = kur()
+kos(m, "yaz", d)
+m.toplu_boz = lambda R, env: None if env else R[0]["translations"]["de"].update(description="bayat")
+kontrol("ayri okuma: toplu okuma bayat FAIL verirse tekil okunur, PASS", say(m, "kontrol", d) == (0, 27 + 15))
+m, d = kur()
+asil_req = m.request
+
+
+def hatali(method, url, **k):
+    return Yanit({}, 5000, 400) if "/listings/batch" in url else asil_req(method, url, **k)
+
+
+m.request = hatali
+kontrol("prova: Etsy hatasinda durur, tekil yola sapmaz", str(kos(m, "prova", d)).startswith("HATA") and not sum(s.istek for s in m.S.values()) > 5 * 15)
+m, d = kur()
+s = m.S[P[0]["ilan"]]
+s.tek_boz = lambda j, _: j["translations"].update({x: dict(title=c["title"], description=html.escape(C.yeni(x, eski_cev(P[0]["cift"])[x], *T.burclar(P[0]["cift"]))), tags=c["tags"], language=x) for x, c in s.cev.items()})
+kontrol("yaz: tek istekli okuma cevirileri yanlislikla yazilmis gosterse de hepsi yazilir (yazmadan once kendi ucundan)", kos(m, "yaz", d) == 0 and yeni_mi(m, P[0]))
+_cag = []
+for e_, bek in ((SystemExit("HATA: 500"), 1), (SystemExit("DUR: kota sert tabani"), 1), (SystemExit("DUR: x"), 2), (KeyError("price"), 2)):
+    _cag.clear()
+
+    def _is(o, e_=e_):
+        _cag.append(o)
+        if o == "hazir":
+            raise e_
+        return 0
+    try:
+        T.iki_yol(_is, "hazir", "api")
+    except SystemExit:
+        pass
+    kontrol(f"iki_yol: {e_!r} -> {'tekil okunur' if bek == 2 else 'aynen gecer'}", len(_cag) == bek)
+_cag.clear()
+kontrol("iki_yol: FAIL tekil okunur, son soz onun", T.iki_yol(lambda o: _cag.append(o) or 1, "hazir", "api") == 1 and _cag == ["hazir", "api"])
+BAYAT = {"film": lambda j, s: j.update(videos=[s._film(7)]), "kutu": lambda j, s: j["personalization"]["personalization_questions"][2].update(question_text="Left name"),
+         "ceviri": lambda j, s: j["translations"]["ja"].update(title="ja " + P[0]["cift"])}
+for ad, bayat in BAYAT.items():
+    m, d = kur()
+    s = m.S[P[0]["ilan"]]
+    s.tek_boz = bayat
+    EL[ad](s)
+    kontrol(f"yaz: kosudan once elle degisen {ad}, tek istekli okuma bayat olsa da -> DUR, yazim yok", str(kos(m, "yaz", d)).startswith("DUR") and not any(yazimlar(m).values()))
+m, d = kur()
+kos(m, "yaz", d)
+s = m.S[P[0]["ilan"]]
+iyi, kutu = copy.deepcopy(s.film), copy.deepcopy(s.soru)
+s.film.append(s._film(3))
+m.toplu_boz = lambda R, env: None if env else R[0].update(videos=[])
+kontrol("ayri okuma: geri gelen film, toplu okuma bayat olsa da FAIL", kos(m, "kontrol", d) == 1)
+s.film = iyi
+s.soru[2]["question_text"] = "baska"
+m.toplu_boz = lambda R, env: None if env else R[0]["personalization"].update(personalization_questions=kutu)
+kontrol("ayri okuma: degisen kutu, toplu okuma bayat olsa da FAIL", kos(m, "kontrol", d) == 1)
+s.soru = kutu
+s.R[2], s.R[3] = s.R[3], s.R[2]
+kontrol("ayri okuma: iki gorsel yer degistirmisse FAIL", kos(m, "kontrol", d) == 1)
+
+
+def bozuk_yaz(tek_boz):
+    m, d = kur()
+    m.S[P[0]["ilan"]].tek_boz = tek_boz
+    return kos(m, "yaz", d), m
+
+
+r, m = bozuk_yaz(lambda j, s: j["translations"]["fr"].update(description="bayat"))
+kontrol("yaz: son kontrolde son denemeyi tekil uclar yapar", r == 0 and all(yeni_mi(m, p) for p in P))
+r, m = bozuk_yaz(lambda j, s: j["images"].reverse() or [x.update(rank=i + 1) for i, x in enumerate(j["images"])])
+kontrol("yaz: son kontrolde gorsel listesi bayatsa DUR yerine yeniden okunur, sonunda tekil", r == 0 and all(yeni_mi(m, p) for p in P))
+for ad in ("film", "kutu"):
+    m, d = kur()
+    s = m.S[P[0]["ilan"]]
+    sil = s.request
+
+    def araya(method, url, *a, s=s, sil=sil, ad=ad, **k):      # film kaldirildiktan SONRA (son yazim) biri filmi / kutuyu degistirir, tek istekli okuma eski hali gosterir
+        r = sil(method, url, *a, **k)
+        if method == "DELETE" and "/videos/" in url:
+            iyi = copy.deepcopy(s.soru)
+            s.tek_boz = lambda j, _: j.update(videos=[], personalization=dict(personalization_questions=iyi))
+            if ad == "kutu":
+                s.soru[2]["question_text"] = "baska"
+            else:
+                s.degis_film = True
+        elif getattr(s, "degis_film", False) and method == "GET" and url.endswith("/videos"):
+            s.degis_film = False
+            s.film.append(s._film(3))
+        return r
+    s.request = araya
+    r = kos(m, "yaz", d)
+    kontrol(f"yaz: son yazimdan sonra degisen {ad}, tek istekli okuma bayat olsa da FAIL", r == 1 and not DRIVE[P[0]["ilan"] + ".json"].get("bitti"))
 
 # --- oteki gruplar: yedek, prova, yaz, kontrol, geri
 for ad in [x for x in ASIL["gruplar"] if x != "1"]:

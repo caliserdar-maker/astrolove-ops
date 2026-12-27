@@ -121,6 +121,25 @@ def idler(ad):
         return [r["listing_id"] for r in csv.DictReader(f)]
 
 
+def bayat_mi(api, ham, shop, ids, tekler, yaz=print):
+    """Yazim kosusundan hemen sonra: toplu kayit ve getListing (ekli), tekil uclarla ayni mi? 2 + ilan basina 15 istek."""
+    api.get(f"/shops/{shop}")
+    if int(ham.remaining) < BASLANGIC:
+        raise SystemExit(f"DUR: hak {ham.remaining} < {BASLANGIC}")
+    p = {"listing_ids": ",".join(ids)}
+    B = {str(x["listing_id"]): x for x in api.get("/listings/batch", params={**p, "includes": INC})["results"]}
+    V = {str(x["listing_id"]): x for x in api.get("/listings/batch/inventory", params=p)["results"]}
+    toplam = []
+    for i in tekler:
+        G = api.get(f"/listings/{i}", params={"includes": INC})
+        t = tekil(api, shop, i)
+        f1, f2 = fark(B[i], V[i], t), [x for x in fark(G, None, t) if not x.startswith("envanter")]
+        toplam += f1 + f2
+        yaz(f"{ids.index(i) + 1}. ilan: guncelleme {t['ilan'].get('updated_timestamp')} (toplu {B[i].get('updated_timestamp')}), simdi {int(time.time())} | toplu fark {f1 or 'YOK'} | getListing fark {f2 or 'YOK'}")
+    yaz(f"istek {api.n} | kalan hak {ham.remaining}")
+    return toplam
+
+
 if __name__ == "__main__":
     k, s = os.environ["ETSY_API_KEY"], os.environ["ETSY_SHARED_SECRET"]
     mask(k), mask(s)
@@ -128,4 +147,9 @@ if __name__ == "__main__":
     if st.needs_refresh():
         st.refresh()
     E = Etsy(st)
+    if os.environ.get("ILANLAR"):
+        I = os.environ["ILANLAR"].split(",")
+        ISTEK = 60
+        bayat_mi(Okur(E), E, os.environ["ETSY_SHOP_ID"], I, [I[-1], I[-2], I[0]])
+        sys.exit(0)
     olc(Okur(E), E, os.environ["ETSY_SHOP_ID"], idler("pod78_ids.csv"), idler("dijital78_ids.csv"), "_out")

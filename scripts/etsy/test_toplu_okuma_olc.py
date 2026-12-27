@@ -53,4 +53,22 @@ try:
     raise AssertionError("dusuk hakta durmadi")
 except SystemExit:
     pass
-print("test 4/4 PASS")
+class _A:
+    remaining, bayat = 500, False
+
+    def get(self, y, params=None, ok404=False):
+        TR = {d: dict(language=d, title="T", description="D", tags=["x"]) for d in T.DILLER}
+        L = dict(listing_id=1, title="t", images=[dict(rank=1, listing_image_id=5)], videos=[], translations=TR, personalization=dict(personalization_questions=[1]))
+        if self.bayat and y == "/listings/batch":
+            L = dict(L, translations=dict(TR, de=dict(TR["de"], title="eski")))
+        if y == "/listings/batch":
+            return dict(results=[L])
+        INV = dict(products=[1])
+        return {"batch/inventory": dict(results=[dict(listing_id=1, inventory=INV)])}.get(y[10:]) or (L if y == "/listings/1" else {"inventory": INV, "images": dict(results=L["images"]), "videos": dict(results=[]),
+                "personalization": L["personalization"]}.get(y.split("/")[-1]) or TR.get(y.split("/")[-1], {}))
+
+
+for b, bek in ((False, []), (True, ["ceviri:de:title"])):
+    a = _A(); a.bayat = b
+    assert T.bayat_mi(T.Okur(a), a, "S", ["1"], ["1"], lambda x: None) == bek, (b,)
+print("test 6/6 PASS")

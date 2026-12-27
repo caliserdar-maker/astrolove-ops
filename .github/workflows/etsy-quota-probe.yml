@@ -50,11 +50,10 @@ jobs:
           ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
           ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
           TOKEN_FILE: _work/ETSY_TOKEN.json
-          TEK: "1"
+          ILANLAR: "4570153208,4570138967,4570154042,4570139913,4570140539,4570161266,4570147149,4570162562,4570148769,4570163968,4570149603"
         run: |
           set -euo pipefail
           python3 scripts/etsy/toplu_okuma_olc.py
-          rclone copy _out "gdrive:ASTROLOVE/TEMP/CIFT_POSTER/OLCUM_TOPLU" -q
       - name: Token geri yaz
         if: ${{ always() }}
         run: |

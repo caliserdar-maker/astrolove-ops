@@ -48,6 +48,7 @@ class Sahte:
         self.R = [self._gorsel(100 + i, f"Old card {i}", 1500) for i in range(1, n_gorsel + 1)]
         self.cev = copy.deepcopy(ceviri)
         self.film, self.film_bayt = [self._film(7)] if film else [], {7: b"film"}
+        self.istek, self.tek_boz = 0, None                  # tek_boz(kayit, sahte): tek istekli okumanin cevabini bozar (bayat okuma)
         self.soru, self.film_gec = self._soru(soru), 0      # film_gec: yuklenen film bu kadar okumada listede gorunmez
 
     def _soru(self, qs):
@@ -64,12 +65,19 @@ class Sahte:
     def galeri(self):
         return [dict(x, rank=i + 1) for i, x in enumerate(self.R)]
 
+    def ekli(self, ek, G=None, Q=None, F=None):
+        """getListing / listings/batch + includes: olculen bicim (27 Ara 2026)."""
+        assert ek == "Images,Videos,Translations,Personalization"
+        return copy.deepcopy(dict(self.L, images=G or self.galeri(), videos=self.film if F is None else F, translations={d: dict(t, language=d) for d, t in self.cev.items()},
+                                  personalization=dict(personalization_questions=Q or self.soru)))
+
     def _yaz(self, m, yol):
         self.yazim.append((m, yol))
         self._eski = [self.bayat, self.galeri(), self.soru, list(self.film)]
         return self.kes == len(self.yazim)
 
     def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
+        self.istek += 1
         yol = url.replace(E.API, "")
         y = lambda j, kod=200: Yanit(j, self.kota, kod)     # noqa: E731
         kisa = yol.replace("/shops/1", "")
@@ -83,6 +91,11 @@ class Sahte:
             if self._eski and self._eski[0] > 0 and son in ("", "/personalization", "/videos"):
                 self._eski[0] -= 1
                 _, G, Q, F = self._eski
+            if son == "" and "Translations" in str((params or {}).get("includes")):
+                j = self.ekli(params["includes"], G, Q, F)
+                if self.tek_boz:
+                    self.tek_boz(j, self)
+                return y(j)
             if son.startswith("/translations/"):
                 t = self.cev.get(son.rsplit("/", 1)[1])
                 return y(t) if t else y({}, 404)
@@ -112,6 +125,7 @@ class Sahte:
         return y({}, 400) if self.kayip == len(self.yazim) else y(dict(self.L))
 
     def post(self, url, files=None, data=None, headers=None, timeout=None):
+        self.istek += 1
         yol = url.replace(E.API, "")
         assert yol in (f"/shops/1/listings/{self.lid}/images", f"/shops/1/listings/{self.lid}/videos"), url
         if self._yaz("POST", yol):
