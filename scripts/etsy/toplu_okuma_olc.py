@@ -93,6 +93,17 @@ def olc(api, ham, shop, poster, dijital, out, yaz=print):
     yaz(f"poster: {ozet([i for i in ids if i in poster], sonuc['ilan'])}")
     yaz(f"dijital: {ozet([i for i in ids if i in dijital], sonuc['ilan'])}")
     yaz("envanterde urunlu ilan: %d" % sum(bool(((x.get("inventory") or x) or {}).get("products")) for x in sonuc["envanter"].values()))
+    if os.environ.get("TEK"):          # getListing ayni ekleri 9 dille tam getiriyor mu; toplu kayitla ayni mi (2 istek)
+        for ad, i in (("poster", poster[0]), ("dijital", dijital[0])):
+            L, T = api.get(f"/listings/{i}", params={"includes": INC}), sonuc["ilan"][i]
+            yaz(f"{ad} getListing: {ozet([i], {i: L})} | toplu kayittan farkli alan: {sorted(k for k in {*L, *T} if L.get(k) != T.get(k)) or 'YOK'}")
+        D = api.get(f"/listings/{poster[0]}", params={"includes": "images"})
+        yaz(f"yalniz images istenince bos gelen: {sorted(k for k in L if k not in D or (D[k] is None and L[k] is not None))} | anahtar farki {sorted({*L} ^ {*D})}")
+        ham_kayit["tek_images"] = D
+        Path(out).mkdir(exist_ok=True)
+        Path(out, "TOPLU_OKUMA_TEK.json").write_text(json.dumps({**ham_kayit, "ilan": 0, "envanter": 0, "toplu_poster": sonuc["ilan"][poster[0]], "env_poster": sonuc["envanter"][poster[0]]}, ensure_ascii=False), encoding="utf-8")
+        yaz(f"istek {api.n} | kalan hak {kota()}")
+        return {}
     farklar = {}
     for ad, i in (("poster", poster[0]), ("dijital", dijital[0])):
         tek = tekil(api, shop, i)
