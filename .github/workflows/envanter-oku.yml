@@ -1,6 +1,6 @@
 name: envanter-oku
 # SALT OKUMA (Etsy'ye yazma YOK): ilan envanteri + ilan alanlari + kargo profili karsilastirmasi (Serdar 22 Eki, "sold out" arastirmasi).
-# Cikti: Drive TEMP/BURC_GIFT_20261022/envanter_oku_<run>/. scripts/etsy/envanter_oku.py
+# Cikti: Drive TEMP/DIJITAL_ILAN_ayniay/alan_oku_<run>/. scripts/etsy/envanter_oku.py
 # mod=hat (4 Ara 2026, Siparis-Hatti-Tamamlama B, KARARLAR_20261204_171): TUM aktif ilanlarin Format / Color / Size + kisisellestirme alan adlari
 #   (scripts/etsy/hat_envanter_oku.py; ilan basina kota_kapisi, 50 ilanlik partiler, receipt YOK, log'a tablo YOK). ids yok sayilir.
 #   Cikti: gizli Drive TEMP/HAT_TAMAMLAMA_<hedef_tarih | TR gunu>/envanter_<kosu>/ENVANTER.csv + ENVANTER_OZET.json (yarim kosu: ENVANTER_YARIM.csv).
@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           if [ "$MOD" = "hat" ]; then python3 scripts/etsy/hat_envanter_oku.py --out _out --parti 50
           elif [ "$MOD" = "kutu" ]; then python3 scripts/etsy/kutu_etiket_oku.py --out _out
-          else python3 scripts/etsy/envanter_oku.py --ids "$IDS" --out _out; fi
+          else python3 scripts/etsy/ilan_alan_oku.py --ids "$IDS" --out _out; fi
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
         env: {MOD: "${{ inputs.mod }}", HT: "${{ inputs.hedef_tarih }}"}
@@ -78,7 +78,7 @@ jobs:
             elif [ "$MOD" = "hat" ]; then [ -n "${HT:-}" ] || HT=$(TZ=Europe/Istanbul date +%Y%m%d)
               H="gdrive:ASTROLOVE/TEMP/HAT_TAMAMLAMA_${HT}/envanter_${GITHUB_RUN_ID}"
               rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEMP/HAT_TAMAMLAMA_${HT}/envanter_${GITHUB_RUN_ID}"                 || { echo "::error::Drive yazimi"; exit 1; }
-            else rclone copy _out "gdrive:ASTROLOVE/TEMP/BURC_GIFT_20261022/envanter_oku_${GITHUB_RUN_ID}" -q && echo "Cikti: envanter_oku_${GITHUB_RUN_ID}"; fi
+            else rclone copy _out "gdrive:ASTROLOVE/TEMP/DIJITAL_ILAN_ayniay/alan_oku_${GITHUB_RUN_ID}" -q && echo "Cikti: envanter_oku_${GITHUB_RUN_ID}"; fi
           fi
       - if: always()
         run: rm -rf _work ~/.config/rclone
