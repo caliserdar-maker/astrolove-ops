@@ -296,7 +296,21 @@ with zipfile.ZipFile(z, "w") as f:
         for p in sorted(Path(MEDYA, "ARIES", t).glob("*")):
             if t == "poster" or int(p.name[:2]) < 9:
                 f.write(p, f"{t}/{p.name}")
+B, PK = z.read_bytes(), z.parent
+z.unlink()
+for i in range(3):
+    Path(PK, f"ARIES.parca{i}").write_bytes(B[i * (len(B) // 3 + 1):(i + 1) * (len(B) // 3 + 1)])
+z = GI.birlestir(PK, "ARIES")
 GI.ac(z, "ARIES", m2)
+for sil in (1, 2):
+    Path(PK, f"ARIES.parca{sil}").rename(Path(PK, "x"))
+    try:
+        GI.birlestir(PK, "ARIES")
+        kontrol(f"paket: {sil}. parca eksikse DUR", False)
+    except SystemExit as e:
+        kontrol(f"paket: {sil}. parca eksikse DUR", "ARIES gorsel paketi" in str(e.code))
+    Path(PK, "x").rename(Path(PK, f"ARIES.parca{sil}"))
+z = GI.birlestir(PK, "ARIES")
 kontrol("paket: 22 dosyadan 28 gorsel, ozetler tutuyor", all(len(M.dosyalar(TOPLU["ilanlar"][n]["gorseller"], Path(m2, "ARIES", T.TABLO[n][1]), "gorsel")) == 14 for n in HEPSI[:2]))
 with zipfile.ZipFile(z, "a") as f:
     f.writestr("../kotu.txt", "x")
