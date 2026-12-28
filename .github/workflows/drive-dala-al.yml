@@ -1,79 +1,47 @@
 name: drive-dala-al
-
-# Drive dosyalarini (ASTROLOVE altinda) bir claude/* dalina commit eder; .zip istenirse acilir.
-# Claude'un sandbox'i Drive'dan buyuk dosya indiremez; bu yuzden runner -> dal -> git pull.
-# Yalniz claude/ ile baslayan dallara yazar. Etsy YOK, Drive'a yazma YOK.
-
+# GECICI (dal yedi-taslak-dogrula): SALT OKUMA. Yedi taslagin Drive klasorleri dijital-ilan.yml'deki adimla birlestirilir, ozetler planla karsilastirilir. Etsy YOK, Drive'a yazma YOK.
 permissions:
-  contents: write
-
+  contents: read
 on:
   workflow_dispatch:
-    inputs:
-      dosyalar:
-        description: "ASTROLOVE altinda dosya yollari, ; ile ayrilmis"
-        required: true
-      dal:
-        description: "Hedef dal (claude/ ile baslamali)"
-        required: true
-      dizin:
-        description: "Daldaki hedef dizin"
-        required: true
-      zip_ac:
-        description: "true: .zip dosyalari hedef dizine acilir (zip'in kendisi commit edilmez)"
-        type: boolean
-        default: true
-
 jobs:
-  al:
+  oku:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Dal denetimi
-        env:
-          DAL: ${{ inputs.dal }}
-          DIZIN: ${{ inputs.dizin }}
-        run: |
-          case "$DAL" in claude/*) ;; *) echo "DUR: dal claude/ ile baslamali" >&2; exit 1;; esac
-          case "$DIZIN" in /*|*..*|.github*) echo "DUR: gecersiz dizin" >&2; exit 1;; esac
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.dal }}
-      - name: rclone
-        env:
+      - run: bash scripts/rclone_kur.sh
+      - env:
           RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           set -euo pipefail
-          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1
-          mkdir -p ~/.config/rclone; umask 077
+          umask 077; mkdir -p ~/.config/rclone
           printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
-          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
-            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi
-      - name: Indir + commit
-        env:
-          DOSYALAR: ${{ inputs.dosyalar }}
-          DAL: ${{ inputs.dal }}
-          DIZIN: ${{ inputs.dizin }}
-          ZIP_AC: ${{ inputs.zip_ac }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$DIZIN" /tmp/al
-          IFS=';' read -ra L <<< "$DOSYALAR"
-          for y in "${L[@]}"; do
-            y="$(echo "$y" | xargs)"; [ -n "$y" ] || continue
-            ad="$(basename "$y")"
-            rclone copyto "gdrive:ASTROLOVE/$y" "/tmp/al/$ad"
-            sha256sum "/tmp/al/$ad" | tee -a "$GITHUB_STEP_SUMMARY"
-            if [ "$ZIP_AC" = "true" ] && [[ "$ad" == *.zip ]]; then
-              unzip -o -q "/tmp/al/$ad" -d "$DIZIN"
-            else
-              cp "/tmp/al/$ad" "$DIZIN/"
-            fi
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"; fi
+          python3 - > adim.sh <<'P'
+          import re
+          y = open(".github/workflows/dijital-ilan.yml", encoding="utf-8").read()
+          a = y.split('            rclone copy "$HEDEF/GORSEL" _medya -q\n')[1].split("          fi\n      - name: Etsy kilidi")[0]
+          print('set -euo pipefail\nrclone copy "$HEDEF/GORSEL" _medya -q\n' + re.sub(r"(?m)^ {12}", "", a))
+          P
+          for u in gokmetro venusgulu akor dolunay kadehkonusmasi gerisayim bakim; do
+            rm -rf _medya _eski _yeni; mkdir _medya
+            MOD=degistir URUN=$u HEDEF=gdrive:ASTROLOVE/TEMP/DIJITAL_ILAN_$u bash adim.sh
+            URUN=$u python3 - <<'P'
+          import hashlib, json, os, sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts/etsy")
+          import dijital_ilan_ac as D
+          u = os.environ["URUN"]; H = lambda p: hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else "YOK"
+          y = D.yeni_liste(u); eski = D.plan_kur(u); ara = D.plan_kur(u, D.ayikla(y, D.MEDYA))
+          for ad, P, k in (("eski", eski, "_eski"), ("yeni", ara, "_medya")):
+              kotu = [g["dosya"] for g in P["gorseller"] + P["dosyalar"] if H(Path(k, g["dosya"])) != g["sha256"]] + [f["dosya"] for f in P["dosyalar"] if Path(k, f["dosya"]).stat().st_size != f["bayt"]]
+              boy = [g["dosya"] for g in P["gorseller"] if Path(k, g["dosya"]).is_file() and D.jpg_boy(Path(k, g["dosya"]).read_bytes()) != D.GORSEL_BOY]
+              print("SONUC", u, ad, len(P["gorseller"]), len(P["dosyalar"]), "PASS" if not kotu and not boy else f"FAIL {kotu} {boy}", flush=True)
+          if u == "bakim":
+              for p in sorted(Path("_medya").glob("*")):
+                  if ".parca" not in p.name: print("OZET", p.name, H(p), p.stat().st_size, D.jpg_boy(p.read_bytes()) if p.suffix == ".jpg" else "", "ESKI" if Path("_eski", p.name).is_file() and H(Path("_eski", p.name)) == H(p) else "YENI")
+          P
           done
-          find "$DIZIN" -type f -exec sha256sum {} + | sort -k2 | tee -a "$GITHUB_STEP_SUMMARY"
-          git config user.name "astrolove-ops"; git config user.email "actions@users.noreply.github.com"
-          git add -A "$DIZIN"
-          git diff --cached --quiet && { echo "degisiklik yok"; exit 0; }
-          git commit -qm "drive-dala-al: $DIZIN (${GITHUB_RUN_ID})"
-          git push origin "HEAD:$DAL"
+          rm -rf ~/.config/rclone
