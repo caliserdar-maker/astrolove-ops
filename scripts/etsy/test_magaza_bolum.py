@@ -44,20 +44,18 @@ K.dokunulmaz = lambda: set(DOK)
 
 
 class Magaza:
-    def __init__(self, kota=5000, bolum=ESKI, yayinda=CANLI, boz=None, kes=None, sayi=0, yut=False, fazla=(), eksik=0, donuk=None, silik=None, ret=None, bos=False, sonda=False):
-        self.sonda = sonda
+    def __init__(self, kota=5000, bolum=ESKI, yayinda=CANLI, boz=None, kes=None, sayi=0, yut=False, fazla=(), eksik=0, donuk=None, silik=None, ret=None, sonda=False, karistir=False):
+        self.sonda, self.karistir = sonda, karistir
         self.eksik = eksik; self.donuk, self.silik, self.ret, self.okundu = donuk, silik, ret, {}
-        self.S = [dict(shop_section_id=n, title=html.escape(a), rank=i, active_listing_count=1) for i, (a, n) in enumerate(bolum)]
+        self.S = [dict(shop_section_id=n, title=html.escape(a), rank=i) for i, (a, n) in enumerate(bolum)]
         self.L = {i: dict(listing_id=int(i), state="active" if i in yayinda else "draft", shop_section_id=YER.get(i, 59765723), title="t" + i, description="d", views=1, price=dict(amount=1)) for i in HEDEF}
-        for x in self.S if bos else []:
-            x["active_listing_count"] = 0
         self.kota, self.boz, self.kes, self.sayi, self.yut, self.fazla, self.yazim = kota, boz, kes, sayi, yut, list(fazla), []
 
     def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
         yol, y = url.replace(E.API, ""), lambda j, k=200: Yanit(j, self.kota, k)
         if method == "GET":
             if yol == "/shops/1/sections":
-                return y(dict(count=len(self.S) + self.sayi, results=[dict(x) for x in self.S]))
+                return y(dict(count=len(self.S) + self.sayi, results=[dict(x, active_listing_count=sum(l["state"] == "active" and l["shop_section_id"] == x["shop_section_id"] for l in [*self.L.values(), *self.fazla])) for x in self.S]))
             if yol == "/shops/1/shop-sections/listings":
                 r = [x for x in [*self.L.values(), *self.fazla] if x["shop_section_id"] == params["shop_section_ids"]]
                 return y(dict(count=len(r) + self.eksik, results=r[params["offset"]:params["offset"] + 100]))
@@ -77,6 +75,8 @@ class Magaza:
             return y({})
         if method == "PUT":
             next(x for x in self.S if x["shop_section_id"] == int(re.fullmatch(r"/shops/1/sections/(\d+)", yol).group(1)))["title"] = html.escape(data["title"])
+            if self.karistir:          # Etsy adi degisen bolumu sona atarsa
+                next(x for x in self.S if x["shop_section_id"] == int(yol.rsplit("/", 1)[1]))["rank"] = 99
         elif method == "POST":
             assert yol == "/shops/1/sections" and set(data) == {"title"}
             self.S.append(dict(shop_section_id=100 + len(self.S), title=html.escape(data["title"]), rank=len(self.S)))
@@ -92,13 +92,14 @@ class Magaza:
         return {html.unescape(x["title"]): x["shop_section_id"] for x in self.S}
 
 
-def kos(s, mod, ilan="hepsi", confirm=K.CONFIRM):
-    d = tempfile.mkdtemp()
+def kos(s, mod, ilan="hepsi", confirm=K.CONFIRM, liste="guncel"):
+    d, once_ = tempfile.mkdtemp(), K.LISTE
     E.requests.request, E.TokenStore = s.request, Token
     try:
-        r = K.main(["--mod", mod, "--confirm", confirm, "--ilan", ilan, "--out", d])
+        r = K.main(["--mod", mod, "--confirm", confirm, "--ilan", ilan, "--out", d, "--liste", liste])
     except SystemExit as e:
         r = str(e.code)
+    K.LISTE = once_
     return r, {p.name: json.loads(p.read_text()) for p in Path(d).iterdir()}
 
 
@@ -115,9 +116,9 @@ kontrol("pilot: 15 bolum + bosalacak 2, numaralar ayni, YALNIZ pilot tasindi; en
         and [y for m, y, _ in s.yazim if m == "PATCH"] == [f"/shops/1/listings/{AY}"] and s.L[AY]["shop_section_id"] == 59765723 and s.yazim[0][2] == {"title": "Playing & Question Cards"}
         and [m for m, *_ in s.yazim] == ["POST"] * 3 + ["PUT"] * 9 + ["PATCH"], (r, s.yazim))
 e2 = [*ESKI, ("Zodiac Acrylic Plaques", 14), ("Zodiac Glass Plaques", 15)]
-x = Magaza(bolum=e2); [q.update(active_listing_count=0) for q in x.S if q["shop_section_id"] in (14, 15)]; r, c = kos(x, "yaz", AY)
+x = Magaza(bolum=e2); r, c = kos(x, "yaz", AY)
 kontrol("eski plaket bolumleri (yayinda ilan yok) durdurmaz ve degismez; 19 bolum", r == 0 and len(x.ad()) == 19 and x.ad()["Zodiac Acrylic Plaques"] == 14 and x.ad()["Zodiac Glass Plaques"] == 15 and len(x.yazim) == 13, (r, x.yazim))
-x = Magaza(bolum=e2); kontrol("plaket bolumunde yayinda ilan varsa DUR", "listede olmayan bolum" in str(kos(x, "yaz", AY)[0]) and not x.yazim)
+x = Magaza(bolum=e2, fazla=[dict(listing_id=7, state="active", title="Plaket", shop_section_id=14)]); kontrol("plaket bolumunde yayinda ilan varsa DUR", "listede olmayan bolum" in str(kos(x, "yaz", AY)[0]) and not x.yazim)
 PLANDA.update(ana_ilan=62207406, set_ikili=60204164, set_uclu=60204164)
 kontrol("planlardan biri yanlis (eski) numara: hicbiri tasinmaz", "ana_ilan.json" in str(kos(s, "yaz")[0]) and len(s.yazim) == 13)
 PLANDA["ana_ilan"] = 60204164
@@ -139,7 +140,7 @@ s = Magaza(ret="Playing"); r, _ = kos(s, "yaz", AY)
 kontrol("Etsy en uzun adi reddederse baska hicbir sey degismez", r != 0 and set(s.ad()) == {a for a, _ in ESKI} and len(s.yazim) == 1, r)
 for ad, s, bekle, n in (("confirm yanlis", Magaza(), "--confirm", 0), ("listede olmayan ilan", Magaza(), "--ilan", 0), ("ilan bos", Magaza(), "--ilan", 0), ("taslak no", Magaza(), "tasinacaklar arasinda degil", 0), ("kota az", Magaza(kota=90), "kota", 0), ("kesik bolum listesi", Magaza(sayi=1), "kesik", 0),
                         ("bilinmeyen bolum", Magaza(bolum=[*ESKI, ("Mugs", 9)]), "listede olmayan bolum", 0), ("eski ve yeni ad birlikte", Magaza(bolum=[*ESKI, ("2027 Couple Calendars", 9)]), "hem eski hem yeni", 0),
-                        ("sinir 20 asilir", Magaza(bolum=[*ESKI, *[(a, 20 + i) for i, a in enumerate(DOK)]], bos=True), "sinir asilir", 0), ("eski adi olmayan bolum yok", Magaza(bolum=[x for x in ESKI if x[0] != "Pet Zodiac Posters"]), "bolum bulunamadi: ['Pet", 0), ("bolum sonda kayboldu", Magaza(sonda=True), "bolumler plandaki gibi degil", 13),
+                        ("sinir 20 asilir", Magaza(bolum=[*ESKI, *[(a, 20 + i) for i, a in enumerate(DOK)]]), "sinir asilir", 0), ("eski adi olmayan bolum yok", Magaza(bolum=[x for x in ESKI if x[0] != "Pet Zodiac Posters"]), "bolum bulunamadi: ['Pet", 0), ("bolum sonda kayboldu", Magaza(sonda=True), "bolumler plandaki gibi degil", 13),
                         ("bolum eksik", Magaza(bolum=ESKI[:1] + ESKI[2:]), "bulunamadi", 0), ("bolum no farkli", Magaza(bolum=[ESKI[0], ("Couple Zodiac Posters", 5), *ESKI[2:]]), "bolum no", 0), ("bosalan bolum no farkli", Magaza(bolum=[("Any Two Signs Posters", 5), *ESKI[1:]]), "bolum no", 0),
                         ("ayni adli iki bolum", Magaza(bolum=[*ESKI, ("Couple Zodiac Posters", 9)]), "ayni adli", 0), ("kesik ilan listesi", Magaza(eksik=3), "listesi kesik", 0), ("yazim islenmedi", Magaza(yut=True), "geri okunmadi", 1),
                         ("ilanin basligi degisti", Magaza(boz=dict(title="x")), "degisen baska alan ['title']", 13), ("ilan yayindan dustu", Magaza(boz=dict(state="inactive")), "['state']", 13)):
@@ -190,7 +191,8 @@ kontrol("liste sirasi = magazanin bugunku sirasi (panelde suruklemek gerekmez); 
 s = magaza28(); r, c = kos(s, "kuru", "", ""); P28 = c.get("PLAN.json", {})
 kontrol("20 ad kuru: yazim yok; 17 ad degisir, 1 bolum acilir, HICBIR ilan tasinmaz, unutulan yok", r == 0 and not s.yazim and len(P28["ad_degisecek"]) == 17 and P28["acilacak"] == ["Zodiac Gift Tags"] and P28["tasinacak"] == {} and not P28["listede_olmayan"], (r, P28))
 once = copy.deepcopy(s.L); r, c = kos(s, "yaz")
-kontrol("20 ad yaz: 1 POST + 17 PUT, ilana HIC yazilmaz; iki noktali ad ilk PUT", r == 0 and [m for m, *_ in s.yazim] == ["POST"] + ["PUT"] * 17 and s.L == once and s.yazim[1][2]["title"] == "Our Chord: MP3 & Poster", (r, s.yazim))
+kontrol("20 ad yaz: 1 POST + 17 PUT, ilana HIC yazilmaz; ilk yazim musteriye gorunmeyen iki noktali ad, gorunen bolumler en son", r == 0 and [m for m, *_ in s.yazim] == ["PUT", "POST"] + ["PUT"] * 16 and s.L == once and s.yazim[0][2]["title"] == "Our Chord: MP3 & Poster"
+        and {x[2]["title"] for x in s.yazim[-4:]} == {"Printed Couple Posters", "Long Distance Love Set", "Eclipse Guides", "Funny Gifts & Door Signs"}, (r, s.yazim))
 kontrol("20 ad yaz: canlida tam onayli 20 ad, eski 19 numara ayni", sorted(s.ad()) == sorted(ONAYLI) and [x["shop_section_id"] for x in s.S][:19] == [x["shop_section_id"] for x in CANLI28["bolumler"]] and all(s.ad()[b["ad"]] == b["no"] for b in B if b.get("no")))
 yer = lambda i: next(a for a, n in s.ad().items() if n == s.L[i]["shop_section_id"])     # noqa: E731
 kontrol("yayindaki her yeni urun kendi adli bolumunde", {i: yer(i) for i in ("4647267092", "4647667842", "4647291324", "4647639934", "4647765248", "4647046047")} == {"4647267092": "Long Distance Love Set", "4647667842": "Eclipse Guides",
@@ -201,17 +203,29 @@ for i in [i for i, L in s.L.items() if L["state"] == "draft"]:          # her ta
 r, _ = kos(s, "yaz"); kontrol("taslaklar yayina girince hepsi kendi adli bolumune tasinir", r == 0 and all(yer(i) == HEDEF[i] for i in HEDEF), (r, {i: yer(i) for i in HEDEF if yer(i) != HEDEF[i]}))
 yalniz = [a for a in ONAYLI if a not in ("Printed Couple Posters", "Printed Zodiac Posters", "Digital Posters", "2027 Calendars", "Funny Gifts & Door Signs", "Cat & Dog Posters")]
 kontrol("her yeni urunun bolumunde baska urun yok", all(list(HEDEF.values()).count(a) == 1 for a in yalniz))
-for ad_, no_ in (("Zodiac Glass Plaques", 61978701), ("Printable Zodiac Posters", 62121262)):
-    x = magaza28(); next(q for q in x.S if q["shop_section_id"] == no_)["active_listing_count"] = 1; r, _ = kos(x, "yaz")
-    kontrol(f"{ad_} bolumunde yayinda ilan varsa DUR, hicbir sey yazilmaz", "bos olmaliydi" in str(r) and not x.yazim, r)
-x = magaza28(ret="Our Chord"); r, _ = kos(x, "yaz"); kontrol("Etsy iki noktali adi reddederse eski adlarin hicbiri degismez", r != 0 and [m for m, *_ in x.yazim] == ["POST", "PUT"] and set(a["title"] for a in CANLI28["bolumler"]) < set(x.ad()), (r, x.yazim))
+for ad_, no_ in (("Zodiac Glass Plaques", 61978701), ("Printable Zodiac Posters", 62121262), ("Bos bir oyun bolumu", 62207404), ("Aynı Ay'in bolumu", 62220289)):
+    x = magaza28(fazla=[dict(listing_id=8, state="active", title="Yabanci", shop_section_id=no_)]); r, _ = kos(x, "yaz"); r2, c2 = kos(x, "kuru")
+    kontrol(f"{ad_}: listemizde olmayan yayindaki ilan varsa DUR, hicbir sey yazilmaz; kuru yalniz uyarir", "beklenmeyen yayindaki ilan" in str(r) and not x.yazim and r2 == 0 and len(c2["PLAN.json"]["sayim_farki"]) == 1, r)
+x = magaza28(); [kos(x, "yaz")]; x.fazla.append(dict(listing_id=8, state="active", title="Plaket", shop_section_id=61978701)); n = len(x.yazim); r, _ = kos(x, "yaz")
+kontrol("ad degistikten SONRA da ayni koruma (yanlislikla yayina giren plaket)", "beklenmeyen yayindaki ilan" in str(r) and len(x.yazim) == n, r)
+x = magaza28(karistir=True); r, _ = kos(x, "yaz"); kontrol("ad degisince sira bozulursa ilk (gorunmeyen) yazimda DUR", "DEGISTI" in str(r) and len(x.yazim) == 1, (r, x.yazim))
+x = magaza28(); [x.L[i_].update(state="active") for i_ in ("4647300326", "4647668990", "4647633091")]; r, _ = kos(x, "yaz"); yx = {html.unescape(q["title"]): q["shop_section_id"] for q in x.S}
+kontrol("bugun yayina giren uc urun ayni kosuda kendi bolumune tasinir, baska ilana yazilmaz", r == 0 and sorted(y.rsplit("/", 1)[1] for m, y, _ in x.yazim if m == "PATCH") == ["4647300326", "4647633091", "4647668990"]
+        and [x.L[i_]["shop_section_id"] for i_ in ("4647300326", "4647668990", "4647633091")] == [yx["Venus & Mars Signs"], yx["Draw Your Constellation"], yx["Funny Gifts & Door Signs"]], (r, x.yazim))
+x = magaza28(ret="Our Chord"); r, _ = kos(x, "yaz"); kontrol("Etsy iki noktali adi reddederse eski adlarin hicbiri degismez", r != 0 and [m for m, *_ in x.yazim] == ["PUT"] and set(a["title"] for a in CANLI28["bolumler"]) == set(x.ad()), (r, x.yazim))
 x = magaza28(kes=9); r, _ = kos(x, "yaz"); x.kes = None; r2, _ = kos(x, "yaz"); kontrol("20 ad kesinti: sonraki kosu kaldigi yerden bitirir, cift bolum yok", r != 0 and r2 == 0 and sorted(x.ad()) == sorted(ONAYLI) and len(x.S) == 20, (r, r2))
-# geri alma: gercek geri listesi, 20 adli magazada
-s = magaza28(); kos(s, "yaz"); once = copy.deepcopy(s.L); n = len(s.yazim)
-K.LISTE = BURASI / "magaza_bolumleri_geri_20261228.json"; r, _ = kos(s, "yaz"); eski28 = {x["title"]: x["shop_section_id"] for x in CANLI28["bolumler"]}
-kontrol("geri alma: 28 Ara'daki 19 ad ayni numaralarla geri gelir, ilana yazilmaz; yeni bolum bos kalir", r == 0 and {a: v for a, v in s.ad().items() if a != "Zodiac Gift Tags"} == eski28 and s.L == once and [m for m, *_ in s.yazim[n:]] == ["PUT"] * 17, (r, s.ad()))
-K.LISTE = BURASI / "magaza_bolumleri_geri_20261228.json"; s = magaza28(kes=9); K.LISTE = GERCEK; kos(s, "yaz"); s.kes = None; K.LISTE = BURASI / "magaza_bolumleri_geri_20261228.json"; r, _ = kos(s, "yaz")
-kontrol("yarida kalan yazim da geri alinir", r == 0 and {a: v for a, v in s.ad().items() if a != "Zodiac Gift Tags"} == eski28, r); K.LISTE = GERCEK
+# geri alma: canli liste dosyasi degismeden, is akisindaki yolla (--liste geri)
+eski28 = {x["title"]: x["shop_section_id"] for x in CANLI28["bolumler"]}; etiketsiz = lambda s: {a: v for a, v in s.ad().items() if a != "Zodiac Gift Tags"}     # noqa: E731
+s = magaza28(); kos(s, "yaz"); once = copy.deepcopy(s.L); n = len(s.yazim); r, _ = kos(s, "yaz", liste="geri")
+kontrol("geri alma: 28 Ara'daki 19 ad ayni numaralarla geri gelir, ilana yazilmaz; yeni bolum bos kalir", r == 0 and etiketsiz(s) == eski28 and s.L == once and [m for m, *_ in s.yazim[n:]] == ["PUT"] * 17, (r, s.ad()))
+s = magaza28(kes=9); kos(s, "yaz"); s.kes = None; r, _ = kos(s, "yaz", liste="geri"); kontrol("yarida kalan yazim da geri alinir", r == 0 and etiketsiz(s) == eski28, r)
+s = magaza28(); r, _ = kos(s, "yaz", liste="geri"); kontrol("geri listesi hic degismemis magazada bir sey yazmaz, bolum acmaz", r == 0 and not s.yazim and s.ad() == eski28, (r, s.yazim))
+s = magaza28(); [L.update(state="active") for L in s.L.values()]; r0, _ = kos(s, "yaz"); r, _ = kos(s, "yaz", liste="geri")
+kontrol("butun urunler yayindayken de geri alinir: adlar eski, hicbir ilan plaket bolumunde kalmaz", r0 == r == 0 and etiketsiz(s) == eski28 and not [1 for L in s.L.values() if L["shop_section_id"] in (61978701, 61962604)], (r0, r))
+GERI = json.loads((BURASI / K.LISTELER["geri"]).read_text(encoding="utf-8"))
+kontrol("geri listesi ayni ilanlari ve ayni bolumleri tanir", {i for b in GERI["bolumler"] for i in b.get("ilanlar", [])} == set(HEDEF) and {b.get("no") for b in GERI["bolumler"]} == {b.get("no") for b in B})
+isakis = (BURASI.parents[1] / ".github/workflows/magaza-bolum.yml").read_text(encoding="utf-8")
+kontrol("is akisi: liste girdisi betikteki adlarla ayni ve betige gider", f"options: [{', '.join(K.LISTELER)}], default: guncel" in isakis and '--liste "$LISTE"' in isakis)
 
 # ------------------------------------------------ taslak / yayin araci: ad degismeden once ve sonra
 P = dict(bolum="Couple Printable Art", urun="merkur")

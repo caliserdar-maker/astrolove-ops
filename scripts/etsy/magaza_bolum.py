@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Magaza bolumleri (Serdar 28 Ara 2026 13:53, 20 ad; onceki 24 Ara, 15 ad). Liste: magaza_bolumleri.json, sirasi magazadaki siradir ("eski": ayni numaranin onceki adlari; "bosken": ilk ad degisikliginde yayinda ilani olmamali;
-"bosalan": ilanlari tasinan, bos kalinca musteriye gorunmeyen, silinmeyen bolum; "yersiz": 20 bolumde yeri olmayan, henuz yayinda olmayan urun planlari). Geri alma: magaza_bolumleri_geri_20261228.json.
+"""Magaza bolumleri (Serdar 28 Ara 2026 13:53, 20 ad; onceki 24 Ara, 15 ad). Liste: magaza_bolumleri.json, sirasi magazadaki siradir ("eski": ayni numaranin onceki adlari; "varsa": yalniz canlida varsa beklenir, acilmaz;
+"bosalan": ilanlari tasinan, bos kalinca musteriye gorunmeyen, silinmeyen bolum; "yersiz": 20 bolumde yeri olmayan, henuz yayinda olmayan urun planlari). 
+Geri alma: --liste geri (magaza_bolumleri_geri_20261228.json: 28 Ara'daki adlar); canli liste dosyasi degismez.
+Her kosuda: ana bolumler ve takvim disindaki bolumlerde yayindaki ilan sayisi, listemizden orada olmasi beklenenle ayni olmali; degilse yaz modu ilk yazimdan once DURUR.
 
   --mod kuru : SALT OKUMA. Canli bolumler, yapilacak ad degisikligi / yeni bolum / ilan tasima: PLAN.json.
-  --mod yaz  : --confirm MAGAZA_BOLUM_YAZ (is akisinda serdar-yayin onayi) + --ilan <no> (pilot) | hepsi. Sira: eksik bolum acilir (en uzun ad once: Etsy kabul etmezse
-               baska hicbir sey degismemis olur), eski bolumun adi degisir (iki noktali ad once, ayni nedenle; bolum SILINMEZ, numarasi ayni kalir), YALNIZ YAYINDAKI ilanin YALNIZ bolumu degisir. Her adim geri okunur; ilanin baska alani degisirse DUR. Yeniden kosulabilir: yapilmis adim atlanir.
+  --mod yaz  : --confirm MAGAZA_BOLUM_YAZ (is akisinda serdar-yayin onayi) + --ilan <no> (pilot) | hepsi. Sira: once musteriye gorunmeyen iki noktali bir ad denenir (ad, numara ve sira geri okunur; Etsy
+               kabul etmezse baska hicbir sey degismemis olur), eksik bolum acilir (en uzun ad once), bos bolumlerin, en son da gorunen bolumlerin adi degisir (bolum SILINMEZ, numarasi ayni kalir), YALNIZ YAYINDAKI ilanin YALNIZ bolumu degisir. Her adim geri okunur; ilanin baska alani degisirse DUR. Yeniden kosulabilir: yapilmis adim atlanir.
 Basili ilan (ilan_plani) ancak yeni bolum numarasi kendi planinda "bolum_yeni" olarak yaziliysa tasinir; yoksa ilanin kendi araci onu taniyamaz.
 Taslaga ASLA yazilmaz: updateListing taslagi yayina alir (CLAUDE.md). Bolum sirasi (rank) API'den yazilamaz, Etsy sayfasindan ayarlanir.
 Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
@@ -21,8 +23,10 @@ import ana_ilan_ac as A  # noqa: E402
 
 E = A.E
 CONFIRM = "MAGAZA_BOLUM_YAZ"
-LISTE = Path(__file__).with_name("magaza_bolumleri.json")
+LISTELER = {"guncel": "magaza_bolumleri.json", "geri": "magaza_bolumleri_geri_20261228.json"}
+LISTE = Path(__file__).with_name(LISTELER["guncel"])
 IDLER = {59765723: ("dijital78_ids.csv",), 60204164: ("pod78_ids.csv",), 62121264: ("tek_burc12_ids.csv",)}          # bolum no (ad degisir, numara degismez) -> icinde olmasi beklenen ilan numaralari; bosalan bolumde yalniz listedeki ilanlar beklenir
+SAYIMSIZ = {*IDLER, 62117850}          # cok ilanli bolumler (takvim: 78 cift takvimi listede yok); digerlerinde canli sayi listeyle birebir ayni olmali
 AZAMI_BOLUM, AZAMI_AD, TUR = 20, 24, 5
 # goruntulenme, begeni ve zaman damgalari kendiliginden degisir; bunlarin disinda kalan her alan ayni kalmali
 DEGISKEN = {"shop_section_id", "views", "num_favorers", "last_modified_timestamp", "updated_timestamp", "last_modified_tsz", "ending_timestamp", "state_timestamp"}
@@ -99,6 +103,8 @@ def plan_kur(B, canli):
         var = [a for a in adlar(b) if a in canli]
         if len(var) > 1:
             A.dur(f"hem eski hem yeni ad var: {var}; elle bakilmali")
+        if b.get("varsa") and not var:
+            continue
         if (b.get("eski") or b.get("no")) and not var:
             A.dur(f"bolum bulunamadi: {adlar(b)}")
         if b.get("no") and int(canli[var[0]]["shop_section_id"]) != b["no"]:
@@ -106,8 +112,6 @@ def plan_kur(B, canli):
         if not var:
             ac.append(b["ad"])
         elif var[0] != b["ad"]:
-            if b.get("bosken") and canli[var[0]].get("active_listing_count") != 0:
-                A.dur(f"{var[0]}: yayinda {canli[var[0]].get('active_listing_count')} ilan var, bos olmaliydi; adi degistirilmez")
             degis.append((int(canli[var[0]]["shop_section_id"]), var[0], b["ad"]))
     for b in bosalan():
         if b["ad"] in canli and int(canli[b["ad"]]["shop_section_id"]) != b["no"]:
@@ -119,13 +123,34 @@ def plan_kur(B, canli):
     return degis, ac
 
 
-def geri_oku(api, shop, ok):
+def sayim_farki(B, canli, ilan):
+    """Listemizde olmayan yayindaki ilan tasiyan bolumler: {canli ad: (canli sayi, beklenen)}. Beklenen: numarasi o bolum olan, listedeki yayindaki ilanlar (yanlis bolumde acilmis urun de sayilir)."""
+    fark = {}
+    for b in B:
+        a = next((a for a in adlar(b) if a in canli), None)
+        if a is None or b.get("no") in SAYIMSIZ:
+            continue
+        n = int(canli[a]["shop_section_id"])
+        bek = sum(L["state"] == "active" and L.get("shop_section_id") == n for L in ilan.values())
+        if canli[a].get("active_listing_count") != bek:
+            fark[a] = (canli[a].get("active_listing_count"), bek)
+    return fark
+
+
+def dizi(c, nolar):
+    """Bolumlerin magazadaki sirasi (yalniz verilen numaralar)."""
+    return [int(x["shop_section_id"]) for x in sorted(c.values(), key=lambda x: x.get("rank") or 0) if int(x["shop_section_id"]) in nolar]
+
+
+def geri_oku(api, shop, ok, once):
+    """once: ilk yazimdan onceki bolumler. Hicbir yazim onlarin sirasini degistirmemeli."""
+    nolar = {int(x["shop_section_id"]) for x in once.values()}
     for i in range(TUR):
         i and time.sleep(A.BEKLE_SN)
         c = canli_bolumler(api, shop)
-        if ok(c):
+        if ok(c) and dizi(c, nolar) == dizi(once, nolar):
             return c
-    A.dur(f"bolum beklenen gibi geri okunmadi; canli {sorted(c)}")
+    A.dur(f"bolum beklenen gibi geri okunmadi (ad, numara ya da sira); canli {sorted(c)} | sira {'ayni' if dizi(c, nolar) == dizi(once, nolar) else 'DEGISTI'}")
 
 
 def alanlar(L):
@@ -190,12 +215,15 @@ def _unutulan(api, shop, B, canli, b):
 
 
 def main(argv=None):
+    global LISTE
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mod", required=True, choices=["kuru", "yaz"])
     ap.add_argument("--confirm", default="")
     ap.add_argument("--ilan", default="")
+    ap.add_argument("--liste", choices=list(LISTELER), default="guncel")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
+    LISTE = LISTE.with_name(LISTELER[a.liste]) if a.liste != "guncel" else LISTE
     B = liste()
     hedef_ad = {i: b["ad"] for b in B for i in b.get("ilanlar", [])}
     if a.mod == "yaz" and (a.confirm != CONFIRM or (a.ilan != "hepsi" and a.ilan not in hedef_ad)):
@@ -215,10 +243,10 @@ def main(argv=None):
     tasinacak = [i for i, L in ilan.items() if L["state"] == "active" and L.get("shop_section_id") != (simdi[hedef_ad[i]] or {}).get("shop_section_id")]
     bekleyen = {i: L["state"] for i, L in ilan.items() if L["state"] != "active"}
     A.kaydet(a.out, "YEDEK.json", dict(bolumler=canli, ilanlar=ilan))
-    unut = unutulan(api, shop, B, canli)
+    unut, fark = unutulan(api, shop, B, canli), sayim_farki(B, canli, ilan)
     A.kaydet(a.out, "PLAN.json", dict(canli={k: dict(no=v["shop_section_id"], sira=v.get("rank"), ilan=v.get("active_listing_count")) for k, v in canli.items()}, ad_degisecek=degis, acilacak=ac,
-                                      tasinacak={i: hedef_ad[i] for i in tasinacak}, yayinda_degil=bekleyen, listede_olmayan=unut, bolumsuz_plan=plansiz()))
-    E.log(f"PLAN: ad {degis} | yeni {ac} | tasinacak {tasinacak} | yayinda degil (dokunulmaz) {len(bekleyen)} | kota {api.remaining}")
+                                      tasinacak={i: hedef_ad[i] for i in tasinacak}, yayinda_degil=bekleyen, listede_olmayan=unut, sayim_farki=fark, bolumsuz_plan=plansiz()))
+    E.log(f"PLAN ({a.liste}): ad {degis} | yeni {ac} | tasinacak {tasinacak} | yayinda degil (dokunulmaz) {len(bekleyen)} | kota {api.remaining}")
     for x in unut:
         E.log(f"::warning::listede olmayan yayindaki ilan: {x}")
     yok = [i for i, d in bekleyen.items() if d == "yok"]
@@ -226,26 +254,36 @@ def main(argv=None):
         E.log(f"::warning::Etsy'de bulunamayan ilan (404): {yok}")
     if plansiz():
         E.log(f"::warning::bolumu secilmemis urun plani: {plansiz()}")
+    if fark:
+        E.log(f"::warning::bolumde listemizde olmayan yayindaki ilan var (canli sayi, beklenen): {fark}")
     if a.mod == "kuru":
         return 0
+    if fark:
+        A.dur(f"bolumde beklenmeyen yayindaki ilan sayisi (canli, beklenen): {fark}; hicbir sey yazilmadi")
     sec_ = tasinacak if a.ilan == "hepsi" else [i for i in tasinacak if i == a.ilan]
     if a.ilan != "hepsi" and not sec_:
         A.dur(f"{a.ilan} tasinacaklar arasinda degil ({ilan[a.ilan]['state']}); hicbir sey yazilmadi")
     for i in sec_:                                            # ilk yazimdan ONCE
-        p, y = plan_bolumu(B, i), no(canli, i)
+        p, y = plan_bolumu(B, i), (simdi[hedef_ad[i]] or {}).get("shop_section_id")          # adi bu kosuda degisecek bolumun numarasi da belli
         if p and (y is None or p[1] != y):
             A.dur(f"{i}: {p[0]}.json'da bolum_yeni {p[1]}, bolum {y}; once bolum acilir ve numarasi plana yazilir, hicbir sey yazilmadi")
     ihtiyac = (len(degis) + len(ac)) * (1 + TUR) + len(sec_) * (3 + TUR) + 5
     if api.remaining is None or int(api.remaining) < ihtiyac + E.KOTA_SINIRI:
         A.dur(f"kalan kota {api.remaining} < {ihtiyac + E.KOTA_SINIRI}; hicbir sey yazilmadi")
-    for ad in sorted(ac, key=lambda x: -len(x.replace('&', '&amp;'))):
-        api.yaz("POST", f"/shops/{shop}/sections", {"title": ad})          # cevap gelmezse DUR; sonraki kosu listede bulur
-        canli = geri_oku(api, shop, lambda c: ad in c)
-        E.log(f"ACILDI {ad} ({canli[ad]['shop_section_id']})")
-    for n, eski, yeni in sorted(degis, key=lambda x: (":" not in x[2], -len(x[2].replace("&", "&amp;")))):
-        api.yaz("PUT", f"/shops/{shop}/sections/{n}", {"title": yeni})
-        canli = geri_oku(api, shop, lambda c: yeni in c and int(c[yeni]["shop_section_id"]) == n and eski not in c)
-        E.log(f"AD {eski} -> {yeni} ({n})")
+    once, uz = canli, lambda x: -len(x.replace("&", "&amp;"))     # noqa: E731
+    gorunur = {x[0]: bool(canli[x[1]].get("active_listing_count")) for x in degis}
+    degis = sorted(degis, key=lambda x: (gorunur[x[0]], ":" not in x[2], uz(x[2])))
+    deneme = [x for x in degis[:1] if ":" in x[2] and not gorunur[x[0]]]          # ilk yazim: musteriye gorunmeyen bolumde en riskli ad
+    for m, x in [*(("PUT", x) for x in deneme), *(("POST", x) for x in sorted(ac, key=uz)), *(("PUT", x) for x in degis if x not in deneme)]:
+        if m == "POST":
+            api.yaz("POST", f"/shops/{shop}/sections", {"title": x})          # cevap gelmezse DUR; sonraki kosu listede bulur
+            canli = geri_oku(api, shop, lambda c: x in c, once)
+            E.log(f"ACILDI {x} ({canli[x]['shop_section_id']})")
+        else:
+            n, eski, yeni = x
+            api.yaz("PUT", f"/shops/{shop}/sections/{n}", {"title": yeni})
+            canli = geri_oku(api, shop, lambda c: yeni in c and int(c[yeni]["shop_section_id"]) == n and eski not in c, once)
+            E.log(f"AD {eski} -> {yeni} ({n}) | sira ayni")
     for i in sec_:
         tasi(api, shop, i, no(canli, i))
     canli = canli_bolumler(api, shop)

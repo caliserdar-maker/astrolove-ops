@@ -11,6 +11,7 @@ on:
       mod: {description: "kuru | yaz", required: true, type: choice, options: [kuru, yaz], default: kuru}
       confirm: {description: "yaz: MAGAZA_BOLUM_YAZ", required: false, default: ""}
       ilan: {description: "yaz: tasinacak ilan no (pilot) | hepsi", required: false, default: ""}
+      liste: {description: "guncel | geri (28 Ara 2026'daki adlara doner)", required: false, type: choice, options: [guncel, geri], default: guncel}
 jobs:
   serdar-onay:
     # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yaz + confirm MAGAZA_BOLUM_YAZ (magaza bolumleri)
@@ -62,6 +63,7 @@ jobs:
       MOD: ${{ inputs.mod }}
       CONFIRM: ${{ inputs.confirm }}
       ILAN: ${{ inputs.ilan }}
+      LISTE: ${{ inputs.liste }}
       REF: ${{ github.ref }}
       HEDEF: gdrive:ASTROLOVE/TEMP/MAGAZA_BOLUM
     steps:
@@ -97,6 +99,7 @@ jobs:
               [[ -n "$ILAN" && "$ILAN" =~ ^([0-9]{9,12}|hepsi)$ ]] || { echo "::error::ilan no ya da hepsi olmali"; exit 1; } ;;
             *) echo "::error::mod"; exit 1 ;;
           esac
+          case "$LISTE" in guncel|geri) ;; *) echo "::error::liste"; exit 1 ;; esac
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -136,7 +139,7 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/magaza_bolum.py --mod "$MOD" --confirm "$CONFIRM" --ilan "$ILAN" --out _out
+          python3 scripts/etsy/magaza_bolum.py --mod "$MOD" --confirm "$CONFIRM" --ilan "$ILAN" --liste "$LISTE" --out _out
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |

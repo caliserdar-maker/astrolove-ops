@@ -35,7 +35,7 @@ class Etsy_(Temel):          # noqa: F811
         assert yol == f"/shops/1/listings/{YENI}" and json is None, (yol, json)
         self.yazim.append((method, yol)); self.govdeler.append(dict(data))
         if self.patch_islendi:
-            self.ilan[YENI].update(state=data["state"], title=html.escape(data["title"]), description=html.escape(data["description"]), tags=data["tags"].split(","))
+            self.ilan[YENI].update(state=data["state"], title=html.escape(data["title"]), description=html.escape(data["description"]), tags=data["tags"].split(","), **{k: v for k, v in data.items() if k == "shop_section_id"})
             self.ilan[YENI].update(self.yanlis)
         return self.y({} if self.patch_kod != 200 else self.ilan[YENI], self.patch_kod)
 
@@ -106,6 +106,14 @@ for medya, n in ((True, NG + 2 * ND + 1), (False, 1)):
     kontrol("yayindan sonra: yeni liste ana plana islenince kontrol yine PASS", kos(z, "kontrol", d) == 0)
     z.ilan[YENI]["price"]["amount"] += 100
     kontrol("yayindan sonra: canli fiyat degisirse kontrol FAIL", kos(z, "kontrol", d) == 1)
+
+# --- bolum: urunun kendi bolumu bugunku adiyla canlidaysa yayin istegiyle birlikte gider
+YENI_AD = next(x["ad"] for x in json.loads((BURASI / "magaza_bolumleri.json").read_text(encoding="utf-8"))["bolumler"] if "ayniay" in x.get("planlar", []))
+kur("ayniay", U, False); z, d = acik(); eski_no = z.ilan[YENI]["shop_section_id"]; z.bolum.append(dict(title=html.escape(YENI_AD), shop_section_id=63)); r = kos(z, "yayin", d)
+kontrol("yayin: ilan kendi adli bolumunde yayina girer, tek PATCH", eski_no != 63 and r == 0 and len(z.govdeler) == 1 and z.govdeler[0].get("shop_section_id") == 63 and z.ilan[YENI]["shop_section_id"] == 63)
+kontrol("yayindan sonra: kontrol ve yeniden kosu PASS, yazim yok", kos(z, "kontrol", d) == 0 and kos(z, "yayin", d) == 0 and len(z.govdeler) == 1)
+kur("ayniay", U, False); z, d = acik(); z.bolum.append(dict(title=html.escape(YENI_AD), shop_section_id=63)); z.yanlis = dict(shop_section_id=eski_no)
+kontrol("yayin: gonderilen bolum canlida yoksa sonuc FAIL", kos(z, "yayin", d) == 1 and rapor(d)["sonuc"] != "PASS")
 
 # --- kapilar: hicbir sey yazilmaz
 def dur(ad, soz, once=None, urun="ayniay", U_=U, medya=True, sayi=0, **ek):

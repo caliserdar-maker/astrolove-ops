@@ -1,5 +1,5 @@
 {
- "onay": "GERI ALMA: 28 Ara 2026'daki adlar. Bu dosya magaza_bolumleri.json'un uzerine yazilir, magaza-bolum yaz hepsi kosulur (Serdar onayi + GitHub onayi). Yeni acilan 'Zodiac Gift Tags' bolumu bos kalir, silinmez.",
+ "onay": "GERI ALMA: 28 Ara 2026'daki adlar. magaza-bolum is akisi liste=geri, mod=yaz, ilan=hepsi (Serdar'in sozu + GitHub onayi); hicbir dosya degistirilmez. 'Zodiac Gift Tags' acilmissa bos kalir, silinmez.",
  "dokunulmaz": [],
  "bosalan": [],
  "taslak_kabul": {"bulusma": 62207404, "semboldeste": 62207404, "yildizgozlem": 62207404, "iskambil": 62207404, "baris": 62220289, "ikitelefon": 62220289, "akor": 62220289, "takimyildiz": 62220289, "ayabirlikte": 62220289, "eklipscerceve": 62220289, "gokdurumu": 62220289, "anibileti": 62220289, "ikiyildiz": 62220289, "kutlama": 62220289, "yildonumu": 62207402, "ciftposteri": 62220287, "dogumtutulma": 62220287, "dogumayi": 62220287, "saturndefteri": 62220287, "sorudestesi": 62220291, "venusgulu": 62207400, "burcyildiz": 62207400, "bakim": 62207408, "falkartlari": 62207408},
@@ -23,6 +23,6 @@
   {"ad": "Zodiac Acrylic Plaques", "no": 61962604, "eski": ["Our Chord: MP3 & Poster"]},
   {"ad": "Printable Zodiac Posters", "no": 62121262, "eski": ["Draw Your Constellation", "Single Zodiac Printable"]},
   {"ad": "Any Two Signs Posters", "no": 62207406, "eski": ["Bridal Shower Games"]},
-  {"ad": "Zodiac Gift Tags"}
+  {"ad": "Zodiac Gift Tags", "varsa": true}
  ]
 }
