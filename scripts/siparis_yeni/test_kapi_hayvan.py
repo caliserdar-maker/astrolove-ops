@@ -25,10 +25,10 @@ if not (T / "uretici/hayvan/ornek.py").is_file():
 HATA = []
 
 
-def uret(*a, **kw):
+def uret(*a, olcu="8x10", **kw):
     global SON
     g = Path(tempfile.mkdtemp())
-    k = S.kur_hayvan(*a, olcu="8x10", **kw)
+    k = S.kur_hayvan(*a, olcu=olcu, **kw)
     i, SON = G.oku(k), (k, g / "c")
     (g / "i.json").write_text(json.dumps(i))
     subprocess.run([sys.executable, str(B / "uret.py"), str(g / "i.json"), str(T), str(g / "c")], check=True, stdout=subprocess.DEVNULL)
@@ -54,7 +54,7 @@ def degis(a, y0, y1, x0, x1, fn):
 
 bos = lambda p: np.broadcast_to(np.median(p.reshape(-1, 3), 0).astype(np.uint8), p.shape)
 oge = lambda p: (np.abs(p.astype(int) - np.median(p.reshape(-1, 3), 0)).max(2) > 60)[..., None]
-for x in ("ARIES_LEO", "LEO_LEO"):
+for x in ("ARIES_LEO", "LEO_LEO", "VIRGO_VIRGO"):
     U.altin_ac(T / "standart/ALTIN2", x)                    # baska cift / baska burc denemelerinin tablosu
 
 for renk in ("Midnight Blue", "Light Cream"):
@@ -103,5 +103,23 @@ for renk in ("Midnight Blue", "Light Cream"):
     bak("sonsuzluk silinmis", degis(a, 1495, 1570, 640, 960, lambda p: np.where(True, bos(p), p)), i, "sonsuzluk")
     bak("cift sembolu boyanmis", degis(a, 420, 940, 500, 1100, lambda p: np.where(oge(p), (p * .85).astype(np.uint8), p)), i, "sembol_tonu")
     bak("yalniz hayvan istenmis", a, {**i, "burc2": "", "isim2": "", "cift": "VIRGO"}, "sembol")
+# buyuk boy (eni 3200 pikselden baslayarak uretim hayvani 2 kat boyar). PISCES_SCORPIO'nun yeni altini eski altina en yakin olan (24 Ara: 1 kat boyanan beklenen yanlis alarm veriyordu)
+i, a = uret("KEDI", "PISCES", "SCORPIO", renk="Light Cream", isim1="Milo", isim2="Anna", olcu="11x14")
+bak("buyuk boy, altini eskiye en yakin cift dogru", a, i)
+H = round(a.shape[0] * 1600 / a.shape[1])
+g = a.shape[1] / 1600
+_, _, SK, tv, _ = KH.beklenen(i, T, H, g)
+al, (x0, y0, x1, y1) = SK["hayvan"][0], (round(v * g) for v in tv["hayvan"])
+with tempfile.TemporaryDirectory() as d_:
+    np.savez(f"{d_}/a.npz", hayvan=al, hayvan_genis=SK["hayvan"][1])
+    subprocess.run([sys.executable, str(B / "altin_beklenen.py"), str(T), i["cift"], f"{d_}/a.npz", f"{d_}/b.npz"], check=True, stdout=subprocess.DEVNULL)
+    boya = dict(np.load(f"{d_}/b.npz"))
+kucult = lambda x: cv2.resize(x, (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA)
+A = kucult(al)[..., None]
+for ad_, kalan in (("yeni", None), ("eski", "altin_boya")):     # ayni yolla konan yeni altin gecer, eski altin kalir
+    c, r = a.copy(), kucult(boya["hayvan_" + ad_].astype(np.float32) * al[..., None]) / np.maximum(A, 1e-3)
+    c[y0:y1, x0:x1] = np.where(A > .9, r, c[y0:y1, x0:x1]).clip(0, 255).round().astype(np.uint8)
+    bak(f"buyuk boy, hayvan {ad_} altinla", c, i, kalan)
+bak("buyuk boy, hayvan koyu", degis(a, 1080 + (H - 2000) // 2, 1420 + (H - 2000) // 2, 640, 960, lambda p: np.where(oge(p), (p * .85).astype(np.uint8), p)), i, "altin_boya")
 print("\n".join(HATA) or "test_kapi_hayvan PASS")
 sys.exit(bool(HATA))
