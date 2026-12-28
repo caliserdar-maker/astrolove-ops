@@ -86,7 +86,7 @@ def hazirla(P, a):
 def ilan_kapisi(isler):
     """Metin, gorsel yazisi, boy, renk ve siparis sistemi birbiriyle celisiyorsa hicbir ilana yazilmaz (Serdar 25 Ara 2026 "Evet, bağla")."""
     import ilan_kapisi as K
-    K.toplu_kapi([(P, (dict(Y, ceviri={}), dict(H, ceviri={}, secenek=H["secenek"] if P["tur"] == "poster" else None), None)) for P, (Y, H, _) in _bicim(isler)])
+    K.toplu_kapi([(P, (dict(Y, ceviri={}, malzeme=P["malzeme"]), dict(H, ceviri={}, secenek=H["secenek"] if P["tur"] == "poster" else None), None)) for P, (Y, H, _) in _bicim(isler)])
 
 
 def _bicim(isler):
