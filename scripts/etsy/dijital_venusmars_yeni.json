@@ -3,7 +3,7 @@
  "gorseller": [
   {
    "dosya": "ilan_kapagi.jpg",
-   "alt": "Find Your Venus and Mars, a printable love astrology book on a tablet: the gold signs of Venus and Mars inside an eclipse line on midnight blue",
+   "alt": "Find Your Venus and Mars, a printable love astrology book on a tablet: the gold signs of Venus and Mars inside a thin gold arc on midnight blue, with two printed pages beside it",
    "sha256": "7c9882ed47c8d78925d5b085fb304aecbb9816f9c89f818126d3fc68bb6e1bb9"
   },
   {
@@ -48,8 +48,8 @@
   },
   {
    "dosya": "ilan_10.jpg",
-   "alt": "Phone edition in burgundy: one page for everyone born in 1990 and the Venus in Taurus portrait",
-   "sha256": "99f79a548974eedf89e85afe92d8106ed4a36970f26f20c4e147df577a37f1bd"
+   "alt": "Phone edition in burgundy on three phones: buttons for the birth years, one page for everyone born in 1990 and the Venus in Taurus portrait",
+   "sha256": "acbb358514d9a5178ee3f7d1bfd40cf35f911df03a7dd69b2c302d380d6d56a5"
   },
   {
    "dosya": "ilan_11.jpg",
@@ -98,7 +98,8 @@
  "yayin": {
   "onay": "Serdar 24 Ara 2026 16:42: \"Evet Sıradaki soru\"",
   "eksik": [
-   "önce ayrı degistir koşusu, sonucu okunacak"
+   "önce ayrı degistir koşusu, sonucu okunacak",
+   "Serdar'ın yeni görsellerle (28 Ara) yayın onayı"
   ]
  }
 }
