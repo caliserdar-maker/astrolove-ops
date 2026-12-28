@@ -19,6 +19,9 @@ def kontrol(ad, ok, ayrinti=""):
     _k(ad, ok)
 
 
+# 1. bolum: aracin genel davranisi, 24 Ara'daki 15 adli listenin donmus kopyasiyla. 28 Ara'nin 20 adi (gercek liste, gercek canli hal) asagida.
+GERCEK, _liste, _dokunulmaz = K.LISTE, K.liste, K.dokunulmaz
+K.LISTE = BURASI / "testdata_magaza_bolumleri_15.json"
 B = K.liste()
 # canli magazanin 24 Ara 16:41 hali (kosu 51627051432): 14 bolum
 ESKI = [("Any Two Signs Posters", 62207406), ("Couple Zodiac Posters", 60204164), ("2027 Calendars", 62117850), ("Date Night & Games", 62207404), ("Love Notes & Keepsakes", 62220289), ("Wedding & Anniversary", 62207402), ("Birth Charts & Astrology", 62220287),
@@ -165,7 +168,52 @@ for m_, y_ in (("PATCH", "/shops/1/listings/5"), ("DELETE", "/shops/1/sections/9
         ok = str(e.code).startswith("YASAK")
     kontrol(f"izin: {m_} {y_} YASAK", ok)
 
-# ------------------------------------------------ taslak / yayin araci: ad degismeden once, degisirken ve sonra
+# ================================================ 28 Ara 2026: 20 ad, gercek liste ve gercek canli hal
+K.LISTE, K.liste, K.dokunulmaz, K.plan_bolumu = GERCEK, _liste, _dokunulmaz, _pb
+CANLI28 = json.loads((BURASI / "testdata_magaza_canli_20261228.json").read_text(encoding="utf-8"))
+ONAYLI = ["Printed Couple Posters", "Printed Zodiac Posters", "Digital Posters", "2027 Calendars", "Long Distance Love Set", "Eclipse Guides", "Funny Gifts & Door Signs", "Couple Games", "Date Night Cards", "Venus & Mars Signs",
+          "Draw Your Constellation", "Venus Rose Posters", "Our Chord: MP3 & Poster", "Love Countdowns", "Full Moon Letters", "Zodiac Wedding Toasts", "Bridal Shower Games", "Zodiac Gift Tags", "Couple Phone Wallpapers", "Cat & Dog Posters"]
+B = K.liste()
+HEDEF = {i: b["ad"] for b in B for i in b.get("ilanlar", [])}
+kontrol("Serdar'in onayladigi 20 ad, eksik ve fazla yok; hepsi en cok 24 karakter", sorted(ONAYLI) == sorted(b["ad"] for b in B) and len(B) == 20 and max(len(a) for a in ONAYLI) <= 24, [b["ad"] for b in B])
+
+
+def magaza28(**kw):
+    s = Magaza(**kw)
+    s.S = [dict(x, title=html.escape(x["title"])) for x in copy.deepcopy(CANLI28["bolumler"])]
+    s.L = {i: dict(listing_id=int(i), state=d, shop_section_id=n, title="t" + i, description="d", views=1, price=dict(amount=1)) for i, (d, n) in CANLI28["ilanlar"].items()}
+    return s
+
+
+sira = [x["shop_section_id"] for x in sorted(CANLI28["bolumler"], key=lambda x: x["rank"])]
+kontrol("liste sirasi = magazanin bugunku sirasi (panelde suruklemek gerekmez); yalniz yeni bolum sonda", [b.get("no") for b in B] == [*sira, None])
+s = magaza28(); r, c = kos(s, "kuru", "", ""); P28 = c.get("PLAN.json", {})
+kontrol("20 ad kuru: yazim yok; 17 ad degisir, 1 bolum acilir, HICBIR ilan tasinmaz, unutulan yok", r == 0 and not s.yazim and len(P28["ad_degisecek"]) == 17 and P28["acilacak"] == ["Zodiac Gift Tags"] and P28["tasinacak"] == {} and not P28["listede_olmayan"], (r, P28))
+once = copy.deepcopy(s.L); r, c = kos(s, "yaz")
+kontrol("20 ad yaz: 1 POST + 17 PUT, ilana HIC yazilmaz; iki noktali ad ilk PUT", r == 0 and [m for m, *_ in s.yazim] == ["POST"] + ["PUT"] * 17 and s.L == once and s.yazim[1][2]["title"] == "Our Chord: MP3 & Poster", (r, s.yazim))
+kontrol("20 ad yaz: canlida tam onayli 20 ad, eski 19 numara ayni", sorted(s.ad()) == sorted(ONAYLI) and [x["shop_section_id"] for x in s.S][:19] == [x["shop_section_id"] for x in CANLI28["bolumler"]] and all(s.ad()[b["ad"]] == b["no"] for b in B if b.get("no")))
+yer = lambda i: next(a for a, n in s.ad().items() if n == s.L[i]["shop_section_id"])     # noqa: E731
+kontrol("yayindaki her yeni urun kendi adli bolumunde", {i: yer(i) for i in ("4647267092", "4647667842", "4647291324", "4647639934", "4647765248", "4647046047")} == {"4647267092": "Long Distance Love Set", "4647667842": "Eclipse Guides",
+        "4647291324": "Funny Gifts & Door Signs", "4647639934": "Funny Gifts & Door Signs", "4647765248": "2027 Calendars", "4647046047": "Printed Couple Posters"})
+n = len(s.yazim); r, _ = kos(s, "yaz"); kontrol("20 ad yeniden kosu: yazacak bir sey yok", r == 0 and len(s.yazim) == n)
+for i in [i for i, L in s.L.items() if L["state"] == "draft"]:          # her taslak sirayla yayina girer, tek kosu hepsini yerine tasir
+    s.L[i]["state"] = "active"
+r, _ = kos(s, "yaz"); kontrol("taslaklar yayina girince hepsi kendi adli bolumune tasinir", r == 0 and all(yer(i) == HEDEF[i] for i in HEDEF), (r, {i: yer(i) for i in HEDEF if yer(i) != HEDEF[i]}))
+yalniz = [a for a in ONAYLI if a not in ("Printed Couple Posters", "Printed Zodiac Posters", "Digital Posters", "2027 Calendars", "Funny Gifts & Door Signs", "Cat & Dog Posters")]
+kontrol("her yeni urunun bolumunde baska urun yok", all(list(HEDEF.values()).count(a) == 1 for a in yalniz))
+for ad_, no_ in (("Zodiac Glass Plaques", 61978701), ("Printable Zodiac Posters", 62121262)):
+    x = magaza28(); next(q for q in x.S if q["shop_section_id"] == no_)["active_listing_count"] = 1; r, _ = kos(x, "yaz")
+    kontrol(f"{ad_} bolumunde yayinda ilan varsa DUR, hicbir sey yazilmaz", "bos olmaliydi" in str(r) and not x.yazim, r)
+x = magaza28(ret="Our Chord"); r, _ = kos(x, "yaz"); kontrol("Etsy iki noktali adi reddederse eski adlarin hicbiri degismez", r != 0 and [m for m, *_ in x.yazim] == ["POST", "PUT"] and set(a["title"] for a in CANLI28["bolumler"]) < set(x.ad()), (r, x.yazim))
+x = magaza28(kes=9); r, _ = kos(x, "yaz"); x.kes = None; r2, _ = kos(x, "yaz"); kontrol("20 ad kesinti: sonraki kosu kaldigi yerden bitirir, cift bolum yok", r != 0 and r2 == 0 and sorted(x.ad()) == sorted(ONAYLI) and len(x.S) == 20, (r, r2))
+# geri alma: gercek geri listesi, 20 adli magazada
+s = magaza28(); kos(s, "yaz"); once = copy.deepcopy(s.L); n = len(s.yazim)
+K.LISTE = BURASI / "magaza_bolumleri_geri_20261228.json"; r, _ = kos(s, "yaz"); eski28 = {x["title"]: x["shop_section_id"] for x in CANLI28["bolumler"]}
+kontrol("geri alma: 28 Ara'daki 19 ad ayni numaralarla geri gelir, ilana yazilmaz; yeni bolum bos kalir", r == 0 and {a: v for a, v in s.ad().items() if a != "Zodiac Gift Tags"} == eski28 and s.L == once and [m for m, *_ in s.yazim[n:]] == ["PUT"] * 17, (r, s.ad()))
+K.LISTE = BURASI / "magaza_bolumleri_geri_20261228.json"; s = magaza28(kes=9); K.LISTE = GERCEK; kos(s, "yaz"); s.kes = None; K.LISTE = BURASI / "magaza_bolumleri_geri_20261228.json"; r, _ = kos(s, "yaz")
+kontrol("yarida kalan yazim da geri alinir", r == 0 and {a: v for a, v in s.ad().items() if a != "Zodiac Gift Tags"} == eski28, r); K.LISTE = GERCEK
+
+# ------------------------------------------------ taslak / yayin araci: ad degismeden once ve sonra
 P = dict(bolum="Couple Printable Art", urun="merkur")
 
 
@@ -177,24 +225,23 @@ def dur_mu(P_, b):
     return False
 
 
-J15 = {b["ad"]: b.get("no") or 900 + i for i, b in enumerate(B)}
-J14 = dict(ESKI)
+J20 = {b["ad"]: b.get("no") or 999 for b in B}
 kabul = lambda u, bolum, j: D.bolum_sec(dict(bolum=bolum, urun=u), j)     # noqa: E731
-kontrol("ad degismeden once (14 ad): yeni taslak kendi bolumunun numarasina acilir", kabul("merkur", "Couple Printable Art", J14) == (62207408, (59765723, 62207408)))
-kontrol("ad degistikten sonra ayni numaralar", kabul("merkur", "Couple Printable Art", J15) == (62207408, (59765723, 62207408)))
-kontrol("bolumu henuz acilmamis urun eski bolume; acilinca kendi bolumune", kabul("ikitelefon", "Couple Printable Art", J14)[0] == 59765723 and kabul("ikitelefon", "Couple Printable Art", J15)[0] == J15["Phone Wallpapers"])
-kontrol("takvim: ayni numara", kabul("takvim", "2027 Couple Calendars", J14) == kabul("takvim", "2027 Couple Calendars", J15) == (62117850, (62117850, 62117850)))
-kontrol("plandaki bolum bosalan bolumse (Single Zodiac Printable) taninir", kabul("burcplan", "Single Zodiac Printable", {**J15, "Printable Zodiac Posters": 62121262}) == (62220291, (62121262, 62220291)))
-kontrol("14 adli duzende acilmis taslaklar (Venus Gulu, Akor) kontrolden gecer", 62207400 in kabul("venusgulu", "Couple Printable Art", J15)[1] and 62220289 in kabul("akor", "Couple Printable Art", J15)[1] and 62207400 not in kabul("merkur", "Couple Printable Art", J15)[1])
-kontrol("eski kodla (14 ad) acilabilecek her planin yeri yeni kodla da kabul", all(n in kabul(u, "Couple Printable Art", J15)[1] for u, n in dict(dogumayi=62220287, baris=62220289, yildizgozlem=62207404, bakim=62207408, bulusma=62207404, gokdurumu=62220289, ayabirlikte=62220289, yildonumu=62207402).items()))
-kontrol("bolum yok / iki ad birlikte -> DUR", dur_mu(P, {"Baska": 1, "Joke Gifts to Print": 77}) and dur_mu(P, {"Couple Printable Art": 11, "Digital Posters": 12}))
-# 24 Ara'da acilmis taslaklarin Etsy'deki bolumu (kosu ciktilari) bugunku duzende de kabul edilir
-ACIK = dict(gerisayim=62220289, gokmetro=62117850, dolunay=62220289, venusgulu=62207400, akor=62220289, kadehkonusmasi=62207402)
-kontrol("16:11'den sonra acilan 6 taslagin yeri kabul", all(n in D.bolum_sec(dict(json.loads((BURASI / f"dijital_{u}.json").read_text(encoding="utf-8")), urun=u), J15)[1] for u, n in ACIK.items()))
+kontrol("ad degismeden once ve sonra ayni numara", kabul("merkur", "Couple Printable Art", eski28) == kabul("merkur", "Couple Printable Art", J20) == (62207408, (59765723, 62207408)))
+kontrol("bolumu henuz acilmamis urun (hediye etiketi) Digital Posters'a; acilinca kendi bolumune", kabul("bakim", "Couple Printable Art", eski28)[0] == 59765723 and kabul("bakim", "Couple Printable Art", J20)[0] == 999)
+kontrol("takvim: ayni numara", kabul("takvim", "2027 Couple Calendars", eski28) == kabul("takvim", "2027 Couple Calendars", J20) == (62117850, (62117850, 62117850)))
+kontrol("20 bolumde yeri olmayan plan baska urunun bolumune degil Digital Posters'a acilir", all(D.bolum_sec(dict(json.loads((BURASI / f"dijital_{u}.json").read_text(encoding="utf-8")), urun=u), J20)[0] == 59765723 for u in json.loads(GERCEK.read_text(encoding="utf-8"))["yersiz"]))
+kontrol("bolum yok / iki ad birlikte -> DUR", dur_mu(P, {"Baska": 1, "Funny Gifts & Door Signs": 77}) and dur_mu(P, {"Couple Printable Art": 11, "Digital Posters": 12}))
+# Etsy'deki her dijital ilanin / taslagin bugunku yeri, ad degisiminden once ve sonra kontrolden gecer
+PLAN_NO = {b["planlar"][0]: b["ilanlar"][0] for b in B if len(b.get("planlar", [])) == 1 and len(b.get("ilanlar", [])) == 1} | dict(baris="4647291324", kapiaskisi="4647633091", merkur="4647639934", ayposteri="4647765248", gokmetro="4647835004", onikiev="4647666036", bulusma="4647292832")
+bak = {(u, ad_): CANLI28["ilanlar"][i][1] in D.bolum_sec(dict(json.loads((BURASI / f"dijital_{u}.json").read_text(encoding="utf-8")), urun=u), j)[1] for u, i in PLAN_NO.items() for ad_, j in (("once", eski28), ("sonra", J20))}
+kontrol("Etsy'deki 19 dijital urunun bugunku bolumu kabul", len(PLAN_NO) == 19 and all(bak.values()), (len(PLAN_NO), [k for k, v in bak.items() if not v]))
+kontrol("kedi / kopek plani Cat & Dog Posters numarasini tasir", all(json.loads((BURASI / f"{u}.json").read_text(encoding="utf-8"))["bolum_yeni"] == J20["Cat & Dog Posters"] for u in ("set_kedi", "set_kopek")))
 
 # ------------------------------------------------ her urunun bir bolumu var
 plan = K.planlar()
 liste = [u for b in B for u in b.get("planlar", [])]
+kontrol("yersiz listesindeki her planin gercekten bolumu yok", set(json.loads(GERCEK.read_text(encoding="utf-8"))["yersiz"]) <= set(K.plansiz()), K.plansiz())
 kontrol("listede olmayan plan ve tekrar yok", len(liste) == len(set(liste)) and not set(liste) - plan, sorted(set(liste) - plan))
 if K.plansiz():          # yeni urun planini ekleyen oturumun CI'ini dusurmez; kuru kosu ve taslak araci da ayni uyariyi verir
     print(f"::warning::bolumu secilmemis plan {K.plansiz()}: magaza_bolumleri.json'a eklenmeli (o zamana kadar eski bolume acilir)")

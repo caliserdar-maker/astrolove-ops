@@ -1,0 +1,266 @@
+{
+ "okuma": "2026-12-28T11:00:22Z",
+ "kaynak": "envanter-oku kosu 52280619637 (salt okuma)",
+ "bolumler": [
+  {
+   "shop_section_id": 60204164,
+   "title": "Couple Posters",
+   "rank": 2,
+   "active_listing_count": 81
+  },
+  {
+   "shop_section_id": 62121264,
+   "title": "Zodiac Sign Posters",
+   "rank": 3,
+   "active_listing_count": 12
+  },
+  {
+   "shop_section_id": 59765723,
+   "title": "Digital Posters",
+   "rank": 4,
+   "active_listing_count": 90
+  },
+  {
+   "shop_section_id": 61978701,
+   "title": "Zodiac Glass Plaques",
+   "rank": 5,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 61962604,
+   "title": "Zodiac Acrylic Plaques",
+   "rank": 6,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 62117850,
+   "title": "2027 Calendars",
+   "rank": 7,
+   "active_listing_count": 81
+  },
+  {
+   "shop_section_id": 62207404,
+   "title": "Printable Games",
+   "rank": 8,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 62208660,
+   "title": "Playing & Question Cards",
+   "rank": 9,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 62121262,
+   "title": "Printable Zodiac Posters",
+   "rank": 10,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 62220287,
+   "title": "Birth Chart Reports",
+   "rank": 11,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 62220291,
+   "title": "Planners & Journals",
+   "rank": 12,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 62220289,
+   "title": "Printable Love Letters",
+   "rank": 13,
+   "active_listing_count": 1
+  },
+  {
+   "shop_section_id": 62208662,
+   "title": "Greeting Cards & Tags",
+   "rank": 14,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 62207400,
+   "title": "Stargazing Maps & Guides",
+   "rank": 15,
+   "active_listing_count": 1
+  },
+  {
+   "shop_section_id": 62207402,
+   "title": "Wedding Printables",
+   "rank": 16,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 62207406,
+   "title": "Any Two Signs Posters",
+   "rank": 17,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 62207408,
+   "title": "Joke Gifts to Print",
+   "rank": 18,
+   "active_listing_count": 2
+  },
+  {
+   "shop_section_id": 62220293,
+   "title": "Pet Zodiac Posters",
+   "rank": 19,
+   "active_listing_count": 0
+  },
+  {
+   "shop_section_id": 62208664,
+   "title": "Phone Wallpapers",
+   "rank": 20,
+   "active_listing_count": 0
+  }
+ ],
+ "ilanlar": {
+  "4647046047": [
+   "active",
+   60204164
+  ],
+  "4647261837": [
+   "active",
+   60204164
+  ],
+  "4647162792": [
+   "active",
+   60204164
+  ],
+  "4647289776": [
+   "draft",
+   60204164
+  ],
+  "4647293482": [
+   "draft",
+   60204164
+  ],
+  "4647847063": [
+   "draft",
+   62207400
+  ],
+  "4647849783": [
+   "draft",
+   62220289
+  ],
+  "4644859481": [
+   "active",
+   59765723
+  ],
+  "4644874294": [
+   "active",
+   59765723
+  ],
+  "4644922475": [
+   "active",
+   59765723
+  ],
+  "4644922655": [
+   "active",
+   59765723
+  ],
+  "4644914150": [
+   "active",
+   59765723
+  ],
+  "4644914354": [
+   "active",
+   59765723
+  ],
+  "4644914558": [
+   "active",
+   59765723
+  ],
+  "4644713098": [
+   "active",
+   59765723
+  ],
+  "4644923537": [
+   "active",
+   59765723
+  ],
+  "4644914976": [
+   "active",
+   59765723
+  ],
+  "4644915186": [
+   "active",
+   59765723
+  ],
+  "4644915406": [
+   "active",
+   59765723
+  ],
+  "4647765248": [
+   "active",
+   62117850
+  ],
+  "4647835004": [
+   "draft",
+   62117850
+  ],
+  "4647666036": [
+   "draft",
+   59765723
+  ],
+  "4647292832": [
+   "draft",
+   59765723
+  ],
+  "4647300326": [
+   "draft",
+   59765723
+  ],
+  "4647845919": [
+   "draft",
+   62220289
+  ],
+  "4647827556": [
+   "draft",
+   59765723
+  ],
+  "4647267092": [
+   "active",
+   62220289
+  ],
+  "4647651546": [
+   "draft",
+   59765723
+  ],
+  "4647667842": [
+   "active",
+   62207400
+  ],
+  "4647668990": [
+   "draft",
+   59765723
+  ],
+  "4647665612": [
+   "draft",
+   59765723
+  ],
+  "4647841910": [
+   "draft",
+   62207402
+  ],
+  "4647291324": [
+   "active",
+   62207408
+  ],
+  "4647633091": [
+   "draft",
+   59765723
+  ],
+  "4647639934": [
+   "active",
+   62207408
+  ],
+  "4647256084": [
+   "draft",
+   59765723
+  ]
+ }
+}
