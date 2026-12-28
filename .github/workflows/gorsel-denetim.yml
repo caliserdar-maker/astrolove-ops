@@ -25,11 +25,15 @@ jobs:
           mkdir -p ~/.config/rclone _work/TEMP
           printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
           if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"; fi   # 757d9b60 kurali (P5 hazirlik 22 Eki)
-      - name: Tablolar (Etsy API yok, anahtar yok)
+      - name: Sembol paketi (Etsy yok; magazanin kendi cizimleri, yarim boy)
         run: |
           set -euo pipefail
-          rclone copyto "gdrive:ASTROLOVE/TEMP/KOPYA_KORUMA_20261228/envanter_52261827742/YAYINDA.json" _work/Y.json
-          python scripts/etsy/kopya_gorsel_tablo.py _work/Y.json _out "$(sed -n 1p scripts/etsy/kopya_ids.txt)" "$(sed -n 2p scripts/etsy/kopya_ids.txt)"
-          rclone copy _out "gdrive:ASTROLOVE/TEMP/KOPYA_KORUMA_20261228/tablo_${GITHUB_RUN_ID}" -q && echo "Cikti: tablo_${GITHUB_RUN_ID}"
+          rclone copy "gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008" _work/s78 --include "*_ana.png" -q
+          rclone copy "gdrive:ASTROLOVE/SIPARIS_YENI/semboller78_duzeltme" _work/duz -q
+          rclone copyto "gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_f659fbce.tar.xz" _work/t.tar.xz -q
+          echo "f659fbce259b7b842642625bc65266a18f50ce15640ff8ab0742ad352e08b0e4  _work/t.tar.xz" | sha256sum -c -
+          mkdir _work/t; tar xf _work/t.tar.xz -C _work/t --wildcards '*sembol_piksel_sha.json'
+          python scripts/etsy/kopya_sembol_paket.py _work/s78 _work/duz "$(find _work/t -name sembol_piksel_sha.json)" _out
+          rclone copy _out "gdrive:ASTROLOVE/TEMP/KOPYA_KORUMA_20261228/sembol_${GITHUB_RUN_ID}" -q && echo "Cikti: sembol_${GITHUB_RUN_ID}"
       - if: always()
         run: rm -rf _work ~/.config/rclone
