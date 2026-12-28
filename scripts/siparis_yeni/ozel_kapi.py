@@ -358,6 +358,15 @@ def gelinoyun(i, T, K):
         return _gelinoyun(i, T, K, Path(g))
 
 
+def sembol_seridi(J):
+    """8. karttaki "burc + burc = sembol" satiri (1200 en). Yeri isim uzunluguna gore kayar: sabit 600-800 seridi iki uzun isimde simgelerin altini kesip dogru dosyayi durduruyordu (28 Ara).
+    Serit, soldaki iki burcun oldugu yerde yazi satirindan yuksek tek murekkep bandidir; sekil sinirlari ayni."""
+    s = J[500:960, 60:640]
+    r = np.flatnonzero(s.any(1) & (s.mean(1) < .95))
+    band = [b for b in np.split(r, np.flatnonzero(np.diff(r) > 3) + 1) if b.size and 90 <= np.ptp(b) <= 200]
+    return J[500 + band[0][0] - 4:500 + band[0][-1] + 5] if len(band) == 1 else J[:1]
+
+
 def _gelinoyun(i, T, K, g):
     d, E = pdf_kapi.duz, i["etkinlik"]
     A, B, SA, SB = d(i["isim1"]), d(i["isim2"]), i["burc1"], i["burc2"]
@@ -407,7 +416,7 @@ def _gelinoyun(i, T, K, g):
             J = altin(a, r)
             o[f"{r}: kapak karti halkasi"], J = (lambda v: (v[0], v[1]))(yay(J, 600, 500, 402, 10, 131.5)), J
             o[f"{r}: kapak karti sembolu"] = ayni(J & (uzaklik(J.shape, 600, 500)[0] <= 300), alfa_maske(str(T / f"semboller78/{i['cift']}_ana.png")), 200, 3)
-            k8 = altin(P["kart"].resim(7, 1200), "LC")[600:800, 60:1140]          # soldan saga: 1. burc, arti, 2. burc, esittir, ciftin sembolu
+            k8 = sembol_seridi(altin(P["kart"].resim(7, 1200), "LC"))[:, 60:1140]      # soldan saga: 1. burc, arti, 2. burc, esittir, ciftin sembolu
             u = np.flatnonzero(k8.any(0))
             grup = np.split(u, np.flatnonzero(np.diff(u) > 12) + 1)
             for m, b in ((1, SA), (2, SB)):
@@ -437,6 +446,17 @@ def foto(j, p, n):
     return (round(float(cv2.matchTemplate(gri(j, (625, 875)), gri(q, (581, 814))[60:760, 40:540], cv2.TM_CCOEFF_NORMED).max()), 3), isim, renk)
 
 
+def kutu_tasan(yol):
+    """onceden dolu cevap, kutunun sag kenarinda (son 2 pt) murekkep birakiyorsa kesilmis demektir (28 Ara: 58 buyuk harflik cevabin sonu gorunmuyordu)"""
+    import pikepdf, pypdfium2
+    with pikepdf.open(yol) as k:
+        K = {str(a.T): [float(x) for x in a.Kids[0].Rect] for a in k.Root.AcroForm.Fields if a.get("/FT") == "/Tx" and str(a.get("/V", ""))}
+    P = pypdfium2.PdfDocument(str(yol))
+    P.init_forms()
+    a, H = np.asarray(P[0].render(scale=4).to_pil().convert("L")), P[0].get_height()
+    return sorted(t for t, (x0, y0, x1, y1) in K.items() if (a[int((H - y1) * 4) + 4:int((H - y0) * 4) - 8, int((x1 - 2) * 4):int(x1 * 4)] < 150).any())
+
+
 def soru_sayfasi(ad, yol, boy, i, A, B, muaf):
     """cifte gonderilen doldurulabilir sayfa: isimler, bilinen cevaplar dogru kutuda, bos olanlar bos"""
     import pikepdf
@@ -444,6 +464,7 @@ def soru_sayfasi(ad, yol, boy, i, A, B, muaf):
     with pikepdf.open(yol) as k:
         v = {str(a.T): pdf_kapi.duz(str(a.get("/V", ""))) for a in k.Root.AcroForm.Fields}
     bek = {**{f"answer_{n}": c for n, c in enumerate(i["cevap"][:8], 1)}, "first_met": i["cevap"][8], "send_back_by": "", **{f"line_{n}": "/Off" for n in range(1, 13)}}
+    o[f"{ad}: cevaplar kutudan tasmiyor"] = (lambda x: (not x, x))(kutu_tasan(yol))
     o[f"{ad}: isimler"] = (sik(f"{A}&{B}") in sik(p.metin) and sik(i["etkinlik"]) in sik(p.metin), None)
     o[f"{ad}: cevap kutulari"] = (v == {a: pdf_kapi.duz(c) for a, c in bek.items()}, sorted(a for a in bek if v.get(a) != pdf_kapi.duz(bek[a])))
     return o
