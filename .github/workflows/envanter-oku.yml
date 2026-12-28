@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           if [ "$MOD" = "hat" ]; then python3 scripts/etsy/hat_envanter_oku.py --out _out --parti 50
           elif [ "$MOD" = "kutu" ]; then python3 scripts/etsy/kutu_etiket_oku.py --out _out
-          else python3 scripts/etsy/envanter_oku.py --ids "$IDS" --out _out; fi
+          else python3 scripts/etsy/magaza_menu_oku.py --out _out; fi
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
         env: {MOD: "${{ inputs.mod }}", HT: "${{ inputs.hedef_tarih }}"}
@@ -78,7 +78,7 @@ jobs:
             elif [ "$MOD" = "hat" ]; then [ -n "${HT:-}" ] || HT=$(TZ=Europe/Istanbul date +%Y%m%d)
               H="gdrive:ASTROLOVE/TEMP/HAT_TAMAMLAMA_${HT}/envanter_${GITHUB_RUN_ID}"
               rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEMP/HAT_TAMAMLAMA_${HT}/envanter_${GITHUB_RUN_ID}"                 || { echo "::error::Drive yazimi"; exit 1; }
-            else rclone copy _out "gdrive:ASTROLOVE/TEMP/BURC_GIFT_20261022/envanter_oku_${GITHUB_RUN_ID}" -q && echo "Cikti: envanter_oku_${GITHUB_RUN_ID}"; fi
+            else rclone copy _out "gdrive:ASTROLOVE/TEMP/MAGAZA_MENU_20261228/oku_${GITHUB_RUN_ID}" -q && echo "Cikti: envanter_oku_${GITHUB_RUN_ID}"; fi
           fi
       - if: always()
         run: rm -rf _work ~/.config/rclone
