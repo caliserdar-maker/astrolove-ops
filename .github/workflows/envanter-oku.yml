@@ -50,35 +50,28 @@ jobs:
           set -euo pipefail
           umask 077; mkdir -p _work _out
           rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
-      - name: Oku
+      - name: Oku (tek burc 22 ilan, SALT OKUMA; bu dalda gecici)
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
           ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
           ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
           TOKEN_FILE: _work/ETSY_TOKEN.json
-          IDS: ${{ inputs.ids }}
-          MOD: ${{ inputs.mod }}
         run: |
           set -euo pipefail
-          if [ "$MOD" = "hat" ]; then python3 scripts/etsy/hat_envanter_oku.py --out _out --parti 50
-          elif [ "$MOD" = "kutu" ]; then python3 scripts/etsy/kutu_etiket_oku.py --out _out
-          else python3 scripts/etsy/envanter_oku.py --ids "$IDS" --out _out; fi
+          python3 scripts/etsy/tek_burc_toplu.py --mod yedek --grup hepsi --out _out
+          python3 -c "
+          import json; d=json.load(open('_out/TOPLU.json')); print('KOTA', d['kota'])
+          for n, x in d['ilanlar'].items(): print(n, x['burc'], x['tur'], x['sonuc'], x.get('ilan_sha256'), x.get('malzeme'), x.get('ceviri'), x.get('satis'))"
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
-        env: {MOD: "${{ inputs.mod }}", HT: "${{ inputs.hedef_tarih }}"}
         run: |
-          if [ -f _work/ETSY_TOKEN.json.updated ]; then
-            rclone copyto _work/ETSY_TOKEN.json "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" && echo "token geri yazildi" \
-              || { echo "::error::yenilenen token Drive'a geri yazilamadi"; exit 1; }
-          fi
+          RC=0
+          if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi
           if ls _out/* >/dev/null 2>&1; then
-            python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out || { echo "::error::ciktida sir"; exit 1; }
-            if [ "$MOD" = "kutu" ]; then H="gdrive:OFIS/KUTU_ETIKET_20261210/oku_${GITHUB_RUN_ID}"
-              rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: OFIS/KUTU_ETIKET_20261210/oku_${GITHUB_RUN_ID}"                 || { echo "::error::Drive yazimi"; exit 1; }
-            elif [ "$MOD" = "hat" ]; then [ -n "${HT:-}" ] || HT=$(TZ=Europe/Istanbul date +%Y%m%d)
-              H="gdrive:ASTROLOVE/TEMP/HAT_TAMAMLAMA_${HT}/envanter_${GITHUB_RUN_ID}"
-              rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEMP/HAT_TAMAMLAMA_${HT}/envanter_${GITHUB_RUN_ID}"                 || { echo "::error::Drive yazimi"; exit 1; }
-            else rclone copy _out "gdrive:ASTROLOVE/TEMP/BURC_GIFT_20261022/envanter_oku_${GITHUB_RUN_ID}" -q && echo "Cikti: envanter_oku_${GITHUB_RUN_ID}"; fi
+            if python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out; then
+              H="gdrive:ASTROLOVE/TEMP/TEK_BURC_TOPLU/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+              { rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q && echo "Cikti: TEK_BURC_TOPLU/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"; } || { echo "::error::Drive yazimi"; RC=1; }
+            else echo "::error::ciktida sir"; RC=1; fi
           fi
-      - if: always()
-        run: rm -rf _work ~/.config/rclone
+          rm -rf _work ~/.config/rclone
+          exit "$RC"
