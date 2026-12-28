@@ -1,9 +1,9 @@
 {
  "gorseller": [
   {
-   "dosya": "ilan_01.jpg",
-   "alt": "2027 Sky Subway Map poster by AstroLoveArt on a tablet, gold planet lines and an eclipse ring on midnight blue, beside its timetable page, digital download",
-   "sha256": "1c36c9e738dfff52e26d63d81059d573dc00248512deb90e3789fb4c2bb3a06b"
+   "dosya": "ilan_01_k.jpg",
+   "alt": "2027 Sky Subway Map poster by AstroLoveArt: the top of the midnight blue map with gold planet lines on a tablet, with the whole map shown small beside it, digital download",
+   "sha256": "2252edc627a88cdace16698e1b85d61feef9a047e2f19b0587d3b413fa9524d8"
   },
   {
    "dosya": "ilan_02_k.jpg",
@@ -36,9 +36,9 @@
    "sha256": "202305c4d4b59898b8364a60b180c32dcf40a3e82d524812b5fe8824b4f2bbb6"
   },
   {
-   "dosya": "ilan_08.jpg",
+   "dosya": "ilan_08_k.jpg",
    "alt": "Five frame shapes shown to scale: 24 x 36, 18 x 24, A2, 16 x 20 and 11 x 14 inches",
-   "sha256": "12306c35dab94aa52cdba8d8c8fb627c4650c1be27a0e73f8ef8b1493426da1f"
+   "sha256": "0a09dd214eaa26f332adb31078eb90f0bae34d4a2200dd23c4d6df34b75bb39b"
   },
   {
    "dosya": "ilan_09_k2.jpg",
@@ -50,5 +50,6 @@
    "alt": "Gold text on midnight blue: 5 frame shapes, 6 colors, 2 time zones and a 4-page timetable, in five ZIP files",
    "sha256": "99ff95ee4ac6b1fa80bd72e2f9b06fdd5f8ad355766072c9dfd12f018e5f4183"
   }
- ]
+ ],
+ "baslik": "2027 Astrology Calendar Poster, Sky Subway Map, Mercury Retrograde and Eclipse Dates, Digital Download"
 }
