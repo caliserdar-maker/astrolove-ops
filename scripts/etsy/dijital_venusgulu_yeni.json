@@ -1,9 +1,9 @@
 {
  "gorseller": [
   {
-   "dosya": "ilan_01.jpg",
-   "alt": "Venus Rose poster by AstroLoveArt on a tablet, a gold five-petal flower in an eclipse ring on midnight blue, beside its story page, digital download",
-   "sha256": "8666dbb1d825e9e1ae330904e9f3595751457637a9468c26ffa37fe9826c99da"
+   "dosya": "ilan_01_k.jpg",
+   "alt": "Venus Rose poster by AstroLoveArt: part of the gold five-petal flower on midnight blue on a tablet, with the whole poster shown small beside it, digital download",
+   "sha256": "4897c51e13ede7615ddb2f82a5d9805610812a8e2996246b0f46ef9e842b2de7"
   },
   {
    "dosya": "ilan_02_k.jpg",
@@ -21,9 +21,9 @@
    "sha256": "ddee82f7cc18bdd6674e9da5afad169591f080c4be37516ec0c8821ce482e70d"
   },
   {
-   "dosya": "ilan_05.jpg",
-   "alt": "Close-up of the gold line with its five loops and the small star that marks Earth",
-   "sha256": "ce450934a721ba59a67ab4586d66bd429855c649c3521e2068b3671191a802fe"
+   "dosya": "ilan_05_k.jpg",
+   "alt": "Close-up of the gold path of Venus with its loops, and the small star that marks Earth, on midnight blue",
+   "sha256": "077a9364d39727bd40dfdd6735fa8f12e7cfa919b92a2352fb9c75e46d4a8682"
   },
   {
    "dosya": "ilan_06.jpg",
@@ -55,5 +55,6 @@
    "alt": "Small burgundy poster next to its cream story page with For and From lines",
    "sha256": "812dabcc8df5b5ad9ef4bcda380948fb67bdb771c2fb261c7bb0f5bff8462f9e"
   }
- ]
+ ],
+ "baslik": "Venus Rose Poster, Celestial Wall Art Printable, Astronomy Gift for Couples, Digital Download"
 }
