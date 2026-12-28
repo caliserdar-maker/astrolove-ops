@@ -107,6 +107,21 @@ for medya, n in ((True, NG + 2 * ND + 1), (False, 1)):
     z.ilan[YENI]["price"]["amount"] += 100
     kontrol("yayindan sonra: canli fiyat degisirse kontrol FAIL", kos(z, "kontrol", d) == 1)
 
+# --- yeni listede fazla gorsel (10 -> 12): once degistir, sonra yalniz PATCH; eklenen gorsel baskasiysa yayin yok
+def fazla():
+    p, y = kur("ayniay", U)
+    for i in (1, 2):
+        ham = JPG(f"ek_{i}.jpg"); Path(YMEDYA, f"ek_{i}.jpg").write_bytes(ham)
+        y["gorseller"].append(dict(dosya=f"ek_{i}.jpg", alt=f"Extra picture {i}", sha256=hashlib.sha256(ham).hexdigest()))
+    (D.PLAN_KOK / "dijital_ayniay_yeni.json").write_text(json.dumps(y, ensure_ascii=False), encoding="utf-8")
+    return p, y
+
+
+p, y = fazla(); z, d = acik(); a = kos(z, "degistir", d); n2 = len(z.yazim)
+kontrol("yayin: fazla gorselli taslak degistikten sonra yalniz PATCH ile yayinda", a == 0 and n2 == NG + 2 * ND + 2 and kos(z, "yayin", d) == 0 and bitti(z, p, y) and len(z.yazim) == n2 + 1)
+p, y = fazla(); z, d = acik(); a = kos(z, "degistir", d); n2 = len(z.yazim); z.ilan[YENI]["images"][-1]["listing_image_id"] = 7
+kontrol("yayin: eklenen gorselin kimligi baskaysa DUR, yazim yok", a == 0 and "bizim yazdiklarimiz degil" in str(kos(z, "yayin", d)) and len(z.yazim) == n2)
+
 # --- kapilar: hicbir sey yazilmaz
 def dur(ad, soz, once=None, urun="ayniay", U_=U, medya=True, sayi=0, **ek):
     kur(urun, U_, medya); z, d = acik(urun)

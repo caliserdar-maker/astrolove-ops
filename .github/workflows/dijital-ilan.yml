@@ -1,5 +1,5 @@
 name: dijital-ilan
-run-name: "dijital-ilan ${{ inputs.mod }} ${{ inputs.urun }}"          # Serdar onay ekraninda hangi urun ve adim oldugunu gorsun
+run-name: "dijital-ilan ${{ inputs.mod }} ${{ inputs.urunler || inputs.urun }}"          # Serdar onay ekraninda hangi urun ve adim oldugunu gorsun
 # DIJITAL urun ilani (Serdar 23 Ara 2026 18:11 "uygun": taslak; 24 Ara 08:08 "Evet": ortak yayin adimi hazirlansin, her urunun yayini AYRI onay). Betik: scripts/etsy/dijital_ilan_ac.py, icerik dijital_<urun>.json.
 # oku / kontrol: SALT OKUMA. taslak: tek TASLAK acar ya da yarim taslagi tamamlar (confirm DIJITAL_ILAN_TASLAK; yalniz canli durumu taslak olan ilana ekler).
 # degistir: acik taslagin gorsel ve dosyalarini HEDEF/YENI/{GORSEL,DOSYA} altindakilerle degistirir (confirm DIJITAL_ILAN_DEGISTIR + Serdar onayi). yayin: gerekiyorsa degistirir, YAYINA ALIR, yeni metin ayni istekte
@@ -14,6 +14,7 @@ on:
     inputs:
       urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars, kapiaskisi, merkur, takimyildiz, onikiev, gelinoyun, tutulma, bakim, dogumraporu, ciftraporu, ciftposteri, yildonumu, ayposteri, yilraporu, tarotgunluk, burcplan, dolunay, venusgulu, gerisayim, akor, yeminkitabi, dogumtutulma, hayalpanosu, gunesay, gokmetro, dogumgunu, ayabirlikte, eklipskasasi, semboldeste, kararcarki, eklipscerceve, kaset, yildiztakip, misafiryildiz, aydongu, takvim, saturndefteri, birliktoreni, gokpasaportu, gokdurumu, yukselen, kayipay, yildizavi, odulgecesi, onikigece, yildizgozlem, anibileti, iskambil, ikiyildiz, burcyildiz, falkartlari, gizemyemegi, kadehkonusmasi, serviskagidi, kutlama, sorudestesi, dogumayi, gizlimektup], default: ayniay}
       mod: {description: "oku | taslak | kontrol | degistir | yayin", required: true, type: choice, options: [oku, taslak, kontrol, degistir, yayin], default: oku}
+      urunler: {description: "istege bagli, yalniz degistir ve kontrol: ayni kosuda sirayla birden cok urun, JSON liste (orn. [\"akor\",\"dolunay\"]); dolu ise urun okunmaz", required: false, default: ""}
       confirm: {description: "taslak: DIJITAL_ILAN_TASLAK | degistir: DIJITAL_ILAN_DEGISTIR | yayin: DIJITAL_ILAN_YAYIN", required: false, default: ""}
 jobs:
   serdar-onay:
@@ -60,14 +61,22 @@ jobs:
   dijital-ilan:
     needs: serdar-onay
     if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!((inputs.mod == 'yayin' && inputs.confirm == 'DIJITAL_ILAN_YAYIN') || (inputs.mod == 'degistir' && inputs.confirm == 'DIJITAL_ILAN_DEGISTIR')) && needs.serdar-onay.result == 'skipped')) }}
+    # Birden cok urun: urunler listesindeki her urun kendi job'unda, sirayla (Etsy anahtari tek). Serdar onayi kosuya aittir ve onay ekraninda butun urunlerin adi
+    # gorunur; yalniz degistir (taslakta kalir) ve kontrol. Yayin her urunde AYRI kosu, AYRI onay (Girdi kapisi). Bir urun durursa sonrakiler kosmaz.
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        urun: ${{ fromJSON(inputs.urunler || format('["{0}"]', inputs.urun)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
-      URUN: ${{ inputs.urun }}
+      URUN: ${{ matrix.urun }}
+      URUNLER: ${{ inputs.urunler }}
       MOD: ${{ inputs.mod }}
       CONFIRM: ${{ inputs.confirm }}
       REF: ${{ github.ref }}
-      HEDEF: gdrive:ASTROLOVE/TEMP/DIJITAL_ILAN_${{ inputs.urun }}
+      HEDEF: gdrive:ASTROLOVE/TEMP/DIJITAL_ILAN_${{ matrix.urun }}
     steps:
       - name: Serdar onay sonucu (yazim modunda zorunlu)
         env:
@@ -94,6 +103,10 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$URUN" ] && [[ "$URUN" =~ ^[a-z]+$ ]] || { echo "::error::urun"; exit 1; }
+          if [ -n "${URUNLER:-}" ]; then
+            [[ "$URUNLER" =~ ^\[\"[a-z]+\"(,\"[a-z]+\")*\]$ ]] || { echo "::error::urunler: [\"a\",\"b\"] biciminde olmali"; exit 1; }
+            [ "$MOD" = "degistir" ] || [ "$MOD" = "kontrol" ] || { echo "::error::birden cok urun yalniz degistir ve kontrol: her urunun yayini ayri kosu, ayri onay"; exit 1; }
+          fi
           case "$MOD" in
             oku|kontrol) ;;
             taslak|degistir|yayin)
@@ -168,7 +181,7 @@ jobs:
           rclone mkdir "$HEDEF"                                # klasor yoksa lsf hata verir (oku, ilk kosu)
           LISTE=$(rclone lsf "$HEDEF")
           if printf '%s\n' "$LISTE" | grep -qx DURUM.json; then rclone copyto "$HEDEF/DURUM.json" _work/DURUM.json; else echo "Durum yok (taslak acilmamis)"; fi
-      - name: dijital ilan (${{ inputs.urun }}, ${{ inputs.mod }})
+      - name: dijital ilan (${{ matrix.urun }}, ${{ inputs.mod }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
           ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}

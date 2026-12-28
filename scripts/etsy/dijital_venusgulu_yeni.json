@@ -1,12 +1,12 @@
 {
  "gorseller": [
   {
-   "dosya": "ilan_01_k.jpg",
+   "dosya": "ilan_01_k3.jpg",
    "alt": "Venus Rose poster by AstroLoveArt: part of the gold five-petal flower on midnight blue on a tablet, with the whole poster shown small beside it, digital download",
    "sha256": "004ce944b8ceebcbe62459838af1afcdf5380be3c5270ffb4b301442c94c01cb"
   },
   {
-   "dosya": "ilan_02_k.jpg",
+   "dosya": "ilan_02_k3.jpg",
    "alt": "The Venus Rose poster in midnight blue and in deep black, each in a light oak frame, shown small",
    "sha256": "d6b302bde77b31d28c450ad1f033bc4e62b53186c247230a88fc1f64747bd0b2"
   },
@@ -16,27 +16,27 @@
    "sha256": "0e9db6352c174e4c2227db5de5a7d66fb092f369cda3f7cd94ca06b520c8b3ef"
   },
   {
-   "dosya": "ilan_04_k.jpg",
+   "dosya": "ilan_04_k3.jpg",
    "alt": "Close view of part of the gold path of Venus on midnight blue, next to the whole poster shown small",
    "sha256": "cd611a757b87845fac5078a06e6fc1f4adfdc1a61db6b459848ad22063e66429"
   },
   {
-   "dosya": "ilan_05_k.jpg",
+   "dosya": "ilan_05_k3.jpg",
    "alt": "Close-up of the gold path of Venus with its loops, and the small star that marks Earth, on midnight blue",
    "sha256": "0f2db443987a0ea41ca132b6d853b50df60c03e6a3d4bf26aa9f76bf0e553290"
   },
   {
-   "dosya": "ilan_06_k.jpg",
+   "dosya": "ilan_06_k3.jpg",
    "alt": "Top of the story page that explains why the path of Venus has five petals",
    "sha256": "700f1edaced3b42156a7abad7feb84f1fc9fd998d03a911057eb7a0fbf61a891"
   },
   {
-   "dosya": "ilan_07_k.jpg",
+   "dosya": "ilan_07_k3.jpg",
    "alt": "Top of the Find Your Loop page with a table of dates that starts in 1946, partly covered by the poster",
    "sha256": "39e1271eecd6c1027dfb83ba4c8930dae85fb082e8309419814b78752b368f7f"
   },
   {
-   "dosya": "ilan_08_k.jpg",
+   "dosya": "ilan_08_k3.jpg",
    "alt": "Top of the When to See Venus page with evening and morning months, partly covered by the poster",
    "sha256": "400a2335b8f27bd86a7e42d2f05456c9779812f7e5c0c6d5056d34dc0daced54"
   },
@@ -46,15 +46,42 @@
    "sha256": "d75da9672eeb7af3aeeafae6d9b2992123017ccf6af33b65644c3686f9d88bce"
   },
   {
-   "dosya": "ilan_10_k.jpg",
+   "dosya": "ilan_10_k3.jpg",
    "alt": "The poster in pure white and in emerald, side by side, shown small",
    "sha256": "0217c26761cb108b539902b579865282aec51b37dce685360001693dc5d19e90"
   },
   {
-   "dosya": "ilan_11_k.jpg",
+   "dosya": "ilan_11_k3.jpg",
    "alt": "Small burgundy poster next to its cream story page with For and From lines",
    "sha256": "1c97d217293a511140641408f734b16f83eb75d81b0c8fa3f7f9a99e1b61b8b6"
   }
  ],
- "baslik": "Venus Rose Poster, Celestial Wall Art Printable, Astronomy Gift for Couples, Digital Download"
+ "baslik": "Venus Rose Poster, Celestial Wall Art Printable, Astronomy Gift for Couples, Digital Download",
+ "dosyalar": [
+  {
+   "dosya": "AstroLoveArt_Venus_Rose_1_Midnight_Blue.zip",
+   "bayt": 18098017,
+   "sha256": "7382e959ad508521a66fae032b537853c34c8c6a9258d5b97cb986b723797396"
+  },
+  {
+   "dosya": "AstroLoveArt_Venus_Rose_2_Burgundy_Night.zip",
+   "bayt": 17630232,
+   "sha256": "6ba2db7eea57380ef57ae30937b41b4f8ad3ce96509e8c84c2c6674e2232bf56"
+  },
+  {
+   "dosya": "AstroLoveArt_Venus_Rose_3_Emerald_Night.zip",
+   "bayt": 18067827,
+   "sha256": "dfa7ff9bf02c2a3d7e7f96356aec4b4aa06ae8a67c47b10ead79ccd29f9ccd7d"
+  },
+  {
+   "dosya": "AstroLoveArt_Venus_Rose_4_Deep_Black.zip",
+   "bayt": 6233202,
+   "sha256": "ac770f25ca2fbf23621892c95bd5df8ea781a44c62bd8f0acf8fdb63cb373ce6"
+  },
+  {
+   "dosya": "AstroLoveArt_Venus_Rose_5_Light_Cream_and_Pure_White.zip",
+   "bayt": 11423306,
+   "sha256": "3f04728747ca9c2986aee3aa4073e4220ab8f7355d0c384a2e15a4a4989819fa"
+  }
+ ]
 }

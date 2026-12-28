@@ -122,7 +122,9 @@ class Etsy_:
                 self.ilan[YENI]["images"] = [yeni_ if x["rank"] == yeni_["rank"] else x for x in self.ilan[YENI]["images"]]
                 return self.y({} if kes else dict(listing_image_id=self.no), self.kod if kes else 201)
             assert alan == "image" and mime == "image/jpeg" and int(data["rank"]) == len(self.ilan[YENI]["images"]) + 1
-            self.ilan[YENI]["images"].append(dict(listing_image_id=len(self.yazim), rank=int(data["rank"]), alt_text=html.escape(data["alt_text"]), full_width=2000, full_height=2000, ham=ham))
+            self.no += 1
+            self.ilan[YENI]["images"].append(dict(listing_image_id=self.no, rank=int(data["rank"]), alt_text=html.escape(data["alt_text"]), full_width=2000, full_height=2000, ham=ham))
+            return self.y({} if kes else dict(listing_image_id=self.no), self.kod if kes else 201)
         elif yol.endswith("/files"):
             assert alan == "file" and mime == ("application/pdf" if ad.endswith(".pdf") else "application/zip") and data["name"] == ad and int(data["rank"]) >= len(self.dosya[YENI]) + 1
             if len(self.dosya[YENI]) >= 5:                      # Etsy: en cok 5 dosya
@@ -339,6 +341,11 @@ _, kod_ = adim("Girdi kapisi")
 for mod_, ref_, conf_, ok_ in (("degistir", "main", "DIJITAL_ILAN_DEGISTIR", True), ("degistir", "main", "DIJITAL_ILAN_TASLAK", False), ("degistir", "main", "", False), ("degistir", "x", "DIJITAL_ILAN_DEGISTIR", False),
                                ("taslak", "main", "DIJITAL_ILAN_TASLAK", True), ("taslak", "main", "DIJITAL_ILAN_DEGISTIR", False), ("oku", "x", "", True), ("yayin", "main", "", False), ("yayin", "main", "DIJITAL_ILAN_DEGISTIR", False), ("yayin", "x", "DIJITAL_ILAN_YAYIN", False), ("yayin", "main", "DIJITAL_ILAN_YAYIN", True)):
     kontrol(f"is akisi girdi kapisi: {mod_} {ref_} {conf_ or '-'} -> {'gecer' if ok_ else 'durur'}", (kabuk(kod_, URUN="ayniay", MOD=mod_, REF=f"refs/heads/{ref_}", CONFIRM=conf_) == 0) == ok_)
+for mod_, liste_, ok_ in (("degistir", '["akor","dolunay"]', True), ("kontrol", '["akor"]', True), ("yayin", '["akor"]', False), ("yayin", '["akor","dolunay"]', False), ("taslak", '["akor"]', False), ("oku", '["akor"]', False),
+                          ("degistir", '["akor", "dolunay"]', False), ("degistir", '["akor;x"]', False), ("degistir", "[]", False), ("degistir", "akor", False)):
+    kontrol(f"is akisi girdi kapisi: birden cok urun {mod_} {liste_} -> {'gecer' if ok_ else 'durur'}", (kabuk(kod_, URUN="akor", URUNLER=liste_, MOD=mod_, REF="refs/heads/main", CONFIRM=D.ONAY.get(mod_, "")) == 0) == ok_)
+kontrol("is akisi: birden cok urun sirayla, ilk hatada durur; yazan adimlar matris urununu kullanir; onay ekraninda urunler gorunur", "max-parallel: 1" in YML and "fail-fast: true" in YML and "URUN: ${{ matrix.urun }}" in YML
+        and "DIJITAL_ILAN_${{ matrix.urun }}" in YML and YML.count("inputs.urun }}") == 1 and "inputs.urunler || inputs.urun }}" in YML.split("\n")[1])
 _, kod_ = adim("Durum + token geri yaz")
 arac = yeni(); Path(arac, "sleep").write_text("#!/bin/sh\nexit 0\n"); Path(arac, "rclone").write_text('#!/bin/sh\necho x >> "$SAY"\n[ "$(wc -l < "$SAY")" -ge "$KAC" ] && cp "$2" "$HEDEF_YOL"\n'); [os.chmod(Path(arac, x), 0o755) for x in ("sleep", "rclone")]
 for mod_, kac, ok_ in (("degistir", 1, True), ("degistir", 3, True), ("degistir", 4, False), ("taslak", 1, True), ("yayin", 2, True), ("yayin", 4, False), ("kontrol", 1, None)):
@@ -440,6 +447,30 @@ for ad, kes, boz, soz in (("yabanci gorsel", 5, lambda z: z.ilan[YENI]["images"]
                           ("yuklenen dosya kaybolmus", NG + 5, lambda z: z.dosya[YENI].pop(), "elle bakilmali"), ("yayina gecmis", NG + 4, lambda z: z.ilan[YENI].update(state="active"), "taslak degil: active (kosu basi)")):
     z, d2 = acik(); z.kes = kes; deg(z, d2); z.kes = None; boz(z); n2 = len(z.yazim); r = str(deg(z, d2))
     kontrol(f"degistir: yarida {ad} -> DUR, yazim yok", soz in r and len(z.yazim) == n2)
+# yeni listede fazla gorsel (Hediye Etiketleri: 10 -> 12): sona eklenir, dosyalar ayrica degisir
+FAZLA = [dict(copy.deepcopy(E_["gorseller"][0]), dosya=f"ek_{i}.jpg", alt=f"Extra picture {i}") for i in (1, 2)]
+for g in FAZLA:
+    Path(YMEDYA, g["dosya"]).write_bytes(JPG(g["dosya"])); g["sha256"] = hashlib.sha256(JPG(g["dosya"])).hexdigest()
+def fazla_plan(**k):
+    y = yeni_plan(**k)
+    return yeni_plan(**k, gorseller=y["gorseller"] + copy.deepcopy(FAZLA))
+yf = fazla_plan(); z, d2 = acik(); r = deg(z, d2); n2 = len(z.yazim)
+kontrol("degistir: 2 fazla gorsel sona eklenir, PASS; ikinci kosu ve kontrol yazmaz", r == 0 and bitti(z, yf) and n2 == TAM + 2 and deg(z, d2) == 0 and kos(z, "kontrol", d2, "") == 0 and len(z.yazim) == n2)
+kontrol("degistir: fazla gorselli degisimde istek sayisi tahminin altinda", z.gets + n2 <= D.ISTEK_DEGISTIR + 40)
+for kod, islendi in ((400, False), (500, False), (500, True)):
+    kotu = []
+    for kes in range(1, TAM + 3):
+        z, d2 = acik(); z.kes, z.kod, z.islendi = kes, kod, islendi; a = deg(z, d2); z.kes = None; b = deg(z, d2)
+        if b != 0 or not bitti(z, yf) or len(z.ilan[YENI]["images"]) != NG + 2:
+            kotu.append((kes, a, b))
+    kontrol(f"degistir: fazla gorselde {TAM + 2} kesinti noktasi toparlanir, cift gorsel yok ({kod}, {'islendi' if islendi else 'islenmedi'}) {kotu[:2]}", not kotu)
+for ad, boz in (("yabanci gorsel eklenmis", lambda z: z.ilan[YENI]["images"].append(dict(z.ilan[YENI]["images"][-1], listing_image_id=7, rank=NG + 2, alt_text="yabanci"))),
+                ("eklenen gorsel degismis", lambda z: z.ilan[YENI]["images"][-1].update(listing_image_id=7))):
+    z, d2 = acik(); z.kes = NG + 2; deg(z, d2); z.kes = None; boz(z); n2 = len(z.yazim); r = str(deg(z, d2))
+    kontrol(f"degistir: ekleme yarida, {ad} -> DUR, yazim yok", "beklenen duzende degil" in r and len(z.yazim) == n2)
+z, d2 = acik(); z.ilan[YENI]["images"].append(dict(z.ilan[YENI]["images"][-1], listing_image_id=7, rank=NG + 1)); n2 = len(z.yazim)
+kontrol("degistir: kosu basinda taslakta plandan fazla gorsel -> DUR, yazim yok", "beklenen degil" in str(deg(z, d2)) and len(z.yazim) == n2)
+y_ = yeni_plan()
 z, d2 = acik(); z.kes = 5; deg(z, d2); z.kes = None; yeni_plan(gorsel=[1]); n2 = len(z.yazim)
 kontrol("degistir: yarim degisim varken baska liste -> DUR", "baska bir degisim" in str(deg(z, d2)) and len(z.yazim) == n2)
 y_ = yeni_plan(); z, d2 = acik(); z.post_ = z.post
