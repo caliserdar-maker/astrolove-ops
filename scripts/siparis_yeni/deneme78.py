@@ -9,6 +9,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -61,6 +62,28 @@ def bozuk_sembol(i, T, K_, g):
     return kacan
 
 
+def isim_olc(dilim, sayi, T):
+    """isim altininin rengi ciftin sembolune gore ne kadar oynuyor: 78 cift, siyah zemin, en parlak ve en koyu olculen isimler. Yalniz sayi yazar"""
+    T = Path(T).resolve()
+    for c in CIFT[dilim::sayi]:
+        for ad in (("Zizi", "Max"), ("Jacqueline", "Oscar")):
+            with tempfile.TemporaryDirectory() as g_:
+                g = Path(g_)
+                b1, b2 = (b.capitalize() for b in c.split("_"))
+                i, h = uret("ozel_uret.py", {"receipt_id": 1, "kaynak": "sahte", "kalemler": [O.kalem("ikitelefon", [b1, ad[0], b2, ad[1], "Deep Black"])]}, T, g)
+                if h:
+                    print("URETIM", c, h)
+                    continue
+                a = np.concatenate([np.asarray(Image.open(next((g / "o").glob(f"*_{y}.jpg"))).convert("RGB")) for y in ("Left", "Right")], 1)
+                m = cv2.erode(OK.altin(a, "DB").astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+                q = []
+                for bolge in ((slice(2540, 2700), slice(0, 1440)), (slice(2540, 2700), slice(1440, 2880)), (slice(1400, 2500), slice(1000, 1880))):
+                    v = a[bolge][m[bolge]]
+                    q += [np.median(v, 0).round().astype(int).tolist(), v.mean(0).round(1).tolist()]
+                print("OLCU", c, *ad, json.dumps(q), flush=True)
+    return 0
+
+
 def main(tur, dilim, sayi, T):
     T, hata, fark = Path(T).resolve(), 0, []
     L = isler(tur)
@@ -98,4 +121,4 @@ def main(tur, dilim, sayi, T):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]))
+    sys.exit(isim_olc(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]) if sys.argv[1] == "isim" else main(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]))

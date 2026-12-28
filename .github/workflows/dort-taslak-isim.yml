@@ -1,0 +1,61 @@
+name: dort-taslak-isim
+# GECICI (28 Ara 2026): Iki Telefon isim altini 78 ciftte olculur, yalniz sayi yazar. main'e ALINMAZ. Yalniz bu dalda, bu dosya degisince kosar.
+# Drive: YALNIZ OKUMA. Drive'a, Etsy'ye, basiciya, dala yazmaz; artifact yok. Isimler uydurma.
+permissions:
+  contents: read
+on:
+  push:
+    branches: [dort-taslak-duzeltme]
+    paths: ['.github/workflows/dort-taslak-isim.yml']
+concurrency: {group: dort-taslak-isim, cancel-in-progress: true}
+jobs:
+  deneme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        tur: [tel]
+        dilim: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    env:
+      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_f659fbce.tar.xz
+      PAKET_SHA: f659fbce259b7b842642625bc65266a18f50ce15640ff8ab0742ad352e08b0e4
+      ALTIN_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/altin2_paketi_b7f7a176.tar.xz
+      ALTIN_SHA: b7f7a1763629e5ed9406f27874704a3418e71e5e52d85778e17b67a1b6953022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: bash scripts/rclone_kur.sh
+      - name: Ortam (sabit surumler)
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/vy
+          /tmp/vy/bin/pip install -q -r scripts/siparis_yeni/gereksinim.txt
+      - name: Indir (yalniz okuma)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          TUR: ${{ matrix.tur }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone; umask 077
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf; then export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"; fi
+          T=/tmp/tasarim; mkdir -p $T/semboller78 $T/semboller12; A=gdrive:ASTROLOVE
+          rclone copyto "$PAKET_UZAK" /tmp/p.xz -q; echo "$PAKET_SHA  /tmp/p.xz" | sha256sum -c --status -; tar -C $T -xJf /tmp/p.xz
+          rclone copyto "$ALTIN_UZAK" /tmp/a.xz -q; echo "$ALTIN_SHA  /tmp/a.xz" | sha256sum -c --status -; tar -C $T -xJf /tmp/a.xz
+          rclone copy "$A/ANA_SEMBOL78_KATMAN_20261008" $T/semboller78 --include '*_ana.png' -q
+          rclone copy "$A/SIPARIS_YENI/semboller12" $T/semboller12 --include '*.png' -q
+          rclone copyto "$A/SIPARIS_YENI/semboller78_duzeltme/PISCES_SCORPIO_ana.webp" /tmp/d.webp -q
+          /tmp/vy/bin/python -c "from PIL import Image;Image.open('/tmp/d.webp').save('$T/semboller78/PISCES_SCORPIO_ana.png',compress_level=1)"
+          if [ "$TUR" = tel ]; then
+            /tmp/vy/bin/python scripts/siparis_yeni/ozel_uret.py --paket ikitelefon | while read -r u s; do
+              rclone copyto "$u" /tmp/u.xz -q < /dev/null; echo "$s  /tmp/u.xz" | sha256sum -c --status -; /tmp/vy/bin/python scripts/siparis_yeni/ozel_uret.py --ac /tmp/u.xz $T
+            done
+          fi
+          rm -rf ~/.config/rclone
+          echo "sembol: $(ls $T/semboller78 | wc -l) + $(ls $T/semboller12 | wc -l)"
+      - name: Dene
+        run: /tmp/vy/bin/python scripts/siparis_yeni/deneme78.py isim ${{ matrix.dilim }} 13 /tmp/tasarim
