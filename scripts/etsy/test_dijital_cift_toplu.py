@@ -180,7 +180,7 @@ def geri2(c, d):
 
 
 kontrol("ceviri 2: 9 dilde linksiz kisim = eski yol + yalniz listedeki cumleler", all(geri2(c, d) for c in YENI42 for d in ESKI))
-kontrol("ceviri 2: 42 ilanin plandaki ceviri ozeti = kayitli metinden kurulan (incelenen) metin", all(T.metin_sha(C42[c]) == ASIL["ilanlar"][c]["ceviri_sha256"] for c in YENI42) and T.metin_sha(C42) == "04dd2eb41b7e594f46de0d17e76622a236c426b294c874266725617e397d7462")
+kontrol("ceviri 2: 42 ilanin plandaki ceviri ozeti = kayitli metinden kurulan (incelenen) metin", all(T.metin_sha(C42[c]) == ASIL["ilanlar"][c]["ceviri_sha256"] for c in YENI42) and T.metin_sha(C42) == "3d047b286c11fcb921099d5868ce52c27a1e855df3dc125289e26b63f4e17f05")
 kontrol("ceviri: yazilmis 35 ilanin ozeti eski yolla (C.yeni) hala tutuyor", len([c for c in ASIL["ilanlar"] if c not in YENI42]) == 35 and all(T.metin_sha({d: C.yeni(d, dict(KAYIT[d])[c], *T.burclar(c)) for d in ESKI}) == x["ceviri_sha256"] == T.metin_sha(T.ceviri_kur({**PK[c], "yalniz_ceviri": False}, {d: dict(KAYIT[d])[c] for d in ESKI})) for c, x in ASIL["ilanlar"].items() if c not in YENI42))
 BLOK = {
     "de": ["MEHR FÜR KREBS & JUNGFRAU", "Wandposter-Version:", "Paarkalender 2027:", "Wandposter Krebs:", "Wandposter Jungfrau:", "Krebs zum Ausdrucken:", "Jungfrau zum Ausdrucken:"],
@@ -195,6 +195,10 @@ BLOK = {
 }      # elle yazilmis: baslik + 6 etiket
 kontrol("ceviri 2: Yengec-Basak link etiketleri 9 dilde beklenen (elle yazilmis)", set(BLOK) == set(ESKI) and all([x for x in C42["CANCER_VIRGO"][d].split("\n")[-13:] if not x.startswith("https")] == [b[0], *("✦ " + x for x in b[1:])] for d, b in BLOK.items()))
 kontrol("ceviri 2: eski cumle kalmadi, yenisi tam bir kez; uzun tire yok", all(C42[c][d].count(e) == 0 and C42[c][d].count(y) == 1 for c in YENI42 for d, e, y in C.DUZELT) and not any(x in t for v in C42.values() for t in v.values() for x in "\u2013\u2014"))
+ILK, SHOP = "PERSONALIZED DIGITAL FILE, made for your order. We send a preview within 12 hours, and your file is ready within 12 hours after you approve it. No physical print is shipped. ", "drawn by hand for our shop."
+kontrol("plan: yeni ilk cumle ve 'for our shop' yalniz 42 ilanda, yazilmis 35 eski cumlede; yeni metinde 'Etsy shop' yok", all((p["aciklama"].startswith(ILK) and p["aciklama"].count(SHOP) == 1 and "Etsy shop" not in p["aciklama"] and "DOWNLOAD ONLY" not in p["aciklama"]) if p["cift"] in YENI42 else
+        (p["aciklama"].startswith("DIGITAL DOWNLOAD ONLY. ") and p["aciklama"].count("for our Etsy shop.") == 1) for p in P))
+kontrol("ceviri 2: ilk cumlede 12 saat iki kez, 9 dilde", all(re.findall(r"\d+", t.split("\n")[0]) == ["12", "12"] for v in C42.values() for t in v.values()))
 kontrol("ceviri 2: beyan kapisinin aradigi cumle 42x9 metinde birebir duruyor", all(" ".join(t.split()).count(" ".join(T.M.E.ARTWORK_NOTE[d].split())) == 1 for v in C42.values() for d, t in v.items()))
 kontrol("ceviri 2: Italyanca hediye cumlesi iki burcta ve ayni burcta", "per i segni Gemelli e Leone, per compleanni" in C42["GEMINI_LEO"]["it"] and "per il segno Leone, per compleanni" in C42["LEO_LEO"]["it"])
 EN_, DE_ = PK["ARIES_LEO"]["aciklama"], dict(KAYIT["de"])["ARIES_LEO"]
