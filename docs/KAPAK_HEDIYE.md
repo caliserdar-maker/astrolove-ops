@@ -5,17 +5,19 @@ Plandaki (`kapak_hediye.json`) çift posterlerin 1. görselini ve onun alt metni
 - Düzen onayı: Serdar 30 Ara 2026 18:59 UTC "ok". **Etsy'ye yükleme onayı YOK, ayrı sorulur.** Yazım denenmedi (30 Ara 2026).
 - Araç `scripts/etsy/kapak_hediye.py`, plan `kapak_hediye.json`, test `test_kapak_hediye.py`, iş akışı `kapak-hediye.yml`.
 - Yazan kod `galeri_yaz.py`'dedir. 24 Ara'da canlıda 2. ve sonraki görsellerde çalıştı; **1. sırada ilk kez tek ilan koşusunda denenecek.** Bu araç yalnız planı ve kayıtları kurar.
-- Kapaklar Drive `ASTROLOVE/TEMP/KAPAK_HEDIYE/YENI` ve `ESKI`; 18 + 18 dosya 30 Ara'da yüklendi, bayt sayıları planla aynı; özetleri 1. adım doğrular; kayıt `DURUM/<ÇİFT>`; yedek ve sonuç `<koşu>_<deneme>`. Hiçbiri silinmez.
+- Kapaklar Drive `ASTROLOVE/TEMP/KAPAK_HEDIYE/YENI_2` (10 kapak) ve `ESKI` (yayındaki kapaklar); özetleri 1. adım doğrular. `YENI`, 30 Ara'nın kullanılmayan 18'lik taslağıdır; kayıt `DURUM/<ÇİFT>`; yedek ve sonuç `<koşu>_<deneme>`. Hiçbiri silinmez.
 
-## Liste (kesin DEĞİL)
+## Liste (10 çift, onaylı)
 
-Plandaki 18 çift ve yazıları 30 Ara taslağıdır, `liste_kesin: false` olduğu için araç yazmaz. Merkez 30 Ara: Koç-Aslan ve Terazi-Başak çıkıyor, Kova-Yay ve Yengeç-Yay giriyor; bazı yazılar değişebilir; kesin aramalar 1 Ocak akşamından sonra. Araçta ve testte sabit çift adı ya da yazı yoktur. Son liste gelince:
+Serdar 30 Ara 2026 21:46 UTC, kart: "Evet, 7 aramayla yaz"; kartta "Hediye yazılı kapak 18 yerine 10 olur" yazıyordu. 9 kapak taslaktakiyle aynı, Yengeç-Yay ("COUPLE GIFT") yeni çizildi. `liste_kesin`, Serdar Yengeç-Yay kapağını görünce `true` yapılır; o zamana kadar araç yazmaz. Kilit kapalıyken `yaz` koşusu açılmaz: GitHub onayı koşudan önce istendiği için onay boşa gider. Araçta ve kendi testinde sabit çift adı ya da yazı yoktur (deneme ilanı planda `tek`). Liste yine değişirse:
+
+0. Listeden çıkacak ya da kapağı değişecek bir çift canlıda yazılmışsa ÖNCE eski planla `geri` + `kontrol` (hedef `eski`) koşulur; yeni planla geri alınamaz.
 
 1. Değişen kapaklar çizilir, Serdar'a gösterilir. Hepsi (değişmeyenler dahil) `<ÇİFT>_01_KAPAK_HEDIYE.jpg` adıyla ve `LISTE.json` ile tek klasöre konur.
-2. Drive'da `KAPAK_HEDIYE` altına yeni bir klasör açılır (ör. `YENI_2`), bütün liste oraya yüklenir; `ESKI`'ye giren çiftlerin yayındaki kapağı `<ÇİFT>_01_KAPAK.jpg` eklenir. Var olan dosyanın üstüne yazılmaz.
+2. Drive'da `KAPAK_HEDIYE` altına yeni bir klasör açılır (ör. `YENI_3`), bütün liste oraya yüklenir; `ESKI`'ye giren çiftlerin yayındaki kapağı `<ÇİFT>_01_KAPAK.jpg` eklenir. Var olan dosyanın üstüne yazılmaz.
 3. `python3 scripts/etsy/gorsel_yazi_oku.py <klasör>` ile yeni kapakların yazısı `data/ilan_kapisi/gorsel_yazi.json`'a eklenir.
-4. `python3 scripts/etsy/kapak_hediye.py --mod plan --liste <klasör>/LISTE.json --klasor YENI_2 --kesin`, testler, plan farkı gözle okunur.
-5. İlk yazımdan önce tek bağımsız inceleme: yeni plan + 30 Ara'da ikinci incelemeden sonra değişen kod (plan modu, `liste_kesin`, `yeni_klasor`). Sonra commit.
+4. `python3 scripts/etsy/kapak_hediye.py --mod plan --liste <klasör>/LISTE.json --klasor YENI_3 --kesin`, çıkan ya da değişen çift varsa ve hiçbiri canlıda değilse `--canlida-yok`; testler, plan farkı gözle okunur.
+5. İlk yazımdan önce yeni plan bir kez bağımsız incelenir. Sonra commit.
 
 ## Koşu adımları
 
@@ -31,7 +33,7 @@ Koşu sırasını Merkez verir. Aynı ilanlara `ceviri-guncelle` metin yazıyors
 
 5. adım aynı gün yapılır: yapılmazsa `cift_poster_toplu.py` kontrolü bu ilanlarda FAIL verir. Eşitlenmiş hâl testlerde denendi (30 Ara, geçici kopya).
 
-Yazım, poster aracının 18 kaydına (`TEMP/CIFT_POSTER/DURUM/<ilan>.json`) yeni kapağın numarasını ekler; eski hâli koşu klasöründe `POSTER_KAYDI_ONCE.json`.
+Yazım, poster aracının bu çiftlerdeki kaydına (`TEMP/CIFT_POSTER/DURUM/<ilan>.json`) yeni kapağın numarasını ekler; eski hâli koşu klasöründe `POSTER_KAYDI_ONCE.json`.
 
 **Geri dönüş:** mod `geri`, cift `tek`, `hepsi` ya da adlar, confirm `KAPAK_HEDIYE_GERI` + GitHub onayı. Sonra kontrol `--hedef eski`; 5. adım yapılmışsa `--mod esitle --hedef eski`.
 
@@ -41,7 +43,7 @@ Yazım, poster aracının 18 kaydına (`TEMP/CIFT_POSTER/DURUM/<ilan>.json`) yen
 
 ## Etsy hakkı
 
-- 18 ilanla sahte mağazada sayılan istek (canlıda ölçülmedi): 1. adım 92, 2. adım 19, 3. adım 323, 4. adım 18; toplam 452 (sahte toplu okuma film ve kutu vermediği için canlıda biraz farklı olabilir; test çıktısı "OLCUM" satırı). Geri dönüş de yazım kadar.
+- 10 ilanla sahte mağazada sayılan istek (canlıda ölçülmedi): 1. adım 52, 2. adım 19, 3. adım 171, 4. adım 10; toplam 252 (sahte toplu okuma film ve kutu vermediği için canlıda biraz farklı olabilir; test çıktısı "OLCUM" satırı). Geri dönüş de yazım kadar.
 - Araç her ilandan önce en az 85 hak arar (ilan başına en kötü 75 + sınır 10). Yetmezse yarım ilan bırakmadan durur.
 
 ## Ne zaman durur

@@ -84,6 +84,7 @@ def dene(f, *a):
 
 
 for ad, soz, bozan in (("yazisi okunmamis kapak", "gorsel_yazi_oku", lambda P: P["gorsel"]["1"]["yeni"].update(sha256="0" * 64)), ("baska yazi", "plandaki yazi degil", lambda P: P.update(yazi="BASKA YAZI")),
+                       ("yazinin yalniz sonu", "plandaki yazi degil", lambda P: P.update(yazi=P["yazi"].split(" ", 1)[1])), ("bos yazi", "plandaki yazi degil", lambda P: P.update(yazi="")),
                        ("alt metin eskiden baska", "alt metin", lambda P: P["gorsel"]["1"]["yeni"].update(alt="x")), ("baska ilan numarasi", "plan satiri", lambda P: P.update(ilan="4570226386")),
                        ("2. gorsel de planda", "plan satiri", lambda P: P["gorsel"].update({"2": P["gorsel"]["1"]}))):
     a = copy.deepcopy(M.ILANLAR[A_])
@@ -94,6 +95,7 @@ kontrol("secim: taninmayan ve iki kez yazilan cift", durdu(dene(M.sec, "YOK_YOK"
 
 M.PLAN["liste_kesin"] = False
 kontrol("liste kesin degilse yaz durur", durdu(dene(M.main, ["--mod", "yaz", "--cift", "tek", "--confirm", "KAPAK_HEDIYE_YAZ"]), "liste kesin degil"))
+kontrol("... poster planini yeni kapaga esitleme de durur", durdu(dene(M.main, ["--mod", "esitle", "--cift", "tek"]), "liste kesin degil"))
 M.PLAN["liste_kesin"] = True                             # asagidaki sahte magaza kosulari icin
 # ---------------------------------------------------------------- sahte magaza
 GERCEK = copy.deepcopy(M.ILANLAR)
@@ -416,23 +418,33 @@ kl = Path(tempfile.mkdtemp())
 YENI_L = [M.TEK, *(c for c in T.TOPLU["gorsel_sha"] if c not in HEPSI)][:3]
 for c in YENI_L:
     (kl / f"{c}_01_KAPAK_HEDIYE.jpg").write_bytes(c.encode())
-SATIR = [dict(cift=c, ilan=T.ILANLAR[c]["listing_id"], yazi="PERSONALIZED GIFT", sha256=hashlib.sha256(c.encode()).hexdigest(), yayindaki_sha256=T.TOPLU["gorsel_sha"][c][0]) for c in YENI_L]
+SATIR = [dict(cift=c, ilan=T.ILANLAR[c]["listing_id"], yazi="PERSONALIZED GIFT", sha256=hashlib.sha256(c.encode()).hexdigest(), yayindaki_sha256=T.TOPLU["gorsel_sha"][c][0], alt_eski=q, alt_yeni=q + ", with the words Personalized Gift below the poster") for c in YENI_L for q in [T.plan_kur(c)["gorseller"][0]["alt"]]]
 
 
-def plan_dene(satir, klasor="YENI_2", kesin=True):
+def plan_dene(satir, klasor="YENI_2", kesin=True, canlida_yok=True):
     (kl / "LISTE.json").write_text(json.dumps(satir), encoding="utf-8")
-    return dene(M.plan_kur, str(kl / "LISTE.json"), klasor, kesin, kl / "plan.json")
+    return dene(M.plan_kur, str(kl / "LISTE.json"), klasor, kesin, kl / "plan.json", canlida_yok)
 
 
+kontrol("plan kurma durur: cikan cift canlida yazili olabilir; plan yazilmaz", durdu(plan_dene(SATIR, canlida_yok=False), "--canlida-yok") and not (kl / "plan.json").exists())
 plan_dene(SATIR)
 yp = json.loads((kl / "plan.json").read_text(encoding="utf-8"))
 kontrol("plan kurma: listeye giren yeni ciftler, yazi, klasor ve kesin isareti plana gecer", sorted(yp["ilanlar"]) == sorted(YENI_L) and (yp["yeni_klasor"], yp["liste_kesin"], yp["tek"]) == ("YENI_2", True, M.TEK) and all(
     (x["ilan"], x["yazi"], g["eski"], g["yeni"]) == (T.ILANLAR[c]["listing_id"], "PERSONALIZED GIFT", dict(sha256=q["sha256"], alt=q["alt"]), dict(sha256=hashlib.sha256(c.encode()).hexdigest(), alt=q["alt"] + ", with the words Personalized Gift below the poster"))
     for c, x in yp["ilanlar"].items() for g, q in [(x["gorsel"]["1"], T.plan_kur(c)["gorseller"][0])]))
 for ad, satir, soz in (("baska ilan no", [dict(SATIR[0], ilan="1")], "ayni degil"), ("dosya ozeti", [dict(SATIR[0], sha256="0")], "ayni degil"), ("yayindaki ozet", [dict(SATIR[0], yayindaki_sha256="0")], "ayni degil"),
-                       ("iki kez", [SATIR[0]] * 2, "iki kez"), ("deneme ilani yok", SATIR[1:], "listede yok")):
+                       ("iki kez", [SATIR[0]] * 2, "iki kez"), ("bos yazi", [dict(SATIR[0], yazi="")], "beklenen bicimde"), ("yazi alt metinle ayni degil", [dict(SATIR[0], yazi="WEDDING GIFT")], "beklenen bicimde"),
+                       ("eski alt metin", [dict(SATIR[0], alt_eski="x")], "beklenen bicimde"), ("deneme ilani yok", SATIR[1:], "listede yok")):
     kontrol(f"plan kurma durur: {ad}", durdu(plan_dene(satir), soz))
-kontrol("plan kurma durur: klasor adi", durdu(plan_dene(SATIR, "ESKI"), "YENI ile"))
+kontrol("plan kurma durur: klasor adi", all(durdu(plan_dene(SATIR, k), "YENI ile") for k in ("ESKI", "", "YENI\u00e7", "YENI/x")))
+SATIR2 = [dict(x, sha256=hashlib.sha256(b"baska").hexdigest()) if x["cift"] == M.TEK else x for x in SATIR]
+(kl / f"{M.TEK}_01_KAPAK_HEDIYE.jpg").write_bytes(b"baska")
+_i = copy.deepcopy(M.ILANLAR)
+M.ILANLAR.clear()
+M.ILANLAR.update(yp["ilanlar"])
+kontrol("plan kurma durur: kapagi degisen cift; ayni liste --canlida-yok istemez", durdu(plan_dene(SATIR2, canlida_yok=False), "--canlida-yok") and [(kl / f"{M.TEK}_01_KAPAK_HEDIYE.jpg").write_bytes(M.TEK.encode()), plan_dene(SATIR, canlida_yok=False)][1] is None)
+M.ILANLAR.clear()
+M.ILANLAR.update(_i)
 T.TOPLU.clear()
 T.TOPLU.update(eski_t)
 M.plan_esitle(HEPSI, "eski", y)

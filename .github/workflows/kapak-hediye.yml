@@ -2,7 +2,7 @@ name: kapak-hediye
 run-name: kapak-hediye ${{ inputs.mod }} ${{ inputs.cift }}
 # YAYINDAKI cift posterlerin (plandaki liste) KAPAGI (1. gorsel) + alt metni: hediye yazili kapak (duzen onayi Serdar 30 Ara 2026 "ok"; Etsy'ye yukleme AYRI onay). Betik scripts/etsy/kapak_hediye.py, plan kapak_hediye.json, belge docs/KAPAK_HEDIYE.md.
 # kuru, kontrol: SALT OKUMA. yaz: confirm KAPAK_HEDIYE_YAZ + Serdar onayi (once cift=tek, sonra kalan). geri: eski kapak (KAPAK_HEDIYE_GERI + onay).
-# Drive ASTROLOVE/TEMP/KAPAK_HEDIYE: YENI, ESKI kapaklar; DURUM/<cift>; yedek ve sonuc <kosu>. Yeni kapagin numarasi TEMP/CIFT_POSTER/DURUM/<ilan>.json'a eklenir (ilan kapisi oradan okur).
+# Drive ASTROLOVE/TEMP/KAPAK_HEDIYE: plandaki yeni_klasor ve ESKI kapaklar; DURUM/<cift>; yedek ve sonuc <kosu>. Yeni kapagin numarasi TEMP/CIFT_POSTER/DURUM/<ilan>.json'a eklenir (ilan kapisi oradan okur).
 permissions:
   actions: read
   contents: read
@@ -15,7 +15,7 @@ on:
       confirm: {description: "yaz: KAPAK_HEDIYE_YAZ | geri: KAPAK_HEDIYE_GERI", required: false, default: ""}
 jobs:
   serdar-onay:
-    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yayindaki 18 cift posterin kapagi (yaz + KAPAK_HEDIYE_YAZ) ya da eski kapak (geri + KAPAK_HEDIYE_GERI)
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yayindaki cift posterlerin (plandaki liste) kapagi (yaz + KAPAK_HEDIYE_YAZ) ya da eski kapak (geri + KAPAK_HEDIYE_GERI)
     # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
     # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
     # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
