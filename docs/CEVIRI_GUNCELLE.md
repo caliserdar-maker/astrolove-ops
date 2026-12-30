@@ -32,3 +32,4 @@ Yayındaki 78 çift poster ve 36 çift dijitalin açıklaması, **İngilizce dah
 - "Papierhochzeit" gibi kâğıt yıldönümü adı yalnız ilk yıl anlamına geldiği dillerde (de, es, it, pl, ja) kullanıldı; fr, nl, sv, ru'da "ilk evlilik yıldönümü için kâğıt hediye" yazıldı.
 - Çizim beyanı cümlesi ("Every fusion symbol ...") değişmez: `etsy_common.ARTWORK_NOTE_CERCEVESIZ` kapısı kelimesi kelimesine arar.
 - Metin değişecekse plan özetleri yeniden kurulur ve metin yeniden incelenir; özetler elle düzenlenmez.
+- 21 posterin 7 araması (3'er ilan): anniversary print, wedding gift print, custom couple print, 1st anniversary gift, paper anniversary gift for him, engaged couple gift, couple bedroom wall art.
