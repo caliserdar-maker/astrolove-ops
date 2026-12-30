@@ -56,6 +56,11 @@ kontrol("plan: 6 renk, 13 boy; soru <= 45, secenek <= 20, yonerge <= 120, isim 1
 kontrol("plan: hicbir ilan iki grupta degil, grup en cok 20 ilan", sum(len(g["ciftler"]) for g in ASIL["gruplar"].values()) == len(ASIL["ilanlar"]) and all(1 <= len(g["ciftler"]) <= 20 for g in ASIL["gruplar"].values()))
 kontrol("plan: ayni burcta (Left) / (Right) ve ayri alt metin", [q["question_text"] for q in P[4]["sorular"][2:4]] == ["Name Under Gemini (Left)", "Name Under Gemini (Right)"]
         and P[4]["gorseller"][1]["alt"].startswith("Two Gemini signs") and P[0]["gorseller"][1]["alt"].startswith("Pisces and Scorpio zodiac signs"))
+OK_ = ASIL["ornek_kapak"]["cift"]
+kontrol("plan: ornek isimli kapak aciklamasi yalniz grup 4, 5, 6'nin 42 ciftinde ve yalniz 01'de; yazilmis 35 ilan eski aciklamada", len(OK_) == 42 == len(set(OK_)) and set(OK_) == {c for x in "456" for c in ASIL["gruplar"][x]["ciftler"]}
+        and all(("Olivia and Liam and the date June 14, 2024" in p["gorseller"][0]["alt"]) == (p["cift"] in OK_) and p["gorseller"][0]["alt"].startswith("{} and {} zodiac couple printable poster on a tablet, ".format(*T.burclar(p["cift"])))
+                and not any("June 14" in g["alt"] for g in p["gorseller"][1:]) for p in P))
+kontrol("plan: 77 ilanin hepsi planda (Boga-Basak ayri)", {p["cift"] for p in P} == set(T.ILANLAR) - {T.DISARDA})
 OKU = lambda ad: list(csv.DictReader(open(KOK / "data" / "pod" / ad, encoding="utf-8")))     # noqa: E731
 POSTER, TEK = {r["cift"]: r["listing_id"] for r in OKU("pod78_ids.csv")}, {(r["burc"].capitalize(), r["teslim"]): r["listing_id"] for r in OKU("tek_burc12_ids.csv")}
 
@@ -95,7 +100,7 @@ sys.path.insert(0, str(KOK / "scripts" / "siparis_yeni"))
 import girdi as G  # noqa: E402
 kontrol("siparis sistemi: renk, boy ve isim kutulari taniniyor", {r.lower() for r in RENK} == set(G.RENK) and all(G.olcu_coz(b) in G.OLCU for b in BOY) and
         all(G.isim_etiketi_kanonik(q["question_text"], p["cift"]) for p in P for q in p["sorular"][2:4]))
-for ad, boz in (("Boga-Basak", dict(gruplar={"1": dict(ciftler=["TAURUS_VIRGO"])})), ("planda olmayan cift", dict(gruplar={"1": dict(ciftler=["ARIES_LEO"])})), ("ayni ilan iki kez", dict(gruplar={"1": dict(ciftler=["GEMINI_GEMINI"] * 2)}))):
+for ad, boz in (("Boga-Basak", dict(gruplar={"1": dict(ciftler=["TAURUS_VIRGO"])})), ("taninmayan cift", dict(gruplar={"1": dict(ciftler=["LEO_ARIES"])})), ("planda olmayan cift", dict(gruplar={"1": dict(ciftler=["ARIES_LEO"])}, ilanlar={c: v for c, v in ASIL["ilanlar"].items() if c != "ARIES_LEO"})), ("ayni ilan iki kez", dict(gruplar={"1": dict(ciftler=["GEMINI_GEMINI"] * 2)}))):
     T.TOPLU.update(boz)
     try:
         r = str(T.grup("1"))
