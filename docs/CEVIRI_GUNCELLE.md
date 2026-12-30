@@ -1,20 +1,22 @@
 # Çeviri ve metin güncelleme (ceviri-guncelle.yml)
 
-Yayındaki 78 çift poster ve 36 çift dijitalin açıklaması, **İngilizce dahil 10 dilde**, ve posterlerde sipariş kutularının yönergesi. Başka alan yazılmaz. Canlıya yazım onayı YOK (30 Ara 2026); her `yaz` ve `geri` koşusu Serdar'ın onayını ister.
+Yayındaki 78 çift poster ve 36 çift dijitalin açıklaması, **İngilizce dahil 10 dilde**, posterlerde sipariş kutularının yönergesi ve **36 posterde başlık + 13 etiket**. Başka alan yazılmaz. Canlıya yazım onayı YOK (30 Ara 2026); her `yaz` ve `geri` koşusu Serdar'ın onayını ister.
 
 | Ne | Nerede | Kaynak |
 |---|---|---|
+| Yeni başlık, 13 etiket, ilk paragraf (`ceviri_guncelle_36.json`) | 36 poster, 10 dil | 30 günlük plan; Serdar 30 Ara 21:45 "Tamam hazırsa kabul" |
+| 25: ilk cümle "... zodiac couple print, personalized with two names. PRINTED POSTER, shipped to you unframed." Başlık ve etiket aynı kalır | 42 poster (27 kıyas + 15) | aynı planın 8. bölümü |
 | Çeviri cümle düzeltmeleri (1-19) + 9 çeviride ürün linkleri | 114 ilan | çeviri kontrolü, 30 Ara |
-| 20: "Need it by a date? ..." satırı; 21: A4'ün ABD'ye Etsy tahmininden geç varabileceği; 22: isimde 11 karakter, boşluk dahil; ilk cümle "PRINTED POSTER, shipped to you unframed." | 78 poster | müşteri okuması, 30 Ara |
+| 20: "Need it by a date? ..." satırı; 21: A4'ün ABD'ye Etsy tahmininden geç varabileceği; 22: isimde 11 karakter, boşluk dahil | 78 poster | müşteri okuması, 30 Ara |
 | Kutu yönergesi: yayındaki dijital kardeşin yönergesiyle aynı. Kutu adı, sınırı ve sırası değişmez, sipariş sistemi ada bakar | 78 poster | aynı |
 | 23: "for our Etsy shop" yerine "for our shop" | 114 ilan | aynı |
 | 24: ilk cümle "PERSONALIZED DIGITAL FILE, made for your order. ..." | 36 dijital | aynı |
 
-20-24, ilk cümle ve kutular için Serdar kararı henüz yok (Merkez istedi); yazım onayında açıkça söylenir.
+20-24 ve kutular için Serdar kararı henüz yok (Merkez istedi); yazım onayında açıkça söylenir.
 
 1. `prova` (salt okuma): canlı metnin ve kutuların plandaki eski hâlle aynı olduğunun ilk ölçümüdür. PASS değilse yazım yok.
-2. `yaz`, grup `poster_deneme` (tek ilan). Canlı sayfaya İngilizce ve en az bir çeviride bakılır, teslim tarihine de. Çevirilere daha önce link yazılmadı: Etsy'nin link satırlarını değiştirip değiştirmediği bu ilanda ölçülür. Tam geçmeden öbür gruplara geçilmez.
-3. `yaz`, grup `poster`; sonra `dijital_deneme`, `dijital`. `poster_son` (15 eski renkli) o ilanların yenilenmesi ayrı okumadan geçince.
+2. `yaz`, grup `poster_deneme` (tek ilan, 36'dan biri: Akrep-Başak). Başlık ve etiketler de gözle kontrol edilir. Canlı sayfaya İngilizce ve en az bir çeviride bakılır, teslim tarihine de. Çevirilere daha önce link yazılmadı: Etsy'nin link satırlarını değiştirip değiştirmediği bu ilanda ölçülür. Tam geçmeden öbür gruplara geçilmez.
+3. `poster_yeni` (35) ve `poster_kalan` (42) için **ikisinin de** `prova`sı PASS olmadan hiçbirinin yazımı başlamaz; sonra ikisi **aynı gün** yazılır (30 günlük kıyas aynı gün başlar). `dijital_deneme` ve `dijital` kapalıdır (plandaki `bekle`): 3 Şubat 2027 kararından sonra, ilk cümle planın 8. bölümüne göre yeniden kurulup incelenince açılır.
 4. Her yazımdan sonra ayrı koşuda `kontrol`. Çıktıdaki `SONRA/` klasörü o ilanların yeni yedeğidir.
 
 - İstek (sahte mağaza ölçümü): poster başına 24, dijital başına 22, grup başına 2. 78 poster 1.878, 36 dijital 796; `prova` ve `kontrol` grup başına 2'şer.
@@ -25,6 +27,8 @@ Yayındaki 78 çift poster ve 36 çift dijitalin açıklaması, **İngilizce dah
 - Bilinen sınır: Etsy metni değiştirir VE koşu aynı ilanın ortasında koparsa `geri` o ilanı tanımaz; eski metin YEDEK dosyasından elle konur. Tek ilanlık deneme temiz geçerse bu durum oluşmaz.
 - Kutu yönergesi tanınmaz hâldeyse `geri` metinleri yine geri alır, kutuya dokunmaz ve `siparis_kutulari` farkıyla bildirir; kutu panelden elle düzeltilir.
 - A4 cümlesi (21) geçici çözümdür: sayfadaki teslim tarihi A4 için değişmez. Boy başına ayrı hazırlık süresi ayrı iştir, denenmedi.
-- Onay metninde açıkça yazılır: ilan sayısı, İngilizce metnin de değiştiği, poster kutu yönergeleri, 9 dilde link bölümü, dijitalin ilk cümlesi.
+- Onay metninde açıkça yazılır: ilan sayısı, 36 ilanda başlık + etiketin, hepsinde İngilizce metnin de değiştiği, poster kutu yönergeleri, 9 dilde link bölümü.
+- 36 posterde plan özeti başlık + etiketler + açıklamayı birlikte taşır: üçünden biri elle değişmişse o gruba hiç yazılmaz. Eski İngilizce etiketler plan tablosundan alındı (`36_ilan_eski_yeni.csv`); canlıyla aynı olduğu ilk `prova`da ölçülür.
+- "Papierhochzeit" gibi kâğıt yıldönümü adı yalnız ilk yıl anlamına geldiği dillerde (de, es, it, pl, ja) kullanıldı; fr, nl, sv, ru'da "ilk evlilik yıldönümü için kâğıt hediye" yazıldı.
 - Çizim beyanı cümlesi ("Every fusion symbol ...") değişmez: `etsy_common.ARTWORK_NOTE_CERCEVESIZ` kapısı kelimesi kelimesine arar.
 - Metin değişecekse plan özetleri yeniden kurulur ve metin yeniden incelenir; özetler elle düzenlenmez.
