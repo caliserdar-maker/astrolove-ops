@@ -190,7 +190,32 @@ for ayar, neden in (({"acik": True}, "TEK_BURC_KAPALI"), ({"acik": True, "tek_bu
 for ayar, isim in ((False, "SCORPIO"), (["1"], "SCORPIO"), ([AKREP_P], "")):      # poster, isim bos: ilanin sozu burc adi, listedeki ilanda yazisiz
     G.AYAR.write_text(json.dumps({"tek_burc_acik": True, "tek_burc_bos_yazisiz": ayar}))
     bekle(f"tek poster isimsiz, bos_yazisiz {ayar}", tek(lambda x, k: (k.update(kaynak="etsy"), x["varyasyon"][3].update(deger=""))), isim1=isim, mesaj="October 28", klasik=False)
+KOVA = {t: str(S.ilan_no("AQUARIUS", t)) for t in ("baski", "dijital")}      # buyuk Kova-Kova sembolu (kova_sembol.py): yalniz listedeki Kova ilaninda; oburlerinde istek degismez
+for ayar in ([], False, list(KOVA.values()), [KOVA["baski"]], [KOVA["dijital"]]):
+    G.AYAR.write_text(json.dumps({"tek_burc_kova_buyuk": ayar}))
+    for b in BURC:
+        for t in KOVA:
+            i, bekl = G.oku(S.kur(b, teslim=t)), b == "AQUARIUS" and isinstance(ayar, list) and KOVA[t] in ayar
+            if i.get("kova") != (1 if bekl else None) or ("kova" in i) != bekl:
+                hata.append(f"kova anahtari {ayar} {b} {t}: {i.get('kova')}")
+if "kova" in G.oku(S.kur("AQUARIUS_AQUARIUS")):
+    hata.append("kova: cift posterine girmez")
+import kova_sembol as KS  # noqa: E402
+from types import SimpleNamespace as _N  # noqa: E402
+_oge, _koy = (lambda b: []), (lambda *a: None)
+_u = _N(halka_ogeleri=_oge, YR=_N(koy=_koy))
+KS.geri_al(_u)
+KS.uygula(_u)
+_acik = _u.halka_ogeleri is not _oge and _u.YR.koy is not _koy
+KS.geri_al(_u)
+if not _acik or _u.halka_ogeleri is not _oge or _u.YR.koy is not _koy:
+    hata.append("kova_sembol: geri_al asil hale dondurmuyor (buyuk sembol sonraki siparise tasar)")
 G.AYAR = eski
+_a, _p = json.loads(eski.read_text(encoding="utf-8"))["tek_burc_kova_buyuk"], json.loads((Path(__file__).resolve().parents[1] / "etsy/tek_burc_toplu.json").read_text(encoding="utf-8"))
+if _p["yazim_asamasi"] not in ("yok", "pilot", "kalan"):                          # bilinmeyen ad (or. "bitti") anahtarlari yanlis yone cevirmesin: yazim bitince de "kalan" kalir
+    hata.append(f"yazim_asamasi taninmiyor: {_p['yazim_asamasi']!r}")
+if not isinstance(_a, list) or len(set(_a)) != len(_a) or set(_a) != (set(KOVA.values()) - set(_p["geri_alinan"]) if _p["yazim_asamasi"] == "kalan" else set()):
+    hata.append(f"tek_burc_kova_buyuk yazim asamasiyla ({_p['yazim_asamasi']}) ayni degil: {_a}")
 for b in BURC:                                                                    # gercek ayarla 24 ilan: bos isim kutusu = burc adi, Akrep'in iki ilaninda yazisiz; gelmeyen kutu yine DURUR
     for t in ("baski", "dijital"):
         ad = "" if b == "SCORPIO" else b

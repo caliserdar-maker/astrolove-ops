@@ -111,6 +111,8 @@ def ciz(i, T, gecici):
         Z.sec(b2)                                           # paketin ogeler dosyasinda cift sembolu yer tutucudur; secilmezse altin boyamasi durur
         import tek_uret as U
         import yeni_altin as YA
+        import kova_sembol
+        (kova_sembol.uygula if i.get("kova") else kova_sembol.geri_al)(U)      # ayni surecte onceki siparisten kalmasin
         return YA.tek_poster(i["cift"], i["renk"], *U.BOY[i["olcu"]], i["isim1"], i["mesaj"]), U.kaydet
     import cift_hazirla as C
     C.cift(i["cift"])

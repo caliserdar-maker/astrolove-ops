@@ -424,7 +424,12 @@ def oku_tek_dijital(k, x, burc):
         raise Dur("RENK")
     isim, nt = tek_yazi(v, burc, x.get("listing_id"))
     kod, renk_ad = RENK[r]
-    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=renk_ad, olcu=TEK_DIJITAL_OLCU, teslim="dijital", klasik=not isim and not nt, altin=2)
+    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=renk_ad, olcu=TEK_DIJITAL_OLCU, teslim="dijital", klasik=not isim and not nt, altin=2, **kova(burc, x.get("listing_id")))
+
+
+def kova(burc, ilan_no):
+    """Kova'nin kucuk Kova-Kova sembolu buyuk (kova_sembol.py; Serdar 30 Ara 2026): ilanin yeni gorselleri canliya cikinca o ilanin numarasi config "tek_burc_kova_buyuk" listesine girer. Anahtar kapaliyken istek eskisiyle ayni."""
+    return {"kova": 1} if burc == "AQUARIUS" and acik("tek_burc_kova_buyuk", ilan_no) else {}
 
 
 def tek_yazi(v, burc, ilan_no):
@@ -467,7 +472,7 @@ def oku_tek(k, x, burc, teslim):
         raise Dur("OLCU")
     isim, nt = tek_yazi(v, burc, x.get("listing_id"))
     kod, ad = RENK[r1]
-    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt, altin=2)
+    return dict(cift=burc, isim1=isim, isim2="", mesaj=nt, renk=kod, renk_ad=ad, olcu=olcu, teslim=teslim, klasik=not isim and not nt, altin=2, **kova(burc, x.get("listing_id")))
 
 
 def dosya_adi(i):

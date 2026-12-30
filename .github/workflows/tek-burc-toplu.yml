@@ -1,7 +1,7 @@
 name: tek-burc-toplu
 run-name: tek-burc-toplu ${{ inputs.mod }} grup ${{ inputs.grup }} ${{ inputs.ilan }}
 # YAYINDAKI 22 tek burc ilani (Akrep haric 11 burc, basili + dijital). Serdar 28 Ara 2026 13:40 "Evet, hazırla" yalniz HAZIRLIGA; canliya yazim ayri Serdar onayi ister. Betik: scripts/etsy/tek_burc_toplu.py.
-# yedek / kuru / kontrol: SALT OKUMA. yaz: 14 gorsel + metin + kutu (confirm TEK_BURC_CANLI + Serdar onayi). geri: yedege doner (confirm TEK_BURC_GERI + Serdar onayi). Once grup pilot, sonra kalan.
+# yedek / kuru / kontrol: SALT OKUMA. yaz: 14 gorsel + metin + kutu, eski film SILINIR (plan film_sil; geri donus filmi yedekten yukler) (confirm TEK_BURC_CANLI + Serdar onayi). geri: yedege doner (confirm TEK_BURC_GERI + Serdar onayi). Once grup pilot, sonra kalan.
 # Gorseller, yedekler ve durum dosyalari Drive ASTROLOVE/TEMP/TEK_BURC_TOPLU altindadir (sha256 ile dogrulanir); depoya tasarim girmez.
 permissions:
   actions: read

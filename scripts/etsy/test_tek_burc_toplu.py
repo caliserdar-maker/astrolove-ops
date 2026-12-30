@@ -5,6 +5,7 @@ import copy
 import hashlib
 import html
 import json
+import os
 import re
 import sys
 import tempfile
@@ -106,12 +107,16 @@ def _rclone(k, **_):
 M.durum_kaydet.__globals__["subprocess"].run = _rclone
 
 
-def ayar(acik):
+KOVA = [n for n in ASIL["ilanlar"] if T.TABLO[n][0] == "AQUARIUS"]
+
+
+def ayar(acik, kova=None):
     T.AYAR = Path(tempfile.mkdtemp(), "a.json")
-    T.AYAR.write_text(json.dumps({"tek_burc_bos_yazisiz": acik}))
+    T.AYAR.write_text(json.dumps({"tek_burc_bos_yazisiz": acik, "tek_burc_kova_buyuk": [n for n in KOVA if n in acik] if kova is None else kova}))
 
 
-def kos(s, mod, d, grup="hepsi", ilan="", confirm=None, hedef="yeni", medya=None):
+def kos(s, mod, d, grup="hepsi", ilan="", confirm=None, hedef="yeni", medya=None, asama=None):
+    TOPLU["yazim_asamasi"] = asama or ("pilot" if grup == "pilot" else "kalan")      # gercekte ayri commit; plandaki hali test_girdi sinar
     E.requests.request, E.requests.post, M.requests.get, E.TokenStore = s.request, s.post, s.get, Token
     if mod == "yaz" and grup == "pilot" and json.loads(T.AYAR.read_text())["tek_burc_bos_yazisiz"] == HEPSI:
         ayar(PILOT)                                       # gercek siradaki gibi: pilot yazilirken yalniz pilotun anahtari acik
@@ -143,7 +148,7 @@ def yeni_mi(s, no):
     x, p, e = s.i[no], T.plan_kur(no), hal(ilan(no))
     h = hal(x)
     poster = x.ad == "poster"
-    return (h["metin"] == p["aciklama"] and h["malzeme"] == p["malzeme"] and (h["baslik"], h["etiket"], h["film"]) == (e["baslik"], e["etiket"], e["film"])
+    return (h["metin"] == p["aciklama"] and h["malzeme"] == p["malzeme"] and (h["baslik"], h["etiket"], h["film"]) == (e["baslik"], e["etiket"], [] if TOPLU["film_sil"] else e["film"])
             and h["galeri"] == [(g["alt"], Path(MEDYA, x.burc, x.ad, g["dosya"]).read_bytes()) for g in p["gorseller"]]
             and [(q[2], q[3]) for q in h["soru"]] == [(11, p["kutular"]["Name (Optional)"]["yonerge"]), (35, p["kutular"]["Optional Birth Date or Short Note"]["yonerge"]), (None, "")]
             and [v[:2] + v[3:] for v in h["secenek"]] == [v[:2] + v[3:] for v in e["secenek"] if v[0][:1] != (TOPLU["kaldir_boy"],)]
@@ -176,7 +181,18 @@ r = kos(s, "yaz", d, "pilot")
 kontrol(f"pilot: yalniz tek ilan degisti ({r})", r == 0 and yeni_mi(s, PILOT[0]) and {n: hal(x) for n, x in s.i.items() if n not in PILOT} == {n: v for n, v in ilk.items() if n not in PILOT})
 r = kos(s, "yaz", d, "kalan")
 kontrol(f"siparis anahtari kapali ilanlarda yazim yok ({str(r)[:60]})", "siparis anahtari" in str(r) and hal(s.i[KALAN[0]]) == ilk[KALAN[0]])
+for kv, soz in (([], "tek_burc_kova_buyuk) bu ilanlarda kapali"), (KOVA[:1], "posteri ile dijitali birlikte acilir"), (False, "tek_burc_kova_buyuk liste degil")):
+    ayar(HEPSI, kv)
+    r = kos(s, "yaz", d, "kalan")
+    kontrol(f"buyuk Kova sembolu siparis sisteminde kapaliyken yazim yok {kv} ({str(r)[:60]})", soz in str(r) and hal(s.i[KALAN[0]]) == ilk[KALAN[0]])
 ayar(HEPSI)
+r = kos(s, "yaz", d, "kalan", asama="pilot")
+kontrol(f"asama pilotken kalan yazilmaz ({str(r)[:60]})", "yalniz pilot yazilir (21" in str(r) and hal(s.i[KALAN[0]]) == ilk[KALAN[0]])
+kontrol("Kova ilanlari kalan grubunun basinda (ilan ile siparis sembolu en kisa sure ayri kalsin)", KALAN[:2] == KOVA)
+TOPLU["geri_alinan"] = [KALAN[4]]
+r = kos(s, "yaz", d, "kalan")
+TOPLU["geri_alinan"] = []
+kontrol(f"geri_alinan listesindeki ilan yazilmaz ({str(r)[:60]})", "geri_alinan listesindeki" in str(r) and hal(s.i[KALAN[0]]) == ilk[KALAN[0]])
 s.sayi, onceki = {}, len(s.yazim)
 r = kos(s, "yaz", d, "kalan")
 kontrol(f"kalan 21 ilan yazildi, 22'si de yeni ({r})", r == 0 and all(yeni_mi(s, n) for n in HEPSI))
@@ -184,20 +200,33 @@ kontrol("etiket, baslik, bolum, yayin durumu ne planda ne giden isteklerde var; 
         and not {"tags", "title", "price", "shop_section_id", "state"} & {a for _, _, g in s.govde for a in g} and {a for m, y, g in s.govde if m == "PATCH" for a in g} <= {"description", "materials"}
         and not {"tags", "title", "price", "shop_section_id", "state", "etiket", "baslik", "fiyat"} & {a for v in I.values() for a in v} and all(x.L["tags"] == ilan(n).L["tags"] for n, x in s.i.items()))
 ILAN_ISTEK = {t: sorted({sum(v.values()) for n, v in s.sayi.items() if n in T.TABLO and T.TABLO[n][1] == t}) for t in ("poster", "dijital")}
+kontrol(f"olculen ilan basi istek tavanin altinda {ILAN_ISTEK} <= {T.ILAN_ISTEK}", max(max(v) for v in ILAN_ISTEK.values()) <= T.ILAN_ISTEK)
 s.kota = 5000
 kontrol("kontrol yeni PASS, eski FAIL", kos(s, "kontrol", d) == 0 and kos(s, "kontrol", d, hedef="eski") == 1)
 n0 = len(s.yazim)
 kontrol("yeniden yaz: biten ilanlara yazim yok", kos(s, "yaz", d) == 0 and len(s.yazim) == n0)
 kontrol("geri: siparis anahtari hala acikken yazim yok", "hala acik" in str(kos(s, "geri", d)) and len(s.yazim) == n0)
+ayar(["1"], KOVA)
+kontrol("geri: buyuk Kova sembolu siparis sisteminde hala acikken yazim yok", "tek_burc_kova_buyuk) bu ilanlarda hala acik" in str(kos(s, "geri", d)) and len(s.yazim) == n0)
 ayar(["1"])
 r = kos(s, "geri", d, ilan=HEPSI[3])
 kontrol(f"geri tek ilan: o ilan eski, oburleri yeni ({r})", r == 0 and hal(s.i[HEPSI[3]]) == ilk[HEPSI[3]] and all(yeni_mi(s, n) for n in HEPSI if n != HEPSI[3]))
+ayar(HEPSI)
+kos(s, "yaz", d, ilan=HEPSI[3])
+ayar([n for n in HEPSI if n not in PILOT])
+r1_ = kos(s, "geri", d, "pilot")
+ayar(HEPSI)
+s.kota = 5000
+r = kos(s, "yaz", d, "pilot", asama="kalan")
+kontrol(f"geri alinan pilot 'kalan' asamasinda yeniden yazilir ({r1_}, {r})", r1_ == 0 and r == 0 and all(yeni_mi(s, n) for n in HEPSI))
+ayar(["1"])
 s.kota = 5000
 r = kos(s, "geri", d)
 kontrol(f"geri: 22 ilan musteri gozunden ilk haline dondu ({r})", r == 0 and {n: hal(x) for n, x in s.i.items()} == ilk)
 ayar(HEPSI)
 s.kota = 5000
-kontrol("geri sonrasi yeniden yazilabilir", kos(s, "yaz", d) == 0 and all(yeni_mi(s, n) for n in HEPSI))
+kontrol("pilot bitmeden kalan yazilmaz", "pilot ilan bu planla bitmemis" in str(kos(s, "yaz", d)) and {n: hal(x) for n, x in s.i.items()} == ilk)
+kontrol("geri sonrasi yeniden yazilabilir", kos(s, "yaz", d, "pilot") == 0 and ayar(HEPSI) is None and kos(s, "yaz", d) == 0 and all(yeni_mi(s, n) for n in HEPSI))
 
 # --- yarida kalma: her yazim adiminda kesilir, yeniden kosulur
 s, d = kur()
@@ -220,7 +249,9 @@ for ne in ("kes", "kayip"):
             kotu.append((ne, i, r, r2))
 kontrol(f"{ADIM} adimin her birinde kesinti ya da kayip cevap: yeniden yaz ve geri tamamlar {kotu[:3]}", not kotu)
 
-# --- film karari: varsayilan "kalir"; sonradan "kalksin" denirse yazilmis ilanda da uygulanir, geri donus filmi geri koyar
+# --- film karari: plan "kalksin" (Serdar 30 Ara 2026); yukaridaki akis planin kendi karariyla kostu. Burada once "kalsin" denenir; sonradan "kalksin" denirse yazilmis ilanda da uygulanir, geri donus filmi geri koyar
+kontrol("plan: eski filmler kalkacak", ASIL["film_sil"] is True)
+TOPLU["film_sil"] = False
 s, d = kur()
 ilk1 = hal(s.i[PILOT[0]])
 kos(s, "kuru", d, "pilot")
@@ -230,6 +261,13 @@ kontrol("yaz: film kalir", kos(s, "yaz", d, "pilot") == 0 and yeni_mi(s, PILOT[0
 TOPLU["film_sil"] = True
 n0 = len(s.yazim)
 r = kos(s, "yaz", d, "pilot")
+s2_, d2_ = kur()
+kos(s2_, "yaz", d2_, "pilot")
+ayar(HEPSI)
+TOPLU["film_sil"] = False
+r2_ = str(kos(s2_, "yaz", d2_))
+TOPLU["film_sil"] = True
+kontrol(f"pilot baska planla yazilmissa kalan yazilmaz ({r2_[:50]})", "bu planla bitmemis" in r2_)
 kontrol(f"film karari 'kalksin' olunca biten ilanda da film silinir ({r})", r == 0 and not s.i[PILOT[0]].film and [y[0] for y in s.yazim[n0:] if "/videos" in y[1]] == ["DELETE"])
 ayar(["1"])
 r = kos(s, "geri", d, "pilot")
@@ -280,6 +318,10 @@ dur_mu("yanlis ilanin gorselleri", "yok ya da farkli", plan=lambda: TOPLU["ilanl
 dur_mu("baska burcun metni", "ilan kapisi", plan=lambda: TOPLU["ilanlar"][PILOT[0]].update(aciklama=TOPLU["ilanlar"][KALAN[1]]["aciklama"]))
 dur_mu("yasakli soz", "DUR", plan=lambda: TOPLU["ilanlar"][PILOT[0]].update(aciklama=TOPLU["ilanlar"][PILOT[0]]["aciklama"] + " museum quality"))
 dur_mu("Akrep bu aracla yazilamaz", "taninmayan", plan=lambda: TOPLU["gruplar"].update(pilot=["4644917222"]))
+for a_ in ("yok", "", "bitti"):
+    s, d = kur()
+    r = kos(s, "yaz", d, "pilot", asama=a_ or "?")
+    kontrol(f"DUR yazim_asamasi {a_!r} ({str(r)[:50]})", "yazim acik degil" in str(r) and not s.yazim)
 s, d = kur()
 r = kos(s, "yaz", d, "pilot", ilan=KALAN[0])
 kontrol("DUR grup disi ilan", "bu grupta degil" in str(r) and not s.yazim)
@@ -294,18 +336,21 @@ except SystemExit as e:
 
 # --- kota: yetmeyince sonraki ilana baslanmaz, sonra kaldigi yerden surer
 s, d = kur()
-s.kota = 21 * T.ILAN_ISTEK + M.ISTEK + E.KOTA_SINIRI - 1
+kos(s, "yaz", d, "pilot")
+ayar(HEPSI)
+s.yazim.clear()
+s.kota = 20 * T.ILAN_ISTEK + M.ISTEK + E.KOTA_SINIRI - 1
 r = kos(s, "yaz", d)
 kontrol(f"kota grubun tamamina yetmezse hic baslanmaz ({str(r)[:60]})", "tamamina yetmez" in str(r) and not s.yazim)
 r = kos(s, "yaz", d, ilan=HEPSI[5])
-kontrol(f"--ilan ile grubun geri kalani aciktayken yazilmaz ({str(r)[:60]})", "yazilmayacak 21 ilanda da acik" in str(r) and not s.yazim)
+kontrol(f"--ilan ile grubun geri kalani aciktayken yazilmaz ({str(r)[:60]})", "yazilmayacak 20 ilanda da acik" in str(r) and not s.yazim)
 s.kota, T.ILAN_ISTEK, asil_ = M.ISTEK + E.KOTA_SINIRI + 150, 0, T.ILAN_ISTEK      # basta yeten kota kosarken baska yerden harcanirsa
 r = kos(s, "yaz", d)
 T.ILAN_ISTEK = asil_
 b = [n for n in HEPSI if hal(s.i[n]) != ilk[n]]
 yarim = [n for n in b if not yeni_mi(s, n)]
 s.kota = 5000
-kontrol(f"kota biterken yarim ilan kalmaz ({len(b)} ilan yazildi), sonra tamamlanir", r == 1 and 0 < len(b) < 22 and not yarim and kos(s, "yaz", d) == 0 and all(yeni_mi(s, n) for n in HEPSI))
+kontrol(f"kota biterken yarim ilan kalmaz ({len(b)} ilan yazildi), sonra tamamlanir", r == 1 and 1 < len(b) < 22 and not yarim and kos(s, "yaz", d) == 0 and all(yeni_mi(s, n) for n in HEPSI))
 
 r = kos(s, "yaz", d, ilan=HEPSI[5])
 kontrol(f"grup bitince --ilan yeniden kosulabilir, yazim yok ({r})", r == 0)
@@ -327,6 +372,7 @@ for no in HEPSI:
 kontrol(f"siparis: anahtar acilinca 22 ilanda bos kutu = yazi yok {bos[:2]}", not bos)
 
 # --- gorsel paketi
+kontrol("paket adi: Kova yeni paketten (30 Ara 2026), oburleri kendi adindan", GI.paket_adi("AQUARIUS") == "AQUARIUS_2" and GI.paket_adi("ARIES") == "ARIES" and set(TOPLU["gorsel_paketi"]) == {"AQUARIUS"})
 z, m2 = Path(tempfile.mkdtemp(), "ARIES.zip"), tempfile.mkdtemp()
 with zipfile.ZipFile(z, "w") as f:
     for t in ("poster", "dijital"):
@@ -347,6 +393,28 @@ for sil in (1, 2):
     except SystemExit as e:
         kontrol(f"paket: {sil}. parca eksikse DUR", "ARIES gorsel paketi" in str(e.code))
     Path(PK, "x").rename(Path(PK, f"ARIES.parca{sil}"))
+asil_kopya, istenen, burasi, bos_ = GI.kopya, [], os.getcwd(), tempfile.mkdtemp()      # girdi betiginin tamami, sahte rclone ile: burc yeni adli paketten de acilir
+TOPLU["gorsel_paketi"]["ARIES"] = "ARIES_2"
+
+
+def sahte_kopya(a, b, *ek):
+    istenen.append((a.rsplit("/", 1)[-1], *ek))
+    if a.endswith("/GORSEL"):
+        Path(b).mkdir(exist_ok=True)
+        for x in PK.glob("ARIES.parca*"):
+            Path(b, x.name.replace("ARIES", ek[1][1:].split(".parca")[0])).write_bytes(x.read_bytes())
+
+
+try:
+    os.chdir(bos_)
+    GI.kopya = sahte_kopya
+    r = GI.main(["--mod", "kuru", "--grup", "pilot", "--uzak", "u:x"])
+    M.dosyalar(TOPLU["ilanlar"][PILOT[0]]["gorseller"], Path(bos_, "_medya/ARIES", T.TABLO[PILOT[0]][1]), "gorsel")
+    kontrol(f"girdi betigi: yeni adli paket indirilir ve acilir {istenen[0]}", r == 0 and istenen[0] == ("GORSEL", "--include", "/ARIES_2.parca*"))
+finally:
+    os.chdir(burasi)
+    GI.kopya = asil_kopya
+    del TOPLU["gorsel_paketi"]["ARIES"]
 z = GI.birlestir(PK, "ARIES")
 kontrol("paket: 22 dosyadan 28 gorsel, ozetler tutuyor", all(len(M.dosyalar(TOPLU["ilanlar"][n]["gorseller"], Path(m2, "ARIES", T.TABLO[n][1]), "gorsel")) == 14 for n in HEPSI[:2]))
 with zipfile.ZipFile(z, "a") as f:

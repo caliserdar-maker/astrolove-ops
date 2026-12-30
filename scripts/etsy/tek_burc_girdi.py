@@ -12,6 +12,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tek_burc_toplu as T  # noqa: E402
 
 
+def paket_adi(burc):
+    """Drive'daki paket adi: yeniden cizilen burcta yeni ad (Kova 30 Ara 2026: AQUARIUS_2), eski paket silinmez"""
+    return T.TOPLU["gorsel_paketi"].get(burc, burc)
+
+
 def birlestir(klasor, burc):
     """Parcalari sirayla ekler; ara parca eksikse DUR (sondaki eksik parca zip'i actirmaz)."""
     p = {int(x.name.rsplit("parca", 1)[1]): x for x in Path(klasor).glob(burc + ".parca*")}
@@ -64,8 +69,8 @@ def main(argv=None):
     if yok:
         T.dur("planda yedegi sabitlenmemis ilan var: " + ", ".join(yok))
     for b in dict.fromkeys(p["burc"] for p in P):
-        kopya(f"{a.uzak}/GORSEL", "_paket", "--include", f"/{b}.parca*")
-        ac(birlestir("_paket", b), b, a.medya)
+        kopya(f"{a.uzak}/GORSEL", "_paket", "--include", f"/{paket_adi(b)}.parca*")
+        ac(birlestir("_paket", paket_adi(b)), b, a.medya)
     for p in P:
         kopya(f"{a.uzak}/{p['yedek_kosu']}/{p['ilan']}/YEDEK", Path(a.yedek, p["ilan"]))
     print(f"girdi: {len(P)} ilan")

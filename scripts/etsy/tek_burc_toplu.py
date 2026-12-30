@@ -28,7 +28,7 @@ AYAR = KOK / "config/siparis_yeni.json"
 ONAY = {"yaz": "TEK_BURC_CANLI", "geri": "TEK_BURC_GERI"}
 TESLIM = {"baski": "poster", "dijital": "dijital"}
 TABLO = {r["listing_id"]: (r["burc"], TESLIM[r["teslim"]]) for r in csv.DictReader((KOK / "data/pod/tek_burc12_ids.csv").open(encoding="utf-8"))}
-ILAN_ISTEK = 95                   # bir ilanin olagan yazimi (sahte magazada poster 89, dijital 84-85; tavan)
+ILAN_ISTEK = 95                   # bir ilanin olagan yazimi (sahte magazada, film silme dahil: poster 92, dijital 86; tavan)
 YASAK_BURC = "SCORPIO"            # iki Akrep ilani kendi araciyla yazildi
 
 
@@ -98,18 +98,36 @@ def _bicim(isler):
         yield P, (dict(Y, secenek=None), dict(H, secenek=s), e)
 
 
+def asama_kapisi(isler, durum):
+    """Yazim yalniz plandaki asamada: 'pilot' yalniz pilotu, 'kalan' ancak pilot yazildiktan sonra. Geri alinan ilan listeden cikarilmadan yeniden yazilmaz."""
+    asama, pilot, geri_alinan = TOPLU["yazim_asamasi"], TOPLU["gruplar"]["pilot"], TOPLU["geri_alinan"]
+    bu = [P["ilan"] for P, _ in isler]
+    if asama not in ("pilot", "kalan"):
+        dur(f"yazim_asamasi {asama!r}: yazim acik degil; hicbir ilana yazilmadi")
+    if asama == "pilot" and set(bu) - set(pilot):
+        dur(f"yazim_asamasi pilot: yalniz pilot yazilir ({len(set(bu) - set(pilot))} baska ilan istendi); hicbir ilana yazilmadi")
+    if set(bu) - set(pilot) and [x for x in pilot if x not in geri_alinan and oku_json(Path(durum, x + ".json")).get("bitti") != imza(plan_kur(x))]:      # pilotun kendisi 'kalan'da da (yeniden) yazilabilir
+        dur("yazim_asamasi kalan ama pilot ilan bu planla bitmemis; hicbir ilana yazilmadi")
+    if set(bu) & set(geri_alinan):
+        dur(f"geri_alinan listesindeki ilan yazilamaz: {', '.join(sorted(set(bu) & set(geri_alinan)))}; hicbir ilana yazilmadi")
+
+
 def siparis_kapisi(isler, geri, durum):
-    """Yeni metin 'bos kutu = yazi yok' der: siparis sistemi ayni sozu tutmuyorsa yazilmaz. Geri donuste tersi aranir."""
-    acik = json.loads(AYAR.read_text(encoding="utf-8")).get("tek_burc_bos_yazisiz")
-    acik = acik if isinstance(acik, list) else dur("siparis anahtari tek_burc_bos_yazisiz liste degil")
-    kotu = [P["ilan"] for P, _ in isler if (P["ilan"] in acik) == geri]
-    if kotu:
-        dur(f"siparis anahtari (config/siparis_yeni.json tek_burc_bos_yazisiz) bu ilanlarda {'hala acik' if geri else 'kapali'}: {', '.join(kotu)}; hicbir ilana yazilmadi")
-    if not geri:                                         # anahtari acik ama yazilmamis ilan bu kosunun disinda kalirsa onun metni eski, siparis kurali yeni olur
-        bu = {P["ilan"] for P, _ in isler}
-        acikta = [x for x in TOPLU["ilanlar"] if x in acik and x not in bu and not oku_json(Path(durum, x + ".json")).get("bitti")]
-        if acikta:
-            dur(f"siparis anahtari bu kosuda yazilmayacak {len(acikta)} ilanda da acik: {', '.join(acikta[:3])}; grup --ilan olmadan yazilmali ya da anahtar geri alinmali; hicbir ilana yazilmadi")
+    """Yeni metin 'bos kutu = yazi yok' der, yeni Kova gorselleri buyuk Kova-Kova sembolunu gosterir: siparis sistemi ayni sozu tutmuyorsa yazilmaz. Geri donuste tersi aranir."""
+    ayar = json.loads(AYAR.read_text(encoding="utf-8"))
+    for ad, ilanlar in (("tek_burc_bos_yazisiz", set(TOPLU["ilanlar"])), ("tek_burc_kova_buyuk", {x for x in TOPLU["ilanlar"] if TABLO[x][0] == "AQUARIUS"})):
+        acik = ayar.get(ad)
+        acik = acik if isinstance(acik, list) else dur(f"siparis anahtari {ad} liste degil")
+        if ad == "tek_burc_kova_buyuk" and not geri and set(acik) & ilanlar and ilanlar - set(acik) - set(TOPLU["geri_alinan"]):
+            dur(f"siparis anahtari {ad}: Kova posteri ile dijitali birlikte acilir; hicbir ilana yazilmadi")
+        bu = [P["ilan"] for P, _ in isler if P["ilan"] in ilanlar]
+        kotu = [x for x in bu if (x in acik) == geri]
+        if kotu:
+            dur(f"siparis anahtari (config/siparis_yeni.json {ad}) bu ilanlarda {'hala acik' if geri else 'kapali'}: {', '.join(kotu)}; hicbir ilana yazilmadi")
+        if not geri:                                     # anahtari acik ama yazilmamis ilan bu kosunun disinda kalirsa onun ilani eski, siparis kurali yeni olur
+            acikta = [x for x in sorted(ilanlar) if x in acik and x not in bu and not oku_json(Path(durum, x + ".json")).get("bitti")]
+            if acikta:
+                dur(f"siparis anahtari {ad} bu kosuda yazilmayacak {len(acikta)} ilanda da acik: {', '.join(acikta[:3])}; grup --ilan olmadan yazilmali ya da anahtar geri alinmali; hicbir ilana yazilmadi")
 
 
 def yaz(api, shop, isler, a, geri):
@@ -233,6 +251,8 @@ def main(argv=None):
     isler = [(p, None if a.mod == "yedek" else hazirla(p, a)) for p in P]      # butun dosyalar ve hedefler ILK istekten once
     if a.mod in ("kuru", "yaz"):
         ilan_kapisi(isler)
+    if a.mod == "yaz":
+        asama_kapisi(isler, a.durum)
     if a.mod in ONAY:
         siparis_kapisi(isler, a.mod == "geri", a.durum)
     shop = os.environ["ETSY_SHOP_ID"]

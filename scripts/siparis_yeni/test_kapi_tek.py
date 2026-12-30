@@ -27,11 +27,14 @@ HATA = []
 U.altin_ac(T / "standart/ALTIN2", "VIRGO_VIRGO")          # "baska burc" ornekleri kapida Basak tablosunu arar
 
 
-def uret(burc, renk, boy, isim, nt):
+def uret(burc, renk, boy, isim, nt, kova=False, kat=1):
     g = Path(tempfile.mkdtemp())
     i = G.oku(S.kur(burc, renk, boy, "baski", isim, "", nt))
+    if kova:                                              # girdi.py'nin tek_burc_kova_buyuk anahtariyla ekledigi alan (test_girdi)
+        i["kova"] = 1
     (g / "i.json").write_text(json.dumps(i))
-    subprocess.run([sys.executable, str(B / "uret.py"), str(g / "i.json"), str(T), str(g / "c")], check=True, stdout=subprocess.DEVNULL)
+    kod = [str(B / "uret.py")] if kat == 1 else ["-c", f"import runpy, sys; sys.argv.pop(0); sys.path.insert(0, {str(B)!r}); import kova_sembol as K; K.KALIN *= {kat}; runpy.run_path(sys.argv[0], run_name='__main__')", str(B / "uret.py")]
+    subprocess.run([sys.executable, *kod, str(g / "i.json"), str(T), str(g / "c")], check=True, stdout=subprocess.DEVNULL)
     return i, np.asarray(Image.open(next((g / "c").glob("*.png")))).copy()
 
 
@@ -150,5 +153,13 @@ for renk, k in (("Midnight Blue", "MB"), ("Pure White", "PW")):
     bak(f"{k} zemin 4 basamak farkli", np.clip(a.astype(int) + (-4 if k == "PW" else 4), 0, 255).astype(np.uint8), i, "zemin")
 for b, r, o, n, m in (("AQUARIUS", "Emerald Night", "5x7", "", ""), ("SAGITTARIUS", "Light Cream", "5x7", "Çağla", ""), ("GEMINI", "Burgundy Night", "5x7", "", "Born to shine")):
     bak(f"dogru dosya {b} {r} {o}", *reversed(uret(b, r, o, n, m)))
+for kova in (False, True):                                # buyuk Kova-Kova sembolu (30 Ara 2026): kapi istenen boyu arar, oburunu gecirmez
+    i, a = uret("AQUARIUS", "Pure White", "8x10", "Olivia", "February 6", kova)
+    bak(f"Kova sembolu {'buyuk' if kova else 'eski'} dogru dosya", a, i)
+    ters = {k: v for k, v in i.items() if k != "kova"} if kova else {**i, "kova": 1}
+    bak(f"Kova sembolu {'eski' if kova else 'buyuk'} istendi, oburu basildi", a, ters, "yer_ve_buyukluk")
+for kat, neden in ((1, None), (0, "kova_kalinlik"), (2, "kova_kalinlik")):       # boy ayni, cizgi hic kalin degil / iki kat kalin
+    i, a = uret("AQUARIUS", "Pure White", "8x10", "Olivia", "February 6", True, kat)
+    bak(f"Kova sembolu cizgi payi {kat} kat", a, i, neden)
 print("test_kapi_tek", "FAIL" if HATA else "PASS")
 sys.exit(1 if HATA else 0)

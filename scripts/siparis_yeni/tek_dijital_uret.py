@@ -91,6 +91,8 @@ def ciz(istek, T, ZEMIN, KUR, renk, boy, cikti):
     CC.sec(f"{b}_{b}")                    # siparis paketinde cift simgeleri yer tutucudur; bos simge altin boyamasini durdurur
     import yeni_altin as YA, tek_uret as U, puruzsuz as P
     tam_poster(P)
+    import kova_sembol
+    (kova_sembol.uygula if istek.get("kova") else kova_sembol.geri_al)(U)      # ayni surecte onceki siparisten kalmasin
     im = P.hazirla(YA.tek_poster(istek["cift"], renk, *U.BOY[boy], istek["isim1"], istek["mesaj"]))
     for n, (y, c) in enumerate(KADEME):
         if renk in ("MB", "BN", "EN") and n < ILK.get(boy, 0):

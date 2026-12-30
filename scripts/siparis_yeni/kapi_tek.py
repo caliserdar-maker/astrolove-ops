@@ -11,6 +11,7 @@ import sys
 import cv2
 import numpy as np
 from PIL import Image
+from scipy.ndimage import distance_transform_edt
 
 import kapi as K
 from kapi import OW
@@ -63,6 +64,21 @@ def ayni_boy(im, en, boy, g, renk, zemin):
     return [float(v) for v in (*r.mean(0), r[:, 0].std())], m
 
 
+E_KOVA_KALIN = .08        # olculdu (30 Ara 2026): 7 dogru poster 0,978-1,020; cizgi payi 0 / yarim / 1,5 / 2 kat: 0,755 / 0,902 / 1,171 / 1,298
+
+
+def kova_kalin(yol):
+    """buyuk Kova-Kova sembolunun beklenen hali: ozgun cizim, cizgisi her yandan 13 / 4603 en kadar kalin (kova_sembol.py'den bagimsiz hesap; istek "kova": 1)"""
+    k = K.kutu(K._alfa20(yol))
+    a = np.asarray(Image.open(yol))[k[1]:k[3], k[0]:k[2]]
+    r = round(a.shape[1] * 13 / 4603)
+    p = np.pad(a, ((r, r), (r, r), (0, 0)))
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    al = cv2.dilate(p[..., 3], (xx ** 2 + yy ** 2 <= (r + .5) ** 2).astype(np.uint8))
+    y, x = distance_transform_edt(p[..., 3] < 200, return_distances=False, return_indices=True)
+    return np.dstack([p[y, x, :3], al]), a.shape[1]
+
+
 def parca(m, b, x, y):
     """(eksik, fazla) en buyuk parca: m olculen, b beklenen murekkep; b'nin sol ustu m'de (x, y). 3 piksele kadar kenar farki sayilmaz."""
     B = np.zeros(m.shape, np.uint8)
@@ -109,7 +125,11 @@ def beklenen(i, T, H):
         k = K.kutu(K._alfa20(yol))
         w, h = k[2] - k[0], k[3] - k[1]
         q, t = min(128 / (w * h) ** .5, 158 / max(w, h)), np.radians(30 * n)
-        o["halka_" + s] = kut(800 + R_HALKA * np.sin(t), cy - R_HALKA * np.cos(t), w * q, h * q), K.alfa_maske(yol)
+        maske = K.alfa_maske(yol)
+        if i.get("kova") and b == s == "AQUARIUS":         # Serdar 30 Ara 2026: 1,35 kat buyuk ve biraz kalin; obur 11 sembol ayni
+            im, w0 = kova_kalin(yol)
+            maske, (h, w), q = im[..., 3] > 127, im.shape[:2], 158 / w0 * 1.35
+        o["halka_" + s] = kut(800 + R_HALKA * np.sin(t), cy - R_HALKA * np.cos(t), w * q, h * q), maske
     for ad, t, font, y, f, en in (("isim", i["isim1"], CIN, y1, 104, 1240), ("not", i["mesaj"], COI, y2, f2, 1200)):
         if t:
             o[ad] = yazi_kutu(T, t, font, 800, y, f, en), K.yazi_maske(t, T / "standart/SON/kod/run" / font[0], 700, *font[1:])
@@ -183,8 +203,15 @@ def olc(a, i, T):
         if ad not in ("isim", "not"):
             bos = cv2.dilate(M[d].astype(np.uint8), np.ones((9, 9), np.uint8)) == 0
             yol = f"semboller12/{i['cift']}.png" if ad == "orta" else f"semboller78/{'_'.join(sorted((i['cift'], ad[6:])))}_ana.png"
-            tn, mb = ozgun(T / yol, e0[2] - e0[0], e0[3] - e0[1], g, i["renk"], np.median(kucuk[d][bos], axis=0) if bos.any() else (0, 0, 0))
+            zem = np.median(kucuk[d][bos], axis=0) if bos.any() else (0, 0, 0)
+            if i.get("kova") and ad == "halka_AQUARIUS" and i["cift"] == "AQUARIUS":
+                tn, mb = ayni_boy(kova_kalin(T / yol)[0], e0[2] - e0[0], e0[3] - e0[1], g, i["renk"], zem)
+            else:
+                tn, mb = ozgun(T / yol, e0[2] - e0[0], e0[3] - e0[1], g, i["renk"], zem)
             q = 1 / min(g, 1)
+            if i.get("kova") and ad == "halka_AQUARIUS" and i["cift"] == "AQUARIUS":      # boy tutsa da cizgi kalinligi ayri sinanir: murekkep alani / beklenen alan
+                kk = float(M[d].sum() / mb.sum())
+                o["kova_kalinlik"] = (abs(kk - 1) <= E_KOVA_KALIN, round(kk, 3))
             prc[ad] = parca(M[d], mb, round(e0[0] - PAY * q) - x0, round(e0[1] - PAY * q) - y0)
             if ad != "orta":                               # ortadaki burc ureticide altin tablosuyla boyanir: tonu ALTIN_ORT ile olculur
                 oz[ad] = tn

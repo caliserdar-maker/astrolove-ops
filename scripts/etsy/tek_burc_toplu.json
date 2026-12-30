@@ -91,7 +91,8 @@
  },
  "yazim_asamasi": "yok",
  "geri_alinan": [],
- "film_sil": false,
+ "gorsel_paketi": {"AQUARIUS": "AQUARIUS_2"},
+ "film_sil": true,
  "kaldir_boy": "24×30\"",
  "boylar": [
   "5×7\"",
@@ -123,6 +124,8 @@
    "4645346526"
   ],
   "kalan": [
+   "4644926433",
+   "4644915186",
    "4644859481",
    "4645349750",
    "4644874294",
@@ -140,8 +143,6 @@
    "4644923537",
    "4644917676",
    "4644914976",
-   "4644926433",
-   "4644915186",
    "4644926621",
    "4644915406"
   ],
@@ -1747,77 +1748,77 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Aquarius zodiac poster in Midnight Blue: gold Aquarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "f519e7af7603592121cd1f37eeb158284ed5c039a99a1d3739a430da7114dfb1"
+     "sha256": "aa62a5e9c329273e7ddb5b476a6483abb18d0a6d196ecd14ea560f04011c0531"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
      "alt": "How the design is made: the Aquarius and Taurus symbols join into one of the 12 small symbols around the Aquarius poster",
-     "sha256": "7424b4eacf0ad2bc55ee1687a75538e6ddd6f5f51b1908d2bb1575bef6f56b9d"
+     "sha256": "6a016179cedeb7dce3f4b604b677ef4860753b982da90b16ad759517af37cb6e"
     },
     {
      "dosya": "03_KISISELLESTIRME.jpg",
      "alt": "Three looks for the Aquarius poster: your name with a date or note, the sign name, or no text",
-     "sha256": "8763fceca2e0868229ce83d81490801863120775203ab01afee2e49b8b2663f9"
+     "sha256": "c34af3bc3af8093ad51cc2f518d59cee6d0ff22e5910343cb0508204a17b85cf"
     },
     {
      "dosya": "04_6_RENK.jpg",
      "alt": "Aquarius poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
-     "sha256": "81ba49f71035bd06bf061ee530d96c6e7ac3229dce522635eb8d470e445deba1"
+     "sha256": "144025b6370695e1ec1c684006f06fdff56655eb18a7fee553996e24b38b3063"
     },
     {
      "dosya": "05_13_POSTER_BOYUTU.jpg",
      "alt": "13 Aquarius poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
-     "sha256": "2aa0e8ef7f05e14dc2ec1a8c9aa31fa4699b6722883d159b8ae31404ed475194"
+     "sha256": "e1b32360320a03bc1f110ca8a7f1762f767b52124e2a36dc422797339567efd6"
     },
     {
      "dosya": "06_NASIL_CALISIR.jpg",
      "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
-     "sha256": "ec293ff924b84c6b561a0d6654ab4420c1abad15df35294eaa544ce4f34fd7d5"
+     "sha256": "e09a31ad686248c9b05bc652196fe88a2c6dd767c7989e7b1a7b23fa2dc41342"
     },
     {
      "dosya": "07_DUVARDA_BOY.jpg",
      "alt": "Aquarius poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
-     "sha256": "2789219e35e22c1f1779ef168e567277ecf210eb72457a6b333735b62ee0939e"
+     "sha256": "a02233bcc940b645d659785c4b67f69cf58c56898281f445704e8e9a8c2311af"
     },
     {
      "dosya": "08_NE_ALACAKSINIZ.jpg",
      "alt": "What you receive: one unframed Aquarius poster on matte art paper, example with the name Olivia and a birth date",
-     "sha256": "d485078131a135e3643871b73be2684b9165fef4982030ae6ba6665a26fa6adb"
+     "sha256": "21aaa4bd6a941d7f7268831191fc42758e6322b46d6633b7eb67541d6ec1eb2a"
     },
     {
      "dosya": "09_MIDNIGHT_BLUE.jpg",
      "alt": "Aquarius zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
-     "sha256": "e4f3c9a055ecab2d9c2d71bb60c5ced9c08ff39a4d8a39b87755ae4f87edfe19",
+     "sha256": "de121e1d1629e3a13a2e5bb8936247defa99a950a55378c55b41b8e16e33fcaf",
      "renk": "Midnight Blue"
     },
     {
      "dosya": "10_DEEP_BLACK.jpg",
      "alt": "Aquarius zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
-     "sha256": "8183db060df3480d7a3d4a1453d87311891cbd12557185ba9a1b7795da2cea7a",
+     "sha256": "17a1c68ac519a42a40c66d4406844a901da692feef14123171c7fa9382877c9e",
      "renk": "Deep Black"
     },
     {
      "dosya": "11_PURE_WHITE.jpg",
      "alt": "Aquarius zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
-     "sha256": "5204447d4397f08b6f92e425ba904a086a7f4bc8db856e38851df8804c779ea5",
+     "sha256": "11e567446eb6b1195912e3138dd67e64c9a055a0c90049dd3b7ff3ee2c97e2d3",
      "renk": "Pure White"
     },
     {
      "dosya": "12_BURGUNDY_NIGHT.jpg",
      "alt": "Aquarius zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
-     "sha256": "87a8d0ab5aed54e122238f6c87268daac0ddc1594dc44a207bb129d33212084c",
+     "sha256": "516d6c93706729789078ba7775abcd0bb91a787a91b91e38000f4cebb7d72741",
      "renk": "Burgundy Night"
     },
     {
      "dosya": "13_EMERALD_NIGHT.jpg",
      "alt": "Aquarius zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
-     "sha256": "93557fd4585285605ea2c473e3bb58523609bfcde7008f8dce483da616428dd3",
+     "sha256": "f44f301adcb330ebcf50fe37073210bbdc95226f992f652d65bed63364744bae",
      "renk": "Emerald Night"
     },
     {
      "dosya": "14_LIGHT_CREAM.jpg",
      "alt": "Aquarius zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
-     "sha256": "9cb748487d0ffe06d39161b7bca48d1fe7a5923186af975b2ead4d9de2114c80",
+     "sha256": "6c2e364cb4cafae5a4b855466b66248298c9fe6f9f6041a6bda8c17dc9ebc1c6",
      "renk": "Light Cream"
     }
    ]
@@ -1828,77 +1829,77 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Aquarius printable poster on a tablet screen: gold Aquarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "5b297f1e7f6846e4720f9e92dbd6e1d299fdf3053f81b203518a0b5799993794"
+     "sha256": "9353a8710a3fc4ce2ece45e732c21793fec5f2e2d7a36a85b3de43b5d0e082ef"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
      "alt": "How the design is made: the Aquarius and Taurus symbols join into one of the 12 small symbols around the Aquarius artwork",
-     "sha256": "f9b757ea979965207c280603b08ec51624497d474519f41e110043acda9954c5"
+     "sha256": "707ecf636e190f5ab928c392906f010911b6a19e67b7d0a1305c85ac872b454a"
     },
     {
      "dosya": "03_KISISELLESTIRME.jpg",
      "alt": "Three looks for the Aquarius printable: your name with a date or note, the sign name, or no text",
-     "sha256": "e18ac60ec20e0fa66bb136a9f9ef92f27619d3bd1187e73a3d7a9ba8664f29b5"
+     "sha256": "abfbe113e62259479ea8777d62f05e21425d8e6c934a40886442504ea8e4c6a5"
     },
     {
      "dosya": "04_6_RENK.jpg",
      "alt": "Aquarius printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
-     "sha256": "cf0b1b887fed5a4bc9f9b522ef976c855df49782fbdca1d61c79841d56ccd175"
+     "sha256": "c36d44879bc43f9130202d9d63aa898cf554fa79b2db3da1431c5abada861d72"
     },
     {
      "dosya": "05_BOYLAR.jpg",
      "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
-     "sha256": "f18a126aed738eddc9c9d026f666cac20aee579eac08abb7b188b7e534b23257"
+     "sha256": "d9a2fef1ef0e5c67d47d61a33c99b9090151afcf24fdf57ee407a101cef7f7d3"
     },
     {
      "dosya": "06_NASIL_CALISIR.jpg",
      "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
-     "sha256": "a86cb0d3977b30e77fe0fb9af544fb6952d6b2f17b4e12286acbda3e19724e62"
+     "sha256": "a191627ebcc21c1962dc65c1ab52cb93243afd778fae642b9325843646fd5b84"
     },
     {
      "dosya": "07_DUVARDA_BOY.jpg",
      "alt": "Aquarius artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
-     "sha256": "3cd29098dd91cc1ed90ffcbb53f5bcb2d98636d0a9da28dab4da2bdd86b6c2a7"
+     "sha256": "76e63a955a5aa2781128018f18fdb2148b9f105fee5e7c84dd8a767397dac33c"
     },
     {
      "dosya": "08_NE_ALACAKSINIZ.jpg",
      "alt": "What you receive: Aquarius design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
-     "sha256": "189a706d4a34dc8e4da922e21f879f18e07dd5abc5824d899c59f21781cbf358"
+     "sha256": "37f66523efab731c043b1b8155e9acd48d781cdf8f25876c79cd79b1169ef84a"
     },
     {
      "dosya": "09_MIDNIGHT_BLUE.jpg",
      "alt": "Aquarius zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
-     "sha256": "e4f3c9a055ecab2d9c2d71bb60c5ced9c08ff39a4d8a39b87755ae4f87edfe19",
+     "sha256": "de121e1d1629e3a13a2e5bb8936247defa99a950a55378c55b41b8e16e33fcaf",
      "renk": "Midnight Blue"
     },
     {
      "dosya": "10_DEEP_BLACK.jpg",
      "alt": "Aquarius zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
-     "sha256": "8183db060df3480d7a3d4a1453d87311891cbd12557185ba9a1b7795da2cea7a",
+     "sha256": "17a1c68ac519a42a40c66d4406844a901da692feef14123171c7fa9382877c9e",
      "renk": "Deep Black"
     },
     {
      "dosya": "11_PURE_WHITE.jpg",
      "alt": "Aquarius zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
-     "sha256": "5204447d4397f08b6f92e425ba904a086a7f4bc8db856e38851df8804c779ea5",
+     "sha256": "11e567446eb6b1195912e3138dd67e64c9a055a0c90049dd3b7ff3ee2c97e2d3",
      "renk": "Pure White"
     },
     {
      "dosya": "12_BURGUNDY_NIGHT.jpg",
      "alt": "Aquarius zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
-     "sha256": "87a8d0ab5aed54e122238f6c87268daac0ddc1594dc44a207bb129d33212084c",
+     "sha256": "516d6c93706729789078ba7775abcd0bb91a787a91b91e38000f4cebb7d72741",
      "renk": "Burgundy Night"
     },
     {
      "dosya": "13_EMERALD_NIGHT.jpg",
      "alt": "Aquarius zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
-     "sha256": "93557fd4585285605ea2c473e3bb58523609bfcde7008f8dce483da616428dd3",
+     "sha256": "f44f301adcb330ebcf50fe37073210bbdc95226f992f652d65bed63364744bae",
      "renk": "Emerald Night"
     },
     {
      "dosya": "14_LIGHT_CREAM.jpg",
      "alt": "Aquarius zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
-     "sha256": "9cb748487d0ffe06d39161b7bca48d1fe7a5923186af975b2ead4d9de2114c80",
+     "sha256": "6c2e364cb4cafae5a4b855466b66248298c9fe6f9f6041a6bda8c17dc9ebc1c6",
      "renk": "Light Cream"
     }
    ]
