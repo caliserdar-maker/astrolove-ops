@@ -33,7 +33,7 @@ TAKVIM_SORU = [_yazi("1st person: name and birthday", 60, "Name up to 12 charact
                _yazi("2nd person: name and birthday", 60, "Name up to 12 characters, then the birthday. Example: Liam, November 8. No birthday? Type only the name."),
                _yazi("Both zodiac signs", 200, "In the same order as the names. Example: Pisces, Scorpio"),
                _liste("Color", RENK),
-               _yazi("Dates and message, or none", 1024, "Number your lines: 1) Day you met or married + year; 2) Extra date + label; 3) Message; 4) Cover line. Or type: none")]
+               _yazi("Dates and message, or none", 1024, "Number your lines: 1) Day you met or married + year 2) Date + label (14 max) 3) Message (120 max) 4) Cover line (25 max)")]
 SORU = {
     "ikitelefon": [_liste("1st person: zodiac sign", BURC), _yazi("1st person: first name", 12, ISIM12), _liste("2nd person: zodiac sign", BURC),
                    _yazi("2nd person: first name", 12, ISIM12), _liste("Background color", RENK)],
