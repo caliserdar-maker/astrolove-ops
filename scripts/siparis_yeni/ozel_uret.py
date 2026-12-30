@@ -160,7 +160,7 @@ def onikiev(i, T, g, K):
 
 def gelinoyun(i, T, g, K):
     """Gelin partisi oyunlari: sembol klasoru, 6 renkte uretim + urunun butun kapilari (yap3.sh), 5 dosyalik paket"""
-    e, U, P = pdf_ortam(i, T, g), T / "yeni-dijital-urunler/06-gelin-partisi-oyunlari/surum8/uretici", "siparis"
+    e, U, P = pdf_ortam(i, T, g), T / "yeni-dijital-urunler/06-gelin-partisi-oyunlari/surum9/uretici", "siparis"
     isim = [i[f"isim{n}"].replace("'", "\u2019") for n in (1, 2)]
     # ad_onay: bas harfi kucuk parca (Maria de Luz) ya da kisa BUYUK ad musterinin yazdigi gibi basilir
     s = {f"p{n}": {"ad": a, "burc": i[f"burc{n}"], **({"ad_onay": True} if any(x[0].islower() for x in re.split(r"[ -]+", a) if x) or (len(a) > 2 and a == a.upper()) else {})} for n, a in enumerate(isim, 1)}

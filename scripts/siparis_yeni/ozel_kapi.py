@@ -4,6 +4,7 @@ Kullanim: ozel_kapi.py ISTEK.json TASARIM CIKTI_KLASORU KAPI.json KISISEL.json  
 import datetime
 import functools
 import hashlib
+import io
 import json
 import re
 import sys
@@ -96,6 +97,8 @@ ALTIN_RENK, ISIM_KOYU = {True: (210, 148, 38), False: (210, 148, 38)}, (1, 27, 7
 KOYU = {"LC": (1, 27, 73), "PW": (1, 27, 73)}
 YAZI_RENK = {"MB": (1, 27, 73), "BN": (54, 3, 11), "EN": (1, 48, 36), "DB": (0, 0, 0), **KOYU}                    # PDF urunlerinde siparis renginin koyu yazisi
 
+TEL_PAY = 20           # Iki Telefon'da sembolun renk payi. 30'du: bir ciftte beste bir koyulmus sembol geciyordu (28 Ara). Dogru dosyada en cok 16 fark (468 deneme: 78 cift x 6 renk, kosu 52276637744)
+
 
 def ikitelefon(i, T, K):
     """Iki kilit ekrani + ana ekran. Yerler onayli tasarimin olculeri (genis yay, 23 Ara 17:30): buyuk yay, kucuk yay + sembol, isim, iki ekranda birlesen buyuk sembol; bunlarin disinda yildizdan buyuk iz kalmaz"""
@@ -145,14 +148,14 @@ def ikitelefon(i, T, K):
         bos[alan] = False
         d = uzaklik(J.shape, cx, 2354.6)[0] <= 146
         o[f"{s}: kucuk sembol"] = ayni(J & d, S)
-        o[f"{s}: kucuk sembol rengi"] = sembol_rengi(JA, J & d, T, i["cift"], renk)
+        o[f"{s}: kucuk sembol rengi"] = sembol_rengi(JA, J & d, T, i["cift"], renk, TEL_PAY)
         bos[d] = False
     g, olcu, alan = yay(J, 1440, 2697, 1470, 14, 66.3)
     o["buyuk yay"] = (g, olcu)
     bos[alan] = False
     B_ = buyuk(bos)
     o["buyuk sembol iki ekranda birlesir, baska iz yok"] = ayni(B_, S, 400, 4)
-    o["buyuk sembol rengi"] = sembol_rengi(JA, B_, T, i["cift"], renk)
+    o["buyuk sembol rengi"] = sembol_rengi(JA, B_, T, i["cift"], renk, TEL_PAY)
     a, b = M["sol"][1180:2510, -4:], M["sag"][1180:2510, :4]     # birlesme: kenardaki altin, obur ekranin ilk 4 sutununda ayni satirda (3 px pay)
     g = lambda x: np.convolve(x.any(1), np.ones(7), "same") > 0
     f = int((a[:, -1] & ~g(b)).sum() + (b[:, 0] & ~g(a)).sum())
@@ -161,7 +164,7 @@ def ikitelefon(i, T, K):
     o["ana: yay"] = (g, olcu)
     d = uzaklik(M["ana"].shape, 720, 2300)[0] <= 262
     o["ana: sembol"] = ayni(M["ana"] & d, S)
-    o["ana: sembol rengi"] = sembol_rengi(A["ana"], M["ana"] & d, T, i["cift"], renk)
+    o["ana: sembol rengi"] = sembol_rengi(A["ana"], M["ana"] & d, T, i["cift"], renk, TEL_PAY)
     o["ana: isim yok, baska iz yok"] = (not buyuk(M["ana"] & ~d & ~alan).any(), None)
     return o
 
@@ -442,6 +445,29 @@ def foto(j, p, n):
     return (round(float(cv2.matchTemplate(gri(j, (625, 875)), gri(q, (581, 814))[60:760, 40:540], cv2.TM_CCOEFF_NORMED).max()), 3), isim, renk)
 
 
+def kutu_tasan(yol):
+    """onceden dolu cevap, kutusunun kenarinda (sagda son 2 pt; solda, ustte ve altta son yarim pt) murekkep birakiyorsa kesilmis demektir (28 Ara: 58 buyuk harflik cevabin sonu gorunmuyordu; 30 Ara: iki satirli cevap).
+    Yalniz cevabin murekkebi sayilir: sayfa bir kutular dolu, bir kutularsiz cizilir; sayfanin kendi cizgileri farktan duser."""
+    import pikepdf, pypdfium2
+    with pikepdf.open(yol) as k:
+        alan = [a for a in k.Root.AcroForm.Fields if a.get("/FT") == "/Tx" and str(a.get("/V", ""))]
+        K, yazi = {str(a.T): [float(x) for x in a.Kids[0].Rect] for a in alan}, {str(a.T): str(a.V) for a in alan}
+    P = pypdfium2.PdfDocument(str(yol))
+    P.init_forms()
+    dolu, bos = (np.asarray(P[0].render(scale=4, may_draw_forms=f).to_pil().convert("L")).astype(int) for f in (True, False))
+    m, H, kotu = bos - dolu > 60, P[0].get_height(), []
+    P[0].flatten()                                         # cevaplar sayfa yazisi olur: kutunun icinde okunan yazi cevabin tamami mi (satiri disarida kalan cevap)
+    b = io.BytesIO()
+    P.save(b)
+    duz = pypdfium2.PdfDocument(b.getvalue())
+    P1 = duz[0].get_textpage()
+    for t, (x0, y0, x1, y1) in K.items():
+        q = m[round((H - y1) * 4):round((H - y0) * 4), round(x0 * 4):round(x1 * 4)]
+        if sik(yazi[t]) != sik(P1.get_text_bounded(x0, y0, x1, y1)) or not q.any() or q[:, -8:].any() or q[:, :2].any() or q[:2].any() or q[-2:].any():
+            kotu.append(t)
+    return sorted(kotu)
+
+
 def soru_sayfasi(ad, yol, boy, i, A, B, muaf):
     """cifte gonderilen doldurulabilir sayfa: isimler, bilinen cevaplar dogru kutuda, bos olanlar bos"""
     import pikepdf
@@ -449,6 +475,7 @@ def soru_sayfasi(ad, yol, boy, i, A, B, muaf):
     with pikepdf.open(yol) as k:
         v = {str(a.T): pdf_kapi.duz(str(a.get("/V", ""))) for a in k.Root.AcroForm.Fields}
     bek = {**{f"answer_{n}": c for n, c in enumerate(i["cevap"][:8], 1)}, "first_met": i["cevap"][8], "send_back_by": "", **{f"line_{n}": "/Off" for n in range(1, 13)}}
+    o[f"{ad}: cevaplar kutudan tasmiyor"] = (lambda x: (not x, x))(kutu_tasan(yol))
     o[f"{ad}: isimler"] = (sik(f"{A}&{B}") in sik(p.metin) and sik(i["etkinlik"]) in sik(p.metin), None)
     o[f"{ad}: cevap kutulari"] = (v == {a: pdf_kapi.duz(c) for a, c in bek.items()}, sorted(a for a in bek if v.get(a) != pdf_kapi.duz(bek[a])))
     return o

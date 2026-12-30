@@ -77,7 +77,9 @@ def ikitelefon():
     C = uret("c", "ikitelefon", ["Scorpio", "Al", "Pisces", "Maximiliana", "Emerald Night"])
     E = uret("e", "ikitelefon", ["Virgo", "Lian", "Taurus", "Olivia", "Midnight Blue"])           # bir harf farkli
     F = uret("f", "ikitelefon", ["Aries", "Liam", "Virgo", "Olivia", "Midnight Blue"])           # birlesme cizgisini yatik kesen sembol
-    for n, d in zip("abcef", (A, B, C, E, F)):
+    H1 = uret("g", "ikitelefon", ["Gemini", "Olivia", "Virgo", "Liam", "Midnight Blue"])          # ince cizgili sembol
+    H2 = uret("h", "ikitelefon", ["Leo", "Olivia", "Libra", "Liam", "Deep Black"])                # birlesme cizgisi elle secildi (30 Ara)
+    for n, d in zip("abcefgh", (A, B, C, E, F, H1, H2)):
         t(f"iki telefon {n}: dogru dosyalar gecer", kapi(d)[0] == 0, kapi(d))
     f = lambda k, x: next(k.glob(f"*{x}*"))
     L, R, H = "Screen_Left", "Screen_Right", "Home"
@@ -99,6 +101,18 @@ def ikitelefon():
     kotu("birlesme 8 px kaymis", A, "dikis", lambda k: ciz(f(k, R), lambda a: np.roll(a, 8, 0)))
     kotu("kucuk sembol silinmis", C, "sol: kucuk sembol", lambda k: ciz(f(k, L), lambda a: (a.__setitem__((slice(2200, 2480), slice(560, 880)), a[600:880, 560:880]), a)[1]))
     kotu("birlesme 4 px kaymis", F, "dikis", lambda k: ciz(f(k, R), lambda a: np.roll(a, 4, 0)))
+
+    def boya(y0, y1, fn):
+        def g(a):
+            p = a[y0:y1].astype(np.float32)
+            m = (p.max(2) > 90)[..., None]
+            a[y0:y1] = np.where(m, fn(p), p).clip(0, 255).astype(np.uint8)
+            return a
+        return g
+    gri, koyu = (lambda p: np.repeat(p.mean(2, keepdims=True), 3, 2)), (lambda p: p * .8)
+    for n, d in (("ikizler + basak", H1), ("aslan + terazi", H2)):
+        kotu(f"{n}: kucuk sembol gri", d, "sol: kucuk sembol rengi", lambda k: ciz(f(k, L), boya(2180, 2500, gri)))
+        kotu(f"{n}: kucuk sembol beste bir koyu", d, "sag: kucuk sembol rengi", lambda k: ciz(f(k, R), boya(2180, 2500, koyu)))
     SOL = np.asarray(Image.open(f(B / "o", L)).convert("RGB"))
     kotu("fazladan ikinci isim", B, "baska iz yok", lambda k: ciz(f(k, L), lambda a: (a.__setitem__((slice(2980, 3180), slice(100, 1340)), SOL[2510:2710, 100:1340]), a)[1]))
 
