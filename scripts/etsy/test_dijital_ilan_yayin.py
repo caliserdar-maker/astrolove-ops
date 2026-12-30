@@ -11,6 +11,7 @@ exec(compile(_kaynak, "test_dijital_ilan_ac.py", "exec"))          # noqa: S102 
 
 Temel, KOK, ONAY = Etsy_, D.PLAN_KOK, "Serdar 24 Ara 2026 10:00: \"yayinla\""
 IKI = json.loads((KOK / "dijital_ikitelefon.json").read_text(encoding="utf-8"))
+IKI["fiyat"] = 7.99          # ana plana 12.49 islenince de fiyat testleri ayni kalsin
 U.pop("film", None), IKI.pop("film", None)          # plana sonradan film eklenince de test ayni kalsin
 YMEDYA = tempfile.mkdtemp()
 U["aciklama"], IKI["aciklama"] = (x["aciklama"].replace(D.INDIRME, "").strip() for x in (U, IKI))          # yayindan sonra plana islenince de test ayni kalsin
@@ -21,6 +22,7 @@ class Etsy_(Temel):          # noqa: F811
     def __init__(self, *a, patch_kod=200, patch_islendi=True, yanlis=None, **k):
         super().__init__(*a, **k)
         self.patch_kod, self.patch_islendi, self.yanlis, self.govdeler, self.soru = patch_kod, patch_islendi, yanlis or {}, [], {}
+        self.fiyatlar, self.envanter, self.put_kod, self.put_islendi, self.put_yan, self.bayat, self.hazirlik = [], {}, 200, True, {}, 0, None          # bayat: yazimdan sonra eski fiyati gosteren okuma sayisi
 
     def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
         yol = url.replace(E.API, "")
@@ -30,6 +32,19 @@ class Etsy_(Temel):          # noqa: F811
                 return self.y(dict(personalization_questions=self.soru.get(YENI, [])))
             self.yazim.append((method, yol)); self.soru[YENI] = copy.deepcopy(json["personalization_questions"])
             return self.y({})
+        if yol == f"/listings/{YENI}/inventory":          # tek urun, tek teklif; ilan fiyati teklif fiyatindan gelir
+            L = self.ilan[YENI]
+            if method == "GET":
+                self.gets += 1; self.bayat -= bool(self.bayat and self.fiyatlar)
+                return self.y(copy.deepcopy(dict(dict(products=[dict(sku="", property_values=[], is_deleted=False, offerings=[dict(price=dict(L["price"], **({"amount": round(IKI["fiyat"] * 100)} if self.bayat and self.fiyatlar else {})), quantity=L["quantity"], is_enabled=True, is_deleted=False, readiness_state_id=self.hazirlik)])], price_on_property=[], quantity_on_property=[], sku_on_property=[]), **self.envanter)))
+            assert method == "PUT" and data is None and L["state"] == "draft", (method, data, L["state"])
+            assert set(json) == {"products", "price_on_property", "quantity_on_property", "sku_on_property"} and json["products"] == [dict(sku="", property_values=[], offerings=[dict(price=json["products"][0]["offerings"][0]["price"], quantity=L["quantity"], is_enabled=True, **({"readiness_state_id": self.hazirlik} if self.hazirlik else {}))])], json
+            self.fiyatlar.append(json["products"][0]["offerings"][0]["price"]); self.yazim.append((method, yol))
+            if self.put_islendi:
+                L["price"]["amount"] = round(self.fiyatlar[-1] * 100); L.update({k: v for k, v in self.put_yan.items() if k != "hazirlik"}); self.hazirlik = self.put_yan.get("hazirlik", self.hazirlik)
+            if self.put_kod == "kopar":
+                raise RuntimeError("baglanti koptu")
+            return self.y({}, self.put_kod)
         if method != "PATCH":
             return super().request(method, url, params=params, data=data, json=json)
         assert yol == f"/shops/1/listings/{YENI}" and json is None, (yol, json)
@@ -81,7 +96,7 @@ def bitti(z, p, y):
     G, F = y.get("gorseller", p["gorseller"]), y.get("dosyalar", p["dosyalar"])
     return (L["state"], html.unescape(L["title"]), html.unescape(L["description"]), L["tags"]) == ("active", y["baslik"], y["aciklama"], y["etiketler"]) \
         and [x["ham"] for x in L["images"]] == [Path(YMEDYA, g["dosya"]).read_bytes() for g in G] and [f["ham"] for f in z.dosya[YENI]] == [Path(YMEDYA, g["dosya"]).read_bytes() for g in F] \
-        and [m for m, _ in z.yazim].count("PATCH") == 1 and L["price"]["amount"] == round(p["fiyat"] * 100)
+        and [m for m, _ in z.yazim].count("PATCH") == 1 and L["price"]["amount"] == round(y.get("fiyat", p["fiyat"]) * 100)
 
 
 durum = lambda d: json.loads(Path(d, "DURUM.json").read_text())          # noqa: E731
@@ -153,7 +168,9 @@ dur("alt metinde yasak ifade", "yasak", gorseller=[dict(U["gorseller"][0], alt="
 dur("beyansiz aciklama", "beyan", aciklama="Hello https://www.etsy.com/listing/1 " + D.INDIRME)
 dur("yeni baslikta sonda bosluk", "'baslik'", baslik="Kit ")
 dur("etikette virgul", "'etiket'", etiketler=["a,b"] + U["etiketler"][1:])
-dur("fiyat _yeni.json'da", "olabilir", fiyat=1)
+for f in (1, 12.5, 12.48, 10.99, "12.49", True, 12.492):
+    dur(f"_yeni.json fiyati {f!r} yuzde 20 indirimle .99 bitmiyor", "indirimle", fiyat=f)
+dur("_yeni.json'da izinsiz alan", "olabilir", adet=5)
 dur("yeni metindeki link yayinda degil", "link yayinda degil", lambda z, d, p, y: z.link.update({k: "inactive" for k in z.link}))
 dur("ilan zaten yayinda, istegi biz gondermedik", "taslak degil", lambda z, d, p, y: z.ilan[YENI].update(state="active"))
 dur("ilan kapali", "taslak degil", lambda z, d, p, y: z.ilan[YENI].update(state="inactive"))
@@ -314,6 +331,65 @@ def yasak_soru(z, d, p, y):
 dur("soruda yasak ifade", "yasak", yasak_soru, urun="ikitelefon", U_=IKI)
 D.siparis_hazir = gercek
 
+# --- liste fiyati: yayin istegi tasimaz; taslaga envanterden, yayindan ONCE yazilir
+D.siparis_hazir = lambda lid: []
+F = dict(fiyat=12.49)
+fark = lambda z: [m for m, y_ in z.yazim if y_.endswith("/inventory")]          # noqa: E731
+for urun, U_, medya in (("ikitelefon", IKI, True), ("ikitelefon", IKI, False)):
+    p, y = kur(urun, U_, medya, **F); z, d = acik(urun); r = kos(z, "yayin", d, urun)
+    kontrol(f"fiyat: PASS, tek PUT, yayin PATCH'inden hemen once, yeni fiyat yayinda (medya {medya})", r == 0 and bitti(z, p, y) and z.fiyatlar == [12.49] and [m for m, _ in z.yazim[-2:]] == ["PUT", "PATCH"] and "price" not in z.govdeler[0])
+    kontrol(f"fiyat: istek sayisi tahminin altinda ({z.gets + len(z.yazim)})", z.gets + len(z.yazim) <= D.ISTEK_YAYIN + D.ISTEK_FIYAT + (D.istek_degistir(p, y) if medya else 0))
+    n2 = len(z.yazim); kontrol("fiyat: yayindan sonra kontrol PASS, yeniden kosu yazmaz", kos(z, "kontrol", d, urun) == 0 and kos(z, "yayin", d, urun) == 0 and len(z.yazim) == n2)
+    z.ilan[YENI]["price"]["amount"] = round(p["fiyat"] * 100); kontrol("fiyat: yayinda eski fiyat duruyorsa kontrol FAIL", kos(z, "kontrol", d, urun) == 1)
+
+
+def fdene(ad, ne, soz, put=None, urun="ikitelefon"):
+    kur(urun, IKI, False, **F); z, d = acik(urun); ne(z, d); r = str(kos(z, "yayin", d, urun))
+    kontrol(f"fiyat: {ad} -> yayin yok, ilan taslak", soz in r and not z.govdeler and (put is None or len(z.fiyatlar) == put) and "yayin_deneme" not in durum(d))
+    return z, d
+
+
+teklif = lambda **k: dict(products=[dict(sku=k.pop("sku", ""), property_values=k.pop("pv", []), offerings=[dict(dict(price=dict(amount=round(IKI["fiyat"] * 100), divisor=100), quantity=IKI["adet"], is_enabled=True), **k)])])          # noqa: E731
+for ad, env, soz in (("envanterde SKU", teklif(sku="X"), "beklenmeyen SKU"), ("envanter fiyati baska", teklif(price=dict(amount=777, divisor=100)), "canli fiyat 7.77"), ("adet baska", teklif(quantity=3), "beklenmeyen SKU"),
+                     ("teklif kapali", teklif(is_enabled=False), "beklenmeyen SKU"), ("secenekli ilan", teklif(pv=[dict(property_id=1)]), "envanter bicimi"), ("iki urun", dict(products=teklif()["products"] * 2), "envanter bicimi"),
+                     ("fiyat ozellige bagli", dict(price_on_property=[1]), "beklenmeyen SKU")):
+    fdene(ad, lambda z, d, env=env: setattr(z, "envanter", env), soz, 0)
+fdene("taslaktaki fiyat iki degerden biri degil", lambda z, d: z.ilan[YENI]["price"].update(amount=777), "taslak kontrolu temiz degil", 0)
+fdene("kota az", lambda z, d: setattr(z, "kota", D.ISTEK_YAYIN + D.ISTEK_FIYAT + E.KOTA_SINIRI - 1), "kalan kota", 0)
+fdene("PUT 400", lambda z, d: (setattr(z, "put_kod", 400), setattr(z, "put_islendi", False)), "400")
+fdene("PUT 200 ama fiyat degismedi", lambda z, d: setattr(z, "put_islendi", False), "geri okumada", 1)
+satir = []; gercek_log = E.log; E.log = satir.append
+fdene("PUT ilani yayina aldi", lambda z, d: setattr(z, "put_yan", dict(state="active")), "taslak degil", 1); E.log = gercek_log
+kontrol("fiyat: ... ve YARIM ILAN alarmi yazilir", any("YARIM ILAN" in s for s in satir))
+for islendi in (True, False):
+    kur("ikitelefon", IKI, True, **F); z, d = acik("ikitelefon"); z.put_kod, z.put_islendi = "kopar", islendi
+    try:
+        a = kos(z, "yayin", d, "ikitelefon")
+    except RuntimeError as e:
+        a = str(e)
+    ara_ = (z.ilan[YENI]["state"], list(z.govdeler)); z.put_kod, z.put_islendi = 200, True; k = kos(z, "kontrol", d, "ikitelefon"); n2 = len(fark(z)); b = kos(z, "yayin", d, "ikitelefon"); y = json.loads((D.PLAN_KOK / "dijital_ikitelefon_yeni.json").read_text()); p = json.loads((D.PLAN_KOK / "dijital_ikitelefon.json").read_text())
+    kontrol(f"fiyat: PUT'ta kopan kosu (Etsy isledi mi: {islendi}) yayinlamaz, kontrol PASS, ikinci kosu tamamlar", a != 0 and ara_ == ("draft", []) and k == 0 and b == 0 and bitti(z, p, y) and len(fark(z)) - n2 == (not islendi))
+kur("ikitelefon", IKI, False, **F); z, d = acik("ikitelefon"); z.patch_kod, z.patch_islendi = 400, False; a = kos(z, "yayin", d, "ikitelefon"); z.patch_kod, z.patch_islendi = 200, True
+ara_ = (a != 0, z.ilan[YENI]["state"], z.ilan[YENI]["price"]["amount"])
+kontrol("fiyat: PATCH reddinden sonra taslak yeni fiyatla kalir; ikinci kosu fiyati yeniden yazmadan yayinlar", ara_ == (True, "draft", 1249) and (kos(z, "yayin", d, "ikitelefon") == 0 and z.fiyatlar == [12.49] and z.ilan[YENI]["state"] == "active"))
+for ad, ne in (("baslik baska", lambda z, d: z.ilan[YENI].update(title="Another draft")), ("gorsel eksik", lambda z, d: z.ilan[YENI]["images"].pop())):          # yanlis taslak: kapilar fiyattan ONCE
+    fdene(ad + ": fiyat da yazilmaz", ne, "DUR", 0)
+fdene("para birimi USD degil: fiyat yazilmaz", lambda z, d: z.ilan[YENI]["price"].update(currency_code="EUR"), "DUR", 0)
+fdene("yazimda hazirlik tanimi degisti", lambda z, d: setattr(z, "put_yan", dict(hazirlik=7)), "geri okumada", 1)
+for ad, alan, deger in (("ilk 5 geri okuma bayat", "bayat", 5), ("hazirlik tanimi varsa korunur", "hazirlik", 5)):
+    p, y = kur("ikitelefon", IKI, False, **F); z, d = acik("ikitelefon"); setattr(z, alan, deger); r = kos(z, "yayin", d, "ikitelefon")
+    kontrol(f"fiyat: {ad} -> PASS, tek yazim", r == 0 and z.fiyatlar == [12.49] and bitti(z, p, y))
+kur("ikitelefon", IKI, False, **F); z, d = acik("ikitelefon"); z.bayat = 99
+kontrol("fiyat: envanter hep bayat -> DUR, sonra ayni kosu tamamlar", "geri okumada" in str(kos(z, "yayin", d, "ikitelefon")) and not z.govdeler and not setattr(z, "bayat", 0) and kos(z, "yayin", d, "ikitelefon") == 0)
+_I, tut = D.Istemci, []; D.Istemci = lambda st: tut.append(_I(st)) or tut[-1]
+fdene("PUT 400: izin yine kapanir", lambda z, d: (setattr(z, "put_kod", 400), setattr(z, "put_islendi", False)), "400"); D.Istemci = _I
+kontrol("fiyat: ... izin kapali", tut[-1].yayin_modu and tut[-1].fiyat_izni is None and tut[-1].lid is None)
+kur("ikitelefon", IKI, False, **F); z, d = acik("ikitelefon"); a = kos(z, "kontrol", d, "ikitelefon"); z.envanter = teklif(sku="X")
+kontrol("fiyat: kontrol modu envanteri yalniz okur; bicim beklenmeyense DUR, yazim yok", a == 0 and "beklenmeyen SKU" in str(kos(z, "kontrol", d, "ikitelefon")) and not z.yazim)
+kur("ikitelefon", IKI, True, **F); z, d = acik("ikitelefon"); a = kos(z, "degistir", d, "ikitelefon")
+kontrol("fiyat: degistir modu fiyata dokunmaz, kontrol PASS, sonraki yayin yazar", a == 0 and not z.fiyatlar and kos(z, "kontrol", d, "ikitelefon") == 0 and kos(z, "yayin", d, "ikitelefon") == 0 and z.fiyatlar == [12.49])
+D.siparis_hazir = gercek
+
 # --- izin listesi: yayin izni acikken bile yalniz bu govde, yalniz bu ilan
 D.PLAN_KOK = KOK; D.plan_kur("ayniay")
 E.requests.request = E.requests.post = lambda *a, **k: (_ for _ in ()).throw(AssertionError("istek gitti"))
@@ -330,7 +406,19 @@ def yasak(yol, g, m="PATCH"):
         return False
 
 
-Y = f"/shops/1/listings/{YENI}"
+def yasak_put(yol, b):
+    try:
+        api.put_json(yol, b)
+    except SystemExit as e:
+        return str(e.code).startswith("YASAK")
+    except AssertionError:
+        return False
+
+
+Y, V = f"/shops/1/listings/{YENI}", f"/listings/{YENI}/inventory"
+kontrol("izin: fiyat izni acilmadan envanter yazimi yok (govde None da)", yasak_put(V, dict(a=1)) and yasak_put(V, None))
+api.fiyat_izni = dict(a=1); gecer = not yasak_put(V, dict(a=1)); kapali = yasak_put(V, dict(a=2)) and yasak_put("/listings/9/inventory", dict(a=1)); api.yayin_modu = False
+kontrol("izin: fiyat izni yalniz ayni govde, yalniz bu ilan, yalniz yayin modu", gecer and kapali and yasak_put(V, dict(a=1))); api.fiyat_izni, api.yayin_modu = None, True
 kontrol("izin: yayin izni acilmadan PATCH yok", yasak(Y, G))
 api.yayin_izni = True
 kontrol("izin: izin acikken yalniz yayin govdesi, yalniz bu ilan (bilinen gecen: dogru govde)", not yasak(Y, G) and yasak(Y, dict(G, price=1)) and yasak(Y, dict(state="active")) and yasak(Y, dict(G, title="z")) and yasak("/shops/1/listings/5", G) and yasak(Y, G, "PUT") and yasak(f"/listings/{YENI}", G) and yasak(Y, None, "DELETE"))

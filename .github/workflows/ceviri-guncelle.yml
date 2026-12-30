@@ -1,8 +1,8 @@
 name: ceviri-guncelle
 run-name: ceviri-guncelle ${{ inputs.mod }} ${{ inputs.grup }} ${{ inputs.ilan }}
-# YAYINDAKI cift ilanlarinin aciklamasi (78 poster + 36 dijital, INGILIZCE DAHIL 10 dil) ve posterde siparis kutularinin yonergesi. Baska hicbir alan yazilmaz. Ayrinti: docs/CEVIRI_GUNCELLE.md. Betik: scripts/etsy/ceviri_guncelle.py.
+# YAYINDAKI cift ilanlarinin aciklamasi (78 poster + 36 dijital, INGILIZCE DAHIL 10 dil) posterde siparis kutularinin yonergesi, 36 posterde baslik + 13 etiket. Baska hicbir alan yazilmaz. Ayrinti: docs/CEVIRI_GUNCELLE.md. Betik: scripts/etsy/ceviri_guncelle.py.
 # prova / kontrol: SALT OKUMA. yaz: confirm CEVIRI_CANLI + Serdar onayi (once *_deneme grubu, canli sayfaya bakilir, sonra kalan). geri: eski metne doner (confirm CEVIRI_GERI + Serdar onayi).
-# Eski metinler Drive ASTROLOVE/TEMP/CEVIRI_GUNCELLE/YEDEK altindadir. poster_son (15 eski renkli) ancak o ilanlar yenilendikten sonra kosulur; once kosulursa hic yazmadan durur.
+# Eski metinler Drive ASTROLOVE/TEMP/CEVIRI_GUNCELLE/YEDEK altindadir. Dijital gruplar kapali (plandaki bekle; 3 Subat 2027 karari).
 permissions:
   actions: read
   contents: read
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mod: {description: "prova | kontrol | yaz | geri", required: true, type: choice, options: [prova, kontrol, yaz, geri], default: prova}
-      grup: {description: "plandaki grup", required: true, type: choice, options: [poster_deneme, poster, poster_son, dijital_deneme, dijital], default: poster_deneme}
+      grup: {description: "plandaki grup", required: true, type: choice, options: [poster_deneme, poster_yeni, poster_kalan, dijital_deneme, dijital], default: poster_deneme}
       ilan: {description: "istege bagli: gruptaki tek ilanin numarasi", required: false, default: ""}
       hedef: {description: "kontrol icin: yeni | eski", type: choice, options: [yeni, eski], default: yeni}
       confirm: {description: "yaz: CEVIRI_CANLI | geri: CEVIRI_GERI", required: false, default: ""}
