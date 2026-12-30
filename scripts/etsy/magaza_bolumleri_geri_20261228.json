@@ -1,0 +1,28 @@
+{
+ "onay": "GERI ALMA: 28 Ara 2026'daki adlar. magaza-bolum is akisi liste=geri, mod=yaz, ilan=hepsi (Serdar'in sozu + GitHub onayi); hicbir dosya degistirilmez. 'Zodiac Gift Tags' acilmissa bos kalir, silinmez. Venus-Mars, Takimyildiz ve Kapi Askilari yazimdan onceki Digital Posters'a degil, 24 Ara'da onaylanan 15 adli listedeki bolumune gider.",
+ "dokunulmaz": [],
+ "bosalan": [],
+ "taslak_kabul": {"bulusma": 62207404, "semboldeste": 62207404, "yildizgozlem": 62207404, "iskambil": 62207404, "baris": 62220289, "ikitelefon": 62220289, "akor": 62220289, "takimyildiz": 62220289, "ayabirlikte": 62220289, "eklipscerceve": 62220289, "gokdurumu": 62220289, "anibileti": 62220289, "ikiyildiz": 62220289, "kutlama": 62220289, "yildonumu": 62207402, "ciftposteri": 62220287, "dogumtutulma": 62220287, "dogumayi": 62220287, "saturndefteri": 62220287, "sorudestesi": 62220291, "venusgulu": 62207400, "burcyildiz": 62207400, "bakim": 62207408, "falkartlari": 62207408},
+ "bolumler": [
+  {"ad": "Couple Posters", "no": 60204164, "eski": ["Printed Couple Posters", "Couple Zodiac Posters", "Couple Wall Art"], "planlar": ["ana_ilan", "set_ikili", "set_uclu"], "ilanlar": ["4647046047", "4647261837", "4647162792"], "ilan_plani": {"4647046047": "ana_ilan", "4647261837": "set_ikili", "4647162792": "set_uclu"}},
+  {"ad": "Zodiac Sign Posters", "no": 62121264, "eski": ["Printed Zodiac Posters", "Single Zodiac Posters", "Single Zodiac Art"]},
+  {"ad": "Pet Zodiac Posters", "no": 62220293, "eski": ["Cat & Dog Posters"], "planlar": ["set_kedi", "set_kopek"], "ilanlar": ["4647289776", "4647293482"], "ilan_plani": {"4647289776": "set_kedi", "4647293482": "set_kopek"}},
+  {"ad": "Digital Posters", "no": 59765723, "eski": ["Printable Couple Posters", "Couple Printable Art"], "planlar": ["ciftposteri", "venusgulu", "akor", "eklipscerceve"], "ilanlar": ["4647847063", "4647849783", "4644859481", "4644874294", "4644922475", "4644922655", "4644914150", "4644914354", "4644914558", "4644713098", "4644923537", "4644914976", "4644915186", "4644915406"]},
+  {"ad": "2027 Calendars", "no": 62117850, "eski": ["2027 Couple Calendars"], "planlar": ["takvim", "set_takvim", "ayposteri", "gokmetro"], "ilanlar": ["4647765248", "4647835004"]},
+  {"ad": "Printable Games", "no": 62207404, "eski": ["Couple Games", "Date Night & Games"], "planlar": ["onikiev", "eklipskasasi", "gunesay", "kararcarki", "kayipay", "odulgecesi", "gizemyemegi", "yildizavi", "serviskagidi"], "ilanlar": ["4647666036"]},
+  {"ad": "Playing & Question Cards", "no": 62208660, "eski": ["Date Night Cards"], "planlar": ["bulusma", "semboldeste", "sorudestesi", "iskambil", "burcyildiz", "falkartlari"], "ilanlar": ["4647292832"]},
+  {"ad": "Birth Chart Reports", "no": 62220287, "eski": ["Venus & Mars Signs", "Birth Charts & Astrology"], "planlar": ["dogumraporu", "ciftraporu", "yilraporu", "yukselen", "venusmars"], "ilanlar": ["4647300326"]},
+  {"ad": "Planners & Journals", "no": 62220291, "eski": ["Full Moon Letters"], "planlar": ["burcplan", "tarotgunluk", "saturndefteri", "aydongu", "yildiztakip", "dogumgunu", "hayalpanosu", "ayabirlikte", "gokdurumu"]},
+  {"ad": "Printable Love Letters", "no": 62220289, "eski": ["Long Distance Love Set", "Love Notes & Keepsakes"], "planlar": ["dolunay", "gerisayim", "ayniay", "kaset", "onikigece", "gizlimektup"], "ilanlar": ["4647845919", "4647827556", "4647267092"]},
+  {"ad": "Greeting Cards & Tags", "no": 62208662, "eski": ["Love Countdowns"], "planlar": ["bakim", "kutlama", "anibileti"], "ilanlar": ["4647651546"]},
+  {"ad": "Stargazing Maps & Guides", "no": 62207400, "eski": ["Eclipse Guides", "Moon, Stars & Eclipses"], "planlar": ["yildizgozlem", "gokpasaportu", "tutulma", "takimyildiz", "ikiyildiz", "yildonumu", "dogumtutulma", "dogumayi"], "ilanlar": ["4647667842", "4647668990"]},
+  {"ad": "Wedding Printables", "no": 62207402, "eski": ["Zodiac Wedding Toasts", "Wedding & Anniversary"], "planlar": ["gelinoyun", "yeminkitabi", "birliktoreni", "misafiryildiz", "kadehkonusmasi"], "ilanlar": ["4647665612", "4647841910"]},
+  {"ad": "Joke Gifts to Print", "no": 62207408, "eski": ["Funny Gifts & Door Signs", "Funny Zodiac Gifts"], "planlar": ["baris", "kapiaskisi", "merkur"], "ilanlar": ["4647291324", "4647633091", "4647639934"]},
+  {"ad": "Phone Wallpapers", "no": 62208664, "eski": ["Couple Phone Wallpapers"], "planlar": ["ikitelefon"], "ilanlar": ["4647256084"]},
+  {"ad": "Zodiac Glass Plaques", "no": 61978701, "eski": ["Venus Rose Posters"]},
+  {"ad": "Zodiac Acrylic Plaques", "no": 61962604, "eski": ["Our Chord: MP3 & Poster"]},
+  {"ad": "Printable Zodiac Posters", "no": 62121262, "eski": ["Draw Your Constellation", "Single Zodiac Printable"]},
+  {"ad": "Any Two Signs Posters", "no": 62207406, "eski": ["Bridal Shower Games"]},
+  {"ad": "Zodiac Gift Tags", "varsa": true}
+ ]
+}

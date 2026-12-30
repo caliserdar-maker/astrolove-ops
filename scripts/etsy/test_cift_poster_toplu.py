@@ -311,7 +311,11 @@ kontrol("plan: yeni cumlelerin hicbirinde yasak ifade ya da eski boy sayisi yok 
 kontrol("plan: eski ceviri cumleleri 77 ilanin her birinde tam 1 kez (depodaki onayli metin)", all(
     all(B.duz(t["description"]).count(e) == 1 for e, _ in ASIL["metin_ceviri"][x]) for x in B.DILLER for t in json.loads((KOK / f"data/ilan_ceviri/CEVIRI_{x}.json").read_text(encoding="utf-8")) if str(t["listing_id"]) in {r["listing_id"] for r in CSV}))
 OK_ = ASIL["ornek_kapak"]["cift"]
-kontrol("plan: ornek isimli kapak aciklamasi yalniz grup 3'un 27 ciftinde ve yalniz 01'de; oteki 50 cift burc adli aciklamada", len(OK_) == 27 and OK_ == ASIL["gruplar"]["3"]
+ESKI16 = [c for c in ASIL["eski_renkli"] if c != "ARIES_CANCER"]
+_yazi = json.loads((Path(__file__).resolve().parents[2] / "data/ilan_kapisi/gorsel_yazi.json").read_text(encoding="utf-8"))["gorsel"]
+_eksik = [f"{c}/{i + 1:02d}" for c, x in ASIL["gorsel_sha"].items() for i, h in enumerate(x) if h not in _yazi]
+kontrol(f"plandaki her gorselin yazisi okunmus (gorsel_yazi_oku.py); eksik {len(_eksik)}: {_eksik[:3]}", not _eksik)
+kontrol("plan: ornek isimli kapak aciklamasi yalniz grup 3'un 27 cifti + son 16 eski renkli ciftte ve yalniz 01'de; oteki 34 cift burc adli aciklamada", len(OK_) == 43 and OK_ == ASIL["gruplar"]["3"] + ESKI16
         and all((("Olivia and Liam and the date June 14, 2024" in g[0]["alt"], "Two Signs, One Bond" in g[0]["alt"]) == ((True, False) if c in OK_ else (False, True))) and g[0]["alt"].startswith(f"{T.ILANLAR[c]['a']} and {T.ILANLAR[c]['b']} zodiac couple poster")
                 and g[1]["alt"].startswith("How ") and g[2]["alt"].startswith("Two versions") for c in ASIL["gorsel_sha"] for g in [T.plan_kur(c)["gorseller"]]))
 kontrol("plan: uzun tire ve yasak ifade yok; gorsel yazilari 250 harfin altinda", not re.search("[–—]", ham) and not any(E.metin_yasak_kapisi("POST", "/shops/1/listings/1/images", data={"alt_text": g["alt"]}, mod="ENGEL") for c in ASIL["gorsel_sha"] for g in T.plan_kur(c)["gorseller"])
@@ -445,8 +449,8 @@ s, d = kur(); T.TOPLU["eski_renkli_acik"] = []
 kontrol("eski 5 renkli ilan acik listede degilken grupta varsa DUR, istek yok", "eski 5 renkli" in str(kos(s, "yaz", d)) and s.istek == 0)
 T.TOPLU["eski_renkli_acik"] = ["ARIES_LEO"]
 kontrol("eski 5 renkli: baska ciftin acik olmasi bu ilani acmaz", "eski 5 renkli" in str(kos(s, "yaz", d)) and s.istek == 0)
-kontrol("gercek plan: yalniz deneme ilani (Koc-Yengec) acik, kendi grubunda tek", ASIL["eski_renkli_acik"] == ["ARIES_CANCER"] and ASIL["gruplar"]["eski1"] == ["ARIES_CANCER"]
-        and [c for g in ASIL["gruplar"].values() for c in g if c in ASIL["eski_renkli"]] == ["ARIES_CANCER"])
+kontrol("gercek plan: 17 eski renkli ciftin hepsi acik; Koc-Yengec grup eski1'de tek, son 16'si grup eski2'de; baska grupta eski renkli cift yok", sorted(ASIL["eski_renkli_acik"]) == sorted(ASIL["eski_renkli"]) and ASIL["gruplar"]["eski1"] == ["ARIES_CANCER"]
+        and ASIL["gruplar"]["eski2"] == ESKI16 and len(ESKI16) == 16 and [c for g in ASIL["gruplar"].values() for c in g if c in ASIL["eski_renkli"]] == ["ARIES_CANCER", *ESKI16])
 s, d = kur()
 kontrol("onay sozu yanlis, grup yok, ilan grupta degil, Boga-Basak -> DUR, istek yok", all(str(r).startswith("DUR") for r in (kos(s, "yaz", d, confirm="x"), kos(s, "yaz", d, grup="yok"), kos(s, "yaz", d, ilan="4570226386"))) and s.istek == 0)
 T.TOPLU["gruplar"]["t"] = [T.DISARDA]

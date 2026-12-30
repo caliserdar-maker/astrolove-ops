@@ -295,10 +295,16 @@ def bolum_sec(P, b):
     return kendi, (eski, kendi, *([ek] if ek else []))
 
 
+def yayin_bolumu(P, b):
+    """Urunun kendi bolumu canlida BUGUNKU (listedeki "ad") adiyla varsa numarasi: ilan yayina dogru bolumde girer. Ad henuz degismemisse None: bolum eski haliyle kalir, magaza-bolum sonra tasir."""
+    B = json.loads(Path(__file__).with_name("magaza_bolumleri.json").read_text(encoding="utf-8"))["bolumler"]
+    return next((b[x["ad"]] for x in B if P["urun"] in x.get("planlar", []) and x["ad"] in b), None)
+
+
 def hedef(api, shop):
     """Planin adla yazilan magaza ayarlari -> canli kimlikler; ad canlida yoksa DUR."""
-    P = A.PLAN
-    bolum, kabul = bolum_sec(P, bolumler(api, shop))
+    P, canli = A.PLAN, bolumler(api, shop)
+    bolum, kabul = bolum_sec(P, canli)
     kat = {A.duz(p.get("name")): p for p in (api.get(f"/seller-taxonomy/nodes/{P['kategori']}/properties") or {}).get("results") or []}
     oz = {}
     for a, deger in P["ozellikler"].items():
@@ -306,7 +312,7 @@ def hedef(api, shop):
         if not deger or any(d not in v for d in deger):
             A.dur(f"kategori ozelligi {a} / {deger} yok; canli {sorted(v)[:30]}")
         oz[a] = dict(property_id=int(kat[a]["property_id"]), value_ids=[v[d] for d in deger], values=list(deger))
-    return dict(bolum=bolum, bolum_kabul=kabul, ozellik=oz)
+    return dict(bolum=bolum, bolum_kabul=kabul, bolum_yayin=yayin_bolumu(P, canli), ozellik=oz)
 
 
 def agac(j, yol=()):
@@ -688,7 +694,7 @@ def degistir(api, shop, h, eski, yeni, medya, yedek, durum_yol, out):
 def yayin_govde():
     """Yayin PATCH'inin tek izinli govdesi. Metin yayinla AYNI istekte gider: taslaga ayri guncelleme ilani zaten yayina alirdi."""
     P = A.PLAN
-    return {"state": "active", "title": P["baslik"], "description": P["aciklama"], "tags": ",".join(P["etiketler"])}
+    return {"state": "active", "title": P["baslik"], "description": P["aciklama"], "tags": ",".join(P["etiketler"]), **({"shop_section_id": P["yayin_bolum"]} if P.get("yayin_bolum") else {})}
 
 
 def siparis_hazir(lid, kok=A.KOK):
@@ -805,11 +811,11 @@ def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
             A.dur("taslaktaki film bizim yukledigimiz hazir film degil; yayin yok")
         if not kontrol_yaz(api, shop, lid, h, out, yuklenen=nd):
             A.dur("taslak kontrolu temiz degil; yayin yok")
-    A.PLAN = son
+    A.PLAN = dict(son, yayin_bolum=h.get("bolum_yayin"))
     degisim_yaz(durum_yol, dict(d, yayin_deneme=True))              # istekten ONCE: cevap kaybolursa sonraki kosu yayindaki hali bununla beklenen sayar
     api.lid, api.yayin_izni = lid, True
     try:
-        api.patch(f"/shops/{shop}/listings/{lid}", {"state": "active", "title": son["baslik"], "description": son["aciklama"], "tags": ",".join(son["etiketler"])})
+        api.patch(f"/shops/{shop}/listings/{lid}", {"state": "active", "title": son["baslik"], "description": son["aciklama"], "tags": ",".join(son["etiketler"]), **({"shop_section_id": h["bolum_yayin"]} if h.get("bolum_yayin") else {})})
     except SystemExit as e:
         api.yayin_izni = False
         if E.istek_islenmedi(e) and all([time.sleep(A.BEKLE_SN) or E._bekci_oku(api, lid) == "draft" for _ in range(2)]):      # kesin ret ve ilan gercekten taslak (onceki deneme islenmis, okuma bayat olabilir); yoksa kayit durur
@@ -817,6 +823,9 @@ def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
         raise
     finally:
         api.yayin_izni = False
+    A.PLAN = son
+    if h.get("bolum_yayin"):                                       # gonderilen bolum geri okunur; eski bolum artik kabul degil
+        h = dict(h, bolum_kabul=(h["bolum_yayin"],))
     ok = kontrol_yaz(api, shop, lid, h, out, yuklenen=nd, durum="active", ad="YAYIN.json")
     E.log(f"{'YAYINDA' if ok else '::error::YAYIN KONTROLU TEMIZ DEGIL'}: https://www.etsy.com/listing/{lid}")
     return ok
