@@ -1,6 +1,6 @@
 name: ceviri-guncelle
 run-name: ceviri-guncelle ${{ inputs.mod }} ${{ inputs.grup }} ${{ inputs.ilan }}
-# YAYINDAKI cift ilanlarinin aciklamasi (78 poster + 36 dijital, INGILIZCE DAHIL 10 dil) posterde siparis kutularinin yonergesi, 36 posterde baslik + 13 etiket. Baska hicbir alan yazilmaz. Ayrinti: docs/CEVIRI_GUNCELLE.md. Betik: scripts/etsy/ceviri_guncelle.py.
+# YAYINDAKI cift ilanlarinin aciklamasi (78 poster + 36 dijital, INGILIZCE DAHIL 10 dil) posterde siparis kutularinin yonergesi, 21 posterde baslik + 13 etiket. Baska hicbir alan yazilmaz. Ayrinti: docs/CEVIRI_GUNCELLE.md. Betik: scripts/etsy/ceviri_guncelle.py.
 # prova / kontrol: SALT OKUMA. yaz: confirm CEVIRI_CANLI + Serdar onayi (once *_deneme grubu, canli sayfaya bakilir, sonra kalan). geri: eski metne doner (confirm CEVIRI_GERI + Serdar onayi).
 # Eski metinler Drive ASTROLOVE/TEMP/CEVIRI_GUNCELLE/YEDEK altindadir. Dijital gruplar kapali (plandaki bekle; 3 Subat 2027 karari).
 permissions:
