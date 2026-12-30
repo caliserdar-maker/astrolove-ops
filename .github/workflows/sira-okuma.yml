@@ -1,6 +1,8 @@
 name: sira-okuma
 
 # Subat plani v3 §4.5: kol olcumu icin sorgu sirasi okumasi (baz 1/2, 7. ve 14. gun).
+# tur=magaza (30 Ara 2026, 30 gunluk plan): butun aktif ilanlarin goruntulenmesi + 24 arama (~125 istek); magaza_ilan: yalniz ilanlar (3-4 istek).
+#   Iki turda da kota_alt=10 verilir (KOTA SINIRI); 2000 varsayilani Subat plani okumalari icindir.
 # SALT OKUR: yalniz API anahtari ile GET (findAllListingsActive, listings/batch). Ilan, Ads ya da ayar degistirmez.
 
 permissions:
@@ -11,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tur:
-        description: "poster | dijital | hepsi (genel sorgu kumesi; cift sorgulari her zaman 156 ilan)"
+        description: "poster | dijital | hepsi (156 cift ilani) | magaza (butun ilanlar + 24 arama) | magaza_ilan"
         default: "hepsi"
       etiket:
         description: "Drive klasor etiketi (or. poster_baz1)"
@@ -42,7 +44,7 @@ jobs:
           [ -n "$ETIKET" ] || { echo "::error::etiket bos"; exit 1; }
           printf '%s' "$ETIKET" | grep -Eq '^[A-Za-z0-9_]{1,40}$' || { echo "::error::etiket gecersiz"; exit 1; }
           printf '%s' "$KOTA_ALT" | grep -Eq '^[0-9]{1,5}$' || { echo "::error::kota_alt gecersiz"; exit 1; }
-          case "$TUR" in poster|dijital|hepsi) ;; *) echo "::error::tur gecersiz"; exit 1;; esac
+          case "$TUR" in poster|dijital|hepsi|magaza|magaza_ilan) ;; *) echo "::error::tur gecersiz"; exit 1;; esac
           pip install -q requests==2.34.2
           curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
           echo "STAMP=$(date -u +%Y%m%d_%H%M)" >> "$GITHUB_ENV"
@@ -50,6 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m unittest scripts/etsy/test_sira_okuma.py
+          python -m unittest scripts/etsy/test_olcum30_ozet.py
           if grep -nE "api\.(patch|put|post|delete)|\.(post_json|put_json|post_file)\(" scripts/etsy/sira_okuma.py; then
             echo "::error::Salt-okur betikte yazma metodu bulundu"; exit 1
           fi
