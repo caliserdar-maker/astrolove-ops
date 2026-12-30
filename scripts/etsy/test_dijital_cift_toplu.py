@@ -121,8 +121,11 @@ for d, t in PILOT["ceviri"].items():
 YENGECLI = {d: t.replace(C.YENGEC[d][1], C.YENGEC[d][0]) for d, t in ESKI.items()}
 
 
+SURUM2 = ("PISCES_SCORPIO", "GEMINI_GEMINI")      # sahte magazada grup 4-6'nin ceviri yoluyla (ceviri_surum 2) yazilir; eski ceviri = depodaki kayit
+
+
 def eski_cev(cift):
-    return YENGECLI if "CANCER" in cift else ESKI
+    return {d: dict(KAYIT[d])[cift] for d in ESKI} if T.TOPLU["ilanlar"][cift].get("ceviri_surum") else YENGECLI if "CANCER" in cift else ESKI
 
 
 kontrol("ceviri: iki ayri burcta sonuc canlidaki Boga-Basak cevirisiyle ayni", all(C.yeni(d, t, "Taurus", "Virgo") == PILOT["ceviri"][d] for d, t in ESKI.items()))
@@ -155,6 +158,57 @@ for t, n in ((ESKI["de"], 0), (YENGECLI["de"] + C.YENGEC["de"][0], 2)):
     except SystemExit as e:
         r = str(e)
     kontrol(f"ceviri: Yengec sozu {n} kez -> DUR", r.startswith(f"DUR: ceviri parcasi de: {n}"))
+
+# --- ceviri surum 2: grup 4, 5, 6'nin 42 ilani (dil duzeltmesi + linkler)
+LINK = re.compile(r"https://\S+")
+YENI42 = [c for x in "456" for c in ASIL["gruplar"][x]["ciftler"]]
+kontrol("ceviri 2: yalniz grup 4, 5, 6'nin 42 ilaninda acik; yazilmis 35 ilanda yok", {c for c, x in ASIL["ilanlar"].items() if x.get("ceviri_surum") == 2} == set(YENI42) and all("ceviri_surum" not in x or x["ceviri_surum"] == 2 for x in ASIL["ilanlar"].values()))
+PK = {p["cift"]: p for p in P}
+C42 = {c: T.ceviri_kur(PK[c], {d: dict(KAYIT[d])[c] for d in ESKI}) for c in YENI42}
+kontrol("ceviri 2: 42x9 metinde linkler Ingilizcedekilerle ayni sirada, sonda tek blok, ilan kendine link vermiyor", all(LINK.findall(t) == LINK.findall(PK[c]["aciklama"]) and len(LINK.findall(t)) in (4, 6) and PK[c]["ilan"] not in t for c in YENI42 for t in C42[c].values()))
+
+
+def geri2(c, d):
+    """Duzeltmeler geri alininca metin = eski yol + link blogu (9 dil, birebir)."""
+    (a, b), t = T.burclar(c), C42[c][d]
+    for x, e, y in C.DUZELT:
+        t = t.replace(y, e) if x == d else t
+    if d == "it":
+        e, y = (x.format(A=C.BURC["it"][a], B=C.BURC["it"][b]) for x in (C.IT_HEDIYE_AYNI if a == b else C.IT_HEDIYE))
+        t = t.replace(y, e)
+    return t == C.yeni(d, dict(KAYIT[d])[c], a, b).rstrip() + "\n\n" + C.baglar(d, PK[c]["aciklama"], a, b)
+
+
+kontrol("ceviri 2: 9 dilde linksiz kisim = eski yol + yalniz listedeki cumleler", all(geri2(c, d) for c in YENI42 for d in ESKI))
+kontrol("ceviri 2: 42 ilanin plandaki ceviri ozeti = kayitli metinden kurulan (incelenen) metin", all(T.metin_sha(C42[c]) == ASIL["ilanlar"][c]["ceviri_sha256"] for c in YENI42) and T.metin_sha(C42) == "04dd2eb41b7e594f46de0d17e76622a236c426b294c874266725617e397d7462")
+kontrol("ceviri: yazilmis 35 ilanin ozeti eski yolla (C.yeni) hala tutuyor", len([c for c in ASIL["ilanlar"] if c not in YENI42]) == 35 and all(T.metin_sha({d: C.yeni(d, dict(KAYIT[d])[c], *T.burclar(c)) for d in ESKI}) == x["ceviri_sha256"] == T.metin_sha(T.ceviri_kur({**PK[c], "yalniz_ceviri": False}, {d: dict(KAYIT[d])[c] for d in ESKI})) for c, x in ASIL["ilanlar"].items() if c not in YENI42))
+BLOK = {
+    "de": ["MEHR FÜR KREBS & JUNGFRAU", "Wandposter-Version:", "Paarkalender 2027:", "Wandposter Krebs:", "Wandposter Jungfrau:", "Krebs zum Ausdrucken:", "Jungfrau zum Ausdrucken:"],
+    "fr": ["PLUS POUR CANCER & VIERGE", "Version affiche murale :", "Calendrier de couple 2027 :", "Affiche murale Cancer :", "Affiche murale Vierge :", "Fichier Cancer à imprimer :", "Fichier Vierge à imprimer :"],
+    "es": ["MÁS PARA CÁNCER Y VIRGO", "Versión en póster:", "Calendario de pareja 2027:", "Póster de Cáncer:", "Póster de Virgo:", "Archivo de Cáncer para imprimir:", "Archivo de Virgo para imprimir:"],
+    "it": ["ALTRO PER CANCRO E VERGINE", "Versione poster da parete:", "Calendario di coppia 2027:", "Poster da parete Cancro:", "Poster da parete Vergine:", "File Cancro da stampare:", "File Vergine da stampare:"],
+    "nl": ["MEER VOOR KREEFT & MAAGD", "Wandposterversie:", "Koppelkalender 2027:", "Wandposter Kreeft:", "Wandposter Maagd:", "Printbaar bestand Kreeft:", "Printbaar bestand Maagd:"],
+    "sv": ["MER FÖR KRÄFTAN & JUNGFRUN", "Väggposterversion:", "Kalender för par 2027:", "Väggposter Kräftan:", "Väggposter Jungfrun:", "Utskrivbar fil Kräftan:", "Utskrivbar fil Jungfrun:"],
+    "pl": ["WIĘCEJ DLA PARY RAK I PANNA", "Wersja jako plakat na ścianę:", "Kalendarz dla par 2027:", "Plakat na ścianę Rak:", "Plakat na ścianę Panna:", "Plik do druku Rak:", "Plik do druku Panna:"],
+    "ja": ["蟹座と乙女座の関連商品", "ポスター版：", "2027年カップルカレンダー：", "蟹座のポスター：", "乙女座のポスター：", "蟹座の印刷用データ：", "乙女座の印刷用データ："],
+    "ru": ["ЕЩЁ ДЛЯ ПАРЫ РАК И ДЕВА", "Версия в виде постера:", "Календарь для пары на 2027 год:", "Постер Рак:", "Постер Дева:", "Файл для печати Рак:", "Файл для печати Дева:"],
+}      # elle yazilmis: baslik + 6 etiket
+kontrol("ceviri 2: Yengec-Basak link etiketleri 9 dilde beklenen (elle yazilmis)", set(BLOK) == set(ESKI) and all([x for x in C42["CANCER_VIRGO"][d].split("\n")[-13:] if not x.startswith("https")] == [b[0], *("✦ " + x for x in b[1:])] for d, b in BLOK.items()))
+kontrol("ceviri 2: eski cumle kalmadi, yenisi tam bir kez; uzun tire yok", all(C42[c][d].count(e) == 0 and C42[c][d].count(y) == 1 for c in YENI42 for d, e, y in C.DUZELT) and not any(x in t for v in C42.values() for t in v.values() for x in "\u2013\u2014"))
+kontrol("ceviri 2: beyan kapisinin aradigi cumle 42x9 metinde birebir duruyor", all(" ".join(t.split()).count(" ".join(T.M.E.ARTWORK_NOTE[d].split())) == 1 for v in C42.values() for d, t in v.items()))
+kontrol("ceviri 2: Italyanca hediye cumlesi iki burcta ve ayni burcta", "per i segni Gemelli e Leone, per compleanni" in C42["GEMINI_LEO"]["it"] and "per il segno Leone, per compleanni" in C42["LEO_LEO"]["it"])
+EN_, DE_ = PK["ARIES_LEO"]["aciklama"], dict(KAYIT["de"])["ARIES_LEO"]
+for ad, a in (("Ingilizcede link blogu yok", ("de", DE_, "Aries", "Leo", EN_.split("MORE FOR")[0])), ("baska ciftin blogu", ("de", DE_, "Aries", "Virgo", EN_)), ("bir satir eksik", ("de", DE_, "Aries", "Leo", EN_.strip().rsplit("\n", 1)[0])),
+              ("etiket taninmiyor", ("de", DE_, "Aries", "Leo", EN_.replace("Leo Printable:", "Leo Mug:"))), ("adres Etsy ilani degil", ("de", DE_, "Aries", "Leo", EN_.replace("www.etsy.com", "example.com"))),
+              ("ceviride zaten link var", ("de", DE_ + "\nhttps://www.etsy.com/listing/4570031205", "Aries", "Leo", EN_)), ("duzeltilecek cumle yok", ("ru", dict(KAYIT["ru"])["ARIES_LEO"].replace("Etsy Messages", "Etsy"), "Aries", "Leo", EN_)),
+              ("Italyanca cumle baska ciftin", ("it", dict(KAYIT["it"])["ARIES_VIRGO"], "Aries", "Leo", EN_))):
+    try:
+        r = C.yeni2(*a)
+    except SystemExit as e:
+        r = str(e)
+    kontrol(f"ceviri 2: {ad} -> DUR", r.startswith("DUR"))
+for c in SURUM2:
+    T.TOPLU["ilanlar"][c]["ceviri_surum"] = 2
 
 # --- sahte magaza
 YALNIZ = [c for c, x in ASIL["ilanlar"].items() if x.get("yalniz_ceviri")]
@@ -260,7 +314,7 @@ def kur(grup="1", ek=(), **k):
     for p in P:
         x = T.TOPLU["ilanlar"][p["cift"]]
         x.update(yedek_kosu="1_1", yedek_sha256=json.loads(Path(d, "out", "TOPLU.json").read_text())["ilanlar"][p["ilan"]]["ilan_sha256"],
-                 ceviri_sha256=T.metin_sha({y: C.yeni(y, t, *T.burclar(p["cift"])) for y, t in eski_cev(p["cift"]).items()}))
+                 ceviri_sha256=T.metin_sha(T.ceviri_kur(T.plan_kur(p["cift"]), eski_cev(p["cift"]))))
         Path(d, "yedek").mkdir(exist_ok=True)
         Path(d, "out", p["ilan"], "YEDEK").rename(Path(d, "yedek", p["ilan"]))
     return m, d
@@ -270,7 +324,7 @@ def yeni_mi(m, p):
     s, q = m.S[p["ilan"]], T.plan_kur(p["cift"])
     return (s.film == [] and [(html.unescape(x["alt_text"]), s.dosya[x["listing_image_id"]]) for x in s.R] == [(g["alt"], f"{p['cift']}/{g['dosya']}".encode()) for g in q["gorseller"]]
             and html.unescape(s.L["description"]) == q["aciklama"] and M.soru_govde(s.soru) == M.soru_govde(q["sorular"])
-            and all(html.unescape(s.cev[x]["description"]) == C.yeni(x, t, *T.burclar(p["cift"])) and s.cev[x]["title"] == f"{x} {p['cift']}" for x, t in eski_cev(p["cift"]).items()))
+            and all(html.unescape(s.cev[x]["description"]) == t and s.cev[x]["title"] == f"{x} {p['cift']}" for x, t in T.ceviri_kur({**T.plan_kur(p["cift"]), "yalniz_ceviri": False}, eski_cev(p["cift"])).items()))
 
 
 def eski_mi(m, p):
@@ -463,7 +517,7 @@ m.request = hatali
 kontrol("prova: Etsy hatasinda durur, tekil yola sapmaz", str(kos(m, "prova", d)).startswith("HATA") and not sum(s.istek for s in m.S.values()) > 5 * 15)
 m, d = kur()
 s = m.S[P[0]["ilan"]]
-s.tek_boz = lambda j, _: j["translations"].update({x: dict(title=c["title"], description=html.escape(C.yeni(x, eski_cev(P[0]["cift"])[x], *T.burclar(P[0]["cift"]))), tags=c["tags"], language=x) for x, c in s.cev.items()})
+s.tek_boz = lambda j, _: j["translations"].update({x: dict(title=c["title"], description=html.escape(T.ceviri_kur(T.plan_kur(P[0]["cift"]), eski_cev(P[0]["cift"]))[x]), tags=c["tags"], language=x) for x, c in s.cev.items()})
 kontrol("yaz: tek istekli okuma cevirileri yanlislikla yazilmis gosterse de hepsi yazilir (yazmadan once kendi ucundan)", kos(m, "yaz", d) == 0 and yeni_mi(m, P[0]))
 _cag = []
 for e_, bek in ((SystemExit("HATA: 500"), 1), (SystemExit("DUR: kota sert tabani"), 1), (SystemExit("DUR: x"), 2), (KeyError("price"), 2)):

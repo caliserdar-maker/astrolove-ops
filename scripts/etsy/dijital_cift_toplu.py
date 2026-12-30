@@ -50,6 +50,7 @@ def plan_kur(cift):
                 aciklama=p["aciklama"], sorular=[*TOPLU["liste_kutulari"], *isim, TOPLU["mesaj_kutusu"]],
                 gorseller=[dict(dosya=g["dosya"], sha256=s, alt=(TOPLU["ornek_kapak"]["alt"] if g["dosya"] == "01_KAPAK_DIJITAL.jpg" and cift in TOPLU["ornek_kapak"]["cift"] else g.get("alt_ayni") if a == b and g.get("alt_ayni") else g["alt"]).format(a=a, b=b))
                            for g, s in zip(TOPLU["gorseller"], p["gorsel_sha"], strict=True)],
+                **({"ceviri_surum": p["ceviri_surum"]} if p.get("ceviri_surum") else {}),
                 **({"yalniz_ceviri": True} if p.get("yalniz_ceviri") else {}))      # daha once yenilenmis ilan: yedek = yenilenmis hal, yalniz 9 ceviri degisir
 
 
@@ -78,6 +79,16 @@ def duz_metin(x):
     return M.duz(x["alan"]["description"] if "alan" in x else x["aciklama"])
 
 
+def ceviri_kur(P, eski):
+    """Yedekteki ceviriler -> yazilacak 9 ceviri. "ceviri_surum": 2 yalniz 30 Ara 2026'da eklenen 42 ilanda (dil duzeltmesi + linkler); oncekilerin ozeti degismez."""
+    ab = burclar(P["cift"])
+    if P.get("yalniz_ceviri"):
+        return {d: C.yengec(d, t) for d, t in eski.items()}
+    if P.get("ceviri_surum") == 2:
+        return {d: C.yeni2(d, t, *ab, P["aciklama"]) for d, t in eski.items()}
+    return {d: C.yeni(d, t, *ab) for d, t in eski.items()}
+
+
 def hazirla(P, a):
     """Yedek + iki hedef; eksik ya da bozuk dosyada DUR. Etsy'ye istek yok."""
     sec(P)
@@ -86,7 +97,7 @@ def hazirla(P, a):
     if set(Y["ceviri"]) != set(M.DILLER):
         dur(f"{P['cift']}: yedekte ceviri eksik {sorted(set(M.DILLER) - set(Y['ceviri']))}")
     P["eski_metin_sha256"] = {d: sha(t.encode()) for d, t in M.metinler(Y).items()}
-    P["ceviri"] = {d: C.yengec(d, Y["ceviri"][d]["description"]) if P.get("yalniz_ceviri") else C.yeni(d, Y["ceviri"][d]["description"], *burclar(P["cift"])) for d in M.DILLER}
+    P["ceviri"] = ceviri_kur(P, {d: Y["ceviri"][d]["description"] for d in M.DILLER})
     if metin_sha(P["ceviri"]) != P["ceviri_sha256"]:
         dur(f"{P['cift']}: kurulan ceviriler incelenen ceviriler degil ({metin_sha(P['ceviri'])})")
     yeni, eski = M.hedef_yeni(Y, P["ilan"], Path(a.medya, P["cift"]), y), M.hedef_eski(Y, y)

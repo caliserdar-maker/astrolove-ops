@@ -127,8 +127,9 @@ def planla(tur, grup, kayit, yazi):
             if not Y or "alan" not in Y:
                 eksik.append(c)
                 continue
+            C = T.ceviri_kur(dict(P, yalniz_ceviri=False), {d: t["description"] for d, t in Y["ceviri"].items()})
             out.append(dict(Y, alan={**Y["alan"], "description": P["aciklama"]}, soru=P["sorular"], gorsel=[dict(g, sira=i + 1) for i, g in enumerate(P["gorseller"])],
-                            ceviri={d: dict(t, description=T.C.yeni(d, t["description"], *T.burclar(c))) for d, t in Y["ceviri"].items()}))
+                            ceviri={d: dict(t, description=C[d]) for d, t in Y["ceviri"].items()}))
     elif tur == "metin":
         import ilan_metin_toplu as T
         for no, P in T.PLAN["ilanlar"].items():
