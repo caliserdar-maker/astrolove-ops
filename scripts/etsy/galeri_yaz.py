@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """YAYINDAKI ilanda GALERI gorsellerini (2. ve sonrasi) sirasi ve alt metniyle degistirir: Ay Posteri, Merkur, Akrep dijital + poster (Serdar 24 Ara 2026 18:32 "Evet",
-Soru 233). Kapak, film, yazi, fiyat ve planda olmayan gorseller okunur ama yazilmaz; baska alana yazma yolu yoktur. Plan: galeri.json.
+Soru 233); Venus-Mars, Kapi Askilari, Takimyildiz (30 Ara, yazimi ayri onay bekler). Kapak, film, yazi, fiyat ve planda olmayan gorseller okunur ama yazilmaz; baska alana yazma
+yolu yoktur. Plan: galeri.json. Planda "dosya" varsa (yalniz Venus-Mars) INDIRME DOSYALARI da degisir: dijital_ilan_ac.dosya_degistir ile, gercek Etsy'de denenmis yoldan (bu ilanin
+taslaginda 28 Ara'da 5 dosya, temiz). En ondeki eski dosya silinir, yenisi sona eklenir; liste hicbir an n - 1 dosyanin altina inmez.
 
   --mod kuru : SALT OKUMA. Yedek (ILK.json) + dosya, kayit ve canli karsilastirmasi (PLAN.json).
   --mod yaz  : --confirm GALERI_YAZ (is akisinda serdar-yayin onayi). Her gorsel kendi sirasinin USTUNE yazilir (overwrite; ayni iki Akrep ilaninda 24 Ara'da calisti):
@@ -13,23 +15,40 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dijital_ilan_ac as D  # noqa: E402  (denenmis dosya degisimi)
 import kapak_film_yaz as F  # noqa: E402  (denenmis parcalar: tek yazimlik istemci, kayit, okuma)
 
 K, E, dur, kaydet = F.K, F.E, F.dur, F.kaydet
 PLAN = json.loads(Path(__file__).with_name("galeri.json").read_text(encoding="utf-8"))
-GRUP = {"akrep": ["akrep_dijital", "akrep_poster"], "kalan": ["merkur", "akrep_dijital", "akrep_poster"]}
+GRUP = {"akrep": ["akrep_dijital", "akrep_poster"], "kalan": ["merkur", "akrep_dijital", "akrep_poster"], "ucilan": ["venusmars", "kapiaskisi", "takimyildiz"]}
 CONFIRM = {"yaz": "GALERI_YAZ", "geri": "GALERI_GERI"}
+DOSYA_DENEME, DOSYA_SN = 3, 10
+
+
+class Istemci(F.Istemci):
+    """Dosya degisimi surerken (dosya_ilan) ayrica yalniz o ilana dosya ekleme ve yalniz sil_izni'ndeki tek dosyayi silme."""
+    dosya_ilan = sil_izni = None
+
+    def _izin(self, m, yol, veri, params=None):
+        kok = rf"/shops/\d+/listings/{self.dosya_ilan}/files"
+        if self.dosya_ilan and not params and (
+                str(m).upper() == "POST" and re.fullmatch(kok, yol) and set(veri or {}) == {"name", "rank"}
+                or str(m).upper() == "DELETE" and type(self.sil_izni) is int and re.fullmatch(rf"{kok}/{self.sil_izni}", yol)):
+            return
+        super()._izin(m, yol, veri, params)
 
 
 def istek(P):
-    """Bir ilan icin en kotu istek (5xx okuma tekrarlari haric): on okuma + gorsel basina 1 okuma + 3 deneme + geri okumalar + renk bagi 3 + son okumalar."""
-    return 7 + len(P["gorsel"]) * (4 + K.TUR) + 3 + 7 * K.TUR
+    """Bir ilan icin en kotu istek (5xx okuma tekrarlari haric): on okuma + gorsel basina 1 okuma + 3 deneme + geri okumalar + renk bagi 3 + son okumalar;
+    indirme dosyasi varsa: ilk okumalar + dosya basina 2 durum okumasi + silme (3 deneme) + yukleme + iki kez geri okuma; kesin rette tekrar denemeler."""
+    return 7 + len(P["gorsel"]) * (4 + K.TUR) + 3 + 7 * K.TUR + (1 + DOSYA_DENEME * (D.OKU_TUR + 5) + len(P["dosya"]["yeni"]) * (6 + 2 * D.OKU_TUR) if P.get("dosya") else 0)
 
 
 def dosyalar(klasor, P):
@@ -39,6 +58,83 @@ def dosyalar(klasor, P):
     if yok:
         dur(f"gorsel dosyasi yok ya da onaylanandan farkli: {yok}")
     return {s: {t: var[g[t]["sha256"]] for t in ("eski", "yeni")} for s, g in P["gorsel"].items()}
+
+
+def indirilecekler(klasor, P):
+    """-> {taraf: [yol]} plandaki sirayla; ad, bayt ve ozet birebir, biri eksikse DUR."""
+    if not P.get("dosya"):
+        return {}
+    var = {(y.name, hashlib.sha256(y.read_bytes()).hexdigest()): y for y in sorted(Path(klasor).rglob("*")) if y.is_file() and y.suffix in D.MIME}
+    yok = [f"{t}/{f['dosya']}" for t in ("eski", "yeni") for f in P["dosya"][t] if (f["dosya"], f["sha256"]) not in var or var[f["dosya"], f["sha256"]].stat().st_size != f["bayt"]]
+    if yok:
+        dur(f"indirme dosyasi yok ya da onaylanandan farkli: {yok}")
+    return {t: [var[f["dosya"], f["sha256"]] for f in P["dosya"][t]] for t in ("eski", "yeni")}
+
+
+def dosya_ozeti(L):
+    return sorted((f["dosya"], f["bayt"]) for f in L)
+
+
+def dosya_denetle(H, P, k, hedef):
+    """Canlidaki indirme dosyalari plan ve kayitla ayni mi -> degisecek mi. Tutmuyorsa DUR."""
+    if not P.get("dosya"):
+        return False
+    j, n, g = H["dosya"] or {}, len(P["dosya"]["yeni"]), k.d.get("degisim")
+    R = j.get("results")
+    if not isinstance(R, list) or j.get("count") != len(R) or any(not x.get("filename") or type(x.get("size_bytes")) is not int or type(x.get("rank")) is not int or type(x.get("listing_file_id")) is not int for x in R):
+        dur(f"indirme dosyasi listesi beklenen bicimde degil: {str(j)[:200]}")
+    canli = [(x["filename"], x["size_bytes"]) for x in sorted(R, key=lambda x: x["rank"])]
+    if g:                                                # yarim degisim: her dosya eski ya da yeni plandan, en cok biri eksik; ayrintiyi dosya_degistir denetler
+        if set(canli) - {*dosya_ozeti(P["dosya"]["eski"]), *dosya_ozeti(P["dosya"]["yeni"])} or not n - 1 <= len(canli) <= n:
+            dur(f"yarim kalan dosya degisiminden sonra beklenmeyen dosyalar: {canli}; elle bakilmali")
+        return True
+    taraf = k.d.get("dosya_taraf", "eski")
+    if canli != [(f["dosya"], f["bayt"]) for f in P["dosya"][taraf]]:
+        dur(f"canlidaki indirme dosyalari beklenen ({taraf}) degil: {canli}; elle bakilmali")
+    return taraf != hedef
+
+
+def yayinda_mi(api, lid):
+    """dosya_degistir'in durum kapisi, YAYINDAKI ilan icin: ilan artik yayinda degilse hicbir dosyaya dokunulmaz."""
+    L = api.get(f"/listings/{lid}", params={"includes": "images"}) or {}
+    if L.get("state") != "active":
+        dur(f"{lid} yayinda degil: {L.get('state')}; indirme dosyalarina dokunulmadi, elle bakilmali")
+    return L
+
+
+def dosya_yaz(api, shop, P, k, hedef, yol):
+    """Butun indirme dosyalari hedef listeyle degisir (sira korunur). Etsy bir istegi KESIN reddederse (gecici 400, B37) ayni kosuda DOSYA_DENEME kez kaldigi yerden surer; belirsiz
+    hatada (kopma, 5xx) yeniden gonderilmez. Yarim kalirsa en cok bir dosya eksiktir: ayni mod kaldigi yerden surer, oteki mod o anki listeden geri doner."""
+    lid, yeni = P["ilan"], P["dosya"][hedef]
+    if not k.d.get("degisim") or k.d["degisim"]["hedef"] != hedef:
+        R = D.dosya_kayitlari(api, shop, lid, len(yeni), tekil=False)
+        no = [D.kimlik(x, "listing_file_id") for x in R]
+        eksik = len(yeni) - len(no)                      # yalniz yarim halden donuste 1: silinmis ama yerine yenisi gelmemis sira (0 = silinmis dosya)
+        if eksik not in ((0, 1) if k.d.get("degisim") else (0,)):
+            dur(f"indirme dosyasi sayisi {len(no)}, beklenen {len(yeni)}; dokunulmadi")
+        taban = k.d.get("dosya_taban", min(x["rank"] for x in R))      # Etsy'nin ilk sira numarasi: ilk kosudan kalir
+        k.yaz(dosya_taban=taban, degisim=dict(hedef=hedef, dosya=dict(eski=[0] * eksik + no, silinen=eksik, yuklenen=0, taban=taban)))
+    d, asil = {"degisim": k.d["degisim"]}, (D.taslak_mi, D.degisim_yaz)
+
+    def kayit(_, x):                                     # her adim yerele, Drive'a ve loga: silme ile yukleme arasinda durmak ilani eksik dosyayla birakirdi, bu yuzden Drive hatasi yalniz uyari
+        k.yaz(sart=False, degisim=x["degisim"])
+        E.log(f"DURUM.json (kayit kaybolursa logdaki son satir geri konur): {json.dumps(k.d)}")
+    D.taslak_mi, D.degisim_yaz, api.dosya_ilan = yayinda_mi, kayit, lid
+    try:
+        for i in range(1, DOSYA_DENEME + 1):
+            try:
+                D.dosya_degistir(api, shop, lid, yol[hedef], yeni, d, None)
+                break
+            except SystemExit as e:
+                if i == DOSYA_DENEME or not F.kesin(e) or str(e.code).startswith("DUR:"):
+                    raise
+                E.log(f"::warning::indirme dosyasi adimi ({i}/{DOSYA_DENEME}), kaldigi yerden yeniden: {str(e.code)[:200]}")
+                time.sleep(DOSYA_SN)
+    finally:
+        D.taslak_mi, D.degisim_yaz = asil
+        api.dosya_ilan = None
+    k.yaz(sart=False, sil=("degisim",), dosya_taraf=hedef)
+    E.log(f"  {len(yeni)} indirme dosyasi degisti ({hedef})")
 
 
 def nolar(H):
@@ -84,6 +180,8 @@ def ozet(H, P):
     x = K.sabit(H)
     alan = {f"ilan.{a}": v for a, v in x["ilan"].items() if a != "images"} | {a: v for a, v in x.items() if a not in ("ilan", "renk_gorsel")}
     alan |= {"aciklama": H["ilan"].get("description"), "oteki gorseller": [g for i, g in enumerate(F.gorseller(H), 1) if str(i) not in P["gorsel"]]}
+    if P.get("dosya"):
+        alan.pop("dosya")                                # planla karsilastirilir (son_hal)
     return {a: hashlib.sha256(json.dumps(v, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16] for a, v in alan.items()}
 
 
@@ -157,6 +255,8 @@ def son_hal(api, shop, P, k, hedef, T, out):
         asil = ["gorsel sirasi"] * (nolar(S) != kayitli(P, k) or [x.get("rank") for x in R] != list(range(1, len(R) + 1)))
         asil += [f"{s}. gorsel" for s, g in P["gorsel"].items() if len(R) < int(s) or K.duz(R[int(s) - 1].get("alt_text")) != g[hedef]["alt"] or (k.d.get("sha") or {}).get(s, g["eski"]["sha256"]) != g[hedef]["sha256"]]
         asil += ["renk bagi"] * (F.bag(S["renk_gorsel"]) != hedef_bag(T, P, k))
+        if P.get("dosya"):
+            asil += ["indirme dosyalari"] * ([(x.get("filename"), x.get("size_bytes")) for x in sorted((S["dosya"] or {}).get("results") or [], key=lambda x: x.get("rank") or 0)] != [(f["dosya"], f["bayt"]) for f in P["dosya"][hedef]])
         kotu = asil + sorted(a for a in {*T["ozet"], *o} if T["ozet"].get(a) != o.get(a))
         if not kotu:
             break
@@ -168,26 +268,28 @@ def son_hal(api, shop, P, k, hedef, T, out):
         dur(f"{P['ilan']} geri okuma FAIL: {kotu} (envanter: arada satis olmus olabilir); ONCE.json / SONRA.json karsilastirilmali")
 
 
-def uygula(api, shop, P, k, hedef, D, out):
+def uygula(api, shop, P, k, hedef, G, I, out):
     H = K.oku(api, shop, P["ilan"])
     kaydet(out, "ONCE.json", H)
-    is_ = denetle(H, P, k, hedef, shop)
+    is_, dosya = denetle(H, P, k, hedef, shop), dosya_denetle(H, P, k, hedef)
     T = k.d.get("taban") or dict(kimlik=kayitli(P, k), bag=[list(x) for x in F.bag(H["renk_gorsel"])], ozet=ozet(H, P))
-    if is_ and "taban" not in k.d:
+    if (is_ or dosya) and "taban" not in k.d:
         k.yaz(listing_id=P["ilan"], kimlik=kayitli(P, k), taban=T)
     for s in is_:                                        # yedek: degisecek gorsellerin asillari kosu klasorune
         Path(out, "eski").mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(D[s]["eski"], Path(out, "eski", f"{s}.jpg"))
+        shutil.copyfile(G[s]["eski"], Path(out, "eski", f"{s}.jpg"))
     try:
         for s in is_:
-            gorsel_yaz(api, shop, P, k, s, hedef, D[s][hedef])
+            gorsel_yaz(api, shop, P, k, s, hedef, G[s][hedef])
     finally:                                             # yarim kalsa da renk secince dogru gorsel gorunsun; hata asil hatayi ortmesin, eksigi son_hal bildirir
         try:
             renk_bagla(api, shop, P, k, T)
         except (SystemExit, Exception) as e:  # noqa: BLE001
             E.log(f"::warning::renk-gorsel bagi yazilamadi: {str(e)[:200]}")
+    if dosya:
+        dosya_yaz(api, shop, P, k, hedef, I)
     son_hal(api, shop, P, k, hedef, T, out)
-    E.log(f"  {P['ilan']} PASS: degisen gorseller {is_ or 'yok (zaten)'}; baska alan degismedi | kota {api.remaining}")
+    E.log(f"  {P['ilan']} PASS: degisen gorseller {is_ or 'yok (zaten)'}{', indirme dosyalari degisti' if dosya else ''}; baska alan degismedi | kota {api.remaining}")
 
 
 def main(argv=None):
@@ -203,7 +305,7 @@ def main(argv=None):
     if a.mod != "kuru" and a.confirm != CONFIRM[a.mod]:
         dur(f"--mod {a.mod} icin --confirm {CONFIRM[a.mod]}")
     urunler, hedef = GRUP.get(a.urun, [a.urun]), "eski" if a.mod == "geri" else "yeni"
-    D, kayit = {u: dosyalar(a.medya, PLAN[u]) for u in urunler}, {}
+    G, I, kayit = {u: dosyalar(a.medya, PLAN[u]) for u in urunler}, {u: indirilecekler(a.medya, PLAN[u]) for u in urunler}, {}
     for u in urunler:
         y = Path(a.durum, u, "DURUM.json")
         if not y.is_file():
@@ -215,7 +317,7 @@ def main(argv=None):
     store = E.TokenStore(os.environ["TOKEN_FILE"], key, sec)
     if store.needs_refresh():
         store.refresh()
-    api, T = F.Istemci(store), {}
+    api, T = Istemci(store), {}
     for u in urunler:                                    # ilk yazimdan ONCE hepsi
         P = PLAN[u]
         H = K.oku(api, shop, P["ilan"])
@@ -223,6 +325,8 @@ def main(argv=None):
         T[u] = dict(ilan=P["ilan"], kimlik=nolar(H), renk_bagi=len(F.bag(H["renk_gorsel"])))
         try:
             T[u]["yazilacak"] = denetle(H, P, kayit[u], hedef, shop)
+            if P.get("dosya"):
+                T[u]["indirme"] = dosya_denetle(H, P, kayit[u], hedef)
         except SystemExit as e:
             if a.mod != "kuru":
                 raise
@@ -238,7 +342,7 @@ def main(argv=None):
     if api.remaining is None or int(api.remaining) < gerek:
         dur(f"kalan kota {api.remaining} < {gerek}; hicbir sey yazilmadi")
     for u in urunler:
-        uygula(api, shop, PLAN[u], kayit[u], hedef, D[u], Path(a.out, u))
+        uygula(api, shop, PLAN[u], kayit[u], hedef, G[u], I[u], Path(a.out, u))
     E.log(f"SONUC PASS: {urunler} {hedef} gorseller | kota {api.remaining}")
     return 0
 
