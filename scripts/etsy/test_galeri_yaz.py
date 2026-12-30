@@ -361,6 +361,7 @@ for ad, dk, sk, sayi in (("ilk yukleme bir kez 400", [RET], [], 6), ("ucuncu dos
     S.dkod, S.silkod = list(dk), list(sk)
     kontrol(f"{ad}: ayni kosu tamamlar", kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni") and sum(x[0] == "DOSYA" for x in S.yazim) == sayi)
 for ad, dk, sk, sayi in (("dosya hep reddedilirse", [(201, True)] * 2 + [RET] * 3, [], 5), ("yukleme cevapsiz ve islenmemis", [(201, True), KOP], [], 2), ("yukleme cevapsiz ama islenmis", [(201, True), (0, True)], [], 2),
+                         ("yukleme 500 ve islenmemis", [(201, True), (500, False)], [], 2), ("yukleme 500 ama islenmis", [(201, True), (500, True)], [], 2),
                          ("silme hep reddedilirse", [], [204] + [400] * 3, 1), ("silme cevapsiz ama islenmis", [], [204, 0], 1)):
     for son in ("yaz", "geri"):
         S = Sahte()
@@ -370,7 +371,7 @@ for ad, dk, sk, sayi in (("dosya hep reddedilirse", [(201, True)] * 2 + [RET] * 
                 and "degisim" in S.durum("venusmars") and kos(S, son, "venusmars") == 0 and tamam(S, "venusmars", "yeni" if son == "yaz" else "eski"))
 S = Sahte()
 S.dkod, S.dbayat = [(201, True)] * 4 + [RET] * 2, G.D.OKU_TUR - 1
-kontrol(f"dosya adiminin istek tavani tekrar ve bayat okumayla da tutuyor", kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni") and 900 - S.kota <= 7 + G.istek(G.PLAN["venusmars"]))
+kontrol("dosya adiminin istek tavani tekrar ve bayat okumayla da tutuyor", kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni") and 900 - S.kota <= 7 + G.istek(G.PLAN["venusmars"]))
 print(f"OLCUM bayat okuma + iki ret: {900 - S.kota} istek, tavan {7 + G.istek(G.PLAN['venusmars'])}")
 S = Sahte()
 S.dbozan = lambda S: S.ilan[VM].update(state="inactive")
