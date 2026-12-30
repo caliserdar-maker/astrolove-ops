@@ -246,5 +246,132 @@
     }
    }
   }
+ },
+ "venusmars": {
+  "ilan": "4647300326",
+  "kimlik": [9162189921, 9114377918, 9162190211, 9114378362, 9114378458, 9114378570, 9114378792, 9162191005, 9114379050, 9114379182, 9162191395, 9162191533, 9114379618],
+  "renk_bagi": 0,
+  "gorsel": {
+   "10": {
+    "eski": {
+     "sha256": "acbb358514d9a5178ee3f7d1bfd40cf35f911df03a7dd69b2c302d380d6d56a5",
+     "alt": "Phone edition in burgundy on three phones: buttons for the birth years, one page for everyone born in 1990 and the Venus in Taurus portrait"
+    },
+    "yeni": {
+     "sha256": "4245568f26da92d8169d58d61ffa4eea0a29dacd77c5960df285d823873a1c24",
+     "alt": "Phone edition on three phones: birth year buttons in light cream, the page for everyone born in 1990 in midnight blue and the Venus in Taurus portrait in burgundy"
+    }
+   }
+  },
+  "dosya": {
+   "eski": [
+    {
+     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_Light_Cream.pdf",
+     "bayt": 2536254,
+     "sha256": "b3e4cda25263e86b58ca0677e5568d50a5982b2363c5de3488225cb210272e14"
+    },
+    {
+     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_Midnight_Blue.pdf",
+     "bayt": 4982405,
+     "sha256": "f32757c5f366946b2bca55ed1c198fb9ed05f5a113dda298a57bd42197ed3818"
+    },
+    {
+     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_6_Colors.zip",
+     "bayt": 16949817,
+     "sha256": "a3b4615c2a74af830f1ab1194146a4a4cad88c8d4961c2cea44d0103d9cee551"
+    },
+    {
+     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_A4_6_Colors.zip",
+     "bayt": 17233699,
+     "sha256": "ac297c8ff98ba8d26bbb006b01f628a2b02ad38abedbdad865ffb8c885bd6323"
+    },
+    {
+     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_6_Colors.zip",
+     "bayt": 18972020,
+     "sha256": "bf43bfd00945982482519272ad8a5802f84b7911f8bf8dd291076008b8fe8ae3"
+    }
+   ],
+   "yeni": [
+    {
+     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_Light_Cream.pdf",
+     "bayt": 2536277,
+     "sha256": "32eefcfcb3c546caa0a6ff7bfd3be3556c83ada8d56eac2603c9c52c7a8693f0"
+    },
+    {
+     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_Midnight_Blue.pdf",
+     "bayt": 4982405,
+     "sha256": "f32757c5f366946b2bca55ed1c198fb9ed05f5a113dda298a57bd42197ed3818"
+    },
+    {
+     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_6_Colors.zip",
+     "bayt": 16950118,
+     "sha256": "9f856eba96f6835f21ef76f41e35e62223f6f0996f5147c0c1bfb69fdc8453c7"
+    },
+    {
+     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_A4_6_Colors.zip",
+     "bayt": 17233821,
+     "sha256": "eccdfbac70102e1faa3eab6913619d79a770f4ab82540de05189a3b418bf5394"
+    },
+    {
+     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_6_Colors.zip",
+     "bayt": 18972020,
+     "sha256": "bf43bfd00945982482519272ad8a5802f84b7911f8bf8dd291076008b8fe8ae3"
+    }
+   ]
+  }
+ },
+ "kapiaskisi": {
+  "ilan": "4647633091",
+  "kimlik": [9114385526, 9114385668, 9162197763, 9114385892, 9114386008, 9114386100, 9162198231, 9162198401, 9114386546, 9162198659, 9114386850, 9114386968, 9162199073, 9114387232, 9114387352, 9114387474, 9162199609],
+  "renk_bagi": 0,
+  "gorsel": {
+   "2": {
+    "eski": {
+     "sha256": "ec27ee3a18f76ec477aeb69eab99f70898bd9eea04af51c84f74ef5d2f4138e4",
+     "alt": "Zodiac door hanger for Leo and Libra on a drawn lever door handle, midnight blue with a gold couple symbol and the words Please Wait"
+    },
+    "yeni": {
+     "sha256": "c6b3a0e4d5545b4e9d4b05ee0e0ccee89d7efee1797f14222f2301111c5a39e7",
+     "alt": "Zodiac door hanger for Leo and Libra on a drawn lever door handle, midnight blue with a gold couple symbol and the words Please Wait"
+    }
+   },
+   "12": {
+    "eski": {
+     "sha256": "1a5cedd0971552e2be3a443d301c89e222d491978ed68aa91ebbd79ef40fff0c",
+     "alt": "A printable page in light cream for the Cancer and Leo hanger, with the cut out hanger lying on its right half"
+    },
+    "yeni": {
+     "sha256": "92c63ca59c27cafd9aedde021d93070cd03a7ff1c5838946e237d55c603b76f9",
+     "alt": "A printable page in light cream for the Cancer and Leo hanger, with a cut out hanger of the same size lying over its right half"
+    }
+   },
+   "16": {
+    "eski": {
+     "sha256": "a818544774b0008ec7423615e0b4d9fc018bb6ee6d36c0a40f0851a9e8f34262",
+     "alt": "Door hanger with blank boxes to fill in with a pen: In Progress on one side, Open For on the other, with a gold star"
+    },
+    "yeni": {
+     "sha256": "903a353db9d0299bcdcaa825dd54910074334eb05f29125b1b935c2c7490ae85",
+     "alt": "Door hanger with its two blank boxes filled in as an example: Movie night in progress on one side, Open for popcorn on the other, with a gold star"
+    }
+   }
+  }
+ },
+ "takimyildiz": {
+  "ilan": "4647668990",
+  "kimlik": [9162194043, 9114382146, 9114382272, 9162194421, 9114382496, 9114382616, 9162194677, 9162194797, 9162194897, 9162194997],
+  "renk_bagi": 0,
+  "gorsel": {
+   "5": {
+    "eski": {
+     "sha256": "5a616fa06834698c7e748a00a8832cbb1c40607d9d3039bc9e8133818d5c6da7",
+     "alt": "Two ways to place a star: seven example dates on a round calendar chart, and an Open Sky chart with a constellation drawn over real stars"
+    },
+    "yeni": {
+     "sha256": "7ac2dbb178e7d1e5fd1a9c6712665cce1ce3b1dfff91f3febc21e5535a752b17",
+     "alt": "Two ways to place a star: seven example dates on a round calendar chart, and an Open Sky chart with a constellation drawn over real stars"
+    }
+   }
+  }
  }
 }

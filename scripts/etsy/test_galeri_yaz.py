@@ -35,8 +35,10 @@ def kontrol(ad, ok):
         HATA.append(ad)
 
 
-SIRA = {"ayposteri": ["2", "9", "10"], "merkur": ["2", "3", "4", "6", "7", "8", "9"], "akrep_dijital": ["9", "10", "11", "12", "13", "14"], "akrep_poster": ["9", "10", "11", "12", "13", "14"]}
-kontrol("plan: ilanlar", {u: P["ilan"] for u, P in G.PLAN.items()} == {"ayposteri": "4647765248", "merkur": "4647639934", "akrep_dijital": "4644713098", "akrep_poster": "4644917222"})
+SIRA = {"ayposteri": ["2", "9", "10"], "merkur": ["2", "3", "4", "6", "7", "8", "9"], "akrep_dijital": ["9", "10", "11", "12", "13", "14"], "akrep_poster": ["9", "10", "11", "12", "13", "14"],
+        "venusmars": ["10"], "kapiaskisi": ["2", "12", "16"], "takimyildiz": ["5"]}
+kontrol("plan: ilanlar", {u: P["ilan"] for u, P in G.PLAN.items()} == {"ayposteri": "4647765248", "merkur": "4647639934", "akrep_dijital": "4644713098", "akrep_poster": "4644917222",
+        "venusmars": "4647300326", "kapiaskisi": "4647633091", "takimyildiz": "4647668990"})
 kontrol("plan: yalniz onayli siralar, kapak yok", {u: list(P["gorsel"]) for u, P in G.PLAN.items()} == SIRA)
 for u, P in G.PLAN.items():
     t = [g[x] for g in P["gorsel"].values() for x in ("eski", "yeni")]
@@ -47,7 +49,16 @@ RENK = ["Midnight Blue", "Deep Black", "Pure White", "Burgundy Night", "Emerald 
 kontrol("Akrep: iki ilanda ayni dosyalar, her sira kendi renginin alt metni", all([g[t]["sha256"] for g in G.PLAN["akrep_dijital"]["gorsel"].values()] == [g[t]["sha256"] for g in G.PLAN["akrep_poster"]["gorsel"].values()] for t in ("eski", "yeni"))
         and all(r in g[t]["alt"] for u in ("akrep_dijital", "akrep_poster") for r, g in zip(RENK, G.PLAN[u]["gorsel"].values()) for t in ("eski", "yeni")))
 
-ADET = {"ayposteri": 10, "merkur": 10, "akrep_dijital": 14, "akrep_poster": 14}
+for u in G.GRUP["ucilan"]:                              # "eski" = yayindaki plan (dijital_<urun>.json), kimlik sayisi galerinin tamami
+    M, P = json.loads(Path(__file__).with_name(f"dijital_{u}.json").read_text(encoding="utf-8")), G.PLAN[u]
+    kontrol(f"{u}: eski hal yayindaki planla ayni", len(P["kimlik"]) == len(M["gorseller"]) and all(g["eski"] == {a: M["gorseller"][int(s) - 1][a] for a in ("sha256", "alt")} for s, g in P["gorsel"].items()))
+    kontrol(f"{u}: indirme dosyasi yalniz Venus-Mars'ta", ("dosya" in P) == (u == "venusmars"))
+DP = copy.deepcopy(G.PLAN["venusmars"]["dosya"])
+kontrol("Venus-Mars dosyalari: eski = yayindaki plan; ad ve sira ayni, yalniz Letter ve A4 degisir, sinirlar", DP["eski"] == json.loads(Path(__file__).with_name("dijital_venusmars.json").read_text(encoding="utf-8"))["dosyalar"]
+        and [f["dosya"] for f in DP["eski"]] == [f["dosya"] for f in DP["yeni"]] and [i for i, (a, b) in enumerate(zip(DP["eski"], DP["yeni"])) if a != b] == [0, 2, 3]
+        and all(a["bayt"] != b["bayt"] and a["sha256"] != b["sha256"] for a, b in zip(DP["eski"], DP["yeni"]) if a != b) and all(0 < f["bayt"] <= G.D.AZAMI_BOY for f in DP["yeni"]) and 2 <= len(DP["yeni"]) <= 5)
+
+ADET = {"ayposteri": 10, "merkur": 10, "akrep_dijital": 14, "akrep_poster": 14, "venusmars": 13, "kapiaskisi": 17, "takimyildiz": 10}
 ICERIK = {}
 for n, (u, P) in enumerate(G.PLAN.items(), 1):
     P["renk_bagi"] = 6 if u == "akrep_poster" else 0
@@ -57,6 +68,11 @@ for n, (u, P) in enumerate(G.PLAN.items(), 1):
             ICERIK[u, s, t] = f"{u[:5]} {s} {t}".encode()
             g[t].update(sha256=hashlib.sha256(ICERIK[u, s, t]).hexdigest(), alt=f"{t} {s} & x")
 LID = {u: P["ilan"] for u, P in G.PLAN.items()}
+VM = LID["venusmars"]
+DOSYA = {t: [(f["dosya"], (f"{t if i in (0, 2, 3) else 'ayni'} {i}" + "x" * i).encode()) for i, f in enumerate(DP[t])] for t in ("eski", "yeni")}
+for i in (0, 2, 3):
+    DOSYA["yeni"][i] = (DOSYA["yeni"][i][0], DOSYA["yeni"][i][1] + b"+")
+G.PLAN["venusmars"]["dosya"] = {t: [dict(dosya=a, bayt=len(b), sha256=hashlib.sha256(b).hexdigest()) for a, b in L] for t, L in DOSYA.items()}
 
 
 class Yanit:
@@ -91,6 +107,19 @@ class Sahte:
             y = self.dir / "medya" / u[:5] / t / f"ilan_{s}.jpg"
             y.parent.mkdir(parents=True, exist_ok=True)
             y.write_bytes(b)
+        for t, L in DOSYA.items():
+            for a, b in L:
+                y = self.dir / "medya" / f"dosya-{t}" / a
+                y.parent.mkdir(parents=True, exist_ok=True)
+                y.write_bytes(b)
+        self.dosya = [dict(listing_file_id=700 + i, filename=a, size_bytes=len(b), rank=i, ic=b) for i, (a, b) in enumerate(DOSYA["eski"], 1)]
+        self.dkod, self.silkod, self.dbayat, self.dkalan, self.deski, self.en_az, self.dbozan = [], [], 0, 0, None, 5, None
+        self.siki = True                                 # silinince kalanlar 1'den yeniden numaralanir (28 Ara olcumu: 5 degisimden sonra taban 1, son sira 5)
+
+    def dosyalar(self):
+        L = self.deski if self.dkalan else self.dosya
+        self.dkalan = max(0, self.dkalan - 1)
+        return dict(count=len(L), results=[{a: v for a, v in x.items() if a != "ic"} for x in L])
 
     def durum(self, u):
         return json.loads((self.dir / "durum" / u / "DURUM.json").read_text(encoding="utf-8"))
@@ -107,8 +136,25 @@ class Sahte:
                 return Yanit(self.ilan[lid], self.kota)
             if son == "variation-images":
                 return Yanit(dict(results=self.bag[lid]), self.kota)
+            if son == "files" and lid == VM:
+                return Yanit(self.dosyalar(), self.kota)
             assert son in ("personalization", "properties", "inventory", "files", "videos"), yol
             return Yanit(self.yan.setdefault((lid, son), dict(results=[1])), self.kota)
+        if method == "DELETE":
+            assert yol == f"/shops/1/listings/{VM}/files/{son}" and data is None and json is None
+            kod = self.silkod.pop(0) if self.silkod else 204
+            self.yazim.append(("SIL", int(son)))
+            if kod in (204, 0):
+                self.deski, self.dkalan = list(self.dosya), self.dbayat
+                self.dosya = [x for x in self.dosya if x["listing_file_id"] != int(son)]
+                if self.siki:
+                    self.dosya = [dict(x, rank=i) for i, x in enumerate(sorted(self.dosya, key=lambda x: x["rank"]), 1)]
+                self.en_az = min(self.en_az, len(self.dosya))
+            if self.dbozan:
+                self.dbozan(self)
+            if kod == 0:
+                raise KOPUK
+            return Yanit({}, self.kota, kod)
         assert (method, yol) == ("POST", f"/shops/1/listings/{lid}/variation-images"), (method, yol)
         var = {x["listing_image_id"] for x in self.ilan[lid]["images"]}
         assert all(x["image_id"] in var for x in json["variation_images"]), "canlida olmayan gorsele bag"
@@ -122,6 +168,18 @@ class Sahte:
         yol = url.replace(E.API, "")
         self.kota -= 1
         lid = re.search(r"/listings/(\d+)", yol)[1]
+        if yol.endswith("/files"):
+            assert lid == VM and list(files) == ["file"] and set(data) == {"name", "rank"} and files["file"][0] == data["name"] and files["file"][2] == G.D.MIME[Path(data["name"]).suffix]
+            assert len(self.dosya) < 5, "Etsy en cok 5 dosya"
+            ic, (kod, isle) = files["file"][1].read(), self.dkod.pop(0) if self.dkod else (201, True)
+            self.yazim.append(("DOSYA", data["name"], ic))
+            self.no += 1
+            if isle:
+                self.deski, self.dkalan = list(self.dosya), self.dbayat
+                self.dosya = self.dosya + [dict(listing_file_id=self.no, filename=data["name"], size_bytes=len(ic), rank=int(data["rank"]), ic=ic)]
+            if kod == 0:
+                raise KOPUK
+            return Yanit(dict(listing_file_id=self.no) if kod < 300 else dict(error="x"), self.kota, kod)
         assert yol == f"/shops/1/listings/{lid}/images" and list(files) == ["image"] and set(data) == {"rank", "overwrite", "alt_text"} and data["overwrite"] == "true"
         ad, f, tip = files["image"]
         ic = f.read()
@@ -153,6 +211,8 @@ def kos(S, mod="yaz", urun="ayposteri", confirm=None):
         return G.main(["--mod", mod, "--urun", urun, "--confirm", G.CONFIRM.get(mod, "") if confirm is None else confirm, "--medya", str(S.dir / "medya"), "--durum", str(S.dir / "durum"), "--out", str(S.out)])
     except SystemExit as e:
         return str(e.code)
+    except E.requests.exceptions.ConnectionError:            # dosya yuklemesi kopunca betik izle biter, kayit durur
+        return "KOPTU"
 
 
 def durdu(r, soz):
@@ -162,6 +222,8 @@ def durdu(r, soz):
 def tamam(S, u, t):
     """Planli siralar t halinde, otekiler ilk halinde, renk baglari dogru sirada, kayit canliyla ayni."""
     P, R, d = G.PLAN[u], S.ilan[LID[u]]["images"], S.durum(u)
+    if u == "venusmars" and ([(x["filename"], x["ic"]) for x in sorted(S.dosya, key=lambda x: x["rank"])] != DOSYA[t] or d.get("dosya_taraf", "eski") != t or "degisim" in d or S.en_az < 4):
+        return False
     iyi = [x["listing_image_id"] for x in R] == d["kimlik"] and not {"suren", "taban"} & set(d) and [x["rank"] for x in R] == list(range(1, ADET[u] + 1))
     for r, x in enumerate(R, 1):
         if str(r) in P["gorsel"]:
@@ -276,7 +338,72 @@ S = Sahte()
 S.bag_kilit = True
 kontrol("renk bagi yazilamazsa FAIL, kayit acik kalir; sonraki kosu yalniz bagi yazar", durdu(kos(S, urun="akrep_poster"), "renk bagi") and "taban" in S.durum("akrep_poster") and setattr(S, "bag_kilit", False) is None
         and kos(S, urun="akrep_poster") == 0 and tamam(S, "akrep_poster", "yeni") and sum(x[0] == "YUKLE" for x in S.yazim) == 6)
-api = F.Istemci(Token())
+# ---------------------------------------------------------------- uc ilan ve indirme dosyalari
+S = Sahte()
+kontrol("kuru uc ilan: yazim yok, dosya degisecek diye yazar", kos(S, "kuru", "ucilan") == 0 and not S.yazim and json.loads((S.out / "PLAN.json").read_text(encoding="utf-8"))["venusmars"]["indirme"] is True)
+kuru_hak = 900 - S.kota
+S = Sahte()
+r = kos(S, urun="ucilan")
+kontrol("uc ilan: 5 gorsel + 5 dosya, icerik ve sira dogru, listede hep en az 4 dosya", r == 0 and all(tamam(S, u, "yeni") for u in G.GRUP["ucilan"]) and [x[0] for x in S.yazim].count("YUKLE") == 5 and [x[0] for x in S.yazim if x[0] in ("SIL", "DOSYA")] == ["SIL", "DOSYA"] * 5)
+print(f"OLCUM sahte magazada istek: kuru {kuru_hak}, yaz {900 - S.kota}; tavan (basta istenen) {sum(G.istek(G.PLAN[u]) for u in G.GRUP['ucilan']) + E.KOTA_SINIRI}")
+n = len(S.yazim)
+kontrol("... ikinci kosu hicbir sey yazmaz", kos(S, urun="ucilan") == 0 and len(S.yazim) == n)
+kontrol("... geri: eski dosyalar ve gorseller; sonra yeniden yaz", kos(S, "geri", "ucilan") == 0 and all(tamam(S, u, "eski") for u in G.GRUP["ucilan"]) and kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni"))
+S = Sahte()
+S.siki = False
+kontrol("Etsy sira numaralarini yenilemezse de yaz, geri, yaz", all(kos(S, m, "venusmars") == 0 and tamam(S, "venusmars", t) for m, t in (("yaz", "yeni"), ("geri", "eski"), ("yaz", "yeni"))))
+S = Sahte()
+S.dbayat = 3
+kontrol("dosya listesi bayat okunursa beklenir", kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni"))
+RET, KOP = (400, False), (0, False)
+for ad, dk, sk, sayi in (("ilk yukleme bir kez 400", [RET], [], 6), ("ucuncu dosya iki kez 400", [(201, True)] * 2 + [RET] * 2, [], 7), ("silme bir kez 400", [], [204, 400], 5)):
+    S = Sahte()
+    S.dkod, S.silkod = list(dk), list(sk)
+    kontrol(f"{ad}: ayni kosu tamamlar", kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni") and sum(x[0] == "DOSYA" for x in S.yazim) == sayi)
+for ad, dk, sk, sayi in (("dosya hep reddedilirse", [(201, True)] * 2 + [RET] * 3, [], 5), ("yukleme cevapsiz ve islenmemis", [(201, True), KOP], [], 2), ("yukleme cevapsiz ama islenmis", [(201, True), (0, True)], [], 2),
+                         ("yukleme 500 ve islenmemis", [(201, True), (500, False)], [], 2), ("yukleme 500 ama islenmis", [(201, True), (500, True)], [], 2),
+                         ("silme hep reddedilirse", [], [204] + [400] * 3, 1), ("silme cevapsiz ama islenmis", [], [204, 0], 1)):
+    for son in ("yaz", "geri"):
+        S = Sahte()
+        S.dkod, S.silkod = list(dk), list(sk)
+        r, adlar = kos(S, urun="venusmars"), [x["filename"] for x in S.dosya]
+        kontrol(f"{ad}: DUR, en cok bir dosya eksik, ayni dosyadan iki tane yok; sonra {son} tamamlar", isinstance(r, str) and sum(x[0] == "DOSYA" for x in S.yazim) == sayi and S.en_az >= 4 and len(set(adlar)) == len(adlar)
+                and "degisim" in S.durum("venusmars") and kos(S, son, "venusmars") == 0 and tamam(S, "venusmars", "yeni" if son == "yaz" else "eski"))
+S = Sahte()
+S.dkod, S.dbayat = [(201, True)] * 4 + [RET] * 2, G.D.OKU_TUR - 1
+kontrol("dosya adiminin istek tavani tekrar ve bayat okumayla da tutuyor", kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni") and 900 - S.kota <= 7 + G.istek(G.PLAN["venusmars"]))
+print(f"OLCUM bayat okuma + iki ret: {900 - S.kota} istek, tavan {7 + G.istek(G.PLAN['venusmars'])}")
+S = Sahte()
+S.dbozan = lambda S: S.ilan[VM].update(state="inactive")
+kontrol("degisim ortasinda ilan yayindan kalkarsa DUR", isinstance(kos(S, urun="venusmars"), str) and [x[0] for x in S.yazim].count("SIL") == 1)
+
+
+def bozuk_dosya(ad, soz, degis):
+    S = Sahte()
+    degis(S)
+    kontrol(f"on kontrol: {ad}", durdu(kos(S, urun="ucilan"), soz) and not S.yazim)
+
+
+bozuk_dosya("canlidaki dosya baska boyda", "beklenen (eski) degil", lambda S: S.dosya[1].update(size_bytes=9))
+bozuk_dosya("canlida dosya eksik", "beklenen (eski) degil", lambda S: S.dosya.pop())
+bozuk_dosya("canlida dosya sirasi baska", "beklenen (eski) degil", lambda S: (S.dosya[0].update(rank=2), S.dosya[1].update(rank=1)))
+bozuk_dosya("dosya listesi okunamadi", "beklenen bicimde degil", lambda S: setattr(S, "dosyalar", lambda: {"x": 1}))
+bozuk_dosya("yeni dosya eksik", "indirme dosyasi yok", lambda S: (S.dir / "medya/dosya-yeni" / DP["yeni"][0]["dosya"]).unlink())
+bozuk_dosya("eski dosya bozuk (geri donulemez)", "indirme dosyasi yok", lambda S: (S.dir / "medya/dosya-eski" / DP["eski"][2]["dosya"]).write_bytes(b"x"))
+kontrol("tekli silme / ekleme izni dosya adimi disinda kapali", G.Istemci(Token()).dosya_ilan is None and G.D.taslak_mi.__module__ == "dijital_ilan_ac" and G.D.degisim_yaz.__module__ == "dijital_ilan_ac")
+a2, kapi = G.Istemci(Token()), []
+a2.dosya_ilan, a2.sil_izni = VM, 701
+for m, y, v in (("DELETE", f"/shops/1/listings/{VM}/files/702", None), ("DELETE", f"/shops/1/listings/{VM}/images/701", None), ("DELETE", f"/shops/1/listings/{VM}", None), ("POST", f"/shops/1/listings/{VM}/files", {"name": "a", "rank": "1", "x": 1}),
+                ("POST", "/shops/1/listings/1/files", {"name": "a", "rank": "1"}), ("PATCH", f"/shops/1/listings/{VM}", {"state": "active"})):
+    try:
+        a2._izin(m, y, v)
+        kapi.append(False)
+    except SystemExit:
+        kapi.append(True)
+a2._izin("DELETE", f"/shops/1/listings/{VM}/files/701", None)
+a2._izin("POST", f"/shops/1/listings/{VM}/files", {"name": "a", "rank": "1"})
+kontrol("dosya adiminda yalniz o ilana ekleme ve yalniz izinli dosyayi silme", kapi == [True] * 6)
+api = G.Istemci(Token())
 yasak = []
 for m, y, v in (("PATCH", "/shops/1/listings/4647765248", {"price": 1}), ("DELETE", "/shops/1/listings/4647765248/images/102", None), ("POST", "/shops/1/listings/4647765248/images", None)):
     try:

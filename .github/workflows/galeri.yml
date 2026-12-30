@@ -1,8 +1,8 @@
 name: galeri
 run-name: galeri ${{ inputs.mod }} ${{ inputs.urun }}
-# YAYINDAKI ilanda galeri gorselleri (2. ve sonrasi) + alt metinleri: Ay Posteri, Merkur, Akrep dijital + poster (Serdar 24 Ara, Soru 233). Betik: scripts/etsy/galeri_yaz.py, plan galeri.json.
+# YAYINDAKI ilanda galeri gorselleri (2. ve sonrasi) + alt metinleri: Ay Posteri, Merkur, Akrep dijital + poster (Serdar 24 Ara, Soru 233); Venus-Mars, Kapi Askilari, Takimyildiz (30 Ara; Venus-Mars'ta indirme dosyalari da, yazimi AYRI onay). Betik: scripts/etsy/galeri_yaz.py, plan galeri.json.
 # kuru: SALT OKUMA. yaz: confirm GALERI_YAZ + Serdar onayi. geri: eski gorseller (GALERI_GERI + onay).
-# Yeni gorseller: Drive ASTROLOVE/TEMP/GALERI/<ayposteri|merkur|akrep>; eskiler urunun kendi klasorunden. Kayit GALERI/DURUM/<urun>, yedek ve sonuc GALERI/<kosu>.
+# Yeni gorseller: Drive ASTROLOVE/TEMP/GALERI/<ayposteri|merkur|akrep|venusmars|kapiaskisi|takimyildiz> (buyuk dosya parcali olabilir: <ad>.parca0-9); eskiler urunun kendi klasorunden. Kayit GALERI/DURUM/<urun>, yedek ve sonuc GALERI/<kosu>.
 permissions:
   actions: read
   contents: read
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mod: {description: "kuru | yaz | geri", required: true, type: choice, options: [kuru, yaz, geri], default: kuru}
-      urun: {description: "ayposteri | merkur | akrep (dijital + poster) | kalan (merkur + akrep)", required: true, type: choice, options: [ayposteri, merkur, akrep, kalan, akrep_dijital, akrep_poster], default: ayposteri}
+      urun: {description: "ayposteri | merkur | akrep (dijital + poster) | kalan (merkur + akrep) | ucilan (venusmars + kapiaskisi + takimyildiz)", required: true, type: choice, options: [ayposteri, merkur, akrep, kalan, akrep_dijital, akrep_poster, ucilan, venusmars, kapiaskisi, takimyildiz], default: ayposteri}
       confirm: {description: "yaz: GALERI_YAZ | geri: GALERI_GERI", required: false, default: ""}
 jobs:
   serdar-onay:
@@ -90,7 +90,7 @@ jobs:
       - name: Girdi kapisi
         run: |
           set -euo pipefail
-          case "$URUN" in ayposteri|merkur|akrep|kalan|akrep_dijital|akrep_poster) ;; *) echo "::error::urun"; exit 1 ;; esac
+          case "$URUN" in ayposteri|merkur|akrep|kalan|akrep_dijital|akrep_poster|ucilan|venusmars|kapiaskisi|takimyildiz) ;; *) echo "::error::urun"; exit 1 ;; esac
           case "$MOD" in
             kuru) ISTENEN="" ;;
             yaz) ISTENEN=GALERI_YAZ ;;
@@ -129,6 +129,18 @@ jobs:
           case "$URUN" in ayposteri) al DIJITAL_ILAN_ayposteri/GORSEL a1; al GALERI/ayposteri a2 ;; esac
           case "$URUN" in merkur|kalan) al DIJITAL_ILAN_merkur/GORSEL m1; al DIJITAL_ILAN_merkur/YENI/GORSEL m2; al GALERI/merkur m3 ;; esac
           case "$URUN" in akrep|kalan|akrep_dijital|akrep_poster) al TEK_BURC_ILAN/GORSEL/poster k1; al GALERI/akrep k2 ;; esac
+          for u in venusmars kapiaskisi takimyildiz; do
+            [ "$URUN" = "$u" ] || [ "$URUN" = "ucilan" ] || continue
+            al "DIJITAL_ILAN_$u/GORSEL" "$u-1"; al "DIJITAL_ILAN_$u/YENI/GORSEL" "$u-2"; al "GALERI/$u" "$u-3"
+          done
+          case "$URUN" in venusmars|ucilan)                    # indirme dosyalari: ayni adli eski ve yeni ayri klasorde; betik ad + bayt + sha256 ile secer
+            rclone copy "$T/DIJITAL_ILAN_venusmars/YENI/DOSYA" _medya/venusmars-dosya-eski -q
+            rclone copy "$T/GALERI/venusmars" _medya/venusmars-dosya-yeni --exclude "*.jpg" --max-depth 1 -q
+            for p in _medya/venusmars-dosya-*/*.parca0; do
+              [ -e "$p" ] || continue
+              cat "${p%.parca0}".parca[0-9] > "${p%.parca0}"
+            done ;;
+          esac
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:
           GH_TOKEN: ${{ github.token }}

@@ -11,9 +11,9 @@
    "sha256": "edb97f61ce7a823a0b2cda3f61248acaf3f2c970cae6b4f1efbf00457f5b368c"
   },
   {
-   "dosya": "ilan_03_k.jpg",
-   "alt": "Top part of the first letter from the Wolf Moon, which begins Dear you two, I should introduce myself, although we have met",
-   "sha256": "5efc31612917efce1a19588869c08b8b29344d049462ba426bc10fe926cdc6fd"
+   "dosya": "ilan_03_k2.jpg",
+   "alt": "Top part of the April letter, The Pink Moon in Scorpio, On Nicknames, which begins Dear you two, Before you get your hopes up, I should warn you",
+   "sha256": "e6d8cfbc510f8f936c94d623024361f1ab98fdc72c760d72f379a555b77f6601"
   },
   {
    "dosya": "ilan_04.jpg",
@@ -67,5 +67,32 @@
   "printable love gift",
   "celestial gift",
   "couples questions"
+ ],
+ "dosyalar": [
+  {
+   "dosya": "AstroLoveArt_Full_Moon_Letters_2027_1_Midnight_Blue_Letter.pdf",
+   "bayt": 2274721,
+   "sha256": "3de561878824030c7f4fe7e26a3f67c106b35b7557008ccb389b4ed51c490a22"
+  },
+  {
+   "dosya": "AstroLoveArt_Full_Moon_Letters_2027_2_Midnight_Blue_Phone.pdf",
+   "bayt": 2717818,
+   "sha256": "49dae3e3f4b89103b6e5d7807abb8a62e1704c1b62461f98db0b65358f9c9229"
+  },
+  {
+   "dosya": "AstroLoveArt_Full_Moon_Letters_2027_3_Midnight_A4_Deep_Black.zip",
+   "bayt": 6708103,
+   "sha256": "f8a8188d1368456685f2aabb7a7ab47288ebcbd1cf437d9818a7fb34cdfd30ec"
+  },
+  {
+   "dosya": "AstroLoveArt_Full_Moon_Letters_2027_4_Burgundy_Emerald.zip",
+   "bayt": 13134762,
+   "sha256": "5aa6785cdbb2a1be9d6c6f6010c83d945fe79a1ca7a24ca44d824365f35adc02"
+  },
+  {
+   "dosya": "AstroLoveArt_Full_Moon_Letters_2027_5_Light_Cream_Pure_White.zip",
+   "bayt": 8863589,
+   "sha256": "47c2478e23794efa19eb0b9ffc0ea2a658d87096ea82a57a10b16f3183f73e2b"
+  }
  ]
 }
