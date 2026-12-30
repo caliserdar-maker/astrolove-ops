@@ -222,6 +222,9 @@ s = magaza28(kes=9); kos(s, "yaz"); s.kes = None; r, _ = kos(s, "yaz", liste="ge
 s = magaza28(); r, _ = kos(s, "yaz", liste="geri"); kontrol("geri listesi hic degismemis magazada bir sey yazmaz, bolum acmaz", r == 0 and not s.yazim and s.ad() == eski28, (r, s.yazim))
 s = magaza28(); [L.update(state="active") for L in s.L.values()]; r0, _ = kos(s, "yaz"); r, _ = kos(s, "yaz", liste="geri")
 kontrol("butun urunler yayindayken de geri alinir: adlar eski, hicbir ilan plaket bolumunde kalmaz", r0 == r == 0 and etiketsiz(s) == eski28 and not [1 for L in s.L.values() if L["shop_section_id"] in (61978701, 61962604)], (r0, r))
+UC = {"4647300326": "Birth Chart Reports", "4647668990": "Stargazing Maps & Guides", "4647633091": "Joke Gifts to Print"}          # 28 Ara 14:23'te Digital Posters'ta yayina girdi
+s = magaza28(); [s.L[i_].update(state="active") for i_ in UC]; r1, _ = kos(s, "yaz", "4647300326"); p1 = [y.rsplit("/", 1)[1] for m, y, _ in s.yazim if m == "PATCH"]; r2, _ = kos(s, "yaz"); r3, _ = kos(s, "yaz", liste="geri")
+kontrol("pilot (tek ilan), kalan ikisi, sonra geri alma: uc ilan Digital Posters'a degil 24 Ara'da onaylanan 15 adli listedeki bolumune doner", r1 == r2 == r3 == 0 and p1 == ["4647300326"] and etiketsiz(s) == eski28 and {i_: next(a for a, n_ in s.ad().items() if n_ == s.L[i_]["shop_section_id"]) for i_ in UC} == UC, (r1, r2, r3, p1))
 GERI = json.loads((BURASI / K.LISTELER["geri"]).read_text(encoding="utf-8"))
 kontrol("geri listesi ayni ilanlari ve ayni bolumleri tanir", {i for b in GERI["bolumler"] for i in b.get("ilanlar", [])} == set(HEDEF) and {b.get("no") for b in GERI["bolumler"]} == {b.get("no") for b in B})
 isakis = (BURASI.parents[1] / ".github/workflows/magaza-bolum.yml").read_text(encoding="utf-8")
