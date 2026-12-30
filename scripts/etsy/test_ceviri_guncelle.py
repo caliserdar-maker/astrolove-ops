@@ -162,13 +162,13 @@ class Magaza:
         return {i: {"en": (html.unescape(x["L"]["title"]), [html.unescape(g) for g in x["L"]["tags"]])} | {d: (html.unescape(t["title"]), [html.unescape(g) for g in t["tags"]]) for d, t in x["cev"].items()} for i, x in self.I.items()}
 
     def baska(self):
-        """Aciklamalar ve (36 posterde) baslik + etiketler disindaki her sey."""
+        """Aciklamalar ve (21 posterde) baslik + etiketler disindaki her sey."""
         U = {i for i in self.I if "ust" in M.PLAN["ilanlar"][i]}
         return copy.deepcopy({i: ({k: v for k, v in x["L"].items() if k != "description" and not (i in U and k in ("title", "tags"))}, x["R"], x["inv"], [{k: v for k, v in q.items() if k != "instructions"} for q in x["soru"]], {} if i in U else {d: (html.unescape(t["title"]), [html.unescape(g) for g in t["tags"]]) for d, t in x["cev"].items()}) for i, x in self.I.items()})
 
 
 def imzali(S, hedef):
-    """Canli halin her dilde plandaki ozetle ayni olmasi (36 posterde baslik + etiket + aciklama birlikte)."""
+    """Canli halin her dilde plandaki ozetle ayni olmasi (21 posterde baslik + etiket + aciklama birlikte)."""
     m, u = S.metin(), S.ust()
     return all(M.imza(M.PLAN["ilanlar"][i], dict(title=u[i][x][0], tags=u[i][x][1], description=m[i][x])) == M.PLAN["ilanlar"][i][hedef][x] for i in S.I for x in ("en", *M.DILLER))
 
@@ -225,14 +225,14 @@ def main():
     bak("plan: 78 poster + 36 dijital, tekrar yok", sorted(hepsi) == sorted(ASIL_PLAN["ilanlar"]) and len(set(hepsi)) == 114 and ailem.count("poster") == 78)
     UST = {i for i, v in ASIL_PLAN["ilanlar"].items() if "ust" in v}
     cift_ = lambda i: ASIL_PLAN["ilanlar"][i]["cift"]     # noqa: E731
-    bak("plan: baslik + etiket yalniz 36 posterde; deneme ilani onlardan biri", UST == {*g["poster_deneme"], *g["poster_yeni"]} and len(UST) == 36 and len(g["poster_kalan"]) == 42 and all(ASIL_PLAN["ilanlar"][i]["aile"] == "poster" for i in UST))
+    bak("plan: baslik + etiket yalniz 21 posterde; deneme ilani onlardan biri", UST == {*g["poster_deneme"], *g["poster_yeni"]} and len(UST) == 21 and len(g["poster_kalan"]) == 57 and all(ASIL_PLAN["ilanlar"][i]["aile"] == "poster" for i in UST))
     korunan = {i for i, v in ASIL_PLAN["ilanlar"].items() if v["aile"] == "poster" and (len(set(v["cift"].split("_"))) == 1 or v["cift"] in ("PISCES_SCORPIO", "AQUARIUS_PISCES", "ARIES_PISCES"))}
-    bak("plan: Balik-Akrep, Kova-Balik, Koc-Balik ve ayni burclu 12 ilan 42'de", len(korunan) == 15 and korunan <= set(g["poster_kalan"]))
+    bak("plan: Balik-Akrep, Kova-Balik, Koc-Balik ve ayni burclu 12 ilan 57'de", len(korunan) == 15 and korunan <= set(g["poster_kalan"]))
     sinir = [(i, d) for i in UST for d, u in ASIL_PLAN["ilanlar"][i]["ust"].items() if len(u["title"]) > 140 or len(u["tags"]) != 13 or len(set(u["tags"])) != 13 or any(len(x) > 20 for x in u["tags"])]
-    bak("36 ilan x 10 dil: baslik 140, 13 ayri etiket, 20 karakter", not sinir and all(set(ASIL_PLAN["ilanlar"][i]["ust"]) == {"en", *M.DILLER} for i in UST), sinir[:5])
+    bak("21 ilan x 10 dil: baslik 140, 13 ayri etiket, 20 karakter", not sinir and all(set(ASIL_PLAN["ilanlar"][i]["ust"]) == {"en", *M.DILLER} for i in UST), sinir[:5])
     baska_burc = [(i, d, b) for i in UST for d, u in ASIL_PLAN["ilanlar"][i]["ust"].items() if d not in ("pl", "ru") for b, ad in ({x: x for x in M.PLAN["burc"]["de"]} if d == "en" else M.PLAN["burc"][d]).items()
                   if (b.upper() in cift_(i).split("_")) != (re.search(r"(?<!\w)" + ad + r"(?!\w)" if d != "ja" else ad, u["title"]) is not None) or b.upper() not in cift_(i).split("_") and re.search(r"(?<!\w)" + ad + r"(?!\w)" if d != "ja" else ad, u["paragraf"])]
-    bak("36 ilan: baslikta tam iki burc, ilk paragrafta baska burc yok", not baska_burc, baska_burc[:5])
+    bak("21 ilan: baslikta tam iki burc, ilk paragrafta baska burc yok", not baska_burc, baska_burc[:5])
     d3 = {"TAURUS_VIRGO", *(c for x in "123" for c in DT.TOPLU["gruplar"][x]["ciftler"])}
     bak("plan: dijital = yalniz yazilmis 36 cift", {v["cift"] for v in ASIL_PLAN["ilanlar"].values() if v["aile"] == "dijital"} == d3 and len(d3) == 36)
     bak("plan: butun gruplar numara tablosuyla ayni", all(M.grup(x) for x in g))
@@ -249,7 +249,7 @@ def main():
     bak("yaz PASS", r == 0 and len(S.yazim) == 53, (r, kos.log))
     bak("yaz: metinler incelenen metinler", imzali(S, "yeni"))
     def tek_tek(i, x):
-        """Metin = (36 posterde yeni ilk paragraf) + plandaki her duzeltme 1 kez + (ceviride) link blogu; tersine cevrilince harfi harfine eski metin."""
+        """Metin = (21 posterde yeni ilk paragraf) + plandaki her duzeltme 1 kez + (ceviride) link blogu; tersine cevrilince harfi harfine eski metin."""
         p, y = M.PLAN["ilanlar"][i], m[i][x]
         y = y if x == "en" else y[:y.rindex("\n\n" + M.PLAN["etiket"][x]["baslik"].split("{")[0])] if x != "ja" else y.rsplit("\n\n", 1)[0]
         if "ust" in p:                                     # ilk paragraf plandan; gerisi ayni kurala uyar
@@ -257,7 +257,7 @@ def main():
                 return False
             y = once[i][x].split("\n")[0] + y[len(p["ust"][x]["paragraf"]):]
         a, b = M.burclar(p["cift"])
-        for q in reversed(M.PLAN["duzeltme"][p["aile"] + "36" * ("ust" in p)][x]):
+        for q in reversed(M.PLAN["duzeltme"][p["aile"] + "_ust" * ("ust" in p)][x]):
             ad = M.PLAN["burc"].get(x, {})
             e, n = (q[k + ("_ayni" if a == b and k + "_ayni" in q else "")] for k in ("eski", "yeni"))
             e, n = (t.format(A=ad[a], B=ad[b]) if ad else t for t in (e, n))
@@ -273,9 +273,9 @@ def main():
     bak("yonergedeki sozler siparis sisteminde gecer: 11 karakter bosluk dahil, burc adi, hazir mesaj", SG.ISIM_AZAMI == 11 and SG.MESAJ_AZAMI == 35 and not SG.talimat(SG.KLASIK_MESAJ) and M.PLAN["kutu"]["mesaj"]["yeni"].endswith("Type: " + SG.KLASIK_MESAJ)
         and all(len(b) <= 11 and not SG.yer_tutucu(b) for b in M.PLAN["burc"]["de"]) and not SG.metin_uygun("ANNA MARIA1", "ISIM1", SG.ISIM_AZAMI))
     bak("yaz: once Ingilizce, sonra kutu, sonra ceviriler", all([x for j, x in S.yazim if j == i] == ["en"] + ["kutu"] * (M.PLAN["ilanlar"][i]["aile"] == "poster") + [*M.DILLER] for i in idler))
-    bak("yaz: 36 posterin ornegi disinda baslik ve etiket, hicbir ilanda baska alan degismedi", S.baska() == baska)
-    YO = "4570151950"
-    bak("yaz: 36 posterin orneginde baslik ve etiketler 10 dilde plandaki", S.ust()[YO] == {d: (u["title"], u["tags"]) for d, u in M.PLAN["ilanlar"][YO]["ust"].items()} != ust0[YO] and [i for i in idler if "ust" in M.PLAN["ilanlar"][i]] == [YO])
+    bak("yaz: 21 posterin ornegi disinda baslik ve etiket, hicbir ilanda baska alan degismedi", S.baska() == baska)
+    YO = "4570160260"
+    bak("yaz: 21 posterin orneginde baslik ve etiketler 10 dilde plandaki", S.ust()[YO] == {d: (u["title"], u["tags"]) for d, u in M.PLAN["ilanlar"][YO]["ust"].items()} != ust0[YO] and [i for i in idler if "ust" in M.PLAN["ilanlar"][i]] == [YO])
     bak("yaz: linkler Ingilizcedekilerle ayni sirada ayni", all(re.findall(r"https\S+", m[i][x]) == re.findall(r"https\S+", ORNEK[i]["en"][1]) != [] for i in idler for x in M.DILLER))
     bak("yaz: Drive yedegi eski metin, SONRA kaydi yeni metin", all(json.loads(Path(d, "YEDEK", i + ".json").read_text())[x]["description"] == once[i][x] for i in idler for x in M.diller(M.PLAN["ilanlar"][i]))
         and all(json.loads((o / "SONRA" / (i + ".json")).read_text())["ceviri"]["ru"]["description"] == m[i]["ru"] for i in idler) and DRIVE["n"] == 5)
@@ -406,29 +406,29 @@ def main():
                      ("tekrarli etiket", "de", dict(tags=u["de"]["tags"][:12] + [u["de"]["tags"][0].upper()])), ("14 etiket, biri tekrar", "de", dict(tags=u["de"]["tags"] + u["de"]["tags"][:1])), ("21 karakter", "es", dict(tags=u["es"]["tags"][:12] + ["a" * 21])), ("noktali etiket", "de", dict(tags=u["de"]["tags"][:12] + ["1. jahrestag"])), ("etikette yasak soz", "en", dict(tags=u["en"]["tags"][:12] + ["museum print"]))):
         try:
             M.metin_kapisi(YO, PY, iyi(d, **k))
-            bak(f"36 posterin kapisi: {ad}", False)
+            bak(f"21 posterin kapisi: {ad}", False)
         except SystemExit:
-            bak(f"36 posterin kapisi: {ad}", True)
+            bak(f"21 posterin kapisi: {ad}", True)
     M.PLAN["gruplar"]["t"] = [YO]
     for ad, boz in (("Ingilizce baslik", lambda X: X.I[YO]["L"].update(title="elle")), ("Ingilizce etiket", lambda X: X.I[YO]["L"]["tags"].pop()), ("Fransizca baslik", lambda X: X.I[YO]["cev"]["fr"].update(title="elle")), ("Japonca etiket", lambda X: X.I[YO]["cev"]["ja"]["tags"].pop())):
         X = Magaza([YO])
         boz(X)
         r, _ = kos(X, "yaz", yeni())
-        bak(f"36 poster: {ad} elle degismisse yazilmaz", dur_mu(r, "hicbir ilana yazilmadi") and not X.yazim, (r, kos.log))
+        bak(f"21 poster: {ad} elle degismisse yazilmaz", dur_mu(r, "hicbir ilana yazilmadi") and not X.yazim, (r, kos.log))
         S, d = Magaza([YO]), yeni()
         kos(S, "yaz", d)
         boz(S)
         n = len(S.yazim)
         r, _ = kos(S, "kontrol", d)
-        bak(f"36 poster: kontrol {ad} farkini gorur, geri o ilana dokunmaz", r == 1 and re.search(r"(title|tags)_(en|fr|ja)", kos.log) and "aciklama" not in kos.log and kos(S, "geri", d)[0] == 1 and len(S.yazim) == n, (r, kos.log))
+        bak(f"21 poster: kontrol {ad} farkini gorur, geri o ilana dokunmaz", r == 1 and re.search(r"(title|tags)_(en|fr|ja)", kos.log) and "aciklama" not in kos.log and kos(S, "geri", d)[0] == 1 and len(S.yazim) == n, (r, kos.log))
     S, d = Magaza([YO]), yeni()
     kos(S, "yaz", d)
-    bak("36 poster: kontrol eski, yazilmis ilanda FAIL; geri baslik ve etiketi 10 dilde dondurur; kontrol eski PASS", kos(S, "kontrol", d, hedef="eski")[0] == 1 and kos(S, "geri", d)[0] == 0 and S.ust()[YO] == ust0[YO] and S.metin()[YO] == once[YO] and imzali(S, "eski") and kos(S, "kontrol", d, hedef="eski")[0] == 0)
+    bak("21 poster: kontrol eski, yazilmis ilanda FAIL; geri baslik ve etiketi 10 dilde dondurur; kontrol eski PASS", kos(S, "kontrol", d, hedef="eski")[0] == 1 and kos(S, "geri", d)[0] == 0 and S.ust()[YO] == ust0[YO] and S.metin()[YO] == once[YO] and imzali(S, "eski") and kos(S, "kontrol", d, hedef="eski")[0] == 0)
     S, d = Magaza([YO]), yeni()
     S.etiket_boz = True
     r, _ = kos(S, "yaz", d)
     S.etiket_boz = False
-    bak("36 poster: Etsy bir etiketi atarsa geri okuma yakalar, geri modu dondurur", dur_mu(r, "tags_en") and kos(S, "geri", d)[0] == 0 and S.ust()[YO] == ust0[YO] and S.metin()[YO] == once[YO], r)
+    bak("21 poster: Etsy bir etiketi atarsa geri okuma yakalar, geri modu dondurur", dur_mu(r, "tags_en") and kos(S, "geri", d)[0] == 0 and S.ust()[YO] == ust0[YO] and S.metin()[YO] == once[YO], r)
     for kes in range(1, 12):
         S, d = Magaza([YO]), yeni()
         S.kes = kes
@@ -438,8 +438,8 @@ def main():
         k1 = kos(S, "geri", d)[0] == 0 and S.metin()[YO] == once[YO] and S.ust()[YO] == ust0[YO] or kes == 1 and ara == ({YO: once[YO]}, {YO: ust0[YO]})
         k2 = kos(S, "yaz", d)[0] == 0 and imzali(S, "yeni")
         if not (r != 0 and k1 and k2):
-            bak(f"36 poster: {kes}. yazimda kopan ilan", False, (r, k1, k2, kos.log))
-    bak("36 poster: 11 yazimin her birinde kopma denendi, geri ve yeniden yazma tam", True)
+            bak(f"21 poster: {kes}. yazimda kopan ilan", False, (r, k1, k2, kos.log))
+    bak("21 poster: 11 yazimin her birinde kopma denendi, geri ve yeniden yazma tam", True)
     gor2, kapi_ = [], M.K.kapi
     M.K.kapi = lambda yeni_, eski_: gor2.append((yeni_["baslik"], yeni_["etiket"], yeni_["ceviri"]["de"]["baslik"], eski_["baslik"]))
     kos(Magaza([YO]), "prova", yeni())
@@ -596,9 +596,9 @@ def main():
     M.PLAN["ilanlar"][P42]["ust"] = M.PLAN["ilanlar"][DEN]["ust"]
     try:
         M.grup("poster_kalan")
-        bak("42'den bir ilan yanlislikla baslik listesine girerse DUR", False)
+        bak("57'den bir ilan yanlislikla baslik listesine girerse DUR", False)
     except SystemExit as x:
-        bak("42'den bir ilan yanlislikla baslik listesine girerse DUR", "grupla tutmuyor" in str(x), x)
+        bak("57'den bir ilan yanlislikla baslik listesine girerse DUR", "grupla tutmuyor" in str(x), x)
     del M.PLAN["ilanlar"][P42]["ust"]
     for yontem, yol, v in (("PATCH", "/shops/1/listings/1", {"description": "x", "state": "active"}), ("PATCH", "/shops/1/listings/1", {"title": "x"}), ("PATCH", "/shops/1/listings/1", {"title": "x", "description": "x", "tags": "x", "price": 1}), ("PATCH", "/shops/1/listings/1", {"title": "x", "description": "x"}), ("PATCH", "/shops/1/listings/1/inventory", {"description": "x"}),
                            ("POST", "/shops/1/listings/1", {"description": "x"}), ("POST", "/shops/1/listings/1/personalization", {"personalization_questions": []}),
