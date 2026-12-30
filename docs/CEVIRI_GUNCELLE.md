@@ -15,7 +15,7 @@ Yayındaki 78 çift poster ve 36 çift dijitalin açıklaması, **İngilizce dah
 20-24 ve kutular için Serdar kararı henüz yok (Merkez istedi); yazım onayında açıkça söylenir.
 
 1. `prova` (salt okuma): canlı metnin ve kutuların plandaki eski hâlle aynı olduğunun ilk ölçümüdür. PASS değilse yazım yok.
-2. `yaz`, grup `poster_deneme` (tek ilan, 36'dan biri: Akrep-Başak). Başlık ve etiketler de gözle kontrol edilir. Canlı sayfaya İngilizce ve en az bir çeviride bakılır, teslim tarihine de. Çevirilere daha önce link yazılmadı: Etsy'nin link satırlarını değiştirip değiştirmediği bu ilanda ölçülür. Tam geçmeden öbür gruplara geçilmez.
+2. `yaz`, grup `poster_deneme` (tek ilan, 36'dan biri: Kova-Oğlak, 4570126104). Başlık ve etiketler de gözle kontrol edilir. Canlı sayfaya İngilizce ve en az bir çeviride bakılır, teslim tarihine de. Çevirilere daha önce link yazılmadı: Etsy'nin link satırlarını değiştirip değiştirmediği bu ilanda ölçülür. Tam geçmeden öbür gruplara geçilmez.
 3. `poster_yeni` (35) ve `poster_kalan` (42) için **ikisinin de** `prova`sı PASS olmadan hiçbirinin yazımı başlamaz; sonra ikisi **aynı gün** yazılır (30 günlük kıyas aynı gün başlar). `dijital_deneme` ve `dijital` kapalıdır (plandaki `bekle`): 3 Şubat 2027 kararından sonra, ilk cümle planın 8. bölümüne göre yeniden kurulup incelenince açılır.
 4. Her yazımdan sonra ayrı koşuda `kontrol`. Çıktıdaki `SONRA/` klasörü o ilanların yeni yedeğidir.
 
