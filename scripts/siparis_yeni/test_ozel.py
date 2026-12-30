@@ -195,6 +195,7 @@ for d in ("1. Song: Perfect", "1. you choose"):
 # --- Gunes'in burcu: bilinen gecis anlari (2000 ve 2020 ekinoks / gundonumu, UTC, yayinlanmis degerler) ve sinir gunleri
 import datetime  # noqa: E402
 import dogum  # noqa: E402
+import dogum_yeri  # noqa: E402
 for z, x in (((2000, 3, 20, 7, 35), 0), ((2000, 6, 21, 1, 48), 90), ((2000, 9, 22, 17, 28), 180), ((2000, 12, 21, 13, 37), 270), ((2020, 3, 20, 3, 50), 0), ((2020, 9, 22, 13, 31), 180)):
     if abs((dogum.gunes(datetime.datetime(*z)) - x + 180) % 360 - 180) > .02:
         hata.append(f"Gunes boylami {z}")
@@ -215,7 +216,11 @@ for d, y in (("Paris, France", "Paris, France"), ("Springfield, Illinois", "Spri
     bekle(f"rapor yeri: {d}", dr(y=d), yer=y)
 for d, n in (("Springfield, USA", "OZEL_YER_IKI_TURLU"), ("Portland, USA", "OZEL_YER_IKI_TURLU"), ("Paris", "OZEL_YER_ULKE_YOK"), ("Atlantis, Greece", "OZEL_YER_BULUNMADI"), ("Tromso, Norway", "OZEL_YER_KUTUP")):
     bekle(f"rapor yeri durur: {d}", dr(y=d), n)
-bekle("rapor: 1967 oncesi ABD, saat dilimi sehri degil", dr(z="May 2, 1958, 7:00 PM", y="Springfield, Illinois"), "OZEL_SAAT_1967")
+for y in ("Springfield, Illinois", "Calgary, Alberta, Canada", "Saskatoon, Saskatchewan, Canada", "Montreal, Quebec, Canada"):
+    bekle(f"rapor: 1967 oncesi ABD / Kanada, saat dilimi sehri degil: {y}", dr(z="May 2, 1958, 7:00 PM", y=y), "OZEL_SAAT_1967")
+bekle("rapor: 1967 oncesi, saat dilimi sehri", dr(z="May 2, 1958, 7:00 PM", y="New York, NY"), saat="19:00", yer="New York, New York")
+if [datetime.datetime(*t, tzinfo=dogum_yeri.ZoneInfo(z)).utcoffset().total_seconds() for z, t in (("Europe/Oslo", (1962, 7, 1)), ("Europe/London", (1944, 7, 1)), ("America/New_York", (1948, 8, 1)))] != [7200, 7200, -14400]:
+    hata.append("saat dilimi verisi 1970 oncesi yerel saatleri tutmuyor")
 bekle("rapor: ithaf uc satir", dr(it="For Olivia,\nlove you.\nMom"), ithaf=["For Olivia,", "love you.", "Mom"])
 bekle("rapor: ithaf tek satir", dr(it="Love you. Mom"), ithaf=["", "Love you. Mom", ""])
 for d in ("For Olivia, love you always, Mom", "Dear Olivia, you are my moon. With love, Mom"):
