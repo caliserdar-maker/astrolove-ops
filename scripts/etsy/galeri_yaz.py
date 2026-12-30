@@ -87,6 +87,9 @@ def dosya_denetle(H, P, k, hedef):
     if g:                                                # yarim degisim: her dosya eski ya da yeni plandan, en cok biri eksik; ayrintiyi dosya_degistir denetler
         if set(canli) - {*dosya_ozeti(P["dosya"]["eski"]), *dosya_ozeti(P["dosya"]["yeni"])} or not n - 1 <= len(canli) <= n:
             dur(f"yarim kalan dosya degisiminden sonra beklenmeyen dosyalar: {canli}; elle bakilmali")
+        # mod degisimi: Etsy ayni icerige ayni kimligi verir (30 Ara), ayni dosyanin iki kez durmasi olculmedi. i. adimda ilk i + 1 sira silinmis olur; sonra duranla ayni dosya yuklenmez
+        if g["hedef"] != hedef and any(c == (f["dosya"], f["bayt"]) and p + n - len(canli) > i for i, f in enumerate(P["dosya"][hedef]) for p, c in enumerate(canli)):
+            dur("ilanda duran bir dosyanin aynisi ikinci kez yuklenecekti; dokunulmadi. Once yarim kalan mod yeniden kosulup tamamlanir, sonra bu mod")
         return True
     taraf = k.d.get("dosya_taraf", "eski")
     if canli != [(f["dosya"], f["bayt"]) for f in P["dosya"][taraf]]:
@@ -104,7 +107,7 @@ def yayinda_mi(api, lid):
 
 def dosya_yaz(api, shop, P, k, hedef, yol):
     """Butun indirme dosyalari hedef listeyle degisir (sira korunur). Etsy bir istegi KESIN reddederse (gecici 400, B37) ayni kosuda DOSYA_DENEME kez kaldigi yerden surer; belirsiz
-    hatada (kopma, 5xx) yeniden gonderilmez. Yarim kalirsa en cok bir dosya eksiktir: ayni mod kaldigi yerden surer, oteki mod o anki listeden geri doner."""
+    hatada (kopma, 5xx) yeniden gonderilmez. Yarim kalirsa en cok bir dosya eksiktir: ayni mod kaldigi yerden surer, oteki mod o anki listeden geri doner (ayni dosya iki kez durmayacaksa)."""
     lid, yeni = P["ilan"], P["dosya"][hedef]
     if not k.d.get("degisim") or k.d["degisim"]["hedef"] != hedef:
         R = D.dosya_kayitlari(api, shop, lid, len(yeni), tekil=False)

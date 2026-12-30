@@ -608,7 +608,8 @@ def gorsel_degistir(api, shop, lid, yol, yeni, d, durum_yol):
 
 def dosya_degistir(api, shop, lid, yol, yeni, d, durum_yol):
     """Etsy'de en cok 5 dosya olur, bu yuzden: en onde kalan eski dosya silinir, yenisi sona eklenir; hepsi bitince sira yeni listenin sirasidir.
-    Son dosya SILINMEZ (Etsy ilani fiziksele cevirir): listede her an en az n - 1 >= 1 dosya kalir."""
+    Son dosya SILINMEZ (Etsy ilani fiziksele cevirir): listede her an en az n - 1 >= 1 dosya kalir.
+    Icerigi degismeyen dosya silinip yeniden yuklenince Etsy ESKI kimligini geri verir (30 Ara 2026, kosu 52792505283, ilan 4647300326): sonda duruyorsa yeni sayilir (donen)."""
     k_, n = d["degisim"]["dosya"], len(yeni)
 
     def oku_(son=False):
@@ -616,7 +617,10 @@ def dosya_degistir(api, shop, lid, yol, yeni, d, durum_yol):
         R = dosya_kayitlari(api, shop, lid, n, tekil=False)
         k_["son_sira"] = max([x["rank"] for x in R] or [0])
         ids = [kimlik(x, "listing_file_id") for x in R]
-        e, y = [x for x in k_["eski"] if x in ids], sorted((x["filename"], x["size_bytes"]) for x, z in zip(R, ids) if z not in k_["eski"])
+        # silinmis kimlik yine listede: bayat okumada (silme islenmemis gibi) en ondedir ya da arkasinda silinmemis eski vardir; yeniden yuklenen dosya hepsinin arkasindadir
+        sildik, kalan = k_["eski"][:k_["silinen"]], k_["eski"][k_["silinen"]:]
+        donen = {z for p, z in enumerate(ids) if z in sildik and not set(ids[p:]) & set(kalan) and (p or z == k_["eski"][0])}
+        e, y = [x for x in k_["eski"] if x in ids and x not in donen], sorted((x["filename"], x["size_bytes"]) for x, z in zip(R, ids) if z not in k_["eski"] or z in donen)
         ok = e == k_["eski"][n - len(e):] and y == sorted((f["dosya"], f["bayt"]) for f in yeni[:len(y)]) and n - 1 <= len(ids) <= n
         if son and not ok:
             A.dur(f"{lid} dosyalari beklenen duzende degil: {[(x['filename'], x['size_bytes']) for x in R]}; {DURUM_IPUCU}")

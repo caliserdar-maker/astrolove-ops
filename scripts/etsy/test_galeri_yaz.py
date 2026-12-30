@@ -114,6 +114,7 @@ class Sahte:
                 y.write_bytes(b)
         self.dosya = [dict(listing_file_id=700 + i, filename=a, size_bytes=len(b), rank=i, ic=b) for i, (a, b) in enumerate(DOSYA["eski"], 1)]
         self.dkod, self.silkod, self.dbayat, self.dkalan, self.deski, self.en_az, self.dbozan = [], [], 0, 0, None, 5, None
+        self.arsiv = {(x["filename"], x["ic"]): x["listing_file_id"] for x in self.dosya}      # ayni ad + ayni icerik yeniden yuklenince Etsy eski kimligi geri verir (30 Ara olcumu, kosu 52792505283)
         self.siki = True                                 # silinince kalanlar 1'den yeniden numaralanir (28 Ara olcumu: 5 degisimden sonra taban 1, son sira 5)
 
     def dosyalar(self):
@@ -174,12 +175,15 @@ class Sahte:
             ic, (kod, isle) = files["file"][1].read(), self.dkod.pop(0) if self.dkod else (201, True)
             self.yazim.append(("DOSYA", data["name"], ic))
             self.no += 1
+            no = self.arsiv.get((data["name"], ic), self.no)
+            assert no not in {x["listing_file_id"] for x in self.dosya}, "duran dosyanin aynisi ikinci kez yuklendi (Etsy'nin ne yaptigi olculmedi)"
             if isle:
+                self.arsiv[data["name"], ic] = no
                 self.deski, self.dkalan = list(self.dosya), self.dbayat
-                self.dosya = self.dosya + [dict(listing_file_id=self.no, filename=data["name"], size_bytes=len(ic), rank=int(data["rank"]), ic=ic)]
+                self.dosya = self.dosya + [dict(listing_file_id=no, filename=data["name"], size_bytes=len(ic), rank=int(data["rank"]), ic=ic)]
             if kod == 0:
                 raise KOPUK
-            return Yanit(dict(listing_file_id=self.no) if kod < 300 else dict(error="x"), self.kota, kod)
+            return Yanit(dict(listing_file_id=no) if kod < 300 else dict(error="x"), self.kota, kod)
         assert yol == f"/shops/1/listings/{lid}/images" and list(files) == ["image"] and set(data) == {"rank", "overwrite", "alt_text"} and data["overwrite"] == "true"
         ad, f, tip = files["image"]
         ic = f.read()
@@ -356,6 +360,17 @@ S = Sahte()
 S.dbayat = 3
 kontrol("dosya listesi bayat okunursa beklenir", kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni"))
 RET, KOP = (400, False), (0, False)
+
+
+def surdur(S, son):
+    """Yarim halden yaz tamamlar. geri: ayni dosya iki kez duracaksa hicbir sey yazmadan DUR, once yaz sonra geri; yoksa dogrudan tamamlar."""
+    n = len(S.yazim)
+    x = kos(S, son, "venusmars")
+    if son == "geri" and durdu(x, "ikinci kez"):
+        return len(S.yazim) == n and kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni") and kos(S, "geri", "venusmars") == 0
+    return x == 0
+
+
 for ad, dk, sk, sayi in (("ilk yukleme bir kez 400", [RET], [], 6), ("ucuncu dosya iki kez 400", [(201, True)] * 2 + [RET] * 2, [], 7), ("silme bir kez 400", [], [204, 400], 5)):
     S = Sahte()
     S.dkod, S.silkod = list(dk), list(sk)
@@ -368,11 +383,59 @@ for ad, dk, sk, sayi in (("dosya hep reddedilirse", [(201, True)] * 2 + [RET] * 
         S.dkod, S.silkod = list(dk), list(sk)
         r, adlar = kos(S, urun="venusmars"), [x["filename"] for x in S.dosya]
         kontrol(f"{ad}: DUR, en cok bir dosya eksik, ayni dosyadan iki tane yok; sonra {son} tamamlar", isinstance(r, str) and sum(x[0] == "DOSYA" for x in S.yazim) == sayi and S.en_az >= 4 and len(set(adlar)) == len(adlar)
-                and "degisim" in S.durum("venusmars") and kos(S, son, "venusmars") == 0 and tamam(S, "venusmars", "yeni" if son == "yaz" else "eski"))
+                and "degisim" in S.durum("venusmars") and surdur(S, son) and tamam(S, "venusmars", "yeni" if son == "yaz" else "eski"))
 S = Sahte()
 S.dkod, S.dbayat = [(201, True)] * 4 + [RET] * 2, G.D.OKU_TUR - 1
 kontrol("dosya adiminin istek tavani tekrar ve bayat okumayla da tutuyor", kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni") and 900 - S.kota <= 7 + G.istek(G.PLAN["venusmars"]))
 print(f"OLCUM bayat okuma + iki ret: {900 - S.kota} istek, tavan {7 + G.istek(G.PLAN['venusmars'])}")
+# 30 Ara canli hal (kosu 52792505283): 2. dosya ayni icerikle yuklendi, Etsy eski kimligini (702) geri verdi, eski surum burada durmustu
+for son in ("yaz", "geri"):
+    S = Sahte()
+    S.dkod = [(201, True)] * 2 + [KOP]
+    kos(S, urun="venusmars")
+    y = S.dir / "durum" / "venusmars" / "DURUM.json"
+    d = S.durum("venusmars")
+    d["degisim"]["dosya"].update(silinen=2, yuklenen=2, deneme=2)
+    S.dosya = [dict(x, rank=i) for i, x in enumerate([dict(listing_file_id=703, filename=DOSYA["eski"][2][0], size_bytes=len(DOSYA["eski"][2][1]), ic=DOSYA["eski"][2][1])] + S.dosya[:2] + S.dosya[2:], 1)]
+    y.write_text(json.dumps(d), encoding="utf-8")
+    kontrol(f"canli yarim hal: 5 dosya, 702 sonda; {son} tamamlar", [x["listing_file_id"] for x in S.dosya][:3] == [703, 704, 705] and S.dosya[-1]["listing_file_id"] == 702 and len(S.dosya) == 5 and surdur(S, son) and tamam(S, "venusmars", "yeni" if son == "yaz" else "eski"))
+
+
+def desen(ayni):
+    """Icerigi degismeyen siralar (0'dan) ayni olacak bicimde planin dosyalari."""
+    for i in range(5):
+        a, b = DOSYA["eski"][i]
+        DOSYA["yeni"][i] = (a, b if i in ayni else b + b"+")
+    G.PLAN["venusmars"]["dosya"] = {t: [dict(dosya=a, bayt=len(b), sha256=hashlib.sha256(b).hexdigest()) for a, b in L] for t, L in DOSYA.items()}
+
+
+def yarim(S, silinen, yuklenen, bayat):
+    """Kayit + canli: silinen eski silinmis, yuklenen yeni yuklenmis; ilk okumalar bir onceki (silme islenmemis) listeyi gosterir."""
+    kay = lambda no, x: dict(listing_file_id=no, filename=x[0], size_bytes=len(x[1]), ic=x[1])  # noqa: E731
+    yeni = [kay(701 + i if DOSYA["yeni"][i] == DOSYA["eski"][i] else 9000 + i, DOSYA["yeni"][i]) for i in range(yuklenen)]
+    sirala = lambda L: [dict(x, rank=i) for i, x in enumerate(L, 1)]  # noqa: E731
+    S.deski = sirala([kay(701 + i, DOSYA["eski"][i]) for i in range(silinen - 1, 5)] + yeni)
+    S.dosya, S.dkalan, S.en_az = sirala([kay(701 + i, DOSYA["eski"][i]) for i in range(silinen, 5)] + yeni), bayat, 4
+    y = S.dir / "durum" / "venusmars" / "DURUM.json"
+    d = S.durum("venusmars")
+    d.pop("dosya_taraf", None)
+    d.update(dosya_taban=1, degisim=dict(hedef="yeni", dosya=dict(eski=[701, 702, 703, 704, 705], silinen=silinen, yuklenen=yuklenen, deneme=yuklenen + 1, taban=1, son_sira=4)))
+    y.write_text(json.dumps(d), encoding="utf-8")
+
+
+ILK = tuple(i for i in range(5) if DOSYA["eski"][i] == DOSYA["yeni"][i])
+for ayni in (ILK, (0,), (3, 4), (0, 1, 2, 3), (1, 2, 3, 4), ()):
+    desen(ayni)
+    for ek in (0, G.D.OKU_TUR - 1):
+        S = Sahte()
+        S.dbayat = ek
+        kontrol(f"degismeyen siralar {ayni}, {ek} bayat okuma: yaz, geri, yaz", all(kos(S, m, "venusmars") == 0 and tamam(S, "venusmars", t) for m, t in (("yaz", "yeni"), ("geri", "eski"), ("yaz", "yeni"))))
+    for m in range(1, 6):                                # silme islenmis, yukleme islenmemis; kosu bayat listeyle baslar
+        S = Sahte()
+        kos(S, urun="venusmars")
+        yarim(S, m, m - 1, 4)
+        kontrol(f"degismeyen siralar {ayni}, {m}. dosya eksik + bayat baslangic: yaz tamamlar, en az 4 dosya", kos(S, urun="venusmars") == 0 and tamam(S, "venusmars", "yeni"))
+desen(ILK)
 S = Sahte()
 S.dbozan = lambda S: S.ilan[VM].update(state="inactive")
 kontrol("degisim ortasinda ilan yayindan kalkarsa DUR", isinstance(kos(S, urun="venusmars"), str) and [x[0] for x in S.yazim].count("SIL") == 1)

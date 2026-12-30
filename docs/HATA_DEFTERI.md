@@ -40,3 +40,7 @@ Yeni hata = yeni satır. "Deneme" sütunu: ilan türü, yer, konacak yanlış. Y
 | 33 | 25 Ara | Tek burç posterinin gizli açıklamasında 14 boy | BOY_SAYISI | tek_poster; gizli; all 14 unframed print sizes |
 
 Kodun göremediği, gözle bakılan hatalar: başka çiftin görseli (kapakta ve 5, 8-14. görsellerde altın isim okunamıyor), yanlış çizim ya da eski Balık-Akrep oku, altın çevresinde halka, yazının gölgede kalması, filmin ilk karesinin kapağa uymaması. İlan kaydında olmadığı için bakılmayanlar: mağaza bölümü, özel gün alanı.
+
+## Araç hataları (ilan metni değil; kapı bunları denemez, testi yanında)
+
+- 30 Ara 2026, indirme dosyası yenileme (`dijital_ilan_ac.dosya_degistir`, koşu 52792505283, Venüs-Mars): içeriği hiç değişmeyen dosya silinip yeniden yüklenince Etsy ona ESKİ kimlik numarasını geri verdi. Araç bunu "silinen dosya hâlâ listede" sanıp yayındaki ilanda yarıda durdu; ilan 5 dosyayla kaldı, eksik olmadı. Düzeltme: silinmiş kimlik, silinmemiş eskilerin arkasında duruyorsa yeni yükleme sayılır. Test: `test_galeri_yaz.py` ("canli yarim hal", "ayni icerikli dosya"). Sahte mağaza artık Etsy gibi eski numarayı geri verir. Ders: sahte mağaza, gerçekte ölçülmemiş davranışı kendiliğinden doğru varsaymasın.
