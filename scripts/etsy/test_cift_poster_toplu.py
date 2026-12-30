@@ -269,6 +269,8 @@ def tamam(s, c):
     L, sec, alt, dosya, cev, film, soru, bag, sira = x.hal()
     alt = [html.unescape(a) for a in alt]
     beklenen_alt = [(g.get("alt_ayni") if r["a"] == r["b"] and g.get("alt_ayni") else g["alt"]).replace("{a}", r["a"]).replace("{b}", r["b"]) for g in ASIL["gorseller"]]
+    if c in ASIL["hediye_kapak"]:                        # kapak_hediye.py --mod esitle'den sonra
+        beklenen_alt[0] += f", with the words {ASIL['hediye_kapak'][c]} below the poster"
     renk = ASIL["donusum"]["yeni_renk"]
     return (dosya == [f"{c}{g['dosya']}".encode() for g in ASIL["gorseller"]] and alt == beklenen_alt and sec == ([[b, k, "", f, 999, True, 4] for k in renk for b, f in zip(ASIL["boylar"], FIYAT)] if c in ASIL["eski_renkli"] else [[b, k, "", f, 999, True, 4] for b, f in zip(ASIL["boylar"], FIYAT) for k in renk])
             and sira == [[200, 513] if c in ASIL["eski_renkli"] else [513, 200]] * 78

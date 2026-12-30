@@ -128,7 +128,11 @@ elif URUN == "yeminkitabi":
 elif URUN in ("dogumraporu", "ciftraporu"):
     cift = URUN == "ciftraporu"
     kontrol("plan: 13 etiket, liste 31.24 USD (yuzde 20 indirimle 24.99), dosya yok, 12 gorsel sirali, 5 zorunlu soru, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), len(U["sorular"]), U["when_made"], U["gecici"]) == (13, 31.24, 24.99, 0, 5, "made_to_order", False)
-            and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 13)])
+            and [g["dosya"] for g in U["gorseller"]] == ["ilan_01.jpg" if cift else "ilan_01_b.jpg", *(f"ilan_{i:02d}.jpg" for i in range(2, 13))])
+    if not cift:          # alici insan yorumu beklemesin: baslik, kapak ve ilk paragraf hesaplanmis yazili rapor oldugunu soyler (30 Ara 2026)
+        ilk = U["aciklama"].split("\n\n")[0]
+        kontrol("plan: hesaplanmis, yazili rapor oldugu baslikta, kapakta ve ilk paragrafta", U["baslik"] == "Written Birth Chart Reading PDF, Calculated Personalized Report, Natal Astrology Zodiac Birthday Gift, Digital"
+                and "Calculated, written PDF, no physical item" in U["gorseller"][0]["alt"] and ilk.startswith("A calculated, written birth chart report in PDF:") and "not a live reading or a personal session with an astrologer" in ilk)
     kontrol("plan: kategori, bolum, adet ve ozellikler sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art" if cift else "Single Zodiac Printable", 999) and U["ozellikler"] == dict(
         {"Occasion": ["Anniversary"], "Holiday": ["Valentine's Day"]} if cift else {"Occasion": ["Birthday"]}, **{"Orientation": ["Vertical"], "Primary color": ["Red" if cift else "Blue"], "Secondary color": ["Gold"], "Art subject": ["Zodiac", "Stars & celestial"] + ["Love & friendship"] * cift}))
     kontrol("plan: urun sayilari sabit", all(x in U["aciklama"] for x in (("about 30 illustrated pages", "You receive 4 files", "Length: 31 pages with both birth times, 29 or 30 if one or both are unknown", "up to 16 letters") if cift else ("28 illustrated pages", "The report then has 22 pages", "You receive 2 files", "up to 24 letters", "one with large type for your phone")) + ("within 12 hours after we have your order and all the details", "18 and older")))

@@ -1,7 +1,7 @@
 name: sira-okuma
 
 # Subat plani v3 §4.5: kol olcumu icin sorgu sirasi okumasi (baz 1/2, 7. ve 14. gun).
-# tur=magaza (30 Ara 2026, 30 gunluk plan): butun aktif ilanlarin goruntulenmesi + 24 arama (~125 istek); magaza_ilan: yalniz ilanlar (3-4 istek).
+# tur=magaza (30 Ara 2026, 30 gunluk plan): butun aktif ilanlarin goruntulenmesi + 19 arama (~100 istek); magaza_ilan: yalniz ilanlar (3-4 istek).
 #   Iki turda da kota_alt=10 verilir (KOTA SINIRI); 2000 varsayilani Subat plani okumalari icindir.
 # SALT OKUR: yalniz API anahtari ile GET (findAllListingsActive, listings/batch). Ilan, Ads ya da ayar degistirmez.
 
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tur:
-        description: "poster | dijital | hepsi (156 cift ilani) | magaza (butun ilanlar + 24 arama) | magaza_ilan"
+        description: "poster | dijital | hepsi (156 cift ilani) | magaza (butun ilanlar + 19 arama) | magaza_ilan"
         default: "hepsi"
       etiket:
         description: "Drive klasor etiketi (or. poster_baz1)"

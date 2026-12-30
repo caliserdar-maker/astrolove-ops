@@ -1,0 +1,296 @@
+{
+ "aciklama": "18 cift posterin hediye yazili kapagi. Duzen onayi: Serdar 30 Ara 2026 18:59 UTC 'ok' (ornek Kova-Terazi). ETSY'YE YUKLEME ONAYI AYRI. Kaynak: proje klasoru ilan-gorselleri/KAPAK_HEDIYE_18/LISTE.json.",
+ "liste_kesin": false,
+ "yeni_klasor": "YENI",
+ "tek": "AQUARIUS_LIBRA",
+ "ilanlar": {
+  "AQUARIUS_ARIES": {
+   "ilan": "4570110641",
+   "yazi": "FIRST ANNIVERSARY GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "add1bfab1c0691c637c1fc8813659391bfa2c25342801b712066688a7d8d3f74",
+      "alt": "Aquarius and Aries zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "4659ee52e12d35179314d8d224ce641ee93c30bfc08ba289cd7e2879c154653e",
+      "alt": "Aquarius and Aries zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words First Anniversary Gift below the poster"
+     }
+    }
+   }
+  },
+  "AQUARIUS_LEO": {
+   "ilan": "4570127160",
+   "yazi": "GIFT FOR GIRLFRIEND",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "6dfb8e34ac6146cd16a14bd75253f39e7d5a1f2d1cd58b013ffa0152b128afff",
+      "alt": "Aquarius and Leo zodiac couple poster in midnight blue with one gold combined symbol, the names Aquarius and Leo and the words Two Signs, One Bond"
+     },
+     "yeni": {
+      "sha256": "057d488c71410bd9370eba48d2adca4a00fb512df1442646988eb32ccdf838cd",
+      "alt": "Aquarius and Leo zodiac couple poster in midnight blue with one gold combined symbol, the names Aquarius and Leo and the words Two Signs, One Bond, with the words Gift For Girlfriend below the poster"
+     }
+    }
+   }
+  },
+  "AQUARIUS_LIBRA": {
+   "ilan": "4570113157",
+   "yazi": "FIRST ANNIVERSARY GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "c9300d8846354a425303339f0fb1794e8f6b850b4a4d3d750f9cc513e51ceb71",
+      "alt": "Aquarius and Libra zodiac couple poster in midnight blue with one gold combined symbol, the names Aquarius and Libra and the words Two Signs, One Bond"
+     },
+     "yeni": {
+      "sha256": "6b8e9aefd0354adfb530e5412b689cee0e183ef6d83ae113901f7644ec2b69a9",
+      "alt": "Aquarius and Libra zodiac couple poster in midnight blue with one gold combined symbol, the names Aquarius and Libra and the words Two Signs, One Bond, with the words First Anniversary Gift below the poster"
+     }
+    }
+   }
+  },
+  "ARIES_CANCER": {
+   "ilan": "4570151950",
+   "yazi": "ANNIVERSARY GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "c80e0928997587995d4c54647128494c6ad5de07cd79efd43ccd2e4fc22a5b10",
+      "alt": "Aries and Cancer zodiac couple poster in midnight blue with one gold combined symbol, the names Aries and Cancer and the words Two Signs, One Bond"
+     },
+     "yeni": {
+      "sha256": "6ea8e9eab175969ef6ec195db0077cba13a985ab6b8cd473f16fb64f30e1f104",
+      "alt": "Aries and Cancer zodiac couple poster in midnight blue with one gold combined symbol, the names Aries and Cancer and the words Two Signs, One Bond, with the words Anniversary Gift below the poster"
+     }
+    }
+   }
+  },
+  "ARIES_LEO": {
+   "ilan": "4570031205",
+   "yazi": "ANNIVERSARY GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "a9662bb6d184bc55df4c6ee2fafa3322435a72fba18d3700211f8951b048bcb7",
+      "alt": "Aries and Leo zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "f104cf3e635f2880957f55df53419c75b65439af2d6e9118cb85f40dbb14079e",
+      "alt": "Aries and Leo zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words Anniversary Gift below the poster"
+     }
+    }
+   }
+  },
+  "ARIES_LIBRA": {
+   "ilan": "4570153208",
+   "yazi": "PERSONALIZED GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "4c2bfbcb040dc8b70f6f4192e9f912b998842d94e33d83d49034830a6ceb7229",
+      "alt": "Aries and Libra zodiac couple poster in midnight blue with one gold combined symbol, the names Aries and Libra and the words Two Signs, One Bond"
+     },
+     "yeni": {
+      "sha256": "9992b78f35108bb4ede2d59ec9617053667d577848a1b84f8e5b1d4da11060b4",
+      "alt": "Aries and Libra zodiac couple poster in midnight blue with one gold combined symbol, the names Aries and Libra and the words Two Signs, One Bond, with the words Personalized Gift below the poster"
+     }
+    }
+   }
+  },
+  "CANCER_LEO": {
+   "ilan": "4570143387",
+   "yazi": "ENGAGED COUPLE GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "d56f03e93ac3ea9f6abe59e9802fad5b24b0d345553be7cbfee59a81cb8b9124",
+      "alt": "Cancer and Leo zodiac couple poster in midnight blue with one gold combined symbol, the names Cancer and Leo and the words Two Signs, One Bond"
+     },
+     "yeni": {
+      "sha256": "a9aa1b5bfdb092170a527ab78d0d965e96c8214e344d95539252e178de91a747",
+      "alt": "Cancer and Leo zodiac couple poster in midnight blue with one gold combined symbol, the names Cancer and Leo and the words Two Signs, One Bond, with the words Engaged Couple Gift below the poster"
+     }
+    }
+   }
+  },
+  "CANCER_TAURUS": {
+   "ilan": "4570160260",
+   "yazi": "PAPER ANNIVERSARY",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "7140ba5eba26c6eef919719348cea470c59b10cabf1c0b37c37d68739f50224b",
+      "alt": "Cancer and Taurus zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "13216579ec9e737313b4ffc8f6faaf1dcfbb90c6c1c3b2ee195f47bbec0bad10",
+      "alt": "Cancer and Taurus zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words Paper Anniversary below the poster"
+     }
+    }
+   }
+  },
+  "CAPRICORN_LIBRA": {
+   "ilan": "4570163164",
+   "yazi": "WEDDING GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "ce3388ce51c62d312e9591935702e3612428cac71eae97e32fd2039b62a93dcb",
+      "alt": "Capricorn and Libra zodiac couple poster in midnight blue with one gold combined symbol, the names Capricorn and Libra and the words Two Signs, One Bond"
+     },
+     "yeni": {
+      "sha256": "8019ffca932a33904664e0ca8e36840f1aac2ab8e72056a9f6cd1ba86f3bb6a7",
+      "alt": "Capricorn and Libra zodiac couple poster in midnight blue with one gold combined symbol, the names Capricorn and Libra and the words Two Signs, One Bond, with the words Wedding Gift below the poster"
+     }
+    }
+   }
+  },
+  "CAPRICORN_SAGITTARIUS": {
+   "ilan": "4570163968",
+   "yazi": "ANNIVERSARY GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "8d737d958ec9a0404c3c637ab0e71d8164d11c53799117323ab059f1ae41dbb9",
+      "alt": "Capricorn and Sagittarius zodiac couple poster in midnight blue with one gold combined symbol, the names Capricorn and Sagittarius and the words Two Signs, One Bond"
+     },
+     "yeni": {
+      "sha256": "acbaf9d2767b1704b9acacfb972aeeb8efd401ec940506b1e086d493b3f57cef",
+      "alt": "Capricorn and Sagittarius zodiac couple poster in midnight blue with one gold combined symbol, the names Capricorn and Sagittarius and the words Two Signs, One Bond, with the words Anniversary Gift below the poster"
+     }
+    }
+   }
+  },
+  "GEMINI_LEO": {
+   "ilan": "4570152121",
+   "yazi": "ENGAGED COUPLE GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "f69f380dc982064effcc026704d35ea15c8c1987d20c3a4fe07b0614b5284df2",
+      "alt": "Gemini and Leo zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "588f5a7f841e8755c628b83816119c47f5c11986574d0cecef7da9d54b0b7a64",
+      "alt": "Gemini and Leo zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words Engaged Couple Gift below the poster"
+     }
+    }
+   }
+  },
+  "GEMINI_LIBRA": {
+   "ilan": "4570152561",
+   "yazi": "ANNIVERSARY GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "5c2294c902f39b9b1be7fcfeeb9bd046a4ae4c7fd282dbf4ac6995b41dd48ed9",
+      "alt": "Gemini and Libra zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "3d35c9ce2710c03c7ca7812c653d64da4b7f1f4ca241643edba91e025ba93dff",
+      "alt": "Gemini and Libra zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words Anniversary Gift below the poster"
+     }
+    }
+   }
+  },
+  "GEMINI_VIRGO": {
+   "ilan": "4570155327",
+   "yazi": "PERSONALIZED GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "2e9517b722a6a6c5a9ae390b83b5544cb954389ab7098a054a90449823a99056",
+      "alt": "Gemini and Virgo zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "d39f56bb37e7807086539078a5914955dae04612acfe7982ec92a3df6c104b41",
+      "alt": "Gemini and Virgo zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words Personalized Gift below the poster"
+     }
+    }
+   }
+  },
+  "LEO_LIBRA": {
+   "ilan": "4570198669",
+   "yazi": "ANNIVERSARY GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "230b43f490864821c03d6b88e4ef809a0869341e61d3b8de68052877dc1b700f",
+      "alt": "Leo and Libra zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "cb1841bf75279970d255c43c4381aa51a7e96551287c4d9b43989689bcc14ed8",
+      "alt": "Leo and Libra zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words Anniversary Gift below the poster"
+     }
+    }
+   }
+  },
+  "LEO_SCORPIO": {
+   "ilan": "4570214304",
+   "yazi": "ANNIVERSARY GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "145473368db970d073b595834b695410bcf28e5dbeffb60ca35d0f44a05c6ceb",
+      "alt": "Leo and Scorpio zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "0d3f7c155364529049b662b08fd6b20a8f4ba1bb83010368a0ee508c54f8ef37",
+      "alt": "Leo and Scorpio zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words Anniversary Gift below the poster"
+     }
+    }
+   }
+  },
+  "LEO_TAURUS": {
+   "ilan": "4570214784",
+   "yazi": "NEWLYWED GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "0ba18b5ca0fa675ea2eea128a0d161edb1a0489dbeeabb04097e7528b4d3cedb",
+      "alt": "Leo and Taurus zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "a3ba64ab670538b6cb6b61054ab7c851013610510a17008c4e4c7ef22b39aeee",
+      "alt": "Leo and Taurus zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words Newlywed Gift below the poster"
+     }
+    }
+   }
+  },
+  "LEO_VIRGO": {
+   "ilan": "4570200893",
+   "yazi": "ANNIVERSARY GIFT",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "d09fc5f4aad80eaeb9e6700cffee5da7ce47d7c8f9deecac7200fe2919bc6b02",
+      "alt": "Leo and Virgo zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "dfa266b4151402899ce1225849a37d049885dc047cff4882ce4888983b721848",
+      "alt": "Leo and Virgo zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words Anniversary Gift below the poster"
+     }
+    }
+   }
+  },
+  "LIBRA_VIRGO": {
+   "ilan": "4570203731",
+   "yazi": "GIFT FOR BOYFRIEND",
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "1ab549bac5f9aa91e2cf1f2e5d7a7deffec7525052f12c47b0f7a4116d67097d",
+      "alt": "Libra and Virgo zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024"
+     },
+     "yeni": {
+      "sha256": "fa1965f658ed7a22b776dff8a63c615fc4f21fe57148d9202259b48e779168da",
+      "alt": "Libra and Virgo zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024, with the words Gift For Boyfriend below the poster"
+     }
+    }
+   }
+  }
+ }
+}
