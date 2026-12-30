@@ -1,6 +1,6 @@
 name: ceviri-guncelle
 run-name: ceviri-guncelle ${{ inputs.mod }} ${{ inputs.grup }} ${{ inputs.ilan }}
-# YAYINDAKI cift ilanlarinin YALNIZ aciklamasi (78 poster + 36 dijital): 9 ceviride dil duzeltmeleri + Ingilizcedeki urun linkleri; 78 posterde ayrica 10 dilde (INGILIZCE DAHIL) "belli bir tarihe lazimsa once yazin" satiri. Baska hicbir alan yazilmaz. Betik: scripts/etsy/ceviri_guncelle.py.
+# YAYINDAKI cift ilanlarinin aciklamasi (78 poster + 36 dijital, INGILIZCE DAHIL 10 dil) ve posterde siparis kutularinin yonergesi. Baska hicbir alan yazilmaz. Ayrinti: docs/CEVIRI_GUNCELLE.md. Betik: scripts/etsy/ceviri_guncelle.py.
 # prova / kontrol: SALT OKUMA. yaz: confirm CEVIRI_CANLI + Serdar onayi (once *_deneme grubu, canli sayfaya bakilir, sonra kalan). geri: eski metne doner (confirm CEVIRI_GERI + Serdar onayi).
 # Eski metinler Drive ASTROLOVE/TEMP/CEVIRI_GUNCELLE/YEDEK altindadir. poster_son (15 eski renkli) ancak o ilanlar yenilendikten sonra kosulur; once kosulursa hic yazmadan durur.
 permissions:

@@ -71,8 +71,8 @@ def ilan(lid, m, n):
     poster, o = p["aile"] == "poster", KAPI_ORNEK["poster" if p["aile"] == "poster" else "dijital"]
     plan = BB[p["aile"]] if p["cift"] == "TAURUS_VIRGO" else (T if poster else DT).plan_kur(p["cift"])
     kutu = [f"Name Under {a} (Left)", f"Name Under {a} (Right)"] if a == b else [f"Name Under {a}", f"Name Under {b}"]
-    soru = [dict(question_text=t, question_type="text_input", required=True, max_allowed_characters=11, instructions="Up to 11 letters. Printed in capitals.") for t in kutu] + [
-        dict(question_text="Your message", question_type="text_input", required=True, max_allowed_characters=35, instructions=o["soru"][-1]["yonerge"])] if poster else plan["sorular"]
+    soru = [dict(question_text=t, question_type="text_input", required=True, max_allowed_characters=11, instructions=M.PLAN["kutu"]["isim"]["eski"]) for t in kutu] + [
+        dict(question_text="Your message", question_type="text_input", required=True, max_allowed_characters=35, instructions=M.PLAN["kutu"]["mesaj"]["eski"])] if poster else plan["sorular"]
     kod = lambda t: html.escape(t, quote=True)     # noqa: E731
     F, taban = M.K.KURAL["fiyat"]["poster"], n * 1000
     s = [(x, r, F[M.K.G.olcu_coz(x)]) for x in T.TOPLU["boylar"] for r in T.TOPLU["donusum"]["yeni_renk"]]
@@ -99,7 +99,7 @@ class Magaza:
         self.kota, self.yazim, self.istek, self.kes, self.kayip, self.toplu_boz, self.araya, self.dus, self.bayat = kota, [], 0, None, None, None, None, 0, 0
 
     def _ek(self, x, toplu=False):
-        return copy.deepcopy(dict(x["L"], images=x["R"], videos=[], translations=x["cev"], personalization=dict(personalization_questions=x["soru"])))
+        return copy.deepcopy(dict(x["L"], images=x["R"], videos=[], translations=x["cev"], personalization=dict(personalization_questions=[dict(dict(question_id=n + 7, options=None), **q) for n, q in enumerate(x["soru"])])))
 
     def request(self, method, url, params=None, data=None, json=None, headers=None, timeout=None):
         self.istek += 1
@@ -126,15 +126,24 @@ class Magaza:
                     self.bayat -= 1
                     j["translations"]["ja"]["description"] = "eski"
                 return Yanit(j, self.kota)
-            return Yanit({"": dict(x["L"], images=x["R"]), "/inventory": x["inv"], "/personalization": dict(personalization_questions=x["soru"])}[son], self.kota)
+            return Yanit({"": dict(x["L"], images=x["R"]), "/inventory": x["inv"], "/personalization": dict(personalization_questions=[dict(dict(question_id=n + 7, options=None), **q) for n, q in enumerate(x["soru"])])}[son], self.kota)
         if method == "PATCH":
-            assert son == "" and set(data) == {"description"} and x["L"]["state"] == "active" and M.PLAN["ilanlar"][m[1]]["aile"] == "poster", (method, url, data)
+            assert son == "" and set(data) == {"description"} and x["L"]["state"] == "active", (method, url, data)
             self.yazim.append((m[1], "en"))
             if self.kes == len(self.yazim):
                 return Yanit({}, self.kota, 400)
             x["L"].update(self.yan)
             x["L"]["description"] = html.escape(data["description"]).replace("\n⭐ ", "\n⭐") if self.degistir or self.en_degistir else html.escape(data["description"])
             return Yanit(x["L"], self.kota, 502 if self.kayip == len(self.yazim) else 200)
+        if method == "POST":
+            q = json["personalization_questions"]
+            assert son == "/personalization?supports_multiple_personalization_questions=true" and data is None and M.PLAN["ilanlar"][m[1]]["aile"] == "poster", (method, url)
+            assert [{k: v for k, v in a.items() if k != "instructions"} for a in q] == [{k: v for k, v in a.items() if k != "instructions"} for a in x["soru"]], "yalniz yonerge degisebilir"
+            self.yazim.append((m[1], "kutu"))
+            if self.kes == len(self.yazim):
+                return Yanit({}, self.kota, 400)
+            x["soru"] = copy.deepcopy(q)
+            return Yanit({}, self.kota, 502 if self.kayip == len(self.yazim) else 200)
         assert method == "PUT" and son.startswith("/translations/") and set(data) == {"title", "description", "tags"}, (method, url)
         self.yazim.append((m[1], son[-2:]))
         if self.kes == len(self.yazim):
@@ -143,11 +152,11 @@ class Magaza:
         return Yanit(x["cev"][son[-2:]], self.kota, 502 if self.kayip == len(self.yazim) else 200)
 
     def metin(self):
-        return {i: {"en": html.unescape(x["L"]["description"])} | {d: html.unescape(t["description"]) for d, t in x["cev"].items()} for i, x in self.I.items()}
+        return {i: {"kutu": [q.get("instructions") for q in x["soru"]], "en": html.unescape(x["L"]["description"])} | {d: html.unescape(t["description"]) for d, t in x["cev"].items()} for i, x in self.I.items()}
 
     def baska(self):
         """Aciklamalar disindaki her sey."""
-        return copy.deepcopy({i: ({k: v for k, v in x["L"].items() if k != "description"}, x["R"], x["inv"], x["soru"], {d: (html.unescape(t["title"]), [html.unescape(g) for g in t["tags"]]) for d, t in x["cev"].items()}) for i, x in self.I.items()})
+        return copy.deepcopy({i: ({k: v for k, v in x["L"].items() if k != "description"}, x["R"], x["inv"], [{k: v for k, v in q.items() if k != "instructions"} for q in x["soru"]], {d: (html.unescape(t["title"]), [html.unescape(g) for g in t["tags"]]) for d, t in x["cev"].items()}) for i, x in self.I.items()})
 
 
 DRIVE = dict(kapali=False, n=0)
@@ -209,23 +218,44 @@ def main():
     once, baska = S.metin(), S.baska()
     r, o = kos(S, "prova", d)
     p = json.loads((o / "PROVA.json").read_text())
-    bak("prova PASS, yazim yok, kayit var", r == 0 and not S.yazim and p["yazilacak_ceviri"] == 48 and len(list((o / "ONCE").iterdir())) == 5 and "gizli" not in (o / "ONCE" / (LL + ".json")).read_text(), (r, kos.log))
+    bak("prova PASS, yazim yok, kayit var", r == 0 and not S.yazim and p["yazilacak_ceviri"] == 53 and len(list((o / "ONCE").iterdir())) == 5 and "gizli" not in (o / "ONCE" / (LL + ".json")).read_text(), (r, kos.log))
     bak("prova 5 ilanda 2 istek", S.istek == 2, S.istek)
     # --- yaz
     r, o = kos(S, "yaz", d)
     m = S.metin()
-    bak("yaz PASS", r == 0 and len(S.yazim) == 48, (r, kos.log))
+    bak("yaz PASS", r == 0 and len(S.yazim) == 53, (r, kos.log))
     bak("yaz: metinler incelenen metinler", all(M.ozet(m[i][x]) == M.PLAN["ilanlar"][i]["yeni"][x] for i in idler for x in M.diller(M.PLAN["ilanlar"][i])))
-    bak("yaz: posterde 10 dilde tarih satiri 1 kez, teslimat bolumunun sonunda; Ingilizcede baska fark yok", all(m[i][x].count(y["yeni"]) == 1 and y["eski"] in once[i][x] for i in idler if M.PLAN["ilanlar"][i]["aile"] == "poster"
-        for x in M.diller(M.PLAN["ilanlar"][i]) for y in M.PLAN["duzeltme"]["poster"][x] if y["no"] == 20) and all(m[i]["en"].replace("\n⭐ Need it by a date? Message us before you order.\n\nRETURNS", "\n\nRETURNS") == once[i]["en"] for i in idler))
-    bak("yaz: dijitalin Ingilizcesine dokunulmaz, posterde once Ingilizce", {i for i, x in S.yazim if x == "en"} == {i for i in idler if M.PLAN["ilanlar"][i]["aile"] == "poster"} and all(next(x for j, x in S.yazim if j == i) == "en" for i in idler if M.PLAN["ilanlar"][i]["aile"] == "poster"))
+    def tek_tek(i, x):
+        """Metin = plandaki her duzeltme 1 kez + on ek + (ceviride) link blogu; tersine cevrilince harfi harfine eski metin."""
+        p, y = M.PLAN["ilanlar"][i], m[i][x]
+        ek_ = M.PLAN["on_ek"][p["aile"]].get(x, "")
+        if not y.startswith(ek_):
+            return False
+        y = y[len(ek_):] if x == "en" else y[len(ek_):y.rindex("\n\n" + M.PLAN["etiket"][x]["baslik"].split("{")[0])] if x != "ja" else y[len(ek_):].rsplit("\n\n", 1)[0]
+        a, b = M.burclar(p["cift"])
+        for q in reversed(M.PLAN["duzeltme"][p["aile"]][x]):
+            ad = M.PLAN["burc"].get(x, {})
+            e, n = (q[k + ("_ayni" if a == b and k + "_ayni" in q else "")] for k in ("eski", "yeni"))
+            e, n = (t.format(A=ad[a], B=ad[b]) if ad else t for t in (e, n))
+            if y.count(n) != 1:
+                return False
+            y = y.replace(n, e)
+        return y == once[i][x].rstrip() if x != "en" else y == once[i][x]
+    bak("yaz: 5 ilan x 10 dilde plandaki duzeltmelerden baska harf degismedi", [(i, x) for i in idler for x in ("en", *M.DILLER) if not tek_tek(i, x)] == [], [(i, x) for i in idler for x in ("en", *M.DILLER) if not tek_tek(i, x)])
+    bak("yaz: kutu yonergesi yalniz posterde degisti, ad ve sinir ayni", all(m[i]["kutu"] == ([M.PLAN["kutu"]["isim"]["yeni"].format(X=b) for b in M.burclar(M.PLAN["ilanlar"][i]["cift"])] + [M.PLAN["kutu"]["mesaj"]["yeni"]]
+        if M.PLAN["ilanlar"][i]["aile"] == "poster" else once[i]["kutu"]) for i in idler))
+    bak("yaz: poster yonergesi yayindaki dijital kardesin yonergesiyle harfi harfine ayni", m["4570205473"]["kutu"] == [q["instructions"] for q in DT.plan_kur("PISCES_SCORPIO")["sorular"][2:]])
+    SG = M.K.G
+    bak("yonergedeki sozler siparis sisteminde gecer: 11 karakter bosluk dahil, burc adi, hazir mesaj", SG.ISIM_AZAMI == 11 and SG.MESAJ_AZAMI == 35 and not SG.talimat(SG.KLASIK_MESAJ) and M.PLAN["kutu"]["mesaj"]["yeni"].endswith("Type: " + SG.KLASIK_MESAJ)
+        and all(len(b) <= 11 and not SG.yer_tutucu(b) for b in M.PLAN["burc"]["de"]) and not SG.metin_uygun("ANNA MARIA1", "ISIM1", SG.ISIM_AZAMI))
+    bak("yaz: once Ingilizce, sonra kutu, sonra ceviriler", all([x for j, x in S.yazim if j == i] == ["en"] + ["kutu"] * (M.PLAN["ilanlar"][i]["aile"] == "poster") + [*M.DILLER] for i in idler))
     bak("yaz: baslik, etiket ve baska hicbir sey degismedi", S.baska() == baska)
     bak("yaz: linkler Ingilizcedekilerle ayni sirada ayni", all(re.findall(r"https\S+", m[i][x]) == re.findall(r"https\S+", ORNEK[i]["en"][1]) != [] for i in idler for x in M.DILLER))
     bak("yaz: Drive yedegi eski metin, SONRA kaydi yeni metin", all(json.loads(Path(d, "YEDEK", i + ".json").read_text())[x]["description"] == once[i][x] for i in idler for x in M.diller(M.PLAN["ilanlar"][i]))
         and all(json.loads((o / "SONRA" / (i + ".json")).read_text())["ceviri"]["ru"]["description"] == m[i]["ru"] for i in idler) and DRIVE["n"] == 5)
     n = S.istek
     r, _ = kos(S, "yaz", d)
-    bak("ikinci yaz hicbir sey yazmaz", r == 0 and len(S.yazim) == 48, (r, S.istek - n))
+    bak("ikinci yaz hicbir sey yazmaz", r == 0 and len(S.yazim) == 53, (r, S.istek - n))
     bak("kontrol yeni PASS, eski FAIL", kos(S, "kontrol", d)[0] == 0 and kos(S, "kontrol", d, hedef="eski")[0] == 1)
     # --- oteki araclarla sira: ceviri yazilinca posterin geri modu hic yazmadan durur, ceviri geri'den sonra surer
     P = T.plan_kur("LEO_LEO")
@@ -235,7 +265,7 @@ def main():
     bak("poster aracinin on kapisi (ayni karsilastirma, zayif test) yeni metni tanimaz: once ceviri geri", not tanir(S.metin()[LL]))
     # --- geri
     r, _ = kos(S, "geri", d, ilan=LL)
-    bak("geri tek ilan", r == 0 and S.metin()[LL] == once[LL] and tanir(S.metin()[LL]) and S.metin()[DJ] == m[DJ] and len(S.yazim) == 58, (r, kos.log))
+    bak("geri tek ilan", r == 0 and S.metin()[LL] == once[LL] and tanir(S.metin()[LL]) and S.metin()[DJ] == m[DJ] and len(S.yazim) == 64, (r, kos.log))
     r, _ = kos(S, "geri", d)
     bak("geri hepsi: harfi harfine eski metin, baska degisiklik yok", r == 0 and S.metin() == once and S.baska() == baska, r)
     bak("geri sonrasi kontrol eski PASS", kos(S, "kontrol", d, hedef="eski")[0] == 0)
@@ -298,7 +328,7 @@ def main():
     bak("provadan sonra yayindan kalkan ilana yazilmaz", dur_mu(r, "yayinda degil") and not S.yazim, r)
     for durum_ in ("inactive", "draft"):
         S, d = Magaza([LL]), yeni()
-        M.PLAN["gruplar"]["t"], Magaza.kapat, Magaza.kapali = [LL], 13, durum_                # 2 prova + 1 ilan + 9 dil; 13 = PATCH'ten hemen onceki durum okumasi
+        M.PLAN["gruplar"]["t"], Magaza.kapat, Magaza.kapali = [LL], 14, durum_                # 2 prova + 1 ilan + 9 dil + kutu okuma; 14 = PATCH'ten hemen onceki durum okumasi
         r, _ = kos(S, "yaz", d)
         Magaza.kapat, Magaza.kapali = None, "inactive"
         bak(f"PATCH'ten hemen once {durum_}: hicbir sey yazilmaz (taslak yayina alinmaz)", dur_mu(r, "hicbir metin yazilmadi") and not S.yazim, r)
@@ -328,7 +358,7 @@ def main():
         bak(f"kontrol Ingilizceye de bakar: {ad}", r == 1 and json.loads((o / "KONTROL.json").read_text())["kotu"] == {f"LEO_LEO {LL}": [ad]}, r)
     S, d = Magaza([LL]), yeni()
     kos(S, "yaz", d)
-    n, Magaza.kapat, Magaza.kapali = len(S.yazim), S.istek + 12, "draft"      # geri: 1 kota + 1 ilan + 9 dil; 12 = PATCH oncesi okuma
+    n, Magaza.kapat, Magaza.kapali = len(S.yazim), S.istek + 13, "draft"      # geri: 1 kota + 1 ilan + 9 dil + kutu okuma; 13 = PATCH oncesi okuma
     r, _ = kos(S, "geri", d)
     Magaza.kapat, Magaza.kapali = None, "inactive"
     bak("geri modunda da taslaga PATCH yok", len(S.yazim) == n and S.I[LL]["L"]["state"] == "draft" and "hicbir metin yazilmadi" in kos.log, (r, kos.log))
@@ -343,11 +373,37 @@ def main():
             bak(f"yasak (Ingilizce): {kotu}", False)
         except SystemExit:
             bak(f"yasak (Ingilizce): {kotu}", True)
-    try:
-        M.en_yaz(None, "1", DJ, M.PLAN["ilanlar"][DJ], {}, "x")
-        bak("dijitalin Ingilizcesi yazilamaz", False)
-    except SystemExit as x:
-        bak("dijitalin Ingilizcesi yazilamaz", "dijital" in str(x), x)
+    for ad, boz in (("adi", dict(question_text="Your Message")), ("siniri", dict(max_allowed_characters=36)), ("turu", dict(question_type="dropdown", options=[]))):
+        X = Magaza()
+        X.I[LL]["soru"][2].update(boz)
+        r, _ = kos(X, "yaz", yeni())
+        bak(f"DUR: mesaj kutusunun {ad} beklenen degil", dur_mu(r, "hicbir ilana yazilmadi") and "kutu" in kos.log and not X.yazim, (r, kos.log))
+    kapi_, gor = M.K.kapi, []
+    M.K.kapi = lambda yeni_, eski_: gor.append((yeni_["soru"][0]["yonerge"], eski_["soru"][0]["yonerge"]))
+    M.PLAN["gruplar"]["t"] = [LL]
+    kos(Magaza([LL]), "prova", yeni())
+    M.K.kapi, M.PLAN["gruplar"]["t"] = kapi_, idler
+    bak("ilan kapisi YENI kutu yonergesini gorur", gor == [(M.PLAN["kutu"]["isim"]["yeni"].format(X="Leo"), M.PLAN["kutu"]["isim"]["eski"])], gor)
+    for ad, boz in (("adi", dict(question_text="Name Below Leo")), ("siniri", dict(max_allowed_characters=12)), ("yonergesi", dict(instructions="elle")), ("zorunlulugu", dict(required=False))):
+        X = Magaza()
+        X.I[LL]["soru"][0].update(boz)
+        r, _ = kos(X, "yaz", yeni())
+        bak(f"DUR: siparis kutusunun {ad} beklenen degil", dur_mu(r, "hicbir ilana yazilmadi") and "kutu" in kos.log and not X.yazim, (r, kos.log))
+    S, d = Magaza([LL]), yeni()
+    M.PLAN["gruplar"]["t"] = [LL]
+    S.araya = lambda X, i, dil: X.I[i]["soru"][0].update(instructions="elle") if dil == "ru" else None
+    r, _ = kos(S, "yaz", d)
+    bak("provadan sonra elle degisen kutu ezilmez", dur_mu(r, "yonergesi elle degismis") and not S.yazim, r)
+    S, d = Magaza([LL]), yeni()
+    kos(S, "yaz", d)
+    S.I[LL]["soru"][2]["instructions"] = "elle"
+    r, _ = kos(S, "geri", d)
+    bak("geri: taninmayan kutu bildirilir, metinler yine geri alinir, kutuya dokunulmaz", r == 1 and "siparis_kutulari" in kos.log and {k: v for k, v in S.metin()[LL].items() if k != "kutu"} == {k: v for k, v in once[LL].items() if k != "kutu"} and S.metin()[LL]["kutu"][2] == "elle", (r, kos.log))
+    S, d = Magaza([LL]), yeni()
+    kos(S, "yaz", d)
+    S.I[LL]["soru"][2]["instructions"] = "elle"
+    bak("kontrol kutulara da bakar", kos(S, "kontrol", d)[0] == 1 and "siparis_kutulari" in kos.log)
+    M.PLAN["gruplar"]["t"] = idler
     kod = Path(M.__file__).read_text(encoding="utf-8")
     kor = kod.replace('    if L.get("state") != "active":\n        raise SystemExit("DUR: ilan yayinda degil; hicbir metin yazilmadi")\n', "")
     bak("yayin kilidi tarayicisi PATCH'i gorur: durum korumasi silinirse 'taslak' der", kor != kod and EK.betik_analizi(kor)[0] == "taslak", (EK.betik_analizi(kod)[:2], EK.betik_analizi(kor)[:2]))
@@ -361,11 +417,16 @@ def main():
         r, _ = kos(X, "yaz", yeni())
         bak("DUR: " + kip, dur_mu(r, "hicbir ilana yazilmadi") and "en: canli metin" in kos.log and not X.yazim, (r, kos.log))
     S, d = Magaza(), yeni()
-    S.kes = 2                                              # Ingilizce yazildi, ilk ceviri kopti
+    S.kes = 2                                              # Ingilizce yazildi, kutu yazimi kopti
     r, _ = kos(S, "yaz", d)
     S.kes, i0 = None, idler[0]
     bak("Ingilizceden sonra kopan ilan geri alinir", dur_mu(r) or r != 0, r)
     bak("Ingilizceden sonra kopan ilan: geri tam eski hal", S.metin()[i0]["en"] != once[i0]["en"] and kos(S, "geri", d)[0] == 0 and S.metin() == once)
+    S, d = Magaza(), yeni()
+    S.kes = 2
+    kos(S, "yaz", d)
+    S.kes = None
+    bak("kutu yazimi kopan ilan yeniden kosuda tamamlanir", S.metin()[i0]["kutu"] == once[i0]["kutu"] and kos(S, "yaz", d)[0] == 0 and S.metin() == m)
     S, d = Magaza(), yeni()
     S.kayip = 1                                            # PATCH islendi ama yanit 502
     r, _ = kos(S, "yaz", d)
@@ -382,7 +443,7 @@ def main():
     ara = S.metin()
     S.kes = None
     r2, _ = kos(S, "yaz", d)
-    bak("yarida kalan kosu kaldigi yerden surer", r != 0 and ara != m and r2 == 0 and S.metin() == m and len(S.yazim) == 49, (r, r2, len(S.yazim)))
+    bak("yarida kalan kosu kaldigi yerden surer", r != 0 and ara != m and r2 == 0 and S.metin() == m and len(S.yazim) == 54, (r, r2, len(S.yazim)))
     r, _ = kos(S, "geri", d)
     bak("yarim + devam sonrasi geri: tam eski hal", r == 0 and S.metin() == once, r)
     S, d = Magaza(), yeni()
@@ -404,7 +465,7 @@ def main():
     S, d = Magaza(), yeni()
     S.kayip = 7
     r, _ = kos(S, "yaz", d)
-    bak("yazilan ama cevabi kaybolan istek: metin dogru, bir kez daha gonderilir", r == 0 and S.metin() == m and len(S.yazim) == 49, (r, len(S.yazim)))
+    bak("yazilan ama cevabi kaybolan istek: metin dogru, bir kez daha gonderilir", r == 0 and S.metin() == m and len(S.yazim) == 54, (r, len(S.yazim)))
     S, d = Magaza(), yeni()
     S.kes = 14
     kos(S, "yaz", d)
@@ -422,7 +483,7 @@ def main():
     S.degistir = False
     n = len(S.yazim)
     r3, _ = kos(S, "geri", d, ilan=ilk)
-    bak("Etsy metni degistirirse: ilk ilanda durur, yeniden yazmaz, geri modu eski metne dondurur", dur_mu(r, "geri okuma tutmadi") and dur_mu(r2, "tutmadi") and n == 10 and r3 == 0 and S.metin() == once, (r, r2, r3, n))
+    bak("Etsy metni degistirirse: ilk ilanda durur, yeniden yazmaz, geri modu eski metne dondurur", dur_mu(r, "geri okuma tutmadi") and dur_mu(r2, "tutmadi") and n == 11 and r3 == 0 and S.metin() == once, (r, r2, r3, n))
     S, d = Magaza(), yeni()
     kos(S, "yaz", d)
     S.I[idler[0]]["cev"]["de"]["description"] = "elle"
@@ -445,19 +506,28 @@ def main():
                 r = str(e)
         bak("izinsiz yazma YASAK", "YASAK yazma" in r, r)
     for yontem, yol, v in (("PATCH", "/shops/1/listings/1", {"description": "x", "state": "active"}), ("PATCH", "/shops/1/listings/1", {"title": "x"}), ("PATCH", "/shops/1/listings/1/inventory", {"description": "x"}),
-                           ("POST", "/shops/1/listings/1", {"description": "x"})):
+                           ("POST", "/shops/1/listings/1", {"description": "x"}), ("POST", "/shops/1/listings/1/personalization", {"personalization_questions": []}),
+                           ("POST", "/shops/1/listings/1/images", {"personalization_questions": []})):
         A.beklenen = (yol, v)                              # beklenen olsa bile bicim izin listesinde degil
         try:
             A._izin(yontem, yol, v)
             bak(f"izin listesi {yontem} {yol} {sorted(v)}", False)
         except SystemExit:
             bak(f"izin listesi {yontem} {yol} {sorted(v)}", True)
+    yol = "/shops/1/listings/1/personalization" + M.SORU_EK
+    for ad, bek, v in (("beklenmeyen govde", (yol, {"personalization_questions": []}), {"personalization_questions": [1]}), ("beklenen yok", None, {"personalization_questions": []}), ("fazla anahtar", (yol, {"personalization_questions": [], "x": 1}), {"personalization_questions": [], "x": 1})):
+        A.beklenen = bek
+        try:
+            A._izin("POST", yol, v)
+            bak(f"izin listesi kutu POST: {ad}", False)
+        except SystemExit:
+            bak(f"izin listesi kutu POST: {ad}", True)
     # --- istek sayisi (kota tahmini)
     S = Magaza([LL])
     M.PLAN["gruplar"]["t"] = [LL]
     kos(S, "yaz", yeni())
     print("ilan basina istek (1 ilanlik kosuda, prova dahil):", S.istek)
-    bak("istek sayisi sinirda", S.istek == 2 + 22, S.istek)
+    bak("istek sayisi sinirda", S.istek == 2 + 24, S.istek)
     # --- is akisi
     Y = (KOK / ".github/workflows/ceviri-guncelle.yml").read_text(encoding="utf-8")
     w = "(inputs.mod == 'yaz' && inputs.confirm == 'CEVIRI_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'CEVIRI_GERI')"
