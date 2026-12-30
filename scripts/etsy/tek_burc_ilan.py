@@ -352,7 +352,7 @@ def metin_yaz(api, shop, Y, H):
 
 
 def film_yaz(api, shop, H, Y, d, kayit):
-    """yeni: filmler silinir (EN SON adim). eski: ilanda hic film yoksa yedekteki film bir kez yuklenir."""
+    """yeni: filmler silinir (EN SON adim); hedefte film varsa dokunulmaz. eski: ilanda hic film yoksa yedekteki film bir kez yuklenir."""
     yol, V = f"/shops/{shop}/listings/{api.lid}/videos", film_oku(api)
     if not film_tanidik(V, Y, d):
         dur("ilanda taninmayan film var; filme dokunulmadi")
@@ -363,7 +363,7 @@ def film_yaz(api, shop, H, Y, d, kayit):
         if V:
             tekrar_oku(lambda: film_oku(api), lambda x: not x, "film silme")
         return
-    if V:
+    if V or H["ad"] == "yeni":                            # film ilanda kalacaksa yeni hedefte hic film yazilmaz; eksikse kontrol FAIL verir
         return
     if d.get("film_suren"):
         dur("onceki kosuda film yuklemesinin cevabi gelmedi ve ilanda film gorunmuyor; elle bakilmali (DURUM.json film_suren)")
@@ -421,6 +421,8 @@ def kapilar(api, shop, ad, P, Y, H, C, d):
     galeri_denetle([dict(rank=g["sira"], listing_image_id=g["id"], alt_text=g["alt"]) for g in C["gorsel"]], Y, d)
     if H["ad"] == "yeni" and not film_tanidik(C["film"], Y, d):      # geri donuste film sorunu gorsel, secenek ve metnin geri konmasini engellemez
         dur("ilandaki film taninmiyor; hicbir sey yazilmadi")
+    if H["ad"] == "yeni" and H["film"] and len(C["film"]) != len(H["film"]):
+        dur("film ilanda kalacakti ama ilanda yok; hicbir sey yazilmadi, once film karari yenilenmeli")
     if api.remaining is None or int(api.remaining) < ISTEK + E.KOTA_SINIRI:
         dur(f"kalan kota {api.remaining} < {ISTEK + E.KOTA_SINIRI}")
 
@@ -432,7 +434,7 @@ def uygula(api, shop, ad, P, Y, H, durum, kayit, out, kuru=False):
     if kuru:
         kaydet(Path(out, f"KURU_{ad}.json"), dict(sonuc="PASS", degisecek=farklar(C, Y, H, d), secenek=[len(C["secenek"]), len(H["secenek"])], envanter=govde(Y, C, H["secenek"]),
                                                   aciklama=H["metin"], malzeme=[C["alan"]["materials"], H["malzeme"]], soru=H["soru"], gorsel=[[g["yol"].name, g["alt"]] for g in H["galeri"]],
-                                                  renk={r: H["galeri"][i]["yol"].name for r, i in H["renk"].items()}, silinecek_film=[v["id"] for v in C["film"]], satis=C["satis"], kota=api.remaining))
+                                                  renk={r: H["galeri"][i]["yol"].name for r, i in H["renk"].items()}, silinecek_film=[] if H["film"] else [v["id"] for v in C["film"]], satis=C["satis"], kota=api.remaining))
         E.log(f"KURU {ad} PASS: degisecek {farklar(C, Y, H, d)} | gorsel {len(C['gorsel'])} -> {len(H['galeri'])} | secenek {len(C['secenek'])} -> {len(H['secenek'])} | kota {api.remaining}")
         return 0
     api.yaz_izni = True

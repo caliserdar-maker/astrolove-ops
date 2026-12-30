@@ -1,0 +1,2069 @@
+{
+ "yedek": {
+  "4645346526": {
+   "kosu": "52279609955_1",
+   "sha256": "5e28def53e1bbdab7e59c29656aa305f4b3c3d2a8ed04735350c55a8a297355a"
+  },
+  "4644859481": {
+   "kosu": "52279609955_1",
+   "sha256": "362b3497259c40012dd734c897fe17a59aeb5ef8f6844b6d1b512c684f640a8a"
+  },
+  "4645349750": {
+   "kosu": "52279609955_1",
+   "sha256": "5fb86ee61a74445e6b18d056e423ddcdb7a7fc97f354608171264877c1c2a284"
+  },
+  "4644874294": {
+   "kosu": "52279609955_1",
+   "sha256": "54faf1cf1d00211e6f54e5274a0f3b3333d63fc4590f66bf16bbff7711af478a"
+  },
+  "4644888251": {
+   "kosu": "52279609955_1",
+   "sha256": "64e9427b9ce991079a10c8375096ef694677c19ae5e1fb97d471e92d4e7c114c"
+  },
+  "4644922475": {
+   "kosu": "52279609955_1",
+   "sha256": "0c3d8728e4dc21b658bb8182eb208246e87d2d233b4727e6e34d83c609076d5f"
+  },
+  "4644916250": {
+   "kosu": "52279609955_1",
+   "sha256": "9b238501641b76823f2ef274cc39ddcf8f6c64cd3e90725e6ef3ae73d0fb04d7"
+  },
+  "4644922655": {
+   "kosu": "52279609955_1",
+   "sha256": "5bba6ecf8eb408fbfaf34f20bf159d7ca85b63010e95950517d474933fca5c9c"
+  },
+  "4644916468": {
+   "kosu": "52279609955_1",
+   "sha256": "52707d308fcb371a1345ac16a6c61dcc43d14c5a271c970955f50c1960f374f0"
+  },
+  "4644914150": {
+   "kosu": "52279609955_1",
+   "sha256": "69b5ac0c17ff3305b888dfedc4f00eec4472e5a16b46e5481d747280fa42402f"
+  },
+  "4644916692": {
+   "kosu": "52279609955_1",
+   "sha256": "f1149ffe9d3b36d7dfd827e562a55f8062f65f111d482e8543fef941dc1ae14b"
+  },
+  "4644914354": {
+   "kosu": "52279609955_1",
+   "sha256": "60bc0223b40956e3cb310f4f1761699ff27ebb9039a3a1473d0556e912babb47"
+  },
+  "4644916944": {
+   "kosu": "52279609955_1",
+   "sha256": "a9dc736d81860fb698f673abaa4c8926bb8c01ee6a02b65bbd8e19817518b460"
+  },
+  "4644914558": {
+   "kosu": "52279609955_1",
+   "sha256": "b93ddc479c2a409618abe44c41b86cd6ddf43feb5cb3240019c08f682cfaff9f"
+  },
+  "4644925989": {
+   "kosu": "52279609955_1",
+   "sha256": "5b2930bef3e491acd1515fb04e8b990bddfb2edb8fbaa0cd6fd30b2791c6f55c"
+  },
+  "4644923537": {
+   "kosu": "52279609955_1",
+   "sha256": "c3a59e54ddf276ee4bfea56a300cd5894b08e33a6ce927b104f22642c65b85b6"
+  },
+  "4644917676": {
+   "kosu": "52279609955_1",
+   "sha256": "e97721af10f74f5dc4699bdc088fce13167abb4403baee46a1bbd78106ba9642"
+  },
+  "4644914976": {
+   "kosu": "52279609955_1",
+   "sha256": "3b2824afafea08460aad6e94faeabad5e9c7a24fc908d927972ad5dd8cf4fefb"
+  },
+  "4644926433": {
+   "kosu": "52279609955_1",
+   "sha256": "6b2f7f1f67de0fb605f6f6ebf2dbb82f75c7917292cf73d6eeb8be267c8cd882"
+  },
+  "4644915186": {
+   "kosu": "52279609955_1",
+   "sha256": "d86ae44348b94a39923ac478e7ce5b4dcdd4a9fd863b57ecd31c6044eefe28d8"
+  },
+  "4644926621": {
+   "kosu": "52279609955_1",
+   "sha256": "a2381940bb7060e874c7e4d9a844c5545a955fb75770c30a6089251336ef7978"
+  },
+  "4644915406": {
+   "kosu": "52279609955_1",
+   "sha256": "a04cb6fb3d993ac1e1d2f86f6f8dd18575762b7fa0c57c1b139f076d7f9ed193"
+  }
+ },
+ "yazim_asamasi": "yok",
+ "geri_alinan": [],
+ "film_sil": false,
+ "kaldir_boy": "24×30\"",
+ "boylar": [
+  "5×7\"",
+  "8×10\"",
+  "11×14\"",
+  "12×16\"",
+  "12×18\"",
+  "16×20\"",
+  "16×24\"",
+  "18×24\"",
+  "20×30\"",
+  "24×36\"",
+  "A4",
+  "A3",
+  "A2"
+ ],
+ "malzeme": {
+  "poster": [
+   "matte art paper"
+  ],
+  "dijital": [
+   "Digital PDF",
+   "Printable JPG",
+   "High resolution file"
+  ]
+ },
+ "gruplar": {
+  "pilot": [
+   "4645346526"
+  ],
+  "kalan": [
+   "4644859481",
+   "4645349750",
+   "4644874294",
+   "4644888251",
+   "4644922475",
+   "4644916250",
+   "4644922655",
+   "4644916468",
+   "4644914150",
+   "4644916692",
+   "4644914354",
+   "4644916944",
+   "4644914558",
+   "4644925989",
+   "4644923537",
+   "4644917676",
+   "4644914976",
+   "4644926433",
+   "4644915186",
+   "4644926621",
+   "4644915406"
+  ],
+  "hepsi": [
+   "4645346526",
+   "4644859481",
+   "4645349750",
+   "4644874294",
+   "4644888251",
+   "4644922475",
+   "4644916250",
+   "4644922655",
+   "4644916468",
+   "4644914150",
+   "4644916692",
+   "4644914354",
+   "4644916944",
+   "4644914558",
+   "4644925989",
+   "4644923537",
+   "4644917676",
+   "4644914976",
+   "4644926433",
+   "4644915186",
+   "4644926621",
+   "4644915406"
+  ]
+ },
+ "kutular": {
+  "ARIES": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Aries."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  },
+  "TAURUS": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Taurus."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  },
+  "GEMINI": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Gemini."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  },
+  "CANCER": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Cancer."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  },
+  "LEO": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Leo."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  },
+  "VIRGO": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Virgo."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  },
+  "LIBRA": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Libra."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  },
+  "SAGITTARIUS": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Sagittarius."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  },
+  "CAPRICORN": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Capricorn."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  },
+  "AQUARIUS": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Aquarius."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  },
+  "PISCES": {
+   "Name (Optional)": {
+    "sinir": 11,
+    "yonerge": "Up to 11 characters. Prints in capitals, no emoji. Leave blank for no name. For the sign name, type Pisces."
+   },
+   "Optional Birth Date or Short Note": {
+    "sinir": 35,
+    "yonerge": "A date or short note, up to 35 characters. No emoji, hearts or stars. It prints as typed. Leave blank for no note."
+   }
+  }
+ },
+ "ilanlar": {
+  "4645346526": {
+   "aciklama": "Personalized Aries zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Aries symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Aries with each zodiac sign. A meaningful Aries gift for birthdays and for anyone who loves astrology.\n\nAries: March 21 to April 19, Fire sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Aries in the Name box only.\n✦ A date or short note (example: Apr 4): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR ARIES\n✦ Aries Printable Version:\nhttps://www.etsy.com/listing/4644859481\n✦ Aries & Aries Wall Poster:\nhttps://www.etsy.com/listing/4570151370\n✦ Aries & Aries Printable:\nhttps://www.etsy.com/listing/4633958401\n✦ Aries & Aries 2027 Calendar:\nhttps://www.etsy.com/listing/4644710605",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Aries zodiac poster in Midnight Blue: gold Aries symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "2d418ccf96becc58c0de75ca66410d949bbdb720693c560c670cc462376cfbe2"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Aries and Taurus symbols join into one of the 12 small symbols around the Aries poster",
+     "sha256": "d2c79f5806f17e48ff2c9b6388f6d84349b2c41f7914dbbe5a0d0b223781056a"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Aries poster: your name with a date or note, the sign name, or no text",
+     "sha256": "2214a24d2f02dc010deb833c69d9327e755cced15ae06897e8309738fc3fb85e"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Aries poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "9cafd1d860ec0f48927ab55977a716123283484f303613921cec7c9209d0534a"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Aries poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "10e57d9a03730c8bf16d9df961dfb834cf4ca39e8c5e1d374000d9168b345710"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "f6a1b1ddfd3e283cebe3e2119802ca8132418231a4f80b2218be77aad20e91a6"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Aries poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "0623259e617d28a915145c88094eb68b02047f314168480ca3b01b72a97cedc3"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Aries poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "5736974536bc790e654e6900c4397601f1c9bb491f10179cd7683a61438dde20"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Aries zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "d139ed7e33d92e4943cbab865a4d743ebc61beb6d2c89a19f7f928a050c3d5f6",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Aries zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "6da80813f36c47f3ab3148c419b871851688e9d4576ebe1b4df42b1e00d6199d",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Aries zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "ba7b5abdcc19f703b84b3e2aa734d013c99473e8ee247ea9a9971196ffa1c207",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Aries zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "237f91252679e4ce0ce0fe7475b14e96348e2fbcd1e1bb2d78e2bc6534734482",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Aries zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "11a53bde0952842b44eb5b0f72bbf75fc9c50d1a8470a1414aa25e2075571cbc",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Aries zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "3aca8ed384acfe8e8d29b0a58d974600e482a4db26ba9f44dab47919feee831b",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644859481": {
+   "aciklama": "Aries zodiac printable with an original hand-drawn Aries symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Aries with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Aries gift for birthdays and for anyone who loves astrology.\n\nAries: March 21 to April 19, Fire sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Aries in the Name box only.\n✦ A date or short note (example: Apr 4): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR ARIES\n✦ Aries Wall Poster:\nhttps://www.etsy.com/listing/4645346526\n✦ Aries & Aries Wall Poster:\nhttps://www.etsy.com/listing/4570151370\n✦ Aries & Aries Printable:\nhttps://www.etsy.com/listing/4633958401\n✦ Aries & Aries 2027 Calendar:\nhttps://www.etsy.com/listing/4644710605",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Aries printable poster on a tablet screen: gold Aries symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "80d519fdc2d596c675182b34a672bb0bd0719827026a1850cf071baaa823b73e"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Aries and Taurus symbols join into one of the 12 small symbols around the Aries artwork",
+     "sha256": "b88dae5a8c895899b85aa3a771550343a4d27f1ddbbea8253b5fccaf93899809"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Aries printable: your name with a date or note, the sign name, or no text",
+     "sha256": "9f9238ee732d7b13fbf19ea95cedccd5bec216cf27582d585fc4eb506a677223"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Aries printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "67f7a4a9a9662883f2e22d0e0a0a67c64d57d949280ebf19136f803ef336621a"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "a837a1f930117cbe361945a86a3192eb1b9d4855ca934526fcf0e9916beb3919"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "2f54be1ad1b6943901760231459ab325d54fa691125a9761418fc621c57ab907"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Aries artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "1936d3b46d86c9cbfc5bd321b890bd25880d6ddd898dbf8f13bd388956b671fb"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Aries design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "018b2036ba34a1717b1710d4ba276a8aa74ae7743e4d9416eea14b9706f1d509"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Aries zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "d139ed7e33d92e4943cbab865a4d743ebc61beb6d2c89a19f7f928a050c3d5f6",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Aries zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "6da80813f36c47f3ab3148c419b871851688e9d4576ebe1b4df42b1e00d6199d",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Aries zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "ba7b5abdcc19f703b84b3e2aa734d013c99473e8ee247ea9a9971196ffa1c207",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Aries zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "237f91252679e4ce0ce0fe7475b14e96348e2fbcd1e1bb2d78e2bc6534734482",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Aries zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "11a53bde0952842b44eb5b0f72bbf75fc9c50d1a8470a1414aa25e2075571cbc",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Aries zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "3aca8ed384acfe8e8d29b0a58d974600e482a4db26ba9f44dab47919feee831b",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4645349750": {
+   "aciklama": "Personalized Taurus zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Taurus symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Taurus with each zodiac sign. A meaningful Taurus gift for birthdays and for anyone who loves astrology.\n\nTaurus: April 20 to May 20, Earth sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Taurus in the Name box only.\n✦ A date or short note (example: May 5): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR TAURUS\n✦ Taurus Printable Version:\nhttps://www.etsy.com/listing/4644874294\n✦ Taurus & Taurus Wall Poster:\nhttps://www.etsy.com/listing/4570225672\n✦ Taurus & Taurus Printable:\nhttps://www.etsy.com/listing/4633980742\n✦ Taurus & Taurus 2027 Calendar:\nhttps://www.etsy.com/listing/4644709738",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Taurus zodiac poster in Midnight Blue: gold Taurus symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "d4c29c8cdf6e5f23584463ff0c70fa6cbba7b838048ad2edf29a53c56311d308"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Leo and Taurus symbols join into one of the 12 small symbols around the Taurus poster",
+     "sha256": "c547909d8902a2d673d33e84634b4230a8ffcc35398df2afd3c6ec09c37dd4cc"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Taurus poster: your name with a date or note, the sign name, or no text",
+     "sha256": "cbacbf747b37f426dc68279a0c11a383d3ce1a7f930dfd61a20131689bb04702"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Taurus poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "c140b72f0120988a4ca58ab494d5ab03e7b95ff896e6c29fd68611eda640df85"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Taurus poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "cb208616da20810913289a69cae8d18104cd2a539a939ddc79abc683a6f60ae1"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "d1fcef1c19d91a5c449dcab161768d50f2e20d9ee7350a285bdd9499467891c3"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Taurus poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "ff97ea2a8ad6725ebe4cdcc192955d2af6f3e08401f0fb823a688875a65ac5a0"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Taurus poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "a5be050b07862b804356f36f6640851cef158b807a5d89bf3f0ab0c2d797f963"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Taurus zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "234bab64242edc07980daea8b9000d445e40dfa09f504ba88e7f604a5be9756c",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Taurus zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "a69fd948b759bc4f3d9948f664c3166f3af1e14efbf7bee7a223c5e04b64de83",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Taurus zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "a0c21bcd68b4e3e58a20704d473f88102031b845e49eb0474d504cba5c5f5198",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Taurus zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "da12ac0bfe288de17b5c7f901432fd585493d472278c7720b629677600984077",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Taurus zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "d8898be54e9b97bc36dde4942ed10bbd8c975cadcb681039d073a458f40f8536",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Taurus zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "8ef25388403c2455abd834a11bb6c2cfa50ffd9912d8a6b8d502c8629027d775",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644874294": {
+   "aciklama": "Taurus zodiac printable with an original hand-drawn Taurus symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Taurus with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Taurus gift for birthdays and for anyone who loves astrology.\n\nTaurus: April 20 to May 20, Earth sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Taurus in the Name box only.\n✦ A date or short note (example: May 5): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR TAURUS\n✦ Taurus Wall Poster:\nhttps://www.etsy.com/listing/4645349750\n✦ Taurus & Taurus Wall Poster:\nhttps://www.etsy.com/listing/4570225672\n✦ Taurus & Taurus Printable:\nhttps://www.etsy.com/listing/4633980742\n✦ Taurus & Taurus 2027 Calendar:\nhttps://www.etsy.com/listing/4644709738",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Taurus printable poster on a tablet screen: gold Taurus symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "13bfdd1772062e9a1202cfcb2be8acaa3b753b6bef33aadadc60c152f061762e"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Leo and Taurus symbols join into one of the 12 small symbols around the Taurus artwork",
+     "sha256": "7697a0a14c1fb8946dba33f4c054280535ba9c6d35a2e8907dc6389cdeb30017"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Taurus printable: your name with a date or note, the sign name, or no text",
+     "sha256": "4e263ccfb43d0da465334cf88fb1bd2a9eda82d3f51c48db1e1ca13420c92c0c"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Taurus printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "9b2060153f852528f361f7acbea247fa9710a1b5df33ec6dadc389f86710f28d"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "d9309dfee6bbe73d05fb2034781af3dcb6eb52d543a3d12195b7c068814cd780"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "8629104458418ba18210199b3c98180535de06f9f584ed7f4a430ce93d66c7c6"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Taurus artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "f9317a38dcac0e16869c115161dad4512c39019f5cea8a2775531cb8d6698ac5"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Taurus design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "1c4df625bdb6c40e44f68c7ad064876d67e7a0a1131835dfd60e87e3290ae7a7"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Taurus zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "234bab64242edc07980daea8b9000d445e40dfa09f504ba88e7f604a5be9756c",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Taurus zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "a69fd948b759bc4f3d9948f664c3166f3af1e14efbf7bee7a223c5e04b64de83",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Taurus zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "a0c21bcd68b4e3e58a20704d473f88102031b845e49eb0474d504cba5c5f5198",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Taurus zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "da12ac0bfe288de17b5c7f901432fd585493d472278c7720b629677600984077",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Taurus zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "d8898be54e9b97bc36dde4942ed10bbd8c975cadcb681039d073a458f40f8536",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Taurus zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "8ef25388403c2455abd834a11bb6c2cfa50ffd9912d8a6b8d502c8629027d775",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644888251": {
+   "aciklama": "Personalized Gemini zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Gemini symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Gemini with each zodiac sign. A meaningful Gemini gift for birthdays and for anyone who loves astrology.\n\nGemini: May 21 to June 20, Air sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Gemini in the Name box only.\n✦ A date or short note (example: Jun 8): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR GEMINI\n✦ Gemini Printable Version:\nhttps://www.etsy.com/listing/4644922475\n✦ Gemini & Gemini Wall Poster:\nhttps://www.etsy.com/listing/4570166282\n✦ Gemini & Gemini Printable:\nhttps://www.etsy.com/listing/4633971534\n✦ Gemini & Gemini 2027 Calendar:\nhttps://www.etsy.com/listing/4644714341",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Gemini zodiac poster in Midnight Blue: gold Gemini symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "1a0dec0c4bf88b8dab4fe7e3f566309490832de3231da0cac090352ba5f99509"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Gemini and Taurus symbols join into one of the 12 small symbols around the Gemini poster",
+     "sha256": "3ab0489022efe16e0d744e100a8e9ef5bf417f6c78218de805a8972c07180da0"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Gemini poster: your name with a date or note, the sign name, or no text",
+     "sha256": "64b76b45844cd19c25ebb658109bda83d78249c4a0e4724746e6109c05597b7c"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Gemini poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "bc35db52b59d67307ae551bacf9cd5c2d2567edd047fb6018a5c36b4d94de054"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Gemini poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "086e4ec20e9e7cfcfb87e99bb330126296ff9372d27a47344440fb8a4bb9ccbb"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "48bdcd9e616db21f0407b4105cbed4198e47063eb88e6148dc8123e9ac623702"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Gemini poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "8a553d8de3b5060d6943bea1791186f91910c760f5865993369e74b48bbd4f4c"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Gemini poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "1e7f63ceec9964e269523f310d9c1490cc6c4ce8d4057f8a8c860a8b581cddd5"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Gemini zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "fdd351979ef7f8d1dc5bf2f933851209ee1e9361154b3ddcb67b1706687739f4",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Gemini zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "3213b1af679fbed2fa8a94850acd0d5838de4b804ed4fbe444eb6d05362ae954",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Gemini zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "76bdebe792ffc9dc7ac04672444773f0c7f5f7c87096ed1e47ed6cefb4a65403",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Gemini zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "691cc16b65d84181d97ae2a1089e46f9558cac219c6ab03a4e474c06e430defb",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Gemini zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "09a72f30fc653a93acc3ecba2f78ca0618c94b8062e107ee53acf2bee11041df",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Gemini zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "df109f4a88e87219bac5d6ef4044585dfbebe42b9772669545952ba8a5643a27",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644922475": {
+   "aciklama": "Gemini zodiac printable with an original hand-drawn Gemini symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Gemini with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Gemini gift for birthdays and for anyone who loves astrology.\n\nGemini: May 21 to June 20, Air sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Gemini in the Name box only.\n✦ A date or short note (example: Jun 8): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR GEMINI\n✦ Gemini Wall Poster:\nhttps://www.etsy.com/listing/4644888251\n✦ Gemini & Gemini Wall Poster:\nhttps://www.etsy.com/listing/4570166282\n✦ Gemini & Gemini Printable:\nhttps://www.etsy.com/listing/4633971534\n✦ Gemini & Gemini 2027 Calendar:\nhttps://www.etsy.com/listing/4644714341",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Gemini printable poster on a tablet screen: gold Gemini symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "bdf2d4cc872036e282b13895b105bcf07e751db775ddfade07f1812fb9ca2ffd"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Gemini and Taurus symbols join into one of the 12 small symbols around the Gemini artwork",
+     "sha256": "5f85e541025b2d01df7fb514996fe801a29ce0bee7dd40648cb4ae9a1f9a0536"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Gemini printable: your name with a date or note, the sign name, or no text",
+     "sha256": "a0682fa66507f1412abe10257a39db6d61a4044179983d9b9547ba609dff32c4"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Gemini printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "4d1e029e1839845e72aff3540b1e2e985615b62afc951a79d1bbd800049192e8"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "48d3f67addff8b74b6f060a3df14424b853ab4c3dafb202134d203575ac7473f"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "ec7bee3b8c4949d1b50f9aeeb29d6a457a4b43ebaca0d45938abd52dfe97baaa"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Gemini artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "3018c2cb471b8789887ff236343326a81abf83fb0be762f98f51633a08d8006b"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Gemini design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "273cd18bc08041e6da09a85d92c0e2daf81f61cffd34fcc3c8914daad1938101"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Gemini zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "fdd351979ef7f8d1dc5bf2f933851209ee1e9361154b3ddcb67b1706687739f4",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Gemini zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "3213b1af679fbed2fa8a94850acd0d5838de4b804ed4fbe444eb6d05362ae954",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Gemini zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "76bdebe792ffc9dc7ac04672444773f0c7f5f7c87096ed1e47ed6cefb4a65403",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Gemini zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "691cc16b65d84181d97ae2a1089e46f9558cac219c6ab03a4e474c06e430defb",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Gemini zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "09a72f30fc653a93acc3ecba2f78ca0618c94b8062e107ee53acf2bee11041df",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Gemini zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "df109f4a88e87219bac5d6ef4044585dfbebe42b9772669545952ba8a5643a27",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644916250": {
+   "aciklama": "Personalized Cancer zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Cancer symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Cancer with each zodiac sign. A meaningful Cancer zodiac gift for birthdays and for anyone who loves astrology.\n\nCancer: June 21 to July 22, Water sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Cancer in the Name box only.\n✦ A date or short note (example: Jul 7): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR THE CANCER ZODIAC SIGN\n✦ Cancer Zodiac Printable Version:\nhttps://www.etsy.com/listing/4644922655\n✦ Cancer & Cancer Wall Poster:\nhttps://www.etsy.com/listing/4570141945\n✦ Cancer & Cancer Printable:\nhttps://www.etsy.com/listing/4633966076\n✦ Cancer & Cancer 2027 Calendar:\nhttps://www.etsy.com/listing/4644711849",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Cancer zodiac poster in Midnight Blue: gold Cancer symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "7cc546bdffd617660e976687ba0eaf3ca4e5e69fe3ae4c95b6e2f144a2a0359e"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Cancer and Taurus symbols join into one of the 12 small symbols around the Cancer zodiac poster",
+     "sha256": "458e8f3c3e03b1fb70d85746d9c9f56ac6ba9e06ca605bc881fedff4692590e7"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Cancer zodiac poster: your name with a date or note, the sign name, or no text",
+     "sha256": "d5dbfa823f9efbc407561c1ca22452298577c1062a57818549929d8307adf87b"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Cancer zodiac poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "3071ee86aace20336859469ec3eb88a44e0c17f268b197d3a043d2272e6fcfe5"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Cancer zodiac poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "d0ba3eb8f1aa4464bee612efc2bf5a6b4b83f5f15b55358527685a7a5081a1a7"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "a3cfce3747af37d1caece28da26654b4db4a9286b1655b5fe3d3f6ed878f2c60"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Cancer zodiac poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "fdda3cc5c5b635a4eba59314f4b01b3c98ec1e5c4724bd297e18377ea5da4f7e"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Cancer zodiac poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "c4c37640a4a9e7a28c03d314f9b43c26a490f05dfdd0b24bfe3989657a785cc8"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Cancer zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "2a0024c9b3abab49c11d5fbb2d55e96e9dca50ca3f11b91fe3597ace564e8847",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Cancer zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "01134f3806fe7a1435e2823b96d458c1d1c15ee82e1ff5d852bde2e3a105be32",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Cancer zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "ada8269629a8f99921556677d80debb872d84c7412f5176dfdb1d252312ec84c",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Cancer zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "52f8e01dd9c92119ffacfc98ce50d3a61dbc6cd1539f3f35543d5e5011de1777",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Cancer zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "2cf8552b1ec03c11a1e47190acd5f381bc068b8a905a3bdf89315e064354637b",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Cancer zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "d07c528b44feeddd4dfcffa133612d4f4a7037e0cce3d8e65d32613bc783a9f9",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644922655": {
+   "aciklama": "Cancer zodiac printable with an original hand-drawn Cancer symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Cancer with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Cancer zodiac gift for birthdays and for anyone who loves astrology.\n\nCancer: June 21 to July 22, Water sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Cancer in the Name box only.\n✦ A date or short note (example: Jul 7): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR THE CANCER ZODIAC SIGN\n✦ Cancer Zodiac Wall Poster:\nhttps://www.etsy.com/listing/4644916250\n✦ Cancer & Cancer Wall Poster:\nhttps://www.etsy.com/listing/4570141945\n✦ Cancer & Cancer Printable:\nhttps://www.etsy.com/listing/4633966076\n✦ Cancer & Cancer 2027 Calendar:\nhttps://www.etsy.com/listing/4644711849",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Cancer zodiac printable poster on a tablet screen: gold Cancer symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "9942c4b5ebf25f78e89126b1aa7bcf211f586b4ae49951050c07aa3c180ed3a5"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Cancer and Taurus symbols join into one of the 12 small symbols around the Cancer zodiac artwork",
+     "sha256": "5c7fd2cfb884e27a22c870561dea86e5a21549e95b30b3539197d80dcd4052b1"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Cancer zodiac printable: your name with a date or note, the sign name, or no text",
+     "sha256": "f9e51196002cf63ae893c98d4ed21c8db931c9b29eae9433acab0344d976ddf0"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Cancer zodiac printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "a954f7d9d327f24982e749e5d4ffb98547ef97a41b8e248739be94e06ccd57ca"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "2b24d77c7f867f74deca10fc915ef86fc352c33a2a167a2b8c6c99023f8161f1"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "1258475112302429373a193444b74f20635aaadc93e953a4ff11340e6f094d0c"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Cancer zodiac artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "0bbe2b2fbf09dbb4720996faf25b9cd24ddd00c2748e373798fcee96b8f346a5"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Cancer zodiac design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "ba1aa0a50109b838a03fb2eb149414acd3466b28b7fe74c5ca15006f37465b54"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Cancer zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "2a0024c9b3abab49c11d5fbb2d55e96e9dca50ca3f11b91fe3597ace564e8847",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Cancer zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "01134f3806fe7a1435e2823b96d458c1d1c15ee82e1ff5d852bde2e3a105be32",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Cancer zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "ada8269629a8f99921556677d80debb872d84c7412f5176dfdb1d252312ec84c",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Cancer zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "52f8e01dd9c92119ffacfc98ce50d3a61dbc6cd1539f3f35543d5e5011de1777",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Cancer zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "2cf8552b1ec03c11a1e47190acd5f381bc068b8a905a3bdf89315e064354637b",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Cancer zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "d07c528b44feeddd4dfcffa133612d4f4a7037e0cce3d8e65d32613bc783a9f9",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644916468": {
+   "aciklama": "Personalized Leo zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Leo symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Leo with each zodiac sign. A meaningful Leo gift for birthdays and for anyone who loves astrology.\n\nLeo: July 23 to August 22, Fire sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Leo in the Name box only.\n✦ A date or short note (example: Aug 10): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR LEO\n✦ Leo Printable Version:\nhttps://www.etsy.com/listing/4644914150\n✦ Leo & Leo Wall Poster:\nhttps://www.etsy.com/listing/4570155945\n✦ Leo & Leo Printable:\nhttps://www.etsy.com/listing/4633973698\n✦ Leo & Leo 2027 Calendar:\nhttps://www.etsy.com/listing/4644715283",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Leo zodiac poster in Midnight Blue: gold Leo symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "6ab5022b2b0366a9dd1c8882399dbaf6c224e60c61335f783506ada2deeb6123"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Leo and Taurus symbols join into one of the 12 small symbols around the Leo poster",
+     "sha256": "55a6a78ec706816112f73f39f82800c89a27a71e10b3ec0cdedcf89056ed14ac"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Leo poster: your name with a date or note, the sign name, or no text",
+     "sha256": "a3d9a773a2a272c3be4fdc8f3c31281c5c625978bc823c471cabfa549fc0a4b7"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Leo poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "b454d28910df233f5346c4cb81b60f750dc25c7940fa464eae623b486527ad5b"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Leo poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "000830a8ef237ae23974c48dec46a42f2e4ec12b0f160d634c51d3cabad678b9"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "92d2a7f93a8c93996dbb90147d3d1b3e9a500bdc322c4b650073143bded225bc"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Leo poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "788c2802f62aed426d4c281172283799b85b9511710bc9a95cad928e68e039c7"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Leo poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "6d3ab26f6551772112c36a6e467c9bf282a7d29371458f5e88b768a93aba247a"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Leo zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "7e7a7bd61f959673d824c76ae61707a3a17f07341352af40c94f6bc6246621c1",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Leo zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "c0025ad04cf7b49b6aa43809ab029ced296cba80e4de19ad0ea01f2cee13b6b3",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Leo zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "3941565ce698b559db11f520544edf550989b200a6ec1e4fc4ce5245ab14bdd4",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Leo zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "27ceb2537a8a46e3393ad312520a355c156c2e2ed3efcf779b81906338f0d218",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Leo zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "da936cd6d83fcbd7d2664229315ad8b49f69e58019b2229cfb83cbe3d5278f5b",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Leo zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "57741d46883d8b8606455344d3f7b96060a4a5696bea6c337b0cbbb69e9a45dc",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644914150": {
+   "aciklama": "Leo zodiac printable with an original hand-drawn Leo symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Leo with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Leo gift for birthdays and for anyone who loves astrology.\n\nLeo: July 23 to August 22, Fire sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Leo in the Name box only.\n✦ A date or short note (example: Aug 10): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR LEO\n✦ Leo Wall Poster:\nhttps://www.etsy.com/listing/4644916468\n✦ Leo & Leo Wall Poster:\nhttps://www.etsy.com/listing/4570155945\n✦ Leo & Leo Printable:\nhttps://www.etsy.com/listing/4633973698\n✦ Leo & Leo 2027 Calendar:\nhttps://www.etsy.com/listing/4644715283",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Leo printable poster on a tablet screen: gold Leo symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "8d644e5fa38c0ab5e545c72df9f8e51768b317360a9da49ea875a28e2834f229"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Leo and Taurus symbols join into one of the 12 small symbols around the Leo artwork",
+     "sha256": "a601efd389ff07a8af503e72a55ab3d5170949c9a97784eece4dfd16a4ebf640"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Leo printable: your name with a date or note, the sign name, or no text",
+     "sha256": "a5798c43bac9df3fe3b6244cb2c6dae3c14986fc3d3051779f2bbc2ea8b5e2fd"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Leo printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "5d236926cea258c8897ff9b455d4e75ffe3da257b8cf518f15badf187bc0e798"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "36e4cf7298af41f6f3596cb3fbee1acd7853f948b79d89acf2321e7e138ab962"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "0447afd0c0b568e30d97bc7726730eed5d3e787c252a965b098e7968a69e2f3b"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Leo artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "f9a061d69a65d656c1b1807a1560aa6a5b43f41c7588e267dc730b34b610b12e"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Leo design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "307f5b7e16bd0eb53fdf08009beb8229ca86bd5e10e9e762aced410a93b49aac"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Leo zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "7e7a7bd61f959673d824c76ae61707a3a17f07341352af40c94f6bc6246621c1",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Leo zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "c0025ad04cf7b49b6aa43809ab029ced296cba80e4de19ad0ea01f2cee13b6b3",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Leo zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "3941565ce698b559db11f520544edf550989b200a6ec1e4fc4ce5245ab14bdd4",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Leo zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "27ceb2537a8a46e3393ad312520a355c156c2e2ed3efcf779b81906338f0d218",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Leo zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "da936cd6d83fcbd7d2664229315ad8b49f69e58019b2229cfb83cbe3d5278f5b",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Leo zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "57741d46883d8b8606455344d3f7b96060a4a5696bea6c337b0cbbb69e9a45dc",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644916692": {
+   "aciklama": "Personalized Virgo zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Virgo symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Virgo with each zodiac sign. A meaningful Virgo gift for birthdays and for anyone who loves astrology.\n\nVirgo: August 23 to September 22, Earth sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Virgo in the Name box only.\n✦ A date or short note (example: Sep 9): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR VIRGO\n✦ Virgo Printable Version:\nhttps://www.etsy.com/listing/4644914354\n✦ Virgo & Virgo Wall Poster:\nhttps://www.etsy.com/listing/4570227104\n✦ Virgo & Virgo Printable:\nhttps://www.etsy.com/listing/4633976209\n✦ Virgo & Virgo 2027 Calendar:\nhttps://www.etsy.com/listing/4644625392",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Virgo zodiac poster in Midnight Blue: gold Virgo symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "7d7d0d8fd75c8e933be20fb27635b1518eff43fa1b6dba321be885a1af3644d3"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Virgo and Taurus symbols join into one of the 12 small symbols around the Virgo poster",
+     "sha256": "ba32df0362a31de893338bd319ea2d6401f894b39c35ac88f5a69d576d5be6e3"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Virgo poster: your name with a date or note, the sign name, or no text",
+     "sha256": "1f3d372791f968a9bf152378919b2c8376412a8f169512126916415aa46cce5c"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Virgo poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "c6f746bafe473d26a5acf9d21974d58e467bd44d3537d44d422bda978732eaed"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Virgo poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "e246fc019ba7746464b0f1c40257a4531e489cfaf7e91a096a277a58c7f44456"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "d103d92faec390e0b4cec4b0ad1b930d5b4b175d585909908834f951c658a1b9"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Virgo poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "284f9883cf64d6793dfb09cc8e5d504f45bdb6b392048c114c317149ceb5ae8c"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Virgo poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "88c8a64ee7ff29b65c43725a98ecbc0756ec69453060a90ef3e63c16795a47a3"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Virgo zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "dc9dbd7a95aff751018077a23637cc92e712035abf2d72a638de5fede2b3173c",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Virgo zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "e412144127e7493c6de7ef64fccd1efdef36ab4e5178bcd44dcd472f146583c3",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Virgo zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "957d23d910b3c14b8d8b231de244029b7d396832216d608d69bc1d5ea487a8ba",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Virgo zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "239b067d014c7e791c721b2591c19af408b4b248fba1867560c09c74a5d862a2",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Virgo zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "bd5f97cd6063f63b57a066cfb94a86dabdf4a66653833b790adc292396ddab1f",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Virgo zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "978121b3f55aee5efe1c0c49ebc7eb543128ddd9eb8aee9720ec5fa84afd6aa3",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644914354": {
+   "aciklama": "Virgo zodiac printable with an original hand-drawn Virgo symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Virgo with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Virgo gift for birthdays and for anyone who loves astrology.\n\nVirgo: August 23 to September 22, Earth sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Virgo in the Name box only.\n✦ A date or short note (example: Sep 9): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR VIRGO\n✦ Virgo Wall Poster:\nhttps://www.etsy.com/listing/4644916692\n✦ Virgo & Virgo Wall Poster:\nhttps://www.etsy.com/listing/4570227104\n✦ Virgo & Virgo Printable:\nhttps://www.etsy.com/listing/4633976209\n✦ Virgo & Virgo 2027 Calendar:\nhttps://www.etsy.com/listing/4644625392",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Virgo printable poster on a tablet screen: gold Virgo symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "42b42256317f38d16b57442ba03e13c51a1e961ac8f94345cd3e8895a3a5b4dc"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Virgo and Taurus symbols join into one of the 12 small symbols around the Virgo artwork",
+     "sha256": "0f6a53d6807917bdbb9f73a256ccbdb82d0a7b2f8da25a0ee1d91b2fbf73be06"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Virgo printable: your name with a date or note, the sign name, or no text",
+     "sha256": "442ca0317009f1138e1a019f85cfbd985dc1df96494029ed41d301b914e670cc"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Virgo printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "6f7f42236792b271bf1008016aeab6a092eb7309c0c941a8bd5ed5b745138b49"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "f6dd71d9a90ecd0372a28a79b602d6a5097e0b13c28fc0a0768a39352cca3426"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "e058d38ee2690488af0a89575a35bd68cd1e5d0ff3dae50bccc07f5891e1e3d8"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Virgo artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "b6be976c17fd3b546321ab2dfdba7d0cba062ef8a3d7d230597c2f7a95ca7a1b"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Virgo design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "62f668f78bc1f7b75729cc845d835e8884e45495d10b1e5c62840eaba41bfb0f"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Virgo zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "dc9dbd7a95aff751018077a23637cc92e712035abf2d72a638de5fede2b3173c",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Virgo zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "e412144127e7493c6de7ef64fccd1efdef36ab4e5178bcd44dcd472f146583c3",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Virgo zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "957d23d910b3c14b8d8b231de244029b7d396832216d608d69bc1d5ea487a8ba",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Virgo zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "239b067d014c7e791c721b2591c19af408b4b248fba1867560c09c74a5d862a2",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Virgo zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "bd5f97cd6063f63b57a066cfb94a86dabdf4a66653833b790adc292396ddab1f",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Virgo zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "978121b3f55aee5efe1c0c49ebc7eb543128ddd9eb8aee9720ec5fa84afd6aa3",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644916944": {
+   "aciklama": "Personalized Libra zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Libra symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Libra with each zodiac sign. A meaningful Libra gift for birthdays and for anyone who loves astrology.\n\nLibra: September 23 to October 22, Air sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Libra in the Name box only.\n✦ A date or short note (example: Oct 8): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR LIBRA\n✦ Libra Printable Version:\nhttps://www.etsy.com/listing/4644914558\n✦ Libra & Libra Wall Poster:\nhttps://www.etsy.com/listing/4570201313\n✦ Libra & Libra Printable:\nhttps://www.etsy.com/listing/4633970477\n✦ Libra & Libra 2027 Calendar:\nhttps://www.etsy.com/listing/4644707332",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Libra zodiac poster in Midnight Blue: gold Libra symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "8148fcff833613c6a1028865260cd30fb72109d20b29f503c4d1c7fe9c59a970"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Libra and Taurus symbols join into one of the 12 small symbols around the Libra poster",
+     "sha256": "4a5ac9c551ff2c04c83698eafde9894c5ae14c78c5cae1aa8769ed3bb369612a"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Libra poster: your name with a date or note, the sign name, or no text",
+     "sha256": "0036d0ba6d91ee7ef2cd53061e74bf66cf77da9a08dcf5b6cf186abc861867c7"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Libra poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "6d05d836e0090741f12e93c90a1e243d48b1ced890bd6405f71d40edcf2049d4"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Libra poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "3f86504aae8d70c1883cf634b55fe79c270c5202ebdaf703f708a444a8271006"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "a7f9ef466a571767fd25098307127c2eeb1594c3a324a82d85df4320913da849"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Libra poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "671d9a1c77e11dc6cd6953e8d7e50c09d9127b474eefb1db271e91c0dc7d2606"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Libra poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "c92d4d4511b97c5603849e1f04d2dc2110396311e266e223b28a7375a8c2be5c"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Libra zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "1409cc431f0a57db5faed634f81492c6de6f6cb742d74d84ac36e0ebcc42494f",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Libra zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "7c568aea5c5428ca35d918d3501ef2e366385409075ac6df429e5f1fd7a9aab5",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Libra zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "aa195592d4ab1f2cdb47099ca2bcc71401ddcbf2bf0f46fce3232cf880876bb0",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Libra zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "e10c45a8d88e85b391cb135204c941fa2d7090181606fc5558252d0982e1653c",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Libra zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "6c9b3ca6fe20aed322cc6edce1045510be3cc83293eefe929b9ca9b6c87438cd",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Libra zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "8758b1b6e329053cf0e8c737d4c56592c862151d0c565df88cc79d05f184ab71",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644914558": {
+   "aciklama": "Libra zodiac printable with an original hand-drawn Libra symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Libra with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Libra gift for birthdays and for anyone who loves astrology.\n\nLibra: September 23 to October 22, Air sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Libra in the Name box only.\n✦ A date or short note (example: Oct 8): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR LIBRA\n✦ Libra Wall Poster:\nhttps://www.etsy.com/listing/4644916944\n✦ Libra & Libra Wall Poster:\nhttps://www.etsy.com/listing/4570201313\n✦ Libra & Libra Printable:\nhttps://www.etsy.com/listing/4633970477\n✦ Libra & Libra 2027 Calendar:\nhttps://www.etsy.com/listing/4644707332",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Libra printable poster on a tablet screen: gold Libra symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "cb6ed74cef7c057e0468f60f7b75fa87a586b88b65e09380b9d12735fe34def8"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Libra and Taurus symbols join into one of the 12 small symbols around the Libra artwork",
+     "sha256": "d3a3376933e3390de64b5a831671929d52753b908ffc83f3f241d066cf9bd466"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Libra printable: your name with a date or note, the sign name, or no text",
+     "sha256": "6670d1a51c3d8f3c17eb1525701c6c6adb049457336d4392594d0e62ecab67d8"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Libra printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "bef350ca29a1597098e957898653a4c54f53752fd44702e1d04c45ab32d3cd5b"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "a374e8144dcc6fdf2727c98e110a9336f21741f9a26caf462925b2106322f379"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "5a73a54c94f38e56f02b43a0c426cdce5b9171aed69fa50ee3fd46557ddc6fca"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Libra artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "5bc46398d56d13f6718c2fb989adda24cae6d2b57dc30d99eb49c95988cfc241"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Libra design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "92c6234cb595f700b0a63395ba2446ef55d54326532a26926903a650a3191240"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Libra zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "1409cc431f0a57db5faed634f81492c6de6f6cb742d74d84ac36e0ebcc42494f",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Libra zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "7c568aea5c5428ca35d918d3501ef2e366385409075ac6df429e5f1fd7a9aab5",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Libra zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "aa195592d4ab1f2cdb47099ca2bcc71401ddcbf2bf0f46fce3232cf880876bb0",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Libra zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "e10c45a8d88e85b391cb135204c941fa2d7090181606fc5558252d0982e1653c",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Libra zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "6c9b3ca6fe20aed322cc6edce1045510be3cc83293eefe929b9ca9b6c87438cd",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Libra zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "8758b1b6e329053cf0e8c737d4c56592c862151d0c565df88cc79d05f184ab71",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644925989": {
+   "aciklama": "Personalized Sagittarius zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Sagittarius symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Sagittarius with each zodiac sign. A meaningful Sagittarius gift for birthdays and for anyone who loves astrology.\n\nSagittarius: November 22 to December 21, Fire sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Sagittarius in the Name box only.\n✦ A date or short note (example: Dec 5): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR SAGITTARIUS\n✦ Sagittarius Printable Version:\nhttps://www.etsy.com/listing/4644923537\n✦ Sagittarius & Sagittarius Wall Poster:\nhttps://www.etsy.com/listing/4570206865\n✦ Sagittarius & Sagittarius Printable:\nhttps://www.etsy.com/listing/4633978400\n✦ Sagittarius & Sagittarius 2027 Calendar:\nhttps://www.etsy.com/listing/4644708690",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Sagittarius zodiac poster in Midnight Blue: gold Sagittarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "8cdc57c3e86f4083323bda068c69d0540de0de2484c288b997da42126f3a85fc"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Sagittarius and Taurus symbols join into one of the 12 small symbols around the Sagittarius poster",
+     "sha256": "cac70cd4732885ff6098cd5984269bfa9398d9aa1df429ffad73fa2d5e6b37fd"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Sagittarius poster: your name with a date or note, the sign name, or no text",
+     "sha256": "954469d9c65e21ea708ed6d32b832beea556e038f32f8720904b6708241565c9"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Sagittarius poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "051b97b3e18238435f8c416c68928f6b9a7d872f08bd22f2ae4380810c974e60"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Sagittarius poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "97e52e30632170c9843edf74135d41fea255e8180f1abba27befc5b19217cbf2"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "9c28e778dcdc9766292b9a2d2c27deeab6db8e22919c3d71eab2edd7bc9fa6cd"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Sagittarius poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "f44cbae025de9768e7c1fe75d1f12cc0e893ed2da9e3fc66940d33b09a744f69"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Sagittarius poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "86c3d1a3c0786345e2c11ec3397864f01ebf41e746230fdb7fd9bac80726d528"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Sagittarius zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "57451d5aab711998953bd276e2f667b620ee31aa4375387a997416ac1a820fcb",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Sagittarius zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "b4e4530dd62a865941ceb19aeb0609db79e0b542ff6e7b429813e8906d177e1d",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Sagittarius zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "ff1cab943eee1a3a6e7eb3bf41f785645c36412816260d34f68e960c28e5beed",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Sagittarius zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "a91bef16556e61889f936aff05b8f51022a7f53fdde17ef760947b6381f730b3",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Sagittarius zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "b76756398db6c41722ae85e87547daab03a33de78cc8c50b345930dcdda3dc2f",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Sagittarius zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "d9ee5d57910e2c266a21cf0237e9711f37cbc0ca0ef30be55fcf4cf046adf318",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644923537": {
+   "aciklama": "Sagittarius zodiac printable with an original hand-drawn Sagittarius symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Sagittarius with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Sagittarius gift for birthdays and for anyone who loves astrology.\n\nSagittarius: November 22 to December 21, Fire sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Sagittarius in the Name box only.\n✦ A date or short note (example: Dec 5): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR SAGITTARIUS\n✦ Sagittarius Wall Poster:\nhttps://www.etsy.com/listing/4644925989\n✦ Sagittarius & Sagittarius Wall Poster:\nhttps://www.etsy.com/listing/4570206865\n✦ Sagittarius & Sagittarius Printable:\nhttps://www.etsy.com/listing/4633978400\n✦ Sagittarius & Sagittarius 2027 Calendar:\nhttps://www.etsy.com/listing/4644708690",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Sagittarius printable poster on a tablet screen: gold Sagittarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "15bf71dbaf9cdb5118ad7d0614b0355c7a74e34a870fdb1b61b507af5fb4849c"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Sagittarius and Taurus symbols join into one of the 12 small symbols around the Sagittarius artwork",
+     "sha256": "9ef273254800ad82b5b86646cc1d778787fe1f84fae66f4e1ca96844f60d666c"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Sagittarius printable: your name with a date or note, the sign name, or no text",
+     "sha256": "fdefe3480d152dafa6984c8fdaa0b15be15c9d3cfaea31d776a452df02165df7"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Sagittarius printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "910ca5e0f1063f61c051490373ddd7efbbcca3035830767ee61745c38bf3ec15"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "87dd9b3364feca138f259b5f5d69ba36235a5b5c7e92009bb046ec140a33deb1"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "db58b9ff3a6ad616f3c6226000f53477e19846eb07b80cdd316a3904cf495e1d"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Sagittarius artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "e6af2319ba23a2ad030680ca8cc93c93622d07d7a654daf6429dbf3f55c2cd9e"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Sagittarius design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "dd4af7333420cfc71204153a11d070191a1a73327f90b113587f2973cdf633a1"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Sagittarius zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "57451d5aab711998953bd276e2f667b620ee31aa4375387a997416ac1a820fcb",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Sagittarius zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "b4e4530dd62a865941ceb19aeb0609db79e0b542ff6e7b429813e8906d177e1d",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Sagittarius zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "ff1cab943eee1a3a6e7eb3bf41f785645c36412816260d34f68e960c28e5beed",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Sagittarius zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "a91bef16556e61889f936aff05b8f51022a7f53fdde17ef760947b6381f730b3",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Sagittarius zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "b76756398db6c41722ae85e87547daab03a33de78cc8c50b345930dcdda3dc2f",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Sagittarius zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "d9ee5d57910e2c266a21cf0237e9711f37cbc0ca0ef30be55fcf4cf046adf318",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644917676": {
+   "aciklama": "Personalized Capricorn zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Capricorn symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Capricorn with each zodiac sign. A meaningful Capricorn gift for birthdays and for anyone who loves astrology.\n\nCapricorn: December 22 to January 19, Earth sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Capricorn in the Name box only.\n✦ A date or short note (example: Jan 9): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR CAPRICORN\n✦ Capricorn Printable Version:\nhttps://www.etsy.com/listing/4644914976\n✦ Capricorn & Capricorn Wall Poster:\nhttps://www.etsy.com/listing/4570161266\n✦ Capricorn & Capricorn Printable:\nhttps://www.etsy.com/listing/4633968740\n✦ Capricorn & Capricorn 2027 Calendar:\nhttps://www.etsy.com/listing/4644713093",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Capricorn zodiac poster in Midnight Blue: gold Capricorn symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "43262db4c4ca8fa55f29a9951133ef7b574f9f4ccd0a58e121990fff044b029d"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Capricorn and Taurus symbols join into one of the 12 small symbols around the Capricorn poster",
+     "sha256": "ca124f2824aaacbbe090e49d35c34b82b3e2a81adb2459c110c06b22cac52e14"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Capricorn poster: your name with a date or note, the sign name, or no text",
+     "sha256": "c8e022fed3b91000d224b07e535f26691493455526447c5630663ef88af2d973"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Capricorn poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "f7e6b0e24fcffd6446d0ca5663c56abf90a16c63d3eae211a509e63fef050731"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Capricorn poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "31dad48d3ea4941e58991e937de45ae1bafbdbe195ae533529ef688c1f7fc3f7"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "02385c49fcb66ee3ab8beabf128910a5fe1f5dbba898db44bc71c774990a9017"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Capricorn poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "8f77e2c822391fdf22fe00d3a6535d5675a818a57acb3e82f708b9f9bd9cfdbc"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Capricorn poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "67d6acba777bb64e36edfd1da840174055c96578407078a114cfe79e341eb0bb"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Capricorn zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "21718bd12dea8a2b1cb087aa378bcb125dc570938d2e0c4b0d792f60d5fde646",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Capricorn zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "fa98b87c502e665122c0508adeb5fc410a6f3214b512c6805564cd697b37d33f",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Capricorn zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "0b0db2dc17c99433f6ad2d81dc6179b5a848b76765de3345739f7c856e12976f",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Capricorn zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "7a64586af5bd8211805fd001c64bbb9eced2c3da25ba486a91f418a169bbd3a6",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Capricorn zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "81ac56e34b8b482893d8eac6dc54f036d21bba5ffa6d580d87d90953c1901ab4",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Capricorn zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "84ad3a891f9bd8e208b96b730deea457ff31a12f7e40079399f31d2931ab8110",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644914976": {
+   "aciklama": "Capricorn zodiac printable with an original hand-drawn Capricorn symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Capricorn with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Capricorn gift for birthdays and for anyone who loves astrology.\n\nCapricorn: December 22 to January 19, Earth sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Capricorn in the Name box only.\n✦ A date or short note (example: Jan 9): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR CAPRICORN\n✦ Capricorn Wall Poster:\nhttps://www.etsy.com/listing/4644917676\n✦ Capricorn & Capricorn Wall Poster:\nhttps://www.etsy.com/listing/4570161266\n✦ Capricorn & Capricorn Printable:\nhttps://www.etsy.com/listing/4633968740\n✦ Capricorn & Capricorn 2027 Calendar:\nhttps://www.etsy.com/listing/4644713093",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Capricorn printable poster on a tablet screen: gold Capricorn symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "62602c3a8a3fdb2182d0ca4989162312bb1c178de22e669ccbbac38d298bc787"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Capricorn and Taurus symbols join into one of the 12 small symbols around the Capricorn artwork",
+     "sha256": "c5583b0306721414e1c009d9b9c8d277c5d9f159bfc3dd46e5e0f950dfe4ba7c"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Capricorn printable: your name with a date or note, the sign name, or no text",
+     "sha256": "7ae65efd8d161361aed39bcef12dbdc2bb92a3888568caa3d946de3f5c06b89a"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Capricorn printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "c00cbcddd813c9946dca379ba69d233efdae8dfb7bcbf6b6d53304b2c46d0b6a"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "31b1d8d643718ded77fe811b4377c8b77d159cceee1434d72706aed1d9f8e14c"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "fc6fbc647b239ca48044d0715288070aaa23eeacf8c7cb91c271093b31d37df5"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Capricorn artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "c94a79d707667f4c6e9f8d88a5f03a381102334d9e2f1ad5091e9a87bf8041a6"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Capricorn design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "90d0399d676fc0a6a6f8389eb91853327e6b871ae16284c9a5ca9fcfc7c1e04e"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Capricorn zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "21718bd12dea8a2b1cb087aa378bcb125dc570938d2e0c4b0d792f60d5fde646",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Capricorn zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "fa98b87c502e665122c0508adeb5fc410a6f3214b512c6805564cd697b37d33f",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Capricorn zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "0b0db2dc17c99433f6ad2d81dc6179b5a848b76765de3345739f7c856e12976f",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Capricorn zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "7a64586af5bd8211805fd001c64bbb9eced2c3da25ba486a91f418a169bbd3a6",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Capricorn zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "81ac56e34b8b482893d8eac6dc54f036d21bba5ffa6d580d87d90953c1901ab4",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Capricorn zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "84ad3a891f9bd8e208b96b730deea457ff31a12f7e40079399f31d2931ab8110",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644926433": {
+   "aciklama": "Personalized Aquarius zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Aquarius symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Aquarius with each zodiac sign. A meaningful Aquarius gift for birthdays and for anyone who loves astrology.\n\nAquarius: January 20 to February 18, Air sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Aquarius in the Name box only.\n✦ A date or short note (example: Feb 6): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR AQUARIUS\n✦ Aquarius Printable Version:\nhttps://www.etsy.com/listing/4644915186\n✦ Aquarius & Aquarius Wall Poster:\nhttps://www.etsy.com/listing/4570110121\n✦ Aquarius & Aquarius Printable:\nhttps://www.etsy.com/listing/4633955297\n✦ Aquarius & Aquarius 2027 Calendar:\nhttps://www.etsy.com/listing/4644709271",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Aquarius zodiac poster in Midnight Blue: gold Aquarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "f519e7af7603592121cd1f37eeb158284ed5c039a99a1d3739a430da7114dfb1"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Aquarius and Taurus symbols join into one of the 12 small symbols around the Aquarius poster",
+     "sha256": "7424b4eacf0ad2bc55ee1687a75538e6ddd6f5f51b1908d2bb1575bef6f56b9d"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Aquarius poster: your name with a date or note, the sign name, or no text",
+     "sha256": "8763fceca2e0868229ce83d81490801863120775203ab01afee2e49b8b2663f9"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Aquarius poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "81ba49f71035bd06bf061ee530d96c6e7ac3229dce522635eb8d470e445deba1"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Aquarius poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "2aa0e8ef7f05e14dc2ec1a8c9aa31fa4699b6722883d159b8ae31404ed475194"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "ec293ff924b84c6b561a0d6654ab4420c1abad15df35294eaa544ce4f34fd7d5"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Aquarius poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "2789219e35e22c1f1779ef168e567277ecf210eb72457a6b333735b62ee0939e"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Aquarius poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "d485078131a135e3643871b73be2684b9165fef4982030ae6ba6665a26fa6adb"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Aquarius zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "e4f3c9a055ecab2d9c2d71bb60c5ced9c08ff39a4d8a39b87755ae4f87edfe19",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Aquarius zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "8183db060df3480d7a3d4a1453d87311891cbd12557185ba9a1b7795da2cea7a",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Aquarius zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "5204447d4397f08b6f92e425ba904a086a7f4bc8db856e38851df8804c779ea5",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Aquarius zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "87a8d0ab5aed54e122238f6c87268daac0ddc1594dc44a207bb129d33212084c",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Aquarius zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "93557fd4585285605ea2c473e3bb58523609bfcde7008f8dce483da616428dd3",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Aquarius zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "9cb748487d0ffe06d39161b7bca48d1fe7a5923186af975b2ead4d9de2114c80",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644915186": {
+   "aciklama": "Aquarius zodiac printable with an original hand-drawn Aquarius symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Aquarius with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Aquarius gift for birthdays and for anyone who loves astrology.\n\nAquarius: January 20 to February 18, Air sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Aquarius in the Name box only.\n✦ A date or short note (example: Feb 6): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR AQUARIUS\n✦ Aquarius Wall Poster:\nhttps://www.etsy.com/listing/4644926433\n✦ Aquarius & Aquarius Wall Poster:\nhttps://www.etsy.com/listing/4570110121\n✦ Aquarius & Aquarius Printable:\nhttps://www.etsy.com/listing/4633955297\n✦ Aquarius & Aquarius 2027 Calendar:\nhttps://www.etsy.com/listing/4644709271",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Aquarius printable poster on a tablet screen: gold Aquarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "5b297f1e7f6846e4720f9e92dbd6e1d299fdf3053f81b203518a0b5799993794"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Aquarius and Taurus symbols join into one of the 12 small symbols around the Aquarius artwork",
+     "sha256": "f9b757ea979965207c280603b08ec51624497d474519f41e110043acda9954c5"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Aquarius printable: your name with a date or note, the sign name, or no text",
+     "sha256": "e18ac60ec20e0fa66bb136a9f9ef92f27619d3bd1187e73a3d7a9ba8664f29b5"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Aquarius printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "cf0b1b887fed5a4bc9f9b522ef976c855df49782fbdca1d61c79841d56ccd175"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "f18a126aed738eddc9c9d026f666cac20aee579eac08abb7b188b7e534b23257"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "a86cb0d3977b30e77fe0fb9af544fb6952d6b2f17b4e12286acbda3e19724e62"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Aquarius artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "3cd29098dd91cc1ed90ffcbb53f5bcb2d98636d0a9da28dab4da2bdd86b6c2a7"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Aquarius design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "189a706d4a34dc8e4da922e21f879f18e07dd5abc5824d899c59f21781cbf358"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Aquarius zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "e4f3c9a055ecab2d9c2d71bb60c5ced9c08ff39a4d8a39b87755ae4f87edfe19",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Aquarius zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "8183db060df3480d7a3d4a1453d87311891cbd12557185ba9a1b7795da2cea7a",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Aquarius zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "5204447d4397f08b6f92e425ba904a086a7f4bc8db856e38851df8804c779ea5",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Aquarius zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "87a8d0ab5aed54e122238f6c87268daac0ddc1594dc44a207bb129d33212084c",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Aquarius zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "93557fd4585285605ea2c473e3bb58523609bfcde7008f8dce483da616428dd3",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Aquarius zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "9cb748487d0ffe06d39161b7bca48d1fe7a5923186af975b2ead4d9de2114c80",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644926621": {
+   "aciklama": "Personalized Pisces zodiac poster, printed on matte art paper and shipped unframed. Add a name and a date, or keep it as art with no text. The original hand-drawn Pisces symbol sits at the center inside a golden eclipse arc, surrounded by 12 small symbols that pair Pisces with each zodiac sign. A meaningful Pisces gift for birthdays and for anyone who loves astrology.\n\nPisces: February 19 to March 20, Water sign.\n\nHOW TO ORDER\n✦ Choose a size.\n✦ Choose your color twice: pick the same color under Primary color and under Background Color. Colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream. If the two colors differ, we will message you before we print.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We print the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Pisces in the Name box only.\n✦ A date or short note (example: Mar 8): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nPREVIEW\nWe send a preview via Etsy Messages within 12 hours. You can change the name, note or color before you approve. To change the size, message us first. No reply within 48 hours? We print it as shown.\n\nSIZES\n✦ 13 wall art sizes\n✦ Inches: 5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36\n✦ A sizes: A4 (8.3 x 11.7 in), A3 (11.7 x 16.5 in), A2 (16.5 x 23.4 in)\n\nPRINT AND SHIPPING\n✦ FREE US SHIPPING on all sizes.\n✦ Printed to order on matte art paper, vertical format, and packed in protective packaging.\n✦ Prints ship unframed. Frame not included.\n✦ We print your poster after you approve the preview, or after 48 hours with no reply. For your delivery date, see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ A4 is printed in Europe, so it suits European orders best and can take longer to reach the US.\n\nRETURNS\nEvery print is made to order, so it can't be returned or exchanged. Damaged on arrival? Send a photo within 7 days and we'll replace it free of charge.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil or raised ink. It looks softer on Pure White and Light Cream. Colors may vary slightly by screen.\n✦ All twelve zodiac signs are available separately in our shop.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR PISCES\n✦ Pisces Printable Version:\nhttps://www.etsy.com/listing/4644915406\n✦ Pisces & Pisces Wall Poster:\nhttps://www.etsy.com/listing/4570204167\n✦ Pisces & Pisces Printable:\nhttps://www.etsy.com/listing/4633971887\n✦ Pisces & Pisces 2027 Calendar:\nhttps://www.etsy.com/listing/4644716965",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Pisces zodiac poster in Midnight Blue: gold Pisces symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "a1487ba8d801a9f78174d0d722ac9fc26f0b09f3fd04ce542a0e4cc7cca0992d"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Pisces and Taurus symbols join into one of the 12 small symbols around the Pisces poster",
+     "sha256": "84bb98a9edaaa59e17b8cb012b39ed2c48e96bd306bac2cbaa4f593ec7097a15"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Pisces poster: your name with a date or note, the sign name, or no text",
+     "sha256": "82369b38603c9726c516bef31081576c2e93292c9255d414673000dea3cd0323"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Pisces poster in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "8cbc26e7e3d43a159117fbf7f9e957a478cc4417beaccb8e66a47c045706e5b1"
+    },
+    {
+     "dosya": "05_13_POSTER_BOYUTU.jpg",
+     "alt": "13 Pisces poster sizes from 5x7 to 24x36 inches shown to the same scale, including A4, A3 and A2",
+     "sha256": "6a30ef0f6f1f3ac9024d42ec69315b0226370e55d8eeed35e90542530ab519ea"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose size and color, pick the same color under Primary color and Background Color, add an optional name and note, poster is printed and shipped",
+     "sha256": "5cae94b87b8f8082f4f9f2209b3d51f13a13a39031b02f8bc073cf9e9f28cf7f"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Pisces poster sizes 8x10, 11x14, 16x20 and 24x36 inches drawn to scale above an 84-inch sofa",
+     "sha256": "f01a8ccdf5034bb36378dd2c5fb7c37d2459e1b2b81ea77425002325903373b7"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: one unframed Pisces poster on matte art paper, example with the name Olivia and a birth date",
+     "sha256": "f2ba671c7e5f662fe004240ebc01babdcbb8652494c393d33b830d404213ac36"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Pisces zodiac poster in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "669b5032d668631553dbbd1954cf9de0a3e8d5d0f7e2474b19153052c7f373d0",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Pisces zodiac poster in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "65f3613fea40cfe11ee30529f0a974d44bb5f39ec46b793c19c98b7e255490dc",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Pisces zodiac poster in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "437f0760f7a1b530e42396fc7bf2820cf330b355e096b36f852fc6a5ecaf3abf",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Pisces zodiac poster in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "42671ff8e5778f2f373e2bfa28d89630441254c1efbeaf580493ef27ac71b6c9",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Pisces zodiac poster in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "2fc502715ea6c81218d4bfef846e5bf38e2e173085c7cb0504cdbf4b429fe008",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Pisces zodiac poster in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "6475a2cdf1f4f62b718b4a4ed6e12d0eeca4dc63d65f5323d419cf85eb040443",
+     "renk": "Light Cream"
+    }
+   ]
+  },
+  "4644915406": {
+   "aciklama": "Pisces zodiac printable with an original hand-drawn Pisces symbol at the center, framed by an eclipse and surrounded by 12 small symbols that pair Pisces with each zodiac sign. This is a digital download made for your order. No physical print is shipped. Add a name and a date, or keep it as art with no text. A meaningful Pisces gift for birthdays and for anyone who loves astrology.\n\nPisces: February 19 to March 20, Water sign.\n\nHOW TO ORDER\n✦ Choose a color: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night or Light Cream.\n\nHOW TO PERSONALIZE (OPTIONAL)\nBoth text boxes are optional, so you choose how it looks:\n✦ No text: leave both boxes empty (please do not type \"none\" or \"N/A\"). We make the artwork with no name and no note.\n✦ Your name: type any name in the Name box. We do not add the sign name below it.\n✦ The sign name: type Pisces in the Name box only.\n✦ A date or short note (example: Mar 8): type it in the Birth Date or Short Note box. It goes below the name, or stands alone if the Name box is blank.\nName: up to 11 characters including spaces, printed in capitals. Accented letters such as É or Ñ are fine. Note: up to 35 characters, printed as you type it. No emoji, hearts or stars in either box. Please check your spelling.\n\nYOUR FILES\n✦ High resolution PDF and JPG files, made for your order\n✦ 2:3 ratio (4x6, 8x12, 12x18, 16x24, 24x36 in)\n✦ 3:4 ratio (6x8, 9x12, 12x16, 18x24 in)\n✦ 4:5 ratio (4x5, 8x10, 16x20 in)\n✦ 11x14 in and A sizes up to A3\n✦ One design per shape, set to its largest size. Print it smaller to fit any size in that shape.\n✦ A Pure White copy of every shape for easy home printing (if you choose Pure White, you get one design per shape)\n✦ Your files arrive as 4 ZIP folders (2:3, 3:4, 4:5, and 11x14 with A sizes) plus 1 print and framing guide PDF. ZIP folders open on any computer and on most phones.\n\nDELIVERY\nWe prepare your files and deliver them within 12 hours. You will find them in your Etsy account under Purchases and Reviews. Download your files in a web browser on your phone or computer, because the Etsy app cannot download them. There is no preview for this item, so please check your spelling and your color before you order.\n\nRETURNS\nPersonalized digital files can't be returned once delivered. Noticed a mistake? Message us and we will fix it.\n\nGOOD TO KNOW\n✦ The gold look is a printed color, not metallic foil. It looks softer on Pure White and Light Cream. Colors may vary by screen, paper and printer.\n✦ For personal use and gifting only.\n✦ Questions before or after ordering? Please message us and we will help.\n\nARTWORK NOTE\nEvery symbol is an original hand-drawn AstroLoveArt design. The room and shelf scenes are digital mockups for display.\n\nMORE FOR PISCES\n✦ Pisces Wall Poster:\nhttps://www.etsy.com/listing/4644926621\n✦ Pisces & Pisces Wall Poster:\nhttps://www.etsy.com/listing/4570204167\n✦ Pisces & Pisces Printable:\nhttps://www.etsy.com/listing/4633971887\n✦ Pisces & Pisces 2027 Calendar:\nhttps://www.etsy.com/listing/4644716965",
+   "gorseller": [
+    {
+     "dosya": "01_KAPAK.jpg",
+     "alt": "Pisces printable poster on a tablet screen: gold Pisces symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
+     "sha256": "60d266c723ead89ba9f5158e6c5d084b4476ae396b7f086d2246316e35906ce9"
+    },
+    {
+     "dosya": "02_TASARIM_HIKAYESI.jpg",
+     "alt": "How the design is made: the Pisces and Taurus symbols join into one of the 12 small symbols around the Pisces artwork",
+     "sha256": "0eb9338fe565fa6145e54d2ebdf33b97fd33a625efbd04203465c1ada8e314ab"
+    },
+    {
+     "dosya": "03_KISISELLESTIRME.jpg",
+     "alt": "Three looks for the Pisces printable: your name with a date or note, the sign name, or no text",
+     "sha256": "106179629c26b7f4f45e9d6ecb1f33f96ab095670e93715db680ca61262dae3e"
+    },
+    {
+     "dosya": "04_6_RENK.jpg",
+     "alt": "Pisces printable in 6 background colors: Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night and Light Cream",
+     "sha256": "ac6b8d410c7c8b338b35319ebd1a47960f6f7bc95b26aacfa18f80656fd890d0"
+    },
+    {
+     "dosya": "05_BOYLAR.jpg",
+     "alt": "Five print shapes shown to the same scale: 2:3, 3:4, 4:5, A sizes and 11x14 inches",
+     "sha256": "14476469b4aed8e83071b5a0b97ca703cdddff2ac3b923ddcfbe6e73a723984b"
+    },
+    {
+     "dosya": "06_NASIL_CALISIR.jpg",
+     "alt": "How it works: choose a color, add an optional name and note, download and print. 4 ZIP folders and a print and framing guide PDF",
+     "sha256": "de885368e3499e339a30c39071aaa50752753d7fb05f69149744aeccd995248a"
+    },
+    {
+     "dosya": "07_DUVARDA_BOY.jpg",
+     "alt": "Pisces artwork printed at 8x10, 11x14, 16x20 and 24x36 inches, drawn to scale above an 84-inch sofa",
+     "sha256": "e92ed0d339dcbfde6afc9afc74efe4f6355d18ef554bac6f41234880f0618fa4"
+    },
+    {
+     "dosya": "08_NE_ALACAKSINIZ.jpg",
+     "alt": "What you receive: Pisces design in 5 shapes as PDF and JPG, a Pure White copy and a print and framing guide. Example with the name Olivia. No printed poster",
+     "sha256": "b45d7f9aae01b0bc17a56f6af9204f1669aba09f46e509aea26145faba1adef5"
+    },
+    {
+     "dosya": "09_MIDNIGHT_BLUE.jpg",
+     "alt": "Pisces zodiac printable in Midnight Blue, shown with the sample name Olivia and a birth date",
+     "sha256": "669b5032d668631553dbbd1954cf9de0a3e8d5d0f7e2474b19153052c7f373d0",
+     "renk": "Midnight Blue"
+    },
+    {
+     "dosya": "10_DEEP_BLACK.jpg",
+     "alt": "Pisces zodiac printable in Deep Black, shown with the sample name Olivia and a birth date",
+     "sha256": "65f3613fea40cfe11ee30529f0a974d44bb5f39ec46b793c19c98b7e255490dc",
+     "renk": "Deep Black"
+    },
+    {
+     "dosya": "11_PURE_WHITE.jpg",
+     "alt": "Pisces zodiac printable in Pure White, shown with the sample name Olivia and a birth date",
+     "sha256": "437f0760f7a1b530e42396fc7bf2820cf330b355e096b36f852fc6a5ecaf3abf",
+     "renk": "Pure White"
+    },
+    {
+     "dosya": "12_BURGUNDY_NIGHT.jpg",
+     "alt": "Pisces zodiac printable in Burgundy Night, shown with the sample name Olivia and a birth date",
+     "sha256": "42671ff8e5778f2f373e2bfa28d89630441254c1efbeaf580493ef27ac71b6c9",
+     "renk": "Burgundy Night"
+    },
+    {
+     "dosya": "13_EMERALD_NIGHT.jpg",
+     "alt": "Pisces zodiac printable in Emerald Night, shown with the sample name Olivia and a birth date",
+     "sha256": "2fc502715ea6c81218d4bfef846e5bf38e2e173085c7cb0504cdbf4b429fe008",
+     "renk": "Emerald Night"
+    },
+    {
+     "dosya": "14_LIGHT_CREAM.jpg",
+     "alt": "Pisces zodiac printable in Light Cream, shown with the sample name Olivia and a birth date",
+     "sha256": "6475a2cdf1f4f62b718b4a4ed6e12d0eeca4dc63d65f5323d419cf85eb040443",
+     "renk": "Light Cream"
+    }
+   ]
+  }
+ }
+}
