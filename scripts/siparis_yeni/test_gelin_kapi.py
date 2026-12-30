@@ -1,4 +1,4 @@
-"""Gelin partisi kapisinin iki parcasi, sahte cizimle: sembol satirini bulma (28 Ara: iki uzun isim) ve kesilen onceden dolu cevap (28 Ara: 58 buyuk harf)"""
+"""Gelin partisi kapisinin parcalari, sahte cizimle: Yengecli ciftin hikaye karti (30 Ara); sembol satirini bulma (28 Ara: iki uzun isim) ve kesilen onceden dolu cevap (28 Ara: 58 buyuk harf)"""
 import tempfile
 from pathlib import Path
 
@@ -34,6 +34,14 @@ for y0 in (560, 580, 685, 700):
 bekle("fazla buyuk sembol satiri kabul edilmez", OK.sembol_seridi(kart(620, h=170)).shape[0] == 1)
 bekle("sembol yoksa bulunmaz", OK.sembol_seridi(kart(620, iki=False)).shape[0] == 1)
 bekle("yarisi silinmis sembol satiri bulunmaz", OK.sembol_seridi(kart(620, h=60)).shape[0] == 1)
+
+
+H = "One evening, {}, the most {} in town, walked into . There stood {}, a true {} with eyes, holding ."
+for sa, x, sb, y, bek in (("Leo", "Leo", "Pisces", "Pisces", True), ("Cancer", "crab", "Leo", "Leo", True), ("Leo", "Leo", "Cancer", "crab at heart", True), ("Cancer", "crab", "Cancer", "crab at heart", True),
+                          ("Cancer", "Cancer", "Leo", "Leo", False), ("Leo", "Leo", "Cancer", "Cancer", False), ("Leo", "crab", "Pisces", "Pisces", False), ("Leo", "Leo", "Pisces", "crab at heart", False),
+                          ("Leo", "Pisces", "Pisces", "Leo", False), ("Cancer", "crab at heart", "Leo", "Leo", False)):
+    bekle(f"hikaye karti {sa} + {sb}, yazan {x} + {y}: {'gecer' if bek else 'kalir'}", OK.hikaye_burcu(H.format("Mia", x, "Jack", y), "Mia", sa, "Jack", sb) == bek)
+bekle("hikaye karti: isimler yer degismis, kalir", not OK.hikaye_burcu(H.format("Jack", "crab", "Mia", "Leo"), "Mia", "Cancer", "Jack", "Leo"))
 
 
 def sayfa(yol, metin_en, pt=20):

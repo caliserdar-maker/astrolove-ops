@@ -403,6 +403,11 @@ def sembol_seridi(J):
     return J[500 + band[0][0] - 4:500 + band[0][-1] + 5]
 
 
+def hikaye_burcu(sayfa, A, SA, B, SB):
+    """10. karttaki hikaye her ismin yanina kendi burcunu yazar. Urun Yengec icin bilerek "crab" / "crab at heart" der ("Cancer" hastalik adidir; oyun3.py): 30 Ara'ya kadar kapi "Cancer" arayip Yengecli her siparisi durduruyordu"""
+    return f"{A}, the most {'crab' if SA == 'Cancer' else SA} in town" in sayfa and f"{B}, a true {'crab at heart' if SB == 'Cancer' else SB} with" in sayfa
+
+
 def _gelinoyun(i, T, K, g):
     d, E = pdf_kapi.duz, i["etkinlik"]
     A, B, SA, SB = d(i["isim1"]), d(i["isim2"]), i["burc1"], i["burc2"]
@@ -442,7 +447,7 @@ def _gelinoyun(i, T, K, g):
                 yok = [m + 1 for m, c in enumerate(p.sayfa) if cift not in sik(c) or (sik(E) not in sik(c) and "Find Your Sign" not in c)]
                 o[f"{x}: her sayfada iki isim ve etkinlik"] = (not yok, yok)
                 k = p.sayfa[-13:]
-                o[f"{x}: isim-burc cumleleri"] = (f"{A}, the most {SA} in town" in k[9] and f"{B}, a true {SB} with" in k[9] and (f"shares {A}'s sign: {SA}" in k[4] or (es and SA in k[4])), None)
+                o[f"{x}: isim-burc cumleleri"] = (hikaye_burcu(k[9], A, SA, B, SB) and (f"shares {A}'s sign: {SA}" in k[4] or (es and SA in k[4])), None)
                 o[f"{x}: hazirlik ve burc bilgisi sayfalari"] = (s == 13 or f"Bonus: the {iki}, the couple's own symbol." in p.sayfa[2], None)
                 if s == 20:
                     satir = [*(f"{m} {q} {d(c)}" for m, (q, c) in enumerate(zip(SORU7, i["cevap"]), 1)), *(f"{m} {n_}'s birthday month? {i[f'dogum{m - 8}'].split()[0]}" for m, n_ in ((9, A), (10, B)))]
