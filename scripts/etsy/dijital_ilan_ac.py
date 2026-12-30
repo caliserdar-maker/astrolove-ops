@@ -10,7 +10,8 @@ acildiktan sonra ELLE DEGISTIRILMEZ (ozet tutmazsa DUR), cunku taslaga updateLis
                   (dosya sayisi ayni; gorsel sayisi ayni ya da FAZLA, fazlasi sona eklenir, azaltma ve eski sayiya geri donus yok); ilan taslak kalir. Yarida kalirsa ayni komutla kaldigi yerden surer. Eski dosyalar --eski klasorunde ozetle dogrulanmadan (yedek) hicbir sey yazilmaz.
   --mod yayin   : --confirm DIJITAL_ILAN_YAYIN + Serdar'in GitHub onayi. Sirayla: kapilar (Serdar'in o urune ozel onayi _yeni.json'da, eksik listesi bos, siparis yolu hazir, metin
                   temiz, linkler yayinda), gerekiyorsa degistir, taslagin her alani dogru mu, TEK istekle yayin + yeni baslik / aciklama / etiket, yayindaki ilan geri okunur -> YAYIN.json.
-dijital_<urun>_yeni.json: {"yayin": {"onay": "Serdar 24 Ara 2026 10:00: \\"sozu\\"", "eksik": []}} + yalniz degisecekler: "gorseller", "dosyalar", "baslik", "aciklama", "etiketler".
+dijital_<urun>_yeni.json: {"yayin": {"onay": "Serdar 24 Ara 2026 10:00: \\"sozu\\"", "eksik": []}} + yalniz degisecekler: "gorseller", "dosyalar", "baslik", "aciklama", "etiketler", "fiyat".
+"fiyat" (liste fiyati, USD; Serdar 30 Ara 2026 21:53 "İndirimli 9.99 olsun ya": yuzde 20 indirimle .99 bitmeli): yayin istegi fiyat tasimaz, bu yuzden --mod yayin fiyati yayindan hemen once, ilan hala TASLAKKEN envanter kaydina yazar ve geri okur; --mod kontrol ayni kaydi yalniz okuyup dener. Fiyat taslaga yazildiktan sonra karar degisirse DURUM.json'daki "fiyat_yazim" ve ana plan birlikte ele alinir (arac durur, yazmaz).
 "yayin" yalniz --mod yayin icin sarttir; "eksik": yayindan once yapilmasi gerekenler, bosalmadan yayin yok. Yayindan sonra liste dijital_<urun>.json'a islenir, _yeni.json silinir.
 SIPARISE OZEL urun (planda "sorular" var; iki telefon, Serdar 23 Ara 2026 19:17 "ok", 7.99 USD yalniz taslak): dosya siparisten sonra hazirlanir, ilanda
 dosya YOKTUR (canli 78 kisisel dijital ilan gibi), when_made = made_to_order ve en fazla 5 kisisellestirme sorusu yazilir. Sorusuz planda davranis degismez.
@@ -48,6 +49,7 @@ ISTEK, OKU_TUR = 120 + E.KAPAT_ISTEK, 6                  # KAPAT_ISTEK: taslak b
 DOSYA_OLCULDU = True                                    # gercek Etsy'de olculdu (24 Ara 2026, kosu 51615380782, taslak 4647639934): 5 dosya degisti, sira tabani 1, son sira 5, adlar ve baytlar geri okumada ayni
 ISTEK_DEGISTIR = 200 + E.KAPAT_ISTEK                                    # bayat okumalarla (her yazimdan sonra 4 okuma) olculen 167 + pay
 ISTEK_EK_GORSEL = 10                                    # sona eklenen her gorsel icin ek pay (tahmin: 1 yazim + bayat okumalar)
+ISTEK_FIYAT = 40                                        # taslakta fiyat yazimi: 2 okuma + en cok 3 yazim (5xx) + en cok 6 tur x 2 geri okuma + ikinci taslak kontrolu + pay
 ISTEK_YAYIN = 120                                       # degistir haric yayin adimi (iki ayni baslik taramasi, linkler, taslak ve yayin kontrolu)
 # 23 / 24 Ara'da bu surumden once acilan taslaklarin DURUM.json'unda liste ozeti yok: taslagi acan kosudaki dijital_<urun>.json'un ozeti (sonrakiler DURUM'a yazar)
 ILK_OZET = {"4647267092": "eaf0621f9d7c0adc906d92df0af79ccc3041496db9a6011205cb810b50ca0595",
@@ -75,6 +77,7 @@ class Istemci(A.Istemci):
     Guncelleme yalniz --mod yayin'da, yalniz yayin aninda ve yalniz yayin_govde() ile."""
     sil_izni = None
     yayin_modu = False
+    fiyat_izni = None          # gonderilebilecek tek envanter govdesi (yalniz fiyat_yaz acar)
     _yayin = False
 
     @property
@@ -97,6 +100,7 @@ class Istemci(A.Istemci):
                 or (m == "PUT" and re.fullmatch(rf"/shops/\d+/listings/{l}/properties/\d+", yol)) \
                 or (m == "POST" and bool(A.PLAN.get("sorular")) and re.fullmatch(rf"/shops/\d+/listings/{l}/{re.escape(KISISEL)}", yol))
             ok = ok or (m == "DELETE" and type(self.sil_izni) is int and re.fullmatch(rf"/shops/\d+/listings/{l}/files/{self.sil_izni}", yol))
+            ok = ok or (self.yayin_modu and self.fiyat_izni is not None and m == "PUT" and yol == f"/listings/{l}/inventory" and veri == self.fiyat_izni)
             ok = ok or (self.yayin_izni and m == "PATCH" and re.fullmatch(rf"/shops/\d+/listings/{l}", yol) and veri == yayin_govde())
         if not ok:
             raise SystemExit(f"YASAK yazma: {m} {yol}")
@@ -154,13 +158,15 @@ def plan_kur(urun, ek=None):
 
 
 def yeni_liste(urun):
-    """dijital_<urun>_yeni.json: yayinla birlikte degisecekler. Fiyat, ayar, soru, ozellik burada olamaz (yayin istegi tasimaz). Dosya yoksa None."""
+    """dijital_<urun>_yeni.json: yayinla birlikte degisecekler. Ayar, soru, ozellik burada olamaz (yayin istegi tasimaz); fiyat taslaga ayrica yazilir (fiyat_yaz). Dosya yoksa None."""
     p = Path(PLAN_KOK, f"dijital_{urun}_yeni.json")
     if not p.is_file():
         return None
     y = json.loads(p.read_text(encoding="utf-8"))
-    if not isinstance(y, dict) or not y or set(y) - {*MEDYA, *METIN, "yayin"}:
-        A.dur(f"{p.name}: yalniz {[*MEDYA, *METIN, 'yayin']} olabilir")
+    if not isinstance(y, dict) or not y or set(y) - {*MEDYA, *METIN, "fiyat", "yayin"}:
+        A.dur(f"{p.name}: yalniz {[*MEDYA, *METIN, 'fiyat', 'yayin']} olabilir")
+    if "fiyat" in y and (type(y["fiyat"]) not in (int, float) or round(y["fiyat"], 2) != y["fiyat"] or round(y["fiyat"] * 80) % 100 != 99):
+        A.dur(f"{p.name}: fiyat {y['fiyat']!r} yuzde 20 indirimle .99 bitmiyor")
     return y
 
 
@@ -718,6 +724,41 @@ def degistir(api, shop, h, eski, yeni, medya, yedek, durum_yol, out):
     return ok
 
 
+# ---------------------------------------------------------------- fiyat
+def fiyat_oku(api, lid, eski, yeni):
+    """Hala taslak olan, seceneksiz ilanin envanteri -> (fiyat, hazirlik). Beklenmeyen bicim, SKU, adet ya da fiyat: DUR."""
+    inv, L = api.get(f"/listings/{lid}/inventory"), api.get(f"/listings/{lid}") or {}          # durum EN SON okunur
+    if L.get("state") != "draft":
+        A.dur(f"{lid} taslak degil: {L.get('state')}; fiyat yazilmaz")
+    _, _, f, adet, acik, hz = S.secenek_tek(inv)[0]
+    if any(p.get("sku") for p in inv["products"]) or any(inv.get(k) for k in ("price_on_property", "quantity_on_property", "sku_on_property", "readiness_state_on_property")) or not acik or adet != A.PLAN["adet"]:
+        A.dur(f"{lid} envanterinde beklenmeyen SKU, ozellik bagi, adet ({adet}) ya da kapali teklif; fiyat yazilmaz")
+    if f not in (eski, yeni) or not L.get("price") or A.fiyat(L["price"]) not in (eski, yeni) or L["price"].get("currency_code") != "USD":
+        A.dur(f"{lid} canli fiyat {f} USD, beklenen {eski} ya da {yeni}; fiyat yazilmaz")
+    return f, A.fiyat(L["price"]), hz
+
+
+def fiyat_yaz(api, lid, eski, yeni):
+    """Taslagin liste fiyatini envanter kaydiyla degistirir (updateListing degil: o taslagi yayina alirdi). Zaten yeniyse yazmaz; yalniz fiyat degisir, geri okunur."""
+    f, ust, hz = fiyat_oku(api, lid, eski, yeni)
+    if (f, ust) == (yeni, yeni):
+        E.log(f"  fiyat zaten {yeni} USD")
+        return
+    teklif = dict(price=yeni, quantity=A.PLAN["adet"], is_enabled=True, **({"readiness_state_id": hz} if hz is not None else {}))          # dijital ilanda hazirlik tanimi yoktur; varsa korunur
+    api.lid, api.fiyat_izni = lid, dict(products=[dict(sku="", property_values=[], offerings=[teklif])], price_on_property=[], quantity_on_property=[], sku_on_property=[])
+    try:
+        api.put_json(f"/listings/{lid}/inventory", api.fiyat_izni)
+    finally:
+        api.lid = api.fiyat_izni = None
+    for i in range(6):
+        i and time.sleep(A.BEKLE_SN)
+        f, ust, hz2 = fiyat_oku(api, lid, eski, yeni)
+        if (f, ust, hz2) == (yeni, yeni, hz):
+            E.log(f"  fiyat {eski} -> {yeni} USD yazildi, geri okundu, ilan hala taslak | kota {api.remaining}")
+            return
+    A.dur(f"{lid} fiyat geri okumada {f} / {ust} (beklenen {yeni}); yayin yok, ilan taslak")
+
+
 # ---------------------------------------------------------------- yayin
 def yayin_govde():
     """Yayin PATCH'inin tek izinli govdesi. Metin yayinla AYNI istekte gider: taslaga ayri guncelleme ilani zaten yayina alirdi."""
@@ -819,7 +860,7 @@ def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
         ozet_dur(d)
     if degisecek and ara["dosyalar"] != eski["dosyalar"] and not DOSYA_OLCULDU:
         A.dur("indirme dosyalari degisecek ve dosya degisimi gercek Etsy'de henuz olculmedi: once --mod degistir, sonucu okunduktan sonra yayin")
-    gerek = ISTEK_YAYIN + istek_degistir(eski, ara) * degisecek + E.KOTA_SINIRI
+    gerek = ISTEK_YAYIN + istek_degistir(eski, ara) * degisecek + ISTEK_FIYAT * (son["fiyat"] != ara["fiyat"]) + E.KOTA_SINIRI
     if api.remaining is None or int(api.remaining) < gerek:
         A.dur(f"kalan kota {api.remaining} < {gerek}")
     with yarim_alarmi(api, lid):
@@ -839,6 +880,13 @@ def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
             A.dur("taslaktaki film bizim yukledigimiz hazir film degil; yayin yok")
         if not kontrol_yaz(api, shop, lid, h, out, yuklenen=nd):
             A.dur("taslak kontrolu temiz degil; yayin yok")
+        if son["fiyat"] != ara["fiyat"]:                           # butun taslak kapilari eski fiyatla gecti: dogru ilan, dogru hal
+            d = dict(d, fiyat_yazim=son["fiyat"])
+            degisim_yaz(durum_yol, d)                              # yazimdan ONCE: cevap kaybolursa sonraki kosu taslaktaki yeni fiyati beklenen sayar
+            fiyat_yaz(api, lid, ara["fiyat"], son["fiyat"])
+            A.PLAN = dict(A.PLAN, fiyat=son["fiyat"])
+            if not kontrol_yaz(api, shop, lid, h, out, yuklenen=nd):
+                A.dur("fiyat yazildiktan sonra taslak kontrolu temiz degil; yayin yok")
     A.PLAN = dict(son, yayin_bolum=h.get("bolum_yayin"))
     degisim_yaz(durum_yol, dict(d, yayin_deneme=True))              # istekten ONCE: cevap kaybolursa sonraki kosu yayindaki hali bununla beklenen sayar
     api.lid, api.yayin_izni = lid, True
@@ -886,6 +934,9 @@ def main(argv=None):
     if a.mod == "oku":
         return 0 if oku(api, shop, a.out) else 1
     h = hedef(api, shop)
+    d = A.durum_oku(a.durum)
+    if "fiyat" in (y or {}) and d.get("fiyat_yazim") == y["fiyat"] and A.fiyat((api.get(f"/listings/{d.get('listing_id')}") or {}).get("price") or 0) == y["fiyat"]:
+        ara["fiyat"] = eski["fiyat"] = y["fiyat"]          # onceki yayin kosusu taslaga fiyati yazdi, yayin yarida kaldi: beklenen fiyat yenisi (A.PLAN = eski: ayni nesne)
 
     def bekci():
         d = A.durum_oku(a.durum)
@@ -907,6 +958,9 @@ def main(argv=None):
         A.PLAN, durum = son, "active"
     elif taslak_ozeti(d) == plan_ozeti(ara):                       # degisim bitmis (ya da yok): taslak yeni listeyle karsilastirilir
         A.PLAN = ara
+    if "fiyat" in (y or {}) and durum == "draft":                # yayin kosusundan once kuru deneme: envanter bicimi gercek ilanda okunur (yazmaz)
+        E.log(f"ENVANTER HAM: {json.dumps(api.get(f'/listings/{lid}/inventory'))[:3000]}")
+        E.log(f"ENVANTER (yalniz okuma): fiyat, ilan fiyati, hazirlik = {fiyat_oku(api, lid, A.PLAN['fiyat'], y['fiyat'])}; yayinda {y['fiyat']} USD yazilacak")
     return 0 if kontrol_yaz(api, shop, lid, h, a.out, yuklenen=len(A.PLAN["dosyalar"]) if d.get("dosya") else 0, durum=durum, yarim=yarim) else 1
 
 
