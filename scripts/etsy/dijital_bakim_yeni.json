@@ -108,7 +108,6 @@
  "yayin": {
   "onay": "Serdar onayi bekleniyor",
   "eksik": [
-   "10'dan 12 görsele çıkaran kod main'e alınacak",
    "önce ayrı degistir koşusu; ardından ayrı kontrol koşusu tam 12 görsel göstermeli (13 ise fazlası panelden elle silinir)"
   ]
  }
