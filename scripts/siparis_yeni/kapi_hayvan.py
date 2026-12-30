@@ -26,7 +26,18 @@ def ref_alfa(T, ad):
     return np.asarray(Image.open(T / f"uretici/hayvan/ref/{ad}.png"))
 
 
-def beklenen(i, T, H):
+def hayvan_sekli(al, g):
+    """hayvanin altin_boya sekli. Uretim, dosya eni 3200 pikselden baslayarak hayvani 2 kat cozunurlukte boyayip kucultur (ince cizgide ton biraz degisir);
+    beklenen de ayni bicimde hazirlanir: sekil 2 kat buyutulup boyanir, kucultmeyi altin_boya yapar. Sinirlar ayni."""
+    kat = 2 if g >= 2 else 1
+    al = al.astype(np.float32) / 255
+    if kat > 1:
+        h, w = al.shape                                    # tuval eni / boyu = birim sayisi + 1: 2 katin tuvali 2n - 1. Altinin ince dokusu tuval boyuna bagli, 1 piksel fark baska doku verir
+        al = cv2.resize(al, (kat * (w - 1) + 1, kat * (h - 1) + 1), interpolation=cv2.INTER_CUBIC).clip(0, 1)
+    return al, 8 * kat, (0, 0, al.shape[1], al.shape[0])
+
+
+def beklenen(i, T, H, g):
     """(oge -> kutu, oge -> karsilastirma maskesi, oge -> altin_boya sekli, oge -> altin_boya kutusu, eclips merkezi)
     Hayvan ve inceltilmis burcta altin_boya butun tuvali alir: uretim de tuvali kucultur, ince cizgide yuvarlama ayni olsun."""
     ek = (H - 2000) / 2
@@ -53,7 +64,7 @@ def beklenen(i, T, H):
     al, (x0, y0, en) = ref_alfa(T, i["hayvan"]), TUVAL[i["hayvan"]]
     k, q = K.kutu(al > 20), en / al.shape[1]
     bek["hayvan"] = tuple(v * q + (x0, y(y0, "hayvan"))[n % 2] for n, v in enumerate(k))
-    ref["hayvan"], S["hayvan"] = al > 128, (al.astype(np.float32) / 255, 8, (0, 0, al.shape[1], al.shape[0]))
+    ref["hayvan"], S["hayvan"] = al > 128, hayvan_sekli(al, g)
     tuval["hayvan"] = x0, y(y0, "hayvan"), x0 + en, y(y0, "hayvan") + al.shape[0] * q
     y1, y2 = SIRALI[not i["burc2"]]
     y1, y2 = y(y1, "isim"), y(y2, "mesaj")
@@ -79,6 +90,15 @@ def beklenen(i, T, H):
     return bek, ref, S, {**bek, **tuval}, cy
 
 
+def tam_boy(a, i, x0, x1, y0, y1, g):
+    """K._tam_boy; Emerald Night'ta esik posterin GERCEK zemininden (yesil kanal 19; K'deki 48 duz renk kodudur, posterde yoktur) siyah ve bordodaki ayni 45 basamak ustte.
+    Eski esik (80) 5x7'de sonsuzlugun ince kuyrugunu gormuyordu: iki isimli her Emerald 5x7 yanlis alarmla duruyordu (28 Ara, 40 / 40 yer). Leke sinirlari ayni."""
+    if i["renk"] != "EN":
+        return K._tam_boy(a, i, x0, x1, y0, y1, g)
+    d = a[max(0, round(y0 * g)):round(y1 * g), max(0, round(x0 * g)):round(x1 * g), 1]
+    return np.clip((d.astype(np.float32) - 19) / 90, 0, 1)
+
+
 def yildiz_bul(M, ortu):
     """ogelerin disinda kalan murekkep parcalari: (x, y, en buyuk yari boy, murekkep alani)"""
     d = (M & ~ortu).astype(np.uint8)
@@ -95,7 +115,7 @@ def olc(a, i, T):
     H, g, o = round(H0 * OW / W0), W0 / OW, {}
     kucuk = cv2.resize(a, (OW, H), interpolation=cv2.INTER_AREA if W0 > OW else cv2.INTER_LINEAR)
     M = murekkep(kucuk, i["renk"])
-    bek, ref, S, tuval, cy = beklenen(i, T, H)
+    bek, ref, S, tuval, cy = beklenen(i, T, H, g)
     C = K.cember_maske(T, H, cy, EC_R)
 
     # pariltilar: ogelerin (beklenen sekillerinin) disinda kalan her murekkep parcasi; tam 16 tane, dogru bicimde, ogelerden ve kenardan uzak
@@ -141,7 +161,7 @@ def olc(a, i, T):
         c = bek[ad]
         x0, y0, x1, y1 = round(c[0] - 14), round(c[1] - 14), round(c[2] + 14), round(c[3] + 14)
         d, yazi = np.s_[y0:y1, x0:x1], ad.startswith("isim") or ad == "mesaj"
-        tam = K._tam_boy(a, i, x0, x1, y0, y1, g)
+        tam = tam_boy(a, i, x0, x1, y0, y1, g)
         k = K.kutu(tam > .5)
         r, e = olcekle(r, c, g)
         yer[ad] = 999 if k is None else round(max(abs(float(u) - v) for u, v in zip((k[0] / g + x0, k[1] / g + y0, k[2] / g + x0, k[3] / g + y0), e)), 1)

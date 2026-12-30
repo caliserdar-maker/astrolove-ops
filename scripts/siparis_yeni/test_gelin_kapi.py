@@ -1,7 +1,8 @@
-"""Gelin partisi kapisinin bir parcasi, sahte cizimle: kesilen onceden dolu cevap (28 Ara: 58 buyuk harf; 30 Ara: iki satir)"""
+"""Gelin partisi kapisinin iki parcasi, sahte cizimle: sembol satirini bulma (28 Ara: iki uzun isim) ve kesilen onceden dolu cevap (28 Ara: 58 buyuk harf)"""
 import tempfile
 from pathlib import Path
 
+import numpy as np
 import pikepdf
 from pikepdf import Array, Dictionary, Name
 
@@ -13,6 +14,26 @@ HATA = []
 def bekle(ad, ok):
     print("ok  " if ok else "HATA", ad)
     HATA.extend([] if ok else [ad])
+
+
+def kart(y0, h=148, iki=True):
+    J = np.zeros((1680, 1200), bool)
+    J[y0 - 60:y0 - 40, 100:1100:7] = True                 # ustteki yazi satiri
+    for x in (180, 420) if iki else ():
+        J[y0:y0 + h, x:x + 8] = True
+        J[y0 + h // 2, x:x + 90] = True
+    J[y0 + h + 60:y0 + h + 64, 60:1140] = True            # alttaki cizgi
+    return J
+
+
+for y0 in (596, 620, 645, 672):
+    s = OK.sembol_seridi(kart(y0))
+    bekle(f"sembol satiri {y0}: tam bulunur, yazi ve cizgi disarida", s.shape[0] == 148 + 8 and s[:, 180:188].sum(0).min() == 148 and not s[0].any())
+for y0 in (560, 580, 685, 700):
+    bekle(f"sembol satiri {y0}: yeri yanlis, kabul edilmez", OK.sembol_seridi(kart(y0)).shape[0] == 1)
+bekle("fazla buyuk sembol satiri kabul edilmez", OK.sembol_seridi(kart(620, h=170)).shape[0] == 1)
+bekle("sembol yoksa bulunmaz", OK.sembol_seridi(kart(620, iki=False)).shape[0] == 1)
+bekle("yarisi silinmis sembol satiri bulunmaz", OK.sembol_seridi(kart(620, h=60)).shape[0] == 1)
 
 
 def sayfa(yol, metin_en, pt=20):
