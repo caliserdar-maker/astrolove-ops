@@ -89,10 +89,12 @@ class Test(unittest.TestCase):
     def test_sira_hedef(self):
         # newlywed: baska posterimiz 12'de, hedef poster 50'de; aries: takvim 30, ASLAN ilani 40, KOC ilani 100
         self.kos(ham("2026-12-31", {"1": 1, "2": 1, "3": 1, "33": 1, "4": 1},
-                     [("newlywed gift", "2", 12), ("newlywed gift", "1", 50), ("aries gift", "4", 30), ("aries gift", "33", 40), ("aries gift", "3", 100)]))
+                     [("newlywed gift", "2", 12), ("newlywed gift", "1", 50), ("aries gift", "4", 30), ("aries gift", "33", 40), ("aries gift", "3", 100), ("newlywed gift", "33", 101)]))
         r = self.oku("OLCUM_2026-12-31_sira.csv")
         self.assertEqual([r["newlywed gift"][k] for k in ("en_iyi_sira", "hedef_en_iyi_sira", "ilk48_ilan", "ilk100_ilan")], ["12", "50", "1", "2"])
         self.assertEqual([r["aries gift"][k] for k in ("en_iyi_grup", "hedef_en_iyi_sira", "ilk100_ilan")], ["takvim_eski", "100", "3"])
+        self.assertEqual((r["newlywed gift"]["en_iyi_ilan"], r["newlywed gift"]["ilk100_liste"], r["gift for boyfriend"]["ilk100_liste"]),
+                         ("2", "12: 2 (poster_buyuk_yazisiz); 50: 1 (poster_buyuk_yazili)", ""))
         md = self.md("2026-12-31")
         self.assertIn("| gift for boyfriend | 900 | ilk 500 sonuçta yok | ilk 500 sonuçta yok |", md)
         self.assertIn("ilk 48'de olduğu arama: **0** / 2 tam okunan (herhangi bir ilanımız: 1)", md)

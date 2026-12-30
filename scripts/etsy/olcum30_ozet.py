@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 ILAN_ALAN = ["listing_id", "grup", "hedef_arama", "baslik", "goruntulenme_toplam", "onceki_toplam", "donem_goruntulenme", "donem_gun",
              "gunluk_ortalama", "yayindan_gunluk", "favori", "yayin", "olcum_utc"]
 SIRA_ALAN = ["sorgu", "kume", "toplam_sonuc", "okunan_sonuc", "en_iyi_sira", "en_iyi_ilan", "en_iyi_grup", "hedef_en_iyi_sira",
-             "ilk48_ilan", "ilk100_ilan", "ilk500_ilan", "durum", "olcum_utc"]
+             "ilk48_ilan", "ilk100_ilan", "ilk500_ilan", "ilk100_liste", "durum", "olcum_utc"]
 AD = {"poster_buyuk_yazili": "Poster, büyük arama, kapak yazılı", "poster_buyuk_yazisiz": "Poster, büyük arama, kapak yazısız",
       "poster_kiyas": "Poster, kıyas", "poster_korunan": "Poster, dokunulmaz", "dijital_yenilenen": "Çift dijital, yenilenen",
       "dijital_eski": "Çift dijital, eski", "tek_burc_poster": "Tek burç poster", "tek_burc_dijital": "Tek burç dijital",
@@ -95,7 +95,8 @@ def hesapla(ilan, sorgu, sira, gruplar, onceki=None, supheli=()):
         S.append(dict(sorgu=q["sorgu"], kume=q["kume"], toplam_sonuc=q["toplam_sonuc"], okunan_sonuc=q["okunan_sonuc"],
                       en_iyi_sira=b[0][0] if b else "", en_iyi_ilan=b[0][1] if b else "", en_iyi_grup=G.get(b[0][1], "") if b else "",
                       hedef_en_iyi_sira=h[0] if h else "", ilk48_ilan=sum(n <= 48 for n, _ in b), ilk100_ilan=sum(n <= 100 for n, _ in b),
-                      ilk500_ilan=len(b), durum="EKSIK" if q["sorgu"] in supheli else "tamam", olcum_utc=q["olcum_utc"]))
+                      ilk500_ilan=len(b),
+                      ilk100_liste="; ".join(f"{n}: {lid} ({G.get(lid, '')})" for n, lid in b if n <= 100), durum="EKSIK" if q["sorgu"] in supheli else "tamam", olcum_utc=q["olcum_utc"]))
     return I, S, uyari
 
 
