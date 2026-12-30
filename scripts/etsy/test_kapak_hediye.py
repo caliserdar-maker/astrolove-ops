@@ -40,13 +40,15 @@ def kontrol(ad, ok, not_=""):
 
 
 # ---------------------------------------------------------------- plan (gercek veriler)
-kontrol("plan: 18 cift, tek = Kova-Terazi, kalan 17, ilanlar tekil", len(HEPSI) == 18 and M.sec("tek") == ["AQUARIUS_LIBRA"] and len(M.sec("kalan")) == 17 and len({P["ilan"] for P in M.ILANLAR.values()}) == 18)
+N, KALAN = len(HEPSI), M.sec("kalan")                     # liste ve yazilar plandan; testte sabit cift adi yok
+A_, B_, SON_ = KALAN[0], KALAN[1], KALAN[-1]
+kontrol("plan: deneme ilani listede, liste tekil", N == len(M.ILANLAR) > 6 and M.sec("tek") == [M.TEK] == HEPSI[:1] and len(KALAN) == N - 1 and len({P["ilan"] for P in M.ILANLAR.values()}) == N and type(M.PLAN["liste_kesin"]) is bool)
 M.plan_dogrula(HEPSI)
 kontrol("plan: eski ya da yeni ozet poster planiyla, alt metin plan_kur ile ayni", all(g["gorseller"][0]["sha256"] == x[t]["sha256"] and g["gorseller"][0]["alt"] == x[t]["alt"]
         for c in HEPSI for g, x, t in [(T.plan_kur(c), M.ILANLAR[c]["gorsel"]["1"], "yeni" if c in T.TOPLU["hediye_kapak"] else "eski")]))
 OZ = [x[t]["sha256"] for c in HEPSI for x in [M.ILANLAR[c]["gorsel"]["1"]] for t in ("eski", "yeni")]
 ALT = [M.ILANLAR[c]["gorsel"]["1"]["yeni"]["alt"] for c in HEPSI]
-kontrol("plan: 36 ozet farkli; alt metin 250 harfin altinda, uzun tire ve yasak ifade yok", len(set(OZ)) == 36 and all(re.fullmatch("[0-9a-f]{64}", x) for x in OZ)
+kontrol("plan: butun ozetler farkli; alt metin 250 harfin altinda, uzun tire ve yasak ifade yok", len(set(OZ)) == 2 * N and all(re.fullmatch("[0-9a-f]{64}", x) for x in OZ)
         and all(len(a) <= 250 and not re.search("[–—]", a) and not E.metin_yasak_kapisi("POST", "/shops/1/listings/1/images", data={"alt_text": a}, mod="ENGEL") for a in ALT))
 
 
@@ -63,11 +65,11 @@ def kapi_farki(c):
     return out[1] - out[0]
 
 
-kontrol("ilan kapisi: 18 yeni kapak yeni hata getirmez", not {c: f for c in HEPSI if (f := kapi_farki(c))})
-_y = copy.deepcopy(M.ILANLAR["ARIES_LEO"])
-M.ILANLAR["ARIES_LEO"]["gorsel"]["1"]["yeni"]["alt"] += ", 14 sizes"
-kontrol("... ayni denetim bozuk alt metni yakalar (bilinen FAIL)", any("14 sizes" in m for _, m in kapi_farki("ARIES_LEO")))
-M.ILANLAR["ARIES_LEO"] = _y
+kontrol("ilan kapisi: yeni kapak yeni hata getirmez", not {c: f for c in HEPSI if (f := kapi_farki(c))})
+_y = copy.deepcopy(M.ILANLAR[A_])
+M.ILANLAR[A_]["gorsel"]["1"]["yeni"]["alt"] += ", 14 sizes"
+kontrol("... ayni denetim bozuk alt metni yakalar (bilinen FAIL)", any("14 sizes" in m for _, m in kapi_farki(A_)))
+M.ILANLAR[A_] = _y
 
 
 def durdu(r, soz):
@@ -81,15 +83,18 @@ def dene(f, *a):
         return str(e.code)
 
 
-for ad, soz, bozan in (("yazisi okunmamis kapak", "gorsel_yazi_oku", lambda P: P["gorsel"]["1"]["yeni"].update(sha256="0" * 64)), ("baska yazi", "plandaki yazi degil", lambda P: P.update(yazi="WEDDING GIFT")),
+for ad, soz, bozan in (("yazisi okunmamis kapak", "gorsel_yazi_oku", lambda P: P["gorsel"]["1"]["yeni"].update(sha256="0" * 64)), ("baska yazi", "plandaki yazi degil", lambda P: P.update(yazi="BASKA YAZI")),
                        ("alt metin eskiden baska", "alt metin", lambda P: P["gorsel"]["1"]["yeni"].update(alt="x")), ("baska ilan numarasi", "plan satiri", lambda P: P.update(ilan="4570226386")),
                        ("2. gorsel de planda", "plan satiri", lambda P: P["gorsel"].update({"2": P["gorsel"]["1"]}))):
-    a = copy.deepcopy(M.ILANLAR["ARIES_LEO"])
-    bozan(M.ILANLAR["ARIES_LEO"])
-    kontrol(f"plan kapisi: {ad}", durdu(dene(M.plan_dogrula, ["ARIES_LEO"]), soz))
-    M.ILANLAR["ARIES_LEO"] = a
-kontrol("secim: taninmayan ve iki kez yazilan cift", durdu(dene(M.sec, "TAURUS_VIRGO"), "taninmayan") and durdu(dene(M.sec, "ARIES_LEO,ARIES_LEO"), "taninmayan"))
+    a = copy.deepcopy(M.ILANLAR[A_])
+    bozan(M.ILANLAR[A_])
+    kontrol(f"plan kapisi: {ad}", durdu(dene(M.plan_dogrula, [A_]), soz))
+    M.ILANLAR[A_] = a
+kontrol("secim: taninmayan ve iki kez yazilan cift", durdu(dene(M.sec, "YOK_YOK"), "taninmayan") and durdu(dene(M.sec, f"{A_},{A_}"), "taninmayan"))
 
+M.PLAN["liste_kesin"] = False
+kontrol("liste kesin degilse yaz durur", durdu(dene(M.main, ["--mod", "yaz", "--cift", "tek", "--confirm", "KAPAK_HEDIYE_YAZ"]), "liste kesin degil"))
+M.PLAN["liste_kesin"] = True                             # asagidaki sahte magaza kosulari icin
 # ---------------------------------------------------------------- sahte magaza
 GERCEK = copy.deepcopy(M.ILANLAR)
 ICERIK, YAZI = {}, T.K.yazilar()
@@ -224,7 +229,7 @@ def tamam(S, c, t):
 # ---------------------------------------------------------------- olagan yol
 S = Sahte()
 r, n0 = kos(S, "kuru", "hepsi"), 5000 - S.kota
-kontrol("kuru: yazim yok, 18 yedek, plan", r == 0 and not S.yazim and all((S.out / c / "ILK.json").is_file() for c in HEPSI) and set(json.loads((S.out / "PLAN.json").read_text())["kapak"].values()) == {"eski"} and not DRIVE["yazilan"], r)
+kontrol("kuru: yazim yok, her ilana yedek, plan", r == 0 and not S.yazim and all((S.out / c / "ILK.json").is_file() for c in HEPSI) and set(json.loads((S.out / "PLAN.json").read_text())["kapak"].values()) == {"eski"} and not DRIVE["yazilan"], r)
 kontrol("yanlis onay sozu", durdu(kos(S, confirm="KAPAK_HEDIYE_GERI"), "--confirm KAPAK_HEDIYE_YAZ") and durdu(kos(S, "geri", confirm=""), "--confirm KAPAK_HEDIYE_GERI") and not S.yazim)
 kontrol("tek ilandan once kalan yazilmaz", durdu(kos(S, cift="kalan"), "once tek ilan") and durdu(kos(S, cift="hepsi"), "once tek ilan") and not S.yazim)
 k0 = S.kota
@@ -237,10 +242,10 @@ kontrol("... ikinci kosu yazmaz, yalniz bir tekil okuma", kos(S) == 0 and len(S.
 k0 = S.kota
 r = kos(S, cift="kalan")
 n17 = k0 - S.kota
-kontrol("yaz kalan: 17 ilan, her biri bir kez", r == 0 and all(tamam(S, c, "yeni") for c in HEPSI) and [x[0] for x in S.yazim[1:]] == M.sec("kalan"), r)
+kontrol("yaz kalan: otekiler, her biri bir kez", r == 0 and all(tamam(S, c, "yeni") for c in HEPSI) and [x[0] for x in S.yazim[1:]] == M.sec("kalan"), r)
 k0 = S.kota
-kontrol("kontrol: yeni PASS, eski FAIL, yazim yok", kos(S, "kontrol", "hepsi") == 0 and (nk := k0 - S.kota) and durdu(kos(S, "kontrol", "hepsi", hedef="eski"), "18/18") and len(S.yazim) == 18)
-kontrol("geri tek ilan, sonra hepsi, sonra yeniden yaz", kos(S, "geri", "GEMINI_LEO") == 0 and tamam(S, "GEMINI_LEO", "eski") and tamam(S, "ARIES_LEO", "yeni") and kos(S, "geri", "hepsi") == 0 and all(tamam(S, c, "eski") for c in HEPSI)
+kontrol("kontrol: yeni PASS, eski FAIL, yazim yok", kos(S, "kontrol", "hepsi") == 0 and (nk := k0 - S.kota) and durdu(kos(S, "kontrol", "hepsi", hedef="eski"), f"{N}/{N}") and len(S.yazim) == N)
+kontrol("geri tek ilan, sonra hepsi, sonra yeniden yaz", kos(S, "geri", B_) == 0 and tamam(S, B_, "eski") and tamam(S, A_, "yeni") and kos(S, "geri", "hepsi") == 0 and all(tamam(S, c, "eski") for c in HEPSI)
         and kos(S, "kontrol", "hepsi", hedef="eski") == 0 and durdu(kos(S, cift="kalan"), "once tek ilan") and kos(S) == 0 and kos(S, cift="kalan") == 0 and all(tamam(S, c, "yeni") for c in HEPSI))
 print(f"OLCUM sahte magazada istek: kuru hepsi {n0}, yaz tek {n1}, yaz kalan {n17}, kontrol {nk}; toplam {n0 + n1 + n17 + nk}")
 
@@ -264,7 +269,7 @@ bozuk("taslak", "yayindaki ilani degil", lambda S, L: L.update(state="draft"))
 bozuk("elle degismis kapak", "yayindaki ozetle ayni degil", lambda S, L: L["images"][0].update(listing_image_id=9))
 bozuk("elle degismis 7. gorsel", "[7]. gorsel", lambda S, L: L["images"][6].update(listing_image_id=9))
 bozuk("elle degismis 2. gorsel", "[2]. gorsel", lambda S, L: L["images"][1].update(listing_image_id=9))
-bozuk("yeni kapagin dosyasi baska ciftin adiyla", "baska adla", lambda S, L: (S.dir / "medya/YENI" / f"{M.TEK}_01_KAPAK_HEDIYE.jpg").rename(S.dir / "medya/YENI/ARIES_ARIES_01_KAPAK_HEDIYE.jpg"))
+bozuk("yeni kapagin dosyasi baska ciftin adiyla", "baska adla", lambda S, L: (S.dir / "medya/YENI" / f"{M.TEK}_01_KAPAK_HEDIYE.jpg").rename(S.dir / "medya/YENI/YOK_YOK_01_KAPAK_HEDIYE.jpg"))
 bozuk("elle degismis kapak alt metni", "alt metni beklenen", lambda S, L: L["images"][0].update(alt_text="baska"))
 bozuk("eksik gorsel", "13 gorsel", lambda S, L: L["images"].pop())
 bozuk("fazla gorsel", "15 gorsel", lambda S, L: L["images"].append(dict(L["images"][-1], rank=15, listing_image_id=8)))
@@ -280,8 +285,8 @@ r = kos(S)
 kontrol("kota yetmezse yazmaz, cikis 1", r == 1 and not S.yazim, r)
 S = Sahte()
 kos(S)
-S.ilan[LID["LIBRA_VIRGO"]]["images"][0]["listing_image_id"] = 9
-kontrol("gruptaki SON ilan sorunluysa ilkine de yazilmaz", durdu(kos(S, cift="kalan"), "LIBRA_VIRGO") and len(S.yazim) == 1)
+S.ilan[LID[SON_]]["images"][0]["listing_image_id"] = 9
+kontrol("gruptaki SON ilan sorunluysa ilkine de yazilmaz", durdu(kos(S, cift="kalan"), SON_) and len(S.yazim) == 1)
 S = Sahte()
 S.toplu_boz = lambda R: R[0]["images"][0].update(listing_image_id=9)
 kontrol("kuru: toplu okuma bayatsa tekil okunur", kos(S, "kuru") == 0)
@@ -350,7 +355,7 @@ S.kota = 2 + 5 * 20 + M.ISTEK
 r = kos(S, cift="kalan")
 n = len(S.yazim)
 S.kota = 5000
-kontrol("kota yarida biterse yarim ilan yok, sonra surer", r == 1 and 1 < n < 18 and not any({"suren", "taban"} & set(S.durum(c)) for c in HEPSI) and kos(S, cift="kalan") == 0 and len(S.yazim) == 18 and all(tamam(S, c, "yeni") for c in HEPSI), (r, n))
+kontrol("kota yarida biterse yarim ilan yok, sonra surer", r == 1 and 1 < n < N and not any({"suren", "taban"} & set(S.durum(c)) for c in HEPSI) and kos(S, cift="kalan") == 0 and len(S.yazim) == N and all(tamam(S, c, "yeni") for c in HEPSI), (r, n))
 S = Sahte()
 DRIVE["kapali"] = ("DURUM/",)
 r = kos(S)
@@ -395,13 +400,39 @@ d, e = json.loads(y.read_text(encoding="utf-8")), json.loads(bas_)
 eski_t = copy.deepcopy(T.TOPLU)
 T.TOPLU.clear()
 T.TOPLU.update(d)
-kontrol("esitle: 18 ciftin 1. gorseli yeni ozet + alt metin, baska hicbir sey degismez", all((g[0]["sha256"], g[0]["alt"]) == (M.ILANLAR[c]["gorsel"]["1"]["yeni"]["sha256"], M.ILANLAR[c]["gorsel"]["1"]["yeni"]["alt"]) for c in HEPSI for g in [T.plan_kur(c)["gorseller"]])
+kontrol("esitle: ciftlerin 1. gorseli yeni ozet + alt metin, baska hicbir sey degismez", all((g[0]["sha256"], g[0]["alt"]) == (M.ILANLAR[c]["gorsel"]["1"]["yeni"]["sha256"], M.ILANLAR[c]["gorsel"]["1"]["yeni"]["alt"]) for c in HEPSI for g in [T.plan_kur(c)["gorseller"]])
         and all(d["gorsel_sha"][c][1:] == e["gorsel_sha"][c][1:] and (c in HEPSI or d["gorsel_sha"][c] == e["gorsel_sha"][c]) for c in d["gorsel_sha"]) and {k: v for k, v in d.items() if k not in ("gorsel_sha", "hediye_kapak")} == {k: v for k, v in e.items() if k not in ("gorsel_sha", "hediye_kapak")})
 CAG = []
 GR.T, GR.ac, GR.kopya = T, lambda *a: None, lambda *a: None
 GR.subprocess = type("P", (), dict(run=staticmethod(lambda k, **q: CAG.append(k))))
-GR.main(["--mod", "kontrol", "--grup", "1", "--uzak", "gdrive:ASTROLOVE/TEMP/CIFT_POSTER"])
-kontrol("esitleden sonra poster araci yeni kapagi YENI klasorunden alir (yalniz hediyeli cift)", [k[2] for k in CAG] == ["gdrive:ASTROLOVE/TEMP/KAPAK_HEDIYE/YENI/CAPRICORN_LIBRA_01_KAPAK_HEDIYE.jpg"] and CAG[0][3] == "_medya/CAPRICORN_LIBRA/01_KAPAK.jpg", CAG)
+GRUP = max((g for g, v in T.TOPLU["gruplar"].items() if all(T.TOPLU["yedek"].get(T.ILANLAR[c]["listing_id"], {}).get("sha256") for c in v)), key=lambda g: sum(c in HEPSI for c in T.TOPLU["gruplar"][g]))
+GRUP1 = T.TOPLU["gruplar"][GRUP]
+GR.main(["--mod", "kontrol", "--grup", GRUP, "--uzak", "gdrive:ASTROLOVE/TEMP/CIFT_POSTER"])
+kontrol("esitleden sonra poster araci yeni kapagi YENI klasorunden alir (yalniz hediyeli cift)", [k[2:4] for k in CAG] == [[f"gdrive:ASTROLOVE/TEMP/KAPAK_HEDIYE/{M.PLAN['yeni_klasor']}/{c}_01_KAPAK_HEDIYE.jpg", f"_medya/{c}/01_KAPAK.jpg"] for c in GRUP1 if c in HEPSI] and 0 < len(CAG) < len(GRUP1), CAG)
+kontrol("plan kurma: esitlenmis planla durur", durdu(dene(M.plan_kur, "yok", "YENI", False, y), "once --mod esitle"))
+T.TOPLU.clear()
+T.TOPLU.update(e)                                        # esitlenmemis hal: liste degisince plan yeniden kurulur
+kl = Path(tempfile.mkdtemp())
+YENI_L = [M.TEK, *(c for c in T.TOPLU["gorsel_sha"] if c not in HEPSI)][:3]
+for c in YENI_L:
+    (kl / f"{c}_01_KAPAK_HEDIYE.jpg").write_bytes(c.encode())
+SATIR = [dict(cift=c, ilan=T.ILANLAR[c]["listing_id"], yazi="PERSONALIZED GIFT", sha256=hashlib.sha256(c.encode()).hexdigest(), yayindaki_sha256=T.TOPLU["gorsel_sha"][c][0]) for c in YENI_L]
+
+
+def plan_dene(satir, klasor="YENI_2", kesin=True):
+    (kl / "LISTE.json").write_text(json.dumps(satir), encoding="utf-8")
+    return dene(M.plan_kur, str(kl / "LISTE.json"), klasor, kesin, kl / "plan.json")
+
+
+plan_dene(SATIR)
+yp = json.loads((kl / "plan.json").read_text(encoding="utf-8"))
+kontrol("plan kurma: listeye giren yeni ciftler, yazi, klasor ve kesin isareti plana gecer", sorted(yp["ilanlar"]) == sorted(YENI_L) and (yp["yeni_klasor"], yp["liste_kesin"], yp["tek"]) == ("YENI_2", True, M.TEK) and all(
+    (x["ilan"], x["yazi"], g["eski"], g["yeni"]) == (T.ILANLAR[c]["listing_id"], "PERSONALIZED GIFT", dict(sha256=q["sha256"], alt=q["alt"]), dict(sha256=hashlib.sha256(c.encode()).hexdigest(), alt=q["alt"] + ", with the words Personalized Gift below the poster"))
+    for c, x in yp["ilanlar"].items() for g, q in [(x["gorsel"]["1"], T.plan_kur(c)["gorseller"][0])]))
+for ad, satir, soz in (("baska ilan no", [dict(SATIR[0], ilan="1")], "ayni degil"), ("dosya ozeti", [dict(SATIR[0], sha256="0")], "ayni degil"), ("yayindaki ozet", [dict(SATIR[0], yayindaki_sha256="0")], "ayni degil"),
+                       ("iki kez", [SATIR[0]] * 2, "iki kez"), ("deneme ilani yok", SATIR[1:], "listede yok")):
+    kontrol(f"plan kurma durur: {ad}", durdu(plan_dene(satir), soz))
+kontrol("plan kurma durur: klasor adi", durdu(plan_dene(SATIR, "ESKI"), "YENI ile"))
 T.TOPLU.clear()
 T.TOPLU.update(eski_t)
 M.plan_esitle(HEPSI, "eski", y)
@@ -414,7 +445,7 @@ kontrol("esitle geri: dosya bayt bayt ilk hali", y.read_bytes() == bas_)
 # ---------------------------------------------------------------- is akisi
 Y = (KOK / ".github/workflows/kapak-hediye.yml").read_text(encoding="utf-8")
 W = "(inputs.mod == 'yaz' && inputs.confirm == 'KAPAK_HEDIYE_YAZ') || (inputs.mod == 'geri' && inputs.confirm == 'KAPAK_HEDIYE_GERI')"
-kontrol("is akisi: onay kapisi sablonu birebir, once kilit sonra token ve kayitlar", EK.kapili_if(W) in Y and EK.onay_sonucu_metni(W) in Y and "environment: serdar-yayin" in Y and Y.index("ESKI; do rclone copy") < Y.index("kilit_bekle.py") < Y.index("ETSY_TOKEN.json\" _work") < Y.index("_work/poster --include"))
+kontrol("is akisi: onay kapisi sablonu birebir, once kilit sonra token ve kayitlar", EK.kapili_if(W) in Y and EK.onay_sonucu_metni(W) in Y and "environment: serdar-yayin" in Y and Y.index('"$YENI" ESKI; do rclone copy') < Y.index("kilit_bekle.py") < Y.index("ETSY_TOKEN.json\" _work") < Y.index("_work/poster --include"))
 yaml_ = __import__("yaml").safe_load(Y)
 adim = {a.get("name", "").split(" (")[0]: a["run"] for a in yaml_["jobs"]["kapak-hediye"]["steps"] if "run" in a}
 
@@ -424,7 +455,7 @@ def kabuk(metin, env, e=True):
 
 
 BEK = []
-for env, bek in ((dict(MOD="kuru", CIFT="hepsi", YON="yeni"), 0), (dict(MOD="kontrol", CIFT="tek", YON="eski"), 0), (dict(MOD="yaz", CIFT="tek", YON="yeni", REF="refs/heads/main", CONFIRM="KAPAK_HEDIYE_YAZ"), 0), (dict(MOD="geri", CIFT="ARIES_LEO,LEO_VIRGO", YON="yeni", REF="refs/heads/main", CONFIRM="KAPAK_HEDIYE_GERI"), 0),
+for env, bek in ((dict(MOD="kuru", CIFT="hepsi", YON="yeni"), 0), (dict(MOD="kontrol", CIFT="tek", YON="eski"), 0), (dict(MOD="yaz", CIFT="tek", YON="yeni", REF="refs/heads/main", CONFIRM="KAPAK_HEDIYE_YAZ"), 0), (dict(MOD="geri", CIFT=f"{A_},{B_}", YON="yeni", REF="refs/heads/main", CONFIRM="KAPAK_HEDIYE_GERI"), 0),
                  (dict(MOD="yaz", CIFT="tek", YON="yeni", REF="refs/heads/x", CONFIRM="KAPAK_HEDIYE_YAZ"), 1), (dict(MOD="yaz", CIFT="tek", YON="yeni", REF="refs/heads/main", CONFIRM="KAPAK_HEDIYE_GERI"), 1), (dict(MOD="yaz", CIFT="tek", YON="yeni", REF="refs/heads/main", CONFIRM=""), 1),
                  (dict(MOD="kuru", CIFT="tek; ls", YON="yeni"), 1), (dict(MOD="kuru", CIFT="", YON="yeni"), 1), (dict(MOD="sil", CIFT="tek", YON="yeni"), 1), (dict(MOD="kontrol", CIFT="tek", YON="x"), 1)):
     BEK.append((env, bek, kabuk(adim["Girdi kapisi"], dict(dict(REF="", CONFIRM=""), **env))))

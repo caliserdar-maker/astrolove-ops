@@ -1,11 +1,21 @@
-# 18 çift posterin hediye yazılı kapağı
+# Çift posterlerin hediye yazılı kapağı
 
-Yayındaki 18 çift posterin 1. görselini ve onun alt metnini değiştirir. Tek istisna: renk seçimiyle görsel bağı yazımdan sonra farklı okunursa aynı 6 bağ geri yazılır. Başka alana yazma yolu yoktur.
+Plandaki (`kapak_hediye.json`) çift posterlerin 1. görselini ve onun alt metnini değiştirir. Tek istisna: renk seçimiyle görsel bağı yazımdan sonra farklı okunursa aynı 6 bağ geri yazılır. Başka alana yazma yolu yoktur.
 
 - Düzen onayı: Serdar 30 Ara 2026 18:59 UTC "ok". **Etsy'ye yükleme onayı YOK, ayrı sorulur.** Yazım denenmedi (30 Ara 2026).
 - Araç `scripts/etsy/kapak_hediye.py`, plan `kapak_hediye.json`, test `test_kapak_hediye.py`, iş akışı `kapak-hediye.yml`.
 - Yazan kod `galeri_yaz.py`'dedir. 24 Ara'da canlıda 2. ve sonraki görsellerde çalıştı; **1. sırada ilk kez tek ilan koşusunda denenecek.** Bu araç yalnız planı ve kayıtları kurar.
 - Kapaklar Drive `ASTROLOVE/TEMP/KAPAK_HEDIYE/YENI` ve `ESKI`; 18 + 18 dosya 30 Ara'da yüklendi, bayt sayıları planla aynı; özetleri 1. adım doğrular; kayıt `DURUM/<ÇİFT>`; yedek ve sonuç `<koşu>_<deneme>`. Hiçbiri silinmez.
+
+## Liste (kesin DEĞİL)
+
+Plandaki 18 çift ve yazıları 30 Ara taslağıdır, `liste_kesin: false` olduğu için araç yazmaz. Merkez 30 Ara: Koç-Aslan ve Terazi-Başak çıkıyor, Kova-Yay ve Yengeç-Yay giriyor; bazı yazılar değişebilir; kesin aramalar 1 Ocak akşamından sonra. Araçta ve testte sabit çift adı ya da yazı yoktur. Son liste gelince:
+
+1. Değişen kapaklar çizilir, Serdar'a gösterilir. Hepsi (değişmeyenler dahil) `<ÇİFT>_01_KAPAK_HEDIYE.jpg` adıyla ve `LISTE.json` ile tek klasöre konur.
+2. Drive'da `KAPAK_HEDIYE` altına yeni bir klasör açılır (ör. `YENI_2`), bütün liste oraya yüklenir; `ESKI`'ye giren çiftlerin yayındaki kapağı `<ÇİFT>_01_KAPAK.jpg` eklenir. Var olan dosyanın üstüne yazılmaz.
+3. `python3 scripts/etsy/gorsel_yazi_oku.py <klasör>` ile yeni kapakların yazısı `data/ilan_kapisi/gorsel_yazi.json`'a eklenir.
+4. `python3 scripts/etsy/kapak_hediye.py --mod plan --liste <klasör>/LISTE.json --klasor YENI_2 --kesin`, testler, plan farkı gözle okunur.
+5. İlk yazımdan önce tek bağımsız inceleme: yeni plan + 30 Ara'da ikinci incelemeden sonra değişen kod (plan modu, `liste_kesin`, `yeni_klasor`). Sonra commit.
 
 ## Koşu adımları
 
@@ -13,10 +23,10 @@ Koşu sırasını Merkez verir. Aynı ilanlara `ceviri-guncelle` metin yazıyors
 
 | # | mod | cift | confirm | Onay | Ne olur |
 |---|---|---|---|---|---|
-| 1 | kuru | hepsi | boş | Merkez sırası | Yalnız okur: 18 ilanın yedeği + karşılaştırma. Biri tutmazsa kırmızı biter |
+| 1 | kuru | hepsi | boş | Merkez sırası | Yalnız okur: her ilanın yedeği + karşılaştırma. Biri tutmazsa kırmızı biter |
 | 2 | yaz | tek | KAPAK_HEDIYE_YAZ | Serdar'ın "evet"i + GitHub | Kova-Terazi yazılır; canlı sayfaya gözle bakılır |
-| 3 | yaz | kalan | KAPAK_HEDIYE_YAZ | yeni GitHub onayı | Öteki 17. Kova-Terazi yazılmadıysa başlamaz |
-| 4 | kontrol | hepsi | boş | Merkez sırası | hedef `yeni`: 18 kapak ve öteki görseller yerinde mi |
+| 3 | yaz | kalan | KAPAK_HEDIYE_YAZ | yeni GitHub onayı | Ötekiler. Kova-Terazi yazılmadıysa başlamaz |
+| 4 | kontrol | hepsi | boş | Merkez sırası | hedef `yeni`: bütün kapaklar ve öteki görseller yerinde mi |
 | 5 | (yerelde) | | | | `python3 scripts/etsy/kapak_hediye.py --mod esitle --cift hepsi`, testler, commit: `cift_poster_toplu.json` canlıyla eşitlenir |
 
 5. adım aynı gün yapılır: yapılmazsa `cift_poster_toplu.py` kontrolü bu ilanlarda FAIL verir. Eşitlenmiş hâl testlerde denendi (30 Ara, geçici kopya).
@@ -31,7 +41,7 @@ Yazım, poster aracının 18 kaydına (`TEMP/CIFT_POSTER/DURUM/<ilan>.json`) yen
 
 ## Etsy hakkı
 
-- Sahte mağazada sayılan istek (canlıda ölçülmedi): 1. adım 92, 2. adım 19, 3. adım 323, 4. adım 18; toplam 452 (sahte toplu okuma film ve kutu vermediği için canlıda biraz farklı olabilir; test çıktısı "OLCUM" satırı). Geri dönüş de yazım kadar.
+- 18 ilanla sahte mağazada sayılan istek (canlıda ölçülmedi): 1. adım 92, 2. adım 19, 3. adım 323, 4. adım 18; toplam 452 (sahte toplu okuma film ve kutu vermediği için canlıda biraz farklı olabilir; test çıktısı "OLCUM" satırı). Geri dönüş de yazım kadar.
 - Araç her ilandan önce en az 85 hak arar (ilan başına en kötü 75 + sınır 10). Yetmezse yarım ilan bırakmadan durur.
 
 ## Ne zaman durur

@@ -1,6 +1,6 @@
 name: kapak-hediye
 run-name: kapak-hediye ${{ inputs.mod }} ${{ inputs.cift }}
-# YAYINDAKI 18 cift posterin KAPAGI (1. gorsel) + alt metni: hediye yazili kapak (duzen onayi Serdar 30 Ara 2026 "ok"; Etsy'ye yukleme AYRI onay). Betik scripts/etsy/kapak_hediye.py, plan kapak_hediye.json, belge docs/KAPAK_HEDIYE.md.
+# YAYINDAKI cift posterlerin (plandaki liste) KAPAGI (1. gorsel) + alt metni: hediye yazili kapak (duzen onayi Serdar 30 Ara 2026 "ok"; Etsy'ye yukleme AYRI onay). Betik scripts/etsy/kapak_hediye.py, plan kapak_hediye.json, belge docs/KAPAK_HEDIYE.md.
 # kuru, kontrol: SALT OKUMA. yaz: confirm KAPAK_HEDIYE_YAZ + Serdar onayi (once cift=tek, sonra kalan). geri: eski kapak (KAPAK_HEDIYE_GERI + onay).
 # Drive ASTROLOVE/TEMP/KAPAK_HEDIYE: YENI, ESKI kapaklar; DURUM/<cift>; yedek ve sonuc <kosu>. Yeni kapagin numarasi TEMP/CIFT_POSTER/DURUM/<ilan>.json'a eklenir (ilan kapisi oradan okur).
 permissions:
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mod: {description: "kuru | yaz | geri | kontrol", required: true, type: choice, options: [kuru, yaz, geri, kontrol], default: kuru}
-      cift: {description: "tek (Kova-Terazi) | kalan (oteki 17) | hepsi | CIFT,CIFT", required: true, default: tek}
+      cift: {description: "tek (Kova-Terazi) | kalan (otekiler) | hepsi | CIFT,CIFT", required: true, default: tek}
       hedef: {description: "yalniz kontrol: canli kapak hangisi olmali", required: true, type: choice, options: [yeni, eski], default: yeni}
       confirm: {description: "yaz: KAPAK_HEDIYE_YAZ | geri: KAPAK_HEDIYE_GERI", required: false, default: ""}
 jobs:
@@ -129,7 +129,9 @@ jobs:
             export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"
           fi
           if [ "$MOD" != "kontrol" ]; then              # butunlugu betik sha256 ile dogrular
-            for k in YENI ESKI; do rclone copy "$HEDEF/$k" "_medya/$k" --include "*.jpg" --max-depth 1 -q; done
+            YENI=$(python3 -c "import json; print(json.load(open('scripts/etsy/kapak_hediye.json'))['yeni_klasor'])")
+            [[ "$YENI" =~ ^YENI[A-Za-z0-9_]*$ ]] || { echo "::error::plandaki yeni_klasor"; exit 1; }
+            for k in "$YENI" ESKI; do rclone copy "$HEDEF/$k" "_medya/$k" --include "*.jpg" --max-depth 1 -q; done
           fi
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:
