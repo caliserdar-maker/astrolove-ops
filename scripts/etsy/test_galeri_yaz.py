@@ -49,12 +49,12 @@ RENK = ["Midnight Blue", "Deep Black", "Pure White", "Burgundy Night", "Emerald 
 kontrol("Akrep: iki ilanda ayni dosyalar, her sira kendi renginin alt metni", all([g[t]["sha256"] for g in G.PLAN["akrep_dijital"]["gorsel"].values()] == [g[t]["sha256"] for g in G.PLAN["akrep_poster"]["gorsel"].values()] for t in ("eski", "yeni"))
         and all(r in g[t]["alt"] for u in ("akrep_dijital", "akrep_poster") for r, g in zip(RENK, G.PLAN[u]["gorsel"].values()) for t in ("eski", "yeni")))
 
-for u in G.GRUP["ucilan"]:                              # "eski" = yayindaki plan (dijital_<urun>.json), kimlik sayisi galerinin tamami
+for u in G.GRUP["ucilan"]:                              # "yeni" = yayindaki plan (dijital_<urun>.json; 30 Ara'da yazildi, kosu 52807014366), kimlik sayisi galerinin tamami
     M, P = json.loads(Path(__file__).with_name(f"dijital_{u}.json").read_text(encoding="utf-8")), G.PLAN[u]
-    kontrol(f"{u}: eski hal yayindaki planla ayni", len(P["kimlik"]) == len(M["gorseller"]) and all(g["eski"] == {a: M["gorseller"][int(s) - 1][a] for a in ("sha256", "alt")} for s, g in P["gorsel"].items()))
+    kontrol(f"{u}: yeni hal yayindaki planla ayni", len(P["kimlik"]) == len(M["gorseller"]) and all(g["yeni"] == {a: M["gorseller"][int(s) - 1][a] for a in ("sha256", "alt")} for s, g in P["gorsel"].items()))
     kontrol(f"{u}: indirme dosyasi yalniz Venus-Mars'ta", ("dosya" in P) == (u == "venusmars"))
 DP = copy.deepcopy(G.PLAN["venusmars"]["dosya"])
-kontrol("Venus-Mars dosyalari: eski = yayindaki plan; ad ve sira ayni, yalniz Letter ve A4 degisir, sinirlar", DP["eski"] == json.loads(Path(__file__).with_name("dijital_venusmars.json").read_text(encoding="utf-8"))["dosyalar"]
+kontrol("Venus-Mars dosyalari: yeni = yayindaki plan; ad ve sira ayni, yalniz Letter ve A4 degisir, sinirlar", DP["yeni"] == json.loads(Path(__file__).with_name("dijital_venusmars.json").read_text(encoding="utf-8"))["dosyalar"]
         and [f["dosya"] for f in DP["eski"]] == [f["dosya"] for f in DP["yeni"]] and [i for i, (a, b) in enumerate(zip(DP["eski"], DP["yeni"])) if a != b] == [0, 2, 3]
         and all(a["bayt"] != b["bayt"] and a["sha256"] != b["sha256"] for a, b in zip(DP["eski"], DP["yeni"]) if a != b) and all(0 < f["bayt"] <= G.D.AZAMI_BOY for f in DP["yeni"]) and 2 <= len(DP["yeni"]) <= 5)
 
