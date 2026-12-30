@@ -1,6 +1,6 @@
 # 17 eski renkli poster ilani: ayri bolum (24 Ara 2026)
 
-Cift poster toplu aracinda (scripts/etsy/cift_poster_toplu.py) bu 17 ilandan yalniz deneme ilani (ARIES_CANCER, grup eski1) aciktir; oteki 16'si `eski_renkli_acik` listesinde olmadigi icin kapalidir. Yazim yine Serdar'in GitHub onayini ister.
+Cift poster toplu aracinda (scripts/etsy/cift_poster_toplu.py) 17 ilan da aciktir: ARIES_CANCER (grup eski1) 25 Ara 2026'da yazildi, son 16'si grup eski2. Yazim yine Serdar'in GitHub onayini ister.
 Serdar 24 Ara 10:34: 17 ilan ilk 5 ilandan hemen sonraya alindi (yalniz sira karari).
 
 ## Fark
@@ -16,7 +16,7 @@ Serdar 24 Ara 10:34: 17 ilan ilk 5 ilandan hemen sonraya alindi (yalniz sira kar
    - Etsy soru sirasini (renk, boy) kendisi degistirirse: `kontrol` "secenek_sirasi" ile FAIL verir; ilan tam ve satisa aciktir, yalniz once boy sorulur.
    - Etsy urun listesini farkli sirayla dondururse: arac secenek yazimindan hemen sonra DUR der ve ikinci `yaz` ile `geri` de yazmaz. Ilan o an YAYINDA ve satisa aciktir: 78 yeni secenek ve fiyatlar dogru, ama aciklama hala "14 sizes" der, eski gorseller durur, 3 yeni rengin fotografi yoktur.
      Kurtarma: once Serdar'a haber; ya Etsy ekranindan elle tamamlanir ya da Serdar'in onayiyla karsilastirma siraya duyarsiz yapilir (kapi degisikligi) ve is tamamlanir. Bu ihtimal Serdar'a onaydan ONCE soylenir.
-5. Dogruysa kalan 16 ilan 5'erli gruplarla.
+5. Kalan 16 ilan (grup eski2): once tek ilan, sayfaya bakilir, sonra kalan 15. 01, 02, 03 gorselleri ornek isimli (30 Ara 2026).
 
 ## Siparis
 Deneme canliya cikinca o cift yeni altina siparis konusuyla AYNI ANDA gecer. Kalkan iki renkle onceden gelmis siparis "RENK" diye durur (siparis konusunun notu, 24 Ara).
