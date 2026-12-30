@@ -121,8 +121,12 @@ class Etsy_:
                 yeni_ = dict(listing_image_id=self.no, rank=int(data["rank"]), alt_text=html.escape(data["alt_text"]), full_width=2000, full_height=2000, ham=ham)
                 self.ilan[YENI]["images"] = [yeni_ if x["rank"] == yeni_["rank"] else x for x in self.ilan[YENI]["images"]]
                 return self.y({} if kes else dict(listing_image_id=self.no), self.kod if kes else 201)
-            assert alan == "image" and mime == "image/jpeg" and int(data["rank"]) == len(self.ilan[YENI]["images"]) + 1
-            self.ilan[YENI]["images"].append(dict(listing_image_id=len(self.yazim), rank=int(data["rank"]), alt_text=html.escape(data["alt_text"]), full_width=2000, full_height=2000, ham=ham))
+            assert alan == "image" and mime == "image/jpeg" and (int(data["rank"]) == len(self.ilan[YENI]["images"]) + 1 or self.gecg > 10 ** 5)          # gecg: listede hic gorunmeyen gorselin ustune ikinci ekleme (Etsy'nin araya koydugu varsayilir)
+            self.no += 1
+            [x.update(rank=x["rank"] + 1) for x in self.ilan[YENI]["images"] if x["rank"] >= int(data["rank"])]
+            self.ilan[YENI]["images"].append(dict(listing_image_id=self.no, rank=int(data["rank"]), alt_text=html.escape(data["alt_text"]), full_width=2000, full_height=2000, ham=ham))
+            self.ilan[YENI]["images"].sort(key=lambda x: x["rank"])
+            return self.y({} if kes else dict(listing_image_id=self.no), self.kod if kes else 201)       # Etsy yuklenen gorselin kaydini dondurur
         elif yol.endswith("/files"):
             assert alan == "file" and mime == ("application/pdf" if ad.endswith(".pdf") else "application/zip") and data["name"] == ad and int(data["rank"]) >= len(self.dosya[YENI]) + 1
             if len(self.dosya[YENI]) >= 5:                      # Etsy: en cok 5 dosya
@@ -561,6 +565,55 @@ kontrol("kontrol modu yarim degisimde yeni listeyi kullanmaz", kos(z, "kontrol",
 y_ = yeni_plan()
 z, d2 = acik(); deg(z, d2); (D.PLAN_KOK / "dijital_ayniay.json").write_text(json.dumps(dict(E_, **y_), ensure_ascii=False), encoding="utf-8"); E_ = dict(E_, **y_); ESKI_ = tempfile.mkdtemp(); [Path(ESKI_, x.name).write_bytes(x.read_bytes()) for x in Path(YMEDYA).iterdir()]; y4 = yeni_plan(gorsel=[0], dosya=False); n2 = len(z.yazim); r = kos(z, "degistir", d2, D.CONFIRM_DEGISTIR, YMEDYA, ESKI_)
 kontrol("degistir: bitmis degisimden sonra yeni liste sifirdan kosar", r == 0 and len(z.yazim) == n2 + TAM and bitti(z, y4))
+# gorsel sayisi artar (10 -> 12): eskiler ustune yazilir, fazlasi sona eklenir
+TAM_E = plan(); y12 = {k: v for k, v in yeni_plan().items() if k in ("gorseller", "dosyalar")}; EK = 2; E_ = plan(gorseller=TAM_E["gorseller"][:NG - EK]); y_ = yeni_plan(**y12)
+SIRA12 = lambda z: [x["rank"] for x in z.ilan[YENI]["images"]] == list(range(1, NG + 1)) and len({x["listing_image_id"] for x in z.ilan[YENI]["images"]}) == NG          # noqa: E731
+z, d2 = acik(); r = deg(z, d2)
+kontrol(f"degistir +{EK} gorsel: PASS, {TAM} yazim, hepsi yeni ve sirada, taslak kalir", r == 0 and bitti(z, y_) and SIRA12(z) and len(z.yazim) == TAM and z.gets + len(z.yazim) <= D.istek_degistir(E_, y_) == D.ISTEK_DEGISTIR + EK * D.ISTEK_EK_GORSEL)
+kontrol(f"degistir +{EK} gorsel: ikinci kosu, kontrol ve taslak modu yazmaz", deg(z, d2) == 0 and kos(z, "kontrol", d2, "") == 0 and "DUR" in str(kos(z, "taslak", d2)) and len(z.yazim) == TAM)
+for kod, islendi in ((400, False), (409, False), (500, False), (500, True)):
+    kotu = []
+    for kes in range(1, TAM + 1):
+        z, d2 = acik(); z.kes, z.kod, z.islendi = kes, kod, islendi; a = deg(z, d2); z.kes = None; ara = kos(z, "taslak", d2); b = deg(z, d2)
+        if b != 0 or not bitti(z, y_) or not SIRA12(z) or (a != 0 and "yarim kalmis" not in str(ara)):
+            kotu.append((kes, a, ara, b))
+    kontrol(f"degistir +{EK} gorsel: {TAM} kesinti noktasi toparlanir, cift gorsel yok ({kod}, {'islendi' if islendi else 'islenmedi'}) {kotu[:2]}", not kotu)
+for kes in (NG - EK + 1, NG):                                   # eklenen gorsel islendi, cevap yok, liste gec: beklenir, ikinci kez eklenmez
+    for gec in (1, D.OKU_TUR - 1):
+        z, d2 = acik(); z.kes, z.kod, z.islendi = kes, 500, True; deg(z, d2); z.kes = None; z.gecg = gec + 1; r = deg(z, d2)          # + 1: kosu basindaki kontrol okumasi
+        kontrol(f"degistir +{EK} gorsel: {kes}. sira cevapsiz islendi, liste {gec} okuma gec -> cift gorsel yok", r == 0 and bitti(z, y_) and SIRA12(z))
+z, d2 = acik(); z.kes, z.kod, z.islendi = NG - EK + 1, 500, True; deg(z, d2); z.kes = None; z.gecg = 10 ** 6; r = str(deg(z, d2))
+z.gecg = 0
+kontrol(f"degistir +{EK} gorsel: cevapsiz eklenen gorsel butun kosu boyunca gorunmeyip sonra ortaya cikarsa (cift gorsel) kontrol FAIL", len(z.ilan[YENI]["images"]) == NG + 1 and kos(z, "kontrol", d2, "") == 1)
+z, d2 = acik(); z.post_ = z.post
+def bayat_ek(*a, z=z, **k):                                     # her eklemeden sonra galeri birkac okuma eski gelir
+    y = z.post_(*a, **k)
+    if a[0].endswith("/images") and len(z.yazim) > NG - EK:
+        z.gecg = 3
+    return y
+z.post = bayat_ek
+kontrol(f"degistir +{EK} gorsel: her eklemeden sonra bayat okuma -> PASS, fazla yazim yok", deg(z, d2) == 0 and bitti(z, y_) and len(z.yazim) == TAM)
+for ad, kes, boz, soz in (("araya yabanci gorsel eklenmis", 3, lambda R: R.append(dict(R[0], rank=len(R) + 1, listing_image_id=7)), "sira numaralari"), ("eklenen gorsel baskasiyla degismis", NG + 1, lambda R: R[-1].update(listing_image_id=7), "ne eski ne bizim"),
+                          ("eklenen gorsel silinmis", NG + 1, lambda R: R.pop(), "sira numaralari"), ("cevapsiz sirada yabanci gorsel", NG - EK + 1, lambda R: R.append(dict(R[0], rank=len(R) + 1, listing_image_id=7, alt_text="z")), "ne eski ne bizim")):
+    z, d2 = acik(); z.kes = kes; deg(z, d2); z.kes = None; boz(z.ilan[YENI]["images"]); n2 = len(z.yazim); r = str(deg(z, d2))
+    kontrol(f"degistir +{EK} gorsel: yarida {ad} -> DUR, yazim yok", soz in r and len(z.yazim) == n2)
+z, d2 = acik(); z.kota = D.istek_degistir(E_, y_) + E.KOTA_SINIRI - 1
+kontrol(f"degistir +{EK} gorsel: kota esigi eklenen gorselle artar", "kalan kota" in str(deg(z, d2)) and not z.yazim)
+z, d2 = acik(); z.post_ = z.post
+def yanlis_ek(*a, z=z, **k):                                    # Etsy eklemeyi baska siraya koyarsa
+    y = z.post_(*a, **k); R = z.ilan[YENI]["images"]
+    if len(z.yazim) == NG - EK + 1:
+        R.insert(0, R.pop()); [x.update(rank=i + 1) for i, x in enumerate(R)]
+    return y
+z.post = yanlis_ek
+kontrol(f"degistir +{EK} gorsel: eklenen gorsel yanlis siraya duserse hemen DUR", "beklendigi gibi degismedi" in str(deg(z, d2)) and len(z.yazim) == NG - EK + 1)
+z, d2 = acik(); assert deg(z, d2) == 0; z.ilan[YENI]["images"].pop()
+kontrol(f"degistir +{EK} gorsel: bitince eksilen gorsel kontrolde FAIL", kos(z, "kontrol", d2, "") == 1)
+yeni_plan(gorseller=y12["gorseller"][:NG - EK - 1]); z, d2 = acik()
+kontrol("degistir: gorsel sayisi AZALIRSA yine DUR, yazim yok", "az olmamali" in str(deg(z, d2)) and not z.yazim)
+yeni_plan(gorseller=[dict(y12["gorseller"][0], alt=f"a{i}") for i in range(21)]); z, d2 = acik()
+kontrol("degistir: 20'den fazla gorsel -> DUR, istek yok", "plan hatali" in str(deg(z, d2)) and not z.yazim)
+E_ = plan(); y_ = yeni_plan()
 kontrol("degistir: silme izni silmeden sonra kapanir", _I.sil_izni is None and tut2 and not any(x.sil_izni for x in tut2)); D.Istemci = _I
 plan()
 
