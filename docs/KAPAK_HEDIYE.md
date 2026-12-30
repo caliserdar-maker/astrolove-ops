@@ -5,7 +5,7 @@ Yayındaki 18 çift posterin 1. görselini ve onun alt metnini değiştirir. Tek
 - Düzen onayı: Serdar 30 Ara 2026 18:59 UTC "ok". **Etsy'ye yükleme onayı YOK, ayrı sorulur.** Yazım denenmedi (30 Ara 2026).
 - Araç `scripts/etsy/kapak_hediye.py`, plan `kapak_hediye.json`, test `test_kapak_hediye.py`, iş akışı `kapak-hediye.yml`.
 - Yazan kod `galeri_yaz.py`'dedir. 24 Ara'da canlıda 2. ve sonraki görsellerde çalıştı; **1. sırada ilk kez tek ilan koşusunda denenecek.** Bu araç yalnız planı ve kayıtları kurar.
-- Kapaklar Drive `ASTROLOVE/TEMP/KAPAK_HEDIYE/YENI` ve `ESKI`; kayıt `DURUM/<ÇİFT>`; yedek ve sonuç `<koşu>_<deneme>`. Hiçbiri silinmez.
+- Kapaklar Drive `ASTROLOVE/TEMP/KAPAK_HEDIYE/YENI` ve `ESKI`; 18 + 18 dosya 30 Ara'da yüklendi, bayt sayıları planla aynı; özetleri 1. adım doğrular; kayıt `DURUM/<ÇİFT>`; yedek ve sonuç `<koşu>_<deneme>`. Hiçbiri silinmez.
 
 ## Koşu adımları
 
