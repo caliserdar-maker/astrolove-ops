@@ -1,5 +1,7 @@
 # Müşteri okuması düzeltmeleri (musteri-duzelt.yml)
 
+**DURUM (30 Ara 2026): 4 ilan YAZILDI ve depo canlıyla eşitlendi.** Basılı takvim koşu 52803116162, iki set + dijital takvim koşu 52804362264; ikisi de Serdar onaylı, PASS. Sonraki `kuru` (52805121416) üç ilanda kalan iş yok dedi. `ayposteri`, `tutulma`, `anailan` yazılmadı. Basılı takvimin yeni 10. görseli Drive GALERI/basilitakvim/basili_10.jpg dosyasıdır; `set_takvim.json` özeti onu gösterir, ilk taslak klasöründeki `ilan_10.jpg` eski görseldir.
+
 Yayındaki 7 ilanda belirli açıklama cümleleri, kutu yönergesi ve iki ilanda tek galeri görseli (30 Ara 2026). Yazım onayı YOK; her `yaz` ve `geri` Serdar'ın "evet"ini ve GitHub onayını ister.
 
 1. `kuru`, `basilitakvim` (salt okuma): canlı metnin plandaki eski metinle aynı olduğunun ilk ölçümü. PASS değilse yazım yok.

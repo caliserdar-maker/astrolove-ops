@@ -30,8 +30,8 @@ FIYAT_ANA = [37.49, 49.99, 54.99, 62.49, 68.74, 74.99, 81.24, 87.49, 99.99, 124.
 BOYLAR = ['5×7"', '8×10"', '11×14"', '12×16"', '12×18"', '16×20"', '16×24"', '18×24"', '20×30"', '24×36"', "A4", "A3", "A2"] if PET else ['8×10"', '11×14"', '12×16"', '12×18"', '16×20"', '16×24"', '18×24"']
 OZ.update({"Art subject": (400394338806, 2534, "Zodiac"), "Orientation": (406291158455, 3460, "Vertical")})
 # set basina onayli degerler: fiyatlar, isim / mesaj sinirlari, onayli metnin ozeti, film var mi
-ONAYLI = {"uclu": ([74.99, 87.49, 99.99, 99.99, 112.49, 124.99, 124.99], [None, 11, None, 11, 35], "e79a7b9c01308c7d758c9c64fe72790d90bd745353bead7906f931ecbb958840", 1),
-          "ikili": ([62.49, 74.99, 87.49, 87.49, 99.99, 112.49, 112.49], [None, 11, None, 11], "e6eaa24685e0799b7118681b924805a7f228a1fded637d1da225841522e2fb23", 1),
+ONAYLI = {"uclu": ([74.99, 87.49, 99.99, 99.99, 112.49, 124.99, 124.99], [None, 11, None, 11, 35], "c35ff78b3743b5cc24dfd9155627f637895132c4afaf5262d12425711630f466", 1),
+          "ikili": ([62.49, 74.99, 87.49, 87.49, 99.99, 112.49, 112.49], [None, 11, None, 11], "1dc76e915b4a50366b85a8722d24ed1259db81acc8b7e96405b35035b4f7e036", 1),
           "kedi": (FIYAT_ANA, [None, 11, None, 11, 35], "47b5f0de8fcb2e122c342b93f8ff24dc3661f7570964a027f1ea5430b52801f2", 0),
           "kopek": (FIYAT_ANA, [None, 11, None, 11, 35], "b89ce32046a2572ce95527426c5c7de391f27b237dbfb57b927d643200a5ab7b", 0)}[URUN]
 KAT = {a: {d: 900 + i for i, d in enumerate([*v, "Baska"])} for a, v in U["ozellik_yeni"].items()}
@@ -433,7 +433,7 @@ kontrol("yayin: yayindan sonra canli bozuksa cikis 1", kos(t, "yayin", d3, YCONF
 for ad, boz in {"film islemede / reddedilmis": lambda t: t.film[YENI][0].update(video_state="flagged"), "film adresi bos": lambda t: t.film[YENI][0].update(video_url=None),
                 "film elle silinmis": lambda t: t.film.update({YENI: []}), "ikinci film": lambda t: t.film[YENI].append(dict(video_id=5)), "gorsel elle degismis": lambda t: t.ilan[YENI]["images"][3].update(listing_image_id=1),
                 "fiyat bozuk": lambda t: t.inv[YENI]["products"][0]["offerings"][0]["price"].update(amount=4321), "zaten yayinda": lambda t: t.ilan[YENI].update(state="active"),
-                "kota az": lambda t: setattr(t, "kota", S.YAYIN_ISTEK + E.KOTA_SINIRI - 1), "link yayinda degil": lambda t: t.link.update({LINK[-1]: "inactive"})}.items():
+                "kota az": lambda t: setattr(t, "kota", S.YAYIN_ISTEK + E.KOTA_SINIRI - 1), "link yayinda degil": lambda t: t.link.update({re.findall(r"listing/(\d+)", METIN2)[-1]: "inactive"})}.items():
     t = copy.deepcopy(x); boz(t)
     kontrol(f"yayin: {ad} -> DUR, yazim yok", str(kos(t, "yayin", d2, YCONF)).startswith("DUR") and len(t.yazim) == n3)
 # --- yenile_yayin: tek onayla once yenile, sonra yayin
