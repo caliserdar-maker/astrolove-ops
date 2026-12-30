@@ -297,7 +297,7 @@ class Test(unittest.TestCase):
         eski, S.calis_magaza, arg, akis = S.calis_magaza, sahte, sys.argv, (sys.stdout, sys.stderr)
         os.environ.update(ETSY_API_KEY="k", ETSY_SHARED_SECRET="s")
         try:
-            for tur, n in (("magaza", 24), ("magaza_ilan", 0)):
+            for tur, n in (("magaza", 19), ("magaza_ilan", 0)):
                 sys.argv = ["x", "--out", "/yok", "--tur", tur]
                 self.assertEqual(S.main(), 0)
                 self.assertEqual((type(gor["api"]), gor["kota"], gor["n"]), (S.D.SaltOkur, 10, n))
@@ -315,7 +315,7 @@ class Test(unittest.TestCase):
             d.write_text(bozuk, encoding="utf-8")
             self.assertRaises(SystemExit, S.sorgular_oku, d)
         q = S.sorgular_oku()
-        self.assertEqual([k for _, k in q].count("buyuk"), 12)
+        self.assertEqual([k for _, k in q].count("buyuk"), 7)
         self.assertEqual([s for s, k in q if k == "burc"], [f"{b} gift" for b in (
             "aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio", "sagittarius", "capricorn",
             "aquarius", "pisces")])

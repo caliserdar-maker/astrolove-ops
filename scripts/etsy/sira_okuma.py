@@ -14,7 +14,7 @@ Plan kurali (KARARLAR_20261216_14) "kalan 2.000'in altina inmez" kosu girdisi ol
 Cikti (--out): SIRA.csv (sorgu x ilan), ILAN_ISTAT.csv, OZET.json. Log: yalniz sayilar (KimlikSuz).
 Etsy istemcisinin SystemExit'i (3. kez 5xx, uzun 429, 400, kota basligi yok) yakalanir: o ana kadarki kismi cikti yazilir, cikis 1.
 MAGAZA modu (--tur magaza; Serdar 30 Ara 2026 21:45 plani, bolum 5-6): cift sorgusu yok. Once magazanin BUTUN aktif ilanlari
-okunur (GET /shops/39729443/listings/active; views, num_favorers), sonra config/u1_sira/olcum30_sorgu.csv'deki 24 arama (ilk 500).
+okunur (GET /shops/39729443/listings/active; views, num_favorers), sonra config/u1_sira/olcum30_sorgu.csv'deki 19 arama (ilk 500).
 --tur magaza_ilan: yalniz ilan okumasi (3-4 istek), arama yok. Views birikimlidir (19 ve 23 Ara okumalari: 156 ilanda azalan yok);
 iki okumanin farki alinir. Cikti: ILAN.csv, SORGU.csv (sorgu basina toplam / okunan), SIRA.csv (yalniz bulunan ilanlar), OZET.json.
 SORGU.csv'de satiri olan sorguda SIRA.csv'de olmayan ilan = ilk 500'de yok; SORGU.csv'de olmayan sorgu = OKUNMADI.
