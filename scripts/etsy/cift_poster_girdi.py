@@ -50,6 +50,9 @@ def main(argv=None):
         T.dur("planda yedegi sabitlenmemis ilan var: " + ", ".join(p["cift"] for p in P if not p["yedek_sha256"]))
     kopya(f"{a.uzak}/GORSEL_{T.TOPLU['gorsel_klasoru'].get(a.grup, a.grup)}", "_paket")
     ac("_paket", a.medya)
+    for p in P:                                          # hediye yazili kapagi canlida olan cift (kapak_hediye.py --mod esitle): paketteki eski kapagin yerine
+        if p["cift"] in T.TOPLU["hediye_kapak"]:
+            subprocess.run(["rclone", "copyto", f"{a.uzak.rsplit('/', 1)[0]}/KAPAK_HEDIYE/YENI/{p['cift']}_01_KAPAK_HEDIYE.jpg", str(Path(a.medya, p["cift"], "01_KAPAK.jpg")), "-q"], check=True)
     for p in P:
         kopya(f"{a.uzak}/{p['yedek_kosu']}/{p['ilan']}/YEDEK", Path(a.yedek, p["ilan"]))
     print(f"girdi: {len(P)} ilan")

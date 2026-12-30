@@ -92,6 +92,7 @@
   ]
  },
  "ornek_kapak": {"not": "Serdar 30 Ara 2026: bu ciftlerin 01 ve 02 gorselinde ornek isim var (kapakta burc adi yok), 03'te poster en cok 700 px", "alt": "{a} and {b} zodiac couple poster in Midnight Blue with one gold combined symbol, shown with the sample names Olivia and Liam and the date June 14, 2024", "cift": ["CAPRICORN_VIRGO", "GEMINI_LEO", "GEMINI_LIBRA", "GEMINI_PISCES", "GEMINI_SAGITTARIUS", "GEMINI_SCORPIO", "GEMINI_TAURUS", "GEMINI_VIRGO", "LEO_LIBRA", "LEO_PISCES", "LEO_SCORPIO", "LEO_TAURUS", "LEO_VIRGO", "LIBRA_LIBRA", "LIBRA_SCORPIO", "LIBRA_TAURUS", "LIBRA_VIRGO", "PISCES_PISCES", "PISCES_SAGITTARIUS", "PISCES_TAURUS", "PISCES_VIRGO", "SAGITTARIUS_SCORPIO", "SAGITTARIUS_TAURUS", "SAGITTARIUS_VIRGO", "SCORPIO_SCORPIO", "SCORPIO_VIRGO", "TAURUS_TAURUS", "CANCER_CANCER", "ARIES_ARIES", "ARIES_VIRGO", "LEO_LEO", "CANCER_TAURUS", "CANCER_VIRGO", "CAPRICORN_TAURUS", "LIBRA_SAGITTARIUS", "SAGITTARIUS_SAGITTARIUS", "LIBRA_PISCES", "VIRGO_VIRGO", "AQUARIUS_CAPRICORN", "AQUARIUS_CANCER", "AQUARIUS_ARIES", "AQUARIUS_AQUARIUS", "ARIES_LEO"]},
+ "hediye_kapak": {},
  "gorsel_klasoru": {
   "2a": "2"
  },

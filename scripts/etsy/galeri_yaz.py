@@ -198,14 +198,20 @@ def gorsel_yaz(api, shop, P, k, s, hedef, yol_):
         dur("galeri yazim sirasinda degisti; yazilmadi")
     yarim = k.d.get("suren") == s
     k.yaz(suren=s)                                       # ustune yazma tekrarlanabilir: yarim kalirsa sonraki kosu yeniden yukler
-    hata = ret = no = n = None
-    try:
-        with yol_.open("rb") as f:
-            y = api.bir("POST", yol, veri, lambda: api.post_file(yol, files={"image": (f"{lid}_{s}.jpg", f, "image/jpeg")}, data=veri, tekrar=3))
-        no = (y or {}).get("listing_image_id")
-    except (SystemExit, Exception) as e:  # noqa: BLE001
-        hata, ret = f"{type(e).__name__}: {str(e)[:200]}", F.kesin(e)
-        E.log(f"::warning::{s}. gorsel yukleme cevabi: {hata}")
+    hata = no = n = None
+    ret = True                                           # BUTUN denemeler kesin ret mi: arada tek 5xx varsa Etsy islemis olabilir, is yarim sayilir
+    for deneme in range(3):
+        deneme and time.sleep(2 * deneme)
+        try:
+            with yol_.open("rb") as f:
+                y = api.bir("POST", yol, veri, lambda: api.post_file(yol, files={"image": (f"{lid}_{s}.jpg", f, "image/jpeg")}, data=veri, tekrar=1))      # noqa: B023
+            hata, no = None, (y or {}).get("listing_image_id")
+            break
+        except (SystemExit, Exception) as e:  # noqa: BLE001
+            hata, ret = f"{type(e).__name__}: {str(e)[:200]}", ret and F.kesin(e)
+            E.log(f"::warning::{s}. gorsel yukleme cevabi: {hata}")
+            if " -> " not in str(e) or not isinstance(e, SystemExit):      # yalniz Etsy'nin hata cevabinda yeniden denenir (kopma, kilit, kota: hayir)
+                break
     for tur in range(K.TUR):
         tur and time.sleep(K.BEKLE_SN)
         try:
@@ -220,9 +226,9 @@ def gorsel_yaz(api, shop, P, k, s, hedef, yol_):
             k.yaz(sart=False, sil=("suren",), kimlik=n, sha={**(k.d.get("sha") or {}), s: g["sha256"]})
             E.log(f"  {s}. gorsel degisti: {A[i]} -> {n[i]}")
             return
-    if ret and n == A and not yarim:                     # kesin ret VE canli ayni: hicbir sey degismedi
+    if hata and ret and n == A and not yarim:                     # kesin ret VE canli ayni: hicbir sey degismedi
         k.yaz(sart=False, sil=("suren",))
-    dur(f"{s}. gorsel beklendigi gibi degismedi (yukleme cevabi {hata or 'sorunsuz'}); canli galeriye bakilmali, sonra yeniden kosulur")
+    dur(f"{s}. gorsel beklendigi gibi degismedi (yukleme cevabi {hata or f'sorunsuz, numara {no}'}, canli {n[i] if n and len(n) > i else n}); canli galeriye bakilmali, sonra yeniden kosulur")
 
 
 def hedef_bag(T, P, k):
