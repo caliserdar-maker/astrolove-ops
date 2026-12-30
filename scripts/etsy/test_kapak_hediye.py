@@ -91,11 +91,37 @@ for ad, soz, bozan in (("yazisi okunmamis kapak", "gorsel_yazi_oku", lambda P: P
     bozan(M.ILANLAR[A_])
     kontrol(f"plan kapisi: {ad}", durdu(dene(M.plan_dogrula, [A_]), soz))
     M.ILANLAR[A_] = a
+_k, _s = T.K.yazilar, M.ILANLAR[A_]["gorsel"]["1"]["yeni"]["sha256"]
+_t = M.ILANLAR[A_]["yazi"]
+for ad, okunan, gecer in (("okumanin iki yarisi ayni", f"{_t} || x | {_t}", True), ("daha uzun yazinin parcasi", f"BIG {_t} || BIG {_t}", False), ("yarilar farkli, biri plandaki daha uzun yazi", None, False)):
+    if okunan is None:                                   # planda biri otekinin parcasi olan iki yazi varsa
+        uzun = [P["yazi"] for P in M.ILANLAR.values() if P["yazi"].endswith(" " + _t)]
+        if not uzun:
+            uzun = [f"BIG {_t}"]
+            _y2 = next(c for c in M.ILANLAR if c != A_)
+            _y3, M.ILANLAR[_y2] = M.ILANLAR[_y2], dict(M.ILANLAR[_y2], yazi=uzun[0])
+        okunan = f"{_t} || {uzun[0]}"
+    T.K.yazilar = lambda o=okunan: {**_k(), _s: o}
+    r = dene(M.plan_dogrula, [A_])
+    kontrol(f"plan kapisi: {ad}", r is None if gecer else durdu(r, "plandaki yazi degil"), r)
+T.K.yazilar = _k
+if "_y3" in globals():
+    M.ILANLAR[_y2] = _y3
+_q = M.ILANLAR[A_]
+for ad, t in (("kucuk harf", _t.title()), ("sonda bosluk", _t + " ")):
+    M.ILANLAR[A_] = dict(_q, yazi=t)
+    T.K.yazilar = lambda t=t: {**_k(), _s: t}
+    kontrol(f"plan kapisi: yazi bicimi, {ad}", durdu(dene(M.plan_dogrula, [A_]), "plandaki yazi degil"))
+T.K.yazilar, M.ILANLAR[A_] = _k, _q
 kontrol("secim: taninmayan ve iki kez yazilan cift", durdu(dene(M.sec, "YOK_YOK"), "taninmayan") and durdu(dene(M.sec, f"{A_},{A_}"), "taninmayan"))
 
 M.PLAN["liste_kesin"] = False
 kontrol("liste kesin degilse yaz durur", durdu(dene(M.main, ["--mod", "yaz", "--cift", "tek", "--confirm", "KAPAK_HEDIYE_YAZ"]), "liste kesin degil"))
-kontrol("... poster planini yeni kapaga esitleme de durur", durdu(dene(M.main, ["--mod", "esitle", "--cift", "tek"]), "liste kesin degil"))
+_e, ES = M.plan_esitle, []
+M.plan_esitle = lambda *a: ES.append(a[:2])              # kilit bozulursa gercek plan dosyasina yazilmasin
+kontrol("... poster planini yeni kapaga esitleme de durur, eskiye donus durmaz", durdu(dene(M.main, ["--mod", "esitle", "--cift", "tek"]), "liste kesin degil") and not ES
+        and dene(M.main, ["--mod", "esitle", "--cift", "tek", "--hedef", "eski"]) is None and ES == [([M.TEK], "eski")])
+M.plan_esitle = _e
 M.PLAN["liste_kesin"] = True                             # asagidaki sahte magaza kosulari icin
 # ---------------------------------------------------------------- sahte magaza
 GERCEK = copy.deepcopy(M.ILANLAR)
@@ -434,6 +460,7 @@ kontrol("plan kurma: listeye giren yeni ciftler, yazi, klasor ve kesin isareti p
     for c, x in yp["ilanlar"].items() for g, q in [(x["gorsel"]["1"], T.plan_kur(c)["gorseller"][0])]))
 for ad, satir, soz in (("baska ilan no", [dict(SATIR[0], ilan="1")], "ayni degil"), ("dosya ozeti", [dict(SATIR[0], sha256="0")], "ayni degil"), ("yayindaki ozet", [dict(SATIR[0], yayindaki_sha256="0")], "ayni degil"),
                        ("iki kez", [SATIR[0]] * 2, "iki kez"), ("bos yazi", [dict(SATIR[0], yazi="")], "beklenen bicimde"), ("yazi alt metinle ayni degil", [dict(SATIR[0], yazi="WEDDING GIFT")], "beklenen bicimde"),
+                       ("sonda bosluk", [dict(SATIR[0], yazi="GIFT ", alt_yeni=SATIR[0]["alt_eski"] + ", with the words Gift  below the poster")], "beklenen bicimde"), ("alt metin yok", [{k: v for k, v in SATIR[0].items() if k != "alt_yeni"}], "beklenen bicimde"),
                        ("eski alt metin", [dict(SATIR[0], alt_eski="x")], "beklenen bicimde"), ("deneme ilani yok", SATIR[1:], "listede yok")):
     kontrol(f"plan kurma durur: {ad}", durdu(plan_dene(satir), soz))
 kontrol("plan kurma durur: klasor adi", all(durdu(plan_dene(SATIR, k), "YENI ile") for k in ("ESKI", "", "YENI\u00e7", "YENI/x")))
@@ -443,6 +470,8 @@ _i = copy.deepcopy(M.ILANLAR)
 M.ILANLAR.clear()
 M.ILANLAR.update(yp["ilanlar"])
 kontrol("plan kurma durur: kapagi degisen cift; ayni liste --canlida-yok istemez", durdu(plan_dene(SATIR2, canlida_yok=False), "--canlida-yok") and [(kl / f"{M.TEK}_01_KAPAK_HEDIYE.jpg").write_bytes(M.TEK.encode()), plan_dene(SATIR, canlida_yok=False)][1] is None)
+kontrol("plan kurma durur: yalniz cikan cift", durdu(plan_dene(SATIR[:-1], canlida_yok=False), "--canlida-yok"))
+kontrol("plan kurma: aciklama yeni listeyi anlatir", yp["aciklama"].startswith(f"{len(YENI_L)} cift ") and f"{kl.resolve().name}/LISTE.json" in yp["aciklama"], yp["aciklama"])
 M.ILANLAR.clear()
 M.ILANLAR.update(_i)
 T.TOPLU.clear()

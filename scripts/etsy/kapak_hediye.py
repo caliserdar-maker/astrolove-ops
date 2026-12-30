@@ -50,7 +50,8 @@ def plan_dogrula(ciftler):
         e, y = P["gorsel"]["1"]["eski"], P["gorsel"]["1"]["yeni"]
         if T.ILANLAR[c]["listing_id"] != P["ilan"] or list(P["gorsel"]) != ["1"]:
             dur(f"{c}: plan satiri bozuk")
-        if P["yazi"] not in re.split(r" \|\|? ", yazi.get(y["sha256"]) or "") or not re.fullmatch(YAZI, P["yazi"]) or e["sha256"] not in yazi:      # okunan satirin TAMAMI: "ANNIVERSARY GIFT", "FIRST ANNIVERSARY GIFT" sanilmasin
+        oku_ = yazi.get(y["sha256"]) or ""               # okunan satirin TAMAMI, ve plandaki yazilardan gorulen en uzunu: "ANNIVERSARY GIFT", "FIRST ANNIVERSARY GIFT" sanilmasin
+        if P["yazi"] not in re.split(r" \|\|? ", oku_) or max((q["yazi"] for q in ILANLAR.values() if q["yazi"] in oku_), key=len, default="") != P["yazi"] or not re.fullmatch(YAZI, P["yazi"]) or e["sha256"] not in yazi:
             dur(f"{c}: kapagin yazisi data/ilan_kapisi/gorsel_yazi.json'da yok ya da plandaki yazi degil; once gorsel_yazi_oku.py")
         if y["alt"] != f"{e['alt']}, with the words {P['yazi'].title()} below the poster":
             dur(f"{c}: alt metin beklenen bicimde degil")
@@ -191,7 +192,7 @@ def plan_kur(liste, klasor, kesin, yol, canlida_yok=False):
         if c in I or (x["ilan"], x["sha256"], x["yayindaki_sha256"]) != (r, s, g["sha256"]):
             dur(f"{c}: listedeki ilan ya da ozet depoyla / dosyayla ayni degil, ya da cift iki kez yazili")
         alt = f"{g['alt']}, with the words {x['yazi'].title()} below the poster"
-        if not re.fullmatch(YAZI, x["yazi"]) or (x["alt_eski"], x["alt_yeni"]) != (g["alt"], alt):
+        if not re.fullmatch(YAZI, x["yazi"]) or (x.get("alt_eski"), x.get("alt_yeni")) != (g["alt"], alt):
             dur(f"{c}: listedeki yazi ya da alt metin beklenen bicimde degil")
         I[c] = dict(ilan=r, yazi=x["yazi"], gorsel={"1": dict(eski=dict(sha256=g["sha256"], alt=g["alt"]), yeni=dict(sha256=s, alt=alt))})
     if TEK not in I:
