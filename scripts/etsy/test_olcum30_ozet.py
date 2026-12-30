@@ -80,11 +80,28 @@ class Test(unittest.TestCase):
         d = dict(a1=8, a2=4, a3=24, b1=2, b2=4, b3=12, c1=10, c2=20, e1=10)   # 36/18 = 2.00; ortanca 4'un ustu: 8 ve 24; 15/10 = 1.50
         self.kos(ham("2027-01-14", {k: 100 + v for k, v in d.items()}), "OLCUM_2026-12-31_ilan.csv")
         md = self.md("2027-01-14")
-        self.assertIn("yazılı / yazısız, ilan başına 2.00 kat (eşik 1,6 devam, 1,2 altı bırak); yazılılardan 2 ilan", md)
+        self.assertIn("yazılı / yazısız, toplamda 2.00 kat, ilan başına 2.00 kat (ilan sayısı 3 ve 3; planın eşiği toplamda 1,6 devam, 1,2 altı bırak); yazılılardan 2 ilan", md)
         self.assertIn("yenilenen / eski, ilan başına 1.50 kat", md)
         self.assertIn("| Poster, büyük arama, kapak yazılı | 3 | 336 | 36 | 8 | 0.571 |", md)
         self.kos(ham("2027-02-03", {k: 100 + v for k, v in d.items()}))
         self.assertIn("| Poster, büyük arama, kapak yazısız | 3 | 318 | 104 |", self.md("2027-02-03"))
+
+    def test_kapak_orani_esit_olmayan_grup(self):
+        g = {"a1": "poster_buyuk_yazili", "a2": "poster_buyuk_yazili", "b1": "poster_buyuk_yazisiz", "b2": "poster_buyuk_yazisiz", "b3": "poster_buyuk_yazisiz"}
+        self.yaz({"grup": g, "hedef": {}, "burc": {}, "yayin": {}})
+        self.kos(ham("2026-12-31", {k: 0 for k in g}))
+        self.kos(ham("2027-01-14", dict(a1=15, a2=15, b1=8, b2=8, b3=8)), "OLCUM_2026-12-31_ilan.csv")
+        self.assertIn("toplamda 1.25 kat, ilan başına 1.88 kat (ilan sayısı 2 ve 3;", self.md("2027-01-14"))
+
+    def test_hedefi_olmayan_arama(self):
+        # grup listesi ile arama listesi uyusmuyor: "yok" denmez, paydaya girmez, uyari yazilir
+        self.yaz({**GR, "hedef": {"1": "newlywed gift", "2": "anniversary print"}})
+        self.kos(ham("2026-12-31", {"1": 1, "2": 1, "3": 1}, [("newlywed gift", "1", 5), ("gift for boyfriend", "2", 7)]))
+        md = self.md("2026-12-31")
+        self.assertIn("| gift for boyfriend | 900 | 7 | hedef yok |", md)
+        self.assertIn("ilk 48'de olduğu arama: **1** / 1 tam okunan (herhangi bir ilanımız: 1)", md)
+        self.assertIn("sayıma girmedi): gift for boyfriend", md)
+        self.assertIn("okunmayan arama: anniversary print", md)
 
     def test_sira_hedef(self):
         # newlywed: baska posterimiz 12'de, hedef poster 50'de; aries: takvim 30, ASLAN ilani 40, KOC ilani 100
@@ -99,6 +116,8 @@ class Test(unittest.TestCase):
         self.assertIn("| gift for boyfriend | 900 | ilk 500 sonuçta yok | ilk 500 sonuçta yok |", md)
         self.assertIn("ilk 48'de olduğu arama: **0** / 2 tam okunan (herhangi bir ilanımız: 1)", md)
         self.assertIn("ilk 100'de olduğu arama: **1** / 1 tam okunan", md)
+        self.assertIn("## 2 poster araması", md)      # sayi okunan listeden gelir (31 Aralik 24, sonraki olcumler 19 arama)
+        self.assertIn("## 1 burç hediyesi araması", md)
 
     def test_eksik_olcum(self):
         h = ham("2026-12-31", {"1": 1}, durum="hata: 1 aramada sonuc eksik", supheli=["gift for boyfriend"])

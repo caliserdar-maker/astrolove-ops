@@ -3,7 +3,7 @@
 SIRA.csv, OZET.json) grup listesiyle birlestirir, istenirse onceki olcumle farkini alir.
 views = Etsy'nin ilan omru boyunca TOPLAM goruntulenmesi; donem sayisi = bugunku toplam - onceki toplam.
 Kullanim: olcum30_ozet.py --ham <klasor> --gruplar gruplar_olcum.json --cikti <klasor> [--onceki OLCUM_<tarih>_ilan.csv]
-Grup listesi (gruplar_olcum.json): grup, hedef (36 posterin aramasi), burc (tek burc ilanlarinin burcu), yayin (yeni urunun yayin ani).
+Grup listesi (gruplar_olcum.json): grup, hedef (21 posterin aramasi), burc (tek burc ilanlarinin burcu), yayin (yeni urunun yayin ani).
 Onceki olcumde olmayan ilanin farki yalniz "yayin" kaydi varsa alinir: Etsy'nin state_timestamp alani satista da degisir
 (ozel_gun_78.py SATIS), original_creation_timestamp taslagin acildigi andir; ikisi de yayin tarihi yerine kullanilmaz.
 Eksik olcumun dosya adlarina _EKSIK eklenir; --onceki olarak kabul edilmez.
@@ -19,10 +19,10 @@ from zoneinfo import ZoneInfo
 
 ILAN_ALAN = ["listing_id", "grup", "hedef_arama", "baslik", "goruntulenme_toplam", "onceki_toplam", "donem_goruntulenme", "donem_gun",
              "gunluk_ortalama", "yayindan_gunluk", "favori", "yayin", "olcum_utc"]
-SIRA_ALAN = ["sorgu", "kume", "toplam_sonuc", "okunan_sonuc", "en_iyi_sira", "en_iyi_ilan", "en_iyi_grup", "hedef_en_iyi_sira",
+SIRA_ALAN = ["sorgu", "kume", "toplam_sonuc", "okunan_sonuc", "en_iyi_sira", "en_iyi_ilan", "en_iyi_grup", "hedef_en_iyi_sira", "hedef_var",
              "ilk48_ilan", "ilk100_ilan", "ilk500_ilan", "ilk100_liste", "durum", "olcum_utc"]
 AD = {"poster_buyuk_yazili": "Poster, büyük arama, kapak yazılı", "poster_buyuk_yazisiz": "Poster, büyük arama, kapak yazısız",
-      "poster_kiyas": "Poster, kıyas", "poster_korunan": "Poster, dokunulmaz", "dijital_yenilenen": "Çift dijital, yenilenen",
+      "poster_artan": "Poster, araması yok (artan)", "poster_kiyas": "Poster, kıyas", "poster_korunan": "Poster, dokunulmaz", "dijital_yenilenen": "Çift dijital, yenilenen",
       "dijital_eski": "Çift dijital, eski", "tek_burc_poster": "Tek burç poster", "tek_burc_dijital": "Tek burç dijital",
       "tek_burc_akrep": "Akrep (yenilenmiş) poster + dijital", "takvim_eski": "Eski çift takvimi", "takvim_yeni": "Yeni 2027 takvimi",
       "set_iki_burc": "Setler ve iki burç", "anlik": "Hemen indirilen, 30 Aralık öncesi", "yeni_dar": "Yeni ürün, dar arama",
@@ -87,6 +87,12 @@ def hesapla(ilan, sorgu, sira, gruplar, onceki=None, supheli=()):
     uyari += [f"{x}: önceki ölçümde vardı, artık yayında değil" for x in sorted(set(esk) - simdiki)]
     uyari += [f"{r['listing_id']}: grup listesinde yok ({r['baslik'][:60]})" for r in I if r["grup"] == "yeni_sinifsiz"]
     G = {r["listing_id"]: r["grup"] for r in I}
+    okunan = {q["sorgu"] for q in sorgu if q["kume"] == "buyuk"}
+    fazla, eksik = sorted(okunan - set(hedef.values())), sorted(set(hedef.values()) - okunan)
+    if fazla:
+        uyari.append(f"grup listesinde hedef ilanı olmayan arama (sayıma girmedi): {', '.join(fazla)}")
+    if eksik:
+        uyari.append(f"grup listesinde hedefi olan ama okunmayan arama: {', '.join(eksik)}")
     S = []
     for q in sorgu:
         b = sorted((int(x["sira"]), x["listing_id"]) for x in sira if x["sorgu"] == q["sorgu"])
@@ -94,7 +100,8 @@ def hesapla(ilan, sorgu, sira, gruplar, onceki=None, supheli=()):
         h = [n for n, lid in b if (hedef.get(lid) == q["sorgu"] if q["kume"] == "buyuk" else f"{burc.get(lid)} gift" == q["sorgu"])]
         S.append(dict(sorgu=q["sorgu"], kume=q["kume"], toplam_sonuc=q["toplam_sonuc"], okunan_sonuc=q["okunan_sonuc"],
                       en_iyi_sira=b[0][0] if b else "", en_iyi_ilan=b[0][1] if b else "", en_iyi_grup=G.get(b[0][1], "") if b else "",
-                      hedef_en_iyi_sira=h[0] if h else "", ilk48_ilan=sum(n <= 48 for n, _ in b), ilk100_ilan=sum(n <= 100 for n, _ in b),
+                      hedef_en_iyi_sira=h[0] if h else "",
+                      hedef_var="evet" if (q["sorgu"] in hedef.values() if q["kume"] == "buyuk" else q["sorgu"] in {f"{x} gift" for x in burc.values()}) else "hayir", ilk48_ilan=sum(n <= 48 for n, _ in b), ilk100_ilan=sum(n <= 100 for n, _ in b),
                       ilk500_ilan=len(b),
                       ilk100_liste="; ".join(f"{n}: {lid} ({G.get(lid, '')})" for n, lid in b if n <= 100), durum="EKSIK" if q["sorgu"] in supheli else "tamam", olcum_utc=q["olcum_utc"]))
     return I, S, uyari
@@ -125,12 +132,12 @@ def ozet_md(I, S, uyari, oz, tarih, onceki_ad):
                                                           else f"{median(top)} |"))
     say = lambda k: sum(r[k] for r in I if r[k] != "")  # noqa: E731
     sat.append(f"| **Hepsi** | {len(I)} | {say('goruntulenme_toplam')} | " + (f"{say('donem_goruntulenme')} | | |" if onceki_ad else "|"))
-    for kume, bas, hed in (("buyuk", "12 büyük arama", "Hedef 3 posterin en iyisi"), ("burc", "12 burç hediyesi araması", "Tek burç ilanımızın en iyisi")):
+    for kume, bas, hed in (("buyuk", "poster araması", "Hedef 3 posterin en iyisi"), ("burc", "burç hediyesi araması", "Tek burç ilanımızın en iyisi")):
         x = [r for r in S if r["kume"] == kume]
-        sat += ["", f"## {bas}", "", f"| Arama | Rakip ilan | Bizim en iyi sıra | {hed} |", "|---|---|---|---|"]
-        tam = [r for r in x if r["durum"] == "tamam"]
+        sat += ["", f"## {len(x)} {bas}", "", f"| Arama | Rakip ilan | Bizim en iyi sıra | {hed} |", "|---|---|---|---|"]
+        tam = [r for r in x if r["durum"] == "tamam" and r["hedef_var"] == "evet"]
         yok = lambda r: f"ilk {r['okunan_sonuc']} sonuçta yok" if r["durum"] == "tamam" else "OKUNAMADI"  # noqa: E731
-        sat += [f"| {r['sorgu']} | {r['toplam_sonuc']} | {r['en_iyi_sira'] or yok(r)} | {r['hedef_en_iyi_sira'] or yok(r)} |" for r in x]
+        sat += [f"| {r['sorgu']} | {r['toplam_sonuc']} | {r['en_iyi_sira'] or yok(r)} | {r['hedef_en_iyi_sira'] or (yok(r) if r['hedef_var'] == 'evet' else 'hedef yok')} |" for r in x]
         n = 48 if kume == "buyuk" else 100
         sat += ["", f"Hedef ilanımızın ilk {n}'de olduğu arama: **{sum(r['hedef_en_iyi_sira'] != '' and r['hedef_en_iyi_sira'] <= n for r in tam)}** / {len(tam)} tam okunan"
                 f" (herhangi bir ilanımız: {sum(r['en_iyi_sira'] != '' and r['en_iyi_sira'] <= n for r in tam)})."]
@@ -138,9 +145,10 @@ def ozet_md(I, S, uyari, oz, tarih, onceki_ad):
         a, b = D.get("poster_buyuk_yazili", []), D.get("poster_buyuk_yazisiz", [])
         c, e = D.get("dijital_yenilenen", []), D.get("dijital_eski", [])
         oran = lambda p, q: f"{(sum(p) / len(p)) / (sum(q) / len(q)):.2f}" if p and q and sum(q) else "hesaplanamadı"  # noqa: E731
+        toran = lambda p, q: f"{sum(p) / sum(q):.2f}" if p and q and sum(q) else "hesaplanamadı"  # noqa: E731
         sat += ["", "## Plan sorularının sayıları (karar değil)", "",
-                f"- Kapak yazısı: yazılı / yazısız, ilan başına {oran(a, b)} kat (eşik 1,6 devam, 1,2 altı bırak); yazılılardan "
-                f"{sum(v > median(b) for v in a) if b else '-'} ilan yazısızların ortancasının üstünde (eşik 12).",
+                f"- Kapak yazısı: yazılı / yazısız, toplamda {toran(a, b)} kat, ilan başına {oran(a, b)} kat (ilan sayısı {len(a)} ve {len(b)}; planın eşiği toplamda 1,6 devam, 1,2 altı bırak); yazılılardan "
+                f"{sum(v > median(b) for v in a) if b else '-'} ilan yazısızların ortancasının üstünde (eşik: 10 ilanın 7'si).",
                 f"- Dijital: yenilenen / eski, ilan başına {oran(c, e)} kat (eşik 1,5)."]
     yeni = {g: [r["yayindan_gunluk"] for r in I if r["grup"] == g and r["yayindan_gunluk"] != ""] for g in ("yeni_dar", "yeni_buyuk")}
     if any(yeni.values()):
