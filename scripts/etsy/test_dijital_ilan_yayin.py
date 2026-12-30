@@ -115,6 +115,25 @@ kontrol("yayindan sonra: kontrol ve yeniden kosu PASS, yazim yok", kos(z, "kontr
 kur("ayniay", U, False); z, d = acik(); z.bolum.append(dict(title=html.escape(YENI_AD), shop_section_id=63)); z.yanlis = dict(shop_section_id=eski_no)
 kontrol("yayin: gonderilen bolum canlida yoksa sonuc FAIL", kos(z, "yayin", d) == 1 and rapor(d)["sonuc"] != "PASS")
 
+# --- gorsel sayisi artan urun (10 -> 12)
+EK = 2
+def artan():
+    p, y = kur("ayniay", U); p["gorseller"] = p["gorseller"][:NG - EK]
+    (D.PLAN_KOK / "dijital_ayniay.json").write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
+    return p, y
+p, y = artan(); z, d = acik(); r = kos(z, "degistir", d); n = len(z.yazim); yarim_ = (z.ilan[YENI]["state"], len(z.ilan[YENI]["images"]))
+kontrol(f"yayin +{EK} gorsel: once degistir (taslak kalir), sonra yayin yalniz tek PATCH", r == 0 and yarim_ == ("draft", NG) and kos(z, "yayin", d) == 0 and bitti(z, p, y) and len(z.yazim) == n + 1)
+z, d = acik(); r = kos(z, "yayin", d)
+kontrol(f"yayin +{EK} gorsel: tek kosuda da PASS, istek tahminin altinda", r == 0 and bitti(z, p, y) and z.gets + len(z.yazim) <= D.ISTEK_YAYIN + D.istek_degistir(p, y))
+z, d = acik(); z.kota = D.ISTEK_YAYIN + D.istek_degistir(p, y) + E.KOTA_SINIRI - 1
+kontrol(f"yayin +{EK} gorsel: kota esigi eklenen gorselle artar", "kalan kota" in str(kos(z, "yayin", d)) and not z.yazim)
+for kes in (NG - EK + 1, NG):
+    z, d = acik(); z.kes, z.kod, z.islendi = kes, 500, True; a = kos(z, "yayin", d); t = (z.ilan[YENI]["state"], list(z.govdeler)); z.kes = None; b = kos(z, "yayin", d)
+    kontrol(f"yayin +{EK} gorsel: {kes}. sirada kopan kosu yarim ilani yayinlamaz, ikinci kosu tamamlar", a != 0 and t == ("draft", []) and b == 0 and bitti(z, p, y))
+for ad, boz in {"eklenen gorselin kimligi baska": lambda R: R[-1].update(listing_image_id=7), "eklenen gorsel yok": lambda R: R.pop(), "sonradan ortaya cikan cift gorsel": lambda R: R.append(dict(R[-1], rank=len(R) + 1, listing_image_id=7))}.items():
+    z, d = acik(); kos(z, "degistir", d); boz(z.ilan[YENI]["images"]); n = len(z.yazim)
+    kontrol(f"yayin +{EK} gorsel: {ad} -> DUR, yayin yok", "bizim yazdiklarimiz degil" in str(kos(z, "yayin", d)) and len(z.yazim) == n)
+
 # --- kapilar: hicbir sey yazilmaz
 def dur(ad, soz, once=None, urun="ayniay", U_=U, medya=True, sayi=0, **ek):
     kur(urun, U_, medya); z, d = acik(urun)

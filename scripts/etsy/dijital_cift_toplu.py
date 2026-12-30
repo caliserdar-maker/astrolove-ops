@@ -48,7 +48,7 @@ def plan_kur(cift):
     isim = [dict(question_type="text_input", question_text=k, required=True, max_allowed_characters=11, instructions=TOPLU["isim_yonerge"].format(x)) for k, x in zip(kutu, (a, b))]
     return dict(ilan=ILANLAR[cift], cift=cift, yedek_kosu=p.get("yedek_kosu", ""), yedek_sha256=p.get("yedek_sha256", ""), ceviri_sha256=p.get("ceviri_sha256", ""),
                 aciklama=p["aciklama"], sorular=[*TOPLU["liste_kutulari"], *isim, TOPLU["mesaj_kutusu"]],
-                gorseller=[dict(dosya=g["dosya"], sha256=s, alt=(g.get("alt_ayni") if a == b and g.get("alt_ayni") else g["alt"]).format(a=a, b=b))
+                gorseller=[dict(dosya=g["dosya"], sha256=s, alt=(TOPLU["ornek_kapak"]["alt"] if g["dosya"] == "01_KAPAK_DIJITAL.jpg" and cift in TOPLU["ornek_kapak"]["cift"] else g.get("alt_ayni") if a == b and g.get("alt_ayni") else g["alt"]).format(a=a, b=b))
                            for g, s in zip(TOPLU["gorseller"], p["gorsel_sha"], strict=True)],
                 **({"yalniz_ceviri": True} if p.get("yalniz_ceviri") else {}))      # daha once yenilenmis ilan: yedek = yenilenmis hal, yalniz 9 ceviri degisir
 
