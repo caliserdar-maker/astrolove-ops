@@ -310,6 +310,10 @@ kontrol("plan: yeni cumlelerin hicbirinde yasak ifade ya da eski boy sayisi yok 
     or E.metin_yasak_kapisi("PATCH", "/shops/1/listings/1", data={"description": y}, mod="ENGEL") for c in D5.values() for _, y in c))
 kontrol("plan: eski ceviri cumleleri 77 ilanin her birinde tam 1 kez (depodaki onayli metin)", all(
     all(B.duz(t["description"]).count(e) == 1 for e, _ in ASIL["metin_ceviri"][x]) for x in B.DILLER for t in json.loads((KOK / f"data/ilan_ceviri/CEVIRI_{x}.json").read_text(encoding="utf-8")) if str(t["listing_id"]) in {r["listing_id"] for r in CSV}))
+OK_ = ASIL["ornek_kapak"]["cift"]
+kontrol("plan: ornek isimli kapak aciklamasi yalniz grup 3'un 27 ciftinde ve yalniz 01'de; oteki 50 cift burc adli aciklamada", len(OK_) == 27 and OK_ == ASIL["gruplar"]["3"]
+        and all((("Olivia and Liam and the date June 14, 2024" in g[0]["alt"], "Two Signs, One Bond" in g[0]["alt"]) == ((True, False) if c in OK_ else (False, True))) and g[0]["alt"].startswith(f"{T.ILANLAR[c]['a']} and {T.ILANLAR[c]['b']} zodiac couple poster")
+                and g[1]["alt"].startswith("How ") and g[2]["alt"].startswith("Two versions") for c in ASIL["gorsel_sha"] for g in [T.plan_kur(c)["gorseller"]]))
 kontrol("plan: uzun tire ve yasak ifade yok; gorsel yazilari 250 harfin altinda", not re.search("[–—]", ham) and not any(E.metin_yasak_kapisi("POST", "/shops/1/listings/1/images", data={"alt_text": g["alt"]}, mod="ENGEL") for c in ASIL["gorsel_sha"] for g in T.plan_kur(c)["gorseller"])
         and all(len(g["alt"]) <= 250 for c in ASIL["gorsel_sha"] for g in T.plan_kur(c)["gorseller"]))
 kontrol("plan: grup varsa her ilani plandaki ciftten, ayni ilan iki grupta degil", all(c in ASIL["gorsel_sha"] for g in ASIL["gruplar"].values() for c in g) and len([c for g in ASIL["gruplar"].values() for c in g]) == len({c for g in ASIL["gruplar"].values() for c in g}))

@@ -52,7 +52,7 @@ def plan_kur(cift):
                 yedek_kosu=y.get("kosu", ""), yedek_sha256=y.get("sha256", ""), metin=TOPLU["metin"] + (TOPLU["metin_yengec"] if yengec else []),
                 metin_ceviri={x: c + (TOPLU["metin_yengec_ceviri"][x] if yengec else []) for x, c in TOPLU["metin_ceviri"].items()}, baslik=TOPLU["baslik_yengec"] if yengec else [],
                 baslik_ceviri=TOPLU["baslik_yengec_ceviri"] if yengec else {}, film=dict(eski_id=None, sha256="", acik=[]),
-                gorseller=[dict(dosya=g["dosya"], alt=(g.get("alt_ayni") if ayni and g.get("alt_ayni") else g["alt"]).format(a=a, b=b), sha256=s, **({"renk": g["renk"]} if g.get("renk") else {}))
+                gorseller=[dict(dosya=g["dosya"], alt=(TOPLU["ornek_kapak"]["alt"] if g["dosya"] == "01_KAPAK.jpg" and cift in TOPLU["ornek_kapak"]["cift"] else g.get("alt_ayni") if ayni and g.get("alt_ayni") else g["alt"]).format(a=a, b=b), sha256=s, **({"renk": g["renk"]} if g.get("renk") else {}))
                            for g, s in zip(TOPLU["gorseller"], TOPLU["gorsel_sha"][cift], strict=True)], **{"not": "cercevesiz"})
 
 
