@@ -270,8 +270,13 @@ def _bulusma(i, T, K, g):
     d = pdf_kapi.duz
     _, L = takvim_kapi.orta_gunler(*(datetime.datetime.strptime(i[k] + " 2024", "%B %d %Y").strftime("%m-%d") for k in ("dogum1", "dogum2")))
     fark, (om, og) = min(L)                                # kisa yol
-    yakin = fark <= 4                                      # 0-3 gun: baska kart yazisi; sinirda (29 Subat) ikisi de olabilir
     orta = f"{ozel.dogum.AY[om - 1]} {og}"
+    # iki dogum gunu karti: yazi TAM gun farkina gore tek bicimdir (0 / 1 / 2-3 / 4 ve uzeri). Gun farki 366 gunluk yilda (29 Subat dahil) elle sayilir.
+    sira = [sum((31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[:m - 1]) + g_ for m, g_ in ((ozel.dogum.AY.index(a) + 1, int(n)) for a, n in (i[k].split() for k in ("dogum1", "dogum2")))]
+    gf = min(abs(sira[0] - sira[1]), 366 - abs(sira[0] - sira[1]))
+    YAZI = {"ayni": "share a birthday. Save this card for your half birthday, about six months later.", "bir": "your birthdays are only a day apart. Save this card for your half birthdays, about six months later.",
+            "yakin": "your birthdays are only days apart. Save this card for your half birthdays, about six months later.", "orta": f"{orta} is halfway between {d(A)}'s birthday and {d(B)}'s."}
+    bekle = "ayni" if gf == 0 else "bir" if gf == 1 else "yakin" if gf <= 3 else "orta"
     for x, p in P.items():
         if x.startswith("Extras"):
             o[f"{x}: isimler"] = (sik(f"{d(A)}+{d(B)}") in sik(p.metin), None)
@@ -281,9 +286,9 @@ def _bulusma(i, T, K, g):
         o[f"{x}: her burcun 6 karti kendi kisisinin adiyla"] = (all(v == 6 for v in say.values()), list(say.values()))
         o[f"{x}: cift kartlari iki isimle"] = (len(re.findall(rf"{re.escape(d(A))} \+ {re.escape(d(B))}", t)) >= 8, len(re.findall(rf"{re.escape(d(A))} \+ {re.escape(d(B))}", t)))
         o[f"{x}: ozel gun"] = (f"Save this card for {i['gun'] or 'your anniversary'}." in t, None)
-        o[f"{x}: yer"] = (f"arrive separately. Meeting place: {d(i['yer']) or 'somewhere you both like'}." in t, None)
+        o[f"{x}: yer"] = (f"arrive separately. Meeting place: {d(i['yer']).rstrip('. ') or 'somewhere you both like'}. Meet as if" in t, None)      # sondaki nokta iki kez yazilmaz
         o[f"{x}: sarki"] = ((f"Dance to “{d(i['sarki'])}” and" in t and "One slow song" not in t) if i["sarki"] else "One slow song" in t, None)
-        o[f"{x}: iki dogum gunu"] = (f"{orta} is halfway between {d(A)}'s birthday and {d(B)}'s." in t or (yakin and ("your birthdays are only days apart" in t or "share a birthday" in t)), None)
+        o[f"{x}: iki dogum gunu"] = ([k_ for k_, y_ in YAZI.items() if y_ in t] == [bekle], bekle)
         if x == "Phone":
             continue
         s = [p.resim(n, 300).astype(int) for n in range(1, 22, 2)]
