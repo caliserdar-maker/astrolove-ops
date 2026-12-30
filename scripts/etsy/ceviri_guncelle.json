@@ -1,7 +1,14 @@
 {
- "aciklama": "78 cift posteri + yayindaki 36 cift dijital: ceviri duzeltmeleri, link etiketleri ve incelenen metinlerin ozetleri (bosluk temizlenmis metnin sha256'si). Kaynak: 23 Ara 2026 Etsy okumasi + yazilan planlar. Onaysiz degistirilmez.",
+ "aciklama": "78 cift posteri + yayindaki 36 cift dijital: metin duzeltmeleri, link etiketleri ve incelenen metinlerin ozetleri (bosluk temizlenmis metnin sha256'si). \"en\" = ilanin Ingilizce metni, yalniz posterde (20: belli bir tarihe lazimsa yazin satiri). Kaynak: 23 Ara 2026 Etsy okumasi + yazilan planlar. 20 icin Serdar karari yok (Merkez istedi, 30 Ara); yazim onayinda soylenir. Onaysiz degistirilmez.",
  "duzeltme": {
   "poster": {
+   "en": [
+    {
+     "no": 20,
+     "eski": "\n\nRETURNS\n",
+     "yeni": "\n⭐ Need it by a date? Message us before you order.\n\nRETURNS\n"
+    }
+   ],
    "de": [
     {
      "no": 1,
@@ -12,6 +19,11 @@
      "no": 2,
      "eski": "Geben Sie für jedes Sternzeichen einen Namen und Ihre Botschaft ein.",
      "yeni": "Geben Sie für jedes Sternzeichen einen Namen ein, dazu Ihre Botschaft."
+    },
+    {
+     "no": 20,
+     "eski": "\n\nRÜCKGABE\n",
+     "yeni": "\n⭐ Brauchen Sie den Druck bis zu einem bestimmten Datum? Schreiben Sie uns, bevor Sie bestellen.\n\nRÜCKGABE\n"
     }
    ],
    "fr": [
@@ -24,6 +36,18 @@
      "no": 4,
      "eski": "⭐ Pensé pour deux :",
      "yeni": "⭐ Pensée pour deux :"
+    },
+    {
+     "no": 20,
+     "eski": "\n\nRETOURS\n",
+     "yeni": "\n⭐ Vous en avez besoin pour une date précise ? Écrivez-nous avant de commander.\n\nRETOURS\n"
+    }
+   ],
+   "es": [
+    {
+     "no": 20,
+     "eski": "\n\nDEVOLUCIONES\n",
+     "yeni": "\n⭐ ¿Lo necesitas para una fecha concreta? Escríbenos antes de hacer el pedido.\n\nDEVOLUCIONES\n"
     }
    ],
    "it": [
@@ -33,6 +57,11 @@
      "yeni": "è un regalo significativo per i segni {A} e {B}, per compleanni",
      "eski_ayni": "è un regalo significativo per {A} per compleanni",
      "yeni_ayni": "è un regalo significativo per il segno {A}, per compleanni"
+    },
+    {
+     "no": 20,
+     "eski": "\n\nRESI\n",
+     "yeni": "\n⭐ Ti serve entro una data precisa? Scrivici prima di ordinare.\n\nRESI\n"
     }
    ],
    "nl": [
@@ -45,6 +74,18 @@
      "no": 7,
      "eski": "De levering in de VS kan langer duren.",
      "yeni": "De levering naar de VS kan langer duren."
+    },
+    {
+     "no": 20,
+     "eski": "\n\nRETOUREN\n",
+     "yeni": "\n⭐ Heb je de poster uiterlijk op een bepaalde datum nodig? Stuur ons een bericht voordat je bestelt.\n\nRETOUREN\n"
+    }
+   ],
+   "sv": [
+    {
+     "no": 20,
+     "eski": "\n\nRETURER\n",
+     "yeni": "\n⭐ Behöver du postern till ett visst datum? Skriv till oss innan du beställer.\n\nRETURER\n"
     }
    ],
    "pl": [
@@ -52,6 +93,11 @@
      "no": 8,
      "eski": "spersonalizowany plakat z zodiakiem dla pary",
      "yeni": "spersonalizowany plakat ze znakami zodiaku dla pary"
+    },
+    {
+     "no": 20,
+     "eski": "\n\nZWROTY\n",
+     "yeni": "\n⭐ Potrzebujesz plakatu na konkretny termin? Napisz do nas przed złożeniem zamówienia.\n\nZWROTY\n"
     }
    ],
    "ja": [
@@ -59,6 +105,11 @@
      "no": 9,
      "eski": "全サイズ米国内送料無料。 マットアート紙。",
      "yeni": "全サイズ米国内送料無料。マットアート紙。"
+    },
+    {
+     "no": 20,
+     "eski": "\n\n返品について\n",
+     "yeni": "\n⭐ 特定の日までに必要な場合は、ご注文の前にメッセージでお知らせください。\n\n返品について\n"
     }
    ],
    "ru": [
@@ -71,6 +122,11 @@
      "no": 12,
      "eski": "Мы отправим вам предпросмотр в Etsy Messages в течение 12 часов.",
      "yeni": "Мы отправим вам предпросмотр в сообщениях Etsy в течение 12 часов."
+    },
+    {
+     "no": 20,
+     "eski": "\n\nВОЗВРАТ\n",
+     "yeni": "\n⭐ Постер нужен к определённой дате? Напишите нам до оформления заказа.\n\nВОЗВРАТ\n"
     }
    ]
   },
@@ -464,6 +520,7 @@
    "aile": "poster",
    "cift": "AQUARIUS_AQUARIUS",
    "eski": {
+    "en": "7e54eef3d228ff5f06f4c0fb339808caf6b63a9b40fdab81d2d258072926684c",
     "de": "da06d2206336ccdca43cc7c7b2dc9b773e40611462d8cc993f6d09c8e440c159",
     "fr": "4b444873a2432ee50fc05e48239e1babd5d3c0eba5529c48618ee1bda1ae4fd8",
     "es": "a84456d7376728c1f29b958542b3d884868875bcdb9450cfe73640b0a712155c",
@@ -475,21 +532,23 @@
     "ru": "ffc017b87ab2368c73b423667dc09a90e087e0ab0bf817e67bcad9d17402de96"
    },
    "yeni": {
-    "de": "1dfeac75e87d17ec9882a522e12845e3e7402d1a75d292c73d9c1784a341b259",
-    "fr": "94cbc34bb72009f2f8fbc67dca74f002550fdeb342985c8ec359d72825c55970",
-    "es": "c6ad6dda359cf4e1df1bc371a56d6d122958451e632bac663dbb626e0aa88acc",
-    "it": "85fb7b7f0e99a742cc792cc954e14aa29b13283926a1e901ab70f0f2a209ff57",
-    "nl": "e41773f5b7611955940a1914703231189dfe6ac5f4b14f8f615b06a663965ebd",
-    "sv": "e5ef5bb0d085feb3f9035d214b17d3be8da6da27041cde94b1a63adabf75bb50",
-    "pl": "4271ca4e3d7f798f5568db62aa8076606a4f3ca55189be3cfe8f623679a2ad83",
-    "ja": "7b55bacb5c1ae2f86d751fc27c5fdd3f7e7e111fb4af8c6daef9757913096fde",
-    "ru": "77fe9a583bb696647907d0ef094831664ba914da33eda84711071eb6cd8864de"
+    "en": "84682f00291cd2f7c6130f9676edfafd34feb1e72c1808f36f4bead2b27ebead",
+    "de": "fe0b34402bd16934d44608f83153ba76bd29cbcf6f79d6471618e4c85360281d",
+    "fr": "a4ef5b666c109d3fc2ff3eb8b958763efb772e7756bc280c2b8de55fb257c9a5",
+    "es": "692eee175fa143b995aed11204b3eacad5a88b36f3653075915d7cdee59577d1",
+    "it": "1eb6de903f3197c7958ee43ecd2b1abaccff66d899aa6f2cee79b55049984ed4",
+    "nl": "4a6cf2debb645957dc8e63af2951451bf46c40d8f03d1939f3232bc7395a2287",
+    "sv": "3f864f5776f49b61a5ba5b7ca22665c519be7d9f4133079ed08104976f9163d8",
+    "pl": "35e100cc6da3ac27a759c296a0a1d8b0d755451227ee398bdeebeb567b5e4754",
+    "ja": "cd3e8696c2ee39cc5fe8d98a44b729a5a3dfa87adf8ed95af5c006dd2fa49079",
+    "ru": "e2e43b636ece149687ca3711c5a5a99fdd39de1aa9313e0ddd4625071b2a78f8"
    }
   },
   "4570110641": {
    "aile": "poster",
    "cift": "AQUARIUS_ARIES",
    "eski": {
+    "en": "4c0f1cc657655a09cb500c6247cd38dd423f8e808407c21489f3d494bd3c7d35",
     "de": "11ff036c6bc86325e42a6b27dfc7981ad74f6eb3701fe39a2a3e21f849cd1512",
     "fr": "07c799900607f14856b2ddb14865c72994be1c7f8d61d8fa92d092d5cb59fad5",
     "es": "d2c4b6dc3daa090802c2177be421104c99c152419c131ecf4881aa55cd67b50b",
@@ -501,21 +560,23 @@
     "ru": "64837cf0810db8c29663d6a274a9a60ff429f786149a5a80e0b5f631bcb0eb29"
    },
    "yeni": {
-    "de": "bfb6c22098d7ddaa69e5a73388cba202dc2f749eed416cd81400b8ee2d1bf59c",
-    "fr": "8afeeec97a86baeb2b892ede6ca62b1c8be80449eafc00134d4bc3a30c623436",
-    "es": "61d3df9bf7f28040ee63d941db68f74b912d3bd7462e4ad4a5f1593480eec960",
-    "it": "94de101f842711c8390234e0fa437856db86e946a9a6b26726309b012aab9a4e",
-    "nl": "5d62b535c948b4a48beeb5f95fd7a8a5c3f00cfe3276f59059b0c8f9f9d05656",
-    "sv": "4d60541ca340ab2ad6afaebecbbf98afe5ebb36aad01bfdcb64ce7c25675b812",
-    "pl": "181427eac7514a5efde8159cd2422565fe99b504ff6bb4cae78d03bd950ccd17",
-    "ja": "bf539c12bba070d2b07b0c4368eb058827e2d1f6641f33d716a35b08dfd8c89d",
-    "ru": "da882a5eb282ff6cb0a13c2f2827d359568029d408a06bba4bd013ef9d7df1a8"
+    "en": "b84e77c1bd0e0a69f262e8c21bad385a01b16a8069e2591410c4fa74313c3836",
+    "de": "ba0e9f7c3bc282ec4842aa156527ce2e49418d044f6bd955fdd2584248d1bbd1",
+    "fr": "8291d95e4c2d31b6ae23a092557067f5f4ffe2b4fe6779c228985147b159ccce",
+    "es": "f8db367ef00d3fc30216960403b4ce3f23386ec8022f94940fbc0939e192ef8b",
+    "it": "81e067162fe91d0881631fdfcaeebb2c94dd62da7a2f0b1bbf0e190802c9174d",
+    "nl": "543b61906d691578f942f51b06f18cd1a679ca0238ccdc4802a960e60af5313f",
+    "sv": "ebd5f38f2d49815d4574080831860f3e0c0cd7783330c47763ce719de83693e9",
+    "pl": "13fa11ccd3baaa1f269e8d0942033017f83c9a66bb2856a3971ce79f6e2601da",
+    "ja": "f9dc04e0a49e82d9a4d3992e2d190da01b4c1b5ba028455d658012721fd96432",
+    "ru": "8cc3e1779f73b2a815c44da5d59b7251af94a6d05465253d5b3f92e335f1441f"
    }
   },
   "4570125580": {
    "aile": "poster",
    "cift": "AQUARIUS_CANCER",
    "eski": {
+    "en": "cf33521b0e2cda49a94eb324d1ca010e8724fd6eafe96945568b5b23a4ec2eaa",
     "de": "c9fe10f9f79833b069c9684d0b4e7f4b814dc895c74198b5eaeb9b7ea713dc65",
     "fr": "bb7a39902725d8ccce8deb5b362de516507319313f5c172c1295f512c2ee06d0",
     "es": "002358de7c84e7424953dbb4dc989f7923b75bce5d7c2b53920dc4ce4146d0c2",
@@ -527,21 +588,23 @@
     "ru": "d5eba711ec2952bf0a6bdbb1748f53ac8ca7a183a34253ff39095153a4635cb1"
    },
    "yeni": {
-    "de": "90fd5416b714b08a59e5765e49db65dfcd4afedab5c8e554192fb5db2b09136d",
-    "fr": "e502abd47ef4325b7a618c3fa600d7f1c483740dbce469957f1c0162cacfa2ee",
-    "es": "31707f7f6a870c8022362b4f873d9b5552fed871cba98d498f5a912854ff5a0c",
-    "it": "7df31f4164cc80554e4e307e81a49097be6929e5c383d51c847595b78d571094",
-    "nl": "85f8b7fa4b4abb6c617b708af0b9fd03f0aaaedc185f214737c8e5b33663f28b",
-    "sv": "e22387229ff23eff74d4a7838476ad5e7fd7c5b38ec9c8fa4358123d8d2d9101",
-    "pl": "652cbcf6a7be3746abf1cff3b571a62f6c899f721e64240960ffb6c507655e7f",
-    "ja": "bc5b21516a0b124ba62ba86e294d366f5d16c12568b159f93c6f3965b15908aa",
-    "ru": "916116b8214c01dacfd70ef109aa2f7b72ac63346fed4ee7c862f94c07bf04c7"
+    "en": "c1f31f76522262da40611bcc67e6b545db2c6900e49decf7dafd54dd5b59e659",
+    "de": "022658f46b568e348b1eb1b9e72240f8d2f8c6dcc5f444e1526f64e0e32e4a69",
+    "fr": "4697b5ed8a30f08360b06b9faa74f803fe148b88afc87446a83e8364c8ef5948",
+    "es": "e1a366e3390300959c0f78818d7507067058b04a9c6b6cc7b0fe8bbf39103413",
+    "it": "3036a6c5aa1b6a4d73aee2b3a8d9c8caf1a1c4abc6dd5b2499c6a5e47b40c196",
+    "nl": "70301077efe896a019a0f4feab5e3de590cbb522cf8b5bd2d186dc3c66d9ddec",
+    "sv": "7500ba1beb648497a36ad1934b26e49c99af28b7dea0d1a5284ad8ce7754cc9e",
+    "pl": "524569e10573aecc21d17295636f7edc6d6de1860a46775b5d809e12d933fca8",
+    "ja": "2d0fed0b28355fdf8d963228353229e3d43151eb52b56ff4c41bbe12159a4a05",
+    "ru": "367134146de29f2367a008ec6b62523fe4669c084de251e3beff529cfa09447d"
    }
   },
   "4570126104": {
    "aile": "poster",
    "cift": "AQUARIUS_CAPRICORN",
    "eski": {
+    "en": "c0a323174848aec20bf8ae9b0cc3cc4fedd7d1b3c41b3466cad5b50a6e18709b",
     "de": "a642643b557981468327385dfb60ca752f7c54203978457321be02dc367a912c",
     "fr": "1e60f1ee7ac9d9f7d15f597f5c7bf49b4726e3abb18cf225a8175ced7511cd8c",
     "es": "cf4eb457acf1199ee2b3ebe42ae07970b8c075121ac7173d519229cb147dd306",
@@ -553,21 +616,23 @@
     "ru": "10b386458204a3122b2d4fdfbe0f0c4d9a77dc5280ef1ffeeded2d7ef6ab2dc7"
    },
    "yeni": {
-    "de": "f264a9af3104b3feaa665e7e3ff3dae620dcb1f988e81d85a19356c4b6ebe930",
-    "fr": "e0cea9bd16d9935bd04aae9346fabe5c804d9391dcd36d066da95001a32a1002",
-    "es": "f4eca8b892ca65fbe8a859e01e5f06bb9c3b0d5e3af6df31610e70dded2f5cd9",
-    "it": "a754388d30acc49fc40d6744012966886300cc7e220fc1543dca2c09b57ee5d3",
-    "nl": "829bbcf4f86987e4d1c13dc3d14f6c3f6e614a0fe591eb07efefc9b54ca1f47e",
-    "sv": "bf2b16596500e8bef396866318b9fd1aa6c6c5d05ea5b631a254d36cd0342738",
-    "pl": "6f8fd41555df2f89ae88891eaaf8fe25567994fd8dd6428dfbb6e7807e8a794b",
-    "ja": "c1c1125cfdfd3360e41367849e310241d2359eda65249d6f35107ebacd9b181d",
-    "ru": "3523283281ea5f7fc9652b5278b6ee577392875d0ac20b7ffda4789906848cec"
+    "en": "d7af5122f0493ce487463adc60716680bf7af9ce6bd26e4ddddfd28f365a909a",
+    "de": "51df1e266e2698d25f9736c9639dbb1ce1042c0de1c3655f0139ab7452079215",
+    "fr": "2268733576772d480a8666adfea49711034ef81451370512e174895ad18f3bd3",
+    "es": "baf9a3f3515e736e195dab1ee1245bca71021c5b4240fa38a0a880fe167caa53",
+    "it": "3785bb9d009d0551ac5830ab231446a6c831320406dd9efa613949ed289131ed",
+    "nl": "c124f41469c9d578f61d640ae0847fcca690d61d21593a9209b7d2382e18cf9c",
+    "sv": "36108d92e330abe5053c6ab07543ad88f5d177f555bab341f17e0fd04482332f",
+    "pl": "8a8a1b16d45e55e3f4d8d8080fdd27904b503baf91b5cb9fd57cafa64b549109",
+    "ja": "38fdfff20ff2b166f6ff1e63903ef896423ccc1271e9ae6a400c1199a57f76d9",
+    "ru": "0c55984dc3f36dc13d7196fe5f108a2b9899e10fb5e17b5869d821e109240046"
    }
   },
   "4570112095": {
    "aile": "poster",
    "cift": "AQUARIUS_GEMINI",
    "eski": {
+    "en": "7c1a6a447189d46218067c832d0b7b2917a2a9fa604ebee71f67867b9763f555",
     "de": "7d0da75745803553d43153d29c6af097e2b29ee130ae5e48f67b33ec66a81e44",
     "fr": "d6fa2f918defbf9ab2ed38dc8e7db48865a01c95649e7cb4d3f2af651486e783",
     "es": "b66c0da3384ceeba3be41df2e9e96471da28ac63dc0d0ed810c5ec5e204c87c8",
@@ -579,21 +644,23 @@
     "ru": "155f8fae6b32a7fb40a35048aa81a52b69cfe7ee3b5eec9327b5e6c1b3f31e08"
    },
    "yeni": {
-    "de": "1ae2f1fe50247e65d0ce538801e4151080d87f30c9d8a821b71093448bb48f9c",
-    "fr": "29738d5754a9a96c4f0fd96dcda688dd761bf7cd26c0d9ca5f16eae0f67e40b7",
-    "es": "5266544058d15e958cb2e185aeec0f74d0472a732cde109817c1e822fc7e85ec",
-    "it": "267e031d45fa6cefd03381d9f8c3219a1836cb94641761fe2adc440577098e7d",
-    "nl": "384b60b48eee674c12f40ef88010c149a948e729213d9e1e036c24d641592331",
-    "sv": "3930e6a96039a68194d01ecd6e17a3d11dd9e261003a39a8d1f807f2567a5074",
-    "pl": "cb17979fc010baea64f77796166844bfa2528e912389a441b3e46a0397be3ecf",
-    "ja": "bffbe008ae4292cc2e5685f8ba7dcf4d90d986f0059b5d20c07047c27b002ac5",
-    "ru": "aafa7c5dc9a69e24d306e74916ea3af31b769dd3f7be2423aa3c6a83cd43f2d2"
+    "en": "c006607302bf615780ea3d166ce85f6874a1e21973d8747821236668ddbb930f",
+    "de": "94faea93f349e98aa49656b89175126518a0436da19a9db1f4d20a07ec075b36",
+    "fr": "8b58a4c94e5dfbee18487065eae123f3c6637e282b8dac907afefe13b360315d",
+    "es": "4fba4aab66c6a8e1631f7f1979b8ec7f03955aaf0290093a4df61c2506fbdaa3",
+    "it": "a640cfad700789bed9617d10c9b850e854a3218fae03bcbc79be42aaeecdce2c",
+    "nl": "1c6e90fee5319472e831f9d79d4615e11010cd9fd7dc8f8a85900008d2a1190d",
+    "sv": "2d3d30d85864ed45536df4a2d0a85ec3c066c3bc395cc0a9a8b3b139182bce32",
+    "pl": "f183158356fdef03641d404459f5c69e4254c266ab01523da0347149b0759920",
+    "ja": "686be91de6b8941ea9e356177661b1def4695920a159fe70712d6c152692de6b",
+    "ru": "4f28b60cee7d74dcdf9c400ab477ce1a796ae6e89cdb50719517875a7c3363b3"
    }
   },
   "4570127160": {
    "aile": "poster",
    "cift": "AQUARIUS_LEO",
    "eski": {
+    "en": "1574210a754e6074b3c37b4927fce3b9f847b4d21c9ccbbfe060b4f3c0e31a63",
     "de": "623bdfdaed4cabf497f56ea6d4975f70ebd1d1b21bac0c136bff54956f0c40e9",
     "fr": "26aa04ceb9db9eef63621b35e4a1d0f823543b9eb77799d92c9d1ca8e18b21d8",
     "es": "c654e7a187509e971a4dfc20f72f0f8d3310b2b1b86209490ef4af4d52c82dcf",
@@ -605,21 +672,23 @@
     "ru": "1184511ffc1d98ab94ad9dd8325da7d08fa4dc3067fee8a743d6c7027775c160"
    },
    "yeni": {
-    "de": "24606b9a82aef75466928c4b17e5d105c72d6b8d26eaf74464abff8ce4018fa2",
-    "fr": "5ffc09a27e0e4d0a53ccd8fc8a0b445238e88e2c8fe3b6eaa1830c73247f2b6e",
-    "es": "b202b3f42a2c6fd9fe98fde17761c04a991ee77def33cb489f9b26d99bcca2a7",
-    "it": "e2b250824cce559686a5f998d65d325a3299c269dd91c815c0e769101edc8e67",
-    "nl": "3b1d5eedb3a6659944930e52f577b6fbe8eeafa5f45de2e26a046b450a187186",
-    "sv": "3fce1abc05a0dbe2ad4398287d99b3d2d76d048948b871e2777f44fea8715d9d",
-    "pl": "a5119f462caef1523b08a81b0664df6698bba365aa354e2eb2d9d5984276a1e3",
-    "ja": "e3e2c8fa07e528a9cd888fa784fc25d8dda887ed7a9ae7c4135797193e0cfd7c",
-    "ru": "c43dd9823eadf296e7aef9931588f7ef6f6a59d7762d2f954b9a61c456ffd687"
+    "en": "5fd84f020320511cc0074b224acd0755ea0c81c71e3cbac247b174c8bf9c1ed3",
+    "de": "85f717f081f160cb60c1815274a8b1b7323b35c41b161ef2174ffc1ca79222d8",
+    "fr": "00ee930f74b4bb81241033255574a504ef54b278b8265fa850a2ea1553310cb2",
+    "es": "a275694e11a706979601f858f6862ef4d235c0d523dc67e4d758e5b92e1b959a",
+    "it": "8de71062e2628a0c7db1e09a1624542d695bc6e9fd692adad80894a0f2bebb41",
+    "nl": "6d4b83c1f20e0dafc6bdcf74ec6b1036a9410a12726650d9a509fb6c952eb66e",
+    "sv": "98a5d475cd27d047a102faa6459a3fdf121bf5e4d87834df52bff53fdca3dc26",
+    "pl": "9d5c6e49aa728722ec5f78047056aee7898eb0110cea51551c478e05ea962f6a",
+    "ja": "83ce142619b0f418f0605b505fefbec9e439905a8a1662c9399ae0df3b3289da",
+    "ru": "eba90c032c779a4e78bc43f57dc6712a24fca9df947810a0aec8b2c35f22f006"
    }
   },
   "4570113157": {
    "aile": "poster",
    "cift": "AQUARIUS_LIBRA",
    "eski": {
+    "en": "875ecfeb716af65ec912a2f2062b354480ae31cf855210f2948d3bc8d6e00521",
     "de": "85bc5e4436f8a0b40e052bbf653ad50fad10a439543f682d53af8844fdbe341a",
     "fr": "ac27fde3c4a87efbc3d9ece546b632214623381f0b8b6e535fb9b3dba05e4ce9",
     "es": "cf78b435b7373d330eef2d234494d58ee9b1b4fb3d10a798054ba17df5ba6d6d",
@@ -631,21 +700,23 @@
     "ru": "65880e69ff534283939554864e47521e55ed337b9da3b628ac8e611bfa3c1f2d"
    },
    "yeni": {
-    "de": "7f5587b1d1d00a2a53103d463f5fa6ad90da7666d7ab4ec2c0cef193f3302a50",
-    "fr": "9fd3b66fede4c0a67c63c6003475196b0b130051a7bd991320321183a83a532a",
-    "es": "a613c32f8a474f61a55203bc61dddd81149d6a72f9a3717682ad06a3555f5b74",
-    "it": "5a8bfdfee6541d141c588d1623f946352538074fc5d2414f1dcbc97461d45c1f",
-    "nl": "2a69931e05c38787e12dde6209f413a85fabe4187f3dd64705c993dd4356671b",
-    "sv": "68618014485ad30456767e1b9fb0e0c793298eacac3584f7b3ad487738924d15",
-    "pl": "e1ddcdd2c19f56e54dc92b5b591d88953a083e4afa12889bcd5115b75f44be1a",
-    "ja": "a12870a3a92600a732fdba08b4063a24e3e8943c4a830e353b6840c9022eb2df",
-    "ru": "343035cd13bbd1395dbdcb36f09baa06fb8bb4f56da37ea0573ece814b2fd658"
+    "en": "04d5ce622b467ded97fbeff453b34926e1a15b0cabf5f7a93b29fb5cbfeb910d",
+    "de": "666fd72e27b42b5ec5de29e9a284b3405d95bcd3c284f693056627e0ce12996d",
+    "fr": "44cfa6f26d0cd565575eb3f45d8c4c159ee5de868731b0c07e0401103b6790b5",
+    "es": "2f52a418c9d0221c8ffe198a3787161ad8cb23845a3c9b116cf8c0fba4e9f922",
+    "it": "700d8c7179159c57d8119d2d8a9e40eec05b6edf89d67263f713e3b83f26c6fb",
+    "nl": "3013f8d2335d68f3a5b5452332954c822a0b3090d9879d33f60354855820f349",
+    "sv": "4f7c11330355863ed7fb3ebf90503ba0c00000b568b07a1e90237b6acd5c8e1f",
+    "pl": "d8a8b1e36a30392edb7d6c2e4e851c1bb82adffb9db4a145eb11b425ac9c5e43",
+    "ja": "c64fe3dbb3c53b2ebdee954065876847d6904b9e1af632d9bbbfebec332c4ca3",
+    "ru": "4bf7f6c85e572c27790bb718f38b9e960c795a22940caa0b88d2071c702a5a51"
    }
   },
   "4570113675": {
    "aile": "poster",
    "cift": "AQUARIUS_PISCES",
    "eski": {
+    "en": "6ffe356c45f316504e7faa633d1aeef8abcb6215ab464d1a4ca70fe7f40d817a",
     "de": "e7bacf6a38d9416f0cedc7f9c743c98cb265e9b81ba40d16113b96807d930f8e",
     "fr": "a95ed06f348f316254b242f39fe7033b75863d4dc1b9079306e3bbb8c9772df6",
     "es": "845b0c5d4738b7b37a189d3258e473732cd3b4b48e98a6d80c31639643e6b5c9",
@@ -657,21 +728,23 @@
     "ru": "aac81bd6ce2f445a86da33d110c88fe22213b9f7b29db5892e3279c4e849b3be"
    },
    "yeni": {
-    "de": "e6ba8e3a3560578905a75cfbcc74bead1bf98d1d8d6e22086d18240f42897811",
-    "fr": "8062597a2cc75b79d824b2dea1f3711e661b5b5b634bae1f240f3dcfc3a148c7",
-    "es": "c322107c8b817e3aa01622bdd7b4ee63582c952ea44c12cf04c42e0e84ddaa45",
-    "it": "383eb5681e6952e35fe163f69e3223c0809a260829b10548aae3649112607942",
-    "nl": "ef9596ef2fc89909870cf2cd0b4ffc380725eb8662c99bd67128e9fddbfdca3a",
-    "sv": "f5d8fb89c79b11814b96a4ee2553a3d3e1aaa856e32a899afaffa232c33d488a",
-    "pl": "57e12fc7afbd9af4ac7a85c56102385af183bd0f716b1a701d91cc183a5247f2",
-    "ja": "6797583655499deda4275bfa7391d63fe01cb3031e378e7a40278cd5f98fdf8c",
-    "ru": "3abe369f444b7fe3741cd1bb5d5789f65f89bdb2691697c8f7fd8918ac0106e6"
+    "en": "26c139e280281850d989cceea94868737d8d6bd6cb35f6c51569bbced86ef902",
+    "de": "bfa83488bac0d07d4952f04e1521eb8009d22ca7f6ca94938fc04a87ba84cecc",
+    "fr": "35e7cc1a433f0485e7ae1bdb8906b2f224741d4dffd83440e1c830b7a97e5224",
+    "es": "60988a3254fefa0ee8157e1e01ba1e4e74a9f73998d0e047e4951cddf4ea3be8",
+    "it": "c9fe18244352cfd2d5b2a8f2cfc42166f3ce8ae5a56b284225b42586fd3fe55c",
+    "nl": "c83a85ecfb5984ef6539357d154d001614505be8bdc247f64abfd1087c567fb7",
+    "sv": "046c227e80331325bd73b6be0bd28afff77293fd6a7fd5ba52e78fff527016af",
+    "pl": "92078f7edd677cfeb790c3cbf23b8ad435e95a830cfb38468f6d13b4fbcfeaa6",
+    "ja": "57d320047f5b40c3f1304abfacb407827ba96c87f39aba87f5ef8227c6b5b648",
+    "ru": "3f6f7981af9851486a05f2c8361576ad281e3a97b911f1f10441b52a696c27b6"
    }
   },
   "4570128546": {
    "aile": "poster",
    "cift": "AQUARIUS_SAGITTARIUS",
    "eski": {
+    "en": "5bcd5956798721315a8dd5e81b9809b5c7f69ac00d5af56af594b0e7796a25ad",
     "de": "d4b9ffe2286cde06cc8aeff73bdb95b6db9a7ab8dd078fd56d787432f1163795",
     "fr": "bb25983fe58eda09cab55aba7dc0fe019dc8e59636164fc7609cecc684ab4bf8",
     "es": "a5e8e110f7efdff6f859f9e3bf27bcfe8cfc85ad6e2748f8af20140c35508888",
@@ -683,21 +756,23 @@
     "ru": "64f412d1683ea8d48265574f34c2500cf793cd61e0c6faf1192f496524514801"
    },
    "yeni": {
-    "de": "dc3f54df5224a3242467a69f80c1a28742d9bf77be1a5d7b4ac68172f9189c56",
-    "fr": "587325ff3d5eb361d49c4e917531490cb9119a426915b3a173376234b7cd68f6",
-    "es": "328fece983d875c83e5f838e3b993139a985c932497c4df17b3edf25bd81b1cc",
-    "it": "404f34c6f5d0cb2ebf0df9d3d02342a7be4b930445394f406395000bf9d37c7f",
-    "nl": "1b75daa9ca05202dce6d7db6e1f56260d57ef9d9aad177548b4aff0d3dd9e053",
-    "sv": "bf6ef59945d4c35bc355ac6ff7294519079a545f76ecb8b7a8e663c94bfff229",
-    "pl": "beb48728b9c46627a6c733b9e9737284cd89dc821a236fe80412bde86d272665",
-    "ja": "39b05a311c40926e98102ab961c2886a0398848692e89b5beb0e16b2162eaa20",
-    "ru": "88b9be0d88f869b9dc5f3f7b2a7caf402fb7bebccb266740bfa445df3e63040c"
+    "en": "26c82b0fa59d38672060b60b5ce6780ede0e871ef880539ec45f1c72cc4ac550",
+    "de": "3398d547abad72bde5a3776554877ce10a7857c171591430bb0bf3906eea3a51",
+    "fr": "20f8c04d28bc5e0a9efcf1f192f82f0549e77db7f980029c8394db71c4bb72ab",
+    "es": "51ffd29b19dabd885501e810d5484138992ef4414cb35075d83f96afd4e1691e",
+    "it": "90b4166fd35f8ee703df2ab04906c99c31c72cd437f309ea3d2aca6c7bb7b4f7",
+    "nl": "1cd17a3da32bd0ade83084fe6aefed8bec0bb161143b6e6f40e0a6519b11bf15",
+    "sv": "e3e836e028fc723f06eaf36f514d7c48246badbdc80143f5aae06cc9b9b66d8c",
+    "pl": "e71dabb15856f0df6fbe07f441316e7ca4498c9b362c4ffcced1f94c62ccdd12",
+    "ja": "0e562fbe65e04c45919edeb234adeb1e180563e49885640b9436f72706f7e763",
+    "ru": "e7c655cf4e05228faf3be3b9f6ae1ae7cb1700ba3fd906992e57429f2f46e381"
    }
   },
   "4570114301": {
    "aile": "poster",
    "cift": "AQUARIUS_SCORPIO",
    "eski": {
+    "en": "11fa056ad4bcd913f575c2e5631d545c62d27473e4b72c1175f2e56cefc484b5",
     "de": "b89c36139fc57edfdd4c4b41c4a4009424b2b0c3c45c1798fe3e86ce995e9a31",
     "fr": "34482a68585524e23a0a5058fb841958a3fbe31ba261843043cee7e55431512c",
     "es": "6b0ffd523d6b577d57dd1d32b9eb9efe6e896fd1f693651c5ede9d0d703cf914",
@@ -709,21 +784,23 @@
     "ru": "9b943ef694b6565a5e3e23267a3e5d917980d8bd8d1b3e0ec5749d67f5361d96"
    },
    "yeni": {
-    "de": "12c16c753bd0b800043d9a5aa7832f44fb73c71ebd5594857c1f67a83b0084e5",
-    "fr": "2f6e3d7f3e43118a66f869712e34e821f0b5390de18f821c5bfeb1161011d7d1",
-    "es": "34c7a5ea3b817168d98e6a6dc78ed54d48cc5e789bc5853a3fd3f417497b79e9",
-    "it": "7c30ab7633b66f44d81ec0e0ef080a92f97ebd34b179fad3a5dc28dbe676fad0",
-    "nl": "72c5958b3010c94a083792945ac8cf27fdc876403773998c3b08f151cfbe83c1",
-    "sv": "b869c1118f6fe414c901d0a6f4dcf6cd73481fcc97bb42719583c89232eb8753",
-    "pl": "1e2440ee71ef5b99beef6cdae9b8ce5e6691b96b42382021e0559cd5901521cb",
-    "ja": "cd2d2e93a3a47e8dfa13a4f6e9537bd3224196d8dd5e317ebab90008db82bf90",
-    "ru": "f8b32a3bd246c0dc9dc7f2e7123e2825eb67a1b80347ade2f4ae9e90ad9a7739"
+    "en": "d8d859864fc9dbcca673ffcaf74e345d29435f53b0d57912f75959ac778f8190",
+    "de": "d02b4390d74885a4706cfc6d3acae8ad96a25fc8c8ca5ca662c7c46ac756a180",
+    "fr": "c634cc6abfcf07d5c7b2a81760608444f3bb9c7c1fb92570c9cadb76717c24b1",
+    "es": "e6644bf9175f0a0ec5d1c01f38e01e32be629f4b99c17768efdfc645837df435",
+    "it": "b5f4d929a0c92cf7b0ff0598c9268a4f24e0989a25fff1c6af08362d9d61b948",
+    "nl": "65b724b4526b80042614da7575de8fa25d74a89ec7f6b0230b5130ca6fd6f9e5",
+    "sv": "8eeb543eb1d88492242d2bba95a6625b47dd88e2bdb17c810f6c1e457e8a3446",
+    "pl": "1c0a3327eceee9e09baedea0aed99ecd53ba92ea8cdccd96e373363564bdaf69",
+    "ja": "913a06db7c932102ad3fc1aa73e57f3d7864a512413950c2669e36c1050e2ea1",
+    "ru": "ca3af82f0f0fd2d5195cc39a38259b2f9284a414636da000b2693d23dc5b6711"
    }
   },
   "4570150148": {
    "aile": "poster",
    "cift": "AQUARIUS_TAURUS",
    "eski": {
+    "en": "a6cfedca70492f52fa509d187a56e57a80b16389bfe8431a571d3edab5bff7ca",
     "de": "64c57d15200115434b09ebbedb7400ce3506507c4e273e27f02f1cdc1e0f757b",
     "fr": "9d4a2dfed437813d56752fd335680c2bb80af1cc9ef20f622b2c7d95c313e961",
     "es": "811070f88eaad7397442009df3cec70349ee7753ef9150ff8c084e4623f4138c",
@@ -735,21 +812,23 @@
     "ru": "754f40f9e0641e344332089afcd21b9500ed1c1fc6cb4c36f10cacf3c18cd2c2"
    },
    "yeni": {
-    "de": "3d890cbaed085defe4e9d19feaf480775de1eb447c62c14e84dbbc6b9a222196",
-    "fr": "2bd70f868eba63d21bdc00b9d294a3c661238d6163135bb8dacc5891a8560b6a",
-    "es": "5d10615688ac213617cdec9eb019ceac3cef7b30720c756b166c83d25883c4c7",
-    "it": "95fc8b12c3e4b9db179934848cfff4194d7d87b8edc64b7e36e51e9d17dfa655",
-    "nl": "6cdd9063ba06e3cd8861a44602d0681b7574abc0fee45d31d0d63da0a2d48488",
-    "sv": "eeec92de84dd38d0c792cef6b440d8acd903b9cda88f6ca59097677ab7369fd9",
-    "pl": "ccfdfc59004e9d332cfb789e299e343275b6e468d44d777a51916d125db9bad8",
-    "ja": "b8f44cbdd6c6dc8debc4bba28aba431ace143584ece43bd57daaeaff7eb05a67",
-    "ru": "90377c1d58cf12916c566e6dfa81a0e24b594854d411e55afb7f9d2df12edffb"
+    "en": "433d5a45ee56e9e9385b392179242ba5c288c8d7002f73a58d096141c63c64bd",
+    "de": "fab4f557bdbf1c9e8bb30a2ddb942eb21f5390061f9d848c0c989255dc9b35d5",
+    "fr": "e4c59068c59f5fa5537d11a309c30aaef9d3a038cd84e95e5e8db2c8ccadfa67",
+    "es": "3e96e19f5c2cbfb6b302a5d0b08dbe3bbfc9fc652fa2df9519d97022f94c2979",
+    "it": "dc961287e19542f4bc851b915159d74d7f06dc8d26fa81be67d175fbee9f455d",
+    "nl": "63370dd5ad1a86620cbda8718d55496fbc9d6e49753dd8f2929e6eb969efa0cb",
+    "sv": "659fa46aba6a0770f9f344f261559bbe559a9a11f1744861b2fc336ae83c8401",
+    "pl": "ef020dca884139bfaa5c4fc0399bcd6539bf559013e42c9166d759bdaf20130e",
+    "ja": "7b6e7cb2c9a5e5828ca00e6357bae8d6b04aabdcbb5814deb23b06fbf37d7e2e",
+    "ru": "2c15b7d6191596e857eb34ae0f32cfbd1c1dbcb7b87663c07d63145abdf070bc"
    }
   },
   "4570136319": {
    "aile": "poster",
    "cift": "AQUARIUS_VIRGO",
    "eski": {
+    "en": "2e4cd575cb7effed9d96577773959fe198bb40f73b896227ab2a665af1736ae9",
     "de": "e44bd1ee26019f96e64165df28b97daca2300edbed8ffc43ff6d6a3a0698be47",
     "fr": "66336560ff7707fd52c368f97c3f7232665c714bcf04b498f5f0514cb9f51b0a",
     "es": "2f0ab4f8e237bb99034f0715a656c83ef4376782143215c47fc62a99132e91f6",
@@ -761,21 +840,23 @@
     "ru": "8e75a87ee486a23d4ba1ecf70472024d5311c3c7cd97c0f11a41d5c42b833f8e"
    },
    "yeni": {
-    "de": "90f2385848f801492941303f57ad8e65d86ff073a9ddea835c272b5e3b6f210c",
-    "fr": "466eb64cbdac895b8f82fd6ba06d751948ff9684eeb4a6daa669b5f498830408",
-    "es": "86cab7642bc9c91e00057b781a451bc26679141856022c7da358718128b6c762",
-    "it": "31fbc0c3356dd959ff189336b67e570dd91ce4bb91255b4b7ba40eb6788756de",
-    "nl": "6c361f34709bef3b5a0d0cff690d3cd7060598f5f2d54a0ab5dd27766c3dfd94",
-    "sv": "433270c362b4aa5d42fb8f456da95a726d159de05dadee02384e58521721f98a",
-    "pl": "6b229eb0ab69895b4d1915d480c53c0d323ae9fc531445f9a5f446704ef6d8c4",
-    "ja": "e6aeefb69afd6cfdd845929b36f7d7a1f93af627a3b2b3865827cc03648de375",
-    "ru": "06113eb9fc1e5866fb912984f9de0ac384fcd49062e75e09ec0bf3f724953005"
+    "en": "0ed518e00900dfb6975c880d08853ddc3c1574266a391a8b48629fd32efb1dab",
+    "de": "d180732002b0e944e53e9dc2ffbbd012b9ccd6b0e5b577eea9a36352bf39143e",
+    "fr": "ce347d0c59b64226394d9ee4f578698cdf7d723ff10471d62b79bd9905690cb5",
+    "es": "16f9981f7f2b80550d60c76afdfbba560aa3cab73a3a0294bea66d775517a3af",
+    "it": "bf336be69c22a415626991269b8b0016b381b78d05be79b6ea7ce58e300fcc90",
+    "nl": "36ffbe1b3a109930a3339fc5ce395fd3358965afc790d71abcbf7aac892ba81a",
+    "sv": "fd992ebf6b05f39176e9dc8470e658032263492b76cd0f7b5fdd73f3a632ed73",
+    "pl": "94791ad3a022fe3fee9802038eb7f16637587cc22f533af57dd643ce55895636",
+    "ja": "a212c4f2e6d72bcb2c7d9735d8dff63e37b38ff4e0c05d9cf6f13ae21f4e6f9a",
+    "ru": "a5a582c1ca9cf72353586679263ad4262de49f43d5866c38947082e074927787"
    }
   },
   "4570151370": {
    "aile": "poster",
    "cift": "ARIES_ARIES",
    "eski": {
+    "en": "96fb4c1b5c43606f3ee5e1eb7216c09be275514c2adf4ad450c0edd2586ee287",
     "de": "a2c8c6fbe9dec5c05721018c05595097d8ea49724c214c302a6fe896928d29c9",
     "fr": "a25530aa2ac0583f1fd37fe1ced02416ade602c974fd98fd8f431e2a37859e20",
     "es": "dd2c941ec057ec5229df2262d80f3f89d304ce22070c5ce3750e27b4e19b22a0",
@@ -787,21 +868,23 @@
     "ru": "d2d773f73804a722345c15e5b1eaf717a1bb4e9be07a72eaa1e652d0fbea1028"
    },
    "yeni": {
-    "de": "ad6923f4930ca412d01ff5da280ebe7125049e79dd494cd999fb584f37687e60",
-    "fr": "5f35413002f8be2c0c3ca0d217b7bfac71be52329587e64ce2df6922fae452f3",
-    "es": "36ff0bf2832385c1e44286935a53c88a435597e484ce10cc35d18d6a6d4c3156",
-    "it": "e168f465ab40349e5d595ddbb1fb724c5afa86f15a30baa9daf50fb50b02610b",
-    "nl": "aab8a06402aff0b15dafaf4660fcebc88ea5b53cba90316b23d362733eee2748",
-    "sv": "6b9e4d800d41d0f1d7bcac6fad2b4efae60407b1bbbf39ade396ddb5678a4ba8",
-    "pl": "4f85794a6608db6544d45c889f6546985d3302c77351a30217a545cdebf08456",
-    "ja": "17de69fb3a85445a38319a526f4c741c6df9a22fa2ab118e94fe6fc7205855e9",
-    "ru": "2706a750a2801c05bc5edbefc930ea9d4d858d81c6ed71e8054eac59fd18f672"
+    "en": "981b3c03fd171f48bcc47b306c3ac485ab5b7ac2173b7e7f0f68de616d92c236",
+    "de": "37a8ffdff4d1d89642e29726bfe36828621730c162782132fe121e08a23ec4a0",
+    "fr": "fd9b259e1d979d3aab1395789cd92a34271f0ce8f595daffb2b07d4c588c484e",
+    "es": "0b1dec322ee5de69249b14568267c61dd2cb5569610f6ddd17ccf163677103f1",
+    "it": "88e0767c3fef0511e7fdc1990556a17ae460863335f3d3f66cf7a07ad4c4a1bb",
+    "nl": "442de6f53ecc412136d661547af0cdb0f467701009320b8597b6196cd315b183",
+    "sv": "28656a7ff8c0e2a4a358efe6d53753c0299a7e0adf91357b2f7442bc27f0ec26",
+    "pl": "602ef5aa90abcc53eaffc6b6d701625595e82e2ad04b0029a9a3186e612c047a",
+    "ja": "5b77acee8a195dd1b4b76436fe7eae0ef31e977e7bfee7221147eccbc2c63664",
+    "ru": "b54f3915a64a5d6aee3397339eb882d911198b8b09016da83b60cb47d1c226e1"
    }
   },
   "4570151950": {
    "aile": "poster",
    "cift": "ARIES_CANCER",
    "eski": {
+    "en": "35920cf55de7e82a2d0540d3164de49f8b1353881a7edaa202f5b2d6393d529d",
     "de": "75c0e1eb21342a1670d2d8a3749d713d750c7f82c79c19272f7b699a803282a2",
     "fr": "e56ceab12d0185514537fd362cd3b22ba58e254820bb1a34677c5c38d12d8dcb",
     "es": "5268409678a044e1cd490e76b5c634895f5bf39e042d4ae29bd4818ad2335155",
@@ -813,21 +896,23 @@
     "ru": "e5ed10938a2628036e46ee0d88cdc2bdcee719d0605b5abf41bea35cc1849c33"
    },
    "yeni": {
-    "de": "d1aa8474366844ed1650c836c7a8be8d3296a6ecde7890a70d710f8a068f9398",
-    "fr": "ce4cdaa80b500d842eca0871d069598ad77c4520c54b6b3398a3c7174064d2ed",
-    "es": "d8e25e44fed64b5b1e5336e49b8d560fcfc528721856bbdd8744ad56067d8890",
-    "it": "1fbe03db96220a5a1e74ebe70a5eec638b9a98d4f89366eccc1bc5ff6c1d00df",
-    "nl": "8f61f0fcf1332abe0b0aaa70625d897270cc4a93248f1c19fdae3fd8af7f5cca",
-    "sv": "44c1922d176bcbc67771dcdf27d3f91435c997f376f3b8b174a3259baf588946",
-    "pl": "383ea5eb3ad8910dce7073aaa071ab6322249aaab6cd82eff4997447c643b3ca",
-    "ja": "54d20b50e7a1106003a22c7ef10438723abb99bfe1380215c22f58e32f7e5458",
-    "ru": "fbf001452726bf27634a4bfeb12457deec53ae50e53a3d265ecf324a3e237492"
+    "en": "99fe47d769038d299c8492b43c107506a183846f0d98c48d78b3d2a929f4e395",
+    "de": "ca1303bb05d8916b97b4f440c58848a40952ba534f1a6db845d81fd4bb8a90aa",
+    "fr": "482dd2cd0ef91764ff4dfd4d27e8d8ead9f1cc890a07bd8b9446fff4d9619a8c",
+    "es": "07d7330803212466cef2f4d0c7d7b30a963ea53f8256a5addf65522555f68fcc",
+    "it": "56215daace3ebb04754a5870ecd194e46c49584e62f5fb4868de203f1906c297",
+    "nl": "d06196f3d27f4b9d755c356d74a4791a7e6bcd2fa316d7643f5d0825633f4aac",
+    "sv": "c2815b6c648635c703a5f61fc4101717c4bc9bac5b1141ef6c55b60b7b58f3d9",
+    "pl": "83dd5614e92a64ff181df01c026622cf6e42850e39d605adf8b0da0dea1cb837",
+    "ja": "e8a303c0b70ccc9139b7a1479aff9fbf66308425aecf8f7f87d2e0ffe0750edd",
+    "ru": "52a4c0d981fb46b2cabaa9aac0516336beb52ba02fd97eb99fe5dda8a59fd261"
    }
   },
   "4570152410": {
    "aile": "poster",
    "cift": "ARIES_CAPRICORN",
    "eski": {
+    "en": "02a3309e735675c74ea59cb086fd1ad1922560c093bde867af0dc1f3ee697333",
     "de": "84ae561c6749fbbf6a3a87503b03b6dfd7377976aa9724b5240c5e3d4c87ac57",
     "fr": "cc2e19a60fd97569c0369ffd030e2b902fa4ce612d102ccc797fa3f9cc3a740f",
     "es": "9d6b02bf4516fea99ead7ffd9513b2373dcc6663565b4001c9d2b4140cd84f55",
@@ -839,21 +924,23 @@
     "ru": "71e9d349493256f5833d909f4302f028a64f8d0c7eff6a3843cf1b639ead6cc3"
    },
    "yeni": {
-    "de": "a89f2f14226cd3e19fd7528d3a89ec033c7f1d96a075ce4be3d3e028c4b36504",
-    "fr": "68edb4248ee4ce21fff7cfda89da733a0de05b92e947975dd0ad6f3884386985",
-    "es": "ef580c25b1979b70837a3598362c61706e40c02c50055b80a17b0697d335bd63",
-    "it": "7337427154d1d5eb7fd2be081f53e8194b39a1f222f5c1eb67bbad403df77f05",
-    "nl": "52bac58b58b565cf8c2b077444c16155349d176d4e8f86e3f5e3cc9db233b63b",
-    "sv": "1e4b802e7124f1094579950caf430f29719c7f2f1938d49869cfc67033d69a88",
-    "pl": "3ffa8b737fe430129b15fa7249a6ed8346b450d7d528bc2692529c1f4f4f5d97",
-    "ja": "6f9df17f2c2ad4b862b72a4ca53ffca4cc8d719192cf6c2251182e5207c0b967",
-    "ru": "7d8bd0ced9eaa4b7bf2b53d70d880ef419a6d524ff8161dbba4ccaa48c768747"
+    "en": "91742935c2cba5f140a459617f4a7e780c09b58edd4320e88470e0a93f1f7da4",
+    "de": "858c3a0f2a0de7174e161d81ee752e00fdae1a88d9d7ea21889f730590205798",
+    "fr": "8ca098ad2e0b7ce08671357808ea78d5e85767b88b386d33c07c41063bafc288",
+    "es": "b78562a85b8aa7ebea21a6a9c6c4af9bdcd8fca69c5024e92701d99616528402",
+    "it": "d7004ca5723c1c172f4f1e5112a9e728d4733f7c77923415cc9dee89987e25e3",
+    "nl": "0baccc31e87c55e52b40371dcb7bf4c03915af8dd31e92c4316659796acd1e8c",
+    "sv": "43d9ccee583a413c8282fcba1dd9382bd53432feeae5971d38a6aa4413562c27",
+    "pl": "04fae040b151e520a9f15e4a7099e732dd007db0f6841ef65242e0a09b81d394",
+    "ja": "4c06a6126ce53abb46f8eb964c6cb711accafd1f2802520eff83373799604d7b",
+    "ru": "267183e090bfc4cafae4716cb5a85912b861998fb270f10f4ccc01f57a7e7fbb"
    }
   },
   "4570152820": {
    "aile": "poster",
    "cift": "ARIES_GEMINI",
    "eski": {
+    "en": "b1692ef8e443b508c0830949483dbb02c16e81f618d9e11b920b549f88983f6f",
     "de": "7bc340c10f28c40e6621f2e3c66533eb84c3a20503a31b3022bf16375e2df641",
     "fr": "c3d07a763e9aecb011dc04776627df5cbc90b4b264d96e1f51535cc345b15ec1",
     "es": "03a9c839e2de77041f3f835b8baedbcd7abe85eb8bc325fd73abe64ef803c5e3",
@@ -865,21 +952,23 @@
     "ru": "d749b8d56fa9e1fd0cdd4827bdee8a2d7681376c7df2fdd80ad85faed3adf7da"
    },
    "yeni": {
-    "de": "e6210021d108cd0531e62760fa74b0f02ad2bb25e180946369c74c543bcb0d1d",
-    "fr": "7f5cdbdc0331f26cad3bfd5466cdb656d7b9d8ebf2bbaa09f7c1765ca04f1ca4",
-    "es": "049a3484c41251405a5dae883cf06c623920d13f593d12d0605a4690495e866a",
-    "it": "02681eed634d22a486c6a8a712428432824d66b0a6e0a1f180ad4a1b164142f0",
-    "nl": "08fce685bb0d5d6b5c13e73c3267c6c8b03b3a50770b47b654730d85deab9576",
-    "sv": "63c63001dbe99abdb98eef258a9bdca45c02e9d0e519715078c599fe2418bdfa",
-    "pl": "f8019b6055702ab942bbbc0b3b5b5815964e5d122e4f62be1763cd34be6d165d",
-    "ja": "9dffcea4655b5bdd3502fdb4c32722fe7dfe6e2a8c7e7608a53ddba87da43805",
-    "ru": "9536a1e3c8eb130fa8aab36c9acfe3888fdc46bb998eddf1efd91579b351eca2"
+    "en": "06d68153399e3c0260d7912d268b033f8f6ecbd4ca71480b92628082f3863902",
+    "de": "6781d6c7a20e6851866b76a474aa624212c25339a5c5c028089b0e80846556e1",
+    "fr": "57cbcd2ecc7d3b8ad29b6ebbc8b44596572e6578be69516e4c8fe9614722c530",
+    "es": "a71511a3a251d4cad87aef546cce81f98a5d874f21a76d4545441353d5196790",
+    "it": "fa930adeecd0d435f652bdb9e3648d45826773fce81cb424064aba7220b4ddf3",
+    "nl": "b0aca01ec0cad3468c32e86b8b59c9694343a2784870aef8772ed1c70acc023e",
+    "sv": "f2975f2b4f2d37ac75274c3ab8e9a4d3c4dfb798df888315a0e9d35b86fc2a11",
+    "pl": "4167ba39b7a1c18697d4c0560c503e0707358b3ced03dd5b0408756264225da5",
+    "ja": "f13b09ba21f81d7ea7933de95288fac12b07d766f59e076eb4410d283d3a62fd",
+    "ru": "c1673a001cdd0e628229df3c649b83b3a420b1eaffb1e46e7a0aa86e848cb180"
    }
   },
   "4570031205": {
    "aile": "poster",
    "cift": "ARIES_LEO",
    "eski": {
+    "en": "c95b33af184dd667bd6eacf6af3c85d5fb82e50bdcb65de28ba85f5fb55ef553",
     "de": "99fa2ffb98b0daacf7c98a44855cc7a6da6f1fa13344d7a37b4f6c14da007eac",
     "fr": "79db6336db67c0472b762d99bf03dc9635ac60f55b045d6c2223ee648093eef6",
     "es": "858bde4d6e0e489c55095c9f8ed3521ea1a83da24ef98441e1a562f7b09bed17",
@@ -891,21 +980,23 @@
     "ru": "3852cc3192c2a0bbec6b543b9c6ad61c0b1853e295bacb423b67df81b4789ace"
    },
    "yeni": {
-    "de": "402dbe1ced93fa885681fe95568fe3962119ba9d9172472511459a2c18b58262",
-    "fr": "c6eb9b8d4640c375cc296f25d3c247ef0719f040972ee5085db43d74bb7b8e1e",
-    "es": "e608017fc9aa393f3fb828ab6f2aaf1d6867637a78a8d178260d26bb1d6eeb9d",
-    "it": "a1a819b6cc0851b7917edf910d5371418b4afb025de17ff71defa4248192f112",
-    "nl": "0c4461650027246541fd384b019ad13e6668bbc54b52346c3ee851c3ae07bef1",
-    "sv": "b2b9b6f90bb7a6db3ae22c755264e9bf896bfc40e6031bcc3321b00e1b9169b7",
-    "pl": "5d7d647b7908640e27e68bed75f22f8ebcc578d1b1164187e5c7f1b4c4d6b82d",
-    "ja": "f71f4f9b6fbf66b8d83c13c240daa23fe1e4bf5ee7679c8c7be4acc30c5cb543",
-    "ru": "38615667051e42efef8614127a16a7201b330acc07395a49b512383784d428ef"
+    "en": "2c39beb4f3f43c7bfb3c410a86e4cfdffda1eac70455a995a972a8276c4e7967",
+    "de": "cd4c9bdcb60b910cdc64686dad34975f1fa06ff017b014f4d5cb4f3b2a636eb2",
+    "fr": "e0242132d8f16ccd8b0b0b7c090367cdc48b54540b094a98cc8327c51e57c289",
+    "es": "14228894f87f741db301a5bfe74c0048bf264de032ef8cc70c30d62506f89fb8",
+    "it": "1cb9735c89ff1672d335ee4b8081b6dc60e7fcb04d2716f529b30423cff7c2e9",
+    "nl": "ab293efcdcde5e550bd63cda52c47f4981f13e4b1a1386a70a134c1eee5deffb",
+    "sv": "1fcca50310f7d21cf38d79deffc3a83ccece86f41e52f7974aa8eebd846c1e10",
+    "pl": "02d52e44f53243848b07f03639c9aa755f20eb0920733d06de3399746775d83b",
+    "ja": "611d0fbbf29c813ed3653c5d801096ac6f77b58ad2375066980123831b965def",
+    "ru": "b6a67d4d6bc39a08adf45fc9e1d64c24941f1803654a3f3ac73f5284613c727d"
    }
   },
   "4570153208": {
    "aile": "poster",
    "cift": "ARIES_LIBRA",
    "eski": {
+    "en": "99a62a368532c99db46c4ee24aa760ae0ed4feb621cd5e6765be225efe997eca",
     "de": "b4dcd1f2ce8d96eca17f9787ffd29941747e745254959d6a477137ebae90cd0a",
     "fr": "df04e49ddbeaf6c3058f95d2709c8f6dc6120a5970fdb97b9f83fbc30edaf17e",
     "es": "89fe51b45deaae2166247943ffcf0bf3fd154d196528c52b773aa1594d5b028e",
@@ -917,21 +1008,23 @@
     "ru": "48ca89fadb2d4d6f2e04c453e31b0fc3f3b34ffac949982a6ccbf3950e6e4afd"
    },
    "yeni": {
-    "de": "95322de35d0b0bd9f68857363a283cfe518db3feaf6d4be2c0a95d1c73c86354",
-    "fr": "ec6104db08286536eb4eb4129d4dc688cfaf6829396b3afc389c997f18be9746",
-    "es": "65ae582750f7574835532638519de88bec75c7d875f2568439fa738b61f1ee9c",
-    "it": "e52676f88123369514c299776d1d3e37b78f0be9b868d04527b9f70e452cba68",
-    "nl": "73ddd9fc4f331bf39473ec6cc48b3c74ba11501dc4c590285b840a9d97108cdc",
-    "sv": "7b4db3a198670bc993313604d5f199a422b4dd7fdd91e9ceb04eac785c7a0422",
-    "pl": "adb60695ce55dbbf64041d8dfec0dd081f46de1e840abe66480e93b72d54b4a3",
-    "ja": "51031a73ec27a422833d0a8878e178746c5bd81b54f08861426b93fa11f0990f",
-    "ru": "2f4009382fdf1f7b8d8b3aea9c1bcd3f678c5d0137f9819d718048e61115c1bd"
+    "en": "e0bb685fc24dc83e963f06e73f60551f24bf5b5e6450201343c3d0d38a94abbc",
+    "de": "c9f9978df30f41064011ce659d429ffc0611c8bb244340660ff0064c7329604d",
+    "fr": "0387b616ed8ecc9cac046606fddc4c68889f5e83d59209fa6b61124768501fe0",
+    "es": "229731cfbc69a34daa5eb191d2fbb91da8f7bdf7c47c2349e9bf6d79e824c9e4",
+    "it": "da963ee60e881d154c02f70211f6f8dfc033c2e6b56d3647f63e0c8df9406682",
+    "nl": "d640ef3d3b1eca402bb7741eee12fabf06cc9bd9d706ed7a6d919f00ded8a61d",
+    "sv": "b9b3b0614d334d072562f566ad423ff224a5a904dbffb2d73fcd60d5f890fb11",
+    "pl": "ee25d11efda05e4c9d82283a5764a49536e49750ae018bb5e6dfad0fc19c2108",
+    "ja": "dc691d17fe4450fa503802deff0fd23066e4ce7f94acab0ca28b2216a462169a",
+    "ru": "e2b19584a0e0a3540104469c3f76b79798a2c578ef08962da717be3f52f59dda"
    }
   },
   "4570138967": {
    "aile": "poster",
    "cift": "ARIES_PISCES",
    "eski": {
+    "en": "1bd9df884193bc784c0a359038afb38761b2df2caffa945bc16ef38963646b02",
     "de": "47ef7bc6066efc7de402038e91c90c83b66bf4d7274e1bdd7ff6f085a63abecb",
     "fr": "4f851e2e06dd5f700cb710a64f7126a44f9d351f7be194f7490d17eccba11345",
     "es": "1d93c79328ac308d10361bb2fca9ac3bbdcf49a01f3662b2483664a771baa7e8",
@@ -943,21 +1036,23 @@
     "ru": "463328f9c086b67c7e9f8201594b5486c357bbf3b9c3bf5e2b23727be0f04483"
    },
    "yeni": {
-    "de": "de595848f725d9c9d37e35a81380914f6e703fcd4cb17806ec649c1dec98414b",
-    "fr": "726d0472a3060fed3693412d8f36266cc023f4c35b371f637004b724186bf570",
-    "es": "3eb975ec830992d1b20d753bb14190063a1de48c82a9d234de44b16ced4a70fd",
-    "it": "a2a589cc0b2a677ed78122234689217f296d6aa9e4bdbfe28aae9aa2bb77d6f9",
-    "nl": "c80f63d1d82b6a20e12be4bf7bdc5fd61e32ca1acef87c64131324abb371905a",
-    "sv": "97c6b68eb293e9497456b422c9227e4935f494be4cfe215cabfed78319f6d24b",
-    "pl": "4b9549defd984bebb964e3a544eb7b4322bc6de675550dba92b585043014c84f",
-    "ja": "775522ed8ba95de4141b9b100996e5a03c0e1b905aaec69d7f9c81b2f214dbae",
-    "ru": "3f95243da588a810b3f11e767aaebd6858f7636b91da9c7c2685db593234deed"
+    "en": "f1143c23c456a97ad601c15fd7e11bcd521fd04de795b98497a922088187a248",
+    "de": "a2dbf6c8463fd87fa9a9ce0d141e21dcc4c1db1e1e147116a9380a198e35595f",
+    "fr": "40463cc0d96457a8c2abe0df3a25d470499365beb882de3b15e3ebb4d738bafa",
+    "es": "6374a224f35d64dcc1db340b8121d0c15b07b0766da1e29a1d387b870c53845e",
+    "it": "2a83f621a2ca551db069d3952dcbd9ddadfcc03106b3c37c662760d462876494",
+    "nl": "c1cbc515f399fafe3379b892d92a3e3e282410a2a289f1e4e646024f5e9277fc",
+    "sv": "1764f1efda6e863adc20167711a4e0801240b44c884dfa1132bc072840073f88",
+    "pl": "64a6d102bc2759b39d05f9588145fc6924fba277e32e0f618834a3cb714679c4",
+    "ja": "5ae0b9dd668b9673ebfa1b6fc8fb1c144535ffc274152d39234d6b4b2c9badf1",
+    "ru": "3c8b4bf91d3cd17855c32c5a465de00851c21abf644e1f1fbeff8b985e96f6ed"
    }
   },
   "4570154042": {
    "aile": "poster",
    "cift": "ARIES_SAGITTARIUS",
    "eski": {
+    "en": "04dc1412a72375c460042c2fef8c23eb05c9701cba46e3f1af0b8b9de53dcceb",
     "de": "32fd2514d3b3c051421851326576788035c92d0f20d8a597a51d07d6fd77c857",
     "fr": "360668249c1820bfe6308fdff083f797cf9d1386cd3ba3632f48085a154085ac",
     "es": "30fd7a257e7d5f3ab0488397dea924e3bd64783de56390bfb4776c14cfad567a",
@@ -969,21 +1064,23 @@
     "ru": "a797995796b51c8073ea5e9c6d7cef231ad2e7cf5010ebe6b65004b0f49e297f"
    },
    "yeni": {
-    "de": "76b875b61cc2af7918af3d55c80e25954e04a8d357af2c8c07bed687b483048a",
-    "fr": "a05fca4e093b813f942d66d42bc74d34fdc7e797a26fb192c3b371d8b2214e3c",
-    "es": "e115a049d7c657066b0e0de492aaee0f4eb2dd6e04f50606b0ef4738589850d3",
-    "it": "4d055aac2d82a5914622adbac0ba9fcfb640f5dc5410470d5a3c737d2c0729b5",
-    "nl": "44ee8e1db47822fb30c1f242e46e87f56afd128fb027cc0ddbcd83ef66f979de",
-    "sv": "915a3fab2d70571264612edc3cb25ca6af297b320ccffa391a5cbf2da7f7258c",
-    "pl": "6bd17cf3303b9217a4f5661b5b7f9787eb077ecb8cad801d0fc41f609164743b",
-    "ja": "e524ee605b736c1486bff5880f8bef0a2e19ea9338300e83819c81771309a624",
-    "ru": "2f750c0ddcac78111aa11ddc33e0c5a745ce7ff2551d7f16bc7b23fa4f40749f"
+    "en": "081d7500ada6f742f8771c7f0066aa59b057b663589cb0e0ae4b24a640fd0dbd",
+    "de": "267ae0c60624a034d95955a3609765e92047455b38bb2d583682497aed791892",
+    "fr": "9a0db20adb9f1297fa1392aeb345d7288b0375272bb746e6fc0512dc413db12e",
+    "es": "debfe98c7a3e54828488cb7f3a06765a1b25aac70c3f27c7fe07e64abae57feb",
+    "it": "22f5975f97b67433a52af1d676ea2807939a9adc6ce761eb4edc264a497d23e5",
+    "nl": "b6c596661e8fc3dc7ac05f48a80c1ea5225e1fa9ce7346e08bdbc8975fdc467c",
+    "sv": "ae97b95e9cb7a78d7f4ebd8cef546dec1d9c9420b170df12a1ccbaa9645c4e25",
+    "pl": "c084f3639b1992ef1bff9a532c0a7ff974421e3af981d09b63b558ab9b4703db",
+    "ja": "6b0f9f5c5e84edc402da56124420a18526ee56424d01abb5a6844e3adf20474d",
+    "ru": "8c2d8c565c6effe950abd296a4c3b7e4a51d29ad02df9f92ca82b2321725cf87"
    }
   },
   "4570139913": {
    "aile": "poster",
    "cift": "ARIES_SCORPIO",
    "eski": {
+    "en": "7d8cfe7ffa7a3cc88b0a564dd7241a79be32d12ab535399f84ca0f3ca55c69a3",
     "de": "72cf912e4a8e5219e04bbc9c3ddf5d217617f31ad5d5fb9abc422c178c0f4677",
     "fr": "290759ae9f36ec6e764feeef52ea0ca67f2c2d6f4d6d610d414f78d285724099",
     "es": "a3b787f1c0291f70df24213cb6ea1e35e2c834e3f63e270fcb92893736f803b4",
@@ -995,21 +1092,23 @@
     "ru": "6ecc8336070fbc8fe8b52cac36752ae614eb9673bdc5a992b94949bf1e5d87aa"
    },
    "yeni": {
-    "de": "aa2f8a45b2fc8229165c7cd1a01d207626149a6ebeb619fcb21bba9ad6e861f5",
-    "fr": "9353b1beda5caad1d2d67bd614607c385d6ac89b072bc00635733bdc01e4d218",
-    "es": "11a760ce845ba707fe07c039f0982b3aa60194374fea8cd28f22fb52b4de0fc9",
-    "it": "4ff52baec2a1529e91d393d0c885d08824039eed7a4f2fd083a879c6970460f6",
-    "nl": "7fb907b669f4ce42bd69f45b1de34e67d12906f29322372d8133173ecad796a5",
-    "sv": "819115c42aa0dee32725f0dd68cfeedc5d105ff20a56756a4f43de51669f2e11",
-    "pl": "1ba1367c4f991e36e14cc42dd193562f8b9e25a77077b0339ff709135d535600",
-    "ja": "c924f68b9dccabb7bac9d962124f845be601c5307951ad2c04f7bb66feefe381",
-    "ru": "f5783e0fc5aaac13aac8524a74b5e22618f5afd40c4009c6c4adc0f66ae10087"
+    "en": "39b6454684ce08f1c73828f2b6ad7a33321bc662075585587dc894b6d14036ce",
+    "de": "7208863262074ff9d30daa8eb9554e0b8f3ca08cbbf0082d932e04e12f1d5a0b",
+    "fr": "b304e96cda4a6e302e2bece819b6d394ba7f67cb663b41e4a7b1b09fa3bda994",
+    "es": "b185d20596bb08f4524200d5f127da9666fded05bff36dd7f1e8d8229270b8ac",
+    "it": "20e8d2f5f2a40340920912439a871c16c835aec1c06b16a1e10f7f22f4172b90",
+    "nl": "ef73efbdf5b9c1bf07e7f45cc7da3cde0c4c720b099f76ba25dc7b08fb5c16cc",
+    "sv": "b8061de7b95cfc391b1978c5a05002492ef611fee587945873d6fec90bb250ce",
+    "pl": "8f61091cf83453612bf91d9d65330c49ff5999fbb88300e8ceb2270e05890814",
+    "ja": "3316da7e3521e0c09798e2cefb16d8b84008fedf5b673703233172d30ae852a1",
+    "ru": "b59ddd6a95579c4716c77fd56f8b17ef6c16299f7bb23b3873deb0a8ddd684e7"
    }
   },
   "4570140539": {
    "aile": "poster",
    "cift": "ARIES_TAURUS",
    "eski": {
+    "en": "6ef011967885ca8a6686936dd21f5378fe08874d5d8144323ebd57917a875bc7",
     "de": "dc7365355bb8cd6283d01ec49b36b33d61ba6d69addf671b560c28f2b9697e0c",
     "fr": "8686d498afb3aec09ad5e3a54466c25865d45dd07e469f6dbeddc95e92843cae",
     "es": "21467da4280994d9d722bb7df2a9965ade384700a99bb5bf26c19d260de8d8a0",
@@ -1021,21 +1120,23 @@
     "ru": "7dd7d467357c8bbf2c9760823a08ec0e11e5d95f0d3870f21f24cc8c1081713d"
    },
    "yeni": {
-    "de": "26c9c39172521149d771115aa76c7b5645db49cfbad00e286c694eeb1b5b5f7f",
-    "fr": "b99398a15036a22957d75e6e14cf59f0f5e83f53673445e90b4b24d298c1c5db",
-    "es": "a34da8205395c1e5a16b0063f04f4de2b953cfc0a72a2ca8e48468a59a09bfc1",
-    "it": "5232280f2a54b1aa167072ccf3a40fec36c6ca183e60292e28ce357bccac4ac9",
-    "nl": "cabb7d54f714cacdff713b45174ecc64b0f8dcd5cb98bdda8c2712f87838b775",
-    "sv": "ee87eb3899ad6177e8d4f923995184b22ee4feaebb45328cdc53fce4d5791c6a",
-    "pl": "da077ddc4a3eb3b1e7b5cb891e088fa332be434dbad87e027967cdfe53ad4571",
-    "ja": "c8a6bcadad6cb702e9c9b7789887b55c3ac48fc4b44c276527189ae7a77b0964",
-    "ru": "5ff09975af625ea1ec05231d83d7611a126be63c0a580d4c9f5ad8bee7561c00"
+    "en": "5876294358476ccf95923530d0e3604cb5dd2226abf43dfd373ed53f3609a9b8",
+    "de": "e0ed5b6eab5b09cfc60229e99aebab62788ee4420e0cadf853e6840b7710e70a",
+    "fr": "5128c82dbed7f7260f91e75c39a62404e76b2edd526eb04a4985196a641fd94d",
+    "es": "36dc18809244de2f9812fb6cee15176b4651855c461ce92f6bf012811cb357da",
+    "it": "f553727cf49439c0043f091b7ef3a66dca03de3dc37b73ffe55c11911e6e53b0",
+    "nl": "318ec61285c297ad637150294aec0273227151eba58f41b3f01529d09258fe9c",
+    "sv": "771eabacccb3abd49e0c4a4c6130c1b814620ae0b2b1af58b596db75425bf927",
+    "pl": "a88d6430395f8f3bb19707883b6c46f82bf0ba6f75c5f110f4ae4be0db71a7dd",
+    "ja": "2e1112f39f9d78980d93e2827e0563a8eda9a4f515bb27f82aa512c22f84cc3b",
+    "ru": "cd1781c4dbf0d86cac002e4a3a8da92bd03d049844e4a6bf7558af053441e62b"
    }
   },
   "4570155846": {
    "aile": "poster",
    "cift": "ARIES_VIRGO",
    "eski": {
+    "en": "527d89536895fb507ace8e88e05e601b6c5e3bc9edee16ee12fd7c64facfeb3f",
     "de": "7924fc6b748bd5811dff9b82dfba99934be18b245d2aba8a09708de0629512e3",
     "fr": "17e6bca2b641f982efb22cbbbd5151c15424c3920c0daefc81a9fb857641e81b",
     "es": "fbc33be5370cc7ebac84859ca66239bf57a2371f90b26cbe05c05f4d169f05b0",
@@ -1047,21 +1148,23 @@
     "ru": "91d32ee55b6cbf1570650fc874570ae6d76cd5a707638f1a4f2b80b6c17ef348"
    },
    "yeni": {
-    "de": "845766c9db1603ffa85a50e0d738cdfd44c97f0f248688cdf361197f4a20d67b",
-    "fr": "b90a0c3998776bafda7615c0ce21cdf06e3347fea9c33ebdd611bf2759ca18e8",
-    "es": "9a10027a5edad9d67c71411234a50dfd7c3abf9f5cf3a3778ed6fba061c35970",
-    "it": "1ff5d0a7aeb8d56202a25bdef6faa2b926569dca7f302734d0f5588acb90c61a",
-    "nl": "9db026b6854cf011ebb13c31e68acf4868aa06cae69533f7fe5ef51731145ae7",
-    "sv": "713bd5face602f370636d498adf23f22a9292d71600f8936f45e9db15cecaab7",
-    "pl": "f44be9793d26f17571551f067f8e685adb7123d5163c01926568386bfe077e5c",
-    "ja": "d9c9f63eb854addf17c10cd4461cbc1dd567655ed8a44d486cc83ea6e256a31b",
-    "ru": "88a98f14a8ddc7dcab6ac5e7385d43d0cde93850c174855d305db9ea844b636f"
+    "en": "64ba2d1908fe9fff33b7783065a8f20549c07f1e2443b0d844d808798646c69c",
+    "de": "f90e24be32f2e1e4a1f099fcc32eb16c479a6bbae06a7047667c5f472bb2243e",
+    "fr": "31085e2cae25eff448b06ad952ff21c754302a0af4d34cf775bbbdaceb0c717d",
+    "es": "e9de2b216d0abb3c6cf33789f6244c9d880f3526e5d571266d0077cd2cb60f3a",
+    "it": "b735c48e5916b1a2ac075855559f949fcc88ddc2bd3f091823bbb8a66d612d0e",
+    "nl": "652bdd8b49fa4b30695d375b8e043531094e2d6f1070a96ff7b74f49b33aaf4a",
+    "sv": "5cdb144aa018c6436112e2601e835789bb1c1f6e7d6b73bff0bd1188a806e905",
+    "pl": "9a40a412af91e6bab4d9f9222e7fa44f2710b764279ddd26373bfa204af9e290",
+    "ja": "b566e7967490b664ce4538dea2fb3cbd71e4b29c3b57916519555d70f8fcdc9e",
+    "ru": "dfa56ac043539077d633e1d59a25beab32f0ac4bb65f726e8ca39ef129808d64"
    }
   },
   "4570141945": {
    "aile": "poster",
    "cift": "CANCER_CANCER",
    "eski": {
+    "en": "7d5e08fe4589cff642fc5c87f2004b24230e6f2456b26541df7dd8fc89b66f6d",
     "de": "7b52bb87cab98a28468f02f84e3bcf0ad2db387f1a121324732ea083727408d7",
     "fr": "bb574cd7d8b73f60fdfff2d31b7cdc24aa5a0ee3fa4126699097696ba7827877",
     "es": "6a69268a1977e14d625a1e2ee0dd9eac89a4c75c1473d1e61390cb97317cee96",
@@ -1073,21 +1176,23 @@
     "ru": "5051b5611a56c88e99937fc00e33e57eb68892c8edb576a1842bbea9cc31b050"
    },
    "yeni": {
-    "de": "70a5b97cc8c19e2e9838c98f78875738d67b0f51522f48c51a2b4d163213b559",
-    "fr": "4ef0adb472fd97ded2dbeaf7a1df70aa108575e3971f61655fce8592e0f6fc8a",
-    "es": "d01abed6e949585144e7f89b8049faaa418adec57dba4265bc69b77cb8687a95",
-    "it": "295febab506cd65806fda256f5c2cdb5fbe401560508a72db0f3a3e94575e314",
-    "nl": "2ff3ea77ac96a690dc4c9c343369c1eb5974576150f8106ed0f6b39cfe562ba3",
-    "sv": "01f7507e60718ea29e212e7814c4583b236ffb10a0b2e4cb43f56e39af0a2a94",
-    "pl": "026aa9856fe8a01981dcb67f25764f2b763c0c1faf68dc7e6844e8614c8364d5",
-    "ja": "8676fc027bfef5224f1b40359a8c48aca0afe17717432d476d71f7d247719bdb",
-    "ru": "6fd5f8d229ac2e7570bb6fe67de091c7fe1e7cc95262e0029aec042025602f90"
+    "en": "f3331ec78826507ca6c1d822bc0e8dc2cf108106599170beff9d2fb6d94f5604",
+    "de": "e0e7a283178810ec5411018fa246a98d77125f88a5b94b70d1801c7f8ebdbb4b",
+    "fr": "c3a48c54b4dc498f945600596a427d6a9d63cde89f3b7ede484363a9339d6415",
+    "es": "53c074b3fe7546f867a6dd401109b0e6fbc57404bd28cba9dbf6522cfd1c853b",
+    "it": "63e03099473682022074469440d03220eab56cf176fa3fb4d8f16b1095515878",
+    "nl": "8e44b6c60b9d905bf616643dcb94514dce5a1746e44a042f93a76135f6ef7f86",
+    "sv": "238ba4b84d8e632f5e0f03fceb7b0b3a8285b2636ae51ea3cf0374ec99ef4cdd",
+    "pl": "6d8d4386ebf89a03c85466d512c4355d873cb451d5a3b09994bc9048f254cce7",
+    "ja": "902e53af386a7db54d51876a1ee909d4bc5aedd304ed7be5490bdc4b342d0265",
+    "ru": "eff77350b2601a05b9ff5975e54aa0e1f1b1c4181b5ff5ef28de9c53087119f1"
    }
   },
   "4570157258": {
    "aile": "poster",
    "cift": "CANCER_CAPRICORN",
    "eski": {
+    "en": "db862c6a9a233e6fb399f44b0737434b693d3f0687b02a8858c7a97e1c608d54",
     "de": "0a68bd00da3c5ff574250ea37c003702bae3c99f69b87f1ae529c19496931540",
     "fr": "fe91f59a7309c5af8ad672213da291df402b82208e1502f7ba5228cc4549f067",
     "es": "218612dfc62f5e0bb5f1a855ff1ba36b71f2d0b105fd0aca8c83003b1d58cf47",
@@ -1099,21 +1204,23 @@
     "ru": "fd87b6dee05510b6f0aace795894bb99f05ec083a0e8f7560f8163ba458ec9c4"
    },
    "yeni": {
-    "de": "7cb69e7e2a71550e77f07a531d463769a44a6f2e22128a6b733f59add05efec8",
-    "fr": "efc62395d4716076b1d4da5e6c80d4d8e5f8b54021e948b308fa8484de933b0b",
-    "es": "41e220667b9703d4c7d09afb1ba56476a540a2eced9a5bf42c541641420bcdaa",
-    "it": "71c927a19f959120172c369368e17fa12c41cb34fcecdebfd750b56ccefc002a",
-    "nl": "db65313f9fa85362ead049a6ca21f2827115a037c6e1781f3d1364c4af45e9f8",
-    "sv": "144aa6e6df22a1ffbdddd4088c587901a8f8696332bbe7a58565816f8f001968",
-    "pl": "e150009e771e167dc98e175aa893dafbf9721c240828f1dfe65fa9450b07b2b5",
-    "ja": "364c8810f59a7e90d98baba583e87c3510945ded970b0dbe52083a8917f972d7",
-    "ru": "2648177b61d79a048a26178e767a0f85440b6cf03c797e6e5df0b1236400591a"
+    "en": "ce46fe36a4e58666f6dfe0c7710015e6b2e537ef6c9fbdf6cd9abf3556dac153",
+    "de": "3a77e230e507a587fde754587ed8149c56f1982239ab3c4422b2e245990cdfc3",
+    "fr": "0be928bf897c870bfa02f4eb1d6acaa3cef8eef6a375a718f61a2fdc6c36f11c",
+    "es": "80079d1d1fe029fb1d334292cec0f75e89912365d57302ae98873917e08888d1",
+    "it": "4d22970ce779ddafc0de05cc844e3d591d8ddd6a1eb1ba8c74ae3ee8bcbff5ac",
+    "nl": "03aac57dba8e9b36c725f957fe40566a1780342b63a545dc06fbeb7d795408e3",
+    "sv": "b66029c56cb4cc960aac8dc912e029023e28e135ff4f2c6d1b4a6f35edea7b68",
+    "pl": "eef9ada4a1220221fc7e915706dac1fa4423b13d4bd302f46e6d19f57e8b1231",
+    "ja": "2cfc295733c27bb52db48a3e288a3d5543ea4f6c7577511f2d8f90405ca321cc",
+    "ru": "5ed671484c61af9e039a8c504e42832d746b8f58f8b3311277e6f2b80057f7a7"
    }
   },
   "4570157716": {
    "aile": "poster",
    "cift": "CANCER_GEMINI",
    "eski": {
+    "en": "c4728988f230f6d5f916b971267e9ba9073967ce7735861b46c4b1395b963028",
     "de": "3429eb39b9706f02ca1668fcd53f8f2d7eaf8fe3c574c48e0889e61611c573ba",
     "fr": "07374c81a7a321810c611aa1a9965d0c517c040c40d167de536d22318ef4eeeb",
     "es": "ac1152522af98bed4b88a8f968721d9b30ca2d3cc35dc47a24601446c60f9e91",
@@ -1125,21 +1232,23 @@
     "ru": "51eff02251dc7252c3ed15a9f8043f00e3cccd3c96fe78561b5bf50bd9076469"
    },
    "yeni": {
-    "de": "9322a869f1c2cd58ebb16972fad128d7ed4eda46f40ded96cb978bb41bbd40de",
-    "fr": "dd60f3dceb1d155dafdc6628a0a4574fae20df677a06ac333e31f4ca3da35f0a",
-    "es": "f7b50016290865e340f16c0bc707f545dcd15f2117a59543739421e31b98a07a",
-    "it": "7c0cc208c8378363c1edd3d67bb6e1855372d519cacf1f7b9dc9205966544cbf",
-    "nl": "88f89e745f2fde4c0c754840fe7c7ae596da2f253c680bab1b48376f6a9fad9a",
-    "sv": "7a40857d0e4f3b5f3416c3b1107aac48f3008375c65261a41069a6b3e0898b31",
-    "pl": "a15afabcbf9b6734121f2857b3a8cc5c39ed62a88cc680515262eee501a2ec2b",
-    "ja": "cf44a2c957ddf02cdc39945b1da425d5b5837a9d59894e7092b163885fc56a52",
-    "ru": "5081cbe9e57ab2a7f78b37a4dec103f7450f813e887231e57e83e627454739ef"
+    "en": "dbde16bf5a25782bf972b7c752626f03a4b78a96e3c9ce35fe36769910c61632",
+    "de": "e2ddab5725ff758fc7d0a38c4ccd4aee35588dfcd716d7c63bb166226114d110",
+    "fr": "da86f43765c905ea27f447e60a7849ae3f76da05c15277642f2a57570644014f",
+    "es": "0a6c53cda515d8b4dbb5d56c7d195cd9b20472b15856b1bd01545ca056ba677c",
+    "it": "d9ea305d7b8940aaf91d63d8a30647b643a543b8cdcea10e031e4159b104d50b",
+    "nl": "086aa38b101a393d819e4bae0d353d812d0329706ee885e709ded0fe632b3591",
+    "sv": "7a47ca083908068a4e66f931e54209aa237c7163736547927fb94c36435f3037",
+    "pl": "833af690c2218f0b8a8cf919a5afae8f075a25f9ef2e68fd52e7b53574bf66f4",
+    "ja": "aa71ac26f7103c1537765b1466a764cf3e488929cefa56aac35473cba95fc0e0",
+    "ru": "2811441b41fc213ee8b7afadf95b3c189b474713ebdd5b86108d60dca5ad9518"
    }
   },
   "4570143387": {
    "aile": "poster",
    "cift": "CANCER_LEO",
    "eski": {
+    "en": "0f662b964dd65ccaa97c2ccb8332048c00134275775e59182fca92dccfd6da76",
     "de": "2f4a49c4c062d7162b599c96d32ecaad7f489a7fc37936658cf470f9abe0f1af",
     "fr": "8203f3374c28915ab359f5654bcbf49eb181f56c375ef3fb324a4d65b299c282",
     "es": "3344ba75d66e793a6d2d2773a36724e42343c882ace741c4c50d4e153270e5fe",
@@ -1151,21 +1260,23 @@
     "ru": "40cf6d504d4aad8e200024dd46c9c5ecc675f00db64067c5f594a2e79c6ff9d0"
    },
    "yeni": {
-    "de": "36d406211b551a55fdf51e9b6ac30c7edb1d00e8256d741d2bc1f1c212f1bcc5",
-    "fr": "b080615edc89fc95e0a9547e60b687dcbcedf6b2d198271166f69c3f41c4f906",
-    "es": "918e8594462e520085c40cb470ad7bf885593644429ddf80113872dda1cb9025",
-    "it": "1e1d8827ec2dbdaafc397832295a8a889cedc4fdb5dc6afc1dafa32b14150af9",
-    "nl": "37387c0db2cf6e8444d7e2a3cf019bddec96ee3f9994da202c5fcbd52c928346",
-    "sv": "d334fbed5ad4cd8b27fc0b92604ed1860b8d7f3d1948c1980aecd21c0d483918",
-    "pl": "29adbfc7741ca19b0a92ad2c0f3d833213ae9368ee2c4fef30de815379fb3d0c",
-    "ja": "0ac6e5c1039d0998c1fa063ab0978050f815b3d75e884cc3765daf90e70afbdf",
-    "ru": "535fd5c1c55829b644cf6421058005b38aa2efb149891d9bc8b8964d29ccaa24"
+    "en": "74f09ef0d25034d412303dddc26285a02d629b0fce58623a91dbfa8c0a34ccc6",
+    "de": "7cbd0f1091a0b9798a2cb4d955d7afff21246011ca751329548af0dc23958c25",
+    "fr": "30c7cca8442f7989efd2894a3e98d9662d695a0275d961e67167e54795fc06a1",
+    "es": "49df4ac9a3c6ba8c8cb1e049bc2254d0514240dd37255eaaed784fe2475e0c19",
+    "it": "45348276d2f40af8366660f4bcca7bba337241a19acaaee3e9f9978fb3969894",
+    "nl": "cbe7620d2358e931e3fd76057f2dd6e18f2663811cc08e808887c82de68a25dc",
+    "sv": "20066539ed2de0f1dbb5c1955147df2816201d67ca52deea6db8d6b5ba9044dc",
+    "pl": "a88c2e4150a00c324a3f0d874976eec5c607c3f3686bd38699a5ccf6ab31a526",
+    "ja": "c5076b1062af5ee4abd30c57f376fa68b976617d648b6fab1743f38e1a4d2704",
+    "ru": "c89e9f02699639d6e4a262e853d05435ffa29d4fb0d117432434ee774689ab8a"
    }
   },
   "4570143815": {
    "aile": "poster",
    "cift": "CANCER_LIBRA",
    "eski": {
+    "en": "23a037ab7cd18f895a057975b867c47fe278fbd403addc0aa5563cae5415e799",
     "de": "467a8950dbf9b9b2ada4b54568a96e729a500c07f73e5bb9bd3d3070919b0226",
     "fr": "7be52393bd9d1a9da554b817a83a85c8023f75e670a74b7fd5c01eebd6e2e873",
     "es": "fa431fe2bee2b0c162038495cca2f9a6a3c19c1fa499b2cd53685281274de757",
@@ -1177,21 +1288,23 @@
     "ru": "c84b47687b06a408e78daaab4e5adffe68549060b8f42960caf9685c1635b56c"
    },
    "yeni": {
-    "de": "bf1dbea815ec075ca467a7d66771030a78ec946c6117eb359c86dab29694d32b",
-    "fr": "e2ee166e2dcbe4e51689f90c7ac3d288d78d7b33ab1bae2b47c3a3a1bd20efcf",
-    "es": "243457003d3d915f430bf6248c8801b3d2bd27e56e62d87c54c9ff209c626ef0",
-    "it": "b93bf238f1aee779f831f61bac8d36926d8815e68c01c1197510e2bafeb08756",
-    "nl": "d636b57d0ca9609af718aa0677e4d9f1297633f9816379cae4d1609e5b480799",
-    "sv": "ddaff49b624698decacaa081901d5bf00cb03c7f5a086ad34a6024f22bd43a17",
-    "pl": "37e5240b3935e4d0ac49d8750d525fb8c61bb5590f367bc0fe90f7634c591343",
-    "ja": "4630ab01c00a8545d84b4f49740519c91451095965fb5348fd2012fc17b6fa7e",
-    "ru": "7286d96e817b0b6813c29768135d5a52d7c42c96e1a3c3f57e2f52e1667311d3"
+    "en": "69a3d43f1545c796a33c471ee16b509901f7be0053dfd15028ff2666f08029b0",
+    "de": "c16f1ba125998d565148bd15046010de93a789aca0d16e50fb03770fd50d4615",
+    "fr": "c21fbf0bc3ec12e682220e670526af5fd1191b74aac89178dd419faba52722c6",
+    "es": "23cacd1c28fb224ad9035dbb11b9155e5d3bcff65ef45f62b36dd4730569e69b",
+    "it": "092e3068264635fe72e96de65dfdcbf95ee7f62de1f80f0b40279d00023b47b3",
+    "nl": "ba4d201015c410956f6c377d466f986862771280f97b254f14f8ec3f9760d3c0",
+    "sv": "b9c2abc864ba4d824b8f59de35718ca083e751916981e9b907a3ae581f4ccb7c",
+    "pl": "45b6082c50e5ca90979dde4a327595786fdd88e5361941420c89272e43210d59",
+    "ja": "170d7210da19cf2de4841ff1ecc355c22d478f03a927c869145de98da284d6c7",
+    "ru": "d0be0579cf68f573f9aca9aaacbfa45eff5ea92504fd197e74f2b6d45aaeef16"
    }
   },
   "4570144239": {
    "aile": "poster",
    "cift": "CANCER_PISCES",
    "eski": {
+    "en": "b7ce6163bd44b0261bf145531d118321ac097cbc2018c7df7f902a3f87582dae",
     "de": "359deb04d516ef830dd70b81c8a64f30a4bad98d6c5b6c16941f47ab5305d661",
     "fr": "ed58c4ed1190e791e9b78d6291250dc5b77e84a2942e8c59e89745e7822fdcc6",
     "es": "4e1ebaea3a8b9a964b6820bb6ee39ce70c5f71219941216a23df74f7188df714",
@@ -1203,21 +1316,23 @@
     "ru": "736eb09bdf825ae663242258314d2040fa3ffd2f24ed8456654bc1355d033412"
    },
    "yeni": {
-    "de": "9f00995588aa5676532935a6a2b02123b7adfac90765c542ec5c9d77235cc246",
-    "fr": "2cfc2d5fbf7a2c0ae192398f3b2da004ca38cef89ab5fa8da9e3ca159a3360a1",
-    "es": "536caf4b42e0d1442939a71389af1299634c75cf3412b3db97be4f27192c6e7c",
-    "it": "a86e0564829bb3a9e7f836c31e3cc0301270cc631ae07c504b43ca8c25b71f26",
-    "nl": "3a6b21cf3890508159f29639b813fd68f569ee05aa8028deb9b196d89bb2aeea",
-    "sv": "d800ea34150cb2e5fc6330db5381f4e84f253ae74acb57de93bdfd999b7e1f0b",
-    "pl": "e71f1e88939e0cefd99c6e5965d4a05572e6b3ab8a03a98b77eab35c6d2523a0",
-    "ja": "137db809b31fd54ed0a778282c10559b33fb27b3b43e8d6b36cdac1e9ffbdb35",
-    "ru": "6c2ec0e31be3d488c7aac42a428e61aaf6f0f97593675a1c61bdfe0d92528588"
+    "en": "50eaee6cd9def79a34a25371f09cad853569b416bb35b53ec22e99b6c043e42f",
+    "de": "108643cea08c4476dfbdef3f28f0394c6aa6a5fd934ff96e725e727850529aa1",
+    "fr": "5385e61675c59a2ac4014346105fd96d6ca1c8e1f99ee42d4ebd1c56f7e369f9",
+    "es": "eee9aa640c70b77972582b6538100e90be68edaeb1ba66420424cb3693f54db5",
+    "it": "77834ca6875f5e2f4fd1a407ed04457a53083869a8eb43065d67a92e3aef0d11",
+    "nl": "95579bec7057dd12cd5b16449433f7ab517f8c0d8452194a4753066c9efd9ab6",
+    "sv": "67c04d7e0dbc5428b2435165e6a2db3720ef499fa87020d7872a556b6bcab432",
+    "pl": "d8dbf4d59d985cb1b1d84889a860f3cfcfc2b7cbe6013e0e155d8acd123e941b",
+    "ja": "df27aaf89bc918c65e57d23783f585177f0a3e66035c333d6d5f9b2d504f3935",
+    "ru": "89d528a142ab6237e9b2990c5a42c27934eb87ccce10dcad58029d7d9803e2b8"
    }
   },
   "4570144663": {
    "aile": "poster",
    "cift": "CANCER_SAGITTARIUS",
    "eski": {
+    "en": "296a5e2166eeeb13cbd38e349dbdfc11649881dbf3863e0dcfd8c7cee671d8d2",
     "de": "434ed8aa8f2ca62751e3a625e0981fe8e117f2d633eabd0b06bdabd4f8ab5cdf",
     "fr": "436db01351043c7e046194280058364d2f7ecd00f3c650f6368ae128a0db4314",
     "es": "62a2ce05931888d715ca8ff3b848d17f18010263adc177bc5a7e57e642d6967f",
@@ -1229,21 +1344,23 @@
     "ru": "0e1d50b6140f19858d320a546da3b1b33807a72a6ac83a329eb2c377ce7d3b39"
    },
    "yeni": {
-    "de": "4c0cafc16c1c8709621b6288136906f51fe2a5395d84c557a8302ac349aa8e85",
-    "fr": "28b7830a15ce4c53bd1fa69826a0b70d7820bad026dc564afce2d9165a97c8b6",
-    "es": "0c5d60908a23a6d105ab0744a15a8983980f30a6118e30bdb81a62c6fbbc8f9c",
-    "it": "a7b74e68535a15d9f8086f64f2a964fe54174b6532c51b7ca67621ea4be7fd86",
-    "nl": "4c372f25e0c6aca506505f8077d39518919d63a4d1689307ce57c5aa58c3086d",
-    "sv": "92b98607e1f374d58cefdeccfac59288e08b78563f97eb27d58621d3a32e4319",
-    "pl": "f4d58c9d242761945317b54ff9c7d7d0a68bb9ffd42aeec86c46b62649b421de",
-    "ja": "9583b85b774000c9b524dc291aeeefca83b748d479f2e64ee2b326b0a7bba1db",
-    "ru": "8512b42d0ef389efff7d8bd2c5fcbc4587093685031855f217b83c07fb33f4e7"
+    "en": "8d98a9a2240d2744011b79d889a67f80c6c1989f6a1054fb46e4334f2764a97e",
+    "de": "ef571f970cf301fca7cb7e0a63f1e0ed9f5ca122f1c32e13df9dd12f9184a88c",
+    "fr": "fe5650052b4eb455b0e2a150b0a1e04e06aa891054af3d44f5021fadb1dbd266",
+    "es": "0fa0ad06088ad99f3c067dd56325f39e862a47262d9bdccb2f13b8640d541c52",
+    "it": "84e2ceec7083f07eb96445c93fa3a74bfd9f01493e3d927d4005e9620797e4b6",
+    "nl": "a643e459acea1e97bc2c20e19e8c8f29f761d2cbbf14c97759c3bf36ae1b86d1",
+    "sv": "e1b9afa5c917ee1464dce1a0be6372b10fa2f9c88249f5d98a6ea5327650d7b8",
+    "pl": "f8daf000a8b808502c57df1c7d57005aa37d34ec0d27ceb1a68d1986c9716b3d",
+    "ja": "e8ac1d147825feb66aed46d8e5f70cdb20f7f00e1357857776119dcb87a2d371",
+    "ru": "66accaed81f25624e12ec9aa745ed9744fd463b9373b73c828d895c27fa3f3f3"
    }
   },
   "4570145103": {
    "aile": "poster",
    "cift": "CANCER_SCORPIO",
    "eski": {
+    "en": "d3d498001f8fefae1b3e27625d84d053fdb0d3c2fbd191dc9b142d7cb3a65809",
     "de": "8de31789a3ea2436504163ba5784c3cbf5e0152820009a77e45aa3cf19338c10",
     "fr": "03b640318eb00797c762bb80816fdcba61b3d35dcb0241fa45153ffa496bea49",
     "es": "8e152ee6c437a72984804e8c595bb1b5e772dbb0fbdef02ccc810a69eea766bb",
@@ -1255,21 +1372,23 @@
     "ru": "fafa13330b90ecd18d109ea9e710440345396632bdd2773ffc421851dbcdbce6"
    },
    "yeni": {
-    "de": "d2bb27a2000af88a86270acc8b24a6fe54fe42c0dce516b1d5bba9d337571e93",
-    "fr": "97b7526d846e74262c825a3e1ad85a0fa24911b73f3acc2ba7b389433e1465de",
-    "es": "c155aacb33f246dc179cfedd92fd4b4295f830831de9dc841081f4f2623b0590",
-    "it": "9192532126663315747130ecea290b36cd362c6c39c9d10da03e85d555d8fb7d",
-    "nl": "f56aeb1a0787b5bc8475730c38c2ca8bf606cb06cab52bddad3a71c8efcda10d",
-    "sv": "608c79bf66d6aeeb20ea7b858316f982e77ae99bd33043aa631f7509725c2376",
-    "pl": "ff132dbfe29f34ed74d0912d30e9dd636a4c350dd8d70666008faa1945052890",
-    "ja": "e35b2aa63b636793b64760bcb9d73d0b439aa881cdf625baa308c425634621f0",
-    "ru": "aafc2c9c1087192078fb21d9843503e3995edd8c151e65122fe7db30c98c8b53"
+    "en": "fa0b80cc313182f7c0475f00c8058cac264bd2ecfece7cc1cb0fc33932c5457d",
+    "de": "a0f9ba44bd59aa820f2b343d213a3fb503bbdbe38ddfd7781ab678f621ad01f0",
+    "fr": "7ac8f93c1f72fdab6d17151b86f6d3a49b9e3645e4c9b07929a585994ed07604",
+    "es": "516684cdb722becd7c67c028ad14b0874b632c1f57d9691621aa98cc2bc226d2",
+    "it": "fa643f89e6b11e11b1190242af0bc234300f207c354fdcf75bc3ffc6cf5a459c",
+    "nl": "4b3ddb0ded7ab692e5a6f5196735474aef32f51a0c0dd5b6e88cac6eab835b0e",
+    "sv": "e2e50337f2c0725b884018d0b3e1ed87a7740794d447b169b539ed972e79e993",
+    "pl": "84c1e45e313bae4a5ac2ab5c333fa2e1b24c9280be5cc9b61db41a1409f798e6",
+    "ja": "7ca1bb091989e573474a8e4a23914ecf80e7c4ca5bfd22adbe22448901b69be7",
+    "ru": "d9b343a625616c5c12c27fe39e7d290b8fc07e52210ba8b2e31a8c801beffda3"
    }
   },
   "4570160260": {
    "aile": "poster",
    "cift": "CANCER_TAURUS",
    "eski": {
+    "en": "c46255cd66d22abd0e7df84336e9d6125707b4de211db00d9fa6bf02d52c0432",
     "de": "f594976f884ba7da25895da9cf87b574b3a091abefa7a1b5f2794988cdf058f9",
     "fr": "4fe1b4ecda6ccef7ec7d1ac5a5b18618d64a81febdc44a7b2ad6145d74f90261",
     "es": "b55e29efb2a111dc3d0847c56324ed136956c3fc653104413d04dc99ee234a15",
@@ -1281,21 +1400,23 @@
     "ru": "512a8cc8ec1a93d422c828006823ad027352e50e58932e57737bb82067f02071"
    },
    "yeni": {
-    "de": "6cffa728cb4447c8ba4046bd66375e3b94923c4b306d7aa1f9bcd9c730c80da1",
-    "fr": "4f198b37d67f1e6f35b8a51bbc94e8ab28e33c6178edea53b4e8f0204564bc6d",
-    "es": "3c88568fe5bb1ac6b39e9bd23a4e5991b0f0426f9ecf92f1d87ab0c39d6badec",
-    "it": "6c3daf7661a99c958b75b9f0812e533a73e82750369861a4dc321553ff694f8d",
-    "nl": "a9b67f7fcf816da72ed3eedea9ba635751cdfa0e348d2334d2e35b1fbd6fed86",
-    "sv": "5cc6d42e7f0e8270699ecaeb762379a8d157e3440167d51beaabd9671d955a70",
-    "pl": "015ce3accfbc33a93a27b7f0fe470928178ba28547d3c45700491c77745744e4",
-    "ja": "161014bd981dcacfb272e0624ce748d24f3b639f42275c93920f24b96c884919",
-    "ru": "63020ca3965c87eab2417f9a7106158187de23a57dd043fa52263e4bfbd31255"
+    "en": "ab08126b2035ec49fa04642d3363aee8e206f501502e4f4ecec75159a4be8895",
+    "de": "ade954e974dec157c24db7f76b220e6bf93d63e7b61225934c189fc67918d0da",
+    "fr": "20987bc6008740cbfe9cda57633d45cec8d312b2c038c69ace3c90df4f8c61fc",
+    "es": "afcba7b3ef690a5b4a7173a05deb1e6897a0cbf1c839b340de3d274187c03bd9",
+    "it": "603080fbfe46012d642dd6dc1632c5cdb95d6f8fd23dcaf912d6c43ad8d0168b",
+    "nl": "6ae392f6cf71ea29e5f9f30edb4a46fa5412c04578bae76c53bf035100fefc2b",
+    "sv": "e0c2b0b175d96348bb53112e14d023d62ae18eaf7d504b4efe974a3a9b49475a",
+    "pl": "4186e0d537d5a33729e4d9ec396137a2484b2d3d687eb1758906944709e812fb",
+    "ja": "5e01393be922ad864b60ab45da89e259b2932492bb9804189de500ce51258d40",
+    "ru": "273b4504e64903fbfb6fd7b468e70a07599963815efbb0885a351b2e6ef494c0"
    }
   },
   "4570160676": {
    "aile": "poster",
    "cift": "CANCER_VIRGO",
    "eski": {
+    "en": "26f75f8944412a965c167b9573bde9e4dd1c8cb06f28991b1fd446607c17ef8a",
     "de": "9fd3af9e86d2c483633343bffe0f8d1d957e1d73f557e9770f4dc4c23ae2ebb8",
     "fr": "d9de1a78dd53f15cdb8c53d6b7c3672e6e45ff6d3c5c7ad9e1097e7173cdc426",
     "es": "452d536f688d9e99a90de94821e34f08ed4c908433a789b7f0290971c3f7307c",
@@ -1307,21 +1428,23 @@
     "ru": "72d59b8ed17e1215de2c306420b9d16302e5a83f3904abf875131c3f58ab0bd1"
    },
    "yeni": {
-    "de": "3cec657f881a8b5bd2fb2f1bac3695478016c97dfb45ba34d5a45e4ea9a8c89a",
-    "fr": "cb1f5d1b9d4f9864cec3038bb4a7e7c74a7ded3d410dead67080fc0077b0fd2b",
-    "es": "30bc1612317922702cc5ef72e0955ffc554c68c67a9362bdb915947ae5f4d266",
-    "it": "102fba35fd49cb85624396dad0d7792af9dfa420bfd5c6aef66a6ca4e97e7fe9",
-    "nl": "b012925e97276008647c3e5baa2589f9eab2da51a15f8fb12a8f3c48669d74f5",
-    "sv": "5b804f66620478aabc62bed465d57bc774cccad34968c9d362a6832f38d36971",
-    "pl": "0d466afe92418c74b159b82895d7c0c2c2360eea8da189ebb113457dbaf553b9",
-    "ja": "1219e089158f1b6d92cc8f45cc52252070ffe634f12a1dd2664f093195dfd026",
-    "ru": "79d836b07bb4c2cec17c78c598a6794985a953d2990f0160182e9ea2440c696a"
+    "en": "099feb2efdef1cc9c6ed04d28bc08359a0337b939610ca574ebcfcefcbddee82",
+    "de": "d021677a0294d1330469d1ae16d915698a019e82221a6278aa517568b867831c",
+    "fr": "0ae259dcc78292e313c36ec0b1730e299f7e8b9c13444b2e854929932ca76701",
+    "es": "9fd46732aac77751bf99001ceacc9b360706dabaefb0ae6a9be01a31cf85c1e4",
+    "it": "03b058c298d9fcd7166310f2890815cbf0a8b3a2a725f38e60c8facab5340b6c",
+    "nl": "1701186e8132e53ca7ea99a561c47430c9226ba28c79dd6b3c20390e40915b20",
+    "sv": "aaceeb366dd0e5135e3f1f4e0a1f01bf992a07d0d4a30ffd13c9c4ef6650845d",
+    "pl": "ff28b2e3aedb69da16b4c9126577ac56c9e71d848ec1585840547920961e6b7d",
+    "ja": "8a0cf8bf91bf2da36c0a005506ae3189a76d5387ce0f65daf75e367524897331",
+    "ru": "396fdad6f13f1384c40434754404e441c9499d294bc6ebe23a8027624f4c09a9"
    }
   },
   "4570161266": {
    "aile": "poster",
    "cift": "CAPRICORN_CAPRICORN",
    "eski": {
+    "en": "14ee719f141ae4aeedf944947fe8a10c9225dbd5c51905209496b00631e01c06",
     "de": "8f7889c0d1b02709911778dff29d3244b9b6a4f6e6edd160e991a2778f834bf8",
     "fr": "48d2314fe3752381f7d763f43b18810c36a94f868512d582308a8ab67e394157",
     "es": "2afc2f305ed858ac366fb8d30d0c33ebdf69b61570a8d5e089fa17307c5e70ff",
@@ -1333,21 +1456,23 @@
     "ru": "de6a5f913eee5528b23f5be123157650bbaf07d33c602d15f025f7c2dc9adb6e"
    },
    "yeni": {
-    "de": "a3f7ae75c720036d8eeb82691a28e2d347a38ce459d98a6ee5b676c2b813471c",
-    "fr": "e9fecc0f91d9bc4251744a7a063c26f7b167876b54604b4ca549098f254614ae",
-    "es": "af895da7ac875e569b2d7ee6811ee7e0e8f9a75cde73618b19d524c4c59d9edd",
-    "it": "7219caef61a581b931f425da85a9cab9ed554bb05bcb82adc9cbbb240a7a1b58",
-    "nl": "9084f46c0b974e9ef4c5bdbb49594ac56e9b628f9f083313157189729d21fce8",
-    "sv": "70124e5bbf091184d9d5d065734b5ffb8386f3d71a231c30f00deeb78b6a6c53",
-    "pl": "62a448120a0f9ad83566ed68ac286cf0ad64a493c3b6d19e2a3360e0fa570417",
-    "ja": "bb72aea0ab91c20c6fcac84ecb23a3a79ea6cec884e0f59c53c8e5e963068827",
-    "ru": "3b8bf71b4e760adcc587f79d9869514fb5e9d0fb435b4cc4a4549d80fd9e7372"
+    "en": "5a5936e34b4f61bfc611e4d0d5f502c3b1d78cabe8e951a9eecc02c024e78e6a",
+    "de": "9b62a5f6b090dead56884efd102d9f331edcc301f434e9e674afea68825dc112",
+    "fr": "059f4ee35b44375e4bb1238353a0787ae959ad03ab28519a7da1c6da4257aa93",
+    "es": "4e063de6fe1d923029cc07976755ee15ff0da037e1cb3ed5deb539208715b68e",
+    "it": "0b4ab77a6a4821d1601a1ecce0a6b2584a7c8179e759556b7af4cf2449d1af2d",
+    "nl": "ca7e81fc76ce583ff84c052b2e1886b448b76d836f521d109ad04b4a1f3dece9",
+    "sv": "1ab14c406111b1ebdd9d910706979294c2ac74679561e8815042fca225dd314d",
+    "pl": "db651c48abf19f683fd5265e0c5bba5dabc108856d79dc2b90ac8dd71499f28b",
+    "ja": "e7ff5272a697a7ff42303919c587536abe32a4b5e52de80c18c36d508b996858",
+    "ru": "0416e56b68aaca9d0b58f774a67706b5e5511140e964368b7975fee168390ad9"
    }
   },
   "4570147149": {
    "aile": "poster",
    "cift": "CAPRICORN_GEMINI",
    "eski": {
+    "en": "e8df3abe1436a5bccfe7d506657ee7ccc80737850489406062ad0141352d4be6",
     "de": "9044d00b811e8291d5ac0248114c914a5c5845c790f5a91f18bbb59cf5900203",
     "fr": "2d5b2d86c8c0683723301575b1666d3b7fec205165ed23576a3710a3d03f8858",
     "es": "a3ef74d6455519508da327e3ab13d6850938ebe7ad9666deaea2d7fb3627356c",
@@ -1359,21 +1484,23 @@
     "ru": "b37202d25f31708e4b88ef4864948e018713d2f6010bb1450a0dcbf2d6ead39c"
    },
    "yeni": {
-    "de": "8ddb0f42442c109761049aa646ae6667bb6002f1c0bc2f447170eb26223910f5",
-    "fr": "24fc99c5bc20bf10e2d46ee77afdee7d31a7b5afd61b5896c851cb687859b04a",
-    "es": "9840fe33c7b4b395157b651b38d0086de22169d70e0c8c1a353bcdacec9423fd",
-    "it": "4192374273af4a8707afd96ed47388afb00a333efd57260df6da18cf5c9f76c5",
-    "nl": "e146001366b7c0a5d0099320124ae3299b5839e7834ce1378c8cc4f52e523198",
-    "sv": "bb63bfe399c826cfc36670f5afd6299dd8b42efe07ea7df7fa9878be56cd3892",
-    "pl": "ea2598109ad84a83b46bc01546ddc68ea4721c9defdb074553e251d23a41245a",
-    "ja": "37e702fbfcfcb972acec262cf0975389c1d029e41c74e4fbcde6a17077c7e70f",
-    "ru": "12498d1df85f4b86d2b072d3a9bdfe39302a6507f683208e99c3b059ddb650d8"
+    "en": "5a625a6392ef8345a20c50dc3ce6417a9ed44e54a19587424a05bd205d45f489",
+    "de": "8958c3b8db9506ed05393fe4673910412354dd95163a5303759fdb3c004e7e3e",
+    "fr": "a3eebe4f9ea17d686c45484125955d280bdff231b6141d6661c649ecdc8f9394",
+    "es": "3730110fffc653d2acd1652369d208f2a117156eb05049b457f6c51ec3c0a657",
+    "it": "e5e52ab88c49c81c5c4d04db3a4d367fc02b693f77c49cc995a5b2ebdfce035c",
+    "nl": "05a02118c2d52ce3d60371d40908c6eab06c6ca7169b9c1623fe0053d05eba9a",
+    "sv": "fd940f95ca4b7edcab79c261236e9840dd8c5b794f418a2db509ea7e380ce955",
+    "pl": "cdba1d3c56510b990c5d81c2344b96901df473e876398d4a7f1da0636a5bac48",
+    "ja": "d932fc3d1674e8d801b78514f4d2eb12d848994eda1efb09b3f734774b03cc59",
+    "ru": "489408b865d4fd08fdd5d1c19821e8e3ebdc7e94c999e9f42a989034c64d2bea"
    }
   },
   "4570162562": {
    "aile": "poster",
    "cift": "CAPRICORN_LEO",
    "eski": {
+    "en": "fe89a1c69e29e2118b93b632dbce589b4e45cd3c1aeedac324e5ca1a41a82b79",
     "de": "ff8b2ff9538d775dff8671e180e46dd454f2e9c3da867a16b7f045e09d63ae1e",
     "fr": "e4c3471ad9d2b03df2ad04ed854a828fccc2352f8dec95d9faf3e5d45951999a",
     "es": "6a2ccdc076e4a19928125c022cd338998ff9d52bb7bc286001a6a3567c486369",
@@ -1385,21 +1512,23 @@
     "ru": "49f227773d0875c38cfe93cdc7ff1821dca40ff7279407afee13d68bf5667e5e"
    },
    "yeni": {
-    "de": "a25e2335893db61d696a14051bf9765fc86037b13850754c487b3fd6f13179dd",
-    "fr": "dc95f74986713e17e092a1e64c9111ab834f2e675221e71c962aa957149ffb37",
-    "es": "7afc0b086c0e26900b29282d4ac95bfbba008562a12348fa5dbdb7a8b779a638",
-    "it": "6059c7cce160487d9c5b40768e0a7449aef771d738f0ecb38c8930e4a0558f7f",
-    "nl": "5e4a12e65b8e056c0dde290d5fb8de8ad297cdb40c69107e457e8dbabe8e975d",
-    "sv": "58125dcf2cd5afb93ea8fc2ad0eb021b75f1f548894099b08e67925820965706",
-    "pl": "4d1ab942c71632f5e6be9a445e8a649501751c27351503b7bea0b4804b1cfcf5",
-    "ja": "2d0f54a1de1690478eb404e2336832c251949fb5f59f2e3b8c2024c8bcecda2f",
-    "ru": "845e0b1e87ffed467c98aee8ed85edd1e4493af1e5c15c80945912e65a869cc1"
+    "en": "5df84a6c7c122c15af03d4522e98ca240d8d54abb4dd6b694935e6177346c220",
+    "de": "b719fb7bfc12830014f7076eca6f5392627882be606874488b6d306c556b47b7",
+    "fr": "17029374791016f029d9d521e57d1096f41793cb0df67f59bb660ba154753588",
+    "es": "00a94de9b2e78d84f24282bd821c9342d6ed23d6d231776c1239e156b43dbb5c",
+    "it": "f973ded3ecde229472e821d1ce50b86470491f43c41032a8e95c5bf597be32d2",
+    "nl": "b81461e07cc930cccc57b8f769ef3236096a7254a2530903a7c68f78c98d5bb4",
+    "sv": "a228ebc6a5733c4bf49a636540a676f7ea819cabbd8b72f964f9cff1974e589a",
+    "pl": "7ae78a3bf7c1405c77d92c6d21335a4726acaef3b0463f41dbeddd867f9e1504",
+    "ja": "91b286002970e9a96d3f1607a2672daf4e38d385ff4e3e7d96e2742a0985c610",
+    "ru": "3ab4623dbb42f395997450efd82234865f162ac50b1fcbf5c34576a77c8cdc6f"
    }
   },
   "4570163164": {
    "aile": "poster",
    "cift": "CAPRICORN_LIBRA",
    "eski": {
+    "en": "5006c53ac52f679283cff30910a36edd899c3b7b5fce077b55749caa4da708e2",
     "de": "d24994fdbb5c25f76a6fb3815c997da6be88392004d5853ccdb978052728d5c7",
     "fr": "61af659b5451c44971c42075e0b8cfae2c11f899309a360be8a0ca6f6cff5c56",
     "es": "e47c368e381ff098e7923f224de9900b49cd9b508f8d39de9a94b6d0d67cc13c",
@@ -1411,21 +1540,23 @@
     "ru": "31d52e11d85849baff16a632bd3ecb12eb7520a0f0abae1d5aba999ba5cf665d"
    },
    "yeni": {
-    "de": "14d832ca078e53b529b07da848dadfe5a8d49b3d52f0487da46a3d9ada6d9074",
-    "fr": "fad8e82497f7a79559b0c0ff33271c89b364e5d92e8d1e15d3b4ee11662a5bb2",
-    "es": "9534d050dd24c92da6d2fb5542bb428e1dadb94321225e6147e9fc2e84bbd7f8",
-    "it": "c254dc32503526a005198cc357767b87f2750fa45344490904828911ffcf1e98",
-    "nl": "3c81aa6e5214c5e6f4add9349d4fb6a3acc218fea3252ef7baa9ab4243469fed",
-    "sv": "65af701d82e39862cec34c987efd5eccf9242fbae18a8e822dd9ddabe589edfa",
-    "pl": "ee49f2fd1c1693846e12d3ba1973a96d13dfc6352599e0c5964dacba7ada1605",
-    "ja": "39d3f2f2db23a04fc9b97e5481680de347e988d9e969ebf297fbad4f9cbb89af",
-    "ru": "aa92b7282d793827946892fbf2e1211c68073cc1b5cd92d463316be0adea1d99"
+    "en": "61d7f93f0ff86c4aa74936e56d1c88c7f296350fcae44db07c5835e903760961",
+    "de": "b906b2861f484da86d64d135d2c01a392d16fe8d73e10ec8c9d9f5239b2782d2",
+    "fr": "60529470288ef60254fc877990143f821e1591db89de97ca80395920ad3304af",
+    "es": "8701e7fe46ad482d056627c4a6fa8373050058d2cf7592691a4a757517c559bb",
+    "it": "a1cddda5abfcb7cf6479f36357e96621c0554b284744fad796d319f986753a3d",
+    "nl": "9d8df74b63a932ed9bf952e6fe4bcf11d336ae3bafbe116f7eb68a5068b5360a",
+    "sv": "12915a03fcd2c39e71191563df584afbe8fb253703c74480c117d9f8a4622d74",
+    "pl": "c4bac94ab3b508b1a2fb3a93eecdceee834e6c07f822fdf62652905bf826efd1",
+    "ja": "f0fafbf86a2d1f079eae14c29b5466a96a5c6f596fbf1c457472b92cc91a596a",
+    "ru": "2ccf2dc2b12a092a200eecddfe430badc241c31c7c4fe6bd112e50adff3466f9"
    }
   },
   "4570148769": {
    "aile": "poster",
    "cift": "CAPRICORN_PISCES",
    "eski": {
+    "en": "3f1dd98396072cbc6b0d83f82a8ceb241c74a5e2fae65d99967696a1a164c811",
     "de": "855d053aa2b62dcb5e3f7aea65e217a74834c4a592a2fb15c080d3f6ac8d2f14",
     "fr": "4fd9eb4fdf20f2daa3e35f7af0e6052af07004133c8d72d5646e39ed9c3d978d",
     "es": "ef140009d345073fb6a06c3214c813ded6f3daf91465920fc52c05832642aa90",
@@ -1437,21 +1568,23 @@
     "ru": "10338371f42a081d31905874c679039d29b8ed9a569886c4fa9b9abfa515ca19"
    },
    "yeni": {
-    "de": "791c8438689460f20baffae3144c13e492e05f308543b6c40c4389cad571169b",
-    "fr": "b3728b88fe5c7160991f5cdc52803111cfe8c976f4ebedb37ba26c383086d331",
-    "es": "dee274dfe79be9ad742ba18cda0594b42623d637b3733ceab4966e487880ec5d",
-    "it": "b47b7b7bf893e1521ca7658b3a064dc430b2963f25edd1b4db9f4100b0dc07d0",
-    "nl": "64ec6c7bbc135956530aae8a1f301f9b18580ceb1cde16ed3e215442b06dddda",
-    "sv": "594c7f415e5d9fb52c590409315f4c14a90218d148dd95f847fc385f957800bb",
-    "pl": "69bc1776f78f461fa24e20950ce99b3286c4c616fb9554a2e9c1f1d439ae3f8f",
-    "ja": "267e481628446e391455ea3e30069c8f1a3530a9789ad8d20fbda9a26801e182",
-    "ru": "e66c0243e014c877961f2431c9f0e1194542b26d5710f3106018936f81d2d825"
+    "en": "52493f014608be529a80f848aad682de70d6055d44543e3e93dd5752aa13f746",
+    "de": "01e45edee90a0a5477225bd2c0649f81e84ad4cf01eafb9fde98fc9bc74b941b",
+    "fr": "8f3c8fd6c4e739b17849fae6d2a24a94a9f5ef16ab6fd000ab432442e467af03",
+    "es": "61df5a4404147834e04b6754500181b7eeae8b046d05521a7a412f0b061714e5",
+    "it": "1105e21d922710cf30a9aa189c23ef924d066d946c8bd3b45c31e469e04b7689",
+    "nl": "1a647d4953daab3e013bbde6c1b051a9eb4181bc9e3b5d6813ee62d7c89c5b92",
+    "sv": "03c71e8d8b1795c74715a47d3d8c50f350464519f74db2919e569960054097e8",
+    "pl": "e24e8cb5217db0c0b5fbb4f73873d5b156c8ccdb1cf96596262a06298bb21f3c",
+    "ja": "3e2353c24e3888920f162cb6de4ef441adf44d8e562c7ca23a18572461adb335",
+    "ru": "640a2dda827fe82eb80c02b26743ef981912d65bde0647946df6f8f9e5339ce2"
    }
   },
   "4570163968": {
    "aile": "poster",
    "cift": "CAPRICORN_SAGITTARIUS",
    "eski": {
+    "en": "bf9e804442cf8bfbc17d6dbea7ae9d2b20c929af5c98dc4c0d3b7a35bed2cf76",
     "de": "4fb579ab162ec68facbd0df72a00999066844c9bf035d5add35d92279582c38f",
     "fr": "5fe222b39a023e632a4833f54d7d057a1c117dd87cebddb341a2f00c1ab67510",
     "es": "b17fd73f24114af7e18c32f99cdf120a1084269572ec6a00896fea29018848a7",
@@ -1463,21 +1596,23 @@
     "ru": "b3345c4cd8c58da7462ff67fc015980a498bccb2206dca3b2a7986fc72a62fb2"
    },
    "yeni": {
-    "de": "ed69b9647e74ff526e861e172964c993f99a69508e154e2abdb8c2beb7869a5d",
-    "fr": "a1f0a3429578b9af4f769d38c1f13b75ca9c41bd25551dfd66ca61c3416a2ce9",
-    "es": "ce87dc7f13544bfd30afaa2f23375e575f3efbb6c71cfcd02dcb9475fa98018e",
-    "it": "9e405ceb5347d137affc7c0304263b0bdc24c80af9224955952260dc73ef19c8",
-    "nl": "56a13d4686d622e4230b7b03f17da4a14f5cd1695380d2ea552c76b020d11609",
-    "sv": "9e61c232693ca1f68655fa4c5c7b412fe9d08532ca90a3e2734ecd98e9098b02",
-    "pl": "d31a033e586d62243dbd2c53e3cf7c9ce932bbc1d1cfb9aa2456da1783ef12c6",
-    "ja": "66e13f9fc35430956a98a747d1b25daae0d2ef14fee7f11bc3bfba7186808b60",
-    "ru": "8be9a3b0014497dee45c0956331e1b10db883cf2507fe138bf2b049730622c15"
+    "en": "5cb969ae66b64961c67c70f149cb00e6322177b5e42035ed1ff1ca64e71bc8d3",
+    "de": "c62288c46dfe2ac7d99ed937dfda341e052ad81814dfd2439c23613cd8dbeb00",
+    "fr": "7df254ce9dfdb89f638e32825c741ff6b5a55c17b0028651ac11757230fdaa1d",
+    "es": "14ff5d99b069a93d21040fe03fbabe3d08f78dbf23796e51173e8e8a55f0b88a",
+    "it": "0f5cbfc22e48e7fcdabe0a8f2581223961c389964467c336256653a0c941faa8",
+    "nl": "79544ec8f7229a3b05cc13185eea3557dcc1062a2bd95849011304110f60bc16",
+    "sv": "aae80ca1e21db2e2f506e060115b80abc86c76617f26861539bd1e78498e3b60",
+    "pl": "2f1d947accd6626306f7b84b3fdbb28f71247d9faca1a3e672a5434caf1e12c4",
+    "ja": "b35756ed703ee8f354f0dec21abeeeadd2c0398b4f6cb521e5b38d5a00634572",
+    "ru": "e0ef0e5c2ece5949f5384f019f4b22562e8875aaa1298194b2a22f0252ae2103"
    }
   },
   "4570149603": {
    "aile": "poster",
    "cift": "CAPRICORN_SCORPIO",
    "eski": {
+    "en": "f85f65450867654e830198f433136892785f7d6dc070cd63b636fa87c4438ee8",
     "de": "97bb8beeac076d5292d64889d2650d8f3c08088371e1578d9808cc7c1f80d402",
     "fr": "5eb1a52e02fab461815742473d2a9a136c095a4082d6106e56a4930c746073c8",
     "es": "aaa81e8624983a9f75459cf37a496c41bb497a64ca6e9230bddbba5b989a3287",
@@ -1489,21 +1624,23 @@
     "ru": "5aa1eb8b5a532df03e28ca146a883d9c4465f8cb1914fad3547c3384d806bbaa"
    },
    "yeni": {
-    "de": "5d5c934b153be71b8dee21f64e0f74450d8fbabbd07c39d099d5e91989e069d5",
-    "fr": "203637eb7e76215ae1fa317953cd41a4c797f9a086550d98d76a7af0712cb625",
-    "es": "a58cce1d98daead7b838488066d6b6bb8ec3b5293610e16dd9e4e97fd64ae442",
-    "it": "7c7efa2e8c3ae5f3a974c58a02ce7b6f02a959ba69a425958a24b69357337ce6",
-    "nl": "8fbd5a8461304e4bcf4582ad43791a50367dfd34ad1bd80c8f80f60b90a33bf8",
-    "sv": "6b9dd5b262d7cc691befb155c4114387ba5d5569e9cc51b2fe0b217faa287d17",
-    "pl": "bee8693cb50f3bbeaf3a78608104406543a4d1e961b8c6ed86f52612d2aaecf9",
-    "ja": "d4c83746aad712b0e1184c2ed05136e1ebd1d3dd4715f67b48f534eda23ce4a2",
-    "ru": "5e36e2e4571b13c2de91040a21f2609fc1057139e12dcb7a51639780a7ea721b"
+    "en": "913c870db06696c523b56867e441cc5f4863a5e1042b2a456f852b7410d53711",
+    "de": "b39c9142a8856ce9196275f8ed970c1e31bc3a0b0d7f6a552b7950cb3b7093c0",
+    "fr": "002fcf0b2fad3f7eb1bbad72ea78930efd8ab1eab1b0606bb98c06c5d90862d1",
+    "es": "5f4501f6b165ec772e9cab09d6e5f55d2d64ad1f322c2718d77fd119b0df9316",
+    "it": "5bb7ba504146f52ec8039dbaad739ca4ab7795e1875ed935a856f5846df1f690",
+    "nl": "5edf6bf0254ac30a8c13693a56c45fb2683893c0cd0b0798aa419d23a0094866",
+    "sv": "c8c4d6665f925e7f0dcd068dcdb6681c4375c12159f95ae8f860ea98a3bb3e93",
+    "pl": "e16f1056fc8fffaa3047c64ff5f7b133db101913dc5f88b869f33ce9a9eab73b",
+    "ja": "628ae1e041ea91dc55f51987edef2ca7e55a364a88e0740fa1efaf22f3854aa1",
+    "ru": "23e52aff689da0316319ba682c6c8f3b5e9c4dba798fe9dc852e77626cd8dff8"
    }
   },
   "4570164962": {
    "aile": "poster",
    "cift": "CAPRICORN_TAURUS",
    "eski": {
+    "en": "88dc0562106d7e23384c334807654c3fa7657152aa195dc8cdb23e8835aba81a",
     "de": "b1c412575339515402d6a0ad2e7c14b49f073b52a1d5d2369bd2b49d40349889",
     "fr": "79bc6f60ed7f4f3c5bccebcf7d0896252b9bb3675b062803f569e74ffedc5910",
     "es": "a8d97aaeb586e5aaf1da88a986ae98c6f523966eed4f98d1524cb0a8f161a947",
@@ -1515,21 +1652,23 @@
     "ru": "ab41da276a921bf7c5176291ca4dfa953d75b82ecd93d010950f47e59b936cd8"
    },
    "yeni": {
-    "de": "8bf437f4baf8a248f55cbe6fdb65c9cc6934b32dea40de48902178306abbd5c6",
-    "fr": "f4b5eed7d5a8b105e54f2556d9bec726487bacb5e7205807931575066db4f1f0",
-    "es": "d7247f3c65096c7642f9539dff5f3a8a397bafe0aa630c5636c686943ae13ea4",
-    "it": "fd934e78cda709152e039c4c9b49e0a045e52baa784db4deb3aca20ed4c871ca",
-    "nl": "1b1f9388ab524cc0100629a0fd475d378b2aa6f32182e10537c0153f91f9e9dc",
-    "sv": "1b4e82b44d693aaf84dbc948393e0e7ed8223d014c4afce8ee49b5eb24bd1f5f",
-    "pl": "2289a9988030b6f450bdfe6e57d7178eceaa3956f71f379177aa7bb1c0c9a55f",
-    "ja": "9d6a2053f8202577f245dee7028766f543b3448209e0ee24a528108b5fdc1749",
-    "ru": "ec6b86ebb9152d30169e5a59e0ff1aeb8418a8ded9ed1b8af9f6995006b6b983"
+    "en": "17ba9de8983ff48f96859de2f483099d328196c940306b93f8a1019945487d38",
+    "de": "af92a9a6a291bd9c876ee7ca71d1eca3542762ae6306e3ac0d6bd86791dfe95d",
+    "fr": "0abe7928fae322726c95cb86df08ee9fdbfe9a92e274e16e53fd8d262f8a6d37",
+    "es": "9337f3bd43571d93a087f0b0f3f29b959280d1d82df87d46489ab962332f7fb2",
+    "it": "16755b5d907666a09bbed8ef154e2b7bcbc6c1530b8130d69d0e13969569124b",
+    "nl": "e8867c0d2125096e3075f0665a7d22eb18b868252bb94027446586900f1453dd",
+    "sv": "1965aecdfb7645136c687943384b2f198bf77fe843b31d1eee403d04edf96462",
+    "pl": "c69e335906bf902c2a82b727046b30cadcff12af9e871da4bc74e3666344a3a0",
+    "ja": "c6394052f51a3928ca89946d21b57af92fb2dc2b1c682fe6ac301171970871df",
+    "ru": "3915429df63bc0b0535790e66fc637b23caca388f48f34aeb8911cceecfb217c"
    }
   },
   "4570165628": {
    "aile": "poster",
    "cift": "CAPRICORN_VIRGO",
    "eski": {
+    "en": "eca91fc18864de57c61fd1f551e7a73a2315b3aa0a6258668b9cfb23d5209646",
     "de": "05dc4e3e4ffdce7c13a2dde802070718d1c6e6911d7add4106e9dd67b657375e",
     "fr": "b5b31c729ae491a67e09df3ff30c66aa8da9afbe2e17134536a61b5cff56114b",
     "es": "28c7cc6882b395787295d65157c068cfa3fb77e1133065772cba09c362022347",
@@ -1541,21 +1680,23 @@
     "ru": "7dbadd816b4e48732c9a02b9437cab2c314feca486baf1c21c549caf33db8da7"
    },
    "yeni": {
-    "de": "31ae43361a4269c1353e7910fc5144556ed02872bb34e4f388e3d5d15d3fdd83",
-    "fr": "4fc994cc2c8daaa9cddc9ad78f5a012193ae1c87663a9686664a740a8e63568d",
-    "es": "58618189ba7e83155482db896628fa0013dd5a235aec3138e8cb6acca0459992",
-    "it": "bb01ef66f3786b1278ef6609ff2e3d3c32621202fbfe0ca6bee660d15296212f",
-    "nl": "7599f2cd3c3a403194cfcbc098150fe514285c8a9512bef8bb3b40054289dc2c",
-    "sv": "938797d1c3100aabda837eb230037a60b094c72584107020ae06a834543ade6a",
-    "pl": "adaca0ba50f29f5080786ea21fa03bb6824257d4225477b1fb70235663f53f36",
-    "ja": "a7151ac4fb0f5db3107f0886cc81216427e650aedad355b945e10a40cb16ddc5",
-    "ru": "8d44f81819cc84f51135f9ecdfa6913e1e3b95761a44b101d08f7f902aef01d2"
+    "en": "28266a2ad0db401e3fa85beb7dbc3dcec553f67d9b6913997831b8c5be25aa0a",
+    "de": "ae7ed0b01c49d57128fccdb93cc9719ecda3ec0b62911cd24d053bbf88d55c62",
+    "fr": "11d308f04b41930bf51577bfc222ac2a1562fdacbb4cf6fe7332e7d5a8fb1a77",
+    "es": "cead55a7c7bcb92e022318cabd5636c885c080e896ba38b4b6383bfab8e47401",
+    "it": "835b5244b93f601364b64bc8a8634c5143c73a5b8e50f2212f3cf46714859591",
+    "nl": "825eee7964553cac0926c6fed7d89542f1e84ad1ebf09bf530ebbff818ad0a28",
+    "sv": "1ba2f4764088feea342d1692a500ae504206e428aeed599fdde92499baee77fd",
+    "pl": "2f26431b730c37791047cc2746f0aea802a13761dfcb2c42acf45c022fd6ddbf",
+    "ja": "eda3bd8380f29a0f6e6b0b07ba4ca1f7fd8b9c38cebc6971b9607aacea6df060",
+    "ru": "5779831c744cec639a71098f463c1e7f30a8bde807b97f1a6f1afa777869ae53"
    }
   },
   "4570166282": {
    "aile": "poster",
    "cift": "GEMINI_GEMINI",
    "eski": {
+    "en": "b75558b08e15f51f1a4f3264e41537a1483b6ea98ea47210a4ab3c243fc7373a",
     "de": "62d6d8110cb4cdd35ed8dad92e815702e9480ad39e522e8680a3754cf352b38a",
     "fr": "14fcd848c75c60926842a5a04714868bb5732ea0053a11723258443c4bff4808",
     "es": "ed428c095a79a263cd4b98b3a0e82cf9513bf07225b6e17cf67ace41c3c0d76b",
@@ -1567,21 +1708,23 @@
     "ru": "10bf5aefcd23cea3367f3a83b113197027c05527e551c8d4eb1397032d9d0ea0"
    },
    "yeni": {
-    "de": "b4dcf87b0741f14de7353e6242fd94baae1d990445dc56a74602882d088a6ea7",
-    "fr": "4adfe1d50458c14b0bf6692a239bb9aeb597ed12760719c28e86598588879460",
-    "es": "28de72a5fd5337c34a8058e4705500cac363b50b20b7ada1c24bd7d9a8b3dfb3",
-    "it": "15642a30dac5819ae96d4ef202cce3dac1a2ebc95185744fc8d53d467f5203c3",
-    "nl": "18e130875668c3e37fb787616998cfcd517518e617f0c59aea92af8ab3e76a81",
-    "sv": "f584b71bdef00773ee3afd7b3771f9f6ab71548acdca5aaf144ca038858e8feb",
-    "pl": "d229af52bbf32e2edf0470edf18d840af2f05604411b88e7795c6c0ff473f11e",
-    "ja": "f2923139cb69c5e82b39b357f0702d9f5d4e2bed15c29aeef05c70d2427df59d",
-    "ru": "466dfa30a1c763f6ec212f3cff070d12bc979d672447c7b82236d488f23ab6f2"
+    "en": "c3df793a772938fd47df41717bfb4f3138eb69f9398b041df8a57739fa936ad4",
+    "de": "7f46e5c23726f84fd034d7032742a7e5a49bcbdf3b8c5853c85c43b95101b4b8",
+    "fr": "61b4feb1511c90f9947114d6bba0e5362962cca85876935796163094b8845090",
+    "es": "b4ba3dfb98179a46f98b2daadf655dc7b46ecfd548638d7163d20b001839d73c",
+    "it": "048d3f99004b2cc08524dd8118cc40c95be629e3941a03063741ef72371258b8",
+    "nl": "1eecf471590279b1c971e68bb2b0097b6fda0a5cd98a29c158591b6497560d57",
+    "sv": "98cf40d81ab0599e7763df3ad81af78229e961303e39a4f0ae8b03aa625ae655",
+    "pl": "7c4202cf96994007516267579c705ef4c9446d2a2c4f07dfd62de2b8064e0bf4",
+    "ja": "2274e35e39f0e3166c7ee84c425d92dbe0f6405a77b91f9984ba681e0d38c1d4",
+    "ru": "a566c1e91a29978e8d943554a9d4ac7eea9ed716e4426f738372a5dc32fcc6e5"
    }
   },
   "4570152121": {
    "aile": "poster",
    "cift": "GEMINI_LEO",
    "eski": {
+    "en": "c9456e2167340648531b5105c0bc15db2efa7256dc9e24da7a34b3b1e76928bc",
     "de": "39cf929eddd18fce5ab15ad0f12a9ef10da5643754346c6118079d45a1736a29",
     "fr": "ed6456ebaf012a70fdc4c09dfa93247b074689f97cf25fe0a8454989139c28ae",
     "es": "447b3163dd3dc4f02a31f078b2fab37b3bf15b3ee8115d965d154e19bc2eca2a",
@@ -1593,21 +1736,23 @@
     "ru": "6e84e96afce53df5acd5ead1f53d05b3f20ff54facdb12e726af3e0997436ee5"
    },
    "yeni": {
-    "de": "3d0198da973f0d7c14092ba509f88889dcfe58182561f37c9cb6b6575bf2e856",
-    "fr": "24448f92b7e40444e88ced86eaccdd369393d1f1379f7c7aefda9a6402358ba2",
-    "es": "ad4d3fda6c5248bab3c1e189c5d3aced3519dc80d29b9d4b70fb745702255dca",
-    "it": "4d46f346533787410a8cf54cb5f9b88e7fe878b0ceac4c2fef7453f9b4350c61",
-    "nl": "a3ba84d1242f0c29c072874033e218a5c80515001dedd56df15c352dd403742b",
-    "sv": "262b91bc41f912e9540ac9a25097c2e54095421ca36acad908bd7673e37ae937",
-    "pl": "536e86fcae15a52f42d746a594a931ae27d56521cda3a3e7a7eec2ae1411cf9c",
-    "ja": "363436dadb2d88cc3824d9530709df2f5dfba3c188f415f118c9fcb6f48978e7",
-    "ru": "ff1255135b33df7d108800f8fdc0d93e63fafdf979613f50d1c0ddc1b89a2353"
+    "en": "5da07d97fc5bb64e808b3b35f4adab6dcdd27b615280a573df419daff659a3c5",
+    "de": "b025e781949c17c919cef0cb72a368e9f0ce30681646be4b4061875da517ef11",
+    "fr": "1bbc06dd14861bd4b9612b4b70fb297c88343a95d625863047d7752e5369b372",
+    "es": "9b16619db8c802ab6a069286b57c82cfff36babec063ec6e4ea65ca36443dff8",
+    "it": "fca8759bfddb57f8d578a98c8b3d03f6d16c5723380a660a6d5a98c7ee5dcd63",
+    "nl": "2a7b9e835b37a50a1cb44fe216cc0176eb17e4cbdf9143a1dd315479ce81d98e",
+    "sv": "d462954e1183f942c508d2891ddf139d199dcd4146a65e8b0fc481f4113135e5",
+    "pl": "31eafa8b6359452f32a127ca1bae4464a762ff740bff4dca1bd3a0061a59d43b",
+    "ja": "6af504fd113bb5adfdf0fc9102082dd4ac320f5bf43f28ab068e314f9197f120",
+    "ru": "493733255d83cf51ce9b57b6ef67209f67729546ea8b6463e497e2837d41f2b9"
    }
   },
   "4570152561": {
    "aile": "poster",
    "cift": "GEMINI_LIBRA",
    "eski": {
+    "en": "db0b1bf2a2ed47735a0f8459a0d28e9bde83d4823bd747b41f46da030360d5c1",
     "de": "ab3e6bb27f69ed9a046634d89ff06a3999121f59ffe040ee0ccc19fd3b5b92de",
     "fr": "4d7e324427a7f4c69fbc4f92c95cde471acc8d0071819585dfc0bfaf8f878bfd",
     "es": "50ac28d0ba827f8161c49562a3d9e1ed5d6bb0904dfcbab2f47a713c6f689067",
@@ -1619,21 +1764,23 @@
     "ru": "142eaa39cfb4d9c1cad658de1cef52127a88665d6ae44eae81e47f2945f53564"
    },
    "yeni": {
-    "de": "893b17127214c408d64490d28d423f6217e69d437bd7d4d573764ef496d920b8",
-    "fr": "fb30faf6395d47dd087362b0fe8a9a8909d07fb6c7d24b911a77e6967f91633b",
-    "es": "7c8192048560101ad408149d546753724b89f6fdb63c4f97b2e48b4d2b35c2a4",
-    "it": "05d23f2de72fb6645f19c94cdca2a71ed9bb0ff86d4f2add7aa9e2c9a9d6b95d",
-    "nl": "13ff16fa4cf2b8b60845b89c4aee905d99ceb5ac2b6c4de98f81e589c81beb32",
-    "sv": "ceffbf743fcb0d28b8e61e5900099544f815686b99d840985950f8dcab24c469",
-    "pl": "718553fce083890a8c683e09a9b57a4ca1efce87d70ab3bbf169ca33404c1e8b",
-    "ja": "4b7a7a37163855d26e571aa5f040dcf6f60e625bc934483e9974b901bb1eae80",
-    "ru": "ed71e4362e1fa8b2883acccb56cc6dd030026431018a56614083a4900ab32fc0"
+    "en": "88e6aebc87e1dff4b2873ce7fe8fc43a49a59a4f879cd058fb06bf34f720e38b",
+    "de": "36c21bbba2aa431a87bba50c2d2e1e41a307273ddec84e402060c6e572464c48",
+    "fr": "d7754cd3c26b5e9fddb2d369c957d6add5bc094976bb8048b4cd29fc2536b58d",
+    "es": "0f896bb03166a330e52d3d6cc3c605b3a5d078818cc271ba3a1f3c9606eab906",
+    "it": "26af767e217913bef91b3a50c6dcc95fbb62cd0715cee7165846d21f5ab7dab2",
+    "nl": "c9739120e6fe3642e3ee0ba45f537f79441e6dcd71cd43238729a98189b49ef8",
+    "sv": "aebbc16ba2278ca25d65a4029d2a23fb87ecdb022a9c1ee16d50cd708764a36c",
+    "pl": "4afcc4b34c1a130a286c368d7f5a03a1628f7df80a182913ce47cf94ddd5bd39",
+    "ja": "d990244a17dbb86fb0f03ed35b4458d4673078db389a8abea39a0a14959b1845",
+    "ru": "1c4dc7dfea37e555d0e197cfd5579450d7cd965dd75408b211000a4829f1a387"
    }
   },
   "4570153015": {
    "aile": "poster",
    "cift": "GEMINI_PISCES",
    "eski": {
+    "en": "112ece2fff2c7650cacbbb0e6a72cddd19facf56bbac3b21de0be64d88bb3483",
     "de": "6cb0aab57cd0ac14b07249285865b0092c1705c276c0914b39f2e7b98400d4d3",
     "fr": "bb2a52ed97256217034338b86d2767e2e9abf21468bc1fb46a9c828b462e6563",
     "es": "13ea47447c70a3c5da405c7d34a07d05326fb2270474a6b99defd51bbfad9d86",
@@ -1645,21 +1792,23 @@
     "ru": "e54b93ab6b09e75622c312c7b01335ed9700ce40dcf39cbeb35ad3d80e0f9379"
    },
    "yeni": {
-    "de": "5b92fe5039a63fd7aefb1dc5d375b164cc621dfc5b5773d3948e403e105dc0f2",
-    "fr": "a1dc6594525dd913e1ca2b544b809f39e14abd81f5ac76bac9f35cd2ac029110",
-    "es": "e1449b69c6da06147e73bd0c4bd2c25cb9bcfc21e387bce4b6e6bdfec587259c",
-    "it": "24a42fb72b8a32f62e4b33c0823b5bddd19b1f385390cf0f8616060f2ab48296",
-    "nl": "2ac02bb3fb176abf06df2eeef553f8550026f94f0e9f32a86edf64656e949d02",
-    "sv": "066c17eb60a8a4c5fb801c1bc892e43ccc07e55b203774c2931f34f6dafa1ad2",
-    "pl": "7974c7944e11d795cfd068d3e8c1a1ee9d3f39cd9234c806b897dd323a1d29bf",
-    "ja": "d92798500d4884a8a82d76cd776bf295b9599349f2132dc6d827fa51ac2f99e1",
-    "ru": "322601481589faaccf67793c4f254f291f37d00e2b65e62510d05ababf583ad4"
+    "en": "8c1a3dad84c8e39531386ad7629af88ea76a3442c66e91eef37da92e13cadb15",
+    "de": "5f7a8f2cf08e3c67f0cca902e72deddd4d3ef8e0af0c061a82c170a89d3a3750",
+    "fr": "d7ceda7fd2902370e176e7bc435ff834f00bdb9b69393f53f7d9fb132f7b4eb6",
+    "es": "c5b599118f6c75ff4700c59160e9e7debf2d02fbbfe202810d2231848e4cd3ca",
+    "it": "01829b26daa262d56bac039807c94a281f9c9fe00af08d2051c32dc461f9dbc0",
+    "nl": "a63136eaf6ff83721860a1469059b9e41cf98f9438eb69f664db2fefad56328f",
+    "sv": "a0e894fdc9b8da3f96728bd459efcf5f30a9788e8fddd9885fe7786405f6a65d",
+    "pl": "ad0f5dce2768335d0fe7710f1e2d0d23de29bdcf09274225f504cdad6de47d85",
+    "ja": "6400847991e4231f699703345c62497fdb3542e36c24e3f33b4e1a06fcae4113",
+    "ru": "377a0ba8ad074766d9082f098ec6c579825945a251d4eae73c1330bff0d9e6ac"
    }
   },
   "4570153495": {
    "aile": "poster",
    "cift": "GEMINI_SAGITTARIUS",
    "eski": {
+    "en": "cd1727659fca133a47934f0e167cf7a1ad2e840cb4736a38b6cc8104cd442af9",
     "de": "7235dea190acb6f6c660919aad5a09cee845f498fc64e37956e3ab260273d29a",
     "fr": "968e3afd68a855cc922bf234b4046ad82d6df4ac8b5661dbf2429ef69342d49b",
     "es": "1acaee12fee14c8dfd85d13a34a755c414623bd6e9e635f97fde2cacef63ac1f",
@@ -1671,21 +1820,23 @@
     "ru": "06cf66ae240172d36812c708d82662c5c2bd15592fa4b3be6fa026c9e98ec77c"
    },
    "yeni": {
-    "de": "d8f20569f7c11947509dd8a21789b7aac9bb52272aaa380558cca9b538f2de80",
-    "fr": "cc580a606921bf968f896dda9104d03b4c055d19cccc01690444c86e02fc8dba",
-    "es": "6a301b2009027e5d5a6d39ea1a6aa984adaabf19e79038ce644acaf5bd38dd8d",
-    "it": "94834b51e130bd550c1a3e2176ac76c81f63e604af7c50dce06209bc640932f9",
-    "nl": "b2bf887e5c5ee03f4fd1b4aec744b504ba68fdb6644876af208baee571a0b41c",
-    "sv": "643ec99ab606f296706aaf1febba870e356d38ce56504845ae52f0549ee3cebc",
-    "pl": "47c9126f5a5bcb63cb00022901a485fd04371d6a83bd0e65a253c7ae133ab6a3",
-    "ja": "a4e08840a51161a01f35e40f5ce308d4cbd725cf807c2cf1c1aa22745a1cff26",
-    "ru": "690b6c83a15df6e7f55b384292bbd7d64f481ed2e7d36ba9750a3d329138ed78"
+    "en": "5cf4f2d21cc04023da0d83a57e6f2efe218bcdb7f7fa632a40561836eb78a5f0",
+    "de": "0b454def292feb08fc7680a6c8c95f087c0a1b31af7bcdd3d5bf7422162ada07",
+    "fr": "5cbf31495884006cf2ac9c6fd7de459b2e25ea4afa4790450c31eaa822e5ff1a",
+    "es": "26e8d2a567525847558a93bfd475367976450c9fa34624530fd3f80176e993b4",
+    "it": "bc1d5becbc728a68854b02ec46da41c5390fd9ae0987bf5d7b75091a7c61fb53",
+    "nl": "2edd28209aa25a464620720dd2efa6ecb4c7f38ea8c89d3a353e3bc9aea1a2b0",
+    "sv": "fbf44c868b64e82f7acd612734b159f82914808ba9191f9c2634b7a5bb8b6e21",
+    "pl": "911f61973ea50a35dd06fc166bf9ed66e4667896a1143264b408c94b1e47a15a",
+    "ja": "6eb72f3d2f751c4c70c1a6fa3d95cd101629d0b5d4fb1888da0250de2bd8c9d9",
+    "ru": "ea5d10ca415420f0884bb87365211657f59a99eeca19eecd449a5c8a7b9ac559"
    }
   },
   "4570154049": {
    "aile": "poster",
    "cift": "GEMINI_SCORPIO",
    "eski": {
+    "en": "d52d37306bc4729bda18205cf8fd319a13af319a26a10b2691fc3174b81b8399",
     "de": "bd2f60a35a986d496fa5e1d45cccb968a805556a3f11452c029a67b7e9a2b3d4",
     "fr": "ddd3733859414e44d2bc15bc704a11d3219c5dca20895148e4759b592b013f9b",
     "es": "f1ce0ed20af063dadd97a81af2a2f4d1f86eab9e0cdb4ccc103a3b5b049b6a33",
@@ -1697,21 +1848,23 @@
     "ru": "0b4e3f83d18b664ba8a96a76c6ed27ed9161634f74605de5d0c625753c21bbfc"
    },
    "yeni": {
-    "de": "028409609e4c68afd5cc6c2ffd9ade1d044696a71b6c9af602c9e6cc01bce8c3",
-    "fr": "13f55afc3d4019f326a06b9484ba2d98ee5b872b2755868d720ad3606e35c7e0",
-    "es": "af9281978afe5cf4bb06c9c8cf527033a702889b632d85a65fa115c8a7bdc7e9",
-    "it": "b160b07c8395f2b0c7d0de92b8f147f53dbc01935fd07181956bcc0b5ce350f6",
-    "nl": "86736fa1ce71ddb483ab068688258c8dbd01177cc678032f3987825ade8604fa",
-    "sv": "ef5be35896f7d3a5a07e3f2627d551f4494d2456ca57c319888f728bb7867f90",
-    "pl": "592d907f2d369ae0972c2afcec47fb46ea94b775f40342f9568cff27cbf7191d",
-    "ja": "aa032a001eb0e19eddf6cc9fe8e909121f1d7445e111ff474d033d2e4d653fb8",
-    "ru": "6f0fba403e0586bd49e53f586ce6a76bd4e8e131ab323916cbc653052ab64de9"
+    "en": "4d4c3313d4b788be3a504fe3e1f401787228a12dcfcd839a2fb729242eb906c1",
+    "de": "52ae86ae499595d4c16d29a798997ad3ba508151fbd00708580c5a0fae7b266b",
+    "fr": "27184383aeac347b9e6a875d107a6bf3c8a82b191a2720407a8e824517522464",
+    "es": "9a199164a1b4958c7fdf825de470372c47d1354ed74bdeb7c28a01358ec6f1c6",
+    "it": "7c3538cfaf32f49e7683fcb9964c445427b28b691a3f5786e1856e8467358262",
+    "nl": "614262d757bdc6151100fdf8a3f83ea91370f918a33531d3bc29362c7378d0d0",
+    "sv": "243973944d32c7f498b30a165135cc2da5c03532218f10ab02c197226f46b7fa",
+    "pl": "d8c888f78b3d72df338b4cd3c52adcdba1dfa18d782cbbd0e50a5f62205340d4",
+    "ja": "3597c04d0249581b6827fbc2b7169245038bc6bd38e0f13df257cf8ecf6df734",
+    "ru": "4bf92f08ccad1ad3ba849e994be52dedc16a39b4424b2153da1cdb8905e1d0b2"
    }
   },
   "4570169354": {
    "aile": "poster",
    "cift": "GEMINI_TAURUS",
    "eski": {
+    "en": "bd6502f41abc8884f2ca713d7f3fc95c3724c4814e19c01e5576fa73e82c0c0e",
     "de": "46d15e3e901153514c9d5edc41a5e9bf1d800a5867743b26deae6b3fbd8209cc",
     "fr": "fed47743bedcecddc98a1d64e86549bc31d54835811d385f1805578d191817bb",
     "es": "c9213ee70a0d2bcad59a6bc150e8a5724ff3101b619cad77a6501fb799816d56",
@@ -1723,21 +1876,23 @@
     "ru": "6c77ae3773505b38549271175b2a59ecaf4703eaa58b9a4c3b21a3bb5505570a"
    },
    "yeni": {
-    "de": "8c1521a9181f731c2ee355023d28eb69ded67d43d11ed66adde94832239d037a",
-    "fr": "b9262af4eeac334e1d66f1cd8c48564b66d2f1f5d37a84bc467b90006c53cceb",
-    "es": "05dd917431b65e214b0ceebe60a6e87b3a42006b9daee879815182b667b69194",
-    "it": "c660d35136de021d66e38237e8865b4e3eb795896a57505eefc6e29784fde111",
-    "nl": "56cbbe40e986e578c6afe9ddfe5c347ef9b055c043da91a2bb03f3006d9c4c50",
-    "sv": "431b34766f8be20795456efc4d03a94194c362a150b5266661e4e252e49f6fba",
-    "pl": "7261618b3dbc4c3a6e820db407144c546b74d9855d4be5ba1f5e9a53a803f9d7",
-    "ja": "16c62412ede0cc50940bfd48b67d6f110d5cf43920f031cb18382ca86c2ed813",
-    "ru": "648e0971b19d3a2df747aa0e5dee21863806609eb7f6b5022e3997e4090d0366"
+    "en": "978f9ed56549510c69a1bd4ad1f00eed8c8eedc00562bd7c5fe07ddf79a81ff0",
+    "de": "2ed2af6ab239088ac76f7a85d35cda986d0059bacd4c6935dfc42a9e92911767",
+    "fr": "b4995344ed701030c982abc41ddd1cc2f8cc3b219d6b3a9dfb008ecfa4c555ce",
+    "es": "8f0d866363f01233e0036b6249ee0e214b2e7fd771514aae56c7af60c4a1e860",
+    "it": "1b0784c1f89face8a7e7a952d441f5e353c7a99fc74bf317c9b808bae3593bfa",
+    "nl": "c07ec48de8126083b87497a1d20c3cb9881d3e545da2148a40e27327dd49ec79",
+    "sv": "88f87317f3564e08c75d8c7cf4e15dd02f372438ee3af8171dd2bea9e1b9c553",
+    "pl": "5f096a05a3a92ee8a130df8b4b92c72c12935e0a8856834cb7bebd1041d59d0a",
+    "ja": "ad481b2cc858de63976d2f449c0a5ce61d2383d4d2768c5a965e73a798be7eeb",
+    "ru": "e916e415976abaa5f1f02093d125017df5fee07203e7e6aec6e8d1c8b346889c"
    }
   },
   "4570155327": {
    "aile": "poster",
    "cift": "GEMINI_VIRGO",
    "eski": {
+    "en": "4e666bc27896961e9b8d17b938132e03087b8bb4a9ab52bc07fad12a096b3e72",
     "de": "9511800b08d957fc14474806fd2a5b848e77820ce62b8bb6ee60b9fa11b9d609",
     "fr": "90fb6329143a2a99ee4a58f760d1a1f5e00bfb049dff46118c4d2de7c56120fe",
     "es": "ffd81156fa6364dc860b78e59812053720b0da39e2af8bbccd875ccfdc488fc5",
@@ -1749,21 +1904,23 @@
     "ru": "d97b6350d74ac1294febcf02e86ea49cd46754b2f9cf5eb5ef51c8d55160aba7"
    },
    "yeni": {
-    "de": "cf0ab04c31fd93e3ef92124eafe0e8e97f4456ac7fa9d483d037d0fe982d6158",
-    "fr": "6b862ab6103f9c65dde02c207ed53b74b22874c009c295fbf0188802d39d3cb3",
-    "es": "0c437b549cbe7ee00ffeeab59578908e07720f009d7ee77c1c0c74ba82ee5efc",
-    "it": "bfdd45fb70c4df938a4f6e8788b7fcc00e3da04daf9f3c15ca5a433beb96ef2e",
-    "nl": "dd286788cf93360313380f7d8e8a4b8a281f9ddd7e3b233d094fdf3c17af14c3",
-    "sv": "fa52d313ab9b1212ee73cdab6c74db8c8d3c68c454e064685cf5329d84f9a715",
-    "pl": "388b879078e53e8ba9193a2949c1b492461bdd599fae40b96acdf19cb6dd99b0",
-    "ja": "8206e4ef0a2dda3ff479da97dda1ebf911d0e72f62d68483e1aa9dc94a83ac3c",
-    "ru": "9bc3426308477955949f8bf7ccc58f1b65e9160d0c22c284e9026b71ee5fc661"
+    "en": "ffc45dbfaf1b881abbc400242320ad28ce933b06cf3b595592044b69269362c0",
+    "de": "c10b1552c467d4e9ae3e6d2e9d49fe890fc5dac5d19204e6de65673ef964ee55",
+    "fr": "8938727759201a42b27a91137947a2afbfb49ffbf60f0112334c284f9acde392",
+    "es": "04729d46b9d3eee4be8c5f0eb67809f16d01f3cc386e9de984d478dd34541ee3",
+    "it": "4488323e6cd7d2a465cf5710851a9be159221b46f1416bef50952f090ea07fbc",
+    "nl": "af1f04693811f7b0e2b63d5a7199aad057b977e6f0a2c83ba16d16d41ae1f1e3",
+    "sv": "90e3ad5b4b3d47165cafefb255cc1bb34d8d8d6c92e968084cbfb8e89688cc3e",
+    "pl": "6fcf9cbb0e1fd266d7c4206a438eb6c459afc933fe60326b0d99d8908d1714f3",
+    "ja": "72d36df5a7933249a47d9f0c6ec04d6d45efd368fb28a64fe20a761a70620caf",
+    "ru": "1f5aa25e09ad3ce761d7db8e79626afaa61bdc7b08ee30f53d076db188e73f27"
    }
   },
   "4570155945": {
    "aile": "poster",
    "cift": "LEO_LEO",
    "eski": {
+    "en": "90800e9535913401603a3d6df7ff45b4fd8958d2417f51c9d83f71c515e06749",
     "de": "79ceb2849926690871fe595afc384254ae53f3e0052f9c875ea69f42a5b24927",
     "fr": "b2690b0fb3314d6fc83d21770a8280b928626ffd8cb2f3691610dbf3bc3167d3",
     "es": "fdf552ba3919cb6e0cc0a9f23ceb4179e7242da5c960e69727e3bb8ff2dab5a2",
@@ -1775,21 +1932,23 @@
     "ru": "2df3d5d4ecaf3171bd3ce33e5be124b5f110edbfb2e0552b46c95e3f86aa3a24"
    },
    "yeni": {
-    "de": "6dfa94dcae4d96683cd3716721df55f5b55194e9b0cfc8453431c75ab09f6f3f",
-    "fr": "c4226092300c3f6551d63cdc268153056cd797dfcfc3b5e4cb4fa73040beb38a",
-    "es": "48315b269513016f1bba3963802465bbc1ad86ecf74d8b575496809a6401fa11",
-    "it": "53d1f5ca32045a0a46ca1fbca9dd437eb7da6e5e7940a7d95e1bf638cd5271b8",
-    "nl": "6ca1c4e59f32c9bf7b0d1308939358414be1af392bfd789e02b91272a4b34ed3",
-    "sv": "72c368db03efcc7d5d560b6f7ed92ad2b6d03e59dd95f093436e98c1fc6a3cf6",
-    "pl": "50ada5bbaacb7fd65eb4cee6a6d287e4d26c7c33adad3015376311cb17fff836",
-    "ja": "1e0449075eab54f7f044bad7d004d879444db7a83a4e779eb9d7c4ed7e0ed0d5",
-    "ru": "11ec9c6e5d483c0c62b5a4de38a8b313273b91ea6301a2edb2c74b986a76d650"
+    "en": "facb1d93c98aca8dfb0714c05b2369ee38ab21f37ce86ae0641f8c714f14581b",
+    "de": "6c45fa4af6a6d4e80759ad9acec1a6b0ef8f188f03e92a9f219af1331f5f280a",
+    "fr": "c6b2d4a8f6100ff9371cfcbcf796b424d87b2fe421b09c6648fe68ad812c822c",
+    "es": "5680a4f8bd875dfdf6248c046764fb49dffbfc67ac19253059d5c4201f1d355a",
+    "it": "9c12891891f6b11c4e057404b4e88141ebcb594c49df3dd618148a02d9d7be79",
+    "nl": "e9ecd9b7feab59fabbedc99e63dde757700e0249e8f8f8b45992a35307c3124d",
+    "sv": "9502c8c70b89ac01edcfed5298775783503757f87124de6faa2bc8acdccf634a",
+    "pl": "f5bdafebc0fe6b91078c8a4757c455d819e09490326861b04a896f783c0b818d",
+    "ja": "a810caa77da61edf5e962699b4cf05088298a627eb60830cd51b717494d1005f",
+    "ru": "1098dc08a9633aa18691fa0bd3b41ba8f8eb3ad016c05e1491bf81a91737877d"
    }
   },
   "4570198669": {
    "aile": "poster",
    "cift": "LEO_LIBRA",
    "eski": {
+    "en": "b509ef9aa5eebec278ab012c656688e1890c0c909708ea517dee5b146dd56b2e",
     "de": "ece4d6cb16d34100b4cafa5442907aa26b8525b7bceada08fd395f8be12a6431",
     "fr": "3314d921cd74a889169d97b4484f49af195267e6edf8b08d58e0c6e83eb3bf44",
     "es": "33314f56223e380cff3ea0dbc1086f02493527da6f72f6184084202d3a29e083",
@@ -1801,21 +1960,23 @@
     "ru": "1ec8ad5bf78d0ac900fab65f60ed528f8282c49f6ab6d92daec8d2f0c9e41726"
    },
    "yeni": {
-    "de": "8593042bc9034c8f1cf71cfb7dadc46bd2062f9644a168ca224306432d3443aa",
-    "fr": "ef5e374c6a5e4a48a5a2896f6d4e97370ff25300cdedfab0545f7514e87e5c39",
-    "es": "c950632f29495b7d15012fee44a515e07d00d7ef6b391233f3e0d8224f94820f",
-    "it": "46db8d3b85f101d9383f60d444c75f5b7c65f8a732c6970f847feb13f573c1ac",
-    "nl": "c596fc7b43a18b9878711ad114267f0ac1f8b792d21b2ec9f3c9cbca407de194",
-    "sv": "933ec8cc034cb4bc5dd1d446f0947846469dfcf08b291c3a87672919d157755a",
-    "pl": "e0360a6eb524907c66310db6c195fee44dfbe7cc707a0ef111711b021b885842",
-    "ja": "d9da9d1e3264f74644aa08b931b687404085b97693bc5c551651b0a5d58d5a74",
-    "ru": "bee2b01b286a360f3d04b0483fa9af9b371342eddc8191adff2173710bede45c"
+    "en": "b3b06f81f9929eb7db7e1470c7fbb74f344b23cc53728eec757eea7fd2e016f0",
+    "de": "2ecf4091612112aeeca66be8ccfe06d6855fa28e04c94bba867c0670070f9d8b",
+    "fr": "cb2611e3a7f14d3904daeb7f25fb399a55d6eddf44f57586afc4d2a11e42f3b5",
+    "es": "45ace8efe13b918a708dc4e23313b48bfa5717ca05c336706d95bd40d541d6e0",
+    "it": "1750d2fa664aa93abed26e60a2ac37c83458238c14754cffc151330477dac7fe",
+    "nl": "e33718d42674b11fd62eeca8b95be9cacb52035789b01590c7de49188d96c056",
+    "sv": "c8a4c36454c884d6feee4689ffa60b690a10ba44c8e19f08ecbda3d1635f560c",
+    "pl": "3bb78accef6db5ecd00209f68eaec89b0793ef054173c59749569cd0aa37e892",
+    "ja": "2e2f46788eb6d80a17eaafc7fc7a449787c96a4b968c4b29a179e0f92255e765",
+    "ru": "c0303748dff3eb9dba1b2d4de26d47aa773981bb925e53e072bef8d9322baae2"
    }
   },
   "4570199091": {
    "aile": "poster",
    "cift": "LEO_PISCES",
    "eski": {
+    "en": "1fe3bffd1ba48e4ceae3f26b4bd530550f200dcf53f0500dfdb3fdf833fc34d6",
     "de": "6203e76c218ce9fffb98bf761c141655f85b9049902216cbfcdd9603cae8b206",
     "fr": "d3cbfa0e0f175a9c511bb76f9ecbbf776ee114e97ebe721d25471aad14d9b0d9",
     "es": "430265552152ac7cf43af3c111144a2f304864d18fa6c0978ecb3913ca5ae86b",
@@ -1827,21 +1988,23 @@
     "ru": "cbebc08157c41005b8b11cebe799e9b169c24310a12acaee73cae07ca8b6d8d1"
    },
    "yeni": {
-    "de": "e14386663afb546cb1907a82b79a99b5f50bfc33b8ba49112d0b7173fd129cdc",
-    "fr": "935f10eb47e73fbf26ffcb9fa55eba39cf19042efc0805f9842be3e6d0c4161a",
-    "es": "441027684a11a50ed3d93b73ab5e4e162049cbb8cadef95934e3d7b030a5eb3f",
-    "it": "a3ba653d49dcf48bc9f61c3e6b4d8acec29935b6a51b2e0327b6241472a3cd6a",
-    "nl": "e92a633bbd1158f536e8e09faf6518e83176378bf364e7a5874df25c0f52cb8b",
-    "sv": "5b18157318fcfaecfeace5d6fc6a0123493bec71068ee8a957541a4dd8e1e570",
-    "pl": "e87dc8d10f3ff44122ea0f78e5524f3f9c62f4f67a9b5d1594dd3ca349b3e937",
-    "ja": "cdbca79325b7b6483e2987149c6a58ea8497f2d56f872d3c52039a6527ef2086",
-    "ru": "235e1001bec66680229871a1435c0b6df4c6dbee7ca8bfe00fe17eb5f955f749"
+    "en": "ee62890a400eead4f37d63d0e7f0d270af333e8088865d7a6117b9ba5290d312",
+    "de": "320601fe53191fd1fa73146f40931315cb5b5dde2831066b426f8d612029e891",
+    "fr": "b89ac907c2125d4df7ce41fe7dfa65220e9e008dcd8262b753cf5a16d8d96ad2",
+    "es": "057085b19bb479dd8f5eea33e362a136de664d07d9d1a6c2f82f708403fb8541",
+    "it": "b6126721bcbbeff11dda9a7a175b2bcf95cf201a7e007eac3022c61ca01d5443",
+    "nl": "71a8a2a0c053ccad729b565ed41145dfc6b42e7e69792fbf88da27fd7493ac6e",
+    "sv": "6ad37301e988df1f6863cf51751e77f914319936ddd7c1dadf9d98fb0cb57fed",
+    "pl": "c94e0611222ed9f3b7bf82ae6cedf90ce29031ef82722ff36e18d61c0db2967a",
+    "ja": "2ce2541b41750632dd2582e2e9d86de197450e3baaa2223b21da24d1bd767efb",
+    "ru": "0c734b4d825894935b48b6e7d826ee3a819cc4c2739032087f744f311251a526"
    }
   },
   "4570199509": {
    "aile": "poster",
    "cift": "LEO_SAGITTARIUS",
    "eski": {
+    "en": "ed4999728f1242e7685272ee21e912e54d5e331552856ce59de9072ff1a53162",
     "de": "783b2483467078a94ebd356fcf3a9a49719a3c01df73fc561e9f4045a2cab94d",
     "fr": "38d84425687691fb5987221562c606702c802098b838ae91712c078631fe3187",
     "es": "22966d6c17ca024e811f3146f4a3f0432a4d128533d4ac4c217e8fbab5c3d973",
@@ -1853,21 +2016,23 @@
     "ru": "1abc6a8908bfb367d7a597d764cf4646b060788a644743af0625592ed7cb5a96"
    },
    "yeni": {
-    "de": "4c9b0865b395b096604b454528e822e783de9648057e75bd3951a9c9b991a1cf",
-    "fr": "3224728d9f7f9e57e7bb2368d84520896513df823cd243e45512a5ddd76be9d2",
-    "es": "f83bac6f0d9866b9d4cd3cd0dda695b9fc83d10d805b33484bed15ef7d23cdc1",
-    "it": "3924d5107316aa7bb411a7a289a4bb4ca21fac6c53e8970dd5bf4b816b4de04f",
-    "nl": "f3259ba2859e7d9278abd0fea248a03857fc1d8fc224be39ab17f521c5a29170",
-    "sv": "7a21575e413bc1f76871d5664c264c572c05a0fa0d3d53e4d96aaf606c8169a3",
-    "pl": "8bfbd04eb88dede5edd7115229d3734e9cf4cd753e32ccf37def946c32e6be65",
-    "ja": "95b9ccfe96a84b01afdf3dc12f9c7cab1753323b0d73e83f8fdf5adfa606486a",
-    "ru": "26ad04bb83a3e65f8cec94754ebe3730f90b8e2e4331504b0eb671f1cc4c2297"
+    "en": "046ac57ef3aee072b1fd03d5f7fafa2b5231a7c5bda821381a76638107b1b71b",
+    "de": "5c7d9f4eb7f6996e732263e8b7ffa097b40f6c79303e76b069b1ee2e4063c8c0",
+    "fr": "a7da706937c69e7153e14e2b0ed263391f1df34042b4718289f0785157a9307a",
+    "es": "73bf8fb048e148dae5fa61250d95bf25f18971c366449fc4b5a143e1ba40b8aa",
+    "it": "1639676b0eda058e657deb5e53a7b708a700545905545a6304f7578b2187f765",
+    "nl": "3f320daa0d25b5805954d32ae18c79fcc94e0ae01c1e2ca530b054e790a50ed6",
+    "sv": "365782eeb4ba00ed0c8b1cde1d28af4ce2901cb9c888601d35c6c002841a9a51",
+    "pl": "2ef8dfea4e3eb8fe850fb483bfa55213a13c65d2d016b2afef7a4056a6c5ac7d",
+    "ja": "fec6f7dfc7e1004cadca04639a68523186fd8de2008be2bd27d688661375eaeb",
+    "ru": "774f79077fdfe3aa181562705ec0c360262d15f6667e6e80b841439ba33a6bb0"
    }
   },
   "4570214304": {
    "aile": "poster",
    "cift": "LEO_SCORPIO",
    "eski": {
+    "en": "c5207c7b19f91256e20fc174646d5fa7d95841bdde0f02a204b7adbbf3903d21",
     "de": "9a19047a905c2c35947476f320aff98ffed4bb5a78222eb5a8bbb1ff9fbecc7e",
     "fr": "d29278916ca333415d79dd3fb6396a820618407d80d3ef6f50bfdc6d877ef5ed",
     "es": "68648420e28b213368beb576026c1907e8a54cf13f3f9a172438c8f48a1b7bf5",
@@ -1879,21 +2044,23 @@
     "ru": "793b4d56dad10a57df6ecb1ee0ac9b2236e43399e6ad7aba11fd4493f9f21194"
    },
    "yeni": {
-    "de": "8684f9be327e0e2994473c00a3c3470aa6c8387be2ba384786df0a3eb4d09fe9",
-    "fr": "63e0b43f84c0a237f549d5ac7b154b9fb2bc6d8baf732e5f30dd89c4d4eaab1e",
-    "es": "316e1e4e7fe2dc5c946d8b5dd4198a4718bfc8af445fc9491debd66f2b68c9e8",
-    "it": "3cce39606d10ea089ae57d8cb54594f759dd280b4c3cb961a9e7719d9ac6a0cb",
-    "nl": "d7b57254af5cde05cc50d6d80ad9580713f544fc13685b8b33740dd79b08dfcb",
-    "sv": "b853fef0b5dc492555b2d72c270919f6c0433582844a2e39cebf50761a9266eb",
-    "pl": "fb9dc944f67c04f052468bd2ced1d7244f289a78fb67d927d3a09f2c5437af7a",
-    "ja": "590f624effa38a4a5bb81d7d74f2140b3c4104e9c90315cf95a251e7367f3abb",
-    "ru": "9bb24e098ac243cf1c3a779e3c17742332e7f916e4118493ae25f3481b29073e"
+    "en": "e065d2ed0275c35662c319030f21fe0c4955b6ea239bd96309abb29bea966b2b",
+    "de": "6b3af87cf4830fcf15e69ce0bbe34326f428cd9ea584fe355c043f865c9b862e",
+    "fr": "35cdf3346810be5f242f9bba7cb5b4566e9381a5fcc509d52398bddf485fbd3c",
+    "es": "aff0df1552face0ac036a09c4dda946ed941ee3039591429cabb4c35490ca8fc",
+    "it": "626f8afc3fd77716bb687e21c41f1a429c61685a6cd132b746f1badfc8586589",
+    "nl": "172a1ff494ca40feac983426d783093898aa1927695a160448693a5e8b87f3dd",
+    "sv": "a44ed4c80e84b7cf73bb388079ee19b2cd919a61af5edf8d290932f8c284f525",
+    "pl": "06c335eae233ff4ed9fdb4f409af63ede157393b8d2028323a2e1078d193ed6d",
+    "ja": "9a1ee228cb7e044b49f073448744d4959bc9ad67b288cdd08ee53029c42fdf29",
+    "ru": "c6b0646b3cd3560a751aff1ad5be8dd0e8851dcdd152e167d67a325460aca26a"
    }
   },
   "4570214784": {
    "aile": "poster",
    "cift": "LEO_TAURUS",
    "eski": {
+    "en": "f589633159c5890a80b67d892055457fdd158dede5a7e97bc881714bd31d8b41",
     "de": "a0e16f56773c077d03f511276b5276f513da0e1364f73b7f7ecc46b760dd32a7",
     "fr": "706ad49db22eaa762629927baec70b4c409ee3d74310598a01737648239c2344",
     "es": "d0e283984496a8b55ece8c1872432ca4fb73c14f81a39222d812e6c69bd8b908",
@@ -1905,21 +2072,23 @@
     "ru": "bdda92d0d73aabbd8a094e7c079b93b6f919fa65abd6464a02ce9e4cdacae014"
    },
    "yeni": {
-    "de": "7828d5e97033ace6797c8b818ff6f04ca186d65f2a034ea2bf5cc7688c495df3",
-    "fr": "4bbb5d434769c9ac29a082b4914107b5e5d889edbbaa5f0eb06eab5963c04caf",
-    "es": "208e70a64480e749c391606b2064d12157b55f31808e3684cde4c69f5d540a7c",
-    "it": "90c44edfa7f5f1dc09cacd871f0659961cb80d7ba250b6618ca02ea9aaf40e55",
-    "nl": "b4fea3867c381c692aca1bbfc709e29af69f270a567284f688a52cdef4dc5d75",
-    "sv": "5c3e36cea52e7c7d7051d65fcdd651f8814a5bc8b196dbdca9655c5b5c915adc",
-    "pl": "b957b928bfad677cb223f1fefd4fea46f186e94c32e82fc2be8e308253b6ce03",
-    "ja": "49952323772d9654a8bb43968608e730dd78ebecc0114ab535bb851ffb7201d2",
-    "ru": "a453850772b67b3b31cd29835b0bd5c0efff1d04d2872d4079e5cf99126f8b43"
+    "en": "6832f1b746075a8e12b5b59c92c874d32a0c0de1b9e31a5ff7583f1b9960b1cc",
+    "de": "4242968a42b2725db20fabe830bbd532edc20141e68f5284331027ee842e08ce",
+    "fr": "1b2f23ba5ae9588f7cecf8d09283907faa7a7a1d3d5855ba62445fcd43c1553c",
+    "es": "82c44cbf6d6748b0ae1512da12cf8a95e5de386c84881aebec99673a8da64928",
+    "it": "5f93f0a482930dcc5df1299f4c6e302720dbcbb56e1e7568f7e948b2d1b99075",
+    "nl": "b94a70fa3475e6505621e31939d8c835198f22788e9effb1677fc21c3e324694",
+    "sv": "be3edc4dd27369f9bba8a1b1591359d89151ad9dbe6da13bf1f3fc412f36e1a1",
+    "pl": "f96ba1a1de56331dde854ef9b4641f03e7c9b2e660d5b37fdc39f62c0af92243",
+    "ja": "5a8aa439944f910c2f56deaaa5a8874102f1b8a57e166ff7a7e2fd90f0dfc7c1",
+    "ru": "2b3f2f29abfe219f0546c671bdd298564bc5d54ce3ebebed0b5f7a9b1df5f1b0"
    }
   },
   "4570200893": {
    "aile": "poster",
    "cift": "LEO_VIRGO",
    "eski": {
+    "en": "5d4a04d126ed71192f85d4612877142fff99241de1cfa08dc4c3c391a6bb68cc",
     "de": "c91d6708329c425ef65e9d9dac129ec2c47e36fc4ad5adca0f7218833997da4a",
     "fr": "d83a5eb9cfb57c3bdba1e2e6e1b2f47fa32f48ab3085ab07a74878cb6b041643",
     "es": "7cea830c8301b41645abd7871eefa07d0e3eacb7941a020f1575e7588c25b118",
@@ -1931,21 +2100,23 @@
     "ru": "507daba293d66253a351d2ca0f9f6f3f1eef710453ddf9b5330d0381819f0820"
    },
    "yeni": {
-    "de": "552be4a2b50f41ab879cf6eee42d74a4de20b986a61efc2cfe0836b125fc576a",
-    "fr": "ca5c3e9f1555760deaf593f34f1622f3a0becd7eed7590b1288aa8b9ed1729fb",
-    "es": "bf2da0d897dadadaea72c2682ecc7014f1b09ecf4f96b5c48dc928925165afe3",
-    "it": "cff58cdf5ef93add7662f93feff1cbfe01a9f79bb8bf4f6570cf0041084ec73a",
-    "nl": "27ee08dc96a11f78e2cc6ae65c8d8fa3a3bdd549348ea3695fb8bb9fb08d64ec",
-    "sv": "58d70be2f94dcb2bc9e34184ee3ce489b7a7d901b82e748ff0767d6e0c1fd289",
-    "pl": "e700806a4f7ee0ae17f1c5fe796607ddd7fc71e08b35bb6ba984b5cf5ed5dba7",
-    "ja": "75fc07c9c7248ccf73886f40eb2b14f72614e399bc63c77ec4d4c3274fd28947",
-    "ru": "e5340913717800a1c80dd3431602a4388f100e182a5117e59499d45f63304020"
+    "en": "9e36d503cc228c83eec9470d4626ab39e9edf05ea6bbb6685cbd4df49bbd3554",
+    "de": "9b0ee0b316f49f43e45ae50fbcfda0cffaad3195d9647d2add2af17a68305844",
+    "fr": "86d7ddee5b523bad892cbbb6d41f176d463d14a89bcd914210b2fb04a9c2313b",
+    "es": "61e713297b4259ed3fe080c700bbc271fa5acb1f43c517efb5ef93f37f47fafa",
+    "it": "078876010441ceb03dbdc3f66ca71380b7ff1a33fcd7e91b13f6c741e6061654",
+    "nl": "6cb1f29d9e77d988739cc68c961cd7f8b64f61465d5e154e4595e57bfdc8f619",
+    "sv": "0487ce05a0d8f764be2e63fc7808f81c08b8c184599e139911df6d717736084c",
+    "pl": "347c63b43afcaba3a5d63a81c344eb93450f34a6efb127a3b9d0b2b11447a70e",
+    "ja": "61139447d7f5589563944a18f4f27aef72ecab9de227d03f83a86b418d1b19e3",
+    "ru": "61cc1043a674368b405d0ac45bd33a838eed23b809995b923227babdc9fc0669"
    }
   },
   "4570201313": {
    "aile": "poster",
    "cift": "LIBRA_LIBRA",
    "eski": {
+    "en": "27355864b16a3cbcdddbd3910da3d66e212a52d979266613697a37dff3a84bff",
     "de": "93618250ac4ac52736c95fc0188862455cc148223a55f937c6f118a60c73ad02",
     "fr": "3a7e10813e4860fdd6b166a44a8d881b3706e51c8adbac8b361d5c43ccbeec9c",
     "es": "3f061ee851673b8176b7343cdc7d77c79c16d686a28ffdc8028f930d31357bc4",
@@ -1957,21 +2128,23 @@
     "ru": "8b1d734de530f394e83c14771824a94b564c163ad7f72fd32e1bff1888aaa2ca"
    },
    "yeni": {
-    "de": "18722a1c3f64a8a13cbc6902b8f263ef442f334cfefc1f17429b0a9f70f54ee3",
-    "fr": "cb865da3666f0587cab17c7a70ecb537787653028f4ba13f1b55167e7003f43b",
-    "es": "7bb91800715577fecdc0da9a5bab355329e7bc23fd435d9ad676c640785e790a",
-    "it": "187c3a1a8441a7aaa261988eff56941ed5c7900c1fd0cc0bb8b880685566cd04",
-    "nl": "d6b3e0aa1daed18a85b26aa63bb2626ba52724082d1ff97f20f4caaff31f485a",
-    "sv": "9defb03a53e87fcaada53fe383025d1411b92daec239cca29d84ba8b75070eab",
-    "pl": "b63107841fc25aad431169d0508b0f1e6ef3b9c608736d97e96501021c1b1433",
-    "ja": "03e08ad9a56a24b240fa0a1558aa2be8a1afce4006ab5cef46e9b1ef13512e13",
-    "ru": "900b542c1fe054da266ea5650b8cba527a030d95e3573187ab310e811d1ce8c6"
+    "en": "fc9d65fc64d20b1e3cb2b1aefa1c25e9ca8394c6fa635b81abc2234be260768f",
+    "de": "7fd15e979cb92c08627f01a54e6f1b6b22b799e483d8fec11432da12e7c7a122",
+    "fr": "d7b0ff9fc359b0b982edee24daf68bde614aae95c674232af4b980b54a0d45b3",
+    "es": "6b7e0fc7a8fc614af1b68a3f3e8744380e7dbe7fe5f415eb4654717e64e183b7",
+    "it": "c3a752d5111ae7b9cc0a8e8291f0e5f026826c4729d769e745ffeaf71a5c6c46",
+    "nl": "cf52dc007f3741d68ffda6298f6075f125b8502d827a79fdea55b5ab24b8ba4a",
+    "sv": "5c99dab0a2bb2e0c909931bb018d4054e97fbd42f270a7f79e2e4838bd43c449",
+    "pl": "0f05af7ad0282cb3f60bc7a285a519e7e66fb6b4b82b60019f0eb5e63febae06",
+    "ja": "848bb1c035095a51efd955ef4dea3aea814da1d6379c1da94b75a5e9b7f9125a",
+    "ru": "c1b6064d7708e8964d5daa57a3882c1173bdc3745c1626e6fc4289566a7d7b77"
    }
   },
   "4570216030": {
    "aile": "poster",
    "cift": "LIBRA_PISCES",
    "eski": {
+    "en": "46c08065172557e00affa775285765c9f1d5c1d5bdcefc5a85859d8daecf7da3",
     "de": "0fbf759bf64931ceaba1a91413b6b59c197d53f183abc6996349a325a5d1f8b4",
     "fr": "e5443d35c5719c0c5e0387765f41398e5647f31872814e16eade91368968d927",
     "es": "b38356f49e30768d98c3d4c85fab23fc6a46ae5238135529c97efa84e24b5dce",
@@ -1983,21 +2156,23 @@
     "ru": "60ff0a3ff439e4c7a2aa7ed1116905d1e67943be55392de9e08ba3133b4195c5"
    },
    "yeni": {
-    "de": "7b5cb600231384346b61324587c1194192ff515ca76b7e204ad990655c1e026e",
-    "fr": "7762b592db8d97a03337d276a10cb080167ee3b458f68a050c2f51e22da85731",
-    "es": "c08d8b0f2eee8dadfaa8bc295533afd11715fa5157617691903a4f2f6ce13a57",
-    "it": "7a5b3ec412a2cfd1e9de3cc31bf31b11493193d56035d4ddbbcccd207436e992",
-    "nl": "43ac6e3f7d52a61a333affdbfe9cd185c26ce4836e602945622e386c5482ae7b",
-    "sv": "9dbdfbbd6c1ebc14ae397a21f36bfc3577f2bc2df4f3809d1f99bba7db40a196",
-    "pl": "17df31d05f5d3d69dbf873e457d21da64d345b1c635c7bb83f329e6c6aa9627c",
-    "ja": "c3df0ca0b2202afb4f3aadbcfbd10b791c6eb6603412b44932fd2a279cd732f9",
-    "ru": "875707b59cbb85d3c91c03992b015c04f9700a1dabf375b497ccf613b9a4f70c"
+    "en": "ac35bf776840659306ec19402c82e6e59a9944e82e4d251feeb6adf30ea71a06",
+    "de": "7c0299a055e3709bbfaf0a82cbbe5da479edcf4c00364c8ba0be717cebf99cfb",
+    "fr": "7d8425d7189abf01795a57ef44380b9466939178d0ce7b890d7f56b9b8ec0717",
+    "es": "9386715b892ac922901ead7068a5ad9d9ce44b2187a2a9f163901962256b8960",
+    "it": "5198cb973e303c02d4fe915413b117de0291769313dec3840494f5b60e19b144",
+    "nl": "44eea62c3f5b996d736288255d53e079b465939824f83b657a9a4c0c815c1cc8",
+    "sv": "b0825768f7ce109bdbb76bd848ca9b48bbfc20a4744a914d546cada1beababfc",
+    "pl": "b158ccb2239fe708620a40b161f7c2af3fa4295b1786af97055e3cc26b52caae",
+    "ja": "668a5b2ab98ca5e718d506ba835fdd3c7bb936367967eafa6bd7f20107a10435",
+    "ru": "3f760fe856756d6de5eeaaec6a2270933c6a0c91918431e7c3ba4ad4c45ee3bd"
    }
   },
   "4570202333": {
    "aile": "poster",
    "cift": "LIBRA_SAGITTARIUS",
    "eski": {
+    "en": "d4ab67d6d61d9e3510502f0993e28201143a026f4e9abecd367ec871059de56f",
     "de": "6f51791ee58f6c3b3524fb33cf55888404c823ba701a45c44c838e5b003fb840",
     "fr": "d5509d5810e822df0020dd80632cb89e288db42a0ea91612783df14e9d53d453",
     "es": "37bde317c397c1467fd3e5cf93f8a63799e3a03b0abf25432ca014bd67477b79",
@@ -2009,21 +2184,23 @@
     "ru": "fd3ef0c76e86b388c19a56c58730a0091533b9ae4af1e4b9233e69ed5248da86"
    },
    "yeni": {
-    "de": "677e8b9e0b306b2c17f95e2e5bad6e8da2e1b3d53e29f9cd37aa1659afcad605",
-    "fr": "82a0d3d168df53737867880a81f9f20bc84b7b9604255b95d6dedb2feda42070",
-    "es": "8d780da824f54c354dd2ae61655492ec933fc55d3453e7eac490ac5327c679ca",
-    "it": "65abd94be9fa537e5e81f898539fb029010a879adf218bd836b8e38e14477c01",
-    "nl": "d3d90ca2e618220791970fe2d2d8b045e053803efd3d7d9409ed8f532168f35f",
-    "sv": "e43594c81d117b18de7d61325127c2dae17a51a558f2c0d7b4c5925228c05f9d",
-    "pl": "41a958839c4186c3221310f80e1222e6257d72574099bf86bf1d104ec98e6b2f",
-    "ja": "63aed0221a9cb4bdfd86a1197dd712855455750926d19924a59bbfc90f4bcfbd",
-    "ru": "4df1a82a165bb9741aa0d359bebb00722c11ddbed65d4a384987ec164299bd47"
+    "en": "f5e662c51b0d14e95c340ef36d5477027147213161f54b14ba21aa633f518aab",
+    "de": "44abf4bddbc7c5a8e3c2ced5947c43c29e1ba2d589cffa32aa63316dff278aac",
+    "fr": "047ea126d638b03233550cea7196009a740ca9acf0b24af368f0ac3a1c83235a",
+    "es": "26b1e3896049d869eb9ab66519c4d397dfc1b7f4ccd9f551f7fece079577cc2a",
+    "it": "1656e8454c5c30694bf574714adf0fe061140ae0a600e0d7c98a6906cbfb8d02",
+    "nl": "90bb3ad6b1fe20b7f227a7915c22f0270a230c6836314e92458994edfd96ad27",
+    "sv": "795f0d742275c292f91c309c30cbf35ef439d121edf4e9f665031e0583c8a605",
+    "pl": "2cfb7bc34c11b7014b2365f64d4753d462ae679f51f0a2190a29fb6783b8bdd9",
+    "ja": "9b69eae753fa840b89325ba75dafe7c73c14c0130e8eead4b979751c99164b82",
+    "ru": "bebbac9fc5de6ebbda5fc66bc09cc716da8186e71e8652b31b4fd02899faaa62"
    }
   },
   "4570202793": {
    "aile": "poster",
    "cift": "LIBRA_SCORPIO",
    "eski": {
+    "en": "b710287c25c4145d8c5f23e5e35e0520d35aa276106007c6f87f12991a916bf3",
     "de": "ce6ce607173e109ef9a8f9acced94a107861c2290cfce3eb1861f51dd9b426f6",
     "fr": "eaca7587096921db50bc64aef587a691ab6f111448439d3b9220e3b29f03073f",
     "es": "99c6e8a6811d0b602ab622d13210707107afd7241a6d86bbe8aa64dd3f8c4294",
@@ -2035,21 +2212,23 @@
     "ru": "7a39c5c6a2dfc5909b8b890f81293ce0f36d6400c54d0d9f0c4823c3eae5602d"
    },
    "yeni": {
-    "de": "a04a92f785427447757d4f8b38957b8c8b306cea43f36fa23d6096ec027698af",
-    "fr": "c0ebe89dd6d3edce7ee5ac1bf880f36edbf68a8b576f1dc0d7e6082c3788db71",
-    "es": "d156f0a535d4bd11914d21b14112ea29a2d919536288997f81b76ddc08a8bac8",
-    "it": "a4fade97cd75dc9781d6872a128fb4c7363dc78a4898fecd6454ec8bd63af2d3",
-    "nl": "930f18f4e05f0953927a311a6d9f960d59b16cc435941a67f223460da66d7a33",
-    "sv": "1e773c6943d5a6bd2c194a4b812ae99c755b616eea5e789ca41a5379576ed48e",
-    "pl": "64fb5408ff73de68ec306b913c36fa1af2a4cbe27b83c615f62a640ab94d051f",
-    "ja": "56a2e9365b28a9c6bb5d4e2448cf6cf0ef1bb35455ed8df74fc30ec39a1da388",
-    "ru": "851c277b28403318082eaea865e80bf973f7b99a3670ee4768fd74c26d5e61e7"
+    "en": "435b1dd88cce63121345c3e98fe3ac2d32fbd77227dba27e2d7b780b0a5d9dc0",
+    "de": "ad8135df33c952fe76661aa30cd59b34d1a347a9229e9136cd510c06508bd20f",
+    "fr": "b6f2ae7195dcc1f5c16a3872155f871266ce1a88acedb6a9f6e549d45e336f5f",
+    "es": "5f78780449de5adbd53c70b198c609e293c6ad3f5f210d6caef8194a3fdd6f1e",
+    "it": "88a133be52ac16c645268199d4835a3d252f53b60b881cceca3f5a4d415e382b",
+    "nl": "7fe4af55708d2cb42cd5e555ea89e077d3416e807c6d9c3f0e9f9def5c6c866a",
+    "sv": "dba0e77be7df0aa8e5bce6613574638c446977242e35f556b7ba1a6bd23624a9",
+    "pl": "6a53fcc0d3c9d3bbbf4c719130f616acd8aa87ed78f421d4de000b618a677b4a",
+    "ja": "83c8c18908a84542d12507a2922f31ee9c85e8dc62301118351f90592c71129e",
+    "ru": "c21eadce6e38ba363c266500c0f5d1d5f74d09109eaa6dba42f8036c0450a4e8"
    }
   },
   "4570203229": {
    "aile": "poster",
    "cift": "LIBRA_TAURUS",
    "eski": {
+    "en": "99614a1f56edb14032d89733d67ff19f8307feb55bd68430eaae20034a6d969f",
     "de": "aa9a70a4a40de9fa352253864a8dce69ff7893a0c758a4c0b575808493d68e50",
     "fr": "8255c4870cc166c189bffc5ff0bc06d046ca3627aa53f5e3d5ebb9d284e189fb",
     "es": "8f2dd22da97c12fadcc9cf3e1f1e21b8551014149111d92de25814a1656e45b1",
@@ -2061,21 +2240,23 @@
     "ru": "cc0e795aaaf03ddec261479f576acac0a6a7cac6ad0396f7b83bfef012367dee"
    },
    "yeni": {
-    "de": "c7538d943590ef06f821119ba0278bb24c78101f1e1c331f8d5a500626915adc",
-    "fr": "9c2e2a0ee95f1b370a505d47a1cdaae6e65dcc2a976ad965704687bc099416f7",
-    "es": "7b31154bd3e60199a181fa5b26740f849e2ee4616280ca0cbd785705988c7a06",
-    "it": "530add9107ce3292e6e0a073f72b7f25a0616b13a49ec9c22d262b602a575016",
-    "nl": "f4ebbc0acbc6389c6979a096a5e460ed23d2ed854ac3e02ba0f051a0bb2ea512",
-    "sv": "ea4ff09966f4b222da63ecf6c3247317f0c380d34ed79468ff31756c1466f588",
-    "pl": "4fb0490f2a5c9f72909a2a449c7b345ff7d0be878b6078a1551e79084184cdec",
-    "ja": "d2ef0de3b078cf44b28c6425936c1e64c8766947a632af7c2f07e5d5b7cae9c7",
-    "ru": "9aeb0171aa6a53973f464256508e586d559e87c27aacbe6d856c72ce315b8da6"
+    "en": "25903c19de4a28958d66339e55da3a69b71e0e24f954cbbcea322a481c6c26a0",
+    "de": "d2a7c5d4b45bf7fc1c698c45c0746b5d9079682297908e9b5db5aae69b9db6a4",
+    "fr": "c58fd7c5f21cc3f9bd1adf3cdaf212692ff061442d46d7a438d909a97c222186",
+    "es": "ecf631e431e4dbf256ac7e058c6d7f3942087b2b0f7afff491dd880887a8a7b0",
+    "it": "e13d995dc61e3d5c34b34449b7b722a85c5b8c3da74c6019289a4e4d05b6fa88",
+    "nl": "8a02b1bf69cc4ff88d677858cf93169074ef3186f959d46142c6f6caebe543ab",
+    "sv": "447a5f5f40400cc1b8072717f839922fea41dbdc4453d18c4b34db0ae013cb9d",
+    "pl": "34aad9154013e96d573c2459f90dfea34a15cfea22fdef626bee838c2929f0d0",
+    "ja": "ac805d8616caadbc937d28142bb3cedf40990725e7827e84aa478f1b294cd371",
+    "ru": "1f65f5688dae291b9bb71d5f04112728e497456f89ebf113ad701b08e79bf412"
    }
   },
   "4570203731": {
    "aile": "poster",
    "cift": "LIBRA_VIRGO",
    "eski": {
+    "en": "d2ceb28eebcea1a8963f5c51dc5a53b7431d3289e0ea758b28c6bd67cf3f098f",
     "de": "0e2b67ff69e0b26ffdf71509a4462ac6013f8565366c28a846c9ef5cfbad3f49",
     "fr": "3539893f15d828c6cd51d5c2a59213e3bcca7158302918d5775d1431c2d57249",
     "es": "a3ec9f4d930e643c991db48bbfdb10fc935effaa1f4344f2f3e3658a56719127",
@@ -2087,21 +2268,23 @@
     "ru": "bd684562f1da2a09f9a899222604295a8fa298143b27064b8626de59d3e29934"
    },
    "yeni": {
-    "de": "540c1dcb7926fc971ed8bc0ab75e9a101723419def10c81c6baadc40e487ffac",
-    "fr": "fb71e83305d6ea8ae8102cda297ffed1a2e03d80c377acb5e08dee3be7568ced",
-    "es": "88b3aa9cb662a13ba3a90ffc5030206f2fbd6702a0c98e367ca88dccd9928158",
-    "it": "ea15771a12eb2473c67cb76f692c05386624274143bdbfecc70fb95e9dfc8aa2",
-    "nl": "dfee7e92629dba040c943d8b95364f3f744fb147d3a292405edaf87d08393fc0",
-    "sv": "d33b2c2c6501cb6308d8b888f4a4d0670ce4189ca03c2230870b9d8d4e9b4f75",
-    "pl": "15318a3fb54adda97c975279ffaba5f918368b7d02bb76e678dc41a3270dd107",
-    "ja": "b83aa44141d5d67516202ebd8a9ee48108f2495eebcd8f11ed609763386191ae",
-    "ru": "5468464f74a09cbbe45a7c8bb42669466181b9a5751c36668783177264dfdc95"
+    "en": "ca725f969a51c15d0063582e179f64af526704d0415811d4a47faa8063ecbe52",
+    "de": "802a75ba7f94f7d14cca2476cb301565ef44033be8cdd80b14221349efe000ad",
+    "fr": "9b7036f8af75e1159365c1ea6a1a8a69f5aa633ad8875c7bebac6b5a056c0441",
+    "es": "f1a01d3d569a9cc31202117be3990148ca892cd7c9319c56a59e055caa9ba61d",
+    "it": "d9b10b235a0dfb7c026f1a70012bcb00f92936f9bca09341bdc31edc3a254e32",
+    "nl": "7e471efe79b19a93a142b727ead3541977fe37864e5249116dc2fc84ea0a553f",
+    "sv": "b90ff53c59ff12e2b791ed25633f7078368982baae9cacc6f57b5ce76c6eb777",
+    "pl": "771b3aada3e712756702e1a7bec606b0fb66b94fd0aa15f2ff3945592f6697cd",
+    "ja": "1de02539830baa737e9d6ae42fa031640f56dda4a7dd0580f97e68b65eb17191",
+    "ru": "3d53a705843732779320c089a7353baba942cf563652c4b2fb8012679495705a"
    }
   },
   "4570204167": {
    "aile": "poster",
    "cift": "PISCES_PISCES",
    "eski": {
+    "en": "c495c97708f9d69807b277b89507d07629c3c9a54b4e179b360e61971e7c5fa5",
     "de": "f263f7418b7f3b07290e37a69fd8c6262606f2dbbe9bbe1a3e6b889153e93165",
     "fr": "1e68ab3994518487a0be992f823326b312262e44bc0e04d8e8ffd8b79380e0ad",
     "es": "0e5f3bc18613ca0d868905a8cc1114f3466e205999b2d86f61de14f3feaff16e",
@@ -2113,21 +2296,23 @@
     "ru": "65b9118b51479f3b24fc5c28675758042872358f54e4b053f52be3efc036bccb"
    },
    "yeni": {
-    "de": "46892135e1257e2ce7efa8baeab35e888f8aac8a41823ea37644780706d4fcde",
-    "fr": "ab2076d46cec83cc9a806d7206a41515e129f15f5f4e7ab342f5833ed0da7583",
-    "es": "53fbebb2ccbfc9257187d711e9c669e630770bb49f9afbbc562ec113c8a87b29",
-    "it": "273a12f940150a4c3a9dd7b2a13c7cae030b310f7b109ef5f04ca5f21c2996f6",
-    "nl": "d6a5985fe0bbd8f66b1820e72cb0cb7e84166b7bb9d9cb240c2296c1c746eae0",
-    "sv": "8fff7165c7b7374d1765f85ade19339d69405af274ef8c57522e2e9b75f1a8e6",
-    "pl": "dd33415a03c948f6ad95c08cb088ba4ab34c1fded2b3206b505b6e499c786318",
-    "ja": "4d19e9d0afe343612ae6de81c9a2dec4aa355f0d90ba4c5300466d62d532085e",
-    "ru": "1c188690464f66de5f621faa1056a0511c831c276a4011e62e0b2b6611647a46"
+    "en": "1e7e475035b353b4602579005cee342b588b84f119924efe962e7f8ea56d3941",
+    "de": "e3c4173cb2d470d7866313d1545744f8874fafb1f51c543d88a306e8b77869b7",
+    "fr": "52027b909933be600af39c83acf136d6a3c03c8be6cf9f7198159d31d4e93bee",
+    "es": "063fc94338f45345421308dd838937d92c5c1e3aa705df2a9355dce047984209",
+    "it": "d6e08d5e6aa7f24e5c4e191094f56b6729465d317628bc2743ded0be0befcb5e",
+    "nl": "0b190877643eef335dae062dd4ae4c26ed8c0b3b48876a28ced43437191c52b1",
+    "sv": "f5e59a3a0637f3618dfd62b021de31d14ff06e1d9e647470f42a7299e82356dd",
+    "pl": "1090a65b3707111447ce19d962a35babc872f08fcc25062be6a4a71b3895a802",
+    "ja": "aded813ba2e01f406b58a63a1f46f848c0c73cca0069606453ec45bff4af49ae",
+    "ru": "ad93cbe52077efbcedbec1fb320da30f6163c31005c45d877c945ea4a0f7c332"
    }
   },
   "4570204681": {
    "aile": "poster",
    "cift": "PISCES_SAGITTARIUS",
    "eski": {
+    "en": "cfe3a126918e705314272330d488b304feb00311605ba200ba00088529fadd0e",
     "de": "3acd52b2a4fc37eedb3fa3bdd50fadfaf2c3333a208e99a35f0156429fd312fa",
     "fr": "ba1cfc6b92b3f549f94e9b6a8197bc444ae0c633c69838467041b6fbd8444050",
     "es": "576dcb667233caf986eee2bc791aaf5adc70f8587ef670e667caf11cf959f2bb",
@@ -2139,21 +2324,23 @@
     "ru": "a3d6a567b97e80032444ae80cf9daa3d7bd877c1fd2fc29be22b999155acb836"
    },
    "yeni": {
-    "de": "b9f4e7019a810ea5749e2df5a526d77ded6a94236fcf35d6a3febbf9233508f2",
-    "fr": "8bc818a31edfa948e08a685f75128fb2577fdf6b75b1f47f3ba1a8a9c26c9737",
-    "es": "d4e9a3ff2748a430836b052fadf72287bfcb151b366de8ba95fb1e271b0968f4",
-    "it": "30b42f0ad2a2397d9b9978bfde81fad778b872c93a92ffcc56bc9bce3496ec1e",
-    "nl": "f721bc417e5a4ad52b8b0e8f5a35cf38ae26eef51eb5f377c017887ac1ee8ae1",
-    "sv": "2ec4cf2dd4661839eec70a716fec66a9f39d5a9933160ace7fd7a68528d0f643",
-    "pl": "b5082d49eb85fe5fcff4fa2704056134647d764c9fa192a4836bfaf8c367c791",
-    "ja": "a77a54762253e23608c3dee77c9c0cb5fe945f5accfb64bdecd67b9af16e46d2",
-    "ru": "bad411b07ee5ddea2bbb2dadbb348a502081121e009b1510678e4732cabe538f"
+    "en": "f8dd8d0e0a277964c9bd648ed616c2be60608ebc5c4d2db94c4709ead85c2dd8",
+    "de": "3fe276be8b319f1fd6485a02cbbaa27c86bc55b78aca36981f2642e3fb35de9f",
+    "fr": "9233d1f92570d573aa5e02738dfb0df718ded00c78ae86c8d6677502c03d212f",
+    "es": "14b9174dc69fc9b986c4970e2c4df23da5452275c44a14386b84765b7ea7d86f",
+    "it": "a5973d0062cdcb831b8d4bbc6764ce3f266eb87a9447ab20206eff22e45ccce5",
+    "nl": "66a72b47e017b34e6bb7a3ea773256d233d6a80b3fe37c5312735cc60faac668",
+    "sv": "ca6c299fc1062123bd4159938c8bfa9d94eb9d057ac2587737ec4563719a7c55",
+    "pl": "5f2be88c0527fe6bb210844af9429e58d4ca4466b4ca80f076c2bf9905ca0000",
+    "ja": "576ade97904394949f85a74118b9407a9cbd56b5325da84c72826dc0dfb3d1c5",
+    "ru": "951c3764cb94d35a61e12dfa05290ec8d22c224418b3f5ddac1164d3d2c4060a"
    }
   },
   "4570205473": {
    "aile": "poster",
    "cift": "PISCES_SCORPIO",
    "eski": {
+    "en": "7e37c51eba1e16e6fa95e694cbfd452443903198d067f691e537a5cd57bfdb6f",
     "de": "b65f3300969931de5e300537625fdb7f727329a73ee70596c10ab2fe25b0e4e8",
     "fr": "632ceb32262b8d0ba4257b030e38acca25da900ee8968a234e2107503b861a01",
     "es": "aea69b2464fa3d02b215d420173082bc50bd0a77d1da31dacfef8059ecb64fca",
@@ -2165,21 +2352,23 @@
     "ru": "b47772f38cef51c758d94a7ccb55d546a6794fe5c5a1dc9cb9599f163abbd195"
    },
    "yeni": {
-    "de": "48c3687f2be5a2a6c2ffa1c26a851e677555bc39d64d34b338402ecb212af6ed",
-    "fr": "1d808ba71727f44e589211f4ce247d0338c23e57f2b8e1338665c1bf41691e93",
-    "es": "9b45c9d569552be5981280426ec34ca5a3051e38d59f7c36d196b79f4ebbe60b",
-    "it": "c40d8a60a2fdaaa287934e777f4167501f1f4d1d50665757544fd93fd112dc5e",
-    "nl": "5ac55286032e0581fde6029b07114d77b9facad1302b2d550e9b6fde7c36b1bc",
-    "sv": "5d311ae11582aa3f7bcef90343a63654594868d8daa1cbc25baaa371193ec42d",
-    "pl": "0b6117474d35c595882f503985ceb882cf3982e9c6ac6de8b745b783b53cd54d",
-    "ja": "bbde32c6cdbf3bf113d46db1f7ac4cb3704801db4a1afeb7d3ac18201c1788d1",
-    "ru": "ec44090dc9e9ca87575499484c233f11596f66a57e2baab6b143562cec1bed89"
+    "en": "3ddd8b167b2293e02b77d64904ef1f623e8d5ec3b72338662353d16080f6dd98",
+    "de": "68a7a108f1a774eda73a25b4f2069e24fa38db59d01ab97ba18216dad7a89dff",
+    "fr": "424ce9297668ebf2151ecaa4280ee29fdbf04a934b6d5138c1948dbd04afb8a3",
+    "es": "462791878a43d844ffff73c316d1b165c47422299406cdf2c4227ff324e0d810",
+    "it": "53b58a3077a3505621a1cfea1ff1ef0ff7a0642612a901f3baf72982f8658951",
+    "nl": "7f9bb97f73142d51336b095088b4bb8cad78c0263ff076d9cd1758db096bfcb1",
+    "sv": "8df901716722b17abbebc49c3aec9d09dc1039563fd1280756b540176312c7dd",
+    "pl": "d007df6d25f83cb207dffc5d86293e079cc1bd4139a3b4fca5811f34f97f601f",
+    "ja": "f2bb506463d53c565da5868bc555269c05c54d9c7998e2cc27cbec006c3d8748",
+    "ru": "4922713ccfd42d4220ddbe6a9fb4815368536dbaf3551eec79d96923bd6ab728"
    }
   },
   "4570205899": {
    "aile": "poster",
    "cift": "PISCES_TAURUS",
    "eski": {
+    "en": "1ec48fa44057e574bdefd1cb011afd4e09ead77c80cc324e21e45c05806c8123",
     "de": "78297cc678deb7e4def200f35b5a0e68cb009e89854c1ec75c6c15a4affa8cae",
     "fr": "339cad6909481478b2b6036b832251e00ab60f3770f14585bc908d7c7d92c7f6",
     "es": "6b58d629e8b664af9face12e4c2015b2a1326ff4d3422b89b17b50f867a5865b",
@@ -2191,21 +2380,23 @@
     "ru": "4fd9174900c14879b692f7c5f83986f3f049966cdd1b137423c79405d0d41f83"
    },
    "yeni": {
-    "de": "0db3b5f59bed254831f92f8a3973acc9eb0aa5be7fc21dcdbda40e0c200f6a40",
-    "fr": "c295269bc2a19a63b783b92ef6711ab8bb3539ca57a15d75b32cf77bb5730ad8",
-    "es": "a1836862e904cc4b8888dc504833ca8bce4e00698d2e0f5097d156447201cecc",
-    "it": "e373a154445e22ad1b35eae50a47838e868a5656ed541644d97c4e4b5e17abf3",
-    "nl": "ac36915ece4da01836d7fcdfebd94659d215abeb77e5868fdd3daf4fd9b58d35",
-    "sv": "a852420f0741bd458a5a09974626fe9d48e05bb9a66574734ee81894f23e177c",
-    "pl": "ddb2e309e48b9a29631854dc124b721022d3d9a654cabbe885389f8d2b943ec4",
-    "ja": "e26b4c776e34dd219e738a670e8c3eaf2e0bbece8ca8bd63e0d5ad95adcafcd7",
-    "ru": "edc46c627485bd68174bc7e22c393d80215d114eb869d4148b1838cd06850309"
+    "en": "fb58047917d606ba9c02f2c7399f4890af6f3751dda841ca5a80ab426a8f23e9",
+    "de": "c19b1c7ae5f9c5fd6cb0a67b7b7713c5483f39c740140bc63ec82377ab6977a8",
+    "fr": "c28cc92817f704dc31dabc866d6dec84a951439739266690905900afa55eb46a",
+    "es": "231676adf283471a822030799efe0484d4e7d797555788f81f6a5c31637396db",
+    "it": "e89dcb62baadf163909f7ebf53c894640e81899ef657c8d615ce43be7a384f98",
+    "nl": "54e3455da6dd34cf4e58d5930b26ff8cb7d8dd4308b1b4aa259bf41bdf880b13",
+    "sv": "02d57e2f40933c609389613afc471c8a56e3bc70c4b8baee6100224d51632d6c",
+    "pl": "40b3b5a2033a0cca081869fb06664e4db528c00461c1a1a25c68505f89ab4284",
+    "ja": "0230d6b3ec9ec9019bac6fc1c5fcdbadffae8597c7db4a5b041d1b0564a41bb9",
+    "ru": "9d88b1234fca19d6e4a4a42619c6cfc98364627f36623b3b6ad6937d60a38dea"
    }
   },
   "4570220634": {
    "aile": "poster",
    "cift": "PISCES_VIRGO",
    "eski": {
+    "en": "074f39a97c103fb447f24e2e5689ec926f330c622eee1963bb64769c0dc4ff30",
     "de": "c14d1871fdbab34ce6ebacef2f2013b661f753424c3bbe7a13fd05b12a638e9b",
     "fr": "ec8a11f835f1cae018ef7a8c6956dddca22e0d0ab3df875063247b331e23947b",
     "es": "db1f371ab8a0af4d31c934ef87faaefdd704ab41655ac71c65f9e1c0fccb75de",
@@ -2217,21 +2408,23 @@
     "ru": "6d44db68dc3d75374d6982221b41b7a4ba09368ddefe6b3e62d0b62a71c5a691"
    },
    "yeni": {
-    "de": "66499abe36d4471f801055518213025f5eb3413dd3fcb147727da78e60d02c30",
-    "fr": "0c6766123e160c3bf028ec9f3a8e5825a93d093f7c2e8115769af560212fcc59",
-    "es": "b0cc43f3d251ba0861ad4b69f742984764b65c65577ee4eba2de4983815a9561",
-    "it": "c1e72ca3a372c1b943f813c6cfd3146cc44c9880d7a55e975515e41a655f4a58",
-    "nl": "cdf169ddaba1c5800c7136a23e19dae2af41a354a5d5bc939a83c0017fb54235",
-    "sv": "6820c829cf8a7c1ea8356fbd5c2c741f5a9268e469a381ed59b5f4d9b64e58f5",
-    "pl": "417e6f277b7b61d9b6402b91d4f17b2bfc6fb9a89eac9b12a2d7881c63687920",
-    "ja": "7ab81d04ffc3aaafed4b5074f9fb9c00d9ff0509a6a379bb630527e85b2e7363",
-    "ru": "41d30cc0196226024f76715aaab48d7624c21b1b1d91ff9a8989aa5450ba1d29"
+    "en": "e5fb3f2a6a40e0371f332f43a5ecc06260abd1b22a8955450a6071b72c102e15",
+    "de": "18b9e3c816bcd0962ca02d98f82623154d7e4b6919ff79891812734b4e2c63b9",
+    "fr": "7ad4b85c893a000a7c038ad6e8b3862b76837efafb46006dfb22ca35d16b38f7",
+    "es": "a020ebf93e546dc786b236844547286f46e258a604127ff2cf31e330e261bb4d",
+    "it": "54b55f7db563d3273b2d057fee0e4df3c0a6f8461452993d92ad629312dabc7c",
+    "nl": "11e5c138418d8cc4bc8701bb193616274f50898693c004b797f100ac7642e3a0",
+    "sv": "fbace39ecb28d2c0f83cc3a8e5268bc12366b400d0b99c3e67f9c4a1f7050406",
+    "pl": "d23521fa404f1a89fd113eb80c39d2728e96ce4f2f8063aaadd4b2e5bcb1e488",
+    "ja": "a4352a5b33d2af0b04df9dc9fbd97bc9ea39237a566217979dc347b76ab4d080",
+    "ru": "8557f5fce772185115b917d85138a045c2f39a74a6f0b2129dc64d3e966d5d6e"
    }
   },
   "4570206865": {
    "aile": "poster",
    "cift": "SAGITTARIUS_SAGITTARIUS",
    "eski": {
+    "en": "31217df569515b3859072cd1fb270f0c12726834c6cd176b3f9f4308ed16cb74",
     "de": "c3f962bc47e553b46b54eb08e3c930449ff60575bb9f40695389773e9a1808c0",
     "fr": "2dd177897cec52f8cb63b166e95c220adfd53dc3bd2e1e9d10b8857a4611597a",
     "es": "d9e2811c1f5842bf3d7ae3efea877c95573c2ef74127ce9579933cbc9fa11572",
@@ -2243,21 +2436,23 @@
     "ru": "7a784b9e8ba792c48e34cb002aee6896f58dfe368fca6a4e7a5aaa078d0e74ea"
    },
    "yeni": {
-    "de": "ea4b4a172dfb7fcd8f0a1553d5b3d292ab7d2c57fd603afa6779b7cb5fcac0ea",
-    "fr": "19887c0012f23ad3738da791d4a619ae97fa16bb4f03b2d5afff37e4b53f67e8",
-    "es": "cc34d671bdabfab320a0fbfa0e073e9eb92d2131f71e2818fc0e0f8cb7b5dc9e",
-    "it": "d0ea52f64daf3fc76aa2771488bd10396537f5f6e0705763cfdebc34963c0459",
-    "nl": "c64b360877bb34007ae1f73fa416e51a429958116d4deb130c7ba791273e9437",
-    "sv": "07998c339c2270d096064b626fc156a36dc4040919493135e227b7069b625d05",
-    "pl": "d94013a727eb4fb002dcbbd28c1bf4b1cb822a75c52e5e72d8a55d828f88de25",
-    "ja": "8df44e5a8d340998b15aaccd652d061cdd4ee82e9d980c608f8781ba9fe52aad",
-    "ru": "5469779e350aa28fb2c3b115abe68a35cc4a488892ec12ce7f14fd105916658f"
+    "en": "e2531f41a8e040583ea998feed162ae9f6721befb2e7f197fb77c0bd2ab321b4",
+    "de": "d768c03bfead1dd32db85e9689731e7a3d4842ea74a967061f42ca68fc7d2cbf",
+    "fr": "5360822819bd3085407267fa33401c2ccf50027bb7e70d19d5a6d17428d48368",
+    "es": "da1f1830b24662151cc2382129f831aaaf44a09f3147b07c65ab0dc67077f2de",
+    "it": "f8bee2db38bfd2623dfc0e4b0cb0fbbfd1bb13fa1de6f8aba7d1d32c39084c63",
+    "nl": "32d89ec6cd39513b52d651e0894267b93abf798ff14c515c0eaae6f9dc24483a",
+    "sv": "f7a9ae923fde0887d94d472461902bbf70f9a3180703cbc3f160e9ee8bd6ae53",
+    "pl": "55d2bf0079b0eaf5b89bf228b63419c641f5d5b002d187e07df9b5179f45ae75",
+    "ja": "5325f7dccf92c1eccd9ad93238abbe10cc59c299dbf8de09e0d5cd65bf5bb571",
+    "ru": "59625541ed4cad1889fb831c8f87898e015646d2732bd6330ce4a86d2089503c"
    }
   },
   "4570221662": {
    "aile": "poster",
    "cift": "SAGITTARIUS_SCORPIO",
    "eski": {
+    "en": "5d616d94d46be9f8e0dbf1bd22edb8c849e1d1993b2408b4a85461967a94faf6",
     "de": "c006cf13d55832d97659a70996205c1ef99299e1f078ee02c3528b228fdab25d",
     "fr": "7a97c7890ab309e7ab3dd67dcf307c178f7c85163f7789eea00cbb9940ad36d4",
     "es": "9206db35b34bcaea6a6b4be9c0621f37898353caeda2c74de4722f08965246dd",
@@ -2269,21 +2464,23 @@
     "ru": "72c202cd150524ce3f773972c91ad700fc3960c710c8bb2c4833ef850a3b77a6"
    },
    "yeni": {
-    "de": "7685aa71a259ba7885db98772ec8a6261a1a57483edebf996852a2a86a1ec596",
-    "fr": "573c68c742b9b2364e3713bca3e7ec6ce153a2411638544e6e492564b2a25aa8",
-    "es": "2ddd07a714e3df7f5bf0e16b028afa0f75a0db345448726d5266ac8cd9172466",
-    "it": "66db62b2fa2eebfff968f3f4a39f3d625276115ed0b296d027ac7aaedca77137",
-    "nl": "7c7763324434819b44f1d55adc260237884f33127a0d0d42dfcb59a5c58405ca",
-    "sv": "97de42ce65ae966de75a913c38bdba91c6343be4f092866109aa8e2e87424868",
-    "pl": "4e3050b1f7e36215b789d646d673e48a7f9918f7bb47981d11dea0717cdd6dde",
-    "ja": "4216648c7ac1e646aa1011d9d79e7784da1eeb2b9c580a28d37b3006f875172e",
-    "ru": "c05544b3293e03109f98e9d18c9ee66835f50e69c0f92edf42b94eefe3ac6478"
+    "en": "f5c6058266ef2a69dab6da615a1806982038e0490d0c279b364ac0bb2eddeadc",
+    "de": "16c38c9e7018e967834d1c77f804e248aa76d2f2ac2e4345f0d48365044db2b3",
+    "fr": "bbc15f9190f1868b2ebde75a67ac72cd23fe97c0b764e0ca519c060de02ac952",
+    "es": "6b107f9640db3fddc19556fdbb51a9dd12200618a6521289588b0023fea29f38",
+    "it": "2e84bbfde2368022c6972b4645dbea0c85cc8c04484791465be5e6d641165645",
+    "nl": "52c50bd35651a1124aa5952a33b6408d654d2954058c2ccfec4ba99cd7937108",
+    "sv": "4b7fdcc2240dffa77e3c1be4e9b9453a85f18e4c37ac0bdf448a559f06815aac",
+    "pl": "57fca54c0ddbf84c0f6ea1f4758a03130d90c7708c4d28612e4aeaada0d5ed79",
+    "ja": "d53904fa698b197f1f7d61e14c1a44a53a67e132248cf94f69c43e33c061e957",
+    "ru": "a9ec9a13cd479f4dcf46b183c12035ea1d6faf0a845a4cd450666438b0379525"
    }
   },
   "4570207855": {
    "aile": "poster",
    "cift": "SAGITTARIUS_TAURUS",
    "eski": {
+    "en": "1df9ac08b1602da35693041ee6271d2cd7e53ed3f07dd4bf94c975eb96bb7392",
     "de": "98d95145ea7192914d5097dea907f840f7bb05ef4944a18e35f21074d18b5aa8",
     "fr": "4843b162344095cf2353bb348902d1ef52fc33ac8ce82b5e9d1ced6b67ea1328",
     "es": "4ee943e543999020f062ef53737755819fda574810b6f41a3985a543cb634d27",
@@ -2295,21 +2492,23 @@
     "ru": "490b72848acae9276a6c6ee23c2b3a2b69f045c0d4d6ddf789ab269912884e0d"
    },
    "yeni": {
-    "de": "ea1273c9052f3adec9db4d9f831284b31d214d31e1b92d53f6397f6d787db717",
-    "fr": "ef313ff3e458183e934ee7474e163625ee98a488efef4b10308bee05f4c4e735",
-    "es": "47105dd782c8b1d21bc7c2900371a846364563428e63d375c0d2c97f790e0604",
-    "it": "62cdec1982135d5dcbcf85ca29a213726a8c94dee29667e5c7d2eac8a1386112",
-    "nl": "f0ee191882326737817218f6d926815a62c1769eef4b7b52f7a1df3b8a69a481",
-    "sv": "688d94bf167e3732e4f22f0dba4a68acda8178004c646be2b48884ce681e0c79",
-    "pl": "5f2fe6f243d64e9f86be2180f6f64b02c13344cbf169a2c3756d5d7196b815b4",
-    "ja": "4832d96e59fd4905757ae3f4acc8479fd073967f6fed1057b56a0d6826f1f57d",
-    "ru": "d1db8dc2dc3208418782844a14117ef0e8f9230a92e1c8ccec9676350ea5a18d"
+    "en": "e52e76ad70297fec20ecb0d19c216574498b06f3a7940e3b22599376c95467c8",
+    "de": "c1aa44e33aead52c3a1db545054c74f6aeb3d3f6b3770c2806007875efdc33cc",
+    "fr": "dcd9e79e77dd6542210cee63d25cdb3624798b0394c03f4deeb8f3869044149d",
+    "es": "b48cd20725a36efa59935560e6c85f02d7a695a1ea21adb1a9e47c8653f022c2",
+    "it": "80c3bab527f8c94ed4b1a6cf9852a7b5268c177aec1e7131baaf8b0c0bfe403a",
+    "nl": "617c50336d07d3cfc42ccb725939805285402f31e0e10fef730f5eef6ca70b78",
+    "sv": "30abfe73696e2f99a7610d6d7134e04a2823be81cc8a59134d672022cfe267e6",
+    "pl": "0e9bfe7f6821b4e5ae8dc7e106be8c2d647a881580a530092d09124c9bcd5ff8",
+    "ja": "cc32868627e20da2d76f76f657f4edef7da7b312a3af48e0cce812223686253b",
+    "ru": "3ca236fdeb7d8512057b94c58eca0f339d31a58fa9cf449c992e0a3f006c4d19"
    }
   },
   "4570208321": {
    "aile": "poster",
    "cift": "SAGITTARIUS_VIRGO",
    "eski": {
+    "en": "fd43f88e25ba1b78df68a91b54f70aab83e47c15ca31bc137a5476f9d68ab9b6",
     "de": "602c47e6e8cd5fa9a0a9ccf6636775939eb8d6986b93da2b4e09c049256b128c",
     "fr": "44bc1ec1e0797d05260e45f8d09af4778396b7a2377dd40afe1d3e635220dc1c",
     "es": "9a1db1eb4a08ad17645d66883f0be3efc30084189535874bdf21246017a80c24",
@@ -2321,21 +2520,23 @@
     "ru": "acc8ee9033aabe4ce8afb7621fb4b6fe2cc8e288149563e32adf57b1faab8c0e"
    },
    "yeni": {
-    "de": "bab04a16d3a3d1f905b2fcb3539b981064fe1e76e742138f8ba99916938c9052",
-    "fr": "4e07be8f43900d2734ba0579075ca6fff887c7572330d351ace1e4d31cb5004b",
-    "es": "87d434ccec18a3d1ee20ad1e46d6ee40441191ef922a2446c2ae59272366aa3c",
-    "it": "10037f0eadfcfba80cd1ff065e486ed863afec4e9a3fff4107e0b59e89e920f3",
-    "nl": "5051dceabc93d7e021aced23beb4e280dc58cfc339e33ee125dc12afd8ee7cbe",
-    "sv": "99422fedf1c4b74a3f368b8b5f04c5c0bc9d474fea30099932666b757d8b3f73",
-    "pl": "ee3b44b14a0986a9e7499d4b63f0c022cc74fa58bd71217190789d01c7932aad",
-    "ja": "bfdbc7ddf42a9d65ea57992c74f059385062d11da3b903e25216358603a48cd7",
-    "ru": "cafa19c2ec88f17f98d961b0a4e755577f14123abc406f1e87c189baddbfd2d6"
+    "en": "3363d0b9f12c1e23bcd73eb1cbda34ef6adf9f7b0c7d777ba29a9ddeb10e63c7",
+    "de": "393b2871a64698ff6cbd51c9a15b8acb19785a309caabf104cabf452e2ffebbc",
+    "fr": "178d5ee0657b8eebcfe90d6888ee9accb38987d54bfc4032e3ddd8163e135eb1",
+    "es": "cd6ddbc6b340fe63694f46081af273142b9fe95b9c29a91c8519b3e82a742bcd",
+    "it": "3fe3cb5a10bffd6e5f6dd3cd916164aa08e97e56adb691f315643d2aa120e34a",
+    "nl": "c0680fa087fbf086a69c062ddde4019445c8850e83be9d2b9ba41b9efe4ae303",
+    "sv": "1b525ff7f00f3e507b9ca044f242d5710dfb1f52aad0c1bbbe6a0e0a70479a54",
+    "pl": "74092205feab22362c0d03ac29fdf11744baac04e932b80c3bb23f933a5cc8f0",
+    "ja": "d12ce3fd63dc02a9ba0c7ab5754b078f1c9edb0785572207bd82b20260662fca",
+    "ru": "a1c582ab8bfea840c41a7424d5647609155ca39cff0648e50d7df99e884e3e24"
    }
   },
   "4570209015": {
    "aile": "poster",
    "cift": "SCORPIO_SCORPIO",
    "eski": {
+    "en": "af78df4c979ca1ea2e677a20770089136ebf5918454106a3f524f61575f27601",
     "de": "1cb78302950d4b8b52a20f1b2ebfa5591de7c6c1ba51fb52a989a94a080a502e",
     "fr": "cfcf5c9f4e5df5911eda3a282e17156bf39edb9f59db926337b2a8b9fd6a7379",
     "es": "b4b7b7e77777d18ae7ea4f36925533efa6d7eb8c886c5a20739a3fd3c3694de6",
@@ -2347,21 +2548,23 @@
     "ru": "0752f3a572c7929ae53efaf0459b71638add0ae72059ce07c8563418a5411a6a"
    },
    "yeni": {
-    "de": "558a73c7537bc4f9dc1377fa554367b312a30c26735eb0381b2d800857788ee6",
-    "fr": "0841e5fe7ad7848b1b7484c81bd092255f654b6f0124fe1304b1be161b22fad5",
-    "es": "c83676b07c2ebb1dc6eec63287e7fd725845d928a75de36c0be9c6cac5405753",
-    "it": "db60187a2e5e69c9a0b57243985c7bdcdecfd0db04fab7139fd1d62c1430ec79",
-    "nl": "e108ba928aa5f1508ae68d1ec1f951414a31a8b1657ea07c93ffbf6a2e917dfc",
-    "sv": "f540a45390d61eaa63df9dec84f39469cd129069e4e072138747f040ce57300c",
-    "pl": "66b14a216567be4b4e57a9a4cbbb8972635ded9e7164c98bb921f0fc61294903",
-    "ja": "970b17540eb195c60a23210ddcabedd4ebd150667ce2c770c689f6e97b9593d8",
-    "ru": "ead7edebcb94df258ed01b4ff8d3d8f0b113365fe56611d015ac187ea8876dee"
+    "en": "d36e77732ef4a7027b46a26a03b87f9dcd2fe9111df8ebf74ebe17b1115b88ff",
+    "de": "392dda41f93e99a2d5935a17c62e8af2cd32132da0b8ef30d1350fa9233d294b",
+    "fr": "3a21f2a166b73e56fe3fd6bb58f5bdd66515e4098f329e77004bc7e79b07cf9b",
+    "es": "94a0fd99fca830d54f9e3c39e255cc4223d708a49bc8b60948d609ab82cd8223",
+    "it": "308c618140c94c44835484a46d929da8aab69543cafbc8bba4181f042d7877d2",
+    "nl": "2a2f752a9a944bda1afec0a630cef2013bcf70249f5ddb471a589b04b6e4bbc3",
+    "sv": "22d6b776c460b74c16dae02e94db347f2377cbe3e2d398b8f75246f4f870a4d7",
+    "pl": "60b40f412e5631a5a71003d312dc2c76876a680ffd46e4b1a499d48ac5d63b45",
+    "ja": "60032552ffb1204f9deec0fb53c75682f1f64a836f2a8e2e110aba439ee58d94",
+    "ru": "4a80cb4955e6b8089e655a0a3d1fefba94637a996e18ae0b1c24f9459764f39d"
    }
   },
   "4570224058": {
    "aile": "poster",
    "cift": "SCORPIO_TAURUS",
    "eski": {
+    "en": "f9e250a7e8a4e798dcac96845a1fd69e5950c8d206f7878ce3dd050d2237de63",
     "de": "022125c2a78757914a33c1448edc399f09e220bb78c952e66db2131e3115252d",
     "fr": "59155d42bf62964997f60a09413156c921155a4372c6e543799a95dd5c4f7cc8",
     "es": "6d5a0e6a1b99b97fa86f4593056dbf6714534fbfc0171676642b643fc6a52921",
@@ -2373,21 +2576,23 @@
     "ru": "ea0611eae15703a590570a16767c6edcd4c8129f9d2cdbb30533e2a50da5814d"
    },
    "yeni": {
-    "de": "233900630ff572245d82b6583fdb27f454af1bb217d143e80ebb4245076186a8",
-    "fr": "d38d50b5e7f011654af9f830532903d3bf3be1e6050a12702ae1a25472c3b6b0",
-    "es": "20545543c75de93407ff1946019499fd9fc5843803e562b336b8f65398d5b859",
-    "it": "6242d4e55c4a8e10739f15cd33a5aca672c339e26c85192a1d76b72cba0a4f04",
-    "nl": "4d9b7e981bdfbff36afd31327b90c3be7e234ae717170652520a14f961d0048c",
-    "sv": "7c65456b657183d64ad62cdbc1ffd8799945da33bb61e0fb262d4b41fef7037a",
-    "pl": "439bfbad1e4721ffe9e53b5865bfc8bd497d493d804788b2a2c8e031ee3e3775",
-    "ja": "8de9a61cfe216ba36b3f698169ac7f66512daba53ade86b201c75e9e8a41120e",
-    "ru": "79015208fc9cdd36196cc1c528d40f60a0ff898360aad09ed0518de19a1a8a1f"
+    "en": "f64b04261195a5e1e658ae2fb199906df5cac02cdb00695c41370ad66d5207b9",
+    "de": "9396d7674086be4259ef1897fc9a5c200400670bf1cd3303f848a5a7d84c37e7",
+    "fr": "9a3d533dfa522a46f63deb016ceb1b66c23d0a85a5ee1a766dceb3a78c4a5894",
+    "es": "731453b89f227450bd177d7703b472e984ff07a7eb03ee72a45b21257e2ba9e7",
+    "it": "1b12cb2f19600ae4bf1f804e79788d41f8cc2169dd78afde4f7e34259db9ffb4",
+    "nl": "348d281906014f95aa921f2ab52eece9a6a554313f2f0a79ed25ca03c75b2132",
+    "sv": "49c01e841d5f05518366f9fcf780fd9247875c19294a5bc576bec78502d0373d",
+    "pl": "6a7ac5802ab32561f87f7376d384c2ec2c166378c42c8594dcf6e79e5e1f03dc",
+    "ja": "1c5faf6177a3250aa405befae8bf400a17bc3d94e43b0014788cf182234f0081",
+    "ru": "4ea16ff81ef7daf86fe9fa4be531752a05cb60a995aa0a74d398b92e7dd1eae7"
    }
   },
   "4570210411": {
    "aile": "poster",
    "cift": "SCORPIO_VIRGO",
    "eski": {
+    "en": "8f3513faed3c0c5dc1d057929a6adb0d5ccc4a58e24ad38c5d25deac1b4e6bfe",
     "de": "14c97476b6abf110d3ce30d352e8597b8f33341c73c860d19ad24f829c1d580a",
     "fr": "32bbc0464839a3d5f80e777f4a1b7da5f1648a1ef921f5b469574a94792bec76",
     "es": "48f248648e22e0e3987261a34d38d8c5d513f95dbd64093574425479ef59cd0f",
@@ -2399,21 +2604,23 @@
     "ru": "715af7ec3dc2af40dd62fdf4ce62ac8f87e7121c1efaae6b666c5a4f5ba9ccb0"
    },
    "yeni": {
-    "de": "7e30c66b103a4075b43d7598348248e00ef0e9bd2ea0295654239380ef813f1d",
-    "fr": "9dfc31fe5287e6af7cd3230cb6c78d1d2638a6fb88e727d8bd27dc513e4d4d39",
-    "es": "d4ce2a91a6cf65c2faf985aafe8d1d45d4aa622b70e589896a35a7c9c322b182",
-    "it": "4275421c09133659289e9e8aab2be95895f3cac81a22d8750033de8cd0a924c4",
-    "nl": "e1faa47d22f3c04615d4c225a42bc026defff09a73212593d950bd164b801b22",
-    "sv": "1c3cf39d66d0f5857dbf87190f15e5b1bb81c6309693c37f7b2bcf3844f14f05",
-    "pl": "49b40007b77ad231de03b05b83b0d6ae6fcd87a87468e5fa6d53faf1a05269f8",
-    "ja": "7616916e609eab15bd20e3e3a98cdcc200fb42bd44c9c6262daa5efe07369315",
-    "ru": "a31d460de2b89ae67edcc40f444c28ca82046a38015e67fa31ccb63991d05432"
+    "en": "bb6e627ac2d6c1aedbdbc91bdf0cdffb8b6f93c378ad656b68e1d3829f13cba6",
+    "de": "cef887eb650cfff61d27b293dd395de6d7407fc1ea6d58554a7700bbb4136888",
+    "fr": "8d783e36ff460b16d315852d24dc0b6c0b49269fccbf4485ee19f23e1d01c63d",
+    "es": "87fa2d7f97100b58cff5b11c3c1d79479c683e7d4352e8d2b3b79811851eb6a9",
+    "it": "e6cd59e6e1520a5377ebe75555bdf481fd78f4034883a56352c77a94da131642",
+    "nl": "562dc50ea1e7cc942f63d7bafb277690980345313b1ef17fba267b77b69b2c29",
+    "sv": "2032070b7cf2e7168fd13fdde59fde29577bf6b9b881f578cd128b9393f6ab88",
+    "pl": "e6034c7fddbf1474e8e8ddc427b2c7517d486918447e269ebe63cb854a366bd0",
+    "ja": "871d78b4b99e466e48874091ca45df3b2894a75d24e874aeaebffed9035723af",
+    "ru": "c53100d0f271b335f9d1c9d40b00d28a26898a3cdcf59c9474539dc2f383c1d4"
    }
   },
   "4570225672": {
    "aile": "poster",
    "cift": "TAURUS_TAURUS",
    "eski": {
+    "en": "08ef89f0906e73ad57f0df97f244e1d345c0b7188b64d0f0de865a3cb693d1e7",
     "de": "ad99d7d66effab60fd63e65230ed7accf95e3ec5e34217355747b9f104766d99",
     "fr": "fdb2f1138a796eab58548126bcbd0566d3330a5287ca0eafee9dfacdb460eaea",
     "es": "aa1e8d84df249f9d3f7dde056e8d3baa17dc2c32d117ee17d9fb9d9313b3113e",
@@ -2425,21 +2632,23 @@
     "ru": "5df73cc5b64ef5c9c093b2f9ec59ed4a925daef4b7c6b6b023acf1b00592282d"
    },
    "yeni": {
-    "de": "efb521bec4913b8e79730740ae38708456a86094e2d72abacf43d923c2b36bed",
-    "fr": "f9b3d9fe01be41caa70a5fac52b659e83859192aa8d3c7b186b5c86b207a4766",
-    "es": "70099b9ca8f8a563006e6df90a2faac5493813ca95ef7891325d27bd6b6aafde",
-    "it": "c90c83221260cd99921e4d727874b5b07af00784372b253aaebf05f54dc24574",
-    "nl": "690e2f42cd7047eeb913fda7848841b2b947440520dcdeb2d067b373e712c104",
-    "sv": "49c7c7c3ecf5f3bac1dc6a06362d98293bebb34bf1d913526548369c0bd2af57",
-    "pl": "ee4a3a308e5a0e3a9fca1d885296a044e14e51c0882b9a42ab66d25145c12f1b",
-    "ja": "2277ba86136327a16cf85ba79a9f23f2c40c8f161b5c9c42284a19fe55395acb",
-    "ru": "2685dd855c84a75d62d3ec9bda0cb926e8a04893302d075eb60593a82a1b193b"
+    "en": "41b500dbf751b239806d9b96aadf6dacba0b9d850eb0af8b475c023041c1b5dd",
+    "de": "a9b0ca1b4e9f86d6e8409cb0ca59c69e8eadb0b47c657af036c6608a77c8984d",
+    "fr": "2ca985ee063f63f2cc4dff4715dbd02690d11ad0e3c4c253e9aeee9dbf0bb483",
+    "es": "ab0c5c9323907511f6fd4d7bd775c6e6a1589509c5be98e00a0aa1f7639e1c52",
+    "it": "dc995f53717cce8d4ec3d163d8a0672168794505fe60d8649d40145a679701b5",
+    "nl": "676bd6b306cb0b31941d0fd4e55f4dba55d4ccaeb723212e8b8b5e8ae4bf80ec",
+    "sv": "415b185b71d00bbb5128baa4d78b0bc1367827707d1141bfd78cf8d64a05c3bb",
+    "pl": "2b0fb4aec0ca892cf4d1f2ee3e52d812f7fa803855bdb9f954d15193cffa9815",
+    "ja": "05707e9facdac0cc8e21e1dbf6433af28697d119a70128da2af1f40e0ed3f624",
+    "ru": "21cc58b231972548feeb0d02504bdd63c64469366ca8dae6d75201e82a1cb1d1"
    }
   },
   "4570226386": {
    "aile": "poster",
    "cift": "TAURUS_VIRGO",
    "eski": {
+    "en": "3f96a2994d1dc954b412c7ef9793b46175475fd7b9ea9ef6467084db4cd94a25",
     "de": "053108905581237d0da838d47ec22b62aa4065e34a64fe493310741759dbd813",
     "fr": "783c4e078bbf8e06971a098128202685a4f835ade130b04091d287cba1edb5a5",
     "es": "ea313eb5eff13ca943421c7f15fcb1b25fbe8e5d54e961569fad84fba1859c5f",
@@ -2451,21 +2660,23 @@
     "ru": "e42c518928fef66f7214d3e41de0fa56014d49586c4906dd7450678696927b28"
    },
    "yeni": {
-    "de": "daf7c333922cf8c7713f5632d10182ff8567db629a55cf3e217b482699ad922a",
-    "fr": "7a1304b0b14a1c19b63fadb89592ea0166ec8c782d11df1d632acc91ff278819",
-    "es": "f55c5f044577b63c72fcacb0ab281f16b20b43faf80b135907f807b277258f33",
-    "it": "f77d7cf22ad5280bda5b167c27221dcb2998e5961c1da67a789bfbe67d1f9f12",
-    "nl": "7c74eae5c34b9533b7b82cbdd80e278a96ba4a2438368c2a8cf223d871478d9f",
-    "sv": "2533fb222bfb7f80025b84909f526d059d4593e10bd891298c5b5b7e4923219a",
-    "pl": "5f68cc87b4d12b45a8ccc4cb24000338a3bc3b1370b80cbbbe6400de2a8a8b3b",
-    "ja": "790aa3cb82527e219442b3f62bc1aecfa659951490ec20cd4656ce397b315603",
-    "ru": "1e19d422d5e17d0ac48b9e5a5ce2d51459f997c9889a82ca532a8d1d5b376193"
+    "en": "70dd21c791f440c75a140c0e4419fbd534163fde8bfdc4373945a7fa394ffdca",
+    "de": "be12ca4e482ce3e886eb1506b2c777950b0d822f8452e3674ab91d96de6a626b",
+    "fr": "b4e0157d84adfdd66e36e27d00bddd7ffa60dff3a79575e0ff609710a0758262",
+    "es": "1b257b0544a9e7c4469f612d3346b0deae0854a6d0f01074c428a0c8b6cd908e",
+    "it": "8ba8bcf97bdf5b3ab59fa6dcbe5095d60e301bf68bea472489f63254d83ddab6",
+    "nl": "0dcbf8f234f74316e1f0ec6045015fb047fb0be32f3645162a5a59a6e2f97799",
+    "sv": "5982f7c671c095ce015f085835962f2d343168f9d13e169b57a0b752cf29eefc",
+    "pl": "2bae7a948623c8f0cb8f02613497a5061f3a77fbd8be45e3a7b58d80e01a9067",
+    "ja": "a952778122667b80c8a00ffb5d0ad256a3a2214d625ec231e1ad8af2f12dfb2e",
+    "ru": "898ffb47273eedd447fcc6454bb183199dc1355e718a6bd368c27149184de353"
    }
   },
   "4570227104": {
    "aile": "poster",
    "cift": "VIRGO_VIRGO",
    "eski": {
+    "en": "421bd5afd56a7dcf00ace7a411a109c4cf491771bfa2c6db03d543ea496ecdd7",
     "de": "9f7029852c0185411ae7270d25958a18818367277d89de41c0e42c465cf2bb1d",
     "fr": "57ec30e5fd118fded391572a284bb29a9f50db112c83f9a0a9fb7eeff860d1a4",
     "es": "791bd54ccf4136fc2dfd377691e3a6bdfd7eb922fdf0dcaabebcdde472b9d3d1",
@@ -2477,15 +2688,16 @@
     "ru": "127f4b2f196492d44690ff5f67ebf44bf3e4d68848e71e526ffca6e6cdf13246"
    },
    "yeni": {
-    "de": "1c635eff389392a8d31a51f15e5d7ce577cd88e773824844e121bcf6b684820e",
-    "fr": "db5663590d8ab6a1828cba8c64fab6a6c59adc04a25faa7d0d0529b37e3bb8bb",
-    "es": "ffc30b5ab8937f3c1d6f837ea692150d459d690e2d5ed049b324147af9103392",
-    "it": "e628f6debd91612fc50f2c0c86375579e92cae901837ee66b82d5994f15cae32",
-    "nl": "70e4ce4c47ee2efe6297590b67251cc09416a1f0a856f2d8239e19297fd6593e",
-    "sv": "cfb0f1e6cdd4990bfdaf6cbd55d697085bcbcee52db04472bbc2ae72572328a4",
-    "pl": "5c0fff739312ad2cbbd2a95286e2943293d06512e72d18fc77499d8997b04bf5",
-    "ja": "f09c268c16e31cdd47b99bfe44421168d540dfd92da4d690def342404a34e19a",
-    "ru": "caf592a112991f7b2d281f230025f74969702a2633b15ee71f8ba0b5c03d0912"
+    "en": "3c100dbf77ba96ad9d7163a189f35de33757fd1e5639612e1d7636422af72fa9",
+    "de": "164be8450eac70822763b7fd3a3bf16eba3fc746da75f7f11857a13637876e1a",
+    "fr": "8099d5bbde41da84d27c44f2a1b37e1b8f8ddca8acb4b5960ac8860b8e33f41b",
+    "es": "d6729bbac1c77add9d732dca764d8a8c82b4b1f7e678d6273fed8b44b7617fd7",
+    "it": "0c62241298e6977f70911596412ff4f27a0b59b4d2712ab614ab68950b7cf84b",
+    "nl": "11a5d774238250d413cbdb4eda6e2e992ec6d805e27dbc0a2cf47989ca840c95",
+    "sv": "7f520c4917c23353a483da974f5efd61b639a8a89cb092483791984551b90e12",
+    "pl": "71a6a24d3abba67eea9165257d410686c2b23aa295b33385fd2f28a9295debb3",
+    "ja": "1cab7b54cf08c35b3cd46107d73ead2b338affcfd714cf9993d51a23f9241fcd",
+    "ru": "8e1002e3cb27d78a36101a721a35adc9480b36e83ddad739f62e50136fc9ca18"
    }
   },
   "4633972427": {

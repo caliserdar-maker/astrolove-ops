@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""YAYINDAKI cift ilanlarinin YALNIZ 9 dildeki ceviri aciklamasi: dil duzeltmeleri + Ingilizce metindeki "MORE FOR" linkleri. 78 cift posteri + yayindaki 36 cift dijital.
-Ingilizce metin, baslik, etiket, gorsel, film, fiyat, form, durum yazma yolu YOKTUR (istemcinin izin listesi yalniz /translations/<dil> PUT). Duzeltmeler ve metin ozetleri ceviri_guncelle.json'dadir.
+"""YAYINDAKI cift ilanlarinin YALNIZ aciklamasi. 9 ceviri: dil duzeltmeleri + Ingilizce metindeki "MORE FOR" linkleri (78 cift posteri + yayindaki 36 cift dijital). Yalniz 78 posterde ayrica 10 dilde (INGILIZCE DAHIL) "belli bir tarihe lazimsa siparisten once yazin" satiri.
+Baslik, etiket, gorsel, film, fiyat, form, durum yazma yolu YOKTUR (istemcinin izin listesi: /translations/<dil> PUT ve yalniz description tasiyan ilan PATCH'i). updateListing taslagi yayina alir: PATCH'ten hemen once durum yeniden okunur, yalniz yayindaki ilana yazilir. Duzeltmeler ve metin ozetleri ceviri_guncelle.json'dadir.
 Serdar 30 Ara 2026: ceviri kontrolu 18:39 "Evet"; hazir isin depoya kaydi 17:46 "Evet". Linkler: proje talimati bolum 8.
-CANLIYA YAZMAK AYRI SERDAR ONAYI ister; onay metninde 114 ilan, 9 dilde link bolumu ve dijital cumleler acikca yazilir.
+Tarih satiri (20) ve Ingilizce metin: 30 Ara, Merkez istedi (setlerdeki cumle bu ailede eksikti). Bu madde icin Serdar karari YOK; yazim onayinda ayrica soylenir.
+CANLIYA YAZMAK AYRI SERDAR ONAYI ister; onay metninde 114 ilan, 78 posterde INGILIZCE metnin de degistigi, 9 dilde link bolumu ve dijital cumleler acikca yazilir.
 
   --mod prova   : SALT OKUMA. Grup okunur, kaydi _out/ONCE'ye yazilir, yeni metin kurulur, kapilar kosar.
-  --mod yaz     : --confirm CEVIRI_CANLI (serdar-yayin onayi). Once BUTUN grup prova edilir: bir ilan tutmazsa hicbirine yazilmaz. Sonra ilan ilan: 9 dil KENDI ucundan okunur, hepsi tutarsa eski hal
+  --mod yaz     : --confirm CEVIRI_CANLI (serdar-yayin onayi). Once BUTUN grup prova edilir: bir ilan tutmazsa hicbirine yazilmaz. Sonra ilan ilan: butun diller KENDI ucundan okunur, hepsi tutarsa eski hal
                   Drive'a yedeklenir, degisen diller yazilir, ilan geri okunur ve son hali _out/SONRA'ya (yeni yedek) yazilir. Yarida kalirsa yeniden kosulur: biten dil atlanir.
   --mod geri    : --confirm CEVIRI_GERI (serdar-yayin onayi). Aciklamalar yedekteki eski metne doner; sorunlu ilan atlanip raporlanir (cikis 1). --ilan ile tek ilan.
   --mod kontrol : SALT OKUMA. Canli metin hedefle karsilastirilir (--hedef yeni | eski), son hal _out/SONRA'ya yazilir.
-SIRA: cift_poster_toplu / dijital_cift_toplu / tek ilan araclarinin "geri" modu, ceviriler bu aracla degistikten sonra farki gorup HIC YAZMADAN durur. O ilanlarda geri donus: once bu aracin geri'si, sonra otekininki; canli kontrol da bu aracin kontrol modudur (otekilerin kontrol'u aciklama_<dil> farki verir).
+SIRA: cift_poster_toplu / dijital_cift_toplu / tek ilan araclarinin "geri" modu, ceviriler bu aracla degistikten sonra farki gorup HIC YAZMADAN durur. O ilanlarda geri donus: once bu aracin geri'si, sonra otekininki; canli kontrol da bu aracin kontrol modudur (otekilerin kontrol'u aciklama / aciklama_<dil> farki verir).
 Kosul: canli metin planda sabitlenen eski metin (ya da yazilmis yeni metin) degilse DUR. Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
 import argparse
 import csv
@@ -26,14 +27,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import etsy_common as E  # noqa: E402
 import ilan_kapisi as K  # noqa: E402
 import toplu_okuma as TO  # noqa: E402
-from boga_basak_ilan import DILLER, dur, duz, fiyat, kaydet, oku_json, secenekler, sha  # noqa: E402
+from boga_basak_ilan import ALAN, DILLER, dur, duz, fiyat, kaydet, oku_json, secenekler, sha  # noqa: E402
 
 PLAN = json.loads(Path(__file__).with_name("ceviri_guncelle.json").read_text(encoding="utf-8"))
 POD = Path(__file__).resolve().parents[2] / "data" / "pod"
 TABLO = {"poster": "pod78_ids.csv", "dijital": "dijital78_ids.csv"}
 ONAY = {"yaz": "CEVIRI_CANLI", "geri": "CEVIRI_GERI"}
 LINK = re.compile(r"https://www\.etsy\.com/listing/\d{10}(/[a-z0-9-]+)?")
-ISTEK = 60          # bir ilan en kotu: on okuma 1 + 9 okuma + 9 yazim + geri okuma 5 + son tekil okuma 11 + 9 yazimin 2'ser yeniden denemesi 18
+ISTEK = 65          # bir ilan en kotu: on okuma 1 + 9 okuma + durum 1 + 10 yazim + geri okuma 5 + son tekil okuma 11 + 10 yazimin 2'ser yeniden denemesi 20 = 57
 BEKLE_SN = 5
 
 
@@ -59,16 +60,23 @@ def link_blogu(dil, en, a, b):
     return "\n".join([e["baslik"].format(A=ad[a].upper(), B=ad[b].upper()), *out])
 
 
+def diller(P):
+    """Bu ilanda yazilan diller; "en" (ilanin kendi metni) yalniz plan satirinda varsa ve ilk sirada."""
+    return ("en",) * ("en" in P["eski"]) + tuple(DILLER)
+
+
 def yeni_metin(aile, dil, metin, en, cift):
-    """Eski ceviri -> yeni: plandaki her cumle tam 1 kez bulunur ve degisir, sona link blogu gelir. Metnin gerisi harfi harfine ayni."""
-    (a, b), ad = burclar(cift), PLAN["burc"][dil]
-    if "http" in metin:
+    """Eski metin -> yeni: plandaki her cumle tam 1 kez bulunur ve degisir, ceviride sona link blogu gelir. Metnin gerisi harfi harfine ayni."""
+    (a, b), ad = burclar(cift), {} if dil == "en" else PLAN["burc"][dil]
+    if dil != "en" and "http" in metin:
         dur(f"{dil} cevirisinde zaten link var")
     for x in PLAN["duzeltme"][aile].get(dil, []):
-        e, y = (x[k + ("_ayni" if a == b and k + "_ayni" in x else "")].format(A=ad[a], B=ad[b]) for k in ("eski", "yeni"))
+        e, y = (x[k + ("_ayni" if a == b and k + "_ayni" in x else "")].format(A=ad[a], B=ad[b]) for k in ("eski", "yeni")) if ad else (x["eski"], x["yeni"])
         if metin.count(e) != 1:
             dur(f"{dil} cevirisinde {x['no']}. duzeltmenin cumlesi {metin.count(e)} kez geciyor (1 olmali)")
         metin = metin.replace(e, y)
+    if dil == "en":
+        return metin
     return metin.rstrip() + "\n\n" + link_blogu(dil, duz(en), a, b)
 
 
@@ -88,19 +96,20 @@ def grup(ad, ilan=""):
     if len(set(idler)) != len(idler):
         dur("grupta ayni ilan iki kez")
     for i, p in out:
-        if t[p["aile"]].get(i) != p["cift"] or any(set(p[k]) != set(DILLER) for k in ("eski", "yeni")):
+        if t[p["aile"]].get(i) != p["cift"] or any(set(p[k]) != set(DILLER) | ({"en"} if p["aile"] == "poster" else set()) for k in ("eski", "yeni")):
             dur(f"plan satiri bozuk: {i}")
     return out or dur(f"{ilan} bu grupta degil")
 
 
 # ---------------------------------------------------------------- istemci, okuma
 class Istemci(E.Etsy):
-    """Yazma izin listesi: yalniz onceden verilen (yol, govde) ile tek ceviri PUT'u."""
+    """Yazma izin listesi: yalniz onceden verilen (yol, govde) ile tek ceviri PUT'u ya da ilanin yalniz description PATCH'i."""
     beklenen = None
 
     def _izin(self, yontem, yol, veri=None):
-        if str(yontem).upper() != "GET" and not (str(yontem).upper() == "PUT" and re.fullmatch(r"/shops/\d+/listings/\d+/translations/[a-z]{2}", yol)
-                                                 and self.beklenen == (yol, veri) and set(veri) == {"title", "description", "tags"}):
+        y = str(yontem).upper()
+        uc = {"PUT": (r"/shops/\d+/listings/\d+/translations/[a-z]{2}", {"title", "description", "tags"}), "PATCH": (r"/shops/\d+/listings/\d+", {"description"})}.get(y)
+        if y != "GET" and not (uc and re.fullmatch(uc[0], yol) and self.beklenen == (yol, veri) and set(veri) == uc[1]):
             raise SystemExit(f"YASAK yazma: {yontem} {yol}")
 
     def _call(self, method, path, params=None, data=None, ok404=False, json_body=None, tek=False):
@@ -125,12 +134,18 @@ def oku(api, shop, lid, envanter=True):
                 ceviri={d: ceviri_al(j) for d, j in t.items()})
 
 
-def hal(C, durum, yazi, ceviri):
+def metni(C, d):
+    """Ilanin d dilindeki baslik + aciklama + etiketleri; "en" = ilanin kendisi."""
+    return ceviri_al(C["ilan"]) if d == "en" else C["ceviri"][d]
+
+
+def hal(C, durum, yazi, metin):
     """Ilan kapisinin bekledigi bicim. Gorselin yazisi, gorseli yukleyen aracin durum kaydindaki dosya ozetinden bulunur (kayit yoksa kapi DUR verir)."""
     L, bizim = C["ilan"], durum.get("bizim") or {}
     s = secenekler(C["envanter"]) if L.get("listing_type") == "physical" else [(None, None, "", fiyat(L["price"]))]
     y = {i: yazi[o] for i, o in bizim.items() if o in yazi}
-    return K.hal(dict(L, personalization=C["soru"], translations=ceviri, _secenek=s), y)
+    L = dict(L, description=metin["en"]["description"]) if "en" in metin else L
+    return K.hal(dict(L, personalization=C["soru"], translations={d: metin[d] for d in DILLER}, _secenek=s), y)
 
 
 def incele(lid, P, C, durum, yazi):
@@ -138,12 +153,12 @@ def incele(lid, P, C, durum, yazi):
     kotu, yeni, hangi = [], {}, {}
     if C["ilan"].get("state") != "active":
         return [f"ilan yayinda degil: {C['ilan'].get('state')}"], yeni, hangi
-    for d in DILLER:
-        t = C["ceviri"][d]
+    for d in diller(P):
+        t = metni(C, d)
         o = ozet(t["description"])
         hangi[d] = "yeni" if o == P["yeni"][d] else "eski" if o == P["eski"][d] else None
         if not hangi[d] or not t["title"] or not t["tags"]:
-            kotu.append(f"{d}: canli ceviri planin yazildigi metin degil" if not hangi[d] else f"{d}: baslik ya da etiket bos")
+            kotu.append(f"{d}: canli metin planin yazildigi metin degil" if not hangi[d] else f"{d}: baslik ya da etiket bos")
             continue
         try:
             yeni[d] = t["description"] if hangi[d] == "yeni" else yeni_metin(P["aile"], d, t["description"], html.unescape(C["ilan"]["description"]), P["cift"])
@@ -156,7 +171,8 @@ def incele(lid, P, C, durum, yazi):
         return kotu, yeni, hangi
     try:
         metin_kapisi(lid, P["aile"], yeni)
-        K.kapi(hal(C, durum, yazi, {d: dict(t, description=yeni[d]) for d, t in C["ceviri"].items()}), hal(C, durum, yazi, C["ceviri"]))      # ilanda zaten olan baska hata raporlanir, bu yazimi durdurmaz
+        simdi = {d: metni(C, d) for d in diller(P)}
+        K.kapi(hal(C, durum, yazi, {d: dict(t, description=yeni[d]) for d, t in simdi.items()}), hal(C, durum, yazi, simdi))      # ilanda zaten olan baska hata raporlanir, bu yazimi durdurmaz
     except SystemExit as e:
         kotu.append(str(e))
     return kotu, yeni, hangi
@@ -165,11 +181,11 @@ def incele(lid, P, C, durum, yazi):
 def metin_kapisi(lid, aile, metin):
     """Yasak soz, uzun tire, cizim beyani: ILK yazimdan once hepsi denenir."""
     for d, t in metin.items():
-        yol, veri = f"/shops/1/listings/{lid}/translations/{d}", {"description": t}
-        if E.metin_yasak_kapisi("PUT", yol, data=veri, mod="ENGEL") or re.search("[\u2013\u2014\u2015]", t):
+        yontem, yol, veri = "PATCH" if d == "en" else "PUT", f"/shops/1/listings/{lid}" + ("" if d == "en" else f"/translations/{d}"), {"description": t}
+        if E.metin_yasak_kapisi(yontem, yol, data=veri, mod="ENGEL") or re.search("[\u2013\u2014\u2015]", t):
             dur(f"{d} metninde yasak ifade ya da uzun tire")
         with beyan(aile):
-            E.ai_beyan_kapisi("PUT", yol, veri)
+            E.ai_beyan_kapisi(yontem, yol, veri)
 
 
 def grup_oku(api, shop, G):
@@ -188,13 +204,13 @@ def prova(api, shop, G, a, yazi):
             K_[i] = oku(TO.tekil(api), shop, i)
             k, _, h = incele(i, P, K_[i], d, yazi)
         kaydet(Path(a.out, "ONCE", i + ".json"), K_[i])
-        ozet_[i] = dict(cift=P["cift"], aile=P["aile"], sonuc="FAIL" if k else "PASS", kotu=k, yazilacak=[x for x in DILLER if h.get(x) == "eski"])
+        ozet_[i] = dict(cift=P["cift"], aile=P["aile"], sonuc="FAIL" if k else "PASS", kotu=k, yazilacak=[x for x in diller(P) if h.get(x) == "eski"])
         if k:
             kotu[i] = k
             E.log(f"::error::{P['cift']} {i}: {' | '.join(k)[:600]}")
     n = sum(len(x["yazilacak"]) for x in ozet_.values())
     kaydet(Path(a.out, "PROVA.json"), dict(ilanlar=ozet_, yazilacak_ceviri=n, kota=api.remaining))
-    E.log(f"PROVA: {len(G) - len(kotu)}/{len(G)} ilan PASS | yazilacak ceviri {n} | kota {api.remaining}")
+    E.log(f"PROVA: {len(G) - len(kotu)}/{len(G)} ilan PASS | yazilacak metin {n} | kota {api.remaining}")
     return K_, kotu
 
 
@@ -206,20 +222,39 @@ def yedek_kaydet(yol, uzak, veri):
         dur("eski metnin yedegi Drive'a kaydedilemedi; bu ilana yazilmadi")
 
 
+def en_yaz(api, shop, lid, P, once, metin):
+    """Posterin Ingilizce aciklamasi. updateListing taslagi yayina alir: durum ve metin PATCH'ten hemen once yeniden okunur."""
+    if P["aile"] != "poster":
+        dur("dijitalin Ingilizce metni yazilmaz")
+    L = api.get(f"/listings/{lid}")
+    if L.get("state") != "active":
+        raise SystemExit("DUR: ilan yayinda degil; hicbir metin yazilmadi")
+    if ceviri_al(L) != once:
+        dur("Ingilizce metin az once degisti; bu ilana yazilmadi")
+    yol = f"/shops/{shop}/listings/{lid}"                  # duz bicim: yayin kilidi tarayicisi (u2_env_koruma) bu yazimi gorur
+    v = {"description": metin}
+    api.beklenen = (yol, v)
+    try:
+        with beyan(P["aile"]):
+            api.patch(yol, v)
+    finally:
+        api.beklenen = None
+
+
 def ilan_yaz(api, shop, lid, P, a, geri):
-    """Tek ilan. 9 dil kendi ucundan okunur; HEPSI tutmadan ve yedek kaydedilmeden hicbir dile yazilmaz. -> yazilan dil sayisi"""
+    """Tek ilan. Her dil kendi ucundan okunur; HEPSI tutmadan ve yedek kaydedilmeden hicbir dile yazilmaz. -> yazilan dil sayisi"""
     if (L := api.get(f"/listings/{lid}")).get("state") != "active":
         dur(f"ilan yayinda degil: {L.get('state')}")
     yol, y = Path(a.yedek, lid + ".json"), oku_json(Path(a.yedek, lid + ".json"))
-    canli = {d: ceviri_al(api.get(f"/shops/{shop}/listings/{lid}/translations/{d}")) for d in DILLER}
+    canli = {d: ceviri_al(L if d == "en" else api.get(f"/shops/{shop}/listings/{lid}/translations/{d}")) for d in diller(P)}
     isler = {}
     for d, t in canli.items():
         o = ozet(t["description"])
         bizim = o == P["yeni"][d] or geri and o == (y.get("_canli") or {}).get(d)      # _canli: bizim yazdigimiz ama Etsy'nin degistirip gosterdigi metin (geri_oku kaydeder)
         if not (bizim or o == P["eski"][d]) or not t["title"] or not t["tags"]:
-            dur(f"{d} cevirisi elle degismis ya da eksik; bu ilana yazilmadi")
+            dur(f"{d} metni elle degismis ya da eksik; bu ilana yazilmadi")
         if bizim and (not y.get(d) or ozet(y[d]["description"]) != P["eski"][d]):      # yazilmis dilin eski metni kayitta yoksa: geri donus yok, eksik yedek de Drive'dakini ezerdi
-            dur(f"{d} cevirisinin yedegi yok ya da bozuk; bu ilana yazilmadi")
+            dur(f"{d} metninin yedegi yok ya da bozuk; bu ilana yazilmadi")
         if geri and bizim:
             isler[d] = y[d]["description"]
         elif not geri and o == P["eski"][d]:
@@ -228,9 +263,15 @@ def ilan_yaz(api, shop, lid, P, a, geri):
         if d in isler and ozet(isler[d]) != P["eski" if geri else "yeni"][d]:
             dur(f"{d}: yazilacak metin plandaki metin degil; bu ilana yazilmadi")
     metin_kapisi(lid, P["aile"], isler)
+    if not geri and set(isler) == set(diller(P)):          # ilk yazim: oteki alanlarin yazimdan onceki hali; yeniden kosu ve kontrol de buna bakar
+        y["_alan"] = alanlar(L)
     if not geri and isler:
         yedek_kaydet(yol, a.yedek_uzak, y)
+    if "en" in isler:
+        en_yaz(api, shop, lid, P, canli["en"], isler["en"])
     for d, metin in isler.items():
+        if d == "en":
+            continue
         u, v = f"/shops/{shop}/listings/{lid}/translations/{d}", {"title": canli[d]["title"], "description": metin, "tags": ",".join(canli[d]["tags"])}
         if d == "ru" and P["aile"] == "poster":            # RU kapisi: metin plandaki (incelenen) metinle birebir, ustte dogrulandi
             E.RU_POSTER_IZIN[lid] = E.ozet(metin)
@@ -240,26 +281,35 @@ def ilan_yaz(api, shop, lid, P, a, geri):
                 api.put(u, v)
         finally:
             api.beklenen = None
-    geri_oku(api, shop, lid, P, a, canli, "eski" if geri else "yeni", {} if geri else dict(y=y, dil=list(isler)))
+    geri_oku(api, shop, lid, P, a, canli, alanlar(L) if geri else y.get("_alan") or alanlar(L), "eski" if geri else "yeni", {} if geri else dict(y=y, dil=list(isler)))
     return len(isler)
 
 
 def farklar(C, P, hedef, once):
-    """[] = tamam: durum, 9 aciklama ve (biliniyorsa) baslik + etiketler onceki gibi."""
+    """[] = tamam: durum, butun dillerde aciklama ve (biliniyorsa) baslik + etiketler onceki gibi."""
     k = [] if C["ilan"].get("state") == "active" else ["durum"]
-    for d in DILLER:
-        t = C["ceviri"][d]
+    for d in diller(P):
+        t = metni(C, d)
         k += [f"aciklama_{d}"] if ozet(t["description"]) != P[hedef][d] else []
         if once.get(d):
             k += [f"{x}_{d}" for x in ("title", "tags") if [duz(q) for q in ([t[x]] if x == "title" else t[x])] != [duz(q) for q in ([once[d][x]] if x == "title" else once[d][x])]]
     return k
 
 
-def geri_oku(api, shop, lid, P, a, once, hedef, yazilan, tur=6):
+def alanlar(L):
+    """Bu aracin hic yazmadigi ilan alanlari (hazirlik suresi, kargo, fiyat, bolum...)."""
+    return {x: L.get(x) for x in ALAN if x not in ("state", "description", "title", "tags")}
+
+
+def alan_farki(L, once):
+    return [f"alan_{x}" for x, v in alanlar(L).items() if x in once and once[x] != v]
+
+
+def geri_oku(api, shop, lid, P, a, once, alan, hedef, yazilan, tur=6):
     """Canli hal hedefe gelene kadar okunur; son deneme her parcayi kendi ucundan okur. Son hal = yeni yedek."""
     for i in range(tur):
         C = oku(TO.tekil(api) if i == tur - 1 else TO.tek(api, lid), shop, lid, envanter=False)
-        k = farklar(C, P, hedef, once)
+        k = farklar(C, P, hedef, once) + alan_farki(C["ilan"], alan)
         if not k:
             break
         if i < tur - 1:
@@ -267,12 +317,12 @@ def geri_oku(api, shop, lid, P, a, once, hedef, yazilan, tur=6):
     kaydet(Path(a.out, "SONRA", lid + ".json"), C)
     if k:
         if yazilan.get("dil") and C["ilan"].get("state") == "active":      # geri modu bu hali tanisin; kayit olmazsa da asil hata bildirilir
-            yazilan["y"]["_canli"] = {**(yazilan["y"].get("_canli") or {}), **{d: ozet(C["ceviri"][d]["description"]) for d in yazilan["dil"]}}
+            yazilan["y"]["_canli"] = {**(yazilan["y"].get("_canli") or {}), **{d: ozet(metni(C, d)["description"]) for d in yazilan["dil"]}}
             try:
                 yedek_kaydet(Path(a.yedek, lid + ".json"), a.yedek_uzak, yazilan["y"])
             except SystemExit as e:
                 E.log(f"::warning::{e}")
-        dur(f"geri okuma tutmadi: {k}; ilan bu haliyle geri moduyla eski metne doner")
+        dur(f"geri okuma tutmadi: {k}; metin geri moduyla eski haline doner" + ("; alan_ ile baslayan farki arac GERI ALMAZ: baska gruba gecilmez, Serdar'a yazilir" if any(x.startswith("alan_") for x in k) else ""))
 
 
 def yaz(api, shop, G, a, geri):
@@ -295,7 +345,7 @@ def yaz(api, shop, G, a, geri):
             rc = 1                                         # geri: tek ilanin sorunu otekilerin geri donusunu durdurmaz
             E.log(f"::error::{ad}: {rapor[ad]}")
             continue
-        rapor[ad] = f"PASS ({n} ceviri)" if n else "ZATEN TAMAM"
+        rapor[ad] = f"PASS ({n} metin)" if n else "ZATEN TAMAM"
         kaydet(Path(a.out, "RAPOR.json"), rapor)
         E.log(f"  {len(rapor)}/{len(G)} {ad}: {rapor[ad]} | kota {api.remaining}")
     kaydet(Path(a.out, "RAPOR.json"), rapor)
@@ -307,10 +357,10 @@ def kontrol(api, shop, G, a):
     K_, kotu = grup_oku(api, shop, G), {}
     for i, P in G:
         once = oku_json(Path(a.yedek, i + ".json"))
-        k = farklar(K_[i], P, a.hedef, once)
+        k = farklar(K_[i], P, a.hedef, once) + alan_farki(K_[i]["ilan"], once.get("_alan") or {})
         if k:
             K_[i] = oku(TO.tekil(api), shop, i)
-            k = farklar(K_[i], P, a.hedef, once)
+            k = farklar(K_[i], P, a.hedef, once) + alan_farki(K_[i]["ilan"], once.get("_alan") or {})
         kaydet(Path(a.out, "SONRA", i + ".json"), K_[i])
         if k:
             kotu[f"{P['cift']} {i}"] = k

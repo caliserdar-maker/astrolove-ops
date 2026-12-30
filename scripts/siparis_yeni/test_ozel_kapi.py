@@ -77,9 +77,10 @@ def ikitelefon():
     C = uret("c", "ikitelefon", ["Scorpio", "Al", "Pisces", "Maximiliana", "Emerald Night"])
     E = uret("e", "ikitelefon", ["Virgo", "Lian", "Taurus", "Olivia", "Midnight Blue"])           # bir harf farkli
     F = uret("f", "ikitelefon", ["Aries", "Liam", "Virgo", "Olivia", "Midnight Blue"])           # birlesme cizgisini yatik kesen sembol
-    H1 = uret("g", "ikitelefon", ["Gemini", "Olivia", "Virgo", "Liam", "Midnight Blue"])          # ince cizgili sembol
-    H2 = uret("h", "ikitelefon", ["Leo", "Olivia", "Libra", "Liam", "Deep Black"])                # birlesme cizgisi elle secildi (30 Ara)
-    for n, d in zip("abcefgh", (A, B, C, E, F, H1, H2)):
+    H1 = uret("g", "ikitelefon", ["Gemini", "Al", "Virgo", "Mo", "Midnight Blue"])                # ince cizgili sembol + kisa isim: altinin yalniz parlak sirti olculur
+    H2 = uret("h", "ikitelefon", ["Leo", "Al", "Libra", "Bo", "Deep Black"])                      # birlesme cizgisi elle secildi (30 Ara)
+    H3 = uret("i", "ikitelefon", ["Cancer", "José", "Libra", "Max", "Emerald Night"])             # sag isim koyu altin (28 Ara'da yanlis alarm)
+    for n, d in zip("abcefghi", (A, B, C, E, F, H1, H2, H3)):
         t(f"iki telefon {n}: dogru dosyalar gecer", kapi(d)[0] == 0, kapi(d))
     f = lambda k, x: next(k.glob(f"*{x}*"))
     L, R, H = "Screen_Left", "Screen_Right", "Home"
@@ -110,7 +111,9 @@ def ikitelefon():
             return a
         return g
     gri, koyu = (lambda p: np.repeat(p.mean(2, keepdims=True), 3, 2)), (lambda p: p * .8)
-    for n, d in (("ikizler + basak", H1), ("aslan + terazi", H2)):
+    for n, d in (("ikizler + basak", H1), ("aslan + terazi", H2), ("yengec + terazi", H3)):
+        kotu(f"{n}: isim altini gri", d, "sol: isim rengi", lambda k: ciz(f(k, L), boya(2560, 2700, gri)))
+        kotu(f"{n}: isim altini beste bir koyu", d, "sag: isim rengi", lambda k: ciz(f(k, R), boya(2560, 2700, koyu)))
         kotu(f"{n}: kucuk sembol gri", d, "sol: kucuk sembol rengi", lambda k: ciz(f(k, L), boya(2180, 2500, gri)))
         kotu(f"{n}: kucuk sembol beste bir koyu", d, "sag: kucuk sembol rengi", lambda k: ciz(f(k, R), boya(2180, 2500, koyu)))
     SOL = np.asarray(Image.open(f(B / "o", L)).convert("RGB"))

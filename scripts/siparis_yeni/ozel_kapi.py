@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import unicodedata
@@ -64,21 +65,38 @@ def renk_ayni(a, m, bek, pay=30, ic=5):
     return bool(np.abs(r - np.array(bek)).max() <= pay), [round(float(v)) for v in r]
 
 
-def sembol_rengi(a, m, T, cift, renk, pay=30):
-    """sembolun ic pikselleri, ciftin onayli ciziminin AYNI boya kucultulmus halinin rengi mi. Sabit hedef yaniltiyordu: ince cizgili sembol (Ikizler + Basak) kucukken yalniz parlak sirti olculur, dogru dosya 35 fark verirdi"""
+def cizim_rengi(a, m, q, renk, T, pay=30, ic=5):
+    """maskenin ic pikselleri, ayni cizimin (q: renk x saydamlik + saydamlik) AYNI boya kucultulmus halinin renginde mi. Sabit hedef yaniltiyordu: altin sirtta parlak, kenarda koyudur;
+    ince cizgi (kucuk Ikizler + Basak sembolu, kisa isim) yalniz parlak sirtiyla olculur, dogru dosya 41'e kadar fark verirdi (28 Ara, 78 cift)"""
     y, x = np.nonzero(m)
     if x.size < 50:
         return False, None
-    q = sembol_cizimi(str(T / f"semboller78/{cift}_ana.png"))
     kutu = (slice(y.min(), y.max() + 1), slice(x.min(), x.max() + 1))
     m = m[kutu]
     q = cv2.resize(q, m.shape[::-1], interpolation=cv2.INTER_AREA)
-    c = beklenen_zemin(renk, 9, 9, T)[4, 4]
-    k = cv2.erode(cv2.copyMakeBorder(m.astype(np.uint8), 5, 5, 5, 5, cv2.BORDER_CONSTANT), np.ones((5, 5), np.uint8))[5:-5, 5:-5] > 0
+    k = cv2.erode(cv2.copyMakeBorder(m.astype(np.uint8), 5, 5, 5, 5, cv2.BORDER_CONSTANT), np.ones((ic, ic), np.uint8))[5:-5, 5:-5] > 0
     if k.sum() <= 50:
         return False, None
+    c = beklenen_zemin(renk, 9, 9, T)[4, 4]
     r, b = np.median(a[kutu][k], 0), np.median((q[..., :3] + (1 - q[..., 3:]) * c)[k], 0)
     return bool(np.abs(r - b).max() <= pay), ([round(float(v)) for v in r], [round(float(v)) for v in b])
+
+
+def sembol_rengi(a, m, T, cift, renk, pay=30):
+    return cizim_rengi(a, m, sembol_cizimi(str(T / f"semboller78/{cift}_ana.png")), renk, T, pay)
+
+
+@functools.lru_cache(None)
+def isim_cizimi(T, cift, isim):
+    """isim, bu ciftin altiniyla (kapinin kendi cizimi; altin_beklenen.py)"""
+    al = yazi_maske(isim, T / "standart/SON/kod/run/Cinzel-VF.ttf", 700, .10, esik=None)
+    y, x = np.nonzero(al > 128)
+    al = al[y.min() - 9:y.max() + 10, x.min() - 9:x.max() + 10].astype(np.float32) / 255
+    with tempfile.TemporaryDirectory() as g:
+        np.savez(f"{g}/a.npz", isim=al, isim_genis=0)
+        subprocess.run([sys.executable, str(Path(__file__).with_name("altin_beklenen.py")), str(T), cift, f"{g}/a.npz", f"{g}/b.npz"], check=True, stdout=subprocess.DEVNULL)
+        r = np.load(f"{g}/b.npz")["isim_yeni"].astype(np.float32)
+    return np.dstack([r * al[..., None], al])[9:-9, 9:-9]
 
 
 @functools.lru_cache(4)
@@ -97,7 +115,15 @@ ALTIN_RENK, ISIM_KOYU = {True: (210, 148, 38), False: (210, 148, 38)}, (1, 27, 7
 KOYU = {"LC": (1, 27, 73), "PW": (1, 27, 73)}
 YAZI_RENK = {"MB": (1, 27, 73), "BN": (54, 3, 11), "EN": (1, 48, 36), "DB": (0, 0, 0), **KOYU}                    # PDF urunlerinde siparis renginin koyu yazisi
 
-TEL_PAY = 20           # Iki Telefon'da sembolun renk payi. 30'du: bir ciftte beste bir koyulmus sembol geciyordu (28 Ara). Dogru dosyada en cok 16 fark (468 deneme: 78 cift x 6 renk, kosu 52276637744)
+
+TEL_PAY = 20           # Iki Telefon'da altinin renk payi. 30'du: bir ciftte beste bir koyulmus sembol geciyordu (28 Ara). Dogru dosyada en cok 16 fark (468 deneme: 78 cift x 6 renk, kosu 52276637744)
+
+
+def isim_rengi(a, m, T, cift, isim, renk):
+    """koyu zeminde isim: kendi ciziminden en cok TEL_PAY uzak VE onaylanan altina genis sinirla (50; dogru dosyada en cok 37, kosu 52276637744) yakin. Ikincisi uretimin boya tablosundan bagimsizdir: tablo bozulursa cizim de onunla kayar"""
+    o, r = cizim_rengi(a, m, isim_cizimi(T, cift, isim), renk, T, TEL_PAY)
+    g, h = renk_ayni(a, m, ALTIN_RENK[False], 50)
+    return o and g, (r, h)
 
 
 def ikitelefon(i, T, K):
@@ -141,7 +167,7 @@ def ikitelefon(i, T, K):
         y, x = np.nonzero(m)
         yer = [round(float(v)) for v in (x.min() - 14, x.max() + 15 - m.shape[1], y.min() - 14, y.max() + 15 - m.shape[0])] if x.size else [99] * 4
         o[f"{s}: isim yeri ve boyu"] = (max(map(abs, yer)) <= 6, yer)
-        o[f"{s}: isim rengi"] = renk_ayni(JA[kutu], m, ISIM_KOYU if acik else ALTIN_RENK[False])
+        o[f"{s}: isim rengi"] = renk_ayni(JA[kutu], m, ISIM_KOYU) if acik else isim_rengi(JA[kutu], m, T, i["cift"], i[f"isim{n + 1}"], renk)
         bos[kutu] = False
         g, olcu, alan = yay(J, cx, 2354.6, 165.2, 7, 130)
         o[f"{s}: kucuk yay"] = (g, olcu)
@@ -366,6 +392,17 @@ def gelinoyun(i, T, K):
         return _gelinoyun(i, T, K, Path(g))
 
 
+def sembol_seridi(J):
+    """8. karttaki "burc + burc = sembol" satiri (1200 en). Yeri isim uzunluguna gore kayar: sabit 600-800 seridi iki uzun isimde simgelerin altini kesip dogru dosyayi durduruyordu (28 Ara).
+    Serit, soldaki iki burcun oldugu yerde yazi satirindan yuksek tek murekkep bandidir. Olcum 30 Ara, 5 cift, 6 renk, kisa ve en uzun isimler: ust kenar 602-637 (krem, beyaz), 632-665 (koyu renkler), boy 140-141; sinirlar bunun cevresi. Sekil sinirlari ayni."""
+    s = J[500:960, 60:640]
+    r = np.flatnonzero(s.any(1) & (s.mean(1) < .95))
+    band = [b for b in np.split(r, np.flatnonzero(np.diff(r) > 3) + 1) if b.size and np.ptp(b) + 1 >= 90]
+    if len(band) != 1 or not (590 <= 500 + band[0][0] <= 677 and 130 <= np.ptp(band[0]) + 1 <= 152):
+        return J[:1]
+    return J[500 + band[0][0] - 4:500 + band[0][-1] + 5]
+
+
 def _gelinoyun(i, T, K, g):
     d, E = pdf_kapi.duz, i["etkinlik"]
     A, B, SA, SB = d(i["isim1"]), d(i["isim2"]), i["burc1"], i["burc2"]
@@ -415,7 +452,7 @@ def _gelinoyun(i, T, K, g):
             J = altin(a, r)
             o[f"{r}: kapak karti halkasi"], J = (lambda v: (v[0], v[1]))(yay(J, 600, 500, 402, 10, 131.5)), J
             o[f"{r}: kapak karti sembolu"] = ayni(J & (uzaklik(J.shape, 600, 500)[0] <= 300), alfa_maske(str(T / f"semboller78/{i['cift']}_ana.png")), 200, 3)
-            k8 = altin(P["kart"].resim(7, 1200), "LC")[600:800, 60:1140]          # soldan saga: 1. burc, arti, 2. burc, esittir, ciftin sembolu
+            k8 = sembol_seridi(altin(P["kart"].resim(7, 1200), "LC"))[:, 60:1140]      # soldan saga: 1. burc, arti, 2. burc, esittir, ciftin sembolu
             u = np.flatnonzero(k8.any(0))
             grup = np.split(u, np.flatnonzero(np.diff(u) > 12) + 1)
             for m, b in ((1, SA), (2, SB)):
