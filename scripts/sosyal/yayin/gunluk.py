@@ -331,15 +331,28 @@ def dogrudan(http, x, yerel, k, uyku):
     return satir, medya, g
 
 
-def niyet_silinir(p, e):
+def niyet_silinir(p, e, sha=None):
     """Yalniz gonderinin KESIN acilmadigi hatada niyet silinir (sonraki kosu yeniden dener); suphede niyet kalir."""
-    if e.belirsiz:
+    if e.belirsiz and p != "tiktok":                              # tiktokta kanit aracin kendi defteridir
         return False
     if p in ("instagram", "youtube"):
         return H.niyet_silinir(p, e)
     if p == "threads":
         return "threads_publish" not in str(e)
+    if p == "tiktok":
+        return tiktok_gitmedi(sha)
     return False
+
+
+def tiktok_gitmedi(sha):
+    """TikTok araci kendi defterine niyeti createPost'tan ONCE yazar. Defter okunuyor ve dosya defterde yoksa istek gonderilmedi."""
+    try:
+        if T.KAYIT_AD not in ortak.rclone("lsf", f"{ortak.RCLONE_REMOTE}:{T.KAYIT_KLASOR}", "--files-only").splitlines():
+            return False
+        k = json.loads(ortak.drive_oku(f"{T.KAYIT_KLASOR}/{T.KAYIT_AD}"))
+    except (ValueError, Hata):
+        return False
+    return bool(sha) and isinstance(k, dict) and bool(k) and sha not in k
 
 
 def pin_girdi(x, kanal_id, pano, varlik, simdi):
@@ -408,7 +421,14 @@ def paylas_bir(http, x, yerel, kayit, anahtar, simdi, dizin, uyku):
         if p in BUFFER:
             if p == "tiktok":
                 niyet()
-                gid = tiktok_gonder(http, anahtar, x, yerel, simdi, dizin)
+                for i in range(3):                               # okuma istegi takilirsa ayni kosuda 2 kez daha denenir; istek gittiyse asla
+                    try:
+                        gid = tiktok_gonder(http, anahtar, x, yerel, simdi, dizin)
+                        break
+                    except Hata as e:
+                        if i == 2 or "API istegi basarisiz" not in str(e) or not tiktok_gitmedi(x["medya"]["sha256"]):
+                            raise
+                        uyku(20)
             else:
                 gid = pin_gonder(Pin(http.o, pb.anahtar_temizle(anahtar)), x, yerel, simdi, niyet)
             kayit[no].update(durum="sirada", gonderi=gid)
@@ -423,7 +443,7 @@ def paylas_bir(http, x, yerel, kayit, anahtar, simdi, dizin, uyku):
         niyet()
         gid = MODUL[p].yayinla(http, k, satir, medya, uyku)
     except Hata as e:
-        if (kayit.get(no) or {}).get("durum") == "niyet" and niyet_silinir(p, e):
+        if (kayit.get(no) or {}).get("durum") == "niyet" and niyet_silinir(p, e, kayit[no]["sha256"]):
             del kayit[no]
             defter_yaz(KAYIT_AD, kayit)
         raise
@@ -476,7 +496,14 @@ def paylas(http, dizin, anahtar, simdi, uyku=time.sleep):
         hata = buffer_izle(http, anahtar, kayit)
     except Exception as e:                                      # Buffer okunamazsa obur platformlar durmaz
         hata = [f"Buffer sirasi okunamadi: {ortak.temizle(str(e))[:200]}"]
+    acilan = [n for n, v in kayit.items() if v.get("platform") == "tiktok" and v.get("durum") == "niyet" and tiktok_gitmedi(v.get("sha256"))]
+    for n in acilan:
+        del kayit[n]
+        log(f"{n}: onceki kosuda istek hic gonderilmemis (TikTok defterinde yok), satir yeniden denenir")
+    if acilan:
+        defter_yaz(KAYIT_AD, kayit)
     git, gec = sirada(plan, onay, kayit, simdi, deneme)
+    basla = time.monotonic()
     for x in gec:
         kayit[x["no"]] = {"kod": kod(x), "durum": "kacti", "platform": x["platform"], "utc": utc()}
         hata.append(f"{x['no']}: son saati gecti, paylasilmadi")
@@ -484,7 +511,7 @@ def paylas(http, dizin, anahtar, simdi, uyku=time.sleep):
         defter_yaz(KAYIT_AD, kayit)
     for x in git:
         try:
-            paylas_bir(http, x, medya_indir(x, dizin), kayit, anahtar, simdi, dizin, uyku)
+            paylas_bir(http, x, medya_indir(x, dizin), kayit, anahtar, simdi + timedelta(seconds=time.monotonic() - basla), dizin, uyku)
         except Exception as e:                                  # bir platformun hatasi obur platformu durdurmaz; niyet yazildiysa satir kilitli kalir
             e = ortak.temizle(f"{'' if isinstance(e, Hata) else type(e).__name__ + ': '}{e}")
             hata.append(f"{x['no']}: {e}")
@@ -557,6 +584,21 @@ def onayla(satirlar, kosu):
     return 0
 
 
+FB_METRIK = ("blue_reels_play_count", "fb_reels_total_plays", "post_video_avg_time_watched", "post_video_view_time", "post_video_social_actions")
+
+
+def sayilar(http, p, no, k):
+    if p != "facebook":
+        return istatistik.oku(http, {"platform": p, "sonuc_no": no}, k)
+    out = {}
+    for m in FB_METRIK:                                         # tek tek: kaldirilmis bir metrik oburlerini dusurmesin
+        try:
+            out.update(istatistik._insights(http, f"{facebook.BASE}/{no}/video_insights", k["token"], m))
+        except Hata as e:
+            out[m] = f"OKUNAMADI: {str(e)[:80]}"
+    return out
+
+
 def olc(http, anahtar, simdi):
     kayit, out, kim = defter_oku(KAYIT_AD), [], {}
     try:                                                        # TikTok / Pinterest sirasinin sonucu zamanli kosu kapaliyken de buradan okunur
@@ -572,7 +614,7 @@ def olc(http, anahtar, simdi):
         try:
             kim.setdefault(p, None)
             kim[p] = kim[p] or kimlik.oku(p)
-            for ad, d in istatistik.oku(http, {"platform": p, "sonuc_no": str(v["gonderi"])}, kim[p]).items():
+            for ad, d in sayilar(http, p, str(v["gonderi"]), kim[p]).items():
                 out.append([n, p, ad, d, v.get("link")])
         except Hata as e:
             out.append([n, p, "OKUNAMADI", str(e)[:120], v.get("link")])

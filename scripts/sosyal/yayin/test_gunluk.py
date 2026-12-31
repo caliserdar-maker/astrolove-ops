@@ -289,6 +289,47 @@ sifirla()
 o = O()
 kontrol("gune ozel satir son saatinden sonra gitmez, obur ikisi gider", kos(o, G.zaman({"zaman": "2027-01-01 05:10"})) == 1 and sorted(o.yaz) == ["instagram", "youtube"]
         and {n for n, v in D(G.KAYIT_AD).items() if v["durum"] == "kacti"} == {f"20261231-{y}" for y in ("facebook", "threads", "tiktok")})
+TKY, TSHA = f"{G.T.KAYIT_KLASOR}/{G.T.KAYIT_AD}", next(x for x in PLAN if x["platform"] == "tiktok")["medya"]["sha256"]
+
+
+def tt_hata(n, defter=None):
+    """Ilk n cagri zaman asimi; defter verilirse istek gitmis gibi TikTok defterine niyet yazilir."""
+    CAG = []
+
+    def f(*a):
+        CAG.append(1)
+        if len(CAG) <= n:
+            if defter:
+                DRIVE[TKY] = json.dumps(defter)
+            raise G.Hata("Buffer API istegi basarisiz (ReadTimeout)", belirsiz=bool(defter))
+        return "b1"
+    G.tiktok_gonder = f
+    return CAG
+
+
+ESKI = {"0" * 64: {"post_id": "e"}}
+sifirla()
+DRIVE[TKY], CAG = json.dumps(ESKI), tt_hata(1)
+kontrol("TikTok okuma istegi takilirsa ayni kosuda yeniden denenir", kos(O()) == 0 and len(CAG) == 2 and D(G.KAYIT_AD)["20261231-tiktok"]["durum"] == "sirada")
+sifirla()
+DRIVE[TKY], CAG = json.dumps(ESKI), tt_hata(9)
+kontrol("TikTok hic gitmediyse kilit kalmaz", kos(O()) == 1 and len(CAG) == 3 and "20261231-tiktok" not in D(G.KAYIT_AD))
+sifirla()
+CAG = tt_hata(1, {**ESKI, TSHA: {"post_id": None}})
+DRIVE[TKY] = json.dumps(ESKI)
+rc = kos(O())
+kontrol("TikTok istegi gitmis olabilirse kilitli kalir, yeniden denenmez", rc == 1 and len(CAG) == 1 and D(G.KAYIT_AD)["20261231-tiktok"]["durum"] == "niyet"
+        and kos(O()) == 0 and len(CAG) == 1)
+DRIVE[TKY] = "bozuk"
+kontrol("TikTok defteri okunamazsa kilit acilmaz", not G.tiktok_gitmedi(TSHA))
+del DRIVE[TKY]
+kontrol("TikTok defteri yoksa kilit acilmaz", not G.tiktok_gitmedi(TSHA))
+sifirla()
+DRIVE[TKY], CAG = json.dumps(ESKI), tt_hata(0)
+DRIVE[f"{G.KLASOR}/{G.KAYIT_AD}"] = json.dumps({"20261231-tiktok": {"kod": "x", "durum": "niyet", "platform": "tiktok", "sha256": TSHA, "bildirildi": True}})
+kontrol("onceki kosudan kilitli kalan TikTok satiri, istek gitmediyse acilir ve gider", kos(O()) == 0 and len(CAG) == 1 and D(G.KAYIT_AD)["20261231-tiktok"]["durum"] == "sirada")
+del DRIVE[TKY]
+G.tiktok_gonder = sahte_tt
 sifirla()
 o = O()
 GB, G.buffer_izle = G.buffer_izle, lambda *a: 1 / 0
