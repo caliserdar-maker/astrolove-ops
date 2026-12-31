@@ -169,8 +169,9 @@ for m_, y_ in (("PATCH", "/shops/1/listings/5"), ("DELETE", "/shops/1/sections/9
         ok = str(e.code).startswith("YASAK")
     kontrol(f"izin: {m_} {y_} YASAK", ok)
 
-# ================================================ 28 Ara 2026: 20 ad, gercek liste ve gercek canli hal
-K.LISTE, K.liste, K.dokunulmaz, K.plan_bolumu = GERCEK, _liste, _dokunulmaz, _pb
+# ================================================ 28 Ara 2026: 20 ad, o listenin donmus kopyasi ve gercek canli hal. 1 Oca'nin 7 yeni adi (gercek liste) asagida.
+K.LISTE, K.liste, K.dokunulmaz, K.plan_bolumu = BURASI / "testdata_magaza_bolumleri_20.json", _liste, _dokunulmaz, _pb
+GERI_ASIL = K.LISTELER["geri"]; K.LISTELER["geri"] = "testdata_magaza_bolumleri_geri_20261228.json"
 CANLI28 = json.loads((BURASI / "testdata_magaza_canli_20261228.json").read_text(encoding="utf-8"))
 ONAYLI = ["Printed Couple Posters", "Printed Zodiac Posters", "Digital Posters", "2027 Calendars", "Long Distance Love Set", "Eclipse Guides", "Funny Gifts & Door Signs", "Couple Games", "Date Night Cards", "Venus & Mars Signs",
           "Draw Your Constellation", "Venus Rose Posters", "Our Chord: MP3 & Poster", "Love Countdowns", "Full Moon Letters", "Zodiac Wedding Toasts", "Bridal Shower Games", "Zodiac Gift Tags", "Couple Phone Wallpapers", "Cat & Dog Posters"]
@@ -230,7 +231,71 @@ kontrol("geri listesi ayni ilanlari ve ayni bolumleri tanir", {i for b in GERI["
 isakis = (BURASI.parents[1] / ".github/workflows/magaza-bolum.yml").read_text(encoding="utf-8")
 kontrol("is akisi: liste girdisi betikteki adlarla ayni ve betige gider", f"options: [{', '.join(K.LISTELER)}], default: guncel" in isakis and '--liste "$LISTE"' in isakis)
 
+# ================================================ 1 Oca 2027: 7 yeni ad, 25 tasima; gercek liste, gercek geri listesi
+B20, HEDEF20 = B, HEDEF
+K.LISTE = GERCEK; K.LISTELER["geri"] = GERI_ASIL
+B = K.liste(); HEDEF = {i: b["ad"] for b in B for i in b.get("ilanlar", [])}
+GERI = json.loads((BURASI / GERI_ASIL).read_text(encoding="utf-8")); YER31 = {i: b["no"] for b in GERI["bolumler"] for i in b.get("ilanlar", [])}
+YEDI = {"Bridal Shower Games": "Party Games & Printables", "Full Moon Letters": "PDF Planners & Journals", "Zodiac Wedding Toasts": "Wedding Printables", "Long Distance Love Set": "Printables for Couples", "Eclipse Guides": "Stargazing & Eclipses",
+        "Zodiac Gift Tags": "Cards & Tags to Download", "Venus & Mars Signs": "Astrology PDF Guides"}          # Serdar 1 Oca 2027 00:09 "Evet"
+# onaylanan 25 tasima, elle yazildi (listeden uretilmez)
+TASI25 = {**dict.fromkeys(["4652644433", "4652640176"], "Party Games & Printables"), **dict.fromkeys(["4652633418", "4652683312", "4652690425", "4652655808"], "PDF Planners & Journals"), **dict.fromkeys(["4652659177", "4652641845"], "Wedding Printables"),
+          **dict.fromkeys(["4647845919", "4652615091", "4652655090", "4652627383", "4652619466", "4652720170", "4652639443"], "Printables for Couples"), **dict.fromkeys(["4652657643", "4652658475"], "Stargazing & Eclipses"),
+          **dict.fromkeys(["4652645083", "4652647832", "4652653869", "4652684884", "4652650256"], "Cards & Tags to Download"), **dict.fromkeys(["4652672960", "4652673842", "4652634172"], "Astrology PDF Guides")}
+DOLUNAY, GELIN = "4647845919", "4647665612"
+AD31 = {b["ad"]: b["no"] for b in GERI["bolumler"]}
+kontrol("yeni liste: 20 bolum, numaralar ve sira ayni, yalniz onaylanan 7 ad degisik", [(b["no"], YEDI.get(b["ad"], b["ad"])) for b in GERI["bolumler"]] == [(b["no"], b["ad"]) for b in B] and len(B) == 20 and sorted(AD31) == sorted(ONAYLI))
+
+
+def magaza31(**kw):
+    """31 Ara aksami: 20 ad canlida, Gelin Partisi disindaki her urun yayinda (hafiza kaydi; Etsy'den kuru kosu dogrular)."""
+    s = Magaza(**kw)
+    s.S = [dict(shop_section_id=n, title=html.escape(a), rank=i) for i, (a, n) in enumerate(AD31.items())]
+    s.L = {i: dict(listing_id=int(i), state="draft" if i == GELIN else "active", shop_section_id=n, title="t" + i, description="d", views=1, price=dict(amount=1)) for i, n in YER31.items()}
+    return s
+
+
+s = magaza31(); r, c = kos(s, "kuru", "", ""); P31 = c.get("PLAN.json", {})
+kontrol("7 ad kuru: yazim yok, 7 ad, yeni bolum yok, tam onaylanan 25 ilan", r == 0 and not s.yazim and {e: y for _, e, y in P31["ad_degisecek"]} == YEDI and not P31["acilacak"] and P31["tasinacak"] == TASI25 and not P31["listede_olmayan"] and not P31["sayim_farki"], (r, P31))
+once = copy.deepcopy(s.L); r, c = kos(s, "yaz", DOLUNAY)
+kontrol("7 ad pilot: 7 PUT + yalniz Dolunay'in bolumu; baska ilana yazilmaz; ilk yazim bos bolum", r == 0 and [m for m, *_ in s.yazim] == ["PUT"] * 7 + ["PATCH"] and s.yazim[0][2]["title"] == "Party Games & Printables" and s.yazim[-1][1].endswith(DOLUNAY)
+        and s.ad() == {YEDI.get(a, a): n for a, n in AD31.items()} and [i for i in s.L if s.L[i]["shop_section_id"] != once[i]["shop_section_id"]] == [DOLUNAY], (r, s.yazim))
+r, c = kos(s, "yaz")
+kontrol("7 ad kalanlar: 24 ilan, hepsi onaylanan yerinde; taslak Gelin Partisi'ne dokunulmaz; yeniden kosu yazmaz", r == 0 and len(s.yazim) == 32 and all(s.L[i]["shop_section_id"] == s.ad()[a] for i, a in TASI25.items()) and s.L[GELIN] == once[GELIN]
+        and all(s.L[i]["shop_section_id"] == once[i]["shop_section_id"] for i in s.L if i not in TASI25) and kos(s, "yaz")[0] == 0 and len(s.yazim) == 32, (r, len(s.yazim)))
+r, _ = kos(s, "yaz", liste="geri")
+kontrol("7 ad geri alma: 20 eski ad ve 25 ilanin eski yeri", r == 0 and s.ad() == AD31 and {i: L["shop_section_id"] for i, L in s.L.items()} == YER31, r)
+s = magaza31(kes=4); r, _ = kos(s, "yaz", DOLUNAY); s.kes = None; r2, _ = kos(s, "yaz", liste="geri"); kontrol("7 ad yarida kesilirse geri alinir", r != 0 and r2 == 0 and s.ad() == AD31, (r, r2))
+s = magaza31(fazla=[dict(listing_id=8, state="active", title="Bes yeni urunden biri", shop_section_id=62220291)]); r, _ = kos(s, "yaz", DOLUNAY)
+kontrol("yeni urun adlardan once yayina girerse (numarasi listede yok) DUR, hicbir sey yazilmaz", "beklenmeyen yayindaki ilan" in str(r) and not s.yazim, r)
+s = magaza31(); r, _ = kos(s, "yaz"); kontrol("adlar degismeden ilan=hepsi DUR (once pilot)", "pilot" in str(r) and not s.yazim, r)
+s = magaza31(kes=8); r, _ = kos(s, "yaz", DOLUNAY); s.kes = None; n = len(s.yazim); r2, _ = kos(s, "yaz"); n2 = len(s.yazim)
+r3, _ = kos(s, "yaz", DOLUNAY); r4, _ = kos(s, "yaz")
+kontrol("pilot adlardan sonra, ilani tasimadan kesilirse hepsi DUR ve 0 yazim; yeniden pilot, sonra hepsi calisir", r != 0 and "pilot" in str(r2) and n2 == n and r3 == r4 == 0 and all(s.L[i]["shop_section_id"] == s.ad()[a] for i, a in TASI25.items()), (r, r2, r3, r4))
+for ad_, i_, d_ in (("onaylanmayan ilan (Gelin Partisi baska bolumde yayina girmis)", GELIN, dict(state="active", shop_section_id=59765723)), ("onaylanan ilan beklenen bolumde degil", "4652657643", dict(shop_section_id=62207404))):
+    s = magaza31(); s.L[i_].update(d_); r, _ = kos(s, "yaz", DOLUNAY); r2, c2 = kos(s, "kuru", "", "")
+    kontrol(f"{ad_}: yaz DUR, hicbir sey yazilmaz; kuru gosterir", "onayli tasima" in str(r) and not s.yazim and r2 == 0 and list(c2["PLAN.json"]["onaysiz_tasima"]) == [i_], (r, c2.get("PLAN.json", {}).get("onaysiz_tasima")))
+s = magaza31(); kos(s, "yaz", DOLUNAY); r, _ = kos(s, "yaz", liste="geri"); kontrol("7 ad: pilottan sonra geri alma", r == 0 and s.ad() == AD31 and {i: L["shop_section_id"] for i, L in s.L.items()} == YER31, r)
+s = magaza31(); kos(s, "yaz", DOLUNAY); s.fazla.append(dict(listing_id=8, state="active", title="Butce defteri", shop_section_id=62220291)); n = len(s.yazim)
+kontrol("bes yeni urun kalan 24'ten once yayina girerse yaz da geri de DUR (once 24 tasinir)", all("beklenmeyen yayindaki ilan" in str(kos(s, "yaz", liste=l_)[0]) for l_ in ("guncel", "geri")) and len(s.yazim) == n)
+kontrol("tasima_onay = elle yazilan 25 ilan ve bugunku yerleri", json.loads(GERCEK.read_text(encoding="utf-8"))["tasima_onay"] == {i: YER31[i] for i in TASI25})
+s = magaza31(); n_ = [0]; _iste = s.request
+s.request = lambda *a, **k: (n_.__setitem__(0, n_[0] + 1), _iste(*a, **k))[1]
+hak = []
+for mod_, i_ in (("kuru", ""), ("yaz", DOLUNAY), ("yaz", "hepsi")):
+    n_[0] = 0; kos(s, mod_, i_); hak.append(n_[0])
+print("istek sayisi (sahte magaza, ana bolumlerin ek sayfalari haric): deneme, pilot, kalan =", hak)
+# taslak araci: yayindaki her urun, tasinmadan once ve sonra kendi kontrolunden gecer; bes yeni urun dogru numaraya acilir
+J27 = {b["ad"]: b["no"] for b in B}
+kabul27 = lambda u, j: D.bolum_sec(dict(json.loads((BURASI / f"dijital_{u}.json").read_text(encoding="utf-8")), urun=u), j)     # noqa: E731
+eskiyer = {u: b["no"] for b in GERI["bolumler"] for u in b.get("planlar", [])}
+kotu = [(u, a) for b in B for u in b.get("planlar", []) if u in eskiyer and u in D.URUNLER for a, j in (("once", AD31), ("sonra", J27)) if eskiyer[u] not in kabul27(u, j)[1] or b["no"] != kabul27(u, j)[0]]
+kontrol("taslak araci: her urunun bugunku ve yeni bolumu kabul, ad degismeden once de", not kotu, kotu)
+kontrol("bes yeni urun: ad degismeden once ve sonra ayni dogru numara", all(kabul27(u, j)[0] == n for u, n in dict(borc=62220291, butce=62220291, dugun=62207402, gunu=62207406, bebek=62207406).items() for j in (AD31, J27)))
+kontrol("geri listesi ayni ilanlari ve bolumleri tanir", set(YER31) == set(HEDEF) and {b["no"] for b in GERI["bolumler"]} == {b["no"] for b in B})
+
 # ------------------------------------------------ taslak / yayin araci: ad degismeden once ve sonra
+B, HEDEF = B20, HEDEF20
 P = dict(bolum="Couple Printable Art", urun="merkur")
 
 
@@ -256,6 +321,7 @@ kontrol("Etsy'deki 19 dijital urunun bugunku bolumu kabul", len(PLAN_NO) == 19 a
 kontrol("kedi / kopek plani Cat & Dog Posters numarasini tasir", all(json.loads((BURASI / f"{u}.json").read_text(encoding="utf-8"))["bolum_yeni"] == J20["Cat & Dog Posters"] for u in ("set_kedi", "set_kopek")))
 
 # ------------------------------------------------ her urunun bir bolumu var
+B = K.liste()
 plan = K.planlar()
 liste = [u for b in B for u in b.get("planlar", [])]
 kontrol("yersiz listesindeki her planin gercekten bolumu yok", set(json.loads(GERCEK.read_text(encoding="utf-8"))["yersiz"]) <= set(K.plansiz()), K.plansiz())
