@@ -101,10 +101,10 @@ if URUN == "ikitelefon":
             and [o["label"] for o in U["sorular"][4]["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
 elif URUN == "onikiev":
     kontrol("plan: 13 etiket, 16.24 USD (yuzde 20 indirimle 12.99), dosya yok, 11 gorsel sirali, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), U["when_made"], U["gecici"]) == (13, 16.24, 12.99, 0, "made_to_order", False)
-            and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 12)])
+            and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}{'_b' * (i in (3, 6, 9, 10))}.jpg" for i in range(1, 12)])
     kontrol("plan: kategori, bolum, adet ve ozellikler bulusma planiyla ayni", all(U[a] == json.loads((BURASI / "dijital_bulusma.json").read_text(encoding="utf-8"))[a] for a in ("kategori", "bolum", "adet", "ozellikler")))
     kontrol("plan: baslik ve urun sayilari sabit", U["baslik"] == "Zodiac Couple Question Game, Personalized Printable Date Night Activity, Astrology Anniversary Gift, Digital Download"
-            and all(x in U["aciklama"] for x in ("with 156 prompts for date night", "21 pages and 156 prompts, 144 in the twelve houses and 12 on the page for your pair", "Five PDF files", "you play 18 of the 144 house prompts", "within 1 business day")))
+            and all(x in U["aciklama"] for x in ("with 156 prompts for date night", "21 pages and 156 prompts, 144 in the twelve houses and 12 on the page for your pair", "Five PDF files", "you play 18 of the 144 house prompts", "within 12 hours of your complete order")))
     kontrol("plan: soru sirasi ve isim siniri", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [
         ("1st person: zodiac sign", None), ("1st person: first name", 12), ("2nd person: zodiac sign", None), ("2nd person: first name", 12), ("Color", None)])
     kontrol("plan: 12 burc iki listede ayni, 6 onayli renk", U["sorular"][0]["options"] == U["sorular"][2]["options"] and len(U["sorular"][0]["options"]) == 12
