@@ -180,8 +180,10 @@ kontrol("her urun icin tek yayin istegi", all(sum(k == (u, "PATCH") for k in x.m
 kontrol("her urunun durumu Drive'a yazildi", all(x.drive_durum(u) == x.durum(u) and x.durum(u)["yayin_deneme"] for u in SIRA) and x.drive_durum(ILK) is None)
 top = x.tahmin
 kontrol(f"harcanan istek ({x.m.n}) on_kontrol'un tahmininin altinda ({top}); kota tam tahmin kadarken de hepsi biter", x.m.n < top)
-y_ = Deney(Magaza(kota=top + E.KOTA_SINIRI + 40)); r = y_.kos()          # 40: ilk urunun okunmasi
+y_ = Deney(Magaza(kota=top + 3 * S.LISTE_ISTEK + E.KOTA_SINIRI + 40)); r = y_.kos()          # 40: ilk urunun okunmasi
 kontrol("kota sinirda: parti yarida kalmaz", r == 0 and y_.m.hal() == ["active"] * 4)
+y_ = Deney(Magaza(kota=top + 3 * 120 + E.KOTA_SINIRI - 1)); r = str(y_.kos())
+kontrol("aradaki beklemelerin hakki (3 x 120) da bastan istenir: eksikse hicbiri baslamaz", "kalan kota" in r and not y_.m.yazan)
 x2 = Deney(); r = x2.kos(f"{SIRA[0]},{SIRA[1]}")
 r2 = str(x2.kos(f"{SIRA[2]},{SIRA[3]}", ilk=SIRA[0]))
 kontrol("sirali yayinlanan urun sonraki partinin ilk urunu olamaz; tek basina yayinlanan yine olur", r == 0 and "tek basina yayinlanmamis" in r2 and x2.m.hal() == ["active", "active", "draft", "draft"] and x2.kos(f"{SIRA[2]},{SIRA[3]}") == 0)
@@ -230,6 +232,52 @@ def kapat(m, u, yontem, url):
         m.z[u].ilan[NO[u]]["state"] = "active"
 x = Deney(Magaza(once=kapat)); r = x.kos()
 kontrol("2. urun degisirken kendiliginden yayina cikarsa: yayin istegi yok, kalanlar baslamaz, YARIM ILAN alarmi", r == 1 and not x.m.z[SIRA[1]].govdeler and x.m.hal()[2:] == ["draft", "draft"] and any("YARIM ILAN" in s for s in x.log) and x.rapor()[0] == [S.YAYINDA, S.BELKI, S.BASLAMADI, S.BASLAMADI])
+
+# --- Etsy'nin ilan sayaci yayindan sonra geri kalir (31 Ara 2026: 285 ilan / sayac 284)
+def sayac(tur, fark=-1, urun=SIRA[0]):
+    """urun yayina girince active sayaci `tur` okuma boyunca `fark` kadar yanlis"""
+    h = {"basla": False, "kalan": tur}
+
+    def f(m, u, yontem, url):
+        if u == urun and yontem == "PATCH":
+            h["basla"] = True
+        liste = yontem == "GET" and url.endswith("/shops/1/listings")
+        if liste and h["basla"]:
+            m.z[ILK].kesik = fark if h["kalan"] > 0 else 0
+            h["kalan"] -= 1
+    return f
+
+
+uyku = []; S.time.sleep = uyku.append
+x = Deney(Magaza(once=sayac(3))); r = x.kos()
+kontrol(f"sayac bir sure geri kalir: beklenir, dort urun de yayinlanir ({uyku.count(S.LISTE_ARA)} bekleme)", r == 0 and x.m.hal() == ["active"] * 4 and any("bekleniyor" in s and "kesik okundu" in s for s in x.log) and uyku.count(S.LISTE_ARA) >= 4)
+for fark in (-1, 1):
+    uyku.clear(); x = Deney(Magaza(once=sayac(10 ** 6, fark))); r = x.kos(); hal, neden = x.rapor()
+    kontrol(f"sayac hic oturmaz ({fark:+d}): sinirli beklenir, 1 yayinda, kalanlara yazim yok", r == 1 and hal == [S.YAYINDA] + [S.BASLAMADI] * 3 and "oturmadi" in neden and uyku.count(S.LISTE_ARA) == S.LISTE_TUR - 1 and not {u for u, _ in x.m.yazan} & set(SIRA[1:]))
+
+
+def gidip_gelen(m, u, yontem, url, h={"n": 0, "basla": False}):          # bir tur temiz, bir tur kesik
+    h["basla"] = h["basla"] or (u, yontem) == (SIRA[0], "PATCH")
+    if yontem == "GET" and url.endswith("/shops/1/listings") and h["basla"]:
+        m.z[ILK].kesik = -1 if h["n"] % 6 == 5 else 0          # temiz tur 5 durum okur, sonraki turun ilk okumasi kesik
+        h["n"] += 1
+x = Deney(Magaza(once=gidip_gelen)); r = x.kos()
+kontrol("sayac gidip gelirse (ust uste iki temiz tur yok): kalanlar baslamaz", r == 1 and x.rapor()[0] == [S.YAYINDA] + [S.BASLAMADI] * 3 and "oturmadi" in x.rapor()[1] and any("temiz" in s for s in x.log))
+
+
+def bekle_kota(m, u, yontem, url, asil=sayac(10 ** 6)):          # beklerken hak biter
+    asil(m, u, yontem, url)
+    if m.z[ILK].kesik:
+        m.kota = min(m.kota, 14)
+x = Deney(Magaza(once=bekle_kota)); r = x.kos()
+kontrol(f"beklerken hak biterse: taban durdurur, kalanlar baslamaz ({x.rapor()[1][:80]})", r == 1 and x.rapor()[0] == [S.YAYINDA] + [S.BASLAMADI] * 3 and "oturmadi" not in x.rapor()[1] and x.m.kota >= E.KOTA_SINIRI - 1)
+def kopuk(m, u, yontem, url, asil=sayac(1)):
+    asil(m, u, yontem, url)
+    if m.z[ILK].kesik:
+        raise ConnectionError("koptu")
+x = Deney(Magaza(once=kopuk)); r = x.kos()
+kontrol("beklerken ag koparsa kalanlar baslamaz", r == 1 and x.rapor()[0] == [S.YAYINDA] + [S.BASLAMADI] * 3)
+S.time.sleep = lambda n: None
 
 # --- hak
 x = Deney(Magaza(kota=700)); r = str(x.kos())

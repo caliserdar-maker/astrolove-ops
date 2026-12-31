@@ -89,10 +89,12 @@ Koseli parantezdeki kod test_yayin_kilidi'deki ornege baglidir: `[F-..]` bilinen
 2. onay: `dijital-ilan-sirali` (`urunler`: a,b,c,d; `ilk`: 1. onayin urunu). Kosu sayfasindaki `liste` isi onaydan ONCE urunlerin adini, basligini, fiyatini ve
    Serdar'in kayitli sozunu gosterir; kirmiziysa onay verilmez, kosu Reject edilir.
 - Hicbir sey yazilmadan: butun urunlerin sozu, bos "eksik" listesi, taslagi, onayli dosyalari ve siparis yolu tamam; `ilk` son 12 saatte `dijital-ilan` ile
-  (bu is akisiyla degil) yayinlanmis, Etsy'de yayinda ve planla ayni; kalan hak hepsinin toplam en cok harcayacagina + 10'a yeter. Biri eksikse hicbiri baslamaz.
+  (bu is akisiyla degil) yayinlanmis, Etsy'de yayinda ve planla ayni; kalan hak hepsinin toplam en cok harcayacagina + aradaki her bekleme icin 120 + 10'a yeter. Biri eksikse hicbiri baslamaz.
 - Sonra her urun `dijital_ilan_ac --mod yayin` ile aynen (butun kapilar, hak, geri okuma). Ilk farkta, hatada, hak bitince ya da 60 dakika dolunca kalanlar baslamaz; otomatik
   tekrar yok. Sonuc: kosu sayfasi + RAPOR.json (Drive TEMP/DIJITAL_ILAN_SIRALI/<kosu>). "YAYINDA OLABILIR, ELLE BAK": ilanin taslak kaldigi
   dogrulanamadi (bu ya da onceki kosuda istek gitti ve cevabi okunamadi, ya da ilan kendiliginden yayina cikti); once dijital-ilan kontrol ve canli sayfa.
+- Iki urun arasinda Etsy'nin ilan sayaci beklenir (yalniz okuma): yayindan 8 sn sonra 285 ilana 284 dedi, ikinci urun "kesik okundu" ile durdu (31 Ara 2026, kosu 52988425715). En cok 10 tur,
+  45 sn arayla; ust uste iki temiz tur olmazsa kalanlar baslamaz. Kapinin kendisi ayni. Sayacin kac saniyede oturdugu henuz olculmedi: kosu logunda "temiz, beklemenin N. saniyesi".
 - Durunca: neden giderilir, `ilk` hala 12 saat icindeyse yeni kosu (yeni onay) ayni listeyle acilabilir; yayindakilere yazmaz, yalniz geri okur, yarim kalani tamamlar.
   12 saat gectiyse ya da tek urun kaldiysa: `dijital-ilan` ile tek tek.
 - Yeni urun koda dokunmaz: `dijital_urunler.json`'a ad + `dijital_<urun>.json` (+ `magaza_bolumleri.json`).

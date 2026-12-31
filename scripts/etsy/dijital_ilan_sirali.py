@@ -4,8 +4,8 @@ Etsy'ye kendisi hicbir sey yazmaz: her urun icin dijital_ilan_ac.main(--mod yayi
 Baslamadan (hicbir sey yazilmadan) hepsi birden:
   - 2-4 farkli urun, hepsi dijital_urunler.json'da; her birinde Serdar'in kayitli yayin sozu, bos eksik listesi, acilmis taslak, onayli dosyalar, hazir siparis yolu
   - gunun ilk urunu (--ilk) dijital-ilan ile AYRI onayla yayinlanmis: son 12 saatte, bu arac degil; ilani simdi yayinda ve her alani planla ayni
-  - kalan hak, butun urunlerin en cok harcayabilecegi + 10
-Sonra sirayla: yayin -> DURUM.json ve anahtar Drive'a -> YAYIN.json PASS mi. Ilk farkta, hatada, hak bitince ya da sure dolunca KALANLAR BASLAMAZ; otomatik tekrar yok.
+  - kalan hak, butun urunlerin en cok harcayabilecegi + aradaki beklemeler + 10
+Sonra sirayla: yayin -> DURUM.json ve anahtar Drive'a -> YAYIN.json PASS mi -> Etsy'nin ilan sayaci oturana kadar sinirli bekleme (yalniz okuma). Ilk farkta, hatada, hak bitince ya da sure dolunca KALANLAR BASLAMAZ; otomatik tekrar yok.
 Ortam: dijital_ilan_ac ile ayni + HEDEF_KOK (gdrive:ASTROLOVE/TEMP/DIJITAL_ILAN_)."""
 import argparse
 import json
@@ -24,9 +24,11 @@ A, E = D.A, D.E
 CONFIRM = "DIJITAL_ILAN_SIRALI_YAYIN"
 ILK_SAAT = 12                                          # ilk urunun yayin istegi en cok bu kadar once (DURUM.json yayin_saat); boylece dunku urun bugunun ilki sayilmaz
 IS_DK = 240                                            # is akisinin timeout-minutes degeri: sirali isaretinden sonraki bu sure icindeki yayin bu araca aittir
+LISTE_TUR, LISTE_ARA = 10, 45                          # yayindan sonra Etsy'nin ilan sayaci listeden geri kalabilir (31 Ara 2026: 285 ilan / sayac 284, 8 sn sonra): en cok bu kadar tur, bu kadar sn arayla beklenir
+LISTE_ISTEK = 12 * LISTE_TUR                           # bir beklemenin en cok harcayacagi istek (tur basina 7-8 sayfa: hesap) + pay
 AZAMI_DK = 60                                          # bundan sonra yeni urun BASLAMAZ (baslayan urun yarida kesilmez)
 YAYINDA, FARK, BELKI, YAZILMADI, BASLAMADI = "YAYINDA", "YAYINDA AMA FARK VAR", "YAYINDA OLABILIR, ELLE BAK", "YAYIN ISTEGI GONDERILMEDI", "BASLAMADI"
-saat = time.monotonic
+saat = saat_bekle = time.monotonic
 
 
 def oku(yol):
@@ -99,6 +101,40 @@ def canli_hal(lid):
         return None
 
 
+def liste_oturdu():
+    """Iki urun arasinda (yalniz okuma): magazanin ilan listeleri Etsy'nin sayaciyla ust uste iki turda ayni mi -> neden ('' = oturdu).
+    Kapi (A.ayni_baslik) aynen durur, sonraki urun onu yine kendisi gecer; burada yalniz sayacin yetismesi sinirli sure beklenir. Oturmazsa ya da baska bir sorunda kalanlar baslamaz."""
+    temiz, neden, t0 = 0, "", saat_bekle()
+    try:
+        api = D.Istemci(E.TokenStore(os.environ["TOKEN_FILE"], os.environ["ETSY_API_KEY"], os.environ["ETSY_SHARED_SECRET"]))          # ilan no'su ve izni yok: yazamaz
+        for i in range(LISTE_TUR):
+            i and time.sleep(LISTE_ARA)
+            try:
+                A.ayni_baslik(api, os.environ["ETSY_SHOP_ID"], A.PLAN["baslik"])
+                temiz += 1
+                E.log(f"  ilan listesi {i + 1}/{LISTE_TUR}: temiz, beklemenin {saat_bekle() - t0:.0f}. saniyesi")          # gecikme gercek kosuda boyle olculur
+                if temiz == 2:
+                    return ""
+            except SystemExit as e:
+                if "listesi kesik okundu" not in str(e):
+                    raise
+                temiz, neden = 0, str(e)
+                E.log(f"  bekleniyor {i + 1}/{LISTE_TUR}, {saat_bekle() - t0:.0f}. saniye: {neden}")
+        return f"Etsy'nin ilan sayaci {LISTE_TUR} turda oturmadi: {neden}"
+    except BaseException as e:  # noqa: BLE001   hak bitti, ag koptu, iptal: kalanlar baslamaz
+        return f"{type(e).__name__}: {e}"[:400]
+    finally:
+        anahtar_yaz()                                      # beklerken yenilenen anahtar hemen Drive'a; yazilamazsa sonraki urunun ya da is akisinin son adimi yeniden dener
+
+
+def anahtar_yaz():
+    try:
+        return subprocess.run(["bash", str(Path(__file__).with_name("token_geri_yaz.sh")), os.environ["TOKEN_FILE"]]).returncode == 0
+    except (OSError, KeyError) as e:                       # rapor yine yazilsin
+        E.log(f"anahtar geri yazimi baslatilamadi: {type(e).__name__}")
+        return False
+
+
 def drive_yaz(urun, durum):
     """DURUM.json ve yenilenen anahtar her urunden sonra hemen Drive'a: is kesilse de sonraki kosu kaldigi yeri bilir -> tamam mi"""
     ok = False
@@ -109,7 +145,7 @@ def drive_yaz(urun, durum):
             break
     if not ok:
         E.log(f"::error::{urun}: durum Drive'a yazilamadi: {Path(durum).read_text(encoding='utf-8')}")
-    return subprocess.run(["bash", str(Path(__file__).with_name("token_geri_yaz.sh")), os.environ["TOKEN_FILE"]]).returncode == 0 and ok
+    return anahtar_yaz() and ok
 
 
 def tek(urun, kok, out):
@@ -168,12 +204,17 @@ def main(argv=None):
     if a.confirm != CONFIRM:
         A.dur(f"--confirm {CONFIRM}")
     urunler = secim(a.urunler, a.ilk)
-    gerek = on_kontrol(urunler, a.kok) + E.KOTA_SINIRI
+    gerek = on_kontrol(urunler, a.kok) + LISTE_ISTEK * (len(urunler) - 1) + E.KOTA_SINIRI
     kalan = ilk_yayinda(a.ilk, a.kok, a.out)
     if kalan is None or int(kalan) < gerek:
         A.dur(f"kalan kota {kalan} < {gerek} ({len(urunler)} urun); hicbir sey yazilmadi")
     hal, neden = dict.fromkeys(urunler, BASLAMADI), ""
     for i, u in enumerate(urunler, 1):
+        if i > 1:
+            neden = liste_oturdu()
+            if neden:
+                neden = f"{u} baslatilmadi: {neden}"
+                break
         if saat() - t0 > AZAMI_DK * 60:
             neden = f"{AZAMI_DK} dakika doldu, {u} baslatilmadi"
             break
