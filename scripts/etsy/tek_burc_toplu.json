@@ -91,6 +91,7 @@
  },
  "yazim_asamasi": "yok",
  "geri_alinan": [],
+ "kapak_paketi": "KAPAK_31ARA",
  "gorsel_paketi": {"AQUARIUS": "AQUARIUS_2"},
  "film_sil": true,
  "kaldir_boy": "24×30\"",
@@ -289,8 +290,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Aries zodiac poster in Midnight Blue: gold Aries symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "2d418ccf96becc58c0de75ca66410d949bbdb720693c560c670cc462376cfbe2"
+     "alt": "Aries zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Aries symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "acc5f10d965570587ccfaa8c02de98d76452e43f98b577cfb3a8b91291462183"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -371,7 +372,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Aries printable poster on a tablet screen: gold Aries symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "80d519fdc2d596c675182b34a672bb0bd0719827026a1850cf071baaa823b73e"
+     "sha256": "acd9dd215931fee38d964f51269ee969892e8f628603f65abf2b519f4a799f1c"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -451,8 +452,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Taurus zodiac poster in Midnight Blue: gold Taurus symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "d4c29c8cdf6e5f23584463ff0c70fa6cbba7b838048ad2edf29a53c56311d308"
+     "alt": "Taurus zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Taurus symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "8fe6ba52999e617cf396b30294d6380694a2414094584576adb9cebbe7301102"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -533,7 +534,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Taurus printable poster on a tablet screen: gold Taurus symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "13bfdd1772062e9a1202cfcb2be8acaa3b753b6bef33aadadc60c152f061762e"
+     "sha256": "17259730e3cf1221b8b14448217d66f447fc129e7dbc653cb914ced027bddfeb"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -613,8 +614,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Gemini zodiac poster in Midnight Blue: gold Gemini symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "1a0dec0c4bf88b8dab4fe7e3f566309490832de3231da0cac090352ba5f99509"
+     "alt": "Gemini zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Gemini symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "0960a0196a5fc260d1a6dced6a7070cd26d68b2753e7e4240601df73d88c08f7"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -695,7 +696,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Gemini printable poster on a tablet screen: gold Gemini symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "bdf2d4cc872036e282b13895b105bcf07e751db775ddfade07f1812fb9ca2ffd"
+     "sha256": "31390d64e568575ced8cf4c31c692b5409969d3c79ade1cfcebb50a70268e75c"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -775,8 +776,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Cancer zodiac poster in Midnight Blue: gold Cancer symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "7cc546bdffd617660e976687ba0eaf3ca4e5e69fe3ae4c95b6e2f144a2a0359e"
+     "alt": "Cancer zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Cancer symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "35bb00241d667a50f3bb28d4988ddf76d3b9810e9a4015b4a23cf2d00e0444a9"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -857,7 +858,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Cancer zodiac printable poster on a tablet screen: gold Cancer symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "9942c4b5ebf25f78e89126b1aa7bcf211f586b4ae49951050c07aa3c180ed3a5"
+     "sha256": "922bd7fc6c7a7055dee10f544327bcf1645dbc6c82d32ec644ad51ccc7e7dee9"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -937,8 +938,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Leo zodiac poster in Midnight Blue: gold Leo symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "6ab5022b2b0366a9dd1c8882399dbaf6c224e60c61335f783506ada2deeb6123"
+     "alt": "Leo zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Leo symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "eb5371b34698213496137bd170d0f6961d6aab40e643901407d34943ed7d07f5"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1019,7 +1020,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Leo printable poster on a tablet screen: gold Leo symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "8d644e5fa38c0ab5e545c72df9f8e51768b317360a9da49ea875a28e2834f229"
+     "sha256": "339e392fc978527774efee3a955b0fb16d7fe62a2ffdef06fe6a495918a3c017"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1099,8 +1100,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Virgo zodiac poster in Midnight Blue: gold Virgo symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "7d7d0d8fd75c8e933be20fb27635b1518eff43fa1b6dba321be885a1af3644d3"
+     "alt": "Virgo zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Virgo symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "f3fc79a3f9a9d45187da8ecd8bc96478f3aa9abc82c8cd1d2d5a49cd253eadd8"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1181,7 +1182,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Virgo printable poster on a tablet screen: gold Virgo symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "42b42256317f38d16b57442ba03e13c51a1e961ac8f94345cd3e8895a3a5b4dc"
+     "sha256": "abe6e594ab45abc5888aabf465913d0bbd8af3b2adda7519e405405023f568ff"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1261,8 +1262,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Libra zodiac poster in Midnight Blue: gold Libra symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "8148fcff833613c6a1028865260cd30fb72109d20b29f503c4d1c7fe9c59a970"
+     "alt": "Libra zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Libra symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "4241e3b154b2ddbeb1869bf3a66ef0eec6754c78f0c03c20e8dcd3ac905484b2"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1343,7 +1344,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Libra printable poster on a tablet screen: gold Libra symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "cb6ed74cef7c057e0468f60f7b75fa87a586b88b65e09380b9d12735fe34def8"
+     "sha256": "f83d8a8e88a0eb0402675f8ed9e295401d05f94c666f2a6a5361a1affc2728ff"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1423,8 +1424,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Sagittarius zodiac poster in Midnight Blue: gold Sagittarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "8cdc57c3e86f4083323bda068c69d0540de0de2484c288b997da42126f3a85fc"
+     "alt": "Sagittarius zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Sagittarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "de74d0fd1d923f87b7318aae5d8b23e940f3458e743df6898b56cd70ac980eb2"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1505,7 +1506,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Sagittarius printable poster on a tablet screen: gold Sagittarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "15bf71dbaf9cdb5118ad7d0614b0355c7a74e34a870fdb1b61b507af5fb4849c"
+     "sha256": "ee5519425d84e6a6adad1bd50dc8d00abf624ad47e1764bc2cf8f6e2bfaac6c7"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1585,8 +1586,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Capricorn zodiac poster in Midnight Blue: gold Capricorn symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "43262db4c4ca8fa55f29a9951133ef7b574f9f4ccd0a58e121990fff044b029d"
+     "alt": "Capricorn zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Capricorn symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "35961f53e90def9439aa0c3d97d2679f8f30a6f62f560e55c19374711ca97426"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1667,7 +1668,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Capricorn printable poster on a tablet screen: gold Capricorn symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "62602c3a8a3fdb2182d0ca4989162312bb1c178de22e669ccbbac38d298bc787"
+     "sha256": "d8a59afe3612f78ab01b9be8e132a8642c58710339a76c5391d3a70bb1ba86b9"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1747,8 +1748,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Aquarius zodiac poster in Midnight Blue: gold Aquarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "aa62a5e9c329273e7ddb5b476a6483abb18d0a6d196ecd14ea560f04011c0531"
+     "alt": "Aquarius zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Aquarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "94c97c24480338051d6b98c8d3a24cc9fc41fd98ca516f905190a72d239d5373"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1829,7 +1830,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Aquarius printable poster on a tablet screen: gold Aquarius symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "9353a8710a3fc4ce2ece45e732c21793fec5f2e2d7a36a85b3de43b5d0e082ef"
+     "sha256": "b7fc6ff7441764eb5c030a6e1e0a04696d29f41c0720e3beb95b4dad0921b06c"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1909,8 +1910,8 @@
    "gorseller": [
     {
      "dosya": "01_KAPAK.jpg",
-     "alt": "Pisces zodiac poster in Midnight Blue: gold Pisces symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
-     "sha256": "a1487ba8d801a9f78174d0d722ac9fc26f0b09f3fd04ce542a0e4cc7cca0992d"
+     "alt": "Pisces zodiac poster in Midnight Blue, shown in a thin light wood frame (frame not included): gold Pisces symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia and a birth date",
+     "sha256": "f55ee4ffabb5e9ec7cb0daa55599e1628db835de5128b195833ee7d615494af4"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",
@@ -1991,7 +1992,7 @@
     {
      "dosya": "01_KAPAK.jpg",
      "alt": "Pisces printable poster on a tablet screen: gold Pisces symbol inside an eclipse arc with 12 small zodiac pair symbols, shown with the sample name Olivia. Personalized digital file, no physical item",
-     "sha256": "60d266c723ead89ba9f5158e6c5d084b4476ae396b7f086d2246316e35906ce9"
+     "sha256": "203ad643af6826ae752a4af7c8faa2f200a10c0007fe1d962ac4d378e52c87fd"
     },
     {
      "dosya": "02_TASARIM_HIKAYESI.jpg",

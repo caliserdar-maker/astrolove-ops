@@ -166,6 +166,10 @@ kontrol("plan: burc metinde, altta ve kutuda ayni; baska ilanin metni degil", al
 YASAK = re.compile(r"premium|long.lasting|gicl|hahnem|museum|archival|100% cotton|prodigi|[–—]|scorpio.*scorpio", re.I)
 kontrol("plan: yasakli soz ve uzun tire yok", not [n for n, v in I.items() if YASAK.search(v["aciklama"] + json.dumps(v["gorseller"], ensure_ascii=False))])
 kontrol("plan: butun gorsellerin yazisi kayitta", not [1 for v in I.values() for g in v["gorseller"] if g["sha256"] not in YAZI])
+KAPAK = {n: YAZI[ASIL["ilanlar"][n]["gorseller"][0]["sha256"]] for n in I}
+kontrol("plan: kapakta kendi burcunun adi; basilida cerceve dahil degil, dijitalde PRINTABLE POSTER (Serdar 31 Ara)", not [n for n, y in KAPAK.items() for b, t in [T.TABLO[n]] if b not in y
+        or [x for x in {b for b, _ in T.TABLO.values()} - {b} if x in y] or ("Frame not included" in y, "PRINTABLE POSTER" in y) != (t == "poster", t == "dijital")
+        or ("frame not included" in I[n]["gorseller"][0]["alt"]) != (t == "poster")])
 kontrol("plan: aciklamadaki magaza linkleri kendi esini gosteriyor", all(next(m for m, (b2, t2) in T.TABLO.items() if b2 == b and t2 != t) in v["aciklama"] and n not in v["aciklama"] for n, v in I.items() for b, t in [T.TABLO[n]]))
 
 # --- yedek, kuru, yazim, geri
@@ -378,7 +382,21 @@ with zipfile.ZipFile(z, "w") as f:
     for t in ("poster", "dijital"):
         for p in sorted(Path(MEDYA, "ARIES", t).glob("*")):
             if t == "poster" or int(p.name[:2]) < 9:
-                f.write(p, f"{t}/{p.name}")
+                f.writestr(f"{t}/{p.name}", b"30 Ara kapagi" if p.name.startswith("01_") else p.read_bytes())      # burc paketinde eski kapak durur
+
+
+def kapak_paketi(yol, atla="", ek=()):
+    with zipfile.ZipFile(yol, "w") as f:
+        for n in HEPSI:
+            a = "/".join((*T.TABLO[n], TOPLU["ilanlar"][n]["gorseller"][0]["dosya"]))
+            if a != atla:
+                f.write(Path(MEDYA, a), a)
+        for a in ek:
+            f.writestr(a, "x")
+    return yol
+
+
+KPZ = kapak_paketi(Path(tempfile.mkdtemp(), "k.zip"))
 B, PK = z.read_bytes(), z.parent
 z.unlink()
 for i in range(3):
@@ -401,6 +419,11 @@ def sahte_kopya(a, b, *ek):
     istenen.append((a.rsplit("/", 1)[-1], *ek))
     if a.endswith("/GORSEL"):
         Path(b).mkdir(exist_ok=True)
+        if TOPLU["kapak_paketi"] in ek[1]:
+            v = KPZ.read_bytes()
+            for i in range(2):
+                Path(b, f"{TOPLU['kapak_paketi']}.parca{i}").write_bytes(v[i * (len(v) // 2 + 1):(i + 1) * (len(v) // 2 + 1)])
+            return
         for x in PK.glob("ARIES.parca*"):
             Path(b, x.name.replace("ARIES", ek[1][1:].split(".parca")[0])).write_bytes(x.read_bytes())
 
@@ -410,12 +433,26 @@ try:
     GI.kopya = sahte_kopya
     r = GI.main(["--mod", "kuru", "--grup", "pilot", "--uzak", "u:x"])
     M.dosyalar(TOPLU["ilanlar"][PILOT[0]]["gorseller"], Path(bos_, "_medya/ARIES", T.TABLO[PILOT[0]][1]), "gorsel")
+    kontrol("girdi betigi: kapak ayri paketten gelir, eski kapagin yerine gecer, kosuda olmayan burc yazilmaz", ("GORSEL", "--include", "/KAPAK_31ARA.parca*") in istenen
+            and [x.name for x in Path(bos_, "_medya").iterdir()] == ["ARIES"])
     kontrol(f"girdi betigi: yeni adli paket indirilir ve acilir {istenen[0]}", r == 0 and istenen[0] == ("GORSEL", "--include", "/ARIES_2.parca*"))
 finally:
     os.chdir(burasi)
     GI.kopya = asil_kopya
     del TOPLU["gorsel_paketi"]["ARIES"]
 z = GI.birlestir(PK, "ARIES")
+try:
+    M.dosyalar(TOPLU["ilanlar"][HEPSI[0]]["gorseller"], Path(m2, "ARIES", "poster"), "gorsel")
+    kontrol("paket: eski kapakla yazilamaz", False)
+except SystemExit as e:
+    kontrol("paket: eski kapakla yazilamaz", "01_KAPAK" in str(e.code))
+for ad, ek in (("eksik kapak", dict(atla="PISCES/dijital/01_KAPAK.jpg")), ("fazla dosya", dict(ek=["../kotu.txt"])), ("ayni ad iki kez", dict(ek=["ARIES/poster/01_KAPAK.jpg"]))):
+    try:
+        GI.kapak_ac(kapak_paketi(Path(tempfile.mkdtemp(), "k.zip"), **ek), ["ARIES"], tempfile.mkdtemp())
+        kontrol(f"kapak paketi: {ad} DUR", False)
+    except SystemExit as e:
+        kontrol(f"kapak paketi: {ad} DUR", "kapak paketi beklenen 22" in str(e.code))
+GI.kapak_ac(KPZ, ["ARIES"], m2)
 kontrol("paket: 22 dosyadan 28 gorsel, ozetler tutuyor", all(len(M.dosyalar(TOPLU["ilanlar"][n]["gorseller"], Path(m2, "ARIES", T.TABLO[n][1]), "gorsel")) == 14 for n in HEPSI[:2]))
 with zipfile.ZipFile(z, "a") as f:
     f.writestr("../kotu.txt", "x")
