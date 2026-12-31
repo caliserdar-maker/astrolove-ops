@@ -9,7 +9,7 @@ Plandaki (`kapak_hediye.json`) çift posterlerin 1. görselini ve onun alt metni
 
 ## Liste (10 çift, onaylı)
 
-Serdar 30 Ara 2026 21:46 UTC, kart: "Evet, 7 aramayla yaz"; kartta "Hediye yazılı kapak 18 yerine 10 olur" yazıyordu. 9 kapak taslaktakiyle aynı, Yengeç-Yay ("COUPLE GIFT") yeni çizildi. `liste_kesin`, Serdar Yengeç-Yay kapağını görünce `true` yapılır; o zamana kadar araç yazmaz. Kilit kapalıyken `yaz` koşusu açılmaz: GitHub onayı koşudan önce istendiği için onay boşa gider. Araç ve kendi testi listedeki çift adlarına bağlı değildir (deneme ilanı planda `tek`). Liste yine değişirse:
+Serdar 30 Ara 2026 21:46 UTC, kart: "Evet, 7 aramayla yaz"; kartta "Hediye yazılı kapak 18 yerine 10 olur" yazıyordu. 9 kapak taslaktakiyle aynı, Yengeç-Yay ("COUPLE GIFT") yeni çizildi. Serdar yeni kapağı 31 Ara 2026 08:34 UTC'de "beğendim" dedi, `liste_kesin: true` yapıldı; bu, Etsy'ye yükleme onayı DEĞİLDİR. Kilit kapalıyken `yaz` koşusu açılmaz: GitHub onayı koşudan önce istendiği için onay boşa gider. Araç ve kendi testi listedeki çift adlarına bağlı değildir (deneme ilanı planda `tek`). Liste yine değişirse:
 
 0. Listeden çıkacak ya da kapağı değişecek bir çift canlıda yazılmışsa ÖNCE eski planla `geri` + `kontrol` (hedef `eski`) koşulur; yeni planla geri alınamaz.
 
