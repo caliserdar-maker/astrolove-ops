@@ -28,6 +28,8 @@ for ((i = 1; i <= TUR; i++)); do
   else
     echo "::warning::nabiz $i/$TUR: sosyal-yayin tetiklenemedi; sonraki turda yeniden"
   fi
+  # Gunluk paylasim sistemi (gunluk.py): kosu AYAR.json zamanli_paylasim anahtarini kendisi okur, kapaliysa hicbir sey paylasmaz
+  gh workflow run gunluk-paylasim.yml --repo "$GH_REPO" --ref "$REF" -f mod=zamanli || echo "::warning::gunluk-paylasim tetiklenemedi"
   [ "$i" -lt "$TUR" ] && sleep "$ARA_SN"
 done
 
