@@ -1,8 +1,9 @@
 name: anlasilir-metin
 run-name: anlasilir-metin ${{ inputs.mod }} ${{ inputs.urun }}
-# YAYINDAKI 22 anlik urunde aciklamanin belirli cumleleri + Venus-Mars ve Yukselen'de indirme dosyalari (Serdar 31 Ara 2026 23:03 TR "ok", Baris Anlasmasi 23:19 "Evet"). Betik: scripts/etsy/anlasilir_metin.py, plan anlasilir_metin.json, isletim docs/ANLASILIR_METIN.md.
+# YAYINDAKI anlik urunlerde aciklamanin belirli cumleleri + Venus-Mars ve Yukselen'de indirme dosyalari (Serdar 31 Ara 2026 23:03 TR "ok", Baris Anlasmasi 23:19 "Evet") + ekler. Betik: scripts/etsy/anlasilir_metin.py, plan anlasilir_metin.json, isletim docs/ANLASILIR_METIN.md.
 # kuru: SALT OKUMA. yaz: confirm ANLASILIR_METIN_YAZ + Serdar onayi. geri: eski metin ve dosyalar (ANLASILIR_METIN_GERI + onay). Sira: once yalniz saturndefteri, canli sayfaya bakilir, sonra kalan.
-# Saturn canlida yeni metinde degilse betik baska ilana yazmaz.
+# Saturn'un isi canlida bitmemisse betik baska ilana yazmaz.
+# EK paketler (anlasilir_metin_ek.json: Saturn + Eklips yeni dosyalari, uc yeni kapak, 12 ilanda "Written in English."; Serdar 1 Oca 2027 00:08 TR "Evet") yalniz "acik" listesindeyse yazilir. kuru_ek: kapali olanlar dahil SALT OKUMA.
 # Yeni dosyalar: Drive ASTROLOVE/TEMP/ANLASILIR_METIN/<urun> (buyuk dosya parcali: <ad>.parca0-9); eskiler urunun kendi klasorunden. Kayit ANLASILIR_METIN/DURUM/<urun>, yedek ve sonuc ANLASILIR_METIN/<kosu>.
 permissions:
   actions: read
@@ -10,12 +11,12 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      mod: {description: "kuru | yaz | geri", required: true, type: choice, options: [kuru, yaz, geri], default: kuru}
-      urun: {description: "saturndefteri (once bu) | kalan (21 ilan metni + Venus-Mars ve Yukselen dosyalari) | hepsi (yalniz kuru ve geri; yaz calismaz) | tek ilan", required: true, type: choice, options: [saturndefteri, kalan, hepsi, gokmetro, dolunay, venusgulu, takimyildiz, dogumayi, ayniay, ayposteri, tutulma, merkur, misafiryildiz, dogumgunu, eklipskasasi, bakim, gerisayim, gokdurumu, anibileti, ayabirlikte, kapiaskisi, kadehkonusmasi, venusmars, yukselen, baris], default: saturndefteri}
+      mod: {description: "kuru | kuru_ek (kapali paketler dahil salt okuma) | yaz | geri", required: true, type: choice, options: [kuru, kuru_ek, yaz, geri], default: kuru}
+      urun: {description: "saturndefteri (once bu) | kalan (33 ilan: metinler, Gok Metro ve Merkur kapagi, Eklips, Venus-Mars, Yukselen dosyalari) | hepsi (yalniz kuru ve geri; yaz calismaz) | tek ilan", required: true, type: choice, options: [saturndefteri, kalan, hepsi, gokmetro, dolunay, venusgulu, takimyildiz, dogumayi, ayniay, ayposteri, tutulma, merkur, misafiryildiz, dogumgunu, eklipskasasi, bakim, gerisayim, gokdurumu, anibileti, ayabirlikte, kapiaskisi, kadehkonusmasi, venusmars, yukselen, baris, onikigece, dogumtutulma, aydongu, yildizgozlem, gokpasaportu, burcyildiz, hayalpanosu, kaset, ikiyildiz, yildonumu, yildiztakip], default: saturndefteri}
       confirm: {description: "yaz: ANLASILIR_METIN_YAZ | geri: ANLASILIR_METIN_GERI", required: false, default: ""}
 jobs:
   serdar-onay:
-    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yayindaki ilanlarin aciklamasi ve iki ilanin indirme dosyalari (yaz + ANLASILIR_METIN_YAZ) ya da eski halleri (geri + ANLASILIR_METIN_GERI)
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yayindaki 34 ilanin aciklamasi, dort ilanin indirme dosyalari ve uc ilanin kapagi (yaz + ANLASILIR_METIN_YAZ) ya da eski halleri (geri + ANLASILIR_METIN_GERI)
     # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
     # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
     # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
@@ -91,9 +92,9 @@ jobs:
       - name: Girdi kapisi
         run: |
           set -euo pipefail
-          case "$URUN" in saturndefteri|kalan|hepsi|gokmetro|dolunay|venusgulu|takimyildiz|dogumayi|ayniay|ayposteri|tutulma|merkur|misafiryildiz|dogumgunu|eklipskasasi|bakim|gerisayim|gokdurumu|anibileti|ayabirlikte|kapiaskisi|kadehkonusmasi|venusmars|yukselen|baris) ;; *) echo "::error::urun"; exit 1 ;; esac
+          case "$URUN" in saturndefteri|kalan|hepsi|gokmetro|dolunay|venusgulu|takimyildiz|dogumayi|ayniay|ayposteri|tutulma|merkur|misafiryildiz|dogumgunu|eklipskasasi|bakim|gerisayim|gokdurumu|anibileti|ayabirlikte|kapiaskisi|kadehkonusmasi|venusmars|yukselen|baris|onikigece|dogumtutulma|aydongu|yildizgozlem|gokpasaportu|burcyildiz|hayalpanosu|kaset|ikiyildiz|yildonumu|yildiztakip) ;; *) echo "::error::urun"; exit 1 ;; esac
           case "$MOD" in
-            kuru) ISTENEN="" ;;
+            kuru|kuru_ek) ISTENEN="" ;;
             yaz) ISTENEN=ANLASILIR_METIN_YAZ ;;
             geri) ISTENEN=ANLASILIR_METIN_GERI ;;
             *) echo "::error::mod"; exit 1 ;;
@@ -130,6 +131,14 @@ jobs:
           al() { rclone copy "$T/$1" "_medya/$2" --exclude "*.jpg" --max-depth 1 -q; }
           case "$URUN" in venusmars|kalan|hepsi) al DIJITAL_ILAN_venusmars/YENI/DOSYA venusmars/e1; al GALERI/venusmars venusmars/e2; al ANLASILIR_METIN/venusmars venusmars/yeni ;; esac
           case "$URUN" in yukselen|kalan|hepsi) al DIJITAL_ILAN_yukselen/DOSYA yukselen/eski; al ANLASILIR_METIN/yukselen yukselen/yeni ;; esac
+          EK=$(python3 -c 'import json; print("dosya_kapak" in json.load(open("scripts/etsy/anlasilir_metin_ek.json"))["acik"])')
+          if [ "$EK" = "True" ] || [ "$MOD" = "kuru_ek" ]; then
+            kapak() { rclone copy "$T/$1" "_medya/$3/eski_kapak" -q; rclone copy "$T/ANLASILIR_METIN/$3/$2" "_medya/$3/yeni_kapak" -q; }
+            case "$URUN" in saturndefteri|hepsi) al DIJITAL_ILAN_saturndefteri/DOSYA saturndefteri/eski; al ANLASILIR_METIN/saturndefteri saturndefteri/yeni; kapak DIJITAL_ILAN_saturndefteri/GORSEL/ilan_kapagi_c.jpg saturndefteri_ilan_kapagi_d.jpg saturndefteri ;; esac
+            case "$URUN" in eklipskasasi|kalan|hepsi) al DIJITAL_ILAN_eklipskasasi/DOSYA eklipskasasi/eski; al ANLASILIR_METIN/eklipskasasi eklipskasasi/yeni ;; esac
+            case "$URUN" in gokmetro|kalan|hepsi) kapak DIJITAL_ILAN_gokmetro/YENI/GORSEL/ilan_01_k3.jpg gokmetro_ilan_01_k5.jpg gokmetro ;; esac
+            case "$URUN" in merkur|kalan|hepsi) kapak DIJITAL_ILAN_merkur/YENI/GORSEL/ilan_kapagi.jpg merkur_ilan_kapagi_b.jpg merkur ;; esac
+          fi
           for p in _medya/*/*/*.parca0; do
             [ -e "$p" ] || continue
             cat "${p%.parca0}".parca[0-9] > "${p%.parca0}"
@@ -159,7 +168,7 @@ jobs:
         if: ${{ always() }}
         run: |
           RC=0
-          if [ "$MOD" != "kuru" ] && ls _work/durum/*/DURUM.json >/dev/null 2>&1; then
+          if [ "$MOD" != "kuru" ] && [ "$MOD" != "kuru_ek" ] && ls _work/durum/*/DURUM.json >/dev/null 2>&1; then
             for i in 1 2 3; do if rclone copy _work/durum "$HEDEF/DURUM" --include "*/DURUM.json" -q; then break; elif [ "$i" -lt 3 ]; then sleep 5; else false; fi; done || { echo "::error::kayit yazilamadi: $(cat _work/durum/*/DURUM.json)"; RC=1; }
           fi
           if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi

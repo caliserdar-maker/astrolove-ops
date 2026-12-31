@@ -137,11 +137,15 @@
    {
     "eski": "• You look up your own signs. This is not a personalized reading, and no birth chart is drawn for you.",
     "yeni": "• You look up your own signs. This is not a personalized reading, and no birth chart is drawn for you.\n• The pages for two playfully compare Venus and Mars only. In astrology, a full compatibility reading uses both people’s whole birth charts, based on birth date, time and place. This book does not do that."
+   },
+   {
+    "eski": "published by NASA’s Jet Propulsion Laboratory and checked against three other calculations.",
+    "yeni": "published by NASA’s Jet Propulsion Laboratory."
    }
   ],
   "ozet": {
    "eski": "37c64bad74e284468b1e26b5f74164918e8548df3e504ed78a71b10f4701c1f5",
-   "yeni": "fd4589caf28b2f433dc9ab3415b713de9587c89514e368b6f69ff6171b04d263"
+   "yeni": "66df793c0f56a22add4cbc2012f971c5ec53ab4d6bf922d993169ffb0c10516d"
   },
   "dosya": {
    "eski": [
@@ -238,11 +242,15 @@
    {
     "eski": "• For personal use. You are welcome to print a copy as a gift.",
     "yeni": "• Written in English.\n• For personal use. You are welcome to print a copy as a gift."
+   },
+   {
+    "eski": "The Moon dates come from our own astronomical calculation, done with two separate programs that agree to within one minute. One of them uses Moon and planet positions published by NASA’s Jet Propulsion Laboratory.",
+    "yeni": "The Moon dates come from our own astronomical calculation, based on Moon and planet positions published by NASA’s Jet Propulsion Laboratory."
    }
   ],
   "ozet": {
    "eski": "afd7040065cf060f68467ef027656d86711babba8c93cf359b3e95084d3b559a",
-   "yeni": "1104296823186980c4a5b69f6ec1d71ba90ebc0a8d7596f69793b2247d01cb79"
+   "yeni": "fc66eee0e8eacc6d790194b26dbb9f0e376e67f417e72c21a2dd5d7b6442e1a9"
   }
  },
  "tutulma": {
@@ -262,11 +270,19 @@
    {
     "eski": "• For personal use only.",
     "yeni": "• Written in English.\n• For personal use only."
+   },
+   {
+    "eski": "The dates, the eclipse types and fourteen of the fifteen longest totalities were compared with NASA’s published eclipse tables, and so were the ring lengths. NASA gives no length for the two eclipses of 2043; for the total one we give our own estimate.",
+    "yeni": "For the total eclipse of 2043 the length is our own estimate."
+   },
+   {
+    "eski": "The eclipse paths and times come from our own astronomical calculation, compared with Eclipse Predictions by Fred Espenak, NASA’s GSFC.",
+    "yeni": "The eclipse paths and times come from our own astronomical calculation. Reference for dates and eclipse types: Eclipse Predictions by Fred Espenak, NASA’s GSFC."
    }
   ],
   "ozet": {
    "eski": "b02a45bb7f29fcb7e330b7551069fb3a147baa1fb9b285102a16f8fa1cc27367",
-   "yeni": "5bd1ed81fcf9e9289e96fd491961a85fc03dc96a8bb137916cf96654c46a9c93"
+   "yeni": "948eaa60253a3a451e81eb8d9a32a423fe5df1579a950819d17e7be242937cce"
   }
  },
  "merkur": {
