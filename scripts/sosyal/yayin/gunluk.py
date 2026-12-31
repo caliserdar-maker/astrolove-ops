@@ -345,10 +345,10 @@ def niyet_silinir(p, e, sha=None):
 
 
 def tiktok_gitmedi(sha):
-    """TikTok araci kendi defterine niyeti createPost'tan ONCE yazar. Defter okunuyor ve dosya defterde yoksa istek kesin gonderilmedi."""
-    if T.KAYIT_AD not in ortak.rclone("lsf", f"{ortak.RCLONE_REMOTE}:{T.KAYIT_KLASOR}", "--files-only").splitlines():
-        return False
+    """TikTok araci kendi defterine niyeti createPost'tan ONCE yazar. Defter okunuyor ve dosya defterde yoksa istek gonderilmedi."""
     try:
+        if T.KAYIT_AD not in ortak.rclone("lsf", f"{ortak.RCLONE_REMOTE}:{T.KAYIT_KLASOR}", "--files-only").splitlines():
+            return False
         k = json.loads(ortak.drive_oku(f"{T.KAYIT_KLASOR}/{T.KAYIT_AD}"))
     except (ValueError, Hata):
         return False
