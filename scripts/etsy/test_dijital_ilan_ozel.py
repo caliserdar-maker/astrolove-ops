@@ -94,7 +94,7 @@ def soru(i, **ek):
 # --- gercek plan
 D.plan_kur(URUN)
 if URUN == "ikitelefon":
-    kontrol("plan: 13 etiket, 7.99 USD, dosya yok, 10 gorsel, 5 zorunlu soru, made_to_order", (U["fiyat"], len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (7.99, 0, 10, 5, "made_to_order"))
+    kontrol("plan: 13 etiket, 12.49 USD, dosya yok, 10 gorsel, 5 zorunlu soru, made_to_order", (U["fiyat"], len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (12.49, 0, 10, 5, "made_to_order"))
     kontrol("plan: soru sirasi ve isim siniri", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [
         ("1st person: zodiac sign", None), ("1st person: first name", 12), ("2nd person: zodiac sign", None), ("2nd person: first name", 12), ("Background color", None)])
     kontrol("plan: 12 burc iki listede ayni, 6 onayli renk", U["sorular"][0]["options"] == U["sorular"][2]["options"] and len(U["sorular"][0]["options"]) == 12
