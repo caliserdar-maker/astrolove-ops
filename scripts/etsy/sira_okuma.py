@@ -13,6 +13,11 @@ yanittan once bilinmez: ilk istek her durumda gider (en cok 1 istek).
 Plan kurali (KARARLAR_20261216_14) "kalan 2.000'in altina inmez" kosu girdisi olarak verilir.
 Cikti (--out): SIRA.csv (sorgu x ilan), ILAN_ISTAT.csv, OZET.json. Log: yalniz sayilar (KimlikSuz).
 Etsy istemcisinin SystemExit'i (3. kez 5xx, uzun 429, 400, kota basligi yok) yakalanir: o ana kadarki kismi cikti yazilir, cikis 1.
+MAGAZA modu (--tur magaza; Serdar 30 Ara 2026 21:45 plani, bolum 5-6): cift sorgusu yok. Once magazanin BUTUN aktif ilanlari
+okunur (GET /shops/39729443/listings/active; views, num_favorers), sonra config/u1_sira/olcum30_sorgu.csv'deki 19 arama (ilk 500).
+--tur magaza_ilan: yalniz ilan okumasi (3-4 istek), arama yok. Views birikimlidir (19 ve 23 Ara okumalari: 156 ilanda azalan yok);
+iki okumanin farki alinir. Cikti: ILAN.csv, SORGU.csv (sorgu basina toplam / okunan), SIRA.csv (yalniz bulunan ilanlar), OZET.json.
+SORGU.csv'de satiri olan sorguda SIRA.csv'de olmayan ilan = ilk 500'de yok; SORGU.csv'de olmayan sorgu = OKUNMADI.
 Cikis: 0 temiz, 3 kota, 1 hata."""
 import argparse
 import csv
@@ -38,6 +43,13 @@ GENEL_VARSAYILAN = {
 }
 SIRA_ALAN = ["olcum_utc", "sorgu", "sorgu_turu", "listing_id", "cift", "urun", "sira", "toplam_sonuc", "okunan_sayfa"]
 ISTAT_ALAN = ["olcum_utc", "listing_id", "cift", "urun", "views", "num_favorers", "state"]
+MAGAZA = "39729443"
+SORGU_DOSYA = KOK / "olcum30_sorgu.csv"
+ILAN_AZAMI_SAYFA = 20
+ILAN_ALAN = ["olcum_utc", "listing_id", "baslik", "views", "num_favorers", "state", "state_timestamp",
+             "original_creation_timestamp", "last_modified_timestamp"]
+SORGU_ALAN = ["olcum_utc", "sorgu", "kume", "toplam_sonuc", "okunan_sayfa", "okunan_sonuc", "bizden_bulunan"]
+MSIRA_ALAN = ["olcum_utc", "sorgu", "kume", "listing_id", "sira"]
 
 
 class KotaDur(Exception):
@@ -90,9 +102,10 @@ class Okuyucu:
         self.istek += 1
         return j or {}
 
-    def ara(self, sorgu, hedefler):
+    def ara(self, sorgu, hedefler, kesikte_sur=False):
         """hedefler: aranan listing_id kumesi (bos = hepsini topla). -> (sira dict, toplam, okunan sayfa)."""
         sira, toplam, sayfa = {}, None, 0
+        self.okunan, self.kisa = 0, 0
         for k in range(SAYFA_AZAMI):
             j = self.al("/listings/active", {"keywords": sorgu, "sort_on": "score", "limit": SAYFA_N,
                                              "offset": SAYFA_N * k})
@@ -100,10 +113,17 @@ class Okuyucu:
             if toplam is None:
                 toplam = j.get("count")
             res = j.get("results") or []
+            self.okunan += len(res)
+            if len(res) < 0.95 * min(SAYFA_N, max(0, (toplam or 0) - SAYFA_N * k)):
+                self.kisa += 1   # beklenenden belirgin az sonuc donen sayfa
             for i, L in enumerate(res):
                 lid = str(L.get("listing_id"))
                 if lid in hedefler and lid not in sira:
                     sira[lid] = SAYFA_N * k + i + 1
+            if kesikte_sur:   # magaza olcumu: 98 sonucluk sayfa aramayi bitirmez; son sayfa sayidan anlasilir
+                if not res or (isinstance(toplam, int) and SAYFA_N * (k + 1) >= toplam):
+                    break
+                continue
             if len(res) < SAYFA_N or (hedefler and set(hedefler) <= set(sira)):
                 break
         return sira, toplam, sayfa
@@ -169,17 +189,100 @@ def calis(out, api, tur, genel, kota_alt, ilanlar=None, cift_sec=None):
     return 3 if durum.startswith("kota") else 1
 
 
+def sorgular_oku(yol=SORGU_DOSYA):
+    with open(yol, encoding="utf-8") as f:
+        r = [(" ".join(x["sorgu"].split()).lower(), x["kume"].strip()) for x in csv.DictReader(f)]
+    if not r or len({q for q, _ in r}) != len(r) or not all(q and k for q, k in r):
+        raise SystemExit("HATA: sorgu listesi bos, tekrarli ya da eksik")
+    return r
+
+
+def magaza_ilanlari(ok):
+    """Butun aktif ilanlar. Sayfalama eksik / tekrarli ya da views yoksa SystemExit: aramalara hak harcanmadan durur."""
+    out, toplam = [], None
+    for k in range(ILAN_AZAMI_SAYFA):
+        j = ok.al(f"/shops/{MAGAZA}/listings/active", {"limit": SAYFA_N, "offset": SAYFA_N * k})
+        res, c = j.get("results") or [], j.get("count")
+        if not isinstance(c, int) or (toplam is not None and c != toplam):
+            raise SystemExit(f"HATA: aktif ilan sayisi okunamadi ya da degisti ({toplam} -> {c})")
+        toplam = c
+        out += res
+        if not res or len(out) >= toplam:
+            break
+    if not out or len(out) != toplam or len({str(x.get("listing_id")) for x in out}) != toplam:
+        raise SystemExit(f"HATA: okunan ilan {len(out)}, magaza sayisi {toplam}")
+    eksik = sum(1 for x in out if type(x.get("views")) is not int)
+    if eksik:
+        raise SystemExit(f"HATA: {eksik} ilanda goruntulenme (views) yok")
+    return out
+
+
+def calis_magaza(out, api, kota_alt, sorgular):
+    """sorgular: [(sorgu, kume)]; bos = yalniz ilan okumasi."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    ok = Okuyucu(api, kota_alt)
+    t0, durum = utc(), "bitti"
+    ilan, sorgu_s, sira_s, supheli = [], [], [], []
+    try:
+        for L in magaza_ilanlari(ok):
+            r = {a: L.get(a) for a in ILAN_ALAN}
+            r.update(olcum_utc=utc(), listing_id=str(L["listing_id"]), baslik=L.get("title"))
+            ilan.append(r)
+        bizim = {r["listing_id"] for r in ilan}
+        ok.kapi(sonraki=SAYFA_AZAMI * len(sorgular))   # yarim olcum yerine hic baslamaz
+        for q, kume in sorgular:
+            sira, toplam, sayfa = ok.ara(q, bizim, kesikte_sur=True)
+            # bir sayfa bile beklenenin %95'inden az donduyse "ilk 500'de yok" denemez
+            if not isinstance(toplam, int) or not toplam or ok.kisa:
+                supheli.append(q)
+            sorgu_s.append({"olcum_utc": utc(), "sorgu": q, "kume": kume, "toplam_sonuc": toplam, "okunan_sayfa": sayfa,
+                            "okunan_sonuc": ok.okunan, "bizden_bulunan": len(sira)})
+            sira_s += [{"olcum_utc": utc(), "sorgu": q, "kume": kume, "listing_id": lid, "sira": n}
+                       for lid, n in sorted(sira.items(), key=lambda t: t[1])]
+        if supheli:
+            durum = f"hata: {len(supheli)} aramada sonuc eksik dondu: {'; '.join(supheli)}"
+    except KotaDur as e:
+        durum = f"kota: {e}"
+    except SystemExit as e:
+        durum = f"hata: {str(e)[:300]}"
+    except Exception as e:  # noqa: BLE001 ag kopmasi: o ana kadar okunan kaybolmaz, cikis 1
+        durum = f"hata: {type(e).__name__}"
+    for ad, alan, rows in (("ILAN.csv", ILAN_ALAN, ilan), ("SORGU.csv", SORGU_ALAN, sorgu_s), ("SIRA.csv", MSIRA_ALAN, sira_s)):
+        with open(out / ad, "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=alan)
+            w.writeheader()
+            w.writerows(rows)
+    ozet = {"baslangic_utc": t0, "bitis_utc": utc(), "durum": durum, "tur": "magaza" if sorgular else "magaza_ilan",
+            "istek": ok.istek, "kalan_kota": api.remaining, "kota_alt": kota_alt, "ilan": len(ilan),
+            "views_toplam": sum(r["views"] for r in ilan), "sorgu_istenen": len(sorgular), "sorgu_okunan": len(sorgu_s),
+            "supheli_sorgu": supheli, "sira_satiri": len(sira_s),
+            "yontem": "findAllListingsActive sort_on=score, ilk 500; views birikimli"}
+    (out / "OZET.json").write_text(json.dumps(ozet, ensure_ascii=False, indent=1), encoding="utf-8")
+    log(f"istek {ok.istek}, kalan {api.remaining}, ilan {len(ilan)}, sorgu {len(sorgu_s)}/{len(sorgular)}, durum "
+        f"{durum.split(':')[0]}")
+    if durum == "bitti":
+        return 0
+    return 3 if durum.startswith("kota") else 1
+
+
 def main():
     sys.stdout = D.KimlikSuz(sys.stdout)
     sys.stderr = D.KimlikSuz(sys.stderr)
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--tur", choices=["poster", "dijital", "hepsi"], default="hepsi",
+    ap.add_argument("--tur", choices=["poster", "dijital", "hepsi", "magaza", "magaza_ilan"], default="hepsi",
                     help="genel sorgu kumesi; cift sorgulari her turda poster + dijital birlikte okunur")
     ap.add_argument("--genel", default="", help="';' ile genel sorgular (bos = tura gore varsayilan)")
     ap.add_argument("--kota-alt", type=int, default=E.KOTA_SINIRI)
     ap.add_argument("--cift", default="", help="';' ile cift kodlari (bos = 78)")
     a = ap.parse_args()
+    if a.tur in ("magaza", "magaza_ilan"):
+        if a.genel.strip() or a.cift.strip():
+            raise SystemExit("HATA: magaza olcumunde --genel / --cift kullanilmaz (sorgular olcum30_sorgu.csv, her olcumde ayni)")
+        sorgular = sorgular_oku() if a.tur == "magaza" else []
+        api = D.SaltOkur(E.APIKeyStore(os.environ.get("ETSY_API_KEY", ""), os.environ.get("ETSY_SHARED_SECRET", "")))
+        return calis_magaza(a.out, api, a.kota_alt, sorgular)
     if a.genel.strip():
         genel = [" ".join(s.split()).lower() for s in a.genel.split(";") if s.strip()]
     elif a.tur == "hepsi":

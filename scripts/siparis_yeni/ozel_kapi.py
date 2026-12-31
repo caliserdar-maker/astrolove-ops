@@ -4,8 +4,10 @@ Kullanim: ozel_kapi.py ISTEK.json TASARIM CIKTI_KLASORU KAPI.json KISISEL.json  
 import datetime
 import functools
 import hashlib
+import io
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import unicodedata
@@ -63,21 +65,38 @@ def renk_ayni(a, m, bek, pay=30, ic=5):
     return bool(np.abs(r - np.array(bek)).max() <= pay), [round(float(v)) for v in r]
 
 
-def sembol_rengi(a, m, T, cift, renk, pay=30):
-    """sembolun ic pikselleri, ciftin onayli ciziminin AYNI boya kucultulmus halinin rengi mi. Sabit hedef yaniltiyordu: ince cizgili sembol (Ikizler + Basak) kucukken yalniz parlak sirti olculur, dogru dosya 35 fark verirdi"""
+def cizim_rengi(a, m, q, renk, T, pay=30, ic=5):
+    """maskenin ic pikselleri, ayni cizimin (q: renk x saydamlik + saydamlik) AYNI boya kucultulmus halinin renginde mi. Sabit hedef yaniltiyordu: altin sirtta parlak, kenarda koyudur;
+    ince cizgi (kucuk Ikizler + Basak sembolu, kisa isim) yalniz parlak sirtiyla olculur, dogru dosya 41'e kadar fark verirdi (28 Ara, 78 cift)"""
     y, x = np.nonzero(m)
     if x.size < 50:
         return False, None
-    q = sembol_cizimi(str(T / f"semboller78/{cift}_ana.png"))
     kutu = (slice(y.min(), y.max() + 1), slice(x.min(), x.max() + 1))
     m = m[kutu]
     q = cv2.resize(q, m.shape[::-1], interpolation=cv2.INTER_AREA)
-    c = beklenen_zemin(renk, 9, 9, T)[4, 4]
-    k = cv2.erode(cv2.copyMakeBorder(m.astype(np.uint8), 5, 5, 5, 5, cv2.BORDER_CONSTANT), np.ones((5, 5), np.uint8))[5:-5, 5:-5] > 0
+    k = cv2.erode(cv2.copyMakeBorder(m.astype(np.uint8), 5, 5, 5, 5, cv2.BORDER_CONSTANT), np.ones((ic, ic), np.uint8))[5:-5, 5:-5] > 0
     if k.sum() <= 50:
         return False, None
+    c = beklenen_zemin(renk, 9, 9, T)[4, 4]
     r, b = np.median(a[kutu][k], 0), np.median((q[..., :3] + (1 - q[..., 3:]) * c)[k], 0)
     return bool(np.abs(r - b).max() <= pay), ([round(float(v)) for v in r], [round(float(v)) for v in b])
+
+
+def sembol_rengi(a, m, T, cift, renk, pay=30):
+    return cizim_rengi(a, m, sembol_cizimi(str(T / f"semboller78/{cift}_ana.png")), renk, T, pay)
+
+
+@functools.lru_cache(None)
+def isim_cizimi(T, cift, isim):
+    """isim, bu ciftin altiniyla (kapinin kendi cizimi; altin_beklenen.py)"""
+    al = yazi_maske(isim, T / "standart/SON/kod/run/Cinzel-VF.ttf", 700, .10, esik=None)
+    y, x = np.nonzero(al > 128)
+    al = al[y.min() - 9:y.max() + 10, x.min() - 9:x.max() + 10].astype(np.float32) / 255
+    with tempfile.TemporaryDirectory() as g:
+        np.savez(f"{g}/a.npz", isim=al, isim_genis=0)
+        subprocess.run([sys.executable, str(Path(__file__).with_name("altin_beklenen.py")), str(T), cift, f"{g}/a.npz", f"{g}/b.npz"], check=True, stdout=subprocess.DEVNULL)
+        r = np.load(f"{g}/b.npz")["isim_yeni"].astype(np.float32)
+    return np.dstack([r * al[..., None], al])[9:-9, 9:-9]
 
 
 @functools.lru_cache(4)
@@ -95,6 +114,16 @@ ALTIN_RENK, ISIM_KOYU = {True: (210, 148, 38), False: (210, 148, 38)}, (1, 27, 7
 
 KOYU = {"LC": (1, 27, 73), "PW": (1, 27, 73)}
 YAZI_RENK = {"MB": (1, 27, 73), "BN": (54, 3, 11), "EN": (1, 48, 36), "DB": (0, 0, 0), **KOYU}                    # PDF urunlerinde siparis renginin koyu yazisi
+
+
+TEL_PAY = 20           # Iki Telefon'da altinin renk payi. 30'du: bir ciftte beste bir koyulmus sembol geciyordu (28 Ara). Dogru dosyada en cok 16 fark (468 deneme: 78 cift x 6 renk, kosu 52276637744)
+
+
+def isim_rengi(a, m, T, cift, isim, renk):
+    """koyu zeminde isim: kendi ciziminden en cok TEL_PAY uzak VE onaylanan altina genis sinirla (50; dogru dosyada en cok 37, kosu 52276637744) yakin. Ikincisi uretimin boya tablosundan bagimsizdir: tablo bozulursa cizim de onunla kayar"""
+    o, r = cizim_rengi(a, m, isim_cizimi(T, cift, isim), renk, T, TEL_PAY)
+    g, h = renk_ayni(a, m, ALTIN_RENK[False], 50)
+    return o and g, (r, h)
 
 
 def ikitelefon(i, T, K):
@@ -138,21 +167,21 @@ def ikitelefon(i, T, K):
         y, x = np.nonzero(m)
         yer = [round(float(v)) for v in (x.min() - 14, x.max() + 15 - m.shape[1], y.min() - 14, y.max() + 15 - m.shape[0])] if x.size else [99] * 4
         o[f"{s}: isim yeri ve boyu"] = (max(map(abs, yer)) <= 6, yer)
-        o[f"{s}: isim rengi"] = renk_ayni(JA[kutu], m, ISIM_KOYU if acik else ALTIN_RENK[False])
+        o[f"{s}: isim rengi"] = renk_ayni(JA[kutu], m, ISIM_KOYU) if acik else isim_rengi(JA[kutu], m, T, i["cift"], i[f"isim{n + 1}"], renk)
         bos[kutu] = False
         g, olcu, alan = yay(J, cx, 2354.6, 165.2, 7, 130)
         o[f"{s}: kucuk yay"] = (g, olcu)
         bos[alan] = False
         d = uzaklik(J.shape, cx, 2354.6)[0] <= 146
         o[f"{s}: kucuk sembol"] = ayni(J & d, S)
-        o[f"{s}: kucuk sembol rengi"] = sembol_rengi(JA, J & d, T, i["cift"], renk)
+        o[f"{s}: kucuk sembol rengi"] = sembol_rengi(JA, J & d, T, i["cift"], renk, TEL_PAY)
         bos[d] = False
     g, olcu, alan = yay(J, 1440, 2697, 1470, 14, 66.3)
     o["buyuk yay"] = (g, olcu)
     bos[alan] = False
     B_ = buyuk(bos)
     o["buyuk sembol iki ekranda birlesir, baska iz yok"] = ayni(B_, S, 400, 4)
-    o["buyuk sembol rengi"] = sembol_rengi(JA, B_, T, i["cift"], renk)
+    o["buyuk sembol rengi"] = sembol_rengi(JA, B_, T, i["cift"], renk, TEL_PAY)
     a, b = M["sol"][1180:2510, -4:], M["sag"][1180:2510, :4]     # birlesme: kenardaki altin, obur ekranin ilk 4 sutununda ayni satirda (3 px pay)
     g = lambda x: np.convolve(x.any(1), np.ones(7), "same") > 0
     f = int((a[:, -1] & ~g(b)).sum() + (b[:, 0] & ~g(a)).sum())
@@ -161,7 +190,7 @@ def ikitelefon(i, T, K):
     o["ana: yay"] = (g, olcu)
     d = uzaklik(M["ana"].shape, 720, 2300)[0] <= 262
     o["ana: sembol"] = ayni(M["ana"] & d, S)
-    o["ana: sembol rengi"] = sembol_rengi(A["ana"], M["ana"] & d, T, i["cift"], renk)
+    o["ana: sembol rengi"] = sembol_rengi(A["ana"], M["ana"] & d, T, i["cift"], renk, TEL_PAY)
     o["ana: isim yok, baska iz yok"] = (not buyuk(M["ana"] & ~d & ~alan).any(), None)
     return o
 
@@ -363,6 +392,22 @@ def gelinoyun(i, T, K):
         return _gelinoyun(i, T, K, Path(g))
 
 
+def sembol_seridi(J):
+    """8. karttaki "burc + burc = sembol" satiri (1200 en). Yeri isim uzunluguna gore kayar: sabit 600-800 seridi iki uzun isimde simgelerin altini kesip dogru dosyayi durduruyordu (28 Ara).
+    Serit, soldaki iki burcun oldugu yerde yazi satirindan yuksek tek murekkep bandidir. Olcum 30 Ara, 5 cift, 6 renk, kisa ve en uzun isimler: ust kenar 602-637 (krem, beyaz), 632-665 (koyu renkler), boy 140-141; sinirlar bunun cevresi. Sekil sinirlari ayni."""
+    s = J[500:960, 60:640]
+    r = np.flatnonzero(s.any(1) & (s.mean(1) < .95))
+    band = [b for b in np.split(r, np.flatnonzero(np.diff(r) > 3) + 1) if b.size and np.ptp(b) + 1 >= 90]
+    if len(band) != 1 or not (590 <= 500 + band[0][0] <= 677 and 130 <= np.ptp(band[0]) + 1 <= 152):
+        return J[:1]
+    return J[500 + band[0][0] - 4:500 + band[0][-1] + 5]
+
+
+def hikaye_burcu(sayfa, A, SA, B, SB):
+    """10. karttaki hikaye her ismin yanina kendi burcunu yazar. Urun Yengec icin bilerek "crab" / "crab at heart" der ("Cancer" hastalik adidir; oyun3.py): 30 Ara'ya kadar kapi "Cancer" arayip Yengecli her siparisi durduruyordu"""
+    return f"{A}, the most {'crab' if SA == 'Cancer' else SA} in town" in sayfa and f"{B}, a true {'crab at heart' if SB == 'Cancer' else SB} with" in sayfa
+
+
 def _gelinoyun(i, T, K, g):
     d, E = pdf_kapi.duz, i["etkinlik"]
     A, B, SA, SB = d(i["isim1"]), d(i["isim2"]), i["burc1"], i["burc2"]
@@ -402,7 +447,7 @@ def _gelinoyun(i, T, K, g):
                 yok = [m + 1 for m, c in enumerate(p.sayfa) if cift not in sik(c) or (sik(E) not in sik(c) and "Find Your Sign" not in c)]
                 o[f"{x}: her sayfada iki isim ve etkinlik"] = (not yok, yok)
                 k = p.sayfa[-13:]
-                o[f"{x}: isim-burc cumleleri"] = (f"{A}, the most {SA} in town" in k[9] and f"{B}, a true {SB} with" in k[9] and (f"shares {A}'s sign: {SA}" in k[4] or (es and SA in k[4])), None)
+                o[f"{x}: isim-burc cumleleri"] = (hikaye_burcu(k[9], A, SA, B, SB) and (f"shares {A}'s sign: {SA}" in k[4] or (es and SA in k[4])), None)
                 o[f"{x}: hazirlik ve burc bilgisi sayfalari"] = (s == 13 or f"Bonus: the {iki}, the couple's own symbol." in p.sayfa[2], None)
                 if s == 20:
                     satir = [*(f"{m} {q} {d(c)}" for m, (q, c) in enumerate(zip(SORU7, i["cevap"]), 1)), *(f"{m} {n_}'s birthday month? {i[f'dogum{m - 8}'].split()[0]}" for m, n_ in ((9, A), (10, B)))]
@@ -412,7 +457,7 @@ def _gelinoyun(i, T, K, g):
             J = altin(a, r)
             o[f"{r}: kapak karti halkasi"], J = (lambda v: (v[0], v[1]))(yay(J, 600, 500, 402, 10, 131.5)), J
             o[f"{r}: kapak karti sembolu"] = ayni(J & (uzaklik(J.shape, 600, 500)[0] <= 300), alfa_maske(str(T / f"semboller78/{i['cift']}_ana.png")), 200, 3)
-            k8 = altin(P["kart"].resim(7, 1200), "LC")[600:800, 60:1140]          # soldan saga: 1. burc, arti, 2. burc, esittir, ciftin sembolu
+            k8 = sembol_seridi(altin(P["kart"].resim(7, 1200), "LC"))[:, 60:1140]      # soldan saga: 1. burc, arti, 2. burc, esittir, ciftin sembolu
             u = np.flatnonzero(k8.any(0))
             grup = np.split(u, np.flatnonzero(np.diff(u) > 12) + 1)
             for m, b in ((1, SA), (2, SB)):
@@ -442,6 +487,29 @@ def foto(j, p, n):
     return (round(float(cv2.matchTemplate(gri(j, (625, 875)), gri(q, (581, 814))[60:760, 40:540], cv2.TM_CCOEFF_NORMED).max()), 3), isim, renk)
 
 
+def kutu_tasan(yol):
+    """onceden dolu cevap, kutusunun kenarinda (sagda son 2 pt; solda, ustte ve altta son yarim pt) murekkep birakiyorsa kesilmis demektir (28 Ara: 58 buyuk harflik cevabin sonu gorunmuyordu; 30 Ara: iki satirli cevap).
+    Yalniz cevabin murekkebi sayilir: sayfa bir kutular dolu, bir kutularsiz cizilir; sayfanin kendi cizgileri farktan duser."""
+    import pikepdf, pypdfium2
+    with pikepdf.open(yol) as k:
+        alan = [a for a in k.Root.AcroForm.Fields if a.get("/FT") == "/Tx" and str(a.get("/V", ""))]
+        K, yazi = {str(a.T): [float(x) for x in a.Kids[0].Rect] for a in alan}, {str(a.T): str(a.V) for a in alan}
+    P = pypdfium2.PdfDocument(str(yol))
+    P.init_forms()
+    dolu, bos = (np.asarray(P[0].render(scale=4, may_draw_forms=f).to_pil().convert("L")).astype(int) for f in (True, False))
+    m, H, kotu = bos - dolu > 60, P[0].get_height(), []
+    P[0].flatten()                                         # cevaplar sayfa yazisi olur: kutunun icinde okunan yazi cevabin tamami mi (satiri disarida kalan cevap)
+    b = io.BytesIO()
+    P.save(b)
+    duz = pypdfium2.PdfDocument(b.getvalue())
+    P1 = duz[0].get_textpage()
+    for t, (x0, y0, x1, y1) in K.items():
+        q = m[round((H - y1) * 4):round((H - y0) * 4), round(x0 * 4):round(x1 * 4)]
+        if sik(yazi[t]) != sik(P1.get_text_bounded(x0, y0, x1, y1)) or not q.any() or q[:, -8:].any() or q[:, :2].any() or q[:2].any() or q[-2:].any():
+            kotu.append(t)
+    return sorted(kotu)
+
+
 def soru_sayfasi(ad, yol, boy, i, A, B, muaf):
     """cifte gonderilen doldurulabilir sayfa: isimler, bilinen cevaplar dogru kutuda, bos olanlar bos"""
     import pikepdf
@@ -449,6 +517,7 @@ def soru_sayfasi(ad, yol, boy, i, A, B, muaf):
     with pikepdf.open(yol) as k:
         v = {str(a.T): pdf_kapi.duz(str(a.get("/V", ""))) for a in k.Root.AcroForm.Fields}
     bek = {**{f"answer_{n}": c for n, c in enumerate(i["cevap"][:8], 1)}, "first_met": i["cevap"][8], "send_back_by": "", **{f"line_{n}": "/Off" for n in range(1, 13)}}
+    o[f"{ad}: cevaplar kutudan tasmiyor"] = (lambda x: (not x, x))(kutu_tasan(yol))
     o[f"{ad}: isimler"] = (sik(f"{A}&{B}") in sik(p.metin) and sik(i["etkinlik"]) in sik(p.metin), None)
     o[f"{ad}: cevap kutulari"] = (v == {a: pdf_kapi.duz(c) for a, c in bek.items()}, sorted(a for a in bek if v.get(a) != pdf_kapi.duz(bek[a])))
     return o

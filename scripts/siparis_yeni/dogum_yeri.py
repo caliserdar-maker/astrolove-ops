@@ -126,11 +126,13 @@ def saat_denetle(tarih, saat, y):
         raise Belirsiz("OZEL_TARIH_ESKI")
     if not saat:
         return
+    if datetime(1962, 7, 1, tzinfo=ZoneInfo("Europe/Oslo")).utcoffset().total_seconds() != 7200:
+        raise RuntimeError("saat dilimi verisi eksik: 1970 oncesi yerel saatler birlestirilmis (Oslo 1962)")      # kimi makinede Oslo Berlin'e baglidir: yukselen burc sessizce kayardi
     d = datetime.fromisoformat(f"{tarih}T{saat}").replace(tzinfo=ZoneInfo(y["tz"]))
     if d.astimezone(timezone.utc).astimezone(d.tzinfo).replace(tzinfo=None) != d.replace(tzinfo=None) or d.utcoffset() != d.replace(fold=1).utcoffset():
         raise Belirsiz("OZEL_SAAT_YAZ_SAATI")
-    if tarih.year < 1967 and y["tz"].startswith("America/") and 24 < y["enlem"] < 50 and y["yer"].split(",")[0].replace(" ", "_") != y["tz"].split("/")[-1]:
-        raise Belirsiz("OZEL_SAAT_1967")                   # ABD'de 1967 oncesi yaz saati sehirden sehre degisiyordu
+    if tarih.year < 1967 and y["tz"].startswith("America/") and 24 < y["enlem"] < 66 and y["yer"].split(",")[0].replace(" ", "_") != y["tz"].split("/")[-1]:
+        raise Belirsiz("OZEL_SAAT_1967")                   # ABD ve Kanada'da 1967 oncesi yaz saati sehirden sehre degisiyordu
     if abs(y["enlem"]) >= 66:
         raise Belirsiz("OZEL_YER_KUTUP")
 

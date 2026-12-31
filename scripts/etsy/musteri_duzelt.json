@@ -1,0 +1,273 @@
+{
+ "basilitakvim": {
+  "ilan": "4647802592",
+  "kaynak": "set_takvim.json",
+  "metin": [
+   {
+    "eski": "Each calendar is made to order, so orders placed now will arrive after January 1, 2027. For your",
+    "yeni": "Each calendar is made to order. For your"
+   },
+   {
+    "eski": "✦ Printed in the United States. Ships to US addresses only.",
+    "yeni": "✦ Need it by a date? Message us before you order.\n✦ Printed in the United States. Ships to US addresses only."
+   }
+  ],
+  "ozet": {
+   "eski": "311e5c45d57c52740471a134e4ebfa09b781b283269a8aa6d9e9bd4b12774352",
+   "yeni": "32d1346b9b344f08c3634383a8949cd4e78dad053d351efcfa2ce5e6af4d5696"
+  },
+  "sorular": [
+   "1st person: name and birthday",
+   "2nd person: name and birthday",
+   "Both zodiac signs",
+   "Color",
+   "Dates and message, or none"
+  ],
+  "kutu": [
+   {
+    "soru": "Dates and message, or none",
+    "eski": "Number your lines: 1) Day you met or married + year; 2) Extra date + label; 3) Message; 4) Cover line. Or type: none",
+    "yeni": "Number your lines: 1) Day you met or married + year 2) Date + label (14 max) 3) Message (120 max) 4) Cover line (25 max)"
+   }
+  ],
+  "galeri": {
+   "renk_bagi": 0,
+   "kimlik": [
+    9143311285,
+    9095485518,
+    9143311597,
+    9143311731,
+    9095485944,
+    9095486022,
+    9095486226,
+    9143312343,
+    9143312535,
+    9095486692
+   ],
+   "gorsel": {
+    "10": {
+     "eski": {
+      "sha256": "9f826d80cb1805c2f08a342668e516bab90c4da4c8201799ce79400d436b3bfb",
+      "alt": "How to order in four steps: type names and birthdays, type both signs, choose a color, add dates and a message. Arrives after January 1, 2027."
+     },
+     "yeni": {
+      "sha256": "73c6a7c447029fd8ec423130d8b86ffb0e2de117bb2c4500498438955057dbcd",
+      "alt": "How to order in four steps: type names and birthdays, type both signs, choose a color, add dates and a message. Printed in the United States."
+     }
+    }
+   }
+  }
+ },
+ "ikiliset": {
+  "ilan": "4647261837",
+  "kaynak": "set_ikili.json",
+  "metin": [
+   {
+    "eski": "every symbol is drawn by hand for our Etsy shop.",
+    "yeni": "every symbol is drawn by hand for our shop."
+   },
+   {
+    "eski": "✦ FREE US SHIPPING on all sizes. Matte art paper.",
+    "yeni": "✦ US orders are printed in the US. FREE US SHIPPING on all sizes. Matte art paper."
+   },
+   {
+    "eski": "✦ Pisces & Scorpio Couple Poster:\nhttps://www.etsy.com/listing/4570205473\n✦ Taurus Wall Poster:\nhttps://www.etsy.com/listing/4645349750\n✦ 2027 Couple Calendar, Taurus & Virgo (digital PDF, no physical item):\nhttps://www.etsy.com/listing/4644718607",
+    "yeni": "✦ Couple Poster for Any Two Signs:\nhttps://www.etsy.com/listing/4647046047\n✦ 2027 Couple Calendar for Any Two Signs (printed, ships to US addresses only):\nhttps://www.etsy.com/listing/4647802592\n✦ 2027 Couple Calendar for Any Two Signs (printable PDF, no physical item):\nhttps://www.etsy.com/listing/4647779164"
+   }
+  ],
+  "ozet": {
+   "eski": "be7be891a360779b448b791d0ad0730895ce585216c71f8b03e0181fe864ef5a",
+   "yeni": "2800d8179006ab49691d31ea874fd8a9fba8899457d32a0b3559d5c1f36046b6"
+  },
+  "sorular": [
+   "1st person: zodiac sign",
+   "1st person: name",
+   "2nd person: zodiac sign",
+   "2nd person: name"
+  ],
+  "kutu": []
+ },
+ "ucluset": {
+  "ilan": "4647162792",
+  "kaynak": "set_uclu.json",
+  "metin": [
+   {
+    "eski": "✦ Add your message for the center print.\n",
+    "yeni": "✦ Add your message for the center print.\nAll 5 boxes are required.\n"
+   },
+   {
+    "eski": "✦ FREE US SHIPPING on all sizes.",
+    "yeni": "✦ US orders are printed in the US. FREE US SHIPPING on all sizes."
+   },
+   {
+    "eski": "✦ Taurus Wall Poster:\nhttps://www.etsy.com/listing/4645349750\n✦ 2027 Couple Calendar, Taurus & Virgo (digital PDF, no physical item):\nhttps://www.etsy.com/listing/4644718607",
+    "yeni": "✦ 2027 Couple Calendar for Any Two Signs (printed, ships to US addresses only):\nhttps://www.etsy.com/listing/4647802592\n✦ 2027 Couple Calendar for Any Two Signs (printable PDF, no physical item):\nhttps://www.etsy.com/listing/4647779164"
+   }
+  ],
+  "ozet": {
+   "eski": "10057bd4cecb5e69b2089343e7c7ab024e4e7d71b2b2c0cf0bc3a13dc161cce6",
+   "yeni": "17efcb3e8c5073c041b1d4d427793f260a8574e0be1481efb1f845b4496f05de"
+  },
+  "sorular": [
+   "1st person: zodiac sign",
+   "1st person: name",
+   "2nd person: zodiac sign",
+   "2nd person: name",
+   "Center message"
+  ],
+  "kutu": [
+   {
+    "soru": "Center message",
+    "eski": "Up to 35 characters with spaces. English letters, numbers, basic punctuation, no emoji. Printed as typed.",
+    "yeni": "Up to 35 characters, including spaces. English letters, numbers, basic punctuation, no emoji. Printed as typed."
+   }
+  ]
+ },
+ "dijitaltakvim": {
+  "ilan": "4647779164",
+  "kaynak": "dijital_takvim.json",
+  "metin": [
+   {
+    "eski": "MORE FROM ASTROLOVEART\n",
+    "yeni": "MORE FROM ASTROLOVEART\n✦ The same calendar, printed and shipped to you (US addresses):\nhttps://www.etsy.com/listing/4647802592\n"
+   }
+  ],
+  "ozet": {
+   "eski": "1c2f69d234da55ab43ce9c8d8446e80ce4b07f05d41ee9b7fea6d18f71a6275d",
+   "yeni": "b6cfcf83541e2955b4538fc22dd372fa86c53e628876614b0355da765ee3fe18"
+  },
+  "sorular": [
+   "1st person: name and birthday",
+   "2nd person: name and birthday",
+   "Both zodiac signs",
+   "Color",
+   "Dates and message, or none"
+  ],
+  "kutu": [
+   {
+    "soru": "Dates and message, or none",
+    "eski": "Number your lines: 1) Day you met or married + year; 2) Extra date + label; 3) Message; 4) Cover line. Or type: none",
+    "yeni": "Number your lines: 1) Day you met or married + year 2) Date + label (14 max) 3) Message (120 max) 4) Cover line (25 max)"
+   }
+  ]
+ },
+ "ayposteri": {
+  "ilan": "4647765248",
+  "kapali": true,
+  "kaynak": "dijital_ayposteri.json",
+  "metin": [
+   {
+    "eski": "three time zones: 90 versions in all.\n",
+    "yeni": "three time zones: 90 versions in all.\nQuick start in the US: open the ZIP for your frame size, pick a color and print page 1 (US Eastern Time). Printing at home on US Letter? Use ZIP 4. In Alaska or Hawaii? See Good to Know below.\n"
+   }
+  ],
+  "ozet": {
+   "eski": "afd7040065cf060f68467ef027656d86711babba8c93cf359b3e95084d3b559a",
+   "yeni": "31fbf3ef80c49604a3f657e8f1716742a1977f9b0578242d1cb1409137832542"
+  },
+  "sorular": [],
+  "kutu": [],
+  "galeri": {
+   "renk_bagi": 0,
+   "kimlik": [
+    9095173052,
+    9142999007,
+    9095173370,
+    9095173448,
+    9142999377,
+    9095173642,
+    9142999577,
+    9142999701,
+    9095173960,
+    9095174106
+   ],
+   "gorsel": {
+    "5": {
+     "eski": {
+      "sha256": "331699573ca6fdc355e099a699427c9d28d22187619c162c9b981f0b8ea5656d",
+      "alt": "Close-up of the May ring with a gold Moon for each day, full Flower Moon on the 20th and new Moon on the 6th"
+     },
+     "yeni": {
+      "sha256": "f87631018d6fcfeba815cad57dccfe5a4d1cabbc54e09fa3ae5cbe2135c5c692",
+      "alt": "Close-up of the May ring with a gold Moon for each day, full Flower Moon on the 20th and new Moon on the 6th. Dates and Moons only, no weekdays"
+     }
+    }
+   }
+  }
+ },
+ "tutulma": {
+  "ilan": "4647667842",
+  "kapali": true,
+  "kaynak": "dijital_tutulma.json",
+  "metin": [
+   {
+    "eski": "under the fourteen total eclipses that follow.",
+    "yeni": "under the fourteen total eclipses that follow. Three of those reach the United States: Alaska in 2033, a sunset eclipse in 2044 and the coast to coast eclipse of August 12, 2045."
+   }
+  ],
+  "ozet": {
+   "eski": "b02a45bb7f29fcb7e330b7551069fb3a147baa1fb9b285102a16f8fa1cc27367",
+   "yeni": "6cf4f0b7df6a4074b2176864b4a1115e95b7e52fdf2a06e24e9550474e495155"
+  },
+  "sorular": [],
+  "kutu": []
+ },
+ "anailan": {
+  "ilan": "4647046047",
+  "kapali": true,
+  "kaynak": "ana_ilan.json",
+  "metin": [
+   {
+    "eski": "every symbol is drawn by hand for our Etsy shop.",
+    "yeni": "every symbol is drawn by hand for our shop."
+   },
+   {
+    "eski": "✦ See your symbol in photos 3 to 5: all 78 zodiac pairs are shown.",
+    "yeni": "✦ See your symbol in the three photos titled FIND YOUR SYMBOL: all 78 zodiac pairs are shown."
+   },
+   {
+    "eski": "✦ Add your message.\nNames: up to 11 letters, English letters only, printed in capitals.",
+    "yeni": "✦ Add your message. Message ideas: \"Better Together\", \"Written in the Stars\" or a date like \"Est. 2019\".\nAll 5 boxes are required.\nNames: up to 11 characters each. English letters, spaces, hyphens and apostrophes only, printed in capitals."
+   },
+   {
+    "eski": "✦ Printed on matte art paper. FREE US SHIPPING on all sizes.",
+    "yeni": "✦ Printed on matte art paper. FREE US SHIPPING on all sizes.\n✦ US orders are printed in the US. Exception: A4 is printed in Europe, so it suits European orders best and can take longer to reach the US."
+   },
+   {
+    "eski": "see the Etsy delivery estimate for your address.",
+    "yeni": "see the Etsy delivery estimate for your address. Alaska, Hawaii and US territories can take longer.\n✦ Need it by a date? Message us before you order."
+   },
+   {
+    "eski": "Every fusion symbol is an original AstroLoveArt design, drawn by hand.",
+    "yeni": "Every couple symbol is an original hand-drawn AstroLoveArt design."
+   },
+   {
+    "eski": "MORE COUPLE PRINTS\n✦ Pisces & Scorpio:\nhttps://www.etsy.com/listing/4570205473\n✦ Leo & Virgo:\nhttps://www.etsy.com/listing/4570200893\n✦ Scorpio & Taurus:\nhttps://www.etsy.com/listing/4570224058",
+    "yeni": "MORE FROM OUR SHOP\n✦ Zodiac Couple Set of 2 Prints:\nhttps://www.etsy.com/listing/4647261837\n✦ Zodiac Couple Set of 3 Prints:\nhttps://www.etsy.com/listing/4647162792\n✦ 2027 Couple Calendar for Any Two Signs (printed, ships to US addresses only):\nhttps://www.etsy.com/listing/4647802592\n✦ 2027 Couple Calendar for Any Two Signs (printable PDF, no physical item):\nhttps://www.etsy.com/listing/4647779164"
+   }
+  ],
+  "ozet": {
+   "eski": "bc4c68952ed480fb24849d99bcae05f1b1bc0a5369ad76e1381c45e7a6ab163f",
+   "yeni": "be38405842f05224ff380d4b51bb276617583c8aacf437973b72002ff9ab8148"
+  },
+  "sorular": [
+   "1st person: zodiac sign",
+   "1st person: name",
+   "2nd person: zodiac sign",
+   "2nd person: name",
+   "Your message"
+  ],
+  "kutu": [
+   {
+    "soru": "1st person: name",
+    "eski": "Up to 11 English letters. Printed in capitals.",
+    "yeni": "Up to 11 characters, including spaces. English letters, hyphens and apostrophes only. Printed in capitals."
+   },
+   {
+    "soru": "2nd person: name",
+    "eski": "Up to 11 English letters. Printed in capitals.",
+    "yeni": "Up to 11 characters, including spaces. English letters, hyphens and apostrophes only. Printed in capitals."
+   }
+  ]
+ }
+}

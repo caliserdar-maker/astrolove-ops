@@ -65,6 +65,44 @@ class SahteApi:
         raise AssertionError(path)
 
 
+class MagazaApi:
+    """Magaza ilan listesi + arama. ariza: ilan listesindeki bozukluk; kirp: arama sayfasinda en cok bu kadar sonuc."""
+
+    def __init__(self, bizim, sonuclar, remaining=5000, ariza=None, kirp=100, hata=None, kisa_sayfa=None):
+        self.kisa_sayfa = kisa_sayfa
+        self.bizim, self.sonuclar, self.ariza, self.kirp, self.hata = bizim, sonuclar, ariza, kirp, hata
+        self.remaining, self._r, self.cagri, self.metot = None, remaining, [], []
+
+    def get(self, path, params=None, ok404=False):
+        self.cagri.append((path, dict(params)))
+        self.metot.append("GET")
+        if self.hata and params.get("keywords") == self.hata[0]:
+            raise self.hata[1]
+        self._r -= 1
+        self.remaining = self._r
+        o = params["offset"]
+        if path == "/shops/39729443/listings/active":
+            res = [{"listing_id": int(x), "title": "T", "views": 7, "num_favorers": 0, "state": "active"} for x in self.bizim[o:o + 100]]
+            c = len(self.bizim)
+            if self.ariza == "views_yok" and o == 200:
+                res[0].pop("views")
+            if self.ariza == "count_yok":
+                c = None
+            if self.ariza == "count_degisir" and o:
+                c += 1
+            if self.ariza == "tekrar" and o:
+                res[0] = {**res[0], "listing_id": int(self.bizim[0])}
+            if self.ariza == "eksik" and o == 200:
+                res = []
+            return {"count": c, "results": res}
+        assert path == "/listings/active" and params["sort_on"] == "score", path
+        tum = self.sonuclar.get(params["keywords"], [])
+        if self.kisa_sayfa is not None and o == 100 * self.kisa_sayfa:
+            tum = tum[:o + 50]
+            return {"count": 9999, "results": [{"listing_id": int(x)} for x in tum[o:]]}
+        return {"count": len(tum), "results": [{"listing_id": int(x)} for x in tum[o:o + 100][:self.kirp]]}
+
+
 def dolgu(n, bas=900000):
     return [str(bas + i) for i in range(n)]
 
@@ -182,6 +220,105 @@ class Test(unittest.TestCase):
         self.assertEqual(kos('{"durum": "hata: 403 x-api-key gecersiz"}'), 1)
         self.assertEqual(kos('{"durum": "hata: GERCEKANAHTAR123"}'), 1)
         self.assertEqual(kos("", olustur=False), 1)
+
+    # ---- magaza modu (30 Ara 2026)
+    def magaza(self, api, sorgular=(("gift for boyfriend", "buyuk"), ("aries gift", "burc")), kota_alt=10):
+        d = Path(tempfile.mkdtemp())
+        kod = S.calis_magaza(d, api, kota_alt, list(sorgular))
+        oku = lambda ad: list(csv.DictReader((d / ad).read_text(encoding="utf-8").splitlines()))  # noqa: E731
+        return kod, oku("ILAN.csv"), oku("SORGU.csv"), oku("SIRA.csv"), json.loads((d / "OZET.json").read_text(encoding="utf-8"))
+
+    def test_magaza_temiz(self):
+        api = MagazaApi(dolgu(274, 100), {"gift for boyfriend": dolgu(37) + ["150"] + dolgu(700, 800000),
+                                         "aries gift": dolgu(600)})
+        kod, ilan, sorgu, sira, oz = self.magaza(api)
+        self.assertEqual((kod, len(ilan), oz["istek"], oz["durum"]), (0, 274, 3 + 10, "bitti"))
+        self.assertEqual([(r["listing_id"], r["sira"]) for r in sira], [("150", "38")])
+        self.assertEqual([(r["sorgu"], r["okunan_sonuc"], r["bizden_bulunan"]) for r in sorgu],
+                         [("gift for boyfriend", "500", "1"), ("aries gift", "500", "0")])
+        self.assertEqual((ilan[0]["views"], oz["views_toplam"]), ("7", 274 * 7))
+        self.assertTrue(all(m == "GET" for m in api.metot))
+
+    def test_magaza_ilan_yalniz_ilan(self):
+        api = MagazaApi(dolgu(300, 100), {})
+        kod, ilan, sorgu, sira, oz = self.magaza(api, sorgular=())
+        self.assertEqual((kod, len(ilan), len(sorgu), oz["istek"], oz["tur"]), (0, 300, 0, 3, "magaza_ilan"))
+
+    def test_magaza_ilan_okumasi_bozuksa_arama_yok(self):
+        for ariza in ("views_yok", "count_yok", "count_degisir", "tekrar", "eksik"):
+            api = MagazaApi(dolgu(274, 100), {}, ariza=ariza)
+            kod, ilan, sorgu, sira, oz = self.magaza(api)
+            self.assertEqual((ariza, kod, len(ilan), len(sorgu)), (ariza, 1, 0, 0))
+            self.assertFalse(any(p == "/listings/active" for p, _ in api.cagri), ariza)
+
+    def test_magaza_kota_on_kapisi(self):
+        # 2 arama = 10 istek; ilan okumasindan sonra kalan 19 -> 19 - 10 < 10: hic arama yapilmaz, ilanlar yazilir
+        for basta, beklenen in ((22, 3), (23, 0)):
+            api = MagazaApi(dolgu(274, 100), {"gift for boyfriend": dolgu(600), "aries gift": dolgu(600)}, remaining=basta)
+            kod, ilan, sorgu, sira, oz = self.magaza(api)
+            self.assertEqual((kod, len(ilan)), (beklenen, 274))
+            self.assertEqual(len(sorgu), 0 if beklenen else 2)
+            self.assertGreaterEqual(api.remaining, 10)
+
+    def test_magaza_kesik_sayfa(self):
+        # 98 sonucluk sayfa aramayi bitirmez, sira sayfa yerine gore yazilir
+        api = MagazaApi(["150"], {"gift for boyfriend": dolgu(210) + ["150"] + dolgu(500, 800000), "aries gift": dolgu(40)}, kirp=98)
+        kod, _, sorgu, sira, _ = self.magaza(api)
+        self.assertEqual((kod, sira[0]["sira"], sorgu[0]["okunan_sayfa"]), (0, "211", "5"))
+        # yari sayfa donerse sonuc guvenilmez: hata
+        api = MagazaApi(["150"], {"gift for boyfriend": dolgu(700), "aries gift": dolgu(40)}, kirp=50)
+        kod, _, sorgu, _, oz = self.magaza(api)
+        self.assertEqual((kod, oz["supheli_sorgu"]), (1, ["gift for boyfriend"]))
+        # tek kisa sayfa bile yeter: 450 / 500 okundu, 251. siradaki ilan kacabilir
+        api = MagazaApi(["150"], {"gift for boyfriend": dolgu(250) + ["150"] + dolgu(500, 800000), "aries gift": dolgu(40)}, kisa_sayfa=2)
+        self.assertEqual(self.magaza(api)[4]["supheli_sorgu"], ["gift for boyfriend"])
+        # 101-499 sonuclu arama sonuna kadar okunur, sonra durur
+        api = MagazaApi(["150"], {"gift for boyfriend": dolgu(230) + ["150"], "aries gift": dolgu(40)})
+        kod, _, sorgu, sira, _ = self.magaza(api)
+        self.assertEqual((kod, sira[0]["sira"], sorgu[0]["okunan_sayfa"], sorgu[0]["okunan_sonuc"]), (0, "231", "3", "231"))
+        # sifir sonuc da guvenilmez
+        api = MagazaApi(["150"], {"gift for boyfriend": dolgu(700)})
+        self.assertEqual(self.magaza(api)[4]["supheli_sorgu"], ["aries gift"])
+
+    def test_magaza_hata_kismi_cikti(self):
+        for h in (SystemExit("503"), ConnectionError("koptu")):
+            api = MagazaApi(["150"], {"gift for boyfriend": ["150"]}, hata=("aries gift", h))
+            kod, ilan, sorgu, sira, oz = self.magaza(api)
+            self.assertEqual((kod, len(ilan), len(sorgu), sira[0]["sira"]), (1, 1, 1, "1"))
+            self.assertTrue(oz["durum"].startswith("hata"))
+
+    def test_magaza_main(self):
+        # main yolu: salt okur istemci, sabit sorgu listesi; --genel / --cift reddedilir
+        gor = {}
+
+        def sahte(out, api, kota_alt, sorgular):
+            gor.update(api=api, kota=kota_alt, n=len(sorgular))
+            return 0
+        eski, S.calis_magaza, arg, akis = S.calis_magaza, sahte, sys.argv, (sys.stdout, sys.stderr)
+        os.environ.update(ETSY_API_KEY="k", ETSY_SHARED_SECRET="s")
+        try:
+            for tur, n in (("magaza", 19), ("magaza_ilan", 0)):
+                sys.argv = ["x", "--out", "/yok", "--tur", tur]
+                self.assertEqual(S.main(), 0)
+                self.assertEqual((type(gor["api"]), gor["kota"], gor["n"]), (S.D.SaltOkur, 10, n))
+            for ek in (["--genel", "a"], ["--cift", "ARIES_LEO"]):
+                sys.argv = ["x", "--out", "/yok", "--tur", "magaza"] + ek
+                self.assertRaises(SystemExit, S.main)
+        finally:
+            S.calis_magaza, sys.argv, (sys.stdout, sys.stderr) = eski, arg, akis
+            os.environ.pop("ETSY_API_KEY"), os.environ.pop("ETSY_SHARED_SECRET")
+        self.assertRaises(SystemExit, gor["api"]._call, "PATCH", "/listings/1")
+
+    def test_magaza_sorgu_listesi(self):
+        d = Path(tempfile.mkdtemp()) / "s.csv"
+        for bozuk in ("sorgu,kume\n", "sorgu,kume\na gift,burc\nA  gift,burc\n", "sorgu,kume\na gift,\n"):
+            d.write_text(bozuk, encoding="utf-8")
+            self.assertRaises(SystemExit, S.sorgular_oku, d)
+        q = S.sorgular_oku()
+        self.assertEqual([k for _, k in q].count("buyuk"), 7)
+        self.assertEqual([s for s, k in q if k == "burc"], [f"{b} gift" for b in (
+            "aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio", "sagittarius", "capricorn",
+            "aquarius", "pisces")])
 
     def test_yalniz_get(self):
         src = Path(S.__file__).read_text(encoding="utf-8")

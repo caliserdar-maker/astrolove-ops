@@ -1,4 +1,6 @@
 """Canli ceviriden yeni ceviri: yalniz (eski -> yeni) parcalar degisir. {A}/{B}: burclarin Ingilizce adi (form kutusuna yazilacak soz)."""
+import re
+
 R = "Midnight Blue, Deep Black, Pure White, Burgundy Night, Emerald Night"
 S = "5 x 7, 8 x 10, 11 x 14, 12 x 16, 12 x 18, 16 x 20, 16 x 24, 18 x 24, 20 x 30, 24 x 36"
 K = "Two Signs, One Bond"
@@ -134,3 +136,92 @@ def yeni(dil, t, A, B):
             y = y.replace(iki, bir)
         t = t.replace(e, y.replace("{A}", A).replace("{B}", B))
     return t.replace("⭐", "✦")
+
+
+# ---------------------------------------------------------------- surum 2 (30 Ara 2026): kalan 42 ilan (grup 4, 5, 6; planda "ceviri_surum": 2). Yazilmis 36 ilanin metni ve ozeti degismez.
+# ARTWORK NOTE cumlesi (etsy_common) BILEREK yok: beyan kapisi o cumleyi birebir arar, degisirse yazim durur.
+DUZELT = [        # her parca metinde TAM BIR kez gecmeli
+('ru', "Мы отправим вам предпросмотр в Etsy Messages в течение 12 часов.", "Мы отправим вам предпросмотр в сообщениях Etsy в течение 12 часов."),
+('fr', "un zodiaque personnalisé à imprimer", "une illustration zodiacale personnalisée à imprimer"),
+('es', "un zodiaco personalizado para imprimir", "una ilustración zodiacal personalizada para imprimir"),
+('it', "uno zodiaco personalizzato da stampare", "un'illustrazione zodiacale personalizzata da stampare"),
+('nl', "een gepersonaliseerd sterrenbeeld om te printen", "een gepersonaliseerde sterrenbeeldillustratie om te printen"),
+('pl', "spersonalizowany zodiak do druku", "spersonalizowana grafika zodiakalna do druku"),
+('ru', "именной зодиак для печати", "именная зодиакальная иллюстрация для печати"),
+# 30 Ara 2026, Merkez istedi (Serdar karari YOK, yazim onayinda soylenir): ilk cumle (24) ve 'for our shop' (23). Ingilizcesi planda "aciklama"
+('de', "für unseren Etsy-Shop", "für unseren Shop"),
+('de', "NUR DIGITALER DOWNLOAD (es wird kein gedrucktes Exemplar geliefert):", "PERSONALISIERTE DIGITALE DATEI, für Ihre Bestellung erstellt. Wir senden Ihnen innerhalb von 12 Stunden eine Vorschau, und Ihre Datei ist innerhalb von 12 Stunden nach Ihrer Freigabe fertig. Es wird kein gedrucktes Exemplar geliefert."),
+('fr', "pour notre boutique Etsy", "pour notre boutique"),
+('fr', "TÉLÉCHARGEMENT NUMÉRIQUE UNIQUEMENT (aucun tirage physique n'est envoyé) : art mural", "FICHIER NUMÉRIQUE PERSONNALISÉ, créé pour votre commande. Nous vous envoyons un aperçu dans les 12 heures, et votre fichier est prêt dans les 12 heures suivant votre validation. Aucun tirage physique n'est envoyé. Art mural"),
+('es', "para nuestra tienda de Etsy", "para nuestra tienda"),
+('es', "SOLO DESCARGA DIGITAL (no se envía ninguna lámina impresa): cuadro", "ARCHIVO DIGITAL PERSONALIZADO, hecho para tu pedido. Te enviamos una vista previa en un plazo de 12 horas, y tu archivo está listo en las 12 horas siguientes a tu aprobación. No se envía ninguna lámina impresa. Cuadro"),
+('it', "per il nostro negozio Etsy", "per il nostro negozio"),
+('it', "SOLO DOWNLOAD DIGITALE (nessuna stampa fisica viene inviata): quadro", "FILE DIGITALE PERSONALIZZATO, creato per il tuo ordine. Ti inviamo un'anteprima entro 12 ore e il tuo file è pronto entro 12 ore dalla tua approvazione. Nessuna stampa fisica viene inviata. Quadro"),
+('nl', "voor onze Etsy-winkel", "voor onze winkel"),
+('nl', "ALLEEN DIGITALE DOWNLOAD (er wordt geen fysieke print opgestuurd):", "GEPERSONALISEERD DIGITAAL BESTAND, gemaakt voor jouw bestelling. We sturen je binnen 12 uur een voorbeeld en je bestand is klaar binnen 12 uur na je goedkeuring. Er wordt geen fysieke print opgestuurd."),
+('sv', "för vår Etsy-butik", "för vår butik"),
+('sv', "ENDAST DIGITAL NEDLADDNING (vi skickar inget fysiskt tryck): väggkonst", "PERSONLIG DIGITAL FIL, gjord för din beställning. Vi skickar en förhandsvisning inom 12 timmar, och din fil är klar inom 12 timmar efter att du har godkänt den. Vi skickar inget fysiskt tryck. Väggkonst"),
+('pl', "dla naszego sklepu na Etsy", "dla naszego sklepu"),
+('pl', "TYLKO PLIK CYFROWY DO POBRANIA (nie wysyłamy żadnego wydruku): obraz", "SPERSONALIZOWANY PLIK CYFROWY, przygotowany na Twoje zamówienie. W ciągu 12 godzin wyślemy Ci podgląd, a plik będzie gotowy w ciągu 12 godzin od Twojej akceptacji. Nie wysyłamy żadnego wydruku. Obraz"),
+('ja', "私たちのEtsyショップのために", "私たちのショップのために"),
+('ja', "デジタルダウンロード専用（印刷物はお届けしません）。", "ご注文ごとにお作りする名入れデジタルファイルです。12時間以内にプレビューをお送りし、ご承認後12時間以内にファイルをご用意します。印刷物はお届けしません。"),
+('ru', "для нашего магазина на Etsy", "для нашего магазина"),
+('ru', "ТОЛЬКО ЦИФРОВОЙ ФАЙЛ ДЛЯ СКАЧИВАНИЯ (печатный экземпляр не высылается): картина", "ИМЕННОЙ ЦИФРОВОЙ ФАЙЛ, созданный для вашего заказа. Мы отправим вам предпросмотр в течение 12 часов, а файл будет готов в течение 12 часов после вашего одобрения. Печатный экземпляр не высылается. Картина"),
+]
+IT_HEDIYE = ("è un regalo significativo per {A} o per {B} per compleanni", "è un regalo significativo per i segni {A} e {B}, per compleanni")
+IT_HEDIYE_AYNI = ("è un regalo significativo per {A} per compleanni", "è un regalo significativo per il segno {A}, per compleanni")
+S12 = "Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces".split()
+BURC = {'de':'Widder Stier Zwillinge Krebs Löwe Jungfrau Waage Skorpion Schütze Steinbock Wassermann Fische','fr':'Bélier Taureau Gémeaux Cancer Lion Vierge Balance Scorpion Sagittaire Capricorne Verseau Poissons',
+'es':'Aries Tauro Géminis Cáncer Leo Virgo Libra Escorpio Sagitario Capricornio Acuario Piscis','it':'Ariete Toro Gemelli Cancro Leone Vergine Bilancia Scorpione Sagittario Capricorno Acquario Pesci',
+'nl':'Ram Stier Tweelingen Kreeft Leeuw Maagd Weegschaal Schorpioen Boogschutter Steenbok Waterman Vissen','sv':'Väduren Oxen Tvillingarna Kräftan Lejonet Jungfrun Vågen Skorpionen Skytten Stenbocken Vattumannen Fiskarna',
+'pl':'Baran Byk Bliźnięta Rak Lew Panna Waga Skorpion Strzelec Koziorożec Wodnik Ryby','ja':'牡羊座 牡牛座 双子座 蟹座 獅子座 乙女座 天秤座 蠍座 射手座 山羊座 水瓶座 魚座','ru':'Овен Телец Близнецы Рак Лев Дева Весы Скорпион Стрелец Козерог Водолей Рыбы'}
+BURC = {d: dict(zip(S12, x.split(), strict=True)) for d, x in BURC.items()}
+# baslik, poster es, takvim, tek burc poster, tek burc dijital
+BAG = {
+'de': ('MEHR FÜR {A} & {B}', 'Wandposter-Version:', 'Paarkalender 2027:', 'Wandposter {X}:', '{X} zum Ausdrucken:'),
+'fr': ('PLUS POUR {A} & {B}', 'Version affiche murale :', 'Calendrier de couple 2027 :', 'Affiche murale {X} :', 'Fichier {X} à imprimer :'),
+'es': ('MÁS PARA {A} Y {B}', 'Versión en póster:', 'Calendario de pareja 2027:', 'Póster de {X}:', 'Archivo de {X} para imprimir:'),
+'it': ('ALTRO PER {A} E {B}', 'Versione poster da parete:', 'Calendario di coppia 2027:', 'Poster da parete {X}:', 'File {X} da stampare:'),
+'nl': ('MEER VOOR {A} & {B}', 'Wandposterversie:', 'Koppelkalender 2027:', 'Wandposter {X}:', 'Printbaar bestand {X}:'),
+'sv': ('MER FÖR {A} & {B}', 'Väggposterversion:', 'Kalender för par 2027:', 'Väggposter {X}:', 'Utskrivbar fil {X}:'),
+'pl': ('WIĘCEJ DLA PARY {A} I {B}', 'Wersja jako plakat na ścianę:', 'Kalendarz dla par 2027:', 'Plakat na ścianę {X}:', 'Plik do druku {X}:'),
+'ja': ('{A}と{B}の関連商品', 'ポスター版：', '2027年カップルカレンダー：', '{X}のポスター：', '{X}の印刷用データ：'),
+'ru': ('ЕЩЁ ДЛЯ ПАРЫ {A} И {B}', 'Версия в виде постера:', 'Календарь для пары на 2027 год:', 'Постер {X}:', 'Файл для печати {X}:'),
+}
+
+
+def _tek(dil, t, e, y):
+    if t.count(e) != 1:
+        raise SystemExit(f"DUR: ceviri parcasi {dil}: {t.count(e)} kez bulundu: {e[:50]!r}")
+    return t.replace(e, y)
+
+
+def baglar(dil, en, A, B):
+    """Ilanin KENDI Ingilizce metnindeki MORE FOR blogu, cevrilmis etiketlerle. Adres uretilmez; taninmayan satirda DUR."""
+    bas = f"MORE FOR {A.upper()} & {B.upper()}\n"
+    s = [x.strip() for x in en.split(bas)[1].strip().split("\n")] if en.count("MORE FOR") == en.count(bas) == 1 else []
+    if len(s) != (8 if A == B else 12):
+        raise SystemExit(f"DUR: Ingilizce link blogu beklenen gibi degil: {A} {B}: {len(s)} satir")
+    n, h = BURC[dil], BAG[dil]
+    ad = {"Wall Poster Version:": h[1], "2027 Couple Calendar:": h[2], **{f"{x} Wall Poster:": h[3].format(X=n[x]) for x in (A, B)}, **{f"{x} Printable:": h[4].format(X=n[x]) for x in (A, B)}}
+    o = [h[0].format(A=n[A].upper(), B=n[B].upper())]
+    for k, u in zip(s[::2], s[1::2]):
+        k = k.removeprefix("✦ ")
+        if k not in ad or not re.fullmatch(r"https://www\.etsy\.com/listing/\d{10}", u):
+            raise SystemExit(f"DUR: Ingilizce link blogu taninmadi: {k!r} {u!r}")
+        o += ["✦ " + ad.pop(k), u]
+    return "\n".join(o)
+
+
+def yeni2(dil, t, A, B, en):
+    """yeni() + dil duzeltmeleri + Ingilizce metindeki magaza ici linkler."""
+    t = yeni(dil, t, A, B)
+    for d, e, y in DUZELT:
+        if d == dil:
+            t = _tek(dil, t, e, y)
+    if dil == "it":
+        e, y = (x.format(A=BURC["it"][A], B=BURC["it"][B]) for x in (IT_HEDIYE_AYNI if A == B else IT_HEDIYE))
+        t = _tek(dil, t, e, y)
+    if "etsy.com" in t:
+        raise SystemExit(f"DUR: ceviride zaten link var: {dil}")
+    return t.rstrip() + "\n\n" + baglar(dil, en, A, B)

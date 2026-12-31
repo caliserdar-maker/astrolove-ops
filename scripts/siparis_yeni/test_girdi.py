@@ -436,7 +436,9 @@ G.HAYVAN_ILAN = eski_h
 for i_, ad in ((hayvan("KEDI", "SCORPIO"), "AstroLoveArt_Cat_Scorpio_Midnight_Blue_16x20"), (hayvan("KOPEK", "VIRGO", "LEO", isim2="Al"), "AstroLoveArt_Dog_Virgo_with_Leo_Midnight_Blue_16x20")):
     if G.dosya_adi(G.oku(i_)) != ad:
         hata.append(f"hayvan dosya adi {ad}")
-bekle("depodaki ayar: cift posterler eski altin", S.kur("ARIES_LEO"), altin=1)
+bekle("depodaki ayar: cift posterler yeni altin", S.kur("ARIES_LEO"), altin=2)
+if len(CIFT) != 78 or [c for c in CIFT if G.cift_altin(c, "baski") != 2]:    # 30 Ara: 78 cift posterin hepsi yeni altinda
+    hata.append("depodaki ayar: yeni altinda olmayan cift poster var")
 if G.dosya_adi(G.oku(tek())) != "AstroLoveArt_Scorpio_Midnight_Blue_16x20" or G.dosya_adi(G.oku(S.kur("ARIES_LEO"))) != "AstroLoveArt_Aries_Leo_Midnight_Blue_16x20":
     hata.append("dosya adi")
 if len(G.cizimler("LEO")[0]) != 12 or any("LEO" not in c.split("_") or c not in CIFT for c in G.cizimler("LEO")[0]) or G.cizimler("LEO")[1] != ["LEO"] or G.cizimler("LEO_LEO") != (["LEO_LEO"], ["LEO"]):

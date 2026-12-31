@@ -433,7 +433,7 @@ boz_dur("kota az", lambda z, d2: setattr(z, "kota", D.ISTEK_DEGISTIR + E.KOTA_SI
 boz_dur("gorsel sira numarasi bozuk", lambda z, d2: z.ilan[YENI]["images"][-1].update(rank=20), "beklenen degil")
 boz_dur("film var", lambda z, d2: z.film.update({YENI: [{}]}), "beklenen degil")
 z, d2 = acik(); kontrol("degistir: confirm yanlis -> DUR, istek yok", "DIJITAL_ILAN_DEGISTIR" in str(deg(z, d2, D.CONFIRM)) and not z.gets)
-for ad, ek, soz in (("gorsel sayisi farkli", dict(gorseller=y_["gorseller"][:-1]), "sayisi"), ("dosya sayisi farkli", dict(dosyalar=y_["dosyalar"][:-1]), "sayisi"), ("listede fiyat var", dict(fiyat=1), "olabilir"),
+for ad, ek, soz in (("gorsel sayisi farkli", dict(gorseller=y_["gorseller"][:-1]), "sayisi"), ("dosya sayisi farkli", dict(dosyalar=y_["dosyalar"][:-1]), "sayisi"), ("listede adet var", dict(adet=1), "olabilir"), ("listedeki fiyat yuzde 20 indirimle .99 bitmiyor", dict(fiyat=1), "indirimle"),
                     ("ozet yanlis", dict(dosyalar=[dict(y_["dosyalar"][0], sha256="0")] + y_["dosyalar"][1:]), "onaylanandan farkli"), ("alt metin yasak", dict(gorseller=[dict(y_["gorseller"][0], alt="premium")] + y_["gorseller"][1:]), "yasak")):
     yeni_plan(); z, d2 = acik(); yeni_plan(**ek); kontrol(f"degistir: {ad} -> DUR, yazim yok", soz in str(deg(z, d2)) and not z.yazim)
 E_ = plan(dosyalar=E_["dosyalar"][:1]); yeni_plan(); z, d2 = acik()
