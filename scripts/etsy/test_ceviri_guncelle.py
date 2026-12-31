@@ -258,9 +258,8 @@ def main():
             y = once[i][x].split("\n")[0] + y[len(p["ust"][x]["paragraf"]):]
         a, b = M.burclar(p["cift"])
         for q in reversed(M.PLAN["duzeltme"][p["aile"] + "_ust" * ("ust" in p)][x]):
-            ad = M.PLAN["burc"].get(x, {})
-            e, n = (q[k + ("_ayni" if a == b and k + "_ayni" in q else "")] for k in ("eski", "yeni"))
-            e, n = (t.format(A=ad[a], B=ad[b]) if ad else t for t in (e, n))
+            ad = M.PLAN["burc"].get(x, {a: a, b: b})
+            e, n = (q[k + ("_ayni" if a == b and k + "_ayni" in q else "")].format(A=ad[a], B=ad[b], a=a, b=b) for k in ("eski", "yeni"))
             if y.count(n) != 1:
                 return False
             y = y.replace(n, e)
@@ -270,6 +269,24 @@ def main():
         if M.PLAN["ilanlar"][i]["aile"] == "poster" else once[i]["kutu"]) for i in idler))
     bak("yaz: poster yonergesi yayindaki dijital kardesin yonergesiyle harfi harfine ayni", m["4570205473"]["kutu"] == [q["instructions"] for q in DT.plan_kur("PISCES_SCORPIO")["sorular"][2:]])
     SG = M.K.G
+    def kutu_cumlesi(i, x):
+        """26: uc kutu da zorunlu; kutuya yazilacak burc adi butun dillerde Ingilizce ve kutu yonergesindeki adla ayni; cumle yayindaki dijital kardesinkiyle ayni kalipta."""
+        a, b = M.burclar(M.PLAN["ilanlar"][i]["cift"])
+        s = [t for t in m[i][x].split("\n") if t.endswith(SG.KLASIK_MESAJ)]
+        return len(s) == 1 and s[0].startswith("⭐ ") and s[0].count(a) == 1 and s[0].count(b) == 1 and s[0].index(a) <= s[0].index(b) and "{" not in m[i][x]
+    PO = [i for i in idler if M.PLAN["ilanlar"][i]["aile"] == "poster"]
+    kotu = [(i, x) for i in PO for x in ("en", *M.DILLER) if not kutu_cumlesi(i, x)]
+    bak("26: poster metni uc kutuyu da ister, burc adi Ingilizce, hazir mesaj var (10 dil)", not kotu, kotu)
+    kotu = [(i, x) for i in idler for x in ("en", *M.DILLER) for t in m[i][x].split("\n") if "4644" in t and "2027-calendar" in t and ("PDF" in m[i][x].split("\n")[m[i][x].split("\n").index(t) - 1]) != (i in PO)]
+    bak("27: takvim linkinde PDF yazar (posterde 10 dil); dijital etiketi degismedi", not kotu and all(sum("PDF" in t for t in m[i][x].split("\n") if t.startswith("✦ ")) == 1 for i in PO for x in ("en", *M.DILLER)), kotu)
+    en1 = m[PO[0]]["en"]
+    bak("takvim etiketi: PDF'li ve PDF'siz Ingilizceden ayni ceviri; dijitalde PDF'li satir DUR", M.link_blogu("de", en1, *M.burclar(M.PLAN["ilanlar"][PO[0]]["cift"]), True) == M.link_blogu("de", once[PO[0]]["en"], *M.burclar(M.PLAN["ilanlar"][PO[0]]["cift"]), True))
+    for ad_, en_, pdf_ in (("dijitalde PDF'li takvim satiri", en1, False), ("posterde baska satirda PDF", en1.replace("Printable Version:", "Printable Version (printable PDF):"), True), ("takvim satirinda baska ek", en1.replace("(printable PDF)", "(printed)"), True)):
+        try:
+            M.link_blogu("de", en_, *M.burclar(M.PLAN["ilanlar"][PO[0]]["cift"]), pdf_)
+            bak(ad_ + " DUR", False)
+        except SystemExit as h:
+            bak(ad_ + " DUR", "taninmadi" in str(h), h)
     bak("yonergedeki sozler siparis sisteminde gecer: 11 karakter bosluk dahil, burc adi, hazir mesaj", SG.ISIM_AZAMI == 11 and SG.MESAJ_AZAMI == 35 and not SG.talimat(SG.KLASIK_MESAJ) and M.PLAN["kutu"]["mesaj"]["yeni"].endswith("Type: " + SG.KLASIK_MESAJ)
         and all(len(b) <= 11 and not SG.yer_tutucu(b) for b in M.PLAN["burc"]["de"]) and not SG.metin_uygun("ANNA MARIA1", "ISIM1", SG.ISIM_AZAMI))
     bak("yaz: once Ingilizce, sonra kutu, sonra ceviriler", all([x for j, x in S.yazim if j == i] == ["en"] + ["kutu"] * (M.PLAN["ilanlar"][i]["aile"] == "poster") + [*M.DILLER] for i in idler))
