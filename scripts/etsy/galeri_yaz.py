@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """YAYINDAKI ilanda GALERI gorsellerini (2. ve sonrasi) sirasi ve alt metniyle degistirir: Ay Posteri, Merkur, Akrep dijital + poster (Serdar 24 Ara 2026 18:32 "Evet",
-Soru 233); Venus-Mars, Kapi Askilari, Takimyildiz (30 Ara, yazimi ayri onay bekler). Kapak, film, yazi, fiyat ve planda olmayan gorseller okunur ama yazilmaz; baska alana yazma
+Soru 233); Venus-Mars, Kapi Askilari, Takimyildiz (30 Ara, yazimi ayri onay bekler); Boga-Basak takvimi (31 Ara: yalniz 13. gorsel, 1500 px). Kapak, film, yazi, fiyat ve planda olmayan gorseller okunur ama yazilmaz; baska alana yazma
 yolu yoktur. Plan: galeri.json. Planda "dosya" varsa (yalniz Venus-Mars) INDIRME DOSYALARI da degisir: dijital_ilan_ac.dosya_degistir ile, gercek Etsy'de denenmis yoldan (bu ilanin
 taslaginda 28 Ara'da 5 dosya, temiz). En ondeki eski dosya silinir, yenisi sona eklenir; liste hicbir an n - 1 dosyanin altina inmez.
 
@@ -164,8 +164,8 @@ def denetle(H, P, k, hedef, shop):
         taraf = next((t for t in ("eski", "yeni") if g[t]["sha256"] == sha), None)
         if not taraf or alt not in ([g["eski"]["alt"], g["yeni"]["alt"]] if s == suren else [g[taraf]["alt"]]):
             dur(f"{s}. gorsel ya da alt metni beklenen degil: {alt!r}; elle bakilmali")
-        if s != suren and R[int(s) - 1].get("full_width") != 2000:
-            dur(f"{s}. gorsel 2000 px degil; geri donus dogrulanamazdi")
+        if s != suren and R[int(s) - 1].get("full_width") != P.get("en", 2000):
+            dur(f"{s}. gorsel {P.get('en', 2000)} px degil; geri donus dogrulanamazdi")
         if s == suren or taraf != hedef:
             is_.append(s)
     if suren and suren not in P["gorsel"]:
@@ -213,7 +213,7 @@ def gorsel_yaz(api, shop, P, k, s, hedef, yol_):
             continue
         n = [x["listing_image_id"] for x in B]
         if (len(n) == len(A) and n[:i] + n[i + 1:] == A[:i] + A[i + 1:] and n[i] != A[i] and no in (None, n[i])
-                and K.duz(B[i].get("alt_text")) == g["alt"] and B[i].get("full_width") == 2000):
+                and K.duz(B[i].get("alt_text")) == g["alt"] and B[i].get("full_width") == P.get("en", 2000)):
             k.yaz(sart=False, sil=("suren",), kimlik=n, sha={**(k.d.get("sha") or {}), s: g["sha256"]})
             E.log(f"  {s}. gorsel degisti: {A[i]} -> {n[i]}")
             return
