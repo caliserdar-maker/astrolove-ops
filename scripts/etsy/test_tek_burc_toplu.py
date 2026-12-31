@@ -166,6 +166,10 @@ kontrol("plan: burc metinde, altta ve kutuda ayni; baska ilanin metni degil", al
 YASAK = re.compile(r"premium|long.lasting|gicl|hahnem|museum|archival|100% cotton|prodigi|[–—]|scorpio.*scorpio", re.I)
 kontrol("plan: yasakli soz ve uzun tire yok", not [n for n, v in I.items() if YASAK.search(v["aciklama"] + json.dumps(v["gorseller"], ensure_ascii=False))])
 kontrol("plan: butun gorsellerin yazisi kayitta", not [1 for v in I.values() for g in v["gorseller"] if g["sha256"] not in YAZI])
+TARIH = "These are the commonly listed dates. The exact days shift slightly from year to year, so for a birthday on or next to the first or last day, please look up the sign for that exact birth date."
+kontrol("plan: tarih satirinin altinda sinir gunu notu, takvim linki (printable PDF), basilida renk iki kez notu (denetim O1, O8, O10)", not [n for n, v in I.items() for b, t in [T.TABLO[n]] for B_ in [b.capitalize()] if
+        not re.search(rf"\n{B_}: \w+ \d+ to \w+ \d+, \w+ sign\.\n{re.escape(TARIH)}\n\n", v["aciklama"]) or v["aciklama"].count("2027 Calendar") != 1 or f"\n✦ {B_} & {B_} 2027 Calendar (printable PDF):\nhttps://" not in v["aciklama"]
+        or v["aciklama"].count("commonly listed dates") != 1 or [v["aciklama"].count(x) for x in ("Choose your color twice", "If the two colors differ, we will message you")] != [int(t == "poster")] * 2])
 KAPAK = {n: YAZI[ASIL["ilanlar"][n]["gorseller"][0]["sha256"]] for n in I}
 kontrol("plan: kapakta kendi burcunun adi; basilida cerceve dahil degil, dijitalde PRINTABLE POSTER (Serdar 31 Ara)", not [n for n, y in KAPAK.items() for b, t in [T.TABLO[n]] if b not in y
         or [x for x in {b for b, _ in T.TABLO.values()} - {b} if x in y] or ("Frame not included" in y, "PRINTABLE POSTER" in y) != (t == "poster", t == "dijital")
