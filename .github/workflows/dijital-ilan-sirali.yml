@@ -1,0 +1,191 @@
+name: dijital-ilan-sirali
+run-name: "SIRALI YAYIN: ${{ inputs.urunler }} (ilk: ${{ inputs.ilk }})"          # Serdar onay ekraninda yayinlanacak urunleri adiyla gorsun
+# TEK onayla en cok 4 dijital urunu SIRAYLA yayinlar (Serdar 31 Ara 2026 16:33 "evet": GitHub onayi gunde 5 yerine 2). Gunun ILK urunu hep dijital-ilan ile AYRI onayla cikar ve canli sayfasina bakilir;
+# bu is akisi onun yayinda oldugunu Etsy'den okumadan baslamaz. Betik: scripts/etsy/dijital_ilan_sirali.py (her urun icin dijital_ilan_ac --mod yayin aynen kosar; ilk hatada kalanlar baslamaz, otomatik tekrar yok).
+# liste isi: onaydan ONCE, sirsiz: yayinlanacak urunlerin adi, basligi, fiyati ve Serdar'in kayitli sozu kosu sayfasina yazilir; biri hazir degilse kirmizi olur (onay verilmez, kosu Reject edilir).
+# Girdiler ve durum dosyalari dijital-ilan ile ayni yerde: Drive ASTROLOVE/TEMP/DIJITAL_ILAN_<urun>.
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      urunler: {description: "yayinlanacak 2-4 urun, sirayla, virgullu ve bosluksuz: a,b,c,d", required: true, type: string}
+      ilk: {description: "bugun dijital-ilan ile yayinlanan ve canli sayfasina bakilan ilk urun", required: true, type: string}
+      confirm: {description: "DIJITAL_ILAN_SIRALI_YAYIN", required: true, type: string}
+jobs:
+  serdar-onay:
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): confirm DIJITAL_ILAN_SIRALI_YAYIN: listedeki 2-4 taslagi sirayla yayina alir
+    # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
+    # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
+    # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
+    # Korumasi adimi environment'i okur, required_reviewers'da depo sahibi yoksa FAIL (u2-ilan-yazici ile ayni adim). Sir yok, Etsy yok.
+    # Denetim: scripts/etsy/u2_env_koruma.py --is-akisi-kok (test_yayin_kilidi.py, CI ai-beyan-test v2-test).
+    if: ${{ inputs.confirm == 'DIJITAL_ILAN_SIRALI_YAYIN' }}
+    environment: serdar-yayin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      deneme: ${{ steps.onay.outputs.deneme }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Serdar onay korumasi (environment serdar-yayin required reviewers; token / Etsy oncesi)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SAHIP: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          [[ -n "$REPO" && "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "::error::depo adi gecersiz"; exit 1; }
+          [[ -n "$SAHIP" && "$SAHIP" =~ ^[A-Za-z0-9-]+$ ]] || { echo "::error::depo sahibi gecersiz"; exit 1; }
+          U="repos/$REPO/environments/serdar-yayin"
+          J=$(gh api "$U" 2>/dev/null) || J=""   # GITHUB_TOKEN (actions: read); olmazsa public depo icin kimliksiz okuma
+          if [ -z "$J" ]; then J=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U" 2>/dev/null) || J=""; fi
+          [ -n "$J" ] || { echo "::error::serdar-yayin environment okunamadi / yok; yayin yok"; exit 1; }
+          P=$(gh api "$U/deployment-branch-policies" 2>/dev/null) || P=""
+          if [ -z "$P" ]; then P=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U/deployment-branch-policies" 2>/dev/null) || P=""; fi
+          [ -n "$P" ] || { echo "::error::serdar-yayin dal politikasi okunamadi; yayin yok"; exit 1; }
+          PF=$(mktemp); printf '%s' "$P" > "$PF"
+          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP" --politika "$PF"
+      - name: Onay denemesi (yeniden kosu korumasi)
+        id: onay
+        env:
+          DENEME: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ -n "$DENEME" && "$DENEME" =~ ^[1-9][0-9]*$ ]] || { echo "::error::run_attempt okunamadi"; exit 1; }
+          echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"
+  dijital-ilan-sirali:
+    needs: serdar-onay
+    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!(inputs.confirm == 'DIJITAL_ILAN_SIRALI_YAYIN') && needs.serdar-onay.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240          # kilit en cok 120 + girdi + yayin (60 dk'dan sonra yeni urun baslamaz)
+    env:
+      URUNLER: ${{ inputs.urunler }}
+      ILK: ${{ inputs.ilk }}
+      CONFIRM: ${{ inputs.confirm }}
+      REF: ${{ github.ref }}
+      MOD: yayin
+      HEDEF_KOK: "gdrive:ASTROLOVE/TEMP/DIJITAL_ILAN_"
+    steps:
+      - name: Serdar onay sonucu (yazim modunda zorunlu)
+        env:
+          YAZIM: ${{ inputs.confirm == 'DIJITAL_ILAN_SIRALI_YAYIN' }}
+          ONAY: ${{ needs.serdar-onay.result }}
+          ONAY_DENEME: ${{ needs.serdar-onay.outputs.deneme }}
+          KOSU_DENEME: ${{ github.run_attempt }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [ -n "$YAZIM" ] && [[ "$YAZIM" =~ ^(true|false)$ ]] || { echo "::error::yazim modu okunamadi ('$YAZIM'). DUR."; exit 1; }
+          if [ "$YAZIM" = "true" ]; then
+            [ -n "$ONAY" ] && [ "$ONAY" = "success" ] || { echo "::error::yazim modu Serdar onayi (serdar-yayin) olmadan calismaz (kapi: '$ONAY'). DUR."; exit 1; }
+            # Re-run failed jobs / tek job yeniden kosusu onceki denemenin onayini kullanir: onay bu denemede verilmis olmali
+            [ -n "$ONAY_DENEME" ] && [ -n "$KOSU_DENEME" ] && [ "$ONAY_DENEME" = "$KOSU_DENEME" ] || { echo "::error::Serdar onayi bu denemeye ait degil (onay denemesi '$ONAY_DENEME', kosu denemesi '$KOSU_DENEME'); eski onay kullanilmaz, 'Re-run all jobs' yeni onay ister. DUR."; exit 1; }
+            # Etsy yazim modu yalniz main'den (docs/YAYIN_KILIDI.md): baska daldaki is akisi kopyasi kapiyi tasimayabilir
+            [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim modu yalniz main'den calisir (ref '$REF'). DUR."; exit 1; }
+            echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME, $REF)"
+            echo "SERDAR_YAYIN_ONAY=$GITHUB_RUN_ID.$KOSU_DENEME" >> "$GITHUB_ENV"   # calisma ani kilidi (etsy_common.yazim_onay_kapisi)
+          else
+            echo "Yazim modu degil: Serdar onayi gerekmez"
+          fi
+      - name: Girdi kapisi
+        run: |
+          set -euo pipefail
+          [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim yalniz main'den"; exit 1; }
+          [ -n "$CONFIRM" ] && [ "$CONFIRM" = "DIJITAL_ILAN_SIRALI_YAYIN" ] || { echo "::error::confirm DIJITAL_ILAN_SIRALI_YAYIN olmali"; exit 1; }
+          [ -n "$URUNLER" ] && [[ "$URUNLER" =~ ^[a-z]+(,[a-z]+){1,3}$ ]] || { echo "::error::urunler: 2-4 ad, a,b,c,d"; exit 1; }
+          [ -n "$ILK" ] && [[ "$ILK" =~ ^[a-z]+$ ]] || { echo "::error::ilk"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum + liste + test (sahte Etsy, ag kapali)
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2 pyyaml==6.0.2          # pyyaml: test is akisinin kendisini okur
+          pip install -q -r scripts/siparis_yeni/gereksinim.txt          # siparise ozel urunde siparis girdisi (girdi.py) yuklenir
+          python3 scripts/etsy/dijital_urunler.py goster --urunler "$URUNLER" --ilk "$ILK"
+          IFS=, read -ra LISTE <<< "$URUNLER"
+          bash scripts/etsy/dijital_ilan_test.sh "${LISTE[@]}"
+          python3 scripts/etsy/test_dijital_ilan_sirali.py > _t.log 2>&1 || { tail -40 _t.log | sed 's/::/: :/g'; exit 1; }
+          tail -1 _t.log
+      - name: rclone kur
+        run: bash scripts/rclone_kur.sh
+      - name: rclone.conf + butun urunlerin girdileri (Etsy disi, kilitten ONCE)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p ~/.config/rclone _work _out "_is/$ILK"
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
+          fi
+          KOK="$PWD"
+          IFS=, read -ra LISTE <<< "$URUNLER"
+          for URUN in "${LISTE[@]}"; do                        # her urun kendi klasorunde: dosyalar karismaz
+            export URUN HEDEF="$HEDEF_KOK$URUN"
+            mkdir -p "_is/$URUN"; cd "_is/$URUN"
+            bash "$KOK/scripts/etsy/dijital_ilan_indir.sh"
+            cd "$KOK"
+          done
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: Token + durumlar (kilitten SONRA)
+        run: |
+          set -euo pipefail
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          test -s _work/ETSY_TOKEN.json
+          IFS=, read -ra LISTE <<< "$URUNLER"
+          for URUN in "$ILK" "${LISTE[@]}"; do                 # durum dosyasi yoksa taslak acilmamistir: hicbiri baslamaz
+            rclone copyto "$HEDEF_KOK$URUN/DURUM.json" "_is/$URUN/DURUM.json"
+            test -s "_is/$URUN/DURUM.json"
+          done
+      - name: Sirali yayin (${{ inputs.urunler }})
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          python3 scripts/etsy/dijital_ilan_sirali.py --urunler "$URUNLER" --ilk "$ILK" --confirm "$CONFIRM" --kok _is --out _out
+      - name: Durumlar + token geri yaz + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          RC=0
+          IFS=, read -ra LISTE <<< "$URUNLER"
+          for URUN in "${LISTE[@]}"; do                        # betik her urunden sonra zaten yazar; bu, is yarida kesilirse diye. Baslamayan urunun durumu degismedi, yazilmaz
+            if [ -d "_out/$URUN" ] && [ -f "_is/$URUN/DURUM.json" ]; then
+              for i in 1 2 3; do rclone copyto "_is/$URUN/DURUM.json" "$HEDEF_KOK$URUN/DURUM.json" && break; sleep $((i * 5)); [ "$i" -lt 3 ]; done || { echo "::error::$URUN durumu yazilamadi: $(cat "_is/$URUN/DURUM.json")"; RC=1; }
+            fi
+          done
+          if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi
+          if ls _out/* >/dev/null 2>&1; then
+            if python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out; then
+              rclone copy _out "gdrive:ASTROLOVE/TEMP/DIJITAL_ILAN_SIRALI/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q || RC=1
+            else echo "::error::ciktida sir"; RC=1; rm -rf _out; fi
+          fi
+          rm -rf _work ~/.config/rclone
+          exit "$RC"
+  liste:
+    # onay beklenirken gorunur; sir yok, Etsy yok
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      URUNLER: ${{ inputs.urunler }}
+      ILK: ${{ inputs.ilk }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Yayinlanacak urunler
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2
+          python3 scripts/etsy/dijital_urunler.py goster --urunler "$URUNLER" --ilk "$ILK"

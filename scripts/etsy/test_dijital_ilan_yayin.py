@@ -435,7 +435,7 @@ case "$1" in lsf) ls -p "$S" ;; copy) [ -d "$S" ] || exit 3; mkdir -p "$3"; cp -
 
 def indir(mod, dosyalar, urun="ayniay"):
     """dosyalar: {Drive yolu: icerik} -> (cikis, _medya, _eski)"""
-    t = Path(tempfile.mkdtemp()); is_ = t / "is"; is_.mkdir()
+    t = Path(tempfile.mkdtemp()); is_ = t / "is"; is_.mkdir(); (is_ / "scripts").symlink_to(BURASI.parent)          # is akisi ortak betigi cagirir: dijital_ilan_indir.sh
     for a, b in dosyalar.items():
         q = t / "drive/H" / a; q.parent.mkdir(parents=True, exist_ok=True); q.mkdir() if b is None else q.write_text(b)
     r = subprocess.run(["bash", "-e", "-c", blok], cwd=is_, capture_output=True, text=True, env=dict(PATH=ARAC + ":" + os.environ["PATH"], HOME=str(t), DRIVE=str(t / "drive"), HEDEF="gdrive:H", MOD=mod, URUN=urun, RCLONE_CONF_B64="eA==", GITHUB_ENV=str(t / "env")))

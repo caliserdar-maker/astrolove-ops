@@ -1,6 +1,6 @@
 name: dijital-ilan
 run-name: "dijital-ilan ${{ inputs.mod }} ${{ inputs.urun }}"          # Serdar onay ekraninda hangi urun ve adim oldugunu gorsun
-# DIJITAL urun ilani (Serdar 23 Ara 2026 18:11 "uygun": taslak; 24 Ara 08:08 "Evet": ortak yayin adimi hazirlansin, her urunun yayini AYRI onay). Betik: scripts/etsy/dijital_ilan_ac.py, icerik dijital_<urun>.json.
+# DIJITAL urun ilani (Serdar 23 Ara 2026 18:11 "uygun": taslak; 24 Ara 08:08 "Evet": ortak yayin adimi hazirlansin, bu is akisinda her urunun yayini AYRI onay; 31 Ara 16:33: gunun ilk urununden sonra 2-4 urun tek onayla dijital-ilan-sirali). Betik: scripts/etsy/dijital_ilan_ac.py, icerik dijital_<urun>.json.
 # oku / kontrol: SALT OKUMA. taslak: tek TASLAK acar ya da yarim taslagi tamamlar (confirm DIJITAL_ILAN_TASLAK; yalniz canli durumu taslak olan ilana ekler).
 # degistir: acik taslagin gorsel ve dosyalarini HEDEF/YENI/{GORSEL,DOSYA} altindakilerle degistirir (confirm DIJITAL_ILAN_DEGISTIR + Serdar onayi). yayin: gerekiyorsa degistirir, _yeni.json'da "fiyat" varsa liste fiyatini TASLAKTA envanterden yazar (kontrol ayni kaydi yalniz okur), YAYINA ALIR, yeni metin ayni istekte
 # (confirm DIJITAL_ILAN_YAYIN + Serdar onayi). Degisecekler dijital_<urun>_yeni.json'da; YENI altina yalniz degisen dosyalar konur, kalanlar eskisinden gelir.
@@ -12,7 +12,7 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      urun: {description: "urun", required: true, type: choice, options: [ayniay, ikitelefon, bulusma, baris, venusmars, kapiaskisi, merkur, takimyildiz, onikiev, gelinoyun, tutulma, bakim, dogumraporu, ciftraporu, ciftposteri, yildonumu, ayposteri, yilraporu, tarotgunluk, burcplan, dolunay, venusgulu, gerisayim, akor, yeminkitabi, dogumtutulma, hayalpanosu, gunesay, gokmetro, dogumgunu, ayabirlikte, eklipskasasi, semboldeste, kararcarki, eklipscerceve, kaset, yildiztakip, misafiryildiz, aydongu, takvim, saturndefteri, birliktoreni, gokpasaportu, gokdurumu, yukselen, kayipay, yildizavi, odulgecesi, onikigece, yildizgozlem, anibileti, iskambil, ikiyildiz, burcyildiz, falkartlari, gizemyemegi, kadehkonusmasi, serviskagidi, kutlama, sorudestesi, dogumayi, gizlimektup], default: ayniay}
+      urun: {description: "urun (scripts/etsy/dijital_urunler.json'daki ad)", required: true, type: string, default: ayniay}
       mod: {description: "oku | taslak | kontrol | degistir | yayin", required: true, type: choice, options: [oku, taslak, kontrol, degistir, yayin], default: oku}
       confirm: {description: "taslak: DIJITAL_ILAN_TASLAK | degistir: DIJITAL_ILAN_DEGISTIR | yayin: DIJITAL_ILAN_YAYIN", required: false, default: ""}
 jobs:
@@ -111,11 +111,7 @@ jobs:
           set -euo pipefail
           pip install -q requests==2.34.2
           if [ "$MOD" = "yayin" ]; then pip install -q -r scripts/siparis_yeni/gereksinim.txt; fi          # siparise ozel urunde siparis girdisi (girdi.py) yuklenir
-          TESTLER="test_dijital_ilan_ac test_dijital_ilan_yayin"; case "$URUN" in ikitelefon|bulusma|onikiev|gelinoyun|dogumraporu|ciftraporu|ciftposteri|yilraporu|tarotgunluk|burcplan|yeminkitabi|takvim) export OZEL_URUN="$URUN"; TESTLER="$TESTLER test_dijital_ilan_ozel" ;; ayniay) ;; *) TESTLER="$TESTLER test_dijital_ilan_plan" ;; esac
-          for t in $TESTLER; do
-            python3 "scripts/etsy/$t.py" > _t.log 2>&1 || { tail -40 _t.log | sed 's/::/: :/g'; exit 1; }          # sahte magazanin '::error::' satirlari uyari olarak gorunmesin
-            tail -1 _t.log
-          done
+          bash scripts/etsy/dijital_ilan_test.sh "$URUN"
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
       - name: rclone.conf + gorseller + dosyalar + film (Etsy disi, kilitten ONCE)
@@ -129,33 +125,7 @@ jobs:
           if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
             echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
           fi
-          if [ "$MOD" = "taslak" ] || [ "$MOD" = "degistir" ] || [ "$MOD" = "yayin" ]; then
-            rclone copy "$HEDEF/GORSEL" _medya -q
-            LISTE=$(rclone lsf "$HEDEF")
-            if printf '%s\n' "$LISTE" | grep -qx "DOSYA/"; then rclone copy "$HEDEF/DOSYA" _medya -q
-            elif [ "$URUN" != "ikitelefon" ] && [ "$URUN" != "bulusma" ] && [ "$URUN" != "onikiev" ] && [ "$URUN" != "gelinoyun" ] && [ "$URUN" != "dogumraporu" ] && [ "$URUN" != "ciftraporu" ] && [ "$URUN" != "ciftposteri" ] && [ "$URUN" != "yilraporu" ] && [ "$URUN" != "tarotgunluk" ] && [ "$URUN" != "burcplan" ] && [ "$URUN" != "yeminkitabi" ] && [ "$URUN" != "takvim" ]; then echo "::error::DOSYA klasoru yok"; exit 1; fi          # siparise ozel urunde ilanda dosya yok
-            if [ "$MOD" != "taslak" ]; then                    # taslaktaki hal = yedek (_eski); YENI'deki dosyalar onun ustune gelir. Betik ikisini de sha256 ile dogrulamadan yazmaz
-              cp -r _medya _eski
-              if printf '%s\n' "$LISTE" | grep -qx "YENI/"; then
-                YLISTE=$(rclone lsf "$HEDEF/YENI")
-                for k in GORSEL DOSYA; do
-                  printf '%s\n' "$YLISTE" | grep -qx "$k/" || continue
-                  rm -rf _yeni; rclone copy "$HEDEF/YENI/$k" _yeni -q
-                  [ -n "$(ls -A _yeni 2>/dev/null)" ] || { echo "::error::YENI/$k klasoru bos: dosyalari koyun ya da klasoru silin"; exit 1; }
-                  for p in _yeni/*; do                         # ayni adli eskisi ve parcalari yeniyle karismasin
-                    b=$(basename "$p"); b="${b%.parca[0-9]}"; [ -n "$b" ] || exit 1
-                    rm -f "_medya/$b" "_medya/$b".parca[0-9]
-                  done
-                  cp _yeni/* _medya/
-                done
-              fi
-            fi
-            if printf '%s\n' "$LISTE" | grep -qx "FILM/"; then rclone copy "$HEDEF/FILM" _medya -q; fi
-            for p in _medya/*.parca0 _eski/*.parca0; do                       # butunluk: betik her dosyayi sha256 ile dogrular
-              [ -e "$p" ] || continue
-              cat "${p%.parca0}".parca[0-9] > "${p%.parca0}"
-            done
-          fi
+          bash scripts/etsy/dijital_ilan_indir.sh
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:
           GH_TOKEN: ${{ github.token }}
