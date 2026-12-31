@@ -1,0 +1,38 @@
+{
+ "ayniay": {
+  "ilan": "4647267092",
+  "kapak_no": 9161944131,
+  "kapak": "c0014243e415ba189bd9459ba0ac37ae57df65eeddee0161561737e9574f2c76",
+  "film": {
+   "sha256": "dcccfbe143ad4f73a2e4fa97e43bff83dd9e7afe2cc2759874ad723cb5fdc6df",
+   "ad": "AstroLoveArt_Same_Moon_Kit.mp4"
+  }
+ },
+ "dolunay": {
+  "ilan": "4647845919",
+  "kapak_no": null,
+  "kapak": "af49c21812b8af6f98be48c1c4497f80baa2d1288b33f85249255883a4a0ec81",
+  "film": {
+   "sha256": "9ce032830cb4df373ab10aefb4e7bdc445fa7fd9d88bdff2d52e92024aa0c164",
+   "ad": "AstroLoveArt_Letters_from_the_Full_Moon.mp4"
+  }
+ },
+ "gokmetro": {
+  "ilan": "4647835004",
+  "kapak_no": null,
+  "kapak": "707ff885bb192b954401be6c8cc39e32ad747431656fab6da0b0a2842bc4771c",
+  "film": {
+   "sha256": "07a1de8828c415d649654bbcf54bf57b6f57d797f2577fb11dc7f6451972da1e",
+   "ad": "AstroLoveArt_Sky_Subway_Map.mp4"
+  }
+ },
+ "akor": {
+  "ilan": "4647849783",
+  "kapak_no": null,
+  "kapak": "d66913b1d08b464904bdf80a054eb893ac5ad4b8a56d88f0659bf21d1ac07867",
+  "film": {
+   "sha256": "14de0aa3c51049d8daf8d81118002cd53475ec125d072681af8a1f9bd89648d5",
+   "ad": "AstroLoveArt_Our_Chord.mp4"
+  }
+ }
+}
