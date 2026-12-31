@@ -75,7 +75,8 @@ def tur_medya(x):
 
 
 # ---------------------------------------------------------------- plan
-def plan_hatalari(plan, ilanlar):
+def plan_hatalari(plan, ilanlar, kiyas=None):
+    """kiyas: {bas, bitis, ilanlar}; o tarihler arasinda bu ilanlar tek tek tanitilmaz (poster kiyasi, Merkez 31 Ara 2026)."""
     h, nolar, gun, metin, dosya, son = [], set(), set(), set(), set(), {}
     for i, x in enumerate(plan, 1):
         ad = f"satir {i} ({x.get('no')})"
@@ -122,6 +123,8 @@ def plan_hatalari(plan, ilanlar):
                 dosya.add((p, m["sha256"]))
         # ilan: yalniz yayindaki ilana link; metindeki tek link (yalniz YouTube) o ilanin temiz linki olmali
         if x["ilan"]:
+            if kiyas and kiyas["bas"] <= x["zaman"][:10] <= kiyas["bitis"] and x["ilan"] in kiyas["ilanlar"]:
+                ek.append(f"ilan {x['ilan']} poster kiyasinda, {kiyas['bitis']} gunune kadar tanitilmaz")
             if x["ilan"] not in ilanlar:
                 ek.append(f"ilan {x['ilan']} yayindaki ilanlar listesinde yok")
             if x["link"] != LINK.format(x["ilan"]):
@@ -151,7 +154,8 @@ def plan_hatalari(plan, ilanlar):
 
 def plan_oku():
     plan = oku_json("PLAN.json")
-    h = plan_hatalari(plan, oku_json("ILANLAR.json")["yayinda"])
+    il = oku_json("ILANLAR.json")
+    h = plan_hatalari(plan, il["yayinda"], il["kiyas"])
     if h:
         raise Hata("plan: " + " | ".join(h)[:280])
     return plan

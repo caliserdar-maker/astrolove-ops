@@ -32,7 +32,9 @@ def kontrol(ad, ok):
 
 
 GERCEK, ILAN = G.oku_json("PLAN.json"), G.oku_json("ILANLAR.json")["yayinda"]
-kontrol("gercek plan gecer", G.plan_hatalari(GERCEK, ILAN) == [])
+KIYAS = G.oku_json("ILANLAR.json")["kiyas"]
+kontrol("gercek plan gecer", G.plan_hatalari(GERCEK, ILAN, KIYAS) == [])
+kontrol("kiyas listesi 78 poster", len(set(KIYAS["ilanlar"])) == 78 and (KIYAS["bas"], KIYAS["bitis"]) == ("2027-01-01", "2027-02-03"))
 
 
 def boz(ad, bek, i=0, **ek):
@@ -52,6 +54,9 @@ boz("Threads 500 karakter", "500", SOZ["threads"], metin="a " * 260)
 boz("eksik pano", "pano", SOZ["pinterest"], pano="")
 boz("gune ozel sozde son saati yok", "son saati zorunlu", SOZ["threads"], son="")
 boz("son saati cok gec", "son saati", SOZ["threads"], son="2027-01-02 18:00")
+for gun, bek in (("2027-02-03", True), ("2027-02-04", False)):
+    pk = [dict(copy.deepcopy(GERCEK[SOZ["pinterest"]]), no=f"{gun.replace('-', '')}-pinterest", zaman=f"{gun} 18:00")]
+    kontrol(f"kapi: kiyastaki poster {gun} {'gecmez' if bek else 'gecer'}", any("poster kiyasinda" in y for y in G.plan_hatalari(pk, ILAN, KIYAS)) == bek)
 p2 = copy.deepcopy(GERCEK) + [dict(copy.deepcopy(GERCEK[SOZ["instagram"]]), no="20290101-instagram", zaman="2029-01-01 18:00")]
 h2 = " ".join(G.plan_hatalari(p2, ILAN))
 kontrol("kapi: ayni metin ve ayni dosya ikinci kez", "ayni metin" in h2 and "ayni dosya" in h2)
@@ -77,7 +82,7 @@ for x in PLAN:
         kutu(b"ftyp", b"mp42\0\0\0\0isom") + kutu(b"mdat", x["no"].encode())
     x["medya"] = {"parcalar": [f"T/{x['no']}.a", f"T/{x['no']}.b"], "sha256": hashlib.sha256(v).hexdigest(), "bayt": len(v)}
     DOSYA[x["platform"]] = v
-G.oku_json = lambda ad: PLAN if ad == "PLAN.json" else {"yayinda": ILAN}
+G.oku_json = lambda ad: PLAN if ad == "PLAN.json" else {"yayinda": ILAN, "kiyas": KIYAS}
 SIMDI = datetime(2026, 12, 31, 19, 0, tzinfo=timezone.utc)
 D = lambda ad: json.loads(DRIVE.get(f"{G.KLASOR}/{ad}", "{}"))  # noqa: E731
 

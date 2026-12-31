@@ -5,7 +5,7 @@ Serdar 31 Ara 2026: "hepsi bugün başlayacak, hergün bir paylaşım istiyorum"
 |---|---|---|
 | 1. Üretim | proje klasörü `sosyal-medya/gunluk/uretici/` (`dikey.py`, `soru12.py`; kare ürün filminden dikey film, soru kartı) | konu |
 | 2. Dosya | Drive `SOSYAL_GUNLUK/`, 6,5 MB'lık parçalar (`.p0`, `.p1`) | konu |
-| 3. Plan | `data/sosyal/gunluk/PLAN.json`; yeni ilan yayına girince `ILANLAR.json` | konu, main kaydı |
+| 3. Plan | `data/sosyal/gunluk/PLAN.json`; yeni ilan yayına girince `ILANLAR.json`; içindeki `kiyas` listesindeki 78 poster 3 Şubat 2027 gününe kadar tek tek tanıtılmaz | konu, main kaydı |
 | 4. Kod kontrolü | `gunluk.py denetle` (testte), iş akışında `kuru` (dosya, hesap, pano) | kod |
 | 5. İnceleme | Fable 5.2 orta, haftalık paket başına bir kez | ayrı ajan |
 | 6. Onay | görseller tek mesajda Serdar'a; "evet" sonrası iş akışı `onayla` + Serdar'ın GitHub onayı | Serdar |
