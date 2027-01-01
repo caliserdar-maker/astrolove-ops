@@ -30,7 +30,7 @@ Kosul: `yeni-dal-deneme.yml` main'e alinmaz (gecici).
 ayarlanir (eski siparisler yeniden uretilmesin). Ayri karar.
 
 ## Cift sembolleri: esit kalinlik + yeni aralik (1 Oca 2027)
-Serdar 1 Oca: 17:26 "Evet, bu kalinlikta uret", 18:05 "Evet, bu aralikla uret" (cizimler). SIPARISE GECIS AYRI ONAY: bu kayit main'e yalniz Serdar'in gecis onayiyla, kapak yazimiyla ayni anda alinir.
+Serdar 1 Oca: 17:26 "Evet, bu kalinlikta uret", 18:05 "Evet, bu aralikla uret" (cizimler). SIPARISE GECIS: Serdar 1 Oca 19:19 "evet." (soru 19:14); 96 basili kapak yazilip geri okunduktan sonra (21:34) main'e alindi.
 - 78 cizimin hepsi SEMBOL78_UZAK klasorunde (`SIPARIS_YENI/semboller78_son_20270101`), Balik-Akrep dahil; DUZELTILEN bos. Pikseller paketteki sembol_piksel_sha.json ile denetlenir: eski cizim ya da eski paket gelirse durur.
 - Tasarim paketi e11e892e = canlidaki f659fbce'nin aynisi, yalniz 78 cift ozeti yeni (12 burc simgesi, yeni altin paketi, kapilar ve esikler ayni). Hazirlayan: proje dosyalari semboller78_esit/kod/paket_son78.py.
 - Gecis BUTUN siparis urunlerini birden degistirir: cift poster ve dijital, iki burc, tek burc halkasi, setler, kedi / kopek, takvim, iki telefon, oyun, bulusma.
