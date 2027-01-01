@@ -1,6 +1,6 @@
 name: magaza-uc-metin
 run-name: magaza-uc-metin ${{ inputs.mod }}
-# Magaza duyurusu + iki siparis sonrasi mesaj (Serdar 24 Ara 2026 "evet", Soru 209). Betik: scripts/etsy/magaza_uc_metin.py.
+# Magaza basligi + siparis sonrasi mesaj (Serdar 1 Oca 2027 "Bunu sen yap"); duyuruya dokunmaz. Betik: scripts/etsy/magaza_uc_metin.py.
 # kontrol: SALT OKUMA. yaz: tek updateShop (confirm MAGAZA_UC_METIN_YAZ + Serdar onayi). geri: yedekteki eski metinler (confirm MAGAZA_UC_METIN_GERI + Serdar onayi).
 permissions:
   actions: read
@@ -12,7 +12,7 @@ on:
       confirm: {description: "yaz: MAGAZA_UC_METIN_YAZ | geri: MAGAZA_UC_METIN_GERI", required: false, default: ""}
 jobs:
   serdar-onay:
-    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yaz + MAGAZA_UC_METIN_YAZ ve geri + MAGAZA_UC_METIN_GERI (magaza duyurusu ve siparis mesajlari) Serdar onayi ister.
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yaz + MAGAZA_UC_METIN_YAZ ve geri + MAGAZA_UC_METIN_GERI (magaza basligi ve siparis mesaji) Serdar onayi ister.
     # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
     # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
     # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
@@ -60,7 +60,7 @@ jobs:
     env:
       MOD: ${{ inputs.mod }}
       CONFIRM: ${{ inputs.confirm }}
-      HEDEF: gdrive:ASTROLOVE/TEMP/MAGAZA_UC_METIN
+      HEDEF: gdrive:ASTROLOVE/TEMP/MAGAZA_IKI_METIN_20270101   # 24 Ara yedegi (MAGAZA_UC_METIN) ezilmesin
     steps:
       - name: Serdar onay sonucu (yazim modunda zorunlu)
         env:
