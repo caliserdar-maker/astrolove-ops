@@ -233,7 +233,7 @@ for lid_, P_ in I.items():
         M.metin_kapisi(P_, "1", lid_, dict(metin=P_["aciklama"], malzeme=P_["malzeme"] or [], soru=[dict(instructions=k["yonerge"]) for k in P_["kutular"].values()]))
     except SystemExit as e_:
         bozuk.append(str(e_.code))
-    if any(len(k["yonerge"]) > 120 or not 0 < (k["sinir"] or 256) <= 256 or len(k.get("yeni_ad") or "") > 45 for k in P_["kutular"].values()):
+    if any(len(k["yonerge"]) > 120 or not (k["sinir"] is None and k.get("yeni_ad") or 0 < (k["sinir"] or 0) <= 256) or len(k.get("yeni_ad") or "") > 45 for k in P_["kutular"].values()):
         bozuk.append(lid_)
 kontrol(f"plan: 102 metin yasak ifade / uzun tire / cizim notu kapisindan geciyor {bozuk[:2]}", not bozuk)
 # takvim: ornek dogum gunu ilk isim kutusunun burcunda, kutu adi metinle ayni, dijital oldugu ilk paragrafta (Serdar 31 Ara: kolay anlasilir)
@@ -247,28 +247,33 @@ def takvim_hata(P):
     burc = next((x for x, z in SON_.items() if len(b) == 1 and (AY_.index(b[0][0]) + 1, int(b[0][1])) <= z), "CAPRICORN")
     ilk, (x, y) = t.split("\n")[0], (z.capitalize() for z in P["kod"].split("_"))
     return ["ornek"] * (len(b) != 1 or t.count("birthday.") != 1 or burc != P["kod"].split("_")[0]) + ["kutu"] * (k.get("yeni_ad") != "City, Special Dates & Note" or '"City, Special Dates & Note"' not in t or "Optional: City" in t) + [
-        "ilk"] * (not ilk.startswith(f"Printable {x} and {y} 2027 wall calendar") or "DIGITAL PDF" not in ilk or "No physical calendar is shipped" not in ilk) + ["onizleme"] * ("We do not send a preview for approval." not in t)
+        "ilk"] * (not ilk.startswith(f"Printable {x} and {y} 2027 wall calendar") or "digital PDF" not in ilk or "No physical item will be sent." not in ilk) + ["onizleme"] * ("We do not send a preview for approval." not in t) + [
+        "beyan"] * (t.split("\n\n")[-1] != E.AI_BEYAN_KISA["en"] or len(re.findall(r"\bAI\b", t)) != 1 or "hand-drawn" in t) + ["uzun"] * (len(t.split()) > 450)
 
 
 tk_ = {x: takvim_hata(P_) for x, P_ in I.items() if P_["aile"] == "takvim"}
 kontrol(f"takvim: 78 metinde ornek tarih burca uyuyor, kutu adi, dijital ve onizleme sozu yerinde {[x for x in tk_.items() if x[1]][:2]}", len(tk_) == 78 and not any(tk_.values()))
 _p = copy.deepcopy(I["4644718607"])
-_p["aciklama"] = _p["aciklama"].replace("May 4, Olivia", "June 4, Olivia").replace("DIGITAL PDF", "PDF")
+_p["aciklama"] = _p["aciklama"].replace("May 4, Olivia", "June 4, Olivia").replace("digital PDF", "PDF")
 kontrol("takvim: yanlis burc tarihi ve eksik dijital sozu yakalanir", takvim_hata(_p) == ["ornek", "ilk"])
 _p = copy.deepcopy(I["4644718607"])
 _p["aciklama"] = _p["aciklama"].replace(" We do not send a preview for approval.", "")
 _p["kutular"]["Optional: City, Special Dates & Note"]["yeni_ad"] = "City " * 10
+_q = copy.deepcopy(I["4644718607"])
+_q["aciklama"] += " Thank you."
+kontrol("takvim: sonda tek basina durmayan yapay zeka satiri yakalanir", takvim_hata(_q) == ["beyan"])
 kontrol("takvim: yanlis kutu adi ve eksik onizleme sozu yakalanir", takvim_hata(_p) == ["kutu", "onizleme"])
 try:
     M.yeni_soru(_p, [dict(question_text=x, question_type="text_input") for x in _p["kutular"]])
     kontrol("takvim: 45 karakteri asan kutu adi yazilmaz", False)
 except SystemExit as e_:
     kontrol("takvim: 45 karakteri asan kutu adi yazilmaz", "yeni kutu adi uzun" in str(e_.code))
-kontrol("takvim: yeni yedek alinmadan yazim baslamaz (planda yedek bos)", ASIL["yedek"]["takvim"] == dict(kosu=None, sha256=None))
+_y = ASIL["yedek"]["takvim"]
+kontrol("takvim: plandaki yedek ya bos (yazim baslamaz) ya da kosu no + sha256", _y == dict(kosu=None, sha256=None) or bool(re.fullmatch(r"\d{9,}", str(_y["kosu"])) and re.fullmatch(r"[0-9a-f]{64}", str(_y["sha256"]))))
 for ad_, d_ in (("uzun tire", "a \u2014 b"), ("yasak ifade", "giclee")):
     P_ = I[DIJITAL]
     try:
-        M.metin_kapisi(P_, "1", DIJITAL, dict(metin=P_["aciklama"] + d_, malzeme=[], soru=[]))
+        M.metin_kapisi(P_, "1", DIJITAL, dict(metin=d_ + " " + P_["aciklama"], malzeme=[], soru=[]))
         kontrol(f"metin kapisi: {ad_} yakalanir", False)
     except SystemExit:
         kontrol(f"metin kapisi: {ad_} yakalanir", True)

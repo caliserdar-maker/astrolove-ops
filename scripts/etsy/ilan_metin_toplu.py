@@ -3,7 +3,7 @@
 posterinde malzeme satiri ve 24x30 boyunun kalkmasi. Gorsel, film, baslik, etiket, fiyat, durum yazma yolu YOKTUR. Icerik ilan_metin_toplu.json'dadir.
 HAZIRLIK: Serdar 25 Ara 2026 "Evet, işleri başlat" yalniz araci hazirlamaya; CANLIYA YAZMAK AYRI ONAY ister.
 
-TAKVIM IKINCI YAZIM (31 Ara 2026, HAZIRLIK; yazim onayi YOK, 8-10 Ocak 2027'de ayri sorulur): 78 takvimde sade aciklama + son kutunun adi ve yonergesi; 25 Ara'da yazilan metin artik "eski"dir.
+TAKVIM IKINCI YAZIM (Serdar 1 Oca 2027 22:05 TR "Ok": 2 Ocak'ta yazilir, kapaklardan sonra): 78 takvimde kisa aciklama, sonda tek satir yapay zeka beyani, son kutunun adi ve yonergesi; 25 Ara'da yazilan metin artik "eski"dir.
 Bu yuzden takvim yedegi bos: once yeni yedek kosusu, ozeti plana. Deneme ilani Boga-Basak 4644718607. Takvimlerde kayitli ceviri yoktur; ilanda ceviri gorulurse yazim durur.
 
   --mod yedek   : SALT OKUMA. Ailenin butun ilanlari tek dosyaya (YEDEK_<aile>.json); ozeti plana elle sabitlenir.
