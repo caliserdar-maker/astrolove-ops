@@ -69,8 +69,10 @@ def metin_kapisi(P, hedef):
     b, a = P[hedef]["baslik"], P[hedef]["aciklama"]
     if not b or not a or any(html.unescape(x) != x or K.duz(x) != x for x in (b, a)):
         dur("baslik ya da aciklama bos, cift kodlanmis ya da bas / son bosluklu")
-    if len(b) > 140 or re.search(r"[\n\t]|  ", b) or any(b.count(x) > 1 for x in "%:&"):
-        dur(f"baslik Etsy kuralina uymuyor (en cok 140 harf; % : & en cok bir kez): {b!r}")
+    if P["eski"] == P["yeni"]:
+        dur("planda eski ve yeni metin ayni; yazilacak bir sey yok")
+    if len(b) > 140 or re.search(r"[^\w ,.'’&:%+()/|-]|  ", b) or any(b.count(x) > 1 for x in "%:&+"):
+        dur(f"baslik Etsy kuralina uymuyor (en cok 140 harf; % : & + en cok bir kez; yalniz harf, rakam ve basit isaret): {b!r}")
     if re.search("[–—]", b + a) or E.metin_yasak_kapisi("PATCH", f"/shops/1/listings/{P['ilan']}", data={"title": b, "description": a}, mod="ENGEL"):
         dur("metinde uzun tire ya da yasak ifade")
     K.beyan(a)
@@ -222,8 +224,10 @@ def main(argv=None):
                 dur(f"{u}: {e.code}")
             if "taban" in (json.loads(y.read_text(encoding="utf-8")) if y.is_file() else {}):      # yarim isin karsilastirmasi eski metinle: metin degisirse o is kilitlenirdi
                 dur(f"{u}: dosya ya da kapak isi yarim kalmis; once o bitirilir")
-            if a.mod == "yaz" and IS["dosya"].get(u, {}).get("dosya") and not bitti({"dosya": IS["dosya"][u]["dosya"]}, y):      # yeni metin yeni dosyalari anlatir
-                dur(f"{u}: indirme dosyalari henuz yenilenmedi; once --is dosya yazilir")
+            if hedef == "yeni" and IS["dosya"].get(u, {}).get("dosya") and not bitti({"dosya": IS["dosya"][u]["dosya"]}, y):      # yeni metin yeni dosyalari anlatir
+                if a.mod == "yaz":
+                    dur(f"{u}: indirme dosyalari henuz yenilenmedi; once --is dosya yazilir")
+                E.log(f"::warning::{u}: indirme dosyalari henuz yenilenmedi; bu haliyle 'yaz' DURUR")
             continue
         R[u] = G.dosyalar(Path(a.medya, u), dict(gorsel=PLAN[u].get("gorsel", {})))
         I[u] = G.indirilecekler(Path(a.medya, u), PLAN[u])
@@ -258,6 +262,8 @@ def main(argv=None):
             else:
                 H = K.oku(api, shop, P["ilan"])
                 kaydet(Path(a.out, u), "ILK.json", H)
+                if hedef == "eski" and P.get("dosya") and u in IS["metin"] and taraf(H["ilan"].get("title"), H["ilan"].get("description"), IS["metin"][u]) == "yeni":
+                    dur("ilanin metni yeni dosyalari anlatiyor; once --is metin --mod geri")
                 r = dosya_isi(P, H, kayit[u], hedef, shop)
             T[u].update(kalan_is=[x for x in r if r[x]], olagan_istek=olagan(r), en_cok_istek=istek(P, r) if any(r.values()) else 7)
         except SystemExit as e:

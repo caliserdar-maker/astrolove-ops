@@ -311,7 +311,7 @@ kontrol("onay sozu, hepsi, bilinmeyen urun", durdu(kos(Sahte(), "metin", confirm
         and durdu(kos(Sahte(), "metin", urun="yukselen"), "planinda yok") and durdu(kos(Sahte(), "dosya", urun="dolunay"), "planinda yok"))
 P0 = copy.deepcopy(D.IS["metin"])
 for ad, alan, f in (("uzun tire", "aciklama", lambda t: "a — b " + t), ("yasak soz", "aciklama", lambda t: "premium " + t), ("yasak soz baslikta", "baslik", lambda t: "Museum " + t), ("cizim cumlesi yok", "aciklama", lambda t: t.replace(AI, "x")),
-                    ("uzun baslik", "baslik", lambda t: "a" * 141), ("iki &", "baslik", lambda t: "A & B & C"), ("cift bosluk", "baslik", lambda t: "A  B"), ("bos", "baslik", lambda t: ""), ("cift kodlu", "aciklama", lambda t: "&lt; " + t), ("son bosluk", "aciklama", lambda t: t + "\n")):
+                    ("uzun baslik", "baslik", lambda t: "a" * 141), ("iki &", "baslik", lambda t: "A & B & C"), ("iki +", "baslik", lambda t: "A + B + C"), ("susleme", "baslik", lambda t: "A ✦ B"), ("cift bosluk", "baslik", lambda t: "A  B"), ("bos", "baslik", lambda t: ""), ("cift kodlu", "aciklama", lambda t: "&lt; " + t), ("son bosluk", "aciklama", lambda t: t + "\n")):
     D.IS["metin"]["baris"]["yeni"][alan] = f(P0["baris"]["yeni"][alan])
     S = Sahte()
     r = kos(S, "metin")
@@ -319,6 +319,9 @@ for ad, alan, f in (("uzun tire", "aciklama", lambda t: "a — b " + t), ("yasak
     D.IS["metin"] = copy.deepcopy(P0)
 D.IS["metin"]["baris"]["yeni"]["aciklama"] = P0["baris"]["yeni"]["aciklama"].replace(LINK, SON)
 bozuk("ilan kendine link veriyor", "ilanin kendisi", lambda S: None)
+D.IS["metin"] = copy.deepcopy(P0)
+D.IS["metin"]["baris"]["yeni"] = D.IS["metin"]["baris"]["eski"]
+bozuk("eski ve yeni metin ayni", "yazilacak bir sey yok", lambda S: None)
 KISA = E.AI_BEYAN_KISA["en"]                             # Serdar 1 Oca 2027 09:28 TR "ok": tek satirlik cumle
 D.IS["metin"] = copy.deepcopy(P0)
 D.IS["metin"]["baris"]["yeni"]["aciklama"] = f"A kit.\n\n{KISA}"
@@ -410,6 +413,14 @@ kontrol("dosya cevabi kopuk ama islenmis: kaldigi yerden tamam", kos(S, "dosya",
 S = Sahte(yan=lambda S, ne, lid: S.ilan[lid].update(title="bozuldu"))
 kontrol("dosya isinde baska alan degisirse FAIL ve durur", isinstance(kos(S, "dosya"), str) and {lid for _, lid in S.yazim} == {LID["venusmars"]})
 
+S = Sahte()
+r = [kos(S, "dosya", urun="venusmars"), kos(S, "metin", urun="venusmars"), len(S.yazim)]
+kontrol("dosyalar, metin yeniyken geri alinmaz; once metin geri, sonra dosya geri", r[:2] == [0, 0] and durdu(kos(S, "dosya", "geri", "venusmars"), "once --is metin") and len(S.yazim) == r[2] and hal(S, ["venusmars"], ["venusmars"])
+        and kos(S, "metin", "geri", "venusmars") == 0 and kos(S, "dosya", "geri", "venusmars") == 0 and hal(S))
+S = Sahte(ilk=False)                                     # Saturn'un kaydi aracin yazdigi bicimde (Drive'daki gercek kayit gibi: listing_id, kimlik, dosya_taban)
+r = [kos(S, "dosya", urun=D.ILK), kos(S, "dosya", "kuru", "hepsi"), kos(S, "dosya"), kos(S, "dosya", "geri", D.ILK)]
+kontrol("gercek bicimli Saturn kaydiyla kuru hepsi, kalan ve geri", r == [0] * 4 and hal(S, dosya=DKALAN, ilk=False))
+
 # ---------------------------------------------------------------- istemci
 for is_, izinli, yasak in (("metin", [("PATCH", f"/shops/1/listings/{LID['dolunay']}", dict(title="a", description="b"))], [("PATCH", f"/shops/1/listings/{LID['dolunay']}", dict(title="a", price=1)), ("PATCH", f"/shops/1/listings/{LID['dolunay']}", dict(state="active")),
                             ("PATCH", f"/shops/1/listings/{YK}", dict(title="a")), ("DELETE", f"/shops/1/listings/{LID['venusmars']}/files/1", None), ("POST", f"/shops/1/listings/{LID['saturndefteri']}/images", dict(rank="1", overwrite="true", alt_text="a"))]),
@@ -423,6 +434,6 @@ for is_, izinli, yasak in (("metin", [("PATCH", f"/shops/1/listings/{LID['doluna
         api.metin_izin = None
         ok &= bool(dener(api._izin, m, yol, v))
     kontrol(f"istemci ({is_}): yalniz o an hazirlanan, plandaki ilanin izinli alanlari", ok)
-print(f"ISTEK: metin tek ilan {TEK}, 34 ilan ~{2 + 16 * 34} (olagan ayrilan {34 * D.OLAGAN['metin']}) | dosya bes ilan {COK}, baslarken en az {gerek + on}, kuru {on}")
+print(f"ISTEK: metin tek ilan {TEK}, kalan 48 ilan ~{2 + 16 * 48} (baslarken en az {2 + 48 * D.OLAGAN['metin'] + 53 - D.OLAGAN['metin'] + E.KOTA_SINIRI}) | dosya bes ilan {COK}, baslarken en az {gerek + on}, kuru {on}")
 print("FAIL: " + "; ".join(HATA) if HATA else "HEPSI PASS")
 sys.exit(1 if HATA else 0)
