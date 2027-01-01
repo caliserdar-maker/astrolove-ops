@@ -143,6 +143,13 @@ jobs:
           rclone copyto "$T/BOGA_BASAK_ILAN/DURUM.json" _work/DURUM/poster/4570226386.json
           rclone copy "$T/DIJITAL_CIFT/DURUM" _work/DURUM/dijital
           rclone copyto "$T/DIJITAL_CIFT/4633975933/DURUM.json" _work/DURUM/dijital/4633975933.json
+          # kapagi sonradan degisen ilanlar (magaza-kapak araci ya da elle): yeni gorsel numarasi yerel kayda eklenir; kayit yoksa ilan kapisi o ilani durdurur
+          LISTE=$(rclone lsf "$T")
+          if printf '%s\n' "$LISTE" | grep -qx MAGAZA_KAPAK/; then
+            LISTE=$(rclone lsf "$T/MAGAZA_KAPAK")
+            for D in KAYIT.json ELLE.json; do if printf '%s\n' "$LISTE" | grep -qx "$D"; then rclone copyto "$T/MAGAZA_KAPAK/$D" "_work/$D"; fi; done
+            python3 scripts/etsy/kapak_kayit_ekle.py --durum _work/DURUM --kayit _work/KAYIT.json --elle _work/ELLE.json
+          fi
       - name: ceviri (${{ inputs.mod }}, ${{ inputs.grup }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
