@@ -269,5 +269,311 @@
     "yeni": "Up to 11 characters, including spaces. English letters, hyphens and apostrophes only. Printed in capitals."
    }
   ]
+ },
+ "isimli_basili": {
+  "ilan": "4647802592",
+  "kaynak": "anlasilir_metin.json metin/takvim_baski",
+  "metin": [],
+  "ozet": {
+   "eski": "c25453510365878d2939cc2e0478d70d4179b7dabe105ac1b6a70ae7cdb1e486",
+   "yeni": "c25453510365878d2939cc2e0478d70d4179b7dabe105ac1b6a70ae7cdb1e486"
+  },
+  "sorular": [
+   "1st person: name and birthday",
+   "2nd person: name and birthday",
+   "Both zodiac signs",
+   "Color",
+   "Dates and message, or none"
+  ],
+  "kutu": [
+   {
+    "soru": "1st person: name and birthday",
+    "eski": "Name up to 12 characters, then the birthday. Example: Olivia, February 27. No birthday? Type only the name.",
+    "yeni": "Name up to 12 characters, then the birthday. Example: Olivia, August 10. No birthday? Type only the name."
+   },
+   {
+    "soru": "2nd person: name and birthday",
+    "eski": "Name up to 12 characters, then the birthday. Example: Liam, November 8. No birthday? Type only the name.",
+    "yeni": "Name up to 12 characters, then the birthday. Example: Liam, March 8. No birthday? Type only the name."
+   },
+   {
+    "soru": "Both zodiac signs",
+    "eski": "In the same order as the names. Example: Pisces, Scorpio",
+    "yeni": "In the same order as the names. Example: Leo, Pisces"
+   }
+  ],
+  "galeri": {
+   "renk_bagi": 0,
+   "kapak_sha": "5d3d89f1f9176f1fa9718d0f33fa8a08c24230f69944d6297903e6437d00baa9",
+   "kimlik": [
+    null,
+    9095485518,
+    9143311597,
+    9143311731,
+    9095485944,
+    9095486022,
+    9095486226,
+    9143312343,
+    9143312535,
+    9176911001
+   ],
+   "gorsel": {
+    "2": {
+     "eski": {
+      "sha256": "dcfccac48d6e68e9e7da8ad519b19201118763f257ee6068050ca9d9cdbca570",
+      "alt": "November 2027 page with the couple's dates already printed: Liam's birthday, Our Moon at dusk and Day 2,500 together, plus moon phases."
+     },
+     "yeni": {
+      "sha256": "b2d3c7cf949c96e6ef30385cbca1f9853c6f9fbd47b0017b0af068bdda03637b",
+      "alt": "August 2027 page with the couple's dates already printed: Olivia's birthday, Our Moon at dusk and the count of days together, plus moon phases."
+     }
+    },
+    "3": {
+     "eski": {
+      "sha256": "b12e886dda3caed2574ff5c541fe12774a466e0e60da6ef5725984e88fc5ce4a",
+      "alt": "October note page above the month: the word Reveal, a note for a Pisces and Scorpio couple, a question to ask each other and the key to every mark."
+     },
+     "yeni": {
+      "sha256": "4c5e3be5082117c2eaa7bc2fd79d098aceb87246cf33e5b0feb9b72515297aef",
+      "alt": "October note page above the month: the word Reveal, a note for a Leo and Pisces couple, a question to ask each other and the key to every mark."
+     }
+    },
+    "4": {
+     "eski": {
+      "sha256": "9f4daedc2cdb79e707b80188dbc5cd26b77529196d37c0767891954b2a033ae0",
+      "alt": "Front cover with the gold symbol of a Pisces and Scorpio couple, their names Olivia and Liam and the line Our Year."
+     },
+     "yeni": {
+      "sha256": "a330120f35c95ffcf0e8c1e7de68379aeba6648fd1653dd11dabc9d26f50a6b3",
+      "alt": "Front cover with the gold symbol of a Leo and Pisces couple, their names Olivia and Liam and the line Our Year."
+     }
+    },
+    "5": {
+     "eski": {
+      "sha256": "405d6312fff3ebab53b8533351388023771f0fd28a6f294846e6fb836bd30de2",
+      "alt": "Back cover with the pair symbol, a few lines about Pisces and Scorpio and a personal message from the couple."
+     },
+     "yeni": {
+      "sha256": "3b910580c6a85963d42973b15686cc1b0131a0e5ba4516f8c5ca5baba5a1d45d",
+      "alt": "Back cover with the pair symbol, a few lines about Leo and Pisces and a personal message from the couple."
+     }
+    },
+    "6": {
+     "eski": {
+      "sha256": "10e06230b0f1612e4ef52e73cda1441d439ad9e0a69823f7070055f5ca4fefc8",
+      "alt": "All twelve month pages from January to December 2027. Weeks start on Sunday."
+     },
+     "yeni": {
+      "sha256": "35b1f09dd00d370221a6a684a0d8c3db8a1550be5ad7b1f4e36e50cc3eb78c0f",
+      "alt": "All twelve month pages from January to December 2027. Weeks start on Sunday."
+     }
+    },
+    "7": {
+     "eski": {
+      "sha256": "e2c429e1e94298525dbf55547d14154b947afc1f4088c404d12f05092b3df6cf",
+      "alt": "Size of the wall calendar: each page 14 x 11.5 inches (36 x 29 cm), 23 inches (58 cm) tall when open. Matte art paper, wire bound, gold is printed ink."
+     },
+     "yeni": {
+      "sha256": "b185b2eb42c5ce4961c0914c29c09b802f303e69d2985130f03169c45fbf99a6",
+      "alt": "Size of the wall calendar: each page 14 x 11.5 inches (36 x 29 cm), 23 inches (58 cm) tall when open. Matte art paper, wire bound, gold is printed ink."
+     }
+    },
+    "8": {
+     "eski": {
+      "sha256": "283589678cb1718173251c3975937d2a605ed5a9853f34c65dc52780f95e98a9",
+      "alt": "February page in six colors: Midnight Blue, Burgundy Night, Emerald Night, Deep Black, Light Cream and Pure White."
+     },
+     "yeni": {
+      "sha256": "edee4d89756085a0a2e5c296edc9c956ac0ca38143d59d48c93949c5b27e74a7",
+      "alt": "February page in six colors: Midnight Blue, Burgundy Night, Emerald Night, Deep Black, Light Cream and Pure White."
+     }
+    },
+    "10": {
+     "eski": {
+      "sha256": "73c6a7c447029fd8ec423130d8b86ffb0e2de117bb2c4500498438955057dbcd",
+      "alt": "How to order in four steps: type names and birthdays, type both signs, choose a color, add dates and a message. Printed in the United States."
+     },
+     "yeni": {
+      "sha256": "6316cdc973854221e325c534576b9ac1914d4836a6f578dfee0558b9d2185bca",
+      "alt": "How to order in four steps: type names and birthdays, type both signs, choose a color, add dates and a message. Printed in the United States."
+     }
+    }
+   }
+  }
+ },
+ "isimli_dijital": {
+  "ilan": "4647779164",
+  "kaynak": "anlasilir_metin.json metin/takvim_dijital",
+  "metin": [],
+  "ozet": {
+   "eski": "4f6b0c9a0dec1b21946da60cb16d90c0f7a98eadd5f71523102549593c3bd7ec",
+   "yeni": "4f6b0c9a0dec1b21946da60cb16d90c0f7a98eadd5f71523102549593c3bd7ec"
+  },
+  "sorular": [
+   "1st person: name and birthday",
+   "2nd person: name and birthday",
+   "Both zodiac signs",
+   "Color",
+   "Dates and message, or none"
+  ],
+  "kutu": [
+   {
+    "soru": "1st person: name and birthday",
+    "eski": "Name up to 12 characters, then the birthday. Example: Olivia, February 27. No birthday? Type only the name.",
+    "yeni": "Name up to 12 characters, then the birthday. Example: Olivia, August 10. No birthday? Type only the name."
+   },
+   {
+    "soru": "2nd person: name and birthday",
+    "eski": "Name up to 12 characters, then the birthday. Example: Liam, November 8. No birthday? Type only the name.",
+    "yeni": "Name up to 12 characters, then the birthday. Example: Liam, March 8. No birthday? Type only the name."
+   },
+   {
+    "soru": "Both zodiac signs",
+    "eski": "In the same order as the names. Example: Pisces, Scorpio",
+    "yeni": "In the same order as the names. Example: Leo, Pisces"
+   }
+  ],
+  "galeri": {
+   "renk_bagi": 0,
+   "kapak_sha": "f55bffc66654d447610c09931bb2ab79ca1310158dcafed07242a5948568e2ec",
+   "kimlik": [
+    null,
+    9095285418,
+    9095285560,
+    9095285656,
+    9143112193,
+    9095285868,
+    9096391938,
+    9143112603,
+    9144216805,
+    9096392162,
+    9143113061,
+    9143113195,
+    9143113331,
+    9143113437
+   ],
+   "gorsel": {
+    "2": {
+     "eski": {
+      "sha256": "6efa9c7d975715e45fe16476cc87a794d4434ba1fc1f987dc7b6abb6234815b8",
+      "alt": "January 2027 calendar grid with the couple's own dates marked: Our Day, Our Moon at dusk and a six year anniversary, plus moon phases."
+     },
+     "yeni": {
+      "sha256": "d7146fbf1acf8e342cd3a8dd506c032e7b61b7185ccfee9ebb348a80e527d955",
+      "alt": "January 2027 calendar grid with the couple's own dates marked: Our Moon at dusk and a six year anniversary, plus moon phases."
+     }
+    },
+    "3": {
+     "eski": {
+      "sha256": "5aae87a4dbb7dd033b7dafbfc5f03cd6b7f60f8a70f2f69fab30535af093391c",
+      "alt": "May 2027 page in Midnight Blue and in Light Cream side by side. Dark for screen or print shop, cream for home printing. Four PDF files in US Letter and A4."
+     },
+     "yeni": {
+      "sha256": "cc9053824e9186ad18bfc215ef2daea60f78453d2bc1003b9ff0b4f77018cd65",
+      "alt": "May 2027 page in Midnight Blue and in Light Cream side by side. Dark for screen or print shop, cream for home printing. Four PDF files in US Letter and A4."
+     }
+    },
+    "4": {
+     "eski": {
+      "sha256": "e9fdfd8f615e8adfad13751e7157625177678b464d319d656009fada4428b4f8",
+      "alt": "Monthly notes for August and November 2027 with sky events, a word of the month and a question for the couple to ask each other."
+     },
+     "yeni": {
+      "sha256": "4e325ca7361252de5783a224b1a18544184534a960a27740a3862009e4eadddd",
+      "alt": "Monthly notes for August and November 2027 with sky events, a word of the month and a question for the couple to ask each other."
+     }
+    },
+    "5": {
+     "eski": {
+      "sha256": "29f32c553bedca5bcd6bedb4b8c55184cb9fdc00798fc6221744e33585724cdd",
+      "alt": "Page called Us for a Pisces and Scorpio couple, with their gold pair symbol, a text about the two signs and a personal message on top."
+     },
+     "yeni": {
+      "sha256": "529274f88842b98106223fd033d0b51a0575335447042ddaad6889c295eae232",
+      "alt": "Page called Us for a Leo and Pisces couple, with their gold pair symbol, a text about the two signs and a personal message on top."
+     }
+    },
+    "6": {
+     "eski": {
+      "sha256": "132f5a42c5c097abf049dc4bafc54360d958c42fb4df7864c7f1047b88f2b8ed",
+      "alt": "Our Orbit page: 2,176 days and 74 full moons shared since the day the couple met, counted to New Year's Day 2027."
+     },
+     "yeni": {
+      "sha256": "cadfc6666d8eb5a524251962f529fd2c9c341ed7a5519e807830ccc7e9544691",
+      "alt": "Our Orbit page: 2,176 days and 74 full moons shared since the day the couple met, counted to New Year's Day 2027."
+     }
+    },
+    "7": {
+     "eski": {
+      "sha256": "d4f136d0d202efed1b920981cbd2812f9c8b5b00c6f003325d4b3feb193401eb",
+      "alt": "Top half of the Key Dates page for 2027 with the five eclipses and the Mercury and Mars retrogrades, under the names Olivia and Liam."
+     },
+     "yeni": {
+      "sha256": "21e173c76cb8b476f7ad3e845780b5d190b3569d3dc20c89708f8fe601617357",
+      "alt": "Top half of the Key Dates page for 2027 with the five eclipses and the Mercury and Mars retrogrades, under the names Olivia and Liam."
+     }
+    },
+    "8": {
+     "eski": {
+      "sha256": "d1db1868f38900a42002be9afe652f608a8ede5de181e7b50580f4cd95610e50",
+      "alt": "Key to the fourteen marks in the calendar, from new moon and eclipse to Our Moon, each person's Moon day and a date of your own."
+     },
+     "yeni": {
+      "sha256": "de65c2582e594105d7bfbef6e067acb9c97050c940fa42427982840600d6af35",
+      "alt": "Key to the fourteen marks in the calendar, from new moon and eclipse to Our Moon, each person's Moon day and a date of your own."
+     }
+    },
+    "9": {
+     "eski": {
+      "sha256": "a053350aa07ee4c3d6d8b2902e4cd6c98190e63e61fcbf167e1617346ba4a25c",
+      "alt": "Top half of the Moon Phases page for 2027 with the full moons and new moons of the first months, their dates and zodiac signs."
+     },
+     "yeni": {
+      "sha256": "6b92c7c4c35574148d7e39003adebc0e634ebfa8e2c8f76bd3b4fb0968f525c1",
+      "alt": "Top half of the Moon Phases page for 2027 with the full moons and new moons of the first months, their dates and zodiac signs."
+     }
+    },
+    "10": {
+     "eski": {
+      "sha256": "285aea0ca9ef3aca5f72fab8564a09a006e2a775a6965b6eae41092ba795ce86",
+      "alt": "Top part of the Our 2027 Intentions page in cream, with lines for shared intentions and one line to fill in for each month."
+     },
+     "yeni": {
+      "sha256": "9ba9c6ea5f494593eefbbe7ffa60e6767ca0f509b5949253a7dce3f8074d2c86",
+      "alt": "Top part of the Our 2027 Intentions page in cream, with lines for shared intentions and one line to fill in for each month."
+     }
+    },
+    "11": {
+     "eski": {
+      "sha256": "48035d31f0ca522a033b329d1bb3993671b6c9dec06e86ea00e57d06a488c29a",
+      "alt": "All 20 pages of the 2027 couple calendar at a glance: cover, story pages, twelve months, key dates, moon phases, intentions and print guide."
+     },
+     "yeni": {
+      "sha256": "36570c21ce0439bff76e44337bfdc1d625578b7078d4f2f774c8001f56c26d56",
+      "alt": "All 20 pages of the 2027 couple calendar at a glance: cover, story pages, twelve months, key dates, moon phases, intentions and print guide."
+     }
+    },
+    "12": {
+     "eski": {
+      "sha256": "2d7cda38c8ed4581a7a4c786fa8c8d56317e2652196da10564db401233e544c5",
+      "alt": "Calendar cover in six colors: Midnight Blue, Burgundy Night, Emerald Night, Deep Black, Light Cream and Pure White."
+     },
+     "yeni": {
+      "sha256": "8d5ba64309b067566d0260741bde44897eb853cfd35202c125289180fdfdc49b",
+      "alt": "Calendar cover in six colors: Midnight Blue, Burgundy Night, Emerald Night, Deep Black, Light Cream and Pure White."
+     }
+    },
+    "14": {
+     "eski": {
+      "sha256": "6afd2614917ae454ddd18c1ca0ffb304c76aa2d8ef42583c9651795a7fd98b98",
+      "alt": "How to order in four steps: type names and birthdays, type both signs, choose a color, add dates and a message. Made to order, nothing is shipped."
+     },
+     "yeni": {
+      "sha256": "c567be027a55b61d70d641c6a56cc3f682f06f0c9bd0d37b653e7da5fe07d523",
+      "alt": "How to order in four steps: type names and birthdays, type both signs, choose a color, add dates and a message. Made to order, nothing is shipped."
+     }
+    }
+   }
+  }
  }
 }

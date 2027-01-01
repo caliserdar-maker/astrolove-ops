@@ -36,6 +36,7 @@ def kontrol(ad, ok):
 
 
 # ---------------------------------------------------------------- plan
+ISIMLI = {u: D.PLAN.pop(u) for u in D.GRUP.pop("isimli_takvim")}      # ayni iki ilanin 1 Oca 2027 isi; canlidaki metin ve kutular baska: kendi bolumunde (asagida)
 LID = {u: P["ilan"] for u, P in D.PLAN.items()}
 kontrol("plan: ilanlar", LID == {"basilitakvim": "4647802592", "ikiliset": "4647261837", "ucluset": "4647162792", "dijitaltakvim": "4647779164", "ayposteri": "4647765248", "tutulma": "4647667842", "anailan": "4647046047"})
 kontrol("plan: yazimi istenmeyen uc ilan kapali", [u for u, P in D.PLAN.items() if P.get("kapali")] == ["ayposteri", "tutulma", "anailan"] and not set(D.GRUP["set_ve_dijital"]) & {"ayposteri", "tutulma", "anailan"})
@@ -71,8 +72,8 @@ ICERIK = {}
 for u, P in D.PLAN.items():
     for s, g in (P.get("galeri") or {}).get("gorsel", {}).items():
         for t in ("eski", "yeni"):
-            ICERIK[u, t] = f"{u} {s} {t}".encode()
-            g[t]["sha256"] = hashlib.sha256(ICERIK[u, t]).hexdigest()
+            ICERIK[u, s, t] = f"{u} {s} {t}".encode()
+            g[t]["sha256"] = hashlib.sha256(ICERIK[u, s, t]).hexdigest()
 
 
 class Yanit:
@@ -104,8 +105,8 @@ class Sahte:
             self.ilan[LID[u]] = dict(listing_id=int(LID[u]), shop_id=1, state="active", title="t", description=html.escape(ESKI[u]), tags=["a"], quantity=999, views=1, updated_timestamp=1, images=R, language="en-US",
                                      personalization_instructions="x", price=dict(amount=100, divisor=100, currency_code="USD"))
             self.kutu[LID[u]] = [dict(q, question_id=i, instructions=html.escape(q["instructions"]) if q.get("instructions") else None) for i, q in enumerate(copy.deepcopy(KUTU[u]), 1)]
-        for (u, t), b in ICERIK.items():
-            y = self.dir / "medya" / u / t / "ilan.jpg"
+        for (u, s, t), b in ICERIK.items():
+            y = self.dir / "medya" / u / t / f"{s}.jpg"
             y.parent.mkdir(parents=True, exist_ok=True)
             y.write_bytes(b)
 
@@ -170,7 +171,7 @@ def kos(S, mod="yaz", urun="basilitakvim", confirm=None):
     E.requests.request, E.requests.post, E.TokenStore = S.request, S.post, Token
     S.out = Path(tempfile.mkdtemp())
     try:
-        return D.main(["--mod", mod, "--urun", urun, "--confirm", D.CONFIRM.get(mod, "") if confirm is None else confirm, "--medya", str(S.dir / "medya"), "--durum", str(S.dir / "durum"), "--out", str(S.out)])
+        return D.main(["--mod", mod, "--urun", urun, "--confirm", D.CONFIRM.get(mod, "") if confirm is None else confirm, "--medya", str(S.dir / "medya"), "--durum", str(S.dir / "durum"), "--kapak-kayit", str(S.dir / "KAPAK.json"), "--out", str(S.out)])
     except SystemExit as e:
         return str(e.code)
 
@@ -188,7 +189,7 @@ def hal(S, u, t):
     iyi = K.duz(L["description"]) == K.duz({"eski": ESKI, "yeni": YENI}[t][u]) and D.soru_ayni(M.soru_duz(S.kutu[LID[u]]), beklenen)
     for i, (x, b) in enumerate(zip(L["images"], B.ilan[LID[u]]["images"]), 1):
         g = (P.get("galeri") or {}).get("gorsel", {}).get(str(i))
-        iyi &= x == b if not g else html.unescape(x["alt_text"]) == g[t]["alt"] and x.get("ic", ICERIK[u, "eski"].decode()) == ICERIK[u, t].decode()
+        iyi &= x == b if not g else html.unescape(x["alt_text"]) == g[t]["alt"] and x.get("ic", ICERIK[u, str(i), "eski"].decode()) == ICERIK[u, str(i), t].decode()
     y = S.dir / "durum" / u / "DURUM.json"
     d = json.loads(y.read_text(encoding="utf-8")) if y.is_file() else {}
     return iyi and not {"suren", "taban"} & set(d) and all(L[a] == B.ilan[LID[u]][a] for a in ("title", "state", "tags", "price"))
@@ -259,7 +260,7 @@ bozuk("ceviri var", "ceviri var", lambda S: None, ceviri=(DT,))
 bozuk("kota yetmez", "hicbir sey yazilmadi", lambda S: None, kota=150)
 bozuk("gorsel elle degismis", "bilinen degil", lambda S: S.ilan[BT]["images"][9].update(listing_image_id=9), "basilitakvim")
 bozuk("kapak elle degismis", "bilinen degil", lambda S: S.ilan[BT]["images"][0].update(listing_image_id=9), "basilitakvim")
-bozuk("yeni gorsel dosyasi eksik", "gorsel dosyasi yok", lambda S: (S.dir / "medya/basilitakvim/yeni/ilan.jpg").unlink(), "basilitakvim")
+bozuk("yeni gorsel dosyasi eksik", "gorsel dosyasi yok", lambda S: (S.dir / "medya/basilitakvim/yeni/10.jpg").unlink(), "basilitakvim")
 S = Sahte()
 S.ilan[DT]["description"] += " x"
 r = kos(S, "kuru", "set_ve_dijital")
@@ -314,6 +315,104 @@ kontrol("kota: olagan < en kotu", all(v < EN_COK[g] for g, v in OLAGAN.items()))
 for u in ("basilitakvim", "set_ve_dijital"):             # sinirin tam ustunde calisir, bir altinda hic yazmaz
     a, b = Sahte(kota=EN_COK[u]), Sahte(kota=EN_COK[u] - 1)
     kontrol(f"kota siniri {u}: {EN_COK[u]} yeter, bir eksigi yazmaz", kos(a, urun=u) == 0 and durdu(kos(b, urun=u), "hicbir sey yazilmadi") and not b.yazim)
+
+# ---------------------------------------------------------------- isimli iki takvim (1 Oca 2027): 20 ic gorsel + kutu ornekleri, metin ayni, kapak numarasi magaza-kapak kaydindan
+AM = json.loads(Path(D.__file__).with_name("anlasilir_metin.json").read_text(encoding="utf-8"))["metin"]
+D.PLAN, D.GRUP["isimli_takvim"] = ISIMLI, [*ISIMLI]
+LID, ICERIK = {u: P["ilan"] for u, P in ISIMLI.items()}, {}
+IB, IJ = LID["isimli_basili"], LID["isimli_dijital"]
+kontrol("isimli: iki ilan, 8 + 12 gorsel, kapak ve degismeyen gorsel planda yok", LID == {"isimli_basili": "4647802592", "isimli_dijital": "4647779164"}
+        and [*ISIMLI["isimli_basili"]["galeri"]["gorsel"]] == [str(i) for i in (2, 3, 4, 5, 6, 7, 8, 10)] and [*ISIMLI["isimli_dijital"]["galeri"]["gorsel"]] == [str(i) for i in (*range(2, 13), 14)])
+for u, P in ISIMLI.items():
+    a, g = {"isimli_basili": "takvim_baski", "isimli_dijital": "takvim_dijital"}[u], P["galeri"]
+    ESKI[u] = YENI[u] = AM[a]["yeni"]["aciklama"]
+    kontrol(f"{u}: metin canlidaki sade metin, yazilmaz", AM[a]["ilan"] == P["ilan"] and not P["metin"] and P["ozet"]["eski"] == P["ozet"]["yeni"] and D.metin_hedefi(P, ESKI[u], "yeni") is None and D.metin_hedefi(P, ESKI[u], "eski") is None)
+    KUTU[u] = copy.deepcopy(json.loads(Path(D.__file__).with_name("set_takvim.json").read_text(encoding="utf-8"))["sorular"])
+    for k in P["kutu"]:
+        q = next(q for q in KUTU[u] if q["question_text"] == k["soru"])
+        x, y = k["eski"].split("Example: "), k["yeni"].split("Example: ")
+        kontrol(f"{u}: kutu {k['soru']!r} yalniz ornegi degisir", q["instructions"] in (k["eski"], k["yeni"]) and x[0] == y[0] and x[1] != y[1] and x[1].partition(". ")[2] == y[1].partition(". ")[2] and len(k["yeni"]) <= 120)
+        q["instructions"] = k["eski"]
+    kontrol(f"{u}: ornekler Aslan-Balik", [k["yeni"].split("Example: ")[1].split(". ")[0] for k in P["kutu"]] == ["Olivia, August 10", "Liam, March 8", "Leo, Pisces"])
+    kontrol(f"{u}: numaralar tam, kapak numarasi planda bos, alt metinler temiz", re.fullmatch("[0-9a-f]{64}", g["kapak_sha"]) and g["kimlik"][0] is None and len({*g["kimlik"]}) == len(g["kimlik"]) == {"isimli_basili": 10, "isimli_dijital": 14}[u] and all(type(n) is int for n in g["kimlik"][1:])
+            and all(0 < len(v["yeni"]["alt"]) <= 250 and not re.search("[–—]|Pisces and Scorpio|Our Day", v["yeni"]["alt"]) and v["eski"]["sha256"] != v["yeni"]["sha256"] for v in g["gorsel"].values()))
+    for s, v in g["gorsel"].items():
+        for t in ("eski", "yeni"):
+            ICERIK[u, s, t] = f"{u} {s} {t}".encode()
+            v[t]["sha256"] = hashlib.sha256(ICERIK[u, s, t]).hexdigest()
+
+
+def kapak_kaydi(S, hal_, no, sha=None, canli=False):
+    """magaza-kapak kaydi; canli: o arac canlidaki kapagi da degistirmis."""
+    for n, P in enumerate(ISIMLI.values()):
+        if canli:
+            S.ilan[P["ilan"]]["images"][0].update(listing_image_id=no + n)
+    d = {P["ilan"]: {"eski": dict(no=5)} | {hal_: dict(no=no + n, sha256=sha or P["galeri"]["kapak_sha"])} for n, P in enumerate(ISIMLI.values())}
+    (S.dir / "KAPAK.json").write_text(json.dumps(dict(ilan=d)), encoding="utf-8")
+
+
+def isimli(kapak=("yeni", 77), **k):
+    """Sahte magaza + kapak kaydi; canli kapak numarasi kayittakidir."""
+    for n, P in enumerate(ISIMLI.values()):              # Sahte plandaki numaralari canli sayar
+        P["galeri"]["kimlik"][0] = kapak[1] + n
+    S = Sahte(**k)
+    kapak_kaydi(S, *kapak)
+    for P in ISIMLI.values():
+        P["galeri"]["kimlik"][0] = None
+    return S
+
+
+TAM = [("YUKLE", IB)] * 8 + [("KUTU", IB)] + [("YUKLE", IJ)] * 12 + [("KUTU", IJ)]
+S = isimli(("eski", 5))
+kontrol("isimli kuru: yeni kapak yazilmadan da calisir, yazim yok", kos(S, "kuru", "isimli_takvim") == 0 and not S.yazim and all(json.loads((S.out / "PLAN.json").read_text(encoding="utf-8"))[u]["kalan_is"] == ["kutu", "gorsel"] for u in ISIMLI))
+S = isimli(("eski", 5))
+kontrol("isimli yaz: yeni kapak yazilmadan calismaz, hic istek harcamaz", durdu(kos(S, urun="isimli_takvim"), "once magaza-kapak") and S.kota == S.bas)
+S = isimli()
+kapak_kaydi(S, "yeni", 77, "0" * 64)
+kontrol("isimli yaz: kayittaki kapak plandaki degilse calismaz; kuru calisir", durdu(kos(S, urun="isimli_takvim"), "once magaza-kapak") and not S.yazim and kos(S, "kuru", "isimli_takvim") == 0)
+S = isimli(("suren", 5))
+kontrol("isimli: kapak isi yarimken calismaz", durdu(kos(S, urun="isimli_takvim"), "once magaza-kapak") and durdu(kos(S, "kuru", "isimli_takvim"), "once magaza-kapak") and not S.yazim)
+S = isimli()
+(S.dir / "KAPAK.json").unlink()
+kontrol("isimli: kapak kaydi yoksa calismaz", durdu(kos(S, "kuru", "isimli_takvim"), "once magaza-kapak"))
+S = isimli()
+r = kos(S, urun="isimli_takvim")
+kontrol("isimli yaz: 20 gorsel + iki kutu, aciklama yazilmaz, kapak ve oteki gorseller ayni", r == 0 and S.yazim == TAM and all(hal(S, u, "yeni") for u in ISIMLI) and [S.ilan[x]["images"][0]["listing_image_id"] for x in (IB, IJ)] == [77, 78])
+n = S.bas - S.kota
+en_cok = sum(D.istek(P, dict(kutu=1, metin=None, gorsel=1)) + 7 for P in ISIMLI.values()) + 1 + E.KOTA_SINIRI
+print("ISTEK isimli olagan:", n, "| baslarken en az:", en_cok)
+kontrol("isimli: ikinci yaz bos, kuru 'kalan is' bos, geri eski hale doner", kos(S, urun="isimli_takvim") == 0 and len(S.yazim) == 22 and kos(S, "kuru", "isimli_takvim") == 0 and json.loads((S.out / "PLAN.json").read_text(encoding="utf-8"))["isimli_dijital"]["kalan_is"] == []
+        and kos(S, "geri", "isimli_takvim") == 0 and all(hal(S, u, "eski") for u in ISIMLI))
+a, b = isimli(kota=en_cok), isimli(kota=en_cok - 1)
+kontrol("isimli kota: olagan < en kotu, sinirin bir altinda hic yazmaz", n < en_cok and kos(a, urun="isimli_takvim") == 0 and durdu(kos(b, urun="isimli_takvim"), "hicbir sey yazilmadi") and not b.yazim)
+S = isimli(kod={"YUKLE": [(200, True)] * 3 + [(400, False)] * 3})
+r = kos(S, urun="isimli_takvim")
+S.kod = {}
+kontrol("isimli: 4. gorselde ret olursa DUR, ayni komut kaldigi yerden bitirir", durdu(r, "gorsel") and kos(S, urun="isimli_takvim") == 0 and all(hal(S, u, "yeni") for u in ISIMLI) and sum(x[0] == "YUKLE" for x in S.yazim) == 23)
+S = isimli()                                             # is bittikten sonra kapak magaza-kapak ile yeniden yazilir, sonra geri alinir: kilit yok
+r = kos(S, urun="isimli_takvim")
+kapak_kaydi(S, "yeni", 177, canli=True)
+n = len(S.yazim)
+kontrol("isimli: kapak sonradan yeniden yazilirsa kuru ve yaz calisir, yazacak is yok", r == 0 and kos(S, "kuru", "isimli_takvim") == 0 and kos(S, urun="isimli_takvim") == 0 and len(S.yazim) == n)
+kapak_kaydi(S, "eski", 277, canli=True)
+kontrol("isimli: kapak geri alindiktan sonra geri de calisir, kapaga dokunulmaz", kos(S, "geri", "isimli_takvim") == 0 and S.ilan[IJ]["images"][0]["listing_image_id"] == 278 and all(S.ilan[P["ilan"]]["images"][int(s) - 1]["ic"] == ICERIK[u, s, "eski"].decode() for u, P in ISIMLI.items() for s in P["galeri"]["gorsel"])
+        and D.soru_ayni(M.soru_duz(S.kutu[IB]), KUTU["isimli_basili"]))
+S = isimli(kod={"YUKLE": [(200, True)] * 3 + [(500, False)] * 3})      # is yarimken kapak yeniden yazilir: bir kez FAIL olabilir, sonra tamamlanir
+r = kos(S, urun="isimli_takvim")
+S.kod = {}
+kapak_kaydi(S, "yeni", 177, canli=True)
+r2 = kos(S, urun="isimli_takvim")
+kontrol("isimli: is yarimken kapak yeniden yazilirsa kalici kilit yok", isinstance(r, str) and (r2 == 0 or durdu(r2, "geri okuma FAIL")) and kos(S, urun="isimli_takvim") == 0 and all(S.ilan[P["ilan"]]["images"][int(s) - 1].get("ic") == ICERIK[u, s, "yeni"].decode() for u, P in ISIMLI.items() for s in P["galeri"]["gorsel"]))
+for ad, degis in (("kapak kayittaki degil", lambda S: S.ilan[IJ]["images"][0].update(listing_image_id=9)), ("degismeyecek gorsel elle degismis", lambda S: S.ilan[IB]["images"][8].update(listing_image_id=9))):
+    S = isimli()
+    degis(S)
+    kontrol(f"isimli on kontrol: {ad}", durdu(kos(S, urun="isimli_takvim"), "bilinen degil") and not S.yazim)
+S = isimli()
+S.kutu[IJ][0].update(instructions="x")
+kontrol("isimli on kontrol: kutu elle degismisse ilk ilana da yazilmaz", durdu(kos(S, urun="isimli_takvim"), "beklenen halde degil") and not S.yazim)
+S = isimli()
+S.ilan[IJ]["state"] = "draft"
+kontrol("isimli on kontrol: taslak", durdu(kos(S, urun="isimli_takvim"), "yayindaki ilani degil") and not S.yazim)
 if HATA:
     raise SystemExit(f"FAIL {len(HATA)}: {HATA}")
 print("HEPSI PASS")
