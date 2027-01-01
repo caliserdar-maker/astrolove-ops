@@ -13,7 +13,7 @@ def dur(m):
 
 
 def topla(kayit, elle):
-    """-> {ilan: (gorsel no, ozet)}. Yarim kalan yukleme ("suren") alinmaz; geri alinan kapak eski numarayi tasir ve "yeni"si yoktur."""
+    """-> {ilan: (gorsel no, ozet)}. Yarim kalan yukleme ("suren") alinmaz; geri alinan kapagin "yeni"si yoktur ve numarasi yenidir: eklenmez, ilan kapida durur (ELLE.json ister)."""
     Y = {i: (k["yeni"]["no"], k["yeni"]["sha256"]) for i, k in (kayit.get("ilan") or {}).items() if k.get("yeni") and not k.get("suren")}
     for i, k in elle.items():
         x = (k["no"], k["sha256"])
