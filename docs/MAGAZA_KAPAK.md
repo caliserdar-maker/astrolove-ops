@@ -11,7 +11,7 @@ Drive `ASTROLOVE/TEMP/MAGAZA_KAPAK/GRUP_<ad>/`: `LISTE.json` ve kapaklar, tek te
 
 `LISTE.json`: `[{"ilan": "4647...", "ad": "...", "alt": "İngilizce alt metin", "sha256": "..."}]`. Sıra = yazım sırası (en çok görülen başta). Alt metin bugünkünden farklı olmalı: aynıysa kapak elle eklenmiş sayılır ve atlanır.
 
-**Elle yüklenmiş kapağın üstüne yazmak** (yalnız Serdar o ilanlar için açıkça isteyince): satıra `"ustune": <görsel no>` eklenir. Araç yalnız kuru koşuda kaydedilen ve yazımdan hemen önce hâlâ duran o numaranın üstüne yazar; kapak bu arada yine değiştiyse atlar. Numara elle yazılmaz: kuru koşunun `PLAN.json`'undan (`elle: true`, `no`) alınır, önce `TABLO_*.jpg`'de bugünkü kapağın bizim önceki kapağımız olduğuna gözle bakılır. Numaralı liste yeni klasöre konur, onunla yeniden kuru koşulur.
+**Elle yüklenmiş kapağın üstüne yazmak** (yalnız Serdar o ilanlar için açıkça isteyince): satıra `"ustune": <görsel no>` eklenir. Araç yalnız kuru koşuda kaydedilen ve yazımdan hemen önce hâlâ duran o numaranın üstüne yazar; kapak bu arada yine değiştiyse atlar. Numara elle yazılmaz: kuru koşunun `PLAN.json`'undan (`elle: true`, `no`) alınır, önce `TABLO_*.jpg`'de bugünkü kapağın bizim önceki kapağımız olduğuna gözle bakılır. Numaralı liste yeni klasöre konur, onunla yeniden kuru koşulur. Bu satır elle yenilenmiş ve "alt metin zaten listedeki" atlamalarını yalnız o numara için aşar; elle yüklenmemiş kapakta etkisizdir. "kapak elle degismis" diye atlanan ilanı (kayıttan SONRA değişmiş) aşmaz. Geri alınan ilanın numarası değişir: yeniden yazmak için yeni kuru ve yeni numara gerekir.
 
 ## Koşu adımları (sırayı Merkez verir)
 

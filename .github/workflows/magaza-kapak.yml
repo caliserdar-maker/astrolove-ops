@@ -158,7 +158,8 @@ jobs:
           else
             [ "$MOD" = "kuru" ] && ! printf '%s\n' "$V" | grep -qx KAYIT_VAR.txt || { echo "::error::KAYIT.json yok; once kuru kosu (kayit kaybolduysa elle bakilmali)"; exit 1; }
           fi
-          if [ "$MOD" = "geri" ]; then rclone copy "$HEDEF/ESKI" _work/eski --transfers 8 -q; fi
+          # geri: eski resim yuklenir. kuru + grup: yan yana tablo kayitli ilanin bugunku kapagini da gostersin
+          if [ "$MOD" = "geri" ] || { [ "$MOD" = "kuru" ] && [ -n "$GRUP" ]; }; then rclone copy "$HEDEF/ESKI" _work/eski --transfers 8 -q; fi
           # oteki araclarin yarim isi olan ilana kapak yazilmaz: karsilastirma tabanlari bozulurdu
           for K in ANLASILIR_METIN/DURUM CIFT_POSTER/DURUM GALERI/DURUM KAPAK_HEDIYE/DURUM; do
             rclone mkdir "gdrive:ASTROLOVE/TEMP/$K"

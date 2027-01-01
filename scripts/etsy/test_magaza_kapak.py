@@ -355,6 +355,12 @@ S = elle_magaza(**{NO[8]: dict(ustune=77)})
 kos(S, "kuru")
 p = {x["ilan"]: (x["no"], x["elle"]) for x in rapor(S, "PLAN.json")["ilanlar"]}
 kontrol("kuru: PLAN.json elle yuklenmis kapagi ve numarasini yazar", p[NO[8]] == (77, True) and p[NO[1]] == (77, True) and not p[NO[0]][1])
+S = elle_magaza()
+ok = kos(S, "kuru") == 0
+p = {x["ilan"]: x["no"] for x in rapor(S, "PLAN.json")["ilanlar"] if x["elle"]}
+S.listele(NO, **{i: dict(ustune=n) for i, n in p.items()})
+ok = ok and set(p) == {NO[1], NO[8]} and [kos(S, x) for x in ("kuru", "deneme", "kalan")] == [0] * 3
+kontrol("gercek akis: ustune'siz kuru, numaralar PLAN'dan listeye, ikinci kuru, yazim: hepsi yeni halde", ok and hal(S, NO) and not rapor(S)["atlanan"])
 for deger in ("77", 0, True, None):
     S = elle_magaza(**{NO[8]: dict(ustune=deger)})
     kontrol(f"ustune {deger!r}: liste bozuk, istek yok", durdu(kos(S, "kuru"), "ustune") and S.istek == 0)
