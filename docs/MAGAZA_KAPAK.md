@@ -11,11 +11,13 @@ Drive `ASTROLOVE/TEMP/MAGAZA_KAPAK/GRUP_<ad>/`: `LISTE.json` ve kapaklar, tek te
 
 `LISTE.json`: `[{"ilan": "4647...", "ad": "...", "alt": "İngilizce alt metin", "sha256": "..."}]`. Sıra = yazım sırası (en çok görülen başta). Alt metin bugünkünden farklı olmalı: aynıysa kapak elle eklenmiş sayılır ve atlanır.
 
+**Elle yüklenmiş kapağın üstüne yazmak** (yalnız Serdar o ilanlar için açıkça isteyince): satıra `"ustune": <görsel no>` eklenir. Araç yalnız kuru koşuda kaydedilen ve yazımdan hemen önce hâlâ duran o numaranın üstüne yazar; kapak bu arada yine değiştiyse atlar. Numara elle yazılmaz: kuru koşunun `PLAN.json`'undan (`elle: true`, `no`) alınır, önce `TABLO_*.jpg`'de bugünkü kapağın bizim önceki kapağımız olduğuna gözle bakılır. Numaralı liste yeni klasöre konur, onunla yeniden kuru koşulur.
+
 ## Koşu adımları (sırayı Merkez verir)
 
 | # | mod | girdiler | Onay | Ne olur |
 |---|---|---|---|---|
-| 1 | kuru | grup | Yok | Okur: bugünkü kapak, renk bağı, yedekler. `PLAN.json`: atlanacaklar, deneme ilanları, liste özeti, istek tahmini |
+| 1 | kuru | grup | Yok | Okur: bugünkü kapak, renk bağı, yedekler. `PLAN.json`: atlanacaklar, deneme ilanları, liste özeti, istek tahmini; `TABLO_*.jpg`: bugünkü ve yeni kapak yan yana |
 | 2 | deneme | grup, liste_sha, KAPAK_YAZ | Serdar + GitHub | 1 indirilebilir + 1 renk bağlı ilan (listede en az görülenler), bütün uçlar önce ve sonra tam okunur. Canlı sayfalara gözle bakılır |
 | 3 | kalan | grup, liste_sha, KAPAK_YAZ | yeni GitHub onayı | Gerisi, liste sırasıyla |
 | 4 | kontrol | grup | Yok | Hepsi yerinde mi; 15 örnek ilanda özellik, dosya ve renk bağı da |
