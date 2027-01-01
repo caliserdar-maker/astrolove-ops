@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""YAYINDAKI anlik urunlerde SADE METIN ve DOSYA / KAPAK yazimi. Iki ayri is, iki ayri kosu; fiyat, etiket, film, secenek, durum yazma yolu YOKTUR. Plan: anlasilir_metin.json.
+"""YAYINDAKI urunlerde SADE METIN, DOSYA ve KAPAK yazimi. Uc ayri is, uc ayri kosu; fiyat, etiket, film, secenek, durum yazma yolu YOKTUR. Plan: anlasilir_metin.json.
 
   --is metin : butun BASLIK + butun ACIKLAMA (ilan basina tek son metin), tek istekte. Dosyaya ve gorsele dokunmaz.
-  --is dosya : indirme dosyalari (Eklips, Yukselen, Venus-Mars, Kaset, Geri Sayim) ve kapak = yalniz 1. gorsel (Gok Metro, Merkur; yalniz adiyla secilince). Metne dokunmaz.
+  --is dosya : yalniz indirme dosyalari (Eklips, Yukselen, Venus-Mars, Kaset, Geri Sayim).
+  --is kapak : yalniz 1. gorsel ve alt metni (plandaki urunler). Kaydi ayri: <durum>/KAPAK/<urun>. Ayni ilanda baska is yarimken hicbir is baslamaz.
 
-  --mod kuru : SALT OKUMA. Butun ilanlar TEK toplu istekle (baslik, aciklama, durum, ceviri) + dosya isinde tam okuma; degisecekler PLAN.json. Yazimdan sonra "kalan is" bos cikar.
+  --mod kuru : SALT OKUMA. Butun ilanlar TEK toplu istekle (baslik, aciklama, durum, ceviri) + dosya isinde tam okuma (kapak isinde gorsel boylari icin ikinci toplu istek); degisecekler PLAN.json. Yazimdan sonra "kalan is" bos cikar.
   --mod yaz  : --confirm ANLASILIR_METIN_YAZ (is akisinda serdar-yayin onayi). Grubun BUTUN ilanlari ilk yazimdan once kapilardan gecer. Sonra ilan ilan: yedek, yazim, geri okuma; ilk hatada
-               durur. Her iste once yalniz saturndefteri: onun isi bitmemisse baska ilana yazilmaz. Yarida kalirsa ayni komut kaldigi yerden surer (biten ilan canli halinden anlasilir).
-  --mod geri : --confirm ANLASILIR_METIN_GERI (serdar-yayin onayi). Ayni yol, eski metin ya da eski dosyalar ve kapak.
+               durur. Her iste once yalniz saturndefteri: onun isi bitmemisse baska ilana yazilmaz; metinde oteki kisiye ozel dijitallerden once bulusma. Yarida kalirsa ayni komut kaldigi yerden surer (biten ilan canli halinden anlasilir).
+  --mod geri : --confirm ANLASILIR_METIN_GERI (serdar-yayin onayi). Ayni yol, eski metin, eski dosyalar ya da eski kapak.
 Metinde HICBIR SEY yazilmaz: canli baslik + aciklama BIRLIKTE plandaki eski (ya da yeni) hal degilse, ilanda ceviri varsa, ilan yayinda degilse ya da yeni metin yayinda olmayan bir ilana link veriyorsa.
 Parcalar denenmis araclardan: ilan_metin_toplu (toplu okuma), ilan_link_ekle (tam okuma, karsilastirma), galeri_yaz (indirme dosyalari, gorsel ustune yazma).
 Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
@@ -24,8 +25,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import musteri_duzelt as MD  # noqa: E402
 
 G, K, F, E, M, dur, kaydet = MD.G, MD.K, MD.F, MD.E, MD.M, MD.dur, MD.kaydet
-IS = json.loads(Path(__file__).with_name("anlasilir_metin.json").read_text(encoding="utf-8"))      # {"metin": {urun: ...}, "dosya": {urun: ...}}
+IS = json.loads(Path(__file__).with_name("anlasilir_metin.json").read_text(encoding="utf-8"))      # {"metin": {urun: ...}, "dosya": ..., "kapak": ...}
 ILK = "saturndefteri"                                                # her iste once tek ilan, canli sayfaya bakilir
+KISISEL = ("bulusma", "ikitelefon", "onikiev", "takvim_dijital")     # kisiye ozel dijital: musteri sayfasindaki teslimat yazisi yalniz panelde secilen bir ayara bagli ve API'de gorunmuyor (1 Oca 2027). Once ilki yazilir, sayfasina bakilir
 CONFIRM = {"yaz": "ANLASILIR_METIN_YAZ", "geri": "ANLASILIR_METIN_GERI"}
 OLAGAN = dict(metin=18, dosya=60, kapak=30)                          # bir ilanda olagan istek; sahte magazada metin 16, dosya 53, kapak 24; gercek olcum: metin 16 (52804362264), 5 dosya 33 (52807014366), metin + kapak + 5 dosya 65 (53092002724)
 PLAN, GRUP = {}, {}
@@ -36,7 +38,7 @@ def kur(is_):
     PLAN.clear()
     PLAN.update(IS[is_])
     GRUP.clear()
-    GRUP["hepsi"] = [u for u in PLAN if "gorsel" not in PLAN[u] or u == ILK]      # baska kapaklar yalniz adiyla secilir
+    GRUP["hepsi"] = list(PLAN)
     GRUP["kalan"] = [u for u in GRUP["hepsi"] if u != ILK]
 
 
@@ -168,10 +170,19 @@ def bitti(P, y):
     return "taban" not in d and (not P.get("dosya") or d.get("dosya_taraf") == "yeni") and all((d.get("sha") or {}).get(s) == g["yeni"]["sha256"] for s, g in P.get("gorsel", {}).items())
 
 
+def yer(durum, u, is_):
+    return Path(durum, *["KAPAK"] * (is_ == "kapak"), u, "DURUM.json")
+
+
+def yarim(durum, u, is_):
+    """Ayni ilanda BASKA isin yarim kaydi: onun karsilastirmasi ilk haliyle yapilir, arada baska alan degisirse o is kilitlenirdi."""
+    return [x for x in ("dosya", "kapak") if x != is_ and (y := yer(durum, u, x)).is_file() and "taban" in json.loads(y.read_text(encoding="utf-8"))]
+
+
 # ---------------------------------------------------------------- ilan
 def istek(P, r):
     """Bir ilanda en kotu istek (5xx okuma tekrarlari haric): ilk okuma + metin (1 + PATCH 3 deneme + 7 x TUR) ya da galeri_yaz'in hesabi."""
-    return 7 + (4 + 7 * K.TUR if r.get("metin") else 0) + (G.istek(dict(gorsel=P["gorsel"] if r["kapak"] else {}, dosya=P["dosya"] if r["dosya"] else None)) if r.get("dosya") or r.get("kapak") else 0)
+    return 7 + (4 + 7 * K.TUR if r.get("metin") else 0) + (G.istek(dict(gorsel=P["gorsel"] if r.get("kapak") else {}, dosya=P["dosya"] if r.get("dosya") else None)) if r.get("dosya") or r.get("kapak") else 0)
 
 
 def olagan(r):
@@ -195,12 +206,12 @@ def uygula(api, shop, ad, P, k, hedef, R, I, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--is", dest="is_", required=True, choices=["metin", "dosya"])
+    ap.add_argument("--is", dest="is_", required=True, choices=["metin", "dosya", "kapak"])
     ap.add_argument("--mod", required=True, choices=["kuru", "yaz", "geri"])
     ap.add_argument("--urun", required=True, help="saturndefteri | kalan | hepsi (yalniz kuru ve geri) | plandaki tek urun")
     ap.add_argument("--confirm", default="")
-    ap.add_argument("--medya", required=True, help="dosya isinde eski ve yeni indirme dosyalari ve kapaklar: <medya>/<urun>/...")
-    ap.add_argument("--durum", required=True, help="dosya isinde <durum>/<urun>/DURUM.json (yoksa bos baslar)")
+    ap.add_argument("--medya", required=True, help="dosya ve kapak isinde eski ve yeni dosyalar: <medya>/<urun>/...")
+    ap.add_argument("--durum", required=True, help="<durum>/<urun>/DURUM.json (dosya), <durum>/KAPAK/<urun>/DURUM.json (kapak); yoksa bos baslar")
     ap.add_argument("--uzak", default="", help="kayitlarin Drive klasoru")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
@@ -216,15 +227,15 @@ def main(argv=None):
         dur(f"once yalniz {ILK} yazilir ve canli sayfaya bakilir, sonra 'kalan'")
     R, I, kayit = {}, {}, {}
     for u in urunler:
-        y = Path(a.durum, u, "DURUM.json")
+        y = yer(a.durum, u, a.is_)
+        if yarim(a.durum, u, a.is_):
+            dur(f"{u}: {yarim(a.durum, u, a.is_)} isi yarim kalmis; once o bitirilir")
         if a.is_ == "metin":
             try:
                 metin_kapisi(PLAN[u], hedef)
             except SystemExit as e:
                 dur(f"{u}: {e.code}")
-            if "taban" in (json.loads(y.read_text(encoding="utf-8")) if y.is_file() else {}):      # yarim isin karsilastirmasi eski metinle: metin degisirse o is kilitlenirdi
-                dur(f"{u}: dosya ya da kapak isi yarim kalmis; once o bitirilir")
-            if hedef == "yeni" and IS["dosya"].get(u, {}).get("dosya") and not bitti({"dosya": IS["dosya"][u]["dosya"]}, y):      # yeni metin yeni dosyalari anlatir
+            if hedef == "yeni" and u in IS["dosya"] and not bitti(IS["dosya"][u], y):      # yeni metin yeni dosyalari anlatir
                 if a.mod == "yaz":
                     dur(f"{u}: indirme dosyalari henuz yenilenmedi; once --is dosya yazilir")
                 E.log(f"::warning::{u}: indirme dosyalari henuz yenilenmedi; bu haliyle 'yaz' DURUR")
@@ -233,7 +244,7 @@ def main(argv=None):
         I[u] = G.indirilecekler(Path(a.medya, u), PLAN[u])
         if not y.is_file():
             kaydet(y.parent, y.name, {})
-        kayit[u] = F.Kayit(y, f"{a.uzak}/{u}/DURUM.json" if a.uzak else "")
+        kayit[u] = F.Kayit(y, f"{a.uzak}/{'KAPAK/' * (a.is_ == 'kapak')}{u}/DURUM.json" if a.uzak else "")
     key, sec, shop = (os.environ[k] for k in ("ETSY_API_KEY", "ETSY_SHARED_SECRET", "ETSY_SHOP_ID"))
     E.mask(key)
     E.mask(sec)
@@ -242,8 +253,13 @@ def main(argv=None):
         store.refresh()
     api, T = Istemci(store), {}
     link = {u: linkler(PLAN[u]["yeni"]["aciklama"]) if a.is_ == "metin" and hedef == "yeni" else set() for u in urunler}
-    C = M.oku(api, sorted({PLAN[u]["ilan"] for u in [*urunler, ILK]} | {n for L in link.values() for n in L}))      # 25 ilanda bir istek; bulunamayan ilan DUR
+    C = M.oku(api, sorted({PLAN[u]["ilan"] for u in [*urunler, ILK, *(KISISEL[:1] if a.is_ == "metin" and KISISEL[0] in PLAN else ())]} | {n for L in link.values() for n in L}))      # 25 ilanda bir istek; bulunamayan ilan DUR
     kaydet(a.out, "TOPLU.json", C)
+    Q = {}                                               # kapak isi: gorsellerin boyuyla ham toplu okuma; ilan basina 7 okuma harcanmaz, tam okumayi uygula yazimdan hemen once yapar
+    for i in range(0, len(urunler) if a.is_ == "kapak" else 0, 25):
+        Q.update({str(x.get("listing_id")): x for x in (api.get("/listings/batch", params={"listing_ids": ",".join(PLAN[u]["ilan"] for u in urunler[i:i + 25]), "includes": "images"}) or {}).get("results") or []})
+    if Q:
+        kaydet(a.out, "TOPLU_GORSEL.json", Q)
     for u in urunler:                                    # ilk yazimdan ONCE hepsi
         P = PLAN[u]
         c, T[u] = C[P["ilan"]], dict(ilan=P["ilan"], baslik=C[P["ilan"]]["alan"]["title"])
@@ -259,10 +275,14 @@ def main(argv=None):
                 kapali = sorted(n for n in link[u] if C[n]["alan"]["state"] != "active")
                 if r["metin"] and (kapali or P["ilan"] in link[u]):
                     dur(f"link verilecek ilan yayinda degil ya da ilanin kendisi: {kapali or P['ilan']}")
+            elif a.is_ == "kapak":
+                if not isinstance((Q.get(P["ilan"]) or {}).get("images"), list):
+                    dur("toplu okuma gorselleri vermedi")
+                r = dosya_isi(P, dict(ilan=Q[P["ilan"]], renk_gorsel=None), kayit[u], hedef, shop)
             else:
                 H = K.oku(api, shop, P["ilan"])
                 kaydet(Path(a.out, u), "ILK.json", H)
-                if hedef == "eski" and P.get("dosya") and u in IS["metin"] and taraf(H["ilan"].get("title"), H["ilan"].get("description"), IS["metin"][u]) == "yeni":
+                if hedef == "eski" and u in IS["metin"] and taraf(H["ilan"].get("title"), H["ilan"].get("description"), IS["metin"][u]) == "yeni":
                     dur("ilanin metni yeni dosyalari anlatiyor; once --is metin --mod geri")
                 r = dosya_isi(P, H, kayit[u], hedef, shop)
             T[u].update(kalan_is=[x for x in r if r[x]], olagan_istek=olagan(r), en_cok_istek=istek(P, r) if any(r.values()) else 7)
@@ -273,8 +293,14 @@ def main(argv=None):
         dur(f"on kontrol FAIL, hicbir sey yazilmadi: { {u: x['sorun'] for u, x in T.items() if 'sorun' in x} }")
     is_ = [u for u in urunler if T[u]["kalan_is"]]
     c = C[PLAN[ILK]["ilan"]]
-    if a.mod == "yaz" and [u for u in is_ if u != ILK] and not (taraf(c["alan"]["title"], c["aciklama"], PLAN[ILK]) == "yeni" if a.is_ == "metin" else bitti(PLAN[ILK], Path(a.durum, ILK, "DURUM.json"))):
+    if a.mod == "yaz" and [u for u in is_ if u != ILK] and not (taraf(c["alan"]["title"], c["aciklama"], PLAN[ILK]) == "yeni" if a.is_ == "metin" else bitti(PLAN[ILK], yer(a.durum, ILK, a.is_))):
         dur(f"once yalniz {ILK} yazilir ve canli sayfasina bakilir; onun {a.is_} isi henuz bitmedi. Hicbir sey yazilmadi")
+    c = C[PLAN[KISISEL[0]]["ilan"]] if a.is_ == "metin" and KISISEL[0] in PLAN else None
+    if c and hedef == "yeni" and set(is_) & set(KISISEL[1:]) and taraf(c["alan"]["title"], c["aciklama"], PLAN[KISISEL[0]]) != "yeni":
+        soz = f"kisiye ozel dijitallerden once yalniz {KISISEL[0]} yazilir ve canli sayfasindaki teslimat yazisina bakilir"
+        if a.mod == "yaz":
+            dur(f"{soz}. Hicbir sey yazilmadi")
+        E.log(f"::warning::{soz}; bu haliyle 'yaz' DURUR")
     # olagan harcama + en pahali ilanin en kotu hali: kota ortada bitip is ikinci onaya kalmasin. Her ilandan once o ilanin en kotu hali ayrica aranir (uygula)
     gerek = sum(T[u]["olagan_istek"] for u in is_) + max([T[u]["en_cok_istek"] - T[u]["olagan_istek"] for u in is_] or [0]) + E.KOTA_SINIRI
     E.log(f"ON KONTROL PASS ({a.is_}): {len(urunler)} ilan yayinda, beklenen halde | yapilacak {len(is_)} ilan: { {u: T[u]['kalan_is'] for u in is_} } | yazim icin en az {gerek if is_ else 0} istek | kota {api.remaining}")
