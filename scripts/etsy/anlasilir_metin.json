@@ -1,575 +1,404 @@
 {
- "saturndefteri": {
-  "ilan": "4652683312",
-  "kaynak": [
-   "dijital_saturndefteri.json",
-   "dijital_saturndefteri_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "A printable workbook for your Saturn return, made for birth years 1990 to 2009. It gives you your own dates, and good questions to meet them with.\n\nAround the age of twenty-nine, Saturn comes back to the part of the sky where it stood on the day you were born. Astrologers call it the Saturn return.",
-    "yeni": "A printable workbook for the turning point astrologers call the Saturn return. Around the ages of 28 to 30, Saturn comes back to the part of the sky where it stood on the day you were born. Look up your birthday and find the dates of your own return. Then use the writing pages to look back at your first 29 years, decide what to keep and what to put down, and write what you want to build next.\n\nMade for birth years 1990 to 2009."
+ "metin": {},
+ "dosya": {
+  "saturndefteri": {
+   "ilan": "4652683312",
+   "kapak_no": 9182984353,
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "b6d9e711c339012545b90c4bfd9d94d7ee77fea3112faef044cb11ee602e875b",
+      "alt": "Saturn Return Workbook by AstroLoveArt: a tablet with the gold book and pen cover, for birth years 1990 to 2009, beside the Born in 1998 page and the Twenty-Nine Rings page, digital download, no physical item"
+     },
+     "yeni": {
+      "sha256": "cc4b5a287e4df6b269e0a5dadb767ff9bdd9f2bc6537b8cb5ca67be57439083e",
+      "alt": "Saturn Return Workbook by AstroLoveArt: a tablet with the gold book and pen cover, for birth years 1990 to 2009, beside the Born in 1998 page and the Twenty-Nine Rings page, digital download, no physical item"
+     }
+    }
    },
-   {
-    "eski": "• The dates are for the middle of each row of birthdays. They are usually within a week of your exact date, and never more than a month away.",
-    "yeni": "• You look up the dates with your birthday. You do not need your birth time or your birthplace. The dates are for the middle of each row of birthdays, so they are usually within a week of your exact date, and never more than a month away. The hour of your birth changes them very little, usually by a day or less.\n• This workbook is about the Saturn return. It also looks back at three earlier Saturn ages, around 7, 14 and 22. Astrologers read Saturn in other ways too, such as the house it stands in and the planets it meets. That needs a full birth chart with your birth time and place, and it is not in this book."
-   },
-   {
-    "eski": "• For personal use. You are welcome to print a copy as a gift.",
-    "yeni": "• Written in English.\n• For personal use. You are welcome to print a copy as a gift."
+   "dosya": {
+    "eski": [
+     {
+      "dosya": "AstroLoveArt_Saturn_Return_1_Midnight_Blue_US_Letter.pdf",
+      "bayt": 6451037,
+      "sha256": "4651392191e7455375ff66a0fc34f0971a781311eac064f09ef3d33737d43780"
+     },
+     {
+      "dosya": "AstroLoveArt_Saturn_Return_2_Midnight_Blue_A4_Deep_Black.zip",
+      "bayt": 16517631,
+      "sha256": "c9f8a8eb12049628639a0c5c535f130eeefb58d0708e348ac72b302a863b7ec1"
+     },
+     {
+      "dosya": "AstroLoveArt_Saturn_Return_3_Burgundy_Night.zip",
+      "bayt": 12597940,
+      "sha256": "219d9abe5567458ea9ca5bea5509946cc6dcb1e6609f99a67e7922df350176e9"
+     },
+     {
+      "dosya": "AstroLoveArt_Saturn_Return_4_Emerald_Night.zip",
+      "bayt": 12554481,
+      "sha256": "47b2336a1ae0b7ca3cc1b5161a50b6fbca65bae2a6c8dda6acff005df23e05af"
+     },
+     {
+      "dosya": "AstroLoveArt_Saturn_Return_5_Light_Cream_and_Pure_White.zip",
+      "bayt": 19621173,
+      "sha256": "f7f641c21c6297bcf7d487a1c4ea14f40c7f31adc5a975bcfcd8330558accbcb"
+     }
+    ],
+    "yeni": [
+     {
+      "dosya": "AstroLoveArt_Saturn_Book_1_Midnight_Blue_US_Letter.pdf",
+      "bayt": 6464143,
+      "sha256": "015a3fa726614286db9c27244ab6c283dd9d79e7ff2f36cc4599f1ce43353ebf"
+     },
+     {
+      "dosya": "AstroLoveArt_Saturn_Book_2_Midnight_Blue_A4_Deep_Black.zip",
+      "bayt": 16558853,
+      "sha256": "8b9a64853da328aebaa48d436aae30a62c5398131bbe1a65ffb9b73abfa97144"
+     },
+     {
+      "dosya": "AstroLoveArt_Saturn_Book_3_Burgundy_Night.zip",
+      "bayt": 12625522,
+      "sha256": "2980533e45e88a9c02c427d77c1bb3439f59faebfbedac679b58cd3bb777cd79"
+     },
+     {
+      "dosya": "AstroLoveArt_Saturn_Book_4_Emerald_Night.zip",
+      "bayt": 12581743,
+      "sha256": "0bf08a839de7b0c746178028b9c8fdd01205afea5d435190f01851a41931d481"
+     },
+     {
+      "dosya": "AstroLoveArt_Saturn_Book_5_Light_Cream_and_Pure_White.zip",
+      "bayt": 19677029,
+      "sha256": "b5fe3c93fb63431e322d302d8fdd095904cee026bf8cd67007a95e4868e2a32b"
+     }
+    ]
    }
-  ],
-  "ozet": {
-   "eski": "3721871fda8098703ced2515f8d8b94519d0efb9321bd3911a9727eb45a03b92",
-   "yeni": "1ca6828f35ca90fb3ea17aef9669171bdf433ed5d59c09aa913689b273a8d5dc"
-  }
- },
- "gokmetro": {
-  "ilan": "4647835004",
-  "kaynak": [
-   "dijital_gokmetro.json",
-   "dijital_gokmetro_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "The sky of 2027, drawn like a subway map. The Sun, the Moon, Mercury, Venus and Mars each have their own line, running from January at the top to December at the bottom. A new zodiac sign is a stop, a retrograde is a delay, and a solar eclipse is a transfer station.",
-    "yeni": "A printable wall poster of the 2027 astrology year, an instant digital download. On one poster you see when the Sun, Mercury, Venus and Mars change zodiac signs, when Mercury and Mars are retrograde, and the two solar eclipses of 2027. A four-page timetable with the dates and times comes with it.\n\nWe drew the year like a subway map. The Sun, the Moon, Mercury, Venus and Mars each have their own line, running from January at the top to December at the bottom. A new zodiac sign is a stop, a retrograde is a delay, and a solar eclipse is a transfer station."
-   },
-   {
-    "eski": "• For personal use. You are welcome to print a copy as a gift.",
-    "yeni": "• Written in English.\n• For personal use. You are welcome to print a copy as a gift."
-   }
-  ],
-  "ozet": {
-   "eski": "9d50f247d4d519c9946d2eb58c5cbfa9ccad7d04b130304deab8f366df49cc5b",
-   "yeni": "2783fda5c87ac70ee1ac0ce8a53b738d8e612d474a00c599193f4704df117f0f"
-  }
- },
- "dolunay": {
-  "ilan": "4647845919",
-  "kaynak": [
-   "dijital_dolunay.json",
-   "dijital_dolunay_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "What if the Moon wrote to the two of you? Twelve short letters, one for every full moon of 2027. Wait for the night, go to a window, and read it aloud.",
-    "yeni": "Twelve printable letters for couples, one for every full moon of 2027, as an instant digital download. The letters are already written, in the voice of the Moon. On each full moon night the two of you read one aloud and answer the question under it. A small monthly ritual, or a gift that lasts all year."
-   }
-  ],
-  "ozet": {
-   "eski": "f3d5b88ead84d6ae2a4a33174e54cbacd5ac7a2333c80ac051e036339d6337b4",
-   "yeni": "94c56d9aa6bc7f6a9332305025c798c755cfa917efe01a0a3cbf73d58c776fb3"
-  }
- },
- "venusgulu": {
-  "ilan": "4647847063",
-  "kaynak": [
-   "dijital_venusgulu.json",
-   "dijital_venusgulu_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "Five times in eight years, Venus comes close to Earth. Draw its path around us, and a flower with five petals appears. People call it the Rose of Venus, or the Venus Rose.",
-    "yeni": "A printable wall art poster of the Venus Rose, an instant digital download in six colors, from 8x10 to 24x36 inches. A gift for a couple or for anyone who loves the night sky. Four story pages come with it, and a table shows which of the five loops of Venus belongs to the day you met or your wedding day.\n\nFive times in eight years, Venus comes close to Earth. Draw its path around us, and a flower with five petals appears. People call it the Rose of Venus, or the Venus Rose."
-   },
-   {
-    "eski": "• For personal use only. The frame is not included.",
-    "yeni": "• Written in English.\n• For personal use only. The frame is not included."
-   }
-  ],
-  "ozet": {
-   "eski": "e11b7213ce58834ad3602bff5ce0fbd95f8c5429394bd029210a7b876ddc213d",
-   "yeni": "23a53cf35c84213d56b82a8f3bf06fe291a46f2b20ff70a8caabb75b8d8b3ba2"
-  }
- },
- "takimyildiz": {
-  "ilan": "4647668990",
-  "kaynak": [
-   "dijital_takimyildiz.json"
-  ],
-  "metin": [
-   {
-    "eski": "The stars are real. People made up the pictures. With this printable kit, the two of you turn your own big moments into stars, connect them your way and name the constellation that comes out.",
-    "yeni": "A printable kit for couples to draw their own constellation, an instant digital download. Pick five to nine big moments of your story, such as the day you met or your first trip. Each one becomes a star on a chart. You connect the stars your way, give the shape a name, and frame it as an anniversary keepsake.\n\nThe stars are real. People made up the pictures. Now it is your turn."
-   },
-   {
-    "eski": "• For personal use and gifts. Please do not resell or post the files.",
-    "yeni": "• Written in English.\n• For personal use and gifts. Please do not resell or post the files."
-   }
-  ],
-  "ozet": {
-   "eski": "8636a38aabf40b54ffdc1c789579bfefb893ebbdaae739760d7d8a882f82e260",
-   "yeni": "50bc60765b6270174f2de9b3993ae7fc7edb134b65b1087034b3f81aba2a9d83"
-  }
- },
- "dogumayi": {
-  "ilan": "4652634172",
-  "kaynak": [
-   "dijital_dogumayi.json",
-   "dijital_dogumayi_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "• The dates follow New York time. If you were born far from New York, the Moon can begin a day earlier or a day later. The book tells you when to read the day next to yours too.",
-    "yeni": "• The dates follow New York time. If you were born far from New York, the Moon can begin a day earlier or a day later. The book tells you when to read the day next to yours too.\n• The book uses the eight Moon shapes as astronomers name them. New Moon, First Quarter, Full Moon and Last Quarter are single days, and the other four fill the days between. Some astrologers divide the month into eight equal parts instead, so an astrology site may name the Moon next to yours."
-   },
-   {
-    "eski": "• For personal use. You are welcome to print a copy as a gift.",
-    "yeni": "• Written in English.\n• For personal use. You are welcome to print a copy as a gift."
-   }
-  ],
-  "ozet": {
-   "eski": "45b5ec39542108d8a872018c3cff215f694e535a9eb7eb60b563edb0f7ff92cd",
-   "yeni": "a4de7fa55037bb7e609faaa5a985ad982c266f4fb2f09d5237586a3812acaff8"
-  }
- },
- "venusmars": {
-  "ilan": "4647300326",
-  "kaynak": [
-   "dijital_venusmars.json"
-  ],
-  "metin": [
-   {
-    "eski": "Your Sun sign is only the beginning. In astrology, Venus is how you love and Mars is how you go after what you want. This printable book helps you find both, for birthdays from 1930 to 2030.",
-    "yeni": "A printable book that helps you find your Venus sign and your Mars sign from your birthday, for birthdays from 1930 to 2030. An instant digital download.\n\nYour Sun sign is only the beginning. In astrology, Venus is how you love and Mars is how you go after what you want."
-   },
-   {
-    "eski": "• You look up your own signs. This is not a personalized reading, and no birth chart is drawn for you.",
-    "yeni": "• You look up your own signs. This is not a personalized reading, and no birth chart is drawn for you.\n• The pages for two playfully compare Venus and Mars only. In astrology, a full compatibility reading uses both people’s whole birth charts, based on birth date, time and place. This book does not do that."
-   },
-   {
-    "eski": "published by NASA’s Jet Propulsion Laboratory and checked against three other calculations.",
-    "yeni": "published by NASA’s Jet Propulsion Laboratory."
-   }
-  ],
-  "ozet": {
-   "eski": "37c64bad74e284468b1e26b5f74164918e8548df3e504ed78a71b10f4701c1f5",
-   "yeni": "66df793c0f56a22add4cbc2012f971c5ec53ab4d6bf922d993169ffb0c10516d"
   },
-  "dosya": {
-   "eski": [
-    {
-     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_Light_Cream.pdf",
-     "bayt": 2536277,
-     "sha256": "32eefcfcb3c546caa0a6ff7bfd3be3556c83ada8d56eac2603c9c52c7a8693f0"
-    },
-    {
-     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_Midnight_Blue.pdf",
-     "bayt": 4982405,
-     "sha256": "f32757c5f366946b2bca55ed1c198fb9ed05f5a113dda298a57bd42197ed3818"
-    },
-    {
-     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_6_Colors.zip",
-     "bayt": 16950118,
-     "sha256": "9f856eba96f6835f21ef76f41e35e62223f6f0996f5147c0c1bfb69fdc8453c7"
-    },
-    {
-     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_A4_6_Colors.zip",
-     "bayt": 17233821,
-     "sha256": "eccdfbac70102e1faa3eab6913619d79a770f4ab82540de05189a3b418bf5394"
-    },
-    {
-     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_6_Colors.zip",
-     "bayt": 18972020,
-     "sha256": "bf43bfd00945982482519272ad8a5802f84b7911f8bf8dd291076008b8fe8ae3"
+  "venusmars": {
+   "ilan": "4647300326",
+   "dosya": {
+    "eski": [
+     {
+      "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_Light_Cream.pdf",
+      "bayt": 2536277,
+      "sha256": "32eefcfcb3c546caa0a6ff7bfd3be3556c83ada8d56eac2603c9c52c7a8693f0"
+     },
+     {
+      "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_Midnight_Blue.pdf",
+      "bayt": 4982405,
+      "sha256": "f32757c5f366946b2bca55ed1c198fb9ed05f5a113dda298a57bd42197ed3818"
+     },
+     {
+      "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_6_Colors.zip",
+      "bayt": 16950118,
+      "sha256": "9f856eba96f6835f21ef76f41e35e62223f6f0996f5147c0c1bfb69fdc8453c7"
+     },
+     {
+      "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_A4_6_Colors.zip",
+      "bayt": 17233821,
+      "sha256": "eccdfbac70102e1faa3eab6913619d79a770f4ab82540de05189a3b418bf5394"
+     },
+     {
+      "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_6_Colors.zip",
+      "bayt": 18972020,
+      "sha256": "bf43bfd00945982482519272ad8a5802f84b7911f8bf8dd291076008b8fe8ae3"
+     }
+    ],
+    "yeni": [
+     {
+      "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_Light_Cream.pdf",
+      "bayt": 2536736,
+      "sha256": "c7e3f72274894df395f90cebb840be3bf229c7b7781b55b9fb90cb2d01acdf41"
+     },
+     {
+      "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_Midnight_Blue.pdf",
+      "bayt": 4983846,
+      "sha256": "8993744bcfb850abdc6d716ddb0acc58c66be004b85c8fef31131f019ef910f0"
+     },
+     {
+      "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_6_Colors.zip",
+      "bayt": 16952642,
+      "sha256": "f2d003fd513d80a0eac60dbe54d6bff074dd7fa640c8483cddecefcbad5f115c"
+     },
+     {
+      "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_A4_6_Colors.zip",
+      "bayt": 17236521,
+      "sha256": "57523762aca20910103b3ea97c3d1ddeb24bbdd0af839cd343375273b7a47f7f"
+     },
+     {
+      "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_6_Colors.zip",
+      "bayt": 18976077,
+      "sha256": "d551bc50637c82ee9371382585a11c89c1d6af10774bda671137d0026f9d0d14"
+     }
+    ]
+   }
+  },
+  "yukselen": {
+   "ilan": "4652672960",
+   "dosya": {
+    "eski": [
+     {
+      "dosya": "AstroLoveArt_Rising_Sign_1_Midnight_Blue_Letter.pdf",
+      "bayt": 4155653,
+      "sha256": "ae27477214302601afc2319879ff8ab145acec430a7a978cb389924d2633934a"
+     },
+     {
+      "dosya": "AstroLoveArt_Rising_Sign_2_Midnight_Blue_Phone_Edition.pdf",
+      "bayt": 3912987,
+      "sha256": "2ac287be58cb9cf85afec76b8b590cd15745d621867c1c3f64d458bab95b9090"
+     },
+     {
+      "dosya": "AstroLoveArt_Rising_Sign_3_Letter_Five_More_Colors.zip",
+      "bayt": 17027363,
+      "sha256": "6d08b75cc8028ec36deb60e2f86fd20a094fa635e0c69842b3684b1361b8cbcd"
+     },
+     {
+      "dosya": "AstroLoveArt_Rising_Sign_4_A4_Six_Colors.zip",
+      "bayt": 18685649,
+      "sha256": "330bfe11cfbda3baeb80ce58611a2bc921fcf595edfb1bf6a9ebbf1fe25fab49"
+     },
+     {
+      "dosya": "AstroLoveArt_Rising_Sign_5_Phone_Edition_Five_More_Colors.zip",
+      "bayt": 17224519,
+      "sha256": "7a55b65fcfd893049907e7f1adcad4a3a9be2b5e9edb63df3b5148df5e3c192c"
+     }
+    ],
+    "yeni": [
+     {
+      "dosya": "AstroLoveArt_Rising_Sign_1_Midnight_Blue_Letter.pdf",
+      "bayt": 4155789,
+      "sha256": "6082ced9d6f5a5ad22cb76ac90e53ab810c8ae348845a1e32c4a97a654dc6179"
+     },
+     {
+      "dosya": "AstroLoveArt_Rising_Sign_2_Midnight_Blue_Phone_Edition.pdf",
+      "bayt": 3912987,
+      "sha256": "2ac287be58cb9cf85afec76b8b590cd15745d621867c1c3f64d458bab95b9090"
+     },
+     {
+      "dosya": "AstroLoveArt_Rising_Sign_3_Letter_Five_More_Colors.zip",
+      "bayt": 17028039,
+      "sha256": "72018c8760303a46cbf100118924a577c5a6bf58b522d9ce0d72f876d85efee6"
+     },
+     {
+      "dosya": "AstroLoveArt_Rising_Sign_4_A4_Six_Colors.zip",
+      "bayt": 18686617,
+      "sha256": "56649c6240225fc688caf44ff69c51fc70232faf072ad9bb2cd777b986f31fdd"
+     },
+     {
+      "dosya": "AstroLoveArt_Rising_Sign_5_Phone_Edition_Five_More_Colors.zip",
+      "bayt": 17224519,
+      "sha256": "7a55b65fcfd893049907e7f1adcad4a3a9be2b5e9edb63df3b5148df5e3c192c"
+     }
+    ]
+   }
+  },
+  "eklipskasasi": {
+   "ilan": "4652615757",
+   "dosya": {
+    "eski": [
+     {
+      "dosya": "AstroLoveArt_Eclipse_Vault_1_Print_Both_Books_Blue_Letter.pdf",
+      "bayt": 5891608,
+      "sha256": "c0a388baa94327d6531ad0ef25764e13cbe2b7dd2e63ea6a45f3f775d1aa4f61"
+     },
+     {
+      "dosya": "AstroLoveArt_Eclipse_Vault_2_Midnight_Blue_and_Light_Cream.zip",
+      "bayt": 19725092,
+      "sha256": "92870c5119915c0b477e0d2a9497d45e7a515170492002e06655addc8f791d90"
+     },
+     {
+      "dosya": "AstroLoveArt_Eclipse_Vault_3_Burgundy_Night.zip",
+      "bayt": 19139018,
+      "sha256": "9f01c55a9725287826d3ae596a893078195bda003f3eddfd10d0ecde3dce6242"
+     },
+     {
+      "dosya": "AstroLoveArt_Eclipse_Vault_4_Emerald_Night.zip",
+      "bayt": 19552060,
+      "sha256": "e5a5bf562af2a483f4d51bfbcd1de022946d5ff206a6484f4a6e50520730c908"
+     },
+     {
+      "dosya": "AstroLoveArt_Eclipse_Vault_5_Deep_Black_Pure_White_Low_Ink.zip",
+      "bayt": 19480567,
+      "sha256": "30dd138a8aa5cdaca6ccab40cc18b52128c4fd2a588bfd8ff9e473d6ce65409f"
+     }
+    ],
+    "yeni": [
+     {
+      "dosya": "AstroLoveArt_Vault_Game_1_Print_Both_Books_Blue_Letter.pdf",
+      "bayt": 5916398,
+      "sha256": "0bc44b6e8684e6c537797515996270f68a00c2864781529e874c777e2e7bd23a"
+     },
+     {
+      "dosya": "AstroLoveArt_Vault_Game_2_Midnight_Blue_and_Light_Cream.zip",
+      "bayt": 19930153,
+      "sha256": "330f387ea11e1c3d954a0ed85286616cd6631f03f99c92413ae6834971419684"
+     },
+     {
+      "dosya": "AstroLoveArt_Vault_Game_3_Burgundy_Night.zip",
+      "bayt": 19259922,
+      "sha256": "841f70144558f32c7fcd01a4005ffbbf354f820bb03d30722221d64efee3e7a5"
+     },
+     {
+      "dosya": "AstroLoveArt_Vault_Game_4_Emerald_Night.zip",
+      "bayt": 19672548,
+      "sha256": "6979a6839ada8b70f172df6c0f55a9bd8fb189be12a144f7e80c790db21b314c"
+     },
+     {
+      "dosya": "AstroLoveArt_Vault_Game_5_Deep_Black_Pure_White_Low_Ink.zip",
+      "bayt": 19795620,
+      "sha256": "a14d487fe3be3e3ad75773fc5219fd7bfd4fc8aa9f63119119cc0acbdb6c7961"
+     }
+    ]
+   }
+  },
+  "kaset": {
+   "ilan": "4652619466",
+   "dosya": {
+    "eski": [
+     {
+      "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_1_Midnight_Blue.pdf",
+      "bayt": 18479883,
+      "sha256": "8c357af9176c6e1fe74e8a25c5ffaa8ebfa23c290fc6e2d4953f75794cb4e573"
+     },
+     {
+      "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_2_Burgundy_Night.pdf",
+      "bayt": 17866730,
+      "sha256": "4ca9311864169ab9574bf339c0c8f1b1086e441470e11e7898b38a1bde9b7863"
+     },
+     {
+      "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_3_Emerald_Night.pdf",
+      "bayt": 18373222,
+      "sha256": "2722e1626d13e9be00847d46232a9219bd330be46a031b79f4e6c431b0a655eb"
+     },
+     {
+      "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_4_Deep_Black.pdf",
+      "bayt": 3479613,
+      "sha256": "9d7692f851dc5483d1e2c79c364cf080348c1fd3352d335152285966cc1b4b43"
+     },
+     {
+      "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_5_Cream_and_White.zip",
+      "bayt": 6450178,
+      "sha256": "95482ab22dcd8bb4511352a58b4251bb0888cf2419b2103f506266589bd5a5c5"
+     }
+    ],
+    "yeni": [
+     {
+      "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_1_Midnight_Blue.pdf",
+      "bayt": 19075462,
+      "sha256": "5bdc2c9fee45506718cfbd6ebc0e603488ae7ed4344d75e1d8d92d4f682015b8"
+     },
+     {
+      "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_2_Burgundy_Night.pdf",
+      "bayt": 18441290,
+      "sha256": "b53ddd6d0f6e7afe91e7513224b5419ff3ced2c44dcbba651e6c272a4fef6dc1"
+     },
+     {
+      "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_3_Emerald_Night.pdf",
+      "bayt": 18965325,
+      "sha256": "e1be4d3ea3437ca3783842a691a57e9f145146f2f50e794a0590da05a362fb4c"
+     },
+     {
+      "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_4_Deep_Black.pdf",
+      "bayt": 3607605,
+      "sha256": "af00f9fa62ea6a948a1aca001eab1467d9a1bd6416f6a39526d44725021dafd0"
+     },
+     {
+      "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_5_Cream_and_White.zip",
+      "bayt": 6686640,
+      "sha256": "88d8fa518f29fc440d512645d4b73a1d9d5b1c04af7e0eff3820be9e2e640f86"
+     }
+    ]
+   }
+  },
+  "gerisayim": {
+   "ilan": "4647827556",
+   "dosya": {
+    "eski": [
+     {
+      "dosya": "1_AstroLoveArt_Read_Me_First.pdf",
+      "bayt": 148509,
+      "sha256": "e787d8e6179a14da376eab5c1089777b482249115b76f5f9d8038d32084d4d57"
+     },
+     {
+      "dosya": "2_AstroLoveArt_Any_Day_Gift_PDFs.zip",
+      "bayt": 18235820,
+      "sha256": "d5c739c6473561cad36922866834d76310a2f7c16b6c68a5663acfb9a3a06721"
+     },
+     {
+      "dosya": "3_AstroLoveArt_Any_Day_Daily_Images.zip",
+      "bayt": 18952099,
+      "sha256": "01a958ba635de5f081f9e92e34ab30bc763e5d511ab199110e39009b5bff8b09"
+     },
+     {
+      "dosya": "4_AstroLoveArt_Valentine_2027_Gift_PDFs.zip",
+      "bayt": 17333511,
+      "sha256": "e9d1ea1224892389b73e44a5927e6203834e3179f3943b3f282079ea5103ad01"
+     },
+     {
+      "dosya": "5_AstroLoveArt_Valentine_2027_Daily_Images.zip",
+      "bayt": 10041924,
+      "sha256": "6142409d92d1c693947022756486fc9d7c220c5a4fc8c5d19c2996b2e00fe7a2"
+     }
+    ],
+    "yeni": [
+     {
+      "dosya": "1_AstroLoveArt_Read_Me_First.pdf",
+      "bayt": 170322,
+      "sha256": "e38123f1f095259f9a0dec2b3ec1a730726fb62d56a7470004880ec41f35490b"
+     },
+     {
+      "dosya": "2_AstroLoveArt_Any_Day_Gift_PDFs.zip",
+      "bayt": 18235820,
+      "sha256": "d5c739c6473561cad36922866834d76310a2f7c16b6c68a5663acfb9a3a06721"
+     },
+     {
+      "dosya": "3_AstroLoveArt_Any_Day_Daily_Images.zip",
+      "bayt": 18952099,
+      "sha256": "01a958ba635de5f081f9e92e34ab30bc763e5d511ab199110e39009b5bff8b09"
+     },
+     {
+      "dosya": "4_AstroLoveArt_Valentine_2027_Gift_PDFs.zip",
+      "bayt": 17333511,
+      "sha256": "e9d1ea1224892389b73e44a5927e6203834e3179f3943b3f282079ea5103ad01"
+     },
+     {
+      "dosya": "5_AstroLoveArt_Valentine_2027_Daily_Images.zip",
+      "bayt": 10041924,
+      "sha256": "6142409d92d1c693947022756486fc9d7c220c5a4fc8c5d19c2996b2e00fe7a2"
+     }
+    ]
+   }
+  },
+  "gokmetro": {
+   "ilan": "4647835004",
+   "kapak_no": 9129275366,
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "707ff885bb192b954401be6c8cc39e32ad747431656fab6da0b0a2842bc4771c",
+      "alt": "2027 Sky Subway Map poster by AstroLoveArt: the first half of the midnight blue map with gold planet lines on a tablet, with the whole map shown small beside it, digital download"
+     },
+     "yeni": {
+      "sha256": "e91839fde33ce9cf696e6a836e8540b7eb7fe8ee730d00bc3a0dd3b3877cb47a",
+      "alt": "2027 Sky Subway Map poster by AstroLoveArt: the first half of the midnight blue map with gold planet lines on a tablet, with the whole map shown small beside it, digital download"
+     }
     }
-   ],
-   "yeni": [
-    {
-     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_Light_Cream.pdf",
-     "bayt": 2536736,
-     "sha256": "c7e3f72274894df395f90cebb840be3bf229c7b7781b55b9fb90cb2d01acdf41"
-    },
-    {
-     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_Midnight_Blue.pdf",
-     "bayt": 4983846,
-     "sha256": "8993744bcfb850abdc6d716ddb0acc58c66be004b85c8fef31131f019ef910f0"
-    },
-    {
-     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Letter_6_Colors.zip",
-     "bayt": 16952642,
-     "sha256": "f2d003fd513d80a0eac60dbe54d6bff074dd7fa640c8483cddecefcbad5f115c"
-    },
-    {
-     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_A4_6_Colors.zip",
-     "bayt": 17236521,
-     "sha256": "57523762aca20910103b3ea97c3d1ddeb24bbdd0af839cd343375273b7a47f7f"
-    },
-    {
-     "dosya": "AstroLoveArt_Find_Your_Venus_and_Mars_Phone_6_Colors.zip",
-     "bayt": 18976077,
-     "sha256": "d551bc50637c82ee9371382585a11c89c1d6af10774bda671137d0026f9d0d14"
+   }
+  },
+  "merkur": {
+   "ilan": "4647639934",
+   "kapak_no": 9143427373,
+   "gorsel": {
+    "1": {
+     "eski": {
+      "sha256": "10b140383f8673c38c031f27e08f6345beb1ea4cf44a56b845ea313eae6a794f",
+      "alt": "Mercury Retrograde Survival Kit 2027 on a tablet: the gold sign of Mercury inside a thin gold arc on midnight blue, with two printed pages beside it"
+     },
+     "yeni": {
+      "sha256": "7c3de98046896df07996a30d67d48b5ed871965431165c4a1f39849095e14ce5",
+      "alt": "Mercury Retrograde Survival Kit 2027 on a tablet: the gold sign of Mercury inside a thin gold arc on midnight blue, with two printed pages beside it"
+     }
     }
-   ]
-  }
- },
- "ayniay": {
-  "ilan": "4647267092",
-  "kaynak": [
-   "dijital_ayniay.json"
-  ],
-  "metin": [
-   {
-    "eski": "Wherever the two of you are, it is the same Moon, even when you see it hours apart.",
-    "yeni": "A printable kit for long distance couples, an instant digital download. Wherever the two of you are, it is the same Moon, even when you see it hours apart."
-   },
-   {
-    "eski": "This printable kit turns",
-    "yeni": "This kit turns"
-   },
-   {
-    "eski": "• For personal use by the two of you. Please do not resell it or pass it on to anyone else.",
-    "yeni": "• Written in English.\n• For personal use by the two of you. Please do not resell it or pass it on to anyone else."
    }
-  ],
-  "ozet": {
-   "eski": "10f40ece9252d50531434730bd20f319863c40a28c81642888c2c2e1b3159d73",
-   "yeni": "b8869dff47cfcb9122af5916249cf7adede0c5f6b4333f5f38e036adcf7dbb95"
-  }
- },
- "ayposteri": {
-  "ilan": "4647765248",
-  "kaynak": [
-   "dijital_ayposteri.json",
-   "dijital_ayposteri_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "A whole year of Moons on one wall.",
-    "yeni": "A printable 2027 Moon phase poster, an instant digital download: a whole year of Moons on one wall."
-   },
-   {
-    "eski": "• For personal use. You are welcome to print a copy as a gift.",
-    "yeni": "• Written in English.\n• For personal use. You are welcome to print a copy as a gift."
-   },
-   {
-    "eski": "The Moon dates come from our own astronomical calculation, done with two separate programs that agree to within one minute. One of them uses Moon and planet positions published by NASA’s Jet Propulsion Laboratory.",
-    "yeni": "The Moon dates come from our own astronomical calculation, based on Moon and planet positions published by NASA’s Jet Propulsion Laboratory."
-   }
-  ],
-  "ozet": {
-   "eski": "afd7040065cf060f68467ef027656d86711babba8c93cf359b3e95084d3b559a",
-   "yeni": "fc66eee0e8eacc6d790194b26dbb9f0e376e67f417e72c21a2dd5d7b6442e1a9"
-  }
- },
- "tutulma": {
-  "ilan": "4647667842",
-  "kaynak": [
-   "dijital_tutulma.json"
-  ],
-  "metin": [
-   {
-    "eski": "On August 2, 2027 the Moon’s shadow crosses southern Spain, North Africa and Arabia, and the Sun goes dark for up to 6 minutes 23 seconds.",
-    "yeni": "A printable kit for the total solar eclipses of 2027 to 2045, with a world map and local times for many cities, an instant digital download. On August 2, 2027 the Moon’s shadow crosses southern Spain, North Africa and Arabia, and the Sun goes dark for up to 6 minutes 23 seconds."
-   },
-   {
-    "eski": "This printable kit is for the people",
-    "yeni": "This kit is for the people"
-   },
-   {
-    "eski": "• For personal use only.",
-    "yeni": "• Written in English.\n• For personal use only."
-   },
-   {
-    "eski": "The dates, the eclipse types and fourteen of the fifteen longest totalities were compared with NASA’s published eclipse tables, and so were the ring lengths. NASA gives no length for the two eclipses of 2043; for the total one we give our own estimate.",
-    "yeni": "For the total eclipse of 2043 the length is our own estimate."
-   },
-   {
-    "eski": "The eclipse paths and times come from our own astronomical calculation, compared with Eclipse Predictions by Fred Espenak, NASA’s GSFC.",
-    "yeni": "The eclipse paths and times come from our own astronomical calculation. Reference for dates and eclipse types: Eclipse Predictions by Fred Espenak, NASA’s GSFC."
-   }
-  ],
-  "ozet": {
-   "eski": "b02a45bb7f29fcb7e330b7551069fb3a147baa1fb9b285102a16f8fa1cc27367",
-   "yeni": "948eaa60253a3a451e81eb8d9a32a423fe5df1579a950819d17e7be242937cce"
-  }
- },
- "merkur": {
-  "ilan": "4647639934",
-  "kaynak": [
-   "dijital_merkur.json"
-  ],
-  "metin": [
-   {
-    "eski": "Mercury goes retrograde three times in 2027.",
-    "yeni": "A printable Mercury retrograde kit for 2027, an instant digital download. Mercury goes retrograde three times in 2027."
-   },
-   {
-    "eski": "This printable kit keeps",
-    "yeni": "This kit keeps"
-   }
-  ],
-  "ozet": {
-   "eski": "fc8eed13c8b1782f5cef92dd77a00e4704e79d60784ebd52057b0341c5a858d3",
-   "yeni": "dabdb56c893f55442fccf0519ca7ac7e7362eebcefd601dc671f3afb5b2fafac"
-  }
- },
- "misafiryildiz": {
-  "ilan": "4652641845",
-  "kaynak": [
-   "dijital_misafiryildiz.json",
-   "dijital_misafiryildiz_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "A printable wedding guest book alternative, sent as a digital download. Names shown are examples. The poster comes blank: you and your guests write the names by hand after printing.\n\nIt is a wedding guest poster for your wall. In place of a book, every guest picks an empty gold star and writes a name inside. Your own two names and the date go in the center, in your own handwriting. At the end of the night you have a sky made of your people.",
-    "yeni": "A printable wedding guest book alternative, sent as a digital download. In place of a book, every guest picks an empty gold star on a poster and writes a name inside. Your own two names and the date go in the center, in your own handwriting. At the end of the night you have a sky made of your people.\n\nThe poster comes blank. The names in the pictures are examples: you and your guests write by hand after printing."
-   },
-   {
-    "eski": "• For personal use only.",
-    "yeni": "• Written in English.\n• For personal use only."
-   }
-  ],
-  "ozet": {
-   "eski": "04e1c8ab7997a37a8e5cb8a4ecc44ffb8ab47b032aa07840dc322a14d4663a76",
-   "yeni": "5c4ca98073d7cc57313c4c6313d8b2ec684850a7fe8c3cf7ac274ce78a101908"
-  }
- },
- "dogumgunu": {
-  "ilan": "4652655808",
-  "kaynak": [
-   "dijital_dogumgunu.json",
-   "dijital_dogumgunu_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "• The sign dates are the ones most often printed. The Sun changes signs at a slightly different moment every year, and that is why the booklet has the pages for birthdays between two signs. They cover the four time zones of the lower 48 states.",
-    "yeni": "• The sign dates are the ones most often printed. The Sun changes signs at a slightly different moment every year, and that is why the booklet has the pages for birthdays between two signs. They cover the four time zones of the lower 48 states. Outside those time zones, change the New York time to your own clock first."
-   },
-   {
-    "eski": "• For personal use. You are welcome to print a copy as a gift.",
-    "yeni": "• Written in English.\n• For personal use. You are welcome to print a copy as a gift."
-   }
-  ],
-  "ozet": {
-   "eski": "30aaf696fe930337a570655ce2d0d91ff959e9768c4b35fec8fd1827870a7252",
-   "yeni": "d199deeae7648c0f56258a2500d9461279a4abf2a429e7e1955f95c7dd69881a"
-  }
- },
- "eklipskasasi": {
-  "ilan": "4652615757",
-  "kaynak": [
-   "dijital_eklipskasasi.json",
-   "dijital_eklipskasasi_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "A printable escape room for adults, made for two players and sent as a digital download: print it, or play it on two phones or tablets.\n\nThe Moon stopped in front of the Sun, and the day will not start again. Under the old observatory there is a vault with six locks. It takes two people to open it.\n\nThe Eclipse Vault is an escape game for two, played at home. One of you gets the Sun Keeper’s book, the other gets the Moon Keeper’s book. Each book holds only half of every clue. You never show your pages. You talk, describe, count and laugh your way through.",
-    "yeni": "A printable escape room for adults: a puzzle game for two people, played at home in about 45 to 60 minutes. It is a digital download. Print it, or play it on two phones or tablets.\n\nEach of you gets a different book. Every puzzle is cut in two: half is in your book and half is in your partner’s book. You never show your pages. You describe what you see, and you solve the puzzle by talking.\n\nThere are six puzzles, called locks. Open all six, say one last sentence together, and you have won.\n\nThe story of The Eclipse Vault: the Moon stopped in front of the Sun, and the day will not start again. Under the old observatory there is a vault with six locks. One of you is the Sun Keeper and the other is the Moon Keeper. It takes both of you to open it."
-   },
-   {
-    "eski": "• Each lock hides a three-digit number. Find the door with that number and it gives you a letter.",
-    "yeni": "• Each lock hides a three-digit number. Near the end of your book there is a list of numbered doors. Look up your number there. The right door gives you a letter. If your number is wrong, you find a hint or a joke, or the number is not there at all. Then you try again."
-   },
-   {
-    "eski": "• For two players, teens and adults. The text is in English.",
-    "yeni": "• For two players, teens and adults. The text is in English, and one of the six puzzles is an English word puzzle, so both players need to read English well."
-   }
-  ],
-  "ozet": {
-   "eski": "9151f49f7dde13f0829dbfaf47c82aacf122cbab2e0b1827abc1d523cb1d60a2",
-   "yeni": "a5dde078025afaff2b06fb6516bf73fdbecbe3748d44734bd448fcbfd136cbc7"
-  }
- },
- "bakim": {
-  "ilan": "4647651546",
-  "kaynak": [
-   "dijital_bakim.json"
-  ],
-  "metin": [
-   {
-    "eski": "Clothes come with a small tag that says what keeps them at their best. People should too. These are printable gift tags for every zodiac sign, funny and kind, from 100% Aries to 100% Pisces. Print, cut, and tie one to a birthday present.",
-    "yeni": "Printable gift tags for all 12 zodiac signs, funny and kind, an instant digital download. Print, cut, and tie one to a birthday present. The main tags are written like the care label on clothes, but for a person: “100% Leo. 80% gold, 15% sunshine, 5% hair.” There is one for every sign, from 100% Aries to 100% Pisces."
-   }
-  ],
-  "ozet": {
-   "eski": "39b67421c7ee516b37e881a712f884492e3cbfbd51e13facf759e48cdb08a570",
-   "yeni": "ae364fb66ebc96805eeb456628b8fe507ddb22e2e76877ec7bc2a9a54843fd3d"
-  }
- },
- "gerisayim": {
-  "ilan": "4647827556",
-  "kaynak": [
-   "dijital_gerisayim.json",
-   "dijital_gerisayim_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "One Eclipse Closer is a phone countdown for couples, to Valentine’s Day 2027 or any day you choose: a PDF gift, plus images to send one at a time. Each day waits behind a small gold eclipse with its number. Tap it, and there is something true about Venus, the Moon, the Sun or the planets, a pre-written love note from you and one small thing to do. Then you wait together for the next one.",
-    "yeni": "One Eclipse Closer is a phone countdown for couples, to Valentine’s Day 2027 or any day you choose: a PDF gift, plus images to send one at a time. The countdown is made of small gold circles, each with its number on it. We call them eclipses. Tap one and it opens. Inside there is something true about Venus, the Moon, the Sun or the planets, a pre-written love note from you and one small thing to do. Then you wait together for the next one."
-   }
-  ],
-  "ozet": {
-   "eski": "0c5a68a6cf405a236bdb9f21b7f3647140a5b848e34d1de3ebed87580481238c",
-   "yeni": "e76d6d82c6b283dfbbfa879ea85a863d08d5c5b8af9a738a89719cc27d033229"
-  }
- },
- "gokdurumu": {
-  "ilan": "4652655090",
-  "kaynak": [
-   "dijital_gokdurumu.json",
-   "dijital_gokdurumu_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "A printable mood board for couples, an instant digital download.",
-    "yeni": "A printable mood chart for couples, an instant digital download: one page on your fridge that shows how each of you feels today."
-   }
-  ],
-  "ozet": {
-   "eski": "a50e26d2bd3fa1f827538d2b21864af5d1db77f6feb792c5b7e4a80d89a1f7c5",
-   "yeni": "54c938b6abd62d826f1872e8f787cfd81a208210841f4c2e6f4986ac704a9ffb"
-  }
- },
- "anibileti": {
-  "ilan": "4652615091",
-  "kaynak": [
-   "dijital_anibileti.json",
-   "dijital_anibileti_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "Printable memory tickets for couples, an instant digital download: print them, fill them in by hand and cut each one in two.\n\nMost tickets let you in. These remember that you were there. There are 30 of them, for the days that made the two of you, from the day you met to an ordinary Tuesday.",
-    "yeni": "Printable memory tickets for couples, an instant digital download. Each one is a small keepsake card shaped like a ticket, for a day you shared: the day you met, your first trip, an ordinary Tuesday. You fill them in by hand and cut each ticket in two. One of you writes the date, the place and one memory on the big half. The other writes one word on the small half. Then you trade.\n\nMost tickets let you in. These remember that you were there. There are 30 of them."
-   }
-  ],
-  "ozet": {
-   "eski": "70ddebfef3c22fec4cffe442d3915bd63c516814d13a9150c500b0c07be1751d",
-   "yeni": "ce12d85fbe983175c3559abc40c4632cbaa3db92664395ea3a97ac35c164cf7c"
-  }
- },
- "ayabirlikte": {
-  "ilan": "4652660197",
-  "kaynak": [
-   "dijital_ayabirlikte.json",
-   "dijital_ayabirlikte_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "On average, the Moon is 238,855 miles (384,400 km) away. That can take many years, and that is the idea. The poster keeps count while you go places.",
-    "yeni": "On average, the Moon is 238,855 miles (384,400 km) away. At ten miles (16 km) a day, that is about 65 years, and that is the idea. The poster keeps count while you go places, and smaller goals on the way keep it moving."
-   },
-   {
-    "eski": "• For personal use only.",
-    "yeni": "• Written in English.\n• For personal use only."
-   }
-  ],
-  "ozet": {
-   "eski": "5ec110d935f84708c02cee14359eb52213df7739a033a089b57d359d0bdc1bb2",
-   "yeni": "3cedc6e17184c30e29a9ea0d9e38dceb235cc31ea8631efd524e770193dcf574"
-  }
- },
- "kapiaskisi": {
-  "ilan": "4647633091",
-  "kaynak": [
-   "dijital_kapiaskisi.json"
-  ],
-  "metin": [
-   {
-    "eski": "103 printable door hangers for people who blame the sky.",
-    "yeni": "103 printable door hangers for people who blame the sky, an instant digital download."
-   }
-  ],
-  "ozet": {
-   "eski": "d5110c7d9aaa9e5bf1c7b52be5769656cef976e72bc2030045194ad080052e00",
-   "yeni": "f6f4bedba7bf0df8d40421801560a1341363d06e4e3e52f0e04957705a0208f9"
-  }
- },
- "kadehkonusmasi": {
-  "ilan": "4647841910",
-  "kaynak": [
-   "dijital_kadehkonusmasi.json",
-   "dijital_kadehkonusmasi_yeni.json"
-  ],
-  "metin": [
-   {
-    "eski": "Short, ready-made wedding and anniversary toasts for every pair of zodiac signs.",
-    "yeni": "Short, ready-made wedding and anniversary toasts for every pair of zodiac signs, an instant digital download (PDF)."
-   }
-  ],
-  "ozet": {
-   "eski": "5725260bd899c9d077e6be2ce41b4c52741bf043ef6065b29421e71f6db23b7e",
-   "yeni": "afe6d102bef48c1ca249e1bb35f65a4d3d6c252516c94dc72632fc6719ccd2db"
-  }
- },
- "baris": {
-  "ilan": "4647291324",
-  "kaynak": [
-   "dijital_baris.json"
-  ],
-  "metin": [
-   {
-    "eski": "Every couple argues about the dishes. Very few sign a treaty about it. This printable kit gives you very official-looking papers for the very unofficial end of an argument: fill them in together, sign, stick on a seal and declare peace.",
-    "yeni": "A funny printable kit for couples who want to make up after a small argument, an instant digital download. It is a set of joke papers that look very official: a peace treaty to fill in together, apology slips, white flags and seals. Fill them in by hand, sign, stick on a seal and declare peace.\n\nEvery couple argues about the dishes. Very few sign a treaty about it."
-   }
-  ],
-  "ozet": {
-   "eski": "207608092abc4499a9ddea0a18f847acf390def0c053a153090d8ce268e3bbc4",
-   "yeni": "19a3e7e0039d95648e352d81c1c5de0b4e05ce7663a6c72eee3a8dd9654facac"
-  }
- },
- "yukselen": {
-  "ilan": "4652672960",
-  "kaynak": [
-   "dijital_yukselen.json"
-  ],
-  "metin": [],
-  "dosya": {
-   "eski": [
-    {
-     "dosya": "AstroLoveArt_Rising_Sign_1_Midnight_Blue_Letter.pdf",
-     "bayt": 4155653,
-     "sha256": "ae27477214302601afc2319879ff8ab145acec430a7a978cb389924d2633934a"
-    },
-    {
-     "dosya": "AstroLoveArt_Rising_Sign_2_Midnight_Blue_Phone_Edition.pdf",
-     "bayt": 3912987,
-     "sha256": "2ac287be58cb9cf85afec76b8b590cd15745d621867c1c3f64d458bab95b9090"
-    },
-    {
-     "dosya": "AstroLoveArt_Rising_Sign_3_Letter_Five_More_Colors.zip",
-     "bayt": 17027363,
-     "sha256": "6d08b75cc8028ec36deb60e2f86fd20a094fa635e0c69842b3684b1361b8cbcd"
-    },
-    {
-     "dosya": "AstroLoveArt_Rising_Sign_4_A4_Six_Colors.zip",
-     "bayt": 18685649,
-     "sha256": "330bfe11cfbda3baeb80ce58611a2bc921fcf595edfb1bf6a9ebbf1fe25fab49"
-    },
-    {
-     "dosya": "AstroLoveArt_Rising_Sign_5_Phone_Edition_Five_More_Colors.zip",
-     "bayt": 17224519,
-     "sha256": "7a55b65fcfd893049907e7f1adcad4a3a9be2b5e9edb63df3b5148df5e3c192c"
-    }
-   ],
-   "yeni": [
-    {
-     "dosya": "AstroLoveArt_Rising_Sign_1_Midnight_Blue_Letter.pdf",
-     "bayt": 4155789,
-     "sha256": "6082ced9d6f5a5ad22cb76ac90e53ab810c8ae348845a1e32c4a97a654dc6179"
-    },
-    {
-     "dosya": "AstroLoveArt_Rising_Sign_2_Midnight_Blue_Phone_Edition.pdf",
-     "bayt": 3912987,
-     "sha256": "2ac287be58cb9cf85afec76b8b590cd15745d621867c1c3f64d458bab95b9090"
-    },
-    {
-     "dosya": "AstroLoveArt_Rising_Sign_3_Letter_Five_More_Colors.zip",
-     "bayt": 17028039,
-     "sha256": "72018c8760303a46cbf100118924a577c5a6bf58b522d9ce0d72f876d85efee6"
-    },
-    {
-     "dosya": "AstroLoveArt_Rising_Sign_4_A4_Six_Colors.zip",
-     "bayt": 18686617,
-     "sha256": "56649c6240225fc688caf44ff69c51fc70232faf072ad9bb2cd777b986f31fdd"
-    },
-    {
-     "dosya": "AstroLoveArt_Rising_Sign_5_Phone_Edition_Five_More_Colors.zip",
-     "bayt": 17224519,
-     "sha256": "7a55b65fcfd893049907e7f1adcad4a3a9be2b5e9edb63df3b5148df5e3c192c"
-    }
-   ]
   }
  }
 }

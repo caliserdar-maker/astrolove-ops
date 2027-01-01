@@ -1,44 +1,49 @@
-# Anlaşılır metin düzeltmesi (anlasilir-metin.yml)
+# Sade metin ve dosya yazımı (anlasilir-metin.yml)
 
-Yayındaki 34 anlık üründe tek yazım. Başlık, etiket, fiyat, film değişmez. Her `yaz` ve `geri` GitHub onayı ister. Serdar'ın onayları (TR saati):
+Yayındaki anlık ürünlerde iki ayrı iş, iki ayrı koşu. Etiket, fiyat, film, seçenek değişmez. Her `yaz` ve `geri` GitHub onayı ister.
 
-| Ne | Onay |
-|---|---|
-| 21 ilanın açıklamasında belirli cümleler; Venüs-Mars ve Yükselen'in indirme dosyaları | 31 Ara 2026 23:03 "ok" |
-| Barış Anlaşması'nın ilk paragrafı | 31 Ara 23:19 "Evet" |
-| Satürn, Gök Metro, Merkür kapağı; Satürn ve Eklips Kasası'nın indirme dosyaları; 23 ilana "• Written in English."; Aynı Ay, Tutulma ve Merkür'de "This printable kit" yerine "This kit" | 1 Oca 2027 00:08 "Evet" |
-| Ay Posteri, Tutulma, Venüs-Mars ilan metninden "checked / compared" iddiaları çıkar (kaynak adları ve atıf kalır, kitaplara dokunulmaz) | 1 Oca 2027 00:10 "Ok" |
+| İş (`is`) | Ne yazar | İlanlar |
+|---|---|---|
+| `dosya` | İndirme dosyaları | Eklips Kasası, Yükselen, Venüs-Mars, Kaset, Geri Sayım (`kalan`); Satürn bitti (koşu 53092002724) |
+| `dosya`, yalnız adıyla | Kapak (1. görsel) | `gokmetro`, `merkur`; `kalan` ve `hepsi` bunlara dokunmaz |
+| `metin` | Bütün başlık + bütün açıklama, ilan başına tek istek | Plana konan sade metinler |
 
-Planlar: `anlasilir_metin.json` (22 ilanın metni, iki ilanın dosyaları) ve `anlasilir_metin_ek.json` (paket `dosya_kapak`: üç kapak, Satürn ve Eklips dosyaları; paket `ingilizce`: 12 ilanın dil satırı; öbür 11'i temel planda). İki paket de `acik` listesinde.
+Plan: `anlasilir_metin.json` ("metin" ve "dosya" bölümü). `metin` bölümü boşken metin koşusu durur.
+
+Serdar'ın onayları (TR saati): dosyalar Venüs-Mars ve Yükselen 31 Ara 2026 23:03 "ok"; Satürn ve Eklips dosyaları ile üç kapak 1 Oca 2027 00:08 "Evet"; Kaset ve Geri Sayım dosyaları 1 Oca 08:21 "Evet"; yapay zekâ cümlesinin kısa hali 1 Oca 09:28 "ok". Cümle cümle metin yazımı 1 Oca 09:45'te iptal edildi, yerine sade tek metin geldi; **sade metinlerin yazım onayı ayrıca alınır**.
 
 ## Sıra
 
-1. `kuru`, `hepsi` (salt okuma, 44 istek): canlı metin, çeviri, dosya ve kapak numaralarının, ayrıca Drive'daki dosya özetlerinin ilk ölçümü. PASS değilse yazım yok.
-2. `yaz`, `saturndefteri` + `ANLASILIR_METIN_YAZ` (olağan 73 istek, başlarken en az 264). Canlı sayfaya gözle bakılır: metin, kapak, 5 dosya adı. Kapak üstüne yazma 1. sırada bu araçla ilk kez burada denenir.
-3. `yaz`, `kalan` + `ANLASILIR_METIN_YAZ` (olağan 737 istek, başlarken en az 1.039): 33 ilan, tek onay; kapaklı ve dosyalı ilanlar sonda. Satürn'ün işi bitmemişse betik hiçbir şey yazmaz.
-4. `kuru`, `hepsi` (44): kalan iş boş çıkmalı. Canlı sayfalara örnekle bakılır, üç kapağın hepsine bakılır.
+1. `dosya`, `kuru`, `kalan` (salt okuma), sonra `dosya`, `yaz`, `kalan` + `ANLASILIR_METIN_YAZ`. Satürn'ün dosya işi bitmiş sayılır (kaydı Drive'da).
+2. Sade metinler plana konur: onaylı son metin dosyasındaki başlık ve açıklama "yeni", ana plandaki (`dijital_<urun>.json` / `_yeni.json`) hal "eski". Testler, main.
+3. `metin`, `kuru`, `hepsi`. PASS değilse yazım yok.
+4. `metin`, `yaz`, `saturndefteri`; canlı sayfaya gözle bakılır. Sonra `metin`, `yaz`, `kalan`.
+5. `metin`, `kuru`, `hepsi`: kalan iş boş çıkmalı; canlı sayfalara örnekle bakılır.
 
-Toplam ~898 istek, 2 GitHub onayı. Sayılar sahte mağazada ölçüldü; gerçek koşu ölçümü yalnız metin 16 (52804362264) ve dosya 33 (52807014366), kapağınki yok.
+Dosyalar metinden ÖNCE yazılır: yeni metin yeni dosyaları anlatır. Dosyası yenilenecek bir ilanda dosya işi bitmeden betik metin yazmaz. Dosya değişikliğinden vazgeçilirse ürün planın "dosya" bölümünden çıkarılır.
+
+İstekler (sahte mağaza): metin ilan başına 16, 34 ilan ~546, başlarken en az 657; dosya 5 ilan ~301, başlarken en az 469, kuru 36; kapak ~32. Gerçek ölçüm: metin 16 (52804362264), 5 dosya 33 (52807014366), metin + kapak + 5 dosya 65 (53092002724).
 
 ## Girdiler (Drive ASTROLOVE/TEMP)
 
-Yeniler ANLASILIR_METIN/<urun>. Bugünküler: DIJITAL_ILAN_venusmars/YENI/DOSYA + GALERI/venusmars, DIJITAL_ILAN_yukselen/DOSYA, DIJITAL_ILAN_saturndefteri/DOSYA + GORSEL, DIJITAL_ILAN_eklipskasasi/DOSYA, DIJITAL_ILAN_gokmetro ve _merkur/YENI/GORSEL. Hiçbiri silinmez: geri dönüş ister.
+Yeniler ANLASILIR_METIN/<urun>. Bugünküler: DIJITAL_ILAN_venusmars/YENI/DOSYA + GALERI/venusmars, DIJITAL_ILAN_gerisayim/YENI/DOSYA, DIJITAL_ILAN_{yukselen,saturndefteri,eklipskasasi,kaset}/DOSYA; kapaklar DIJITAL_ILAN_saturndefteri/GORSEL, _gokmetro ve _merkur/YENI/GORSEL. Hiçbiri silinmez: geri dönüş ister.
 
 ## Sınırlar
 
-- Betik başlarken bütün ilanların olağan harcaması + en pahalı ilanın en kötü hali + 10 arar; her ilandan önce de o ilanın en kötü hali + 10. İlan yarım kalmaz. Etsy her ilanda uzun süre eski hali gösterirse hak yetmeyebilir: koşu iki ilan arasında durur, kalanlar için ek onay gerekir.
-- Koşu yarım kalırsa aynı komut kaldığı yerden sürer. Arada satış olursa stok sayısı değişir ve koşu "geri okuma FAIL" ile durur: yazım yapılmıştır, yeniden koşulur.
-- Dosya yüklemesi hep reddedilirse ilanda en az 4 dosya kalır. Önce `yaz` yeniden koşulur. Yükselen'de 2. ve 5. dosya aynı olduğu için `geri` bu yarım halden dönemeyebilir (aynı dosya iki kez yüklenmez); o zaman logda adı yazan eksik dosya Etsy panelinden elle yüklenir ve kayıt elle düzeltilir.
-- Kapak yalnız bilinen görsel numarasıyla değişir (`kapak_no`, yazımdan sonra kayıttaki numara). Başka iş kapağı değiştirdiyse DUR, `hepsi` ve `kalan` da durur. Çare: o ilanın `gorsel` ve `kapak_no` satırları ek plandan çıkarılır (ayrı commit); öbür ilanlar yürür, başka işin kapağına dokunulmaz. Bu çare yalnız o ilanın işi yarım değilken geçerlidir; yarımsa önce aynı mod bitirilir.
-- Bir paketi kapatmak (adını `acik` listesinden silmek) yalnız yazımdan önce ya da `geri` bittikten sonra yapılır: kapalı paket geri de alınmaz. Yarım kalmış iş varken kapatılırsa betik DUR verir.
-- Kayıt Drive ANLASILIR_METIN/DURUM; `galeri` aracının GALERI/DURUM kaydı kullanılmaz (oradaki Venüs-Mars kaydı 30 Aralık dosyalarını "yeni" sayar). Venüs-Mars dosyaları bundan sonra `galeri` ile yazılmaz: plan ve kayıt önce güncellenmeli.
-- Kayıt Drive'dan kaybolursa kapaklı ilan "bilinen kapak değil" ile durur: yazım koşusunun logundaki son "DURUM.json" satırı (yoksa koşu klasöründeki `SONRA.json`dan kapak numarası) geri konur.
-- `ilan_kapisi` bu ürünleri tanımaz (yalnız çift poster ve çift dijital), bu yüzden bağlı değildir; kapı canlı metnin birebir özetidir.
+- Metin: canlı başlık ve açıklama BİRLİKTE plandaki eski (ya da yeni) hal değilse o koşuda hiçbir ilana yazılmaz. Yeni metin yasak söz, uzun tire, 140 harften uzun başlık, eksik yapay zekâ cümlesi, yayında olmayan ilana link ya da ilanın kendisine link içeriyorsa da yazılmaz. Başlığı aynı kalan ilanda yalnız açıklama gönderilir.
+- Çeviri: bu ilanlarda çeviri yok (34 ilan, koşu 53046786010). Çevirisi olan ilan görülürse betik durur; İngilizcesi değişip çevirisi eski kalan ilan oluşmaz. Çevirisi olan ilanların kendi araçları vardır.
+- Betik başlarken bütün ilanların olağan harcaması + en pahalı ilanın en kötü hali + 10 arar; her ilandan önce de o ilanın en kötü hali + 10. İlan yarım kalmaz. Etsy uzun süre eski hali gösterirse koşu iki ilan arasında durabilir, kalanlar için ek onay gerekir.
+- Koşu yarım kalırsa aynı komut kaldığı yerden sürer. Arada satış olursa stok değişir ve koşu "geri okuma FAIL" ile durur: yazım yapılmıştır, yeniden koşulur.
+- Dosya yüklemesi hep reddedilirse ilanda en az 4 dosya kalır. Önce `yaz` yeniden koşulur. Yükselen'de 2. ve 5. dosya aynı olduğu için `geri` bu yarım halden dönemeyebilir; o zaman logda adı yazan dosya Etsy panelinden elle yüklenir ve kayıt elle düzeltilir.
+- Dosyaları geri alınacak ilanın metni de geri alınır: önce `metin` `geri`, sonra `dosya` `geri` (araç bunu zorlamaz).
+- Kapak yalnız bilinen görsel numarasıyla değişir (`kapak_no`, yazımdan sonra kayıttaki numara). Başka iş kapağı değiştirdiyse DUR, dokunulmaz.
+- Kayıt Drive ANLASILIR_METIN/DURUM; `galeri` aracının kaydı kullanılmaz. Venüs-Mars dosyaları bundan sonra `galeri` ile yazılmaz: plan ve kayıt önce güncellenmeli.
+- Kayıt Drive'dan kaybolursa: yazım koşusunun logundaki son "DURUM.json" satırı geri konur.
+- `ilan_kapisi` bu ürünleri tanımaz (yalnız çift poster ve çift dijital), bu yüzden bağlı değildir; kapı canlı metnin birebir kendisidir.
 
-## Yazımdan sonra tek commit
+## Yazımdan sonra
 
-- 34 ürünün `dijital_<urun>.json` / `_yeni.json` metni; Venüs-Mars, Yükselen, Satürn, Eklips `dosyalar` listesi; Satürn, Gök Metro, Merkür'ün ilk görseli.
-- Gök Metro kapağıyla AYNI commit'te film planının yaması: /mnt/project-files/ilan-videosu/GOK_METRO/uretici/yeni_kapak/gokmetro_film_plani.patch (film testi iki kapağın aynı olmasını ister). Yeni kapak numarası film konusuna yazılır.
-- `galeri.json`: Venüs-Mars dosyaları; Merkür `kimlik` listesinin ilk numarası (yeni kapak; GALERI/DURUM/merkur kaydı da), yoksa `galeri` aracı Merkür'de durur.
-- `musteri_duzelt.json` içindeki kapalı `ayposteri` ve `tutulma` özetleri (eski metne göre kuruldular).
-- Geri Sayım'ın ana planı başlıktaki düz kesme yüzünden ayrıca bekliyor.
+- Dosya koşusundan sonra: beş ürünün ana planındaki `dosyalar`; `galeri.json`'da Venüs-Mars dosyaları.
+- Metin koşusundan sonra: yazılan ürünlerin ana planındaki `baslik` ve `aciklama`; `musteri_duzelt.json` içindeki kapalı `ayposteri` ve `tutulma` özetleri. Gök Metro'da yalnız metin: ilk görsel film konusunun kaydıyla değişir.
+- Kapak yazılırsa: ürünün ilk görsel özeti; Merkür'de `galeri.json` `kimlik` listesinin ilk numarası ve GALERI/DURUM/merkur kaydı; Gök Metro'nun yeni kapak numarası film konusuna yazılır.
+- Satürn'ün ana planı 1 Oca'da canlıyla eşitlendi (metin, 5 dosya, ilk görsel).
