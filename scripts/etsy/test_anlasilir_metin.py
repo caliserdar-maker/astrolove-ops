@@ -434,6 +434,6 @@ for is_, izinli, yasak in (("metin", [("PATCH", f"/shops/1/listings/{LID['doluna
         api.metin_izin = None
         ok &= bool(dener(api._izin, m, yol, v))
     kontrol(f"istemci ({is_}): yalniz o an hazirlanan, plandaki ilanin izinli alanlari", ok)
-print(f"ISTEK: metin tek ilan {TEK}, kalan 48 ilan ~{2 + 16 * 48} (baslarken en az {2 + 48 * D.OLAGAN['metin'] + 53 - D.OLAGAN['metin'] + E.KOTA_SINIRI}) | dosya bes ilan {COK}, baslarken en az {gerek + on}, kuru {on}")
+print(f"ISTEK: metin tek ilan {TEK}, kalan {len(METIN) - 1} ilan ~{2 + 16 * (len(METIN) - 1)} (baslarken en az {2 + (len(METIN) - 1) * D.OLAGAN['metin'] + 53 - D.OLAGAN['metin'] + E.KOTA_SINIRI}) | dosya bes ilan {COK}, baslarken en az {gerek + on}, kuru {on}")
 print("FAIL: " + "; ".join(HATA) if HATA else "HEPSI PASS")
 sys.exit(1 if HATA else 0)
