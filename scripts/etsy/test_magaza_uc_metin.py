@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""magaza_uc_metin sahte magaza testi (ag yok, rclone yok). Eski metinlerin aslini depo tutmaz: testte ESKI sha'lar sahte metinden kurulur."""
+"""magaza_uc_metin sahte magaza testi (ag yok, rclone yok). Gercek ESKI sha'lar ayrica denetlenir; kosularda sahte metinden kurulur."""
 import json
 import os
 import pathlib
@@ -21,7 +21,8 @@ urllib.request.urlopen = _ag_yok
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import magaza_uc_metin as m  # noqa: E402
 
-ESKI = {"announcement": "Old one.\n\nWe don't stop.", "sale_message": "Old thanks.", "digital_sale_message": "Old files."}
+ESKI = {"title": "Old one, we don't stop", "sale_message": "Old thanks.\n\nWe don't stop."}
+DUYURU = "Serdar&#39;s own\r\nannouncement"   # arac gondermez; ayni kalmali
 ASIL = dict(m.ALAN)
 YENI = {a: (m.KLASOR / f"{a}.txt").read_text(encoding="utf-8").strip() for a in ASIL}
 API = lambda t: t.replace("\n", "\r\n").replace("'", "&#39;")  # noqa: E731  Etsy'nin dondurdugu bicim
@@ -29,7 +30,7 @@ API = lambda t: t.replace("\n", "\r\n").replace("'", "&#39;")  # noqa: E731  Ets
 
 class Magaza:
     def __init__(self, shop, kota=500, donus=API, bozan="", hata="", atla=""):
-        self.shop, self.remaining, self.donus, self.bozan, self.hata, self.puts, self.gets, self.atla = dict(shop), kota, donus, bozan, hata, [], 0, atla
+        self.ilk, self.shop, self.remaining, self.donus, self.bozan, self.hata, self.puts, self.gets, self.atla = dict(shop), dict(shop), kota, donus, bozan, hata, [], 0, atla
 
     def get(self, path):
         self.gets += 1
@@ -60,7 +61,7 @@ class Store:
 
 
 def kos(mod, shop, confirm=None, uzak="gdrive:X", yedek=None, sonra=None, rclone=0, **k):
-    api, cagri = Magaza({"title": "t", "policy_refunds": "p", "shop_id": 1, "is_vacation": False, "num_favorers": 5, "icon_url_fullxfull": "a", "languages": ["en-US"], "policy_welcome": None, **shop}, **k), []
+    api, cagri = Magaza({"announcement": DUYURU, "digital_sale_message": "d", "policy_refunds": "p", "shop_id": 1, "is_vacation": False, "num_favorers": 5, "icon_url_fullxfull": "a", "languages": ["en-US"], "policy_welcome": None, **shop}, **k), []
     ilk = dict(api.shop)
 
     def sahte_run(cmd, check=False, timeout=None):
@@ -95,15 +96,17 @@ def main():
     os.environ.update(ETSY_SHOP_ID="1", TOKEN_FILE="/dev/null")
     s = []
     s.append(("onayli dosyalar koddaki sha256 ile ayni", all(m.sha(YENI[a]) == ASIL[a][1] for a in ASIL)))
+    eski_mesaj = (m.KLASOR.parent / "UC_METIN_20261224" / "sale_message.txt").read_text(encoding="utf-8")
+    s.append(("eski sha256'lar 24 Ara canli metinleriyle ayni", ASIL["sale_message"][0] == m.sha(eski_mesaj) and ASIL["title"][0] == m.sha("78 Original Designs for Every Zodiac Couple")))
     m.ALAN = {a: (m.sha(ESKI[a]), y) for a, (_, y) in ASIL.items()}
     canli = {a: API(t) for a, t in ESKI.items()}
     yeni_canli = {a: API(t) for a, t in YENI.items()}
-    tam = {"title": "t", "policy_refunds": "p", "shop_id": 1, "is_vacation": False, "languages": ["en-US"], **canli}
+    tam = {"announcement": DUYURU, "digital_sale_message": "d", "policy_refunds": "p", "shop_id": 1, "is_vacation": False, "languages": ["en-US"], **canli}
 
     kod, api, c, out = kos("kontrol", canli)
     s.append(("kontrol: yazmaz, 1 istek", kod == 0 and not api.puts and api.gets == 1 and not c))
     kod, api, c, out = kos("yaz", canli)
-    s.append(("yaz: PASS, tek PUT, yalniz uc alan", kod == 0 and api.puts == [YENI]))
+    s.append(("yaz: PASS, tek PUT, yalniz baslik + mesaj; duyuru ayni", kod == 0 and api.puts == [YENI] and set(YENI) == {"title", "sale_message"} and api.shop["announcement"] == DUYURU))
     s.append(("yaz: yedek eski metin ve Drive'a PUT'tan once", {k: v for k, v in json.loads((out / "ONCE.json").read_text()).items() if k in canli} == canli
               and json.loads((out / "ONCE.json").read_text())["policy_refunds"] == "p"
               and [x[-1] for x in c] == ["gdrive:X/YEDEK_ESKI.json", "gdrive:X/SONRA.json"]))
@@ -120,20 +123,24 @@ def main():
     s.append(("yaz: Etsy metni kesti -> FAIL", kod == 2 and len(api.puts) == 1))
     kod, api, c, _ = kos("yaz", canli, bozan="policy_refunds")
     s.append(("yaz: baska alan degisti -> FAIL", kod == 2))
+    for x in ("announcement", "digital_sale_message"):
+        kod, api, c, out = kos("yaz", canli, bozan=x)
+        elle = out / f"ELLE_GERI_{x}.txt"
+        s.append((f"yaz: {x} degisti -> FAIL, onceki metin elle geri icin yazildi", kod == 2 and elle.is_file() and elle.read_bytes() == m.norm(api.ilk[x]).encode("utf-8")))
     kod, api, c, _ = kos("yaz", canli, bozan="is_vacation")
     s.append(("yaz: ayar alani degisti -> FAIL", kod == 2))
     kod, api, c, _ = kos("yaz", canli, bozan="languages")
     s.append(("yaz: liste alani degisti -> FAIL", kod == 2))
     kod, api, c, _ = kos("yaz", canli, hata="http")
     s.append(("yaz: PUT HTTP hatasi -> belirsiz, HATA 1", kod == 1))
-    kod, api, c, _ = kos("geri", {**yeni_canli, "policy_refunds": "bozuk"}, yedek=tam)
-    s.append(("geri: obur alan yedekten farkli kaldi -> FAIL", kod == 2))
+    kod, api, c, out = kos("geri", {**yeni_canli, "policy_refunds": "bozuk"}, yedek=tam)
+    s.append(("geri: obur alan yedekten farkli kaldi -> FAIL, elle geri dosyasi yazilmaz", kod == 2 and not list(out.glob("ELLE_GERI_*"))))
     for x in ("icon_url_fullxfull", "num_favorers", "policy_welcome"):
         kod, api, c, _ = kos("yaz", canli, bozan=x)
         s.append((f"yaz: {x} degisti -> yine PASS", kod == 0))
     kod, api, c, _ = kos("yaz", canli, hata="kota")
     s.append(("yaz: istek gonderilmeden durdu -> DUR 3", kod == 3))
-    kod, api, c, _ = kos("yaz", canli, atla="digital_sale_message")
+    kod, api, c, _ = kos("yaz", canli, atla="sale_message")
     yarim = dict(api.shop)
     s.append(("yaz: bir alan yazilmadi -> FAIL", kod == 2))
     kod, api, c, _ = kos("geri", yarim, yedek=tam)
@@ -152,6 +159,14 @@ def main():
         (m.KLASOR / f"{a}.txt").write_text(YENI[a] + " x", encoding="utf-8")
     kod, api, c, _ = kos("yaz", canli)
     s.append(("yaz: dosya onayli metin degil -> DUR, istek yok", kod == 3 and not api.gets))
+    uzun = "Zodiac " * 8
+    for ad, t in (("56 karakter", uzun.strip() + "s"), ("iki satir", "Zodiac\nPosters"), ("uzun tire", "Zodiac \u2014 Posters"), ("Art'siz marka", "AstroLove Posters")):
+        (m.KLASOR / "sale_message.txt").write_text(YENI["sale_message"], encoding="utf-8")
+        (m.KLASOR / "title.txt").write_text(t, encoding="utf-8")
+        alan, m.ALAN = m.ALAN, {**m.ALAN, "title": (m.ALAN["title"][0], m.sha(t))}
+        kod, api, c, _ = kos("yaz", canli)
+        m.ALAN = alan
+        s.append((f"yaz: baslik {ad} -> DUR, istek yok", kod == 3 and not api.gets and (ad != "56 karakter" or len(t) == 56)))
     m.KLASOR = sakla
     kod, api, c, _ = kos("geri", yeni_canli, yedek=tam)
     s.append(("geri: PASS, eski metinler", kod == 0 and api.puts == [ESKI]))
