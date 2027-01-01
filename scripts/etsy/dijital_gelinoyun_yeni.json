@@ -1,6 +1,11 @@
 {
  "gorseller": [
   {
+   "dosya": "ilan_01_d.jpg",
+   "alt": "Bridal Shower Games shown on a tablet: a wedding dress in thin gold lines with a star on navy blue, with the name in gold letters and a download sign. Digital file",
+   "sha256": "a4873185ead15edf8f902da4b1887940688435c480b51998c77bc0a9ebf42b34"
+  },
+  {
    "dosya": "ilan_01_c.jpg",
    "alt": "A filled-in Scorpio or Pisces bridal shower game card in midnight blue, made for Olivia and Liam. Personalized digital file, no physical item",
    "sha256": "cbe97d0a018885af9c9563d9b1d2be04211c97182098f825c9eabe7ccd33db6e"
@@ -86,6 +91,8 @@
  "fiyat": 24.99,
  "yayin": {
   "onay": "Serdar 1 Oca 2027 09:57: \"evet\"",
-  "eksik": []
+  "eksik": [
+   "Serdar yeni kapakla yayini onaylayacak (14:08 TR evet'i yalniz kapak gorseli icin)"
+  ]
  }
 }
