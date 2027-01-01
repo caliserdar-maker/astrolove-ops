@@ -603,6 +603,48 @@ def sayilar(http, p, no, k):
     return out
 
 
+def yorumlar(http, p, no, k):
+    """Gonderiye gelen yorumlar, YALNIZ GET: [zaman, metin, bizim mi]. Yorumcunun adi istenmez ve yazilmaz."""
+    if p == "youtube":
+        t = youtube.erisim(http, k)
+        j, _ = http.iste("GET", f"{youtube.API}/youtube/v3/commentThreads", token=t,
+                         params={"part": "snippet", "videoId": no, "maxResults": 100, "textFormat": "plainText"})
+        y = [x["snippet"]["topLevelComment"]["snippet"] for x in j.get("items", [])]
+        return [[x.get("publishedAt", ""), x.get("textDisplay", ""), (x.get("authorChannelId") or {}).get("value") == k.get("kanal_id")] for x in y]
+    if p == "threads":
+        j, _ = http.iste("GET", f"{threads.BASE}/{no}/conversation", token=k["token"], params={"fields": "text,timestamp,is_reply_owned_by_me"})
+        return [[x.get("timestamp", ""), x.get("text", ""), x.get("is_reply_owned_by_me") is True] for x in j.get("data", [])]
+    if p == "instagram":
+        j, _ = http.iste("GET", f"{instagram.BASE}/{no}/comments", token=k["token"], params={"fields": "text,timestamp,from{id}"})
+        return [[x.get("timestamp", ""), x.get("text", ""), str((x.get("from") or {}).get("id")) == str(k["ig_id"])] for x in j.get("data", [])]
+    j, _ = http.iste("GET", f"{facebook.BASE}/{no}/comments", token=k["token"], params={"fields": "message,created_time,from{id}", "filter": "stream", "limit": 100})
+    return [[x.get("created_time", ""), x.get("message", ""), str((x.get("from") or {}).get("id")) == str(k["page_id"])] for x in j.get("data", [])]
+
+
+def yorum_oku(http, kayit, kim, simdi):
+    """Yorum metni YALNIZ Drive'a yazilir; depo ve kosu gunlugu herkese acik oldugu icin gunluge yalniz sayi duser.
+    Yanit yazmaz. Izin yoksa OKUNAMADI satiri dusulur, olcum surer."""
+    out, kapali = [], set()                                     # izin hatasinda o platform bu kosuda birakilir
+    for n, v in sorted(kayit.items(), reverse=True):
+        p = v.get("platform")
+        if v.get("durum") != "tamam" or p not in MODUL or not kim.get(p) or p in kapali:
+            continue
+        try:
+            y = yorumlar(http, p, str(v["gonderi"]), kim[p])
+        except Exception as e:  # noqa: BLE001
+            izin = getattr(e, "kod", None) in (400, 401, 403)
+            out.append([n, p, "OKUNAMADI", "platform bu kosuda birakildi" if izin else "", "", v.get("link")])
+            log(f"yorum {n}: OKUNAMADI {type(e).__name__}")
+            if izin:
+                kapali.add(p)
+            continue
+        out += [[n, p, "bizim" if b else "gelen", z, ("'" if (m or "").strip()[:1] in tuple("=+-@") else "") + (m or ""), v.get("link")] for z, m, b in y]
+        log(f"yorum {n}: gelen {sum(not b for _, _, b in y)}, bizim {sum(bool(b) for _, _, b in y)}")
+    b = io.StringIO()
+    csv.writer(b).writerows([["no", "platform", "kimden", "zaman", "yorum", "link"], *out])
+    ortak.drive_yaz(f"{KLASOR}/OLCUM/GUNLUK_YORUM_{simdi.astimezone(pb.IST):%Y%m%d}.csv", b.getvalue())
+
+
 def olc(http, anahtar, simdi):
     kayit, out, kim = defter_oku(KAYIT_AD), [], {}
     try:                                                        # TikTok / Pinterest sirasinin sonucu zamanli kosu kapaliyken de buradan okunur
@@ -626,6 +668,10 @@ def olc(http, anahtar, simdi):
     csv.writer(b).writerows([["no", "platform", "metrik", "deger", "link"], *out])
     ortak.drive_yaz(f"{KLASOR}/OLCUM/GUNLUK_OLCUM_{simdi.astimezone(pb.IST):%Y%m%d}.csv", b.getvalue())
     log(b.getvalue())
+    try:
+        yorum_oku(http, kayit, kim, simdi)
+    except Exception as e:  # noqa: BLE001                      yorum eki olcumu dusurmez; metin gunluge yazilmaz
+        log(f"yorum: OKUNAMADI {type(e).__name__}")
     return 1 if izle else 0
 
 

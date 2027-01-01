@@ -18,5 +18,6 @@ Serdar 31 Ara 2026: "hepsi bugün başlayacak, hergün bir paylaşım istiyorum"
 - Defterler Drive `ASTROLOVE/SOSYAL/`: `GUNLUK_ONAY.json`, `GUNLUK_KAYIT.json`, `GUNLUK_DENEME.json`. Kayıtta `niyet` kalan satır belirsizdir: hesaba gözle bakılmadan silinmez.
 - Aynı üründen aynı platformda art arda iki paylaşım, aynı metin ya da aynı dosyanın tekrarı kapıdan geçmez.
 - Müzik: yalnız onaylı Haydn kaydı; ad satırı zorunlu (kapı denetler). `olc` TikTok ve Pinterest için yalnız yayın sonucunu ve linki okur; izlenme sayıları Buffer panelindedir.
+- Yorumlar: `olc` Facebook, Instagram, Threads ve YouTube yorumlarını yalnız OKUR, yanıt yazmaz; metin Drive `GUNLUK_YORUM_<gün>.csv`, koşu günlüğünde yalnız sayı, yorumcunun adı hiçbir yerde. Okuma izinleri henüz verilmedi (Facebook `pages_read_user_content`, Instagram `instagram_business_manage_comments`, Threads `threads_read_replies`, YouTube `youtube.force-ssl`); verilene kadar satır "OKUNAMADI" olur, ölçüm sürer. Yorum sayısı zaten ölçümde görünür.
 - Güne özel söz ("tonight", "midnight") geçen satırda `son` zorunludur: o saatten sonra paylaşılmaz.
 - Tetikleme: `nabiz.sh` zinciri (repo değişkeni `SOSYAL_YAYIN_ACIK` = true iken sürer). Eski 78'lik takvim ayrı kilitlidir: `sosyal-yayin.yml` içinde `SOSYAL_YAYIN_ACIK: "false"`.
