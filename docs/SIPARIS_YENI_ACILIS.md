@@ -29,9 +29,16 @@ Kosul: `yeni-dal-deneme.yml` main'e alinmaz (gecici).
 `siparis-otomatik-tara` 7 Ara'dan beri elle kapatilmis (GitHub: disabled_manually); siparisler kendiliginden alinmiyor. Acilacaksa `SIPARIS_OTOMATIK_BASLANGIC` acilis anina
 ayarlanir (eski siparisler yeniden uretilmesin). Ayri karar.
 
-## Duzeltilmis cift cizimi (Balik-Akrep, 23 Ara)
-Yeni oklu PISCES_SCORPIO cizimi SEMBOL78_UZAK klasorunde DEGIL: yml DUZELTME_UZAK klasorunden kayipsiz webp olarak gelir (DUZELTILEN listesi), pikselleri paketteki
-sembol_piksel_sha.json ile denetlenir; eski cizim gelirse durur. Eski klasoru baska is akislari okudugu icin ona dokunulmadi (orada bu cift hala ESKI oklu).
+## Cift sembolleri: esit kalinlik + yeni aralik (1 Oca 2027)
+Serdar 1 Oca: 17:26 "Evet, bu kalinlikta uret", 18:05 "Evet, bu aralikla uret" (cizimler). SIPARISE GECIS AYRI ONAY: bu kayit main'e yalniz Serdar'in gecis onayiyla, kapak yazimiyla ayni anda alinir.
+- 78 cizimin hepsi SEMBOL78_UZAK klasorunde (`SIPARIS_YENI/semboller78_son_20270101`), Balik-Akrep dahil; DUZELTILEN bos. Pikseller paketteki sembol_piksel_sha.json ile denetlenir: eski cizim ya da eski paket gelirse durur.
+- Tasarim paketi e11e892e = canlidaki f659fbce'nin aynisi, yalniz 78 cift ozeti yeni (12 burc simgesi, yeni altin paketi, kapilar ve esikler ayni). Hazirlayan: proje dosyalari semboller78_esit/kod/paket_son78.py.
+- Gecis BUTUN siparis urunlerini birden degistirir: cift poster ve dijital, iki burc, tek burc halkasi, setler, kedi / kopek, takvim, iki telefon, oyun, bulusma.
+- 31 cizimin tuval olcusu degisti (kenar payi ve cevreleyen daire ayni).
+- 78 CIFT TAKVIM ilani bu akista DEGIL: siparis gelince siparis_takvim_2027_v5.py elle kosar; gecisten sonra `--couple_png` ile yeni klasordeki `<CIFT>_ana.png` verilir (1 Oca denemesi Kova-Yengec: 18 sayfa, kod degismedi).
+- Gecis sirasi: kapak yazimi bitip geri okununca main'e alinir, siparis no BOS deneme kosulur, onizlemeye gozle bakilir, sonra siparis uretimi acilir. Arada gelen siparis bekler; gecisten once onizlemesi gitmis siparis yeniden uretilirse YENI sembolle cikar, musteriye yeni onizleme gerekir.
+- Geri alma: siparis-yeni.yml'deki 4 satir (PAKET_UZAK, PAKET_SHA, SEMBOL78_UZAK, DUZELTILEN) bu kayittan onceki hale dondurulur; eski paket, ANA_SEMBOL78_KATMAN_20261008 ve semboller78_duzeltme klasorleri silinmedi, degismedi.
+- ANA_SEMBOL78_KATMAN_20261008'i okuyan baska is akislari (any-sign-pair, burc12, takvim ornegi) hala ESKI cizimi kullanir.
 
 ## Tek burc posteri (12 ilan ACIK: AKREP 24 Ara; obur 11 25 Ara, Serdar "Evet, isleri baslat", Soru 237)
 Tasarim ve yazi kurali Serdar 23 Ara: tek satilan posterde daire yok, isim altina burc adi yazilmaz, isim ve not bossa poster yazisiz. 12 poster ilani `data/pod/tek_burc12_ids.csv`.
