@@ -175,6 +175,11 @@ class O:
         if m == "PUT":
             self._ek(p)
             return Y({"id": "no9"})
+        if m == "GET" and son == "commentThreads":
+            return Y({"items": [{"snippet": {"topLevelComment": {"snippet": {"publishedAt": "z", "textDisplay": "GIZLI yt", "authorDisplayName": "AD SOYAD", "authorChannelId": {"value": "b"}}}}}]})
+        if m == "GET" and son in ("comments", "conversation"):
+            return Y({"data": [{"text": "=GIZLI", "message": "=GIZLI", "timestamp": "z", "created_time": "z", "from": {"id": "9", "name": "AD SOYAD"}, "username": "AD SOYAD"},
+                               {"text": None, "message": None, "from": {"id": "7"}, "is_reply_owned_by_me": True}]})
         if son == "comments":
             return Y({"id": "c"})
         if son == "set":
@@ -244,6 +249,28 @@ once = DRIVE[f"{G.KLASOR}/{G.KAYIT_AD}"]
 DURUM.update(b1={"status": "sent", "externalLink": "https://t/1"}, b2={"status": "sent", "externalLink": "https://t/2"})
 rc = G.olc(G.ortak.Http(o, uyku=lambda s: None), "ANAHTAR1234", SIMDI)
 kontrol("olc deftere yazmaz", rc == 0 and DRIVE[f"{G.KLASOR}/{G.KAYIT_AD}"] == once and any("https://t/1" in str(y) for y in LOG))
+ad = next(y for y in DRIVE if "GUNLUK_YORUM" in y)
+kontrol("yorumlar yalniz okunur: metin Drive'da, gunlukte yalniz sayi, ad hicbir yerde yok", DRIVE[ad].count("gelen") == 4 and DRIVE[ad].count("bizim") == 3 and "'=GIZLI" in DRIVE[ad]
+        and "AD SOYAD" not in DRIVE[ad] + str(LOG) and "GIZLI" not in str(LOG) and "gelen 1, bizim 1" in str(LOG) and (len(o.yaz), len(BUF)) == n)
+o.b = {"GET https://graph.instagram.com/v27.0/no9/comments": Y({"error": {"message": "izin yok"}}, 403)}
+kontrol("yorum izni yoksa olcum surer", G.olc(G.ortak.Http(o, uyku=lambda s: None), "ANAHTAR1234", SIMDI) == 0 and "OKUNAMADI" in DRIVE[ad] and DRIVE[ad].count("gelen") == 3)
+kontrol("izin hatasi platformu birakir, tekil hata birakmaz", "platform bu kosuda birakildi" in DRIVE[ad])
+o.b = {"GET https://graph.instagram.com/v27.0/no9/comments": Y({"error": {"message": "yok"}}, 404)}
+G.olc(G.ortak.Http(o, uyku=lambda s: None), "ANAHTAR1234", SIMDI)
+kontrol("404 platformu birakmaz", "OKUNAMADI" in DRIVE[ad] and "birakildi" not in DRIVE[ad])
+o.b, asil = {}, G.ortak.drive_yaz
+
+
+def yorumda_hata(yol, veri):
+    if "YORUM" in yol:
+        raise RuntimeError("GIZLI")
+    return asil(yol, veri)
+
+
+G.ortak.drive_yaz = yorumda_hata
+LOG.clear()
+kontrol("yorum dosyasi yazilamazsa olcum yine PASS", G.olc(G.ortak.Http(o, uyku=lambda s: None), "ANAHTAR1234", SIMDI) == 0 and "GIZLI" not in str(LOG) and "yorum: OKUNAMADI" in str(LOG))
+G.ortak.drive_yaz = asil
 DURUM.update(b1={"status": "sent", "externalLink": "https://t/1"}, b2={"status": "error", "error": {"message": "red"}})
 rc = kos(o)
 k = D(G.KAYIT_AD)
