@@ -6,6 +6,8 @@ gorseli. Fiyat, baslik, etiket, kapak, film, secenek, durum yazma yolu YOKTUR. P
   --mod yaz  : --confirm MUSTERI_DUZELT_YAZ (is akisinda serdar-yayin onayi). Kapilarin HEPSI, grubun butun ilanlarinda ilk yazimdan once. Sonra ilan ilan: aciklama, gorsel, kutu;
                her adim geri okunur, ilk hatada durur. Yarida kalirsa ayni komut kaldigi yerden surer (biten adim canli halinden anlasilir).
   --mod geri : --confirm MUSTERI_DUZELT_GERI (serdar-yayin onayi). Ayni yol, eski metin ve eski gorsel.
+isimli_takvim (1 Oca 2027): kisiye ozel iki takvimin 20 ic gorseli ve kutu ornekleri; metin degismez. Kapak numarasi plana yazilmaz, magaza-kapak aracinin KAYIT.json'undan gelir (--kapak-kayit);
+yeni kapak yazilmadan "yaz" calismaz. Bugunku ve yeni gorseller yan yana: musteri_tablo.py.
 Canli metin plandaki "eski" (ya da "yeni") metnin ozetiyle birebir ayni degilse o ilana HICBIR SEY yazilmaz. Parcalar denenmis araclardan: ilan_link_ekle (yedek, aciklama, geri okuma),
 kutu_etiket_yaz (kutu), galeri_yaz (gorsel; kayit ayni yerde: GALERI/DURUM/<urun>), ilan_metin_toplu (toplu okuma: ceviri var mi).
 Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
@@ -26,7 +28,7 @@ from kutu_etiket_yaz import ayni as soru_ayni  # noqa: E402
 
 K, F, E, dur, kaydet = G.K, G.F, G.E, G.dur, G.kaydet
 PLAN = json.loads(Path(__file__).with_name("musteri_duzelt.json").read_text(encoding="utf-8"))
-GRUP = {"set_ve_dijital": ["ikiliset", "ucluset", "dijitaltakvim"], "istege_bagli": ["ayposteri", "tutulma"]}
+GRUP = {"set_ve_dijital": ["ikiliset", "ucluset", "dijitaltakvim"], "istege_bagli": ["ayposteri", "tutulma"], "isimli_takvim": ["isimli_basili", "isimli_dijital"]}
 CONFIRM = {"yaz": "MUSTERI_DUZELT_YAZ", "geri": "MUSTERI_DUZELT_GERI"}
 OTEKI = {"yeni": "eski", "eski": "yeni"}
 KUTU_TUR = 3                                                         # kutu yazimindan sonra tam okuma denemesi
@@ -108,6 +110,17 @@ def isler(P, H, k, hedef, shop):
 
 def gp(P):
     return dict(ilan=P["ilan"], **P["galeri"])
+
+
+def kapak_no(lid, sha, yol, hedef, kuru):
+    """magaza-kapak aracinin kaydindan ilanin kapak numarasi. Yazimda plandaki (sha) yeni kapak yazilmis ve geri okunmus olmali; kuru kosuda ve geri donuste baska kapak da olur."""
+    x = (json.loads(Path(yol).read_text(encoding="utf-8")).get("ilan") or {}).get(lid) if yol and Path(yol).is_file() else None
+    if not x or x.get("suren") or not (kuru or hedef == "eski" or (x.get("yeni") or {}).get("sha256") == sha):
+        dur(f"{lid}: kapak kaydi yok, yarim ya da plandaki yeni kapak henuz yazilmamis; once magaza-kapak")
+    no = (x.get("yeni") or x["eski"])["no"]
+    if type(no) is not int:
+        dur(f"{lid}: kapak numarasi okunamadi")
+    return no
 
 
 def istek(P, r, yarim=False):
@@ -197,6 +210,7 @@ def main(argv=None):
     ap.add_argument("--medya", required=True, help="eski ve yeni gorsellerin klasoru")
     ap.add_argument("--durum", required=True, help="<durum>/<urun>/DURUM.json (yoksa bos baslar)")
     ap.add_argument("--uzak", default="", help="kayitlarin Drive klasoru")
+    ap.add_argument("--kapak-kayit", default="", help="magaza-kapak KAYIT.json (yalniz kapak_sha olan ilanlar)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     if a.mod != "kuru" and a.confirm != CONFIRM[a.mod]:
@@ -213,6 +227,11 @@ def main(argv=None):
             if not y.is_file():
                 kaydet(y.parent, y.name, {})
             kayit[u] = F.Kayit(y, f"{a.uzak}/{u}/DURUM.json" if a.uzak else "")
+            if PLAN[u]["galeri"].get("kapak_sha"):       # kapagi magaza-kapak yazar: numarasi her kosuda onun kaydindan, yalniz bellekte; bu aracin kaydindaki eski kapak numarasi kilit olmasin
+                no = kapak_no(PLAN[u]["ilan"], PLAN[u]["galeri"]["kapak_sha"], a.kapak_kayit, hedef, a.mod == "kuru")
+                for L in (PLAN[u]["galeri"]["kimlik"], kayit[u].d.get("kimlik")):
+                    if L:
+                        L[0] = no
     key, sec, shop = (os.environ[k] for k in ("ETSY_API_KEY", "ETSY_SHARED_SECRET", "ETSY_SHOP_ID"))
     E.mask(key)
     E.mask(sec)
