@@ -114,7 +114,7 @@ jobs:
       - name: Kurulum + test (sahte Etsy, ag kapali)
         run: |
           set -euo pipefail
-          pip install -q requests==2.34.2
+          pip install -q requests==2.34.2 pillow==12.3.0
           python3 scripts/etsy/test_magaza_kapak.py
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
@@ -158,7 +158,8 @@ jobs:
           else
             [ "$MOD" = "kuru" ] && ! printf '%s\n' "$V" | grep -qx KAYIT_VAR.txt || { echo "::error::KAYIT.json yok; once kuru kosu (kayit kaybolduysa elle bakilmali)"; exit 1; }
           fi
-          if [ "$MOD" = "geri" ]; then rclone copy "$HEDEF/ESKI" _work/eski --transfers 8 -q; fi
+          # geri: eski resim yuklenir. kuru + grup: yan yana tablo kayitli ilanin bugunku kapagini da gostersin
+          if [ "$MOD" = "geri" ] || { [ "$MOD" = "kuru" ] && [ -n "$GRUP" ]; }; then rclone copy "$HEDEF/ESKI" _work/eski --transfers 8 -q; fi
           # oteki araclarin yarim isi olan ilana kapak yazilmaz: karsilastirma tabanlari bozulurdu
           for K in ANLASILIR_METIN/DURUM CIFT_POSTER/DURUM GALERI/DURUM KAPAK_HEDIYE/DURUM; do
             rclone mkdir "gdrive:ASTROLOVE/TEMP/$K"
@@ -177,6 +178,8 @@ jobs:
           A=(--mod "$MOD" --confirm "$CONFIRM" --kayit _work/KAYIT.json --uzak "$HEDEF/KAYIT.json" --eski _work/eski --yarim _work/yarim --out _out)
           if [ "$MOD" = "geri" ]; then A+=(--ilan "$ILAN"); elif [ -n "$GRUP" ]; then A+=(--liste _liste --liste-sha "$LISTE_SHA"); fi
           python3 scripts/etsy/magaza_kapak.py "${A[@]}"
+          # goz kontrolu: bugunku kapak ve yeni kapak yan yana (yalniz rapor; cizilemezse kosu bozulmaz)
+          if [ "$MOD" = "kuru" ] && [ -n "$GRUP" ]; then python3 scripts/etsy/kapak_tablo.py --plan _out/PLAN.json --eski _work/eski --liste _liste --out _out || echo "::warning::tablo cizilemedi"; fi
       - name: Kayit + token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |
