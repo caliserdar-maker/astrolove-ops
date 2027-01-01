@@ -4,6 +4,9 @@ Fiyat, baslik, etiket, film, secenek, durum yazma yolu YOKTUR. Plan: anlasilir_m
 EK paketler (anlasilir_metin_ek.json; Serdar 1 Oca 2027 00:08 TR "Evet") adi "acik" listesindeyse ayni ilanin yazimina katilir: dosya_kapak (Saturn, Eklips Kasasi yeni dosyalar;
 Saturn, Gok Metro, Merkur yeni kapak = yalniz 1. gorsel), ingilizce (12 ilana "Written in English." satiri). Kapali paketin ilanina, kapagina ve dosyasina dokunulmaz, medyasi da istenmez.
 
+BURC grubu (anlasilir_metin_burc.json; Serdar 1 Oca 2027 08:21 TR "Evet", tek GitHub onayi): burc tarihi cumlesi (Kutlama, Kedi, Kopek, Kaset) + Kaset'in 5 dosyasi + Geri Sayim'in 1. dosyasi.
+AYRI plandir, otekilerle birlesmez: yalniz --urun burc. Kaset'in "eski" metni, yukaridaki is bittikten SONRAKI canli metindir; o is bitmeden burc hicbir sey yazmaz. Sonrasinda yukaridaki isi geri almadan once burc geri alinir.
+
   --mod kuru : SALT OKUMA. Butun ilanlar TEK toplu istekle (aciklama, durum, ceviri) + dosyali ilanlar tam okunur; degisecekler PLAN.json. Yazimdan sonra "kalan is" bos cikar.
   --mod kuru_ek : SALT OKUMA. Kapali paketleri de okur (ikisi de acikken kuru ile ayni).
   --mod yaz  : --confirm ANLASILIR_METIN_YAZ (is akisinda serdar-yayin onayi). Grubun BUTUN ilanlari ilk yazimdan once kapilardan gecer. Sonra ilan ilan: yedek, aciklama, dosyalar;
@@ -24,9 +27,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import musteri_duzelt as MD  # noqa: E402
 
 G, K, F, E, M, dur, kaydet = MD.G, MD.K, MD.F, MD.E, MD.M, MD.dur, MD.kaydet
-TEMEL, EK = (json.loads(Path(__file__).with_name(ad).read_text(encoding="utf-8")) for ad in ("anlasilir_metin.json", "anlasilir_metin_ek.json"))
+TEMEL, EK, BURC = (json.loads(Path(__file__).with_name(ad).read_text(encoding="utf-8")) for ad in ("anlasilir_metin.json", "anlasilir_metin_ek.json", "anlasilir_metin_burc.json"))
 ILK = "saturndefteri"                                                # once tek ilan, canli sayfaya bakilir
-PLAN, GRUP = {}, {}
+PLAN, GRUP = {}, {"burc": sorted(BURC, key=lambda u: "dosya" in BURC[u])}      # dosyali ilanlar sonda
 
 
 def kur(acik):
@@ -42,6 +45,12 @@ def kur(acik):
     PLAN.update(P)
     GRUP["hepsi"] = sorted(P, key=lambda u: ("dosya" in P[u], "gorsel" in P[u]))      # kapakli, sonra dosyali ilanlar sonda
     GRUP["kalan"] = [u for u in GRUP["hepsi"] if u != ILK]
+
+
+def kur_burc():
+    """PLAN = yalniz burc plani: istemci bu kosuda baska ilana yazamaz."""
+    PLAN.clear()
+    PLAN.update(copy.deepcopy(BURC))
 
 
 kur(EK["acik"])
@@ -134,9 +143,9 @@ def uygula(api, shop, ad, P, k, hedef, R, I, out):
     E.log(f"{ad} {P['ilan']} PASS ({hedef}): {[a for a in r if r[a]] or 'zaten bu halde'} | kota {api.remaining}")
 
 
-def ilk_bitti(y):
-    """Ilk ilanin (acik eklerdeki) dosya ve kapak isi kayda gore bitti mi; metni ayrica canlidan bakilir."""
-    P, d = PLAN[ILK], json.loads(y.read_text(encoding="utf-8")) if y.is_file() else {}
+def bitti(y, P):
+    """Ilanin (acik eklerdeki) dosya ve kapak isi kayda gore bitti mi; metni ayrica canlidan bakilir."""
+    d = json.loads(y.read_text(encoding="utf-8")) if y.is_file() else {}
     return "taban" not in d and (not P.get("dosya") or d.get("dosya_taraf") == "yeni") and all((d.get("sha") or {}).get(s) == g["yeni"]["sha256"] for s, g in P.get("gorsel", {}).items())
 
 
@@ -150,7 +159,13 @@ def main(argv=None):
     ap.add_argument("--uzak", default="", help="kayitlarin Drive klasoru")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
+    burc = a.urun == "burc"
+    if burc and a.mod == "kuru_ek":
+        dur("burc ayri plandir; kuru kullanilir")
     kur(EK["paket"] if a.mod == "kuru_ek" else EK["acik"])
+    ANA = dict(PLAN) if burc and a.mod != "geri" else {}
+    if burc:
+        kur_burc()
     if a.urun not in {*PLAN, *GRUP}:
         dur(f"{a.urun} yalniz kapali bir ek pakette; Serdar'in ayri onayi olmadan yazilmaz")
     if a.mod in CONFIRM and a.confirm != CONFIRM[a.mod]:
@@ -176,8 +191,11 @@ def main(argv=None):
     if store.needs_refresh():
         store.refresh()
     api, T = Istemci(store), {}
-    C = M.oku(api, sorted({PLAN[u]["ilan"] for u in [*urunler, ILK]}))      # 25 ilanda bir istek; bulunamayan ilan DUR
+    C = M.oku(api, sorted({PLAN[u]["ilan"] for u in [*urunler, *([] if burc else [ILK])]} | {P["ilan"] for P in ANA.values()}))      # 25 ilanda bir istek; bulunamayan ilan DUR
     kaydet(a.out, "TOPLU.json", C)
+    yarim = [u for u, P in ANA.items() if P["metin"] and MD.ozet(C[P["ilan"]]["aciklama"]) == P["ozet"]["eski"] or tam(P) and not bitti(Path(a.durum, u, "DURUM.json"), P)]
+    if yarim:                                            # yoksa o is Kaset'te bilmedigi metni gorup yarida kilitlenirdi
+        dur(f"once 34 ilanin isi biter, sonra burc; bitmeyen: {yarim}. Hicbir sey yazilmadi")
     for u in urunler:                                    # ilk yazimdan ONCE hepsi
         P = PLAN[u]
         c, T[u] = C[P["ilan"]], dict(ilan=P["ilan"], baslik=C[P["ilan"]]["alan"]["title"])
@@ -200,7 +218,7 @@ def main(argv=None):
     if [u for u in T if "sorun" in T[u]]:
         dur(f"on kontrol FAIL, hicbir sey yazilmadi: { {u: x['sorun'] for u, x in T.items() if 'sorun' in x} }")
     is_ = [u for u in urunler if T[u]["kalan_is"]]
-    if a.mod == "yaz" and [u for u in is_ if u != ILK] and (MD.ozet(C[PLAN[ILK]["ilan"]]["aciklama"]) != PLAN[ILK]["ozet"]["yeni"] or not ilk_bitti(Path(a.durum, ILK, "DURUM.json"))):
+    if a.mod == "yaz" and not burc and [u for u in is_ if u != ILK] and (MD.ozet(C[PLAN[ILK]["ilan"]]["aciklama"]) != PLAN[ILK]["ozet"]["yeni"] or not bitti(Path(a.durum, ILK, "DURUM.json"), PLAN[ILK])):
         dur(f"once yalniz {ILK} yazilir ve canli sayfasina bakilir; onun isi henuz bitmedi (canli metin ya da kapak ve dosya kaydi). Hicbir sey yazilmadi")
     # olagan harcama + en pahali ilanin en kotu hali: kota ortada bitip is ikinci onaya kalmasin. Her ilandan once o ilanin en kotu hali ayrica aranir (uygula)
     gerek = sum(T[u]["olagan_istek"] for u in is_) + max([T[u]["en_cok_istek"] - T[u]["olagan_istek"] for u in is_] or [0]) + E.KOTA_SINIRI

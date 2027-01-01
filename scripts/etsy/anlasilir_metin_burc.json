@@ -1,0 +1,184 @@
+{
+ "kutlama": {
+  "ilan": "4652650256",
+  "kaynak": [
+   "dijital_kutlama.json"
+  ],
+  "metin": [
+   {
+    "eski": "If the birthday is on one of those days, choose the sign they call their own.",
+    "yeni": "If the birthday is on or near one of those days, choose the sign they call their own."
+   }
+  ],
+  "ozet": {
+   "eski": "c2992d75da5d52d2271bf648ff0fc45c3076b6cc5ecba9708e15390ce0c5ae07",
+   "yeni": "c1c8d19fdc56d9af1e61fe3e907b09edb6c4edc7b9b21480d7d1f8fa7c36424b"
+  }
+ },
+ "kedi": {
+  "ilan": "4647289776",
+  "kaynak": [
+   "set_kedi.json"
+  ],
+  "metin": [
+   {
+    "eski": "Dates can shift by a day from year to year, so if the date falls on the first or last day of a sign, choose the sign you prefer.",
+    "yeni": "The exact dates shift slightly from year to year, so if the date falls on or next to the first or last day of a sign, choose the sign you prefer."
+   }
+  ],
+  "ozet": {
+   "eski": "8188d6b3ece87a3a916b4c94b19186ee04743a787a82c0cd19f83d22239c623d",
+   "yeni": "196cfc32bdf4ef5183445b017e3ae543ff74dfad9d697eba7a306557256348b7"
+  }
+ },
+ "kopek": {
+  "ilan": "4647293482",
+  "kaynak": [
+   "set_kopek.json"
+  ],
+  "metin": [
+   {
+    "eski": "Dates can shift by a day from year to year, so if the date falls on the first or last day of a sign, choose the sign you prefer.",
+    "yeni": "The exact dates shift slightly from year to year, so if the date falls on or next to the first or last day of a sign, choose the sign you prefer."
+   }
+  ],
+  "ozet": {
+   "eski": "b3fe44f60a220779f24280cbc79805febf260667467e0a08e72dfc1a84795ade",
+   "yeni": "716bd4fd7feead252f44a7881a9b1bf8a3bcd515ea5ff8fafb0ed00370f6dc95"
+  }
+ },
+ "gerisayim": {
+  "ilan": "4647827556",
+  "kaynak": [],
+  "metin": [],
+  "dosya": {
+   "eski": [
+    {
+     "dosya": "1_AstroLoveArt_Read_Me_First.pdf",
+     "bayt": 148509,
+     "sha256": "e787d8e6179a14da376eab5c1089777b482249115b76f5f9d8038d32084d4d57"
+    },
+    {
+     "dosya": "2_AstroLoveArt_Any_Day_Gift_PDFs.zip",
+     "bayt": 18235820,
+     "sha256": "d5c739c6473561cad36922866834d76310a2f7c16b6c68a5663acfb9a3a06721"
+    },
+    {
+     "dosya": "3_AstroLoveArt_Any_Day_Daily_Images.zip",
+     "bayt": 18952099,
+     "sha256": "01a958ba635de5f081f9e92e34ab30bc763e5d511ab199110e39009b5bff8b09"
+    },
+    {
+     "dosya": "4_AstroLoveArt_Valentine_2027_Gift_PDFs.zip",
+     "bayt": 17333511,
+     "sha256": "e9d1ea1224892389b73e44a5927e6203834e3179f3943b3f282079ea5103ad01"
+    },
+    {
+     "dosya": "5_AstroLoveArt_Valentine_2027_Daily_Images.zip",
+     "bayt": 10041924,
+     "sha256": "6142409d92d1c693947022756486fc9d7c220c5a4fc8c5d19c2996b2e00fe7a2"
+    }
+   ],
+   "yeni": [
+    {
+     "dosya": "1_AstroLoveArt_Read_Me_First.pdf",
+     "bayt": 170322,
+     "sha256": "e38123f1f095259f9a0dec2b3ec1a730726fb62d56a7470004880ec41f35490b"
+    },
+    {
+     "dosya": "2_AstroLoveArt_Any_Day_Gift_PDFs.zip",
+     "bayt": 18235820,
+     "sha256": "d5c739c6473561cad36922866834d76310a2f7c16b6c68a5663acfb9a3a06721"
+    },
+    {
+     "dosya": "3_AstroLoveArt_Any_Day_Daily_Images.zip",
+     "bayt": 18952099,
+     "sha256": "01a958ba635de5f081f9e92e34ab30bc763e5d511ab199110e39009b5bff8b09"
+    },
+    {
+     "dosya": "4_AstroLoveArt_Valentine_2027_Gift_PDFs.zip",
+     "bayt": 17333511,
+     "sha256": "e9d1ea1224892389b73e44a5927e6203834e3179f3943b3f282079ea5103ad01"
+    },
+    {
+     "dosya": "5_AstroLoveArt_Valentine_2027_Daily_Images.zip",
+     "bayt": 10041924,
+     "sha256": "6142409d92d1c693947022756486fc9d7c220c5a4fc8c5d19c2996b2e00fe7a2"
+    }
+   ]
+  }
+ },
+ "kaset": {
+  "ilan": "4652619466",
+  "kaynak": [
+   "dijital_kaset.json",
+   "dijital_kaset_yeni.json"
+  ],
+  "metin": [
+   {
+    "eski": "• The sign dates can shift by a day from year to year. For a birthday on the first or last day of a sign, look up the exact birth date.",
+    "yeni": "• The sign dates shift slightly from year to year. For a birthday on or next to the first or last day of a sign, look up the sign for that exact birth date."
+   }
+  ],
+  "ozet": {
+   "eski": "23126cd914b3aa776fa495b918c9cc04645fb5d2531a3a7a7593bd135899550a",
+   "yeni": "7d4310e95cd55b2e72c01ce2bb19ab8184efdeb27e1ce909470fcfc896864adb"
+  },
+  "dosya": {
+   "eski": [
+    {
+     "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_1_Midnight_Blue.pdf",
+     "bayt": 18479883,
+     "sha256": "8c357af9176c6e1fe74e8a25c5ffaa8ebfa23c290fc6e2d4953f75794cb4e573"
+    },
+    {
+     "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_2_Burgundy_Night.pdf",
+     "bayt": 17866730,
+     "sha256": "4ca9311864169ab9574bf339c0c8f1b1086e441470e11e7898b38a1bde9b7863"
+    },
+    {
+     "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_3_Emerald_Night.pdf",
+     "bayt": 18373222,
+     "sha256": "2722e1626d13e9be00847d46232a9219bd330be46a031b79f4e6c431b0a655eb"
+    },
+    {
+     "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_4_Deep_Black.pdf",
+     "bayt": 3479613,
+     "sha256": "9d7692f851dc5483d1e2c79c364cf080348c1fd3352d335152285966cc1b4b43"
+    },
+    {
+     "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_5_Cream_and_White.zip",
+     "bayt": 6450178,
+     "sha256": "95482ab22dcd8bb4511352a58b4251bb0888cf2419b2103f506266589bd5a5c5"
+    }
+   ],
+   "yeni": [
+    {
+     "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_1_Midnight_Blue.pdf",
+     "bayt": 19075462,
+     "sha256": "5bdc2c9fee45506718cfbd6ebc0e603488ae7ed4344d75e1d8d92d4f682015b8"
+    },
+    {
+     "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_2_Burgundy_Night.pdf",
+     "bayt": 18441290,
+     "sha256": "b53ddd6d0f6e7afe91e7513224b5419ff3ced2c44dcbba651e6c272a4fef6dc1"
+    },
+    {
+     "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_3_Emerald_Night.pdf",
+     "bayt": 18965325,
+     "sha256": "e1be4d3ea3437ca3783842a691a57e9f145146f2f50e794a0590da05a362fb4c"
+    },
+    {
+     "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_4_Deep_Black.pdf",
+     "bayt": 3607605,
+     "sha256": "af00f9fa62ea6a948a1aca001eab1467d9a1bd6416f6a39526d44725021dafd0"
+    },
+    {
+     "dosya": "AstroLoveArt_Zodiac_Mixtape_Covers_5_Cream_and_White.zip",
+     "bayt": 6686640,
+     "sha256": "88d8fa518f29fc440d512645d4b73a1d9d5b1c04af7e0eff3820be9e2e640f86"
+    }
+   ]
+  }
+ }
+}

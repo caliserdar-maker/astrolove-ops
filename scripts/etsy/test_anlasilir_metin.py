@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import shutil
 import socket
 import sys
 import tempfile
@@ -63,6 +64,8 @@ def metin_oku(u, P):
     for ad in P["kaynak"]:                               # canlidaki metin = plan dosyasi, varsa ustune _yeni; yazimdan sonra yeni metne gecer: iki hal de kabul
         J = json.loads(Path(__file__).with_name(ad).read_text(encoding="utf-8"))
         t = J.get("aciklama") or t
+    for c in D.BURC.get(u, {}).get("metin", []):         # Kaset: burc yazimindan sonra esitlenen plan, bu isin haline geri alinip bakilir
+        t = t.replace(c["yeni"], c["eski"])
     if P["metin"] and D.MD.ozet(t) == P["ozet"]["yeni"]:
         for c in P["metin"][::-1]:
             t = t.replace(c["yeni"], c["eski"])
@@ -551,6 +554,119 @@ kontrol("istemci, ekler acik: kapak yalniz izinli tek istekle, yalniz plandaki i
     yasak(lambda: api.post_file(G1, {}, data=GV)), yasak(lambda: api.post_file(G1, {}, data=dict(GV, rank="2")), izin=("POST", G1, dict(GV, rank="2"))),
     yasak(lambda: api.post_file(G1, {}, data={"rank": "1"}), izin=("POST", G1, {"rank": "1"})), yasak(lambda: api.delete(G1 + "/5"), izin=("DELETE", G1 + "/5", None)),
     yasak(lambda: api.post_file(P1 + "/images", {}, data=GV), izin=("POST", P1 + "/images", GV)), not yasak(lambda: api.post_file(G1, {"image": ("a.jpg", io.BytesIO(b"a"), "image/jpeg")}, data=GV), izin=("POST", G1, GV)))) and S.yazim == [("KAPAK", MK)])
+# ---------------------------------------------------------------- burc (ayri plan; oteki isin bittigi magazadan baslar)
+KAYNAK, BU = {u: dict(x) for u, x in (("eski", {}), ("yeni", {}))}, {"kutlama": "4652650256", "kedi": "4647289776", "kopek": "4647293482", "gerisayim": "4647827556", "kaset": "4652619466"}
+kontrol("burc plan: yalniz 5 ilan; metin 4, dosya 2, kapak yok; dosyalilar sonda", {u: P["ilan"] for u, P in D.BURC.items()} == BU and D.GRUP["burc"] == ["kutlama", "kedi", "kopek", "gerisayim", "kaset"] and all(set(P) <= {"ilan", "kaynak", "metin", "ozet", "dosya"} for P in D.BURC.values())
+        and [u for u, P in D.BURC.items() if P["metin"]] == ["kutlama", "kedi", "kopek", "kaset"] and EKLID["kaset"] == BU["kaset"] and EKLID["gerisayim"] == BU["gerisayim"])
+for u, P in D.BURC.items():
+    J = [json.loads(Path(__file__).with_name(ad).read_text(encoding="utf-8")) for ad in P["kaynak"]]
+    t = AYENI[u] if u in EKLID else J[-1].get("aciklama_yayin") or J[-1]["aciklama"]      # Kaset, Geri Sayim: 34 ilanin isinden SONRAKI metin; Kedi, Kopek: yayindaki aciklama
+    if P["metin"] and D.MD.ozet(t) == P["ozet"]["yeni"]:
+        t = t.replace(P["metin"][0]["yeni"], P["metin"][0]["eski"])
+    KAYNAK["eski"][u] = KAYNAK["yeni"][u] = t
+    if P["metin"]:
+        c, y = P["metin"][0], D.metin_isi(P, t, "yeni")
+        KAYNAK["yeni"][u] = y
+        kontrol(f"burc {u}: tek cumle, iki yonde birebir", len(P["metin"]) == 1 and y == t.replace(c["eski"], c["yeni"]) != t and K.duz(D.metin_isi(P, y, "eski")) == K.duz(t) and not re.search("[–—'\"]", c["yeni"]) and "shift by a day" not in y and len(c["yeni"]) - len(c["eski"]) < 40)
+for u, degisen in (("kaset", [0, 1, 2, 3, 4]), ("gerisayim", [0])):
+    X = D.BURC[u]["dosya"]
+    J = {}
+    for ad in (f"dijital_{u}.json", f"dijital_{u}_yeni.json"):
+        J.update(json.loads(Path(__file__).with_name(ad).read_text(encoding="utf-8")) if Path(__file__).with_name(ad).is_file() else {})
+    kontrol(f"burc {u}: eski dosyalar yayindaki plan, ad ve sira ayni, yalniz beklenenler degisir, 20 MB alti", [{a: f[a] for a in ("dosya", "bayt", "sha256")} for f in J["dosyalar"]] in (X["eski"], X["yeni"]) and [f["dosya"] for f in X["eski"]] == [f["dosya"] for f in X["yeni"]]
+            and [i for i, (a, b) in enumerate(zip(X["eski"], X["yeni"])) if a != b] == degisen and len(X["yeni"]) == 5 and all(f["bayt"] < 20 * 1000 * 1000 and re.fullmatch("[0-9a-f]{64}", f["sha256"]) for f in X["yeni"]))
+    DEGISEN[u] = tuple(degisen)
+    for t in ("eski", "yeni"):
+        IC[u, t] = [(f["dosya"], (f"{u} {t if i in degisen else 'ayni'} {i}" + "x" * i).encode()) for i, f in enumerate(X[t])]
+        X[t] = [dict(dosya=a, bayt=len(b), sha256=hashlib.sha256(b).hexdigest()) for a, b in IC[u, t]]
+ekler(*EKLER)
+LID = {**EKLID, **BU}
+ESKI.update({u: KAYNAK["eski"][u] for u in BU if u not in EKLID})
+YENI.update({u: KAYNAK["eski"][u] for u in BU if u not in EKLID})
+BITMIS = Sahte(ilk=False)
+assert kos(BITMIS, urun=D.ILK) == 0 and kos(BITMIS) == 0
+
+
+def sonra(kota=5000, kod=None, **k):
+    """34 ilanin isi bitmis magaza (gercek aracla yazilmis)."""
+    S = Sahte(kota=kota, kod=kod, **k)
+    for a in ("ilan", "dosya", "arsiv", "kapak", "ek", "no"):
+        setattr(S, a, copy.deepcopy(getattr(BITMIS, a)))
+    shutil.copytree(BITMIS.dir / "durum", S.dir / "durum")
+    return S
+
+
+def bhal(S, t, urunler=tuple(BU)):
+    """Burc ilanlari t halinde; magazadaki baska hicbir sey (fiyat, baslik, gorsel, oteki ilanlar) degismemis, kayit temiz."""
+    ok = S.kapak == BITMIS.kapak and all(S.dosya[i] == x for i, x in BITMIS.dosya.items() if i not in (LID["kaset"], LID["gerisayim"])) and S.en_az >= 4
+    for u, lid in LID.items():
+        L, B = S.ilan[lid], BITMIS.ilan[lid]
+        ok &= {k: v for k, v in L.items() if k != "description"} == {k: v for k, v in B.items() if k != "description"}
+        ok &= K.duz(L["description"]) == K.duz(KAYNAK[t if u in urunler else "eski"][u] if u in BU else B["description"])
+    for u in ("kaset", "gerisayim"):
+        y = S.dir / "durum" / u / "DURUM.json"
+        ok &= [(x["filename"], x["ic"]) for x in sorted(S.dosya[LID[u]], key=lambda x: x["rank"])] == IC[u, t if u in urunler else "eski"] and not {"taban", "degisim", "suren"} & set(json.loads(y.read_text(encoding="utf-8")) if y.is_file() else {})
+    return ok
+
+
+S = sonra()
+r = kos(S, "kuru", "burc")
+kuru_b = S.bas - S.kota
+kontrol(f"burc kuru: yazim yok, 5 ilanda is var, {kuru_b} istek", r == 0 and not S.yazim and {u: x["kalan_is"] for u, x in plan(S).items() if u in BU} == dict(kutlama=["metin"], kedi=["metin"], kopek=["metin"], gerisayim=["dosya"], kaset=["metin", "dosya"]) and set(D.PLAN) == set(BU))
+once = S.kota
+r = kos(S, urun="burc")
+yaz_b = once - S.kota
+SD = [("SIL", "DOSYA")] * 5
+kontrol(f"burc yaz: {yaz_b} istek; yalniz planlanan yazimlar, sirayla", r == 0 and bhal(S, "yeni") and S.yazim == [("PATCH", LID[u]) for u in ("kutlama", "kedi", "kopek")] + [(n, LID["gerisayim"]) for x in SD for n in x] + [("PATCH", LID["kaset"])] + [(n, LID["kaset"]) for x in SD for n in x])
+n = len(S.yazim)
+kontrol("burc: ikinci yaz hicbir sey yazmaz, kuru bos", kos(S, urun="burc") == 0 and len(S.yazim) == n and kos(S, "kuru", "burc") == 0 and not any(plan(S)[u]["kalan_is"] for u in BU))
+kontrol("burc yazildiktan sonra 34'un aracinda Kaset DUR verir, hicbir sey yazilmaz", durdu(kos(S, "geri", "hepsi"), "farkli") and durdu(kos(S), "farkli") and len(S.yazim) == n)
+kontrol("burc geri: 34'un biraktigi hale doner, sonra 34 de geri alinabilir", kos(S, "geri", "burc") == 0 and bhal(S, "eski") and kos(S, "geri", "hepsi") == 0)
+kontrol("burc: yanlis onay sozu, kuru_ek", durdu(kos(sonra(), urun="burc", confirm="x"), "--confirm ANLASILIR_METIN_YAZ") and durdu(kos(sonra(), "geri", "burc", confirm="ANLASILIR_METIN_YAZ"), "--confirm ANLASILIR_METIN_GERI") and durdu(kos(sonra(), "kuru_ek", "burc"), "ayri plan"))
+S = Sahte(ilk=False)
+ok = all(durdu(kos(S, m, "burc"), "once 34 ilanin isi biter") for m in ("kuru", "yaz")) and not S.yazim
+S = Sahte(ilk=False)                                     # bugunku magaza: yalniz Saturn yazilmis
+ok &= kos(S, urun=D.ILK) == 0 and not S.yazim.clear() and all(isinstance(kos(S, m, "burc"), str) for m in ("kuru", "yaz", "geri")) and not S.yazim
+S = sonra()                                              # 34'un son ilani (Yukselen dosyalari) bitmemis
+(S.dir / "durum/yukselen/DURUM.json").unlink()
+kontrol("burc: 34 ilanin isi bitmeden hicbir sey yazilmaz", ok and durdu(kos(S, urun="burc"), "['yukselen']") and not S.yazim)
+S = sonra()
+S.ilan[LID["dolunay"]]["description"] = html.escape(ESKI["dolunay"])
+kontrol("burc: 34'ten birinin metni eskiyse DUR", durdu(kos(S, urun="burc"), "['dolunay']") and not S.yazim)
+for ad, soz, degis, k in (("taslak", "yayinda degil", lambda S: S.ilan[LID["kopek"]].update(state="draft"), {}), ("metin elle degismis", "farkli", lambda S: S.ilan[LID["kedi"]].update(description="x"), {}), ("ceviri var", "ceviri var", lambda S: None, dict(ceviri=(LID["kedi"],))),
+                          ("canli dosya baska", "beklenen (eski) degil", lambda S: S.dosya[LID["gerisayim"]][3].update(size_bytes=1), {}), ("Drive'da yeni dosya yok", "indirme dosyasi yok", lambda S: (S.dir / "medya/kaset/yeni" / IC["kaset", "yeni"][4][0]).unlink(), {})):
+    S = sonra(**k)
+    degis(S)
+    kontrol(f"burc on kontrol, hicbir sey yazilmaz: {ad}", durdu(kos(S, urun="burc"), soz) and not S.yazim)
+S = sonra()
+kos(S, "kuru", "burc")
+T = {u: plan(S)[u] for u in BU}
+gerek_b = sum(x["olagan_istek"] for x in T.values()) + max(x["en_cok_istek"] - x["olagan_istek"] for x in T.values()) + E.KOTA_SINIRI + kuru_b
+a, b = sonra(kota=gerek_b), sonra(kota=gerek_b - 1)
+kontrol(f"burc kota siniri: baslarken {gerek_b} yeter, bir eksigi hic yazmaz", kos(a, urun="burc") == 0 and bhal(a, "yeni") and durdu(kos(b, urun="burc"), "hicbir sey yazilmadi") and not b.yazim)
+S = sonra(bayat=3)
+r = kos(S, urun="burc")
+kontrol(f"burc, bayat okuma: tamam, {S.bas - S.kota} istek", r == 0 and bhal(S, "yeni"))
+for ne in ("PATCH", "SIL", "DOSYA"):
+    for kod in (400, 0, 500):
+        for son in ("yaz", "geri"):
+            S = sonra(kod={ne: [(200, True)] * (3 if ne == "PATCH" else 6) + [(kod, False)] * 9})      # Kaset'in metni ya da 2. dosyasi
+            r, S.kod = kos(S, urun="burc"), {}
+            r2 = kos(S, son, "burc")
+            if son == "geri" and durdu(r2, "ikinci kez"):    # bilinen sinir: once yaz tamamlanir, sonra geri
+                r2 = kos(S, urun="burc") or kos(S, "geri", "burc")
+            kontrol(f"burc Kaset {ne} {kod}: DUR, sonra {son} tamamlar", isinstance(r, str) and r2 == 0 and bhal(S, "yeni" if son == "yaz" else "eski"))
+for ne in ("SIL", "DOSYA"):
+    for kod in (400, 0, 500):
+        for n_ in (0, 1, 4):                             # Geri Sayim: 1., 2. ya da 5. dosyada ariza (2-5 eski ve yeni listede ayni dosya)
+            S = sonra(kod={ne: [(200, True)] * n_ + [(kod, False)] * 9})
+            r, S.kod = kos(S, urun="burc"), {}
+            kontrol(f"burc Geri Sayim {n_ + 1}. dosya {ne} {kod}: DUR, sonra yaz tamamlar, geri doner", isinstance(r, str) and kos(S, urun="burc") == 0 and bhal(S, "yeni") and kos(S, "geri", "burc") == 0 and bhal(S, "eski"))
+D.kur_burc()
+izinli = f"/shops/1/listings/{LID['dolunay']}"
+kontrol("burc: istemci 5 ilan disinda hicbir ilana, 5 ilanda da gorsele yazamaz", yasak(lambda: api.patch(izinli, {"description": "x"}), izin=(izinli, {"description": "x"})) and yasak(lambda: api.post_file(f"/shops/1/listings/{LID['kedi']}/images", {}, data=GV), izin=("POST", f"/shops/1/listings/{LID['kedi']}/images", GV))
+        and yasak(lambda: api.patch(f"/shops/1/listings/{LID['kedi']}", {"title": "x"}), izin=(f"/shops/1/listings/{LID['kedi']}", {"title": "x"})))
+print(f"ISTEK, burc: kuru {kuru_b} | yaz olagan {yaz_b}, baslarken en az {gerek_b}")
 if HATA:
     raise SystemExit(f"FAIL {len(HATA)}: {HATA}")
 print("HEPSI PASS")

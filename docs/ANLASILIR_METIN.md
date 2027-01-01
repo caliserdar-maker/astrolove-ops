@@ -42,3 +42,25 @@ Yeniler ANLASILIR_METIN/<urun>. Bugünküler: DIJITAL_ILAN_venusmars/YENI/DOSYA 
 - `galeri.json`: Venüs-Mars dosyaları; Merkür `kimlik` listesinin ilk numarası (yeni kapak; GALERI/DURUM/merkur kaydı da), yoksa `galeri` aracı Merkür'de durur.
 - `musteri_duzelt.json` içindeki kapalı `ayposteri` ve `tutulma` özetleri (eski metne göre kuruldular).
 - Geri Sayım'ın ana planı başlıktaki düz kesme yüzünden ayrıca bekliyor.
+
+## Ayrı grup: `burc` (5 ilan)
+
+Onay: Serdar 1 Oca 2027 08:21 TR "Evet" ("Kedi, Köpek, Kaset, Kutlama ve Geri Sayım'daki küçük söz düzeltmelerini Etsy'ye yazayım mı? ... Büyük yazımlar bittikten sonra, bir GitHub onayıyla"). Başlık, fiyat, görsel değişmez. Plan: `anlasilir_metin_burc.json`.
+
+| İlan | Değişen |
+|---|---|
+| Kutlama 4652650256, Kedi 4647289776, Köpek 4647293482 | burç tarihi cümlesi |
+| Kaset 4652619466 | aynı cümle + 5 indirme dosyası (yalnız 2. sayfadaki söz) |
+| Geri Sayım 4647827556 | yalnız 1. dosya (Read Me First, 1. sayfa); araç 5 dosyayı da sırayla yeniden yükler, 4'ü aynıdır |
+
+1. 34 ilanın işi (yukarıdaki sıra) tamamen biter. Betik `kuru`da da `yaz`da da bakar: planı açık ilanlardan birinin metni hâlâ eskiyse ya da dosya/kapak kaydı bitmemişse DUR (sonradan başka işle değişmiş metni yakalamaz; Kaset kendi özetiyle korunur). Son `kuru hepsi` kontrolü burc'dan ÖNCE yapılır: sonrasında 34'ün aracı Kaset'te "farklı" der.
+2. `kuru`, `burc`: 16 istek, onay istemez. Kedi ve Köpek'te çeviri olup olmadığının ve Drive'daki dosya özetlerinin ilk ölçümü.
+3. `yaz`, `burc` + `ANLASILIR_METIN_YAZ`: olağan 179 istek, başlarken en az 376; tek GitHub onayı, 5 ilan sırayla, ilk hatada durur. Ayrı pilot koşusu yok: araç o güne kadar 34 ilanda çalışmış olur ve Serdar'a "bir GitHub onayıyla" diye sorulup "Evet" alındı. Kedi ve Köpek bu araçtaki ilk fiziksel ilanlar: koşudan sonra önce Kedi'nin sayfasına bakılır. Koşu sırasında bu ilanlardan satış olursa stok sayısı değişir, koşu durur ve kalanlar için ikinci onay gerekir.
+4. `kuru`, `burc` (16): kalan iş boş. Beş canlı sayfaya bakılır.
+
+Başka iş (ör. ilan link satırları) bu 5 ilanın açıklamasını burc'dan önce değiştirirse özet tutmaz, koşu hiçbir şey yazmadan durur: önce burc yazılır ya da plan yenilenir.
+
+Toplam ~211 istek (sahte mağaza ölçümü). Geri dönüş: `geri`, `burc`; 34'ün işi geri alınacaksa önce bu geri alınır.
+Yeni dosyalar Drive ANLASILIR_METIN/kaset ve /gerisayim; bugünküler DIJITAL_ILAN_kaset/DOSYA ve DIJITAL_ILAN_gerisayim/YENI/DOSYA.
+
+Yazımdan sonra tek commit: `set_kedi.json` ve `set_kopek.json` (iki açıklama alanı), `dijital_kutlama.json`, `dijital_kaset.json` / `_yeni.json` metni; `dijital_kaset.json` ve `dijital_gerisayim_yeni.json` `dosyalar` listesi.
