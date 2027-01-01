@@ -269,7 +269,7 @@ try:
 except SystemExit as e_:
     kontrol("takvim: 45 karakteri asan kutu adi yazilmaz", "yeni kutu adi uzun" in str(e_.code))
 _y = ASIL["yedek"]["takvim"]
-kontrol("takvim: plandaki yedek ya bos (yazim baslamaz) ya da kosu no + sha256", _y == dict(kosu=None, sha256=None) or bool(re.fullmatch(r"\d{9,}", str(_y["kosu"])) and re.fullmatch(r"[0-9a-f]{64}", str(_y["sha256"]))))
+kontrol("takvim: plandaki yedek ya bos (yazim baslamaz) ya da kosu no + sha256", _y == dict(kosu=None, sha256=None) or bool(re.fullmatch(r"\d{9,}_\d+", str(_y["kosu"])) and re.fullmatch(r"[0-9a-f]{64}", str(_y["sha256"]))))
 for ad_, d_ in (("uzun tire", "a \u2014 b"), ("yasak ifade", "giclee")):
     P_ = I[DIJITAL]
     try:
