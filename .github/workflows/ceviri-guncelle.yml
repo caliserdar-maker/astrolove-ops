@@ -111,6 +111,7 @@ jobs:
           set -euo pipefail
           pip install -q requests==2.34.2 numpy==2.1.3 pillow==11.0.0 pyyaml==6.0.2   # ilan kapisi siparis girisini (girdi.py) calistirir
           python3 scripts/etsy/test_ceviri_guncelle.py
+          python3 scripts/etsy/test_kapak_kayit_ekle.py
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
       - name: rclone.conf
@@ -143,6 +144,10 @@ jobs:
           rclone copyto "$T/BOGA_BASAK_ILAN/DURUM.json" _work/DURUM/poster/4570226386.json
           rclone copy "$T/DIJITAL_CIFT/DURUM" _work/DURUM/dijital
           rclone copyto "$T/DIJITAL_CIFT/4633975933/DURUM.json" _work/DURUM/dijital/4633975933.json
+          # kapagi sonradan degisen ilanlar (magaza-kapak araci ya da elle): yeni gorsel numarasi yerel kayda eklenir; kayit yoksa ilan kapisi o ilani durdurur
+          LISTE=$(rclone lsf "$T/MAGAZA_KAPAK")
+          for D in KAYIT.json ELLE.json; do if grep -qx "$D" <<< "$LISTE"; then rclone copyto "$T/MAGAZA_KAPAK/$D" "_work/$D"; else echo "$D yok"; fi; done
+          python3 scripts/etsy/kapak_kayit_ekle.py --durum _work/DURUM --kayit _work/KAYIT.json --elle _work/ELLE.json
       - name: ceviri (${{ inputs.mod }}, ${{ inputs.grup }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
