@@ -117,6 +117,14 @@ elif URUN == "gelinoyun":
             and all(x in U["aciklama"] for x in ("9 printable games on 10 cards", "(13 cards in all), plus 7 pages for the host", "three about the zodiac and six about the couple", "20 pages each, with 7 host pages and 13 sheets", "take 110 sheets", "take 60 sheets", "within 2 business days", "You receive 5 files")))
     kontrol("plan: soru sirasi, uc etkinlik adi", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [("1st person: first name and birthday", 60), ("2nd person: first name and birthday", 60), ("Event", None), ("Both zodiac signs", 200), ("Answers for game 7", 1024)]
             and [o["label"] for o in U["sorular"][2]["options"]] == ["Bridal Shower", "Wedding Shower", "Couples Shower"])
+    YP = BURASI / "dijital_gelinoyun_yeni.json"
+    N = json.loads(YP.read_text(encoding="utf-8")) if YP.is_file() else U          # yayindan sonra liste ana plana islenir
+    if "baslik" in N:          # sade hal (1 Oca 2027): son gorseldeki adim sayisi aciklamayla ayni, beyan en son satir
+        ADIM = re.findall(r"^(\d)\. ", N["aciklama"].partition("\nHOW TO ORDER\n")[2].partition("\n\n")[0], re.M); ALT = [g["alt"] for g in N["gorseller"]]
+        kontrol("yayin listesi: 16 gorsel, 4 adim hem metinde hem son gorselde, her soru kutusu metinde", len(ALT) == 16 and ADIM == ["1", "2", "3", "4"] and ALT[-1].startswith("How to order in four steps,")
+                and all(x in N["aciklama"] for x in ("first name and birthday (month and day)", "Bridal Shower, Wedding Shower or Couples Shower", "Type both zodiac signs", "answers for game 7", "up to 20 characters", "Up to 60 characters each", "within 12 hours after we have your order and all the details", "13 cards, 5 x 7 inches: 10 for the games", "in six colors", "take 110 sheets", "5 files: four ZIP files and one PDF")))
+        kontrol("yayin listesi: kisa beyan en son satir, tire ve duz tirnak yok, metin kapisi temiz", N["aciklama"].splitlines()[-1] == E.AI_BEYAN_KISA["en"] and not re.search("[–—\"']|astrolove(?!art)", N["baslik"] + N["aciklama"] + "".join(ALT), re.I)
+                and D.INDIRME in N["aciklama"] and "not an instant download" in N["aciklama"] and not E.metin_yasak_kapisi("PATCH", "/shops/1/listings/1", data=dict(title=N["baslik"], description=N["aciklama"], alt_text=" ".join(ALT)), mod="ENGEL"))
 elif URUN == "yeminkitabi":
     kontrol("plan: 13 etiket, liste 16.24 USD (yuzde 20 indirimle 12.99), dosya yok, 14 gorsel sirali, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), U["when_made"], U["gecici"]) == (13, 16.24, 12.99, 0, "made_to_order", False)
             and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 15)])

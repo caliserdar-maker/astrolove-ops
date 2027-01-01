@@ -77,6 +77,12 @@ with tempfile.TemporaryDirectory() as g:
     def siparis(**kw):
         return S.kur(**{**dict(cift="PISCES_SCORPIO", olcu="5x7"), **kw})
 
+    def uret_altin(klasor, altin):
+        """altin burada zorlanir: 30 Ara'dan beri config butun poster ciftlerini (ve dijitalin cogunu) yeni altina cevirir; eski altinli BOZUK dosya baska turlu uretilemez"""
+        subprocess.run([sys.executable, str(B / "girdi.py"), str(g / "k.json"), str(g / "i.json")], check=True, stdout=subprocess.DEVNULL)
+        (g / "i.json").write_text(json.dumps({**json.loads((g / "i.json").read_text()), "altin": altin}))
+        subprocess.run([sys.executable, str(B / "uret.py"), str(g / "i.json"), str(T), str(klasor)], check=True, stdout=subprocess.DEVNULL)
+
     kontrol("isim1 tek harf", K.denetle(siparis(isim1="Olivla"), g / "c", T), "isim1")
     kontrol("isim2 aksan", K.denetle(siparis(isim2="Líam"), g / "c", T), "isim2")
     kontrol("isimler yer degismis", K.denetle(siparis(isim1="Liam", isim2="Olivia"), g / "c", T), "isim1")
@@ -171,16 +177,17 @@ with tempfile.TemporaryDirectory() as g:
         for altin in (2, 1):
             k["kalemler"][0]["altin"] = altin
             (g / "k.json").write_text(json.dumps(k)); shutil.rmtree(g / "c")
-            for a in ([B / "girdi.py", g / "k.json", g / "i.json"], [B / "uret.py", g / "i.json", T, g / "c"]):
-                subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+            uret_altin(g / "c", altin)
             k["kalemler"][0]["altin"] = 2
             kontrol(f"dijital yeni altin {renk}: {'dogru dosya' if altin == 2 else 'eski altinla uretilmis'}", K.denetle(k, g / "c", T), None if altin == 2 else "altin_boya")
 
     # duz siyah zemin + en kisa isimler (burc simgeleri cemberin acikligina girer); yer, boy, renk ve bicim bozmalari
+    # ESKI altin yolu (dijitalde yeni altina gecmemis ciftler hala bununla uretilir): altin_rengi ve altin_tonu sabit araliklari yalniz burada denenir; yeni altin asagida
+    cift_altin, G.cift_altin = G.cift_altin, lambda *_: 1
     k = siparis(cift="SCORPIO_TAURUS", renk="Deep Black", isim1="Bo", isim2="Al", mesaj="Always")
     (g / "k.json").write_text(json.dumps(k)); shutil.rmtree(g / "c")
-    for a in ([B / "girdi.py", g / "k.json", g / "i.json"], [B / "uret.py", g / "i.json", T, g / "c"]):
-        subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+    uret_altin(g / "c", 1)
+    assert G.oku(k)["altin"] == 1
     ad = "AstroLoveArt_Scorpio_Taurus_Deep_Black_5x7"
     kontrol("kisa isim, dogru dosya", K.denetle(k, g / "c", T))
     i = G.oku(k)
@@ -249,14 +256,14 @@ with tempfile.TemporaryDirectory() as g:
     yeniden("sonsuzluk yerine cubuk", k, "sonsuzluk", lambda a: kare(*(lambda q: (q[1], q[0], q[3] - q[1], q[2] - q[0]))(kt("sonsuzluk", 0)), (212, 165, 60))(a))
     yeniden("cember kalin", k, "cember", kalin_cember)
     yeniden("cemberde 25 piksel kopukluk", k, "cember", lambda a: kare(340, 740, 60, 25, (0, 0, 0))(a))
+    G.cift_altin = cift_altin
     # yeni altin (istek "altin": 2): her oge ayri ayri bu ciftin yeni altiniyla mi. ARIES_SAGITTARIUS + dar isimler: en zor durum (23 Ara incelemesi)
     for renk, isim, cift in (("Midnight Blue", ("Lily", "Will"), "ARIES_SAGITTARIUS"), ("Light Cream", ("Olivia", "Liam"), "PISCES_SCORPIO")):   # eski altina en yakin cift
         def uret(altin, klasor):
             y = siparis(cift=cift, renk=renk, isim1=isim[0], isim2=isim[1])
             y["kalemler"][0]["altin"] = altin
             (g / "k.json").write_text(json.dumps(y)); shutil.rmtree(g / klasor, ignore_errors=True)
-            for a in ([B / "girdi.py", g / "k.json", g / "i.json"], [B / "uret.py", g / "i.json", T, g / klasor]):
-                subprocess.run([sys.executable, *map(str, a)], check=True, stdout=subprocess.DEVNULL)
+            uret_altin(g / klasor, altin)
             return y
         uret(1, "eski")
         k = uret(2, "c")

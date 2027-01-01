@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Magaza duyurusu ve iki siparis sonrasi mesaj. ETSY'YE YAZAR (yaz / geri): updateShop, yalniz ALAN'daki uc metin.
-Karar: Serdar 24 Ara 2026 15:31 "evet" (Soru 209); 48 saat cumlesi Merkez 15:41, bugunku kural korunur, GitHub onayindan once Serdar'a soylenir. Yeni metinler docs/magaza/UC_METIN_20261224/<alan>.txt (sha256 sabit).
+"""Magaza basligi (title) ve siparis sonrasi mesaj (sale_message). ETSY'YE YAZAR (yaz / geri): updateShop, yalniz ALAN'daki iki metin.
+Istek: Serdar 1 Oca 2027 "Bunu sen yap" (proje hafizasi: magaza-metinleri). Bu soz kosu onayi DEGILDIR: onay isteginde iki metnin tamami ve 48 saat cumlesi
+Serdar'a gosterilir, kosu GitHub onayi ister. Once `kontrol` kosulur; onay yalniz "yaz kosulabilir: evet" cikinca istenir. Duyuruyu (announcement) Serdar panelden yazar: bu arac onu
+GONDERMEZ, yazimdan sonra oncekiyle ayni kaldigini denetler. Ilk kez duyuru gonderilmeden yazilir; duyuru yine de degisirse FAIL + _out/ELLE_GERI_announcement.txt.
+Yeni metinler docs/magaza/IKI_METIN_20270101/<alan>.txt (sha256 sabit).
+Onceki is (24 Ara 2026, Soru 209: duyuru + iki mesaj) bitti: kosu 51624752736; metinleri docs/magaza/UC_METIN_20261224, araci git gecmisinde.
 
---mod kontrol : SALT OKUMA. Canli uc metin ESKI mi, YENI mi, BASKA mi yazar (1 istek).
---mod yaz     : confirm MAGAZA_UC_METIN_YAZ. Canli ucu de ESKI olmali (24 Ara 15:20 UTC okumasi); biri baskaysa DUR, yazim yok.
+--mod kontrol : SALT OKUMA. Canli iki metin ESKI mi, YENI mi, BASKA mi yazar (1 istek).
+--mod yaz     : confirm MAGAZA_UC_METIN_YAZ. Canli ikisi de ESKI olmali (baslik ve mesaj: 24 Ara 16:31 UTC geri okumasi); biri baskaysa DUR, yazim yok.
 --mod geri    : confirm MAGAZA_UC_METIN_GERI. --yedek dosyasindaki ESKI metinleri geri yazar. Yarim ya da bozuk yazimdan sonra da calisir:
                 her alan ESKI, YENI ya da bizim yazimimizdan sonra okunan metin (--sonra) olmali; baskasinin degistirdigi metin ezilmez.
 Sira: oku, yedekle (yerel + --uzak; uzak yedek yazilamazsa yazim yok), yasak ifade kapisi (ENGEL), PUT, geri oku.
-Geri okuma: uc alan beklenen metin (HTML varligi ve \\r\\n farki haric birebir) ve obur butun metin / ayar alanlari oncekiyle ayni -> PASS (0).
+Geri okuma: iki alan beklenen metin (HTML varligi ve \\r\\n farki haric birebir) ve obur butun metin / ayar alanlari oncekiyle ayni -> PASS (0).
 Yedek magaza cevabinin TAMAMIDIR. Adres (url) ve sayi alanlari (sayac, zaman) karsilastirilmaz, yalniz yedekte durur.
 Tutmazsa FAIL (2). PUT sonucu bilinmiyorsa HATA (1): ikinci yazim yok, once `kontrol`. On kosul tutmazsa DUR (3)."""
 import argparse
@@ -24,12 +28,12 @@ BURA = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(BURA))
 from etsy_common import KOTA_SINIRI, Etsy, TokenStore, log, mask, metin_yasak_kapisi  # noqa: E402
 
-KLASOR = BURA.parents[1] / "docs" / "magaza" / "UC_METIN_20261224"
+KLASOR = BURA.parents[1] / "docs" / "magaza" / "IKI_METIN_20270101"
 KOTA_ON_KOSUL = KOTA_SINIRI + 2      # PUT + GET + sert taban
 # alan -> (eski metnin sha256'si, yeni metnin sha256'si); ikisi de norm() edilmis metinden
-ALAN = {"announcement": ("8ac6c29e9e3126f7b03058706714e2dd9d4e20f1986469d435d581fb34335bd5", "1a1e60418af574e44aaa1bf9766f327bff53a59b710bb270f3548d303688a537"),
-        "sale_message": ("f818d8e7064073eb4007156803527354d0468b13a2b267a8cde4226bc40d786a", "210ec9228d4ea84ae4a30417435a6883ceac39ba764b2a2ce58f8f31b14b6852"),
-        "digital_sale_message": ("560b5d1674b173d57ac76fd8b1c17312b90bfe9ffb7ee88c19547747fa7fbd9f", "de1a18108c0f18dfe7793a87b52018b1418e6bc0428db19885e1819d951f9197")}
+ALAN = {"title": ("6183680e919c0e1db0872bc8fcb24bb53897f06e0f1fa2574f00ffd263cad07b", "a91b7ae635b71d966bcf5b3b50e12927e44b698c73cd6e76ab83787256009041"),
+        "sale_message": ("210ec9228d4ea84ae4a30417435a6883ceac39ba764b2a2ce58f8f31b14b6852", "5b329befd6391b3a220bfb704bff764655fa6eb72014f063638462bc6148744a")}
+BASLIK_SINIR = 55                    # Etsy yardim 360000343708: "Shop titles can be up to 55 characters long"
 # Bugun canlida olan ve Serdar'in onayladigi metinlerde duran imza satirlari. Ortak listede "kisi adi" yasak; tam bu satirlar haric
 # metnin tamami ENGEL modunda taranir (ortak kapi degismedi, Etsy._call imzayi yine uyari olarak yazar).
 IMZA = ("Lena & Serdar", "Lena & Serdar / AstroLoveArt")
@@ -62,7 +66,7 @@ def dur(neden):
 
 
 def hedef_metin(mod, yedek):
-    """Yazilacak uc metin; sha256 sabitleriyle dogrulanir (yaz: depo dosyalari, geri: yedek)."""
+    """Yazilacak iki metin; sha256 sabitleriyle dogrulanir (yaz: depo dosyalari, geri: yedek)."""
     if mod == "yaz":
         m = {a: norm((KLASOR / f"{a}.txt").read_text(encoding="utf-8")) for a in ALAN}
     else:
@@ -75,6 +79,8 @@ def hedef_metin(mod, yedek):
             dur(f"{a}: metin onayli metinden farkli (sha256)")
         if mod == "yaz" and (TIRE.search(t) or MARKA_EKSIK.search(t)):
             dur(f"{a}: uzun/orta tire ya da Art'siz AstroLove")
+        if a == "title" and (len(t) > BASLIK_SINIR or "\n" in t):
+            dur(f"title: {len(t)} karakter; en cok {BASLIK_SINIR}, tek satir")
     return m
 
 
@@ -132,7 +138,7 @@ def main():
         return
     hedef = "YENI" if a.mod == "yaz" else "ESKI"
     if a.mod == "yaz" and set(d.values()) != {"ESKI"}:
-        dur("canli metinlerin ucu de ESKI olmali")
+        dur("canli metinlerin ikisi de ESKI olmali")
     if a.mod == "geri":
         bizim = json.loads(pathlib.Path(a.sonra).read_text(encoding="utf-8")) if a.sonra and pathlib.Path(a.sonra).is_file() else {}
         yabanci = [x for x, v in d.items() if v == "BASKA" and (x not in bizim or sha(bizim[x]) != sha(once.get(x)))]
@@ -174,12 +180,19 @@ def main():
         except (OSError, subprocess.SubprocessError) as e:
             log(f"::warning::SONRA.json Drive'a yazilamadi ({type(e).__name__}); kosu ciktisinda duruyor")
     d2 = durum(sonra)
-    # geri: obur alanlar yaz kosusundan onceki tam yedekle karsilastirilir
+    # geri: obur alanlar yaz kosusundan onceki tam yedekle karsilastirilir (arada duyuru elle degistiyse FAIL verir, degisen alani yazar)
     o, s2 = sabit(once if a.mod == "yaz" else json.loads(pathlib.Path(a.yedek).read_text(encoding="utf-8"))), sabit(sonra)
     baska = sorted(x for x in set(o) | set(s2) if o.get(x) != s2.get(x))
     tamam = set(d2.values()) == {hedef} and not baska
     log(f"Geri okuma: {d2} | degisen baska alan: {baska or 'yok'} | kalan Etsy hakki {api.remaining}")
     log(f"SONUC: {'PASS' if tamam else 'FAIL'}")
+    for x in baska if a.mod == "yaz" else []:   # arac ALAN disini yazmaz: degisen metin elle geri konabilsin; geri'de aradaki elle degisiklik korunur
+        if isinstance(o.get(x), str):
+            try:
+                (out / f"ELLE_GERI_{x}.txt").write_bytes(norm(o[x]).encode("utf-8"))
+                log(f"::error::{x} degisti; onceki metin ELLE_GERI_{x}.txt dosyasinda, panelden elle geri konur")
+            except OSError as e:
+                log(f"::error::{x} degisti; ELLE_GERI yazilamadi ({type(e).__name__}), onceki metin YEDEK_ESKI.json'da")
     sys.exit(0 if tamam else 2)
 
 

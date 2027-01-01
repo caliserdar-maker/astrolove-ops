@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Magaza bolumleri (Serdar 28 Ara 2026 13:53, 20 ad; onceki 24 Ara, 15 ad). Liste: magaza_bolumleri.json, sirasi magazadaki siradir ("eski": ayni numaranin onceki adlari; "varsa": yalniz canlida varsa beklenir, acilmaz;
+"""Magaza bolumleri (Serdar 1 Oca 2027 00:09, 20 bolumun 7 adi yenilendi; onceki 28 Ara 20 ad, 24 Ara 15 ad). Liste: magaza_bolumleri.json, sirasi magazadaki siradir ("eski": ayni numaranin onceki adlari; "varsa": yalniz canlida varsa beklenir, acilmaz;
 "bosalan": ilanlari tasinan, bos kalinca musteriye gorunmeyen, silinmeyen bolum; "yersiz": 20 bolumde yeri olmayan, henuz yayinda olmayan urun planlari). 
-Geri alma: --liste geri (magaza_bolumleri_geri_20261228.json: 28 Ara'daki adlar); canli liste dosyasi degismez.
+Geri alma: --liste geri (magaza_bolumleri_geri_20261231.json: 30 Ara 2026 adlari); canli liste dosyasi degismez.
 Her kosuda: ana bolumler ve takvim disindaki bolumlerde yayindaki ilan sayisi, listemizden orada olmasi beklenenle ayni olmali; degilse yaz modu ilk yazimdan once DURUR.
 
   --mod kuru : SALT OKUMA. Canli bolumler, yapilacak ad degisikligi / yeni bolum / ilan tasima: PLAN.json.
   --mod yaz  : --confirm MAGAZA_BOLUM_YAZ (is akisinda serdar-yayin onayi) + --ilan <no> (pilot) | hepsi. Sira: once musteriye gorunmeyen iki noktali bir ad denenir (ad, numara ve sira geri okunur; Etsy
                kabul etmezse baska hicbir sey degismemis olur), eksik bolum acilir (en uzun ad once), bos bolumlerin, en son da gorunen bolumlerin adi degisir (bolum SILINMEZ, numarasi ayni kalir), YALNIZ YAYINDAKI ilanin YALNIZ bolumu degisir. Her adim geri okunur; ilanin baska alani degisirse DUR. Yeniden kosulabilir: yapilmis adim atlanir.
+"tasima_onay" (listede varsa): Serdar'in onayladigi tasimalar, {ilan: bugunku bolum no}. Tasinacak ilan bu listede yoksa ya da baska bolumdeyse yaz modu ilk yazimdan once DURUR; ad degisecekken ya da onayli ilanlardan hicbiri tasinmamisken ilan=hepsi de DURUR (once pilot).
 Basili ilan (ilan_plani) ancak yeni bolum numarasi kendi planinda "bolum_yeni" olarak yaziliysa tasinir; yoksa ilanin kendi araci onu taniyamaz.
 Taslaga ASLA yazilmaz: updateListing taslagi yayina alir (CLAUDE.md). Bolum sirasi (rank) API'den yazilamaz, Etsy sayfasindan ayarlanir.
 Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
@@ -23,7 +24,7 @@ import ana_ilan_ac as A  # noqa: E402
 
 E = A.E
 CONFIRM = "MAGAZA_BOLUM_YAZ"
-LISTELER = {"guncel": "magaza_bolumleri.json", "geri": "magaza_bolumleri_geri_20261228.json"}
+LISTELER = {"guncel": "magaza_bolumleri.json", "geri": "magaza_bolumleri_geri_20261231.json"}
 LISTE = Path(__file__).with_name(LISTELER["guncel"])
 IDLER = {59765723: ("dijital78_ids.csv",), 60204164: ("pod78_ids.csv",), 62121264: ("tek_burc12_ids.csv",)}          # bolum no (ad degisir, numara degismez) -> icinde olmasi beklenen ilan numaralari; bosalan bolumde yalniz listedeki ilanlar beklenir
 SAYIMSIZ = {*IDLER, 62117850}          # cok ilanli bolumler (takvim: 78 cift takvimi listede yok); digerlerinde canli sayi listeyle birebir ayni olmali
@@ -65,6 +66,12 @@ def planlar():
 def plansiz():
     """Bolumu secilmemis urun planlari."""
     return sorted(planlar() - {u for b in liste() for u in b.get("planlar", [])})
+
+
+def onay_farki(tasinacak, ilan):
+    """Onayli tasima listesine uymayan ilanlar: {ilan: (canli bolum, onaylanan bolum | None)}. Listede "tasima_onay" yoksa (geri alma) bos."""
+    onay = json.loads(LISTE.read_text(encoding="utf-8")).get("tasima_onay")
+    return {} if onay is None else {i: (ilan[i].get("shop_section_id"), onay.get(i)) for i in tasinacak if onay.get(i) is None or ilan[i].get("shop_section_id") != onay[i]}
 
 
 class Istemci(A.Istemci):
@@ -243,9 +250,10 @@ def main(argv=None):
     tasinacak = [i for i, L in ilan.items() if L["state"] == "active" and L.get("shop_section_id") != (simdi[hedef_ad[i]] or {}).get("shop_section_id")]
     bekleyen = {i: L["state"] for i, L in ilan.items() if L["state"] != "active"}
     A.kaydet(a.out, "YEDEK.json", dict(bolumler=canli, ilanlar=ilan))
+    onaysiz = onay_farki(tasinacak, ilan)
     unut, fark = unutulan(api, shop, B, canli), sayim_farki(B, canli, ilan)
     A.kaydet(a.out, "PLAN.json", dict(canli={k: dict(no=v["shop_section_id"], sira=v.get("rank"), ilan=v.get("active_listing_count")) for k, v in canli.items()}, ad_degisecek=degis, acilacak=ac,
-                                      tasinacak={i: hedef_ad[i] for i in tasinacak}, yayinda_degil=bekleyen, listede_olmayan=unut, sayim_farki=fark, bolumsuz_plan=plansiz()))
+                                      tasinacak={i: hedef_ad[i] for i in tasinacak}, yayinda_degil=bekleyen, listede_olmayan=unut, sayim_farki=fark, onaysiz_tasima=onaysiz, bolumsuz_plan=plansiz()))
     E.log(f"PLAN ({a.liste}): ad {degis} | yeni {ac} | tasinacak {tasinacak} | yayinda degil (dokunulmaz) {len(bekleyen)} | kota {api.remaining}")
     for x in unut:
         E.log(f"::warning::listede olmayan yayindaki ilan: {x}")
@@ -256,8 +264,15 @@ def main(argv=None):
         E.log(f"::warning::bolumu secilmemis urun plani: {plansiz()}")
     if fark:
         E.log(f"::warning::bolumde listemizde olmayan yayindaki ilan var (canli sayi, beklenen): {fark}")
+    if onaysiz:
+        E.log(f"::warning::onayli tasima listesine uymayan ilan (canli bolum, onaylanan): {onaysiz}")
     if a.mod == "kuru":
         return 0
+    if onaysiz:
+        A.dur(f"onayli tasima listesine uymayan ilan (canli bolum, onaylanan): {onaysiz}; hicbir sey yazilmadi")
+    onay = json.loads(LISTE.read_text(encoding="utf-8")).get("tasima_onay") or {}
+    if onay and a.ilan == "hepsi" and (degis or set(onay) <= set(tasinacak)):          # pilotun adlari yazilip ilani tasinmadan kesilirse de once pilot
+        A.dur("ad degisecek ya da onayli ilanlarin hicbiri tasinmamis: once tek ilanla (pilot) kosulur, hepsi degil; hicbir sey yazilmadi")
     if fark:
         A.dur(f"bolumde beklenmeyen yayindaki ilan sayisi (canli, beklenen): {fark}; hicbir sey yazilmadi")
     sec_ = tasinacak if a.ilan == "hepsi" else [i for i in tasinacak if i == a.ilan]

@@ -1,5 +1,5 @@
 name: magaza-bolum
-# Magaza bolumleri: 20 ad (Serdar 28 Ara 2026 13:53; onceki 15 ad 24 Ara, Soru 231; Etsy yazimi ayrica GitHub onayi). Betik: scripts/etsy/magaza_bolum.py, liste magaza_bolumleri.json.
+# Magaza bolumleri: 20 bolum (Serdar 1 Oca 2027 00:09, 7 yeni ad; onceki 28 Ara 20 ad; 15 ad 24 Ara, Soru 231; Etsy yazimi ayrica GitHub onayi). Betik: scripts/etsy/magaza_bolum.py, liste magaza_bolumleri.json.
 # kuru: SALT OKUMA, plani yazar. yaz: ad degistir, eksik bolumu ac, yayindaki ilanin yalniz bolumunu degistir (confirm MAGAZA_BOLUM_YAZ + Serdar onayi). Taslaga dokunmaz.
 # Cikti: Drive ASTROLOVE/TEMP/MAGAZA_BOLUM.
 permissions:
@@ -11,7 +11,7 @@ on:
       mod: {description: "kuru | yaz", required: true, type: choice, options: [kuru, yaz], default: kuru}
       confirm: {description: "yaz: MAGAZA_BOLUM_YAZ", required: false, default: ""}
       ilan: {description: "yaz: tasinacak ilan no (pilot) | hepsi", required: false, default: ""}
-      liste: {description: "guncel | geri (28 Ara 2026'daki adlara doner)", required: false, type: choice, options: [guncel, geri], default: guncel}
+      liste: {description: "guncel | geri (30 Ara 2026'daki 20 ada doner)", required: false, type: choice, options: [guncel, geri], default: guncel}
 jobs:
   serdar-onay:
     # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yaz + confirm MAGAZA_BOLUM_YAZ (magaza bolumleri)

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""YAYINDAKI ilanda GALERI gorsellerini (2. ve sonrasi) sirasi ve alt metniyle degistirir: Ay Posteri, Merkur, Akrep dijital + poster (Serdar 24 Ara 2026 18:32 "Evet",
-Soru 233); Venus-Mars, Kapi Askilari, Takimyildiz (30 Ara, yazimi ayri onay bekler); Boga-Basak takvimi (31 Ara: yalniz 13. gorsel, 1500 px). Kapak, film, yazi, fiyat ve planda olmayan gorseller okunur ama yazilmaz; baska alana yazma
-yolu yoktur. Plan: galeri.json. Planda "dosya" varsa (yalniz Venus-Mars) INDIRME DOSYALARI da degisir: dijital_ilan_ac.dosya_degistir ile, gercek Etsy'de denenmis yoldan (bu ilanin
+"""YAYINDAKI ilanda GALERI gorsellerini (2. ve sonrasi; yalniz Our Chord'da kapak da) sirasi ve alt metniyle degistirir: Ay Posteri, Merkur, Akrep dijital + poster (Serdar 24 Ara 2026 18:32 "Evet",
+Soru 233); Venus-Mars, Kapi Askilari, Takimyildiz (30 Ara, yazimi ayri onay bekler); Boga-Basak takvimi (31 Ara: yalniz 13. gorsel, 1500 px); Our Chord (31 Ara: KAPAK dahil 7 gorsel ve indirme dosyalari, yazimi ayri onay bekler). Baska ilanda kapak ve yazi, hepsinde film, fiyat ve planda olmayan gorseller okunur ama yazilmaz; baska alana yazma
+yolu yoktur. Plan: galeri.json. Planda "dosya" varsa (Venus-Mars, Our Chord) INDIRME DOSYALARI da degisir: dijital_ilan_ac.dosya_degistir ile, gercek Etsy'de denenmis yoldan (bu ilanin
 taslaginda 28 Ara'da 5 dosya, temiz). En ondeki eski dosya silinir, yenisi sona eklenir; liste hicbir an n - 1 dosyanin altina inmez.
+Planda "metin" varsa (yalniz Our Chord) BASLIK + ACIKLAMA da tek istekte degisir, gorsellerden ONCE: canlidaki ikisi plandaki bir tarafla birebir ayni ve ilan cevirisiz degilse hicbir sey yazilmaz (geri dahil: metin panelden elle degismisse gorsel ve dosyalar da durur, bilerek).
 
   --mod kuru : SALT OKUMA. Yedek (ILK.json) + dosya, kayit ve canli karsilastirmasi (PLAN.json).
   --mod yaz  : --confirm GALERI_YAZ (is akisinda serdar-yayin onayi). Her gorsel kendi sirasinin USTUNE yazilir (overwrite; ayni iki Akrep ilaninda 24 Ara'da calisti):
@@ -45,10 +46,69 @@ class Istemci(F.Istemci):
         super()._izin(m, yol, veri, params)
 
 
+def metin_denetle(H, P, api, hedef):
+    """Canlidaki baslik + aciklama plandaki bir tarafla birebir ayni mi -> degisecek mi. Tutmuyorsa ya da ilanda ceviri varsa DUR (yeni metinle celisirdi)."""
+    if not P.get("metin"):
+        return False
+    t = metin_tarafi(H["ilan"], P)
+    if not t:
+        dur("canlidaki baslik ya da aciklama plandakilerden biri degil (elle degismis olabilir); elle bakilmali")
+    if t == hedef:
+        return False
+    x = next((x for x in (api.get("/listings/batch", params={"listing_ids": P["ilan"], "includes": "translations"}) or {}).get("results") or [] if str(x.get("listing_id")) == P["ilan"]), {})
+    dil = x.get("language")                              # ilanin kendi dili de kayitta durur ("en-US"); o ceviri sayilmaz
+    if not dil or not isinstance(x.get("translations"), (dict, list)) or x["translations"] and isinstance(x["translations"], list):      # eksik alan "ceviri yok" sanilmasin (bos liste = yok)
+        dur(f"ilanin ceviri kaydi okunamadi: dil {dil}, {str(x.get('translations'))[:100]}")
+    ceviri = sorted(d for d, v in dict(x["translations"]).items() if d != dil and isinstance(v, dict) and any(v.get(a) for a in ("title", "description")))
+    if ceviri:
+        dur(f"ilanda ceviri var ({ceviri}); yeni metinle celisirdi")
+    metin_yasak(P, hedef)                                # kuru kosu da gorsun
+    return True
+
+
+def metin_yasak(P, hedef):
+    m = P["metin"][hedef]
+    with K.beyan(m["aciklama"]):
+        if E.metin_yasak_kapisi("PATCH", f"/listings/{P['ilan']}", data={"title": m["baslik"], "description": m["aciklama"]}, mod="ENGEL"):
+            dur("yeni metinde yasak ifade var")
+
+
+def metin_tarafi(L, P):
+    """Baslik ile aciklama BIRLIKTE hangi taraf; degilse None."""
+    return next((t for t in ("eski", "yeni") if K.duz(L.get("title")) == P["metin"][t]["baslik"] and K.duz(L.get("description")) == P["metin"][t]["aciklama"]), None)
+
+
+def metin_yaz(api, shop, P, hedef):
+    """Baslik + aciklama tek PATCH. Hemen once durum yeniden okunur (taslaga giden guncelleme onu yayina alirdi). Sonucu geri okuma soyler; tutmazsa DUR, gorsel ve dosyaya gecilmez."""
+    lid, m, hata = P["ilan"], P["metin"][hedef], None
+    yol, veri = f"/shops/{shop}/listings/{lid}", {"title": m["baslik"], "description": m["aciklama"]}
+    L = api.get(f"/listings/{lid}")
+    if L.get("state") != "active":
+        dur(f"{lid} yayinda degil: {L.get('state')}; metin yazilmadi")
+    if metin_tarafi(L, P) in (None, hedef):
+        dur("baslik ya da aciklama on kontrolden sonra degisti; yazilmadi")
+    metin_yasak(P, hedef)
+    with K.beyan(m["aciklama"]):
+        try:
+            api.bir("PATCH", yol, veri, lambda: api.patch(yol, veri))
+        except (SystemExit, Exception) as e:  # noqa: BLE001  cevap kaybolmus olabilir
+            hata = f"{type(e).__name__}: {str(e)[:200]}"
+            E.log(f"::warning::metin yazimi cevabi: {hata}")
+    for i in range(K.TUR):
+        i and time.sleep(K.BEKLE_SN)
+        try:
+            if metin_tarafi(api.get(f"/listings/{lid}"), P) == hedef:
+                E.log(f"  baslik + aciklama degisti ({hedef})")
+                return
+        except (SystemExit, Exception) as e:  # noqa: BLE001
+            E.log(f"::warning::metin geri okuma: {str(e)[:200]}")
+    dur(f"baslik + aciklama beklendigi gibi degismedi (yazim cevabi {hata or 'sorunsuz'}); gorsel ve dosyalara gecilmedi. Canli ilana bakilmali, sonra yeniden kosulur")
+
+
 def istek(P):
     """Bir ilan icin en kotu istek (5xx okuma tekrarlari haric): on okuma + gorsel basina 1 okuma + 3 deneme + geri okumalar + renk bagi 3 + son okumalar;
-    indirme dosyasi varsa: ilk okumalar + dosya basina 2 durum okumasi + silme (3 deneme) + yukleme + iki kez geri okuma; kesin rette tekrar denemeler."""
-    return 7 + len(P["gorsel"]) * (4 + K.TUR) + 3 + 7 * K.TUR + (1 + DOSYA_DENEME * (D.OKU_TUR + 5) + len(P["dosya"]["yeni"]) * (6 + 2 * D.OKU_TUR) if P.get("dosya") else 0)
+    indirme dosyasi varsa: ilk okumalar + dosya basina 2 durum okumasi + silme (3 deneme) + yukleme + iki kez geri okuma; kesin rette tekrar denemeler; metin varsa: ceviri + durum okumasi, 3 deneme, geri okumalar."""
+    return 7 + len(P["gorsel"]) * (4 + K.TUR) + 3 + 7 * K.TUR + (1 + DOSYA_DENEME * (D.OKU_TUR + 5) + len(P["dosya"]["yeni"]) * (6 + 2 * D.OKU_TUR) if P.get("dosya") else 0) + (2 + 3 + K.TUR if P.get("metin") else 0)
 
 
 def dosyalar(klasor, P):
@@ -185,6 +245,10 @@ def ozet(H, P):
     alan |= {"aciklama": H["ilan"].get("description"), "oteki gorseller": [g for i, g in enumerate(F.gorseller(H), 1) if str(i) not in P["gorsel"]]}
     if P.get("dosya"):
         alan.pop("dosya")                                # planla karsilastirilir (son_hal)
+    if P.get("metin"):
+        alan.pop("ilan.title")
+        alan.pop("aciklama")
+        alan.pop("ilan.url", None)                       # adresin sonu basliktan turer
     return {a: hashlib.sha256(json.dumps(v, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16] for a, v in alan.items()}
 
 
@@ -266,6 +330,8 @@ def son_hal(api, shop, P, k, hedef, T, out):
         asil += ["renk bagi"] * (F.bag(S["renk_gorsel"]) != hedef_bag(T, P, k))
         if P.get("dosya"):
             asil += ["indirme dosyalari"] * ([(x.get("filename"), x.get("size_bytes")) for x in sorted((S["dosya"] or {}).get("results") or [], key=lambda x: x.get("rank") or 0)] != [(f["dosya"], f["bayt"]) for f in P["dosya"][hedef]])
+        if P.get("metin"):
+            asil += ["baslik / aciklama"] * (metin_tarafi(S["ilan"], P) != hedef)
         kotu = asil + sorted(a for a in {*T["ozet"], *o} if T["ozet"].get(a) != o.get(a))
         if not kotu:
             break
@@ -280,13 +346,15 @@ def son_hal(api, shop, P, k, hedef, T, out):
 def uygula(api, shop, P, k, hedef, G, I, out):
     H = K.oku(api, shop, P["ilan"])
     kaydet(out, "ONCE.json", H)
-    is_, dosya = denetle(H, P, k, hedef, shop), dosya_denetle(H, P, k, hedef)
+    is_, dosya, metin = denetle(H, P, k, hedef, shop), dosya_denetle(H, P, k, hedef), metin_denetle(H, P, api, hedef)
     T = k.d.get("taban") or dict(kimlik=kayitli(P, k), bag=[list(x) for x in F.bag(H["renk_gorsel"])], ozet=ozet(H, P))
-    if (is_ or dosya) and "taban" not in k.d:
+    if (is_ or dosya or metin) and "taban" not in k.d:
         k.yaz(listing_id=P["ilan"], kimlik=kayitli(P, k), taban=T)
     for s in is_:                                        # yedek: degisecek gorsellerin asillari kosu klasorune
         Path(out, "eski").mkdir(parents=True, exist_ok=True)
         shutil.copyfile(G[s]["eski"], Path(out, "eski", f"{s}.jpg"))
+    if metin:
+        metin_yaz(api, shop, P, hedef)
     try:
         for s in is_:
             gorsel_yaz(api, shop, P, k, s, hedef, G[s][hedef])
@@ -298,7 +366,7 @@ def uygula(api, shop, P, k, hedef, G, I, out):
     if dosya:
         dosya_yaz(api, shop, P, k, hedef, I)
     son_hal(api, shop, P, k, hedef, T, out)
-    E.log(f"  {P['ilan']} PASS: degisen gorseller {is_ or 'yok (zaten)'}{', indirme dosyalari degisti' if dosya else ''}; baska alan degismedi | kota {api.remaining}")
+    E.log(f"  {P['ilan']} PASS: degisen gorseller {is_ or 'yok (zaten)'}{', indirme dosyalari degisti' if dosya else ''}{', baslik + aciklama degisti' if metin else ''}; baska alan degismedi | kota {api.remaining}")
 
 
 def main(argv=None):
@@ -336,6 +404,8 @@ def main(argv=None):
             T[u]["yazilacak"] = denetle(H, P, kayit[u], hedef, shop)
             if P.get("dosya"):
                 T[u]["indirme"] = dosya_denetle(H, P, kayit[u], hedef)
+            if P.get("metin"):
+                T[u]["metin"] = metin_denetle(H, P, api, hedef)
         except SystemExit as e:
             if a.mod != "kuru":
                 raise

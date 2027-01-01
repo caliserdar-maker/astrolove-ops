@@ -88,6 +88,19 @@ def birim():
             ic = E.beyan_var(AN, "en")
         ic2 = E.beyan_var(AN, "en")
     k("A13 baglam ic ice: dis with bitene kadar acik, sonra kapanir", ic and ic2 and not E.beyan_var(AN, "en") and E._ARTWORK_KABUL[0] == 0)
+    # KISA BEYAN (Serdar 1 Oca 2027 09:28 TR "ok"): yalniz birebir cumle, kendi satirinda
+    KB = "Designed by AstroLoveArt with the help of AI tools."
+    yaz_ = lambda t: gecer("PATCH", "/shops/1/listings/4647665612", data={"description": t})          # noqa: E731
+    k("A14 kisa beyan: kendi satirinda birebir gecer (son satir, ortada, CRLF, HTML varligi)",
+      E.AI_BEYAN_KISA == {"en": KB} and all(yaz_(t) for t in ("x\n\n" + KB, "x\n" + KB + "\ny", "x\r\n" + KB + "\r\n", "x\n" + KB.replace(" ", "&#32;", 2)))
+      and not E.beyan_on_kontrol(en_yeni="x\n" + KB))
+    k("A14b kisa beyan: degismis, eksik, baska cumlenin icindeki ya da bolunmus hali FAIL",
+      not any(yaz_("x\n" + t) for t in ("", KB[:-1], KB.lower(), KB.replace("AI tools", "tools"), KB.replace("the help of ", ""), "Not " + KB, KB + " Not true.", "* " + KB,
+                                       KB.replace("AstroLoveArt", "AstroLove"), KB.replace(" with", "\nwith"), "Designed by AstroLoveArt.", KB.replace(" ", ""), "Not\u2028" + KB, "Not\x0b" + KB, "Not true:&#10;" + KB)))
+    with E.artwork_kabul_dijital():
+        u2 = E.beyan_var("x\n" + KB, "en")
+    k("A14c kisa beyan: RU cevirisinde, tanimsiz dilde ve U2 dijital baglaminda sayilmaz",
+      not u2 and not any(gecer("PUT", f"/shops/1/listings/123/translations/{x}", data={"description": "x\n" + KB}) for x in ("ru", "de")))
     yd = (KOK / "scripts/kapak78/yd_kapak_yukle.py").read_text(encoding="utf-8")
     agac = ast.parse(yd)
     # 6c (Serdar 1 Kas): YD tek geciste RU da yazilir; YALNIZ api.put ile (Etsy._call: ru_yazim_kapisi + ai_beyan_kapisi), dogrudan HTTP yok;
