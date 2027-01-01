@@ -42,6 +42,9 @@ Koşarken okunmayan iki alan: özellikler ve indirme dosyaları (toplu ucu yok, 
 
 ## Yazımdan sonra
 
-Öbür araçlar kapağı numarasıyla tanır: `KAYIT.json`'daki yeni numaralar ana planlara ve çift poster kayıtlarına (`CIFT_POSTER/DURUM`, `cift_poster_toplu.json`) işlenmeden galeri, film ve poster metni işleri bu ilanlarda durur. `anlasilir-metin` is=metin ve is=dosya durmaz (test_magaza_kapak ve test_anlasilir_metin'de denendi).
+- **Poster ve çift dijital metni** (`ceviri-guncelle`): koşu, yeni numaraları `KAYIT.json`'dan kendisi alır (`kapak_kayit_ekle.py`; yalnız yerel kopyaya ekler). Koşudan önce yeni kapakların üstündeki yazı bir kez okutulup main'e konur: `gorsel_yazi_oku.py --koyu <kapak klasörü>` → `data/ilan_kapisi/gorsel_yazi.json`. Kaydı ya da yazısı olmayan kapakta ilan kapısı durdurur. Kapı kapağın doğru ilanın kapağı olduğuna bakmaz; buna kapak yazılmadan önce bakılır (okunan yazıda ilanın burç adları ve yasak söz).
+- **Elle değişen ya da `geri` ile eskisine dönen kapak** (geri alınanın numarası da yenidir): `MAGAZA_KAPAK/ELLE.json` `{ilan: {"no": görsel no, "sha256": onaylı kapak dosyasının özeti}}`; canlı kapağın o dosya olduğu görüldükten sonra hazırlanır; dosyanın yazısı da okunmuş olmalı.
+- **Galeri, film ve kapak-hediye** araçları eski kapağı bekler: planları yeni kapağa göre kurulmadan koşulmaz. Yeni numaralar Drive'daki `CIFT_POSTER/DURUM`'a yazılmaz: `cift-poster-toplu` tanımadığı kapakta durur, numarayı orada bulsaydı eski kapağı geri yazardı.
+- `anlasilir-metin` is=metin ve is=dosya durmaz (test_magaza_kapak ve test_anlasilir_metin'de denendi).
 
 `KAYIT.json` bu işin tek kaydıdır, silinmez. Kaybolursa koşu başlamaz (`KAYIT_VAR.txt`); numaralar koşu çıktılarındaki `RAPOR.json` ve logdaki `KAYIT` satırlarından elle kurulur.

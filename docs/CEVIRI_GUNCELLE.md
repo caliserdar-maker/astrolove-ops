@@ -1,6 +1,6 @@
 # Çeviri ve metin güncelleme (ceviri-guncelle.yml)
 
-Yayındaki 78 çift poster ve 36 çift dijitalin açıklaması, **İngilizce dahil 10 dilde**, posterlerde sipariş kutularının yönergesi ve **21 posterde başlık + 13 etiket**. Başka alan yazılmaz. Canlıya yazım onayı YOK (30 Ara 2026); her `yaz` ve `geri` koşusu Serdar'ın onayını ister.
+Yayındaki 78 çift poster ve 36 çift dijitalin açıklaması, **İngilizce dahil 10 dilde**, posterlerde sipariş kutularının yönergesi ve **21 posterde başlık + 13 etiket**. Başka alan yazılmaz. 78 poster için yazım sözü: Serdar 1 Oca 2027 23:29 "kafa yettiği kadar yapılır, onun onayını da ver"; her `yaz` ve `geri` koşusu Serdar'ın onayını ister.
 
 | Ne | Nerede | Kaynak |
 |---|---|---|
@@ -14,11 +14,11 @@ Yayındaki 78 çift poster ve 36 çift dijitalin açıklaması, **İngilizce dah
 | 23: "for our Etsy shop" yerine "for our shop" | 114 ilan | aynı |
 | 24: ilk cümle "PERSONALIZED DIGITAL FILE, made for your order. ..." | 36 dijital | aynı |
 
-20-24, 26, 27 ve kutular için Serdar kararı henüz yok (Merkez istedi); yazım onayında açıkça söylenir.
+20-24, 26, 27 ve kutuları Merkez istedi; bunlar GitHub onayından önce Serdar'a tek tek söylenir.
 
 1. `prova` (salt okuma): canlı metnin ve kutuların plandaki eski hâlle aynı olduğunun ilk ölçümüdür. PASS değilse yazım yok.
-2. `yaz`, grup `poster_deneme` (tek ilan, 21'den biri: Kova-Oğlak, 4570126104). Başlık ve etiketler de gözle kontrol edilir. Canlı sayfaya İngilizce ve en az bir çeviride bakılır, teslim tarihine de. Çevirilere daha önce link yazılmadı: Etsy'nin link satırlarını değiştirip değiştirmediği bu ilanda ölçülür. Tam geçmeden öbür gruplara geçilmez.
-3. `poster_yeni` (20) ve `poster_kalan` (57) için **ikisinin de** `prova`sı PASS olmadan hiçbirinin yazımı başlamaz; sonra ikisi **aynı gün** yazılır (30 günlük kıyas aynı gün başlar). `dijital_deneme` ve `dijital` kapalıdır (plandaki `bekle`): 3 Şubat 2027 kararından sonra, ilk cümle planın 8. bölümüne göre yeniden kurulup incelenince açılır.
+2. `yaz`, grup `poster_deneme` (tek ilan, 21'den biri: Kova-Oğlak, 4570126104). Başlık ve etiketler de gözle kontrol edilir. Canlı sayfaya İngilizce ve en az bir çeviride bakılır, teslim tarihine de. Çevirilere daha önce link yazılmadı: Etsy'nin link satırlarını değiştirip değiştirmediği bu ilanda ölçülür. Gruplar ayrı ayrı yazılırsa tam geçmeden öbür gruplara geçilmez (tek onaylı `poster_hepsi` için 3. maddeye bak).
+3. `poster_yeni` (20) ve `poster_kalan` (57) için **ikisinin de** `prova`sı PASS olmadan hiçbirinin yazımı başlamaz; sonra ikisi **aynı gün** yazılır (30 günlük kıyas aynı gün başlar). `poster_hepsi` hak yetmeyince iki güne bölünür: başlığı değişen 21 ilan ilk gün biter, hangi ilanın hangi gün yazıldığı koşu çıktısındaki `RAPOR.json`'dadır ve 30 günlük kıyasa işlenir. **Tek onay (Serdar 1 Oca 2027 22:25 "Evet", 23:29 "kafa yettiği kadar yapılır"):** grup `poster_hepsi`, aynı 78 ilan aynı sırayla (önce Kova-Oğlak, sonra 20, sonra 57). Hepsinin provası geçmeden hiçbirine yazılmaz; her ilan geri okunur, ilk farkta koşu durur; kalan hak 80'in altına inince yarım ilan bırakmadan durur (koşu kırmızı biter, `KOTA YETMEDI`), yeni koşu ve yeni onayla kaldığı yerden sürer. Biten ilan sonraki koşuda yalnız provada okunur, ek hak harcamaz. Koşu hakkı ~80'e kadar kullanır: aynı gün `geri` için hak kalmayabilir. İlk ilanın canlı sayfasına yazım sürerken bakılır (koşu beklemez; sayfa kötüyse koşu iptal edilir, yarım kalan ilan `geri` ya da yeni `yaz` ile tamamlanır). `geri`den sonra yeniden `yaz`dan önce `kontrol hedef=eski` PASS görülür. `dijital_deneme` ve `dijital` kapalıdır (plandaki `bekle`): 3 Şubat 2027 kararından sonra, ilk cümle planın 8. bölümüne göre yeniden kurulup incelenince açılır.
 4. Her yazımdan sonra ayrı koşuda `kontrol`. Çıktıdaki `SONRA/` klasörü o ilanların yeni yedeğidir.
 
 - İstek (sahte mağaza ölçümü): poster başına 24, dijital başına 22, grup başına 2. 78 poster 1.878, 36 dijital 796; `prova` ve `kontrol` grup başına 2'şer.

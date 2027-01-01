@@ -253,7 +253,7 @@ def grup_oku(api, shop, G):
 
 
 def prova(api, shop, G, a, yazi):
-    """Butun grubu inceler; toplu okumada tutmayan ilan kendi uclarindan bir kez daha okunur, son soz onun. -> (kayitlar, kotu ilanlar)"""
+    """Butun grubu inceler; toplu okumada tutmayan ilan kendi uclarindan bir kez daha okunur, son soz onun. -> (kotu ilanlar, butun parcalari zaten yeni, oteki alanlari da yedekteki gibi olan ilanlar)"""
     K_, kotu, ozet_ = grup_oku(api, shop, G), {}, {}
     for i, P in G:
         d = oku_json(Path(a.durum, P["aile"], i + ".json"))
@@ -269,7 +269,12 @@ def prova(api, shop, G, a, yazi):
     n = sum(len(x["yazilacak"]) for x in ozet_.values())
     kaydet(Path(a.out, "PROVA.json"), dict(ilanlar=ozet_, yazilacak_ceviri=n, kota=api.remaining))
     E.log(f"PROVA: {len(G) - len(kotu)}/{len(G)} ilan PASS | yazilacak metin {n} | kota {api.remaining}")
-    return K_, kotu
+    bitti = set()
+    for i, P in G:                                         # kontrol modunun olcusu; yedegi eksik ya da farki olan ilan yaz'da bastan okunur ve durdurur
+        y = oku_json(Path(a.yedek, i + ".json"))
+        if ozet_[i]["sonuc"] == "PASS" and not ozet_[i]["yazilacak"] and y.get("_alan") and all(y.get(d) and imza(P, y[d]) == P["eski"][d] for d in diller(P)) and not farklar(K_[i], P, "yeni", y) + alan_farki(K_[i]["ilan"], y["_alan"]):
+            bitti.add(i)
+    return kotu, bitti
 
 
 # ---------------------------------------------------------------- yazim
@@ -405,10 +410,14 @@ def geri_oku(api, shop, lid, P, a, once, alan, hedef, yazilan, tur=6):
         dur(f"geri okuma tutmadi: {k}; metin geri moduyla eski haline doner" + ("; alan_ ile baslayan farki arac GERI ALMAZ: baska gruba gecilmez, Serdar'a yazilir" if any(x.startswith("alan_") for x in k) else ""))
 
 
-def yaz(api, shop, G, a, geri):
+def yaz(api, shop, G, a, geri, bitti=frozenset()):
+    """bitti: bu kosunun provasinda bitmis ve farksiz okunan ilanlar; bir daha okunmaz (ilan basina 12 istek az)."""
     rapor, rc = {}, 0
     for i, P in G:
         ad = f"{P['cift']} {i}"
+        if i in bitti:
+            rapor[ad] = "ZATEN TAMAM"
+            continue
         if api.remaining is None:
             api.get(f"/listings/{i}")                      # kalan kota basligi
         api.kota_kapisi(ad)
@@ -474,13 +483,14 @@ def main(argv=None):
     api = Istemci(store)
     if a.mod == "kontrol":
         return kontrol(api, shop, G, a)
+    bitti = frozenset()
     if a.mod != "geri":
-        _, kotu = prova(api, shop, G, a, K.yazilar())
+        kotu, bitti = prova(api, shop, G, a, K.yazilar())
         if kotu:
             dur(f"{len(kotu)} ilan tutmadi; hicbir ilana yazilmadi")
         if a.mod == "prova":
             return 0
-    return yaz(api, shop, G, a, a.mod == "geri")
+    return yaz(api, shop, G, a, a.mod == "geri", bitti)
 
 
 if __name__ == "__main__":
