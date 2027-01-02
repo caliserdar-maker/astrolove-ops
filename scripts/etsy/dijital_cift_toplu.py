@@ -179,6 +179,8 @@ def kapak_tani(P, Y, d, a, geri):
 def yaz(api, shop, isler, a, geri):
     rapor, rc = [], 0
     uzak = lambda P: f"{a.durum_uzak}/{P['ilan']}.json" if a.durum_uzak else None     # noqa: E731
+    for P, (Y, _, _) in isler:                             # kapak kaydi tutmayan ilan varsa ILK yazimdan once DUR
+        kapak_tani(P, Y, {}, a, geri)
     for P, (Y, yeni, eski) in isler:
         sec(P)
         api.lid = P["ilan"]

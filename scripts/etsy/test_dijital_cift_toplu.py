@@ -631,14 +631,19 @@ for ad in [x for x in ASIL["gruplar"] if x != "1"]:
     oc = ad in "456"                                       # 1 Ocak kapagi: numarasi yazimda ve geri donuste hic degismez
     kontrol(f"grup {ad}: {len(P)} ilan yazilir, geri okunur, yedege doner; {'kapak yerinde' if oc else 'kapak yenilenir'} {r}", r == [0, 0, True, oc, 0, 0, True, oc, 0, 0, oc])
     if oc:
-        K0 = json.loads(Path(d, "KAYIT.json").read_text())
         for ne, boz in (("kayit yok", lambda x: {}), ("baska numara", lambda x: {**x, "yeni": {**x["yeni"], "no": 5}}), ("baska dosya", lambda x: {**x, "yeni": {**x["yeni"], "sha256": "0" * 64}}), ("yarim yukleme", lambda x: {**x, "suren": {"no": 1}})):
             m, d = kur(grup=ad)
             j = json.loads(Path(d, "KAYIT.json").read_text())
-            j["ilan"][P[0]["ilan"]] = boz(j["ilan"][P[0]["ilan"]])
+            x = P[1]["ilan"]                               # ortadaki ilan: ondan oncekine de yazilmamali
+            j["ilan"][x] = boz(j["ilan"][x])
             Path(d, "KAYIT.json").write_text(json.dumps(j))
             x = str(kos(m, "yaz", d, grup=ad))
             kontrol(f"grup {ad}: magaza-kapak kaydi tutmuyor ({ne}): yazim yok", "1 Ocak kapagi ayni degil" in x and not any(yazimlar(m).values()) and kos(m, "prova", d, grup=ad) == 1)
+        m, d = kur(grup=ad)
+        eski_alt, T.TOPLU["ornek_kapak"]["alt"] = T.TOPLU["ornek_kapak"]["alt"], "Another cover"
+        x = str(kos(m, "yaz", d, grup=ad))
+        T.TOPLU["ornek_kapak"]["alt"] = eski_alt
+        kontrol(f"grup {ad}: kapagin alt metni plandaki degil: yazim yok", "1 Ocak kapagi ayni degil" in x and not any(yazimlar(m).values()))
 
 # --- yalniz ceviri: 26 Ara'da fazla sozle yenilenmis Yengec-Oglak
 P = [p for p in HEPSI if p["cift"] in YALNIZ]
@@ -704,6 +709,8 @@ for mod, bek in (("prova", True), ("yaz", True), ("kontrol", False), ("geri", Fa
 KAPI["dur"] = False
 
 # --- is akisi
+_Y = (Path(__file__).resolve().parents[2] / ".github/workflows/dijital-cift-toplu.yml").read_text(encoding="utf-8")
+kontrol("is akisi: grup 4-6'da magaza-kapak kaydi iner ve betige verilir", 'case "$GRUP" in 4|5|6) rclone copyto "gdrive:ASTROLOVE/TEMP/MAGAZA_KAPAK/KAYIT.json" _work/KAYIT.json; test -s' in _Y and "--kapak-kayit _work/KAYIT.json" in _Y)
 W = "(inputs.mod == 'yaz' && inputs.confirm == 'DIJITAL_TOPLU_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'DIJITAL_TOPLU_GERI')"
 YML = (KOK / ".github" / "workflows" / "dijital-cift-toplu.yml").read_text(encoding="utf-8")
 

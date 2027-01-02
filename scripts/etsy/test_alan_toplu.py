@@ -273,7 +273,7 @@ k, r = kos(s, "geri", durum=d, ilan=PILOT)
 kontrol("geri tek ilan: yalniz o ilan", k == 0 and {x[0] for x in s.yazim[n:]} == {PILOT} and resim(s, PILOT) == png(PILOT, "eski") and resim(s, TAK[2]) == png(TAK[2], "yeni"))
 k, r = kos(s, "geri", durum=d)
 ilk = Sahte()
-kontrol("geri hepsi: magaza ilk haline doner, eski resimler yerinde", k == 0 and ozet(s) == ozet(ilk) and all(resim(s, i) == png(i, "eski") for i in TAK) and {v["taraf"] for v in d.values()} == {"eski"})
+kontrol("geri hepsi: magaza ilk haline doner, eski resimler yerinde", k == 0 and ozet(s) == ozet(ilk) and all(resim(s, i) == png(i, "eski") for i in TAK) and {d[i]["taraf"] for i in TAK} == {"eski"})
 k, r = kos(s, durum=d)
 kontrol("geri'den sonra yeniden yaz calisir", k == 0 and ozet(s) == ozet(bek))
 
@@ -339,8 +339,19 @@ bozan("title", "x")(s)
 kos(s, durum=d)
 s.bozuk, n = None, len(s.yazim)
 k = [kos(s, durum=d)[0], kos(s, durum=d, bakildi=TAK[2])[0]]
-kontrol("deneme FAIL kayitta kalir: yeniden kosu kalanlari yazmaz", all("ilaninda FAIL ile durdu" in str(x) for x in k) and len(s.yazim) == n and d["dur"]["ilan"] == PILOT)
-kontrol("  geri donus engellenmez; bakildi ile surer ve kayit silinir", kos(s, "geri", durum=d, ilan=PILOT)[0] == 0 and kos(s, durum=d, bakildi=PILOT)[0] == 0 and "dur" not in d)
+kontrol("deneme FAIL kayitta kalir: yeniden kosu kalanlari yazmaz", all("ilaninda FAIL ile durdu" in str(x) for x in k) and len(s.yazim) == n and list(d["dur"]) == [PILOT])
+kontrol("  geri donus engellenmez, kaydi da silmez", kos(s, "geri", durum=d, ilan=PILOT)[0] == 0 and list(d["dur"]) == [PILOT] and "ile durdu" in str(kos(s, durum=d)[0]))
+kontrol("  oteki grup etkilenmez", kos(s, grup="dijital36", durum=d)[0] == 0 and list(d["dur"]) == [PILOT])
+kontrol("  bakildi ile surer ve kayit silinir", kos(s, durum=d, bakildi=PILOT)[0] == 0 and not d["dur"])
+s, d = Sahte(), {}                                       # yazim gitti, butun geri okumalar koptu
+n_oku = M.ozellik_oku
+M.ozellik_oku = lambda api, shop, lid: n_oku(api, shop, lid) if not s.yazim else (_ for _ in ()).throw(SystemExit("HATA: 502"))
+k, r = kos(s, durum=d)
+M.ozellik_oku = n_oku
+kontrol("geri okunamazsa BELIRSIZ, kayda gecer", r[PILOT]["sonuc"] == "BELIRSIZ" and d["dur"][PILOT]["sonuc"] == "BELIRSIZ")
+s, d = Sahte(), {}
+kos(s, durum=d, arada=lambda s, t: s.i[PILOT].update(title="Baska"))
+kontrol("DURDU (yazim gitmedi) kayda gecmez", not d.get("dur") and not s.yazim)
 
 # ---- kaybolan cevap, bayat okuma, yarim kosu
 for ne in (("POST", "/images"), ("PUT", "/properties/52047899002"), ("PATCH", "")):
@@ -348,7 +359,7 @@ for ne in (("POST", "/images"), ("PUT", "/properties/52047899002"), ("PATCH", ""
     s.kayip.add(ne)
     k, r = kos(s, durum=d)
     if ne[1] == "/images":
-        kontrol("gorsel cevabi kaybolur: geri okuma PASS, tek yukleme, numara kayitta", k == 0 and len([x for x in s.yazim if x[2] == "/images"]) == 4 and all("suren" not in v for v in d.values()) and "dur" not in d and ozet(s) == ozet(bek))
+        kontrol("gorsel cevabi kaybolur: geri okuma PASS, tek yukleme, numara kayitta", k == 0 and len([x for x in s.yazim if x[2] == "/images"]) == 4 and all("suren" not in v for v in d.values()) and not d["dur"] and ozet(s) == ozet(bek))
     else:
         ilk_r = list(r.values())[0]["sonuc"]
         kontrol(f"{ne} cevabi kaybolur: kalan parcalar yazilmadigi icin durur", k == 1 and ilk_r == "FAIL")
@@ -368,10 +379,12 @@ for n in range(1, 10):
     s.kes = n
     k, _ = kos(s, durum=d)
     s.kes = None
-    k2, r = kos(s, durum=d)
-    if "KeyboardInterrupt" not in str(k) or k2 or ozet(s) != ozet(bek) or any(resim(s, i) != png(i, "yeni") for i in TAK):
+    i0 = s.yazim[-1][0]
+    k1 = kos(s, durum=d)[0]                                # kesilen ilana once bakilir
+    k2, r = kos(s, durum=d, bakildi=i0)
+    if "SURUYOR ile durdu" not in str(k1) or "KeyboardInterrupt" not in str(k) or k2 or ozet(s) != ozet(bek) or any(resim(s, i) != png(i, "yeni") for i in TAK):
         kontrol(f"kosu {n}. yazimda kesilir: yeniden kosu bitirir", False)
-kontrol("kosu 1-9. yazimda kesilir: yeniden kosu kaldigi yerden bitirir", True)
+kontrol("kosu 1-9. yazimda kesilir: yeniden kosu once 'bakildi' ister, sonra kaldigi yerden bitirir", True)
 s, d = Sahte(), {}                                       # yukleme islendi, kosu kayittan once oldu
 k, _ = kos(s, durum=d)
 d[PILOT] = dict(suren="yeni")
@@ -414,6 +427,7 @@ W = "(inputs.mod == 'yaz' && inputs.confirm == 'ALAN_YAZ') || (inputs.mod == 'ge
 kontrol("is akisi: kapi, isaret, kilit token'dan once", Y.count(W) >= 3 and "environment: serdar-yayin" in Y and "SERDAR_YAYIN_ONAY=" in Y and Y.index("kilit_bekle.py") < Y.index('ETSY_TOKEN.json" _work'))
 o, z = Y[Y.index("- name: Oku + yedek"):Y.index('- name: "Yaz + geri oku')], Y[Y.index('- name: "Yaz + geri oku'):Y.index("- name: Kayit + token geri yaz")]
 kontrol("is akisi: yedek Drive'a yazilmadan yazima gecilmez", "set -euo pipefail" in o and re.search(r"(?m)^          rclone copyto _out/YEDEK.json \S+$", o) is not None and "continue-on-error" not in Y and "if: ${{ inputs.mod == 'yaz' || inputs.mod == 'geri' }}" in z)
+kontrol("is akisi: bakildi, hedef ve numara denetimi betige ulasir", '--bakildi "$BAKILDI"' in z and '--hedef "$YON"' in o and 'for N in "$ILAN" "$BAKILDI"; do' in Y and "BAKILDI: ${{ inputs.bakildi }}" in Y and "YON: ${{ inputs.hedef }}" in Y)
 kontrol("is akisi: gruplar ve ilan girdisi betikle ayni", "options: [takvim, dijital36, dijital42]" in Y and '--ilan "$ILAN"' in o and '--ilan "$ILAN"' in z and '--uzak "$HEDEF/DURUM.json"' in z)
 
 print(f"SONUC: {'FAIL ' + str(HATA) if HATA else 'PASS'}")

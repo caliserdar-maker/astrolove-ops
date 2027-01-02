@@ -129,6 +129,14 @@ def farklar(H, N, S, O):
 
 
 # ---------------------------------------------------------------- yazim
+def dur_yaz(k, lid, v, sart=False):
+    """"Farkta durur" kaydi: ilk yazimdan ONCE acilir (SURUYOR), ilan PASS olunca silinir; kosu ortada olurse de sonraki yazim once bu ilana bakilmasini ister."""
+    d = dict(k.d.get("dur") or {})
+    if d.get(lid) != v:
+        d.pop(lid, None)
+        k.yaz(sart=sart, dur={**d, **({lid: v} if v else {})})
+
+
 def gorsel_yaz(api, shop, lid, P, C, k, taraf, dosya):
     """Ayni siranin USTUNE yazar: ilan hicbir an eksik gorselle kalmaz. -> yeni gorsel numarasi (cevap kaybolduysa None)."""
     g, yol = P["gorsel"], f"/shops/{shop}/listings/{lid}/images"
@@ -168,11 +176,13 @@ def ilan_yaz(api, shop, lid, P, Y, k, taraf, D):
         return "ZATEN_TAMAM", None
     H, N = hedef(P, C, O, taraf)
     yol, no, hata = f"/shops/{shop}/listings/{lid}", None, None
+    if taraf == "yeni":
+        dur_yaz(k, lid, dict(sonuc="SURUYOR", ayrinti="kosu bu ilanin yaziminda kesildi"), sart=True)
+    if time.time() - C["saat"] > TAZE_SN and (api.get(f"/listings/{lid}") or {}).get("state") != "active":
+        raise SystemExit(f"DUR: {lid} yayinda degil; yazilmadi")
     v = {**({"description": H["aciklama"]} if "metin" in isler else {}), **({"tags": ",".join(H["alan"]["tags"])} if "etiket" in isler else {})}
     try:
         if v:
-            if time.time() - C["saat"] > TAZE_SN:
-                raise SystemExit("DUR: durum okumasi bayat; yazilmadi")
             if "description" in v:
                 with E.artwork_kabul():
                     api.bir("PATCH", yol, v, lambda: api.patch(yol, v))
@@ -250,9 +260,10 @@ def kuru(api, shop, isler, k, out):
 
 
 def yaz(api, shop, isler, k, taraf, D, out, bakildi=""):
-    d = k.d.get("dur")
-    if d and taraf == "yeni" and bakildi != d["ilan"]:     # "farkta durur" yeniden kosuda da surer; geri donus engellenmez
-        dur(f"onceki kosu {d['ilan']} ilaninda {d['sonuc']} ile durdu ({d['ayrinti']}); once o ilana bakilir, sonra bakildi={d['ilan']} ile kosulur")
+    acik = {i: v for i, v in (k.d.get("dur") or {}).items() if i in isler and i != bakildi}
+    if acik and taraf == "yeni":                          # "farkta durur" yeniden kosuda da surer; geri donus engellenmez ama kaydi da silmez
+        i, v = next(iter(acik.items()))
+        dur(f"onceki kosu {i} ilaninda {v['sonuc']} ile durdu ({v['ayrinti']}); once o ilana bakilir, sonra bakildi={i} ile kosulur")
     p = Path(out, "YEDEK.json")
     y = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     Y = y.get("ilanlar") or {}
@@ -268,6 +279,7 @@ def yaz(api, shop, isler, k, taraf, D, out, bakildi=""):
         if api.remaining is not None and int(api.remaining) < PAY + E.KOTA_SINIRI:
             E.log(f"KOTA YETMEDI: kalan {api.remaining} < {PAY + E.KOTA_SINIRI}; kalan ilanlar sonraki kosuda")
             break
+        once = (k.d.get("dur") or {}).get(i)
         try:
             s, a = ilan_yaz(api, shop, i, P, Y[i], k, taraf, D)
         except (SystemExit, E.requests.RequestException, ValueError) as x:
@@ -275,13 +287,10 @@ def yaz(api, shop, isler, k, taraf, D, out, bakildi=""):
         R[i].update(sonuc=s, ayrinti=a)
         kaydet(out, "RAPOR.json", R)
         E.log(f"{i} {P['ad']}: {s}{' | ' + str(a) if a else ''} | kota {api.remaining}")
-        if s in ("PASS", "ZATEN_TAMAM"):
-            if (k.d.get("dur") or {}).get("ilan") == i:
-                k.yaz(sart=False, sil=("dur",))
-        else:
+        if taraf == "yeni":                               # DURDU: bu ilana hicbir sey gonderilmedi, onceki kayit neyse o kalir
+            dur_yaz(k, i, None if s in ("PASS", "ZATEN_TAMAM") else once if s == "DURDU" else dict(sonuc=s, ayrinti=str(a)[:300]))
+        if s not in ("PASS", "ZATEN_TAMAM"):
             durdu = True
-            if s in ("FAIL", "BELIRSIZ"):                 # DURDU: bu ilana hicbir sey gonderilmedi
-                k.yaz(sart=False, dur=dict(ilan=i, sonuc=s, ayrinti=str(a)[:300]))
             break
     kaydet(out, "RAPOR.json", R)
     n = [r["sonuc"] for r in R.values()]

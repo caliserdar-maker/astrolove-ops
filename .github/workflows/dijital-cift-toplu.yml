@@ -140,9 +140,8 @@ jobs:
           mkdir -p _work/DURUM
           LISTE=$(rclone lsf "$HEDEF")
           if printf '%s\n' "$LISTE" | grep -qx DURUM/; then rclone copy "$HEDEF/DURUM" _work/DURUM; else echo "Durum yok (henuz yazilmamis)"; fi
-          # grup 4-6: canlidaki 1 Ocak kapaginin numarasi (magaza-kapak araci yazdi); yalniz okunur, kayit yoksa betik DUR verir
-          LISTE=$(rclone lsf "gdrive:ASTROLOVE/TEMP/MAGAZA_KAPAK" --files-only)
-          if grep -qx KAYIT.json <<< "$LISTE"; then rclone copyto "gdrive:ASTROLOVE/TEMP/MAGAZA_KAPAK/KAYIT.json" _work/KAYIT.json; fi
+          # grup 4-6: canlidaki 1 Ocak kapaginin numarasi (magaza-kapak araci yazdi); yalniz okunur
+          case "$GRUP" in 4|5|6) rclone copyto "gdrive:ASTROLOVE/TEMP/MAGAZA_KAPAK/KAYIT.json" _work/KAYIT.json; test -s _work/KAYIT.json ;; esac
       - name: dijital cift ilanlari (${{ inputs.mod }}, grup ${{ inputs.grup }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
