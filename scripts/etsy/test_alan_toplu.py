@@ -175,7 +175,7 @@ class Sahte:
         return y(cevap)
 
 
-def kos(s, mod="yaz", grup="takvim", confirm=None, durum=None, arada=None, ilan="", medya=("eski", "yeni"), kuru=True, hedef="yeni"):
+def kos(s, mod="yaz", grup="takvim", confirm=None, durum=None, arada=None, ilan="", medya=("eski", "yeni"), kuru=True, hedef="yeni", bakildi=""):
     """Is akisi gibi: kuru (yedek), sonra yaz. durum: DURUM.json (degisir). -> (cikis, rapor ya da plan)"""
     E.requests.request, E.requests.post = s.request, s.post
     durum = {} if durum is None else durum
@@ -194,7 +194,7 @@ def kos(s, mod="yaz", grup="takvim", confirm=None, durum=None, arada=None, ilan=
             if mod in M.CONFIRM and not k:
                 if arada:
                     arada(s, t)
-                k = M.main(["--mod", mod, "--confirm", M.CONFIRM[mod] if confirm is None else confirm, "--medya", str(t / "m"), *ortak])
+                k = M.main(["--mod", mod, "--confirm", M.CONFIRM[mod] if confirm is None else confirm, "--medya", str(t / "m"), "--bakildi", bakildi, *ortak])
         except (SystemExit, FileNotFoundError, KeyboardInterrupt) as e:
             k = f"{type(e).__name__} {e}"
         durum.clear()
@@ -264,7 +264,7 @@ kontrol("yaz takvim: 4 PASS, magazanin geri kalani birebir ayni", k == 0 and [x[
 kontrol("yaz takvim: her ilana kendi yeni resmi ayni siraya; numara kayda gecti", all(resim(s, i) == png(i, "yeni") and d[i] == dict(no=s.i[i]["images"][M.PLAN["takvim"]["ilanlar"][i]["gorsel"]["sira"] - 1]["listing_image_id"], taraf="yeni") for i in TAK))
 kontrol("yaz takvim: once deneme ilani; kutu yazimi yalniz 4644625392'de", s.yazim[0][0] == PILOT and [x[0] for x in s.yazim if x[2] == "/personalization"] == [NOT256] and len(s.yazim) == 17)
 ilan_istek = (5000 - s.kota - n_kuru - 1) / 4
-kontrol(f"yaz takvim istek ilan basina 7 (+ kutu 1): {ilan_istek}", ilan_istek == 7.0)
+kontrol(f"yaz takvim istek ilan basina 8 (+ kutulu ilanda 2): {ilan_istek}", ilan_istek == 8.25)
 n, k = len(s.yazim), None
 k, r = kos(s, durum=d)
 kontrol("yeniden yaz: hepsi ZATEN_TAMAM, yazim yok", k == 0 and len(s.yazim) == n and {x["sonuc"] for x in r.values()} == {"ZATEN_TAMAM"})
@@ -315,6 +315,9 @@ dur_("baska cifin ilani", "beklenen takvim", lambda s: s.i[TAK[3]].update(_soru=
 s, r = dur_("yedekten sonra taslaga dusen ilana hicbir yazim gitmez", "yayinda degil", arada=lambda s, t: s.i[PILOT].update(state="draft"))
 kontrol("  taslak taslak kaldi", s.i[PILOT]["state"] == "draft")
 dur_("yedekten sonra degisen ilan yazilmaz", "yedekten sonra degismis", arada=lambda s, t: s.i[PILOT].update(title="Baska"))
+dur_("yedekten sonra baskasi renk yazmis: ezilmez", "yedekten sonra degismis", arada=lambda s, t: s.p[PILOT].update({MAVI: ([1], ["Black"])}))
+dur_("yedekten sonra Holiday degismis: ezilmez", "yedekten sonra degismis", arada=lambda s, t: s.p[D36].update({NOEL: ([48], ["Valentine's Day"])}), grup="dijital36")
+dur_("yedekten sonra kutu yonergesi degismis: ezilmez", "yedekten sonra degismis", arada=lambda s, t: s.i[NOT256]["_soru"][-1].update(instructions="yeni"), ilan=NOT256)
 dur_("1 saatten eski yedek", "1 saatten eski", arada=lambda s, t: (t / "o/YEDEK.json").write_text(json.dumps({**json.loads((t / "o/YEDEK.json").read_text()), "saat": 1})))
 
 
@@ -331,18 +334,29 @@ dur_("200 donen ama islenmeyen renk yazimi", "FAIL.*ozellik.200", lambda s: s.et
 dur_("200 donen ama islenmeyen gorsel", "yeni gorsel gorunmuyor|FAIL", lambda s: s.etkisiz.add(("POST", "/images")), yazim=4)
 s, r = dur_("Etsy 400: ilan FAIL, kalanlar yazilmaz", "FAIL", lambda s: s.ret.update({("PUT", "/properties/200"): 400}), yazim=2)
 
+s, d = Sahte(), {}                                       # inceleme bulgusu: bozulan deneme ilani yeni yedekte "normal" gorunup kalanlari actirmasin
+bozan("title", "x")(s)
+kos(s, durum=d)
+s.bozuk, n = None, len(s.yazim)
+k = [kos(s, durum=d)[0], kos(s, durum=d, bakildi=TAK[2])[0]]
+kontrol("deneme FAIL kayitta kalir: yeniden kosu kalanlari yazmaz", all("ilaninda FAIL ile durdu" in str(x) for x in k) and len(s.yazim) == n and d["dur"]["ilan"] == PILOT)
+kontrol("  geri donus engellenmez; bakildi ile surer ve kayit silinir", kos(s, "geri", durum=d, ilan=PILOT)[0] == 0 and kos(s, durum=d, bakildi=PILOT)[0] == 0 and "dur" not in d)
+
 # ---- kaybolan cevap, bayat okuma, yarim kosu
 for ne in (("POST", "/images"), ("PUT", "/properties/52047899002"), ("PATCH", "")):
     s, d = Sahte(), {}
     s.kayip.add(ne)
     k, r = kos(s, durum=d)
     if ne[1] == "/images":
-        kontrol("gorsel cevabi kaybolur: geri okuma PASS, tek yukleme, numara kayitta", k == 0 and len([x for x in s.yazim if x[2] == "/images"]) == 4 and all("suren" not in v for v in d.values()) and ozet(s) == ozet(bek))
+        kontrol("gorsel cevabi kaybolur: geri okuma PASS, tek yukleme, numara kayitta", k == 0 and len([x for x in s.yazim if x[2] == "/images"]) == 4 and all("suren" not in v for v in d.values()) and "dur" not in d and ozet(s) == ozet(bek))
     else:
         ilk_r = list(r.values())[0]["sonuc"]
         kontrol(f"{ne} cevabi kaybolur: kalan parcalar yazilmadigi icin durur", k == 1 and ilk_r == "FAIL")
         s.kayip.clear()
-        k, r = kos(s, durum=d)
+        n = len(s.yazim)
+        k0 = kos(s, durum=d)[0]
+        kontrol("  bakilmadan yeniden kosulamaz", "ilaninda FAIL ile durdu" in str(k0) and len(s.yazim) == n)
+        k, r = kos(s, durum=d, bakildi=PILOT)
         kontrol("  ayni komut kaldigi yerden bitirir", k == 0 and ozet(s) == ozet(bek))
 for b in (1, 2, 5):
     s = Sahte()
@@ -371,7 +385,7 @@ k2, _ = kos(s, "kuru", durum=d)
 kontrol("gorsel kesin ret: kayit eski halinde, kuru yine taniyor", k == 1 and "suren" not in d.get(PILOT, {}) and k2 == 0)
 
 # ---- kota
-s, d = Sahte(kota=5 + 7 + 7 + 8), {}
+s, d = Sahte(kota=5 + 8 + 40), {}
 k, r = kos(s, durum=d)
 n_yaz = [x["sonuc"] for x in r.values()].count("PASS")
 kontrol(f"kota yetmez: baslanan ilan biter ({n_yaz}), kalan YAZILMADI, taban 10 korunur", k == 1 and n_yaz and "FAIL" not in json.dumps(r) and s.kota >= 10)

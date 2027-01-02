@@ -303,7 +303,7 @@ def kos(m, mod, d, *ek, confirm=None, grup="1"):
         y = str(Path(d, "out"))
     try:
         return T.main(["--mod", mod, "--grup", grup, "--out", y if mod == "yedek" else str(Path(d, "out2")), "--durum", str(Path(d, "DURUM")), "--durum-uzak", UZAK, "--medya", MEDYA, "--yedek", y,
-                       "--confirm", T.ONAY.get(mod, "") if confirm is None else confirm, *ek])
+                       "--kapak-kayit", str(Path(d, "KAYIT.json")), "--confirm", T.ONAY.get(mod, "") if confirm is None else confirm, *ek])
     except SystemExit as e:
         return str(e.code)
 
@@ -312,8 +312,21 @@ def yazimlar(m):
     return {lid: len(s.yazim) for lid, s in m.S.items()}
 
 
+def ocak_kapagi(m, d):
+    """Canlida 1 Ocak kapagi var, numarasi magaza-kapak kaydinda (grup 4-6)."""
+    kay = {}
+    for p in P:
+        s, g = m.S[p["ilan"]], T.plan_kur(p["cift"])["gorseller"][0]
+        s.dosya[s.R[0]["listing_image_id"]], s.R[0]["alt_text"] = f"{p['cift']}/{g['dosya']}".encode(), g["alt"]
+        s.R[0].update(full_width=2000, full_height=2000)
+        kay[p["ilan"]] = dict(eski=dict(no=1), yeni=dict(no=s.R[0]["listing_image_id"], sha256=g["sha256"], alt=g["alt"]))
+    Path(d, "KAYIT.json").write_text(json.dumps(dict(ilan=kay)))
+
+
 def kur(grup="1", ek=(), **k):
     m, d = Magaza(**k), tempfile.mkdtemp()
+    if T.TOPLU["gruplar"][grup].get("kapak_paketi"):
+        ocak_kapagi(m, d)
     Path(d, "DURUM").mkdir()
     r = kos(m, "yedek", d, *ek, grup=grup)
     assert r == 0 and not any(yazimlar(m).values()), r
@@ -335,7 +348,8 @@ def yeni_mi(m, p):
 
 def eski_mi(m, p):
     s = m.S[p["ilan"]]
-    return (len(s.film) == 1 and [s.dosya[x["listing_image_id"]] for x in s.R] == [b"eski%d" % i for i in range(1, 13)] and html.unescape(s.L["description"]).startswith(f"DIGITAL {p['cift']}.")
+    k1 = f"{p['cift']}/01_KAPAK_DIJITAL.jpg".encode() if p["cift"] in {c for g in T.TOPLU["gruplar"].values() if g.get("kapak_paketi") for c in g["ciftler"]} else b"eski1"
+    return (len(s.film) == 1 and [s.dosya[x["listing_image_id"]] for x in s.R] == [k1] + [b"eski%d" % i for i in range(2, 13)] and html.unescape(s.L["description"]).startswith(f"DIGITAL {p['cift']}.")
             and all(html.unescape(s.cev[x]["description"]) == t for x, t in eski_cev(p["cift"]).items()) and s.soru[0]["options"][1]["label"] == "Champagne Ivory")
 
 
@@ -610,8 +624,21 @@ for ad in ("film", "kutu"):
 for ad in [x for x in ASIL["gruplar"] if x != "1"]:
     P = [p for p in HEPSI if p["cift"] in ASIL["gruplar"][ad]["ciftler"]]
     m, d = kur(grup=ad)
-    r = [kos(m, "prova", d, grup=ad), kos(m, "yaz", d, grup=ad), all(yeni_mi(m, p) for p in P), kos(m, "kontrol", d, grup=ad), kos(m, "geri", d, grup=ad), all(eski_mi(m, p) for p in P)]
-    kontrol(f"grup {ad}: {len(P)} ilan yazilir, geri okunur, yedege doner {r}", r == [0, 0, True, 0, 0, True])
+    k0 = {p["ilan"]: m.S[p["ilan"]].R[0]["listing_image_id"] for p in P}
+    ayni = lambda: k0 == {p["ilan"]: m.S[p["ilan"]].R[0]["listing_image_id"] for p in P}     # noqa: E731
+    r = [kos(m, "prova", d, grup=ad), kos(m, "yaz", d, grup=ad), all(yeni_mi(m, p) for p in P), ayni(), kos(m, "kontrol", d, grup=ad), kos(m, "geri", d, grup=ad), all(eski_mi(m, p) for p in P), ayni(),
+         kos(m, "kontrol", d, "--hedef", "eski", grup=ad), kos(m, "yaz", d, grup=ad), ayni()]
+    oc = ad in "456"                                       # 1 Ocak kapagi: numarasi yazimda ve geri donuste hic degismez
+    kontrol(f"grup {ad}: {len(P)} ilan yazilir, geri okunur, yedege doner; {'kapak yerinde' if oc else 'kapak yenilenir'} {r}", r == [0, 0, True, oc, 0, 0, True, oc, 0, 0, oc])
+    if oc:
+        K0 = json.loads(Path(d, "KAYIT.json").read_text())
+        for ne, boz in (("kayit yok", lambda x: {}), ("baska numara", lambda x: {**x, "yeni": {**x["yeni"], "no": 5}}), ("baska dosya", lambda x: {**x, "yeni": {**x["yeni"], "sha256": "0" * 64}}), ("yarim yukleme", lambda x: {**x, "suren": {"no": 1}})):
+            m, d = kur(grup=ad)
+            j = json.loads(Path(d, "KAYIT.json").read_text())
+            j["ilan"][P[0]["ilan"]] = boz(j["ilan"][P[0]["ilan"]])
+            Path(d, "KAYIT.json").write_text(json.dumps(j))
+            x = str(kos(m, "yaz", d, grup=ad))
+            kontrol(f"grup {ad}: magaza-kapak kaydi tutmuyor ({ne}): yazim yok", "1 Ocak kapagi ayni degil" in x and not any(yazimlar(m).values()) and kos(m, "prova", d, grup=ad) == 1)
 
 # --- yalniz ceviri: 26 Ara'da fazla sozle yenilenmis Yengec-Oglak
 P = [p for p in HEPSI if p["cift"] in YALNIZ]

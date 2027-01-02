@@ -140,6 +140,9 @@ jobs:
           mkdir -p _work/DURUM
           LISTE=$(rclone lsf "$HEDEF")
           if printf '%s\n' "$LISTE" | grep -qx DURUM/; then rclone copy "$HEDEF/DURUM" _work/DURUM; else echo "Durum yok (henuz yazilmamis)"; fi
+          # grup 4-6: canlidaki 1 Ocak kapaginin numarasi (magaza-kapak araci yazdi); yalniz okunur, kayit yoksa betik DUR verir
+          LISTE=$(rclone lsf "gdrive:ASTROLOVE/TEMP/MAGAZA_KAPAK" --files-only)
+          if grep -qx KAYIT.json <<< "$LISTE"; then rclone copyto "gdrive:ASTROLOVE/TEMP/MAGAZA_KAPAK/KAYIT.json" _work/KAYIT.json; fi
       - name: dijital cift ilanlari (${{ inputs.mod }}, grup ${{ inputs.grup }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
@@ -148,7 +151,7 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/dijital_cift_toplu.py --mod "$MOD" --grup "$GRUP" --cift "$CIFT" --hedef "$YON" --confirm "$CONFIRM" --medya _medya --yedek _yedek --durum _work/DURUM --durum-uzak "$HEDEF/DURUM" --out _out
+          python3 scripts/etsy/dijital_cift_toplu.py --mod "$MOD" --grup "$GRUP" --cift "$CIFT" --hedef "$YON" --confirm "$CONFIRM" --medya _medya --yedek _yedek --durum _work/DURUM --kapak-kayit _work/KAYIT.json --durum-uzak "$HEDEF/DURUM" --out _out
       - name: Durum + token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |

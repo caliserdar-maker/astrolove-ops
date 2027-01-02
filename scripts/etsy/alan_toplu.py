@@ -7,11 +7,12 @@
 
   --mod kuru    : SALT OKUMA. OUT/YEDEK.json + OUT/PLAN.json. Her parca plandaki eski ya da yeni halinde degilse (ikisi de degilse) hepsini yazar ve FAIL verir.
   --mod yaz     : --confirm ALAN_YAZ + ayni kosuda alinmis OUT/YEDEK.json. TEK ONAY (Serdar 1 Oca 22:25 kurali): once plandaki deneme ilani yazilir, tamami geri
-                  okunur; temizse kalanlar sirayla. Ilk farkta durur. Yarida kalirsa ayni komut yeniden kosulur: biten ilan canli halinden anlasilir, atlanir.
+                  okunur; temizse kalanlar sirayla. Ilk farkta durur ve bu kayda gecer:
+                  sonraki yazim ancak --bakildi <o ilan> ile baslar. Yarida kalirsa ayni komut yeniden kosulur: biten ilan canli halinden anlasilir, atlanir.
   --mod geri    : --confirm ALAN_GERI. Ayni yol, eski hale. Gorsel paketindeki eski gorsel geri yuklenir.
   --mod kontrol : SALT OKUMA. Hepsi --hedef yeni | eski halinde mi.
 Gorsel icerikten degil NUMARADAN taninir: plandaki numara = eski; bu aracin yazdigi numara DURUM.json'dadir (Drive, her yuklemeden ONCE ve sonra yazilir). Baska numara: DUR.
-Istek: kuru ve yaz basi N + N/25; yaz ilan basina okuma 3 + yazim (takvim 4, dijital 3-4). Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
+Istek: kuru ve yaz basi N + N/25; yaz ilan basina okuma 4 + yazim (takvim 4, dijital 3-4). Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
 import argparse
 import hashlib
 import html
@@ -28,7 +29,7 @@ import kapak_film_yaz as F  # noqa: E402  (denenmis tek yazimlik istemci ve Driv
 E, dur, kaydet = F.E, F.dur, F.kaydet
 PLAN = json.loads(Path(__file__).with_name("alan_toplu.json").read_text(encoding="utf-8"))
 CONFIRM = {"yaz": "ALAN_YAZ", "geri": "ALAN_GERI"}
-PAY = 16                          # bir ilana baslamak icin kalmasi gereken istek: olagan 7 + yeniden okuma payi
+PAY = 30                          # bir ilana baslamak icin kalmasi gereken istek: en kotu 4 okuma + 7 yazim + 6 tur geri okuma (2 x 2 + 4 x 4) = 31, son tur haric
 TUR, BEKLE_SN, TAZE_SN, YEDEK_SN = 6, 5, 20, 3600
 
 
@@ -150,10 +151,13 @@ def gorsel_yaz(api, shop, lid, P, C, k, taraf, dosya):
 
 def ilan_yaz(api, shop, lid, P, Y, k, taraf, D):
     """Bir ilan: taze okuma yedekle ayniysa farkli parcalar yazilir, sonra tamami geri okunur. -> (sonuc, ayrinti)"""
-    C, O = X.tek_oku(_lid(api, lid), Y["ilan"]), Y["ozellik"]
+    C = X.tek_oku(_lid(api, lid), Y["ilan"])
     if C["alan"]["state"] != "active":                    # updateListing taslagi yayina alir: durum yazimdan hemen once okunur
         raise SystemExit(f"DUR: {lid} yayinda degil; yazilmadi")
-    f = farklar(Y["ilan"], O, C, O)
+    O = ozellik_oku(api, shop, lid)                       # yedekten sonra baskasi degistirdiyse ustune yazilmaz
+    if "kutu" in P:
+        C["soru"] = X.kutu_oku(api)
+    f = farklar(Y["ilan"], Y["ozellik"], C, O)
     if f:
         return "DURDU", f"yedekten sonra degismis: {f}; yazilmadi"
     hal = haller(lid, P, C, O, k.d)
@@ -245,7 +249,10 @@ def kuru(api, shop, isler, k, out):
     return Y, R, 1 if kotu else 0
 
 
-def yaz(api, shop, isler, k, taraf, D, out):
+def yaz(api, shop, isler, k, taraf, D, out, bakildi=""):
+    d = k.d.get("dur")
+    if d and taraf == "yeni" and bakildi != d["ilan"]:     # "farkta durur" yeniden kosuda da surer; geri donus engellenmez
+        dur(f"onceki kosu {d['ilan']} ilaninda {d['sonuc']} ile durdu ({d['ayrinti']}); once o ilana bakilir, sonra bakildi={d['ilan']} ile kosulur")
     p = Path(out, "YEDEK.json")
     y = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     Y = y.get("ilanlar") or {}
@@ -268,8 +275,13 @@ def yaz(api, shop, isler, k, taraf, D, out):
         R[i].update(sonuc=s, ayrinti=a)
         kaydet(out, "RAPOR.json", R)
         E.log(f"{i} {P['ad']}: {s}{' | ' + str(a) if a else ''} | kota {api.remaining}")
-        if s not in ("PASS", "ZATEN_TAMAM"):
+        if s in ("PASS", "ZATEN_TAMAM"):
+            if (k.d.get("dur") or {}).get("ilan") == i:
+                k.yaz(sart=False, sil=("dur",))
+        else:
             durdu = True
+            if s in ("FAIL", "BELIRSIZ"):                 # DURDU: bu ilana hicbir sey gonderilmedi
+                k.yaz(sart=False, dur=dict(ilan=i, sonuc=s, ayrinti=str(a)[:300]))
             break
     kaydet(out, "RAPOR.json", R)
     n = [r["sonuc"] for r in R.values()]
@@ -306,6 +318,7 @@ def main(argv=None):
     ap.add_argument("--ilan", default="", help="yalniz bu ilan (geri icin); bos = grubun hepsi")
     ap.add_argument("--hedef", choices=["yeni", "eski"], default="yeni", help="kontrol icin")
     ap.add_argument("--confirm", default="")
+    ap.add_argument("--bakildi", default="", help="yaz: onceki kosunun FAIL verdigi ilan; canli sayfasina bakildiktan sonra")
     ap.add_argument("--medya", default="", help="gorsel paketi klasoru (takvim: yaz ve geri icin sart; kuruda verilirse paket denetlenir)")
     ap.add_argument("--durum", required=True, help="DURUM.json")
     ap.add_argument("--uzak", default="", help="DURUM.json'in Drive yolu")
@@ -323,7 +336,7 @@ def main(argv=None):
         store.refresh()
     api = F.Istemci(store)
     if a.mod in CONFIRM:
-        return yaz(api, shop, isler, k, taraf, D, a.out)
+        return yaz(api, shop, isler, k, taraf, D, a.out, a.bakildi)
     Y, R, kod = kuru(api, shop, isler, k, a.out)
     if a.mod == "kontrol":
         f = {i: r for i, r in R.items() if any(v != a.hedef for x, v in r.items() if x != "ad")}

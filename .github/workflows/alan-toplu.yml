@@ -12,6 +12,8 @@ on:
       mod: {description: "kuru (salt okuma) | yaz | geri | kontrol (salt okuma)", required: true, type: choice, options: [kuru, yaz, geri, kontrol], default: kuru}
       grup: {description: "takvim (78) | dijital36 | dijital42 (kapali)", required: true, type: choice, options: [takvim, dijital36, dijital42], default: takvim}
       ilan: {description: "bos = grubun hepsi; tek ilan numarasi", required: false, default: ""}
+      hedef: {description: "yalniz kontrol: yeni | eski (geri donusten sonra)", required: false, type: choice, options: [yeni, eski], default: yeni}
+      bakildi: {description: "yaz: onceki kosunun FAIL verdigi ilan numarasi (canli sayfasina bakildiktan sonra)", required: false, default: ""}
       confirm: {description: "yaz: ALAN_YAZ | geri: ALAN_GERI", required: false, default: ""}
 jobs:
   serdar-onay:
@@ -64,6 +66,8 @@ jobs:
       MOD: ${{ inputs.mod }}
       GRUP: ${{ inputs.grup }}
       ILAN: ${{ inputs.ilan }}
+      YON: ${{ inputs.hedef }}
+      BAKILDI: ${{ inputs.bakildi }}
       CONFIRM: ${{ inputs.confirm }}
       REF: ${{ github.ref }}
       HEDEF: gdrive:ASTROLOVE/TEMP/ALAN_TOPLU
@@ -93,7 +97,8 @@ jobs:
         run: |
           set -euo pipefail
           case "$GRUP" in takvim|dijital36|dijital42) ;; *) echo "::error::grup"; exit 1 ;; esac
-          if [ -n "$ILAN" ]; then [[ "$ILAN" =~ ^[0-9]{10}$ ]] || { echo "::error::ilan numarasi"; exit 1; }; fi
+          for N in "$ILAN" "$BAKILDI"; do if [ -n "$N" ]; then [[ "$N" =~ ^[0-9]{10}$ ]] || { echo "::error::ilan numarasi"; exit 1; }; fi; done
+          [ -n "$YON" ] && [[ "$YON" =~ ^(yeni|eski)$ ]] || { echo "::error::hedef"; exit 1; }
           case "$MOD" in
             kuru|kontrol) ISTENEN="" ;;
             yaz) ISTENEN=ALAN_YAZ ;;
@@ -159,7 +164,7 @@ jobs:
           set -euo pipefail
           M=kuru; if [ "$MOD" = "kontrol" ]; then M=kontrol; fi
           MEDYA=(); if [ "$GRUP" = "takvim" ]; then MEDYA=(--medya _medya); fi
-          python3 scripts/etsy/alan_toplu.py --mod "$M" "${MEDYA[@]}" --grup "$GRUP" --ilan "$ILAN" --durum _work/DURUM.json --out _out
+          python3 scripts/etsy/alan_toplu.py --mod "$M" --hedef "$YON" "${MEDYA[@]}" --grup "$GRUP" --ilan "$ILAN" --durum _work/DURUM.json --out _out
           rclone copyto _out/YEDEK.json "$HEDEF/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/YEDEK.json"
       - name: "Yaz + geri oku (ETSY'YE YAZAR)"
         if: ${{ inputs.mod == 'yaz' || inputs.mod == 'geri' }}
@@ -170,7 +175,7 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/alan_toplu.py --mod "$MOD" --confirm "$CONFIRM" --medya _medya --uzak "$HEDEF/DURUM.json" --grup "$GRUP" --ilan "$ILAN" --durum _work/DURUM.json --out _out
+          python3 scripts/etsy/alan_toplu.py --mod "$MOD" --confirm "$CONFIRM" --bakildi "$BAKILDI" --medya _medya --uzak "$HEDEF/DURUM.json" --grup "$GRUP" --ilan "$ILAN" --durum _work/DURUM.json --out _out
       - name: Kayit + token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |

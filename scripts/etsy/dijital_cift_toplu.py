@@ -160,6 +160,22 @@ def galeri_bizim(P, h, d):
         dur(f"{P['cift']}: durum kaydi yayindaki gorselleri tanimiyor; yalniz ceviri yazilamaz")
 
 
+def kapak_tani(P, Y, d, a, geri):
+    """1 Ocak 2027 kapagi zaten canlida: magaza-kapak kaydindaki numara + dosya ozeti tanitilir, 1. gorsel YENIDEN YUKLENMEZ (numarasi degisseydi o aracin kontrolu ve geri donusu
+    bu ilanda bozulurdu). Kayit, yedekteki kapak ve plandaki dosya uyusmazsa DUR. Geri donuste yedekteki gorseller yedek sayilir: kapak yine yerinde kalir."""
+    if not TOPLU["gruplar"][a.grup].get("kapak_paketi"):
+        return
+    no = str(Y["gorsel"][0]["id"])
+    if geri:
+        (d.get("bizim") or {}).pop(no, None)
+        return
+    k, g = (oku_json(a.kapak_kayit).get("ilan") or {}).get(P["ilan"]) or {}, P["gorseller"][0]
+    y = k.get("yeni") or {}
+    if k.get("suren") or (str(y.get("no")), y.get("sha256")) != (no, g["sha256"]) or M.duz(Y["gorsel"][0]["alt"]) != g["alt"]:
+        dur(f"{P['cift']}: yedekteki kapak, magaza-kapak kaydi ve plandaki 1 Ocak kapagi ayni degil; hicbir sey yazilmadi")
+    d.setdefault("bizim", {})[no] = g["sha256"]
+
+
 def yaz(api, shop, isler, a, geri):
     rapor, rc = [], 0
     uzak = lambda P: f"{a.durum_uzak}/{P['ilan']}.json" if a.durum_uzak else None     # noqa: E731
@@ -177,6 +193,7 @@ def yaz(api, shop, isler, a, geri):
             rapor.append([ad, "ZATEN TAMAM"])
             continue
         galeri_bizim(P, (Y, yeni), d)
+        kapak_tani(P, Y, d, a, geri)
         if api.remaining is None:
             api.get(f"/listings/{P['ilan']}")             # kalan kota basligi
         if int(api.remaining or 0) < M.ISTEK + E.KOTA_SINIRI:
@@ -239,6 +256,8 @@ def oku(api, shop, isler, a):
         api.lid = P["ilan"]
         out, durum = Path(a.out, P["ilan"]), oku_json(Path(a.durum, P["ilan"] + ".json"))
         try:
+            if h:
+                kapak_tani(P, h[0], durum, a, a.mod == "kontrol" and a.hedef == "eski")
             if a.mod == "yedek":
                 r = iki_yol(lambda y: M.yedek(y, shop, out) or int(set(oku_json(out / "OZET.json")["ceviri"]) != set(M.DILLER)), hz.get(P["ilan"]), api)
                 x = oku_json(out / "OZET.json")
@@ -271,6 +290,7 @@ def main(argv=None):
     ap.add_argument("--yedek", default="_yedek")
     ap.add_argument("--durum", default="_work/DURUM")
     ap.add_argument("--durum-uzak", default="")
+    ap.add_argument("--kapak-kayit", default="_work/KAYIT.json", help="magaza-kapak aracinin kaydi (kapak_paketi olan gruplar)")
     ap.add_argument("--uzak", default="")
     ap.add_argument("--uzak-poster", default="")
     ap.add_argument("--out", default="_out")
