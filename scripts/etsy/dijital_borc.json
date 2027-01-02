@@ -21,14 +21,8 @@
  "when_made": "2020_2027",
  "kategori": 12487,
  "bolum": "Couple Printable Art",
- "ozellikler": {
-  "Primary color": [
-   "Green"
-  ],
-  "Secondary color": [
-   "Gold"
-  ]
- },
+ "ozellikler": {},
+ "ozelliksiz": true,
  "okuma_ornegi": "4644718607",
  "gorseller": [
   {
