@@ -28,7 +28,7 @@ Açıklama yazımının gerçek ölçümü ilan başına 16 istek (koşu 5280436
 - FAIL raporu okunmadan `yaz` yeniden koşulmaz: dolunay yeni hâldeyse araç kalan ilanlara geçer, ilk koşudaki "başka alan değişti" uyarısını bir daha vermez.
 - Etsy metni ya da etiketi plandan farklı saklarsa araç ilk ilanda durur ve o ilanda `geri` de durur. O zaman ilanın açıklaması ve etiketleri Etsy panelinden koşunun `<urun>/ONCE.json` dosyasındaki hâle elle getirilir.
 - `geri hepsi`nde arada değişmiş ilan atlanır, ötekiler geri döner; koşu sonda FAIL verip atlanan ilanı yazar.
-- Tek onayın dayanağı: Serdar 1 Oca 2027 22:25 TR "Evet" (kararı verilmiş metin yazımında iş başına tek GitHub onayı; 1 ilan yazılır, geri okunur, temizse kalanlar kendiliğinden yazılır, farkta durur). Kayıt proje hafızasında.
+- Tek onayın dayanağı: Serdar 1 Oca 2027 22:25 TR "Evet" (kararı verilmiş metin yazımında iş başına tek GitHub onayı; 1 ilan yazılır, geri okunur, temizse kalanlar kendiliğinden yazılır, farkta durur). Kural: docs/kurallar/ETSY.md, TEK ONAY.
 - Araç kategori ve özellikleri yalnız aynı koşunun öncesi ve sonrasıyla karşılaştırır; koşudan ÖNCE yapılmış kategori düzeltmesi onu durdurmaz.
 - Bu yazımdan sonra `anlasilir-metin` aracı bu 18 ilanda "canlı metin farklı" diye durur; gerekirse önce bu araç `geri` alınır.
 - Bu ilanların açıklaması ya da etiketi arada başka işle değişirse plan yeniden üretilir ve yeniden incelenir.
