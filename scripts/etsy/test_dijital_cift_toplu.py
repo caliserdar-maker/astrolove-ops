@@ -58,7 +58,7 @@ kontrol("plan: ayni burcta (Left) / (Right) ve ayri alt metin", [q["question_tex
         and P[4]["gorseller"][1]["alt"].startswith("Two Gemini signs") and P[0]["gorseller"][1]["alt"].startswith("Pisces and Scorpio zodiac signs"))
 OK_ = ASIL["ornek_kapak"]["cift"]
 kontrol("plan: ornek isimli kapak aciklamasi yalniz grup 4, 5, 6'nin 42 ciftinde ve yalniz 01'de; yazilmis 35 ilan eski aciklamada", len(OK_) == 42 == len(set(OK_)) and set(OK_) == {c for x in "456" for c in ASIL["gruplar"][x]["ciftler"]}
-        and all(("Olivia and Liam and the date June 14, 2024" in p["gorseller"][0]["alt"]) == (p["cift"] in OK_) and p["gorseller"][0]["alt"].startswith("{} and {} zodiac couple printable poster on a tablet, ".format(*T.burclar(p["cift"])))
+        and all(p["gorseller"][0]["alt"].startswith(("{} and {} zodiac couple printable shown on a tablet: one gold symbol joining both signs on navy blue, " if p["cift"] in OK_ else "{} and {} zodiac couple printable poster on a tablet, ").format(*T.burclar(p["cift"])))
                 and not any("June 14" in g["alt"] for g in p["gorseller"][1:]) for p in P))
 kontrol("plan: 77 ilanin hepsi planda (Boga-Basak ayri)", {p["cift"] for p in P} == set(T.ILANLAR) - {T.DISARDA})
 OKU = lambda ad: list(csv.DictReader(open(KOK / "data" / "pod" / ad, encoding="utf-8")))     # noqa: E731
@@ -180,7 +180,7 @@ def geri2(c, d):
 
 
 kontrol("ceviri 2: 9 dilde linksiz kisim = eski yol + yalniz listedeki cumleler", all(geri2(c, d) for c in YENI42 for d in ESKI))
-kontrol("ceviri 2: 42 ilanin plandaki ceviri ozeti = kayitli metinden kurulan (incelenen) metin", all(T.metin_sha(C42[c]) == ASIL["ilanlar"][c]["ceviri_sha256"] for c in YENI42) and T.metin_sha(C42) == "3d047b286c11fcb921099d5868ce52c27a1e855df3dc125289e26b63f4e17f05")
+kontrol("ceviri 2: 42 ilanin plandaki ceviri ozeti = kayitli metinden kurulan (incelenen) metin", all(T.metin_sha(C42[c]) == ASIL["ilanlar"][c]["ceviri_sha256"] for c in YENI42) and T.metin_sha(C42) == "d65086046ca27fde33d8939ba5ee0182d0db08a29cb1ca8e5e33d0770920a091")
 kontrol("ceviri: yazilmis 35 ilanin ozeti eski yolla (C.yeni) hala tutuyor", len([c for c in ASIL["ilanlar"] if c not in YENI42]) == 35 and all(T.metin_sha({d: C.yeni(d, dict(KAYIT[d])[c], *T.burclar(c)) for d in ESKI}) == x["ceviri_sha256"] == T.metin_sha(T.ceviri_kur({**PK[c], "yalniz_ceviri": False}, {d: dict(KAYIT[d])[c] for d in ESKI})) for c, x in ASIL["ilanlar"].items() if c not in YENI42))
 BLOK = {
     "de": ["MEHR FÜR KREBS & JUNGFRAU", "Wandposter-Version:", "Paarkalender 2027:", "Wandposter Krebs:", "Wandposter Jungfrau:", "Krebs zum Ausdrucken:", "Jungfrau zum Ausdrucken:"],
@@ -195,10 +195,12 @@ BLOK = {
 }      # elle yazilmis: baslik + 6 etiket
 kontrol("ceviri 2: Yengec-Basak link etiketleri 9 dilde beklenen (elle yazilmis)", set(BLOK) == set(ESKI) and all([x for x in C42["CANCER_VIRGO"][d].split("\n")[-13:] if not x.startswith("https")] == [b[0], *("✦ " + x for x in b[1:])] for d, b in BLOK.items()))
 kontrol("ceviri 2: eski cumle kalmadi, yenisi tam bir kez; uzun tire yok", all(C42[c][d].count(e) == 0 and C42[c][d].count(y) == 1 for c in YENI42 for d, e, y in C.DUZELT) and not any(x in t for v in C42.values() for t in v.values() for x in "\u2013\u2014"))
-ILK, SHOP = "PERSONALIZED DIGITAL FILE, made for your order. We send a preview within 12 hours, and your file is ready within 12 hours after you approve it. No physical print is shipped. ", "drawn by hand for our shop."
+ILK, SHOP = "PERSONALIZED DIGITAL FILE, made for your order. No physical print is shipped. ", "drawn by hand for our shop."
 kontrol("plan: yeni ilk cumle ve 'for our shop' yalniz 42 ilanda, yazilmis 35 eski cumlede; yeni metinde 'Etsy shop' yok", all((p["aciklama"].startswith(ILK) and p["aciklama"].count(SHOP) == 1 and "Etsy shop" not in p["aciklama"] and "DOWNLOAD ONLY" not in p["aciklama"]) if p["cift"] in YENI42 else
         (p["aciklama"].startswith("DIGITAL DOWNLOAD ONLY. ") and p["aciklama"].count("for our Etsy shop.") == 1) for p in P))
-kontrol("ceviri 2: ilk cumlede 12 saat iki kez, 9 dilde", all(re.findall(r"\d+", t.split("\n")[0]) == ["12", "12"] for v in C42.values() for t in v.values()))
+SAAT = {"en": "within 12 hours", "de": "innerhalb von 12 Stunden", "fr": "dans les 12 heures", "es": "12 horas", "it": "entro 12 ore", "nl": "binnen 12 uur", "sv": "inom 12 timmar", "pl": "12 godzin", "ja": "12時間以内", "ru": "в течение 12 часов"}
+kontrol("plan: ilk paragrafta sayi yok; 12 saat bilgisi asagida tam iki kez (onizleme + dosya), 42 ilan x 10 dil", all(not re.search(r"\d", t.split("\n")[0]) and t.count(SAAT[d]) == 2
+        for c in YENI42 for d, t in {**C42[c], "en": PK[c]["aciklama"]}.items()))
 kontrol("ceviri 2: beyan kapisinin aradigi cumle 42x9 metinde birebir duruyor", all(" ".join(t.split()).count(" ".join(T.M.E.ARTWORK_NOTE[d].split())) == 1 for v in C42.values() for d, t in v.items()))
 kontrol("ceviri 2: Italyanca hediye cumlesi iki burcta ve ayni burcta", "per i segni Gemelli e Leone, per compleanni" in C42["GEMINI_LEO"]["it"] and "per il segno Leone, per compleanni" in C42["LEO_LEO"]["it"])
 EN_, DE_ = PK["ARIES_LEO"]["aciklama"], dict(KAYIT["de"])["ARIES_LEO"]
@@ -422,10 +424,12 @@ def tar_parca(klasor, dosyalar):
         Path(klasor, f"PAKET.parca{i // 20000:03d}").write_bytes(b[i:i + 20000])
 
 
-def girdi(kendi_ek=(), eksik=None, ek=()):
+def girdi(kendi_ek=(), eksik=None, ek=(), kapak=None):
     k = Path(tempfile.mkdtemp())
     al = lambda poster: [(f"{p['cift']}/{g['dosya']}", f"{p['cift']}/{g['dosya']}".encode()) for p in P for g in ASIL["gorseller"] if bool(g.get("poster")) == poster and g["dosya"] != eksik]     # noqa: E731
-    tar_parca(k / "D/GORSEL_1", [*al(False), *kendi_ek])
+    tar_parca(k / "D/GORSEL_1", [*((x, b"eski kapak" if kapak is not None and x.endswith("/01_KAPAK_DIJITAL.jpg") else v) for x, v in al(False)), *kendi_ek])
+    if kapak is not None:
+        tar_parca(k / "D/KAPAK_1OCAK", [x for x in al(False) if x[0].endswith("/01_KAPAK_DIJITAL.jpg")][kapak:] + [("BASKA_CIFT/01_KAPAK_DIJITAL.jpg", b"x"), (f"{P[0]['cift']}/02_X.jpg", b"x")])
     tar_parca(k / "P/GORSEL_1", [*al(True), ("GEMINI_GEMINI/01_POSTER_KAPAK.jpg", b"poster")])
 
     def kopya(a, b):
@@ -449,6 +453,13 @@ r, f = girdi(ek=("--cift", "GEMINI_GEMINI"))
 kontrol("girdi: --cift ile yalniz o cift", r == 0 and len(f) == 12 and all("GEMINI_GEMINI" in x for x in f))
 kontrol("girdi: pakette beklenmeyen dosya -> DUR", "beklenmeyen" in str(girdi(kendi_ek=[("../x.jpg", b"")])[0]))
 kontrol("girdi: eksik gorsel -> DUR", str(girdi(eksik="10_DEEP_BLACK.jpg")[0]).startswith("DUR: gorsel"))
+
+T.TOPLU["gruplar"]["1"]["kapak_paketi"] = "KAPAK_1OCAK"
+r, f = girdi(kapak=0)
+kontrol("girdi: kapak paketi eski paketteki 01'in yerine gecer, baska dosya eklemez", r == 0 and len(f) == 60)
+kontrol("girdi: kapak paketinde bir cift eksikse (eski kapak kalirsa) -> DUR", str(girdi(kapak=1)[0]).startswith("DUR: gorsel"))
+del T.TOPLU["gruplar"]["1"]["kapak_paketi"]
+kontrol("plan: grup 4, 5, 6'nin kapagi 1 Ocak paketinden", all((ASIL["gruplar"][g].get("kapak_paketi") == "KAPAK_1OCAK") == (g in "456") for g in ASIL["gruplar"]))
 
 # --- toplu okuma (toplu_okuma.py)
 def say(m, mod, d, *ek):
