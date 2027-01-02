@@ -141,6 +141,9 @@ def girdi(P, a):
     ad = lambda poster: {f"{p['cift']}/{g['dosya']}" for p in P for g in TOPLU["gorseller"] if bool(g.get("poster")) == poster}     # noqa: E731
     kopya(f"{a.uzak}/GORSEL_{a.grup}", "_paket")
     ac("_paket", a.medya, ad(False), fazla=bool(a.cift))
+    if TOPLU["gruplar"][a.grup].get("kapak_paketi"):       # 1 Ocak 2027 kapagi: eski paketteki 01'in yerine gecer (eksikse ozet tutmaz, DUR)
+        kopya(f"{a.uzak}/{TOPLU['gruplar'][a.grup]['kapak_paketi']}", "_paket_kapak")
+        ac("_paket_kapak", a.medya, {x for x in ad(False) if x.endswith("/01_KAPAK_DIJITAL.jpg")}, fazla=True)
     kopya(f"{a.uzak_poster}/GORSEL_{TOPLU['gruplar'][a.grup]['poster_paketi']}", "_paket_poster")      # 09-14: poster setindeki ayni dosyalar
     ac("_paket_poster", a.medya, ad(True), fazla=True)
     for p in P:
