@@ -3,6 +3,7 @@ run-name: musteri-duzelt ${{ inputs.mod }} ${{ inputs.urun }}
 # YAYINDAKI 7 ilanda musteri okumasi duzeltmeleri (30 Ara 2026): aciklamada belirli cumleler, kutu yonergesi, iki ilanda tek galeri gorseli. Betik: scripts/etsy/musteri_duzelt.py, plan musteri_duzelt.json.
 # kuru: SALT OKUMA. yaz: confirm MUSTERI_DUZELT_YAZ + Serdar onayi. geri: eski metin ve gorsel (MUSTERI_DUZELT_GERI + onay). Sira: once yalniz basilitakvim, canli sayfaya bakilir, sonra set_ve_dijital.
 # ayposteri, tutulma, anailan planda "kapali": yaz calismaz, Serdar'in ayri "evet"iyle acilir.
+# isimli_takvim (1 Oca 2027): kisiye ozel basili + dijital takvimin 20 ic gorseli ve kutu ornekleri, tek onayla; yeni kapaklar (magaza-kapak) yazilmadan yaz calismaz. kuru: _out/TABLO_*.jpg (Etsy'deki, bizdeki eski, yeni).
 # Gorseller: Drive ASTROLOVE/TEMP/GALERI/<basilitakvim|ayposteri>, eskiler urunun kendi klasorunden. Gorsel kaydi galeri ile ORTAK: GALERI/DURUM/<urun>. Yedek ve sonuc MUSTERI_DUZELT/<kosu>.
 permissions:
   actions: read
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       mod: {description: "kuru | yaz | geri", required: true, type: choice, options: [kuru, yaz, geri], default: kuru}
-      urun: {description: "basilitakvim (once bu) | set_ve_dijital (ikili + uclu set, dijital takvim) | istege_bagli (ay posteri + tutulma, kapali) | anailan (kapali)", required: true, type: choice, options: [basilitakvim, set_ve_dijital, ikiliset, ucluset, dijitaltakvim, istege_bagli, ayposteri, tutulma, anailan], default: basilitakvim}
+      urun: {description: "basilitakvim (once bu) | set_ve_dijital (ikili + uclu set, dijital takvim) | istege_bagli (ay posteri + tutulma, kapali) | anailan (kapali) | isimli_takvim (isimli_basili + isimli_dijital: 20 ic gorsel)", required: true, type: choice, options: [basilitakvim, set_ve_dijital, ikiliset, ucluset, dijitaltakvim, istege_bagli, ayposteri, tutulma, anailan, isimli_takvim, isimli_basili, isimli_dijital], default: basilitakvim}
       confirm: {description: "yaz: MUSTERI_DUZELT_YAZ | geri: MUSTERI_DUZELT_GERI", required: false, default: ""}
 jobs:
   serdar-onay:
@@ -92,7 +93,7 @@ jobs:
       - name: Girdi kapisi
         run: |
           set -euo pipefail
-          case "$URUN" in basilitakvim|set_ve_dijital|ikiliset|ucluset|dijitaltakvim|istege_bagli|ayposteri|tutulma|anailan) ;; *) echo "::error::urun"; exit 1 ;; esac
+          case "$URUN" in basilitakvim|set_ve_dijital|ikiliset|ucluset|dijitaltakvim|istege_bagli|ayposteri|tutulma|anailan|isimli_takvim|isimli_basili|isimli_dijital) ;; *) echo "::error::urun"; exit 1 ;; esac
           case "$MOD" in
             kuru) ISTENEN="" ;;
             yaz) ISTENEN=MUSTERI_DUZELT_YAZ ;;
@@ -131,6 +132,9 @@ jobs:
           mkdir -p _medya
           case "$URUN" in basilitakvim) al SET_ILAN_takvim/GORSEL b1; al GALERI/basilitakvim b2 ;; esac
           case "$URUN" in ayposteri|istege_bagli) al DIJITAL_ILAN_ayposteri/GORSEL a1; al GALERI/ayposteri a2 ;; esac
+          case "$URUN" in isimli_takvim|isimli_basili) al SET_ILAN_takvim/GORSEL b1; al GALERI/basilitakvim b2 ;; esac
+          case "$URUN" in isimli_takvim|isimli_dijital) al DIJITAL_ILAN_takvim/GORSEL d1; al DIJITAL_ILAN_takvim/YENI d2 ;; esac
+          case "$URUN" in isimli_*) al GALERI/isimli_takvim y; pip install -q pillow==11.0.0 ;; esac
       - name: Etsy kilidi (sira bekle, iptal yok)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -143,6 +147,7 @@ jobs:
           mkdir -p _work/durum
           rclone mkdir "$KAYIT"   # Drive okunamazsa DUR ("kayit yok" sanilmasin)
           rclone copy "$KAYIT" _work/durum -q
+          case "$URUN" in isimli_*) rclone copyto gdrive:ASTROLOVE/TEMP/MAGAZA_KAPAK/KAYIT.json _work/KAPAK_KAYIT.json; test -s _work/KAPAK_KAYIT.json ;; esac
       - name: musteri-duzelt (${{ inputs.mod }} ${{ inputs.urun }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
@@ -151,7 +156,10 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/musteri_duzelt.py --mod "$MOD" --urun "$URUN" --confirm "$CONFIRM" --medya _medya --durum _work/durum --uzak "$KAYIT" --out _out
+          python3 scripts/etsy/musteri_duzelt.py --mod "$MOD" --urun "$URUN" --confirm "$CONFIRM" --medya _medya --durum _work/durum --uzak "$KAYIT" --kapak-kayit _work/KAPAK_KAYIT.json --out _out
+      - name: Yan yana tablo (Etsy istegi yok; yalniz isimli takvim, kuru)
+        if: ${{ !cancelled() && inputs.mod == 'kuru' && startsWith(inputs.urun, 'isimli_') }}
+        run: python3 scripts/etsy/musteri_tablo.py --medya _medya --out _out
       - name: Kayit + token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |

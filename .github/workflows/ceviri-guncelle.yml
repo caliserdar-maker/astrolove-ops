@@ -1,7 +1,7 @@
 name: ceviri-guncelle
 run-name: ceviri-guncelle ${{ inputs.mod }} ${{ inputs.grup }} ${{ inputs.ilan }}
 # YAYINDAKI cift ilanlarinin aciklamasi (78 poster + 36 dijital, INGILIZCE DAHIL 10 dil) posterde siparis kutularinin yonergesi, 21 posterde baslik + 13 etiket. Baska hicbir alan yazilmaz. Ayrinti: docs/CEVIRI_GUNCELLE.md. Betik: scripts/etsy/ceviri_guncelle.py.
-# prova / kontrol: SALT OKUMA. yaz: confirm CEVIRI_CANLI + Serdar onayi (once *_deneme grubu, canli sayfaya bakilir, sonra kalan). geri: eski metne doner (confirm CEVIRI_GERI + Serdar onayi).
+# prova / kontrol: SALT OKUMA. yaz: confirm CEVIRI_CANLI + Serdar onayi (poster_hepsi: tek onay, 78 poster; ilk ilan Kova-Oglak, her ilan geri okunur, ilk farkta durur, kota yetmezse yarim ilan birakmadan durur, yeniden kosulunca surer). geri: eski metne doner (confirm CEVIRI_GERI + Serdar onayi).
 # Eski metinler Drive ASTROLOVE/TEMP/CEVIRI_GUNCELLE/YEDEK altindadir. Dijital gruplar kapali (plandaki bekle; 3 Subat 2027 karari).
 permissions:
   actions: read
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mod: {description: "prova | kontrol | yaz | geri", required: true, type: choice, options: [prova, kontrol, yaz, geri], default: prova}
-      grup: {description: "plandaki grup", required: true, type: choice, options: [poster_deneme, poster_yeni, poster_kalan, dijital_deneme, dijital], default: poster_deneme}
+      grup: {description: "plandaki grup", required: true, type: choice, options: [poster_deneme, poster_yeni, poster_kalan, poster_hepsi, dijital_deneme, dijital], default: poster_deneme}
       ilan: {description: "istege bagli: gruptaki tek ilanin numarasi", required: false, default: ""}
       hedef: {description: "kontrol icin: yeni | eski", type: choice, options: [yeni, eski], default: yeni}
       confirm: {description: "yaz: CEVIRI_CANLI | geri: CEVIRI_GERI", required: false, default: ""}
@@ -111,6 +111,7 @@ jobs:
           set -euo pipefail
           pip install -q requests==2.34.2 numpy==2.1.3 pillow==11.0.0 pyyaml==6.0.2   # ilan kapisi siparis girisini (girdi.py) calistirir
           python3 scripts/etsy/test_ceviri_guncelle.py
+          python3 scripts/etsy/test_kapak_kayit_ekle.py
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
       - name: rclone.conf
@@ -143,6 +144,10 @@ jobs:
           rclone copyto "$T/BOGA_BASAK_ILAN/DURUM.json" _work/DURUM/poster/4570226386.json
           rclone copy "$T/DIJITAL_CIFT/DURUM" _work/DURUM/dijital
           rclone copyto "$T/DIJITAL_CIFT/4633975933/DURUM.json" _work/DURUM/dijital/4633975933.json
+          # kapagi sonradan degisen ilanlar (magaza-kapak araci ya da elle): yeni gorsel numarasi yerel kayda eklenir; kayit yoksa ilan kapisi o ilani durdurur
+          LISTE=$(rclone lsf "$T/MAGAZA_KAPAK")
+          for D in KAYIT.json ELLE.json; do if grep -qx "$D" <<< "$LISTE"; then rclone copyto "$T/MAGAZA_KAPAK/$D" "_work/$D"; else echo "$D yok"; fi; done
+          python3 scripts/etsy/kapak_kayit_ekle.py --durum _work/DURUM --kayit _work/KAYIT.json --elle _work/ELLE.json
       - name: ceviri (${{ inputs.mod }}, ${{ inputs.grup }})
         env:
           ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}

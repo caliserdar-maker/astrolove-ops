@@ -8,7 +8,7 @@ Drive MAGAZA_KAPAK/<grup>/LISTE.json [{ilan, ad, alt, sha256}] + <ilan>.jpg; yaz
   --mod kalan   : --confirm KAPAK_YAZ (serdar-yayin onayi). Gerisi. Denemeler tamam degilse baslamaz. Ilk sorunda durur; yeniden kosulunca kaldigi yerden surer.
   --mod geri    : --confirm KAPAK_GERI (serdar-yayin onayi). --ilan no,no | hepsi: yalniz bu aracin yazdigi kapaklar eski resme doner.
   --mod kontrol : SALT OKUMA. Yazilan kapaklar yerinde mi, oteki gorseller, film, kutular ve fiyatlar kuru kosudaki gibi mi; ornek ilanlarda ozellikler, indirme dosyalari ve renk bagi da.
-Panelden elle degismis kapaga DOKUNULMAZ: numarasi kayittaki degilse ya da alt metni zaten listedekiyse atlanir, raporda yazar.
+Panelden elle degismis kapaga DOKUNULMAZ: numarasi kayittaki degilse ya da alt metni zaten listedekiyse atlanir, raporda yazar. Tek istisna: listede "ustune" ile o gorsel numarasi yazan ilan.
 Yazma karari yalniz ilanin KENDI ucundan, yazimdan hemen once verilir; toplu okuma yedek, eleme ve son kontrol icindir (/etsy-istek-azaltma kurali).
 Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
 import argparse
@@ -67,6 +67,8 @@ def liste_oku(klasor, sha=""):
             kotu.append(f"{lid}: {PX} x {PX} JPG degil ya da 10 MB'tan buyuk ({jpeg_boyu(b)}, {len(b)})")
         if not 1 <= len(alt) <= 250 or K.duz(alt) != alt or re.search(r"\s{2,}|[^\S ]|[–—]|AstroLove(?!Art)", alt) or E.metin_yasak_kapisi("POST", "/shops/1/listings/1/images", data={"alt_text": alt}):
             kotu.append(f"{lid}: alt metin bos, 250 harften uzun, cift bosluklu ya da yasak ifadeli")
+        if "ustune" in x and (type(x["ustune"]) is not int or x["ustune"] < 1):
+            kotu.append(f"{lid}: ustune bir gorsel numarasi degil")
     for a in ("ilan", "sha256"):
         v = [str(x.get(a)) for x in L]
         kotu += [f"{a} iki kez: {s}" for s in sorted({s for s in v if v.count(s) > 1})]
@@ -142,7 +144,8 @@ def ek_ozet(api, shop, lid):
 
 # ---------------------------------------------------------------- eleme
 def sec(L, kay, hedef):
-    """Canli kayit + bu aracin kaydi -> "yaz" | "tamam" | atlama nedeni. hedef: dict(sha256, alt) ya da geri icin None."""
+    """Canli kayit + bu aracin kaydi -> "yaz" | "tamam" | atlama nedeni. hedef: dict(sha256, alt, ustune) ya da geri icin None.
+    ustune: listede yazan gorsel numarasi; Serdar'in elle yukledigi O kapagin ustune yazilabilir. Numara tutmazsa (kapak yine degisti) elle degisen kapak kurali aynen surer."""
     R = gorseller(L)
     if L.get("state") != "active":
         return f"yayinda degil ({L.get('state')})"
@@ -157,9 +160,10 @@ def sec(L, kay, hedef):
         return "tamam" if (son["sha256"], son["alt"]) == (hedef["sha256"], hedef["alt"]) and not suren else "yaz"
     if no != kay["eski"]["no"]:
         return "kapak elle degismis"
-    if kay["eski"].get("elle") and not suren:
+    izin = suren or hedef.get("ustune") == no
+    if kay["eski"].get("elle") and not izin:
         return "kapak elle yenilenmis (1 Oca 11:00'den sonra yuklenmis)"
-    return "alt metin zaten listedeki: kapak elle eklenmis sayildi" if alt == hedef["alt"] and not suren else "yaz"
+    return "alt metin zaten listedeki: kapak elle eklenmis sayildi" if alt == hedef["alt"] and not izin else "yaz"
 
 
 def yarim_isler(klasor):
@@ -452,7 +456,7 @@ def main(argv=None):
         rapor |= dict(kayitsiz=[i for i in idler if i not in ILAN], durum=say(hal), atlanan={i: h for i, h in hal.items() if h not in ("yaz", "tamam", "okundu")}, renk_bagli=sum(bool(ILAN[i]["bag"]) for i in hal),
                       kapagi_renge_bagli=[i for i in hal if ILAN[i]["eski"]["no"] in {g for _, _, g in ILAN[i]["bag"]}], deneme=denemeler(ILAN, idler, hal),
                       geri_alinamaz=[i for i in hal if yasakli(ILAN[i]["eski"]["alt"])], tahmini_istek=10 + sum((5 if ILAN[i]["bag"] else 3) for i, h in hal.items() if h == "yaz"), listede_olmayan=[i for i in acik if i not in L] if L else [], ornek=ornekler(ILAN, idler), kalan_kota=api.remaining)
-        rapor["ilanlar"] = [dict(ilan=i, baslik=K.coz(R[i].get("title")), kapak=gorseller(R[i])[0].get("url_fullxfull"), alt=K.duz(gorseller(R[i])[0].get("alt_text"))) for i in idler]
+        rapor["ilanlar"] = [dict(ilan=i, no=gorseller(R[i])[0]["listing_image_id"], elle=bool(i in ILAN and ILAN[i]["eski"]["elle"]), baslik=K.coz(R[i].get("title")), kapak=gorseller(R[i])[0].get("url_fullxfull"), alt=K.duz(gorseller(R[i])[0].get("alt_text"))) for i in idler]
         kaydet(a.out, "PLAN.json", rapor)
         E.log(f"KURU: {len(hal)}/{len(idler)} ilan kayitli, {json.dumps({x: rapor[x] for x in ('durum', 'renk_bagli', 'deneme', 'tahmini_istek', 'liste_sha256', 'kalan_kota')}, ensure_ascii=False)}")
         return 1 if rapor["kayitsiz"] else 0
@@ -488,7 +492,7 @@ def main(argv=None):
                 break
             api.kota_kapisi(i)
             x = ILAN[i]["eski"] if a.mod == "geri" else L[i]
-            hedef = dict(sha256=x["sha256"], alt=x["alt"], en=x["en"] if a.mod == "geri" else PX, geri=a.mod == "geri")
+            hedef = dict(sha256=x["sha256"], alt=x["alt"], en=x["en"] if a.mod == "geri" else PX, geri=a.mod == "geri", ustune=x.get("ustune"))
             rapor["sonuc"][i] = "DURDU"
             rapor["sonuc"][i] = yaz(api, shop, i, k, hedef, Path(a.eski, x["dosya"]) if a.mod == "geri" else Path(a.liste, i + ".jpg"), a.mod == "deneme", a.out)
             ILAN, gecen = k.d["ilan"], time.monotonic() - t0

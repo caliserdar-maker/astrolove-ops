@@ -39,13 +39,13 @@ sip ARIES_LEO "Champagne Ivory" 5x7 baski Testanna Testbora "gizli mesaj"; kos "
 sip ARIES_LEO "Deep Black" 5x7 baski "Testanna 😀" Testbora "gizli mesaj"; kos "yazi tipinde olmayan isaret" 2 c5
 sip ARIES_ARIES "Deep Black" 5x7 baski Testanna Testbora "gizli mesaj"; kos "cizim dosyasi eksik" 3 c6
 cp "$SEMBOL78/ARIES_LEO_ana.png" "$G/drive/s78/ARIES_ARIES_ana.png"; kos "yanlis cizim dogru adla" 1 c7
-sip ARIES_LEO "Midnight Blue" 5x7 baski Testanna Testbora "gizli mesaj 3"
-mv "$G/drive/paket/a.tar.xz" "$G/a"; kos "cift ilani: yeni altin paketi gerekmez" 0 a1
+sip ARIES_LEO "Midnight Blue" 5x7 dijital Testanna Testbora "gizli mesaj 3"   # eski altin yalniz yeni altina gecmemis dijital ciftte kaldi (30 Ara: 78 poster yeni altinda); ARIES_LEO dijital de gecerse baska cift secilir
+mv "$G/drive/paket/a.tar.xz" "$G/a"; kos "eski altinli cift: yeni altin paketi gerekmez" 0 a1
 sed -i 's/"adet": 1/"adet": 1, "altin": 2/' "$G/k.json"; grep -q '"altin": 2' "$G/k.json" || { echo "HATA altin isareti"; HATA=1; }
 kos "yeni altin paketi yok" 3 a2; mv "$G/a" "$G/drive/paket/a.tar.xz"
 ASHA2=0000000000000000000000000000000000000000000000000000000000000000 kos "yeni altin paketi baska surum" 1 a3
 kos "yeni altin" 0 a4
-[ -f "$G/is/tasarim/standart/ALTIN2/tablo/ARIES_LEO.npz" ] && ! cmp -s "$G/drive/a1/"*_5x7.png "$G/drive/a4/"*_5x7.png || { echo "HATA yeni altin dosyasi eskisiyle ayni"; HATA=1; }
+[ -f "$G/is/tasarim/standart/ALTIN2/tablo/ARIES_LEO.npz" ] && ! cmp -s "$G/drive/a1/"*_5x7.jpg "$G/drive/a4/"*_5x7.jpg || { echo "HATA yeni altin dosyasi eskisiyle ayni"; HATA=1; }
 sip LEO_ARIES "Burgundy Night" 8x10 set3 Testanna Testbora "gizli mesaj"; kos "3'lu set: 3 pano + onizleme + KAPI" 0 u1 "$SHA" 5
 [ "$(ls "$G/drive/u1" | tr '\n' ' ')" = "$(printf 'AstroLoveArt_Leo_Aries_Set_of_3_Burgundy_Night_8x10_%s ' 1_Left.png 2_Center.png 3_Right.png Preview.jpg)KAPI.json " ] || { echo "HATA set dosya adlari"; HATA=1; }
 sip LEO_ARIES "Emerald Night" 8x10 set2 "Testanné" Testbora ""; kos "2'li set: 2 pano + onizleme + KAPI" 0 u3 "$SHA" 4

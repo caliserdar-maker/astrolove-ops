@@ -3,6 +3,9 @@
 posterinde malzeme satiri ve 24x30 boyunun kalkmasi. Gorsel, film, baslik, etiket, fiyat, durum yazma yolu YOKTUR. Icerik ilan_metin_toplu.json'dadir.
 HAZIRLIK: Serdar 25 Ara 2026 "Evet, işleri başlat" yalniz araci hazirlamaya; CANLIYA YAZMAK AYRI ONAY ister.
 
+TAKVIM IKINCI YAZIM (Serdar 1 Oca 2027 22:05 TR "Ok": 2 Ocak'ta yazilir, kapaklardan sonra): 78 takvimde kisa aciklama, sonda tek satir yapay zeka beyani, son kutunun adi ve yonergesi; 25 Ara'da yazilan metin artik "eski"dir.
+Bu yuzden takvim yedegi bos: once yeni yedek kosusu, ozeti plana. Deneme ilani Boga-Basak 4644718607. Takvimlerde kayitli ceviri yoktur; ilanda ceviri gorulurse yazim durur.
+
   --mod yedek   : SALT OKUMA. Ailenin butun ilanlari tek dosyaya (YEDEK_<aile>.json); ozeti plana elle sabitlenir.
   --mod prova   : SALT OKUMA. Yazimdan onceki butun kapilar + ilan ilan degisecekler + tahmini istek.
   --mod yaz     : --confirm METIN_CANLI (serdar-yayin onayi). Ilanlar SIRAYLA yazilir, her biri geri okunur; ilk hatada durur. Kota yetmezse sonraki ilana baslanmaz.
@@ -136,7 +139,9 @@ def ilan_mi(P, C):
         ok = tek_burc_tablo().get(lid) == (P["kod"], P["tur"]) and kutu == ["Background Color", "Name (Optional)", "Optional Birth Date or Short Note"]
     else:
         a, b = (x.capitalize() for x in P["kod"].split("_"))
-        ok = kutu == ["Background Color", *([f"Name under {a} (Left)", f"Name under {a} (Right)"] if a == b else [f"Name under {a}", f"Name under {b}"]), "Optional: City, Special Dates & Note"]
+        son = "Optional: City, Special Dates & Note"      # plan bu kutunun adini degistiriyorsa yeni adi da ayni ilandir
+        ok = (kutu[:-1] == ["Background Color", *([f"Name under {a} (Left)", f"Name under {a} (Right)"] if a == b else [f"Name under {a}", f"Name under {b}"])]
+              and kutu[-1] in (son, P["kutular"].get(son, {}).get("yeni_ad") or son))
     if not ok or C["alan"]["listing_type"] != ("physical" if poster_mu(P) else "download"):
         dur(f"{lid} beklenen {P['aile']} {P['kod']} ilani degil: {kutu} {C['alan']['listing_type']}")
 
@@ -150,7 +155,9 @@ def yeni_soru(P, S):
         if k:
             if q["question_type"] != "text_input" or len(k["yonerge"]) > 120:      # Etsy siniri 120 karakter
                 dur(f"kutu yazi kutusu degil ya da yonerge uzun: {q['question_text']}")
-            q.update(instructions=k["yonerge"], max_allowed_characters=k["sinir"])
+            if len(k.get("yeni_ad") or "") > 45:                                    # Etsy siniri 45 karakter
+                dur(f"yeni kutu adi uzun: {k['yeni_ad']}")
+            q.update(instructions=k["yonerge"], **({"max_allowed_characters": k["sinir"]} if k["sinir"] else {}), **({"question_text": k["yeni_ad"]} if k.get("yeni_ad") else {}))
     return out
 
 

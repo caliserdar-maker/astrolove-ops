@@ -53,13 +53,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_f659fbce.tar.xz
-      PAKET_SHA: f659fbce259b7b842642625bc65266a18f50ce15640ff8ab0742ad352e08b0e4
+      PAKET_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tasarim_paketi_e11e892e.tar.xz
+      PAKET_SHA: e11e892ea912595e8336219c3daa38c338f940c822e04f1f54fd5ae0f4c9dedf
       ALTIN_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/altin2_paketi_b7f7a176.tar.xz
       ALTIN_SHA: b7f7a1763629e5ed9406f27874704a3418e71e5e52d85778e17b67a1b6953022
-      SEMBOL78_UZAK: gdrive:ASTROLOVE/ANA_SEMBOL78_KATMAN_20261008
+      SEMBOL78_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/semboller78_son_20270101   # esit kalinlik + yeni aralik (Serdar 1 Oca 2027 17:26 ve 18:05); 78'i de burada, Balik-Akrep dahil
       DUZELTME_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/semboller78_duzeltme
-      DUZELTILEN: PISCES_SCORPIO   # yeni ok (Serdar 23 Ara, kart "Evet, bagla"); SEMBOL78_UZAK klasorundeki dosya ESKI
+      DUZELTILEN: ""   # yeni klasorde duzeltilmis cizim ayri tutulmuyor
       TEKDIJITAL_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/tek_dijital_paketi_9bfadd49.tar.xz
       TEKDIJITAL_SHA: 9bfadd49d350fa3b32b7d7dbd9ea6207a6878550c5f9b5319387233df695d722
       SEMBOL12_UZAK: gdrive:ASTROLOVE/SIPARIS_YENI/semboller12

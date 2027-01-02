@@ -220,7 +220,7 @@ def main():
     LL, DJ = "4570155945", next(i for i in idler if M.PLAN["ilanlar"][i]["aile"] == "dijital")
     # --- plan
     g = ASIL_PLAN["gruplar"]
-    hepsi = [i for v in g.values() for i in v]
+    hepsi = [i for k, v in g.items() if k != "poster_hepsi" for i in v]
     ailem = [ASIL_PLAN["ilanlar"][i]["aile"] for i in hepsi]
     bak("plan: 78 poster + 36 dijital, tekrar yok", sorted(hepsi) == sorted(ASIL_PLAN["ilanlar"]) and len(set(hepsi)) == 114 and ailem.count("poster") == 78)
     UST = {i for i, v in ASIL_PLAN["ilanlar"].items() if "ust" in v}
@@ -235,6 +235,7 @@ def main():
     bak("21 ilan: baslikta tam iki burc, ilk paragrafta baska burc yok", not baska_burc, baska_burc[:5])
     d3 = {"TAURUS_VIRGO", *(c for x in "123" for c in DT.TOPLU["gruplar"][x]["ciftler"])}
     bak("plan: dijital = yalniz yazilmis 36 cift", {v["cift"] for v in ASIL_PLAN["ilanlar"].values() if v["aile"] == "dijital"} == d3 and len(d3) == 36)
+    bak("plan: poster_hepsi = deneme + yeni + kalan, ayni sirada, 78 ilan", g["poster_hepsi"] == [*g["poster_deneme"], *g["poster_yeni"], *g["poster_kalan"]] and len(set(g["poster_hepsi"])) == 78)
     bak("plan: butun gruplar numara tablosuyla ayni", all(M.grup(x) for x in g))
     # --- prova
     S, d = Magaza(), yeni()
@@ -637,9 +638,19 @@ def main():
     # --- istek sayisi (kota tahmini)
     S = Magaza([LL])
     M.PLAN["gruplar"]["t"] = [LL]
-    kos(S, "yaz", yeni())
+    d = yeni()
+    kos(S, "yaz", d)
     print("ilan basina istek (1 ilanlik kosuda, prova dahil):", S.istek)
     bak("istek sayisi sinirda", S.istek == 2 + 24, S.istek)
+    n0, y0 = S.istek, len(S.yazim)
+    r, o = kos(S, "yaz", d)
+    bak("bitmis ilan yeniden yazilmaz, yalniz provada okunur (2 istek)", r == 0 and S.istek - n0 == 2 and len(S.yazim) == y0 and "ZATEN TAMAM" in (o / "RAPOR.json").read_text(), S.istek - n0)
+    f = Path(d, "YEDEK", LL + ".json")
+    asil_ = json.loads(f.read_text(encoding="utf-8"))
+    for ad, boz in (("bozuk", dict(asil_, de=dict(asil_["de"], description="x"))), ("eksik", {k: v for k, v in asil_.items() if k != "de"})):
+        f.write_text(json.dumps(boz), encoding="utf-8")
+        r, _ = kos(S, "yaz", d)
+        bak(f"bitmis ilanin yedegi {ad}: atlanmaz, DUR", dur_mu(r, "yedegi yok ya da bozuk") and len(S.yazim) == y0, r)
     # --- is akisi
     Y = (KOK / ".github/workflows/ceviri-guncelle.yml").read_text(encoding="utf-8")
     w = "(inputs.mod == 'yaz' && inputs.confirm == 'CEVIRI_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'CEVIRI_GERI')"

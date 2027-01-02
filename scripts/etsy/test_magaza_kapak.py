@@ -327,6 +327,43 @@ for i in (NO[1], NO[8]):                                 # alt metin yapistirilm
 ok = [kos(S, x) for x in ("kuru", "deneme", "kalan")] == [0] * 3
 kontrol("kuru kosudan once elle eklenen kapak, alt metni yapistirilmamis olsa da yukleme zamanindan taninir", ok and not {NO[1], NO[8]} & {i for _, i in S.yazim} and hal(S, NO, haric=[NO[1], NO[8]]) and "elle yenilenmis" in rapor(S)["atlanan"][NO[8]])
 kontrol("... sonra geri ve yeniden yazim: bizim yukledigimiz resim elle sanilmaz", kos(S, "geri", ilan=NO[0]) == 0 and kos(S, "kalan") == 0 and S.kapak[NO[0]] == YENI[NO[0]])
+
+
+def elle_magaza(liste=NO, **ek):
+    """Kuru kosudan once NO[1] (alt metni listedeki) ve NO[8] (alt metni eski) elle yuklenmis; ek: {ilan: {"ustune": no}}."""
+    S = Sahte()
+    for i, alt in ((NO[1], ALT[NO[1]]), (NO[8], "alt 1 & <x>")):
+        elle(S, i, alt)
+        S.ilan[i]["images"][0]["created_timestamp"] = M.ELLE_SINIR + 60
+    S.listele(liste, **ek)
+    return S
+
+
+S = elle_magaza(**{NO[1]: dict(ustune=77), NO[8]: dict(ustune=77)})
+ok = [kos(S, x) for x in ("kuru", "deneme", "kalan")] == [0] * 3
+kontrol("ustune: listede numarasi yazan elle kapagin ustune yazilir (alt metin ayni olsa da), kontrol PASS, yeniden kosuda is kalmaz", ok and S.kapak[NO[1]] == YENI[NO[1]] and S.kapak[NO[8]] == YENI[NO[8]] and hal(S, NO) and kos(S, "kontrol") == 0
+        and not setattr(S, "yazim", []) and kos(S, "kalan") == 0 and not S.yazim)
+S = elle_magaza(**{NO[1]: dict(ustune=76), NO[8]: dict(ustune=78)})
+ok = [kos(S, x) for x in ("kuru", "deneme", "kalan")] == [0] * 3
+p = rapor(S)["atlanan"]
+kontrol("ustune baska numara: elle kapaga dokunulmaz", ok and {NO[1], NO[8]} == set(p) and not {NO[1], NO[8]} & {i for _, i in S.yazim})
+S = elle_magaza(**{NO[8]: dict(ustune=77)})
+ok = [kos(S, x) for x in ("kuru", "deneme")] == [0] * 2
+S.ilan[NO[8]]["images"][0]["listing_image_id"] = 79
+kontrol("ustune: kuru kosudan sonra kapak elle yine degistiyse yazilmaz", ok and kos(S, "kalan") == 0 and NO[8] not in [i for _, i in S.yazim] and "elle degismis" in rapor(S)["atlanan"][NO[8]])
+S = elle_magaza(**{NO[8]: dict(ustune=77)})
+kos(S, "kuru")
+p = {x["ilan"]: (x["no"], x["elle"]) for x in rapor(S, "PLAN.json")["ilanlar"]}
+kontrol("kuru: PLAN.json elle yuklenmis kapagi ve numarasini yazar", p[NO[8]] == (77, True) and p[NO[1]] == (77, True) and not p[NO[0]][1])
+S = elle_magaza()
+ok = kos(S, "kuru") == 0
+p = {x["ilan"]: x["no"] for x in rapor(S, "PLAN.json")["ilanlar"] if x["elle"]}
+S.listele(NO, **{i: dict(ustune=n) for i, n in p.items()})
+ok = ok and set(p) == {NO[1], NO[8]} and [kos(S, x) for x in ("kuru", "deneme", "kalan")] == [0] * 3
+kontrol("gercek akis: ustune'siz kuru, numaralar PLAN'dan listeye, ikinci kuru, yazim: hepsi yeni halde", ok and hal(S, NO) and not rapor(S)["atlanan"])
+for deger in ("77", 0, True, None):
+    S = elle_magaza(**{NO[8]: dict(ustune=deger)})
+    kontrol(f"ustune {deger!r}: liste bozuk, istek yok", durdu(kos(S, "kuru"), "ustune") and S.istek == 0)
 S = Sahte()
 S.ilan[NO[8]]["images"][0].pop("created_timestamp")
 kontrol("yukleme zamani okunamazsa kuru durur", durdu(kos(S, "kuru"), "yukleme zamani"))
