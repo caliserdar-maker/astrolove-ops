@@ -1,5 +1,5 @@
 name: kare-film-dene
-# SALT OKUMA: taslaklar + yayindaki ilan filmlerinin Etsy olculeri; istenen ilanlarin filmi Drive ASTROLOVE/TEMP/KARE_FILM altina iner (scripts/etsy/kare_film_dene.py).
+# (DAL SURUMU: butun hatalar okumasi, 2 Oca 2027; main'e alinmaz) SALT OKUMA: taslaklar + yayindaki ilan filmlerinin Etsy olculeri; istenen ilanlarin filmi Drive ASTROLOVE/TEMP/KARE_FILM altina iner (scripts/etsy/kare_film_dene.py).
 permissions:
   actions: read
   contents: read
@@ -10,10 +10,10 @@ on:
 jobs:
   kare-film:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 125
     env:
       INDIR: ${{ inputs.indir }}
-      HEDEF: gdrive:ASTROLOVE/TEMP/KARE_FILM
+      HEDEF: gdrive:ASTROLOVE/TEMP/TUM_HATA
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q requests==2.34.2
-          python3 scripts/etsy/test_kare_film_dene.py
+          python3 -m py_compile scripts/etsy/tum_hata_oku.py
       - name: rclone kur
         run: bash scripts/rclone_kur.sh
       - name: rclone.conf (Etsy disi, kilitten ONCE)
@@ -54,7 +54,7 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/kare_film_dene.py --indir "$INDIR" --out _out
+          python3 scripts/etsy/tum_hata_oku.py
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |
