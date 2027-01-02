@@ -1,6 +1,6 @@
 name: kategori-yaz
-run-name: kategori-yaz ${{ inputs.mod }} ${{ inputs.urun }}
-# Yayindaki 10 hazir dijital urunun Etsy kategorisi: Digital Prints -> kendi rafi (scripts/etsy/kategori_yaz.py, liste kategori_yaz.json; Serdar 2 Oca 2027 18:16 "duzelt"). Baslik, metin, etiket, fiyat, gorsel, dosya gonderilmez.
+run-name: kategori-yaz ${{ inputs.mod }} ${{ inputs.grup }} ${{ inputs.urun }}
+# Yayindaki dijital urunlerde alan duzeltmesi, ilan basina tek yazim (scripts/etsy/kategori_yaz.py, liste kategori_yaz.json): grup ilk = 10 urunde Etsy kategorisi + yapim yili, 3 urunde aciklamaya tek cumle; grup kalan = 38 urunde yapim yili. Baslik, etiket, fiyat, gorsel, dosya gonderilmez.
 # oku: SALT OKUMA (agac, raf ozellikleri, tam yedek, plan). yaz / geri: ETSY'YE YAZAR, Serdar onayi (serdar-yayin) + confirm; once 1 ilan, geri okuma temizse kalanlar, ilk farkta durur. Yedek Drive'a yazilmadan yazim baslamaz.
 permissions:
   actions: read
@@ -9,7 +9,8 @@ on:
   workflow_dispatch:
     inputs:
       mod: {description: "oku (salt okuma) | yaz | geri", required: true, type: choice, options: [oku, yaz, geri], default: oku}
-      urun: {description: "hepsi ya da kategori_yaz.json'daki tek urun adi", required: true, default: hepsi}
+      grup: {description: "ilk (kategori + yapim yili + cumle, 13 ilan) | kalan (yapim yili, 38 ilan; ilk gruptan sonraki gun)", required: true, type: choice, options: [ilk, kalan], default: ilk}
+      urun: {description: "hepsi ya da gruptaki tek urun adi", required: true, default: hepsi}
       eski_kosu: {description: "geri (zorunlu) ya da yarim kalan yazimi tamamlama: yazan kosu, <kosu>_<deneme no>", required: false, default: ""}
       confirm: {description: "yaz: KATEGORI_YAZ | geri: KATEGORI_GERI", required: false, default: ""}
 jobs:
@@ -61,6 +62,7 @@ jobs:
     timeout-minutes: 150
     env:
       MOD: ${{ inputs.mod }}
+      GRUP: ${{ inputs.grup }}
       URUN: ${{ inputs.urun }}
       ESKI_KOSU: ${{ inputs.eski_kosu }}
       CONFIRM: ${{ inputs.confirm }}
@@ -96,6 +98,7 @@ jobs:
             geri) [ -n "$CONFIRM" ] && [ "$CONFIRM" = "KATEGORI_GERI" ] || { echo "::error::confirm KATEGORI_GERI olmali"; exit 1; } ;;
             *) echo "::error::mod"; exit 1 ;;
           esac
+          case "$GRUP" in ilk|kalan) ;; *) echo "::error::grup"; exit 1 ;; esac
           [ -n "$URUN" ] && [[ "$URUN" =~ ^[a-z]+$ ]] || { echo "::error::urun"; exit 1; }
           [ -z "$ESKI_KOSU" ] || [[ "$ESKI_KOSU" =~ ^[0-9]+_[0-9]+$ ]] || { echo "::error::eski_kosu"; exit 1; }
           if [ "$MOD" = "geri" ] && [ -z "$ESKI_KOSU" ]; then echo "::error::geri icin eski_kosu zorunlu"; exit 1; fi
@@ -136,7 +139,8 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/kategori_yaz.py --mod oku --urun "$URUN" --out _out
+          YON=yaz; if [ "$MOD" = "geri" ]; then YON=geri; fi
+          python3 scripts/etsy/kategori_yaz.py --mod oku --yon "$YON" --grup "$GRUP" --urun "$URUN" --out _out
           rclone copyto _out/YEDEK.json "$HEDEF/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}/YEDEK.json"
       - name: "Yaz + geri oku (ETSY'YE YAZAR)"
         if: ${{ inputs.mod == 'yaz' || inputs.mod == 'geri' }}
@@ -147,7 +151,7 @@ jobs:
           TOKEN_FILE: _work/ETSY_TOKEN.json
         run: |
           set -euo pipefail
-          python3 scripts/etsy/kategori_yaz.py --mod "$MOD" --urun "$URUN" ${ESKI_KOSU:+--eski-yedek _work/ESKI_YEDEK.json} --out _out --confirm "$CONFIRM"
+          python3 scripts/etsy/kategori_yaz.py --mod "$MOD" --grup "$GRUP" --urun "$URUN" ${ESKI_KOSU:+--eski-yedek _work/ESKI_YEDEK.json} --out _out --confirm "$CONFIRM"
       - name: Token geri yaz + cikti Drive'a
         if: ${{ always() }}
         run: |

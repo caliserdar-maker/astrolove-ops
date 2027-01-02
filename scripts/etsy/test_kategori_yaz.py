@@ -24,7 +24,11 @@ E.mask = lambda v: None
 E.time.sleep = lambda n: None
 E.log = lambda m: None
 os.environ.update(ETSY_API_KEY="k", ETSY_SHARED_SECRET="s", ETSY_SHOP_ID="1", TOKEN_FILE="yok")
-U, I = list(M.PLAN["ilanlar"]), {u: p["ilan"] for u, p in M.PLAN["ilanlar"].items()}
+TUM = M.PLAN["ilanlar"]
+U, CUM, KALAN = [u for u, p in TUM.items() if "yeni" in p], [u for u, p in TUM.items() if "cumle" in p], [u for u, p in TUM.items() if p["grup"] == "kalan"]
+I = {u: p["ilan"] for u, p in TUM.items()}
+YIL, SAAT = "2020_2027", M.time.time
+ODUL = "Designed by AstroLoveArt with the help of AI tools."
 RENK, KONU, OCC = "200", "300", "400"
 DEG = {RENK: {1: "Blue", 2: "Gold (metal)"}, KONU: {5: "Stars & celestial", 6: "Zodiac"}, OCC: {17: "Birthday"}}
 AD = {RENK: "Primary color", KONU: "Art subject", OCC: "Occasion"}
@@ -48,10 +52,11 @@ class Yanit:
 class Sahte:
     def __init__(self, kota=5000, silme="gecersiz"):
         self.kota, self.silme, self.istek, self.yazim, self.kod, self.etkisiz, self.islenen_502, self.bozuk, self.raf_ek, self.gec = kota, silme, 0, [], {}, set(), set(), None, {}, None
-        self.L = {p["ilan"]: dict(listing_id=int(p["ilan"]), state="active", listing_type="download", when_made="2020_2026", taxonomy_id=2078, title=f"Couple&#39;s {p['soz'].title()} Printable", description="d", tags=["a"], views=1,
-                                  price=dict(amount=499), quantity=999, images=[dict(listing_image_id=1, rank=1, alt_text="a")], updated_timestamp=1) for p in M.PLAN["ilanlar"].values()}
+        self.L = {p["ilan"]: dict(listing_id=int(p["ilan"]), state="active", listing_type="download", when_made="2008_2009" if p.get("yapim") else "made_to_order", taxonomy_id=2078, title=f"Couple&#39;s {p['soz'].title()} Printable",
+                                  description="Couple&#39;s text\n" + (p["cumle"][0] + "\n" if "cumle" in p else "") + "\n" + ODUL, tags=["a"], views=1,
+                                  price=dict(amount=499), quantity=999, images=[dict(listing_image_id=1, rank=1, alt_text="a")], updated_timestamp=1, last_modified_timestamp=1) for p in TUM.values()}
         self.P = {i: {RENK: [1], KONU: [5, 6], OCC: [17]} for i in self.L}
-        self.D = {i: dict(count=1, results=[dict(listing_file_id=9, filename="a.pdf")]) for i in self.L}
+        self.D = {p["ilan"]: dict(count=1, results=[dict(listing_file_id=9, filename="a.pdf")]) if p.get("yapim") else dict(count=0, results=[]) for p in TUM.values()}
 
     def raf(self, no):
         return [x for x in ((RENK, OCC, KONU) if int(no) == 2078 else (RENK, OCC))] + list(self.raf_ek.get(int(no), []))
@@ -86,6 +91,8 @@ class Sahte:
             return ok(dict(results=self.agac()))
         if (m := re.fullmatch(r"/seller-taxonomy/nodes/(\d+)/properties", y)):
             return ok(dict(results=[dict(property_id=int(k), name=AD.get(k, "Yeni alan"), is_required=k == "999", is_multivalued=k == KONU, possible_values=[dict(value_id=a, name=b) for a, b in DEG.get(k, {}).items()]) for k in self.raf(m[1])]))
+        if y == "/listings/batch":
+            return ok(dict(results=[self.L[i] for i in params["listing_ids"].split(",")]))
         m = re.search(r"/listings/(\d+)(/.*)?$", y)
         i, alt = m[1], m[2] or ""
         if method == "GET":
@@ -103,10 +110,11 @@ class Sahte:
             return Yanit({}, self.kota, kod)
         if i not in self.etkisiz:
             if method == "PATCH":
-                assert set(data) == {"taxonomy_id"} and alt == "", data
-                self.L[i]["taxonomy_id"] = int(data["taxonomy_id"])
-                gecerli = set(self.raf(data["taxonomy_id"]))
-                if self.silme != "yok":
+                assert set(data) <= {"taxonomy_id", "when_made", "description"} and data and alt == "", data
+                self.L[i].update(data, description=data.get("description", self.L[i]["description"]).replace("&#39;", "'").replace("'", "&#39;"))
+                self.L[i]["last_modified_timestamp"] = int(SAAT())
+                gecerli = set(self.raf(data.get("taxonomy_id", 2078)))
+                if self.silme != "yok" and "taxonomy_id" in data:
                     self.P[i] = {k: v for k, v in self.P[i].items() if self.silme == "gecersiz" and k in gecerli}
             else:
                 assert method == "PUT" and "(" not in data["values"], data
@@ -134,7 +142,7 @@ E.kota_esigi = lambda *a, **k: (10, 10)
 E.yazim_onay_kapisi = lambda *a, **k: None                       # calisma ani kilidi kendi testinde (test_yayin_kilidi)
 
 
-def kos(s, mod="yaz", urun="hepsi", confirm=None, eski=None, arada=None, oku=True):
+def kos(s, mod="yaz", urun="hepsi", grup="ilk", confirm=None, eski=None, arada=None, oku=True):
     """Is akisi gibi: oku (yedek), sonra yaz. -> (cikis, RAPOR ya da PLAN, YEDEK, AGAC)"""
     E.requests.request = s.request
     with tempfile.TemporaryDirectory() as t:
@@ -144,11 +152,11 @@ def kos(s, mod="yaz", urun="hepsi", confirm=None, eski=None, arada=None, oku=Tru
             Path(t, "ESKI.json").write_text(json.dumps(eski))
             ek = ["--eski-yedek", str(Path(t, "ESKI.json"))]
         try:
-            k = M.main(["--mod", "oku", "--urun", urun, "--out", t]) if oku else 0
+            k = M.main(["--mod", "oku", "--yon", "geri" if mod == "geri" else "yaz", "--grup", grup, "--urun", urun, "--out", t]) if oku else 0
             if arada:
                 arada(s)
             if mod != "oku":
-                k = M.main(["--mod", mod, "--urun", urun, "--out", t, "--confirm", M.CONFIRM[mod] if confirm is None else confirm, *ek])
+                k = M.main(["--mod", mod, "--grup", grup, "--urun", urun, "--out", t, "--confirm", M.CONFIRM[mod] if confirm is None else confirm, *ek])
         except (SystemExit, FileNotFoundError) as x:
             k = f"{type(x).__name__} {x}"
         return k, al("PLAN.json" if mod == "oku" else "RAPOR.json"), al("YEDEK.json"), al("AGAC.json")
@@ -159,21 +167,24 @@ def sayim(r):
     return {k: n.count(k) for k in set(n)}
 
 
-N = len(U)
+N = len(U) + len(CUM)
 # ---- plan
-kontrol("plan: 10 ilan, tek numara, hedef raflar listede, eski 2078", N == 10 == len(set(I.values())) and all(str(p["yeni"]) in M.PLAN["raflar"] for p in M.PLAN["ilanlar"].values()) and M.PLAN["eski"] == 2078)
-for u, p in M.PLAN["ilanlar"].items():
+kontrol("plan: 10 kategori + 3 cumle + 38 yapim yili, numaralar tek, hedef raflar listede, eski 2078", (len(U), len(CUM), len(KALAN)) == (10, 3, 38) and len(set(I.values())) == 51 and all(str(TUM[u]["yeni"]) in M.PLAN["raflar"] for u in U) and M.PLAN["eski"] == 2078
+        and list(TUM)[0] == U[0] and all(TUM[u].get("yapim") for u in U + KALAN) and not any(TUM[u].get("yapim") for u in CUM) and M.PLAN["yapim"]["yeni"] == YIL)
+for u, p in TUM.items():
+    if u in KALAN:
+        continue
     J = {}
     for ad in (f"dijital_{u}.json", f"dijital_{u}_yeni.json"):
         y = Path(__file__).with_name(ad)
         J.update(json.loads(y.read_text(encoding="utf-8")) if y.is_file() else {})
-    kontrol(f"{u}: urun planiyla ayni is: hazir (soru yok, dosya var), baslikta aranan soz", "sorular" not in J and J["dosyalar"] and p["soz"] in J["baslik"].lower() and J["kategori"] in (2078, p["yeni"]))
+    kontrol(f"{u}: urun planiyla ayni is, baslikta aranan soz", ("sorular" in J) == (u in CUM) and bool(J["dosyalar"]) == (u in U) and p["soz"] in J["baslik"].lower() and (u in CUM or J["kategori"] in (2078, p["yeni"])))
 
 # ---- salt okuma
 s = Sahte()
 k, r, y, a = kos(s, "oku")
 kontrol("oku: yazim yok, istek 1 + raf + 7N", k == 0 and not s.yazim and s.istek == 1 + 1 + len(M.PLAN["raflar"]) + 7 * N)
-kontrol("oku: silinecek ve kalacak onceden gorunur", all(x["silinecek"] == {"Art subject": ["Stars & celestial", "Zodiac"]} and set(x["kalacak"]) == {"Primary color", "Occasion"} for x in r.values()))
+kontrol("oku: silinecek ve kalacak onceden gorunur", all(r[u]["silinecek"] == {"Art subject": ["Stars & celestial", "Zodiac"]} and set(r[u]["kalacak"]) == {"Primary color", "Occasion"} and set(r[u]["alanlar"]) == {"taxonomy_id", "when_made"} for u in U) and all(r[u]["alanlar"] == {"description": "tek cumle"} for u in CUM))
 kontrol("oku: Books ve Weddings dallari yazilir, Ring Bearer yazilmaz", [x[1] for x in a] == ["Books", "Books > Zines", "Weddings"])
 M.PLAN["raflar"]["354"], saf = "Yanlis > Ad", M.PLAN["raflar"]["354"]
 s = Sahte()
@@ -192,14 +203,15 @@ for silme, geri in {"gecersiz": 0, "hepsi": 2, "yok": 0}.items():
     s.P[I[U[0]]][RENK] = [2]
     once = copy.deepcopy(s.L)
     k, r, y, _ = kos(s)
-    kontrol(f"yaz ({silme}): hepsi PASS, yalniz kategori degisir", k == 0 and sayim(r) == {"PASS": N} and all({a for a in s.L[i] if s.L[i][a] != once[i][a]} <= {"taxonomy_id", "views"} for i in s.L) and all(s.L[I[u]]["taxonomy_id"] == M.PLAN["ilanlar"][u]["yeni"] for u in U))
-    kontrol(f"yaz ({silme}): gecerli ozellikler eski degerinde, PUT {geri}/ilan", all(s.P[i][RENK] and s.P[i][OCC] == [17] for i in s.P) and s.P[I[U[0]]][RENK] == [2] and sum(x[0] == "PUT" for x in s.yazim) == geri * N)
+    kontrol(f"yaz ({silme}): hepsi PASS, yalniz kategori degisir", k == 0 and sayim(r) == {"PASS": N} and all({a for a in s.L[i] if s.L[i][a] != once[i][a]} <= ({"taxonomy_id", "when_made", "views", "last_modified_timestamp"} if i in map(I.get, U) else {"description", "views", "last_modified_timestamp"}) for i in s.L) and all((s.L[I[u]]["taxonomy_id"], s.L[I[u]]["when_made"]) == (TUM[u]["yeni"], YIL) for u in U)
+            and all(s.L[I[u]]["description"] == once[I[u]]["description"].replace(TUM[u]["cumle"][0], "\n".join(TUM[u]["cumle"])) for u in CUM) and all(s.L[I[u]] == dict(once[I[u]], views=s.L[I[u]]["views"]) for u in KALAN))
+    kontrol(f"yaz ({silme}): gecerli ozellikler eski degerinde, PUT {geri}/ilan", all(s.P[i][RENK] and s.P[i][OCC] == [17] for i in s.P) and s.P[I[U[0]]][RENK] == [2] and sum(x[0] == "PUT" for x in s.yazim) == geri * len(U))
     y1 = copy.deepcopy(y)
     n = len(s.yazim)
     k, r, *_ = kos(s)
     kontrol(f"yaz ({silme}): ikinci kosu yazmaz", k == 0 and len(s.yazim) == n and sayim(r) == {"ZATEN_TAMAM": N})
     k, r, *_ = kos(s, "geri", eski=y1)
-    kontrol(f"geri ({silme}): kategori ve butun ozellikler ilk haline doner", k == 0 and sayim(r) == {"PASS": N} and all(L["taxonomy_id"] == 2078 for L in s.L.values()) and all(s.P[i][KONU] == [5, 6] and s.P[i][OCC] == [17] for i in s.P) and s.P[I[U[0]]][RENK] == [2])
+    kontrol(f"geri ({silme}): kategori ve butun ozellikler ilk haline doner", k == 0 and sayim(r) == {"PASS": N} and all(L["taxonomy_id"] == 2078 and {k: v for k, v in L.items() if k not in ("views", "when_made", "last_modified_timestamp")} == {k: v for k, v in once[i].items() if k not in ("views", "when_made", "last_modified_timestamp")} for i, L in s.L.items()) and s.L[I[U[0]]]["when_made"] == YIL and all(s.P[i][KONU] == [5, 6] and s.P[i][OCC] == [17] for i in s.P) and s.P[I[U[0]]][RENK] == [2])
 s = Sahte()
 k, r, *_ = kos(s, urun=U[2])
 kontrol("tek urun: yalniz o ilan", k == 0 and s.yazim_ilan() == [I[U[2]]] and set(r) == {U[2]})
@@ -209,7 +221,7 @@ for ad, a in {"confirm yanlis": dict(confirm="EVET"), "geri sozuyle yaz": dict(c
     s = Sahte()
     k, *_ = kos(s, **a)
     kontrol(f"{ad}: DUR, yazim yok", k not in (0, 1) and not s.yazim)
-s = Sahte(kota=400)
+s = Sahte(kota=520)
 k, *_ = kos(s)
 kontrol("kota yetmezse hic baslamaz", "kalan kota" in str(k) and not s.yazim)
 B = I[U[0]]
@@ -281,10 +293,63 @@ kontrol("geri: yazimdan sonra alinmis yedek kabul edilmez", "ONCEKI hal degil" i
 k, r, *_ = kos(s, "geri", eski=y1)
 kontrol("geri: dogru yedekle butun ozellikler doner", k == 0 and all(v == {RENK: [1], KONU: [5, 6], OCC: [17]} for v in s.P.values()))
 
+# ---- cumle
+C0 = I[CUM[0]]
+for ad, f in {"aranan satir yok": lambda s: s.L[C0].update(description=ODUL), "aranan satir iki kez": lambda s: s.L[C0].update(description=s.L[C0]["description"] * 2), "cumle baska yerde": lambda s: s.L[C0].update(description=TUM[CUM[0]]["cumle"][1] + "\n" + s.L[C0]["description"]),
+              "satirin devami var": lambda s: s.L[C0].update(description=s.L[C0]["description"].replace(TUM[CUM[0]]["cumle"][0], TUM[CUM[0]]["cumle"][0] + " More text.")), "cift kodlanmis isaret": lambda s: s.L[C0].update(description=s.L[C0]["description"] + " &amp;amp;"),
+              "anlik ilan": lambda s: s.L[C0].update(when_made=YIL)}.items():
+    s = Sahte()
+    f(s)
+    k, *_ = kos(s)
+    kontrol(f"cumle, {ad}: okumada DUR, yazim yok", "DUR" in str(k) and not s.yazim)
 s = Sahte()
-s.bozuk = lambda s, i: s.L[i].update(when_made="2020_2027")
+s.P[C0]["888"] = []
+k, r, *_ = kos(s, arada=lambda s: None, urun=CUM[0])
+kontrol("cumle: tek ilan, tek PATCH yalniz description", k == 0 and [(x[0], x[1], sorted(x[3])) for x in s.yazim] == [("PATCH", C0, ["description"])])
+s = Sahte()
+s.bozuk = lambda s, i: s.P[i].pop(RENK, None) if i == C0 else None
 k, r, *_ = kos(s)
-kontrol("yapim yili yazimla kendiliginden degisirse FAIL, ilk ilandan sonra durur", k == 1 and s.yazim_ilan() == [B] and "when_made" in r[U[0]]["ayrinti"])
+kontrol("cumle yazilirken ozellik kaybolursa FAIL", k == 1 and r[CUM[0]]["sonuc"] == "FAIL")
+
+# ---- kalan: yapim yili
+s = Sahte()
+k, *_ = kos(s, grup="kalan")
+kontrol("kalan: ilk grup yazilmadan DUR", "kalanlar yazilmaz" in str(k) and not s.yazim)
+kos(s)
+n = len(s.yazim)
+k, *_ = kos(s, grup="kalan")
+kontrol("kalan: ilk grubun ustunden 12 saat gecmeden DUR", "12 saat gecmedi" in str(k) and len(s.yazim) == n)
+yaslan = lambda s, kac=10: [s.L[I[u]].update(last_modified_timestamp=int(SAAT()) - 13 * 3600) for u in U[:kac]]          # noqa: E731
+yaslan(s, 4)
+k, *_ = kos(s, grup="kalan")
+kontrol("kalan: yalniz 4 ilan 12 saattir dokunulmamissa DUR", "12 saat gecmedi" in str(k) and len(s.yazim) == n)
+yaslan(s, 6)
+TAZE, once = copy.deepcopy((s.L, s.P)), copy.deepcopy(s.L)
+for ad, sira, sonuc, kac in (("ilk ilanda ozellik silinirse hemen FAIL", 0, "FAIL", 1), ("sonraki ilanda ozellik silinirse son bakista yakalanir", 5, "PASS", 38)):
+    x = Sahte()
+    x.L, x.P = copy.deepcopy(TAZE)
+    x.bozuk = lambda s, i: s.P[i].pop(OCC, None) if i == I[KALAN[sira]] else None
+    k, r, y, _ = kos(x, grup="kalan")
+    kontrol(f"kalan: {ad}", k == 1 and len(x.yazim) == kac and r[KALAN[sira]]["sonuc"] == sonuc and (sira == 0 or r[KALAN[sira]]["son_bakis"] == "FARKLI"))
+    kontrol("kalan: yedekte butun ozellikler var", all(len(y[u]["ozellik"]["results"]) == 3 for u in KALAN))
+s.istek = 0
+k, r, *_ = kos(s, grup="kalan")
+yeni = s.yazim[n:]
+kontrol("kalan: 38 PASS, yalniz when_made gider", k == 0 and sayim(r) == {"PASS": 38} and [x[1] for x in yeni] == [I[u] for u in KALAN] and all(x[0] == "PATCH" and x[3] == {"when_made": YIL} for x in yeni) and all(s.L[i] == dict(once[i], views=s.L[i]["views"], last_modified_timestamp=s.L[i]["last_modified_timestamp"], when_made=YIL if i in map(I.get, KALAN) else once[i]["when_made"]) for i in s.L))
+kontrol(f"kalan: istek {s.istek} <= 38 x 15 + 20", s.istek <= 38 * 15 + 20)
+k, r, *_ = kos(s, grup="kalan")
+kontrol("kalan: ikinci kosu yazmaz", k == 0 and len(s.yazim) == n + 38)
+k, *_ = kos(s, "geri", grup="kalan", eski={"x": 1})
+kontrol("kalan: geri yok", "geri yalniz" in str(k) and len(s.yazim) == n + 38)
+s.L[I[U[3]]]["when_made"] = "2008_2009"
+s.L[I[KALAN[0]]]["when_made"] = "2008_2009"
+k, *_ = kos(s, grup="kalan")
+kontrol("kalan: ilk gruptan bir ilanin yili geri donmusse DUR", "kalanlar yazilmaz" in str(k) and len(s.yazim) == n + 38)
+
+s = Sahte()
+s.bozuk = lambda s, i: s.L[i].update(when_made="2010_2019")
+k, r, *_ = kos(s)
+kontrol("yapim yili baska degere donerse FAIL, ilk ilandan sonra durur", k == 1 and s.yazim_ilan() == [B] and "when_made" in r[U[0]]["ayrinti"])
 
 s, uyku = Sahte(), []
 s.kod = {("PUT", B): 400}
