@@ -1,0 +1,25 @@
+{
+ "onay": "Serdar 2 Oca 2027 18:16 TR: duzelt",
+ "eski": 2078,
+ "raflar": {
+  "12476": "Paper & Party Supplies > Paper > Stationery > Design & Templates > Templates > Planner Templates",
+  "354": "Paper & Party Supplies > Paper > Calendars & Planners",
+  "1350": "Paper & Party Supplies > Party Supplies > Party Favors & Games > Party Games",
+  "1554": "Toys & Games > Games & Puzzles > Board Games",
+  "2386": "Toys & Games > Games & Puzzles > Card Games > Standard Card Decks",
+  "1327": "Paper & Party Supplies > Paper > Stickers, Labels & Tags > Tags",
+  "12487": "Paper & Party Supplies > Paper > Stationery > Design & Templates > Templates > Personal Finance Templates"
+ },
+ "ilanlar": {
+  "yildiztakip": {"ilan": "4652633418", "soz": "habit tracker", "yeni": 12476},
+  "gizemyemegi": {"ilan": "4652644433", "soz": "mystery dinner", "yeni": 1350},
+  "odulgecesi": {"ilan": "4652640176", "soz": "party game", "yeni": 1350},
+  "eklipskasasi": {"ilan": "4652615757", "soz": "escape room", "yeni": 1350},
+  "yildizavi": {"ilan": "4652626815", "soz": "scavenger hunt", "yeni": 1350},
+  "aydongu": {"ilan": "4652690425", "soz": "period tracker", "yeni": 354},
+  "dogumgunu": {"ilan": "4652655808", "soz": "birthday calendar", "yeni": 354},
+  "gunesay": {"ilan": "4652653277", "soz": "board game", "yeni": 1554},
+  "bakim": {"ilan": "4647651546", "soz": "gift tags", "yeni": 1327},
+  "iskambil": {"ilan": "4652653869", "soz": "playing cards", "yeni": 2386}
+ }
+}
