@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DIJITAL urun ilani: taslak ac, taslagi yenile, YAYINLA (Serdar 23 Ara 2026 18:11 "uygun": taslak; 24 Ara 08:08 "Evet": ortak yayin adimi hazirlansin, her urunun yayini AYRI onay).
+"""DIJITAL urun ilani: taslak ac, taslagi yenile, YAYINLA (Serdar 23 Ara 2026 18:11 "uygun": taslak; 24 Ara 08:08 "Evet": ortak yayin adimi hazirlansin; her urunde Serdar'in kendi sozu ve GitHub onayi. 31 Ara 16:33: gunun ilk urununden sonra 2-4 urun tek GitHub onayiyla, dijital_ilan_sirali.py).
 Icerik dijital_<urun>.json'dadir (urun basina bir dosya) = TASLAKTAKI hal. Yayinla birlikte degisecek her sey dijital_<urun>_yeni.json'dadir; dijital_<urun>.json taslak
 acildiktan sonra ELLE DEGISTIRILMEZ (ozet tutmazsa DUR), cunku taslaga updateListing onu yayina alir: yeni metin yalniz yayin istegiyle gider.
 
@@ -16,7 +16,7 @@ dijital_<urun>_yeni.json: {"yayin": {"onay": "Serdar 24 Ara 2026 10:00: \\"sozu\
 SIPARISE OZEL urun (planda "sorular" var; iki telefon, Serdar 23 Ara 2026 19:17 "ok", 7.99 USD yalniz taslak): dosya siparisten sonra hazirlanir, ilanda
 dosya YOKTUR (canli 78 kisisel dijital ilan gibi), when_made = made_to_order ve en fazla 5 kisisellestirme sorusu yazilir. Sorusuz planda davranis degismez.
 Boyle urun ancak siparis sistemi onu taniyorsa yayina girer (siparis_hazir).
-Yeni urun: dijital_<urun>.json + URUNLER + dijital-ilan.yml'deki secenek. Film planda sonradan eklenebilir: taslak yeniden kosulunca yalniz film yuklenir.
+Yeni urun: dijital_<urun>.json + dijital_urunler.json + magaza_bolumleri.json (kod ve is akisi degismez). Birden cok urunun yayini: dijital_ilan_sirali.py. Film planda sonradan eklenebilir: taslak yeniden kosulunca yalniz film yuklenir.
 Filmli taslakta gorsel / dosya degismez; sira: once degistir, liste dijital_<urun>.json'a islenir, sonra film (taslak), sonra yayin.
 Ortam: ETSY_API_KEY, ETSY_SHARED_SECRET, ETSY_SHOP_ID, TOKEN_FILE."""
 import argparse
@@ -34,6 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ana_ilan_ac as A  # noqa: E402
 import set_ilan_ac as S  # noqa: E402  (film adimi)
+from dijital_urunler import URUNLER  # noqa: E402  (liste: dijital_urunler.json)
 
 E = A.E
 CONFIRM, CONFIRM_DEGISTIR, CONFIRM_YAYIN = "DIJITAL_ILAN_TASLAK", "DIJITAL_ILAN_DEGISTIR", "DIJITAL_ILAN_YAYIN"
@@ -43,7 +44,6 @@ AYLAR = "Oca Şub Mar Nis May Haz Tem Ağu Eyl Eki Kas Ara".split()
 INDIRME = "Download your files in a web browser on your phone or computer, because the Etsy app cannot download them."          # ortak cumle (standart/ILAN_METNI/OKU.md): yayina giren her dijital ilanda birebir
 DURUM_IPUCU = "DURUM.json Drive'a yazilamamis olabilir: onceki kosunun logundaki icerik geri konur; yoksa elle bakilmali"
 MEDYA, METIN = ("gorseller", "dosyalar"), ("baslik", "aciklama", "etiketler")
-URUNLER = ("ayniay", "ikitelefon", "bulusma", "baris", "venusmars", "kapiaskisi", "merkur", "takimyildiz", "onikiev", "gelinoyun", "tutulma", "bakim", "dogumraporu", "ciftraporu", "ciftposteri", "yildonumu", "ayposteri", "yilraporu", "tarotgunluk", "burcplan", "dolunay", "venusgulu", "gerisayim", "akor", "yeminkitabi", "gokmetro", "dogumtutulma", "hayalpanosu", "gunesay", "dogumgunu", "ayabirlikte", "eklipskasasi", "semboldeste", "kararcarki", "eklipscerceve", "kaset", "yildiztakip", "misafiryildiz", "aydongu", "takvim", "saturndefteri", "birliktoreni", "gokpasaportu", "gokdurumu", "yukselen", "kayipay", "yildizavi", "odulgecesi", "onikigece", "yildizgozlem", "anibileti", "iskambil", "ikiyildiz", "burcyildiz", "falkartlari", "gizemyemegi", "kadehkonusmasi", "serviskagidi", "kutlama", "sorudestesi", "dogumayi", "gizlimektup")
 PLAN_KOK = Path(__file__).resolve().parent
 ISTEK, OKU_TUR = 120 + E.KAPAT_ISTEK, 6                  # KAPAT_ISTEK: taslak bekcisinin okumalari ve kapatmasi
 DOSYA_OLCULDU = True                                    # gercek Etsy'de olculdu (24 Ara 2026, kosu 51615380782, taslak 4647639934): 5 dosya degisti, sira tabani 1, son sira 5, adlar ve baytlar geri okumada ayni
@@ -766,6 +766,11 @@ def yayin_govde():
     return {"state": "active", "title": P["baslik"], "description": P["aciklama"], "tags": ",".join(P["etiketler"]), **({"shop_section_id": P["yayin_bolum"]} if P.get("yayin_bolum") else {})}
 
 
+def yayin_istek(d, eski, ara, son):
+    """Bu urunun yayin adimi en cok kac Etsy istegi harcar (kota tabani haric)."""
+    return ISTEK_YAYIN + istek_degistir(eski, ara) * (taslak_ozeti(d) != plan_ozeti(ara)) + ISTEK_FIYAT * (son["fiyat"] != ara["fiyat"])
+
+
 def siparis_hazir(lid, kok=A.KOK):
     """Siparise ozel urun: siparis sistemi (scripts/siparis_yeni/girdi.py) bu ilani taniyor, anahtari acik ve sorulari ayni mi -> eksikler. Anlik indirilen urunde siparis yolu gerekmez.
     Sozlesme: girdi.ozel_dijital(ilan no) -> {"urun": "ikitelefon", "sorular": plandaki bicimde soru listesi} ya da None; config/siparis_yeni.json'da "acik" ve "<urun>_acik": true."""
@@ -860,7 +865,7 @@ def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
         ozet_dur(d)
     if degisecek and ara["dosyalar"] != eski["dosyalar"] and not DOSYA_OLCULDU:
         A.dur("indirme dosyalari degisecek ve dosya degisimi gercek Etsy'de henuz olculmedi: once --mod degistir, sonucu okunduktan sonra yayin")
-    gerek = ISTEK_YAYIN + istek_degistir(eski, ara) * degisecek + ISTEK_FIYAT * (son["fiyat"] != ara["fiyat"]) + E.KOTA_SINIRI
+    gerek = yayin_istek(d, eski, ara, son) + E.KOTA_SINIRI
     if api.remaining is None or int(api.remaining) < gerek:
         A.dur(f"kalan kota {api.remaining} < {gerek}")
     with yarim_alarmi(api, lid):
@@ -888,7 +893,7 @@ def yayin(api, shop, h, eski, ara, son, medya, yedek, durum_yol, out):
             if not kontrol_yaz(api, shop, lid, h, out, yuklenen=nd):
                 A.dur("fiyat yazildiktan sonra taslak kontrolu temiz degil; yayin yok")
     A.PLAN = dict(son, yayin_bolum=h.get("bolum_yayin"))
-    degisim_yaz(durum_yol, dict(d, yayin_deneme=True))              # istekten ONCE: cevap kaybolursa sonraki kosu yayindaki hali bununla beklenen sayar
+    degisim_yaz(durum_yol, dict(d, yayin_deneme=True, yayin_saat=int(time.time())))              # istekten ONCE: cevap kaybolursa sonraki kosu yayindaki hali bununla beklenen sayar
     api.lid, api.yayin_izni = lid, True
     try:
         api.patch(f"/shops/{shop}/listings/{lid}", {"state": "active", "title": son["baslik"], "description": son["aciklama"], "tags": ",".join(son["etiketler"]), **({"shop_section_id": h["bolum_yayin"]} if h.get("bolum_yayin") else {})})

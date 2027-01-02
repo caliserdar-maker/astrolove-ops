@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""YAYINDAKI cift ilanlarinin aciklamasi, posterde kutu yonergeleri, 21 posterde baslik + etiket; baska alan YOK. 9 ceviri: dil duzeltmeleri + Ingilizce metindeki "MORE FOR" linkleri (78 cift posteri + yayindaki 36 cift dijital). INGILIZCE DAHIL 10 dilde musteri okumasi duzeltmeleri (20-24; ayrintisi docs/CEVIRI_GUNCELLE.md). 78 posterde ayrica siparis kutularinin YONERGESI (kutu adi, siniri, sirasi degismez: siparis sistemi ada bakar).
+"""YAYINDAKI cift ilanlarinin aciklamasi, posterde kutu yonergeleri, 21 posterde baslik + etiket; baska alan YOK. 9 ceviri: dil duzeltmeleri + Ingilizce metindeki "MORE FOR" linkleri (78 cift posteri + yayindaki 36 cift dijital). INGILIZCE DAHIL 10 dilde musteri okumasi duzeltmeleri (20-24, 26, 27; ayrintisi docs/CEVIRI_GUNCELLE.md). 78 posterde ayrica siparis kutularinin YONERGESI (kutu adi, siniri, sirasi degismez: siparis sistemi ada bakar).
 30 GUNLUK PLAN (Serdar 30 Ara 21:45 "Tamam hazirsa kabul", 31 Ara 00:46 "Evet, 7 aramayla yaz"): yalniz ceviri_guncelle_ust.json'daki 21 posterde BASLIK, 13 ETIKET ve ilk paragraf da 10 dilde yenilenir; geri modu ucunu de eski haline dondurur. Oteki ilanlarda baslik ve etiket degismez.
 Gorsel, film, fiyat, durum yazma yolu YOKTUR (istemcinin izin listesi: /translations/<dil> PUT, yalniz description ya da title + description + tags tasiyan ilan PATCH'i, /personalization POST). updateListing taslagi yayina alir: PATCH'ten hemen once durum yeniden okunur, yalniz yayindaki ilana yazilir. Duzeltmeler ve metin ozetleri ceviri_guncelle.json'dadir.
 Serdar 30 Ara 2026: ceviri kontrolu 18:39 "Evet"; hazir isin depoya kaydi 17:46 "Evet". Linkler: proje talimati bolum 8.
-20-24, Ingilizce metin ve kutular: 30 Ara, Merkez istedi (musteri okumasi raporu). Bunlar icin Serdar karari YOK; yazim onayinda ayrica soylenir. 25 (posterin ilk cumlesi): kabul edilen planin 8. bolumu.
+20-24, 26, 27, Ingilizce metin ve kutular: 30 Ara, Merkez istedi (musteri okumasi raporu). Bunlar icin Serdar karari YOK; yazim onayinda ayrica soylenir. 25 (posterin ilk cumlesi): kabul edilen planin 8. bolumu.
 Dijital gruplar KAPALI (plandaki "bekle"): 3 Subat 2027 kararina kadar 30 gunluk kiyasin parcasi; sonra da ilk cumle planin 8. bolumune gore yeniden kurulup incelenmeden acilmaz.
-CANLIYA YAZMAK AYRI SERDAR ONAYI ister; onay metninde ilan sayisi, 21 ilanda baslik + etiket, INGILIZCE metnin de degistigi, posterde kutu yonergeleri ve 9 dilde link bolumu acikca yazilir.
+CANLIYA YAZMAK AYRI SERDAR ONAYI ister; onay metninde ilan sayisi, 21 ilanda baslik + etiket, INGILIZCE metnin de degistigi, posterde kutu yonergeleri, uc kutu cumlesi (26), takvim linkinde PDF (27) ve 9 dilde link bolumu acikca yazilir.
 
   --mod prova   : SALT OKUMA. Grup okunur, kaydi _out/ONCE'ye yazilir, yeni metin kurulur, kapilar kosar.
   --mod yaz     : --confirm CEVIRI_CANLI (serdar-yayin onayi). Once BUTUN grup prova edilir: bir ilan tutmazsa hicbirine yazilmaz. Sonra ilan ilan: butun diller KENDI ucundan okunur, hepsi tutarsa eski hal
@@ -52,8 +52,8 @@ def burclar(cift):
     return tuple(x.capitalize() for x in cift.split("_"))
 
 
-def link_blogu(dil, en, a, b):
-    """Ingilizce metnin sonundaki MORE FOR blogu -> ayni adreslerle ceviri blogu. Adres uretilmez; beklenmeyen satirda DUR."""
+def link_blogu(dil, en, a, b, pdf=False):
+    """Ingilizce metnin sonundaki MORE FOR blogu -> ayni adreslerle ceviri blogu. Adres uretilmez; beklenmeyen satirda DUR. pdf (poster): takvim etiketinde PDF oldugu yazar; Ingilizcesi yazimdan once PDF'siz, sonra PDF'li olabilir."""
     p = re.split(r"\nMORE FOR ([A-Z]+) & ([A-Z]+)\n", en)
     if len(p) != 4 or (p[1], p[2]) != (a.upper(), b.upper()):
         dur(f"Ingilizce metinde {a} & {b} link bolumu bir kez yok")
@@ -62,10 +62,10 @@ def link_blogu(dil, en, a, b):
         dur("Ingilizce link bolumu beklenen bicimde degil")
     e, out = PLAN["etiket"][dil], []
     for k, u in zip(s[::2], s[1::2]):
-        m = re.fullmatch(r"✦ (?:(" + "|".join(sorted({a, b})) + r") (Wall Poster|Printable)|(Printable Version|Wall Poster Version|2027 Couple Calendar)):", k)
+        m = re.fullmatch(r"✦ (?:(" + "|".join(sorted({a, b})) + r") (Wall Poster|Printable)|(Printable Version|Wall Poster Version|2027 Couple Calendar)" + r"(?:(?<=Calendar) \(printable PDF\))?" * pdf + "):", k)
         if not m:
             dur(f"Ingilizce link satiri taninmadi: {k!r}")
-        out += ["✦ " + (e[m[3]] if m[3] else e[m[2]].format(X=ad[m[1]])), u]
+        out += ["✦ " + (e[m[3] + " (printable PDF)" * (pdf and m[3] == "2027 Couple Calendar")] if m[3] else e[m[2]].format(X=ad[m[1]])), u]
     return "\n".join([e["baslik"].format(A=ad[a].upper(), B=ad[b].upper()), *out])
 
 
@@ -90,17 +90,18 @@ def kutular(P, soru):
 
 def yeni_metin(aile, dil, metin, en, cift):
     """aile: plandaki duzeltme listesi (poster | poster_ust | dijital). Eski metin -> yeni: plandaki her cumle tam 1 kez bulunur ve degisir, ceviride sona link blogu gelir. Metnin gerisi harfi harfine ayni."""
-    (a, b), ad = burclar(cift), {} if dil == "en" else PLAN["burc"][dil]
+    a, b = burclar(cift)
+    ad = {a: a, b: b} if dil == "en" else PLAN["burc"][dil]
     if dil != "en" and "http" in metin:
         dur(f"{dil} cevirisinde zaten link var")
     for x in PLAN["duzeltme"][aile].get(dil, []):
         if cift in x.get("cift", {}):                      # metni otekilerden farkli olan tek cift
             x = x["cift"][cift]
-        e, y = (x[k + ("_ayni" if a == b and k + "_ayni" in x else "")].format(A=ad[a], B=ad[b]) for k in ("eski", "yeni")) if ad else (x["eski"], x["yeni"])
+        e, y = (x[k + ("_ayni" if a == b and k + "_ayni" in x else "")].format(A=ad[a], B=ad[b], a=a, b=b) for k in ("eski", "yeni"))      # {a} {b}: kutuya yazilacak Ingilizce burc adi
         if metin.count(e) != 1:
             dur(f"{dil} cevirisinde {x['no']}. duzeltmenin cumlesi {metin.count(e)} kez geciyor (1 olmali)")
         metin = metin.replace(e, y)
-    return metin if dil == "en" else metin.rstrip() + "\n\n" + link_blogu(dil, duz(en), a, b)
+    return metin if dil == "en" else metin.rstrip() + "\n\n" + link_blogu(dil, duz(en), a, b, aile.startswith("poster"))
 
 
 def yeni_hal(P, dil, t, en):
@@ -252,7 +253,7 @@ def grup_oku(api, shop, G):
 
 
 def prova(api, shop, G, a, yazi):
-    """Butun grubu inceler; toplu okumada tutmayan ilan kendi uclarindan bir kez daha okunur, son soz onun. -> (kayitlar, kotu ilanlar)"""
+    """Butun grubu inceler; toplu okumada tutmayan ilan kendi uclarindan bir kez daha okunur, son soz onun. -> (kotu ilanlar, butun parcalari zaten yeni, oteki alanlari da yedekteki gibi olan ilanlar)"""
     K_, kotu, ozet_ = grup_oku(api, shop, G), {}, {}
     for i, P in G:
         d = oku_json(Path(a.durum, P["aile"], i + ".json"))
@@ -268,7 +269,12 @@ def prova(api, shop, G, a, yazi):
     n = sum(len(x["yazilacak"]) for x in ozet_.values())
     kaydet(Path(a.out, "PROVA.json"), dict(ilanlar=ozet_, yazilacak_ceviri=n, kota=api.remaining))
     E.log(f"PROVA: {len(G) - len(kotu)}/{len(G)} ilan PASS | yazilacak metin {n} | kota {api.remaining}")
-    return K_, kotu
+    bitti = set()
+    for i, P in G:                                         # kontrol modunun olcusu; yedegi eksik ya da farki olan ilan yaz'da bastan okunur ve durdurur
+        y = oku_json(Path(a.yedek, i + ".json"))
+        if ozet_[i]["sonuc"] == "PASS" and not ozet_[i]["yazilacak"] and y.get("_alan") and all(y.get(d) and imza(P, y[d]) == P["eski"][d] for d in diller(P)) and not farklar(K_[i], P, "yeni", y) + alan_farki(K_[i]["ilan"], y["_alan"]):
+            bitti.add(i)
+    return kotu, bitti
 
 
 # ---------------------------------------------------------------- yazim
@@ -404,10 +410,14 @@ def geri_oku(api, shop, lid, P, a, once, alan, hedef, yazilan, tur=6):
         dur(f"geri okuma tutmadi: {k}; metin geri moduyla eski haline doner" + ("; alan_ ile baslayan farki arac GERI ALMAZ: baska gruba gecilmez, Serdar'a yazilir" if any(x.startswith("alan_") for x in k) else ""))
 
 
-def yaz(api, shop, G, a, geri):
+def yaz(api, shop, G, a, geri, bitti=frozenset()):
+    """bitti: bu kosunun provasinda bitmis ve farksiz okunan ilanlar; bir daha okunmaz (ilan basina 12 istek az)."""
     rapor, rc = {}, 0
     for i, P in G:
         ad = f"{P['cift']} {i}"
+        if i in bitti:
+            rapor[ad] = "ZATEN TAMAM"
+            continue
         if api.remaining is None:
             api.get(f"/listings/{i}")                      # kalan kota basligi
         api.kota_kapisi(ad)
@@ -473,13 +483,14 @@ def main(argv=None):
     api = Istemci(store)
     if a.mod == "kontrol":
         return kontrol(api, shop, G, a)
+    bitti = frozenset()
     if a.mod != "geri":
-        _, kotu = prova(api, shop, G, a, K.yazilar())
+        kotu, bitti = prova(api, shop, G, a, K.yazilar())
         if kotu:
             dur(f"{len(kotu)} ilan tutmadi; hicbir ilana yazilmadi")
         if a.mod == "prova":
             return 0
-    return yaz(api, shop, G, a, a.mod == "geri")
+    return yaz(api, shop, G, a, a.mod == "geri", bitti)
 
 
 if __name__ == "__main__":

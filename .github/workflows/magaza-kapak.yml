@@ -1,0 +1,213 @@
+name: magaza-kapak
+run-name: magaza-kapak ${{ inputs.mod }} ${{ inputs.grup }} ${{ inputs.ilan }}
+# YAYINDAKI butun ilanlarin 1. gorseli + alt metni (Serdar 1 Oca 2027 11:03 TR: butun ilanlar). Betik scripts/etsy/magaza_kapak.py, isletim docs/MAGAZA_KAPAK.md. Baska alana yazma yolu yok.
+# kuru, kontrol: SALT OKUMA. deneme (1 renk bagli + 1 indirilebilir ilan), kalan: confirm KAPAK_YAZ + Serdar onayi + onaylanan listenin ozeti (liste_sha). geri: eski kapaklar (KAPAK_GERI + onay).
+# Girdi: Drive ASTROLOVE/TEMP/MAGAZA_KAPAK/<grup>: LISTE.json + <ilan>.jpg (ya da bunlari tasiyan zip'ler). Kayit MAGAZA_KAPAK/KAYIT.json, eski kapaklar MAGAZA_KAPAK/ESKI, sonuc MAGAZA_KAPAK/<kosu>.
+permissions:
+  actions: read
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      mod: {description: "kuru (salt okuma) | deneme | kalan | geri | kontrol (salt okuma)", required: true, type: choice, options: [kuru, deneme, kalan, geri, kontrol], default: kuru}
+      grup: {description: "Drive'daki liste klasoru, or. GRUP_1 (kuru ve kontrolde bos: butun magaza)", required: false, default: ""}
+      liste_sha: {description: "deneme ve kalan: kuru kosunun yazdigi LISTE.json ozeti (64 harf)", required: false, default: ""}
+      ilan: {description: "yalniz geri: ilan no (virgullu) | hepsi", required: false, default: ""}
+      confirm: {description: "deneme, kalan: KAPAK_YAZ | geri: KAPAK_GERI", required: false, default: ""}
+jobs:
+  serdar-onay:
+    # YAYIN KILIDI (Serdar KARARLAR_20261218_72, Merkez KARARLAR_20261218_75): yayindaki ilanlarin kapagi (deneme ya da kalan + KAPAK_YAZ) ya da eski kapaklari (geri + KAPAK_GERI)
+    # GitHub environment serdar-yayin (gerekli onaylayici yalniz Serdar, dal politikasi main, admin atlatmasi kapali): Serdar GitHub
+    # uygulamasindan onaylamadan bu job baslamaz, yazan job da (needs) baslamaz. Hicbir oturum pending_deployments onayi vermez.
+    # Isletim: docs/YAYIN_KILIDI.md (yazim modu yalniz Serdar onaya hazirken tetiklenir; onay gecikirse kosu Reject edilir).
+    # Korumasi adimi environment'i okur, required_reviewers'da depo sahibi yoksa FAIL (u2-ilan-yazici ile ayni adim). Sir yok, Etsy yok.
+    # Denetim: scripts/etsy/u2_env_koruma.py --is-akisi-kok (test_yayin_kilidi.py, CI ai-beyan-test v2-test).
+    if: ${{ ((inputs.mod == 'deneme' || inputs.mod == 'kalan') && inputs.confirm == 'KAPAK_YAZ') || (inputs.mod == 'geri' && inputs.confirm == 'KAPAK_GERI') }}
+    environment: serdar-yayin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      deneme: ${{ steps.onay.outputs.deneme }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Serdar onay korumasi (environment serdar-yayin required reviewers; token / Etsy oncesi)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SAHIP: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          [[ -n "$REPO" && "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "::error::depo adi gecersiz"; exit 1; }
+          [[ -n "$SAHIP" && "$SAHIP" =~ ^[A-Za-z0-9-]+$ ]] || { echo "::error::depo sahibi gecersiz"; exit 1; }
+          U="repos/$REPO/environments/serdar-yayin"
+          J=$(gh api "$U" 2>/dev/null) || J=""   # GITHUB_TOKEN (actions: read); olmazsa public depo icin kimliksiz okuma
+          if [ -z "$J" ]; then J=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U" 2>/dev/null) || J=""; fi
+          [ -n "$J" ] || { echo "::error::serdar-yayin environment okunamadi / yok; yayin yok"; exit 1; }
+          P=$(gh api "$U/deployment-branch-policies" 2>/dev/null) || P=""
+          if [ -z "$P" ]; then P=$(curl -fsS --max-time 30 -H "Accept: application/vnd.github+json" "https://api.github.com/$U/deployment-branch-policies" 2>/dev/null) || P=""; fi
+          [ -n "$P" ] || { echo "::error::serdar-yayin dal politikasi okunamadi; yayin yok"; exit 1; }
+          PF=$(mktemp); printf '%s' "$P" > "$PF"
+          printf '%s' "$J" | python3 scripts/etsy/u2_env_koruma.py --sahip "$SAHIP" --politika "$PF"
+      - name: Onay denemesi (yeniden kosu korumasi)
+        id: onay
+        env:
+          DENEME: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ -n "$DENEME" && "$DENEME" =~ ^[1-9][0-9]*$ ]] || { echo "::error::run_attempt okunamadi"; exit 1; }
+          echo "deneme=$DENEME" >> "$GITHUB_OUTPUT"
+  magaza-kapak:
+    needs: serdar-onay
+    if: ${{ !cancelled() && (needs.serdar-onay.result == 'success' || (!(((inputs.mod == 'deneme' || inputs.mod == 'kalan') && inputs.confirm == 'KAPAK_YAZ') || (inputs.mod == 'geri' && inputs.confirm == 'KAPAK_GERI')) && needs.serdar-onay.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      MOD: ${{ inputs.mod }}
+      GRUP: ${{ inputs.grup }}
+      LISTE_SHA: ${{ inputs.liste_sha }}
+      ILAN: ${{ inputs.ilan }}
+      CONFIRM: ${{ inputs.confirm }}
+      REF: ${{ github.ref }}
+      HEDEF: gdrive:ASTROLOVE/TEMP/MAGAZA_KAPAK
+    steps:
+      - name: Serdar onay sonucu (yazim modunda zorunlu)
+        env:
+          YAZIM: ${{ ((inputs.mod == 'deneme' || inputs.mod == 'kalan') && inputs.confirm == 'KAPAK_YAZ') || (inputs.mod == 'geri' && inputs.confirm == 'KAPAK_GERI') }}
+          ONAY: ${{ needs.serdar-onay.result }}
+          ONAY_DENEME: ${{ needs.serdar-onay.outputs.deneme }}
+          KOSU_DENEME: ${{ github.run_attempt }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [ -n "$YAZIM" ] && [[ "$YAZIM" =~ ^(true|false)$ ]] || { echo "::error::yazim modu okunamadi ('$YAZIM'). DUR."; exit 1; }
+          if [ "$YAZIM" = "true" ]; then
+            [ -n "$ONAY" ] && [ "$ONAY" = "success" ] || { echo "::error::yazim modu Serdar onayi (serdar-yayin) olmadan calismaz (kapi: '$ONAY'). DUR."; exit 1; }
+            # Re-run failed jobs / tek job yeniden kosusu onceki denemenin onayini kullanir: onay bu denemede verilmis olmali
+            [ -n "$ONAY_DENEME" ] && [ -n "$KOSU_DENEME" ] && [ "$ONAY_DENEME" = "$KOSU_DENEME" ] || { echo "::error::Serdar onayi bu denemeye ait degil (onay denemesi '$ONAY_DENEME', kosu denemesi '$KOSU_DENEME'); eski onay kullanilmaz, 'Re-run all jobs' yeni onay ister. DUR."; exit 1; }
+            # Etsy yazim modu yalniz main'den (docs/YAYIN_KILIDI.md): baska daldaki is akisi kopyasi kapiyi tasimayabilir
+            [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim modu yalniz main'den calisir (ref '$REF'). DUR."; exit 1; }
+            echo "Serdar onayi PASS (serdar-yayin, deneme $KOSU_DENEME, $REF)"
+            echo "SERDAR_YAYIN_ONAY=$GITHUB_RUN_ID.$KOSU_DENEME" >> "$GITHUB_ENV"   # calisma ani kilidi (etsy_common.yazim_onay_kapisi)
+          else
+            echo "Yazim modu degil: Serdar onayi gerekmez"
+          fi
+      - name: Girdi kapisi
+        run: |
+          set -euo pipefail
+          [[ "$GRUP" =~ ^(GRUP_[A-Za-z0-9_]{1,20})?$ ]] || { echo "::error::grup GRUP_ ile baslar"; exit 1; }
+          [[ "$LISTE_SHA" =~ ^([0-9a-f]{64})?$ ]] || { echo "::error::liste_sha 64 harf"; exit 1; }
+          [[ "$ILAN" =~ ^(hepsi|[0-9]{9,12}(,[0-9]{9,12})*)?$ ]] || { echo "::error::ilan"; exit 1; }
+          case "$MOD" in
+            kuru|kontrol) ISTENEN="" ;;
+            deneme|kalan) ISTENEN=KAPAK_YAZ; [ -n "$GRUP" ] && [ -n "$LISTE_SHA" ] || { echo "::error::grup ve liste_sha gerekli"; exit 1; } ;;
+            geri) ISTENEN=KAPAK_GERI; [ -n "$ILAN" ] || { echo "::error::ilan gerekli"; exit 1; } ;;
+            *) echo "::error::mod"; exit 1 ;;
+          esac
+          if [ -n "$ISTENEN" ]; then
+            [ -n "$REF" ] && [ "$REF" = "refs/heads/main" ] || { echo "::error::yazim yalniz main'den"; exit 1; }
+            [ -n "$CONFIRM" ] && [ "$CONFIRM" = "$ISTENEN" ] || { echo "::error::confirm $ISTENEN olmali"; exit 1; }
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kurulum + test (sahte Etsy, ag kapali)
+        run: |
+          set -euo pipefail
+          pip install -q requests==2.34.2 pillow==12.3.0
+          python3 scripts/etsy/test_magaza_kapak.py
+      - name: rclone kur
+        run: bash scripts/rclone_kur.sh
+      - name: rclone.conf + yeni kapaklar (Etsy disi, kilitten ONCE)
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONF_B64 }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p ~/.config/rclone _work _out
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
+            echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
+            export RCLONE_CONFIG_GDRIVE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET"
+          fi
+          mkdir -p _liste
+          if [ -n "$GRUP" ] && [ "$MOD" != "geri" ]; then
+            rclone copy "$HEDEF/$GRUP" _work/grup --max-depth 1 --transfers 8 -q
+            for z in _work/grup/*.zip; do
+              [ -e "$z" ] || continue
+              unzip -q -o -j "$z" '*.jpg' -d _liste   # butunlugu betik sha256 ile dogrular
+            done
+            find _work/grup -maxdepth 1 -name '*.jpg' -exec mv -t _liste {} +
+            cp _work/grup/LISTE.json _liste/LISTE.json   # liste hep tek basina durur, zip'ten alinmaz
+            rm -rf _work/grup
+          fi
+      - name: Etsy kilidi (sira bekle, iptal yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/etsy/kilit_bekle.py
+      - name: Token + kayit (kilitten SONRA)
+        run: |
+          set -euo pipefail
+          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
+          test -s _work/ETSY_TOKEN.json
+          mkdir -p _work/yarim _work/eski
+          rclone mkdir "$HEDEF/ESKI"   # Drive okunamazsa DUR ("kayit yok" sanilmasin)
+          V=$(rclone lsf "$HEDEF" --files-only)   # ayri satir: liste okunamazsa adim burada durur
+          if printf '%s\n' "$V" | grep -qx KAYIT.json; then
+            rclone copyto "$HEDEF/KAYIT.json" _work/KAYIT.json; test -s _work/KAYIT.json; cp _work/KAYIT.json _work/KAYIT_ILK.json
+          else
+            [ "$MOD" = "kuru" ] && ! printf '%s\n' "$V" | grep -qx KAYIT_VAR.txt || { echo "::error::KAYIT.json yok; once kuru kosu (kayit kaybolduysa elle bakilmali)"; exit 1; }
+          fi
+          # geri: eski resim yuklenir. kuru + grup: yan yana tablo kayitli ilanin bugunku kapagini da gostersin
+          if [ "$MOD" = "geri" ] || { [ "$MOD" = "kuru" ] && [ -n "$GRUP" ]; }; then rclone copy "$HEDEF/ESKI" _work/eski --transfers 8 -q; fi
+          # oteki araclarin yarim isi olan ilana kapak yazilmaz: karsilastirma tabanlari bozulurdu
+          for K in ANLASILIR_METIN/DURUM CIFT_POSTER/DURUM GALERI/DURUM KAPAK_HEDIYE/DURUM; do
+            rclone mkdir "gdrive:ASTROLOVE/TEMP/$K"
+            rclone copy "gdrive:ASTROLOVE/TEMP/$K" "_work/yarim/$K" --include "*.json" --transfers 8 -q
+          done
+          rclone copy gdrive:ASTROLOVE/TEMP/DIJITAL_FILM _work/yarim/DIJITAL_FILM --include "/[a-z]*/DURUM.json" --transfers 8 -q   # urun klasorleri; kosu yedekleri (rakamla baslar) haric
+          for U in SET_ILAN_uclu ANA_ILAN; do rclone copyto "gdrive:ASTROLOVE/TEMP/$U/DURUM.json" "_work/yarim/$U/DURUM.json"; done
+      - name: magaza-kapak (${{ inputs.mod }} ${{ inputs.grup }})
+        env:
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
+          TOKEN_FILE: _work/ETSY_TOKEN.json
+        run: |
+          set -euo pipefail
+          A=(--mod "$MOD" --confirm "$CONFIRM" --kayit _work/KAYIT.json --uzak "$HEDEF/KAYIT.json" --eski _work/eski --yarim _work/yarim --out _out)
+          if [ "$MOD" = "geri" ]; then A+=(--ilan "$ILAN"); elif [ -n "$GRUP" ]; then A+=(--liste _liste --liste-sha "$LISTE_SHA"); fi
+          python3 scripts/etsy/magaza_kapak.py "${A[@]}"
+          # goz kontrolu: bugunku kapak ve yeni kapak yan yana (yalniz rapor; cizilemezse kosu bozulmaz)
+          if [ "$MOD" = "kuru" ] && [ -n "$GRUP" ]; then python3 scripts/etsy/kapak_tablo.py --plan _out/PLAN.json --eski _work/eski --liste _liste --out _out || echo "::warning::tablo cizilemedi"; fi
+      - name: Kayit + token geri yaz + cikti Drive'a
+        if: ${{ always() }}
+        run: |
+          RC=0
+          yedek() { for i in 1 2 3; do if "$@"; then return 0; fi; sleep 5; done; return 1; }
+          # once eski kapaklar, SONRA kayit: kayitta olan her ilanin eski kapagi Drive'da durur
+          if [ "$MOD" = "kuru" ] && ls _work/eski/*.jpg >/dev/null 2>&1; then
+            if yedek rclone copy _work/eski "$HEDEF/ESKI" --ignore-existing --transfers 8 -q && rclone check _work/eski "$HEDEF/ESKI" --one-way -q; then :; else echo "::error::eski kapaklar Drive'a yazilamadi; kayit da yazilmadi"; RC=1; fi
+          fi
+          if [ "$MOD" != "kontrol" ] && [ "$RC" = "0" ] && [ -s _work/KAYIT.json ]; then
+            # kayit hic kuculmez: inen kayittaki her ilan yenisinde de olmali
+            python3 - <<'PY' || { echo "::error::yeni KAYIT.json eksik; Drive'daki kayit korundu"; rm -f _work/KAYIT.json; RC=1; }
+          import json, os, sys
+          y = json.load(open("_work/KAYIT.json"))["ilan"]
+          e = json.load(open("_work/KAYIT_ILK.json"))["ilan"] if os.path.exists("_work/KAYIT_ILK.json") else {}
+          sys.exit(not y or bool(set(e) - set(y)))
+          PY
+          fi
+          if [ "$MOD" != "kontrol" ] && [ "$RC" = "0" ] && [ -s _work/KAYIT.json ]; then
+            echo "KAYIT.json bu klasorde olmali" > _work/KAYIT_VAR.txt; yedek rclone copyto _work/KAYIT_VAR.txt "$HEDEF/KAYIT_VAR.txt" -q || RC=1   # kayit sonradan silinirse kuru kosu sifirdan baslamasin
+            yedek rclone copyto _work/KAYIT.json "$HEDEF/KAYIT.json" -q || { echo "::error::KAYIT.json yazilamadi; numaralar kosu logundaki KAYIT satirlarinda"; RC=1; }
+          fi
+          if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi
+          if ls _out/* >/dev/null 2>&1; then
+            if python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out; then
+              H="$HEDEF/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+              { rclone copy _out "$H" -q && rclone check _out "$H" --one-way -q; } || { echo "::error::cikti Drive'a yazilamadi"; RC=1; }
+            else echo "::error::ciktida sir"; RC=1; rm -rf _out; fi
+          fi
+          rm -rf _work _liste ~/.config/rclone
+          exit "$RC"

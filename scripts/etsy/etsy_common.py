@@ -452,6 +452,9 @@ def metin_yasak_kapisi(method, path, data=None, json_body=None, params=None, mod
 # SystemExit'i ilan bazinda yakalayip devam etse bile; cikis kodu 1, "::error::" satirinda ilan id'leri).
 AI_BEYAN = {"en": "We use AI tools to help create the artwork",
             "ru": "При создании изображений мы используем инструменты искусственного интеллекта"}   # beyan_marka_yaz.RU_BEYAN ile ayni
+# KISA BEYAN (Serdar 1 Oca 2027 09:28 TR "ok"): beyan tek satira iner. Yalniz BIREBIR bu cumle, kendi satirinda tek basina durursa sayilir; eski cumle de
+# gecmeye devam eder. Yalniz EN. Eski cumlenin sayildigi yerlerde sayilir (link ekleme araci artwork_kabul icinde arar); U2 dijitalde AI sozcugu yine yasak.
+AI_BEYAN_KISA = {"en": "Designed by AstroLoveArt with the help of AI tools."}
 # KARARLAR_20261206_97 (Serdar 6 Ara): dijital 77 ilanda semboller ELLE cizildi (altin kodla), AI yalniz mockup; aciklamada AI cumlesi YOK,
 # yerine ARTWORK NOTE cumlesi. Kapi ATLANMAZ. KAPSAM (bagimsiz inceleme 6 Ara, YUKSEK 2): ARTWORK NOTE yalniz artwork_kabul() baglami
 # icinde (dijital77.py, type=download taslagi) beyan sayilir; baglam disinda (poster78, YD, tum baska yazimlar) kapi ESKI davranista:
@@ -624,6 +627,9 @@ def beyan_var(metin, dil):
         return any(_beyan_norm(d) in n for d in notlar) and not _AI_SOZCUK.search(n)
     c = AI_BEYAN.get(dil)
     if c and _beyan_norm(c) in n:
+        return True
+    kisa = AI_BEYAN_KISA.get(dil)
+    if kisa and any(_beyan_norm(x) == kisa for x in re.split(r"\r?\n", str(metin or ""))):
         return True
     return any(_beyan_norm(a) in n for a in _artwork_notlari(dil))
 

@@ -220,7 +220,7 @@ def main():
     LL, DJ = "4570155945", next(i for i in idler if M.PLAN["ilanlar"][i]["aile"] == "dijital")
     # --- plan
     g = ASIL_PLAN["gruplar"]
-    hepsi = [i for v in g.values() for i in v]
+    hepsi = [i for k, v in g.items() if k != "poster_hepsi" for i in v]
     ailem = [ASIL_PLAN["ilanlar"][i]["aile"] for i in hepsi]
     bak("plan: 78 poster + 36 dijital, tekrar yok", sorted(hepsi) == sorted(ASIL_PLAN["ilanlar"]) and len(set(hepsi)) == 114 and ailem.count("poster") == 78)
     UST = {i for i, v in ASIL_PLAN["ilanlar"].items() if "ust" in v}
@@ -235,6 +235,7 @@ def main():
     bak("21 ilan: baslikta tam iki burc, ilk paragrafta baska burc yok", not baska_burc, baska_burc[:5])
     d3 = {"TAURUS_VIRGO", *(c for x in "123" for c in DT.TOPLU["gruplar"][x]["ciftler"])}
     bak("plan: dijital = yalniz yazilmis 36 cift", {v["cift"] for v in ASIL_PLAN["ilanlar"].values() if v["aile"] == "dijital"} == d3 and len(d3) == 36)
+    bak("plan: poster_hepsi = deneme + yeni + kalan, ayni sirada, 78 ilan", g["poster_hepsi"] == [*g["poster_deneme"], *g["poster_yeni"], *g["poster_kalan"]] and len(set(g["poster_hepsi"])) == 78)
     bak("plan: butun gruplar numara tablosuyla ayni", all(M.grup(x) for x in g))
     # --- prova
     S, d = Magaza(), yeni()
@@ -258,9 +259,8 @@ def main():
             y = once[i][x].split("\n")[0] + y[len(p["ust"][x]["paragraf"]):]
         a, b = M.burclar(p["cift"])
         for q in reversed(M.PLAN["duzeltme"][p["aile"] + "_ust" * ("ust" in p)][x]):
-            ad = M.PLAN["burc"].get(x, {})
-            e, n = (q[k + ("_ayni" if a == b and k + "_ayni" in q else "")] for k in ("eski", "yeni"))
-            e, n = (t.format(A=ad[a], B=ad[b]) if ad else t for t in (e, n))
+            ad = M.PLAN["burc"].get(x, {a: a, b: b})
+            e, n = (q[k + ("_ayni" if a == b and k + "_ayni" in q else "")].format(A=ad[a], B=ad[b], a=a, b=b) for k in ("eski", "yeni"))
             if y.count(n) != 1:
                 return False
             y = y.replace(n, e)
@@ -270,6 +270,24 @@ def main():
         if M.PLAN["ilanlar"][i]["aile"] == "poster" else once[i]["kutu"]) for i in idler))
     bak("yaz: poster yonergesi yayindaki dijital kardesin yonergesiyle harfi harfine ayni", m["4570205473"]["kutu"] == [q["instructions"] for q in DT.plan_kur("PISCES_SCORPIO")["sorular"][2:]])
     SG = M.K.G
+    def kutu_cumlesi(i, x):
+        """26: uc kutu da zorunlu; kutuya yazilacak burc adi butun dillerde Ingilizce ve kutu yonergesindeki adla ayni; cumle yayindaki dijital kardesinkiyle ayni kalipta."""
+        a, b = M.burclar(M.PLAN["ilanlar"][i]["cift"])
+        s = [t for t in m[i][x].split("\n") if t.endswith(SG.KLASIK_MESAJ)]
+        return len(s) == 1 and s[0].startswith("⭐ ") and s[0].count(a) == 1 and s[0].count(b) == 1 and s[0].index(a) <= s[0].index(b) and "{" not in m[i][x]
+    PO = [i for i in idler if M.PLAN["ilanlar"][i]["aile"] == "poster"]
+    kotu = [(i, x) for i in PO for x in ("en", *M.DILLER) if not kutu_cumlesi(i, x)]
+    bak("26: poster metni uc kutuyu da ister, burc adi Ingilizce, hazir mesaj var (10 dil)", not kotu, kotu)
+    kotu = [(i, x) for i in idler for x in ("en", *M.DILLER) for t in m[i][x].split("\n") if "4644" in t and "2027-calendar" in t and ("PDF" in m[i][x].split("\n")[m[i][x].split("\n").index(t) - 1]) != (i in PO)]
+    bak("27: takvim linkinde PDF yazar (posterde 10 dil); dijital etiketi degismedi", not kotu and all(sum("PDF" in t for t in m[i][x].split("\n") if t.startswith("✦ ")) == 1 for i in PO for x in ("en", *M.DILLER)), kotu)
+    en1 = m[PO[0]]["en"]
+    bak("takvim etiketi: PDF'li ve PDF'siz Ingilizceden ayni ceviri; dijitalde PDF'li satir DUR", M.link_blogu("de", en1, *M.burclar(M.PLAN["ilanlar"][PO[0]]["cift"]), True) == M.link_blogu("de", once[PO[0]]["en"], *M.burclar(M.PLAN["ilanlar"][PO[0]]["cift"]), True))
+    for ad_, en_, pdf_ in (("dijitalde PDF'li takvim satiri", en1, False), ("posterde baska satirda PDF", en1.replace("Printable Version:", "Printable Version (printable PDF):"), True), ("takvim satirinda baska ek", en1.replace("(printable PDF)", "(printed)"), True)):
+        try:
+            M.link_blogu("de", en_, *M.burclar(M.PLAN["ilanlar"][PO[0]]["cift"]), pdf_)
+            bak(ad_ + " DUR", False)
+        except SystemExit as h:
+            bak(ad_ + " DUR", "taninmadi" in str(h), h)
     bak("yonergedeki sozler siparis sisteminde gecer: 11 karakter bosluk dahil, burc adi, hazir mesaj", SG.ISIM_AZAMI == 11 and SG.MESAJ_AZAMI == 35 and not SG.talimat(SG.KLASIK_MESAJ) and M.PLAN["kutu"]["mesaj"]["yeni"].endswith("Type: " + SG.KLASIK_MESAJ)
         and all(len(b) <= 11 and not SG.yer_tutucu(b) for b in M.PLAN["burc"]["de"]) and not SG.metin_uygun("ANNA MARIA1", "ISIM1", SG.ISIM_AZAMI))
     bak("yaz: once Ingilizce, sonra kutu, sonra ceviriler", all([x for j, x in S.yazim if j == i] == ["en"] + ["kutu"] * (M.PLAN["ilanlar"][i]["aile"] == "poster") + [*M.DILLER] for i in idler))
@@ -620,9 +638,19 @@ def main():
     # --- istek sayisi (kota tahmini)
     S = Magaza([LL])
     M.PLAN["gruplar"]["t"] = [LL]
-    kos(S, "yaz", yeni())
+    d = yeni()
+    kos(S, "yaz", d)
     print("ilan basina istek (1 ilanlik kosuda, prova dahil):", S.istek)
     bak("istek sayisi sinirda", S.istek == 2 + 24, S.istek)
+    n0, y0 = S.istek, len(S.yazim)
+    r, o = kos(S, "yaz", d)
+    bak("bitmis ilan yeniden yazilmaz, yalniz provada okunur (2 istek)", r == 0 and S.istek - n0 == 2 and len(S.yazim) == y0 and "ZATEN TAMAM" in (o / "RAPOR.json").read_text(), S.istek - n0)
+    f = Path(d, "YEDEK", LL + ".json")
+    asil_ = json.loads(f.read_text(encoding="utf-8"))
+    for ad, boz in (("bozuk", dict(asil_, de=dict(asil_["de"], description="x"))), ("eksik", {k: v for k, v in asil_.items() if k != "de"})):
+        f.write_text(json.dumps(boz), encoding="utf-8")
+        r, _ = kos(S, "yaz", d)
+        bak(f"bitmis ilanin yedegi {ad}: atlanmaz, DUR", dur_mu(r, "yedegi yok ya da bozuk") and len(S.yazim) == y0, r)
     # --- is akisi
     Y = (KOK / ".github/workflows/ceviri-guncelle.yml").read_text(encoding="utf-8")
     w = "(inputs.mod == 'yaz' && inputs.confirm == 'CEVIRI_CANLI') || (inputs.mod == 'geri' && inputs.confirm == 'CEVIRI_GERI')"

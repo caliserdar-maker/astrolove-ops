@@ -74,7 +74,7 @@ class Sahte:
                 K = [q("Name (Optional)", False, 500, "Leave blank = sign's name"), q("Optional Birth Date or Short Note", False, 500, "Note")]
             else:
                 adlar = [f"Name under {ad[0]} (Left)", f"Name under {ad[0]} (Right)"] if ad[0] == ad[1] else [f"Name under {x}" for x in ad]
-                K = [q(x, True, 50, "") for x in adlar] + [q("Optional: City, Special Dates & Note", False, 500, "Add your city")]
+                K = [q(x, True, 13, P["kutular"][x]["yonerge"]) for x in adlar] + [q("Optional: City, Special Dates & Note", False, 500, "Add your city")]
             renk = dict(question_text="Background Color", question_type="dropdown", required=True, max_allowed_characters=None, instructions=None, max_allowed_files=None, add_on_price=None, options=[dict(label=r) for r in RENK])
             self.i[lid] = dict(listing_id=int(lid), state="active", title="Zodiac &amp; Gift", description=html.escape(eski_metin(lid)), tags=["a gift", "it&#39;s"], materials=[] if lid == POSTER else ["Archival pigment inks"] if fiz else ["Digital PDF"],
                                shop_section_id=5, taxonomy_id=1027, shipping_profile_id=9 if fiz else None, return_policy_id=8, who_made="i_did", when_made="made_to_order", is_supply=False, should_auto_renew=True,
@@ -213,7 +213,7 @@ def tamam(s, lid, eski=False):
         ok = html.unescape(x["description"]) == eski_metin(lid) and x["materials"] in (z.i[lid]["materials"], *([["matte art paper"]] if lid == POSTER else [])) and [{a: b for a, b in q.items() if a in ("question_text", "max_allowed_characters")} for q in x["_soru"]] == [
             {a: b for a, b in q.items() if a in ("question_text", "max_allowed_characters")} for q in z.i[lid]["_soru"]]
     else:
-        ok = html.unescape(x["description"]) == P["aciklama"] and (not P["malzeme"] or x["materials"] == P["malzeme"]) and all(k[a] == (b["sinir"], b["yonerge"]) for a, b in P["kutular"].items())
+        ok = html.unescape(x["description"]) == P["aciklama"] and (not P["malzeme"] or x["materials"] == P["malzeme"]) and all(k.get(b.get("yeni_ad") or a) == (b["sinir"] or 500, b["yonerge"]) and (not b.get("yeni_ad") or a not in k) for a, b in P["kutular"].items())
     if P["tur"] == "poster":
         boy = [p["property_values"][0]["values"][0] for p in s.inv[lid]["products"]]
         ok = ok and len(boy) == (84 if eski or not P["kaldir_boy"] else 78) and (html.escape('24×30"') in boy) == (eski or not P["kaldir_boy"])
@@ -233,13 +233,47 @@ for lid_, P_ in I.items():
         M.metin_kapisi(P_, "1", lid_, dict(metin=P_["aciklama"], malzeme=P_["malzeme"] or [], soru=[dict(instructions=k["yonerge"]) for k in P_["kutular"].values()]))
     except SystemExit as e_:
         bozuk.append(str(e_.code))
-    if any(len(k["yonerge"]) > 120 or not 0 < k["sinir"] <= 256 for k in P_["kutular"].values()):
+    if any(len(k["yonerge"]) > 120 or not (k["sinir"] is None and k.get("yeni_ad") or 0 < (k["sinir"] or 0) <= 256) or len(k.get("yeni_ad") or "") > 45 for k in P_["kutular"].values()):
         bozuk.append(lid_)
 kontrol(f"plan: 102 metin yasak ifade / uzun tire / cizim notu kapisindan geciyor {bozuk[:2]}", not bozuk)
+# takvim: ornek dogum gunu ilk isim kutusunun burcunda, kutu adi metinle ayni, dijital oldugu ilk paragrafta (Serdar 31 Ara: kolay anlasilir)
+AY_ = "January February March April May June July August September October November December".split()
+SON_ = dict(CAPRICORN=(1, 19), AQUARIUS=(2, 18), PISCES=(3, 20), ARIES=(4, 19), TAURUS=(5, 20), GEMINI=(6, 20), CANCER=(7, 22), LEO=(8, 22), VIRGO=(9, 22), LIBRA=(10, 22), SCORPIO=(11, 21), SAGITTARIUS=(12, 21))
+
+
+def takvim_hata(P):
+    t, k = P["aciklama"], P["kutular"].get("Optional: City, Special Dates & Note") or {}
+    b = re.findall(r"Example: ([A-Z][a-z]+) (\d+), Olivia's birthday\. September 22, our anniversary\.", t)
+    burc = next((x for x, z in SON_.items() if len(b) == 1 and (AY_.index(b[0][0]) + 1, int(b[0][1])) <= z), "CAPRICORN")
+    ilk, (x, y) = t.split("\n")[0], (z.capitalize() for z in P["kod"].split("_"))
+    return ["ornek"] * (len(b) != 1 or t.count("birthday.") != 1 or burc != P["kod"].split("_")[0]) + ["kutu"] * (k.get("yeni_ad") != "City, Special Dates & Note" or '"City, Special Dates & Note"' not in t or "Optional: City" in t) + [
+        "ilk"] * (not ilk.startswith(f"Printable {x} and {y} 2027 wall calendar") or "digital PDF" not in ilk or "No physical item will be sent." not in ilk) + ["onizleme"] * ("We do not send a preview for approval." not in t) + [
+        "beyan"] * (t.split("\n\n")[-1] != E.AI_BEYAN_KISA["en"] or len(re.findall(r"\bAI\b", t)) != 1 or "hand-drawn" in t) + ["uzun"] * (len(t.split()) > 450)
+
+
+tk_ = {x: takvim_hata(P_) for x, P_ in I.items() if P_["aile"] == "takvim"}
+kontrol(f"takvim: 78 metinde ornek tarih burca uyuyor, kutu adi, dijital ve onizleme sozu yerinde {[x for x in tk_.items() if x[1]][:2]}", len(tk_) == 78 and not any(tk_.values()))
+_p = copy.deepcopy(I["4644718607"])
+_p["aciklama"] = _p["aciklama"].replace("May 4, Olivia", "June 4, Olivia").replace("digital PDF", "PDF")
+kontrol("takvim: yanlis burc tarihi ve eksik dijital sozu yakalanir", takvim_hata(_p) == ["ornek", "ilk"])
+_p = copy.deepcopy(I["4644718607"])
+_p["aciklama"] = _p["aciklama"].replace(" We do not send a preview for approval.", "")
+_p["kutular"]["Optional: City, Special Dates & Note"]["yeni_ad"] = "City " * 10
+_q = copy.deepcopy(I["4644718607"])
+_q["aciklama"] += " Thank you."
+kontrol("takvim: sonda tek basina durmayan yapay zeka satiri yakalanir", takvim_hata(_q) == ["beyan"])
+kontrol("takvim: yanlis kutu adi ve eksik onizleme sozu yakalanir", takvim_hata(_p) == ["kutu", "onizleme"])
+try:
+    M.yeni_soru(_p, [dict(question_text=x, question_type="text_input") for x in _p["kutular"]])
+    kontrol("takvim: 45 karakteri asan kutu adi yazilmaz", False)
+except SystemExit as e_:
+    kontrol("takvim: 45 karakteri asan kutu adi yazilmaz", "yeni kutu adi uzun" in str(e_.code))
+_y = ASIL["yedek"]["takvim"]
+kontrol("takvim: plandaki yedek ya bos (yazim baslamaz) ya da kosu no + sha256", _y == dict(kosu=None, sha256=None) or bool(re.fullmatch(r"\d{9,}_\d+", str(_y["kosu"])) and re.fullmatch(r"[0-9a-f]{64}", str(_y["sha256"]))))
 for ad_, d_ in (("uzun tire", "a \u2014 b"), ("yasak ifade", "giclee")):
     P_ = I[DIJITAL]
     try:
-        M.metin_kapisi(P_, "1", DIJITAL, dict(metin=P_["aciklama"] + d_, malzeme=[], soru=[]))
+        M.metin_kapisi(P_, "1", DIJITAL, dict(metin=d_ + " " + P_["aciklama"], malzeme=[], soru=[]))
         kontrol(f"metin kapisi: {ad_} yakalanir", False)
     except SystemExit:
         kontrol(f"metin kapisi: {ad_} yakalanir", True)
@@ -460,6 +494,7 @@ kontrol("durur: ceviri yedekte de var", rc == 1 and not s.yazim and "celisir" in
 durur("yedekten sonra malzeme baska", lambda s: s.i[X].update(materials=["paper"]), soz="malzeme")
 durur("envanter ayari baska", lambda s: s.inv[X].update(price_on_property=[513, 200]), soz="envanter_alan")
 durur("kutu adi beklenen degil", lambda s: s.i[X]["_soru"][1].update(question_text="Name"), soz="beklenen tekburc")
+durur("takvimde son kutunun adi baska", lambda s: s.i[ASIL["parti"]["takvim"]["deneme"][0]]["_soru"][3].update(question_text="City"), aile="takvim", soz="beklenen takvim")
 durur("dijital sanilan ilan fiziksel", lambda s: s.i[ASIL["parti"]["takvim"]["deneme"][0]].update(listing_type="physical"), aile="takvim", soz="beklenen takvim")
 durur("toplu okumada ilan eksik", lambda s: s.i.pop(X), soz="beklenen ilanlari vermedi")
 durur("planlanan kutu ilanda yok", lambda s: M.PLAN["ilanlar"][X]["kutular"].update({"Baska": dict(sinir=5, yonerge="x")}), soz="planlanan kutu")

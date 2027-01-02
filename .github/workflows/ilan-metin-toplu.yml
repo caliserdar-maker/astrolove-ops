@@ -1,5 +1,5 @@
 name: ilan-metin-toplu
-# YAYINDAKI 102 ilanin metni + kutulari: 24 tek burc ve 78 eski 2027 takvimi; 11 tek burc posterinde malzeme + 24x30. Gorsel, film, baslik, etiket, fiyat, durum yazilmaz. Betik: scripts/etsy/ilan_metin_toplu.py.
+# YAYINDAKI 102 ilanin metni + kutulari: 24 tek burc ve 78 eski 2027 takvimi; 11 tek burc posterinde malzeme + 24x30. Gorsel, film, baslik, etiket, fiyat, durum yazilmaz. Betik: scripts/etsy/ilan_metin_toplu.py.  Ikinci yazim (hazirlik, 31 Ara): 78 takvimde sade aciklama + son kutunun adi ve yonergesi.
 # yedek / prova / kontrol: SALT OKUMA. yaz: confirm METIN_CANLI + Serdar onayi (once parti=deneme, Serdar bakinca kalan). geri: yedege doner (confirm METIN_GERI + Serdar onayi).
 # Yedek ve ciktilar Drive ASTROLOVE/TEMP/ILAN_METIN altindadir; yedegin kosu no + sha256'si plana (ilan_metin_toplu.json "yedek") elle sabitlenir.
 permissions:

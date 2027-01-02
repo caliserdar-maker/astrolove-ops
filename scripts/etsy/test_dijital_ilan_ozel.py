@@ -94,17 +94,17 @@ def soru(i, **ek):
 # --- gercek plan
 D.plan_kur(URUN)
 if URUN == "ikitelefon":
-    kontrol("plan: 13 etiket, 7.99 USD, dosya yok, 10 gorsel, 5 zorunlu soru, made_to_order", (U["fiyat"], len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (7.99, 0, 10, 5, "made_to_order"))
+    kontrol("plan: 13 etiket, 12.49 USD, dosya yok, 10 gorsel, 5 zorunlu soru, made_to_order", (U["fiyat"], len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (12.49, 0, 10, 5, "made_to_order"))
     kontrol("plan: soru sirasi ve isim siniri", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [
         ("1st person: zodiac sign", None), ("1st person: first name", 12), ("2nd person: zodiac sign", None), ("2nd person: first name", 12), ("Background color", None)])
     kontrol("plan: 12 burc iki listede ayni, 6 onayli renk", U["sorular"][0]["options"] == U["sorular"][2]["options"] and len(U["sorular"][0]["options"]) == 12
             and [o["label"] for o in U["sorular"][4]["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
 elif URUN == "onikiev":
     kontrol("plan: 13 etiket, 16.24 USD (yuzde 20 indirimle 12.99), dosya yok, 11 gorsel sirali, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), U["when_made"], U["gecici"]) == (13, 16.24, 12.99, 0, "made_to_order", False)
-            and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 12)])
+            and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}{'_b' * (i in (3, 6, 9, 10))}.jpg" for i in range(1, 12)])
     kontrol("plan: kategori, bolum, adet ve ozellikler bulusma planiyla ayni", all(U[a] == json.loads((BURASI / "dijital_bulusma.json").read_text(encoding="utf-8"))[a] for a in ("kategori", "bolum", "adet", "ozellikler")))
     kontrol("plan: baslik ve urun sayilari sabit", U["baslik"] == "Zodiac Couple Question Game, Personalized Printable Date Night Activity, Astrology Anniversary Gift, Digital Download"
-            and all(x in U["aciklama"] for x in ("with 156 prompts for date night", "21 pages and 156 prompts, 144 in the twelve houses and 12 on the page for your pair", "Five PDF files", "you play 18 of the 144 house prompts", "within 1 business day")))
+            and all(x in U["aciklama"] for x in ("with 156 prompts for date night", "21 pages and 156 prompts, 144 in the twelve houses and 12 on the page for your pair", "Five PDF files", "you play 18 of the 144 house prompts", "within 12 hours of your complete order")))
     kontrol("plan: soru sirasi ve isim siniri", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [
         ("1st person: zodiac sign", None), ("1st person: first name", 12), ("2nd person: zodiac sign", None), ("2nd person: first name", 12), ("Color", None)])
     kontrol("plan: 12 burc iki listede ayni, 6 onayli renk", U["sorular"][0]["options"] == U["sorular"][2]["options"] and len(U["sorular"][0]["options"]) == 12
@@ -117,6 +117,14 @@ elif URUN == "gelinoyun":
             and all(x in U["aciklama"] for x in ("9 printable games on 10 cards", "(13 cards in all), plus 7 pages for the host", "three about the zodiac and six about the couple", "20 pages each, with 7 host pages and 13 sheets", "take 110 sheets", "take 60 sheets", "within 2 business days", "You receive 5 files")))
     kontrol("plan: soru sirasi, uc etkinlik adi", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [("1st person: first name and birthday", 60), ("2nd person: first name and birthday", 60), ("Event", None), ("Both zodiac signs", 200), ("Answers for game 7", 1024)]
             and [o["label"] for o in U["sorular"][2]["options"]] == ["Bridal Shower", "Wedding Shower", "Couples Shower"])
+    YP = BURASI / "dijital_gelinoyun_yeni.json"
+    N = json.loads(YP.read_text(encoding="utf-8")) if YP.is_file() else U          # yayindan sonra liste ana plana islenir
+    if "baslik" in N:          # sade hal (1 Oca 2027): son gorseldeki adim sayisi aciklamayla ayni, beyan en son satir
+        ADIM = re.findall(r"^(\d)\. ", N["aciklama"].partition("\nHOW TO ORDER\n")[2].partition("\n\n")[0], re.M); ALT = [g["alt"] for g in N["gorseller"]]
+        kontrol("yayin listesi: 16 gorsel, 4 adim hem metinde hem son gorselde, her soru kutusu metinde", len(ALT) == 16 and ADIM == ["1", "2", "3", "4"] and ALT[-1].startswith("How to order in four steps,")
+                and all(x in N["aciklama"] for x in ("first name and birthday (month and day)", "Bridal Shower, Wedding Shower or Couples Shower", "Type both zodiac signs", "answers for game 7", "up to 20 characters", "Up to 60 characters each", "within 12 hours after we have your order and all the details", "13 cards, 5 x 7 inches: 10 for the games", "in six colors", "take 110 sheets", "5 files: four ZIP files and one PDF")))
+        kontrol("yayin listesi: kisa beyan en son satir, tire ve duz tirnak yok, metin kapisi temiz", N["aciklama"].splitlines()[-1] == E.AI_BEYAN_KISA["en"] and not re.search("[–—\"']|astrolove(?!art)", N["baslik"] + N["aciklama"] + "".join(ALT), re.I)
+                and D.INDIRME in N["aciklama"] and "not an instant download" in N["aciklama"] and not E.metin_yasak_kapisi("PATCH", "/shops/1/listings/1", data=dict(title=N["baslik"], description=N["aciklama"], alt_text=" ".join(ALT)), mod="ENGEL"))
 elif URUN == "yeminkitabi":
     kontrol("plan: 13 etiket, liste 16.24 USD (yuzde 20 indirimle 12.99), dosya yok, 14 gorsel sirali, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), U["when_made"], U["gecici"]) == (13, 16.24, 12.99, 0, "made_to_order", False)
             and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 15)])
@@ -170,8 +178,8 @@ elif URUN in ("yilraporu", "tarotgunluk", "burcplan"):
     kontrol("plan: 6 onayli renk", [o["label"] for o in next(q for q in U["sorular"] if q["question_text"] == "Color")["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
 else:
     kontrol("plan: kesin, ozellikler canli okumadan (kosu 51430481251)", U["gecici"] is False and U["ozellikler"] == {"Occasion": ["Anniversary"], "Holiday": ["Valentine's Day"], "Orientation": ["Vertical"], "Primary color": ["Blue"], "Secondary color": ["Gold"], "Art subject": ["Zodiac", "Stars & celestial", "Love & friendship"]})
-    kontrol("plan: kategori, bolum ve adet sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art", 999) and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}.jpg" for i in range(1, 13)])
-    kontrol("plan: 13 etiket, 9.99 USD, dosya yok, 12 gorsel, 5 zorunlu soru, made_to_order", (len(U["etiketler"]), U["fiyat"], len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (13, 9.99, 0, 12, 5, "made_to_order"))
+    kontrol("plan: kategori, bolum ve adet sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art", 999) and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}{'_b' * (i in (2, 3, 4, 8, 9))}.jpg" for i in range(1, 13)])
+    kontrol("plan: 13 etiket, 12.49 USD, dosya yok, 12 gorsel, 5 zorunlu soru, made_to_order", (len(U["etiketler"]), U["fiyat"], len(U["dosyalar"]), NG, len(U["sorular"]), U["when_made"]) == (13, 12.49, 0, 12, 5, "made_to_order"))
     kontrol("plan: soru sirasi, 6 onayli renk", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == [("Your color", None), ("1st person: first name and birthday", 40), ("2nd person: first name and birthday", 40), ("Both zodiac signs", 200), ("Special date, place and song", 160)]
             and [o["label"] for o in U["sorular"][0]["options"]] == ["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"])
 kontrol("plan: uzun tire yok; beyan, magaza linki ve 'not an instant download' var", not re.search("[–—]", METIN) and E.beyan_var(U["aciklama"], "en") and LINK == (["4647046047", "4570205473", "4644695644", "4633972427"] if URUN == "onikiev" else ["4647046047", "4644695644", "4633972427"] if URUN in ("gelinoyun", "yeminkitabi") else ["4647046047"]) and "not an instant download" in U["aciklama"])

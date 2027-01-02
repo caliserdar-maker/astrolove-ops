@@ -28,10 +28,10 @@
  },
  "akor": {
   "ilan": "4647849783",
-  "kapak_no": null,
-  "kapak": "d66913b1d08b464904bdf80a054eb893ac5ad4b8a56d88f0659bf21d1ac07867",
+  "kapak_no": 9137836700,
+  "kapak": "24ccde5d796b58a19a30a6fa8750d973ce2f1f688058c65ef472b8baaa0372e7",
   "film": {
-   "sha256": "14de0aa3c51049d8daf8d81118002cd53475ec125d072681af8a1f9bd89648d5",
+   "sha256": "ef7b095f3c7ef94c65123f4ae06f5c193c9563b10472df99e4b84dc745c86f94",
    "ad": "AstroLoveArt_Our_Chord.mp4"
   }
  }
