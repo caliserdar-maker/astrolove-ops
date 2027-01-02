@@ -1,0 +1,1455 @@
+{
+ "takvim": {
+  "acik": true,
+  "deneme": "4644718607",
+  "ortak": {
+   "kategori": 12428,
+   "ozellik": {
+    "200": {
+     "eski": null,
+     "yeni": [
+      2,
+      "Blue"
+     ]
+    },
+    "52047899002": {
+     "eski": null,
+     "yeni": [
+      1214,
+      "Gold"
+     ]
+    }
+   },
+   "metin": [
+    "• Another pair of signs? All 78 combinations are in our shop.",
+    "• Another pair of signs? All 78 combinations are in our shop.\n• The pages are in English."
+   ]
+  },
+  "ilanlar": {
+   "4644625392": {
+    "ad": "VIRGO_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078665072,
+     "alt": "Virgo and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "0de585f120050a2273c604c3e769b85a808fb4b266c9ae3b9a953782e7778ec0",
+     "yeni": "afa01ff880128a93097915b6f6e4506973eee4795221fc8f38fcb4e934108ec9"
+    },
+    "kutu": {
+     "ad": "City, Special Dates & Note",
+     "eski": 256,
+     "yeni": 500
+    }
+   },
+   "4644695644": {
+    "ad": "PISCES_SCORPIO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078644410,
+     "alt": "Pisces and Scorpio 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "24ab091c780c1be3b54efa6d2d5756097a52e6ff42690c9b6c5c767153dd3dc8",
+     "yeni": "d02e935cb59715cfe1d964537716a352c150302a52c27099814e78a8ed6b9580"
+    }
+   },
+   "4644700580": {
+    "ad": "AQUARIUS_ARIES",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074064316,
+     "alt": "Aquarius and Aries 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "8cbbd453d3e424a9e1b3f89dfc173b5cc897c6bcecaa3f65ff8ee9fb6005f81c",
+     "yeni": "7ab2e91cde4dc12ae0475854ce9532b47bc15588e52353c00ed018c1639c2b05"
+    }
+   },
+   "4644700684": {
+    "ad": "AQUARIUS_CANCER",
+    "gorsel": {
+     "sira": 15,
+     "no": 9121893133,
+     "alt": "Aquarius and Cancer 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "2ca60ab87873af75f07f9402bd233c1e0d04a2ff809b451cb66e706ddd52d6b6",
+     "yeni": "9284e9455b1b08789d243d14ecddc081dfc4a0edebc334208f5f4d4e5b975a67"
+    }
+   },
+   "4644700810": {
+    "ad": "AQUARIUS_CAPRICORN",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121894711,
+     "alt": "Aquarius and Capricorn 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "81ae14911327c0544ff3da64f3f017e0cc2973f7974ea6f285db1abf469eeb85",
+     "yeni": "5cfeb13e5a4c863dbe677cd6495ce2c640aef8e9ed80f852d6bedcfb5d615b56"
+    }
+   },
+   "4644701238": {
+    "ad": "AQUARIUS_PISCES",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074074696,
+     "alt": "Aquarius and Pisces 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "4bd9f2699c0ce41a58d7c43987bbb111a89d5cd9a694ebe9d64ddc23a03a512a",
+     "yeni": "1d442d2b52a2073972b0a5ebfc16fd951b44b91fba90506d726c6ac9aa11dcbf"
+    }
+   },
+   "4644701458": {
+    "ad": "AQUARIUS_SCORPIO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121904691,
+     "alt": "Aquarius and Scorpio 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "4f5c5ebded877b9120208bd95d72ec291c0d49a4e011efb617f8de771f37fca9",
+     "yeni": "daee326e53947daf868f5ab168474a860fb2e7b26a5b715496632504acc1848a"
+    }
+   },
+   "4644702058": {
+    "ad": "ARIES_GEMINI",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074088044,
+     "alt": "Aries and Gemini 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "29279e15616fdc131e485f810ff258b2afafd1a5d811c36f48e083efbb21c8b8",
+     "yeni": "a1035764d4df6514aeb1e92d4261c950e3339758a6a31a0b2f8fde378b8ecfb6"
+    }
+   },
+   "4644702246": {
+    "ad": "ARIES_LIBRA",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121919133,
+     "alt": "Aries and Libra 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "e6f44a7d323e7315ba5f6f29733eb42e6ffffd11cfb102f65ad094909f4fce3e",
+     "yeni": "0846e1f27a03527d249af09701dad2f14eef5f1dd01d40bca2822a00f1adb233"
+    }
+   },
+   "4644702372": {
+    "ad": "ARIES_PISCES",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121921013,
+     "alt": "Aries and Pisces 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "63f28f81fc19132b3e88c02d10d61a0e57561f90ad238bb3f5d4e1dc9e1783f7",
+     "yeni": "44593f24f819abd400581e5845436df379d89a15d120646f6906d9b9e85d39ce"
+    }
+   },
+   "4644702586": {
+    "ad": "ARIES_SCORPIO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074097484,
+     "alt": "Aries and Scorpio 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "4a0510887d109e7bb10764ab2fc314a9a2921dda5d04baacf594c437459a5300",
+     "yeni": "6c84384bd32944dfcfdf108d524d328ec33514991748cfe3d170bf6b5b1a26b8"
+    }
+   },
+   "4644702776": {
+    "ad": "ARIES_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121926687,
+     "alt": "Aries and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "d79e2a67c18b95f5678e122b228feb40718c9989f14aee007587079b3b6e7e39",
+     "yeni": "5abf05403005607c2c4ee54217dca944d7c58ae8dcb413521c83f56969facdb7"
+    }
+   },
+   "4644703082": {
+    "ad": "CANCER_CAPRICORN",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121931865,
+     "alt": "Cancer and Capricorn 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "8758f83677644fbf61887718d46fdc4ff2eb0a8e75ae23a593ef8d85317a875c",
+     "yeni": "2b5df15bca88790dcdea93b43c980bc82e648b6bfc2ebe71f81ce94c7a8df53a"
+    }
+   },
+   "4644703222": {
+    "ad": "CANCER_GEMINI",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121933545,
+     "alt": "Cancer and Gemini 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "14c603bb92fea2d0b6bdbdd972bbad8bf715b5e71199bccb77b1a0bbccc8f009",
+     "yeni": "1a7fcbb3029c262b0f55e8c38d28cd3419ff3ec0918deefed436b9fe468fb300"
+    }
+   },
+   "4644703312": {
+    "ad": "CANCER_LEO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121935579,
+     "alt": "Cancer and Leo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "29dcd230d06ed1745d145a03754fab198e2ebf764d2c78cc4a5ae482b19c8609",
+     "yeni": "3c0d85f1c46e955f8cb0e43bbe160990ae8ad8065bc2587de4a5e74f1b2dd4f1"
+    }
+   },
+   "4644703476": {
+    "ad": "CANCER_LIBRA",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121937505,
+     "alt": "Cancer and Libra 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "6306cdbc73b8cdc1e1dcc5b59ac9801e9dc2cf0bc1ca604c593618ebe98b7f55",
+     "yeni": "304c4deab85c5332b2abd5013224efbbb30597483fc93e49dfd1db1803122fd3"
+    }
+   },
+   "4644703612": {
+    "ad": "CANCER_PISCES",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074111622,
+     "alt": "Cancer and Pisces 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "8f83d3d24621f217686a8d4a330f75e61493627b46a87566e1a98883e310230e",
+     "yeni": "28764a5cb19960078b645184931564348c55e80ed55b4af04f8aab0ae7059da2"
+    }
+   },
+   "4644703858": {
+    "ad": "CANCER_SCORPIO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121942787,
+     "alt": "Cancer and Scorpio 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "5dbaff3b397b1ca39b6138e007227b8640b469dda5f5628c61d3d70c2356cff6",
+     "yeni": "5eedd6d01df7f05960f8f75c7ba1043923df2a3e2d5568d402e8ac636c1421dc"
+    }
+   },
+   "4644704086": {
+    "ad": "CANCER_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074119088,
+     "alt": "Cancer and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "5924e5b0109930f99b943fdc79d6a59dad9df528b454f9e547f8e07e86b1a717",
+     "yeni": "9072baa6cd6b509f355f1e7a3b980a355c4f5baa309a5a466d6aebafdc825c7e"
+    }
+   },
+   "4644704572": {
+    "ad": "CAPRICORN_LIBRA",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121954043,
+     "alt": "Capricorn and Libra 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "dac045bc61067ef279bbb0c3810332fdac80ea22c4e953872bdf1185c124a876",
+     "yeni": "7b2a321bf56f12c5cdfc8ca05049dd4229e592299030c7a106811666ee1bcae9"
+    }
+   },
+   "4644704694": {
+    "ad": "CAPRICORN_PISCES",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121955787,
+     "alt": "Capricorn and Pisces 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "cb3e0b7a871eb4abb1074e866b03bbf24bb56489f9b54db370b62a2d797a73a2",
+     "yeni": "a323c1598b938fc7646be4a967dbb21d7c9d8b6aee14d32645b3a210489cf2d2"
+    }
+   },
+   "4644704824": {
+    "ad": "CAPRICORN_SAGITTARIUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074129798,
+     "alt": "Capricorn and Sagittarius 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "457b636c4c175e5de23aa635a9f5146465d64cf20e10698ef2069658fdb96149",
+     "yeni": "b5a054b0fe2e136f96ab0192dd7d660428d91493777cd920984c148f48283475"
+    }
+   },
+   "4644705246": {
+    "ad": "CAPRICORN_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074134806,
+     "alt": "Capricorn and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "3302c2aff01dd0a3c7a58d4f7609675a3057a521c1fcc797234ade73ca83aa07",
+     "yeni": "5d5815b0dd33d49ef810b288b88004b60e15eb1e813d5e2ccd0ce71e35f8b307"
+    }
+   },
+   "4644705522": {
+    "ad": "GEMINI_LEO",
+    "gorsel": {
+     "sira": 10,
+     "no": 9078602956,
+     "alt": "Gemini and Leo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "46e294a4416b78063c8861e9ad88eed2d12aa90edb7e239db4b2bb2d7391bfe6",
+     "yeni": "1b8f575092a67773fa1c92cb0e821cc91aea133ce53a9f902e9b8eb0a6683950"
+    }
+   },
+   "4644705640": {
+    "ad": "GEMINI_LIBRA",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078604892,
+     "alt": "Gemini and Libra 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "691b24b6cd79b712fb3a8dfc257f654befe2778165cbabc68c248479ed9d7aaa",
+     "yeni": "2e3e93d307479a4178513cb5765458b3426b02700ee0aa9a94aa0b5f0af77fe5"
+    }
+   },
+   "4644705882": {
+    "ad": "GEMINI_SAGITTARIUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126435175,
+     "alt": "Gemini and Sagittarius 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "37c98d78383c3d75d1350176eb791efb8213b8fb3c46ed3a4701158a636773d8",
+     "yeni": "e9e66e4f745728f21c0892852b1d86a153b9edd040af38c0771166f485495764"
+    }
+   },
+   "4644706134": {
+    "ad": "GEMINI_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078612978,
+     "alt": "Gemini and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "7086d4b14b190394b8cedfa7696ace7c753f718a128679bd779f6c8618b8084c",
+     "yeni": "dca1a11432b9c793b4e697bc4cd0884b46f1ad59c35ed58151e23164aac63b37"
+    }
+   },
+   "4644706240": {
+    "ad": "GEMINI_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126441237,
+     "alt": "Gemini and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "0f72ccf23ff1119c1e4fec6443a8437e62197656c210a89eda2e74df9ef13c58",
+     "yeni": "941bb3f83b239965df7bc152256aa874e9cbe8c341f4fb9ca51c7b590de95e09"
+    }
+   },
+   "4644706718": {
+    "ad": "LEO_PISCES",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126446983,
+     "alt": "Leo and Pisces 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "a3c6a816d137e23162c52574cf5eef429998c4f04e0a4489eb65a67038f7c410",
+     "yeni": "76fdca781f309a5c14007ff67005eb6315ecaab94090893052b8ff283f794c8d"
+    }
+   },
+   "4644706834": {
+    "ad": "LEO_SAGITTARIUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078622138,
+     "alt": "Leo and Sagittarius 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "7581d13ca6f9da5ac9d1fc94e98ef4f8617a25ac9ada469b03857308db2d7fd5",
+     "yeni": "6de7dfe10f1b7a778fb589f084833a492a10e0d4e7bfaf34de46277634cdb2ac"
+    }
+   },
+   "4644707074": {
+    "ad": "LEO_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126452733,
+     "alt": "Leo and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "22210da1ef1e750205bded643c9ef087dd2e7137192c849f758aeeba591e1df3",
+     "yeni": "7b9fae7c61f60b7ca34076a1d2e27983503407535d7b6f0de50e7d93574642ef"
+    }
+   },
+   "4644707208": {
+    "ad": "LEO_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126454469,
+     "alt": "Leo and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "8a83c178ea107c54b53c45ff86d1f935657600a4968736a729a1f35d388288c5",
+     "yeni": "fb76b7f200e3d160439c79a8cccb545ec239439d7bace641ebb858fc265e3c3f"
+    }
+   },
+   "4644707332": {
+    "ad": "LIBRA_LIBRA",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126456587,
+     "alt": "Libra and Libra 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "f2b511d7fa5b0dd263f309c336e8aefc21ff4e9ef1a0f0b4d9edc9882208ed2e",
+     "yeni": "197e695b35f15b28bba67878fe2b4233c9cb466e0084035700a70f3c5cca1a67"
+    }
+   },
+   "4644707466": {
+    "ad": "LIBRA_PISCES",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126458539,
+     "alt": "Libra and Pisces 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "29a4c0ff8f5246b386056125ed55bbf28d390e4ea059b6ea7c3f3c3b6e13e452",
+     "yeni": "a775b32ea3a75e7830cd16dfd2018364209bc482aabde76acf33d73a1d0a5f64"
+    }
+   },
+   "4644707574": {
+    "ad": "LIBRA_SAGITTARIUS",
+    "gorsel": {
+     "sira": 15,
+     "no": 9126460367,
+     "alt": "Libra and Sagittarius 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "1955256c901ecc8a6b5dc771c8d4e370e80a9c6e6f8bc317faa1ee79531fd9ef",
+     "yeni": "6bb91ec3f685423aa12a230aad3bbb2e8009630e2e01f08adbcd4f3da8fea1d9"
+    }
+   },
+   "4644707964": {
+    "ad": "LIBRA_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126465563,
+     "alt": "Libra and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "e08ac1e41e22aa5eb29b1725636d9c867900cb36af04fd6112d17775909aa6a2",
+     "yeni": "13fd3fd806d2c5e34a9227cd53e4482c2874ba0b70e5ca458f91b45edaab2b3c"
+    }
+   },
+   "4644708690": {
+    "ad": "SAGITTARIUS_SAGITTARIUS",
+    "gorsel": {
+     "sira": 15,
+     "no": 9126476999,
+     "alt": "Sagittarius and Sagittarius 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "13524a45a85aec0e01818acde82f5f4e193719fdf5939fe7b0aeb1a73d36bbf3",
+     "yeni": "00b2304f546780c365651cb58d2e994fa8ed53a493531f982175f36c24de553a"
+    }
+   },
+   "4644708880": {
+    "ad": "SAGITTARIUS_SCORPIO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126479141,
+     "alt": "Sagittarius and Scorpio 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "5e3c7abd7ba932d45dbadb01fc260da6915c5b6b91437de048d3ab3069d8884d",
+     "yeni": "6b62ed95e9b46d82f400383f7edf4081823362f232523050978bf5aab1bc3e9a"
+    }
+   },
+   "4644709168": {
+    "ad": "SAGITTARIUS_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078655808,
+     "alt": "Sagittarius and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "95c0304d9d3b1e422d7d6ead09ad678da11e62a5e01008d10c8027184a7d7542",
+     "yeni": "6407fce935d2661a77bbe384bb704d8bae8c102d8bc4fb533b15f74a2ba32eb0"
+    }
+   },
+   "4644709271": {
+    "ad": "AQUARIUS_AQUARIUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074062324,
+     "alt": "Aquarius and Aquarius 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "5f11f674c97a7a20ed9974c62c89f78cd7c1a40e9b5faf7be515001027248eac",
+     "yeni": "a2e65df388a6281405dfd3da9efb88be61ba72f3b5550eddab6f8a990080a038"
+    }
+   },
+   "4644709296": {
+    "ad": "SCORPIO_SCORPIO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126484665,
+     "alt": "Scorpio and Scorpio 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "77ac18cdf8a689fcfd13284556818e22f8879845c3749923e7d64efcfcef289c",
+     "yeni": "281aa2e3100aac2d3e465ce5484bb108e1e0a11710e58bec57c785dc2b9ebffd"
+    }
+   },
+   "4644709738": {
+    "ad": "TAURUS_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078663120,
+     "alt": "Taurus and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "b38d9317edd418f46cb3503f6977de54c231b9c97b1fab8d30ada8f0694168c5",
+     "yeni": "62dde5750348dd338ef58136bc9608b3caa7ad276ae5636893b14a92b51cde78"
+    }
+   },
+   "4644709763": {
+    "ad": "AQUARIUS_GEMINI",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121896551,
+     "alt": "Aquarius and Gemini 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "9e79541c5d09b76000c677f0ad13102e7ef6430124d18a7306b737a1992f8aa4",
+     "yeni": "54c5c67dd16537f49ee255fe23111eda29a1f007e5853993f90d79dfea9caec9"
+    }
+   },
+   "4644709873": {
+    "ad": "AQUARIUS_LEO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121898267,
+     "alt": "Aquarius and Leo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "7206a1e2be600c7c07d67b002ae6b62d0cce412ab9e780e908ed094ad5a0da72",
+     "yeni": "965964da7bdf63b96f1433eb71fb3d95ba16a4e53b8139cd43fe921b5c459285"
+    }
+   },
+   "4644709985": {
+    "ad": "AQUARIUS_LIBRA",
+    "gorsel": {
+     "sira": 15,
+     "no": 9121899971,
+     "alt": "Aquarius and Libra 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "a0742401b1ff99858a6f1b05d52a7d4f325384f29522dbe24e43f6869c949a27",
+     "yeni": "01eedf64720d4d0a9cbef13ecbea30c4d4fb912eb55bbd2a3310763fcb6e32e2"
+    }
+   },
+   "4644710231": {
+    "ad": "AQUARIUS_SAGITTARIUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074076194,
+     "alt": "Aquarius and Sagittarius 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "5aa19fcf1b4f8c523f8805d2da713c226894ac74d05114ec4e3842cec2980d82",
+     "yeni": "9fbceca7ce7cc259311385914e56ecfe79142db71a7e8d825f27ed191bcf188f"
+    }
+   },
+   "4644710399": {
+    "ad": "AQUARIUS_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074079442,
+     "alt": "Aquarius and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "0c3c4884448f59792b2157a8660170ee83146d7b6f91a94ecdb0ca1501522628",
+     "yeni": "66c3685a70755aa3b307260b3e8d1cd9228a168e4acbd1938f120ea4968820ea"
+    }
+   },
+   "4644710505": {
+    "ad": "AQUARIUS_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121908339,
+     "alt": "Aquarius and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "a059eadc9398e10a81ab798a9f1da15ba43bf5a285f32e28dfc1af12578258ad",
+     "yeni": "c6fe3116ea8ac276e9aa0c4ef55c282a891ca3baed8ff4b9f7a93ea7952c0f2b"
+    }
+   },
+   "4644710605": {
+    "ad": "ARIES_ARIES",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121910095,
+     "alt": "Aries and Aries 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "5982dbde3c79b7e8b889af60718dfc3bab5a70e07b60513991ee72d2259fd1f1",
+     "yeni": "f649f979914b0eeb5d21d090d394564e3464398c350e3a2d7c6ca8e97b275548"
+    }
+   },
+   "4644710701": {
+    "ad": "ARIES_CANCER",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121911935,
+     "alt": "Aries and Cancer 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "77df8acbc3f3ba08e9d7bd906c3680e98c3b50d5813cc7cf4e14a8517f57c149",
+     "yeni": "78aca8055a83166794380884300db1e8d8fb19d20d98aedde74e5749581f1f0d"
+    }
+   },
+   "4644710801": {
+    "ad": "ARIES_CAPRICORN",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074086254,
+     "alt": "Aries and Capricorn 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "fa38e7716e124a55529584c9b40c87aaafb8eebe8e5f8772924dab5b13761857",
+     "yeni": "e6799ce4f8ab9b28b524d26b28c61705e16c19b777daaaa48324730b58a04e25"
+    }
+   },
+   "4644711051": {
+    "ad": "ARIES_LEO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121917111,
+     "alt": "Aries and Leo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "5c77589415fac40a625f032a13b5982d4b532134162811ff975b8d6ffd419f81",
+     "yeni": "b6a44613862797e65d30fc44991c67b561a03c4e72fa72f593964d990d5fac22"
+    }
+   },
+   "4644711381": {
+    "ad": "ARIES_SAGITTARIUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121923067,
+     "alt": "Aries and Sagittarius 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "791e21efcb48675f4438aed380d680cbbfdb5bbe42531e6c6f2702ca30b1d70f",
+     "yeni": "5f82dbcaef055f3308640cf08e22d58f30e8bfd6e75f18c2791816b4559d7562"
+    }
+   },
+   "4644711751": {
+    "ad": "ARIES_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074101054,
+     "alt": "Aries and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "335e116064742a5f790acb56077014c17854af894258446f20c6d6fa51e11f65",
+     "yeni": "32123673f9c8ee8681d2fc320099fb317f109ca07884656ea30c373932516ff4"
+    }
+   },
+   "4644711849": {
+    "ad": "CANCER_CANCER",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121930289,
+     "alt": "Cancer and Cancer 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "0a2306fff754021c0005ec1c26b7d34989a907d71396e2014afcc60618e9c67f",
+     "yeni": "03aa2ec4ca12e266f782039bf5de367f40ad0d4666f9501b8c098f3f24c89ee3"
+    }
+   },
+   "4644712613": {
+    "ad": "CANCER_SAGITTARIUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121940951,
+     "alt": "Cancer and Sagittarius 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "b84954338263f2dbe5f524f7695e71e1897505b59e62bb812bf7e0a3182caec0",
+     "yeni": "868400380343d6225b2e86b61fd083ead52e62bb036155b4978c5a7c47b77f35"
+    }
+   },
+   "4644712827": {
+    "ad": "CANCER_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121944693,
+     "alt": "Cancer and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "fe9cf2ded80752066c49af506c1764c8936867fc2d6eebe83740ac510ec4c533",
+     "yeni": "19b8a639b6cded2622c87503b34074beeb949e4a10c424f24f9b0856c8ae8c04"
+    }
+   },
+   "4644713093": {
+    "ad": "CAPRICORN_CAPRICORN",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121948375,
+     "alt": "Capricorn and Capricorn 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "fed21147d8cca14c683300c9664129d52c53abb2cd4fe9f073cdb94556b6022e",
+     "yeni": "506ae17064d6d8ce4f8797ab5dc82ed29a3875c95adfa8e5e0b244874442752a"
+    }
+   },
+   "4644713249": {
+    "ad": "CAPRICORN_GEMINI",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121950161,
+     "alt": "Capricorn and Gemini 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "119ae9db1bbe28bb4b255190d3f512e0492a427e02da05d64b533640216a6885",
+     "yeni": "1cdbc093278acf61747798040834c7460f718d268df9f9c253b7981c16bef93f"
+    }
+   },
+   "4644713361": {
+    "ad": "CAPRICORN_LEO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121952161,
+     "alt": "Capricorn and Leo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "f41354ce60e3257f3cef8656a4be7f1138a738ba4ebc1e07a02b569bb409a9e9",
+     "yeni": "84a8d897429c31b522c5def3ab0f7eb82f7108b5839bbd7aa484f75d7186b92e"
+    }
+   },
+   "4644713937": {
+    "ad": "CAPRICORN_SCORPIO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121958953,
+     "alt": "Capricorn and Scorpio 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "bee5abcfbcd414648cbb01d3bb5953a14c8968d3e0d0ae124f81fb0b19b9b966",
+     "yeni": "032efaeda1fa0629ca16989ef2007d718b7c0671da1c5a59c74bfb3911f9f978"
+    }
+   },
+   "4644714059": {
+    "ad": "CAPRICORN_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9074133178,
+     "alt": "Capricorn and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "330710bf26ed13df97e9f03017eeecb15f22bfda26ca94ac232c3e0eed0a68ae",
+     "yeni": "a1e52fe74464943aa0f970a95f213ead4f008a0761672639bdf26d4dc60d62f2"
+    }
+   },
+   "4644714341": {
+    "ad": "GEMINI_GEMINI",
+    "gorsel": {
+     "sira": 13,
+     "no": 9121964191,
+     "alt": "Gemini and Gemini 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "698fa778653864d12b2852ac12dddba172194e2b55095bd318bd46a642f94089",
+     "yeni": "ed8111f915ce3e0575535eca53ffd5f5e96dfe526818886959d2ea8bf15c6601"
+    }
+   },
+   "4644714717": {
+    "ad": "GEMINI_PISCES",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126433171,
+     "alt": "Gemini and Pisces 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "19db5c6909831a1b23f7023b1212bbf9d2dd2761911c372f3f8b8241cfda4c43",
+     "yeni": "16aba4aa2473d27a603bc0c6b6bc406c6219cb41a769b9828dcd79831077ab8f"
+    }
+   },
+   "4644714923": {
+    "ad": "GEMINI_SCORPIO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078610828,
+     "alt": "Gemini and Scorpio 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "bcfb81ebd6ae461f9e218c077ff864d4c53444cf4339cad3977d00207163625f",
+     "yeni": "7b038a3cebbc686584b2b1fa1fabc30e52ea8c37387eaec466dd55cc0928ff8c"
+    }
+   },
+   "4644715283": {
+    "ad": "LEO_LEO",
+    "gorsel": {
+     "sira": 14,
+     "no": 9078616676,
+     "alt": "Leo and Leo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "cf70c827177ec910b3b549d61be2e86205cb77bd4eaef9c34b5d31b70ea6644d",
+     "yeni": "00c651816e8e532f2c944a0cd70ae1216a504c638763627cb104236966402732"
+    }
+   },
+   "4644715411": {
+    "ad": "LEO_LIBRA",
+    "gorsel": {
+     "sira": 10,
+     "no": 9078618458,
+     "alt": "Leo and Libra 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "757d9b13246856805aca8e302cc5e5a05c753ef31f32e819938655a5b2c8f309",
+     "yeni": "cd5b93ef5bc0e737330d39bb5b3966fb7f545ed15ff4cbede821deebe33ec1e4"
+    }
+   },
+   "4644715887": {
+    "ad": "LEO_SCORPIO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126450805,
+     "alt": "Leo and Scorpio 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "7c7b85686681f89479e36f922d9af92076096876630fdf955d1c92669e6e5add",
+     "yeni": "d755f5ee2ce061df3413cd632f27f36b4810af1a106837169675a5dab9259b0d"
+    }
+   },
+   "4644716591": {
+    "ad": "LIBRA_SCORPIO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126462067,
+     "alt": "Libra and Scorpio 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "0b9da02d145baf9b3624aef85011d07760ee1e7f4522b7ac22bdf67161b100ac",
+     "yeni": "7747c9f7a67496bb1818bcb30639e1d2173cc4ddf354ae72fd6369b9972e01e5"
+    }
+   },
+   "4644716717": {
+    "ad": "LIBRA_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078636742,
+     "alt": "Libra and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "46235bdfce43188d351c9867e2e3b941310b9f9c58d9665eb55f06a479c02984",
+     "yeni": "d498f8d6c843ccd2e13cd9bd0adc52dc3227aee75e85c1dc1536a240bd711aff"
+    }
+   },
+   "4644716965": {
+    "ad": "PISCES_PISCES",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078640540,
+     "alt": "Pisces and Pisces 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "c864ee86d79ea25bd9c48574c56ef8f7b4d856cf59a86e4e3c6440633e48c913",
+     "yeni": "30e9f6124a8cf814ec8baf9e6c7fd996783605c4e3235a667eb28935b00d41ec"
+    }
+   },
+   "4644717109": {
+    "ad": "PISCES_SAGITTARIUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078642566,
+     "alt": "Pisces and Sagittarius 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "51472270fe8873fd274d6be4047f1e8f9ebbbe75d5a42603aa5d129efa25a26e",
+     "yeni": "b899b45c495be59171fe6fe22a2afeed035ba961812cd52cd466594ecc1b4252"
+    }
+   },
+   "4644717255": {
+    "ad": "PISCES_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078646446,
+     "alt": "Pisces and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "bcdd604db81042e3e9fa4b51afda12db3310052158b4deb5f877dd756739b400",
+     "yeni": "776844bf52ce4e9b89ab71fbb9499918cd72e05ac4943d6886684faaa846d72b"
+    }
+   },
+   "4644717423": {
+    "ad": "PISCES_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9126475169,
+     "alt": "Pisces and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "352ce1a6808e985c4480847bc542019b8870595acbc417182ff3723b954893bb",
+     "yeni": "33d2dad1993d890398a7eebc91042a2faf4320be714af6c49711919d61de6dbd"
+    }
+   },
+   "4644717809": {
+    "ad": "SAGITTARIUS_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078654212,
+     "alt": "Sagittarius and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "1c0f5a5eb87c8d637836a2ffb131b7a0b6cf78966eb41b89844eebeb2d755745",
+     "yeni": "83bac58963bc21a9cbddd0f5a99c3326ad161ba83684a470c3a61040e9f05249"
+    }
+   },
+   "4644718269": {
+    "ad": "SCORPIO_TAURUS",
+    "gorsel": {
+     "sira": 13,
+     "no": 9078659514,
+     "alt": "Scorpio and Taurus 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "0a433588c9fe94c5acc4c8fe0cbbaf6986b22b5db15ecdde8a221b00d3150c1e",
+     "yeni": "3232ca78c5fedb7a3bff0b34a73a5a55f9af71d993e0f53ccdefb34d7fe6b073"
+    }
+   },
+   "4644718363": {
+    "ad": "SCORPIO_VIRGO",
+    "gorsel": {
+     "sira": 15,
+     "no": 9078661364,
+     "alt": "Scorpio and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "435e60e4a034be7df618b0b270e91693f7497b987697bae05695a4edeaa851e7",
+     "yeni": "92ab4b6656436ab41db5248b6d4048a4179d005e68359f7e0c5acc7f36a0aa89"
+    }
+   },
+   "4644718607": {
+    "ad": "TAURUS_VIRGO",
+    "gorsel": {
+     "sira": 13,
+     "no": 9120588513,
+     "alt": "Taurus and Virgo 2027 zodiac couple calendar - complete 18-page printable 2027 calendar layout by AstroLoveArt",
+     "eski": "7b041e9d3669959cdcbdeeb29b4ea3a120ecfc3d0bb6ca9ceef0a4098a93ba2a",
+     "yeni": "21f38191139b58f7b1b1f2c3aa4c696d7930de64eba269800d705da2e3e2e57c"
+    }
+   }
+  }
+ },
+ "dijital36": {
+  "acik": true,
+  "deneme": "4633955297",
+  "ortak": {
+   "kategori": 1027,
+   "ozellik": {
+    "46803063659": {
+     "eski": [
+      35,
+      "Christmas"
+     ],
+     "yeni": null
+    },
+    "200": {
+     "eski": null,
+     "yeni": [
+      2,
+      "Blue"
+     ]
+    },
+    "52047899002": {
+     "eski": null,
+     "yeni": [
+      1214,
+      "Gold"
+     ]
+    }
+   }
+  },
+  "ilanlar": {
+   "4633685425": {
+    "ad": "ARIES_TAURUS"
+   },
+   "4633944784": {
+    "ad": "ARIES_GEMINI"
+   },
+   "4633955297": {
+    "ad": "AQUARIUS_AQUARIUS",
+    "etiket": {
+     "eski": [
+      "aquarius gift",
+      "aquarius art",
+      "aquarius aquarius",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "aquarius gift",
+      "aquarius art",
+      "aquarius aquarius",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift"
+     ]
+    }
+   },
+   "4633956631": {
+    "ad": "AQUARIUS_LEO"
+   },
+   "4633956883": {
+    "ad": "AQUARIUS_LIBRA"
+   },
+   "4633959665": {
+    "ad": "ARIES_PISCES"
+   },
+   "4633961262": {
+    "ad": "AQUARIUS_CAPRICORN"
+   },
+   "4633961568": {
+    "ad": "AQUARIUS_GEMINI"
+   },
+   "4633961699": {
+    "ad": "CANCER_LEO"
+   },
+   "4633962293": {
+    "ad": "CANCER_PISCES"
+   },
+   "4633962312": {
+    "ad": "AQUARIUS_PISCES"
+   },
+   "4633962530": {
+    "ad": "AQUARIUS_SAGITTARIUS"
+   },
+   "4633962788": {
+    "ad": "AQUARIUS_SCORPIO"
+   },
+   "4633963076": {
+    "ad": "AQUARIUS_TAURUS"
+   },
+   "4633963328": {
+    "ad": "AQUARIUS_VIRGO"
+   },
+   "4633963927": {
+    "ad": "CAPRICORN_GEMINI"
+   },
+   "4633964094": {
+    "ad": "ARIES_CAPRICORN"
+   },
+   "4633964177": {
+    "ad": "CAPRICORN_LEO"
+   },
+   "4633964985": {
+    "ad": "CAPRICORN_SAGITTARIUS"
+   },
+   "4633965402": {
+    "ad": "ARIES_SCORPIO"
+   },
+   "4633966013": {
+    "ad": "CAPRICORN_VIRGO"
+   },
+   "4633966370": {
+    "ad": "CANCER_CAPRICORN"
+   },
+   "4633966640": {
+    "ad": "CANCER_GEMINI"
+   },
+   "4633967140": {
+    "ad": "CANCER_LIBRA"
+   },
+   "4633967628": {
+    "ad": "CANCER_SAGITTARIUS"
+   },
+   "4633967876": {
+    "ad": "CANCER_SCORPIO"
+   },
+   "4633968740": {
+    "ad": "CAPRICORN_CAPRICORN",
+    "etiket": {
+     "eski": [
+      "capricorn wall art",
+      "capricorn gifts",
+      "capricorn capricorn",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "capricorn wall art",
+      "capricorn gifts",
+      "capricorn capricorn",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift"
+     ]
+    }
+   },
+   "4633969439": {
+    "ad": "LEO_SAGITTARIUS"
+   },
+   "4633969542": {
+    "ad": "CAPRICORN_LIBRA"
+   },
+   "4633969842": {
+    "ad": "CAPRICORN_PISCES"
+   },
+   "4633970544": {
+    "ad": "CAPRICORN_SCORPIO"
+   },
+   "4633970892": {
+    "ad": "CAPRICORN_TAURUS"
+   },
+   "4633971534": {
+    "ad": "GEMINI_GEMINI",
+    "etiket": {
+     "eski": [
+      "gemini and gemini",
+      "gemini gifts",
+      "gemini wall art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "gemini and gemini",
+      "gemini gifts",
+      "gemini wall art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift"
+     ]
+    }
+   },
+   "4633972427": {
+    "ad": "PISCES_SCORPIO"
+   },
+   "4633975933": {
+    "ad": "TAURUS_VIRGO"
+   },
+   "4633980028": {
+    "ad": "SCORPIO_TAURUS"
+   }
+  }
+ },
+ "dijital42": {
+  "acik": false,
+  "deneme": "4633958401",
+  "ortak": {
+   "kategori": 1027,
+   "ozellik": {
+    "46803063659": {
+     "eski": [
+      35,
+      "Christmas"
+     ],
+     "yeni": null
+    },
+    "200": {
+     "eski": null,
+     "yeni": [
+      2,
+      "Blue"
+     ]
+    },
+    "52047899002": {
+     "eski": null,
+     "yeni": [
+      1214,
+      "Gold"
+     ]
+    }
+   }
+  },
+  "ilanlar": {
+   "4633955549": {
+    "ad": "AQUARIUS_ARIES"
+   },
+   "4633955785": {
+    "ad": "AQUARIUS_CANCER"
+   },
+   "4633958401": {
+    "ad": "ARIES_ARIES",
+    "etiket": {
+     "eski": [
+      "aries and aries",
+      "aries gift",
+      "aries wall art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "aries and aries",
+      "aries gift",
+      "aries wall art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift"
+     ]
+    }
+   },
+   "4633958659": {
+    "ad": "ARIES_CANCER"
+   },
+   "4633963015": {
+    "ad": "CANCER_TAURUS"
+   },
+   "4633964442": {
+    "ad": "ARIES_LEO"
+   },
+   "4633964680": {
+    "ad": "ARIES_LIBRA"
+   },
+   "4633965144": {
+    "ad": "ARIES_SAGITTARIUS"
+   },
+   "4633965708": {
+    "ad": "ARIES_VIRGO"
+   },
+   "4633966076": {
+    "ad": "CANCER_CANCER"
+   },
+   "4633966929": {
+    "ad": "GEMINI_LIBRA"
+   },
+   "4633967495": {
+    "ad": "GEMINI_SAGITTARIUS"
+   },
+   "4633967805": {
+    "ad": "GEMINI_SCORPIO"
+   },
+   "4633968093": {
+    "ad": "GEMINI_TAURUS"
+   },
+   "4633968404": {
+    "ad": "CANCER_VIRGO"
+   },
+   "4633969165": {
+    "ad": "LEO_PISCES"
+   },
+   "4633969959": {
+    "ad": "LEO_TAURUS"
+   },
+   "4633970241": {
+    "ad": "LEO_VIRGO"
+   },
+   "4633970477": {
+    "ad": "LIBRA_LIBRA",
+    "etiket": {
+     "eski": [
+      "libra and libra",
+      "libra gifts",
+      "libra art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "libra and libra",
+      "libra gifts",
+      "libra art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift"
+     ]
+    }
+   },
+   "4633971443": {
+    "ad": "LIBRA_TAURUS"
+   },
+   "4633971657": {
+    "ad": "LIBRA_VIRGO"
+   },
+   "4633971846": {
+    "ad": "GEMINI_LEO"
+   },
+   "4633971887": {
+    "ad": "PISCES_PISCES",
+    "etiket": {
+     "eski": [
+      "pisces and pisces",
+      "pisces gift",
+      "pisces wall art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "pisces and pisces",
+      "pisces gift",
+      "pisces wall art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift"
+     ]
+    }
+   },
+   "4633972215": {
+    "ad": "PISCES_SAGITTARIUS"
+   },
+   "4633972360": {
+    "ad": "GEMINI_PISCES"
+   },
+   "4633972925": {
+    "ad": "PISCES_VIRGO"
+   },
+   "4633973354": {
+    "ad": "GEMINI_VIRGO"
+   },
+   "4633973501": {
+    "ad": "SAGITTARIUS_SCORPIO"
+   },
+   "4633973698": {
+    "ad": "LEO_LEO",
+    "etiket": {
+     "eski": [
+      "leo and leo",
+      "leo print",
+      "leo gifts",
+      "soulmate gift",
+      "zodiac printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "leo and leo",
+      "leo print",
+      "leo gifts",
+      "soulmate gift",
+      "zodiac printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift",
+      "celestial printable"
+     ]
+    }
+   },
+   "4633973952": {
+    "ad": "LEO_LIBRA"
+   },
+   "4633974531": {
+    "ad": "SCORPIO_SCORPIO",
+    "etiket": {
+     "eski": [
+      "scorpio and scorpio",
+      "scorpio gifts",
+      "scorpio wall art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "scorpio and scorpio",
+      "scorpio gifts",
+      "scorpio wall art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift"
+     ]
+    }
+   },
+   "4633974712": {
+    "ad": "LEO_SCORPIO"
+   },
+   "4633975880": {
+    "ad": "LIBRA_PISCES"
+   },
+   "4633976090": {
+    "ad": "LIBRA_SAGITTARIUS"
+   },
+   "4633976209": {
+    "ad": "VIRGO_VIRGO",
+    "etiket": {
+     "eski": [
+      "virgo and virgo",
+      "virgo gifts",
+      "virgo wall art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "virgo and virgo",
+      "virgo gifts",
+      "virgo wall art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift"
+     ]
+    }
+   },
+   "4633976310": {
+    "ad": "LIBRA_SCORPIO"
+   },
+   "4633977846": {
+    "ad": "PISCES_TAURUS"
+   },
+   "4633978400": {
+    "ad": "SAGITTARIUS_SAGITTARIUS",
+    "etiket": {
+     "eski": [
+      "sagittarius gift",
+      "sagittarius wall art",
+      "sagittarius art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "sagittarius gift",
+      "sagittarius wall art",
+      "sagittarius art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift"
+     ]
+    }
+   },
+   "4633979060": {
+    "ad": "SAGITTARIUS_TAURUS"
+   },
+   "4633979368": {
+    "ad": "SAGITTARIUS_VIRGO"
+   },
+   "4633980396": {
+    "ad": "SCORPIO_VIRGO"
+   },
+   "4633980742": {
+    "ad": "TAURUS_TAURUS",
+    "etiket": {
+     "eski": [
+      "taurus and taurus",
+      "taurus gifts",
+      "taurus art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print"
+     ],
+     "yeni": [
+      "taurus and taurus",
+      "taurus gifts",
+      "taurus art",
+      "soulmate gift",
+      "zodiac printable",
+      "celestial printable",
+      "zodiac couple print",
+      "zodiac couple gift",
+      "line art couple",
+      "zodiac sign gifts",
+      "zodiac wall art",
+      "astrology print",
+      "anniversary gift"
+     ]
+    }
+   }
+  },
+  "not": "once 42'nin gorsel + metin paketi canlida onaylanir, sonra Serdar'a sorulur (2 Oca 18:56 'evet'i yalniz 36 ilani kapsiyordu)"
+ }
+}
