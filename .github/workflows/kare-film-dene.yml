@@ -46,7 +46,7 @@ jobs:
           d = json.load(open("_work/AKTIF.json"))
           o = {}
           for x in d:
-              p = x.get("properties") or x.get("property_values") or x.get("ozellikler") or []
+              p = x.get("_ozellik") or []
               p = p.get("results", p) if isinstance(p, dict) else p
               o[x["listing_id"]] = {q.get("property_name"): q.get("values") for q in p} if isinstance(p, list) else p
           json.dump({"alanlar": sorted(d[0].keys()), "oz": o}, open("_out/OZ_23ARA.json", "w"), ensure_ascii=False)
