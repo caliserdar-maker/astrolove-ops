@@ -37,33 +37,24 @@ jobs:
           if grep -qE '^[[:space:]]*client_id[[:space:]]*=[[:space:]]*\S' ~/.config/rclone/rclone.conf && [ -n "${GOOGLE_CLIENT_SECRET:-}" ]; then
             echo "RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> "$GITHUB_ENV"
           fi
-      - name: Etsy kilidi (sira bekle, iptal yok)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/etsy/kilit_bekle.py
-      - name: Token (kilitten SONRA)
+      - name: Eski yedekten ozellikler (Etsy yok)
         run: |
           set -euo pipefail
-          rclone copyto "gdrive:ASTROLOVE/TEMP/ETSY_TOKEN.json" _work/ETSY_TOKEN.json
-          test -s _work/ETSY_TOKEN.json
-      - name: kare film
-        env:
-          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
-          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
-          ETSY_SHOP_ID: ${{ secrets.ETSY_SHOP_ID }}
-          TOKEN_FILE: _work/ETSY_TOKEN.json
+          rclone copyto "gdrive:ASTROLOVE/TEMP/TAM_DENETIM/51366205944_1/acik/AKTIF.json" _work/AKTIF.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open("_work/AKTIF.json"))
+          o = {}
+          for x in d:
+              p = x.get("properties") or x.get("property_values") or x.get("ozellikler") or []
+              p = p.get("results", p) if isinstance(p, dict) else p
+              o[x["listing_id"]] = {q.get("property_name"): q.get("values") for q in p} if isinstance(p, list) else p
+          json.dump({"alanlar": sorted(d[0].keys()), "oz": o}, open("_out/OZ_23ARA.json", "w"), ensure_ascii=False)
+          print("ilan", len(o), "dolu", sum(bool(v) for v in o.values()), "alan", len(d[0]))
+          PY
+      - name: cikti Drive'a
         run: |
           set -euo pipefail
-          python3 scripts/etsy/tum_hata_oku.py
-      - name: Token geri yaz + cikti Drive'a
-        if: ${{ always() }}
-        run: |
-          RC=0
-          if [ -f _work/ETSY_TOKEN.json ]; then bash scripts/etsy/token_geri_yaz.sh || RC=1; fi
-          if ls _out/* >/dev/null 2>&1; then
-            if python3 scripts/guvenlik/sir_koru.py tara --sir-json _work/ETSY_TOKEN.json _out; then
-              rclone copy _out "$HEDEF/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q || RC=1
-            else echo "::error::ciktida sir"; RC=1; rm -rf _out; fi
-          fi
+          python3 scripts/guvenlik/sir_koru.py tara _out
+          rclone copy _out "$HEDEF/${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}" -q
           rm -rf _work ~/.config/rclone
-          exit "$RC"
