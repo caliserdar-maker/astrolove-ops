@@ -135,15 +135,19 @@ elif URUN == "yeminkitabi":
             and [o["label"] for o in U["sorular"][4]["options"]] == ["September 18, 2027", "18 September 2027"])
 elif URUN in ("dogumraporu", "ciftraporu"):
     cift = URUN == "ciftraporu"
-    kontrol("plan: 13 etiket, liste 31.24 USD (yuzde 20 indirimle 24.99), dosya yok, 12 gorsel sirali, 5 zorunlu soru, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), len(U["sorular"]), U["when_made"], U["gecici"]) == (13, 31.24, 24.99, 0, 5, "made_to_order", False)
-            and [g["dosya"] for g in U["gorseller"]] == ["ilan_01.jpg" if cift else "ilan_01_b.jpg", *(f"ilan_{i:02d}.jpg" for i in range(2, 13))])
+    liste, net = (31.24, 24.99) if cift else (18.74, 14.99)          # dogumraporu 14.99: Serdar 2 Oca 2027 18:00 "ok"
+    kontrol(f"plan: 13 etiket, liste {liste} USD (yuzde 20 indirimle {net}), dosya yok, 12 gorsel sirali, 5 zorunlu soru, made_to_order", (len(U["etiketler"]), U["fiyat"], round(U["fiyat"] * .8, 2), len(U["dosyalar"]), len(U["sorular"]), U["when_made"], U["gecici"]) == (13, liste, net, 0, 5, "made_to_order", False)
+            and [g["dosya"] for g in U["gorseller"]] == [f"ilan_{i:02d}{'' if cift else '_c'}.jpg" for i in range(1, 13)])
     if not cift:          # alici insan yorumu beklemesin: baslik, kapak ve ilk paragraf hesaplanmis yazili rapor oldugunu soyler (30 Ara 2026)
         ilk = U["aciklama"].split("\n\n")[0]
-        kontrol("plan: hesaplanmis, yazili rapor oldugu baslikta, kapakta ve ilk paragrafta", U["baslik"] == "Written Birth Chart Reading PDF, Calculated Personalized Report, Natal Astrology Zodiac Birthday Gift, Digital"
-                and "Calculated, written PDF, no physical item" in U["gorseller"][0]["alt"] and ilk.startswith("A calculated, written birth chart report in PDF:") and "not a live reading or a personal session with an astrologer" in ilk)
+        kontrol("plan: hesaplanmis, yazili rapor oldugu baslikta, kapak alt metninde ve ilk paragrafta", U["baslik"] == "Written Birth Chart Reading, Personalized Natal Report PDF, Calculated for You"
+                and "Written PDF report, no physical item." in U["gorseller"][0]["alt"] and ilk.startswith("A written, personalized birth chart report in PDF") and "We calculate the chart from" in ilk and "not a live session" in ilk
+                and "No astrologer interprets it by hand." in U["aciklama"] and "We use AI tools to help create the artwork and to draft the text." in U["aciklama"] and D.INDIRME in U["aciklama"])
+        adim = re.findall(r"^(\d)\. ", U["aciklama"].split("HOW TO ORDER\n")[1].split("\n\n")[0], re.M)
+        kontrol("plan: HOW TO ORDER adimlari soru sayisi kadar ve son gorselle ayni", adim == [str(i) for i in range(1, len(U["sorular"]) + 1)] and "in five steps" in U["gorseller"][-1]["alt"])
     kontrol("plan: kategori, bolum, adet ve ozellikler sabit", (U["kategori"], U["bolum"], U["adet"]) == (2078, "Couple Printable Art" if cift else "Single Zodiac Printable", 999) and U["ozellikler"] == dict(
         {"Occasion": ["Anniversary"], "Holiday": ["Valentine's Day"]} if cift else {"Occasion": ["Birthday"]}, **{"Orientation": ["Vertical"], "Primary color": ["Red" if cift else "Blue"], "Secondary color": ["Gold"], "Art subject": ["Zodiac", "Stars & celestial"] + ["Love & friendship"] * cift}))
-    kontrol("plan: urun sayilari sabit", all(x in U["aciklama"] for x in (("about 30 illustrated pages", "You receive 4 files", "Length: 31 pages with both birth times, 29 or 30 if one or both are unknown", "up to 16 letters") if cift else ("28 illustrated pages", "The report then has 22 pages", "You receive 2 files", "up to 24 letters", "one with large type for your phone")) + ("within 12 hours after we have your order and all the details", "18 and older")))
+    kontrol("plan: urun sayilari sabit", all(x in U["aciklama"] for x in (("about 30 illustrated pages", "You receive 4 files", "Length: 31 pages with both birth times, 29 or 30 if one or both are unknown", "up to 16 letters") if cift else ("28 illustrated pages", "The report then has 22 pages", "You receive 2 files", "up to 24 letters", "A phone version with large type", "We cannot make it for anyone under 18")) + ("within 12 hours after we have your order and all the details", "18 and older")))
     kontrol("plan: soru sirasi ve sinirlar", [(q["question_text"], q.get("max_allowed_characters")) for q in U["sorular"]] == ([("1st person", 200), ("2nd person", 200), ("Color", None), ("Your story", 1024), ("Dedication and letter, or none", 1024)] if cift else
             [("First name for the report", 24), ("Birth date and time", 60), ("City and country of birth", 100), ("Color", None), ("Gift dedication, or none", 300)]))
     kontrol("plan: 6 onayli renk", [[o["label"] for o in q["options"]] for q in U["sorular"] if q["question_type"] == "dropdown"] == [["Midnight Blue", "Burgundy Night", "Emerald Night", "Deep Black", "Light Cream", "Pure White"]])
