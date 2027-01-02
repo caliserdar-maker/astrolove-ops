@@ -22,6 +22,8 @@ for urun in secili:
     D.plan_kur(urun)
     kontrol(f"{urun}: fiyat en cok 4.99, dosyalar 20 MB altinda, plan kesin", 0 < U["fiyat"] <= 4.99 and all(0 < f["bayt"] <= D.AZAMI_BOY for f in U["dosyalar"]) and not U["gecici"] and U["ozellikler"])
     kontrol(f"{urun}: uzun tire, duz tirnak, 'checked by us' yok; magaza linki var", not re.search("[–—]|checked by us", METIN) and not re.search("[\"']", U["baslik"] + U["aciklama"]) and LINK)
+    O = (json.loads(Y.read_text(encoding="utf-8")).get("yayin") if (Y := KOK / f"dijital_{urun}_yeni.json").is_file() else None) or {}
+    kontrol(f"{urun}: eksigi kalmamis planda yayin sozu aracin kabul ettigi bicimde", O.get("eksik") != [] or D.onay_gecerli(O))          # 2 Oca 2027: bicim hatasi ancak Serdar'in onayindan sonra gorulmustu
     metin = dict(title=U["baslik"], description=U["aciklama"], tags=",".join(U["etiketler"]), alt_text=" ".join(g["alt"] for g in U["gorseller"]))
     kontrol(f"{urun}: metin kapisi temiz (ENGEL)", not E.metin_yasak_kapisi("POST", "/shops/1/listings", data=metin, mod="ENGEL"))
     p, s, d = plan(), Etsy_(), yeni()          # plan() dosyayi ayniay adiyla yazar, kos() onu kosar; icerik bu urunun
