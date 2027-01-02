@@ -308,11 +308,20 @@ def yayin_bolumu(P, b):
     return next((b[x["ad"]] for x in B if P["urun"] in x.get("planlar", []) and x["ad"] in b), None)
 
 
+def ozelliksiz(P):          # istisna: Serdar 2 Oca 2027 19:45 (soruya begeni isaretiyle "evet"): yalniz Etsy o rafta alan sunmuyorsa ve her seferinde Etsy'den dogrulanirsa
+    """Plan, Etsy'nin hic ozellik sunmadigi bir kategoride mi ("ozelliksiz": true, ozellikler {})? hedef() bunu canli kategoriden dogrular: Custom1-3 disinda ozellik varsa DUR."""
+    return P.get("ozelliksiz") is True and P["ozellikler"] == {}
+
+
 def hedef(api, shop):
     """Planin adla yazilan magaza ayarlari -> canli kimlikler; ad canlida yoksa DUR."""
     P, canli = A.PLAN, bolumler(api, shop)
     bolum, kabul = bolum_sec(P, canli)
     kat = {A.duz(p.get("name")): p for p in (api.get(f"/seller-taxonomy/nodes/{P['kategori']}/properties") or {}).get("results") or []}
+    if "ozelliksiz" in P and not ozelliksiz(P):
+        A.dur("planda ozelliksiz isareti ile ozellikler celisiyor")
+    if ozelliksiz(P) and (not kat or any(not re.fullmatch(r"Custom[1-3]", a) for a in kat)):          # bos yanit da kanit degildir: Etsy bu kategorilerde Custom1-3 doner
+        A.dur(f"plan ozelliksiz ama kategori okunamadi ya da doldurulabilir ozelligi var: {sorted(kat)[:30]}")
     oz = {}
     for a, deger in P["ozellikler"].items():
         v = {A.duz(x["name"]): int(x["value_id"]) for x in (kat.get(a) or {}).get("possible_values") or []}
@@ -396,7 +405,7 @@ def oku(api, shop, out):
     son["linkler"], son["ayni"] = linkler(api), A.ayni_baslik(api, shop, P["baslik"])
     A.kaydet(out, "OKUMA.json", son)
     E.log(f"link {son['linkler']} | ayni baslikli {son['ayni'] or 'yok'}")
-    if P.get("gecici") or not P["ozellikler"]:
+    if P.get("gecici") or not (P["ozellikler"] or ozelliksiz(P)):
         E.log("PLAN GECICI: bolum ve ozellikler bu okumadan secilecek; taslak acilamaz")
         return True
     h = hedef(api, shop)
@@ -451,7 +460,7 @@ def govde(h):
 
 def taslak(api, shop, h, medya, durum_yol, out):
     P = A.PLAN
-    if P.get("gecici") or not P["ozellikler"]:
+    if P.get("gecici") or not (P["ozellikler"] or ozelliksiz(P)):
         A.dur("plan gecici ya da ozellikleri bos: bolum ve ozellikler once oku ciktisindan secilir")
     yol, ek, film = A.gorsel_dosyalari(medya), dosyalar(medya), film_dosyasi(medya)
     if [p.stat().st_size for p in ek] != [f["bayt"] for f in P["dosyalar"]]:
@@ -671,7 +680,7 @@ def dosya_degistir(api, shop, lid, yol, yeni, d, durum_yol):
 
 def degistir(api, shop, h, eski, yeni, medya, yedek, durum_yol, out):
     """eski: taslagin bugunku plani, yeni: ayni plan + yeni gorsel ve dosya listesi. A.PLAN cagirildiginda yenidir."""
-    if eski.get("gecici") or not eski["ozellikler"] or eski.get("film"):
+    if eski.get("gecici") or not (eski["ozellikler"] or ozelliksiz(eski)) or eski.get("film"):
         A.dur("plan gecici, ozellikleri bos ya da filmli: bu adim denenmedi")
     ng, nd = len(yeni["gorseller"]), len(yeni["dosyalar"])
     if ng < len(eski["gorseller"]) or nd != len(eski["dosyalar"]) or nd == 1:

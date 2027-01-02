@@ -147,7 +147,7 @@ class Etsy_:
 
 def plan(**ek):
     """Gercek plan; yalniz dosya ozetleri ve boylari test dosyalarininki, ozellikler sahte kategoriden."""
-    p = dict(copy.deepcopy(U), ozellikler=OZ_PLAN, bolum=BOLUM, gecici=False)
+    p = dict(copy.deepcopy(U), ozellikler={} if D.ozelliksiz(U) else OZ_PLAN, bolum=BOLUM, gecici=False)
     p.pop("film", None)
     for g in p["gorseller"] + p["dosyalar"]:
         ham = JPG(g["dosya"]) if g["dosya"].endswith("jpg") else g["dosya"].encode()
@@ -204,6 +204,20 @@ s = Etsy_(); s.bolum = s.bolum[1:]
 kontrol("taslak: bolum yoksa DUR", "bolumu yok" in str(kos(s, "taslak", yeni())) and not s.yazim)
 plan(ozellikler={"Occasion": ["Moon"]}); s = Etsy_()
 kontrol("taslak: ozellik degeri yoksa DUR", "ozelligi" in str(kos(s, "taslak", yeni())) and not s.yazim)
+
+# --- ozelliksiz kategori: plan acikca soyler, Etsy yaniti dogrular
+CUSTOM = {f"Custom{i}": (900 + i, {}) for i in (1, 2, 3)}
+eski_oz = dict(OZELLIK)
+for ad, oz_, soz in (("doldurulabilir ozellik varsa DUR", eski_oz, "doldurulabilir"), ("kategori yaniti bossa DUR", {}, "doldurulabilir"), ("yalniz Custom1-3 varsa acilir", CUSTOM, None), ("Custom4 de varsa DUR", {**CUSTOM, "Custom4": (904, {})}, "doldurulabilir")):
+    OZELLIK.clear(); OZELLIK.update(oz_); plan(ozellikler={}, ozelliksiz=True); s = Etsy_()
+    r = kos(s, "taslak", yeni())
+    kontrol(f"ozelliksiz plan: {ad}", (soz in str(r) and not s.yazim) if soz else r == 0 and not any("/properties/" in str(x) for x in s.yazim) and len(s.yazim) == 1 + NG + ND)
+OZELLIK.clear(); OZELLIK.update(eski_oz)
+plan(ozelliksiz=True); s = Etsy_()
+kontrol("ozelliksiz isareti dolu ozelliklerle: celiski, DUR", "celisiyor" in str(kos(s, "taslak", yeni())) and not s.yazim)
+for x in ("true", 1, None):
+    plan(ozellikler={}, ozelliksiz=x); s = Etsy_()
+    kontrol(f"ozelliksiz {x!r}: celiski, DUR", "celisiyor" in str(kos(s, "taslak", yeni())) and not s.yazim)
 
 # --- taslak
 plan(); s, d = Etsy_(), yeni()
