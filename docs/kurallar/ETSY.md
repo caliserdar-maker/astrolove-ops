@@ -13,6 +13,8 @@ Bağlayıcıdır. "Ayrıntı" bölümleri 25 Aralık 2026 tarihli eski CLAUDE.md
 - ETSY TOPLU YAZIM (state, medya/ZIP/video yükleme ve silme, yayın, fiyat, etiket, açıklama dahil tüm yazımlar):
   1) Yedek (Drive) + kuru koşu + tek bağımsız inceleme, sonra Serdar PLAN onayı.
   2) Pilot: tek ilan yazılır; canlı sayfayı Claude kontrol eder, linkini Serdar'a verir; kalanlar için PILOT onayı Serdar'dandır (Serdar 25 Ara 2026).
+     TEK ONAY (Serdar 1 Oca 2027 22:25 TR "Evet"): kararı verilmiş metin, görsel ve kapak yazımında iş başına tek GitHub onayı yeter. Sistem 1 ilan yazar, geri
+     okur, temizse kalanları kendiliğinden yazar, farkta durur; canlı sayfaya yazım sürerken bakılır. Ayrı PILOT onayı istenmez. Yayın ve silme bunun dışındadır, ayrı onay ister.
   3) Kalanlar partiler hâlinde; partiler arasında yeni plan sorusu yok (GitHub'daki yayın onayı her yazım koşusunda yine istenir).
      Her ilanda geri okuma + canlı sayfa doğrulaması. FAIL, son okuma farkı ya da karar değişikliğinde DUR + kısa rapor.
      Kota bitince kaldığı yerden sürer; ilan yarım bırakılmaz.
